@@ -43,6 +43,7 @@ function simEnv(clock: SimClock, link: (symbol: string) => void = () => {}): Ana
     scope: '测试',
     note: '',
     replay: false,
+    firstTime: 0,
     feed: () => feed,
     now: clock.now,
     directory: async () => ({ instruments: [], quotes: new Map() }),

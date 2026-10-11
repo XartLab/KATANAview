@@ -58,7 +58,6 @@ export const CATALOG: readonly CatalogEntry[] = [
   atas('allPrices', '所有价格'),
   atas('heatmap', 'Heatmap'),
   atas('copyTrading', '复制交易'),
-  atas('marketReplay', '市场回放'),
   group('表格', [
     atas('accounts', '账户'),
     atas('positions', '仓位'),

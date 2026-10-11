@@ -186,29 +186,6 @@
   overflow-x: auto;
 }
 /* 顶栏右端的提示音开关：关着时图标换成静音、带一点琥珀色，一眼看得出。 */
-/* 回放开着时的标识（#132）：琥珀色，写回放时刻与速度；有它时把提示音开关挤到它右边。 */
-.kc-replay-badge {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  margin-left: auto;
-  padding: 0 10px;
-  border: 1px solid var(--signal-amber);
-  border-radius: 12px;
-  color: var(--signal-amber);
-  font: 600 11.5px/1 var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.kc-replay-badge svg {
-  width: 13px;
-  height: 13px;
-}
-.kc-replay-badge + .kc-sound-toggle {
-  margin-left: 8px;
-}
 .kc-sound-toggle {
   display: inline-flex;
   align-items: center;

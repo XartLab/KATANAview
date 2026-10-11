@@ -23,6 +23,8 @@ import {
 import { parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useReplay } from '../../connections/data-sources'
+import { replayFollows } from '../../connections/replay'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
@@ -33,6 +35,9 @@ import { chartCsv } from './chart-data-csv'
 import type { CompareView } from './compare'
 import { paneChangeActions, storedPaneLayout } from './pane-layout'
 import { priceScaleOptions } from './price-scale'
+import { replayLine, scissorsCursor, type ReplayLine } from './replay-line'
+import { useReplayMode } from './replay-mode'
+import { beginReplay } from './replay-session'
 import {
   crosshairOptions,
   footprintOptions,
@@ -402,10 +407,50 @@ export function LiveChart({
   }, [api, onLegend])
 
   useAlertLines(api, symbol, ctx.openDialog)
+  useReplayLine(api, ctx)
   useBidAsk(api, ctx.settings.axisBidAsk, symbol)
   useGroupSync(api, ctx)
 
   return <div ref={host} className="kc-live-chart" />
+}
+
+/**
+ * 回放的蓝色竖线与剪刀（replay-line.ts）：选起点时线跟着鼠标、点一根 K 线就从那里开始；回放开着时起点那一根上有一条线
+ * （跟着回放走的图都有）。
+ */
+function useReplayLine(api: ChartApi | null, ctx: PanelContext) {
+  const host = usePanelHost()
+  const mode = useReplayMode()
+  const replay = useReplay()
+  const id = ctx.instance.id
+  const picking = mode?.owner === id && mode.pick
+  const start = replayFollows(replay, id) ? replay.start : null
+  const line = useRef<ReplayLine | null>(null)
+  const pick = useEffectEvent((time: number) => beginReplay(ctx, host, time))
+  useEffect(() => {
+    if (!api) return
+    const color = () => token('--signal-blue', '#4fa3ff')
+    const primitive = replayLine(color, () => scissorsCursor(color()))
+    line.current = primitive
+    const detach = api.attachPrimitive(primitive)
+    const stop = api.subscribeCrosshair((event) => {
+      if (!event.external) primitive.hover(event.index)
+    })
+    return () => {
+      stop()
+      detach()
+      line.current = null
+    }
+  }, [api])
+  useEffect(() => {
+    line.current?.set({ start, picking })
+  }, [api, start, picking])
+  useEffect(() => {
+    if (!api || !picking) return
+    return api.subscribeClick((event) => {
+      if (event.time !== null) pick(event.time)
+    })
+  }, [api, picking])
 }
 
 /** 图上的告警线（alert-lines.ts）：跟着这个品种生效的告警走；拖着松手存新价，双击打开编辑窗。 */

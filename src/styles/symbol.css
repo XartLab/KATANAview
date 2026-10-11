@@ -1218,7 +1218,49 @@
 }
 .kc-chart-main.is-live {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+}
+/* 回放控制条（ReplayBar，#251）：图下方、区间条上面一行；窄了折行。按钮是组件卡的小按钮，配色走 token。 */
+.kc-replay-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  padding: 4px 6px;
+  border-top: var(--hairline);
+  background: var(--bg-300);
+}
+.kc-replay-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-200);
+  font: 600 11px/1.3 var(--font-sans);
+  white-space: nowrap;
+}
+.kc-replay-hint {
+  color: var(--ink-300);
+  font: 400 11px/1.3 var(--font-sans);
+  white-space: nowrap;
+}
+.kc-replay-bar .k-btn svg {
+  width: 13px;
+  height: 13px;
+}
+.kc-replay-bar .k-icon-btn.is-on {
+  background: rgba(79, 163, 255, 0.18);
+  color: var(--signal-blue);
+}
+.kc-replay-bar .k-seg {
+  margin-left: auto;
+}
+/* 图右上角状态区里的「回放中」：琥珀色，跟实时行情分得开。 */
+.kc-chart-badges .kc-chart-replay {
+  border-color: var(--signal-amber);
+  color: var(--signal-amber);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 /* 图下方的区间快捷键条（RangeBar）：照 TradingView 图下方那一排。它是容器：宽到放得下一排按钮时九个区间摆成按钮，
    再窄就收成一个下拉（触发器写最近点的区间），「转到」始终在。按条自己的宽度算，不看窗口，面板拖窄、数据窗口挤窄都跟着变。

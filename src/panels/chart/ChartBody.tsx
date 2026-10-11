@@ -50,6 +50,10 @@ import {
 import { compareViews, isCompare } from './compare'
 import { connectChart, useViewNote } from './go-to'
 import { RangeBar } from './RangeBar'
+import { ReplayBar } from './ReplayBar'
+import { ReplayStatus, useFollowsReplay } from './ReplayStatus'
+import { currentReplay } from '../../connections/replay'
+import { stepForward, togglePlay } from './replay-session'
 import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
 import { barReadout, compareText, layerTitle, layerValues } from './readout'
 import { studySpecs } from './studies'
@@ -682,7 +686,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴）；不在价格轴上是 null，弹图表菜单。 */
   const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | null>(null)
   const [menuLoaded, setMenuLoaded] = useState(false)
-  const resolved = useResolvedSymbol(instance.symbol)
+  const resolved = useResolvedSymbol(instance.symbol, instance.id)
   const ready = resolved.state === 'ready' ? resolved : null
   const grid = ready?.instrument ?? null
   const [legend, setLegend] = useState<LegendValues | null>(null)
@@ -697,7 +701,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
   const timeBars = settings.barType === 'time'
   const connect = useChartConnect(ctx, ready?.source.id ?? null, ready?.feed ?? null, grid)
-  const compares = useCompares(layers, timeBars ? String(settings.timeframe) : 'M1', priceScaleSide(settings))
+  const compares = useCompares(
+    instance.id,
+    layers,
+    timeBars ? String(settings.timeframe) : 'M1',
+    priceScaleSide(settings),
+  )
   const [compareStatus, setCompareStatus] = useState<ReadonlyMap<string, FeedStatus>>(new Map())
   const onCompareStatus = useCallback(
     (id: string, next: FeedStatus) => setCompareStatus((current) => new Map(current).set(id, next)),
@@ -757,6 +766,11 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         return needsLive(() => chart()?.zoom(0.8))
       case 'chart.goToDate':
         return needsLive(() => ctx.openPanelDialog('goToDate'))
+      // 回放的两个键只在回放开着时拦，没开时留给浏览器（照 TradingView，回放开着才有这两个键）。
+      case 'chart.replayPlay':
+        return currentReplay() ? run(togglePlay) : undefined
+      case 'chart.replayStep':
+        return currentReplay() ? run(stepForward) : undefined
       case 'chart.screenshot':
         return needsLive(() => saveScreenshot(ctx))
       case 'chart.priceScalePercent':
@@ -896,6 +910,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             </ContextMenu.Positioner>
           </ContextMenu.Portal>
         </ContextMenu.Root>
+        {live && grid && <ReplayBar ctx={ctx} />}
         {live && grid && <RangeBar ctx={ctx} />}
         {!live && (
           <>
@@ -916,6 +931,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus | null }) {
   const { settings } = ctx
   const viewNote = useViewNote(ctx.instance.id)
+  const replaying = useFollowsReplay(ctx.instance.id)
   const chartType = settings.chartType
   const timeBars = settings.barType === 'time'
   const notes: string[] = []
@@ -931,9 +947,10 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
     notes.push(
       `${trades}要逐笔，只到日线（${timeframeLabel(ctx)} 的柱跨天）；${chartType === 'footprint' ? '先按蜡烛画' : '先按 K 线算'}`,
     )
-  if (notes.length === 0) return null
+  if (notes.length === 0 && !replaying) return null
   return (
     <div className="kc-chart-badges" role="status">
+      <ReplayStatus panelId={ctx.instance.id} />
       {notes.map((note) => (
         <span key={note}>{note}</span>
       ))}
@@ -963,6 +980,7 @@ function compareNote(resolved: ResolvedSymbol): string | null {
  * 时间柱跟主图同一个周期；非时间柱时用 1 分钟 K 线，引擎按时间并到主序列的柱上。
  */
 function useCompares(
+  panelId: string,
   layers: readonly Layer[],
   interval: string,
   side: ScaleSide,
@@ -974,7 +992,7 @@ function useCompares(
   return useMemo(() => {
     const notes = new Map<string, string>()
     const feeds = views.map((view): CompareFeed => {
-      const resolved = resolveSymbol(view.symbol, sourceFor(view.symbol, connections), directory)
+      const resolved = resolveSymbol(view.symbol, sourceFor(view.symbol, connections, panelId), directory)
       const note = compareNote(resolved)
       if (note) notes.set(view.id, note)
       return resolved.state === 'ready'
@@ -982,7 +1000,7 @@ function useCompares(
         : { ...view, interval, source: null, feed: null }
     })
     return { feeds, notes }
-  }, [views, connections, directory, interval])
+  }, [views, connections, directory, interval, panelId])
 }
 
 /**

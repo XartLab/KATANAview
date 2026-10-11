@@ -1,0 +1,171 @@
+import { useSelector } from '@tanstack/react-store'
+import { CalendarDays, Dices, FastForward, Pause, Play, Scissors, SkipForward, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useReplay } from '../../connections/data-sources'
+import { caughtUp, replayFollows, replayStep, replayTime, setReplay } from '../../connections/replay'
+import { hotkeyText } from '../../hotkeys/match'
+import { Button } from '../../ui/Button'
+import { IconButton } from '../../ui/IconButton'
+import { Lcd } from '../../ui/Lcd'
+import { Led } from '../../ui/Led'
+import { Segmented } from '../../ui/Segmented'
+import { Select } from '../../ui/Select'
+import { usePanelHost } from '../kit/host'
+import type { PanelContext } from '../kit/types'
+import { clockText, speedText, stepLabel } from './replay'
+import { useReplayMode, type ReplayMode } from './replay-mode'
+import {
+  autoStepFor,
+  cancelPick,
+  chooseScope,
+  chooseSpeed,
+  chooseStep,
+  continueReplay,
+  exitReplay,
+  jumpToRealtime,
+  pickAgain,
+  startRandom,
+  stepForward,
+  stepOptions,
+  togglePlay,
+} from './replay-session'
+import { REPLAY_SPEEDS } from '../../connections/replay'
+
+// 回放控制条（#251，照 TradingView 图表底部的回放控制条，2026-10-11 读自帮助中心 support/solutions/43000712747）：
+// 选起点（点一根 K 线、选日期、随机 K 线）；回放中有播放 / 暂停、前进一根、速度、回放周期、跳回实时、关闭。
+// 另有 TradingView 在多图布局里的「单图 / 全部图表」范围选择。只在发起回放的那张图上出现。
+
+const SCOPES = [
+  ['single', '单图'],
+  ['all', '全部图表'],
+] as const
+const SPEEDS = REPLAY_SPEEDS.map((speed) => [String(speed), speedText(speed)] as const)
+
+export function ReplayBar({ ctx }: { ctx: PanelContext }) {
+  const mode = useReplayMode()
+  return mode && mode.owner === ctx.instance.id ? <Bar ctx={ctx} mode={mode} /> : null
+}
+
+function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
+  const host = usePanelHost()
+  const replay = useReplay()
+  const mine = replayFollows(replay, ctx.instance.id) ? replay : null
+  // 回放时刻每秒走好几步，读数每 250ms 刷一次。
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 250)
+    return () => clearInterval(timer)
+  }, [])
+  const saved = useSelector(
+    host.store,
+    (state) => state.workspace.workspaces.find((item) => item.id === ctx.workspaceId)?.replay ?? null,
+  )
+  // 自动选择的回放周期（单图用图表周期，全部图表用各图的最大公共周期）与能选的周期，跟着图表的周期、别的图的变化走。
+  const auto = useSelector(host.store, (state) => autoStepFor(mode.scope, ctx, state.workspace))
+  const choices = useSelector(host.store, (state) => stepOptions(mode.scope, ctx, state.workspace).join(','))
+  const choiceList = choices === '' ? [] : choices.split(',').map(Number)
+  const explicit = mode.step === 'auto' ? null : mode.step
+  const invalid = explicit !== null && !choiceList.includes(explicit)
+  // 图表周期变了：自动选择的回放周期跟着变；手选的周期不再合法（大于新的图表周期）时退回自动选择。
+  useEffect(() => {
+    if (invalid) chooseStep('auto', ctx, host)
+    else if (replay && mode.step === 'auto' && replay.step !== auto) setReplay(replayStep(replay, auto, Date.now()))
+  }, [invalid, replay, mode.step, auto, ctx, host])
+
+  const time = mine ? replayTime(mine, now) : null
+  const done = mine ? caughtUp(mine, now) : false
+  const state = !mine ? '选择起点' : done ? '已追上现在' : mine.playing ? `回放中 ${speedText(mine.speed)}` : '已暂停'
+  const stepValue = mode.step === 'auto' ? 'auto' : String(mode.step)
+  const stepOptionsList: (readonly [string, string])[] = [
+    ['auto', `自动选择（${stepLabel(auto)}）`],
+    ...choiceList.map((step) => [String(step), stepLabel(step)] as const),
+  ]
+  const picking = mode.pick
+
+  return (
+    <div className="kc-replay-bar" role="toolbar" aria-label="回放">
+      <span className="kc-replay-state">
+        <Led state={!mine ? 'off' : done ? 'ok' : mine.playing ? 'warn' : 'off'} label={state} />
+        <span role="status">{state}</span>
+      </span>
+      {mine && (
+        <>
+          <IconButton
+            label={picking ? '取消选起点' : '重选起点'}
+            title={picking ? '取消选起点' : '重选起点：点图上一根 K 线'}
+            aria-pressed={picking}
+            className={picking ? 'is-on' : ''}
+            onClick={() => (picking ? cancelPick() : pickAgain())}
+          >
+            <Scissors />
+          </IconButton>
+          <IconButton
+            label={mine.playing ? '暂停' : '播放'}
+            title={`${mine.playing ? '暂停' : '播放'} ${hotkeyText('chart.replayPlay')}`}
+            disabled={done}
+            onClick={togglePlay}
+          >
+            {mine.playing ? <Pause /> : <Play />}
+          </IconButton>
+          <IconButton
+            label="前进一根"
+            title={`前进一根（一个回放周期：${stepLabel(mine.step)}） ${hotkeyText('chart.replayStep')}`}
+            disabled={done}
+            onClick={stepForward}
+          >
+            <SkipForward />
+          </IconButton>
+          <Select
+            label="回放速度"
+            value={String(mine.speed)}
+            options={SPEEDS}
+            onValue={(value) => chooseSpeed(Number(value))}
+            width={64}
+          />
+          <Select
+            label="回放周期"
+            value={stepValue}
+            options={stepOptionsList}
+            onValue={(value) => chooseStep(value === 'auto' ? 'auto' : Number(value), ctx, host)}
+            width={150}
+          />
+          <Lcd label="回放时刻（UTC）" value={time === null ? null : clockText(time)} inline />
+        </>
+      )}
+      {!mine && (
+        <>
+          <span className="kc-replay-hint">点图上一根 K 线作为起点</span>
+          <Button size="sm" onClick={() => ctx.openPanelDialog('replayDate')}>
+            <CalendarDays />
+            选择日期…
+          </Button>
+          <Button size="sm" onClick={() => startRandom(ctx, host)}>
+            <Dices />
+            随机 K 线
+          </Button>
+          {saved && (
+            <Button size="sm" variant="primary" onClick={() => continueReplay(ctx, host, saved)}>
+              <FastForward />
+              继续（{clockText(saved.time)}）
+            </Button>
+          )}
+        </>
+      )}
+      <Segmented
+        size="sm"
+        label="回放范围"
+        value={mode.scope}
+        options={SCOPES}
+        onValue={(value) => chooseScope(value as ReplayMode['scope'], ctx, host)}
+      />
+      {mine && (
+        <Button size="sm" onClick={() => jumpToRealtime(ctx)} title="结束回放，图回到最新">
+          跳回实时
+        </Button>
+      )}
+      <IconButton label="退出回放" title="退出回放（保存会话，之后可以继续）" onClick={() => exitReplay(ctx)}>
+        <X />
+      </IconButton>
+    </div>
+  )
+}

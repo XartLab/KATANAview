@@ -1,62 +1,156 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import {
   caughtUp,
+  decodeReplaySave,
   nextSession,
   playReplay,
+  replayFollows,
   replaySpeed,
+  replayStep,
   replayTime,
   setReplay,
   startReplay,
+  stepReplay,
   subscribeReplay,
+  type Replay,
+  type ReplayStart,
 } from './replay'
 import { activeSources, liveSourceFor, sourceById, sourceFor } from './sources'
 
 const HOUR = 3_600_000
+const MINUTE = 60_000
 const WALL = Date.UTC(2026, 9, 8, 3)
 const SIM1 = 'SIM1USDT.P@sim'
 
-describe('市场回放的时钟', () => {
-  it('放着时按速度走，暂停时不走；播放、暂停、换速度时回放时刻连续，不跳', () => {
+const init = (patch: Partial<ReplayStart> = {}): ReplayStart => ({
+  session: 1,
+  scope: 'all',
+  owner: 'chart-1',
+  start: WALL - HOUR,
+  step: MINUTE,
+  speed: 2,
+  ...patch,
+})
+
+describe('行情回放的时钟', () => {
+  it('选好起点后暂停着；放着时一步一步走（每步一个回放周期，每秒走速度那么多步），暂停时不走', () => {
     const start = WALL - HOUR
-    let replay = startReplay(1, start, 10, WALL)
+    let replay = startReplay(init(), WALL)
+    expect(replay.playing).toBe(false)
+    expect(replayTime(replay, WALL + 5_000)).toBe(start)
+    replay = playReplay(replay, true, WALL)
     expect(replayTime(replay, WALL)).toBe(start)
-    expect(replayTime(replay, WALL + 1_000)).toBe(start + 10_000)
-    replay = playReplay(replay, false, WALL + 1_000)
-    expect(replayTime(replay, WALL + 5_000)).toBe(start + 10_000)
-    replay = playReplay(replay, true, WALL + 5_000)
-    expect(replayTime(replay, WALL + 5_000)).toBe(start + 10_000)
-    replay = replaySpeed(replay, 60, WALL + 6_000)
-    expect(replayTime(replay, WALL + 6_000)).toBe(start + 20_000)
-    expect(replayTime(replay, WALL + 7_000)).toBe(start + 80_000)
+    // 一步还没走完不动；整步才动。
+    expect(replayTime(replay, WALL + 499)).toBe(start)
+    expect(replayTime(replay, WALL + 500)).toBe(start + MINUTE)
+    expect(replayTime(replay, WALL + 3_000)).toBe(start + 6 * MINUTE)
+    replay = playReplay(replay, false, WALL + 3_000)
+    expect(replayTime(replay, WALL + 9_000)).toBe(start + 6 * MINUTE)
+  })
+
+  it('播放、暂停、换速度、换回放周期时回放时刻连续，不跳', () => {
+    const start = WALL - HOUR
+    let replay = playReplay(startReplay(init(), WALL), true, WALL)
+    replay = replaySpeed(replay, 10, WALL + 1_000)
+    expect(replayTime(replay, WALL + 1_000)).toBe(start + 2 * MINUTE)
+    expect(replayTime(replay, WALL + 2_000)).toBe(start + 12 * MINUTE)
+    replay = replayStep(replay, 5 * MINUTE, WALL + 2_000)
+    expect(replayTime(replay, WALL + 2_000)).toBe(start + 12 * MINUTE)
+    expect(replayTime(replay, WALL + 2_100)).toBe(start + 17 * MINUTE)
+  })
+
+  it('前进一根：推进一个回放周期并停住；放着时也一样，不追过现在', () => {
+    const start = WALL - HOUR
+    let replay = stepReplay(startReplay(init({ step: 5 * MINUTE }), WALL), WALL)
+    expect(replay.playing).toBe(false)
+    expect(replayTime(replay, WALL + 10_000)).toBe(start + 5 * MINUTE)
+    replay = playReplay(replay, true, WALL + 1_000)
+    replay = stepReplay(replay, WALL + 1_000 + 500)
+    // 放了半秒（一步，速度 2）之后再前进一根：一共两步。
+    expect(replayTime(replay, WALL + 99_000)).toBe(start + 15 * MINUTE)
+    const last = startReplay(init({ start: WALL - MINUTE }), WALL)
+    expect(replayTime(stepReplay(stepReplay(last, WALL), WALL), WALL)).toBe(WALL)
   })
 
   it('追上现在就停在现在', () => {
-    const replay = startReplay(1, WALL - 10_000, 60, WALL)
+    const replay = playReplay(startReplay(init({ start: WALL - 10_000, step: 60_000, speed: 60 }), WALL), true, WALL)
     expect(caughtUp(replay, WALL)).toBe(false)
     expect(replayTime(replay, WALL + 1_000)).toBe(WALL + 1_000)
     expect(caughtUp(replay, WALL + 1_000)).toBe(true)
     // 起点不能在现在之后。
-    expect(startReplay(1, WALL + HOUR, 1, WALL).time).toBe(WALL)
+    expect(startReplay(init({ start: WALL + HOUR }), WALL).time).toBe(WALL)
+  })
+
+  it('继续存下的会话：回放时刻在上次看到的那一刻，不在起点', () => {
+    const replay = startReplay(init({ time: WALL - 30 * MINUTE }), WALL)
+    expect(replay.start).toBe(WALL - HOUR)
+    expect(replayTime(replay, WALL)).toBe(WALL - 30 * MINUTE)
   })
 
   it('段的编号一直往上数，停了再开也不重用', () => {
     const first = nextSession()
     expect(nextSession()).toBe(first + 1)
   })
+
+  it('跟不跟着回放走：全部图表都跟，单图只有发起的那张图，深度这类不传面板的只在全部图表时跟', () => {
+    const all = startReplay(init({ scope: 'all' }), WALL)
+    const single = startReplay(init({ scope: 'single' }), WALL)
+    expect(replayFollows(null, 'chart-1')).toBe(false)
+    expect(replayFollows(all, 'chart-2')).toBe(true)
+    expect(replayFollows(all)).toBe(true)
+    expect(replayFollows(single, 'chart-1')).toBe(true)
+    expect(replayFollows(single, 'chart-2')).toBe(false)
+    expect(replayFollows(single)).toBe(false)
+  })
+})
+
+describe('回放会话的存档', () => {
+  const save = {
+    scope: 'single',
+    symbol: SIM1,
+    timeframe: 'M5',
+    start: WALL - HOUR,
+    time: WALL - 30 * MINUTE,
+    step: null,
+    speed: 5,
+  }
+
+  it('形状对的原样读回来，手选的回放周期也认', () => {
+    expect(decodeReplaySave(save)).toEqual(save)
+    expect(decodeReplaySave({ ...save, step: 3 * MINUTE })).toEqual({ ...save, step: 3 * MINUTE })
+  })
+
+  it('形状不对的整个丢掉', () => {
+    for (const bad of [
+      null,
+      'x',
+      [],
+      { ...save, scope: 'both' },
+      { ...save, symbol: '' },
+      { ...save, timeframe: 5 },
+      { ...save, time: save.start - 1 },
+      { ...save, step: 0 },
+      { ...save, step: 'auto' },
+      { ...save, speed: Number.NaN },
+    ])
+      expect(decodeReplaySave(bad)).toBeNull()
+  })
 })
 
 describe('回放的数据源', () => {
   afterEach(() => setReplay(null))
 
-  it('回放开着时接管模拟市场（实时的没连也算），关了回到实时；价格告警用的实时数据源不受影响', () => {
+  const open = (patch: Partial<ReplayStart>): Replay => startReplay(init(patch), WALL)
+
+  it('全部图表：接管模拟市场（实时的没连也算），关了回到实时；价格告警用的实时数据源不受影响', () => {
     expect(sourceFor(SIM1, ['sim'])?.id).toBe('sim')
     expect(sourceFor(SIM1, [])).toBeNull()
     let changed = 0
     const stop = subscribeReplay(() => changed++)
-    setReplay(startReplay(7, WALL - HOUR, 1, WALL))
+    setReplay(open({ session: 7 }))
     expect(changed).toBe(1)
     expect(sourceFor(SIM1, ['sim'])?.id).toBe('replay-7')
-    expect(sourceFor(SIM1, [])?.id).toBe('replay-7')
+    expect(sourceFor(SIM1, [], 'chart-2')?.id).toBe('replay-7')
     expect(activeSources(['sim']).map((source) => source.id)).toEqual(['replay-7'])
     expect(sourceFor(SIM1, ['sim'])?.replay).toBe(true)
     expect(liveSourceFor(SIM1, ['sim'])?.id).toBe('sim')
@@ -66,18 +160,28 @@ describe('回放的数据源', () => {
     stop()
   })
 
+  it('单图：只有发起的那张图换成回放数据源，别的图和不传面板的（深度、磁带）还是实时', () => {
+    setReplay(open({ session: 8, scope: 'single', owner: 'chart-1' }))
+    expect(sourceFor(SIM1, ['sim'], 'chart-1')?.id).toBe('replay-8')
+    expect(sourceFor(SIM1, ['sim'], 'chart-2')?.id).toBe('sim')
+    expect(sourceFor(SIM1, ['sim'])?.id).toBe('sim')
+    expect(activeSources(['sim']).map((source) => source.id)).toEqual(['sim'])
+    expect(activeSources(['sim'], 'chart-1').map((source) => source.id)).toEqual(['replay-8'])
+  })
+
   it('Worker 按 id 建同一段回放的数据源；它的时钟是回放时刻', async () => {
-    const replay = startReplay(9, WALL - HOUR, 1, Date.now() - 1_000)
-    setReplay(replay)
+    const wall = Date.now() - 1_000
+    setReplay(startReplay(init({ session: 9, start: wall - HOUR }), wall))
     const source = sourceById('replay-9')!
     expect(source).toBe(sourceById('replay-9'))
-    expect(source.now()).toBeLessThan(Date.now() - HOUR + 5_000)
-    expect(source.now()).toBeGreaterThanOrEqual(WALL - HOUR)
+    // 暂停着：回放时刻就是起点，不随墙上时间走。
+    expect(source.now()).toBe(wall - HOUR)
+    expect(source.firstTime).toBeLessThan(wall - HOUR)
     // 回放的模拟市场：最新一根 1 分钟 K 线是回放时刻那一分钟，不是现在。
     const bars = await source
       .feed()
       .getBars({ symbol: SIM1, interval: 'M1', limit: 3, signal: new AbortController().signal })
-    expect(Math.floor(source.now() / 60_000) * 60_000 - bars[bars.length - 1].time).toBeLessThanOrEqual(60_000)
+    expect(bars[bars.length - 1].time).toBe(Math.floor((wall - HOUR) / MINUTE) * MINUTE)
     expect(sourceById('sim')?.replay).toBe(false)
   })
 })

@@ -1,0 +1,219 @@
+import {
+  currentReplay,
+  nextSession,
+  playReplay,
+  replaySpeed,
+  replayStep,
+  replayTime,
+  setReplay,
+  startReplay,
+  stepReplay,
+  type Replay,
+  type ReplaySave,
+  type ReplayScope,
+} from '../../connections/replay'
+import { REPLAY_AVAILABLE, sourceFor } from '../../connections/sources'
+import { resolveSettings } from '../kit/config'
+import type { HostWorkspaces, PanelHost } from '../kit/host'
+import type { PanelContext, Settings } from '../kit/types'
+import { autoStep, autoStepAll, randomStart, replayBlocker, startAt, stepChoices } from './replay'
+import { currentMode, patchMode, setMode, type ReplayMode } from './replay-mode'
+import { currentInterval, intervalKey, parseInterval, chooseInterval } from './timeframes'
+
+// 回放的操作（#251）：进入、选起点、播放、前进一根、改速度与回放周期、跳回实时、退出与继续。界面（ReplayBar、工具条、快捷键）都调这里。
+// 回放时钟（connections/replay.ts）是全局的，这里只是按图表的设置把它摆好；会话存进工作区走 ctx.dispatch 的 replaySession。
+
+export const DEFAULT_SPEED = 1
+
+/** 这张图现在能不能进回放：没有品种、图型不支持、数据源不能回放时给原因。 */
+export function replayProblem(ctx: PanelContext, connections: readonly string[]): string | null {
+  if (!REPLAY_AVAILABLE) return '没有可回放的数据源'
+  const symbol = ctx.instance.symbol
+  if (symbol === null) return '没有图表数据'
+  if (sourceFor(symbol, connections) === null) return '数据源没连接'
+  return replayBlocker(ctx.settings)
+}
+
+/** 全部图表时参与的图：同一个工作区里能回放的图表（含自己）的设置。 */
+export function chartSettings(ctx: PanelContext, workspaces: HostWorkspaces): Settings[] {
+  const workspace = workspaces.workspaces.find((item) => item.id === ctx.workspaceId)
+  const others = (workspace?.layout.panes ?? [])
+    .flatMap((pane) => pane.widgets)
+    .filter((widget) => widget.kind === 'chart' && widget.id !== ctx.instance.id)
+    .map((widget) => resolveSettings(ctx.spec, widget.config.settings))
+    .filter((settings) => replayBlocker(settings) === null)
+  return [ctx.settings, ...others]
+}
+
+/** 自动选择现在选哪个回放周期（单图用图表周期，全部图表用各图的最大公共周期）。 */
+export const autoStepFor = (scope: ReplayScope, ctx: PanelContext, workspaces: HostWorkspaces): number =>
+  scope === 'all' ? autoStepAll(chartSettings(ctx, workspaces)) : autoStep(ctx.settings)
+
+/** 能选的回放周期：全部图表时是各图都能选的。 */
+export const stepOptions = (scope: ReplayScope, ctx: PanelContext, workspaces: HostWorkspaces): number[] =>
+  (scope === 'all' ? chartSettings(ctx, workspaces) : [ctx.settings])
+    .map(stepChoices)
+    .reduce((common, choices) => common.filter((step) => choices.includes(step)))
+
+/** 模式里的回放周期换成毫秒。 */
+export const stepFor = (mode: ReplayMode, ctx: PanelContext, host: PanelHost): number =>
+  mode.step === 'auto' ? autoStepFor(mode.scope, ctx, host.store.get().workspace) : mode.step
+
+/** 按下回放按钮：这张图进回放模式，先选起点。已经在回放模式里再按就是退出。 */
+export function enterReplay(ctx: PanelContext): void {
+  setMode({ owner: ctx.instance.id, scope: 'single', step: 'auto', speed: DEFAULT_SPEED, pick: true })
+}
+
+/** 回放当下的样子存成会话（退出时存进工作区）。 */
+function saveOf(ctx: PanelContext, replay: Replay, mode: ReplayMode): ReplaySave | null {
+  const symbol = ctx.instance.symbol
+  if (symbol === null) return null
+  return {
+    scope: replay.scope,
+    symbol,
+    timeframe: intervalKey(currentInterval(ctx.settings)),
+    start: replay.start,
+    time: replayTime(replay, Date.now()),
+    step: mode.step === 'auto' ? null : mode.step,
+    speed: replay.speed,
+  }
+}
+
+/** 退出回放（控制条的 X，或再按一次回放按钮）：保存会话，之后可以继续；图回到实时。 */
+export function exitReplay(ctx: PanelContext): void {
+  const replay = currentReplay()
+  const mode = currentMode()
+  if (replay && mode && replay.owner === ctx.instance.id) {
+    const session = saveOf(ctx, replay, mode)
+    if (session) ctx.dispatch({ type: 'replaySession', session })
+  }
+  setReplay(null)
+  setMode(null)
+}
+
+/** 跳回实时：结束这段回放、图回到最新，不留会话（已经回到现在了，没有可继续的）。 */
+export function jumpToRealtime(ctx: PanelContext): void {
+  if (currentReplay()?.owner === ctx.instance.id) ctx.dispatch({ type: 'replaySession', session: null })
+  setReplay(null)
+  setMode(null)
+}
+
+/** 从 start 开始一段新回放（选好起点后）：暂停着，自己按播放。 */
+export function beginReplay(ctx: PanelContext, host: PanelHost, start: number): void {
+  const mode = currentMode()
+  if (!mode || mode.owner !== ctx.instance.id) return
+  setReplay(
+    startReplay(
+      {
+        session: nextSession(),
+        scope: mode.scope,
+        owner: mode.owner,
+        start,
+        step: stepFor(mode, ctx, host),
+        speed: mode.speed,
+      },
+      Date.now(),
+    ),
+  )
+  patchMode({ pick: false })
+  // 新开了一段，旧的会话作废。
+  ctx.dispatch({ type: 'replaySession', session: null })
+}
+
+/** 控制条上「重选起点」：回到点 K 线选起点的样子（回放留着，选好了换一段新的）。 */
+export const pickAgain = (): void => patchMode({ pick: true })
+
+/** 取消选起点（回放还在时回到回放的样子；没有回放就退出模式）。 */
+export function cancelPick(): void {
+  if (currentReplay()) patchMode({ pick: false })
+  else setMode(null)
+}
+
+/** 日期（含第一个可用日）→ 起点；失败给原因。 */
+export function startFromDate(ctx: PanelContext, host: PanelHost, time: number, now = Date.now()): string | null {
+  const symbol = ctx.instance.symbol
+  const source = symbol ? sourceFor(symbol, host.store.get().prefs.connections, ctx.instance.id) : null
+  if (!source) return '数据源没连接'
+  const start = startAt(ctx.settings, time, source.firstTime, now)
+  if (start === null) return '要早于最新一根 K 线'
+  beginReplay(ctx, host, start)
+  return null
+}
+
+/** 随机 K 线：最早有数据的时刻到最新一根之间随机一根（random 方便测试固定）。 */
+export function startRandom(ctx: PanelContext, host: PanelHost, random = Math.random(), now = Date.now()): void {
+  const symbol = ctx.instance.symbol
+  const source = symbol ? sourceFor(symbol, host.store.get().prefs.connections, ctx.instance.id) : null
+  if (!source) return
+  const start = randomStart(ctx.settings, source.firstTime, now, random)
+  if (start !== null) beginReplay(ctx, host, start)
+}
+
+/** 播放 / 暂停。 */
+export function togglePlay(): void {
+  const replay = currentReplay()
+  if (replay) setReplay(playReplay(replay, !replay.playing, Date.now()))
+}
+
+/** 前进一根（一个回放周期）。 */
+export function stepForward(): void {
+  const replay = currentReplay()
+  if (replay) setReplay(stepReplay(replay, Date.now()))
+}
+
+export function chooseSpeed(speed: number): void {
+  patchMode({ speed })
+  const replay = currentReplay()
+  if (replay) setReplay(replaySpeed(replay, speed, Date.now()))
+}
+
+/** 选回放周期（'auto' 是自动选择）。 */
+export function chooseStep(choice: 'auto' | number, ctx: PanelContext, host: PanelHost): void {
+  const mode = currentMode()
+  if (!mode) return
+  patchMode({ step: choice })
+  const replay = currentReplay()
+  if (replay) setReplay(replayStep(replay, stepFor({ ...mode, step: choice }, ctx, host), Date.now()))
+}
+
+/** 单图 / 全部图表。换范围时回放照旧（同一段），别的图跟不跟随之变。自动选择的回放周期按新范围重算。 */
+export function chooseScope(scope: ReplayScope, ctx: PanelContext, host: PanelHost): void {
+  const mode = currentMode()
+  if (!mode || mode.scope === scope) return
+  patchMode({ scope })
+  const replay = currentReplay()
+  if (replay) {
+    const step = stepFor({ ...mode, scope }, ctx, host)
+    setReplay({ ...replayStep(replay, step, Date.now()), scope })
+  }
+}
+
+/** 继续存下的会话：品种与周期换回当时的，回放时刻回到当时看到的最后一根，暂停着。 */
+export function continueReplay(ctx: PanelContext, host: PanelHost, save: ReplaySave): void {
+  if (ctx.instance.symbol !== save.symbol) ctx.dispatch({ type: 'symbol', symbol: save.symbol })
+  const interval = parseInterval(save.timeframe)
+  if (interval && intervalKey(currentInterval(ctx.settings)) !== save.timeframe) chooseInterval(ctx, interval)
+  const mode: ReplayMode = {
+    owner: ctx.instance.id,
+    scope: save.scope,
+    step: save.step ?? 'auto',
+    speed: save.speed,
+    pick: false,
+  }
+  setMode(mode)
+  setReplay(
+    startReplay(
+      {
+        session: nextSession(),
+        scope: mode.scope,
+        owner: mode.owner,
+        start: save.start,
+        time: save.time,
+        step: stepFor(mode, ctx, host),
+        speed: mode.speed,
+      },
+      Date.now(),
+    ),
+  )
+  ctx.dispatch({ type: 'replaySession', session: null })
+}
