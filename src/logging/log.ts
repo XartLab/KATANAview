@@ -1,0 +1,175 @@
+// 日志的写入接口与存放处（#235）。最下层：不依赖应用里的任何目录，连接、工作区、Agent、面板、外壳都往这里写，日志面板只读。
+// 照 ATAS X 8.0.15 Menu › Help › Logs，2026-10-11 实测（#232）：每条记时间、来源、消息；级别分错误、警告、信息、调试；
+// 按来源设级别（来源是一棵树，子来源默认继承上一级）；保留行数默认 1000。
+// 日志只存在内存里，超过保留行数丢最旧的；关掉页面就没了，要留就导出（ATAS 的 Keep days 是写文件，浏览器里不做）。
+// 级别和保留行数这两项设置跟账户走，存在本机存储里，读写失败就只在内存里。
+
+export type LogLevel = 'error' | 'warn' | 'info' | 'debug'
+
+/** 由严重到不严重；下标越小越严重。 */
+export const LOG_LEVELS: readonly LogLevel[] = ['error', 'warn', 'info', 'debug']
+export const LEVEL_NAMES: Record<LogLevel, string> = { error: '错误', warn: '警告', info: '信息', debug: '调试' }
+
+export type LogEntry = {
+  /** 递增编号，同一页面里不重复。 */
+  id: number
+  /** 毫秒时间戳。 */
+  at: number
+  level: LogLevel
+  /** 来源的 id（见 LOG_SOURCES）。 */
+  source: string
+  message: string
+  /** 带结构的细节（例：Agent 动作的原始参数与结果），界面不展示。 */
+  data?: unknown
+}
+
+export type LogSource = { id: string; label: string; parent: string | null }
+
+/** 来源树（前序）：根是「应用」，下面一层按软件里的功能分。写日志时 source 填这里的 id。 */
+export const LOG_SOURCES: readonly LogSource[] = [
+  { id: 'app', label: '应用', parent: null },
+  { id: 'connections', label: '连接', parent: 'app' },
+  { id: 'connections.data', label: '数据源', parent: 'connections' },
+  { id: 'connections.agent', label: 'Agent 连接', parent: 'connections' },
+  { id: 'alerts', label: '告警', parent: 'app' },
+  { id: 'workspace', label: '工作区', parent: 'app' },
+  { id: 'agent', label: 'Agent 动作', parent: 'app' },
+  { id: 'panel', label: '面板', parent: 'app' },
+  { id: 'global', label: '全局', parent: 'app' },
+]
+const SOURCE_BY_ID = new Map(LOG_SOURCES.map((source) => [source.id, source]))
+
+export const sourceLabel = (id: string): string => SOURCE_BY_ID.get(id)?.label ?? id
+export const sourceDepth = (id: string): number => {
+  let depth = 0
+  for (let parent = SOURCE_BY_ID.get(id)?.parent; parent; parent = SOURCE_BY_ID.get(parent)?.parent) depth++
+  return depth
+}
+
+/** source 是不是 ancestor 本身或它下面的子来源。 */
+export function sourceWithin(source: string, ancestor: string): boolean {
+  const seen = new Set<string>()
+  for (let id: string | null | undefined = source; id && !seen.has(id); id = SOURCE_BY_ID.get(id)?.parent) {
+    if (id === ancestor) return true
+    seen.add(id)
+  }
+  return false
+}
+
+export const DEFAULT_ROWS = 1000
+export const MIN_ROWS = 10
+export const MAX_ROWS = 50_000
+const ROOT_LEVEL: LogLevel = 'info'
+
+export type LogSettings = {
+  /** 只存设过的来源（没设的继承上一级）。根「应用」没设时是信息。 */
+  levels: Record<string, LogLevel>
+  maxRows: number
+}
+
+const isLevel = (value: unknown): value is LogLevel => LOG_LEVELS.includes(value as LogLevel)
+
+export function decodeLogSettings(value: unknown): LogSettings {
+  const raw = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
+  const levels: Record<string, LogLevel> = {}
+  if (typeof raw.levels === 'object' && raw.levels !== null)
+    for (const [id, level] of Object.entries(raw.levels)) if (SOURCE_BY_ID.has(id) && isLevel(level)) levels[id] = level
+  const rows = typeof raw.maxRows === 'number' && Number.isFinite(raw.maxRows) ? Math.round(raw.maxRows) : DEFAULT_ROWS
+  return { levels, maxRows: Math.min(MAX_ROWS, Math.max(MIN_ROWS, rows)) }
+}
+
+/** 这个来源实际生效的级别：自己设了用自己的，没设往上找，一直没有就是根的默认（信息）。 */
+export function effectiveLevel(levels: Readonly<Record<string, LogLevel>>, source: string): LogLevel {
+  const seen = new Set<string>()
+  for (let id: string | null | undefined = source; id && !seen.has(id); id = SOURCE_BY_ID.get(id)?.parent) {
+    seen.add(id)
+    if (levels[id]) return levels[id]
+  }
+  return levels.app ?? ROOT_LEVEL
+}
+
+export type LogStorage = { getItem(key: string): string | null; setItem(key: string, value: string): void }
+export const LOG_SETTINGS_KEY = 'katana.console.log-settings'
+
+export type LogStore = ReturnType<typeof createLog>
+
+export function createLog({ now = Date.now, storage }: { now?: () => number; storage?: LogStorage | null } = {}) {
+  const listeners = new Set<() => void>()
+  let entries: readonly LogEntry[] = []
+  let nextId = 1
+  let settings: LogSettings = decodeLogSettings(null)
+  try {
+    const saved = storage?.getItem(LOG_SETTINGS_KEY)
+    if (saved) settings = decodeLogSettings(JSON.parse(saved))
+  } catch {
+    // 存的不是合法 JSON 或存储读不了：用默认。
+  }
+
+  const emit = () => {
+    for (const listener of listeners) listener()
+  }
+  const setSettings = (next: LogSettings) => {
+    settings = next
+    try {
+      storage?.setItem(LOG_SETTINGS_KEY, JSON.stringify(next))
+    } catch {
+      // 存储写不了（隐私模式、满了）：这次页面里照样生效。
+    }
+    if (entries.length > next.maxRows) entries = entries.slice(entries.length - next.maxRows)
+    emit()
+  }
+
+  const write = (level: LogLevel, source: string, message: string, data?: unknown) => {
+    // 来源的级别比这一条严重的才记：来源设成「警告」，信息和调试就不记。
+    if (LOG_LEVELS.indexOf(level) > LOG_LEVELS.indexOf(effectiveLevel(settings.levels, source))) return
+    const entry: LogEntry = { id: nextId++, at: now(), level, source, message, ...(data === undefined ? {} : { data }) }
+    const kept = entries.length >= settings.maxRows ? entries.slice(entries.length - settings.maxRows + 1) : entries
+    entries = [...kept, entry]
+    emit()
+  }
+
+  return {
+    write,
+    error: (source: string, message: string, data?: unknown) => write('error', source, message, data),
+    warn: (source: string, message: string, data?: unknown) => write('warn', source, message, data),
+    info: (source: string, message: string, data?: unknown) => write('info', source, message, data),
+    debug: (source: string, message: string, data?: unknown) => write('debug', source, message, data),
+    /** 当前全部日志，最旧的在前；没有新日志时是同一个数组（给 useSyncExternalStore 用）。 */
+    entries: (): readonly LogEntry[] => entries,
+    /** 最近一条的编号（还没有是 0）。 */
+    lastId: () => nextId - 1,
+    clear: () => {
+      entries = []
+      emit()
+    },
+    settings: (): LogSettings => settings,
+    /** 设某个来源的级别；null 是改回「继承」。根不能继承，改回就是默认的信息。 */
+    setLevel: (source: string, level: LogLevel | null) => {
+      if (!SOURCE_BY_ID.has(source)) return
+      const levels = { ...settings.levels }
+      if (level === null) delete levels[source]
+      else levels[source] = level
+      setSettings({ ...settings, levels })
+    },
+    setMaxRows: (rows: number) => setSettings({ ...settings, maxRows: decodeLogSettings({ maxRows: rows }).maxRows }),
+    subscribe: (listener: () => void) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+  }
+}
+
+function pageStorage(): LogStorage | null {
+  try {
+    const storage = globalThis.localStorage as Storage | undefined
+    storage?.getItem(LOG_SETTINGS_KEY)
+    return storage ?? null
+  } catch {
+    return null
+  }
+}
+
+/** 整个页面共用的这一份日志。 */
+export const log = createLog({ storage: pageStorage() })

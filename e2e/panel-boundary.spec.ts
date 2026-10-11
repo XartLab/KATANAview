@@ -22,3 +22,16 @@ test('panel-boundary', async ({ page }) => {
   await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
   await expect(state).toHaveCount(0)
 })
+
+test('panel-boundary-logs', async ({ page }) => {
+  // 错误边界接住的错误也记进日志（#235）：来源是面板，级别是错误，带出错的信息。
+  await page.addInitScript(() => {
+    Object.assign(window, { harnessCrash: true })
+  })
+  await openPanel(page, { kind: 'smartTape' })
+  await expect(page.locator('#pane .kc-panel-state')).toContainText('这个面板出错了')
+  const entries = await page.evaluate(() =>
+    window.panelHarness.log.entries().map((entry) => [entry.level, entry.source, entry.message]),
+  )
+  expect(entries).toContainEqual(['error', 'panel', '面板出错：测试台让面板抛的错'])
+})

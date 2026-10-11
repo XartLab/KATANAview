@@ -7,7 +7,7 @@ import { currentReplay, nextSession, setReplay, startReplay, type Replay } from 
 import { sourceById } from '../../src/connections/sources'
 import { decodeAgentPref } from '../../src/connections/agents'
 import type { PanelKind } from '../../src/panels/catalog'
-import { addLayer, moveLayer, resolveSettings, updateLayer } from '../../src/panels/kit/config'
+import { addLayer, moveLayer, resetTab, resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
 import { PanelToolbar } from '../../src/panels/kit/PanelToolbar'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/flow-client'
@@ -38,6 +38,7 @@ import { loadDirectory, useDirectory } from '../../src/connections/data-sources'
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
 import type { LinkGroup } from '../../src/ui/Led'
 import { specFor } from '../../src/panels/registry'
+import { log, type LogStore } from '../../src/logging/log'
 import { PAINTERS } from '../../src/painters'
 import { PanelBoundary } from '../../src/workspace/PanelBoundary'
 import '@fontsource-variable/inter'
@@ -304,6 +305,12 @@ function Harness({ init }: { init: PanelInit }) {
       if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
       if (action.type === 'set')
         setState((current) => ({ ...current, settings: { ...current.settings, [action.key]: action.value } }))
+      // 清除筛选这类「这一页恢复默认」：跟应用的控制器一样走 kit 的 resetTab。
+      if (action.type === 'resetTab')
+        setState((current) => {
+          const config = resetTab(spec, { ...instance.config, settings: current.settings }, action.tab)
+          return typeof config === 'string' ? current : { ...current, settings: config.settings }
+        })
       if (action.type === 'layer')
         setState((current) => {
           const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
@@ -450,6 +457,8 @@ export type PanelHarness = {
   alert(action: AlertAction): ActionResult
   /** 宿主里别的面板现在的图层（面板改过的也在里面），按面板 id。 */
   layers(): Record<string, Layer[]>
+  /** 整个页面共用的日志（应用里是 src/logging 的同一份）：测日志面板时往里写、读出来。 */
+  log: LogStore
   /** 改面板设置（跟面板自己发的 set 动作一样生效）：测「改了设置立刻生效」用。 */
   settings(patch: Settings): void
   /** 市场回放（跟市场回放面板走同一个入口）：从 start 起、按 speed 放；start 是 null 时停。返回现在的回放。 */
@@ -470,6 +479,7 @@ const harness: PanelHarness = {
         .flatMap((item) => item.layout.panes[0].widgets)
         .map((widget) => [widget.id, widget.config.layers]),
     ),
+  log,
   settings: (patch) => patchSettings?.(patch),
   replay(start, speed = 1) {
     setReplay(start === null ? null : startReplay(nextSession(), start, speed, Date.now()))

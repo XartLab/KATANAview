@@ -73,11 +73,19 @@ module.exports = {
       to: { path: '^src/(?!ui/|styles/)' },
     },
     {
+      name: 'app-logging-is-base',
+      severity: 'error',
+      comment:
+        'logging（日志的写入接口与存放处，决策记录 0013）是跟 styles 并列的最底层：谁都能往里写，它自己不依赖应用里的任何目录。',
+      from: { path: '^src/logging/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!logging/)' },
+    },
+    {
       name: 'app-connections-standalone',
       severity: 'error',
-      comment: 'connections（数据源与品种目录）只依赖市场包与图表包的接口，不依赖应用里的其他目录。',
+      comment: 'connections（数据源与品种目录）只依赖市场包与图表包的接口和最底层的 logging，不依赖应用里的其他目录。',
       from: { path: '^src/connections/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!connections/)' },
+      to: { path: '^src/(?!connections/|logging/)' },
     },
     {
       name: 'app-analysis-below-panels',

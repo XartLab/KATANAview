@@ -8,7 +8,8 @@
 |---|---|
 | `app-styles-is-base` | `styles/` 不依赖应用里的其他目录。 |
 | `app-ui-is-base` | `ui/` 只依赖 `styles/`；不知道面板、工作区、外壳。 |
-| `app-connections-standalone` | `connections/` 只依赖市场包与图表包的接口。 |
+| `app-logging-is-base` | `logging/`（日志的写入接口与存放处，决策记录 0013）跟 `styles/` 并列在最底层，不依赖应用里的其他目录；谁都能往里写。 |
+| `app-connections-standalone` | `connections/` 只依赖市场包与图表包的接口，和最底层的 `logging/`。 |
 | `app-analysis-below-panels` | `analysis/`（分析组件的目录、平台函数与渲染）只依赖 `ui/`、`styles/`、`connections/` 与包；不知道面板、工作区、Agent、外壳。 |
 | `app-panels-below-workspace` | 面板不依赖工作区、Agent、外壳与入口的实现。 |
 | `app-kit-below-panels` | `panels/kit/` 不依赖具体面板（只能用 `panels/catalog.ts`）。 |

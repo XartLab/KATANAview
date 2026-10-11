@@ -79,7 +79,7 @@
 ## 2026-10-06 · 文件命名与依赖方向（用户确认命名；分层为 Claude 提议、用户同意）
 
 - 命名：React 组件文件首字母大写、文件名等于组件名（用户选的）；其他文件与目录短横线小写（照 lightweight-charts）。
-- 依赖方向：应用 → 市场包 → 图表包；应用内 styles → ui、connections → panels → workspace → agent → shell → 入口；
+- 依赖方向：应用 → 市场包 → 图表包；应用内 styles、logging → ui、connections → panels → workspace → agent → shell → 入口；
   图表包内 motion → model → render → primitives → view → api（照 lightweight-charts 的分层）。
 - 规则写成检查进门禁，不只写在文档里：ls-lint 管命名，dependency-cruiser 管依赖方向（两个都是成熟工具），
   组件文件与组件同名由 `scripts/check-components.mjs` 查。图表包的规则暂由 Console 仓库把关（源头在 Console）。
@@ -714,3 +714,16 @@
 - **单子：**
   - #236 台账，#237 账户 / 仓位 / 订单 / 交易四张表，#238 交易日志，#235 日志面板。
   - ATAS X 实测的参照记在 #232。
+
+## 2026-10-11 · 日志面板（#235，用户确认按建议做）
+
+- **放哪：**
+  - 做成普通面板：目录「工具」组加「日志」，菜单 › 帮助 › 日志 在当前格子里打开它。
+  - 不做浮动窗口（ATAS 是浮动窗口，我们没有）。
+- **存哪：**
+  - 只存内存，最多保留设置里的行数（默认 1000）；关掉页面就没了，要留就导出文本。
+  - ATAS 的 Keep days（写文件）浏览器里不做；「打开日志目录」换成「导出」。
+- **分层：**
+  - 写入接口放最下层 `src/logging/`，跟 `styles/` 并列；面板只读。
+  - `connections/` 的依赖规则放宽一条，允许依赖 `logging/`（决策记录 0013）。
+- **我们补的：** 按来源筛选、搜索消息（ATAS 没有；TradingView 也没有日志窗）。

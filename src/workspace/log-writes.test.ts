@@ -1,0 +1,158 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { createAgentApi } from '../agent/bridge'
+import { loadDirectory } from '../connections/data-sources'
+import { createAliceClient } from '../connections/alice'
+import { DATA_SOURCES } from '../connections/sources'
+import { log } from '../logging/log'
+import { PanelBoundary } from './PanelBoundary'
+import type { StoragePort } from './model'
+import { createConsoleController } from './store'
+
+// 日志要记的每一类事（#235）：触发这件事，日志里多一行，来源、级别对。
+
+const memory = (): StoragePort & { data: Map<string, string> } => {
+  const data = new Map<string, string>()
+  return { data, getItem: (key) => data.get(key) ?? null, setItem: (key, value) => void data.set(key, value) }
+}
+const lines = () => log.entries().map((entry) => [entry.level, entry.source, entry.message])
+
+beforeEach(() => {
+  log.clear()
+  for (const source of ['connections.data', 'connections.agent', 'alerts', 'workspace', 'agent', 'panel'])
+    log.setLevel(source, null)
+})
+afterEach(() => vi.restoreAllMocks())
+
+describe('日志：数据源与 Agent 连接', () => {
+  it('连接、断开数据源各记一条；状态没变不记', () => {
+    const controller = createConsoleController(memory())
+    controller.setConnection('sim', true)
+    controller.setConnection('sim', true)
+    controller.setConnection('sim', false)
+    controller.setConnection('不存在的', true)
+    const name = DATA_SOURCES.find((source) => source.id === 'sim')!.name
+    expect(lines()).toEqual([
+      ['info', 'connections.data', `连接数据源：${name}`],
+      ['info', 'connections.data', `断开数据源：${name}`],
+    ])
+  })
+
+  it('连接、断开 Agent 各记一条；只改地址不记', () => {
+    const controller = createConsoleController(memory())
+    controller.setAgent({ connected: 'openalice', url: 'http://localhost:3002' })
+    controller.setAgent({ connected: 'openalice', url: 'http://localhost:3003' })
+    controller.setAgent({ connected: null, url: 'http://localhost:3003' })
+    expect(lines()).toEqual([
+      ['info', 'connections.agent', '连接 Agent：OpenAlice（http://localhost:3002）'],
+      ['info', 'connections.agent', '断开 Agent：OpenAlice'],
+    ])
+  })
+
+  it('连不上 OpenAlice 记一条错误', async () => {
+    const client = createAliceClient('http://localhost:3002', () => Promise.reject(new Error('Failed to fetch')))
+    await client.probe()
+    expect(lines()).toEqual([
+      ['error', 'connections.agent', '连不上 OpenAlice（http://localhost:3002）：Failed to fetch'],
+    ])
+  })
+
+  it('品种目录拉取失败记一条错误', async () => {
+    const sim = DATA_SOURCES.find((source) => source.id === 'sim')!
+    vi.spyOn(sim, 'directory').mockRejectedValue(new Error('后端 502'))
+    loadDirectory(['sim'], true)
+    await vi.waitFor(() => expect(log.entries()).toHaveLength(1))
+    expect(lines()).toEqual([['error', 'connections.data', '品种目录拉取失败（sim）：后端 502']])
+  })
+})
+
+describe('日志：告警', () => {
+  it('触发记信息、到期记警告；不在生效的不记', () => {
+    const controller = createConsoleController(memory())
+    const api = createAgentApi(controller)
+    const made = (price: number) => {
+      const result = api.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price })
+      return result.ok ? result.id! : ''
+    }
+    const hit = made(100)
+    const late = made(200)
+    log.clear()
+    controller.recordAlerts([{ id: hit, at: 1, last: 101 }], [late])
+    controller.recordAlerts([{ id: hit, at: 2, last: 102 }], [late])
+    expect(lines()).toEqual([
+      ['info', 'alerts', '告警触发：SIM1USDT.P@sim 上穿 100（成交价 101）'],
+      ['warn', 'alerts', '告警过期：SIM1USDT.P@sim 上穿 200'],
+    ])
+  })
+})
+
+describe('日志：工作区', () => {
+  it('新建、克隆、导入、删除、保存、重置存档各记一条', () => {
+    const controller = createConsoleController(memory())
+    const first = controller.store.state.workspace.activeWorkspaceId
+    controller.createWorkspace('ws-2')
+    controller.cloneWorkspaceTab('ws-3', first)
+    controller.importWorkspaceTab('ws-4', controller.store.state.workspace.workspaces[0])
+    controller.removeWorkspace('ws-2')
+    controller.saveArchive()
+    controller.resetArchive()
+    expect(lines()).toEqual([
+      ['info', 'workspace', '新建工作区：Tab 2'],
+      ['info', 'workspace', '克隆工作区：Tab 1 副本'],
+      ['info', 'workspace', '导入工作区：Tab 1 导入'],
+      ['info', 'workspace', '删除工作区：Tab 2'],
+      ['info', 'workspace', '存档已保存到本机'],
+      ['warn', 'workspace', '存档已重置：原来读不出来的存档被当前工作区覆盖'],
+    ])
+  })
+
+  it('没成功的不记：删不掉最后一个工作区', () => {
+    const controller = createConsoleController(memory())
+    controller.removeWorkspace(controller.store.state.workspace.activeWorkspaceId)
+    expect(lines()).toEqual([])
+  })
+})
+
+describe('日志：Agent 动作', () => {
+  it('window.katana 的每个动作写进日志，来源 agent；被拒的记警告；history 读回的是原来的结构', () => {
+    const controller = createConsoleController(memory())
+    const api = createAgentApi(controller)
+    const added = api.addPanel('chart')
+    api.exec(added.widgetId!, { type: 'tool', id: 'screenshot', hidden: true })
+    api.exec(added.widgetId!, { type: 'tool', id: 'symbol', hidden: true })
+    api.watchlist({ type: 'delete', list: 'nope' })
+    api.alert({ type: 'resume', id: 'nope' })
+    expect(lines()).toEqual([
+      ['info', 'agent', `Agent 面板 ${added.widgetId} tool：成功`],
+      ['warn', 'agent', `Agent 面板 ${added.widgetId} tool：被拒：品种 不能隐藏`],
+      ['warn', 'agent', 'Agent 自选列表 delete：被拒：列表不存在'],
+      ['warn', 'agent', 'Agent 价格告警 resume：被拒：告警不存在'],
+    ])
+    expect(api.history().map((entry) => [entry.action.type, entry.result.ok])).toEqual([
+      ['tool', true],
+      ['tool', false],
+      ['delete', false],
+      ['resume', false],
+    ])
+  })
+
+  it('另一个接口之前写的 Agent 记录不进 history', () => {
+    const controller = createConsoleController(memory())
+    const older = createAgentApi(controller)
+    older.watchlist({ type: 'delete', list: 'nope' })
+    const newer = createAgentApi(controller)
+    expect(newer.history()).toEqual([])
+    newer.watchlist({ type: 'delete', list: 'nope' })
+    expect(newer.history()).toHaveLength(1)
+    expect(older.history()).toHaveLength(2)
+  })
+})
+
+describe('日志：面板出错', () => {
+  it('错误边界抓到的错误记一条错误，带堆栈', () => {
+    const boundary = new PanelBoundary({ resetKey: 'a', children: null })
+    const failure = new Error('面板炸了')
+    boundary.componentDidCatch(failure, { componentStack: '\n  at Body' })
+    expect(lines()).toEqual([['error', 'panel', '面板出错：面板炸了']])
+    expect(log.entries()[0].data).toEqual({ stack: failure.stack, componentStack: '\n  at Body' })
+  })
+})

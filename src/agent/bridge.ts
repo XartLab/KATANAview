@@ -1,3 +1,4 @@
+import { log } from '../logging/log'
 import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
 import { emptyBook, templateDirty } from '../panels/kit/templates'
@@ -10,7 +11,7 @@ import { findWidget } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 
 // Agent 接口（window.katana）：读到的和人看到的是同一份状态，改动走界面用的同一个入口
-// （面板走 panelAction，自选列表走 watchlistAction，品种收藏走 symbolFavoriteAction，价格告警走 alertAction）。每次 Agent 改动都记一条带来源的日志，供人回看。
+// （面板走 panelAction，自选列表走 watchlistAction，品种收藏走 symbolFavoriteAction，价格告警走 alertAction）。每次 Agent 改动都记一条日志（来源 agent，进日志面板，#235），供人回看；history() 读回这一页里 Agent 的记录。
 
 type AgentLogEntry = { at: string; source: 'agent'; result: ActionResult } & (
   | { widgetId: string; action: PanelAction }
@@ -18,6 +19,20 @@ type AgentLogEntry = { at: string; source: 'agent'; result: ActionResult } & (
   | { symbolFavorites: true; action: SymbolFavoriteAction }
   | { alerts: true; action: AlertAction }
 )
+
+/** 日志里一行的说法：动作类型、对象、结果。改成功是信息，被拒是警告。 */
+function describeEntry(entry: AgentLogEntry): string {
+  const target =
+    'widgetId' in entry
+      ? `面板 ${entry.widgetId}`
+      : 'watchlists' in entry
+        ? '自选列表'
+        : 'symbolFavorites' in entry
+          ? '品种收藏'
+          : '价格告警'
+  const outcome = entry.result.ok ? '成功' : `被拒：${entry.result.message}`
+  return `Agent ${target} ${entry.action.type}：${outcome}`
+}
 
 function describeWidget(controller: ConsoleController, widget: PanelInstance) {
   const spec = specFor(widget.kind)
@@ -58,10 +73,10 @@ const flattenCatalog = (
   )
 
 export function createAgentApi(controller: ConsoleController) {
-  const log: AgentLogEntry[] = []
+  // 只读这个接口建好之后写进去的：日志是整个页面共用的一份，不带上之前别处的 Agent 记录。
+  const since = log.lastId()
   const record = (entry: AgentLogEntry) => {
-    log.push(entry)
-    if (log.length > 200) log.shift()
+    log.write(entry.result.ok ? 'info' : 'warn', 'agent', describeEntry(entry), entry)
   }
   return {
     version: 1 as const,
@@ -154,7 +169,12 @@ export function createAgentApi(controller: ConsoleController) {
       const found = findWidget(controller.store.state.workspace, widgetId)
       return found ? describeWidget(controller, found.widget) : null
     },
-    history: () => [...log],
+    history: (): AgentLogEntry[] =>
+      log
+        .entries()
+        .filter((entry) => entry.id > since && entry.source === 'agent')
+        // 来源是 agent 的记录都是上面 record 写的，data 就是那条 AgentLogEntry。
+        .map((entry) => entry.data as AgentLogEntry),
   }
 }
 

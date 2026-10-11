@@ -29,3 +29,4 @@
 | [0010](./0010-account-data-has-its-own-channel.md) | 跟账户走的数据存在个人偏好里，改动走控制器的另一个入口 | 已采纳 |
 | [0011](./0011-analysis-components-are-a2ui.md) | 分析组件用 A2UI 描述，数只来自平台函数 | 已采纳 |
 | [0012](./0012-group-sync-uses-a-transient-channel.md) | 联动组内的十字线与可见时间范围走宿主的短暂通道，不进存档 | 已采纳 |
+| [0013](./0013-logs-live-in-the-bottom-layer.md) | 日志的写入接口放在最下层，只存内存，面板只读 | 已采纳 |
