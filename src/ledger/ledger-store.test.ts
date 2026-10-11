@@ -404,3 +404,37 @@ describe('台账：动作入口', () => {
     expect(ledger.action({ type: 'account.create', name: '', currency: 'USDT' }, 'ui')).toMatchObject({ ok: false })
   })
 })
+
+describe('台账：交易表要用的读与试算', () => {
+  it('query.order=desc：最新的在前；行数超过 limit 时留下最新的', async () => {
+    const { ledger, id } = await setup()
+    add(ledger, id, [trade(1, 'buy', '1', '100'), trade(2, 'sell', '1', '101'), trade(3, 'buy', '1', '102')])
+    const times = (order?: 'asc' | 'desc', limit = 10) =>
+      (ledger.query({ kind: 'trades', account: id, order, limit }) as { time: number }[]).map((t) => t.time)
+    expect(times()).toEqual([T0 + 60_000, T0 + 120_000, T0 + 180_000])
+    expect(times('desc')).toEqual([T0 + 180_000, T0 + 120_000, T0 + 60_000])
+    expect(times('desc', 2)).toEqual([T0 + 180_000, T0 + 120_000])
+  })
+
+  it('preview：给出和提交一样的结果（新增 / 重复），但不写台账、不动版本', async () => {
+    const { ledger } = await setup()
+    const id = (
+      ledger.action({ type: 'account.create', name: '导入', currency: 'USDT', source: 'import' }, 'ui') as {
+        id: string
+      }
+    ).id
+    const request = {
+      type: 'import.commit' as const,
+      account: id,
+      rows: [trade(1, 'buy', '1', '100', { execId: 'e1' })] as TradeInput[],
+      file: { name: 'p.csv', rows: 1, profile: 'katana', timeZone: 'UTC' },
+    }
+    const version = ledger.store.state.version
+    expect(ledger.preview(request, 'import')).toMatchObject({ ok: true, added: 1, skipped: 0 })
+    expect(ledger.query({ kind: 'trades', account: id })).toHaveLength(0)
+    expect(ledger.store.state.version).toBe(version)
+    expect(ledger.action(request, 'import')).toMatchObject({ ok: true, added: 1 })
+    expect(ledger.preview(request, 'import')).toMatchObject({ ok: true, added: 0, skipped: 1 })
+    expect(ledger.query({ kind: 'trades', account: id })).toHaveLength(1)
+  })
+})

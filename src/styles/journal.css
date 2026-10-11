@@ -1,20 +1,13 @@
-/* 交易日志面板（#238）。颜色只走 token；表格行高要和 VirtualTable 的 ROW_HEIGHT（28）一致。
+/* 交易日志面板（#238）。颜色只走 token。
    按需加载：只有打开交易日志面板时这份样式才进来。 */
 
 .kc-jr {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  height: 100%;
   min-height: 0;
   color: var(--ink-200);
   font: 400 12px/18px var(--font-sans);
-}
-.kc-jr-warning {
-  margin: 0;
-  padding: 6px 12px;
-  color: var(--signal-amber);
-  background: var(--bg-300);
-  border-bottom: 1px solid var(--line-100);
 }
 .kc-jr-top {
   padding: 8px 12px 0;
@@ -310,78 +303,13 @@
   text-align: right;
 }
 
-/* 虚拟表 */
-.kc-jr-table {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  border: 1px solid var(--line-100);
-  border-radius: var(--radius-md);
-  background: var(--bg-200);
-}
-.kc-jr-inner {
-  display: flex;
-  flex-direction: column;
-}
-.kc-jr-head,
-.kc-jr-row {
-  display: grid;
-  align-items: center;
-  column-gap: var(--col-gap);
-  padding: 0 8px;
-}
-.kc-jr-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  height: 28px;
-  color: var(--ink-300);
-  background: var(--bg-300);
-  border-bottom: 1px solid var(--line-100);
-  font-weight: 500;
-}
-.kc-jr-rows {
-  position: relative;
-}
-.kc-jr-row {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-bottom: 1px solid var(--line-100);
-}
-.kc-jr-row:hover {
-  background: var(--bg-300);
-}
-.kc-jr-row.is-missing {
+/* 日志页的表是通用 DataTable；这里只加日志自己的行高亮与备注框 */
+.kc-dt-row.is-missing {
   background: color-mix(in srgb, var(--signal-amber) 12%, transparent);
-}
-.kc-jr-row.is-pending {
-  color: var(--ink-300);
-  font-style: italic;
-}
-.kc-jr-row.is-dim {
-  color: var(--ink-300);
-}
-.kc-jr-head > span,
-.kc-jr-row > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.kc-jr-head > .is-end,
-.kc-jr-row > .is-end {
-  text-align: right;
-}
-.kc-jr-sort {
-  all: unset;
-  cursor: pointer;
-}
-.kc-jr-sort:focus-visible {
-  outline: 1px solid var(--focus-ring);
 }
 .kc-jr-note {
   width: 100%;
+  height: 20px;
   min-width: 0;
   color: inherit;
   background: transparent;
@@ -393,42 +321,6 @@
 .kc-jr-note:focus {
   border-color: var(--line-200);
   background: var(--bg-100);
-}
-
-/* 成交页 */
-.kc-jr-executions {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-height: 0;
-}
-.kc-jr-exec-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--ink-300);
-}
-.kc-jr-pending {
-  padding: 8px 12px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.kc-jr-pending li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 4px 8px;
-  background: var(--bg-300);
-  border: 1px solid var(--signal-amber);
-  border-radius: var(--radius-md);
-}
-.kc-jr-pending li > span {
-  flex: 1;
 }
 
 /* 剧本页 */
@@ -517,35 +409,9 @@
   flex-direction: column;
   gap: 4px;
 }
-.kc-jr-form label > span,
-.kc-jr-field > span {
+.kc-jr-form label > span {
   color: var(--ink-300);
   font-size: 11px;
-}
-.kc-jr-form-pair {
-  display: grid;
-  align-items: end;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
-}
-.kc-jr-form-triple {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-2);
-}
-.kc-jr-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.kc-jr-spec {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 8px;
-  border: 1px solid var(--line-100);
-  border-radius: var(--radius-md);
 }
 .kc-jr-form-note {
   margin: 0;
@@ -562,6 +428,8 @@
   margin: 0;
   color: var(--signal-red);
 }
-.kc-jr-saved {
-  color: var(--pnl-up);
+
+.kc-dt-cell .k-sel {
+  height: 20px;
+  min-height: 0;
 }

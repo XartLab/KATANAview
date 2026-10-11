@@ -57,6 +57,8 @@ export type LedgerQuery = {
   /** trades / orders / cashflows：true 只看待确认批次里的，默认只看已生效的。 */
   pending?: boolean
   limit?: number
+  /** trades / orders / cashflows：默认最旧的在前；desc 是最新的在前（行数超过 limit 时留下最新的）。 */
+  order?: 'asc' | 'desc'
 }
 
 const DEFAULT_LIMIT = 1000
@@ -160,6 +162,16 @@ export function createLedger(deps: LedgerDeps) {
     return result
   }
 
+  /**
+   * 试算一个动作：跑同一套校验与去重，但不提交、不落盘、不改快照。导入对话框用它在写入前给出「新增 / 重复 / 冲突」。
+   * 读不区分发起者，所以不进 Agent 接口。
+   */
+  function preview(request: LedgerAction, origin: Origin): LedgerResult {
+    if (store.state.status === 'loading') return { ok: false, message: '台账还在加载，稍后再试' }
+    if (store.state.status === 'locked') return { ok: false, message: '台账是旧格式，只读' }
+    return applyLedgerAction(data, request, { origin, now: now(), newId }).result
+  }
+
   const liveCount = () =>
     data.accounts.size +
     data.instruments.size +
@@ -239,6 +251,8 @@ export function createLedger(deps: LedgerDeps) {
     const wanted = (batchId: string) =>
       request.pending ? pending(batchId) : data.batches.get(batchId)?.state === 'applied'
     const take = <T>(list: T[]): unknown[] => structuredClone(list.slice(0, limit))
+    const newest = request.order === 'desc'
+    const ordered = <T>(list: T[]): T[] => (newest ? list.reverse() : list)
     const byAccount = (accountId: string) => !request.account || accountId === request.account
     switch (request.kind) {
       case 'accounts':
@@ -247,33 +261,39 @@ export function createLedger(deps: LedgerDeps) {
         return take([...data.instruments.values()].sort((a, b) => (a.ref < b.ref ? -1 : 1)))
       case 'trades':
         return take(
-          [...data.trades.values()]
-            .filter(
-              (t) =>
-                byAccount(t.accountId) &&
-                (!request.instrument || t.instrument === request.instrument) &&
-                inRange(t.time) &&
-                wanted(t.batchId),
-            )
-            .sort((a, b) => a.time - b.time || a.seq - b.seq || (a.id < b.id ? -1 : 1)),
+          ordered(
+            [...data.trades.values()]
+              .filter(
+                (t) =>
+                  byAccount(t.accountId) &&
+                  (!request.instrument || t.instrument === request.instrument) &&
+                  inRange(t.time) &&
+                  wanted(t.batchId),
+              )
+              .sort((a, b) => a.time - b.time || a.seq - b.seq || (a.id < b.id ? -1 : 1)),
+          ),
         )
       case 'orders':
         return take(
-          [...data.orders.values()]
-            .filter(
-              (o) =>
-                byAccount(o.accountId) &&
-                (!request.instrument || o.instrument === request.instrument) &&
-                inRange(o.createdAt) &&
-                wanted(o.batchId),
-            )
-            .sort((a, b) => a.createdAt - b.createdAt),
+          ordered(
+            [...data.orders.values()]
+              .filter(
+                (o) =>
+                  byAccount(o.accountId) &&
+                  (!request.instrument || o.instrument === request.instrument) &&
+                  inRange(o.createdAt) &&
+                  wanted(o.batchId),
+              )
+              .sort((a, b) => a.createdAt - b.createdAt),
+          ),
         )
       case 'cashflows':
         return take(
-          [...data.cashflows.values()]
-            .filter((c) => byAccount(c.accountId) && inRange(c.time) && wanted(c.batchId))
-            .sort((a, b) => a.time - b.time),
+          ordered(
+            [...data.cashflows.values()]
+              .filter((c) => byAccount(c.accountId) && inRange(c.time) && wanted(c.batchId))
+              .sort((a, b) => a.time - b.time),
+          ),
         )
       case 'batches':
         return take([...data.batches.values()].filter((b) => byAccount(b.accountId)).sort((a, b) => b.time - a.time))
@@ -323,6 +343,7 @@ export function createLedger(deps: LedgerDeps) {
     store,
     ready,
     action,
+    preview,
     query,
     queryAll,
     journalRows,

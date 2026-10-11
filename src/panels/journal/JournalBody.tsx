@@ -3,19 +3,19 @@ import { useEffect, useMemo, useState } from 'react'
 import { localClock } from '../../ledger/journal-clock'
 import { filterBy, filterRows } from '../../ledger/journal-filter'
 import { statsByCurrency } from '../../ledger/journal-stats'
-import type { Account, Batch, Order, Playbook, Trade } from '../../ledger/types'
-import { Button } from '../../ui/Button'
+import type { Account, Order, Playbook, Trade } from '../../ledger/types'
 import { Segmented } from '../../ui/Segmented'
 import '../../styles/journal.css'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
+import { PendingNotice } from '../ledger-tables/PendingNotice'
 import { ExecutionsPage } from './ExecutionsPage'
 import { JournalFilterBar } from './JournalFilterBar'
 import { JournalTable } from './JournalTable'
 import { annualDaysOf, filterOf, isPage, PAGES, pickStats, type JournalPage } from './journal-view'
 import { OrdersPage } from './OrdersPage'
-import { PendingBatches } from './PendingBatches'
 import { PlaybooksPage } from './PlaybooksPage'
 import { StatsPage } from './StatsPage'
 
@@ -27,10 +27,16 @@ import { StatsPage } from './StatsPage'
 const READ_ALL = { kind: 'accounts' } as const
 
 export function JournalBody({ ctx }: { ctx: PanelContext }) {
+  return (
+    <LedgerFrame ctx={ctx}>
+      <JournalContent ctx={ctx} />
+    </LedgerFrame>
+  )
+}
+
+function JournalContent({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const { ledger } = host
-  const status = useSelector(ledger.store, (state) => state.status)
-  const formatFound = useSelector(ledger.store, (state) => state.formatFound)
   const version = useSelector(ledger.store, (state) => state.version)
   // 「今天」「近 7 天」跟着钟走：一分钟刷新一次
   const [now, setNow] = useState(() => Date.now())
@@ -47,7 +53,6 @@ export function JournalBody({ ctx }: { ctx: PanelContext }) {
       trades: ledger.queryAll({ kind: 'trades' }) as Trade[],
       pending: ledger.queryAll({ kind: 'trades', pending: true }) as Trade[],
       orders: ledger.queryAll({ kind: 'orders' }) as Order[],
-      batches: (ledger.queryAll({ kind: 'batches' }) as Batch[]).filter((b) => b.state === 'pending'),
       instruments: (ledger.queryAll({ kind: 'instruments' }) as { ref: string }[]).map((s) => s.ref),
     }),
     // 台账变了（version）才重新读
@@ -81,18 +86,6 @@ export function JournalBody({ ctx }: { ctx: PanelContext }) {
     // oxlint-disable-next-line react/exhaustive-deps
     [data.trades, now, filter.period, filter.from, filter.to, filter.account, filter.instrument, filter.playbook],
   )
-  const shownPending = useMemo(
-    () =>
-      filterBy(
-        data.pending,
-        (t) => ({ time: t.time, accountId: t.accountId, instrument: t.instrument, playbookId: t.playbookId }),
-        filter,
-        now,
-        localClock,
-      ),
-    // oxlint-disable-next-line react/exhaustive-deps
-    [data.pending, now, filter.period, filter.from, filter.to, filter.account, filter.instrument, filter.playbook],
-  )
   const shownOrders = useMemo(
     () =>
       filterBy(
@@ -108,42 +101,10 @@ export function JournalBody({ ctx }: { ctx: PanelContext }) {
 
   const page: JournalPage = isPage(ctx.settings.page) ? ctx.settings.page : 'stats'
   const act = (action: Parameters<typeof host.ledgerAction>[0]) => host.ledgerAction(action, 'ui')
-  const addExecution = () => ctx.openPanelDialog('execution')
 
-  if (status === 'loading')
-    return (
-      <PanelState tag="加载" title="台账正在加载">
-        <p>读本地存的台账，稍等。</p>
-      </PanelState>
-    )
-  if (status === 'locked')
-    return (
-      <PanelState tag="只读" title="台账是旧格式，这里读不了">
-        <p>
-          浏览器里存的台账格式是 {formatFound ?? '?'}
-          ，这一版认的是新格式；为了不丢你敲进去的记录，台账先锁住，不清库、不迁移。 请先导出整库（
-          <code>window.katana.ledger.export()</code>），再重置台账、导入。
-        </p>
-      </PanelState>
-    )
+  const pendingCount = data.pending.length
   const hasRecords = data.accounts.length > 0 || data.trades.length > 0 || data.pending.length > 0
-  if (!hasRecords && data.playbooks.length === 0)
-    return (
-      <PanelState
-        tag="空"
-        title="台账里还没有成交"
-        actions={
-          <Button variant="primary" onClick={addExecution}>
-            补录成交
-          </Button>
-        }
-      >
-        <p>
-          交易日志从台账里的成交算统计。手工补录几笔已经发生的成交，或让 Agent
-          补录、导入交易所的成交文件，开仓再平仓以后这里就有盈亏。
-        </p>
-      </PanelState>
-    )
+  if (!hasRecords && data.playbooks.length === 0) return <NoAccounts ctx={ctx} />
 
   const showCurrency = (page === 'stats' || page === 'playbooks') && groups.length > 1
   let content
@@ -166,7 +127,7 @@ export function JournalBody({ ctx }: { ctx: PanelContext }) {
           <p>日志一行是一次开仓配一次平仓。还没有配上的开仓不在这里。</p>
         </PanelState>
       ) : (
-        <JournalTable rows={filtered} accounts={data.accounts} playbooks={data.playbooks} act={act} />
+        <JournalTable ctx={ctx} rows={filtered} accounts={data.accounts} playbooks={data.playbooks} act={act} />
       )
   else if (page === 'playbooks')
     content = (
@@ -178,32 +139,12 @@ export function JournalBody({ ctx }: { ctx: PanelContext }) {
         act={act}
       />
     )
-  else if (page === 'orders') content = <OrdersPage orders={shownOrders} accounts={data.accounts} />
-  else
-    content = (
-      <ExecutionsPage
-        trades={shownTrades}
-        pending={shownPending}
-        accounts={data.accounts}
-        onAdd={addExecution}
-        act={act}
-      />
-    )
+  else if (page === 'orders') content = <OrdersPage ctx={ctx} orders={shownOrders} accounts={data.accounts} />
+  else content = <ExecutionsPage ctx={ctx} trades={shownTrades} accounts={data.accounts} act={act} />
 
   return (
     <div className="kc-jr">
-      {(status === 'unsaved' || status === 'unavailable') && (
-        <p className="kc-jr-warning" role="status">
-          {status === 'unavailable'
-            ? '浏览器不让存数据：台账只在这次会话里有，关掉页面就没了。'
-            : '刚才的改动没能存进浏览器：它们只在这次会话里有。'}
-        </p>
-      )}
-      <PendingBatches
-        batches={data.batches}
-        accountName={(id) => data.accounts.find((a) => a.id === id)?.name ?? '—'}
-        act={act}
-      />
+      <PendingNotice ctx={ctx} count={pendingCount} />
       <div className="kc-jr-top">
         <JournalFilterBar
           ctx={ctx}

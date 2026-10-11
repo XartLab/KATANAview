@@ -13,21 +13,21 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
-| 1. Modules / widgets（模块与小组件） | 42 | 7 | 8 | 14 | 13 | 0 |
+| 1. Modules / widgets（模块与小组件） | 42 | 7 | 12 | 14 | 9 | 0 |
 | 2. Chart（图表） | 121 | 58 | 35 | 23 | 5 | 0 |
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
-| 7. Trading（交易） | 94 | 0 | 0 | 0 | 94 | 0 |
-| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 12 | 18 | 8 | 5 | 0 |
+| 7. Trading（交易） | 94 | 1 | 0 | 0 | 93 | 0 |
+| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 12 | 19 | 7 | 5 | 0 |
 | 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
 | 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 9 | 18 | 22 | 4 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **981** | **164** | **151** | **439** | **227** | **0** |
+| **合计** | **981** | **165** | **156** | **438** | **222** | **0** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -55,11 +55,11 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 20 | Traders Talk | 德语直播解盘（TradersTalk.LIVE 第三方节目表） | 没有 | 建议不做：德语第三方节目表，只属于 ATAS 生态 | [#171] | [KB-traderstalk] |
 | 21 | Trading Journal (Trading statistics) | 交易日志/统计（8.0.12 重建；第 8 节） | 部分 | 交易日志面板（journal，目录「表格」组）：统计、日志、剧本、委托、成交五页，数据来自本机台账；没有券商实时账户，实时统计等后端 | [#172] | [KB-journal]; [KB-stats] |
 | 22 | Risk Management | 风控模块（8.0.15；按账户限额（第 7 节）） | 等后端 | 有入口：目录「风险管理」未实装卡；要账户与下单 | [#172] | [KB-risk]; [CL-15] |
-| 23 | Accounts | 账户表（7.0.10/8.0.12 重设计；Privacy mode） | 等后端 | 有入口：目录「账户」未实装卡 | [#172] | [CL-7010]; [CL-12] |
-| 24 | Positions | 持仓表（主窗口平仓；合并 Direction/Type 等字段） | 等后端 | 有入口：目录「仓位」未实装卡 | [#172] | [KB-tradingmain]; [CL-7010] |
-| 25 | Orders | 委托表（主窗口改撤 Limit/Stop；可排序状态） | 等后端 | 有入口：目录「订单」未实装卡 | [#172] | [KB-tradingmain]; [CL-12] |
-| 26 | Trades | 成交表（7.0.10/8.0.12 重设计） | 等后端 | 有入口：目录「交易」未实装卡 | [#172] | [CL-7010]; [CL-12] |
-| 27 | Trading Activity | 交易活动表（选择性撤单/平仓或一键全清（8.0.12）） | 等后端 | 目录里没有；要订单与仓位 | [#172] | [CL-12] |
+| 23 | Accounts | 账户表（7.0.10/8.0.12 重设计；Privacy mode） | 部分 | 目录「表格 › 账户」：状态灯、账户、币种、余额、已平盈亏、浮动盈亏（有行情才算）、手续费，隐私模式，点表头排序，右键复制 / 导出 CSV / 重置列；可用、购买力、占用保证金、杠杆台账算不出，手工和导入账户写「—」；没有券商账户 | [#172] | [CL-7010]; [CL-12] |
+| 24 | Positions | 持仓表（主窗口平仓；合并 Direction/Type 等字段） | 部分 | 目录「表格 › 仓位」：账户、品种、方向与数量、均价、浮动盈亏、已平盈亏、手续费，点一行联动的图换品种；SL/TP、设置 SL/TP、平仓是置灰的入口（不下单） | [#172] | [KB-tradingmain]; [CL-7010] |
+| 25 | Orders | 委托表（主窗口改撤 Limit/Stop；可排序状态） | 部分 | 目录「表格 › 订单」：状态、账户、品种、方向、时间、限价 / 触发价、数量、备注，终态灰显；委托只有 Agent 补录与导入的终态记录，没有挂单，撤单置灰 | [#172] | [KB-tradingmain]; [CL-12] |
+| 26 | Trades | 成交表（7.0.10/8.0.12 重设计） | 部分 | 目录「表格 › 交易」：账户、品种、方向、数量、价格、时间（手续费、备注列在设置里打开），点一行联动的图换品种；补录成交、导入 CSV、Agent 补录的待确认、整库导出 / 导入 / 重置；没有券商成交 | [#172] | [CL-7010]; [CL-12] |
+| 27 | Trading Activity | 交易活动表（选择性撤单/平仓或一键全清（8.0.12）） | 等后端 | 目录里没有；撤单与平仓要下单通道 | [#172] | [CL-12] |
 | 28 | Web Pages | 网页模块（平台内看 Quick Start、博客、YouTube（8.0.12）） | 没有 | 有入口：目录「网页」是未实装卡 | [#160] | [CL-12] |
 | 29 | Learn (Learning Center) | 学习中心（Quick Start、Trading 书籍、Templates gallery；8.0.12 独立窗口） | 没有 | 有入口：菜单 › 学习 打开未实装卡（src/shell/MainMenu.tsx） | [#160] | [KB-mainwin]; [CL-12]; [CL-13] |
 | 30 | Instruments Manager | 合约管理器（Favorites/All/Info 三页（第 11 节）） | 部分 | 品种搜索（src/shell/SymbolSearch.tsx）：搜索、收藏、交易所/计价货币/产品类型筛选；没有 Info 页与连续合约 | [#160] | [KB-instr] |
@@ -813,7 +813,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 ## 7. Trading（交易）
 
-我们没有账户、订单、仓位，也没有下单通道（产品底线：下单必须经唯一 Execution Gateway 与全局交易锁）。已有的入口：图上右键「交易」子菜单（买入 / 卖出限价、止损，全部置灰「未连接交易账户」）；图表工具条「交易面板」（只显示「连接您的交易账户」）、「DOM Trader」；图表设置「交易」页（数量、交易面板、DOM Trader，`orderQty`、`domTrader` 没人读）；连接窗「添加交易账户…」置灰；目录里下单面板、订单、仓位、账户、交易、交易日志、风险管理、复制交易都是「未实装」卡。
+我们没有下单通道（产品底线：下单必须经唯一 Execution Gateway 与全局交易锁），也没有券商账户。有的是自己存的交易台账（手工补录、导入 CSV，决策记录 0014）：目录「表格」组的账户、仓位、订单、交易四张表读它，只记已经发生的事，SL/TP、平仓、撤单是置灰的入口。其余已有的入口：图上右键「交易」子菜单（买入 / 卖出限价、止损，全部置灰「未连接交易账户」）；图表工具条「交易面板」（只显示「连接您的交易账户」）、「DOM Trader」；图表设置「交易」页（数量、交易面板、DOM Trader，`orderQty`、`domTrader` 没人读）；连接窗「添加交易账户…」置灰；目录里下单面板、交易日志、风险管理、复制交易是「未实装」卡。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
@@ -835,7 +835,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 16 | Margin mode (Cross / Isolated) | 保证金模式（热键 Change margin mode） | 等后端 | 要账户 | [#172] | [KB-tpcrypto]; [KB-thk] |
 | 17 | Leverage control | 杠杆 | 等后端 | 要账户 | [#172] | [KB-tpcrypto] |
 | 18 | Volume currency / Percent mode | 数量单位（基础/计价货币、账户百分比） | 等后端 | 要账户 | [#172] | [KB-tpcrypto]; [KB-domtp] |
-| 19 | Balance / Available Funds | 余额/可用（加密面板） | 等后端 | 要账户；目录「账户」是未实装卡 | [#172] | [KB-tpcrypto] |
+| 19 | Balance / Available Funds | 余额/可用（加密面板） | 等后端 | 余额在账户表里（台账算的）；可用资金要券商账户快照，手工和导入的账户写「—」 | [#172] | [KB-tpcrypto] |
 | 20 | Trading panel: Account Selector / Connections button | 账户选择 | 等后端 | 有入口：连接窗「添加交易账户…」置灰 | [#172] | [KB-tpclass] |
 | 21 | Trading panel: Qty + saved volumes | 数量与预设（Volume presets 1–5） | 等后端 | 有入口：图表设置「交易 › 数量」，没人读 | [#172] | [KB-tpclass]; [KB-thk] |
 | 22 | Buy Market / Sell Market | 市价买/卖 | 等后端 | 要下单通道 | [#172] | [KB-tpclass] |
@@ -845,7 +845,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 26 | Reverse | 反手 | 等后端 | 要持仓 | [#173] | [KB-tpclass] |
 | 27 | Close | 平仓（可同时撤单） | 等后端 | 要持仓 | [#173] | [KB-tpclass] |
 | 28 | PnL display (money / percent / ticks / hidden) | 盈亏显示切换（点击循环） | 等后端 | 要持仓 | [#172] | [KB-tpclass] |
-| 29 | Flat / Position Size / Entry | 持仓与均价 | 等后端 | 要持仓；目录「仓位」是未实装卡 | [#172] | [KB-tpclass] |
+| 29 | Flat / Position Size / Entry | 持仓与均价 | 等后端 | 仓位表有方向与数量、均价；交易面板里的这一行要下单通道 | [#172] | [KB-tpclass] |
 | 30 | Breakeven button | 保本按钮 | 等后端 | 要持仓 | [#173] | [KB-tpclass] |
 | 31 | Route / T+ Limit / Order Flags (connector) | 路由等（美股路由） | 等后端 | 要券商连接 | [#172] | [KB-tpclass] |
 | 32 | Pending orders; Chase and Pullback settings | 追价与回撤设置（7.0.9 交易面板） | 等后端 | 要下单通道 | [#172] | [CL-709] |
@@ -874,10 +874,10 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 55 | SL/TP PnL markers & immediate-execution warning | 保护单盈亏标记（7.0.9） | 等后端 | 要下单通道 | [#172] | [CL-709] |
 | 56 | Skip SL/TP confirmations / Do Not Show Warnings / Skip Confirmations in Tables | 跳过确认 | 等后端 | 要下单通道 | [#172] | [CL-709]; [KB-common] |
 | 57 | Lock trading (+ status indicator) | 锁定交易（7.0.9 状态指示） | 等后端 | 产品底线要求的全局交易锁，跟 Execution Gateway 一起做 | [#172] | [KB-domov]; [CL-709] |
-| 58 | Privacy mode | 隐私模式（隐藏余额/盈亏/佣金；X 账户表头开关） | 等后端 | 要账户 | [#172] | [CL-709]; [CL-15]; [KB-tpclass] |
+| 58 | Privacy mode | 隐私模式（隐藏余额/盈亏/佣金；X 账户表头开关） | 有 | 账户表工具条的眼睛：金额遮成圆点，复制与导出的也是遮住的 | — | [CL-709]; [CL-15]; [KB-tpclass] |
 | 59 | Close warning with active trades/orders | 退出持仓提醒（X 8.0.15） | 等后端 | 要订单与持仓 | [#172] | [CL-15] |
-| 60 | Trading from Main Window (Orders / Positions tabs) | 主窗口交易（改撤 Limit/Stop、平仓） | 等后端 | 目录「订单」「仓位」是未实装卡 | [#172] | [KB-tradingmain] |
-| 61 | Trading Activity: selective cancel/close or close all | 交易活动批量操作（8.0.12） | 等后端 | 目录「交易」是未实装卡 | [#172] | [CL-12] |
+| 60 | Trading from Main Window (Orders / Positions tabs) | 主窗口交易（改撤 Limit/Stop、平仓） | 等后端 | 订单表、仓位表能看台账里的记录；改撤与平仓是置灰的入口，要下单通道 | [#172] | [KB-tradingmain] |
+| 61 | Trading Activity: selective cancel/close or close all | 交易活动批量操作（8.0.12） | 等后端 | 目录里没有；批量撤单与平仓要下单通道 | [#172] | [CL-12] |
 | 62 | Risk Management: columns (Account / Status / Response / Daily P&L / Trades / Cons. Losses / Reset In) | 风控主表 | 等后端 | 目录「风险管理」是未实装卡 | [#172] | [KB-risk] |
 | 63 | Risk Management: statuses (Active / Blocked / Target / No RMS) | 风控状态 | 等后端 | 要账户 | [#172] | [KB-risk] |
 | 64 | Risk Management: Loss Limit | 日亏损上限 | 等后端 | 要账户 | [#172] | [KB-risk] |
@@ -914,7 +914,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 ## 8. Market Replay; Statistics / Trading Journal（回放与交易统计）
 
-回放对应「市场回放」面板（`src/panels/market-replay/`）与 `src/connections/replay.ts`、顶栏 `ReplayBadge`：回放是全局的，选起点（UTC）后模拟市场按 ×1–×60 重放，模拟市场上的所有面板跟着走。统计与交易日志对应「交易日志」面板（`src/panels/journal/`，目录「表格」组）：数据是交易台账（决策记录 0014）里的成交，手工补录、Agent 补录（人工接受后才进统计）、CSV 导入都落在同一份；还没有券商实时账户，所以没有实时模式。指标口径见[交易日志用户文档](../user/trading-journal.md)。
+回放对应「市场回放」面板（`src/panels/market-replay/`）与 `src/connections/replay.ts`、顶栏 `ReplayBadge`：回放是全局的，选起点（UTC）后模拟市场按 ×1–×60 重放，模拟市场上的所有面板跟着走。统计与交易日志对应「交易日志」面板（`src/panels/journal/`，目录「表格」组）：数据是交易台账（决策记录 0014）里的成交，手工补录、Agent 补录（人工接受后才进统计）、CSV 导入都落在同一份（补录、导入、待确认的对话框与交易表共用）；还没有券商实时账户，所以没有实时模式。指标口径见[交易日志用户文档](../user/trading-journal.md)。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
@@ -945,11 +945,11 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 25 | Journal tab (columns) | 交易明细（开平仓时间/价/量、PnL、Profit Ticks、Comment） | 有 | 日志页（`src/panels/journal/`）：一行一次开仓配一次平仓——账户、品种、开仓时间 / 价、方向与数量、平仓时间 / 价、盈亏（跳）、盈亏、佣金、净盈亏、备注（格子里直接改）、剧本（下拉选）；缺开仓数据的行整行高亮；点列头按开仓 / 平仓时间、盈亏排序 | — | [KB-stats] |
 | 26 | Equity tab | 权益曲线 | 部分 | 统计页「绩效曲线」：累计净盈亏（按平仓日）与每日净盈亏两种；只含已平仓盈亏，不含浮动盈亏与出入金 | [#172] | [KB-stats] |
 | 27 | Orders tab (columns) | 历史委托（Direction、Type、Fill/Trigger Price、State、OCO、Id 等） | 部分 | 委托页：账户、品种、交易所、方向（含类型）、价格（限价 / 触发价）、数量、状态、时间、备注；没有 OCO、Id 列，界面里也不能新建委托（台账里的委托来自 Agent 或导入） | [#172] | [KB-stats] |
-| 28 | Execution tab (columns) | 历史成交 | 有 | 成交页：账户、品种、交易所、方向、数量、价格、时间、成交号、委托号；每行一个删除（点两下才删）；Agent 补录的待确认成交标出来 | — | [KB-stats] |
-| 29 | New execution (manual add) | 手工补录（Account、Instrument、Time、Direction、Price、Volume） | 有 | 补录成交对话框（成交页与工具条的「+」）：账户（可当场新建）、品种（台账里没有就填规格）、时间（本地）、方向、价格、数量，另有手续费与备注；「添加并继续」连着录 | — | [KB-stats]; [KB-journal] |
-| 30 | Export statistics (Excel) / CSV export from orders | 导出（7.0.10 CSV） | 部分 | 工具条「导出 CSV」：当前过滤条件下的成交，用台账的 CSV 格式（时间 UTC，能原样导回）；没有统计的 Excel 导出，面板里也没有导入入口 | [#172] | [KB-stats]; [CL-7010] |
+| 28 | Execution tab (columns) | 历史成交 | 有 | 成交页（通用表，跟交易表同一套列）：账户、品种、交易所、方向、数量、价格、时间、成交号、委托号；右键「删除」（点两下才删）；Agent 补录的待确认成交不在表里，在面板顶上的提示与对话框里 | — | [KB-stats] |
+| 29 | New execution (manual add) | 手工补录（Account、Instrument、Time、Direction、Price、Volume） | 有 | 补录成交对话框（工具条与成交页空态的「补录成交…」，跟交易表共用同一个）：账户（可当场新建）、品种（台账里没有就填规格）、时间（本地）、方向、价格、数量，另有手续费；「补录并继续」连着录 | — | [KB-stats]; [KB-journal] |
+| 30 | Export statistics (Excel) / CSV export from orders | 导出（7.0.10 CSV） | 部分 | 工具条「导出成交 CSV」：当前过滤条件下的成交，用台账的 CSV 格式（时间 UTC，能原样导回）；导入走交易表的「导入 CSV…」预览对话框；没有统计的 Excel 导出 | [#172] | [KB-stats]; [CL-7010] |
 | 31 | Recalculate statistics | 重算 | 有 | 统计随台账的每次改动现算，没有也不需要「重算」按钮 | — | [KB-stats]; [KB-journal] |
-| 32 | Clear database | 清库 | 没有 | 台账有重置动作（只给人，不给 Agent），面板里还没有入口 | [#172] | [KB-stats]; [KB-journal] |
+| 32 | Clear database | 清库 | 部分 | 工具条「数据」菜单里的「重置台账…」（跟交易表同一个对话框：先导出或明确放弃才能重置）；重置的是整个台账，不只是统计 | [#172] | [KB-stats]; [KB-journal] |
 | 33 | Trading Journal: Statistics tab | 统计页（Net PnL、Win Rate、PF、均盈亏、回撤、Sharpe 等） | 有 | 统计页顶上五张卡（净盈亏、胜率、盈亏比、平均盈 / 亏、最大回撤）与下面的「高级统计」（夏普按日净盈亏算，年化天数在设置里改，默认 252） | — | [KB-journal] |
 | 34 | Trading Journal: Trading Calendar + daily notes | 交易日历（日 PnL、笔数、胜率；盈亏日着色） | 部分 | 交易日历：月网格，每天的净盈亏与笔数、盈利着绿亏损着红，每周一行汇总（净盈亏、有交易的天数），能前后翻月；日格里没有胜率，没有每日备注 | [#172] | [KB-journal] |
 | 35 | Trading Journal: Journal tab (comments, playbooks, incomplete rows) | 日志页（含佣金、PnL ticks；缺数据行高亮） | 有 | 同第 25 行：备注、剧本都能在格子里改，缺开仓数据的行高亮，顶上标出「N 笔缺开仓数据，没进统计」 | — | [KB-journal] |

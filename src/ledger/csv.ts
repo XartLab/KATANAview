@@ -145,21 +145,82 @@ function finish(entries: { trade: TradeInput; index: number }[], base: Omit<Pars
 }
 
 // 币安列名待用真实导出文件核对：下面的列名（date(utc)、symbol 等）来自公开文档与社区样例，没有拿到真实文件验证过。
-function parseBinance(headers: string[], records: string[][], zone: string, fileName: string): ParsedImport {
-  const column = {
-    time: pick(headers, ['date(utc)', 'time', 'date']),
-    symbol: pick(headers, ['symbol']),
-    side: pick(headers, ['side']),
-    price: pick(headers, ['price']),
-    qty: pick(headers, ['quantity', 'qty']),
-    fee: pick(headers, ['fee', 'commission']),
-    feeCoin: pick(headers, ['fee coin', 'commissionasset', 'fee currency']),
-    pnl: pick(headers, ['realized profit', 'realizedpnl']),
-    execId: pick(headers, ['id', 'trade id', 'tradeid']),
-    orderId: pick(headers, ['orderid', 'order id']),
-    maker: pick(headers, ['maker']),
-    positionSide: pick(headers, ['positionside']),
+// 解析和导入预览里的「列映射」读同一张表，两边不会各认各的。
+const BINANCE_COLUMNS = [
+  { key: 'time', label: '时间', names: ['date(utc)', 'time', 'date'], required: true },
+  { key: 'symbol', label: '品种', names: ['symbol'], required: true },
+  { key: 'side', label: '方向', names: ['side'], required: true },
+  { key: 'price', label: '价格', names: ['price'], required: true },
+  { key: 'qty', label: '数量', names: ['quantity', 'qty'], required: true },
+  { key: 'fee', label: '手续费', names: ['fee', 'commission'], required: false },
+  { key: 'feeCoin', label: '手续费币种', names: ['fee coin', 'commissionasset', 'fee currency'], required: false },
+  {
+    key: 'pnl',
+    label: '交易所算的已实现盈亏（只对照，不采用）',
+    names: ['realized profit', 'realizedpnl'],
+    required: false,
+  },
+  { key: 'execId', label: '成交号', names: ['id', 'trade id', 'tradeid'], required: false },
+  { key: 'orderId', label: '订单号', names: ['orderid', 'order id'], required: false },
+  { key: 'maker', label: '做市 / 吃单', names: ['maker'], required: false },
+  { key: 'positionSide', label: '持仓方向', names: ['positionside'], required: false },
+] as const
+
+const KATANA_COLUMNS = [
+  { key: 'instrument', label: '品种', required: true },
+  { key: 'kind', label: '类别', required: true },
+  { key: 'side', label: '方向', required: true },
+  { key: 'qty', label: '数量', required: true },
+  { key: 'price', label: '价格', required: true },
+  { key: 'time_utc', label: '时间（UTC）', required: true },
+  { key: 'fees', label: '手续费', required: true },
+  { key: 'exec_id', label: '成交号', required: false },
+  { key: 'order_id', label: '订单号', required: false },
+  { key: 'note', label: '备注', required: false },
+] as const
+
+/** 一个字段在文件里对上了哪一列（column 为 null：文件里没有这一列）。 */
+export type ColumnMapping = { field: string; column: string | null; required: boolean }
+
+/** 导入预览：表头、认出的格式、字段 → 文件列的对应、前几行原样。不解析成交，不碰台账。 */
+export type CsvPreview = {
+  headers: string[]
+  profile: CsvProfile | null
+  mapping: ColumnMapping[]
+  sample: string[][]
+  rows: number
+}
+
+export function describeMapping(profile: CsvProfile, headers: readonly string[]): ColumnMapping[] {
+  if (profile === 'katana')
+    return KATANA_COLUMNS.map((entry) => ({
+      field: entry.label,
+      column: headers.includes(entry.key) ? entry.key : null,
+      required: entry.required,
+    }))
+  return BINANCE_COLUMNS.map((entry) => {
+    const index = pick([...headers], [...entry.names])
+    return { field: entry.label, column: index >= 0 ? headers[index] : null, required: entry.required }
+  })
+}
+
+export async function previewCsv(source: string, profile?: CsvProfile, sampleRows = 5): Promise<CsvPreview> {
+  const { headers, records, mark } = await readTable(source)
+  const chosen = profile ?? detectProfile(headers, mark)
+  return {
+    headers,
+    profile: chosen,
+    mapping: chosen ? describeMapping(chosen, headers) : [],
+    sample: records.slice(0, sampleRows),
+    rows: records.length,
   }
+}
+
+// 币安 U 本位永续成交
+function parseBinance(headers: string[], records: string[][], zone: string, fileName: string): ParsedImport {
+  const column = Object.fromEntries(
+    BINANCE_COLUMNS.map((entry) => [entry.key, pick(headers, [...entry.names])]),
+  ) as Record<(typeof BINANCE_COLUMNS)[number]['key'], number>
   const errors: string[] = []
   const warnings: string[] = []
   const missing = (['time', 'symbol', 'side', 'price', 'qty'] as const).filter((key) => column[key] < 0)

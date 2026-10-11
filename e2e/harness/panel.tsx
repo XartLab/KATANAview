@@ -6,7 +6,8 @@ import { createRoot } from 'react-dom/client'
 import { currentReplay, nextSession, setReplay, startReplay, type Replay } from '../../src/connections/replay'
 import { sourceById } from '../../src/connections/sources'
 import { decodeAgentPref } from '../../src/connections/agents'
-import { createLedger, type Ledger } from '../../src/ledger/ledger-store'
+import type { LedgerAction, LedgerResult } from '../../src/ledger/actions'
+import { createLedger, type Ledger, type LedgerQuery } from '../../src/ledger/ledger-store'
 import { createMemoryPort } from '../../src/ledger/port'
 import type { PanelKind } from '../../src/panels/catalog'
 import { addLayer, moveLayer, resetTab, resolveSettings, updateLayer } from '../../src/panels/kit/config'
@@ -463,14 +464,16 @@ export type PanelHarness = {
   alert(action: AlertAction): ActionResult
   /** 台账（内存里）：交易日志这类读台账的面板，测试往里补录成交、等它就绪用。 */
   ledger: Ledger
-  /** 跟界面同一个入口改台账（origin 默认 ui）。 */
-  ledgerAction: PanelHost['ledgerAction']
   /** 宿主里别的面板现在的图层（面板改过的也在里面），按面板 id。 */
   layers(): Record<string, Layer[]>
   /** 整个页面共用的日志（应用里是 src/logging 的同一份）：测日志面板时往里写、读出来。 */
   log: LogStore
   /** 改面板设置（跟面板自己发的 set 动作一样生效）：测「改了设置立刻生效」用。 */
   settings(patch: Settings): void
+  /** 台账（测试台里是内存的）：测交易表时往里写固定的账户与成交，走跟界面同一个动作入口；origin 默认 ui，Agent 的补录传 agent。 */
+  ledgerAction(action: LedgerAction, origin?: 'ui' | 'agent'): Promise<LedgerResult>
+  /** 台账里某一类记录现在的样子（读）。 */
+  ledgerQuery(request: LedgerQuery): Promise<unknown[]>
   /** 市场回放（跟市场回放面板走同一个入口）：从 start 起、按 speed 放；start 是 null 时停。返回现在的回放。 */
   replay(start: number | null, speed?: number): Replay | null
 }
@@ -480,7 +483,6 @@ const harness: PanelHarness = {
   dialogs,
   chart: (id = 'harness') => liveCharts.get(id),
   ledger,
-  ledgerAction: host.ledgerAction,
   setSync: (patch) => syncStore.setState((state) => ({ ...state, ...patch })),
   symbolFavorites: () => store.state.prefs.symbolFavorites,
   alerts: () => store.state.prefs.alerts,
@@ -493,6 +495,15 @@ const harness: PanelHarness = {
     ),
   log,
   settings: (patch) => patchSettings?.(patch),
+  ledgerAction: async (action, origin = 'ui') => {
+    await ledger.ready
+    // Agent 的补录不经界面的入口（host.ledgerAction 只有 ui / import）：这里扮演 Agent，直接走台账的动作入口。
+    return origin === 'agent' ? ledger.action(action, 'agent') : host.ledgerAction(action, origin)
+  },
+  ledgerQuery: async (request) => {
+    await ledger.ready
+    return ledger.query(request)
+  },
   replay(start, speed = 1) {
     setReplay(start === null ? null : startReplay(nextSession(), start, speed, Date.now()))
     return currentReplay()

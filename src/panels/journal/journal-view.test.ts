@@ -1,79 +1,17 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { LedgerAction, LedgerResult } from '../../ledger/actions'
-import type { JournalRow } from '../../ledger/journal'
 import { D } from '../../ledger/num'
 import {
   annualDaysOf,
-  codeOf,
-  DEFAULT_SORT,
-  exchangeOf,
   filterOf,
   formatAmount,
   formatDateTime,
   formatDuration,
   formatPnl,
   formatRatio,
-  fromDateTimeInput,
-  NEW_ACCOUNT,
-  orderDirection,
-  orderPrice,
   performanceBars,
   pickStats,
-  planExecution,
   pnlClass,
-  runExecution,
-  sortRows,
-  toDateTimeInput,
-  type ExecutionForm,
 } from './journal-view'
-
-const row = (key: string, openTime: number | null, closeTime: number, pnl: string | null): JournalRow => ({
-  key,
-  accountId: 'a',
-  instrument: 'BTC@x',
-  closeId: key,
-  openId: null,
-  direction: 'long',
-  qty: '1',
-  openPrice: null,
-  closePrice: '1',
-  openTime,
-  closeTime,
-  ticks: null,
-  pnl,
-  pnlCurrency: 'USDT',
-  fees: [],
-  flags: [],
-  note: '',
-  playbookId: null,
-  notional: '0',
-  notionalCurrency: 'USDT',
-})
-
-const form = (over: Partial<ExecutionForm> = {}): ExecutionForm => ({
-  account: 'acc1',
-  newAccountName: '',
-  newAccountCurrency: '',
-  instrument: 'BTCUSDT@binance',
-  kind: 'spot',
-  base: '',
-  quote: '',
-  tickSize: '',
-  contractSize: '',
-  qtyStep: '',
-  time: '2026-10-08T10:30:00',
-  side: 'buy',
-  price: '100.5',
-  qty: '2',
-  fee: '',
-  feeCurrency: '',
-  note: '',
-  ...over,
-})
-const known = {
-  accountIds: new Set(['acc1']),
-  instruments: new Map([['BTCUSDT@binance', { ref: 'BTCUSDT@binance' }]]),
-}
 
 describe('设置 → 过滤', () => {
   it('缺省是全部时间、没有任何过滤', () => {
@@ -120,42 +58,9 @@ describe('数字与时间的写法', () => {
     expect(formatDuration(30_000)).toBe('30 秒')
     expect(formatDuration(null)).toBe('—')
   })
-  it('本地时间来回转换，不合法的日期是 null', () => {
-    const t = new Date(2026, 9, 8, 10, 30, 5).getTime()
-    expect(formatDateTime(t)).toBe('2026-10-08 10:30:05')
-    expect(toDateTimeInput(t)).toBe('2026-10-08T10:30:05')
-    expect(fromDateTimeInput('2026-10-08T10:30:05')).toBe(t)
-    expect(fromDateTimeInput('2026-10-08T10:30')).toBe(new Date(2026, 9, 8, 10, 30).getTime())
-    expect(fromDateTimeInput('2026-02-30T10:30')).toBeNull()
-    expect(fromDateTimeInput('')).toBeNull()
-  })
-  it('品种 ref 拆开数据源', () => {
-    expect(exchangeOf('BTCUSDT.P@binance')).toBe('binance')
-    expect(codeOf('BTCUSDT.P@binance')).toBe('BTCUSDT.P')
-    expect(exchangeOf('600519')).toBe('')
-  })
-  it('委托的方向与价格列（ATAS：没有的那个写 0）', () => {
-    expect(orderDirection({ side: 'buy', type: 'limit' })).toBe('买入限价')
-    expect(orderPrice({ price: '100', stopPrice: null })).toBe('100 / 0')
-  })
-})
-
-describe('日志表排序', () => {
-  const rows = [row('a', 100, 300, '5'), row('b', 200, 250, '-2'), row('c', null, 400, null)]
-  it('默认按开仓时间新的在前；缺开仓时间的用平仓时间', () => {
-    // 开仓序：c 用 400、b 200、a 100
-    expect(sortRows(rows, DEFAULT_SORT).map((r) => r.key)).toEqual(['c', 'b', 'a'])
-  })
-  it('按平仓时间正序', () => {
-    expect(sortRows(rows, { key: 'close', dir: 'asc' }).map((r) => r.key)).toEqual(['b', 'a', 'c'])
-  })
-  it('按盈亏：缺数据的当最小', () => {
-    expect(sortRows(rows, { key: 'pnl', dir: 'desc' }).map((r) => r.key)).toEqual(['a', 'b', 'c'])
-  })
-  it('不改输入', () => {
-    const copy = [...rows]
-    sortRows(rows, { key: 'close', dir: 'asc' })
-    expect(rows).toEqual(copy)
+  it('本地时间写成 年-月-日 时:分:秒，没有是破折号', () => {
+    expect(formatDateTime(new Date(2026, 9, 8, 10, 30, 5).getTime())).toBe('2026-10-08 10:30:05')
+    expect(formatDateTime(null)).toBe('—')
   })
 })
 
@@ -165,72 +70,6 @@ describe('选币种', () => {
     expect(pickStats(groups, 'CNY')?.currency).toBe('CNY')
     expect(pickStats(groups, 'EUR')?.currency).toBe('USDT')
     expect(pickStats([], 'CNY')).toBeNull()
-  })
-})
-
-describe('补录表单 → 台账动作', () => {
-  it('已有账户与品种：只剩一笔成交，手续费为零不写', () => {
-    const r = planExecution(form({ fee: '0' }), known)
-    expect(r.ok).toBe(true)
-    if (!r.ok) return
-    expect(r.plan.instrument).toBeNull()
-    expect(r.plan.newAccount).toBeNull()
-    expect(r.plan.trade).toMatchObject({ side: 'buy', qty: '2', price: '100.5', fees: [] })
-    expect(r.plan.trade.time).toBe(new Date(2026, 9, 8, 10, 30).getTime())
-  })
-  it('手续费要有币种', () => {
-    const r = planExecution(form({ fee: '0.1' }), known)
-    expect(r).toEqual({ ok: false, message: '手续费要写币种' })
-    const ok = planExecution(form({ fee: '0.1', feeCurrency: 'USDT' }), known)
-    expect(ok.ok && ok.plan.trade.fees).toEqual([{ kind: 'commission', amount: '0.1', currency: 'USDT' }])
-  })
-  it('新品种要填基础币与计价币，空的规格补默认', () => {
-    expect(planExecution(form({ instrument: 'ETHUSDT@binance' }), known).ok).toBe(false)
-    const r = planExecution(form({ instrument: 'ETHUSDT@binance', base: 'ETH', quote: 'USDT' }), known)
-    expect(r.ok && r.plan.instrument).toMatchObject({
-      ref: 'ETHUSDT@binance',
-      tickSize: '0',
-      contractSize: '1',
-      qtyStep: '0',
-    })
-  })
-  it('拒绝：没选账户、价格或数量不是正数、时间不合法、新账户缺名字', () => {
-    expect(planExecution(form({ account: 'nope' }), known).ok).toBe(false)
-    expect(planExecution(form({ price: '0' }), known).ok).toBe(false)
-    expect(planExecution(form({ price: '1e3' }), known).ok).toBe(false)
-    expect(planExecution(form({ qty: '-1' }), known).ok).toBe(false)
-    expect(planExecution(form({ time: '' }), known).ok).toBe(false)
-    expect(planExecution(form({ account: NEW_ACCOUNT }), known).ok).toBe(false)
-  })
-  it('按顺序做：账户 → 品种 → 成交，返回新建的账户', () => {
-    const r = planExecution(
-      form({
-        account: NEW_ACCOUNT,
-        newAccountName: '实盘',
-        newAccountCurrency: 'USDT',
-        instrument: 'ETH@x',
-        base: 'ETH',
-        quote: 'USDT',
-      }),
-      known,
-    )
-    if (!r.ok) throw new Error(r.message)
-    const seen: string[] = []
-    const out = runExecution(r.plan, (action: LedgerAction): LedgerResult => {
-      seen.push(action.type)
-      return action.type === 'account.create' ? { ok: true, id: 'new1' } : { ok: true }
-    })
-    expect(seen).toEqual(['account.create', 'instrument.upsert', 'trade.add'])
-    expect(out.created).toBe('new1')
-  })
-  it('账户建好但成交被拒：停在那里，仍告诉调用方新账户是哪个', () => {
-    const r = planExecution(form({ account: NEW_ACCOUNT, newAccountName: '实盘', newAccountCurrency: 'USDT' }), known)
-    if (!r.ok) throw new Error(r.message)
-    const out = runExecution(r.plan, (action) =>
-      action.type === 'account.create' ? { ok: true, id: 'new1' } : { ok: false, message: '价位不对' },
-    )
-    expect(out.result).toEqual({ ok: false, message: '价位不对' })
-    expect(out.created).toBe('new1')
   })
 })
 

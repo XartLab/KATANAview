@@ -4,7 +4,7 @@ import type { Account, Playbook } from '../../ledger/types'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import type { PanelContext } from '../kit/types'
-import { codeOf } from './journal-view'
+import { instrumentCode } from '../ledger-tables/ledger-view'
 import { playbookLabel } from './PlaybookCell'
 
 // 交易日志顶上那一行过滤（照 ATAS X Trading Journal，#232 实测）：时段、起止日期、账户、品种、剧本。
@@ -49,7 +49,7 @@ export function JournalFilterBar({
     '（已删除的账户）',
   )
   const instrumentOptions = withCurrent(
-    [[ALL, '全部品种'], ...instruments.map((ref) => [ref, codeOf(ref)] as const)],
+    [[ALL, '全部品种'], ...instruments.map((ref) => [ref, instrumentCode(ref)] as const)],
     filter.instrument,
     filter.instrument,
   )

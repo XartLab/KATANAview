@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { TradeInput } from './actions'
-import { decodeCsvBytes, detectProfile, exportTradesCsv, parseCsv, parseLocalTime } from './csv'
+import {
+  decodeCsvBytes,
+  describeMapping,
+  detectProfile,
+  exportTradesCsv,
+  parseCsv,
+  parseLocalTime,
+  previewCsv,
+} from './csv'
 import { createLedger } from './ledger-store'
 import { createMemoryPort } from './port'
 import { BTC_PERP, T0, trade, usdt } from './test-data'
@@ -216,5 +224,30 @@ describe('CSV：自家格式', () => {
     expect(
       (await parseCsv(csv.replace(/2026-10-01T00:01:00.000Z/, 'yesterday'), { fileName: 'x.csv' })).errors[0],
     ).toContain('time_utc')
+  })
+})
+
+describe('CSV：导入预览', () => {
+  it('认出格式、列对上哪一列、前几行原样、总行数；缺的列标 null', async () => {
+    const preview = await previewCsv(BINANCE, undefined, 1)
+    expect(preview).toMatchObject({ profile: 'binance-um', rows: 2 })
+    expect(preview.sample).toEqual([
+      ['2026-10-01 00:05:00', 'BTCUSDT', 'SELL', '101.5', '2', '203', '0.0406', 'USDT', '3', 'USDT'],
+    ])
+    const by = Object.fromEntries(preview.mapping.map((m) => [m.field, m]))
+    expect(by['价格']).toEqual({ field: '价格', column: 'Price', required: true })
+    expect(by['手续费币种'].column).toBe('Fee Coin')
+    expect(by['成交号']).toEqual({ field: '成交号', column: null, required: false })
+  })
+
+  it('指定格式覆盖自动识别；认不出格式时映射为空', async () => {
+    expect((await previewCsv(BINANCE_API, 'binance-um')).mapping.find((m) => m.field === '成交号')?.column).toBe('id')
+    expect(await previewCsv('a,b\n1,2\n')).toMatchObject({ profile: null, mapping: [], rows: 1 })
+  })
+
+  it('KATANA 自己的导出：必填列缺了会标出来', () => {
+    const mapping = describeMapping('katana', ['instrument', 'side'])
+    expect(mapping.filter((m) => m.required && m.column === null).map((m) => m.field)).toContain('价格')
+    expect(mapping.find((m) => m.field === '方向')?.column).toBe('side')
   })
 })

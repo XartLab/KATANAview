@@ -1,0 +1,70 @@
+import { useRef, useState } from 'react'
+import { Button } from '../../ui/Button'
+import { ConsoleDialog } from '../../ui/ConsoleDialog'
+import { usePanelHost } from '../kit/host'
+import type { PanelContext } from '../kit/types'
+import { FormMessage } from './FormMessage'
+import { liveTotal } from './ledger-data'
+import { useLedgerRead } from './use-ledger'
+
+export function RestoreDialog({ open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
+  return (
+    <ConsoleDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title="整库导入"
+      description="从整库导出的 JSON 文件恢复台账；只能导入到空台账里。"
+      width={460}
+      className="kc-lt-dialog"
+    >
+      <RestoreForm onClose={onClose} />
+    </ConsoleDialog>
+  )
+}
+
+function RestoreForm({ onClose }: { onClose: () => void }) {
+  const host = usePanelHost()
+  const input = useRef<HTMLInputElement>(null)
+  const [result, setResult] = useState<{ text: string; bad: boolean } | null>(null)
+  const filled = useLedgerRead(liveTotal) > 0
+  const pick = async (file: File | undefined) => {
+    if (!file) return
+    const outcome = await host.ledger.importAll(await file.text())
+    setResult({ text: outcome.message, bad: !outcome.ok })
+  }
+  return (
+    <>
+      <div className="k-dlg-body kc-lt-form">
+        <p className="kc-lt-hint">
+          选整库导出的 JSON 文件。版本对不上的文件会被拒绝，不做迁移。
+          {filled ? ' 台账里现在已经有记录：整库导入只进空台账，要覆盖请先导出，再重置。' : ''}
+        </p>
+        <input
+          ref={input}
+          type="file"
+          accept=".json,application/json"
+          className="kc-visually-hidden"
+          aria-label="选择整库备份文件"
+          onChange={(event) => {
+            void pick(event.target.files?.[0])
+            event.target.value = ''
+          }}
+        />
+        <div>
+          <Button disabled={filled} onClick={() => input.current?.click()}>
+            选择备份文件…
+          </Button>
+        </div>
+        <FormMessage text={result?.text ?? null} bad={result?.bad} />
+      </div>
+      <footer className="k-dlg-foot">
+        <span className="k-spacer" />
+        <Button variant="primary" onClick={onClose}>
+          关闭
+        </Button>
+      </footer>
+    </>
+  )
+}
