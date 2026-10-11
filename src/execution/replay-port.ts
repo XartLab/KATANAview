@@ -6,7 +6,8 @@ import { D } from '../ledger/num'
 import type { InstrumentInput } from '../ledger/actions'
 import type { RawPrint, ReplayPort } from './types'
 
-// 应用里回放场所的数据来源：现在回放到哪一刻（connections/replay.ts）、回放数据源的逐笔成交（connections/sources.ts 的回放数据源）。
+// 应用里回放场所的数据来源：现在回放到哪一刻（connections/replay.ts，离散的步）、这一段回放自己的数据源的逐笔成交（connections/sources.ts 的 replaySource(session)）。
+// 数据源按回放段建、与回放范围（单图 / 全部图表）无关：撮合用的就是发起的那张图看到的那一路，不用实时成交（决策记录 0016）。
 // 回放场所只认 types.ts 的 ReplayPort；回放的界面、时钟怎么改，只要这里还能给出「回放的一段、到了哪一刻、回放到的逐笔」就行。
 
 const toRaw = (trade: Trade): RawPrint => ({
