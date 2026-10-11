@@ -67,7 +67,7 @@ const cardText = (page: Page, title: string) =>
 
 test('journal-empty', async ({ page }) => {
   await openPanel(page, { kind: 'journal', symbol: null, width: 900, height: 420 })
-  await expect(page.getByText('台账里还没有成交')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '还没有账户' })).toBeVisible()
   await expect(cards(page)).toHaveCount(0)
   await expectPanel(page, 'journal-empty.png')
 })
@@ -151,13 +151,14 @@ test('journal-table', async ({ page }) => {
     () => window.panelHarness.ledger.journalRows().find((r) => r.note === '追高了')?.closeTime ?? null,
   )
   expect(saved).toBe(Date.UTC(2026, 9, 5, 11))
-  // 点列头排序：第一下盈亏大的在前，再点一下反过来，亏的在最上
-  const sort = page.getByRole('button', { name: '盈亏', exact: true })
-  await sort.click()
-  await expect(page.locator('[role=columnheader][aria-sort=descending]')).toHaveText('盈亏')
-  await sort.click()
-  await expect(page.locator('[role=columnheader][aria-sort=ascending]')).toHaveText('盈亏')
+  // 点列头排序：第一下升序，亏的在最上，再点一下反过来，亏的在最下
+  const head = page.getByRole('columnheader', { name: /^盈亏 / })
+  await head.getByRole('button').click()
+  await expect(head).toHaveAttribute('aria-sort', 'ascending')
   await expect(rows.nth(0)).toContainText('−10')
+  await head.getByRole('button').click()
+  await expect(head).toHaveAttribute('aria-sort', 'descending')
+  await expect(rows.nth(2)).toContainText('−10')
   await expectPanel(page, 'journal-table.png')
 })
 
@@ -244,11 +245,11 @@ test('journal-execution', async ({ page }) => {
   await dialog.getByRole('button', { name: '补录', exact: true }).click()
   await expect(dialog.getByRole('status')).toContainText('新账户要有名字')
   await dialog.getByLabel('账户名').fill('手工')
-  await dialog.getByLabel('时间', { exact: true }).fill('2026-10-07 09:00:01')
+  await dialog.getByLabel('时间', { exact: true }).fill('2026-10-07T09:00:01')
   await dialog.getByRole('button', { name: '补录并继续' }).click()
   await expect(dialog.getByRole('status')).toContainText('已记一笔')
   await dialog.getByRole('button', { name: '卖出' }).click()
-  await dialog.getByLabel('时间', { exact: true }).fill('2026-10-07 10:00:02')
+  await dialog.getByLabel('时间', { exact: true }).fill('2026-10-07T10:00:02')
   await dialog.getByLabel('价格', { exact: true }).fill('110')
   await dialog.getByLabel('数量', { exact: true }).fill('1')
   await dialog.getByRole('button', { name: '补录', exact: true }).click()
