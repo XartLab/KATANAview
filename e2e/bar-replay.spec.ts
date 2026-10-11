@@ -61,6 +61,28 @@ const pointOf = (page: Page, time: number, id = 'harness') =>
     { time, id },
   )
 
+/**
+ * 控制条出现后图会重排（价格轴宽度、绘图区大小），负载高时重排落在量完坐标以后，点下去就偏了两根柱（#256 的全量 e2e 里见过）。
+ * 等图稳下来（坐标连续几次读到的都一样）再点。
+ */
+async function settledPointOf(page: Page, time: number) {
+  let last = await pointOf(page, time)
+  let same = 0
+  await expect
+    .poll(
+      async () => {
+        await page.waitForTimeout(150)
+        const next = await pointOf(page, time)
+        same = next.x === last.x && next.y === last.y ? same + 1 : 0
+        last = next
+        return same
+      },
+      { timeout: 15_000 },
+    )
+    .toBeGreaterThanOrEqual(4)
+  return last
+}
+
 async function enter(page: Page) {
   await replayButton(page).click()
   await expect(bar(page)).toBeVisible()
@@ -71,7 +93,7 @@ async function startByClick(page: Page, back = 30) {
   await enter(page)
   const all = await times(page)
   const start = all[all.length - 1 - back]
-  const point = await pointOf(page, start)
+  const point = await settledPointOf(page, start)
   await page.mouse.move(point.x, point.y)
   await page.mouse.click(point.x, point.y)
   await expect(state(page)).toHaveText('已暂停')
@@ -97,7 +119,7 @@ test('进入回放：工具条按钮按下，图底部出控制条，鼠标带�
   // 鼠标在图上：指针是剪刀，鼠标所在那根柱上有一条蓝色竖线。
   const all = await times(page)
   const target = all[all.length - 31]
-  const point = await pointOf(page, target)
+  const point = await settledPointOf(page, target)
   await page.mouse.move(point.x, point.y)
   const cursor = await page.evaluate(({ x, y }) => (document.elementFromPoint(x, y) as HTMLElement).style.cursor, point)
   expect(cursor).toContain('data:image/svg+xml')
@@ -295,7 +317,7 @@ test('回放中重新选起点：换一段新的，从新起点开始', async ({
   const first = await startByClick(page, 30)
   await bar(page).getByRole('button', { name: '重选起点' }).click()
   await expect(bar(page).getByRole('button', { name: '取消选起点' })).toHaveAttribute('aria-pressed', 'true')
-  const point = await pointOf(page, first - 10 * MINUTE)
+  const point = await settledPointOf(page, first - 10 * MINUTE)
   await page.mouse.move(point.x, point.y)
   await page.mouse.click(point.x, point.y)
   await expect.poll(() => lastTime(page), { timeout: 20_000 }).toBe(first - 10 * MINUTE)
