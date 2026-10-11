@@ -16,7 +16,7 @@
 | `ledger.status()` | 交易台账的状态：`loading`、`ready`、`unsaved`（落盘失败，改动只在本次会话里）、`unavailable`（浏览器不让存，只在本次会话里记）、`locked`（库是旧格式，只读）；另有 `exported`（当前这份数据导出过，之后一有改动就变回 `false`）。 |
 | `ledger.export()` | 整库导出：返回 `{ ok, json, version, counts }`，`json` 是带版本的备份文本（账户、品种规格、成交、委托、资金流水、批次）。台账因格式对不上锁住时也能导出（版本是库里的旧版本）。导入和重置只在界面上由人做，Agent 没有。 |
 | `ledger.read(query)` | 读交易台账：`kind` 是 `accounts`、`instruments`、`trades`、`orders`、`cashflows`、`batches`、`positions`、`matches`（开平仓配对与盈亏）、`summary`（账户汇总）；可带 `account`、`instrument`、`from`、`to`（UTC 毫秒）、`pending`（只看待确认批次里的）、`limit`（默认 1000，最多 10000）。金额、价格、数量都是十进制字符串。 |
-| `history()` | Agent 操作日志（最近 200 条）。 |
+| `history()` | Agent 操作日志（这个页面里 Agent 的改动，同时在「日志」面板里；保留行数以日志设置为准）。 |
 
 ## 写
 

@@ -1,4 +1,5 @@
 import { createStore } from '@tanstack/react-store'
+import { log } from '../logging/log'
 import { parseBackup, serializeBackup } from './backup'
 import { applyLedgerAction, type LedgerAction, type LedgerResult } from './actions'
 import { applyChanges, isEffective, loadData, type LedgerData, emptyData } from './data'
@@ -33,8 +34,6 @@ export type LedgerDeps = {
   channel?: (() => ChannelLike) | null
   now?: () => number
   newId?: () => string
-  /** 日志钩子：落盘失败、对不上格式这类要让人看见的事。 */
-  log?: (level: 'info' | 'warn' | 'error', message: string) => void
 }
 
 export type LedgerQuery = {
@@ -55,7 +54,6 @@ const MAX_LIMIT = 10_000
 export function createLedger(deps: LedgerDeps) {
   const now = deps.now ?? (() => Date.now())
   const newId = deps.newId ?? (() => crypto.randomUUID())
-  const log = deps.log ?? (() => {})
   const store = createStore<LedgerState>({ status: 'loading', version: 0, formatFound: null, exported: false })
   let data: LedgerData = emptyData()
   let derivation = createDerivation(data)
@@ -90,7 +88,7 @@ export function createLedger(deps: LedgerDeps) {
     try {
       port = await deps.open()
     } catch (error) {
-      log('warn', `ledger: 存储打不开，只在本次会话里记（${String(error)}）`)
+      log.warn('ledger', `存储打不开，只在本次会话里记（${String(error)}）`)
       port = createMemoryPort()
       await port.load()
       setStatus('unavailable')
@@ -99,7 +97,7 @@ export function createLedger(deps: LedgerDeps) {
     }
     const loaded = await port.load()
     if (loaded.format !== null && loaded.format !== LEDGER_FORMAT) {
-      log('warn', `ledger: 库的格式版本是 ${loaded.format}，这份代码认 ${LEDGER_FORMAT}；台账只读，先导出再导入`)
+      log.warn('ledger', `库的格式版本是 ${loaded.format}，这份代码认 ${LEDGER_FORMAT}；台账只读，先导出再导入`)
       setStatus('locked', loaded.format)
       return
     }
@@ -112,7 +110,7 @@ export function createLedger(deps: LedgerDeps) {
         const reset = typeof event.data === 'object' && event.data !== null && 'reset' in event.data
         // 别的标签页清了库：这边整份重读；否则按 rev 读增量
         const next = reset ? reload() : sync()
-        next.catch((error: unknown) => log('warn', `ledger: 读别的标签页的改动失败（${String(error)}）`))
+        next.catch((error: unknown) => log.warn('ledger', `读别的标签页的改动失败（${String(error)}）`))
       }
     }
   })()
@@ -129,7 +127,7 @@ export function createLedger(deps: LedgerDeps) {
         if (store.state.status === 'unsaved') setStatus('ready')
       })
       .catch((error: unknown) => {
-        log('error', `ledger: 落盘失败，改动只在本次会话里有（${String(error)}）`)
+        log.error('ledger', `落盘失败，改动只在本次会话里有（${String(error)}）`)
         if (store.state.status === 'ready') setStatus('unsaved')
       })
   }

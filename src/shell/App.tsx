@@ -92,6 +92,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onCreate={createTab}
           onLoad={go}
           openDialog={setDialog}
+          onOpenLogs={() => controller.addWidget(workspaceId, focusedPane, 'logs')}
         />
         <nav className="kc-workspaces" aria-label="工作区">
           {state.workspaces.map((item, index) => (

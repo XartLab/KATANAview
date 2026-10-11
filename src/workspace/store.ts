@@ -1,5 +1,7 @@
 import { createStore } from '@tanstack/react-store'
 import { DATA_SOURCE_IDS, unknownSymbol } from '../connections/data-sources'
+import { sourceById } from '../connections/sources'
+import { log } from '../logging/log'
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
@@ -21,7 +23,7 @@ import { createMemoryPort } from '../ledger/port'
 import type { LedgerAction, LedgerResult } from '../ledger/actions'
 import { createLinkBus } from '../panels/kit/link-bus'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
-import { applyAlertAction, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
+import { applyAlertAction, conditionName, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
 import {
   applySymbolFavoriteAction,
   decodeSymbolFavorites,
@@ -218,6 +220,13 @@ export function createConsoleController(
     return id
   }
 
+  const workspaceName = (id: string) => store.state.workspace.workspaces.find((item) => item.id === id)?.name ?? id
+  /** 工作区的新建、克隆、导入记一条日志（照 ATAS X 的 Logs，#235）。 */
+  const logCreated = (id: string | null, verb: string): string | null => {
+    if (id) log.info('workspace', `${verb}工作区：${workspaceName(id)}`)
+    return id
+  }
+
   /** UI 与 Agent 共用：对一个面板实例做任何修改都只走这里。 */
   const panelAction = (widgetId: string, action: PanelAction): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
@@ -365,15 +374,17 @@ export function createConsoleController(
     receivePrefs: () => store.setState((current) => ({ ...current, prefs: loadPrefs(storage) })),
     activeWorkspace: () => activeWorkspace(store.state.workspace),
     activateWorkspace: (id: string) => hasWorkspace(id) && (update((current) => selectWorkspace(current, id)) || true),
-    createWorkspace: (id: string) => created(addWorkspace(store.state.workspace, id), id),
+    createWorkspace: (id: string) => logCreated(created(addWorkspace(store.state.workspace, id), id), '新建'),
     cloneWorkspaceTab: (id: string, sourceId: string) =>
-      created(duplicateWorkspace(store.state.workspace, id, sourceId), id),
+      logCreated(created(duplicateWorkspace(store.state.workspace, id, sourceId), id), '克隆'),
     importWorkspaceTab: (id: string, source: ConsoleWorkspace) =>
-      created(importWorkspace(store.state.workspace, id, source), id),
+      logCreated(created(importWorkspace(store.state.workspace, id, source), id), '导入'),
     removeWorkspace: (id: string): string | null => {
       const next = closeWorkspace(store.state.workspace, id)
       if (next === store.state.workspace) return null
+      const name = workspaceName(id)
       commit(next)
+      log.info('workspace', `删除工作区：${name}`)
       return next.activeWorkspaceId
     },
     renameWorkspaceTab: (id: string, name: string) => update((current) => renameWorkspace(current, id, name)),
@@ -450,6 +461,19 @@ export function createConsoleController(
       const prefs = freshPrefs()
       const book = recordAlerts(prefs.alerts, fired, expired, () => `t-${crypto.randomUUID().slice(0, 8)}`)
       if (book !== prefs.alerts) commitPrefs({ ...prefs, alerts: book })
+      // 照 TradingView 的告警日志：触发记品种、条件和成交价，到期记品种。只记真的生效过的（recordAlerts 对不在生效的不改）。
+      for (const hit of fired) {
+        const alert = prefs.alerts.alerts.find((item) => item.id === hit.id && item.status === 'active')
+        if (alert)
+          log.info(
+            'alerts',
+            `告警触发：${alert.symbol} ${conditionName(alert.condition)} ${alert.price}（成交价 ${hit.last}）`,
+          )
+      }
+      for (const id of expired) {
+        const alert = prefs.alerts.alerts.find((item) => item.id === id && item.status === 'active')
+        if (alert) log.warn('alerts', `告警过期：${alert.symbol} ${conditionName(alert.condition)} ${alert.price}`)
+      }
     },
     /** 提示音的总音量与静音：从存储现读再改（别的标签页可能刚改过）。 */
     setSound: (patch: Partial<SoundSettings>) => {
@@ -463,6 +487,13 @@ export function createConsoleController(
       const agent = decodeAgentPref({ connected: next.connected, url: normalizeAliceUrl(next.url) ?? prefs.agent.url })
       if (agent.connected === prefs.agent.connected && agent.url === prefs.agent.url) return
       commitPrefs({ ...prefs, agent })
+      if (agent.connected !== prefs.agent.connected)
+        log.info(
+          'connections.agent',
+          agent.connected
+            ? `连接 Agent：${agent.connected === 'sim' ? '模拟 Agent' : `OpenAlice（${agent.url}）`}`
+            : `断开 Agent：${prefs.agent.connected === 'sim' ? '模拟 Agent' : 'OpenAlice'}`,
+        )
     },
     setConnection: (id: string, on: boolean) => {
       if (!DATA_SOURCE_IDS.includes(id)) return
@@ -470,6 +501,7 @@ export function createConsoleController(
       const current = prefs.connections
       if (current.includes(id) === on) return
       commitPrefs({ ...prefs, connections: on ? [...current, id] : current.filter((item) => item !== id) })
+      log.info('connections.data', `${on ? '连接' : '断开'}数据源：${sourceById(id)?.name ?? id}`)
     },
     togglePinned: (workspaceId: string, kind: PanelKind) =>
       update((current) => togglePinned(current, workspaceId, kind)),
@@ -513,11 +545,15 @@ export function createConsoleController(
       if (store.state.archiveStatus === 'invalid') return false
       const saved = persistWorkspaceState(storage, store.state.workspace)
       store.setState((current) => ({ ...current, archiveStatus: saved ? 'saved' : 'unsaved' }))
+      if (saved) log.info('workspace', '存档已保存到本机')
+      else log.error('workspace', '存档保存失败：本机存储不可用')
       return saved
     },
     resetArchive: (): boolean => {
       const saved = persistWorkspaceState(storage, store.state.workspace)
       store.setState((current) => ({ ...current, archiveStatus: saved ? 'saved' : 'invalid' }))
+      if (saved) log.warn('workspace', '存档已重置：原来读不出来的存档被当前工作区覆盖')
+      else log.error('workspace', '存档重置失败：本机存储不可用')
       return saved
     },
   }

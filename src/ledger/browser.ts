@@ -5,7 +5,7 @@ import { createLedger, type ChannelLike, type Ledger } from './ledger-store'
 // 没有它的浏览器在标签页重新可见时补读；请求持久存储，让浏览器不在空间紧张时自己清掉（Safari 对久不访问的站点另有上限，
 // 所以台账也提供整库导出）。main.tsx 与浏览器测试页共用。
 
-export function createBrowserLedger(log?: (level: 'info' | 'warn' | 'error', message: string) => void): {
+export function createBrowserLedger(): {
   ledger: Ledger
   dispose: () => void
 } {
@@ -24,7 +24,6 @@ export function createBrowserLedger(log?: (level: 'info' | 'warn' | 'error', mes
             bus.onmessage = (event: MessageEvent<unknown>) => channel.onmessage?.({ data: event.data })
             return channel
           },
-    log,
   })
   void navigator.storage?.persist?.().catch(() => {})
   const syncWhenVisible = () => {

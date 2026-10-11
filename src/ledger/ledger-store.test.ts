@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
+import { log } from '../logging/log'
 import type { LedgerAction, TradeInput } from './actions'
 import { createLedger, type ChannelLike, type Ledger } from './ledger-store'
 import { createMemoryPort, type LedgerPort } from './port'
@@ -349,11 +350,13 @@ describe('台账：存储状态', () => {
 
   it('落盘失败：改动留在内存，状态是 unsaved，并记日志', async () => {
     const port = createMemoryPort()
-    const log = vi.fn()
-    const { ledger } = await setup({ log }, { ...port, commit: () => Promise.reject(new Error('quota')) })
+    log.clear()
+    const { ledger } = await setup({}, { ...port, commit: () => Promise.reject(new Error('quota')) })
     await vi.waitFor(() => expect(ledger.store.state.status).toBe('unsaved'))
     expect(ledger.query({ kind: 'accounts' })).toHaveLength(1)
-    expect(log).toHaveBeenCalledWith('error', expect.stringContaining('落盘失败'))
+    expect(log.entries()).toContainEqual(
+      expect.objectContaining({ source: 'ledger', level: 'error', message: expect.stringContaining('落盘失败') }),
+    )
   })
 
   it('加载没完成前不收动作', async () => {

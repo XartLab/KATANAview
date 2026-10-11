@@ -9,6 +9,7 @@ import { chartSpec } from './chart/spec'
 import { domSpec } from './dom/spec'
 import { heatmapSpec } from './heatmap/spec'
 import { liquidityStatsSpec } from './liquidity-stats/spec'
+import { logsSpec } from './logs/spec'
 import { marketReplaySpec } from './market-replay/spec'
 import { marketStatsSpec } from './market-stats/spec'
 import { tapeSpec } from './tape/spec'
@@ -33,6 +34,7 @@ const BUILT: readonly PanelSpec[] = [
   marketStatsSpec,
   watchlistSpec,
   alertsSpec,
+  logsSpec,
   marketReplaySpec,
   analysisSpec,
   aliceSessionSpec,

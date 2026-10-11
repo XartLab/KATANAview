@@ -1,6 +1,7 @@
 import { RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
+import { installGlobalLogging } from './logging/global'
 import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
 import { createBrowserLedger } from './ledger/browser'
 import { createFlowClient, FlowContext } from './panels/kit/flow-client'
@@ -41,7 +42,7 @@ try {
 }
 
 // 交易台账（决策记录 0014）：存在 IndexedDB 里，多标签页互相通知。
-const { ledger, dispose: disposeLedger } = createBrowserLedger((level, message) => console[level](message))
+const { ledger, dispose: disposeLedger } = createBrowserLedger()
 const controller = createConsoleController(storage, ledger)
 import.meta.hot?.dispose(disposeLedger)
 // 多窗口：另一个窗口改了存档，这里跟着更新。
@@ -53,6 +54,9 @@ const syncWindow = (event: StorageEvent) => {
 window.addEventListener('storage', syncWindow)
 import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow))
 
+// 没人接住的异常（error、unhandledrejection）记进日志面板。
+const stopGlobalLogging = installGlobalLogging()
+import.meta.hot?.dispose(stopGlobalLogging)
 installAgentBridge(controller)
 // 提示音的总音量与静音跟着个人偏好走（别的标签页改了也跟上）。
 const stopSound = followSoundSettings(controller)
