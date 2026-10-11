@@ -144,6 +144,7 @@ describe('下单到成交', () => {
     fake.feed(PERP, [rawPrint(t(20), 99, 2), rawPrint(t(30), 111, 9)])
     expect(trades(ledger).map((x) => `${x.side}${x.qty}@${x.price}`)).toEqual(['buy2@100', 'sell2@110'])
     expect(orders(ledger).map((o) => o.state)).toEqual(['filled', 'filled', 'canceled'])
+    expect(orders(ledger)[2].comment).toBe('OCO：另一边已成交')
     expect(gateway.positions(account)).toMatchObject([{ qty: '0' }])
     // 平仓盈亏 (110 − 100) × 2 = 20
     expect(ledger.query({ kind: 'matches', account })).toMatchObject([{ pnl: '20' }])
@@ -342,7 +343,11 @@ describe('账户权威与场所', () => {
   it('手工、导入账户不能下单；来源与场所对不上就拒（回放账户只能用回放场所）', async () => {
     const { ledger, gateway, fake, account } = await withAccount()
     const manual = ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' }, 'ui') as { id: string }
-    expect(gateway.place(limit(manual.id, 'buy', '1', '100'), 'ui')).toMatchObject({ ok: false, code: 'venue' })
+    expect(gateway.place(limit(manual.id, 'buy', '1', '100'), 'ui')).toMatchObject({
+      ok: false,
+      code: 'venue',
+      message: expect.stringContaining('只记已经发生的事'),
+    })
 
     // 请求里写了别的场所
     expect(gateway.place(limit(account, 'buy', '1', '100', { venue: 'binance' }), 'ui')).toMatchObject({
@@ -360,7 +365,11 @@ describe('账户权威与场所', () => {
       source: 'live',
       external: { provider: 'binance', ref: 'main' },
     }) as { id: string }
-    expect(gateway.place(limit(live.id, 'buy', '1', '100'), 'ui')).toMatchObject({ ok: false, code: 'venue' })
+    expect(gateway.place(limit(live.id, 'buy', '1', '100'), 'ui')).toMatchObject({
+      ok: false,
+      code: 'venue',
+      message: expect.stringContaining('还没有接场所'),
+    })
 
     // 来源是回放、绑的却是别的提供方：来源与场所对不上
     const mixed = other({
