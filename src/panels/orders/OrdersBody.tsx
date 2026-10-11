@@ -1,0 +1,51 @@
+import { useMemo } from 'react'
+import { Button } from '../../ui/Button'
+import { DataTable } from '../kit/DataTable'
+import { PanelState } from '../kit/PanelState'
+import type { PanelContext } from '../kit/types'
+import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
+import { blankEntries } from '../ledger-tables/ledger-tools'
+import { orderRows, readAccounts, readOrders, TABLE_LIMIT } from '../ledger-tables/ledger-view'
+import { useLedgerRead } from '../ledger-tables/use-ledger'
+import { orderColumns } from './orders-columns'
+
+// 订单表（目录「表格」组的「订单」，#237）：台账里的委托。已结束的（已成交、已撤、已拒绝、已过期）整行变灰，挂单照常亮着。
+// 台账只记已经发生的事：成交导入不带委托；委托由 Agent 补录，挂单只由将来接 API 的账户写。
+
+const readBundle = (ledger: Parameters<typeof readAccounts>[0]) => ({
+  accounts: readAccounts(ledger),
+  orders: readOrders(ledger),
+})
+
+export function OrdersBody({ ctx }: { ctx: PanelContext }) {
+  const { accounts, orders } = useLedgerRead(readBundle)
+  const rows = useMemo(() => orderRows(orders, accounts), [orders, accounts])
+  return (
+    <LedgerFrame ctx={ctx}>
+      {accounts.length === 0 ? (
+        <NoAccounts ctx={ctx} />
+      ) : rows.length === 0 ? (
+        <PanelState
+          tag="空"
+          title="还没有订单"
+          actions={<Button onClick={() => ctx.openPanelDialog('import')}>导入 CSV…</Button>}
+        >
+          <p>台账只记已经发生的事。补录成交和 CSV 导入不带委托；订单由 Agent 补录，或将来接了 API 的账户写进来。</p>
+        </PanelState>
+      ) : (
+        <DataTable
+          ctx={ctx}
+          columns={orderColumns}
+          rows={rows}
+          rowId={(row) => row.id}
+          label="订单表"
+          exportName="orders"
+          defaultSort="time:desc"
+          rowClass={(row) => (row.ended ? 'is-ended' : undefined)}
+          panelMenu={() => blankEntries(ctx)}
+          foot={rows.length >= TABLE_LIMIT ? <>只显示最新的 {TABLE_LIMIT} 个订单。</> : undefined}
+        />
+      )}
+    </LedgerFrame>
+  )
+}

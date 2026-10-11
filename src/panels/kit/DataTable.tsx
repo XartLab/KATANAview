@@ -1,0 +1,497 @@
+import { ContextMenu } from '@base-ui/react/context-menu'
+import type { BaseUIEvent } from '@base-ui/react/types'
+import {
+  columnOrderingFeature,
+  columnSizingFeature,
+  columnVisibilityFeature,
+  createColumnHelper,
+  createSortedRowModel,
+  rowSortingFeature,
+  tableFeatures,
+  useTable,
+  type ColumnSizingState,
+  type SortingState,
+  type ColumnVisibilityState,
+} from '@tanstack/react-table'
+import { useVirtualizer } from '@tanstack/react-virtual'
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
+import { parseDec } from '../../ledger/num'
+import { resolveColumns } from './config'
+import { downloadText } from './download'
+import { MenuEntries } from './MenuEntries'
+import {
+  EMPTY_SELECTION,
+  clickSelection,
+  formatSort,
+  moveCursor,
+  parseSort,
+  tableCsv,
+  tableTsv,
+  type Selection,
+} from './data-table-model'
+import type { MenuEntry, PanelContext } from './types'
+
+// 数据表：账户、仓位、订单、交易四张表共用的表格（#237）。列的排序、显隐、宽度、顺序交给 @tanstack/react-table（v9 的 headless 表），
+// 状态都由面板自己存（排序在面板设置 sort，列显隐 / 宽度 / 顺序在面板的列配置），所以改设置、Agent 的 panelAction 和表头上的操作是同一条路。
+// 行多时只画看得见的那一段（@tanstack/react-virtual，行高固定）。
+// 行为出处：ATAS X 8.0.15 Tables 四张表，2026-10-11 实测（#232）：列可排序、可调宽、可隐藏；行右键 Copy (Ctrl+C)、
+// Save to file… (Ctrl+S)、Reset (Ctrl+R)；Trades 的右键底部灰字显示 Id 与 Exec id。
+// 键盘与多选照自选表（WatchlistTable）：↑↓ 移一行、Home / End、Enter 打开、Shift / Ctrl 点选多行、Esc 清掉选择、菜单键 / Shift+F10 开右键菜单。
+// 语义是 ARIA grid：焦点停在表上，aria-activedescendant 指着键盘所在的那一行。
+
+export type Tone = 'up' | 'down' | 'muted'
+
+export type DataColumn<Row extends object> = {
+  id: string
+  /** 排序按什么比：text 按字，number 按十进制数（用 BigNumber，不转 JS 数字），time 按毫秒数。 */
+  kind?: 'text' | 'number' | 'time'
+  /** 屏幕上的字；复制与导出的也是它（隐私模式遮住的就是遮住的）。 */
+  text: (row: Row) => string
+  /** 排序用的值：number 列给十进制字符串，time 列给毫秒数；没有值给 undefined，排在最后。省略时用 text。 */
+  sort?: (row: Row) => string | number | undefined
+  /** 字的颜色（涨绿跌红、灰）。 */
+  tone?: (row: Row) => Tone | undefined
+  /** 整格的底色（ATAS 的盈亏是整格绿底 / 红底）。 */
+  fill?: (row: Row) => 'up' | 'down' | undefined
+  title?: (row: Row) => string | undefined
+  /** 代替文字的内容（状态灯、置灰的入口）；复制与导出仍用 text。 */
+  render?: (row: Row) => ReactNode
+}
+
+const features = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  columnVisibilityFeature,
+  columnSizingFeature,
+  columnOrderingFeature,
+})
+
+/** 十进制字符串按数值比；有一边不是数就把它当没有。 */
+const compareDecimal = (a: unknown, b: unknown): number => {
+  const left = typeof a === 'string' ? parseDec(a) : null
+  const right = typeof b === 'string' ? parseDec(b) : null
+  if (left && right) return left.comparedTo(right) ?? 0
+  return left ? 1 : right ? -1 : 0
+}
+const asText = (value: unknown): string => (typeof value === 'string' ? value : '')
+const compareText = (a: unknown, b: unknown): number => asText(a).localeCompare(asText(b), 'zh-CN', { numeric: true })
+const compareNumber = (a: unknown, b: unknown): number => Number(a) - Number(b)
+
+export const ROW_HEIGHT = 24
+const MIN_WIDTH = 24
+
+type Props<Row extends object> = {
+  ctx: PanelContext
+  /** 列的定义，模块级常量（表里的列对象要稳定）。顺序、显隐、宽度由面板的列配置定。 */
+  columns: readonly DataColumn<Row>[]
+  rows: readonly Row[]
+  rowId: (row: Row) => string
+  /** 屏幕阅读器念的表名。 */
+  label: string
+  /** 默认排序（「列:desc」）；有默认排序的表不允许“不排”，点到第三下回到正序。 */
+  defaultSort?: string
+  /** 点一行（不带修饰键）做的事：仓位、交易换联动组里图表的品种。 */
+  onOpen?: (row: Row) => void
+  /** 正开在图上的那一行（左边一道强调色）。 */
+  isOpened?: (row: Row) => boolean
+  rowClass?: (row: Row) => string | undefined
+  /** 右键菜单里标准项之后追加的项，对选中的行生效。 */
+  menu?: (rows: Row[]) => MenuEntry[]
+  /** 点在空白处时菜单里追加的项。 */
+  panelMenu?: () => MenuEntry[]
+  /** 右键菜单底部的灰字（交易表的 Id、Exec id）。 */
+  rowInfo?: (row: Row) => string
+  /** 导出的文件名（不含扩展名）。 */
+  exportName: string
+  /** 表下面的一行说明。 */
+  foot?: ReactNode
+}
+
+/** 一页要用的列、排序、宽度；面板设置与列配置里读出来。 */
+function useTableConfig<Row extends object>(
+  ctx: PanelContext,
+  columns: readonly DataColumn<Row>[],
+  defaultSort: string,
+) {
+  const known = useMemo(() => columns.map((column) => column.id), [columns])
+  const sort = parseSort(ctx.settings.sort, known) ?? parseSort(defaultSort, known)
+  const resolved = resolveColumns(ctx.spec.columns, ctx.instance.config.columns)
+  return { sort, resolved }
+}
+
+export function DataTable<Row extends object>({
+  ctx,
+  columns,
+  rows,
+  rowId,
+  label,
+  defaultSort = '',
+  onOpen,
+  isOpened,
+  rowClass,
+  menu,
+  panelMenu,
+  rowInfo,
+  exportName,
+  foot,
+}: Props<Row>) {
+  const id = useId()
+  const { sort, resolved } = useTableConfig(ctx, columns, defaultSort)
+  const byId = useMemo(() => new Map(columns.map((column) => [column.id, column])), [columns])
+  const labelOf = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.label ?? column
+  const alignOf = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.align ?? 'left'
+
+  const defs = useMemo(() => {
+    const helper = createColumnHelper<typeof features, Row>()
+    return helper.columns(
+      columns.map((column) =>
+        helper.accessor((row) => (column.sort ? column.sort(row) : column.text(row)), {
+          id: column.id,
+          header: column.id,
+          sortUndefined: 'last',
+          sortDescFirst: false,
+          sortFn:
+            column.kind === 'number'
+              ? (a, b, columnId) => compareDecimal(a.getValue(columnId), b.getValue(columnId))
+              : column.kind === 'time'
+                ? (a, b, columnId) => compareNumber(a.getValue(columnId), b.getValue(columnId))
+                : (a, b, columnId) => compareText(a.getValue(columnId), b.getValue(columnId)),
+        }),
+      ),
+    )
+  }, [columns])
+
+  const sorting: SortingState = sort ? [{ id: sort.id, desc: sort.desc }] : []
+  const visibility: ColumnVisibilityState = Object.fromEntries(resolved.map((column) => [column.id, column.visible]))
+  const [drag, setDrag] = useState<{ id: string; width: number } | null>(null)
+  const sizing: ColumnSizingState = Object.fromEntries(
+    resolved.map((column) => [column.id, drag?.id === column.id ? drag.width : column.width]),
+  )
+  const table = useTable({
+    features,
+    columns: defs,
+    data: rows as Row[],
+    getRowId: rowId,
+    state: { sorting, columnVisibility: visibility, columnSizing: sizing, columnOrder: resolved.map((c) => c.id) },
+    enableSortingRemoval: defaultSort === '',
+    onSortingChange: (updater) => {
+      const next = typeof updater === 'function' ? updater(sorting) : updater
+      ctx.dispatch({
+        type: 'set',
+        key: 'sort',
+        value: formatSort(next[0] ? { id: next[0].id, desc: next[0].desc } : null),
+      })
+    },
+  })
+
+  const modelRows = table.getRowModel().rows
+  const order = modelRows.map((row) => row.id)
+  const [selection, setSelection] = useState<Selection>(EMPTY_SELECTION)
+  const [menuOn, setMenuOn] = useState<'rows' | 'panel'>('panel')
+  const keyboardMenu = useRef(false)
+  const scroller = useRef<HTMLDivElement>(null)
+  const cursor = selection.cursor !== null && order.includes(selection.cursor) ? selection.cursor : null
+  const rowDomId = (rowKey: string) => `${id}-${order.indexOf(rowKey)}`
+
+  // initialRect：没量到滚动区之前（第一帧、服务端渲染）按 20 行高估，量到以后以真实高度为准。
+  // 返回的函数不能被 React Compiler 记忆化，只在这个组件里用，不传给别的记忆化组件。
+  const virtualizer = useVirtualizer({
+    count: modelRows.length,
+    getScrollElement: () => scroller.current,
+    estimateSize: () => ROW_HEIGHT,
+    overscan: 8,
+    initialRect: { width: 0, height: ROW_HEIGHT * 20 },
+    getItemKey: (index) => modelRows[index].id,
+  })
+
+  const visibleColumns = table.getVisibleLeafColumns()
+  const totalWidth = visibleColumns.reduce((sum, column) => sum + column.getSize(), 0)
+  const template = visibleColumns.map((column) => `${column.getSize()}px`).join(' ')
+
+  const targetRows = (): Row[] => {
+    const picked = modelRows.filter((row) => selection.selected.has(row.id))
+    if (picked.length) return picked.map((row) => row.original)
+    const at = cursor !== null ? modelRows.find((row) => row.id === cursor) : undefined
+    return at ? [at.original] : []
+  }
+  const header = visibleColumns.map((column) => labelOf(column.id))
+  const lines = (list: readonly Row[]) =>
+    list.map((row) => visibleColumns.map((column) => byId.get(column.id)?.text(row) ?? ''))
+
+  const copy = () => {
+    const target = targetRows()
+    if (target.length === 0) return
+    void navigator.clipboard?.writeText(tableTsv(header, lines(target))).catch(() => {})
+  }
+  const save = () => {
+    downloadText(tableCsv(header, lines(modelRows.map((row) => row.original))), `${exportName}.csv`)
+  }
+  const resetColumns = () => {
+    const specs = ctx.spec.columns ?? []
+    specs.forEach((spec, index) => {
+      ctx.dispatch({ type: 'column', id: spec.id, visible: spec.visible ?? true, width: spec.width })
+      ctx.dispatch({ type: 'moveColumn', id: spec.id, to: index })
+    })
+    ctx.dispatch({ type: 'set', key: 'sort', value: defaultSort })
+  }
+
+  const open = (row: Row) => onOpen?.(row)
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget || event.altKey) return
+    if (event.ctrlKey || event.metaKey) {
+      const key = event.key.toLowerCase()
+      if (key === 'c') copy()
+      else if (key === 's') save()
+      else if (key === 'r') resetColumns()
+      else return
+      event.preventDefault()
+      return
+    }
+    const step = ({ ArrowUp: 'up', ArrowDown: 'down', Home: 'first', End: 'last' } as const)[
+      event.key as 'ArrowUp' | 'ArrowDown' | 'Home' | 'End'
+    ]
+    if (step) {
+      event.preventDefault()
+      const next = moveCursor(order, cursor, step)
+      if (next === null) return
+      setSelection({ selected: new Set([next]), anchor: next, cursor: next })
+      virtualizer.scrollToIndex(order.indexOf(next), { align: 'auto' })
+      return
+    }
+    if (event.key === 'Enter' && cursor !== null) {
+      event.preventDefault()
+      const row = modelRows.find((entry) => entry.id === cursor)
+      if (row) open(row.original)
+      return
+    }
+    if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+      event.preventDefault()
+      const target = (cursor !== null ? document.getElementById(rowDomId(cursor)) : null) ?? event.currentTarget
+      const box = target.getBoundingClientRect()
+      keyboardMenu.current = true
+      target.dispatchEvent(
+        new globalThis.MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          clientX: box.left + 24,
+          clientY: box.bottom,
+        }),
+      )
+      return
+    }
+    if (event.key === 'Escape' && selection.selected.size > 0) {
+      event.stopPropagation()
+      setSelection({ ...selection, selected: new Set() })
+    }
+  }
+  const onRowClick = (event: MouseEvent, row: { id: string; original: Row }) => {
+    const range = event.shiftKey
+    const toggle = event.ctrlKey || event.metaKey
+    setSelection(clickSelection(order, selection, row.id, { range, toggle }))
+    if (!range && !toggle) open(row.original)
+  }
+  const onMenu = (event: BaseUIEvent<MouseEvent<HTMLElement>>) => {
+    const fromKeyboard = keyboardMenu.current
+    keyboardMenu.current = false
+    const rowKey = (event.target as HTMLElement).closest<HTMLElement>('[data-row]')?.dataset.row
+    if (rowKey !== undefined) {
+      setMenuOn('rows')
+      if (!selection.selected.has(rowKey)) setSelection({ selected: new Set([rowKey]), anchor: rowKey, cursor: rowKey })
+    } else setMenuOn(fromKeyboard && targetRows().length ? 'rows' : 'panel')
+  }
+
+  const standard = (hasRows: boolean): MenuEntry[] => [
+    { type: 'item', label: '复制', keys: 'Ctrl+C', disabled: !hasRows, onSelect: copy },
+    { type: 'item', label: '导出 CSV…', keys: 'Ctrl+S', onSelect: save },
+    { type: 'item', label: '重置列', keys: 'Ctrl+R', onSelect: resetColumns },
+  ]
+  const entries = (): MenuEntry[] => {
+    if (menuOn === 'panel' || targetRows().length === 0) {
+      const extra = panelMenu?.() ?? []
+      return [...standard(false), ...(extra.length ? [{ type: 'separator' } as const, ...extra] : [])]
+    }
+    const target = targetRows()
+    const extra = menu?.(target) ?? []
+    const info = target.length === 1 ? rowInfo?.(target[0]) : undefined
+    return [
+      ...standard(true),
+      ...(extra.length ? [{ type: 'separator' } as const, ...extra] : []),
+      ...(info
+        ? [{ type: 'separator' } as const, { type: 'item', label: info, disabled: true, onSelect: () => {} } as const]
+        : []),
+    ]
+  }
+
+  const startResize = (event: PointerEvent<HTMLElement>, columnId: string, width: number) => {
+    event.preventDefault()
+    event.stopPropagation()
+    const startX = event.clientX
+    const target = event.currentTarget
+    target.setPointerCapture(event.pointerId)
+    let latest = width
+    const move = (next: globalThis.PointerEvent) => {
+      latest = Math.max(MIN_WIDTH, Math.round(width + next.clientX - startX))
+      setDrag({ id: columnId, width: latest })
+    }
+    const finish = () => {
+      target.removeEventListener('pointermove', move)
+      target.removeEventListener('pointerup', finish)
+      target.removeEventListener('pointercancel', finish)
+      setDrag(null)
+      if (latest !== width) ctx.dispatch({ type: 'column', id: columnId, width: latest })
+    }
+    target.addEventListener('pointermove', move)
+    target.addEventListener('pointerup', finish)
+    target.addEventListener('pointercancel', finish)
+  }
+
+  // 行变少时选择里不在的行去掉：由 props 推导，在渲染时调整。
+  const present = new Set(order)
+  if ([...selection.selected].some((key) => !present.has(key)))
+    setSelection({
+      ...selection,
+      selected: new Set([...selection.selected].filter((key) => present.has(key))),
+    })
+
+  // 第一次有行时不用滚；之后只在键盘所在的行变了才跟着，行情每秒重画不能把用户滚开的表拉回来。
+  useEffect(() => {
+    if (cursor !== null) virtualizer.scrollToIndex(order.indexOf(cursor), { align: 'auto' })
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [cursor])
+
+  return (
+    <ContextMenu.Root>
+      <div className="kc-dt">
+        <ContextMenu.Trigger
+          render={
+            <div
+              tabIndex={0}
+              role="grid"
+              aria-multiselectable="true"
+              aria-rowcount={modelRows.length + 1}
+              aria-label={`${label}：上下键挑一行，Ctrl+C 复制，Ctrl+S 导出，Ctrl+R 重置列，右键或 Shift+F10 打开菜单`}
+              aria-activedescendant={cursor !== null ? rowDomId(cursor) : undefined}
+            />
+          }
+          className="kc-dt-grid"
+          onKeyDown={onKeyDown}
+          onContextMenu={onMenu}
+        >
+          <div ref={scroller} className="kc-dt-scroll">
+            <div className="kc-dt-inner" style={{ width: totalWidth, minWidth: '100%' }}>
+              {table.getHeaderGroups().map((group) => (
+                <div
+                  key={group.id}
+                  role="row"
+                  aria-rowindex={1}
+                  className="kc-dt-head"
+                  style={{ gridTemplateColumns: template }}
+                >
+                  {group.headers.map((head) => {
+                    const column = head.column
+                    const state = column.getIsSorted()
+                    return (
+                      <div
+                        key={head.id}
+                        role="columnheader"
+                        aria-sort={state ? (state === 'desc' ? 'descending' : 'ascending') : 'none'}
+                        className={`kc-dt-col${alignOf(column.id) === 'right' ? ' is-end' : ''}`}
+                      >
+                        <button
+                          type="button"
+                          className={state ? 'is-sorted' : undefined}
+                          title={`${labelOf(column.id)}：点一下排序，再点反过来`}
+                          onClick={() => column.toggleSorting()}
+                        >
+                          {labelOf(column.id)}
+                          {state && (
+                            <span className="kc-sort-mark" aria-hidden="true">
+                              {state === 'desc' ? '▼' : '▲'}
+                            </span>
+                          )}
+                        </button>
+                        <span
+                          className="kc-dt-resize"
+                          role="separator"
+                          aria-orientation="vertical"
+                          aria-label={`调整「${labelOf(column.id)}」列宽`}
+                          onPointerDown={(event) => startResize(event, column.id, column.getSize())}
+                        />
+                      </div>
+                    )
+                  })}
+                </div>
+              ))}
+              <div className="kc-dt-rows" role="rowgroup" style={{ height: virtualizer.getTotalSize() }}>
+                {virtualizer.getVirtualItems().map((item) => {
+                  const row = modelRows[item.index]
+                  const selected = selection.selected.has(row.id)
+                  const classes = [
+                    'kc-dt-row',
+                    selected ? 'is-selected' : '',
+                    row.id === cursor ? 'is-cursor' : '',
+                    isOpened?.(row.original) ? 'is-opened' : '',
+                    rowClass?.(row.original) ?? '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+                  return (
+                    <div
+                      key={row.id}
+                      id={rowDomId(row.id)}
+                      data-row={row.id}
+                      role="row"
+                      aria-rowindex={item.index + 2}
+                      aria-selected={selected}
+                      className={classes}
+                      style={{ top: item.start, height: ROW_HEIGHT, gridTemplateColumns: template }}
+                      onClick={(event) => onRowClick(event, row)}
+                    >
+                      {row.getVisibleCells().map((cell) => {
+                        const column = byId.get(cell.column.id)!
+                        const tone = column.tone?.(row.original)
+                        const fill = column.fill?.(row.original)
+                        return (
+                          <div
+                            key={cell.id}
+                            role="gridcell"
+                            data-col={column.id}
+                            className={`kc-dt-cell${alignOf(column.id) === 'right' ? ' is-end' : ''}${tone ? ` is-${tone}` : ''}${fill ? ` fill-${fill}` : ''}`}
+                            title={column.title?.(row.original)}
+                          >
+                            {column.render ? column.render(row.original) : column.text(row.original)}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        </ContextMenu.Trigger>
+        {foot && <div className="kc-dt-foot">{foot}</div>}
+      </div>
+      <ContextMenu.Portal>
+        <ContextMenu.Positioner className="kc-menu-positioner">
+          <ContextMenu.Popup className="k-pop" aria-label={`${label}菜单`}>
+            <MenuEntries entries={entries()} />
+          </ContextMenu.Popup>
+        </ContextMenu.Positioner>
+      </ContextMenu.Portal>
+      <span className="kc-visually-hidden" role="status">
+        {selection.selected.size > 1 ? `选了 ${selection.selected.size} 行` : ''}
+      </span>
+    </ContextMenu.Root>
+  )
+}

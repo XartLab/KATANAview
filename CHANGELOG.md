@@ -26,8 +26,24 @@ Nothing has been released yet. This entry describes what the application does to
   another format version it stays read-only instead of being cleared, and the whole ledger can still be
   exported as one file (`window.katana.ledger.export()`) before you reset it; a file exported at the
   same version imports back in full into an empty ledger, and resetting a ledger you have not exported
-  needs an explicit decision to discard it. The tables and the trading
-  journal that show it come in separate changes.
+  needs an explicit decision to discard it. The trading journal that shows it comes in a separate change.
+- **Accounts, Positions, Orders and Trades tables.** Under *New widget › Tables* there are now four
+  panels that read the trade ledger, each placed on its own. Accounts shows balance, closed and open
+  profit and loss and fees, with a privacy switch that hides the amounts (copies and exports are
+  hidden too); available funds, buying power, margin in use and leverage show "—" for manual and
+  imported accounts because a ledger of past trades cannot know them. Open profit and loss is worked
+  out when the source is connected and shows "—" otherwise. Positions lists what you hold, and clicking
+  a row or a trade switches the chart in the same link group to that instrument. Orders greys out
+  finished orders, and Trades lists the newest first. Every table sorts from its header, hides,
+  reorders and resizes columns, takes the keyboard (arrow keys, Ctrl+C to copy, Ctrl+S to save as CSV,
+  Ctrl+R to reset the columns), and stays smooth with many thousands of rows. Stop-loss, take-profit,
+  close and cancel are greyed-out entries only, since nothing here places orders. With no account yet
+  each table offers **Add execution** and **Import CSV**: add a trade by hand (creating the account on
+  the spot) or pick a file and check the first rows, the column mapping and how many trades are new or
+  already there before anything is written. When an Agent has added trades, the Trades table says
+  "Agent 补录了 N 笔，待你确认" and a dialog lets you accept or reject each batch. The Trades toolbar
+  menu exports, imports and resets the whole ledger; a reset needs an export first or an explicit
+  choice to discard, confirmed in the page.
 - **Link price axis.** The chart toolbar's "链接价格轴" button (also in the chart menu and settings) now
   works: with it on in two charts of the same linked group that show the same symbol, dragging the
   price axis, dragging the chart vertically or zooming in one chart sets the other chart's price range

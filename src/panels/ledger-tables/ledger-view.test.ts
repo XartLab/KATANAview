@@ -1,0 +1,211 @@
+import { describe, expect, it } from 'vite-plus/test'
+import type { TradeInput } from '../../ledger/actions'
+import { createLedger, type Ledger } from '../../ledger/ledger-store'
+import { createMemoryPort } from '../../ledger/port'
+import { BTC_PERP, ETH_PERP, T0, trade, usdt } from '../../ledger/test-data'
+import {
+  DASH,
+  accountCell,
+  accountRows,
+  feeText,
+  formatAmount,
+  formatMoneyList,
+  orderPriceText,
+  orderQtyText,
+  orderRows,
+  positionOpenPnl,
+  positionRows,
+  readAccounts,
+  readPending,
+  readPositions,
+  readSpecs,
+  readSummaries,
+  readTrades,
+  sign,
+  sizeText,
+  tradeInfo,
+  tradeRows,
+} from './ledger-view'
+
+let counter = 0
+async function setup() {
+  const ledger = createLedger({
+    open: () => Promise.resolve(createMemoryPort()),
+    now: () => T0 + 24 * 3600_000,
+    newId: () => String(++counter),
+  })
+  await ledger.ready
+  const id = (ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' }, 'ui') as { id: string }).id
+  ledger.action({ type: 'instrument.upsert', spec: BTC_PERP }, 'ui')
+  ledger.action({ type: 'instrument.upsert', spec: ETH_PERP }, 'ui')
+  return { ledger, id }
+}
+const add = (ledger: Ledger, account: string, trades: unknown[], origin: 'ui' | 'agent' = 'ui') =>
+  ledger.action({ type: 'trade.add', account, trades: trades as TradeInput[] }, origin)
+const BTC = BTC_PERP.ref
+
+/** 一个账户：BTC 先买 2 卖 1（还剩多 1，已平 1 手），ETH 买 1 不动。 */
+async function populated() {
+  const { ledger, id } = await setup()
+  add(ledger, id, [
+    trade(1, 'buy', '2', '100', { fees: [usdt('0.4')] }),
+    trade(2, 'sell', '1', '110', { fees: [usdt('0.2')] }),
+    { ...trade(3, 'buy', '1', '50', { execId: 'x9' }), instrument: ETH_PERP.ref },
+  ])
+  return { ledger, id }
+}
+const snapshot = (ledger: Ledger) => ({
+  accounts: readAccounts(ledger),
+  summaries: readSummaries(ledger),
+  positions: readPositions(ledger),
+  specs: readSpecs(ledger),
+})
+
+describe('账户表的行', () => {
+  it('余额、已平盈亏、手续费来自台账；有仓位没有行情，浮动盈亏是 null（不猜）', async () => {
+    const { ledger, id } = await populated()
+    const [row] = accountRows({ ...snapshot(ledger), prices: new Map(), state: 'ready', privacy: false })
+    expect(row).toMatchObject({ id, name: '手工', currency: 'USDT', led: 'ok', closedPnl: '10', openPnl: null })
+    expect(row.missingPrices).toBe(2)
+    expect(accountCell(row, 'closedPnl')).toBe('10')
+    expect(accountCell(row, 'openPnl')).toBe(DASH)
+  })
+
+  it('两个仓位都有行情：浮动盈亏按每个仓位各算再加总', async () => {
+    const { ledger } = await populated()
+    const prices = new Map([
+      [BTC, '120'],
+      [ETH_PERP.ref, '45'],
+    ])
+    const [row] = accountRows({ ...snapshot(ledger), prices, state: 'ready', privacy: false })
+    // BTC 多 1 @100 → +20；ETH 多 1 @50 → −5
+    expect(row.openPnl).toBe('15')
+    expect(accountCell(row, 'openPnl')).toBe('15')
+  })
+
+  it('可用资金、购买力、保证金、杠杆：手工账户一律「—」；隐私模式遮住金额', async () => {
+    const { ledger } = await populated()
+    const prices = new Map([
+      [BTC, '120'],
+      [ETH_PERP.ref, '45'],
+    ])
+    const [row] = accountRows({ ...snapshot(ledger), prices, state: 'ready', privacy: true })
+    for (const column of ['available', 'power', 'margin', 'leverage'] as const)
+      expect(accountCell(row, column)).toBe(DASH)
+    expect(accountCell(row, 'balance')).toBe('••••')
+    expect(accountCell(row, 'closedPnl')).toBe('••••')
+    expect(accountCell(row, 'openPnl')).toBe('••••')
+    // 算不出的仍是「—」，不被遮成圆点
+    const [blind] = accountRows({ ...snapshot(ledger), prices: new Map(), state: 'ready', privacy: true })
+    expect(accountCell(blind, 'openPnl')).toBe(DASH)
+  })
+
+  it('状态灯：台账的存储状态；归档账户熄灯', async () => {
+    const { ledger } = await populated()
+    const rowFor = (state: Parameters<typeof accountRows>[0]['state']) =>
+      accountRows({ ...snapshot(ledger), prices: new Map(), state, privacy: false })[0]
+    expect(rowFor('unsaved').led).toBe('warn')
+    expect(rowFor('locked').led).toBe('danger')
+    expect(rowFor('loading').led).toBe('off')
+  })
+})
+
+describe('仓位表的行', () => {
+  it('只列持有中的仓位；多空方向与数量、均价、已平盈亏、手续费', async () => {
+    const { ledger } = await populated()
+    const rows = positionRows({ ...snapshot(ledger), prices: new Map() })
+    expect(rows.map((row) => [row.instrument, row.qty, row.avgPrice])).toEqual([
+      [BTC, '1', '100'],
+      [ETH_PERP.ref, '1', '50'],
+    ])
+    expect(rows[0].openPnl).toBeNull()
+    expect(sizeText('3')).toBe('多 3')
+    expect(sizeText('-2.5')).toBe('空 2.5')
+  })
+
+  it('平掉的仓位不在表里', async () => {
+    const { ledger, id } = await setup()
+    add(ledger, id, [trade(1, 'buy', '1', '100'), trade(2, 'sell', '1', '101')])
+    expect(positionRows({ ...snapshot(ledger), prices: new Map() })).toEqual([])
+  })
+
+  it('浮动盈亏：有行情有规格才算，没有就是 null', async () => {
+    const { ledger } = await populated()
+    const [position] = readPositions(ledger).filter((p) => p.instrument === BTC)
+    const spec = readSpecs(ledger).get(BTC)
+    expect(positionOpenPnl(position, spec, new Map([[BTC, '130']]))).toEqual({ currency: 'USDT', amount: '30' })
+    expect(positionOpenPnl(position, spec, new Map())).toBeNull()
+    expect(positionOpenPnl(position, undefined, new Map([[BTC, '130']]))).toBeNull()
+  })
+})
+
+describe('交易表与订单表的行', () => {
+  it('交易按时间新的在前；Id 与 Exec id 写进右键菜单的灰字', async () => {
+    const { ledger } = await populated()
+    const rows = tradeRows(readTrades(ledger), readAccounts(ledger))
+    expect(rows.map((row) => row.time)).toEqual([T0 + 180_000, T0 + 120_000, T0 + 60_000])
+    expect(rows[0].account).toBe('手工')
+    expect(tradeInfo(rows[0])).toBe(`Id ${rows[0].id} · Exec id x9`)
+    expect(tradeInfo(rows[1])).toBe(`Id ${rows[1].id} · Exec id ${DASH}`)
+    expect(feeText(rows[2].fees)).toBe('0.4 USDT')
+    expect(feeText([])).toBe(DASH)
+  })
+
+  it('订单：终态灰掉；没有的价格写「—」，不写 0；部分成交写「已成交 / 总量」', async () => {
+    const { ledger, id } = await setup()
+    const order = (state: string, extra: Record<string, unknown> = {}) => ({
+      instrument: BTC,
+      side: 'buy',
+      type: 'limit',
+      qty: '3',
+      price: '100',
+      state,
+      createdAt: T0,
+      ...extra,
+    })
+    ledger.action(
+      {
+        type: 'order.add',
+        account: id,
+        orders: [order('canceled'), order('filled', { type: 'market', price: undefined, filledQty: '3' })] as never,
+      },
+      'ui',
+    )
+    const rows = orderRows(
+      ledger.query({ kind: 'orders', account: id }) as Parameters<typeof orderRows>[0],
+      readAccounts(ledger),
+    )
+    expect(rows.every((row) => row.ended)).toBe(true)
+    expect(rows.map((row) => orderPriceText(row)).sort()).toEqual([`100 / ${DASH}`, `${DASH} / ${DASH}`])
+    expect(orderQtyText({ ...rows[0], state: 'partial', filledQty: '1', qty: '3' })).toBe('1 / 3')
+    expect(orderQtyText({ ...rows[0], state: 'filled', qty: '3' })).toBe('3')
+  })
+})
+
+describe('待确认批次与格式', () => {
+  it('Agent 补录的批次带着它的成交，按批次列出；人补录的不在里面', async () => {
+    const { ledger, id } = await setup()
+    add(ledger, id, [trade(1, 'buy', '1', '100')])
+    expect(readPending(ledger)).toEqual([])
+    add(ledger, id, [trade(2, 'buy', '1', '101'), trade(3, 'sell', '1', '102')], 'agent')
+    const pending = readPending(ledger)
+    expect(pending).toHaveLength(1)
+    expect(pending[0]).toMatchObject({ account: '手工' })
+    expect(pending[0].trades).toHaveLength(2)
+    // 待确认的不进持仓表
+    expect(readTrades(ledger)).toHaveLength(1)
+  })
+
+  it('数字去掉多余的零、加千分位；正负分色；多币种用「；」连起来', () => {
+    expect(formatAmount('1234567.5')).toBe('1,234,567.5')
+    expect(sign('-0.1')).toBe('down')
+    expect(sign('2')).toBe('up')
+    expect(sign('0')).toBeUndefined()
+    expect(
+      formatMoneyList([
+        { currency: 'USDT', amount: '1.5' },
+        { currency: 'BNB', amount: '0.01' },
+      ]),
+    ).toContain('BNB')
+  })
+})

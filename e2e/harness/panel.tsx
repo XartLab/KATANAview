@@ -6,7 +6,8 @@ import { createRoot } from 'react-dom/client'
 import { currentReplay, nextSession, setReplay, startReplay, type Replay } from '../../src/connections/replay'
 import { sourceById } from '../../src/connections/sources'
 import { decodeAgentPref } from '../../src/connections/agents'
-import { createLedger } from '../../src/ledger/ledger-store'
+import type { LedgerAction, LedgerResult } from '../../src/ledger/actions'
+import { createLedger, type LedgerQuery } from '../../src/ledger/ledger-store'
 import { createMemoryPort } from '../../src/ledger/port'
 import type { PanelKind } from '../../src/panels/catalog'
 import { addLayer, moveLayer, resetTab, resolveSettings, updateLayer } from '../../src/panels/kit/config'
@@ -467,6 +468,10 @@ export type PanelHarness = {
   log: LogStore
   /** 改面板设置（跟面板自己发的 set 动作一样生效）：测「改了设置立刻生效」用。 */
   settings(patch: Settings): void
+  /** 台账（测试台里是内存的）：测交易表时往里写固定的账户与成交，走跟界面同一个动作入口；origin 默认 ui，Agent 的补录传 agent。 */
+  ledgerAction(action: LedgerAction, origin?: 'ui' | 'agent'): Promise<LedgerResult>
+  /** 台账里某一类记录现在的样子（读）。 */
+  ledgerQuery(request: LedgerQuery): Promise<unknown[]>
   /** 市场回放（跟市场回放面板走同一个入口）：从 start 起、按 speed 放；start 是 null 时停。返回现在的回放。 */
   replay(start: number | null, speed?: number): Replay | null
 }
@@ -487,6 +492,15 @@ const harness: PanelHarness = {
     ),
   log,
   settings: (patch) => patchSettings?.(patch),
+  ledgerAction: async (action, origin = 'ui') => {
+    await ledger.ready
+    // Agent 的补录不经界面的入口（host.ledgerAction 只有 ui / import）：这里扮演 Agent，直接走台账的动作入口。
+    return origin === 'agent' ? ledger.action(action, 'agent') : host.ledgerAction(action, origin)
+  },
+  ledgerQuery: async (request) => {
+    await ledger.ready
+    return ledger.query(request)
+  },
   replay(start, speed = 1) {
     setReplay(start === null ? null : startReplay(nextSession(), start, speed, Date.now()))
     return currentReplay()

@@ -1,0 +1,45 @@
+import { useMemo } from 'react'
+import type { Ledger } from '../../ledger/ledger-store'
+import { DataTable } from '../kit/DataTable'
+import type { PanelContext } from '../kit/types'
+import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
+import { blankEntries } from '../ledger-tables/ledger-tools'
+import { accountRows, readAccounts, readPositions, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
+import { useLedgerRead, useLedgerState, usePrices } from '../ledger-tables/use-ledger'
+import { accountColumns } from './accounts-columns'
+
+// 账户表（目录「表格」组的「账户」，#237）：每个台账账户一行，余额、已平 / 浮动盈亏、手续费都从成交算（ledger/derive.ts）。
+// 隐私开关（工具条的眼睛）遮住金额。浮动盈亏要实时价：有行情才算，没有写「—」。
+
+const readBundle = (ledger: Ledger) => ({
+  accounts: readAccounts(ledger),
+  summaries: readSummaries(ledger),
+  positions: readPositions(ledger),
+  specs: readSpecs(ledger),
+})
+
+export function AccountsBody({ ctx }: { ctx: PanelContext }) {
+  const bundle = useLedgerRead(readBundle)
+  const state = useLedgerState()
+  const prices = usePrices(useMemo(() => [...new Set(bundle.positions.map((p) => p.instrument))], [bundle.positions]))
+  const privacy = ctx.settings.privacy === true
+  const rows = useMemo(() => accountRows({ ...bundle, prices, state, privacy }), [bundle, prices, state, privacy])
+  return (
+    <LedgerFrame ctx={ctx}>
+      {rows.length === 0 ? (
+        <NoAccounts ctx={ctx} />
+      ) : (
+        <DataTable
+          ctx={ctx}
+          columns={accountColumns}
+          rows={rows}
+          rowId={(row) => row.id}
+          label="账户表"
+          exportName="accounts"
+          rowClass={(row) => (row.archived ? 'is-ended' : undefined)}
+          panelMenu={() => blankEntries(ctx)}
+        />
+      )}
+    </LedgerFrame>
+  )
+}
