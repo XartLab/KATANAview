@@ -531,8 +531,8 @@ export type PanelHarness = {
   ledgerAction(action: LedgerAction, origin?: 'ui' | 'agent'): Promise<LedgerResult>
   /** 台账里某一类记录现在的样子（读）。 */
   ledgerQuery(request: LedgerQuery): Promise<unknown[]>
-  /** 行情回放（全部图表，不经图表上的控制条）：从 start 起、每秒 speed 步、每步 1 秒放；start 是 null 时停。返回现在的回放。 */
-  replay(start: number | null, speed?: number): Replay | null
+  /** 行情回放（全部图表，不经图表上的控制条）：从 start 起、每秒 speed 步、每步 1 秒放；start 是 null 时停。owner 是发起回放的面板 id（默认台上的面板）。返回现在的回放。 */
+  replay(start: number | null, speed?: number, owner?: string): Replay | null
   /** 工作区里存着的回放会话（退出回放时存下的）；没有是 null。 */
   savedReplay(): ReplaySave | null
 }
@@ -565,12 +565,12 @@ const harness: PanelHarness = {
     await ledger.ready
     return ledger.query(request)
   },
-  replay(start, speed = 1) {
+  replay(start, speed = 1, owner = 'harness') {
     setReplay(
       start === null
         ? null
         : startReplay(
-            { session: nextSession(), scope: 'all', owner: 'harness', start, step: 1000, speed, playing: true },
+            { session: nextSession(), scope: 'all', owner, start, step: 1000, speed, playing: true },
             Date.now(),
           ),
     )

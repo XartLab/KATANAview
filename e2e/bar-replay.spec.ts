@@ -370,13 +370,14 @@ test('再按一次回放按钮就是退出；别的图在回放时按钮置灰�
 })
 
 test('全部图表时磁带也跟着回放时刻走', async ({ page }) => {
-  // 画在 Worker 里的面板（测试台里在页面里）按回放时刻：磁带的速率数的是回放时刻之前十秒的成交。
-  // 要是按墙上时间数，一小时前的成交一笔都不算，速率是 0。
-  await openPanel(page, { kind: 'smartTape' })
+  // 画在 Worker 里的面板（测试台里在页面里）接回放的数据源：实时行情没连（connect off），磁带本来是空的，
+  // 全部图表的回放接管模拟市场之后，磁带数的是回放时刻之前十秒的成交，速率大于 0。
+  await openPanel(page, { kind: 'smartTape', symbol: SIM1, connect: false })
   const status = page.locator('.kc-canvas-table-status')
-  await expect(status).toContainText('笔/秒')
+  await expect(status).toHaveCount(0)
+  // 发起回放的是别的面板：磁带自己不是 owner，只靠「全部图表」跟着走。
   await page.evaluate((start) => {
-    window.panelHarness.replay(start, 1)
+    window.panelHarness.replay(start, 1, 'elsewhere')
   }, FIXED_TIME - HOUR)
   await expect
     .poll(async () => Number((await status.textContent())?.match(/([\d.]+) 笔\/秒/)?.[1] ?? 0), { timeout: 10_000 })
