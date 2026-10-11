@@ -23,7 +23,10 @@ Nothing has been released yet. This entry describes what the application does to
   as a pending batch until you accept it. Trades can be exported to and imported from a CSV file (also
   the Binance USDⓈ-M futures trade export), re-importing the same file adds nothing twice, and an
   import can be undone as a whole. Open in two tabs, they stay in step. If the stored ledger comes from
-  another format version it stays read-only instead of being cleared. The tables and the trading
+  another format version it stays read-only instead of being cleared, and the whole ledger can still be
+  exported as one file (`window.katana.ledger.export()`) before you reset it; a file exported at the
+  same version imports back in full into an empty ledger, and resetting a ledger you have not exported
+  needs an explicit decision to discard it. The tables and the trading
   journal that show it come in separate changes.
 - **Link price axis.** The chart toolbar's "链接价格轴" button (also in the chart menu and settings) now
   works: with it on in two charts of the same linked group that show the same symbol, dragging the

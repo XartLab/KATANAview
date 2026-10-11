@@ -144,6 +144,7 @@ function finish(entries: { trade: TradeInput; index: number }[], base: Omit<Pars
   return { ...base, rows: order.map((entry) => entry.trade) }
 }
 
+// 币安列名待用真实导出文件核对：下面的列名（date(utc)、symbol 等）来自公开文档与社区样例，没有拿到真实文件验证过。
 function parseBinance(headers: string[], records: string[][], zone: string, fileName: string): ParsedImport {
   const column = {
     time: pick(headers, ['date(utc)', 'time', 'date']),

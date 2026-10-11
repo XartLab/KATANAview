@@ -13,7 +13,8 @@
 - **数值是十进制字符串。** 金额、价格、数量不用 JS 数字（实测：5 万笔成交里数字版多配出 5 条零头仓位）。记账用 `bignumber.js` 的独立实例（18 位小数、四舍六入五成双），库里、CSV 里、Agent 接口里都是规范化字符串；统计比率才转数字。
 - **账户标来源**（手工 / 导入 / 模拟 / 回放 / 实盘），创建后不可改，不同来源不合并统计。手工账户以后接 API：新建实盘账户再拼起来看，不原地改 `source`；`external` 数据位先留着。模拟、回放、实盘的账户只由适配器写。
 - **存在 IndexedDB**（`idb` 薄包装；测试用 `fake-indexeddb`）。库里每条记录带写入时盖的递增 `rev`，删除是写 `deletedAt` 的墓碑（30 天后清）；成交的 `[账户, 去重键]` 是唯一索引。内存放一份全量快照，所有读与派生读它；写入先校验、内存提交、再排队落盘。落盘失败、IndexedDB 不可用时仍在本次会话内生效，状态写成 `unsaved` / `unavailable`，不静默。
-- **格式版本对不上不清库、不迁移。** 库里记着格式版本，这份代码不认就进入只读（`locked`）：提示先用旧版导出，再重置后导入。自家 CSV 带版本行，读不懂的版本直接拒绝。
+- **格式版本对不上不清库、不迁移。** 库里记着格式版本，这份代码不认就进入只读（`locked`）：提示先导出，再重置。自家 CSV 带版本行，读不懂的版本直接拒绝。
+- **整库导出 / 导入，锁住时也能导出。** 导出成一个带版本的 JSON（`{kind, version, exportedAt, counts, records}`，六类记录全在，`src/ledger/backup.ts`），不做 zip 里的几份 CSV：成交里的手续费是嵌套数组、批次里有 id 列表，摊平成 CSV 再拼回去容易丢，单文件也不必加 zip 依赖；给表格软件看的成交 CSV 另有。锁住时导出的是库里原样的记录，版本写库里的旧版本；导入只认当前版本、只进空台账、逐条检查结构和引用，不迁移。**重置只由人做**（`controller.ledger.reset`，不进 `window.katana`）：有数据而这份没导出过时，必须明确放弃（`discard`）才清，导出之后又有改动就再要求导出。`window.katana.ledger.export()` 只读，Agent 也能调。
 - **改动入口。** 台账的任何修改是一个 `LedgerAction`，交给 `controller.ledgerAction`；面板经 `PanelHost.ledgerAction`，Agent 经 `window.katana.ledger.action`。校验只写在纯函数 `applyLedgerAction` 里（照 0010 的 `applyWatchlistAction`）。读走 `ledger.query`，界面和 Agent 读到的是同一份。
 - **Agent 只能补录，补录先进待确认批次**，人工接受后才进持仓与统计；Agent 不能改、删已有记录，不能改记账方法、持仓模式、已有品种的规格。每次写记录的动作一条批次，撤销一次导入就是撤这个批次。
 - **多标签页。** 写完事务后经 `BroadcastChannel` 通知，别的标签页按 `rev` 从 IndexedDB 读增量（含墓碑）并进内存；没有 BroadcastChannel 的浏览器在标签页重新可见时补读。同一条记录几乎同时被两边改，后提交的赢（同 0010）。
