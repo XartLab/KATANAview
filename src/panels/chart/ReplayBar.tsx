@@ -13,9 +13,10 @@ import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { clockText, speedText, stepLabel } from './replay'
-import { useReplayMode, type ReplayMode } from './replay-mode'
+import { patchMode, useReplayMode, type ReplayMode } from './replay-mode'
 import {
   autoStepFor,
+  replayPeers,
   cancelPick,
   chooseScope,
   chooseSpeed,
@@ -63,6 +64,13 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
   // 自动选择的回放周期（单图用图表周期，全部图表用各图的最大公共周期）与能选的周期，跟着图表的周期、别的图的变化走。
   const auto = useSelector(host.store, (state) => autoStepFor(mode.scope, ctx, state.workspace))
   const choices = useSelector(host.store, (state) => stepOptions(mode.scope, ctx, state.workspace).join(','))
+  // 其他参与图表的品种与周期（退出存会话时用）：全部图表时才记。
+  const peersKey = useSelector(host.store, (state) =>
+    mode.scope === 'all' ? JSON.stringify(replayPeers(ctx, state.workspace)) : '[]',
+  )
+  useEffect(() => {
+    patchMode({ peers: JSON.parse(peersKey) })
+  }, [peersKey])
   const choiceList = choices === '' ? [] : choices.split(',').map(Number)
   const explicit = mode.step === 'auto' ? null : mode.step
   const invalid = explicit !== null && !choiceList.includes(explicit)

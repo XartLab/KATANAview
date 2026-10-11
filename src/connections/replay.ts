@@ -107,7 +107,11 @@ export type ReplaySave = {
   time: number
   step: number | null
   speed: number
+  /** 全部图表时参与回放的其他图表的品种与周期（照 TradingView，继续时每张图都回到当时的）；单图时是空的。 */
+  peers: ReplayPeer[]
 }
+
+export type ReplayPeer = { id: string; symbol: string; timeframe: string }
 
 // 这个线程里现在的回放。
 
@@ -145,6 +149,17 @@ export function decodeReplaySave(value: unknown): ReplaySave | null {
   if (!isNumber(save.start) || !isNumber(save.time) || save.time < save.start) return null
   if (save.step !== null && !(isNumber(save.step) && save.step > 0)) return null
   if (!isNumber(save.speed) || save.speed <= 0) return null
+  if (!Array.isArray(save.peers) || save.peers.length > 64) return null
+  const peers: ReplayPeer[] = []
+  for (const item of save.peers) {
+    const peer = item as Partial<Record<keyof ReplayPeer, unknown>> | null
+    if (!peer || typeof peer !== 'object') return null
+    const { id, symbol, timeframe } = peer
+    if (typeof id !== 'string' || id.length < 1 || id.length > 64) return null
+    if (typeof symbol !== 'string' || symbol.length < 1 || symbol.length > 32) return null
+    if (typeof timeframe !== 'string' || timeframe.length < 1 || timeframe.length > 32) return null
+    peers.push({ id, symbol, timeframe })
+  }
   return {
     scope: save.scope,
     symbol: save.symbol,
@@ -153,5 +168,6 @@ export function decodeReplaySave(value: unknown): ReplaySave | null {
     time: save.time,
     step: save.step,
     speed: save.speed,
+    peers,
   }
 }

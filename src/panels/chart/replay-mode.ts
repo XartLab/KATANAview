@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { ReplayScope } from '../../connections/replay'
+import type { ReplayPeer, ReplayScope } from '../../connections/replay'
 
 // 回放模式（#251）：图表工具条的回放按钮按下后，这张图底部出控制条的那段时间。它是界面状态，不入存档、不发给 Worker
 // （回放时钟本身在 connections/replay.ts，模式比它宽：还没选起点时有模式、没有回放）。同一时间只有一张图在回放模式里。
@@ -14,6 +14,8 @@ export type ReplayMode = {
   speed: number
   /** 正在选起点（鼠标带蓝色竖线和剪刀，点一根 K 线）。 */
   pick: boolean
+  /** 全部图表时其他参与图表的品种与周期（控制条一直更新它，退出存会话时用）。 */
+  peers: ReplayPeer[]
 }
 
 let current: ReplayMode | null = null

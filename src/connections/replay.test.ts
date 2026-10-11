@@ -113,6 +113,7 @@ describe('回放会话的存档', () => {
     time: WALL - 30 * MINUTE,
     step: null,
     speed: 5,
+    peers: [{ id: 'w2', symbol: SIM1, timeframe: 'M3' }],
   }
 
   it('形状对的原样读回来，手选的回放周期也认', () => {
@@ -132,6 +133,9 @@ describe('回放会话的存档', () => {
       { ...save, step: 0 },
       { ...save, step: 'auto' },
       { ...save, speed: Number.NaN },
+      { ...save, peers: undefined },
+      { ...save, peers: [{ id: 'w2', symbol: '', timeframe: 'M3' }] },
+      { ...save, peers: ['x'] },
     ])
       expect(decodeReplaySave(bad)).toBeNull()
   })

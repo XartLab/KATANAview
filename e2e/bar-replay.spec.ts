@@ -383,3 +383,47 @@ test('全部图表时磁带也跟着回放时刻走', async ({ page }) => {
     .poll(async () => Number((await status.textContent())?.match(/([\d.]+) 笔\/秒/)?.[1] ?? 0), { timeout: 10_000 })
     .toBeGreaterThan(0)
 })
+
+test('全部图表时继续：每张参与的图都换回当时的品种与周期，不只是发起的那张', async ({ page }) => {
+  await openChart(page, { settings: { timeframe: 'M5' }, peer: { settings: { timeframe: 'M3' } } })
+  await waitBars(page, 'harness2')
+  await startByClick(page)
+  await bar(page).getByRole('group', { name: '回放范围' }).getByRole('button', { name: '全部图表' }).click()
+  await bar(page).getByRole('button', { name: '前进一根' }).click()
+  await bar(page).getByRole('button', { name: '退出回放' }).click()
+  await expect(bar(page)).toHaveCount(0)
+  const saved = await page.evaluate(() => window.panelHarness.savedReplay())
+  expect(saved).toMatchObject({
+    scope: 'all',
+    timeframe: 'M5',
+    peers: [{ id: 'harness2', symbol: SIM1, timeframe: 'M3' }],
+  })
+
+  // 退出后两张图的周期、第二张图的品种都改了：继续时全换回当时的。
+  await page.evaluate(() => {
+    window.panelHarness.settings({ timeframe: 'M15' })
+    window.panelHarness.settings({ timeframe: 'H1' }, 'harness2')
+    window.panelHarness.symbol('SIM2USDT.P@sim', 'harness2')
+  })
+  expect(await page.evaluate(() => window.panelHarness.widget('harness2'))).toMatchObject({
+    symbol: 'SIM2USDT.P@sim',
+    settings: { timeframe: 'H1' },
+  })
+  await enter(page)
+  await bar(page)
+    .getByRole('button', { name: /^继续/ })
+    .click()
+  await expect(state(page)).toHaveText('已暂停')
+  expect(await page.evaluate(() => window.panelHarness.widget('harness2'))).toMatchObject({
+    symbol: SIM1,
+    settings: { timeframe: 'M3' },
+  })
+  // 第二张图真的按 3 分钟的柱重放到了回放时刻（继续时是起点后一步，1 分钟）。
+  await expect
+    .poll(async () => {
+      const all = await times(page, 'harness2')
+      return all.length > 1 ? all[all.length - 1] - all[all.length - 2] : 0
+    })
+    .toBe(3 * MINUTE)
+  await expect(bar(page).getByRole('combobox', { name: '回放周期' })).toContainText('自动选择（1 分钟）')
+})

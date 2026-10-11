@@ -56,6 +56,7 @@ describe('控制台状态', () => {
       time: 5000,
       step: null,
       speed: 10,
+      peers: [],
     }
     expect(controller.panelAction(id, { type: 'replaySession', session: session as never })).toEqual({ ok: true })
     expect(controller.store.state.workspace.workspaces[0].replay).toEqual(session)

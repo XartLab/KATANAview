@@ -298,7 +298,39 @@ const host: PanelHost = {
       }))
       return { ok: true }
     }
-    if (action.type !== 'layer') return { ok: false, message: '测试台只认图层和回放会话' }
+    if (action.type === 'symbol' || action.type === 'set') {
+      // 全部图表的「继续」把别的图的品种与周期换回去：改台上那张图自己的状态，也改工作区里存着的那份（算回放周期要读它）。
+      const apply = appliers.get(widgetId)
+      if (!apply) return { ok: false, message: '面板不存在' }
+      apply(action)
+      store.setState((state) => ({
+        ...state,
+        workspace: {
+          workspaces: state.workspace.workspaces.map((item) => ({
+            ...item,
+            layout: {
+              panes: item.layout.panes.map((pane) => ({
+                widgets: pane.widgets.map((entry) =>
+                  entry.id !== widgetId
+                    ? entry
+                    : action.type === 'symbol'
+                      ? { ...entry, symbol: action.symbol }
+                      : {
+                          ...entry,
+                          config: {
+                            ...entry.config,
+                            settings: { ...entry.config.settings, [action.key]: action.value },
+                          },
+                        },
+                ),
+              })),
+            },
+          })),
+        },
+      }))
+      return { ok: true }
+    }
+    if (action.type !== 'layer') return { ok: false, message: '测试台只认图层、回放会话、品种与设置' }
     const widget = store.state.workspace.workspaces
       .flatMap((item) => item.layout.panes[0].widgets)
       .find((item) => item.id === widgetId)
@@ -327,6 +359,9 @@ const actions: PanelAction[] = []
 const dialogs: ShellDialog[] = []
 /** 运行中加的图层的编号（图层 id 要唯一）。 */
 let addedLayers = 0
+/** 每张台上面板自己改品种与设置的入口，按面板 id。 */
+const appliers = new Map<string, (action: PanelAction) => void>()
+
 /** 测试里改设置的入口（Harness 挂上后才有）。 */
 let patchSettings: ((patch: Settings) => void) | null = null
 
@@ -335,6 +370,17 @@ function Harness({ init }: { init: PanelInit }) {
   const [dialog, setDialog] = useState<string | null>(null)
   const [search, setSearch] = useState<Extract<ShellDialog, { type: 'instruments' }> | null>(null)
   const sync = useSelector(syncStore)
+  const applyOwn = (action: PanelAction) => {
+    if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
+    if (action.type === 'set')
+      setState((current) => ({ ...current, settings: { ...current.settings, [action.key]: action.value } }))
+  }
+  useEffect(() => {
+    appliers.set(init.id, applyOwn)
+    return () => {
+      appliers.delete(init.id)
+    }
+  })
   // 改设置的入口只给第一个面板（并排两张图时，第二张不覆盖它）。
   useEffect(() => {
     if (init.id !== 'harness') return
@@ -366,9 +412,7 @@ function Harness({ init }: { init: PanelInit }) {
     dispatch: (action) => {
       actions.push(action)
       if (action.type === 'replaySession') host.panelAction(init.id, action)
-      if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
-      if (action.type === 'set')
-        setState((current) => ({ ...current, settings: { ...current.settings, [action.key]: action.value } }))
+      applyOwn(action)
       // 清除筛选这类「这一页恢复默认」：跟应用的控制器一样走 kit 的 resetTab。
       if (action.type === 'resetTab')
         setState((current) => {
@@ -526,7 +570,11 @@ export type PanelHarness = {
   /** 整个页面共用的日志（应用里是 src/logging 的同一份）：测日志面板时往里写、读出来。 */
   log: LogStore
   /** 改面板设置（跟面板自己发的 set 动作一样生效）：测「改了设置立刻生效」用。 */
-  settings(patch: Settings): void
+  settings(patch: Settings, id?: string): void
+  /** 改某张台上面板的品种（跟「继续」换回别的图的品种走同一个入口）。 */
+  symbol(symbol: string, id: string): void
+  /** 工作区里存着的某个面板现在的品种与设置（读）。 */
+  widget(id: string): { symbol: string | null; settings: Record<string, unknown> } | null
   /** 台账（测试台里是内存的）：测交易表时往里写固定的账户与成交，走跟界面同一个动作入口；origin 默认 ui，Agent 的补录传 agent。 */
   ledgerAction(action: LedgerAction, origin?: 'ui' | 'agent'): Promise<LedgerResult>
   /** 台账里某一类记录现在的样子（读）。 */
@@ -555,7 +603,21 @@ const harness: PanelHarness = {
         .map((widget) => [widget.id, widget.config.layers]),
     ),
   log,
-  settings: (patch) => patchSettings?.(patch),
+  settings: (patch, id = 'harness') => {
+    if (id === 'harness') patchSettings?.(patch)
+    else
+      for (const [key, value] of Object.entries(patch))
+        host.panelAction(id, { type: 'set', key, value: value as never })
+  },
+  symbol: (symbol, id) => {
+    host.panelAction(id, { type: 'symbol', symbol })
+  },
+  widget: (id) => {
+    const found = store.state.workspace.workspaces
+      .flatMap((item) => item.layout.panes.flatMap((pane) => pane.widgets))
+      .find((item) => item.id === id)
+    return found ? { symbol: found.symbol, settings: found.config.settings } : null
+  },
   ledgerAction: async (action, origin = 'ui') => {
     await ledger.ready
     // Agent 的补录不经界面的入口（host.ledgerAction 只有 ui / import）：这里扮演 Agent，直接走台账的动作入口。

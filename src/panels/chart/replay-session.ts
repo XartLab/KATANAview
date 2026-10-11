@@ -9,6 +9,7 @@ import {
   startReplay,
   stepReplay,
   type Replay,
+  type ReplayPeer,
   type ReplaySave,
   type ReplayScope,
 } from '../../connections/replay'
@@ -18,7 +19,7 @@ import type { HostWorkspaces, PanelHost } from '../kit/host'
 import type { PanelContext, Settings } from '../kit/types'
 import { autoStep, autoStepAll, randomStart, replayBlocker, startAt, stepChoices } from './replay'
 import { currentMode, patchMode, setMode, type ReplayMode } from './replay-mode'
-import { currentInterval, intervalKey, parseInterval, chooseInterval } from './timeframes'
+import { currentInterval, intervalKey, intervalSettings, parseInterval, chooseInterval } from './timeframes'
 
 // 回放的操作（#251）：进入、选起点、播放、前进一根、改速度与回放周期、跳回实时、退出与继续。界面（ReplayBar、工具条、快捷键）都调这里。
 // 回放时钟（connections/replay.ts）是全局的，这里只是按图表的设置把它摆好；会话存进工作区走 ctx.dispatch 的 replaySession。
@@ -45,6 +46,19 @@ export function chartSettings(ctx: PanelContext, workspaces: HostWorkspaces): Se
   return [ctx.settings, ...others]
 }
 
+/** 全部图表时参与回放的其他图表（同一个工作区里能回放的）现在的品种与周期。 */
+export function replayPeers(ctx: PanelContext, workspaces: HostWorkspaces): ReplayPeer[] {
+  const workspace = workspaces.workspaces.find((item) => item.id === ctx.workspaceId)
+  return (workspace?.layout.panes ?? [])
+    .flatMap((pane) => pane.widgets)
+    .filter((widget) => widget.kind === 'chart' && widget.id !== ctx.instance.id && widget.symbol !== null)
+    .flatMap((widget) => {
+      const settings = resolveSettings(ctx.spec, widget.config.settings)
+      if (replayBlocker(settings) !== null || widget.symbol === null) return []
+      return [{ id: widget.id, symbol: widget.symbol, timeframe: intervalKey(currentInterval(settings)) }]
+    })
+}
+
 /** 自动选择现在选哪个回放周期（单图用图表周期，全部图表用各图的最大公共周期）。 */
 export const autoStepFor = (scope: ReplayScope, ctx: PanelContext, workspaces: HostWorkspaces): number =>
   scope === 'all' ? autoStepAll(chartSettings(ctx, workspaces)) : autoStep(ctx.settings)
@@ -61,7 +75,7 @@ export const stepFor = (mode: ReplayMode, ctx: PanelContext, host: PanelHost): n
 
 /** 按下回放按钮：这张图进回放模式，先选起点。已经在回放模式里再按就是退出。 */
 export function enterReplay(ctx: PanelContext): void {
-  setMode({ owner: ctx.instance.id, scope: 'single', step: 'auto', speed: DEFAULT_SPEED, pick: true })
+  setMode({ owner: ctx.instance.id, scope: 'single', step: 'auto', speed: DEFAULT_SPEED, pick: true, peers: [] })
 }
 
 /** 回放当下的样子存成会话（退出时存进工作区）。 */
@@ -76,6 +90,7 @@ function saveOf(ctx: PanelContext, replay: Replay, mode: ReplayMode): ReplaySave
     time: replayTime(replay, Date.now()),
     step: mode.step === 'auto' ? null : mode.step,
     speed: replay.speed,
+    peers: replay.scope === 'all' ? mode.peers : [],
   }
 }
 
@@ -199,6 +214,18 @@ export function continueReplay(ctx: PanelContext, host: PanelHost, save: ReplayS
     step: save.step ?? 'auto',
     speed: save.speed,
     pick: false,
+    peers: save.peers,
+  }
+  // 全部图表时每张参与的图都回到当时的品种与周期（图已经不在了就跳过），先于算自动选择的回放周期。
+  const workspace = host.store.get().workspace.workspaces.find((item) => item.id === ctx.workspaceId)
+  const widgets = (workspace?.layout.panes ?? []).flatMap((pane) => pane.widgets)
+  for (const peer of save.peers) {
+    const widget = widgets.find((item) => item.id === peer.id && item.kind === 'chart')
+    if (!widget || peer.id === ctx.instance.id) continue
+    if (widget.symbol !== peer.symbol) host.panelAction(peer.id, { type: 'symbol', symbol: peer.symbol })
+    const interval = parseInterval(peer.timeframe)
+    if (interval)
+      for (const [key, value] of intervalSettings(interval)) host.panelAction(peer.id, { type: 'set', key, value })
   }
   setMode(mode)
   setReplay(
