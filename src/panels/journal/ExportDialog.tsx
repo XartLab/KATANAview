@@ -72,7 +72,7 @@ export function ExportDialog({ ctx, open, onClose }: { ctx: PanelContext; open: 
         </>
       }
     >
-      <div className="kc-jr-form">
+      <div className="k-dlg-body kc-jr-form">
         <p>
           当前过滤条件下有 <strong>{trades.length}</strong> 笔成交。
         </p>

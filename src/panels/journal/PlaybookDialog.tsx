@@ -49,7 +49,7 @@ export function PlaybookDialog({
       }
     >
       <form
-        className="kc-jr-form"
+        className="k-dlg-body kc-jr-form"
         onSubmit={(event) => {
           event.preventDefault()
           save()

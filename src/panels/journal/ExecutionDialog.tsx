@@ -144,7 +144,7 @@ export function ExecutionDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
       }
     >
       <form
-        className="kc-jr-form kc-jr-exec-form"
+        className="k-dlg-body kc-jr-form"
         onSubmit={(event) => {
           event.preventDefault()
           submit(false)
@@ -335,7 +335,7 @@ export function ExecutionDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
             {error}
           </p>
         )}
-        <button type="submit" className="kc-visually-hidden" tabIndex={-1}>
+        <button type="submit" className="kc-visually-hidden" tabIndex={-1} aria-hidden="true">
           添加
         </button>
       </form>

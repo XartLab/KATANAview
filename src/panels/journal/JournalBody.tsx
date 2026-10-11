@@ -15,6 +15,7 @@ import { JournalFilterBar } from './JournalFilterBar'
 import { JournalTable } from './JournalTable'
 import { annualDaysOf, filterOf, isPage, PAGES, pickStats, type JournalPage } from './journal-view'
 import { OrdersPage } from './OrdersPage'
+import { PendingBatches } from './PendingBatches'
 import { PlaybooksPage } from './PlaybooksPage'
 import { StatsPage } from './StatsPage'
 
@@ -183,7 +184,6 @@ export function JournalBody({ ctx }: { ctx: PanelContext }) {
       <ExecutionsPage
         trades={shownTrades}
         pending={shownPending}
-        batches={data.batches}
         accounts={data.accounts}
         onAdd={addExecution}
         act={act}
@@ -199,6 +199,11 @@ export function JournalBody({ ctx }: { ctx: PanelContext }) {
             : '刚才的改动没能存进浏览器：它们只在这次会话里有。'}
         </p>
       )}
+      <PendingBatches
+        batches={data.batches}
+        accountName={(id) => data.accounts.find((a) => a.id === id)?.name ?? '—'}
+        act={act}
+      />
       <div className="kc-jr-top">
         <JournalFilterBar
           ctx={ctx}
