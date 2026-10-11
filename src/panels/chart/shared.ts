@@ -11,6 +11,8 @@ import {
   type TradeBarRule,
 } from '@katanaview/chart'
 import type { Instrument } from '@katanaview/market'
+import { HOTKEYS, type HotkeyId } from '../../hotkeys/hotkey-table'
+import { hotkeyKeys } from '../../hotkeys/match'
 import type { Layer, MenuEntry, PanelContext, Settings } from '../kit/types'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
@@ -325,19 +327,18 @@ export const CHART_TYPE_GROUPS: readonly (readonly string[])[] = [
   ['heikinAshi'],
   ['hidden'],
 ]
+/** 图型的快捷键在快捷键表里的动作 ID 前缀（`chart.type.<图型 id>`）。 */
+export const CHART_TYPE_PREFIX = 'chart.type.'
 /**
  * 图型的快捷键，照 ATAS X 图表右键菜单的 Mode 子菜单（2026-10-10 在 ATAS X 里读，记在 #221）：Shift + 字母，图表获得焦点时生效。
- * 菜单上标的键与按键处理（chart-keys.ts）都读这一张表。ATAS 的 Clusters 是我们的 Footprint，Transparent candles 对到空心蜡烛（对齐表 ATAS 3）。
+ * 键本身在快捷键表（src/hotkeys）里；这里按图型 id 取出来，菜单上标的键读它，按键处理走 chart-keys.ts。ATAS 的 Clusters 是我们的 Footprint，Transparent candles 对到空心蜡烛（对齐表 ATAS 3）。
  */
-export const CHART_TYPE_KEYS: Readonly<Record<string, string>> = {
-  candles: 'Shift+C',
-  footprint: 'Shift+K',
-  hollow: 'Shift+T',
-  line: 'Shift+L',
-  bars: 'Shift+B',
-  hidden: 'Shift+H',
-  area: 'Shift+M',
-}
+export const CHART_TYPE_KEYS: Readonly<Record<string, string>> = Object.fromEntries(
+  HOTKEYS.filter((def) => def.id.startsWith(CHART_TYPE_PREFIX)).map((def) => [
+    def.id.slice(CHART_TYPE_PREFIX.length),
+    def.keys[0],
+  ]),
+)
 /**
  * 图型下拉里 Footprint ▸ 的几项（照 ATAS 图型下拉的 Footprint ▸，2026-10-10 在 ATAS X 里读，记在 #221）：选了切到 Footprint，
  * 再改内容（content）或显示方式（mode）；前四项有快捷键（Alt + 字母，跟浏览器冲突的 Ctrl 组合 ATAS 没用到）。
@@ -345,14 +346,26 @@ export const CHART_TYPE_KEYS: Readonly<Record<string, string>> = {
  */
 export const FOOTPRINT_PRESETS: readonly {
   label: string
+  /** 快捷键表里的动作 ID。 */
+  hotkey?: HotkeyId
   keys?: string
   content?: FootprintContent
   mode?: FootprintMode
 }[] = [
-  { label: 'Volume', keys: 'Alt+V', content: 'volume' },
-  { label: 'Trades', keys: 'Alt+T', content: 'trades' },
-  { label: 'Bid × Ask', keys: 'Alt+B', content: 'bidAsk' },
-  { label: 'Delta Profile', keys: 'Alt+D', mode: 'deltaProfile' },
+  { label: 'Volume', hotkey: 'chart.footprint.volume', keys: hotkeyKeys('chart.footprint.volume'), content: 'volume' },
+  { label: 'Trades', hotkey: 'chart.footprint.trades', keys: hotkeyKeys('chart.footprint.trades'), content: 'trades' },
+  {
+    label: 'Bid × Ask',
+    hotkey: 'chart.footprint.bidAsk',
+    keys: hotkeyKeys('chart.footprint.bidAsk'),
+    content: 'bidAsk',
+  },
+  {
+    label: 'Delta Profile',
+    hotkey: 'chart.footprint.deltaProfile',
+    keys: hotkeyKeys('chart.footprint.deltaProfile'),
+    mode: 'deltaProfile',
+  },
   { label: 'Volume and Delta', content: 'volumeDelta' },
 ]
 
@@ -438,7 +451,7 @@ export const hideEntries = (ctx: PanelContext): MenuEntry[] => {
     {
       type: 'item',
       label: '全部隐藏',
-      keys: 'Ctrl+Alt+H',
+      keys: hotkeyKeys('chart.hideAll'),
       checked: drawings && indicators,
       onSelect: () => {
         set(ctx, 'hideDrawings', !(drawings && indicators))

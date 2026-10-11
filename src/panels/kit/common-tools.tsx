@@ -1,3 +1,4 @@
+import { hotkeyText } from '../../hotkeys/match'
 import { Eraser } from 'lucide-react'
 import { LINK_GROUPS, Led } from '../../ui/Led'
 import { Segmented } from '../../ui/Segmented'
@@ -93,7 +94,7 @@ export const clearTool = (what: string): ToolSpec => ({
   render: (ctx) => (
     <ToolButton
       label="清空"
-      title={`清空${what}，设置不动（表有焦点时也可以按 Ctrl+R）`}
+      title={`清空${what}，设置不动（表有焦点时也可以按 ${hotkeyText('tape.clear')}）`}
       disabled={ctx.instance.symbol === null}
       onClick={() => clearPanel(ctx.instance.id)}
     >

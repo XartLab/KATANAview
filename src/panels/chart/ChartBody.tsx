@@ -12,6 +12,7 @@ import {
   type StudyReadout,
 } from '@katanaview/chart'
 import { useSelector } from '@tanstack/react-store'
+import { hotkeyKeys, matchHotkey } from '../../hotkeys/match'
 import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { usePanelHost } from '../kit/host'
@@ -26,7 +27,7 @@ import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, type DrawingGroup } from './drawings'
 import { DataWindow } from './DataWindow'
-import { chartModeKey, runChartModeKey } from './chart-keys'
+import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
 import { parseSymbolRef } from '@katanaview/market'
@@ -595,7 +596,7 @@ function contextEntries(ctx: PanelContext, price: number | null, loaded: boolean
     {
       type: 'item',
       label: '重置图表视图',
-      keys: 'Alt+R',
+      keys: hotkeyKeys('chart.resetView'),
       disabled: !liveCharts.has(ctx.instance.id),
       onSelect: () => liveCharts.get(ctx.instance.id)?.resetView(),
     },
@@ -604,7 +605,7 @@ function contextEntries(ctx: PanelContext, price: number | null, loaded: boolean
     {
       type: 'item',
       label: priceText ? `在 ${priceText} 添加告警…` : '添加告警…',
-      keys: 'Alt+A',
+      keys: hotkeyKeys('chart.addAlert'),
       disabled: ctx.instance.symbol === null,
       onSelect: () => addAlert(ctx, price),
     },
@@ -620,8 +621,18 @@ function contextEntries(ctx: PanelContext, price: number | null, loaded: boolean
       })),
     },
     { type: 'separator' },
-    { type: 'item', label: '添加指标…', keys: '/', onSelect: () => ctx.openPanelDialog('indicators') },
-    { type: 'item', label: '对象树…', keys: 'Alt+Shift+O', onSelect: () => ctx.openPanelDialog('objects') },
+    {
+      type: 'item',
+      label: '添加指标…',
+      keys: hotkeyKeys('chart.indicators'),
+      onSelect: () => ctx.openPanelDialog('indicators'),
+    },
+    {
+      type: 'item',
+      label: '对象树…',
+      keys: hotkeyKeys('chart.objects'),
+      onSelect: () => ctx.openPanelDialog('objects'),
+    },
     {
       type: 'item',
       label: '数据窗口',
@@ -660,7 +671,7 @@ function contextEntries(ctx: PanelContext, price: number | null, loaded: boolean
       disabled: !loaded,
       onSelect: () => exportChartData(ctx),
     },
-    { type: 'item', label: '设置…', keys: '?', onSelect: () => ctx.openSettings() },
+    { type: 'item', label: '设置…', keys: hotkeyKeys('chart.settings'), onSelect: () => ctx.openSettings() },
   ]
 }
 
@@ -700,55 +711,79 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     notes: compareNotes(compares.notes, compareStatus),
   }
 
-  // 图表获得焦点时的快捷键：数字切收藏周期；Alt 组合照 TradingView / OpenMarket（图型与足迹内容的键照 ATAS X，见 chart-keys.ts）；直接打字开品种搜索。
+  // 图表获得焦点时的快捷键（键在快捷键表里，src/hotkeys）：数字切收藏周期；Alt 组合照 TradingView / OpenMarket
+  // （图型与足迹内容的键照 ATAS X，见 chart-keys.ts）；表里没有的单个字母键直接打字开品种搜索。
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable],[role="menu"]')) return
-    const { key, code, altKey, shiftKey, ctrlKey, metaKey } = event
-    const run = (action: () => void) => {
+    const action = matchHotkey(event, ['chart'])
+    const run = (task: () => void) => {
       event.preventDefault()
-      action()
+      task()
     }
-    if (live && !ctrlKey && !metaKey) {
-      if (key === 'ArrowLeft' && !shiftKey) return run(() => chart()?.scrollBars(altKey ? -10 : -1))
-      if (key === 'ArrowRight' && !shiftKey) return run(() => chart()?.scrollBars(altKey ? 10 : 1))
-      if (key === 'ArrowRight' && altKey && shiftKey) return run(() => chart()?.scrollToRealtime())
-      if (altKey && !shiftKey && code === 'KeyR') return run(() => chart()?.resetView())
+    if (action === null) {
+      if (!event.altKey && !event.ctrlKey && !event.metaKey && /^[a-zA-Z]$/.test(event.key))
+        run(() => ctx.openDialog({ type: 'instruments', query: event.key.toUpperCase() }))
+      return
     }
-    if (live && ctrlKey && shiftKey && code === 'KeyS') return run(() => saveScreenshot(ctx))
-    // Shift+字母切图型、Alt+字母切到 Footprint 改内容（照 ATAS X）：排在其余键之前，Shift+C 不再开比较（让给蜡烛）。
-    const mode = chartModeKey(event)
+    const mode = chartModeOf(action)
     if (mode) return run(() => runChartModeKey(ctx, mode))
-    if (live && ctrlKey && !altKey && (key === 'ArrowUp' || key === 'ArrowDown'))
-      return run(() => chart()?.zoom(key === 'ArrowUp' ? 1.25 : 0.8))
-    if (!altKey && !ctrlKey && !metaKey && /^[0-9]$/.test(key)) {
-      const interval = favoriteForDigit(settings.favoriteTimeframes, key)
+    if (action.startsWith('chart.favorite.')) {
+      const interval = favoriteForDigit(settings.favoriteTimeframes, action.slice(-1))
       if (interval) run(() => chooseInterval(ctx, interval))
       return
     }
-    if (altKey && !shiftKey && !ctrlKey) {
-      if (code === 'KeyP')
-        return run(() => set(ctx, 'priceScale', settings.priceScale === 'percent' ? 'normal' : 'percent'))
-      if (code === 'KeyL') return run(() => set(ctx, 'priceScale', settings.priceScale === 'log' ? 'normal' : 'log'))
-      if (code === 'KeyI') return run(() => toggle(ctx, 'invertScale'))
-      if (code === 'KeyA') return run(() => addAlert(ctx, chartLastPrice(instance.id)))
-      if (code === 'KeyG' && live) return run(() => ctx.openPanelDialog('goToDate'))
-      const tool = ALL_DRAWING_TOOLS.find((item) => item.hotkey === `Alt+${code.replace('Key', '')}`)
-      if (tool) return run(() => setArmed({ tool: tool.id, sticky: false }))
+    if (action.startsWith('chart.draw.'))
+      return run(() => setArmed({ tool: action.slice('chart.draw.'.length), sticky: false }))
+    // 这些键只在图连着数据时有用；没连着不拦，留给浏览器。
+    const needsLive = (task: () => void) => {
+      if (live) run(task)
     }
-    if (altKey && shiftKey && code === 'KeyO') return run(() => ctx.openPanelDialog('objects'))
-    if (altKey && shiftKey && code === 'KeyH') return run(() => toggle(ctx, 'heatmapLayer'))
-    if (altKey && shiftKey && code === 'KeyR') return run(() => setArmed({ tool: 'rectangle', sticky: false }))
-    if (ctrlKey && altKey && code === 'KeyH')
-      return run(() => {
-        const both = settings.hideDrawings === true && settings.hideIndicators === true
-        set(ctx, 'hideDrawings', !both)
-        set(ctx, 'hideIndicators', !both)
-      })
-    if (key === '/') return run(() => ctx.openPanelDialog('indicators'))
-    if (key === '?') return run(() => ctx.openSettings())
-    if (key === 'Escape' && armed) return run(() => setArmed(null))
-    if (!altKey && !ctrlKey && !metaKey && /^[a-zA-Z]$/.test(key))
-      run(() => ctx.openDialog({ type: 'instruments', query: key.toUpperCase() }))
+    switch (action) {
+      case 'chart.scrollLeft':
+        return needsLive(() => chart()?.scrollBars(-1))
+      case 'chart.scrollRight':
+        return needsLive(() => chart()?.scrollBars(1))
+      case 'chart.scrollLeftFar':
+        return needsLive(() => chart()?.scrollBars(-10))
+      case 'chart.scrollRightFar':
+        return needsLive(() => chart()?.scrollBars(10))
+      case 'chart.scrollToRealtime':
+        return needsLive(() => chart()?.scrollToRealtime())
+      case 'chart.resetView':
+        return needsLive(() => chart()?.resetView())
+      case 'chart.zoomIn':
+        return needsLive(() => chart()?.zoom(1.25))
+      case 'chart.zoomOut':
+        return needsLive(() => chart()?.zoom(0.8))
+      case 'chart.goToDate':
+        return needsLive(() => ctx.openPanelDialog('goToDate'))
+      case 'chart.screenshot':
+        return needsLive(() => saveScreenshot(ctx))
+      case 'chart.priceScalePercent':
+        return run(() => set(ctx, 'priceScale', settings.priceScale === 'percent' ? 'normal' : 'percent'))
+      case 'chart.priceScaleLog':
+        return run(() => set(ctx, 'priceScale', settings.priceScale === 'log' ? 'normal' : 'log'))
+      case 'chart.invertScale':
+        return run(() => toggle(ctx, 'invertScale'))
+      case 'chart.addAlert':
+        return run(() => addAlert(ctx, chartLastPrice(instance.id)))
+      case 'chart.objects':
+        return run(() => ctx.openPanelDialog('objects'))
+      case 'chart.heatmapLayer':
+        return run(() => toggle(ctx, 'heatmapLayer'))
+      case 'chart.hideAll':
+        return run(() => {
+          const both = settings.hideDrawings === true && settings.hideIndicators === true
+          set(ctx, 'hideDrawings', !both)
+          set(ctx, 'hideIndicators', !both)
+        })
+      case 'chart.indicators':
+        return run(() => ctx.openPanelDialog('indicators'))
+      case 'chart.settings':
+        return run(() => ctx.openSettings())
+      case 'chart.cancelTool':
+        if (armed) run(() => setArmed(null))
+    }
   }
 
   const armedName = armed ? ALL_DRAWING_TOOLS.find((tool) => tool.id === armed.tool)?.name : null

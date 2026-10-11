@@ -1,3 +1,4 @@
+import { hotkeyKeys, hotkeyText } from '../../hotkeys/match'
 import {
   CalendarDays,
   Camera,
@@ -801,7 +802,7 @@ const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
   {
     type: 'item',
     label: '订单簿热力',
-    keys: 'Alt+Shift+H',
+    keys: hotkeyKeys('chart.heatmapLayer'),
     checked: ctx.settings.heatmapLayer === true,
     onSelect: () => toggle(ctx, 'heatmapLayer'),
   },
@@ -942,7 +943,12 @@ const tools: ToolSpec[] = [
         指标{indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
       </button>
     ),
-    menu: (ctx) => ({ type: 'item', label: '指标', keys: '/', onSelect: () => ctx.openPanelDialog('indicators') }),
+    menu: (ctx) => ({
+      type: 'item',
+      label: '指标',
+      keys: hotkeyKeys('chart.indicators'),
+      onSelect: () => ctx.openPanelDialog('indicators'),
+    }),
   },
   {
     id: 'overlays',
@@ -982,14 +988,18 @@ const tools: ToolSpec[] = [
     label: '对象树',
     side: 'left',
     render: (ctx) => (
-      <ToolButton label="对象树" title="对象树（Alt+Shift+O）" onClick={() => ctx.openPanelDialog('objects')}>
+      <ToolButton
+        label="对象树"
+        title={`对象树（${hotkeyText('chart.objects')}）`}
+        onClick={() => ctx.openPanelDialog('objects')}
+      >
         <ListTree />
       </ToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
       label: '对象树',
-      keys: 'Alt+Shift+O',
+      keys: hotkeyKeys('chart.objects'),
       onSelect: () => ctx.openPanelDialog('objects'),
     }),
   },
@@ -1132,7 +1142,7 @@ const tools: ToolSpec[] = [
     render: (ctx) => (
       <ToolButton
         label="截图"
-        title={ctx.instance.symbol ? '截图 Ctrl+Shift+S' : `截图（${NO_DATA}）`}
+        title={ctx.instance.symbol ? `截图 ${hotkeyText('chart.screenshot')}` : `截图（${NO_DATA}）`}
         disabled={ctx.instance.symbol === null}
         onClick={() => saveScreenshot(ctx)}
       >
@@ -1142,7 +1152,7 @@ const tools: ToolSpec[] = [
     menu: (ctx) => ({
       type: 'item',
       label: '截图',
-      keys: 'Ctrl+Shift+S',
+      keys: hotkeyKeys('chart.screenshot'),
       hint: ctx.instance.symbol ? undefined : NO_DATA,
       disabled: ctx.instance.symbol === null,
       onSelect: () => saveScreenshot(ctx),
@@ -1155,7 +1165,7 @@ const tools: ToolSpec[] = [
     render: (ctx) => (
       <ToolButton
         label="转到日期"
-        title={ctx.instance.symbol ? '转到日期 Alt+G' : `转到日期（${NO_DATA}）`}
+        title={ctx.instance.symbol ? `转到日期 ${hotkeyText('chart.goToDate')}` : `转到日期（${NO_DATA}）`}
         disabled={ctx.instance.symbol === null}
         onClick={() => ctx.openPanelDialog('goToDate')}
       >
@@ -1165,7 +1175,7 @@ const tools: ToolSpec[] = [
     menu: (ctx) => ({
       type: 'item',
       label: '转到日期',
-      keys: 'Alt+G',
+      keys: hotkeyKeys('chart.goToDate'),
       hint: ctx.instance.symbol ? undefined : NO_DATA,
       disabled: ctx.instance.symbol === null,
       onSelect: () => ctx.openPanelDialog('goToDate'),
@@ -1180,7 +1190,12 @@ const tools: ToolSpec[] = [
         <Settings />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: '设置', keys: '?', onSelect: () => ctx.openSettings() }),
+    menu: (ctx) => ({
+      type: 'item',
+      label: '设置',
+      keys: hotkeyKeys('chart.settings'),
+      onSelect: () => ctx.openSettings(),
+    }),
   },
 ]
 

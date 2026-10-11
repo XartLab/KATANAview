@@ -1,3 +1,4 @@
+import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useSelector } from '@tanstack/react-store'
 import { Bell } from 'lucide-react'
@@ -216,6 +217,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     // 列头的按钮上按 Enter 是排序，不是打开。
     if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return
+    const action = matchHotkey(event, ['watchlist'])
     const step = ({ ArrowUp: 'up', ArrowDown: 'down', Home: 'first', End: 'last' } as const)[
       event.key as 'ArrowUp' | 'ArrowDown' | 'Home' | 'End'
     ]
@@ -235,7 +237,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
     }
     // 菜单键、Shift+F10（照 OpenMarket 的键位表）：在键盘所在的那一行下面打开行菜单。
     // 自己发一个 contextmenu，跟右键走同一条路；浏览器不是每个平台都替键盘发这个事件。
-    if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+    if (action === 'watchlist.contextMenu') {
       event.preventDefault()
       const target = (cursor !== null ? document.getElementById(rowId(cursor)) : null) ?? event.currentTarget
       const box = target.getBoundingClientRect()
@@ -251,7 +253,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
       )
       return
     }
-    if (event.key === 'Delete' || event.key === 'Backspace') {
+    if (action === 'watchlist.remove') {
       event.preventDefault()
       remove(targets())
       return
@@ -321,7 +323,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
     {
       type: 'item',
       label: refs.length > 1 ? `从列表移除 ${refs.length} 个` : '从列表移除',
-      keys: 'Delete',
+      keys: hotkeyKeys('watchlist.remove'),
       onSelect: () => remove(refs),
     },
     { type: 'separator' },
@@ -354,7 +356,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
             role="grid"
             aria-multiselectable="true"
             aria-rowcount={rows.length + 1}
-            aria-label={`自选「${list.name}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，Shift 或 Ctrl 点选多行，右键或 Shift+F10 打开菜单`}
+            aria-label={`自选「${list.name}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，Shift 或 Ctrl 点选多行，右键或 ${hotkeyText('watchlist.contextMenu')} 打开菜单`}
             aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
           />
         }
