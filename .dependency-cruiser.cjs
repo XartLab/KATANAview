@@ -108,9 +108,25 @@ module.exports = {
       name: 'no-test-data-in-product',
       severity: 'error',
       comment:
-        '台账的样本成交（src/ledger/test-data.ts）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
-      from: { pathNot: '\\.(test|spec)\\.tsx?$|^src/ledger/test-data\\.ts$' },
-      to: { path: '^src/ledger/test-data\\.ts$' },
+        '台账的样本成交（src/ledger/test-data.ts）与回放场所的测试来源（src/execution/test-port.ts）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
+      from: { pathNot: '\\.(test|spec)\\.tsx?$|^src/ledger/test-data\\.ts$|^src/execution/test-port\\.ts$' },
+      to: { path: '^src/ledger/test-data\\.ts$|^src/execution/test-port\\.ts$' },
+    },
+    {
+      name: 'app-execution-below-analysis',
+      severity: 'error',
+      comment:
+        'execution（Execution Gateway、全局交易锁、场所与回放撮合，决策记录 0006、0016）只依赖 ledger、connections、logging 与包；面板、工作区、Agent、外壳经它下单，它不知道他们。',
+      from: { path: '^src/execution/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!execution/|ledger/|connections/|logging/)' },
+    },
+    {
+      name: 'execution-venues-only-via-gateway',
+      severity: 'error',
+      comment:
+        '场所（回放场所，将来的实盘场所）只有 Gateway 能引入：除 gateway.ts 以外没有代码能直接对场所下单、改单、撤单（决策记录 0016）。',
+      from: { path: '^src/', pathNot: '^src/execution/gateway\\.ts$|\\.test\\.tsx?$' },
+      to: { path: '^src/execution/(replay-venue)\\.ts$' },
     },
     {
       name: 'app-analysis-below-panels',

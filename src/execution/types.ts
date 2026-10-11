@@ -1,0 +1,151 @@
+import type { Account, AccountSource, OrderState, OrderType, Side } from '../ledger/types'
+
+// Execution Gateway 与场所（venue）的公共类型（决策记录 0016）。
+
+/** 下单请求。数量、价格都是十进制字符串（同台账，决策记录 0014）。 */
+export type OrderRequest = {
+  account: string
+  /** 可选：写了就必须是账户绑定的场所（回放账户只能是 replay），对不上就拒。 */
+  venue?: string
+  instrument: string
+  side: Side
+  type: OrderType
+  qty: string
+  /** limit、stop_limit 的限价。 */
+  price?: string | null
+  /** stop、stop_limit 的触发价。 */
+  stopPrice?: string | null
+  /** 括号单：随这张入场单一起挂的止盈（限价）与止损（止损市价），方向与入场相反，数量跟着入场单已成交的量走，二选一（OCO）。 */
+  takeProfit?: string | null
+  stopLoss?: string | null
+  comment?: string
+}
+
+/** 拒绝的原因，界面与测试按它分；message 是给人看的。 */
+export type RejectCode =
+  | 'locked'
+  | 'actor'
+  | 'account'
+  | 'venue'
+  | 'ended'
+  | 'invalid'
+  | 'position'
+  | 'unknown'
+  | 'ledger'
+
+export type GatewayResult =
+  | { ok: true; message?: string; id?: string; ids?: string[] }
+  | { ok: false; message: string; code: RejectCode }
+
+export const reject = (code: RejectCode, message: string): GatewayResult => ({ ok: false, code, message })
+
+// ---- 回放的数据来源 ----
+
+/** 回放到的一笔真实逐笔成交（形状取自图表包的 Trade，价格与数量是数据源给的数字）。 */
+export type RawPrint = {
+  id: string
+  time: number
+  price: number
+  amount: number
+  side: 'buy' | 'sell' | 'unknown'
+  /** 这笔成交前的买一、卖一价。 */
+  bid?: number
+  ask?: number
+}
+
+/**
+ * 回放场所向外要的东西，只有这三样：现在回放到哪一刻、回放变了通知我、某品种回放到的逐笔成交。
+ * 不认回放的界面与时钟的实现（#251 会改它们）；应用里的接法在 replay-port.ts。
+ */
+export type ReplayPort = {
+  /** 现在的这一段回放与它回放到的时刻（毫秒）；没在回放是 null。 */
+  current: () => { session: number; time: number } | null
+  /** 回放开始、停止、换段、放完时通知；返回取消订阅函数。 */
+  subscribe: (listener: () => void) => () => void
+  /** 第 session 段回放里某品种回放到的逐笔成交：按批推，批内升序，从订阅那一刻起不重不漏。返回取消订阅函数。 */
+  tape: (session: number, instrument: string, onPrints: (prints: RawPrint[]) => void) => () => void
+}
+
+// ---- 场所 ----
+
+export type VenueOrderIn = {
+  /** 台账里这张委托的 id。 */
+  id: string
+  accountId: string
+  instrument: string
+  side: Side
+  type: OrderType
+  qty: string
+  price: string | null
+  stopPrice: string | null
+  /** 括号单的出场单指着它的入场单。 */
+  parentId: string | null
+}
+
+export type VenueFill = {
+  accountId: string
+  orderId: string
+  /** 这张委托的第几笔成交，从 1 数；和委托 id 一起当成交号。 */
+  index: number
+  instrument: string
+  side: Side
+  price: string
+  qty: string
+  time: number
+  liquidity: 'maker' | 'taker'
+}
+
+export type VenueOrderChange = {
+  orderId: string
+  state: OrderState
+  filledQty: string
+  avgPrice: string | null
+  /** 结束了（成交完、撤了、过期）才有。 */
+  endedAt: number | null
+  comment?: string
+  /** 改过价或量时带上。 */
+  qty?: string
+  price?: string | null
+  stopPrice?: string | null
+}
+
+/** 场所的一批动静：这些成交，以及这些委托的状态变了。Gateway 负责把它写进台账。 */
+export type VenueUpdate = { fills: VenueFill[]; orders: VenueOrderChange[] }
+
+export type AccountVenueConfig = {
+  /** 市价单与止损单成交价上加的跳数（买加卖减），第一版默认 0。 */
+  slippageTicks: number
+  /** 成交价刚好在限价上算不算成交，默认不算（要穿过）。 */
+  limitTouchFills: boolean
+}
+
+export const DEFAULT_VENUE_CONFIG: AccountVenueConfig = { slippageTicks: 0, limitTouchFills: false }
+
+export type VenueResult = { ok: true } | { ok: false; code: RejectCode; message: string }
+
+/**
+ * 执行场所：一种地方的撮合与账户（回放场所；以后的实盘接同一个接口，界面不改）。
+ * 只有 Gateway 能调用它（依赖规则 execution-venues-only-via-gateway）。
+ */
+export type Venue = {
+  readonly id: string
+  /** 这种场所服务哪种来源的账户（回放场所服务 replay 账户）。 */
+  readonly source: AccountSource
+  /** 这个账户现在能不能在这里下单；不能返回原因（来源对不上、绑定的回放已经结束……）。 */
+  check: (account: Account) => { ok: true } | { ok: false; code: RejectCode; message: string }
+  /** 场所的当前时刻（毫秒）；没有返回 null。 */
+  now: (account: Account) => number | null
+  configure: (accountId: string, config: AccountVenueConfig) => void
+  submit: (order: VenueOrderIn, account: Account) => VenueResult
+  amend: (
+    orderId: string,
+    patch: { qty?: string; price?: string; stopPrice?: string },
+  ) => VenueResult & { update?: VenueUpdate }
+  cancel: (orderId: string, why?: string) => (VenueResult & { update?: VenueUpdate }) | null
+  /** 场所是否认得这张委托（刷新页面后上一段留在台账里的挂单它不认得）。 */
+  knows: (orderId: string) => boolean
+  /** 最新价（来自回放到的逐笔）；还没收到逐笔就是 null，不猜。 */
+  lastPrice: (account: Account, instrument: string) => string | null
+  onUpdate: (listener: (update: VenueUpdate) => void) => () => void
+  dispose: () => void
+}
