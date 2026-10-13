@@ -56,6 +56,7 @@ export {
   type ChartMouseEvent,
   type ChartOptions,
   type ChartRegion,
+  type FillMarker,
   type CrosshairEvent,
   type CrosshairMode,
   type CrosshairSnap,

@@ -11,6 +11,11 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Fill arrows.** `chart.setFillMarkers(markers)` draws TradingView-style execution marks: an upward arrow
+  below the fill price for a buy and a downward arrow above it for a sell, with a short text beside it such as
+  the quantity and price. A mark sits on the bar the fill time falls in and is left out when that bar is not
+  visible; several fills on one bar and side stack their text instead of overlapping. Buys use the chart's up
+  colour and sells its down colour.
 - **Order and position lines with a tag and a close button.** A price line made with `tag: true` draws a
   TradingView-style tag on the line — the title, a second segment such as the quantity or the floating profit
   (`body`, coloured with `bodyColor`) and, with `closable`, a ✕. Clicking the ✕ reports the hit id

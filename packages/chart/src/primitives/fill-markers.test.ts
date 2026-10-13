@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { fillMarkersPrimitive } from './fill-markers'
+import type { ChartPrimitive } from './primitive'
+import { PriceScale } from '../model/price-scale'
+import type { Frame } from '../render/frame'
+import { drawMain } from '../render/main-layer'
+import { TimeScale } from '../model/time-scale'
+import { DEFAULT_OPTIONS, mergeOptions, type Bar } from '../model/types'
+
+type Call = { op: string; args: unknown[]; fill?: unknown }
+function recorder() {
+  const calls: Call[] = []
+  const state: Record<string, unknown> = {}
+  const ctx = new Proxy(state, {
+    get(target, key: string) {
+      if (key in target) return target[key]
+      if (key === 'measureText') return (text: string) => ({ width: text.length * 6 })
+      return (...args: unknown[]) => calls.push({ op: key, args, fill: target.fillStyle })
+    },
+    set(target, key: string, value) {
+      target[key] = value
+      return true
+    },
+  }) as unknown as CanvasRenderingContext2D
+  return { ctx, calls }
+}
+
+const bars: Bar[] = Array.from({ length: 6 }, (_, k) => ({
+  time: k * 60_000,
+  open: 100,
+  high: 110,
+  low: 95,
+  close: 105,
+  volume: 10,
+}))
+
+function frame(primitive: ChartPrimitive): Frame {
+  const options = mergeOptions(DEFAULT_OPTIONS, {
+    maxima: 'off',
+    lastPrice: { ...DEFAULT_OPTIONS.lastPrice, line: false, label: 'off' },
+  })
+  const time = new TimeScale(options.timeScale)
+  time.setWidth(400)
+  time.setCount(bars.length)
+  const price = new PriceScale(options.priceScale)
+  price.setHeight(300)
+  price.autoFit(90, 110, 100)
+  return {
+    bars,
+    time,
+    price,
+    options,
+    precision: 2,
+    now: 0,
+    layout: {
+      width: 460,
+      height: 328,
+      paneWidth: 400,
+      paneHeight: 300,
+      axisWidth: 60,
+      axisHeight: 28,
+      leftWidth: 0,
+      dpr: 1,
+    },
+    primitives: [primitive],
+  }
+}
+
+const texts = (calls: Call[]) => calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
+const triangles = (calls: Call[]) => calls.filter((call) => call.op === 'closePath').length
+
+describe('成交箭头', () => {
+  it('每笔成交一个箭头，旁边写文字；买用涨色、卖用跌色', () => {
+    const markers = fillMarkersPrimitive()
+    markers.set([
+      { id: 'a', time: 60_000 + 5_000, price: 100, side: 'buy', text: '0.5 @ 100.00' },
+      { id: 'b', time: 3 * 60_000, price: 108, side: 'sell', text: '0.5 @ 108.00' },
+    ])
+    const { ctx, calls } = recorder()
+    const view = frame(markers.primitive)
+    drawMain(ctx, view)
+    expect(texts(calls)).toEqual(expect.arrayContaining(['0.5 @ 100.00', '0.5 @ 108.00']))
+    const fills = calls.filter((call) => call.op === 'fill').map((call) => call.fill)
+    expect(fills).toEqual(expect.arrayContaining([view.options.colors.up, view.options.colors.down]))
+    expect(triangles(calls)).toBe(2)
+  })
+
+  it('时间落在哪根 K 线里就画在哪根：成交时间在两根之间，画在前一根（x 一样）', () => {
+    const a = fillMarkersPrimitive()
+    a.set([{ id: 'x', time: 2 * 60_000, price: 100, side: 'buy', text: '' }])
+    const b = fillMarkersPrimitive()
+    b.set([{ id: 'x', time: 2 * 60_000 + 59_000, price: 100, side: 'buy', text: '' }])
+    const first = recorder()
+    drawMain(first.ctx, frame(a.primitive))
+    const second = recorder()
+    drawMain(second.ctx, frame(b.primitive))
+    const tip = (calls: Call[]) =>
+      calls.find((call) => call.op === 'moveTo' && call.args[1] !== undefined && triangles(calls) > 0)
+    expect(tip(first.calls)!.args).toEqual(tip(second.calls)!.args)
+  })
+
+  it('比第一根还早的、价格不成立的不画；同一根同一侧的几笔，文字往外叠不盖在一起', () => {
+    const markers = fillMarkersPrimitive()
+    markers.set([
+      { id: 'early', time: -1, price: 100, side: 'buy', text: '早' },
+      { id: 'bad', time: 0, price: 0, side: 'buy', text: '坏' },
+      { id: 'one', time: 60_000, price: 100, side: 'buy', text: '一' },
+      { id: 'two', time: 60_000 + 1, price: 100, side: 'buy', text: '二' },
+    ])
+    const { ctx, calls } = recorder()
+    drawMain(ctx, frame(markers.primitive))
+    const own = ['早', '坏', '一', '二']
+    expect(texts(calls).filter((text) => own.includes(text as string))).toEqual(['一', '二'])
+    const ys = calls
+      .filter((call) => call.op === 'fillText' && own.includes(call.args[0] as string))
+      .map((call) => call.args[2] as number)
+    expect(ys[1] - ys[0]).toBeGreaterThanOrEqual(12)
+  })
+
+  it('整份替换：空数组摘掉全部；内容没变不重画', () => {
+    const markers = fillMarkersPrimitive()
+    let updates = 0
+    markers.primitive.attached!({ requestUpdate: () => updates++ })
+    const one = { id: 'a', time: 0, price: 100, side: 'buy' as const, text: 'x' }
+    markers.set([one])
+    markers.set([{ ...one }])
+    expect(updates).toBe(1)
+    markers.set([])
+    expect(updates).toBe(2)
+    const { ctx, calls } = recorder()
+    drawMain(ctx, frame(markers.primitive))
+    expect(triangles(calls)).toBe(0)
+  })
+})

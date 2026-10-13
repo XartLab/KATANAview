@@ -10,6 +10,7 @@ import type {
   CrosshairEvent,
   DeepPartial,
   ExternalCrosshair,
+  FillMarker,
   PriceRange,
   VisibleRangeEvent,
 } from '../model/types'
@@ -154,4 +155,9 @@ export type ChartApi = {
   setBidAsk(quote: BidAsk | null): void
   /** 现在图上持有的买一、卖一；没有时 null。 */
   bidAsk(): BidAsk | null
+  /**
+   * 成交箭头（照 TradingView 回放交易图上的成交标记）：整份替换。买入向上的箭头在成交价下方、卖出向下的在上方，旁边写 text；
+   * 画在成交时间所在的那根 K 线上，不在可见范围的不画。给空数组摘掉全部。
+   */
+  setFillMarkers(markers: readonly FillMarker[]): void
 }

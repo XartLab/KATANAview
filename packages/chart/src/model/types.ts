@@ -239,6 +239,12 @@ export const DEFAULT_ORDER_FLOW: OrderFlowOptions = {
 export type BidAsk = { bid: number | null; ask: number | null }
 
 /**
+ * 成交箭头（见 primitives/fill-markers.ts）：time 是成交时间（毫秒），画在开盘时间不晚于它的最后一根 K 线上；price 是成交价；
+ * side 买（向上的箭头）还是卖（向下）；text 写在箭头旁（如「0.5 @ 579.06」），空就只画箭头。
+ */
+export type FillMarker = { id: string; time: number; price: number; side: 'buy' | 'sell'; text: string }
+
+/**
  * 价格轴的坐标：常规、对数、百分比（以可见的第一根收盘为 0%）、以 100 为基准（indexed，照 TradingView 的 Indexed to 100：
  * 可见的第一根收盘记为 100，之后每个值是 100 加上相对它的涨跌百分比）。
  */
