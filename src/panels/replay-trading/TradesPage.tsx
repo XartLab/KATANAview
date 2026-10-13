@@ -1,0 +1,63 @@
+import { Download } from 'lucide-react'
+import { useMemo } from 'react'
+import type { ReplayReport } from '../../ledger/replay-report'
+import type { Playbook } from '../../ledger/types'
+import { Button } from '../../ui/Button'
+import { DataTable } from '../kit/DataTable'
+import { downloadText } from '../kit/download'
+import { usePanelHost } from '../kit/host'
+import { PanelState } from '../kit/PanelState'
+import type { PanelContext } from '../kit/types'
+import { journalColumns, journalColumnSpecs, JOURNAL_SORT } from '../journal/journal-columns'
+import { tradesCsv } from './replay-trading-view'
+
+// 交易列表（TradingView 的 List of trades，能导出）：这次回放交易平掉的每一笔，列和交易日志的日志页是同一套（journal-columns），
+// 行就是交易日志里按这个账户筛出来的那批，所以这里和日志里一笔不差。备注、剧本在格子里直接改，经 ledgerAction。
+
+export function TradesPage({ ctx, report }: { ctx: PanelContext; report: ReplayReport }) {
+  const host = usePanelHost()
+  const playbooks = host.ledger.queryAll({ kind: 'playbooks' }) as Playbook[]
+  const columns = useMemo(
+    () =>
+      journalColumns({
+        accountName: () => report.name,
+        playbooks,
+        act: (action) => host.ledgerAction(action, 'ui'),
+      }),
+    // playbooks 每次读出新数组；台账变了报告也跟着换，这里只看报告
+    // oxlint-disable-next-line react/exhaustive-deps
+    [report, host],
+  )
+  if (report.rows.length === 0)
+    return (
+      <PanelState tag="空" title="还没有平仓的成交">
+        <p>开仓以后再平掉，就有一笔。开着的仓位在上面的概览里看浮动盈亏。</p>
+      </PanelState>
+    )
+  return (
+    <>
+      <div className="kc-rt-toolbar">
+        <Button
+          size="sm"
+          title="导出这次回放交易的交易列表为 CSV"
+          onClick={() => downloadText(tradesCsv(report.rows, columns, journalColumnSpecs), 'replay-trades.csv')}
+        >
+          <Download />
+          导出交易列表
+        </Button>
+      </div>
+      <DataTable
+        ctx={ctx}
+        columns={columns}
+        columnSpecs={journalColumnSpecs}
+        sortKey="sortTrades"
+        rows={report.rows}
+        rowId={(row) => row.key}
+        label="交易列表"
+        exportName="replay-trades"
+        defaultSort={JOURNAL_SORT}
+        rowClass={(row) => (row.flags.includes('missingOpen') ? 'is-missing' : undefined)}
+      />
+    </>
+  )
+}

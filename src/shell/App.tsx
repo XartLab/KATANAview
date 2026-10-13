@@ -12,6 +12,7 @@ import { MAX_WORKSPACES } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { AddMenu } from './AddMenu'
 import { AlertToasts } from './AlertToasts'
+import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { ShellDialogs } from './ShellDialogs'
 import { MainMenu } from './MainMenu'
 import { PendingOrders } from './PendingOrders'
@@ -301,6 +302,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       />
       <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={setDialog} />
       <AlertToasts controller={controller} />
+      <ReplayResultDialog
+        execution={controller.execution}
+        ledger={controller.ledger}
+        onOpenJournal={(accountId) => controller.openInJournal(accountId)}
+      />
     </div>
   )
 }
