@@ -378,6 +378,10 @@ export function createReplayVenue({ port, specOf, token }: ReplayVenueDeps): Ven
       return session === null ? null : (lastSeen.get(session) ?? null)
     },
     knows: (orderId) => slots.has(orderId),
+    watch(account, instrument) {
+      const session = sessionOf(account)
+      if (session !== null) ensureTape(session, instrument)
+    },
     lastPrice: (account, instrument) => {
       const session = sessionOf(account)
       const last = session === null ? null : tapes.get(tapeKey(session, instrument))?.last

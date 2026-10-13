@@ -160,6 +160,8 @@ export type Venue = {
   restore: (orders: VenueRestoreIn[], account: Account) => VenueResult
   /** 这个账户绑的那一段回放，场所最后见到的逐笔的时刻；没见过是 null。 */
   lastTime: (account: Account) => number | null
+  /** 开始收这个品种的逐笔（没有委托也收），最新价和场所时刻才跟着走；重复调用无妨。 */
+  watch: (account: Account, instrument: string) => void
   /** 最新价（来自回放到的逐笔）；还没收到逐笔就是 null，不猜。 */
   lastPrice: (account: Account, instrument: string) => string | null
   onUpdate: (listener: (update: VenueUpdate) => void) => () => void

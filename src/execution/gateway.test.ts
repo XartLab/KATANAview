@@ -388,6 +388,19 @@ describe('暂停、继续与结束一次回放交易', () => {
     expect(trades(ledger)[0].fees).toEqual([{ kind: 'commission', amount: '1.08', currency: 'USDT' }])
   })
 
+  it('specOf 只读：台账里没有的品种问品种目录，不往台账里写（界面渲染时会调它）；回放到的最新价要有逐笔才有', async () => {
+    const env = await setup()
+    expect(env.gateway.specOf(PERP)).toMatchObject({ ref: PERP, quote: 'USDT' })
+    expect(env.gateway.specOf('NOPE@t')).toBeNull()
+    expect(env.ledger.query({ kind: 'instruments' })).toEqual([])
+    env.fake.start(1, START)
+    const opened = env.gateway.openReplayAccount({ name: 'a', currency: 'USDT', instrument: PERP })
+    const id = opened.ok ? opened.id! : ''
+    expect(env.gateway.quote(id, PERP)).toBeNull()
+    env.fake.feed(PERP, [rawPrint(t(10), 100, 1)])
+    expect(env.gateway.quote(id, PERP)).toBe('100')
+  })
+
   it('品种不认得、资金不合法、重复开都拒；一段回放只有一个账户', async () => {
     const env = await setup()
     env.fake.start(1, START)

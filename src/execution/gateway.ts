@@ -869,6 +869,9 @@ export function createGateway(deps: GatewayDeps) {
     if (!created.ok || !created.id) return reject('ledger', created.ok ? '台账没有返回账户号' : created.message)
     venue.configure(created.id, { slippageTicks, limitTouchFills })
     commissions.set(created.id, { rate: dec(rate), perUnit: dec(perUnit) })
+    // 没下单也要有最新价（买卖按钮、面板头上显示）：开账户就开始收这个品种的逐笔。
+    const fresh = accountOf(created.id)
+    if (fresh) venue.watch(fresh, input.instrument)
     if (cash !== null) {
       const deposited = write({
         type: 'cashflow.add',
@@ -907,6 +910,7 @@ export function createGateway(deps: GatewayDeps) {
     venue.configure(account.id, { slippageTicks: meta.slippageTicks, limitTouchFills: meta.limitTouchFills })
     commissions.set(account.id, { rate: dec(meta.commissionRate), perUnit: dec(meta.commissionPerUnit) })
     const fresh = accountOf(account.id)!
+    venue.watch(fresh, meta.instrument)
     const all = ordersOf(account.id)
     const trades = ledger.queryAll({ kind: 'trades', account: account.id }) as { orderId: string | null }[]
     const restoreOf = (order: Order): VenueRestoreIn => {
@@ -1080,8 +1084,18 @@ export function createGateway(deps: GatewayDeps) {
       const target = account ? venueFor(account) : undefined
       return account && target ? target.lastPrice(account, instrument) : null
     },
-    /** 品种规格（最小价位、数量步长、计价币）；认不得是 null。界面据此取整价格、预填数量。 */
-    specOf: (instrument: string): InstrumentSpec | null => ensureSpec(instrument),
+    /**
+     * 品种的计价币；认不得是 null。只读：台账里没有这个品种时直接问品种目录，不往台账里写
+     * （界面渲染时调它，渲染里不能改台账；品种在第一次下单或开回放账户时才写进台账）。
+     */
+    specOf: (instrument: string): { ref: string; quote: string } | null => {
+      const known =
+        specCache.get(instrument) ??
+        (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
+      if (known) return known
+      const input = deps.specFor(instrument)
+      return input ? { ref: input.ref, quote: input.quote } : null
+    },
     /** 把请求校验一遍但不下单（界面做预检用）。 */
     check: (request: OrderRequest): GatewayResult => {
       const prepared = prepare(request)

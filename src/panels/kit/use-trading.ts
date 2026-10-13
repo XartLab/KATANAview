@@ -10,6 +10,8 @@ import type { PanelHost } from './host'
 // 订阅 Gateway 的 store（回放开始 / 停止、开账户、挂单变化）和台账的 version（成交），最新价没有通知，回放中每 250ms 读一次。
 
 export type TradingState = {
+  /** 这一段回放里交易的品种：发起回放的那张图现在的品种；没在回放是 null。回放账户已经开了的话以账户记着的为准。 */
+  instrument: string | null
   /** 现在这一段回放对应的回放账户（没结束的）；没有是 null。 */
   account: Account | null
   /** 有没有在回放（还没开回放账户也算）。 */
@@ -27,6 +29,13 @@ export function useTrading(host: PanelHost): TradingState {
   useSelector(ledger.store, (state) => state.version)
   const locked = useSelector(execution.store, (state) => state.locked)
   const replay = useReplay()
+  const owned = useSelector(host.store, (state) => {
+    if (!replay) return null
+    for (const workspace of state.workspace.workspaces)
+      for (const pane of workspace.layout.panes)
+        for (const widget of pane.widgets) if (widget.id === replay.owner) return widget.symbol
+    return null
+  })
   const account = execution.replayAccount() ?? null
   // 最新价没有通知：回放中、有账户时定时读。
   const [, setTick] = useState(0)
@@ -42,6 +51,7 @@ export function useTrading(host: PanelHost): TradingState {
       ? (execution.positions(account.id).find((row) => row.instrument === instrument && !dec(row.qty).isZero()) ?? null)
       : null
   return {
+    instrument: instrument ?? owned,
     account,
     replaying: replay !== null,
     position,
