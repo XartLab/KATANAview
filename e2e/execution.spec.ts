@@ -24,6 +24,7 @@ async function prepare(page: Page, scope: 'single' | 'all' = 'all') {
   const account = await page.evaluate(async () => {
     const opened = window.panelHarness.execution.openReplayAccount({
       name: '回放账户',
+      instrument: 'SIM1USDT.P@sim',
       currency: 'USDT',
       initialCash: '10000',
       commissionRate: '0.0004',

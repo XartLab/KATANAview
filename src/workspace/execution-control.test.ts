@@ -49,7 +49,7 @@ describe('Agent 接口：交易', () => {
   it('提交的订单先待确认，不在订单里；人接受后才下单、成交，Agent 读得到订单与持仓；提交记进操作日志', async () => {
     const { controller, api, fake } = await setup()
     fake.start(1, START)
-    const account = controller.execution.openReplayAccount({ name: '回放', currency: 'USDT' })
+    const account = controller.execution.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP })
     const id = account.ok ? account.id! : ''
 
     const submitted = api.execution.submit(

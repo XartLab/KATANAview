@@ -20,6 +20,24 @@ export type Origin = 'ui' | 'agent' | 'import' | `adapter:${string}`
 /** 每条记录都有：写入时由存储层盖的递增版本号 rev（多标签页按它读增量）；删除是写 deletedAt 的墓碑。 */
 export type Meta = { rev: number; deletedAt: number | null }
 
+/**
+ * 回放账户带的一次回放交易的设置与进度（决策记录 0017）：品种、起点、初始资金、佣金与滑点，记到的最后一刻，结束的时刻。
+ * 只有回放账户有；没有这个字段的账户（手工、导入、早先建的）读成 null。lastTime 随每笔成交、每次状态变化往前推，
+ * endedAt 为 null 的会话还没结束，可以接着继续。
+ */
+export type ReplayMeta = {
+  instrument: string
+  start: number
+  /** 初始资金（十进制字符串）；没设就是 null。 */
+  cash: string | null
+  commissionRate: string
+  commissionPerUnit: string
+  slippageTicks: number
+  limitTouchFills: boolean
+  lastTime: number
+  endedAt: number | null
+}
+
 export type Account = Meta & {
   id: string
   name: string
@@ -29,6 +47,8 @@ export type Account = Meta & {
   costMethod: CostMethod
   /** 以后接 API / OpenAlice 时写；手工与导入的账户是 null。 */
   external: { provider: string; ref: string } | null
+  /** 回放账户的回放交易设置与进度；别的账户没有。 */
+  replay?: ReplayMeta | null
   archivedAt: number | null
   createdAt: number
 }

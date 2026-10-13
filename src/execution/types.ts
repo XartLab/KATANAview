@@ -78,8 +78,20 @@ export type VenueOrderIn = {
   qty: string
   price: string | null
   stopPrice: string | null
-  /** 括号单的出场单指着它的入场单。 */
+  /** 括号单的出场单指着它的入场单；保护单（持仓上的止盈止损）二选一，后加的指着组里的第一张。 */
   parentId: string | null
+  /** bracket：出场额度受入场单已成交量限制，一边成交完另一边撤；oco：二选一，谁成交完另一张撤，额度就是自己的量。 */
+  link: 'bracket' | 'oco' | null
+}
+
+/** 恢复一段留在台账里的挂单（接着上次的回放交易继续）：场所按这些重建委托。 */
+export type VenueRestoreIn = VenueOrderIn & {
+  /** 括号单的入场单已经结束时也要交给场所（出场额度要看它成交了多少），这时它不在场上。 */
+  state: OrderState
+  filledQty: string
+  avgPrice: string | null
+  /** 已经成交过几笔（成交号接着数）。 */
+  fills: number
 }
 
 export type VenueFill = {
@@ -144,6 +156,10 @@ export type Venue = {
   cancel: (orderId: string, why?: string) => (VenueResult & { update?: VenueUpdate }) | null
   /** 场所是否认得这张委托（刷新页面后上一段留在台账里的挂单它不认得）。 */
   knows: (orderId: string) => boolean
+  /** 把一段留在台账里的挂单接回场所（账户已经绑到现在这一段回放上）；之后的逐笔才参与，按原来的先后排队。 */
+  restore: (orders: VenueRestoreIn[], account: Account) => VenueResult
+  /** 这个账户绑的那一段回放，场所最后见到的逐笔的时刻；没见过是 null。 */
+  lastTime: (account: Account) => number | null
   /** 最新价（来自回放到的逐笔）；还没收到逐笔就是 null，不猜。 */
   lastPrice: (account: Account, instrument: string) => string | null
   onUpdate: (listener: (update: VenueUpdate) => void) => () => void

@@ -27,6 +27,7 @@ type Slot = {
   instrument: string
   session: number
   parentId: string | null
+  link: 'bracket' | 'oco' | null
   state: OrderState
   /** 价格 × 数量 的累计，算均价用。 */
   cost: Dec
@@ -66,6 +67,8 @@ export function createReplayVenue({ port, specOf, token }: ReplayVenueDeps): Ven
   const configs = new Map<string, AccountVenueConfig>()
   const tapes = new Map<string, { stop: () => void; last: Dec | null }>()
   const listeners = new Set<(update: VenueUpdate) => void>()
+  /** 每一段回放里场所最后见到的逐笔的时刻（暂停会话时记到账户上）。 */
+  const lastSeen = new Map<number, number>()
   let seq = 0
 
   const tapeKey = (session: number, instrument: string) => `${session}|${instrument}`
@@ -114,27 +117,32 @@ export function createReplayVenue({ port, specOf, token }: ReplayVenueDeps): Ven
   const room = (order: EngineOrder): Dec => {
     const slot = slots.get(order.id)
     const left = remaining(order)
-    if (!slot?.parentId) return left
+    if (!slot?.parentId || slot.link !== 'bracket') return left
     const available = pool(slot.parentId)
     return available.lt(left) ? available : left
   }
 
-  /** 一批撮合之后收拾括号单：有一张出场单成交完，另一张撤掉；入场单已经结束而且没有可平的量，出场单也撤掉。 */
+  /**
+   * 一批撮合之后收拾括号单和保护单。括号单（bracket）：有一张出场单成交完，另一张撤掉；入场单已经结束而且没有可平的量，出场单也撤掉。
+   * 保护单（oco）：组里任何一张成交完，别的撤掉。
+   */
   function settleBrackets(time: number, touched: Set<Slot>) {
     const parents = new Set<string>()
     for (const slot of slots.values()) if (slot.parentId) parents.add(slot.parentId)
     for (const parentId of parents) {
       const parent = slots.get(parentId)
       const children = [...slots.values()].filter((slot) => slot.parentId === parentId)
-      const live = children.filter(isLive)
+      const oco = children.some((child) => child.link === 'oco')
+      const members = oco && parent ? [parent, ...children] : children
+      const live = members.filter(isLive)
       if (live.length === 0) continue
-      const done = children.find((child) => child.state === 'filled')
+      const done = members.find((member) => member.state === 'filled')
       if (done) {
-        for (const child of live) {
-          end(child, 'canceled', time, 'OCO：另一边已成交')
-          touched.add(child)
+        for (const member of live) {
+          end(member, 'canceled', time, 'OCO：另一边已成交')
+          touched.add(member)
         }
-      } else if ((!parent || !isLive(parent)) && pool(parentId).lte(0)) {
+      } else if (!oco && (!parent || !isLive(parent)) && pool(parentId).lte(0)) {
         for (const child of live) {
           end(child, 'canceled', time, '入场单已结束，没有可平的仓位')
           touched.add(child)
@@ -151,6 +159,7 @@ export function createReplayVenue({ port, specOf, token }: ReplayVenueDeps): Ven
     for (const raw of raws) {
       const print = toPrint(raw)
       tape.last = print.price
+      lastSeen.set(session, print.time)
       const byAccount = new Map<string, Slot[]>()
       for (const slot of slots.values()) {
         if (slot.session !== session || slot.instrument !== instrument || !isLive(slot)) continue
@@ -204,22 +213,18 @@ export function createReplayVenue({ port, specOf, token }: ReplayVenueDeps): Ven
     entry.stop = port.tape(session, instrument, (raws) => onPrints(session, instrument, raws))
   }
 
-  /** 回放变了：绑着已经不在的那一段的挂单过期，那一段的逐笔订阅撤掉。 */
+  /**
+   * 回放变了：绑着已经不在的那一段的委托撤出场所（不在这里改台账：暂停的会话里挂单留着，接着继续时 restore 接回；
+   * 要不要过期由 Gateway 在结束回放交易时定），那一段的逐笔订阅撤掉。
+   */
   function onReplayChanged() {
     const current = port.current()
-    const time = current?.time ?? Date.now()
-    const touched = new Set<Slot>()
-    for (const slot of slots.values())
-      if (isLive(slot) && slot.session !== current?.session) {
-        end(slot, 'expired', time, '回放结束')
-        touched.add(slot)
-      }
+    for (const [id, slot] of slots) if (slot.session !== current?.session) slots.delete(id)
     for (const [key, tape] of tapes) {
       if (current && key.startsWith(`${current.session}|`)) continue
       tape.stop()
       tapes.delete(key)
     }
-    if (touched.size > 0) emit({ fills: [], orders: [...touched].map((slot) => changeOf(slot)) })
   }
   const stopWatching = port.subscribe(onReplayChanged)
 
@@ -270,6 +275,7 @@ export function createReplayVenue({ port, specOf, token }: ReplayVenueDeps): Ven
         instrument: order.instrument,
         session,
         parentId: order.parentId,
+        link: order.parentId === null ? null : order.link,
         state: 'working',
         cost: ZERO,
         fills: 0,
@@ -327,6 +333,49 @@ export function createReplayVenue({ port, specOf, token }: ReplayVenueDeps): Ven
       end(slot, 'canceled', time, why)
       settleBrackets(time, touched)
       return { ok: true, update: { fills: [], orders: [...touched].map((item) => changeOf(item)) } }
+    },
+    restore(orders, account) {
+      const session = sessionOf(account)
+      const current = port.current()
+      if (session === null || !current || current.session !== session)
+        return { ok: false, code: 'ended', message: '回放已经结束' }
+      for (const order of orders) {
+        if (slots.has(order.id)) continue
+        if (!specOf(order.instrument)) return { ok: false, code: 'unknown', message: '场所不认得这个品种' }
+        const filled = dec(order.filledQty)
+        seq += 1
+        slots.set(order.id, {
+          order: {
+            id: order.id,
+            side: order.side,
+            type: order.type,
+            qty: dec(order.qty),
+            filled,
+            limit: order.price === null ? null : dec(order.price),
+            stop: order.stopPrice === null ? null : dec(order.stopPrice),
+            // 触发的状态不存：成交过的止损单一定触发过，没成交过的从头等触发（待核对：触发后没成交就退出再继续的极少数情形）。
+            triggered: filled.gt(0),
+            activeFrom: current.time,
+            seq,
+          },
+          accountId: order.accountId,
+          instrument: order.instrument,
+          session,
+          parentId: order.parentId,
+          link: order.parentId === null ? null : order.link,
+          state: order.state,
+          cost: order.avgPrice === null ? ZERO : filled.times(dec(order.avgPrice)),
+          fills: order.fills,
+          endedAt: null,
+          comment: undefined,
+        })
+        if (LIVE.includes(order.state)) ensureTape(session, order.instrument)
+      }
+      return { ok: true }
+    },
+    lastTime(account) {
+      const session = sessionOf(account)
+      return session === null ? null : (lastSeen.get(session) ?? null)
     },
     knows: (orderId) => slots.has(orderId),
     lastPrice: (account, instrument) => {
