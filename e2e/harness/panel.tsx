@@ -23,6 +23,7 @@ import { createMemoryPort } from '../../src/ledger/port'
 import type { PanelKind } from '../../src/panels/catalog'
 import { addLayer, moveLayer, resetTab, resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
+import { ReplayResultDialog } from '../../src/panels/replay-trading/ReplayResultDialog'
 import { PanelToolbar } from '../../src/panels/kit/PanelToolbar'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/flow-client'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
@@ -99,6 +100,8 @@ const width = Number(params.get('width') ?? 480)
 const height = Number(params.get('height') ?? 320)
 type PanelInit = {
   id: string
+  /** 这张台上的面板种类；第二个面板可以是别的种类（peer.kind，例：回放交易旁边放下单面板）。 */
+  kind: PanelKind
   symbol: string | null
   settings: Settings
   layers: Layer[]
@@ -107,18 +110,20 @@ type PanelInit = {
   height: number
 }
 const peer = JSON.parse(params.get('peer') ?? 'null') as {
+  kind?: PanelKind
   symbol?: string | null
   settings?: Settings
   group?: LinkGroup | null
 } | null
 const panels: PanelInit[] = [
-  { id: 'harness', symbol, settings, layers, group, width, height },
+  { id: 'harness', kind, symbol, settings, layers, group, width, height },
   ...(peer
     ? [
         {
           id: 'harness2',
+          kind: peer.kind ?? kind,
           symbol: peer.symbol === undefined ? symbol : peer.symbol,
-          settings: { ...settings, ...peer.settings },
+          settings: peer.kind && peer.kind !== kind ? (peer.settings ?? {}) : { ...settings, ...peer.settings },
           layers: [],
           group: peer.group === undefined ? group : peer.group,
           width,
@@ -186,7 +191,6 @@ const flowPort: FlowPort = {
   },
 }
 
-const spec = specFor(kind)
 type HarnessWorkspace = { id: string; name: string; widgets: PanelInstance[] }
 // 测试台自己的工作区（id harness）：放着台上的面板（全部图表的回放要看同一个工作区里的图）和存着的回放会话。
 const ownWorkspace: {
@@ -202,7 +206,7 @@ const ownWorkspace: {
       {
         widgets: panels.map((init) => ({
           id: init.id,
-          kind,
+          kind: init.kind,
           symbol: init.symbol,
           group: init.group,
           config: {
@@ -256,6 +260,7 @@ const storagePort = {
 }
 const execution = createGateway({ ledger, storage: storagePort, replay: appReplayPort(), specFor: appSpecFor })
 installAgentBridge(createConsoleController(storagePort, ledger, execution))
+const openedJournal: string[] = []
 const host: PanelHost = {
   store,
   ledger,
@@ -403,9 +408,10 @@ function Harness({ init }: { init: PanelInit }) {
       patchSettings = null
     }
   }, [init.id])
+  const spec = specFor(init.kind)
   const instance: PanelInstance = {
     id: init.id,
-    kind,
+    kind: init.kind,
     symbol: state.symbol,
     group: init.group,
     config: {
@@ -538,6 +544,11 @@ createRoot(document.getElementById('root')!).render(
   <PaintContext value={createPaintClient(port)}>
     <FlowContext value={createFlowClient(() => flowPort)}>
       <PanelHostContext value={host}>
+        <ReplayResultDialog
+          execution={execution}
+          ledger={ledger}
+          onOpenJournal={(accountId) => openedJournal.push(accountId)}
+        />
         {/* 应用的字体与行高设在 .kc-app 上（base.css），面板里没自己设字体的文字跟着它；测试台也套一层，跟应用里看到的一样。 */}
         <div className="kc-app">
           <div style={{ display: 'flex', flex: 'none', gap: 8 }}>
@@ -593,6 +604,8 @@ export type PanelHarness = {
   ledgerAction(action: LedgerAction, origin?: 'ui' | 'agent'): Promise<LedgerResult>
   /** 台账里某一类记录现在的样子（读）。 */
   ledgerQuery(request: LedgerQuery): Promise<unknown[]>
+  /** 回放交易结果弹窗里点「在交易日志里打开」的账户（应用里这一步由控制器的 openInJournal 做，测试台只记下）。 */
+  openedJournal: string[]
   /** Execution Gateway（人的入口）：开回放账户、接受待确认订单、开关交易锁、下单。Agent 走 window.katana.execution。 */
   execution: ExecutionGateway
   /** 模拟市场在 [start, end] 里的逐笔成交（固定时间的纯函数）：测试据此挑限价、核对成交。 */
@@ -645,6 +658,7 @@ const harness: PanelHarness = {
     await ledger.ready
     return ledger.query(request)
   },
+  openedJournal,
   execution,
   simTrades: (symbol, start, end) =>
     createSimFeed({ now: () => end, every: () => () => {} }).getTrades!({
