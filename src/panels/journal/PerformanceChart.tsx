@@ -1,7 +1,6 @@
-import { createChart, type ChartApi } from '@katanaview/chart'
+import { createChart, type Bar, type ChartApi } from '@katanaview/chart'
 import { useEffect, useRef } from 'react'
-import type { CurvePoint } from '../../ledger/journal-stats'
-import { performanceBars, type CurveMode } from './journal-view'
+import type { CurveMode } from './journal-view'
 import { readStatsPalette } from '../kit/stats-chart'
 
 // 绩效曲线（照 ATAS X Trading Journal 的 Performance 图，#232 实测：「Your trading performance over time」，右上切换 PnL）。
@@ -10,11 +9,12 @@ import { readStatsPalette } from '../kit/stats-chart'
 // 按品种、按小时、按星期那几张不在这里画（见 ColumnBars、RowBars）。
 
 export function PerformanceChart({
-  points,
+  bars,
   mode,
   label,
 }: {
-  points: readonly CurvePoint[]
+  /** 曲线上的点（每点一根「柱」，见 journal-view 的 performanceBars）。 */
+  bars: readonly Bar[]
   mode: CurveMode
   label: string
 }) {
@@ -56,9 +56,9 @@ export function PerformanceChart({
     const api = chart.current
     if (!api) return
     api.applyOptions({ seriesType: mode === 'cumulative' ? 'area' : 'columns' })
-    api.mainSeries().setData(performanceBars(points, mode))
+    api.mainSeries().setData([...bars])
     api.fitContent()
-  }, [points, mode])
+  }, [bars, mode])
 
   return <div ref={host} className="kc-jr-chart" role="img" aria-label={label} />
 }
