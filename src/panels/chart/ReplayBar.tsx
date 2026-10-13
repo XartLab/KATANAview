@@ -167,7 +167,11 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
         onValue={(value) => chooseScope(value as ReplayMode['scope'], ctx, host)}
       />
       {mine && (
-        <Button size="sm" onClick={() => jumpToRealtime(ctx)} title="结束回放，图回到最新">
+        <Button
+          size="sm"
+          onClick={() => jumpToRealtime(ctx, host)}
+          title="结束回放，图回到最新；开了回放交易的话一并结束"
+        >
           跳回实时
         </Button>
       )}

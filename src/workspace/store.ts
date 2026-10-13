@@ -526,6 +526,42 @@ export function createConsoleController(
       const instance = newInstance(kind)
       return update((current) => addPaneWidget(current, workspaceId, paneId, instance)) ? instance.id : null
     },
+    /**
+     * 在交易日志里打开某个账户的记录（回放交易结束弹窗的「在交易日志里打开」）：当前工作区已有交易日志就切过去，没有就新开一个；
+     * 过滤清成只看这个账户、日志页。改设置走 panelAction，跟用户自己点过滤条是同一个入口。
+     */
+    openInJournal: (accountId: string): ActionResult => {
+      const workspace = activeWorkspace(store.state.workspace)
+      let target: string | null = null
+      for (const pane of workspace.layout.panes) {
+        const index = pane.widgets.findIndex((widget) => widget.kind === 'journal')
+        if (index < 0) continue
+        update((current) => selectPaneWidget(current, workspace.id, pane.id, index))
+        target = pane.widgets[index].id
+        break
+      }
+      if (target === null) {
+        const instance = newInstance('journal')
+        if (!update((current) => addPaneWidget(current, workspace.id, workspace.layout.focusedPaneId, instance)))
+          return fail('放不下交易日志：这个窗格的标签满了')
+        target = instance.id
+      }
+      const settings: [string, string][] = [
+        ['page', 'journal'],
+        ['account', accountId],
+        ['source', ''],
+        ['period', 'all'],
+        ['from', ''],
+        ['to', ''],
+        ['instrument', ''],
+        ['playbook', ''],
+      ]
+      for (const [key, value] of settings) {
+        const result = panelAction(target, { type: 'set', key, value })
+        if (!result.ok) return result
+      }
+      return ok()
+    },
     replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind) =>
       isPanelKind(kind) && update((current) => replacePaneWidget(current, workspaceId, paneId, newInstance(kind))),
     selectWidgetTab: (workspaceId: string, paneId: PaneId, index: number) =>

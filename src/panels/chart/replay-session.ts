@@ -106,8 +106,13 @@ export function exitReplay(ctx: PanelContext): void {
   setMode(null)
 }
 
-/** 跳回实时：结束这段回放、图回到最新，不留会话（已经回到现在了，没有可继续的）。 */
-export function jumpToRealtime(ctx: PanelContext): void {
+/**
+ * 跳回实时：结束这段回放、图回到最新，不留会话（已经回到现在了，没有可继续的）。
+ * 绑着回放账户的话先结束这次回放交易（挂单全撤、记下结束时刻、有过交易就弹出结果），再停回放；退出（exitReplay）只是暂停，之后能继续。
+ */
+export function jumpToRealtime(ctx: PanelContext, host: PanelHost): void {
+  const account = host.execution.replayAccount()
+  if (account) host.execution.finishReplayAccount(account.id)
   if (currentReplay()?.owner === ctx.instance.id) ctx.dispatch({ type: 'replaySession', session: null })
   setReplay(null)
   setMode(null)
@@ -243,4 +248,21 @@ export function continueReplay(ctx: PanelContext, host: PanelHost, save: ReplayS
     ),
   )
   ctx.dispatch({ type: 'replaySession', session: null })
+  resumeTrading(host, save)
+}
+
+/**
+ * 继续回放时顺带接上上次的回放交易：同一个品种、同一个起点、记到的最后一刻不晚于现在的暂停账户，接上账户与挂单。
+ * 对不上（起点不同、已经走过头）就不接，用户在回放交易面板里自己选（那里列着全部暂停的账户）。
+ */
+function resumeTrading(host: PanelHost, save: ReplaySave): void {
+  const match = host.execution
+    .pausedReplayAccounts()
+    .find(
+      (account) =>
+        account.replay?.instrument === save.symbol &&
+        account.replay.start === save.start &&
+        account.replay.lastTime <= save.time,
+    )
+  if (match) host.execution.resumeReplayAccount(match.id)
 }
