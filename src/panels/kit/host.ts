@@ -1,6 +1,7 @@
 import type { Readable } from '@tanstack/react-store'
 import type { AgentPref } from '../../connections/agents'
 import type { ReplaySave } from '../../connections/replay'
+import type { ExecutionGateway } from '../../execution'
 import type { LedgerAction, LedgerResult } from '../../ledger/actions'
 import type { Ledger } from '../../ledger/ledger-store'
 import { createContext, useContext } from 'react'
@@ -64,6 +65,11 @@ export type PanelHost = {
   ledger: Ledger
   /** 交易台账的唯一修改入口，Agent 的 window.katana.ledger 也走它（决策记录 0014）。导入器传 origin: 'import'。 */
   ledgerAction: (action: LedgerAction, origin?: 'ui' | 'import') => LedgerResult
+  /**
+   * Execution Gateway（决策记录 0006、0016）：唯一能下单、改单、撤单、平仓的地方。面板下单只经它，不直连场所、不写台账的订单与成交；
+   * 读（持仓、订单）走 ledger，状态（交易锁、结束弹窗）订阅 execution.store。
+   */
+  execution: ExecutionGateway
   /** 改另一个面板（告警面板开关磁带提醒用）：跟 ctx.dispatch、Agent 的 exec 是同一个入口。 */
   panelAction: (widgetId: string, action: PanelAction) => ActionResult
   /** 联动组内的短暂通道：同步十字线与可见时间范围（视图状态，不入存档，不走 panelAction；见 link-bus.ts）。 */

@@ -50,3 +50,10 @@ export function appSpecFor(ref: string): InstrumentInput | null {
     qtyStep: '0',
   }
 }
+
+/** 默认下单数量（照 TradingView 帮助中心 Replay Trading：数量默认 1，外汇 1000，2026-10-11 读）。 */
+export const defaultQtyFor = (category: string): string => (category === 'forex' ? '1000' : '1')
+
+/** 品种的默认下单数量：品种目录里认得的看它的资产类别，认不得的按 1。 */
+export const appDefaultQty = (ref: string): string =>
+  defaultQtyFor(SIM_INSTRUMENTS.find((item) => item.ref === ref)?.category ?? '')

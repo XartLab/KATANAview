@@ -259,6 +259,7 @@ installAgentBridge(createConsoleController(storagePort, ledger, execution))
 const host: PanelHost = {
   store,
   ledger,
+  execution,
   ledgerAction: (action, origin = 'ui') => ledger.action(action, origin),
   toggleIndicatorFavorite: () => {},
   // 周期面板的偏好照应用一样改（折叠的节、自定义的周期），只在页面里，不存。

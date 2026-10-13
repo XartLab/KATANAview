@@ -1074,6 +1074,14 @@ export function createGateway(deps: GatewayDeps) {
     /** 用户关掉结果弹窗。 */
     dismissEnded: () => bump({ ended: null }),
     positions,
+    /** 回放到的最新价（来自逐笔成交）；还没有逐笔是 null，不猜。界面的下单入口显示它。 */
+    quote: (accountId: string, instrument: string): string | null => {
+      const account = accountOf(accountId)
+      const target = account ? venueFor(account) : undefined
+      return account && target ? target.lastPrice(account, instrument) : null
+    },
+    /** 品种规格（最小价位、数量步长、计价币）；认不得是 null。界面据此取整价格、预填数量。 */
+    specOf: (instrument: string): InstrumentSpec | null => ensureSpec(instrument),
     /** 把请求校验一遍但不下单（界面做预检用）。 */
     check: (request: OrderRequest): GatewayResult => {
       const prepared = prepare(request)
