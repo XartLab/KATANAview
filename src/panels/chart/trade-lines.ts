@@ -1,0 +1,66 @@
+import type { PriceLine, PriceLineDragEvent, PriceLineInput } from '@katanaview/chart'
+import type { LineTone, TradeLineSpec } from './trade-overlay'
+
+// 图上的交易线（#253）跟台账对上：多的摘掉、少的加上、价或标签变了的改（跟 alert-lines.ts 一个路数）。
+// 拖着的那条线不被台账的更新顶回去（回放里浮动盈亏每 250ms 变一次，线正被按住时不能把价放回原处）。
+
+export type TradeLineEntry = { line: PriceLine; stop: () => void; spec: TradeLineSpec; dragging: boolean }
+export type TradeLineColors = Record<LineTone, string>
+
+/** 这条线的画法：持仓线实线粗一点，委托线虚线；标签条第二段的涨跌色由调用方按图的涨跌色给。 */
+function inputOf(spec: TradeLineSpec, colors: TradeLineColors, up: string, down: string): PriceLineInput {
+  return {
+    price: spec.price,
+    color: colors[spec.tone],
+    lineStyle: spec.tone === 'position' ? 'solid' : 'dashed',
+    lineWidth: spec.tone === 'position' ? 2 : 1,
+    id: spec.id,
+    title: spec.title,
+    body: spec.body,
+    bodyColor: spec.bodyTone === null ? null : spec.bodyTone === 'up' ? up : down,
+    tag: true,
+    closable: true,
+    draggable: spec.draggable,
+  }
+}
+
+export function syncTradeLines(
+  entries: Map<string, TradeLineEntry>,
+  specs: readonly TradeLineSpec[],
+  chart: { createPriceLine(input: PriceLineInput): PriceLine },
+  colors: TradeLineColors,
+  look: { up: string; down: string },
+  onDrag: (spec: TradeLineSpec, event: PriceLineDragEvent) => void,
+): void {
+  const keep = new Set(specs.map((spec) => spec.id))
+  for (const [id, entry] of entries) {
+    if (keep.has(id)) continue
+    entry.stop()
+    entry.line.remove()
+    entries.delete(id)
+  }
+  for (const spec of specs) {
+    const existing = entries.get(spec.id)
+    if (existing) {
+      existing.spec = spec
+      const next = inputOf(spec, colors, look.up, look.down)
+      const now = existing.line.options()
+      const patch: Partial<PriceLineInput> = {}
+      if (now.price !== spec.price && !existing.dragging) patch.price = spec.price
+      if (now.title !== next.title) patch.title = next.title
+      if (now.body !== next.body) patch.body = next.body
+      if (now.bodyColor !== next.bodyColor) patch.bodyColor = next.bodyColor
+      if (now.color !== next.color) patch.color = next.color
+      if (Object.keys(patch).length > 0) existing.line.applyOptions(patch)
+      continue
+    }
+    const line = chart.createPriceLine(inputOf(spec, colors, look.up, look.down))
+    const entry: TradeLineEntry = { line, spec, dragging: false, stop: () => {} }
+    entry.stop = line.subscribeDrag((event) => {
+      if (event.phase === 'start') entry.dragging = true
+      else if (event.phase !== 'move') entry.dragging = false
+      onDrag(entry.spec, event)
+    })
+    entries.set(spec.id, entry)
+  }
+}
