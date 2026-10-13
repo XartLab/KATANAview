@@ -169,7 +169,8 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 | 接口 | 说明 |
 |---|---|
 | `attachPrimitive(primitive)` | 挂一个可画层，返回摘掉它的函数。见 [可画层](primitives.md)。 |
-| `createPriceLine({ price, color, lineWidth?, lineStyle?, lineVisible?, axisLabelVisible?, title?, pane?, id?, draggable? })` | 加一条价格线，返回 `{ applyOptions, options, subscribeDrag, remove }`。线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中；再开 `draggable` 能拖着改价，`subscribeDrag` 收拖动的每一步（`start` / `move` / `end` / `cancel`）。 |
+| `createPriceLine({ price, color, lineWidth?, lineStyle?, lineVisible?, axisLabelVisible?, title?, pane?, id?, draggable?, tag?, body?, bodyColor?, closable? })` | 加一条价格线，返回 `{ applyOptions, options, subscribeDrag, remove }`。线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中；再开 `draggable` 能拖着改价，`subscribeDrag` 收拖动的每一步（`start` / `move` / `end` / `cancel`）。`tag` 在线上画标签条（`title`、`body`、`closable` 的 ✕），`draggable: 'out'` 是线不动、只报拖到的价，见 [可画层](primitives.md#价格线)。 |
+| `hitAt(x, y)` | 图表里 (x, y)（坐标同 `regionAt`）处命中的可画层的 id（标签条的 ✕ 是 `id:close`）；不在绘图区或没命中是 `null`。宿主的右键菜单据此认出点的是哪条线。 |
 
 ## 买一、卖一
 

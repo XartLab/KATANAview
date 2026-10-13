@@ -105,6 +105,8 @@ export type ChartView = {
   paneInfo(): PaneInfo[]
   /** 图表里 (x, y)（CSS 像素，x 相对图表左边、y 相对图表顶边）落在哪。 */
   regionAt(x: number, y: number): ChartRegion
+  /** 图表里 (x, y)（同 regionAt）处命中的可画层的 id；不在绘图区或没命中是 null。 */
+  hitAt(x: number, y: number): string | null
   subscribePanes(listener: (panes: readonly PaneInfo[]) => void): () => void
   /** 现在的折叠与最大化。 */
   paneLayout(): PaneLayout
@@ -944,6 +946,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       const pane = where === 'secondary' ? model.mainPane : model.panes[interaction.paneAt(y)]
       return { kind: 'price', side, pane: pane.id, secondary: where === 'secondary' }
     },
+    hitAt: (x, y) => interaction.hitId(x - layout.leftWidth, y),
     subscribePanes: (listener) => subscribe(paneListeners, listener),
     paneLayout: () => model.paneLayout(),
     setPaneLayout(layout) {

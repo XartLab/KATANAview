@@ -128,6 +128,11 @@ export type ChartApi = {
   coordinateToTime(x: number): number | null
   /** 图表里 (x, y)（CSS 像素，x 相对图表左边、y 相对图表顶边）落在哪：绘图区、价格轴（哪一边、哪一格）、时间轴等。 */
   regionAt(x: number, y: number): ChartRegion
+  /**
+   * 图表里 (x, y)（坐标同 regionAt）处命中的可画层的 id（价格线给了 id 的、标签条的 ✕ 是「id:close」），宿主在右键菜单里按它认出
+   * 点的是哪条线；不在绘图区、没命中是 null。命中看的是上一帧画出来的位置。
+   */
+  hitAt(x: number, y: number): string | null
   /** 可见范围：左右边缘的逻辑序号；没有数据时 null。 */
   visibleLogicalRange(): { from: number; to: number } | null
   setVisibleLogicalRange(range: { from: number; to: number }): void

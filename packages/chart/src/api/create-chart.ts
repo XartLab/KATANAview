@@ -126,6 +126,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       return pane ? pane.price.priceAt(y) : null
     },
     regionAt: view.regionAt,
+    hitAt: view.hitAt,
     logicalToCoordinate: (logical) => time.xOf(logical),
     coordinateToLogical: (x) => time.indexAt(x),
     timeToCoordinate(target) {
