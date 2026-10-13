@@ -64,7 +64,17 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
   const filtered = useMemo(
     () => filterRows(data.rows, filter, now, localClock),
     // oxlint-disable-next-line react/exhaustive-deps
-    [data.rows, now, filter.period, filter.from, filter.to, filter.account, filter.instrument, filter.playbook],
+    [
+      data.rows,
+      now,
+      filter.period,
+      filter.from,
+      filter.to,
+      filter.account,
+      filter.source,
+      filter.instrument,
+      filter.playbook,
+    ],
   )
   const groups = useMemo(() => statsByCurrency(filtered, { clock: localClock, annualDays }), [filtered, annualDays])
   const stats = pickStats(groups, String(ctx.settings.currency ?? ''))
@@ -72,31 +82,53 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
   const unfiled = useMemo(
     () => filterRows(data.rows, { ...filter, playbook: '' }, now, localClock),
     // oxlint-disable-next-line react/exhaustive-deps
-    [data.rows, now, filter.period, filter.from, filter.to, filter.account, filter.instrument],
+    [data.rows, now, filter.period, filter.from, filter.to, filter.account, filter.source, filter.instrument],
   )
+  const sources = useMemo(() => new Map(data.accounts.map((a) => [a.id, a.source])), [data.accounts])
   const shownTrades = useMemo(
     () =>
       filterBy(
         data.trades,
-        (t) => ({ time: t.time, accountId: t.accountId, instrument: t.instrument, playbookId: t.playbookId }),
+        (t) => ({
+          time: t.time,
+          accountId: t.accountId,
+          accountSource: sources.get(t.accountId),
+          instrument: t.instrument,
+          playbookId: t.playbookId,
+        }),
         filter,
         now,
         localClock,
       ),
     // oxlint-disable-next-line react/exhaustive-deps
-    [data.trades, now, filter.period, filter.from, filter.to, filter.account, filter.instrument, filter.playbook],
+    [
+      data.trades,
+      now,
+      filter.period,
+      filter.from,
+      filter.to,
+      filter.account,
+      filter.source,
+      filter.instrument,
+      filter.playbook,
+    ],
   )
   const shownOrders = useMemo(
     () =>
       filterBy(
         data.orders,
-        (o) => ({ time: o.createdAt, accountId: o.accountId, instrument: o.instrument }),
+        (o) => ({
+          time: o.createdAt,
+          accountId: o.accountId,
+          accountSource: sources.get(o.accountId),
+          instrument: o.instrument,
+        }),
         filter,
         now,
         localClock,
       ),
     // oxlint-disable-next-line react/exhaustive-deps
-    [data.orders, now, filter.period, filter.from, filter.to, filter.account, filter.instrument],
+    [data.orders, now, filter.period, filter.from, filter.to, filter.account, filter.source, filter.instrument],
   )
 
   const page: JournalPage = isPage(ctx.settings.page) ? ctx.settings.page : 'stats'

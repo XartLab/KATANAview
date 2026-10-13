@@ -1,13 +1,13 @@
-import { NO_PLAYBOOK, PERIODS, rangeLabel, type JournalFilter } from '../../ledger/journal-filter'
+import { NO_PLAYBOOK, PERIODS, rangeLabel, SOURCE_NAMES, type JournalFilter } from '../../ledger/journal-filter'
 import { localClock } from '../../ledger/journal-clock'
-import type { Account, Playbook } from '../../ledger/types'
+import { ACCOUNT_SOURCES, type Account, type Playbook } from '../../ledger/types'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import type { PanelContext } from '../kit/types'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { playbookLabel } from './PlaybookCell'
 
-// 交易日志顶上那一行过滤（照 ATAS X Trading Journal，#232 实测）：时段、起止日期、账户、品种、剧本。
+// 交易日志顶上那一行过滤（照 ATAS X Trading Journal，#232 实测）：时段、起止日期、账户、来源（手工 / 导入 / 模拟 / 回放 / 实盘，#253）、品种、剧本。
 // 改的都是面板自己的设置，经 ctx.dispatch。时段不是「自定义」时，起止日期显示这个时段对应的日子；
 // 手动改日期就切到「自定义」，从当前显示的这两天起。
 
@@ -48,6 +48,10 @@ export function JournalFilterBar({
     filter.account,
     '（已删除的账户）',
   )
+  const sourceOptions: (readonly [string, string])[] = [
+    [ALL, '全部来源'],
+    ...ACCOUNT_SOURCES.map((source) => [source, SOURCE_NAMES[source]] as const),
+  ]
   const instrumentOptions = withCurrent(
     [[ALL, '全部品种'], ...instruments.map((ref) => [ref, instrumentCode(ref)] as const)],
     filter.instrument,
@@ -92,6 +96,13 @@ export function JournalFilterBar({
         value={filter.account || ALL}
         options={accountOptions}
         onValue={(value) => set('account', value === ALL ? '' : value)}
+      />
+      <Select
+        label="来源"
+        width={104}
+        value={filter.source || ALL}
+        options={sourceOptions}
+        onValue={(value) => set('source', value === ALL ? '' : value)}
       />
       <Select
         label="品种"

@@ -347,6 +347,7 @@ export function createLedger(deps: LedgerDeps) {
       matches: derivation.matches(),
       tradeOf: (id) => data.trades.get(id),
       specOf: (instrument) => data.instruments.get(instrument),
+      sourceOf: (id) => data.accounts.get(id)?.source ?? 'manual',
       skipAccount: (id) => (data.accounts.get(id)?.archivedAt ?? null) !== null,
     })
     journalMemo = { version, rows }

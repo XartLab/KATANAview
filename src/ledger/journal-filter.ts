@@ -1,5 +1,6 @@
 import { dayKey, daysInMonth, parseDayKey, type Clock } from './journal-clock'
 import type { JournalRow } from './journal'
+import { ACCOUNT_SOURCES, type AccountSource } from './types'
 
 // 交易日志顶上那一行过滤（#232 实测 ATAS X）：时段（全部 / 今天 / 近 7 天 / 近 30 天 / 近 3 月 / 近一年 / 自定义）、起止日期、
 // 账户、品种、剧本。时段按平仓时间算（盈亏是平仓时才落袋的），按本地日历的天切。
@@ -25,9 +26,20 @@ export type JournalFilter = {
   to: string
   /** 账户 id、品种 ref，空表示全部。 */
   account: string
+  /** 账户的来源，空表示全部：只看回放、只看实盘……（#253：历次回放交易要能筛出来复盘）。 */
+  source: '' | AccountSource
   instrument: string
   playbook: string
 }
+
+export const SOURCE_NAMES: Readonly<Record<AccountSource, string>> = {
+  manual: '手工',
+  import: '导入',
+  sim: '模拟',
+  replay: '回放',
+  live: '实盘',
+}
+export const isSource = (value: unknown): value is AccountSource => ACCOUNT_SOURCES.includes(value as AccountSource)
 
 export const isPeriod = (value: unknown): value is Period => PERIODS.some(([id]) => id === value)
 
@@ -68,7 +80,13 @@ export function periodRange(
   }
 }
 
-export type FilterKey = { time: number; accountId: string; instrument: string; playbookId?: string | null }
+export type FilterKey = {
+  time: number
+  accountId: string
+  accountSource?: AccountSource
+  instrument: string
+  playbookId?: string | null
+}
 
 /** 通用的过滤：日志行、成交、委托都用它。委托没有剧本（playbookId 不给），剧本过滤对它不起作用。 */
 export function filterBy<T>(
@@ -85,6 +103,7 @@ export function filterBy<T>(
       (from === null || key.time >= from) &&
       (to === null || key.time < to) &&
       (!filter.account || key.accountId === filter.account) &&
+      (!filter.source || key.accountSource === filter.source) &&
       (!filter.instrument || key.instrument === filter.instrument) &&
       (!filter.playbook ||
         key.playbookId === undefined ||
@@ -105,6 +124,7 @@ export const filterRows = (
     (row) => ({
       time: row.closeTime,
       accountId: row.accountId,
+      accountSource: row.accountSource,
       instrument: row.instrument,
       playbookId: row.playbookId,
     }),
