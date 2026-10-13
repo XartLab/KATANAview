@@ -14,12 +14,12 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1. Chart types（图表类型） | 26 | 15 | 7 | 4 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 19 | 242 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 16 | 16 | 9 | 23 | 0 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 16 | 17 | 8 | 23 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 17 | 7 | 5 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 35 | 23 | 26 | 6 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 35 | 24 | 26 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 13 | 4 | 8 | 0 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **764** | **128** | **84** | **432** | **119** | **1** |
+| **合计** | **764** | **128** | **86** | **431** | **118** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -683,7 +683,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 19 | Scales and lines → Lock price to bar ratio | 锁定价格/K线比例 | 有 | 设置 › 价格轴「锁定价格与 K 线比例」、比例菜单同名项：缩放时间轴时价格范围跟着伸缩，拖价格轴改被锁的比例；与自动缩放互斥 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 20 | Scales and lines → Scales placement | 坐标轴位置 | 部分 | 设置 › 价格轴「价格轴位置」右 / 左（主价格轴；新价格坐标轴在对面）；一边只有一列，没有「自动」 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 21 | Scales and lines → No overlapping labels | 标签防重叠 | 有 | 价格轴标签自动让位（render/price-labels.ts placeLabels），没有开关 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 22 | Scales and lines → Plus button | 价格轴上的 + 按钮（用来快速建警报或下单） | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 22 | Scales and lines → Plus button | 价格轴上的 + 按钮（用来快速建警报或下单） | 部分 | 回放交易的图上有：鼠标在主图上时价格轴边上、鼠标那一价的高度出现「+」，菜单可在这一价挂买入 / 卖出限价、止损单或加告警；不在回放交易时没有（建告警走右键与 Alt+A）；位置与大小没有逐像素核对：待核对 | [#162] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 23 | Scales and lines → Countdown to bar close | K线收盘倒计时 | 有 | 设置 › 来源「K 线倒计时」、价格轴「倒计时」；非时间柱写还差多少收柱 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 24 | Scales and lines → Symbol (last value label & line) | 品种现价标签/线（格式、显隐、颜色） | 部分 | 设置 › 价格轴「最新价」关/标签/线/两者、来源「现价线」；「最新价颜色」（留空跟最新一根涨跌）「最新价线型」（实线、虚线、点线）可改；不能改格式 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 25 | Scales and lines → High and low | 最高/最低价标签与线 | 有 | 设置 › 价格轴「最高 / 最低」关/标签/线/两者（可见范围） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
@@ -840,7 +840,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 68 | Context menu: time scale | 时间轴右键菜单（可开关 session breaks） | 没有 | 时间轴上右键也是图表菜单；没有时段分隔线开关 | [#161] | https://www.tradingview.com/support/solutions/43000762935/ |
 | 69 | Chart templates | 图表设置模板 | 有 | 图表工具条「模板」：保存、另存、默认、出厂、管理、导入导出（kit/templates.ts） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 70 | Watchlist (linked to chart) | 自选列表联动（点自选里的品种切换图表；有自选警报） | 有 | 自选面板跟图表选同一联动组：点行 / Enter / 上下键换图上品种；行上铃铛显示告警数 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
-| 71 | Chart trading | 图上交易（在图上建单、管理止盈止损、预览订单、拖动改单） | 等后端 | 要账户与下单（经 Execution Gateway） | [#172] | https://www.tradingview.com/features/ |
+| 71 | Chart trading | 图上交易（在图上建单、管理止盈止损、预览订单、拖动改单） | 部分 | 只对回放账户（经 Execution Gateway）：图上买卖条、「+」菜单与右键「交易」子菜单挂限价 / 止损单，委托线与持仓线带标签条（方向、类型、数量、浮动盈亏）和 ✕，拖线改价，从持仓线往外拖出止盈止损，右键线取消 / 平仓 / 反手，成交画箭头；没有券商账户与实盘；订单预览、标签条颜色字号没有逐项核对：待核对 | [#172] | https://www.tradingview.com/features/ |
 | 72 | Paper Trading | 模拟交易 | 等后端 | 要账户与下单（经 Execution Gateway） | [#172] | https://www.tradingview.com/support/solutions/43000516466-paper-trading-main-functionality/ |
 | 73 | Price alerts | 价格警报（Crossing、Crossing up、Crossing down、Greater than、Less than） | 部分 | 告警只有上穿 / 下穿（kit/alerts.ts CONDITIONS）；缺 Crossing、Greater than、Less than | [#162] | https://www.tradingview.com/support/solutions/43000763313-how-to-use-price-alerts/ |
 | 74 | Technical alerts | 技术警报（再加 Entering / Exiting / Inside / Outside channel、Moving up / down、Moving up % / down %） | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
@@ -877,7 +877,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 9 | Bar Replay: Jump to real-time | 回到实时 | 有 | 控制条「跳回实时」，不留会话；追上现在自动停 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 10 | Bar Replay: Continue / session memory | 续播（保存品种、周期、最后一根、回放状态；不保存图表类型和样式） | 有 | 退出（X）时会话存进工作区（随工作区存档），再按回放按钮时控制条有「继续」：品种、周期、回放时刻、速度回到当时（全部图表时每张参与的图的品种与周期也都回到当时），暂停着 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 11 | Bar Replay: current chart / All charts | 单图/全部图回放（多图按时间同步；大周期等小周期） | 有 | 控制条「单图 / 全部图表」：单图只有发起的图走；全部图表时各图同步，市场深度、磁带、热力图也跟着走 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 12 | Bar Replay: replay trading | 回放中交易（订单按实时数据执行（Paper Trading 与券商）） | 部分 | 「回放交易」面板与「下单面板」：开始前设初始资金、币种（品种的计价币，没有汇率换算）、佣金；市价、限价、止损、止损限价，数量默认 1（外汇 1000）；成交进台账的回放账户；面板五页（概览、绩效、交易分析、风险比率、交易列表），绩效和交易列表能导出；结束或跳回实时弹出结果，可删这次记录、在交易日志里打开；退出回放留着账户和挂单，下次继续。没有图上的订单线、持仓线、成交箭头和图上 Buy/Sell（等 #253 第二步）；各页放哪些指标、默认资金、滑点做法 TradingView 帮助中心没写：待核对 | [#172] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 12 | Bar Replay: replay trading | 回放中交易（订单按实时数据执行（Paper Trading 与券商）） | 部分 | 「回放交易」面板与「下单面板」：开始前设初始资金、币种（品种的计价币，没有汇率换算）、佣金；市价、限价、止损、止损限价，数量默认 1（外汇 1000）；成交进台账的回放账户；面板五页（概览、绩效、交易分析、风险比率、交易列表），绩效和交易列表能导出；结束或跳回实时弹出结果，可删这次记录、在交易日志里打开；退出回放留着账户和挂单，下次继续。图上的订单线、持仓线、成交箭头、买卖条和「+」菜单见「图上交易」一行；各页放哪些指标、默认资金、滑点做法 TradingView 帮助中心没写：待核对 | [#172] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 13 | Bar Replay: unsupported chart types | 不支持的类型（Renko、Kagi、PnF、Range、Line break、Volume footprint、TPO、价差图、tick 周期） | 有 | 我们有的 Renko、Range、足迹、TPO 不能进回放，按钮置灰并写原因；Kagi、PnF、Line break、价差图、tick 周期我们没有 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 14 | Bar Replay: indicators recalc | 指标随回放重算（Regression trend 和 FRVP 在回放中不可用） | 有 | 指标按回放出来的柱照常算 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 15 | Seasonals | 季节性视图（把多年走势叠在一起看） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000745201/ |
