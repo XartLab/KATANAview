@@ -20,14 +20,14 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
 | 7. Trading（交易） | 94 | 2 | 13 | 0 | 79 | 0 |
-| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 12 | 19 | 7 | 5 | 0 |
+| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 12 | 21 | 7 | 3 | 0 |
 | 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
 | 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 10 | 17 | 22 | 4 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **981** | **167** | **168** | **438** | **208** | **0** |
+| **合计** | **981** | **167** | **170** | **438** | **206** | **0** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -813,14 +813,14 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 ## 7. Trading（交易）
 
-下单只走唯一的 Execution Gateway 与全局交易锁（决策记录 0016）：Gateway 和回放场所已经有（回放账户、回放到的真实逐笔成交、市价 / 限价 / 止损 / 止损限价、部分成交、括号单、佣金、滑点），顶栏有交易锁和待确认订单入口，Agent 只能提交待确认订单；但**界面上还没有下单入口**，没有券商账户，没有实盘。其余口径同前：自己存的交易台账（手工补录、导入 CSV，决策记录 0014）：目录「表格」组的账户、仓位、订单、交易四张表读它，只记已经发生的事，SL/TP、平仓、撤单的按钮仍是置灰的入口（#253 接上）。其余已有的入口：图上右键「交易」子菜单（买入 / 卖出限价、止损，全部置灰「未连接交易账户」）；图表工具条「交易面板」（只显示「连接您的交易账户」）、「DOM Trader」；图表设置「交易」页（数量、交易面板、DOM Trader，`orderQty`、`domTrader` 没人读）；连接窗「添加交易账户…」置灰；目录里下单面板、交易日志、风险管理、复制交易是「未实装」卡。
+下单只走唯一的 Execution Gateway 与全局交易锁（决策记录 0016）：Gateway 和回放场所已经有（回放账户、回放到的真实逐笔成交、市价 / 限价 / 止损 / 止损限价、部分成交、括号单、佣金、滑点），顶栏有交易锁和待确认订单入口，Agent 只能提交待确认订单；界面上有了回放交易的下单入口（目录「终端 › 下单面板」和「量化 › 回放交易」面板，#253），但只对回放账户；没有券商账户，没有实盘，图上的下单入口等 #253 的第二步。其余口径同前：自己存的交易台账（手工补录、导入 CSV，决策记录 0014）：目录「表格」组的账户、仓位、订单、交易四张表读它，只记已经发生的事，SL/TP、平仓、撤单的按钮仍是置灰的入口（#253 接上）。其余已有的入口：图上右键「交易」子菜单（买入 / 卖出限价、止损，全部置灰「未连接交易账户」）；图表工具条「交易面板」（只显示「连接您的交易账户」）、「DOM Trader」；图表设置「交易」页（数量、交易面板、DOM Trader，`orderQty`、`domTrader` 没人读）；连接窗「添加交易账户…」置灰；目录里下单面板、交易日志、风险管理、复制交易是「未实装」卡。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Market order | 市价单 | 部分 | Gateway 能下市价单（回放账户、回放到的真实逐笔成交，决策记录 0016）；界面上没有下单入口，Agent 只能提交待确认订单，人在顶栏接受 | [#172] | [KB-tpclass] |
-| 2 | Limit order | 限价单 | 部分 | Gateway 能下限价单（挂着等价格穿过，或可立即成交时当 taker）；图上右键「交易 › 买入 / 卖出限价…」仍置灰，只有回放账户 | [#172] | [KB-tpclass] |
-| 3 | Stop order | 止损单 | 部分 | Gateway 能下止损单（触发后变市价单）；图上右键入口仍置灰，只有回放账户 | [#172] | [KB-tfchart] |
-| 4 | Stop Limit order (Stop Mode) | 止损限价单（Stop Mode Stop / Stop Limit；Slippage） | 部分 | Gateway 能下止损限价单（触发后变限价单）、市价与止损有滑点（账户设跳数）；没有界面入口，只有回放账户 | [#172] | [KB-tradeset]; [KB-domset] |
+| 1 | Market order | 市价单 | 部分 | Gateway 能下市价单（回放账户、回放到的真实逐笔成交，决策记录 0016）；下单面板能下市价单（只有回放账户）；Agent 只能提交待确认订单，人在顶栏接受 | [#172] | [KB-tpclass] |
+| 2 | Limit order | 限价单 | 部分 | Gateway 能下限价单（挂着等价格穿过，或可立即成交时当 taker）；下单面板能下限价单；图上右键「交易 › 买入 / 卖出限价…」仍置灰，只有回放账户 | [#172] | [KB-tpclass] |
+| 3 | Stop order | 止损单 | 部分 | 下单面板能下止损单（触发后变市价单）；图上右键入口仍置灰，只有回放账户 | [#172] | [KB-tfchart] |
+| 4 | Stop Limit order (Stop Mode) | 止损限价单（Stop Mode Stop / Stop Limit；Slippage） | 部分 | Gateway 能下止损限价单（触发后变限价单）、市价与止损有滑点（回放交易面板里设跳数）；下单面板能下止损限价单，只有回放账户 | [#172] | [KB-tradeset]; [KB-domset] |
 | 5 | Conditional order | 条件单（Stop Price / Limit Price） | 等后端 | 要下单通道 | [#172] | [KB-domtp] |
 | 6 | OCO | 二选一单（客户端或服务端维持） | 部分 | 括号单里止盈止损二选一（一边成交另一边撤），做在回放场所里；没有任意两张单的 OCO，没有界面入口 | [#172] | [KB-tfchart]; [KB-tpclass] |
 | 7 | TIF: Day | 当日有效 | 等后端 | 要下单通道 | [#172] | [KB-tpclass] |
@@ -925,13 +925,13 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 5 | Pause / fast-forward / slow down | 暂停与快慢 | 有 | 回放控制条：播放 / 暂停、前进一根、随时换速度与回放周期 | — | [ATAS-replay] |
 | 6 | Up to 20 instruments simultaneously | 多品种同步 | 有 | 回放整个模拟市场，所有品种同一时钟走，不限个数；范围选「全部图表」时各图同步 | — | [ATAS-replay] |
 | 7 | Any footprint / non-standard timeframes / indicators / heatmaps in replay | 全分析工具可用 | 部分 | 图表（含非时间柱里能回放的、指标）；范围「全部图表」时市场深度、磁带、热力图也跟回放时刻走；足迹、TPO、Renko、Range 图型不支持回放（照 TradingView）；回放时图表不显示 K 线倒计时 | [#163] | [ATAS-replay] |
-| 8 | Replay Account + statistics | 回放账户（回放交易进统计；T 键开 Chart Trader） | 等后端 | 要下单通道与账户 | [#172] | [ATAS-replay-blog] |
+| 8 | Replay Account + statistics | 回放账户（回放交易进统计；T 键开 Chart Trader） | 部分 | 「回放交易」面板：开始回放前设初始资金、佣金，每次回放交易在台账里建一个「回放」账户；成交进交易日志，面板里有概览、绩效、交易分析、风险比率、交易列表五页，统计与交易日志同一套算法。没有 T 键的 Chart Trader（图上下单等 #253 第二步） | [#172] | [ATAS-replay-blog] |
 | 9 | Reimagined Replay (compact control strip) | 紧凑控制条（可放屏幕任意处，Classic 8.0.15） | 部分 | 控制条在发起回放那张图的底部（照 TradingView），不能浮动、不能放到别处 | [#163] | [CL-15] |
 | 10 | Module picker (Chart / Smart DOM / Smart Tape / Heatmap) | 首次选模块（再选品种） | 没有 | 建议不做：范围选「全部图表」时所有面板一起跟着走，不用先选模块 | [#171] | [CL-15] |
 | 11 | Playback modes Bar / Period / Date | 步进模式 | 部分 | 只有按日期时刻起播（Date）；没有按柱、按时段步进 | [#172] | [CL-15] |
 | 12 | Progress bar navigation | 进度条 | 部分 | 有进度条（起点到现在），只显示，不能拖动跳转 | [#172] | [CL-15] |
 | 13 | Replay in ATAS X (standard view) | X 中回放（8.0.15） | 有 | 回放就在主界面里，面板照常布局 | — | [CL-15] |
-| 14 | Cross-trading in replay | 回放交叉交易（8.0.15） | 等后端 | 要下单通道 | [#172] | [CL-15] |
+| 14 | Cross-trading in replay | 回放交叉交易（8.0.15） | 部分 | 回放里能下单了（下单面板、回放交易面板），但一个回放账户只交易发起回放那张图的品种；ATAS 的 cross-trading 具体指什么：待核对 | [#172] | [CL-15] |
 | 15 | Open Interest streaming in replay | 回放 OI 流（8.0.15） | 等后端 | 要持仓量历史序列 | [#173] | [CL-15] |
 | 16 | Historical status in chart header | 标题历史状态（8.0.15） | 有 | 图表状态区写「回放 · 暂停 / ×速度」，指上去看回放时刻 UTC，跟随回放的每张图都有 | — | [CL-15] |
 | 17 | Connection settings locked during replay | 回放锁连接（8.0.15；8.0.14 回放中禁换品种） | 没有 | 建议不做：回放源独立于实时连接，回放中换品种、开关连接都不影响回放 | [#171] | [CL-15]; [CL-14] |
