@@ -273,7 +273,7 @@ export function intervalSettings(interval: Interval): [string, string | number][
       ['timeframe', interval.id],
     ]
   const out: [string, string | number][] = [['barSize', interval.size]]
-  if (interval.kind === 'reversal' || interval.kind === 'pnf') out.push([VALUE_KEY[interval.kind], interval.value])
+  if (isPair(interval.kind)) out.push([VALUE_KEY[interval.kind], (interval as { value: number }).value])
   out.push(['barType', interval.kind])
   return out
 }

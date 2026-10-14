@@ -405,6 +405,13 @@ describe('选一个周期', () => {
       ['pnfReversal', 3],
       ['barType', 'pnf'],
     ])
+    const linebreak: PanelAction[] = []
+    chooseInterval(dispatchTo(linebreak), { kind: 'linebreak', size: 3, value: 1 })
+    expect(sets(linebreak)).toEqual([
+      ['barSize', 3],
+      ['lineBreakMinutes', 1],
+      ['barType', 'linebreak'],
+    ])
   })
 })
 
