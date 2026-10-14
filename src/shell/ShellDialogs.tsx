@@ -14,6 +14,7 @@ import { findWidget } from '../workspace/model'
 import { specFor } from '../panels/registry'
 import type { AgentPref } from '../connections/agents'
 import { AgentConnections } from './AgentConnections'
+import { AgentPermissions } from './AgentPermissions'
 import { AlertDialog } from './AlertDialog'
 import { SoundDialog } from './SoundDialog'
 import { SymbolSearch } from './SymbolSearch'
@@ -62,6 +63,7 @@ export function ShellDialogs({
         onToggle={(id, on) => controller.setConnection(id, on)}
         agent={agent}
         onAgent={(next) => controller.setAgent(next)}
+        controller={controller}
       />
       <SymbolSearch
         dialog={instruments}
@@ -125,6 +127,7 @@ function ConnectionsDialog({
   onToggle,
   agent,
   onAgent,
+  controller,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -132,6 +135,7 @@ function ConnectionsDialog({
   onToggle: (id: string, on: boolean) => void
   agent: AgentPref
   onAgent: (next: AgentPref) => void
+  controller: ConsoleController
 }) {
   const count = connections.length + (agent.connected ? 1 : 0)
   return (
@@ -141,7 +145,7 @@ function ConnectionsDialog({
       title="连接"
       meta={`${count} 个已连接`}
       description="管理行情数据源、对话里的 Agent 与交易账户连接。"
-      width={640}
+      width={720}
       footer={
         <Button disabled title="交易账户要先接 Execution Gateway 与全局交易锁">
           添加交易账户…
@@ -182,6 +186,7 @@ function ConnectionsDialog({
           })}
         </div>
         <AgentConnections agent={agent} open={open} onChange={onAgent} />
+        <AgentPermissions controller={controller} />
         <p className="k-help">
           Agent 的话只是建议，不能下单。交易账户还没有接：下单必须先经过唯一的 Execution Gateway 与全局交易锁。
         </p>

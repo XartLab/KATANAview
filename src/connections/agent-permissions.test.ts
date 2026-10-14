@@ -6,6 +6,8 @@ import {
   decide,
   decodeAgentPermissions,
   DEFAULT_LEVELS,
+  firstOpenLevel,
+  levelBlockedReason,
   newGrant,
   normalizeLevels,
   PRESETS,
@@ -37,6 +39,16 @@ describe('档位', () => {
     expect(clampLevel('state', 'ask')).toBe('deny')
     expect(clampLevel('tradeRead', 'ask')).toBe('deny')
     expect(clampLevel('panels', 'whatever')).toBe('deny')
+  })
+
+  it('灰掉的档位写明原因，能选的没有；一键开启先问、读才直接允许', () => {
+    for (const resource of RESOURCES)
+      for (const level of ['deny', 'ask', 'allow'] as const)
+        expect(levelBlockedReason(resource, level) === null).toBe(RESOURCE_INFO[resource].levels.includes(level))
+    expect(levelBlockedReason('orders', 'allow')).toContain('0006')
+    expect(levelBlockedReason('ledgerWrite', 'allow')).toContain('0014')
+    expect(levelBlockedReason('state', 'ask')).toContain('等人确认')
+    expect(RESOURCES.map(firstOpenLevel)).toEqual(['allow', 'allow', 'ask', 'ask', 'ask', 'ask'])
   })
 
   it('strictest：拒绝 > 先问 > 允许', () => {

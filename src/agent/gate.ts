@@ -105,7 +105,16 @@ export function createGate(controller: ConsoleController) {
       const decision = decide(grant, { resources: [resource], ...target })
       if (decision.level === 'deny') {
         const message = deniedMessage(decision, identity.name)
-        record({ denied: true, op: name, action: { type: name } }, { ok: false, message })
+        record(
+          {
+            denied: true,
+            op: name,
+            action: { type: name },
+            resource: decision.resource,
+            reason: decision.reason || 'resource',
+          },
+          { ok: false, message },
+        )
         if (!writeSpec) throw new AgentDenied(message)
         return { ok: false, code: 'denied', message } satisfies Refused
       }
@@ -133,7 +142,10 @@ export function createGate(controller: ConsoleController) {
             },
           })
           if (!submitted.ok) {
-            record({ denied: true, op: name, action: { type: name } }, { ok: false, message: submitted.message })
+            record(
+              { denied: true, op: name, action: { type: name }, resource, reason: 'queue-full' },
+              { ok: false, message: submitted.message },
+            )
             return { ok: false, code: 'queue-full', message: submitted.message } satisfies Refused
           }
           record({ queued: true, op: name, id: submitted.id, action: { type: name } }, { ok: true })

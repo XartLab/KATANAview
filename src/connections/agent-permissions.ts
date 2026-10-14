@@ -158,6 +158,18 @@ export const PRESETS: readonly { id: string; name: string; note: string; levels:
 export const presetOf = (levels: Levels): string | null =>
   PRESETS.find((preset) => RESOURCES.every((resource) => preset.levels[resource] === levels[resource]))?.id ?? null
 
+/** 设置里灰掉的档位为什么选不了（能选返回 null）。 */
+export function levelBlockedReason(resource: Resource, level: Level): string | null {
+  if (RESOURCE_INFO[resource].levels.includes(level)) return null
+  if (level === 'ask') return '读是立刻返回数据的，没法停下来等人确认；只能允许或拒绝'
+  if (resource === 'orders') return '下单必须经人确认（决策记录 0006），不提供「允许」'
+  return '台账补录必须经人确认（决策记录 0014），不提供「允许」'
+}
+
+/** 「开启」缺的那项时设成哪一档：能先问的先问（人在回路里），否则允许。 */
+export const firstOpenLevel = (resource: Resource): Level =>
+  RESOURCE_INFO[resource].levels.find((level) => level !== 'deny') ?? 'deny'
+
 /**
  * 把一个档位压到这项资源能选的范围里：不合法的只往更严的一边压，绝不放宽。
  * 例：订单写了 allow 压到先问；读写了 ask（读没有先问）压到拒绝；不认识的是拒绝。
@@ -224,7 +236,9 @@ export type CallTarget = {
   crossWorkspace?: boolean
 }
 
-export type Decision = { level: Level; resource: Resource | null; reason: string }
+/** 被拒的原因：缺这项资源的权限 / 目标不在范围里 / 跨工作区的改动而范围不是全部。 */
+export type DeniedReason = 'resource' | 'scope' | 'cross'
+export type Decision = { level: Level; resource: Resource | null; reason: DeniedReason | '' }
 
 /**
  * 判一次调用。grant 是 undefined（没登记、被删了）时按默认档。
