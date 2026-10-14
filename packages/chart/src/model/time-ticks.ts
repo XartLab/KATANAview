@@ -1,6 +1,8 @@
 // 时间轴刻度照 TradingView：每根 K 线按它跨过的时间边界打分（年 > 月 > 日 > 整点 > 分钟 > 秒），
 // 从分高的开始放，离已放的太近就跳过，所以缩小时只剩月、年。挑选见 TimeMarks。
 
+import { DEFAULT_TIME_FORMAT, type DateFormat, type HourFormat, type TimeFormat } from './types'
+
 export type TimeZoneMode = 'local' | 'utc'
 
 type Parts = { year: number; month: number; day: number; hour: number; minute: number; second: number; weekday: number }
@@ -68,13 +70,22 @@ export function timeWeight(previous: number | null, time: number, zone: TimeZone
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
-function label(weight: number, time: number, zone: TimeZoneMode): string {
+/**
+ * 时刻的写法：24 小时是 14:30（带秒 14:30:05）；12 小时是 2:30 PM（带秒 2:30:05 PM），0 点写 12:xx AM、中午写 12:xx PM。
+ * 12 小时制的写法照 TradingView 的 Time hours format（AM / PM 写在后面，小时不补零）。
+ */
+export function formatTimeOfDay(hour: number, minute: number, second: number | null, hours: HourFormat): string {
+  const tail = second === null ? '' : `:${pad(second)}`
+  if (hours === '24') return `${pad(hour)}:${pad(minute)}${tail}`
+  return `${hour % 12 === 0 ? 12 : hour % 12}:${pad(minute)}${tail} ${hour < 12 ? 'AM' : 'PM'}`
+}
+
+function label(weight: number, time: number, zone: TimeZoneMode, hours: HourFormat): string {
   const p = parts(time, zone)
   if (weight >= Weight.Year) return String(p.year)
   if (weight >= Weight.Month) return `${p.month + 1}月`
   if (weight >= Weight.Day) return `${p.day}日`
-  if (weight >= Weight.Minute) return `${pad(p.hour)}:${pad(p.minute)}`
-  return `${pad(p.hour)}:${pad(p.minute)}:${pad(p.second)}`
+  return formatTimeOfDay(p.hour, p.minute, weight >= Weight.Minute ? null : p.second, hours)
 }
 
 export type TimeTick = { index: number; time: number; label: string }
@@ -87,10 +98,13 @@ export type TimeTick = { index: number; time: number; label: string }
 export class TimeMarks {
   private times: number[] = []
   private zone: TimeZoneMode = 'local'
+  private hours: HourFormat = '24'
   private weights = new Uint8Array(0)
   private picked: { distance: number; indices: Int32Array } | null = null
 
-  sync(bars: readonly { time: number }[], zone: TimeZoneMode) {
+  /** hours：时刻刻度写 24 小时还是 12 小时（只改标签，刻度的挑选不受影响）。 */
+  sync(bars: readonly { time: number }[], zone: TimeZoneMode, hours: HourFormat = '24') {
+    this.hours = hours
     const known = this.times.length
     const appended =
       zone === this.zone &&
@@ -120,7 +134,11 @@ export class TimeMarks {
     const out: TimeTick[] = []
     for (let k = lowerBound(indices, from); k < indices.length && indices[k] <= to; k++) {
       const index = indices[k]
-      out.push({ index, time: this.times[index], label: label(this.weights[index], this.times[index], this.zone) })
+      out.push({
+        index,
+        time: this.times[index],
+        label: label(this.weights[index], this.times[index], this.zone, this.hours),
+      })
     }
     return out
   }
@@ -160,18 +178,49 @@ const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '�
 /** 一根柱的时间拆成两截：日期（日期 + 星期）和时刻（时:分，或带秒）；日线及以上没有时刻。 */
 export type BarTimeParts = { date: string; clock: string | null }
 
-function crosshairTimeParts(time: number, zone: TimeZoneMode, daily: boolean, seconds: boolean): BarTimeParts {
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** 日期按选的格式写（不带星期）。dMonY 的月份是英文缩写、年份两位（15 Oct '26）。 */
+export function formatDate(year: number, month: number, day: number, format: DateFormat): string {
+  switch (format) {
+    case 'dmy':
+      return `${pad(day)}/${pad(month + 1)}/${year}`
+    case 'mdy':
+      return `${pad(month + 1)}/${pad(day)}/${year}`
+    case 'cn':
+      return `${year}年${month + 1}月${day}日`
+    case 'dMonY':
+      return `${day} ${MONTHS[month]} '${pad(year % 100)}`
+    default:
+      return `${year}-${pad(month + 1)}-${pad(day)}`
+  }
+}
+
+function crosshairTimeParts(
+  time: number,
+  zone: TimeZoneMode,
+  daily: boolean,
+  seconds: boolean,
+  format: TimeFormat,
+): BarTimeParts {
   const p = parts(time, zone)
-  const date = `${p.year}-${pad(p.month + 1)}-${pad(p.day)} ${WEEKDAYS[p.weekday]}`
+  const day = formatDate(p.year, p.month, p.day, format.dateFormat)
+  const date = format.weekday ? `${day} ${WEEKDAYS[p.weekday]}` : day
   if (daily) return { date, clock: null }
-  return { date, clock: `${pad(p.hour)}:${pad(p.minute)}${seconds ? `:${pad(p.second)}` : ''}` }
+  return { date, clock: formatTimeOfDay(p.hour, p.minute, seconds ? p.second : null, format.hours) }
 }
 
 const joinParts = ({ date, clock }: BarTimeParts) => (clock === null ? date : `${date} ${clock}`)
 
-/** 十字线下的完整时间；daily = 日线及以上只写日期。 */
-export function formatCrosshairTime(time: number, zone: TimeZoneMode, daily: boolean, seconds = false): string {
-  return joinParts(crosshairTimeParts(time, zone, daily, seconds))
+/** 十字线下的完整时间；daily = 日线及以上只写日期。format 省略时用默认写法（2026-10-15 周四 14:30）。 */
+export function formatCrosshairTime(
+  time: number,
+  zone: TimeZoneMode,
+  daily: boolean,
+  seconds = false,
+  format: TimeFormat = DEFAULT_TIME_FORMAT,
+): string {
+  return joinParts(crosshairTimeParts(time, zone, daily, seconds, format))
 }
 
 /**
@@ -181,7 +230,7 @@ export function formatCrosshairTime(time: number, zone: TimeZoneMode, daily: boo
  */
 export function barTimeParts(
   time: number,
-  options: { timeZone: TimeZoneMode; intervalMs: number | null },
+  options: { timeZone: TimeZoneMode; intervalMs: number | null; timeFormat?: TimeFormat },
 ): BarTimeParts {
   const { timeZone, intervalMs } = options
   return crosshairTimeParts(
@@ -189,11 +238,15 @@ export function barTimeParts(
     timeZone,
     intervalMs !== null && intervalMs >= 86_400_000,
     intervalMs === null || intervalMs < 60_000,
+    options.timeFormat ?? DEFAULT_TIME_FORMAT,
   )
 }
 
 /** 一根 K 线的时间写成一行，就是 barTimeParts 的两截接起来，跟十字线下面的时间标签一字不差。 */
-export function formatBarTime(time: number, options: { timeZone: TimeZoneMode; intervalMs: number | null }): string {
+export function formatBarTime(
+  time: number,
+  options: { timeZone: TimeZoneMode; intervalMs: number | null; timeFormat?: TimeFormat },
+): string {
   return joinParts(barTimeParts(time, options))
 }
 
