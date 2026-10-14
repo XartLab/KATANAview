@@ -12,19 +12,30 @@ import {
   MAX_SIZE,
   MIN_SIZE,
   barInterval,
+  defaultValue,
   intervalKey,
   intervalLabel,
+  isPair,
+  maxValue,
   presetsOf,
   type BarKind,
 } from './timeframes'
 
 // 添加自定义周期：照 TradingView 的 Add custom interval 对话框（2026-10-10 读自 tradingview.com，#221 补记）——
 // 一个类型下拉加一个数字，按钮「取消」「添加」；加进来的周期出现在周期面板对应的节里。
-// 时间柱的自定义周期（例如 7 分钟）要从小周期合成，不在这里（#225）。Reversal 有两个数（Probe 和回撤 Value），多一个数字框。
+// 时间柱的自定义周期（例如 7 分钟）要从小周期合成，不在这里（#225）。Reversal 有两个数（Probe 和回撤 Value），P&F 也有两个（格子和反转格数），多一个数字框。
+// 第一个数的名字随类型走：Line break 的线数、Kagi 的反转量、P&F 的格子。
 // 加完不自动切过去：到周期面板里点它。
 
 const KINDS = BAR_KINDS.map((kind) => [kind, labelOf(BAR_TYPES, kind)] as const)
-const defaultValue = (kind: BarKind) => (kind === 'reversal' ? REVERSAL_VALUE : null)
+/** 第一个数的名字 / 第二个数的名字（没有第二个数是 null）。 */
+const FIELD_LABELS: Partial<Record<BarKind, readonly [string, string | null]>> = {
+  reversal: ['Probe', '回撤 Value'],
+  linebreak: ['线数', '时间柱（分钟）'],
+  kagi: ['反转量', null],
+  pnf: ['格子', '反转格数'],
+}
+const labelsOf = (kind: BarKind): readonly [string, string | null] => FIELD_LABELS[kind] ?? ['大小', null]
 
 export function CustomIntervalDialog({ open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
   const host = usePanelHost()
@@ -47,7 +58,8 @@ export function CustomIntervalDialog({ open, onClose }: { ctx: PanelContext; ope
     }
   }
 
-  const interval = barInterval(kind, size, kind === 'reversal' ? value : undefined)
+  const interval = barInterval(kind, size, isPair(kind) ? value : undefined)
+  const [sizeLabel, valueLabel] = labelsOf(kind)
   const wholeOnly = kind !== 'volume' && kind !== 'delta'
   const problem = !interval
     ? `${labelOf(BAR_TYPES, kind)} 的大小要 ${MIN_SIZE}–${MAX_SIZE.toLocaleString('en-US')} 的${wholeOnly ? '整数' : '数'}`
@@ -109,15 +121,15 @@ export function CustomIntervalDialog({ open, onClose }: { ctx: PanelContext; ope
               const nextKind = next as BarKind
               setKind(nextKind)
               setSize(BAR_SIZES[nextKind])
-              setValue(defaultValue(nextKind) ?? REVERSAL_VALUE)
+              setValue(isPair(nextKind) ? defaultValue(nextKind) : REVERSAL_VALUE)
               setTouched(false)
             }}
           />
         </div>
         <div className="kc-tf-form-row">
-          <span className="kc-tf-form-label">{kind === 'reversal' ? 'Probe' : '大小'}</span>
+          <span className="kc-tf-form-label">{sizeLabel}</span>
           <NumberInput
-            label={kind === 'reversal' ? 'Probe' : '大小'}
+            label={sizeLabel}
             value={size}
             min={MIN_SIZE}
             max={MAX_SIZE}
@@ -129,14 +141,14 @@ export function CustomIntervalDialog({ open, onClose }: { ctx: PanelContext; ope
             }}
           />
         </div>
-        {kind === 'reversal' && (
+        {valueLabel && (
           <div className="kc-tf-form-row">
-            <span className="kc-tf-form-label">回撤 Value</span>
+            <span className="kc-tf-form-label">{valueLabel}</span>
             <NumberInput
-              label="回撤 Value"
+              label={valueLabel}
               value={value}
               min={MIN_SIZE}
-              max={MAX_SIZE}
+              max={isPair(kind) ? maxValue(kind) : MAX_SIZE}
               width={96}
               invalid={!interval}
               onValue={(next) => {

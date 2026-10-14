@@ -37,12 +37,15 @@ const STEP_CHOICES = [
   'D',
 ].map((id) => frameMs(id)!)
 
-/** 这张图不能回放的原因（照 TradingView 的不支持清单，我们有的：Range、Renko、足迹、TPO）；能回放是 null。 */
+/** 这张图不能回放的原因（照 TradingView 的不支持清单，我们有的：Range、Renko、Line break、Kagi、P&F、足迹、TPO）；能回放是 null。 */
 export function replayBlocker(settings: Settings): string | null {
   if (settings.chartType === 'footprint') return 'Footprint 图型不支持回放'
   if (settings.chartType === 'tpo') return 'TPO 图型不支持回放'
   if (settings.barType === 'range') return 'Range 柱不支持回放'
   if (settings.barType === 'renko') return 'Renko 柱不支持回放'
+  if (settings.barType === 'linebreak') return 'Line break 柱不支持回放'
+  if (settings.barType === 'kagi') return 'Kagi 柱不支持回放'
+  if (settings.barType === 'pnf') return 'P&F 柱不支持回放'
   return null
 }
 

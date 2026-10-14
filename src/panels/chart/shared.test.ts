@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test'
+import type { PanelAction, PanelContext } from '../kit/types'
 import {
+  barRule,
   chartRule,
+  chooseChartType,
+  effectiveChartType,
   crosshairOptions,
   footprintOptions,
   orderFlowOptions,
@@ -11,6 +15,63 @@ import {
 } from './shared'
 
 const layer = (ref: string) => ({ id: ref, ref, hidden: false })
+
+describe('价格型柱（Line break、Kagi、P&F）', () => {
+  it('设置换成建柱规则：大小是线数 / 反转量 / 格子，P&F 的反转格数住在 pnfReversal', () => {
+    expect(barRule({ barType: 'linebreak', barSize: 3, lineBreakMinutes: 15 })).toEqual({
+      type: 'lineBreak',
+      lines: 3,
+      ms: 15 * 60_000,
+    })
+    // 分钟数没填用默认 5，超过一天夹回一天。
+    expect(barRule({ barType: 'linebreak', barSize: 3 })).toMatchObject({ ms: 5 * 60_000 })
+    expect(barRule({ barType: 'linebreak', barSize: 3, lineBreakMinutes: 99999 })).toMatchObject({ ms: 1440 * 60_000 })
+    expect(barRule({ barType: 'kagi', barSize: 1000 })).toEqual({ type: 'kagi', ticks: 1000 })
+    expect(barRule({ barType: 'pnf', barSize: 500, pnfReversal: 3, reversalValue: 99 })).toEqual({
+      type: 'pointFigure',
+      ticks: 500,
+      reversal: 3,
+    })
+    // 反转格数没填用默认 3，不会是 0。
+    expect(barRule({ barType: 'pnf', barSize: 500 })).toMatchObject({ reversal: 3 })
+    expect(chartRule({ barType: 'kagi', barSize: 1000, chartType: 'candles' }, [])).toEqual({
+      type: 'kagi',
+      ticks: 1000,
+    })
+  })
+
+  it('图型跟着柱类型走；Order Flow 一笔一根，不管柱类型', () => {
+    expect(effectiveChartType({ barType: 'linebreak', chartType: 'candles' })).toBe('lineBreak')
+    expect(effectiveChartType({ barType: 'kagi', chartType: 'candles' })).toBe('kagi')
+    expect(effectiveChartType({ barType: 'pnf', chartType: 'footprint' })).toBe('pointFigure')
+    expect(effectiveChartType({ barType: 'renko', chartType: 'hollow' })).toBe('hollow')
+    expect(effectiveChartType({ barType: 'time', chartType: 'candles' })).toBe('candles')
+    expect(effectiveChartType({ barType: 'kagi', chartType: 'orderFlow' })).toBe('orderFlow')
+  })
+
+  it('在图型菜单里选一个图型，就离开价格型柱、回到时间柱', () => {
+    const actions: PanelAction[] = []
+    const ctx = {
+      settings: { barType: 'kagi', chartType: 'candles', timeframe: 'M5' },
+      dispatch: (action: PanelAction) => (actions.push(action), { ok: true }),
+    } as unknown as PanelContext
+    chooseChartType(ctx, 'line')
+    expect(actions).toEqual([
+      { type: 'set', key: 'barType', value: 'time' },
+      { type: 'set', key: 'chartType', value: 'line' },
+    ])
+    // Renko 这类自己不带图型的非时间柱不动。
+    const renko: PanelAction[] = []
+    chooseChartType(
+      {
+        settings: { barType: 'renko', chartType: 'candles' },
+        dispatch: (action: PanelAction) => (renko.push(action), { ok: true }),
+      } as unknown as PanelContext,
+      'line',
+    )
+    expect(renko).toEqual([{ type: 'set', key: 'chartType', value: 'line' }])
+  })
+})
 
 describe('图表什么时候从逐笔建柱', () => {
   it('足迹图型、或图上有集群统计（隐藏了也算）时，时间柱也从逐笔建，只到日线', () => {

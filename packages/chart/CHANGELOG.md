@@ -11,12 +11,18 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Line break, Kagi and Point & figure charts.** `tradeBars` accepts three more rules, `{ type: 'lineBreak', lines, ms }`,
+  `{ type: 'kagi', ticks }` and `{ type: 'pointFigure', ticks, reversal }`, which build the price-only bars of
+  TradingView from the trade prints (Kagi and Point & figure use every print's price as the close; Line break uses the
+  close of each `ms`-long time bar, with the unfinished bar drawn as a projected line). The new series types `lineBreak`, `kagi` and
+  `pointFigure` draw them: Line break as adjoining blocks, Kagi as vertical lines joined by horizontal ones (thick yang and
+  thin yin segments, switching where price breaks the previous shoulder or waist), Point & figure as columns of X and O, one letter per box. A Point & figure bar carries its
+  box height in the new optional `Bar.box`, and a Kagi bar carries `yang` and `turn`. Like every trade-built bar they break at each UTC day.
 - **Previous close, session breaks, time formats and a named last-price label.** New options `prevClose` (a dashed
   line and an axis tag titled "昨收", cut at UTC midnight), `sessionBreaks` (vertical lines at each UTC day boundary
   on intraday charts, in every pane), `timeFormat` (date format, weekday, 12 or 24 hours, used by the crosshair,
   the data window and the axis ticks), and `lastPrice.format` and `lastPrice.name` for the last-price label.
   `previousDayClose` and `dayBreakIndices` are exported for hosts that want the same numbers.
-
 - **Fill arrows.** `chart.setFillMarkers(markers)` draws TradingView-style execution marks: an upward arrow
   below the fill price for a buy and a downward arrow above it for a sell, with a short text beside it such as
   the quantity and price. A mark sits on the bar the fill time falls in and is left out when that bar is not

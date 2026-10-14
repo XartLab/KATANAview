@@ -5,7 +5,7 @@
 
 | 选项 | 默认 | 说明 |
 |---|---|---|
-| `seriesType` | `'candles'` | 17 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`、`footprint`（足迹，见下）、`tpo`（TPO，见下）、`orderFlow`（Order Flow，见下）、`hidden`（隐藏：不画主图的价格，指标、成交量柱、现价标签照画，价格轴仍按 K 线的高低缩放）。换图型时旧画面交叉淡出。 |
+| `seriesType` | `'candles'` | 20 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`、`footprint`（足迹，见下）、`tpo`（TPO，见下）、`orderFlow`（Order Flow，见下）、`lineBreak` / `kagi` / `pointFigure`（价格型柱，见下）、`hidden`（隐藏：不画主图的价格，指标、成交量柱、现价标签照画，价格轴仍按 K 线的高低缩放）。换图型时旧画面交叉淡出。 |
 | `colors` | 见下 | 背景、文字、网格、坐标轴、十字线、涨跌（实体 / 边框 / 影线）、线类图、成交量、买一卖一（`bid` `#3c86d8` / `ask` `#e85a12`，订单流里买方、卖方的颜色）的颜色。另有几个只管一处的：`axisText`（价格轴、时间轴的刻度字，照 TradingView 的 Scales text）默认 `null` 跟 `text`，`paneSeparator`（窗格分隔线，照 Pane separators）默认 `null` 跟 `axisLine`，`watermark`（水印字）；`sessionBreak`（时段分隔线，默认半透明蓝）；`prevClose`（昨收线与标签）；`lineSeries`（线类图的线、面积与最新点脉冲，照 ATAS 的 Line Chart 的 Color）默认 `null` 跟 `line`（`line` 还是足迹 / TPO 的 POC 描框色，不随它变）；`lastPrice`（现价线与现价标签）默认 `null` 跟最新一根的涨跌色；`crosshairAxisLabel` / `crosshairAxisLabelText`（十字线在价格轴与时间轴上的标签的底色与字色，照 ATAS 的 Crosshair 的 Background、Text）默认 `null` 跟 `crosshairLabel` / `crosshairLabelText`（那一对还是极值标注、动量箭头、表格共用的）。十字线、网格、分隔线、水印的透明度写在颜色里（`rgba(…)`）。 |
 | `precision` | `null` | 价格小数位；`null` 从数据推断。 |
 | `priceScale.mode` | `'normal'` | `normal` / `log` / `percent`（以第一根可见收盘为 0%）/ `indexed`（以 100 为基准：第一根可见收盘记为 100，之后是 100 加相对它的涨跌百分比，标签写成 104.32 这样的普通数）。 |
@@ -108,6 +108,16 @@ POC 与价值区照 ATAS 的 TPO 算法（见 [渲染](../architecture/rendering
 | `orderFlow.size` | `10` | 大圆比量的字宽出多少（CSS 像素）。 |
 | `orderFlow.small` | `true` | 不到门槛的画成半径 2px 的小点；`false` 不画。 |
 | `orderFlow.line` | `true` | 把各笔的价连成一条线。 |
+
+## 价格型柱（`lineBreak`、`kagi`、`pointFigure`）
+
+三种只看价格不看时间的图型（照 TradingView），柱要用对应的规则从逐笔建（`tradeBars({ type: 'lineBreak' | 'kagi' | 'pointFigure', … })`，见[数据源](datafeed.md#逐笔建柱)），
+一根柱就是一块、一条线、一列。没有专属的选项，颜色用 `colors.up` / `colors.down`（Line break 的方块还用 `upBorder` / `downBorder`）。
+
+- `lineBreak`：方块，从开价到收价、不带影线，一块紧挨一块；上涨线涨色、下跌线跌色。
+- `kagi`：竖线沿价格画，换方向处接一条水平线；按阴阳分粗细：阳线粗 3px、涨色，阴线细 1px、跌色；往上超过前一个肩变阳、往下跌破前一个腰变阴，从突破的价位起换（一条线中途可以换），不按方向分。`Bar.yang` 是线末端的阴阳，`Bar.turn` 是中途换粗细的价位。
+- `pointFigure`：涨的列每格一个 X（涨色），跌的列每格一个 O（跌色）；一格高 `bar.box`，字母取格高与柱距里小的当大小。
+  格子矮到画不出字母（不到 3px）时整列画成一条竖线；窗格外的格不画。
 
 ## 默认颜色
 
