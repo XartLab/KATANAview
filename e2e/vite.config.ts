@@ -5,5 +5,5 @@ import { defineConfig } from 'vite-plus'
 export default defineConfig({
   root: 'e2e/harness',
   plugins: [react()],
-  server: { host: '127.0.0.1', port: 5330, strictPort: true },
+  server: { host: '127.0.0.1', port: Number(process.env.E2E_PORT ?? 5330), strictPort: true },
 })
