@@ -1,7 +1,7 @@
 # 在 au-5090 / au-5070 上跑 CI
 
 CI 默认跑在 GitHub 的 `ubuntu-latest` 上。仓库变量 `RUNS_ON` 设成 `["self-hosted","linux","katana"]`，三个 job（门禁、
-浏览器测试、Update screenshots）就改到 au-5090 的自托管 runner 上跑。来由见 [#259](https://github.com/XartLab/KatanaConsole/issues/259)：
+浏览器测试、Update screenshots）就改到带 `katana` 标签的自托管 runner 上跑。来由见 [#259](https://github.com/XartLab/KatanaConsole/issues/259)：
 Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮要 20～35 分钟。
 
 runner 装在 WSL2 里，不装在 Windows 上：浏览器测试要在 Playwright 官方镜像里跑（截图基线跟着它），GitHub 只有 Linux runner
