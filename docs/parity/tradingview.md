@@ -433,7 +433,7 @@ Advanced Charts 内置 107 个指标（库），大部分与 2.1 重复。下表
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 337 | Indicators, metrics & strategies (dialog) | 指标对话框（顶部工具栏按钮打开；"/" 也能打开） | 有 | 图表工具条「指标」、/ 键、右键「添加指标…」打开指标库（IndicatorDialog.tsx） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
+| 337 | Indicators, metrics & strategies (dialog) | 指标对话框（顶部工具栏按钮打开；"/" 也能打开） | 有 | 图表工具条「指标」、/ 键打开指标库（IndicatorDialog.tsx）；图上右键菜单里没有（照 TradingView 的图表菜单） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 338 | Technicals tab | 技术指标页（下分 Indicators、Strategies、Patterns 等） | 部分 | 指标库按分类筛（订单流、Delta 与量、足迹与分布、盘口、热力、技术指标）；没有策略、形态页 | [#157] | https://www.tradingview.com/support/solutions/43000543626-tradingview-indicators-simple-steps-to-get-started/ |
 | 339 | Fundamentals tab | 基本面指标页（财务数据作为指标画在图上） | 等后端 | 要基本面数据 | [#173] | https://www.tradingview.com/support/solutions/43000543506-how-to-access-financial-data-on-tradingview/ |
 | 340 | Community Scripts tab | 社区脚本页（公开库） | 没有 | 建议不做：TradingView 社区生态 | [#171] | https://www.tradingview.com/support/solutions/43000543626-tradingview-indicators-simple-steps-to-get-started/ |
@@ -457,7 +457,7 @@ Advanced Charts 内置 107 个指标（库），大部分与 2.1 重复。下表
 | 358 | Visual Order (indicators) | 指标图层顺序（右键 → Visual Order；对象树里也能调） | 没有 | — | [#157] | https://www.tradingview.com/support/solutions/43000474299/ |
 | 359 | Apply older version of an indicator | 使用旧版本指标 | 没有 | 建议不做：内置指标不分版本 | [#171] | https://www.tradingview.com/support/solutions/43000746752-how-to-apply-an-older-version-of-an-indicator-to-the-chart/ |
 | 360 | Source code of built-in script | 查看内置指标源码（内置指标的 Pine 源码可在 Pine Editor 里打开） | 没有 | 建议不做：Pine 专属；我们的指标源码就在仓库里 | [#171] | https://www.tradingview.com/support/solutions/43000481659-i-want-to-see-the-source-code-of-a-built-in-script/ |
-| 361 | Data Window values | 数据窗口显示指标值（右侧 "Object Tree and Data Window" 面板） | 有 | 数据窗口（工具条、右键菜单、设置 › 面板里的「数据窗口」）：比较品种与每个指标各条线在那一根的值，副图里的也在；数字跟图例同一套格式 | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
+| 361 | Data Window values | 数据窗口显示指标值（右侧 "Object Tree and Data Window" 面板） | 有 | 数据窗口（工具条、设置 › 面板里的「数据窗口」）：比较品种与每个指标各条线在那一根的值，副图里的也在；数字跟图例同一套格式 | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 362 | Floating data window | 跟随光标的数据窗（在图上按住左键出现；状态行折叠时也可用；在 Cursors 菜单里关闭） | 没有 | 停靠在图右侧的数据窗口有了（#197），浮动的这个还没做 | [#157] | https://www.tradingview.com/blog/en/floating-data-window-under-your-cursor-52715/ |
 | 363 | Alerts on indicators | 指标警报（技术警报：条件可选指标的任一输出） | 没有 | — | [#157] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
 | 364 | Volume added by default | 成交量默认加载（库：有成交量的品种自动加 Volume，可关闭） | 有 | 主图默认叠成交量（设置 › 样式「成交量」，可关） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
@@ -625,8 +625,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 112 | Sync drawings: off | 画图不同步（默认：画图只属于当前品种、图表、布局） | 没有 | 没有绘图 | [#156] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 113 | Sync drawings in layout | 布局内同步画图（同布局里同品种的图都显示） | 没有 | 有入口：联动组菜单「组内同步：绘图」（标「有绘图后生效」） | [#156] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 114 | Sync drawings globally | 全局同步画图（所有布局里同品种的图都显示；关掉会删除其他布局里的该品种画图） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 115 | Remove drawings | 删除全部画图（Remove 菜单） | 没有 | 有入口：绘图栏「清除 › 删除全部绘图」、右键「删除 › 全部绘图」置灰 | [#156] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
-| 116 | Remove indicators | 删除全部指标（Remove 菜单） | 有 | 绘图栏「清除 › 删除全部指标」、右键「删除 › 全部指标」（clearLayers，比较品种一起删） | — | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
+| 115 | Remove drawings | 删除全部画图（Remove 菜单） | 没有 | 有入口：绘图栏「清除 › 删除全部绘图」置灰；图上右键的「删除 N 个绘图」要等绘图画得出来才有 | [#156] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
+| 116 | Remove indicators | 删除全部指标（Remove 菜单） | 有 | 绘图栏「清除 › 删除全部指标」（clearLayers，比较品种一起删）、图上右键「删除 N 个指标」（只删指标，比较品种不算、留着；没有指标时这一项不出现） | — | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 117 | Remove drawings & indicators | 删除画图和指标（Remove 菜单） | 部分 | 只能分别删；没有合并的一项，绘图未实装 | [#156] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 118 | Favorite drawings toolbar | 收藏画图工具栏（点工具旁的星标收藏；可拖动的浮动工具条） | 部分 | 绘图栏组菜单点星收藏，「收藏条」列出并点选（ChartBody.tsx FavoritesStrip）；工具本身画不了，条不能拖 | [#156] | https://www.tradingview.com/support/solutions/43000662392/ |
 | 119 | Show/hide drawing toolbar | 显示/隐藏左侧工具栏（库：全屏时默认隐藏） | 有 | 工具条「绘制对象」开关绘图栏；栏底「收起」；设置 › 绘图「显示绘图栏」 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
@@ -834,13 +834,13 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 62 | Shortcut: Shift+↓ / Shift+→ | 回放：播放/暂停、前进一根 | 有 | `chart.replayPlay` / `chart.replayStep`（热键表，图表范围；没开回放时不拦） | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 63 | Shortcut: Space (watchlist) | 空格切到自选列表下一个（来源原话：用空格依次查看自选里的图） | 部分 | 自选里上下键换联动图的品种；没有空格 | [#160] | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 | 64 | Shift+click measure | Shift 点击测量 | 没有 | — | [#161] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
-| 65 | Context menu: chart | 图表右键菜单（含 "Add alert on…"、"Apply these indicators to Entire Layout" 等；库里可整体覆盖菜单项） | 部分 | 图表右键：重置视图、在某价加告警、添加指标、对象树、删除 / 隐藏 / 比例 / 模板子菜单、设置；复制价格、交易置灰，「锁定纵向光标」只是入口（lockCursor 没人读）；缺「指标应用到整个布局」等 | [#162] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/context-menu |
+| 65 | Context menu: chart | 图表右键菜单（含 "Add alert on…"、"Apply these indicators to Entire Layout" 等；库里可整体覆盖菜单项） | 部分 | 图表右键照 TradingView 的结构排（#224）：重置视图、复制价格（真复制，按品种精度；剪贴板拒绝时图上写原因）、在某价加告警、买卖两项（随价在现价的哪一边变；回放交易时可用，别的时候置灰写「没有账户」）、「在 <价> 下单…」（置灰，下单窗没做）、锁定纵向光标（lockCursor 没人读，只是入口）、对象树、模板 ▸、删除 N 个指标、设置；另补 ATAS 的图型 ▸、鼠标 ▸、转到日期…、克隆图表、导出图表数据；没有 Paste、Table view、「指标应用到整个布局」 | [#162] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/context-menu |
 | 66 | Context menu: drawing / indicator | 画图/指标右键菜单（Visual Order、Add alert、Add indicator/Strategy on…、Move To 等） | 没有 | 指标只在图例上悬停出设置 / 隐藏 / 移除，没有右键菜单；绘图未实装 | [#156] | https://www.tradingview.com/support/solutions/43000474299/ |
 | 67 | Context menu: price scale | 价格轴菜单（Auto、Lock ratio、Scale price chart only、Invert、四种模式、Merge、Labels、Lines、Countdown） | 部分 | 价格轴上右键弹自己的菜单：自动缩放、锁定比例、只按主图缩放、反转、四种坐标、移到左 / 右边、合并所有价格轴、标签与线（最新价、最高 / 最低、买一 / 卖一、倒计时）、重置价格轴；缺品种名、昨收、指标名与值标签（昨收设置没人读）。指标副图的价格轴上右键仍是图表菜单 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 68 | Context menu: time scale | 时间轴右键菜单（可开关 session breaks） | 没有 | 时间轴上右键也是图表菜单；没有时段分隔线开关 | [#161] | https://www.tradingview.com/support/solutions/43000762935/ |
 | 69 | Chart templates | 图表设置模板 | 有 | 图表工具条「模板」：保存、另存、默认、出厂、管理、导入导出（kit/templates.ts） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 70 | Watchlist (linked to chart) | 自选列表联动（点自选里的品种切换图表；有自选警报） | 有 | 自选面板跟图表选同一联动组：点行 / Enter / 上下键换图上品种；行上铃铛显示告警数 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
-| 71 | Chart trading | 图上交易（在图上建单、管理止盈止损、预览订单、拖动改单） | 部分 | 只对回放账户（经 Execution Gateway）：图上买卖条、「+」菜单与右键「交易」子菜单挂限价 / 止损单，委托线与持仓线带标签条（方向、类型、数量、浮动盈亏）和 ✕，拖线改价，从持仓线往外拖出止盈止损，右键线取消 / 平仓 / 反手，成交画箭头；没有券商账户与实盘；订单预览、标签条颜色字号没有逐项核对：待核对 | [#172] | https://www.tradingview.com/features/ |
+| 71 | Chart trading | 图上交易（在图上建单、管理止盈止损、预览订单、拖动改单） | 部分 | 只对回放账户（经 Execution Gateway）：图上买卖条、「+」菜单与右键菜单里的买卖两项挂限价 / 止损单，委托线与持仓线带标签条（方向、类型、数量、浮动盈亏）和 ✕，拖线改价，从持仓线往外拖出止盈止损，右键线取消 / 平仓 / 反手，成交画箭头；没有券商账户与实盘；订单预览、标签条颜色字号没有逐项核对：待核对 | [#172] | https://www.tradingview.com/features/ |
 | 72 | Paper Trading | 模拟交易 | 等后端 | 要账户与下单（经 Execution Gateway） | [#172] | https://www.tradingview.com/support/solutions/43000516466-paper-trading-main-functionality/ |
 | 73 | Price alerts | 价格警报（Crossing、Crossing up、Crossing down、Greater than、Less than） | 部分 | 告警只有上穿 / 下穿（kit/alerts.ts CONDITIONS）；缺 Crossing、Greater than、Less than | [#162] | https://www.tradingview.com/support/solutions/43000763313-how-to-use-price-alerts/ |
 | 74 | Technical alerts | 技术警报（再加 Entering / Exiting / Inside / Outside channel、Moving up / down、Moving up % / down %） | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
