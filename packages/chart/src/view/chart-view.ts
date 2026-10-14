@@ -170,6 +170,12 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   let ghost: { canvas: HTMLCanvasElement; start: number } | null = null
   let snapScales = true
   let snapTicks = true
+  /**
+   * 网页字体载完后的下一帧：价格轴宽度按新字体量出来的改，不走下面 2px 的死区。死区是免得行情一跳、价格轴宽度跟着抖；
+   * 但第一次量时字体还没到，用后备字体量出的宽度跟 Inter 差不到 2px 的话，没有这一步就会一直留着旧宽度，
+   * 绘图区差 1~2px，画面成了「字体先到还是后到」的函数（#299）。
+   */
+  let remeasureAxis = false
   let lastFrameAt = 0
   const priceFaders = new Map<string, Fader<number>>()
   const timeFader = new Fader<{ time: number; label: string }>()
@@ -194,6 +200,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     },
     () => {
       footprints.clear()
+      remeasureAxis = true
       invalidate()
     },
   )
@@ -593,7 +600,10 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       snapScales = false
       model.fit(shown, how, layout.paneWidth, primitiveExtent)
       const columns = measureColumns()
-      if (Math.abs(columns.right - layout.axisWidth) > 2 || Math.abs(columns.left - layout.leftWidth) > 2) {
+      const exact = remeasureAxis
+      remeasureAxis = false
+      const gap = exact ? 0 : 2
+      if (Math.abs(columns.right - layout.axisWidth) > gap || Math.abs(columns.left - layout.leftWidth) > gap) {
         applyAxisWidth(columns.right, columns.left)
         model.fit(shown, how, layout.paneWidth, primitiveExtent)
       }
