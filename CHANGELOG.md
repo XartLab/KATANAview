@@ -19,8 +19,8 @@ Nothing has been released yet. This entry describes what the application does to
   on or off. The price axis can show the previous close as a dashed line and a labelled tag, and the last-price label
   can show the price instead of the axis scale and carry the symbol name. The time axis can show the weekday, pick a
   date format and use a 12-hour clock, which the crosshair, the data window and the axis ticks all follow. Session
-  breaks now really draw, as blue vertical lines at each day boundary on intraday charts, in the main pane and the
-  indicator panes. "Pin chart to the left when changing the interval" keeps the left edge of the chart at the same
+  breaks (off by default) now really draw when switched on, as blue vertical lines at each day boundary on intraday
+  charts, in the main pane and the indicator panes. "Pin chart to the left when changing the interval" keeps the left edge of the chart at the same
   moment when you change the timeframe. Double-clicking a candle or the last-price line opens the chart settings.
   Until exchange time zones arrive, "yesterday" and the session breaks are cut at UTC midnight.
 

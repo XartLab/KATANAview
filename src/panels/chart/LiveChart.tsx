@@ -205,7 +205,7 @@ export function chartOptions(
     highLow: axisMode(settings.axisHighLow, 'off'),
     bidAsk: axisMode(settings.axisBidAsk, 'off'),
     prevClose: axisMode(settings.axisPrevClose, 'off'),
-    sessionBreaks: settings.sessionBreaks !== false,
+    sessionBreaks: settings.sessionBreaks === true,
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
     intervalMs: settings.barType === 'time' ? (TIMEFRAME_MS[String(settings.timeframe)] ?? null) : null,
     timeZone: settings.timezone === 'local' ? 'local' : 'utc',

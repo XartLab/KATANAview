@@ -395,7 +395,7 @@ const fields: FieldSpec[] = [
     label: '时段分隔线',
     tab: 'timeAxis',
     type: 'bool',
-    default: true,
+    default: false,
     tip: '日内周期每个日界画一条竖线（主图和副图都有），日线及以上不画。日界按 UTC 0 点切，不跟上面的时区；交易所日历（#193）之后再改',
   },
   // 时间标签的星期、日期格式、小时制（字段与映射在 time-axis.ts）。

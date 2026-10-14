@@ -308,7 +308,7 @@ test('chart-time-format-axis-ticks', async ({ page }) => {
 const BREAK = near('#335b88')
 
 test('chart-session-breaks', async ({ page }) => {
-  // 日内周期在每个 UTC 日界画一条竖线（K 线下面，主图和副图都有）：默认开，能关；日线不画；线正好在 0 点那根柱的左边。
+  // 日内周期在每个 UTC 日界画一条竖线（K 线下面，主图和副图都有）：默认关，能开能关；日线不画；线正好在 0 点那根柱的左边。
   await openChart(page, {}, true)
   const all = await bars(page)
   const midnight = all.find((bar) => bar.time === Math.floor(all.at(-1)!.time / DAY) * DAY)!
@@ -324,6 +324,9 @@ test('chart-session-breaks', async ({ page }) => {
     x1: 400,
     y1: pane.top + pane.height,
   })
+  // 默认关：一条蓝线也没有；打开后才有。
+  expect(await count(page, 0, null, BREAK)).toBe(0)
+  await change(page, { sessionBreaks: true })
   const mainLine = await scan(page, 0, lineBox(main), BREAK)
   expect(mainLine.hits).toBeGreaterThan(main.height / 6)
   // 一条竖线：横向只占一个像素宽，位置在 0 点那根柱的左边缘（柱中线往左半个间距）。
