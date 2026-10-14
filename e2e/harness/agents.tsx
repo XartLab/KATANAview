@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge, type ConnectedAgent } from '../../src/agent/bridge'
 import { createBrowserLedger } from '../../src/ledger/browser'
+import { PanelHostContext } from '../../src/panels/kit/host'
+import { PendingQueue } from '../../src/shell/PendingQueue'
 import { ShellDialogs } from '../../src/shell/ShellDialogs'
 import { createConsoleController } from '../../src/workspace/store'
 import '@fontsource/jetbrains-mono/400.css'
@@ -12,8 +14,8 @@ import '../../src/styles/shell.css'
 import '../../src/styles/panel.css'
 import '../../src/styles/symbol.css'
 
-// Agent 权限设置的浏览器测试页：真的「连接」窗（含 Agent 权限一节）、真的控制器和 window.katana。
-// 工作区存档与偏好放内存；窗口一直开着，测试直接点里面的控件。
+// Agent 的浏览器测试页：真的「连接」窗（含 Agent 权限一节，加 ?connections 才打开）、顶栏的「待确认」入口、
+// 真的控制器和 window.katana。工作区存档与偏好放内存；窗口一直开着，测试直接点里面的控件。
 const memory = new Map<string, string>()
 const { ledger } = createBrowserLedger()
 const controller = createConsoleController(
@@ -23,8 +25,16 @@ const controller = createConsoleController(
 installAgentBridge(controller)
 Object.assign(window, { agentsHarness: { controller } })
 
+const connections = new URLSearchParams(location.search).has('connections')
 createRoot(document.getElementById('root')!).render(
-  <ShellDialogs dialog={{ type: 'connections' }} controller={controller} onClose={() => {}} onOpen={() => {}} />,
+  <PanelHostContext value={controller}>
+    <header style={{ display: 'flex', padding: 8 }}>
+      <PendingQueue controller={controller} />
+    </header>
+    {connections && (
+      <ShellDialogs dialog={{ type: 'connections' }} controller={controller} onClose={() => {}} onOpen={() => {}} />
+    )}
+  </PanelHostContext>,
 )
 
 declare global {

@@ -64,7 +64,7 @@
 
 ### Agent 只能提交待确认的订单
 
-`window.katana.execution.submit(request, note)` 把订单放进 Gateway 的待确认队列（上限 50 张），不进台账、不进场所；人在顶栏「待确认订单」里接受，
+`window.katana.execution.submit(request, note)` 把订单放进 Gateway 的待确认队列（上限 50 张），不进台账、不进场所；人在顶栏「待确认订单」（决策记录 0018 起改成统一的「待确认 N」）里接受，
 接受时锁、账户、场所、校验全重新过一遍；拒绝或失败都记下原因。Agent 不能直接下单、改单、撤单，不能开关锁，也不能开回放账户。
 `window.katana.execution` 还提供 `status`、`orders`、`positions`、`pending` 四个只读接口。（决策记录 0018：先握手再调用，句柄上的 `execution.pending()` 并进 `pending()`，三种待确认读成同一个形状；权限为「先问」才能提交。）
 

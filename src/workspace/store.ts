@@ -232,6 +232,22 @@ export function createConsoleController(
   }
 
   const proposals = createProposals()
+  const decidePending = (id: string, decision: 'accept' | 'reject'): ActionResult => {
+    const cut = id.indexOf(':')
+    const kind = id.slice(0, cut)
+    const rawId = id.slice(cut + 1)
+    const accept = decision === 'accept'
+    if (kind === 'action') return accept ? proposals.accept(rawId) : proposals.reject(rawId)
+    if (kind === 'order') {
+      const result = accept ? execution.acceptPending(rawId) : execution.rejectPending(rawId)
+      return result.ok ? ok(accept ? '已下单' : undefined) : fail(result.message)
+    }
+    if (kind === 'batch') {
+      const result = ledger.action({ type: accept ? 'batch.accept' : 'batch.reject', batch: rawId }, 'ui')
+      return result.ok ? ok(result.message) : fail(result.message)
+    }
+    return fail('没有这条待确认')
+  }
 
   const hasWorkspace = (id: string) => store.state.workspace.workspaces.some((item) => item.id === id)
 
@@ -541,6 +557,13 @@ export function createConsoleController(
         execution.store.state.pending,
         ledger.query({ kind: 'batches', limit: 10_000 }) as Batch[],
       ),
+    /**
+     * 人接受一条待确认（按 PendingItem 的 id 分发）：动作现在才执行；订单交给 Gateway（锁、账户、场所接受时重新校验）；
+     * 台账批次入账。只给界面用，不在 window.katana 上（agent/single-gate.test.ts 守着）。
+     */
+    acceptPending: (id: string): ActionResult => decidePending(id, 'accept'),
+    /** 人拒绝一条待确认：动作丢掉，订单标未下单，台账批次去掉。 */
+    rejectPending: (id: string): ActionResult => decidePending(id, 'reject'),
     /** 一个 Agent 的授权：每次现读（别的标签页刚改的也算）；没登记过是 undefined。 */
     agentGrant: (key: string): AgentGrant | undefined => freshPrefs().agentPermissions.agents[key],
     /** 第一次连上来的 Agent 登记一条（默认档：只能读界面状态）；已有的原样返回；登记满了返回 null。 */
