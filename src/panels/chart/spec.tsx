@@ -15,7 +15,7 @@ import {
   Settings,
   TableProperties,
 } from 'lucide-react'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseFrame, parseSymbolRef } from '@katanaview/market'
 import type { MarketScope } from '../catalog'
 import { DropdownTool } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
@@ -76,6 +76,7 @@ import {
   INTERVAL_KEY_PATTERN,
   parseInterval,
   shortLabel,
+  validIntervalKey,
 } from './timeframes'
 import { saveScreenshot } from './LiveChart'
 import { lastPriceFields, lineChartFields } from './style-appearance'
@@ -113,6 +114,7 @@ const fields: FieldSpec[] = [
     type: 'enum',
     default: 'M5',
     options: TIMEFRAMES,
+    accepts: (id) => parseFrame(id) !== null,
     sync: 'interval',
   },
   {
@@ -164,6 +166,7 @@ const fields: FieldSpec[] = [
     type: 'list',
     default: ['M5', 'H1', 'D'],
     pattern: INTERVAL_KEY_PATTERN,
+    valid: validIntervalKey,
     max: 30,
     tip: '时间柱写周期（M5、H1），非时间柱写 种类:大小（range:100，Reversal 写 reversal:7/4）；工具条上按周期从小到大排，数字键 1–0 切前十个',
   },

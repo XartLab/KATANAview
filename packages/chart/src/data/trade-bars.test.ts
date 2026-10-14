@@ -171,6 +171,23 @@ describe('逐笔建柱：收柱规则', () => {
     ])
   })
 
+  it('时间柱：桶从每个 UTC 日 0 点起算，不整除一天的周期当天最后一根截短、次日重新起算', () => {
+    const MIN = 60_000
+    const bars = build({ type: 'time', ms: 7 * MIN }, [
+      trade(DAY - 9 * MIN, 1), // 23:51 → 23:48 起的桶（0 点起第 205 个 7 分钟，23:48–23:55）
+      trade(DAY - 3 * MIN, 2), // 23:57 → 23:55 起的桶，只有 5 分钟
+      trade(DAY - 1, 3), // 23:59:59.999 仍在 23:55 的桶
+      trade(DAY + MIN, 4), // 次日 00:01 → 00:00 起的桶，不接着 23:55 往后数
+      trade(DAY + 8 * MIN, 5), // 00:08 → 00:07 的桶
+    ])
+    expect(bars.map((bar) => [bar.time - DAY, bar.open, bar.close])).toEqual([
+      [-12 * MIN, 1, 1],
+      [-5 * MIN, 2, 3],
+      [0, 4, 4],
+      [7 * MIN, 5, 5],
+    ])
+  })
+
   it('每个 UTC 日开头断开，Renko 重新起算', () => {
     expect(build({ type: 'tick', trades: 10 }, [trade(DAY - 1, 1), trade(DAY, 2)]).map((bar) => bar.time)).toEqual([
       DAY - 1,

@@ -193,7 +193,7 @@ Range、Renko 差几个最小价位（`ticks`，往上、往下收柱里近的�
 
 | `rule` | 收柱（柱的定义照 ATAS 的图表周期） |
 |---|---|
-| `{ type: 'time', ms }` | 按周期对齐开盘时间。 |
+| `{ type: 'time', ms }` | 按周期对齐开盘时间：桶从每个 UTC 日 0 点起算，周期不整除一天时当天最后一根截短，次日重新起算。 |
 | `{ type: 'tick', trades }` | 每 N 笔成交一根。 |
 | `{ type: 'volume', volume }` | 量攒到 N 收；一笔成交不拆开，柱的量可能略超 N。 |
 | `{ type: 'delta', delta }` | 柱内 Delta（主动买量减主动卖量）的绝对值到 N 收。 |

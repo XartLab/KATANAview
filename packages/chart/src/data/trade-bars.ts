@@ -19,6 +19,7 @@ import type { Trade } from './datafeed'
 // 价格一律换成第几个最小价位的整数来算，没有浮点误差；方向不明的成交算进量与笔数，不进主动买卖，不动 Delta（不猜方向）。
 
 export type TradeBarRule =
+  /** ms 是桶长，桶从每个 UTC 日 0 点起算。 */
   | { type: 'time'; ms: number }
   | { type: 'tick'; trades: number }
   | { type: 'volume'; volume: number }
@@ -224,7 +225,8 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
       last = rule.type === 'renko' ? Math.round(tick / rule.ticks) * rule.ticks : 0
       dir = 0
     }
-    const bucket = rule.type === 'time' ? Math.floor(trade.time / rule.ms) * rule.ms : 0
+    // 时间柱的桶从当日 0 点起算（不整除一天的周期，当天最后一根截短，次日重新起算），跟数据源的 K 线桶一样。
+    const bucket = rule.type === 'time' ? today * DAY + Math.floor((trade.time - today * DAY) / rule.ms) * rule.ms : 0
     if (forming && rule.type === 'time' && forming.bucket !== bucket) close()
     if (forming && rule.type === 'range' && Math.max(forming.high, tick) - Math.min(forming.low, tick) > rule.ticks)
       close()

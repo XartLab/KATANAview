@@ -324,7 +324,11 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
         <Select
           label={field.label}
           value={String(value)}
-          options={field.options}
+          options={
+            field.accepts && !field.options.some(([option]) => option === value)
+              ? [...field.options, [String(value), String(value)]]
+              : field.options
+          }
           swatches={field.swatches}
           onValue={set}
           width={220}

@@ -64,3 +64,16 @@ describe('图表设置里没有数据源给不了的入口', () => {
     expect(ordered[0].tool.id).toBe('settings')
   })
 })
+
+describe('timeframe 设置', () => {
+  it('预设和任意合法的周期 id 都能设，不合法的被拒', () => {
+    const config = emptyConfig()
+    for (const id of ['M7', 'S45', 'H3', 'D2', 'W2', 'MN6', 'Y', 'M1']) {
+      const next = setSetting(chartSpec, config, 'timeframe', id)
+      if (typeof next === 'string') throw new Error(`${id}：${next}`)
+      expect(resolveSettings(chartSpec, next.settings).timeframe).toBe(id)
+    }
+    for (const id of ['M0', 'X9', 'M60', 'H24', 'D1', 'MN12', 'S60', 'M1440', 'M7 ', '', 'm7'])
+      expect(setSetting(chartSpec, config, 'timeframe', id), id).toContain('不合法')
+  })
+})

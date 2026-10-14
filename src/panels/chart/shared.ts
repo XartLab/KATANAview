@@ -10,36 +10,37 @@ import {
   type TpoOptions,
   type TradeBarRule,
 } from '@katanaview/chart'
-import type { Instrument } from '@katanaview/market'
+import { frameLabel, frameMs, type Instrument } from '@katanaview/market'
 import { HOTKEYS, type HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { Layer, MenuEntry, PanelContext, Settings } from '../kit/types'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
 
+/** 周期面板里时间柱的预设（周期 id 的文法见 @katanaview/market 的 frames.ts，任意合法的「单位 + 数字」都是周期，不限于这些）。 */
 export const TIMEFRAMES = [
-  ['S1', '1 秒'],
-  ['M1', '1 分钟'],
-  ['M2', '2 分钟'],
-  ['M3', '3 分钟'],
-  ['M5', '5 分钟'],
-  ['M10', '10 分钟'],
-  ['M15', '15 分钟'],
-  ['M30', '30 分钟'],
-  ['M45', '45 分钟'],
-  ['H1', '1 小时'],
-  ['H2', '2 小时'],
-  ['H4', '4 小时'],
-  ['H6', '6 小时'],
-  ['H8', '8 小时'],
-  ['H12', '12 小时'],
-  ['D', '1 日'],
-  ['D3', '3 日'],
-  ['W', '1 周'],
-  ['MN', '1 月'],
-  ['MN3', '3 月'],
-  ['Y', '1 年'],
-] as const
+  'S1',
+  'M1',
+  'M2',
+  'M3',
+  'M5',
+  'M10',
+  'M15',
+  'M30',
+  'M45',
+  'H1',
+  'H2',
+  'H4',
+  'H6',
+  'H8',
+  'H12',
+  'D',
+  'D3',
+  'W',
+  'MN',
+  'MN3',
+  'Y',
+].map((id) => [id, frameLabel(id)] as const)
 /** 周期面板里时间柱的节：id（折叠状态按它存）、名字、哪些周期归这一节。 */
 export const TIMEFRAME_GROUPS: readonly (readonly [string, string, (id: string) => boolean])[] = [
   ['seconds', '秒', (id) => id.startsWith('S')],
@@ -70,29 +71,7 @@ export const BAR_SIZES: Record<string, number> = {
 }
 export const REVERSAL_VALUE = 500
 
-const MINUTE = 60_000
-const DAY = 1440 * MINUTE
-/** 时间框架的毫秒数（倒计时、从逐笔建时间柱用）。月、年不是定长，没有。 */
-export const TIMEFRAME_MS: Record<string, number> = {
-  S1: 1000,
-  M1: MINUTE,
-  M2: 2 * MINUTE,
-  M3: 3 * MINUTE,
-  M5: 5 * MINUTE,
-  M10: 10 * MINUTE,
-  M15: 15 * MINUTE,
-  M30: 30 * MINUTE,
-  M45: 45 * MINUTE,
-  H1: 60 * MINUTE,
-  H2: 120 * MINUTE,
-  H4: 240 * MINUTE,
-  H6: 360 * MINUTE,
-  H8: 480 * MINUTE,
-  H12: 720 * MINUTE,
-  D: DAY,
-  D3: 3 * DAY,
-  W: 7 * DAY,
-}
+const DAY = 86_400_000
 
 /**
  * 要从逐笔建柱的是什么：足迹图型（价位明细），或图上有要逐笔的指标（集群统计：价位明细、最后一笔的时间）；都没有是 null。
@@ -114,7 +93,7 @@ export function chartRule(settings: Settings, layers: readonly Layer[]): TradeBa
   if (settings.chartType === 'orderFlow') return { type: 'trades', merge: settings.orderFlowTrades !== 'separated' }
   const rule = barRule(settings)
   if (rule || !tradesFor(settings, layers)) return rule
-  const ms = TIMEFRAME_MS[String(settings.timeframe)]
+  const ms = frameMs(String(settings.timeframe))
   return ms && ms <= DAY ? { type: 'time', ms } : null
 }
 
