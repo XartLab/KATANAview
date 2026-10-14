@@ -13,6 +13,17 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Line break, Kagi and Point & figure bars.** The interval panel has three new sections after Reversal, built
+  like TradingView's price-only charts. Line break takes a number of lines (3 by default) and a time-bar length in
+  minutes (5 by default): a new line is drawn only when a time bar's close breaks the highs or lows of the last
+  lines, drawn as adjoining blocks, with a provisional line for the bar still forming. Kagi takes a reversal amount
+  in ticks: the vertical line extends while price keeps going and turns once price reverses by that much, with up
+  lines thick, down lines thin and a horizontal line at each turn. Point & figure takes a box size in ticks and a
+  reversal in boxes (3 by default) and draws columns of X (rising) and O (falling). Pick them from the interval
+  panel like Renko (the chart type switches along; picking another chart type goes back to time bars); Add custom
+  interval… and the settings' Source tab take their sizes too. Like the other trade-built bars they start over at
+  each UTC day and cannot be replayed. ATR and percentage box sizes, Point & figure's one-step-back building and
+  separate projection colours are not there yet.
 - **Chart right-click menu, rearranged like TradingView's.** Right-clicking the chart now follows TradingView's menu
   from top to bottom: reset chart view, copy price, add alert, buy and sell at the pointer price, lock vertical
   cursor, object tree, templates, remove indicators, settings. Four things ATAS has and TradingView does not are
