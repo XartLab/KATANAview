@@ -58,6 +58,33 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 
 ---
 
+## 人机协作（4D）
+
+照 Anthropic AI Fluency 的 4D 框架（Delegation、Description、Discernment、Diligence）分工。来由见 [decisions.md](docs/decisions.md)。
+
+- **委派（Delegation）。**
+  - **用户定：** 方向、外观、取舍、要不要做、做到哪。
+  - **主会话做：** 设计、审代码、合并。
+  - **子代理做：**
+    - 写代码、修 bug、调研派 **Sonnet**；
+    - 对齐表计数、文档同步、简单的合并冲突这类机械活派 **Haiku**。
+  - **只有人能做：** 改产品方向、推翻已记下的决定、动交易底线、删数据。
+- **描述（Description）。**
+  - 每件事先写成 issue（目标、参考出处、要定的、验收）。
+  - 派给子代理的提示词照 [任务提示词模板](docs/agents/task-prompts.md) 写，不每次从头写。
+  - 讲清：做什么、读什么、哪些已定、硬约束、门禁、怎么交报告。
+- **判断（Discernment）。** 不信顺利的路径，包括子代理的报告：
+  - **产出：** 门禁全过，每个功能有正面证明。
+  - **过程：** 看 diff，不只看报告。子代理说「验证过」的，主会话至少抽查一项。
+  - **用户验收：** 看得见的功能合并前，给用户一个预览点一遍（见 [工作流程](docs/contributing/workflow.md#用户验收)），用户说行再合。
+- **尽责（Diligence）。**
+  - 提交与 PR 写明 AI 参与：署名行和 Claude Code 脚注。
+  - 出处与读取日期写进注释，读不到的标「待核对」，不编。
+  - 门禁没全过不合。CI 跑不了时按本地门禁合，并在 PR 里写明。
+  - 用户确认的决定记进 `decisions.md`。
+
+---
+
 ## 门禁
 
 改动要以下几项**一起**通过才算完成，每项拦一类问题：
