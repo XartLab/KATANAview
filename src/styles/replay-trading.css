@@ -72,6 +72,18 @@
 .kc-rt-setup .kc-lt-form {
   padding: 0;
 }
+/* 窄面板：标签一行、数字框折到下一行，数字不被截（#253）。控件的基准宽度够放下加宽的数字框，放不下就折行，不是缩小。 */
+.kc-rt-setup .kc-lt-row {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  padding: 4px 0;
+}
+.kc-rt-setup .kc-lt-control {
+  flex: 1 1 260px;
+}
+.kc-rt-setup .k-num {
+  max-width: 100%;
+}
 .kc-rt-setup-actions {
   display: flex;
   align-items: center;

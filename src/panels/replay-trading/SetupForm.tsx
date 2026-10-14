@@ -10,14 +10,19 @@ import { FormRow } from '../ledger-tables/FormRow'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { currentReplay } from '../../connections/replay'
 import { accountInput } from './replay-form'
+import { useReplayZone } from './replay-zone'
 
 // 开回放账户的表单：开始回放前先设初始资金、币种、佣金（TradingView 帮助中心 Replay Trading，2026-10-11 读）。
 // 值存在面板设置里（下次打开还是这几个数）；点「开始回放交易」才经 Gateway 开账户，之后这个账户的成交都记进台账（来源：回放）。
+
+/** 数字框比默认的宽：初始资金常是七八位数，默认宽度里的数字区只剩四五个字符，会被截。 */
+const SETUP_NUMBER_WIDTH = 200
 
 export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: TradingState }) {
   const host = usePanelHost()
   const [message, setMessage] = useState<string | null>(null)
   const instrument = trading.instrument
+  const zone = useReplayZone(instrument)
   const spec = instrument ? host.execution.specOf(instrument) : null
   const set = (key: string, value: number | boolean) => ctx.dispatch({ type: 'set', key, value })
   const num = (key: string, fallback: number) =>
@@ -27,7 +32,7 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
     const replay = currentReplay()
     if (!instrument || !spec || !replay) return setMessage('没有可交易的品种：发起回放的那张图要有品种')
     const result = host.execution.openReplayAccount(
-      accountInput(ctx.settings, { instrument, currency: spec.quote, start: replay.start }),
+      accountInput(ctx.settings, { instrument, currency: spec.quote, start: replay.start, zone }),
     )
     setMessage(result.ok ? null : result.message)
   }
@@ -44,6 +49,7 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
         </FormRow>
         <FormRow label="初始资金" hint="0 是不设：报告里就没有权益和收益率">
           <NumberInput
+            width={SETUP_NUMBER_WIDTH}
             label="初始资金"
             value={num('cash', 100_000)}
             min={0}
@@ -54,6 +60,7 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
         </FormRow>
         <FormRow label="佣金（按成交额）" hint="0.04 是万四">
           <NumberInput
+            width={SETUP_NUMBER_WIDTH}
             label="佣金比例"
             value={num('commissionPercent', 0)}
             min={0}
@@ -65,6 +72,7 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
         </FormRow>
         <FormRow label="佣金（每单位）" hint="和上一项相加">
           <NumberInput
+            width={SETUP_NUMBER_WIDTH}
             label="每单位佣金"
             value={num('commissionPerUnit', 0)}
             min={0}
@@ -75,6 +83,7 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
         </FormRow>
         <FormRow label="滑点" hint="市价单比成交价多走几个最小价位">
           <NumberInput
+            width={SETUP_NUMBER_WIDTH}
             label="滑点"
             value={num('slippageTicks', 0)}
             min={0}
