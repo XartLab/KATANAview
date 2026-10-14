@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { coerce } from '../kit/config'
 import type { FieldSpec, PanelAction, PanelContext, Settings } from '../kit/types'
-import { BAR_SIZES, REVERSAL_VALUE, TIMEFRAMES, timeframeLabel } from './shared'
+import { BAR_SIZES, TIMEFRAMES, timeframeLabel } from './shared'
 import {
   BAR_KINDS,
   INTERVAL_KEY_PATTERN,
@@ -10,11 +10,13 @@ import {
   chooseInterval,
   compareIntervals,
   currentInterval,
+  defaultValue,
   favoriteForDigit,
   favoriteIntervals,
   favoriteKeys,
   intervalKey,
   intervalLabel,
+  isPair,
   parseInterval,
   presetsOf,
   sectionRows,
@@ -31,7 +33,7 @@ const keysOf = (id: string, settings: Settings = {}, customs: string[] = []) =>
   )
 
 describe('周期面板的节与预设', () => {
-  it('节的先后：秒、分钟、小时、日以上，再是 Tick、Volume、Delta、Range、Renko、Reversal', () => {
+  it('节的先后：秒、分钟、小时、日以上，再是 Tick、Volume、Delta、Range、Renko、Reversal、Line break、Kagi、P&F', () => {
     expect(SECTIONS.map((item) => item.name)).toEqual([
       '秒',
       '分钟',
@@ -43,6 +45,9 @@ describe('周期面板的节与预设', () => {
       'Range',
       'Renko',
       'Reversal',
+      'Line break',
+      'Kagi',
+      'P&F',
     ])
   })
 
@@ -60,12 +65,17 @@ describe('周期面板的节与预设', () => {
     expect(keysOf('range')).toEqual(['range:1', 'range:10', 'range:100', 'range:1000'])
     expect(keysOf('renko')).toEqual(['renko:2', 'renko:4', 'renko:6', 'renko:1000'])
     expect(keysOf('reversal')).toEqual(['reversal:7/4', 'reversal:10/5', 'reversal:1000/500'])
+    // 价格型柱 TradingView 没列预设，Claude 定的；P&F 是 格子/反转格数。
+    expect(keysOf('linebreak')).toEqual(['linebreak:3/1', 'linebreak:3/5', 'linebreak:3/15', 'linebreak:3/60'])
+    expect(keysOf('kagi')).toEqual(['kagi:100', 'kagi:500', 'kagi:1000', 'kagi:5000'])
+    expect(keysOf('pnf')).toEqual(['pnf:100/3', 'pnf:500/3', 'pnf:1000/1', 'pnf:1000/3'])
   })
 
   it('我们的默认大小一定在预设里（改了默认大小，面板跟着有）', () => {
     for (const kind of BAR_KINDS) {
-      const defaults =
-        kind === 'reversal' ? barInterval(kind, BAR_SIZES[kind], REVERSAL_VALUE) : barInterval(kind, BAR_SIZES[kind])
+      const defaults = isPair(kind)
+        ? barInterval(kind, BAR_SIZES[kind], defaultValue(kind))
+        : barInterval(kind, BAR_SIZES[kind])
       expect(presetsOf(kind).map(intervalKey)).toContain(intervalKey(defaults!))
     }
   })
@@ -75,6 +85,9 @@ describe('周期面板的节与预设', () => {
     expect(rows.find((row) => row.key === 'M5')!.label).toBe('5 分钟')
     expect(intervalLabel({ kind: 'range', size: 100 })).toBe('Range 100')
     expect(intervalLabel({ kind: 'reversal', size: 7, value: 4 })).toBe('Reversal 7/4')
+    expect(intervalLabel({ kind: 'linebreak', size: 3, value: 5 })).toBe('Line break 3/5m')
+    expect(intervalLabel({ kind: 'kagi', size: 1000 })).toBe('Kagi 1000')
+    expect(intervalLabel({ kind: 'pnf', size: 1000, value: 3 })).toBe('P&F 1000/3')
     expect(shortLabel({ kind: 'time', id: 'M5' })).toBe('M5')
     expect(shortLabel({ kind: 'range', size: 100 })).toBe('Range 100')
   })
@@ -85,6 +98,9 @@ describe('周期面板的节与预设', () => {
       { barType: 'range', barSize: 100 },
       { barType: 'reversal', barSize: 7, reversalValue: 4 },
       { barType: 'volume', barSize: 2.5 },
+      { barType: 'linebreak', barSize: 3, lineBreakMinutes: 5 },
+      { barType: 'kagi', barSize: 1000 },
+      { barType: 'pnf', barSize: 1000, pnfReversal: 3 },
     ]
     for (const settings of cases)
       expect(shortLabel(currentInterval(settings))).toBe(timeframeLabel({ settings } as unknown as PanelContext))
@@ -128,6 +144,16 @@ describe('当前的那一行', () => {
     const rows = rowsOf('reversal', other)
     expect(rows.map((row) => row.key)).toEqual(['reversal:7/4', 'reversal:7/9', 'reversal:10/5', 'reversal:1000/500'])
     expect(rows.find((row) => row.current)).toMatchObject({ key: 'reversal:7/9', custom: false })
+  })
+
+  it('P&F 要格子和反转格数都对上（第二个数住在 pnfReversal，不是 reversalValue）', () => {
+    const settings = { barType: 'pnf', barSize: 500, pnfReversal: 3, reversalValue: 99 }
+    expect(
+      rowsOf('pnf', settings)
+        .filter((row) => row.current)
+        .map((row) => row.key),
+    ).toEqual(['pnf:500/3'])
+    expect(rowsOf('reversal', settings).some((row) => row.current)).toBe(false)
   })
 
   it('当前大小不在列表里（设置里手改的）：列在它那一节、按大小排好、打勾，也能点星，但不是自定义（没有删除）', () => {
@@ -177,6 +203,15 @@ describe('自定义的周期', () => {
     expect(barInterval('reversal', 7, 4)).toEqual({ kind: 'reversal', size: 7, value: 4 })
     expect(barInterval('reversal', 7)).toBeNull()
     expect(barInterval('reversal', 7, 0)).toBeNull()
+    expect(barInterval('linebreak', 3, 5)).toEqual({ kind: 'linebreak', size: 3, value: 5 })
+    expect(barInterval('linebreak', 3)).toBeNull()
+    expect(barInterval('linebreak', 2.5, 5)).toBeNull()
+    // 分钟数不超过一天。
+    expect(barInterval('linebreak', 3, 1440)).toEqual({ kind: 'linebreak', size: 3, value: 1440 })
+    expect(barInterval('linebreak', 3, 1441)).toBeNull()
+    expect(barInterval('kagi', 0)).toBeNull()
+    expect(barInterval('pnf', 1000, 3)).toEqual({ kind: 'pnf', size: 1000, value: 3 })
+    expect(barInterval('pnf', 1000)).toBeNull()
   })
 
   it('存法往返：时间柱写 id，非时间柱写 种类:大小，Reversal 写 Probe/Value', () => {
@@ -186,6 +221,9 @@ describe('自定义的周期', () => {
       ['tick:37', { kind: 'tick', size: 37 }],
       ['volume:2.5', { kind: 'volume', size: 2.5 }],
       ['reversal:7/4', { kind: 'reversal', size: 7, value: 4 }],
+      ['linebreak:3/5', { kind: 'linebreak', size: 3, value: 5 }],
+      ['kagi:1000', { kind: 'kagi', size: 1000 }],
+      ['pnf:1000/3', { kind: 'pnf', size: 1000, value: 3 }],
     ]
     for (const [key, interval] of cases) {
       expect(parseInterval(key)).toEqual(interval)
@@ -203,6 +241,10 @@ describe('自定义的周期', () => {
       'range:9999999',
       'reversal:7',
       'reversal:7/0',
+      'pnf:1000',
+      'pnf:1000/0',
+      'linebreak:3',
+      'linebreak:3/1441',
     ])
       expect(parseInterval(bad)).toBeNull()
   })
@@ -309,6 +351,12 @@ describe('favoriteTimeframes 字段', () => {
 
   it('时间柱和非时间柱的存法都收，去重；形状不对的整个拒绝', () => {
     expect(coerce(field, ['M5', 'range:100', 'reversal:7/4', 'M5'])).toEqual(['M5', 'range:100', 'reversal:7/4'])
+    expect(coerce(field, ['linebreak:3/5', 'kagi:1000', 'pnf:1000/3'])).toEqual([
+      'linebreak:3/5',
+      'kagi:1000',
+      'pnf:1000/3',
+    ])
+    expect(coerce(field, ['pnf:1000'])).toBeUndefined()
     expect(coerce(field, 'H1, tick:37')).toEqual(['H1', 'tick:37'])
     expect(coerce(field, ['M5', 'M7'])).toBeUndefined()
     expect(coerce(field, ['range:'])).toBeUndefined()
@@ -350,6 +398,13 @@ describe('选一个周期', () => {
       ['reversalValue', 4],
       ['barType', 'reversal'],
     ])
+    const pnf: PanelAction[] = []
+    chooseInterval(dispatchTo(pnf), { kind: 'pnf', size: 1000, value: 3 })
+    expect(sets(pnf)).toEqual([
+      ['barSize', 1000],
+      ['pnfReversal', 3],
+      ['barType', 'pnf'],
+    ])
   })
 })
 
@@ -360,6 +415,7 @@ describe('加载天数什么时候出现', () => {
   it('非时间柱从逐笔建，出现', () => {
     expect(showsLoadDays({ ...time, barType: 'tick', barSize: 500 }, [])).toBe(true)
     expect(showsLoadDays({ ...time, barType: 'reversal', barSize: 7, reversalValue: 4 }, [])).toBe(true)
+    expect(showsLoadDays({ ...time, barType: 'pnf', barSize: 1000, pnfReversal: 3 }, [])).toBe(true)
   })
 
   it('时间柱接数据源的 K 线时不出现；足迹或集群统计让它从逐笔建时出现（到日线）', () => {
@@ -386,6 +442,9 @@ describe('排序', () => {
       { kind: 'range', size: 10 },
       { kind: 'reversal', size: 7, value: 9 },
       { kind: 'reversal', size: 7, value: 4 },
+      { kind: 'pnf', size: 100, value: 3 },
+      { kind: 'kagi', size: 500 },
+      { kind: 'linebreak', size: 3, value: 5 },
     ]
     expect([...list].sort(compareIntervals).map(intervalKey)).toEqual([
       'M1',
@@ -395,6 +454,9 @@ describe('排序', () => {
       'range:100',
       'reversal:7/4',
       'reversal:7/9',
+      'linebreak:3/5',
+      'kagi:500',
+      'pnf:100/3',
     ])
   })
 })

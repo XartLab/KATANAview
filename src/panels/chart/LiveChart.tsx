@@ -41,6 +41,7 @@ import { useReplayMode } from './replay-mode'
 import { beginReplay } from './replay-session'
 import {
   crosshairOptions,
+  effectiveChartType,
   footprintOptions,
   orderFlowOptions,
   TIMEFRAME_MS,
@@ -121,9 +122,10 @@ export function chartOptions(
   const upBody = pick(settings.upBody, up)
   const downBody = pick(settings.downBody, down)
   const axisLastPrice = typeof settings.axisLastPrice === 'string' ? settings.axisLastPrice : 'both'
-  const footprint = settings.chartType === 'footprint'
+  const chartType = effectiveChartType(settings)
+  const footprint = chartType === 'footprint'
   // 足迹、TPO 按价位一行一行地写，Order Flow 一笔一个圆：底下再叠成交量柱、极值标注会盖住它们（ATAS 的足迹图也不叠）。
-  const rows = footprint || settings.chartType === 'tpo' || settings.chartType === 'orderFlow'
+  const rows = footprint || chartType === 'tpo' || chartType === 'orderFlow'
   // 设置 › 画布：十字线、分隔线、水印、坐标轴文字（canvas-appearance.ts）。
   const canvas = canvasOptions(
     settings,
@@ -133,7 +135,7 @@ export function chartOptions(
   // 设置 › 样式、价格轴的线类图颜色与线宽、最新价颜色与线型（style-appearance.ts）。
   const style = styleOptions(settings)
   return {
-    seriesType: isNativeSeries(settings.chartType) ? settings.chartType : 'candles',
+    seriesType: isNativeSeries(chartType) ? chartType : 'candles',
     precision:
       settings.precision === 'auto' || settings.precision === undefined
         ? (grid?.precision ?? null)
@@ -303,7 +305,7 @@ export function LiveChart({
 
   // 换成足迹或换回来：柱宽回到这种图型的默认（足迹 80、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
   // 重置视图会把价格轴改回自动，按设置再放回去。
-  const footprint = ctx.settings.chartType === 'footprint'
+  const footprint = effectiveChartType(ctx.settings) === 'footprint'
   const wasFootprint = useRef(footprint)
   useEffect(() => {
     if (!api || wasFootprint.current === footprint) return
