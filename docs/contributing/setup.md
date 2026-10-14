@@ -37,6 +37,9 @@
 
 ## 依赖与安装脚本
 
-pnpm 11 默认不跑依赖的安装脚本，要在 `pnpm-workspace.yaml` 的 `allowBuilds` 里逐个表态。`@swc/core` 设为 `false`：
-它的安装脚本只是校验原生包，原生包走可选依赖已经装好。`agent-browser` 设为 `false`：原生二进制随包发布，安装脚本只补执行位，
-包装脚本 `bin/agent-browser.js` 运行时自己会补。加新依赖遇到 `ERR_PNPM_IGNORED_BUILDS` 时照此处理，写明理由。
+pnpm 11 默认不跑依赖的安装脚本，要在 `pnpm-workspace.yaml` 的 `allowBuilds` 里逐个表态。`agent-browser` 设为 `false`：
+原生二进制随包发布，安装脚本只补执行位，包装脚本 `bin/agent-browser.js` 运行时自己会补。加新依赖遇到 `ERR_PNPM_IGNORED_BUILDS`
+时照此处理，写明理由。
+
+dependency-cruiser 用 TypeScript 的编译器接口分出 `import type`，TypeScript 7 没有这套接口；`pnpm-workspace.yaml` 的
+`packageExtensions` 只给它配一份 TypeScript 6，项目自己的 `tsc` 仍是 7（#281）。dependency-cruiser 支持 TypeScript 7 后删掉那段。
