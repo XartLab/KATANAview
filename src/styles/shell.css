@@ -185,9 +185,9 @@
   border-left: 1px solid rgba(255, 255, 255, 0.06);
   overflow-x: auto;
 }
-/* 顶栏上的交易锁与待确认订单（决策记录 0016）：锁上时是红色小牌子；待确认订单有的时候才出现，琥珀色。排在提示音开关的右边。 */
+/* 顶栏上的交易锁与待确认订单（决策记录 0016）：锁上时是红色小牌子；待确认（Agent 想做的事）有的时候才出现，琥珀色。排在提示音开关的右边。 */
 .kc-trade-lock,
-.kc-pending-orders {
+.kc-pending-queue {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -207,7 +207,7 @@
     color 0.12s;
 }
 .kc-trade-lock:hover,
-.kc-pending-orders:hover {
+.kc-pending-queue:hover {
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink-100);
 }
@@ -215,17 +215,17 @@
   border-color: var(--signal-red);
   color: var(--signal-red);
 }
-.kc-pending-orders {
+.kc-pending-queue {
   border-color: var(--signal-amber);
   color: var(--signal-amber);
 }
 .kc-trade-lock svg,
-.kc-pending-orders svg {
+.kc-pending-queue svg {
   width: 13px;
   height: 13px;
 }
 .kc-trade-lock:focus-visible,
-.kc-pending-orders:focus-visible {
+.kc-pending-queue:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
@@ -261,6 +261,48 @@
   display: inline-flex;
   flex: none;
   gap: 6px;
+}
+.kc-pending-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-pending-title b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.kc-pending-kind {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  color: var(--ink-200);
+  font: 600 10.5px/1.4 var(--font-sans);
+}
+.kc-pending-kind.is-order {
+  border-color: var(--signal-amber);
+  color: var(--signal-amber);
+}
+.kc-pending-list details {
+  color: var(--ink-300);
+  font-size: 11.5px;
+}
+.kc-pending-list summary {
+  cursor: pointer;
+}
+.kc-pending-list pre {
+  max-height: 160px;
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  overflow: auto;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-200);
+  font: 400 11px/1.45 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .kc-pending-list ul.is-done {
   margin-top: 10px;

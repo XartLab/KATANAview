@@ -17,7 +17,7 @@ import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
 import { MainMenu } from './MainMenu'
-import { PendingOrders } from './PendingOrders'
+import { PendingQueue } from './PendingQueue'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
@@ -291,7 +291,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           </nav>
         )}
         <SoundToggle controller={controller} onSettings={() => setDialog({ type: 'sound' })} />
-        <PendingOrders controller={controller} />
+        <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />
       </header>
       <WorkspaceCanvas

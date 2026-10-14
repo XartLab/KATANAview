@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test'
 test.use({ viewport: { width: 900, height: 900 } })
 
 test('agent-permissions-ui', async ({ page }) => {
-  await page.goto('/agents.html')
+  await page.goto('/agents.html?connections')
   const section = page.getByRole('region', { name: 'Agent 权限' })
   await expect(section.getByText('还没有 Agent 连上来过')).toBeVisible()
 
