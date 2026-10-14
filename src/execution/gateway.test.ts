@@ -51,13 +51,14 @@ async function setup(options: { storage?: Map<string, string>; port?: LedgerPort
 async function withAccount(extra: Parameters<ExecutionGateway['openReplayAccount']>[0] | null = null) {
   const env = await setup()
   env.fake.start(1, START)
-  const opened = env.gateway.openReplayAccount(extra ?? { name: '回放', currency: 'USDT' })
+  const opened = env.gateway.openReplayAccount(extra ?? { name: '回放', currency: 'USDT', instrument: PERP })
   if (!opened.ok) throw new Error(opened.message)
   return { ...env, account: opened.id! }
 }
 
 const orders = (ledger: Ledger, account?: string) => ledger.query({ kind: 'orders', account }) as Order[]
 const trades = (ledger: Ledger, account?: string) => ledger.query({ kind: 'trades', account }) as Trade[]
+const live = (ledger: Ledger) => orders(ledger).filter((o) => o.state === 'working' || o.state === 'partial')
 const limit = (
   account: string,
   side: 'buy' | 'sell',
@@ -77,12 +78,17 @@ const limit = (
 describe('回放账户', () => {
   it('没在回放就开不了；开了以后账户来源是 replay，绑着这一段回放；起始资金记成入金流水', async () => {
     const env = await setup()
-    expect(env.gateway.openReplayAccount({ name: '回放', currency: 'USDT' })).toMatchObject({
+    expect(env.gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP })).toMatchObject({
       ok: false,
       code: 'ended',
     })
     env.fake.start(1, START)
-    const opened = env.gateway.openReplayAccount({ name: '回放', currency: 'USDT', initialCash: '10000' })
+    const opened = env.gateway.openReplayAccount({
+      name: '回放',
+      currency: 'USDT',
+      instrument: PERP,
+      initialCash: '10000',
+    })
     expect(opened.ok).toBe(true)
     const [account] = env.ledger.query({ kind: 'accounts' }) as { source: string; external: { provider: string } }[]
     expect(account).toMatchObject({ source: 'replay', external: { provider: 'replay' } })
@@ -95,6 +101,7 @@ describe('下单到成交', () => {
     const { ledger, gateway, fake, account } = await withAccount({
       name: '回放',
       currency: 'USDT',
+      instrument: PERP,
       commissionRate: '0.001',
     })
     const placed = gateway.place(limit(account, 'buy', '5', '100'), 'ui')
@@ -237,13 +244,14 @@ describe('下单到成交', () => {
     expect(orders(ledger)).toHaveLength(0)
   })
 
-  it('回放结束：挂着的单过期，逐笔订阅撤掉，不能再下单；刷新页面留下的旧挂单撤单时标成过期', async () => {
+  it('回放停了（退出）：挂着的单留在台账里不动，逐笔订阅撤掉，不能再下单；刷新页面后旧账户不会被新一段认走', async () => {
     const env = await withAccount()
     const { ledger, gateway, fake, account } = env
     gateway.place(limit(account, 'buy', '1', '100'), 'ui')
     expect(fake.tapeCount()).toBe(1)
     fake.stop()
-    expect(orders(ledger)).toMatchObject([{ state: 'expired', comment: '回放结束' }])
+    expect(orders(ledger)).toMatchObject([{ state: 'working' }])
+    expect(gateway.store.state.ended).toEqual({ accountId: account, resumable: true })
     expect(fake.tapeCount()).toBe(0)
     expect(gateway.place(limit(account, 'buy', '1', '100'), 'ui')).toMatchObject({ ok: false, code: 'ended' })
 
@@ -252,6 +260,236 @@ describe('下单到成交', () => {
     const second = await setup({ port: env.port, storage: env.memory })
     second.fake.start(1, START)
     expect(second.gateway.place(limit(account, 'buy', '1', '100'), 'ui')).toMatchObject({ ok: false, code: 'ended' })
+  })
+})
+
+describe('持仓上的止盈止损（保护单）', () => {
+  const buy = async (qty = '3') => {
+    const env = await withAccount()
+    env.gateway.place({ account: env.account, instrument: PERP, side: 'buy', type: 'market', qty }, 'ui')
+    env.fake.feed(PERP, [rawPrint(t(10), 100, 9)])
+    return env
+  }
+  it('设止盈止损：量是现在的持仓，方向相反；止盈穿过成交，另一张自动撤；平仓盈亏手算对得上', async () => {
+    const { ledger, gateway, fake, account } = await buy()
+    expect(gateway.setProtection(account, PERP, { takeProfit: '110', stopLoss: '95' }, 'ui')).toMatchObject({
+      ok: true,
+    })
+    expect(live(ledger).map((o) => `${o.type}/${o.side}/${o.qty}/${o.price ?? o.stopPrice}`)).toEqual([
+      'limit/sell/3/110',
+      'stop/sell/3/95',
+    ])
+    // 价 111 量 9：止盈限价卖 110，111 穿过 → 3@110；止损撤
+    fake.feed(PERP, [rawPrint(t(20), 111, 9)])
+    expect(trades(ledger).map((x) => `${x.side}${x.qty}@${x.price}`)).toEqual(['buy3@100', 'sell3@110'])
+    expect(orders(ledger).map((o) => o.state)).toEqual(['filled', 'filled', 'canceled'])
+    expect(gateway.positions(account)).toMatchObject([{ qty: '0' }])
+    // (110 − 100) × 3 = 30
+    expect(ledger.query({ kind: 'matches', account })).toMatchObject([{ pnl: '30' }])
+  })
+
+  it('止损触发：价格到了止损价，按那一笔的价成交；止盈撤；亏损 (94 − 100) × 3 = −18', async () => {
+    const { ledger, gateway, fake, account } = await buy()
+    gateway.setProtection(account, PERP, { takeProfit: '110', stopLoss: '95' }, 'ui')
+    fake.feed(PERP, [rawPrint(t(20), 94, 9)])
+    expect(trades(ledger).map((x) => `${x.side}${x.qty}@${x.price}`)).toEqual(['buy3@100', 'sell3@94'])
+    expect(orders(ledger).map((o) => o.state)).toEqual(['filled', 'canceled', 'filled'])
+    expect(ledger.query({ kind: 'matches', account })).toMatchObject([{ pnl: '-18' }])
+  })
+
+  it('已有的保护单改价，不新建；null 撤掉这一边；方向不对的价当场拒，什么都不改', async () => {
+    const { ledger, gateway, account } = await buy()
+    gateway.setProtection(account, PERP, { takeProfit: '110' }, 'ui')
+    const [first] = live(ledger)
+    expect(gateway.setProtection(account, PERP, { takeProfit: '112' }, 'ui')).toMatchObject({ ok: true })
+    expect(live(ledger)).toMatchObject([{ id: first.id, price: '112' }])
+    // 止盈要在最新价（100）上方，止损要在下方；两边一起设时第二边不合法，第一边也不留
+    expect(gateway.setProtection(account, PERP, { takeProfit: '99' }, 'ui')).toMatchObject({
+      ok: false,
+      code: 'invalid',
+    })
+    expect(gateway.setProtection(account, PERP, { takeProfit: '113', stopLoss: '101' }, 'ui')).toMatchObject({
+      ok: false,
+      code: 'invalid',
+    })
+    expect(live(ledger)).toMatchObject([{ id: first.id, price: '112' }])
+    expect(gateway.setProtection(account, PERP, { stopLoss: '96' }, 'ui')).toMatchObject({ ok: true })
+    expect(live(ledger)).toHaveLength(2)
+    expect(gateway.setProtection(account, PERP, { takeProfit: null }, 'ui')).toMatchObject({ ok: true })
+    expect(live(ledger).map((o) => o.type)).toEqual(['stop'])
+    expect(gateway.setProtection(account, PERP, {}, 'ui')).toMatchObject({ ok: false, code: 'invalid' })
+  })
+
+  it('空头持仓的止盈在下、止损在上；没有持仓不能设；锁上不能设', async () => {
+    const env = await withAccount()
+    const { ledger, gateway, fake, account } = env
+    expect(gateway.setProtection(account, PERP, { takeProfit: '90' }, 'ui')).toMatchObject({
+      ok: false,
+      code: 'position',
+    })
+    gateway.place({ account, instrument: PERP, side: 'sell', type: 'market', qty: '2' }, 'ui')
+    fake.feed(PERP, [rawPrint(t(10), 100, 9)])
+    expect(gateway.setProtection(account, PERP, { takeProfit: '105' }, 'ui')).toMatchObject({
+      ok: false,
+      code: 'invalid',
+    })
+    expect(gateway.setProtection(account, PERP, { takeProfit: '90', stopLoss: '105' }, 'ui')).toMatchObject({
+      ok: true,
+    })
+    expect(live(ledger).map((o) => `${o.type}/${o.side}`)).toEqual(['limit/buy', 'stop/buy'])
+    gateway.setLocked(true)
+    expect(gateway.setProtection(account, PERP, { takeProfit: null }, 'ui')).toMatchObject({
+      ok: false,
+      code: 'locked',
+    })
+  })
+
+  it('持仓变小，保护单缩到持仓那么大；持仓平了（手动平仓），保护单跟着撤', async () => {
+    const { ledger, gateway, fake, account } = await buy()
+    gateway.setProtection(account, PERP, { takeProfit: '110', stopLoss: '95' }, 'ui')
+    // 手动卖 1：持仓 3 → 2，两张保护单的量缩到 2
+    gateway.place({ account, instrument: PERP, side: 'sell', type: 'market', qty: '1' }, 'ui')
+    fake.feed(PERP, [rawPrint(t(20), 101, 9)])
+    expect(live(ledger).map((o) => o.qty)).toEqual(['2', '2'])
+    // 平仓：保护单与别的挂单都撤（平仓先撤单），仓位平
+    expect(gateway.close(account, PERP, 'ui')).toMatchObject({ ok: true })
+    fake.feed(PERP, [rawPrint(t(30), 101, 9)])
+    expect(gateway.positions(account)).toMatchObject([{ qty: '0' }])
+    expect(live(ledger)).toEqual([])
+  })
+})
+
+describe('暂停、继续与结束一次回放交易', () => {
+  const accountOf = (ledger: Ledger) =>
+    (ledger.query({ kind: 'accounts' }) as { id: string; replay: { lastTime: number; endedAt: number | null } }[])[0]
+
+  it('回放账户记着品种、起点、资金、佣金；成交一发生就把最后一刻往前推', async () => {
+    const { ledger, gateway, fake, account } = await withAccount({
+      name: '回放',
+      currency: 'USDT',
+      instrument: PERP,
+      initialCash: '10000',
+      commissionRate: '0.0004',
+      commissionPerUnit: '0.5',
+    })
+    expect(accountOf(ledger).replay).toMatchObject({
+      instrument: PERP,
+      start: START,
+      cash: '10000',
+      commissionRate: '0.0004',
+      commissionPerUnit: '0.5',
+      lastTime: START,
+      endedAt: null,
+    })
+    gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '2' }, 'ui')
+    fake.feed(PERP, [rawPrint(t(40), 100, 9)])
+    expect(accountOf(ledger).replay.lastTime).toBe(t(40))
+    // 手续费 = 100 × 2 × 0.0004 + 2 × 0.5 = 1.08
+    expect(trades(ledger)[0].fees).toEqual([{ kind: 'commission', amount: '1.08', currency: 'USDT' }])
+  })
+
+  it('specOf 只读：台账里没有的品种问品种目录，不往台账里写（界面渲染时会调它）；回放到的最新价要有逐笔才有', async () => {
+    const env = await setup()
+    expect(env.gateway.specOf(PERP)).toMatchObject({ ref: PERP, quote: 'USDT' })
+    expect(env.gateway.specOf('NOPE@t')).toBeNull()
+    expect(env.ledger.query({ kind: 'instruments' })).toEqual([])
+    env.fake.start(1, START)
+    const opened = env.gateway.openReplayAccount({ name: 'a', currency: 'USDT', instrument: PERP })
+    const id = opened.ok ? opened.id! : ''
+    expect(env.gateway.quote(id, PERP)).toBeNull()
+    env.fake.feed(PERP, [rawPrint(t(10), 100, 1)])
+    expect(env.gateway.quote(id, PERP)).toBe('100')
+  })
+
+  it('品种不认得、资金不合法、重复开都拒；一段回放只有一个账户', async () => {
+    const env = await setup()
+    env.fake.start(1, START)
+    const open = (extra: Record<string, unknown>) =>
+      env.gateway.openReplayAccount({ name: 'a', currency: 'USDT', instrument: PERP, ...extra } as never)
+    expect(open({ instrument: 'NOPE@t' })).toMatchObject({ ok: false, code: 'unknown' })
+    expect(open({ currency: 'CNY' })).toMatchObject({ ok: false, code: 'invalid' })
+    expect(open({ initialCash: '0' })).toMatchObject({ ok: false, code: 'invalid' })
+    expect(open({ commissionRate: '-1' })).toMatchObject({ ok: false, code: 'invalid' })
+    expect(open({ slippageTicks: 1.5 })).toMatchObject({ ok: false, code: 'invalid' })
+    expect(open({})).toMatchObject({ ok: true })
+    expect(open({})).toMatchObject({ ok: false, code: 'invalid' })
+    expect(env.ledger.query({ kind: 'accounts' })).toHaveLength(1)
+  })
+
+  it('退出回放：挂单留在台账里，弹出结果（可继续）；下一段回放里继续，账户重新绑上，挂单接回，之后的逐笔照常成交', async () => {
+    const env = await withAccount()
+    const { ledger, gateway, fake, account } = env
+    gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '2' }, 'ui')
+    fake.feed(PERP, [rawPrint(t(10), 100, 9)])
+    gateway.place(limit(account, 'buy', '1', '90'), 'ui')
+    gateway.setProtection(account, PERP, { takeProfit: '110', stopLoss: '80' }, 'ui')
+    fake.stop()
+    expect(gateway.store.state.ended).toEqual({ accountId: account, resumable: true })
+    expect(gateway.pausedReplayAccounts().map((a) => a.id)).toEqual([account])
+    expect(gateway.replayAccount()).toBeUndefined()
+    expect(live(ledger).map((o) => `${o.type}/${o.side}`)).toEqual(['limit/buy', 'limit/sell', 'stop/sell'])
+
+    // 回放时刻比账户记到的最后一刻早，接不上
+    fake.start(2, START)
+    expect(gateway.resumeReplayAccount(account)).toMatchObject({ ok: false, code: 'invalid' })
+    fake.stop()
+    fake.start(3, t(10))
+    expect(gateway.resumeReplayAccount(account)).toMatchObject({ ok: true })
+    expect(gateway.store.state.ended).toBeNull()
+    expect(gateway.replayAccount()?.id).toBe(account)
+    expect(gateway.pausedReplayAccounts()).toEqual([])
+    // 接回的挂单照常撮合：价 89 吃 1@90 的限价买（止损在 80，没到），价 111 吃止盈
+    fake.feed(PERP, [rawPrint(t(20), 89, 9)])
+    expect(trades(ledger).map((x) => `${x.side}${x.qty}@${x.price}`)).toEqual(['buy2@100', 'buy1@90'])
+    fake.feed(PERP, [rawPrint(t(30), 111, 9)])
+    // 保护单是持仓 2 时设的（量 2），止盈成交 2@110；剩下的 1 没有保护
+    expect(trades(ledger).at(-1)).toMatchObject({ side: 'sell', qty: '2', price: '110' })
+    expect(gateway.positions(account)).toMatchObject([{ qty: '1' }])
+  })
+
+  it('跳回实时（结束）：挂单全撤，记下结束的时刻，弹出结果（不能继续）；结束的不能再继续；再停回放不会重复弹', async () => {
+    const { ledger, gateway, fake, account } = await withAccount()
+    gateway.place(limit(account, 'buy', '1', '90'), 'ui')
+    gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1' }, 'ui')
+    fake.feed(PERP, [rawPrint(t(10), 100, 9)])
+    expect(gateway.finishReplayAccount(account)).toMatchObject({ ok: true })
+    expect(live(ledger)).toEqual([])
+    expect(accountOf(ledger).replay.endedAt).toBe(t(10))
+    expect(gateway.store.state.ended).toEqual({ accountId: account, resumable: false })
+    gateway.dismissEnded()
+    fake.stop()
+    expect(gateway.store.state.ended).toBeNull()
+    fake.start(2, t(100))
+    expect(gateway.resumeReplayAccount(account)).toMatchObject({ ok: false, code: 'ended' })
+    expect(gateway.pausedReplayAccounts()).toEqual([])
+  })
+
+  it('没做过交易也没挂过单的回放，退出不弹结果', async () => {
+    const { gateway, fake } = await withAccount()
+    fake.stop()
+    expect(gateway.store.state.ended).toBeNull()
+  })
+
+  it('删除这次记录：账户连同成交、委托、资金流水一起没了；挂单先撤', async () => {
+    const { ledger, gateway, fake, account } = await withAccount({
+      name: '回放',
+      currency: 'USDT',
+      instrument: PERP,
+      initialCash: '1000',
+    })
+    gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1' }, 'ui')
+    fake.feed(PERP, [rawPrint(t(10), 100, 9)])
+    gateway.place(limit(account, 'buy', '1', '90'), 'ui')
+    fake.stop()
+    expect(gateway.deleteReplayRecord(account)).toMatchObject({ ok: true })
+    expect(ledger.query({ kind: 'accounts' })).toEqual([])
+    expect(trades(ledger)).toEqual([])
+    expect(orders(ledger)).toEqual([])
+    expect(ledger.query({ kind: 'cashflows' })).toEqual([])
+    expect(gateway.store.state.ended).toBeNull()
+    // 别的来源的账户不归它删
+    const manual = ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' }, 'ui') as { id: string }
+    expect(gateway.deleteReplayRecord(manual.id)).toMatchObject({ ok: false, code: 'account' })
   })
 })
 
@@ -272,7 +510,7 @@ describe('改单与旧挂单', () => {
     ).toEqual(['A:working', 'B:filled'])
   })
 
-  it('刷新页面留下的挂单：场所不认得，撤单把它标成过期（绑的回放不在了才行）', async () => {
+  it('刷新页面留下的挂单：场所不认得，撤单把它标成已撤销（绑的回放不在了才行）', async () => {
     const env = await withAccount()
     const placed = env.gateway.place(limit(env.account, 'buy', '1', '100'), 'ui')
     await env.ledger.flush()
@@ -281,7 +519,7 @@ describe('改单与旧挂单', () => {
     expect(stale).toMatchObject([{ id: placed.ok ? placed.id : '', state: 'working' }])
     second.fake.start(1, START)
     expect(second.gateway.cancel(stale[0].id, 'ui')).toMatchObject({ ok: true })
-    expect(second.ledger.query({ kind: 'orders' })).toMatchObject([{ state: 'expired' }])
+    expect(second.ledger.query({ kind: 'orders' })).toMatchObject([{ state: 'canceled' }])
   })
 })
 
@@ -326,7 +564,7 @@ describe('全局交易锁', () => {
     // 另一个标签页解锁（直接写存储）：这边没收到事件也不会放过——每次操作都现读
     env.memory.set(TRADE_LOCK_KEY, '0')
     reloaded.fake.start(1, START)
-    const opened = reloaded.gateway.openReplayAccount({ name: 'a', currency: 'USDT' })
+    const opened = reloaded.gateway.openReplayAccount({ name: 'a', currency: 'USDT', instrument: PERP })
     expect(reloaded.gateway.place(limit(opened.ok ? opened.id! : '', 'buy', '1', '100'), 'ui')).toMatchObject({
       ok: true,
     })

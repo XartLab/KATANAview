@@ -328,7 +328,7 @@ describe('剧本统计', () => {
 describe('过滤', () => {
   // 现在 = 2026-10-11 12:00 UTC（星期日）
   const now = Date.UTC(2026, 9, 11, 12)
-  const base: JournalFilter = { period: 'all', from: '', to: '', account: '', instrument: '', playbook: '' }
+  const base: JournalFilter = { period: 'all', from: '', to: '', account: '', source: '', instrument: '', playbook: '' }
   const range = (period: JournalFilter['period'], from = '', to = '', at = now) =>
     periodRange({ period, from, to }, at, utcClock)
 
@@ -363,6 +363,9 @@ describe('过滤', () => {
     expect(pass({ instrument: ETH_PERP.ref })).toEqual([6])
     expect(pass({ account })).toEqual([1, 2, 3, 4, 5, 6])
     expect(pass({ account: 'nope' })).toEqual([])
+    // 来源：这个账户是手工的；没有回放账户，筛回放什么也没有
+    expect(pass({ source: 'manual' })).toEqual([1, 2, 3, 4, 5, 6])
+    expect(pass({ source: 'replay' })).toEqual([])
     const playbook = (ledger.action({ type: 'playbook.create', name: '突破' }, 'ui') as { id: string }).id
     ledger.action({ type: 'trade.annotate', id: rows[0].closeId, playbookId: playbook }, 'ui')
     const fresh = ledger.journalRows()

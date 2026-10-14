@@ -17,9 +17,9 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 4. Chart settings dialog（图表设置对话框） | 64 | 16 | 16 | 9 | 23 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 17 | 7 | 5 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 35 | 23 | 26 | 6 | 1 |
-| 7. Other chart experience（其他） | 25 | 13 | 3 | 8 | 1 | 0 |
+| 7. Other chart experience（其他） | 25 | 13 | 4 | 8 | 0 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **764** | **128** | **83** | **432** | **120** | **1** |
+| **合计** | **764** | **128** | **84** | **432** | **119** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -877,7 +877,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 9 | Bar Replay: Jump to real-time | 回到实时 | 有 | 控制条「跳回实时」，不留会话；追上现在自动停 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 10 | Bar Replay: Continue / session memory | 续播（保存品种、周期、最后一根、回放状态；不保存图表类型和样式） | 有 | 退出（X）时会话存进工作区（随工作区存档），再按回放按钮时控制条有「继续」：品种、周期、回放时刻、速度回到当时（全部图表时每张参与的图的品种与周期也都回到当时），暂停着 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 11 | Bar Replay: current chart / All charts | 单图/全部图回放（多图按时间同步；大周期等小周期） | 有 | 控制条「单图 / 全部图表」：单图只有发起的图走；全部图表时各图同步，市场深度、磁带、热力图也跟着走 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 12 | Bar Replay: replay trading | 回放中交易（订单按实时数据执行（Paper Trading 与券商）） | 等后端 | 要账户与下单 | [#172] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 12 | Bar Replay: replay trading | 回放中交易（订单按实时数据执行（Paper Trading 与券商）） | 部分 | 「回放交易」面板与「下单面板」：开始前设初始资金、币种（品种的计价币，没有汇率换算）、佣金；市价、限价、止损、止损限价，数量默认 1（外汇 1000）；成交进台账的回放账户；面板五页（概览、绩效、交易分析、风险比率、交易列表），绩效和交易列表能导出；结束或跳回实时弹出结果，可删这次记录、在交易日志里打开；退出回放留着账户和挂单，下次继续。没有图上的订单线、持仓线、成交箭头和图上 Buy/Sell（等 #253 第二步）；各页放哪些指标、默认资金、滑点做法 TradingView 帮助中心没写：待核对 | [#172] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 13 | Bar Replay: unsupported chart types | 不支持的类型（Renko、Kagi、PnF、Range、Line break、Volume footprint、TPO、价差图、tick 周期） | 有 | 我们有的 Renko、Range、足迹、TPO 不能进回放，按钮置灰并写原因；Kagi、PnF、Line break、价差图、tick 周期我们没有 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 14 | Bar Replay: indicators recalc | 指标随回放重算（Regression trend 和 FRVP 在回放中不可用） | 有 | 指标按回放出来的柱照常算 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 15 | Seasonals | 季节性视图（把多年走势叠在一起看） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000745201/ |

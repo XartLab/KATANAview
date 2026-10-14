@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { JournalStats } from '../../ledger/journal-stats'
 import { Segmented } from '../../ui/Segmented'
 import { AdvancedStats } from './AdvancedStats'
 import { ColumnBars } from './ColumnBars'
-import { formatAmount, formatPnl, type CurveMode } from './journal-view'
+import { formatAmount, formatPnl, performanceBars, type CurveMode } from './journal-view'
 import { PerformanceChart } from './PerformanceChart'
 import { RowBars } from './RowBars'
 import { StatCards } from './StatCards'
@@ -20,6 +20,7 @@ const CURVE_MODES = [
 
 export function StatsPage({ stats, now, annualDays }: { stats: JournalStats; now: number; annualDays: number }) {
   const [mode, setMode] = useState<CurveMode>('cumulative')
+  const bars = useMemo(() => performanceBars(stats.dailyCurve, mode), [stats.dailyCurve, mode])
   const unit = stats.currency
   const hours = stats.byHour.map((h) => ({
     id: String(h.hour),
@@ -71,11 +72,7 @@ export function StatsPage({ stats, now, annualDays }: { stats: JournalStats; now
             onValue={(value) => setMode(value === 'daily' ? 'daily' : 'cumulative')}
           />
         </header>
-        <PerformanceChart
-          points={stats.dailyCurve}
-          mode={mode}
-          label={`绩效曲线（${mode === 'daily' ? '每日' : '累计'}净盈亏）`}
-        />
+        <PerformanceChart bars={bars} mode={mode} label={`绩效曲线（${mode === 'daily' ? '每日' : '累计'}净盈亏）`} />
       </section>
       <TradingCalendar stats={stats} now={now} />
       <div className="kc-jr-two">

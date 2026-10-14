@@ -38,6 +38,23 @@ describe('控制台状态', () => {
     expect(serializeWorkspaceState(decoded)).toBe(raw)
   })
 
+  it('在交易日志里打开：没有就新开，已有就切过去；过滤清成只看这个账户', () => {
+    const { controller, workspaceId } = setup()
+    const widgets = () => controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
+    expect(controller.openInJournal('acc-1')).toEqual({ ok: true })
+    const journals = widgets().filter((widget) => widget.kind === 'journal')
+    expect(journals).toHaveLength(1)
+    expect(journals[0].config.settings).toMatchObject({ page: 'journal', account: 'acc-1' })
+    // 再开一次：不新增面板，过滤改成新账户；别的过滤被清掉
+    controller.panelAction(journals[0].id, { type: 'set', key: 'instrument', value: 'X' })
+    controller.addWidget(workspaceId, 'p1', 'chart')
+    expect(controller.openInJournal('acc-2')).toEqual({ ok: true })
+    const after = widgets().filter((widget) => widget.kind === 'journal')
+    expect(after).toHaveLength(1)
+    expect(after[0].config.settings).toMatchObject({ account: 'acc-2', page: 'journal' })
+    expect(after[0].config.settings.instrument).toBeUndefined()
+  })
+
   it('拒绝未知面板类型与损坏存档', () => {
     const { controller, workspaceId } = setup()
     expect(controller.addWidget(workspaceId, 'p1', 'nope')).toBeNull()

@@ -1,0 +1,189 @@
+/* 回放交易面板（#253）：卡片、曲线、表格的外观沿用交易日志的（journal.css），这里只补账户表单、指标表、结果弹窗。颜色只走 token。
+   按需加载：只有打开回放交易面板（或回放交易结果弹窗）时这份样式才进来。 */
+
+.kc-rt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--ink-200);
+  font: 400 12px/18px var(--font-sans);
+}
+.kc-rt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: 8px 12px 0;
+}
+.kc-rt-head strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-rt-fact {
+  color: var(--ink-300);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.kc-rt-fact b {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-rt-note {
+  margin: 0;
+  padding: 4px 12px 0;
+  color: var(--ink-300);
+}
+.kc-rt-note.is-warn {
+  color: var(--signal-amber);
+}
+.kc-rt-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: 0 12px 12px;
+  overflow: auto;
+}
+.kc-rt-page.is-trades {
+  overflow: hidden;
+}
+.kc-rt-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 开账户的表单 */
+.kc-rt-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 520px;
+  padding: 12px;
+  overflow: auto;
+}
+.kc-rt-setup h3 {
+  margin: 0;
+  color: var(--ink-100);
+  font: 500 13px/20px var(--font-sans);
+}
+.kc-rt-setup .kc-lt-form {
+  padding: 0;
+}
+.kc-rt-setup-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 暂停着的回放交易 */
+.kc-rt-paused {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 520px;
+  margin: 0;
+  padding: 0 12px 12px;
+  list-style: none;
+}
+.kc-rt-paused h4 {
+  margin: 8px 0 0;
+  color: var(--ink-300);
+  font: 500 11px/16px var(--font-sans);
+}
+.kc-rt-paused li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 10px;
+  background: var(--bg-200);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md);
+}
+.kc-rt-paused-name {
+  flex: 1;
+  min-width: 160px;
+  color: var(--ink-100);
+}
+.kc-rt-paused small {
+  display: block;
+  color: var(--ink-300);
+  font: 400 11px/16px var(--font-mono);
+}
+
+/* 指标表：指标 | 全部 | 多头 | 空头 */
+.kc-rt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.kc-rt-table th,
+.kc-rt-table td {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line-100);
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-rt-table th:first-child,
+.kc-rt-table td:first-child {
+  text-align: left;
+}
+.kc-rt-table thead th {
+  color: var(--ink-300);
+  font-weight: 500;
+}
+.kc-rt-table tbody th {
+  color: var(--ink-200);
+  font-weight: 400;
+}
+.kc-rt-table td {
+  font-family: var(--font-mono);
+}
+
+/* 结果弹窗 */
+.kc-rt-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 12px 18px;
+  overflow-y: auto;
+}
+.kc-rt-result p {
+  margin: 0;
+  color: var(--ink-300);
+}
+.kc-rt-result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-2);
+}
+.kc-rt-open {
+  color: var(--signal-amber);
+}
+
+/* 下单面板 */
+.kc-ot {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: 8px 12px;
+  overflow: auto;
+  color: var(--ink-200);
+  font: 400 12px/18px var(--font-sans);
+}
+.kc-ot .kc-rt-note {
+  padding: 0;
+}
+.kc-ot .kc-lt-form {
+  padding: 0;
+}
+.kc-ot-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}

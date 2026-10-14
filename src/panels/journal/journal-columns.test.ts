@@ -6,6 +6,7 @@ import { executionsColumns, journalColumns, journalColumnSpecs, ordersColumns, J
 const row = (over: Partial<JournalRow>): JournalRow => ({
   key: 'k',
   accountId: 'a',
+  accountSource: 'live',
   instrument: 'BTCUSDT.P@binance',
   closeId: 't',
   openId: null,

@@ -164,6 +164,59 @@ describe('台账：账户与成交', () => {
     ).toBe(false)
   })
 
+  it('回放账户的回放交易设置：只有适配器能给、能改进度；形状不对的拒；读出来是 account.replay', async () => {
+    const ledger = await make()
+    const writer = ledger.claimAdapter('venue')
+    const replay = {
+      instrument: BTC_PERP.ref,
+      start: T0,
+      cash: '1000',
+      commissionRate: '0.0004',
+      commissionPerUnit: '0',
+      slippageTicks: 0,
+      limitTouchFills: false,
+      lastTime: T0,
+      endedAt: null,
+    }
+    const create = (origin: 'ui' | 'writer', extra: Record<string, unknown> = {}) =>
+      (origin === 'ui' ? (a: LedgerAction) => ledger.action(a, 'ui') : writer)({
+        type: 'account.create',
+        name: '回放',
+        currency: 'USDT',
+        source: 'replay',
+        external: { provider: 'venue', ref: 'x' },
+        replay,
+        ...extra,
+      } as never)
+    expect(create('ui').ok).toBe(false)
+    expect(create('writer', { replay: { ...replay, commissionRate: 'abc' } }).ok).toBe(false)
+    expect(create('writer', { replay: { ...replay, slippageTicks: 1.5 } }).ok).toBe(false)
+    const made = create('writer') as { id: string }
+    expect(ledger.query({ kind: 'accounts' })).toMatchObject([
+      { id: made.id, replay: { instrument: BTC_PERP.ref, cash: '1000' } },
+    ])
+
+    // 进度与重新绑定只由适配器改，用户改不了
+    const update = (patch: Record<string, unknown>) => ({ type: 'account.update', account: made.id, patch }) as never
+    expect(ledger.action(update({ replay: { lastTime: T0 + 5 } }), 'ui').ok).toBe(false)
+    expect(ledger.action(update({ external: { provider: 'venue', ref: 'y' } }), 'ui').ok).toBe(false)
+    expect(writer(update({ replay: { lastTime: T0 + 5 } })).ok).toBe(true)
+    expect(writer(update({ replay: { endedAt: T0 + 9 } })).ok).toBe(true)
+    expect(writer(update({ external: { provider: 'venue', ref: 'y' } })).ok).toBe(true)
+    expect(ledger.query({ kind: 'accounts' })).toMatchObject([
+      { replay: { lastTime: T0 + 5, endedAt: T0 + 9 }, external: { ref: 'y' } },
+    ])
+    // 手工账户没有回放交易的设置
+    const manual = ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' }, 'ui') as { id: string }
+    expect(
+      writer({ type: 'account.update', account: manual.id, patch: { replay: { lastTime: T0 } } } as never).ok,
+    ).toBe(false)
+    expect(
+      (ledger.query({ kind: 'accounts' }) as { id: string; replay?: unknown }[]).find((a) => a.id === manual.id)
+        ?.replay,
+    ).toBeUndefined()
+  })
+
   it('委托只记终态，挂单只由适配器写', async () => {
     const { ledger, id } = await setup()
     const order = (state: string) => ({

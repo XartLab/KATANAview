@@ -15,7 +15,19 @@ import {
 
 describe('设置 → 过滤', () => {
   it('缺省是全部时间、没有任何过滤', () => {
-    expect(filterOf({})).toEqual({ period: 'all', from: '', to: '', account: '', instrument: '', playbook: '' })
+    expect(filterOf({})).toEqual({
+      period: 'all',
+      from: '',
+      to: '',
+      account: '',
+      source: '',
+      instrument: '',
+      playbook: '',
+    })
+  })
+  it('来源：认得的留着，不认得的当没过滤', () => {
+    expect(filterOf({ source: 'replay' }).source).toBe('replay')
+    expect(filterOf({ source: 'nope' }).source).toBe('')
   })
   it('认得合法的区间，不认得的退回全部', () => {
     expect(filterOf({ period: '7d', account: 'a1' }).period).toBe('7d')

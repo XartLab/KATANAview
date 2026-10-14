@@ -1,7 +1,7 @@
 import { canon, dec, ZERO } from './num'
 import type { MatchRow } from './derive'
 import type { MatchFlag } from './pairing'
-import type { InstrumentSpec, Money } from './types'
+import type { AccountSource, InstrumentSpec, Money } from './types'
 
 // 交易日志的一行（#238）：一次平仓对一次开仓的一段（配对 Match），加上账户、挂在平仓那笔成交上的备注与剧本、成交额。
 // 照 ATAS X Trading Journal 的 Journal 页（#232 实测）：每笔开平仓一行。FIFO 下一笔平仓吃掉几个开仓批次就是几行，
@@ -11,6 +11,8 @@ export type JournalRow = {
   /** 稳定到足够当 React 的 key：同一笔平仓对同一笔开仓的第几段。 */
   key: string
   accountId: string
+  /** 账户的来源（手工 / 导入 / 模拟 / 回放 / 实盘）：日志按来源筛出历次回放。 */
+  accountSource: AccountSource
   instrument: string
   /** 平仓那笔成交的 id：备注与剧本改在它上面（trade.annotate）。 */
   closeId: string
@@ -40,6 +42,7 @@ export type JournalSource = {
   matches: readonly MatchRow[]
   tradeOf: (id: string) => { note: string; playbookId: string | null } | undefined
   specOf: (instrument: string) => Pick<InstrumentSpec, 'contractSize' | 'quote'> | undefined
+  sourceOf: (accountId: string) => AccountSource
   /** 不进日志的账户（归档的）。 */
   skipAccount: (accountId: string) => boolean
 }
@@ -61,6 +64,7 @@ export function buildJournalRows(source: JournalSource): JournalRow[] {
     rows.push({
       key: `${base}|${ordinal}`,
       accountId: match.accountId,
+      accountSource: source.sourceOf(match.accountId),
       instrument: match.instrument,
       closeId: match.closeId,
       openId: match.openId,

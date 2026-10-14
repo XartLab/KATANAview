@@ -23,6 +23,7 @@ import {
   type PositionMode,
   type Playbook,
   type PositionSide,
+  type ReplayMeta,
   type Side,
   type Trade,
 } from './types'
@@ -85,6 +86,8 @@ export type OrderPatch = {
   stopPrice?: string | null
   endedAt?: number | null
   comment?: string
+  /** 回放场所用它记括号单、保护单的归属（'bracket:<入场单号>'、'oco:<组首单号>'），恢复会话时据此接回。 */
+  exchangeOrderId?: string | null
 }
 
 export type CashflowInput = {
@@ -116,11 +119,21 @@ export type LedgerAction =
       positionMode?: PositionMode
       costMethod?: CostMethod
       external?: { provider: string; ref: string } | null
+      /** 回放账户的回放交易设置（只由适配器给）。 */
+      replay?: ReplayMeta
     }
   | {
       type: 'account.update'
       account: string
-      patch: { name?: string; costMethod?: CostMethod; positionMode?: PositionMode; archived?: boolean }
+      patch: {
+        name?: string
+        costMethod?: CostMethod
+        positionMode?: PositionMode
+        archived?: boolean
+        /** 重新绑定到另一段回放、推进记到的最后一刻、标结束（只由适配器改）。 */
+        external?: { provider: string; ref: string }
+        replay?: Partial<Pick<ReplayMeta, 'lastTime' | 'endedAt'>>
+      }
     }
   | { type: 'account.delete'; account: string; withRecords?: boolean }
   | { type: 'instrument.upsert'; spec: InstrumentInput }
@@ -169,6 +182,35 @@ const done = (changes: Changes, result: Partial<LedgerResult> = {}): { changes: 
   changes,
   result: { ok: true, ...result } as LedgerResult,
 })
+
+const isTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0
+
+/** 回放账户的回放交易设置：形状不对返回原因。 */
+function replayMetaFrom(value: unknown): ReplayMeta | string {
+  if (!isRecord(value)) return 'replay 要是对象'
+  const instrument = text(value.instrument, MAX_ID)
+  const rate = typeof value.commissionRate === 'string' ? normalize(value.commissionRate) : null
+  const perUnit = typeof value.commissionPerUnit === 'string' ? normalize(value.commissionPerUnit) : null
+  const cash = value.cash === null ? null : typeof value.cash === 'string' ? normalize(value.cash) : undefined
+  if (!instrument || rate === null || perUnit === null || cash === undefined)
+    return 'replay 的品种、佣金、初始资金不合法'
+  if (!isTime(value.start) || !isTime(value.lastTime)) return 'replay 的起点、最后一刻要是时间'
+  if (value.endedAt !== null && !isTime(value.endedAt)) return 'replay.endedAt 要是时间或 null'
+  const slippage = value.slippageTicks
+  if (typeof slippage !== 'number' || !Number.isInteger(slippage) || slippage < 0 || slippage > 100)
+    return 'replay.slippageTicks 是 0 到 100 的整数'
+  return {
+    instrument,
+    start: value.start,
+    cash,
+    commissionRate: rate,
+    commissionPerUnit: perUnit,
+    slippageTicks: slippage,
+    limitTouchFills: value.limitTouchFills === true,
+    lastTime: value.lastTime,
+    endedAt: value.endedAt === null ? null : (value.endedAt as number),
+  }
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -627,6 +669,11 @@ function updateOrders(
       if (comment === undefined) return fail('comment 不超过 500 字')
       next.comment = comment ?? ''
     }
+    if (patch.exchangeOrderId !== undefined) {
+      const ref = patch.exchangeOrderId === null ? null : text(patch.exchangeOrderId, MAX_ID + 8)
+      if (patch.exchangeOrderId !== null && ref === null) return fail('exchangeOrderId 不合法')
+      next.exchangeOrderId = ref
+    }
     if (parseDec(next.filledQty)!.gt(parseDec(next.qty)!)) return fail('已成交量不能大于委托量')
     touched.set(next.id, next)
     out.push(next)
@@ -763,6 +810,13 @@ export function applyLedgerAction(
       if (external !== null && (!isRecord(external) || !text(external.provider, 32) || !text(external.ref, MAX_ID)))
         return fail('external 要有 provider 与 ref')
       if (external !== null && source === 'manual') return fail('手工账户不带 external')
+      let replay: ReplayMeta | null = null
+      if (action.replay !== undefined) {
+        if (!isAdapter(ctx.origin) || source !== 'replay') return fail('回放交易的设置只由适配器记在回放账户上')
+        const parsed = replayMetaFrom(action.replay)
+        if (typeof parsed === 'string') return fail(parsed)
+        replay = parsed
+      }
       const id = `a-${ctx.newId()}`
       const account: Account = {
         id,
@@ -772,6 +826,7 @@ export function applyLedgerAction(
         positionMode,
         costMethod,
         external,
+        ...(replay ? { replay } : {}),
         archivedAt: null,
         createdAt: ctx.now,
         rev: 0,
@@ -809,6 +864,21 @@ export function applyLedgerAction(
         next.positionMode = patch.positionMode
       }
       if (patch.archived !== undefined) next.archivedAt = patch.archived ? ctx.now : null
+      if (patch.external !== undefined || patch.replay !== undefined) {
+        if (!isAdapter(ctx.origin) || account.source !== 'replay') return fail('回放账户的绑定与进度只由适配器改')
+        if (patch.external !== undefined) {
+          const { external } = patch
+          if (!isRecord(external) || !text(external.provider, 32) || !text(external.ref, MAX_ID))
+            return fail('external 要有 provider 与 ref')
+          next.external = { provider: external.provider as string, ref: external.ref as string }
+        }
+        if (patch.replay !== undefined) {
+          if (!account.replay) return fail('这个账户没有回放交易的设置')
+          const merged = replayMetaFrom({ ...account.replay, ...patch.replay })
+          if (typeof merged === 'string') return fail(merged)
+          next.replay = merged
+        }
+      }
       return done({ accounts: [next] })
     }
     case 'account.delete': {

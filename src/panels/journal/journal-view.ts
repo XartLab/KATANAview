@@ -1,5 +1,5 @@
 import type { Bar } from '@katanaview/chart'
-import { isPeriod, type JournalFilter } from '../../ledger/journal-filter'
+import { isPeriod, isSource, type JournalFilter } from '../../ledger/journal-filter'
 import type { CurvePoint, JournalStats } from '../../ledger/journal-stats'
 import { D, parseDec, type Dec } from '../../ledger/num'
 import type { Settings } from '../kit/types'
@@ -26,6 +26,7 @@ export function filterOf(settings: Settings): JournalFilter {
     from: text('from'),
     to: text('to'),
     account: text('account'),
+    source: isSource(settings.source) ? settings.source : '',
     instrument: text('instrument'),
     playbook: text('playbook'),
   }

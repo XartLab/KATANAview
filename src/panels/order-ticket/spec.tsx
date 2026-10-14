@@ -1,0 +1,31 @@
+import type { FieldSpec, PanelSpec } from '../kit/types'
+import { OrderTicketBody } from './OrderTicketBody'
+import { ORDER_TYPES } from './order-ticket-model'
+
+// 下单面板：目录「终端」组的「下单面板」（OpenMarket Trade 面板；订单类型与默认数量照 TradingView Replay Trading，#253）。
+// 类型和数量是面板设置（下次打开还在）；数量空着是用品种的默认（1，外汇 1000）。
+
+const fields: FieldSpec[] = [
+  { key: 'type', label: '订单类型', tab: 'order', type: 'enum', default: 'market', options: ORDER_TYPES },
+  {
+    key: 'qty',
+    label: '数量',
+    tab: 'order',
+    type: 'text',
+    default: '',
+    maxLength: 24,
+    placeholder: '默认',
+    tip: '空着是品种的默认数量：1，外汇 1000。要是十进制数',
+  },
+]
+
+export const orderTicketSpec: PanelSpec = {
+  kind: 'orderTicket',
+  settingsTitle: '下单面板',
+  tabs: [['order', '下单']],
+  fields,
+  tools: [],
+  Body: OrderTicketBody,
+  // 不需要连接：账户在台账里，价格来自回放。没有回放账户由主体自己写原因。
+  status: () => 'ready',
+}

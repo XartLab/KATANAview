@@ -33,3 +33,4 @@
 | [0014](./0014-trade-ledger-has-its-own-layer-and-store.md) | 交易台账放在自己的一层，用 IndexedDB 存事实，改动走控制器的又一个入口 | 已采纳 |
 | [0015](./0015-hotkeys-live-in-one-table-in-the-bottom-layer.md) | 快捷键收进最下层的一张表，按键匹配用 @tanstack/hotkeys 的纯函数 | 已采纳 |
 | [0016](./0016-execution-gateway-lock-and-replay-venue.md) | Execution Gateway 放在台账之上的一层；交易锁、账户绑场所、回放撮合 | 已采纳 |
+| [0017](./0017-replay-trading-account-and-report.md) | 回放交易：一次一个回放账户，报告与交易日志同一套统计 | 已采纳 |

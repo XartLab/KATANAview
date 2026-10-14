@@ -1,0 +1,103 @@
+import { useState } from 'react'
+import { Button } from '../../ui/Button'
+import { NumberInput } from '../../ui/NumberInput'
+import { Toggle } from '../../ui/Toggle'
+import { usePanelHost } from '../kit/host'
+import type { PanelContext } from '../kit/types'
+import type { TradingState } from '../kit/use-trading'
+import { FormMessage } from '../ledger-tables/FormMessage'
+import { FormRow } from '../ledger-tables/FormRow'
+import { instrumentCode } from '../ledger-tables/ledger-view'
+import { currentReplay } from '../../connections/replay'
+import { accountInput } from './replay-form'
+
+// 开回放账户的表单：开始回放前先设初始资金、币种、佣金（TradingView 帮助中心 Replay Trading，2026-10-11 读）。
+// 值存在面板设置里（下次打开还是这几个数）；点「开始回放交易」才经 Gateway 开账户，之后这个账户的成交都记进台账（来源：回放）。
+
+export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: TradingState }) {
+  const host = usePanelHost()
+  const [message, setMessage] = useState<string | null>(null)
+  const instrument = trading.instrument
+  const spec = instrument ? host.execution.specOf(instrument) : null
+  const set = (key: string, value: number | boolean) => ctx.dispatch({ type: 'set', key, value })
+  const num = (key: string, fallback: number) =>
+    typeof ctx.settings[key] === 'number' ? (ctx.settings[key] as number) : fallback
+  const currency = spec?.quote ?? ''
+  const open = () => {
+    const replay = currentReplay()
+    if (!instrument || !spec || !replay) return setMessage('没有可交易的品种：发起回放的那张图要有品种')
+    const result = host.execution.openReplayAccount(
+      accountInput(ctx.settings, { instrument, currency: spec.quote, start: replay.start }),
+    )
+    setMessage(result.ok ? null : result.message)
+  }
+  return (
+    <section className="kc-rt-setup" aria-label="开始回放交易">
+      <h3>开始回放交易</h3>
+      <p className="kc-lt-hint">先设好账户，再在图表上播放。设置只在开始时生效，开了以后账户就固定了。</p>
+      <div className="kc-lt-form">
+        <FormRow label="品种" hint="发起回放的那张图的品种">
+          <span className="kc-lt-file">{instrument ? instrumentCode(instrument) : '—'}</span>
+        </FormRow>
+        <FormRow label="币种" hint="品种的计价币；没有汇率换算">
+          <span className="kc-lt-file">{currency || '—'}</span>
+        </FormRow>
+        <FormRow label="初始资金" hint="0 是不设：报告里就没有权益和收益率">
+          <NumberInput
+            label="初始资金"
+            value={num('cash', 100_000)}
+            min={0}
+            step={1000}
+            unit={currency}
+            onValue={(value) => set('cash', value)}
+          />
+        </FormRow>
+        <FormRow label="佣金（按成交额）" hint="0.04 是万四">
+          <NumberInput
+            label="佣金比例"
+            value={num('commissionPercent', 0)}
+            min={0}
+            max={100}
+            step={0.01}
+            unit="%"
+            onValue={(value) => set('commissionPercent', value)}
+          />
+        </FormRow>
+        <FormRow label="佣金（每单位）" hint="和上一项相加">
+          <NumberInput
+            label="每单位佣金"
+            value={num('commissionPerUnit', 0)}
+            min={0}
+            step={0.01}
+            unit={currency}
+            onValue={(value) => set('commissionPerUnit', value)}
+          />
+        </FormRow>
+        <FormRow label="滑点" hint="市价单比成交价多走几个最小价位">
+          <NumberInput
+            label="滑点"
+            value={num('slippageTicks', 0)}
+            min={0}
+            max={100}
+            step={1}
+            unit="跳"
+            onValue={(value) => set('slippageTicks', Math.round(value))}
+          />
+        </FormRow>
+        <FormRow label="限价单触价就成交" hint="关：价格穿过限价才成交（保守）">
+          <Toggle
+            label="限价单触价就成交"
+            checked={ctx.settings.limitTouchFills === true}
+            onChange={(checked) => set('limitTouchFills', checked)}
+          />
+        </FormRow>
+      </div>
+      <div className="kc-rt-setup-actions">
+        <Button variant="primary" disabled={!instrument || !spec} onClick={open}>
+          开始回放交易
+        </Button>
+        <FormMessage text={message ?? (instrument && !spec ? `不认得品种 ${instrument}，不能回放交易` : null)} bad />
+      </div>
+    </section>
+  )
+}

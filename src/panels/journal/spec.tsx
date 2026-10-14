@@ -34,6 +34,7 @@ const fields: FieldSpec[] = [
   { key: 'from', label: '起始日期', tab: 'view', type: 'text', default: '', maxLength: 10 },
   { key: 'to', label: '截止日期', tab: 'view', type: 'text', default: '', maxLength: 10 },
   { key: 'account', label: '账户', tab: 'view', type: 'text', default: '', maxLength: 80 },
+  { key: 'source', label: '来源', tab: 'view', type: 'text', default: '', maxLength: 16 },
   { key: 'instrument', label: '品种', tab: 'view', type: 'text', default: '', maxLength: 80 },
   { key: 'playbook', label: '剧本', tab: 'view', type: 'text', default: '', maxLength: 80 },
   { key: 'currency', label: '统计的币种', tab: 'view', type: 'text', default: '', maxLength: 16 },
