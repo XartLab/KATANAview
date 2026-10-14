@@ -13,6 +13,13 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Per-Agent permissions.** Every Agent that connects to `window.katana` now has its own permissions, set by you.
+  There are six: reading the interface state, reading trade data, changing panels and workspaces, changing the
+  watchlist and alerts, entering ledger records, and submitting orders. Each is Allow, Ask or Deny (reading is
+  Allow or Deny; orders and ledger records go up to Ask, never Allow). An Agent can also be limited to chosen
+  workspaces. A new Agent can only read the interface state until you give it more; what you change applies from its
+  next call. An "Ask" change waits in a pending list and only happens after you accept it. A denied call says which
+  permission is missing, and the Agent's log shows it. The settings screen follows in a later update.
 - **Replay trading.** While a chart replays, you can now trade it. Set the starting cash and the commission in the new Replay Trading panel before you press play, then place market, limit, stop and stop-limit orders from the Order Ticket panel (take-profit and stop-loss can go in with the entry; the default size is 1, or 1000 for forex). Orders fill from the real trades being replayed and are recorded in the trade ledger under a replay account that stays apart from your manual and imported ones. The panel shows five tabs for the current run: overview with an equity curve, performance, trade analysis, risk ratios and the list of trades; performance and the trade list can be exported. The numbers are computed by the same code as the Trading Journal. Jumping back to real time (or ending the run) shows the result of the run with buttons to open it in the journal or delete the record; closing the replay only pauses it, and pressing Continue next time brings the account and its pending orders back. The Trading Journal can be filtered by account source to look back over past replays. You can also trade on the chart itself while it replays: Buy and Sell buttons under the legend place market orders at the size in the chart header, a "+" beside the price axis (and the chart's right-click menu) places a limit or stop order at the price under the pointer, working orders and the position are drawn as labelled lines (kind, size, floating profit and loss), you can drag a line to change its price, drag a take-profit or stop-loss out of the position line, click the ✕ or right-click a line to cancel, close or reverse, and every fill is marked with an arrow showing its size and price. Everything goes through the same trade lock as the Order Ticket. Times in the replay control strip and in the Replay Trading panel now follow the chart's time-axis time zone setting (local or UTC), so both show the same moment in the same zone, and the starting-cash field no longer cuts off long numbers in a narrow panel.
 - **Trade lock.** A lock switch with a status light sits in the top bar. While it is on, no order can be placed, changed, cancelled, flattened or reversed, and no order an Agent suggested can be accepted.
   Orders an Agent submits through `window.katana.execution` only wait in the "Pending orders" list until you accept them; the Agent can read orders and positions but cannot trade or touch the lock.
@@ -488,6 +495,15 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Changed
 
+- **Breaking: `window.katana` now starts with `connect`.** The page has only `version` and
+  `connect({ kind, name, session? })`; connect first and call everything on the handle it returns
+  (`const k = window.katana.connect({ kind: 'script', name: 'my-bot' })`, then `k.describe()`). There are no
+  calls without an identity any more. `execution.pending()` is replaced by `pending()`, which lists the
+  Agent's own pending items of every kind (changes waiting for approval, orders, ledger entries), and
+  `history()` now returns only that Agent's own records.
+- **Breaking: when an Agent is set to Ask, opening an account, adding an instrument, renaming an account and writing a
+  note on a trade also wait for your approval.** Before, these took effect straight away; only executions,
+  orders and cash movements waited.
 - **The Market Replay panel is gone.** Replay now lives in the chart (see Bar replay), and the amber
   replay badge in the top bar is replaced by a replay mark in the chart's status area.
 
