@@ -49,6 +49,8 @@ export type Bar = {
   maxDelta?: number
   minDelta?: number
   lastTime?: number
+  /** Point & figure 的一列：一格的价格高度（high − low 是整数格）。画 X / O 要用；别的柱没有。 */
+  box?: number
 }
 
 export type SeriesType =
@@ -68,6 +70,9 @@ export type SeriesType =
   | 'footprint'
   | 'tpo'
   | 'orderFlow'
+  | 'lineBreak'
+  | 'kagi'
+  | 'pointFigure'
   | 'hidden'
 
 export const SERIES_TYPES: readonly SeriesType[] = [
@@ -87,6 +92,9 @@ export const SERIES_TYPES: readonly SeriesType[] = [
   'footprint',
   'tpo',
   'orderFlow',
+  'lineBreak',
+  'kagi',
+  'pointFigure',
   'hidden',
 ]
 

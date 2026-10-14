@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { PriceScale } from '../model/price-scale'
+import { TimeScale } from '../model/time-scale'
+import { DEFAULT_OPTIONS, mergeOptions, type Bar, type SeriesType } from '../model/types'
+import type { Frame } from './frame'
+import { KAGI_WIDTH, drawKagi, drawLineBreak, drawPointFigure } from './price-charts'
+
+type Call = { op: string; args: number[]; fill?: unknown; stroke?: unknown }
+/** 记录型画布：每次调用记下操作、参数和当时的填充 / 描边色。 */
+function recorder() {
+  const calls: Call[] = []
+  const state: Record<string, unknown> = {}
+  const ctx = new Proxy(state, {
+    get(target, key: string) {
+      if (key in target) return target[key]
+      return (...args: number[]) => calls.push({ op: key, args, fill: target.fillStyle, stroke: target.strokeStyle })
+    },
+    set(target, key: string, value) {
+      target[key] = value
+      return true
+    },
+  }) as unknown as CanvasRenderingContext2D
+  return { ctx, calls }
+}
+
+const bar = (index: number, open: number, close: number, box?: number): Bar => ({
+  time: index,
+  open,
+  high: Math.max(open, close),
+  low: Math.min(open, close),
+  close,
+  volume: 1,
+  ...(box === undefined ? {} : { box }),
+})
+
+function frame(seriesType: SeriesType, bars: readonly Bar[], low = 70, high = 140): Frame {
+  const options = mergeOptions(DEFAULT_OPTIONS, { seriesType, timeScale: { barSpacing: 20, rightOffset: 0 } })
+  const time = new TimeScale(options.timeScale)
+  time.setWidth(400)
+  time.setCount(bars.length)
+  const price = new PriceScale(options.priceScale)
+  price.setHeight(200)
+  price.autoFit(low, high, (low + high) / 2)
+  return {
+    bars,
+    time,
+    price,
+    options,
+    precision: 0,
+    now: 0,
+    layout: {
+      width: 460,
+      height: 228,
+      paneWidth: 400,
+      paneHeight: 200,
+      axisWidth: 60,
+      axisHeight: 28,
+      leftWidth: 0,
+      dpr: 1,
+    },
+  }
+}
+
+const UP = '#5bd36b'
+const DOWN = '#ff5a5a'
+
+describe('价格型柱的画法', () => {
+  it('Line break：方块不带影线，涨色 / 跌色，从开价到收价，相邻两块只隔 1 个像素', () => {
+    const bars = [bar(0, 100, 110), bar(1, 110, 90), bar(2, 100, 120)]
+    const f = frame('lineBreak', bars)
+    const { ctx, calls } = recorder()
+    drawLineBreak(ctx, f, { from: 0, to: 2 })
+    // 每块一个外框（边框色，默认同填充色）；颜色相同时不再画内层。
+    const blocks = calls.filter((call) => call.op === 'fillRect')
+    expect(blocks.map((call) => call.fill)).toEqual([UP, DOWN, UP])
+    blocks.forEach((call, index) => {
+      const [, y, , height] = call.args
+      expect(y).toBeCloseTo(f.price.yOf(Math.max(bars[index].open, bars[index].close)), 6)
+      expect(height).toBeCloseTo(Math.abs(f.price.yOf(bars[index].close) - f.price.yOf(bars[index].open)), 6)
+    })
+    const gap = blocks[1].args[0] - (blocks[0].args[0] + blocks[0].args[2])
+    expect(gap).toBe(1)
+  })
+
+  it('Kagi：上涨线（阳线）粗、下跌线（阴线）细；接着上一条的线才画水平连线，连线跟新线同色同粗', () => {
+    const bars = [bar(0, 100, 108), bar(1, 108, 99), bar(2, 99, 110), bar(3, 200, 210)]
+    const f = frame('kagi', bars, 90, 215)
+    const { ctx, calls } = recorder()
+    drawKagi(ctx, f, { from: 0, to: 3 })
+    const rects = calls.filter((call) => call.op === 'fillRect')
+    // 顺序：每条线先竖线、再（有就）接上一条的水平线。第 4 条是隔天的（开价不等于上一条的收价），没有连线。
+    expect(rects.map((call) => [call.fill, call.args[2], call.args[3]].join())).toEqual(
+      [
+        [UP, KAGI_WIDTH.yang, Math.abs(f.price.yOf(108) - f.price.yOf(100))],
+        [DOWN, KAGI_WIDTH.yin, Math.abs(f.price.yOf(99) - f.price.yOf(108))],
+        [DOWN, Math.round(f.time.xOf(1)) - Math.round(f.time.xOf(0)), KAGI_WIDTH.yin],
+        [UP, KAGI_WIDTH.yang, Math.abs(f.price.yOf(110) - f.price.yOf(99))],
+        [UP, Math.round(f.time.xOf(2)) - Math.round(f.time.xOf(1)), KAGI_WIDTH.yang],
+        [UP, KAGI_WIDTH.yang, Math.abs(f.price.yOf(210) - f.price.yOf(200))],
+      ].map((row) => row.join()),
+    )
+    // 连线落在换方向的价（108）上，竖直居中。
+    const connector = rects[2]
+    expect(connector.args[1]).toBe(Math.round(f.price.yOf(108)))
+  })
+
+  it('Point & figure：涨的列每格一个 X，跌的列每格一个 O，字母在格中心；字母大小取格高与柱距里小的', () => {
+    const bars = [bar(0, 100, 130, 10), bar(1, 120, 80, 10)]
+    const f = frame('pointFigure', bars)
+    const { ctx, calls } = recorder()
+    drawPointFigure(ctx, f, { from: 0, to: 1 })
+    // 第一列 100–130 三格：中心 105、115、125，每个 X 两笔交叉线（两次 moveTo、两次 lineTo）。
+    const xs = calls.filter((call) => call.op === 'moveTo' && call.stroke === UP)
+    expect(xs.length).toBe(6)
+    const xCenters = [105, 115, 125].map((price) => f.price.yOf(price))
+    const crossTops = xs.filter((_, index) => index % 2 === 0).map((call) => call.args[1])
+    const half = Math.min(f.price.yOf(105) - f.price.yOf(115), f.time.barSpacing) - 1
+    crossTops.forEach((top, index) => expect(top + half / 2).toBeCloseTo(xCenters[index], 6))
+    // 第二列 80–120 四格：4 个 O，圆心在格中心。
+    const rings = calls.filter((call) => call.op === 'arc')
+    rings.forEach((call, index) => expect(call.args[1]).toBeCloseTo(f.price.yOf([85, 95, 105, 115][index]), 6))
+    expect(rings).toHaveLength(4)
+    expect(rings.every((call) => call.stroke === DOWN && call.args[2] === half / 2)).toBe(true)
+    expect(rings.every((call) => call.args[0] === Math.round(f.time.xOf(1)))).toBe(true)
+  })
+
+  it('Point & figure：格子矮到画不出字母时整列画成一条竖线；窗格外的格不画', () => {
+    const tiny = frame('pointFigure', [bar(0, 100, 130, 0.1)])
+    const small = recorder()
+    drawPointFigure(small.ctx, tiny, { from: 0, to: 0 })
+    expect(small.calls.some((call) => call.op === 'arc' || call.op === 'moveTo')).toBe(false)
+    expect(small.calls.filter((call) => call.op === 'fillRect')).toHaveLength(1)
+
+    // 一列 1000 格、窗格只看得见一小段：只画窗格里的那些格。
+    const tall = frame('pointFigure', [bar(0, 0, 1000, 1)], 480, 520)
+    const visible = recorder()
+    drawPointFigure(visible.ctx, tall, { from: 0, to: 0 })
+    const count = visible.calls.filter((call) => call.op === 'moveTo').length / 2
+    expect(count).toBeGreaterThan(30)
+    expect(count).toBeLessThan(60)
+  })
+})
