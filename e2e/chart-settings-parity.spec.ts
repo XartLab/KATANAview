@@ -31,12 +31,45 @@ async function spyText(page: Page) {
     }
   })
 }
-async function drawn(page: Page, action: () => Promise<void>): Promise<string[]> {
-  await page.evaluate(() => ((window as unknown as { drawnTexts: string[] }).drawnTexts.length = 0))
+/**
+ * 做一件事以后，画布上画出来的字。机器忙时，设置要过好几帧才到引擎手里，这之前排着的旧画面会晚到，混进这一次的几帧里
+ * （实测：12 小时制那一轮里先来一帧 24 小时的刻度、再来 12 小时的，读下来是 10 个刻度而不是 5 个）。
+ * 所以：做完事先等 applied（引擎里的选项已经是新的，由调用方给），把这之前记下的字丢掉，再让引擎按现在的选项重画一遍（applyOptions 空补丁会让图失效重画），
+ * 之后的每一帧都是新选项画的；然后再等几帧，直到某一轮的字跟上一轮一模一样才算数（一轮里没重画就是已经稳了）。
+ * ready 默认是「画出了字」，调用方可以收紧（例：刻度已经画出来了）。一直不稳就报错，不放宽断言。
+ */
+async function drawn(
+  page: Page,
+  action: () => Promise<void>,
+  applied?: () => Promise<unknown>,
+  ready: (texts: string[]) => boolean = (texts) => texts.length > 0,
+): Promise<string[]> {
+  const read = () =>
+    page.evaluate(() => {
+      const texts = (window as unknown as { drawnTexts: string[] }).drawnTexts
+      const seen = [...new Set(texts)].sort()
+      texts.length = 0
+      return seen
+    })
   await action()
+  if (applied) await applied()
+  await read()
+  await page.evaluate(() => window.panelHarness.chart()!.applyOptions({}))
   await frames(page)
-  return page.evaluate(() => [...new Set((window as unknown as { drawnTexts: string[] }).drawnTexts)])
+  let last = await read()
+  for (let round = 0; round < 30; round++) {
+    await frames(page)
+    const next = await read()
+    // 这一轮没重画（next 空）或跟上一轮一样：上一轮就是稳的；但它得是画出了东西的一轮（ready），机器太慢时可能还一帧都没画。
+    if ((next.length === 0 || next.join('\n') === last.join('\n')) && ready(last)) return last
+    if (next.length > 0) last = next
+  }
+  throw new Error('画布上的字一直在变，或一直没画出要的字：' + JSON.stringify(last))
 }
+
+/** 引擎里的小时制已经是 hours（设置到了引擎手里）。 */
+const hoursApplied = (page: Page, hours: string) =>
+  page.waitForFunction((want) => window.panelHarness.chart()!.options().timeFormat.hours === want, hours)
 
 /** 图例品种行：标签 → 字（开、高、低、收、涨跌、日涨跌、量）。 */
 const legendValues = (page: Page) =>
@@ -285,10 +318,23 @@ test('chart-time-format-axis-ticks', async ({ page }) => {
   // 倒计时（「04:12」）也是 时:分 的样子，会混进刻度里，先关掉。
   await openChart(page, { countdown: false })
   const hourTicks = (texts: string[]) => texts.filter((item) => /^\d{1,2}:\d{2}( [AP]M)?$/.test(item))
-  const h24 = hourTicks(await drawn(page, () => change(page, {})))
+  const hasTicks = (texts: string[]) => hourTicks(texts).length > 0
+  const h24 = hourTicks(
+    await drawn(
+      page,
+      () => change(page, {}),
+      () => hoursApplied(page, '24'),
+      hasTicks,
+    ),
+  )
   expect(h24.length).toBeGreaterThan(1)
   expect(h24.every((item) => /^\d{2}:\d{2}$/.test(item))).toBe(true)
-  const text12 = await drawn(page, () => change(page, { hourFormat: '12' }))
+  const text12 = await drawn(
+    page,
+    () => change(page, { hourFormat: '12' }),
+    () => hoursApplied(page, '12'),
+    hasTicks,
+  )
   const h12 = hourTicks(text12)
   expect(h12.length).toBe(h24.length)
   expect(h12.every((item) => /^\d{1,2}:\d{2} [AP]M$/.test(item))).toBe(true)
