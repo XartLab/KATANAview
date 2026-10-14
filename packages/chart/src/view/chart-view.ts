@@ -101,6 +101,9 @@ export type ChartView = {
   /** 摆价格范围到主图价格轴（转手动）；摆过去引起的变化不发 subscribeVisiblePriceRange。 */
   setVisiblePriceRange(range: PriceRange): void
   subscribeVisiblePriceRange(listener: (range: PriceRange) => void): () => void
+  /** 主图价格轴现在是不是自动缩放。 */
+  autoScale(): boolean
+  subscribeAutoScale(listener: (on: boolean) => void): () => void
   /** 各格的位置，带绘图区左边（左价格轴的宽）。 */
   paneInfo(): PaneInfo[]
   /** 图表里 (x, y)（CSS 像素，x 相对图表左边、y 相对图表顶边）落在哪。 */
@@ -146,6 +149,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   let dirtyMain = true
   let lastRange = ''
   let lastPriceRange = ''
+  /** 上一帧主图价格轴是不是自动缩放；第一帧之前是 null（宿主自己设的初始值，不算变化）。 */
+  let lastAutoScale: boolean | null = null
   let lastCrosshair = ''
   let lastPanes = ''
   // 动效状态
@@ -174,6 +179,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const crosshairListeners = new Set<(event: CrosshairEvent) => void>()
   const rangeListeners = new Set<(event: VisibleRangeEvent) => void>()
   const priceRangeListeners = new Set<(range: PriceRange) => void>()
+  const autoScaleListeners = new Set<(on: boolean) => void>()
   const paneListeners = new Set<(panes: readonly PaneInfo[]) => void>()
   const paneChangeListeners = new Set<(change: PaneChange) => void>()
   const clickListeners = new Set<(event: ChartMouseEvent) => void>()
@@ -597,6 +603,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       dirtyMain = false
       emitRange()
       emitPriceRange()
+      emitAutoScale()
       emitPanes()
       syncButtons()
       refreshCrosshair()
@@ -723,6 +730,14 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     if (key === lastPriceRange) return
     lastPriceRange = key
     if (range) for (const listener of priceRangeListeners) listener(range)
+  }
+
+  /** 主图价格轴自动缩放开关变了（拖价格轴、竖直拖图转手动，双击价格轴、重置回自动，宿主调选项也算）就发一次；每帧只比一次。 */
+  function emitAutoScale() {
+    const on = model.price.autoScale
+    const before = lastAutoScale
+    lastAutoScale = on
+    if (before !== null && before !== on) for (const listener of autoScaleListeners) listener(on)
   }
 
   function setVisiblePriceRange(range: PriceRange) {
@@ -937,6 +952,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     visiblePriceRange: currentPriceRange,
     setVisiblePriceRange,
     subscribeVisiblePriceRange: (listener) => subscribe(priceRangeListeners, listener),
+    autoScale: () => model.price.autoScale,
+    subscribeAutoScale: (listener) => subscribe(autoScaleListeners, listener),
     paneInfo: () => model.paneInfo(layout.leftWidth),
     regionAt(x, y) {
       const where = interaction.region(x - layout.leftWidth, y)

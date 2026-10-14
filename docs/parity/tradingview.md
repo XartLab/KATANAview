@@ -731,7 +731,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Auto (fits data to screen) | 自动缩放（价格轴菜单里有自动重置价格轴的选项；库 `setAutoScale`） | 有 | 设置 › 价格轴「自动缩放」、比例菜单「自动缩放」、双击价格轴回自动 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 1 | Auto (fits data to screen) | 自动缩放（价格轴菜单里有自动重置价格轴的选项；库 `setAutoScale`） | 有 | 设置 › 价格轴「自动缩放」、比例菜单「自动缩放」、双击价格轴回自动；手动拖价格轴 / 竖直拖图后设置与菜单里的勾自动取消 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 2 | Lock price to bar ratio | 锁定价格/K线比例 | 有 | 设置 › 价格轴「锁定价格与 K 线比例」、比例菜单与价格轴右键菜单「锁定价格与 K 线比例」；行为按 FYERS 帮助页的描述（TradingView 帮助只列了名字） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 3 | Scale price chart only | 只按主图缩放（自动缩放时不考虑指标和画图；库 action `scaleSeriesOnly`） | 有 | 设置 › 价格轴「只按主图缩放」、比例菜单与价格轴右键菜单同名项：价格范围只看主序列，不算指标、比较品种、可画层 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 4 | Invert scale | 翻转坐标（Alt+I） | 有 | 比例菜单「反转」、Alt+I | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |

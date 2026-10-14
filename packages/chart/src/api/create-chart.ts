@@ -86,6 +86,8 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     visiblePriceRange: view.visiblePriceRange,
     setVisiblePriceRange: view.setVisiblePriceRange,
     subscribeVisiblePriceRange: view.subscribeVisiblePriceRange,
+    autoScale: view.autoScale,
+    subscribeAutoScale: view.subscribeAutoScale,
     scrollBars(bars) {
       view.stopMotion()
       time.scrollBars(bars)

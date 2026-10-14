@@ -226,6 +226,21 @@ export function DataTable<Row extends object>({
   const visibleColumns = table.getVisibleLeafColumns()
   const totalWidth = visibleColumns.reduce((sum, column) => sum + column.getSize(), 0)
   const template = visibleColumns.map((column) => `${column.getSize()}px`).join(' ')
+  // 标了 fixed 的列横向滚动时粘在左边（#248）：靠前的固定列挨着排，每列的 left 是它前面固定列的宽度之和。
+  const fixedIds = new Set((columnSpecs ?? ctx.spec.columns ?? []).filter((spec) => spec.fixed).map((spec) => spec.id))
+  const stuck = new Map<string, number>()
+  for (let at = 0, left = 0; at < visibleColumns.length; at++) {
+    const column = visibleColumns[at]
+    if (!fixedIds.has(column.id)) continue
+    stuck.set(column.id, left)
+    left += column.getSize()
+  }
+  const stuckIds = visibleColumns.filter((column) => stuck.has(column.id)).map((column) => column.id)
+  const stickClass = (columnId: string) =>
+    stuck.has(columnId)
+      ? ` is-fixed${columnId === stuckIds[0] ? ' is-fixed-first' : ''}${columnId === stuckIds.at(-1) ? ' is-fixed-last' : ''}`
+      : ''
+  const stickStyle = (columnId: string) => (stuck.has(columnId) ? { left: stuck.get(columnId) } : undefined)
 
   const targetRows = (): Row[] => {
     const picked = modelRows.filter((row) => selection.selected.has(row.id))
@@ -397,7 +412,14 @@ export function DataTable<Row extends object>({
           onKeyDown={onKeyDown}
           onContextMenu={onMenu}
         >
-          <div ref={scroller} className="kc-dt-scroll">
+          <div
+            ref={scroller}
+            className="kc-dt-scroll"
+            // 横向滚开了才给固定列不透明的底和右边的分隔线（样式在 panel.css）；直接改属性，不为它重画整张表。
+            onScroll={(event) =>
+              event.currentTarget.toggleAttribute('data-scrolled', event.currentTarget.scrollLeft > 0)
+            }
+          >
             <div className="kc-dt-inner" style={{ width: totalWidth, minWidth: '100%' }}>
               {table.getHeaderGroups().map((group) => (
                 <div
@@ -415,7 +437,8 @@ export function DataTable<Row extends object>({
                         key={head.id}
                         role="columnheader"
                         aria-sort={state ? (state === 'desc' ? 'descending' : 'ascending') : 'none'}
-                        className={`kc-dt-col${alignOf(column.id) === 'right' ? ' is-end' : ''}`}
+                        className={`kc-dt-col${alignOf(column.id) === 'right' ? ' is-end' : ''}${stickClass(column.id)}`}
+                        style={stickStyle(column.id)}
                       >
                         <button
                           type="button"
@@ -476,7 +499,8 @@ export function DataTable<Row extends object>({
                             key={cell.id}
                             role="gridcell"
                             data-col={column.id}
-                            className={`kc-dt-cell${alignOf(column.id) === 'right' ? ' is-end' : ''}${tone ? ` is-${tone}` : ''}${fill ? ` fill-${fill}` : ''}`}
+                            className={`kc-dt-cell${alignOf(column.id) === 'right' ? ' is-end' : ''}${tone ? ` is-${tone}` : ''}${fill ? ` fill-${fill}` : ''}${stickClass(column.id)}`}
+                            style={stickStyle(column.id)}
                             title={column.title?.(row.original)}
                           >
                             {column.render ? column.render(row.original) : column.text(row.original)}
