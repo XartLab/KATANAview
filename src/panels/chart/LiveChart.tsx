@@ -52,19 +52,19 @@ import {
   type PriceGrid,
 } from './shared'
 import { studyLabel } from './studies'
-import { HIT_PIXELS, hitsBar, hitsLastPriceLine } from './settings-hit'
 import { styleOptions } from './style-appearance'
 import { timeFormatOptions } from './time-axis'
 import type { ChartStatus } from './trade-feed'
 import { TradeOverlay } from './TradeOverlay'
 import { TradePlus } from './TradePlus'
+import { pinLeftEdge, rememberLeftEdge, takeLeftEdge } from './go-to'
+import { liveCharts } from './live-charts'
+import { HIT_PIXELS, hitsBar, hitsLastPriceLine } from './settings-hit'
 import { useGroupSync } from './use-group-sync'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
 // 非时间柱接订单流 Worker 建好的柱）。
-// 工具条（截图、重置视图）、右键菜单（导出数据）与快捷键通过 liveCharts 拿到同一个引擎实例。
-
-export const liveCharts = new Map<string, ChartApi>()
+// 工具条（截图、重置视图）、右键菜单（导出数据）与快捷键通过 liveCharts（live-charts.ts）拿到同一个引擎实例。
 
 /** 图上 (clientX, clientY) 那里主图的价（右键菜单「在这个价添加告警」用），按图的价格精度取整；不在主图上、不是正数时是 null。 */
 export function chartPriceAt(id: string, clientY: number): number | null {
@@ -338,14 +338,29 @@ export function LiveChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, footprint])
 
+  // 设置「换周期时图表靠左」开着：连接换掉（换了周期）时记下图的左边缘，新连接的数据到了（第一次 ready）把左边缘放回去。
+  // 区间快捷键、转到日期自己定可见范围，在它们之后用（见 go-to.ts 的 connectChart），所以它们优先。
+  const latest = useRef(ctx)
+  latest.current = ctx
   useEffect(() => {
     if (!api) return
     // 线类图最新一点的脉冲只在实时行情连着时出现，断线或历史数据时不跳。
-    return connect(api, (status) => {
+    let pinTo = takeLeftEdge(id, symbol)
+    const detach = connect(api, (status) => {
       api.applyOptions({ lastPrice: { pulse: status.state === 'ready' && status.live } })
       onStatus(status)
+      if (pinTo !== null && status.state === 'ready') {
+        void pinLeftEdge(id, pinTo)
+        pinTo = null
+      }
     })
-  }, [api, connect, onStatus])
+    return () => {
+      detach()
+      // 图已经拆了（换品种、关面板）不记。
+      if (latest.current.settings.pinLeftOnIntervalChange === true && liveCharts.get(id) === api)
+        rememberLeftEdge(id, symbol)
+    }
+  }, [api, connect, onStatus, id, symbol])
 
   useEffect(() => {
     if (!api) return
@@ -407,8 +422,6 @@ export function LiveChart({
   }, [api, onPanes])
 
   // 在图上拖了表格副图的行名（集群统计排序）：把新的参数并进那个图层，走同一个 panelAction。
-  const latest = useRef(ctx)
-  latest.current = ctx
   useEffect(() => {
     if (!api) return
     return api.subscribeStudyInputs(({ id, inputs }) => {

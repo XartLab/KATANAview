@@ -45,7 +45,6 @@ import {
   chartRegionAt,
   exportChartData,
   isNativeSeries,
-  liveCharts,
   LiveChart,
   saveScreenshot,
   type ChartConnect,
@@ -54,6 +53,7 @@ import {
 } from './LiveChart'
 import { compareViews, isCompare } from './compare'
 import { connectChart, setViewNote, useViewNote } from './go-to'
+import { liveCharts } from './live-charts'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'

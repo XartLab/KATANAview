@@ -51,6 +51,14 @@ export const timeAxisFields: FieldSpec[] = [
     options: HOUR_FORMATS,
     tip: '十字线的时间标签、数据窗口和时间轴上的时分刻度：24 小时写 14:30，12 小时写 2:30 PM',
   },
+  {
+    key: 'pinLeftOnIntervalChange',
+    label: '换周期时图表靠左',
+    tab: 'timeAxis',
+    type: 'bool',
+    default: false,
+    tip: '换周期后，图左边那一刻保持不动（缩放不变），而不是跳到最新的一根；换到更粗的周期时右边会空出一块，更细的周期会先往前补历史',
+  },
 ]
 
 const oneOf = <T extends string>(options: readonly (readonly [T, string])[], value: unknown, fallback: T): T =>
