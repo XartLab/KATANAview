@@ -63,7 +63,7 @@ _避免_：图层
 ## K 线图
 
 **非时间柱（TradeBarRule）**：
-不按时间切、按成交切的柱：Tick、Volume、Delta、Range、Renko、Reversal（照 ATAS 的图表周期）。由逐笔建，几根可以同一毫秒开。
+不按时间切、按成交切的柱：Tick、Volume、Delta、Range、Renko、Reversal（照 ATAS 的图表周期），以及只看价格的 Line break、Kagi、Point & figure（照 TradingView）。由逐笔建，几根可以同一毫秒开。
 _避免_：自定义周期、custom bars
 
 **价位明细（priceVolumes）**：

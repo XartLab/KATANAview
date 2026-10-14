@@ -925,7 +925,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 4 | Playback speed x1–x1000 | 回放倍速 | 部分 | ×1、×2、×5、×10、×30、×60（`REPLAY_SPEEDS`），最高 60 倍 | [#163] | [ATAS-replay] |
 | 5 | Pause / fast-forward / slow down | 暂停与快慢 | 有 | 回放控制条：播放 / 暂停、前进一根、随时换速度与回放周期 | — | [ATAS-replay] |
 | 6 | Up to 20 instruments simultaneously | 多品种同步 | 有 | 回放整个模拟市场，所有品种同一时钟走，不限个数；范围选「全部图表」时各图同步 | — | [ATAS-replay] |
-| 7 | Any footprint / non-standard timeframes / indicators / heatmaps in replay | 全分析工具可用 | 部分 | 图表（含非时间柱里能回放的、指标）；范围「全部图表」时市场深度、磁带、热力图也跟回放时刻走；足迹、TPO、Renko、Range 图型不支持回放（照 TradingView）；回放时图表不显示 K 线倒计时 | [#163] | [ATAS-replay] |
+| 7 | Any footprint / non-standard timeframes / indicators / heatmaps in replay | 全分析工具可用 | 部分 | 图表（含非时间柱里能回放的、指标）；范围「全部图表」时市场深度、磁带、热力图也跟回放时刻走；足迹、TPO、Renko、Range、Line break、Kagi、P&F 图型不支持回放（照 TradingView）；回放时图表不显示 K 线倒计时 | [#163] | [ATAS-replay] |
 | 8 | Replay Account + statistics | 回放账户（回放交易进统计；T 键开 Chart Trader） | 部分 | 「回放交易」面板：开始回放前设初始资金、佣金，每次回放交易在台账里建一个「回放」账户；成交进交易日志，面板里有概览、绩效、交易分析、风险比率、交易列表五页，统计与交易日志同一套算法。图上有买卖条、「+」菜单、右键菜单、委托线与持仓线可下单改单（#253）；没有 T 键开关的 Chart Trader | [#172] | [ATAS-replay-blog] |
 | 9 | Reimagined Replay (compact control strip) | 紧凑控制条（可放屏幕任意处，Classic 8.0.15） | 部分 | 控制条在发起回放那张图的底部（照 TradingView），不能浮动、不能放到别处 | [#163] | [CL-15] |
 | 10 | Module picker (Chart / Smart DOM / Smart Tape / Heatmap) | 首次选模块（再选品种） | 没有 | 建议不做：范围选「全部图表」时所有面板一起跟着走，不用先选模块 | [#171] | [CL-15] |

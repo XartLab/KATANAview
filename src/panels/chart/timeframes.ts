@@ -2,6 +2,9 @@ import type { Layer, PanelContext, Settings } from '../kit/types'
 import {
   BAR_SIZES,
   BAR_TYPES,
+  LINE_BREAK_MINUTES,
+  MAX_LINE_BREAK_MINUTES,
+  PNF_REVERSAL,
   REVERSAL_VALUE,
   TIMEFRAME_GROUPS,
   TIMEFRAMES,
@@ -9,9 +12,10 @@ import {
   labelOf,
   orderFlowWindow,
   set,
+  valueText,
 } from './shared'
 
-// 周期面板的模型：一个周期是一根时间柱（M5）、或一种非时间柱加大小（Range 100、Reversal 7/4）。
+// 周期面板的模型：一个周期是一根时间柱（M5）、或一种非时间柱加大小（Range 100、Reversal 7/4、P&F 1000/3）。
 // 面板分节、每节的预设、收藏、自定义、哪一行是当前，都是这里的纯函数；界面（TimeframePanel）和数字键、工具条共用。
 //
 // 行为出处（只参考行为，不抄代码）：
@@ -20,59 +24,86 @@ import {
 //   节与预设：TICKS 1 / 10 / 100 / 1000、RANGES 1 / 10 / 100 / 1000。
 // - ATAS X 的周期网格（2026-10-10 在 ATAS X 里逐项记下，#221 正文）：Volume 100 / 300 / 500 / 1000、Delta 500 / 1000 / 1500、
 //   Renko 2 / 4 / 6、ReversalX 7/4 / 10/5；底下的 Set dates › Days count 就是「加载天数」。
+// - Line break、Kagi、P&F（#212）：TradingView 里是图表类型、跟着图上的时间周期走，这里按用户 2026-10-15 的决定放进非时间柱，
+//   跟 Renko 一样在周期面板里选；大小的含义见 BAR_SIZES，P&F 像 Reversal 一样带第二个数（反转格数）。
 
-export type PlainKind = 'tick' | 'volume' | 'delta' | 'range' | 'renko'
-export type BarKind = PlainKind | 'reversal'
+export type PlainKind = 'tick' | 'volume' | 'delta' | 'range' | 'renko' | 'kagi'
+/** 带第二个数的三种：Reversal 的回撤、P&F 的反转格数、Line break 的时间柱分钟数。 */
+export type PairKind = 'reversal' | 'pnf' | 'linebreak'
+export type BarKind = PlainKind | PairKind
 export type Interval =
   | { kind: 'time'; id: string }
   | { kind: PlainKind; size: number }
-  /** Reversal 的大小是 Probe（走出多少个最小价位），value 是回撤多少个最小价位收柱。 */
-  | { kind: 'reversal'; size: number; value: number }
+  /** Reversal 的大小是 Probe（走出多少个最小价位），value 是回撤多少个最小价位收柱；P&F 的大小是格子（最小价位数），value 是反转格数；Line break 的大小是线数，value 是每根时间柱几分钟。 */
+  | { kind: PairKind; size: number; value: number }
 
 /** 面板里非时间柱的先后（节的顺序、收藏的顺序都按它）。 */
-export const BAR_KINDS: readonly BarKind[] = ['tick', 'volume', 'delta', 'range', 'renko', 'reversal']
+export const BAR_KINDS: readonly BarKind[] = [
+  'tick',
+  'volume',
+  'delta',
+  'range',
+  'renko',
+  'reversal',
+  'linebreak',
+  'kagi',
+  'pnf',
+]
+
+export const isPair = (kind: BarKind): kind is PairKind => kind === 'reversal' || kind === 'pnf' || kind === 'linebreak'
+/** 第二个数存在设置的哪个字段里。 */
+export const VALUE_KEY: Record<PairKind, string> = {
+  reversal: 'reversalValue',
+  pnf: 'pnfReversal',
+  linebreak: 'lineBreakMinutes',
+}
+/** 第二个数的默认值。 */
+export const defaultValue = (kind: PairKind) =>
+  kind === 'pnf' ? PNF_REVERSAL : kind === 'linebreak' ? LINE_BREAK_MINUTES : REVERSAL_VALUE
+/** 第二个数的范围上限（Line break 的分钟数不超过一天）。 */
+export const maxValue = (kind: PairKind) => (kind === 'linebreak' ? MAX_LINE_BREAK_MINUTES : MAX_SIZE)
 
 const TIME_IDS: readonly string[] = TIMEFRAMES.map(([id]) => id)
 /** 设置里「非时间柱大小」的范围（spec.tsx 的 barSize 字段）；自定义的大小也在这个范围里，不然设置会把它夹回去。 */
 export const MIN_SIZE = 1
 export const MAX_SIZE = 1_000_000
 
-/** 周期的存法：时间柱写 TIMEFRAMES 的 id，非时间柱写 `种类:大小`，Reversal 写 `reversal:Probe/Value`。favoriteTimeframes 和自定义列表都存它。 */
+/** 周期的存法：时间柱写 TIMEFRAMES 的 id，非时间柱写 `种类:大小`，Reversal 写 `reversal:Probe/Value`、P&F 写 `pnf:格子/反转格数`。favoriteTimeframes 和自定义列表都存它。 */
 export const intervalKey = (interval: Interval): string =>
   interval.kind === 'time'
     ? interval.id
-    : interval.kind === 'reversal'
-      ? `reversal:${interval.size}/${interval.value}`
-      : `${interval.kind}:${interval.size}`
+    : isPair(interval.kind)
+      ? `${interval.kind}:${interval.size}/${(interval as { value: number }).value}`
+      : `${interval.kind}:${(interval as { size: number }).size}`
 
 /** 周期的存法的形状（favoriteTimeframes 字段据此在写入时挡掉不合法的）；大小是否在范围里由 parseInterval 再判。 */
-export const INTERVAL_KEY_PATTERN = `^(?:${TIME_IDS.join('|')}|(?:tick|volume|delta|range|renko):\\d+(?:\\.\\d+)?|reversal:\\d+/\\d+)$`
+export const INTERVAL_KEY_PATTERN = `^(?:${TIME_IDS.join('|')}|(?:tick|volume|delta|range|renko|kagi):\\d+(?:\\.\\d+)?|(?:reversal|pnf|linebreak):\\d+/\\d+)$`
 
 /** Volume、Delta 的大小是成交量，可以有小数；别的是笔数或最小价位数，只能是整数。 */
 const wholeOnly = (kind: BarKind) => kind !== 'volume' && kind !== 'delta'
 const sizeOk = (kind: BarKind, size: number) =>
   Number.isFinite(size) && size >= MIN_SIZE && size <= MAX_SIZE && (!wholeOnly(kind) || Number.isInteger(size))
 
-/** 造一个非时间柱周期；大小不在范围里、Reversal 没给回撤时是 null。 */
+/** 造一个非时间柱周期；大小不在范围里、Reversal / P&F 没给第二个数时是 null。 */
 export function barInterval(kind: BarKind, size: number, value?: number): Interval | null {
   if (!sizeOk(kind, size)) return null
-  if (kind !== 'reversal') return { kind, size }
-  return value !== undefined && sizeOk('reversal', value) ? { kind, size, value } : null
+  if (!isPair(kind)) return { kind, size }
+  return value !== undefined && sizeOk(kind, value) && value <= maxValue(kind) ? { kind, size, value } : null
 }
 
 export function parseInterval(key: string): Interval | null {
   if (TIME_IDS.includes(key)) return { kind: 'time', id: key }
-  const plain = /^(tick|volume|delta|range|renko):(\d+(?:\.\d+)?)$/.exec(key)
+  const plain = /^(tick|volume|delta|range|renko|kagi):(\d+(?:\.\d+)?)$/.exec(key)
   if (plain) return barInterval(plain[1] as PlainKind, Number(plain[2]))
-  const reversal = /^reversal:(\d+)\/(\d+)$/.exec(key)
-  return reversal ? barInterval('reversal', Number(reversal[1]), Number(reversal[2])) : null
+  const pair = /^(reversal|pnf|linebreak):(\d+)\/(\d+)$/.exec(key)
+  return pair ? barInterval(pair[1] as PairKind, Number(pair[2]), Number(pair[3])) : null
 }
 
 /** 行上写全称（「5 分钟」「Range 100」），工具条和周期按钮上写简称（时间柱 `M5`，非时间柱跟全称一样）。 */
 export const intervalLabel = (interval: Interval): string =>
   interval.kind === 'time'
     ? labelOf(TIMEFRAMES, interval.id)
-    : `${labelOf(BAR_TYPES, interval.kind)} ${interval.size}${interval.kind === 'reversal' ? `/${interval.value}` : ''}`
+    : `${labelOf(BAR_TYPES, interval.kind)} ${interval.size}${isPair(interval.kind) ? valueText(interval.kind, (interval as { value: number }).value) : ''}`
 export const shortLabel = (interval: Interval): string =>
   interval.kind === 'time' ? interval.id : intervalLabel(interval)
 
@@ -81,7 +112,7 @@ export function currentInterval(settings: Settings): Interval {
   const kind = BAR_KINDS.find((item) => item === settings.barType)
   if (!kind) return { kind: 'time', id: String(settings.timeframe) }
   const size = Number(settings.barSize)
-  return kind === 'reversal' ? { kind, size, value: Number(settings.reversalValue) } : { kind, size }
+  return isPair(kind) ? { kind, size, value: Number(settings[VALUE_KEY[kind]]) } : { kind, size }
 }
 
 /** 先时间柱（TIMEFRAMES 的先后），再各种非时间柱（BAR_KINDS 的先后），同一种按大小从小到大。 */
@@ -91,7 +122,7 @@ export function compareIntervals(a: Interval, b: Interval): number {
     return TIME_IDS.indexOf((a as { id: string }).id) - TIME_IDS.indexOf((b as { id: string }).id)
   }
   if (a.kind !== b.kind) return BAR_KINDS.indexOf(a.kind) - BAR_KINDS.indexOf(b.kind)
-  const value = (interval: Interval) => (interval.kind === 'reversal' ? interval.value : 0)
+  const value = (interval: Interval) => ('value' in interval ? interval.value : 0)
   return a.size - b.size || value(a) - value(b)
 }
 
@@ -107,21 +138,39 @@ const PLAIN_PRESETS: Record<PlainKind, readonly number[]> = {
   delta: [100, 500, 1000, 1500],
   range: [1, 10, 100, 1000],
   renko: [2, 4, 6, 1000],
+  // 价格型柱的预设 TradingView 的页面没列，Claude 定：Kagi 的反转量跟 Renko 的砖高同一量级。
+  kagi: [100, 500, 1000, 5000],
 }
-const REVERSAL_PRESETS: readonly (readonly [number, number])[] = [
-  [7, 4],
-  [10, 5],
-  [1000, 500],
-]
+const PAIR_PRESETS: Record<PairKind, readonly (readonly [number, number])[]> = {
+  reversal: [
+    [7, 4],
+    [10, 5],
+    [1000, 500],
+  ],
+  // Line break：常用的 3 线，配 1 / 5 / 15 / 60 分钟的收盘价（第二个数是分钟）。
+  linebreak: [
+    [3, 1],
+    [3, 5],
+    [3, 15],
+    [3, 60],
+  ],
+  // P&F：格子加反转格数，经典的 3 格反转为主，再给一个 1 格反转。
+  pnf: [
+    [100, 3],
+    [500, 3],
+    [1000, 1],
+    [1000, 3],
+  ],
+}
 
 /** 一种非时间柱的预设，从小到大；默认大小一定在里面。 */
 export function presetsOf(kind: BarKind): Interval[] {
-  const defaults =
-    kind === 'reversal' ? [barInterval(kind, BAR_SIZES[kind], REVERSAL_VALUE)] : [barInterval(kind, BAR_SIZES[kind])]
-  const listed =
-    kind === 'reversal'
-      ? REVERSAL_PRESETS.map(([size, value]) => barInterval(kind, size, value))
-      : PLAIN_PRESETS[kind].map((size) => barInterval(kind, size))
+  const defaults = isPair(kind)
+    ? [barInterval(kind, BAR_SIZES[kind], defaultValue(kind))]
+    : [barInterval(kind, BAR_SIZES[kind])]
+  const listed = isPair(kind)
+    ? PAIR_PRESETS[kind].map(([size, value]) => barInterval(kind, size, value))
+    : PLAIN_PRESETS[kind].map((size) => barInterval(kind, size))
   return uniqueSorted([...listed, ...defaults].filter((item): item is Interval => item !== null))
 }
 
@@ -224,7 +273,7 @@ export function intervalSettings(interval: Interval): [string, string | number][
       ['timeframe', interval.id],
     ]
   const out: [string, string | number][] = [['barSize', interval.size]]
-  if (interval.kind === 'reversal') out.push(['reversalValue', interval.value])
+  if (isPair(interval.kind)) out.push([VALUE_KEY[interval.kind], (interval as { value: number }).value])
   out.push(['barType', interval.kind])
   return out
 }

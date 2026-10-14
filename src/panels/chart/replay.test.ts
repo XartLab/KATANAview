@@ -34,6 +34,9 @@ describe('不支持回放的图型', () => {
   it('Renko、Range、足迹、TPO 给原因，普通图表没有', () => {
     expect(replayBlocker({ barType: 'renko' })).toContain('Renko')
     expect(replayBlocker({ barType: 'range' })).toContain('Range')
+    expect(replayBlocker({ barType: 'linebreak' })).toContain('Line break')
+    expect(replayBlocker({ barType: 'kagi' })).toContain('Kagi')
+    expect(replayBlocker({ barType: 'pnf' })).toContain('P&F')
     expect(replayBlocker({ chartType: 'footprint' })).toContain('Footprint')
     expect(replayBlocker({ chartType: 'tpo' })).toContain('TPO')
     expect(replayBlocker(time('M1'))).toBeNull()

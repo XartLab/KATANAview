@@ -247,7 +247,7 @@ test('键盘：打开时焦点在当前行，↑ ↓ 在行间走，Enter 选中
   await page.keyboard.press('ArrowDown')
   await expect(panel(page).getByRole('button', { name: '秒', exact: true })).toBeFocused()
   await page.keyboard.press('End')
-  await expect(panel(page).getByRole('button', { name: 'Reversal 1000/500', exact: true })).toBeFocused()
+  await expect(panel(page).getByRole('button', { name: 'P&F 1000/3', exact: true })).toBeFocused()
 })
 
 test('加载天数：从逐笔建柱时出现，改了立刻生效；接数据源 K 线的时间柱上不出现', async ({ page }) => {
