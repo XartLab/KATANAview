@@ -222,14 +222,23 @@ export function placeSecondaryLabels(frame: Frame, main: PaneView): PlacedLabel[
 function lastPriceLabel(frame: Frame): AxisLabel {
   const shown = frame.bars[frame.bars.length - 1]
   const last = frame.last ?? shown
-  const lines = [frame.price.format(last.close, frame.precision)]
+  const { countdown, note, format, name } = frame.options.lastPrice
+  const lines = [
+    format === 'price' ? last.close.toFixed(frame.precision) : frame.price.format(last.close, frame.precision),
+  ]
   const interval = frame.options.intervalMs
-  const { countdown, note } = frame.options.lastPrice
   if (countdown && note) lines.push(note)
   else if (countdown && interval !== null) {
     const left = last.time + interval - frame.now
     if (left > 0) lines.push(formatCountdown(left))
   }
   const background = lastColor(frame)
-  return { y: frame.price.yOf(shown.close), lines, background, color: readableOn(background), fade: frame.labelFade }
+  return {
+    y: frame.price.yOf(shown.close),
+    lines,
+    ...(name ? { title: name } : {}),
+    background,
+    color: readableOn(background),
+    fade: frame.labelFade,
+  }
 }

@@ -2,7 +2,8 @@ import type { Bar, ChartApi, StudyData } from '@katanaview/chart'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { downloadText } from '../kit/download'
 import type { PanelContext } from '../kit/types'
-import { exportChartData, liveCharts } from './LiveChart'
+import { liveCharts } from './live-charts'
+import { exportChartData } from './LiveChart'
 
 vi.mock('../kit/download', () => ({ downloadText: vi.fn() }))
 

@@ -222,6 +222,19 @@ export function centeredOn(index: number, visible: { from: number; to: number })
   return { from: index - half, to: index + half }
 }
 
+/**
+ * 换周期后把图的左边缘放回原来的时刻（设置「换周期时图表靠左」）：新周期的柱里，开盘时间 ≤ time 的最后一根（新柱比旧柱粗时 time
+ * 落在它里面）放在左边缘，没有这么早的取第一根；保持现在看得见的根数。逻辑序号，给 setVisibleLogicalRange。
+ */
+export function pinnedLeft(
+  times: readonly number[],
+  time: number,
+  visible: { from: number; to: number },
+): { from: number; to: number } {
+  const from = Math.max(0, lastUpTo(times, time)) - 0.5
+  return { from, to: from + (visible.to - visible.from) }
+}
+
 /** 时刻怎么写给人看：同十字线的写法（日期 周几 时:分），按图表的时区。 */
 export const showTime = (time: number, zone: Zone, frame: string | null) =>
   formatCrosshairTime(time, zone, isDaily(frame))

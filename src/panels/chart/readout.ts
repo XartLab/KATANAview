@@ -2,7 +2,7 @@ import { studyDef, type StudyReadout } from '@katanaview/chart'
 import type { Layer } from '../kit/types'
 import { indicatorDef } from './indicators'
 import type { LegendValues } from './LiveChart'
-import { pendingNote, studyLabel } from './studies'
+import { pendingNote, studyLabelParts } from './studies'
 
 // 十字线那一根的读数怎么写：图例（LegendValues 的取值）和数据窗口读同一套，数字的位数、量的缩写、指标各条线的值只在这里排一次。
 
@@ -18,32 +18,40 @@ export const compactNumber = (value: number) =>
 
 export type OhlcKey = 'open' | 'high' | 'low' | 'close'
 
+export type Change = { value: number | null; text: string; tone: 'up' | 'down' | null }
+
 export type BarReadout = {
   /** 开高低收：value 给图例逐位滚动用，text 已按图的价格精度写好；没有数据时 value 是 undefined、text 是「—」。 */
   ohlc: Record<OhlcKey, { value: number | undefined; text: string }>
   /** 相对上一根收盘的涨跌：没有上一根时 value 是 null；tone 按正负（0 算涨）。 */
-  change: { value: number | null; text: string; tone: 'up' | 'down' | null }
+  change: Change
+  /** 相对昨天最后一根收盘的涨跌（昨天按 UTC 0 点切，见 @katanaview/chart 的 previousDayClose）：没有昨天时 value 是 null。 */
+  dayChange: Change
   /** 这一根的成交量（缩写）。 */
   volume: string
+}
+
+/** 收盘 close 比 base 涨跌多少：绝对值（按图的精度）加百分比；没有 close 或 base 时「—」。 */
+export function changeFrom(close: number | undefined, base: number | null, precision: number): Change {
+  if (close === undefined || base === null) return { value: null, text: '—', tone: null }
+  const change = close - base
+  const sign = change >= 0 ? '+' : ''
+  return {
+    value: change,
+    text: `${sign}${change.toFixed(precision)} (${sign}${((change / base) * 100).toFixed(2)}%)`,
+    tone: change >= 0 ? 'up' : 'down',
+  }
 }
 
 /** 十字线那根（没有十字线时是最新一根）的开高低收、涨跌与量；values 是 null（没连接、没数据）时各项都是「—」。 */
 export function barReadout(values: LegendValues | null): BarReadout {
   const bar = values?.bar
-  const fixed = (value: number) => value.toFixed(values?.precision ?? 2)
-  const ohlc = (value: number | undefined) => ({ value, text: value === undefined ? '—' : fixed(value) })
-  const previous = values?.previousClose ?? null
-  const change = bar && previous !== null ? bar.close - previous : null
+  const precision = values?.precision ?? 2
+  const ohlc = (value: number | undefined) => ({ value, text: value === undefined ? '—' : value.toFixed(precision) })
   return {
     ohlc: { open: ohlc(bar?.open), high: ohlc(bar?.high), low: ohlc(bar?.low), close: ohlc(bar?.close) },
-    change:
-      change === null
-        ? { value: null, text: '—', tone: null }
-        : {
-            value: change,
-            text: `${change >= 0 ? '+' : ''}${fixed(change)} (${change >= 0 ? '+' : ''}${((change / previous!) * 100).toFixed(2)}%)`,
-            tone: change >= 0 ? 'up' : 'down',
-          },
+    change: changeFrom(bar?.close, values?.previousClose ?? null, precision),
+    dayChange: changeFrom(bar?.close, values?.dayClose ?? null, precision),
     volume: bar ? compactNumber(bar.volume) : '—',
   }
 }
@@ -52,10 +60,15 @@ export function barReadout(values: LegendValues | null): BarReadout {
 export const compareText = (value: { close: number | null; precision: number } | undefined) =>
   value?.close == null ? '—' : value.close.toFixed(value.precision)
 
-/** 图层在图例、数据窗口里的名字：指标照 TradingView 是短名 + 参数；引擎还不能算的用注册表里的名字。 */
-export function layerTitle(layer: Layer): string {
+/**
+ * 图层在图例、数据窗口里的名字：指标照 TradingView 是短名 + 参数；引擎还不能算的用注册表里的名字。
+ * show 能把名字或参数单独关掉（设置 › 状态栏的指标名、指标参数，数据窗口不关）；都关了是空串。
+ */
+export function layerTitle(layer: Layer, show: { name: boolean; args: boolean } = { name: true, args: true }): string {
   const def = studyDef(layer.ref)
-  return def ? studyLabel(def, layer.params) : (indicatorDef(layer.ref)?.name ?? layer.ref)
+  if (!def) return show.name ? (indicatorDef(layer.ref)?.name ?? layer.ref) : ''
+  const { name, args } = studyLabelParts(def, layer.params)
+  return [show.name ? name : null, ...(show.args ? args : [])].filter((part) => part !== null).join(' ')
 }
 
 /**

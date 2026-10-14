@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { emptyConfig, resolveSettings, setSetting } from '../kit/config'
 import { settingsPages } from '../kit/settings-model'
 import { chartSpec } from './spec'
-import { lastPriceFields, lineChartFields, styleOptions } from './style-appearance'
+import { lastPriceFields, lineChartFields, prevCloseFields, styleOptions } from './style-appearance'
 
 const defaults = resolveSettings(chartSpec, {})
 
@@ -11,7 +11,7 @@ describe('线类图与最新价设置 → 引擎选项', () => {
     expect(styleOptions(defaults)).toEqual({
       colors: { lineSeries: null, lastPrice: null },
       lineWidth: 2,
-      lastPrice: { lineStyle: 'dashed' },
+      lastPrice: { lineStyle: 'dashed', format: 'scale' },
     })
     // 空设置（老存档里没有这些键）也一样。
     expect(styleOptions({})).toEqual(styleOptions(defaults))
@@ -61,7 +61,25 @@ describe('线类图与最新价设置页', () => {
       'lastPriceStyle',
     ])
     expect(lineChartFields.map((field) => field.key)).toEqual(['lineChartColor', 'lineChartWidth'])
-    expect(lastPriceFields.map((field) => field.key)).toEqual(['lastPriceColor', 'lastPriceStyle'])
+    expect(lastPriceFields.map((field) => field.key)).toEqual([
+      'lastPriceColor',
+      'lastPriceStyle',
+      'lastPriceFormat',
+      'lastPriceName',
+    ])
+    // 昨收的颜色紧挨着「昨收」。
+    expect(axis.slice(axis.indexOf('axisPrevClose'), axis.indexOf('axisPrevClose') + 2)).toEqual([
+      'axisPrevClose',
+      'prevCloseColor',
+    ])
+    expect(prevCloseFields.map((field) => field.key)).toEqual(['prevCloseColor'])
+  })
+
+  it('最新价标签的数字：按价格轴或价格，不认识的回到按价格轴', () => {
+    const format = (value: unknown) => styleOptions({ ...defaults, lastPriceFormat: value }).lastPrice.format
+    expect(format('price')).toBe('price')
+    expect(format('scale')).toBe('scale')
+    expect(format('percent')).toBe('scale')
   })
 
   it('键不跟别的设置重名；默认值都在字段的范围里', () => {
