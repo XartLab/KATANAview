@@ -415,7 +415,7 @@ describe('副图窗格的顺序、折叠与最大化', () => {
     model.setPaneLayout({ collapsed: ['cci'], maximized: 'macd' })
     expect(model.panes.map((pane) => pane.collapsed)).toEqual([true, true, false, true])
     expect(model.paneById('macd')!.box.height).toBe(401 - 3 - 3 * COLLAPSED_HEIGHT)
-    expect(model.paneInfo(0).map((pane) => pane.maximized)).toEqual([false, false, true, false])
+    expect(model.paneInfo(0, 0).map((pane) => pane.maximized)).toEqual([false, false, true, false])
     model.setPaneLayout({ collapsed: ['cci'], maximized: null })
     expect(model.panes.map((pane) => pane.collapsed)).toEqual([false, false, false, true])
   })

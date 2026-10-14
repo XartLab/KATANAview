@@ -869,7 +869,8 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  max-width: calc(100% - 16px);
+  /* 只占绘图区：左右各留一个间距，再扣掉两列价格轴（ChartBody 按引擎报的宽设 --legend-inset），写不下的在行里换行。 */
+  max-width: calc(100% - 16px - var(--legend-inset, 0px));
   font: 400 11px/18px var(--font-sans);
   font-variant-numeric: tabular-nums;
   color: var(--ink-300);
@@ -877,11 +878,17 @@
 }
 .kc-legend-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  column-gap: 8px;
   min-width: 0;
   white-space: nowrap;
   pointer-events: auto;
+}
+/* 收成细条的格子（折叠、被别的格最大化）只有一行高：不换行，写不下的在价格轴前截断。 */
+.kc-legend.is-folded .kc-legend-row {
+  flex-wrap: nowrap;
+  overflow: hidden;
 }
 .kc-legend-row.is-symbol b {
   color: var(--ink-100);

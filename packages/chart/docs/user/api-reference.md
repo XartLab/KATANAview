@@ -7,7 +7,7 @@
 - **CSS 像素**：公开接口、选项、事件里的 x / y 都是 CSS 像素。可画层画的时候用设备像素（乘 `scope.dpr`），见 [可画层](primitives.md)。
 - **逻辑序号**：第 i 根 K 线的中心在序号 i，占 [i − 0.5, i + 0.5)；可以带小数、小于 0、超出数据（右边的未来区域）。
 - **x** 相对绘图区左边（价格轴在左边时是那一列的右边，照 lightweight-charts 的坐标相对窗格；左边没有价格轴时就是图表左边）；**y** 相对所在窗格的顶边。
-  主图窗格的 id 是 `main`，副图的 id 是指标实例的 id。宿主在图上摆 DOM 时，x 加上 `panes()` 里的 `left`。
+  主图窗格的 id 是 `main`，副图的 id 是指标实例的 id。宿主在图上摆 DOM 时，x 加上 `panes()` 里的 `left`，右边别伸进 `right` 那一列价格轴。
 - **时间**：K 线的开盘时间，Unix 毫秒。柱按序号认，不按时间去重：非时间柱几根可以同一时间开（一张单扫出几根），是几根柱。
 
 ## 创建与数据
@@ -87,7 +87,7 @@
 | `subscribeCrosshair(listener)` | 十字线所在那根、窗格、那格价格轴上的值；光标离开时全为 null（图例回到最新一根）。`external` 为真是宿主用 `setCrosshair` 摆的那条，不是光标。光标没动、价格轴变了（惯性滑动、自动缩放）时，那格的价格变了也再发一次。开了 `crosshair.snap` 时，光标在主图里报的 `price`、`y` 是吸附后的（横线画在哪就报哪）；最新一根的开高低收变了、吸到的价跟着变，也再发一次。 |
 | `setCrosshair({ time, price })` / `setCrosshair(null)` | 宿主摆一条十字线：`time` 是某一根的开盘时间（竖线），`price` 不为 null 时再画价格横线（在主图里才画）；null 摘掉；没有这一根就不画。摆上去就是这张图现在的十字线，光标在图上也让位；指针在这张图上一动（移动、拖、滚轮、动到坐标轴上）就摘掉它，不会等光标走了再露出来。滚动、缩放、补历史、数据更新不摘：它按时间记，仍对着原来那根柱，事件里的序号跟着变。摆一条、摘一条的用法照 lightweight-charts 的 `setCrosshairPosition` / `clearCrosshairPosition`，指针优先的规则是我们自己定的。 |
 | `subscribeClick(listener)` / `subscribeDblClick(listener)` | `{ x, y, logical, index, time, bar, pane, price, hovered }`；`hovered` 是命中的可画层给的 id。拖过 3px 的松手不算单击；坐标轴上不发。 |
-| `subscribePanes(listener)` / `panes()` | 各窗格的位置 `{ id, top, height, left, collapsed, maximized }`，给宿主摆图例。`left` 是绘图区左边离图表左边多远（左边那列价格轴的宽，左边没有价格轴是 0）；`collapsed` 是这格收成了细条（高 `COLLAPSED_HEIGHT`，28px），`maximized` 是这格被最大化了。 |
+| `subscribePanes(listener)` / `panes()` | 各窗格的位置 `{ id, top, height, left, right, collapsed, maximized }`，给宿主摆图例。`left` 是绘图区左边离图表左边多远（左边那列价格轴的宽，左边没有价格轴是 0），`right` 是右边那列价格轴的宽（没有是 0），图例写在两者之间；`collapsed` 是这格收成了细条（高 `COLLAPSED_HEIGHT`，28px），`maximized` 是这格被最大化了。 |
 | `subscribePaneChanges(listener)` | 在图上点窗格按钮（或调 `movePane`）改了窗格时收到 `PaneChange`：`{ type: 'move', id, over }` 是副图 `id` 跟相邻的 `over` 换了位，`{ type: 'layout', layout }` 是新的折叠与最大化。宿主据此存下来；它自己 `setStudies`、`setPaneLayout` 放进来的不发。 |
 | `regionAt(x, y)` | 图表里一个点（CSS 像素，x 相对图表左边、y 相对图表顶边）落在哪：`{ kind: 'plot' \| 'time' \| 'separator' \| 'corner' }`，或价格轴 `{ kind: 'price', side, pane, secondary }`（哪一边、哪一格；`secondary` 为真是副价格轴）。收成细条的格上没有价格轴，算 `corner`。宿主按它决定价格轴上右键弹什么菜单。 |
 

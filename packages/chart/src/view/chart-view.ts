@@ -659,7 +659,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     const hovered = pointer ? paneAt(model.boxes(), pointer.y) : -1
     paneButtons.sync({
       mode: pane,
-      panes: model.paneInfo(layout.leftWidth),
+      panes: model.paneInfo(layout.leftWidth, layout.axisWidth),
       hover: model.panes[hovered]?.id ?? null,
       axisWidth: layout.axisWidth,
     })
@@ -735,7 +735,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   }
 
   function emitPanes() {
-    const info = model.paneInfo(layout.leftWidth)
+    const info = model.paneInfo(layout.leftWidth, layout.axisWidth)
     const key = JSON.stringify(info)
     if (key === lastPanes) return
     lastPanes = key
@@ -937,7 +937,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     visiblePriceRange: currentPriceRange,
     setVisiblePriceRange,
     subscribeVisiblePriceRange: (listener) => subscribe(priceRangeListeners, listener),
-    paneInfo: () => model.paneInfo(layout.leftWidth),
+    paneInfo: () => model.paneInfo(layout.leftWidth, layout.axisWidth),
     regionAt(x, y) {
       const where = interaction.region(x - layout.leftWidth, y)
       if (where === 'pane' || where === 'time' || where === 'separator' || where === 'corner')

@@ -1,7 +1,7 @@
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
-import { useCallback, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import {
   attachDatafeed,
   studyDef,
@@ -479,15 +479,22 @@ function LayerRow({
   )
 }
 
+/** 图例的位置与可用宽度：左边让开左价格轴，右边让开右价格轴（--legend-inset 是两列价格轴的宽，panel.css 里从最大宽度里扣）。 */
+const legendStyle = (left: number, right: number): CSSProperties => ({
+  ...(left ? { left: `calc(var(--space-2) + ${left}px)` } : {}),
+  ...(left + right ? ({ '--legend-inset': `${left + right}px` } as CSSProperties) : {}),
+})
+
 /**
  * 主图例照 OpenMarket：品种行（代码 · 周期 · OHLC · 涨跌 · 量）+ 比较的品种各一行 + 主图上的每个指标一行。没有数据一律「—」。
- * left：绘图区左边离图表左边多远（有左价格轴时图例跟着往右挪）。folded：主图被别的窗格最大化收成了细条，只留品种行。
+ * left、right：左右价格轴各占多宽（有左价格轴时图例跟着往右挪，右边不伸进价格轴，写不下就换行）。folded：主图被别的窗格最大化收成了细条，只留品种行。
  */
 function Legend({
   ctx,
   values,
   live,
   left,
+  right,
   folded,
   compares,
 }: {
@@ -495,6 +502,7 @@ function Legend({
   values: LegendValues | null
   live: boolean
   left: number
+  right: number
   folded: boolean
   compares: { colors: ReadonlyMap<string, string>; notes: ReadonlyMap<string, string> }
 }) {
@@ -513,7 +521,7 @@ function Legend({
     <RollingText text={text} value={value} animate={values?.latest === true} />
   )
   return (
-    <div className="kc-legend" style={left ? { left: `calc(var(--space-2) + ${left}px)` } : undefined}>
+    <div className={`kc-legend${folded ? ' is-folded' : ''}`} style={legendStyle(left, right)}>
       <div className="kc-legend-row is-symbol">
         <LegendSymbol ctx={ctx} />
         <span>{timeframeLabel(ctx)}</span>
@@ -578,8 +586,8 @@ function PaneLegends({
       ownPane(layer) && (
         <div
           key={pane.id}
-          className="kc-legend is-pane"
-          style={{ top: pane.top + 4, ...(pane.left ? { left: `calc(var(--space-2) + ${pane.left}px)` } : {}) }}
+          className={`kc-legend is-pane${pane.collapsed ? ' is-folded' : ''}`}
+          style={{ top: pane.top + 4, ...legendStyle(pane.left, pane.right) }}
         >
           <LayerRow ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live />
         </div>
@@ -856,6 +864,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               values={live ? legend : null}
               live={live}
               left={panes[0]?.left ?? 0}
+              right={panes[0]?.right ?? 0}
               folded={panes[0]?.collapsed === true}
               compares={compareInfo}
             />
