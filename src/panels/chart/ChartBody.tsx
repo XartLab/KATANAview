@@ -33,7 +33,7 @@ import { zoneOf } from './go-to-date'
 import { orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseSymbolRef, type Instrument } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
 import {
@@ -63,6 +63,7 @@ import { currentReplay } from '../../connections/replay'
 import { stepForward, togglePlay } from './replay-session'
 import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
 import { barReadout, compareText, layerTitle, layerValues } from './readout'
+import { legendItems, legendTitle } from './status-line'
 import { studySpecs } from './studies'
 import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle } from './shared'
 import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
@@ -335,15 +336,19 @@ function FavoritesStrip({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed
   )
 }
 
-/** 图例品种：代码 + 交易所 logo（照 OpenMarket csb__venue，悬停显示交易所，点开品种搜索）。 */
-function LegendSymbol({ ctx }: { ctx: PanelContext }) {
+/**
+ * 图例品种：标题（代码、描述或两者，设置 › 状态栏）+ 交易所 logo（照 OpenMarket csb__venue，悬停显示交易所，点开品种搜索；
+ * 状态栏里能关）。
+ */
+function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Instrument | null }) {
   const symbol = ctx.instance.symbol
   if (!symbol) return <b>未选品种</b>
   const ref = parseSymbolRef(symbol)
+  const items = legendItems(ctx.settings)
   return (
     <>
-      <b>{ref.code}</b>
-      {ref.venue && (
+      <b>{legendTitle(items.title, ref.code, instrument)}</b>
+      {ref.venue && items.logo && (
         <button
           type="button"
           className="kc-legend-venue"
@@ -462,9 +467,12 @@ function LayerRow({
   readout: StudyReadout | undefined
   live: boolean
 }) {
+  const items = legendItems(ctx.settings)
   const shown = layerValues(layer, readout, live)
   let values: ReactNode = null
+  // 值关了（设置 › 状态栏）只留名字；原因（还不能算、没有主动买卖）不是值，照写。
   if (shown.kind === 'note') values = <span className="kc-legend-note">{shown.text}</span>
+  else if (!items.indicatorValues) values = null
   else if (shown.kind === 'empty') values = <span className="kc-legend-kv">—</span>
   else if (shown.kind === 'values')
     values = shown.values.map((value) => (
@@ -474,7 +482,9 @@ function LayerRow({
     ))
   return (
     <div className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}`}>
-      <span title={indicatorDef(layer.ref)?.name}>{layerTitle(layer)}</span>
+      <span title={indicatorDef(layer.ref)?.name}>
+        {layerTitle(layer, { name: items.indicatorTitle, args: items.indicatorArgs })}
+      </span>
       {values}
       <LayerActions ctx={ctx} layer={layer} settings="指标设置" />
     </div>
@@ -487,6 +497,7 @@ function LayerRow({
  */
 function Legend({
   ctx,
+  instrument,
   values,
   live,
   left,
@@ -494,6 +505,7 @@ function Legend({
   compares,
 }: {
   ctx: PanelContext
+  instrument: Instrument | null
   values: LegendValues | null
   live: boolean
   left: number
@@ -502,7 +514,7 @@ function Legend({
 }) {
   const { instance, settings } = ctx
   const bar = barReadout(values)
-  const tone = bar.change.tone === null ? '' : ` is-${bar.change.tone}`
+  const items = legendItems(settings)
   const ohlc = [
     ['开', bar.ohlc.open],
     ['高', bar.ohlc.high],
@@ -514,23 +526,33 @@ function Legend({
   const rolling = (value: number, text: string) => (
     <RollingText text={text} value={value} animate={values?.latest === true} />
   )
+  // 涨跌：这一根比上一根（柱的涨跌），或比昨天最后一根的收盘（比昨天收盘的涨跌）；两项各自开关。
+  const changes = [
+    { shown: items.barChange, label: '涨跌', change: bar.change },
+    { shown: items.dayChange, label: '日涨跌', change: bar.dayChange },
+  ]
   return (
     <div className="kc-legend" style={left ? { left: `calc(var(--space-2) + ${left}px)` } : undefined}>
       <div className="kc-legend-row is-symbol">
-        <LegendSymbol ctx={ctx} />
+        <LegendSymbol ctx={ctx} instrument={instrument} />
         <span>{timeframeLabel(ctx)}</span>
-        {settings.compactLegend !== true &&
+        {items.ohlc &&
           ohlc.map(([key, { value, text }]) => (
             <span key={key} className="kc-legend-kv is-value">
               <i>{key}</i>
               {value === undefined ? text : rolling(value, text)}
             </span>
           ))}
-        <span className={`kc-legend-kv${tone}`}>
-          <i>涨跌</i>
-          {bar.change.value === null ? bar.change.text : rolling(bar.change.value, bar.change.text)}
-        </span>
-        {settings.showVolume === true && (
+        {changes.map(
+          ({ shown, label, change }) =>
+            shown && (
+              <span key={label} className={`kc-legend-kv${change.tone === null ? '' : ` is-${change.tone}`}`}>
+                <i>{label}</i>
+                {change.value === null ? change.text : rolling(change.value, change.text)}
+              </span>
+            ),
+        )}
+        {items.volume && (
           <span className="kc-legend-kv">
             <i>量</i>
             {bar.volume}
@@ -779,6 +801,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             )}
             <Legend
               ctx={ctx}
+              instrument={grid}
               values={live ? legend : null}
               live={live}
               left={panes[0]?.left ?? 0}

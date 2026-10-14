@@ -3,10 +3,12 @@ import {
   createChart,
   barTimeParts,
   inferPrecision,
+  previousDayClose,
   SERIES_TYPES,
   studyDef,
   type Bar,
   type BarTimeParts,
+  type AxisLabelMode,
   type ButtonsMode,
   type ChartApi,
   type ChartOptions,
@@ -30,7 +32,7 @@ import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
 import { useBidAsk } from './bid-ask'
-import { canvasOptions } from './canvas-appearance'
+import { canvasOptions, colorOrNull, withOpacity } from './canvas-appearance'
 import { token } from './css-token'
 import { chartCsv } from './chart-data-csv'
 import type { CompareView } from './compare'
@@ -50,6 +52,7 @@ import {
 } from './shared'
 import { studyLabel } from './studies'
 import { styleOptions } from './style-appearance'
+import { timeFormatOptions } from './time-axis'
 import type { ChartStatus } from './trade-feed'
 import { TradeOverlay } from './TradeOverlay'
 import { TradePlus } from './TradePlus'
@@ -109,12 +112,20 @@ const buttonsMode = (value: unknown): ButtonsMode => (value === 'always' || valu
 
 const pick = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() ? value : fallback)
 
-/** 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。title 是品种水印要写的字（品种与周期）。 */
+/** 轴的标签开关（关 / 标签 / 线 / 两者），设置里没有或写错时用 fallback。 */
+const axisMode = (value: unknown, fallback: AxisLabelMode): AxisLabelMode =>
+  (['off', 'label', 'line', 'both'] as const).find((mode) => mode === value) ?? fallback
+
+/**
+ * 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。title 是品种水印要写的字（品种与周期），
+ * name 是最新价标签前面的品种名（品种代码；设置里打开了才用）。
+ */
 export function chartOptions(
   settings: Record<string, unknown>,
   grid: PriceGrid | null,
   replay = false,
   title = '',
+  name = '',
 ): DeepPartial<ChartOptions> {
   const up = token('--signal-green', '#5bd36b')
   const down = token('--signal-red', '#ff5a5a')
@@ -158,6 +169,9 @@ export function chartOptions(
       ask: pick(settings.askColor, token('--ask', '#e85a12')),
       ...canvas.colors,
       ...style.colors,
+      // 时段分隔线：主题的蓝色压 50% 透明；昨收：留空用主题的次要文字色。
+      sessionBreak: withOpacity(token('--signal-blue', '#4fa3ff'), 50),
+      prevClose: colorOrNull(settings.prevCloseColor) ?? token('--ink-300', '#8f887a'),
     },
     priceScale: priceScaleOptions(settings),
     // 足迹要宽柱才写得下字（照 ATAS 的格子宽），换成足迹时默认间距 80、最宽 400，右侧最多留 1 根（5 根 80px 的柱就占掉大半个图）；
@@ -177,6 +191,7 @@ export function chartOptions(
           ? 'off'
           : ((['off', 'label', 'line', 'both'] as const).find((mode) => mode === axisLastPrice) ?? 'both'),
       ...style.lastPrice,
+      name: settings.lastPriceName === true && name ? name : null,
       // 时间柱写倒计时，非时间柱写还差多少收柱（#110，由 trade-feed 给第二行）。回放时时间柱不写倒计时：倒计时按墙上时间数，
       // 回放的 K 线不按墙上时间收（#132）；非时间柱的还差多少跟时钟无关，照写。
       countdown:
@@ -185,11 +200,14 @@ export function chartOptions(
     maxima: rows
       ? 'off'
       : ((['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic'),
-    highLow: (['off', 'label', 'line', 'both'] as const).find((mode) => mode === settings.axisHighLow) ?? 'off',
-    bidAsk: (['off', 'label', 'line', 'both'] as const).find((mode) => mode === settings.axisBidAsk) ?? 'off',
+    highLow: axisMode(settings.axisHighLow, 'off'),
+    bidAsk: axisMode(settings.axisBidAsk, 'off'),
+    prevClose: axisMode(settings.axisPrevClose, 'off'),
+    sessionBreaks: settings.sessionBreaks !== false,
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
     intervalMs: settings.barType === 'time' ? (TIMEFRAME_MS[String(settings.timeframe)] ?? null) : null,
     timeZone: settings.timezone === 'local' ? 'local' : 'utc',
+    timeFormat: timeFormatOptions(settings),
     font: canvas.font,
     watermark: canvas.watermark,
     footprint: footprintOptions(settings, grid),
@@ -206,6 +224,8 @@ export type LegendValues = {
   bar: Bar
   barTime: BarTimeParts
   previousClose: number | null
+  /** 昨天最后一根的收盘价（昨天按 UTC 0 点切；没有昨天是 null，见 previousDayClose）。 */
+  dayClose: number | null
   precision: number
   studies: StudyReadout[]
   compares: Record<string, { close: number | null; precision: number }>
@@ -228,6 +248,7 @@ function readLegend(
     bar,
     barTime: barTimeParts(bar.time, api.options()),
     previousClose: bars[at - 1]?.close ?? null,
+    dayClose: previousDayClose(bars, at, api.options().intervalMs),
     precision: api.options().precision ?? inferPrecision(bars),
     studies: api.studyReadout(at),
     compares: values,
@@ -280,10 +301,11 @@ export function LiveChart({
   const [api, setApi] = useState<ChartApi | null>(null)
   const id = ctx.instance.id
   // 品种水印写品种与周期（图例里的那两个）；设置里打开了才用。
-  const title = `${parseSymbolRef(symbol).code}, ${timeframeLabel(ctx)}`
+  const code = parseSymbolRef(symbol).code
+  const title = `${code}, ${timeframeLabel(ctx)}`
 
   useEffect(() => {
-    const chart = createChart(host.current!, chartOptions(ctx.settings, grid, replay, title))
+    const chart = createChart(host.current!, chartOptions(ctx.settings, grid, replay, title, code))
     liveCharts.set(id, chart)
     setApi(chart)
     return () => {
@@ -296,10 +318,10 @@ export function LiveChart({
 
   useEffect(() => {
     if (!api) return
-    api.applyOptions(chartOptions(ctx.settings, grid, replay, title))
+    api.applyOptions(chartOptions(ctx.settings, grid, replay, title, code))
     // 价格精度、时区这些设置会改读数怎么写，光标不动也要重读一遍，图例和数据窗口才不留着旧的写法。
     onLegend(readLegend(api, hovered.current, series.current))
-  }, [api, ctx.settings, grid, replay, title, onLegend])
+  }, [api, ctx.settings, grid, replay, title, code, onLegend])
 
   // 换成足迹或换回来：柱宽回到这种图型的默认（足迹 80、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
   // 重置视图会把价格轴改回自动，按设置再放回去。

@@ -51,13 +51,19 @@ export function layerInputs(ref: string): readonly LayerInput[] | string {
 
 /** 图例上的名字照 TradingView：短名 + 参数值（「RSI 14 收盘」）。开关类、先后、标了不进图例的（样式、过滤一类）不列。 */
 export function studyLabel(def: StudyDef, params: LayerParams | undefined): string {
+  const { name, args } = studyLabelParts(def, params)
+  return [name, ...args].join(' ')
+}
+
+/** 图例名字的两截：短名，和后面写的参数值（设置 › 状态栏能分别关掉）。 */
+export function studyLabelParts(def: StudyDef, params: LayerParams | undefined): { name: string; args: string[] } {
   const values = resolveInputs(def, params)
-  const shown = def.inputs
+  const args = def.inputs
     .filter((input) => input.type !== 'bool' && input.type !== 'order' && input.legend !== false)
     .map((input) => {
       const value = values[input.key]
       const options = input.type === 'source' ? SOURCES : input.type === 'enum' ? input.options : null
       return options ? (options.find(([id]) => id === value)?.[1] ?? String(value)) : String(value)
     })
-  return [def.short, ...shown].join(' ')
+  return { name: def.short, args }
 }
