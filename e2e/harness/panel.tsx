@@ -54,6 +54,7 @@ import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites
 import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
 import { loadDirectory, useDirectory } from '../../src/connections/data-sources'
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
+import { SettingsDialog } from '../../src/panels/kit/SettingsDialog'
 import type { LinkGroup } from '../../src/ui/Led'
 import { specFor } from '../../src/panels/registry'
 import { log, type LogStore } from '../../src/logging/log'
@@ -80,6 +81,7 @@ import '../../src/styles/chat.css'
 // 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）从 window.harnessWorkspaces 读，不给就是空的。
 // search=on：面板请求打开品种搜索（ctx.openDialog）时真的挂出品种搜索对话框（收藏跟应用一样走 applySymbolFavoriteAction，只在页面里，不存），
 // 选品种照应用一样换面板的品种；不开时只把请求记下来。
+// settingsDialog=on：面板请求打开设置（ctx.openSettings）时真的挂出设置对话框（跟应用里同一个组件），不开时什么也不做。
 // 主体照应用一样包在错误边界里；window.harnessCrash 为真时主体渲染时抛错（测错误边界）。
 // 联动组内同步（十字线、时间）要两张图：peer 是第二个面板的覆盖项（JSON：symbol、settings、group），面板 id 是 harness2，
 // 画在 #pane2；sync 是同步开关的初始值（JSON，例：{"crosshair":true}），运行中用 panelHarness.setSync 改。
@@ -99,6 +101,7 @@ const connections = params.get('connect') === 'off' ? [] : ['sim']
 const group = (params.get('group') ?? null) as LinkGroup | null
 const showToolbar = params.get('toolbar') === 'on'
 const showSearch = params.get('search') === 'on'
+const showSettings = params.get('settingsDialog') === 'on'
 const width = Number(params.get('width') ?? 480)
 const height = Number(params.get('height') ?? 320)
 type PanelInit = {
@@ -397,6 +400,8 @@ function Harness({ init }: { init: PanelInit }) {
   const [state, setState] = useState({ symbol: init.symbol, settings: init.settings, layers: init.layers })
   const [dialog, setDialog] = useState<string | null>(null)
   const [search, setSearch] = useState<Extract<ShellDialog, { type: 'instruments' }> | null>(null)
+  /** 设置对话框要看哪一页（null 是关着）；跟应用里 WorkspaceCanvas 的 settingsTarget 一样。 */
+  const [settingsTarget, setSettingsTarget] = useState<string | null>(null)
   const sync = useSelector(syncStore)
   const applyOwn = (action: PanelAction) => {
     if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
@@ -471,7 +476,9 @@ function Harness({ init }: { init: PanelInit }) {
         })
       return { ok: true }
     },
-    openSettings: () => {},
+    openSettings: (target) => {
+      if (showSettings && init.id === 'harness') setSettingsTarget(target ?? '')
+    },
     templates: { items: {}, defaultName: null },
     openTemplates: () => {},
     openDialog: (next) => {
@@ -496,6 +503,18 @@ function Harness({ init }: { init: PanelInit }) {
         </Crash>
       </PanelBoundary>
       {Dialog && <Dialog ctx={ctx} open onClose={() => setDialog(null)} />}
+      {showSettings && init.id === 'harness' && (
+        <SettingsDialog
+          ctx={ctx}
+          title={spec.settingsTitle ?? spec.kind}
+          open={settingsTarget !== null}
+          target={settingsTarget ?? ''}
+          onTarget={setSettingsTarget}
+          onOpenChange={(open) => {
+            if (!open) setSettingsTarget(null)
+          }}
+        />
+      )}
       {showSearch && init.id === 'harness' && (
         <Search
           dialog={search}

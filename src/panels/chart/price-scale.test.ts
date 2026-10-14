@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vite-plus/test'
 import { resolveSettings } from '../kit/config'
 import type { Layer, MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { COMPARE_REF } from './compare'
-import { mergeScales, priceAxisEntries, priceScaleOptions, scaleEntries, secondaryAxisEntries } from './price-scale'
+import {
+  mergeScales,
+  priceAxisEntries,
+  priceScaleOptions,
+  scaleEntries,
+  secondaryAxisEntries,
+  syncAutoScale,
+} from './price-scale'
 import { chartSpec } from './spec'
 
 type Item = Extract<MenuEntry, { type: 'item' }>
@@ -237,5 +244,38 @@ describe('价格轴菜单', () => {
       ['axisCountdown', 'off'],
       ['axisLastPrice', 'label'],
     ])
+  })
+})
+
+describe('引擎里的自动缩放变了：设置里的勾跟着对上（#219）', () => {
+  it('手动拖了价格轴（引擎转手动）：自动缩放设置变成关', () => {
+    const { ctx, actions } = fakeCtx()
+    syncAutoScale(ctx, false)
+    expect(sets(actions)).toEqual([['autoScale', false]])
+  })
+
+  it('双击价格轴回自动：设置变成开；旧的「缩放：手动」一并改回自动', () => {
+    const off = fakeCtx({ autoScale: false })
+    syncAutoScale(off.ctx, true)
+    expect(sets(off.actions)).toEqual([['autoScale', true]])
+    const manual = fakeCtx({ scaleMode: 'manual' })
+    syncAutoScale(manual.ctx, true)
+    expect(sets(manual.actions)).toEqual([
+      ['autoScale', true],
+      ['scaleMode', 'auto'],
+    ])
+  })
+
+  it('设置已经是这个状态（自己引起的变化、锁着比例时本来就不自动）：什么也不做', () => {
+    for (const [settings, on] of [
+      [{}, true],
+      [{ autoScale: false }, false],
+      [{ scaleMode: 'manual' }, false],
+      [{ lockPriceRatio: true }, false],
+    ] as const) {
+      const { ctx, actions } = fakeCtx(settings)
+      syncAutoScale(ctx, on)
+      expect(actions).toEqual([])
+    }
   })
 })

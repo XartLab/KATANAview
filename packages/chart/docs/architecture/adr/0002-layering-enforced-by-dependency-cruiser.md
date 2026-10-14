@@ -19,6 +19,9 @@
 - 加功能前先回答「属于哪一层」，答不上来说明设计没想清楚。
 - 偶尔会被规则拦住、觉得别扭；那正是规则在教边界。
 - dependency-cruiser 还不支持 TypeScript 7 的编译器接口，暂用 swc 解析（能分出 `import type`）。
+  - 2026-10-14 修订（#281）：swc 的原生包在部分 Windows 机器上加载失败（缓存目录权限检查不过），dependency-cruiser 悄悄退回
+    不认 TypeScript 的解析器，`import type` 被当成普通依赖。改用 TypeScript 编译器接口解析（`parser: 'tsc'`），只给
+    dependency-cruiser 配一份 TypeScript 6；图表包单独成仓库时连这份配置一起搬。
 
 ## 不变量
 

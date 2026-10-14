@@ -28,25 +28,55 @@ async function openChart(page: Page, settings: Record<string, unknown> = {}, lay
 type Painted = { text: string; x: number; y: number }
 
 /**
- * 重画一遍，读这一遍里画在画布上的字：给 fillText 装个记录（装一次）；x、y 换成 CSS 像素，是平移到绘图区之后的坐标
+ * 重画之后，读画在画布上的字：给 fillText 装个记录（装一次）；x、y 换成 CSS 像素，是平移到绘图区之后的坐标
  * （绘图区右边之外是右价格轴，负数是左价格轴）。
+ *
+ * 只取最后一遍重画的字，并等到画面停下来再读：刻度淡入淡出（180ms）、价格轴缓动的时候图每一帧都重画，读三帧会读到不止一遍，
+ * 几遍的字叠在一起，每遍只有一个的字（最高最低价的标注）叠成三个，就被当成一列价格轴（#245）。每一遍的字都带帧号，
+ * 取帧号最大的一遍；连着两次读到的最后一遍一模一样（字、位置、透明度都不变）才算画面停了。
  */
 function painted(page: Page): Promise<Painted[]> {
   return page.evaluate(async () => {
-    const host = window as unknown as { painted?: Painted[] }
+    type Mark = Painted & { alpha: number; frame: number }
+    const host = window as unknown as { painted?: Mark[]; paintedFrame: number }
     if (!host.painted) {
+      host.painted = []
+      host.paintedFrame = 0
       const proto = CanvasRenderingContext2D.prototype
       const original = proto.fillText
       proto.fillText = function (text: string, x: number, y: number, maxWidth?: number) {
-        host.painted?.push({ text: String(text), x: x / devicePixelRatio, y: y / devicePixelRatio })
+        host.painted?.push({
+          text: String(text),
+          x: x / devicePixelRatio,
+          y: y / devicePixelRatio,
+          alpha: this.globalAlpha,
+          frame: host.paintedFrame,
+        })
         if (maxWidth === undefined) original.call(this, text, x, y)
         else original.call(this, text, x, y, maxWidth)
       }
     }
-    host.painted = []
-    window.panelHarness.chart()!.scrollBars(0)
-    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
-    return host.painted
+    // 引擎的重画排在这里的回调前面（先预约的先跑），所以一帧里的重画读到的是当前帧号，帧号在回调之后才加。
+    const read = async () => {
+      const marks: Mark[] = (host.painted = [])
+      host.paintedFrame = 0
+      window.panelHarness.chart()!.scrollBars(0)
+      for (let i = 0; i < 3; i++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve))
+        host.paintedFrame++
+      }
+      const last = Math.max(-1, ...marks.map((mark) => mark.frame))
+      return marks.filter((mark) => mark.frame === last)
+    }
+    const deadline = performance.now() + 10_000
+    let before: string | null = null
+    for (;;) {
+      const marks = await read()
+      const key = JSON.stringify(marks.map((mark) => [mark.text, mark.x, mark.y, mark.alpha]))
+      if (key === before) return marks.map(({ text, x, y }) => ({ text, x, y }))
+      if (performance.now() > deadline) throw new Error('价格轴上的字 10 秒内没有停下来')
+      before = key
+    }
   })
 }
 
@@ -119,7 +149,7 @@ test('以 100 为基准：价格轴上是 100 上下的普通数，最新价标�
 
 test('价格轴放左 / 右：整列价格轴换到另一边，主图的左边让出一列的宽', async ({ page }) => {
   await openChart(page, { priceScaleSide: 'left' })
-  expect((await plot(page)).axisLeft).toBeGreaterThan(40)
+  await expect.poll(async () => (await plot(page)).axisLeft).toBeGreaterThan(40)
   let [axis, ...rest] = await axes(page)
   expect(rest).toHaveLength(0)
   expect(axis.x).toBeLessThan(0)
@@ -253,6 +283,45 @@ test('价格轴上右键弹价格轴的菜单；别处右键还是图表菜单',
   await page.mouse.click(after.left + after.axisLeft + 150, box.top + box.height - 8, { button: 'right' })
   await expect(chartMenu(page)).toBeVisible()
   await expect(priceMenu(page)).toHaveCount(0)
+})
+
+test('手动拖价格轴：设置里的「自动缩放」跟着取消、菜单里的勾去掉；再点一次回到自动缩放（#219）', async ({ page }) => {
+  await openChart(page)
+  const box = await plot(page)
+  const axisX = box.left + box.width - 30
+  const sets = () =>
+    page.evaluate(() =>
+      window.panelHarness.actions
+        .filter((action) => action.type === 'set')
+        .map((action) => [action.key, action.value] as const),
+    )
+  const fitted = (await geometry(page)).span
+  // 在价格轴上往下拖：范围拉大，图转成手动。
+  await page.mouse.move(axisX, box.top + 120)
+  await page.mouse.down()
+  await page.mouse.move(axisX, box.top + 200, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(async () => (await geometry(page)).span).toBeGreaterThan(fitted * 1.2)
+  await expect.poll(sets).toContainEqual(['autoScale', false])
+  await page.mouse.click(axisX, box.top + 120, { button: 'right' })
+  await expect(entry(page, '自动缩放').first()).toHaveAttribute('aria-checked', 'false')
+  // 点「自动缩放」：勾上，图回到自动贴合的范围。
+  await entry(page, '自动缩放').click()
+  await expect.poll(sets).toContainEqual(['autoScale', true])
+  await expect.poll(async () => Math.abs((await geometry(page)).span / fitted - 1)).toBeLessThan(0.02)
+  await page.mouse.click(axisX, box.top + 120, { button: 'right' })
+  await expect(entry(page, '自动缩放').first()).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Escape')
+  // 再拖一次、双击价格轴回自动：设置跟着回到开。
+  await page.mouse.move(axisX, box.top + 120)
+  await page.mouse.down()
+  await page.mouse.move(axisX, box.top + 200, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(async () => (await sets()).filter(([key]) => key === 'autoScale').length).toBe(3)
+  await page.mouse.dblclick(axisX, box.top + 120)
+  await expect
+    .poll(async () => (await sets()).filter(([key]) => key === 'autoScale').at(-1))
+    .toEqual(['autoScale', true])
 })
 
 test('合并所有价格轴：新价格坐标轴上的比较品种并回主价格轴，只剩一列价格轴', async ({ page }) => {
