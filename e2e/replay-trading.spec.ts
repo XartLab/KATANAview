@@ -35,11 +35,11 @@ const startReplay = (page: Page, start = START) =>
 
 const orders = (page: Page, account: string) =>
   page.evaluate(
-    (id) => window.katana!.execution.orders({ account: id }) as { state: string; filledQty: string; price: string }[],
+    (id) => window.agent!.execution.orders({ account: id }) as { state: string; filledQty: string; price: string }[],
     account,
   )
 const netQty = (page: Page, account: string) =>
-  page.evaluate((id) => (window.katana!.execution.positions(id) as { qty: string }[])[0]?.qty ?? '0', account)
+  page.evaluate((id) => (window.agent!.execution.positions(id) as { qty: string }[])[0]?.qty ?? '0', account)
 const accountsOf = (page: Page) =>
   page.evaluate(() => window.panelHarness.ledgerQuery({ kind: 'accounts' })) as Promise<
     { id: string; source: string; currency: string; replay: Record<string, unknown> }[]

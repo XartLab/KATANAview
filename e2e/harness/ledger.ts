@@ -1,4 +1,5 @@
-import { installAgentBridge } from '../../src/agent/bridge'
+import { installAgentBridge, type ConnectedAgent } from '../../src/agent/bridge'
+import { connectTestAgent } from '../../src/agent/test-agent'
 import { createBrowserLedger } from '../../src/ledger/browser'
 import { createConsoleController } from '../../src/workspace/store'
 import type { ConsoleController } from '../../src/workspace/store'
@@ -12,10 +13,12 @@ const controller = createConsoleController(
   ledger,
 )
 installAgentBridge(controller)
-Object.assign(window, { ledgerHarness: { controller } })
+Object.assign(window, { ledgerHarness: { controller }, agent: connectTestAgent(controller, { name: 'e2e' }) })
 
 declare global {
   interface Window {
     ledgerHarness: { controller: ConsoleController }
+    /** 测试里扮演 Agent 的句柄（每项资源开到最宽）。 */
+    agent?: ConnectedAgent
   }
 }

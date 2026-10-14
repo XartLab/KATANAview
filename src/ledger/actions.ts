@@ -172,7 +172,8 @@ export type LedgerResult = ({ ok: true; message?: string; id?: string } | { ok: 
   conflicts?: number
 }
 
-export type ActionContext = { origin: Origin; now: number; newId: () => string }
+/** agent：origin 是 agent 时，是哪个 Agent 发的（记进批次，给待确认和审计看）。 */
+export type ActionContext = { origin: Origin; now: number; newId: () => string; agent?: string }
 
 const fail = (message: string): { changes: Changes; result: LedgerResult } => ({
   changes: {},
@@ -370,6 +371,7 @@ function newBatch(
     id: `b-${ctx.newId()}`,
     time: ctx.now,
     origin: ctx.origin,
+    ...(ctx.agent ? { agent: ctx.agent } : {}),
     actionType,
     accountId,
     // Agent 补录先不算数，人工接受后才进持仓与统计

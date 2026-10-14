@@ -1,0 +1,167 @@
+import {
+  agentKey,
+  checkIdentity,
+  decide,
+  deniedMessage,
+  type AgentIdentity,
+  type Resource,
+} from '../connections/agent-permissions'
+import { log } from '../logging/log'
+import type { ActionResult } from '../panels/kit/types'
+import type { ConsoleController } from '../workspace/store'
+import {
+  describeEntry,
+  OPS,
+  type AgentLogEntry,
+  type AgentLogTarget,
+  type OpContext,
+  type OwnSpec,
+  type ReadSpec,
+  type Spec,
+  type SpecTree,
+  type WriteSpec,
+} from './ops'
+
+// 唯一的关口（决策记录 0018）：Agent 对应用的每一次读写都经 guard。它做的事：
+// 1. 现读这个 Agent 的授权（每次调用都读，收回、改范围从下一次调用起生效）；
+// 2. 判权限：碰到的资源取最严的一档，超出上限压到上限，工作区不在范围里拒绝（connections/agent-permissions.ts 的 decide）；
+// 3. 拒绝：读抛 AgentDenied，写返回 { ok: false, code: 'denied' }，都留一条警告日志；
+//    「先问」：进待确认队列（订单、台账补录用自己的待确认），人在界面里接受后才执行；允许：执行；
+// 4. 执行和被拒、被排队都记一条来源 agent 的日志。
+// 控制器的写入口只出现在 ops.ts 的 run 里，只有这里调 run。
+
+/** 读被拒。写被拒返回 Refused，读没有地方放这个结果，所以抛。 */
+export class AgentDenied extends Error {
+  readonly code = 'denied'
+}
+
+/** 写被拒，或排不进待确认队列。 */
+export type Refused = { ok: false; code: 'denied' | 'queue-full'; message: string }
+/** 「先问」：已经进了待确认，等人接受；之后用 pending() 看结果。 */
+export type Queued = { ok: true; status: 'pending'; id: string; message: string }
+
+export type AgentHandle<T extends SpecTree = typeof OPS> = {
+  [K in keyof T]: T[K] extends ReadSpec<infer A extends unknown[], infer R>
+    ? (...args: A) => R
+    : T[K] extends OwnSpec<infer A extends unknown[], infer R>
+      ? (...args: A) => R
+      : T[K] extends WriteSpec<infer A extends unknown[], infer R>
+        ? (...args: A) => R | Refused | Queued
+        : T[K] extends SpecTree
+          ? AgentHandle<T[K]>
+          : never
+}
+
+export type ConnectedAgent = AgentHandle & {
+  /** 谁在用这个句柄（授权用 key）。 */
+  readonly identity: Readonly<AgentIdentity & { key: string }>
+}
+
+const isSpec = (value: Spec | SpecTree): value is Spec => typeof (value as Spec).kind === 'string'
+
+const outcome = (result: { ok: boolean; message?: string; id?: string }): ActionResult =>
+  result.ok
+    ? { ok: true, ...(result.message ? { message: result.message } : {}), ...(result.id ? { id: result.id } : {}) }
+    : { ok: false, message: result.message ?? '' }
+
+export function createGate(controller: ConsoleController) {
+  function connect(raw: unknown): ConnectedAgent {
+    const checked = checkIdentity(raw)
+    if (typeof checked === 'string') throw new TypeError(checked)
+    const identity: AgentIdentity = checked
+    const key = agentKey(identity)
+    const since = log.lastId()
+    if (!controller.registerAgent(identity)) throw new Error('已登记的 Agent 太多了，先在「连接」里删掉不用的')
+
+    const record = (target: AgentLogTarget, result: ActionResult, extra: { approved?: true } = {}) => {
+      const entry = {
+        at: new Date().toISOString(),
+        source: 'agent',
+        agent: key,
+        ...(identity.session ? { session: identity.session } : {}),
+        ...extra,
+        ...target,
+        result,
+      } as AgentLogEntry
+      const level = 'queued' in entry ? 'info' : result.ok ? 'info' : 'warn'
+      log.write(level, 'agent', describeEntry(entry, identity.name), entry)
+    }
+
+    function guard(name: string, spec: Spec, args: unknown[]): unknown {
+      // 每次现读：别的标签页、设置里刚改的也算数；没登记（被删了）按默认档。
+      const grant = controller.agentGrant(key)
+      const ctx: OpContext = {
+        controller,
+        agent: key,
+        since,
+        visible: (workspaceId) => !grant || grant.scope === 'all' || grant.scope.includes(workspaceId),
+      }
+      const run = spec.run as (ctx: OpContext, ...args: unknown[]) => unknown
+      if (spec.kind === 'own') return run(ctx, ...args)
+
+      const writeSpec = spec.kind === 'write' ? (spec as WriteSpec<unknown[], unknown>) : null
+      const target = writeSpec?.target?.(controller, ...args) ?? {}
+      const resource: Resource = spec.resource
+      const decision = decide(grant, { resources: [resource], ...target })
+      if (decision.level === 'deny') {
+        const message = deniedMessage(decision, identity.name)
+        record({ denied: true, op: name, action: { type: name } }, { ok: false, message })
+        if (!writeSpec) throw new AgentDenied(message)
+        return { ok: false, code: 'denied', message } satisfies Refused
+      }
+      if (!writeSpec) return run(ctx, ...args)
+
+      const execute = () => {
+        const result = run(ctx, ...args) as { ok: boolean; message?: string; id?: string }
+        return result
+      }
+      if (decision.level === 'ask') {
+        const queued = writeSpec.queue?.(controller, ...args) ?? null
+        if (queued) {
+          const submitted = controller.proposals.submit({
+            agent: key,
+            ...(identity.session ? { session: identity.session } : {}),
+            resource,
+            op: name,
+            summary: queued.summary,
+            detail: args,
+            note: queued.note,
+            run: () => {
+              const result = execute()
+              record(writeSpec.entry(...args), outcome(result), { approved: true })
+              return outcome(result)
+            },
+          })
+          if (!submitted.ok) {
+            record({ denied: true, op: name, action: { type: name } }, { ok: false, message: submitted.message })
+            return { ok: false, code: 'queue-full', message: submitted.message } satisfies Refused
+          }
+          record({ queued: true, op: name, id: submitted.id, action: { type: name } }, { ok: true })
+          return {
+            ok: true,
+            status: 'pending',
+            id: submitted.id,
+            message: '已提交，等人在界面里确认后才会执行；用 pending() 看结果',
+          } satisfies Queued
+        }
+      }
+      const result = execute()
+      record(writeSpec.entry(...args), outcome(result))
+      return result
+    }
+
+    function build(tree: SpecTree, path: string[]): Record<string, unknown> {
+      const out: Record<string, unknown> = {}
+      for (const [name, node] of Object.entries(tree)) {
+        out[name] = isSpec(node)
+          ? (...args: unknown[]) => guard([...path, name].join('.'), node, args)
+          : build(node, [...path, name])
+      }
+      return out
+    }
+
+    return Object.assign(build(OPS, []), { identity: Object.freeze({ ...identity, key }) }) as ConnectedAgent
+  }
+
+  return { connect }
+}

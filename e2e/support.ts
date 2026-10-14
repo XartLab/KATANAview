@@ -1,9 +1,12 @@
 import { expect, type Page } from '@playwright/test'
+import type { ConnectedAgent } from '../src/agent/bridge'
 import type { PanelHarness } from './harness/panel'
 
 declare global {
   interface Window {
     panelHarness: PanelHarness
+    /** 测试里扮演 Agent 的句柄（每项资源开到最宽），测试台建的。 */
+    agent?: ConnectedAgent
   }
 }
 

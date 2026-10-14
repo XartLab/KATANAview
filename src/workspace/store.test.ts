@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { createAgentApi } from '../agent/bridge'
+import { connectTestAgent } from '../agent/test-agent'
 import { loadDirectory } from '../connections/data-sources'
 import { decodeWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from './model'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
@@ -144,8 +144,8 @@ describe('控制台状态', () => {
 
   it('Agent 与 UI 走同一通道：describe 读到的就是界面状态，改动留日志', () => {
     const { controller, workspaceId } = setup()
-    const api = createAgentApi(controller)
-    const added = api.addPanel('chart')
+    const api = connectTestAgent(controller)
+    const added = api.addPanel('chart') as { ok: true; widgetId: string }
     expect(added.ok).toBe(true)
     expect(api.exec(added.widgetId!, { type: 'tool', id: 'screenshot', hidden: true })).toEqual({ ok: true })
     expect(api.exec(added.widgetId!, { type: 'tool', id: 'symbol', hidden: true })).toEqual({
@@ -159,7 +159,7 @@ describe('控制台状态', () => {
       settings: { timeframe: 'M5' },
       toolbar: { hidden: ['screenshot'] },
     })
-    expect(api.history().map((entry) => entry.result.ok)).toEqual([true, false])
+    expect(api.history().map((entry) => entry.result.ok)).toEqual([true, true, false])
     expect(api.addPanel('unknownKind').ok).toBe(false)
     expect(api.catalog('cn').some((item) => item.kind === 'tradesLiquidations')).toBe(false)
     expect(api.schema('chart')?.fields.length).toBeGreaterThan(10)
@@ -423,7 +423,7 @@ describe('控制台状态', () => {
       ['自选', 0],
       ['主力', 1],
     ])
-    const api = createAgentApi(reloaded)
+    const api = connectTestAgent(reloaded)
     expect(api.watchlist({ type: 'delete', list: 'nope' })).toEqual({ ok: false, message: '列表不存在' })
     expect(api.watchlist({ type: 'rename', list: 'w-default', name: '观察' })).toEqual({ ok: true })
     expect(api.watchlists()[0].name).toBe('观察')
@@ -442,7 +442,7 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.symbolFavorites).toEqual([])
     expect(controller.symbolFavoriteAction({ type: 'toggle', base: 'BTC' }).ok).toBe(true)
     expect(createConsoleController(storage).store.state.prefs.symbolFavorites).toEqual(['BTC'])
-    const api = createAgentApi(controller)
+    const api = connectTestAgent(controller)
     expect(api.symbolFavorite({ type: 'set', base: 'ETH', on: true })).toMatchObject({ ok: true })
     expect(api.symbolFavorites()).toEqual(['BTC', 'ETH'])
     expect(api.symbolFavorite({ type: 'toggle', base: '' }).ok).toBe(false)
@@ -463,7 +463,7 @@ describe('控制台状态', () => {
 
   it('价格告警跟账户走：存进偏好、刷新后还在；判定记进来的触发留记录；Agent 走同一个入口', () => {
     const { storage, controller } = setup()
-    const api = createAgentApi(controller)
+    const api = connectTestAgent(controller)
     const created = api.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100 })
     expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^a-/) })
     const id = created.ok ? created.id! : ''
@@ -544,7 +544,7 @@ describe('控制台状态', () => {
 
     const reloaded = createConsoleController(storage)
     expect(reloaded.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].id).toBe(id)
-    const read = createAgentApi(reloaded).describe().workspaces[0].panes[0].widgets[0]
+    const read = connectTestAgent(reloaded).describe().workspaces[0].panes[0].widgets[0]
     expect(read.settings).toMatchObject({ timezone: 'local', grid: 'both' })
     for (const key of ['session', 'marketSessions', 'extendedShading', 'sessionBands', 'showEvents', 'eventGlyphs'])
       expect(Object.keys(read.settings)).not.toContain(key)

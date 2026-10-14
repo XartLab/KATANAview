@@ -15,22 +15,43 @@ const T0 = Date.UTC(2026, 9, 1)
 
 async function openLedger(page: Page) {
   await page.goto('/ledger.html')
-  await page.waitForFunction(() => window.katana?.ledger.status().status === 'ready')
+  await page.waitForFunction(() => window.agent?.ledger.status().status === 'ready')
 }
+
+/** Agent 开账户、加品种：权限是「先问」，两个都进待确认；返回两次调用的状态。 */
+const agentSetsUp = (page: Page, name = '手工') =>
+  page.evaluate(
+    ([account, spec]) => {
+      const api = window.agent!.ledger
+      return [
+        (api.action({ type: 'account.create', name: account as string, currency: 'USDT' }) as { status?: string })
+          .status,
+        (api.action({ type: 'instrument.upsert', spec: spec as never }) as { status?: string }).status,
+      ]
+    },
+    [name, BTC] as const,
+  )
+
+/** 「人」在界面里接受全部待确认的动作（测试页没有界面，用控制器扮演）。 */
+const humanAcceptsProposals = (page: Page) =>
+  page.evaluate(() => {
+    const { proposals } = window.ledgerHarness.controller
+    for (const item of proposals.store.state.items) if (item.state === 'pending') proposals.accept(item.id)
+  })
 
 test('agent-ledger-persists', async ({ page }) => {
   await openLedger(page)
-  const accountId = await page.evaluate((spec) => {
-    const api = window.katana!.ledger
-    const account = api.action({ type: 'account.create', name: '手工', currency: 'USDT' }) as { id: string }
-    api.action({ type: 'instrument.upsert', spec })
-    return account.id
-  }, BTC)
+  // 开账户、加品种也要人确认（权限是「先问」，决策记录 0018）：Agent 提交后台账里还没有，「人」接受后才有
+  const asked = await agentSetsUp(page)
+  expect(asked).toEqual(['pending', 'pending'])
+  expect(await page.evaluate(() => window.agent!.ledger.read({ kind: 'accounts' }))).toEqual([])
+  await humanAcceptsProposals(page)
+  const accountId = await page.evaluate(() => (window.agent!.ledger.read({ kind: 'accounts' })[0] as { id: string }).id)
 
   // Agent 补录：先待确认，不进统计
   const added = await page.evaluate(
     ([account, t0]) =>
-      window.katana!.ledger.action({
+      window.agent!.ledger.action({
         type: 'trade.add',
         account: account as string,
         trades: [
@@ -48,7 +69,7 @@ test('agent-ledger-persists', async ({ page }) => {
     [accountId, T0],
   )
   expect(added).toMatchObject({ ok: true, added: 2 })
-  expect(await page.evaluate(() => window.katana!.ledger.read({ kind: 'matches' }))).toEqual([])
+  expect(await page.evaluate(() => window.agent!.ledger.read({ kind: 'matches' }))).toEqual([])
 
   // 「人」接受后才进统计
   await page.evaluate(
@@ -56,14 +77,14 @@ test('agent-ledger-persists', async ({ page }) => {
     (added as { batchId: string }).batchId,
   )
   const matches = () =>
-    page.evaluate(() => window.katana!.ledger.read({ kind: 'matches' }) as { pnl: string; ticks: string }[])
+    page.evaluate(() => window.agent!.ledger.read({ kind: 'matches' }) as { pnl: string; ticks: string }[])
   expect(await matches()).toMatchObject([{ pnl: '3', ticks: '15' }])
 
   // 刷新：记录、批次状态、派生都在（真的存进了 IndexedDB，不是内存）
   await page.reload()
-  await page.waitForFunction(() => window.katana?.ledger.status().status === 'ready')
-  expect(await page.evaluate(() => window.katana!.ledger.read({ kind: 'accounts' }))).toHaveLength(1)
-  expect(await page.evaluate(() => window.katana!.ledger.read({ kind: 'trades' }))).toHaveLength(2)
+  await page.waitForFunction(() => window.agent?.ledger.status().status === 'ready')
+  expect(await page.evaluate(() => window.agent!.ledger.read({ kind: 'accounts' }))).toHaveLength(1)
+  expect(await page.evaluate(() => window.agent!.ledger.read({ kind: 'trades' }))).toHaveLength(2)
   expect(await matches()).toMatchObject([{ pnl: '3', ticks: '15' }])
 })
 
@@ -72,17 +93,14 @@ test('ledger-two-tabs', async ({ context }) => {
   await openLedger(a)
   const b = await context.newPage()
   await openLedger(b)
-  await a.evaluate((spec) => {
-    const api = window.katana!.ledger
-    api.action({ type: 'account.create', name: '共享', currency: 'USDT' })
-    api.action({ type: 'instrument.upsert', spec })
-  }, BTC)
+  await agentSetsUp(a, '共享')
+  await humanAcceptsProposals(a)
   // 另一个标签页经 BroadcastChannel 收到通知，从 IndexedDB 读到增量
-  await expect.poll(() => b.evaluate(() => window.katana!.ledger.read({ kind: 'accounts' }).length)).toBe(1)
-  const accountId = await b.evaluate(() => (window.katana!.ledger.read({ kind: 'accounts' })[0] as { id: string }).id)
+  await expect.poll(() => b.evaluate(() => window.agent!.ledger.read({ kind: 'accounts' }).length)).toBe(1)
+  const accountId = await b.evaluate(() => (window.agent!.ledger.read({ kind: 'accounts' })[0] as { id: string }).id)
   const result = await b.evaluate(
     ([account, t0]) =>
-      window.katana!.ledger.action({
+      window.agent!.ledger.action({
         type: 'trade.add',
         account: account as string,
         trades: [
@@ -92,7 +110,5 @@ test('ledger-two-tabs', async ({ context }) => {
     [accountId, T0],
   )
   expect(result).toMatchObject({ ok: true, added: 1 })
-  await expect
-    .poll(() => a.evaluate(() => window.katana!.ledger.read({ kind: 'trades', pending: true }).length))
-    .toBe(1)
+  await expect.poll(() => a.evaluate(() => window.agent!.ledger.read({ kind: 'trades', pending: true }).length)).toBe(1)
 })

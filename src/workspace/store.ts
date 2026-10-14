@@ -2,6 +2,21 @@ import { createStore } from '@tanstack/react-store'
 import { DATA_SOURCE_IDS, unknownSymbol } from '../connections/data-sources'
 import { sourceById } from '../connections/sources'
 import { log } from '../logging/log'
+import {
+  agentKey,
+  clampLevel,
+  decodeAgentPermissions,
+  EMPTY_PERMISSIONS,
+  MAX_AGENTS,
+  newGrant,
+  normalizeLevels,
+  normalizeScope,
+  RESOURCES,
+  type AgentGrant,
+  type AgentIdentity,
+  type Levels,
+  type AgentScope,
+} from '../connections/agent-permissions'
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
@@ -22,7 +37,9 @@ import { appReplayPort, appSpecFor, createGateway, type ExecutionGateway } from 
 import { createLedger, type Ledger } from '../ledger/ledger-store'
 import { createMemoryPort } from '../ledger/port'
 import type { LedgerAction, LedgerResult } from '../ledger/actions'
+import type { Batch } from '../ledger/types'
 import { createLinkBus } from '../panels/kit/link-bus'
+import { collectPending, createProposals, type PendingItem } from './proposals'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
 import { applyAlertAction, conditionName, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
 import {
@@ -97,6 +114,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     customIntervals: [],
     connections: [],
     agent: DEFAULT_AGENT,
+    agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists(null),
     alerts: decodeAlerts(null),
     sound: decodeSoundSettings(null),
@@ -113,6 +131,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
       connections: list(value.connections).filter((id) => DATA_SOURCE_IDS.includes(id)),
       agent: decodeAgentPref(value.agent),
+      agentPermissions: decodeAgentPermissions(value.agentPermissions),
       watchlists: decodeWatchlists(value.watchlists),
       alerts: decodeAlerts(value.alerts),
       sound: decodeSoundSettings(value.sound),
@@ -211,6 +230,8 @@ export function createConsoleController(
     }
     store.setState((current) => ({ ...current, prefs }))
   }
+
+  const proposals = createProposals()
 
   const hasWorkspace = (id: string) => store.state.workspace.workspaces.some((item) => item.id === id)
 
@@ -458,8 +479,8 @@ export function createConsoleController(
      * UI 与 Agent 共用：交易台账的任何修改都只走这里（决策记录 0014）。origin 默认是界面；导入器传 import；
      * Agent 传 agent，它的补录进待确认批次，人工接受后才算数。
      */
-    ledgerAction: (action: LedgerAction, origin: 'ui' | 'import' | 'agent' = 'ui'): LedgerResult =>
-      ledger.action(action, origin),
+    ledgerAction: (action: LedgerAction, origin: 'ui' | 'import' | 'agent' = 'ui', agent?: string): LedgerResult =>
+      ledger.action(action, origin, agent),
     /** UI 与 Agent 共用：价格告警的任何修改都只走这里。 */
     alertAction: (action: AlertAction): ActionResult => {
       const prefs = freshPrefs()
@@ -510,6 +531,67 @@ export function createConsoleController(
             ? `连接 Agent：${agent.connected === 'sim' ? '模拟 Agent' : `OpenAlice（${agent.url}）`}`
             : `断开 Agent：${prefs.agent.connected === 'sim' ? '模拟 Agent' : 'OpenAlice'}`,
         )
+    },
+    /** 待确认的动作（权限为「先问」的 Agent 调用，决策记录 0018）。接受与拒绝只在界面里点。 */
+    proposals,
+    /** 三处待确认（动作、订单、台账批次）读成同一种 PendingItem，最新的在前。界面订阅三个 store 的版本再调它。 */
+    pendingItems: (): PendingItem[] =>
+      collectPending(
+        proposals.store.state.items,
+        execution.store.state.pending,
+        ledger.query({ kind: 'batches', limit: 10_000 }) as Batch[],
+      ),
+    /** 一个 Agent 的授权：每次现读（别的标签页刚改的也算）；没登记过是 undefined。 */
+    agentGrant: (key: string): AgentGrant | undefined => freshPrefs().agentPermissions.agents[key],
+    /** 第一次连上来的 Agent 登记一条（默认档：只能读界面状态）；已有的原样返回；登记满了返回 null。 */
+    registerAgent: (identity: Pick<AgentIdentity, 'kind' | 'name'>): AgentGrant | null => {
+      const prefs = freshPrefs()
+      const key = agentKey(identity)
+      const existing = prefs.agentPermissions.agents[key]
+      if (existing) return existing
+      if (Object.keys(prefs.agentPermissions.agents).length >= MAX_AGENTS) return null
+      const grant = newGrant(identity, Date.now())
+      commitPrefs({
+        ...prefs,
+        agentPermissions: { ...prefs.agentPermissions, agents: { ...prefs.agentPermissions.agents, [key]: grant } },
+      })
+      log.info('connections.agent', `新的 Agent 连上来：${identity.name}（${identity.kind}），默认只能读界面状态`)
+      return grant
+    },
+    /**
+     * 改一个 Agent 的权限：只给界面用，不在 window.katana 上（Agent 不能给自己加权）。从下一次调用起生效；
+     * 收回的资源上还在等的待确认，一并标成拒绝。
+     */
+    setAgentGrant: (key: string, change: { levels?: Partial<Levels>; scope?: AgentScope }): ActionResult => {
+      const prefs = freshPrefs()
+      const grant = prefs.agentPermissions.agents[key]
+      if (!grant) return fail('没有这个 Agent')
+      const levels = normalizeLevels({ ...grant.levels, ...change.levels })
+      const scope = change.scope === undefined ? grant.scope : normalizeScope(change.scope)
+      commitPrefs({
+        ...prefs,
+        agentPermissions: {
+          ...prefs.agentPermissions,
+          agents: { ...prefs.agentPermissions.agents, [key]: { ...grant, levels, scope } },
+        },
+      })
+      const revoked = RESOURCES.filter(
+        (resource) => clampLevel(resource, levels[resource]) === 'deny' && grant.levels[resource] !== 'deny',
+      )
+      if (revoked.length > 0) proposals.rejectWhere(key, revoked, '权限被收回')
+      log.info('connections.agent', `改了 Agent ${grant.name} 的权限`)
+      return ok()
+    },
+    /** 删掉一个 Agent 的登记（它再连上来就是新的，默认档）。 */
+    removeAgent: (key: string): ActionResult => {
+      const prefs = freshPrefs()
+      const grant = prefs.agentPermissions.agents[key]
+      if (!grant) return fail('没有这个 Agent')
+      const rest = Object.fromEntries(Object.entries(prefs.agentPermissions.agents).filter(([id]) => id !== key))
+      commitPrefs({ ...prefs, agentPermissions: { ...prefs.agentPermissions, agents: rest } })
+      proposals.rejectWhere(key, RESOURCES, '权限被收回')
+      log.info('connections.agent', `删掉了 Agent ${grant.name} 的登记`)
+      return ok()
     },
     setConnection: (id: string, on: boolean) => {
       if (!DATA_SOURCE_IDS.includes(id)) return
