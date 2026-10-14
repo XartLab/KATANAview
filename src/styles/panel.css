@@ -370,6 +370,11 @@
 }
 
 /* 设置窗：左栏分节 + 右边字段（OpenMarket 高级设置 / TradingView 设置） */
+/* 设置窗的底是 bg-400，--ink-300 的次要文字在上面只有 4.45:1，达不到 axe color-contrast 的 4.5:1（数字框里的单位只有 4.06:1）：
+   窗内把这一档取成 --ink-200（只换 token 的取值，窗外不受影响；下拉、菜单挂在窗外，有自己的底）。 */
+.kc-settings {
+  --ink-300: var(--ink-200);
+}
 .kc-settings-body {
   display: flex;
   flex: 1;
@@ -497,7 +502,7 @@
 }
 .kc-field-label small {
   margin-left: 6px;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font-size: 10.5px;
 }
 .kc-field-control {
@@ -572,7 +577,7 @@
 }
 .kc-list-row small {
   margin-left: 8px;
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-list-foot {
   display: flex;
