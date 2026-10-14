@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   update:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
     steps:
@@ -33,3 +33,6 @@ jobs:
           if git diff --cached --quiet; then echo 'Baselines unchanged.'; exit 0; fi
           git commit -m 'test: 在 Playwright 官方镜像里重生成截图基线'
           git push --force origin ci/update-screenshots
+      # 容器里以 root 跑，留下的文件自托管 runner 删不掉；放开权限让宿主清理。
+      - if: always()
+        run: chmod -R a+rwX "$GITHUB_WORKSPACE"
