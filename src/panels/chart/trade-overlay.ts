@@ -143,22 +143,41 @@ export function dragOutLeg(heldQty: string, entry: number, price: number): ExitL
   return price > entry === long ? 'takeProfit' : 'stopLoss'
 }
 
-/** 成交箭头：这个账户这个品种的每一笔成交，旁边写数量与成交价。 */
+/**
+ * 成交箭头：这个账户这个品种的成交，同一张委托的几笔成交并成一个箭头（一张市价单常常吃好几笔逐笔，一笔一个箭头会叠成一摞字）：
+ * 画在第一笔成交的那根柱上，数量是几笔之和，价是按量加权的均价（小数位不超过几笔成交价里最长的那个，不凭空多出精度）。
+ * 没有委托号的成交各自一个箭头。
+ */
 export function planFillMarkers(trades: readonly Trade[], instrument: string) {
-  const out: { id: string; time: number; price: number; side: Side; text: string }[] = []
+  type Group = { id: string; time: number; side: Side; qty: Dec; cost: Dec; places: number }
+  const groups = new Map<string, Group>()
   for (const trade of trades) {
     if (trade.instrument !== instrument || trade.kind !== 'fill') continue
-    const price = Number(trade.price)
-    if (!Number.isFinite(price)) continue
-    out.push({
-      id: trade.id,
-      time: trade.time,
-      price,
-      side: trade.side,
-      text: `${formatAmount(trade.qty)} @ ${formatAmount(trade.price)}`,
-    })
+    const price = dec(trade.price)
+    if (!price.isFinite() || !price.gt(0)) continue
+    const qty = dec(trade.qty)
+    const key = trade.orderId === null ? `trade:${trade.id}` : `order:${trade.orderId}:${trade.side}`
+    const group = groups.get(key)
+    const places = price.decimalPlaces() ?? 0
+    if (group) {
+      group.qty = group.qty.plus(qty)
+      group.cost = group.cost.plus(price.times(qty))
+      group.places = Math.max(group.places, places)
+    } else groups.set(key, { id: trade.id, time: trade.time, side: trade.side, qty, cost: price.times(qty), places })
   }
-  return out
+  return [...groups.values()].flatMap((group) => {
+    if (!group.qty.gt(0)) return []
+    const average = group.cost.div(group.qty).decimalPlaces(group.places, D.ROUND_HALF_EVEN)
+    return [
+      {
+        id: group.id,
+        time: group.time,
+        price: average.toNumber(),
+        side: group.side,
+        text: `${formatAmount(group.qty)} @ ${formatAmount(average)}`,
+      },
+    ]
+  })
 }
 
 /** 画线给 Gateway 的价格字符串：数字 → 十进制字符串（不带科学计数）。 */

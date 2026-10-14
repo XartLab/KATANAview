@@ -165,4 +165,15 @@ describe('成交箭头', () => {
     ])
     expect(planFillMarkers(tradesOf(ledger), 'OTHER@t')).toEqual([])
   })
+
+  it('一张委托吃了好几笔逐笔：并成一个箭头，数量相加，价是按量加权的均价（手算：100、101、102 各 1 → 3 @ 101）', async () => {
+    const { ledger, gateway, fake, account } = await env()
+    fake.feed(PERP, [rawPrint(t(1), 100, 9)])
+    place(gateway, account, { side: 'buy', type: 'market', qty: '3' })
+    fake.feed(PERP, [rawPrint(t(10), 100, 1), rawPrint(t(11), 101, 1), rawPrint(t(12), 102, 1)])
+    expect(tradesOf(ledger).length).toBe(3)
+    const markers = planFillMarkers(tradesOf(ledger), PERP)
+    expect(markers).toHaveLength(1)
+    expect(markers[0]).toMatchObject({ side: 'buy', price: 101, text: '3 @ 101', time: t(10) })
+  })
 })
