@@ -33,6 +33,7 @@ import { ChartTradeBar } from './ChartTradeBar'
 import { zoneOf } from './go-to-date'
 import { tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { ToolIcon } from './ToolIcon'
+import { useLegendBox } from './legend-box'
 import { indicatorDef } from './indicators'
 import { parseSymbolRef } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
@@ -497,6 +498,7 @@ function Legend({
   right,
   folded,
   compares,
+  rootRef,
 }: {
   ctx: PanelContext
   values: LegendValues | null
@@ -505,6 +507,8 @@ function Legend({
   right: number
   folded: boolean
   compares: { colors: ReadonlyMap<string, string>; notes: ReadonlyMap<string, string> }
+  /** 图例根节点：主体量它占的矩形告诉引擎（见 legend-box.ts）。 */
+  rootRef: (element: HTMLDivElement | null) => void
 }) {
   const { instance, settings } = ctx
   const bar = barReadout(values)
@@ -521,7 +525,7 @@ function Legend({
     <RollingText text={text} value={value} animate={values?.latest === true} />
   )
   return (
-    <div className={`kc-legend${folded ? ' is-folded' : ''}`} style={legendStyle(left, right)}>
+    <div className={`kc-legend${folded ? ' is-folded' : ''}`} ref={rootRef} style={legendStyle(left, right)}>
       <div className="kc-legend-row is-symbol">
         <LegendSymbol ctx={ctx} />
         <span>{timeframeLabel(ctx)}</span>
@@ -710,6 +714,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const onLegend = useCallback((values: LegendValues | null) => setLegend(values), [])
   const onStatus = useCallback((next: ChartStatus) => setStatus(next), [])
   const onPanes = useCallback((next: readonly PaneInfo[]) => setPanes(next), [])
+  const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
+  const legendBox = useLegendBox(legendRoot, panes[0]?.left ?? 0)
   const layers = instance.config.layers
   const hideIndicators = settings.hideIndicators === true
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
@@ -853,6 +859,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 replay={ready?.source.replay ?? false}
                 studies={studies}
                 compares={compares.feeds}
+                legendBox={legendBox}
                 onLegend={onLegend}
                 onStatus={onStatus}
                 onCompareStatus={onCompareStatus}
@@ -865,6 +872,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               live={live}
               left={panes[0]?.left ?? 0}
               right={panes[0]?.right ?? 0}
+              rootRef={setLegendRoot}
               folded={panes[0]?.collapsed === true}
               compares={compareInfo}
             />

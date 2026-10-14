@@ -55,6 +55,7 @@ export {
   type ChartColors,
   type ChartMouseEvent,
   type ChartOptions,
+  type LegendBox,
   type ChartRegion,
   type FillMarker,
   type CrosshairEvent,

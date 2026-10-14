@@ -37,6 +37,7 @@ detach()
 - `x(logical)`、`y(price)`、`logicalAt(x)`、`priceAt(y)`：CSS 像素，画的时候乘 `dpr`。
 - `column(index)`：第 index 根 K 线中线的设备像素横坐标，要跟 K 线影线对齐的点和线用它。
 - `bars`、`visible`、`barSpacing`、`options`、`precision`、`format`、`now`（动画时钟）。
+- `legend`：宿主的图例盖在这一格上的矩形（`{ left, top, right, bottom }`，窗格内的 CSS 像素；选项 `legendBox` 给的），没盖到是 `null`；往图上写字的标注别压在它上面。
 
 ## 规矩
 

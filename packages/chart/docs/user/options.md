@@ -31,6 +31,7 @@
 | `lastPrice.pulse` | `true` | 线类图最新一点的呼吸脉冲。 |
 | `lastPrice.momentum` | `true` | 最新价跳过可见范围 1% 时最新一根右侧的动量箭头。 |
 | `maxima` | `'basic'` | 极值标注：`off` / `basic`（可见范围最高最低）/ `advanced`（波段高低点与涨跌幅）。 |
+| `legendBox` | `null` | 宿主盖在图上的图例占的矩形 `{ left, top, width, height }`（相对图表左上角，CSS 像素，含左价格轴的宽）。极值标注压到它就整个挪到它的下面；图例是宿主的 DOM，引擎看不到，宿主量好告诉它。 |
 | `highLow` | `'off'` | 可见范围最高 / 最低价的价格轴标签与横线（`off` / `label` / `line` / `both`）。 |
 | `bidAsk` | `'off'` | 买一、卖一的横线与价格轴标签（照 TradingView 的 Bid and Ask lines / labels；`off` / `label` / `line` / `both`，线与标签各自能开）。价格从 `chart.setBidAsk` 来（或 `attachBidAsk` 接盘口），没有价（或那一侧没有）就不画，不拿现价顶。 |
 | `watermark` | `null` | 品种水印（照 TradingView 的 Watermark）：主图正中、最底层写一行字，颜色是 `colors.watermark`。文字由宿主给（例：`'BTCUSDT, 5m'`），引擎不知道品种；`null` 或空字符串不画。48px、600 粗，写不下就缩小，见[渲染](../architecture/rendering.md#画布外观)。 |

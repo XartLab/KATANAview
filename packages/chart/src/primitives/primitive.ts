@@ -32,6 +32,8 @@ export type PrimitiveScope = {
   column(index: number): number
   /** 这格价格轴的数字格式。 */
   format(value: number): string
+  /** 宿主的图例盖在这一格上的矩形（窗格内的 CSS 像素，左上角与右下角）；没有盖到这一格是 null。标注别压在它上面。 */
+  legend: { left: number; top: number; right: number; bottom: number } | null
 }
 
 /** 价格轴标签：跟现价、指标标签一起让位；title 写在价格前面、往左伸进图里（如「最高」「委托」）。color 省略时按底色取对比色。 */

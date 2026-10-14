@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
 
-// 图例与图上的东西不重叠（#218）：窄面板里图例不伸进右边的价格轴。
-// 不拍截图：量用户看到的位置——图例各行在页面里的矩形（DOM），价格轴从哪里开始（引擎报的右价格轴宽）。
-// 模拟行情下固定在 2026-10-08 03:00 UTC。
+// 图例与图上的东西不重叠（#218）：窄面板里图例不伸进右边的价格轴；极值标注不压在图例上。
+// 不拍截图：量用户看到的位置——图例各行在页面里的矩形（DOM），价格轴从哪里开始（引擎报的右价格轴宽），极值标注的框
+// （给 roundRect、fillText 装个记录，读重画一遍时画的框和字）。模拟行情下固定在 2026-10-08 03:00 UTC。
 
 async function openChart(page: Page, width: number, settings: Record<string, unknown> = {}) {
   await openPanel(page, { kind: 'chart', symbol: SIM1, width, height: 360, settings })
@@ -12,6 +12,8 @@ async function openChart(page: Page, width: number, settings: Record<string, unk
   })
   await page.evaluate(() => window.panelHarness.settle())
 }
+
+type Box = { left: number; top: number; right: number; bottom: number }
 
 /** 图（引擎画布）在页面里的矩形、右价格轴的宽，和主图例各行的矩形（页面坐标）。 */
 const layoutOf = (page: Page) =>
@@ -24,6 +26,8 @@ const layoutOf = (page: Page) =>
     })
     return { frame: { left: frame.left, top: frame.top, right: frame.right }, axis: chart.panes()[0].right, rows }
   })
+
+const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
 test('窄面板：图例各行都在右价格轴的左边，写不下就换行', async ({ page }) => {
   await openChart(page, 420)
@@ -41,4 +45,86 @@ test('窄面板：图例各行都在右价格轴的左边，写不下就换行',
   await openChart(page, 900)
   const wide = await layoutOf(page)
   expect(wide.rows[0].bottom - wide.rows[0].top).toBe(18)
+})
+
+/**
+ * 重画一遍（滚到 shift 处），读这一遍里画在画布上的标注框：给 roundRect 装个记录（带当时的平移），给 fillText 装个记录，
+ * 写着最高价的那段字，前一个 roundRect 就是它的框。坐标换成相对图表左上角的 CSS 像素。
+ */
+function maximaBox(page: Page, shift: number) {
+  return page.evaluate(async (shift) => {
+    const host = window as unknown as { boxes?: { x: number; y: number; w: number; h: number }[]; texts?: unknown[] }
+    const chart = window.panelHarness.chart()!
+    const dpr = devicePixelRatio
+    const proto = CanvasRenderingContext2D.prototype
+    if (!host.boxes) {
+      const roundRect = proto.roundRect
+      const fillText = proto.fillText
+      host.boxes = []
+      host.texts = []
+      proto.roundRect = function (x: number, y: number, w: number, h: number, radii?: number) {
+        const m = this.getTransform()
+        host.boxes!.push({ x: (x + m.e) / dpr, y: (y + m.f) / dpr, w: w / dpr, h: h / dpr })
+        roundRect.call(this, x, y, w, h, radii)
+      }
+      proto.fillText = function (text: string, x: number, y: number) {
+        host.texts!.push({ text: String(text), box: host.boxes!.at(-1) })
+        fillText.call(this, text, x, y)
+      }
+    }
+    host.boxes.length = 0
+    host.texts!.length = 0
+    chart.scrollBars(shift)
+    for (let i = 0; i < 4; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
+    const range = chart.visibleTimeRange()!
+    const visible = chart
+      .mainSeries()
+      .bars()
+      .filter((bar) => bar.time >= range.from && bar.time <= range.to)
+    const high = Math.max(...visible.map((bar) => bar.high))
+    const wanted = [0, 1, 2, 3, 4].map((digits) => high.toFixed(digits))
+    const found = (host.texts as { text: string; box?: { x: number; y: number; w: number; h: number } }[]).find(
+      (item) => wanted.includes(item.text) && item.box && item.box.h < 30,
+    )
+    const rowTop = document.querySelector('.kc-legend:not(.is-pane) .kc-legend-row')!.getBoundingClientRect().bottom
+    const frame = chart.element.getBoundingClientRect()
+    const dot = chart.priceToCoordinate(high)
+    const box = found?.box
+    return {
+      near: dot !== null && dot - 10 < rowTop - frame.top,
+      box: box ? { left: box.x, top: box.y, right: box.x + box.w, bottom: box.y + box.h } : null,
+    }
+  }, shift)
+}
+
+test('最高价标注不压在图例上：压到的话挪到图例下面', async ({ page }) => {
+  let near = 0
+  for (const width of [640, 420, 900]) {
+    await openChart(page, width)
+    for (const shift of [0, -20, -40, -60]) {
+      // 图例的矩形经 React 量好再告诉引擎，晚一两帧才重画，所以等标注框和图例对上；点在图外时标注也不画，没有框就不比。
+      await expect
+        .poll(
+          async () => {
+            const got = await maximaBox(page, shift)
+            const { frame, rows } = await layoutOf(page)
+            if (got.near) near = Math.max(near, 1)
+            if (!got.box) return 0
+            const box = got.box
+            return rows.filter((row) =>
+              overlaps(box, {
+                left: row.left - frame.left,
+                top: row.top - frame.top,
+                right: row.right - frame.left,
+                bottom: row.bottom - frame.top,
+              }),
+            ).length
+          },
+          { message: `宽 ${width}、滚 ${shift}：标注框压在图例上` },
+        )
+        .toBe(0)
+    }
+  }
+  // 前提：这几张图里至少有一张，最高价离图顶很近（不挪的话就压在图例上）。
+  expect(near).toBeGreaterThan(0)
 })

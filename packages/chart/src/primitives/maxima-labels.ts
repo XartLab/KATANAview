@@ -20,6 +20,32 @@ const MAXIMA = {
   dot: 2,
   flip: 100,
   backdrop: 0.3,
+  /** 挪到图例下面时离图例多远（CSS 像素）。 */
+  clear: 2,
+}
+
+/** 设备像素的矩形：左上角与右下角。 */
+type Rect = { left: number; top: number; right: number; bottom: number }
+
+/**
+ * 标注框放哪：照默认，框的竖直中线对着引线（引线是横的）；框压到宿主的图例（avoid）上时，整个框挪到图例下面空一个间距的地方，
+ * 引线改成从点斜着连到框的近边中点。没压到就跟以前一样。画在图上的标注不跟图例抢位置（issue #218）。TradingView 没有同类的
+ * 极值标注可参照（待核对），它的图例固定在图的左上角（2026-10-14 读自 Charting Library 文档「Legend」）；挪到图例下面是我们自己定的。
+ */
+export function placeLabel(
+  box: { left: number; level: number; width: number; height: number },
+  avoid: Rect | null,
+  gap: number,
+): { left: number; top: number; centerY: number } {
+  const top = box.level - box.height / 2
+  const hit =
+    avoid !== null &&
+    box.left < avoid.right &&
+    avoid.left < box.left + box.width &&
+    top < avoid.bottom &&
+    avoid.top < top + box.height
+  const placed = hit ? avoid.bottom + gap : top
+  return { left: box.left, top: placed, centerY: placed + box.height / 2 }
 }
 
 const fontFamily = (font: string) => font.replace(/^.*?\d+(?:\.\d+)?px\s*/, '')
@@ -64,13 +90,22 @@ function maximaLabel(scope: PrimitiveScope, index: number, y: number, text: stri
   const height = MAXIMA.height * dpr + padding
   const toRight = scope.x(index) < MAXIMA.flip
   const end = toRight ? x + MAXIMA.leader * dpr : x - MAXIMA.leader * dpr
-  const left = toRight ? end : end - width
-  const top = level - height / 2
+  const legend = scope.legend
+  const { left, top, centerY } = placeLabel(
+    { left: toRight ? end : end - width, level, width, height },
+    legend && {
+      left: legend.left * dpr,
+      top: legend.top * dpr,
+      right: legend.right * dpr,
+      bottom: legend.bottom * dpr,
+    },
+    MAXIMA.clear * dpr,
+  )
   ctx.strokeStyle = colors.crosshairLabelText
   ctx.lineWidth = line
   ctx.beginPath()
   ctx.moveTo(x, level)
-  ctx.lineTo(end, level)
+  ctx.lineTo(end, centerY)
   ctx.stroke()
   ctx.fillStyle = colors.crosshairLabelText
   ctx.beginPath()

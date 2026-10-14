@@ -14,6 +14,7 @@ import {
   type Datafeed,
   type DeepPartial,
   type FeedStatus,
+  type LegendBox,
   type PaneInfo,
   type SeriesApi,
   type SeriesType,
@@ -248,6 +249,7 @@ export function LiveChart({
   replay,
   studies,
   compares,
+  legendBox,
   onLegend,
   onStatus,
   onCompareStatus,
@@ -261,6 +263,8 @@ export function LiveChart({
   replay: boolean
   studies: readonly StudySpec[]
   compares: readonly CompareFeed[]
+  /** 图例占的矩形：告诉引擎，图上的标注不压在它上面。 */
+  legendBox: LegendBox | null
   onLegend: (values: LegendValues | null) => void
   onStatus: (status: ChartStatus) => void
   /** 比较的品种各自的数据源状态（按比较图层的 id）。 */
@@ -287,6 +291,10 @@ export function LiveChart({
     // 引擎只建一次；设置变化走下面的 applyOptions。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
+
+  useEffect(() => {
+    api?.applyOptions({ legendBox })
+  }, [api, legendBox])
 
   useEffect(() => {
     if (!api) return

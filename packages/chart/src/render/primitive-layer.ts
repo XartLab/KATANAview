@@ -9,6 +9,14 @@ import type { Frame, PaneView } from './frame'
 export function primitiveScope(ctx: Ctx, frame: Frame, pane: PaneView): PrimitiveScope {
   const { dpr } = frame.layout
   const { time } = frame
+  const box = frame.options.legendBox
+  // 图例的矩形是相对图表左上角的：换成这一格里的坐标，没碰到这一格就是 null。
+  const legend = box && {
+    left: box.left - frame.layout.leftWidth,
+    top: box.top - pane.top,
+    right: box.left + box.width - frame.layout.leftWidth,
+    bottom: box.top + box.height - pane.top,
+  }
   return {
     ctx,
     dpr,
@@ -26,6 +34,7 @@ export function primitiveScope(ctx: Ctx, frame: Frame, pane: PaneView): Primitiv
     priceAt: (y) => pane.price.priceAt(y),
     column: (index) => px(time.xOf(index), dpr) + (wickWidth(dpr) % 2) / 2,
     format: pane.format,
+    legend: legend && legend.bottom > 0 && legend.top < pane.height ? legend : null,
   }
 }
 
