@@ -9,6 +9,8 @@
     "typecheck": "tsc -p tsconfig.json && pnpm --filter @katanaview/chart typecheck",
     "lint:structure": "ls-lint && depcruise src packages --config .dependency-cruiser.cjs && node scripts/check-components.mjs src",
     "lint:docs": "node scripts/check-docs.mjs",
+    "parity:fix": "python3 scripts/parity/fix.py .",
+    "parity:check": "python3 scripts/parity/verify.py .",
     "test": "vp check && pnpm lint:structure && pnpm lint:docs && vp test run",
     "test:e2e": "pnpm --filter @katanaview/chart e2e && playwright test",
     "test:e2e:update": "pnpm --filter @katanaview/chart e2e:update && playwright test --update-snapshots=all"
