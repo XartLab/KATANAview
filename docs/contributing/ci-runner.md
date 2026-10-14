@@ -4,31 +4,152 @@ CI 默认跑在 GitHub 的 `ubuntu-latest` 上。仓库变量 `RUNS_ON` 设成 `
 浏览器测试、Update screenshots）就改到 au-5090 的自托管 runner 上跑。来由见 [#259](https://github.com/XartLab/KatanaConsole/issues/259)：
 Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮要 20～35 分钟。
 
-runner 装在 WSL2 的 Ubuntu 里，不装在 Windows 上：浏览器测试要在 Playwright 官方镜像里跑（截图基线跟着它），
-GitHub 只有 Linux runner 能跑容器里的 job。
+runner 装在 WSL2 里，不装在 Windows 上：浏览器测试要在 Playwright 官方镜像里跑（截图基线跟着它），GitHub 只有 Linux runner
+能跑容器里的 job。
 
-## 装一次
+## 装成什么样
 
-1. **WSL2 与 Ubuntu。** PowerShell（管理员）里 `wsl --install -d Ubuntu-24.04`，装完重启，进 Ubuntu 建好用户。
-2. **Docker。** 装 Docker Desktop，在 Settings › Resources › WSL integration 里给 Ubuntu-24.04 打开；在 Ubuntu 里
-   `docker run --rm hello-world` 能跑就行。
-3. **取注册命令。** 仓库 Settings › Actions › Runners › New self-hosted runner，选 Linux、x64，照页面上的命令在 Ubuntu 里
-   下载、解压。注册那一步加上标签与名字：
+| 项 | 值 |
+|---|---|
+| WSL 发行版 | `archlinux`（WSL2，默认发行版，`/etc/wsl.conf` 里开着 systemd） |
+| 跑 runner 的用户 | `runner`（uid 1000，在 `docker` 组里），不用 root |
+| runner 目录 | `/home/runner/actions-runner`，工作目录 `_work` |
+| runner | 名字 `au-5090`，标签 `self-hosted`、`Linux`、`X64`、`katana`；2026-10-14 装的是 2.338.0，之后它自己升级 |
+| 服务 | systemd 的 `actions.runner.XartLab-KatanaConsole.au-5090.service`（`svc.sh` 生成，开机自启） |
+| Docker | archlinux 自带的 dockerd（pacman 的 `docker` 包），runner 连 `/run/docker-arch.sock` |
+| 常驻 | Windows 计划任务 `KatanaConsole-runner-wsl-keepalive` |
 
-   ```bash
-   ./config.sh --url https://github.com/XartLab/KatanaConsole --token <页面上的 token> --labels katana --name au-5090
+**Docker 为什么不用 Docker Desktop。** archlinux 打开了 Docker Desktop 的 WSL 集成，集成会把 `/run/docker.sock` 换成它的代理，
+所以在 archlinux 里直接敲 `docker` 连的是 Docker Desktop。runner 不走这条路：Docker Desktop 要有人登录 Windows 才起来，
+出过故障（句柄泄漏要重启），archlinux 一停它的代理就退出、要在弹框里点重启。runner 只连 archlinux 自己的 dockerd：
+
+- `/etc/systemd/system/docker.service.d/katana-runner.conf` 让 dockerd 在 `/run/docker.sock` 之外再听一个
+  `/run/docker-arch.sock`（属主 `root:docker`，0660），这个 socket 只属于本机 dockerd。
+- `/home/runner/actions-runner/.env` 里写 `DOCKER_HOST=unix:///run/docker-arch.sock`，runner 与它跑的 job 都用这个；
+  `/home/runner/.bash_profile` 里也 export 了同一个值，以 `runner` 身份手敲 `docker` 时跟服务一致。
+- 镜像存在 archlinux 的 `/var/lib/docker`（Playwright 镜像约 3.7GB），不占 Docker Desktop 的磁盘。
+
+**PATH 只留 Linux 的目录。** WSL 默认把 Windows 的 PATH 接在后面，里面有 Windows 版的 `npm`、`pnpm` 脚本，job 里可能被误用。
+`/home/runner/actions-runner/.path` 改成了 `/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`。
+
+## 怎么常驻
+
+WSL 发行版没有客户端连着时会被停掉，Windows 重启后也不会自己起来。计划任务 `KatanaConsole-runner-wsl-keepalive` 管这件事：
+
+- **触发：** 开机时（`AtStartup`），以 Administrator 的 S4U 身份跑（「不管用户是否登录都要运行」，不存密码），没有窗口。
+- **做什么：** 一个循环：`wsl.exe -d archlinux -u runner --exec /usr/bin/sleep infinity`，退出了就等 30 秒再起。这个 `sleep`
+  一直连着，archlinux 就不会被停；archlinux 被停掉（`wsl --terminate`、`wsl --shutdown`）后 30 秒内又起来。
+- **不限时：** 去掉了默认的「运行超过 3 天就停止」，用电池时也照跑。
+
+**重启 Windows 后靠什么起来：** 开机 → 计划任务（不用登录）→ `wsl.exe` 拉起 archlinux → systemd 起 `docker.service` 与 runner
+服务 → runner 连上 GitHub。登录后 Docker Desktop 也会因为 WSL 集成去拉起 archlinux，两边互不影响。
+
+2026-10-14 实测（没有真的重启机器）：
+
+- 手动 `Start-ScheduledTask` 以 S4U 身份跑起来，archlinux 里有 `runner` 的 `sleep infinity`。
+- `wsl --terminate archlinux`（19:39:31）后，archlinux 停掉；计划任务的循环在 19:40:03 把它拉起来，runner 服务 19:40:08
+  `Listening for Jobs`，GitHub 上一直是 online。
+- 「开机触发」本身没有用真的重启验过。
+
+**想让 archlinux 真停下来**（例如改 `.wslconfig` 后要它保持停着）：先在 PowerShell 里
+`Disable-ScheduledTask -TaskName KatanaConsole-runner-wsl-keepalive`，再 `Stop-ScheduledTask` 同名任务，用完
+`Enable-ScheduledTask` + `Start-ScheduledTask`。
+
+## 看状态
+
+```powershell
+# GitHub 上：status 应是 online
+gh api repos/XartLab/KatanaConsole/actions/runners --jq '.runners[] | {name, status, busy, labels: [.labels[].name]}'
+
+# 服务与日志
+wsl -d archlinux -u root -- systemctl status actions.runner.XartLab-KatanaConsole.au-5090.service
+wsl -d archlinux -u root -- journalctl -u actions.runner.XartLab-KatanaConsole.au-5090.service -n 50
+
+# runner 用的 Docker：应显示 Arch Linux，不是 Docker Desktop
+wsl -d archlinux -u runner -- bash -lc 'docker info --format "{{.OperatingSystem}} {{.ServerVersion}}"'
+
+# 保活任务：State 应是 Running
+Get-ScheduledTask -TaskName KatanaConsole-runner-wsl-keepalive
+Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
+```
+
+## 从头装
+
+以下都在 au-5090 的 PowerShell（管理员）里跑；`wsl … -- bash -lc '…'` 的命令在 archlinux 里执行。
+
+1. **Docker。** archlinux 里要有 pacman 的 `docker` 包，`docker.service` 已启用。加上给 runner 的 socket：把下面存成
+   `/etc/systemd/system/docker.service.d/katana-runner.conf`，然后
+   `wsl -d archlinux -u root -- bash -lc 'systemctl daemon-reload && systemctl restart docker.service'`：
+
+   ```ini
+   [Service]
+   ExecStart=
+   ExecStart=/usr/bin/dockerd -H fd:// -H unix:///run/docker-arch.sock --containerd=/run/containerd/containerd.sock
    ```
 
-4. **装成服务**，开机自己起来：`sudo ./svc.sh install && sudo ./svc.sh start`。服务的用户要能用 Docker
-   （`sudo usermod -aG docker <用户>`，重进一次 Ubuntu）。
-5. **切过去。** 仓库 Settings › Secrets and variables › Actions › Variables，新建变量 `RUNS_ON`，值
+2. **用户。** `wsl -d archlinux -u root -- useradd -m -s /bin/bash -G docker runner`。
+3. **下载 runner。** 版本号与 SHA-256 看 [actions/runner 的最新发布](https://github.com/actions/runner/releases/latest)
+   （发布说明末尾的「SHA-256 Checksums」）。以 `runner` 身份在 `~/actions-runner` 里下载 `actions-runner-linux-x64-<版本>.tar.gz`，
+   `echo "<sha256>  <文件名>" | sha256sum -c -` 通过再 `tar xzf`。依赖（icu、krb5、openssl、zlib、curl、git）archlinux 里已有，
+   `bin/installdependencies.sh` 不认 pacman，不用跑。
+4. **注册。** token 一小时内有效，现取现用，不要打印出来：
+
+   ```powershell
+   $env:RUNNER_TOKEN = gh api -X POST repos/XartLab/KatanaConsole/actions/runners/registration-token --jq .token
+   $env:WSLENV = 'RUNNER_TOKEN/u'
+   wsl -d archlinux -u runner -- bash -lc 'cd ~/actions-runner && ./config.sh --unattended --url https://github.com/XartLab/KatanaConsole --token "$RUNNER_TOKEN" --labels katana --name au-5090 --work _work'
+   Remove-Item Env:RUNNER_TOKEN, Env:WSLENV
+   ```
+
+5. **环境。** `~/actions-runner/.env` 加一行 `DOCKER_HOST=unix:///run/docker-arch.sock`；`~/actions-runner/.path` 换成
+   `/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`；`~/.bash_profile` 末尾
+   `export DOCKER_HOST=unix:///run/docker-arch.sock`。重新跑 `config.sh` 后要再看一遍这两个文件。
+6. **装成服务。** `wsl -d archlinux -u root -- bash -lc 'cd /home/runner/actions-runner && ./svc.sh install runner && ./svc.sh start'`。
+7. **保活任务。**
+
+   ```powershell
+   $loop = 'while ($true) { C:\Windows\System32\wsl.exe -d archlinux -u runner --exec /usr/bin/sleep infinity; Start-Sleep -Seconds 30 }'
+   $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
+     -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"$loop`""
+   $trigger = New-ScheduledTaskTrigger -AtStartup
+   $principal = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\Administrator" -LogonType S4U -RunLevel Limited
+   $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries `
+     -DontStopIfGoingOnBatteries -StartWhenAvailable -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
+   Register-ScheduledTask -TaskName KatanaConsole-runner-wsl-keepalive -Action $action -Trigger $trigger -Principal $principal -Settings $settings
+   Start-ScheduledTask -TaskName KatanaConsole-runner-wsl-keepalive
+   ```
+
+8. **切过去。** 仓库 Settings › Secrets and variables › Actions › Variables，新建变量 `RUNS_ON`，值
    `["self-hosted","linux","katana"]`。删掉这个变量就回到 `ubuntu-latest`。
 
 装好后在 Runners 页面看到 au-5090 是 Idle，随便推一次 PR 看 CI 是否在它上面跑。
+
+## 卸掉
+
+1. 删掉仓库变量 `RUNS_ON`，CI 回到 `ubuntu-latest`。
+2. 停保活：`Unregister-ScheduledTask -TaskName KatanaConsole-runner-wsl-keepalive -Confirm:$false`。
+3. 停服务、注销 runner（注销用 remove token，同样不要打印）：
+
+   ```powershell
+   wsl -d archlinux -u root -- bash -lc 'cd /home/runner/actions-runner && ./svc.sh stop && ./svc.sh uninstall'
+   $env:RUNNER_TOKEN = gh api -X POST repos/XartLab/KatanaConsole/actions/runners/remove-token --jq .token
+   $env:WSLENV = 'RUNNER_TOKEN/u'
+   wsl -d archlinux -u runner -- bash -lc 'cd ~/actions-runner && ./config.sh remove --token "$RUNNER_TOKEN"'
+   Remove-Item Env:RUNNER_TOKEN, Env:WSLENV
+   ```
+
+4. 删用户与目录：`wsl -d archlinux -u root -- userdel -r runner`。
+5. 清镜像、删 Docker 的附加 socket：先 `wsl -d archlinux -u root -- docker -H unix:///run/docker-arch.sock image prune -a`
+   清掉本机 dockerd 里不要的镜像，再删掉 `/etc/systemd/system/docker.service.d/katana-runner.conf`，`systemctl daemon-reload`
+   后重启 `docker.service`。
 
 ## 注意
 
 - **一台 runner 一次只跑一个 job。** 门禁和浏览器测试会排队跑；浏览器测试本身按机器核数并行（`fullyParallel`）。
 - **仓库公开后切回 `ubuntu-latest`。** 自托管 runner 会执行 PR 里的代码，公开仓库谁都能提 PR。公开仓库用 GitHub 的
-  标准机器不收费。
-- **容器里以 root 跑。** 浏览器测试与 Update screenshots 的最后一步放开工作目录的权限，免得 runner 下次清理时删不掉。
+  标准机器不收费。`runner` 在 `docker` 组里，等于在 archlinux 里有 root 权限。
+- **容器里以 root 跑。** 浏览器测试与 Update screenshots 的最后一步放开工作目录的权限，免得 runner 下次清理时删不掉
+  （门禁直接跑在 archlinux 上，以 `runner` 身份）。
+- **archlinux 停过之后 Docker Desktop 会弹框：**「WSL integration with distro 'archlinux' unexpectedly stopped」。点
+  「Restart the WSL integration」恢复 archlinux 里默认 `docker` 连 Docker Desktop；不要点「Skip WSL distro integration」，那会改
+  Docker Desktop 的设置。不点也不影响 runner。
