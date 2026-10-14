@@ -164,9 +164,13 @@ export function chartOptions(
     priceScale: priceScaleOptions(settings),
     // 足迹要宽柱才写得下字（照 ATAS 的格子宽），换成足迹时默认间距 80、最宽 400，右侧最多留 1 根（5 根 80px 的柱就占掉大半个图）；
     // 其余照 OpenMarket（8、最宽 60）。
+    // Point & figure 一列一个字母、字母大小取格高与柱距里小的：柱距 8 时相邻的 X 和 O 挤在一起，默认放宽到 24（跟常见的格高差不多，
+    // 字母接近正方形）。TradingView 的帮助页没写列距怎么定（待核对），这里只定初始值，用户照常缩放。
     timeScale: footprint
       ? { rightOffset: Math.min(1, Number(settings.rightMarginBars ?? 5)), barSpacing: 80, maxBarSpacing: 400 }
-      : { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 8, maxBarSpacing: 60 },
+      : chartType === 'pointFigure'
+        ? { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 24, maxBarSpacing: 120 }
+        : { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 8, maxBarSpacing: 60 },
     crosshair: { ...crosshairOptions(settings), ...canvas.crosshair },
     buttons: { navigation: buttonsMode(settings.navButtons), pane: buttonsMode(settings.paneButtons) },
     grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
@@ -303,18 +307,20 @@ export function LiveChart({
     onLegend(readLegend(api, hovered.current, series.current))
   }, [api, ctx.settings, grid, replay, title, onLegend])
 
-  // 换成足迹或换回来：柱宽回到这种图型的默认（足迹 80、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
+  // 换成足迹、Point & figure 或换回来：柱宽回到这种图型的默认（足迹 80、P&F 24、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
   // 重置视图会把价格轴改回自动，按设置再放回去。
-  const footprint = effectiveChartType(ctx.settings) === 'footprint'
-  const wasFootprint = useRef(footprint)
+  const spacingKind = ((type) => (type === 'footprint' || type === 'pointFigure' ? type : 'time'))(
+    effectiveChartType(ctx.settings),
+  )
+  const wasSpacingKind = useRef(spacingKind)
   useEffect(() => {
-    if (!api || wasFootprint.current === footprint) return
-    wasFootprint.current = footprint
+    if (!api || wasSpacingKind.current === spacingKind) return
+    wasSpacingKind.current = spacingKind
     api.resetView()
     api.applyOptions({ priceScale: chartOptions(ctx.settings, grid, replay).priceScale })
     // 只在换图型时跑；设置的其余变化走上面的 applyOptions。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, footprint])
+  }, [api, spacingKind])
 
   useEffect(() => {
     if (!api) return

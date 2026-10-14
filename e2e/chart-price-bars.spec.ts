@@ -243,6 +243,12 @@ test('chart-point-figure-bars', async ({ page }) => {
   await openBars(page, { barType: 'pnf', barSize: 500, pnfReversal: 3 }, 520)
   const { type, bars } = await shape(page)
   expect(type).toBe('pointFigure')
+  // 初始列距放宽到 24：相邻两列的字母不挤在一起（默认的 8 比一个字母还窄）。
+  const spacing = await page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    return chart.logicalToCoordinate(1)! - chart.logicalToCoordinate(0)!
+  })
+  expect(spacing).toBeGreaterThanOrEqual(20)
   expect(bars.length).toBeGreaterThan(20)
   for (let i = 0; i < bars.length; i++) {
     const bar = bars[i]
@@ -256,7 +262,7 @@ test('chart-point-figure-bars', async ({ page }) => {
   await installPixelReaders(page)
   const seen = await visible(page, 20)
   expect(seen.length).toBeGreaterThan(8)
-  // 每列取最下面一格的中心。格高在 8px 以上（字母 7px）：X 的中心与斜角是涨色；O 的中心不是跌色，圈上（右边 3px）是。
+  // 每列取最下面一格的中心。格高在 8px 以上：X 的中心与斜角是涨色；O 的中心不是跌色，圈上（右边半个字母宽，字母宽取格高与列距里小的减 1）是。
   const cells = await page.evaluate((list) => {
     const chart = window.panelHarness.chart()!
     const bars = chart.mainSeries().bars()
@@ -286,9 +292,16 @@ test('chart-point-figure-bars', async ({ page }) => {
   expect(await read(rings.map((cell) => ({ x: cell.x, y: cell.y, tone: -1 as const, radius: 0.6 })))).toEqual(
     rings.map(() => false),
   )
-  expect(await read(rings.map((cell) => ({ x: cell.x + 3, y: cell.y, tone: -1 as const, radius: 1 })))).toEqual(
-    rings.map(() => true),
-  )
+  expect(
+    await read(
+      rings.map((cell) => ({
+        x: cell.x + (Math.min(cell.height, spacing) - 1) / 2,
+        y: cell.y,
+        tone: -1 as const,
+        radius: 1,
+      })),
+    ),
+  ).toEqual(rings.map(() => true))
   await expect(page.locator('.kc-legend').first()).toContainText('P&F 500/3')
   await expectPanel(page, 'chart-point-figure.png')
 })
