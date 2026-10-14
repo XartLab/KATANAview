@@ -436,6 +436,7 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
           <div className="kc-list-row" key={column.id}>
             <Checkbox
               checked={column.visible}
+              label={`${spec.label}显示`}
               disabled={spec.fixed}
               onChange={(checked) => ctx.dispatch({ type: 'column', id: column.id, visible: checked })}
             />
@@ -479,6 +480,7 @@ function ToolbarSection({ ctx }: { ctx: PanelContext }) {
         <div className="kc-list-row" key={tool.id}>
           <Checkbox
             checked={!hidden}
+            label={`${tool.label}显示`}
             disabled={tool.keep}
             onChange={(checked) => ctx.dispatch({ type: 'tool', id: tool.id, hidden: !checked })}
           />

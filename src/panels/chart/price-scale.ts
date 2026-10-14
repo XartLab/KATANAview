@@ -41,6 +41,19 @@ export function priceScaleOptions(
   }
 }
 
+/**
+ * 引擎里主价格轴的自动缩放变了（手动拖价格轴、竖直拖图转手动，双击价格轴、重置回自动）：把设置里的勾对上，图上的状态与设置不能是两回事。
+ * 照 TradingView：手动拖价格轴后，价格轴右键菜单里的 Auto (fits data to screen) 自动取消勾选，再点一次回到自动
+ * （帮助中心「How to configure your Supercharts」Scales and lines 一节，行为取自 issue #219 与 docs/parity/tradingview.md，2026-10-10 读；
+ * 2026-10-14 重读该页被拦，原文待核对）。设置已经是这个状态（自己引起的、锁着比例时本来就不自动）什么也不做。
+ * 回到自动时，旧的「缩放：手动」设置也一并改回自动，不然下一次应用设置又把图拉回手动；锁定比例不会在这里出现（锁着时引擎里始终是手动）。
+ */
+export function syncAutoScale(ctx: PanelContext, on: boolean) {
+  if (priceScaleOptions(ctx.settings).autoScale === on) return
+  set(ctx, 'autoScale', on)
+  if (on && ctx.settings.scaleMode === 'manual') set(ctx, 'scaleMode', 'auto')
+}
+
 /** 放在「新价格坐标轴」上的比较图层（它们在副价格轴上，合并时要挪回主价格轴）。 */
 const onNewAxis = (layer: Layer) => isCompare(layer) && layer.params?.axis === 'new'
 

@@ -80,6 +80,15 @@ export type ChartApi = {
   /** 摆一个价格范围到主图价格轴（别的图同价同高）：直接到位，价格轴转手动；范围不成立什么也不做。 */
   setVisiblePriceRange(range: PriceRange): void
   subscribeVisiblePriceRange(listener: (range: PriceRange) => void): () => void
+  /** 主图价格轴现在是不是自动缩放。 */
+  autoScale(): boolean
+  /**
+   * 主图价格轴的自动缩放开 / 关变了就发一次（照 TradingView：手动拖价格轴自动就取消，双击价格轴回到自动）：拖价格轴、竖直拖图、
+   * 滚轮拉伸价格轴、`setVisiblePriceRange` 摆范围转成手动，双击价格轴、`resetView()`、`setAutoScale(true)` 回到自动，
+   * 宿主用 `applyOptions` 改 `priceScale.autoScale` 也发（宿主拿自己存的值比一下就知道是不是自己引起的）。
+   * 最多每帧一次，挂上之后的第一帧不发。
+   */
+  subscribeAutoScale(listener: (on: boolean) => void): () => void
   scrollBars(bars: number): void
   zoom(factor: number): void
   scrollToRealtime(): void
