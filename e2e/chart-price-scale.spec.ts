@@ -255,6 +255,45 @@ test('价格轴上右键弹价格轴的菜单；别处右键还是图表菜单',
   await expect(priceMenu(page)).toHaveCount(0)
 })
 
+test('手动拖价格轴：设置里的「自动缩放」跟着取消、菜单里的勾去掉；再点一次回到自动缩放（#219）', async ({ page }) => {
+  await openChart(page)
+  const box = await plot(page)
+  const axisX = box.left + box.width - 30
+  const sets = () =>
+    page.evaluate(() =>
+      window.panelHarness.actions
+        .filter((action) => action.type === 'set')
+        .map((action) => [action.key, action.value] as const),
+    )
+  const fitted = (await geometry(page)).span
+  // 在价格轴上往下拖：范围拉大，图转成手动。
+  await page.mouse.move(axisX, box.top + 120)
+  await page.mouse.down()
+  await page.mouse.move(axisX, box.top + 200, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(async () => (await geometry(page)).span).toBeGreaterThan(fitted * 1.2)
+  await expect.poll(sets).toContainEqual(['autoScale', false])
+  await page.mouse.click(axisX, box.top + 120, { button: 'right' })
+  await expect(entry(page, '自动缩放').first()).toHaveAttribute('aria-checked', 'false')
+  // 点「自动缩放」：勾上，图回到自动贴合的范围。
+  await entry(page, '自动缩放').click()
+  await expect.poll(sets).toContainEqual(['autoScale', true])
+  await expect.poll(async () => Math.abs((await geometry(page)).span / fitted - 1)).toBeLessThan(0.02)
+  await page.mouse.click(axisX, box.top + 120, { button: 'right' })
+  await expect(entry(page, '自动缩放').first()).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Escape')
+  // 再拖一次、双击价格轴回自动：设置跟着回到开。
+  await page.mouse.move(axisX, box.top + 120)
+  await page.mouse.down()
+  await page.mouse.move(axisX, box.top + 200, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(async () => (await sets()).filter(([key]) => key === 'autoScale').length).toBe(3)
+  await page.mouse.dblclick(axisX, box.top + 120)
+  await expect
+    .poll(async () => (await sets()).filter(([key]) => key === 'autoScale').at(-1))
+    .toEqual(['autoScale', true])
+})
+
 test('合并所有价格轴：新价格坐标轴上的比较品种并回主价格轴，只剩一列价格轴', async ({ page }) => {
   await openChart(page, {}, [compare({ axis: 'new' })])
   await expect.poll(async () => (await axes(page)).length).toBe(2)
