@@ -54,7 +54,7 @@ export type PrimitiveHost = {
 }
 
 export interface ChartPrimitive {
-  /** 画在哪一格（窗格 id），默认主图。 */
+  /** 画在哪一格（窗格 id），默认主图；'all' 是每一格（时段分隔线这种贯穿整张图的）。 */
   readonly pane?: string
   /** 叠放层，默认 normal。 */
   readonly layer?: PrimitiveLayer

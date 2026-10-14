@@ -459,6 +459,8 @@ describe('样式补齐选项', () => {
       line: true,
       lineStyle: 'dashed',
       label: 'both',
+      format: 'scale',
+      name: null,
       countdown: true,
       note: null,
       pulse: true,

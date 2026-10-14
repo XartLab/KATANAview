@@ -314,7 +314,19 @@ export type ChartColors = {
   paneSeparator: string | null
   /** 品种水印的文字颜色（透明度写在颜色里）。 */
   watermark: string
+  /** 时段分隔线（日内图上每个 UTC 日界的竖线）的颜色。 */
+  sessionBreak: string
+  /** 昨收的横线与价格轴标签的颜色。 */
+  prevClose: string
 }
+
+/** 日期的写法：ymd 2026-10-15、dmy 15/10/2026、mdy 10/15/2026、cn 2026年10月15日、dMonY 15 Oct '26。 */
+export type DateFormat = 'ymd' | 'dmy' | 'mdy' | 'cn' | 'dMonY'
+/** 小时制：24 小时（14:30）或 12 小时（2:30 PM）。 */
+export type HourFormat = '24' | '12'
+export type TimeFormat = { dateFormat: DateFormat; weekday: boolean; hours: HourFormat }
+/** 默认就是加这些选项之前图上的写法：2026-10-15 周四 14:30。 */
+export const DEFAULT_TIME_FORMAT: TimeFormat = { dateFormat: 'ymd', weekday: true, hours: '24' }
 
 export type ChartOptions = {
   seriesType: SeriesType
@@ -359,6 +371,10 @@ export type ChartOptions = {
     line: boolean
     lineStyle: LineStyle
     label: AxisLabelMode
+    /** 标签上的数字：'scale' 按价格轴（百分比、以 100 为基准的轴上写那个轴的值），'price' 一律写价格。 */
+    format: 'scale' | 'price'
+    /** 标签前面的名字（品种代码，宿主给）；null 不写。 */
+    name: string | null
     countdown: boolean
     note: string | null
     pulse: boolean
@@ -388,9 +404,21 @@ export type ChartOptions = {
    * pane 是每个副图右上角的上移、下移、折叠、最大化。hidden 时按钮不在 DOM 里。
    */
   buttons: { navigation: ButtonsMode; pane: ButtonsMode }
+  /**
+   * 昨收（照 TradingView 的 Previous day close price，价格轴的标签与线各自能开，默认关）：最新一根所在 UTC 日的前一日最后一根的收盘价，
+   * 日线以上的周期只有日线有（上一根的收盘），3 日、周、月没有。交易所日历（#193）做出来之前「一天」按 UTC 0 点切。
+   */
+  prevClose: AxisLabelMode
+  /**
+   * 时段分隔线（照 TradingView 的 Events › Session breaks）：日内周期（含没有固定周期的非时间柱）每个日界画一条竖线，主图和各副图都有。
+   * 交易所日历（#193）做出来之前日界按 UTC 0 点切，不管时区选项。
+   */
+  sessionBreaks: boolean
   /** 周期毫秒，用来算倒计时；null = 不显示倒计时。 */
   intervalMs: number | null
   timeZone: 'local' | 'utc'
+  /** 时间轴与十字线的时间怎么写：日期格式、要不要带星期、12 / 24 小时制（照 TradingView 的 Scales and lines › Time scale）。 */
+  timeFormat: TimeFormat
   font: string
   footprint: FootprintOptions
   tpo: TpoOptions
@@ -424,6 +452,8 @@ export const DEFAULT_COLORS: ChartColors = {
   lastPrice: null,
   paneSeparator: null,
   watermark: 'rgba(237,230,214,0.1)',
+  sessionBreak: 'rgba(79,163,255,0.5)',
+  prevClose: '#8f887a',
 }
 
 export const DEFAULT_OPTIONS: ChartOptions = {
@@ -449,6 +479,8 @@ export const DEFAULT_OPTIONS: ChartOptions = {
     line: true,
     lineStyle: 'dashed',
     label: 'both',
+    format: 'scale',
+    name: null,
     countdown: true,
     note: null,
     pulse: true,
@@ -460,8 +492,11 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   bidAsk: 'off',
   watermark: null,
   buttons: { navigation: 'hover', pane: 'hover' },
+  prevClose: 'off',
+  sessionBreaks: false,
   intervalMs: null,
   timeZone: 'local',
+  timeFormat: DEFAULT_TIME_FORMAT,
   font: '11px "Inter Variable", Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',
   footprint: DEFAULT_FOOTPRINT,
   tpo: DEFAULT_TPO,
@@ -483,6 +518,7 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
     crosshair: { ...base.crosshair, ...patch.crosshair },
     volume: { ...base.volume, ...patch.volume },
     lastPrice: { ...base.lastPrice, ...patch.lastPrice },
+    timeFormat: { ...base.timeFormat, ...patch.timeFormat },
     buttons: { ...base.buttons, ...patch.buttons },
     footprint: { ...base.footprint, ...patch.footprint } as FootprintOptions,
     tpo: { ...base.tpo, ...patch.tpo },

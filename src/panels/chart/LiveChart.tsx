@@ -3,12 +3,15 @@ import {
   createChart,
   barTimeParts,
   inferPrecision,
+  previousDayClose,
   SERIES_TYPES,
   studyDef,
   type Bar,
   type BarTimeParts,
+  type AxisLabelMode,
   type ButtonsMode,
   type ChartApi,
+  type ChartMouseEvent,
   type ChartOptions,
   type ChartRegion,
   type Datafeed,
@@ -31,7 +34,7 @@ import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
 import { useBidAsk } from './bid-ask'
-import { canvasOptions } from './canvas-appearance'
+import { canvasOptions, colorOrNull, withOpacity } from './canvas-appearance'
 import { token } from './css-token'
 import { chartCsv } from './chart-data-csv'
 import type { CompareView } from './compare'
@@ -51,16 +54,18 @@ import {
 } from './shared'
 import { studyLabel } from './studies'
 import { styleOptions } from './style-appearance'
+import { timeFormatOptions } from './time-axis'
 import type { ChartStatus } from './trade-feed'
 import { TradeOverlay } from './TradeOverlay'
 import { TradePlus } from './TradePlus'
+import { pinLeftEdge, rememberLeftEdge, takeLeftEdge } from './go-to'
+import { liveCharts } from './live-charts'
+import { HIT_PIXELS, hitsBar, hitsLastPriceLine } from './settings-hit'
 import { useGroupSync } from './use-group-sync'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
 // 非时间柱接订单流 Worker 建好的柱）。
-// 工具条（截图、重置视图）、右键菜单（导出数据）与快捷键通过 liveCharts 拿到同一个引擎实例。
-
-export const liveCharts = new Map<string, ChartApi>()
+// 工具条（截图、重置视图）、右键菜单（导出数据）与快捷键通过 liveCharts（live-charts.ts）拿到同一个引擎实例。
 
 /** 图上 (clientX, clientY) 那里主图的价（右键菜单「在这个价添加告警」用），按图的价格精度取整；不在主图上、不是正数时是 null。 */
 export function chartPriceAt(id: string, clientY: number): number | null {
@@ -110,12 +115,20 @@ const buttonsMode = (value: unknown): ButtonsMode => (value === 'always' || valu
 
 const pick = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() ? value : fallback)
 
-/** 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。title 是品种水印要写的字（品种与周期）。 */
+/** 轴的标签开关（关 / 标签 / 线 / 两者），设置里没有或写错时用 fallback。 */
+const axisMode = (value: unknown, fallback: AxisLabelMode): AxisLabelMode =>
+  (['off', 'label', 'line', 'both'] as const).find((mode) => mode === value) ?? fallback
+
+/**
+ * 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。title 是品种水印要写的字（品种与周期），
+ * name 是最新价标签前面的品种名（品种代码；设置里打开了才用）。
+ */
 export function chartOptions(
   settings: Record<string, unknown>,
   grid: PriceGrid | null,
   replay = false,
   title = '',
+  name = '',
 ): DeepPartial<ChartOptions> {
   const up = token('--signal-green', '#5bd36b')
   const down = token('--signal-red', '#ff5a5a')
@@ -159,6 +172,9 @@ export function chartOptions(
       ask: pick(settings.askColor, token('--ask', '#e85a12')),
       ...canvas.colors,
       ...style.colors,
+      // 时段分隔线：主题的蓝色压 50% 透明；昨收：留空用主题的次要文字色。
+      sessionBreak: withOpacity(token('--signal-blue', '#4fa3ff'), 50),
+      prevClose: colorOrNull(settings.prevCloseColor) ?? token('--ink-300', '#8f887a'),
     },
     priceScale: priceScaleOptions(settings),
     // 足迹要宽柱才写得下字（照 ATAS 的格子宽），换成足迹时默认间距 80、最宽 400，右侧最多留 1 根（5 根 80px 的柱就占掉大半个图）；
@@ -178,6 +194,7 @@ export function chartOptions(
           ? 'off'
           : ((['off', 'label', 'line', 'both'] as const).find((mode) => mode === axisLastPrice) ?? 'both'),
       ...style.lastPrice,
+      name: settings.lastPriceName === true && name ? name : null,
       // 时间柱写倒计时，非时间柱写还差多少收柱（#110，由 trade-feed 给第二行）。回放时时间柱不写倒计时：倒计时按墙上时间数，
       // 回放的 K 线不按墙上时间收（#132）；非时间柱的还差多少跟时钟无关，照写。
       countdown:
@@ -186,11 +203,14 @@ export function chartOptions(
     maxima: rows
       ? 'off'
       : ((['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic'),
-    highLow: (['off', 'label', 'line', 'both'] as const).find((mode) => mode === settings.axisHighLow) ?? 'off',
-    bidAsk: (['off', 'label', 'line', 'both'] as const).find((mode) => mode === settings.axisBidAsk) ?? 'off',
+    highLow: axisMode(settings.axisHighLow, 'off'),
+    bidAsk: axisMode(settings.axisBidAsk, 'off'),
+    prevClose: axisMode(settings.axisPrevClose, 'off'),
+    sessionBreaks: settings.sessionBreaks === true,
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
     intervalMs: settings.barType === 'time' ? (TIMEFRAME_MS[String(settings.timeframe)] ?? null) : null,
     timeZone: settings.timezone === 'local' ? 'local' : 'utc',
+    timeFormat: timeFormatOptions(settings),
     font: canvas.font,
     watermark: canvas.watermark,
     footprint: footprintOptions(settings, grid),
@@ -207,6 +227,8 @@ export type LegendValues = {
   bar: Bar
   barTime: BarTimeParts
   previousClose: number | null
+  /** 昨天最后一根的收盘价（昨天按 UTC 0 点切；没有昨天是 null，见 previousDayClose）。 */
+  dayClose: number | null
   precision: number
   studies: StudyReadout[]
   compares: Record<string, { close: number | null; precision: number }>
@@ -229,6 +251,7 @@ function readLegend(
     bar,
     barTime: barTimeParts(bar.time, api.options()),
     previousClose: bars[at - 1]?.close ?? null,
+    dayClose: previousDayClose(bars, at, api.options().intervalMs),
     precision: api.options().precision ?? inferPrecision(bars),
     studies: api.studyReadout(at),
     compares: values,
@@ -284,10 +307,11 @@ export function LiveChart({
   const [api, setApi] = useState<ChartApi | null>(null)
   const id = ctx.instance.id
   // 品种水印写品种与周期（图例里的那两个）；设置里打开了才用。
-  const title = `${parseSymbolRef(symbol).code}, ${timeframeLabel(ctx)}`
+  const code = parseSymbolRef(symbol).code
+  const title = `${code}, ${timeframeLabel(ctx)}`
 
   useEffect(() => {
-    const chart = createChart(host.current!, chartOptions(ctx.settings, grid, replay, title))
+    const chart = createChart(host.current!, chartOptions(ctx.settings, grid, replay, title, code))
     liveCharts.set(id, chart)
     setApi(chart)
     return () => {
@@ -304,10 +328,10 @@ export function LiveChart({
 
   useEffect(() => {
     if (!api) return
-    api.applyOptions(chartOptions(ctx.settings, grid, replay, title))
+    api.applyOptions(chartOptions(ctx.settings, grid, replay, title, code))
     // 价格精度、时区这些设置会改读数怎么写，光标不动也要重读一遍，图例和数据窗口才不留着旧的写法。
     onLegend(readLegend(api, hovered.current, series.current))
-  }, [api, ctx.settings, grid, replay, title, onLegend])
+  }, [api, ctx.settings, grid, replay, title, code, onLegend])
 
   // 换成足迹或换回来：柱宽回到这种图型的默认（足迹 80、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
   // 重置视图会把价格轴改回自动，按设置再放回去。
@@ -322,14 +346,29 @@ export function LiveChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, footprint])
 
+  // 设置「换周期时图表靠左」开着：连接换掉（换了周期）时记下图的左边缘，新连接的数据到了（第一次 ready）把左边缘放回去。
+  // 区间快捷键、转到日期自己定可见范围，在它们之后用（见 go-to.ts 的 connectChart），所以它们优先。
+  const latest = useRef(ctx)
+  latest.current = ctx
   useEffect(() => {
     if (!api) return
     // 线类图最新一点的脉冲只在实时行情连着时出现，断线或历史数据时不跳。
-    return connect(api, (status) => {
+    let pinTo = takeLeftEdge(id, symbol)
+    const detach = connect(api, (status) => {
       api.applyOptions({ lastPrice: { pulse: status.state === 'ready' && status.live } })
       onStatus(status)
+      if (pinTo !== null && status.state === 'ready') {
+        void pinLeftEdge(id, pinTo)
+        pinTo = null
+      }
     })
-  }, [api, connect, onStatus])
+    return () => {
+      detach()
+      // 图已经拆了（换品种、关面板）不记。
+      if (latest.current.settings.pinLeftOnIntervalChange === true && liveCharts.get(id) === api)
+        rememberLeftEdge(id, symbol)
+    }
+  }, [api, connect, onStatus, id, symbol])
 
   useEffect(() => {
     if (!api) return
@@ -391,8 +430,6 @@ export function LiveChart({
   }, [api, onPanes])
 
   // 在图上拖了表格副图的行名（集群统计排序）：把新的参数并进那个图层，走同一个 panelAction。
-  const latest = useRef(ctx)
-  latest.current = ctx
   useEffect(() => {
     if (!api) return
     return api.subscribeStudyInputs(({ id, inputs }) => {
@@ -433,6 +470,7 @@ export function LiveChart({
   }, [api])
 
   useAlertLines(api, symbol, ctx.openDialog)
+  useSettingsOnDoubleClick(api, ctx)
   useReplayLine(api, ctx)
   useBidAsk(api, ctx.settings.axisBidAsk, symbol)
   useGroupSync(api, ctx)
@@ -483,6 +521,35 @@ function useReplayLine(api: ChartApi | null, ctx: PanelContext) {
       if (event.time !== null) pick(event.time)
     })
   }, [api, picking])
+}
+
+/**
+ * 双击主图的 K 线（线类图是那条线）或现价线打开设置，落在「样式」页（settings-hit.ts）。双击在可画层上（告警线、交易线）、
+ * 副图里、K 线之外的空白处都不开。现价线没画出来（设置里关了）时不算。
+ */
+function useSettingsOnDoubleClick(api: ChartApi | null, ctx: PanelContext) {
+  const open = useEffectEvent((chart: ChartApi, event: ChartMouseEvent) => {
+    const main = chart.panes()[0]
+    if (event.hovered !== null || event.price === null || !main || event.pane !== main.id) return
+    const { settings, openSettings } = ctx
+    const y = event.y - main.top
+    const above = chart.coordinateToPrice(y - HIT_PIXELS, main.id)
+    const below = chart.coordinateToPrice(y + HIT_PIXELS, main.id)
+    if (above === null || below === null) return
+    const tolerance = Math.abs(above - below) / 2
+    const lastBar = chart.mainSeries().bars().at(-1)
+    const lines = settings.axisLastPrice ?? 'both'
+    const lastLine = settings.priceLine !== false && (lines === 'line' || lines === 'both')
+    if (
+      (event.bar && hitsBar(event.bar, event.price, chart.options().seriesType, tolerance)) ||
+      (lastLine && lastBar && hitsLastPriceLine(event.price, lastBar.close, tolerance))
+    )
+      openSettings('style')
+  })
+  useEffect(() => {
+    if (!api) return
+    return api.subscribeDblClick((event) => open(api, event))
+  }, [api])
 }
 
 /** 图上的告警线（alert-lines.ts）：跟着这个品种生效的告警走；拖着松手存新价，双击打开编辑窗。 */

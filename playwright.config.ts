@@ -1,5 +1,9 @@
 import { defineConfig } from '@playwright/test'
 
+// 端口默认 5330；同一台机器上几个工作副本同时跑时，各设一个 E2E_PORT。不复用已有的服务器：端口上要是别的副本起的服务，
+// 测到的就是别人的代码，宁可起不来报错。
+const port = Number(process.env.E2E_PORT ?? 5330)
+
 // 面板的浏览器测试（e2e/）：面板主体挂在测试台里（e2e/harness/panel.tsx），模拟行情的时间用 page.clock 固定，截图对比。
 // 图表包自己的浏览器测试在 packages/chart（它要能单独成仓库）。基线跟图表包一样在 Playwright 官方镜像里生成与比对：
 // 字体光栅化随系统库变；时区固定 UTC，时间列才不随机器变。
@@ -9,11 +13,16 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}-{projectName}-{platform}{ext}',
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: 'disabled' } },
-  use: { baseURL: 'http://127.0.0.1:5330', viewport: { width: 680, height: 360 }, timezoneId: 'UTC', locale: 'zh-CN' },
+  use: {
+    baseURL: `http://127.0.0.1:${port}`,
+    viewport: { width: 680, height: 360 },
+    timezoneId: 'UTC',
+    locale: 'zh-CN',
+  },
   webServer: {
     command: 'vp dev --config e2e/vite.config.ts',
-    url: 'http://127.0.0.1:5330/panel.html',
-    reuseExistingServer: true,
+    url: `http://127.0.0.1:${port}/panel.html`,
+    reuseExistingServer: false,
   },
   // 1 倍与用户屏幕的 1.75 倍：非整数缩放下画布对不齐像素会发糊，是踩过的坑。
   projects: [1, 1.75].map((dpr) => ({ name: `dpr-${dpr}`, use: { deviceScaleFactor: dpr } })),
