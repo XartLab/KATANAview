@@ -85,7 +85,7 @@
 ## 门禁（全部要过）
 - `pnpm test`、`pnpm typecheck`、`pnpm build`；动了图表包加跑 `cd packages/chart && pnpm check && pnpm test` 与图表包的浏览器测试。
 - 浏览器测试：`pnpm exec playwright test <spec> --ignore-snapshots`；同一时间只跑一套（5330 / 5320 端口共用）；长的放后台再轮询。
-- 截图基线不本地生成；有新增或改变的截图，PR 里写「需要跑 Update screenshots」。
+- 截图基线不本地生成；有新增或改变的截图，PR 里写「需要更新截图基线」并列出哪几张、为什么变（主会话给 PR 打 `update-screenshots` 标签生成）。
 - 正面证明：每个新测试临时把对应功能关掉，确认会失败，再恢复；在 PR 里写明。
 
 ## 验证
