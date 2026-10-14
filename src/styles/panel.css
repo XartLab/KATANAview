@@ -2725,6 +2725,31 @@
   align-self: stretch;
   min-width: 0;
 }
+/* 固定列（ColumnSpec.fixed）横向滚动时粘在左边，left 由 DataTable 按前面固定列的宽度给。
+   滚开以后（.kc-dt-scroll[data-scrolled]）粘住的格子要不透明，不然滚过去的列从后面透出来：数据格用面板底色（--bg-300，
+   跟 .kc-panel 一致）再叠一层行的悬停 / 选中色（--dt-tint），最后一列右边画一道分隔线。没滚开时跟别的格子一样透明，外观不变。
+   表头本来就是不透明的底，始终粘住。 */
+.kc-dt-col.is-fixed,
+.kc-dt-cell.is-fixed {
+  position: sticky;
+  z-index: 1;
+}
+.kc-dt-col.is-fixed {
+  background: var(--bg-100);
+}
+.kc-dt-scroll[data-scrolled] .kc-dt-cell.is-fixed {
+  background-color: var(--bg-300);
+  background-image: linear-gradient(var(--dt-tint), var(--dt-tint));
+}
+.kc-dt-scroll[data-scrolled] .is-fixed-last::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line-100);
+  content: '';
+}
 .kc-dt-col button {
   display: flex;
   flex: 1;
@@ -2776,14 +2801,21 @@
   cursor: pointer;
   box-shadow: inset 2px 0 0 transparent;
   scroll-margin-top: 27px;
+  --dt-tint: transparent;
 }
 .kc-dt-row:hover {
-  background: rgba(255, 255, 255, 0.035);
+  --dt-tint: rgba(255, 255, 255, 0.035);
+  background: var(--dt-tint);
 }
 .kc-dt-row.is-selected {
-  background: rgba(255, 255, 255, 0.075);
+  --dt-tint: rgba(255, 255, 255, 0.075);
+  background: var(--dt-tint);
 }
 .kc-dt-row.is-opened {
+  box-shadow: inset 2px 0 0 var(--signal-orange);
+}
+/* 粘住的第一列盖住了行左边的强调色，自己再画一道。 */
+.kc-dt-row.is-opened .kc-dt-cell.is-fixed-first {
   box-shadow: inset 2px 0 0 var(--signal-orange);
 }
 .kc-dt-grid:focus-visible .kc-dt-row.is-cursor {

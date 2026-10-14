@@ -149,6 +149,40 @@ test('左价格轴：上下拖拉伸、双击回自动；拖动只改左轴上�
   expect(Math.abs((await extent()) - before)).toBeLessThan(4)
 })
 
+test('主图价格轴的自动缩放变了就通知宿主：拖价格轴转手动，双击回自动，宿主改选项也通知', async ({ page }) => {
+  await page.evaluate(() => {
+    const seen: boolean[] = []
+    Object.assign(window, { seen })
+    window.harness.chart!.subscribeAutoScale((on) => seen.push(on))
+  })
+  const state = () =>
+    page.evaluate(() => ({
+      now: window.harness.chart!.autoScale(),
+      seen: (window as unknown as { seen: boolean[] }).seen,
+    }))
+  expect(await state()).toEqual({ now: true, seen: [] })
+  const box = (await page.locator('canvas').nth(1).boundingBox())!
+  const axisX = box.x + box.width - 25
+  // 在价格轴上往下拖：转手动，发一次 false。
+  await page.mouse.move(axisX, box.y + 150)
+  await page.mouse.down()
+  await page.mouse.move(axisX, box.y + 250, { steps: 10 })
+  await page.mouse.up()
+  await expect.poll(state).toEqual({ now: false, seen: [false] })
+  // 双击价格轴：回自动，发一次 true。
+  await page.mouse.dblclick(axisX, box.y + 150)
+  await expect.poll(state).toEqual({ now: true, seen: [false, true] })
+  // 竖直拖图也转手动。
+  await page.mouse.move(box.x + 200, box.y + 150)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 200, box.y + 260, { steps: 10 })
+  await page.mouse.up()
+  await expect.poll(state).toEqual({ now: false, seen: [false, true, false] })
+  // 宿主用选项改：同样通知（宿主拿自己存的值比，一样就不用理）。
+  await page.evaluate(() => window.harness.chart!.applyOptions({ priceScale: { autoScale: true } }))
+  await expect.poll(state).toEqual({ now: true, seen: [false, true, false, true] })
+})
+
 test('有左价格轴时坐标相对绘图区：单击事件的 x、序号 → x 都从左轴右边量起', async ({ page }) => {
   await page.evaluate(async () => {
     window.harness.chart!.addSeries('line', { priceScaleId: 'left' }).setData(window.harness.cvd)
