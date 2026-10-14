@@ -602,8 +602,20 @@ createRoot(document.getElementById('root')!).render(
 
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
+/** settle 最多再等多少帧让图表画出来（约 3 秒）；没有数据的图表不等。 */
+const SETTLE_DRAW_FRAMES = 200
+
+const drawn = () =>
+  [...liveCharts.values()].every(
+    (chart) => chart.mainSeries().bars().length === 0 || chart.visiblePriceRange() !== null,
+  )
+
 export type PanelHarness = {
-  /** 字体到齐后全部重画一遍，再等两帧：截图前调，画布上的字才是 Inter 而不是后备字体。 */
+  /**
+   * 字体到齐后全部重画一遍，再等两帧：截图前调，画布上的字才是 Inter 而不是后备字体。
+   * 有数据的图表还要等到第一次贴合价格轴（真画出来）才返回：页面的帧由测试的假时钟驱动，起步时图表的帧可能排在这两帧后面，
+   * 这时读坐标得到的是没贴合的垃圾值（价格轴 0 到 1，纵坐标上千万）。
+   */
   settle(): Promise<void>
   /** 面板发出的修改（ctx.dispatch）。 */
   actions: PanelAction[]
@@ -713,6 +725,7 @@ const harness: PanelHarness = {
     paintHost.invalidateAll()
     await frame()
     await frame()
+    for (let waited = 0; waited < SETTLE_DRAW_FRAMES && !drawn(); waited++) await frame()
   },
 }
 Object.assign(window, { panelHarness: harness })
