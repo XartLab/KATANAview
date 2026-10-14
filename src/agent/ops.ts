@@ -1,4 +1,5 @@
 import type { Resource } from '../connections/agent-permissions'
+import type { DeniedFields } from '../connections/agent-denials'
 import type { GatewayResult, OrderRequest } from '../execution'
 import type { LedgerAction, LedgerResult } from '../ledger/actions'
 import type { LedgerQuery } from '../ledger/ledger-store'
@@ -30,7 +31,7 @@ export type AgentLogTarget =
   | { ledger: true; action: { type: string } }
   | { execution: true; action: { type: string } }
   /** 被拒（权限不够、超出范围）。 */
-  | { denied: true; op: string; action: { type: string } }
+  | ({ denied: true; op: string; action: { type: string } } & DeniedFields)
   /** 进了待确认（权限是「先问」）。 */
   | { queued: true; op: string; id: string; action: { type: string } }
 

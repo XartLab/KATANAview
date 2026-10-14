@@ -11,18 +11,28 @@ export function Segmented({
   onValue,
   size,
   label,
+  disabled,
 }: {
   value: string | null
   options: readonly (readonly [string, string])[]
   onValue: (value: string) => void
   size?: 'sm'
   label: string
+  /** 选不了的项：id → 为什么（悬停显示）。 */
+  disabled?: Readonly<Record<string, string>>
 }) {
   const layoutId = useId()
   return (
     <span className={`k-seg${size ? ` ${size}` : ''}`} role="group" aria-label={label}>
       {options.map(([id, text]) => (
-        <button type="button" key={id} aria-pressed={value === id} onClick={() => onValue(id)}>
+        <button
+          type="button"
+          key={id}
+          aria-pressed={value === id}
+          disabled={disabled?.[id] !== undefined}
+          title={disabled?.[id]}
+          onClick={() => onValue(id)}
+        >
           {size === 'sm' && value === id && (
             <motion.span className="k-seg-pill" layoutId={layoutId} transition={snappy} />
           )}

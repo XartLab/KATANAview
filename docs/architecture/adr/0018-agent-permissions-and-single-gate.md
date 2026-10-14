@@ -106,6 +106,13 @@ type PendingItem = {
 读出来时按每项资源的上限压一遍，手改存储也放不出订单「允许」。不进工作区存档：导出 / 导入工作区带不走授权。
 只有界面能改（`controller.setAgentGrant`、`removeAgent`），不在 `window.katana` 上：Agent 不能给自己加权。
 
+### 设置界面
+
+「连接」窗里 Agent 连接的下面（`shell/AgentPermissions.tsx`）：每个 Agent 一块，展开是预设、六项资源的档位（选不了的档位灰掉并写原因，原因由 `levelBlockedReason` 给）、工作区范围。
+被拒的提示读内存日志：被拒那条日志的 data 带 `resource` 和 `reason`（`resource` 缺权限 / `scope` 超出范围 / `cross` 跨工作区 / `queue-full` 待确认满了），
+`connections/agent-denials.ts` 的 `summarizeDenials` 数出「这个 Agent 现在还缺哪几项」，已经开启的不再提示；不落盘，刷新从零数起。
+一键开启设成 `firstOpenLevel`：能先问的先问（人在回路里），读才直接允许。
+
 ## 后果与取舍
 
 - **这是护栏，不是沙箱。** 身份是调用方自报的；`window.katana` 和页面在同一个 JS 环境里，页面里的脚本能直接改存储。它防的是「按文档调接口的 Agent

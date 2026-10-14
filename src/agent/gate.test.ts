@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { agentKey, RESOURCE_INFO, RESOURCES, type Level, type Levels } from '../connections/agent-permissions'
 import { createLedger } from '../ledger/ledger-store'
 import { createMemoryPort } from '../ledger/port'
+import { summarizeDenials } from '../connections/agent-denials'
 import { log } from '../logging/log'
 import type { StoragePort } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
@@ -161,6 +162,48 @@ describe('权限矩阵：每个调用 × 它那项资源的每一档', () => {
     expect(denied).toMatchObject({ ok: false, code: 'denied' })
     expect((denied as { message: string }).message).toContain('改面板与工作区')
     expect(() => agent.ledger.read({ kind: 'accounts' })).toThrow(/读交易数据/)
+  })
+})
+
+describe('被拒的日志', () => {
+  it('写明挡住它的资源和原因，设置里据此提示开启；开启以后不再提示', async () => {
+    const { api, controller, widgetId } = await setup()
+    const agent = api.connect({ kind: 'script', name: 'seen' })
+    const key = 'script:seen'
+    agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
+    expect(() => agent.ledger.read({ kind: 'accounts' })).toThrow()
+    const logged = log
+      .entries()
+      .map((entry) => entry.data as { agent?: string; denied?: true; resource?: string; reason?: string })
+      .filter((data) => data?.agent === key && data.denied)
+    expect(logged.map((data) => [data.resource, data.reason])).toEqual([
+      ['panels', 'resource'],
+      ['tradeRead', 'resource'],
+    ])
+    const grant = () => controller.agentGrant(key)!
+    expect(summarizeDenials(log.entries(), key, grant()).resources.map((item) => item.resource)).toEqual([
+      'panels',
+      'tradeRead',
+    ])
+    controller.setAgentGrant(key, { levels: { panels: 'ask' } })
+    expect(summarizeDenials(log.entries(), key, grant())).toMatchObject({
+      total: 2,
+      resources: [{ resource: 'tradeRead', count: 1 }],
+    })
+  })
+
+  it('超出范围的被拒记成 scope，跨工作区的记成 cross', async () => {
+    const { connect, controller, widgetId } = await setup()
+    const agent = connect('scoped', { panels: 'allow' }, ['nowhere'])
+    agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
+    agent.exec(widgetId, { type: 'template', op: 'add', name: 'T' })
+    const reasons = log
+      .entries()
+      .map((entry) => entry.data as { agent?: string; denied?: true; reason?: string })
+      .filter((data) => data?.agent === 'script:scoped' && data.denied)
+      .map((data) => data.reason)
+    expect(reasons).toEqual(['scope', 'cross'])
+    expect(summarizeDenials(log.entries(), 'script:scoped', controller.agentGrant('script:scoped')!).scope).toBe(2)
   })
 })
 
