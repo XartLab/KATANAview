@@ -103,7 +103,10 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 
 5. **环境。** `~/actions-runner/.env` 加一行 `DOCKER_HOST=unix:///run/docker-arch.sock`；`~/actions-runner/.path` 换成
    `/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`；`~/.bash_profile` 末尾
-   `export DOCKER_HOST=unix:///run/docker-arch.sock`。重新跑 `config.sh` 后要再看一遍这两个文件。
+   `export DOCKER_HOST=unix:///run/docker-arch.sock`。重新跑 `config.sh` 后要再看一遍这两个文件。再让 `runner` 的 git 信任工作目录：
+   `wsl -d archlinux -u runner --exec git config --global --add safe.directory '/home/runner/actions-runner/_work/*'`。
+   容器 job 以 root 跑，checkout 留下的 `.git` 属主是 root；之后门禁（以 `runner` 身份）里 `lint:docs` 调 `git remote -v`
+   会报「detected dubious ownership」，2026-10-14 第一次在 au-5090 上跑 CI 就因此挂了。
 6. **装成服务。** `wsl -d archlinux -u root -- bash -lc 'cd /home/runner/actions-runner && ./svc.sh install runner && ./svc.sh start'`。
 7. **保活任务。**
 
