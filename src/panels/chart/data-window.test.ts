@@ -23,6 +23,7 @@ const values = (patch: Partial<LegendValues> = {}): LegendValues => ({
   bar: { time: 0, open: 100, high: 112.5, low: 98.25, close: 105.5, volume: 25_000 },
   barTime: { date: '2026-10-06 周二', clock: '14:35' },
   previousClose: 100,
+  dayClose: 102,
   precision: 2,
   studies: [bollinger, rsi],
   compares: { c1: { close: 2.5, precision: 4 } },

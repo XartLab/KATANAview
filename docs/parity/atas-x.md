@@ -182,7 +182,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 100 | Visual settings: Other | 其他（Indicators Values on Mouse Over、Price Offset、Chart Vertical Offset、Smoothing、Mouse Wheel Behavior、Show Indicators List 等） | 部分 | 有：图例显示十字线那根的指标值、隐藏指标、上/下边距；缺 Price Offset、Smoothing、滚轮行为设置 | [#161] | [KB-visual] |
 | 101 | Visual settings: Update Intervals | 刷新率（Use Optimization Mode、Custom Update Intervals、Chart Custom FPS） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-visual] |
 | 102 | High-performance mode | 高性能模式（小比例下合并柱与指标值（7.0.9）） | 没有 | 有入口：来源 › 轻量图表（lightCharts）没人读 | [#155] | [CL-709] |
-| 103 | OHLC info toggle / status line colors | OHLC 信息条（可关闭；状态行数字可着色（7.0.9/8.0.13）） | 有 | 来源 › 紧凑图例（隐藏开高低收）；涨跌按涨跌色 | — | [CL-709]; [CL-13] |
+| 103 | OHLC info toggle / status line colors | OHLC 信息条（可关闭；状态行数字可着色（7.0.9/8.0.13）） | 有 | 状态栏 › 开高低收（关了就隐藏开高低收）；涨跌按涨跌色 | — | [CL-709]; [CL-13] |
 | 104 | Instrument selector + window group | 品种选择/联动组（换品种时同组窗口同步） | 有 | 工具条品种块 + Group 联动组，同组换品种 | — | [KB-chartwin]; [KB-link] |
 | 105 | Instrument full name in header | 标题显示全名（8.0.13） | 没有 | 品种块与图例只写交易所 + 代码 | [#161] | [CL-13] |
 | 106 | Header status badges | 标题状态徽标（Historical（回放）、CrossTrading、TradingLocked、延迟指示（颜色可配）） | 部分 | 回放时图表状态区写「回放 · 暂停 / ×速度」（顶栏不再挂徽标）；图右上角状态牌（加载、补历史、断线）；没有 CrossTrading/TradingLocked（等后端）与延迟指示 | [#163] | [CL-15]; [KB-cross]; [CL-14] |

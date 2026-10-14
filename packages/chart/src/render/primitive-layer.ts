@@ -29,7 +29,8 @@ export function primitiveScope(ctx: Ctx, frame: Frame, pane: PaneView): Primitiv
   }
 }
 
-export const onPane = (primitive: ChartPrimitive, pane: PaneView) => (primitive.pane ?? 'main') === pane.id
+export const onPane = (primitive: ChartPrimitive, pane: PaneView) =>
+  primitive.pane === 'all' || (primitive.pane ?? 'main') === pane.id
 
 /** 画这一格、这一层的可画层（画布已平移到窗格并裁剪）。 */
 export function drawPrimitives(ctx: Ctx, frame: Frame, pane: PaneView, layer: PrimitiveLayer) {
