@@ -14,6 +14,8 @@ const trade = (time: number, price: number, amount = 1, side: Trade['side'] = 'b
 })
 /** 同一毫秒、价格依次给出的一串成交。 */
 const prints = (prices: readonly number[], time = 0) => prices.map((price) => trade(time, price))
+/** 一秒一笔、价格依次给出的一串成交（Line break 每笔就是一根 1 秒时间柱的收盘价）。 */
+const seconds = (prices: readonly number[]) => prices.map((price, index) => trade(index * 1000, price))
 const build = (rule: TradeBarRule, trades: readonly Trade[], tickSize = 1) => {
   const builder = tradeBars(rule, tickSize)
   builder.push(trades)
@@ -61,7 +63,7 @@ const RULES: TradeBarRule[] = [
   { type: 'range', ticks: 8 },
   { type: 'renko', ticks: 6 },
   { type: 'reversal', probe: 8, value: 4 },
-  { type: 'lineBreak', lines: 3 },
+  { type: 'lineBreak', lines: 3, ms: 20_000 },
   { type: 'kagi', ticks: 6 },
   { type: 'pointFigure', ticks: 4, reversal: 3 },
 ]
@@ -160,15 +162,15 @@ describe('逐笔建柱：收柱规则', () => {
     ])
   })
 
-  it('Line break（3 线）：收盘价高过前 3 根线的最高、低于最低才画新线；反转的线从上一根线的开价起', () => {
-    // 手算（最小价位 1，参照是第一笔 100）：
+  it('Line break（3 线、1 秒一根时间柱）：收盘价高过前 3 根线的最高、低于最低才画新线；反转的线从上一根线的开价起', () => {
+    // 手算（最小价位 1，参照是第一个收盘价 100，一秒一笔所以每笔都是一个收盘价）：
     // 101 > 100 画 100→101；102 > 101 画 101→102；101 在 [100,102] 里不画；103 画 102→103；104 画 103→104；
     // 102、101 在前三根（101→102、102→103、103→104）的 [101,104] 里不画（101 不低于 101）；
     // 100 < 101 反转，从上一根的实体底 103 起画 103→100；99 < 100 画 100→99；
     // 104 在前三根（103→104、103→100、100→99）的 [99,104] 里不画（不高于 104）；105 > 104 反转，从上一根的实体顶 100 起画 100→105。
     const bars = build(
-      { type: 'lineBreak', lines: 3 },
-      prints([100, 101, 102, 101, 103, 104, 102, 101, 100, 99, 104, 105]),
+      { type: 'lineBreak', lines: 3, ms: 1000 },
+      seconds([100, 101, 102, 101, 103, 104, 102, 101, 100, 99, 104, 105]),
     )
     expect(ohlc(bars)).toEqual([
       [100, 101, 100, 101],
@@ -184,7 +186,7 @@ describe('逐笔建柱：收柱规则', () => {
   })
 
   it('Line break：线数是 1 时每次比上一根的收盘价高（低）就画新线', () => {
-    const bars = build({ type: 'lineBreak', lines: 1 }, prints([100, 102, 101, 99, 99, 103]))
+    const bars = build({ type: 'lineBreak', lines: 1, ms: 1000 }, seconds([100, 102, 101, 99, 99, 103]))
     // 参照 100：102 画 100→102；101 在 [100,102] 里不画；99 < 100 反转，从实体底 100 起画 100→99；99 不画（不低于 99）；
     // 103 > 100 反转，从实体顶 100 起画 100→103。
     expect(ohlc(bars)).toEqual([
@@ -192,6 +194,46 @@ describe('逐笔建柱：收柱规则', () => {
       [100, 100, 99, 99],
       [100, 103, 100, 103],
     ])
+  })
+
+  it('Line break：只看每根时间柱的收盘价，柱里的尖刺不算；还没收的那根按现在的收盘价画暂定的线，价格变了线跟着变', () => {
+    // 手算（3 线、1 分钟一根）：第 0 分钟收 101，作参照；第 1 分钟收 103 > 101，第一根线 101→103（两分钟的 6 笔都算进它）；
+    // 第 2 分钟收 104 > 103，画 103→104（中间那笔 90 不算）；第 3 分钟收 99 < 101（前三根的最低），反转，从上一根的实体底 103 起画 103→99（中间那笔 120 不算）。
+    const minute = (n: number, prices: number[]) => prices.map((price, i) => trade(n * 60_000 + i * 1000, price))
+    const trades = [
+      ...minute(0, [100, 105, 101]),
+      ...minute(1, [102, 99, 103]),
+      ...minute(2, [104, 90, 104]),
+      ...minute(3, [100, 120, 99]),
+    ]
+    const bars = build({ type: 'lineBreak', lines: 3, ms: 60_000 }, trades)
+    expect(ohlc(bars)).toEqual([
+      [101, 103, 101, 103],
+      [103, 104, 103, 104],
+      [103, 103, 99, 99],
+    ])
+    expect(bars.map((bar) => bar.volume)).toEqual([6, 3, 3])
+
+    // 第 3 分钟进行中：收 100 时暂定一根 103→100，120 来了变成向上的 104→120，99 来了再变回 103→99；前两根不动。
+    const builder = tradeBars({ type: 'lineBreak', lines: 3, ms: 60_000 }, 1)
+    builder.push(trades.slice(0, 9))
+    const settled = builder.bars
+    expect(ohlc(settled)).toEqual([
+      [101, 103, 101, 103],
+      [103, 104, 103, 104],
+    ])
+    builder.push([trades[9]])
+    expect(ohlc(builder.bars).at(-1)).toEqual([103, 103, 100, 100])
+    builder.push([trades[10]])
+    expect(ohlc(builder.bars).at(-1)).toEqual([104, 120, 104, 120])
+    builder.push([trades[11]])
+    expect(ohlc(builder.bars).at(-1)).toEqual([103, 103, 99, 99])
+    expect(builder.bars.slice(0, 2)).toEqual(settled)
+
+    // 第 4 分钟来了一笔收 100：第 3 分钟的收盘 99 定下这根线；100 在前三根的 [99,104] 里，归这根线（它的量加一笔）。
+    builder.push([trade(4 * 60_000, 100)])
+    expect(ohlc(builder.bars).at(-1)).toEqual([103, 103, 99, 99])
+    expect(builder.bars.at(-1)!.volume).toBe(4)
   })
 
   it('Kagi（反转量 5）：顺着走延长当前线，回头够 5 才换方向，新线从上一条的极值起', () => {
@@ -357,7 +399,10 @@ describe('逐笔建柱：还差多少收柱（照 ATAS 的 Bar Timer）', () => 
   it('Line break、Kagi、Point & figure：离换线（换列）还差几个最小价位', () => {
     // Line break：最后三根的最高 105、最低 99，收 105：往上要 106 差 1，往下要 98 差 7。
     expect(
-      progress({ type: 'lineBreak', lines: 3 }, prints([100, 101, 102, 101, 103, 104, 102, 101, 100, 99, 104, 105])),
+      progress(
+        { type: 'lineBreak', lines: 3, ms: 1000 },
+        seconds([100, 101, 102, 101, 103, 104, 102, 101, 100, 99, 104, 105]),
+      ),
     ).toEqual({ unit: 'ticks', left: 1 })
     // Kagi：上涨线的极值 110，回头 5 换方向，收 110 差 5；收 107 差 2。
     expect(progress({ type: 'kagi', ticks: 5 }, prints([100, 103, 105, 108, 104, 103, 99, 101, 106, 110]))).toEqual({

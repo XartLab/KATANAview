@@ -200,13 +200,14 @@ Range、Renko 差几个最小价位（`ticks`，往上、往下收柱里近的�
 | `{ type: 'range', ticks }` | 最高最低之差到 N 个最小价位收；跳空、放进来会超过 N 的那笔开下一根。 |
 | `{ type: 'renko', ticks }` | 砖高 N 个最小价位，顺着走一块砖、反转两块砖，带影线；砖的开收是砖的边，从 N 的整数倍起算。一笔跳过几块砖时，其余几块是没有成交的空砖。 |
 | `{ type: 'reversal', probe, value }` | 从开盘往一个方向走出 Probe 个最小价位之后，从那个方向的极值回撤 Value 个最小价位收。 |
-| `{ type: 'lineBreak', lines }` | 新价线（照 TradingView）：成交价高过前 `lines` 根线的最高才画新的上涨线、低于它们的最低才画新的下跌线，否则这一笔归当前那根；新线从上一根实体的边起（上涨从顶、下跌从底）。图型 `lineBreak`。 |
+| `{ type: 'lineBreak', lines, ms }` | 新价线（照 TradingView）：每 `ms` 毫秒一根时间柱，它的收盘价高过前 `lines` 根线的最高才画新的上涨线、低于它们的最低才画新的下跌线，否则这根时间柱里的成交归当前那根；新线从上一根实体的边起（上涨从顶、下跌从底）。还没收的那根时间柱按它现在的收盘价画一根暂定的线（TradingView 的 Projection 柱），价格变了线跟着变。没有格子大小，所以不能直接取每一笔成交价（一天会有两万多根线）。图型 `lineBreak`。 |
 | `{ type: 'kagi', ticks }` | 卡吉图（照 TradingView）：成交价顺着走就延长当前这条线，回头 `ticks` 个最小价位换方向，新线从上一条的极值起。图型 `kagi`。 |
 | `{ type: 'pointFigure', ticks, reversal }` | 点数图（照 TradingView）：格子 `ticks` 个最小价位高、对齐在整数倍上，顺着走一格加一格，反向走 `reversal` 格换列，新列从旧列顶（底）往里缩一格起。一列一根柱，`high − low` 是整数格，`box` 是一格的价格高度。图型 `pointFigure`。 |
 | `{ type: 'trades', merge }` | 一笔一根（图型 `orderFlow` 用）；`merge` 时同一毫秒、同一方向连着的几笔合成一根（跟磁带一样，方向不明的不合），下一笔合不进来时收。 |
 
-- 收柱的那一笔算在这根柱里，下一笔开新柱；价格型柱（Line break、Kagi、Point & figure）反过来，换线的那一笔开新的一根。它们的来源是每一笔的成交价
-  （TradingView 的 Source 默认 Close），第一根线出来之前的成交攒着、算进第一根；一天里没出第一根线的成交不进任何柱。几根柱可以同一毫秒开，接到图上用主序列的 `update(bar, 'append' | 'replace')`。
+- 收柱的那一笔算在这根柱里，下一笔开新柱；价格型柱（Line break、Kagi、Point & figure）反过来，换线的那一笔开新的一根。Kagi、Point & figure 的来源是
+  每一笔的成交价（TradingView 的 Source 默认 Close，它们的格子大小定了线的粗细），Line break 的来源是时间柱的收盘价。第一根线出来之前的成交攒着、
+  算进第一根；一天里没出第一根线的成交不进任何柱。几根柱可以同一毫秒开，接到图上用主序列的 `update(bar, 'append' | 'replace')`。
 - `priceVolumes` 是这根柱每个价位的成交：`PriceVolume` 的五个数（价位、成交量、笔数、主动买量、主动卖量）一行一行平铺在一个
   `Float64Array` 里，价格升序，第 i 行从 `i × PRICE_VOLUME.stride` 起；`priceVolumeRows` 把它展开成对象。一天的柱有几十万行，
   存成对象太占内存、跨线程传要拷几百毫秒，平铺的能整块转走。`maxDelta`、`minDelta` 是柱内 Delta 每一笔之后的最高与最低；

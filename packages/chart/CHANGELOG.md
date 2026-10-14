@@ -11,9 +11,10 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
-- **Line break, Kagi and Point & figure charts.** `tradeBars` accepts three more rules, `{ type: 'lineBreak', lines }`,
+- **Line break, Kagi and Point & figure charts.** `tradeBars` accepts three more rules, `{ type: 'lineBreak', lines, ms }`,
   `{ type: 'kagi', ticks }` and `{ type: 'pointFigure', ticks, reversal }`, which build the price-only bars of
-  TradingView from the trade prints (each print's price is the close). The new series types `lineBreak`, `kagi` and
+  TradingView from the trade prints (Kagi and Point & figure use every print's price as the close; Line break uses the
+  close of each `ms`-long time bar, with the unfinished bar drawn as a projected line). The new series types `lineBreak`, `kagi` and
   `pointFigure` draw them: Line break as adjoining blocks, Kagi as vertical lines joined by horizontal ones (up lines
   thick, down lines thin), Point & figure as columns of X and O, one letter per box. A Point & figure bar carries its
   box height in the new optional `Bar.box`. Like every trade-built bar they break at each UTC day.
