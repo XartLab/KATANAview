@@ -3,7 +3,7 @@ import { templateEntries } from '../kit/TemplatesDialog'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { chartTypeEntries } from './chart-type-menu'
 import { isCompare } from './compare'
-import { priceCopyText } from './copy-price'
+import { priceCopyText, priceLabel } from './copy-price'
 import { choice, CURSORS, toggle } from './shared'
 
 // 图上右键菜单的项（#224）。结构照 TradingView 的图表菜单，ATAS 有而 TradingView 没有的几项补进来（2026-10-10 两边都在实物上读过，
@@ -80,7 +80,7 @@ function removeEntries(ctx: PanelContext): MenuEntry[] {
 
 export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] {
   const { price } = env
-  const priceText = price === null ? null : price.toLocaleString('en-US', { maximumFractionDigits: 10 })
+  const priceText = price === null ? null : priceLabel(price)
   const groups: MenuEntry[][] = [
     [
       {

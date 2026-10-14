@@ -68,6 +68,13 @@ describe('右键菜单里的买卖两项', () => {
     expect(labelled(tradeOrderEntries(host, ctx, 100, null))).toEqual(['买入 1 @ 100 限价', '卖出 1 @ 100 止损'])
   })
 
+  it('菜单上的价格带千分位（跟复制价格、告警同一个写法）；下单用的价格不走这个写法（上面几条的委托价是 95、105 原值）', async () => {
+    const { host, ctx } = await menuEnv()
+    const entries = tradeOrderEntries(host, ctx, 105560.6, 106000)
+    expect(labelled(entries)).toEqual(['买入 1 @ 105,560.6 限价', '卖出 1 @ 105,560.6 止损'])
+    expect(labelled([orderTicketEntry(host, ctx, 105560.6)])[0]).toBe('在 105,560.6 下单…')
+  })
+
   it('数量跟图头数量框（orderQty）', async () => {
     const { ledger, host, ctx } = await menuEnv()
     const ctx5 = { ...ctx, settings: { orderQty: 5 } } as unknown as PanelContext

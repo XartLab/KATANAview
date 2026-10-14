@@ -102,6 +102,23 @@ test('chart-context-menu: 从上到下的项与分组（指标有两个、没有
   }
 })
 
+test('chart-context-menu: 菜单里所有带价的项写同一个价（千分位写法一致）', async ({ page }) => {
+  await openChart(page)
+  await openMenu(page, -50)
+  const names = (
+    await page
+      .getByRole('menu', { name: '图表菜单' })
+      .getByRole('menuitem')
+      .evaluateAll((nodes) => nodes.map((node) => node.textContent ?? ''))
+  ).map((text) => text.trim())
+  const copy = names.find((name) => name.startsWith('复制价格 '))
+  const price = copy?.replace(/^复制价格 /, '')
+  expect(price).toMatch(/^\d[\d,]*\.\d+$|^\d[\d,]*$/)
+  const withPrice = names.filter((name) => /^(在 \S+ (添加告警|下单)…|(买入|卖出) \d+ @ \S+ (限价|止损))/.test(name))
+  expect(withPrice).toHaveLength(4)
+  for (const name of withPrice) expect(name, name).toContain(` ${price}`)
+})
+
 test('chart-context-menu: 勾选项（锁定纵向光标）的文字与普通项左缘对齐，没勾、勾上都一样', async ({ page }) => {
   const labelLeft = (name: string) =>
     // 文字本身的左缘（label 盒子带着左内边距，量盒子会量到空白）。

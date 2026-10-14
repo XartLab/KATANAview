@@ -6,6 +6,9 @@
 export const priceCopyText = (price: number, precision: number): string =>
   price.toFixed(Math.min(20, Math.max(0, Math.round(precision))))
 
+/** 菜单上显示的价格：带千分位，不补零（同一张菜单里复制价格、告警、交易项都用这一个写法）。进剪贴板的文本、下单的价格不走它。 */
+export const priceLabel = (price: number): string => price.toLocaleString('en-US', { maximumFractionDigits: 10 })
+
 export type CopyResult = { ok: true } | { ok: false; message: string }
 
 /** 写剪贴板。浏览器不给（没有剪贴板接口、没有权限、页面没焦点）时返回原因，不静默失败。 */

@@ -145,6 +145,16 @@ describe('菜单的顺序与分组', () => {
 })
 
 describe('复制价格', () => {
+  it('价格 ≥ 1000：菜单上带千分位，进剪贴板的不带', () => {
+    const { ctx } = setup()
+    const copied: string[] = []
+    const entries = contextEntries(ctx, env({ price: 105560.6, precision: 1, copy: (text) => copied.push(text) }))
+    const copy = find(entries, '复制价格 105,560.6')
+    expect(find(entries, '在 105,560.6 添加告警…')).toBeDefined()
+    copy.onSelect()
+    expect(copied).toEqual(['105560.6'])
+  })
+
   it('复制指针那一价，按品种精度补足位数', () => {
     const copied: string[] = []
     const entries = contextEntries(setup().ctx, env({ price: 100.5, precision: 2, copy: (text) => copied.push(text) }))

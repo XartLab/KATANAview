@@ -5,7 +5,8 @@ import type { PanelHost } from '../kit/host'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { closeLine, placeAt, tradeQty, type TradeScope } from './trade-actions'
 import { noteResult } from './trade-note'
-import { isLive, parseTradeLine, priceText } from './trade-overlay'
+import { priceLabel } from './copy-price'
+import { isLive, parseTradeLine } from './trade-overlay'
 import { tradeScopeOf } from './use-trade-scope'
 
 // 图上菜单里的交易项（#253，照 TradingView）：右键图表里平铺的买卖两项与「+」菜单，在指针那一价挂限价单、止损单；右键在委托线、
@@ -39,7 +40,7 @@ export function tradeOrderEntries(
 ): MenuEntry[] {
   const scope = tradeScopeNow(host, ctx)
   const qty = tradeQty(ctx.settings.orderQty, scope?.instrument ?? ctx.instance.symbol ?? '')
-  const where = price === null ? '' : ` @ ${priceText(price)}`
+  const where = price === null ? '' : ` @ ${priceLabel(price)}`
   const above = price !== null && last !== null && price > last
   const orders = (
     above
@@ -67,7 +68,7 @@ export function tradeOrderEntries(
 export function orderTicketEntry(host: PanelHost, ctx: PanelContext, price: number | null): MenuEntry {
   return {
     type: 'item',
-    label: price === null ? '下单…' : `在 ${priceText(price)} 下单…`,
+    label: price === null ? '下单…' : `在 ${priceLabel(price)} 下单…`,
     hint: tradeScopeNow(host, ctx) ? '未实装' : NO_ACCOUNT,
     disabled: true,
     onSelect: () => {},
