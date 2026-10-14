@@ -589,6 +589,9 @@
   transition:
     transform var(--dur-snappy) var(--ease-snappy),
     opacity 90ms linear;
+  /* 勾选列的宽度与行内间距；没有勾的行靠它把文字对齐到勾选行的文字（base.css 的 .k-pop:has(.k-pop-check)）。 */
+  --k-pop-check-w: 10px;
+  --k-pop-item-gap: 12px;
 }
 .k-pop[data-starting-style],
 .k-pop[data-ending-style] {
@@ -602,7 +605,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--k-pop-item-gap);
   height: 30px;
   padding: 0 8px;
   border-radius: 6px;
@@ -661,7 +664,8 @@
   height: 13px;
 }
 .k-pop-check {
-  width: 10px;
+  flex: none;
+  width: var(--k-pop-check-w);
   color: var(--signal-orange);
   font-size: 11px;
 }

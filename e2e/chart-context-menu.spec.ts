@@ -102,6 +102,30 @@ test('chart-context-menu: 从上到下的项与分组（指标有两个、没有
   }
 })
 
+test('chart-context-menu: 勾选项（锁定纵向光标）的文字与普通项左缘对齐，没勾、勾上都一样', async ({ page }) => {
+  const labelLeft = (name: string) =>
+    // 文字本身的左缘（label 盒子带着左内边距，量盒子会量到空白）。
+    entry(page, name).evaluate((item) => {
+      const range = document.createRange()
+      range.selectNodeContents(item.querySelector('.k-pop-label')!)
+      return range.getBoundingClientRect().left
+    })
+  await openChart(page)
+  for (const checked of [false, true]) {
+    await openMenu(page)
+    await expect(entry(page, '锁定纵向光标')).toHaveAttribute('aria-checked', String(checked))
+    const plain = await labelLeft('重置图表视图')
+    expect(await labelLeft('锁定纵向光标')).toBeCloseTo(plain, 0)
+    // 勾本身在文字左边，没有压到文字。
+    const mark = await entry(page, '锁定纵向光标').evaluate((item) => {
+      const box = item.querySelector('.k-pop-check')!.getBoundingClientRect()
+      return { left: box.left, right: box.right }
+    })
+    expect(mark.right).toBeLessThanOrEqual(plain)
+    if (!checked) await entry(page, '锁定纵向光标').click()
+  }
+})
+
 test('chart-context-menu: 没有指标时没有「删除」一组，菜单里也没有连着的两条分隔线', async ({ page }) => {
   await openChart(page)
   await openMenu(page)

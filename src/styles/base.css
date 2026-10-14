@@ -129,7 +129,7 @@ textarea {
   z-index: 50;
 }
 .k-pop:has(.k-pop-check) .k-pop-item:not(:has(.k-pop-check)) .k-pop-label {
-  padding-left: 26px;
+  padding-left: calc(var(--k-pop-check-w) + var(--k-pop-item-gap));
 }
 .kc-menu-row {
   display: flex;
