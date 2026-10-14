@@ -11,6 +11,12 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Previous close, session breaks, time formats and a named last-price label.** New options `prevClose` (a dashed
+  line and an axis tag titled "昨收", cut at UTC midnight), `sessionBreaks` (vertical lines at each UTC day boundary
+  on intraday charts, in every pane), `timeFormat` (date format, weekday, 12 or 24 hours, used by the crosshair,
+  the data window and the axis ticks), and `lastPrice.format` and `lastPrice.name` for the last-price label.
+  `previousDayClose` and `dayBreakIndices` are exported for hosts that want the same numbers.
+
 - **Fill arrows.** `chart.setFillMarkers(markers)` draws TradingView-style execution marks: an upward arrow
   below the fill price for a buy and a downward arrow above it for a sell, with a short text beside it such as
   the quantity and price. A mark sits on the bar the fill time falls in and is left out when that bar is not
