@@ -67,7 +67,7 @@ export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContex
   if (!scope || !spot) return null
   const symbol = ctx.instance.symbol
   const entries: MenuEntry[] = [
-    ...tradeOrderEntries(host, ctx, spot.price),
+    ...tradeOrderEntries(host, ctx, spot.price, api?.mainSeries().bars().at(-1)?.close ?? null),
     { type: 'separator' },
     {
       type: 'item',

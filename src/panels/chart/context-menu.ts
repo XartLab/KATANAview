@@ -1,0 +1,157 @@
+import { hotkeyKeys } from '../../hotkeys/match'
+import { templateEntries } from '../kit/TemplatesDialog'
+import type { MenuEntry, PanelContext } from '../kit/types'
+import { chartTypeEntries } from './chart-type-menu'
+import { isCompare } from './compare'
+import { priceCopyText } from './copy-price'
+import { choice, CURSORS, toggle } from './shared'
+
+// 图上右键菜单的项（#224）。结构照 TradingView 的图表菜单，ATAS 有而 TradingView 没有的几项补进来（2026-10-10 两边都在实物上读过，
+// 菜单原文记在 #221）：图型（ATAS Mode）、鼠标（Mouse）、转到日期（Go to date）、克隆图表（Clone）、导出图表数据（Export）。
+// 从上到下分九组，组间一条分隔线，空的组整组不出现：
+// 重置视图 ｜ 复制价格 ｜ 告警与交易 ｜ 锁定纵向光标 ｜ 图型 · 鼠标 · 转到日期 ｜ 对象树 · 模板 ｜ 删除 ｜ 克隆 · 导出 ｜ 设置。
+// 要碰图表实例、剪贴板的动作由 ChartBody 经 env 传进来，这里只排菜单（单测不用起图表）。
+
+export const NO_DATA = '没有图表数据'
+
+/** 菜单打开那一刻的现场：指针价、图上有没有载入的柱，和要碰图表实例、剪贴板的动作。 */
+export type ContextEnv = {
+  /** 右键那一刻指针所在的价（已按品种精度取整；不在主图上是 null）。 */
+  price: number | null
+  /** 图上的价格精度（几位小数）。 */
+  precision: number
+  /** 右键那一刻图上有没有载入的柱（导出图表数据要有）。 */
+  loaded: boolean
+  /** 买卖两项与「下单…」（trade-menu.ts，右键那一刻读台账现状）。 */
+  trade: MenuEntry[]
+  /** 这张图的引擎（还没连上数据是 null）。 */
+  chart: { resetView: () => void } | null
+  copy: (text: string) => void
+  addAlert: (price: number | null) => void
+  exportData: () => void
+}
+
+/** 「转到日期」菜单项：工具条放不下时的 ⋮ 菜单与图上右键共用，label 各写各的。 */
+export const goToDateEntry = (ctx: PanelContext, label = '转到日期'): MenuEntry => ({
+  type: 'item',
+  label,
+  keys: hotkeyKeys('chart.goToDate'),
+  hint: ctx.instance.symbol ? undefined : NO_DATA,
+  disabled: ctx.instance.symbol === null,
+  onSelect: () => ctx.openPanelDialog('goToDate'),
+})
+
+/**
+ * 「鼠标 ▸」照 ATAS 的 Mouse：前一半管指针，后一半管滚轮，中间一条分隔线。
+ * 指针三项是工具条「鼠标」里已有的（十字线 / 圆点 / 箭头），ATAS 的 Global crosshair 对到联动组里的「同步十字线」（#202）。
+ * 滚轮：ATAS 有缩放 / 平移 / 双轴缩放三种，这里滚轮只做缩放（Shift + 滚轮或触控板横滑才平移，不能默认改成平移；双轴缩放没有，
+ * 对齐表 ATAS 84、85），所以只放这一项，做不到的不放。
+ */
+export const mouseEntries = (ctx: PanelContext): MenuEntry[] => [
+  ...choice(ctx, 'cursor', CURSORS),
+  {
+    type: 'item',
+    label: '同步十字线',
+    hint: ctx.instance.group === null ? '要先加入联动组' : undefined,
+    checked: ctx.sync.crosshair,
+    onSelect: () => ctx.dispatch({ type: 'sync', flag: 'crosshair', value: !ctx.sync.crosshair }),
+  },
+  { type: 'separator' },
+  { type: 'item', label: '滚轮缩放', checked: true, onSelect: () => {} },
+]
+
+/**
+ * 「删除 N 个指标」（照 TradingView 的 Remove N indicators）：N 是图上指标的个数，比较的品种不算（它们在图例里自己移除）；没有指标不出这一项。
+ * 「删除 N 个绘图」要等绘图有了数据模型（现在图上画不出绘图，数量恒为 0）才有，等有了在这里加一项。
+ */
+function removeEntries(ctx: PanelContext): MenuEntry[] {
+  const indicators = ctx.instance.config.layers.filter((layer) => !isCompare(layer))
+  if (indicators.length === 0) return []
+  return [
+    {
+      type: 'item',
+      label: `删除 ${indicators.length} 个指标`,
+      onSelect: () => {
+        for (const layer of indicators) ctx.dispatch({ type: 'layer', id: layer.id, remove: true })
+      },
+    },
+  ]
+}
+
+export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] {
+  const { price } = env
+  const priceText = price === null ? null : price.toLocaleString('en-US', { maximumFractionDigits: 10 })
+  const groups: MenuEntry[][] = [
+    [
+      {
+        type: 'item',
+        label: '重置图表视图',
+        keys: hotkeyKeys('chart.resetView'),
+        disabled: env.chart === null,
+        onSelect: () => env.chart?.resetView(),
+      },
+    ],
+    [
+      price === null
+        ? { type: 'item', label: '复制价格', hint: NO_DATA, disabled: true, onSelect: () => {} }
+        : {
+            type: 'item',
+            label: `复制价格 ${priceText}`,
+            onSelect: () => env.copy(priceCopyText(price, env.precision)),
+          },
+    ],
+    [
+      {
+        type: 'item',
+        label: priceText ? `在 ${priceText} 添加告警…` : '添加告警…',
+        keys: hotkeyKeys('chart.addAlert'),
+        disabled: ctx.instance.symbol === null,
+        onSelect: () => env.addAlert(price),
+      },
+      ...env.trade,
+    ],
+    [
+      {
+        type: 'item',
+        label: '锁定纵向光标',
+        checked: ctx.settings.lockCursor === true,
+        onSelect: () => toggle(ctx, 'lockCursor'),
+      },
+    ],
+    [
+      { type: 'submenu', label: '图型', entries: chartTypeEntries(ctx) },
+      { type: 'submenu', label: '鼠标', entries: mouseEntries(ctx) },
+      goToDateEntry(ctx, '转到日期…'),
+    ],
+    [
+      {
+        type: 'item',
+        label: '对象树…',
+        keys: hotkeyKeys('chart.objects'),
+        onSelect: () => ctx.openPanelDialog('objects'),
+      },
+      { type: 'submenu', label: '模板', entries: templateEntries(ctx) },
+    ],
+    removeEntries(ctx),
+    [
+      {
+        type: 'item',
+        label: '克隆图表',
+        hint: ctx.clone ? undefined : '格子已满',
+        disabled: ctx.clone === null,
+        onSelect: () => ctx.clone?.(),
+      },
+      {
+        type: 'item',
+        label: '导出图表数据',
+        hint: env.loaded ? 'CSV' : NO_DATA,
+        disabled: !env.loaded,
+        onSelect: env.exportData,
+      },
+    ],
+    [{ type: 'item', label: '设置…', keys: hotkeyKeys('chart.settings'), onSelect: () => ctx.openSettings() }],
+  ]
+  return groups
+    .filter((group) => group.length > 0)
+    .flatMap((group, index): MenuEntry[] => (index ? [{ type: 'separator' }, ...group] : group))
+}

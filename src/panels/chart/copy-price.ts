@@ -1,0 +1,26 @@
+// 图上右键的「复制价格」（照 TradingView 图表右键的 Copy price，2026-10-10 在 tradingview.com 的图上读到这一项）。
+// 复制的是指针那一价，按品种的小数位取整并补足位数（100.50 不写成 100.5），不带千分位，粘到数字框里直接能用。
+// TradingView 复制进剪贴板的具体文本格式没法核对：待核对。
+
+/** 要放进剪贴板的价格文本：precision 位小数。 */
+export const priceCopyText = (price: number, precision: number): string =>
+  price.toFixed(Math.min(20, Math.max(0, Math.round(precision))))
+
+export type CopyResult = { ok: true } | { ok: false; message: string }
+
+/** 写剪贴板。浏览器不给（没有剪贴板接口、没有权限、页面没焦点）时返回原因，不静默失败。 */
+export async function copyText(
+  text: string,
+  clipboard: Pick<Clipboard, 'writeText'> | null = typeof navigator === 'undefined'
+    ? null
+    : (navigator.clipboard ?? null),
+): Promise<CopyResult> {
+  if (!clipboard) return { ok: false, message: '价格没复制：这个浏览器环境不能写剪贴板' }
+  try {
+    await clipboard.writeText(text)
+    return { ok: true }
+  } catch (error) {
+    const denied = error instanceof DOMException && error.name === 'NotAllowedError'
+    return { ok: false, message: `价格没复制：${denied ? '浏览器没有给剪贴板权限' : '写剪贴板出错了'}` }
+  }
+}

@@ -22,13 +22,14 @@ type Layer = { id: string; ref: string; hidden: boolean }
 async function openChart(
   page: Page,
   settings: Record<string, unknown> = {},
-  { layers = [] as Layer[], connect = true, width = 640 } = {},
+  { layers = [] as Layer[], connect = true, width = 640, toolbar = false } = {},
 ) {
   await openPanel(page, {
     kind: 'chart',
     symbol: SIM1,
     width,
     height: 360,
+    toolbar,
     settings: { timeframe: 'M5', showDataWindow: true, ...settings },
     layers,
     connect,
@@ -180,12 +181,6 @@ test('chart-data-window: 改价格精度，光标不动数据窗口也跟着换�
   expect(await expectSameAsLegend(page)).toBeTruthy()
 })
 
-/** 在图上右键，打开菜单。 */
-async function openMenu(page: Page) {
-  await page.locator('.kc-chart-plot').click({ button: 'right', position: { x: 200, y: 150 } })
-  await expect(page.getByRole('menu', { name: '图表菜单' })).toBeVisible()
-}
-
 test('chart-data-window: 加一个指标后多出它的值（副图的、多条线的都在），值跟图例一致', async ({ page }) => {
   await openChart(page, {}, { layers: [{ id: 'b1', ref: 'bollinger', hidden: false }] })
   // 开始只有布林带一节，三条线；它的值就是图例里那一行写的。
@@ -197,9 +192,9 @@ test('chart-data-window: 加一个指标后多出它的值（副图的、多条�
   expect(values).toEqual(await legendBoll.allTextContents())
   for (const value of values) expect(value).toMatch(/^\d+\.\d+$/)
 
-  // 右键菜单 › 添加指标…，在指标库里搜 RSI、回车添加（RSI 画在自己的副图里）。
-  await openMenu(page)
-  await page.getByRole('menuitem', { name: /添加指标/ }).click()
+  // 图上按 /（添加指标的快捷键）打开指标库，搜 RSI、回车添加（RSI 画在自己的副图里）。
+  await page.locator('.kc-chart-plot').focus()
+  await page.keyboard.press('/')
   await page.getByRole('textbox', { name: '搜索指标' }).fill('RSI')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('status').filter({ hasText: '已添加' })).toBeVisible()
@@ -219,8 +214,9 @@ test('chart-data-window: 加一个指标后多出它的值（副图的、多条�
   expect(await boll.locator('dd').allTextContents()).toEqual(await legendBoll.allTextContents())
 })
 
-test('chart-data-window: 开关——右键菜单打开、关闭按钮收起，图的宽度跟着变', async ({ page }) => {
-  await openChart(page, { showDataWindow: false })
+test('chart-data-window: 开关——工具条的按钮打开、关闭按钮收起，图的宽度跟着变', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 460 })
+  await openChart(page, { showDataWindow: false }, { toolbar: true, width: 1000 })
   await expect(page.locator('.kc-data-window')).toHaveCount(0)
   const width = () => page.evaluate(() => window.panelHarness.chart()!.element.getBoundingClientRect().width)
   // 绘图区只在数据窗口开着时裁剪（图例太长不盖到数据窗口上）；关着时跟没有这一栏之前一样，什么都不裁。
@@ -228,10 +224,9 @@ test('chart-data-window: 开关——右键菜单打开、关闭按钮收起，�
   const full = await width()
   expect(await plotOverflow()).toBe('visible')
 
-  await openMenu(page)
-  const item = page.getByRole('menuitemcheckbox', { name: /数据窗口/ })
-  await expect(item).toHaveAttribute('aria-checked', 'false')
-  await item.click()
+  const button = page.getByRole('button', { name: '数据窗口', exact: true })
+  await expect(button).toHaveAttribute('aria-pressed', 'false')
+  await button.click()
   await expect(page.locator('.kc-data-window')).toBeVisible()
   await expect.poll(width).toBeLessThan(full - 150)
   expect(await plotOverflow()).toBe('hidden')
@@ -241,10 +236,7 @@ test('chart-data-window: 开关——右键菜单打开、关闭按钮收起，�
     key: 'showDataWindow',
     value: true,
   })
-
-  await openMenu(page)
-  await expect(page.getByRole('menuitemcheckbox', { name: /数据窗口/ })).toHaveAttribute('aria-checked', 'true')
-  await page.keyboard.press('Escape')
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
 
   await page.getByRole('button', { name: '关闭数据窗口' }).click()
   await expect(page.locator('.kc-data-window')).toHaveCount(0)

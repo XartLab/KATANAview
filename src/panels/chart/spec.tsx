@@ -28,6 +28,7 @@ import { ChartBody } from './ChartBody'
 import { canvasFields } from './canvas-appearance'
 import { ChartTypeIcon } from './ChartTypeIcon'
 import { chartTypeEntries } from './chart-type-menu'
+import { goToDateEntry, NO_DATA } from './context-menu'
 import { ALL_DRAWING_TOOLS } from './drawings'
 import { GoToDateDialog } from './GoToDateDialog'
 import { IndicatorDialog } from './IndicatorDialog'
@@ -767,8 +768,6 @@ const STATS: readonly { id: string; label: string; markets: readonly MarketScope
 const statsFor = (market: MarketScope) =>
   STATS.filter((stat) => stat.markets === 'all' || stat.markets.includes(market))
 
-const NO_DATA = '没有图表数据'
-
 const tools: ToolSpec[] = [
   groupTool,
   symbolTool,
@@ -1146,14 +1145,7 @@ const tools: ToolSpec[] = [
         <CalendarDays />
       </ToolButton>
     ),
-    menu: (ctx) => ({
-      type: 'item',
-      label: '转到日期',
-      keys: hotkeyKeys('chart.goToDate'),
-      hint: ctx.instance.symbol ? undefined : NO_DATA,
-      disabled: ctx.instance.symbol === null,
-      onSelect: () => ctx.openPanelDialog('goToDate'),
-    }),
+    menu: (ctx) => goToDateEntry(ctx),
   },
   {
     id: 'settings',
