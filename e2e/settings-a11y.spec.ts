@@ -1,0 +1,49 @@
+import { expect, test, type Page } from '@playwright/test'
+import { SIM1, openPanel } from './support'
+
+// 设置对话框的无障碍（#220）：勾选框都有读屏器读得出的名字（axe 的 aria-toggle-field-name）。
+// axe 不是项目的依赖，这里直接量：名字取浏览器算出来的无障碍名（toHaveAccessibleName）。每个面板种类的每一页都量一遍（左栏切页）。模拟行情下固定在 2026-10-08 03:00 UTC，不拍截图。
+
+const LAYERS = [
+  { id: 'rsi', ref: 'rsi', hidden: false },
+  { id: 'c1', ref: 'compare', hidden: false, params: { symbol: 'SIM2USDT.P@sim', color: '#3c86d8' } },
+]
+
+async function openSettings(page: Page, kind: string, layers?: typeof LAYERS) {
+  await openPanel(page, { kind, symbol: SIM1, width: 1400, height: 700, toolbar: true, settingsDialog: true, layers })
+  await page.setViewportSize({ width: 1500, height: 800 })
+  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await expect(page.locator('.kc-settings')).toBeVisible()
+}
+
+/** 左栏的每一页都点一遍，对每一页跑 check。 */
+async function eachPage(page: Page, check: (name: string) => Promise<void>) {
+  const nav = page.locator('.kc-settings-nav button')
+  const count = await nav.count()
+  expect(count).toBeGreaterThan(0)
+  for (let i = 0; i < count; i++) {
+    await nav.nth(i).click()
+    await check(await nav.nth(i).innerText())
+  }
+}
+
+/** 勾选框、开关（role=checkbox / switch）都有无障碍名。 */
+async function expectNamed(page: Page, where: string) {
+  const boxes = await page.locator('.kc-settings [role="checkbox"], .kc-settings [role="switch"]').all()
+  for (const [index, box] of boxes.entries())
+    await expect(box, `${where}：第 ${index + 1} 个勾选框没有名字`).toHaveAccessibleName(/\S/)
+}
+
+for (const [kind, layers] of [
+  ['chart', LAYERS],
+  ['positions', undefined],
+  ['smartTape', undefined],
+  ['bookDelta', undefined],
+] as const) {
+  test(`设置对话框（${kind}）：勾选框都有名字`, async ({ page }) => {
+    await openSettings(page, kind, layers as typeof LAYERS | undefined)
+    await eachPage(page, async (name) => {
+      await expectNamed(page, `${kind} · ${name}`)
+    })
+  })
+}
