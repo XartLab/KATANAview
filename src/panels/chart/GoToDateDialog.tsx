@@ -6,7 +6,7 @@ import { TextInput } from '../../ui/TextInput'
 import type { PanelContext } from '../kit/types'
 import { goToTime, showCustomRange, viewOf, type GoResult } from './go-to'
 import { dayBounds, parseDateTime, RANGE_PRESETS, rangeStart, toInputs, type Zone } from './go-to-date'
-import { liveCharts } from './LiveChart'
+import { liveCharts } from './live-charts'
 
 // 转到日期（Alt+G）照 TradingView 底部的 Go to：「日期」页转到某一刻，「自定义区间」页设起、止。
 // 日期与时刻按图表的时区设置解读（本地 / UTC）；时刻可以空（起、日期页是当天 0 点，止是当天结束）。

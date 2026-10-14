@@ -14,12 +14,12 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 19 | 242 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 16 | 17 | 8 | 23 | 0 |
-| 5. Price scale & time scale（价格轴与时间轴） | 34 | 17 | 7 | 5 | 5 | 0 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 20 | 17 | 4 | 23 | 0 |
+| 5. Price scale & time scale（价格轴与时间轴） | 34 | 17 | 8 | 4 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 35 | 24 | 26 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 13 | 4 | 8 | 0 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **764** | **129** | **88** | **428** | **118** | **1** |
+| **合计** | **764** | **133** | **89** | **423** | **118** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -662,7 +662,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Open settings (gear / double-click) | 打开设置 | 部分 | 工具条齿轮、? 键、右键「设置…」；双击 K 线 / 价格线不开设置 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 1 | Open settings (gear / double-click) | 打开设置 | 有 | 工具条齿轮、? 键、右键「设置…」、双击 K 线或现价线（帮助页 2026-10-15 读到「双击价格线或柱打开设置」；打开「样式」页、几像素的容差是我们定的，待核对；双击空白处、隐藏图型的图不开） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 2 | Symbol → chart style | 主图样式（按图表类型不同：颜色、透明度、线宽等） | 部分 | 设置 › 样式：上涨/下跌的实体、边框、影线颜色；线类图（折线、带标记折线、阶梯线、面积图）的「线类图颜色」「线类图线宽」（1–4px）；缺透明度，基线图没有单独的颜色项 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 3 | Symbol → Session | 交易时段（股票/基金：Regular 或 Extended trading hours） | 等后端 | 没有；差交易时段（要数据源按品种给；见 #193） | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 4 | Symbol → Contract changes (Adjust for contracts change) | 合约换月回补（连续期货的 back-adjustment，默认关；图表底部也有 "b-adj" 按钮） | 等后端 | 要连续期货换月数据 | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
@@ -672,11 +672,11 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 8 | Symbol → Timezone | 时区（指定时区或 "Exchange"） | 部分 | 设置 › 时间轴「时区」：本地 / UTC；没有「交易所」，没有时区列表（见 #193） | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 9 | Symbol → Bid and Ask lines | 买一/卖一价线（可设颜色） | 有 | 设置 › 价格轴「买一 / 卖一」选「线」或「两者」，下面两项改买一、卖一的颜色（留空用主题的买方 / 卖方色）；跟实时盘口（L2）的最优价动，没有盘口不画 | — | https://www.tradingview.com/blog/en/display-bid-ask-labels-and-levels-19761/ |
 | 10 | Symbol → Pre/Post-Market Price Line | 盘前/盘后价线颜色 | 等后端 | 要带盘前盘后的股票行情 | [#173] | https://www.tradingview.com/blog/en/pre-post-market-price-labels-are-now-available-on-charts-20418/ |
-| 11 | Status line → Logo | 品种 Logo | 部分 | 图例品种后有交易所 logo（点开换品种）；没有品种 logo，不能关 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 12 | Status line → Title | 标题（库：Description / Ticker / Ticker and description） | 部分 | 图例只写代码；不能选描述 / 代码加描述 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
-| 13 | Status line → Chart values | 显示 OHLC 等数值 | 有 | 图例：开高低收、涨跌、量；设置 › 来源「紧凑图例」收起开高低收 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 14 | Status line → Last day change values | 显示当日涨跌（库：Trading Platform 才有） | 没有 | 图例的涨跌是比上一根，不是比昨天收盘 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
-| 15 | Status line → Additional toggles | 其他开关（帮助中心只写 "Additional toggles"，具体项见 未核实） | 部分 | 能开关：紧凑图例、成交量、隐藏指标；没有逐项开关 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 11 | Status line → Logo | 品种 Logo | 部分 | 帮助页 2026-10-15 读到 Status line 可设 logo；设置 › 状态栏「交易所 logo」可关（图例品种后的交易所 logo）；没有品种自己的 logo 图（等 TradingView 的 logo 数据，我们没有） | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 12 | Status line → Title | 标题（库：Description / Ticker / Ticker and description） | 有 | 设置 › 状态栏「标题」：代码 / 描述 / 代码加描述；描述写「基础币 / 计价币 产品类型」（我们没有品种的全名，不编） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
+| 13 | Status line → Chart values | 显示 OHLC 等数值 | 有 | 图例：开高低收、涨跌、量；设置 › 状态栏「开高低收」「柱的涨跌」「成交量」逐项开关 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 14 | Status line → Last day change values | 显示当日涨跌（库：Trading Platform 才有） | 部分 | 设置 › 状态栏「比昨天收盘的涨跌」（默认关）：图例多一项「日涨跌」，现价对昨收的涨跌与百分比；昨天按 UTC 0:00 切，等 #193 的交易所日历再改 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
+| 15 | Status line → Additional toggles | 其他开关（帮助中心只写 "Additional toggles"，具体项见 未核实） | 部分 | 设置 › 状态栏逐项开关：开高低收、柱的涨跌、比昨天收盘的涨跌、成交量、指标名 / 指标参数 / 指标值；帮助页 2026-10-15 只写到 Status line 可设 logo、title、chart values 等，逐项开关的名字与默认值待核对 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 16 | Status line on all charts | 布局内所有图都显示状态行 | 有 | 每个图表面板都有图例，不用开 | — | https://www.tradingview.com/support/solutions/43000665052-how-to-enable-status-line-on-all-charts-in-layout/ |
 | 17 | Scales and lines → Currency and Unit | 币种与单位显示 | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 18 | Scales and lines → Scales mode | 坐标模式 | 有 | 设置 › 价格轴「价格轴」四种：常规 / 对数 / 百分比 / 以 100 为基准（比例菜单同） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
@@ -685,12 +685,12 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 21 | Scales and lines → No overlapping labels | 标签防重叠 | 有 | 价格轴标签自动让位（render/price-labels.ts placeLabels），没有开关 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 22 | Scales and lines → Plus button | 价格轴上的 + 按钮（用来快速建警报或下单） | 部分 | 回放交易的图上有：鼠标在主图上时价格轴边上、鼠标那一价的高度出现「+」，菜单可在这一价挂买入 / 卖出限价、止损单或加告警；不在回放交易时没有（建告警走右键与 Alt+A）；位置与大小没有逐像素核对：待核对 | [#162] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 23 | Scales and lines → Countdown to bar close | K线收盘倒计时 | 有 | 设置 › 来源「K 线倒计时」、价格轴「倒计时」；非时间柱写还差多少收柱 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 24 | Scales and lines → Symbol (last value label & line) | 品种现价标签/线（格式、显隐、颜色） | 部分 | 设置 › 价格轴「最新价」关/标签/线/两者、来源「现价线」；「最新价颜色」（留空跟最新一根涨跌）「最新价线型」（实线、虚线、点线）可改；不能改格式 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 24 | Scales and lines → Symbol (last value label & line) | 品种现价标签/线（格式、显隐、颜色） | 部分 | 设置 › 价格轴「最新价」关/标签/线/两者、来源「现价线」；「最新价颜色」「最新价线型」「最新价数字」（按价格轴 / 价格）「最新价标签带品种名」可改；TradingView 的格式选项具体有哪几种待核对 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 25 | Scales and lines → High and low | 最高/最低价标签与线 | 有 | 设置 › 价格轴「最高 / 最低」关/标签/线/两者（可见范围） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 26 | Scales and lines → Other values | 其他数值标签（格式、显隐、颜色） | 部分 | 指标最新值固定画在价格轴上；「昨收」只有入口（没人读） | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 27 | Scales and lines → Time scale: Day of week on labels | 时间轴显示星期 | 部分 | 十字线的时间标签固定带星期（model/time-ticks.ts）；没有开关，刻度不带 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 28 | Scales and lines → Time scale: Date format / Time hours format | 日期与小时格式 | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 29 | Scales and lines → Time scale: keep chart pinned left on interval change | 换周期时图表靠左（帮助中心原文 "pin chart to the left when changing intervals"） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 26 | Scales and lines → Other values | 其他数值标签（格式、显隐、颜色） | 部分 | 设置 › 价格轴「昨收」关/标签/线/两者 + 「昨收颜色」：虚线加标「昨收」，昨收按 UTC 0:00 切（日线是上一根的收盘，三天以上的周期没有）；指标最新值固定画在价格轴上 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 27 | Scales and lines → Time scale: Day of week on labels | 时间轴显示星期 | 有 | 设置 › 时间轴「时间标签带星期」（默认开）：十字线与数据窗口的时间带星期；帮助页 2026-10-15 读到 Time scale 可「display weekdays」；刻度本身不带，TradingView 刻度是否带待核对 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 28 | Scales and lines → Time scale: Date format / Time hours format | 日期与小时格式 | 部分 | 设置 › 时间轴「日期格式」（年-月-日、日/月/年、月/日/年、年月日、日 月 年）与「小时制」（24 小时、12 小时）；十字线、数据窗口、坐标轴刻度都按它；帮助页 2026-10-15 读到可「choose date and hours format」，没列具体格式与默认值，具体有哪几种待核对 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 29 | Scales and lines → Time scale: keep chart pinned left on interval change | 换周期时图表靠左（帮助中心原文 "pin chart to the left when changing intervals"） | 有 | 设置 › 时间轴「换周期时图表靠左」（默认关；帮助页 2026-10-15 读到这句话，默认值与行为细节待核对）：换周期后图左端仍是原来的时刻，保持缩放；新周期的最早一根晚于这个时刻时先往前补历史 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 30 | Canvas → Background | 背景（纯色或渐变） | 部分 | 设置 › 样式「背景」纯色；没有渐变 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 31 | Canvas → Grid lines | 网格线（只竖 / 只横 / 横竖 / 无；颜色与透明度） | 有 | 设置 › 样式「网格」纵横 / 仅横 / 仅竖 / 无；设置 › 画布「网格颜色」「网格透明度」（0–100%，默认 4.5% 的白） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 32 | Canvas → Pane separators | 窗格分隔线（颜色与透明度） | 有 | 设置 › 画布「窗格分隔线颜色」「窗格分隔线透明度」（默认 8% 的白）；有副图时主图与副图之间才看得到 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
@@ -723,7 +723,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 59 | Events → Earnings | 财报标记（含财报数据、More financials 按钮、Earnings break line） | 等后端 | 要财报数据 | [#173] | https://www.tradingview.com/support/solutions/43000629790-earnings/ |
 | 60 | Events → News flow | 新闻标记（紫色闪电图标） | 等后端 | 要新闻 | [#173] | https://www.tradingview.com/support/solutions/43000728828-what-is-the-news-flow/ |
 | 61 | Events → News notifications | 新闻通知 | 等后端 | 要新闻 | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 62 | Events → Session breaks | 时段分隔线（日内图上的蓝色竖线；时间轴右键菜单也能开关） | 没有 | 有入口：设置 › 时间轴「时段分隔线」，没人读 | [#155] | https://www.tradingview.com/support/solutions/43000762935/ |
+| 62 | Events → Session breaks | 时段分隔线（日内图上的蓝色竖线；时间轴右键菜单也能开关） | 部分 | 设置 › 时间轴「时段分隔线」（默认关；帮助页 2026-10-15 没写默认值，待核对）：日内图上的蓝色竖线，主图和副图都画；在 #193 的交易所时区落地前按 UTC 日界，日线及以上不画；时间轴右键菜单里的开关还没做 | [#161] | https://www.tradingview.com/support/solutions/43000762935/ |
 | 63 | Template (chart settings) | 图表设置模板（保存并快速套用整套设置） | 有 | 工具条「模板」存整套图表设置、一键套用（kit/templates.ts） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 64 | Apply same settings to all charts | 设置应用到所有图（多图布局） | 没有 | 只有联动组内同步周期；没有把设置套到所有图 | [#161] | https://www.tradingview.com/support/solutions/43000762822-how-to-apply-the-same-settings-to-all-charts/ |
 
@@ -755,7 +755,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 22 | Price scale settings button | 价格轴齿轮（图表右下角） | 部分 | 工具条右侧「比例」菜单和设置齿轮；图上没有价格轴齿轮 | [#161] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 23 | Time zone selector | 时区选择（图表底部时钟；库：80+ 时区，支持夏令时和自定义时区） | 部分 | 设置里选本地 / UTC；图表底部没有时钟 | [#161] | https://www.tradingview.com/support/solutions/43000476526-is-there-a-way-to-change-chart-timezone-or-clock-time-at-the-bottom-of-the-chart/ |
 | 24 | Regular / extended session | 常规/延长时段（Settings → Symbol → Session） | 等后端 | 没有；差交易时段（同「Symbol → Session」；见 #193） | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 25 | Session breaks | 时段分隔线 | 没有 | 有入口：设置 › 时间轴「时段分隔线」，没人读 | [#155] | https://www.tradingview.com/support/solutions/43000762935/ |
+| 25 | Session breaks | 时段分隔线 | 部分 | 设置 › 时间轴「时段分隔线」（默认关；帮助页 2026-10-15 没写默认值，待核对）：日内图上的蓝色竖线，主图和副图都画；在 #193 的交易所时区落地前按 UTC 日界，日线及以上不画；时间轴右键菜单里的开关还没做 | [#161] | https://www.tradingview.com/support/solutions/43000762935/ |
 | 26 | Date range presets | 底部区间快捷键（例如 1D … All；切换时会同时改周期） | 有 | 图下方一排 1D 5D 1M 3M 6M YTD 1Y 5Y All，点了周期与范围一起变（RangeBar.tsx、go-to-date.ts）；区间 → 周期照按钮悬停提示的原文（2026-10-10 读自 tradingview.com：1D 1 分钟、5D 5 分钟、1M 30 分钟、3M 1 小时、6M 2 小时、YTD 与 1Y 日线、5Y 周线、All 月线） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 27 | Go to date | 跳转到日期（底部 Go to 按钮） | 有 | 工具条「转到日期」、图下方「转到」、Alt+G：日期 + 时刻，往前补历史，落到最近的一根并说明，十字线停在那根 | — | https://www.tradingview.com/blog/en/customizable-date-range-charts-26355/ |
 | 28 | Custom range | 自定义区间（Go to → Custom range：From / To） | 有 | 转到日期对话框的「自定义区间」页：起、止（日期 + 时刻），把可见范围设成这一段 | — | https://www.tradingview.com/blog/en/customizable-date-range-charts-26355/ |
@@ -903,7 +903,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 5 | Indicator settings → Precision / Scale override | 指标精度、指定价格轴（库里 Pin to scale 已核实） | 没有 | 指标设置只有参数，没有精度与价格轴选项 | [#170] | 未找到 |
 | 6 | Pivot Points Standard algorithms | 枢轴算法列表（Traditional、Fibonacci、Woodie、Classic、DM、Camarilla） | 没有 | 有入口：指标库「枢轴点」（pivots，CATALOG_ONLY） | [#170] | 未找到 |
 | 7 | Trend line stats options | 趋势线统计项（Price range、Percent change、Bars range、Date/time range、Distance、Angle，还有 Always show stats 等） | 没有 | 有入口：「趋势线」画不了 | [#170] | 未找到（帮助页抓取被拒） |
-| 8 | Status line additional toggles | 状态行其他开关（Bar change values、Volume、Indicator titles / arguments / values、Background 等） | 部分 | 「紧凑图例」只留涨跌、「成交量」管图例的量、「隐藏指标」收起指标行；没有逐项开关 | [#170] | 只有第三方博客 |
+| 8 | Status line additional toggles | 状态行其他开关（Bar change values、Volume、Indicator titles / arguments / values、Background 等） | 部分 | 设置 › 状态栏逐项开关：开高低收、柱的涨跌、比昨天收盘的涨跌、成交量、指标名 / 参数 / 值（「紧凑图例」并进了「开高低收」）；没有 Background 开关 | [#170] | 只有第三方博客 |
 | 9 | Fullscreen mode | 全屏（快捷键 Shift+F 是二手说法） | 部分 | 工作区格子能最大化；没有浏览器全屏、没有 Shift+F | [#170] | 未找到 |
 | 10 | Alt+R reset chart; Ctrl+Z / Ctrl+Y | 重置图表、撤销重做快捷键 | 部分 | Alt+R 重置视图有；Ctrl+Z / Ctrl+Y 没有 | [#170] | 未找到 |
 | 11 | Economic events on chart | 图上经济事件标记（只找到社区脚本） | 等后端 | 要经济日历 | [#170] | 未找到 |

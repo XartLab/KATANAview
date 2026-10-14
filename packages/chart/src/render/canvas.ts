@@ -77,3 +77,16 @@ export function strokeRow(
   ctx.stroke()
   ctx.setLineDash([])
 }
+
+/** 纵贯窗格的一条线（时段分隔线）：x 是窗格内 CSS 像素，线宽 1 个设备像素对齐到整像素，虚线 2 + 3（按 dpr 放大）。 */
+export function strokeColumn(ctx: Ctx, dpr: number, height: number, x: number, color: string, dashed = true) {
+  const column = Math.round(x * dpr) + 0.5
+  ctx.strokeStyle = color
+  ctx.lineWidth = 1
+  ctx.setLineDash(dashed ? [2 * dpr, 3 * dpr] : [])
+  ctx.beginPath()
+  ctx.moveTo(column, 0)
+  ctx.lineTo(column, height * dpr)
+  ctx.stroke()
+  ctx.setLineDash([])
+}

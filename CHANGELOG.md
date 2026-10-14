@@ -24,6 +24,16 @@ Nothing has been released yet. This entry describes what the application does to
   interval… and the settings' Source tab take their sizes too. Like the other trade-built bars they start over at
   each UTC day and cannot be replayed. ATR and percentage box sizes, Point & figure's one-step-back building and
   separate projection colours are not there yet.
+- **Status line, price axis and time axis settings filled in.** Chart settings gain a Status line page: the exchange
+  logo, the title (ticker, description, or both), open-high-low-close, the bar's change, the change against
+  yesterday's close (off by default), volume, and the indicator name, parameters and values can each be switched
+  on or off. The price axis can show the previous close as a dashed line and a labelled tag, and the last-price label
+  can show the price instead of the axis scale and carry the symbol name. The time axis can show the weekday, pick a
+  date format and use a 12-hour clock, which the crosshair, the data window and the axis ticks all follow. Session
+  breaks (off by default) now really draw when switched on, as blue vertical lines at each day boundary on intraday
+  charts, in the main pane and the indicator panes. "Pin chart to the left when changing the interval" keeps the left edge of the chart at the same
+  moment when you change the timeframe. Double-clicking a candle or the last-price line opens the chart settings.
+  Until exchange time zones arrive, "yesterday" and the session breaks are cut at UTC midnight.
 - **Chart right-click menu, rearranged like TradingView's.** Right-clicking the chart now follows TradingView's menu
   from top to bottom: reset chart view, copy price, add alert, buy and sell at the pointer price, lock vertical
   cursor, object tree, templates, remove indicators, settings. Four things ATAS has and TradingView does not are

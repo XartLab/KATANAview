@@ -49,7 +49,7 @@ import type {
 } from '../../src/panels/kit/types'
 import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
 import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '../../src/panels/kit/alerts'
-import { liveCharts } from '../../src/panels/chart/LiveChart'
+import { liveCharts } from '../../src/panels/chart/live-charts'
 import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites'
 import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
 import { loadDirectory, useDirectory } from '../../src/connections/data-sources'
