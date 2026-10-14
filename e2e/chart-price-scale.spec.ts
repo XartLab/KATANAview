@@ -1,3 +1,5 @@
+/// <reference lib="es2024.promise" />
+// 上面一行：读字时等一帧用 Promise.withResolvers（ES2024，只在 page.evaluate 里、浏览器中跑），仓库的 lib 是 ES2022。
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
 
@@ -28,61 +30,53 @@ async function openChart(page: Page, settings: Record<string, unknown> = {}, lay
 type Painted = { text: string; x: number; y: number }
 
 /**
- * 重画之后，读画在画布上的字：给 fillText 装个记录（装一次）；x、y 换成 CSS 像素，是平移到绘图区之后的坐标
+ * 重画一遍，读这一次渲染里画在画布上的字：给 fillText 装个记录（装一次）；x、y 换成 CSS 像素，是平移到绘图区之后的坐标
  * （绘图区右边之外是右价格轴，负数是左价格轴）。
  *
- * 只取最后一遍重画的字，并等到画面停下来再读：刻度淡入淡出（180ms）、价格轴缓动的时候图每一帧都重画，读三帧会读到不止一遍，
- * 几遍的字叠在一起，每遍只有一个的字（最高最低价的标注）叠成三个，就被当成一列价格轴（#245）。每一遍的字都带帧号，
- * 取帧号最大的一遍；连着两次读到的最后一遍一模一样（字、位置、透明度都不变）才算画面停了。
+ * 只取一次渲染：图在动时（负载高时动得更久）几帧里引擎会画好几次，最高最低价的标注每处一个字，重画三次就凑成三条，
+ * 被 columns 当成一列假价格轴（#245）。所以给引擎挂个可画层（也装一次）：引擎每画完一帧都问它 animating()，
+ * 在那里记下这一帧画完时记到了第几个字；只交回清空之后画完的第一帧。scrollBars(0) 让主层重画，所以这一帧刻度画全；
+ * 后面的帧可能只重画上层画布（顶层的可画层在动），没有刻度，不能取最后一帧。
  */
 function painted(page: Page): Promise<Painted[]> {
   return page.evaluate(async () => {
-    type Mark = Painted & { alpha: number; frame: number }
-    const host = window as unknown as { painted?: Mark[]; paintedFrame: number }
+    const host = window as unknown as { painted?: Painted[]; ends?: number[]; marked?: unknown }
+    const chart = window.panelHarness.chart()!
     if (!host.painted) {
-      host.painted = []
-      host.paintedFrame = 0
       const proto = CanvasRenderingContext2D.prototype
       const original = proto.fillText
       proto.fillText = function (text: string, x: number, y: number, maxWidth?: number) {
-        host.painted?.push({
-          text: String(text),
-          x: x / devicePixelRatio,
-          y: y / devicePixelRatio,
-          alpha: this.globalAlpha,
-          frame: host.paintedFrame,
-        })
+        host.painted?.push({ text: String(text), x: x / devicePixelRatio, y: y / devicePixelRatio })
         if (maxWidth === undefined) original.call(this, text, x, y)
         else original.call(this, text, x, y, maxWidth)
       }
     }
-    // 引擎的重画排在这里的回调前面（先预约的先跑），所以一帧里的重画读到的是当前帧号，帧号在回调之后才加。
-    const read = async () => {
-      const marks: Mark[] = (host.painted = [])
-      host.paintedFrame = 0
-      window.panelHarness.chart()!.scrollBars(0)
-      for (let i = 0; i < 3; i++) {
-        await new Promise((resolve) => requestAnimationFrame(resolve))
-        host.paintedFrame++
-      }
-      const last = Math.max(-1, ...marks.map((mark) => mark.frame))
-      return marks.filter((mark) => mark.frame === last)
+    if (host.marked !== chart) {
+      host.marked = chart
+      chart.attachPrimitive({
+        animating() {
+          if (host.marked === chart) host.ends?.push(host.painted?.length ?? 0)
+          return false
+        },
+      })
     }
+    host.painted = []
+    host.ends = []
+    chart.scrollBars(0)
     const deadline = performance.now() + 10_000
-    let before: string | null = null
-    for (;;) {
-      const marks = await read()
-      const key = JSON.stringify(marks.map((mark) => [mark.text, mark.x, mark.y, mark.alpha]))
-      if (key === before) return marks.map(({ text, x, y }) => ({ text, x, y }))
-      if (performance.now() > deadline) throw new Error('价格轴上的字 10 秒内没有停下来')
-      before = key
+    while (host.ends.length === 0) {
+      if (performance.now() > deadline) throw new Error('10 秒内引擎没画完一帧')
+      const { promise, resolve } = Promise.withResolvers<number>()
+      requestAnimationFrame(resolve)
+      await promise
     }
+    return host.painted.slice(0, host.ends[0])
   })
 }
 
 /**
  * 价格轴各列上的数字：数字样的字按 x 分组，至少三个（刻度）的一组就是一列价格轴，从左到右排；每组里是刻度与最新价标签的字。
- * （图上还有最高最低价的标注，每处只有一个，不成列。）
+ * （图上还有最高最低价的标注，每处只有一个，一次渲染里不成列。）
  */
 function columns(texts: readonly Painted[]) {
   const groups = new Map<number, string[]>()
@@ -93,7 +87,26 @@ function columns(texts: readonly Painted[]) {
     .sort(([a], [b]) => a - b)
     .map(([x, list]) => ({ x, texts: list }))
 }
-const axes = async (page: Page) => columns(await painted(page))
+
+/**
+ * 等刻度稳下来再读价格轴（照 bar-replay 的 settledPointOf）：刚开图、刚改设置时价格范围还在缓动、刻度在淡入淡出，
+ * 一帧一个样，列宽也会变，读到半路的那一帧不是最后的样子。一次次读单次渲染的各列，每列的 x 与字连续两次一样才交回。
+ */
+async function axes(page: Page) {
+  let last = columns(await painted(page))
+  await expect
+    .poll(
+      async () => {
+        const next = columns(await painted(page))
+        const same = JSON.stringify(next) === JSON.stringify(last)
+        last = next
+        return same
+      },
+      { timeout: 10_000 },
+    )
+    .toBe(true)
+  return last
+}
 
 /** 主图的几何：每根 K 线的宽、主图价格范围，以及「比例」（每像素的价格范围乘每根的宽）。 */
 const geometry = (page: Page) =>
@@ -114,7 +127,10 @@ const plot = (page: Page) =>
     return { left: box.left, top: box.top, width: box.width, height: box.height, axisLeft: chart.panes()[0].left }
   })
 
-/** 画在右价格轴那一列里的数字（x 在绘图区右边，不含时间轴那一行）：副价格轴在右边时，刻度与最新价标签画在这里。 */
+/**
+ * 画在右价格轴那一列里的数字（x 在绘图区右边，不含时间轴那一行）：副价格轴在右边时，刻度与最新价标签画在这里。
+ * 跟 axes 一样只读一次渲染（见 painted）。
+ */
 async function rightColumn(page: Page, box: { width: number; height: number; axisLeft: number }) {
   const right = box.width - box.axisLeft - 120
   return (await painted(page)).filter(
