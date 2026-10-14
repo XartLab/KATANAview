@@ -12,10 +12,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# 在哪跑由仓库变量 RUNS_ON 定：不设是 GitHub 的 ubuntu-latest；设成 ["self-hosted","linux","katana"] 就在 au-5090 的
+# 自托管 runner 上跑（装法见 docs/contributing/ci-runner.md）。仓库公开后切回 ubuntu-latest：自托管 runner 会执行 fork PR 的代码。
 jobs:
   gate:
     name: Structure, docs, unit tests, types, build
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -30,7 +32,7 @@ jobs:
 
   browser:
     name: Browser tests (chart and panels)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     # 截图基线在 Playwright 官方镜像里生成与比对：字体光栅化随系统库变，换台机器就会差几个百分点的像素。
     # 镜像版本跟 @playwright/test 的版本一致，升级时一起改（还有 update-screenshots.yml）。
     container:
@@ -44,6 +46,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:e2e
+      # 容器里以 root 跑，留下的文件自托管 runner 删不掉，下次 checkout 会失败；放开权限让宿主清理。
+      - if: always()
+        run: chmod -R a+rwX "$GITHUB_WORKSPACE"
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
