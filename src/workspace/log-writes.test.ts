@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createAgentApi } from '../agent/bridge'
+import { connectTestAgent } from '../agent/test-agent'
 import { loadDirectory } from '../connections/data-sources'
 import { createAliceClient } from '../connections/alice'
 import { DATA_SOURCES } from '../connections/sources'
@@ -68,7 +68,7 @@ describe('日志：数据源与 Agent 连接', () => {
 describe('日志：告警', () => {
   it('触发记信息、到期记警告；不在生效的不记', () => {
     const controller = createConsoleController(memory())
-    const api = createAgentApi(controller)
+    const api = connectTestAgent(controller)
     const made = (price: number) => {
       const result = api.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price })
       return result.ok ? result.id! : ''
@@ -115,19 +115,22 @@ describe('日志：工作区', () => {
 describe('日志：Agent 动作', () => {
   it('window.katana 的每个动作写进日志，来源 agent；被拒的记警告；history 读回的是原来的结构', () => {
     const controller = createConsoleController(memory())
-    const api = createAgentApi(controller)
-    const added = api.addPanel('chart')
+    const api = connectTestAgent(controller)
+    log.clear()
+    const added = api.addPanel('chart') as { ok: true; widgetId: string }
     api.exec(added.widgetId!, { type: 'tool', id: 'screenshot', hidden: true })
     api.exec(added.widgetId!, { type: 'tool', id: 'symbol', hidden: true })
     api.watchlist({ type: 'delete', list: 'nope' })
     api.alert({ type: 'resume', id: 'nope' })
     expect(lines()).toEqual([
-      ['info', 'agent', `Agent 面板 ${added.widgetId} tool：成功`],
-      ['warn', 'agent', `Agent 面板 ${added.widgetId} tool：被拒：品种 不能隐藏`],
-      ['warn', 'agent', 'Agent 自选列表 delete：被拒：列表不存在'],
-      ['warn', 'agent', 'Agent 价格告警 resume：被拒：告警不存在'],
+      ['info', 'agent', 'Agent test 新面板 addPanel：成功'],
+      ['info', 'agent', `Agent test 面板 ${added.widgetId} tool：成功`],
+      ['warn', 'agent', `Agent test 面板 ${added.widgetId} tool：被拒：品种 不能隐藏`],
+      ['warn', 'agent', 'Agent test 自选列表 delete：被拒：列表不存在'],
+      ['warn', 'agent', 'Agent test 价格告警 resume：被拒：告警不存在'],
     ])
     expect(api.history().map((entry) => [entry.action.type, entry.result.ok])).toEqual([
+      ['addPanel', true],
       ['tool', true],
       ['tool', false],
       ['delete', false],
@@ -137,9 +140,9 @@ describe('日志：Agent 动作', () => {
 
   it('另一个接口之前写的 Agent 记录不进 history', () => {
     const controller = createConsoleController(memory())
-    const older = createAgentApi(controller)
+    const older = connectTestAgent(controller)
     older.watchlist({ type: 'delete', list: 'nope' })
-    const newer = createAgentApi(controller)
+    const newer = connectTestAgent(controller)
     expect(newer.history()).toEqual([])
     newer.watchlist({ type: 'delete', list: 'nope' })
     expect(newer.history()).toHaveLength(1)

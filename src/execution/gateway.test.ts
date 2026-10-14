@@ -529,7 +529,7 @@ describe('全局交易锁', () => {
     gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '2' }, 'ui')
     fake.feed(PERP, [rawPrint(t(10), 100, 9)])
     const resting = gateway.place(limit(account, 'sell', '1', '130'), 'ui')
-    const pending = gateway.submitPending(limit(account, 'buy', '1', '90'), '理由')
+    const pending = gateway.submitPending(limit(account, 'buy', '1', '90'), '理由', 'script:t')
     expect(pending.ok).toBe(true)
     const before = { orders: orders(ledger).length, trades: trades(ledger).length }
 
@@ -543,7 +543,7 @@ describe('全局交易锁', () => {
     expect(gateway.reverse(account, PERP, 'ui')).toMatchObject(locked)
     expect(gateway.cancelAll(account, undefined, 'ui')).toMatchObject(locked)
     expect(gateway.acceptPending(pending.ok ? pending.id! : '')).toMatchObject(locked)
-    expect(gateway.submitPending(limit(account, 'buy', '1', '90'), '')).toMatchObject(locked)
+    expect(gateway.submitPending(limit(account, 'buy', '1', '90'), '', 'script:t')).toMatchObject(locked)
     expect({ orders: orders(ledger).length, trades: trades(ledger).length }).toEqual(before)
     expect(gateway.store.state.pending[0].state).toBe('pending')
 
@@ -670,7 +670,7 @@ describe('Agent 的待确认订单', () => {
     expect(gateway.cancel('x', 'agent' as never)).toMatchObject({ ok: false, code: 'actor' })
     expect(gateway.close(account, PERP, 'agent' as never)).toMatchObject({ ok: false, code: 'actor' })
 
-    const submitted = gateway.submitPending(limit(account, 'buy', '1', '100'), '回踩买入')
+    const submitted = gateway.submitPending(limit(account, 'buy', '1', '100'), '回踩买入', 'script:t')
     expect(submitted).toMatchObject({ ok: true })
     expect(orders(ledger)).toHaveLength(0)
     expect(gateway.store.state.pending).toMatchObject([{ state: 'pending', note: '回踩买入' }])
@@ -685,11 +685,14 @@ describe('Agent 的待确认订单', () => {
 
   it('提交时就校验：不合法的请求当场被拒；人拒绝的不下单；接受时账户出了问题（回放结束）会被拒并记下原因', async () => {
     const { ledger, gateway, fake, account } = await withAccount()
-    expect(gateway.submitPending(limit(account, 'buy', '0', '100'), '')).toMatchObject({ ok: false, code: 'invalid' })
+    expect(gateway.submitPending(limit(account, 'buy', '0', '100'), '', 'script:t')).toMatchObject({
+      ok: false,
+      code: 'invalid',
+    })
     expect(gateway.store.state.pending).toHaveLength(0)
 
-    const a = gateway.submitPending(limit(account, 'buy', '1', '100'), '')
-    const b = gateway.submitPending(limit(account, 'buy', '1', '101'), '')
+    const a = gateway.submitPending(limit(account, 'buy', '1', '100'), '', 'script:t')
+    const b = gateway.submitPending(limit(account, 'buy', '1', '101'), '', 'script:t')
     expect(gateway.rejectPending(a.ok ? a.id! : '')).toMatchObject({ ok: true })
     fake.stop()
     expect(gateway.acceptPending(b.ok ? b.id! : '')).toMatchObject({ ok: false, code: 'ended' })

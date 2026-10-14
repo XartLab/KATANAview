@@ -153,13 +153,13 @@ export function createLedger(deps: LedgerDeps) {
     return (request) => commit(request, `adapter:${name}`)
   }
 
-  function action(request: LedgerAction, origin: Origin): LedgerResult {
+  function action(request: LedgerAction, origin: Origin, agent?: string): LedgerResult {
     if (origin.startsWith('adapter:'))
       return { ok: false, message: '适配器的记录只能经 claimAdapter 拿到的写入口写（决策记录 0016）' }
-    return commit(request, origin)
+    return commit(request, origin, agent)
   }
 
-  function commit(request: LedgerAction, origin: Origin): LedgerResult {
+  function commit(request: LedgerAction, origin: Origin, agent?: string): LedgerResult {
     const status = store.state.status
     if (status === 'loading') return { ok: false, message: '台账还在加载，稍后再试' }
     if (status === 'locked')
@@ -167,7 +167,7 @@ export function createLedger(deps: LedgerDeps) {
         ok: false,
         message: `台账是旧格式（${store.state.formatFound ?? '?'}），只读；请先用旧版导出，再重置后导入`,
       }
-    const { changes, result } = applyLedgerAction(data, request, { origin, now: now(), newId })
+    const { changes, result } = applyLedgerAction(data, request, { origin, now: now(), newId, agent })
     const empty = !Object.values(changes).some((list) => list && list.length > 0)
     if (!result.ok || empty) return result
     applyChanges(data, changes)

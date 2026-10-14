@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { createAgentApi } from '../agent/bridge'
-import type { TradeInput } from '../ledger/actions'
+import { connectTestAgent } from '../agent/test-agent'
+import type { LedgerResult, TradeInput } from '../ledger/actions'
 import { createLedger } from '../ledger/ledger-store'
 import { createMemoryPort } from '../ledger/port'
 import { BTC_PERP, T0, trade } from '../ledger/test-data'
@@ -21,7 +21,7 @@ async function setup() {
   })
   await ledger.ready
   const controller = createConsoleController(storage(), ledger)
-  return { controller, api: createAgentApi(controller) }
+  return { controller, api: connectTestAgent(controller) }
 }
 
 describe('台账：控制器与 Agent 接口', () => {
@@ -33,7 +33,7 @@ describe('台账：控制器与 Agent 接口', () => {
     controller.ledgerAction({ type: 'instrument.upsert', spec: BTC_PERP })
 
     const rows = [trade(1, 'buy', '1', '100'), trade(2, 'sell', '1', '110')] as TradeInput[]
-    const added = api.ledger.action({ type: 'trade.add', account: id, trades: rows })
+    const added = api.ledger.action({ type: 'trade.add', account: id, trades: rows }) as LedgerResult
     expect(added).toMatchObject({ ok: true, added: 2, message: expect.stringContaining('待确认') })
     // Agent 读得到待确认的，也读得到账户；已生效的统计里还没有
     expect(api.ledger.read({ kind: 'accounts' })).toHaveLength(1)

@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { usePanelHost } from '../kit/host'
-import type { PanelContext } from '../kit/types'
 import { FormMessage } from './FormMessage'
 import {
   SIDE_NAMES,
@@ -16,12 +15,12 @@ import {
 import { useLedgerRead } from './use-ledger'
 
 // 待确认批次：Agent 补录的成交先在这里，逐批接受或拒绝；接受后才进持仓与统计，拒绝就去掉（决策记录 0014，#236 决定 3）。
-// Agent 不能自己接受（它调 batch.accept 会被拒），所以接受只能在这里点。
+// Agent 不能自己接受（它调 batch.accept 会被拒），所以接受只能在这里点。面板里的「查看…」和顶栏「待确认」里的补录卡片都打开它。
 
 /** 一批里最多列出几行，其余写「还有 N 笔」：批可以很大，对话框只让人看个大概再决定。 */
 const SHOWN = 12
 
-export function PendingDialog({ open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
+export function PendingDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <ConsoleDialog
       open={open}

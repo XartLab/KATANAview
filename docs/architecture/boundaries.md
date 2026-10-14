@@ -14,12 +14,13 @@
 | `app-ledger-below-analysis` | `ledger/`（交易台账：记录格式、存储、配对盈亏、CSV，决策记录 0014）只依赖 `connections/`、最底层的 `logging/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。 |
 | `app-execution-below-analysis` | `execution/`（Execution Gateway、交易锁、回放撮合，决策记录 0016）只依赖 `ledger/`、`connections/`、最底层的 `logging/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。 |
 | `execution-venues-only-via-gateway` | 执行场所（`execution/replay-venue.ts`）只有 `execution/gateway.ts` 引入；别处要下单只能走 Gateway。 |
-| `no-test-data-in-product` | 台账的样本成交 `src/ledger/test-data.ts` 与假回放端口 `src/execution/test-port.ts` 只给测试引入；产品代码不许引。 |
+| `no-test-data-in-product` | 台账的样本成交 `src/ledger/test-data.ts`、假回放端口 `src/execution/test-port.ts` 与测试用的 Agent 连接 `src/agent/test-agent.ts` 只给测试引入；产品代码不许引。 |
 | `app-analysis-below-panels` | `analysis/`（分析组件的目录、平台函数与渲染）只依赖 `ui/`、`styles/`、`connections/` 与包；不知道面板、工作区、Agent、外壳。 |
 | `app-panels-below-workspace` | 面板不依赖工作区、Agent、外壳与入口的实现。 |
 | `app-kit-below-panels` | `panels/kit/` 不依赖具体面板（只能用 `panels/catalog.ts`）。 |
 | `app-workspace-below-shell` | 工作区不依赖 Agent、外壳与入口。 |
 | `app-agent-below-shell` | Agent 接口不依赖外壳与入口。 |
+| `agent-entry-only-main` | `agent/`（`window.katana` 的唯一关口：操作表、权限判定、句柄，决策记录 0018）只有入口 `main.tsx` 能引入；界面、工作区、外壳都不引入它。 |
 | `app-shell-below-entry` | 外壳不依赖路由与入口。 |
 | `chart-standalone` / `market-not-app` / `market-chart-types-only` | 包之间只许 应用 → 市场包 → 图表包，市场包只用图表包的类型。 |
 | `app-uses-package-entry` / `package-uses-package-entry` | 包外只从包的出口引入。 |
@@ -37,6 +38,8 @@
 - **下单只走唯一的 Execution Gateway 与全局交易锁**（`controller.execution`，决策记录 0016）。面板不得直连券商或 mock broker；fixture、模拟、回放、实盘账户不得混为一个模式。
   回放、实盘账户的委托与成交只有 Gateway 经台账的适配器写入口写得了（`single-entrance.test.ts` 与运行期检查守着）；台账的手工录入与导入记的是已经发生的事，不是下单，不经 Gateway、不受交易锁约束，只能写手工和导入账户。
   每个账户绑一个场所，现在只有回放；来源与场所对不上就拒。Agent 只能提交待确认的订单，人接受后才进 Gateway。
+- **Agent 对应用的每一次读写都经 `agent/gate.ts` 的 `guard`**（决策记录 0018）：句柄由 `agent/ops.ts` 的操作表生成，每个调用声明资源，权限每次调用现读；
+  `window.katana` 上只有 `version` 和 `connect`；权限只经界面（`controller.setAgentGrant`）改，Agent 一侧没有这个入口（`agent/single-gate.test.ts` 守着）。订单和台账补录没有「允许」档。
 - **模型 / Agent 输出只能作为带来源的建议**，人工接受后才生效。
 - **分析组件只描述界面，显示的数只来自目录里的平台函数**；组件里没有下单动作，不执行 Agent 写的代码（决策记录 0011）。
 - **不提交 TradingView 受许可限制的 vendor bundle。**

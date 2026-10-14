@@ -1,9 +1,12 @@
 import { expect, type Page } from '@playwright/test'
+import type { ConnectedAgent } from '../src/agent/bridge'
 import type { PanelHarness } from './harness/panel'
 
 declare global {
   interface Window {
     panelHarness: PanelHarness
+    /** 测试里扮演 Agent 的句柄（每项资源开到最宽），测试台建的。 */
+    agent?: ConnectedAgent
   }
 }
 
@@ -25,6 +28,8 @@ type Open = {
   toolbar?: boolean
   /** 面板请求打开品种搜索时真的挂出品种搜索对话框（默认只记下请求）。 */
   search?: boolean
+  /** 面板请求打开设置时真的挂出设置对话框（默认什么也不做）。 */
+  settingsDialog?: boolean
   time?: number
   group?: string
   watchlists?: unknown
@@ -51,6 +56,7 @@ export async function openPanel(
     height,
     toolbar,
     search,
+    settingsDialog,
     time = FIXED_TIME,
     group,
     watchlists,
@@ -70,6 +76,7 @@ export async function openPanel(
   if (height) params.set('height', String(height))
   if (toolbar) params.set('toolbar', 'on')
   if (search) params.set('search', 'on')
+  if (settingsDialog) params.set('settingsDialog', 'on')
   if (group) params.set('group', group)
   if (peer) params.set('peer', JSON.stringify(peer))
   if (sync) params.set('sync', JSON.stringify(sync))

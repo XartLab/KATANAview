@@ -1,0 +1,402 @@
+import type { Resource } from '../connections/agent-permissions'
+import type { DeniedFields } from '../connections/agent-denials'
+import type { GatewayResult, OrderRequest } from '../execution'
+import type { LedgerAction, LedgerResult } from '../ledger/actions'
+import type { LedgerQuery } from '../ledger/ledger-store'
+import { log } from '../logging/log'
+import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
+import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
+import type { AlertAction } from '../panels/kit/alerts'
+import type { SymbolFavoriteAction } from '../panels/kit/symbol-favorites'
+import { emptyBook, templateDirty } from '../panels/kit/templates'
+import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
+import type { WatchlistAction } from '../panels/kit/watchlists'
+import { isBuilt, panelName, specFor } from '../panels/registry'
+import { findWidget } from '../workspace/model'
+import type { ConsoleController } from '../workspace/store'
+
+// window.katana 的全部调用都在这张表里（决策记录 0018）：每个调用声明它属于哪项资源、是读还是写、改的是哪个工作区，
+// 以及真正执行的 run。句柄（bridge.ts）由这张表生成，每次调用经 gate.ts 的 guard 判权限；没有别的路。
+// 读到的和人看到的是同一份状态，改动走界面用的同一个入口（面板走 panelAction，自选列表走 watchlistAction，品种收藏走
+// symbolFavoriteAction，价格告警走 alertAction，台账走 ledgerAction，下单走 Gateway 的待确认订单）。
+// 控制器的写入口只在这个文件的 run 里出现，只有 gate.ts 调 run（结构测试 single-gate.test.ts 钉死）。
+
+/** 每次 Agent 改动（和被拒、被排队）留一条日志（来源 agent，进日志面板，#235），history() 读回自己的那些。 */
+export type AgentLogTarget =
+  | { widgetId: string; action: PanelAction }
+  | { addPanel: true; action: { type: string } }
+  | { watchlists: true; action: WatchlistAction }
+  | { symbolFavorites: true; action: SymbolFavoriteAction }
+  | { alerts: true; action: AlertAction }
+  | { ledger: true; action: { type: string } }
+  | { execution: true; action: { type: string } }
+  /** 被拒（权限不够、超出范围）。 */
+  | ({ denied: true; op: string; action: { type: string } } & DeniedFields)
+  /** 进了待确认（权限是「先问」）。 */
+  | { queued: true; op: string; id: string; action: { type: string } }
+
+export type AgentLogEntry = {
+  at: string
+  source: 'agent'
+  /** 授权键 kind:name。 */
+  agent: string
+  session?: string
+  /** 人接受待确认以后才执行的。 */
+  approved?: true
+  result: ActionResult
+} & AgentLogTarget
+
+/** 日志里一行的说法：谁、动作类型、对象、结果。改成功是信息，被拒是警告。 */
+export function describeEntry(entry: AgentLogEntry, name: string): string {
+  if ('denied' in entry) return `Agent ${name} 被拒 ${entry.op}：${entry.result.ok ? '' : entry.result.message}`
+  if ('queued' in entry) return `Agent ${name} 提交待确认 ${entry.op}（${entry.id}）`
+  const target =
+    'widgetId' in entry
+      ? `面板 ${entry.widgetId}`
+      : 'addPanel' in entry
+        ? '新面板'
+        : 'watchlists' in entry
+          ? '自选列表'
+          : 'symbolFavorites' in entry
+            ? '品种收藏'
+            : 'ledger' in entry
+              ? '交易台账'
+              : 'execution' in entry
+                ? '交易'
+                : '价格告警'
+  const outcome = entry.result.ok ? '成功' : `被拒：${entry.result.message}`
+  return `Agent ${name} ${target} ${entry.action.type}${entry.approved ? '（人已确认）' : ''}：${outcome}`
+}
+
+export type OpContext = {
+  controller: ConsoleController
+  /** 授权键。 */
+  agent: string
+  /** 这个工作区在这个 Agent 的范围里吗（读界面状态时只给范围内的）。 */
+  visible: (workspaceId: string) => boolean
+  /** 这个句柄建好时日志的最后一条编号：history() 只读这之后的（日志是整个页面共用的一份）。 */
+  since: number
+}
+
+/** 读：同步返回数据，只有允许 / 拒绝；拒绝时抛 AgentDenied。 */
+export type ReadSpec<A extends unknown[], R> = {
+  kind: 'read'
+  resource: Resource
+  run: (ctx: OpContext, ...args: A) => R
+}
+
+/** 只和这个 Agent 自己有关的读（自己的记录、自己的待确认、自己的权限）：不归任何资源，永远允许。 */
+export type OwnSpec<A extends unknown[], R> = {
+  kind: 'own'
+  run: (ctx: OpContext, ...args: A) => R
+}
+
+/** 目标工作区与是否跨工作区，给范围判定用。 */
+export type WriteTarget = { workspaces?: string[]; crossWorkspace?: boolean }
+
+export type WriteSpec<A extends unknown[], R> = {
+  kind: 'write'
+  resource: Resource
+  /** 这次调用碰到的工作区。 */
+  target?: (controller: ConsoleController, ...args: A) => WriteTarget
+  /**
+   * 权限是「先问」时：返回一句话（和完整输入）就进通用待确认队列，等人接受才执行；返回 null 就直接执行
+   * （订单、台账补录自己有待确认：Gateway 的待确认订单、待确认批次）。
+   */
+  queue?: (controller: ConsoleController, ...args: A) => { summary: string; note?: string } | null
+  /** 日志里这条动作的样子。 */
+  entry: (...args: A) => Exclude<AgentLogTarget, { denied: true } | { queued: true }>
+  run: (ctx: OpContext, ...args: A) => R
+}
+
+export type Spec = ReadSpec<never[], unknown> | OwnSpec<never[], unknown> | WriteSpec<never[], unknown>
+export type SpecTree = { [name: string]: Spec | SpecTree }
+
+const read = <A extends unknown[], R>(resource: Resource, run: ReadSpec<A, R>['run']): ReadSpec<A, R> => ({
+  kind: 'read',
+  resource,
+  run,
+})
+const own = <A extends unknown[], R>(run: OwnSpec<A, R>['run']): OwnSpec<A, R> => ({ kind: 'own', run })
+const write = <A extends unknown[], R>(spec: Omit<WriteSpec<A, R>, 'kind'>): WriteSpec<A, R> => ({
+  kind: 'write',
+  ...spec,
+})
+
+function describeWidget(controller: ConsoleController, widget: PanelInstance) {
+  const spec = specFor(widget.kind)
+  const book = controller.store.state.templates[widget.kind] ?? emptyBook()
+  const tools = orderedTools(spec.tools ?? [], widget.config.toolbar)
+  return {
+    id: widget.id,
+    kind: widget.kind,
+    name: panelName(widget.kind),
+    title: widget.title ?? null,
+    built: isBuilt(widget.kind),
+    status: isBuilt(widget.kind) ? (spec.status?.(widget) ?? 'disconnected') : 'unbuilt',
+    symbol: widget.symbol,
+    group: widget.group,
+    settings: resolveSettings(spec, widget.config.settings),
+    overrides: widget.config.settings,
+    columns: resolveColumns(spec.columns, widget.config.columns),
+    toolbar: {
+      visible: tools.filter((entry) => !entry.hidden).map((entry) => entry.tool.id),
+      hidden: tools.filter((entry) => entry.hidden).map((entry) => entry.tool.id),
+    },
+    layers: widget.config.layers.map((layer) => ({ ...layer, name: spec.layerName?.(layer) ?? layer.ref })),
+    template: widget.config.template,
+    templateDirty: templateDirty(spec, book, widget.config),
+  }
+}
+
+const flattenCatalog = (
+  entries: readonly CatalogEntry[],
+  path: string[] = [],
+): { kind: string; name: string; path: string[]; built: boolean }[] =>
+  entries.flatMap((entry) =>
+    entry.type === 'item'
+      ? [{ kind: entry.item.kind, name: entry.item.name, path, built: isBuilt(entry.item.kind) }]
+      : entry.type === 'group'
+        ? flattenCatalog(entry.entries, [...path, entry.name])
+        : [],
+  )
+
+const workspaceName = (controller: ConsoleController, id: string) =>
+  controller.store.state.workspace.workspaces.find((item) => item.id === id)?.name ?? id
+
+/** 一个面板动作的一句话，给「待确认」的卡片标题。 */
+function panelActionText(action: PanelAction): string {
+  switch (action.type) {
+    case 'set':
+      return `设置 ${action.key} = ${JSON.stringify(action.value)}`
+    case 'symbol':
+      return `换品种为 ${action.symbol ?? '（无）'}`
+    case 'group':
+      return `联动组改为 ${action.group ?? '（无）'}`
+    case 'addLayer':
+      return `加图层 ${action.ref}`
+    case 'layer':
+      return action.remove ? `删图层 ${action.id}` : `改图层 ${action.id}`
+    case 'template':
+      return `模板 ${action.op}${action.name ? ` ${action.name}` : ''}`
+    case 'tool':
+      return `${action.hidden ? '隐藏' : '显示'}工具 ${action.id}`
+    case 'column':
+      return `改列 ${action.id}`
+    case 'rename':
+      return `改名为 ${action.title}`
+    default:
+      return action.type
+  }
+}
+
+/** 模板簿是整类面板共用的：这些操作改的不只是这一个面板（rename、delete 还会动所有工作区里同类面板的引用）。 */
+const SHARED_TEMPLATE_OPS = new Set(['save', 'add', 'delete', 'rename', 'default', 'import'])
+const isSharedTemplateAction = (action: PanelAction) => action.type === 'template' && SHARED_TEMPLATE_OPS.has(action.op)
+
+/** 开账户、改名、加品种、写备注：Agent 直接生效、不进批次的几种台账动作。权限是「先问」时它们也要人确认。 */
+export const LEDGER_DIRECT_ACTIONS = new Set([
+  'account.create',
+  'account.update',
+  'instrument.upsert',
+  'trade.annotate',
+])
+
+const ledgerSummary = (action: LedgerAction): string => {
+  switch (action.type) {
+    case 'account.create':
+      return `开账户「${action.name}」（${action.currency}）`
+    case 'account.update':
+      return `改账户 ${action.account}${action.patch?.name ? `：名字改为「${action.patch.name}」` : ''}`
+    case 'instrument.upsert':
+      return `加品种规格 ${JSON.stringify((action.spec as { ref?: unknown })?.ref ?? '')}`
+    case 'trade.annotate':
+      return `给成交 ${action.id} 写备注`
+    default:
+      return action.type
+  }
+}
+
+export const OPS = {
+  /** 全部工作区、格子与面板（含完整设置、列、工具条、模板状态）。范围外的工作区整个不出现。 */
+  describe: read('state', ({ controller, visible }) => {
+    const state = controller.store.state.workspace
+    const active = visible(state.activeWorkspaceId) ? state.activeWorkspaceId : null
+    return {
+      activeWorkspaceId: active,
+      workspaces: state.workspaces
+        .filter((workspace) => visible(workspace.id))
+        .map((workspace) => ({
+          id: workspace.id,
+          name: workspace.name,
+          market: workspace.market,
+          sync: workspace.sync,
+          focusedPaneId: workspace.layout.focusedPaneId,
+          panes: workspace.layout.panes.map((pane) => ({
+            id: pane.id,
+            activeWidgetId: pane.widgets[pane.activeWidgetIndex]?.id ?? null,
+            widgets: pane.widgets.map((widget) => describeWidget(controller, widget)),
+          })),
+        })),
+    }
+  }),
+  /** 新小部件目录（按市场裁剪后），path 是菜单路径。 */
+  catalog: read('state', (_ctx, market: MarketScope = 'all') => flattenCatalog(catalogFor(market))),
+  /** 某类面板可改的东西：设置字段、列、工具条。 */
+  schema: read('state', (_ctx, kind: string) => {
+    if (!isPanelKind(kind)) return null
+    const spec = specFor(kind)
+    return {
+      kind,
+      built: isBuilt(kind),
+      tabs: spec.tabs,
+      fields: spec.fields,
+      columns: spec.columns ?? [],
+      tools: (spec.tools ?? []).map((tool) => ({
+        id: tool.id,
+        label: tool.label,
+        side: tool.side,
+        keep: tool.keep ?? false,
+      })),
+    }
+  }),
+  widget: read('state', ({ controller, visible }, widgetId: string) => {
+    const found = findWidget(controller.store.state.workspace, widgetId)
+    return found && visible(found.workspace.id) ? describeWidget(controller, found.widget) : null
+  }),
+  /** 自选列表（跟账户走，所有工作区共用一份）。 */
+  watchlists: read('state', ({ controller }) => structuredClone(controller.store.state.prefs.watchlists)),
+  /** 收藏的资产（跟账户走，所有工作区共用一份）：资产代码，如 BTC。 */
+  symbolFavorites: read('state', ({ controller }) => [...controller.store.state.prefs.symbolFavorites]),
+  /** 价格告警（跟账户走）与触发记录。 */
+  alerts: read('state', ({ controller }) => structuredClone(controller.store.state.prefs.alerts)),
+
+  /** 这个 Agent 自己的操作记录（含被拒的、进待确认的）；日志面板里看得到所有 Agent 的。 */
+  history: own(({ agent, since }) =>
+    log
+      .entries()
+      .filter(
+        (entry) =>
+          entry.id > since && entry.source === 'agent' && (entry.data as AgentLogEntry | undefined)?.agent === agent,
+      )
+      // 来源是 agent 的记录都是 gate.ts 写的，data 就是那条 AgentLogEntry。
+      .map((entry) => entry.data as AgentLogEntry),
+  ),
+  /** 这个 Agent 自己的待确认（动作、订单、台账补录三种读成一个形状），含最近处理过的结果。 */
+  pending: own(({ controller, agent }) =>
+    structuredClone(controller.pendingItems().filter((item) => item.agent === agent)),
+  ),
+  /** 这个 Agent 现在有哪些权限：被拒了好知道缺哪项。 */
+  permissions: own(({ controller, agent }) => {
+    const grant = controller.agentGrant(agent)
+    return grant ? structuredClone({ levels: grant.levels, scope: grant.scope }) : null
+  }),
+
+  /** 在工作区的格子里加一个面板。不写工作区就是当前工作区；它不在范围里就拒绝，不悄悄改去别处。 */
+  addPanel: write<
+    [kind: string, target?: { workspaceId?: string; paneId?: string }],
+    ActionResult & { widgetId?: string }
+  >({
+    resource: 'panels',
+    target: (controller, _kind, target = {}) => ({
+      workspaces: [target.workspaceId ?? controller.activeWorkspace().id],
+    }),
+    queue: (controller, kind, target = {}) => ({
+      summary: `在工作区「${workspaceName(controller, target.workspaceId ?? controller.activeWorkspace().id)}」加一个 ${kind}`,
+    }),
+    entry: () => ({ addPanel: true, action: { type: 'addPanel' } }),
+    run: ({ controller }, kind, target = {}) => {
+      const workspace = target.workspaceId
+        ? controller.store.state.workspace.workspaces.find((item) => item.id === target.workspaceId)
+        : controller.activeWorkspace()
+      if (!workspace) return { ok: false, message: '工作区不存在' }
+      if (!isPanelKind(kind))
+        // PanelKind 就是 string，否定分支里 kind 被收窄成 never，这里按原样写出来。
+        return {
+          ok: false,
+          message: `没有面板 ${kind as string}；可用：${CATALOG_ITEMS.map((item) => item.kind).join(', ')}`,
+        }
+      const widgetId = controller.addWidget(workspace.id, target.paneId ?? workspace.layout.focusedPaneId, kind)
+      return widgetId ? { ok: true, widgetId } : { ok: false, message: '格子不存在或已满' }
+    },
+  }),
+  exec: write<[widgetId: string, action: PanelAction], ActionResult>({
+    resource: 'panels',
+    target: (controller, widgetId, action) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      return { workspaces: found ? [found.workspace.id] : [], crossWorkspace: isSharedTemplateAction(action) }
+    },
+    queue: (controller, widgetId, action) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      const where = found ? `${panelName(found.widget.kind)}（${found.workspace.name}）` : `面板 ${widgetId}`
+      return { summary: `${where}：${panelActionText(action)}` }
+    },
+    entry: (widgetId, action) => ({ widgetId, action }),
+    run: ({ controller }, widgetId, action) => controller.panelAction(widgetId, action),
+  }),
+  /** 改自选列表：新建、改名、复制、清空、删除、加减品种、挪到别的列表、排序；新建与复制的结果带新列表的 id。 */
+  watchlist: write<[action: WatchlistAction], ActionResult>({
+    resource: 'watch',
+    queue: (_controller, action) => ({ summary: `自选列表：${action.type}` }),
+    entry: (action) => ({ watchlists: true, action }),
+    run: ({ controller }, action) => controller.watchlistAction(action),
+  }),
+  /** 改品种收藏：`toggle`、`set`（带 on）、`clear`；最多 200 个。 */
+  symbolFavorite: write<[action: SymbolFavoriteAction], ActionResult>({
+    resource: 'watch',
+    queue: (_controller, action) => ({ summary: `品种收藏：${action.type}` }),
+    entry: (action) => ({ symbolFavorites: true, action }),
+    run: ({ controller }, action) => controller.symbolFavoriteAction(action),
+  }),
+  /** 改价格告警：新建、编辑、停止、恢复、删除、清空记录；新建的结果带新告警的 id。判断只在页面开着时做。 */
+  alert: write<[action: AlertAction], ActionResult>({
+    resource: 'watch',
+    queue: (_controller, action) => ({ summary: `价格告警：${action.type}` }),
+    entry: (action) => ({ alerts: true, action }),
+    run: ({ controller }, action) => controller.alertAction(action),
+  }),
+
+  /**
+   * 交易台账（决策记录 0014）：读和界面看到的是同一份；写走 controller.ledgerAction，Agent 的补录进待确认批次，
+   * 人工接受后才进持仓与统计。导入的整批成交不记进操作日志，只记动作类型与结果。
+   */
+  ledger: {
+    status: read('tradeRead', ({ controller }) => {
+      const { status, version, formatFound, exported } = controller.ledger.store.state
+      return { status, version, formatFound, exported }
+    }),
+    /** 整库导出成带版本的 JSON 文本。台账因格式对不上锁住时也能导。导入与重置不在这里：只给人（界面）。 */
+    export: read('tradeRead', ({ controller }) => controller.ledger.exportAll()),
+    read: read('tradeRead', ({ controller }, query: LedgerQuery) => controller.ledger.query(query)),
+    action: write<[action: LedgerAction], LedgerResult>({
+      resource: 'ledgerWrite',
+      // 成交、委托、资金流水的补录自己进待确认批次；开账户、加品种、写备注是 Agent 直接生效的，「先问」档下改走通用待确认。
+      queue: (_controller, action) =>
+        LEDGER_DIRECT_ACTIONS.has(String(action?.type)) ? { summary: ledgerSummary(action) } : null,
+      entry: (action) => ({ ledger: true, action: { type: String(action?.type) } }),
+      run: ({ controller, agent }, action) => controller.ledgerAction(action, 'agent', agent),
+    }),
+  },
+  /**
+   * 交易（Execution Gateway，决策记录 0006、0016）：Agent 能读订单、持仓、交易锁的状态，能提交**待确认**的订单；
+   * 下单要人接受（界面上「待确认」）才进 Gateway。Agent 不能直接下单、改单、撤单，也不能开关交易锁。
+   */
+  execution: {
+    status: read('tradeRead', ({ controller }) => {
+      const { locked, pending } = controller.execution.store.state
+      return { locked, pending: pending.filter((item) => item.state === 'pending').length }
+    }),
+    /** 订单（台账里的委托，含回放账户的挂单），和订单表看到的是同一份。 */
+    orders: read('tradeRead', ({ controller }, query: { account?: string; instrument?: string; limit?: number } = {}) =>
+      controller.ledger.query({ kind: 'orders', ...query }),
+    ),
+    /** 持仓与浮动盈亏（回放账户有最新价才有浮动盈亏）。 */
+    positions: read('tradeRead', ({ controller }, account?: string) => controller.execution.positions(account)),
+    /** 提交一张待确认的订单（可带止盈 takeProfit、止损 stopLoss）；note 写理由，给人看。 */
+    submit: write<[request: OrderRequest, note?: string], GatewayResult>({
+      resource: 'orders',
+      entry: () => ({ execution: true, action: { type: 'order.submit' } }),
+      run: ({ controller, agent }, request, note = '') => controller.execution.submitPending(request, note, agent),
+    }),
+  },
+} satisfies SpecTree

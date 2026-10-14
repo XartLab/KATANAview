@@ -168,6 +168,8 @@ export type Batch = Meta & {
   id: string
   time: number
   origin: Origin
+  /** Agent 的补录：是哪个 Agent 写的（授权键 kind:name，决策记录 0018）；别的来源没有。 */
+  agent?: string
   actionType: string
   accountId: string
   state: BatchState

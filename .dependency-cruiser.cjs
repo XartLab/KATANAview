@@ -108,13 +108,13 @@ module.exports = {
       name: 'no-test-data-in-product',
       severity: 'error',
       comment:
-        '台账的样本成交（src/ledger/test-data.ts）与回放场所的测试来源（src/execution/test-port.ts）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
+        '台账的样本成交（src/ledger/test-data.ts）、回放场所的测试来源（src/execution/test-port.ts）与测试用的 Agent 连接（src/agent/test-agent.ts）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
       // trade-test-env.ts 是图上交易几份单测共用的测试环境（真台账 + 真 Gateway + 测试来源），不是产品代码，只被 .test.ts 引入。
       from: {
         pathNot:
-          '\\.(test|spec)\\.tsx?$|^src/ledger/test-data\\.ts$|^src/execution/test-port\\.ts$|^src/panels/chart/trade-test-env\\.ts$',
+          '\\.(test|spec)\\.tsx?$|^src/ledger/test-data\\.ts$|^src/execution/test-port\\.ts$|^src/agent/test-agent\\.ts$|^src/panels/chart/trade-test-env\\.ts$',
       },
-      to: { path: '^src/ledger/test-data\\.ts$|^src/execution/test-port\\.ts$' },
+      to: { path: '^src/ledger/test-data\\.ts$|^src/execution/test-port\\.ts$|^src/agent/test-agent\\.ts$' },
     },
     {
       name: 'app-execution-below-analysis',
@@ -131,6 +131,14 @@ module.exports = {
         '场所（回放场所，将来的实盘场所）只有 Gateway 能引入：除 gateway.ts 以外没有代码能直接对场所下单、改单、撤单（决策记录 0016）。',
       from: { path: '^src/', pathNot: '^src/execution/gateway\\.ts$|\\.test\\.tsx?$' },
       to: { path: '^src/execution/(replay-venue)\\.ts$' },
+    },
+    {
+      name: 'agent-entry-only-main',
+      severity: 'error',
+      comment:
+        'agent（window.katana 的唯一关口：操作表、权限判定、句柄，决策记录 0018）只有入口 main.tsx 能引入；界面、工作区、外壳都不引入它，Agent 一侧的东西不会漏进界面里。',
+      from: { path: '^src/', pathNot: '^src/agent/|^src/main\\.tsx$|\\.(test|spec)\\.tsx?$' },
+      to: { path: '^src/agent/' },
     },
     {
       name: 'app-analysis-below-panels',
@@ -273,8 +281,9 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    // TypeScript 7 还没有给 dependency-cruiser 用的编译器接口；swc 解析器能分出 import type，也不需要它。
-    parser: 'swc',
+    // 用 TypeScript 的编译器接口解析，才分得出 import type（#281）。TypeScript 7 没有这套接口，dependency-cruiser 用的是
+    // pnpm-workspace.yaml 的 packageExtensions 单独给它配的 6.x；项目自己的 tsc 仍是 7。
+    parser: 'tsc',
     enhancedResolveOptions: {
       exportsFields: ['exports'],
       conditionNames: ['import', 'require', 'node', 'default', 'types'],

@@ -40,6 +40,8 @@ export type PendingOrder = {
   request: OrderRequest
   /** Agent 写的理由。 */
   note: string
+  /** 谁提交的（Agent 的授权键 kind:name，决策记录 0018）。 */
+  agent: string
   submittedAt: number
   state: 'pending' | 'accepted' | 'rejected'
   /** 接受后下单的结果，或拒绝的原因。 */
@@ -622,7 +624,7 @@ export function createGateway(deps: GatewayDeps) {
 
   // ---- Agent 的待确认订单 ----
 
-  function submitPending(request: OrderRequest, note: string): GatewayResult {
+  function submitPending(request: OrderRequest, note: string, agent: string): GatewayResult {
     if (isLocked()) return lockedResult()
     const prepared = prepare(request)
     if (!('account' in prepared)) return prepared
@@ -634,6 +636,7 @@ export function createGateway(deps: GatewayDeps) {
       id,
       request: structuredClone(request),
       note,
+      agent,
       submittedAt: Date.now(),
       state: 'pending',
       outcome: '',

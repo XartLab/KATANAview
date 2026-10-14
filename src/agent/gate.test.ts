@@ -1,0 +1,442 @@
+import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import { agentKey, RESOURCE_INFO, RESOURCES, type Level, type Levels } from '../connections/agent-permissions'
+import { createLedger } from '../ledger/ledger-store'
+import { createMemoryPort } from '../ledger/port'
+import { summarizeDenials } from '../connections/agent-denials'
+import { log } from '../logging/log'
+import type { StoragePort } from '../workspace/model'
+import { createConsoleController } from '../workspace/store'
+import { createAgentApi } from './bridge'
+import { AgentDenied } from './gate'
+import { OPS, type Spec, type SpecTree } from './ops'
+
+// 权限的关口（决策记录 0018）：每个调用 × 它那项资源的每一档，都有一条断言；再加范围、先问、收回即生效、只看自己的记录。
+// 「功能不在就会失败」：把 guard 里的判权限去掉，矩阵里的拒绝、先问两类断言立刻红。
+
+const memory = (): StoragePort => {
+  const data = new Map<string, string>()
+  return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => void data.set(key, value) }
+}
+
+async function setup() {
+  const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
+  await ledger.ready
+  const controller = createConsoleController(memory(), ledger)
+  const api = createAgentApi(controller)
+  const workspaceId = controller.store.state.workspace.activeWorkspaceId
+  const widgetId = controller.addWidget(workspaceId, controller.activeWorkspace().layout.focusedPaneId, 'chart')!
+  const connect = (name = 'a', levels: Partial<Levels> = {}, scope?: 'all' | string[]) => {
+    const agent = api.connect({ kind: 'script', name })
+    controller.setAgentGrant(agentKey({ kind: 'script', name }), { levels, scope })
+    return agent
+  }
+  return { controller, api, connect, workspaceId, widgetId }
+}
+
+const flatten = (tree: SpecTree, path: string[] = []): [string, Spec][] =>
+  Object.entries(tree).flatMap(([name, node]) =>
+    typeof (node as Spec).kind === 'string'
+      ? [[[...path, name].join('.'), node as Spec]]
+      : flatten(node as SpecTree, [...path, name]),
+  )
+
+/** 每个调用的一组样本参数，和「先问」档下它是排进通用待确认（queued）还是直接执行（ran：订单、台账补录自己有待确认）。 */
+const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'queued' | 'ran' }> => ({
+  describe: { args: [] },
+  catalog: { args: [] },
+  schema: { args: ['chart'] },
+  widget: { args: [widgetId] },
+  watchlists: { args: [] },
+  symbolFavorites: { args: [] },
+  alerts: { args: [] },
+  history: { args: [] },
+  pending: { args: [] },
+  permissions: { args: [] },
+  addPanel: { args: ['chart'], ask: 'queued' },
+  exec: { args: [widgetId, { type: 'tool', id: 'screenshot', hidden: true }], ask: 'queued' },
+  watchlist: { args: [{ type: 'create', name: '主力' }], ask: 'queued' },
+  symbolFavorite: { args: [{ type: 'set', base: 'BTC', on: true }], ask: 'queued' },
+  alert: {
+    args: [{ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100, repeat: 'once' }],
+    ask: 'queued',
+  },
+  'ledger.status': { args: [] },
+  'ledger.export': { args: [] },
+  'ledger.read': { args: [{ kind: 'accounts' }] },
+  'ledger.action': { args: [{ type: 'account.create', name: '手工', currency: 'USDT' }], ask: 'queued' },
+  'execution.status': { args: [] },
+  'execution.orders': { args: [] },
+  'execution.positions': { args: [] },
+  'execution.submit': {
+    args: [{ account: 'nope', instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'market', qty: '1' }],
+    ask: 'ran',
+  },
+})
+
+const kindOf = (result: unknown): 'denied' | 'queued' | 'ran' => {
+  const r = result as { ok?: boolean; code?: string; status?: string }
+  return r?.code === 'denied' ? 'denied' : r?.status === 'pending' ? 'queued' : 'ran'
+}
+
+beforeEach(() => log.clear())
+
+describe('window.katana 的形状', () => {
+  it('页面上只有 version 和 connect，没有不带身份的调用', async () => {
+    const { api } = await setup()
+    expect(Object.keys(api).sort()).toEqual(['connect', 'version'])
+  })
+
+  it('connect 要身份：缺 kind、缺名字、名字不合法都抛', async () => {
+    const { api } = await setup()
+    expect(() => api.connect(undefined as never)).toThrow(TypeError)
+    expect(() => api.connect({ kind: 'script', name: '' })).toThrow(/名字/)
+    expect(() => api.connect({ kind: 'robot' as never, name: 'x' })).toThrow(/kind/)
+    expect(() => api.connect({ kind: 'script', name: '<script>' })).toThrow(/name/)
+  })
+
+  it('第一次连上来登记一条，默认档只能读界面状态；再连不重复登记', async () => {
+    const { api, controller } = await setup()
+    const agent = api.connect({ kind: 'openalice', name: 'ws-7', session: 's1' })
+    expect(agent.identity).toMatchObject({ key: 'openalice:ws-7', session: 's1' })
+    const grant = controller.agentGrant('openalice:ws-7')!
+    expect(RESOURCES.filter((resource) => grant.levels[resource] !== 'deny')).toEqual(['state'])
+    expect(grant.scope).toBe('all')
+    api.connect({ kind: 'openalice', name: 'ws-7', session: 's2' })
+    expect(Object.keys(controller.store.state.prefs.agentPermissions.agents)).toEqual(['openalice:ws-7'])
+  })
+
+  it('句柄上的调用和操作表一一对应，样本表也一个不漏', async () => {
+    const { connect, widgetId } = await setup()
+    const names = flatten(OPS).map(([name]) => name)
+    const handle = connect()
+    const present = (tree: object, path: string[] = []): string[] =>
+      Object.entries(tree).flatMap(([key, value]) =>
+        key === 'identity'
+          ? []
+          : typeof value === 'function'
+            ? [[...path, key].join('.')]
+            : present(value, [...path, key]),
+      )
+    expect(present(handle).sort()).toEqual([...names].sort())
+    expect(Object.keys(SAMPLES(widgetId)).sort()).toEqual([...names].sort())
+  })
+})
+
+describe('权限矩阵：每个调用 × 它那项资源的每一档', () => {
+  for (const [name, spec] of flatten(OPS)) {
+    if (spec.kind === 'own') {
+      it(`${name}：自己的记录 / 待确认 / 权限，什么档都放行`, async () => {
+        const { connect, widgetId } = await setup()
+        const agent = connect('a', { state: 'deny' })
+        const call = name.split('.').reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], agent) as (
+          ...a: unknown[]
+        ) => unknown
+        expect(() => call(...SAMPLES(widgetId)[name].args)).not.toThrow()
+      })
+      continue
+    }
+    for (const level of RESOURCE_INFO[spec.resource].levels) {
+      it(`${name}（${spec.resource} = ${level}）`, async () => {
+        const { connect, widgetId } = await setup()
+        const agent = connect('a', { [spec.resource]: level })
+        const sample = SAMPLES(widgetId)[name]
+        const call = name.split('.').reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], agent) as (
+          ...a: unknown[]
+        ) => unknown
+        if (spec.kind === 'read') {
+          if (level === 'deny') expect(() => call(...sample.args)).toThrow(AgentDenied)
+          else expect(() => call(...sample.args)).not.toThrow()
+          return
+        }
+        const outcome = kindOf(call(...sample.args))
+        expect(outcome).toBe(level === 'deny' ? 'denied' : level === 'ask' ? (sample.ask ?? 'ran') : 'ran')
+      })
+    }
+  }
+
+  it('读界面状态之外的资源默认全拒：新 Agent 什么都改不了，被拒的话里写明缺哪项', async () => {
+    const { api, widgetId } = await setup()
+    const agent = api.connect({ kind: 'script', name: 'fresh' })
+    expect(agent.describe().workspaces).toHaveLength(1)
+    const denied = agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
+    expect(denied).toMatchObject({ ok: false, code: 'denied' })
+    expect((denied as { message: string }).message).toContain('改面板与工作区')
+    expect(() => agent.ledger.read({ kind: 'accounts' })).toThrow(/读交易数据/)
+  })
+})
+
+describe('被拒的日志', () => {
+  it('写明挡住它的资源和原因，设置里据此提示开启；开启以后不再提示', async () => {
+    const { api, controller, widgetId } = await setup()
+    const agent = api.connect({ kind: 'script', name: 'seen' })
+    const key = 'script:seen'
+    agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
+    expect(() => agent.ledger.read({ kind: 'accounts' })).toThrow()
+    const logged = log
+      .entries()
+      .map((entry) => entry.data as { agent?: string; denied?: true; resource?: string; reason?: string })
+      .filter((data) => data?.agent === key && data.denied)
+    expect(logged.map((data) => [data.resource, data.reason])).toEqual([
+      ['panels', 'resource'],
+      ['tradeRead', 'resource'],
+    ])
+    const grant = () => controller.agentGrant(key)!
+    expect(summarizeDenials(log.entries(), key, grant()).resources.map((item) => item.resource)).toEqual([
+      'panels',
+      'tradeRead',
+    ])
+    controller.setAgentGrant(key, { levels: { panels: 'ask' } })
+    expect(summarizeDenials(log.entries(), key, grant())).toMatchObject({
+      total: 2,
+      resources: [{ resource: 'tradeRead', count: 1 }],
+    })
+  })
+
+  it('超出范围的被拒记成 scope，跨工作区的记成 cross', async () => {
+    const { connect, controller, widgetId } = await setup()
+    const agent = connect('scoped', { panels: 'allow' }, ['nowhere'])
+    agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
+    agent.exec(widgetId, { type: 'template', op: 'add', name: 'T' })
+    const reasons = log
+      .entries()
+      .map((entry) => entry.data as { agent?: string; denied?: true; reason?: string })
+      .filter((data) => data?.agent === 'script:scoped' && data.denied)
+      .map((data) => data.reason)
+    expect(reasons).toEqual(['scope', 'cross'])
+    expect(summarizeDenials(log.entries(), 'script:scoped', controller.agentGrant('script:scoped')!).scope).toBe(2)
+  })
+})
+
+describe('先问', () => {
+  it('不立刻执行；人接受后才执行，日志里记「人已确认」；Agent 用 pending() 看结果', async () => {
+    const { connect, controller, widgetId } = await setup()
+    const agent = connect('a', { panels: 'ask' })
+    const queued = agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true }) as {
+      id: string
+      status: string
+    }
+    expect(queued.status).toBe('pending')
+    expect(controller.proposals.store.state.items[0].summary).toContain('screenshot')
+    // 还没改
+    expect((agent.widget(widgetId) as { toolbar: { hidden: string[] } }).toolbar.hidden).toEqual([])
+    expect(agent.pending()).toMatchObject([{ kind: 'action', state: 'pending', resource: 'panels', agent: 'script:a' }])
+
+    expect(controller.proposals.accept(queued.id)).toMatchObject({ ok: true })
+    expect((agent.widget(widgetId) as { toolbar: { hidden: string[] } }).toolbar.hidden).toEqual(['screenshot'])
+    expect(agent.pending()).toMatchObject([{ state: 'accepted' }])
+    expect(
+      agent.history().map((entry) => ('approved' in entry ? 'approved' : 'queued' in entry ? 'queued' : 'ran')),
+    ).toEqual(['queued', 'approved'])
+  })
+
+  it('人拒绝：什么也没改，Agent 看到拒绝的原因', async () => {
+    const { connect, controller, widgetId } = await setup()
+    const agent = connect('a', { panels: 'ask' })
+    const queued = agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true }) as { id: string }
+    controller.proposals.reject(queued.id, '不用')
+    expect((agent.widget(widgetId) as { toolbar: { hidden: string[] } }).toolbar.hidden).toEqual([])
+    expect(agent.pending()).toMatchObject([{ state: 'rejected', outcome: '不用' }])
+  })
+
+  it('接受时目标已经没了：记成拒绝并写明原因，不抛', async () => {
+    const { connect, controller, widgetId, workspaceId } = await setup()
+    const agent = connect('a', { panels: 'ask' })
+    const queued = agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true }) as { id: string }
+    const pane = controller.activeWorkspace().layout.panes.find((p) => p.widgets.some((w) => w.id === widgetId))!
+    controller.closeWidgetTab(workspaceId, pane.id, 0)
+    expect(controller.proposals.accept(queued.id)).toMatchObject({ ok: false, message: '面板不存在' })
+    expect(agent.pending()).toMatchObject([{ state: 'rejected', outcome: '面板不存在' }])
+  })
+
+  it('权限收回：这个 Agent 在这项资源上还在等的，一并标成拒绝；别的资源、别的 Agent 的不动', async () => {
+    const { connect, controller, widgetId } = await setup()
+    const a = connect('a', { panels: 'ask', watch: 'ask' })
+    const b = connect('b', { panels: 'ask' })
+    a.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
+    a.watchlist({ type: 'create', name: 'x' })
+    b.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
+    controller.setAgentGrant('script:a', { levels: { panels: 'deny' } })
+    expect(
+      a
+        .pending()
+        .map((item) => [item.resource, item.state, item.outcome])
+        .sort((x, y) => String(x).localeCompare(String(y))),
+    ).toEqual([
+      ['panels', 'rejected', '权限被收回'],
+      ['watch', 'pending', ''],
+    ])
+    expect(b.pending()).toMatchObject([{ state: 'pending' }])
+  })
+
+  it('台账：成交补录自己进待确认批次（带上是哪个 Agent）；开账户、加品种、写备注走通用待确认', async () => {
+    const { connect, controller } = await setup()
+    const agent = connect('a', { ledgerWrite: 'ask', tradeRead: 'allow' })
+    const made = agent.ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' }) as {
+      status: string
+      id: string
+    }
+    expect(made.status).toBe('pending')
+    expect(agent.ledger.read({ kind: 'accounts' })).toEqual([])
+    expect(controller.proposals.accept(made.id)).toMatchObject({ ok: true })
+    const account = (agent.ledger.read({ kind: 'accounts' }) as { id: string }[])[0].id
+    agent.ledger.action({
+      type: 'instrument.upsert',
+      spec: { ref: 'P@t', kind: 'linear', base: 'P', quote: 'USDT', tickSize: '1', qtyStep: '1' },
+    })
+    expect(agent.pending().filter((item) => item.state === 'pending')).toHaveLength(1)
+
+    controller.proposals.accept(controller.proposals.store.state.items.find((item) => item.state === 'pending')!.id)
+    const added = agent.ledger.action({
+      type: 'trade.add',
+      account,
+      trades: [{ instrument: 'P@t', side: 'buy', qty: '1', price: '100', time: Date.now() - 60_000 }],
+    }) as { batchId?: string }
+    expect(added.batchId).toBeDefined()
+    expect(agent.pending()).toContainEqual(
+      expect.objectContaining({ kind: 'batch', state: 'pending', agent: 'script:a' }),
+    )
+    // 别的 Agent 看不到
+    expect(connect('b').pending()).toEqual([])
+  })
+
+  it('订单：先问就是 Gateway 的待确认订单，带上是哪个 Agent', async () => {
+    const { connect } = await setup()
+    const agent = connect('a', { orders: 'ask' })
+    const result = agent.execution.submit({ account: 'x', instrument: 'y', side: 'buy', type: 'market', qty: '1' })
+    expect(result).toMatchObject({ ok: false }) // 账户不存在，校验在提交时就拒
+    expect(kindOf(result)).toBe('ran')
+  })
+})
+
+describe('范围', () => {
+  async function twoWorkspaces() {
+    const env = await setup()
+    env.controller.createWorkspace('ws-b')
+    const other = env.controller.addWidget(
+      'ws-b',
+      env.controller.store.state.workspace.workspaces[1].layout.focusedPaneId,
+      'chart',
+    )!
+    return { ...env, other }
+  }
+
+  it('describe 和 widget 只给范围内的工作区；范围外的整个不出现', async () => {
+    const { connect, workspaceId, widgetId, other } = await twoWorkspaces()
+    const agent = connect('a', {}, [workspaceId])
+    expect(agent.describe().workspaces.map((w) => w.id)).toEqual([workspaceId])
+    expect(agent.widget(widgetId)).not.toBeNull()
+    expect(agent.widget(other)).toBeNull()
+    const full = connect('b')
+    expect(full.describe().workspaces).toHaveLength(2)
+  })
+
+  it('范围外的面板改不了、范围外加不了面板，不悄悄改去别处', async () => {
+    const { connect, workspaceId, widgetId, other, controller } = await twoWorkspaces()
+    const agent = connect('a', { panels: 'allow' }, [workspaceId])
+    expect(agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })).toMatchObject({ ok: true })
+    expect(agent.exec(other, { type: 'tool', id: 'screenshot', hidden: true })).toMatchObject({
+      ok: false,
+      code: 'denied',
+    })
+    expect(agent.addPanel('chart', { workspaceId: 'ws-b' })).toMatchObject({ ok: false, code: 'denied' })
+    controller.activateWorkspace('ws-b')
+    // 不写工作区就是当前工作区；当前不在范围里就拒绝
+    expect(agent.addPanel('chart')).toMatchObject({ ok: false, code: 'denied' })
+  })
+
+  it('跨工作区的操作（模板簿）：只授权了指定工作区的 Agent 拒绝，全部工作区照档位', async () => {
+    const { connect, workspaceId, widgetId } = await twoWorkspaces()
+    const scoped = connect('a', { panels: 'allow' }, [workspaceId])
+    expect(scoped.exec(widgetId, { type: 'template', op: 'add', name: 'T' })).toMatchObject({
+      ok: false,
+      code: 'denied',
+    })
+    // 只动这一个面板的模板操作不算跨工作区
+    expect(scoped.exec(widgetId, { type: 'template', op: 'reset' }).ok).toBe(true)
+    const all = connect('b', { panels: 'allow' })
+    expect(all.exec(widgetId, { type: 'template', op: 'add', name: 'T' })).toMatchObject({ ok: true })
+  })
+
+  it('范围只管有工作区的资源：自选告警不受限制', async () => {
+    const { connect, workspaceId } = await twoWorkspaces()
+    const agent = connect('a', { watch: 'allow', state: 'allow' }, [workspaceId])
+    expect(agent.watchlist({ type: 'create', name: 'x' })).toMatchObject({ ok: true })
+    expect(agent.watchlists()).toHaveLength(2)
+  })
+
+  it('新建的工作区不在指定范围里', async () => {
+    const { connect, workspaceId, controller } = await twoWorkspaces()
+    const agent = connect('a', {}, [workspaceId])
+    controller.createWorkspace('ws-c')
+    expect(agent.describe().workspaces.map((w) => w.id)).not.toContain('ws-c')
+  })
+})
+
+describe('改了从下一次调用起生效', () => {
+  it('收回、放开、删掉登记，下一次调用就按新的来，同一个句柄', async () => {
+    const { connect, controller, widgetId } = await setup()
+    const agent = connect('a', { panels: 'allow' })
+    const act = () => agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: false })
+    expect(kindOf(act())).toBe('ran')
+    controller.setAgentGrant('script:a', { levels: { panels: 'deny' } })
+    expect(kindOf(act())).toBe('denied')
+    controller.setAgentGrant('script:a', { levels: { panels: 'ask' } })
+    expect(kindOf(act())).toBe('queued')
+    controller.removeAgent('script:a')
+    expect(kindOf(act())).toBe('denied') // 没登记，按默认档
+    expect(agent.describe().workspaces).toHaveLength(1) // 默认档仍能读界面
+  })
+
+  it('设置在存储里：手改成订单「允许」也放不出去', async () => {
+    const { connect, controller } = await setup()
+    const agent = connect('a')
+    const prefs = controller.store.state.prefs.agentPermissions
+    controller.setAgentGrant('script:a', { levels: { orders: 'allow' as Level } })
+    expect(controller.agentGrant('script:a')!.levels.orders).toBe('ask')
+    expect(prefs).toBeDefined()
+    expect(
+      kindOf(agent.execution.submit({ account: 'x', instrument: 'y', side: 'buy', type: 'market', qty: '1' })),
+    ).toBe('ran')
+  })
+})
+
+describe('日志与 history', () => {
+  it('被拒记一条警告，进了待确认记一条信息，都带 Agent 的名字', async () => {
+    const { connect, widgetId } = await setup()
+    const agent = connect('robot')
+    log.clear()
+    agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
+    expect(log.entries().map((entry) => [entry.level, entry.source, entry.message])).toEqual([
+      ['warn', 'agent', expect.stringContaining('Agent robot 被拒 exec：')],
+    ])
+  })
+
+  it('history 只读自己的记录：别的 Agent 的、建好之前的都不在', async () => {
+    const { connect, widgetId } = await setup()
+    const a = connect('a', { panels: 'allow' })
+    a.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
+    const b = connect('b', { panels: 'allow' })
+    expect(b.history()).toEqual([])
+    b.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: false })
+    expect(b.history()).toHaveLength(1)
+    expect(a.history()).toHaveLength(1)
+    expect(a.history().every((entry) => entry.agent === 'script:a')).toBe(true)
+  })
+
+  it('permissions() 告诉 Agent 自己有哪些权限', async () => {
+    const { connect } = await setup()
+    const agent = connect('a', { panels: 'ask' }, ['x'])
+    expect(agent.permissions()).toMatchObject({ levels: { panels: 'ask', state: 'allow' }, scope: ['x'] })
+  })
+})
+
+describe('Agent 碰不到权限设置', () => {
+  it('句柄上没有改权限、接受 / 拒绝待确认、开关交易锁、台账导入重置的入口', async () => {
+    const { connect } = await setup()
+    const names = JSON.stringify(flatten(OPS).map(([name]) => name))
+    for (const forbidden of ['Grant', 'accept', 'reject', 'Lock', 'lock', 'import', 'reset', 'playbook', 'remove'])
+      expect(names).not.toContain(forbidden)
+    const agent = connect('a')
+    expect(Object.keys(agent).filter((key) => /grant|accept|reject|permission/i.test(key))).toEqual(['permissions'])
+  })
+})

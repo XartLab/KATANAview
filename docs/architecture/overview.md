@@ -23,7 +23,7 @@
 | `analysis/` | 分析组件（决策记录 0011）：A2UI 的 katana 目录（组件用 UI 件画）、平台函数（取数返回 signal、纯计算配金样例）、定义校验、渲染面；按需加载，不进首屏。见 [分析组件](../user/analysis-components.md)。 |
 | `panels/` | 面板目录（`catalog.ts`）、注册表（`registry.ts`）、面板契约 `kit/`（设置、列、工具条、模板、空态、`PanelHost`）、各面板（`chart/`）。 |
 | `workspace/` | 工作区模型与存档、分格布局、控制器与 store、承载面板的画布（每个面板主体包一个错误边界，出错只坏它自己）。 |
-| `agent/` | `window.katana`。 |
+| `agent/` | `window.katana`（决策记录 0018）：`ops.ts` 是全部调用的操作表，`gate.ts` 的 `guard` 是唯一关口（判权限、排进待确认、记日志），`bridge.ts` 装 `window.katana`（只有 `version` 和 `connect`）。权限的纯逻辑在 `connections/agent-permissions.ts`，待确认队列在 `workspace/proposals.ts`。 |
 | `shell/` | 顶栏、主菜单、添加菜单、对话框、品种搜索。 |
 | `router.tsx` / `main.tsx` | 入口：路由、挂控制器与 `PanelHostContext`、建画图 Worker 与 `PaintContext`、订单流 Worker 的 `FlowContext`、装 Agent 接口。 |
 | `paint-worker.ts` | 画图 Worker 的入口：登记各面板的画家，加载字体，收主线程的消息（见下面「画图 Worker」）。 |
@@ -31,7 +31,7 @@
 
 ## 一次修改怎么走
 
-1. 用户在界面上操作，或 Agent 调 `window.katana.exec`。
+1. 用户在界面上操作，或 Agent 经连上来的句柄调 `exec`（先过 `guard` 判权限）。
 2. 都变成一个 `PanelAction`，交给 `controller.panelAction(widgetId, action)`。
 3. 控制器按面板的 `PanelSpec` 校验、改工作区模型、存档，store 通知界面。
 4. 面板主体只读自己的实例和 `PanelHost` 给的偏好来画；要改什么都 `ctx.dispatch` 回控制器（跟账户走的自选列表、价格告警经 `PanelHost.watchlistAction`、`alertAction`，见 ADR 0010）。

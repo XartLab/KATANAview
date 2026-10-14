@@ -13,13 +13,13 @@ const PLOT_X = 300
 type OrderRow = { id: string; state: string; price: string | null; stopPrice: string | null; comment: string }
 
 const orders = (page: Page, account: string) =>
-  page.evaluate((id) => window.katana!.execution.orders({ account: id }) as OrderRow[], account)
+  page.evaluate((id) => window.agent!.execution.orders({ account: id }) as OrderRow[], account)
 const working = async (page: Page, account: string) =>
   (await orders(page, account)).filter((order) => order.state === 'working')
 const position = (page: Page, account: string) =>
   page.evaluate(
     (id) =>
-      (window.katana!.execution.positions(id) as { qty: string; avgPrice: string | null }[]).find(
+      (window.agent!.execution.positions(id) as { qty: string; avgPrice: string | null }[]).find(
         (row) => row.qty !== '0',
       ) ?? null,
     account,

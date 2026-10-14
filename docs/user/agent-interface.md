@@ -2,6 +2,23 @@
 
 浏览器里的 `window.katana` 读应用状态、经同一个控制器改面板。Agent 的修改跟界面上的操作走同一条路，并记进 Agent 操作日志。
 
+## 连接与权限
+
+`window.katana` 上只有 `version` 和 `connect`。先报身份，拿到句柄，之后所有调用都从句柄上调（没有不带身份的调用）：
+
+```js
+const k = window.katana.connect({ kind: 'script', name: 'my-bot' })
+// OpenAlice：window.katana.connect({ kind: 'openalice', name: '<OpenAlice 工作区 id>', session: '<会话 id>' })
+k.describe()
+```
+
+- `kind` 是 `openalice`、`script`、`other`；`name` 是 Agent 的名字（OpenAlice 写它的工作区 id，会话 id 写进 `session`，只进日志）。
+- **新连上来的 Agent 默认只能读界面状态**，别的都被拒。用户在「连接」里设每个 Agent 的权限：6 项资源，每项允许 / 先问 / 拒绝，加一个工作区范围。
+  说明见 [Agent 权限](agent-permissions.md)。
+- 被拒的读会抛 `AgentDenied`，被拒的写返回 `{ ok: false, code: 'denied', message }`，message 写明缺哪项、在哪里开。
+- 权限是「先问」的写，不立刻执行：返回 `{ ok: true, status: 'pending', id }`，人在界面里接受后才执行；用 `pending()` 看结果。
+- 下面各调用的权限归属见 [Agent 权限](agent-permissions.md#每个调用要哪项权限)。
+
 ## 读
 
 | 接口 | 返回 |
@@ -19,8 +36,9 @@
 | `execution.status()` | 交易锁与待确认订单数：`{ locked, pending }`。 |
 | `execution.orders(query?)` | 订单（台账里的委托，含回放账户的挂单）：可带 `account`、`instrument`、`limit`；金额价格数量是十进制字符串。 |
 | `execution.positions(account?)` | 持仓与浮动盈亏（回放账户有最新价才有浮动盈亏）。 |
-| `execution.pending()` | 待确认的订单（含最近处理过的，带状态与处理结果）。 |
-| `history()` | Agent 操作日志（这个页面里 Agent 的改动，同时在「日志」面板里；保留行数以日志设置为准）。 |
+| `history()` | 这个 Agent 自己的操作记录（改动、被拒的、进了待确认的，同时在「日志」面板里；保留行数以日志设置为准）。 |
+| `pending()` | 这个 Agent 自己的待确认（改面板 / 自选 / 告警、开账户加品种、台账补录、订单），含最近处理过的结果：`kind`（`action` / `order` / `batch`）、`summary`、`state`（`pending` / `accepted` / `rejected`）、`outcome`。 |
+| `permissions()` | 这个 Agent 现在的权限：`levels`（6 项）和 `scope`（`'all'` 或工作区 id 的列表）。 |
 
 ## 写
 
@@ -31,23 +49,23 @@
 | `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`。新建与复制的结果带新列表的 `id`；记日志。 |
 | `symbolFavorite(action)` | 改品种收藏：`toggle`（`base`）、`set`（`base`、`on`）、`clear`；最多 200 个；记日志。 |
 | `alert(action)` | 改价格告警：`create`、`edit`、`stop`、`resume`、`delete`、`clearLog`。新建的结果带新告警的 `id`；记日志。 |
-| `ledger.action(action)` | 改交易台账（只记已经发生的事，不下单）：`account.create`、`account.update`、`instrument.upsert`、`trade.add`、`trade.annotate`（备注与剧本；剧本要是台账里已有的）、`order.add`、`cashflow.add`、`import.commit`。**Agent 只能补录**：成交、委托、资金流水的新增先进「待确认批次」，人工接受后才进持仓与统计；不能改、删已有记录，不能改记账方法、持仓模式、已有品种的规格，不能接受或撤销批次，不能建、改、删剧本（`playbook.create` / `playbook.update` / `playbook.delete` 只在界面上做）。记日志（只记动作类型与结果）。 |
+| `ledger.action(action)` | 改交易台账（只记已经发生的事，不下单）：`account.create`、`account.update`、`instrument.upsert`、`trade.add`、`trade.annotate`（备注与剧本；剧本要是台账里已有的）、`order.add`、`cashflow.add`、`import.commit`。**Agent 只能补录**：成交、委托、资金流水的新增先进「待确认批次」，人工接受后才进持仓与统计；不能改、删已有记录，不能改记账方法、持仓模式、已有品种的规格，不能接受或撤销批次，不能建、改、删剧本（`playbook.create` / `playbook.update` / `playbook.delete` 只在界面上做）。开账户、改账户名、加品种规格、给成交写备注（`account.create`、`account.update`、`instrument.upsert`、`trade.annotate`）也要人确认：返回 `status: 'pending'`，接受后才生效。记日志（只记动作类型与结果）。 |
 | `execution.submit(request, note?)` | 提交一张**待确认**的订单（见下）；返回 `{ ok, id }` 或 `{ ok: false, code, message }`。记日志。 |
 
 ```js
-const id = window.katana.addPanel('chart').widgetId
-window.katana.exec(id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
-window.katana.exec(id, { type: 'addLayer', ref: 'rsi' })
+const id = k.addPanel('chart').widgetId
+k.exec(id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
+k.exec(id, { type: 'addLayer', ref: 'rsi' })
 
-const list = window.katana.watchlist({ type: 'create', name: '主力' }).id
-window.katana.watchlist({ type: 'add', list, symbols: ['SIM1USDT.P@sim', 'SIM2USDT.P@sim'] })
-window.katana.watchlist({ type: 'sort', list, sort: { column: 'change', descending: true } })
+const list = k.watchlist({ type: 'create', name: '主力' }).id
+k.watchlist({ type: 'add', list, symbols: ['SIM1USDT.P@sim', 'SIM2USDT.P@sim'] })
+k.watchlist({ type: 'sort', list, sort: { column: 'change', descending: true } })
 ```
 
 自选列表最多 50 个、每个最多 250 个品种；最后一个列表删不掉。
 
 ```js
-window.katana.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100000, repeat: 'once', note: '突破' })
+k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100000, repeat: 'once', note: '突破' })
 ```
 
 告警的条件是 `above`（上穿）或 `below`（下穿），`repeat` 是 `once`（触发一次就停）或 `every`（每穿过一次触发一次），
@@ -72,9 +90,12 @@ window.katana.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'abov
 成交要先有品种规格（最小价位 `tickSize`、合约乘数 `contractSize` 等；`tickSize: '0'` 是不知道，跳数就算不出）：
 
 ```js
-const ledger = window.katana.ledger
-const account = ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' }).id
+const ledger = k.ledger
+// 开账户、加品种也要人确认：返回 { ok: true, status: 'pending', id }，人接受后用 ledger.read 取账户 id
+ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' })
 ledger.action({ type: 'instrument.upsert', spec: { ref: 'BTCUSDT.P@binance', kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '0.1', qtyStep: '0.001' } })
+// ……人在界面上接受以后
+const account = ledger.read({ kind: 'accounts' })[0].id
 const added = ledger.action({
   type: 'trade.add',
   account,
@@ -88,20 +109,20 @@ ledger.read({ kind: 'trades', account, pending: true })
 ledger.read({ kind: 'matches', account })
 ```
 
-账户的来源（`source`）是 `manual`（手工）、`import`（导入）、`sim`、`replay`、`live`，创建后不能改；Agent 只能建手工和导入的账户。
+这个接口要「台账补录」权限（最高到「先问」），读要「读交易数据」。账户的来源（`source`）是 `manual`（手工）、`import`（导入）、`sim`、`replay`、`live`，创建后不能改；Agent 只能建手工和导入的账户。
 同一笔成交再补一次（交易所成交号一样，或没有成交号但品种、时间、方向、价格、数量都一样）会被认出来跳过，结果里有 `skipped`。
 整批成交里任何一笔不合法（数量不是步长的整数倍、价格不是最小价位的整数倍、时间在未来、没有这个品种的规格……）就整批不写，返回哪一笔、为什么。
 
 ### 交易（Execution Gateway）
 
 ```js
-const { execution } = window.katana
+const { execution } = k
 execution.status()   // { locked: false, pending: 0 }
 execution.submit(
   { account: '<回放账户号>', instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'limit', qty: '0.01', price: '100.5', takeProfit: '102', stopLoss: '99' },
   '回踩买入',
 )
-execution.pending()  // 等人在顶栏「待确认订单」里接受
+k.pending()          // 等人在顶栏「待确认」里接受
 ```
 
 - 订单类型 `market`、`limit`、`stop`、`stop_limit`（`price` 是限价，`stopPrice` 是触发价）；可带止盈 `takeProfit`、止损 `stopLoss`（括号单，一边成交另一边撤）。
@@ -112,4 +133,4 @@ execution.pending()  // 等人在顶栏「待确认订单」里接受
 ## 规矩
 
 - Agent 的输出只能作为带来源的建议，人工接受后才生效；不写成产品承诺或已确认的决定。
-- 下单只经唯一的 Execution Gateway 与全局交易锁，Agent 不另开旁路：Agent 只能提交**待确认**的订单，人在顶栏「待确认订单」里接受后才下单。
+- 下单只经唯一的 Execution Gateway 与全局交易锁，Agent 不另开旁路：Agent 只能提交**待确认**的订单，人在顶栏「待确认」里接受后才下单。

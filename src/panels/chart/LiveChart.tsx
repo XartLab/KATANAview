@@ -36,7 +36,7 @@ import { token } from './css-token'
 import { chartCsv } from './chart-data-csv'
 import type { CompareView } from './compare'
 import { paneChangeActions, storedPaneLayout } from './pane-layout'
-import { priceScaleOptions } from './price-scale'
+import { priceScaleOptions, syncAutoScale } from './price-scale'
 import { replayLine, scissorsCursor, type ReplayLine } from './replay-line'
 import { useReplayMode } from './replay-mode'
 import { beginReplay } from './replay-session'
@@ -419,6 +419,12 @@ export function LiveChart({
       onLegend(readLegend(api, event.index, series.current))
     })
   }, [api, onLegend])
+
+  // 在图上手动拖了价格轴（或双击回自动）：设置里的「自动缩放」跟着变，走同一个 panelAction（price-scale.ts）。
+  useEffect(() => {
+    if (!api) return
+    return api.subscribeAutoScale((on) => syncAutoScale(latest.current, on))
+  }, [api])
 
   useAlertLines(api, symbol, ctx.openDialog)
   useReplayLine(api, ctx)

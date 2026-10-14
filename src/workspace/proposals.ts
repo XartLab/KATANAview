@@ -1,0 +1,232 @@
+import { createStore } from '@tanstack/react-store'
+import { parseAgentKey, type AgentKind, type Resource } from '../connections/agent-permissions'
+import type { PendingOrder } from '../execution'
+import type { Batch } from '../ledger/types'
+import { log } from '../logging/log'
+import type { ActionResult } from '../panels/kit/types'
+
+// 待确认（决策记录 0018）：权限为「先问」的 Agent 调用不立刻执行，进这里等人点接受 / 拒绝。
+// 订单（Gateway 的待确认订单，0016）和台账补录（待确认批次，0014）各存各的，接受的逻辑也不同（订单接受时要把锁、账户、场所重新校验；
+// 批次已经落在台账里）；这里只存其余的动作（改面板、自选、告警，开账户 / 加品种 / 写备注）。三处对外读成同一种 PendingItem，
+// 界面的待确认入口和 #267 的建议卡片都只画它。
+// 只放内存，刷新就没了（同 Gateway 的待确认订单）。
+
+export const MAX_PROPOSALS = 50
+
+/** 三处待确认读成同一个形状。#267 的依据、驳回理由、采纳统计都往这个形状上加字段。 */
+export type PendingItem = {
+  /** 全局唯一：<kind>:<来源里的 id>。 */
+  id: string
+  kind: 'action' | 'order' | 'batch'
+  /** Agent 的授权键（kind:name）。 */
+  agent: string
+  agentName: string
+  agentKind: AgentKind
+  /** 哪项资源的「先问」产生的。 */
+  resource: Resource
+  /** 一句话：Agent 想做什么（卡片的标题）。 */
+  summary: string
+  /** 完整输入，卡片展开看；MCP 的规矩是确认前先让用户看到输入。 */
+  detail: unknown
+  /** Agent 写的理由。 */
+  note: string
+  submittedAt: number
+  state: 'pending' | 'accepted' | 'rejected'
+  /** 接受后的结果，或拒绝的原因。 */
+  outcome: string
+  decidedAt: number | null
+}
+
+type Proposal = {
+  id: string
+  agent: string
+  session: string | null
+  resource: Resource
+  op: string
+  summary: string
+  detail: unknown
+  note: string
+  submittedAt: number
+  state: PendingItem['state']
+  outcome: string
+  decidedAt: number | null
+}
+
+export type ProposalInput = {
+  agent: string
+  session?: string
+  resource: Resource
+  /** 调用名（panels.exec、watchlist 等），给日志看。 */
+  op: string
+  summary: string
+  detail: unknown
+  note?: string
+  /** 人接受时执行：返回执行的结果。 */
+  run: () => ActionResult
+}
+
+export type ProposalsState = { items: Proposal[]; version: number }
+
+export function createProposals(options: { now?: () => number; newId?: () => string } = {}) {
+  const now = options.now ?? Date.now
+  const newId = options.newId ?? (() => crypto.randomUUID().slice(0, 8))
+  const store = createStore<ProposalsState>({ items: [], version: 0 })
+  // 要执行的闭包不放进状态（状态要能原样读出来 / 导出）。
+  const runners = new Map<string, () => ActionResult>()
+
+  const set = (items: Proposal[]) => store.setState((state) => ({ items, version: state.version + 1 }))
+  const patch = (id: string, change: Partial<Proposal>) =>
+    set(store.state.items.map((item) => (item.id === id ? { ...item, ...change } : item)))
+
+  function submit(input: ProposalInput): { ok: true; id: string } | { ok: false; message: string } {
+    if (store.state.items.filter((item) => item.state === 'pending').length >= MAX_PROPOSALS)
+      return { ok: false, message: `待确认的最多 ${MAX_PROPOSALS} 条，先处理掉一些` }
+    const id = `a-${newId()}`
+    const item: Proposal = {
+      id,
+      agent: input.agent,
+      session: input.session ?? null,
+      resource: input.resource,
+      op: input.op,
+      summary: input.summary,
+      detail: structuredClone(input.detail),
+      note: input.note ?? '',
+      submittedAt: now(),
+      state: 'pending',
+      outcome: '',
+      decidedAt: null,
+    }
+    runners.set(id, input.run)
+    // 已处理的只留最近一些，免得越攒越多。
+    set([...store.state.items, item].slice(-MAX_PROPOSALS * 2))
+    return { ok: true, id }
+  }
+
+  /** 人接受：现在才执行；执行失败（目标已经没了、校验不过）记成拒绝并写明原因。 */
+  function accept(id: string): ActionResult {
+    const item = store.state.items.find((entry) => entry.id === id)
+    const run = runners.get(id)
+    if (!item || item.state !== 'pending' || !run) return { ok: false, message: '没有这条待确认' }
+    runners.delete(id)
+    let result: ActionResult
+    try {
+      result = run()
+    } catch (error) {
+      result = { ok: false, message: error instanceof Error ? error.message : String(error) }
+    }
+    patch(id, {
+      state: result.ok ? 'accepted' : 'rejected',
+      outcome: result.ok ? (result.message ?? '已执行') : result.message,
+      decidedAt: now(),
+    })
+    if (!result.ok) log.warn('agent', `待确认的动作没能执行（${item.summary}）：${result.message}`)
+    return result
+  }
+
+  function reject(id: string, reason = '人拒绝了'): ActionResult {
+    const item = store.state.items.find((entry) => entry.id === id)
+    if (!item || item.state !== 'pending') return { ok: false, message: '没有这条待确认' }
+    runners.delete(id)
+    patch(id, { state: 'rejected', outcome: reason, decidedAt: now() })
+    return { ok: true }
+  }
+
+  /** 权限收回时：这个 Agent 在这些资源上还在等的，一并标成拒绝。返回处理了几条。 */
+  function rejectWhere(agent: string, resources: readonly Resource[], reason: string): number {
+    const hit = store.state.items.filter(
+      (item) => item.state === 'pending' && item.agent === agent && resources.includes(item.resource),
+    )
+    if (hit.length === 0) return 0
+    for (const item of hit) runners.delete(item.id)
+    const ids = new Set(hit.map((item) => item.id))
+    set(
+      store.state.items.map((item) =>
+        ids.has(item.id) ? { ...item, state: 'rejected' as const, outcome: reason, decidedAt: now() } : item,
+      ),
+    )
+    return hit.length
+  }
+
+  return { store, submit, accept, reject, rejectWhere }
+}
+
+export type Proposals = ReturnType<typeof createProposals>
+
+const ORDER_SIDE = { buy: '买入', sell: '卖出' } as const
+
+/** 订单的一句话：买入 0.01 SIM1USDT.P@sim（限价 100.5，止盈 102，止损 99）。 */
+export function orderSummary(order: PendingOrder): string {
+  const { request } = order
+  const extras = [
+    request.price ? `限价 ${request.price}` : '',
+    request.stopPrice ? `触发 ${request.stopPrice}` : '',
+    request.takeProfit ? `止盈 ${request.takeProfit}` : '',
+    request.stopLoss ? `止损 ${request.stopLoss}` : '',
+  ].filter(Boolean)
+  const side = ORDER_SIDE[request.side as keyof typeof ORDER_SIDE] ?? String(request.side)
+  return `${side} ${request.qty} ${request.instrument}${extras.length ? `（${extras.join('，')}）` : ''}`
+}
+
+const BATCH_ACTION_TEXT: Record<string, string> = {
+  'trade.add': '补录成交',
+  'order.add': '补录委托',
+  'cashflow.add': '补录资金流水',
+  'import.commit': '导入成交',
+}
+
+/** 把三处待确认合成一张列表（最新的在前）。 */
+export function collectPending(
+  proposals: readonly Proposal[],
+  orders: readonly PendingOrder[],
+  batches: readonly Batch[],
+): PendingItem[] {
+  const who = (key: string) => {
+    const { kind, name } = parseAgentKey(key)
+    return { agent: key, agentName: name, agentKind: kind }
+  }
+  const items: PendingItem[] = [
+    ...proposals.map((item): PendingItem => ({
+      id: `action:${item.id}`,
+      kind: 'action',
+      ...who(item.agent),
+      resource: item.resource,
+      summary: item.summary,
+      detail: item.detail,
+      note: item.note,
+      submittedAt: item.submittedAt,
+      state: item.state,
+      outcome: item.outcome,
+      decidedAt: item.decidedAt,
+    })),
+    ...orders.map((item): PendingItem => ({
+      id: `order:${item.id}`,
+      kind: 'order',
+      ...who(item.agent),
+      resource: 'orders',
+      summary: orderSummary(item),
+      detail: item.request,
+      note: item.note,
+      submittedAt: item.submittedAt,
+      state: item.state,
+      outcome: item.outcome,
+      decidedAt: null,
+    })),
+    // 批次只有 pending 是「在等」；接受后是 applied、拒绝是 rejected、撤销是 undone，这里只列出等着的。
+    ...batches
+      .filter((batch) => batch.origin === 'agent' && batch.state === 'pending')
+      .map((batch): PendingItem => ({
+        id: `batch:${batch.id}`,
+        kind: 'batch',
+        ...who(batch.agent ?? 'other:未知'),
+        resource: 'ledgerWrite',
+        summary: `${BATCH_ACTION_TEXT[batch.actionType] ?? batch.actionType} ${batch.added} 条`,
+        detail: { batchId: batch.id, accountId: batch.accountId, added: batch.added, skipped: batch.skipped },
+        note: '',
+        submittedAt: batch.time,
+        state: 'pending',
+        outcome: '',
+        decidedAt: null,
+      })),
+  ]
+  return items.sort((a, b) => b.submittedAt - a.submittedAt)
+}
