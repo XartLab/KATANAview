@@ -120,7 +120,8 @@ test('chart-style-grid-color-and-opacity', async ({ page }) => {
 
 test('chart-style-line-chart-color-and-width', async ({ page }) => {
   // 线类图（折线、带标记折线、阶梯线、面积图）默认是主题橙、2px。颜色换了以后，橙色从主层上消失、换成新颜色；线宽 4px 时线占的像素约是 2px 的两倍。
-  await openChart(page, { chartType: 'line', maxima: 'off' })
+  // 时段分隔线是蓝色的，跟青色的新线色抢像素（基线图里有一个抗锯齿像素被算成青色），这一项只看线类图的颜色，先关掉。
+  await openChart(page, { chartType: 'line', maxima: 'off', sessionBreaks: false })
   // 最新点的脉冲随时间变，先关掉，改回默认后才能逐像素比；脉冲的颜色另一项测。
   await page.evaluate(() => window.panelHarness.chart()!.applyOptions({ lastPrice: { pulse: false } }))
   await frames(page)
