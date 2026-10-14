@@ -11,7 +11,7 @@ import { clamped, colorOrNull, LINE_STYLES } from './canvas-appearance'
 // https://help.atas.net/en/support/solutions/articles/72000602496-visual-settings-of-the-chart ；2026-10-10 这页没能重新打开，没有再核对）：
 // Line Chart 能改 Color；Current Price 能改 Color、Dash Style、Width、Extend Price Line。这里补了颜色和线型，线宽（现价线固定 1px）与延伸没做。
 // 最新价标签的数字（按价格轴 / 价格）和品种名、昨收的颜色，照 TradingView 价格轴设置里的 Symbol 一行（标签可写名字或数值）和
-// Previous day close price（对齐表第 4.24、4.26 行；帮助页 2026-10-15 这次没能打开，选项名与默认值待核对）。
+// Previous day close price（对齐表第 4.24、4.26 行；帮助页 2026-10-15 这次没读到这几项，选项名与默认值待核对）。
 // 设置 → 引擎选项的映射放在这里（纯函数，不碰 DOM，好测）。
 // 默认值就是加这些设置之前图上画的样子（线类图主题橙、2px；现价线跟最新一根的涨跌色、虚线），
 // 所以默认设置下引擎拿到的选项跟以前一样（style-appearance.test.ts 对着以前的值断言）。

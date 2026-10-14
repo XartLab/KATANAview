@@ -4,7 +4,8 @@ import type { FieldSpec } from '../kit/types'
 // 设置 › 状态栏：图左上角那一块（TradingView 叫 status line、ATAS 叫图例）显示什么。
 // 照 TradingView 的 Chart settings › Status line（对齐表 docs/parity/tradingview.md 第 4.11、4.12、4.13、4.14、4.15 行；
 // 标题三选一照图表库文档 https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend 的 Description / Ticker / Ticker and description）。
-// 帮助页和图表库文档 2026-10-15 这次都没能打开：逐项开关的名字与默认值来自对齐表的转述和第三方博客，待核对（对齐表「未核实」第 8 行）。
+// 帮助页 https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ 2026-10-15 读到的只有「Status line 可设 logo、title、chart values 等」，没有列出逐项开关的名字与默认值：
+// 它们来自对齐表的转述和第三方博客，待核对（对齐表「未核实」第 8 行）。图表库文档那页这次没能打开。
 // 默认值就是加这些设置之前图上写的东西：品种代码、交易所 logo、开高低收、涨跌（比上一根）、量、指标名加参数加值。
 // 品种 logo：TradingView 的 Logo 是品种自己的图标；我们没有品种图标的数据（不画假数据），目前图例里的 logo 只有交易所的，开关管它。
 

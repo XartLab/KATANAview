@@ -1,8 +1,8 @@
 import type { Bar, SeriesType } from '@katanaview/chart'
 
 // 双击 K 线或现价线打开设置（照 TradingView：双击主图的系列打开 Chart settings 的 Symbol 页；对齐表 docs/parity/tradingview.md 第 4.1 行，
-// 帮助页 https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ 2026-10-15 这次没能打开，
-// 「线、面积也算系列」「落点是 Symbol 页」按对齐表的转述，待核对）。
+// 帮助页 https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ 2026-10-15 读到的只有「双击价格线或柱打开设置」；
+// 「线、面积也算系列」「落点是 Symbol 页」「容差几个像素」没写，按对齐表的转述，待核对）。
 // 命中判断是纯函数，好测：宿主把双击的位置换成价格（价格 ± 几个像素换成价格容差）再来问。我们的「Symbol 页」是设置里的「样式」。
 
 /** 点在价格线上、线类图上算「点中」的容差（CSS 像素）。 */

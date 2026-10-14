@@ -3,8 +3,9 @@ import type { FieldSpec } from '../kit/types'
 
 // 设置 › 时间轴：时间标签带星期、日期格式、小时制。
 // 照 TradingView 的 Chart settings › Scales and lines › Time scale 的三项：Day of week on labels、Date format、Time hours format
-// （对齐表 docs/parity/tradingview.md 第 4.27、4.28 行，帮助页 https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/
-// 2026-10-15 这次没能打开，格式清单与默认值待核对）。
+// （对齐表 docs/parity/tradingview.md 第 4.27、4.28、4.29 行。帮助页 https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/
+// 2026-10-15 读到的原话：Time scale 可「display weekdays, choose date and hours format, and also pin chart to the left when changing intervals」；
+// 它没有列出具体有哪几种日期格式与默认值，所以格式清单与默认值待核对）。
 // 星期和日期格式管「写完整日期」的地方：十字线在时间轴上的标签、数据窗口里的时间；时间轴上的年、月、日刻度本来就只写那一级，不带星期。
 // 小时制还管时间轴上时分刻度的写法。默认值就是加这些设置之前图上的写法（2026-10-15 周四 14:30，24 小时）。
 // 设置 → 引擎选项的映射放在这里（纯函数，不碰 DOM，好测）。
