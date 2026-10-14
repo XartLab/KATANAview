@@ -101,12 +101,26 @@ function maximaLabel(scope: PrimitiveScope, index: number, y: number, text: stri
     },
     MAXIMA.clear * dpr,
   )
+  // 点落在图例底下时，引线从图例的边上才开始画：不从图例的字上穿过去（点本身只有 4px，留着）。
+  ctx.save()
+  if (legend) {
+    ctx.beginPath()
+    ctx.rect(-1e5, -1e5, 2e5, 2e5)
+    ctx.rect(
+      legend.left * dpr,
+      legend.top * dpr,
+      (legend.right - legend.left) * dpr,
+      (legend.bottom - legend.top) * dpr,
+    )
+    ctx.clip('evenodd')
+  }
   ctx.strokeStyle = colors.crosshairLabelText
   ctx.lineWidth = line
   ctx.beginPath()
   ctx.moveTo(x, level)
   ctx.lineTo(end, centerY)
   ctx.stroke()
+  ctx.restore()
   ctx.fillStyle = colors.crosshairLabelText
   ctx.beginPath()
   ctx.arc(x, level, MAXIMA.dot * dpr, 0, Math.PI * 2)

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
 
-// 图例与图上的东西不重叠（#218）：窄面板里图例不伸进右边的价格轴；极值标注不压在图例上。
+// 图例与图上的东西不重叠（#218）：窄面板里图例保持单行、不伸进右边的价格轴（照 TradingView 不换行）；极值标注不压在图例上，引线不穿过图例的字。
 // 不拍截图：量用户看到的位置——图例各行在页面里的矩形（DOM），价格轴从哪里开始（引擎报的右价格轴宽），极值标注的框
 // （给 roundRect、fillText 装个记录，读重画一遍时画的框和字）。模拟行情下固定在 2026-10-08 03:00 UTC。
 
@@ -29,8 +29,8 @@ const layoutOf = (page: Page) =>
 
 const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
-test('窄面板：图例各行都在右价格轴的左边，写不下就换行', async ({ page }) => {
-  await openChart(page, 420)
+test('窄面板：图例每行都只有一行，都在右价格轴的左边，写不下的值截掉', async ({ page }) => {
+  await openChart(page, 420, { showVolume: true })
   // 价格轴的宽随字体到齐、刻度变，图例跟着它的宽重排（React 更新晚一两帧），所以等它们对上。
   await expect
     .poll(async () => {
@@ -38,13 +38,21 @@ test('窄面板：图例各行都在右价格轴的左边，写不下就换行',
       return axis > 40 && rows.length > 0 && rows.every((row) => row.right <= frame.right - axis)
     })
     .toBe(true)
-  // 一行写不下：品种行换成了不止一行（一行是 18px 高）。
+  // 每行一行高（18px），不换行；品种行里的值被截了（量写不下），悬停出全文。
   const { rows } = await layoutOf(page)
-  expect(rows[0].bottom - rows[0].top).toBeGreaterThan(18)
-  // 宽的面板里还是一行。
-  await openChart(page, 900)
+  for (const row of rows) expect(row.bottom - row.top).toBe(18)
+  const values = page.locator('.kc-legend:not(.is-pane) .kc-legend-row.is-symbol .kc-legend-vals')
+  expect(await values.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  await values.hover()
+  await expect(values).toHaveAttribute('title', /涨跌.*量/)
+  // 宽的面板里一行写得下，没有截，也没有悬停提示。
+  await openChart(page, 1200, { showVolume: true })
   const wide = await layoutOf(page)
-  expect(wide.rows[0].bottom - wide.rows[0].top).toBe(18)
+  for (const row of wide.rows) expect(row.bottom - row.top).toBe(18)
+  const wideValues = page.locator('.kc-legend:not(.is-pane) .kc-legend-row.is-symbol .kc-legend-vals')
+  expect(await wideValues.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(false)
+  await wideValues.hover()
+  expect(await wideValues.getAttribute('title')).toBe('')
 })
 
 /**
@@ -53,7 +61,11 @@ test('窄面板：图例各行都在右价格轴的左边，写不下就换行',
  */
 function maximaBox(page: Page, shift: number) {
   return page.evaluate(async (shift) => {
-    const host = window as unknown as { boxes?: { x: number; y: number; w: number; h: number }[]; texts?: unknown[] }
+    const host = window as unknown as {
+      boxes?: { x: number; y: number; w: number; h: number }[]
+      texts?: unknown[]
+      clips?: number
+    }
     const chart = window.panelHarness.chart()!
     const dpr = devicePixelRatio
     const proto = CanvasRenderingContext2D.prototype
@@ -62,6 +74,13 @@ function maximaBox(page: Page, shift: number) {
       const fillText = proto.fillText
       host.boxes = []
       host.texts = []
+      host.clips = 0
+      const clip = proto.clip as (this: CanvasRenderingContext2D, rule?: CanvasFillRule) => void
+      proto.clip = function (this: CanvasRenderingContext2D, rule?: CanvasFillRule) {
+        // 引线从图例的边上才开始画：用 evenodd 的剪裁挖掉图例的矩形
+        if (rule === 'evenodd') host.clips = (host.clips ?? 0) + 1
+        clip.call(this, rule)
+      } as typeof proto.clip
       proto.roundRect = function (x: number, y: number, w: number, h: number, radii?: number) {
         const m = this.getTransform()
         host.boxes!.push({ x: (x + m.e) / dpr, y: (y + m.f) / dpr, w: w / dpr, h: h / dpr })
@@ -74,6 +93,7 @@ function maximaBox(page: Page, shift: number) {
     }
     host.boxes.length = 0
     host.texts!.length = 0
+    host.clips = 0
     chart.scrollBars(shift)
     for (let i = 0; i < 4; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
     const range = chart.visibleTimeRange()!
@@ -91,6 +111,7 @@ function maximaBox(page: Page, shift: number) {
     const dot = chart.priceToCoordinate(high)
     const box = found?.box
     return {
+      clips: host.clips ?? 0,
       near: dot !== null && dot - 10 < rowTop - frame.top,
       box: box ? { left: box.x, top: box.y, right: box.x + box.w, bottom: box.y + box.h } : null,
     }
@@ -99,6 +120,7 @@ function maximaBox(page: Page, shift: number) {
 
 test('最高价标注不压在图例上：压到的话挪到图例下面', async ({ page }) => {
   let near = 0
+  let clipped = 0
   for (const width of [640, 420, 900]) {
     await openChart(page, width)
     for (const shift of [0, -20, -40, -60]) {
@@ -109,6 +131,7 @@ test('最高价标注不压在图例上：压到的话挪到图例下面', async
             const got = await maximaBox(page, shift)
             const { frame, rows } = await layoutOf(page)
             if (got.near) near = Math.max(near, 1)
+            if (got.near && got.box) clipped = Math.max(clipped, got.clips)
             if (!got.box) return 0
             const box = got.box
             return rows.filter((row) =>
@@ -127,4 +150,6 @@ test('最高价标注不压在图例上：压到的话挪到图例下面', async
   }
   // 前提：这几张图里至少有一张，最高价离图顶很近（不挪的话就压在图例上）。
   expect(near).toBeGreaterThan(0)
+  // 点在图例底下时引线被图例的矩形剪掉，不从字上穿过去。
+  expect(clipped).toBeGreaterThan(0)
 })

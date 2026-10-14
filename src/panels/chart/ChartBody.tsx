@@ -428,7 +428,7 @@ function CompareRow({
           <VenueLogo venue={ref.venue} size={14} />
         </span>
       )}
-      {values}
+      {values && <LegendValues>{values}</LegendValues>}
       <LayerActions ctx={ctx} layer={layer} settings="设置" />
     </div>
   )
@@ -474,9 +474,28 @@ function LayerRow({
   return (
     <div className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}`}>
       <span title={indicatorDef(layer.ref)?.name}>{layerTitle(layer)}</span>
-      {values}
+      {values && <LegendValues>{values}</LegendValues>}
       <LayerActions ctx={ctx} layer={layer} settings="指标设置" />
     </div>
+  )
+}
+
+/**
+ * 图例一行里随宽度收缩的那一段（开高低收涨跌量、指标各线的值）：写不下就在行尾截成省略号，后面的先没。
+ * 照 TradingView：窄图上图例保持单行，「Wrap Text」才把它展开成多行（2026-10-14 读自其博客「The New Chart Legend Redesign」，
+ * 窄图上具体怎么截「待核对」）。鼠标悬停时，被截掉了就用浏览器的提示给出全文。
+ */
+function LegendValues({ children }: { children: ReactNode }) {
+  return (
+    <span
+      className="kc-legend-vals"
+      onMouseEnter={(event) => {
+        const box = event.currentTarget
+        box.title = box.scrollWidth > box.clientWidth ? (box.textContent ?? '') : ''
+      }}
+    >
+      {children}
+    </span>
   )
 }
 
@@ -488,7 +507,7 @@ const legendStyle = (left: number, right: number): CSSProperties => ({
 
 /**
  * 主图例照 OpenMarket：品种行（代码 · 周期 · OHLC · 涨跌 · 量）+ 比较的品种各一行 + 主图上的每个指标一行。没有数据一律「—」。
- * left、right：左右价格轴各占多宽（有左价格轴时图例跟着往右挪，右边不伸进价格轴，写不下就换行）。folded：主图被别的窗格最大化收成了细条，只留品种行。
+ * left、right：左右价格轴各占多宽（有左价格轴时图例跟着往右挪，右边不伸进价格轴，写不下的值在行尾截掉）。folded：主图被别的窗格最大化收成了细条，只留品种行。
  */
 function Legend({
   ctx,
@@ -529,23 +548,25 @@ function Legend({
       <div className="kc-legend-row is-symbol">
         <LegendSymbol ctx={ctx} />
         <span>{timeframeLabel(ctx)}</span>
-        {settings.compactLegend !== true &&
-          ohlc.map(([key, { value, text }]) => (
-            <span key={key} className="kc-legend-kv is-value">
-              <i>{key}</i>
-              {value === undefined ? text : rolling(value, text)}
-            </span>
-          ))}
-        <span className={`kc-legend-kv${tone}`}>
-          <i>涨跌</i>
-          {bar.change.value === null ? bar.change.text : rolling(bar.change.value, bar.change.text)}
-        </span>
-        {settings.showVolume === true && (
-          <span className="kc-legend-kv">
-            <i>量</i>
-            {bar.volume}
+        <LegendValues>
+          {settings.compactLegend !== true &&
+            ohlc.map(([key, { value, text }]) => (
+              <span key={key} className="kc-legend-kv is-value">
+                <i>{key}</i>
+                {value === undefined ? text : rolling(value, text)}
+              </span>
+            ))}
+          <span className={`kc-legend-kv${tone}`}>
+            <i>涨跌</i>
+            {bar.change.value === null ? bar.change.text : rolling(bar.change.value, bar.change.text)}
           </span>
-        )}
+          {settings.showVolume === true && (
+            <span className="kc-legend-kv">
+              <i>量</i>
+              {bar.volume}
+            </span>
+          )}
+        </LegendValues>
       </div>
       {!folded && <ChartTradeBar ctx={ctx} />}
       {!folded &&
