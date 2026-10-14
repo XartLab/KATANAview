@@ -31,6 +31,7 @@ import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
 import { useBidAsk } from './bid-ask'
 import { canvasOptions } from './canvas-appearance'
+import { token } from './css-token'
 import { chartCsv } from './chart-data-csv'
 import type { CompareView } from './compare'
 import { paneChangeActions, storedPaneLayout } from './pane-layout'
@@ -50,6 +51,8 @@ import {
 import { studyLabel } from './studies'
 import { styleOptions } from './style-appearance'
 import type { ChartStatus } from './trade-feed'
+import { TradeOverlay } from './TradeOverlay'
+import { TradePlus } from './TradePlus'
 import { useGroupSync } from './use-group-sync'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
@@ -82,16 +85,19 @@ export function chartRegionAt(id: string, clientX: number, clientY: number): Cha
   return chart.regionAt(clientX - box.left, clientY - box.top)
 }
 
+/** 图上 (clientX, clientY) 命中的可画层的 id（右键菜单认点中的是哪条交易线）；没命中、还没有引擎时 null。 */
+export function chartHitAt(id: string, clientX: number, clientY: number): string | null {
+  const chart = liveCharts.get(id)
+  if (!chart) return null
+  const box = chart.element.getBoundingClientRect()
+  return chart.hitAt(clientX - box.left, clientY - box.top)
+}
+
 /** 最新一根的收盘价（Alt+A 在现价建告警用，照 TradingView）。 */
 export const chartLastPrice = (id: string): number | null =>
   liveCharts.get(id)?.mainSeries().bars().at(-1)?.close ?? null
 
 export const isNativeSeries = (type: unknown): type is SeriesType => (SERIES_TYPES as readonly unknown[]).includes(type)
-
-function token(name: string, fallback: string) {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-  return value || fallback
-}
 
 const buttonsMode = (value: unknown): ButtonsMode => (value === 'always' || value === 'hidden' ? value : 'hover')
 
@@ -411,7 +417,13 @@ export function LiveChart({
   useBidAsk(api, ctx.settings.axisBidAsk, symbol)
   useGroupSync(api, ctx)
 
-  return <div ref={host} className="kc-live-chart" />
+  return (
+    <>
+      <div ref={host} className="kc-live-chart" />
+      <TradeOverlay api={api} ctx={ctx} symbol={symbol} />
+      <TradePlus api={api} ctx={ctx} />
+    </>
+  )
 }
 
 /**

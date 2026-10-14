@@ -137,4 +137,67 @@ describe('价格线（照 lightweight-charts 的 createPriceLine）', () => {
     drawMain(recorder().ctx, frame([plain.primitive]))
     expect(plain.primitive.hitTest!(50, view.price.yOf(100))).toEqual({ id: 'x', cursor: 'pointer' })
   })
+
+  it('标签条：名字、第二段字、✕ 都画在线上；✕ 命中的 id 是「id:close」，其余部分按线算（能拖就能拖）', () => {
+    const line = priceLine({
+      price: 100,
+      color: '#ff00aa',
+      id: 'order-1',
+      tag: true,
+      title: '限价 买',
+      body: '0.5',
+      closable: true,
+      draggable: true,
+    })
+    const { ctx, calls } = recorder()
+    const view = frame([line.primitive])
+    drawMain(ctx, view)
+    const texts = calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
+    expect(texts).toEqual(expect.arrayContaining(['限价 买', '0.5']))
+    // ✕ 是两笔斜线
+    expect(calls.filter((call) => call.op === 'stroke').length).toBeGreaterThanOrEqual(3)
+    const y = view.price.yOf(100)
+    // 画测量用的字宽是 6px 一个字：名字 4 个字 + 留白 = 36，第二段 3 个字 = 3 * 6 ... 标签条从 44 起，宽 36 + 24 + 18，✕ 在最后 18px。
+    const left = 44
+    const width = '限价 买'.length * 6 + 12 + ('0.5'.length * 6 + 12) + 18
+    const close = line.primitive.hitTest!(left + width - 9, y)
+    expect(close).toEqual({ id: 'order-1:close', cursor: 'pointer' })
+    expect(line.primitive.hitTest!(left + 10, y)).toMatchObject({ id: 'order-1', cursor: 'ns-resize' })
+    // 标签条不是线：离线 8px 的标签条外面什么也没有
+    expect(line.primitive.hitTest!(left + width + 40, y + 8)).toBeNull()
+    // 没开 closable 就没有 ✕ 的命中
+    const plain = priceLine({ price: 100, color: '#ff00aa', id: 'p', tag: true, title: '持仓', body: '+1.5' })
+    drawMain(recorder().ctx, frame([plain.primitive]))
+    expect(plain.primitive.hitTest!(left + 10, y)).toEqual({ id: 'p', cursor: 'pointer' })
+    // 没开 tag 不画标签条，文字只有价格轴标签那一份
+    const bare = recorder()
+    drawMain(
+      bare.ctx,
+      frame([priceLine({ price: 100, color: '#ff00aa', id: 'b', title: '持仓', body: '+1.5' }).primitive]),
+    )
+    expect(bare.calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).not.toContain('+1.5')
+  })
+
+  it("draggable 给 'out'：线自己不动，只把拖到的价报给宿主；松手报最后到的价，取消报原价", () => {
+    const line = priceLine({ price: 100, color: '#ff00aa', id: 'position', draggable: 'out' })
+    const events: { phase: string; price: number }[] = []
+    line.subscribeDrag((event) => events.push(event))
+    const view = frame([line.primitive])
+    drawMain(recorder().ctx, view)
+    const hit = line.primitive.hitTest!(50, view.price.yOf(100))!
+    hit.drag!.move(50, view.price.yOf(104))
+    hit.drag!.move(50, view.price.yOf(107))
+    expect(line.options().price).toBe(100)
+    hit.drag!.end()
+    expect(events).toEqual([
+      { phase: 'start', price: 100 },
+      { phase: 'move', price: expect.closeTo(104, 1) },
+      { phase: 'move', price: expect.closeTo(107, 1) },
+      { phase: 'end', price: expect.closeTo(107, 1) },
+    ])
+    hit.drag!.move(50, view.price.yOf(95))
+    hit.drag!.cancel()
+    expect(line.options().price).toBe(100)
+    expect(events.at(-1)).toEqual({ phase: 'cancel', price: 100 })
+  })
 })

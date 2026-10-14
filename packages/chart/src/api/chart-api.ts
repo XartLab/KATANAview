@@ -10,6 +10,7 @@ import type {
   CrosshairEvent,
   DeepPartial,
   ExternalCrosshair,
+  FillMarker,
   PriceRange,
   VisibleRangeEvent,
 } from '../model/types'
@@ -128,6 +129,11 @@ export type ChartApi = {
   coordinateToTime(x: number): number | null
   /** 图表里 (x, y)（CSS 像素，x 相对图表左边、y 相对图表顶边）落在哪：绘图区、价格轴（哪一边、哪一格）、时间轴等。 */
   regionAt(x: number, y: number): ChartRegion
+  /**
+   * 图表里 (x, y)（坐标同 regionAt）处命中的可画层的 id（价格线给了 id 的、标签条的 ✕ 是「id:close」），宿主在右键菜单里按它认出
+   * 点的是哪条线；不在绘图区、没命中是 null。命中看的是上一帧画出来的位置。
+   */
+  hitAt(x: number, y: number): string | null
   /** 可见范围：左右边缘的逻辑序号；没有数据时 null。 */
   visibleLogicalRange(): { from: number; to: number } | null
   setVisibleLogicalRange(range: { from: number; to: number }): void
@@ -149,4 +155,9 @@ export type ChartApi = {
   setBidAsk(quote: BidAsk | null): void
   /** 现在图上持有的买一、卖一；没有时 null。 */
   bidAsk(): BidAsk | null
+  /**
+   * 成交箭头（照 TradingView 回放交易图上的成交标记）：整份替换。买入向上的箭头在成交价下方、卖出向下的在上方，旁边写 text；
+   * 画在成交时间所在的那根 K 线上，不在可见范围的不画。给空数组摘掉全部。
+   */
+  setFillMarkers(markers: readonly FillMarker[]): void
 }

@@ -14,12 +14,12 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 7 | 12 | 14 | 9 | 0 |
-| 2. Chart（图表） | 121 | 58 | 35 | 23 | 5 | 0 |
+| 2. Chart（图表） | 121 | 58 | 36 | 23 | 4 | 0 |
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
-| 7. Trading（交易） | 94 | 2 | 13 | 0 | 79 | 0 |
+| 7. Trading（交易） | 94 | 2 | 14 | 0 | 78 | 0 |
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 12 | 21 | 7 | 3 | 0 |
 | 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **981** | **167** | **170** | **438** | **206** | **0** |
+| **合计** | **981** | **167** | **172** | **438** | **204** | **0** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -195,7 +195,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 113 | Linked Windows (Create Linked Window) | 关联窗口（链出 Smart Tape、Bid/Ask Tape；Real-Time / Historical Mode） | 没有 | 只能手动开磁带放进同一联动组；没有一键链出与历史模式 | [#161] | [KB-chartwin]; [KB-histmode] |
 | 114 | Link Price Axis | 价格轴联动（同价同高；Display Price Panel；8.0.14 同品种多图） | 部分 | 工具条「链接价格轴」、设置 `linkPriceAxis`：同联动组、两边都开了、同品种的图，拖价格轴或缩放，价格范围一起变（同价同高要两张图一样高）；ATAS 是在一个窗口里手动选邻居去链，我们按联动组；没有 Display Price Panel（只留一张图的价格轴），热力图、SmartDOM 不参与 | [#155] | [KB-lpa]; [CL-14] |
 | 115 | Screenshot (chart toolbar) | 图表截图（见第 11 节截图服务） | 部分 | 工具条「截图」/ Ctrl+Shift+S 存 PNG（LiveChart saveScreenshot）；没有链接、分享服务 | [#161] | [KB-chartwin]; [KB-shots] |
-| 116 | Volume selector | 下单数量选择（预设/自定义/热键） | 等后端 | 有入口：工具条数量框（orderQty）没人读；要下单 | [#172] | [KB-chartwin] |
+| 116 | Volume selector | 下单数量选择（预设/自定义/热键） | 部分 | 工具条数量框（orderQty）是回放交易时图上下单的数量，没填用品种的默认数量；没有预设和热键 | [#172] | [KB-chartwin] |
 | 117 | Quick lines from scales | 坐标轴速画线（价格轴右键 = 水平线/射线；时间轴右键 = 竖线（8.0.14）） | 没有 | 坐标轴右键没有画线菜单；绘图还画不了 | [#156] | [KB-quicklines]; [CL-14] |
 | 118 | Instrument drag & drop between windows | 拖拽换品种（Chart→Chart/DOM/Tape、Watchlist→Chart） | 没有 | 用联动组换品种，不能拖 | [#161] | [KB-quicklines] |
 | 119 | Max Candles per Chart | 单图最大 K 数（Common Settings） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-common] |
@@ -813,7 +813,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 ## 7. Trading（交易）
 
-下单只走唯一的 Execution Gateway 与全局交易锁（决策记录 0016）：Gateway 和回放场所已经有（回放账户、回放到的真实逐笔成交、市价 / 限价 / 止损 / 止损限价、部分成交、括号单、佣金、滑点），顶栏有交易锁和待确认订单入口，Agent 只能提交待确认订单；界面上有了回放交易的下单入口（目录「终端 › 下单面板」和「量化 › 回放交易」面板，#253），但只对回放账户；没有券商账户，没有实盘，图上的下单入口等 #253 的第二步。其余口径同前：自己存的交易台账（手工补录、导入 CSV，决策记录 0014）：目录「表格」组的账户、仓位、订单、交易四张表读它，只记已经发生的事，SL/TP、平仓、撤单的按钮仍是置灰的入口（#253 接上）。其余已有的入口：图上右键「交易」子菜单（买入 / 卖出限价、止损，全部置灰「未连接交易账户」）；图表工具条「交易面板」（只显示「连接您的交易账户」）、「DOM Trader」；图表设置「交易」页（数量、交易面板、DOM Trader，`orderQty`、`domTrader` 没人读）；连接窗「添加交易账户…」置灰；目录里下单面板、交易日志、风险管理、复制交易是「未实装」卡。
+下单只走唯一的 Execution Gateway 与全局交易锁（决策记录 0016）：Gateway 和回放场所已经有（回放账户、回放到的真实逐笔成交、市价 / 限价 / 止损 / 止损限价、部分成交、括号单、佣金、滑点），顶栏有交易锁和待确认订单入口，Agent 只能提交待确认订单；界面上有了回放交易的下单入口（目录「终端 › 下单面板」和「量化 › 回放交易」面板，#253），但只对回放账户；没有券商账户，没有实盘；回放交易的图上也能下单、改单（图例下的买卖条、价格轴边的「+」、右键「交易」子菜单、委托线与持仓线、成交箭头，#253）。其余口径同前：自己存的交易台账（手工补录、导入 CSV，决策记录 0014）：目录「表格」组的账户、仓位、订单、交易四张表读它，只记已经发生的事，SL/TP、平仓、撤单的按钮仍是置灰的入口（#253 接上）。其余已有的入口：图上右键「交易」子菜单（买入 / 卖出限价、止损；回放交易时可用，别的时候置灰）；图表工具条「交易面板」（只显示「连接您的交易账户」）、「DOM Trader」；图表设置「交易」页（数量、交易面板、DOM Trader；`orderQty` 是图上下单的数量，`domTrader` 没人读）；连接窗「添加交易账户…」置灰；目录里下单面板、交易日志、风险管理、复制交易是「未实装」卡。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
@@ -855,7 +855,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 36 | Chart Trader: left-click Limit / right-click Stop | 图上点击下单（Bid 下左键 Buy Limit；Ask 上右键 Buy Stop 等） | 等后端 | 要下单通道 | [#172] | [KB-tfchart] |
 | 37 | Drag order label to move | 拖签改价 | 等后端 | 要订单；图上可拖的价格线机制已有（告警线） | [#172] | [KB-tfchart] |
 | 38 | X on order / position label | 签上撤单/平仓 | 等后端 | 要订单与持仓 | [#172] | [KB-tfchart] |
-| 39 | Context-menu pending orders | 右键菜单下单（关图上交易时） | 等后端 | 有入口：图上右键「交易」子菜单置灰 | [#172] | [KB-tfchart] |
+| 39 | Context-menu pending orders | 右键菜单下单（关图上交易时） | 部分 | 回放交易时图上右键「交易」子菜单能在指针那一价挂买入 / 卖出限价、止损单（数量用图头数量框）；没有回放交易时置灰 | [#172] | [KB-tfchart] |
 | 40 | Cursor tooltip (order type preview) | 下单类型提示 | 等后端 | 要下单通道 | [#172] | [KB-tfchart] |
 | 41 | Trading Settings: Trades (Visibility / Size / Buy / Sell Color) | 图上成交显示（Visible / Hidden / Visible When Trading Panel Is Enabled） | 等后端 | 要自己的成交 | [#172] | [KB-tradeset] |
 | 42 | Trading Settings: Orders (Visibility / Offset / colors) | 图上订单显示 | 等后端 | 要订单 | [#172] | [KB-tradeset] |
@@ -869,7 +869,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 50 | Set Stop-Loss / Set Take-Profit / Set Breakeven | 手动设损/盈/保本（热键 F / J / H） | 等后端 | 要下单通道 | [#172] | [KB-sltp]; [KB-thk] |
 | 51 | SL/TP templates | 出场模板（Simple 与 Multi-level，激活即重发，8.0.14） | 等后端 | 要下单通道 | [#172] | [KB-sltp]; [CL-14] |
 | 52 | SL/TP error actions (Restart / Re-place Orders / Disable) | 出错处理 | 等后端 | 要下单通道 | [#172] | [KB-sltp]; [KB-aes] |
-| 53 | Automatic Protective Orders (pre-entry SL/TP) | 开仓前保护单（Chart Trader 直接配 SL/TP，8.0.12） | 部分 | 下单请求可带止盈止损，随入场单一起提交（回放场所）；Chart Trader 里配置没有 | [#172] | [CL-12]; [ATAS-8012] |
+| 53 | Automatic Protective Orders (pre-entry SL/TP) | 开仓前保护单（Chart Trader 直接配 SL/TP，8.0.12） | 部分 | 下单请求可带止盈止损，随入场单一起提交（回放场所）；持仓后能从图上持仓线往外拖出止盈止损；开仓前在图上预先配置没有 | [#172] | [CL-12]; [ATAS-8012] |
 | 54 | Auto Cancel | 随仓撤单（平仓/反手时自动撤单，7.0.9） | 部分 | 平仓、反手时 Gateway 先撤这个品种的挂单；做成选项没有 | [#172] | [CL-709] |
 | 55 | SL/TP PnL markers & immediate-execution warning | 保护单盈亏标记（7.0.9） | 等后端 | 要下单通道 | [#172] | [CL-709] |
 | 56 | Skip SL/TP confirmations / Do Not Show Warnings / Skip Confirmations in Tables | 跳过确认 | 等后端 | 要下单通道 | [#172] | [CL-709]; [KB-common] |
@@ -925,7 +925,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 5 | Pause / fast-forward / slow down | 暂停与快慢 | 有 | 回放控制条：播放 / 暂停、前进一根、随时换速度与回放周期 | — | [ATAS-replay] |
 | 6 | Up to 20 instruments simultaneously | 多品种同步 | 有 | 回放整个模拟市场，所有品种同一时钟走，不限个数；范围选「全部图表」时各图同步 | — | [ATAS-replay] |
 | 7 | Any footprint / non-standard timeframes / indicators / heatmaps in replay | 全分析工具可用 | 部分 | 图表（含非时间柱里能回放的、指标）；范围「全部图表」时市场深度、磁带、热力图也跟回放时刻走；足迹、TPO、Renko、Range 图型不支持回放（照 TradingView）；回放时图表不显示 K 线倒计时 | [#163] | [ATAS-replay] |
-| 8 | Replay Account + statistics | 回放账户（回放交易进统计；T 键开 Chart Trader） | 部分 | 「回放交易」面板：开始回放前设初始资金、佣金，每次回放交易在台账里建一个「回放」账户；成交进交易日志，面板里有概览、绩效、交易分析、风险比率、交易列表五页，统计与交易日志同一套算法。没有 T 键的 Chart Trader（图上下单等 #253 第二步） | [#172] | [ATAS-replay-blog] |
+| 8 | Replay Account + statistics | 回放账户（回放交易进统计；T 键开 Chart Trader） | 部分 | 「回放交易」面板：开始回放前设初始资金、佣金，每次回放交易在台账里建一个「回放」账户；成交进交易日志，面板里有概览、绩效、交易分析、风险比率、交易列表五页，统计与交易日志同一套算法。图上有买卖条、「+」菜单、右键菜单、委托线与持仓线可下单改单（#253）；没有 T 键开关的 Chart Trader | [#172] | [ATAS-replay-blog] |
 | 9 | Reimagined Replay (compact control strip) | 紧凑控制条（可放屏幕任意处，Classic 8.0.15） | 部分 | 控制条在发起回放那张图的底部（照 TradingView），不能浮动、不能放到别处 | [#163] | [CL-15] |
 | 10 | Module picker (Chart / Smart DOM / Smart Tape / Heatmap) | 首次选模块（再选品种） | 没有 | 建议不做：范围选「全部图表」时所有面板一起跟着走，不用先选模块 | [#171] | [CL-15] |
 | 11 | Playback modes Bar / Period / Date | 步进模式 | 部分 | 只有按日期时刻起播（Date）；没有按柱、按时段步进 | [#172] | [CL-15] |

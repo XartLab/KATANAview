@@ -2,12 +2,19 @@
 // 给了 id 的线在上下 4px 内能命中（悬停变手形，单击事件的 hovered 是这个 id）。开了 draggable 的线能上下拖着改价
 // （照 TradingView 的委托线、告警线：拖的时候线和价格标签跟着走，价格按图的精度取整；松手才算数，Esc 放回原处），
 // 拖动的每一步经 subscribeDrag 告诉宿主，宿主在 end 时把新价存下来。
+// 开了 tag 的线在线上多画一块标签条（照 TradingView 的委托线、持仓线：[名字 | 数量或盈亏 | ✕]）；closable 的标签条末尾有个 ✕，
+// 命中它的 id 是「线 id:close」，单击事件的 hovered 带着它，宿主据此撤单、平仓。draggable 给 'out' 时线自己不动：从线上按住往外拖
+// （照 TradingView 把止盈止损从持仓线上拖出来），拖到哪一价由 subscribeDrag 的每一步报给宿主，宿主在 end 时决定做什么。
 
-import type { ChartPrimitive, PrimitiveHost } from './primitive'
-import { strokeRow } from '../render/canvas'
+import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
+import { readableOn, scaleFont, strokeRow } from '../render/canvas'
 import type { LineStyle } from '../model/types'
 
-/** title：写在价格前面的名字；pane：画在哪一格（默认主图）；draggable：能拖着改价（要给 id）。 */
+/**
+ * title：写在价格前面的名字；pane：画在哪一格（默认主图）；draggable：能拖着改价（要给 id），'out' 是线不动、只报拖到的价；
+ * tag：画标签条（title、body、✕）；body：标签条里的第二段字（数量、浮动盈亏），空就不画这一段；bodyColor 是它的字色（null 用图的文字色）；
+ * closable：标签条末尾带 ✕。
+ */
 export type PriceLineOptions = {
   price: number
   color: string
@@ -18,7 +25,11 @@ export type PriceLineOptions = {
   title: string
   pane: string
   id: string | null
-  draggable: boolean
+  draggable: boolean | 'out'
+  tag: boolean
+  body: string
+  bodyColor: string | null
+  closable: boolean
 }
 export type PriceLineInput = Partial<PriceLineOptions> & Pick<PriceLineOptions, 'price' | 'color'>
 /** 拖动的一步：start 按住挪动的第一下，move 每一步，end 松手（price 是新价），cancel 放回原处（price 是原来的价）。 */
@@ -40,8 +51,88 @@ const DEFAULTS = {
   pane: 'main',
   id: null,
   draggable: false,
+  tag: false,
+  body: '',
+  bodyColor: null,
+  closable: false,
 } as const
 const HIT_PX = 4
+/** 标签条（CSS 像素）：离窗格左边、高、两段文字左右留白、✕ 那一格的宽。 */
+const TAG = { left: 44, height: 18, pad: 6, close: 18, radius: 4, font: 11, weight: 600 }
+/** 标签条的命中范围（窗格内 CSS 像素）；closeFrom 是 ✕ 那一格的左边，没有 ✕ 是 null。 */
+type TagBox = { left: number; right: number; top: number; bottom: number; closeFrom: number | null }
+
+/** 标签条：名字（线的颜色做底）、第二段字、✕；圆角边框是线的颜色。返回命中范围。 */
+function drawTag(scope: PrimitiveScope, options: PriceLineOptions, y: number): TagBox | null {
+  const { ctx, dpr } = scope
+  if (y < -TAG.height || y > scope.height + TAG.height) return null
+  const colors = scope.options.colors
+  ctx.font = scaleFont(`${TAG.weight} ${TAG.font}px ${scope.options.font.replace(/^.*?\d+(?:\.\d+)?px\s*/, '')}`, dpr)
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'middle'
+  const pad = TAG.pad * dpr
+  const title = options.title
+  const body = options.body
+  const titleWidth = title ? ctx.measureText(title).width + 2 * pad : 0
+  const bodyWidth = body ? ctx.measureText(body).width + 2 * pad : 0
+  const closeWidth = options.closable ? TAG.close * dpr : 0
+  const width = titleWidth + bodyWidth + closeWidth
+  if (width === 0) return null
+  const left = Math.round(TAG.left * dpr)
+  const height = TAG.height * dpr
+  const top = Math.round(y * dpr - height / 2)
+  const radius = TAG.radius * dpr
+  ctx.fillStyle = colors.background
+  ctx.beginPath()
+  ctx.roundRect(left, top, width, height, radius)
+  ctx.fill()
+  let cursor = left
+  if (titleWidth > 0) {
+    ctx.fillStyle = options.color
+    ctx.beginPath()
+    ctx.roundRect(cursor, top, titleWidth, height, [
+      radius,
+      bodyWidth + closeWidth > 0 ? 0 : radius,
+      bodyWidth + closeWidth > 0 ? 0 : radius,
+      radius,
+    ])
+    ctx.fill()
+    ctx.fillStyle = readableOn(options.color)
+    ctx.fillText(title, cursor + pad, top + height / 2 + dpr * 0.5)
+    cursor += titleWidth
+  }
+  if (bodyWidth > 0) {
+    ctx.fillStyle = options.bodyColor ?? colors.text
+    ctx.fillText(body, cursor + pad, top + height / 2 + dpr * 0.5)
+    cursor += bodyWidth
+  }
+  const closeFrom = cursor
+  if (closeWidth > 0) {
+    const centerX = cursor + closeWidth / 2
+    const centerY = top + height / 2
+    const arm = 3 * dpr
+    ctx.strokeStyle = colors.text
+    ctx.lineWidth = Math.max(1, dpr)
+    ctx.beginPath()
+    ctx.moveTo(centerX - arm, centerY - arm)
+    ctx.lineTo(centerX + arm, centerY + arm)
+    ctx.moveTo(centerX + arm, centerY - arm)
+    ctx.lineTo(centerX - arm, centerY + arm)
+    ctx.stroke()
+  }
+  ctx.strokeStyle = options.color
+  ctx.lineWidth = Math.max(1, dpr)
+  ctx.beginPath()
+  ctx.roundRect(left + 0.5, top + 0.5, width - 1, height - 1, radius)
+  ctx.stroke()
+  return {
+    left: left / dpr,
+    right: (left + width) / dpr,
+    top: top / dpr,
+    bottom: (top + height) / dpr,
+    closeFrom: closeWidth > 0 ? closeFrom / dpr : null,
+  }
+}
 
 export function priceLine(input: PriceLineInput) {
   let options: PriceLineOptions = { ...DEFAULTS, ...input }
@@ -54,8 +145,12 @@ export function priceLine(input: PriceLineInput) {
   const emit = (event: PriceLineDragEvent) => {
     for (const listener of listeners) listener(event)
   }
+  /** 标签条上次画到的位置，命中测试用；没画是 null。 */
+  let tagBox: TagBox | null = null
   /** 拖动开始时的价，取消时放回去。 */
   let origin: number | null = null
+  /** 'out' 模式下拖到的价（线自己不动，松手时报这个）。 */
+  let reached: number | null = null
   const drag = {
     move(_x: number, y: number) {
       if (!priceAt) return
@@ -64,6 +159,12 @@ export function priceLine(input: PriceLineInput) {
         emit({ phase: 'start', price: options.price })
       }
       const price = Number(priceAt(y).toFixed(precision))
+      if (options.draggable === 'out') {
+        if (!(price > 0) || price === reached) return
+        reached = price
+        emit({ phase: 'move', price })
+        return
+      }
       if (!(price > 0) || price === options.price) return
       options = { ...options, price }
       host?.requestUpdate()
@@ -71,15 +172,19 @@ export function priceLine(input: PriceLineInput) {
     },
     end() {
       if (origin === null) return
+      const price = options.draggable === 'out' ? (reached ?? origin) : options.price
       origin = null
-      emit({ phase: 'end', price: options.price })
+      reached = null
+      emit({ phase: 'end', price })
     },
     cancel() {
       if (origin === null) return
       options = { ...options, price: origin }
+      const price = origin
       origin = null
+      reached = null
       host?.requestUpdate()
-      emit({ phase: 'cancel', price: options.price })
+      emit({ phase: 'cancel', price })
     },
   }
   const primitive: ChartPrimitive = {
@@ -92,6 +197,7 @@ export function priceLine(input: PriceLineInput) {
       precision = scope.precision
       if (options.lineVisible)
         strokeRow(scope.ctx, scope.dpr, scope.width, drawnAt, options.color, options.lineWidth, options.lineStyle)
+      tagBox = options.tag && options.lineVisible ? drawTag(scope, options, drawnAt) : null
     },
     axisLabels: (scope) =>
       options.axisLabelVisible
@@ -104,9 +210,15 @@ export function priceLine(input: PriceLineInput) {
             },
           ]
         : [],
-    hitTest: (_x, y) => {
-      if (options.id === null || !options.lineVisible || drawnAt === null || Math.abs(y - drawnAt) > HIT_PX) return null
-      return options.draggable ? { id: options.id, cursor: 'ns-resize', drag } : { id: options.id, cursor: 'pointer' }
+    hitTest: (x, y) => {
+      if (options.id === null || !options.lineVisible || drawnAt === null) return null
+      const line = () =>
+        options.draggable ? { id: options.id!, cursor: 'ns-resize', drag } : { id: options.id!, cursor: 'pointer' }
+      if (tagBox && y >= tagBox.top && y <= tagBox.bottom && x >= tagBox.left && x <= tagBox.right)
+        return tagBox.closeFrom !== null && x >= tagBox.closeFrom
+          ? { id: `${options.id}:close`, cursor: 'pointer' }
+          : line()
+      return Math.abs(y - drawnAt) > HIT_PX ? null : line()
     },
     attached(next) {
       host = next

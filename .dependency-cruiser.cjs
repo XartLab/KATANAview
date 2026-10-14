@@ -109,7 +109,11 @@ module.exports = {
       severity: 'error',
       comment:
         '台账的样本成交（src/ledger/test-data.ts）与回放场所的测试来源（src/execution/test-port.ts）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
-      from: { pathNot: '\\.(test|spec)\\.tsx?$|^src/ledger/test-data\\.ts$|^src/execution/test-port\\.ts$' },
+      // trade-test-env.ts 是图上交易几份单测共用的测试环境（真台账 + 真 Gateway + 测试来源），不是产品代码，只被 .test.ts 引入。
+      from: {
+        pathNot:
+          '\\.(test|spec)\\.tsx?$|^src/ledger/test-data\\.ts$|^src/execution/test-port\\.ts$|^src/panels/chart/trade-test-env\\.ts$',
+      },
       to: { path: '^src/ledger/test-data\\.ts$|^src/execution/test-port\\.ts$' },
     },
     {

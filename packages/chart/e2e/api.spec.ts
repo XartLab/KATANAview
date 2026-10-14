@@ -518,6 +518,73 @@ test('能拖的价格线：上下拖改价、图不跟着平移，松手报新�
   expect(after).toEqual({ price: result.price, last: { phase: 'cancel', price: result.price } })
 })
 
+test("带标签条的价格线：✕ 命中「id:close」、单击事件带上它；hitAt 认得出线与 ✕；'out' 的线不动、只报拖到的价", async ({
+  page,
+}) => {
+  type Win = { drags: { phase: string; price: number }[]; clicks: unknown[]; line: { options(): { price: number } } }
+  await page.evaluate(() => {
+    const chart = window.harness.chart!
+    const close = window.harness.history.at(-1)!.close
+    const line = chart.createPriceLine({
+      price: close - 20,
+      color: '#ff6a1f',
+      title: '持仓',
+      body: '多 1',
+      id: 'position',
+      tag: true,
+      closable: true,
+      draggable: 'out',
+    })
+    const drags: unknown[] = []
+    const clicks: unknown[] = []
+    line.subscribeDrag((event) => drags.push(event))
+    chart.subscribeClick((event) => clicks.push(event.hovered))
+    Object.assign(window, { line, drags, clicks })
+  })
+  await page.evaluate(() => window.harness.frames(3))
+  const canvas = page.locator('canvas').nth(1)
+  const box = (await canvas.boundingBox())!
+  const yOf = (price: number) => page.evaluate((value) => window.harness.chart!.priceToCoordinate(value)!, price)
+  const start = await page.evaluate(() => (window as unknown as Win).line.options().price)
+  const y = await yOf(start)
+  // 标签条画在左边 44px 起；找 ✕：从标签条往右扫 hitAt，第一个返回 'position:close' 的位置。
+  const scan = await page.evaluate((lineY) => {
+    const chart = window.harness.chart!
+    const found: Record<string, number> = {}
+    for (let x = 40; x < 300; x++) {
+      const id = chart.hitAt(x, lineY)
+      if (id !== null && !(id in found)) found[id] = x
+    }
+    return { found, off: chart.hitAt(200, lineY - 40) }
+  }, y)
+  expect(Object.keys(scan.found).sort()).toEqual(['position', 'position:close'])
+  expect(scan.off).toBeNull()
+  const closeX = scan.found['position:close'] + 4
+  await page.mouse.move(box.x + closeX, box.y + y)
+  await expect(canvas).toHaveCSS('cursor', 'pointer')
+  await page.mouse.click(box.x + closeX, box.y + y)
+  expect(await page.evaluate(() => (window as unknown as Win).clicks)).toEqual(['position:close'])
+  // 从标签条上按住往上拖 40px：线不动，报拖到的价；松手报最后到的价。
+  const before = await page.evaluate(() => window.harness.chart!.visibleLogicalRange())
+  await page.mouse.move(box.x + 50, box.y + y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 50, box.y + y - 20, { steps: 4 })
+  await page.mouse.move(box.x + 50, box.y + y - 40, { steps: 4 })
+  await page.mouse.up()
+  const result = await page.evaluate(() => ({
+    drags: (window as unknown as Win).drags,
+    price: (window as unknown as Win).line.options().price,
+    range: window.harness.chart!.visibleLogicalRange(),
+  }))
+  expect(result.price).toBe(start)
+  expect(result.range).toEqual(before)
+  expect(result.drags[0]).toEqual({ phase: 'start', price: start })
+  const last = result.drags.at(-1)!
+  expect(last.phase).toBe('end')
+  expect(last.price).toBeGreaterThan(start)
+  expect(Math.abs((await yOf(last.price)) - (y - 40))).toBeLessThanOrEqual(1)
+})
+
 test('同一时间开的几根柱是几根：append 新开一根，replace 改最后一根；时间 → x 取那个时间的第一根', async ({ page }) => {
   const result = await page.evaluate(async () => {
     const chart = window.harness.chart!

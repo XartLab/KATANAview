@@ -28,6 +28,10 @@ import { Keys } from '../../ui/Keys'
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, type DrawingGroup } from './drawings'
 import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
+import { ChartAccountStrip } from './ChartAccountStrip'
+import { ChartTradeBar } from './ChartTradeBar'
+import { zoneOf } from './go-to-date'
+import { tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
 import { parseSymbolRef } from '@katanaview/market'
@@ -37,6 +41,7 @@ import {
   chartBarCount,
   chartLastPrice,
   chartPriceAt,
+  chartHitAt,
   chartRegionAt,
   exportChartData,
   isNativeSeries,
@@ -530,6 +535,7 @@ function Legend({
           </span>
         )}
       </div>
+      {!folded && <ChartTradeBar ctx={ctx} />}
       {!folded &&
         instance.config.layers
           .filter(isCompare)
@@ -582,7 +588,6 @@ function PaneLegends({
   })
 }
 
-const NO_ACCOUNT = '未连接交易账户'
 const NO_DATA = '没有图表数据'
 /** 建告警（#40）：右键时在指针所在的价，Alt+A 在现价（最新一根的收盘价，照 TradingView）。 */
 const addAlert = (ctx: PanelContext, price?: number | null) =>
@@ -593,7 +598,12 @@ const addAlert = (ctx: PanelContext, price?: number | null) =>
  * 图上右键照 TradingView 的图表菜单；需要数据或账户的项如实置灰。price：右键那一刻指针所在的价（不在主图上是 null）；
  * loaded：右键那一刻图上有没有载入的柱（导出图表数据要有）。
  */
-function contextEntries(ctx: PanelContext, price: number | null, loaded: boolean): MenuEntry[] {
+function contextEntries(
+  ctx: PanelContext,
+  price: number | null,
+  loaded: boolean,
+  tradeOrders: MenuEntry[],
+): MenuEntry[] {
   const layers = ctx.instance.config.layers.length
   const priceText = price === null ? null : price.toLocaleString('en-US', { maximumFractionDigits: 10 })
   return [
@@ -613,17 +623,7 @@ function contextEntries(ctx: PanelContext, price: number | null, loaded: boolean
       disabled: ctx.instance.symbol === null,
       onSelect: () => addAlert(ctx, price),
     },
-    {
-      type: 'submenu',
-      label: '交易',
-      entries: ['买入限价…', '卖出限价…', '买入止损…', '卖出止损…'].map((label): MenuEntry => ({
-        type: 'item',
-        label,
-        hint: NO_ACCOUNT,
-        disabled: true,
-        onSelect: () => {},
-      })),
-    },
+    { type: 'submenu', label: '交易', entries: tradeOrders },
     { type: 'separator' },
     {
       type: 'item',
@@ -681,11 +681,17 @@ function contextEntries(ctx: PanelContext, price: number | null, loaded: boolean
 
 export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { settings, instance } = ctx
+  const host = usePanelHost()
   const [armed, setArmed] = useState<Armed>(null)
   const [menuPrice, setMenuPrice] = useState<number | null>(null)
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴）；不在价格轴上是 null，弹图表菜单。 */
   const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | null>(null)
   const [menuLoaded, setMenuLoaded] = useState(false)
+  /** 右键那一刻的交易菜单（读一次台账）：「交易」子菜单的项，和右键点在交易线上时的线菜单（不在线上是 null）。 */
+  const [menuTrade, setMenuTrade] = useState<{ orders: MenuEntry[]; line: MenuEntry[] | null }>({
+    orders: [],
+    line: null,
+  })
   const resolved = useResolvedSymbol(instance.symbol, instance.id)
   const ready = resolved.state === 'ready' ? resolved : null
   const grid = ready?.instrument ?? null
@@ -822,6 +828,11 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   : null,
               )
               setMenuLoaded(live && chartBarCount(instance.id) > 0)
+              const price = live ? chartPriceAt(instance.id, event.clientY) : null
+              setMenuTrade({
+                orders: tradeOrderEntries(host, ctx, price),
+                line: live ? tradeLineEntries(host, ctx, chartHitAt(instance.id, event.clientX, event.clientY)) : null,
+              })
             }}
           >
             {live && grid && (
@@ -885,14 +896,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 {armed?.sticky ? ' · 常驻' : ''} · 有图表数据后可绘制 · Esc 取消
               </div>
             )}
-            {settings.showTradingPanel === true && (
-              <div className="kc-chart-account" role="status">
-                <span>连接您的交易账户以进行交易</span>
-                <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
-                  连接
-                </Button>
-              </div>
-            )}
+            {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}
           </ContextMenu.Trigger>
           <ContextMenu.Portal>
             <ContextMenu.Positioner className="kc-menu-positioner">
@@ -903,7 +907,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                       ? priceAxisEntries(ctx, chart())
                       : axisMenu === 'secondary'
                         ? secondaryAxisEntries(ctx)
-                        : contextEntries(ctx, menuPrice, menuLoaded)
+                        : (menuTrade.line ?? contextEntries(ctx, menuPrice, menuLoaded, menuTrade.orders))
                   }
                 />
               </ContextMenu.Popup>
@@ -950,7 +954,7 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
   if (notes.length === 0 && !replaying) return null
   return (
     <div className="kc-chart-badges" role="status">
-      <ReplayStatus panelId={ctx.instance.id} />
+      <ReplayStatus panelId={ctx.instance.id} zone={zoneOf(settings.timezone)} />
       {notes.map((note) => (
         <span key={note}>{note}</span>
       ))}

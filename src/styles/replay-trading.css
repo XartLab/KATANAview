@@ -72,6 +72,18 @@
 .kc-rt-setup .kc-lt-form {
   padding: 0;
 }
+/* 窄面板：标签一行、数字框折到下一行，数字不被截（#253）。控件的基准宽度够放下加宽的数字框，放不下就折行，不是缩小。 */
+.kc-rt-setup .kc-lt-row {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  padding: 4px 0;
+}
+.kc-rt-setup .kc-lt-control {
+  flex: 1 1 260px;
+}
+.kc-rt-setup .k-num {
+  max-width: 100%;
+}
 .kc-rt-setup-actions {
   display: flex;
   align-items: center;
@@ -186,4 +198,64 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
+}
+
+/* 图上的交易（#253）：图例下面的买卖条、结果提示、价格轴边上的「+」。按钮是组件卡的小按钮，配色走 token。 */
+.kc-legend-row.is-trade {
+  gap: 4px;
+}
+.kc-trade-btn {
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--bg-400);
+  font: 600 11px/18px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.kc-trade-btn.is-buy {
+  border-color: var(--signal-green);
+  color: var(--signal-green);
+}
+.kc-trade-btn.is-sell {
+  border-color: var(--signal-red);
+  color: var(--signal-red);
+}
+.kc-trade-btn:hover:not(:disabled) {
+  filter: brightness(1.25);
+}
+.kc-trade-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.kc-trade-qty {
+  min-width: 24px;
+  text-align: center;
+  color: var(--ink-200);
+  font: 500 11px/18px var(--font-mono);
+}
+.kc-trade-note {
+  margin-left: 4px;
+  color: var(--signal-red);
+  font: 400 11px/18px var(--font-sans);
+}
+.kc-trade-plus {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+  background: var(--bg-400);
+  color: var(--ink-100);
+  font: 500 14px/1 var(--font-sans);
+  cursor: pointer;
+}
+.kc-trade-plus:hover,
+.kc-trade-plus[data-popup-open] {
+  border-color: rgba(255, 255, 255, 0.3);
 }

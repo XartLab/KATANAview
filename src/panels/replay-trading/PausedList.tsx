@@ -5,6 +5,7 @@ import { ConfirmButton } from '../journal/ConfirmButton'
 import { formatDateTime } from '../journal/journal-view'
 import { usePanelHost } from '../kit/host'
 import { instrumentCode } from '../ledger-tables/ledger-view'
+import { useReplayZoneFor } from './replay-zone'
 
 // 暂停着的回放交易（退出回放、刷新页面后留下的）：继续要先开始回放，回放时刻不能比它记到的最后一刻早（Gateway 校验，接不上会说原因）；
 // 也可以直接结束（有成交就弹结果）或删掉。
@@ -12,6 +13,7 @@ import { instrumentCode } from '../ledger-tables/ledger-view'
 export function PausedList({ accounts, replaying }: { accounts: readonly Account[]; replaying: boolean }) {
   const host = usePanelHost()
   const [message, setMessage] = useState<string | null>(null)
+  const zoneFor = useReplayZoneFor()
   if (accounts.length === 0) return null
   const run = (result: { ok: boolean; message?: string }) => setMessage(result.ok ? null : (result.message ?? '没做成'))
   return (
@@ -25,7 +27,9 @@ export function PausedList({ accounts, replaying }: { accounts: readonly Account
             <span className="kc-rt-paused-name">
               {account.name}
               <small>
-                {meta ? `${instrumentCode(meta.instrument)} · 记到 ${formatDateTime(meta.lastTime)} · ` : ''}
+                {meta
+                  ? `${instrumentCode(meta.instrument)} · 记到 ${formatDateTime(meta.lastTime, zoneFor(meta.instrument))} · `
+                  : ''}
                 {trades} 笔成交
               </small>
             </span>

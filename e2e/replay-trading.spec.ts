@@ -305,4 +305,39 @@ test.describe('回放交易面板与下单面板', () => {
     await expect(rows.first()).toContainText('回放一')
     await expect(rows.first()).toContainText('SIM1USDT.P')
   })
+
+  for (const width of [300, 340]) {
+    test(`replay-trading-narrow-${width}: 窄面板里开账户的表单不截断数字：初始资金的整个数看得全，整个表单不横向溢出`, async ({
+      page,
+    }) => {
+      await openPanel(page, {
+        kind: 'replayTrading',
+        width,
+        height: 640,
+        settings: { cash: 123_456_789, commissionPercent: 0.04, commissionPerUnit: 0.5, slippageTicks: 12 },
+      })
+      await startReplay(page)
+      const form = page.locator('#pane').getByRole('region', { name: '开始回放交易' })
+      await expect(form).toBeVisible()
+      // 用户看到的：每个数字框里的数字（值 + 单位）整个在框里，没有被截
+      for (const label of ['初始资金', '佣金比例', '每单位佣金', '滑点']) {
+        const box = await form.getByLabel(label, { exact: true }).evaluate((input: HTMLInputElement) => ({
+          value: input.value,
+          clipped: input.scrollWidth - input.clientWidth,
+        }))
+        expect(box.clipped, `${label}「${box.value}」被截了 ${box.clipped}px`).toBeLessThanOrEqual(0)
+      }
+      // 整个表单不横向溢出，也没有控件探出面板的右边
+      const overflow = await page.locator('#pane').evaluate((pane) => {
+        const edge = pane.getBoundingClientRect().right
+        const setup = pane.querySelector<HTMLElement>('.kc-rt-setup')!
+        const out = [...setup.querySelectorAll<HTMLElement>('.k-num, button')].filter(
+          (item) => item.getBoundingClientRect().right > edge + 0.5,
+        )
+        return { scroll: setup.scrollWidth - setup.clientWidth, out: out.length }
+      })
+      expect(overflow).toEqual({ scroll: 0, out: 0 })
+      await page.locator('#pane').screenshot({ path: `.scratchpad/rt-narrow-${width}.png` })
+    })
+  }
 })

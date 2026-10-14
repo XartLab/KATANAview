@@ -24,6 +24,7 @@ import type { PanelKind } from '../../src/panels/catalog'
 import { addLayer, moveLayer, resetTab, resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
 import { ReplayResultDialog } from '../../src/panels/replay-trading/ReplayResultDialog'
+import { replayZoneOf } from '../../src/panels/replay-trading/replay-zone'
 import { PanelToolbar } from '../../src/panels/kit/PanelToolbar'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/flow-client'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
@@ -548,6 +549,9 @@ createRoot(document.getElementById('root')!).render(
           execution={execution}
           ledger={ledger}
           onOpenJournal={(accountId) => openedJournal.push(accountId)}
+          zoneFor={(instrument) =>
+            replayZoneOf(store.state.workspace.workspaces, currentReplay()?.owner ?? null, instrument)
+          }
         />
         {/* 应用的字体与行高设在 .kc-app 上（base.css），面板里没自己设字体的文字跟着它；测试台也套一层，跟应用里看到的一样。 */}
         <div className="kc-app">

@@ -74,6 +74,8 @@ export type Interaction = {
   region(x: number, y: number): Region
   /** y 所在的窗格序号；落在分隔线上算上面那格。 */
   paneAt(y: number): number
+  /** (x, y) 处命中的可画层的 id；x 相对绘图区左边、y 相对图表顶边，不在绘图区或没命中是 null。 */
+  hitId(x: number, y: number): string | null
   /** 光标选项变了：鼠标停在图上没动也按新的样子换指针（拖着时不换，松手时换）。 */
   refreshCursor(): void
   dispose(): void
@@ -355,6 +357,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
     panning: () => drag?.kind === 'pan' && drag.moved,
     region,
     paneAt: paneIndex,
+    hitId: (x, y) => (region(x, y) === 'pane' ? (hitAt(x, y)?.id ?? null) : null),
     refreshCursor() {
       if (drag) return
       overlay.style.cursor = pointer ? (hovered?.cursor ?? cursorAt(region(pointer.x, pointer.y))) : host.paneCursor()

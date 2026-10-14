@@ -4,6 +4,7 @@ import type { InstrumentInput } from '../ledger/actions'
 import type { Ledger } from '../ledger/ledger-store'
 import { canon, dec, isMultiple, normalize, parseDec, ZERO, type Dec } from '../ledger/num'
 import type { Account, InstrumentSpec, Money, Order, OrderType, Side } from '../ledger/types'
+import { BRACKET_TAG, exitLegOf, legComment, PROTECTION_TAG } from './legs'
 import { createReplayVenue } from './replay-venue'
 import {
   DEFAULT_VENUE_CONFIG,
@@ -352,7 +353,7 @@ export function createGateway(deps: GatewayDeps) {
     write({ type: 'account.update', account: account.id, patch: { replay: { lastTime: time } } })
   }
 
-  const isProtection = (order: Order) => order.comment.startsWith('保护单')
+  const isProtection = (order: Order) => exitLegOf(order)?.protection === true
 
   /** 持仓上的保护单跟着持仓走：平了或反向了就撤；比持仓大的缩到持仓那么大（不然成交了会反向开仓）。 */
   function sweepProtection(accountId: string, instrument: string) {
@@ -411,7 +412,7 @@ export function createGateway(deps: GatewayDeps) {
         qty: entry.qty,
         price: takeProfit,
         stopPrice: null,
-        comment: '括号单：止盈',
+        comment: legComment(BRACKET_TAG, 'takeProfit'),
       })
     if (withBracket && stopLoss !== null)
       inputs.push({
@@ -420,7 +421,7 @@ export function createGateway(deps: GatewayDeps) {
         qty: entry.qty,
         price: null,
         stopPrice: stopLoss,
-        comment: '括号单：止损',
+        comment: legComment(BRACKET_TAG, 'stopLoss'),
       })
     const added = write({
       type: 'order.add',
@@ -761,7 +762,7 @@ export function createGateway(deps: GatewayDeps) {
             stopPrice: leg.type === 'stop' ? price : null,
             state: 'working',
             createdAt: now,
-            comment: `保护单：${leg.name}`,
+            comment: legComment(PROTECTION_TAG, leg.key),
           },
         ],
       })
