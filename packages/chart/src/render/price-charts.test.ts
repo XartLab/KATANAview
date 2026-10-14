@@ -23,7 +23,13 @@ function recorder() {
   return { ctx, calls }
 }
 
-const bar = (index: number, open: number, close: number, box?: number): Bar => ({
+const bar = (
+  index: number,
+  open: number,
+  close: number,
+  box?: number,
+  kagi?: { yang: boolean; turn?: number },
+): Bar => ({
   time: index,
   open,
   high: Math.max(open, close),
@@ -31,6 +37,7 @@ const bar = (index: number, open: number, close: number, box?: number): Bar => (
   close,
   volume: 1,
   ...(box === undefined ? {} : { box }),
+  ...kagi,
 })
 
 function frame(seriesType: SeriesType, bars: readonly Bar[], low = 70, high = 140): Frame {
@@ -82,26 +89,39 @@ describe('价格型柱的画法', () => {
     expect(gap).toBe(1)
   })
 
-  it('Kagi：上涨线（阳线）粗、下跌线（阴线）细；接着上一条的线才画水平连线，连线跟新线同色同粗', () => {
-    const bars = [bar(0, 100, 108), bar(1, 108, 99), bar(2, 99, 110), bar(3, 200, 210)]
+  it('Kagi：粗细和颜色按阴阳不按方向，中途换粗细的线在换的价位上分两段；接着上一条的线才画水平连线，连线用这条线起点那一段的阴阳', () => {
+    const bars = [
+      bar(0, 100, 108, undefined, { yang: true }),
+      // 往下但还是阳（没破前腰）：粗、涨色。
+      bar(1, 108, 99, undefined, { yang: true }),
+      // 往上，从阴起步，在 104 超过前肩变阳：99→104 细跌色，104→110 粗涨色。
+      bar(2, 99, 110, undefined, { yang: true, turn: 104 }),
+      // 隔天的一条（开价不等于上一条的收价，没有连线），阴。
+      bar(3, 200, 190, undefined, { yang: false }),
+    ]
     const f = frame('kagi', bars, 90, 215)
     const { ctx, calls } = recorder()
     drawKagi(ctx, f, { from: 0, to: 3 })
     const rects = calls.filter((call) => call.op === 'fillRect')
-    // 顺序：每条线先竖线、再（有就）接上一条的水平线。第 4 条是隔天的（开价不等于上一条的收价），没有连线。
+    const height = (from: number, to: number) => Math.abs(f.price.yOf(to) - f.price.yOf(from))
+    const gap = (a: number, b: number) => Math.round(f.time.xOf(b)) - Math.round(f.time.xOf(a))
+    // 顺序：每条线先竖线（一段或两段）、再（有就）接上一条的水平线。
     expect(rects.map((call) => [call.fill, call.args[2], call.args[3]].join())).toEqual(
       [
-        [UP, KAGI_WIDTH.yang, Math.abs(f.price.yOf(108) - f.price.yOf(100))],
-        [DOWN, KAGI_WIDTH.yin, Math.abs(f.price.yOf(99) - f.price.yOf(108))],
-        [DOWN, Math.round(f.time.xOf(1)) - Math.round(f.time.xOf(0)), KAGI_WIDTH.yin],
-        [UP, KAGI_WIDTH.yang, Math.abs(f.price.yOf(110) - f.price.yOf(99))],
-        [UP, Math.round(f.time.xOf(2)) - Math.round(f.time.xOf(1)), KAGI_WIDTH.yang],
-        [UP, KAGI_WIDTH.yang, Math.abs(f.price.yOf(210) - f.price.yOf(200))],
+        [UP, KAGI_WIDTH.yang, height(100, 108)],
+        [UP, KAGI_WIDTH.yang, height(108, 99)],
+        [UP, gap(0, 1), KAGI_WIDTH.yang],
+        [DOWN, KAGI_WIDTH.yin, height(99, 104)],
+        [UP, KAGI_WIDTH.yang, height(104, 110)],
+        [DOWN, gap(1, 2), KAGI_WIDTH.yin],
+        [DOWN, KAGI_WIDTH.yin, height(200, 190)],
       ].map((row) => row.join()),
     )
-    // 连线落在换方向的价（108）上，竖直居中。
-    const connector = rects[2]
-    expect(connector.args[1]).toBe(Math.round(f.price.yOf(108)))
+    // 粗细在 104 上换：细的一段到 104 为止，粗的一段从 104 起。
+    expect(rects[3].args[1]).toBeCloseTo(f.price.yOf(104), 6)
+    expect(rects[4].args[1] + rects[4].args[3]).toBeCloseTo(f.price.yOf(104), 6)
+    // 连线落在换方向的价（99）上。
+    expect(rects[5].args[1]).toBe(Math.round(f.price.yOf(99)))
   })
 
   it('Point & figure：涨的列每格一个 X，跌的列每格一个 O，字母在格中心；字母大小取格高与柱距里小的', () => {

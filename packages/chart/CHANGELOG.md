@@ -15,9 +15,9 @@ Nothing has been released yet. This entry describes what the engine does today.
   `{ type: 'kagi', ticks }` and `{ type: 'pointFigure', ticks, reversal }`, which build the price-only bars of
   TradingView from the trade prints (Kagi and Point & figure use every print's price as the close; Line break uses the
   close of each `ms`-long time bar, with the unfinished bar drawn as a projected line). The new series types `lineBreak`, `kagi` and
-  `pointFigure` draw them: Line break as adjoining blocks, Kagi as vertical lines joined by horizontal ones (up lines
-  thick, down lines thin), Point & figure as columns of X and O, one letter per box. A Point & figure bar carries its
-  box height in the new optional `Bar.box`. Like every trade-built bar they break at each UTC day.
+  `pointFigure` draw them: Line break as adjoining blocks, Kagi as vertical lines joined by horizontal ones (thick yang and
+  thin yin segments, switching where price breaks the previous shoulder or waist), Point & figure as columns of X and O, one letter per box. A Point & figure bar carries its
+  box height in the new optional `Bar.box`, and a Kagi bar carries `yang` and `turn`. Like every trade-built bar they break at each UTC day.
 - **Fill arrows.** `chart.setFillMarkers(markers)` draws TradingView-style execution marks: an upward arrow
   below the fill price for a buy and a downward arrow above it for a sell, with a short text beside it such as
   the quantity and price. A mark sits on the bar the fill time falls in and is left out when that bar is not

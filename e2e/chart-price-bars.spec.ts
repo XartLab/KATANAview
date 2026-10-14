@@ -133,31 +133,70 @@ test('chart-line-break-bars', async ({ page }) => {
 
 test('chart-kagi-bars', async ({ page }) => {
   // Kagi 反转量 300（30.0）：每条线接着上一条的极值、方向交替、至少走了一个反转量；
-  // 上涨线（阳线）粗、下跌线（阴线）细，换方向处有一条水平线接过去。
+  // 粗（阳）细（阴）按突破前肩 / 前腰分、不按方向：往上过前肩的那个价位起变粗，往下破前腰的那个价位起变细，颜色跟阴阳；换方向处有一条水平线接过去。
   await openBars(page, { barType: 'kagi', barSize: 300 })
   const { type, bars } = await shape(page)
   expect(type).toBe('kagi')
   expect(bars.length).toBeGreaterThan(20)
-  for (let i = 0; i < bars.length; i++) {
-    expect(Math.abs(bars[i].close - bars[i].open)).toBeGreaterThanOrEqual(30 - 1e-6)
-    if (i === 0) continue
-    expect(bars[i].open).toBeCloseTo(bars[i - 1].close, 6)
-    expect(bars[i].close > bars[i].open).toBe(bars[i - 1].close < bars[i - 1].open)
-  }
+  // 另算一遍阴阳当对照：第一条按方向定；之后上涨线在未变阳时收盘价过前肩（上一条上涨线的顶）就从肩的价位起变阳，下跌线反之。
+  let yang = bars[0].close > bars[0].open
+  let shoulder: number | null = null
+  let waist: number | null = null
+  const expected = bars.map((bar, i) => {
+    if (i > 0) {
+      expect(bar.open).toBeCloseTo(bars[i - 1].close, 6)
+      expect(bar.close > bar.open).toBe(bars[i - 1].close < bars[i - 1].open)
+    }
+    expect(Math.abs(bar.close - bar.open)).toBeGreaterThanOrEqual(30 - 1e-6)
+    const up = bar.close > bar.open
+    const start = yang
+    let turn: number | null = null
+    if (up && !yang && shoulder !== null && bar.close > shoulder) [yang, turn] = [true, shoulder]
+    else if (!up && yang && waist !== null && bar.close < waist) [yang, turn] = [false, waist]
+    if (up) shoulder = bar.close
+    else waist = bar.close
+    return { start, end: yang, turn }
+  })
+  // 一条线的极值就是它的收：上涨线的收是下一个肩。上面的 shoulder / waist 在这条线之后才更新，所以比较时用的是前一个肩 / 腰。
+  bars.forEach((bar, i) => {
+    expect(bar.yang).toBe(expected[i].end)
+    if (expected[i].turn === null) expect(bar.turn).toBeUndefined()
+    else expect(bar.turn).toBeCloseTo(expected[i].turn!, 6)
+  })
+  expect(expected.some((item) => item.turn !== null)).toBe(true)
+  expect(expected.some((item) => item.turn === null && item.end)).toBe(true)
+  expect(expected.some((item) => !item.end)).toBe(true)
+
   await installPixelReaders(page)
   const seen = await visible(page, 12)
   expect(seen.length).toBeGreaterThan(8)
-  const runs = await page.evaluate(
-    (list) =>
-      list.map(({ x, top, bottom, up }) => ({
-        up,
-        run: window.runAt(x, (top + bottom) / 2, up ? 1 : -1, 3),
-      })),
-    seen.map((item) => ({ ...item, up: bars[item.index].close > bars[item.index].open })),
+  // 每条看得见的线在每一段中间量线宽（CSS 像素）：阳 3、阴 1（1.75 倍屏上取整成 5 与 2 个物理像素，约 2.9 与 1.1）。
+  const segments = await page.evaluate(
+    (list) => {
+      const chart = window.panelHarness.chart()!
+      const out: { index: number; thick: boolean; run: number; height: number }[] = []
+      for (const { index, x, bar } of list) {
+        const first = bar.turn === undefined ? bar.yang! : !bar.yang
+        const y = (price: number) => chart.priceToCoordinate(price)!
+        const parts: [number, number, boolean][] =
+          bar.turn === undefined
+            ? [[bar.open, bar.close, first]]
+            : [
+                [bar.open, bar.turn, first],
+                [bar.turn, bar.close, bar.yang!],
+              ]
+        for (const [from, to, thick] of parts) {
+          const mid = (y(from) + y(to)) / 2
+          out.push({ index, thick, run: window.runAt(x, mid, thick ? 1 : -1, 3), height: Math.abs(y(from) - y(to)) })
+        }
+      }
+      return out
+    },
+    seen.map(({ index, x }) => ({ index, x, bar: bars[index] })),
   )
-  // 粗细按 CSS 像素量：阳线 3、阴线 1（1.75 倍屏上取整成 5 与 2 个物理像素，约 2.9 与 1.1）。
-  for (const { up, run } of runs) {
-    if (up) {
+  const long = segments.filter((item) => item.height >= 6)
+  for (const { thick, run } of long) {
+    if (thick) {
       expect(run).toBeGreaterThan(2.5)
       expect(run).toBeLessThan(3.3)
     } else {
@@ -165,9 +204,18 @@ test('chart-kagi-bars', async ({ page }) => {
       expect(run).toBeLessThan(1.5)
     }
   }
-  expect(runs.some((item) => item.up)).toBe(true)
-  expect(runs.some((item) => !item.up)).toBe(true)
-  // 水平连线：两条线的中点（柱距 8，往左 4px）在换方向的价上，颜色是后一条线的。
+  expect(long.some((item) => item.thick)).toBe(true)
+  expect(long.some((item) => !item.thick)).toBe(true)
+  // 看得见的线里有换粗细的：它在肩 / 腰价位上下两段的线宽不一样。
+  const turned = seen.filter(({ index }) => bars[index].turn !== undefined)
+  expect(turned.length).toBeGreaterThan(0)
+  const widths = segments.filter((item) => turned.some((bar) => bar.index === item.index) && item.height >= 6)
+  for (const { index } of turned) {
+    const parts = widths.filter((item) => item.index === index)
+    if (parts.length === 2) expect(Math.abs(parts[0].run - parts[1].run)).toBeGreaterThan(1.2)
+  }
+  expect(widths.length).toBeGreaterThan(1)
+  // 水平连线：两条线的中点（柱距 8，往左 4px）在换方向的价上，颜色是后一条线起点那一段的阴阳。
   const joins = await page.evaluate(
     (list) => list.map(({ x, y, tone }) => window.pixelsAt([{ x: x - 4, y, tone, radius: 0.6 }])[0]),
     await Promise.all(
@@ -179,7 +227,7 @@ test('chart-kagi-bars', async ({ page }) => {
             (price) => window.panelHarness.chart()!.priceToCoordinate(price)!,
             bars[item.index].open,
           ),
-          tone: bars[item.index].close > bars[item.index].open ? (1 as const) : (-1 as const),
+          tone: expected[item.index].start ? (1 as const) : (-1 as const),
         })),
     ),
   )

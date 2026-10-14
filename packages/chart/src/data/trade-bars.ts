@@ -59,7 +59,16 @@ const DAY = 86_400_000
 type Cell = { volume: number; trades: number; buy: number; sell: number }
 
 /** 价格型柱（Line break、Kagi、Point & figure）的一条线 / 一列，价格以最小价位计。 */
-type Line = { open: number; high: number; low: number; close: number; box?: number }
+type Line = {
+  open: number
+  high: number
+  low: number
+  close: number
+  box?: number
+  /** Kagi：这条线收在阳线（粗）上；turn 是这条线从中间换粗细的价位（没换就没有）。 */
+  yang?: boolean
+  turn?: number
+}
 /**
  * 价格型柱的状态机，一个 UTC 日一份。push 吃一笔成交的价格，返回这一笔对柱的影响：
  * idle 还没有第一根（先攒着，第一根出来时它们都算进第一根）；start 第一根出来；turn 转向，这一笔开下一根；same 还在当前这根里。
@@ -96,6 +105,9 @@ type Forming = {
   shown: boolean
   /** Point & figure：一格的高度（最小价位数），画 X / O 要用。 */
   box?: number
+  /** Kagi：阳线（粗）与换粗细的价位（最小价位），见 Line。 */
+  yang?: boolean
+  turn?: number
 }
 
 /** 最小价位的小数位数（0.25 是 2 位，0.1 是 1 位）。 */
@@ -128,10 +140,28 @@ function shapeOf(rule: TradeBarRule): Shape | null {
     let dir = 0
     let start = 0
     let end = 0
+    // 阴阳：现在这条线的末端是阳（粗）还是阴（细）；turn 是这条线中途换粗细的价位。
+    let yang = false
+    let turn: number | null = null
+    // 前一个肩（上一条上涨线的顶）与前一个腰（上一条下跌线的底），线换方向时记下刚结束那条的端点。
+    let shoulder: number | null = null
+    let waist: number | null = null
+    // 往上超过前肩变阳、往下跌破前腰变阴，从那个价位起换；没突破就保持（一条线里最多换一次）。
+    const breakout = () => {
+      if (dir > 0 && !yang && shoulder !== null && end > shoulder) {
+        yang = true
+        turn = shoulder
+      } else if (dir < 0 && yang && waist !== null && end < waist) {
+        yang = false
+        turn = waist
+      }
+    }
     return {
       reset() {
         ref = null
         dir = 0
+        shoulder = null
+        waist = null
       },
       push(tick) {
         if (dir === 0) {
@@ -141,22 +171,32 @@ function shapeOf(rule: TradeBarRule): Shape | null {
           else return 'idle'
           start = ref
           end = tick
+          // 第一条线的阴阳：TradingView 页面没写，照第一条线的方向定（往上阳、往下阴，待核对）。
+          yang = dir > 0
+          turn = null
           return 'start'
         }
         if (dir * (tick - end) > 0) {
           end = tick
+          breakout()
           return 'same'
         }
         if (dir * (end - tick) >= reversal) {
+          if (dir > 0) shoulder = end
+          else waist = end
           dir = -dir
           start = end
           end = tick
+          turn = null
+          breakout()
           return 'turn'
         }
         return 'same'
       },
       line() {
-        return { open: start, close: end, high: Math.max(start, end), low: Math.min(start, end) }
+        const line: Line = { open: start, close: end, high: Math.max(start, end), low: Math.min(start, end), yang }
+        if (turn !== null) line.turn = turn
+        return line
       },
       left(last) {
         if (dir === 0) return ref === null ? reversal : Math.min(ref + reversal - last, last - (ref - reversal))
@@ -314,6 +354,8 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
     minDelta: bar.minDelta,
     lastTime: bar.last,
     ...(bar.box === undefined ? {} : { box: price(bar.box) }),
+    ...(bar.yang === undefined ? {} : { yang: bar.yang }),
+    ...(bar.turn === undefined ? {} : { turn: price(bar.turn) }),
   })
 
   const open = (trade: Trade, tick: number, bucket: number): Forming => ({
@@ -354,6 +396,8 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
     bar.low = line.low
     bar.close = line.close
     bar.box = line.box
+    bar.yang = line.yang
+    bar.turn = line.turn
   }
 
   const add = (bar: Forming, trade: Trade, tick: number) => {

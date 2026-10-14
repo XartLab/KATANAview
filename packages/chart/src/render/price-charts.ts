@@ -6,15 +6,16 @@ import { barLeft, barWidth, type Frame } from './frame'
 // 这里只管把它们画成 TradingView 里那个样子。画法的来源（只参考行为，不抄代码）：
 // - Line break：一块一块的方块，上涨线涨色、下跌线跌色，一块紧挨一块（TradingView Introduction to line break charts，
 //   2026-10-15 读：「a series of up and down bars called lines」；上涨 / 下跌线各有颜色与轮廓）。
-// - Kagi：竖线沿价格画，方向换时画一条水平线接到下一条竖线；上涨线（阳线 Yang）粗、下跌线（阴线 Yin）细，按用户 2026-10-15 的决定；
-//   TradingView Learn to use Kagi charts 写了「Up lines are called Yang lines and down lines are called Yin lines」，
-//   没写粗细（待核对：TradingView 实图是否按肩 / 腰换粗细）。
+// - Kagi：竖线沿价格画，方向换时画一条水平线接到下一条竖线；粗（阳 Yang）细（阴 Yin）按经典 Kagi 的规则：往上超过前一个肩变粗、
+//   往下跌破前一个腰变细，从突破的价位起换，颜色跟阴阳（阳涨色、阴跌色），按主会话 2026-10-15 的指示。TradingView Learn to use Kagi charts
+//   （2026-10-15 读）只写了「Yang lines form during an uptrend、Yin lines form during a downtrend」、肩（up 换 down 处的水平线）与腰的定义
+//   和「green for up and red for down」，没写粗细怎么定（待核对：TradingView 实图的粗细与颜色是按阴阳还是按方向）。
 // - Point & figure：X 列涨、O 列跌，一格一个字母（TradingView Learn using point and figure charts：
 //   「Columns of Xs show rising prices and columns of Os show falling prices」；Up / Down bars 各有颜色）。
 
 type Extent = { from: number; to: number }
 
-/** Kagi 竖线的粗细（CSS 像素）：阳线粗、阴线细。 */
+/** Kagi 竖线的粗细（CSS 像素）：阳线（Yang）粗、阴线（Yin）细。 */
 export const KAGI_WIDTH = { yang: 3, yin: 1 } as const
 
 /** 字母的格子比这再小就画不出 X / O 了，改成一条竖线。 */
@@ -45,27 +46,37 @@ export function drawLineBreak(ctx: Ctx, frame: Frame, extent: Extent) {
   }
 }
 
-/** Kagi：竖线 + 换方向处的水平线。水平线只在这条线真的接着上一条线时画（每个 UTC 日开头断开，隔天的两条不连）。 */
+/**
+ * Kagi：竖线 + 换方向处的水平线。粗细与颜色按阴阳（bar.yang）分，不按方向：阳线粗、涨色，阴线细、跌色；一条线中途突破前肩 / 前腰时
+ * 在 bar.turn 那个价位上换粗细，起点那一段是末端的另一种。水平线用这条线起点那一段的阴阳，只在这条线真的接着上一条线时画
+ * （每个 UTC 日开头断开，隔天的两条不连）。
+ */
 export function drawKagi(ctx: Ctx, frame: Frame, extent: Extent) {
   const { dpr } = frame.layout
   const { colors } = frame.options
-  const widthOf = (up: boolean) => Math.max(1, Math.round((up ? KAGI_WIDTH.yang : KAGI_WIDTH.yin) * dpr))
+  const widthOf = (yang: boolean) => Math.max(1, Math.round((yang ? KAGI_WIDTH.yang : KAGI_WIDTH.yin) * dpr))
   for (let index = Math.max(0, extent.from - 1); index <= extent.to; index++) {
     const bar = frame.bars[index]
     if (!bar) continue
-    const up = bar.close >= bar.open
-    const width = widthOf(up)
+    const yang = bar.yang ?? bar.close >= bar.open
+    const first = bar.turn === undefined ? yang : !yang
     const xc = px(frame.time.xOf(index), dpr)
-    ctx.fillStyle = up ? colors.up : colors.down
     const yOpen = frame.price.yOf(bar.open) * dpr
     const yClose = frame.price.yOf(bar.close) * dpr
-    const top = Math.min(yOpen, yClose)
-    ctx.fillRect(xc - Math.floor(width / 2), top, width, Math.max(width, Math.abs(yClose - yOpen)))
+    const yTurn = bar.turn === undefined ? yClose : frame.price.yOf(bar.turn) * dpr
+    const segment = (from: number, to: number, thick: boolean) => {
+      const width = widthOf(thick)
+      ctx.fillStyle = thick ? colors.up : colors.down
+      ctx.fillRect(xc - Math.floor(width / 2), Math.min(from, to), width, Math.max(width, Math.abs(to - from)))
+    }
+    segment(yOpen, yTurn, first)
+    if (bar.turn !== undefined) segment(yTurn, yClose, yang)
     const previous = frame.bars[index - 1]
     if (previous && previous.close === bar.open) {
+      const width = widthOf(first)
+      ctx.fillStyle = first ? colors.up : colors.down
       const xPrevious = px(frame.time.xOf(index - 1), dpr)
-      const y = Math.round(yOpen) - Math.floor(width / 2)
-      ctx.fillRect(xPrevious, y, xc - xPrevious, width)
+      ctx.fillRect(xPrevious, Math.round(yOpen) - Math.floor(width / 2), xc - xPrevious, width)
     }
   }
 }
