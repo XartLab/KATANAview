@@ -1,4 +1,5 @@
 import { formatCrosshairTime } from '@katanaview/chart'
+import type { Zone } from '../kit/zone-time'
 import { labelOf, TIMEFRAME_MS, TIMEFRAMES } from './shared'
 
 // 「转到日期」「自定义区间」和底部区间快捷键的纯逻辑（#194）：区间 → 周期的对应、日期与时刻的解读、落不到柱上时的取舍。
@@ -13,7 +14,7 @@ import { labelOf, TIMEFRAME_MS, TIMEFRAMES } from './shared'
 //   对应表只有下面的 RANGE_PRESETS 一张。
 
 /** 图表的时区设置（settings.timezone）：「本地」按浏览器的本地时间，「UTC」和「交易所」按 UTC（图表现在就是这样画的）。 */
-export type Zone = 'local' | 'utc'
+export type { Zone }
 export const zoneOf = (timezone: unknown): Zone => (timezone === 'local' ? 'local' : 'utc')
 
 const DAY = 86_400_000

@@ -3,6 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
 import { catalogFor, MARKET_SCOPES } from '../panels/catalog'
 import type { ShellDialog } from '../panels/kit/types'
@@ -13,6 +14,7 @@ import type { ConsoleController } from '../workspace/store'
 import { AddMenu } from './AddMenu'
 import { AlertToasts } from './AlertToasts'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
+import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
 import { MainMenu } from './MainMenu'
 import { PendingOrders } from './PendingOrders'
@@ -27,6 +29,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const navigate = useNavigate()
   const state = useSelector(controller.store, (current) => current.workspace)
   const archiveStatus = useSelector(controller.store, (current) => current.archiveStatus)
+  const replay = useReplay()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
@@ -306,6 +309,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         execution={controller.execution}
         ledger={controller.ledger}
         onOpenJournal={(accountId) => controller.openInJournal(accountId)}
+        zoneFor={(instrument) => replayZoneOf(state.workspaces, replay?.owner ?? null, instrument)}
       />
     </div>
   )

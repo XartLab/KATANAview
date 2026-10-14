@@ -30,6 +30,7 @@ import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './ChartAccountStrip'
 import { ChartTradeBar } from './ChartTradeBar'
+import { zoneOf } from './go-to-date'
 import { tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
@@ -953,7 +954,7 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
   if (notes.length === 0 && !replaying) return null
   return (
     <div className="kc-chart-badges" role="status">
-      <ReplayStatus panelId={ctx.instance.id} />
+      <ReplayStatus panelId={ctx.instance.id} zone={zoneOf(settings.timezone)} />
       {notes.map((note) => (
         <span key={note}>{note}</span>
       ))}

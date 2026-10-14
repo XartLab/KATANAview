@@ -7,6 +7,7 @@ import type { ColumnSpec } from '../kit/types'
 import { orderColumnSpecs, orderColumns } from '../orders/orders-columns'
 import { tradeColumnSpecs, tradeColumns } from '../trades/trades-columns'
 import { instrumentCode } from '../ledger-tables/ledger-view'
+import type { Zone } from '../kit/zone-time'
 import { formatAmount, formatDateTime, formatPnl, pnlClass } from './journal-view'
 import { NoteCell } from './NoteCell'
 import { PlaybookCell } from './PlaybookCell'
@@ -63,16 +64,18 @@ export function journalColumns(input: {
   accountName: (id: string) => string
   playbooks: readonly Playbook[]
   act: (action: LedgerAction) => LedgerResult
+  /** 时刻写哪个时区：交易日志用本地（默认），回放交易面板的交易列表照图表的时区设置。 */
+  zone?: Zone
 }): DataColumn<JournalRow>[] {
-  const { accountName, playbooks, act } = input
-  const where = (row: JournalRow) => `${instrumentCode(row.instrument)} ${formatDateTime(row.closeTime)} 平仓`
+  const { accountName, playbooks, act, zone = 'local' } = input
+  const where = (row: JournalRow) => `${instrumentCode(row.instrument)} ${formatDateTime(row.closeTime, zone)} 平仓`
   return [
     { id: 'journal-account', text: (row) => accountName(row.accountId), title: flagTitle },
     { id: 'journal-instrument', text: (row) => instrumentCode(row.instrument), title: (row) => row.instrument },
     {
       id: 'journal-open',
       kind: 'time',
-      text: (row) => formatDateTime(row.openTime),
+      text: (row) => formatDateTime(row.openTime, zone),
       // 缺开仓时间的行（缺数据、均价法之外）按平仓时间排在一起
       sort: (row) => row.openTime ?? row.closeTime,
     },
@@ -89,7 +92,12 @@ export function journalColumns(input: {
       sort: (row) => row.qty,
       tone: (row) => (row.direction === 'long' ? 'up' : 'down'),
     },
-    { id: 'journal-close', kind: 'time', text: (row) => formatDateTime(row.closeTime), sort: (row) => row.closeTime },
+    {
+      id: 'journal-close',
+      kind: 'time',
+      text: (row) => formatDateTime(row.closeTime, zone),
+      sort: (row) => row.closeTime,
+    },
     {
       id: 'journal-closePrice',
       kind: 'number',

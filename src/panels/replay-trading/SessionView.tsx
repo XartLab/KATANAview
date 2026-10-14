@@ -15,6 +15,7 @@ import type { PanelContext } from '../kit/types'
 import { floatingOf, type TradingState } from '../kit/use-trading'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { MetricTable } from './MetricTable'
+import { useReplayZone } from './replay-zone'
 import { OverviewPage } from './OverviewPage'
 import { TradesPage } from './TradesPage'
 import { isPage, metricTables, PAGES, performanceCsv, type ReplayPage } from './replay-trading-view'
@@ -27,6 +28,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
   const [problem, setProblem] = useState<string | null>(null)
   const version = useSelector(host.ledger.store, (state) => state.version)
   const annualDays = annualDaysOf(ctx.settings)
+  const zone = useReplayZone(account.replay?.instrument ?? null)
   const report = useMemo(
     () => buildReplayReport(account, host.ledger.journalRows(), { clock: localClock, annualDays }),
     // 台账变了（version）才重新读
@@ -106,7 +108,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
         </p>
       )}
       <p className="kc-rt-note">
-        起点 {formatDateTime(meta.start)} · 初始资金{' '}
+        起点 {formatDateTime(meta.start, zone)} · 初始资金{' '}
         {meta.cash === null ? '未设' : `${formatAmount(meta.cash)} ${account.currency}`}
         {trading.locked && <span className="is-down"> · 交易已锁定，不能下单</span>}
       </p>

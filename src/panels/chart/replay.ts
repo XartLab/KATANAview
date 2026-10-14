@@ -1,5 +1,6 @@
 import { bucketStart } from '@katanaview/market'
 import type { Settings } from '../kit/types'
+import { formatZoned, type Zone } from '../kit/zone-time'
 import { labelOf, TIMEFRAME_MS, TIMEFRAMES } from './shared'
 
 // 行情回放里图表这一侧的纯逻辑（#251）：哪些图型不能回放、回放周期（每一步推进多少市场时间）能选哪些、自动选择选哪个、
@@ -86,8 +87,8 @@ export function stepLabel(step: number): string {
   return `${step / SECOND} 秒`
 }
 
-/** 回放时刻读数：YYYY-MM-DD HH:mm:ss（UTC）。 */
-export const clockText = (time: number) => new Date(time).toISOString().slice(0, 19).replace('T', ' ')
+/** 回放时刻读数：YYYY-MM-DD HH:mm:ss，按图表的时区设置（本地 / UTC）写；回放交易面板里的时刻也走同一个写法（kit/zone-time）。 */
+export const clockText = (time: number, zone: Zone) => formatZoned(time, zone)
 
 const MONTHS: Record<string, number> = { MN: 1, MN3: 3, Y: 12 }
 

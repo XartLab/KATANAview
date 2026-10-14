@@ -12,6 +12,8 @@ import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
+import { ZONE_NAME } from '../kit/zone-time'
+import { zoneOf } from './go-to-date'
 import { clockText, speedText, stepLabel } from './replay'
 import { patchMode, useReplayMode, type ReplayMode } from './replay-mode'
 import {
@@ -51,6 +53,8 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
   const host = usePanelHost()
   const replay = useReplay()
   const mine = replayFollows(replay, ctx.instance.id) ? replay : null
+  // 读数的时区照这张图时间轴的设置（本地 / UTC），回放交易面板里的时刻也是（replay-trading/replay-zone.ts）
+  const zone = zoneOf(ctx.settings.timezone)
   // 回放时刻每秒走好几步，读数每 250ms 刷一次。
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -137,7 +141,7 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
             onValue={(value) => chooseStep(value === 'auto' ? 'auto' : Number(value), ctx, host)}
             width={150}
           />
-          <Lcd label="回放时刻（UTC）" value={time === null ? null : clockText(time)} inline />
+          <Lcd label={`回放时刻（${ZONE_NAME[zone]}）`} value={time === null ? null : clockText(time, zone)} inline />
         </>
       )}
       {!mine && (
@@ -154,7 +158,7 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
           {saved && (
             <Button size="sm" variant="primary" onClick={() => continueReplay(ctx, host, saved)}>
               <FastForward />
-              继续（{clockText(saved.time)}）
+              继续（{clockText(saved.time, zone)}）
             </Button>
           )}
         </>

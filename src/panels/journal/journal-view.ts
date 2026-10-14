@@ -3,6 +3,7 @@ import { isPeriod, isSource, type JournalFilter } from '../../ledger/journal-fil
 import type { CurvePoint, JournalStats } from '../../ledger/journal-stats'
 import { D, parseDec, type Dec } from '../../ledger/num'
 import type { Settings } from '../kit/types'
+import { formatZoned, type Zone } from '../kit/zone-time'
 
 // 交易日志面板的纯函数：设置 → 过滤、数字与时间的写法、日志表的排序、补录表单 → 台账动作。
 // 参照 ATAS X Trading Journal（2026-10-11 实测，#232）：Journal 页的列与默认排序、New execution 的字段；
@@ -95,11 +96,9 @@ export function formatDuration(ms: number | null): string {
   return `${seconds} 秒`
 }
 
-/** 本地时间 YYYY-MM-DD HH:MM:SS。 */
-export function formatDateTime(time: number | null): string {
-  if (time === null) return '—'
-  const date = new Date(time)
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+/** YYYY-MM-DD HH:MM:SS，默认本地时间；回放交易面板按图表的时区设置传 zone。 */
+export function formatDateTime(time: number | null, zone: Zone = 'local'): string {
+  return time === null ? '—' : formatZoned(time, zone)
 }
 
 // ---- 统计页 ----
