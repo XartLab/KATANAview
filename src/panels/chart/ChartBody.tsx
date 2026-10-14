@@ -12,13 +12,12 @@ import {
   type StudyReadout,
 } from '@katanaview/chart'
 import { useSelector } from '@tanstack/react-store'
-import { hotkeyKeys, matchHotkey } from '../../hotkeys/match'
+import { matchHotkey } from '../../hotkeys/match'
 import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { usePanelHost } from '../kit/host'
 import { useFlow } from '../kit/flow-client'
 import { MenuEntries } from '../kit/MenuEntries'
-import { templateEntries } from '../kit/TemplatesDialog'
 import { PanelState } from '../kit/PanelState'
 import { resolveSymbol, useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
@@ -31,7 +30,7 @@ import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './ChartAccountStrip'
 import { ChartTradeBar } from './ChartTradeBar'
 import { zoneOf } from './go-to-date'
-import { tradeLineEntries, tradeOrderEntries } from './trade-menu'
+import { orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { ToolIcon } from './ToolIcon'
 import { useLegendBox } from './legend-box'
 import { indicatorDef } from './indicators'
@@ -41,6 +40,7 @@ import { RollingText } from '../../ui/RollingText'
 import {
   chartBarCount,
   chartLastPrice,
+  chartPrecision,
   chartPriceAt,
   chartHitAt,
   chartRegionAt,
@@ -54,7 +54,9 @@ import {
   type LegendValues,
 } from './LiveChart'
 import { compareViews, isCompare } from './compare'
-import { connectChart, useViewNote } from './go-to'
+import { connectChart, setViewNote, useViewNote } from './go-to'
+import { contextEntries } from './context-menu'
+import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
 import { ReplayBar } from './ReplayBar'
 import { ReplayStatus, useFollowsReplay } from './ReplayStatus'
@@ -64,7 +66,7 @@ import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor,
 import { barReadout, compareText, layerTitle, layerValues } from './readout'
 import { studySpecs } from './studies'
 import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle } from './shared'
-import { priceAxisEntries, priceScaleSide, scaleEntries, secondaryAxisEntries } from './price-scale'
+import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
 import { chooseInterval, favoriteForDigit } from './timeframes'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
 
@@ -621,95 +623,16 @@ function PaneLegends({
   })
 }
 
-const NO_DATA = '没有图表数据'
 /** 建告警（#40）：右键时在指针所在的价，Alt+A 在现价（最新一根的收盘价，照 TradingView）。 */
 const addAlert = (ctx: PanelContext, price?: number | null) =>
   ctx.instance.symbol &&
   ctx.openDialog({ type: 'alert', symbol: ctx.instance.symbol, ...(price != null ? { price } : {}) })
 
-/**
- * 图上右键照 TradingView 的图表菜单；需要数据或账户的项如实置灰。price：右键那一刻指针所在的价（不在主图上是 null）；
- * loaded：右键那一刻图上有没有载入的柱（导出图表数据要有）。
- */
-function contextEntries(
-  ctx: PanelContext,
-  price: number | null,
-  loaded: boolean,
-  tradeOrders: MenuEntry[],
-): MenuEntry[] {
-  const layers = ctx.instance.config.layers.length
-  const priceText = price === null ? null : price.toLocaleString('en-US', { maximumFractionDigits: 10 })
-  return [
-    {
-      type: 'item',
-      label: '重置图表视图',
-      keys: hotkeyKeys('chart.resetView'),
-      disabled: !liveCharts.has(ctx.instance.id),
-      onSelect: () => liveCharts.get(ctx.instance.id)?.resetView(),
-    },
-    { type: 'item', label: '复制价格', hint: NO_DATA, disabled: true, onSelect: () => {} },
-    { type: 'separator' },
-    {
-      type: 'item',
-      label: priceText ? `在 ${priceText} 添加告警…` : '添加告警…',
-      keys: hotkeyKeys('chart.addAlert'),
-      disabled: ctx.instance.symbol === null,
-      onSelect: () => addAlert(ctx, price),
-    },
-    { type: 'submenu', label: '交易', entries: tradeOrders },
-    { type: 'separator' },
-    {
-      type: 'item',
-      label: '添加指标…',
-      keys: hotkeyKeys('chart.indicators'),
-      onSelect: () => ctx.openPanelDialog('indicators'),
-    },
-    {
-      type: 'item',
-      label: '对象树…',
-      keys: hotkeyKeys('chart.objects'),
-      onSelect: () => ctx.openPanelDialog('objects'),
-    },
-    {
-      type: 'item',
-      label: '数据窗口',
-      checked: ctx.settings.showDataWindow === true,
-      onSelect: () => toggle(ctx, 'showDataWindow'),
-    },
-    {
-      type: 'item',
-      label: '锁定纵向光标',
-      checked: ctx.settings.lockCursor === true,
-      onSelect: () => toggle(ctx, 'lockCursor'),
-    },
-    { type: 'separator' },
-    {
-      type: 'submenu',
-      label: '删除',
-      entries: [
-        { type: 'item', label: '全部绘图', hint: '0', disabled: true, onSelect: () => {} },
-        {
-          type: 'item',
-          label: '全部指标',
-          hint: String(layers),
-          disabled: layers === 0,
-          onSelect: () => ctx.dispatch({ type: 'clearLayers' }),
-        },
-      ],
-    },
-    { type: 'submenu', label: '隐藏', entries: hideEntries(ctx) },
-    { type: 'submenu', label: '比例', entries: scaleEntries(ctx) },
-    { type: 'submenu', label: '模板', entries: templateEntries(ctx) },
-    { type: 'separator' },
-    {
-      type: 'item',
-      label: '导出图表数据',
-      hint: loaded ? 'CSV' : NO_DATA,
-      disabled: !loaded,
-      onSelect: () => exportChartData(ctx),
-    },
-    { type: 'item', label: '设置…', keys: hotkeyKeys('chart.settings'), onSelect: () => ctx.openSettings() },
-  ]
+/** 复制价格：剪贴板拒绝时在图右上角的说明牌上写原因（go-to.ts 的说明牌），不静默失败。 */
+function copyToClipboard(ctx: PanelContext, text: string) {
+  void copyText(text).then((result) => {
+    if (!result.ok) setViewNote(ctx.instance.id, result.message)
+  })
 }
 
 export function ChartBody({ ctx }: { ctx: PanelContext }) {
@@ -720,7 +643,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴）；不在价格轴上是 null，弹图表菜单。 */
   const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | null>(null)
   const [menuLoaded, setMenuLoaded] = useState(false)
-  /** 右键那一刻的交易菜单（读一次台账）：「交易」子菜单的项，和右键点在交易线上时的线菜单（不在线上是 null）。 */
+  /** 右键那一刻的交易菜单（读一次台账）：买卖两项与「下单…」，和右键点在交易线上时的线菜单（不在线上是 null）。 */
   const [menuTrade, setMenuTrade] = useState<{ orders: MenuEntry[]; line: MenuEntry[] | null }>({
     orders: [],
     line: null,
@@ -865,7 +788,10 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               setMenuLoaded(live && chartBarCount(instance.id) > 0)
               const price = live ? chartPriceAt(instance.id, event.clientY) : null
               setMenuTrade({
-                orders: tradeOrderEntries(host, ctx, price),
+                orders: [
+                  ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id)),
+                  orderTicketEntry(host, ctx, price),
+                ],
                 line: live ? tradeLineEntries(host, ctx, chartHitAt(instance.id, event.clientX, event.clientY)) : null,
               })
             }}
@@ -945,7 +871,17 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                       ? priceAxisEntries(ctx, chart())
                       : axisMenu === 'secondary'
                         ? secondaryAxisEntries(ctx)
-                        : (menuTrade.line ?? contextEntries(ctx, menuPrice, menuLoaded, menuTrade.orders))
+                        : (menuTrade.line ??
+                          contextEntries(ctx, {
+                            price: menuPrice,
+                            precision: chartPrecision(instance.id),
+                            loaded: menuLoaded,
+                            trade: menuTrade.orders,
+                            chart: chart() ?? null,
+                            copy: (text) => copyToClipboard(ctx, text),
+                            addAlert: (price) => addAlert(ctx, price),
+                            exportData: () => exportChartData(ctx),
+                          }))
                   }
                 />
               </ContextMenu.Popup>

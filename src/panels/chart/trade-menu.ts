@@ -5,14 +5,15 @@ import type { PanelHost } from '../kit/host'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { closeLine, placeAt, tradeQty, type TradeScope } from './trade-actions'
 import { noteResult } from './trade-note'
-import { isLive, parseTradeLine, priceText } from './trade-overlay'
+import { priceLabel } from './copy-price'
+import { isLive, parseTradeLine } from './trade-overlay'
 import { tradeScopeOf } from './use-trade-scope'
 
-// 图上菜单里的交易项（#253，照 TradingView）：右键图表的「交易」子菜单与「+」菜单，在指针那一价挂限价单、止损单；右键在委托线、
+// 图上菜单里的交易项（#253，照 TradingView）：右键图表里平铺的买卖两项与「+」菜单，在指针那一价挂限价单、止损单；右键在委托线、
 // 持仓线上弹的线菜单（取消订单、平仓、反手、取消止盈止损）。菜单在打开那一刻读台账现状（不是组件，不订阅），
 // 选中时才经 Execution Gateway 做，结果（被拒的原因）记进图上的交易条（trade-note.ts）。
 
-const NO_TRADE = '没有在回放交易'
+const NO_ACCOUNT = '没有账户'
 
 /** 现在这张图的回放交易（不订阅，读一次）：账户与品种；不在回放交易是 null。 */
 export function tradeScopeNow(host: PanelHost, ctx: PanelContext): TradeScope | null {
@@ -25,27 +26,53 @@ export function tradeScopeNow(host: PanelHost, ctx: PanelContext): TradeScope | 
   )
 }
 
-/** 「交易」子菜单：在 price 这一价买入 / 卖出限价、买入 / 卖出止损，数量是图头数量框的（没填用默认）。 */
-export function tradeOrderEntries(host: PanelHost, ctx: PanelContext, price: number | null): MenuEntry[] {
+/**
+ * 在 price 这一价能挂的两张单，随价在现价的哪一边变（照 TradingView 图表右键的两项：指针在现价下方是「买入限价 / 卖出止损」，
+ * 2026-10-10 在 tradingview.com 的图上读到；在现价上方反过来是「卖出限价 / 买入止损」，是推断，没在上方点过）。
+ * last：现价（最新一根的收盘价，读不到按下方算）。数量是图头数量框的（没填用品种的默认）。
+ * 没有回放账户时灰着，写「没有账户」；指针不在价格上也灰着。
+ */
+export function tradeOrderEntries(
+  host: PanelHost,
+  ctx: PanelContext,
+  price: number | null,
+  last: number | null,
+): MenuEntry[] {
   const scope = tradeScopeNow(host, ctx)
-  const qty = scope ? tradeQty(ctx.settings.orderQty, scope.instrument) : ''
-  const where = price === null ? '' : ` @ ${priceText(price)}`
-  return (
-    [
-      ['买入限价', 'buy', 'limit'],
-      ['卖出限价', 'sell', 'limit'],
-      ['买入止损', 'buy', 'stop'],
-      ['卖出止损', 'sell', 'stop'],
-    ] as const
-  ).map(([label, side, type]): MenuEntry => ({
+  const qty = tradeQty(ctx.settings.orderQty, scope?.instrument ?? ctx.instance.symbol ?? '')
+  const where = price === null ? '' : ` @ ${priceLabel(price)}`
+  const above = price !== null && last !== null && price > last
+  const orders = (
+    above
+      ? [
+          ['卖出', 'sell', 'limit'],
+          ['买入', 'buy', 'stop'],
+        ]
+      : [
+          ['买入', 'buy', 'limit'],
+          ['卖出', 'sell', 'stop'],
+        ]
+  ) as readonly (readonly [string, 'buy' | 'sell', 'limit' | 'stop'])[]
+  return orders.map(([label, side, type]): MenuEntry => ({
     type: 'item',
-    label: scope ? `${label} ${qty}${where}` : label,
-    hint: scope ? (price === null ? '指针不在价格上' : undefined) : NO_TRADE,
+    label: `${label} ${qty}${where} ${type === 'limit' ? '限价' : '止损'}`,
+    hint: scope ? (price === null ? '指针不在价格上' : undefined) : NO_ACCOUNT,
     disabled: scope === null || price === null,
     onSelect: () => {
       if (scope && price !== null) noteResult(ctx.instance.id, placeAt(host.execution, scope, side, type, qty, price))
     },
   }))
+}
+
+/** 「在 ‹价› 下单…」（TradingView 的 Add order）：下单窗还没做，一直灰着；没有账户时写原因，有账户写「未实装」。 */
+export function orderTicketEntry(host: PanelHost, ctx: PanelContext, price: number | null): MenuEntry {
+  return {
+    type: 'item',
+    label: price === null ? '下单…' : `在 ${priceLabel(price)} 下单…`,
+    hint: tradeScopeNow(host, ctx) ? '未实装' : NO_ACCOUNT,
+    disabled: true,
+    onSelect: () => {},
+  }
 }
 
 /** 右键点在交易线上的菜单：委托线取消订单（出场单写取消止盈 / 止损），持仓线平仓、反手、取消止盈止损。不是交易线是 null。 */

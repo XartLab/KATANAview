@@ -14,7 +14,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 7 | 12 | 14 | 9 | 0 |
-| 2. Chart（图表） | 121 | 58 | 36 | 23 | 4 | 0 |
+| 2. Chart（图表） | 122 | 58 | 38 | 22 | 4 | 0 |
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **981** | **167** | **172** | **438** | **204** | **0** |
+| **合计** | **982** | **167** | **174** | **437** | **204** | **0** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -156,13 +156,13 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 74 | Auto (scale) | 自动档距（按品种自动选） | 有 | Footprint / TPO › 自动行高：一行至少 16px，挑 1/2/5/10… 个最小价位 | — | [KB-scale] |
 | 75 | Manual scaling / Reset Manual Scaling / Return to latest bar | 手动缩放与复位（拖价格/时间轴；双击价格轴恢复自动） | 有 | 拖价格轴转手动、双击回自动；右键「重置图表视图」Alt+R；右下角「回到最新」按钮、Alt+Shift+→ | — | [KB-crosshair]; [KB-quicklines] |
 | 76 | Exponential base Y-axis scaling | 指数纵轴缩放（8.0.14） | 部分 | 价格轴 › 对数（Alt+L）；ATAS 这项的具体行为未核，拿不准 | [#161] | [CL-14] |
-| 77 | Pointer | 指针（十字线菜单） | 有 | 鼠标 › 箭头（系统箭头，不画十字线） | — | [KB-crosshair] |
-| 78 | Crosshair | 十字线 | 有 | 鼠标 › 十字线（默认） | — | [KB-crosshair] |
-| 79 | Global Crosshair | 全局十字线（跨所有图表同步，不论品种/周期） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-crosshair] |
+| 77 | Pointer | 指针（十字线菜单） | 有 | 工具条「鼠标」与图上右键「鼠标 ▸」› 箭头（系统箭头，不画十字线） | — | [KB-crosshair] |
+| 78 | Crosshair | 十字线 | 有 | 工具条「鼠标」与图上右键「鼠标 ▸」› 十字线（默认） | — | [KB-crosshair] |
+| 79 | Global Crosshair | 全局十字线（跨所有图表同步，不论品种/周期） | 部分 | 图上右键「鼠标 ▸ 同步十字线」就是联动组的「组内同步：十字线」（第 80 行）的开关；只在同一联动组里同步，不是跨所有图表 | [#161] | [KB-crosshair] |
 | 80 | Sync Crosshair | 同步十字线（仅在开了十字线的图间同步） | 有 | 联动组菜单「组内同步：十字线」：悬停一张图，同组别的图在同一时刻画十字线（周期不同落到包含那一刻的柱；同品种连价格横线一起，不同品种只画竖线）；光标设成圆点或箭头的图不发不收（`panels/chart/use-group-sync.ts`） | — | [KB-crosshair] |
 | 81 | Global cursor synchronization | 同品种光标同步（同品种多图按时间对齐（8.0.13）） | 部分 | 「组内同步：十字线」按时间对齐，周期不同也行；只在同一联动组里同步，同品种但不同组（或没进组）的图不同步 | [#160] | [CL-13] |
 | 82 | Snap Crosshair to Price | 十字线吸附价格（Visual settings → Crosshair） | 部分 | 绘图栏「磁吸」（设置 › 绘图「磁吸」）关 / 弱 / 强：十字线横线吸到指着那根柱最近的开高低收（弱：10px 内才吸；线、面积类只吸收盘价），价格标签与联动组里别的图的价格线都是吸附后的价；ATAS 的 Snap 具体吸什么（价位格还是开高低收）没核实到（2026-10-10 帮助页没打开），这里按 TradingView 的磁吸做，没有单独的 Snap 开关 | [#170] | [KB-visual] |
-| 83 | Mouse wheel: Zoom | 滚轮缩放 X | 有 | 滚轮缩放时间轴（view/wheel.ts） | — | [KB-crosshair] |
+| 83 | Mouse wheel: Zoom | 滚轮缩放 X | 有 | 滚轮缩放时间轴（view/wheel.ts）；图上右键「鼠标 ▸」里滚轮只放这一项 | — | [KB-crosshair] |
 | 84 | Mouse wheel: Scroll | 滚轮平移 | 部分 | Shift+滚轮或触控板横滑平移；不能把滚轮默认改成平移 | [#161] | [KB-crosshair] |
 | 85 | Mouse wheel: ZoomXY | 滚轮双轴缩放（7.0.9 新增；7.0.10 起按工作区记忆、快速切换） | 没有 | 滚轮在价格轴上只拉伸价格，没有两轴同时缩放 | [#161] | [KB-crosshair]; [CL-709]; [CL-7010] |
 | 86 | Navigation (drag, Page Up/Down, scroll bar, arrows, Ctrl+wheel) | 平移导航 | 部分 | 拖动平移、←/→（Alt 一次 10 根）、Ctrl+↑/↓ 缩放；没有 Page Up/Down、滚动条 | [#161] | [KB-crosshair] |
@@ -188,7 +188,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 106 | Header status badges | 标题状态徽标（Historical（回放）、CrossTrading、TradingLocked、延迟指示（颜色可配）） | 部分 | 回放时图表状态区写「回放 · 暂停 / ×速度」（顶栏不再挂徽标）；图右上角状态牌（加载、补历史、断线）；没有 CrossTrading/TradingLocked（等后端）与延迟指示 | [#163] | [CL-15]; [KB-cross]; [CL-14] |
 | 107 | Rithmic data provider indicator | 数据源标识（Rithmic 连接时显示，不可隐藏） | 没有 | 建议不做：Rithmic 专属标识 | [#171] | [KB-quicklines] |
 | 108 | Candle countdown timer | K 线倒计时（价格标记旁（8.0.15）） | 有 | 来源 › K 线倒计时 / 价格轴 › 倒计时：现价标签下一行；非时间柱写还差几笔/量/跳 | — | [CL-15] |
-| 109 | Go to Date | 跳转日期（8.0.15 重设计；日历双月+快捷区间） | 部分 | 工具条「转到日期」、图下方「转到」、Alt+G：日期 + 时刻（按图表时区）、自定义区间，往前补历史；图下方一排区间快捷键（1D … All，同时改周期）；日期框是浏览器自带的，没有双月日历 | [#161] | [KB-chartwin]; [CL-15] |
+| 109 | Go to Date | 跳转日期（8.0.15 重设计；日历双月+快捷区间） | 部分 | 工具条「转到日期」、图上右键「转到日期…」、图下方「转到」、Alt+G：日期 + 时刻（按图表时区）、自定义区间，往前补历史；图下方一排区间快捷键（1D … All，同时改周期）；日期框是浏览器自带的，没有双月日历 | [#161] | [KB-chartwin]; [CL-15] |
 | 110 | Full Screen | 全屏（全屏含截图按钮（7.0.10）） | 部分 | 格子头「最大化」或双击格子头（PaneFrame.tsx）；没有浏览器全屏 | [#161] | [KB-chartwin]; [CL-7010] |
 | 111 | Templates (Save / Edit / Set as Default / Export / Select Template) | 图表模板（工具条收藏模板；8.0.14 双击应用；X 可存自定义目录） | 有 | 工具条「模板」：应用、保存、另存为、设为默认、恢复出厂、管理（改名、删除、导入、导出） | — | [KB-templates]; [CL-14]; [CL-15] |
 | 112 | Recommended Templates Gallery | 推荐模板库（Learn 页；分 Chart / Smart DOM / Smart Tape / Positions） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-gallery] |
@@ -201,6 +201,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 119 | Max Candles per Chart | 单图最大 K 数（Common Settings） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-common] |
 | 120 | Orders at same price separate/grouped | 同价订单分组（7.0.9） | 等后端 | 要订单 | [#172] | [CL-709] |
 | 121 | Indicators list on chart | 图上指标列表（折叠/展开；打开设置、隐藏、移除、最小化面板） | 部分 | 主图例、副图图例每个指标一行，悬停出设置/显示隐藏/移除；副图可折叠成细条、最大化（窗格按钮）；缺折叠列表 | [#161] | [KB-indnav] |
+| 122 | Chart context menu (Buy Limit / Set alert / Chart Trader / Go to date / Change Instrument / Mode / Mouse / Templates / Indicators / Drawing objects / Clone / Trading session / Refresh / Reload / Reset / Export / Settings) | 图表右键菜单（2026-10-10 在 ATAS X 里读，记在 #221） | 部分 | 图上右键照 TradingView 的结构排（#224），ATAS 的几项补进来：Go to date → 「转到日期…」Alt+G，Mode → 「图型 ▸」（Shift 键同 ATAS），Mouse → 「鼠标 ▸」（指针三项、同步十字线、滚轮缩放），Templates → 「模板 ▸」，Clone → 「克隆图表」（在整个布局右侧开一个配置相同的新格子），Reset → 「重置图表视图」Alt+R，Export → 「导出图表数据」（CSV），Settings → 「设置…」，Set alert → 「在 <价> 添加告警…」；下单项（Buy Limit / Sell Stop）平铺在告警后面，回放交易时可用，别的时候置灰写「没有账户」；没有 Chart Trader / Lock trading、Change Instrument（工具条与打字搜品种）、Indicators 与 Drawing objects 子菜单（指标在工具条与 / 键，绘图在左侧绘图栏）、Trading session、Refresh、Reload all historical data、Add replay template | [#161] | [KB-chartwin] |
 
 ## 3. Indicators（指标，逐个列出）
 
@@ -567,7 +568,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Indicators window (Indicator Manager) | 指标窗口（工具条图标 / 右键菜单 / Ctrl+I 打开） | 有 | 工具条「指标」、右键「添加指标…」、图上按 /（IndicatorDialog.tsx） | — | [KB-indset] |
+| 1 | Indicators window (Indicator Manager) | 指标窗口（工具条图标 / 右键菜单 / Ctrl+I 打开） | 有 | 工具条「指标」、图上按 /（IndicatorDialog.tsx）；图上右键菜单里不再有（照 TradingView 的图表菜单） | — | [KB-indset] |
 | 2 | Three-panel window structure | 三栏结构（Categories（按用途分区）· Search+List · 预览/设置（7.0.9）） | 部分 | 分类标签 + 搜索 + 列表（发现 / 全部）；没有预览/设置栏 | [#157] | [CL-709]; [X-709] |
 | 3 | Favorites | 收藏（星标加入；默认打开 Favorites 页） | 有 | 行左星标收藏、「只看收藏」、发现页收藏区（账户级 indicatorFavorites） | — | [KB-indset]; [X-709] |
 | 4 | Search | 搜索（列表搜索；8.0.12 改进算法、8.0.14 精确匹配优先） | 有 | 中文名、英文原名、ref 都能搜，名称开头命中排前（indicators.ts searchIndicators） | — | [KB-indset]; [CL-12] |
@@ -649,7 +650,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 1 | Global | 全局对象（同品种所有图表共享；存入快照） | 没有 | 没有绘图；联动组菜单有「组内同步：绘图」（注明有绘图后生效），没人读 | [#156] | [KB-domgmt]; [CL-709] |
 | 2 | Locked | 锁定 | 没有 | 有入口：绘图栏「锁定全部绘图」按钮（`lockDrawings`），没有绘图可锁 | [#156] | [KB-domgmt] |
 | 3 | Hidden | 隐藏 | 没有 | 有入口：绘图栏「隐藏 › 隐藏绘图」、Ctrl+Alt+H；同一菜单的「隐藏指标」是真生效的 | [#156] | [KB-domgmt] |
-| 4 | Delete Selected / Delete All | 删除选中/全部 | 没有 | 有入口：绘图栏「清除 › 删除全部绘图」、图上右键「删除 › 全部绘图」，置灰（0） | [#156] | [KB-domgmt] |
+| 4 | Delete Selected / Delete All | 删除选中/全部 | 没有 | 有入口：绘图栏「清除 › 删除全部绘图」，置灰（0）；图上右键的「删除 N 个绘图」要等绘图画得出来才有 | [#156] | [KB-domgmt] |
 | 5 | Select All / Remove Selection | 全选/取消选择 | 没有 | 没有 | [#156] | [KB-domgmt] |
 | 6 | Copy All / Copy Selected / Paste | 复制粘贴（7.0.9 可粘贴到下方指标面板） | 没有 | 没有 | [#156] | [KB-domgmt]; [CL-709] |
 | 7 | Undo | 撤销 | 没有 | 没有 | [#156] | [KB-domgmt] |
@@ -813,13 +814,13 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 ## 7. Trading（交易）
 
-下单只走唯一的 Execution Gateway 与全局交易锁（决策记录 0016）：Gateway 和回放场所已经有（回放账户、回放到的真实逐笔成交、市价 / 限价 / 止损 / 止损限价、部分成交、括号单、佣金、滑点），顶栏有交易锁和「待确认 N」入口（Agent 提交的订单、台账补录、改面板等动作都在这里等人确认），Agent 只能提交待确认订单；界面上有了回放交易的下单入口（目录「终端 › 下单面板」和「量化 › 回放交易」面板，#253），但只对回放账户；没有券商账户，没有实盘；回放交易的图上也能下单、改单（图例下的买卖条、价格轴边的「+」、右键「交易」子菜单、委托线与持仓线、成交箭头，#253）。其余口径同前：自己存的交易台账（手工补录、导入 CSV，决策记录 0014）：目录「表格」组的账户、仓位、订单、交易四张表读它，只记已经发生的事，SL/TP、平仓、撤单的按钮仍是置灰的入口（#253 接上）。其余已有的入口：图上右键「交易」子菜单（买入 / 卖出限价、止损；回放交易时可用，别的时候置灰）；图表工具条「交易面板」（只显示「连接您的交易账户」）、「DOM Trader」；图表设置「交易」页（数量、交易面板、DOM Trader；`orderQty` 是图上下单的数量，`domTrader` 没人读）；连接窗「添加交易账户…」置灰；目录里下单面板、交易日志、风险管理、复制交易是「未实装」卡。
+下单只走唯一的 Execution Gateway 与全局交易锁（决策记录 0016）：Gateway 和回放场所已经有（回放账户、回放到的真实逐笔成交、市价 / 限价 / 止损 / 止损限价、部分成交、括号单、佣金、滑点），顶栏有交易锁和「待确认 N」入口（Agent 提交的订单、台账补录、改面板等动作都在这里等人确认），Agent 只能提交待确认订单；界面上有了回放交易的下单入口（目录「终端 › 下单面板」和「量化 › 回放交易」面板，#253），但只对回放账户；没有券商账户，没有实盘；回放交易的图上也能下单、改单（图例下的买卖条、价格轴边的「+」、右键菜单里平铺的买卖两项、委托线与持仓线、成交箭头，#253）。其余口径同前：自己存的交易台账（手工补录、导入 CSV，决策记录 0014）：目录「表格」组的账户、仓位、订单、交易四张表读它，只记已经发生的事，SL/TP、平仓、撤单的按钮仍是置灰的入口（#253 接上）。其余已有的入口：图上右键菜单里平铺的买卖两项（随价在现价的哪一边：下方买入限价 / 卖出止损，上方卖出限价 / 买入止损；回放交易时可用，别的时候置灰写「没有账户」）；图表工具条「交易面板」（只显示「连接您的交易账户」）、「DOM Trader」；图表设置「交易」页（数量、交易面板、DOM Trader；`orderQty` 是图上下单的数量，`domTrader` 没人读）；连接窗「添加交易账户…」置灰；目录里下单面板、交易日志、风险管理、复制交易是「未实装」卡。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Market order | 市价单 | 部分 | Gateway 能下市价单（回放账户、回放到的真实逐笔成交，决策记录 0016）；下单面板能下市价单（只有回放账户）；Agent 只能提交待确认订单，人在顶栏接受 | [#172] | [KB-tpclass] |
-| 2 | Limit order | 限价单 | 部分 | Gateway 能下限价单（挂着等价格穿过，或可立即成交时当 taker）；下单面板能下限价单；图上右键「交易 › 买入 / 卖出限价…」仍置灰，只有回放账户 | [#172] | [KB-tpclass] |
-| 3 | Stop order | 止损单 | 部分 | 下单面板能下止损单（触发后变市价单）；图上右键入口仍置灰，只有回放账户 | [#172] | [KB-tfchart] |
+| 2 | Limit order | 限价单 | 部分 | Gateway 能下限价单（挂着等价格穿过，或可立即成交时当 taker）；下单面板能下限价单；图上右键的买卖限价项只对回放账户，别的时候置灰 | [#172] | [KB-tpclass] |
+| 3 | Stop order | 止损单 | 部分 | 下单面板能下止损单（触发后变市价单）；图上右键的买卖止损项只对回放账户，别的时候置灰 | [#172] | [KB-tfchart] |
 | 4 | Stop Limit order (Stop Mode) | 止损限价单（Stop Mode Stop / Stop Limit；Slippage） | 部分 | Gateway 能下止损限价单（触发后变限价单）、市价与止损有滑点（回放交易面板里设跳数）；下单面板能下止损限价单，只有回放账户 | [#172] | [KB-tradeset]; [KB-domset] |
 | 5 | Conditional order | 条件单（Stop Price / Limit Price） | 等后端 | 要下单通道 | [#172] | [KB-domtp] |
 | 6 | OCO | 二选一单（客户端或服务端维持） | 部分 | 括号单里止盈止损二选一（一边成交另一边撤），做在回放场所里；没有任意两张单的 OCO，没有界面入口 | [#172] | [KB-tfchart]; [KB-tpclass] |
@@ -855,7 +856,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 36 | Chart Trader: left-click Limit / right-click Stop | 图上点击下单（Bid 下左键 Buy Limit；Ask 上右键 Buy Stop 等） | 等后端 | 要下单通道 | [#172] | [KB-tfchart] |
 | 37 | Drag order label to move | 拖签改价 | 等后端 | 要订单；图上可拖的价格线机制已有（告警线） | [#172] | [KB-tfchart] |
 | 38 | X on order / position label | 签上撤单/平仓 | 等后端 | 要订单与持仓 | [#172] | [KB-tfchart] |
-| 39 | Context-menu pending orders | 右键菜单下单（关图上交易时） | 部分 | 回放交易时图上右键「交易」子菜单能在指针那一价挂买入 / 卖出限价、止损单（数量用图头数量框）；没有回放交易时置灰 | [#172] | [KB-tfchart] |
+| 39 | Context-menu pending orders | 右键菜单下单（关图上交易时） | 部分 | 回放交易时图上右键菜单里的买卖两项能在指针那一价挂限价或止损单（方向随价：现价下方买入限价 / 卖出止损，上方卖出限价 / 买入止损；数量用图头数量框）；没有回放交易时置灰写「没有账户」 | [#172] | [KB-tfchart] |
 | 40 | Cursor tooltip (order type preview) | 下单类型提示 | 等后端 | 要下单通道 | [#172] | [KB-tfchart] |
 | 41 | Trading Settings: Trades (Visibility / Size / Buy / Sell Color) | 图上成交显示（Visible / Hidden / Visible When Trading Panel Is Enabled） | 等后端 | 要自己的成交 | [#172] | [KB-tradeset] |
 | 42 | Trading Settings: Orders (Visibility / Offset / colors) | 图上订单显示 | 等后端 | 要订单 | [#172] | [KB-tradeset] |

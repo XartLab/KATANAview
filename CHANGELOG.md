@@ -13,6 +13,18 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Chart right-click menu, rearranged like TradingView's.** Right-clicking the chart now follows TradingView's menu
+  from top to bottom: reset chart view, copy price, add alert, buy and sell at the pointer price, lock vertical
+  cursor, object tree, templates, remove indicators, settings. Four things ATAS has and TradingView does not are
+  added: a Chart type submenu (the same entries as the toolbar, with the Shift keys shown), a Mouse submenu (cursor
+  style, synced crosshair, mouse wheel zoom), Go to date… and Clone chart, which opens a copy of the chart (same
+  symbol, timeframe and indicators) in a new cell. Copy price really copies the price under the pointer at the
+  symbol's precision, and says so on the chart if the browser refuses the clipboard. The buy and sell entries sit
+  flat in the menu and follow the price: below the last price they are buy limit and sell stop, above it sell limit
+  and buy stop; they work only while a chart replay is being traded and are greyed out with "没有账户" otherwise.
+  "Remove N indicators" removes only indicators (compared symbols stay) and is absent when there are none.
+  Add indicator, Data window, Hide and Scale are no longer in this menu, as in TradingView's; the toolbar (and the
+  `/` key) still has them, and Scale is on the price axis's own right-click menu.
 - **Per-Agent permissions.** Every Agent that connects to `window.katana` now has its own permissions, set by you.
   There are six: reading the interface state, reading trade data, changing panels and workspaces, changing the
   watchlist and alerts, entering ledger records, and submitting orders. Each is Allow, Ask or Deny (reading is

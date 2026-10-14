@@ -59,6 +59,15 @@ async function openTradingChart(page: Page) {
   return account
 }
 
+/** 比最新价高一截的价（取最近二十根里最高价与最新收盘的中间，再高半个价位，在现价上方又在画面里）。 */
+const priceAbove = (page: Page) =>
+  page.evaluate(() => {
+    const bars = window.panelHarness.chart()!.mainSeries().bars().slice(-20)
+    const close = bars.at(-1)!.close
+    const high = Math.max(...bars.map((bar) => bar.high))
+    return Number(Math.max((close + high) / 2, close + 0.5).toFixed(1))
+  })
+
 /** 比最新价低一截的限价（取最近二十根里最低价与最新收盘的中间，再低半个价位，保证不会立刻成交）。 */
 const limitBelow = (page: Page) =>
   page.evaluate(() => {
@@ -182,7 +191,9 @@ test.describe('图上的回放交易', () => {
     await expect.poll(() => working(page, account)).toEqual([])
   })
 
-  test('chart-trade-plus: 「+」菜单与右键菜单在指针那一价挂限价单', async ({ page }) => {
+  test('chart-trade-plus: 「+」菜单与右键菜单在指针那一价挂限价单、止损单，买卖方向随价在现价的哪一边', async ({
+    page,
+  }) => {
     const account = await openTradingChart(page)
     const box = await chartBox(page)
     const limit = await limitBelow(page)
@@ -191,15 +202,20 @@ test.describe('图上的回放交易', () => {
     const plus = page.getByRole('button', { name: /在 .* 下单/ })
     await expect(plus).toBeVisible()
     await plus.click()
-    await page.getByRole('menuitem', { name: /^买入限价 1 @/ }).click()
+    // 现价下方：买入限价、卖出止损（没有卖出限价、买入止损）。
+    await expect(page.getByRole('menuitem', { name: /^卖出 1 @ .* 止损$/ })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: /^卖出 1 @ .* 限价$/ })).toHaveCount(0)
+    await page.getByRole('menuitem', { name: /^买入 1 @ .* 限价$/ }).click()
     await expect.poll(() => orders(page, account)).toMatchObject([{ state: 'working' }])
     const placed = Number((await orders(page, account))[0].price)
     expect(placed).toBeCloseTo(limit, 0)
 
-    // 右键图表空白处的「交易」子菜单：卖出止损
-    await page.mouse.click(box.x + PLOT_X, box.y + y - 80, { button: 'right' })
-    await page.getByRole('menuitem', { name: '交易' }).hover()
-    await page.getByRole('menuitem', { name: /^卖出止损 1 @/ }).click()
+    // 右键现价上方：平铺在菜单里的是卖出限价、买入止损；点买入止损，台账里多一张止损单。
+    const above = await priceAbove(page)
+    await page.mouse.click(box.x + PLOT_X, box.y + (await yOf(page, above)), { button: 'right' })
+    await expect(page.getByRole('menuitem', { name: /^买入 1 @ .* 限价$/ })).toHaveCount(0)
+    await expect(page.getByRole('menuitem', { name: /^卖出 1 @ .* 限价$/ })).toBeVisible()
+    await page.getByRole('menuitem', { name: /^买入 1 @ .* 止损$/ }).click()
     await expect.poll(async () => (await orders(page, account)).length).toBe(2)
     expect((await orders(page, account))[1]).toMatchObject({ stopPrice: expect.any(String), state: 'working' })
   })

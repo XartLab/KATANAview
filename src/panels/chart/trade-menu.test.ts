@@ -4,7 +4,7 @@ import { rawPrint } from '../../execution/test-port'
 import type { PanelHost } from '../kit/host'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { placeMarket } from './trade-actions'
-import { tradeLineEntries, tradeOrderEntries, tradeScopeNow } from './trade-menu'
+import { orderTicketEntry, tradeLineEntries, tradeOrderEntries, tradeScopeNow } from './trade-menu'
 import { orderLineId, POSITION_LINE } from './trade-overlay'
 import { ordersOf, PERP, t, tradeEnv } from './trade-test-env'
 
@@ -41,35 +41,73 @@ describe('图上的交易范围', () => {
   })
 })
 
-describe('「交易」子菜单', () => {
-  it('四项：买入 / 卖出限价、买入 / 卖出止损，带数量与价格；选中后台账里多一张对应的委托', async () => {
+describe('右键菜单里的买卖两项', () => {
+  it('指针在现价下方：买入限价、卖出止损；选中后台账里多一张对应的委托', async () => {
     const { ledger, host, ctx } = await menuEnv()
-    const entries = tradeOrderEntries(host, ctx, 95)
-    expect(labelled(entries)).toEqual(['买入限价 1 @ 95', '卖出限价 1 @ 95', '买入止损 1 @ 95', '卖出止损 1 @ 95'])
+    const entries = tradeOrderEntries(host, ctx, 95, 100)
+    expect(labelled(entries)).toEqual(['买入 1 @ 95 限价', '卖出 1 @ 95 止损'])
     items(entries)[0].onSelect()
-    items(entries)[3].onSelect()
+    items(entries)[1].onSelect()
     expect(ordersOf(ledger).map((o) => [o.side, o.type, o.price ?? o.stopPrice, o.qty])).toEqual([
       ['buy', 'limit', '95', '1'],
       ['sell', 'stop', '95', '1'],
     ])
   })
 
+  it('指针在现价上方：反过来，卖出限价、买入止损；正好在现价上按下方算', async () => {
+    const { ledger, host, ctx } = await menuEnv()
+    const above = tradeOrderEntries(host, ctx, 105, 100)
+    expect(labelled(above)).toEqual(['卖出 1 @ 105 限价', '买入 1 @ 105 止损'])
+    items(above)[0].onSelect()
+    items(above)[1].onSelect()
+    expect(ordersOf(ledger).map((o) => [o.side, o.type, o.price ?? o.stopPrice])).toEqual([
+      ['sell', 'limit', '105'],
+      ['buy', 'stop', '105'],
+    ])
+    expect(labelled(tradeOrderEntries(host, ctx, 100, 100))).toEqual(['买入 1 @ 100 限价', '卖出 1 @ 100 止损'])
+    expect(labelled(tradeOrderEntries(host, ctx, 100, null))).toEqual(['买入 1 @ 100 限价', '卖出 1 @ 100 止损'])
+  })
+
+  it('菜单上的价格带千分位（跟复制价格、告警同一个写法）；下单用的价格不走这个写法（上面几条的委托价是 95、105 原值）', async () => {
+    const { host, ctx } = await menuEnv()
+    const entries = tradeOrderEntries(host, ctx, 105560.6, 106000)
+    expect(labelled(entries)).toEqual(['买入 1 @ 105,560.6 限价', '卖出 1 @ 105,560.6 止损'])
+    expect(labelled([orderTicketEntry(host, ctx, 105560.6)])[0]).toBe('在 105,560.6 下单…')
+  })
+
   it('数量跟图头数量框（orderQty）', async () => {
     const { ledger, host, ctx } = await menuEnv()
     const ctx5 = { ...ctx, settings: { orderQty: 5 } } as unknown as PanelContext
-    items(tradeOrderEntries(host, ctx5, 95))[0].onSelect()
+    expect(labelled(tradeOrderEntries(host, ctx5, 95, 100))[0]).toBe('买入 5 @ 95 限价')
+    items(tradeOrderEntries(host, ctx5, 95, 100))[0].onSelect()
     expect(ordersOf(ledger)[0].qty).toBe('5')
   })
 
-  it('不在回放交易、指针不在价格上：灰着，写原因，选了也不下单', async () => {
+  it('没有账户、指针不在价格上：灰着，写原因，选了也不下单', async () => {
     const off = await menuEnv(false)
-    const closed = items(tradeOrderEntries(off.host, off.ctx, 95))
-    expect(closed.every((entry) => entry.disabled && entry.hint === '没有在回放交易')).toBe(true)
+    const closed = items(tradeOrderEntries(off.host, off.ctx, 95, 100))
+    expect(closed.every((entry) => entry.disabled && entry.hint === '没有账户')).toBe(true)
     closed[0].onSelect()
     expect(ordersOf(off.ledger)).toHaveLength(0)
     const on = await menuEnv()
-    const noPrice = items(tradeOrderEntries(on.host, on.ctx, null))
-    expect(noPrice.every((entry) => entry.disabled && entry.hint === '指针不在价格上')).toBe(true)
+    const noPrice = tradeOrderEntries(on.host, on.ctx, null, 100)
+    expect(labelled(noPrice)).toEqual(['买入 1 限价', '卖出 1 止损'])
+    expect(items(noPrice).every((entry) => entry.disabled && entry.hint === '指针不在价格上')).toBe(true)
+  })
+
+  it('「下单…」一直灰着：没有账户写「没有账户」，有账户写「未实装」，选了也不下单', async () => {
+    const off = await menuEnv(false)
+    expect(orderTicketEntry(off.host, off.ctx, 95)).toMatchObject({
+      label: '在 95 下单…',
+      disabled: true,
+      hint: '没有账户',
+    })
+    const on = await menuEnv()
+    const ticket = orderTicketEntry(on.host, on.ctx, 95)
+    expect(ticket).toMatchObject({ disabled: true, hint: '未实装' })
+    if (ticket.type === 'item') ticket.onSelect()
+    expect(ordersOf(on.ledger)).toHaveLength(0)
+    expect(orderTicketEntry(on.host, on.ctx, null)).toMatchObject({ label: '下单…' })
   })
 })
 
