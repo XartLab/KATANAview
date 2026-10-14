@@ -98,6 +98,14 @@ type PendingItem = {
 }
 ```
 
+### 顶栏的「待确认 N」
+
+顶栏只有一个入口（`shell/PendingQueue.tsx`，取代 0016 的「待确认订单」）：有在等的才出现，数的是三处合起来的条数。点开是一张卡片列表（`PendingQueueDialog.tsx`）：
+标签（订单 / 补录 / 动作）、一句话、哪个 Agent 哪项资源几点提的、Agent 写的理由、折叠着的完整输入（确认前先让用户看到输入）。
+接受 / 拒绝走 `controller.acceptPending(id)` / `rejectPending(id)`，按 id 的前缀分发：动作现在才执行；订单交给 Gateway（锁、账户、场所重新校验，锁上时按钮灰掉）；
+台账补录要先看一批里有什么，所以卡片上是「查看并处理…」，进 0014 的逐批预览。这两个方法不在 `window.katana` 上（结构测试的黑名单里有它们）。
+合并读 `controller.pendingItems()` 不是响应式的，界面用 `shell/use-pending-items.ts` 订阅三个 store 的版本再读。
+
 #267 要加的「依据」「驳回理由」「采纳统计」都在这个形状上加字段；#268 的审计按 `agent` 汇总这些条目和日志（日志条目带 `agent`、`session`，人确认后才执行的带 `approved`）。
 
 ### 配置存在哪里

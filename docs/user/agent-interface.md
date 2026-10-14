@@ -122,7 +122,7 @@ execution.submit(
   { account: '<回放账户号>', instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'limit', qty: '0.01', price: '100.5', takeProfit: '102', stopLoss: '99' },
   '回踩买入',
 )
-k.pending()          // 等人在顶栏「待确认订单」里接受
+k.pending()          // 等人在顶栏「待确认」里接受
 ```
 
 - 订单类型 `market`、`limit`、`stop`、`stop_limit`（`price` 是限价，`stopPrice` 是触发价）；可带止盈 `takeProfit`、止损 `stopLoss`（括号单，一边成交另一边撤）。
@@ -133,4 +133,4 @@ k.pending()          // 等人在顶栏「待确认订单」里接受
 ## 规矩
 
 - Agent 的输出只能作为带来源的建议，人工接受后才生效；不写成产品承诺或已确认的决定。
-- 下单只经唯一的 Execution Gateway 与全局交易锁，Agent 不另开旁路：Agent 只能提交**待确认**的订单，人在顶栏「待确认订单」里接受后才下单。
+- 下单只经唯一的 Execution Gateway 与全局交易锁，Agent 不另开旁路：Agent 只能提交**待确认**的订单，人在顶栏「待确认」里接受后才下单。
