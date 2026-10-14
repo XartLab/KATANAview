@@ -97,13 +97,15 @@ feature behind it is available; unbuilt panels say so.
 ## Agent interface
 
 The browser-side `window.katana` interface reads application state and dispatches panel
-actions through the same controller as the UI:
+actions through the same controller as the UI. Connect first; every call goes through the
+handle you get back, and each Agent has its own permissions (a new one can only read):
 
 ```js
-window.katana?.describe()
-window.katana?.catalog('all')
-window.katana?.schema('chart')
-window.katana?.history()
+const k = window.katana.connect({ kind: 'script', name: 'my-bot' })
+k.describe()
+k.catalog('all')
+k.schema('chart')
+k.history()
 ```
 
 `addPanel` and `exec` write. `exec` records its changes in the agent action log. Agent

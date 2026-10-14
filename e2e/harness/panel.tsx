@@ -4,6 +4,8 @@ import { GpuStage } from '@katanaview/chart/gpu'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from '../../src/agent/bridge'
+import { connectTestAgent } from '../../src/agent/test-agent'
+import { EMPTY_PERMISSIONS } from '../../src/connections/agent-permissions'
 import { createGateway, appReplayPort, appSpecFor, type ExecutionGateway } from '../../src/execution'
 import { createSimFeed } from '@katanaview/market'
 import { createConsoleController } from '../../src/workspace/store'
@@ -245,6 +247,7 @@ const store = createStore({
     customIntervals: [] as string[],
     connections,
     agent: decodeAgentPref((window as { harnessAgent?: unknown }).harnessAgent),
+    agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists),
     alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts),
     sound: DEFAULT_SOUND,
@@ -263,7 +266,12 @@ const storagePort = {
   setItem: (key: string, value: string) => void memoryStorage.set(key, value),
 }
 const execution = createGateway({ ledger, storage: storagePort, replay: appReplayPort(), specFor: appSpecFor })
-installAgentBridge(createConsoleController(storagePort, ledger, execution))
+const agentController = createConsoleController(storagePort, ledger, execution)
+installAgentBridge(agentController)
+// 测试里扮演 Agent 的句柄：每项资源开到最宽（订单、台账补录最高先问）。权限本身的用例在 agent-permissions.spec.ts。
+Object.assign(window, { agent: connectTestAgent(agentController, { name: 'e2e' }) })
+// 连 Agent 时控制器写了「新的 Agent 连上来」等日志；日志面板的测试要从空日志起步。
+log.clear()
 const openedJournal: string[] = []
 const host: PanelHost = {
   store,

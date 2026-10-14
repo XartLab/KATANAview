@@ -50,7 +50,7 @@ async function prepare(page: Page, scope: 'single' | 'all' = 'all') {
 async function agentSubmitsAndHumanAccepts(page: Page, account: string, limit: string) {
   const submitted = await page.evaluate(
     ([id, price]) =>
-      window.katana!.execution.submit(
+      window.agent!.execution.submit(
         { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'limit', qty: '0.01', price },
         'e2e：回踩买入',
       ),
@@ -58,11 +58,10 @@ async function agentSubmitsAndHumanAccepts(page: Page, account: string, limit: s
   )
   expect(submitted).toMatchObject({ ok: true })
   // 待确认的不在订单里，Agent 自己也接受不了（接口里没有）
-  expect(await page.evaluate((id) => window.katana!.execution.orders({ account: id }), account)).toEqual([])
-  expect(await page.evaluate(() => window.katana!.execution.status())).toEqual({ locked: false, pending: 1 })
-  expect(await page.evaluate(() => Object.keys(window.katana!.execution).sort())).toEqual([
+  expect(await page.evaluate((id) => window.agent!.execution.orders({ account: id }), account)).toEqual([])
+  expect(await page.evaluate(() => window.agent!.execution.status())).toEqual({ locked: false, pending: 1 })
+  expect(await page.evaluate(() => Object.keys(window.agent!.execution).sort())).toEqual([
     'orders',
-    'pending',
     'positions',
     'status',
     'submit',
@@ -76,7 +75,7 @@ async function agentSubmitsAndHumanAccepts(page: Page, account: string, limit: s
 
 const orders = (page: Page, account: string) =>
   page.evaluate(
-    (id) => window.katana!.execution.orders({ account: id }) as { state: string; filledQty: string; price: string }[],
+    (id) => window.agent!.execution.orders({ account: id }) as { state: string; filledQty: string; price: string }[],
     account,
   )
 
@@ -100,7 +99,7 @@ for (const scope of ['all', 'single'] as const) {
 
     // 成交写进了台账：买、数量、价格不比限价差，时间在回放起点之后、不晚于第一笔穿过限价的逐笔
     const trades = (await page.evaluate(
-      (id) => window.katana!.ledger.read({ kind: 'trades', account: id }),
+      (id) => window.agent!.ledger.read({ kind: 'trades', account: id }),
       account,
     )) as { side: string; qty: string; price: string; time: number; fees: { amount: string }[] }[]
     expect(trades.length).toBeGreaterThanOrEqual(1)
@@ -137,7 +136,7 @@ test('execution-replay-position: 成交后仓位表里有多头持仓，有回�
     c.replace(/\s+/g, ' ').trim(),
   )
   expect(cells.slice(0, 3)).toEqual(['回放账户', 'SIM1USDT.P', `多 ${QTY}`])
-  const position = (await page.evaluate((id) => window.katana!.execution.positions(id), account)) as {
+  const position = (await page.evaluate((id) => window.agent!.execution.positions(id), account)) as {
     qty: string
     last: string | null
     unrealized: { currency: string; amount: string } | null
@@ -150,7 +149,7 @@ test('execution-replay-position: 成交后仓位表里有多头持仓，有回�
   expect(closed).toMatchObject({ ok: true })
   await page.clock.setFixedTime(FIXED_TIME + 30_000)
   await expect
-    .poll(async () => (await page.evaluate((id) => window.katana!.execution.positions(id), account)) as unknown[], {
+    .poll(async () => (await page.evaluate((id) => window.agent!.execution.positions(id), account)) as unknown[], {
       timeout: 30_000,
     })
     .toMatchObject([{ qty: '0' }])
@@ -160,9 +159,9 @@ test('execution-lock: 锁上以后 Agent 提交不了、人接受不了、也下
   await openPanel(page, { kind: 'orders', symbol: null, width: 900, height: 220 })
   const { account, limit } = await prepare(page)
   await page.evaluate(() => window.panelHarness.execution.setLocked(true))
-  expect(await page.evaluate(() => window.katana!.execution.status())).toEqual({ locked: true, pending: 0 })
+  expect(await page.evaluate(() => window.agent!.execution.status())).toEqual({ locked: true, pending: 0 })
   const request = { account, instrument: SIM1, side: 'buy', type: 'limit', qty: QTY, price: limit } as const
-  expect(await page.evaluate((r) => window.katana!.execution.submit(r), request)).toMatchObject({
+  expect(await page.evaluate((r) => window.agent!.execution.submit(r), request)).toMatchObject({
     ok: false,
     code: 'locked',
   })

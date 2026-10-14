@@ -1,4 +1,5 @@
 import type { Readable } from '@tanstack/react-store'
+import type { AgentPermissions } from '../../connections/agent-permissions'
 import type { AgentPref } from '../../connections/agents'
 import type { ReplaySave } from '../../connections/replay'
 import type { ExecutionGateway } from '../../execution'
@@ -34,6 +35,8 @@ export type Prefs = {
   customIntervals: string[]
   connections: string[]
   agent: AgentPref
+  /** 各个 Agent 的权限（决策记录 0018）：只有界面能改。 */
+  agentPermissions: AgentPermissions
   watchlists: Watchlist[]
   alerts: AlertBook
   sound: SoundSettings
