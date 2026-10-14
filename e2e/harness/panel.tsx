@@ -267,6 +267,8 @@ const agentController = createConsoleController(storagePort, ledger, execution)
 installAgentBridge(agentController)
 // 测试里扮演 Agent 的句柄：每项资源开到最宽（订单、台账补录最高先问）。权限本身的用例在 agent-permissions.spec.ts。
 Object.assign(window, { agent: connectTestAgent(agentController, { name: 'e2e' }) })
+// 连 Agent 时控制器写了「新的 Agent 连上来」等日志；日志面板的测试要从空日志起步。
+log.clear()
 const openedJournal: string[] = []
 const host: PanelHost = {
   store,
