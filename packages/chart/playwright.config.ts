@@ -8,6 +8,8 @@ import { defineConfig } from '@playwright/test'
 // - buttons：导航按钮与窗格按钮（显示方式、缩放 / 滚动 / 重置、副图上移下移折叠最大化），按真实点击和画布像素断言，只在 1.75 倍跑；
 // - heatmap：热力图 GPU 层读像素核对颜色，也只在 1.75 倍跑。
 const DPRS = [1, 1.25, 1.5, 1.75, 2]
+// 端口默认 5320，几个工作副本同时跑时各设一个 CHART_E2E_PORT；不复用已有的服务器（理由同面板的配置）。
+const port = Number(process.env.CHART_E2E_PORT ?? 5320)
 const VISUAL_DPRS = new Set([1, 1.75, 2])
 
 export default defineConfig({
@@ -17,8 +19,12 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}-{projectName}-{platform}{ext}',
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: 'disabled' } },
-  use: { baseURL: 'http://127.0.0.1:5320', viewport: { width: 800, height: 480 } },
-  webServer: { command: 'vp dev --config e2e/vite.config.ts', url: 'http://127.0.0.1:5320', reuseExistingServer: true },
+  use: { baseURL: `http://127.0.0.1:${port}`, viewport: { width: 800, height: 480 } },
+  webServer: {
+    command: 'vp dev --config e2e/vite.config.ts',
+    url: `http://127.0.0.1:${port}`,
+    reuseExistingServer: false,
+  },
   projects: DPRS.map((dpr) => ({
     name: `dpr-${dpr}`,
     use: { deviceScaleFactor: dpr },

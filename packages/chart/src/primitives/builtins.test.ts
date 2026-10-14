@@ -64,8 +64,15 @@ function frame(bars: Bar[], patch: Partial<ChartOptions>, clock: number, primiti
 }
 
 describe('内置可画层', () => {
-  it('四个内置：极值、最高最低、动量箭头（顶层）、脉冲（顶层）', () => {
-    expect(builtinPrimitives().map((item) => item.layer ?? 'normal')).toEqual(['normal', 'normal', 'top', 'top'])
+  it('内置的叠放层：极值、最高最低、昨收在 K 线上面，时段分隔线在下面，动量箭头与脉冲在顶层', () => {
+    expect(builtinPrimitives().map((item) => item.layer ?? 'normal')).toEqual([
+      'normal',
+      'normal',
+      'normal',
+      'bottom',
+      'top',
+      'top',
+    ])
   })
 
   it('动量箭头：价格跳过可见范围 1% 后在最新 K 线右侧画两个折线，还在动；关掉选项不画', () => {

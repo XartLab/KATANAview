@@ -78,7 +78,9 @@ import {
   shortLabel,
 } from './timeframes'
 import { saveScreenshot } from './LiveChart'
-import { lastPriceFields, lineChartFields } from './style-appearance'
+import { lastPriceFields, lineChartFields, prevCloseFields } from './style-appearance'
+import { statusLineFields } from './status-line'
+import { timeAxisFields } from './time-axis'
 import { layerInputs } from './studies'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
 import { PRICE_SIDES, scaleEntries } from './price-scale'
@@ -222,7 +224,6 @@ const fields: FieldSpec[] = [
   },
   { key: 'priceLine', label: '现价线', tab: 'source', type: 'bool', default: true },
   { key: 'weekendFilter', label: '过滤周末', tab: 'source', type: 'bool', default: false },
-  { key: 'compactLegend', label: '紧凑图例', tab: 'source', type: 'bool', default: false },
   {
     key: 'lightCharts',
     label: '轻量图表',
@@ -285,10 +286,20 @@ const fields: FieldSpec[] = [
     options: CURSORS,
     tip: '十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）',
   },
-  { key: 'showVolume', label: '成交量', tab: 'style', type: 'bool', default: true },
+  {
+    key: 'showVolume',
+    label: '成交量',
+    tab: 'style',
+    type: 'bool',
+    default: true,
+    tip: '图下方的成交量柱；图例里写不写量在「状态栏」页',
+  },
   { key: 'volumeHeight', label: '成交量高度', tab: 'style', type: 'number', default: 20, min: 5, max: 50, unit: '%' },
   { key: 'volumeMa', label: '成交量均线', tab: 'style', type: 'bool', default: false },
   { key: 'heatmapLayer', label: '订单簿热力层', tab: 'style', type: 'bool', default: false },
+
+  // 状态栏：图例显示什么（字段与映射在 status-line.ts）。
+  ...statusLineFields,
 
   // 画布：十字线样式、窗格分隔线、品种水印、坐标轴文字（字段与映射在 canvas-appearance.ts）。
   ...canvasFields,
@@ -343,7 +354,17 @@ const fields: FieldSpec[] = [
   { key: 'axisLastPrice', label: '最新价', tab: 'priceAxis', type: 'enum', default: 'both', options: AXIS_LABEL },
   // 现价线的颜色与线型（字段与映射在 style-appearance.ts）。
   ...lastPriceFields,
-  { key: 'axisPrevClose', label: '昨收', tab: 'priceAxis', type: 'enum', default: 'off', options: AXIS_LABEL },
+  {
+    key: 'axisPrevClose',
+    label: '昨收',
+    tab: 'priceAxis',
+    type: 'enum',
+    default: 'off',
+    options: AXIS_LABEL,
+    tip: '昨天最后一根的收盘价：横线和价格轴上的标签各自能开。昨天按 UTC 0 点切（交易所日历 #193 之后再改）；3 日以上的周期没有昨天',
+  },
+  // 昨收的颜色（字段在 style-appearance.ts）。
+  ...prevCloseFields,
   { key: 'axisHighLow', label: '最高 / 最低', tab: 'priceAxis', type: 'enum', default: 'off', options: AXIS_LABEL },
   {
     key: 'axisBidAsk',
@@ -369,7 +390,16 @@ const fields: FieldSpec[] = [
       ['utc', 'UTC'],
     ],
   },
-  { key: 'sessionBreaks', label: '时段分隔线', tab: 'timeAxis', type: 'bool', default: true },
+  {
+    key: 'sessionBreaks',
+    label: '时段分隔线',
+    tab: 'timeAxis',
+    type: 'bool',
+    default: false,
+    tip: '日内周期每个日界画一条竖线（主图和副图都有），日线及以上不画。日界按 UTC 0 点切，不跟上面的时区；交易所日历（#193）之后再改',
+  },
+  // 时间标签的星期、日期格式、小时制（字段与映射在 time-axis.ts）。
+  ...timeAxisFields,
 
   {
     key: 'footprintContent',
@@ -1172,6 +1202,7 @@ export const chartSpec: PanelSpec = {
     ['pane', '面板'],
     ['source', '来源'],
     ['style', '样式'],
+    ['statusLine', '状态栏'],
     ['canvas', '画布'],
     ['priceAxis', '价格轴'],
     ['timeAxis', '时间轴'],
