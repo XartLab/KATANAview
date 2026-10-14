@@ -181,7 +181,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C23 | Orderbook heatmap（图上） | 订单簿热力图（顶栏按钮；1 秒刷新；HD/4K；Free/Plus 行数；也在指标库） | 部分 | 独立 Heatmap 面板（`panels/heatmap/`）：时间 × 价格挂单热力、成交气泡、15 套色板、2D/3D、打开时补 15 分钟；不能叠在 K 线图上（图表热力层只有入口，见 P09），没有 HD/4K 档 | [#166] | https://openmarket.xyz/blog/second-candlesticks-and-orderbook-heatmaps ；https://openmarket.xyz/blog/summer-2025-update ；https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/order-flow |
 | C24 | Hyperliquid Liquidation Heatmap / Hyperliquid TP/SL Heatmap | Hyperliquid 强平与止盈止损热力图（由链上持仓算） | 等后端 | 差 Hyperliquid 链上持仓数据 | [#172] | https://openmarket.xyz/blog/liquidation-heatmaps-for-hyperliquid ；https://openmarket.xyz/learn/indicators ；https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | C25 | VPVR / VRVP | 可视区成交量剖面（缩放平移即更新；买卖分开、Delta、POC、VA 70%） | 有 | 「可见范围成交量分布」（`volume-profile-visible`）：跟可见区重算，买卖 / 总量 / Delta / 笔数，POC、价值区与价值区线 | — | https://openmarket.xyz/blog/volume-profile-visible-range ；https://openmarket.xyz/learn/indicators |
-| C26 | Indicators（入口与名额） | 指标库入口（顶栏 Indicators、`/`、Ctrl/Cmd+J；计数显示已用名额） | 部分 | 工具条「指标」带图上指标数、`/`、右键「添加指标…」（`chart/spec.tsx`）；没有 Ctrl/Cmd+J；不限名额 | [#158] | https://openmarket.xyz/learn/indicators ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
+| C26 | Indicators（入口与名额） | 指标库入口（顶栏 Indicators、`/`、Ctrl/Cmd+J；计数显示已用名额） | 部分 | 工具条「指标」带图上指标数、`/`（`chart/spec.tsx`）；图上右键菜单里没有；没有 Ctrl/Cmd+J；不限名额 | [#158] | https://openmarket.xyz/learn/indicators ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
 | C27 | Trending（类别） | 内置指标 1/8（Funding Rate、Open Interest、Liquidations、DVOL、Long Short Ratio、Volume Ratio） | 等后端 | Open Interest 在目录里只有入口（标「需持仓量」）；资金费率历史、DVOL、多空比差数据；强平指标用现有模拟强平流可先做，Volume Ratio 未做 | [#173] | https://openmarket.xyz/learn/indicators |
 | C28 | Exchange Metrics（类别） | 内置指标 2/8（Binance / Bybit 储备、保险基金、借贷利率等 11 个） | 等后端 | 差交易所指标数据 | [#172] | https://openmarket.xyz/learn/indicators |
 | C29 | Options & Derivatives（类别） | 内置指标 3/8（订单簿热力、HL 强平 / TP-SL 热力、IV、溢价指数、资金费率、聚合资金费率） | 等后端 | 订单簿热力：图表热力层只有入口、独立面板有（C23）；其余差期权、溢价指数、资金费率历史数据 | [#172] | https://openmarket.xyz/learn/indicators |
@@ -284,7 +284,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| T01 | Wallet Execution | 钱包直连交易（Hyperliquid 永续；自带钱包；订单从设备直发；2bps builder fee；地区限制） | 等后端 | 差 Execution Gateway 与钱包 / 交易所连接；图表右键「交易」子菜单置灰（未连接交易账户） | [#172] | https://openmarket.xyz/terms |
+| T01 | Wallet Execution | 钱包直连交易（Hyperliquid 永续；自带钱包；订单从设备直发；2bps builder fee；地区限制） | 等后端 | 差 Execution Gateway 与钱包 / 交易所连接；图表右键的买卖两项置灰（未连接交易账户） | [#172] | https://openmarket.xyz/terms |
 | T02 | Brokerage Execution | 券商交易（Alpaca 美股与 ETF；含 paper 账户） | 等后端 | 差券商连接；目录「表格 › 账户 / 仓位 / 订单」未实装 | [#172] | https://openmarket.xyz/terms |
 | T03 | 下单确认 | 每单发出前确认 | 等后端 | 无下单 | [#172] | https://openmarket.xyz/terms |
 | T04 | 钱包订单、成交、持仓 | 已连钱包的 orders、fills、positions；可关注公开地址 | 等后端 | 有入口：订单、交易、仓位面板未实装；差账户数据 | [#172] | https://openmarket.xyz/privacy |

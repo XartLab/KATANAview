@@ -74,6 +74,12 @@ export function chartPriceAt(id: string, clientY: number): number | null {
   return rounded > 0 ? rounded : null
 }
 
+/** 图上价格的小数位（设置里的精度；没有就按已载入的柱推）。图还没建出来按 2 位。 */
+export const chartPrecision = (id: string): number => {
+  const chart = liveCharts.get(id)
+  return chart ? (chart.options().precision ?? inferPrecision(chart.mainSeries().bars())) : 2
+}
+
 /** 图上已经载入的柱数（导出数据有没有东西可导）；图还没建出来是 0。 */
 export const chartBarCount = (id: string): number => liveCharts.get(id)?.mainSeries().bars().length ?? 0
 

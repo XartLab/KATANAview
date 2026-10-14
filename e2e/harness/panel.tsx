@@ -388,6 +388,8 @@ const host: PanelHost = {
 /** 面板发出的修改与对话框请求，按顺序记下来给测试读；换品种、改设置、改图层照应用一样生效。 */
 const actions: PanelAction[] = []
 const dialogs: ShellDialog[] = []
+/** 面板请求克隆自己（ctx.clone）时记下的那一份：测试台没有真的格子，真的克隆（新格子、同品种同设置）在 workspace 的单测里。 */
+const clones: { kind: PanelKind; symbol: string | null; settings: Settings; layers: Layer[] }[] = []
 /** 运行中加的图层的编号（图层 id 要唯一）。 */
 let addedLayers = 0
 /** 每张台上面板自己改品种与设置的入口，按面板 id。 */
@@ -446,6 +448,7 @@ function Harness({ init }: { init: PanelInit }) {
     dispatch: (action) => {
       actions.push(action)
       if (action.type === 'replaySession') host.panelAction(init.id, action)
+      if (action.type === 'sync') syncStore.setState((current) => ({ ...current, [action.flag]: action.value }))
       applyOwn(action)
       // 清除筛选这类「这一页恢复默认」：跟应用的控制器一样走 kit 的 resetTab。
       if (action.type === 'resetTab')
@@ -486,7 +489,14 @@ function Harness({ init }: { init: PanelInit }) {
       if (showSearch && next.type === 'instruments') setSearch(next)
     },
     openPanelDialog: setDialog,
-    clone: null,
+    clone: () => {
+      clones.push({
+        kind: init.kind,
+        symbol: state.symbol,
+        settings: structuredClone(state.settings),
+        layers: structuredClone(state.layers),
+      })
+    },
   }
   const Body = spec.Body
   const Dialog = dialog ? spec.dialogs?.[dialog] : undefined
@@ -609,6 +619,8 @@ export type PanelHarness = {
   actions: PanelAction[]
   /** 面板请求外壳打开的对话框（ctx.openDialog）。 */
   dialogs: ShellDialog[]
+  /** 面板请求克隆自己（ctx.clone）时的品种、设置与图层。 */
+  clones: { kind: PanelKind; symbol: string | null; settings: Settings; layers: Layer[] }[]
   /** 图表面板的引擎（坐标换算用）；不是图表面板是 undefined。id 不给是第一个面板，第二个是 harness2。 */
   chart(id?: string): ChartApi | undefined
   /** 改联动组内的同步开关（跟联动组菜单的「组内同步」一样是整个工作区的开关）。 */
@@ -650,6 +662,7 @@ export type PanelHarness = {
 const harness: PanelHarness = {
   actions,
   dialogs,
+  clones,
   chart: (id = 'harness') => liveCharts.get(id),
   ledger,
   setSync: (patch) => syncStore.setState((state) => ({ ...state, ...patch })),

@@ -27,6 +27,8 @@ import { Lcd } from '../../ui/Lcd'
 import { ChartBody } from './ChartBody'
 import { canvasFields } from './canvas-appearance'
 import { ChartTypeIcon } from './ChartTypeIcon'
+import { chartTypeEntries } from './chart-type-menu'
+import { goToDateEntry, NO_DATA } from './context-menu'
 import { ALL_DRAWING_TOOLS } from './drawings'
 import { GoToDateDialog } from './GoToDateDialog'
 import { IndicatorDialog } from './IndicatorDialog'
@@ -39,19 +41,15 @@ import {
   FOOTPRINT_COLORS,
   FOOTPRINT_CONTENT,
   FOOTPRINT_MODE,
-  FOOTPRINT_PRESETS,
   ORDER_FLOW_MINUTES,
   ORDER_FLOW_SHAPES,
   ORDER_FLOW_TRADES,
   PRICE_MERGE,
   TPO_DISPLAY,
   TPO_PERIODS,
-  CHART_TYPE_GROUPS,
-  CHART_TYPE_KEYS,
   CHART_TYPES,
   choice,
   chooseChartType,
-  chooseFootprint,
   COLOR_HINT,
   CURSORS,
   hideEntries,
@@ -682,59 +680,6 @@ const fields: FieldSpec[] = [
   },
 ]
 
-/** 图型下拉里 Footprint ▸ 的子菜单：内容与显示方式几项（带快捷键）、分隔线、Footprint 设置…。 */
-const footprintEntries = (ctx: PanelContext): MenuEntry[] => {
-  const footprint = ctx.settings.chartType === 'footprint'
-  return [
-    ...FOOTPRINT_PRESETS.map((preset): MenuEntry => ({
-      type: 'item',
-      label: preset.label,
-      keys: preset.keys,
-      checked:
-        footprint &&
-        (preset.content
-          ? ctx.settings.footprintContent === preset.content
-          : ctx.settings.footprintMode === preset.mode),
-      onSelect: () => chooseFootprint(ctx, preset),
-    })),
-    { type: 'separator' },
-    { type: 'item', label: 'Footprint 设置…', onSelect: () => ctx.openSettings('footprint') },
-  ]
-}
-
-/**
- * 图型下拉照 TradingView：按组排、组间分隔线，每行右边一颗收藏星，有快捷键的标出键。Footprint 一项带子菜单（照 ATAS 的 Footprint ▸），
- * 点这一行本身是切到 Footprint，子菜单里再选内容。
- */
-const chartTypeEntries = (ctx: PanelContext): MenuEntry[] => {
-  const favorites = ctx.settings.favoriteChartTypes as string[]
-  const row = (id: string): MenuEntry => {
-    const common = {
-      label: labelOf(CHART_TYPES, id),
-      icon: <ChartTypeIcon id={id} />,
-      keys: CHART_TYPE_KEYS[id],
-      checked: ctx.settings.chartType === id,
-      favorite: {
-        on: favorites.includes(id),
-        onToggle: () =>
-          set(
-            ctx,
-            'favoriteChartTypes',
-            favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id],
-          ),
-      },
-      onSelect: () => chooseChartType(ctx, id),
-    }
-    return id === 'footprint'
-      ? { type: 'submenu', ...common, entries: footprintEntries(ctx) }
-      : { type: 'item', ...common }
-  }
-  return CHART_TYPE_GROUPS.flatMap((ids, index): MenuEntry[] => [
-    ...(index ? [{ type: 'separator' } as const] : []),
-    ...ids.map(row),
-  ])
-}
-
 /**
  * 工具条上的图型按钮，照 TradingView 顶部的 Bar's style（2026-10-10 在 tradingview.com 读 DOM，记在 #226）：
  * 收藏的图型是只有图标的按钮（悬停提示与 aria-label 写名字，当前这个按下），后面跟一个只有 ▾ 的下拉按钮；
@@ -822,8 +767,6 @@ const STATS: readonly { id: string; label: string; markets: readonly MarketScope
 ]
 const statsFor = (market: MarketScope) =>
   STATS.filter((stat) => stat.markets === 'all' || stat.markets.includes(market))
-
-const NO_DATA = '没有图表数据'
 
 const tools: ToolSpec[] = [
   groupTool,
@@ -1202,14 +1145,7 @@ const tools: ToolSpec[] = [
         <CalendarDays />
       </ToolButton>
     ),
-    menu: (ctx) => ({
-      type: 'item',
-      label: '转到日期',
-      keys: hotkeyKeys('chart.goToDate'),
-      hint: ctx.instance.symbol ? undefined : NO_DATA,
-      disabled: ctx.instance.symbol === null,
-      onSelect: () => ctx.openPanelDialog('goToDate'),
-    }),
+    menu: (ctx) => goToDateEntry(ctx),
   },
   {
     id: 'settings',

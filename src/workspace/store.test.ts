@@ -195,6 +195,28 @@ describe('控制台状态', () => {
     expect(layout.panes[0].widgets).toHaveLength(2)
   })
 
+  it('克隆图表（图上右键「克隆图表」）：右侧新格子里是同品种、同周期、同图层的新面板，改它不动原来的', () => {
+    const { controller, workspaceId } = setup()
+    const original = controller.addWidget(workspaceId, 'p1', 'chart')!
+    controller.panelAction(original, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
+    controller.panelAction(original, { type: 'set', key: 'timeframe', value: 'H1' })
+    controller.panelAction(original, { type: 'addLayer', ref: 'rsi' })
+    controller.cloneWidget(workspaceId, 'p1')
+    const widgets = () =>
+      controller.store.state.workspace.workspaces[0].layout.panes
+        .flatMap((pane) => pane.widgets)
+        .filter((widget) => widget.kind === 'chart')
+    expect(widgets()).toHaveLength(2)
+    const [source, copy] = widgets()
+    expect(source.id).toBe(original)
+    expect(copy.id).not.toBe(original)
+    expect(copy.symbol).toBe('SIM1USDT.P@sim')
+    expect(copy.config.settings).toEqual({ timeframe: 'H1' })
+    expect(copy.config.layers.map((layer) => layer.ref)).toEqual(['rsi'])
+    controller.panelAction(copy.id, { type: 'set', key: 'timeframe', value: 'D' })
+    expect(widgets().map((widget) => widget.config.settings.timeframe)).toEqual(['H1', 'D'])
+  })
+
   it('联动组开了「周期同步」时，同组图表跟着换周期；没开就不跟', () => {
     const { controller, workspaceId } = setup()
     const a = controller.addWidget(workspaceId, 'p1', 'chart')!
