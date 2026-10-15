@@ -10,7 +10,7 @@ const pad = (value: number) => String(value).padStart(2, '0')
 /** 一根柱的日期（年-月-日 星期）和时刻（时:分），拼起来是十字线标签的样子；页面时区是 UTC。 */
 const stampDate = (time: number) => {
   const at = new Date(time)
-  return `${at.getUTCFullYear()}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())} ${WEEKDAYS[at.getUTCDay()]}`
+  return `${WEEKDAYS[at.getUTCDay()]} ${at.getUTCFullYear()}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())}`
 }
 const stampClock = (time: number) => {
   const at = new Date(time)

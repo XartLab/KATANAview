@@ -16,7 +16,8 @@ Nothing has been released yet. This entry describes what the application does to
 - **Date format list matches TradingView.** Chart settings › Time scale › Date format now offers 18 formats in
   TradingView's order, shown with 1997-09-29 as the example: quarter (Q3 '97, Q3 1997), month names (29 9月 '97,
   9月 29, 1997, 9月 1997 and more) and the numeric year, month and day orders in two- and four-digit years. The
-  crosshair label and the data window follow the choice; the default stays 1997-09-29 style. Quarter and month-only
+  crosshair label and the data window follow the choice, and the weekday is written before the date
+  (Mon 1997-09-29 14:30, as in TradingView); the default stays 1997-09-29 style. Quarter and month-only
   formats leave out the day, and intraday crosshairs still show the time. Saved charts that used one of the old five
   formats fall back to the default.
 

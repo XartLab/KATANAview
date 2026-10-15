@@ -364,7 +364,7 @@ export type DateFormat = (typeof DATE_FORMAT_IDS)[number]
 /** 小时制：24 小时（14:30）或 12 小时（2:30 PM）。 */
 export type HourFormat = '24' | '12'
 export type TimeFormat = { dateFormat: DateFormat; weekday: boolean; hours: HourFormat }
-/** 默认就是加这些选项之前图上的写法：2026-10-15 周四 14:30。 */
+/** 默认就是加这些选项之前图上的写法：周四 2026-10-15 14:30。 */
 export const DEFAULT_TIME_FORMAT: TimeFormat = { dateFormat: 'yyyy-mm-dd', weekday: true, hours: '24' }
 
 export type ChartOptions = {

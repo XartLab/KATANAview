@@ -66,8 +66,8 @@ describe('设置 › 时间轴的时间写法', () => {
     const time = Date.UTC(2026, 9, 15, 14, 30)
     const at = (settings: Record<string, unknown>) =>
       formatBarTime(time, { timeZone: 'utc', intervalMs: 300_000, timeFormat: timeFormatOptions(settings) })
-    expect(at({})).toBe('2026-10-15 周四 14:30')
+    expect(at({})).toBe('周四 2026-10-15 14:30')
     expect(at({ dateFormat: 'mm/dd/yyyy', timeWeekday: false, hourFormat: '12' })).toBe('10/15/2026 2:30 PM')
-    expect(at({ dateFormat: 'q-yy' })).toBe("Q4 '26 周四 14:30")
+    expect(at({ dateFormat: 'q-yy' })).toBe("周四 Q4 '26 14:30")
   })
 })

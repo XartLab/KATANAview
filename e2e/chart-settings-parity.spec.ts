@@ -289,9 +289,9 @@ test('chart-time-format-crosshair-and-data-window', async ({ page }) => {
   await page.mouse.move(point.x, point.y)
   await frames(page)
 
-  // 默认：2026-10-08 周四 03:00 的写法。
-  expect(await crosshair({})).toContain(`${day.y}-${day.m}-${day.d} ${weekday} ${hour24}`)
-  expect(await windowDate()).toBe(`${day.y}-${day.m}-${day.d} ${weekday}`)
+  // 默认：周四 2026-10-08 03:00 的写法（星期在日期前面，照 TradingView）。
+  expect(await crosshair({})).toContain(`${weekday} ${day.y}-${day.m}-${day.d} ${hour24}`)
+  expect(await windowDate()).toBe(`${weekday} ${day.y}-${day.m}-${day.d}`)
   expect(await windowClock()).toBe(hour24)
   // 星期关掉。
   expect(await crosshair({ timeWeekday: false })).toContain(`${day.y}-${day.m}-${day.d} ${hour24}`)
@@ -301,7 +301,7 @@ test('chart-time-format-crosshair-and-data-window', async ({ page }) => {
   expect(await windowDate()).toBe(`${day.d}/${day.m}/${day.y}`)
   expect(await crosshair({ dateFormat: 'mm/dd/yy' })).toContain(`${day.m}/${day.d}/${yy} ${hour24}`)
   expect(await crosshair({ dateFormat: 'd-mon-yy', timeWeekday: true })).toContain(
-    `${Number(day.d)} ${Number(day.m)}月 '${yy} ${weekday} ${hour24}`,
+    `${weekday} ${Number(day.d)} ${Number(day.m)}月 '${yy} ${hour24}`,
   )
   expect(await crosshair({ dateFormat: 'q-yy', timeWeekday: false })).toContain(`Q${quarter} '${yy} ${hour24}`)
   expect(await windowDate()).toBe(`Q${quarter} '${yy}`)
@@ -309,7 +309,7 @@ test('chart-time-format-crosshair-and-data-window', async ({ page }) => {
   expect(await crosshair({ dateFormat: 'mon-yyyy' })).toContain(`${Number(day.m)}月 ${day.y} ${hour24}`)
   // 12 小时制。
   expect(await crosshair({ dateFormat: 'yyyy-mm-dd', timeWeekday: true, hourFormat: '12' })).toContain(
-    `${day.y}-${day.m}-${day.d} ${weekday} ${hour12}`,
+    `${weekday} ${day.y}-${day.m}-${day.d} ${hour12}`,
   )
   expect(await windowClock()).toBe(hour12)
 })

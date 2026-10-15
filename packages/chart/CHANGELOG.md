@@ -307,3 +307,5 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 - **Breaking.** The old `dateFormat` values `ymd`, `dmy`, `mdy`, `cn` and `dMonY` are gone; use `yyyy-mm-dd`,
   `dd/mm/yyyy`, `mm/dd/yyyy` and `d-mon-yy` (`cn` has no replacement).
+- **Weekday before the date (Breaking).** The crosshair time label and `formatBarTime` / `barTimeParts` write the weekday in front of
+  the date (周一 1997-09-29 14:30), as TradingView does; `timeFormat.weekday` still switches it.

@@ -175,11 +175,11 @@ function lowerBound(sorted: Int32Array, value: number) {
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
-/** 一根柱的时间拆成两截：日期（日期 + 星期）和时刻（时:分，或带秒）；日线及以上没有时刻。 */
+/** 一根柱的时间拆成两截：日期（星期 + 日期）和时刻（时:分，或带秒）；日线及以上没有时刻。 */
 export type BarTimeParts = { date: string; clock: string | null }
 
 /**
- * 日期按选的格式写（不带星期）。各格式的样子见 DateFormat。出处：#294 的实测评论（TradingView 日期格式下拉，2026-10-15 读取）。
+ * 日期按选的格式写（不带星期；星期由十字线与数据窗口写在日期前面，照 TradingView，#294 主会话 2026-10-15 实测）。各格式的样子见 DateFormat。出处：#294 的实测评论（TradingView 日期格式下拉，2026-10-15 读取）。
  * 取舍（TradingView 没实测的写法，待核对）：数字格式月日补零；带月份名的格式（9月）月、日都不补零；两位年补零（'05）；
  * 季度、只有月份的格式不写几号，日内图和日线的十字线也照写，时刻不受影响。
  */
@@ -240,14 +240,14 @@ function crosshairTimeParts(
 ): BarTimeParts {
   const p = parts(time, zone)
   const day = formatDate(p.year, p.month, p.day, format.dateFormat)
-  const date = format.weekday ? `${day} ${WEEKDAYS[p.weekday]}` : day
+  const date = format.weekday ? `${WEEKDAYS[p.weekday]} ${day}` : day
   if (daily) return { date, clock: null }
   return { date, clock: formatTimeOfDay(p.hour, p.minute, seconds ? p.second : null, format.hours) }
 }
 
 const joinParts = ({ date, clock }: BarTimeParts) => (clock === null ? date : `${date} ${clock}`)
 
-/** 十字线下的完整时间；daily = 日线及以上只写日期。format 省略时用默认写法（2026-10-15 周四 14:30）。 */
+/** 十字线下的完整时间；daily = 日线及以上只写日期。format 省略时用默认写法（周四 2026-10-15 14:30）。 */
 export function formatCrosshairTime(
   time: number,
   zone: TimeZoneMode,
