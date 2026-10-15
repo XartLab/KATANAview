@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vite-plus/test'
 import { emptyConfig, resolveSettings, setSetting } from '../kit/config'
 import { settingsPages } from '../kit/settings-model'
 import { chartSpec } from './spec'
-import { lastPriceFields, lineChartFields, prevCloseFields, styleOptions } from './style-appearance'
+import {
+  lastPriceFields,
+  lastPriceShown,
+  lineChartFields,
+  prevCloseFields,
+  styleOptions,
+  SYMBOL_LABEL_PARTS,
+  symbolLabelParts,
+} from './style-appearance'
 
 const defaults = resolveSettings(chartSpec, {})
 
@@ -44,7 +52,7 @@ describe('线类图与最新价设置 → 引擎选项', () => {
 describe('线类图与最新价设置页', () => {
   const sections = () => settingsPages(chartSpec, emptyConfig(), () => '')[0].sections
 
-  it('线类图的颜色与线宽在「样式」里、涨跌色后面；最新价的颜色与线型在「价格轴」里、紧挨着「最新价」', () => {
+  it('线类图的颜色与线宽在「样式」里、涨跌色后面；最新价的颜色与线型在「价格轴」里、紧挨着「商品代码」', () => {
     const keys = (id: string) =>
       sections()
         .find((section) => section.id === id)!
@@ -55,17 +63,17 @@ describe('线类图与最新价设置页', () => {
       'lineChartWidth',
     ])
     const axis = keys('priceAxis')
-    expect(axis.slice(axis.indexOf('axisLastPrice'), axis.indexOf('axisLastPrice') + 3)).toEqual([
-      'axisLastPrice',
+    expect(axis.slice(axis.indexOf('symbolLabel'), axis.indexOf('symbolLabel') + 3)).toEqual([
+      'symbolLabel',
       'lastPriceColor',
       'lastPriceStyle',
     ])
     expect(lineChartFields.map((field) => field.key)).toEqual(['lineChartColor', 'lineChartWidth'])
     expect(lastPriceFields.map((field) => field.key)).toEqual([
+      'symbolLabel',
       'lastPriceColor',
       'lastPriceStyle',
       'lastPriceFormat',
-      'lastPriceName',
     ])
     // 昨收的颜色紧挨着「昨收」。
     expect(axis.slice(axis.indexOf('axisPrevClose'), axis.indexOf('axisPrevClose') + 2)).toEqual([
@@ -73,6 +81,42 @@ describe('线类图与最新价设置页', () => {
       'prevCloseColor',
     ])
     expect(prevCloseFields.map((field) => field.key)).toEqual(['prevCloseColor'])
+  })
+
+  it('商品代码是「名称 / 值 / 线形图」多选下拉（照 TradingView），默认值、线形图，一个都没选写「隐藏」；旧的最新价键不再是设置项', () => {
+    const field = chartSpec.fields.find((item) => item.key === 'symbolLabel')
+    expect(field).toMatchObject({
+      type: 'multi',
+      default: ['value', 'line'],
+      dropdown: { empty: '隐藏' },
+      options: [
+        ['name', '名称'],
+        ['value', '值'],
+        ['line', '线形图'],
+      ],
+    })
+    expect(SYMBOL_LABEL_PARTS.map(([id]) => id)).toEqual(['name', 'value', 'line'])
+    for (const old of ['axisLastPrice', 'lastPriceName'])
+      expect(chartSpec.fields.some((item) => item.key === old)).toBe(false)
+    // 旧存档里的旧键直接丢掉，按默认读（不保留兼容层）。
+    expect(resolveSettings(chartSpec, { axisLastPrice: 'off', lastPriceName: true })).toEqual(defaults)
+    expect('axisLastPrice' in defaults).toBe(false)
+  })
+
+  it('商品代码 → 引擎：值是标签，线形图是横线，名称带在标签上；两个同时开才是 both；「现价线」关了全不画', () => {
+    expect(symbolLabelParts(defaults)).toEqual({ name: false, value: true, line: true })
+    expect(symbolLabelParts({})).toEqual({ name: false, value: true, line: true })
+    expect(lastPriceShown(defaults)).toEqual({ label: 'both', line: true })
+    const shown = (symbolLabel: unknown, priceLine?: boolean) => lastPriceShown({ symbolLabel, priceLine })
+    expect(shown(['value'])).toEqual({ label: 'label', line: false })
+    expect(shown(['line'])).toEqual({ label: 'line', line: true })
+    expect(shown([])).toEqual({ label: 'off', line: false })
+    expect(shown(['name'])).toEqual({ label: 'off', line: false })
+    expect(shown(['name', 'value', 'line'])).toEqual({ label: 'both', line: true })
+    expect(shown(['value', 'line'], false)).toEqual({ label: 'off', line: false })
+    expect(symbolLabelParts({ symbolLabel: ['name', 'bogus'] })).toEqual({ name: true, value: false, line: false })
+    // 不是列表（Agent、导入的模板塞了别的）按默认读。
+    expect(lastPriceShown({ symbolLabel: 'both' })).toEqual({ label: 'both', line: true })
   })
 
   it('最新价标签的数字：按价格轴或价格，不认识的回到按价格轴', () => {

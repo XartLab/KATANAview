@@ -3,6 +3,7 @@ import type { ChartApi, ChartOptions, DeepPartial, PriceScaleMode, ScaleSide } f
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { isCompare } from './compare'
 import { set, toggle } from './shared'
+import { SYMBOL_LABEL_PARTS, symbolLabelParts, type SymbolLabelPart } from './style-appearance'
 
 // 价格轴的设置与菜单（#211）。行为照 TradingView，只参考不抄（2026-10-10 读自其帮助中心与 Charting Library 文档）：
 // 价格轴右键菜单里有自动缩放、锁定价格与 K 线比例、只按主图缩放、反转、四种坐标（常规 / 百分比 / 以 100 为基准 / 对数）、
@@ -159,7 +160,7 @@ export function scaleEntries(ctx: PanelContext): MenuEntry[] {
   ]
 }
 
-type AxisKey = 'axisLastPrice' | 'axisHighLow' | 'axisBidAsk' | 'axisCountdown'
+type AxisKey = 'axisHighLow' | 'axisBidAsk' | 'axisCountdown'
 type Part = 'label' | 'line'
 
 const has = (value: unknown, part: Part) => value === 'both' || value === part
@@ -179,6 +180,24 @@ function axisPart(ctx: PanelContext, key: AxisKey, label: string, part: Part): M
   }
 }
 
+/** 商品代码（最新价）三部分各自的勾：设置里是一个多选，菜单里拆成「标签」「线」下面的勾选项。 */
+function symbolPart(ctx: PanelContext, part: SymbolLabelPart, label: string): MenuEntry {
+  const parts = symbolLabelParts(ctx.settings)
+  return {
+    type: 'item',
+    label,
+    checked: parts[part],
+    onSelect: () => {
+      const next = { ...parts, [part]: !parts[part] }
+      set(
+        ctx,
+        'symbolLabel',
+        SYMBOL_LABEL_PARTS.map(([id]) => id).filter((id) => next[id]),
+      )
+    },
+  }
+}
+
 /**
  * 价格轴的右键菜单（TradingView 在价格轴上右键有自己的菜单，不是图表菜单）：比例的全部项，加上标签与线的开关、重置价格轴。
  * chart：这张图的引擎，没有（还没连上数据）时重置置灰。
@@ -191,7 +210,8 @@ export function priceAxisEntries(ctx: PanelContext, chart: ChartApi | undefined)
       type: 'submenu',
       label: '标签',
       entries: [
-        axisPart(ctx, 'axisLastPrice', '最新价', 'label'),
+        symbolPart(ctx, 'name', '品种名'),
+        symbolPart(ctx, 'value', '最新价'),
         axisPart(ctx, 'axisHighLow', '最高 / 最低', 'label'),
         axisPart(ctx, 'axisBidAsk', '买一 / 卖一', 'label'),
         axisPart(ctx, 'axisCountdown', '倒计时', 'label'),
@@ -201,7 +221,7 @@ export function priceAxisEntries(ctx: PanelContext, chart: ChartApi | undefined)
       type: 'submenu',
       label: '线',
       entries: [
-        axisPart(ctx, 'axisLastPrice', '最新价', 'line'),
+        symbolPart(ctx, 'line', '最新价'),
         axisPart(ctx, 'axisHighLow', '最高 / 最低', 'line'),
         axisPart(ctx, 'axisBidAsk', '买一 / 卖一', 'line'),
       ],

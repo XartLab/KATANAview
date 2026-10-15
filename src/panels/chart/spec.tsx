@@ -376,8 +376,7 @@ const fields: FieldSpec[] = [
     options: PRICE_SIDES,
   },
   { key: 'linkPriceAxis', label: '链接价格轴', tab: 'priceAxis', type: 'bool', default: false },
-  { key: 'axisLastPrice', label: '最新价', tab: 'priceAxis', type: 'enum', default: 'both', options: AXIS_LABEL },
-  // 现价线的颜色与线型（字段与映射在 style-appearance.ts）。
+  // 商品代码（最新价的名称、标签、横线）、现价线的颜色与线型（字段与映射在 style-appearance.ts）。
   ...lastPriceFields,
   {
     key: 'axisPrevClose',

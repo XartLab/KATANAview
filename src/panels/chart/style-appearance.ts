@@ -1,4 +1,4 @@
-import type { ChartColors, ChartOptions } from '@katanaview/chart'
+import type { AxisLabelMode, ChartColors, ChartOptions } from '@katanaview/chart'
 import type { FieldSpec } from '../kit/types'
 import { clamped, colorOrNull, LINE_STYLES } from './canvas-appearance'
 
@@ -10,8 +10,11 @@ import { clamped, colorOrNull, LINE_STYLES } from './canvas-appearance'
 // 照 ATAS 的 Visual settings（对齐表 docs/parity/atas-x.md 第 2.89、2.95 行，2026-10-09 读自
 // https://help.atas.net/en/support/solutions/articles/72000602496-visual-settings-of-the-chart ；2026-10-10 这页没能重新打开，没有再核对）：
 // Line Chart 能改 Color；Current Price 能改 Color、Dash Style、Width、Extend Price Line。这里补了颜色和线型，线宽（现价线固定 1px）与延伸没做。
-// 最新价标签的数字（按价格轴 / 价格）和品种名、昨收的颜色，照 TradingView 价格轴设置里的 Symbol 一行（标签可写名字或数值）和
-// Previous day close price（对齐表第 4.24、4.26 行；帮助页 2026-10-15 这次没读到这几项，选项名与默认值待核对）。
+// 最新价标签的数字（按价格轴 / 价格）、昨收的颜色，照 TradingView 价格轴设置里的 Symbol 一行和 Previous day close price（对齐表第 4.24、4.26 行；
+// 帮助页 2026-10-15 这次没读到这几项，选项名与默认值待核对）。
+// 「商品代码」是 TradingView 坐标和线条页里的一个多选下拉，选项「名称 / 值 / 线形图」，触发器写已选项、一个都没选写「隐藏」
+// （2026-10-15 在 cn.tradingview.com 实测，#294 的评论；那次读到的「值, 线形图」是那个账户当前的值，不是出厂默认）：
+// 名称 = 价格轴的最新价标签上带品种名，值 = 价格轴上的最新价标签，线形图 = 最新价横线。名称跟着标签走，值关了就没有标签可带。
 // 设置 → 引擎选项的映射放在这里（纯函数，不碰 DOM，好测）。
 // 默认值就是加这些设置之前图上画的样子（线类图主题橙、2px；现价线跟最新一根的涨跌色、虚线），
 // 所以默认设置下引擎拿到的选项跟以前一样（style-appearance.test.ts 对着以前的值断言）。
@@ -23,6 +26,32 @@ export const LAST_PRICE_FORMATS = [
   ['scale', '按价格轴'],
   ['price', '价格'],
 ] as const satisfies readonly (readonly [ChartOptions['lastPrice']['format'], string])[]
+
+/** 商品代码（最新价）的三个部分：标签上的品种名、价格轴上的最新价标签、最新价横线。 */
+export const SYMBOL_LABEL_PARTS = [
+  ['name', '名称'],
+  ['value', '值'],
+  ['line', '线形图'],
+] as const satisfies readonly (readonly [string, string])[]
+export type SymbolLabelPart = (typeof SYMBOL_LABEL_PARTS)[number][0]
+/** 出厂：价格轴上有最新价标签和横线，标签上不带品种名（跟加这项设置之前图上画的一样）。 */
+const DEFAULT_SYMBOL_LABEL: readonly SymbolLabelPart[] = ['value', 'line']
+
+/** 设置里「商品代码」勾了哪几部分（设置里没有、不是列表按默认；列表里认不得的项丢掉）。 */
+export function symbolLabelParts(settings: Record<string, unknown>): Record<SymbolLabelPart, boolean> {
+  const chosen = Array.isArray(settings.symbolLabel) ? settings.symbolLabel : DEFAULT_SYMBOL_LABEL
+  return { name: chosen.includes('name'), value: chosen.includes('value'), line: chosen.includes('line') }
+}
+
+/**
+ * 「商品代码」换成引擎的最新价选项：标签（值）与横线（线形图）各自开关，凑成引擎的 off / label / line / both；设置 › 来源的「现价线」关了，
+ * 标签和线都不画（一直如此）。line：引擎里横线另有一个总开关，跟「现价线」和线形图一起。
+ */
+export function lastPriceShown(settings: Record<string, unknown>): { label: AxisLabelMode; line: boolean } {
+  if (settings.priceLine === false) return { label: 'off', line: false }
+  const { value, line } = symbolLabelParts(settings)
+  return { label: value && line ? 'both' : value ? 'label' : line ? 'line' : 'off', line }
+}
 
 /** 线类图：折线、带标记折线、阶梯线、面积图。基线图用涨跌色，不在其中。 */
 const LINE_TYPES = '折线、带标记折线、阶梯线、面积图'
@@ -50,8 +79,18 @@ export const lineChartFields: FieldSpec[] = [
   },
 ]
 
-/** 设置 › 价格轴，放在「最新价」的后面。 */
+/** 设置 › 价格轴的最新价：商品代码（标签与线各自开关）、颜色、线型、数字。 */
 export const lastPriceFields: FieldSpec[] = [
+  {
+    key: 'symbolLabel',
+    label: '商品代码',
+    tab: 'priceAxis',
+    type: 'multi',
+    default: [...DEFAULT_SYMBOL_LABEL],
+    options: SYMBOL_LABEL_PARTS,
+    dropdown: { empty: '隐藏' },
+    tip: '名称：价格轴的最新价标签上带品种名（跟着「值」的标签，值关了就没有标签可带）；值：价格轴上的最新价标签；线形图：最新价横线。都不选就是隐藏',
+  },
   {
     key: 'lastPriceColor',
     label: '最新价颜色',
@@ -67,7 +106,7 @@ export const lastPriceFields: FieldSpec[] = [
     type: 'enum',
     default: DEFAULT.lastPriceStyle,
     options: LINE_STYLES,
-    tip: '现价线的线型；上面的「最新价」选了「线」或「两者」才看得到',
+    tip: '现价线的线型；上面的「商品代码」选了「线形图」才看得到',
   },
   {
     key: 'lastPriceFormat',
@@ -77,14 +116,6 @@ export const lastPriceFields: FieldSpec[] = [
     default: DEFAULT.lastPriceFormat,
     options: LAST_PRICE_FORMATS,
     tip: '按价格轴：价格轴是百分比或以 100 为基准时，标签写那个轴上的值；价格：不管价格轴怎么切，标签都写价格',
-  },
-  {
-    key: 'lastPriceName',
-    label: '最新价标签带品种名',
-    tab: 'priceAxis',
-    type: 'bool',
-    default: false,
-    tip: '价格轴上的最新价标签前面写品种代码',
   },
 ]
 

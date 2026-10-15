@@ -283,6 +283,51 @@ test('chart-status-line-settings-page', async ({ page }) => {
   await expect(page.locator('.kc-legend-market')).toHaveText('开市')
 })
 
+test('chart-symbol-label-dropdown', async ({ page }) => {
+  // 走真实的设置窗：价格轴页里「商品代码」是多选下拉，触发器写已选项（默认「值、线形图」），点一项只切这一项、列表不收，
+  // 一个都没选写「隐藏」；图上的最新价标签和横线跟着变，「名称」让标签前面多一行品种名。
+  await spyText(page)
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 1400,
+    height: 700,
+    toolbar: true,
+    settingsDialog: true,
+  })
+  await page.setViewportSize({ width: 1500, height: 800 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
+  await page.locator('.kc-tool[aria-label="设置"]').click()
+  const section = page.locator('.kc-settings [data-section="priceAxis"]')
+  const trigger = section.getByRole('combobox', { name: '商品代码' })
+  await trigger.scrollIntoViewIfNeeded()
+  await expect(trigger).toHaveText('值、线形图')
+  const last = () => page.evaluate(() => window.panelHarness.chart()!.options().lastPrice)
+  expect(await last()).toMatchObject({ line: true, label: 'both', name: null })
+  await trigger.click()
+  const item = (name: string) => page.getByRole('option', { name })
+  await expect(item('名称')).toBeVisible()
+  await expect(item('值')).toHaveAttribute('aria-selected', 'true')
+  await expect(item('名称')).toHaveAttribute('aria-selected', 'false')
+  // 点「名称」：列表不收，触发器多一项，标签前面带上品种名。
+  await item('名称').click()
+  await expect(item('线形图')).toBeVisible()
+  await expect(trigger).toHaveText('名称、值、线形图')
+  expect(await last()).toMatchObject({ line: true, label: 'both', name: 'SIM1USDT.P' })
+  // 取消「值」和「线形图」，再取消「名称」：隐藏，图上不画。
+  await item('值').click()
+  await item('线形图').click()
+  await item('名称').click()
+  await expect(trigger).toHaveText('隐藏')
+  expect(await last()).toMatchObject({ line: false, label: 'off', name: null })
+  await page.keyboard.press('Escape')
+  await expect(item('名称')).toHaveCount(0)
+  // 恢复默认的小按钮把它放回「值、线形图」。
+  await section.locator('.kc-field', { hasText: '商品代码' }).getByRole('button', { name: '恢复默认' }).click()
+  await expect(trigger).toHaveText('值、线形图')
+  expect(await last()).toMatchObject({ line: true, label: 'both', name: null })
+})
+
 // —— 价格轴 ——
 
 test('chart-prev-close-line-and-label', async ({ page }) => {
@@ -330,10 +375,19 @@ test('chart-last-price-name-and-format', async ({ page }) => {
   const price = last.close.toFixed(digits)
   expect(await drawn(page, () => change(page, {}))).toContain(price)
   expect(await drawn(page, () => change(page, {}))).not.toContain('SIM1USDT.P')
-  expect(await drawn(page, () => change(page, { lastPriceName: true }))).toEqual(
+  // 商品代码里勾上「名称」：标签前面多一行品种名；名称跟着「值」的标签，值关了就没有标签可带。
+  expect(await drawn(page, () => change(page, { symbolLabel: ['name', 'value', 'line'] }))).toEqual(
     expect.arrayContaining(['SIM1USDT.P', price]),
   )
-  await change(page, { lastPriceName: false })
+  const nameOnly = await drawn(
+    page,
+    () => change(page, { symbolLabel: ['name', 'line'] }),
+    undefined,
+    (texts) => texts.length > 0,
+  )
+  expect(nameOnly).not.toContain('SIM1USDT.P')
+  expect(nameOnly).not.toContain(price)
+  await change(page, { symbolLabel: ['value', 'line'] })
   const percent = await drawn(page, () => change(page, { priceScale: 'percent' }))
   expect(percent).not.toContain(price)
   expect(percent.some((item) => /^[+-]?\d+\.\d\d%$/.test(item))).toBe(true)
@@ -537,7 +591,7 @@ test('chart-double-click-opens-settings', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   // 现价线关掉后，同一个位置双击不再开（线没画出来，那里是空白）。
-  await change(page, { axisLastPrice: 'label' })
+  await change(page, { symbolLabel: ['value'] })
   await page.mouse.dblclick(now.lastLineX, now.lastLineY)
   await expect(dialog).toHaveCount(0)
 })

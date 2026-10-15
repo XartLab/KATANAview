@@ -13,6 +13,13 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Symbol label is a multi-select, as in TradingView.** Chart settings › Price scale now has one "商品代码" dropdown
+  with three ticks, Name, Value and Line, replacing the old "Last price" (off / label / line / both) and "Last price
+  label with symbol name" settings. Value is the last-price label on the price axis, Line is the last-price line,
+  and Name puts the symbol on the label (it rides on the Value label, so it shows nothing when Value is off). The
+  default is Value and Line, the same picture as before; with nothing ticked the dropdown reads "隐藏" and neither is
+  drawn. The three ticks are also in the price axis right-click menu under Labels and Lines. Saved charts that used
+  the two old settings go back to the default.
 - **More legend switches in Chart settings › Status line.** Following TradingView's Status line page: **Market
   status** (off by default) writes a green dot and "开市" after the symbol and interval, only for symbols that are
   known to trade around the clock (crypto and the simulated market) and only while the data source is connected, so
