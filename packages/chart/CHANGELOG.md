@@ -11,6 +11,10 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **A name-only last-price label.** When `lastPrice.label` is `off` or `line` but `lastPrice.name` is set, the engine
+  draws a label that carries only the name on the last-price row, in the colour and place of the last-price label with
+  no price and no countdown, and the price axis widens to fit it. With the label on, the name still sits on the label
+  as before.
 - **18 date formats.** `timeFormat.dateFormat` takes the 18 formats of TradingView's Date format list (`DATE_FORMAT_IDS`,
   for example `q-yy` for Q3 '97, `d-mon-yy` for 29 9月 '97, `dd/mm/yyyy`) and `formatDate` writes them. The default is
   `yyyy-mm-dd`.

@@ -26,7 +26,13 @@ export type FieldSpec =
       /** 选项之外还认哪些值（例：周期，options 只列预设，任意合法的「单位 + 数字」都行）；设置页的下拉会把当前值补进去。 */
       accepts?: (value: string) => boolean
     })
-  | (FieldBase & { type: 'multi'; default: string[]; options: readonly (readonly [string, string])[] })
+  | (FieldBase & {
+      type: 'multi'
+      default: string[]
+      options: readonly (readonly [string, string])[]
+      /** 设置页里画成多选下拉（而不是一排勾选）：empty 是一个都没选时触发器上写的字。选项多、一眼看全更好的（收藏的图型）用勾选。 */
+      dropdown?: { empty: string }
+    })
   /** 字符串列表，选项不是固定的（例：收藏的周期，非时间柱的大小是用户填的）：每项要整串匹配 pattern（正则源码），有 valid 的还要过 valid，去重，最多 max 项。 */
   | (FieldBase & {
       type: 'list'

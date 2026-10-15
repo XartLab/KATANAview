@@ -84,6 +84,7 @@
   标记半径本来是 `max(2, min(4, 柱距 × 0.25))`，线宽超过它时取线宽，免得线粗了盖住标记。
 - **现价线**（主层）：颜色是 `colors.lastPrice`，`null` 时跟最新一根的涨跌色（`lastPriceColor`）；线型 `lastPrice.lineStyle`，线宽 1px。
   给了颜色之后价格轴上的现价标签也用它做底（线与标签原来就是同一个颜色），涨跌换色时的 200ms 交叉淡化也就没有了（颜色不再变）。
+  现价标签关着（`lastPrice.label` 是 `off` / `line`）而 `lastPrice.name` 有值时，现价那一行只画一块写名字的标签（`render/price-labels.ts` 的 `lastNameLabel`，颜色与位置同现价标签），价格轴按名字放宽（`measureAxis`）。
 - **十字线标签**（上层，`render/overlay-layer.ts`）：价格轴（含左轴）与时间轴上的标签用 `colors.crosshairAxisLabel` / `crosshairAxisLabelText`，`null` 时跟 `crosshairLabel` / `crosshairLabelText`。
   后一对还给极值标注的底与字、动量箭头、表格里的字用，所以十字线标签的颜色单开两项，不然改了十字线标签这些也跟着变。
 

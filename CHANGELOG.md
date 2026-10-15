@@ -13,6 +13,23 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Symbol label is a multi-select, as in TradingView.** Chart settings › Price scale now has one "商品代码" dropdown
+  with three ticks, Name, Value and Line, replacing the old "Last price" (off / label / line / both) and "Last price
+  label with symbol name" settings. Value is the last-price label on the price axis, Line is the last-price line,
+  and Name writes the symbol on the price axis: with Value ticked too it rides on the last-price label, with Name
+  alone the last-price row gets a label that carries only the symbol, in the colour and place of the last-price
+  label. The
+  default is Value and Line, the same picture as before; with nothing ticked the dropdown reads "隐藏" and neither is
+  drawn. The three ticks are also in the price axis right-click menu under Labels and Lines. Saved charts that used
+  the two old settings go back to the default.
+- **More legend switches in Chart settings › Status line.** Following TradingView's Status line page: **Market
+  status** (off by default) writes a green dot and "开市" after the symbol and interval, only for symbols that are
+  known to trade around the clock (crypto and the simulated market) and only while the data source is connected, so
+  it never shows in replay or when the feed is down; **Buy / sell buttons** (on by default) shows or hides the
+  buy and sell strip under the legend while replay trading, and orders still go through the execution gateway and
+  the trading lock; **Indicator background** (off by default) puts a translucent layer of the chart background under
+  each indicator line of the legend, with an opacity slider from 0 to 100% (50% by default). The "Change vs.
+  yesterday's close" switch is now called "Last day change values", as in TradingView.
 - **Time axis context menu.** Right-clicking the time axis now opens its own menu, as in TradingView: Reset time scale
   (Ctrl+Alt+Q, or ⌘⌥Q on a Mac; it resets the bar spacing and the right margin and leaves the price axis alone, like
   a double-click on the time axis), Time zone with UTC and Local (the current one is ticked; exchange time zones come

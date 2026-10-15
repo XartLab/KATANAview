@@ -412,7 +412,7 @@ export type ChartOptions = {
     label: AxisLabelMode
     /** 标签上的数字：'scale' 按价格轴（百分比、以 100 为基准的轴上写那个轴的值），'price' 一律写价格。 */
     format: 'scale' | 'price'
-    /** 标签前面的名字（品种代码，宿主给）；null 不写。 */
+    /** 现价标签前面的名字（品种代码，宿主给）；null 不写。现价标签关着（`label` 是 off / line）时，给了名字就在现价那一行画一块只写名字的标签（颜色、位置同现价标签，没有价格）。 */
     name: string | null
     countdown: boolean
     note: string | null

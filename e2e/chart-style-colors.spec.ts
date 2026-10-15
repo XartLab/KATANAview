@@ -80,7 +80,7 @@ function runsAt(page: Page, x: number): Promise<Run[]> {
 
 test('chart-style-grid-color-and-opacity', async ({ page }) => {
   // 只画横线时，最新一根右边的空白里只有网格线：每条横线是一段，中心像素就是网格线的颜色。默认是 4.5% 的白压在背景上。
-  await openChart(page, { grid: 'horizontal', axisLastPrice: 'off', maxima: 'off' })
+  await openChart(page, { grid: 'horizontal', symbolLabel: [], maxima: 'off' })
   const at = (await lastBar(page)).x + 20
   const byDefault = await runsAt(page, at)
   expect(byDefault.length).toBeGreaterThanOrEqual(3)
@@ -230,12 +230,42 @@ test('chart-style-last-price-color-and-style', async ({ page }) => {
   expect(await count(page, 0, label, near('#ff00ff'))).toBeGreaterThan(300)
   expect(await count(page, 0, label, near(natural))).toBe(0)
   // 只开标签、不画线时，线型没有可看的，颜色照样管标签。
-  await change(page, { axisLastPrice: 'label' })
+  await change(page, { symbolLabel: ['value'] })
   expect((await dashes(page, from, last.y, '#ff00ff')).filled).toBe(0)
   expect(await count(page, 0, label, near('#ff00ff'))).toBeGreaterThan(300)
   // 改回默认：跟最初逐像素一样。
-  await change(page, { axisLastPrice: 'both', lastPriceColor: '', lastPriceStyle: 'dashed' })
+  await change(page, { symbolLabel: ['value', 'line'], lastPriceColor: '', lastPriceStyle: 'dashed' })
   await expectSame(page, 'default')
+})
+
+test('chart-style-symbol-label-parts', async ({ page }) => {
+  // 商品代码多选（名称 / 值 / 线形图）：值是价格轴上的最新价标签，线形图是最新价横线，各自能开关；都不选什么也不画。
+  // 看的是像素：横线是现价线那一行里的虚线，标签是价格轴上那块底色。
+  await openChart(page, { maxima: 'off' })
+  const last = await lastBar(page)
+  const natural = last.up ? UP : DOWN
+  const from = last.x + 12
+  const total = (await scan(page, 0, null, near(natural))).total
+  const label = { x0: total - 70, x1: total, y0: last.y - 22, y1: last.y + 22 }
+  const drawn = async () => ({
+    line: (await dashes(page, from, last.y, natural)).filled > 0.3,
+    label: (await count(page, 0, label, near(natural))) > 300,
+  })
+  expect(await drawn()).toEqual({ line: true, label: true })
+  expect((await options(page)).lastPrice).toMatchObject({ line: true, label: 'both', name: null })
+  await change(page, { symbolLabel: ['line'] })
+  expect(await drawn()).toEqual({ line: true, label: false })
+  expect((await options(page)).lastPrice).toMatchObject({ line: true, label: 'line' })
+  await change(page, { symbolLabel: ['value'] })
+  expect(await drawn()).toEqual({ line: false, label: true })
+  expect((await options(page)).lastPrice).toMatchObject({ line: false, label: 'label' })
+  await change(page, { symbolLabel: [] })
+  expect(await drawn()).toEqual({ line: false, label: false })
+  expect((await options(page)).lastPrice).toMatchObject({ line: false, label: 'off' })
+  // 旧存档里的旧键（最新价 关 / 标签 / 线 / 两者）不再认，按默认画。
+  await change(page, { symbolLabel: ['value', 'line'], axisLastPrice: 'off', lastPriceName: true })
+  expect(await drawn()).toEqual({ line: true, label: true })
+  expect((await options(page)).lastPrice).toMatchObject({ line: true, label: 'both', name: null })
 })
 
 // —— 十字线标签 ——

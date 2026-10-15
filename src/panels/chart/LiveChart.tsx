@@ -52,7 +52,7 @@ import {
   type PriceGrid,
 } from './shared'
 import { studyLabel } from './studies'
-import { styleOptions } from './style-appearance'
+import { lastPriceShown, styleOptions, symbolLabelParts } from './style-appearance'
 import { timeFormatOptions } from './time-axis'
 import type { ChartStatus } from './trade-feed'
 import { TradeOverlay } from './TradeOverlay'
@@ -121,7 +121,7 @@ const axisMode = (value: unknown, fallback: AxisLabelMode): AxisLabelMode =>
 
 /**
  * 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。title 是品种水印要写的字（品种与周期），
- * name 是最新价标签前面的品种名（品种代码；设置里打开了才用）。
+ * name 是价格轴上最新价那一行写的品种名（品种代码；设置 › 商品代码勾了「名称」才用；标签关着时图表包画一块只写名字的标签）。
  */
 export function chartOptions(
   settings: Record<string, unknown>,
@@ -134,7 +134,7 @@ export function chartOptions(
   const down = token('--signal-red', '#ff5a5a')
   const upBody = pick(settings.upBody, up)
   const downBody = pick(settings.downBody, down)
-  const axisLastPrice = typeof settings.axisLastPrice === 'string' ? settings.axisLastPrice : 'both'
+  const lastPrice = lastPriceShown(settings)
   const chartType = effectiveChartType(settings)
   const footprint = chartType === 'footprint'
   // 足迹、TPO 按价位一行一行地写，Order Flow 一笔一个圆：底下再叠成交量柱、极值标注会盖住它们（ATAS 的足迹图也不叠）。
@@ -193,13 +193,11 @@ export function chartOptions(
     lineWidth: style.lineWidth,
     volume: { visible: settings.showVolume !== false && !rows, height: Number(settings.volumeHeight ?? 20) / 100 },
     lastPrice: {
-      line: settings.priceLine !== false && (axisLastPrice === 'line' || axisLastPrice === 'both'),
-      label:
-        settings.priceLine === false
-          ? 'off'
-          : ((['off', 'label', 'line', 'both'] as const).find((mode) => mode === axisLastPrice) ?? 'both'),
+      line: lastPrice.line,
+      label: lastPrice.label,
       ...style.lastPrice,
-      name: settings.lastPriceName === true && name ? name : null,
+      // 「现价线」关了就整行不画，名字也不画。
+      name: settings.priceLine !== false && symbolLabelParts(settings).name && name ? name : null,
       // 时间柱写倒计时，非时间柱写还差多少收柱（#110，由 trade-feed 给第二行）。回放时时间柱不写倒计时：倒计时按墙上时间数，
       // 回放的 K 线不按墙上时间收（#132）；非时间柱的还差多少跟时钟无关，照写。
       countdown:
@@ -546,8 +544,7 @@ function useSettingsOnDoubleClick(api: ChartApi | null, ctx: PanelContext) {
     if (above === null || below === null) return
     const tolerance = Math.abs(above - below) / 2
     const lastBar = chart.mainSeries().bars().at(-1)
-    const lines = settings.axisLastPrice ?? 'both'
-    const lastLine = settings.priceLine !== false && (lines === 'line' || lines === 'both')
+    const lastLine = lastPriceShown(settings).line
     if (
       (event.bar && hitsBar(event.bar, event.price, chart.options().seriesType, tolerance)) ||
       (lastLine && lastBar && hitsLastPriceLine(event.price, lastBar.close, tolerance))

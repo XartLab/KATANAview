@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { MAGENTA, change, count, frames, near, openChart, scan } from './chart-pixels'
-import { SIM1, openPanel } from './support'
+import { FIXED_TIME, SIM1, openPanel } from './support'
 
 // 图表设置补齐（#294）：状态栏（图例）、价格轴的昨收与最新价、时间轴的星期与日期格式与小时制、时段分隔线、双击开设置、换周期靠左。
 // 断言的都是用户看得到的：图例里的字、画布上画出来的字（把 fillText 记下来）与像素、双击后设置窗真的打开并落在「样式」。
@@ -174,6 +174,86 @@ test('chart-status-line-indicator-parts', async ({ page }) => {
   expect(await values()).toBeGreaterThan(0)
 })
 
+test('chart-status-line-market-status', async ({ page }) => {
+  // 开市状态：默认不写；打开后，7×24 的品种（模拟市场）在数据源连着时写「开市」，绿点加字；进回放（走的是历史）就不写。
+  await openChart(page)
+  await expect(page.locator('.kc-legend-market')).toHaveCount(0)
+  await change(page, { legendMarketStatus: true })
+  const market = page.locator('.kc-legend-market')
+  await expect(market).toHaveText('开市')
+  const look = await market.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    return { width: box.width, height: box.height, color: getComputedStyle(element).color }
+  })
+  expect(look.width).toBeGreaterThan(0)
+  expect(look.height).toBeGreaterThan(0)
+  expect(look.color).not.toBe('rgba(0, 0, 0, 0)')
+  // 在品种行里，且在周期后面（TradingView 的开市状态跟在品种名与周期后面）。
+  const order = await page.evaluate(() => {
+    const row = document.querySelector('.kc-legend-row.is-symbol')!
+    return [...row.children].map((child) => child.className)
+  })
+  expect(order.findIndex((name) => name.includes('kc-legend-market'))).toBe(
+    order.findIndex((name) => name.includes('kc-legend-interval')) + 1,
+  )
+  // 关掉开关就没了。
+  await change(page, { legendMarketStatus: false })
+  await expect(page.locator('.kc-legend-market')).toHaveCount(0)
+  // 回放里不写：回放是历史，不是「现在开市」。
+  await change(page, { legendMarketStatus: true })
+  await expect(page.locator('.kc-legend-market')).toHaveCount(1)
+  await page.evaluate((start) => window.panelHarness.replay(start, 10, 'harness', 'all'), FIXED_TIME - 3_600_000)
+  await expect(page.locator('.kc-legend-market')).toHaveCount(0)
+})
+
+/** 元素算出来的背景色，画到 1×1 的画布上读出 rgba（color-mix 算出来的颜色字符串各浏览器写法不一，画一下最稳）。 */
+const backgroundOf = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 1
+    const g = canvas.getContext('2d')!
+    g.clearRect(0, 0, 1, 1)
+    g.fillStyle = getComputedStyle(element).backgroundColor
+    g.fillRect(0, 0, 1, 1)
+    const [r, g2, b, a] = g.getImageData(0, 0, 1, 1).data
+    return { r, g: g2, b, a }
+  })
+
+test('chart-status-line-indicator-background', async ({ page }) => {
+  // 指标背景：默认没有底；打开后指标图例行底下垫一层图表底色，不透明度跟滑条走（默认 50%）；底色跟画布设置的背景。
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 640,
+    height: 400,
+    layers: [{ id: 'sma', ref: 'sma', hidden: false }],
+  })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
+  await frames(page)
+  const row = page.locator('.kc-legend-row:not(.is-symbol):not(.is-compare)').first()
+  expect((await backgroundOf(row)).a).toBe(0)
+  await change(page, { legendIndicatorBg: true })
+  const half = await backgroundOf(row)
+  expect(half.a).toBeGreaterThan(120)
+  expect(half.a).toBeLessThan(135)
+  // 行收成内容那么宽，有宽有高。
+  const box = (await row.boundingBox())!
+  expect(box.width).toBeGreaterThan(20)
+  expect(box.height).toBeGreaterThan(10)
+  await change(page, { legendIndicatorBgOpacity: 100 })
+  expect((await backgroundOf(row)).a).toBe(255)
+  await change(page, { legendIndicatorBgOpacity: 20 })
+  const faint = await backgroundOf(row)
+  expect(faint.a).toBeGreaterThan(45)
+  expect(faint.a).toBeLessThan(57)
+  // 底色是图表的背景色。
+  await change(page, { legendIndicatorBgOpacity: 100, background: '#ff0000' })
+  expect(await backgroundOf(row)).toMatchObject({ r: 255, g: 0, b: 0, a: 255 })
+  // 关掉又没了。
+  await change(page, { legendIndicatorBg: false })
+  expect((await backgroundOf(row)).a).toBe(0)
+})
+
 test('chart-status-line-settings-page', async ({ page }) => {
   // 走真实的设置窗：状态栏一页里关掉「交易所 logo」，图例上的 logo 就没了。
   await openPanel(page, {
@@ -195,6 +275,57 @@ test('chart-status-line-settings-page', async ({ page }) => {
   await expect(page.locator('.kc-legend-venue')).toHaveCount(0)
   await section.getByRole('switch', { name: '交易所 logo' }).click()
   await expect(page.locator('.kc-legend-venue')).toHaveCount(1)
+  // 照 TradingView 的名字：比昨天收盘的涨跌叫「最后一天变化值」；商品里有开市状态与买 / 卖按钮，指标里有背景。
+  for (const name of ['最后一天变化值', '开市状态', '买 / 卖按钮', '指标背景'])
+    await expect(section.getByRole('switch', { name })).toBeVisible()
+  await expect(section.getByText('比昨天收盘的涨跌')).toHaveCount(0)
+  await section.getByRole('switch', { name: '开市状态' }).click()
+  await expect(page.locator('.kc-legend-market')).toHaveText('开市')
+})
+
+test('chart-symbol-label-dropdown', async ({ page }) => {
+  // 走真实的设置窗：价格轴页里「商品代码」是多选下拉，触发器写已选项（默认「值、线形图」），点一项只切这一项、列表不收，
+  // 一个都没选写「隐藏」；图上的最新价标签和横线跟着变，「名称」让标签前面多一行品种名。
+  await spyText(page)
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 1400,
+    height: 700,
+    toolbar: true,
+    settingsDialog: true,
+  })
+  await page.setViewportSize({ width: 1500, height: 800 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
+  await page.locator('.kc-tool[aria-label="设置"]').click()
+  const section = page.locator('.kc-settings [data-section="priceAxis"]')
+  const trigger = section.getByRole('combobox', { name: '商品代码' })
+  await trigger.scrollIntoViewIfNeeded()
+  await expect(trigger).toHaveText('值、线形图')
+  const last = () => page.evaluate(() => window.panelHarness.chart()!.options().lastPrice)
+  expect(await last()).toMatchObject({ line: true, label: 'both', name: null })
+  await trigger.click()
+  const item = (name: string) => page.getByRole('option', { name })
+  await expect(item('名称')).toBeVisible()
+  await expect(item('值')).toHaveAttribute('aria-selected', 'true')
+  await expect(item('名称')).toHaveAttribute('aria-selected', 'false')
+  // 点「名称」：列表不收，触发器多一项，标签前面带上品种名。
+  await item('名称').click()
+  await expect(item('线形图')).toBeVisible()
+  await expect(trigger).toHaveText('名称、值、线形图')
+  expect(await last()).toMatchObject({ line: true, label: 'both', name: 'SIM1USDT.P' })
+  // 取消「值」和「线形图」，再取消「名称」：隐藏，图上不画。
+  await item('值').click()
+  await item('线形图').click()
+  await item('名称').click()
+  await expect(trigger).toHaveText('隐藏')
+  expect(await last()).toMatchObject({ line: false, label: 'off', name: null })
+  await page.keyboard.press('Escape')
+  await expect(item('名称')).toHaveCount(0)
+  // 恢复默认的小按钮把它放回「值、线形图」。
+  await section.locator('.kc-field', { hasText: '商品代码' }).getByRole('button', { name: '恢复默认' }).click()
+  await expect(trigger).toHaveText('值、线形图')
+  expect(await last()).toMatchObject({ line: true, label: 'both', name: null })
 })
 
 // —— 价格轴 ——
@@ -236,7 +367,7 @@ test('chart-prev-close-line-and-label', async ({ page }) => {
 })
 
 test('chart-last-price-name-and-format', async ({ page }) => {
-  // 最新价标签：前面能加品种名；百分比坐标下，选「价格」标签仍写价格，选「按价格轴」写百分比。
+  // 最新价标签：能写品种名（带在标签上，或只写名字的一块）；百分比坐标下，选「价格」标签仍写价格，选「按价格轴」写百分比。
   await spyText(page)
   await openChart(page)
   const last = (await bars(page)).at(-1)!
@@ -244,10 +375,26 @@ test('chart-last-price-name-and-format', async ({ page }) => {
   const price = last.close.toFixed(digits)
   expect(await drawn(page, () => change(page, {}))).toContain(price)
   expect(await drawn(page, () => change(page, {}))).not.toContain('SIM1USDT.P')
-  expect(await drawn(page, () => change(page, { lastPriceName: true }))).toEqual(
+  // 商品代码里勾上「名称」：名称与值都勾，品种名带在最新价标签上；
+  expect(await drawn(page, () => change(page, { symbolLabel: ['name', 'value', 'line'] }))).toEqual(
     expect.arrayContaining(['SIM1USDT.P', price]),
   )
-  await change(page, { lastPriceName: false })
+  // 只勾名称（线形图开不开都一样）：最新价那一行画一块只写品种名的标签，价格不写；
+  for (const parts of [['name', 'line'], ['name']]) {
+    const nameOnly = await drawn(
+      page,
+      () => change(page, { symbolLabel: parts }),
+      undefined,
+      (texts) => texts.includes('SIM1USDT.P'),
+    )
+    expect(nameOnly).toContain('SIM1USDT.P')
+    expect(nameOnly).not.toContain(price)
+  }
+  // 「现价线」关了，整行都不画，名字也不画。
+  const hidden = await drawn(page, () => change(page, { symbolLabel: ['name'], priceLine: false }))
+  expect(hidden).not.toContain('SIM1USDT.P')
+  await change(page, { priceLine: true })
+  await change(page, { symbolLabel: ['value', 'line'] })
   const percent = await drawn(page, () => change(page, { priceScale: 'percent' }))
   expect(percent).not.toContain(price)
   expect(percent.some((item) => /^[+-]?\d+\.\d\d%$/.test(item))).toBe(true)
@@ -451,7 +598,7 @@ test('chart-double-click-opens-settings', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   // 现价线关掉后，同一个位置双击不再开（线没画出来，那里是空白）。
-  await change(page, { axisLastPrice: 'label' })
+  await change(page, { symbolLabel: ['value'] })
   await page.mouse.dblclick(now.lastLineX, now.lastLineY)
   await expect(dialog).toHaveCount(0)
 })

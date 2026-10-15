@@ -273,6 +273,19 @@
   color: var(--ink-100);
   font-weight: 600;
 }
+.k-sel-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 多选下拉（MultiSelect）列表项前面的勾：留着一列，没选的也占位，文字才对得齐。 */
+.k-sel-check {
+  flex: none;
+  width: 10px;
+  color: var(--signal-orange);
+  font-size: 11px;
+}
 .k-sel-swatch {
   flex: none;
   width: 56px;

@@ -5,6 +5,7 @@ import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { IconButton } from '../../ui/IconButton'
 import { NumberInput } from '../../ui/NumberInput'
+import { MultiSelect } from '../../ui/MultiSelect'
 import { Select } from '../../ui/Select'
 import { Slider } from '../../ui/Slider'
 import { TextInput } from '../../ui/TextInput'
@@ -337,6 +338,19 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       break
     case 'multi': {
       const list = Array.isArray(value) ? value : []
+      if (field.dropdown) {
+        control = (
+          <MultiSelect
+            label={field.label}
+            values={list}
+            options={field.options}
+            onValues={set}
+            empty={field.dropdown.empty}
+            width={220}
+          />
+        )
+        break
+      }
       control = (
         <span className="kc-field-multi" role="group" aria-label={field.label}>
           {field.options.map(([option, label]) => (

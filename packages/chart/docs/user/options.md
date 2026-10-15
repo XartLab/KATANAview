@@ -27,7 +27,7 @@
 | `lastPrice.line` / `lastPrice.label` | `true` / `'both'` | 现价线与价格轴上的现价标签（`off` / `label` / `line` / `both`）。 |
 | `lastPrice.lineStyle` | `'dashed'` | 现价线的线型（照 ATAS 的 Current Price 的 Dash Style）：`solid` / `dashed`（2 + 3）/ `dotted`（1 + 2），1px。颜色是 `colors.lastPrice`，同时也是价格轴上现价标签的底色。 |
 | `lastPrice.format` | `'scale'` | 现价标签的数字：`scale` 跟价格轴（百分比轴写百分比）；`price` 一律写价格。 |
-| `lastPrice.name` | `null` | 非空时现价标签前多写这个名字（例：品种名）；由宿主给。 |
+| `lastPrice.name` | `null` | 非空时现价标签前多写这个名字（例：品种名）；由宿主给。现价标签关着（`label` 是 `off` / `line`）时，给了名字就在现价那一行画一块只写名字的标签（颜色、位置同现价标签，没有价格和倒计时），价格轴按名字放宽。 |
 | `lastPrice.countdown` | `true` | 现价标签下的本根倒计时（要给 `intervalMs`；日内周期不整除一天时，当天最后一根按到 UTC 日末算，见 `barEndTime`）。关着时 `note` 也不写。 |
 | `lastPrice.note` | `null` | 现价标签的第二行由宿主给，给了就写它、不写倒计时（例：非时间柱还差几笔收柱，`tradeBars` 的 `progress()`）。价格轴按它加宽，数字变短时不缩。 |
 | `lastPrice.pulse` | `true` | 线类图最新一点的呼吸脉冲。 |
