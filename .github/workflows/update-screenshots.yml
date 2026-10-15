@@ -22,7 +22,10 @@ concurrency:
 jobs:
   update:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'update-screenshots'
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    # 在 Playwright 镜像（容器）里跑，只派给有 Docker 的 runner（见 ci.yml 顶上的说明）。
+    runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    env:
+      pnpm_config_registry: https://registry.npmmirror.com
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
     steps:
@@ -35,7 +38,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: pnpm
+      # 同 ci.yml：不拉那 183 MB 的 pnpm store 缓存，装包走 npmmirror。
       - run: pnpm install --frozen-lockfile
       - name: Regenerate baselines
         run: pnpm test:e2e:update
