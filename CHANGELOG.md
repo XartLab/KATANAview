@@ -13,6 +13,18 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **"指标和财务数据" is a multi-select, and "高点和低点" and "Bid 和 Ask" take the same shape as in TradingView.**
+  Chart settings › Price scale: a new **指标和财务数据** dropdown with two ticks, Name and Value. Value is the label
+  that shows each indicator line's latest value on the price axis (the way it always was, so it is ticked by
+  default); Name writes the indicator's short name, to the left of the value when both are ticked and as a label of
+  its own when only Name is ticked (an indicator with several lines adds the line's name, such as "MACD 柱"); with
+  nothing ticked the dropdown reads "隐藏" and no indicator labels are drawn. The old "最高 / 最低" and "买一 / 卖一"
+  (off / label / line / both) become **高点和低点** and **Bid 和 Ask**, each a dropdown with Value (the price-axis
+  label) and Line (the line), reading "隐藏" when nothing is ticked, which is the default. High and low gets one
+  colour for both lines and labels ("高点和低点颜色", empty keeps the up and down colours), and the two colour
+  settings of Bid and Ask are now called "Bid 颜色" and "Ask 颜色". The price axis right-click menu gains
+  "指标名" and "指标值" under Labels. Saved charts that used the old high / low or bid / ask settings go back to
+  hidden.
 - **"前一天收盘" is a multi-select, as in TradingView.** Chart settings › Price scale: the old "昨收" (off / label /
   line / both) is replaced by a "前一天收盘" dropdown with two ticks, Value and Line, plus "前一天收盘颜色". Value is the
   price-axis label that reads "昨收", Line is the dashed line; with nothing ticked (the default, the same picture as
