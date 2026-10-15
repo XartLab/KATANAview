@@ -269,6 +269,8 @@ test('chart-time-format-crosshair-and-data-window', async ({ page }) => {
   const date = (year: number, month: number, day: number) => ({ y: year, m: pad(month), d: pad(day) })
   const day = date(at.getUTCFullYear(), at.getUTCMonth() + 1, at.getUTCDate())
   const weekday = WEEKDAYS[at.getUTCDay()]
+  const yy = pad(day.y % 100)
+  const quarter = Math.floor(at.getUTCMonth() / 3) + 1
   const hour24 = `${pad(at.getUTCHours())}:${pad(at.getUTCMinutes())}`
   const hour12 = `${at.getUTCHours() % 12 || 12}:${pad(at.getUTCMinutes())} ${at.getUTCHours() < 12 ? 'AM' : 'PM'}`
   const crosshair = async (patch: Record<string, unknown>) =>
@@ -294,19 +296,19 @@ test('chart-time-format-crosshair-and-data-window', async ({ page }) => {
   // 星期关掉。
   expect(await crosshair({ timeWeekday: false })).toContain(`${day.y}-${day.m}-${day.d} ${hour24}`)
   expect(await windowDate()).toBe(`${day.y}-${day.m}-${day.d}`)
-  // 日期格式：日/月/年、月/日/年、中文、英文月份。
-  expect(await crosshair({ dateFormat: 'dmy' })).toContain(`${day.d}/${day.m}/${day.y} ${hour24}`)
+  // 日期格式：日/月/年、月/日/年、带月份名、季度、只有月份（后两类不写几号，时刻照写）。
+  expect(await crosshair({ dateFormat: 'dd/mm/yyyy' })).toContain(`${day.d}/${day.m}/${day.y} ${hour24}`)
   expect(await windowDate()).toBe(`${day.d}/${day.m}/${day.y}`)
-  expect(await crosshair({ dateFormat: 'mdy' })).toContain(`${day.m}/${day.d}/${day.y} ${hour24}`)
-  expect(await crosshair({ dateFormat: 'cn', timeWeekday: true })).toContain(
-    `${day.y}年${Number(day.m)}月${Number(day.d)}日 ${weekday} ${hour24}`,
+  expect(await crosshair({ dateFormat: 'mm/dd/yy' })).toContain(`${day.m}/${day.d}/${yy} ${hour24}`)
+  expect(await crosshair({ dateFormat: 'd-mon-yy', timeWeekday: true })).toContain(
+    `${Number(day.d)} ${Number(day.m)}月 '${yy} ${weekday} ${hour24}`,
   )
-  const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][at.getUTCMonth()]
-  expect(await crosshair({ dateFormat: 'dMonY' })).toContain(
-    `${Number(day.d)} ${month} '${String(day.y % 100).padStart(2, '0')} ${weekday} ${hour24}`,
-  )
+  expect(await crosshair({ dateFormat: 'q-yy', timeWeekday: false })).toContain(`Q${quarter} '${yy} ${hour24}`)
+  expect(await windowDate()).toBe(`Q${quarter} '${yy}`)
+  expect(await crosshair({ dateFormat: 'q-yyyy' })).toContain(`Q${quarter} ${day.y} ${hour24}`)
+  expect(await crosshair({ dateFormat: 'mon-yyyy' })).toContain(`${Number(day.m)}月 ${day.y} ${hour24}`)
   // 12 小时制。
-  expect(await crosshair({ dateFormat: 'ymd', hourFormat: '12' })).toContain(
+  expect(await crosshair({ dateFormat: 'yyyy-mm-dd', timeWeekday: true, hourFormat: '12' })).toContain(
     `${day.y}-${day.m}-${day.d} ${weekday} ${hour12}`,
   )
   expect(await windowClock()).toBe(hour12)

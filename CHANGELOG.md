@@ -13,6 +13,13 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Date format list matches TradingView.** Chart settings › Time scale › Date format now offers 18 formats in
+  TradingView's order, shown with 1997-09-29 as the example: quarter (Q3 '97, Q3 1997), month names (29 9月 '97,
+  9月 29, 1997, 9月 1997 and more) and the numeric year, month and day orders in two- and four-digit years. The
+  crosshair label and the data window follow the choice; the default stays 1997-09-29 style. Quarter and month-only
+  formats leave out the day, and intraday crosshairs still show the time. Saved charts that used one of the old five
+  formats fall back to the default.
+
 - **Custom time intervals.** Add custom interval… now takes time bars: pick seconds, minutes, hours, days, weeks or
   months and type a number (7 minutes, 45 seconds, 5 days, 2 weeks, 5 months), and it joins its section of the
   interval panel with a delete icon, kept per user like the other custom intervals. Equivalent spellings collapse

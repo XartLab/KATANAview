@@ -1,25 +1,27 @@
-import { DEFAULT_TIME_FORMAT, formatDate, type ChartOptions, type DateFormat, type HourFormat } from '@katanaview/chart'
+import {
+  DATE_FORMAT_IDS,
+  DEFAULT_TIME_FORMAT,
+  formatDate,
+  type ChartOptions,
+  type DateFormat,
+  type HourFormat,
+} from '@katanaview/chart'
 import type { FieldSpec } from '../kit/types'
 
 // 设置 › 时间轴：时间标签带星期、日期格式、小时制。
 // 照 TradingView 的 Chart settings › Scales and lines › Time scale 的三项：Day of week on labels、Date format、Time hours format
-// （对齐表 docs/parity/tradingview.md 第 4.27、4.28、4.29 行。帮助页 https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/
-// 2026-10-15 读到的原话：Time scale 可「display weekdays, choose date and hours format, and also pin chart to the left when changing intervals」；
-// 它没有列出具体有哪几种日期格式与默认值，所以格式清单与默认值待核对）。
+// （对齐表 docs/parity/tradingview.md 第 4.27、4.28、4.29 行。日期格式的清单与顺序出自 #294 里 2026-10-15 在 TradingView 图表设置下拉里的实测评论；
+// 默认值 1997-09-29 那种（年-月-日）是我们自己的，TradingView 的出厂默认待核对。）
 // 星期和日期格式管「写完整日期」的地方：十字线在时间轴上的标签、数据窗口里的时间；时间轴上的年、月、日刻度本来就只写那一级，不带星期。
 // 小时制还管时间轴上时分刻度的写法。默认值就是加这些设置之前图上的写法（2026-10-15 周四 14:30，24 小时）。
 // 设置 → 引擎选项的映射放在这里（纯函数，不碰 DOM，好测）。
 
-/** 各日期格式的下拉写法：拿一个固定的日子（2026-10-15）当例子，用引擎写日期的函数生成，下拉里看到的就是图上会写的。 */
-const EXAMPLE = [2026, 9, 15] as const
-const dateOption = (id: DateFormat): readonly [DateFormat, string] => [id, formatDate(...EXAMPLE, id)]
-export const DATE_FORMATS = [
-  dateOption('ymd'),
-  dateOption('dmy'),
-  dateOption('mdy'),
-  dateOption('cn'),
-  dateOption('dMonY'),
-] as const
+/** 各日期格式的下拉写法：拿 TradingView 下拉用的那个例子（1997-09-29，周一）当例子，用引擎写日期的函数生成，下拉里看到的就是图上会写的（不带星期，星期由开关管）。 */
+const EXAMPLE = [1997, 8, 29] as const
+export const DATE_FORMATS: readonly (readonly [DateFormat, string])[] = DATE_FORMAT_IDS.map((id) => [
+  id,
+  formatDate(...EXAMPLE, id),
+])
 export const HOUR_FORMATS = [
   ['24', '24 小时'],
   ['12', '12 小时'],
@@ -41,7 +43,7 @@ export const timeAxisFields: FieldSpec[] = [
     type: 'enum',
     default: DEFAULT_TIME_FORMAT.dateFormat,
     options: DATE_FORMATS,
-    tip: '十字线的时间标签与数据窗口里日期的写法（下拉里是 2026 年 10 月 15 日的写法）',
+    tip: '十字线的时间标签与数据窗口里日期的写法（下拉里是 1997 年 9 月 29 日的写法，照 TradingView）；季度、只有月份的格式不写几号',
   },
   {
     key: 'hourFormat',

@@ -48,6 +48,7 @@ export {
   type BarTimeParts,
 } from './model/time-ticks'
 export {
+  DATE_FORMAT_IDS,
   DEFAULT_COLORS,
   DEFAULT_FOOTPRINT,
   DEFAULT_OPTIONS,

@@ -11,6 +11,10 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **18 date formats.** `timeFormat.dateFormat` takes the 18 formats of TradingView's Date format list (`DATE_FORMAT_IDS`,
+  for example `q-yy` for Q3 '97, `d-mon-yy` for 29 9月 '97, `dd/mm/yyyy`) and `formatDate` writes them. The default is
+  `yyyy-mm-dd`.
+
 - **Line break, Kagi and Point & figure charts.** `tradeBars` accepts three more rules, `{ type: 'lineBreak', lines, ms }`,
   `{ type: 'kagi', ticks }` and `{ type: 'pointFigure', ticks, reversal }`, which build the price-only bars of
   TradingView from the trade prints (Kagi and Point & figure use every print's price as the close; Line break uses the
@@ -298,3 +302,8 @@ Nothing has been released yet. This entry describes what the engine does today.
 - **Loading history up to a moment.** `attachDatafeed` now also returns `loadUntil(time)`, which pages
   back until the earliest bar is at or before that time, the datafeed has nothing older, or a bar
   limit is reached, and puts everything it fetched in at once without moving the view.
+
+### Changed
+
+- **Breaking.** The old `dateFormat` values `ymd`, `dmy`, `mdy`, `cn` and `dMonY` are gone; use `yyyy-mm-dd`,
+  `dd/mm/yyyy`, `mm/dd/yyyy` and `d-mon-yy` (`cn` has no replacement).
