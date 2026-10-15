@@ -8,7 +8,6 @@ import {
   studyDef,
   type Bar,
   type BarTimeParts,
-  type AxisLabelMode,
   type ButtonsMode,
   type ChartApi,
   type ChartMouseEvent,
@@ -32,6 +31,7 @@ import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
+import { bidAskShown, highLowColor, highLowShown, studyLabelsShown } from './axis-values'
 import { useBidAsk } from './bid-ask'
 import { canvasOptions, colorOrNull, withOpacity } from './canvas-appearance'
 import { token } from './css-token'
@@ -115,10 +115,6 @@ const buttonsMode = (value: unknown): ButtonsMode => (value === 'always' || valu
 
 const pick = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() ? value : fallback)
 
-/** 轴的标签开关（关 / 标签 / 线 / 两者），设置里没有或写错时用 fallback。 */
-const axisMode = (value: unknown, fallback: AxisLabelMode): AxisLabelMode =>
-  (['off', 'label', 'line', 'both'] as const).find((mode) => mode === value) ?? fallback
-
 /**
  * 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。title 是品种水印要写的字（品种与周期），
  * name 是价格轴上最新价那一行写的品种名（品种代码；设置 › 商品代码勾了「名称」才用；标签关着时图表包画一块只写名字的标签）。
@@ -176,6 +172,7 @@ export function chartOptions(
       // 时段分隔线：主题的蓝色压 50% 透明；前一天收盘：留空用主题的次要文字色。
       sessionBreak: withOpacity(token('--signal-blue', '#4fa3ff'), 50),
       prevClose: colorOrNull(settings.prevCloseColor) ?? token('--ink-300', '#8f887a'),
+      highLow: highLowColor(settings.highLowColor),
     },
     priceScale: priceScaleOptions(settings),
     // 足迹要宽柱才写得下字（照 ATAS 的格子宽），换成足迹时默认间距 80、最宽 400，右侧最多留 1 根（5 根 80px 的柱就占掉大半个图）；
@@ -206,8 +203,9 @@ export function chartOptions(
     maxima: rows
       ? 'off'
       : ((['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic'),
-    highLow: axisMode(settings.axisHighLow, 'off'),
-    bidAsk: axisMode(settings.axisBidAsk, 'off'),
+    highLow: highLowShown(settings),
+    studyLabels: studyLabelsShown(settings),
+    bidAsk: bidAskShown(settings),
     prevClose: prevCloseShown(settings),
     sessionBreaks: settings.sessionBreaks === true,
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
@@ -478,7 +476,7 @@ export function LiveChart({
   useAlertLines(api, symbol, ctx.openDialog)
   useSettingsOnDoubleClick(api, ctx)
   useReplayLine(api, ctx)
-  useBidAsk(api, ctx.settings.axisBidAsk, symbol)
+  useBidAsk(api, bidAskShown(ctx.settings), symbol)
   useGroupSync(api, ctx)
 
   return (

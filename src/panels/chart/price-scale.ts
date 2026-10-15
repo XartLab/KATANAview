@@ -1,6 +1,14 @@
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { ChartApi, ChartOptions, DeepPartial, PriceScaleMode, ScaleSide } from '@katanaview/chart'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
+import {
+  STUDY_LABEL_PARTS,
+  studyLabelParts,
+  VALUE_LINE_PARTS,
+  valueLineParts,
+  type StudyLabelPart,
+  type ValueLinePart,
+} from './axis-values'
 import { isCompare } from './compare'
 import { set, toggle } from './shared'
 import { SYMBOL_LABEL_PARTS, symbolLabelParts, type SymbolLabelPart } from './style-appearance'
@@ -160,12 +168,12 @@ export function scaleEntries(ctx: PanelContext): MenuEntry[] {
   ]
 }
 
-type AxisKey = 'axisHighLow' | 'axisBidAsk' | 'axisCountdown'
+type AxisKey = 'axisCountdown'
 type Part = 'label' | 'line'
 
 const has = (value: unknown, part: Part) => value === 'both' || value === part
 
-/** 价格轴上的标签、横线各自开关：设置里是 关 / 标签 / 线 / 两者 一个枚举，菜单里拆成两个勾选。 */
+/** 倒计时的标签、横线各自开关：设置里是 关 / 标签 / 线 / 两者 一个枚举，菜单里拆成两个勾选。 */
 function axisPart(ctx: PanelContext, key: AxisKey, label: string, part: Part): MenuEntry {
   const current = ctx.settings[key]
   const on = has(current, part)
@@ -180,23 +188,38 @@ function axisPart(ctx: PanelContext, key: AxisKey, label: string, part: Part): M
   }
 }
 
-/** 商品代码（最新价）三部分各自的勾：设置里是一个多选，菜单里拆成「标签」「线」下面的勾选项。 */
-function symbolPart(ctx: PanelContext, part: SymbolLabelPart, label: string): MenuEntry {
-  const parts = symbolLabelParts(ctx.settings)
+/** 多选设置里一项的勾：设置里是一个多选下拉，菜单里拆成「标签」「线」下面的勾选项。选出来的列表按 parts 的顺序排。 */
+function listPart(
+  ctx: PanelContext,
+  key: string,
+  parts: readonly (readonly [string, string])[],
+  current: Record<string, boolean>,
+  id: string,
+  label: string,
+): MenuEntry {
   return {
     type: 'item',
     label,
-    checked: parts[part],
+    checked: current[id] === true,
     onSelect: () => {
-      const next = { ...parts, [part]: !parts[part] }
+      const next = { ...current, [id]: !current[id] }
       set(
         ctx,
-        'symbolLabel',
-        SYMBOL_LABEL_PARTS.map(([id]) => id).filter((id) => next[id]),
+        key,
+        parts.map(([part]) => part).filter((part) => next[part]),
       )
     },
   }
 }
+
+const valueLinePart = (ctx: PanelContext, key: 'highLow' | 'bidAsk', id: ValueLinePart, label: string) =>
+  listPart(ctx, key, VALUE_LINE_PARTS, valueLineParts(ctx.settings[key]), id, label)
+
+const symbolPart = (ctx: PanelContext, id: SymbolLabelPart, label: string) =>
+  listPart(ctx, 'symbolLabel', SYMBOL_LABEL_PARTS, symbolLabelParts(ctx.settings), id, label)
+
+const studyPart = (ctx: PanelContext, id: StudyLabelPart, label: string) =>
+  listPart(ctx, 'studyLabels', STUDY_LABEL_PARTS, studyLabelParts(ctx.settings), id, label)
 
 /**
  * 价格轴的右键菜单（TradingView 在价格轴上右键有自己的菜单，不是图表菜单）：比例的全部项，加上标签与线的开关、重置价格轴。
@@ -212,8 +235,10 @@ export function priceAxisEntries(ctx: PanelContext, chart: ChartApi | undefined)
       entries: [
         symbolPart(ctx, 'name', '品种名'),
         symbolPart(ctx, 'value', '最新价'),
-        axisPart(ctx, 'axisHighLow', '最高 / 最低', 'label'),
-        axisPart(ctx, 'axisBidAsk', '买一 / 卖一', 'label'),
+        studyPart(ctx, 'name', '指标名'),
+        studyPart(ctx, 'value', '指标值'),
+        valueLinePart(ctx, 'highLow', 'value', '最高 / 最低'),
+        valueLinePart(ctx, 'bidAsk', 'value', '买一 / 卖一'),
         axisPart(ctx, 'axisCountdown', '倒计时', 'label'),
       ],
     },
@@ -222,8 +247,8 @@ export function priceAxisEntries(ctx: PanelContext, chart: ChartApi | undefined)
       label: '线',
       entries: [
         symbolPart(ctx, 'line', '最新价'),
-        axisPart(ctx, 'axisHighLow', '最高 / 最低', 'line'),
-        axisPart(ctx, 'axisBidAsk', '买一 / 卖一', 'line'),
+        valueLinePart(ctx, 'highLow', 'line', '最高 / 最低'),
+        valueLinePart(ctx, 'bidAsk', 'line', '买一 / 卖一'),
       ],
     },
     { type: 'separator' },

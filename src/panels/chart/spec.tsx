@@ -37,7 +37,6 @@ import { ObjectTreeDialog } from './ObjectTreeDialog'
 import {
   AXIS_LABEL,
   BAR_TYPES,
-  BID_ASK_COLOR_HINT,
   FOOTPRINT_COLORS,
   FOOTPRINT_CONTENT,
   FOOTPRINT_MODE,
@@ -80,6 +79,7 @@ import {
   validIntervalKey,
 } from './timeframes'
 import { saveScreenshot } from './LiveChart'
+import { bidAskFields, highLowFields, studyLabelFields } from './axis-values'
 import { lastPriceFields, lineChartFields, prevCloseFields } from './style-appearance'
 import { statusLineFields } from './status-line'
 import { timeAxisFields } from './time-axis'
@@ -381,18 +381,10 @@ const fields: FieldSpec[] = [
   ...lastPriceFields,
   // 前一天收盘的标签、横线与颜色（字段在 style-appearance.ts）。
   ...prevCloseFields,
-  { key: 'axisHighLow', label: '最高 / 最低', tab: 'priceAxis', type: 'enum', default: 'off', options: AXIS_LABEL },
-  {
-    key: 'axisBidAsk',
-    label: '买一 / 卖一',
-    tab: 'priceAxis',
-    type: 'enum',
-    default: 'off',
-    options: AXIS_LABEL,
-    tip: '实时盘口的最优买价、卖价：横线和价格轴上的标签各自能开；没有盘口（数据源没提供、断线）时不画',
-  },
-  { key: 'bidColor', label: '买一颜色', tab: 'priceAxis', type: 'color', default: '', tip: BID_ASK_COLOR_HINT },
-  { key: 'askColor', label: '卖一颜色', tab: 'priceAxis', type: 'color', default: '', tip: BID_ASK_COLOR_HINT },
+  // 指标和财务数据、高点和低点（加颜色）、Bid 和 Ask（加两个颜色）：多选下拉（字段在 axis-values.ts）。
+  ...studyLabelFields,
+  ...highLowFields,
+  ...bidAskFields,
   { key: 'axisCountdown', label: '倒计时', tab: 'priceAxis', type: 'enum', default: 'label', options: AXIS_LABEL },
 
   {

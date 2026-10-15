@@ -7,9 +7,9 @@ import type { ChartPrimitive } from './primitive'
 // 内置可画层：价格轴最高 / 最低。
 
 const extremeColor = (options: ChartOptions, point: Extreme) =>
-  point.type === 'high' ? options.colors.up : options.colors.down
+  options.colors.highLow ?? (point.type === 'high' ? options.colors.up : options.colors.down)
 
-/** 可见范围的最高 / 最低价（照 TradingView「高低价标签 / 线」）：横虚线与带名字的价格轴标签，涨色 / 跌色。 */
+/** 可见范围的最高 / 最低价（照 TradingView「高低价标签 / 线」）：横虚线与带名字的价格轴标签，颜色是 `colors.highLow`，没给时最高涨色、最低跌色。 */
 export function highLowPrimitive(): ChartPrimitive {
   return {
     draw(scope) {

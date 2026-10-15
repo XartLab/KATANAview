@@ -6,7 +6,7 @@
 | 选项 | 默认 | 说明 |
 |---|---|---|
 | `seriesType` | `'candles'` | 20 种图型：`candles`、`hollow`、`heikinAshi`、`bars`、`volumeBars`、`columns`、`highLow`、`line`、`lineMarkers`、`step`、`hlcArea`、`area`、`baseline`、`footprint`（足迹，见下）、`tpo`（TPO，见下）、`orderFlow`（Order Flow，见下）、`lineBreak` / `kagi` / `pointFigure`（价格型柱，见下）、`hidden`（隐藏：不画主图的价格，指标、成交量柱、现价标签照画，价格轴仍按 K 线的高低缩放）。换图型时旧画面交叉淡出。 |
-| `colors` | 见下 | 背景、文字、网格、坐标轴、十字线、涨跌（实体 / 边框 / 影线）、线类图、成交量、买一卖一（`bid` `#3c86d8` / `ask` `#e85a12`，订单流里买方、卖方的颜色）的颜色。另有几个只管一处的：`axisText`（价格轴、时间轴的刻度字，照 TradingView 的 Scales text）默认 `null` 跟 `text`，`paneSeparator`（窗格分隔线，照 Pane separators）默认 `null` 跟 `axisLine`，`watermark`（水印字）；`sessionBreak`（时段分隔线，默认半透明蓝）；`prevClose`（昨收线与标签）；`lineSeries`（线类图的线、面积与最新点脉冲，照 ATAS 的 Line Chart 的 Color）默认 `null` 跟 `line`（`line` 还是足迹 / TPO 的 POC 描框色，不随它变）；`lastPrice`（现价线与现价标签）默认 `null` 跟最新一根的涨跌色；`crosshairAxisLabel` / `crosshairAxisLabelText`（十字线在价格轴与时间轴上的标签的底色与字色，照 ATAS 的 Crosshair 的 Background、Text）默认 `null` 跟 `crosshairLabel` / `crosshairLabelText`（那一对还是极值标注、动量箭头、表格共用的）。十字线、网格、分隔线、水印的透明度写在颜色里（`rgba(…)`）。 |
+| `colors` | 见下 | 背景、文字、网格、坐标轴、十字线、涨跌（实体 / 边框 / 影线）、线类图、成交量、买一卖一（`bid` `#3c86d8` / `ask` `#e85a12`，订单流里买方、卖方的颜色）的颜色。另有几个只管一处的：`axisText`（价格轴、时间轴的刻度字，照 TradingView 的 Scales text）默认 `null` 跟 `text`，`paneSeparator`（窗格分隔线，照 Pane separators）默认 `null` 跟 `axisLine`，`watermark`（水印字）；`sessionBreak`（时段分隔线，默认半透明蓝）；`prevClose`（昨收线与标签）；`highLow`（最高 / 最低的线与标签，高低一个色，默认 `null` 最高用 `up`、最低用 `down`）；`lineSeries`（线类图的线、面积与最新点脉冲，照 ATAS 的 Line Chart 的 Color）默认 `null` 跟 `line`（`line` 还是足迹 / TPO 的 POC 描框色，不随它变）；`lastPrice`（现价线与现价标签）默认 `null` 跟最新一根的涨跌色；`crosshairAxisLabel` / `crosshairAxisLabelText`（十字线在价格轴与时间轴上的标签的底色与字色，照 ATAS 的 Crosshair 的 Background、Text）默认 `null` 跟 `crosshairLabel` / `crosshairLabelText`（那一对还是极值标注、动量箭头、表格共用的）。十字线、网格、分隔线、水印的透明度写在颜色里（`rgba(…)`）。 |
 | `precision` | `null` | 价格小数位；`null` 从数据推断。 |
 | `priceScale.mode` | `'normal'` | `normal` / `log` / `percent`（以第一根可见收盘为 0%）/ `indexed`（以 100 为基准：第一根可见收盘记为 100，之后是 100 加相对它的涨跌百分比，标签写成 104.32 这样的普通数）。 |
 | `priceScale.inverted` | `false` | 价格轴反转。 |
@@ -37,6 +37,7 @@
 | `maxima` | `'basic'` | 极值标注：`off` / `basic`（可见范围最高最低）/ `advanced`（波段高低点与涨跌幅）。 |
 | `legendBox` | `null` | 宿主盖在图上的图例占的矩形 `{ left, top, width, height }`（相对图表左上角，CSS 像素，含左价格轴的宽）。极值标注压到它就整个挪到它的下面；图例是宿主的 DOM，引擎看不到，宿主量好告诉它。 |
 | `highLow` | `'off'` | 可见范围最高 / 最低价的价格轴标签与横线（`off` / `label` / `line` / `both`）。 |
+| `studyLabels` | `{ name: false, value: true }` | 指标在价格轴上的标签（照 TradingView 的「指标和财务数据」）：`value` 是各条线最新一根的值，`name` 是指标短名（几条线的指标后面跟这条线的名字，如「MACD 柱」）；都开时名字写在值标签的左边，只开 `name` 是一块只写名字的标签（价格轴按名字放宽），都关就一块都没有。 |
 | `bidAsk` | `'off'` | 买一、卖一的横线与价格轴标签（照 TradingView 的 Bid and Ask lines / labels；`off` / `label` / `line` / `both`，线与标签各自能开）。价格从 `chart.setBidAsk` 来（或 `attachBidAsk` 接盘口），没有价（或那一侧没有）就不画，不拿现价顶。 |
 | `watermark` | `null` | 品种水印（照 TradingView 的 Watermark）：主图正中、最底层写一行字，颜色是 `colors.watermark`。文字由宿主给（例：`'BTCUSDT, 5m'`），引擎不知道品种；`null` 或空字符串不画。48px、600 粗，写不下就缩小，见[渲染](../architecture/rendering.md#画布外观)。 |
 | `intervalMs` | `null` | 周期毫秒，算倒计时用；1 秒周期时实时 K 线做补间。`null` 是没有固定周期（非时间柱）：不显示倒计时，十字线的时间带秒。 |

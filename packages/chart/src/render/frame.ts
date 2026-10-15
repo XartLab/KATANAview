@@ -41,7 +41,7 @@ export type PaneView = {
   format: (value: number) => string
   main: boolean
   collapsed: boolean
-  studies: readonly { id: string; output: StudyOutput; visible: boolean }[]
+  studies: readonly { id: string; name: string; output: StudyOutput; visible: boolean }[]
 }
 
 /**

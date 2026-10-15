@@ -3,6 +3,7 @@ import { formatCountdown } from '../model/format'
 import { barEndTime } from '../model/session'
 import { hasLabel, lastColor, type Frame, type PaneView } from './frame'
 import { onPane, primitiveScope } from './primitive-layer'
+import type { Plot, StudyOutput } from '../studies/types'
 
 // 价格轴上的标签：指标最新值、可画层的标签、加上的序列的最新值、现价（带倒计时），互相让位；十字线的价格标签也用这里的胶囊。
 
@@ -127,6 +128,10 @@ export function axisLabel(
   paintLabel(ctx, frame, placeLabels([{ y, lines }], frame.layout.paneHeight)[0], { y, lines, background, color }, side)
 }
 
+/** 指标标签上写的名字：指标的短名；一个指标有几条线时后面跟这条线的名字（「MACD 柱」），免得几块标签写一样的字；线名就是短名（MACD 的 MACD 线）时不重复写。 */
+export const studyLabelName = (study: { name: string; output: StudyOutput }, plot: Plot) =>
+  study.output.plots.length > 1 && plot.title !== study.name ? `${study.name} ${plot.title}` : study.name
+
 /** 摆好位置的价格轴标签。 */
 export type PlacedLabel = { label: AxisLabel; top: number }
 
@@ -146,14 +151,23 @@ export function placeValueLabels(
 ): PlacedLabel[] {
   if (pane.collapsed) return []
   const labels: AxisLabel[] = []
+  const { name, value: showValue } = frame.options.studyLabels
   for (const study of pane.studies) {
-    if (!study.visible) continue
+    if (!study.visible || (!name && !showValue)) continue
     for (const plot of study.output.plots) {
       const last = plot.values.length - 1
       const value = plot.values[last]
       if (value === null || value === undefined) continue
       const background = withAlpha(plot.colors?.[last] ?? plot.color, 1)
-      labels.push({ y: frame.price.yOf(value), lines: [pane.format(value)], background, color: readableOn(background) })
+      const title = studyLabelName(study, plot)
+      // 名称与值都开：名字作值标签的标题；只开名称：一块只写名字的标签；只开值：只有值。
+      labels.push({
+        y: frame.price.yOf(value),
+        lines: [showValue ? pane.format(value) : title],
+        ...(name && showValue ? { title } : {}),
+        background,
+        color: readableOn(background),
+      })
     }
   }
   for (const primitive of frame.primitives ?? []) {
