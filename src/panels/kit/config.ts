@@ -36,7 +36,9 @@ export function coerce(field: FieldSpec, value: unknown): SettingValue | undefin
       return Math.min(field.max ?? Infinity, Math.max(field.min ?? -Infinity, number))
     }
     case 'enum':
-      return typeof value === 'string' && field.options.some(([option]) => option === value) ? value : undefined
+      return typeof value === 'string' && (field.options.some(([option]) => option === value) || field.accepts?.(value))
+        ? value
+        : undefined
     case 'multi': {
       const list = Array.isArray(value)
         ? value
@@ -63,7 +65,11 @@ export function coerce(field: FieldSpec, value: unknown): SettingValue | undefin
               .filter(Boolean)
           : null
       const shape = new RegExp(field.pattern)
-      if (!list || !list.every((entry) => typeof entry === 'string' && shape.test(entry))) return undefined
+      if (
+        !list ||
+        !list.every((entry) => typeof entry === 'string' && shape.test(entry) && (field.valid?.(entry) ?? true))
+      )
+        return undefined
       return [...new Set(list as string[])].slice(0, field.max ?? 100)
     }
     case 'text':

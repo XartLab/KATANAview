@@ -13,6 +13,17 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Line break, Kagi and Point & figure bars.** The interval panel has three new sections after Reversal, built
+  like TradingView's price-only charts. Line break takes a number of lines (3 by default) and a time-bar length in
+  minutes (5 by default): a new line is drawn only when a time bar's close breaks the highs or lows of the last
+  lines, drawn as adjoining blocks, with a provisional line for the bar still forming. Kagi takes a reversal amount
+  in ticks: the vertical line extends while price keeps going and turns once price reverses by that much, with up
+  thick (yang) and thin (yin) segments that switch where price breaks the previous shoulder or waist, and a horizontal line at each turn. Point & figure takes a box size in ticks and a
+  reversal in boxes (3 by default) and draws columns of X (rising) and O (falling), spaced wide enough that neighbouring letters do not touch. Pick them from the interval
+  panel like Renko (the chart type switches along; picking another chart type goes back to time bars); Add custom
+  interval… and the settings' Source tab take their sizes too. Like the other trade-built bars they start over at
+  each UTC day and cannot be replayed. ATR and percentage box sizes, Point & figure's one-step-back building and
+  separate projection colours are not there yet.
 - **Status line, price axis and time axis settings filled in.** Chart settings gain a Status line page: the exchange
   logo, the title (ticker, description, or both), open-high-low-close, the bar's change, the change against
   yesterday's close (off by default), volume, and the indicator name, parameters and values can each be switched
@@ -23,7 +34,6 @@ Nothing has been released yet. This entry describes what the application does to
   charts, in the main pane and the indicator panes. "Pin chart to the left when changing the interval" keeps the left edge of the chart at the same
   moment when you change the timeframe. Double-clicking a candle or the last-price line opens the chart settings.
   Until exchange time zones arrive, "yesterday" and the session breaks are cut at UTC midnight.
-
 - **Chart right-click menu, rearranged like TradingView's.** Right-clicking the chart now follows TradingView's menu
   from top to bottom: reset chart view, copy price, add alert, buy and sell at the pointer price, lock vertical
   cursor, object tree, templates, remove indicators, settings. Four things ATAS has and TradingView does not are

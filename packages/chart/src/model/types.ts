@@ -49,6 +49,12 @@ export type Bar = {
   maxDelta?: number
   minDelta?: number
   lastTime?: number
+  /** Point & figure 的一列：一格的价格高度（high − low 是整数格）。画 X / O 要用；别的柱没有。 */
+  box?: number
+  /** Kagi 的一条线：线的末端是阳线（粗、涨色）为 true，阴线（细、跌色）为 false；别的柱没有。 */
+  yang?: boolean
+  /** Kagi 的一条线中途换粗细的价位（突破前肩 / 前腰的那个价）；没换就没有。起点那一段的粗细是 yang 取反。 */
+  turn?: number
 }
 
 export type SeriesType =
@@ -68,6 +74,9 @@ export type SeriesType =
   | 'footprint'
   | 'tpo'
   | 'orderFlow'
+  | 'lineBreak'
+  | 'kagi'
+  | 'pointFigure'
   | 'hidden'
 
 export const SERIES_TYPES: readonly SeriesType[] = [
@@ -87,6 +96,9 @@ export const SERIES_TYPES: readonly SeriesType[] = [
   'footprint',
   'tpo',
   'orderFlow',
+  'lineBreak',
+  'kagi',
+  'pointFigure',
   'hidden',
 ]
 

@@ -35,3 +35,4 @@
 | [0016](./0016-execution-gateway-lock-and-replay-venue.md) | Execution Gateway 放在台账之上的一层；交易锁、账户绑场所、回放撮合 | 已采纳 |
 | [0017](./0017-replay-trading-account-and-report.md) | 回放交易：一次一个回放账户，报告与交易日志同一套统计 | 已采纳 |
 | [0018](./0018-agent-permissions-and-single-gate.md) | Agent 按资源和工作区设权限，所有调用经唯一的 guard | 已采纳 |
+| [0019](./0019-market-rules-follow-the-instrument.md) | 市场规则跟着品种走，工作区的市场只管做什么事 | 已采纳 |

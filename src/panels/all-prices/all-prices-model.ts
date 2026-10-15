@@ -26,11 +26,11 @@ export type PeriodRange = { start: number; end: number; live: boolean }
  * 「今天」才跟日线对得上（#34 决定 1）。加密市场的日线从 UTC 0 点开始（北京时间 8 点）。
  */
 const RULES: Record<Exclude<PricePeriod, 'custom'>, { rule: BucketRule; back: boolean }> = {
-  today: { rule: { kind: 'minutes', size: 1440 }, back: false },
-  week: { rule: { kind: 'weeks' }, back: false },
+  today: { rule: { kind: 'days', size: 1 }, back: false },
+  week: { rule: { kind: 'weeks', size: 1 }, back: false },
   month: { rule: { kind: 'months', size: 1 }, back: false },
-  yesterday: { rule: { kind: 'minutes', size: 1440 }, back: true },
-  lastWeek: { rule: { kind: 'weeks' }, back: true },
+  yesterday: { rule: { kind: 'days', size: 1 }, back: true },
+  lastWeek: { rule: { kind: 'weeks', size: 1 }, back: true },
   lastMonth: { rule: { kind: 'months', size: 1 }, back: true },
 }
 

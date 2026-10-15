@@ -10,36 +10,37 @@ import {
   type TpoOptions,
   type TradeBarRule,
 } from '@katanaview/chart'
-import type { Instrument } from '@katanaview/market'
+import { frameLabel, frameMs, type Instrument } from '@katanaview/market'
 import { HOTKEYS, type HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { Layer, MenuEntry, PanelContext, Settings } from '../kit/types'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
 
+/** 周期面板里时间柱的预设（周期 id 的文法见 @katanaview/market 的 frames.ts，任意合法的「单位 + 数字」都是周期，不限于这些）。 */
 export const TIMEFRAMES = [
-  ['S1', '1 秒'],
-  ['M1', '1 分钟'],
-  ['M2', '2 分钟'],
-  ['M3', '3 分钟'],
-  ['M5', '5 分钟'],
-  ['M10', '10 分钟'],
-  ['M15', '15 分钟'],
-  ['M30', '30 分钟'],
-  ['M45', '45 分钟'],
-  ['H1', '1 小时'],
-  ['H2', '2 小时'],
-  ['H4', '4 小时'],
-  ['H6', '6 小时'],
-  ['H8', '8 小时'],
-  ['H12', '12 小时'],
-  ['D', '1 日'],
-  ['D3', '3 日'],
-  ['W', '1 周'],
-  ['MN', '1 月'],
-  ['MN3', '3 月'],
-  ['Y', '1 年'],
-] as const
+  'S1',
+  'M1',
+  'M2',
+  'M3',
+  'M5',
+  'M10',
+  'M15',
+  'M30',
+  'M45',
+  'H1',
+  'H2',
+  'H4',
+  'H6',
+  'H8',
+  'H12',
+  'D',
+  'D3',
+  'W',
+  'MN',
+  'MN3',
+  'Y',
+].map((id) => [id, frameLabel(id)] as const)
 /** 周期面板里时间柱的节：id（折叠状态按它存）、名字、哪些周期归这一节。 */
 export const TIMEFRAME_GROUPS: readonly (readonly [string, string, (id: string) => boolean])[] = [
   ['seconds', '秒', (id) => id.startsWith('S')],
@@ -55,10 +56,15 @@ export const BAR_TYPES = [
   ['renko', 'Renko'],
   ['delta', 'Delta'],
   ['reversal', 'Reversal'],
+  ['linebreak', 'Line break'],
+  ['kagi', 'Kagi'],
+  ['pnf', 'P&F'],
 ] as const
 /**
  * 非时间柱的默认大小（ATAS 的文档没写，Claude 定）：Tick 是笔数，Volume、Delta 是成交量（基础币），Range、Renko、Reversal 是最小价位数。
  * 按 SIM1、BTC 永续这类品种（最小价位 0.1、价格 6 万上下）调的，一天几百到几千根；别的品种在设置里改。
+ * 价格型柱（#212）：Line break 是线数，默认 3（TradingView 常用的 Number of lines）；Kagi 是反转量、P&F 是格子大小，都是最小价位数，
+ * 跟 Renko 一样取 1000（0.1 的最小价位上是 100 块）。
  */
 export const BAR_SIZES: Record<string, number> = {
   tick: 500,
@@ -67,32 +73,36 @@ export const BAR_SIZES: Record<string, number> = {
   range: 1000,
   renko: 1000,
   reversal: 1000,
+  linebreak: 3,
+  kagi: 1000,
+  pnf: 1000,
 }
 export const REVERSAL_VALUE = 500
+/** P&F 的反转格数默认 3（经典的「3 格反转」；TradingView 的页面没写默认值，待核对）。 */
+export const PNF_REVERSAL = 3
+/**
+ * Line break 每根时间柱几分钟：它没有格子大小，线有多大全看收盘价取自多细的数据（逐笔上一天超过两万根线），所以像 TradingView 那样取时间柱的
+ * 收盘价。默认 5 分钟（TradingView 的 Line break 没有自己的默认周期，Claude 定）。
+ */
+export const LINE_BREAK_MINUTES = 5
+export const MAX_LINE_BREAK_MINUTES = 1440
+/** 非时间柱周期的第二个数怎么写：P&F 是格数，Line break 是分钟（写成 5m）。 */
+export const valueText = (kind: unknown, value: unknown) => `/${String(value)}${kind === 'linebreak' ? 'm' : ''}`
+/** 价格型柱（只看价格的 Line break、Kagi、P&F）：图型跟着柱类型走，不看「图表类型」那一项。 */
+export const PRICE_BAR_SERIES = { linebreak: 'lineBreak', kagi: 'kagi', pnf: 'pointFigure' } as const
+export const isPriceBar = (barType: unknown): barType is keyof typeof PRICE_BAR_SERIES =>
+  typeof barType === 'string' && barType in PRICE_BAR_SERIES
+/**
+ * 这张图实际画的图型：选了价格型柱就画对应的那种（Line break 画方块、Kagi 画线、P&F 画 X / O），不然是设置里的「图表类型」。
+ * 价格型柱在周期面板里选，跟 Renko、Range 一个入口（用户 2026-10-15 定）；图表类型菜单里选一个图型会把柱类型切回时间柱（见 chooseChartType）。
+ */
+export const effectiveChartType = (settings: Record<string, unknown>): unknown =>
+  // Order Flow 一笔一根、不管柱类型（见 chartRule），所以它优先。
+  isPriceBar(settings.barType) && settings.chartType !== 'orderFlow'
+    ? PRICE_BAR_SERIES[settings.barType]
+    : settings.chartType
 
-const MINUTE = 60_000
-const DAY = 1440 * MINUTE
-/** 时间框架的毫秒数（倒计时、从逐笔建时间柱用）。月、年不是定长，没有。 */
-export const TIMEFRAME_MS: Record<string, number> = {
-  S1: 1000,
-  M1: MINUTE,
-  M2: 2 * MINUTE,
-  M3: 3 * MINUTE,
-  M5: 5 * MINUTE,
-  M10: 10 * MINUTE,
-  M15: 15 * MINUTE,
-  M30: 30 * MINUTE,
-  M45: 45 * MINUTE,
-  H1: 60 * MINUTE,
-  H2: 120 * MINUTE,
-  H4: 240 * MINUTE,
-  H6: 360 * MINUTE,
-  H8: 480 * MINUTE,
-  H12: 720 * MINUTE,
-  D: DAY,
-  D3: 3 * DAY,
-  W: 7 * DAY,
-}
+const DAY = 86_400_000
 
 /**
  * 要从逐笔建柱的是什么：足迹图型（价位明细），或图上有要逐笔的指标（集群统计：价位明细、最后一笔的时间）；都没有是 null。
@@ -114,7 +124,7 @@ export function chartRule(settings: Settings, layers: readonly Layer[]): TradeBa
   if (settings.chartType === 'orderFlow') return { type: 'trades', merge: settings.orderFlowTrades !== 'separated' }
   const rule = barRule(settings)
   if (rule || !tradesFor(settings, layers)) return rule
-  const ms = TIMEFRAME_MS[String(settings.timeframe)]
+  const ms = frameMs(String(settings.timeframe))
   return ms && ms <= DAY ? { type: 'time', ms } : null
 }
 
@@ -289,6 +299,21 @@ export function barRule(settings: Settings): TradeBarRule | null {
       return { type: 'renko', ticks }
     case 'reversal':
       return { type: 'reversal', probe: ticks, value: Math.max(1, Math.round(Number(settings.reversalValue) || 1)) }
+    case 'linebreak': {
+      const minutes = Math.min(
+        MAX_LINE_BREAK_MINUTES,
+        Math.max(1, Math.round(Number(settings.lineBreakMinutes) || LINE_BREAK_MINUTES)),
+      )
+      return { type: 'lineBreak', lines: ticks, ms: minutes * 60_000 }
+    }
+    case 'kagi':
+      return { type: 'kagi', ticks }
+    case 'pnf':
+      return {
+        type: 'pointFigure',
+        ticks,
+        reversal: Math.max(1, Math.round(Number(settings.pnfReversal) || PNF_REVERSAL)),
+      }
     default:
       return null
   }
@@ -417,6 +442,8 @@ export const choice = (ctx: PanelContext, key: string, options: readonly (readon
  * 换图型。换成 TPO 时周期换成 30 分钟（TradingView TPO 的默认块长；一根柱一个字母），之后可以再改。
  */
 export function chooseChartType(ctx: PanelContext, id: string) {
+  // 价格型柱自己带图型，选图型就是不要它了：回到时间柱（时间框架还是原来的）。
+  if (isPriceBar(ctx.settings.barType)) set(ctx, 'barType', 'time')
   set(ctx, 'chartType', id)
   if (id === 'tpo' && ctx.settings.chartType !== 'tpo' && (ctx.settings.barType ?? 'time') === 'time')
     set(ctx, 'timeframe', 'M30')
@@ -431,11 +458,19 @@ export function chooseFootprint(ctx: PanelContext, preset: (typeof FOOTPRINT_PRE
 
 /** 周期按钮上的字：时间柱写周期，非时间柱写种类加大小（Range 柱绝不标成 1m，KATANAview 定的）。 */
 export const timeframeLabel = (ctx: PanelContext) => {
-  const { barType, barSize, reversalValue, timeframe, chartType } = ctx.settings
+  const { barType, barSize, reversalValue, pnfReversal, lineBreakMinutes, timeframe, chartType } = ctx.settings
   // Order Flow 一笔一根，不管周期（照 ATAS，它是一种周期）。
   if (chartType === 'orderFlow') return 'Order Flow'
   if (barType === 'time') return String(timeframe)
-  return `${labelOf(BAR_TYPES, barType)} ${barSize}${barType === 'reversal' ? `/${reversalValue}` : ''}`
+  const value =
+    barType === 'reversal'
+      ? reversalValue
+      : barType === 'pnf'
+        ? pnfReversal
+        : barType === 'linebreak'
+          ? lineBreakMinutes
+          : null
+  return `${labelOf(BAR_TYPES, barType)} ${barSize}${value === null ? '' : valueText(barType, value)}`
 }
 export const chooseTimeframe = (ctx: PanelContext, id: string) => {
   set(ctx, 'barType', 'time')

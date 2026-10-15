@@ -24,7 +24,7 @@ import {
   type StudyReadout,
   type StudySpec,
 } from '@katanaview/chart'
-import { parseSymbolRef } from '@katanaview/market'
+import { frameMs, parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
@@ -45,9 +45,9 @@ import { useReplayMode } from './replay-mode'
 import { beginReplay } from './replay-session'
 import {
   crosshairOptions,
+  effectiveChartType,
   footprintOptions,
   orderFlowOptions,
-  TIMEFRAME_MS,
   timeframeLabel,
   tpoOptions,
   type PriceGrid,
@@ -135,9 +135,10 @@ export function chartOptions(
   const upBody = pick(settings.upBody, up)
   const downBody = pick(settings.downBody, down)
   const axisLastPrice = typeof settings.axisLastPrice === 'string' ? settings.axisLastPrice : 'both'
-  const footprint = settings.chartType === 'footprint'
+  const chartType = effectiveChartType(settings)
+  const footprint = chartType === 'footprint'
   // 足迹、TPO 按价位一行一行地写，Order Flow 一笔一个圆：底下再叠成交量柱、极值标注会盖住它们（ATAS 的足迹图也不叠）。
-  const rows = footprint || settings.chartType === 'tpo' || settings.chartType === 'orderFlow'
+  const rows = footprint || chartType === 'tpo' || chartType === 'orderFlow'
   // 设置 › 画布：十字线、分隔线、水印、坐标轴文字（canvas-appearance.ts）。
   const canvas = canvasOptions(
     settings,
@@ -147,7 +148,7 @@ export function chartOptions(
   // 设置 › 样式、价格轴的线类图颜色与线宽、最新价颜色与线型（style-appearance.ts）。
   const style = styleOptions(settings)
   return {
-    seriesType: isNativeSeries(settings.chartType) ? settings.chartType : 'candles',
+    seriesType: isNativeSeries(chartType) ? chartType : 'candles',
     precision:
       settings.precision === 'auto' || settings.precision === undefined
         ? (grid?.precision ?? null)
@@ -179,9 +180,13 @@ export function chartOptions(
     priceScale: priceScaleOptions(settings),
     // 足迹要宽柱才写得下字（照 ATAS 的格子宽），换成足迹时默认间距 80、最宽 400，右侧最多留 1 根（5 根 80px 的柱就占掉大半个图）；
     // 其余照 OpenMarket（8、最宽 60）。
+    // Point & figure 一列一个字母、字母大小取格高与柱距里小的：柱距 8 时相邻的 X 和 O 挤在一起，默认放宽到 24（跟常见的格高差不多，
+    // 字母接近正方形）。TradingView 的帮助页没写列距怎么定（待核对），这里只定初始值，用户照常缩放。
     timeScale: footprint
       ? { rightOffset: Math.min(1, Number(settings.rightMarginBars ?? 5)), barSpacing: 80, maxBarSpacing: 400 }
-      : { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 8, maxBarSpacing: 60 },
+      : chartType === 'pointFigure'
+        ? { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 24, maxBarSpacing: 120 }
+        : { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 8, maxBarSpacing: 60 },
     crosshair: { ...crosshairOptions(settings), ...canvas.crosshair },
     buttons: { navigation: buttonsMode(settings.navButtons), pane: buttonsMode(settings.paneButtons) },
     grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
@@ -208,7 +213,7 @@ export function chartOptions(
     prevClose: axisMode(settings.axisPrevClose, 'off'),
     sessionBreaks: settings.sessionBreaks === true,
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
-    intervalMs: settings.barType === 'time' ? (TIMEFRAME_MS[String(settings.timeframe)] ?? null) : null,
+    intervalMs: settings.barType === 'time' ? frameMs(String(settings.timeframe)) : null,
     timeZone: settings.timezone === 'local' ? 'local' : 'utc',
     timeFormat: timeFormatOptions(settings),
     font: canvas.font,
@@ -333,18 +338,20 @@ export function LiveChart({
     onLegend(readLegend(api, hovered.current, series.current))
   }, [api, ctx.settings, grid, replay, title, code, onLegend])
 
-  // 换成足迹或换回来：柱宽回到这种图型的默认（足迹 80、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
+  // 换成足迹、Point & figure 或换回来：柱宽回到这种图型的默认（足迹 80、P&F 24、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
   // 重置视图会把价格轴改回自动，按设置再放回去。
-  const footprint = ctx.settings.chartType === 'footprint'
-  const wasFootprint = useRef(footprint)
+  const spacingKind = ((type) => (type === 'footprint' || type === 'pointFigure' ? type : 'time'))(
+    effectiveChartType(ctx.settings),
+  )
+  const wasSpacingKind = useRef(spacingKind)
   useEffect(() => {
-    if (!api || wasFootprint.current === footprint) return
-    wasFootprint.current = footprint
+    if (!api || wasSpacingKind.current === spacingKind) return
+    wasSpacingKind.current = spacingKind
     api.resetView()
     api.applyOptions({ priceScale: chartOptions(ctx.settings, grid, replay).priceScale })
     // 只在换图型时跑；设置的其余变化走上面的 applyOptions。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, footprint])
+  }, [api, spacingKind])
 
   // 设置「换周期时图表靠左」开着：连接换掉（换了周期）时记下图的左边缘，新连接的数据到了（第一次 ready）把左边缘放回去。
   // 区间快捷键、转到日期自己定可见范围，在它们之后用（见 go-to.ts 的 connectChart），所以它们优先。

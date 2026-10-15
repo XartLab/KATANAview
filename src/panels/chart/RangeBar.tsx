@@ -1,3 +1,4 @@
+import { frameLabel } from '@katanaview/market'
 import { hotkeyText } from '../../hotkeys/match'
 import { CalendarDays } from 'lucide-react'
 import { useState } from 'react'
@@ -5,7 +6,6 @@ import { Select } from '../../ui/Select'
 import type { PanelContext } from '../kit/types'
 import { intervalName, RANGE_PRESETS, type RangeId, type RangePreset } from './go-to-date'
 import { showPreset } from './go-to'
-import { labelOf, TIMEFRAMES } from './shared'
 
 // 图下方的区间快捷键条，照 TradingView 图下方的那一排（1D 5D 1M 3M 6M YTD 1Y 5Y All + Go to）：
 // 点一个，可见范围与周期一起变（区间 → 周期的对应表在 go-to-date.ts）；按钮的提示照 TradingView 悬停提示的意思写成中文（「最近 1 年，日线」）。「转到」打开转到日期的对话框（Alt+G）。
@@ -25,9 +25,7 @@ const NAMES: Record<RangeId, string> = {
   All: '全部历史',
 }
 
-const OPTIONS = RANGE_PRESETS.map(
-  (preset) => [preset.id, `${preset.id} · ${labelOf(TIMEFRAMES, preset.timeframe)}`] as const,
-)
+const OPTIONS = RANGE_PRESETS.map((preset) => [preset.id, `${preset.id} · ${frameLabel(preset.timeframe)}`] as const)
 
 export function RangeBar({ ctx }: { ctx: PanelContext }) {
   // Order Flow 一笔一根、只看最近几分钟，没有周期可换；这时只留「转到」。
