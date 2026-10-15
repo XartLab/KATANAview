@@ -16,10 +16,10 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 20 | 17 | 4 | 23 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 17 | 8 | 4 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 35 | 24 | 26 | 5 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 39 | 20 | 26 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 13 | 4 | 8 | 0 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **764** | **133** | **89** | **423** | **118** | **1** |
+| **合计** | **764** | **137** | **85** | **423** | **118** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -774,12 +774,12 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 2 | Data type switcher | 数据类型切换（Technical indicators rating、Seasonals、News、Trading ideas） | 没有 | 其中 News 要新闻数据 | [#161] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 3 | Compare or Add Symbol | 对比/叠加品种（叠加后纵轴变为百分比（tradingview.com/wiki/Compare）；库：可选价格轴（含 New price scale）或放到新窗格） | 部分 | 覆盖层「叠加品种…」（没有键，Shift+C 切到了蜡烛）：相同百分比坐标轴、新价格坐标轴（compare.ts）；「新面板」置灰 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
 | 4 | Interval: Ticks | tick 周期（1 / 10 / 100 / 1000 ticks） | 有 | 周期面板「Tick」一节：1 / 10 / 100 / 500 / 1000 笔，「添加自定义…」能加任意笔数 | — | https://www.tradingview.com/support/solutions/43000709225-what-are-tick-based-intervals-for/ |
-| 5 | Interval: Seconds | 秒周期（1 / 5 / 10 / 15 / 30 / 45 秒） | 部分 | 只有 1 秒；缺 5 / 10 / 15 / 30 / 45 秒 | [#161] | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
+| 5 | Interval: Seconds | 秒周期（1 / 5 / 10 / 15 / 30 / 45 秒） | 有 | 周期面板「秒」一节：1 / 5 / 10 / 15 / 30 / 45 秒，「添加自定义…」能加 1–59 秒的任意秒数（模拟行情下能出柱；真实数据源不给的周期要从小周期合成，#225 的 withResample） | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 6 | Interval: Minutes | 分钟（1 / 2 / 3 / 5 / 10 / 15 / 30 / 45） | 有 | 1 / 2 / 3 / 5 / 10 / 15 / 30 / 45 分钟全有 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
-| 7 | Interval: Hours | 小时（1 / 2 / 3 / 4） | 部分 | 1 / 2 / 4 / 6 / 8 / 12 小时；缺 3 小时 | [#161] | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
-| 8 | Interval: Days / Weeks / Months | 日、周、月（1 日、1 周、1 / 3 / 6 / 12 月） | 部分 | 1 日、3 日、1 周、1 月、3 月、1 年；缺 6 月 | [#161] | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
+| 7 | Interval: Hours | 小时（1 / 2 / 3 / 4） | 有 | 周期面板「小时」一节：1 / 2 / 3 / 4 / 6 / 8 / 12 小时，「添加自定义…」能加 1–23 小时 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
+| 8 | Interval: Days / Weeks / Months | 日、周、月（1 日、1 周、1 / 3 / 6 / 12 月） | 有 | 周期面板「日以上」一节：1 日、3 日、1 周、1 / 3 / 6 月、1 年，「添加自定义…」能加 1–365 日、1–52 周、1–120 月 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 9 | Interval: Ranges | Range 周期（1 / 10 / 100 / 1000；选中后图表类型切到 Range） | 有 | 周期面板「Range」一节：1 / 10 / 100 / 1000 跳（高低差 N 跳），「添加自定义…」能加任意跳数 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
-| 10 | Add custom interval… | 自定义周期（例如 205 分、82 天、37 周） | 部分 | 周期面板顶上「添加自定义…」：类型加大小，加进对应的节、行上有删除图标、按用户记住；只能加非时间柱（Tick / Volume / Delta / Range / Renko / Reversal），时间周期（205 分、82 天等）不能自定义，要从小周期合成（#225） | [#161] | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
+| 10 | Add custom interval… | 自定义周期（例如 205 分、82 天、37 周） | 有 | 周期面板顶上「添加自定义…」：类型下拉先列秒 / 分钟 / 小时 / 日 / 周 / 月，再是各种非时间柱，加数字；60 分钟并成 1 小时、24 小时并成 1 日、7 日并成 1 周、12 月并成 1 年，超上限（秒 59、分 1439、时 23、日 365、周 52、月 120）或已有的不保存并写明原因；加进对应的节、行上有删除图标、按用户记住。TradingView 每个单位的实际上限待核对 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 11 | Favorite intervals | 收藏周期（星标后出现在顶部工具栏；也能从菜单删掉基础周期） | 有 | 周期面板每行一颗星（时间周期和非时间柱都能收藏），收藏的出现在工具条上，数字键 1–0 切到第 N 个；不能从面板删基础周期 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 12 | Quick interval typing | 键盘直接输入周期（在图上直接敲数字（分钟），最大 1440） | 部分 | 数字键 1–0 切到第 N 个收藏周期；直接打字是搜品种，不能敲分钟数 | [#161] | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 13 | Chart type menu | 图表类型菜单（20 多种，见第 1 节） | 有 | 工具条「图表类型」：16 种分 5 组（含 Footprint、TPO、Order Flow） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |

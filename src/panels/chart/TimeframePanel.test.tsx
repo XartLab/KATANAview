@@ -94,6 +94,20 @@ describe('周期面板', () => {
     expect(html.match(/aria-label="删除 /g)).toHaveLength(1)
   })
 
+  it('时间柱的自定义周期出现在对应的节里，行上写中文全称、带「删除」图标；预设的 5 秒、3 小时、6 月在面板里', () => {
+    const html = render({}, { customIntervals: ['M7', 'S7', 'H5', 'W2'] })
+    const minutes = sectionOf(html, '分钟')
+    expect(minutes).toContain('7 分钟')
+    expect(minutes).toContain('aria-label="删除 7 分钟"')
+    expect(sectionOf(html, '秒')).toContain('aria-label="删除 7 秒"')
+    expect(sectionOf(html, '小时')).toContain('aria-label="删除 5 小时"')
+    expect(sectionOf(html, '日以上')).toContain('aria-label="删除 2 周"')
+    expect(html.match(/aria-label="删除 /g)).toHaveLength(4)
+    expect(sectionOf(html, '秒')).toContain('5 秒')
+    expect(sectionOf(html, '小时')).toContain('3 小时')
+    expect(sectionOf(html, '日以上')).toContain('6 月')
+  })
+
   it('折叠的节：节头 aria-expanded=false，列表 hidden；别的节展开', () => {
     const html = render({}, { timeframeFolds: ['minutes'] })
     expect(sectionOf(html, '分钟')).toMatch(/aria-expanded="false"/)

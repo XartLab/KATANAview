@@ -1,4 +1,14 @@
-import { compareFrames, frameLabel, parseFrame } from '@katanaview/market'
+import {
+  FRAME_LIMITS,
+  FRAME_UNITS,
+  FRAME_UNIT_NAMES,
+  canonicalFrame,
+  compareFrames,
+  frameId,
+  frameLabel,
+  parseFrame,
+  type FrameUnit,
+} from '@katanaview/market'
 import type { Layer, PanelContext, Settings } from '../kit/types'
 import {
   BAR_SIZES,
@@ -23,6 +33,8 @@ import {
 // - TradingView 的周期下拉（2026-10-10 在 tradingview.com 读 DOM 与截图，记在 #221 的补记评论里）：一列分节面板，节头可折叠，
 //   每行一颗星，收藏的按周期从小到大排在工具条上，「Add custom interval…」弹小对话框，加进来的周期出现在对应的节里；
 //   节与预设：TICKS 1 / 10 / 100 / 1000、RANGES 1 / 10 / 100 / 1000。
+// - TradingView 的 Add custom interval（2026-10-10 在 tradingview.com 读 DOM 与截图，#221 补记；2026-10-15 读帮助页 br.tradingview.com/support/solutions/43000747934，
+//   官方例子 205 分钟、82 天、37 周）：单位加数字，加进对应的节。单位的数值上限、等价写法是用户 2026-10-15 在 #225 里定的（见 frames.ts），TradingView 的实际上限待核对。
 // - ATAS X 的周期网格（2026-10-10 在 ATAS X 里逐项记下，#221 正文）：Volume 100 / 300 / 500 / 1000、Delta 500 / 1000 / 1500、
 //   Renko 2 / 4 / 6、ReversalX 7/4 / 10/5；底下的 Set dates › Days count 就是「加载天数」。
 // - Line break、Kagi、P&F（#212）：TradingView 里是图表类型、跟着图上的时间周期走，这里按用户 2026-10-15 的决定放进非时间柱，
@@ -186,6 +198,38 @@ export const SECTIONS: readonly Section[] = [
   ...BAR_KINDS.map((kind): Section => ({ id: kind, name: labelOf(BAR_TYPES, kind), kind })),
 ]
 
+// ── 自定义的时间柱 ──────────────────────────────────────────
+
+/** 「添加自定义…」里时间柱的单位，从小到大。日、周、月都进「日以上」一节（TradingView 的 DAYS 一节）。 */
+export const CUSTOM_UNITS: readonly (readonly [FrameUnit, string])[] = FRAME_UNITS.map(
+  (unit) => [unit, FRAME_UNIT_NAMES[unit]] as const,
+)
+
+/** 这个周期 id 归面板里的哪一节（时间柱）。 */
+export const timeSectionOf = (id: string): Section | undefined =>
+  SECTIONS.find((section): section is Extract<Section, { kind: 'time' }> => section.kind === 'time' && section.has(id))
+
+export type FrameDraft =
+  | { ok: true; id: string; label: string; section: string; folded: boolean }
+  | { ok: false; problem: string }
+
+/**
+ * 单位加数字能不能加成一个自定义周期：先规范化（60 分钟 → 1 小时、24 小时 → 1 日、7 日 → 1 周、12 月 → 1 年，
+ * 整倍数也并上去），再查上限（秒 1–59、分 1–1439、时 1–23、日 1–365、周 1–52、月 1–120，用户 2026-10-15 在 #225 里定的）。
+ * 已经在预设或自定义里的 not ok，写明「已经有」，不重复加。folded 是规范化之后换了单位（「60 分钟」加的是「1 小时」）。
+ */
+export function draftFrame(unit: FrameUnit, n: number, customs: readonly string[]): FrameDraft {
+  const name = FRAME_UNIT_NAMES[unit]
+  if (!Number.isSafeInteger(n) || n < 1) return { ok: false, problem: `${name}要填正整数` }
+  const frame = canonicalFrame(unit, n)
+  if (!frame) return { ok: false, problem: `${name}最多 ${FRAME_LIMITS[unit]}，更长的换大一点的单位` }
+  const id = frameId(frame)
+  const label = frameLabel(id)
+  if (TIMEFRAMES.some(([preset]) => preset === id) || customs.includes(id))
+    return { ok: false, problem: `列表里已经有 ${label}` }
+  return { ok: true, id, label, section: timeSectionOf(id)?.name ?? '', folded: frame.unit !== unit }
+}
+
 export type TimeframeRow = {
   key: string
   interval: Interval
@@ -225,9 +269,10 @@ export function sectionRows(
         interval.kind === section.kind &&
         (section.kind !== 'time' || section.has((interval as { id: string }).id)),
     )
-  // 当前的周期、收藏里的周期不在预设与自定义里时（设置里手改的大小、删掉了自定义的收藏）也列在这一节里，才看得见、点得掉星。
+  // 当前的周期、收藏里的周期不在预设与自定义里时（设置里手改的大小或 M7、删掉了自定义的当前周期）也列在这一节里，才看得见、点得掉星。
   const extra = [current, ...favoriteIntervals(state.settings.favoriteTimeframes)].filter(
-    (interval) => interval.kind !== 'time' && interval.kind === section.kind,
+    (interval) =>
+      interval.kind === section.kind && (section.kind !== 'time' || section.has((interval as { id: string }).id)),
   )
   const customKeys = new Set(customs.map(intervalKey))
   return uniqueSorted([...preset, ...customs, ...extra]).map((interval) => {

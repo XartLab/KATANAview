@@ -12,7 +12,7 @@ import { AnalysisToolPicker, toolEntries } from './AnalysisToolPicker'
 // 这一版只有内置工具；Agent 给的与「我的工具」在 #182。
 
 /** 周期：分钟到月（秒线一根太短，算不出有意义的收益分布）。 */
-const INTERVALS = TIMEFRAMES.filter(([id]) => id !== 'S1')
+const INTERVALS = TIMEFRAMES.filter(([id]) => !id.startsWith('S'))
 
 export const analysisSpec: PanelSpec = {
   kind: 'analysis',

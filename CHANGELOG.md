@@ -13,6 +13,15 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Custom time intervals.** Add custom interval… now takes time bars: pick seconds, minutes, hours, days, weeks or
+  months and type a number (7 minutes, 45 seconds, 5 days, 2 weeks, 5 months), and it joins its section of the
+  interval panel with a delete icon, kept per user like the other custom intervals. Equivalent spellings collapse
+  into one (60 minutes becomes 1 hour, 24 hours 1 day, 7 days 1 week, 12 months 1 year), numbers above the limits
+  (59 seconds, 1439 minutes, 23 hours, 365 days, 52 weeks, 120 months) and intervals already in the list are
+  refused with the reason. The panel also lists the intervals TradingView has by default: 5, 10, 15, 30 and 45
+  seconds, 3 hours and 6 months. Intraday bars start over at each UTC midnight, so an interval that does not divide
+  a day (7 minutes) has a shorter last bar. For now these intervals have data on the simulated market only.
+
 - **Line break, Kagi and Point & figure bars.** The interval panel has three new sections after Reversal, built
   like TradingView's price-only charts. Line break takes a number of lines (3 by default) and a time-bar length in
   minutes (5 by default): a new line is drawn only when a time bar's close breaks the highs or lows of the last
