@@ -410,8 +410,12 @@ export type ChartOptions = {
     line: boolean
     lineStyle: LineStyle
     label: AxisLabelMode
-    /** 标签上的数字：'scale' 按价格轴（百分比、以 100 为基准的轴上写那个轴的值），'price' 一律写价格。 */
-    format: 'scale' | 'price'
+    /**
+     * 标签上的数字，名字照 TradingView 的「根据坐标值 / 价格和百分比值」（2026-10-15 实测）：'scale' 按价格轴（百分比、以 100 为基准的轴上写那个轴的值）；
+     * 'priceAndPercent' 价格下面再写一行百分比（可见范围第一根收盘到现价的涨跌，意思见 2018-10-10 的 TradingView 博客
+     * 「Percentage & Price Value is now displayed on the chart」，2026-10-16 读；价格、百分比、倒计时三样的先后待核对），价格轴是什么坐标都一样。
+     */
+    format: 'scale' | 'priceAndPercent'
     /** 现价标签前面的名字（品种代码，宿主给）；null 不写。现价标签关着（`label` 是 off / line）时，给了名字就在现价那一行画一块只写名字的标签（颜色、位置同现价标签，没有价格）。 */
     name: string | null
     countdown: boolean

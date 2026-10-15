@@ -178,7 +178,7 @@ describe('主层', () => {
     expect(text({ lastPrice: { ...note, countdown: false } })).not.toContain('还差 12 笔')
   })
 
-  it('现价标签的数字：按价格轴时跟轴走（百分比轴写百分比），选「价格」一律写价格；名字写在价格前面', () => {
+  it('现价标签的数字：根据坐标值时跟轴走（百分比轴写百分比）；价格和百分比值写价格再写一行百分比，轴是什么坐标都一样；名字写在价格前面', () => {
     const text = (patch: Parameters<typeof frame>[0]) => {
       const { ctx, calls } = recorder()
       drawMain(ctx, frame(patch))
@@ -187,7 +187,16 @@ describe('主层', () => {
     const percent = { priceScale: { ...DEFAULT_OPTIONS.priceScale, mode: 'percent' as const } }
     expect(text(percent).some((item) => String(item).endsWith('%') && !String(item).startsWith('99'))).toBe(true)
     expect(text(percent)).not.toContain('99.00')
-    expect(text({ ...percent, lastPrice: { ...DEFAULT_OPTIONS.lastPrice, format: 'price' } })).toContain('99.00')
+    const both = { ...DEFAULT_OPTIONS.lastPrice, format: 'priceAndPercent' as const }
+    // 百分比坐标下：价格照写，百分比（跟坐标那一行一样）也在。
+    const onPercentAxis = text({ ...percent, lastPrice: both })
+    expect(onPercentAxis).toContain('99.00')
+    expect(onPercentAxis.some((item) => /^[+-]?\d+\.\d\d%$/.test(String(item)))).toBe(true)
+    // 常规坐标下：只有「价格和百分比值」才多一行百分比，「根据坐标值」只有价格。
+    const percentLines = (items: unknown[]) => items.filter((item) => /^[+-]?\d+\.\d\d%$/.test(String(item)))
+    expect(text({ lastPrice: both })).toContain('99.00')
+    expect(percentLines(text({ lastPrice: both }))).toHaveLength(1)
+    expect(percentLines(text({}))).toHaveLength(0)
     expect(text({ lastPrice: { ...DEFAULT_OPTIONS.lastPrice, name: 'SIM1USDT.P' } })).toEqual(
       expect.arrayContaining(['SIM1USDT.P', '99.00']),
     )

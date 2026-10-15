@@ -230,12 +230,15 @@ export class PriceScale {
     this.max = center + half
   }
 
+  /** 价格相对基准（可见的第一根收盘）的涨跌，写成 +1.23%；不论坐标是哪种模式（现价标签的「价格和百分比值」用）。 */
+  percentFromBase(price: number): string {
+    const value = ((price - this.base) / (Math.abs(this.base) || 1)) * 100
+    const shown = Math.abs(value) < 0.005 ? 0 : value
+    return `${shown > 0 ? '+' : ''}${shown.toFixed(2)}%`
+  }
+
   format(price: number, precision: number): string {
-    if (this.mode === 'percent') {
-      const value = this.toT(price)
-      const shown = Math.abs(value) < 0.005 ? 0 : value
-      return `${shown > 0 ? '+' : ''}${shown.toFixed(2)}%`
-    }
+    if (this.mode === 'percent') return this.percentFromBase(price)
     // 以 100 为基准写成普通的数（104.32），不带符号与百分号。
     if (this.mode === 'indexed') return this.toT(price).toFixed(2)
     return price.toFixed(precision)
