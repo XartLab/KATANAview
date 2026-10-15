@@ -13,6 +13,15 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **"前一天收盘" is a multi-select, as in TradingView.** Chart settings › Price scale: the old "昨收" (off / label /
+  line / both) is replaced by a "前一天收盘" dropdown with two ticks, Value and Line, plus "前一天收盘颜色". Value is the
+  price-axis label that reads "昨收", Line is the dashed line; with nothing ticked (the default, the same picture as
+  before) the dropdown reads "隐藏". The previous day is still cut at UTC midnight. Saved charts that used the old
+  setting go back to hidden.
+- **Last price number: "Price and percentage value".** The "最新价数字" dropdown now offers the two entries of
+  TradingView, "根据坐标值" (as before: the label follows the price axis) and "价格和百分比值", which writes the price
+  with a second line holding the change from the first visible bar's close to the last price, without switching the
+  price axis to percent. The old "价格" entry is gone; charts that used it fall back to "根据坐标值".
 - **Symbol label is a multi-select, as in TradingView.** Chart settings › Price scale now has one "商品代码" dropdown
   with three ticks, Name, Value and Line, replacing the old "Last price" (off / label / line / both) and "Last price
   label with symbol name" settings. Value is the last-price label on the price axis, Line is the last-price line,
