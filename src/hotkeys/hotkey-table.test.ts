@@ -60,4 +60,11 @@ describe('快捷键表', () => {
       expect(clashes).toEqual([])
     })
   }
+
+  it('收藏周期的默认键是 Alt+1…Alt+9、Alt+0，裸数字留给「改周期」小框（#225）', () => {
+    const favorites = defs.filter((def) => def.id.startsWith('chart.favorite.'))
+    expect(favorites.map((def) => [def.id, def.keys])).toEqual(
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((digit) => [`chart.favorite.${digit}`, [`Alt+${digit}`]]),
+    )
+  })
 })

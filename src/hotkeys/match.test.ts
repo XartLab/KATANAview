@@ -92,10 +92,22 @@ describe('按键匹配', () => {
     expect(matchHotkey(arrow('ArrowLeft', { shiftKey: true }), ['chart'], 'windows')).toBeNull()
   })
 
-  it('数字键切收藏周期，0 是第 10 个；带 Alt / Ctrl 的不算', () => {
-    expect(matchHotkey(event({ key: '0', code: 'Digit0' }), ['chart'], 'windows')).toBe('chart.favorite.0')
-    expect(matchHotkey(event({ key: '5', code: 'Digit5' }), ['chart'], 'windows')).toBe('chart.favorite.5')
+  it('Alt+数字切收藏周期，0 是第 10 个；裸数字不再是收藏键（留给「改周期」小框），带 Ctrl 的不算', () => {
+    expect(matchHotkey(event({ key: '0', code: 'Digit0', altKey: true }), ['chart'], 'windows')).toBe(
+      'chart.favorite.0',
+    )
+    expect(matchHotkey(event({ key: '5', code: 'Digit5', altKey: true }), ['chart'], 'windows')).toBe(
+      'chart.favorite.5',
+    )
+    expect(matchHotkey(event({ key: '5', code: 'Digit5' }), ['chart'], 'windows')).toBeNull()
     expect(matchHotkey(event({ key: '5', code: 'Digit5', ctrlKey: true }), ['chart'], 'windows')).toBeNull()
+    expect(
+      matchHotkey(event({ key: '5', code: 'Digit5', altKey: true, ctrlKey: true }), ['chart'], 'windows'),
+    ).toBeNull()
+  })
+
+  it('macOS 上 Option+数字组出别的字符（¡），仍按物理键认成收藏周期', () => {
+    expect(matchHotkey(event({ key: '¡', code: 'Digit1', altKey: true }), ['chart'], 'mac')).toBe('chart.favorite.1')
   })
 
   it('/ 和 ?：字符本身带着 Shift，表里不用写', () => {

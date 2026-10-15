@@ -20,7 +20,11 @@ Nothing has been released yet. This entry describes what the application does to
   (Mon 1997-09-29 14:30, as in TradingView); the default stays 1997-09-29 style. Quarter and month-only
   formats leave out the day, and intraday crosshairs still show the time. Saved charts that used one of the old five
   formats fall back to the default.
-
+- **Change the interval from the chart legend.** The interval written after the symbol in the legend is now a button:
+  click it (or Tab to it and press Enter or Space) to open the same interval panel as the toolbar button, right under
+  the legend. Picking a row changes the legend and the toolbar button together, the panel keeps its stars and custom
+  intervals, and Esc closes it with focus back on the legend. It also works when the toolbar is hidden or the
+  interval button has moved into the ⋮ menu on a narrow panel.
 - **Custom time intervals.** Add custom interval… now takes time bars: pick seconds, minutes, hours, days, weeks or
   months and type a number (7 minutes, 45 seconds, 5 days, 2 weeks, 5 months), and it joins its section of the
   interval panel with a delete icon, kept per user like the other custom intervals. Equivalent spellings collapse
@@ -551,6 +555,13 @@ Nothing has been released yet. This entry describes what the application does to
 - **A failing panel stays contained.** If a panel runs into an error, only that panel shows it,
   with a Reload button; the other panels and the workspace keep working. Changing the panel's
   symbol or settings tries again.
+- **Type a number on the chart to change the interval.** With the chart focused, the first key you press decides what
+  opens: a letter opens the symbol search as before, and a digit or a comma opens a small "改周期" (change interval)
+  box. The digit is already in the box and you keep typing: a bare number is minutes (up to 1440), and a suffix picks
+  the unit — `s` seconds, `m` minutes, `h` hours, `d` days, `w` weeks, and a capital `M` for months (`45s`, `3h`,
+  `2w`, `6M`). 60 minutes becomes 1 hour and 1440 minutes becomes 1 day. Enter switches to it and Esc closes the box
+  without changing anything; a value that is not allowed (0, 1441, `61s`, `7x`) says why right in the box and cannot be
+  confirmed. It also works while a non-time bar type such as Range is selected, and switches the chart back to time bars.
 
 ### Changed
 
@@ -565,6 +576,9 @@ Nothing has been released yet. This entry describes what the application does to
   orders and cash movements waited.
 - **The Market Replay panel is gone.** Replay now lives in the chart (see Bar replay), and the amber
   replay badge in the top bar is replaced by a replay mark in the chart's status area.
+- **Breaking: the favourite-interval keys are now Alt+1 to Alt+0.** The bare digits 1–0 used to switch to the
+  Nth favourite interval; they now start typing an interval (see above), as on TradingView. Alt+1…Alt+0 do what
+  the digits did.
 
 ### Removed
 
