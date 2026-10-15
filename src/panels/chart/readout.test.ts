@@ -6,7 +6,7 @@ import { barReadout, compactNumber, compareText, layerTitle, layerValues } from 
 
 const values = (patch: Partial<LegendValues> = {}): LegendValues => ({
   bar: { time: 0, open: 100, high: 112.5, low: 98.25, close: 105.5, volume: 1234 },
-  barTime: { date: '2026-10-06 周二', clock: '14:35' },
+  barTime: { date: '周二 2026-10-06', clock: '14:35' },
   previousClose: 100,
   dayClose: 102,
   precision: 2,

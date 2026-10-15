@@ -225,7 +225,7 @@ export function pinnedLeft(
   return { from, to: from + (visible.to - visible.from) }
 }
 
-/** 时刻怎么写给人看：同十字线的写法（日期 周几 时:分），按图表的时区。 */
+/** 时刻怎么写给人看：同十字线的写法（周几 日期 时:分），按图表的时区。 */
 export const showTime = (time: number, zone: Zone, frame: string | null) =>
   formatCrosshairTime(time, zone, isDaily(frame))
 
