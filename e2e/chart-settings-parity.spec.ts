@@ -384,6 +384,132 @@ test('chart-prev-close-dropdown', async ({ page }) => {
   expect(await page.evaluate(() => window.panelHarness.chart()!.options().lastPrice.format)).toBe('priceAndPercent')
 })
 
+test('chart-axis-values-dropdowns', async ({ page }) => {
+  // 走真实的设置窗：价格轴页里「指标和财务数据」「高点和低点」「Bid 和 Ask」都是多选下拉。指标和财务数据默认「值」，
+  // 勾「名称」价格轴上的指标标签前多写指标名、只留名称是一块只写名字的标签、都不选没有指标标签；
+  // 高点和低点、Bid 和 Ask 默认「隐藏」，「值」是价格轴标签、「线形图」是横线；旧的「最高 / 最低」「买一 / 卖一」下拉不在了。
+  await spyText(page)
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 1400,
+    height: 700,
+    toolbar: true,
+    settingsDialog: true,
+    layers: [{ id: 'rsi', ref: 'rsi', hidden: false }],
+  })
+  await page.setViewportSize({ width: 1500, height: 800 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
+  await page.locator('.kc-tool[aria-label="设置"]').click()
+  const section = page.locator('.kc-settings [data-section="priceAxis"]')
+  await expect(section.getByText('最高 / 最低', { exact: true })).toHaveCount(0)
+  await expect(section.getByText('买一 / 卖一', { exact: true })).toHaveCount(0)
+  const item = (name: string) => page.getByRole('option', { name, exact: true })
+  const rsi = (await page.evaluate(() => window.panelHarness.chart()!.studyData())).find((study) => study.id === 'rsi')!
+  const values = rsi.plots[0].values.filter((value): value is number => value !== null)
+  const value = values.at(-1)!.toFixed(rsi.precision)
+  const engine = () => page.evaluate(() => window.panelHarness.chart()!.options())
+  const texts = () =>
+    drawn(
+      page,
+      () => change(page, {}),
+      undefined,
+      (seen) => seen.includes(value) || seen.length > 3,
+    )
+
+  // 指标和财务数据：默认「值」，画布上有 RSI 的最新值、没有名字。
+  const studies = section.getByRole('combobox', { name: '指标和财务数据' })
+  await studies.scrollIntoViewIfNeeded()
+  await expect(studies).toHaveText('值')
+  expect((await engine()).studyLabels).toEqual({ name: false, value: true })
+  expect(await texts()).toContain(value)
+  expect(await texts()).not.toContain('RSI')
+  await studies.click()
+  await item('名称').click()
+  await expect(studies).toHaveText('名称、值')
+  expect((await engine()).studyLabels).toEqual({ name: true, value: true })
+  const both = await drawn(
+    page,
+    () => change(page, {}),
+    undefined,
+    (seen) => seen.includes('RSI'),
+  )
+  expect(both).toEqual(expect.arrayContaining(['RSI', value]))
+  await item('值').click()
+  await expect(studies).toHaveText('名称')
+  const nameOnly = await drawn(
+    page,
+    () => change(page, {}),
+    undefined,
+    (seen) => seen.includes('RSI'),
+  )
+  expect(nameOnly).toContain('RSI')
+  expect(nameOnly).not.toContain(value)
+  await item('名称').click()
+  await expect(studies).toHaveText('隐藏')
+  expect((await engine()).studyLabels).toEqual({ name: false, value: false })
+  const none = await drawn(page, () => change(page, {}))
+  expect(none).not.toContain('RSI')
+  expect(none).not.toContain(value)
+  await page.keyboard.press('Escape')
+  await expect(item('名称')).toHaveCount(0)
+
+  // 高点和低点、Bid 和 Ask：默认隐藏，值 / 线形图各自能开。
+  for (const [name, key, parts] of [
+    [
+      '高点和低点',
+      'highLow',
+      [
+        ['值', 'label'],
+        ['线形图', 'line'],
+      ],
+    ],
+    [
+      'Bid 和 Ask',
+      'bidAsk',
+      [
+        ['值', 'label'],
+        ['线形图', 'line'],
+      ],
+    ],
+  ] as const) {
+    const trigger = section.getByRole('combobox', { name })
+    await trigger.scrollIntoViewIfNeeded()
+    await expect(trigger).toHaveText('隐藏')
+    expect((await engine())[key]).toBe('off')
+    await trigger.click()
+    await item(parts[0][0]).click()
+    await expect(trigger).toHaveText('值')
+    expect((await engine())[key]).toBe('label')
+    await item(parts[1][0]).click()
+    await expect(trigger).toHaveText('值、线形图')
+    expect((await engine())[key]).toBe('both')
+    await item(parts[0][0]).click()
+    expect((await engine())[key]).toBe('line')
+    await item(parts[1][0]).click()
+    await expect(trigger).toHaveText('隐藏')
+    expect((await engine())[key]).toBe('off')
+    await page.keyboard.press('Escape')
+    await expect(item('值')).toHaveCount(0)
+  }
+
+  // 高点和低点勾「值」：价格轴上有「最高」「最低」两块标签；颜色项改一个色，两块标签都换成它。
+  await section.getByRole('combobox', { name: '高点和低点' }).click()
+  await item('值').click()
+  await page.keyboard.press('Escape')
+  await expect(item('值')).toHaveCount(0)
+  const labels = await drawn(
+    page,
+    () => change(page, {}),
+    undefined,
+    (seen) => seen.includes('最高'),
+  )
+  expect(labels).toEqual(expect.arrayContaining(['最高', '最低']))
+  await expect(section.getByText('高点和低点颜色')).toBeVisible()
+  await expect(section.getByText('Bid 颜色')).toBeVisible()
+  await expect(section.getByText('Ask 颜色')).toBeVisible()
+})
+
 // —— 价格轴 ——
 
 test('chart-prev-close-line-and-label', async ({ page }) => {
@@ -420,6 +546,18 @@ test('chart-prev-close-line-and-label', async ({ page }) => {
   await page.waitForFunction(() => window.panelHarness.chart()!.options().intervalMs === 7 * 86_400_000)
   expect(await drawn(page, () => change(page, {}))).not.toContain('昨收')
   expect(await count(page, 0, null, MAGENTA)).toBe(0)
+})
+
+test('chart-high-low-color', async ({ page }) => {
+  // 高点和低点的颜色：留空时最高涨色、最低跌色，画布上没有品红；给一个色，最高和最低的线与标签都用它（画布上有品红）；改回留空又没有。
+  await openChart(page, { highLow: ['value', 'line'] })
+  expect(await count(page, 0, null, MAGENTA)).toBe(0)
+  await change(page, { highLowColor: '#ff00ff' })
+  await expect.poll(() => count(page, 0, null, MAGENTA)).toBeGreaterThan(100)
+  await change(page, { highLow: [] })
+  await expect.poll(() => count(page, 0, null, MAGENTA)).toBe(0)
+  await change(page, { highLow: ['value', 'line'], highLowColor: '' })
+  await expect.poll(() => count(page, 0, null, MAGENTA)).toBe(0)
 })
 
 test('chart-last-price-name-and-format', async ({ page }) => {
