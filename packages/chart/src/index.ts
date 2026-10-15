@@ -38,7 +38,7 @@ export {
 export { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, HeatGrid, type HeatTile } from './model/heat-grid'
 export { COLLAPSED_HEIGHT, NO_PANE_LAYOUT, type PaneChange, type PaneInfo, type PaneLayout } from './model/panes'
 export { ADDED_SERIES_TYPES, DEFAULT_SERIES_OPTIONS, type AddedSeriesType, type SeriesOptions } from './model/series'
-export { DAY_MS, dayBreakIndices, previousDayClose, utcDayStart } from './model/session'
+export { DAY_MS, barEndTime, dayBreakIndices, previousDayClose, utcDayStart } from './model/session'
 export {
   barTimeParts,
   formatBarTime,

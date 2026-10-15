@@ -23,6 +23,10 @@ Nothing has been released yet. This entry describes what the engine does today.
   on intraday charts, in every pane), `timeFormat` (date format, weekday, 12 or 24 hours, used by the crosshair,
   the data window and the axis ticks), and `lastPrice.format` and `lastPrice.name` for the last-price label.
   `previousDayClose` and `dayBreakIndices` are exported for hosts that want the same numbers.
+- **Countdown on a shortened last bar.** The last-price countdown now counts to when the bar really closes: an
+  intraday interval that does not divide a day (7 minutes) has a shorter last bar before UTC midnight, and the
+  countdown stops at midnight instead of running a full interval. `barEndTime(start, intervalMs)` is exported for
+  hosts that want the same time.
 - **Fill arrows.** `chart.setFillMarkers(markers)` draws TradingView-style execution marks: an upward arrow
   below the fill price for a buy and a downward arrow above it for a sell, with a short text beside it such as
   the quantity and price. A mark sits on the bar the fill time falls in and is left out when that bar is not

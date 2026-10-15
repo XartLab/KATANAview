@@ -908,6 +908,27 @@
   color: var(--ink-100);
   font-weight: 500;
 }
+/* 图例上的周期：是按钮，点开周期面板。悬停淡底色加正文色（同 .k-icon-btn；TradingView 的悬停样式待核对）；负外边距让字还停在原处。 */
+.kc-legend-interval {
+  height: 18px;
+  margin: 0 -4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-legend-interval:hover,
+.kc-legend-interval[data-popup-open] {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-100);
+}
+.kc-legend-interval:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
 .kc-legend-row.is-compare b {
   font-weight: 500;
 }
