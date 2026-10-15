@@ -485,7 +485,9 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       const label = model.seriesLabel(series)
       if (label?.axis === 'primary') samples.push(label.text)
     }
-    const { countdown, note, name, label } = model.options.lastPrice
+    const { countdown, note, name, label, format } = model.options.lastPrice
+    // 「价格和百分比值」的百分比行也要放得下。
+    if (format === 'priceAndPercent' && hasLabel(label)) samples.push(model.price.percentFromBase(last.close))
     // 现价标签关着、只画名字的那一块（见 price-labels.ts 的 lastNameLabel）：轴也要放得下名字。
     if (name && !hasLabel(label)) samples.push(name)
     if (countdown && note) {

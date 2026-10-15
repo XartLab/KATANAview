@@ -242,9 +242,11 @@ function lastPriceLabel(frame: Frame): AxisLabel {
   const shown = frame.bars[frame.bars.length - 1]
   const last = frame.last ?? shown
   const { countdown, note, format, name } = frame.options.lastPrice
-  const lines = [
-    format === 'price' ? last.close.toFixed(frame.precision) : frame.price.format(last.close, frame.precision),
-  ]
+  // 「价格和百分比值」：第一行写价格，第二行写可见范围第一根收盘到现价的涨跌；「根据坐标值」只写一行，跟价格轴走。
+  const lines =
+    format === 'priceAndPercent'
+      ? [last.close.toFixed(frame.precision), frame.price.percentFromBase(last.close)]
+      : [frame.price.format(last.close, frame.precision)]
   const interval = frame.options.intervalMs
   if (countdown && note) lines.push(note)
   else if (countdown && interval !== null) {

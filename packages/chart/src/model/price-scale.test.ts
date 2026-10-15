@@ -71,6 +71,18 @@ describe('价格轴：对数与百分比', () => {
   })
 })
 
+describe('价格轴：相对基准的涨跌（现价标签的「价格和百分比值」）', () => {
+  it('不论坐标模式，都是价格相对第一根可见收盘的涨跌，带正负号', () => {
+    for (const mode of ['normal', 'log', 'percent', 'indexed'] as const) {
+      const scale = make({ mode })
+      scale.autoFit(90, 120, 100)
+      expect(scale.percentFromBase(110)).toBe('+10.00%')
+      expect(scale.percentFromBase(95)).toBe('-5.00%')
+      expect(scale.percentFromBase(100)).toBe('0.00%')
+    }
+  })
+})
+
 describe('价格轴：以 100 为基准', () => {
   it('第一根可见收盘记为 100，之后是 100 加相对它的涨跌百分比；标签是普通的数，不带符号与百分号', () => {
     const scale = make({ mode: 'indexed' })

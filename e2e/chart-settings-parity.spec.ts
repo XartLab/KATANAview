@@ -328,10 +328,66 @@ test('chart-symbol-label-dropdown', async ({ page }) => {
   expect(await last()).toMatchObject({ line: true, label: 'both', name: null })
 })
 
+test('chart-prev-close-dropdown', async ({ page }) => {
+  // 走真实的设置窗：价格轴页里「前一天收盘」是「值 / 线形图」多选下拉，默认「隐藏」；勾「值」图上才有昨收标签，勾「线形图」才有横线；
+  // 「最新价数字」下拉的两项叫「根据坐标值」「价格和百分比值」，选后者现价标签多一行百分比。
+  await spyText(page)
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 1400,
+    height: 700,
+    toolbar: true,
+    settingsDialog: true,
+  })
+  await page.setViewportSize({ width: 1500, height: 800 })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
+  await page.locator('.kc-tool[aria-label="设置"]').click()
+  const section = page.locator('.kc-settings [data-section="priceAxis"]')
+  const trigger = section.getByRole('combobox', { name: '前一天收盘' })
+  await trigger.scrollIntoViewIfNeeded()
+  await expect(section.getByText('昨收', { exact: true })).toHaveCount(0)
+  await expect(trigger).toHaveText('隐藏')
+  const shown = () => page.evaluate(() => window.panelHarness.chart()!.options().prevClose)
+  expect(await shown()).toBe('off')
+  await trigger.click()
+  const item = (name: string) => page.getByRole('option', { name, exact: true })
+  await expect(item('值')).toHaveAttribute('aria-selected', 'false')
+  await expect(item('线形图')).toHaveAttribute('aria-selected', 'false')
+  await item('值').click()
+  await expect(item('线形图')).toBeVisible()
+  await expect(trigger).toHaveText('值')
+  expect(await shown()).toBe('label')
+  await item('线形图').click()
+  await expect(trigger).toHaveText('值、线形图')
+  expect(await shown()).toBe('both')
+  await item('值').click()
+  expect(await shown()).toBe('line')
+  await item('线形图').click()
+  await expect(trigger).toHaveText('隐藏')
+  expect(await shown()).toBe('off')
+  await page.keyboard.press('Escape')
+  await expect(item('值')).toHaveCount(0)
+  // 颜色项跟着改名。
+  await expect(section.getByText('前一天收盘颜色')).toBeVisible()
+  // 最新价数字：两项，名字照 TradingView；选「价格和百分比值」，现价标签多一行百分比。
+  const format = section.getByRole('combobox', { name: '最新价数字' })
+  await format.scrollIntoViewIfNeeded()
+  await expect(format).toHaveText('根据坐标值')
+  const percent = /^[+-]?\d+\.\d\d%$/
+  expect((await drawn(page, () => change(page, {}))).filter((text) => percent.test(text))).toHaveLength(0)
+  await format.click()
+  await expect(page.getByRole('option', { name: '价格和百分比值', exact: true })).toBeVisible()
+  await expect(page.getByRole('option', { name: '价格', exact: true })).toHaveCount(0)
+  await page.getByRole('option', { name: '价格和百分比值', exact: true }).click()
+  await expect(format).toHaveText('价格和百分比值')
+  expect(await page.evaluate(() => window.panelHarness.chart()!.options().lastPrice.format)).toBe('priceAndPercent')
+})
+
 // —— 价格轴 ——
 
 test('chart-prev-close-line-and-label', async ({ page }) => {
-  // 昨收：线画在昨天（UTC）最后一根的收盘价上，标签在价格轴上写「昨收」；线、标签各自能开，颜色能改。
+  // 前一天收盘（设置里的多选「值 / 线形图」）：线画在昨天（UTC）最后一根的收盘价上，标签在价格轴上写「昨收」；线、标签各自能开，颜色能改。
   await spyText(page)
   await openChart(page, { prevCloseColor: '#ff00ff' })
   const all = await bars(page)
@@ -345,14 +401,14 @@ test('chart-prev-close-line-and-label', async ({ page }) => {
   expect(await count(page, 0, null, MAGENTA)).toBe(0)
   expect(await drawn(page, () => change(page, {}))).not.toContain('昨收')
   // 只开线：品红的横线正好在昨收的价上，价格轴上没有「昨收」字。
-  const text = await drawn(page, () => change(page, { axisPrevClose: 'line' }))
+  const text = await drawn(page, () => change(page, { prevClose: ['line'] }))
   expect(text).not.toContain('昨收')
   const line = await scan(page, 0, inPlot, MAGENTA)
   expect(line.hits).toBeGreaterThan(20)
   expect(Math.abs(line.y0 - y!)).toBeLessThanOrEqual(1.5)
   expect(Math.abs(line.y1 - y!)).toBeLessThanOrEqual(1.5)
   // 只开标签：横线没了，价格轴上写着「昨收」和昨收的价。
-  const label = await drawn(page, () => change(page, { axisPrevClose: 'label' }))
+  const label = await drawn(page, () => change(page, { prevClose: ['value'] }))
   expect(label).toContain('昨收')
   expect((await scan(page, 0, inPlot, MAGENTA)).hits).toBe(0)
   expect(await count(page, 0, null, MAGENTA)).toBeGreaterThan(50)
@@ -360,14 +416,15 @@ test('chart-prev-close-line-and-label', async ({ page }) => {
   const digits = price ?? String(yesterday.close).split('.')[1]?.length ?? 0
   expect(label).toContain(yesterday.close.toFixed(digits))
   // 周线没有昨天：线和标签都不画。
-  await change(page, { axisPrevClose: 'both', timeframe: 'W' })
+  await change(page, { prevClose: ['value', 'line'], timeframe: 'W' })
   await page.waitForFunction(() => window.panelHarness.chart()!.options().intervalMs === 7 * 86_400_000)
   expect(await drawn(page, () => change(page, {}))).not.toContain('昨收')
   expect(await count(page, 0, null, MAGENTA)).toBe(0)
 })
 
 test('chart-last-price-name-and-format', async ({ page }) => {
-  // 最新价标签：能写品种名（带在标签上，或只写名字的一块）；百分比坐标下，选「价格」标签仍写价格，选「按价格轴」写百分比。
+  // 最新价标签：能写品种名（带在标签上，或只写名字的一块）；百分比坐标下，「根据坐标值」写百分比，「价格和百分比值」价格和百分比都写；
+  // 常规坐标下，「价格和百分比值」多一行百分比。
   await spyText(page)
   await openChart(page)
   const last = (await bars(page)).at(-1)!
@@ -398,8 +455,33 @@ test('chart-last-price-name-and-format', async ({ page }) => {
   const percent = await drawn(page, () => change(page, { priceScale: 'percent' }))
   expect(percent).not.toContain(price)
   expect(percent.some((item) => /^[+-]?\d+\.\d\d%$/.test(item))).toBe(true)
-  const asPrice = await drawn(page, () => change(page, { lastPriceFormat: 'price' }))
-  expect(asPrice).toContain(price)
+  const both = await drawn(page, () => change(page, { lastPriceFormat: 'priceAndPercent' }))
+  expect(both).toContain(price)
+  expect(both.some((item) => /^[+-]?\d+\.\d\d%$/.test(item))).toBe(true)
+  // 回到常规坐标：「根据坐标值」只有价格；「价格和百分比值」价格下面多一行百分比，数值是可见范围第一根收盘到现价的涨跌。
+  const percentOf = (texts: string[]) => texts.filter((item) => /^[+-]?\d+\.\d\d%$/.test(item))
+  const plain = await drawn(page, () => change(page, { priceScale: 'normal', lastPriceFormat: 'scale' }))
+  expect(plain).toContain(price)
+  expect(percentOf(plain)).toHaveLength(0)
+  const withPercent = await drawn(page, () => change(page, { lastPriceFormat: 'priceAndPercent' }))
+  expect(withPercent).toContain(price)
+  const [shown] = percentOf(withPercent)
+  expect(percentOf(withPercent)).toHaveLength(1)
+  const visible = await page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const range = chart.visibleTimeRange()
+    return {
+      range,
+      bars: chart
+        .mainSeries()
+        .bars()
+        .map((bar) => ({ time: bar.time, close: bar.close })),
+    }
+  })
+  expect(visible.range).not.toBeNull()
+  const base = visible.bars.find((bar) => bar.time === visible.range!.from)!.close
+  const expected = ((last.close - base) / base) * 100
+  expect(Number.parseFloat(shown)).toBeCloseTo(expected, 1)
 })
 
 // —— 时间轴 ——

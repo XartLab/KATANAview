@@ -11,6 +11,10 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **`lastPrice.format: 'priceAndPercent'`.** The last-price label can now write the price and, on a second line, the
+  change from the first visible bar's close to the last price (`PriceScale.percentFromBase`), whatever the price
+  axis mode; the axis widens to fit it. It replaces the old `'price'` value (always the price), so `format` is now
+  `'scale' | 'priceAndPercent'`.
 - **A name-only last-price label.** When `lastPrice.label` is `off` or `line` but `lastPrice.name` is set, the engine
   draws a label that carries only the name on the last-price row, in the colour and place of the last-price label with
   no price and no countdown, and the price axis widens to fit it. With the label on, the name still sits on the label
