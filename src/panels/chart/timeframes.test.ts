@@ -1,3 +1,4 @@
+import { frameLabel } from '@katanaview/market'
 import { describe, expect, it } from 'vite-plus/test'
 import { coerce } from '../kit/config'
 import type { FieldSpec, PanelAction, PanelContext, Settings } from '../kit/types'
@@ -11,6 +12,7 @@ import {
   compareIntervals,
   currentInterval,
   defaultValue,
+  draftFrame,
   favoriteForDigit,
   favoriteIntervals,
   favoriteKeys,
@@ -22,6 +24,7 @@ import {
   sectionRows,
   shortLabel,
   showsLoadDays,
+  timeSectionOf,
   toggleFavorite,
   validIntervalKey,
   type Interval,
@@ -56,7 +59,20 @@ describe('周期面板的节与预设', () => {
     const rows = SECTIONS.filter((item) => item.kind === 'time').flatMap((item) => keysOf(item.id))
     expect(rows).toEqual(TIMEFRAMES.map(([id]) => id))
     expect(keysOf('minutes')).toEqual(['M1', 'M2', 'M3', 'M5', 'M10', 'M15', 'M30', 'M45'])
-    expect(keysOf('days')).toEqual(['D', 'D3', 'W', 'MN', 'MN3', 'Y'])
+    expect(keysOf('days')).toEqual(['D', 'D3', 'W', 'MN', 'MN3', 'MN6', 'Y'])
+  })
+
+  it('预设补齐 TradingView 周期下拉默认列表里缺的：5 / 10 / 15 / 30 / 45 秒、3 小时、6 个月', () => {
+    expect(keysOf('seconds')).toEqual(['S1', 'S5', 'S10', 'S15', 'S30', 'S45'])
+    expect(keysOf('hours')).toEqual(['H1', 'H2', 'H3', 'H4', 'H6', 'H8', 'H12'])
+    expect(keysOf('days')).toContain('MN6')
+    // TradingView 的默认列表整张都在面板里：秒 1/5/10/15/30/45、分 1/2/3/5/10/15/30/45、时 1/2/3/4、日 1 日 1 周 1/3/6/12 月。
+    const all = new Set(SECTIONS.filter((item) => item.kind === 'time').flatMap((item) => keysOf(item.id)))
+    for (const id of ['S1', 'S5', 'S10', 'S15', 'S30', 'S45', 'M1', 'M2', 'M3', 'M5', 'M10', 'M15', 'M30', 'M45'])
+      expect(all.has(id), id).toBe(true)
+    for (const id of ['H1', 'H2', 'H3', 'H4', 'D', 'W', 'MN', 'MN3', 'MN6', 'Y']) expect(all.has(id), id).toBe(true)
+    expect(frameLabel('S45')).toBe('45 秒')
+    expect(frameLabel('MN6')).toBe('6 月')
   })
 
   it('非时间柱的预设：TradingView 有的用它的，没有的用 ATAS 的，再补上我们的默认大小', () => {
@@ -191,6 +207,89 @@ describe('自定义的周期', () => {
     const rows = sectionRows(section('tick'), { settings, customs: ['tick:100', 'tick:0', 'tick:x', 'foo', 'M5'] })
     expect(rows.map((row) => row.key)).toEqual(['tick:1', 'tick:10', 'tick:100', 'tick:500', 'tick:1000'])
     expect(rows.some((row) => row.custom)).toBe(false)
+  })
+
+  it('时间柱的自定义周期出现在对应的节里（日、周、月都在「日以上」），按时长排，行上有删除；没有的节不受影响', () => {
+    const settings = { barType: 'time', timeframe: 'M5' }
+    const customs = ['M7', 'S7', 'H5', 'D5', 'W2', 'MN5', 'tick:37']
+    const rowsOf = (id: string) => sectionRows(section(id), { settings, customs })
+    expect(rowsOf('minutes').map((row) => row.key)).toEqual(['M1', 'M2', 'M3', 'M5', 'M7', 'M10', 'M15', 'M30', 'M45'])
+    expect(rowsOf('minutes').find((row) => row.key === 'M7')).toMatchObject({ custom: true, label: '7 分钟' })
+    expect(keysOf('seconds', settings, customs)).toEqual(['S1', 'S5', 'S7', 'S10', 'S15', 'S30', 'S45'])
+    expect(keysOf('hours', settings, customs)).toEqual(['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H8', 'H12'])
+    expect(keysOf('days', settings, customs)).toEqual(['D', 'D3', 'D5', 'W', 'W2', 'MN', 'MN3', 'MN5', 'MN6', 'Y'])
+    expect(
+      rowsOf('days')
+        .filter((row) => row.custom)
+        .map((row) => row.key),
+    ).toEqual(['D5', 'W2', 'MN5'])
+    // 和预设撞上的不当自定义；不合法的丢掉。
+    const rows = sectionRows(section('minutes'), { settings, customs: ['M5', 'M60', 'M0', 'M1440'] })
+    expect(rows.some((row) => row.custom)).toBe(false)
+    expect(rows.map((row) => row.key)).not.toContain('M60')
+  })
+
+  it('当前是自定义周期、把它删掉以后：它仍列在自己那一节里并打勾（不是自定义，没有删除），不会凭空消失', () => {
+    const settings = { barType: 'time', timeframe: 'M7', favoriteTimeframes: ['M7'] }
+    const rows = sectionRows(section('minutes'), { settings, customs: [] })
+    expect(rows.find((row) => row.key === 'M7')).toMatchObject({ current: true, custom: false, favorite: true })
+    expect(rows.filter((row) => row.current)).toHaveLength(1)
+    // 别的节里没有它。
+    expect(keysOf('hours', settings)).not.toContain('M7')
+  })
+
+  it('添加时间柱：单位加数字规范化成同一种写法（60 分钟 → 1 小时、24 小时 → 1 日、7 日 → 1 周、12 月 → 1 年）', () => {
+    expect(draftFrame('M', 7, [])).toEqual({ ok: true, id: 'M7', label: '7 分钟', section: '分钟', folded: false })
+    expect(draftFrame('S', 7, [])).toMatchObject({ ok: true, id: 'S7', section: '秒' })
+    expect(draftFrame('H', 5, [])).toMatchObject({ ok: true, id: 'H5', section: '小时' })
+    expect(draftFrame('D', 5, [])).toMatchObject({ ok: true, id: 'D5', section: '日以上' })
+    expect(draftFrame('W', 3, [])).toMatchObject({ ok: true, id: 'W3', section: '日以上' })
+    expect(draftFrame('MN', 5, [])).toMatchObject({ ok: true, id: 'MN5', section: '日以上' })
+    expect(draftFrame('M', 90, [])).toMatchObject({ ok: true, id: 'M90', folded: false })
+    // 并上去：加的是更大的单位，folded 让对话框说明。
+    expect(draftFrame('M', 300, [])).toEqual({ ok: true, id: 'H5', label: '5 小时', section: '小时', folded: true })
+    expect(draftFrame('H', 48, [])).toMatchObject({ ok: true, id: 'D2', folded: true })
+    expect(draftFrame('D', 14, [])).toMatchObject({ ok: true, id: 'W2', folded: true })
+    expect(draftFrame('S', 420, [])).toMatchObject({ ok: true, id: 'M7', folded: true })
+    // 并上去之后正好是已有的预设：当作重复。
+    expect(draftFrame('M', 180, [])).toEqual({ ok: false, problem: '列表里已经有 3 小时' })
+    expect(draftFrame('H', 24, [])).toEqual({ ok: false, problem: '列表里已经有 1 日' })
+    expect(draftFrame('D', 7, [])).toEqual({ ok: false, problem: '列表里已经有 1 周' })
+    expect(draftFrame('MN', 12, [])).toEqual({ ok: false, problem: '列表里已经有 1 年' })
+    expect(draftFrame('M', 60, [])).toEqual({ ok: false, problem: '列表里已经有 1 小时' })
+  })
+
+  it('添加时间柱：上限（秒 1–59、分 1–1439、时 1–23、日 1–365、周 1–52、月 1–120）：边界上的能加，超出一个就不行并写明', () => {
+    expect(draftFrame('S', 59, []).ok).toBe(true)
+    expect(draftFrame('M', 1439, []).ok).toBe(true)
+    expect(draftFrame('H', 23, []).ok).toBe(true)
+    expect(draftFrame('D', 365, []).ok).toBe(true)
+    expect(draftFrame('W', 52, []).ok).toBe(true)
+    expect(draftFrame('MN', 120, []).ok).toBe(true)
+    // 超出一个：并不上去（不是整倍数）时就是超限。
+    expect(draftFrame('M', 1441, [])).toEqual({ ok: false, problem: '分钟最多 1439，更长的换大一点的单位' })
+    expect(draftFrame('H', 25, [])).toEqual({ ok: false, problem: '小时最多 23，更长的换大一点的单位' })
+    expect(draftFrame('D', 366, [])).toEqual({ ok: false, problem: '日最多 365，更长的换大一点的单位' })
+    expect(draftFrame('W', 53, [])).toEqual({ ok: false, problem: '周最多 52，更长的换大一点的单位' })
+    expect(draftFrame('MN', 121, [])).toEqual({ ok: false, problem: '月最多 120，更长的换大一点的单位' })
+    expect(draftFrame('S', 3541, [])).toMatchObject({ ok: false })
+  })
+
+  it('添加时间柱：0、负数、小数、不是数的都不行；已经添加过的不重复加', () => {
+    for (const bad of [0, -3, 1.5, Number.NaN, Number.POSITIVE_INFINITY])
+      expect(draftFrame('M', bad, []), String(bad)).toEqual({ ok: false, problem: '分钟要填正整数' })
+    expect(draftFrame('M', 7, ['M7'])).toEqual({ ok: false, problem: '列表里已经有 7 分钟' })
+    // 换一种写法也是同一个：已有 H5 时再加 300 分钟是重复。
+    expect(draftFrame('M', 300, ['H5'])).toEqual({ ok: false, problem: '列表里已经有 5 小时' })
+    expect(draftFrame('M', 7, ['M8'])).toMatchObject({ ok: true })
+  })
+
+  it('周期归哪一节', () => {
+    expect(timeSectionOf('S45')?.name).toBe('秒')
+    expect(timeSectionOf('M7')?.name).toBe('分钟')
+    expect(timeSectionOf('MN6')?.name).toBe('日以上')
+    expect(timeSectionOf('Y')?.name).toBe('日以上')
+    expect(timeSectionOf('tick:5')).toBeUndefined()
   })
 
   it('大小的范围：Tick、Range、Renko、Reversal 是 1–1,000,000 的整数，Volume、Delta 可以有小数', () => {

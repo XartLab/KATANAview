@@ -30,8 +30,17 @@ const WEEK = 7 * DAY
 const AVERAGE_MONTH = 30.4375 * DAY
 
 const FIXED_MS: Readonly<Record<Exclude<FrameUnit, 'MN'>, number>> = { S: SECOND, M: MINUTE, H: HOUR, D: DAY, W: WEEK }
-const ORDER: readonly FrameUnit[] = ['S', 'M', 'H', 'D', 'W', 'MN']
-const UNIT_NAMES: Readonly<Record<FrameUnit, string>> = { S: '秒', M: '分钟', H: '小时', D: '日', W: '周', MN: '月' }
+/** 单位从小到大（面板的节、添加自定义周期的单位下拉按它排）。 */
+export const FRAME_UNITS: readonly FrameUnit[] = ['S', 'M', 'H', 'D', 'W', 'MN']
+/** 单位写给人看。 */
+export const FRAME_UNIT_NAMES: Readonly<Record<FrameUnit, string>> = {
+  S: '秒',
+  M: '分钟',
+  H: '小时',
+  D: '日',
+  W: '周',
+  MN: '月',
+}
 
 /**
  * 单位加数字换成规范的周期：先往上并（60 分 → 1 小时，1440 分 → 1 日），再查上限；n 不是正整数、超出上限返回 null。
@@ -76,12 +85,12 @@ export function frameLabel(frame: Frame | string): string {
   const parsed = asFrame(frame)
   if (!parsed) return typeof frame === 'string' ? frame : ''
   if (parsed.unit === 'MN' && parsed.n === 12) return '1 年'
-  return `${parsed.n} ${UNIT_NAMES[parsed.unit]}`
+  return `${parsed.n} ${FRAME_UNIT_NAMES[parsed.unit]}`
 }
 
 const span = ({ unit, n }: Frame) => (unit === 'MN' ? n * AVERAGE_MONTH : n * FIXED_MS[unit])
 
 /** 从短到长：按时长比（月按平均月长），一样长时秒、分、时、日、周、月靠前的在前。 */
 export function compareFrames(a: Frame, b: Frame): number {
-  return span(a) - span(b) || ORDER.indexOf(a.unit) - ORDER.indexOf(b.unit) || a.n - b.n
+  return span(a) - span(b) || FRAME_UNITS.indexOf(a.unit) - FRAME_UNITS.indexOf(b.unit) || a.n - b.n
 }
