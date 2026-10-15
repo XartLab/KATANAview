@@ -16,10 +16,10 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 20 | 17 | 4 | 23 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 17 | 8 | 4 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 41 | 19 | 25 | 5 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 41 | 20 | 24 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 13 | 4 | 8 | 0 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **764** | **139** | **84** | **422** | **118** | **1** |
+| **合计** | **764** | **139** | **85** | **421** | **118** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -723,7 +723,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 59 | Events → Earnings | 财报标记（含财报数据、More financials 按钮、Earnings break line） | 等后端 | 要财报数据 | [#173] | https://www.tradingview.com/support/solutions/43000629790-earnings/ |
 | 60 | Events → News flow | 新闻标记（紫色闪电图标） | 等后端 | 要新闻 | [#173] | https://www.tradingview.com/support/solutions/43000728828-what-is-the-news-flow/ |
 | 61 | Events → News notifications | 新闻通知 | 等后端 | 要新闻 | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 62 | Events → Session breaks | 时段分隔线（日内图上的蓝色竖线；时间轴右键菜单也能开关） | 部分 | 设置 › 时间轴「时段分隔线」（默认关；帮助页 2026-10-15 没写默认值，待核对）：日内图上的蓝色竖线，主图和副图都画；在 #193 的交易所时区落地前按 UTC 日界，日线及以上不画；时间轴右键菜单里的开关还没做 | [#161] | https://www.tradingview.com/support/solutions/43000762935/ |
+| 62 | Events → Session breaks | 时段分隔线（日内图上的蓝色竖线；时间轴右键菜单也能开关） | 部分 | 设置 › 时间轴「时段分隔线」（默认关；帮助页 2026-10-15 没写默认值，待核对）：日内图上的蓝色竖线，主图和副图都画；在 #193 的交易所时区落地前按 UTC 日界，日线及以上不画；时间轴右键菜单里的「交易日间隔」勾选项就是它（#294） | [#161] | https://www.tradingview.com/support/solutions/43000762935/ |
 | 63 | Template (chart settings) | 图表设置模板（保存并快速套用整套设置） | 有 | 工具条「模板」存整套图表设置、一键套用（kit/templates.ts） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 64 | Apply same settings to all charts | 设置应用到所有图（多图布局） | 没有 | 只有联动组内同步周期；没有把设置套到所有图 | [#161] | https://www.tradingview.com/support/solutions/43000762822-how-to-apply-the-same-settings-to-all-charts/ |
 
@@ -755,7 +755,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 22 | Price scale settings button | 价格轴齿轮（图表右下角） | 部分 | 工具条右侧「比例」菜单和设置齿轮；图上没有价格轴齿轮 | [#161] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 23 | Time zone selector | 时区选择（图表底部时钟；库：80+ 时区，支持夏令时和自定义时区） | 部分 | 设置里选本地 / UTC；图表底部没有时钟 | [#161] | https://www.tradingview.com/support/solutions/43000476526-is-there-a-way-to-change-chart-timezone-or-clock-time-at-the-bottom-of-the-chart/ |
 | 24 | Regular / extended session | 常规/延长时段（Settings → Symbol → Session） | 等后端 | 没有；差交易时段（同「Symbol → Session」；见 #193） | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 25 | Session breaks | 时段分隔线 | 部分 | 设置 › 时间轴「时段分隔线」（默认关；帮助页 2026-10-15 没写默认值，待核对）：日内图上的蓝色竖线，主图和副图都画；在 #193 的交易所时区落地前按 UTC 日界，日线及以上不画；时间轴右键菜单里的开关还没做 | [#161] | https://www.tradingview.com/support/solutions/43000762935/ |
+| 25 | Session breaks | 时段分隔线 | 部分 | 设置 › 时间轴「时段分隔线」（默认关；帮助页 2026-10-15 没写默认值，待核对）：日内图上的蓝色竖线，主图和副图都画；在 #193 的交易所时区落地前按 UTC 日界，日线及以上不画；时间轴右键菜单里的「交易日间隔」勾选项就是它（#294） | [#161] | https://www.tradingview.com/support/solutions/43000762935/ |
 | 26 | Date range presets | 底部区间快捷键（例如 1D … All；切换时会同时改周期） | 有 | 图下方一排 1D 5D 1M 3M 6M YTD 1Y 5Y All，点了周期与范围一起变（RangeBar.tsx、go-to-date.ts）；区间 → 周期照按钮悬停提示的原文（2026-10-10 读自 tradingview.com：1D 1 分钟、5D 5 分钟、1M 30 分钟、3M 1 小时、6M 2 小时、YTD 与 1Y 日线、5Y 周线、All 月线） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 27 | Go to date | 跳转到日期（底部 Go to 按钮） | 有 | 工具条「转到日期」、图下方「转到」、Alt+G：日期 + 时刻，往前补历史，落到最近的一根并说明，十字线停在那根 | — | https://www.tradingview.com/blog/en/customizable-date-range-charts-26355/ |
 | 28 | Custom range | 自定义区间（Go to → Custom range：From / To） | 有 | 转到日期对话框的「自定义区间」页：起、止（日期 + 时刻），把可见范围设成这一段 | — | https://www.tradingview.com/blog/en/customizable-date-range-charts-26355/ |
@@ -837,7 +837,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 65 | Context menu: chart | 图表右键菜单（含 "Add alert on…"、"Apply these indicators to Entire Layout" 等；库里可整体覆盖菜单项） | 部分 | 图表右键照 TradingView 的结构排（#224）：重置视图、复制价格（真复制，按品种精度；剪贴板拒绝时图上写原因）、在某价加告警、买卖两项（随价在现价的哪一边变；回放交易时可用，别的时候置灰写「没有账户」）、「在 <价> 下单…」（置灰，下单窗没做）、锁定纵向光标（lockCursor 没人读，只是入口）、对象树、模板 ▸、删除 N 个指标、设置；另补 ATAS 的图型 ▸、鼠标 ▸、转到日期…、克隆图表、导出图表数据；没有 Paste、Table view、「指标应用到整个布局」 | [#162] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/context-menu |
 | 66 | Context menu: drawing / indicator | 画图/指标右键菜单（Visual Order、Add alert、Add indicator/Strategy on…、Move To 等） | 没有 | 指标只在图例上悬停出设置 / 隐藏 / 移除，没有右键菜单；绘图未实装 | [#156] | https://www.tradingview.com/support/solutions/43000474299/ |
 | 67 | Context menu: price scale | 价格轴菜单（Auto、Lock ratio、Scale price chart only、Invert、四种模式、Merge、Labels、Lines、Countdown） | 部分 | 价格轴上右键弹自己的菜单：自动缩放、锁定比例、只按主图缩放、反转、四种坐标、移到左 / 右边、合并所有价格轴、标签与线（最新价、最高 / 最低、买一 / 卖一、倒计时）、重置价格轴；缺品种名、昨收、指标名与值标签（昨收设置没人读）。指标副图的价格轴上右键仍是图表菜单 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 68 | Context menu: time scale | 时间轴右键菜单（可开关 session breaks） | 没有 | 时间轴上右键也是图表菜单；没有时段分隔线开关 | [#161] | https://www.tradingview.com/support/solutions/43000762935/ |
+| 68 | Context menu: time scale | 时间轴右键菜单（可开关 session breaks） | 部分 | 时间轴上右键弹自己的菜单（#294，TradingView 实测 2026-10-15）：重置时间坐标（Ctrl+Alt+Q，只复位间距与右侧留白）、时区 ▸（只有 UTC、本地，勾当前那个；TradingView 还有交易所与按 UTC 偏移排的城市列表，等 #193）、交易日间隔（勾选，就是设置里的时段分隔线）、更多设置…（打开设置 › 时间轴） | [#161] | https://www.tradingview.com/support/solutions/43000762935/ |
 | 69 | Chart templates | 图表设置模板 | 有 | 图表工具条「模板」：保存、另存、默认、出厂、管理、导入导出（kit/templates.ts） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 70 | Watchlist (linked to chart) | 自选列表联动（点自选里的品种切换图表；有自选警报） | 有 | 自选面板跟图表选同一联动组：点行 / Enter / 上下键换图上品种；行上铃铛显示告警数 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 71 | Chart trading | 图上交易（在图上建单、管理止盈止损、预览订单、拖动改单） | 部分 | 只对回放账户（经 Execution Gateway）：图上买卖条、「+」菜单与右键菜单里的买卖两项挂限价 / 止损单，委托线与持仓线带标签条（方向、类型、数量、浮动盈亏）和 ✕，拖线改价，从持仓线往外拖出止盈止损，右键线取消 / 平仓 / 反手，成交画箭头；没有券商账户与实盘；订单预览、标签条颜色字号没有逐项核对：待核对 | [#172] | https://www.tradingview.com/features/ |

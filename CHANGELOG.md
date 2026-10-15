@@ -13,6 +13,11 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Time axis context menu.** Right-clicking the time axis now opens its own menu, as in TradingView: Reset time scale
+  (Ctrl+Alt+Q, or ⌘⌥Q on a Mac; it resets the bar spacing and the right margin and leaves the price axis alone, like
+  a double-click on the time axis), Time zone with UTC and Local (the current one is ticked; exchange time zones come
+  later), Session breaks as a tick item that shows or hides the day-boundary lines, and More settings… which opens the
+  settings dialog on the Time axis page. Right-clicking inside the chart or on the price axis opens the same menus as before.
 - **Change the interval from the chart legend.** The interval written after the symbol in the legend is now a button:
   click it (or Tab to it and press Enter or Space) to open the same interval panel as the toolbar button, right under
   the legend. Picking a row changes the legend and the toolbar button together, the panel keeps its stars and custom

@@ -82,6 +82,15 @@ describe('按键匹配', () => {
     expect(matchHotkey(letter('R', { shiftKey: true }), ['chart'], 'windows')).toBeNull()
   })
 
+  it('Ctrl+Alt+Q 重置时间坐标（Mac 上是 ⌘⌥Q），不抢 Alt+R 的重置图表视图', () => {
+    const q = (init: Partial<KeyEventLike>) => letter('q', init)
+    expect(matchHotkey(q({ ctrlKey: true, altKey: true }), ['chart'], 'windows')).toBe('chart.resetTimeScale')
+    expect(matchHotkey(q({ metaKey: true, altKey: true }), ['chart'], 'mac')).toBe('chart.resetTimeScale')
+    expect(matchHotkey(q({ ctrlKey: true, altKey: true }), ['chart'], 'mac')).toBeNull()
+    expect(matchHotkey(q({ altKey: true }), ['chart'], 'windows')).toBeNull()
+    expect(matchHotkey(q({ ctrlKey: true }), ['chart'], 'windows')).toBeNull()
+  })
+
   it('方向键：← 一根，Alt+← 十根，Alt+Shift+→ 回到最新', () => {
     const arrow = (name: string, init: Partial<KeyEventLike> = {}) => event({ key: name, code: name, ...init })
     expect(matchHotkey(arrow('ArrowLeft'), ['chart'], 'windows')).toBe('chart.scrollLeft')

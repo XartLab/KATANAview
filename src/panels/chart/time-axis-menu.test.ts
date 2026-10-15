@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { resolveSettings } from '../kit/config'
+import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
+import { chartSpec } from './spec'
+import { timeAxisEntries } from './time-axis-menu'
+
+type Item = Extract<MenuEntry, { type: 'item' }>
+const find = (entries: readonly MenuEntry[], label: string): Item => {
+  const found = entries.find((entry): entry is Item => entry.type === 'item' && entry.label === label)
+  if (!found) throw new Error(`没有「${label}」`)
+  return found
+}
+
+function setup(settings: Record<string, unknown> = {}) {
+  const actions: PanelAction[] = []
+  const opened: (string | undefined)[] = []
+  const ctx = {
+    settings: resolveSettings(chartSpec, settings as never),
+    dispatch: (action: PanelAction) => {
+      actions.push(action)
+      return { ok: true }
+    },
+    openSettings: (target?: string) => opened.push(target),
+  } as unknown as PanelContext
+  return { ctx, actions, opened }
+}
+
+const label = (entry: MenuEntry) => (entry.type === 'separator' ? '——' : entry.label)
+
+describe('时间轴右键菜单（#294）', () => {
+  it('四项与顺序照 TradingView：重置时间坐标、时区、交易日间隔、更多设置…', () => {
+    const { ctx } = setup()
+    expect(timeAxisEntries(ctx, { resetTimeScale: () => {} }).map(label)).toEqual([
+      '重置时间坐标',
+      '时区',
+      '交易日间隔',
+      '更多设置…',
+    ])
+  })
+
+  it('重置时间坐标：带快捷键 Ctrl+Alt+Q，点了调引擎的 resetTimeScale；图没连上时灰着', () => {
+    const { ctx } = setup()
+    let reset = 0
+    const reset1 = find(timeAxisEntries(ctx, { resetTimeScale: () => (reset += 1) }), '重置时间坐标')
+    expect(reset1.keys).toMatch(/Q/)
+    reset1.onSelect()
+    expect(reset).toBe(1)
+    const idle = find(timeAxisEntries(ctx, undefined), '重置时间坐标')
+    expect(idle.disabled).toBe(true)
+  })
+
+  it('时区子菜单只列 UTC 与本地，勾当前那个（默认本地）；选另一个改 timezone', () => {
+    for (const [timezone, checked] of [
+      [undefined, '本地'],
+      ['local', '本地'],
+      ['utc', 'UTC'],
+    ] as const) {
+      const { ctx, actions } = setup(timezone ? { timezone } : {})
+      const zones = timeAxisEntries(ctx, undefined).find((entry) => entry.type === 'submenu')
+      if (zones?.type !== 'submenu') throw new Error('没有时区子菜单')
+      expect(zones.entries.map(label)).toEqual(['UTC', '本地'])
+      expect(zones.entries.filter((entry) => entry.type === 'item' && entry.checked).map(label)).toEqual([checked])
+      const other = zones.entries.find((entry): entry is Item => entry.type === 'item' && !entry.checked)!
+      other.onSelect()
+      expect(actions).toEqual([{ type: 'set', key: 'timezone', value: other.label === 'UTC' ? 'utc' : 'local' }])
+    }
+  })
+
+  it('交易日间隔：勾着与 sessionBreaks 一致（默认没勾），点了翻转它', () => {
+    const off = setup()
+    const entry = find(timeAxisEntries(off.ctx, undefined), '交易日间隔')
+    expect(entry.checked).toBe(false)
+    entry.onSelect()
+    expect(off.actions).toEqual([{ type: 'set', key: 'sessionBreaks', value: true }])
+
+    const on = setup({ sessionBreaks: true })
+    const checked = find(timeAxisEntries(on.ctx, undefined), '交易日间隔')
+    expect(checked.checked).toBe(true)
+    checked.onSelect()
+    expect(on.actions).toEqual([{ type: 'set', key: 'sessionBreaks', value: false }])
+  })
+
+  it('更多设置…：打开设置对话框的时间轴页', () => {
+    const { ctx, opened } = setup()
+    find(timeAxisEntries(ctx, undefined), '更多设置…').onSelect()
+    expect(opened).toEqual(['timeAxis'])
+  })
+})
