@@ -70,6 +70,7 @@ import { studySpecs } from './studies'
 import { LegendInterval } from './LegendInterval'
 import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle } from './shared'
 import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
+import { timeAxisEntries } from './time-axis-menu'
 import { chooseInterval, favoriteForDigit } from './timeframes'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
 
@@ -666,8 +667,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   /** 「改周期」小框：敲数字或逗号时打开。 */
   const typing = useIntervalInput(ctx)
   const [menuPrice, setMenuPrice] = useState<number | null>(null)
-  /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴）；不在价格轴上是 null，弹图表菜单。 */
-  const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | null>(null)
+  /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴），落在时间轴上是 time；都不是时 null，弹图表菜单。 */
+  const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | 'time' | null>(null)
   const [menuLoaded, setMenuLoaded] = useState(false)
   /** 右键那一刻的交易菜单（读一次台账）：买卖两项与「下单…」，和右键点在交易线上时的线菜单（不在线上是 null）。 */
   const [menuTrade, setMenuTrade] = useState<{ orders: MenuEntry[]; line: MenuEntry[] | null }>({
@@ -757,6 +758,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         return needsLive(() => chart()?.scrollToRealtime())
       case 'chart.resetView':
         return needsLive(() => chart()?.resetView())
+      case 'chart.resetTimeScale':
+        return needsLive(() => chart()?.resetTimeScale())
       case 'chart.zoomIn':
         return needsLive(() => chart()?.zoom(1.25))
       case 'chart.zoomOut':
@@ -810,14 +813,16 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               data-cursor={String(settings.cursor)}
               onContextMenu={(event) => {
                 setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)
-                // 价格轴上右键有自己的菜单（照 TradingView）；指标副图的价格轴没有自己的设置，仍弹图表菜单。
+                // 价格轴、时间轴上右键有自己的菜单（照 TradingView）；指标副图的价格轴没有自己的设置，仍弹图表菜单。
                 const region = live ? chartRegionAt(instance.id, event.clientX, event.clientY) : null
                 setAxisMenu(
-                  region?.kind === 'price' && region.pane === 'main'
-                    ? region.secondary
-                      ? 'secondary'
-                      : 'primary'
-                    : null,
+                  region?.kind === 'time'
+                    ? 'time'
+                    : region?.kind === 'price' && region.pane === 'main'
+                      ? region.secondary
+                        ? 'secondary'
+                        : 'primary'
+                      : null,
                 )
                 setMenuLoaded(live && chartBarCount(instance.id) > 0)
                 const price = live ? chartPriceAt(instance.id, event.clientY) : null
@@ -902,24 +907,29 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             </ContextMenu.Trigger>
             <ContextMenu.Portal>
               <ContextMenu.Positioner className="kc-menu-positioner">
-                <ContextMenu.Popup className="k-pop" aria-label={axisMenu ? '价格轴菜单' : '图表菜单'}>
+                <ContextMenu.Popup
+                  className="k-pop"
+                  aria-label={axisMenu === 'time' ? '时间轴菜单' : axisMenu ? '价格轴菜单' : '图表菜单'}
+                >
                   <MenuEntries
                     entries={
-                      axisMenu === 'primary'
-                        ? priceAxisEntries(ctx, chart())
-                        : axisMenu === 'secondary'
-                          ? secondaryAxisEntries(ctx)
-                          : (menuTrade.line ??
-                            contextEntries(ctx, {
-                              price: menuPrice,
-                              precision: chartPrecision(instance.id),
-                              loaded: menuLoaded,
-                              trade: menuTrade.orders,
-                              chart: chart() ?? null,
-                              copy: (text) => copyToClipboard(ctx, text),
-                              addAlert: (price) => addAlert(ctx, price),
-                              exportData: () => exportChartData(ctx),
-                            }))
+                      axisMenu === 'time'
+                        ? timeAxisEntries(ctx, chart())
+                        : axisMenu === 'primary'
+                          ? priceAxisEntries(ctx, chart())
+                          : axisMenu === 'secondary'
+                            ? secondaryAxisEntries(ctx)
+                            : (menuTrade.line ??
+                              contextEntries(ctx, {
+                                price: menuPrice,
+                                precision: chartPrecision(instance.id),
+                                loaded: menuLoaded,
+                                trade: menuTrade.orders,
+                                chart: chart() ?? null,
+                                copy: (text) => copyToClipboard(ctx, text),
+                                addAlert: (price) => addAlert(ctx, price),
+                                exportData: () => exportChartData(ctx),
+                              }))
                     }
                   />
                 </ContextMenu.Popup>

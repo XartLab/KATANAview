@@ -214,7 +214,7 @@ test('只按主图缩放：共用主价格轴的比较品种不再把价格范�
   await expect.poll(async () => (await geometry(page)).span).toBeGreaterThan(alone * 5)
 })
 
-test('价格轴上右键弹价格轴的菜单；别处右键还是图表菜单', async ({ page }) => {
+test('价格轴上右键弹价格轴的菜单；绘图区里右键还是图表菜单，时间轴上是时间轴菜单', async ({ page }) => {
   await openChart(page)
   const box = await plot(page)
   const axisX = box.left + box.width - 30
@@ -274,14 +274,15 @@ test('价格轴上右键弹价格轴的菜单；别处右键还是图表菜单',
   await expect(entry(page, '移到右边').first()).toBeVisible()
   await page.keyboard.press('Escape')
 
-  // 绘图区里、时间轴上右键：图表菜单，没有价格轴菜单。
+  // 绘图区里右键：图表菜单，没有价格轴菜单；时间轴上右键是时间轴自己的菜单（#294），也不是价格轴菜单。
   const after = await plot(page)
   await page.mouse.click(after.left + after.axisLeft + 150, box.top + 120, { button: 'right' })
   await expect(chartMenu(page)).toBeVisible()
   await expect(priceMenu(page)).toHaveCount(0)
   await page.keyboard.press('Escape')
   await page.mouse.click(after.left + after.axisLeft + 150, box.top + box.height - 8, { button: 'right' })
-  await expect(chartMenu(page)).toBeVisible()
+  await expect(page.getByRole('menu', { name: '时间轴菜单' })).toBeVisible()
+  await expect(chartMenu(page)).toHaveCount(0)
   await expect(priceMenu(page)).toHaveCount(0)
 })
 

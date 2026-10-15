@@ -412,6 +412,15 @@ export const SCALES = [
   ['percent', '百分比'],
   ['indexed', '以 100 为基准'],
 ] as const
+/**
+ * 时区清单（设置 › 时间轴的「时区」下拉与时间轴右键菜单的「时区」子菜单共用一份）。顺序照 TradingView：世界统一时间在最前
+ * （#294 那条实测评论，2026-10-15）。交易所与城市（#193）加在这里，设置页和菜单一起有。放在 shared 不放 spec：菜单在 spec 的依赖链下面，
+ * 从 spec 引入会成环。
+ */
+export const TIME_ZONES = [
+  ['utc', 'UTC'],
+  ['local', '本地'],
+] as const satisfies readonly (readonly [string, string])[]
 export const CURSORS = [
   ['crosshair', '十字线'],
   ['dot', '圆点'],

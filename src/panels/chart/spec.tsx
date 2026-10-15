@@ -58,6 +58,7 @@ import {
   set,
   timeframeLabel,
   TIMEFRAMES,
+  TIME_ZONES,
   toggle,
 } from './shared'
 import { CustomIntervalDialog } from './CustomIntervalDialog'
@@ -410,10 +411,7 @@ const fields: FieldSpec[] = [
     tab: 'timeAxis',
     type: 'enum',
     default: 'local',
-    options: [
-      ['local', '本地'],
-      ['utc', 'UTC'],
-    ],
+    options: TIME_ZONES,
   },
   {
     key: 'sessionBreaks',
