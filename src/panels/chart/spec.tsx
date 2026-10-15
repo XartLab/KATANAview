@@ -379,16 +379,7 @@ const fields: FieldSpec[] = [
   { key: 'linkPriceAxis', label: '链接价格轴', tab: 'priceAxis', type: 'bool', default: false },
   // 商品代码（最新价的名称、标签、横线）、现价线的颜色与线型（字段与映射在 style-appearance.ts）。
   ...lastPriceFields,
-  {
-    key: 'axisPrevClose',
-    label: '昨收',
-    tab: 'priceAxis',
-    type: 'enum',
-    default: 'off',
-    options: AXIS_LABEL,
-    tip: '昨天最后一根的收盘价：横线和价格轴上的标签各自能开。昨天按 UTC 0 点切（交易所日历 #193 之后再改）；3 日以上的周期没有昨天',
-  },
-  // 昨收的颜色（字段在 style-appearance.ts）。
+  // 前一天收盘的标签、横线与颜色（字段在 style-appearance.ts）。
   ...prevCloseFields,
   { key: 'axisHighLow', label: '最高 / 最低', tab: 'priceAxis', type: 'enum', default: 'off', options: AXIS_LABEL },
   {

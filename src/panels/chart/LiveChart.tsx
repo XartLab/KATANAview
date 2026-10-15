@@ -52,7 +52,7 @@ import {
   type PriceGrid,
 } from './shared'
 import { studyLabel } from './studies'
-import { lastPriceShown, styleOptions, symbolLabelParts } from './style-appearance'
+import { lastPriceShown, prevCloseShown, styleOptions, symbolLabelParts } from './style-appearance'
 import { timeFormatOptions } from './time-axis'
 import type { ChartStatus } from './trade-feed'
 import { TradeOverlay } from './TradeOverlay'
@@ -173,7 +173,7 @@ export function chartOptions(
       ask: pick(settings.askColor, token('--ask', '#e85a12')),
       ...canvas.colors,
       ...style.colors,
-      // 时段分隔线：主题的蓝色压 50% 透明；昨收：留空用主题的次要文字色。
+      // 时段分隔线：主题的蓝色压 50% 透明；前一天收盘：留空用主题的次要文字色。
       sessionBreak: withOpacity(token('--signal-blue', '#4fa3ff'), 50),
       prevClose: colorOrNull(settings.prevCloseColor) ?? token('--ink-300', '#8f887a'),
     },
@@ -208,7 +208,7 @@ export function chartOptions(
       : ((['off', 'basic', 'advanced'] as const).find((mode) => mode === settings.maxima) ?? 'basic'),
     highLow: axisMode(settings.axisHighLow, 'off'),
     bidAsk: axisMode(settings.axisBidAsk, 'off'),
-    prevClose: axisMode(settings.axisPrevClose, 'off'),
+    prevClose: prevCloseShown(settings),
     sessionBreaks: settings.sessionBreaks === true,
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
     intervalMs: settings.barType === 'time' ? frameMs(String(settings.timeframe)) : null,

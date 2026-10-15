@@ -10,8 +10,8 @@ import { clamped, colorOrNull, LINE_STYLES } from './canvas-appearance'
 // 照 ATAS 的 Visual settings（对齐表 docs/parity/atas-x.md 第 2.89、2.95 行，2026-10-09 读自
 // https://help.atas.net/en/support/solutions/articles/72000602496-visual-settings-of-the-chart ；2026-10-10 这页没能重新打开，没有再核对）：
 // Line Chart 能改 Color；Current Price 能改 Color、Dash Style、Width、Extend Price Line。这里补了颜色和线型，线宽（现价线固定 1px）与延伸没做。
-// 最新价标签的数字（按价格轴 / 价格）、昨收的颜色，照 TradingView 价格轴设置里的 Symbol 一行和 Previous day close price（对齐表第 4.24、4.26 行；
-// 帮助页 2026-10-15 这次没读到这几项，选项名与默认值待核对）。
+// 最新价标签的数字、前一天收盘，照 TradingView 价格轴设置里的 Symbol 一行和 Previous day close price（对齐表第 4.24、4.26 行；
+// 帮助中心 Chart settings 页 2026-10-16 没能打开，选项名与形状以 2026-10-15 在 cn.tradingview.com 的实测为准，默认值待核对）。
 // 「商品代码」是 TradingView 坐标和线条页里的一个多选下拉，选项「名称 / 值 / 线形图」，触发器写已选项、一个都没选写「隐藏」
 // （2026-10-15 在 cn.tradingview.com 实测，#294 的评论；那次读到的「值, 线形图」是那个账户当前的值，不是出厂默认）：
 // 名称 = 价格轴上写品种名，值 = 价格轴上的最新价标签，线形图 = 最新价横线。名称与值都勾：品种名带在最新价标签上；只勾名称：最新价那一行画一块只写品种名的标签
@@ -22,10 +22,15 @@ import { clamped, colorOrNull, LINE_STYLES } from './canvas-appearance'
 
 const DEFAULT = { lineWidth: 2, lastPriceStyle: 'dashed', lastPriceFormat: 'scale' } as const
 
-/** 最新价标签上的数字：按价格轴（百分比、以 100 为基准的轴上写那个轴的值）或一律写价格。 */
+/**
+ * 最新价标签上的数字：下拉写「根据坐标值」或「价格和百分比值」，名字照 TradingView（2026-10-15 在 cn.tradingview.com 实测，#294 的评论）。
+ * 意思照 TradingView 博客「Percentage & Price Value is now displayed on the chart」（2018-10-10，2026-10-16 读自
+ * https://tradingview.com/blog/en/show-last-price-and-percentage-value-9239 ）：「价格和百分比值」在价格标签上同时写价格与百分比，
+ * 百分比是可见范围第一根收盘到现价的涨跌，不用把价格轴切成百分比；「根据坐标值」按价格轴写（百分比、以 100 为基准的轴上写那个轴的值）。
+ */
 export const LAST_PRICE_FORMATS = [
-  ['scale', '按价格轴'],
-  ['price', '价格'],
+  ['scale', '根据坐标值'],
+  ['priceAndPercent', '价格和百分比值'],
 ] as const satisfies readonly (readonly [ChartOptions['lastPrice']['format'], string])[]
 
 /** 商品代码（最新价）的三个部分：标签上的品种名、价格轴上的最新价标签、最新价横线。 */
@@ -116,19 +121,47 @@ export const lastPriceFields: FieldSpec[] = [
     type: 'enum',
     default: DEFAULT.lastPriceFormat,
     options: LAST_PRICE_FORMATS,
-    tip: '按价格轴：价格轴是百分比或以 100 为基准时，标签写那个轴上的值；价格：不管价格轴怎么切，标签都写价格',
+    tip: '根据坐标值：价格轴是百分比或以 100 为基准时，标签写那个轴上的值；价格和百分比值：标签上写价格，下面再写一行百分比（可见范围第一根收盘到现价的涨跌），不用把价格轴切成百分比',
   },
 ]
 
-/** 设置 › 价格轴，放在「昨收」的后面。 */
+/**
+ * 前一天收盘（TradingView 的 Previous day close price，设置里叫「前一天收盘」）的两个部分：价格轴上的标签（值）、横线（线形图）。
+ * 形状照 TradingView 的多选下拉「值 / 线形图」加颜色，一个都没选写「隐藏」（2026-10-15 在 cn.tradingview.com 实测，#294 的评论）。
+ */
+export const PREV_CLOSE_PARTS = [
+  ['value', '值'],
+  ['line', '线形图'],
+] as const satisfies readonly (readonly [string, string])[]
+export type PrevClosePart = (typeof PREV_CLOSE_PARTS)[number][0]
+
+/** 设置里「前一天收盘」勾了哪几部分，凑成引擎的 off / label / line / both。设置里没有、不是列表都当隐藏（默认就是隐藏，跟加这项之前一样）。 */
+export function prevCloseShown(settings: Record<string, unknown>): AxisLabelMode {
+  const chosen = Array.isArray(settings.prevClose) ? settings.prevClose : []
+  const value = chosen.includes('value')
+  const line = chosen.includes('line')
+  return value && line ? 'both' : value ? 'label' : line ? 'line' : 'off'
+}
+
+/** 设置 › 价格轴：前一天收盘（标签、横线各自开关）和它的颜色。 */
 export const prevCloseFields: FieldSpec[] = [
   {
+    key: 'prevClose',
+    label: '前一天收盘',
+    tab: 'priceAxis',
+    type: 'multi',
+    default: [],
+    options: PREV_CLOSE_PARTS,
+    dropdown: { empty: '隐藏' },
+    tip: '前一天最后一根的收盘价：值是价格轴上的标签（写「昨收」），线形图是横线，都不选就是隐藏。前一天按 UTC 0 点切（交易所日历 #193 之后再改）；3 日以上的周期没有',
+  },
+  {
     key: 'prevCloseColor',
-    label: '昨收颜色',
+    label: '前一天收盘颜色',
     tab: 'priceAxis',
     type: 'color',
     default: '',
-    tip: '昨收的线和价格轴标签的颜色；留空用主题的次要文字色。「昨天」按 UTC 0 点切，交易所日历（#193）之后再改',
+    tip: '前一天收盘的线和价格轴标签的颜色；留空用主题的次要文字色',
   },
 ]
 
