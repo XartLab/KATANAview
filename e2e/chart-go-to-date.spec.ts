@@ -14,6 +14,8 @@ async function openChart(page: Page, settings: Record<string, unknown> = {}, wid
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
     timeout: 20_000,
   })
+  // 数据到了不等于画过了：第一次画时价格轴量出宽度，绘图区变窄，可见范围的左端会挪一根。等画过再读。
+  await page.evaluate(() => window.panelHarness.settle())
 }
 
 type Seen = { crosshair: (number | null)[]; price: (number | null)[]; external: boolean[] }

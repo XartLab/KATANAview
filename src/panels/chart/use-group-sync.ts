@@ -20,6 +20,12 @@ function viewKey(chart: ChartApi): string {
   return range ? `${range.from.toFixed(3)}:${range.to.toFixed(3)}` : ''
 }
 
+/** 绘图区的宽：图宽扣掉左右价格轴（价格轴随标签变宽时，绘图区变窄、可见范围的一端跟着挪，这不是拖动）。 */
+function plotWidth(chart: ChartApi): number {
+  const main = chart.panes()[0]
+  return chart.element.clientWidth - (main ? main.left + main.right : 0)
+}
+
 export function useGroupSync(chart: ChartApi | null, ctx: PanelContext) {
   const host = usePanelHost()
   const id = ctx.instance.id
@@ -78,12 +84,13 @@ export function useGroupSync(chart: ChartApi | null, ctx: PanelContext) {
     if (!chart || !timeOn) return
     let seen = viewKey(chart)
     let count = chart.mainSeries().bars().length
-    let width = chart.element.clientWidth
+    let width = plotWidth(chart)
     const stopRange = chart.subscribeVisibleRange((event) => {
-      // 来了新柱、补了历史、改了图的大小引起的挪动不发：每张图自己会跟着最新一根走，发出去只会一次次拨偏。
-      const passive = event.count !== count || chart.element.clientWidth !== width
+      // 来了新柱、补了历史、绘图区变宽变窄（改了图的大小、价格轴随标签变宽）引起的挪动不发：每张图自己会跟着最新一根走，
+      // 发出去只会一次次拨偏，同组的图也会被摆成这张的时间窗。
+      const passive = event.count !== count || plotWidth(chart) !== width
       count = event.count
-      width = chart.element.clientWidth
+      width = plotWidth(chart)
       const now = viewKey(chart)
       const changed = now !== seen
       seen = now

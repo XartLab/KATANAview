@@ -874,7 +874,8 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  max-width: calc(100% - 16px);
+  /* 只占绘图区：左右各留一个间距，再扣掉两列价格轴（ChartBody 按引擎报的宽设 --legend-inset）；每行只占一行，写不下的值在行尾截掉。 */
+  max-width: calc(100% - 16px - var(--legend-inset, 0px));
   font: 400 11px/18px var(--font-sans);
   font-variant-numeric: tabular-nums;
   color: var(--ink-300);
@@ -883,10 +884,25 @@
 .kc-legend-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  column-gap: 8px;
   min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
   pointer-events: auto;
+}
+.kc-legend-row > * {
+  flex: none;
+}
+/* 随宽度收缩的是值那一段：写不下就在行尾截成省略号（后面的先没），品种、周期、指标名和悬停的按钮不让。
+   里面各项是行内的，才能整体截；项之间的间距用 margin，不用 flex 的 gap。 */
+.kc-legend-row > .kc-legend-vals {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-legend-vals > * + * {
+  margin-left: 8px;
 }
 .kc-legend-row.is-symbol b {
   color: var(--ink-100);

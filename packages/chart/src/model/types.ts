@@ -421,6 +421,11 @@ export type ChartOptions = {
   }
   /** 极值标注（照 OpenMarket 的 maximaMode，默认 basic）：basic 标可见范围的最高最低价，advanced 标波段高低点与涨跌幅。 */
   maxima: MaximaMode
+  /**
+   * 宿主盖在图上的图例占的矩形（相对图表左上角，CSS 像素，含左价格轴的宽；null 没有，默认）：图上的标注（极值）不压在它上面，
+   * 会挪到它的下面。图例是宿主的 DOM，引擎看不到，宿主量好告诉它（尺寸变了再告诉一次）。
+   */
+  legendBox: LegendBox | null
   /** 可见范围的最高 / 最低价在价格轴上的标签与横线（照 TradingView「高低价标签 / 线」，默认关）。 */
   highLow: AxisLabelMode
   /**
@@ -521,6 +526,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
     momentum: true,
   },
   maxima: 'basic',
+  legendBox: null,
   highLow: 'off',
   bidAsk: 'off',
   watermark: null,
@@ -535,6 +541,9 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   tpo: DEFAULT_TPO,
   orderFlow: DEFAULT_ORDER_FLOW,
 }
+
+/** 图表里的一个矩形：左上角与宽高（CSS 像素）。 */
+export type LegendBox = { left: number; top: number; width: number; height: number }
 
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? Partial<T[K]> : T[K] }
 
