@@ -332,13 +332,40 @@ export type ChartColors = {
   prevClose: string
 }
 
-/** 日期的写法：ymd 2026-10-15、dmy 15/10/2026、mdy 10/15/2026、cn 2026年10月15日、dMonY 15 Oct '26。 */
-export type DateFormat = 'ymd' | 'dmy' | 'mdy' | 'cn' | 'dMonY'
+/**
+ * 日期的写法，顺序和名单照 TradingView 的 Date format 下拉（#294 的 2026-10-15 实测评论）。
+ * 名字就是写法：q 季度、mon 月（9月）、d 日、yy 两位年、yyyy 四位年，数字格式用 mm / dd。例子都用 1997-09-29：
+ * `q-yy` Q3 '97、`q-yyyy` Q3 1997、`d-mon-yy` 29 9月 '97、`mon-yy` 9月 '97、`mon-d-yyyy` 9月 29, 1997、`mon-yyyy` 9月 1997、
+ * `mon-d` 9月 29、`d-mon` 29 9月、`yyyy-mm-dd` 1997-09-29、`yy-mm-dd` 97-09-29、`yy/mm/dd` 97/09/29、`yyyy/mm/dd` 1997/09/29、
+ * `dd-mm-yyyy` 29-09-1997、`dd-mm-yy` 29-09-97、`dd/mm/yy` 29/09/97、`dd/mm/yyyy` 29/09/1997、`mm/dd/yy` 09/29/97、
+ * `mm/dd/yyyy` 09/29/1997。星期不在里面，由 `TimeFormat.weekday` 管。
+ */
+export const DATE_FORMAT_IDS = [
+  'q-yy',
+  'q-yyyy',
+  'd-mon-yy',
+  'mon-yy',
+  'mon-d-yyyy',
+  'mon-yyyy',
+  'mon-d',
+  'd-mon',
+  'yyyy-mm-dd',
+  'yy-mm-dd',
+  'yy/mm/dd',
+  'yyyy/mm/dd',
+  'dd-mm-yyyy',
+  'dd-mm-yy',
+  'dd/mm/yy',
+  'dd/mm/yyyy',
+  'mm/dd/yy',
+  'mm/dd/yyyy',
+] as const
+export type DateFormat = (typeof DATE_FORMAT_IDS)[number]
 /** 小时制：24 小时（14:30）或 12 小时（2:30 PM）。 */
 export type HourFormat = '24' | '12'
 export type TimeFormat = { dateFormat: DateFormat; weekday: boolean; hours: HourFormat }
-/** 默认就是加这些选项之前图上的写法：2026-10-15 周四 14:30。 */
-export const DEFAULT_TIME_FORMAT: TimeFormat = { dateFormat: 'ymd', weekday: true, hours: '24' }
+/** 默认就是加这些选项之前图上的写法：周四 2026-10-15 14:30。 */
+export const DEFAULT_TIME_FORMAT: TimeFormat = { dateFormat: 'yyyy-mm-dd', weekday: true, hours: '24' }
 
 export type ChartOptions = {
   seriesType: SeriesType

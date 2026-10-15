@@ -7,7 +7,7 @@ import { chartSpec } from './spec'
 
 const values = (patch: Partial<LegendValues> = {}): LegendValues => ({
   bar: { time: 0, open: 100, high: 112.5, low: 98.25, close: 105.5, volume: 25_000 },
-  barTime: { date: '2026-10-06 周二', clock: '14:35' },
+  barTime: { date: '周二 2026-10-06', clock: '14:35' },
   previousClose: 100,
   dayClose: 102,
   precision: 2,
@@ -47,7 +47,7 @@ describe('数据窗口的画法', () => {
       '+5.50 (+5.50%)',
       '25.00K',
       '日期',
-      '2026-10-06 周二',
+      '周二 2026-10-06',
       '时间',
       '14:35',
     ])

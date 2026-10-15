@@ -575,7 +575,7 @@ describe('十字线层', () => {
     const { ctx, calls } = recorder()
     drawOverlay(ctx, frame(), { index: 1, y: 150 })
     const texts = calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
-    expect(texts).toContain('1970-01-01 周四 00:01')
+    expect(texts).toContain('周四 1970-01-01 00:01')
     expect(texts.some((text) => /^\d+\.\d{2}$/.test(String(text)))).toBe(true)
   })
 
@@ -589,7 +589,7 @@ describe('十字线层', () => {
     expect(lines(withPrice.calls)).toBeGreaterThan(2)
     expect(lines(verticalOnly.calls)).toBe(1)
     const texts = verticalOnly.calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
-    expect(texts).toContain('1970-01-01 周四 00:01')
+    expect(texts).toContain('周四 1970-01-01 00:01')
     expect(texts.some((text) => /^\d+\.\d{2}$/.test(text))).toBe(false)
   })
 
