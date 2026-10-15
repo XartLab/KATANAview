@@ -1,11 +1,22 @@
 # 在 au-5090 上跑 CI
 
-CI 默认跑在 GitHub 的 `ubuntu-latest` 上。仓库变量 `RUNS_ON` 设成 `["self-hosted","linux","katana"]`，三个 job（门禁、
-浏览器测试、Update screenshots）就改到 au-5090 的自托管 runner 上跑。来由见 [#259](https://github.com/XartLab/KatanaConsole/issues/259)：
+CI 默认跑在 GitHub 的 `ubuntu-latest` 上。设了仓库变量 `RUNS_ON` 与 `RUNS_ON_DOCKER`（见下面「两台 runner」），三个 job（门禁、
+浏览器测试、Update screenshots）就改到自托管 runner 上跑：要 Docker 的只去 au-5090，门禁哪台空闲去哪台。来由见 [#259](https://github.com/XartLab/KatanaConsole/issues/259)：
 Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮要 20～35 分钟。
 
 runner 装在 WSL2 里，不装在 Windows 上：浏览器测试要在 Playwright 官方镜像里跑（截图基线跟着它），GitHub 只有 Linux runner
 能跑容器里的 job。
+
+## 两台 runner：哪种 job 去哪台
+
+| job | 要不要 Docker | 读哪个仓库变量 | 派给谁 |
+|---|---|---|---|
+| 门禁（结构、文档、单测、类型、打包） | 不要，直接在机器上跑 | `RUNS_ON` = `["self-hosted","linux","katana"]` | 任何一台打了 `katana` 标签的 runner |
+| 浏览器测试、Update screenshots | 要，在 Playwright 官方镜像里跑（截图基线跟着它） | `RUNS_ON_DOCKER` = `["self-hosted","linux","katana","docker"]` | 只派给打了 `docker` 标签的 runner |
+
+- 不装 Docker 的机器（只帮着跑门禁）：标签只打 `katana`，要有 Node 22、pnpm（`pnpm/action-setup` 会装）、能连上 npm 源。
+- 装了 Docker 的机器（下面的 au-5090）：标签加一个 `docker`。在 Runners 页点进这台 runner，在 Labels 里加；或者重新注册时 `--labels katana,docker`。
+- `RUNS_ON_DOCKER` 不设，浏览器测试就跟门禁一样读 `RUNS_ON`；那时没有 Docker 的机器也可能被派到浏览器测试，起容器那一步就会挂。
 
 ## 装成什么样
 
@@ -14,7 +25,7 @@ runner 装在 WSL2 里，不装在 Windows 上：浏览器测试要在 Playwrigh
 | WSL 发行版 | `archlinux`（WSL2，默认发行版，`/etc/wsl.conf` 里开着 systemd） |
 | 跑 runner 的用户 | `runner`（uid 1000，在 `docker` 组里），不用 root |
 | runner 目录 | `/home/runner/actions-runner`，工作目录 `_work` |
-| runner | 名字 `au-5090`，标签 `self-hosted`、`Linux`、`X64`、`katana`；2026-10-14 装的是 2.338.0，之后它自己升级 |
+| runner | 名字 `au-5090`，标签 `self-hosted`、`Linux`、`X64`、`katana`、`docker`；2026-10-14 装的是 2.338.0，之后它自己升级 |
 | 服务 | systemd 的 `actions.runner.XartLab-KatanaConsole.au-5090.service`（`svc.sh` 生成，开机自启） |
 | Docker | archlinux 自带的 dockerd（pacman 的 `docker` 包），runner 连 `/run/docker-arch.sock` |
 | 常驻 | Windows 计划任务 `KatanaConsole-runner-wsl-keepalive` |
@@ -122,14 +133,14 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
    Start-ScheduledTask -TaskName KatanaConsole-runner-wsl-keepalive
    ```
 
-8. **切过去。** 仓库 Settings › Secrets and variables › Actions › Variables，新建变量 `RUNS_ON`，值
-   `["self-hosted","linux","katana"]`。删掉这个变量就回到 `ubuntu-latest`。
+8. **切过去。** 仓库 Settings › Secrets and variables › Actions › Variables，新建两个变量：`RUNS_ON`，值
+   `["self-hosted","linux","katana"]`；`RUNS_ON_DOCKER`，值 `["self-hosted","linux","katana","docker"]`。两个都删掉就回到 `ubuntu-latest`。
 
 装好后在 Runners 页面看到 au-5090 是 Idle，随便推一次 PR 看 CI 是否在它上面跑。
 
 ## 卸掉
 
-1. 删掉仓库变量 `RUNS_ON`，CI 回到 `ubuntu-latest`。
+1. 删掉仓库变量 `RUNS_ON` 和 `RUNS_ON_DOCKER`，CI 回到 `ubuntu-latest`。
 2. 停保活：`Unregister-ScheduledTask -TaskName KatanaConsole-runner-wsl-keepalive -Confirm:$false`。
 3. 停服务、注销 runner（注销用 remove token，同样不要打印）：
 

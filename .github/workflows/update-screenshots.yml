@@ -22,7 +22,8 @@ concurrency:
 jobs:
   update:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'update-screenshots'
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    # 在 Playwright 镜像（容器）里跑，只派给有 Docker 的 runner（见 ci.yml 顶上的说明）。
+    runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
     steps:
