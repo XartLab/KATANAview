@@ -43,6 +43,60 @@ async function openPair(
 
 const settle = (page: Page) => page.evaluate(() => window.panelHarness.settle())
 
+// 诊断（不合并）：两张图的十字线事件、价格范围、图例矩形、十字线层上最浓的行与列。
+async function record(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { diagEvents: unknown[] }
+    w.diagEvents = []
+    for (const id of ['harness', 'harness2'])
+      window.panelHarness.chart(id)!.subscribeCrosshair((event) => {
+        w.diagEvents.push([id, Math.round(performance.now()), event.bar?.time ?? null, event.price, event.external])
+        if (w.diagEvents.length > 30) w.diagEvents.shift()
+      })
+  })
+}
+const diag = (page: Page, extra: unknown) =>
+  page.evaluate((extra) => {
+    const out: Record<string, unknown> = { extra, now: Math.round(performance.now()) }
+    out.events = (window as unknown as { diagEvents?: unknown[] }).diagEvents
+    for (const id of ['harness', 'harness2']) {
+      const chart = window.panelHarness.chart(id)!
+      const canvas = chart.element.querySelectorAll('canvas')[1]
+      const rect = canvas.getBoundingClientRect()
+      const dpr = canvas.width / rect.width
+      const { data, width, height } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+      let bestRow = -1,
+        bestRowN = 0,
+        bestCol = -1,
+        bestColN = 0
+      for (let r = 0; r < height; r++) {
+        let n = 0
+        for (let c = 0; c < width; c++) if (data[(r * width + c) * 4 + 3] > 0) n++
+        if (n > bestRowN) [bestRow, bestRowN] = [r, n]
+      }
+      for (let c = 0; c < width; c++) {
+        let n = 0
+        for (let r = 0; r < height; r++) if (data[(r * width + c) * 4 + 3] > 0) n++
+        if (n > bestColN) [bestCol, bestColN] = [c, n]
+      }
+      const legend = document
+        .querySelector(`#${id === 'harness' ? 'pane' : 'pane2'} .kc-legend`)!
+        .getBoundingClientRect()
+      out[id] = {
+        rect: [rect.left, rect.top, rect.width, rect.height].map(Math.round),
+        dpr,
+        panes: chart.panes(),
+        range: chart.visiblePriceRange(),
+        logical: chart.visibleLogicalRange(),
+        row: [bestRow / dpr, bestRowN],
+        col: [bestCol / dpr, bestColN],
+        legend: [legend.left, legend.top, legend.right, legend.bottom].map(Math.round),
+        cursor: (canvas as HTMLElement).style.cursor,
+      }
+    }
+    return JSON.stringify(out)
+  }, extra)
+
 /**
  * 鼠标移到 id 那张图里从右数第 back 根的收盘价上；返回那根的开盘时间与收盘价。
  * 鼠标事件在页面的下一帧才被处理（负载高时晚几帧），所以先等这张图自己的十字线画出来（光标设成箭头的图不画，传 drawn = false），
@@ -65,7 +119,19 @@ async function hover(page: Page, id: string, back = 20, drawn = true) {
     [id, back] as const,
   )
   await page.mouse.move(at.x, at.y)
-  if (drawn) await expect.poll(async () => (await ink(page, id)).total).toBeGreaterThan(0)
+  if (drawn)
+    try {
+      await expect.poll(async () => (await ink(page, id)).total).toBeGreaterThan(0)
+    } catch {
+      const hit = await page.evaluate(
+        ([x, y]) => {
+          const el = document.elementFromPoint(x, y) as HTMLElement | null
+          return el ? `${el.tagName}.${el.className}` : null
+        },
+        [at.x, at.y] as const,
+      )
+      throw new Error(`hover ${id} 没画十字线 ${await diag(page, { id, at, hit })}`)
+    }
   else await page.waitForTimeout(300)
   await settle(page)
   return at
@@ -194,6 +260,7 @@ async function gesture(page: Page, id: string, wheel: { deltaX?: number; deltaY?
 test.describe('十字线', () => {
   test('悬停一张，另一张在包含那一刻的柱上画十字线，图例读数对得上，同品种连价格横线一起', async ({ page }) => {
     await openPair(page)
+    await record(page)
     // 没悬停时两张图的十字线层是空的。
     expect((await ink(page, B)).total).toBe(0)
 
@@ -211,9 +278,9 @@ test.describe('十字线', () => {
     const line = await ink(page, B, { x: peer.x, y: lineY })
     expect(line.vertical).toBeGreaterThan(line.plotHeight * 0.3)
     // 别的位置没有竖线（价格横线穿过的那几行不数）。
-    expect((await ink(page, B, { x: peer.x + 60, y: lineY })).vertical).toBe(0)
-    // 同品种：价格横线也在（整个绘图区宽，约一半的像素）。
-    expect(line.horizontal).toBeGreaterThan(line.plotWidth * 0.3)
+    const off = (await ink(page, B, { x: peer.x + 60, y: lineY })).vertical
+    if (off !== 0 || line.horizontal <= line.plotWidth * 0.3)
+      throw new Error(`横线不对 ${await diag(page, { hovered, peer, lineY, off, line })}`)
 
     // 光标离开：另一张的十字线收起，图例回到最新一根。
     await leave(page)
@@ -279,6 +346,7 @@ test.describe('十字线', () => {
 
   test('关掉开关不发也不收；打开又跟上；悬停中关掉，另一张的十字线收起', async ({ page }) => {
     await openPair(page, { sync: { crosshair: false, time: true } })
+    await record(page)
     // 关着：悬停第一张，第二张没有十字线（反过来也一样）。
     await hover(page, A)
     expect((await ink(page, B)).total).toBe(0)
