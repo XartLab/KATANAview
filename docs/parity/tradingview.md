@@ -14,12 +14,12 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 19 | 242 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 22 | 15 | 4 | 23 | 0 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 21 | 16 | 4 | 23 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 18 | 7 | 4 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 41 | 20 | 24 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 13 | 4 | 8 | 0 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **764** | **142** | **82** | **421** | **118** | **1** |
+| **合计** | **764** | **141** | **83** | **421** | **118** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -687,7 +687,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 23 | Scales and lines → Countdown to bar close | K线收盘倒计时 | 有 | 设置 › 来源「K 线倒计时」、价格轴「倒计时」；非时间柱写还差多少收柱 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 24 | Scales and lines → Symbol (last value label & line) | 品种现价标签/线（格式、显隐、颜色） | 有 | 设置 › 价格轴「商品代码」多选下拉「名称 / 值 / 线形图」（形状照 2026-10-15 在 cn.tradingview.com 的实测，#294 评论；一个都没选写「隐藏」，默认「值、线形图」，TradingView 的出厂默认待核对），来源「现价线」；「最新价颜色」「最新价线型」可改；名称：只勾名称时最新价那一行画一块只写品种名的标签，名称与值都勾时品种名带在最新价标签上（TradingView 两项都勾时是一块还是两块标签没有看到，待核对）；商品代码下面的下拉「最新价数字」叫「根据坐标值 / 价格和百分比值」（名字照实测）：根据坐标值跟价格轴走，价格和百分比值在价格下面再写一行百分比（可见范围第一根收盘到现价的涨跌，意思照 TradingView 2018-10-10 的博客「Percentage & Price Value is now displayed on the chart」，帮助中心那页 2026-10-16 没能打开；价格、百分比、倒计时三行的先后待核对） | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 25 | Scales and lines → High and low | 最高/最低价标签与线 | 有 | 设置 › 价格轴「高点和低点」多选下拉「值 / 线形图」加「高点和低点颜色」（形状照 2026-10-15 在 cn.tradingview.com 的实测，#294 评论：只看到「值」加一个颜色；「线形图」是保留现有的横线，TradingView 下拉里有没有这一项待核对）：一个都没选写「隐藏」（默认）；值是价格轴上带「最高」「最低」的标签，范围是可见范围；颜色留空最高用涨色、最低用跌色，给了两条都用它 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 26 | Scales and lines → Other values | 其他数值标签（格式、显隐、颜色） | 有 | 设置 › 价格轴「指标和财务数据」多选下拉「名称 / 值」（默认「值」，一个都没选写「隐藏」；形状照 2026-10-15 在 cn.tradingview.com 的实测，#294 评论，下拉里有哪几项没读到官方文字，「名称」待核对）：值是指标各条线最新一根的值，名称是指标短名（几条线的指标后面跟线名，如「MACD 柱」），名称与值都勾时名字写在值标签左边，只勾名称是一块只写名字的标签；财务数据（基本面）没有数据源，没有对应的标签；设置 › 价格轴「前一天收盘」多选下拉「值 / 线形图」（形状与名字照 2026-10-15 在 cn.tradingview.com 的实测，#294 评论；一个都没选写「隐藏」，默认隐藏，TradingView 的出厂默认待核对）+「前一天收盘颜色」：值是价格轴上写「昨收」的标签，线形图是虚线；前一天按 UTC 0:00 切（日线是上一根的收盘，三天以上的周期没有） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 26 | Scales and lines → Other values | 其他数值标签（格式、显隐、颜色） | 部分 | 设置 › 价格轴「指标和财务数据」多选下拉「名称 / 值」（默认「值」，一个都没选写「隐藏」；形状照 2026-10-15 在 cn.tradingview.com 的实测，#294 评论，下拉里有哪几项没读到官方文字，「名称」待核对）：值是指标各条线最新一根的值，名称是指标短名（几条线的指标后面跟线名，如「MACD 柱」），名称与值都勾时名字写在值标签左边，只勾名称是一块只写名字的标签；缺财务数据（基本面）的标签：等基本面数据源；设置 › 价格轴「前一天收盘」多选下拉「值 / 线形图」（形状与名字照 2026-10-15 在 cn.tradingview.com 的实测，#294 评论；一个都没选写「隐藏」，默认隐藏，TradingView 的出厂默认待核对）+「前一天收盘颜色」：值是价格轴上写「昨收」的标签，线形图是虚线；前一天按 UTC 0:00 切（日线是上一根的收盘，三天以上的周期没有） | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 27 | Scales and lines → Time scale: Day of week on labels | 时间轴显示星期 | 有 | 设置 › 时间轴「时间标签带星期」（默认开）：十字线与数据窗口的日期前面写星期（`周四 2026-10-15 14:30`）；帮助页 2026-10-15 读到 Time scale 可「display weekdays」；刻度本身不带，TradingView 刻度是否带待核对 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 28 | Scales and lines → Time scale: Date format / Time hours format | 日期与小时格式 | 部分 | 设置 › 时间轴「日期格式」18 种（季度、带月份名、数字各种年 / 月 / 日顺序，清单与顺序照 #294 里 2026-10-15 的实测；实测说共 20 种，列出的只有 18 种不同的写法，其余待核对，「9月 29, 1997」那条实测出现两次，只放一个）与「小时制」（24 小时、12 小时）；十字线、数据窗口按日期格式写，小时制还管坐标轴时分刻度；星期写在日期前面（`周一 1997-09-29 14:30`，同 TradingView，主会话 2026-10-15 实测）；季度和只有月份的格式不写几号，日内图十字线时刻照写（TradingView 的实际表现待核对）；默认是年-月-日，TradingView 的出厂默认待核对 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 29 | Scales and lines → Time scale: keep chart pinned left on interval change | 换周期时图表靠左（帮助中心原文 "pin chart to the left when changing intervals"） | 有 | 设置 › 时间轴「换周期时图表靠左」（默认关；帮助页 2026-10-15 读到这句话，默认值与行为细节待核对）：换周期后图左端仍是原来的时刻，保持缩放；新周期的最早一根晚于这个时刻时先往前补历史 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
