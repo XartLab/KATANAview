@@ -34,7 +34,6 @@ import { useIntervalInput } from './use-interval-input'
 import { zoneOf } from './go-to-date'
 import { orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { ToolIcon } from './ToolIcon'
-import { useLegendBox } from './legend-box'
 import { indicatorDef } from './indicators'
 import { parseSymbolRef, type Instrument } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
@@ -686,7 +685,6 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const onStatus = useCallback((next: ChartStatus) => setStatus(next), [])
   const onPanes = useCallback((next: readonly PaneInfo[]) => setPanes(next), [])
   const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
-  const legendBox = useLegendBox(legendRoot, panes[0]?.left ?? 0)
   const layers = instance.config.layers
   const hideIndicators = settings.hideIndicators === true
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
@@ -844,7 +842,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   replay={ready?.source.replay ?? false}
                   studies={studies}
                   compares={compares.feeds}
-                  legendBox={legendBox}
+                  legend={legendRoot}
+                  legendShift={panes[0]?.left ?? 0}
                   onLegend={onLegend}
                   onStatus={onStatus}
                   onCompareStatus={onCompareStatus}

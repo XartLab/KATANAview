@@ -17,7 +17,6 @@ import {
   type Datafeed,
   type DeepPartial,
   type FeedStatus,
-  type LegendBox,
   type PaneInfo,
   type SeriesApi,
   type SeriesType,
@@ -59,6 +58,7 @@ import type { ChartStatus } from './trade-feed'
 import { TradeOverlay } from './TradeOverlay'
 import { TradePlus } from './TradePlus'
 import { pinLeftEdge, rememberLeftEdge, takeLeftEdge } from './go-to'
+import { useLegendBox } from './legend-box'
 import { liveCharts } from './live-charts'
 import { HIT_PIXELS, hitsBar, hitsLastPriceLine } from './settings-hit'
 import { useGroupSync } from './use-group-sync'
@@ -283,7 +283,8 @@ export function LiveChart({
   replay,
   studies,
   compares,
-  legendBox,
+  legend,
+  legendShift,
   onLegend,
   onStatus,
   onCompareStatus,
@@ -297,8 +298,10 @@ export function LiveChart({
   replay: boolean
   studies: readonly StudySpec[]
   compares: readonly CompareFeed[]
-  /** 图例占的矩形：告诉引擎，图上的标注不压在它上面。 */
-  legendBox: LegendBox | null
+  /** 主图例的根节点：量它占的矩形告诉引擎，图上的标注不压在它上面（见 legend-box.ts）。 */
+  legend: HTMLElement | null
+  /** 左价格轴的宽：它挪动图例的位置，变了重量。 */
+  legendShift: number
   onLegend: (values: LegendValues | null) => void
   onStatus: (status: ChartStatus) => void
   /** 比较的品种各自的数据源状态（按比较图层的 id）。 */
@@ -327,9 +330,7 @@ export function LiveChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
-  useEffect(() => {
-    api?.applyOptions({ legendBox })
-  }, [api, legendBox])
+  useLegendBox(api, legend, legendShift)
 
   useEffect(() => {
     if (!api) return
