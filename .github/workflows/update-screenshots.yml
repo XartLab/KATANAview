@@ -25,7 +25,7 @@ jobs:
     # 在 Playwright 镜像（容器）里跑，只派给有 Docker 的 runner（见 ci.yml 顶上的说明）。
     runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
     env:
-      npm_config_registry: https://registry.npmmirror.com
+      pnpm_config_registry: https://registry.npmmirror.com
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
     steps:
