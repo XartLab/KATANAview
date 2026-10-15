@@ -6,9 +6,9 @@
 | 文件 | 参照 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|---|
 | [ATAS X 对齐表](atas-x.md) | ATAS X 8.0.15（模块、图表、指标逐个、绘图、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器） | 982 | 167 | 174 | 437 | 204 | 0 |
-| [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互） | 764 | 133 | 89 | 423 | 118 | 1 |
+| [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互） | 764 | 134 | 89 | 422 | 118 | 1 |
 | [OpenMarket 对齐表](openmarket.md) | OpenMarket（面板、图表、工作区、告警、交易、数据、方案、wrun 脚本、期权） | 314 | 52 | 76 | 131 | 55 | 0 |
-| **合计** | | **2060** | **352** | **339** | **991** | **377** | **1** |
+| **合计** | | **2060** | **353** | **339** | **990** | **377** | **1** |
 
 跟踪单：[#154](https://github.com/XartLab/KatanaConsole/issues/154)。
 
@@ -39,7 +39,7 @@
 | [#158](https://github.com/XartLab/KatanaConsole/issues/158) | 经典技术指标 | 351 | 207 | 140 | 4 | 往后，分批 |
 | [#159](https://github.com/XartLab/KatanaConsole/issues/159) | 订单流、盘口与热力类指标 | 63 | 54 | 9 | 0 | 第 4 |
 | [#160](https://github.com/XartLab/KatanaConsole/issues/160) | 联动、工作区与外壳 | 78 | 36 | 9 | 33 | 第 5 |
-| [#161](https://github.com/XartLab/KatanaConsole/issues/161) | 图表补齐（图型、价格轴、时间轴、设置、交互） | 135 | 47 | 63 | 25 | 第 5 |
+| [#161](https://github.com/XartLab/KatanaConsole/issues/161) | 图表补齐（图型、价格轴、时间轴、设置、交互） | 134 | 47 | 62 | 25 | 第 5 |
 | [#162](https://github.com/XartLab/KatanaConsole/issues/162) | 告警补齐 | 41 | 12 | 17 | 12 | 第 6 |
 | [#163](https://github.com/XartLab/KatanaConsole/issues/163) | 市场回放补齐 | 12 | 11 | 1 | 0 | 第 6 |
 | [#164](https://github.com/XartLab/KatanaConsole/issues/164) | 市场深度补齐 | 42 | 40 | 0 | 2 | 第 6 |

@@ -13,6 +13,11 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Change the interval from the chart legend.** The interval written after the symbol in the legend is now a button:
+  click it (or Tab to it and press Enter or Space) to open the same interval panel as the toolbar button, right under
+  the legend. Picking a row changes the legend and the toolbar button together, the panel keeps its stars and custom
+  intervals, and Esc closes it with focus back on the legend. It also works when the toolbar is hidden or the
+  interval button has moved into the ⋮ menu on a narrow panel.
 - **Line break, Kagi and Point & figure bars.** The interval panel has three new sections after Reversal, built
   like TradingView's price-only charts. Line break takes a number of lines (3 by default) and a time-bar length in
   minutes (5 by default): a new line is drawn only when a time bar's close breaks the highs or lows of the last
