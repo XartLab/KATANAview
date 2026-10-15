@@ -27,10 +27,11 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test
-      - run: pnpm typecheck
-      - run: pnpm build
+      # 每一步失败时把输出的最后 40 行写成注释（scripts/ci/annotate.sh），在 PR 的检查结果里就能看到挂在哪。
+      - run: bash scripts/ci/annotate.sh pnpm install --frozen-lockfile
+      - run: bash scripts/ci/annotate.sh pnpm test
+      - run: bash scripts/ci/annotate.sh pnpm typecheck
+      - run: bash scripts/ci/annotate.sh pnpm build
 
   browser:
     name: Browser tests (chart and panels)
