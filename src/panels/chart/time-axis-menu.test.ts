@@ -66,6 +66,13 @@ describe('时间轴右键菜单（#294）', () => {
     }
   })
 
+  it('时区子菜单与设置页的下拉是同一份清单（顺序也一样）', () => {
+    const field = chartSpec.fields.find((item) => item.key === 'timezone')
+    const zones = timeAxisEntries(setup().ctx, undefined).find((entry) => entry.type === 'submenu')
+    if (field?.type !== 'enum' || zones?.type !== 'submenu') throw new Error('缺时区')
+    expect(zones.entries.map(label)).toEqual(field.options.map(([, name]) => name))
+  })
+
   it('交易日间隔：勾着与 sessionBreaks 一致（默认没勾），点了翻转它', () => {
     const off = setup()
     const entry = find(timeAxisEntries(off.ctx, undefined), '交易日间隔')
