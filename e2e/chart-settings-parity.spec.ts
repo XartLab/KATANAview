@@ -367,7 +367,7 @@ test('chart-prev-close-line-and-label', async ({ page }) => {
 })
 
 test('chart-last-price-name-and-format', async ({ page }) => {
-  // 最新价标签：前面能加品种名；百分比坐标下，选「价格」标签仍写价格，选「按价格轴」写百分比。
+  // 最新价标签：能写品种名（带在标签上，或只写名字的一块）；百分比坐标下，选「价格」标签仍写价格，选「按价格轴」写百分比。
   await spyText(page)
   await openChart(page)
   const last = (await bars(page)).at(-1)!
@@ -375,18 +375,25 @@ test('chart-last-price-name-and-format', async ({ page }) => {
   const price = last.close.toFixed(digits)
   expect(await drawn(page, () => change(page, {}))).toContain(price)
   expect(await drawn(page, () => change(page, {}))).not.toContain('SIM1USDT.P')
-  // 商品代码里勾上「名称」：标签前面多一行品种名；名称跟着「值」的标签，值关了就没有标签可带。
+  // 商品代码里勾上「名称」：名称与值都勾，品种名带在最新价标签上；
   expect(await drawn(page, () => change(page, { symbolLabel: ['name', 'value', 'line'] }))).toEqual(
     expect.arrayContaining(['SIM1USDT.P', price]),
   )
-  const nameOnly = await drawn(
-    page,
-    () => change(page, { symbolLabel: ['name', 'line'] }),
-    undefined,
-    (texts) => texts.length > 0,
-  )
-  expect(nameOnly).not.toContain('SIM1USDT.P')
-  expect(nameOnly).not.toContain(price)
+  // 只勾名称（线形图开不开都一样）：最新价那一行画一块只写品种名的标签，价格不写；
+  for (const parts of [['name', 'line'], ['name']]) {
+    const nameOnly = await drawn(
+      page,
+      () => change(page, { symbolLabel: parts }),
+      undefined,
+      (texts) => texts.includes('SIM1USDT.P'),
+    )
+    expect(nameOnly).toContain('SIM1USDT.P')
+    expect(nameOnly).not.toContain(price)
+  }
+  // 「现价线」关了，整行都不画，名字也不画。
+  const hidden = await drawn(page, () => change(page, { symbolLabel: ['name'], priceLine: false }))
+  expect(hidden).not.toContain('SIM1USDT.P')
+  await change(page, { priceLine: true })
   await change(page, { symbolLabel: ['value', 'line'] })
   const percent = await drawn(page, () => change(page, { priceScale: 'percent' }))
   expect(percent).not.toContain(price)

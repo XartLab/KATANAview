@@ -190,6 +190,7 @@ export function placeValueLabels(
     }
   }
   if (pane.main && hasLabel(frame.options.lastPrice.label)) labels.push(lastPriceLabel(frame))
+  else if (pane.main && frame.options.lastPrice.name) labels.push(lastNameLabel(frame))
   const tops = placeLabels(labels, frame.layout.paneHeight)
   return labels.map((label, index) => ({ label, top: tops[index] }))
 }
@@ -218,6 +219,23 @@ export function placeSecondaryLabels(frame: Frame, main: PaneView): PlacedLabel[
   }
   const tops = placeLabels(labels, main.height)
   return labels.map((label, index) => ({ label, top: tops[index] }))
+}
+
+/**
+ * 现价标签关着、但给了名字（`lastPrice.name`）时，现价那一行只画一块写名字的标签：颜色、位置跟现价标签一样（压在现价的 y 上），没有价格，也没有倒计时。
+ * 照 TradingView 商品代码里单选「名称」的样子（2026-10-15 在 cn.tradingview.com 的设置里看到「名称」是商品代码下拉里单独的一项；
+ * 名称与值都勾时画成一块还是两块标签没有看到，待核对：这里是名字作现价标签的标题，见 lastPriceLabel）。
+ */
+function lastNameLabel(frame: Frame): AxisLabel {
+  const shown = frame.bars[frame.bars.length - 1]
+  const background = lastColor(frame)
+  return {
+    y: frame.price.yOf(shown.close),
+    lines: [frame.options.lastPrice.name!],
+    background,
+    color: readableOn(background),
+    fade: frame.labelFade,
+  }
 }
 
 function lastPriceLabel(frame: Frame): AxisLabel {

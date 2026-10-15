@@ -121,7 +121,7 @@ const axisMode = (value: unknown, fallback: AxisLabelMode): AxisLabelMode =>
 
 /**
  * 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。title 是品种水印要写的字（品种与周期），
- * name 是最新价标签前面的品种名（品种代码；设置 › 商品代码勾了「名称」才用）。
+ * name 是价格轴上最新价那一行写的品种名（品种代码；设置 › 商品代码勾了「名称」才用；标签关着时图表包画一块只写名字的标签）。
  */
 export function chartOptions(
   settings: Record<string, unknown>,
@@ -196,7 +196,8 @@ export function chartOptions(
       line: lastPrice.line,
       label: lastPrice.label,
       ...style.lastPrice,
-      name: symbolLabelParts(settings).name && name ? name : null,
+      // 「现价线」关了就整行不画，名字也不画。
+      name: settings.priceLine !== false && symbolLabelParts(settings).name && name ? name : null,
       // 时间柱写倒计时，非时间柱写还差多少收柱（#110，由 trade-feed 给第二行）。回放时时间柱不写倒计时：倒计时按墙上时间数，
       // 回放的 K 线不按墙上时间收（#132）；非时间柱的还差多少跟时钟无关，照写。
       countdown:

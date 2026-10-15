@@ -16,7 +16,9 @@ Nothing has been released yet. This entry describes what the application does to
 - **Symbol label is a multi-select, as in TradingView.** Chart settings › Price scale now has one "商品代码" dropdown
   with three ticks, Name, Value and Line, replacing the old "Last price" (off / label / line / both) and "Last price
   label with symbol name" settings. Value is the last-price label on the price axis, Line is the last-price line,
-  and Name puts the symbol on the label (it rides on the Value label, so it shows nothing when Value is off). The
+  and Name writes the symbol on the price axis: with Value ticked too it rides on the last-price label, with Name
+  alone the last-price row gets a label that carries only the symbol, in the colour and place of the last-price
+  label. The
   default is Value and Line, the same picture as before; with nothing ticked the dropdown reads "隐藏" and neither is
   drawn. The three ticks are also in the price axis right-click menu under Labels and Lines. Saved charts that used
   the two old settings go back to the default.

@@ -25,6 +25,7 @@ import { builtinPrimitives } from '../primitives/builtins'
 import type { ChartPrimitive } from '../primitives/primitive'
 import { tableRowsPrimitive } from '../primitives/table-rows'
 import {
+  hasLabel,
   lastPriceColor,
   tickCandidates,
   type Crosshair,
@@ -484,7 +485,9 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       const label = model.seriesLabel(series)
       if (label?.axis === 'primary') samples.push(label.text)
     }
-    const { countdown, note } = model.options.lastPrice
+    const { countdown, note, name, label } = model.options.lastPrice
+    // 现价标签关着、只画名字的那一块（见 price-labels.ts 的 lastNameLabel）：轴也要放得下名字。
+    if (name && !hasLabel(label)) samples.push(name)
     if (countdown && note) {
       const sample = note.replace(/\d/g, '0')
       if (noteSample === null || ctx.measureText(sample).width > ctx.measureText(noteSample).width) noteSample = sample
