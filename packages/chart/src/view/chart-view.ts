@@ -80,6 +80,8 @@ export type ChartView = {
   animateReset(): void
   /** 重置视图（导航按钮、右键菜单、Alt+R）：复位间距与右侧留白，各格价格轴回自动缩放。 */
   resetView(): void
+  /** 只重置时间坐标（双击时间轴、时间轴右键菜单的「重置时间坐标」）：间距和右侧留白补间回默认，价格轴不动。 */
+  resetTimeScale(): void
   scrollToLatest(): void
   /** 这一帧画的最新一根（实时补间时是插值）。 */
   shownLast(): Bar | undefined
@@ -663,6 +665,11 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     invalidate()
   }
 
+  function resetTimeScale() {
+    animateReset()
+    invalidate()
+  }
+
   /** 按钮的显示与摆放：显示方式、指针在不在图上 / 在哪一格上、窗格的位置都可能让它变，所以这几处变了都调。 */
   function syncButtons() {
     const { navigation, pane } = model.options.buttons
@@ -901,6 +908,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     zoomBase,
     animateReset,
     resetView,
+    resetTimeScale,
     scrollToLatest,
     shownLast: () => shown[shown.length - 1],
     dataReset() {

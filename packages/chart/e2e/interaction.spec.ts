@@ -34,6 +34,26 @@ test('触控板捏合（带 Ctrl、没按 Ctrl 键）比同样增量的滚轮缩
   expect(held).toBeLessThan(pinched)
 })
 
+test('resetTimeScale：间距和右侧留白回默认，价格轴不跟着回自动', async ({ page }) => {
+  const fitted = span(await range(page))
+  await page.evaluate(() => {
+    const chart = window.harness.chart!
+    const range = chart.visiblePriceRange()!
+    chart.setVisiblePriceRange({ low: range.low, high: range.high - (range.high - range.low) / 4 })
+    chart.scrollBars(-30)
+  })
+  await page.waitForTimeout(600)
+  expect(await page.evaluate(() => window.harness.chart!.autoScale())).toBe(false)
+  await page.evaluate(() => window.harness.chart!.resetTimeScale())
+  await page.waitForTimeout(800)
+  // 缩放（zoom 3 之后）的间距回到默认，比放大着时看到的更多根；价格轴仍是手动。
+  expect(span(await range(page))).toBeGreaterThan(fitted)
+  expect(await page.evaluate(() => window.harness.chart!.autoScale())).toBe(false)
+  await page.evaluate(() => window.harness.chart!.resetView())
+  await page.waitForTimeout(400)
+  expect(await page.evaluate(() => window.harness.chart!.autoScale())).toBe(true)
+})
+
 test('触控板横滑：平移到更早的 K 线', async ({ page }) => {
   const before = await range(page)
   await wheel(page, { deltaX: -120 })

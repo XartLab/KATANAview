@@ -93,6 +93,8 @@ export type ChartApi = {
   zoom(factor: number): void
   scrollToRealtime(): void
   resetView(): void
+  /** 只重置时间坐标：间距和右侧留白复位，价格轴不动（双击时间轴就是它）。 */
+  resetTimeScale(): void
   fitContent(): void
   /** 主图价格轴开 / 关自动缩放；开的时候锁着价格与 K 线比例的，重新贴合一次再按新的比例锁上（锁不会被解开）。 */
   setAutoScale(on: boolean): void
