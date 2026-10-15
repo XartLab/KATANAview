@@ -1553,10 +1553,12 @@
   gap: 4px;
   color: var(--signal-green);
 }
-/* 指标背景（设置 › 状态栏）：图例行底下垫一层图表底色（透明度在行上内联），行收成内容那么宽，不拉满整个图例。 */
+/* 指标背景（设置 › 状态栏）：图例行底下垫一层图表底色（透明度在行上内联），行收成内容那么宽，不拉满整个图例；
+   左边外扩一个内边距，字还停在没有背景时的位置。 */
 .kc-legend-row.has-bg {
   align-self: flex-start;
-  max-width: 100%;
+  max-width: calc(100% + 6px);
+  margin-left: -6px;
   padding: 0 6px;
   border-radius: 4px;
 }
