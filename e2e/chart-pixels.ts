@@ -18,7 +18,8 @@ export async function openChart(page: Page, settings: Record<string, unknown> = 
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
     timeout: 20_000,
   })
-  await frames(page)
+  await page.evaluate(() => window.panelHarness.settle())
+  await steady(page)
 }
 
 export const frames = (page: Page) =>
@@ -29,6 +30,26 @@ export const frames = (page: Page) =>
 export async function change(page: Page, patch: Record<string, unknown>) {
   await page.evaluate((next) => window.panelHarness.settings(next as never), patch)
   await frames(page)
+  await steady(page)
+}
+
+/**
+ * 等画布稳下来：两层画布连续一段真实时间（4 次、每次隔 80 毫秒）没有变化，最多等 8 秒。
+ * 页面的帧由测试的假时钟驱动，起步或刚改过设置时图表的下一帧偶尔排在测试自己等的那几帧后面（见 harness 的 settle），
+ * 按帧数等会读到还没画完的画面；按真实时间等不受假时钟影响。比对用的基线（remember）与改动后读的数都从稳定的画面取。
+ */
+export async function steady(page: Page) {
+  const look = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLCanvasElement>('.kc-live-chart canvas')].map((c) => c.toDataURL()).join('|'),
+    )
+  let last = await look()
+  for (let same = 0, waited = 0; same < 4 && waited < 100; waited++) {
+    await page.waitForTimeout(80)
+    const now = await look()
+    same = now === last ? same + 1 : 0
+    last = now
+  }
 }
 
 export const options = (page: Page) => page.evaluate(() => window.panelHarness.chart()!.options())

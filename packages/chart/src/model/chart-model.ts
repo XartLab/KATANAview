@@ -463,13 +463,14 @@ export class ChartModel {
   }
 
   /** left：绘图区左边离图表左边多远（左价格轴的宽，视图量的）。 */
-  paneInfo(left: number): PaneInfo[] {
+  paneInfo(left: number, right: number): PaneInfo[] {
     const maximized = this.maximizedId()
     return this.panes.map((pane) => ({
       id: pane.id,
       top: pane.box.top,
       height: pane.box.height,
       left,
+      right,
       collapsed: pane.collapsed,
       maximized: pane.id === maximized,
     }))

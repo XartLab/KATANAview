@@ -145,7 +145,10 @@ export type PaneInfo = {
   id: string
   top: number
   height: number
+  /** 左价格轴的宽（没有左轴时 0）；宿主的图例据此让开价格轴。 */
   left: number
+  /** 右价格轴的宽（没有右轴时 0）。 */
+  right: number
   /** 这一格现在收成细条（自己折叠了，或别的格最大化了）。 */
   collapsed: boolean
   /** 这一格是最大化的那一格。 */

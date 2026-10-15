@@ -1,7 +1,7 @@
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
-import { useCallback, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import {
   attachDatafeed,
   studyDef,
@@ -437,7 +437,7 @@ function CompareRow({
           <VenueLogo venue={ref.venue} size={14} />
         </span>
       )}
-      {values}
+      {values && <LegendValues>{values}</LegendValues>}
       <LayerActions ctx={ctx} layer={layer} settings="设置" />
     </div>
   )
@@ -488,15 +488,40 @@ function LayerRow({
       <span title={indicatorDef(layer.ref)?.name}>
         {layerTitle(layer, { name: items.indicatorTitle, args: items.indicatorArgs })}
       </span>
-      {values}
+      {values && <LegendValues>{values}</LegendValues>}
       <LayerActions ctx={ctx} layer={layer} settings="指标设置" />
     </div>
   )
 }
 
 /**
+ * 图例一行里随宽度收缩的那一段（开高低收涨跌量、指标各线的值）：写不下就在行尾截成省略号，后面的先没。
+ * 照 TradingView：窄图上图例保持单行，「Wrap Text」才把它展开成多行（2026-10-14 读自其博客「The New Chart Legend Redesign」，
+ * 窄图上具体怎么截「待核对」）。鼠标悬停时，被截掉了就用浏览器的提示给出全文。
+ */
+function LegendValues({ children }: { children: ReactNode }) {
+  return (
+    <span
+      className="kc-legend-vals"
+      onMouseEnter={(event) => {
+        const box = event.currentTarget
+        box.title = box.scrollWidth > box.clientWidth ? (box.textContent ?? '') : ''
+      }}
+    >
+      {children}
+    </span>
+  )
+}
+
+/** 图例的位置与可用宽度：左边让开左价格轴，右边让开右价格轴（--legend-inset 是两列价格轴的宽，panel.css 里从最大宽度里扣）。 */
+const legendStyle = (left: number, right: number): CSSProperties => ({
+  ...(left ? { left: `calc(var(--space-2) + ${left}px)` } : {}),
+  ...(left + right ? ({ '--legend-inset': `${left + right}px` } as CSSProperties) : {}),
+})
+
+/**
  * 主图例照 OpenMarket：品种行（代码 · 周期 · OHLC · 涨跌 · 量）+ 比较的品种各一行 + 主图上的每个指标一行。没有数据一律「—」。
- * left：绘图区左边离图表左边多远（有左价格轴时图例跟着往右挪）。folded：主图被别的窗格最大化收成了细条，只留品种行。
+ * left、right：左右价格轴各占多宽（有左价格轴时图例跟着往右挪，右边不伸进价格轴，写不下的值在行尾截掉）。folded：主图被别的窗格最大化收成了细条，只留品种行。
  */
 function Legend({
   ctx,
@@ -504,16 +529,21 @@ function Legend({
   values,
   live,
   left,
+  right,
   folded,
   compares,
+  rootRef,
 }: {
   ctx: PanelContext
   instrument: Instrument | null
   values: LegendValues | null
   live: boolean
   left: number
+  right: number
   folded: boolean
   compares: { colors: ReadonlyMap<string, string>; notes: ReadonlyMap<string, string> }
+  /** 图例根节点：主体量它占的矩形告诉引擎（见 legend-box.ts）。 */
+  rootRef: (element: HTMLDivElement | null) => void
 }) {
   const { instance, settings } = ctx
   const bar = barReadout(values)
@@ -535,32 +565,34 @@ function Legend({
     { shown: items.dayChange, label: '日涨跌', change: bar.dayChange },
   ]
   return (
-    <div className="kc-legend" style={left ? { left: `calc(var(--space-2) + ${left}px)` } : undefined}>
+    <div className={`kc-legend${folded ? ' is-folded' : ''}`} ref={rootRef} style={legendStyle(left, right)}>
       <div className="kc-legend-row is-symbol">
         <LegendSymbol ctx={ctx} instrument={instrument} />
         <LegendInterval ctx={ctx} />
-        {items.ohlc &&
-          ohlc.map(([key, { value, text }]) => (
-            <span key={key} className="kc-legend-kv is-value">
-              <i>{key}</i>
-              {value === undefined ? text : rolling(value, text)}
-            </span>
-          ))}
-        {changes.map(
-          ({ shown, label, change }) =>
-            shown && (
-              <span key={label} className={`kc-legend-kv${change.tone === null ? '' : ` is-${change.tone}`}`}>
-                <i>{label}</i>
-                {change.value === null ? change.text : rolling(change.value, change.text)}
+        <LegendValues>
+          {items.ohlc &&
+            ohlc.map(([key, { value, text }]) => (
+              <span key={key} className="kc-legend-kv is-value">
+                <i>{key}</i>
+                {value === undefined ? text : rolling(value, text)}
               </span>
-            ),
-        )}
-        {items.volume && (
-          <span className="kc-legend-kv">
-            <i>量</i>
-            {bar.volume}
-          </span>
-        )}
+            ))}
+          {changes.map(
+            ({ shown, label, change }) =>
+              shown && (
+                <span key={label} className={`kc-legend-kv${change.tone === null ? '' : ` is-${change.tone}`}`}>
+                  <i>{label}</i>
+                  {change.value === null ? change.text : rolling(change.value, change.text)}
+                </span>
+              ),
+          )}
+          {items.volume && (
+            <span className="kc-legend-kv">
+              <i>量</i>
+              {bar.volume}
+            </span>
+          )}
+        </LegendValues>
       </div>
       {!folded && <ChartTradeBar ctx={ctx} />}
       {!folded &&
@@ -605,8 +637,8 @@ function PaneLegends({
       ownPane(layer) && (
         <div
           key={pane.id}
-          className="kc-legend is-pane"
-          style={{ top: pane.top + 4, ...(pane.left ? { left: `calc(var(--space-2) + ${pane.left}px)` } : {}) }}
+          className={`kc-legend is-pane${pane.collapsed ? ' is-folded' : ''}`}
+          style={{ top: pane.top + 4, ...legendStyle(pane.left, pane.right) }}
         >
           <LayerRow ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live />
         </div>
@@ -652,6 +684,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const onLegend = useCallback((values: LegendValues | null) => setLegend(values), [])
   const onStatus = useCallback((next: ChartStatus) => setStatus(next), [])
   const onPanes = useCallback((next: readonly PaneInfo[]) => setPanes(next), [])
+  const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
   const layers = instance.config.layers
   const hideIndicators = settings.hideIndicators === true
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
@@ -809,6 +842,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   replay={ready?.source.replay ?? false}
                   studies={studies}
                   compares={compares.feeds}
+                  legend={legendRoot}
+                  legendShift={panes[0]?.left ?? 0}
                   onLegend={onLegend}
                   onStatus={onStatus}
                   onCompareStatus={onCompareStatus}
@@ -821,6 +856,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 values={live ? legend : null}
                 live={live}
                 left={panes[0]?.left ?? 0}
+                right={panes[0]?.right ?? 0}
+                rootRef={setLegendRoot}
                 folded={panes[0]?.collapsed === true}
                 compares={compareInfo}
               />

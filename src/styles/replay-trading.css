@@ -235,7 +235,11 @@
   color: var(--ink-200);
   font: 500 11px/18px var(--font-mono);
 }
-.kc-trade-note {
+.kc-legend-row > .kc-trade-note {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-left: 4px;
   color: var(--signal-red);
   font: 400 11px/18px var(--font-sans);
