@@ -175,24 +175,59 @@ function lowerBound(sorted: Int32Array, value: number) {
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
-/** 一根柱的时间拆成两截：日期（日期 + 星期）和时刻（时:分，或带秒）；日线及以上没有时刻。 */
+/** 一根柱的时间拆成两截：日期（星期 + 日期）和时刻（时:分，或带秒）；日线及以上没有时刻。 */
 export type BarTimeParts = { date: string; clock: string | null }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-/** 日期按选的格式写（不带星期）。dMonY 的月份是英文缩写、年份两位（15 Oct '26）。 */
+/**
+ * 日期按选的格式写（不带星期；星期由十字线与数据窗口写在日期前面，照 TradingView，#294 主会话 2026-10-15 实测）。各格式的样子见 DateFormat。出处：#294 的实测评论（TradingView 日期格式下拉，2026-10-15 读取）。
+ * 取舍（TradingView 没实测的写法，待核对）：数字格式月日补零；带月份名的格式（9月）月、日都不补零；两位年补零（'05）；
+ * 季度、只有月份的格式不写几号，日内图和日线的十字线也照写，时刻不受影响。
+ */
 export function formatDate(year: number, month: number, day: number, format: DateFormat): string {
+  const yyyy = String(year)
+  const yy = pad(year % 100)
+  const mm = pad(month + 1)
+  const dd = pad(day)
+  const mon = `${month + 1}月`
+  const quarter = `Q${Math.floor(month / 3) + 1}`
   switch (format) {
-    case 'dmy':
-      return `${pad(day)}/${pad(month + 1)}/${year}`
-    case 'mdy':
-      return `${pad(month + 1)}/${pad(day)}/${year}`
-    case 'cn':
-      return `${year}年${month + 1}月${day}日`
-    case 'dMonY':
-      return `${day} ${MONTHS[month]} '${pad(year % 100)}`
+    case 'q-yy':
+      return `${quarter} '${yy}`
+    case 'q-yyyy':
+      return `${quarter} ${yyyy}`
+    case 'd-mon-yy':
+      return `${day} ${mon} '${yy}`
+    case 'mon-yy':
+      return `${mon} '${yy}`
+    case 'mon-d-yyyy':
+      return `${mon} ${day}, ${yyyy}`
+    case 'mon-yyyy':
+      return `${mon} ${yyyy}`
+    case 'mon-d':
+      return `${mon} ${day}`
+    case 'd-mon':
+      return `${day} ${mon}`
+    case 'yy-mm-dd':
+      return `${yy}-${mm}-${dd}`
+    case 'yy/mm/dd':
+      return `${yy}/${mm}/${dd}`
+    case 'yyyy/mm/dd':
+      return `${yyyy}/${mm}/${dd}`
+    case 'dd-mm-yyyy':
+      return `${dd}-${mm}-${yyyy}`
+    case 'dd-mm-yy':
+      return `${dd}-${mm}-${yy}`
+    case 'dd/mm/yy':
+      return `${dd}/${mm}/${yy}`
+    case 'dd/mm/yyyy':
+      return `${dd}/${mm}/${yyyy}`
+    case 'mm/dd/yy':
+      return `${mm}/${dd}/${yy}`
+    case 'mm/dd/yyyy':
+      return `${mm}/${dd}/${yyyy}`
+    case 'yyyy-mm-dd':
     default:
-      return `${year}-${pad(month + 1)}-${pad(day)}`
+      return `${yyyy}-${mm}-${dd}`
   }
 }
 
@@ -205,14 +240,14 @@ function crosshairTimeParts(
 ): BarTimeParts {
   const p = parts(time, zone)
   const day = formatDate(p.year, p.month, p.day, format.dateFormat)
-  const date = format.weekday ? `${day} ${WEEKDAYS[p.weekday]}` : day
+  const date = format.weekday ? `${WEEKDAYS[p.weekday]} ${day}` : day
   if (daily) return { date, clock: null }
   return { date, clock: formatTimeOfDay(p.hour, p.minute, seconds ? p.second : null, format.hours) }
 }
 
 const joinParts = ({ date, clock }: BarTimeParts) => (clock === null ? date : `${date} ${clock}`)
 
-/** 十字线下的完整时间；daily = 日线及以上只写日期。format 省略时用默认写法（2026-10-15 周四 14:30）。 */
+/** 十字线下的完整时间；daily = 日线及以上只写日期。format 省略时用默认写法（周四 2026-10-15 14:30）。 */
 export function formatCrosshairTime(
   time: number,
   zone: TimeZoneMode,

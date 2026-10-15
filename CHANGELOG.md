@@ -18,6 +18,13 @@ Nothing has been released yet. This entry describes what the application does to
   a double-click on the time axis), Time zone with UTC and Local (the current one is ticked; exchange time zones come
   later), Session breaks as a tick item that shows or hides the day-boundary lines, and More settings… which opens the
   settings dialog on the Time axis page. Right-clicking inside the chart or on the price axis opens the same menus as before.
+- **Date format list matches TradingView.** Chart settings › Time scale › Date format now offers 18 formats in
+  TradingView's order, shown with 1997-09-29 as the example: quarter (Q3 '97, Q3 1997), month names (29 9月 '97,
+  9月 29, 1997, 9月 1997 and more) and the numeric year, month and day orders in two- and four-digit years. The
+  crosshair label and the data window follow the choice, and the weekday is written before the date
+  (Mon 1997-09-29 14:30, as in TradingView); the default stays 1997-09-29 style. Quarter and month-only
+  formats leave out the day, and intraday crosshairs still show the time. Saved charts that used one of the old five
+  formats fall back to the default.
 - **Change the interval from the chart legend.** The interval written after the symbol in the legend is now a button:
   click it (or Tab to it and press Enter or Space) to open the same interval panel as the toolbar button, right under
   the legend. Picking a row changes the legend and the toolbar button together, the panel keeps its stars and custom
