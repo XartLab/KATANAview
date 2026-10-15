@@ -67,6 +67,7 @@ import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor,
 import { barReadout, compareText, layerTitle, layerValues } from './readout'
 import { legendItems, legendTitle } from './status-line'
 import { studySpecs } from './studies'
+import { LegendInterval } from './LegendInterval'
 import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle } from './shared'
 import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
 import { chooseInterval, favoriteForDigit } from './timeframes'
@@ -537,7 +538,7 @@ function Legend({
     <div className="kc-legend" style={left ? { left: `calc(var(--space-2) + ${left}px)` } : undefined}>
       <div className="kc-legend-row is-symbol">
         <LegendSymbol ctx={ctx} instrument={instrument} />
-        <span>{timeframeLabel(ctx)}</span>
+        <LegendInterval ctx={ctx} />
         {items.ohlc &&
           ohlc.map(([key, { value, text }]) => (
             <span key={key} className="kc-legend-kv is-value">
@@ -678,6 +679,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   // 图表获得焦点时的快捷键（键在快捷键表里，src/hotkeys）：Alt+数字切收藏周期；Alt 组合照 TradingView / OpenMarket
   // （图型与足迹内容的键照 ATAS X，见 chart-keys.ts）；表里没有的单个字母键直接打字开品种搜索，数字或逗号开「改周期」小框。
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // 图例上的周期弹层挂在 body 下（portal），它里面的键会沿 React 树冒泡到这里：不当成图上的快捷键（字母不开品种搜索，Esc 不取消绘图工具）。
+    if (!event.currentTarget.contains(event.target as Node)) return
     if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable],[role="menu"]')) return
     // 小框开着、焦点还没落进输入框时到的键，接在框里的字后面（见 use-interval-input.ts）。
     if (typing.open) return typing.earlyKey(event)

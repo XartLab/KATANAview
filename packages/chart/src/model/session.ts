@@ -8,6 +8,14 @@ export const DAY_MS = 86_400_000
 /** 这一刻所在 UTC 日的 0 点。 */
 export const utcDayStart = (time: number): number => Math.floor(time / DAY_MS) * DAY_MS
 
+/**
+ * 开盘时间 start、周期 intervalMs 的时间柱什么时候收（不含）：日内周期的桶从每个 UTC 日 0 点起算，当天最后一根截到日末
+ * （7 分钟的最后一根是 23:55–24:00，次日 0 点重新起算）；一天以上的周期不截。月没有定长，不在这里。
+ * 跟市场包 resample.ts 的 bucketEnd 同一条规则（图表包不依赖市场包，所以各写一份，两个包互不依赖，由应用层的对拍测试 bar-end-parity.test.ts 守着）。
+ */
+export const barEndTime = (start: number, intervalMs: number): number =>
+  intervalMs >= DAY_MS ? start + intervalMs : Math.min(start + intervalMs, utcDayStart(start) + DAY_MS)
+
 /** 第一根开盘时间 ≥ time 的序号（都比 time 早时是 bars.length）。bars 按时间升序，非时间柱同一毫秒可以有几根。 */
 function firstAtOrAfter(bars: readonly Pick<Bar, 'time'>[], time: number): number {
   let low = 0

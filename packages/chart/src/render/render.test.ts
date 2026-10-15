@@ -147,6 +147,24 @@ describe('主层', () => {
     expect(texts).toContain('00:45')
   })
 
+  it('倒计时按这一根真正收柱的时间数：7 分钟周期当天最后一根（23:55）只剩 5 分钟，不是 7 分钟', () => {
+    const DAY = 86_400_000
+    const tail = [DAY - 19 * MIN, DAY - 12 * MIN, DAY - 5 * MIN].map((time, index) => ({ ...bars[index], time }))
+    const texts = (now: number) => {
+      const { ctx, calls } = recorder()
+      drawMain(ctx, { ...frame({ intervalMs: 7 * MIN }, now), bars: tail })
+      return calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
+    }
+    // 23:56：这一根 23:55 开、24:00 收，还剩 4 分钟（按周期算会是 6 分钟）。
+    expect(texts(DAY - 4 * MIN)).toContain('04:00')
+    expect(texts(DAY - 4 * MIN)).not.toContain('06:00')
+    // 不整除一天的周期，当天中间的一根照整根数。
+    const middle = [0, 7 * MIN, 14 * MIN].map((time, index) => ({ ...bars[index], time }))
+    const { ctx, calls } = recorder()
+    drawMain(ctx, { ...frame({ intervalMs: 7 * MIN }, 14 * MIN + 60_000), bars: middle })
+    expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('06:00')
+  })
+
   it('宿主给了第二行（非时间柱还差多少收柱）就写它，不写倒计时；没有周期时也写；倒计时关着时不写', () => {
     const text = (patch: Parameters<typeof frame>[0]) => {
       const { ctx, calls } = recorder()

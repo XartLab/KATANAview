@@ -28,6 +28,37 @@ const panel = (page: Page) => page.getByRole('dialog', { name: '时间框架' })
 const favorites = (page: Page) => page.getByRole('group', { name: '收藏的时间框架' })
 const section = (page: Page, name: string) => panel(page).getByRole('group', { name, exact: true })
 
+/** 添加自定义周期对话框里选类型（单位或非时间柱）。 */
+async function pickKind(page: Page, name: string) {
+  await page.getByRole('dialog', { name: '添加自定义周期' }).getByRole('combobox', { name: '类型' }).click()
+  await page.getByRole('option', { name, exact: true }).click()
+}
+
+/** 图上的柱：开盘时间。 */
+const barTimes = (page: Page) =>
+  page.evaluate(() =>
+    window.panelHarness
+      .chart()!
+      .mainSeries()
+      .bars()
+      .map((bar) => bar.time),
+  )
+
+/** 等图换成这个周期的柱：相邻两根的间隔（每天第一根之外）都是 step，且每根都从当日 UTC 0 点起按 step 对齐。 */
+async function expectBarsEvery(page: Page, step: number) {
+  await expect
+    .poll(async () => {
+      const times = await barTimes(page)
+      if (times.length < 10) return 'few'
+      const aligned = times.every((time) => (time - Math.floor(time / 86_400_000) * 86_400_000) % step === 0)
+      const gaps = times.slice(1).map((time, index) => time - times[index])
+      return aligned && gaps.every((gap) => gap <= step) && gaps.filter((gap) => gap === step).length > 5
+        ? 'ok'
+        : `step ${step}: ${gaps.slice(-4).join(',')} aligned=${aligned}`
+    })
+    .toBe('ok')
+}
+
 async function openPanelFor(page: Page) {
   await trigger(page).click()
   await expect(panel(page)).toBeVisible()
@@ -123,6 +154,7 @@ test('添加自定义周期：Tick 37 出现在 Tick 节里并能选中，删掉
   const dialog = page.getByRole('dialog', { name: '添加自定义周期' })
   await expect(dialog).toBeVisible()
   await expect(panel(page)).toBeHidden()
+  await pickKind(page, 'Tick')
   await dialog.getByRole('textbox', { name: '大小' }).fill('37')
   await dialog.getByRole('button', { name: '添加', exact: true }).click()
   await expect(dialog).toBeHidden()
@@ -163,6 +195,7 @@ test('添加自定义周期：不合法的、列表里已有的不能添加，�
   await openPanelFor(page)
   await panel(page).getByRole('button', { name: '添加自定义…' }).click()
   const dialog = page.getByRole('dialog', { name: '添加自定义周期' })
+  await pickKind(page, 'Tick')
   const add = dialog.getByRole('button', { name: '添加', exact: true })
   const size = dialog.getByRole('textbox', { name: '大小' })
   // 刚打开：默认是 Tick 500，预设里已经有，所以不能添加；但还没改数字，不报错，只提示。
@@ -184,6 +217,155 @@ test('添加自定义周期：不合法的、列表里已有的不能添加，�
   // 取消了就没有加。
   await openPanelFor(page)
   await expect(panel(page).getByRole('button', { name: 'Tick 37', exact: true })).toHaveCount(0)
+})
+
+test('预设的 45 秒：点一行，按钮写 S45，图上相邻两根相差 45 秒（从当日 0 点起按 45 秒对齐）', async ({ page }) => {
+  await openChart(page)
+  await openPanelFor(page)
+  await section(page, '秒').getByRole('button', { name: '45 秒', exact: true }).click()
+  await expect(trigger(page)).toHaveText(/^S45/)
+  await expectBarsEvery(page, 45_000)
+})
+
+test('预设的 3 小时：点一行，按钮写 H3，图换成 3 小时柱', async ({ page }) => {
+  await openChart(page)
+  await openPanelFor(page)
+  await section(page, '小时').getByRole('button', { name: '3 小时', exact: true }).click()
+  await expect(trigger(page)).toHaveText(/^H3/)
+  await expectBarsEvery(page, 3 * 3_600_000)
+})
+
+test('添加自定义周期：7 分钟出现在「分钟」一节并能选中，图按 7 分钟出柱，删掉后从面板消失、收藏也去掉', async ({
+  page,
+}) => {
+  await openChart(page)
+  await openPanelFor(page)
+  await expect(section(page, '分钟').getByRole('button', { name: '7 分钟', exact: true })).toHaveCount(0)
+  await panel(page).getByRole('button', { name: '添加自定义…' }).click()
+  const dialog = page.getByRole('dialog', { name: '添加自定义周期' })
+  // 类型下拉先列时间柱的单位，默认是分钟。
+  await expect(dialog.getByRole('combobox', { name: '类型' })).toHaveText('分钟')
+  await dialog.getByRole('textbox', { name: '数字' }).fill('7')
+  await expect(dialog.getByRole('status')).toHaveText('会加进「分钟」一节：7 分钟')
+  await dialog.getByRole('button', { name: '添加', exact: true }).click()
+  await expect(dialog).toBeHidden()
+
+  await openPanelFor(page)
+  const minutes = section(page, '分钟')
+  await expect(minutes.getByRole('button', { name: '7 分钟', exact: true })).toBeVisible()
+  await expect(minutes.getByRole('button', { name: '删除 7 分钟' })).toBeVisible()
+  // 预设行没有删除图标：只有这一个自定义。
+  await expect(panel(page).getByRole('button', { name: /^删除 / })).toHaveCount(1)
+  await minutes.getByRole('button', { name: '7 分钟', exact: true }).click()
+  await expect(trigger(page)).toHaveText(/^M7/)
+  expect(await settingsNow(page)).toMatchObject({ barType: 'time', timeframe: 'M7' })
+  await expectBarsEvery(page, 7 * 60_000)
+
+  // 收藏它：工具条上出现 M7；删掉自定义后收藏也去掉。先切走（选着的时候删，它还会留在面板里）。
+  await openPanelFor(page)
+  await minutes.getByRole('button', { name: '收藏 7 分钟' }).click()
+  await expect(favorites(page).getByRole('button', { name: 'M7' })).toBeVisible()
+  await minutes.getByRole('button', { name: '5 分钟', exact: true }).click()
+  await expect(trigger(page)).toHaveText(/^M5/)
+  await openPanelFor(page)
+  await minutes.getByRole('button', { name: '删除 7 分钟' }).click()
+  await expect(minutes.getByRole('button', { name: '7 分钟', exact: true })).toHaveCount(0)
+  await expect(panel(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(favorites(page).getByRole('button', { name: 'M7' })).toHaveCount(0)
+})
+
+test('添加自定义周期：3 小时（预设）已经有；5 日、2 周、5 月、7 秒各进自己的节，选中后图按它出柱', async ({ page }) => {
+  await openChart(page)
+  const add = async (unit: string, n: string) => {
+    await openPanelFor(page)
+    await panel(page).getByRole('button', { name: '添加自定义…' }).click()
+    const dialog = page.getByRole('dialog', { name: '添加自定义周期' })
+    await pickKind(page, unit)
+    await dialog.getByRole('textbox', { name: '数字' }).fill(n)
+    return dialog
+  }
+  const dialog = await add('小时', '3')
+  await expect(dialog.getByRole('status')).toHaveText('列表里已经有 3 小时')
+  await expect(dialog.getByRole('button', { name: '添加', exact: true })).toBeDisabled()
+  await dialog.getByRole('button', { name: '取消' }).click()
+
+  for (const [unit, n, name, group] of [
+    ['秒', '7', '7 秒', '秒'],
+    ['日', '5', '5 日', '日以上'],
+    ['周', '2', '2 周', '日以上'],
+    ['月', '5', '5 月', '日以上'],
+  ] as const) {
+    const form = await add(unit, n)
+    await expect(form.getByRole('status')).toHaveText(`会加进「${group}」一节：${name}`)
+    await form.getByRole('button', { name: '添加', exact: true }).click()
+    await expect(form).toBeHidden()
+    await openPanelFor(page)
+    await expect(section(page, group).getByRole('button', { name, exact: true })).toBeVisible()
+    await expect(section(page, group).getByRole('button', { name: `删除 ${name}` })).toBeVisible()
+    await page.keyboard.press('Escape')
+  }
+  await openPanelFor(page)
+  await section(page, '秒').getByRole('button', { name: '7 秒', exact: true }).click()
+  await expect(trigger(page)).toHaveText(/^S7/)
+  await expectBarsEvery(page, 7_000)
+  await openPanelFor(page)
+  await section(page, '日以上').getByRole('button', { name: '5 日', exact: true }).click()
+  await expect(trigger(page)).toHaveText(/^D5/)
+  await expectBarsEvery(page, 5 * 86_400_000)
+})
+
+test('添加自定义周期：等价写法并成同一个（60 分钟就是 1 小时），已经有的、超上限的、不是正整数的都不能加，写明原因', async ({
+  page,
+}) => {
+  await openChart(page)
+  await openPanelFor(page)
+  await panel(page).getByRole('button', { name: '添加自定义…' }).click()
+  const dialog = page.getByRole('dialog', { name: '添加自定义周期' })
+  const status = dialog.getByRole('status')
+  const add = dialog.getByRole('button', { name: '添加', exact: true })
+  const number = dialog.getByRole('textbox', { name: '数字' })
+  // 刚打开：默认 1 分钟，列表里有，但还没改数字，不报错只提示。
+  await expect(status).toHaveText('填一个数字，加进「对应」一节')
+  await expect(add).toBeDisabled()
+  // 60 分钟 = 1 小时，列表里已经有。
+  await number.fill('60')
+  await expect(status).toHaveText('列表里已经有 1 小时')
+  await expect(add).toBeDisabled()
+  // 1440 分钟 = 1 日。
+  await number.fill('1440')
+  await expect(status).toHaveText('列表里已经有 1 日')
+  // 超上限、小数、0。
+  await number.fill('1441')
+  await expect(status).toHaveText('分钟最多 1439，更长的换大一点的单位')
+  await expect(add).toBeDisabled()
+  await number.fill('7.5')
+  await expect(status).toHaveText('分钟要填正整数')
+  await number.fill('0')
+  await expect(add).toBeDisabled()
+  // 300 分钟并成 5 小时，加进「小时」一节；再加一次 300 分钟是重复。
+  await number.fill('300')
+  await expect(status).toHaveText('会加进「小时」一节：5 小时（300 分钟就是 5 小时）')
+  await expect(add).toBeEnabled()
+  await add.click()
+  await openPanelFor(page)
+  await expect(section(page, '小时').getByRole('button', { name: '5 小时', exact: true })).toBeVisible()
+  await expect(section(page, '分钟').getByRole('button', { name: /300 分钟/ })).toHaveCount(0)
+  await panel(page).getByRole('button', { name: '添加自定义…' }).click()
+  await number.fill('300')
+  await expect(status).toHaveText('列表里已经有 5 小时')
+  await expect(add).toBeDisabled()
+  // 别的单位的上限。
+  await dialog.getByRole('combobox', { name: '类型' }).click()
+  await page.getByRole('option', { name: '秒', exact: true }).click()
+  await number.fill('3541')
+  await expect(status).toHaveText('秒最多 59，更长的换大一点的单位')
+  await dialog.getByRole('combobox', { name: '类型' }).click()
+  await page.getByRole('option', { name: '周', exact: true }).click()
+  await number.fill('53')
+  await expect(status).toHaveText('周最多 52，更长的换大一点的单位')
+  await number.fill('52')
+  await expect(add).toBeEnabled()
 })
 
 test('折叠「分钟」节，关掉再打开仍是折叠的；再点展开', async ({ page }) => {
