@@ -11,6 +11,12 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **`studyLabels` and `colors.highLow`.** `studyLabels: { name, value }` decides what the price axis writes for an
+  indicator: `value` (on by default, as before) is each line's latest value, `name` is the indicator's short name,
+  to the left of the value when both are on and as a label of its own when only `name` is on (the axis widens to
+  fit it; an indicator with several lines adds the line's title, "MACD 柱"). With both off no indicator label is
+  drawn. `colors.highLow` colours the high and low lines and labels with one colour; `null` (default) keeps the up
+  colour for the high and the down colour for the low.
 - **`lastPrice.format: 'priceAndPercent'`.** The last-price label can now write the price and, on a second line, the
   change from the first visible bar's close to the last price (`PriceScale.percentFromBase`), whatever the price
   axis mode; the axis widens to fit it. It replaces the old `'price'` value (always the price), so `format` is now

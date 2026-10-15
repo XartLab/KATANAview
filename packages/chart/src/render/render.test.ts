@@ -8,7 +8,7 @@ import { lastPriceColor, panesOf, type Frame, type PaneView, type SeriesView } f
 import { drawMain } from './main-layer'
 import { drawOverlay } from './overlay-layer'
 import { tickHidden } from './axes'
-import { PILL, placeLabels } from './price-labels'
+import { PILL, placeLabels, studyLabelName } from './price-labels'
 import type { StudyOutput } from '../studies/types'
 import { TimeScale } from '../model/time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial } from '../model/types'
@@ -532,6 +532,18 @@ describe('极值与最高最低价', () => {
     expect(texts(hidden.calls)).not.toContain('最高')
     expect(dashes(shown.calls)).toBe(dashes(hidden.calls) + 2)
   })
+
+  it('价格轴「最高 / 最低」的颜色：没给时最高涨色、最低跌色，给了两条都用它', () => {
+    const fills = (colors?: Partial<ChartOptions['colors']>) => {
+      const { ctx, calls } = recorder()
+      const base = frame({ highLow: 'label' })
+      drawMain(ctx, { ...base, options: { ...base.options, colors: { ...base.options.colors, ...colors } } })
+      return calls.filter((call) => call.op === 'fill').map((call) => call.fill)
+    }
+    expect(fills()).toEqual(expect.arrayContaining([DEFAULT_OPTIONS.colors.up, DEFAULT_OPTIONS.colors.down]))
+    const custom = fills({ highLow: '#abcdef' })
+    expect(custom.filter((fill) => fill === '#abcdef')).toHaveLength(2)
+  })
 })
 
 describe('动效', () => {
@@ -737,7 +749,7 @@ describe('窗格', () => {
         format: (value) => formatValue(value, 2),
         main: false,
         collapsed: false,
-        studies: [{ id: 'rsi', output: rsi, visible: true }],
+        studies: [{ id: 'rsi', name: 'RSI', output: rsi, visible: true }],
       },
     ]
     base.price.setHeight(200)
@@ -751,6 +763,43 @@ describe('窗格', () => {
     expect(calls.some((call) => call.op === 'fillRect' && call.fill === 'violet')).toBe(true)
     expect(calls.some((call) => call.op === 'stroke' && call.stroke === '#9a6fe0')).toBe(true)
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('62.50')
+  })
+
+  it('指标标签：默认只写值；名称与值都开，名字作值标签的标题；只开名称是一块只写名字的标签；都关一块都没有', () => {
+    const labels = (studyLabels: { name: boolean; value: boolean }) => {
+      const { ctx, calls } = recorder()
+      const base = withPanes()
+      drawMain(ctx, { ...base, options: { ...base.options, studyLabels } })
+      return calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
+    }
+    const both = labels({ name: true, value: true })
+    expect(labels({ name: false, value: true })).toContain('62.50')
+    expect(labels({ name: false, value: true })).not.toContain('RSI')
+    expect(both).toEqual(expect.arrayContaining(['RSI', '62.50']))
+    const nameOnly = labels({ name: true, value: false })
+    expect(nameOnly).toContain('RSI')
+    expect(nameOnly).not.toContain('62.50')
+    const hidden = labels({ name: false, value: false })
+    expect(hidden).not.toContain('RSI')
+    expect(hidden).not.toContain('62.50')
+  })
+
+  it('一个指标有几条线时，名字后面跟这条线的名字（线名就是短名的不重复）', () => {
+    const output: StudyOutput = {
+      plots: [
+        { key: 'macd', title: 'DIF', kind: 'line', values: [1, 2], color: 'red' },
+        { key: 'hist', title: '柱', kind: 'histogram', values: [1, 3], color: 'green' },
+      ],
+      bands: [],
+      levels: [],
+      levelBands: [],
+    }
+    const study = { name: 'MACD', output }
+    expect(output.plots.map((plot) => studyLabelName(study, plot))).toEqual(['MACD DIF', 'MACD 柱'])
+    // 线名就是短名时不重复写。
+    const same: StudyOutput = { ...output, plots: [{ ...output.plots[0], title: 'MACD' }, output.plots[1]] }
+    expect(same.plots.map((plot) => studyLabelName({ name: 'MACD', output: same }, plot))).toEqual(['MACD', 'MACD 柱'])
+    expect(studyLabelName({ name: 'RSI', output: rsi }, rsi.plots[0])).toBe('RSI')
   })
 
   it('收成细条的副图不画内容：没有线、区间底色和价格轴上的值，分隔线还在；展开的格照画', () => {
@@ -792,7 +841,10 @@ describe('窗格', () => {
     }
     const scale = base.panes![1].price
     scale.autoFit(-5, 7, 0)
-    const panes = [base.panes![0], { ...base.panes![1], studies: [{ id: 'delta', output: delta, visible: true }] }]
+    const panes = [
+      base.panes![0],
+      { ...base.panes![1], studies: [{ id: 'delta', name: 'Delta', output: delta, visible: true }] },
+    ]
     const { ctx, calls } = recorder()
     drawMain(ctx, { ...base, panes })
     const bodies = calls.filter((call) => call.op === 'roundRect' || call.op === 'rect').length
@@ -811,7 +863,7 @@ describe('窗格', () => {
       ...rsi,
       marks: { dots: [{ index: 1, price: 105, color: 'dot', size: 8 }], barColors: [null, 'paint', null] },
     }
-    const panes = [base.panes![0], { ...base.panes![1], studies: [{ id: 'rsi', output, visible: true }] }]
+    const panes = [base.panes![0], { ...base.panes![1], studies: [{ id: 'rsi', name: 'RSI', output, visible: true }] }]
     const shown = recorder()
     drawMain(shown.ctx, { ...base, panes })
     expect(shown.calls.some((call) => call.op === 'fill' && call.fill === 'dot')).toBe(true)
@@ -819,7 +871,7 @@ describe('窗格', () => {
     const hidden = recorder()
     drawMain(hidden.ctx, {
       ...base,
-      panes: [base.panes![0], { ...panes[1], studies: [{ id: 'rsi', output, visible: false }] }],
+      panes: [base.panes![0], { ...panes[1], studies: [{ id: 'rsi', name: 'RSI', output, visible: false }] }],
     })
     expect(hidden.calls.some((call) => call.fill === 'dot' || call.fill === 'paint')).toBe(false)
   })

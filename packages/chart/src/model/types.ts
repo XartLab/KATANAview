@@ -330,6 +330,8 @@ export type ChartColors = {
   sessionBreak: string
   /** 昨收的横线与价格轴标签的颜色。 */
   prevClose: string
+  /** 可见范围最高 / 最低价的横线与价格轴标签的颜色（高低两条同一个色，照 TradingView 高点和低点的一个颜色）；null 最高用 `up`、最低用 `down`。 */
+  highLow: string | null
 }
 
 /**
@@ -433,6 +435,12 @@ export type ChartOptions = {
   /** 可见范围的最高 / 最低价在价格轴上的标签与横线（照 TradingView「高低价标签 / 线」，默认关）。 */
   highLow: AxisLabelMode
   /**
+   * 指标在价格轴上的最新值标签（照 TradingView 坐标和线条里的「指标和财务数据」，名称与值各自能开）：value 是各条线最新一根的值，
+   * name 是指标的短名（多条线的指标后面跟这条线的名字）：值也开着时写在值标签的左边、伸进图里，只开名称时是一块只写名字的标签，
+   * 价格轴按名字放宽。都关就一块指标标签都没有。默认只开值（就是以前的样子）。
+   */
+  studyLabels: { name: boolean; value: boolean }
+  /**
    * 买一、卖一的横线与价格轴标签（照 TradingView「Bid and Ask lines / labels」，线与标签各自能开，默认关）。价格由宿主经
    * chart.setBidAsk 给，没给（或那一侧没有）就不画，不拿现价顶。
    */
@@ -497,6 +505,7 @@ export const DEFAULT_COLORS: ChartColors = {
   watermark: 'rgba(237,230,214,0.1)',
   sessionBreak: 'rgba(79,163,255,0.5)',
   prevClose: '#8f887a',
+  highLow: null,
 }
 
 export const DEFAULT_OPTIONS: ChartOptions = {
@@ -532,6 +541,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   maxima: 'basic',
   legendBox: null,
   highLow: 'off',
+  studyLabels: { name: false, value: true },
   bidAsk: 'off',
   watermark: null,
   buttons: { navigation: 'hover', pane: 'hover' },
@@ -561,6 +571,7 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
     crosshair: { ...base.crosshair, ...patch.crosshair },
     volume: { ...base.volume, ...patch.volume },
     lastPrice: { ...base.lastPrice, ...patch.lastPrice },
+    studyLabels: { ...base.studyLabels, ...patch.studyLabels },
     timeFormat: { ...base.timeFormat, ...patch.timeFormat },
     buttons: { ...base.buttons, ...patch.buttons },
     footprint: { ...base.footprint, ...patch.footprint } as FootprintOptions,

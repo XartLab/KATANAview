@@ -36,7 +36,7 @@ import {
 } from '../render/frame'
 import { drawMain } from '../render/main-layer'
 import { drawOverlay } from '../render/overlay-layer'
-import { axisWidthFor, pillFont } from '../render/price-labels'
+import { axisWidthFor, pillFont, studyLabelName } from '../render/price-labels'
 import { emptyOutput, type StudyInputsEvent } from '../studies/types'
 import { paneCursor } from './cursors'
 import { attachInteraction } from './interaction'
@@ -326,6 +326,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       collapsed: pane.collapsed,
       studies: (pane.study ? [pane.study] : model.studies.filter((state) => state.def.overlay)).map((state) => ({
         id: state.spec.id,
+        name: state.def.short,
         output: state.output ?? emptyOutput(),
         visible: state.spec.visible !== false,
       })),
@@ -485,6 +486,14 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       const label = model.seriesLabel(series)
       if (label?.axis === 'primary') samples.push(label.text)
     }
+    // 指标只开名称（没开值）时，名字写在轴上的一块标签里：轴也要放得下。
+    const studyLabels = model.options.studyLabels
+    if (studyLabels.name && !studyLabels.value)
+      for (const pane of paneViews())
+        for (const study of pane.studies)
+          if (study.visible)
+            for (const plot of study.output.plots)
+              if (plot.values[plot.values.length - 1] != null) samples.push(studyLabelName(study, plot))
     const { countdown, note, name, label, format } = model.options.lastPrice
     // 「价格和百分比值」的百分比行也要放得下。
     if (format === 'priceAndPercent' && hasLabel(label)) samples.push(model.price.percentFromBase(last.close))
