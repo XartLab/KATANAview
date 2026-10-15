@@ -78,6 +78,8 @@ export const HOTKEYS = [
   { id: 'chart.zoomIn', name: '放大', category: 'chart', scope: 'chart', keys: ['Mod+ArrowUp'] },
   { id: 'chart.zoomOut', name: '缩小', category: 'chart', scope: 'chart', keys: ['Mod+ArrowDown'] },
   { id: 'chart.resetView', name: '重置图表视图', category: 'chart', scope: 'chart', keys: ['Alt+R'] },
+  // 重置时间坐标：照 TradingView 时间轴右键菜单里的 Reset time scale（Ctrl + Alt + Q；#294 那条实测评论，2026-10-15）。
+  { id: 'chart.resetTimeScale', name: '重置时间坐标', category: 'chart', scope: 'chart', keys: ['Mod+Alt+Q'] },
   { id: 'chart.goToDate', name: '转到日期', category: 'chart', scope: 'chart', keys: ['Alt+G'] },
   // 回放（照 TradingView 的 Bar Replay，2026-10-11 读自帮助中心 support/solutions/43000712747）：回放开着时才拦这两个键。
   { id: 'chart.replayPlay', name: '回放：播放 / 暂停', category: 'chart', scope: 'chart', keys: ['Shift+ArrowDown'] },

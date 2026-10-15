@@ -7,6 +7,7 @@ import { FIXED_TIME, SIM1, openPanel } from './support'
 // 按画布像素断言（线、标签的颜色在对的位置）。模拟盘口是时间的纯函数：固定时刻下的最优价从模拟市场算出来，对照图收到的价。
 // 模拟品种的买卖价差只有几个最小价位，在图上不到一个像素，两条线会叠成一条（后画的卖一盖住买一），分不出各自的颜色与位置：
 // 量线的位置、颜色时，等盘口的价到了以后，再往图里给一组拉开的价（买一低 100、卖一高 100）。
+// 像素一律轮询着断言：改了设置、给了价之后，设置经 React 的 effect 落到图上、图再画一帧，负载高时比固定的几帧晚。
 
 type Region = { x0: number; x1: number; y0: number; y1: number }
 
@@ -92,10 +93,10 @@ test('chart-bid-ask-default-off', async ({ page }) => {
   await frames(page)
   expect(await bidAsk(page)).toBeNull()
   await spread(page)
-  expect(await lineAt(page, color.bid, LOW)).toBe(0)
-  expect(await lineAt(page, color.ask, HIGH)).toBe(0)
-  expect(await labelAt(page, color.bid)).toBe(0)
-  expect(await labelAt(page, color.ask)).toBe(0)
+  await expect.poll(() => lineAt(page, color.bid, LOW)).toBe(0)
+  await expect.poll(() => lineAt(page, color.ask, HIGH)).toBe(0)
+  await expect.poll(() => labelAt(page, color.bid)).toBe(0)
+  await expect.poll(() => labelAt(page, color.ask)).toBe(0)
 })
 
 test('chart-bid-ask-lines-and-labels', async ({ page }) => {
@@ -106,17 +107,17 @@ test('chart-bid-ask-lines-and-labels', async ({ page }) => {
   expect(color.bid).toMatch(/^#[0-9a-f]{6}$/i)
   expect(ASK).toBeGreaterThan(BID)
   await expect.poll(() => bidAsk(page)).toEqual({ bid: BID, ask: ASK })
-  expect(await labelAt(page, color.bid)).toBeGreaterThan(100)
-  expect(await labelAt(page, color.ask)).toBeGreaterThan(100)
+  await expect.poll(() => labelAt(page, color.bid)).toBeGreaterThan(100)
+  await expect.poll(() => labelAt(page, color.ask)).toBeGreaterThan(100)
   await spread(page)
-  expect(await lineAt(page, color.bid, LOW)).toBeGreaterThan(20)
-  expect(await lineAt(page, color.ask, HIGH)).toBeGreaterThan(20)
+  await expect.poll(() => lineAt(page, color.bid, LOW)).toBeGreaterThan(20)
+  await expect.poll(() => lineAt(page, color.ask, HIGH)).toBeGreaterThan(20)
   for (const offset of [-8, 8]) {
-    expect(await lineAt(page, color.bid, LOW, offset)).toBe(0)
-    expect(await lineAt(page, color.ask, HIGH, offset)).toBe(0)
+    await expect.poll(() => lineAt(page, color.bid, LOW, offset)).toBe(0)
+    await expect.poll(() => lineAt(page, color.ask, HIGH, offset)).toBe(0)
   }
-  expect(await lineAt(page, color.bid, HIGH)).toBe(0)
-  expect(await lineAt(page, color.ask, LOW)).toBe(0)
+  await expect.poll(() => lineAt(page, color.bid, HIGH)).toBe(0)
+  await expect.poll(() => lineAt(page, color.ask, LOW)).toBe(0)
 })
 
 test('chart-bid-ask-toggle', async ({ page }) => {
@@ -126,18 +127,18 @@ test('chart-bid-ask-toggle', async ({ page }) => {
   await expect.poll(() => bidAsk(page)).toEqual({ bid: BID, ask: ASK })
   await spread(page)
   await change(page, { axisBidAsk: 'line' })
-  expect(await lineAt(page, color.bid, LOW)).toBeGreaterThan(20)
-  expect(await labelAt(page, color.bid)).toBe(0)
+  await expect.poll(() => lineAt(page, color.bid, LOW)).toBeGreaterThan(20)
+  await expect.poll(() => labelAt(page, color.bid)).toBe(0)
   await change(page, { axisBidAsk: 'label' })
-  expect(await lineAt(page, color.bid, LOW)).toBe(0)
-  expect(await labelAt(page, color.bid)).toBeGreaterThan(100)
+  await expect.poll(() => lineAt(page, color.bid, LOW)).toBe(0)
+  await expect.poll(() => labelAt(page, color.bid)).toBeGreaterThan(100)
   await change(page, { axisBidAsk: 'off' })
-  expect(await lineAt(page, color.bid, LOW)).toBe(0)
-  expect(await labelAt(page, color.bid)).toBe(0)
+  await expect.poll(() => lineAt(page, color.bid, LOW)).toBe(0)
+  await expect.poll(() => labelAt(page, color.bid)).toBe(0)
   await expect.poll(() => bidAsk(page)).toBeNull()
   await change(page, { axisBidAsk: 'both' })
   await expect.poll(() => bidAsk(page)).toEqual({ bid: BID, ask: ASK })
-  expect(await labelAt(page, color.bid)).toBeGreaterThan(100)
+  await expect.poll(() => labelAt(page, color.bid)).toBeGreaterThan(100)
 })
 
 test('chart-bid-ask-colors', async ({ page }) => {
@@ -146,15 +147,15 @@ test('chart-bid-ask-colors', async ({ page }) => {
   const color = await tokens(page)
   await expect.poll(() => bidAsk(page)).toEqual({ bid: BID, ask: ASK })
   await spread(page)
-  expect(await lineAt(page, '#00cc66', LOW)).toBeGreaterThan(20)
-  expect(await lineAt(page, '#cc00cc', HIGH)).toBeGreaterThan(20)
-  expect(await labelAt(page, '#00cc66')).toBeGreaterThan(100)
-  expect(await labelAt(page, '#cc00cc')).toBeGreaterThan(100)
-  expect(await lineAt(page, color.bid, LOW)).toBe(0)
-  expect(await lineAt(page, color.ask, HIGH)).toBe(0)
-  expect(await labelAt(page, color.bid)).toBe(0)
+  await expect.poll(() => lineAt(page, '#00cc66', LOW)).toBeGreaterThan(20)
+  await expect.poll(() => lineAt(page, '#cc00cc', HIGH)).toBeGreaterThan(20)
+  await expect.poll(() => labelAt(page, '#00cc66')).toBeGreaterThan(100)
+  await expect.poll(() => labelAt(page, '#cc00cc')).toBeGreaterThan(100)
+  await expect.poll(() => lineAt(page, color.bid, LOW)).toBe(0)
+  await expect.poll(() => lineAt(page, color.ask, HIGH)).toBe(0)
+  await expect.poll(() => labelAt(page, color.bid)).toBe(0)
   await change(page, { bidColor: '#ffaa00', askColor: '' })
-  expect(await lineAt(page, '#ffaa00', LOW)).toBeGreaterThan(20)
-  expect(await lineAt(page, '#00cc66', LOW)).toBe(0)
-  expect(await lineAt(page, color.ask, HIGH)).toBeGreaterThan(20)
+  await expect.poll(() => lineAt(page, '#ffaa00', LOW)).toBeGreaterThan(20)
+  await expect.poll(() => lineAt(page, '#00cc66', LOW)).toBe(0)
+  await expect.poll(() => lineAt(page, color.ask, HIGH)).toBeGreaterThan(20)
 })

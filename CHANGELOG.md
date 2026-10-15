@@ -28,6 +28,11 @@ Nothing has been released yet. This entry describes what the application does to
   the trading lock; **Indicator background** (off by default) puts a translucent layer of the chart background under
   each indicator line of the legend, with an opacity slider from 0 to 100% (50% by default). The "Change vs.
   yesterday's close" switch is now called "Last day change values", as in TradingView.
+- **Time axis context menu.** Right-clicking the time axis now opens its own menu, as in TradingView: Reset time scale
+  (Ctrl+Alt+Q, or ⌘⌥Q on a Mac; it resets the bar spacing and the right margin and leaves the price axis alone, like
+  a double-click on the time axis), Time zone with UTC and Local (the current one is ticked; exchange time zones come
+  later), Session breaks as a tick item that shows or hides the day-boundary lines, and More settings… which opens the
+  settings dialog on the Time axis page. Right-clicking inside the chart or on the price axis opens the same menus as before.
 - **Date format list matches TradingView.** Chart settings › Time scale › Date format now offers 18 formats in
   TradingView's order, shown with 1997-09-29 as the example: quarter (Q3 '97, Q3 1997), month names (29 9月 '97,
   9月 29, 1997, 9月 1997 and more) and the numeric year, month and day orders in two- and four-digit years. The

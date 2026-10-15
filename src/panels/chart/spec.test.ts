@@ -37,7 +37,7 @@ describe('图表设置里没有数据源给不了的入口', () => {
 
   it('时区只剩本地和 UTC', () => {
     const timezone = chartSpec.fields.find((field) => field.key === 'timezone')
-    expect(timezone?.type === 'enum' && timezone.options.map(([id]) => id)).toEqual(['local', 'utc'])
+    expect(timezone?.type === 'enum' && timezone.options.map(([id]) => id)).toEqual(['utc', 'local'])
   })
 
   it('旧存档里这些键被忽略，存成「交易所」的时区按默认（本地）读，别的设置照常生效', () => {
