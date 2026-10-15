@@ -1,5 +1,6 @@
 import { px, readableOn, scaleFont, withAlpha, type Ctx } from './canvas'
 import { formatCountdown } from '../model/format'
+import { barEndTime } from '../model/session'
 import { hasLabel, lastColor, type Frame, type PaneView } from './frame'
 import { onPane, primitiveScope } from './primitive-layer'
 
@@ -229,7 +230,7 @@ function lastPriceLabel(frame: Frame): AxisLabel {
   const interval = frame.options.intervalMs
   if (countdown && note) lines.push(note)
   else if (countdown && interval !== null) {
-    const left = last.time + interval - frame.now
+    const left = barEndTime(last.time, interval) - frame.now
     if (left > 0) lines.push(formatCountdown(left))
   }
   const background = lastColor(frame)
