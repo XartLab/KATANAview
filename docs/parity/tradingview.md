@@ -11,7 +11,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
-| 1. Chart types（图表类型） | 26 | 15 | 7 | 4 | 0 | 0 |
+| 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 19 | 242 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 20 | 17 | 4 | 23 | 0 |
@@ -19,7 +19,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 35 | 24 | 26 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 13 | 4 | 8 | 0 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **764** | **132** | **87** | **426** | **118** | **1** |
+| **合计** | **764** | **133** | **89** | **423** | **118** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -39,17 +39,17 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 12 | High-low | 高低柱（每根柱只画高到低的区间） | 有 | 图表 › 图表类型「高低」 | — | https://www.tradingview.com/support/solutions/43000677196-understanding-high-low-charts/ |
 | 13 | Heikin Ashi | 平均K线（平滑后的蜡烛） | 有 | 图表 › 图表类型「Heikin Ashi」（model/bars.ts heikinAshi） | — | https://www.tradingview.com/support/solutions/43000619436-understanding-heikin-ashi-charts/ |
 | 14 | Renko | 砖形图（Box size assignment method：ATR / Traditional / Percentage (LTP)；ATR length 默认 14；Percentage 默认 1%；Source：close / OHLC；Up/Down/Projection bars 颜色；有 Renko wicks） | 部分 | 图表 › 周期面板「Renko」一节（砖高 N 跳、带影线、从逐笔建）；缺 ATR / 百分比定砖、Source、Projection 柱 | [#161] | https://www.tradingview.com/support/solutions/43000502284-understanding-renko-charts/ |
-| 15 | Line break | 新价线（三线反转）（Number of lines（常用 3）；Up/Down/Projection bars 颜色） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000502273-introduction-to-line-break-charts/ |
-| 16 | Kagi | 卡吉图（Box size assignment method：ATR / Traditional / Percentage (LTP)；Reversal amount；ATR length 默认 14） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000502272-learn-to-use-kagi-charts/ |
-| 17 | Point & figure | 点数图（X/O）（Source（默认 Close）；Box size assignment method：ATR / Traditional / Percentage (LTP)；Reversal amount；One step back building） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000502276-learn-using-point-and-figure-charts/ |
+| 15 | Line break | 新价线（三线反转）（Number of lines（常用 3）；Up/Down/Projection bars 颜色） | 部分 | 图表 › 周期面板「Line break」一节：线数（默认 3）加每根时间柱的分钟数（取时间柱的收盘价；Line break 没有格子大小，逐笔上每动一跳就是一根线）；新线从上一根实体的边起；没收的那根时间柱画暂定线（涨跌色）；缺 Up/Down/Projection 柱各自的颜色；回放不支持（照 TradingView） | [#161] | https://www.tradingview.com/support/solutions/43000502273-introduction-to-line-break-charts/ |
+| 16 | Kagi | 卡吉图（Box size assignment method：ATR / Traditional / Percentage (LTP)；Reversal amount；ATR length 默认 14） | 部分 | 图表 › 周期面板「Kagi」一节：反转量（最小价位数，Traditional 方法）；从逐笔建（每一笔的成交价当收盘价）；阳线粗 3px 涨色、阴线细 1px 跌色，往上超过前一个肩变阳、往下跌破前一个腰变阴、从突破的价位起换（经典 Kagi 的规则；TradingView 页面没写粗细与颜色怎么定，待核对），换方向处接水平线；缺 ATR / 百分比（LTP）定线长、Up/Down/Projection 线各自的颜色；回放不支持 | [#161] | https://www.tradingview.com/support/solutions/43000502272-learn-to-use-kagi-charts/ |
+| 17 | Point & figure | 点数图（X/O）（Source（默认 Close）；Box size assignment method：ATR / Traditional / Percentage (LTP)；Reversal amount；One step back building） | 部分 | 图表 › 周期面板「P&F」一节：格子（最小价位数，Traditional 方法）加反转格数（默认 3）；从逐笔建（Source 取每一笔的成交价）；X 列涨色、O 列跌色，一格一个字母；缺 ATR / 百分比（LTP）定格子、Source 的 High/Low、One step back building、Up/Down/Projection 柱各自的颜色；回放不支持 | [#161] | https://www.tradingview.com/support/solutions/43000502276-learn-using-point-and-figure-charts/ |
 | 18 | Range | 等幅K线（Range bars）（每根柱的价格幅度（1 range = 1 tick）；Phantom bars 补无成交的价位；可选柱线或蜡烛样式；选 Range 周期时图表类型自动切到 Range） | 部分 | 图表 › 周期面板「Range」一节（高低差 N 跳，图型任选）；缺 Phantom bars | [#161] | https://www.tradingview.com/support/solutions/43000474007-understanding-range-charts/ |
 | 19 | Volume footprint | 成交量足迹图（Type：Buy and Sell / Delta / Total / Ladder；Row size：Auto（0.2×归一化 ATR）/ Manual（Ticks per row）；Display：Cluster / Profile；Value area、POC；Imbalance（Ratio 默认 300%、高亮、Stacked levels）；Show summary info：Info Box / Table（可选字段含 Delta、CVD、POC、OI 等）；背景渐变） | 部分 | 图表 › 图表类型「Footprint」+ Footprint 设置页：内容 / 显示方式（含 Ladder、Profile）/ 配色、自动或手动行高、价值区、POC、失衡；堆叠失衡另有指标；缺 Summary Info Box（集群统计表格可部分代替，无 OI 行） | [#161] | https://www.tradingview.com/support/solutions/43000726164-volume-footprint-charts-a-complete-guide/ |
 | 20 | Time price opportunity (TPO) | 市场轮廓（TPO）图（Periods、Block size（5m–4h）、Row size、Ticks per row、Value area 70%、Blocks/Letters、Split by blocks、多时段（All/Each/Pre/Market/Post/Custom，最多 5 段）、POC、Poor high/low、Single prints、VAH/VAL、TPO midpoint、Open/Close、Initial balance、右侧附成交量分布、Summary info 面板） | 部分 | 图表 › 图表类型「TPO」+ TPO 设置页：日/周/月、块长=周期、行高、价值区 %、字母/色块、Split、POC、初始平衡；缺多时段、Poor high/low、Single prints、VAH/VAL 线、中点、开收盘标记、右侧成交量分布、Summary | [#161] | https://www.tradingview.com/support/solutions/43000725590-time-price-opportunity-charts-explained/ |
 | 21 | Session volume profile (SVP) | 按时段的成交量分布图（作为图表类型；分组：Indicator-based charts） | 部分 | 作为指标有：指标库「按时段成交量分布」（volume-profile-tpo）；不是图表类型 | [#161] | https://www.tradingview.com/support/solutions/43000745275-session-volume-profile-charts-explained/ |
 | 22 | Spread charts | 价差/合成图（在品种搜索里写表达式，运算符 + − * /，一个表达式最多 10 个不同品种；实时与历史构造不同，可能重绘） | 没有 | 有入口：品种搜索认得「SPY/GLD」这类比值（market/query.ts ratio），但不出结果（instruments.ts 对比值返回空） | [#161] | https://www.tradingview.com/support/solutions/43000502298-spread-charts-explained/ |
 | 23 | Favorite chart types | 收藏图表类型（点星标后出现在顶部工具栏） | 有 | 图表类型菜单按 TV 分七组，每行有图标、键提示和星标；点亮的星在工具条上出现只有图标的按钮（悬停写名字，当前这个按下），后面一个只有 ▾ 的下拉；只收藏一个时就这一个按钮、点它开下拉；一个都没收藏时是当前图型的图标加 ▾；放不下时一起进 ⋮ | — | https://www.tradingview.com/support/solutions/43000662392/ |
-| 24 | Tick-interval restriction | 价格型图表不支持 tick 周期（Renko、Line break、Kagi、PnF 在 tick 周期上不可用） | 有 | 限制项：我们的 Renko、Tick 都是柱类型，二选一，不存在这个组合；Line break / Kagi / PnF 本来没有 | — | https://www.tradingview.com/support/solutions/43000711502-why-do-renko-line-break-kagi-and-pnf-chart-types-not-work-on-tick-based-intervals/ |
-| 25 | Advanced Charts vs Trading Platform chart types | 库版本差异（库：两个库都有 Bars、Candles、Hollow candles、Line、Line with markers、Step line、Area、HLC area、Baseline、Columns、High-low、Heikin Ashi；Renko、PnF、Line Break、Kagi 只有 Trading Platform 有；Range bars 两个库都不支持） | 部分 | 12 种基础类型全有；Renko、Range 作为非时间柱有；PnF、Line Break、Kagi 没有 | [#161] | https://tradingview.com/charting-library-docs/v28/getting_started/Key-Features |
+| 24 | Tick-interval restriction | 价格型图表不支持 tick 周期（Renko、Line break、Kagi、PnF 在 tick 周期上不可用） | 有 | 限制项：我们的 Renko、Line break、Kagi、PnF 和 Tick 都是柱类型，二选一，不存在这个组合（它们从逐笔或时间柱的收盘价建，不是 tick 周期上的图型） | — | https://www.tradingview.com/support/solutions/43000711502-why-do-renko-line-break-kagi-and-pnf-chart-types-not-work-on-tick-based-intervals/ |
+| 25 | Advanced Charts vs Trading Platform chart types | 库版本差异（库：两个库都有 Bars、Candles、Hollow candles、Line、Line with markers、Step line、Area、HLC area、Baseline、Columns、High-low、Heikin Ashi；Renko、PnF、Line Break、Kagi 只有 Trading Platform 有；Range bars 两个库都不支持） | 有 | 12 种基础类型全有；Renko、Range、Line break、Kagi、PnF 作为非时间柱有（各自缺的设置见 1.14–1.18） | — | https://tradingview.com/charting-library-docs/v28/getting_started/Key-Features |
 | 26 | Lightweight Charts series types | 开源轻量库的系列类型（库：Candles、Line、Bars、Area、Baseline、Histogram，再加插件自定义系列（示例有 Stacked area、Heatmap、HLC area）；没有内置指标） | 有 | 引擎 seriesType 覆盖这 6 种（Histogram 即「柱状」），可画层 primitives 相当于插件；addSeries 只支持线/面积/蜡烛/美国线 | — | https://www.tradingview.com/lightweight-charts/ |
 
 ## 2. Built-in indicators（内置指标、形态、策略）
@@ -878,7 +878,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 10 | Bar Replay: Continue / session memory | 续播（保存品种、周期、最后一根、回放状态；不保存图表类型和样式） | 有 | 退出（X）时会话存进工作区（随工作区存档），再按回放按钮时控制条有「继续」：品种、周期、回放时刻、速度回到当时（全部图表时每张参与的图的品种与周期也都回到当时），暂停着 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 11 | Bar Replay: current chart / All charts | 单图/全部图回放（多图按时间同步；大周期等小周期） | 有 | 控制条「单图 / 全部图表」：单图只有发起的图走；全部图表时各图同步，市场深度、磁带、热力图也跟着走 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 12 | Bar Replay: replay trading | 回放中交易（订单按实时数据执行（Paper Trading 与券商）） | 部分 | 「回放交易」面板与「下单面板」：开始前设初始资金、币种（品种的计价币，没有汇率换算）、佣金；市价、限价、止损、止损限价，数量默认 1（外汇 1000）；成交进台账的回放账户；面板五页（概览、绩效、交易分析、风险比率、交易列表），绩效和交易列表能导出；结束或跳回实时弹出结果，可删这次记录、在交易日志里打开；退出回放留着账户和挂单，下次继续。图上的订单线、持仓线、成交箭头、买卖条和「+」菜单见「图上交易」一行；各页放哪些指标、默认资金、滑点做法 TradingView 帮助中心没写：待核对 | [#172] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 13 | Bar Replay: unsupported chart types | 不支持的类型（Renko、Kagi、PnF、Range、Line break、Volume footprint、TPO、价差图、tick 周期） | 有 | 我们有的 Renko、Range、足迹、TPO 不能进回放，按钮置灰并写原因；Kagi、PnF、Line break、价差图、tick 周期我们没有 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 13 | Bar Replay: unsupported chart types | 不支持的类型（Renko、Kagi、PnF、Range、Line break、Volume footprint、TPO、价差图、tick 周期） | 有 | 我们有的 Renko、Range、Line break、Kagi、PnF、足迹、TPO 不能进回放，按钮置灰并写原因；价差图、tick 周期我们没有 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 14 | Bar Replay: indicators recalc | 指标随回放重算（Regression trend 和 FRVP 在回放中不可用） | 有 | 指标按回放出来的柱照常算 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 15 | Seasonals | 季节性视图（把多年走势叠在一起看） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000745201/ |
 | 16 | Technical indicators rating | 技术评级视图 | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000614331/ |

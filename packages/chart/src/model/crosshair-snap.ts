@@ -22,6 +22,10 @@ const SNAP_FIELDS: Record<SeriesType, readonly (keyof Pick<Bar, 'open' | 'high' 
   tpo: ['open', 'high', 'low', 'close'],
   orderFlow: ['open', 'high', 'low', 'close'],
   highLow: ['high', 'low'],
+  // 价格型柱：Line break 的方块、Kagi 的线、Point & figure 的列，两头就是开与收（Kagi、P&F 的高低也是它们）。
+  lineBreak: ['open', 'close'],
+  kagi: ['high', 'low'],
+  pointFigure: ['high', 'low'],
   hlcArea: ['high', 'low', 'close'],
   columns: ['close'],
   line: ['close'],

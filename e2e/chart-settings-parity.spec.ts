@@ -371,10 +371,11 @@ test('chart-session-breaks', async ({ page }) => {
     y1: pane.top + pane.height,
   })
   // 默认关：一条蓝线也没有；打开后才有。
+  // 设置经 React 重渲染再 applyOptions，几帧之内不一定画上（CI 上 4 个并发时偶尔超过 3 帧），所以开关之后轮询到画面变了再量。
   expect(await count(page, 0, null, BREAK)).toBe(0)
   await change(page, { sessionBreaks: true })
+  await expect.poll(async () => (await scan(page, 0, lineBox(main), BREAK)).hits).toBeGreaterThan(main.height / 6)
   const mainLine = await scan(page, 0, lineBox(main), BREAK)
-  expect(mainLine.hits).toBeGreaterThan(main.height / 6)
   // 一条竖线：横向只占一个像素宽，位置在 0 点那根柱的左边缘（柱中线往左半个间距）。
   expect(mainLine.x1 - mainLine.x0).toBeLessThanOrEqual(1)
   expect(Math.abs(mainLine.x0 - (geometry.x - geometry.spacing / 2))).toBeLessThanOrEqual(1.5)
@@ -384,14 +385,14 @@ test('chart-session-breaks', async ({ page }) => {
   expect(Math.abs(lowerLine.x0 - mainLine.x0)).toBeLessThanOrEqual(1.5)
   // 关掉：竖线没了。
   await change(page, { sessionBreaks: false })
-  expect(await count(page, 0, null, BREAK)).toBe(0)
+  await expect.poll(() => count(page, 0, null, BREAK)).toBe(0)
   // 打开，换成日线：日线及以上不画。
   await change(page, { sessionBreaks: true })
-  expect((await scan(page, 0, lineBox(main), BREAK)).hits).toBeGreaterThan(0)
+  await expect.poll(async () => (await scan(page, 0, lineBox(main), BREAK)).hits).toBeGreaterThan(0)
   await change(page, { timeframe: 'D' })
   await page.waitForFunction(() => window.panelHarness.chart()!.options().intervalMs === 86_400_000)
   await frames(page)
-  expect(await count(page, 0, null, BREAK)).toBe(0)
+  await expect.poll(() => count(page, 0, null, BREAK)).toBe(0)
 })
 
 // —— 双击开设置 ——

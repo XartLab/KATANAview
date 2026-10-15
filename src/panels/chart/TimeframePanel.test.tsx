@@ -40,11 +40,25 @@ const sectionOf = (html: string, name: string) => {
 }
 
 describe('周期面板', () => {
-  it('顶上有「添加自定义…」，十个节按顺序排下来', () => {
+  it('顶上有「添加自定义…」，十三个节按顺序排下来', () => {
     const html = render({})
     expect(html.indexOf('添加自定义…')).toBeLessThan(html.indexOf('role="group"'))
     const names = [...html.matchAll(/role="group" aria-label="([^"]+)"/g)].map((match) => match[1])
-    expect(names).toEqual(['秒', '分钟', '小时', '日以上', 'Tick', 'Volume', 'Delta', 'Range', 'Renko', 'Reversal'])
+    expect(names).toEqual([
+      '秒',
+      '分钟',
+      '小时',
+      '日以上',
+      'Tick',
+      'Volume',
+      'Delta',
+      'Range',
+      'Renko',
+      'Reversal',
+      'Line break',
+      'Kagi',
+      'P&amp;F', // 渲染成字符串时 & 被转义
+    ])
   })
 
   it('行上写全称；当前的那行打勾、标 aria-current', () => {

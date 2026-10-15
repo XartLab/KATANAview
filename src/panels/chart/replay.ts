@@ -1,7 +1,7 @@
-import { bucketStart } from '@katanaview/market'
+import { bucketRule, bucketStart, frameMs, parseFrame } from '@katanaview/market'
 import type { Settings } from '../kit/types'
 import { formatZoned, type Zone } from '../kit/zone-time'
-import { labelOf, TIMEFRAME_MS, TIMEFRAMES } from './shared'
+import { TIMEFRAMES } from './shared'
 
 // 行情回放里图表这一侧的纯逻辑（#251）：哪些图型不能回放、回放周期（每一步推进多少市场时间）能选哪些、自动选择选哪个、
 // 起点怎么对到柱上、读数怎么写。回放时钟本身在 connections/replay.ts，怎么用到图上在 replay-session.ts。
@@ -35,24 +35,28 @@ const STEP_CHOICES = [
   'H8',
   'H12',
   'D',
-].map((id) => TIMEFRAME_MS[id])
+].map((id) => frameMs(id)!)
 
-/** 这张图不能回放的原因（照 TradingView 的不支持清单，我们有的：Range、Renko、足迹、TPO）；能回放是 null。 */
+/** 这张图不能回放的原因（照 TradingView 的不支持清单，我们有的：Range、Renko、Line break、Kagi、P&F、足迹、TPO）；能回放是 null。 */
 export function replayBlocker(settings: Settings): string | null {
   if (settings.chartType === 'footprint') return 'Footprint 图型不支持回放'
   if (settings.chartType === 'tpo') return 'TPO 图型不支持回放'
   if (settings.barType === 'range') return 'Range 柱不支持回放'
   if (settings.barType === 'renko') return 'Renko 柱不支持回放'
+  if (settings.barType === 'linebreak') return 'Line break 柱不支持回放'
+  if (settings.barType === 'kagi') return 'Kagi 柱不支持回放'
+  if (settings.barType === 'pnf') return 'P&F 柱不支持回放'
   return null
 }
 
 /** 图表的周期（毫秒）；月线以上不是定长、非时间柱没有周期，返回 null。 */
 export const chartIntervalMs = (settings: Settings): number | null =>
-  settings.barType === 'time' ? (TIMEFRAME_MS[String(settings.timeframe)] ?? null) : null
+  settings.barType === 'time' ? frameMs(String(settings.timeframe)) : null
 
 /** 周线、月线、季线、年线：回放周期只能是 1 天。 */
 const calendarFrame = (settings: Settings) => settings.barType === 'time' && !chartIntervalMs(settings)
-const weeklyFrame = (settings: Settings) => settings.barType === 'time' && settings.timeframe === 'W'
+const weeklyFrame = (settings: Settings) =>
+  settings.barType === 'time' && parseFrame(String(settings.timeframe))?.unit === 'W'
 
 /**
  * 这张图能选的回放周期（毫秒，从小到大）：不大于图表周期；秒级图最小 1 秒，其余最小 1 分钟，周线、月线只有 1 天。
@@ -79,8 +83,8 @@ export const autoStepAll = (all: readonly Settings[]): number =>
 
 /** 回放周期写给人看：对上周期表就用它的名字（5 分钟），否则按秒、分、小时、日写。 */
 export function stepLabel(step: number): string {
-  const id = Object.entries(TIMEFRAME_MS).find(([, ms]) => ms === step)?.[0]
-  if (id && TIMEFRAMES.some(([known]) => known === id)) return labelOf(TIMEFRAMES, id)
+  const preset = TIMEFRAMES.find(([id]) => frameMs(id) === step)
+  if (preset) return preset[1]
   if (step % DAY === 0) return `${step / DAY} 日`
   if (step % (60 * MINUTE) === 0) return `${step / (60 * MINUTE)} 小时`
   if (step % MINUTE === 0) return `${step / MINUTE} 分钟`
@@ -90,17 +94,11 @@ export function stepLabel(step: number): string {
 /** 回放时刻读数：YYYY-MM-DD HH:mm:ss，按图表的时区设置（本地 / UTC）写；回放交易面板里的时刻也走同一个写法（kit/zone-time）。 */
 export const clockText = (time: number, zone: Zone) => formatZoned(time, zone)
 
-const MONTHS: Record<string, number> = { MN: 1, MN3: 3, Y: 12 }
-
-/** 时刻所在那根柱的开盘时间（数据源的桶规则：分钟桶按 epoch 对齐，周从周一起，月按 UTC 日历）。非时间柱按分钟取整。 */
+/** 时刻所在那根柱的开盘时间（数据源的桶规则，见 @katanaview/market 的 resample.ts）。非时间柱按分钟取整。 */
 export function barOpenAt(settings: Settings, time: number): number {
-  if (settings.barType !== 'time') return bucketStart(time, { kind: 'minutes', size: 1 })
-  const frame = String(settings.timeframe)
-  if (frame === 'W') return bucketStart(time, { kind: 'weeks' })
-  if (frame in MONTHS) return bucketStart(time, { kind: 'months', size: MONTHS[frame] })
-  const ms = TIMEFRAME_MS[frame]
-  if (ms === undefined) return time
-  return ms < MINUTE ? Math.floor(time / ms) * ms : bucketStart(time, { kind: 'minutes', size: ms / MINUTE })
+  if (settings.barType !== 'time') return bucketStart(time, { kind: 'intraday', ms: MINUTE })
+  const frame = parseFrame(String(settings.timeframe))
+  return frame ? bucketStart(time, bucketRule(frame)) : time
 }
 
 /**

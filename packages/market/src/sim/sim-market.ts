@@ -1,6 +1,7 @@
 import type { Bar } from '@katanaview/chart'
 import type { Quote24h } from '../instruments'
-import { bucketEnd, bucketStart, combineBars, type BucketRule } from '../resample'
+import { parseFrame, type Frame } from '../frames'
+import { bucketEnd, bucketRule, bucketStart, combineBars } from '../resample'
 import {
   MINUTE,
   SECONDS,
@@ -55,33 +56,32 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
 export const simInstrumentByRef = (ref: string): SimInstrument | undefined =>
   SIM_INSTRUMENTS.find((item) => item.ref === ref)
 
-type Frame = { kind: 'seconds' } | BucketRule
-const minutes = (size: number): Frame => ({ kind: 'minutes', size })
-const FRAMES: Record<string, Frame> = {
-  S1: { kind: 'seconds' },
-  M1: minutes(1),
-  M2: minutes(2),
-  M3: minutes(3),
-  M5: minutes(5),
-  M10: minutes(10),
-  M15: minutes(15),
-  M30: minutes(30),
-  M45: minutes(45),
-  H1: minutes(60),
-  H2: minutes(120),
-  H4: minutes(240),
-  H6: minutes(360),
-  H8: minutes(480),
-  H12: minutes(720),
-  D: minutes(1440),
-  D3: minutes(4320),
-  W: { kind: 'weeks' },
-  MN: { kind: 'months', size: 1 },
-  MN3: { kind: 'months', size: 3 },
-  Y: { kind: 'months', size: 12 },
-}
+/** 模拟市场的预设周期（开发环境的周期面板）；别的合法周期（M7、S45、D2…）也能取，都从秒、分钟路径合出来。 */
+const PRESET_FRAMES = [
+  'S1',
+  'M1',
+  'M2',
+  'M3',
+  'M5',
+  'M10',
+  'M15',
+  'M30',
+  'M45',
+  'H1',
+  'H2',
+  'H4',
+  'H6',
+  'H8',
+  'H12',
+  'D',
+  'D3',
+  'W',
+  'MN',
+  'MN3',
+  'Y',
+] as const
 
-export const simTimeframes = (): readonly string[] => Object.keys(FRAMES)
+export const simTimeframes = (): readonly string[] => PRESET_FRAMES
 
 /** 正在走的那一秒：到 now 为止的成交合起来（第一笔在这一秒开头，所以至少有一笔）。 */
 function liveSecond(instrument: SimInstrument, detail: MinuteDetail, i: number, now: number): Bar {
@@ -232,8 +232,14 @@ function secondBars(instrument: SimInstrument, from: number, to: number, now: nu
   return out
 }
 
+/** [from, to) 的秒线合成一根，时间记为 from。没有数据返回 null。 */
+function secondRangeBar(instrument: SimInstrument, from: number, to: number, now: number): Bar | null {
+  const parts = secondBars(instrument, from, to, now)
+  return parts.length ? combineBars(from, parts) : null
+}
+
 function frameOf(timeframe: string): Frame {
-  const frame = FRAMES[timeframe]
+  const frame = parseFrame(timeframe)
   if (!frame) throw new Error(`模拟行情不提供这个周期：${timeframe}`)
   return frame
 }
@@ -247,24 +253,23 @@ export function simBars(
   { start, end, limit, now }: SimBarsRequest,
 ): Bar[] {
   const frame = frameOf(timeframe)
+  const rule = bucketRule(frame)
   const upper = Math.min(end ?? now, now)
   const lower = Math.max(start ?? SIM_EPOCH, SIM_EPOCH)
   if (upper < lower || limit <= 0) return []
-  if (frame.kind === 'seconds') {
+  if (frame.unit === 'S' && frame.n === 1) {
     const last = Math.floor(upper / 1000) * 1000
     return secondBars(instrument, Math.max(Math.ceil(lower / 1000) * 1000, last - (limit - 1) * 1000), last + 1000, now)
   }
   const starts: number[] = []
-  for (
-    let time = bucketStart(upper, frame);
-    starts.length < limit && time >= lower;
-    time = bucketStart(time - 1, frame)
-  )
+  for (let time = bucketStart(upper, rule); starts.length < limit && time >= lower; time = bucketStart(time - 1, rule))
     starts.push(time)
   starts.reverse()
   const out: Bar[] = []
   for (const time of starts) {
-    const bar = rangeBar(instrument, time, bucketEnd(time, frame), now)
+    const to = bucketEnd(time, rule)
+    // 不满一分钟的桶（S5、S45）没有分钟线可合，从秒线合。
+    const bar = frame.unit === 'S' ? secondRangeBar(instrument, time, to, now) : rangeBar(instrument, time, to, now)
     if (bar) out.push(bar)
   }
   return out

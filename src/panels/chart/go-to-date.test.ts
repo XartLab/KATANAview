@@ -15,7 +15,7 @@ import {
   toInputs,
   zoneOf,
 } from './go-to-date'
-import { TIMEFRAME_MS } from './shared'
+import { parseFrame } from '@katanaview/market'
 
 const utc = (year: number, month: number, day: number, hour = 0, minute = 0, second = 0) =>
   Date.UTC(year, month - 1, day, hour, minute, second)
@@ -27,7 +27,7 @@ const preset = (id: string) => RANGE_PRESETS.find((item) => item.id === id)!
 describe('区间快捷键：区间 → 周期', () => {
   it('九个键按 TradingView 的顺序，每个周期都是图表认的周期', () => {
     expect(RANGE_PRESETS.map((item) => item.id)).toEqual(['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '5Y', 'All'])
-    for (const item of RANGE_PRESETS) expect(item.timeframe in TIMEFRAME_MS || item.timeframe === 'MN').toBe(true)
+    for (const item of RANGE_PRESETS) expect(parseFrame(item.timeframe)).not.toBeNull()
   })
 
   it('周期表照 TradingView 按钮悬停提示：1 天 1 分钟、5 天 5 分钟、1 个月 30 分钟、3 个月 1 小时、6 个月 2 小时、今年以来日线、1 年日线、5 年周线、全部月线', () => {
@@ -189,7 +189,7 @@ describe('周期与柱的终点', () => {
 })
 
 describe('落到哪根柱（locate）', () => {
-  const min = TIMEFRAME_MS.M1
+  const min = 60_000
   const times = [0, min, 2 * min, 10 * min, 11 * min]
   const endOf = barEnds(times, 'M1')
 

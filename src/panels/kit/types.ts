@@ -23,10 +23,18 @@ export type FieldSpec =
       default: string
       options: readonly (readonly [string, string])[]
       swatches?: Readonly<Record<string, string>>
+      /** 选项之外还认哪些值（例：周期，options 只列预设，任意合法的「单位 + 数字」都行）；设置页的下拉会把当前值补进去。 */
+      accepts?: (value: string) => boolean
     })
   | (FieldBase & { type: 'multi'; default: string[]; options: readonly (readonly [string, string])[] })
-  /** 字符串列表，选项不是固定的（例：收藏的周期，非时间柱的大小是用户填的）：每项要整串匹配 pattern（正则源码），去重，最多 max 项。 */
-  | (FieldBase & { type: 'list'; default: string[]; pattern: string; max?: number })
+  /** 字符串列表，选项不是固定的（例：收藏的周期，非时间柱的大小是用户填的）：每项要整串匹配 pattern（正则源码），有 valid 的还要过 valid，去重，最多 max 项。 */
+  | (FieldBase & {
+      type: 'list'
+      default: string[]
+      pattern: string
+      valid?: (entry: string) => boolean
+      max?: number
+    })
   | (FieldBase & { type: 'text'; default: string; maxLength?: number; placeholder?: string })
   | (FieldBase & { type: 'color'; default: string })
 
