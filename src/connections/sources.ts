@@ -5,6 +5,7 @@ import {
   SIM_EPOCH,
   parseSymbolRef,
   subscribeSimQuotes,
+  withResample,
   type Instrument,
   type Quote24h,
   type SimClock,
@@ -22,6 +23,12 @@ import { currentReplay, replayFollows, replayTime } from './replay'
 
 /** 开发与测试构建：有模拟市场、模拟 Agent；正式构建里是 false，模拟的代码整块被摇掉。 */
 export const SIM_MARKET = import.meta.env.DEV || import.meta.env.VITE_SIM_MARKET === 'on'
+
+/**
+ * 数据源的 feed() 都套周期合成（#225）：数据源声明自己原生有哪些周期，别的周期从更小的原生周期合（市场包的 withResample）。
+ * 模拟市场本来就能算任意周期的桶，所以声明全都原生，包装透传、行为不变；以后接正式后端时在这里声明它的原生清单。
+ */
+const withSimResample = (feed: Datafeed): Datafeed => withResample(feed, { native: () => 'all' })
 
 export type DataSource = {
   id: string
@@ -51,7 +58,7 @@ export const DATA_SOURCES: readonly DataSource[] = SIM_MARKET
         name: '模拟行情',
         scope: '开发与测试',
         note: '确定性的模拟市场，不是真实行情；正式构建里没有',
-        feed: () => (simFeed ??= createSimFeed()),
+        feed: () => (simFeed ??= withSimResample(createSimFeed())),
         now: () => Date.now(),
         replay: false,
         firstTime: SIM_EPOCH,
@@ -96,7 +103,7 @@ export function replaySource(session: number): DataSource {
       name: '回放',
       scope: '行情回放',
       note: '按回放时刻重放的模拟市场，不是实时行情',
-      feed: () => (feed ??= createSimFeed(replayClock)),
+      feed: () => (feed ??= withSimResample(createSimFeed(replayClock))),
       now: replayClock.now,
       replay: true,
       firstTime: SIM_EPOCH,
