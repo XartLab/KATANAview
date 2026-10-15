@@ -29,6 +29,8 @@ import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './ChartAccountStrip'
 import { ChartTradeBar } from './ChartTradeBar'
+import { IntervalInputDialog } from './IntervalInputDialog'
+import { useIntervalInput } from './use-interval-input'
 import { zoneOf } from './go-to-date'
 import { orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { ToolIcon } from './ToolIcon'
@@ -628,6 +630,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { settings, instance } = ctx
   const host = usePanelHost()
   const [armed, setArmed] = useState<Armed>(null)
+  /** 「改周期」小框：敲数字或逗号时打开。 */
+  const typing = useIntervalInput(ctx)
   const [menuPrice, setMenuPrice] = useState<number | null>(null)
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴）；不在价格轴上是 null，弹图表菜单。 */
   const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | null>(null)
@@ -671,18 +675,24 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     notes: compareNotes(compares.notes, compareStatus),
   }
 
-  // 图表获得焦点时的快捷键（键在快捷键表里，src/hotkeys）：数字切收藏周期；Alt 组合照 TradingView / OpenMarket
-  // （图型与足迹内容的键照 ATAS X，见 chart-keys.ts）；表里没有的单个字母键直接打字开品种搜索。
+  // 图表获得焦点时的快捷键（键在快捷键表里，src/hotkeys）：Alt+数字切收藏周期；Alt 组合照 TradingView / OpenMarket
+  // （图型与足迹内容的键照 ATAS X，见 chart-keys.ts）；表里没有的单个字母键直接打字开品种搜索，数字或逗号开「改周期」小框。
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable],[role="menu"]')) return
+    // 小框开着、焦点还没落进输入框时到的键，接在框里的字后面（见 use-interval-input.ts）。
+    if (typing.open) return typing.earlyKey(event)
     const action = matchHotkey(event, ['chart'])
     const run = (task: () => void) => {
       event.preventDefault()
       task()
     }
     if (action === null) {
-      if (!event.altKey && !event.ctrlKey && !event.metaKey && /^[a-zA-Z]$/.test(event.key))
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      // 表没命中的单个键兜底：字母开品种搜索，数字或逗号开「改周期」小框（预填那个数字，逗号是空框；照 TradingView，6.12）。
+      if (/^[a-zA-Z]$/.test(event.key))
         run(() => ctx.openDialog({ type: 'instruments', query: event.key.toUpperCase() }))
+      else if (/^[0-9,]$/.test(event.key))
+        run(() => typing.show(event.key === ',' ? '' : event.key, event.target as HTMLElement))
       return
     }
     const mode = chartModeOf(action)
@@ -753,140 +763,146 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 
   const armedName = armed ? ALL_DRAWING_TOOLS.find((tool) => tool.id === armed.tool)?.name : null
   return (
-    <div className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`} onKeyDown={onKeyDown}>
-      {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={setArmed} />}
-      <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
-        <ContextMenu.Root>
-          <ContextMenu.Trigger
-            render={<div tabIndex={0} aria-label="图表：数字键切周期，直接打字搜品种，右键打开菜单" />}
-            className="kc-chart-plot"
-            data-cursor={String(settings.cursor)}
-            onContextMenu={(event) => {
-              setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)
-              // 价格轴上右键有自己的菜单（照 TradingView）；指标副图的价格轴没有自己的设置，仍弹图表菜单。
-              const region = live ? chartRegionAt(instance.id, event.clientX, event.clientY) : null
-              setAxisMenu(
-                region?.kind === 'price' && region.pane === 'main'
-                  ? region.secondary
-                    ? 'secondary'
-                    : 'primary'
-                  : null,
-              )
-              setMenuLoaded(live && chartBarCount(instance.id) > 0)
-              const price = live ? chartPriceAt(instance.id, event.clientY) : null
-              setMenuTrade({
-                orders: [
-                  ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id)),
-                  orderTicketEntry(host, ctx, price),
-                ],
-                line: live ? tradeLineEntries(host, ctx, chartHitAt(instance.id, event.clientX, event.clientY)) : null,
-              })
-            }}
-          >
-            {live && grid && (
-              <LiveChart
-                key={`${instance.symbol}:${attempt}`}
-                ctx={ctx}
-                connect={connect}
-                symbol={instance.symbol!}
-                grid={grid}
-                replay={ready?.source.replay ?? false}
-                studies={studies}
-                compares={compares.feeds}
-                onLegend={onLegend}
-                onStatus={onStatus}
-                onCompareStatus={onCompareStatus}
-                onPanes={onPanes}
-              />
-            )}
-            <Legend
-              ctx={ctx}
-              instrument={grid}
-              values={live ? legend : null}
-              live={live}
-              left={panes[0]?.left ?? 0}
-              folded={panes[0]?.collapsed === true}
-              compares={compareInfo}
-            />
-            {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
-            <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
-            {resolved.state !== 'ready' ? (
-              <SymbolState
-                ctx={ctx}
-                resolved={resolved}
-                idle="选择一个期货合约、加密货币对或股票以激活"
-                hint="也可以在图上直接打字搜索品种。"
-                offline="图表不显示任何价格"
-              />
-            ) : status?.state === 'error' ? (
-              <PanelState
-                tag="出错"
-                title={timeBars ? '行情没取到' : `${timeframeLabel(ctx)} 没建出来`}
-                actions={
-                  <>
-                    <Button onClick={() => setAttempt((value) => value + 1)}>重试</Button>
-                    {!timeBars && (
-                      <Button onClick={() => chooseTimeframe(ctx, String(settings.timeframe))}>改回时间柱</Button>
-                    )}
-                  </>
-                }
-              >
-                <p>{status.message}</p>
-              </PanelState>
-            ) : status?.state === 'empty' ? (
-              <PanelState tag="空" title="这个周期没有数据">
-                <p>{timeBars ? '换个周期试试。' : '今天还没有成交；有成交了柱会接着出来。'}</p>
-              </PanelState>
-            ) : null}
-            {live && <ChartBadges ctx={ctx} status={status} />}
-            {armedName && (
-              <div className="kc-chart-armed" role="status">
-                {armedName}
-                {armed?.sticky ? ' · 常驻' : ''} · 有图表数据后可绘制 · Esc 取消
-              </div>
-            )}
-            {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}
-          </ContextMenu.Trigger>
-          <ContextMenu.Portal>
-            <ContextMenu.Positioner className="kc-menu-positioner">
-              <ContextMenu.Popup className="k-pop" aria-label={axisMenu ? '价格轴菜单' : '图表菜单'}>
-                <MenuEntries
-                  entries={
-                    axisMenu === 'primary'
-                      ? priceAxisEntries(ctx, chart())
-                      : axisMenu === 'secondary'
-                        ? secondaryAxisEntries(ctx)
-                        : (menuTrade.line ??
-                          contextEntries(ctx, {
-                            price: menuPrice,
-                            precision: chartPrecision(instance.id),
-                            loaded: menuLoaded,
-                            trade: menuTrade.orders,
-                            chart: chart() ?? null,
-                            copy: (text) => copyToClipboard(ctx, text),
-                            addAlert: (price) => addAlert(ctx, price),
-                            exportData: () => exportChartData(ctx),
-                          }))
-                  }
+    <>
+      <div className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`} onKeyDown={onKeyDown}>
+        {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={setArmed} />}
+        <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
+          <ContextMenu.Root>
+            <ContextMenu.Trigger
+              render={<div tabIndex={0} aria-label="图表：敲数字改周期，直接打字搜品种，右键打开菜单" />}
+              className="kc-chart-plot"
+              data-cursor={String(settings.cursor)}
+              onContextMenu={(event) => {
+                setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)
+                // 价格轴上右键有自己的菜单（照 TradingView）；指标副图的价格轴没有自己的设置，仍弹图表菜单。
+                const region = live ? chartRegionAt(instance.id, event.clientX, event.clientY) : null
+                setAxisMenu(
+                  region?.kind === 'price' && region.pane === 'main'
+                    ? region.secondary
+                      ? 'secondary'
+                      : 'primary'
+                    : null,
+                )
+                setMenuLoaded(live && chartBarCount(instance.id) > 0)
+                const price = live ? chartPriceAt(instance.id, event.clientY) : null
+                setMenuTrade({
+                  orders: [
+                    ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id)),
+                    orderTicketEntry(host, ctx, price),
+                  ],
+                  line: live
+                    ? tradeLineEntries(host, ctx, chartHitAt(instance.id, event.clientX, event.clientY))
+                    : null,
+                })
+              }}
+            >
+              {live && grid && (
+                <LiveChart
+                  key={`${instance.symbol}:${attempt}`}
+                  ctx={ctx}
+                  connect={connect}
+                  symbol={instance.symbol!}
+                  grid={grid}
+                  replay={ready?.source.replay ?? false}
+                  studies={studies}
+                  compares={compares.feeds}
+                  onLegend={onLegend}
+                  onStatus={onStatus}
+                  onCompareStatus={onCompareStatus}
+                  onPanes={onPanes}
                 />
-              </ContextMenu.Popup>
-            </ContextMenu.Positioner>
-          </ContextMenu.Portal>
-        </ContextMenu.Root>
-        {live && grid && <ReplayBar ctx={ctx} />}
-        {live && grid && <RangeBar ctx={ctx} />}
-        {!live && (
-          <>
-            <div className="kc-chart-price-axis" aria-hidden="true" />
-            <div className="kc-chart-time-axis" aria-hidden="true" />
-            <div className="kc-chart-corner" aria-hidden="true" />
-          </>
+              )}
+              <Legend
+                ctx={ctx}
+                instrument={grid}
+                values={live ? legend : null}
+                live={live}
+                left={panes[0]?.left ?? 0}
+                folded={panes[0]?.collapsed === true}
+                compares={compareInfo}
+              />
+              {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
+              <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
+              {resolved.state !== 'ready' ? (
+                <SymbolState
+                  ctx={ctx}
+                  resolved={resolved}
+                  idle="选择一个期货合约、加密货币对或股票以激活"
+                  hint="也可以在图上直接打字搜索品种。"
+                  offline="图表不显示任何价格"
+                />
+              ) : status?.state === 'error' ? (
+                <PanelState
+                  tag="出错"
+                  title={timeBars ? '行情没取到' : `${timeframeLabel(ctx)} 没建出来`}
+                  actions={
+                    <>
+                      <Button onClick={() => setAttempt((value) => value + 1)}>重试</Button>
+                      {!timeBars && (
+                        <Button onClick={() => chooseTimeframe(ctx, String(settings.timeframe))}>改回时间柱</Button>
+                      )}
+                    </>
+                  }
+                >
+                  <p>{status.message}</p>
+                </PanelState>
+              ) : status?.state === 'empty' ? (
+                <PanelState tag="空" title="这个周期没有数据">
+                  <p>{timeBars ? '换个周期试试。' : '今天还没有成交；有成交了柱会接着出来。'}</p>
+                </PanelState>
+              ) : null}
+              {live && <ChartBadges ctx={ctx} status={status} />}
+              {armedName && (
+                <div className="kc-chart-armed" role="status">
+                  {armedName}
+                  {armed?.sticky ? ' · 常驻' : ''} · 有图表数据后可绘制 · Esc 取消
+                </div>
+              )}
+              {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}
+            </ContextMenu.Trigger>
+            <ContextMenu.Portal>
+              <ContextMenu.Positioner className="kc-menu-positioner">
+                <ContextMenu.Popup className="k-pop" aria-label={axisMenu ? '价格轴菜单' : '图表菜单'}>
+                  <MenuEntries
+                    entries={
+                      axisMenu === 'primary'
+                        ? priceAxisEntries(ctx, chart())
+                        : axisMenu === 'secondary'
+                          ? secondaryAxisEntries(ctx)
+                          : (menuTrade.line ??
+                            contextEntries(ctx, {
+                              price: menuPrice,
+                              precision: chartPrecision(instance.id),
+                              loaded: menuLoaded,
+                              trade: menuTrade.orders,
+                              chart: chart() ?? null,
+                              copy: (text) => copyToClipboard(ctx, text),
+                              addAlert: (price) => addAlert(ctx, price),
+                              exportData: () => exportChartData(ctx),
+                            }))
+                    }
+                  />
+                </ContextMenu.Popup>
+              </ContextMenu.Positioner>
+            </ContextMenu.Portal>
+          </ContextMenu.Root>
+          {live && grid && <ReplayBar ctx={ctx} />}
+          {live && grid && <RangeBar ctx={ctx} />}
+          {!live && (
+            <>
+              <div className="kc-chart-price-axis" aria-hidden="true" />
+              <div className="kc-chart-time-axis" aria-hidden="true" />
+              <div className="kc-chart-corner" aria-hidden="true" />
+            </>
+          )}
+        </div>
+        {settings.showDataWindow === true && (
+          <DataWindow ctx={ctx} values={live ? legend : null} live={live} compares={compareInfo} />
         )}
       </div>
-      {settings.showDataWindow === true && (
-        <DataWindow ctx={ctx} values={live ? legend : null} live={live} compares={compareInfo} />
-      )}
-    </div>
+      {/* 小框放在 .kc-chart 外面：对话框里的按键不会冒泡回图上的 onKeyDown（React 事件会穿过 Portal）。 */}
+      <IntervalInputDialog key={typing.session} {...typing.dialogProps} />
+    </>
   )
 }
 
