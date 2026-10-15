@@ -23,6 +23,7 @@ import {
   shortLabel,
   showsLoadDays,
   toggleFavorite,
+  validIntervalKey,
   type Interval,
 } from './timeframes'
 
@@ -231,7 +232,8 @@ describe('自定义的周期', () => {
     }
     for (const bad of [
       '',
-      'M7',
+      'M0',
+      'M60',
       'foo',
       'tick',
       'tick:',
@@ -346,6 +348,7 @@ describe('favoriteTimeframes 字段', () => {
     type: 'list',
     default: ['M5'],
     pattern: INTERVAL_KEY_PATTERN,
+    valid: validIntervalKey,
     max: 30,
   }
 
@@ -358,7 +361,10 @@ describe('favoriteTimeframes 字段', () => {
     ])
     expect(coerce(field, ['pnf:1000'])).toBeUndefined()
     expect(coerce(field, 'H1, tick:37')).toEqual(['H1', 'tick:37'])
-    expect(coerce(field, ['M5', 'M7'])).toBeUndefined()
+    // 任意合法的「单位 + 数字」都收；不是规范写法、超上限的拒绝。
+    expect(coerce(field, ['M5', 'M7', 'S45', 'MN6'])).toEqual(['M5', 'M7', 'S45', 'MN6'])
+    for (const bad of ['M0', 'M60', 'H24', 'X9', 'M1440', 'MN12', 'D1', 'S60'])
+      expect(coerce(field, ['M5', bad]), bad).toBeUndefined()
     expect(coerce(field, ['range:'])).toBeUndefined()
     expect(coerce(field, ['reversal:7'])).toBeUndefined()
     expect(coerce(field, 5)).toBeUndefined()
@@ -440,7 +446,7 @@ describe('加载天数什么时候出现', () => {
 })
 
 describe('排序', () => {
-  it('时间柱在前（按 TIMEFRAMES 的先后），非时间柱按种类再按大小', () => {
+  it('时间柱在前（从短到长），非时间柱按种类再按大小', () => {
     const list: Interval[] = [
       { kind: 'range', size: 100 },
       { kind: 'time', id: 'H1' },
@@ -465,5 +471,39 @@ describe('排序', () => {
       'kagi:500',
       'pnf:100/3',
     ])
+  })
+})
+
+describe('任意合法的周期 id', () => {
+  it('parseInterval 认任意「单位 + 数字」，不认等价写法与超上限的', () => {
+    for (const id of ['M7', 'S45', 'H3', 'D2', 'W2', 'MN6']) expect(parseInterval(id)).toEqual({ kind: 'time', id })
+    for (const id of ['M0', 'M60', 'X9', 'M1440', 'H24', 'MN12']) expect(parseInterval(id), id).toBeNull()
+  })
+
+  it('名字、简称按周期的文法写', () => {
+    expect(intervalLabel({ kind: 'time', id: 'M7' })).toBe('7 分钟')
+    expect(intervalLabel({ kind: 'time', id: 'MN6' })).toBe('6 月')
+    expect(shortLabel({ kind: 'time', id: 'S45' })).toBe('S45')
+  })
+
+  it('排序按时长，不按预设表的先后：7 分钟在 5 分钟和 10 分钟之间，6 月在 3 月和 1 年之间', () => {
+    const list = ['Y', 'MN6', 'M10', 'MN3', 'M7', 'M5', 'S45', 'H3', 'H2'].map((id): Interval => ({ kind: 'time', id }))
+    expect([...list].sort(compareIntervals).map(intervalKey)).toEqual([
+      'S45',
+      'M5',
+      'M7',
+      'M10',
+      'H2',
+      'H3',
+      'MN3',
+      'MN6',
+      'Y',
+    ])
+  })
+
+  it('自定义的时间柱周期只出现在它所属的那一节', () => {
+    expect(keysOf('minutes', {}, ['M7'])).toContain('M7')
+    expect(keysOf('hours', {}, ['M7'])).not.toContain('M7')
+    expect(keysOf('seconds', {}, ['M7'])).not.toContain('M7')
   })
 })

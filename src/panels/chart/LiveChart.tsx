@@ -23,7 +23,7 @@ import {
   type StudyReadout,
   type StudySpec,
 } from '@katanaview/chart'
-import { parseSymbolRef } from '@katanaview/market'
+import { frameMs, parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
@@ -47,7 +47,6 @@ import {
   effectiveChartType,
   footprintOptions,
   orderFlowOptions,
-  TIMEFRAME_MS,
   timeframeLabel,
   tpoOptions,
   type PriceGrid,
@@ -213,7 +212,7 @@ export function chartOptions(
     prevClose: axisMode(settings.axisPrevClose, 'off'),
     sessionBreaks: settings.sessionBreaks === true,
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
-    intervalMs: settings.barType === 'time' ? (TIMEFRAME_MS[String(settings.timeframe)] ?? null) : null,
+    intervalMs: settings.barType === 'time' ? frameMs(String(settings.timeframe)) : null,
     timeZone: settings.timezone === 'local' ? 'local' : 'utc',
     timeFormat: timeFormatOptions(settings),
     font: canvas.font,

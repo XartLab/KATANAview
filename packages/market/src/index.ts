@@ -1,6 +1,7 @@
 export * from './catalog'
 export * from './query'
 export * from './instruments'
+export * from './frames'
 export * from './resample'
 export { SIM_EPOCH, type SimInstrument } from './sim/minute'
 export { SIM_INSTRUMENTS, simBars, simTimeframes } from './sim/sim-market'

@@ -1,3 +1,4 @@
+import { compareFrames, frameLabel, parseFrame } from '@katanaview/market'
 import type { Layer, PanelContext, Settings } from '../kit/types'
 import {
   BAR_SIZES,
@@ -63,12 +64,11 @@ export const defaultValue = (kind: PairKind) =>
 /** 第二个数的范围上限（Line break 的分钟数不超过一天）。 */
 export const maxValue = (kind: PairKind) => (kind === 'linebreak' ? MAX_LINE_BREAK_MINUTES : MAX_SIZE)
 
-const TIME_IDS: readonly string[] = TIMEFRAMES.map(([id]) => id)
 /** 设置里「非时间柱大小」的范围（spec.tsx 的 barSize 字段）；自定义的大小也在这个范围里，不然设置会把它夹回去。 */
 export const MIN_SIZE = 1
 export const MAX_SIZE = 1_000_000
 
-/** 周期的存法：时间柱写 TIMEFRAMES 的 id，非时间柱写 `种类:大小`，Reversal 写 `reversal:Probe/Value`、P&F 写 `pnf:格子/反转格数`。favoriteTimeframes 和自定义列表都存它。 */
+/** 周期的存法：时间柱写周期 id（任意合法的「单位 + 数字」，文法见 @katanaview/market 的 frames.ts），非时间柱写 `种类:大小`，Reversal 写 `reversal:Probe/Value`、P&F 写 `pnf:格子/反转格数`、Line break 写 `linebreak:线数/分钟`。favoriteTimeframes 和自定义列表都存它。 */
 export const intervalKey = (interval: Interval): string =>
   interval.kind === 'time'
     ? interval.id
@@ -76,8 +76,11 @@ export const intervalKey = (interval: Interval): string =>
       ? `${interval.kind}:${interval.size}/${(interval as { value: number }).value}`
       : `${interval.kind}:${(interval as { size: number }).size}`
 
-/** 周期的存法的形状（favoriteTimeframes 字段据此在写入时挡掉不合法的）；大小是否在范围里由 parseInterval 再判。 */
-export const INTERVAL_KEY_PATTERN = `^(?:${TIME_IDS.join('|')}|(?:tick|volume|delta|range|renko|kagi):\\d+(?:\\.\\d+)?|(?:reversal|pnf|linebreak):\\d+/\\d+)$`
+/** 周期的存法的形状（favoriteTimeframes 字段据此在写入时挡掉不合法的）；时间柱的 id 是否合法由 validIntervalKey 判，非时间柱的大小是否在范围里由 parseInterval 再判。 */
+export const INTERVAL_KEY_PATTERN = `^(?:(?:S|M|H|D|W|MN)\\d*|Y|(?:tick|volume|delta|range|renko|kagi):\\d+(?:\\.\\d+)?|(?:reversal|pnf|linebreak):\\d+/\\d+)$`
+
+/** 周期的存法里的时间柱 id 必须是合法的周期 id（M0、M60 这类挡掉）；非时间柱的存法由 INTERVAL_KEY_PATTERN 管。 */
+export const validIntervalKey = (key: string): boolean => !/^[A-Z]/.test(key) || parseFrame(key) !== null
 
 /** Volume、Delta 的大小是成交量，可以有小数；别的是笔数或最小价位数，只能是整数。 */
 const wholeOnly = (kind: BarKind) => kind !== 'volume' && kind !== 'delta'
@@ -92,7 +95,7 @@ export function barInterval(kind: BarKind, size: number, value?: number): Interv
 }
 
 export function parseInterval(key: string): Interval | null {
-  if (TIME_IDS.includes(key)) return { kind: 'time', id: key }
+  if (parseFrame(key)) return { kind: 'time', id: key }
   const plain = /^(tick|volume|delta|range|renko|kagi):(\d+(?:\.\d+)?)$/.exec(key)
   if (plain) return barInterval(plain[1] as PlainKind, Number(plain[2]))
   const pair = /^(reversal|pnf|linebreak):(\d+)\/(\d+)$/.exec(key)
@@ -102,7 +105,7 @@ export function parseInterval(key: string): Interval | null {
 /** 行上写全称（「5 分钟」「Range 100」），工具条和周期按钮上写简称（时间柱 `M5`，非时间柱跟全称一样）。 */
 export const intervalLabel = (interval: Interval): string =>
   interval.kind === 'time'
-    ? labelOf(TIMEFRAMES, interval.id)
+    ? frameLabel(interval.id)
     : `${labelOf(BAR_TYPES, interval.kind)} ${interval.size}${isPair(interval.kind) ? valueText(interval.kind, (interval as { value: number }).value) : ''}`
 export const shortLabel = (interval: Interval): string =>
   interval.kind === 'time' ? interval.id : intervalLabel(interval)
@@ -115,11 +118,12 @@ export function currentInterval(settings: Settings): Interval {
   return isPair(kind) ? { kind, size, value: Number(settings[VALUE_KEY[kind]]) } : { kind, size }
 }
 
-/** 先时间柱（TIMEFRAMES 的先后），再各种非时间柱（BAR_KINDS 的先后），同一种按大小从小到大。 */
+/** 先时间柱（从短到长），再各种非时间柱（BAR_KINDS 的先后），同一种按大小从小到大。 */
 export function compareIntervals(a: Interval, b: Interval): number {
   if (a.kind === 'time' || b.kind === 'time') {
     if (a.kind !== b.kind) return a.kind === 'time' ? -1 : 1
-    return TIME_IDS.indexOf((a as { id: string }).id) - TIME_IDS.indexOf((b as { id: string }).id)
+    const [first, second] = [parseFrame((a as { id: string }).id), parseFrame((b as { id: string }).id)]
+    return first && second ? compareFrames(first, second) : first ? -1 : second ? 1 : 0
   }
   if (a.kind !== b.kind) return BAR_KINDS.indexOf(a.kind) - BAR_KINDS.indexOf(b.kind)
   const value = (interval: Interval) => ('value' in interval ? interval.value : 0)
@@ -215,7 +219,12 @@ export function sectionRows(
   const presetKeys = new Set(preset.map(intervalKey))
   const customs = state.customs
     .map(parseInterval)
-    .filter((interval): interval is Interval => interval !== null && interval.kind === section.kind)
+    .filter(
+      (interval): interval is Interval =>
+        interval !== null &&
+        interval.kind === section.kind &&
+        (section.kind !== 'time' || section.has((interval as { id: string }).id)),
+    )
   // 当前的周期、收藏里的周期不在预设与自定义里时（设置里手改的大小、删掉了自定义的收藏）也列在这一节里，才看得见、点得掉星。
   const extra = [current, ...favoriteIntervals(state.settings.favoriteTimeframes)].filter(
     (interval) => interval.kind !== 'time' && interval.kind === section.kind,

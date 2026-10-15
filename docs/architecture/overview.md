@@ -6,7 +6,7 @@
 |---|---|---|
 | 应用 | `src/` | 外壳、工作区、面板、Agent 接口。 |
 | `@katanaview/chart` | `packages/chart/` | 图表引擎；带历史拆到 KatanaViewChart 仓库，文档在 [packages/chart/docs](../../packages/chart/docs/index.md)。 |
-| `@katanaview/market` | `packages/market/` | 品种身份、交易所目录、品种搜索、周期的桶、模拟市场（只给开发与测试，见决策记录 0009）。 |
+| `@katanaview/market` | `packages/market/` | 品种身份、交易所目录、品种搜索、周期 id 的文法与周期的桶、模拟市场（只给开发与测试，见决策记录 0009）。 |
 
 包之间：应用 → 市场包 → 图表包；市场包只用图表包的类型（`Bar`、`Datafeed`）；包外只从包的出口引入。
 
