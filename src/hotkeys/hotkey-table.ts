@@ -4,7 +4,7 @@
 //
 // 不在这张表里的：控件自己的方向键与回车（列表、表格选行、标签条、分隔条、输入框里的 Enter / Esc、对话框的确认与取消）。
 // 它们是控件的 ARIA 操作约定，不是用户会去改的命令（ATAS 的 Hot keys 里也没有）。
-// 图表"直接打字开品种搜索"是兜底，不是一个键，也不在表里。
+// 图表"直接打字开品种搜索"（字母开头）和"直接敲数字开改周期小框"（数字或逗号开头）是兜底，不是一个键，也不在表里。
 //
 // 依赖：本目录是最底层（跟 styles、logging 并列），不依赖应用里的其他目录。
 
@@ -41,7 +41,11 @@ export type HotkeyDef = {
 }
 
 const WORKSPACE_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
-/** 数字键 1–9、0 对应第 1–10 个收藏周期。 */
+/**
+ * Alt+数字 1–9、0 对应第 1–10 个收藏周期。裸数字键让给「改周期」小框（图上第一个键是数字时打开，照 TradingView 的 Change Interval，
+ * 2026-10-15 读自图表库文档 Featuresets 的 show_interval_dialog_on_key_press；用户 2026-10-15 在 #225 里定的）。
+ * 想把收藏改回裸数字，在快捷键设置里重绑：表里命中的先执行，小框只在表没命中时兜底。
+ */
 const FAVORITE_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'] as const
 
 export const HOTKEYS = [
@@ -85,7 +89,7 @@ export const HOTKEYS = [
         name: `切到第 ${digit === '0' ? 10 : digit} 个收藏周期`,
         category: 'chart',
         scope: 'chart',
-        keys: [digit],
+        keys: [`Alt+${digit}`],
       }) as const,
   ),
 

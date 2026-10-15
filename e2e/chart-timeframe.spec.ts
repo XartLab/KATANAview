@@ -132,16 +132,16 @@ test('非时间柱也能收藏：Range 100 的星点下去，工具条上出现�
   await expect(favorites(page).getByRole('button', { name: 'Range 100' })).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('数字键切收藏：收藏里有非时间柱时，第 N 个仍切对', async ({ page }) => {
+test('Alt+数字键切收藏：收藏里有非时间柱时，第 N 个仍切对', async ({ page }) => {
   await openChart(page, { favoriteTimeframes: ['range:100', 'H1', 'D'] })
   // 排好的先后：H1、D、Range 100。
   await expect(favorites(page).getByRole('button')).toHaveText(['H1', 'D', 'Range 100'])
   await page.locator('.kc-chart-plot').focus()
-  await page.keyboard.press('3')
+  await page.keyboard.press('Alt+3')
   await expect(trigger(page)).toHaveText(/^Range 100/)
-  await page.keyboard.press('2')
+  await page.keyboard.press('Alt+2')
   await expect(trigger(page)).toHaveText(/^D/)
-  await page.keyboard.press('1')
+  await page.keyboard.press('Alt+1')
   await expect(trigger(page)).toHaveText(/^H1/)
 })
 

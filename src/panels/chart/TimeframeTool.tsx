@@ -10,7 +10,7 @@ export function TimeframeTool({ ctx }: { ctx: PanelContext }) {
       ctx={ctx}
       className="kc-tool kc-tool-text"
       label={`时间框架：${timeframeLabel(ctx)}`}
-      title="时间框架（数字键 1–0 切到收藏）"
+      title="时间框架（Alt+1–0 切到收藏，图上直接敲数字改周期）"
     >
       {timeframeLabel(ctx)}
       <span className="kc-caret" aria-hidden="true">

@@ -192,7 +192,7 @@ const fields: FieldSpec[] = [
     pattern: INTERVAL_KEY_PATTERN,
     valid: validIntervalKey,
     max: 30,
-    tip: '时间柱写周期（M5、H1），非时间柱写 种类:大小（range:100，Reversal 写 reversal:7/4，P&F 写 pnf:格子/反转格数，Line break 写 linebreak:线数/分钟数）；工具条上按周期从小到大排，数字键 1–0 切前十个',
+    tip: '时间柱写周期（M5、H1），非时间柱写 种类:大小（range:100，Reversal 写 reversal:7/4，P&F 写 pnf:格子/反转格数，Line break 写 linebreak:线数/分钟数）；工具条上按周期从小到大排，Alt+1–0 切前十个',
   },
 
   {

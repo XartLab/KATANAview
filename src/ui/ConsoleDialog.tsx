@@ -1,6 +1,6 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { Led, type LedState } from './Led'
 
 // 组件卡 Overlays · Dialog：32px 标题栏左侧状态 LED · 正文 · 底部按钮栏（主按钮在右）。Esc 只关最上一层。
@@ -16,6 +16,7 @@ export function ConsoleDialog({
   width,
   height,
   className,
+  finalFocus,
   children,
 }: {
   open: boolean
@@ -28,6 +29,8 @@ export function ConsoleDialog({
   width?: number
   height?: number
   className?: string
+  /** 关上以后焦点回到哪（默认是 Base UI 的默认：没有触发器时落到页面上）；从键盘打开的对话框用它把焦点还给按键的那个元素。 */
+  finalFocus?: ComponentProps<typeof Dialog.Popup>['finalFocus']
   children: ReactNode
 }) {
   return (
@@ -36,6 +39,7 @@ export function ConsoleDialog({
         <Dialog.Backdrop className="k-dlg-backdrop" />
         <Dialog.Popup
           className={`k-dlg${className ? ` ${className}` : ''}`}
+          finalFocus={finalFocus}
           style={{
             ...(width ? { width: `min(${width}px, calc(100vw - 24px))` } : {}),
             ...(height ? { height: `min(${height}px, calc(100dvh - 24px))` } : {}),

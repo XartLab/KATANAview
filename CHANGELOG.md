@@ -548,6 +548,13 @@ Nothing has been released yet. This entry describes what the application does to
 - **A failing panel stays contained.** If a panel runs into an error, only that panel shows it,
   with a Reload button; the other panels and the workspace keep working. Changing the panel's
   symbol or settings tries again.
+- **Type a number on the chart to change the interval.** With the chart focused, the first key you press decides what
+  opens: a letter opens the symbol search as before, and a digit or a comma opens a small "改周期" (change interval)
+  box. The digit is already in the box and you keep typing: a bare number is minutes (up to 1440), and a suffix picks
+  the unit — `s` seconds, `m` minutes, `h` hours, `d` days, `w` weeks, and a capital `M` for months (`45s`, `3h`,
+  `2w`, `6M`). 60 minutes becomes 1 hour and 1440 minutes becomes 1 day. Enter switches to it and Esc closes the box
+  without changing anything; a value that is not allowed (0, 1441, `61s`, `7x`) says why right in the box and cannot be
+  confirmed. It also works while a non-time bar type such as Range is selected, and switches the chart back to time bars.
 
 ### Changed
 
@@ -562,6 +569,9 @@ Nothing has been released yet. This entry describes what the application does to
   orders and cash movements waited.
 - **The Market Replay panel is gone.** Replay now lives in the chart (see Bar replay), and the amber
   replay badge in the top bar is replaced by a replay mark in the chart's status area.
+- **Breaking: the favourite-interval keys are now Alt+1 to Alt+0.** The bare digits 1–0 used to switch to the
+  Nth favourite interval; they now start typing an interval (see above), as on TradingView. Alt+1…Alt+0 do what
+  the digits did.
 
 ### Removed
 
