@@ -15,6 +15,7 @@ import { useSelector } from '@tanstack/react-store'
 import { matchHotkey } from '../../hotkeys/match'
 import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
+import { Led } from '../../ui/Led'
 import { usePanelHost } from '../kit/host'
 import { useFlow } from '../kit/flow-client'
 import { MenuEntries } from '../kit/MenuEntries'
@@ -35,7 +36,7 @@ import { zoneOf } from './go-to-date'
 import { orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
-import { parseSymbolRef, type Instrument } from '@katanaview/market'
+import { parseSymbolRef, tradesRoundTheClock, type Instrument } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
 import {
@@ -65,7 +66,7 @@ import { currentReplay } from '../../connections/replay'
 import { stepForward, togglePlay } from './replay-session'
 import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
 import { barReadout, compareText, layerTitle, layerValues } from './readout'
-import { legendItems, legendTitle } from './status-line'
+import { indicatorBackground, legendItems, legendTitle } from './status-line'
 import { studySpecs } from './studies'
 import { LegendInterval } from './LegendInterval'
 import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle } from './shared'
@@ -366,6 +367,20 @@ function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Inst
   )
 }
 
+/**
+ * 图例里的开市状态：圆点加「开市」。TradingView 的开市状态是品种名后面的一个小图标，悬停写状态（2026-10-15 在 cn.tradingview.com 看到，
+ * 图标的具体样子与位置待核对），这里用 StatusLED 的绿点加文字，放在周期后面。open 由图表主体算：数据源连着、不在回放里、品种确定 7×24。
+ */
+function LegendMarketStatus({ open }: { open: boolean }) {
+  if (!open) return null
+  return (
+    <span className="kc-legend-market" title="市场开市中（7×24 交易）">
+      <Led state="ok" label="开市" />
+      开市
+    </span>
+  )
+}
+
 /** 指标是否画在自己的副图（叠加的和还不能算的留在主图例里）。 */
 /** 图例贴在自己副图左上角的指标。画成表格的（集群统计）副图里没有空地方，图例放在主图的图例里（照 ATAS 不在表格上写指标名）。 */
 const ownPane = (layer: Layer) => {
@@ -472,6 +487,7 @@ function LayerRow({
 }) {
   const items = legendItems(ctx.settings)
   const shown = layerValues(layer, readout, live)
+  const background = indicatorBackground(ctx.settings, items.indicatorBg)
   let values: ReactNode = null
   // 值关了（设置 › 状态栏）只留名字；原因（还不能算、没有主动买卖）不是值，照写。
   if (shown.kind === 'note') values = <span className="kc-legend-note">{shown.text}</span>
@@ -484,7 +500,10 @@ function LayerRow({
       </span>
     ))
   return (
-    <div className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}`}>
+    <div
+      className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}${background ? ' has-bg' : ''}`}
+      style={background ? { background } : undefined}
+    >
       <span title={indicatorDef(layer.ref)?.name}>
         {layerTitle(layer, { name: items.indicatorTitle, args: items.indicatorArgs })}
       </span>
@@ -532,12 +551,15 @@ function Legend({
   right,
   folded,
   compares,
+  marketOpen,
   rootRef,
 }: {
   ctx: PanelContext
   instrument: Instrument | null
   values: LegendValues | null
   live: boolean
+  /** 品种现在确定在开市（数据源连着、不在回放里、品种 7×24）：开市状态只在这时写。 */
+  marketOpen: boolean
   left: number
   right: number
   folded: boolean
@@ -569,6 +591,7 @@ function Legend({
       <div className="kc-legend-row is-symbol">
         <LegendSymbol ctx={ctx} instrument={instrument} />
         <LegendInterval ctx={ctx} />
+        {items.marketStatus && <LegendMarketStatus open={marketOpen} />}
         <LegendValues>
           {items.ohlc &&
             ohlc.map(([key, { value, text }]) => (
@@ -594,7 +617,7 @@ function Legend({
           )}
         </LegendValues>
       </div>
-      {!folded && <ChartTradeBar ctx={ctx} />}
+      {!folded && items.tradeButtons && <ChartTradeBar ctx={ctx} />}
       {!folded &&
         instance.config.layers
           .filter(isCompare)
@@ -702,6 +725,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     [],
   )
   const live = connect !== null
+  // 开市状态只写能确定的：数据源连着（status.live）、不在回放里（回放走的是历史）、品种全天候交易（品种规则还没有，见 tradesRoundTheClock）。
+  const marketOpen =
+    live &&
+    ready?.source.replay !== true &&
+    status?.state === 'ready' &&
+    status.live &&
+    grid !== null &&
+    tradesRoundTheClock(grid)
   const chart = () => liveCharts.get(instance.id)
   // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。
   const compareInfo = {
@@ -860,6 +891,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 rootRef={setLegendRoot}
                 folded={panes[0]?.collapsed === true}
                 compares={compareInfo}
+                marketOpen={marketOpen}
               />
               {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
               <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />

@@ -1546,6 +1546,20 @@
 .kc-legend.is-pane {
   left: var(--space-2);
 }
+/* 开市状态（设置 › 状态栏）：绿点加字，跟在周期后面。 */
+.kc-legend-market {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--signal-green);
+}
+/* 指标背景（设置 › 状态栏）：图例行底下垫一层图表底色（透明度在行上内联），行收成内容那么宽，不拉满整个图例。 */
+.kc-legend-row.has-bg {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0 6px;
+  border-radius: 4px;
+}
 .kc-section-reset:disabled {
   opacity: 0.4;
   cursor: default;

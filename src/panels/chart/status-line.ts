@@ -1,5 +1,6 @@
 import { productName, type Instrument } from '@katanaview/market'
 import type { FieldSpec } from '../kit/types'
+import { clamped } from './canvas-appearance'
 
 // 设置 › 状态栏：图左上角那一块（TradingView 叫 status line、ATAS 叫图例）显示什么。
 // 照 TradingView 的 Chart settings › Status line（对齐表 docs/parity/tradingview.md 第 4.11、4.12、4.13、4.14、4.15 行；
@@ -8,6 +9,12 @@ import type { FieldSpec } from '../kit/types'
 // 它们来自对齐表的转述和第三方博客，待核对（对齐表「未核实」第 8 行）。图表库文档那页这次没能打开。
 // 默认值就是加这些设置之前图上写的东西：品种代码、交易所 logo、开高低收、涨跌（比上一根）、量、指标名加参数加值。
 // 品种 logo：TradingView 的 Logo 是品种自己的图标；我们没有品种图标的数据（不画假数据），目前图例里的 logo 只有交易所的，开关管它。
+// 2026-10-15 在 cn.tradingview.com 实测设置 › 状态行（#294 的评论，只看不改）：商品页有 Logo、标题、开市状态、图表值、K 线变化值、成交量、
+// 最后一天变化值、买 / 卖按钮（说明「图表上直接显示买入和卖出按钮」）；指标页有标题（下挂「输入」）、数值、背景（带不透明度滑条）。
+// 那次读到的勾选状态是那个账户当前的值，不是出厂默认，所以下面新增项的默认值保持我们现在图上的样子（开市状态、指标背景原来没有，默认关）。
+
+/** 指标背景的不透明度（百分数）：0 全透明、100 是图表底色；开着时默认压一半，K 线还看得出来，字也读得清。TradingView 的滑条范围与默认值待核对。 */
+export const INDICATOR_BG_OPACITY = { min: 0, max: 100, default: 50 } as const
 
 export const TITLE_MODES = [
   ['ticker', '代码'],
@@ -34,6 +41,14 @@ export const statusLineFields: FieldSpec[] = [
     options: TITLE_MODES,
     tip: '代码：BTCUSDT.P；描述：BTC / USDT 永续（交易对加品种类型，品种目录里没有更长的名字）；代码加描述：两个都写',
   },
+  {
+    key: 'legendMarketStatus',
+    label: '开市状态',
+    tab: 'statusLine',
+    type: 'bool',
+    default: false,
+    tip: '品种名后面写「开市」。品种的交易时段规则还没有（#193），只对能确定的写：7×24 的品种（加密货币、模拟市场）且数据源连着；断开、没连上、回放里都不写',
+  },
   { key: 'legendOhlc', label: '开高低收', tab: 'statusLine', type: 'bool', default: true },
   {
     key: 'legendBarChange',
@@ -45,7 +60,7 @@ export const statusLineFields: FieldSpec[] = [
   },
   {
     key: 'legendDayChange',
-    label: '比昨天收盘的涨跌',
+    label: '最后一天变化值',
     tab: 'statusLine',
     type: 'bool',
     default: false,
@@ -59,6 +74,14 @@ export const statusLineFields: FieldSpec[] = [
     default: true,
     tip: '只管图例里的量，图上的成交量柱在「样式」页',
   },
+  {
+    key: 'legendTradeButtons',
+    label: '买 / 卖按钮',
+    tab: 'statusLine',
+    type: 'bool',
+    default: true,
+    tip: '图上直接显示买入和卖出按钮（回放交易时图例下面的那一条）。只管显示，下单仍走下单网关与交易锁',
+  },
   { key: 'legendIndicatorTitle', label: '指标名', tab: 'statusLine', type: 'bool', default: true },
   {
     key: 'legendIndicatorArgs',
@@ -69,32 +92,66 @@ export const statusLineFields: FieldSpec[] = [
     tip: 'RSI 14 收盘里的 14 和收盘',
   },
   { key: 'legendIndicatorValues', label: '指标值', tab: 'statusLine', type: 'bool', default: true },
+  {
+    key: 'legendIndicatorBg',
+    label: '指标背景',
+    tab: 'statusLine',
+    type: 'bool',
+    default: false,
+    tip: '指标图例行底下垫一层半透明的图表底色，压在 K 线上也读得清',
+  },
+  {
+    key: 'legendIndicatorBgOpacity',
+    label: '指标背景不透明度',
+    tab: 'statusLine',
+    type: 'number',
+    default: INDICATOR_BG_OPACITY.default,
+    min: INDICATOR_BG_OPACITY.min,
+    max: INDICATOR_BG_OPACITY.max,
+    step: 5,
+    unit: '%',
+    tip: '上面的「指标背景」开着才看得到；0 是全透明，100 是图表底色',
+  },
 ]
 
-/** 图例每一项显示不显示（没设过的都显示，比昨天收盘的涨跌除外）。 */
+/** 图例每一项显示不显示（没设过的都显示，最后一天变化值、开市状态、指标背景除外）。indicatorBg：背景的不透明度（0–1），关着是 null。 */
 export type LegendItems = {
   logo: boolean
   title: TitleMode
+  marketStatus: boolean
   ohlc: boolean
   barChange: boolean
   dayChange: boolean
   volume: boolean
+  tradeButtons: boolean
   indicatorTitle: boolean
   indicatorArgs: boolean
   indicatorValues: boolean
+  indicatorBg: number | null
 }
 
 export function legendItems(settings: Record<string, unknown>): LegendItems {
   return {
     logo: settings.legendLogo !== false,
     title: TITLE_MODES.find(([id]) => id === settings.legendTitle)?.[0] ?? 'ticker',
+    marketStatus: settings.legendMarketStatus === true,
     ohlc: settings.legendOhlc !== false,
     barChange: settings.legendBarChange !== false,
     dayChange: settings.legendDayChange === true,
     volume: settings.legendVolume !== false,
+    tradeButtons: settings.legendTradeButtons !== false,
     indicatorTitle: settings.legendIndicatorTitle !== false,
     indicatorArgs: settings.legendIndicatorArgs !== false,
     indicatorValues: settings.legendIndicatorValues !== false,
+    indicatorBg:
+      settings.legendIndicatorBg === true
+        ? clamped(
+            settings.legendIndicatorBgOpacity,
+            INDICATOR_BG_OPACITY.default,
+            INDICATOR_BG_OPACITY.min,
+            INDICATOR_BG_OPACITY.max,
+          ) / 100
+        : null,
   }
 }
 
@@ -111,4 +168,11 @@ export function legendTitle(
   const description = instrumentDescription(instrument)
   if (mode === 'ticker' || description === null) return code
   return mode === 'description' ? description : `${code} · ${description}`
+}
+
+/** 指标图例行的底：图表底色（设置 › 画布的背景，留空用主题底色）压 opacity（0–1）的透明度；背景关着是 undefined。 */
+export const indicatorBackground = (settings: Record<string, unknown>, opacity: number | null): string | undefined => {
+  if (opacity === null) return undefined
+  const base = typeof settings.background === 'string' && settings.background ? settings.background : 'var(--bg-100)'
+  return `color-mix(in srgb, ${base} ${Math.round(opacity * 100)}%, transparent)`
 }

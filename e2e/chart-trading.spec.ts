@@ -138,6 +138,21 @@ test.describe('图上的回放交易', () => {
     expect(await hitAt(page, PLOT_X, y2)).toBeNull()
   })
 
+  test('chart-trade-bar-switch: 设置 › 状态栏的「买 / 卖按钮」管左上角那一条显示不显示', async ({ page }) => {
+    await openTradingChart(page)
+    const buy = page.getByRole('button', { name: /^买 / })
+    const sell = page.getByRole('button', { name: /^卖 / })
+    await expect(buy).toBeVisible()
+    await expect(sell).toBeVisible()
+    await page.evaluate(() => window.panelHarness.settings({ legendTradeButtons: false }))
+    await expect(buy).toHaveCount(0)
+    await expect(sell).toHaveCount(0)
+    await expect(page.locator('.kc-legend-row.is-trade')).toHaveCount(0)
+    await page.evaluate(() => window.panelHarness.settings({ legendTradeButtons: true }))
+    await expect(buy).toBeEnabled()
+    await expect(sell).toBeEnabled()
+  })
+
   test('chart-trade-position: 左上角买入 → 持仓线 → 往外拖出止盈 → 右键平仓；成交箭头画在图上', async ({ page }) => {
     const account = await openTradingChart(page)
     await page.getByRole('button', { name: /^买 / }).click()

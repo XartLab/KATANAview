@@ -25,6 +25,17 @@ export type Instrument = {
 }
 
 /**
+ * 全天候交易（7×24）的品种类。交易时段规则还没做（决策记录 0019，跟 #193 一起），所以目前目录里能确定「一直在开」的只有加密货币类
+ * （含模拟市场，它的品种也是 crypto）；其余品种不知道是否开市，调用方不显示开市状态，不猜。
+ * 时段规则挂到交易所上之后，这里改成读规则，调用方不用动。
+ */
+const ROUND_THE_CLOCK: readonly AssetClass[] = ['crypto']
+
+/** 这个品种是否全天候交易（7×24，没有休市）；不确定时是 false。 */
+export const tradesRoundTheClock = (instrument: Pick<Instrument, 'category'>): boolean =>
+  ROUND_THE_CLOCK.includes(instrument.category)
+
+/**
  * 24 小时滚动行情（照币安 24hr ticker 与 TradingView 的 QuoteData）：最新价、涨跌幅（百分数）、成交额（计价货币）。
  * 持仓量（计价货币）、资金费率（每期的比例，0.0001 是 0.01%）只有衍生品有，数据源给得了才填。
  */

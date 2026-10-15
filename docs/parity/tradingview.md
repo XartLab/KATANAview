@@ -675,8 +675,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 11 | Status line → Logo | 品种 Logo | 部分 | 帮助页 2026-10-15 读到 Status line 可设 logo；设置 › 状态栏「交易所 logo」可关（图例品种后的交易所 logo）；没有品种自己的 logo 图（等 TradingView 的 logo 数据，我们没有） | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 12 | Status line → Title | 标题（库：Description / Ticker / Ticker and description） | 有 | 设置 › 状态栏「标题」：代码 / 描述 / 代码加描述；描述写「基础币 / 计价币 产品类型」（我们没有品种的全名，不编） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 13 | Status line → Chart values | 显示 OHLC 等数值 | 有 | 图例：开高低收、涨跌、量；设置 › 状态栏「开高低收」「柱的涨跌」「成交量」逐项开关 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 14 | Status line → Last day change values | 显示当日涨跌（库：Trading Platform 才有） | 部分 | 设置 › 状态栏「比昨天收盘的涨跌」（默认关）：图例多一项「日涨跌」，现价对昨收的涨跌与百分比；昨天按 UTC 0:00 切，等 #193 的交易所日历再改 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
-| 15 | Status line → Additional toggles | 其他开关（帮助中心只写 "Additional toggles"，具体项见 未核实） | 部分 | 设置 › 状态栏逐项开关：开高低收、柱的涨跌、比昨天收盘的涨跌、成交量、指标名 / 指标参数 / 指标值；帮助页 2026-10-15 只写到 Status line 可设 logo、title、chart values 等，逐项开关的名字与默认值待核对 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 14 | Status line → Last day change values | 显示当日涨跌（库：Trading Platform 才有） | 部分 | 设置 › 状态栏「最后一天变化值」（TradingView 的名字，2026-10-15 在 cn.tradingview.com 实测；默认关）：图例多一项「日涨跌」，现价对昨收的涨跌与百分比；昨天按 UTC 0:00 切，等 #193 的交易所日历再改 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
+| 15 | Status line → Additional toggles | 其他开关（帮助中心只写 "Additional toggles"，具体项见 未核实） | 部分 | 设置 › 状态栏逐项开关：开高低收、柱的涨跌、最后一天变化值、成交量、开市状态、买 / 卖按钮、指标名 / 指标参数 / 指标值、指标背景（带不透明度）；名字与项目照 2026-10-15 在 cn.tradingview.com 对设置的实测（#294 评论），那次读到的勾选是账户当前值不是出厂默认，所以默认值待核对（开市状态、指标背景默认关，不透明度默认 50%，滑条 0–100%）；开市状态只对 7×24 的品种在数据源连着时写「开市」（品种时段规则等 #193），图标的样子与位置待核对；买 / 卖按钮管回放交易时图例下面那一条 | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 16 | Status line on all charts | 布局内所有图都显示状态行 | 有 | 每个图表面板都有图例，不用开 | — | https://www.tradingview.com/support/solutions/43000665052-how-to-enable-status-line-on-all-charts-in-layout/ |
 | 17 | Scales and lines → Currency and Unit | 币种与单位显示 | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 18 | Scales and lines → Scales mode | 坐标模式 | 有 | 设置 › 价格轴「价格轴」四种：常规 / 对数 / 百分比 / 以 100 为基准（比例菜单同） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
@@ -903,7 +903,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 5 | Indicator settings → Precision / Scale override | 指标精度、指定价格轴（库里 Pin to scale 已核实） | 没有 | 指标设置只有参数，没有精度与价格轴选项 | [#170] | 未找到 |
 | 6 | Pivot Points Standard algorithms | 枢轴算法列表（Traditional、Fibonacci、Woodie、Classic、DM、Camarilla） | 没有 | 有入口：指标库「枢轴点」（pivots，CATALOG_ONLY） | [#170] | 未找到 |
 | 7 | Trend line stats options | 趋势线统计项（Price range、Percent change、Bars range、Date/time range、Distance、Angle，还有 Always show stats 等） | 没有 | 有入口：「趋势线」画不了 | [#170] | 未找到（帮助页抓取被拒） |
-| 8 | Status line additional toggles | 状态行其他开关（Bar change values、Volume、Indicator titles / arguments / values、Background 等） | 部分 | 设置 › 状态栏逐项开关：开高低收、柱的涨跌、比昨天收盘的涨跌、成交量、指标名 / 参数 / 值（「紧凑图例」并进了「开高低收」）；没有 Background 开关 | [#170] | 只有第三方博客 |
+| 8 | Status line additional toggles | 状态行其他开关（Bar change values、Volume、Indicator titles / arguments / values、Background 等） | 部分 | 设置 › 状态栏逐项开关：开高低收、柱的涨跌、最后一天变化值、成交量、开市状态、买 / 卖按钮、指标名 / 参数 / 值、指标背景（「紧凑图例」并进了「开高低收」） | [#170] | 只有第三方博客 |
 | 9 | Fullscreen mode | 全屏（快捷键 Shift+F 是二手说法） | 部分 | 工作区格子能最大化；没有浏览器全屏、没有 Shift+F | [#170] | 未找到 |
 | 10 | Alt+R reset chart; Ctrl+Z / Ctrl+Y | 重置图表、撤销重做快捷键 | 部分 | Alt+R 重置视图有；Ctrl+Z / Ctrl+Y 没有 | [#170] | 未找到 |
 | 11 | Economic events on chart | 图上经济事件标记（只找到社区脚本） | 等后端 | 要经济日历 | [#170] | 未找到 |

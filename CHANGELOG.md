@@ -13,6 +13,14 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **More legend switches in Chart settings › Status line.** Following TradingView's Status line page: **Market
+  status** (off by default) writes a green dot and "开市" after the symbol and interval, only for symbols that are
+  known to trade around the clock (crypto and the simulated market) and only while the data source is connected, so
+  it never shows in replay or when the feed is down; **Buy / sell buttons** (on by default) shows or hides the
+  buy and sell strip under the legend while replay trading, and orders still go through the execution gateway and
+  the trading lock; **Indicator background** (off by default) puts a translucent layer of the chart background under
+  each indicator line of the legend, with an opacity slider from 0 to 100% (50% by default). The "Change vs.
+  yesterday's close" switch is now called "Last day change values", as in TradingView.
 - **Date format list matches TradingView.** Chart settings › Time scale › Date format now offers 18 formats in
   TradingView's order, shown with 1997-09-29 as the example: quarter (Q3 '97, Q3 1997), month names (29 9月 '97,
   9月 29, 1997, 9月 1997 and more) and the numeric year, month and day orders in two- and four-digit years. The
