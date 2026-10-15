@@ -16,10 +16,10 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 20 | 17 | 4 | 23 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 17 | 8 | 4 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 39 | 20 | 26 | 5 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 40 | 20 | 25 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 13 | 4 | 8 | 0 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **764** | **137** | **85** | **423** | **118** | **1** |
+| **合计** | **764** | **138** | **85** | **422** | **118** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -859,7 +859,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 87 | Symbol info dialog | 品种信息（库 action `showSymbolInfoDialog`） | 没有 | — | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
 | 88 | Market status indicator | 市场状态图标（库：状态行显示开盘/收盘等状态） | 没有 | 图上状态牌只报加载、断线，没有开收盘状态（加密 24/7） | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 89 | Delayed data marker | 延迟数据标记（库：状态行显示 "Data is delayed" 和 D 图标） | 没有 | — | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
-| 90 | Change interval from status line | 在状态行改周期（库 `legend_inplace_edit`） | 没有 | 图例上的周期只是文字 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
+| 90 | Change interval from status line | 在状态行改周期（库 `legend_inplace_edit`） | 有 | 图例上品种后面的周期是按钮（悬停淡底色），点开工具条同一块周期面板，锚在图例上；选一行图例与工具条按钮一起变。不挂工具条、周期按钮进了 ⋮ 时也能点；Tab 到、Enter / Space 打开、Esc 关后焦点回到它。悬停的样子没有 TradingView 的实测，待核对 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 91 | Shortcut: Alt+F / H / C | 画线快捷键（斐波回撤、水平线、十字线（Mac 用 ⌥）） | 没有 | 有入口：按了只让对应工具进入待画状态，画不了（ChartBody.tsx onKeyDown） | [#156] | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 
 ## 7. Other chart experience（其他）

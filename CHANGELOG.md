@@ -13,6 +13,11 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Change the interval from the chart legend.** The interval written after the symbol in the legend is now a button:
+  click it (or Tab to it and press Enter or Space) to open the same interval panel as the toolbar button, right under
+  the legend. Picking a row changes the legend and the toolbar button together, the panel keeps its stars and custom
+  intervals, and Esc closes it with focus back on the legend. It also works when the toolbar is hidden or the
+  interval button has moved into the ⋮ menu on a narrow panel.
 - **Custom time intervals.** Add custom interval… now takes time bars: pick seconds, minutes, hours, days, weeks or
   months and type a number (7 minutes, 45 seconds, 5 days, 2 weeks, 5 months), and it joins its section of the
   interval panel with a delete icon, kept per user like the other custom intervals. Equivalent spellings collapse
