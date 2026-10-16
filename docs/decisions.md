@@ -835,3 +835,11 @@
 - 指标运行时与白板推演按群友哈鲁卡的思路想：价值在运行时不在 DSL；作图分「指标可视化」和「白板（改一个指标立刻看会怎样）」两种场景。记在 [#319](https://github.com/XartLab/KatanaConsole/issues/319)，不排期，用户说开再调研。
 - OpenChart（longsurf-ai/openchart）的 agent 部分有参考价值；它的 Tea 语言与画图不照搬。它的许可证是改过的 Apache 2.0（前端不得去掉其 logo 与版权），只参考行为，不搬代码。
 
+## 2026-10-16 · 开源下载版的部署：Electron 外壳 + 自己的本机服务（#321，用户确认）
+
+- 形态是用户下载开源版、在自己电脑上跑，不是服务器集群。
+- 本机服务自己做（TypeScript，跑在 Electron 后台进程里）；OpenAlice 只做可选的 Agent 服务。见 [0020](architecture/adr/0020-desktop-shell-and-local-service.md)。
+- 内置一个免 Key 的加密公开行情连接，经本机服务（修订 0009）。
+- 下单关口照我们自己的 0006 / 0016，参考专业交易软件做；OpenAlice 的交易模式不用。
+- 平台顺序不着急；K 线保持 Canvas2D，不为「GPU 加速」而迁，碰到卡的场景量过再说。
+
