@@ -48,7 +48,22 @@ flowchart LR
   开发服务器换了端口用 `KATANA_SERVICE_ORIGINS`（逗号分隔）或 `--origin` 告诉它。来源只认「协议://主机[:端口]」，不接受通配符、路径、`null`。
 - 前端那头也设防：交接来的地址只认 `http://127.0.0.1:<端口>`，指到别处不连，免得 token 发给不该收的人。
 
-## 线上约定（v1，现在只有健康检查）
+## 线上约定（v1）
+
+两层：HTTP 只有几个小接口，行情和一切数据都走**一条 WebSocket**。消息的类型、校验和版本号写在市场包的 `packages/market/src/wire/`
+（前端和服务共用一份，出口 `@katanaview/market/wire`，不碰 Node 也不碰 DOM，服务的 Node 入口 `--experimental-strip-types` 能直接加载；
+依赖规则 `market-wire-pure`、`market-wire-no-node-builtins`，全局变量由 `scripts/market-wire-purity.test.ts` 扫）。
+#324 的方案经用户确认（2026-10-16，`docs/decisions.md`），分五个 PR 落地；下表写清哪些现在有、哪些在后面的 PR。
+
+| 东西 | 内容 | 状态 |
+|---|---|---|
+| `GET /health` | 三关都过才回，见下 | 有（#323） |
+| 消息类型、校验、版本、能力声明 | `wire/protocol.ts` | 有（#324 PR1） |
+| 服务一侧的通道多路（`createChannelServer`）与前端一侧的链路（`createLinkCore`、`createRemoteSource`） | `wire/serve.ts`、`wire/link.ts`、`wire/remote.ts`，传输无关；测试用内存传输 `wire/memory-link.ts` | 有（PR1），一致性测试保证经线路与直连逐项相等 |
+| `POST /ticket`（换一次性票据）与 `GET /ws`（升级） | 鉴权见下，`ws` 依赖 | PR2 |
+| 前端的 WebSocket 链路与 `RemoteDataSource` | 退避重连、心跳 | PR3 |
+
+### 健康检查
 
 `GET /health`，三关都过才回：
 
@@ -58,9 +73,98 @@ flowchart LR
 
 `protocol` 是线上约定的版本：响应形状或鉴权方式有不兼容改动时加一，两边（`packages/service/src/protocol.ts` 的 `PROTOCOL_VERSION`、
 `src/connections/local-service.ts` 的 `SERVICE_PROTOCOL`）一起改；界面见到不认识的版本显示「协议版本不符」。认证之后没有的路径回 404，GET 以外的方法回 405。
+不兼容才加一：加 op、加可选字段、加能力键、加错误码都不算，旧界面照常工作（前端读服务发来的帧是宽松的：认不得的帧类型、字段、错误码一律忽略或当 `internal`）。
+WebSocket 的子协议名带版本（`katana.v1`），WebSocket 连上后服务先发 `hello`（协议版本与服务版本）。
 
-决策记录 0020「暂不定」里，本次只定了健康检查与鉴权；WebSocket 的消息形状、数据源路由、Key、下单的接口都留给后续的票（WebSocket 不能带 Authorization 头，
-鉴权方式到那时再定，查询串仍然不行）。定下来之后写回 0020。
+### WebSocket 的鉴权（PR2 实现）
+
+WebSocket 不能带 `Authorization` 头，查询串仍然不行（会进日志与历史）。做法：先用 Bearer 走 HTTP `POST /ticket` 换一张**一次性票据**
+（10 秒内有效、只能用一次、绑定来源），再用 `new WebSocket(url, ['katana.v1', 'ticket.<票据>'])` 升级——票据在 `Sec-WebSocket-Protocol` 头里，不在 URL 里。
+升级请求先过 Host、Origin 两关（与 HTTP 同一个判断函数 `access.ts`），再验票据；不过的在握手阶段拒绝，不建立连接，所以没有「半认证」连接。服务回的子协议只有 `katana.v1`，不回票据。
+断线重连要重新换票据（Bearer 仍在内存里）。
+
+### 通道
+
+一条连接上多路逻辑通道（形状借自 OpenChart 的 Hose，2026-10-16 读；只照思路自己写）。所有帧是 JSON 文本帧。
+
+客户端 → 服务（**严格**：多一个字段、不认识的类型，都是协议错误，服务要传输层按 1002 关连接）：
+
+| 帧 | 字段 | 说明 |
+|---|---|---|
+| `open` | `id`、`op`、`params` | 开一条通道。`id` 由客户端起，连接内不重复 |
+| `close` | `id` | 取消。服务停掉这条通道（请求会收到 `AbortSignal`），不再回话 |
+| `ping` | | 服务回 `pong`；PR2 起用来探活 |
+
+服务 → 客户端：
+
+| 帧 | 字段 | 说明 |
+|---|---|---|
+| `hello` | `protocol`、`version` | 连上后发一次 |
+| `data` | `id`、`body` | 请求：`body` 是数组时一次回答可能分好几块发，每块的数组接在前面的后面；订阅：每次推送一帧 |
+| `status` | `id`、`live`、`message?` | 订阅的实时状态（对应 `Datafeed` 的 `onStatus`） |
+| `done` | `id` | 请求答完。订阅不会 `done`，只有客户端 `close` 或出错才结束 |
+| `error` | `id`、`code`、`message`、`reason?` | 这条通道结束了。出错就是通道的结束，不影响连接和别的通道 |
+| `pong` | | |
+
+出错分两层：**连接级**（帧不合法、通道 id 重复）关连接；**通道级**（参数不对、没有这个源、数据源报错）只发 `error` 帧。错误代码：
+
+| code | 意思 |
+|---|---|
+| `invalid_request` | 参数不对（校验不过，`message` 写第一处原因） |
+| `not_found` | 没有这个 op、数据源，或没有这一段回放（先发 `replay.set`） |
+| `unsupported` | 能力声明里没有这项数据，`reason` 写原因；数据源对象上没有对应方法也是这个 |
+| `unavailable` | 数据源现在不可用 |
+| `source_error` | 数据源拒绝了这次请求（例如不认识的品种），`message` 是给人看的原因 |
+| `slow_consumer` | 客户端读得太慢，通道被结束；前端用 `since` 重订（PR2 起） |
+| `rate_limited` | 开通道太快（PR2 起） |
+| `internal` | 服务自己出错，原因只进服务日志，不外露 |
+
+链路断开时前端一侧自己给所有通道造一个 `disconnected` 错误（不会出现在线上）。
+
+### op 表
+
+一个 op 对应图表包 `Datafeed` 的一个方法，没有第二套形状。`source` 是数据源 id，`replay` 可选（第几段回放，见下）。`limit` 的「不限」（`Infinity`）在线上写成 `null`。
+
+| op | 种类 | 能力 | 参数 | 回答 |
+|---|---|---|---|---|
+| `sources.watch` | 订阅 | | | 数据源清单 `{ sources }`，先推一次，变了再推 |
+| `replay.set` / `replay.end` | 请求 | | 回放时钟参数 / `session` | `{ accepted }` / 无 |
+| `directory.get` | 请求 | directory | | `{ instruments, quotes }`（`quotes` 是 `[ref, Quote24h][]`） |
+| `quotes.subscribe` | 订阅 | quotes | `refs` | `[ref, Quote24h][]`，订阅时先推一次 |
+| `bars.get` | 请求 | bars | `symbol`、`interval`、`start?`、`end?`、`limit` | `Bar[]` |
+| `bars.subscribe` | 订阅 | bars | `symbol`、`interval`、`since?` | `Bar[]`（每次一根；跨根时先推上一根最后的样子） |
+| `trades.get` / `liquidations.get` | 请求 | trades / liquidations | `symbol`、`start?`、`end?`、`limit` | `Trade[]` / `Liquidation[]` |
+| `trades.subscribe` / `liquidations.subscribe` | 订阅 | 同上 | `symbol`、`since?: { time, id }` | 每次一批 |
+| `depth.subscribe` | 订阅 | depth | `symbol` | `DepthUpdate`（先整本，再增量） |
+| `depth.history` | 请求 | depthHistory | `symbol`、`start`、`end`、`step`、`group?`、`depth?` | `DepthSnapshot[]` |
+| `volumeAtPrice.get` | 请求 | volumeAtPrice | `symbol`、`start`、`end`、`group?` | `PriceVolume[]` |
+
+JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选字段缺省即没有；schema 拒绝 `NaN`。这类差别最容易让「线上一份、进程内一份」悄悄不同，
+所以有一致性测试（`packages/market/src/wire/conformance.test.ts`）：同一组请求分别打在直连的数据源和经线路的数据源上，要求逐项相等。
+
+大回答分块：一帧里的数组大约不超过 256 KiB（`CHUNK_BYTES`），免得一块大历史把别的通道挡在后面；客户端一帧最多 64 KiB（`MAX_CLIENT_FRAME_BYTES`，超了传输层按 1009 关）。
+
+### 断线续传（`since`）
+
+前端对 `attachDatafeed` 这些消费方是透明的：连接断了，订阅报 `onStatus(false, '本机服务已断开')`；连上以后自动重订并带 `since`，`onStatus(true)`。
+
+- 柱：`since` 是最后一根的开盘时间。服务先订实时，再取 `since` 起最多 2000 根历史（含那一根最新的样子），历史发完按序放出订阅期间排着的，不重不漏。
+- 逐笔、强平：`since` 是最后一笔的 `{ time, id }`，补推最多 10 分钟；比这更久，服务在 `status` 里写「断线太久，中间的成交没补上」，只推 10 分钟内的。
+- 盘口：重订就是新的整本。
+- 断得比补推上限还久时，K 线会缺中间一段（图表包没有「整张重取」的钩子），另开票，不在 #324。
+
+### 能力声明
+
+服务按「数据源 × 数据集」声明能做什么（`SourceInfo.capabilities`：`directory`、`bars`、`quotes`、`trades`、`tradeQuotes`、`liquidations`、`depth`、`depthHistory`、`volumeAtPrice`、`replay`），
+每项 `{ ok, reason?, intervals? }`，缺什么写原因（`not_configured` 缺 Key 或没登录、`source_unsupported` 这个源本来就没有、`tier_insufficient` 套餐不够、`disconnected` 源现在断了、`error` 其他）。
+没写的就是没有。前端 `createRemoteSource(link, info)` 只在能力 `ok` 时给 `Datafeed` 对应的可选方法（`getTrades`、`subscribeDepth`……），所以面板沿用现在的「没有方法就显示空态」，
+并能把原因写出来。服务一侧：声明里没有、或数据源对象上没有对应方法的 op，一律回 `unsupported` 带原因，不拿别的凑。形状借自 TSP 的 `capabilities.py`（shy3130/tick-stock-panel，2026-10-16 读）。
+
+### 回放的时钟
+
+回放的状态仍在前端（`src/connections/replay.ts`），前端用 `replay.set` 把时钟参数 `{ session, rev, step, speed, playing, wall, time }` 同步给服务（`rev` 单调，服务只收更大的，所以重发、乱序都无害）。
+服务用同一个纯函数 `replayTime`（在市场包的 `wire/clock.ts`，前端的 `replay.ts` 也引它）算回放时刻，每段回放一个时钟，最多留 8 段；带 `replay` 的请求和订阅用那一段的时钟，
+定时最勤 100ms（一步一步走时 K 线要及时跟上）。`replay.end` 让服务丢掉这一段。
 
 ## 监管
 
@@ -91,7 +195,7 @@ flowchart LR
 
 ```
 前端：src → @katanaview/market → @katanaview/chart        （不引入 service、desktop）
-本机服务：packages/service                                  （将来只经出口用 market）
+本机服务：packages/service                                  （只经出口用 market；线上约定走 @katanaview/market/wire）
 桌面外壳：packages/desktop → packages/service 的出口         （只用消息约定）
 ```
 
@@ -100,7 +204,7 @@ flowchart LR
 
 ## 这一版没做
 
-- 数据源、行情推送、Key（加密存盘、钥匙串）、下单网关：各开票。
+- 数据源、行情推送、Key（加密存盘、钥匙串）、下单网关：各开票。线上约定（通道、能力声明、续传）#324 PR1 只定了协议并在进程内实现、证明，服务端的 WebSocket、前端的链路在 PR2、PR3。
 - 代码签名与自动更新（0020「暂不定」）；Windows、macOS 的打包配置写好了，没有在这些平台上验证。
 - 窗口的内容安全策略（CSP）：打包版现在没有设，要先量一遍界面用到的来源（Worker、three.js、字体）再收紧。
 - 服务的日志落盘与诊断导出。
