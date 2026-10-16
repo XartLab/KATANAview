@@ -10,10 +10,13 @@ import {
   formatPrice,
   sign,
 } from '../ledger-tables/ledger-view'
+import { CloseButton } from './CloseButton'
+import { ProtectButton } from './ProtectButton'
 import { BOOK_VIEWS, DEFAULT_VIEW, SIM_TAG_HINT, sortValue, type BookRow } from './position-book'
 
 // 仓位簿的列（#333）。固定顺序：代码 · 名称 · 持仓 / 可卖 · 在途 · 均价 · 现价 · 浮盈 · 市值 · 权重（PositionBook 卡；readability §9：切视角列不变）。
-// 之后是已平盈亏、手续费（ATAS X 8.0.15 Positions 的列，2026-10-11 实测 #232；默认收起）和原有的置灰入口 SL/TP、SL/TP 设置、平仓（另开票）。
+// 之后是已平盈亏、手续费（ATAS X 8.0.15 Positions 的列，2026-10-11 实测 #232；默认收起）、置灰的入口 SL/TP、SL/TP 设置（#349 第 3 个 PR 接上）
+// 和行尾的平仓钮（#349 第 1 个 PR；ATAS 是 Close 链接，我们照 TradingView 画成 ✕，见 CloseButton.tsx）。
 // 「名称」：品种目录没有中文名，写交易所名；账户短码在子行里，悬停是账户全名。
 
 export const positionColumnSpecs: ColumnSpec[] = [
@@ -29,12 +32,20 @@ export const positionColumnSpecs: ColumnSpec[] = [
   { id: 'fees', label: '手续费', width: 100, align: 'right', visible: false },
   { id: 'sltp', label: 'SL/TP', width: 80 },
   { id: 'sltpSettings', label: 'SL/TP 设置', width: 100 },
-  { id: 'close', label: '操作', width: 70 },
+  { id: 'close', label: '操作', width: 64 },
 ]
 
 export const positionFields: FieldSpec[] = [
   { key: 'sort', label: '排序', tab: 'view', type: 'text', default: '', maxLength: 40 },
   { key: 'view', label: '视角', tab: 'view', type: 'enum', default: DEFAULT_VIEW, options: BOOK_VIEWS },
+  {
+    key: 'oneTap',
+    label: '一键交易',
+    tab: 'trading',
+    type: 'bool',
+    default: false,
+    tip: '关着（默认）：平仓、反手、全平先弹确认。打开：点了就发，不再确认。照 TradingView 图表设置 › Trading 的 One-tap trading（2026-10-17 实测，默认关）。',
+  },
 ]
 
 const NO_ORDER = '下单还没接：要经过唯一的 Execution Gateway 与全局交易锁（决策记录 0006）'
@@ -233,8 +244,13 @@ export const positionColumns: DataColumn<BookRow>[] = [
   },
   {
     id: 'close',
-    text: (row) => (ownLeaf(row) ? '平仓' : ''),
-    render: (row) => (ownLeaf(row) ? disabledLink('平仓') : null),
-    title: (row) => (ownLeaf(row) ? NO_ORDER : undefined),
+    // 复制与导出只写文字；按钮由 CloseButton 画（行尾的 ✕）
+    text: (row) => (row.legs.length > 0 ? '平仓' : ''),
+    render: (row) => (
+      <span className="kc-pb-actions">
+        <ProtectButton row={row} />
+        <CloseButton row={row} />
+      </span>
+    ),
   },
 ]

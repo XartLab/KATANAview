@@ -3058,6 +3058,79 @@
 .kc-pb-hint {
   flex-basis: 100%;
 }
+/* 行尾的平仓钮（照 TradingView 仓位页行尾的 ✕）：平时淡，悬停到行上才亮；点不了时更淡，悬停说为什么。 */
+.kc-pb-partial {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.kc-pb-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.kc-pb-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-pb-close svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-pb-close:hover,
+.kc-pb-close:focus-visible {
+  background: var(--fill-hover, rgb(255 255 255 / 0.08));
+  color: var(--ink-100);
+}
+.kc-pb-close.is-off {
+  color: var(--ink-400);
+  cursor: not-allowed;
+}
+.kc-pb-close.is-off:hover {
+  background: none;
+  color: var(--ink-400);
+}
+.kc-pb-notice {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-100);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-pb-notice.is-bad {
+  color: var(--signal-red);
+}
+/* 平仓确认框里要平的仓位清单 */
+.kc-pb-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-200);
+  font: 400 12px/18px var(--font-sans);
+}
+.kc-pb-plan b {
+  color: var(--signal-orange);
+  font-weight: 500;
+}
+.kc-pb-plan.is-skipped {
+  color: var(--ink-300);
+}
+.kc-pb-plan-cancel {
+  color: var(--ink-300);
+}
 
 /* 台账的对话框（补录成交、导入 CSV、待确认、整库导出 / 导入 / 重置）：一行一项，名字在左、控件在右。 */
 .kc-lt-dialog .k-dlg-body {

@@ -1,5 +1,5 @@
 import { useSelector } from '@tanstack/react-store'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useDirectory } from '../../connections/data-sources'
 import type { Ledger } from '../../ledger/ledger-store'
 import { Button } from '../../ui/Button'
@@ -25,7 +25,18 @@ import {
   type BookRow,
   type BookTotals,
 } from './position-book'
+import { CloseControlsContext, type CloseControls } from './close-context'
+import {
+  ACTION_NAME,
+  availability,
+  planClose,
+  runClose,
+  sentText,
+  uniqueLegs,
+  type CloseAction,
+} from './position-close'
 import { moneyText, positionColumns } from './positions-columns'
+import { PROTECT_OFF } from './ProtectButton'
 
 // 仓位簿（目录「表格」组的「仓位」，#237 起，#333 对齐 PositionBook 卡）：持了什么、分布在哪、赚亏多少。
 // 五种视角、聚合规则、列的固定顺序见 position-book.ts 与 positions-columns.tsx。
@@ -89,6 +100,9 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   )
   const prices = usePrices(instruments)
   const connections = useSelector(host.store, (state) => state.prefs.connections)
+  // 回放账户开着还是结束了决定「平仓」能不能下单：订阅 Gateway 的版本，变了重算
+  useSelector(host.execution.store, (state) => state.version)
+  const replayId = host.execution.replayAccount()?.id ?? null
   const directory = useDirectory(connections)
   const view = bookView(ctx.settings.view)
   const tree = useMemo(
@@ -132,11 +146,90 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     openChart(row)
     if (row.kind === 'group') setExpanded([row.id], !isExpanded(row))
   }
+  // ---- 平仓、反手、全平（#349）：行尾的 ✕、右键菜单、分组行都从这里走 ----
+  const oneTap = ctx.settings.oneTap === true
+  const accountMap = useMemo(() => new Map(bundle.accounts.map((account) => [account.id, account])), [bundle.accounts])
+  const plansFor = (rows: readonly BookRow[], action: CloseAction) =>
+    planClose(
+      rows.flatMap((row) => row.legs),
+      action,
+      accountMap,
+      { accountId: replayId },
+    )
+  const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null)
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), 6000)
+    return () => clearTimeout(timer)
+  }, [notice])
+  const beginClose = (rows: readonly BookRow[], action: CloseAction) => {
+    const plans = plansFor(rows, action)
+    const state = availability(plans, action)
+    if (!state.ok) return setNotice({ text: state.why, bad: true })
+    const sendable = plans.filter((plan) => plan.route === 'gateway')
+    if (sendable.length === 0) {
+      // 手工、导入账户：不下单，打开补录成交，预填反方向、同数量；价格由用户填实际成交价
+      const [first] = plans.filter((plan) => plan.route === 'ledger')
+      const more = plans.filter((plan) => plan.route === 'ledger').length - 1
+      return ctx.openPanelDialog('execution', {
+        accountId: first.leg.accountId,
+        instrument: first.leg.instrument,
+        side: first.side,
+        qty: first.qty,
+        why: `${ACTION_NAME[action]}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、${action === 'reverse' ? '两倍' : '同'}数量，价格填你实际成交的价。${more > 0 ? `还有 ${more} 条要逐条补录。` : ''}`,
+      })
+    }
+    if (oneTap) {
+      const { result, sent } = runClose(host.execution, action, plans)
+      return setNotice(result.ok ? { text: sentText(action, sent), bad: false } : { text: result.message, bad: true })
+    }
+    ctx.openPanelDialog('close', { action, legs: plans.map((plan) => plan.leg) })
+  }
+  const closeControls: CloseControls = {
+    availability: (row, action) => availability(plansFor([row], action), action),
+    start: (row, action) => beginClose([row], action),
+  }
   const everything = groupIds(tree)
   const foldEntries = (): MenuEntry[] => [
     { type: 'item', label: '展开全部', onSelect: () => setExpanded(everything, true) },
     { type: 'item', label: '折叠全部', onSelect: () => setExpanded(everything, false) },
   ]
+  const unavailable = () => undefined
+  const closeEntries = (picked: BookRow[]): MenuEntry[] => {
+    const legs = uniqueLegs(picked.flatMap((row) => row.legs))
+    const many = legs.length > 1
+    const entry = (action: CloseAction, label: string): MenuEntry => {
+      const state = availability(plansFor(picked, action), action)
+      return {
+        type: 'item',
+        label,
+        hint: state.ok ? undefined : state.why,
+        disabled: !state.ok,
+        onSelect: () => beginClose(picked, action),
+      }
+    }
+    // 照 2026-10-17 TradingView Paper Trading 仓位行右键：保护持仓 · 平仓 · 反手 · 新建订单 · 交易设置
+    return [
+      {
+        type: 'item',
+        label: '保护持仓…',
+        hint: many ? '一次只能保护一条仓位' : PROTECT_OFF,
+        disabled: true,
+        onSelect: unavailable,
+      },
+      entry('close', many ? `平仓（${legs.length} 条）` : '平仓'),
+      ...(many ? [] : [entry('reverse', '反手')]),
+      {
+        type: 'item',
+        label: '新建订单…',
+        hint: '下单面板接入后可用（后面的 PR）',
+        disabled: true,
+        onSelect: unavailable,
+      },
+      { type: 'separator' },
+      { type: 'item', label: '交易设置…', onSelect: () => ctx.openSettings('trading') },
+    ]
+  }
   const rowMenu = (picked: BookRow[]): MenuEntry[] => {
     const one = picked.length === 1 ? picked[0] : null
     return [
@@ -156,7 +249,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
             },
           ]
         : []),
-      { type: 'item', label: '平仓', hint: '下单还没接', disabled: true, onSelect: () => {} },
+      ...closeEntries(picked),
       { type: 'separator' },
       ...foldEntries(),
     ]
@@ -189,6 +282,11 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
               options={BOOK_VIEWS}
               onValue={(value) => ctx.dispatch({ type: 'set', key: 'view', value })}
             />
+            {notice && (
+              <span className={`kc-pb-notice${notice.bad ? ' is-bad' : ''}`} role="status">
+                {notice.text}
+              </span>
+            )}
             <span className="kc-pb-set" aria-label="仓位所在的账户">
               账户
               {tree.accounts.map((account) => (
@@ -203,22 +301,24 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
               ))}
             </span>
           </div>
-          <DataTable
-            ctx={ctx}
-            columns={positionColumns}
-            rows={rows}
-            rowId={(row) => row.id}
-            label={`仓位簿 · 按${viewName(view)}`}
-            exportName="positions"
-            presorted
-            rowTree={(row) => ({ level: row.level + 1, expanded: row.kind === 'group' ? row.expanded : undefined })}
-            rowClass={(row) => `kc-pb-row is-${row.kind}${row.holdings === 0 ? ' is-flight' : ''}`}
-            onOpen={onOpen}
-            isOpened={(row) => row.instrument !== null && row.instrument === ctx.instance.symbol}
-            menu={rowMenu}
-            panelMenu={() => [...blankEntries(ctx), { type: 'separator' }, ...foldEntries()]}
-            foot={<Foot totals={tree.totals} view={viewName(view)} hint={ctx.instance.group === null} />}
-          />
+          <CloseControlsContext.Provider value={closeControls}>
+            <DataTable
+              ctx={ctx}
+              columns={positionColumns}
+              rows={rows}
+              rowId={(row) => row.id}
+              label={`仓位簿 · 按${viewName(view)}`}
+              exportName="positions"
+              presorted
+              rowTree={(row) => ({ level: row.level + 1, expanded: row.kind === 'group' ? row.expanded : undefined })}
+              rowClass={(row) => `kc-pb-row is-${row.kind}${row.holdings === 0 ? ' is-flight' : ''}`}
+              onOpen={onOpen}
+              isOpened={(row) => row.instrument !== null && row.instrument === ctx.instance.symbol}
+              menu={rowMenu}
+              panelMenu={() => [...blankEntries(ctx), { type: 'separator' }, ...foldEntries()]}
+              foot={<Foot totals={tree.totals} view={viewName(view)} hint={ctx.instance.group === null} />}
+            />
+          </CloseControlsContext.Provider>
         </>
       )}
     </LedgerFrame>
