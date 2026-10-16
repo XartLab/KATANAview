@@ -1,0 +1,25 @@
+import type { Datafeed } from '@katanaview/chart'
+import type { Instrument, Quote24h } from '@katanaview/market'
+import type { CapabilityId } from '@katanaview/market/wire'
+
+// 数据源的形状（sources.ts 的静态数据源、service-sources.ts 经本机服务的数据源共用，分开放免得两个文件互相引）。
+
+export type DataSource = {
+  id: string
+  venue: string
+  name: string
+  scope: string
+  note: string
+  feed: () => Datafeed
+  /** 数据的时钟（毫秒 epoch）：面板按它算「现在」（今天从几点起、最近 24 小时、多久以前）。实时数据源是墙上时间。 */
+  now: () => number
+  /** 是不是回放（不是实时行情）。 */
+  replay: boolean
+  /** 最早有数据的时刻（毫秒 epoch）：回放选的日期比它早时，从它开始。 */
+  firstTime: number
+  directory: () => Promise<{ instruments: Instrument[]; quotes: Map<string, Quote24h> }>
+  /** 这些品种的实时 24 小时行情（照 TradingView 数据源的 subscribeQuotes）：订阅时先推一次现在的，之后有变化就推；返回取消订阅函数。 */
+  subscribeQuotes: (refs: readonly string[], onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void) => () => void
+  /** 缺哪项数据、为什么（经本机服务的数据源按服务的能力声明填；没写的是进程内的数据源，没有这个说法）。面板的空态文案后面追加它。 */
+  missing?: Partial<Record<CapabilityId, string>>
+}

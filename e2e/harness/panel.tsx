@@ -18,6 +18,13 @@ import {
   type ReplaySave,
 } from '../../src/connections/replay'
 import { sourceById } from '../../src/connections/sources'
+import {
+  createLocalServiceMonitor,
+  type LocalServiceMonitor,
+  type ServiceEndpoint,
+} from '../../src/connections/local-service'
+import { startServiceFeeds } from '../../src/connections/service-feeds'
+import { serviceLink } from '../../src/connections/service-sources'
 import { decodeAgentPref } from '../../src/connections/agents'
 import type { LedgerAction, LedgerResult } from '../../src/ledger/actions'
 import { createLedger, type Ledger, type LedgerQuery } from '../../src/ledger/ledger-store'
@@ -74,7 +81,9 @@ import '../../src/styles/chat.css'
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
 // 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；columns 列状态、layers 图层（JSON，不给用默认）；
-// connect=off 不接模拟行情（看空态）；width、height 面板大小；group 联动组；toolbar=on 在主体上面画面板的工具条（默认没有，
+// connect=off 不接模拟行情（看空态）；connect=service 行情经本机服务（#324，真的服务进程、真的 WebSocket）：连接是 service:sim，
+// lane=<token> 用测试车道的 token（时间由测试拨），不给用服务的主身份（墙钟）；paint=worker 画家跑在真的画图 Worker 里（它自己连服务，
+// 用 page.clock 管不到它的时间，所以经服务的用例不用假时钟）；width、height 面板大小；group 联动组；toolbar=on 在主体上面画面板的工具条（默认没有，
 // 截图都不带；测工具条上的收藏按钮这类要点工具条的才开）。
 // 行情回放跟应用一样是这个线程里的模块状态（connections/replay.ts）；画家也跑在页面里，不用另外发给 Worker。
 // 自选列表、价格告警从 window.harnessWatchlists、window.harnessAlerts 读（openPanel 在页面加载前放上去），不给用默认的；
@@ -97,7 +106,8 @@ const settings = {
 }
 const columns = JSON.parse(params.get('columns') ?? '[]') as ColumnState[]
 const layers = JSON.parse(params.get('layers') ?? '[]') as Layer[]
-const connections = params.get('connect') === 'off' ? [] : ['sim']
+const connectMode = params.get('connect')
+const connections = connectMode === 'off' ? [] : connectMode === 'service' ? ['service:sim'] : ['sim']
 const group = (params.get('group') ?? null) as LinkGroup | null
 const showToolbar = params.get('toolbar') === 'on'
 const showSearch = params.get('search') === 'on'
@@ -149,6 +159,33 @@ const link = createLinkBus((from, flag) => {
   return panels.filter((item) => item.id !== from && item.group === mine.group).map((item) => item.id)
 })
 
+type DiscoverWindow = Window & { katanaDiscover?: () => Promise<ServiceEndpoint | null> }
+
+// 经本机服务：主线程的链路与 Worker 的链路各连各的（跟应用一样）。服务的地址不走开发服务器的交接文件（那个文件本机服务的
+// 另一组用例在用），由测试经 window.katanaDiscover 交出（真服务进程的地址，测试拨的车道的 token），其余——健康检查、
+// 换票据、WebSocket、断线重连——都是真的。
+const serviceMonitor =
+  connectMode === 'service'
+    ? createLocalServiceMonitor({
+        intervalMs: 300,
+        timeoutMs: 1000,
+        available: () => true,
+        discover: async () => (await (window as DiscoverWindow).katanaDiscover?.()) ?? null,
+      })
+    : null
+const serviceFeeds = serviceMonitor && startServiceFeeds(serviceMonitor)
+const paintWorker =
+  params.get('paint') === 'worker'
+    ? new Worker(new URL('../../src/paint-worker.ts', import.meta.url), { type: 'module' })
+    : null
+/** 画图 Worker 里没接住的错（经服务收行情断线重连时不该有）。 */
+const workerErrors: string[] = []
+if (paintWorker) {
+  paintWorker.addEventListener('error', (event) => workerErrors.push(event.message))
+  paintWorker.addEventListener('messageerror', () => workerErrors.push('messageerror'))
+  serviceFeeds?.attach(paintWorker)
+}
+
 const listeners: ((event: MessageEvent<FromPaint>) => void)[] = []
 const scheduler = new PaintScheduler(
   (callback) => {
@@ -171,13 +208,16 @@ const paintHost = createPaintHost({
   stage: (onReady, onError) => new GpuStage(onReady, onError),
   now: () => performance.now(),
 })
-const port: PaintPort = {
+const port: PaintPort = paintWorker ?? {
   postMessage: (message) => paintHost.handle(message),
   addEventListener: (_type, listener) => {
     listeners.push(listener)
   },
 }
 // 订单流 Worker 的宿主也跑在页面里（时间同样由 page.clock 管）；回报照样排到微任务。
+// 跟应用一样：开发里 window.katanaPaint 读画图 Worker 里量的「标脏到画完」（docs/contributing/testing.md）。
+const paintClient = createPaintClient(port)
+Object.assign(window, { katanaPaint: paintClient })
 const flowListeners: ((event: MessageEvent<FromFlow>) => void)[] = []
 const flowHost = createFlowHost({
   source: (id) => {
@@ -579,7 +619,7 @@ function Crash({ children }: { children: ReactNode }) {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <PaintContext value={createPaintClient(port)}>
+  <PaintContext value={paintClient}>
     <FlowContext value={createFlowClient(() => flowPort)}>
       <PanelHostContext value={host}>
         <ReplayResultDialog
@@ -742,3 +782,7 @@ const harness: PanelHarness = {
   },
 }
 Object.assign(window, { panelHarness: harness })
+if (serviceMonitor)
+  Object.assign(window, { serviceHarness: { monitor: serviceMonitor, link: serviceLink, workerErrors } })
+
+export type ServiceHarness = { monitor: LocalServiceMonitor; link: typeof serviceLink; workerErrors: string[] }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import type { HostMessage, InitMessage } from '@katanaview/service'
+import type { HostMessage, InitMessage } from '@katanaview/service/protocol'
 import { startService, type ServiceChild } from './service-supervisor.ts'
 
 const INIT: InitMessage = { type: 'init', token: 't'.repeat(43), allowedOrigins: ['katana://app'], version: '1' }

@@ -3,6 +3,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { playSound } from '../kit/alert-sound'
 import { formatQuantity } from '../kit/quantity-format'
 import { PaintSurface } from '../kit/PaintSurface'
+import { missingReason } from '../kit/missing-reason'
 import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
@@ -27,7 +28,14 @@ export function TradesLiquidationsBody({ ctx }: { ctx: PanelContext }) {
         offline="成交与强平不显示任何成交"
       />
     )
-  if (!resolved.feed.subscribeTrades) return <PanelState tag="不支持" title="这个数据源不提供逐笔成交" />
+  if (!resolved.feed.subscribeTrades) {
+    const why = missingReason(resolved.source, 'trades')
+    return (
+      <PanelState tag="不支持" title="这个数据源不提供逐笔成交">
+        {why && <p>{why}</p>}
+      </PanelState>
+    )
+  }
   return (
     <Flow
       key={resolved.symbol}
@@ -36,6 +44,7 @@ export function TradesLiquidationsBody({ ctx }: { ctx: PanelContext }) {
       symbol={resolved.symbol}
       instrument={resolved.instrument}
       liquidations={!!resolved.feed.subscribeLiquidations}
+      whyNoLiquidations={missingReason(resolved.source, 'liquidations')}
     />
   )
 }
@@ -49,12 +58,14 @@ function Flow({
   symbol,
   instrument,
   liquidations,
+  whyNoLiquidations,
 }: {
   ctx: PanelContext
   source: string
   symbol: string
   instrument: Instrument
   liquidations: boolean
+  whyNoLiquidations: string | null
 }) {
   const settings = flowSettings(ctx.settings)
   const box = useRef<HTMLDivElement>(null)
@@ -82,6 +93,7 @@ function Flow({
       symbol={symbol}
       instrument={instrument}
       supported={section === 'trades' || liquidations}
+      whyNot={section === 'liquidations' ? whyNoLiquidations : null}
       grow={both ? (section === 'trades' ? split : 100 - split) : 100}
     />
   )
@@ -126,6 +138,7 @@ function FlowPane({
   symbol,
   instrument,
   supported,
+  whyNot,
   grow,
 }: {
   section: FlowSection
@@ -134,6 +147,7 @@ function FlowPane({
   symbol: string
   instrument: Instrument
   supported: boolean
+  whyNot: string | null
   grow: number
 }) {
   const [status, setStatus] = useState<FlowStatus>({ type: 'status', ready: false, empty: false })
@@ -162,7 +176,9 @@ function FlowPane({
     return (
       <section className="kc-flow-pane" style={style} aria-label={name}>
         {caption}
-        <PanelState tag="不支持" title="这个数据源不提供强平" />
+        <PanelState tag="不支持" title="这个数据源不提供强平">
+          {whyNot && <p>{whyNot}</p>}
+        </PanelState>
       </section>
     )
   const view = (element: HTMLElement): FlowPaintView => {

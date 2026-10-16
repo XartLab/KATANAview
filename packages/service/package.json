@@ -6,7 +6,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./child": "./src/child.ts"
+    "./child": "./src/child.ts",
+    "./access": "./src/access.ts",
+    "./protocol": "./src/protocol.ts"
   },
   "scripts": {
     "start": "node --no-warnings --experimental-strip-types src/standalone.ts",

@@ -1,6 +1,6 @@
 import { useSelector } from '@tanstack/react-store'
 import { venueById } from '@katanaview/market'
-import { DATA_SOURCES, loadDirectory, useDirectory } from '../connections/data-sources'
+import { loadDirectory, useDataSources, useDirectory } from '../connections/data-sources'
 import { VenueLogo } from '../ui/VenueLogo'
 import { PanelState } from '../panels/kit/PanelState'
 import type { ShellDialog } from '../panels/kit/types'
@@ -138,6 +138,7 @@ function ConnectionsDialog({
   onAgent: (next: AgentPref) => void
   controller: ConsoleController
 }) {
+  const sources = useDataSources()
   const count = connections.length + (agent.connected ? 1 : 0)
   return (
     <ConsoleDialog
@@ -161,7 +162,7 @@ function ConnectionsDialog({
             <span role="columnheader">范围</span>
             <span role="columnheader">连接</span>
           </div>
-          {DATA_SOURCES.map((source) => {
+          {sources.map((source) => {
             const on = connections.includes(source.id)
             const venue = venueById(source.venue)
             return (

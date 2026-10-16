@@ -72,6 +72,19 @@ describe('行情回放的时钟', () => {
     expect(replayTime(stepReplay(stepReplay(last, WALL), WALL), WALL)).toBe(WALL)
   })
 
+  it('rev：开始是 1，播放、暂停、前进一根、改速度、改步长每改一次加一（经本机服务同步回放时钟时服务只收更大的）', () => {
+    let replay = startReplay(init(), WALL)
+    expect(replay.rev).toBe(1)
+    replay = playReplay(replay, true, WALL + 1000)
+    expect(replay.rev).toBe(2)
+    replay = stepReplay(replay, WALL + 2000)
+    expect(replay.rev).toBe(3)
+    replay = replaySpeed(replay, 4, WALL + 3000)
+    expect(replay.rev).toBe(4)
+    replay = replayStep(replay, 5 * MINUTE, WALL + 4000)
+    expect(replay.rev).toBe(5)
+  })
+
   it('追上现在就停在现在', () => {
     const replay = playReplay(startReplay(init({ start: WALL - 10_000, step: 60_000, speed: 60 }), WALL), true, WALL)
     expect(caughtUp(replay, WALL)).toBe(false)

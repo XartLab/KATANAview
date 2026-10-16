@@ -106,6 +106,8 @@ export async function checkHealth(
 
 export type LocalServiceMonitor = {
   get(): LocalServiceState
+  /** 最近一次健康检查通过的服务地址与 token；连上之前、断开以后是 null（行情的 WebSocket 链路拿它换票据）。 */
+  endpoint(): ServiceEndpoint | null
   /** 订阅状态变化；第一个订阅者进来时开始定时检查，最后一个走了就停。 */
   subscribe(listener: () => void): () => void
   /** 马上重新找一遍、检查一遍（外壳重启了服务时用）。 */
@@ -133,6 +135,7 @@ export function createLocalServiceMonitor(options: MonitorOptions = {}): LocalSe
   const listeners = new Set<() => void>()
   let state: LocalServiceState = { status: 'checking' }
   let endpoint: ServiceEndpoint | null = null
+  let healthy: ServiceEndpoint | null = null
   let wasConnected = false
   let timer: ReturnType<typeof setTimeout> | undefined
   let running = false
@@ -162,6 +165,7 @@ export function createLocalServiceMonitor(options: MonitorOptions = {}): LocalSe
       endpoint ??= await discover()
       if (mine !== generation) return
       if (!endpoint) {
+        healthy = null
         if (wasConnected) fail('本机服务已退出')
         else publish({ status: 'absent' })
         return
@@ -170,15 +174,18 @@ export function createLocalServiceMonitor(options: MonitorOptions = {}): LocalSe
       if (mine !== generation) return
       if (health.ok) {
         wasConnected = true
+        healthy = endpoint
         publish({ status: 'connected', version: health.version })
       } else {
         // 连不上：地址与 token 可能已经变了（服务重启），下一轮重新找。
         endpoint = null
+        healthy = null
         fail(health.message)
       }
     } catch (error) {
       if (mine !== generation) return
       endpoint = null
+      healthy = null
       fail(error instanceof Error ? error.message : '找本机服务时出错')
     } finally {
       clearTimeout(timeout)
@@ -210,12 +217,14 @@ export function createLocalServiceMonitor(options: MonitorOptions = {}): LocalSe
     stopWatching?.()
     stopWatching = undefined
     endpoint = null
+    healthy = null
     wasConnected = false
     state = { status: 'checking' }
   }
 
   const monitor: LocalServiceMonitor = {
     get: () => state,
+    endpoint: () => healthy,
     subscribe(listener) {
       listeners.add(listener)
       if (listeners.size === 1) start()

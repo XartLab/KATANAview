@@ -6,6 +6,7 @@ import { LocalServiceStatus } from './LocalServiceStatus'
 
 const fixed = (state: LocalServiceState): LocalServiceMonitor => ({
   get: () => state,
+  endpoint: () => null,
   subscribe: () => () => {},
   refresh: () => {},
 })

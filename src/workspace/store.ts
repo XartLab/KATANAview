@@ -1,5 +1,5 @@
 import { createStore } from '@tanstack/react-store'
-import { DATA_SOURCE_IDS, unknownSymbol } from '../connections/data-sources'
+import { isDataSourceId, unknownSymbol } from '../connections/data-sources'
 import { sourceById } from '../connections/sources'
 import { log } from '../logging/log'
 import {
@@ -129,7 +129,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       indicatorRecents: list(value.indicatorRecents).slice(0, 20),
       timeframeFolds: list(value.timeframeFolds),
       customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
-      connections: list(value.connections).filter((id) => DATA_SOURCE_IDS.includes(id)),
+      connections: list(value.connections).filter(isDataSourceId),
       agent: decodeAgentPref(value.agent),
       agentPermissions: decodeAgentPermissions(value.agentPermissions),
       watchlists: decodeWatchlists(value.watchlists),
@@ -617,7 +617,7 @@ export function createConsoleController(
       return ok()
     },
     setConnection: (id: string, on: boolean) => {
-      if (!DATA_SOURCE_IDS.includes(id)) return
+      if (!isDataSourceId(id)) return
       const prefs = freshPrefs()
       const current = prefs.connections
       if (current.includes(id) === on) return

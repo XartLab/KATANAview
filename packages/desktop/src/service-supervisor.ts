@@ -6,7 +6,7 @@
 // - token 经子进程的私有消息通道交给它，不进命令行参数。
 // 不碰 Electron：fork 由调用方注入（main.ts 里是 utilityProcess.fork），单测用假的子进程。
 
-import { parseServiceMessage, type HostMessage, type InitMessage } from '@katanaview/service'
+import { parseServiceMessage, type HostMessage, type InitMessage } from '@katanaview/service/protocol'
 
 /** utilityProcess 子进程用到的那一小部分。 */
 export type ServiceChild = {

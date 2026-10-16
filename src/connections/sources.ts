@@ -1,7 +1,9 @@
 import type { Datafeed } from '@katanaview/chart'
-import { parseSymbolRef, withResample, type Instrument, type Quote24h } from '@katanaview/market'
+import { parseSymbolRef, withResample } from '@katanaview/market'
 import { createSimFeed, loadSimDirectory, SIM_EPOCH, subscribeSimQuotes, type SimClock } from '@katanaview/market/sim'
 import { currentReplay, replayFollows, replayTime } from './replay'
+import { isServiceId, serviceSources, SERVICE_PREFIX } from './service-sources'
+import type { DataSource } from './source-types'
 
 // 应用里的数据源清单：连接窗里能开关的只读行情（决策记录 0009）。不碰 React 与 DOM，主线程与画图 Worker 共用：
 // Worker 按数据源 id 自己建一份数据源，直接收行情（图表包决策记录 0006）。
@@ -11,6 +13,8 @@ import { currentReplay, replayFollows, replayTime } from './replay'
 // - 行情回放（replay.ts）是单独的数据源，不在连接窗里开关：回放开着时，它接管回放的交易所（不管实时的连没连），
 //   跟着回放走的面板认品种、取数据都走它；关了回到实时。全部图表时所有面板都跟，单图时只有发起的那张图（传面板 id 才跟）。
 //   先只回放模拟市场：它是时间的纯函数，给一个虚拟时钟就是回放。
+// - 经本机服务的数据源（service-sources.ts，#324）：服务连上后，它报的数据源也在连接窗里列出来（id 是 service:<服务里的 id>），默认不开。
+//   和进程内的同一个交易所同时开着时经服务的优先；回放也一样，经服务的数据源有回放能力时，回放数据源换成经服务的那一份。
 
 /** 开发与测试构建：有模拟市场、模拟 Agent；正式构建里是 false，模拟的代码整块被摇掉。 */
 export const SIM_MARKET = import.meta.env.DEV || import.meta.env.VITE_SIM_MARKET === 'on'
@@ -21,23 +25,7 @@ export const SIM_MARKET = import.meta.env.DEV || import.meta.env.VITE_SIM_MARKET
  */
 const withSimResample = (feed: Datafeed): Datafeed => withResample(feed, { native: () => 'all' })
 
-export type DataSource = {
-  id: string
-  venue: string
-  name: string
-  scope: string
-  note: string
-  feed: () => Datafeed
-  /** 数据的时钟（毫秒 epoch）：面板按它算「现在」（今天从几点起、最近 24 小时、多久以前）。实时数据源是墙上时间。 */
-  now: () => number
-  /** 是不是回放（不是实时行情）。 */
-  replay: boolean
-  /** 最早有数据的时刻（毫秒 epoch）：回放选的日期比它早时，从它开始。 */
-  firstTime: number
-  directory: () => Promise<{ instruments: Instrument[]; quotes: Map<string, Quote24h> }>
-  /** 这些品种的实时 24 小时行情（照 TradingView 数据源的 subscribeQuotes）：订阅时先推一次现在的，之后有变化就推；返回取消订阅函数。 */
-  subscribeQuotes: (refs: readonly string[], onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void) => () => void
-}
+export type { DataSource }
 
 let simFeed: Datafeed | null = null
 
@@ -61,13 +49,29 @@ export const DATA_SOURCES: readonly DataSource[] = SIM_MARKET
 
 export const DATA_SOURCE_IDS: readonly string[] = DATA_SOURCES.map((source) => source.id)
 
-export const connectedSources = (connections: readonly string[]) =>
-  DATA_SOURCES.filter((source) => connections.includes(source.id))
+/** 认不认这个 id：进程内的数据源，或经本机服务的（服务还没连上时也认，存下来的连接要留着，服务回来就接上）。 */
+export const isDataSourceId = (id: string): boolean =>
+  DATA_SOURCE_IDS.includes(id) || (isServiceId(id) && id.length > SERVICE_PREFIX.length && id.length <= 80)
+
+/** 连接窗里列的全部数据源：进程内的加服务报的。 */
+export const listDataSources = (): readonly DataSource[] => [...DATA_SOURCES, ...serviceSources.list()]
+
+/** 已连接的数据源。同一个交易所有经服务的那份就用它，进程内的不再出数（两边开着也只有一份行情）。 */
+export const connectedSources = (connections: readonly string[]): DataSource[] => {
+  const picked = listDataSources().filter((source) => connections.includes(source.id))
+  const viaService = new Set(picked.filter((source) => isServiceId(source.id)).map((source) => source.venue))
+  return picked.filter((source) => isServiceId(source.id) || !viaService.has(source.venue))
+}
+
+const dataSourceById = (id: string): DataSource | null =>
+  DATA_SOURCES.find((source) => source.id === id) ?? serviceSources.get(id)
 
 /** 能不能回放：先只回放模拟市场，正式构建里没有。 */
 export const REPLAY_AVAILABLE = SIM_MARKET
 
 const REPLAY_PREFIX = 'replay-'
+/** 回放的交易所：先只回放模拟市场。 */
+const REPLAY_VENUE = 'sim'
 /** 回放时最勤的定时：一步一步走时 K 线要及时跟上（实时行情的 250ms 太慢，每秒 10 步时会一次跳好几步）。 */
 const REPLAY_TICK_MS = 100
 /** 回放的时钟：现在是回放的哪一刻（这个线程里的回放；没在回放时是现在）；定时照墙上时间走，速度快时每一下走得多。 */
@@ -83,8 +87,15 @@ const replayClock: SimClock = {
 }
 const replaySources = new Map<number, DataSource>()
 
-/** 第 session 段回放的数据源：模拟市场接上回放的时钟。id 带编号，换一段面板就重接。同一段总是同一个对象。 */
-export function replaySource(session: number): DataSource {
+/**
+ * 第 session 段回放的数据源：模拟市场接上回放的时钟。id 带编号，换一段面板就重接。同一段总是同一个对象。
+ * viaService 是经本机服务做这段回放的数据源 id（见 serviceReplayBacking）：回放时钟同步给服务，数据由服务出，id 里带着它（replay-3@service:sim）。
+ */
+export function replaySource(session: number, viaService?: string): DataSource {
+  if (viaService) {
+    const remote = serviceSources.replaySource(viaService, session, replayClock)
+    if (remote) return remote
+  }
   let source = replaySources.get(session)
   if (!source) {
     let feed: Datafeed | null = null
@@ -114,9 +125,13 @@ export function activeSources(connections: readonly string[], panelId?: string):
   const live = connectedSources(connections)
   const replay = REPLAY_AVAILABLE ? currentReplay() : null
   if (!replayFollows(replay, panelId)) return live
-  const source = replaySource(replay.session)
+  const source = replaySource(replay.session, serviceReplayBacking(live))
   return [...live.filter((item) => item.venue !== source.venue), source]
 }
+
+/** 回放的交易所（模拟市场）有没有经服务的、带回放能力的已连接数据源：有就用它做这段回放。 */
+const serviceReplayBacking = (live: readonly DataSource[]): string | undefined =>
+  live.find((item) => isServiceId(item.id) && item.venue === REPLAY_VENUE && serviceSources.canReplay(item.id))?.id
 
 const venueOf = (ref: string) => parseSymbolRef(ref).venue?.id
 
@@ -134,6 +149,12 @@ export function liveSourceFor(ref: string, connections: readonly string[]): Data
 
 /** 按 id 取数据源（画图 Worker 用：主线程告诉它用哪个数据源，它在自己的线程里建一份）。 */
 export function sourceById(id: string): DataSource | null {
-  if (REPLAY_AVAILABLE && id.startsWith(REPLAY_PREFIX)) return replaySource(Number(id.slice(REPLAY_PREFIX.length)))
-  return DATA_SOURCES.find((source) => source.id === id) ?? null
+  if (REPLAY_AVAILABLE && id.startsWith(REPLAY_PREFIX)) {
+    // replay-3 是进程内的，replay-3@service:sim 是经本机服务的（服务的清单还没到这个线程时认不得，返回 null）。
+    const [, session, via] = /^replay-(\d+)(?:@(.+))?$/.exec(id) ?? []
+    if (!session) return null
+    if (via) return serviceSources.replaySource(via, Number(session), replayClock)
+    return replaySource(Number(session))
+  }
+  return dataSourceById(id)
 }
