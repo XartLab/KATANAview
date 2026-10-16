@@ -22,6 +22,10 @@ export type Instrument = {
    * 不从价格精度推：币安有的合约精度 2、最小价位 0.1，期货有 0.25、5。
    */
   tickSize: number
+  /** 数量步长（币安 LOT_SIZE.stepSize 那一类的数据）：下单量必须是它的整数倍。数据源给得了才填，没有就是不知道（台账里记 0，不取整）。 */
+  qtyStep?: number
+  /** 最小下单量（币安 LOT_SIZE.minQty 那一类的数据，基础币数量）；同样是数据源给得了才填。 */
+  minQty?: number
 }
 
 /**

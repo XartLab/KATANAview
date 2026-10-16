@@ -118,7 +118,7 @@ function ExecutionForm({
     quote: fromDirectory?.quote ?? guess.quote,
     tickSize: fromDirectory ? canon(new D(fromDirectory.tickSize)) : '',
     contractSize: '1',
-    qtyStep: '',
+    qtyStep: fromDirectory?.qtyStep ? canon(new D(fromDirectory.qtyStep)) : '',
   }
   const spec = { ...suggested, ...draft.spec }
 
