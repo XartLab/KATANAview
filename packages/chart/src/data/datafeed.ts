@@ -1,5 +1,8 @@
 import type { Bar, PriceVolume } from '../model/types'
 
+// 出口 @katanaview/chart/datafeed：只有数据源接口的类型（不碰 DOM），本机服务的 Node 代码也能引用，类型检查不会拖进整个图表引擎。
+export type { Bar, PriceVolume }
+
 // 数据源接口照 TradingView Charting Library 的 Datafeed：拉历史（向左翻页）+ 订阅实时 K 线；逐笔与盘口是可选的。
 // 逐笔与盘口的形状照 Tardis.dev 的归一化数据（trade / book_change）与 TradingView 的 DOMData，2026-10-07 读自其文档。
 // 成交前后的买一卖一照 ATAS 的 CumulativeTrade（PreviousBid / PreviousAsk、NewBid / NewAsk）；盘口历史照 OpenMarket 的

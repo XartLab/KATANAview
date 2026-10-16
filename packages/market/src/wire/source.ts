@@ -1,4 +1,4 @@
-import type { Datafeed } from '@katanaview/chart'
+import type { Datafeed } from '@katanaview/chart/datafeed'
 import type { Instrument, Quote24h } from '../instruments.ts'
 
 // 一个数据源在服务里（ServedSource）和在前端里（createRemoteSource 造出来的）是同一个形状：
