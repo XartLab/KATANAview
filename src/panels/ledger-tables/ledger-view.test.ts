@@ -3,6 +3,7 @@ import type { TradeInput } from '../../ledger/actions'
 import { createLedger, type Ledger } from '../../ledger/ledger-store'
 import { createMemoryPort } from '../../ledger/port'
 import { BTC_PERP, ETH_PERP, T0, trade, usdt } from '../../ledger/test-data'
+import { positionOpenPnl } from '../../portfolio/money'
 import {
   DASH,
   accountCell,
@@ -13,7 +14,6 @@ import {
   orderPriceText,
   orderQtyText,
   orderRows,
-  positionOpenPnl,
   readAccounts,
   readLiveOrders,
   readPending,

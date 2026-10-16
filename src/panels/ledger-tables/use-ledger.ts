@@ -5,7 +5,8 @@ import { sourceFor } from '../../connections/sources'
 import type { Ledger } from '../../ledger/ledger-store'
 import { canon, D } from '../../ledger/num'
 import { usePanelHost } from '../kit/host'
-import type { LedgerState, Prices } from './ledger-view'
+import type { Prices } from '../../portfolio/money'
+import type { LedgerState } from './ledger-view'
 
 // 四张表读台账的钩子：订阅台账的版本号（每次内存快照变了加一），版本变了才重新读；读出来的行是这一版的快照。
 

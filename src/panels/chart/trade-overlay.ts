@@ -1,4 +1,4 @@
-import { EXIT_LEG_TEXT, exitLegOf, type ExitLegName } from '../../execution'
+import { EXIT_LEG_TEXT, exitLegOf, type ExitLegName } from '../../ledger/legs'
 import { dec, D, type Dec } from '../../ledger/num'
 import type { Order, Side, Trade } from '../../ledger/types'
 import { formatAmount, formatPnl } from '../journal/journal-view'

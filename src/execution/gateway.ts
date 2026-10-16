@@ -4,7 +4,7 @@ import type { InstrumentInput } from '../ledger/actions'
 import type { Ledger } from '../ledger/ledger-store'
 import { canon, dec, isMultiple, normalize, parseDec, ZERO, type Dec } from '../ledger/num'
 import type { Account, InstrumentSpec, Money, Order, OrderType, Side } from '../ledger/types'
-import { BRACKET_TAG, exitLegOf, legComment, PROTECTION_TAG } from './legs'
+import { BRACKET_TAG, exitLegOf, legComment, PROTECTION_TAG } from '../ledger/legs'
 import { createReplayVenue } from './replay-venue'
 import {
   DEFAULT_VENUE_CONFIG,

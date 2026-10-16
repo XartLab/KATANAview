@@ -12,6 +12,7 @@
 | `app-logging-is-base` | `logging/`（日志的写入接口与存放处，决策记录 0013）跟 `styles/` 并列在最底层，不依赖应用里的其他目录；谁都能往里写。 |
 | `app-connections-standalone` | `connections/` 只依赖市场包与图表包的接口，和最底层的 `logging/`。 |
 | `app-ledger-below-analysis` | `ledger/`（交易台账：记录格式、存储、配对盈亏、CSV，决策记录 0014）只依赖 `connections/`、最底层的 `logging/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。 |
+| `app-portfolio-above-ledger` | `portfolio/`（持仓聚合：叶行、浮动盈亏、金额合计；仓位簿面板、再平衡台、风险引擎共用，#338）只依赖 `ledger/`、`connections/`、最底层的 `logging/` 与包；不知道 `execution`、`ui`、`analysis`、面板、工作区、Agent、外壳。 |
 | `app-execution-below-analysis` | `execution/`（Execution Gateway、交易锁、回放撮合，决策记录 0016）只依赖 `ledger/`、`connections/`、最底层的 `logging/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。 |
 | `execution-venues-only-via-gateway` | 执行场所（`execution/replay-venue.ts`）只有 `execution/gateway.ts` 引入；别处要下单只能走 Gateway。 |
 | `no-test-data-in-product` | 台账的样本成交 `src/ledger/test-data.ts`、假回放端口 `src/execution/test-port.ts` 与测试用的 Agent 连接 `src/agent/test-agent.ts` 只给测试引入；产品代码不许引。 |

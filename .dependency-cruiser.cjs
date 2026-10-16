@@ -173,6 +173,14 @@ module.exports = {
       to: { path: '^src/(?!ledger/|connections/|logging/)' },
     },
     {
+      name: 'app-portfolio-above-ledger',
+      severity: 'error',
+      comment:
+        'portfolio（持仓聚合：叶行、浮动盈亏、金额合计，#338 从仓位簿面板下沉）只依赖 ledger、connections、logging 与包；仓位簿面板、再平衡台用它，风险引擎与 Gateway 也将经它取敞口，它不知道他们。',
+      from: { path: '^src/portfolio/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!portfolio/|ledger/|connections/|logging/)' },
+    },
+    {
       name: 'no-test-data-in-product',
       severity: 'error',
       comment:
