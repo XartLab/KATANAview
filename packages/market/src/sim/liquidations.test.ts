@@ -1,4 +1,4 @@
-import type { Liquidation } from '@katanaview/chart'
+import type { Liquidation } from '@katanaview/chart/datafeed'
 import { describe, expect, it } from 'vite-plus/test'
 import { simLiquidations } from './liquidations'
 import { createSimFeed, type SimClock } from './sim-feed'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { Bar, DepthLevel, DepthUpdate, PriceVolume, Trade } from '@katanaview/chart'
+import type { Bar, DepthLevel, DepthUpdate, PriceVolume, Trade } from '@katanaview/chart/datafeed'
 import { simDepth } from './depth'
 import { createSimFeed, loadSimDirectory, subscribeSimQuotes, type SimClock } from './sim-feed'
 import { SIM_EPOCH } from './minute'

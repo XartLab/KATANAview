@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { Bar, DepthUpdate, Liquidation, Trade } from '@katanaview/chart'
+import type { Bar, DepthUpdate, Liquidation, Trade } from '@katanaview/chart/datafeed'
 import type { Quote24h } from '../instruments'
 import { CHUNK_BYTES, WireError, type OpInput, type OpName } from './protocol.ts'
 import { endReplay, setReplay } from './remote.ts'

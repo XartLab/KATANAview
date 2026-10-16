@@ -2,7 +2,7 @@
 
 [决策记录 0020](adr/0020-desktop-shell-and-local-service.md)定了形态：用户下载开源版、在自己电脑上跑，浏览器连不到 A 股的数据源和券商、
 Key 也不能放进前端，所以前端与数据源之间有一层**自己的本机服务**，桌面外壳用 Electron。这一页写这两样东西现在是什么样（#323 搭的骨架）、各进程怎么分工、
-怎么鉴权、前端怎么跟它说话。数据源、行情推送、Key、下单还没接，各开票做。
+怎么鉴权、前端怎么跟它说话。行情推送的服务端（WebSocket）在 #324 搭好了；真数据源、Key、下单还没接，各开票做。
 
 **不变量：前端只连本机服务，不直连任何数据源或券商；Key 与下单只在本机服务里。**
 
@@ -60,7 +60,9 @@ flowchart LR
 | `GET /health` | 三关都过才回，见下 | 有（#323） |
 | 消息类型、校验、版本、能力声明 | `wire/protocol.ts` | 有（#324 PR1） |
 | 服务一侧的通道多路（`createChannelServer`）与前端一侧的链路（`createLinkCore`、`createRemoteSource`） | `wire/serve.ts`、`wire/link.ts`、`wire/remote.ts`，传输无关；测试用内存传输 `wire/memory-link.ts` | 有（PR1），一致性测试保证经线路与直连逐项相等 |
-| `POST /ticket`（换一次性票据）与 `GET /ws`（升级） | 鉴权见下，`ws` 依赖 | PR2 |
+| `POST /ticket`（换一次性票据）与 `GET /ws`（升级） | 鉴权见下；`ws` 依赖，连接、背压、心跳、限流在 `packages/service/src/{server,connection,outbound}.ts` | 有（PR2），真 WebSocket 的协议测试守着 |
+| 数据源适配器与能力声明（`sources.watch`） | `packages/service/src/sources.ts`；正式入口没有任何数据源，清单是空的 | 有（PR2） |
+| 开发 / 测试入口：模拟市场数据源、测试车道 | `packages/service/src/standalone.ts` → `dev/`；正式入口（`child.ts`、`index.ts`）的依赖图里没有，打包产物也检查 | 有（PR2） |
 | 前端的 WebSocket 链路与 `RemoteDataSource` | 退避重连、心跳 | PR3 |
 
 ### 健康检查
@@ -76,12 +78,38 @@ flowchart LR
 不兼容才加一：加 op、加可选字段、加能力键、加错误码都不算，旧界面照常工作（前端读服务发来的帧是宽松的：认不得的帧类型、字段、错误码一律忽略或当 `internal`）。
 WebSocket 的子协议名带版本（`katana.v1`），WebSocket 连上后服务先发 `hello`（协议版本与服务版本）。
 
-### WebSocket 的鉴权（PR2 实现）
+### WebSocket 的鉴权
 
 WebSocket 不能带 `Authorization` 头，查询串仍然不行（会进日志与历史）。做法：先用 Bearer 走 HTTP `POST /ticket` 换一张**一次性票据**
 （10 秒内有效、只能用一次、绑定来源），再用 `new WebSocket(url, ['katana.v1', 'ticket.<票据>'])` 升级——票据在 `Sec-WebSocket-Protocol` 头里，不在 URL 里。
 升级请求先过 Host、Origin 两关（与 HTTP 同一个判断函数 `access.ts`），再验票据；不过的在握手阶段拒绝，不建立连接，所以没有「半认证」连接。服务回的子协议只有 `katana.v1`，不回票据。
 断线重连要重新换票据（Bearer 仍在内存里）。
+
+握手阶段依次检查，哪一关不过就回对应的 HTTP 状态、不建立连接：路径不是 `/ws`（404）→ Host、Origin（403，与 HTTP 同一个 `access.checkUpgrade`）→ 连接数到上限（503，同时最多 16 条）→
+子协议必须是 `katana.v1` 加恰好一个 `ticket.<票据>`（缺失、多个：401）→ 票据（401）。票据存的是摘要（`sha256`），**出示即作废**（不管后面验得过不过），10 秒过期，绑定换票时的 Origin，
+所以缺失、重复使用、过期、伪造、别的来源换的票据，都在握手阶段被拒。换票据时用的是哪个身份（桌面版与开发入口的主身份，或测试车道，见下）记在票据上，升级后这条连接只看得到那个身份的数据。
+
+### 连接：背压、限流、心跳、关闭码
+
+`packages/service/src/connection.ts` 管一条连接（通道的开关、能力判断、续传都在 `wire/`，前端与服务共用）：
+
+- **背压**（`outbound.ts`）：每条通道一个出站队列，**通道之间按帧轮流发**（一块大历史不把别的通道挡在后面），控制帧（`hello`、`pong`、`error`、`done`）先发。
+  ws 的 `bufferedAmount` 超过 256 KiB 就暂停发；排队的加 `bufferedAmount` 超过 4 MiB 算「堵了」，超过 16 MiB 关连接（1013）。
+  堵着时订阅怎么办由 `wire/serve.ts` 的 `WHEN_CONGESTED` 定：K 线、行情**合并**（同一根、同一个品种只留最新，松下来一次放出）；
+  逐笔、强平、盘口不能丢也不能合并，**以 `slow_consumer` 结束这条通道**——逐笔与强平的 `error` 帧带 `since`（发到哪一笔了，一笔都没发过就是订阅那一刻），前端按它重订（隔 250ms），不重不漏；盘口重订就是新的整本。请求的回答不受影响。
+- **限流**：客户端一帧最多 64 KiB（ws 的 `maxPayload`，超了 1009）；一条连接最多 256 条通道；`open` 每秒超过 200 个回 `rate_limited`；同时最多 16 条连接。起步值，常量在 `wire/serve.ts` 与 `server.ts`。
+- **心跳**：前端每 10 秒发一个 `ping`，服务 30 秒没收到任何帧就按 4408 关（私有码：空闲超时）。
+- **关闭码**：1002 协议错误（帧不合法、通道 id 重复）、1003 收到二进制帧、1009 帧太大、1013 出站队列超限、1001 服务关闭（先按 1001 关全部连接，等一秒让握手走完）、4408 空闲超时。
+
+### 开发 / 测试入口与测试车道
+
+`standalone.ts`（`pnpm dev:service`）装配模拟市场当数据源（`dev/sim-source.ts`），是**唯一**有模拟数据的入口；桌面外壳打包的 `child.ts` 与 `index.ts` 的依赖图里没有 `dev/` 与市场包的 `sim/`
+（依赖规则 `no-sim-in-product`、`service-dev-only-via-dev-entry`；打包产物 `service.cjs` 由 `packages/desktop/scripts/check-service-bundle.mjs` 扫标记，`desktop:build` 时跑）。
+Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的引入不带扩展名，是给打包器写的）。固定端口用 `--port` 或 `KATANA_SERVICE_PORT`，正式入口没有这个口子。
+
+**测试车道**：设了 `KATANA_TEST_ADMIN_TOKEN`（`playwright.config.ts` 随机生成）才开。一个服务进程跑完整个浏览器测试，每个用例一条车道：自己的 token、自己手动拨的时钟、自己的回放登记，并行互不干扰。
+`POST /__test/lanes {now?}` 新建车道（回 `{ lane, token }`），`POST /__test/lanes/<lane>/clock {now}` 设时间（等这条车道上所有连接的出站帧都写出去才回，所以测试可以紧接着断言），`DELETE /__test/lanes/<lane>` 清理（它的连接按 1001 关、token 作废）。
+控制接口要管理 token、Host 是 `127.0.0.1:<端口>`、**没有 Origin**（页面里的脚本带着 Origin，够不着）；车道的 token 不是管理 token，管理 token 也不能当运行 token 换票据。
 
 ### 通道
 
@@ -93,7 +121,7 @@ WebSocket 不能带 `Authorization` 头，查询串仍然不行（会进日志�
 |---|---|---|
 | `open` | `id`、`op`、`params` | 开一条通道。`id` 由客户端起，连接内不重复 |
 | `close` | `id` | 取消。服务停掉这条通道（请求会收到 `AbortSignal`），不再回话 |
-| `ping` | | 服务回 `pong`；PR2 起用来探活 |
+| `ping` | | 服务回 `pong`；前端每 10 秒发一个，服务据此判断连接还活着 |
 
 服务 → 客户端：
 
@@ -115,8 +143,8 @@ WebSocket 不能带 `Authorization` 头，查询串仍然不行（会进日志�
 | `unsupported` | 能力声明里没有这项数据，`reason` 写原因；数据源对象上没有对应方法也是这个 |
 | `unavailable` | 数据源现在不可用 |
 | `source_error` | 数据源拒绝了这次请求（例如不认识的品种），`message` 是给人看的原因 |
-| `slow_consumer` | 客户端读得太慢，通道被结束；前端用 `since` 重订（PR2 起） |
-| `rate_limited` | 开通道太快（PR2 起） |
+| `slow_consumer` | 客户端读得太慢，通道被结束；逐笔、强平的帧带 `since`，前端用它重订 |
+| `rate_limited` | 开通道太快，或一条连接上的通道太多 |
 | `internal` | 服务自己出错，原因只进服务日志，不外露 |
 
 链路断开时前端一侧自己给所有通道造一个 `disconnected` 错误（不会出现在线上）。
@@ -204,7 +232,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 ## 这一版没做
 
-- 数据源、行情推送、Key（加密存盘、钥匙串）、下单网关：各开票。线上约定（通道、能力声明、续传）#324 PR1 只定了协议并在进程内实现、证明，服务端的 WebSocket、前端的链路在 PR2、PR3。
+- 数据源、行情推送、Key（加密存盘、钥匙串）、下单网关：各开票。线上约定（通道、能力声明、续传）在 #324 PR1 定了并在进程内证明，PR2 搭了服务端的 WebSocket；前端的链路在 PR3，测试切到经服务在 PR4。
 - 代码签名与自动更新（0020「暂不定」）；Windows、macOS 的打包配置写好了，没有在这些平台上验证。
 - 窗口的内容安全策略（CSP）：打包版现在没有设，要先量一遍界面用到的来源（Worker、three.js、字体）再收紧。
 - 服务的日志落盘与诊断导出。

@@ -15,7 +15,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./gpu": "./src/gpu/index.ts"
+    "./gpu": "./src/gpu/index.ts",
+    "./datafeed": "./src/data/datafeed.ts"
   },
   "scripts": {
     "check": "vp check",

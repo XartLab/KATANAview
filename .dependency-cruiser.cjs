@@ -71,6 +71,22 @@ module.exports = {
       to: { path: '^(src|packages/(chart|desktop))/' },
     },
     {
+      name: 'no-sim-in-product',
+      severity: 'error',
+      comment:
+        '本机服务的正式入口（child.ts 与 index.ts，外壳打包进去的就是它们）依赖图里没有模拟市场，也没有 dev/（测试车道、手动时钟、模拟数据源）：正式构建里没有任何样本数据（决策记录 0009）。' +
+        'dev/ 与模拟市场只有开发 / 测试入口（standalone.ts → dev/run.ts）和测试文件摸得到。打包产物 service.cjs 另有标记检查（packages/desktop/scripts/check-service-bundle.mjs）。',
+      from: { path: '^packages/service/src/(child|index)\\.ts$' },
+      to: { path: '^packages/service/src/dev/|^packages/market/src/sim/', reachable: true },
+    },
+    {
+      name: 'service-dev-only-via-dev-entry',
+      severity: 'error',
+      comment: '服务包里 dev/ 之外的文件不引入 dev/（standalone.ts 的动态载入除外，它就是开发入口）；测试文件可以。',
+      from: { path: '^packages/service/src/', pathNot: '^packages/service/src/dev/|/standalone\\.ts$|\\.test\\.ts$' },
+      to: { path: '^packages/service/src/dev/' },
+    },
+    {
       name: 'desktop-standalone',
       severity: 'error',
       comment:
@@ -95,7 +111,7 @@ module.exports = {
       comment: '包与包之间也只走出口。',
       from: { path: '^packages/([^/]+)/' },
       to: {
-        path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$)',
+        path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$|data/datafeed\\.ts$)',
         pathNot: '^packages/$1/',
       },
     },

@@ -34,7 +34,8 @@ describe('线上约定（market/wire）不带 Node 与 DOM', () => {
     expect(text).not.toMatch(/from 'node:|require\(|import\('node:/)
     for (const [, path] of text.matchAll(/from '(\.[^']*)'/g)) expect(path).toMatch(/\.ts$/)
     // 引入只有同目录、品种类型（import type）、图表包类型和 zod。
-    for (const [, path] of text.matchAll(/from '([^.][^']*)'/g)) expect(['zod', '@katanaview/chart']).toContain(path)
+    for (const [, path] of text.matchAll(/from '([^.][^']*)'/g))
+      expect(['zod', '@katanaview/chart/datafeed']).toContain(path)
   })
 
   it('服务的 Node 入口（--experimental-strip-types）能直接加载出口文件，拿得到版本号与服务端、前端一侧的实现', () => {

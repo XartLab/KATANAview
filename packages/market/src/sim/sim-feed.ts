@@ -1,4 +1,4 @@
-import type { Bar, Datafeed, DepthLevel, DepthSnapshot } from '@katanaview/chart'
+import type { Bar, Datafeed, DepthLevel, DepthSnapshot } from '@katanaview/chart/datafeed'
 import type { Instrument, Quote24h } from '../instruments'
 import { simDepth } from './depth'
 import { simLiquidations } from './liquidations'

@@ -1,4 +1,4 @@
-import type { Bar } from '@katanaview/chart'
+import type { Bar } from '@katanaview/chart/datafeed'
 import type { Frame } from './frames'
 
 // 周期的桶（照 TradingView 的周期，2026-10-15 在 tradingview.com 的 BINANCE:BTCUSDT 7 分钟图上核对，见 #225）：

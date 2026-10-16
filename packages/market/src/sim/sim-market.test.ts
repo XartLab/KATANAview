@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { Bar } from '@katanaview/chart'
+import type { Bar } from '@katanaview/chart/datafeed'
 import { combineBars } from '../resample'
 import { SIM_EPOCH } from './minute'
 import { SIM_INSTRUMENTS, simBars, simQuote, simTimeframes } from './sim-market'

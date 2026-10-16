@@ -1,0 +1,172 @@
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { createRemoteSource, setReplay } from '@katanaview/market/wire'
+import { generateToken } from '../access.ts'
+import { createService, type Service } from '../server.ts'
+import { createScope, systemClock } from '../sources.ts'
+import { closedWith, connectLink, getTicket, goodHeaders, send, upgrade } from '../test-support.ts'
+import { createLanes } from './lanes.ts'
+import { simAdapter, simSourceInfo } from './sim-source.ts'
+
+// 测试车道（#324）：一个服务进程，每个用例一条车道（自己的 token、自己手动拨的时钟、自己的回放登记），并行互不干扰。
+
+const ORIGIN = 'katana://app'
+const TOKEN = generateToken()
+const ADMIN = generateToken()
+const SIM1 = 'SIM1USDT.P@sim'
+const MINUTE = 60_000
+const DAY = 24 * 60 * MINUTE
+const T1 = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
+const T2 = T1 + 40 * DAY
+const running: Service[] = []
+
+async function start() {
+  const adapters = [simAdapter()]
+  const lanes = createLanes({ adapters, main: createScope(adapters, systemClock), adminToken: ADMIN })
+  const service = createService({
+    token: TOKEN,
+    allowedOrigins: [ORIGIN],
+    version: '1.2.3',
+    hub: lanes,
+    dev: lanes,
+  })
+  running.push(service)
+  return { service, lanes, port: await service.listen() }
+}
+
+afterEach(async () => {
+  await Promise.all(running.splice(0).map((service) => service.close()))
+})
+
+const control = (port: number, method: string, path: string, body?: unknown, headers: Record<string, string> = {}) =>
+  send({
+    port,
+    method,
+    path,
+    headers: {
+      host: `127.0.0.1:${port}`,
+      authorization: `Bearer ${ADMIN}`,
+      'content-type': 'application/json',
+      ...headers,
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+
+async function newLane(port: number, now: number) {
+  const reply = await control(port, 'POST', '/__test/lanes', { now })
+  expect(reply.status).toBe(200)
+  return JSON.parse(reply.body) as { lane: string; token: string }
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const minuteOf = (time: number) => Math.floor(time / MINUTE) * MINUTE
+
+describe('控制接口的关卡', () => {
+  it('只认管理 token：没有、错的、运行的 token 都 401；带 Origin 或 Host 不对 403；没有这条车道 404', async () => {
+    const { port } = await start()
+    const bare = { host: `127.0.0.1:${port}` }
+    expect((await send({ port, method: 'POST', path: '/__test/lanes', headers: bare })).status).toBe(401)
+    expect((await control(port, 'POST', '/__test/lanes', {}, { authorization: 'Bearer nope' })).status).toBe(401)
+    expect((await control(port, 'POST', '/__test/lanes', {}, { authorization: `Bearer ${TOKEN}` })).status).toBe(401)
+    expect((await control(port, 'POST', '/__test/lanes', {}, { origin: ORIGIN })).status).toBe(403)
+    expect((await control(port, 'POST', '/__test/lanes', {}, { host: 'localhost' })).status).toBe(403)
+    expect((await control(port, 'POST', '/__test/lanes/lane-99/clock', { now: 1 })).status).toBe(404)
+    expect((await control(port, 'DELETE', '/__test/lanes/lane-99')).status).toBe(404)
+    const lane = await newLane(port, T1)
+    expect((await control(port, 'POST', `/__test/lanes/${lane.lane}/clock`, { now: 'x' })).status).toBe(400)
+    expect((await control(port, 'POST', '/__test/lanes', { now: 'x' })).status).toBe(400)
+  })
+
+  it('车道的 token 不是管理 token，管理 token 也不能当运行 token 换票据', async () => {
+    const { port } = await start()
+    const lane = await newLane(port, T1)
+    expect((await control(port, 'POST', '/__test/lanes', {}, { authorization: `Bearer ${lane.token}` })).status).toBe(
+      401,
+    )
+    const asRun = await send({ port, path: '/ticket', method: 'POST', headers: goodHeaders(port, ORIGIN, ADMIN) })
+    expect(asRun.status).toBe(401)
+    const withLane = await send({ port, path: '/health', headers: goodHeaders(port, ORIGIN, lane.token) })
+    expect(withLane.status).toBe(200)
+  })
+})
+
+describe('车道隔离', () => {
+  it('两条车道各拨各的时钟，并发取同一个品种，拿到各自那一刻的数据，互不影响', async () => {
+    const { port } = await start()
+    const [a, b] = [await newLane(port, T1), await newLane(port, T2)]
+    const [linkA, linkB] = [await connectLink(port, ORIGIN, a.token), await connectLink(port, ORIGIN, b.token)]
+    const [sourceA, sourceB] = [
+      createRemoteSource(linkA.core.link, simSourceInfo()),
+      createRemoteSource(linkB.core.link, simSourceInfo()),
+    ]
+    const ask = (source: typeof sourceA) =>
+      source.feed.getBars({ symbol: SIM1, interval: 'M1', limit: 1, signal: new AbortController().signal })
+    const [barA, barB] = [(await ask(sourceA))[0], (await ask(sourceB))[0]]
+    expect(barA.time).toBe(minuteOf(T1))
+    expect(barB.time).toBe(minuteOf(T2))
+
+    // A 订阅实时 K 线；拨 A 的时钟，B 不受影响（B 的最后一根不变，B 的连接上没有新帧）。
+    const pushed: number[] = []
+    sourceA.feed.subscribeBars({ symbol: SIM1, interval: 'M1' }, (bar) => pushed.push(bar.time))
+    const quietB: number[] = []
+    sourceB.feed.subscribeBars({ symbol: SIM1, interval: 'M1' }, (bar) => quietB.push(bar.time))
+    await wait(50)
+    const before = { a: pushed.length, b: quietB.length }
+    expect((await control(port, 'POST', `/__test/lanes/${a.lane}/clock`, { now: T1 + 5 * MINUTE })).status).toBe(200)
+    // 设时间的请求回来时，该推的已经写出去了：片刻之内就收到，不用等定时器。
+    await wait(30)
+    expect(pushed.length).toBeGreaterThan(before.a)
+    expect(pushed.at(-1)).toBe(minuteOf(T1 + 5 * MINUTE))
+    expect(quietB.length).toBe(before.b)
+    expect((await ask(sourceB))[0].time).toBe(minuteOf(T2))
+    expect((await ask(sourceA))[0].time).toBe(minuteOf(T1 + 5 * MINUTE))
+  })
+
+  it('回放登记也是各车道各一份：A 同步的回放段 B 看不到', async () => {
+    const { port } = await start()
+    const [a, b] = [await newLane(port, T1), await newLane(port, T1)]
+    const [linkA, linkB] = [await connectLink(port, ORIGIN, a.token), await connectLink(port, ORIGIN, b.token)]
+    expect(
+      await setReplay(linkA.core.link, {
+        session: 1,
+        rev: 1,
+        step: 60_000,
+        speed: 1,
+        playing: false,
+        wall: T1,
+        time: T1 - DAY,
+      }),
+    ).toBe(true)
+    const request = { symbol: SIM1, interval: 'M1', limit: 1, signal: new AbortController().signal }
+    const replayed = createRemoteSource(linkA.core.link, simSourceInfo(), { replay: 1 })
+    expect((await replayed.feed.getBars(request))[0].time).toBe(minuteOf(T1 - DAY))
+    await expect(
+      createRemoteSource(linkB.core.link, simSourceInfo(), { replay: 1 }).feed.getBars(request),
+    ).rejects.toMatchObject({ code: 'not_found' })
+  })
+
+  it('清理车道：它的连接按 1001 关，token 作废，换不到票据', async () => {
+    const { port, lanes } = await start()
+    const lane = await newLane(port, T1)
+    const { ws } = await connectLink(port, ORIGIN, lane.token)
+    const closed = closedWith(ws)
+    expect(lanes.count()).toBe(1)
+    expect((await control(port, 'DELETE', `/__test/lanes/${lane.lane}`)).status).toBe(200)
+    expect((await closed).code).toBe(1001)
+    expect(lanes.count()).toBe(0)
+    expect(
+      (await send({ port, path: '/ticket', method: 'POST', headers: goodHeaders(port, ORIGIN, lane.token) })).status,
+    ).toBe(401)
+    expect((await control(port, 'POST', `/__test/lanes/${lane.lane}/clock`, { now: T1 })).status).toBe(404)
+  })
+
+  it('已经换到票据、车道才被删：升级在握手阶段被拒', async () => {
+    const { port } = await start()
+    const lane = await newLane(port, T1)
+    const ticket = await getTicket(port, ORIGIN, lane.token)
+    await control(port, 'DELETE', `/__test/lanes/${lane.lane}`)
+    expect(await upgrade({ port, protocols: ['katana.v1', `ticket.${ticket}`] })).toMatchObject({
+      opened: false,
+      status: 401,
+    })
+  })
+})

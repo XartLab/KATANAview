@@ -9,6 +9,7 @@ import {
   type Reason,
   type ReasonCode,
   type ServerFrame,
+  type Since,
 } from './protocol.ts'
 
 // 前端一侧的链路：把「开一条通道」变成线上的帧。这里只有传输无关的核心（帧的编解码与通道的登记）；
@@ -54,6 +55,11 @@ function parseReason(value: unknown): Reason | null {
   return { code: value.code as ReasonCode, text: value.text }
 }
 
+function parseSince(value: unknown): Since | null {
+  if (!isRecord(value) || typeof value.time !== 'number' || !Number.isFinite(value.time)) return null
+  return typeof value.id === 'string' ? { time: value.time, id: value.id } : null
+}
+
 /** 认不得的帧（未知类型、缺字段）一律忽略：客户端宽松，服务以后加帧类型不会弄坏旧界面。 */
 export function parseServerFrame(text: string): ServerFrame | null {
   let value: unknown
@@ -89,7 +95,15 @@ export function parseServerFrame(text: string): ServerFrame | null {
         ? (value.code as ErrorCode)
         : 'internal'
       const reason = parseReason(value.reason)
-      return { type: 'error', id, code, message: value.message, ...(reason ? { reason } : {}) }
+      const since = parseSince(value.since)
+      return {
+        type: 'error',
+        id,
+        code,
+        message: value.message,
+        ...(reason ? { reason } : {}),
+        ...(since ? { since } : {}),
+      }
     }
     case 'pong':
       return { type: 'pong' }
@@ -163,7 +177,7 @@ export function createLinkCore(send: (text: string) => void): LinkCore {
           break
         case 'error':
           channels.delete(message.id)
-          handlers.error(new WireError(message.code, message.message, message.reason))
+          handlers.error(new WireError(message.code, message.message, message.reason, message.since))
           break
       }
     },

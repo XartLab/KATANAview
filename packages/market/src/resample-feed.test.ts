@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { Bar, BarsRequest, Datafeed } from '@katanaview/chart'
+import type { Bar, BarsRequest, Datafeed } from '@katanaview/chart/datafeed'
 import { parseFrame } from './frames'
 import { bucketEnd, bucketRule, bucketStart, combineBars } from './resample'
 import { pickBase, withResample, type NativeFrames } from './resample-feed'

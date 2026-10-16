@@ -1,4 +1,4 @@
-import type { PriceVolume } from '@katanaview/chart'
+import type { PriceVolume } from '@katanaview/chart/datafeed'
 import { MINUTE, SIM_EPOCH, minuteDetail, minuteIndex, priceAt, type MinuteDetail, type SimInstrument } from './minute'
 import { secondPrints } from './trades'
 

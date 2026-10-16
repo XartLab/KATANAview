@@ -1,4 +1,4 @@
-import type { Bar, Liquidation, Trade } from '@katanaview/chart'
+import type { Bar, Liquidation, Trade } from '@katanaview/chart/datafeed'
 import type { ReplayRegistry, ServiceClock } from './clock.ts'
 import {
   BARS_SINCE_MAX,
@@ -15,6 +15,7 @@ import {
   type OpParams,
   type Reason,
   type ServerFrame,
+  type Since,
   type SourceInfo,
 } from './protocol.ts'
 import type { ServedSource } from './source.ts'
@@ -38,25 +39,50 @@ export type ChannelServerOptions = {
   sources: SourcesProvider
   /** 按数据源 id 和时钟取数据源；同一个 (id, 时钟) 应当给同一个对象，实现自己记着，免得每个请求都新建。没有这个源返回 null。 */
   resolve(id: string, clock: ServiceClock): ServedSource | null
-  /** 发一个文本帧。 */
-  send(text: string): void
+  /** 发一个文本帧；channel 是这一帧属于哪条通道（连接级的帧没有）：传输层按通道轮流发，一条通道的大块数据不把别的通道挡在后面。 */
+  send(text: string, channel?: string): void
+  /**
+   * 出站队列堵了没有（传输层的判断）。堵着时：K 线和行情只留最新（合并），逐笔、强平、盘口不能丢也不能合并，就以 slow_consumer 结束这条通道，
+   * 客户端带 since 重订。请求的回答不受影响（有限，而且已经在队列里排着）。
+   */
+  congested?(): boolean
+  /** 开通道的上限：一条连接最多多少条、每秒最多开多少条（防面板在渲染循环里反复订）；超了回 rate_limited。 */
+  limits?: Partial<ChannelLimits>
   /** 连接级的协议错误（帧不合法、重复的通道 id）：传输层按这个关闭码关掉连接（1002）。 */
   protocolError(code: number, reason: string): void
   /** 数据源出错的原因（带堆栈的细节不外露给客户端，只进这里）。 */
   log?(message: string, error: unknown): void
 }
 
+export type ChannelLimits = {
+  maxChannels: number
+  opensPerSecond: number
+  /** 毫秒时间；默认 Date.now。 */
+  now: () => number
+}
+
+/** 起步值（PR2 的压测前先这样）：一个界面同时开的通道不到 50 条，每秒 200 次 open 远超正常。 */
+export const DEFAULT_LIMITS = { maxChannels: 256, opensPerSecond: 200 } as const
+
 export type ChannelServer = {
   /** 连接建立后调用一次：发 hello。 */
   start(): void
   receive(text: string): void
+  /** 传输层的队列松下来了：把堵着时合并起来的 K 线与行情放出去。 */
+  drain(): void
   /** 连接断了或服务关了：结束所有通道。 */
   close(): void
   /** 还没跑完的请求数（测试等「静下来」用）。 */
   pending(): number
 }
 
-type Channel = { abort: AbortController; stop: () => void; closed: boolean }
+type Channel = {
+  abort: AbortController
+  stop: () => void
+  closed: boolean
+  /** 堵着时合并起来、还没发的内容；松下来时发出去。 */
+  release?: () => void
+}
 
 type Context = {
   id: string
@@ -74,6 +100,15 @@ type Context = {
 type Result = { array: readonly unknown[] } | { one: unknown }
 
 type Stamped = { time: number; id: string }
+
+/** 出站堵着时各订阅怎么办：键函数 = 合并（同一个键只留最新的），'end' = 以 slow_consumer 结束、让客户端带 since 重订。 */
+const WHEN_CONGESTED: Partial<Record<OpName, 'end' | ((item: unknown) => string | number)>> = {
+  'bars.subscribe': (bar) => (bar as Bar).time,
+  'quotes.subscribe': (entry) => (entry as [string, unknown])[0],
+  'trades.subscribe': 'end',
+  'liquidations.subscribe': 'end',
+  'depth.subscribe': 'end',
+}
 
 const unsupported = (message: string, reason?: Reason) => new WireError('unsupported', message, reason)
 
@@ -278,8 +313,11 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
   const channels = new Map<string, Channel>()
   let inFlight = 0
   let closed = false
+  const limits: ChannelLimits = { ...DEFAULT_LIMITS, now: Date.now, ...options.limits }
+  let windowStart = 0
+  let opened = 0
 
-  const frame = (value: ServerFrame) => options.send(JSON.stringify(value))
+  const frame = (value: ServerFrame) => options.send(JSON.stringify(value), 'id' in value ? value.id : undefined)
 
   /** 数组分块发：每块大约不超过 CHUNK_BYTES，一个元素序列化一次、拼进帧里，不整体再序列化一遍。 */
   const sendArray = (id: string, items: readonly unknown[]) => {
@@ -288,7 +326,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     let size = 0
     const flush = () => {
       if (parts.length === 0) return
-      options.send(`${head}${parts.join(',')}]}`)
+      options.send(`${head}${parts.join(',')}]}`, id)
       parts = []
       size = 0
     }
@@ -315,20 +353,32 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     let code: ErrorCode = 'source_error'
     let message = error instanceof Error ? error.message : '数据源出错'
     let reason: Reason | undefined
+    let since: Since | undefined
     if (error instanceof WireError && error.code !== 'disconnected') {
       code = error.code
       reason = error.reason
+      since = error.since
     } else if (!(error instanceof Error)) {
       code = 'internal'
       message = '服务出错'
       options.log?.(`通道 ${id} 出错`, error)
     }
     end(id)
-    frame({ type: 'error', id, code, message, ...(reason ? { reason } : {}) })
+    frame({ type: 'error', id, code, message, ...(reason ? { reason } : {}), ...(since ? { since } : {}) })
   }
 
   const open = (id: string, opName: string, rawParams: Record<string, unknown>) => {
     if (channels.has(id)) return options.protocolError(1002, '通道 id 已经在用')
+    const at = limits.now()
+    if (at - windowStart >= 1000) {
+      windowStart = at
+      opened = 0
+    }
+    opened += 1
+    if (opened > limits.opensPerSecond)
+      return frame({ type: 'error', id, code: 'rate_limited', message: '通道开得太快了，稍后再试' })
+    if (channels.size >= limits.maxChannels)
+      return frame({ type: 'error', id, code: 'rate_limited', message: `一条连接最多 ${limits.maxChannels} 条通道` })
     if (!isOpName(opName)) return frame({ type: 'error', id, code: 'not_found', message: `没有这个 op：${opName}` })
     const def = OPS[opName]
     const parsed = def.params.safeParse(rawParams)
@@ -338,8 +388,43 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     const channel: Channel = { abort: new AbortController(), stop: () => {}, closed: false }
     channels.set(id, channel)
 
+    const whenCongested = WHEN_CONGESTED[opName]
+    const held = new Map<string | number, unknown>()
+    // 以 slow_consumer 结束的通道（逐笔、强平）：记着发到哪一笔了，一笔没发过就是订阅那一刻，随 error 帧带给客户端当 since。
+    let resumeAt: Since | undefined = (params as { since?: Since }).since
+    let startedAt = 0
+    const resumePoint = (): Since | undefined =>
+      opName === 'trades.subscribe' || opName === 'liquidations.subscribe'
+        ? (resumeAt ?? { time: startedAt, id: '' })
+        : undefined
+    const release = () => {
+      if (held.size === 0 || channel.closed) return
+      const items = [...held.values()]
+      held.clear()
+      frame({ type: 'data', id, body: items })
+    }
+    if (typeof whenCongested === 'function') channel.release = release
     const data = (body: unknown) => {
-      if (!channel.closed) frame({ type: 'data', id, body })
+      if (channel.closed) return
+      if (whenCongested !== undefined && options.congested?.()) {
+        if (whenCongested === 'end')
+          return fail(
+            id,
+            new WireError('slow_consumer', '客户端读得太慢，通道已结束；请带 since 重订', undefined, resumePoint()),
+          )
+        for (const item of body as unknown[]) held.set(whenCongested(item), item)
+        return
+      }
+      // 之前合并起来的先放出去（同一个键后到的覆盖先到的），保持先后。
+      if (held.size > 0 && Array.isArray(body) && typeof whenCongested === 'function') {
+        for (const item of body) held.set(whenCongested(item), item)
+        return release()
+      }
+      frame({ type: 'data', id, body })
+      if (Array.isArray(body) && body.length > 0) {
+        const last = body[body.length - 1] as Partial<Since>
+        if (typeof last.time === 'number' && typeof last.id === 'string') resumeAt = { time: last.time, id: last.id }
+      }
     }
     const status = (live: boolean, message?: string) => {
       if (!channel.closed) frame({ type: 'status', id, live, ...(message === undefined ? {} : { message }) })
@@ -383,6 +468,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       }
       const source = options.resolve(info.id, clock)
       if (!source) throw new WireError('unavailable', `数据源 ${info.name} 现在不可用`)
+      startedAt = Math.floor(clock.now())
       const ctx: Context = { id, signal: channel.abort.signal, clock, source, info, data, status, fail: failHere }
 
       if (def.kind === 'stream') {
@@ -431,6 +517,9 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       if (message.type === 'ping') return frame({ type: 'pong' })
       if (message.type === 'close') return end(message.id)
       open(message.id, message.op, message.params)
+    },
+    drain() {
+      for (const channel of channels.values()) channel.release?.()
     },
     close() {
       closed = true

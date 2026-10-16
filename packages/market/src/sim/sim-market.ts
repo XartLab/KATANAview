@@ -1,4 +1,4 @@
-import type { Bar } from '@katanaview/chart'
+import type { Bar } from '@katanaview/chart/datafeed'
 import type { Quote24h } from '../instruments'
 import { parseFrame, type Frame } from '../frames'
 import { bucketEnd, bucketRule, bucketStart, combineBars } from '../resample'

@@ -1,4 +1,4 @@
-import type { Bar, Datafeed } from '@katanaview/chart'
+import type { Bar, Datafeed } from '@katanaview/chart/datafeed'
 import { createSimFeed, loadSimDirectory, subscribeSimQuotes, type SimClock } from '../sim'
 import { createReplayRegistry, type ServiceClock } from './clock.ts'
 import { createMemoryTransport, type MemoryTransport } from './memory-link.ts'

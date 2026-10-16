@@ -1,4 +1,4 @@
-import type { Bar, BarsRequest, Datafeed, FeedStatusListener } from '@katanaview/chart'
+import type { Bar, BarsRequest, Datafeed, FeedStatusListener } from '@katanaview/chart/datafeed'
 import { frameMs, parseFrame, type Frame } from './frames'
 import { bucketEnd, bucketRule, bucketStart, combineBars, type BucketRule } from './resample'
 

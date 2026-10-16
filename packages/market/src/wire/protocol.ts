@@ -210,7 +210,7 @@ export type ClientFrame = z.infer<typeof clientFrameSchema>
 /**
  * 通道出错的代码：invalid_request 参数不对；not_found 没有这个 op、数据源、回放段；unsupported 能力声明里没有这项；
  * unavailable 数据源暂时不可用；source_error 数据源拒绝了这次请求（message 是给人看的原因）；slow_consumer 客户端读得太慢，
- * 通道被结束（用 since 重订）；rate_limited 开通道太快；internal 服务自己出错（原因只进服务日志）。
+ * 通道被结束（逐笔、强平的 error 帧带 since：从哪一笔之后重订，一笔都没收到过也有，所以不会漏）；rate_limited 开通道太快；internal 服务自己出错（原因只进服务日志）。
  * disconnected 不会出现在线上：客户端的链路在连接断开时自己造。
  */
 export const ERROR_CODES = [
@@ -230,17 +230,22 @@ export type ServerFrame =
   | { type: 'data'; id: string; body: unknown }
   | { type: 'status'; id: string; live: boolean; message?: string }
   | { type: 'done'; id: string }
-  | { type: 'error'; id: string; code: ErrorCode; message: string; reason?: Reason }
+  | { type: 'error'; id: string; code: ErrorCode; message: string; reason?: Reason; since?: Since }
   | { type: 'pong' }
+
+/** 逐笔、强平续传的位置：最后一笔的时间与 id（还一笔没收到过时是订阅那一刻，id 为空串）。 */
+export type Since = { time: number; id: string }
 
 /** 通道上的错误：线上的 error 帧，或客户端链路断开（code 为 disconnected）。 */
 export class WireError extends Error {
   readonly code: ErrorCode | 'disconnected'
   readonly reason?: Reason
-  constructor(code: ErrorCode | 'disconnected', message: string, reason?: Reason) {
+  readonly since?: Since
+  constructor(code: ErrorCode | 'disconnected', message: string, reason?: Reason, since?: Since) {
     super(message)
     this.name = 'WireError'
     this.code = code
     if (reason) this.reason = reason
+    if (since) this.since = since
   }
 }

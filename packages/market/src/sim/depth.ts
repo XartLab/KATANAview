@@ -1,4 +1,4 @@
-import type { DepthLevel } from '@katanaview/chart'
+import type { DepthLevel } from '@katanaview/chart/datafeed'
 import { ASK, BID, levelAmount } from './levels'
 import type { SimInstrument } from './minute'
 import { lastTouch } from './trades'
