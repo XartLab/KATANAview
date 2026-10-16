@@ -182,7 +182,7 @@ test('trade-tables-positions: 只列持有中的仓位；有行情才有浮盈�
   ])
   // 代码 · 名称、持仓 / 可卖、在途、均价、现价、浮盈、市值、权重
   const btc = await cellsAt(0)
-  expect(btc.slice(0, 8)).toEqual(['▾ BTCUSDT.P Binance ×1 账户', '1', '', '100', '—', '—', '—', '—'])
+  expect(btc.slice(0, 8)).toEqual(['▾ BTCUSDT.P Binance ×1 账户', '1', '', '100.0', '—', '—', '—', '—'])
   const btcChild = await cellsAt(1)
   expect(btcChild.slice(0, 2)).toEqual(['A 主账户', '1'])
   expect(btcChild.slice(8)).toEqual(['—', '设置', '平仓'])
@@ -191,6 +191,11 @@ test('trade-tables-positions: 只列持有中的仓位；有行情才有浮盈�
   const sim = await cellsAt(2)
   expect(sim[0]).toBe('▾ SIM1USDT.P 模拟 ×1 账户')
   expect(sim[7]).toMatch(/^100\.0%$/)
+  // 位数：价格照品种的精度（SIM1 是 1 位），均价最多多两位，金额照计价币种（USDT）2 位
+  expect(sim[3]).toMatch(/^\d+\.\d{1,3}$/)
+  expect(sim[4]).toMatch(/^\d+\.\d$/)
+  expect(sim[5]).toMatch(/^-?[\d,]+\.\d{2} 估算$/)
+  expect(sim[6]).toMatch(/^[\d,]+\.\d{2} 名义$/)
 
   // SL/TP 与平仓只在持有的子行上，是置灰的入口（下单不经面板，决策记录 0006）
   await expect(rows.nth(1).getByRole('button', { name: '平仓' })).toBeDisabled()

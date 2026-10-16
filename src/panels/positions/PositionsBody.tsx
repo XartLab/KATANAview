@@ -99,6 +99,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
           prices,
           // 资产类别从品种目录取；目录没连上、查不到的归「其他」
           classOf: (instrument) => directory?.byRef.get(instrument)?.category ?? null,
+          pricePlaces: (instrument) => directory?.byRef.get(instrument)?.precision ?? null,
         },
         view,
       ),

@@ -1,7 +1,15 @@
 import type { Money } from '../../ledger/types'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
-import { DASH, formatAmount, formatNumber, sign } from '../ledger-tables/ledger-view'
+import {
+  DASH,
+  formatAmount,
+  formatAvgPrice,
+  formatMoneyAmount,
+  formatNumber,
+  formatPrice,
+  sign,
+} from '../ledger-tables/ledger-view'
 import { BOOK_VIEWS, DEFAULT_VIEW, SIM_TAG_HINT, sortValue, type BookRow } from './position-book'
 
 // 仓位簿的列（#333）。固定顺序：代码 · 名称 · 持仓 / 可卖 · 在途 · 均价 · 现价 · 浮盈 · 市值 · 权重（PositionBook 卡；readability §9：切视角列不变）。
@@ -42,10 +50,13 @@ const disabledLink = (label: string) => (
 const signed = (value: string): string => (value.startsWith('-') ? '' : '+') + formatNumber(value)
 
 /** 一串金额：只有一个币种时不带币种（页脚写明），表里不止一个币种时每个数都带。 */
-export function moneyText(list: readonly Money[] | null, showCurrency: boolean): string {
+export function moneyText(list: readonly Money[] | null, showCurrency: boolean, exact = false): string {
   if (list === null) return DASH
   if (list.length === 0) return '0'
-  return list.map((money) => formatAmount(money.amount) + (showCurrency ? ` ${money.currency}` : '')).join('；')
+  const write = exact
+    ? (money: Money) => formatAmount(money.amount)
+    : (money: Money) => formatMoneyAmount(money.amount, money.currency)
+  return list.map((money) => write(money) + (showCurrency ? ` ${money.currency}` : '')).join('；')
 }
 
 /** 持仓 / 可卖：两数相等只写一个；非品种的分组行写持仓数。 */
@@ -129,13 +140,14 @@ export const positionColumns: DataColumn<BookRow>[] = [
   {
     id: 'avgPrice',
     kind: 'number',
-    text: (row) => (row.qty === null ? '' : row.avgPrice === null ? DASH : formatNumber(row.avgPrice)),
+    text: (row) =>
+      row.qty === null ? '' : row.avgPrice === null ? DASH : formatAvgPrice(row.avgPrice, row.pricePlaces),
     sort: (row) => sortValue(row, 'avgPrice'),
   },
   {
     id: 'last',
     kind: 'number',
-    text: (row) => (row.qty === null ? '' : row.last === null ? DASH : formatNumber(row.last)),
+    text: (row) => (row.qty === null ? '' : row.last === null ? DASH : formatPrice(row.last, row.pricePlaces)),
     sort: (row) => sortValue(row, 'last'),
     title: (row) => (row.qty !== null && row.last === null ? '没有行情：连上数据源，行情到了才有' : undefined),
   },
@@ -203,7 +215,8 @@ export const positionColumns: DataColumn<BookRow>[] = [
   {
     id: 'fees',
     kind: 'number',
-    text: (row) => moneyText(row.fees, row.showCurrency),
+    // 手续费常常很小，按币种精度会写成 0.00，所以不取整
+    text: (row) => moneyText(row.fees, row.showCurrency, true),
     sort: (row) => sortValue(row, 'fees'),
   },
   {

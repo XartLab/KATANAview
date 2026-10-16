@@ -4,7 +4,16 @@ import { createLedger } from '../../ledger/ledger-store'
 import { createMemoryPort } from '../../ledger/port'
 import { BTC_PERP, T0, trade } from '../../ledger/test-data'
 import type { Account, AccountSource, InstrumentSpec, Order } from '../../ledger/types'
-import { DASH, readAccounts, readLiveOrders, readPositions, readSpecs } from '../ledger-tables/ledger-view'
+import {
+  DASH,
+  formatAvgPrice,
+  formatMoneyAmount,
+  formatPrice,
+  readAccounts,
+  readLiveOrders,
+  readPositions,
+  readSpecs,
+} from '../ledger-tables/ledger-view'
 import {
   accountCode,
   bookLeaves,
@@ -333,7 +342,7 @@ describe('没有行情、跨币种、名义', () => {
     ])
     expect(head.weight).toBeNull()
     expect(head.showCurrency).toBe(true)
-    expect(moneyText(head.mv, head.showCurrency)).toBe('16,000 CNY；110 USDT')
+    expect(moneyText(head.mv, head.showCurrency)).toBe('16,000.00 CNY；110.00 USDT')
     const leaves = flat(input, 'account').slice(1)
     expect(leaves.map((row) => row.weight)).toEqual([1, 1])
     expect(weightText(leaves[0])).toBe('100.0%')
@@ -571,5 +580,47 @@ describe('读真台账', () => {
       ['甲', '1', '0', null],
       ['乙', '3', '-2', 'SIM'],
     ])
+  })
+})
+
+describe('位数：价格照品种精度，金额照计价币种，均价多留两位', () => {
+  const rowText = (id: string, row: BookRow) => positionColumns.find((item) => item.id === id)!.text(row)
+  const long = (extra: Partial<BookInput> = {}) =>
+    flat(
+      base({
+        positions: [position('a1', BTC, '1', '105091.98380762')],
+        prices: new Map([[BTC, '105558.5']]),
+        ...extra,
+      }),
+      'symbol',
+    )[1]
+
+  it('品种目录有精度就用它；没有就取最小价位的小数位（0.01 → 2 位）', () => {
+    const fromTick = long()
+    expect(fromTick.pricePlaces).toBe(2)
+    expect(long({ pricePlaces: () => 1 }).pricePlaces).toBe(1)
+  })
+
+  it('现价按精度写满位，均价多两位、去掉多余的 0；浮盈、市值按计价币种 2 位', () => {
+    const row = long({ pricePlaces: () => 1 })
+    expect(rowText('last', row)).toBe('105558.5')
+    expect(rowText('avgPrice', row)).toBe('105091.984')
+    expect(rowText('openPnl', row)).toBe('466.52')
+    expect(rowText('mv', row)).toBe('105,558.50 名义')
+  })
+
+  it('均价没有多出来的位数就不补 0；价格补到精度', () => {
+    expect(formatAvgPrice('100.5', 2)).toBe('100.50')
+    expect(formatAvgPrice('100.123456', 2)).toBe('100.1235')
+    expect(formatPrice('100.1', 3)).toBe('100.100')
+    expect(formatPrice('100.12345678', null)).toBe('100.12345678')
+  })
+
+  it('币种：USDT / CNY 2 位，JPY 0 位，别的币最多 8 位；手续费不取整', () => {
+    expect(formatMoneyAmount('1234.567', 'USDT')).toBe('1,234.57')
+    expect(formatMoneyAmount('1234.567', 'JPY')).toBe('1,235')
+    expect(formatMoneyAmount('0.123456789', 'BTC')).toBe('0.12345679')
+    expect(moneyText([{ currency: 'USDT', amount: '0.0012' }], false)).toBe('0.00')
+    expect(moneyText([{ currency: 'USDT', amount: '0.0012' }], false, true)).toBe('0.0012')
   })
 })

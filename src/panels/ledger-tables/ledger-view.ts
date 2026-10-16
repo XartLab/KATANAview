@@ -39,6 +39,33 @@ export const formatNumber = (value: string): string => trimmed(value, 8).toFixed
 /** 金额：最多 8 位小数，加千分位。 */
 export const formatAmount = (value: string): string => trimmed(value, 8).toFormat()
 
+/** 价格按品种的精度写（品种目录的 precision，没有就取最小价位的小数位）；不知道精度时同 formatNumber。 */
+export function formatPrice(value: string, places: number | null): string {
+  return places === null ? formatNumber(value) : new D(value).toFixed(places, D.ROUND_HALF_EVEN)
+}
+
+/** 均价是加权出来的，比价格多留两位（去掉多余的 0，至少留到价格的精度）。 */
+export function formatAvgPrice(value: string, places: number | null): string {
+  if (places === null) return formatNumber(value)
+  const exact = new D(value).decimalPlaces(places + 2, D.ROUND_HALF_EVEN)
+  return exact.toFixed(Math.max(places, exact.decimalPlaces() ?? 0))
+}
+
+/** 金额的小数位：法币与稳定币 2 位，日元、韩元 0 位；别的币（BTC 等）不定，按 formatAmount 写（最多 8 位）。 */
+const MONEY_PLACES: Readonly<Record<string, number>> = Object.fromEntries([
+  ...['USDT', 'USDC', 'USD', 'BUSD', 'FDUSD', 'DAI', 'EUR', 'GBP', 'CNY', 'CNH', 'HKD', 'AUD', 'CAD', 'SGD'].map(
+    (code) => [code, 2] as const,
+  ),
+  ...['JPY', 'KRW'].map((code) => [code, 0] as const),
+])
+export const moneyPlaces = (currency: string): number | null => MONEY_PLACES[currency.toUpperCase()] ?? null
+
+/** 金额按计价币种的精度写，加千分位。 */
+export function formatMoneyAmount(value: string, currency: string): string {
+  const places = moneyPlaces(currency)
+  return places === null ? formatAmount(value) : new D(value).toFormat(places, D.ROUND_HALF_EVEN)
+}
+
 export const sign = (value: string): 'up' | 'down' | undefined => {
   const parsed = dec(value)
   return parsed.gt(0) ? 'up' : parsed.lt(0) ? 'down' : undefined

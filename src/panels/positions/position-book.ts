@@ -68,6 +68,8 @@ export type BookLeaf = {
   flightOrders: number
   avgPrice: string | null
   last: string | null
+  /** 价格写几位小数；不知道是 null。 */
+  pricePlaces: number | null
   /** 盈亏、市值的币种。 */
   currency: string
   openPnl: string | null
@@ -115,6 +117,15 @@ export type BookInput = {
   strategyOf?: (accountId: string, instrument: string) => string | null
   /** 可卖量（十进制字符串）；品种没有交收规则返回 null，可卖就等于持仓（决策记录 0019：规则跟着品种走，这里不认市场）。 */
   sellable?: (position: { accountId: string; instrument: string; qty: string }) => string | null
+  /** 品种目录里的价格精度；查不到是 null，改取台账里最小价位的小数位。 */
+  pricePlaces?: (instrument: string) => number | null
+}
+
+/** 最小价位的小数位（"0.01" → 2）；"0" 是不知道。 */
+const tickPlaces = (spec: InstrumentSpec | undefined): number | null => {
+  if (!spec) return null
+  const tick = dec(spec.tickSize)
+  return tick.gt(0) ? Math.max(0, tick.decimalPlaces() ?? 0) : null
 }
 
 function marketValue(qty: Dec, last: string, spec: InstrumentSpec): string | null {
@@ -153,6 +164,7 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
         account,
         instrument,
         last: input.prices.get(instrument) ?? null,
+        pricePlaces: input.pricePlaces?.(instrument) ?? tickPlaces(spec),
         inflight: canon(pending?.net ?? ZERO),
         flightOrders: pending?.count ?? 0,
         currency: spec ? pnlCurrency(spec) : '',
@@ -246,6 +258,8 @@ export type BookRow = {
   flightOrders: number
   avgPrice: string | null
   last: string | null
+  /** 价格写几位小数；不知道是 null。 */
+  pricePlaces: number | null
   openPnl: Money[] | null
   mv: Money[] | null
   notional: 'all' | 'some' | null
@@ -340,6 +354,7 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
     inflight: sameInstrument ? sum((leaf) => leaf.inflight) : null,
     avgPrice,
     last: sameInstrument ? (leaves[0]?.last ?? null) : null,
+    pricePlaces: sameInstrument ? (leaves[0]?.pricePlaces ?? null) : null,
     openPnl: pnl,
     mv,
     weight:
@@ -381,6 +396,7 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow
     flightOrders: leaf.flightOrders,
     avgPrice: leaf.avgPrice,
     last: leaf.last,
+    pricePlaces: leaf.pricePlaces,
     openPnl: money(leaf.openPnl),
     mv: money(leaf.mv),
     notional: leaf.mv !== null && leaf.notional ? 'all' : null,

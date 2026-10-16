@@ -146,6 +146,11 @@ test.describe('仓位簿', () => {
     expect(num(h[COL.avg])).toBeCloseTo(avg, 1)
     // 浮盈是用实时价算的，带估算标（每行一个，不逐格重复）；权重 100%（同币种、只有一个品种）
     expect(expanded[COL.pnl]).toContain('估算')
+    // 位数是看得见的：现价、均价按品种精度（最多 3 位），金额按 USDT 的 2 位，不是 8 位小数
+    const places = (text: string) => text.replace(/[^\d.,-].*$/, '').split('.')[1]?.length ?? 0
+    expect(places(h[COL.last])).toBeLessThanOrEqual(1)
+    expect(places(h[COL.avg])).toBeLessThanOrEqual(3)
+    for (const text of [expanded[COL.pnl], expanded[COL.mv], a[COL.pnl], b[COL.mv]]) expect(places(text)).toBe(2)
     expect(expanded[COL.mv]).toContain('名义')
     expect(expanded[COL.weight]).toBe('100.0%')
     await expect(page.locator('.kc-pb-foot')).toContainText('1 品种 · 2 行')
