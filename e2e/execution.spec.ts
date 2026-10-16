@@ -122,20 +122,27 @@ for (const scope of ['all', 'single'] as const) {
   })
 }
 
-test('execution-replay-position: 成交后仓位表里有多头持仓，有回放到的最新价就有浮动盈亏；平仓经 Gateway', async ({
+test('execution-replay-position: 成交后仓位簿里有多头持仓，有回放到的最新价就有浮盈；平仓经 Gateway', async ({
   page,
 }) => {
-  await openPanel(page, { kind: 'positions', symbol: null, width: 900, height: 260 })
+  await openPanel(page, {
+    kind: 'positions',
+    symbol: null,
+    width: 1100,
+    height: 260,
+    settings: { view: 'symbolAccount' },
+  })
   const { account, limit } = await prepare(page)
   await agentSubmitsAndHumanAccepts(page, account, limit)
   await setTime(page, FIXED_TIME + 24_000)
   await expect.poll(async () => (await orders(page, account))[0]?.state, { timeout: 30_000 }).toBe('filled')
 
-  await expect(dataRows(page)).toHaveCount(1)
-  const cells = (await dataRows(page).first().getByRole('gridcell').allInnerTexts()).map((c) =>
-    c.replace(/\s+/g, ' ').trim(),
-  )
-  expect(cells.slice(0, 3)).toEqual(['回放账户', 'SIM1USDT.P', `多 ${QTY}`])
+  // 品种分组行加一个账户子行：回放账户带 SIM 标，持仓是成交的数量
+  const tree = page.getByRole('treegrid')
+  const rows = tree.getByRole('row').filter({ has: page.getByRole('gridcell') })
+  await expect(rows).toHaveCount(2)
+  const cells = (await rows.nth(1).getByRole('gridcell').allInnerTexts()).map((c) => c.replace(/\s+/g, ' ').trim())
+  expect(cells.slice(0, 2)).toEqual(['A 回放账户 SIM', QTY])
   const position = (await page.evaluate((id) => window.agent!.execution.positions(id), account)) as {
     qty: string
     last: string | null

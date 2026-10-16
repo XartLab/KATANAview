@@ -24,6 +24,8 @@ import {
 // 浮动盈亏要实时价：有行情才算，没有写「—」。
 
 export const DASH = '—'
+/** 还没了结的委托状态：挂着、部分成交。 */
+const LIVE_ORDER_STATES: readonly OrderState[] = ['working', 'partial']
 const MASK = '••••'
 /** 表最多读多少行（台账 query 的上限）；超过时留下最新的，表下面写明。 */
 export const TABLE_LIMIT = 10_000
@@ -36,6 +38,41 @@ const trimmed = (value: string, places: number) => new D(value).decimalPlaces(pl
 export const formatNumber = (value: string): string => trimmed(value, 8).toFixed()
 /** 金额：最多 8 位小数，加千分位。 */
 export const formatAmount = (value: string): string => trimmed(value, 8).toFormat()
+
+/** 价格按品种的精度写（品种目录的 precision，没有就取最小价位的小数位）；不知道精度时同 formatNumber。 */
+export function formatPrice(value: string, places: number | null): string {
+  return places === null ? formatNumber(value) : new D(value).toFixed(places, D.ROUND_HALF_EVEN)
+}
+
+/** 均价是加权出来的，比价格多留两位（去掉多余的 0，至少留到价格的精度）。 */
+export function formatAvgPrice(value: string, places: number | null): string {
+  if (places === null) return formatNumber(value)
+  const exact = new D(value).decimalPlaces(places + 2, D.ROUND_HALF_EVEN)
+  return exact.toFixed(Math.max(places, exact.decimalPlaces() ?? 0))
+}
+
+/** ISO 4217 的币种（Intl 认得的）；不支持 supportedValuesOf 的环境里是空集，那时只剩下面的稳定币。 */
+const ISO_CURRENCIES: ReadonlySet<string> = new Set(
+  typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('currency') : [],
+)
+/** ISO 不认、按美元那样写 2 位的：稳定币与离岸人民币。 */
+const TWO_PLACE_COINS: ReadonlySet<string> = new Set(['USDT', 'USDC', 'BUSD', 'FDUSD', 'TUSD', 'DAI', 'CNH'])
+
+/** 金额的小数位：法币取 ISO 4217 的最小单位（Intl 的币种小数位：USD 2、JPY 0、BHD 3），稳定币 2 位；别的币（BTC 等）不定，是 null，按 formatAmount 写（最多 8 位）。 */
+export function moneyPlaces(currency: string): number | null {
+  const code = currency.toUpperCase()
+  if (ISO_CURRENCIES.has(code))
+    return (
+      new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions().maximumFractionDigits ?? 2
+    )
+  return TWO_PLACE_COINS.has(code) ? 2 : null
+}
+
+/** 金额按计价币种的精度写，加千分位。 */
+export function formatMoneyAmount(value: string, currency: string): string {
+  const places = moneyPlaces(currency)
+  return places === null ? formatAmount(value) : new D(value).toFormat(places, D.ROUND_HALF_EVEN)
+}
 
 export const sign = (value: string): 'up' | 'down' | undefined => {
   const parsed = dec(value)
@@ -97,6 +134,9 @@ export const readTrades = (ledger: Ledger): Trade[] =>
   read<Trade>(ledger, { kind: 'trades', order: 'desc', limit: TABLE_LIMIT })
 export const readOrders = (ledger: Ledger): Order[] =>
   read<Order>(ledger, { kind: 'orders', order: 'desc', limit: TABLE_LIMIT })
+/** 还在场上的委托（挂单、部分成交），已生效批次里的；不设上限：在途要全。 */
+export const readLiveOrders = (ledger: Ledger): Order[] =>
+  (ledger.queryAll({ kind: 'orders' }) as Order[]).filter((order) => LIVE_ORDER_STATES.includes(order.state))
 
 export type PendingBatch = { batch: Batch; account: string; trades: Trade[]; orders: Order[] }
 /** 待确认的批次（Agent 补录的）：带上它名下的成交与委托，对话框里逐批看。 */
@@ -126,7 +166,8 @@ export function positionOpenPnl(position: PositionRow, spec: InstrumentSpec | un
   return unrealizedPnl({ qty: position.qty, avgPrice: position.avgPrice, lots: position.lots }, spec, last)
 }
 
-const sumMoney = (list: readonly Money[]): Money[] => {
+/** 同币种的金额加在一起，币种按字母序。 */
+export const sumMoney = (list: readonly Money[]): Money[] => {
   const totals = new Map<string, ReturnType<typeof dec>>()
   for (const money of list) totals.set(money.currency, (totals.get(money.currency) ?? ZERO).plus(dec(money.amount)))
   return [...totals]
@@ -238,50 +279,6 @@ export function accountCell(
 }
 
 export const NO_BROKER_DATA = '手工和导入的账户没有这项数据：台账只记已经发生的成交，算不出，不猜（决策记录 0005）'
-
-// ---- 仓位表 ----
-
-export type PositionTableRow = {
-  id: string
-  accountId: string
-  account: string
-  instrument: string
-  /** 有符号数量：多头正、空头负。 */
-  qty: string
-  avgPrice: string | null
-  openPnl: Money | null
-  closedPnl: Money[]
-  fees: Money[]
-}
-
-export function positionRows(input: {
-  positions: readonly PositionRow[]
-  accounts: readonly Account[]
-  specs: ReadonlyMap<string, InstrumentSpec>
-  prices: Prices
-}): PositionTableRow[] {
-  const names = new Map(input.accounts.map((account) => [account.id, account.name]))
-  // 只显示持有中的仓位；已平的在交易表里看
-  return input.positions
-    .filter((position) => position.lots.length > 0 && !dec(position.qty).isZero())
-    .map((position) => ({
-      id: `${position.accountId}\u0000${position.instrument}\u0000${position.leg}`,
-      accountId: position.accountId,
-      account: names.get(position.accountId) ?? position.accountId,
-      instrument: position.instrument,
-      qty: position.qty,
-      avgPrice: position.avgPrice,
-      openPnl: positionOpenPnl(position, input.specs.get(position.instrument), input.prices),
-      closedPnl: position.realizedPnl,
-      fees: position.fees,
-    }))
-}
-
-/** 「多 3」「空 2」：方向与数量。 */
-export function sizeText(qty: string): string {
-  const value = dec(qty)
-  return `${value.gt(0) ? '多' : '空'} ${formatNumber(value.abs().toFixed())}`
-}
 
 // ---- 订单表 ----
 

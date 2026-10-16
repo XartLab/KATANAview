@@ -13,6 +13,12 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **The 仓位 table is now a position book with five views.** Switch between Instrument, Account, Strategy, Asset class
+  and Instrument × Account; the columns stay the same (code and name, held / sellable, in-flight, average price, last,
+  unrealised P&L, market value, weight) and group rows sum the rows below them. In-flight is the net quantity of orders
+  that are accepted but not yet filled, shown in its own column and never added to the position. Simulated and replay
+  accounts are marked SIM, values computed from live prices carry an "估算" tag, and the footer totals never add up
+  different currencies.
 - **The top bar shows whether the local service is connected.** A status light next to the sound toggle reads
   "已连接本机服务", "未连接本机服务" (there is no service to connect to; everything else keeps working), or "本机服务已断开"
   when a service that was connected goes away, and it reconnects by itself when the service comes back. Click it to

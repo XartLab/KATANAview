@@ -117,13 +117,20 @@ function prepare(fill: FillIn, spec: SpecIn): Prepared {
 const sorted = (fills: readonly FillIn[]): FillIn[] =>
   [...fills].sort((a, b) => a.time - b.time || a.seq - b.seq || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 
+/** 盈亏、市值用什么币计：反向（币本位）合约是基础币，其余是计价币。 */
+export const pnlCurrency = (spec: Pick<SpecIn, 'kind' | 'base' | 'quote'>): string =>
+  spec.kind === 'inverse' ? spec.base : spec.quote
+
 function pnlOf(spec: SpecIn, direction: 1 | -1, open: Dec, close: Dec, qty: Dec): { pnl: Dec; currency: string } {
   const size = qty.times(dec(spec.contractSize))
   if (spec.kind === 'inverse') {
     // 反向（币本位）合约：盈亏用基础币，随价位不是线性的。
-    return { pnl: size.times(new D(1).div(open).minus(new D(1).div(close))).times(direction), currency: spec.base }
+    return {
+      pnl: size.times(new D(1).div(open).minus(new D(1).div(close))).times(direction),
+      currency: pnlCurrency(spec),
+    }
   }
-  return { pnl: close.minus(open).times(size).times(direction), currency: spec.quote }
+  return { pnl: close.minus(open).times(size).times(direction), currency: pnlCurrency(spec) }
 }
 
 function ticksOf(spec: SpecIn, direction: 1 | -1, open: Dec, close: Dec): string | null {
@@ -324,7 +331,7 @@ export function unrealizedPnl(position: PairResult['position'], spec: SpecIn, la
   if (last === null || position.lots.length === 0) return null
   const price = dec(last)
   let total = ZERO
-  let currency = spec.quote
+  let currency = pnlCurrency(spec)
   for (const lot of position.lots) {
     const result = pnlOf(spec, lot.direction === 'long' ? 1 : -1, dec(lot.price), price, dec(lot.qty))
     total = total.plus(result.pnl)
