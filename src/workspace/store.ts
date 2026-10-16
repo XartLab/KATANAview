@@ -119,6 +119,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     watchlists: decodeWatchlists(null),
     alerts: decodeAlerts(null),
     sound: decodeSoundSettings(null),
+    oneTap: false,
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -136,6 +137,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       watchlists: decodeWatchlists(value.watchlists),
       alerts: decodeAlerts(value.alerts),
       sound: decodeSoundSettings(value.sound),
+      oneTap: value.oneTap === true,
     }
   } catch {
     return empty
@@ -533,6 +535,11 @@ export function createConsoleController(
         const alert = prefs.alerts.alerts.find((item) => item.id === id && item.status === 'active')
         if (alert) log.warn('alerts', `告警过期：${alert.symbol} ${conditionName(alert.condition)} ${alert.price}`)
       }
+    },
+    /** 一键交易开关（全局一个，图、仓位簿共用）：从存储现读再改。 */
+    setOneTap: (on: boolean) => {
+      const prefs = freshPrefs()
+      if (prefs.oneTap !== on) commitPrefs({ ...prefs, oneTap: on })
     },
     /** 提示音的总音量与静音：从存储现读再改（别的标签页可能刚改过）。 */
     setSound: (patch: Partial<SoundSettings>) => {

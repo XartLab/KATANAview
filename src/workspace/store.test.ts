@@ -545,6 +545,19 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 70 })
   })
 
+  it('一键交易开关：默认关、存进个人偏好（跨标签页现读）、存档里不是 true 的一律当关', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.prefs.oneTap).toBe(false)
+    controller.setOneTap(true)
+    expect(controller.store.state.prefs.oneTap).toBe(true)
+    expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(true)
+    controller.setOneTap(false)
+    expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(false)
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ oneTap: 'yes' }))
+    expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(false)
+  })
+
   it('设置窗「恢复本节默认」只清这一节的覆盖项', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!

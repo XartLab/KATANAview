@@ -108,6 +108,7 @@ export function compactSettings(spec: PanelSpec, settings: Settings): Settings {
 export function setSetting(spec: PanelSpec, config: PanelConfig, key: string, value: unknown): PanelConfig | string {
   const field = spec.fields.find((item) => item.key === key)
   if (!field) return `没有设置项 ${key}`
+  if (field.pref) return `${field.label}是全局设置，只能在界面的设置里改`
   const next = coerce(field, value)
   if (next === undefined) return `${field.label}：值不合法`
   const settings = compactSettings(spec, { ...config.settings, [key]: next })

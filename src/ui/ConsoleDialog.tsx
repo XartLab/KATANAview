@@ -11,6 +11,7 @@ export function ConsoleDialog({
   title,
   meta,
   led = 'off',
+  plain,
   description,
   footer,
   width,
@@ -24,6 +25,8 @@ export function ConsoleDialog({
   title: string
   meta?: ReactNode
   led?: LedState
+  /** 不画标题前的状态灯（确认框这类没有状态可说的对话框）。 */
+  plain?: boolean
   description: string
   footer?: ReactNode
   width?: number
@@ -46,7 +49,7 @@ export function ConsoleDialog({
           }}
         >
           <header className="k-dlg-head">
-            <Led state={led} label={led === 'off' ? '状态：无' : `状态：${led}`} />
+            {!plain && <Led state={led} label={led === 'off' ? '状态：无' : `状态：${led}`} />}
             <Dialog.Title>{title}</Dialog.Title>
             {meta && <span className="k-dlg-meta">{meta}</span>}
             <Dialog.Close className="k-icon-btn" aria-label={`关闭${title}`}>

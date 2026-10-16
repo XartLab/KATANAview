@@ -36,7 +36,6 @@ import {
   type CloseAction,
 } from './position-close'
 import { moneyText, positionColumns } from './positions-columns'
-import { PROTECT_OFF } from './ProtectButton'
 
 // 仓位簿（目录「表格」组的「仓位」，#237 起，#333 对齐 PositionBook 卡）：持了什么、分布在哪、赚亏多少。
 // 五种视角、聚合规则、列的固定顺序见 position-book.ts 与 positions-columns.tsx。
@@ -147,7 +146,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     if (row.kind === 'group') setExpanded([row.id], !isExpanded(row))
   }
   // ---- 平仓、反手、全平（#349）：行尾的 ✕、右键菜单、分组行都从这里走 ----
-  const oneTap = ctx.settings.oneTap === true
+  const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
   const accountMap = useMemo(() => new Map(bundle.accounts.map((account) => [account.id, account])), [bundle.accounts])
   const plansFor = (rows: readonly BookRow[], action: CloseAction) =>
     planClose(
@@ -194,7 +193,6 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     { type: 'item', label: '展开全部', onSelect: () => setExpanded(everything, true) },
     { type: 'item', label: '折叠全部', onSelect: () => setExpanded(everything, false) },
   ]
-  const unavailable = () => undefined
   const closeEntries = (picked: BookRow[]): MenuEntry[] => {
     const legs = uniqueLegs(picked.flatMap((row) => row.legs))
     const many = legs.length > 1
@@ -208,31 +206,14 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         onSelect: () => beginClose(picked, action),
       }
     }
-    // 照 2026-10-17 TradingView Paper Trading 仓位行右键：保护持仓 · 平仓 · 反手 · 新建订单 · 交易设置
-    return [
-      {
-        type: 'item',
-        label: '保护持仓…',
-        hint: many ? '一次只能保护一条仓位' : PROTECT_OFF,
-        disabled: true,
-        onSelect: unavailable,
-      },
-      entry('close', many ? `平仓（${legs.length} 条）` : '平仓'),
-      ...(many ? [] : [entry('reverse', '反手')]),
-      {
-        type: 'item',
-        label: '新建订单…',
-        hint: '下单面板接入后可用（后面的 PR）',
-        disabled: true,
-        onSelect: unavailable,
-      },
-      { type: 'separator' },
-      { type: 'item', label: '交易设置…', onSelect: () => ctx.openSettings('trading') },
-    ]
+    // 照 2026-10-17 TradingView Paper Trading 仓位行右键：持仓操作在前（平仓、反手；保护持仓等止盈止损做好再加）
+    return [entry('close', many ? `平仓 ${legs.length} 个持仓` : '平仓'), ...(many ? [] : [entry('reverse', '反手')])]
   }
   const rowMenu = (picked: BookRow[]): MenuEntry[] => {
     const one = picked.length === 1 ? picked[0] : null
     return [
+      ...closeEntries(picked),
+      { type: 'separator' },
       {
         type: 'item',
         label: '在图上打开',
@@ -249,9 +230,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
             },
           ]
         : []),
-      ...closeEntries(picked),
-      { type: 'separator' },
-      ...foldEntries(),
+      { type: 'item', label: '交易设置…', onSelect: () => ctx.openSettings('trading') },
     ]
   }
 
@@ -315,7 +294,9 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
               onOpen={onOpen}
               isOpened={(row) => row.instrument !== null && row.instrument === ctx.instance.symbol}
               menu={rowMenu}
-              panelMenu={() => [...blankEntries(ctx), { type: 'separator' }, ...foldEntries()]}
+              extrasFirst
+              menuTail={foldEntries}
+              panelMenu={() => blankEntries(ctx)}
               foot={<Foot totals={tree.totals} view={viewName(view)} hint={ctx.instance.group === null} />}
             />
           </CloseControlsContext.Provider>

@@ -14,7 +14,16 @@ export type Settings = Record<string, SettingValue>
  * sync：同一联动组内跟着同步的字段（如周期），由工作区的同步开关决定。group：设置页里的小节名（独立对象页用，如 Footprint 的「显示 / 失衡」）。
  * enum 的 swatches：选项 id → CSS 背景（渐变），下拉里画在名字前面（热力图的色板）。
  */
-type FieldBase = { key: string; label: string; tab: string; group?: string; tip?: string; sync?: 'interval' }
+type FieldBase = {
+  key: string
+  label: string
+  tab: string
+  group?: string
+  tip?: string
+  sync?: 'interval'
+  /** 全局设置：值存在个人偏好里（所有面板共用一个），不存进这个面板的配置；Agent 改不了。设置页照常画它。 */
+  pref?: 'oneTap'
+}
 export type FieldSpec =
   | (FieldBase & { type: 'bool'; default: boolean })
   | (FieldBase & { type: 'number'; default: number; min?: number; max?: number; step?: number; unit?: string })

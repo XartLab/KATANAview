@@ -1,5 +1,6 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { ArrowDown, ArrowUp, RotateCcw, Trash2, X } from 'lucide-react'
+import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef } from 'react'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
@@ -12,6 +13,7 @@ import { TextInput } from '../../ui/TextInput'
 import { Toggle } from '../../ui/Toggle'
 import { Led } from '../../ui/Led'
 import { orderedTools, resolveColumns } from './config'
+import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
 import {
   PANEL_PAGE,
@@ -283,6 +285,13 @@ function LayerInputRow({
   )
 }
 
+/** 全局设置的开关：值在个人偏好里，所有带这个字段的面板共用。 */
+function PrefToggle({ pref, label }: { pref: 'oneTap'; label: string }) {
+  const host = usePanelHost()
+  const on = useSelector(host.store, (state) => state.prefs[pref])
+  return <Toggle checked={on} onChange={(next) => host.setOneTap(next)} label={label} />
+}
+
 function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
   const value = ctx.settings[field.key]
   const overridden = field.key in ctx.instance.config.settings
@@ -290,7 +299,11 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
   let control
   switch (field.type) {
     case 'bool':
-      control = <Toggle checked={value === true} onChange={set} label={field.label} />
+      control = field.pref ? (
+        <PrefToggle pref={field.pref} label={field.label} />
+      ) : (
+        <Toggle checked={value === true} onChange={set} label={field.label} />
+      )
       break
     case 'number': {
       const ranged = field.min !== undefined && field.max !== undefined && field.max - field.min <= 1000

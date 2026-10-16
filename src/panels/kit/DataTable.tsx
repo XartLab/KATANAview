@@ -112,6 +112,10 @@ type Props<Row extends object> = {
   rowClass?: (row: Row) => string | undefined
   /** 右键菜单里标准项之后追加的项，对选中的行生效。 */
   menu?: (rows: Row[]) => MenuEntry[]
+  /** 菜单里的次序：默认标准项（复制、导出、重置列）在前，menu 的项在后；设 true 反过来，menu 的项在前（表自己的操作在前、表格工具垫底，照 TradingView）。 */
+  extrasFirst?: boolean
+  /** extrasFirst 时垫在标准项后面的项（如展开全部、折叠全部）。 */
+  menuTail?: () => MenuEntry[]
   /** 点在空白处时菜单里追加的项。 */
   panelMenu?: () => MenuEntry[]
   /** 右键菜单底部的灰字（交易表的 Id、Exec id）。 */
@@ -156,6 +160,8 @@ export function DataTable<Row extends object>({
   isOpened,
   rowClass,
   menu,
+  extrasFirst,
+  menuTail,
   panelMenu,
   rowInfo,
   exportName,
@@ -351,16 +357,25 @@ export function DataTable<Row extends object>({
     { type: 'item', label: '重置列', keys: hotkeyKeys('table.resetColumns'), onSelect: resetColumns },
   ]
   const entries = (): MenuEntry[] => {
+    const tail = extrasFirst ? (menuTail?.() ?? []) : []
+    const withTail = (list: MenuEntry[]): MenuEntry[] => [
+      ...list,
+      ...(tail.length ? [{ type: 'separator' } as const, ...tail] : []),
+    ]
     if (menuOn === 'panel' || targetRows().length === 0) {
       const extra = panelMenu?.() ?? []
+      if (extrasFirst)
+        return withTail([...extra, ...(extra.length ? [{ type: 'separator' } as const] : []), ...standard(false)])
       return [...standard(false), ...(extra.length ? [{ type: 'separator' } as const, ...extra] : [])]
     }
     const target = targetRows()
     const extra = menu?.(target) ?? []
     const info = target.length === 1 ? rowInfo?.(target[0]) : undefined
+    const body: MenuEntry[] = extrasFirst
+      ? withTail([...extra, ...(extra.length ? [{ type: 'separator' } as const] : []), ...standard(true)])
+      : [...standard(true), ...(extra.length ? [{ type: 'separator' } as const, ...extra] : [])]
     return [
-      ...standard(true),
-      ...(extra.length ? [{ type: 'separator' } as const, ...extra] : []),
+      ...body,
       ...(info
         ? [{ type: 'separator' } as const, { type: 'item', label: info, disabled: true, onSelect: () => {} } as const]
         : []),

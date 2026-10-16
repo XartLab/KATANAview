@@ -297,6 +297,7 @@ const store = createStore({
     watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists),
     alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts),
     sound: DEFAULT_SOUND,
+    oneTap: false,
   },
   workspace: { workspaces },
 })
@@ -326,6 +327,7 @@ const host: PanelHost = {
   ledgerAction: (action, origin = 'ui') => ledger.action(action, origin),
   riskAction: (action) => execution.risk.action(action),
   toggleIndicatorFavorite: () => {},
+  setOneTap: (on) => setPrefs({ oneTap: on }),
   // 周期面板的偏好照应用一样改（折叠的节、自定义的周期），只在页面里，不存。
   toggleTimeframeFold: (section) => {
     const { timeframeFolds } = store.state.prefs
@@ -710,6 +712,8 @@ export type PanelHarness = {
   openedJournal: string[]
   /** Execution Gateway（人的入口）：开回放账户、接受待确认订单、开关交易锁、下单。Agent 走 window.katana.execution。 */
   execution: ExecutionGateway
+  /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
+  setOneTap: (on: boolean) => void
   /** 模拟市场在 [start, end] 里的逐笔成交（固定时间的纯函数）：测试据此挑限价、核对成交。 */
   simTrades(symbol: string, start: number, end: number): Promise<{ time: number; price: number; amount: number }[]>
   /** 把风控存储（内存里的那份）直接改成这段文本：测「存储读不出来」用。 */
@@ -766,6 +770,8 @@ const harness: PanelHarness = {
   openedJournal,
   execution,
   corruptRiskStorage: (text) => void memoryStorage.set('katana.console.risk.v1', text),
+  /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
+  setOneTap: (on: boolean) => host.setOneTap(on),
   simTrades: (symbol, start, end) =>
     createSimFeed({ now: () => end, every: () => () => {} }).getTrades!({
       symbol,

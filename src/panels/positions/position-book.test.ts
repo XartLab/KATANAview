@@ -460,7 +460,7 @@ describe('排序与展开', () => {
 })
 
 describe('列', () => {
-  it('列 id 的顺序是卡片定的固定顺序，后面跟着收起的两列、两个置灰入口和行尾的平仓钮', () => {
+  it('列 id 的顺序是卡片定的固定顺序，后面跟着收起的两列和行尾的平仓钮（SL/TP 两列等止盈止损做好再加）', () => {
     expect(positionColumns.map((column) => column.id)).toEqual([
       'instrument',
       'size',
@@ -472,20 +472,8 @@ describe('列', () => {
       'weight',
       'closedPnl',
       'fees',
-      'sltp',
-      'sltpSettings',
       'close',
     ])
-  })
-
-  it('SL/TP 只在持有的叶行上有（灰着的）入口，说明下单不经面板', () => {
-    const [head, leaf] = flat(base({ positions: [position('a1', BTC, '1', '100')] }), 'symbol')
-    for (const id of ['sltp', 'sltpSettings']) {
-      const column = positionColumns.find((item) => item.id === id)!
-      expect(column.title?.(leaf)).toContain('下单')
-      expect(column.title?.(head)).toBeUndefined()
-      expect(column.render?.(head) ?? null).toBeNull()
-    }
   })
 
   it('平仓钮的文字：有持仓的叶行和分组行写「平仓」，没有持仓（只有在途）的行为空；行底下的仓位带着账户与品种', () => {

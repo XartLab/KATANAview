@@ -94,8 +94,16 @@ const dialog = (page: Page, name: string | RegExp) => page.getByRole('dialog', {
 const pickView = (page: Page, view: string) =>
   page.getByRole('group', { name: '视角' }).getByRole('button', { name: view, exact: true }).click()
 
-async function open(page: Page, settings: Record<string, unknown> = {}) {
-  await openPanel(page, { kind: 'positions', symbol: null, group: 'A', width: 1300, height: 380, settings })
+async function open(page: Page, settings: Record<string, unknown> = {}, settingsDialog = false) {
+  await openPanel(page, {
+    kind: 'positions',
+    symbol: null,
+    group: 'A',
+    width: 1300,
+    height: 380,
+    settings,
+    settingsDialog,
+  })
   const account = await seed(page)
   await expect(page.getByRole('group', { name: '视角' })).toBeVisible()
   // 品种×账户：默认全展开，行 0 是分组，1 是手工账户，2 是回放账户
@@ -105,21 +113,53 @@ async function open(page: Page, settings: Record<string, unknown> = {}) {
 }
 
 test.describe('仓位簿的平仓', () => {
+  test('position-close-setting: 右键「交易设置…」打开设置页，一键交易是全局开关；打开后 ✕ 不再确认', async ({
+    page,
+  }) => {
+    const account = await open(page, {}, true)
+    await rows(page).nth(2).click({ button: 'right' })
+    await page.getByRole('menuitem', { name: '交易设置…' }).click()
+    const toggle = page.getByRole('dialog').getByRole('switch', { name: '一键交易' })
+    await expect(toggle).toBeVisible()
+    await expect(toggle).not.toBeChecked()
+    await toggle.click()
+    await expect(toggle).toBeChecked()
+    await page.keyboard.press('Escape')
+    await closeBtn(rows(page).nth(2)).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    expect(await sells(page)).toMatchObject([{ accountId: account, qty: '0.01' }])
+  })
+
   test('position-close-row: 回放账户行尾的 ✕：先弹确认，写清平什么、同时撤几张挂单；确认后台账里出现市价卖单，成交后这一行消失', async ({
     page,
   }) => {
     const account = await open(page)
     const replay = rows(page).nth(2)
     await expect(closeBtn(replay)).toBeVisible()
-    // 行尾是 ✎ 加 ✕（照 TradingView）：✎ 保护持仓还没接，灰着
-    await expect(replay.getByRole('button', { name: /^保护持仓/ })).toHaveAttribute('aria-disabled', 'true')
+    // 行尾只有 ✕：止盈止损没做好，SL/TP 两列和 ✎ 都不出现（#349 第 3 个 PR 一起出）
+    await expect(replay.getByRole('button', { name: /^保护持仓/ })).toHaveCount(0)
+    await expect(page.getByRole('columnheader', { name: /SL\/TP/ })).toHaveCount(0)
     await expect(closeBtn(replay)).toHaveAttribute('aria-disabled', 'false')
+    // ✕ 看得清：22px 的点击区、有颜色；悬停有底
+    const box = await closeBtn(replay).boundingBox()
+    expect(box!.width).toBeGreaterThanOrEqual(22)
+    await closeBtn(replay).hover()
+    await expect(closeBtn(replay)).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await closeBtn(replay).click()
     const confirm = dialog(page, '平仓')
     await expect(confirm).toBeVisible()
-    await expect(confirm).toContainText('回放账户')
-    await expect(confirm).toContainText('多 0.01 → 市价卖出 0.01')
-    await expect(confirm).toContainText('同时撤 1 张挂单')
+    // 照 TradingView：一行摘要「品种 · 多 数量 @ 均价」，下面灰字账户名（和会一起撤的挂单），再下面估算盈亏
+    await expect(confirm).toContainText(/SIM1USDT\.P · 多 0\.01 @ /)
+    await expect(confirm).toContainText('回放账户 · 同时撤 1 张挂单')
+    await expect(confirm).toContainText(/约 [+−]?[\d,.]+ USDT（估算）/)
+    // 标题前没有状态灯；取消、平仓并排在右下角，平仓是主按钮
+    await expect(confirm.getByRole('img', { name: /状态/ })).toHaveCount(0)
+    const cancelBox = (await confirm.getByRole('button', { name: '取消' }).boundingBox())!
+    const okBox = (await confirm.getByRole('button', { name: '平仓', exact: true }).boundingBox())!
+    expect(okBox.x).toBeGreaterThan(cancelBox.x)
+    expect(Math.abs(okBox.y - cancelBox.y)).toBeLessThan(2)
+    expect((await confirm.boundingBox())!.width).toBeLessThanOrEqual(420)
+    await expect(confirm.getByRole('button', { name: '平仓', exact: true })).toHaveClass(/pri/)
     // 点叶行上的按钮不换图
     expect(await page.evaluate(() => window.panelHarness.actions.filter((a) => a.type === 'symbol'))).toEqual([])
     // 没确认之前什么也没下
@@ -196,10 +236,12 @@ test.describe('仓位簿的平仓', () => {
   }) => {
     const account = await open(page)
     await closeBtn(rows(page).first()).click()
-    const confirm = dialog(page, '平仓')
+    // 标题写实际会平的数量：两条仓位、只平 1 条
+    const confirm = dialog(page, '平仓 1 个持仓')
     await expect(confirm.getByRole('list', { name: '要平的仓位' })).toContainText('回放账户')
-    await expect(confirm.getByRole('list', { name: '不会平的仓位' })).toContainText('主账户')
-    await expect(confirm.getByRole('list', { name: '不会平的仓位' })).toContainText('补录成交')
+    await expect(confirm.getByRole('group', { name: '不会平的仓位' })).toContainText(
+      '主账户是手工记账的账户，不能下单，请在它那一行单独记一笔平仓。',
+    )
     await confirm.getByRole('button', { name: '平仓', exact: true }).click()
     await expect(confirm).toBeHidden()
     expect(await sells(page)).toMatchObject([{ accountId: account, qty: '0.01' }])
@@ -208,15 +250,19 @@ test.describe('仓位簿的平仓', () => {
   test('position-close-menu: 右键：平仓… 与 反手…；反手下的是持仓两倍的反向市价单', async ({ page }) => {
     const account = await open(page)
     await rows(page).nth(2).click({ button: 'right' })
-    // 照 TradingView 右键：保护持仓 · 平仓 · 反手 · 新建订单 · 交易设置（保护持仓、新建订单还没接，灰着）
-    await expect(page.getByRole('menuitem', { name: '保护持仓…' })).toBeDisabled()
-    await expect(page.getByRole('menuitem', { name: '新建订单…' })).toBeDisabled()
-    await expect(page.getByRole('menuitem', { name: '交易设置…' })).toBeEnabled()
+    // 照 TradingView 右键：持仓操作在前，然后是「在图上打开」「交易设置…」，表格工具垫底；没做好的项（保护持仓、新建订单）不出现
+    await expect(page.getByRole('menuitem', { name: /保护持仓|新建订单/ })).toHaveCount(0)
+    const labels = await page.getByRole('menuitem').evaluateAll((items) => items.map((item) => item.textContent ?? ''))
+    const order = ['平仓', '反手', '在图上打开', '交易设置…', '复制', '导出 CSV…', '重置列', '展开全部', '折叠全部']
+    const at = order.map((label) => labels.findIndex((text) => text.startsWith(label)))
+    expect(at.every((index) => index >= 0)).toBe(true)
+    expect([...at].sort((x, y) => x - y)).toEqual(at)
+    expect((await page.getByRole('menu').boundingBox())!.width).toBeLessThan(300)
     await expect(page.getByRole('menuitem', { name: '平仓', exact: true })).toBeEnabled()
     await page.getByRole('menuitem', { name: '反手', exact: true }).click()
     const confirm = dialog(page, /^反手 /)
     // 反手框只有一句确认，没有清单和勾选
-    await expect(confirm).toContainText('确定要反手 回放账户 的 SIM1USDT.P 仓位吗')
+    await expect(confirm).toContainText('确定要反手 回放账户 的 SIM1USDT.P 仓位吗？')
     await expect(confirm.getByRole('checkbox')).toHaveCount(0)
     await confirm.getByRole('button', { name: '反手', exact: true }).click()
     await expect(confirm).toBeHidden()
@@ -226,7 +272,8 @@ test.describe('仓位簿的平仓', () => {
   test('position-close-instant: 设置里「一键交易」打开后不弹确认，直接下，行上方写「已提交」；被锁拒时写原因', async ({
     page,
   }) => {
-    const account = await open(page, { oneTap: true })
+    const account = await open(page)
+    await page.evaluate(() => window.panelHarness.setOneTap(true))
     await closeBtn(rows(page).nth(2)).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.locator('.kc-pb-notice')).toContainText('平仓单已提交')
