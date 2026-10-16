@@ -7,6 +7,8 @@
 // - 回放时刻 = 对齐那一刻的回放时刻 + 走过的整步数 × 回放周期；暂停时不走。播放、暂停、换速度时重新对齐，回放时刻连续、不跳。
 // - 不设终点，一直放到追上现在，追上了就停在现在。
 
+import { replayTime } from '@katanaview/market/wire'
+
 export type ReplayScope = 'single' | 'all'
 
 export type Replay = {
@@ -36,11 +38,8 @@ export const REPLAY_SPEEDS = [1, 2, 5, 10, 30, 60] as const
 /** 主线程发给 Worker 的消息：回放变了（null 是停了）。 */
 export type ReplayMessage = { type: 'replay'; replay: Replay | null }
 
-/** 现在是回放的哪一刻：放着时一步一步往前走，追上现在就停在现在。 */
-export function replayTime(replay: Replay, wall: number): number {
-  const steps = replay.playing ? Math.floor(((wall - replay.wall) * replay.speed) / 1000) : 0
-  return Math.min(replay.time + steps * replay.step, wall)
-}
+/** 现在是回放的哪一刻：放着时一步一步往前走，追上现在就停在现在。前端与本机服务共用这一个函数（市场包的 wire，#324）。 */
+export { replayTime }
 
 /** 追上现在了没有。 */
 export const caughtUp = (replay: Replay, wall: number) => replayTime(replay, wall) >= wall
