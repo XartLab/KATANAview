@@ -66,8 +66,19 @@ const rowOf = (page: Page, text: string) => rows(page).filter({ hasText: text })
 const clean = (texts: string[]) => texts.map((text) => text.replace(/\s+/g, ' ').trim())
 const cells = async (row: Locator) => clean(await row.getByRole('gridcell').allInnerTexts())
 const num = (text: string) => Number(text.replace(/[^\d.-]/g, '').replace(/^-$/, '0'))
-// 列：0 代码 · 名称，1 双条，2 Actual，3 In-flight，4 Projected，5 Target，6 New Delta，7 漂移，8 交易清单
-const COL = { name: 0, bars: 1, actual: 2, inflight: 3, projected: 4, target: 5, delta: 6, drift: 7, trade: 8 }
+// 列：0 代码 · 名称，1 双条，2 Actual，3 In-flight，4 Projected，5 目标数量，6 Target，7 New Delta，8 漂移，9 交易清单
+const COL = {
+  name: 0,
+  bars: 1,
+  actual: 2,
+  inflight: 3,
+  projected: 4,
+  targetQty: 5,
+  target: 6,
+  delta: 7,
+  drift: 8,
+  trade: 9,
+}
 const minus = (text: string) => text.replace('−', '-')
 
 test.describe('再平衡台', () => {
@@ -83,22 +94,28 @@ test.describe('再平衡台', () => {
     await expect(rows(page)).toHaveCount(3)
     await expect(rows(page).last()).toContainText('现金')
 
+    // 表头：Projected 和 Target 之间是「目标数量」，每一列都有名字
+    const heads = clean(await tree(page).getByRole('columnheader').allInnerTexts()).map((text) =>
+      text.replace(/\s*[▲▼]$/, ''),
+    )
+    expect(heads.slice(2, 8)).toEqual(['Actual', 'In-flight', 'Projected', '目标数量', 'Target', 'New Delta'])
+
     const sim1 = await cells(rowOf(page, 'SIM1USDT'))
     // 实际 1 + 0.5；手工账户没有在途挂单：在途格空，Projected 等于 Actual
-    expect([sim1[COL.actual], sim1[COL.inflight], sim1[COL.projected]]).toEqual(['1.5', '', '1.5'])
-    // 目标数量在 Target 格里（权重模式：输入框是百分数，旁边是目标数量）
-    const targetQty = num(sim1[COL.target].replace(/^.*≈/, ''))
+    expect([sim1[COL.actual], sim1[COL.inflight], sim1[COL.projected]]).toEqual(['1.500', '', '1.500'])
+    // 目标数量有自己的一列（权重模式：Target 是百分数输入框）；数量都按步长 0.001 写 3 位，所以差在 0.001 以内
+    const targetQty = num(sim1[COL.targetQty])
     const delta = num(minus(sim1[COL.delta]))
-    expect(delta).toBeCloseTo(targetQty - 1.5, 6)
+    expect(Math.abs(delta - (targetQty - 1.5))).toBeLessThan(0.0011)
 
     // 目标 50%，现在 SIM1 远超配：卖。数量 = |New Delta| 向零取整到 0.001，两个账户按各自持仓分
     const sentence = sim1[COL.trade]
-    expect(sentence).toMatch(/^卖 [\d,.]+ @ [\d,.]+ · A [\d,.]+ · B [\d,.]+ · 整手$/)
+    expect(sentence).toMatch(/^卖 [\d,]+\.\d{3} @ [\d,.]+ · A [\d,]+\.\d{3} · B [\d,]+\.\d{3} · 整手$/)
     const [, sold, , a, b] = sentence
       .match(/^卖 ([\d,.]+) @ ([\d,.]+) · A ([\d,.]+) · B ([\d,.]+)/)!
       .map((part, index) => (index === 0 ? part : num(part)))
     expect(sold as number).toBeLessThanOrEqual(Math.abs(delta) + 1e-9)
-    expect(sold as number).toBeGreaterThan(Math.abs(delta) - 0.001 - 1e-9)
+    expect(sold as number).toBeGreaterThanOrEqual(Math.abs(delta) - 0.001 - 1e-9)
     expect((a as number) + (b as number)).toBeCloseTo(sold as number, 6)
     // 主账户 1 : 副账户 0.5 的比例
     expect((a as number) / (b as number)).toBeGreaterThan(1.5)
@@ -106,8 +123,9 @@ test.describe('再平衡台', () => {
 
     // SIM2 远低配：买，只有主账户持有
     const sim2 = await cells(rowOf(page, 'SIM2USDT'))
-    expect(sim2[COL.trade]).toMatch(/^买 [\d,.]+ @ [\d,.]+ · A · 整手$/)
+    expect(sim2[COL.trade]).toMatch(/^买 [\d,]+\.\d{3} @ [\d,.]+ · A · 整手$/)
     expect(sim2[COL.inflight]).toBe('')
+    expect(sim2[COL.actual]).toBe('10.000')
 
     // 漂移超阈值的行是 amber（只有两档颜色，不做红绿）
     const amber = await rowOf(page, 'SIM1USDT')
@@ -227,8 +245,13 @@ test.describe('再平衡台', () => {
     const { target } = await seed(page, 'qty')
     await setItem(page, target, SIM1, '2.4')
     const row = await cells(rowOf(page, 'SIM1USDT'))
-    expect([row[COL.actual], row[COL.inflight], row[COL.projected], row[COL.delta]]).toEqual(['1.5', '', '1.5', '+0.9'])
-    expect(row[COL.trade]).toMatch(/^买 0\.9 @ [\d,.]+ · A 0\.6 · B 0\.3 · 整手$/)
+    expect([row[COL.actual], row[COL.inflight], row[COL.projected], row[COL.delta]]).toEqual([
+      '1.500',
+      '',
+      '1.500',
+      '+0.900',
+    ])
+    expect(row[COL.trade]).toMatch(/^买 0\.900 @ [\d,.]+ · A 0\.600 · B 0\.300 · 整手$/)
     // 换模式会清空目标项：有目标项时选不了另一个模式
     await expect(page.getByRole('group', { name: '模式' }).getByRole('button', { name: '目标权重' })).toBeDisabled()
   })
@@ -295,12 +318,12 @@ test.describe('再平衡台', () => {
     // 实际 0.01 · 在途 +0.02 · Projected 0.03：目标 0.05，只差 0.02（不是 0.04）
     const row = await cells(rowOf(page, 'SIM1USDT'))
     expect([row[COL.actual], row[COL.inflight], row[COL.projected], row[COL.delta]]).toEqual([
-      '0.01',
-      '+0.02',
-      '0.03',
-      '+0.02',
+      '0.010',
+      '+0.020',
+      '0.030',
+      '+0.020',
     ])
-    expect(row[COL.trade]).toMatch(/^买 0\.02 @ [\d,.]+ · A · 整手$/)
+    expect(row[COL.trade]).toMatch(/^买 0\.020 @ [\d,.]+ · A · 整手$/)
     // 条上在途是虚线段
     const dashed = await rowOf(page, 'SIM1USDT')
       .locator('.kc-rb-flight')

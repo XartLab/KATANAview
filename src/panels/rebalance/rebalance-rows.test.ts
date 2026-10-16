@@ -3,7 +3,18 @@ import { CATALOG_ITEMS } from '../catalog'
 import { isBuilt, specFor } from '../registry'
 import type { Rebalance, RebalanceRow, RebalanceTrade } from './rebalance'
 import { rebalanceColumns, rebalanceColumnSpecs } from './rebalance-columns'
-import { CASH_ID, FOLD_ID, barScale, deskRows, driftText, sortRows, tradeText, type DeskView } from './rebalance-rows'
+import {
+  CASH_ID,
+  FOLD_ID,
+  barScale,
+  deskRows,
+  driftText,
+  formatQty,
+  signedQty,
+  sortRows,
+  tradeText,
+  type DeskView,
+} from './rebalance-rows'
 import { rebalanceSpec } from './spec'
 
 const trade = (extra: Partial<RebalanceTrade> = {}): RebalanceTrade => ({
@@ -26,6 +37,7 @@ const row = (instrument: string, extra: Partial<RebalanceRow> = {}): RebalanceRo
   inTarget: true,
   price: '10',
   pricePlaces: 2,
+  qtyPlaces: null,
   actual: '100',
   avail: '100',
   inflight: '0',
@@ -99,6 +111,26 @@ describe('交易清单：一行一句', () => {
     expect(tradeText(row('x@s', { trade: many }), true)).toBe('卖 500 @ 246.80 · A 300 · B 200 · 整手')
     expect(tradeText(row('x@s', { trade: trade({ allocations: [], unallocated: '500' }) }), true)).toBe(
       '卖 500 @ 246.80 · 待选账户 · 整手',
+    )
+  })
+  it('数量按步长的位数写、加千分位；不知道步长最多 8 位', () => {
+    expect(formatQty('1234.5', 3)).toBe('1,234.500')
+    expect(formatQty('0.9', 3)).toBe('0.900')
+    expect(formatQty('1500', 0)).toBe('1,500')
+    expect(formatQty('1234.50000000001', null)).toBe('1,234.5')
+    expect(signedQty('-4571.1', 1)).toBe('−4,571.1')
+    expect(signedQty('0.02', 3)).toBe('+0.020')
+    const places = trade({
+      side: 'buy',
+      qty: '4571.1',
+      lot: '0.1',
+      allocations: [
+        { accountId: 'a', code: 'A', name: '主', qty: '3000', avail: null },
+        { accountId: 'b', code: 'B', name: '副', qty: '1571.1', avail: null },
+      ],
+    })
+    expect(tradeText(row('x@s', { trade: places, qtyPlaces: 1 }), true)).toBe(
+      '买 4,571.1 @ 246.80 · A 3,000.0 · B 1,571.1 · 整手',
     )
   })
   it('没出交易写原因', () => {

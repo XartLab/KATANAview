@@ -3,7 +3,7 @@ import { D, parseDec } from '../../ledger/num'
 import type { SortSpec } from '../kit/data-table-model'
 import type { TargetMode } from '../kit/targets'
 import type { ActionResult } from '../kit/types'
-import { DASH, formatAmount, formatNumber, formatPrice } from '../ledger-tables/ledger-view'
+import { DASH, formatAmount, formatPrice } from '../ledger-tables/ledger-view'
 import type { NoTrade, Rebalance, RebalanceRow, RebalanceTrade, RowState } from './rebalance'
 
 // 再平衡台的显示行（RebalanceDesk 卡）：资产行、「n 项阈值内」折叠行、现金行（永远在底）。
@@ -47,8 +47,10 @@ function sortKey(row: RebalanceRow, column: string): string | number | undefined
       return row.inflight
     case 'projected':
       return row.projected
-    case 'target':
+    case 'targetQty':
       return row.target ?? undefined
+    case 'target':
+      return row.targetWeight ?? undefined
     case 'delta':
       return row.delta ?? undefined
     case 'drift':
@@ -116,8 +118,15 @@ export const pct = (weight: number | null): string => (weight === null ? DASH : 
 export const driftText = (drift: number | null): string =>
   drift === null ? DASH : `${drift >= 0 ? '+' : '−'}${Math.abs(drift * 100).toFixed(1)}`
 
-export const signedQty = (value: string): string =>
-  (value.startsWith('-') ? '−' : '+') + formatNumber(value.replace('-', ''))
+/**
+ * 数量：按数量步长的位数写（步长 0.001 写 3 位，整手的数看上去就整），加千分位；不知道步长（places 是 null）时最多 8 位、去掉多余的 0。
+ * 四舍五入只发生在显示上：算的时候用的是完整精度。
+ */
+export const formatQty = (value: string, places: number | null): string =>
+  places === null ? formatAmount(value) : new D(value).toFormat(places, D.ROUND_HALF_EVEN)
+
+export const signedQty = (value: string, places: number | null): string =>
+  (value.startsWith('-') ? '−' : '+') + formatQty(value.replace('-', ''), places)
 
 export const STATE_TAG: Record<Exclude<RowState, 'ok'>, { text: string; hint: string }> = {
   noSpec: { text: '无规格', hint: '台账和品种目录里都没有这个品种的规格，不知道乘数和币种，不出交易' },
@@ -136,15 +145,15 @@ export const NO_TRADE_TEXT: Record<NoTrade, string> = {
 
 export type TradePart = { text: string; warn?: boolean }
 
-function accountsPart(trade: RebalanceTrade, multi: boolean): string {
+function accountsPart(trade: RebalanceTrade, multi: boolean, places: number | null): string {
   const rest = Number(trade.unallocated) > 0
   if (trade.allocations.length === 0) return multi || rest ? '待选账户' : ''
   if (trade.allocations.length === 1 && !rest) {
     const only = trade.allocations[0]
-    return only.avail !== null ? `${only.code} 可卖 ${formatAmount(only.avail)}` : only.code
+    return only.avail !== null ? `${only.code} 可卖 ${formatQty(only.avail, places)}` : only.code
   }
-  const split = trade.allocations.map((entry) => `${entry.code} ${formatAmount(entry.qty)}`).join(' · ')
-  return rest ? `${split} · 待选账户 ${formatAmount(trade.unallocated)}` : split
+  const split = trade.allocations.map((entry) => `${entry.code} ${formatQty(entry.qty, places)}`).join(' · ')
+  return rest ? `${split} · 待选账户 ${formatQty(trade.unallocated, places)}` : split
 }
 
 /** 交易清单一行一句：`卖 500 @ 246.80 · A 可卖 3,000 · 整手`；组件只拼句子，不算规则。 */
@@ -157,10 +166,10 @@ export function tradeParts(row: RebalanceRow, multi: boolean): TradePart[] {
   }
   const parts: TradePart[] = [
     {
-      text: `${trade.side === 'buy' ? '买' : '卖'} ${formatAmount(trade.qty)} @ ${formatPrice(trade.price, row.pricePlaces)}`,
+      text: `${trade.side === 'buy' ? '买' : '卖'} ${formatQty(trade.qty, row.qtyPlaces)} @ ${formatPrice(trade.price, row.pricePlaces)}`,
     },
   ]
-  const who = accountsPart(trade, multi)
+  const who = accountsPart(trade, multi, row.qtyPlaces)
   if (who) parts.push({ text: who })
   parts.push({ text: trade.lot !== null ? '整手' : '未取整' })
   if (trade.capped) parts.push({ text: '受可卖限制' })

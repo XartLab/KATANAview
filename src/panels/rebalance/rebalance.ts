@@ -71,7 +71,7 @@ export function specFromDirectory(instrument: Instrument): InstrumentSpec | null
     quote: instrument.quote,
     tickSize: String(instrument.tickSize),
     contractSize: '1',
-    qtyStep: '0',
+    qtyStep: instrument.qtyStep ? canon(dec(String(instrument.qtyStep))) : '0',
     allowShort: kind !== 'spot' && kind !== 'stock',
     rev: 0,
     deletedAt: null,
@@ -130,6 +130,8 @@ export type RebalanceRow = {
   inTarget: boolean
   price: string | null
   pricePlaces: number | null
+  /** 数量写几位小数：数量步长的位数；不知道步长是 null（写最多 8 位）。 */
+  qtyPlaces: number | null
   actual: string
   /** 可卖量（仓位簿口径）。 */
   avail: string
@@ -196,6 +198,7 @@ export type RebalanceInput = {
 }
 
 const floorTo = (value: Dec, step: Dec): Dec => value.div(step).integerValue(D.ROUND_DOWN).times(step)
+const placesOf = (lot: string | null): number | null => (lot === null ? null : (dec(lot).decimalPlaces() ?? 0))
 const stepOf = (lot: string | null): Dec => (lot === null ? new D(10).pow(-PLACES) : dec(lot))
 const ratio = (part: Dec, whole: Dec): number => part.div(whole).toNumber()
 
@@ -263,6 +266,7 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
     state: RowState
     price: string | null
     pricePlaces: number | null
+    qtyPlaces: number | null
     actual: Dec
     avail: Dec
     inflight: Dec
@@ -292,6 +296,7 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
       state,
       price,
       pricePlaces: row?.pricePlaces ?? book.pricePlaces?.(instrument) ?? tickPlaces(spec),
+      qtyPlaces: placesOf(rules.lot(instrument)),
       actual,
       avail: dec(row?.avail ?? '0'),
       inflight,
@@ -325,6 +330,7 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
       inTarget: item !== undefined,
       price,
       pricePlaces: draft.pricePlaces,
+      qtyPlaces: draft.qtyPlaces,
       actual: canon(draft.actual),
       avail: canon(draft.avail),
       inflight: canon(draft.inflight),

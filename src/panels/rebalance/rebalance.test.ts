@@ -5,7 +5,7 @@ import type { Account, InstrumentSpec, Order } from '../../ledger/types'
 import type { TargetItem, TargetPortfolio } from '../kit/targets'
 import type { BookInput } from '../../portfolio/book-leaves'
 import { buildBook } from '../positions/position-book'
-import { buildRebalance, ledgerRules, splitQty, type TradeRules } from './rebalance'
+import { buildRebalance, ledgerRules, specFromDirectory, splitQty, type TradeRules } from './rebalance'
 
 // 再平衡台的算法（RebalanceDesk 卡、product.md §3）：每条规则一个用例，期望值是手算的。
 
@@ -468,5 +468,27 @@ describe('splitQty', () => {
   })
   it('没有权重（没人持有）全部剩下', () => {
     expect(splitQty(d('300'), [], [], d('100')).rest.toFixed()).toBe('300')
+  })
+})
+
+describe('品种目录补成规格', () => {
+  const listed = {
+    ref: 'SIM3USDT@sim',
+    code: 'SIM3USDT',
+    symbol: 'SIM3USDT',
+    venue: 'sim',
+    category: 'crypto',
+    product: 'spot',
+    base: 'SIM3',
+    quote: 'USDT',
+    precision: 3,
+    tickSize: 0.001,
+  } as const
+  it('目录给了数量步长就用它；没给是 0（不取整）', () => {
+    expect(specFromDirectory({ ...listed, qtyStep: 0.001, minQty: 0.001 })).toMatchObject({
+      kind: 'spot',
+      qtyStep: '0.001',
+    })
+    expect(specFromDirectory({ ...listed })).toMatchObject({ qtyStep: '0' })
   })
 })

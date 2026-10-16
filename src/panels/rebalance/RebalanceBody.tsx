@@ -24,7 +24,18 @@ import { barScale, deskRows, pct, driftText, type DeskRow, type DeskView } from 
 // 点资产行：同联动组的图换到那个品种；点「n 项阈值内」：展开 / 折叠。这里没有执行按钮：交易清单只是草稿，
 // 「生成篓子」交给篓子单（OrderBasket，下一张票），这一版不可点。下单永远只经 Execution Gateway（决策记录 0006）。
 
-const columnIds = ['instrument', 'bars', 'actual', 'inflight', 'projected', 'target', 'delta', 'drift', 'trade']
+const columnIds = [
+  'instrument',
+  'bars',
+  'actual',
+  'inflight',
+  'projected',
+  'targetQty',
+  'target',
+  'delta',
+  'drift',
+  'trade',
+]
 const NO_BASKET =
   '篓子单（OrderBasket）是下一张票，还没做。这里只出交易清单，没有执行按钮：下单只经 Execution Gateway（决策记录 0006）'
 

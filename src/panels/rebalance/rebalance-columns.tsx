@@ -1,12 +1,13 @@
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
-import { DASH, formatNumber } from '../ledger-tables/ledger-view'
+import { DASH } from '../ledger-tables/ledger-view'
 import { DoubleBar } from './DoubleBar'
 import { TargetInput } from './TargetInput'
 import { TargetLock } from './TargetLock'
 import {
   STATE_TAG,
   codeOf,
+  formatQty,
   driftText,
   pct,
   signedQty,
@@ -28,7 +29,8 @@ export const rebalanceColumnSpecs: ColumnSpec[] = [
   { id: 'actual', label: 'Actual', width: 110, align: 'right' },
   { id: 'inflight', label: 'In-flight', width: 100, align: 'right' },
   { id: 'projected', label: 'Projected', width: 110, align: 'right' },
-  { id: 'target', label: 'Target', width: 250, align: 'right' },
+  { id: 'targetQty', label: '目标数量', width: 130, align: 'right' },
+  { id: 'target', label: 'Target', width: 170, align: 'right' },
   { id: 'delta', label: 'New Delta', width: 140, align: 'right' },
   { id: 'drift', label: '漂移', width: 70, align: 'right' },
   { id: 'trade', label: '交易清单', width: 470 },
@@ -59,8 +61,8 @@ const qty = (row: DeskRow, pick: (r: RebalanceRow) => string | null, plus = fals
   if (!own) return ''
   const value = pick(own.row)
   if (value === null) return DASH
-  if (plus) return value === '0' ? '' : signedQty(value)
-  return formatNumber(value)
+  if (plus) return value === '0' ? '' : signedQty(value, own.row.qtyPlaces)
+  return formatQty(value, own.row.qtyPlaces)
 }
 
 const driftOver = (row: RebalanceRow): boolean => row.drift !== null && !row.within
@@ -163,37 +165,46 @@ export const rebalanceColumns: DataColumn<DeskRow>[] = [
     title: (row) => (row.kind === 'asset' ? 'Projected = Actual + In-flight' : undefined),
   },
   {
+    id: 'targetQty',
+    kind: 'number',
+    text: (row) => {
+      const own = asset(row)
+      if (!own || !own.row.inTarget) return ''
+      return own.row.target === null ? DASH : formatQty(own.row.target, own.row.qtyPlaces)
+    },
+    title: (row) =>
+      row.kind === 'asset' && row.row.inTarget
+        ? row.view.mode === 'weights'
+          ? '目标数量 = 目标权重 × 基数 ÷ 现价（不按整手取整；取整在交易清单里）'
+          : '目标数量：你填的数量'
+        : undefined,
+    sort: (row) => (asset(row)?.row.target == null ? undefined : Number(asset(row)!.row.target)),
+  },
+  {
     id: 'target',
     kind: 'number',
     text: (row) => {
       if (row.kind === 'cash') return row.target === null ? DASH : pct(row.target)
       const own = asset(row)
       if (!own) return ''
-      const item = own.row.inTarget
-      if (!item) return DASH
+      if (!own.row.inTarget) return DASH
       return own.view.mode === 'weights'
-        ? `${pct(own.row.targetWeight)}${own.row.target === null ? '' : ` ≈ ${formatNumber(own.row.target)}`}`
-        : `${formatNumber(own.row.target ?? '0')}${own.row.targetWeight === null ? '' : ` ≈ ${pct(own.row.targetWeight)}`}`
+        ? pct(own.row.targetWeight)
+        : `${formatQty(own.row.targetItem ?? '0', own.row.qtyPlaces)}${own.row.targetWeight === null ? '' : ` ≈ ${pct(own.row.targetWeight)}`}`
     },
     title: (row) =>
       row.kind === 'cash'
         ? '目标现金 = 100% − 合计目标权重'
         : row.kind === 'asset'
-          ? `Target：${row.view.mode === 'weights' ? '百分数，敲完回车提交' : '数量，敲完回车提交'}；写空去掉这一项`
+          ? `Target：${row.view.mode === 'weights' ? '百分数，敲完回车提交；锁住后拖别的行时它不动' : '数量，敲完回车提交'}；写空去掉这一项`
           : undefined,
     render: (row) => {
       if (row.kind === 'cash') return <span>{row.target === null ? DASH : pct(row.target)}</span>
       if (row.kind !== 'asset') return null
       const { view } = row
       const weights = view.mode === 'weights'
-      const value = row.row.targetItem
-      const derived = weights
-        ? row.row.target === null
-          ? ''
-          : `≈ ${formatNumber(row.row.target)}`
-        : row.row.targetWeight === null
-          ? ''
-          : `≈ ${pct(row.row.targetWeight)}`
+      // 数量模式下目标权重是算出来的：写在输入框左边（权重模式下目标数量有自己的一列）
+      const derived = !weights && row.row.targetWeight !== null ? `≈ ${pct(row.row.targetWeight)}` : ''
       return (
         <>
           {row.row.inTarget && derived && <span className="kc-rb-derived">{derived}</span>}
@@ -205,7 +216,7 @@ export const rebalanceColumns: DataColumn<DeskRow>[] = [
             />
           )}
           <TargetInput
-            value={value}
+            value={row.row.targetItem}
             unit={weights ? '%' : ''}
             label={`${codeOf(row.row.instrument)} 目标${weights ? '权重' : '数量'}`}
             onCommit={(raw) => view.commit(row.row.instrument, raw)}
