@@ -1,0 +1,138 @@
+import '../../styles/loss-limits.css'
+import { useMemo, useState } from 'react'
+import { useSelector } from '@tanstack/react-store'
+import { Button } from '../../ui/Button'
+import { usePanelHost } from '../kit/host'
+import type { PanelContext } from '../kit/types'
+import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
+import { AccountSection } from './AccountSection'
+import { HistoryDialog } from './HistoryDialog'
+import { LimitDialog, type LimitDialogTarget } from './LimitDialog'
+import { ResetDialog } from './ResetDialog'
+import { limitRows, summarize } from './loss-limits-model'
+import { useRiskViews } from './use-risk-views'
+
+// 亏损限额面板（目录「表格」组的「风险管理」，设计卡 LossLimits，#338，决策记录 0021）：
+// 每个账户的日亏 / 日盈 / 连亏 / 笔数 / 敞口 / 集中度限额、使用度、越限时的动作和状态；限额在这里设，经确认才生效，放宽有 24 小时冷却。
+// 检查和下锁都在执行网关里（这里只显示和改设置）；手工、导入的账户不经网关，只显示。
+
+type Dialog = { type: 'limit'; accountId: string; target: LimitDialogTarget } | { type: 'history' } | { type: 'reset' }
+
+export function LossLimitsBody({ ctx }: { ctx: PanelContext }) {
+  return (
+    <LedgerFrame ctx={ctx}>
+      <LossLimitsContent ctx={ctx} />
+    </LedgerFrame>
+  )
+}
+
+function LossLimitsContent({ ctx }: { ctx: PanelContext }) {
+  const host = usePanelHost()
+  const { accounts, views, now, prices } = useRiskViews()
+  // 版本变了（限额、锁、存储状态）才重读存储状态
+  useSelector(host.execution.store, (state) => state.version)
+  const status = host.execution.risk.status()
+  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const totals = useMemo(() => {
+    let count = 0
+    let breached = 0
+    let near = 0
+    for (const account of accounts) {
+      const view = views.get(account.id)
+      if (!view) continue
+      const sum = summarize(limitRows(view, account))
+      count += sum.count
+      breached += sum.breached
+      near += sum.near
+    }
+    return { count, breached, near }
+  }, [accounts, views])
+  const history = useMemo(() => [...views.values()].flatMap((view) => view.history), [views])
+  const opened = dialog?.type === 'limit' ? accounts.find((account) => account.id === dialog.accountId) : undefined
+  const openedView = dialog?.type === 'limit' ? views.get(dialog.accountId) : undefined
+
+  const pending = (type: 'pending.confirm' | 'pending.cancel', id: string) => {
+    const result = host.riskAction({ type, id })
+    setMessage(result.message)
+  }
+
+  return (
+    <div className="kc-ll">
+      <header className="kc-ll-head">
+        <strong>亏损限额</strong>
+        <span className="kc-ll-sub">按账户 · 按日（日界线：当天 0 点；回放账户按回放的时刻）</span>
+        <Button size="sm" onClick={() => setDialog({ type: 'history' })}>
+          触发历史
+        </Button>
+      </header>
+      {status === 'unreadable' && (
+        <p className="kc-lt-note is-warn" role="alert">
+          风控存储读不出来（被改坏了）：为了不悄悄当作没有限额，先不让改。要重新开始就重置。
+          <Button size="sm" variant="danger" onClick={() => setDialog({ type: 'reset' })}>
+            重置风控存储
+          </Button>
+        </p>
+      )}
+      <p className="kc-ll-message" role="status">
+        {message ?? ''}
+      </p>
+      <div className="kc-ll-list">
+        {accounts.length === 0 ? (
+          <NoAccounts ctx={ctx} />
+        ) : (
+          accounts.map((account) => {
+            const view = views.get(account.id)
+            return view ? (
+              <AccountSection
+                key={account.id}
+                account={account}
+                view={view}
+                now={now}
+                onAdd={() => setDialog({ type: 'limit', accountId: account.id, target: { mode: 'edit', limit: null } })}
+                onEdit={(row) =>
+                  setDialog({ type: 'limit', accountId: account.id, target: { mode: 'edit', limit: row.limit } })
+                }
+                onDelete={(row) =>
+                  setDialog({ type: 'limit', accountId: account.id, target: { mode: 'delete', limit: row.limit } })
+                }
+                onPending={pending}
+              />
+            ) : null
+          })
+        )}
+      </div>
+      <footer className="kc-ll-foot-line">
+        <span>
+          {totals.count} 条限额 · 越限 {totals.breached} · 接近 {totals.near}
+        </span>
+        <span>越限由执行网关执行，这里只显示和改设置</span>
+        <span>
+          日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动；不含隔夜仓位的浮动。当前值用最新价算，标「估算」
+        </span>
+      </footer>
+      {dialog?.type === 'limit' && opened && openedView && (
+        <LimitDialog
+          account={opened}
+          view={openedView}
+          prices={prices}
+          target={dialog.target}
+          onClose={() => setDialog(null)}
+          onDone={setMessage}
+        />
+      )}
+      {dialog?.type === 'reset' && (
+        <ResetDialog
+          onConfirm={() => {
+            host.execution.risk.reset()
+            setDialog(null)
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.type === 'history' && (
+        <HistoryDialog history={history} accounts={accounts} onClose={() => setDialog(null)} />
+      )}
+    </div>
+  )
+}
