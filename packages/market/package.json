@@ -13,6 +13,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./wire": "./src/wire/index.ts",
     "./sim": "./src/sim/index.ts"
   },
   "scripts": {
@@ -20,6 +21,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@katanaview/chart": "workspace:*"
+    "@katanaview/chart": "workspace:*",
+    "zod": "3.25.76"
   }
 }
