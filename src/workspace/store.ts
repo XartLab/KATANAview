@@ -34,6 +34,7 @@ import {
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
 import { MAX_CUSTOM_INTERVALS, type Prefs } from '../panels/kit/host'
 import { appReplayPort, appSpecFor, createGateway, type ExecutionGateway } from '../execution'
+import type { RiskAction, RiskActionResult } from '../risk'
 import { createLedger, type Ledger } from '../ledger/ledger-store'
 import { createMemoryPort } from '../ledger/port'
 import type { LedgerAction, LedgerResult } from '../ledger/actions'
@@ -497,6 +498,11 @@ export function createConsoleController(
      */
     ledgerAction: (action: LedgerAction, origin: 'ui' | 'import' | 'agent' = 'ui', agent?: string): LedgerResult =>
       ledger.action(action, origin, agent),
+    /**
+     * 风险限额的任何修改都只走这里（决策记录 0021）：设、删、确认放宽、取消待生效。界面用它；Agent 只能读
+     * （window.katana.risk.status），不能设、改、删限额。存储与越限状态的写入口在 Gateway 里。
+     */
+    riskAction: (action: RiskAction): RiskActionResult => execution.risk.action(action),
     /** UI 与 Agent 共用：价格告警的任何修改都只走这里。 */
     alertAction: (action: AlertAction): ActionResult => {
       const prefs = freshPrefs()

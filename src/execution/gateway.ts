@@ -1,11 +1,14 @@
 import { createStore } from '@tanstack/react-store'
 import { log } from '../logging/log'
+import type { Clock } from '../ledger/journal-clock'
 import type { InstrumentInput } from '../ledger/actions'
 import type { Ledger } from '../ledger/ledger-store'
 import { canon, dec, isMultiple, normalize, parseDec, ZERO, type Dec } from '../ledger/num'
+import type { Prices } from '../portfolio/money'
 import type { Account, InstrumentSpec, Money, Order, OrderType, Side } from '../ledger/types'
 import { BRACKET_TAG, exitLegOf, legComment, PROTECTION_TAG } from '../ledger/legs'
 import { createReplayVenue } from './replay-venue'
+import { createRiskGuard, type AccountRiskView } from './risk-guard'
 import {
   DEFAULT_VENUE_CONFIG,
   reject,
@@ -94,6 +97,12 @@ export type GatewayDeps = {
   /** 台账里还没有的品种，从这里取规格（品种目录）；认不得返回 null。 */
   specFor: (instrument: string) => InstrumentInput | null
   newId?: () => string
+  /** 风控的日界线时钟：默认本机时区的 0 点（同交易日志）；测试传 UTC 的。 */
+  clock?: Clock
+  /** 风控冷却用的系统时钟（测试注入）。 */
+  wallNow?: () => number
+  /** 越限状态的定时评估间隔（毫秒）；0 是不开定时器（测试）。默认 1000。 */
+  riskPollMs?: number
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -180,6 +189,49 @@ export function createGateway(deps: GatewayDeps) {
       .derive()
       .positions(accountId)
       .find((row) => row.instrument === instrument && row.leg === 'net')?.qty ?? '0'
+
+  // ---- 风控（决策记录 0021） ----
+
+  const guard = createRiskGuard({
+    ledger,
+    storage,
+    clock: deps.clock,
+    wallNow: deps.wallNow,
+    newId,
+    accountOf,
+    venueFor,
+    cancelIncreasing: (accountId, why) => {
+      let cancelled = 0
+      for (const order of ordersOf(accountId)) {
+        if (!isLiveOrder(order) || exitLegOf(order) !== null) continue
+        const held = dec(netQty(accountId, order.instrument))
+        // 会加仓的挂单：买在多头或空仓上，卖在空头或空仓上
+        if (order.side === 'buy' ? held.lt(0) : held.gt(0)) continue
+        if (cancelOrder(order, why).ok) cancelled += 1
+      }
+      return cancelled
+    },
+    onChange: () => bump(),
+  })
+  const pollMs = deps.riskPollMs ?? 1000
+  const poll = pollMs > 0 ? setInterval(() => guard.syncAll(), pollMs) : null
+  ;(poll as { unref?: () => void } | null)?.unref?.()
+
+  /** 风控检查一张会成交的单；null 放行。 */
+  function riskBlock(prepared: Prepared, side: Side, qty = prepared.qty, write = true): GatewayResult | null {
+    const { account, venue: target, spec } = prepared
+    return guard.check(
+      account,
+      {
+        instrument: spec.ref,
+        side,
+        qty: dec(qty),
+        price: prepared.price ?? prepared.stopPrice ?? target.lastPrice(account, spec.ref),
+        spec,
+      },
+      write,
+    )
+  }
 
   // ---- 校验 ----
 
@@ -346,6 +398,11 @@ export function createGateway(deps: GatewayDeps) {
       const [accountId, instrument] = key.split('|')
       sweepProtection(accountId, instrument)
     }
+    // 成交改了盈亏与敞口：看看有没有限额越线（越线就给这个账户下锁）。
+    for (const accountId of new Set(update.fills.map((fill) => fill.accountId))) {
+      const account = accountOf(accountId)
+      if (account && venueFor(account)) guard.sync(account)
+    }
   }
 
   /** 回放账户记到的最后一刻往前推（接着继续时要核对）。 */
@@ -496,6 +553,8 @@ export function createGateway(deps: GatewayDeps) {
     if (isLocked()) return lockedResult()
     const prepared = prepare(request)
     if (!('account' in prepared)) return prepared
+    const blocked = riskBlock(prepared, request.side)
+    if (blocked) return blocked
     return submitAll(
       prepared,
       [
@@ -540,6 +599,16 @@ export function createGateway(deps: GatewayDeps) {
       clean[field] = checked
     }
     if (Object.keys(clean).length === 0) return reject('invalid', '没有要改的')
+    const delta = clean.qty === undefined ? null : dec(clean.qty).minus(dec(order.qty))
+    const blocked = guard.checkAmend(account, order, delta, {
+      instrument: order.instrument,
+      side: order.side,
+      qty: delta !== null && delta.gt(0) ? delta : dec(order.qty),
+      price:
+        clean.price ?? clean.stopPrice ?? order.price ?? order.stopPrice ?? target.lastPrice(account, order.instrument),
+      spec,
+    })
+    if (blocked) return blocked
     const result = target.amend(orderId, clean)
     if (!result.ok) return reject(result.code, result.message)
     if (result.update) persist(result.update)
@@ -606,6 +675,22 @@ export function createGateway(deps: GatewayDeps) {
     if (reverse && ensureSpec(instrument)?.allowShort === false)
       return reject('position', `${instrument} 不能做空，没有反手`)
     const side: Side = held.gt(0) ? 'sell' : 'buy'
+    // 反手 = 平掉再反向开同样多：反向开的那一半是加仓，要过风控；单纯平仓永远放行。
+    if (reverse) {
+      const spec = ensureSpec(instrument)
+      const target = venueFor(account)
+      const blocked =
+        spec && target
+          ? guard.check(account, {
+              instrument,
+              side,
+              qty: held.abs().times(2),
+              price: target.lastPrice(account, instrument),
+              spec,
+            })
+          : null
+      if (blocked) return blocked
+    }
     const request = {
       account: accountId,
       instrument,
@@ -628,6 +713,8 @@ export function createGateway(deps: GatewayDeps) {
     if (isLocked()) return lockedResult()
     const prepared = prepare(request)
     if (!('account' in prepared)) return prepared
+    const blocked = riskBlock(prepared, request.side)
+    if (blocked) return blocked
     if (typeof note !== 'string' || note.length > MAX_COMMENT) return reject('invalid', `理由不超过 ${MAX_COMMENT} 字`)
     if (store.state.pending.filter((item) => item.state === 'pending').length >= MAX_PENDING)
       return reject('invalid', `待确认的订单最多 ${MAX_PENDING} 张，先处理掉一些`)
@@ -1103,9 +1190,27 @@ export function createGateway(deps: GatewayDeps) {
     /** 把请求校验一遍但不下单（界面做预检用）。 */
     check: (request: OrderRequest): GatewayResult => {
       const prepared = prepare(request)
-      return 'account' in prepared ? { ok: true } : prepared
+      if (!('account' in prepared)) return prepared
+      return riskBlock(prepared, request.side, prepared.qty, false) ?? { ok: true }
+    },
+    /** 风险限额（决策记录 0021）：读（面板）、改（只经这里，界面与 Agent 共用 controller.riskAction）、状态。 */
+    risk: {
+      view: (accountId: string, prices?: Prices): AccountRiskView | null => {
+        const account = accountOf(accountId)
+        return account ? guard.view(account, prices) : null
+      },
+      action: guard.action,
+      data: guard.data,
+      status: guard.status,
+      reset: guard.reset,
+      /** 立刻评估一个账户（面板挂上时、测试用）。 */
+      sync: (accountId: string) => {
+        const account = accountOf(accountId)
+        if (account && venueFor(account)) guard.sync(account)
+      },
     },
     dispose() {
+      if (poll) clearInterval(poll)
       stopWatchingReplay()
       stopUpdates()
       venue.dispose()

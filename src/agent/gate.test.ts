@@ -64,6 +64,7 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'que
   'ledger.export': { args: [] },
   'ledger.read': { args: [{ kind: 'accounts' }] },
   'ledger.action': { args: [{ type: 'account.create', name: '手工', currency: 'USDT' }], ask: 'queued' },
+  'risk.status': { args: [] },
   'execution.status': { args: [] },
   'execution.orders': { args: [] },
   'execution.positions': { args: [] },

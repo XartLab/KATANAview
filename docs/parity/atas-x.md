@@ -19,7 +19,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
-| 7. Trading（交易） | 94 | 2 | 14 | 0 | 78 | 0 |
+| 7. Trading（交易） | 94 | 3 | 19 | 1 | 70 | 1 |
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 12 | 21 | 7 | 3 | 0 |
 | 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **169** | **172** | **437** | **204** | **0** |
+| **合计** | **982** | **170** | **177** | **438** | **196** | **1** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -881,14 +881,14 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 61 | Trading Activity: selective cancel/close or close all | 交易活动批量操作（8.0.12） | 等后端 | 目录里没有；批量撤单与平仓要下单通道 | [#172] | [CL-12] |
 | 62 | Risk Management: columns (Account / Status / Response / Daily P&L / Trades / Cons. Losses / Reset In) | 风控主表 | 等后端 | 目录「风险管理」是未实装卡 | [#172] | [KB-risk] |
 | 63 | Risk Management: statuses (Active / Blocked / Target / No RMS) | 风控状态 | 等后端 | 要账户 | [#172] | [KB-risk] |
-| 64 | Risk Management: Loss Limit | 日亏损上限 | 等后端 | 要账户 | [#172] | [KB-risk] |
-| 65 | Risk Management: Profit Target | 日盈利目标 | 等后端 | 要账户 | [#172] | [KB-risk] |
-| 66 | Risk Management: Include commissions | 计入佣金 | 等后端 | 要账户 | [#172] | [KB-risk] |
-| 67 | Risk Management: Max Trades per Day | 日最大笔数 | 等后端 | 要账户 | [#172] | [KB-risk] |
-| 68 | Risk Management: Consecutive Losses Limit + Loss Threshold | 连亏上限 | 等后端 | 要账户 | [#172] | [KB-risk] |
-| 69 | Risk Management: Reset Time (CT) | 日重置时间 | 等后端 | 要账户 | [#172] | [KB-risk] |
-| 70 | Risk Management: Response Notification Only / Reduce Only | 触限动作（Reduce Only 禁开/加仓） | 等后端 | 要账户 | [#172] | [KB-risk] |
-| 71 | Risk Management: Settings change modes (AnyTime / Passphrase When Blocked / Disabled When Blocked) | 改设置锁（纪律口令） | 等后端 | 要账户 | [#172] | [KB-risk] |
+| 64 | Risk Management: Loss Limit | 日亏损上限 | 部分 | Gateway 已按账户拦（只回放账户经网关；口径含手续费，隔夜浮动不计）；设置面板还没做 | [#338] | [KB-risk] |
+| 65 | Risk Management: Profit Target | 日盈利目标 | 部分 | 日盈上限：越限同样锁（ATAS 叫目标）；设置面板还没做 | [#338] | [KB-risk] |
+| 66 | Risk Management: Include commissions | 计入佣金 | 有 | 日亏一律按净值（含手续费），不提供开关 | — | [KB-risk] |
+| 67 | Risk Management: Max Trades per Day | 日最大笔数 | 部分 | Gateway 已按「开仓成交的委托数」拦；设置面板还没做 | [#338] | [KB-risk] |
+| 68 | Risk Management: Consecutive Losses Limit + Loss Threshold | 连亏上限 | 部分 | Gateway 已拦；一次平仓算一笔，亏损达阈值才算一次亏；设置面板还没做 | [#338] | [KB-risk] |
+| 69 | Risk Management: Reset Time (CT) | 日重置时间 | 没有 | 日界线固定为时钟 0 点，不可设（决策记录 0021） | [#338] | [KB-risk] |
+| 70 | Risk Management: Response Notification Only / Reduce Only | 触限动作（Reduce Only 禁开/加仓） | 部分 | 只许减仓与锁定（锁定也放行平仓与撤单）已接入 Gateway；仅通知也有；设置面板还没做 | [#338] | [KB-risk] |
+| 71 | Risk Management: Settings change modes (AnyTime / Passphrase When Blocked / Disabled When Blocked) | 改设置锁（纪律口令） | 不做 | 不做口令；放宽限额有 24 小时冷却加二次确认，收紧立即生效（决策记录 0021） | [#338] | [KB-risk] |
 | 72 | Risk Management: Immediate Block / Protection Mode warnings | 风控警告 | 等后端 | 要账户 | [#172] | [KB-risk] |
 | 73 | Risk Management: View Event Log | 风控事件日志 | 等后端 | 要账户 | [#172] | [KB-risk] |
 | 74 | Risk Manager asset limits | 风控资产数（Plus 6 / Pro 20 / Ultra ∞） | 等后端 | 要账户；资费分档建议不做 | [#171] | [ATAS-pricing] |
@@ -1422,3 +1422,4 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 [#171]: https://github.com/XartLab/KatanaConsole/issues/171
 [#172]: https://github.com/XartLab/KatanaConsole/issues/172
 [#173]: https://github.com/XartLab/KatanaConsole/issues/173
+[#338]: https://github.com/XartLab/KatanaConsole/issues/338

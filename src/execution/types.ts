@@ -32,6 +32,7 @@ export type RejectCode =
   | 'position'
   | 'unknown'
   | 'ledger'
+  | 'risk'
 
 export type GatewayResult =
   | { ok: true; message?: string; id?: string; ids?: string[] }
