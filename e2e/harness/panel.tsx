@@ -712,6 +712,8 @@ export type PanelHarness = {
   execution: ExecutionGateway
   /** 模拟市场在 [start, end] 里的逐笔成交（固定时间的纯函数）：测试据此挑限价、核对成交。 */
   simTrades(symbol: string, start: number, end: number): Promise<{ time: number; price: number; amount: number }[]>
+  /** 把风控存储（内存里的那份）直接改成这段文本：测「存储读不出来」用。 */
+  corruptRiskStorage(text: string): void
   /** 行情回放（全部图表，不经图表上的控制条）：从 start 起、每秒 speed 步、每步 1 秒放；start 是 null 时停。owner 是发起回放的面板 id（默认台上的面板）；scope 默认 all，给 single 就是单图回放。返回现在的回放。 */
   replay(start: number | null, speed?: number, owner?: string, scope?: 'single' | 'all'): Replay | null
   /** 工作区里存着的回放会话（退出回放时存下的）；没有是 null。 */
@@ -763,6 +765,7 @@ const harness: PanelHarness = {
   },
   openedJournal,
   execution,
+  corruptRiskStorage: (text) => void memoryStorage.set('katana.console.risk.v1', text),
   simTrades: (symbol, start, end) =>
     createSimFeed({ now: () => end, every: () => () => {} }).getTrades!({
       symbol,

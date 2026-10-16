@@ -8,6 +8,7 @@ import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
 import { AccountSection } from './AccountSection'
 import { HistoryDialog } from './HistoryDialog'
 import { LimitDialog, type LimitDialogTarget } from './LimitDialog'
+import { ResetDialog } from './ResetDialog'
 import { limitRows, summarize } from './loss-limits-model'
 import { useRiskViews } from './use-risk-views'
 
@@ -15,7 +16,7 @@ import { useRiskViews } from './use-risk-views'
 // 每个账户的日亏 / 日盈 / 连亏 / 笔数 / 敞口 / 集中度限额、使用度、越限时的动作和状态；限额在这里设，经确认才生效，放宽有 24 小时冷却。
 // 检查和下锁都在执行网关里（这里只显示和改设置）；手工、导入的账户不经网关，只显示。
 
-type Dialog = { type: 'limit'; accountId: string; target: LimitDialogTarget } | { type: 'history' }
+type Dialog = { type: 'limit'; accountId: string; target: LimitDialogTarget } | { type: 'history' } | { type: 'reset' }
 
 export function LossLimitsBody({ ctx }: { ctx: PanelContext }) {
   return (
@@ -68,7 +69,7 @@ function LossLimitsContent({ ctx }: { ctx: PanelContext }) {
       {status === 'unreadable' && (
         <p className="kc-lt-note is-warn" role="alert">
           风控存储读不出来（被改坏了）：为了不悄悄当作没有限额，先不让改。要重新开始就重置。
-          <Button size="sm" variant="danger" onClick={() => host.execution.risk.reset()}>
+          <Button size="sm" variant="danger" onClick={() => setDialog({ type: 'reset' })}>
             重置风控存储
           </Button>
         </p>
@@ -118,6 +119,15 @@ function LossLimitsContent({ ctx }: { ctx: PanelContext }) {
           target={dialog.target}
           onClose={() => setDialog(null)}
           onDone={setMessage}
+        />
+      )}
+      {dialog?.type === 'reset' && (
+        <ResetDialog
+          onConfirm={() => {
+            host.execution.risk.reset()
+            setDialog(null)
+          }}
+          onClose={() => setDialog(null)}
         />
       )}
       {dialog?.type === 'history' && (

@@ -95,7 +95,7 @@ export function AccountSection({
                   <Button size="sm" aria-label={`改${row.name}`} onClick={() => onEdit(row)}>
                     改
                   </Button>
-                  <Button size="sm" aria-label={`删除${row.name}`} onClick={() => onDelete(row)}>
+                  <Button size="sm" variant="danger" aria-label={`删除${row.name}`} onClick={() => onDelete(row)}>
                     删
                   </Button>
                 </td>

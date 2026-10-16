@@ -147,4 +147,23 @@ test.describe('风险管理面板', () => {
     await dialog.getByRole('button', { name: '取消' }).click()
     await expect(pane).toContainText('这个账户还没有限额')
   })
+
+  test('loss-limits-reset: 存储读不出来：重置要先弹确认，取消不动，确认才清空重来', async ({ page }) => {
+    await openPanel(page, { kind: 'riskManager', width: 1000, height: 700 })
+    await page.evaluate(() => window.panelHarness.corruptRiskStorage('{坏'))
+    // 面板每秒按时间重读一次；测试台的时间是冻住的，拨一下才会重读
+    await setTime(page, FIXED_TIME + 1_000)
+    const pane = page.locator('#pane')
+    await expect(pane.getByRole('alert')).toContainText('风控存储读不出来')
+    await pane.getByRole('button', { name: '重置风控存储' }).click()
+    const dialog = page.getByRole('dialog', { name: '重置风控存储' })
+    await expect(dialog).toContainText('没法撤销')
+    await dialog.getByRole('button', { name: '取消' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(pane.getByRole('alert')).toContainText('风控存储读不出来')
+    await pane.getByRole('button', { name: '重置风控存储' }).click()
+    await dialog.getByRole('button', { name: '确认重置' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(pane.getByRole('alert')).toBeHidden()
+  })
 })
