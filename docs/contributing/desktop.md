@@ -54,6 +54,8 @@ CI 里跑的：服务的单测与「起真服务进程从外面打请求」的�
 
 ## 踩过的坑
 
+- **`pack`、`setup` 与 pnpm 自带的命令重名**：`pnpm pack` 会把包打成 tgz，`pnpm setup` 会改 shell 配置，都不是跑 package.json 里的同名脚本。
+  所以根目录脚本写 `pnpm --filter @katanaview/desktop run pack`（加 `run`）；直接在包目录敲命令时同理。
 - **容器里没有 dbus，Electron 会白等十几秒**：起之前设 `DBUS_SESSION_BUS_ADDRESS=`（空）。冒烟脚本已经设了。
 - **以 root 跑要加 `--no-sandbox`**（Chromium 的沙箱不给 root）；冒烟脚本在 root 下自动加。正常用户不要加。
 - **别用 `pgrep -f` / `pkill -f` 匹配 Electron 的命令行**来清理：命令行里有路径的写法会连带匹配到自己的 shell。按 `/proc/<pid>/exe` 找。
