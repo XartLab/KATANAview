@@ -1,5 +1,6 @@
 import { tradeBars } from '@katanaview/chart'
-import { SIM_INSTRUMENTS, bucketRule, bucketStart, createSimFeed, frameMs, parseFrame } from '@katanaview/market'
+import { bucketRule, bucketStart, frameMs, parseFrame } from '@katanaview/market'
+import { SIM_INSTRUMENTS, createSimFeed } from '@katanaview/market/sim'
 import { describe, expect, it } from 'vite-plus/test'
 
 // 足迹、集群统计让时间柱从逐笔建（chartRule），其余走数据源的 K 线：两条路径的柱必须同开同收，

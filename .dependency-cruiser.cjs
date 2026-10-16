@@ -63,16 +63,22 @@ module.exports = {
       name: 'app-uses-package-entry',
       severity: 'error',
       comment:
-        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market）引入，不许伸手进包的内部文件。',
+        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market、@katanaview/market/sim）引入，不许伸手进包的内部文件。',
       from: { path: '^src/' },
-      to: { path: '^packages/[^/]+/src/(?!index\\.ts$)', pathNot: '^packages/chart/src/gpu/index\\.ts$' },
+      to: {
+        path: '^packages/[^/]+/src/(?!index\\.ts$)',
+        pathNot: '^packages/(chart/src/gpu|market/src/sim)/index\\.ts$',
+      },
     },
     {
       name: 'package-uses-package-entry',
       severity: 'error',
       comment: '包与包之间也只走出口。',
       from: { path: '^packages/([^/]+)/' },
-      to: { path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$)', pathNot: '^packages/$1/' },
+      to: {
+        path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|sim/index\\.ts$)',
+        pathNot: '^packages/$1/',
+      },
     },
     {
       name: 'app-gpu-in-paint-worker-only',

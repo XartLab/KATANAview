@@ -1,5 +1,5 @@
 import type { Trade } from '@katanaview/chart'
-import { createSimFeed } from '@katanaview/market'
+import { createSimFeed } from '@katanaview/market/sim'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   SPARK_MS,

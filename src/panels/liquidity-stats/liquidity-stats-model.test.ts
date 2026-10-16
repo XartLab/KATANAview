@@ -1,5 +1,5 @@
 import type { DepthUpdate } from '@katanaview/chart'
-import { createSimFeed } from '@katanaview/market'
+import { createSimFeed } from '@katanaview/market/sim'
 import { describe, expect, it } from 'vite-plus/test'
 import { bandGrouping, bandSides } from '../kit/book-band'
 import { BUCKET_MS, SAMPLE_MS, WINDOW, bucketAverages, liquidityReadout, type Sample } from './liquidity-stats-model'
