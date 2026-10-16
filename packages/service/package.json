@@ -13,8 +13,13 @@
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json"
   },
+  "dependencies": {
+    "@katanaview/market": "workspace:*",
+    "ws": "8.22.0"
+  },
   "devDependencies": {
     "@types/node": "22.20.5",
+    "@types/ws": "8.18.2",
     "typescript": "7.0.2"
   }
 }

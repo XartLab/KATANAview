@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { createAccess, generateToken, MIN_TOKEN_LENGTH, type AccessRequest } from './access.ts'
+import { createAccess, createTicketStore, generateToken, MIN_TOKEN_LENGTH, type AccessRequest } from './access.ts'
 
 const TOKEN = generateToken()
 const ORIGIN = 'katana://app'
@@ -18,8 +18,12 @@ const good = (patch: Partial<AccessRequest> = {}): AccessRequest => ({
 
 describe('本机服务的访问控制', () => {
   it('Host、Origin、token 都对才放行', () => {
-    expect(access.check(good(), PORT)).toEqual({ ok: true, preflight: false })
-    expect(access.check(good({ origin: 'http://localhost:5173' }), PORT)).toEqual({ ok: true, preflight: false })
+    expect(access.check(good(), PORT)).toEqual({ ok: true, preflight: false, principal: 'main' })
+    expect(access.check(good({ origin: 'http://localhost:5173' }), PORT)).toEqual({
+      ok: true,
+      preflight: false,
+      principal: 'main',
+    })
   })
 
   it('Host 不是 127.0.0.1:<实际端口>就拒：域名（DNS 重绑定）、localhost、别的端口、没有 Host', () => {
@@ -72,6 +76,7 @@ describe('本机服务的访问控制', () => {
     expect(access.check(good({ method: 'OPTIONS', authorization: undefined }), PORT)).toEqual({
       ok: true,
       preflight: true,
+      principal: 'main',
     })
     expect(access.check(good({ method: 'OPTIONS', origin: 'http://evil.example' }), PORT)).toMatchObject({ ok: false })
     expect(access.check(good({ method: 'OPTIONS', host: 'evil.example' }), PORT)).toMatchObject({ ok: false })
@@ -98,5 +103,76 @@ describe('本机服务的访问控制', () => {
     const tokens = new Set(Array.from({ length: 50 }, generateToken))
     expect(tokens.size).toBe(50)
     for (const token of tokens) expect(token.length).toBeGreaterThanOrEqual(MIN_TOKEN_LENGTH)
+  })
+})
+
+describe('升级请求只过 Host 与 Origin 两关', () => {
+  it('Host、Origin 对就放行（不看 token）；不对按对应的关拒绝', () => {
+    expect(access.checkUpgrade({ host: `127.0.0.1:${PORT}`, origin: ORIGIN }, PORT)).toEqual({ ok: true })
+    expect(access.checkUpgrade({ host: 'localhost', origin: ORIGIN }, PORT)).toMatchObject({
+      reason: 'host',
+      status: 403,
+    })
+    expect(access.checkUpgrade({ host: `127.0.0.1:${PORT}`, origin: undefined }, PORT)).toMatchObject({
+      reason: 'origin',
+    })
+    expect(access.checkUpgrade({ host: `127.0.0.1:${PORT}`, origin: 'http://evil.example' }, PORT)).toMatchObject({
+      reason: 'origin',
+    })
+  })
+
+  it('别的 token（车道）经 resolveToken 认；运行的 token 不走它；不认识的 401', () => {
+    const lanes = createAccess({
+      token: TOKEN,
+      allowedOrigins: [ORIGIN],
+      resolveToken: (presented) => (presented === 'lane-token-lane-token-lane-token-xx' ? 'lane-1' : null),
+    })
+    const headers = (token: string) => ({ ...good(), authorization: `Bearer ${token}` })
+    expect(lanes.check(headers('lane-token-lane-token-lane-token-xx'), PORT)).toMatchObject({
+      ok: true,
+      principal: 'lane-1',
+    })
+    expect(lanes.check(headers(TOKEN), PORT)).toMatchObject({ ok: true, principal: 'main' })
+    expect(lanes.check(headers('nope'), PORT)).toMatchObject({ ok: false, status: 401 })
+    expect(access.check(headers('lane-token-lane-token-lane-token-xx'), PORT)).toMatchObject({ ok: false })
+  })
+})
+
+describe('一次性票据', () => {
+  it('发出的票据是随机串；出示一次就作废，重放失败', () => {
+    const tickets = createTicketStore()
+    const first = tickets.issue(ORIGIN, 'main')
+    expect(first.expiresIn).toBe(10)
+    expect(tickets.issue(ORIGIN, 'main').ticket).not.toBe(first.ticket)
+    expect(tickets.redeem(first.ticket, ORIGIN)).toBe('main')
+    expect(tickets.redeem(first.ticket, ORIGIN)).toBeNull()
+    expect(tickets.redeem('forged', ORIGIN)).toBeNull()
+  })
+
+  it('10 秒过期；来源对不上也作废（猜、换来源都没有第二次机会）；记着是谁换的', () => {
+    let now = 0
+    const tickets = createTicketStore({ now: () => now })
+    const fresh = tickets.issue(ORIGIN, 'lane-7').ticket
+    now = 9_999
+    expect(tickets.redeem(fresh, ORIGIN)).toBe('lane-7')
+    const stale = tickets.issue(ORIGIN, 'main').ticket
+    now += 10_000
+    expect(tickets.redeem(stale, ORIGIN)).toBeNull()
+    const bound = tickets.issue(ORIGIN, 'main').ticket
+    expect(tickets.redeem(bound, 'http://localhost:5173')).toBeNull()
+    expect(tickets.redeem(bound, ORIGIN)).toBeNull()
+    expect(tickets.redeem(tickets.issue(ORIGIN, 'main').ticket, undefined)).toBeNull()
+  })
+
+  it('没用掉的票据有上限，超了丢最旧的；过期的发新票据时顺手清掉', () => {
+    let now = 0
+    const tickets = createTicketStore({ now: () => now })
+    const oldest = tickets.issue(ORIGIN, 'main').ticket
+    for (let index = 0; index < 70; index += 1) tickets.issue(ORIGIN, 'main')
+    expect(tickets.size()).toBeLessThanOrEqual(64)
+    expect(tickets.redeem(oldest, ORIGIN)).toBeNull()
+    now += 11_000
+    tickets.issue(ORIGIN, 'main')
+    expect(tickets.size()).toBe(1)
   })
 })

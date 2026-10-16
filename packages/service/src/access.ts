@@ -4,6 +4,8 @@
 // - Origin 必须在允许的清单里（逐个全等）：挡浏览器里别的网页跨站调本机服务；没有 Origin 的请求也拒；
 // - token 每次启动随机、走 Authorization: Bearer，不接受查询串（查询串会进日志与历史记录）。
 // 预检（OPTIONS）带不了凭据，只过 Host 与 Origin 两关。
+// WebSocket 升级请求带不了 Authorization 头（浏览器的 WebSocket 构造函数不让），token 又不许进查询串：所以先用 Bearer 走 HTTP
+// 换一张一次性票据（TicketStore：10 秒、只能用一次、绑定来源），再经 Sec-WebSocket-Protocol 出示；升级时只过 Host、Origin 两关加票据（#324）。
 // 不照 TSP（CORS 全开、不设密码时本机免鉴权）：那样浏览器里任意网页都能调本机服务。
 
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
@@ -16,8 +18,13 @@ export const generateToken = (): string => randomBytes(32).toString('base64url')
 /** 来源只认「协议://主机[:端口]」，不带路径、结尾斜杠、通配符；自定义协议（katana://app）也是这个形状。 */
 const ORIGIN_SHAPE = /^[a-z][a-z0-9+.-]*:\/\/[^/\s*?#]+$/
 
-export type Rejection = { ok: false; status: 401 | 403; reason: 'host' | 'origin' | 'token' }
-export type Decision = { ok: true; preflight: boolean } | Rejection
+export type Rejection = { ok: false; status: 401 | 403; reason: 'host' | 'origin' | 'token' | 'ticket' }
+
+/** 谁在说话：运行的 token 是 main；开发 / 测试入口的车道有自己的 token，对应车道的名字（见 dev/lanes.ts）。 */
+export type Principal = string
+export const MAIN_PRINCIPAL: Principal = 'main'
+
+export type Decision = { ok: true; preflight: boolean; principal: Principal } | Rejection
 
 export type AccessRequest = {
   method: string | undefined
@@ -29,13 +36,22 @@ export type AccessRequest = {
 export type Access = {
   /** 这个请求放不放行；port 是服务实际监听的端口（随机端口，监听后才知道）。 */
   check(request: AccessRequest, port: number): Decision
+  /** WebSocket 升级只过 Host、Origin 两关（票据在后面验）。 */
+  checkUpgrade(request: Pick<AccessRequest, 'host' | 'origin'>, port: number): Rejection | { ok: true }
   /** 来源在不在允许的清单里（回 CORS 头用）。 */
   allowsOrigin(origin: string | undefined): boolean
 }
 
 const digest = (value: string) => createHash('sha256').update(value).digest()
 
-export function createAccess({ token, allowedOrigins }: { token: string; allowedOrigins: readonly string[] }): Access {
+export type AccessOptions = {
+  token: string
+  allowedOrigins: readonly string[]
+  /** 别的 token（开发 / 测试入口的车道）对应谁；不认识返回 null。运行的 token 不走这里。 */
+  resolveToken?: (presented: string) => Principal | null
+}
+
+export function createAccess({ token, allowedOrigins, resolveToken }: AccessOptions): Access {
   if (token.length < MIN_TOKEN_LENGTH) throw new Error(`token 太短（至少 ${MIN_TOKEN_LENGTH} 个字符）`)
   if (allowedOrigins.length === 0) throw new Error('allowedOrigins 不能为空')
   for (const origin of allowedOrigins)
@@ -46,17 +62,69 @@ export function createAccess({ token, allowedOrigins }: { token: string; allowed
 
   const allowsOrigin = (origin: string | undefined) => origin !== undefined && origins.has(origin)
 
+  const checkUpgrade: Access['checkUpgrade'] = (request, port) => {
+    if (request.host !== `127.0.0.1:${port}`) return { ok: false, status: 403, reason: 'host' }
+    if (!allowsOrigin(request.origin)) return { ok: false, status: 403, reason: 'origin' }
+    return { ok: true }
+  }
+
   return {
     allowsOrigin,
+    checkUpgrade,
     check(request, port) {
-      if (request.host !== `127.0.0.1:${port}`) return { ok: false, status: 403, reason: 'host' }
-      if (!allowsOrigin(request.origin)) return { ok: false, status: 403, reason: 'origin' }
-      if (request.method === 'OPTIONS') return { ok: true, preflight: true }
+      const gate = checkUpgrade(request, port)
+      if (!gate.ok) return gate
+      if (request.method === 'OPTIONS') return { ok: true, preflight: true, principal: MAIN_PRINCIPAL }
       const bearer = request.authorization
       const presented = bearer?.startsWith('Bearer ') ? bearer.slice('Bearer '.length) : ''
-      if (presented === '' || !timingSafeEqual(digest(presented), secret))
-        return { ok: false, status: 401, reason: 'token' }
-      return { ok: true, preflight: false }
+      if (presented === '') return { ok: false, status: 401, reason: 'token' }
+      if (timingSafeEqual(digest(presented), secret)) return { ok: true, preflight: false, principal: MAIN_PRINCIPAL }
+      const principal = resolveToken?.(presented) ?? null
+      if (principal === null) return { ok: false, status: 401, reason: 'token' }
+      return { ok: true, preflight: false, principal }
     },
+  }
+}
+
+// ---- 一次性票据 ----
+
+/** 票据多久过期：换到手就该马上拿去升级，10 秒绰绰有余。 */
+export const TICKET_TTL_MS = 10_000
+/** 同时最多多少张没用掉的票据（挡着有人不停地换）：超了丢最旧的。 */
+const MAX_OUTSTANDING_TICKETS = 64
+
+export type TicketStore = {
+  /** 发一张票据，绑定这个来源与说话的人。 */
+  issue(origin: string, principal: Principal): { ticket: string; expiresIn: number }
+  /** 出示票据：只要出示过就作废（对不对来源都一样），所以猜、重放都没有第二次机会。来源与签发时一致、没过期才返回签发时的人。 */
+  redeem(ticket: string, origin: string | undefined): Principal | null
+  /** 还没用掉的票据数（测试用）。 */
+  size(): number
+}
+
+export function createTicketStore({
+  now = Date.now,
+  ttlMs = TICKET_TTL_MS,
+}: { now?: () => number; ttlMs?: number } = {}): TicketStore {
+  // 按票据的摘要存：查表的是摘要，不是出示的原文。Map 保持插入顺序，最旧的在前。
+  const tickets = new Map<string, { origin: string; principal: Principal; expires: number }>()
+  const key = (ticket: string) => digest(ticket).toString('base64url')
+  return {
+    issue(origin, principal) {
+      const ticket = randomBytes(32).toString('base64url')
+      const at = now()
+      for (const [stored, entry] of tickets) if (entry.expires <= at) tickets.delete(stored)
+      while (tickets.size >= MAX_OUTSTANDING_TICKETS) tickets.delete(tickets.keys().next().value as string)
+      tickets.set(key(ticket), { origin, principal, expires: at + ttlMs })
+      return { ticket, expiresIn: Math.round(ttlMs / 1000) }
+    },
+    redeem(ticket, origin) {
+      const id = key(ticket)
+      const entry = tickets.get(id)
+      if (!entry) return null
+      tickets.delete(id)
+      return entry.expires > now() && entry.origin === origin ? entry.principal : null
+    },
+    size: () => tickets.size,
   }
 }

@@ -1,5 +1,7 @@
 // 服务测试共用的小工具：发一个字段全由测试决定的 HTTP 请求（fetch 不让随便改 Host，这里用 node:http）。
 import { request } from 'node:http'
+import { createLinkCore, type LinkCore } from '@katanaview/market/wire'
+import { WebSocket } from 'ws'
 
 export type Reply = { status: number; headers: Record<string, string | string[] | undefined>; body: string }
 
@@ -10,6 +12,7 @@ export function send(options: {
   path?: string
   method?: string
   headers?: Record<string, string>
+  body?: string
 }): Promise<Reply> {
   return new Promise((resolve, reject) => {
     const outgoing = request(
@@ -34,7 +37,7 @@ export function send(options: {
       },
     )
     outgoing.on('error', reject)
-    outgoing.end()
+    outgoing.end(options.body)
   })
 }
 
@@ -44,3 +47,101 @@ export const goodHeaders = (port: number, origin: string, token: string): Record
   origin,
   authorization: `Bearer ${token}`,
 })
+
+// ---- WebSocket ----
+
+export type Upgrade =
+  | ({ opened: true; ws: WebSocket; protocol: string } & Frames)
+  | { opened: false; status: number | null }
+
+/** 发一个升级请求：成功给 ws，被拒给握手阶段的 HTTP 状态（连不上给 null）。Host、Origin、子协议都可以由用例指定。 */
+export function upgrade(options: {
+  port: number
+  path?: string
+  origin?: string | null
+  host?: string
+  protocols?: string[]
+}): Promise<Upgrade> {
+  return new Promise((resolve) => {
+    const headers: Record<string, string> = {}
+    if (options.origin !== null) headers.Origin = options.origin ?? 'katana://app'
+    if (options.host !== undefined) headers.Host = options.host
+    const ws = new WebSocket(`ws://127.0.0.1:${options.port}${options.path ?? '/ws'}`, options.protocols ?? [], {
+      headers,
+      handshakeTimeout: 5000,
+    })
+    // 收帧的处理在连接建立之前就挂上：服务一建立连接就发 hello，晚挂会漏。
+    const frames = collectFrames(ws)
+    ws.once('open', () => resolve({ opened: true, ws, protocol: ws.protocol, ...frames }))
+    ws.once('unexpected-response', (_request, response) => {
+      response.resume()
+      resolve({ opened: false, status: response.statusCode ?? null })
+    })
+    ws.once('error', () => resolve({ opened: false, status: null }))
+  })
+}
+
+/** 用 Bearer 换一张票据。 */
+export async function getTicket(port: number, origin: string, token: string): Promise<string> {
+  const reply = await send({ port, path: '/ticket', method: 'POST', headers: goodHeaders(port, origin, token) })
+  if (reply.status !== 200) throw new Error(`换票据失败：${reply.status} ${reply.body}`)
+  return (JSON.parse(reply.body) as { ticket: string }).ticket
+}
+
+export type Frames = {
+  frames: Record<string, unknown>[]
+  until(found: () => boolean, timeoutMs?: number): Promise<void>
+}
+
+/** 收集一条连接上收到的文本帧；until 等到条件成立。 */
+export function collectFrames(ws: WebSocket): Frames {
+  const frames: Record<string, unknown>[] = []
+  const waiting: (() => void)[] = []
+  ws.on('message', (data) => {
+    frames.push(JSON.parse((data as Buffer).toString('utf8')) as Record<string, unknown>)
+    for (const wake of waiting.splice(0)) wake()
+  })
+  const until = async (found: () => boolean, timeoutMs = 5000) => {
+    const deadline = Date.now() + timeoutMs
+    while (!found()) {
+      if (Date.now() > deadline) throw new Error(`等不到：已收到 ${JSON.stringify(frames).slice(0, 300)}`)
+      await new Promise<void>((resolve) => {
+        waiting.push(resolve)
+        setTimeout(resolve, 20)
+      })
+    }
+  }
+  return { frames, until }
+}
+
+/** 连接什么时候、以什么关闭码结束。 */
+export const closedWith = (ws: WebSocket) =>
+  new Promise<{ code: number; reason: string }>((resolve) => {
+    if (ws.readyState === ws.CLOSED) return resolve({ code: 0, reason: '' })
+    ws.once('close', (code, reason) => resolve({ code, reason: reason.toString() }))
+  })
+
+/** 换票据、连上，并把这条 ws 接成前端一侧的链路（和以后浏览器里的 service-link 同一个核心）。received 是除数据帧以外收到的帧。 */
+export async function connectLink(port: number, origin: string, token: string) {
+  const ticket = await getTicket(port, origin, token)
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, ['katana.v1', `ticket.${ticket}`], {
+    headers: { Origin: origin },
+  })
+  const core: LinkCore = createLinkCore((text) => ws.send(text))
+  const received: Record<string, unknown>[] = []
+  ws.on('message', (data) => {
+    const text = (data as Buffer).toString('utf8')
+    // 大块的数据帧不解析进记录，只记别的帧。
+    if (!text.startsWith('{"type":"data"')) received.push(JSON.parse(text) as Record<string, unknown>)
+    core.receive(text)
+  })
+  ws.on('close', () => core.down())
+  await new Promise<void>((resolve, reject) => {
+    ws.once('open', () => {
+      core.up()
+      resolve()
+    })
+    ws.once('error', reject)
+  })
+  return { ws, core, received }
+}
