@@ -3,7 +3,7 @@ import { lazy, Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import { boundKeys } from '../../analysis/definition'
 import type { AnalysisEnv } from '../../analysis/functions'
 import { builtInTool } from '../../analysis/tools'
-import { anyConnected, useReplay } from '../../connections/data-sources'
+import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
@@ -24,6 +24,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const connections = useSelector(host.store, (state) => state.prefs.connections)
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const replay = useReplay()
+  const service = useServiceSources()
   const tool = builtInTool(ctx.settings.tool)
   const keys = useMemo(() => boundKeys(tool.definition), [tool])
   const list = resolveWatchlist(lists, ctx.settings.list)
@@ -34,8 +35,8 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   useLayoutEffect(() => {
     dispatch.current = ctx.dispatch
   })
-  // env 只跟着连接变：变了 surface 才重建、函数重新订阅。回放换了也要重建（sourceFor 按当前回放取数据源），
-  // 用下面 AnalysisSurface 的 key 表达。
+  // env 只跟着连接变：变了 surface 才重建、函数重新订阅。回放换了、本机服务的数据源列表到了也要重建
+  // （sourceFor 按当前回放与服务的数据源取数），用 env 的依赖与下面 AnalysisSurface 的 key 表达。
   const env = useMemo<AnalysisEnv>(
     () => ({
       source: (symbol) => sourceFor(symbol, connections),
@@ -43,7 +44,8 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
         dispatch.current({ type: 'symbol', symbol })
       },
     }),
-    [connections],
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
+    [connections, service],
   )
   const data = useMemo(
     () => ({
