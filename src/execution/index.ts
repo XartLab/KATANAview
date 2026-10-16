@@ -2,6 +2,8 @@ export { createGateway, LOCKED_OPERATIONS, TRADE_LOCK_KEY } from './gateway'
 export type {
   AccountRiskView,
   ExecutionGateway,
+  FlattenLeg,
+  FlattenResult,
   GatewayState,
   PendingOrder,
   PositionView,
