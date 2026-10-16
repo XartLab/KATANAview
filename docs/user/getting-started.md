@@ -4,7 +4,7 @@
 
 - Node.js 22.13 或更高（LTS）。
 - pnpm 11.20.0（`package.json` 固定了版本）。
-- 现在只有开发服务器里的模拟行情（确定的模拟市场，不是真实行情）；正式行情走我们自己的后端，还没接。
+- 现在只有本机服务的模拟行情（确定的模拟市场，不是真实行情），开发时用 `pnpm dev:all` 一起启动；正式行情走我们自己的后端，还没接。
 
 ## 跑起来
 
@@ -12,19 +12,19 @@
 git clone https://github.com/XartLab/KatanaConsole.git
 cd KatanaConsole
 pnpm install --frozen-lockfile
-pnpm dev
+pnpm dev:all
 ```
 
-打开 Vite 打印的地址（一般是 `http://localhost:5173`）。
+`pnpm dev:all` 一起起界面和本机服务（带模拟行情）。打开它打印的界面地址（一般是 `http://localhost:5173`）。
 
 ## 本机服务
 
 界面顶栏上的状态灯写着本机服务连没连上：绿灯「已连接本机服务」，灰灯「未连接本机服务」（没有服务可连，其余功能照旧），红灯「本机服务已断开」。点它打开连接窗，「本机服务」一节有详情。
-桌面版由外壳拉起服务；在浏览器里开发时，另开一个终端跑 `pnpm dev:service`。服务现在只有健康检查，数据源还没接。详见[本机服务与桌面外壳](../architecture/local-service.md)。
+桌面版由外壳拉起服务；在浏览器里开发时用 `pnpm dev:all`，或者 `pnpm dev` 之外另开一个终端跑 `pnpm dev:service`。所有行情都经本机服务来，前端自己不带数据源。详见[本机服务与桌面外壳](../architecture/local-service.md)。
 
 ## 看行情
 
-1. 打开 **菜单 › 连接**，打开 **模拟行情**（只有开发服务器里有）。
+1. 打开 **菜单 › 连接**，连接 **模拟行情**（本机服务启动后才有，开发时 `pnpm dev:all`）。
 2. 在面板的品种选择里选一个现货或 U 本位永续品种。
 3. 在图表设置里选图型、周期、指标。
 
