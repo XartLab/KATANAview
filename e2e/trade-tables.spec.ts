@@ -146,33 +146,65 @@ test('trade-tables-accounts: 账户表的值、算不出的写「—」、隐私
   await expectPanel(page, 'accounts.png')
 })
 
-test('trade-tables-positions: 只列持有中的仓位；有行情才有浮动盈亏；点一行在联动的图上打开', async ({ page }) => {
-  await openPanel(page, { kind: 'positions', symbol: null, group: 'A', width: 900, height: 260 })
+test('trade-tables-positions: 只列持有中的仓位；有行情才有浮盈；点一行在联动的图上打开', async ({ page }) => {
+  // 品种×账户：分组行下面直接是账户子行
+  await openPanel(page, {
+    kind: 'positions',
+    symbol: null,
+    group: 'A',
+    width: 1300,
+    height: 320,
+    settings: { view: 'symbolAccount' },
+  })
   await seed(page)
-  await expect(dataRows(page)).toHaveCount(2)
-  const rows = await Promise.all([cellsOf(page, 0), cellsOf(page, 1)])
-  const btc = rows.find((cells) => cells.includes('BTCUSDT.P'))!
-  const sim = rows.find((cells) => cells.includes('SIM1USDT.P'))!
-  // 账户、品种、方向与数量、均价、浮动盈亏、已平盈亏、手续费、SL/TP、设置、操作
-  expect(btc.slice(0, 5)).toEqual(['主账户', 'BTCUSDT.P', '多 1', '100', '—'])
-  expect(btc[5]).toBe('10 USDT')
-  expect(btc.slice(7)).toEqual(['—', '设置', '平仓'])
-  // 模拟行情在连着：SIM1 有价格，浮动盈亏是数字，不是「—」（最新价经服务异步到，等它到）
-  const simRow = rows.indexOf(sim)
-  await expect.poll(async () => (await cellsOf(page, simRow))[4]).toMatch(/^-?[\d,]+(\.\d+)? USDT$/)
+  const tree = page.getByRole('treegrid')
+  const rows = tree.getByRole('row').filter({ has: page.getByRole('gridcell') })
+  const cellsAt = async (row: number) => clean(await rows.nth(row).getByRole('gridcell').allInnerTexts())
+  // 两个品种，每个一个分组行加一个账户子行；按代码排：BTC 在 SIM1 前
+  await expect(rows).toHaveCount(4)
+  await expect(
+    tree
+      .getByRole('columnheader')
+      .filter({ hasNotText: /^$/ })
+      .evaluateAll((heads) => heads.map((el) => el.textContent?.replace(/\s*[▲▼]$/, ''))),
+  ).resolves.toEqual([
+    '代码 · 名称',
+    '持仓 / 可卖',
+    '在途',
+    '均价',
+    '现价',
+    '浮盈',
+    '市值',
+    '权重',
+    'SL/TP',
+    'SL/TP 设置',
+    '操作',
+  ])
+  // 代码 · 名称、持仓 / 可卖、在途、均价、现价、浮盈、市值、权重
+  const btc = await cellsAt(0)
+  expect(btc.slice(0, 8)).toEqual(['▾ BTCUSDT.P Binance ×1 账户', '1', '', '100', '—', '—', '—', '—'])
+  const btcChild = await cellsAt(1)
+  expect(btcChild.slice(0, 2)).toEqual(['A 主账户', '1'])
+  expect(btcChild.slice(8)).toEqual(['—', '设置', '平仓'])
+  // 模拟行情在连着：SIM1 有价格，浮盈是数字（带「估算」），不是「—」（最新价经服务异步到，等它到）
+  await expect.poll(async () => (await cellsAt(2))[5]).toMatch(/^-?[\d,]+(\.\d+)? 估算$/)
+  const sim = await cellsAt(2)
+  expect(sim[0]).toBe('▾ SIM1USDT.P 模拟 ×1 账户')
+  expect(sim[7]).toMatch(/^100\.0%$/)
 
-  // SL/TP 与平仓只是置灰的入口（下单不经面板，决策记录 0006）
-  await expect(dataRows(page).first().getByRole('button', { name: '平仓' })).toBeDisabled()
+  // SL/TP 与平仓只在持有的子行上，是置灰的入口（下单不经面板，决策记录 0006）
+  await expect(rows.nth(1).getByRole('button', { name: '平仓' })).toBeDisabled()
+  await expect(rows.nth(0).getByRole('button', { name: '平仓' })).toHaveCount(0)
 
   // 点一行：联动的图换到那个品种（记在动作里）；那一行标出来
-  await dataRows(page).filter({ hasText: 'BTCUSDT.P' }).click()
+  await rows.filter({ hasText: '主账户' }).first().click()
   expect(await page.evaluate(() => window.panelHarness.actions.filter((a) => a.type === 'symbol'))).toEqual([
     { type: 'symbol', symbol: BTC },
   ])
-  await expect(dataRows(page).filter({ hasText: 'BTCUSDT.P' })).toHaveClass(/is-opened/)
+  await expect(rows.nth(1)).toHaveClass(/is-opened/)
 
   // 右键菜单：在图上打开、平仓（置灰）
-  await dataRows(page).filter({ hasText: 'SIM1USDT.P' }).click({ button: 'right' })
+  await rows.nth(2).click({ button: 'right' })
   await expect(page.getByRole('menuitem', { name: /平仓/ })).toHaveAttribute('aria-disabled', 'true')
   await page.getByRole('menuitem', { name: /在图上打开/ }).click()
   expect(await page.evaluate(() => window.panelHarness.actions.filter((a) => a.type === 'symbol').at(-1))).toEqual({
