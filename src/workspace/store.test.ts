@@ -5,6 +5,16 @@ import { decodeWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, t
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 
+// 品种目录经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
+vi.mock('../connections/service-sources', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../connections/service-sources')>()
+  const { simWire } = await import('../connections/test-service')
+  const wire = simWire()
+  const sources = actual.createServiceSources({ link: wire.link })
+  sources.set([wire.info])
+  return { ...actual, serviceSources: sources }
+})
+
 const memory = (): StoragePort & { data: Map<string, string> } => {
   const data = new Map<string, string>()
   return {
@@ -110,8 +120,8 @@ describe('控制台状态', () => {
     })
     // 没连接：不知道数据源里有没有，先收下（连上以后面板显示空态）。
     expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1.P@sim' })).toEqual({ ok: true })
-    controller.setConnection('sim', true)
-    loadDirectory(['sim'])
+    controller.setConnection('service:sim', true)
+    loadDirectory(['service:sim'])
     await vi.waitFor(() =>
       expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1.P@sim' })).toEqual({
         ok: false,
@@ -404,16 +414,17 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.customIntervals.at(-1)).toBe(`tick:${MAX_CUSTOM_INTERVALS}`)
   })
 
-  // 测试里跑的是开发构建，只有模拟行情一个数据源；删掉的币安连接不再认。
+  // 数据源都经本机服务（service: 开头）；服务没连上时存下来的也认。删掉的币安连接、进程内的 sim 都不再认。
   it('数据源连接：存进偏好，刷新后还在；不认识的来源不收', () => {
     const { storage, controller } = setup()
     expect(controller.store.state.prefs.connections).toEqual([])
+    controller.setConnection('service:sim', true)
     controller.setConnection('sim', true)
     controller.setConnection('binance-public', true)
     controller.setConnection('nowhere', true)
-    expect(controller.store.state.prefs.connections).toEqual(['sim'])
-    expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['sim'])
-    controller.setConnection('sim', false)
+    expect(controller.store.state.prefs.connections).toEqual(['service:sim'])
+    expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['service:sim'])
+    controller.setConnection('service:sim', false)
     expect(controller.store.state.prefs.connections).toEqual([])
   })
 

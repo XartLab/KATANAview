@@ -3,7 +3,7 @@
 // 每个线程一份（主线程、画图 Worker、订单流 Worker），各用自己的链路：
 // - 主线程：链路连上就开 sources.watch，清单有变就收；链路断了留着上次的清单（订阅靠链路按 since 自己续上，面板不用重接）；
 // - Worker：不自己 watch，清单由主线程随地址一起发来（{type:'service'}），所以主线程一发出去，Worker 里 sourceById 就认得这个数据源。
-// 数据源 id 是 service:<服务里的 id>；和进程内的同一个交易所同时开着时，经服务的那个优先（sources.ts 的 connectedSources）。
+// 数据源 id 是 service:<服务里的 id>。前端没有自带的数据源，行情都从这里来（sources.ts）。
 // 数据的时钟 now 用本机系统时钟：服务和界面在同一台机器上，这是假设（写在 local-service.md）。
 //
 // 回放：服务不持有回放的状态，前端把时钟参数（Replay 的子集，rev 单调）同步给服务，每个线程各发各的（同一组参数，服务只收更大的 rev，

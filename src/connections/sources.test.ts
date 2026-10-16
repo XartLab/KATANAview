@@ -2,9 +2,16 @@ import { CAPABILITY_IDS, type CapabilityId, type SourceInfo } from '@katanaview/
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { setReplay, startReplay } from './replay'
 import { serviceSources } from './service-sources'
-import { activeSources, connectedSources, isDataSourceId, listDataSources, sourceById } from './sources'
+import {
+  activeSources,
+  canReplaySource,
+  connectedSources,
+  isDataSourceId,
+  listDataSources,
+  sourceById,
+} from './sources'
 
-// 经本机服务的数据源怎么并进应用的数据源清单：id、去重（同一个交易所只出一份行情）、回放换成经服务的那份、Worker 按 id 认得。
+// 经本机服务的数据源怎么成为应用的数据源清单：id、已连接的过滤、回放换成经服务的那份、Worker 按 id 认得。
 
 const WALL = Date.UTC(2026, 9, 8, 3)
 
@@ -34,32 +41,32 @@ afterEach(() => {
 })
 
 describe('数据源 id 与清单', () => {
-  it('认进程内的和 service: 开头的；服务还没连上时存下来的 service:xxx 也认，空名字、过长的不认', () => {
-    expect(isDataSourceId('sim')).toBe(true)
+  it('只认 service: 开头的；服务还没连上时存下来的 service:xxx 也认，空名字、过长的、别的都不认', () => {
     expect(isDataSourceId('service:sim')).toBe(true)
     expect(isDataSourceId('service:')).toBe(false)
     expect(isDataSourceId(`service:${'x'.repeat(80)}`)).toBe(false)
+    expect(isDataSourceId('sim')).toBe(false)
     expect(isDataSourceId('nope')).toBe(false)
   })
 
-  it('连接窗列的是进程内的加服务报的；服务没报时只有进程内的', () => {
-    const before = listDataSources().map((source) => source.id)
-    expect(before).toEqual(['sim'])
+  it('连接窗列的就是服务报的；服务没报时一个都没有（前端没有自带的数据源）', () => {
+    expect(listDataSources()).toEqual([])
     serviceSources.set([info('sim', 'sim')])
-    expect(listDataSources().map((source) => source.id)).toEqual(['sim', 'service:sim'])
+    expect(listDataSources().map((source) => source.id)).toEqual(['service:sim'])
   })
 })
 
-describe('同一个交易所只出一份行情', () => {
-  it('两个都开着：经服务的优先，进程内的不再出数；只开一个就是那一个；别的交易所互不影响', () => {
+describe('已连接的数据源', () => {
+  it('按连接过滤清单；服务还没报的源（没连上）存下来的 id 不出数，回来才出', () => {
     serviceSources.set([info('sim', 'sim'), info('other', 'other')])
-    expect(connectedSources(['sim', 'service:sim']).map((source) => source.id)).toEqual(['service:sim'])
-    expect(connectedSources(['sim']).map((source) => source.id)).toEqual(['sim'])
     expect(connectedSources(['service:sim']).map((source) => source.id)).toEqual(['service:sim'])
-    expect(connectedSources(['sim', 'service:other']).map((source) => source.id)).toEqual(['sim', 'service:other'])
-    // 服务还没报这个源（没连上）：存下来的 id 不出数，回来才出。
+    expect(connectedSources(['service:sim', 'service:other']).map((source) => source.id)).toEqual([
+      'service:sim',
+      'service:other',
+    ])
+    expect(connectedSources(['sim', 'nowhere'])).toEqual([])
     serviceSources.set([])
-    expect(connectedSources(['sim', 'service:sim']).map((source) => source.id)).toEqual(['sim'])
+    expect(connectedSources(['service:sim'])).toEqual([])
   })
 })
 
@@ -68,15 +75,18 @@ describe('按 id 取数据源（Worker）', () => {
     expect(sourceById('service:sim')).toBeNull()
     serviceSources.set([info('sim', 'sim')])
     expect(sourceById('service:sim')?.name).toBe('sim（本机服务）')
+    expect(sourceById('sim')).toBeNull()
   })
 
-  it('replay-N 是进程内的，replay-N@service:sim 是经服务的；认不得的是 null', () => {
-    expect(sourceById('replay-5')?.id).toBe('replay-5')
+  it('回放的数据源 id 是 replay-N@service:sim；清单没到、没有回放能力、没有 @、认不得的都是 null', () => {
     expect(sourceById('replay-5@service:sim')).toBeNull()
     serviceSources.set([info('sim', 'sim')])
     expect(sourceById('replay-5@service:sim')).toMatchObject({ id: 'replay-5@service:sim', replay: true })
     expect(sourceById('replay-5@service:nope')).toBeNull()
+    expect(sourceById('replay-5')).toBeNull()
     expect(sourceById('replay-x')).toBeNull()
+    serviceSources.set([info('sim', 'sim', ['replay'])])
+    expect(sourceById('replay-5@service:sim')).toBeNull()
   })
 })
 
@@ -86,14 +96,29 @@ describe('回放换成经服务的那份', () => {
       startReplay({ session: 11, scope: 'all', owner: 'p', start: WALL - 3_600_000, step: 60_000, speed: 1 }, WALL),
     )
 
-  it('经服务的源开着且有回放能力：回放数据源是 replay-N@service:sim；没有回放能力就还是进程内的 replay-N', () => {
+  it('已连接的、有回放能力的经服务的源：回放数据源是 replay-N@service:sim；没有回放能力或没连就还是实时的', () => {
     serviceSources.set([info('sim', 'sim')])
     open()
     expect(activeSources(['service:sim']).map((source) => source.id)).toEqual(['replay-11@service:sim'])
-    expect(activeSources(['sim', 'service:sim']).map((source) => source.id)).toEqual(['replay-11@service:sim'])
-    // 没连经服务的源：进程内的回放。
-    expect(activeSources(['sim']).map((source) => source.id)).toEqual(['replay-11'])
+    // 没连：没有能做回放的，回放接管不了。
+    expect(activeSources([])).toEqual([])
     serviceSources.set([info('sim', 'sim', ['replay'])])
-    expect(activeSources(['service:sim']).map((source) => source.id)).toEqual(['replay-11'])
+    expect(activeSources(['service:sim']).map((source) => source.id)).toEqual(['service:sim'])
+  })
+
+  it('回放只接管回放的交易所，别的交易所的实时数据源照旧', () => {
+    serviceSources.set([info('sim', 'sim'), info('other', 'other')])
+    open()
+    expect(activeSources(['service:sim', 'service:other']).map((source) => source.id)).toEqual([
+      'service:other',
+      'replay-11@service:sim',
+    ])
+  })
+
+  it('canReplaySource：经服务的、交易所是模拟的、服务声明了回放能力', () => {
+    serviceSources.set([info('sim', 'sim'), info('other', 'other'), info('bare', 'sim', ['replay'])])
+    expect(canReplaySource(serviceSources.get('service:sim')!)).toBe(true)
+    expect(canReplaySource(serviceSources.get('service:other')!)).toBe(false)
+    expect(canReplaySource(serviceSources.get('service:bare')!)).toBe(false)
   })
 })

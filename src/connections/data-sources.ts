@@ -1,13 +1,13 @@
 import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { log } from '../logging/log'
 import { currentReplay, subscribeReplay, type Replay } from './replay'
 import { serviceSources } from './service-sources'
-import { activeSources, DATA_SOURCES, liveSourceFor, sourceFor, type DataSource } from './sources'
+import { activeSources, liveSourceFor, sourceFor, type DataSource } from './sources'
 
 // 主线程上的数据源与品种目录（React 用）。数据源清单本身在 sources.ts，画图 Worker 也读它。
 
-export { DATA_SOURCES, DATA_SOURCE_IDS, isDataSourceId } from './sources'
+export { isDataSourceId } from './sources'
 
 /**
  * 本机服务报的数据源（变了重新渲染）。用 sourceFor 这类按清单找数据源的组件要订阅它：服务连上、清单到了以后才认得 service: 开头的数据源。
@@ -15,11 +15,8 @@ export { DATA_SOURCES, DATA_SOURCE_IDS, isDataSourceId } from './sources'
 export const useServiceSources = (): readonly DataSource[] =>
   useSyncExternalStore(serviceSources.subscribe, serviceSources.list, serviceSources.list)
 
-/** 连接窗里列的全部数据源：进程内的加服务报的。 */
-export function useDataSources(): readonly DataSource[] {
-  const service = useServiceSources()
-  return useMemo(() => [...DATA_SOURCES, ...service], [service])
-}
+/** 连接窗里列的全部数据源：服务报的（变了重新渲染）。 */
+export const useDataSources = useServiceSources
 
 /** 有没有供数的数据源（连上的实时数据源，或者开着的回放）。 */
 export const anyConnected = (connections: readonly string[]): boolean => activeSources(connections).length > 0
@@ -89,6 +86,9 @@ export function loadDirectory(connections: readonly string[], force = false) {
       publish({ ...directory, status: hadData ? 'ready' : 'error', refreshing: false, message })
     })
 }
+
+/** 现在拉到的品种目录里的这个品种（回放场所按它定合约规格与默认数量）；目录还没到、没有这个品种时是 undefined。 */
+export const knownInstrument = (ref: string): Instrument | undefined => directory.byRef.get(ref)
 
 /**
  * 在目录里找品种：有就返回它；目录已经从这个品种的数据源拉到了、却没有这个代码时返回 'missing'（代码写错、已下架）；

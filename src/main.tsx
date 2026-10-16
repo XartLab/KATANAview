@@ -90,13 +90,13 @@ import.meta.hot?.dispose(() => {
 // 画图 Worker：DOM、磁带这类面板在它里面收行情、画画布（图表包决策记录 0006）。
 const paintWorker = new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' })
 // 本机服务的行情链路（#324）：主线程自己连服务、watch 数据源清单，并把地址和清单发给两个 Worker，它们各连各的。
-// 默认不用：连接窗里的「（本机服务）」数据源不开，就没有任何面板经服务取数。
+// 行情都经服务：连接窗里的「（本机服务）」数据源不开，就没有任何面板取数。
 const serviceFeeds = startServiceFeeds(localService)
 serviceFeeds.attach(paintWorker)
 import.meta.hot?.dispose(serviceFeeds.stop)
 const paint = createPaintClient(paintWorker)
 // 开发用：在浏览器里量「标脏到画完」的延迟（docs/contributing/testing.md）。正式构建里没有。
-if (import.meta.env.DEV || import.meta.env.VITE_SIM_MARKET === 'on') Object.assign(window, { katanaPaint: paint })
+if (import.meta.env.DEV) Object.assign(window, { katanaPaint: paint })
 // 订单流 Worker：非时间柱在它里面取逐笔、建柱（#101、#102）；第一次用到时才建。
 let flowWorker: Worker | null = null
 const flow = createFlowClient(() => {

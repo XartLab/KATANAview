@@ -7,7 +7,7 @@ import { SERVICE_URL } from './local-service-support'
 declare global {
   interface Window {
     panelHarness: PanelHarness
-    /** 行情经本机服务时（connect=service）才有：找服务的监视器和这个页面线程里的行情链路。 */
+    /** 接行情时（默认，connect 不是 off）才有：找服务的监视器和这个页面线程里的行情链路。 */
     serviceHarness?: ServiceHarness
     /** 测试里扮演 Agent 的句柄（每项资源开到最宽），测试台建的。 */
     agent?: ConnectedAgent
