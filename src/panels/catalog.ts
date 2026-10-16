@@ -107,6 +107,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   group('量化', [
     ours('backtest', '回测', 'KATANA 量化 · OpenMarket Strategy Tester'),
     ours('replayTrading', '回放交易', 'KATANA 量化 · TradingView Replay Trading'),
+    ours('riskBoard', '风险看板', 'KATANA 量化 · 设计卡 RiskBoard'),
     ours('factorResearch', '因子研究', 'KATANA 量化'),
     ours('runCenter', '运行中心', 'KATANA 量化'),
   ]),

@@ -1,0 +1,155 @@
+/* 风险看板（#338）：2 列格子、点阵纹理条、三档颜色（正常常色 / 接近琥珀 / 越限红）。颜色只走 token；按需加载。 */
+
+.kc-rb {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--ink-200);
+  font: 400 12px/18px var(--font-sans);
+}
+.kc-rb-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  list-style: none;
+}
+@media (max-width: 520px) {
+  .kc-rb-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.kc-rb-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-100);
+  border-radius: 6px;
+}
+.kc-rb-cell.is-near {
+  border-color: var(--signal-amber);
+}
+.kc-rb-cell.is-breached {
+  border-color: var(--signal-red);
+}
+.kc-rb-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-rb-name {
+  color: var(--ink-300);
+  font: 500 11px/16px var(--font-dot);
+  letter-spacing: 0.08em;
+}
+.kc-rb-acc {
+  padding: 0 6px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  color: var(--ink-200);
+  font: 400 11px/16px var(--font-mono);
+}
+.kc-rb-soft {
+  color: var(--ink-300);
+  font-size: 11px;
+}
+.kc-rb-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.kc-rb-cell.is-near .k-lcd .v {
+  color: var(--signal-amber);
+}
+.kc-rb-cell.is-breached .k-lcd .v {
+  color: var(--signal-red);
+}
+.kc-rb-limit {
+  color: var(--ink-300);
+  font: 400 11px/16px var(--font-mono);
+}
+.kc-rb-note {
+  margin: 0;
+  color: var(--ink-300);
+  font-size: 11px;
+}
+
+/* 点阵纹理条：底是一排淡点，填充用同样的点罩住；预警线 1px 琥珀在 80%，硬限 2px 红在右端 */
+.kc-rb-meter {
+  position: relative;
+  display: block;
+  height: 10px;
+  background: repeating-linear-gradient(90deg, var(--line-100) 0 2px, transparent 2px 4px);
+}
+.kc-rb-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--series-1);
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 4px);
+  mask-image: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 4px);
+  transition: width var(--dur-gentle, 300ms) ease;
+}
+.kc-rb-cell.is-near .kc-rb-fill {
+  background: var(--signal-amber);
+}
+.kc-rb-cell.is-breached .kc-rb-fill {
+  background: var(--signal-red);
+}
+.kc-rb-warn {
+  position: absolute;
+  inset: 0 auto 0 80%;
+  width: 1px;
+  background: var(--signal-amber);
+  opacity: 0.6;
+}
+.kc-rb-hard {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 2px;
+  background: var(--signal-red);
+}
+.kc-rb-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink-300);
+  font-size: 11px;
+}
+.kc-rb-level.is-near {
+  color: var(--signal-amber);
+}
+.kc-rb-level.is-breached {
+  color: var(--signal-red);
+}
+
+/* 底行：交易锁、被限额锁住的账户、计数、口径、账户短码对照 */
+.kc-rb-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  padding: 8px 12px;
+  border-top: 1px solid var(--line-100);
+  color: var(--ink-300);
+  font-size: 11px;
+}
+.kc-rb-lockline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.kc-rb-lockline.is-risk {
+  color: var(--signal-red);
+}
+.kc-rb-legend {
+  flex-basis: 100%;
+  font-family: var(--font-mono);
+}
