@@ -3,5 +3,14 @@
   "compilerOptions": {
     "types": ["vite-plus/client"]
   },
-  "include": ["src", "packages/*/src", "vite.config.ts", "e2e", "playwright.config.ts"]
+  "include": [
+    "src",
+    "packages/*/src",
+    "vite.config.ts",
+    "e2e",
+    "playwright.config.ts",
+    "scripts/service-handoff-plugin.ts",
+    "scripts/service-handoff-plugin.test.ts"
+  ],
+  "exclude": ["packages/service", "packages/desktop"]
 }

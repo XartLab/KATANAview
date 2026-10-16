@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/sync-tokens.mjs && vp dev",
+    "dev:service": "pnpm --filter @katanaview/service start",
     "build": "node scripts/sync-tokens.mjs && tsc -p tsconfig.json && vp build",
-    "typecheck": "tsc -p tsconfig.json && pnpm --filter @katanaview/chart typecheck",
+    "typecheck": "tsc -p tsconfig.json && pnpm --filter @katanaview/chart typecheck && pnpm --filter @katanaview/service typecheck",
     "lint:structure": "ls-lint && depcruise src packages --config .dependency-cruiser.cjs && node scripts/check-components.mjs src",
     "lint:docs": "node scripts/check-docs.mjs",
     "parity:fix": "python3 scripts/parity/fix.py .",

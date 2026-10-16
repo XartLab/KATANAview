@@ -23,9 +23,11 @@
 | `agent-entry-only-main` | `agent/`（`window.katana` 的唯一关口：操作表、权限判定、句柄，决策记录 0018）只有入口 `main.tsx` 能引入；界面、工作区、外壳都不引入它。 |
 | `app-shell-below-entry` | 外壳不依赖路由与入口。 |
 | `chart-standalone` / `market-not-app` / `market-chart-types-only` | 包之间只许 应用 → 市场包 → 图表包，市场包只用图表包的类型。 |
+| `frontend-not-service` | 前端（应用、图表包、市场包）不引入 `packages/service`（本机服务）与 `packages/desktop`（桌面外壳，决策记录 0020）：服务的代码带着 `node:http` 与 Electron；前端只经 `src/connections/local-service.ts` 用 HTTP 跟服务说话。 |
+| `service-standalone` / `desktop-standalone` | 服务不依赖应用、图表包与外壳（将来只经市场包的出口用市场包）；外壳只经服务包的出口用服务的消息约定，不依赖应用与前端的包。 |
 | `app-uses-package-entry` / `package-uses-package-entry` | 包外只从包的出口引入。 |
 | `no-circular` | 不许运行时的循环依赖（只经过 `import type` 的环不算）。 |
-| `no-test-in-product` / `no-dev-deps-in-product` / `no-unresolvable` | 产品代码不引入测试文件与开发依赖；引入的东西必须解析得到。 |
+| `no-test-in-product` / `no-dev-deps-in-product` / `no-unresolvable` | 产品代码不引入测试文件与开发依赖（外壳的 `electron` 是唯一的例外：electron-builder 要求它装成开发依赖）；引入的东西必须解析得到。 |
 
 图表包内部的规则见 [图表的边界与不变量](../../packages/chart/docs/architecture/boundaries.md)。文件命名由 ls-lint 与
 `scripts/check-components.mjs` 检查，见 [代码规范](../contributing/code-style.md)。
