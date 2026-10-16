@@ -122,7 +122,12 @@ test('连接断了（服务还在、token 没变）：按退避重连，断开�
   await expect(page.locator('#pane .kc-chart-badges', { hasText: '本机服务已断开' })).toHaveCount(0)
   expect(await linkStatus(page)).toBe('up')
   const tail = (await bars(page)).filter((bar) => bar.time >= before.time)
-  expect(tail.map((bar) => bar.time)).toEqual([0, 1, 2, 3, 4].map((step) => before.time + step * MINUTE))
+  // 车道的时间走了 4 分多钟：最后一根在 4 或 5 分钟以后（看起点在分钟里的位置），中间一根不缺。
+  const steps = (minuteOf(later) - before.time) / MINUTE
+  expect(steps).toBeGreaterThanOrEqual(4)
+  expect(tail.map((bar) => bar.time)).toEqual(
+    Array.from({ length: steps + 1 }, (_, step) => before.time + step * MINUTE),
+  )
   expect(await errors.all()).toEqual([])
 })
 
