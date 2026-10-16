@@ -9,7 +9,7 @@
 | `pnpm dev:service` | 独立起本机服务（Node 直接跑，不用 Electron）。开发服务器里的界面经交接文件找到它。 |
 | `pnpm desktop:setup` | 下载 Electron 二进制（约 100 MB）。装依赖时**不**下载（`pnpm-workspace.yaml` 里 electron 的安装脚本是关的），要跑或打包外壳才需要，只做一次。 |
 | `pnpm desktop:dev` | 窗口载入开发服务器（先在另一个终端跑 `pnpm dev`；不在 `http://localhost:5173` 时设 `KATANA_DESKTOP_DEV_URL`，只认回环地址的 http），服务仍由外壳拉起。 |
-| `pnpm desktop:build` | 界面构建（`pnpm build`）后，把主进程、预加载脚本、服务进程三个入口打进 `packages/desktop/dist`，界面拷到 `dist/web`；打包后检查 `service.cjs` 里没有模拟市场与测试车道的标记（`scripts/check-service-bundle.mjs`）。 |
+| `pnpm desktop:build` | 界面构建（`pnpm build`）后，把主进程、预加载脚本、服务进程三个入口打进 `packages/desktop/dist`，界面拷到 `dist/web`；打包后检查 `service.cjs` 里没有模拟市场与测试车道的标记、`main.cjs` 里没有 `ws`（主进程只从服务包的 `access`、`protocol` 两个子出口取东西；`scripts/check-service-bundle.mjs`）。 |
 | `pnpm desktop:pack` | 在 `desktop:build` 之上用 electron-builder 出未压缩的包（`packages/desktop/release/<平台>-unpacked`），能直接运行。 |
 | `pnpm desktop:dist` | 出安装包：Linux AppImage、Windows NSIS、macOS dmg（在对应的系统上跑）。 |
 | `pnpm desktop:smoke` | 用 Playwright 起真的外壳做冒烟验证，见下。 |
