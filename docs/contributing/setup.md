@@ -13,6 +13,7 @@
 |---|---|
 | `pnpm install --frozen-lockfile` | 装依赖。 |
 | `pnpm dev` | 同步设计 token，起开发服务器。 |
+| `pnpm dev:service` | 独立起本机服务，开发服务器里的界面连它；`pnpm desktop:*` 是桌面外壳的命令，见[桌面外壳与本机服务](desktop.md)。 |
 | `pnpm lint:structure` | 结构检查：ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向。 |
 | `pnpm lint:docs` | 文档链接检查：全部 Markdown 的相对链接与标题锚点都要指得到。 |
 | `pnpm test` | 先跑格式与代码检查（`vp check`）、结构检查与文档链接检查，再跑应用、图表、市场包的单测。 |
