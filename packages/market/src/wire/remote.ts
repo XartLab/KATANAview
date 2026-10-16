@@ -1,7 +1,22 @@
-import type { Bar, Datafeed, DepthSnapshot, DepthUpdate, Liquidation, PriceVolume, Trade } from '@katanaview/chart'
+import type {
+  Bar,
+  Datafeed,
+  DepthSnapshot,
+  DepthUpdate,
+  Liquidation,
+  PriceVolume,
+  Trade,
+} from '@katanaview/chart/datafeed'
 import type { Instrument, Quote24h } from '../instruments.ts'
 import type { Channel, ChannelHandlers, Link } from './link.ts'
-import { hasCapability, type OpInput, type OpName, type ReplayClockParams, type SourceInfo } from './protocol.ts'
+import {
+  hasCapability,
+  type OpInput,
+  type OpName,
+  type ReplayClockParams,
+  type Since,
+  type SourceInfo,
+} from './protocol.ts'
 import type { Directory, ServedSource } from './source.ts'
 
 // 前端一侧：把线上的通道变回 Datafeed（createRemoteSource）。能力声明里没有的数据，对象上就没有对应的方法（沿用「没有就不提供」），
@@ -10,6 +25,8 @@ import type { Directory, ServedSource } from './source.ts'
 // 逐笔、强平用最后一笔的 time 与 id），所以对 attachDatafeed 这些消费方是透明的。
 
 const DISCONNECTED = '本机服务已断开'
+/** 通道因为客户端读得太慢被服务结束（slow_consumer）后，等多久再重订：立刻重订会在还堵着的时候又来一整本。 */
+export const SLOW_CONSUMER_RETRY_MS = 250
 
 const abortReason = (signal: AbortSignal) => signal.reason ?? new DOMException('Aborted', 'AbortError')
 
@@ -48,6 +65,8 @@ type StreamHandlers<T> = {
   onStatus?(live: boolean, message?: string): void
   /** 重订时带给服务的续传位置（没有就不带）。 */
   since?(): unknown
+  /** 服务结束通道时给的续传位置（一笔都没收到过时靠它，免得重订以后漏掉中间的）；自己已经有位置就用自己的。 */
+  adopt?(since: Since): void
 }
 
 /** 一条订阅：连接断了等它回来再订，通道被服务结束（slow_consumer）立刻再订，别的错误报给消费方就停。返回取消订阅函数。 */
@@ -60,6 +79,7 @@ function subscribe<Op extends OpName, T>(
 ): () => void {
   let stopped = false
   let channel: Channel | null = null
+  let retry: ReturnType<typeof setTimeout> | undefined
 
   const start = () => {
     if (stopped || channel) return
@@ -83,7 +103,11 @@ function subscribe<Op extends OpName, T>(
         if (channel !== handle) return
         channel = null
         if (stopped) return
-        if (error.code === 'slow_consumer') return start()
+        if (error.code === 'slow_consumer') {
+          if (error.since) handlers.adopt?.(error.since)
+          retry = setTimeout(start, SLOW_CONSUMER_RETRY_MS)
+          return
+        }
         handlers.onStatus?.(false, error.code === 'disconnected' ? DISCONNECTED : error.message)
         // disconnected 等连接回来（onState）；别的错误是这条订阅本身不行，重订也一样，不重试。
       },
@@ -98,6 +122,7 @@ function subscribe<Op extends OpName, T>(
   start()
   return () => {
     stopped = true
+    clearTimeout(retry)
     stopState()
     const current = channel
     channel = null
@@ -107,7 +132,7 @@ function subscribe<Op extends OpName, T>(
 
 const asArray = <T>(body: unknown): T[] => (Array.isArray(body) ? (body as T[]) : [body as T])
 
-type Stamp = { time: number; id: string }
+type Stamp = Since
 const lastStamp = (items: readonly Stamp[], previous: Stamp | undefined): Stamp | undefined => {
   const last = items[items.length - 1]
   return last ? { time: last.time, id: last.id } : previous
@@ -168,6 +193,7 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
           },
           onStatus,
           since: () => since,
+          adopt: (given) => void (since ??= given),
         },
         asArray,
       )
@@ -194,6 +220,7 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
           },
           onStatus,
           since: () => since,
+          adopt: (given) => void (since ??= given),
         },
         asArray,
       )
