@@ -15,17 +15,8 @@ import {
   readPositions,
   readSpecs,
 } from '../ledger-tables/ledger-view'
-import {
-  accountCode,
-  bookLeaves,
-  buildBook,
-  inflightByPair,
-  startsExpanded,
-  visibleRows,
-  type BookInput,
-  type BookRow,
-  type BookView,
-} from './position-book'
+import { buildBook, startsExpanded, visibleRows, type BookRow, type BookView } from './position-book'
+import { bookLeaves, inflightByPair, type BookInput } from '../../portfolio/book-leaves'
 import { inflightText, moneyText, nameText, positionColumns, sizeText, weightText } from './positions-columns'
 
 // 仓位簿的聚合规则（portfolio.md §2、PositionBook 卡）：每条规则一个用例，期望值是手算的。
@@ -106,12 +97,6 @@ const flat = (input: BookInput, view: BookView, expanded = true, sort = null as 
   visibleRows(buildBook(input, view), sort, () => expanded)
 const group = (input: BookInput, view: BookView, main: string) =>
   buildBook(input, view).groups.find((entry) => entry.row.main === main)!.row
-
-describe('账户短码', () => {
-  it('按建立先后 A…Z、AA、AB', () => {
-    expect([0, 1, 25, 26, 27, 51, 52].map(accountCode)).toEqual(['A', 'B', 'Z', 'AA', 'AB', 'AZ', 'BA'])
-  })
-})
 
 describe('品种视角：聚合行', () => {
   const input = base({
