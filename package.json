@@ -20,7 +20,7 @@
     "parity:check": "python3 scripts/parity/verify.py .",
     "test": "vp check && pnpm lint:structure && pnpm lint:docs && vp test run",
     "test:e2e": "pnpm --filter @katanaview/chart e2e && playwright test",
-    "test:e2e:update": "pnpm --filter @katanaview/chart e2e:update && playwright test --update-snapshots=all"
+    "test:e2e:update": "pnpm --filter @katanaview/chart e2e:update && playwright test --update-snapshots=changed"
   },
   "dependencies": {
     "@a2ui/react": "0.12.0",
