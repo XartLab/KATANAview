@@ -30,10 +30,10 @@ export default defineConfig({
     reuseExistingServer: false,
   },
   // 1 倍与用户屏幕的 1.75 倍：非整数缩放下画布对不齐像素会发糊，是踩过的坑。
-  // 本机服务的测试没有截图、不分缩放，而且共用一个交接文件：只在 dpr-1 里跑一遍。
+  // 本机服务的测试没有截图、不分缩放，而且各自起服务进程（local-service 共用一个交接文件）：只在 dpr-1 里跑一遍。
   projects: [1, 1.75].map((dpr) => ({
     name: `dpr-${dpr}`,
     use: { deviceScaleFactor: dpr },
-    ...(dpr === 1 ? {} : { testIgnore: '**/local-service.spec.ts' }),
+    ...(dpr === 1 ? {} : { testIgnore: ['**/local-service.spec.ts', '**/service-feed.spec.ts'] }),
   })),
 })

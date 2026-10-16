@@ -1,10 +1,12 @@
 import { expect, type Page } from '@playwright/test'
 import type { ConnectedAgent } from '../src/agent/bridge'
-import type { PanelHarness } from './harness/panel'
+import type { PanelHarness, ServiceHarness } from './harness/panel'
 
 declare global {
   interface Window {
     panelHarness: PanelHarness
+    /** 行情经本机服务时（connect=service）才有：找服务的监视器和这个页面线程里的行情链路。 */
+    serviceHarness?: ServiceHarness
     /** 测试里扮演 Agent 的句柄（每项资源开到最宽），测试台建的。 */
     agent?: ConnectedAgent
   }
