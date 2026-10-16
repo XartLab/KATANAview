@@ -21,10 +21,11 @@ const seed = (page: Page, rows: Row[]) =>
   }, rows)
 const rows = (page: Page) => page.locator('.kc-logs-row')
 const messages = (page: Page) => rows(page).locator('.kc-logs-message').allTextContents()
-const WIDE = { kind: 'logs', symbol: null, toolbar: true, width: 900, height: 320 } as const
+// 日志面板不要行情（connect: false）：连本机服务的链路自己也往日志里写（连上、断开），混进来行数就对不上。
+const WIDE = { kind: 'logs', symbol: null, toolbar: true, width: 900, height: 320, connect: false } as const
 
 test('logs', async ({ page }) => {
-  await openPanel(page, { kind: 'logs', symbol: null, width: 760, height: 260 })
+  await openPanel(page, { kind: 'logs', symbol: null, width: 760, height: 260, connect: false })
   await seed(page, ROWS)
   await expect(rows(page)).toHaveCount(6)
   // 最新的在前；三列；按级别着色（错误红、警告橙），读屏有级别的字。
@@ -51,7 +52,7 @@ test('logs', async ({ page }) => {
 })
 
 test('logs-empty', async ({ page }) => {
-  await openPanel(page, { kind: 'logs', symbol: null, width: 520, height: 200 })
+  await openPanel(page, { kind: 'logs', symbol: null, width: 520, height: 200, connect: false })
   await expect(page.locator('.kc-panel-state')).toContainText('还没有日志')
   await expect(rows(page)).toHaveCount(0)
   // 新的一条来了，空态换成列表。
@@ -106,7 +107,7 @@ test('logs-source-and-search', async ({ page }) => {
 })
 
 test('logs-virtual-scroll', async ({ page }) => {
-  await openPanel(page, { kind: 'logs', symbol: null, width: 700, height: 300 })
+  await openPanel(page, { kind: 'logs', symbol: null, width: 700, height: 300, connect: false })
   await page.evaluate(() => {
     window.panelHarness.log.setMaxRows(20_000)
     for (let index = 1; index <= 20_000; index++) window.panelHarness.log.info('app', `第 ${index} 条`)

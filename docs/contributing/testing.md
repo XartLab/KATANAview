@@ -6,7 +6,8 @@
   组件用 `react-dom/server` 渲染成字符串测结构（例：`src/ui/Toggle.test.tsx`）。
 - **图表的浏览器测试**见 [图表的测试](../../packages/chart/docs/contributing/testing.md)。
 - **测试要能分辨对错**：新加的测试临时把对应功能关掉，确认它会失败。
-- **测试数据**用模拟市场并固定时间（`createSimFeed` 的时钟可注入；K 线、逐笔、盘口都是时间的纯函数），不依赖网络；产品里不画任何样本数据。
+- **测试数据**用模拟市场并固定时间（K 线、逐笔、盘口都是时间的纯函数），不依赖网络；产品里不画任何样本数据。纯逻辑的单测在进程内直接用 `createSimFeed`（时钟可注入）；
+  面板的浏览器测试一律经本机服务的测试车道收行情（下面「面板的截图对比」），不再用页面里的模拟行情。
   图表包自己的浏览器测试仍用它录下的 K 线（见图表的测试）。
 - **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`VITE_SIM_MARKET=on pnpm build` 打包，用 `vp preview` 起服务，
   连上「模拟行情」、选品种、看图），看过截图、控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
@@ -16,9 +17,15 @@
 画在画布上的面板（磁带、所有价格……）在 `e2e/` 里做截图对比（Playwright，`pnpm test:e2e` 跟图表包的一起跑）：
 
 - 测试台 `e2e/harness/panel.tsx` 照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟画图 Worker 用同一张表
-  （`src/painters.ts`）、同一个宿主与调度器，只是跑在页面这个线程里：`page.clock` 管得到这里的时间，模拟行情才是固定的。
+  （`src/painters.ts`）、同一个宿主与调度器，只是跑在页面这个线程里：`page.clock` 管得到这里的时间。
+- **行情经本机服务的测试车道**（#324）：`playwright.config.ts` 的第二个 webServer 起服务的开发 / 测试入口（模拟市场 + 车道的控制接口，端口 `E2E_SERVICE_PORT`，默认页面端口加一），
+  一个服务进程跑完整个 e2e，两个缩放项目、所有 worker 共用；管理 token 由配置随机生成，经环境变量交给服务与测试进程。`openPanel` 给每个页面建一条车道（`e2e/lanes.ts`：自己的 token、手动拨的时钟，页面一关就清理），
+  把服务的地址和车道的 token 放进页面的 `window.katanaDiscover`，测试台的连接是 `service:sim`，健康检查、换票据、WebSocket 都是真的；`openPanel` 等链路连上、数据源清单到了才返回。
+  **拨时间用 `setTime(page, t)`（`e2e/support.ts`）**，不要直接 `page.clock.setFixedTime`：它先拨服务这条车道的时钟（等该推的帧写出去才返回），再拨浏览器的 `Date.now()`
+  （告警的创建时间、回放的墙钟对齐读的是浏览器的）。`connect: false` 不建车道、不接行情；测试台的 `connect=sim`（进程内的模拟行情）现在没有测试用，随 PR5 删。
+  截图基线不变：车道的数据和进程内的模拟行情逐项相等（#324 的一致性测试守着）。
 - `e2e/support.ts` 的 `openPanel(page, { kind, symbol, settings, columns, layers, connect, time })` 固定时间（默认 `FIXED_TIME`，要别的时刻传 `time`）后打开测试台；
-  要让时间往前走（例：冻结后有新成交），再调一次 `page.clock.setFixedTime`；
+  要让时间往前走（例：冻结后有新成交），再调一次 `setTime(page, t)`；
   `expectPanel(page, 名字)` 等字体到齐、重画一遍再截图。时区固定 UTC，时间列才不随机器变。
 - 要测联动组里两张图的配合（例：组内同步十字线与时间），`openPanel` 再给 `peer`（第二张图，id 是 `harness2`：`symbol`、`settings`、`group`，
   没给的跟第一张一样，`settings` 叠在第一张的设置上）与 `sync`（工作区的同步开关）；`window.panelHarness.chart(id)` 取各张图的引擎，`setSync(patch)` 在页面里改开关。

@@ -42,6 +42,25 @@ describe('回放段登记', () => {
     expect(registry.clockFor(1)).toBeNull()
   })
 
+  it('收下新参数时这一段登记着的定时马上跑一遍（订阅不等下一次定时）；被忽略的参数、取消了的定时、别的段不跑', () => {
+    const base = manualClock(START)
+    const registry = createReplayRegistry(base)
+    registry.set(params({ session: 1 }))
+    registry.set(params({ session: 2 }))
+    const ran: string[] = []
+    registry.clockFor(1)!.every(250, () => ran.push('1a'))
+    const stop = registry.clockFor(1)!.every(250, () => ran.push('1b'))
+    registry.clockFor(2)!.every(250, () => ran.push('2'))
+    registry.set(params({ session: 1, rev: 2 }))
+    expect(ran).toEqual(['1a', '1b'])
+    ran.length = 0
+    registry.set(params({ session: 1, rev: 2 }))
+    expect(ran).toEqual([])
+    stop()
+    registry.set(params({ session: 1, rev: 3 }))
+    expect(ran).toEqual(['1a'])
+  })
+
   it('定时最勤 100ms（一步一步走时 K 线要及时跟上）；最多留 keep 段，丢最久没用的', () => {
     const base = manualClock(START)
     const registry = createReplayRegistry(base, 2)

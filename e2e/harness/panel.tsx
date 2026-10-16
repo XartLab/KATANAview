@@ -24,7 +24,7 @@ import {
   type ServiceEndpoint,
 } from '../../src/connections/local-service'
 import { startServiceFeeds } from '../../src/connections/service-feeds'
-import { serviceLink } from '../../src/connections/service-sources'
+import { serviceLink, serviceSources } from '../../src/connections/service-sources'
 import { decodeAgentPref } from '../../src/connections/agents'
 import type { LedgerAction, LedgerResult } from '../../src/ledger/actions'
 import { createLedger, type Ledger, type LedgerQuery } from '../../src/ledger/ledger-store'
@@ -81,8 +81,9 @@ import '../../src/styles/chat.css'
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
 // 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；columns 列状态、layers 图层（JSON，不给用默认）；
-// connect=off 不接模拟行情（看空态）；connect=service 行情经本机服务（#324，真的服务进程、真的 WebSocket）：连接是 service:sim，
-// lane=<token> 用测试车道的 token（时间由测试拨），不给用服务的主身份（墙钟）；paint=worker 画家跑在真的画图 Worker 里（它自己连服务，
+// 行情默认经本机服务（#324，真的服务进程、真的 WebSocket、测试车道的手动时钟）：连接是 service:sim，服务的地址与 token 由测试经
+// window.katanaDiscover 交出（openPanel 建车道、放进页面，时间由测试用 setTime 拨）；connect=off 不接行情（看空态）；
+// connect=sim 接进程内的模拟行情（前端里的那份，PR5 删，现在没有测试用）；paint=worker 画家跑在真的画图 Worker 里（它自己连服务，
 // 用 page.clock 管不到它的时间，所以经服务的用例不用假时钟）；width、height 面板大小；group 联动组；toolbar=on 在主体上面画面板的工具条（默认没有，
 // 截图都不带；测工具条上的收藏按钮这类要点工具条的才开）。
 // 行情回放跟应用一样是这个线程里的模块状态（connections/replay.ts）；画家也跑在页面里，不用另外发给 Worker。
@@ -106,8 +107,8 @@ const settings = {
 }
 const columns = JSON.parse(params.get('columns') ?? '[]') as ColumnState[]
 const layers = JSON.parse(params.get('layers') ?? '[]') as Layer[]
-const connectMode = params.get('connect')
-const connections = connectMode === 'off' ? [] : connectMode === 'service' ? ['service:sim'] : ['sim']
+const connectMode = params.get('connect') === 'off' ? 'off' : params.get('connect') === 'sim' ? 'sim' : 'service'
+const connections = connectMode === 'off' ? [] : connectMode === 'sim' ? ['sim'] : ['service:sim']
 const group = (params.get('group') ?? null) as LinkGroup | null
 const showToolbar = params.get('toolbar') === 'on'
 const showSearch = params.get('search') === 'on'
@@ -783,6 +784,19 @@ const harness: PanelHarness = {
 }
 Object.assign(window, { panelHarness: harness })
 if (serviceMonitor)
-  Object.assign(window, { serviceHarness: { monitor: serviceMonitor, link: serviceLink, workerErrors } })
+  Object.assign(window, {
+    serviceHarness: {
+      monitor: serviceMonitor,
+      link: serviceLink,
+      workerErrors,
+      ready: () => serviceLink.state().status === 'up' && serviceSources.list().length > 0,
+    },
+  })
 
-export type ServiceHarness = { monitor: LocalServiceMonitor; link: typeof serviceLink; workerErrors: string[] }
+export type ServiceHarness = {
+  monitor: LocalServiceMonitor
+  link: typeof serviceLink
+  workerErrors: string[]
+  /** 链路连上、服务的数据源清单也到了（面板能开始取数）。 */
+  ready(): boolean
+}

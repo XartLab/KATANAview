@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { FIXED_TIME, SIM1, openPanel } from './support'
+import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
 // 回放交易（#253）：真页面里在回放交易面板设好初始资金与佣金、开始回放交易，在下单面板下限价单，回放播放到成交，平仓，
 // 结束回放交易，弹出结果；结果里的数字对着台账里的成交手算。模拟行情是时间的纯函数，价格从同一份逐笔里读。
@@ -73,10 +73,10 @@ async function roundTrip(page: Page, name: string) {
       ),
     [opened, QTY],
   )
-  await page.clock.setFixedTime(FIXED_TIME + 24_000)
+  await setTime(page, FIXED_TIME + 24_000)
   await expect.poll(() => netQty(page, opened), { timeout: 30_000 }).toBe(QTY)
   await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim', 'ui'), opened)
-  await page.clock.setFixedTime(FIXED_TIME + 30_000)
+  await setTime(page, FIXED_TIME + 30_000)
   await expect.poll(() => netQty(page, opened), { timeout: 30_000 }).toBe('0')
   return opened
 }
@@ -132,13 +132,13 @@ test.describe('回放交易面板与下单面板', () => {
     expect(await orders(page, account)).toMatchObject([{ state: 'working', filledQty: '0', price: limit }])
 
     // 回放播放到成交：持仓出现在面板头上，有最新价
-    await page.clock.setFixedTime(FIXED_TIME + 24_000)
+    await setTime(page, FIXED_TIME + 24_000)
     await expect.poll(async () => (await orders(page, account))[0]?.state, { timeout: 30_000 }).toBe('filled')
     await expect(pane.getByText(/持仓\s*多 0\.01/)).toBeVisible()
 
     // 平仓：面板上的按钮经 Gateway 市价平
     await pane.getByRole('button', { name: '平仓', exact: true }).click()
-    await page.clock.setFixedTime(FIXED_TIME + 30_000)
+    await setTime(page, FIXED_TIME + 30_000)
     await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe('0')
     const fills = await tradesOf(page, account)
     const amount = (side: 'buy' | 'sell') =>
@@ -252,7 +252,7 @@ test.describe('回放交易面板与下单面板', () => {
     expect((await accountsOf(page))[0].replay.endedAt).toBeNull()
 
     // 接回的挂单照常撮合
-    await page.clock.setFixedTime(FIXED_TIME + 24_000)
+    await setTime(page, FIXED_TIME + 24_000)
     await expect.poll(async () => (await orders(page, account))[0]?.state, { timeout: 30_000 }).toBe('filled')
     await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe(QTY)
   })

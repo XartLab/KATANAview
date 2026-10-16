@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { near, scan } from './chart-pixels'
-import { FIXED_TIME, SIM1, openPanel } from './support'
+import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
 // 行情回放（#251，照 TradingView 的 Bar Replay）：固定时刻 2026-10-08 03:00 UTC，模拟行情是时间的纯函数。
-// 回放时钟按墙上时间走，page.clock.setFixedTime 往前拨墙上时间就是让回放往前走。
+// 回放时钟按墙上时间走，setTime 往前拨墙上时间（服务的车道时钟和浏览器的一起）就是让回放往前走。
 // 工具条在测试台里画出来（toolbar），回放按钮、控制条都是真的界面；断言的是用户看到的：起点线的像素、K 线根数与最后一根的时间、读数文字。
 
 const MINUTE = 60_000
@@ -100,7 +100,7 @@ async function startByClick(page: Page, back = 30) {
   return start
 }
 
-const wall = (page: Page, elapsed: number) => page.clock.setFixedTime(FIXED_TIME + elapsed)
+const wall = (page: Page, elapsed: number) => setTime(page, FIXED_TIME + elapsed)
 const pick = async (page: Page, name: string, option: string | RegExp) => {
   await bar(page).getByRole('combobox', { name }).click()
   await page.getByRole('option', { name: option }).click()

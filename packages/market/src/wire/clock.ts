@@ -29,9 +29,14 @@ export type ReplayRegistry = {
   clockFor(session: number): ServiceClock | null
 }
 
-/** 最多留 keep 段（按最近使用）：停了再开的回放编号一直往上数，旧的不会再被用。 */
+/**
+ * 最多留 keep 段（按最近使用）：停了再开的回放编号一直往上数，旧的不会再被用。
+ * 收下新的参数（播放、暂停、前进一根、改速度）时，这一段登记着的定时马上跑一遍：回放时刻变了，订阅不等下一次定时才推
+ * （手动拨的测试时钟没有定时，不跑这一遍就永远不推）。
+ */
 export function createReplayRegistry(base: ServiceClock, keep = 8): ReplayRegistry {
-  const sessions = new Map<number, { params: ReplayClockParams; clock: ServiceClock }>()
+  type Entry = { params: ReplayClockParams; clock: ServiceClock; ticks: Set<() => void> }
+  const sessions = new Map<number, Entry>()
   const touch = (session: number) => {
     const entry = sessions.get(session)
     if (!entry) return null
@@ -46,13 +51,24 @@ export function createReplayRegistry(base: ServiceClock, keep = 8): ReplayRegist
       if (known) {
         known.params = params
         touch(params.session)
+        for (const tick of new Set(known.ticks)) tick()
         return true
       }
-      const entry: { params: ReplayClockParams; clock: ServiceClock } = {
+      const entry: Entry = {
         params,
+        ticks: new Set(),
         clock: {
           now: () => replayTime(entry.params, base.now()),
-          every: (ms, tick) => base.every(Math.min(ms, REPLAY_TICK_MS), tick),
+          every: (ms, tick) => {
+            // 各登记各的：同一个函数登记两次，取消一个不影响另一个。
+            const mine = () => tick()
+            entry.ticks.add(mine)
+            const stop = base.every(Math.min(ms, REPLAY_TICK_MS), tick)
+            return () => {
+              entry.ticks.delete(mine)
+              stop()
+            }
+          },
         },
       }
       sessions.set(params.session, entry)

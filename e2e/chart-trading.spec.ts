@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { frames, matches, remember } from './chart-pixels'
-import { FIXED_TIME, SIM1, openPanel } from './support'
+import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
 // 图上的回放交易（#253）：回放跟着这张图走、开一个回放账户后，图上画委托线与持仓线（标签条、✕）、成交箭头；拖线改价、
 // 点 ✕ 撤单、从持仓线拖出止盈、右键平仓、左上角买卖条与「+」菜单下单，都经 Execution Gateway，断言落在台账与图上用户看到的东西
@@ -50,7 +50,7 @@ async function openTradingChart(page: Page) {
     if (!result.ok) throw new Error(result.message)
     return result.id!
   })
-  await page.clock.setFixedTime(FIXED_TIME + 120_000)
+  await setTime(page, FIXED_TIME + 120_000)
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) >= 15, undefined, {
     timeout: 30_000,
   })
@@ -156,7 +156,7 @@ test.describe('图上的回放交易', () => {
   test('chart-trade-position: 左上角买入 → 持仓线 → 往外拖出止盈 → 右键平仓；成交箭头画在图上', async ({ page }) => {
     const account = await openTradingChart(page)
     await page.getByRole('button', { name: /^买 / }).click()
-    await page.clock.setFixedTime(FIXED_TIME + 130_000)
+    await setTime(page, FIXED_TIME + 130_000)
     await expect.poll(() => position(page, account), { timeout: 30_000 }).toMatchObject({ qty: '1' })
     const held = (await position(page, account))!
     const entry = Number(held.avgPrice)
@@ -201,7 +201,7 @@ test.describe('图上的回放交易', () => {
     await page.mouse.click(box.x + PLOT_X, box.y + y, { button: 'right' })
     await expect(page.getByRole('menuitem', { name: '反手' })).toBeVisible()
     await page.getByRole('menuitem', { name: '平仓' }).click()
-    await page.clock.setFixedTime(FIXED_TIME + 140_000)
+    await setTime(page, FIXED_TIME + 140_000)
     await expect.poll(() => position(page, account), { timeout: 30_000 }).toBeNull()
     await expect.poll(() => working(page, account)).toEqual([])
   })

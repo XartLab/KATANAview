@@ -6,6 +6,7 @@
 
 | 命令 | 做什么 |
 |---|---|
+| `pnpm dev:all` | 一起起开发服务器（`pnpm dev`）和本机服务（`pnpm dev:service`）：日志每行加 `[ui]`、`[service]` 前缀，任何一个退出就把另一个也停掉，Ctrl+C 两个一起停。 |
 | `pnpm dev:service` | 独立起本机服务（Node 直接跑，不用 Electron）。开发服务器里的界面经交接文件找到它。 |
 | `pnpm desktop:setup` | 下载 Electron 二进制（约 100 MB）。装依赖时**不**下载（`pnpm-workspace.yaml` 里 electron 的安装脚本是关的），要跑或打包外壳才需要，只做一次。 |
 | `pnpm desktop:dev` | 窗口载入开发服务器（先在另一个终端跑 `pnpm dev`；不在 `http://localhost:5173` 时设 `KATANA_DESKTOP_DEV_URL`，只认回环地址的 http），服务仍由外壳拉起。 |

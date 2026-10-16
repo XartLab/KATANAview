@@ -119,7 +119,8 @@ CI 跑同样的几项。少过一项都不算完成。
   画布上的像素。
 
 浏览器里用模拟市场：开发服务器里「连接」有「模拟行情」；打包验证用 `VITE_SIM_MARKET=on pnpm build` 再 `vp preview`。
-单测用模拟市场并固定时间（`createSimFeed` 的时钟可注入），不依赖网络。
+单测里纯逻辑的模型用模拟市场并固定时间（`createSimFeed` 的时钟可注入），不依赖网络；面板的浏览器测试一律经本机服务的测试车道收行情（`openPanel` 建车道，`setTime` 拨服务与浏览器的时间，见 [测试](docs/contributing/testing.md)）。
+开发时 `pnpm dev:all` 一起起界面和本机服务。
 
 ## 真验证，不许只说
 

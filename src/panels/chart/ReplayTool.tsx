@@ -1,5 +1,6 @@
 import { useSelector } from '@tanstack/react-store'
 import { Rewind } from 'lucide-react'
+import { useServiceSources } from '../../connections/data-sources'
 import { usePanelHost } from '../kit/host'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { PanelContext } from '../kit/types'
@@ -13,6 +14,8 @@ import { enterReplay, exitReplay, replayProblem } from './replay-session'
 export function useReplayButton(ctx: PanelContext) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
+  // 服务的数据源清单到了才认得到经服务的数据源（replayProblem 按它找），要订阅。
+  useServiceSources()
   const mode = useReplayMode()
   const on = mode?.owner === ctx.instance.id
   const problem = on ? null : mode ? '另一张图正在回放' : replayProblem(ctx, connections)
