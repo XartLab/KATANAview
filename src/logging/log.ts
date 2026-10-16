@@ -31,6 +31,7 @@ export const LOG_SOURCES: readonly LogSource[] = [
   { id: 'connections', label: '连接', parent: 'app' },
   { id: 'connections.data', label: '数据源', parent: 'connections' },
   { id: 'connections.agent', label: 'Agent 连接', parent: 'connections' },
+  { id: 'connections.service', label: '本机服务', parent: 'connections' },
   { id: 'alerts', label: '告警', parent: 'app' },
   { id: 'workspace', label: '工作区', parent: 'app' },
   { id: 'agent', label: 'Agent 动作', parent: 'app' },

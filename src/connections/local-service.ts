@@ -1,0 +1,268 @@
+// 前端到本机服务的连接（决策记录 0020）：找到服务的地址与 token、定时做健康检查、把「连上了 / 没连上」报给界面。
+// 前端只经这个文件跟服务说话（服务的包不进前端的依赖图，.dependency-cruiser.cjs 的 frontend-not-service）：
+// 响应的形状在这里自己校验，跟 packages/service/src/protocol.ts 靠 PROTOCOL_VERSION 对齐。
+//
+// 怎么找到服务（token 从不放进 URL）：
+// - 桌面外壳里：预加载脚本暴露的 window.katanaDesktop.service()，外壳主进程把这一次启动的地址与 token 交过来；
+// - 开发时（pnpm dev）：开发服务器的插件在同源的 /__katana/service 上交出独立起的服务写下的交接文件
+//   （scripts/service-handoff-plugin.ts）；
+// - 正式构建的浏览器里：没有办法找到，状态是「未连接」，不画假数据（决策记录 0005）。
+// 地址只认 http://127.0.0.1:<端口>：交接来的地址指到别处也不去连，免得 token 发给不该收的人。
+// 不碰 React 与 DOM（除了 window 上的桥）；界面用 useLocalService（shell/LocalServiceStatus.tsx）。
+
+import { log } from '../logging/log'
+
+/** 跟 packages/service/src/protocol.ts 的 PROTOCOL_VERSION 对齐：服务的响应形状有不兼容改动时两边一起加一。 */
+export const SERVICE_PROTOCOL = 1
+const SERVICE_NAME = 'katana-service'
+const HEALTH_PATH = '/health'
+/** 开发服务器上交出服务地址与 token 的路径（同源，scripts/service-handoff-plugin.ts）。 */
+export const DEV_ENDPOINT_PATH = '/__katana/service'
+
+export type ServiceEndpoint = { url: string; token: string }
+
+/** 桌面外壳的预加载脚本放在 window 上的桥（packages/desktop/src/preload.ts）。 */
+export type DesktopBridge = {
+  /** 本次启动的服务地址与 token；服务没在跑是 null。 */
+  service(): Promise<ServiceEndpoint | null>
+  /** 外壳重启了服务（地址和 token 都变了）：回调里重新找。返回取消订阅函数。 */
+  onServiceChanged(listener: () => void): () => void
+}
+
+declare global {
+  interface Window {
+    katanaDesktop?: DesktopBridge
+  }
+}
+
+export type LocalServiceState =
+  /** 没有办法找到本机服务（浏览器里没起服务，或正式构建的浏览器）：空态，不是错误。 */
+  | { status: 'absent' }
+  | { status: 'checking' }
+  | { status: 'connected'; version: string }
+  /** 找到过或连上过、现在连不上。wasConnected：这个页面里连上过（服务是中途断的）。 */
+  | { status: 'disconnected'; message: string; wasConnected: boolean }
+
+const LOOPBACK = /^http:\/\/127\.0\.0\.1:\d{1,5}$/
+
+/** 交接来的东西不合形状（地址不是回环地址、没有 token）就当没有：宁可连不上，不把 token 发到别处。 */
+export function validateEndpoint(value: unknown): ServiceEndpoint | null {
+  if (typeof value !== 'object' || value === null) return null
+  const { url, token } = value as Record<string, unknown>
+  if (typeof url !== 'string' || !LOOPBACK.test(url) || typeof token !== 'string' || token === '') return null
+  return { url, token }
+}
+
+const bridge = (): DesktopBridge | undefined => (typeof window === 'undefined' ? undefined : window.katanaDesktop)
+
+/** 有没有办法找到服务：外壳里有桥，开发时有开发服务器的插件；正式构建的浏览器里都没有。 */
+export const canDiscover = (): boolean => bridge() !== undefined || import.meta.env.DEV
+
+export async function discoverEndpoint(): Promise<ServiceEndpoint | null> {
+  const desktop = bridge()
+  if (desktop) return validateEndpoint(await desktop.service())
+  if (!import.meta.env.DEV) return null
+  const reply = await fetch(DEV_ENDPOINT_PATH, { cache: 'no-store' })
+  if (reply.status === 404) return null
+  if (!reply.ok) throw new Error(`开发服务器没有交出本机服务的地址（${reply.status}）`)
+  return validateEndpoint(await reply.json())
+}
+
+export type Health = { ok: true; version: string } | { ok: false; message: string }
+
+/** GET /health，token 走 Authorization 头。网络错误、状态码不对、形状不对、协议版本不符，都是 { ok: false } 带原因。 */
+export async function checkHealth(
+  endpoint: ServiceEndpoint,
+  fetchImpl: typeof fetch = (input, init) => fetch(input, init),
+  signal?: AbortSignal,
+): Promise<Health> {
+  let reply: Response
+  try {
+    reply = await fetchImpl(`${endpoint.url}${HEALTH_PATH}`, {
+      headers: { Authorization: `Bearer ${endpoint.token}` },
+      cache: 'no-store',
+      signal,
+    })
+  } catch {
+    // 服务没在听、或者来源 / 地址被拒（浏览器不让页面读被拒的跨源响应）：页面里分不出来。
+    return { ok: false, message: '连不上本机服务' }
+  }
+  if (reply.status === 401) return { ok: false, message: '本机服务不认这个 token（服务重启过）' }
+  if (reply.status === 403) return { ok: false, message: '本机服务拒绝了这个来源或地址' }
+  if (!reply.ok) return { ok: false, message: `本机服务回了 ${reply.status}` }
+  let body: unknown
+  try {
+    body = await reply.json()
+  } catch {
+    return { ok: false, message: '本机服务的回答不是 JSON' }
+  }
+  const record = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {}
+  if (record.ok !== true || record.service !== SERVICE_NAME || typeof record.version !== 'string')
+    return { ok: false, message: '这不是 KATANA 本机服务' }
+  if (record.protocol !== SERVICE_PROTOCOL)
+    return { ok: false, message: `本机服务的协议版本是 ${String(record.protocol)}，界面要的是 ${SERVICE_PROTOCOL}` }
+  return { ok: true, version: record.version }
+}
+
+export type LocalServiceMonitor = {
+  get(): LocalServiceState
+  /** 订阅状态变化；第一个订阅者进来时开始定时检查，最后一个走了就停。 */
+  subscribe(listener: () => void): () => void
+  /** 马上重新找一遍、检查一遍（外壳重启了服务时用）。 */
+  refresh(): void
+}
+
+export type MonitorOptions = {
+  discover?: () => Promise<ServiceEndpoint | null>
+  /** 有没有办法找到服务；没有就不开定时器，状态固定是 absent。 */
+  available?: () => boolean
+  fetchImpl?: typeof fetch
+  intervalMs?: number
+  timeoutMs?: number
+  /** 外壳通知「服务换了」的订阅；返回取消函数。 */
+  watch?: (listener: () => void) => () => void
+}
+
+export function createLocalServiceMonitor(options: MonitorOptions = {}): LocalServiceMonitor {
+  const discover = options.discover ?? discoverEndpoint
+  const available = options.available ?? canDiscover
+  const intervalMs = options.intervalMs ?? 3000
+  const timeoutMs = options.timeoutMs ?? 2000
+  const watch = options.watch ?? ((listener) => bridge()?.onServiceChanged(listener) ?? (() => {}))
+
+  const listeners = new Set<() => void>()
+  let state: LocalServiceState = { status: 'checking' }
+  let endpoint: ServiceEndpoint | null = null
+  let wasConnected = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let running = false
+  // 每次启停加一：停了以后回来的旧检查结果不再生效。
+  let generation = 0
+  let stopWatching: (() => void) | undefined
+  let inFlight: AbortController | undefined
+
+  const publish = (next: LocalServiceState) => {
+    const before = state.status
+    state = next
+    for (const listener of listeners) listener()
+    // 日志只记状态变化，不记每次检查；token 不进日志。
+    if (before === next.status) return
+    if (next.status === 'connected') log.info('connections.service', `已连接本机服务（版本 ${next.version}）`)
+    else if (next.status === 'disconnected') log.warn('connections.service', next.message)
+  }
+
+  const fail = (message: string) => publish({ status: 'disconnected', message, wasConnected })
+
+  const tick = async () => {
+    const mine = generation
+    const controller = new AbortController()
+    inFlight = controller
+    const timeout = setTimeout(() => controller.abort(), timeoutMs)
+    try {
+      endpoint ??= await discover()
+      if (mine !== generation) return
+      if (!endpoint) {
+        if (wasConnected) fail('本机服务已退出')
+        else publish({ status: 'absent' })
+        return
+      }
+      const health = await checkHealth(endpoint, options.fetchImpl, controller.signal)
+      if (mine !== generation) return
+      if (health.ok) {
+        wasConnected = true
+        publish({ status: 'connected', version: health.version })
+      } else {
+        // 连不上：地址与 token 可能已经变了（服务重启），下一轮重新找。
+        endpoint = null
+        fail(health.message)
+      }
+    } catch (error) {
+      if (mine !== generation) return
+      endpoint = null
+      fail(error instanceof Error ? error.message : '找本机服务时出错')
+    } finally {
+      clearTimeout(timeout)
+    }
+  }
+
+  const loop = async () => {
+    const mine = generation
+    await tick()
+    if (mine === generation && running) timer = setTimeout(() => void loop(), intervalMs)
+  }
+
+  const start = () => {
+    running = true
+    generation++
+    if (!available()) {
+      state = { status: 'absent' }
+      return
+    }
+    stopWatching = watch(() => monitor.refresh())
+    void loop()
+  }
+
+  const stop = () => {
+    running = false
+    generation++
+    clearTimeout(timer)
+    inFlight?.abort()
+    stopWatching?.()
+    stopWatching = undefined
+    endpoint = null
+    wasConnected = false
+    state = { status: 'checking' }
+  }
+
+  const monitor: LocalServiceMonitor = {
+    get: () => state,
+    subscribe(listener) {
+      listeners.add(listener)
+      if (listeners.size === 1) start()
+      return () => {
+        listeners.delete(listener)
+        if (listeners.size === 0) stop()
+      }
+    },
+    refresh() {
+      if (!running) return
+      clearTimeout(timer)
+      inFlight?.abort()
+      generation++
+      endpoint = null
+      void loop()
+    },
+  }
+  return monitor
+}
+
+/** 应用里共用的那一个。 */
+export const localService = createLocalServiceMonitor()
+
+export type LocalServiceView = {
+  led: 'off' | 'on' | 'ok' | 'warn' | 'danger'
+  /** 一句话状态，也是状态灯的读屏文字。 */
+  label: string
+  detail: string
+}
+
+export function describeLocalService(state: LocalServiceState): LocalServiceView {
+  switch (state.status) {
+    case 'connected':
+      return { led: 'ok', label: '已连接本机服务', detail: `版本 ${state.version}` }
+    case 'checking':
+      return { led: 'on', label: '正在连接本机服务', detail: '正在找本机服务…' }
+    case 'absent':
+      return {
+        led: 'off',
+        label: '未连接本机服务',
+        detail: '没有找到本机服务：用桌面版打开，或开发时先起服务（pnpm dev:service）',
+      }
+    case 'disconnected':
+      return {
+        led: state.wasConnected ? 'danger' : 'warn',
+        label: state.wasConnected ? '本机服务已断开' : '连不上本机服务',
+        detail: state.message,
+      }
+  }
+}
