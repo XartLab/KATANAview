@@ -43,4 +43,22 @@ describe('下单的唯一入口', () => {
   it('场所只有 gateway.ts 引入（产品代码里）', () => {
     expect(filesWith(/from '\.\/replay-venue'|from '\.\.\/execution\/replay-venue'/)).toEqual(['execution/gateway.ts'])
   })
+
+  it('风险限额与越限状态的写入口只有一个（决策记录 0021）：存储只有 risk-guard 引入，risk-guard 只有 gateway 引入，且只有 risk-guard 建存储', () => {
+    expect(
+      filesWith(/from '\.\.\/risk\/store'|from '\.\/store'/).filter(
+        (file) => file.startsWith('execution/') || file.startsWith('risk/'),
+      ),
+    ).toEqual(['execution/risk-guard.ts'])
+    expect(filesWith(/createRiskStore\(/).filter((file) => file !== 'risk/store.ts')).toEqual([
+      'execution/risk-guard.ts',
+    ])
+    expect(filesWith(/from '\.\/risk-guard'|execution\/risk-guard'/)).toEqual(['execution/gateway.ts'])
+  })
+
+  it('控制器改限额只经 Gateway：controller.riskAction 转给 execution.risk.action，Agent 的操作表里没有写限额的调用', () => {
+    const ops = productFiles.find(({ file }) => file === 'agent/ops.ts')!.text
+    expect(ops).toMatch(/risk: \{\s*status: read\('tradeRead'/)
+    expect(ops).not.toMatch(/riskAction/)
+  })
 })

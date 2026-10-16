@@ -33,6 +33,7 @@ k.describe()
 | `ledger.status()` | 交易台账的状态：`loading`、`ready`、`unsaved`（落盘失败，改动只在本次会话里）、`unavailable`（浏览器不让存，只在本次会话里记）、`locked`（库是旧格式，只读）；另有 `exported`（当前这份数据导出过，之后一有改动就变回 `false`）。 |
 | `ledger.export()` | 整库导出：返回 `{ ok, json, version, counts }`，`json` 是带版本的备份文本（账户、品种规格、成交、委托、资金流水、批次、剧本）。台账因格式对不上锁住时也能导出（版本是库里的旧版本）。导入和重置只在界面上由人做，Agent 没有。 |
 | `ledger.read(query)` | 读交易台账：`kind` 是 `accounts`、`instruments`、`trades`、`orders`、`cashflows`、`batches`、`playbooks`、`positions`、`matches`（开平仓配对与盈亏）、`summary`（账户汇总）；可带 `account`、`instrument`、`from`、`to`（UTC 毫秒）、`pending`（只看待确认批次里的）、`limit`（默认 1000，最多 10000）。金额、价格、数量都是十进制字符串。 |
+| `risk.status()` | 风险限额（只读）：`{ storage, limits, locks, pendingChanges }`。`storage` 是 `ok` 或 `unreadable`（存储读不出来）；`locks` 是各账户现在的越限状态。设、改、删限额和确认放宽只在界面上由人做，Agent 没有。 |
 | `execution.status()` | 交易锁与待确认订单数：`{ locked, pending }`。 |
 | `execution.orders(query?)` | 订单（台账里的委托，含回放账户的挂单）：可带 `account`、`instrument`、`limit`；金额价格数量是十进制字符串。 |
 | `execution.positions(account?)` | 持仓与浮动盈亏（回放账户有最新价才有浮动盈亏）。 |

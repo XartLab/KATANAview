@@ -200,7 +200,30 @@ module.exports = {
       comment:
         'execution（Execution Gateway、全局交易锁、场所与回放撮合，决策记录 0006、0016）只依赖 ledger、connections、logging 与包；面板、工作区、Agent、外壳经它下单，它不知道他们。',
       from: { path: '^src/execution/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!execution/|ledger/|connections/|logging/)' },
+      to: { path: '^src/(?!execution/|risk/|portfolio/|ledger/|connections/|logging/)' },
+    },
+    {
+      name: 'app-risk-below-execution',
+      severity: 'error',
+      comment:
+        'risk（风险限额：限额模型、当前值、使用度、放宽的冷却，决策记录 0021）只依赖 portfolio、ledger、connections、logging 与包；Gateway 在检查与下锁时用它，它不知道 execution、面板、工作区、Agent、外壳。',
+      from: { path: '^src/risk/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!risk/|portfolio/|ledger/|connections/|logging/)' },
+    },
+    {
+      name: 'risk-store-only-via-gateway',
+      severity: 'error',
+      comment:
+        '风险限额与越限状态的存储（risk/store.ts）只有 Gateway 的风控模块（execution/risk-guard.ts）能引入：限额与锁的写入口只有一个，面板、Agent、工作区只能经 Gateway 读、经 controller.riskAction 改（决策记录 0021）。',
+      from: { path: '^src/', pathNot: '^src/risk/|^src/execution/risk-guard\\.ts$|\\.test\\.tsx?$' },
+      to: { path: '^src/risk/store\\.ts$' },
+    },
+    {
+      name: 'risk-guard-only-via-gateway',
+      severity: 'error',
+      comment: 'execution/risk-guard.ts 只有 gateway.ts 引入：别处不能直接对风控下锁、查锁。',
+      from: { path: '^src/', pathNot: '^src/execution/gateway\\.ts$|\\.test\\.tsx?$' },
+      to: { path: '^src/execution/risk-guard\\.ts$' },
     },
     {
       name: 'execution-venues-only-via-gateway',

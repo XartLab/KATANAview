@@ -377,6 +377,13 @@ export const OPS = {
       run: ({ controller, agent }, action) => controller.ledgerAction(action, 'agent', agent),
     }),
   },
+  /** 风险限额（决策记录 0021）：Agent 只读。设、改、删限额和确认放宽只在界面上由人做。 */
+  risk: {
+    status: read('tradeRead', ({ controller }) => {
+      const { limits, locks, pending } = controller.execution.risk.data()
+      return { storage: controller.execution.risk.status(), limits, locks, pendingChanges: pending.length }
+    }),
+  },
   /**
    * 交易（Execution Gateway，决策记录 0006、0016）：Agent 能读订单、持仓、交易锁的状态，能提交**待确认**的订单；
    * 下单要人接受（界面上「待确认」）才进 Gateway。Agent 不能直接下单、改单、撤单，也不能开关交易锁。
