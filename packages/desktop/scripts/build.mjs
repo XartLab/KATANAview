@@ -26,5 +26,9 @@ if (withWeb && !(await exists(join(webBuild, 'index.html')))) {
 await rm(output, { recursive: true, force: true })
 const pack = spawnSync('pnpm', ['exec', 'vp', 'pack'], { cwd: packageRoot, stdio: 'inherit' })
 if (pack.status !== 0) process.exit(pack.status ?? 1)
+const bundle = spawnSync(process.execPath, [join(packageRoot, 'scripts', 'check-service-bundle.mjs')], {
+  stdio: 'inherit',
+})
+if (bundle.status !== 0) process.exit(bundle.status ?? 1)
 if (withWeb) await cp(webBuild, join(output, 'web'), { recursive: true })
 console.log('外壳已构建：packages/desktop/dist')

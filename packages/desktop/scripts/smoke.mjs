@@ -2,10 +2,12 @@
 // 用 Playwright 的 Electron 支持起真的外壳，验证 issue #323 的验收：
 //   1. 界面显示「已连接本机服务」，来源是 katana://app，页面拿得到地址与 token；
 //   2. 外壳里的真服务也守住鉴权：没有 token 回 401，Host 不对、Origin 不对回 403；
-//   3. 再开一个实例会退出（单实例）；
-//   4. 把服务进程杀掉：界面显示「本机服务已断开」，外壳弹出提示（截全屏留证），
+//   3. 界面里的 Worker（图表的取数以后都在 Worker 里）能换票据、带 Origin katana://app 连上 WebSocket 收到 hello；
+//      票据只能用一次（#324）；
+//   4. 再开一个实例会退出（单实例）；
+//   5. 把服务进程杀掉：界面显示「本机服务已断开」，外壳弹出提示（截全屏留证），
 //      选「重启本机服务」后界面重新连上，地址与 token 都是新的；
-//   5. 正常退出时服务一起走；外壳被强杀时服务也不留下。
+//   6. 正常退出时服务一起走；外壳被强杀时服务也不留下。
 // 用法：node scripts/smoke.mjs [可执行文件]   默认 release/linux-unpacked/katana-console；
 //       node scripts/smoke.mjs --unpackaged   用 node_modules 里的 electron 跑 dist/main.cjs
 // 截图写到 --out <目录>（默认仓库根的 .scratchpad/desktop-smoke）。以 root 跑时自动加 --no-sandbox（容器里验证用）。
@@ -135,6 +137,41 @@ const screenshotScreen = (name) => {
   check((await get(endpoint.url, { ...good, authorization: undefined })) === 401, '没有 token 回 401')
   check((await get(endpoint.url, { ...good, host: 'localhost' })) === 403, 'Host 不对回 403')
   check((await get(endpoint.url, { ...good, origin: 'http://evil.example' })) === 403, 'Origin 不对回 403')
+
+  // Worker 里换票据、连 WebSocket：Worker 的来源是创建它的页面（katana://app），服务按 Origin 校验，连得上就说明 Worker 的 Origin 对。
+  const worker = await page.evaluate(
+    ({ url, token }) =>
+      new Promise((done) => {
+        const source = `
+          const wait = (ws) => new Promise((resolve) => {
+            ws.onmessage = (event) => resolve({ opened: true, frame: JSON.parse(event.data), protocol: ws.protocol })
+            ws.onclose = () => resolve({ opened: false })
+          })
+          self.onmessage = async ({ data: { url, token } }) => {
+            const reply = await fetch(url + '/ticket', { method: 'POST', headers: { authorization: 'Bearer ' + token } })
+            const { ticket } = await reply.json()
+            const connect = () => new WebSocket(url.replace('http', 'ws') + '/ws', ['katana.v1', 'ticket.' + ticket])
+            const first = connect()
+            const connected = await wait(first)
+            first.close(1000)
+            const reused = await wait(connect())
+            self.postMessage({ origin: self.origin, connected, reusedOpened: reused.opened })
+          }`
+        const instance = new Worker(URL.createObjectURL(new Blob([source])))
+        instance.onmessage = (event) => done(event.data)
+        instance.onerror = (event) => done({ error: String(event.message) })
+        instance.postMessage({ url, token })
+      }),
+    { url: endpoint.url, token: endpoint.token },
+  )
+  check(worker.origin === 'katana://app', `Worker 的来源是 katana://app（${worker.origin ?? worker.error}）`)
+  check(
+    worker.connected?.opened === true &&
+      worker.connected.frame?.type === 'hello' &&
+      worker.connected.protocol === 'katana.v1',
+    'Worker 换到票据、连上 WebSocket（Origin katana://app），收到 hello，子协议是 katana.v1',
+  )
+  check(worker.reusedOpened === false, '同一张票据第二次用被拒（一次性）')
 
   const second = spawn(executable, launchArguments(userData), { env: environment, stdio: 'ignore' })
   const secondExited = await new Promise((done) => {
