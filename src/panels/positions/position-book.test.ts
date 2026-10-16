@@ -9,6 +9,7 @@ import {
   formatAvgPrice,
   formatMoneyAmount,
   formatPrice,
+  moneyPlaces,
   readAccounts,
   readLiveOrders,
   readPositions,
@@ -616,9 +617,13 @@ describe('位数：价格照品种精度，金额照计价币种，均价多留�
     expect(formatPrice('100.12345678', null)).toBe('100.12345678')
   })
 
-  it('币种：USDT / CNY 2 位，JPY 0 位，别的币最多 8 位；手续费不取整', () => {
+  it('币种：法币取 ISO 4217 的小数位（Intl），稳定币 2 位，别的币最多 8 位；手续费不取整', () => {
     expect(formatMoneyAmount('1234.567', 'USDT')).toBe('1,234.57')
     expect(formatMoneyAmount('1234.567', 'JPY')).toBe('1,235')
+    expect(formatMoneyAmount('1234.5678', 'BHD')).toBe('1,234.568')
+    expect(formatMoneyAmount('1234.567', 'usdc')).toBe('1,234.57')
+    expect(moneyPlaces('EUR')).toBe(2)
+    expect(moneyPlaces('BTC')).toBeNull()
     expect(formatMoneyAmount('0.123456789', 'BTC')).toBe('0.12345679')
     expect(moneyText([{ currency: 'USDT', amount: '0.0012' }], false)).toBe('0.00')
     expect(moneyText([{ currency: 'USDT', amount: '0.0012' }], false, true)).toBe('0.0012')

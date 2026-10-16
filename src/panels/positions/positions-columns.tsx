@@ -24,7 +24,7 @@ export const positionColumnSpecs: ColumnSpec[] = [
   { id: 'last', label: '现价', width: 110, align: 'right' },
   { id: 'openPnl', label: '浮盈', width: 190, align: 'right' },
   { id: 'mv', label: '市值', width: 170, align: 'right' },
-  { id: 'weight', label: '权重', width: 110 },
+  { id: 'weight', label: '权重', width: 150 },
   { id: 'closedPnl', label: '已平盈亏', width: 120, align: 'right', visible: false },
   { id: 'fees', label: '手续费', width: 100, align: 'right', visible: false },
   { id: 'sltp', label: 'SL/TP', width: 80 },

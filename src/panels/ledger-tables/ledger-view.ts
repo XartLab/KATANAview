@@ -51,14 +51,22 @@ export function formatAvgPrice(value: string, places: number | null): string {
   return exact.toFixed(Math.max(places, exact.decimalPlaces() ?? 0))
 }
 
-/** 金额的小数位：法币与稳定币 2 位，日元、韩元 0 位；别的币（BTC 等）不定，按 formatAmount 写（最多 8 位）。 */
-const MONEY_PLACES: Readonly<Record<string, number>> = Object.fromEntries([
-  ...['USDT', 'USDC', 'USD', 'BUSD', 'FDUSD', 'DAI', 'EUR', 'GBP', 'CNY', 'CNH', 'HKD', 'AUD', 'CAD', 'SGD'].map(
-    (code) => [code, 2] as const,
-  ),
-  ...['JPY', 'KRW'].map((code) => [code, 0] as const),
-])
-export const moneyPlaces = (currency: string): number | null => MONEY_PLACES[currency.toUpperCase()] ?? null
+/** ISO 4217 的币种（Intl 认得的）；不支持 supportedValuesOf 的环境里是空集，那时只剩下面的稳定币。 */
+const ISO_CURRENCIES: ReadonlySet<string> = new Set(
+  typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('currency') : [],
+)
+/** ISO 不认、按美元那样写 2 位的：稳定币与离岸人民币。 */
+const TWO_PLACE_COINS: ReadonlySet<string> = new Set(['USDT', 'USDC', 'BUSD', 'FDUSD', 'TUSD', 'DAI', 'CNH'])
+
+/** 金额的小数位：法币取 ISO 4217 的最小单位（Intl 的币种小数位：USD 2、JPY 0、BHD 3），稳定币 2 位；别的币（BTC 等）不定，是 null，按 formatAmount 写（最多 8 位）。 */
+export function moneyPlaces(currency: string): number | null {
+  const code = currency.toUpperCase()
+  if (ISO_CURRENCIES.has(code))
+    return (
+      new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions().maximumFractionDigits ?? 2
+    )
+  return TWO_PLACE_COINS.has(code) ? 2 : null
+}
 
 /** 金额按计价币种的精度写，加千分位。 */
 export function formatMoneyAmount(value: string, currency: string): string {
