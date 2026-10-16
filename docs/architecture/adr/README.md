@@ -37,3 +37,4 @@
 | [0018](./0018-agent-permissions-and-single-gate.md) | Agent 按资源和工作区设权限，所有调用经唯一的 guard | 已采纳 |
 | [0019](./0019-market-rules-follow-the-instrument.md) | 市场规则跟着品种走，工作区的市场只管做什么事 | 已采纳 |
 | [0020](./0020-desktop-shell-and-local-service.md) | 开源下载版：Electron 外壳 + 自己的本机服务 | 已采纳 |
+| [0021](./0021-risk-limits-in-the-gateway.md) | 风险限额在网关前的 risk 层；越限由 Gateway 下锁；放宽有冷却期 | 已采纳 |

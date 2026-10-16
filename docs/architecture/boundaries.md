@@ -13,7 +13,9 @@
 | `app-connections-standalone` | `connections/` 只依赖市场包与图表包的接口，和最底层的 `logging/`。 |
 | `app-ledger-below-analysis` | `ledger/`（交易台账：记录格式、存储、配对盈亏、CSV，决策记录 0014）只依赖 `connections/`、最底层的 `logging/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。 |
 | `app-portfolio-above-ledger` | `portfolio/`（持仓聚合：叶行、浮动盈亏、金额合计；仓位簿面板、再平衡台、风险引擎共用，#338）只依赖 `ledger/`、`connections/`、最底层的 `logging/` 与包；不知道 `execution`、`ui`、`analysis`、面板、工作区、Agent、外壳。 |
-| `app-execution-below-analysis` | `execution/`（Execution Gateway、交易锁、回放撮合，决策记录 0016）只依赖 `ledger/`、`connections/`、最底层的 `logging/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。 |
+| `app-risk-below-execution` | `risk/`（风险限额：限额模型、当前值、使用度、放宽的冷却，决策记录 0021）只依赖 `portfolio/`、`ledger/`、`connections/`、最底层的 `logging/` 与包；不知道 `execution`、面板、工作区、Agent、外壳。 |
+| `risk-store-only-via-gateway` / `risk-guard-only-via-gateway` | 限额与越限状态的存储（`risk/store.ts`）只有 `execution/risk-guard.ts` 引入，`risk-guard.ts` 只有 `gateway.ts` 引入：写入口只有一个，面板、Agent、工作区经 Gateway 读、经 `controller.riskAction` 改。 |
+| `app-execution-below-analysis` | `execution/`（Execution Gateway、交易锁、回放撮合，决策记录 0016）只依赖 `risk/`、`portfolio/`、`ledger/`、`connections/`、最底层的 `logging/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。 |
 | `execution-venues-only-via-gateway` | 执行场所（`execution/replay-venue.ts`）只有 `execution/gateway.ts` 引入；别处要下单只能走 Gateway。 |
 | `no-test-data-in-product` | 台账的样本成交 `src/ledger/test-data.ts`、假回放端口 `src/execution/test-port.ts` 与测试用的 Agent 连接 `src/agent/test-agent.ts` 只给测试引入；产品代码不许引。 |
 | `app-analysis-below-panels` | `analysis/`（分析组件的目录、平台函数与渲染）只依赖 `ui/`、`styles/`、`connections/` 与包；不知道面板、工作区、Agent、外壳。 |
