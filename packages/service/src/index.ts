@@ -9,5 +9,6 @@ export {
   parseServiceMessage,
   type HealthResponse,
   type HostMessage,
+  type InitMessage,
   type ServiceMessage,
 } from './protocol.ts'
