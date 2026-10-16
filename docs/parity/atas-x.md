@@ -13,7 +13,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
-| 1. Modules / widgets（模块与小组件） | 42 | 7 | 12 | 14 | 9 | 0 |
+| 1. Modules / widgets（模块与小组件） | 42 | 7 | 13 | 14 | 8 | 0 |
 | 2. Chart（图表） | 122 | 60 | 36 | 22 | 4 | 0 |
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **170** | **177** | **438** | **196** | **1** |
+| **合计** | **982** | **170** | **178** | **438** | **195** | **1** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -54,7 +54,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 19 | RSS Reader | RSS 阅读器（Update / Settings / Add 频道） | 没有 | 目录里没有 | [#160] | [KB-rss] |
 | 20 | Traders Talk | 德语直播解盘（TradersTalk.LIVE 第三方节目表） | 没有 | 建议不做：德语第三方节目表，只属于 ATAS 生态 | [#171] | [KB-traderstalk] |
 | 21 | Trading Journal (Trading statistics) | 交易日志/统计（8.0.12 重建；第 8 节） | 部分 | 交易日志面板（journal，目录「表格」组）：统计、日志、剧本、委托、成交五页，数据来自本机台账；没有券商实时账户，实时统计等后端 | [#172] | [KB-journal]; [KB-stats] |
-| 22 | Risk Management | 风控模块（8.0.15；按账户限额（第 7 节）） | 等后端 | 有入口：目录「风险管理」未实装卡；要账户与下单 | [#172] | [KB-risk]; [CL-15] |
+| 22 | Risk Management | 风控模块（8.0.15；按账户限额（第 7 节）） | 部分 | 目录「表格 › 风险管理」（亏损限额面板）：按账户设日亏、日盈上限、连亏、笔数、敞口、集中度，使用度条，触发历史，放宽有 24 小时冷却；回放账户由执行网关拦下，手工 / 导入账户只显示；没有风险看板（RiskBoard） | [#338] | [KB-risk]; [CL-15] |
 | 23 | Accounts | 账户表（7.0.10/8.0.12 重设计；Privacy mode） | 部分 | 目录「表格 › 账户」：状态灯、账户、币种、余额、已平盈亏、浮动盈亏（有行情才算）、手续费，隐私模式，点表头排序，右键复制 / 导出 CSV / 重置列；可用、购买力、占用保证金、杠杆台账算不出，手工和导入账户写「—」；没有券商账户 | [#172] | [CL-7010]; [CL-12] |
 | 24 | Positions | 持仓表（主窗口平仓；合并 Direction/Type 等字段） | 部分 | 目录「表格 › 仓位」（仓位簿，五种视角：品种 / 账户 / 策略 / 资产类别 / 品种×账户）：持仓 / 可卖、在途、均价、现价、浮盈、市值、权重，已平盈亏、手续费默认收起，点一行联动的图换品种；SL/TP、设置 SL/TP、平仓是置灰的入口（不下单） | [#172] | [KB-tradingmain]; [CL-7010] |
 | 25 | Orders | 委托表（主窗口改撤 Limit/Stop；可排序状态） | 部分 | 目录「表格 › 订单」：状态、账户、品种、方向、时间、限价 / 触发价、数量、备注，终态灰显；委托只有 Agent 补录与导入的终态记录，没有挂单，撤单置灰 | [#172] | [KB-tradingmain]; [CL-12] |
@@ -881,13 +881,13 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 61 | Trading Activity: selective cancel/close or close all | 交易活动批量操作（8.0.12） | 等后端 | 目录里没有；批量撤单与平仓要下单通道 | [#172] | [CL-12] |
 | 62 | Risk Management: columns (Account / Status / Response / Daily P&L / Trades / Cons. Losses / Reset In) | 风控主表 | 等后端 | 目录「风险管理」是未实装卡 | [#172] | [KB-risk] |
 | 63 | Risk Management: statuses (Active / Blocked / Target / No RMS) | 风控状态 | 等后端 | 要账户 | [#172] | [KB-risk] |
-| 64 | Risk Management: Loss Limit | 日亏损上限 | 部分 | Gateway 已按账户拦（只回放账户经网关；口径含手续费，隔夜浮动不计）；设置面板还没做 | [#338] | [KB-risk] |
-| 65 | Risk Management: Profit Target | 日盈利目标 | 部分 | 日盈上限：越限同样锁（ATAS 叫目标）；设置面板还没做 | [#338] | [KB-risk] |
+| 64 | Risk Management: Loss Limit | 日亏损上限 | 部分 | Gateway 已按账户拦（只回放账户经网关；口径含手续费，隔夜浮动不计）；目录「表格 › 风险管理」里设 | [#338] | [KB-risk] |
+| 65 | Risk Management: Profit Target | 日盈利目标 | 部分 | 日盈上限：越限同样锁（ATAS 叫目标）；目录「表格 › 风险管理」里设 | [#338] | [KB-risk] |
 | 66 | Risk Management: Include commissions | 计入佣金 | 有 | 日亏一律按净值（含手续费），不提供开关 | — | [KB-risk] |
-| 67 | Risk Management: Max Trades per Day | 日最大笔数 | 部分 | Gateway 已按「开仓成交的委托数」拦；设置面板还没做 | [#338] | [KB-risk] |
-| 68 | Risk Management: Consecutive Losses Limit + Loss Threshold | 连亏上限 | 部分 | Gateway 已拦；一次平仓算一笔，亏损达阈值才算一次亏；设置面板还没做 | [#338] | [KB-risk] |
+| 67 | Risk Management: Max Trades per Day | 日最大笔数 | 部分 | Gateway 已按「开仓成交的委托数」拦；目录「表格 › 风险管理」里设 | [#338] | [KB-risk] |
+| 68 | Risk Management: Consecutive Losses Limit + Loss Threshold | 连亏上限 | 部分 | Gateway 已拦；一次平仓算一笔，亏损达阈值才算一次亏；目录「表格 › 风险管理」里设 | [#338] | [KB-risk] |
 | 69 | Risk Management: Reset Time (CT) | 日重置时间 | 没有 | 日界线固定为时钟 0 点，不可设（决策记录 0021） | [#338] | [KB-risk] |
-| 70 | Risk Management: Response Notification Only / Reduce Only | 触限动作（Reduce Only 禁开/加仓） | 部分 | 只许减仓与锁定（锁定也放行平仓与撤单）已接入 Gateway；仅通知也有；设置面板还没做 | [#338] | [KB-risk] |
+| 70 | Risk Management: Response Notification Only / Reduce Only | 触限动作（Reduce Only 禁开/加仓） | 部分 | 只许减仓与锁定（锁定也放行平仓与撤单）已接入 Gateway；仅通知也有；目录「表格 › 风险管理」里设 | [#338] | [KB-risk] |
 | 71 | Risk Management: Settings change modes (AnyTime / Passphrase When Blocked / Disabled When Blocked) | 改设置锁（纪律口令） | 不做 | 不做口令；放宽限额有 24 小时冷却加二次确认，收紧立即生效（决策记录 0021） | [#338] | [KB-risk] |
 | 72 | Risk Management: Immediate Block / Protection Mode warnings | 风控警告 | 等后端 | 要账户 | [#172] | [KB-risk] |
 | 73 | Risk Management: View Event Log | 风控事件日志 | 等后端 | 要账户 | [#172] | [KB-risk] |

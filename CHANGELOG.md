@@ -13,6 +13,20 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Set risk limits per account and have the order gateway enforce them.** The new Risk Management panel (Tables
+  group) lists each account's limits: daily loss, daily profit cap, consecutive losses, maximum opening orders per
+  day, total exposure and top-1 concentration, each with a usage bar, the current value (marked as an estimate) and
+  what happens when it is hit. Every change goes through a confirmation page first, which also warns you when a new
+  limit would be breached the moment it takes effect. Hitting a loss, profit or consecutive-loss limit locks the
+  account until midnight (reduce-only or fully locked, your choice) and cancels resting orders that would add to a
+  position; closing and cancelling always still work, and nothing is flattened for you. An order that would break an
+  exposure or count limit is rejected with the reason. Making a limit looser (raising it, weakening its action or
+  deleting it) waits 24 hours and needs a second confirmation, and the old limit keeps applying meanwhile; tightening
+  or adding one takes effect at once. Daily loss counts today's realised result after fees plus the floating result
+  of positions opened today, and the panel says that overnight positions are not included. Replay accounts are
+  enforced; manual and imported accounts do not place orders through the gateway, so they are marked "仅提示 · 不经网关"
+  and only show their usage. Agents can read the status but cannot change limits. The risk board and alert sounds
+  come in following updates.
 - **The 仓位 table is now a position book with five views.** Switch between Instrument, Account, Strategy, Asset class
   and Instrument × Account; the columns stay the same (code and name, held / sellable, in-flight, average price, last,
   unrealised P&L, market value, weight) and group rows sum the rows below them. In-flight is the net quantity of orders
