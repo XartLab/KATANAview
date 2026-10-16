@@ -9,7 +9,7 @@
 | `pnpm dev:service` | 独立起本机服务（Node 直接跑，不用 Electron）。开发服务器里的界面经交接文件找到它。 |
 | `pnpm desktop:setup` | 下载 Electron 二进制（约 100 MB）。装依赖时**不**下载（`pnpm-workspace.yaml` 里 electron 的安装脚本是关的），要跑或打包外壳才需要，只做一次。 |
 | `pnpm desktop:dev` | 窗口载入开发服务器（先在另一个终端跑 `pnpm dev`；不在 `http://localhost:5173` 时设 `KATANA_DESKTOP_DEV_URL`，只认回环地址的 http），服务仍由外壳拉起。 |
-| `pnpm desktop:build` | 界面构建（`pnpm build`）后，把主进程、预加载脚本、服务进程三个入口打进 `packages/desktop/dist`，界面拷到 `dist/web`。 |
+| `pnpm desktop:build` | 界面构建（`pnpm build`）后，把主进程、预加载脚本、服务进程三个入口打进 `packages/desktop/dist`，界面拷到 `dist/web`；打包后检查 `service.cjs` 里没有模拟市场与测试车道的标记（`scripts/check-service-bundle.mjs`）。 |
 | `pnpm desktop:pack` | 在 `desktop:build` 之上用 electron-builder 出未压缩的包（`packages/desktop/release/<平台>-unpacked`），能直接运行。 |
 | `pnpm desktop:dist` | 出安装包：Linux AppImage、Windows NSIS、macOS dmg（在对应的系统上跑）。 |
 | `pnpm desktop:smoke` | 用 Playwright 起真的外壳做冒烟验证，见下。 |
@@ -44,7 +44,7 @@ pnpm desktop:pack
 xvfb-run -a pnpm desktop:smoke        # 没有显示器的机器用 xvfb；有桌面直接 pnpm desktop:smoke
 ```
 
-`scripts/smoke.mjs` 验证：界面显示「已连接本机服务」、来源是 `katana://app`；外壳里的真服务没有 token 回 401、Host 不对与 Origin 不对回 403；再开一个实例会退出；
+`scripts/smoke.mjs` 验证：界面显示「已连接本机服务」、来源是 `katana://app`；外壳里的真服务没有 token 回 401、Host 不对与 Origin 不对回 403；界面里的 Worker 换票据、带 Origin `katana://app` 连上 WebSocket 收到 `hello`，同一张票据第二次用被拒（#324）；再开一个实例会退出；
 杀掉服务进程后界面显示「本机服务已断开」、外壳弹出重启提示（有 ImageMagick 的 `import` 时截全屏）；选「重启本机服务」后界面重新连上、端口与 token 都是新的；
 正常退出时服务一起走，外壳被强杀时服务也不留下。截图写在 `.scratchpad/desktop-smoke/`。它不进 CI（要 Electron 二进制和显示）。
 不打包也能跑：`pnpm --filter @katanaview/desktop build:main && pnpm --filter @katanaview/desktop smoke --unpackaged`（要先有 `dist/web` 才看得到界面，没有就先 `pnpm desktop:build`）。

@@ -43,7 +43,7 @@
   - WebSocket 鉴权：用 Bearer 走 HTTP 换**一次性票据**（10 秒、一次、绑来源），再经 `Sec-WebSocket-Protocol: katana.v1, ticket.<票据>` 出示；票据不进 URL，升级时仍过 Host、Origin 两关。
   - 服务按「数据源 × 数据集」声明**能力**（缺什么写原因），前端只在能力 `ok` 时给 `Datafeed` 对应方法。
   - 断线重连的订阅带 `since` 续传；回放的时钟参数（`rev` 单调）由前端同步给服务，两边共用一个 `replayTime`。
-  - 类型、校验与版本号在市场包的 `wire/`（不碰 Node 与 DOM，前端、服务共用），实现分五个 PR，PR1（协议与进程内一致性）已落地，WebSocket 服务端与鉴权在 PR2。
+  - 类型、校验与版本号在市场包的 `wire/`（不碰 Node 与 DOM，前端、服务共用），实现分五个 PR，PR1（协议与进程内一致性）、PR2（服务端 WebSocket、一次性票据鉴权、背压与限流、测试车道）已落地，前端的链路在 PR3。
   已定的（#323）：健康检查 `GET /health`（协议版本 1）；每个请求先过 Host（`127.0.0.1:<端口>`）、Origin（清单全等，没有 Origin 也拒）、
   `Authorization: Bearer <token>` 三关，预检只过前两关；token 不进查询串。
 - 数据源路由（哪些源、怎么配 Key）、下单的接口：各自的票里定。
