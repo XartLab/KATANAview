@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { FIXED_TIME, openPanel } from './support'
+import { FIXED_TIME, openPanel, setTime } from './support'
 
 // 风险管理（亏损限额，#338）：真页面里在面板设日亏限额并确认 → 在回放账户上亏过限额 → 再下开仓单被拒并写清原因 → 放宽进待生效（旧限额照样管用）→ 收紧立即生效。
 // 亏损靠高佣金做出来：佣金 1%，0.01 张的往返手续费约 12 USDT，行情的涨跌在几美元的量级，所以日亏限额 5 USDT 必然越限。
@@ -37,10 +37,10 @@ async function roundTrip(page: Page, account: string) {
       ),
     [account, QTY],
   )
-  await page.clock.setFixedTime(FIXED_TIME + 24_000)
+  await setTime(page, FIXED_TIME + 24_000)
   await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe(QTY)
   await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim', 'ui'), account)
-  await page.clock.setFixedTime(FIXED_TIME + 30_000)
+  await setTime(page, FIXED_TIME + 30_000)
   await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe('0')
 }
 
