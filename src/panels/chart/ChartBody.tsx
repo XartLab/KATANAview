@@ -907,6 +907,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   idle="选择一个期货合约、加密货币对或股票以激活"
                   hint="也可以在图上直接打字搜索品种。"
                   offline="图表不显示任何价格"
+                  quickConnect
                 />
               ) : status?.state === 'error' ? (
                 <PanelState

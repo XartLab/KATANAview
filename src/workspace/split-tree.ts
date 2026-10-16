@@ -31,6 +31,17 @@ const TEMPLATE_COUNT: Record<ConsoleLayoutTemplate, number> = {
   T: 3,
 }
 
+/**
+ * 首屏默认工作区的分割：图表占左上大块，右侧一列（自选在上、盘口在下），整排下面一条通栏放交易表。
+ * 版面结构照 TradingView 的默认版面（图表居中、右侧面板列、底部交易面板），OpenMarket 的默认是单图表所以只参考它的面板停靠。
+ * 比例（图表约占宽 78%、占高 70%，右列等分）是我们按 1600×900 窗口摊出来的，不是从 TradingView 量的；待用户验收后调。
+ * ids 依次是：图表、右上、右下、底部。
+ */
+export function createDefaultTree(ids: readonly [string, string, string, string]): SplitNode {
+  const [chart, side, depth, bottom] = ids.map(pane) as [SplitNode, SplitNode, SplitNode, SplitNode]
+  return split('column', split('row', chart, split('column', side, depth, 0.5), 0.78), bottom, 0.7)
+}
+
 /** Reflow existing identities only when every leaf has a matching pane. */
 export function createTemplateTree(template: ConsoleLayoutTemplate, ids: readonly string[]): SplitNode | null {
   if (ids.length !== TEMPLATE_COUNT[template] || new Set(ids).size !== ids.length) return null

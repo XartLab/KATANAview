@@ -91,7 +91,7 @@ import '../../src/styles/chat.css'
 // 行情回放跟应用一样是这个线程里的模块状态（connections/replay.ts）；画家也跑在页面里，不用另外发给 Worker。
 // 自选列表、价格告警从 window.harnessWatchlists、window.harnessAlerts 读（openPanel 在页面加载前放上去），不给用默认的；
 // 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）从 window.harnessWorkspaces 读，不给就是空的。
-// search=on：面板请求打开品种搜索（ctx.openDialog）时真的挂出品种搜索对话框（收藏跟应用一样走 applySymbolFavoriteAction，只在页面里，不存），
+// linked=off：服务连着、数据源一个都没连；search=on：面板请求打开品种搜索（ctx.openDialog）时真的挂出品种搜索对话框（收藏跟应用一样走 applySymbolFavoriteAction，只在页面里，不存），
 // 选品种照应用一样换面板的品种；不开时只把请求记下来。
 // settingsDialog=on：面板请求打开设置（ctx.openSettings）时真的挂出设置对话框（跟应用里同一个组件），不开时什么也不做。
 // 主体照应用一样包在错误边界里；window.harnessCrash 为真时主体渲染时抛错（测错误边界）。
@@ -110,7 +110,8 @@ const settings = {
 const columns = JSON.parse(params.get('columns') ?? '[]') as ColumnState[]
 const layers = JSON.parse(params.get('layers') ?? '[]') as Layer[]
 const connected = params.get('connect') !== 'off'
-const connections = connected ? ['service:sim'] : []
+// linked=off：服务连着（有车道、报数据源），但一个数据源都没连（首屏的样子，测「一键连接」）。
+const connections = connected && params.get('linked') !== 'off' ? ['service:sim'] : []
 const group = (params.get('group') ?? null) as LinkGroup | null
 const showToolbar = params.get('toolbar') === 'on'
 const showSearch = params.get('search') === 'on'
@@ -180,7 +181,8 @@ const serviceFeeds = serviceMonitor && startServiceFeeds(serviceMonitor)
 // 所以服务的数据源清单一到就把目录拉好。
 if (connected)
   serviceSources.subscribe(() => {
-    if (serviceSources.list().length > 0) loadDirectory(connections)
+    // 目录按「连着 service:sim」拉：linked=off 时面板没连，但测试台的就绪判断与回放账户的合约规格都要目录。
+    if (serviceSources.list().length > 0) loadDirectory(['service:sim'])
   })
 const paintWorker =
   params.get('paint') === 'worker'
@@ -336,6 +338,12 @@ const host: PanelHost = {
   },
   toggleIndicatorFavorite: () => {},
   setOneTap: (on) => setPrefs({ oneTap: on }),
+  // 连接照应用一样改偏好里的连接（只在页面里，不存）。
+  setConnection: (id, on) => {
+    const { connections } = store.state.prefs
+    if (connections.includes(id) !== on)
+      setPrefs({ connections: on ? [...connections, id] : connections.filter((item) => item !== id) })
+  },
   // 周期面板的偏好照应用一样改（折叠的节、自定义的周期），只在页面里，不存。
   toggleTimeframeFold: (section) => {
     const { timeframeFolds } = store.state.prefs

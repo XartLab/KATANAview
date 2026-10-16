@@ -50,6 +50,13 @@ Nothing has been released yet. This entry describes what the application does to
   "n 项阈值内". In weights mode you can also drag a row's hollow target bar: it snaps to 0.5%, the other rows scale
   proportionally to keep the total, and a row you lock stays put. Target portfolios are plans you type yourself and are kept on this device. The desk has no execute
   button, and fees, price limits and sellable quantity are marked as not connected rather than guessed.
+- **The first screen is a working layout instead of two empty panes.** A new user now opens to a chart with the
+  watchlist and market depth in a column on the right and the 仓位 and 订单 tables in a strip below. All five panels
+  are in link group A, so picking a symbol in the watchlist opens it in the chart and the depth, and clicking a row in
+  仓位 opens that symbol in the chart. While no data source is connected the chart says so and offers a one-click
+  "连接模拟行情" button (whichever source the local service offers first when there is no simulated market); one click
+  connects it and opens its first symbol. Nothing is drawn until then. New tabs still start empty, and your saved
+  workspaces are untouched.
 - **The 仓位 table is now a position book with five views.** Switch between Instrument, Account, Strategy, Asset class
   and Instrument × Account; the columns stay the same (code and name, held / sellable, in-flight, average price, last,
   unrealised P&L, market value, weight) and group rows sum the rows below them. In-flight is the net quantity of orders
@@ -669,6 +676,9 @@ Nothing has been released yet. This entry describes what the application does to
   the replay panel, the book and the close confirmation. They now all agree. When the accounts in a group are priced
   differently, the group row leaves its price blank instead of showing one of them.
 - **The "estimate" badge is grey.** Orange is kept for things that need attention, such as positions missing a price.
+- **"小部件" is now called "面板" everywhere.** The New menu, the empty-pane prompt ("选择一个面板") and the pane
+  context menu ("替换面板") all use the same word. Panel tabs for the account tables (仓位, 订单 and the like) no longer
+  repeat the linked symbol, since their data is not per symbol.
 - **Breaking: `window.katana` now starts with `connect`.** The page has only `version` and
   `connect({ kind, name, session? })`; connect first and call everything on the handle it returns
   (`const k = window.katana.connect({ kind: 'script', name: 'my-bot' })`, then `k.describe()`). There are no

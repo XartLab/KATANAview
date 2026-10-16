@@ -17,8 +17,12 @@ import { tabKeyAction } from './pane-tabs'
 // Tab 条照 WAI-ARIA APG 的 Tabs 模式：tablist 里只有 tab，焦点只停在当前标签上（其余 tabindex -1），箭头切换、Delete 关闭；
 // 面板内容是对应的 tabpanel。鼠标点标签切换与拖动标签在 WorkspaceCanvas 里处理。
 
+/** 账户级的表：数据不按品种分，联动组给它的品种只是「点一行在图上打开」用的，标签上不写。 */
+const ACCOUNT_TABLES: readonly PanelKind[] = ['accounts', 'positions', 'orders', 'trades', 'journal']
+
 export function widgetLabel(widget: PanelInstance): string {
-  return widget.title ?? `${panelName(widget.kind)}${widget.symbol ? ` ${widget.symbol}` : ''}`
+  const symbol = widget.symbol && !ACCOUNT_TABLES.includes(widget.kind) ? ` ${widget.symbol}` : ''
+  return widget.title ?? `${panelName(widget.kind)}${symbol}`
 }
 
 export type PaneFrameActions = {

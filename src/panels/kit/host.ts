@@ -63,6 +63,8 @@ export type PanelHost = {
   toggleIndicatorFavorite: (ref: string) => void
   /** 开关一键交易（全局唯一，只有界面能改，Agent 改不了）。 */
   setOneTap: (on: boolean) => void
+  /** 连上 / 断开一个数据源（连接窗的开关，也是图表空态「一键连接」的入口）。 */
+  setConnection: (id: string, on: boolean) => void
   /** 折叠 / 展开周期面板的一节（记在个人偏好里）。 */
   toggleTimeframeFold: (section: string) => void
   /** 加 / 删一个自定义的非时间柱周期（周期的存法）；已有的不重复加。 */

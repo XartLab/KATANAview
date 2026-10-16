@@ -1,5 +1,7 @@
 import { useSelector } from '@tanstack/react-store'
-import { loadDirectory } from '../../connections/data-sources'
+import { loadDirectory, useServiceSources } from '../../connections/data-sources'
+import { firstSymbol, quickConnectSource } from '../../connections/quick-connect'
+import type { DataSource } from '../../connections/source-types'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
@@ -15,6 +17,7 @@ export function SymbolState({
   idle,
   hint,
   offline,
+  quickConnect,
 }: {
   ctx: PanelContext
   resolved: Exclude<ResolvedSymbol, { state: 'ready' }>
@@ -24,12 +27,44 @@ export function SymbolState({
   hint?: string
   /** 没连接时这个面板不显示什么，例：「逐笔成交带不显示任何成交」。 */
   offline: string
+  /** 没选品种、也没有任何数据源连着时，空态里放「连接 XX」的一键按钮（只有图表要，别的面板还是先去连接窗）。 */
+  quickConnect?: boolean
 }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const sources = useServiceSources()
+  const quick = quickConnect && resolved.state === 'idle' ? quickConnectSource(sources, connections) : null
+  const connect = (source: DataSource) => {
+    host.setConnection(source.id, true)
+    // 连上就把图表（连同它的联动组）带到这个数据源的第一个品种，一次点击就有图；这段时间里用户自己选了品种就不覆盖。
+    void firstSymbol(source).then((symbol) => {
+      const current = host.store
+        .get()
+        .workspace.workspaces.flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
+        .find((widget) => widget.id === ctx.instance.id)
+      if (symbol && (current?.symbol ?? null) === null) ctx.dispatch({ type: 'symbol', symbol })
+    })
+  }
   const choose = <Button onClick={() => ctx.openDialog({ type: 'instruments' })}>选择品种</Button>
   switch (resolved.state) {
     case 'idle':
+      if (quick)
+        return (
+          <PanelState
+            tag="未连接"
+            title="连接行情，开始看图"
+            actions={
+              <>
+                <Button variant="primary" onClick={() => connect(quick)}>
+                  连接{quick.name.replace(/（[^）]*）$/, '')}
+                </Button>
+                <Button onClick={() => ctx.openDialog({ type: 'connections' })}>全部连接…</Button>
+              </>
+            }
+          >
+            <p>先连上一个数据源，再选品种；连接后图表会直接打开它的第一个品种。</p>
+          </PanelState>
+        )
       return (
         <PanelState tag="未激活" title={idle} actions={choose}>
           {hint && <p>{hint}</p>}
