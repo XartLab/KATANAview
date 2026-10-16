@@ -59,6 +59,21 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
     expect(sent).toEqual([])
   })
 
+  it('init 来了第二次：不再起第二个服务，报告并以 1 退出', async () => {
+    const { port, sent, emit } = fakePort()
+    const exits: number[] = []
+    const reports: string[] = []
+    runChild(port, { exit: (code) => void exits.push(code), report: (message) => void reports.push(message) })
+    const init = { type: 'init', token: generateToken(), allowedOrigins: ['katana://app'], version: '1' }
+    emit(init)
+    await until(() => sent.length === 1)
+    emit(init)
+    await until(() => exits.length === 1)
+    expect(exits).toEqual([1])
+    expect(reports).toEqual(['重复收到 init'])
+    expect(sent).toHaveLength(1)
+  })
+
   it('还没 init 就收到 shutdown：直接以 0 退出', async () => {
     const { port, emit } = fakePort()
     const exits: number[] = []
