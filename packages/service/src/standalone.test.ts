@@ -1,0 +1,119 @@
+// 起真的服务进程（node 直接跑 standalone.ts，不是进程内），从外面打请求：这是「没有 token、Host 不对、Origin 不对的请求被拒」
+// 的进程级测试（issue #323 的验收）。CI 里跑，不依赖 Electron。
+
+import { spawn, type ChildProcess } from 'node:child_process'
+import { mkdtemp, rm, stat } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { readHandoff, type Handoff } from './handoff.ts'
+import { goodHeaders, send } from './test-support.ts'
+
+const ENTRY = join(dirname(fileURLToPath(import.meta.url)), 'standalone.ts')
+const ORIGIN = 'http://localhost:5340'
+const posix = process.platform !== 'win32'
+
+let root = ''
+let handoffFile = ''
+let child: ChildProcess | null = null
+let output = ''
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), 'katana-service-process-'))
+  handoffFile = join(root, 'run', 'service.json')
+  output = ''
+})
+afterEach(async () => {
+  child?.kill('SIGKILL')
+  child = null
+  await rm(root, { recursive: true, force: true })
+})
+
+/** 起服务进程，等它说「已启动」，读交接文件。 */
+async function startProcess(): Promise<{ port: number; handoff: Handoff }> {
+  const spawned = spawn(process.execPath, ['--no-warnings', '--experimental-strip-types', ENTRY], {
+    env: { ...process.env, KATANA_SERVICE_HANDOFF: handoffFile, KATANA_SERVICE_ORIGINS: ORIGIN },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  child = spawned
+  const started = new Promise<void>((resolve, reject) => {
+    const collect = (chunk: Buffer) => {
+      output += chunk.toString('utf8')
+      if (output.includes('地址与 token 写在')) resolve()
+    }
+    spawned.stdout.on('data', collect)
+    spawned.stderr.on('data', collect)
+    spawned.once('exit', (code) => reject(new Error(`服务进程提前退出（${code}）：${output}`)))
+  })
+  await started
+  const handoff = await readHandoff(handoffFile)
+  if (!handoff) throw new Error('没有交接文件')
+  return { port: Number(new URL(handoff.url).port), handoff }
+}
+
+const exited = (process: ChildProcess) =>
+  new Promise<number | null>((resolve) =>
+    process.exitCode !== null ? resolve(process.exitCode) : process.once('exit', resolve),
+  )
+
+describe('独立起的本机服务进程', () => {
+  it('交接文件里的地址与 token 能过健康检查', async () => {
+    const { port, handoff } = await startProcess()
+    expect(handoff.url).toBe(`http://127.0.0.1:${port}`)
+    expect(handoff.pid).toBe(child?.pid)
+    const reply = await send({ port, headers: goodHeaders(port, ORIGIN, handoff.token) })
+    expect(reply.status).toBe(200)
+    expect(JSON.parse(reply.body)).toMatchObject({ ok: true, service: 'katana-service' })
+  })
+
+  it('没有 token、Host 不对、Origin 不对的请求都被拒', async () => {
+    const { port, handoff } = await startProcess()
+    const good = goodHeaders(port, ORIGIN, handoff.token)
+    const without = (name: string) => Object.fromEntries(Object.entries(good).filter(([key]) => key !== name))
+    expect((await send({ port, headers: without('authorization') })).status).toBe(401)
+    expect((await send({ port, headers: { ...good, authorization: 'Bearer wrong' } })).status).toBe(401)
+    expect(
+      (await send({ port, path: `/health?token=${handoff.token}`, headers: without('authorization') })).status,
+    ).toBe(401)
+    expect((await send({ port, headers: { ...good, host: `localhost:${port}` } })).status).toBe(403)
+    expect((await send({ port, headers: { ...good, host: 'evil.example' } })).status).toBe(403)
+    expect((await send({ port, headers: { ...good, origin: 'http://evil.example' } })).status).toBe(403)
+    expect((await send({ port, headers: without('origin') })).status).toBe(403)
+  })
+
+  it('每次启动端口和 token 都不同；token 不出现在输出里', async () => {
+    const first = await startProcess()
+    const firstOutput = output
+    child?.kill('SIGTERM')
+    await exited(child!)
+    const second = await startProcess()
+    expect(second.handoff.token).not.toBe(first.handoff.token)
+    expect(firstOutput).not.toContain(first.handoff.token)
+    expect(output).not.toContain(second.handoff.token)
+  })
+
+  it.runIf(posix)('交接文件只有当前用户读写', async () => {
+    await startProcess()
+    expect((await stat(handoffFile)).mode & 0o777).toBe(0o600)
+    expect((await stat(join(root, 'run'))).mode & 0o777).toBe(0o700)
+  })
+
+  it('收到 SIGTERM：关掉监听、删掉交接文件、以 0 退出', async () => {
+    const { port, handoff } = await startProcess()
+    const running = child!
+    running.kill('SIGTERM')
+    expect(await exited(running)).toBe(0)
+    expect(await readHandoff(handoffFile)).toBeNull()
+    await expect(send({ port, headers: goodHeaders(port, ORIGIN, handoff.token) })).rejects.toThrow()
+  })
+
+  it('被强杀：不再应答（交接文件留着，界面会因此显示断开）', async () => {
+    const { port, handoff } = await startProcess()
+    const running = child!
+    running.kill('SIGKILL')
+    await exited(running)
+    await expect(send({ port, headers: goodHeaders(port, ORIGIN, handoff.token) })).rejects.toThrow()
+    expect(await readHandoff(handoffFile)).toEqual(handoff)
+  })
+})

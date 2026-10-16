@@ -32,10 +32,10 @@ flowchart TB
 ## 文档怎么组织
 
 - **使用**：[上手](user/getting-started.md) · [交易表](user/trade-tables.md) · [交易日志](user/trading-journal.md) · [回放交易](user/replay-trading.md) · [Agent 接口](user/agent-interface.md) · [Agent 权限](user/agent-permissions.md) · [分析组件](user/analysis-components.md)
-- **架构**：[总览](architecture/overview.md) · [边界与不变量](architecture/boundaries.md) · [架构决策记录](architecture/adr/README.md)
+- **架构**：[总览](architecture/overview.md) · [本机服务与桌面外壳](architecture/local-service.md) · [边界与不变量](architecture/boundaries.md) · [架构决策记录](architecture/adr/README.md)
 - **设计**：[提示音](design/sound.md)（一套四级的声音、规则与参数）
 - **贡献**：[环境](contributing/setup.md) · [工作流程](contributing/workflow.md) · [测试](contributing/testing.md) · [在 au-5090 上跑 CI](contributing/ci-runner.md) ·
-  [代码规范](contributing/code-style.md) · [加一个面板](contributing/adding-a-panel.md)
+  [代码规范](contributing/code-style.md) · [加一个面板](contributing/adding-a-panel.md) · [桌面外壳与本机服务](contributing/desktop.md)
 - **给 Agent**：[问题跟踪](agents/issue-tracker.md) · [分流标签](agents/triage-labels.md) · [领域文档](agents/domain.md)，mattpocock/skills 的技能照这几页办事（见 `AGENTS.md` 的 Agent skills 一节）。
 - **决定记录**：[decisions.md](decisions.md)，按时间记用户确认过的决定（产品、设计、工程都在里面）；架构上的决定另外写成决策记录。
 - **路线**：[roadmap.md](roadmap.md)，接下来按什么顺序做什么。
@@ -48,6 +48,7 @@ flowchart TB
 - 「我要让 Agent 读状态、改面板」→ [Agent 接口](user/agent-interface.md)
 - 「我要写或看懂一个分析组件」→ [分析组件](user/analysis-components.md)
 - 「我要加一个面板」→ [加一个面板](contributing/adding-a-panel.md)
+- 「我要跑桌面版、或让界面连本机服务」→ [桌面外壳与本机服务（开发）](contributing/desktop.md)，原理看 [本机服务与桌面外壳](architecture/local-service.md)
 - 「我要弄懂各层能做什么」→ [总览](architecture/overview.md)，再看 [边界与不变量](architecture/boundaries.md)
 - 「我要改图表」→ [图表文档](../packages/chart/docs/index.md)
 - 「我要知道接下来做什么」→ [路线](roadmap.md)，功能缺口看 [对齐表](parity/README.md)

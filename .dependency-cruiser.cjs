@@ -1,6 +1,8 @@
 // 包与目录之间的依赖规则（dependency-cruiser，`pnpm lint:structure`）。违反即门禁红。
 // 依赖只往一个方向走：应用 → @katanaview/market → @katanaview/chart。图表包内部的分层规则在
 // packages/chart/.dependency-cruiser.cjs（它要能单独成仓库）。
+// 本机服务（@katanaview/service）与桌面外壳（@katanaview/desktop）在这条链之外（决策记录 0020）：它们跑在 Node / Electron 里，
+// 前端（src 与图表、市场包）不引入它们，前端只经 src/connections 下的客户端用 HTTP 跟服务说话。
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -32,6 +34,30 @@ module.exports = {
       comment: '市场包只用图表包定义的接口类型（Bar、Datafeed，照 TradingView 的数据源适配器），不调用图表包的代码。',
       from: { path: '^packages/market/src/' },
       to: { path: '^packages/chart/', dependencyTypesNot: ['type-only'] },
+    },
+    {
+      name: 'frontend-not-service',
+      severity: 'error',
+      comment:
+        '本机服务与桌面外壳不进前端的依赖图（决策记录 0020）：前端（应用、图表包、市场包）不引入 packages/service 与 packages/desktop，只经 src/connections/local-service.ts 用 HTTP 跟服务说话，响应形状在那里自己校验。服务的代码带着 node:http 与 Electron，进了前端就进了浏览器的包。',
+      from: { path: '^(src|packages/(chart|market))/' },
+      to: { path: '^packages/(service|desktop)/' },
+    },
+    {
+      name: 'service-standalone',
+      severity: 'error',
+      comment:
+        '本机服务不依赖应用、图表包与桌面外壳；将来它实现 Datafeed 时只经市场包的出口用市场包（决策记录 0020）。外壳是拉起服务的一方，服务不知道外壳。',
+      from: { path: '^packages/service/' },
+      to: { path: '^(src|packages/(chart|desktop))/' },
+    },
+    {
+      name: 'desktop-standalone',
+      severity: 'error',
+      comment:
+        '桌面外壳只经服务包的出口用服务（消息约定与解析），不依赖应用与前端的包：界面是打包进去的静态文件，不是代码依赖。',
+      from: { path: '^packages/desktop/' },
+      to: { path: '^(src|packages/(chart|market))/' },
     },
     {
       name: 'app-uses-package-entry',
@@ -260,16 +286,17 @@ module.exports = {
     {
       name: 'no-test-in-product',
       severity: 'error',
-      comment: '产品代码不引入测试文件。',
-      from: { pathNot: '\\.(test|spec)\\.tsx?$' },
-      to: { path: '\\.(test|spec)\\.tsx?$' },
+      comment: '产品代码不引入测试文件（test-support.ts 是服务测试共用的工具，算测试文件）。',
+      from: { pathNot: '\\.(test|spec)\\.tsx?$|/test-support\\.ts$' },
+      to: { path: '\\.(test|spec)\\.tsx?$|/test-support\\.ts$' },
     },
     {
       name: 'no-dev-deps-in-product',
       severity: 'error',
-      comment: '产品代码不引入开发依赖（测试框架、构建工具只给测试与配置用）。',
+      comment:
+        '产品代码不引入开发依赖（测试框架、构建工具只给测试与配置用）。例外：外壳的 electron——electron-builder 要求 electron 装成开发依赖，外壳代码本来就跑在它里面。',
       from: { path: '^(src|packages/[^/]+/src)/', pathNot: '\\.(test|spec)\\.tsx?$' },
-      to: { dependencyTypes: ['npm-dev'], dependencyTypesNot: ['type-only'] },
+      to: { dependencyTypes: ['npm-dev'], dependencyTypesNot: ['type-only'], pathNot: '/node_modules/electron/' },
     },
     {
       name: 'no-unresolvable',
@@ -281,6 +308,8 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
+    // 构建产物（外壳的 dist 与 release）不是源码，不检查。
+    exclude: { path: '^packages/[^/]+/(dist|release)/' },
     // 用 TypeScript 的编译器接口解析，才分得出 import type（#281）。TypeScript 7 没有这套接口，dependency-cruiser 用的是
     // pnpm-workspace.yaml 的 packageExtensions 单独给它配的 6.x；项目自己的 tsc 仍是 7。
     parser: 'tsc',

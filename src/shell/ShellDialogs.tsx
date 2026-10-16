@@ -16,6 +16,7 @@ import type { AgentPref } from '../connections/agents'
 import { AgentConnections } from './AgentConnections'
 import { AgentPermissions } from './AgentPermissions'
 import { AlertDialog } from './AlertDialog'
+import { LocalServiceConnections } from './LocalServiceConnections'
 import { SoundDialog } from './SoundDialog'
 import { SymbolSearch } from './SymbolSearch'
 
@@ -185,6 +186,7 @@ function ConnectionsDialog({
             )
           })}
         </div>
+        <LocalServiceConnections />
         <AgentConnections agent={agent} open={open} onChange={onAgent} />
         <AgentPermissions controller={controller} />
         <p className="k-help">

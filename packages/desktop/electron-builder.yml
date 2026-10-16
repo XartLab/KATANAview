@@ -1,0 +1,36 @@
+# 打包配置（electron-builder，决策记录 0020）。这一版只出未签名的包：不做代码签名、不做自动更新（0020「暂不定」）。
+# 应用包里只有 dist/（main、preload、service 三个打好的文件加 web 界面）和 package.json；依赖都打进了文件，不带 node_modules。
+appId: com.katanaview.console
+productName: KATANA Console
+copyright: Copyright (C) 2026 KATANAview contributors
+directories:
+  output: release
+files:
+  - dist/**/*
+  - package.json
+  # 依赖全打进了 dist 里的文件。工作区根目录有前端的 node_modules，electron-builder 会顺着往上找依赖打进来（实测 200 MB），明确不要。
+  - '!**/node_modules/**'
+asar: true
+# 本机服务以 utilityProcess 跑 service.cjs：放在 asar 里 fork 能读，但不赌这一点，解出来放在 app.asar.unpacked。
+asarUnpack:
+  - dist/service.cjs
+npmRebuild: false
+publish: null
+linux:
+  target:
+    - AppImage
+  category: Office
+  executableName: katana-console
+win:
+  target:
+    - nsis
+  signAndEditExecutable: false
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+mac:
+  target:
+    - dmg
+  category: public.app-category.finance
+  identity: null

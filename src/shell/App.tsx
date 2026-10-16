@@ -16,6 +16,7 @@ import { AlertToasts } from './AlertToasts'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
+import { LocalServiceStatus } from './LocalServiceStatus'
 import { MainMenu } from './MainMenu'
 import { PendingQueue } from './PendingQueue'
 import { SoundToggle } from './SoundToggle'
@@ -290,6 +291,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             ))}
           </nav>
         )}
+        <LocalServiceStatus onOpen={() => setDialog({ type: 'connections' })} />
         <SoundToggle controller={controller} onSettings={() => setDialog({ type: 'sound' })} />
         <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />

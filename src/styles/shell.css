@@ -185,6 +185,37 @@
   border-left: 1px solid rgba(255, 255, 255, 0.06);
   overflow-x: auto;
 }
+/* 顶栏上的本机服务状态（决策记录 0020）：状态灯加一句话，平时是灰字，不抢眼；点一下打开连接窗。 */
+.kc-service-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-300);
+  font: 500 11.5px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+.kc-service-status + .kc-sound-toggle {
+  margin-left: 4px;
+}
+.kc-service-status:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-100);
+}
+.kc-service-status:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
 /* 顶栏上的交易锁与待确认订单（决策记录 0016）：锁上时是红色小牌子；待确认（Agent 想做的事）有的时候才出现，琥珀色。排在提示音开关的右边。 */
 .kc-trade-lock,
 .kc-pending-queue {

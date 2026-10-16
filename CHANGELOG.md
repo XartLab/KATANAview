@@ -13,6 +13,14 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **The top bar shows whether the local service is connected.** A status light next to the sound toggle reads
+  "已连接本机服务", "未连接本机服务" (there is no service to connect to; everything else keeps working), or "本机服务已断开"
+  when a service that was connected goes away, and it reconnects by itself when the service comes back. Click it to
+  open Connections, which has a new "本机服务" section with the details. The local service only answers
+  KatanaConsole running on the same computer: requests with a missing or wrong token, or from any other web page,
+  are refused. It carries no data sources yet.
+- **A desktop app preview.** The desktop app starts the local service itself, offers to restart it if it stops, and
+  stops it when you quit. It is unsigned, has no automatic updates, and has only been tried on Linux so far.
 - **"指标和财务数据" is a multi-select, and "高点和低点" and "Bid 和 Ask" take the same shape as in TradingView.**
   Chart settings › Price scale: a new **指标和财务数据** dropdown with two ticks, Name and Value. Value is the label
   that shows each indicator line's latest value on the price axis (the way it always was, so it is ticked by

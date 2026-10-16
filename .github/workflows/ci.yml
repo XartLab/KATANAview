@@ -38,6 +38,8 @@ jobs:
       - run: bash scripts/ci/annotate.sh pnpm test
       - run: bash scripts/ci/annotate.sh pnpm typecheck
       - run: bash scripts/ci/annotate.sh pnpm build
+      # 桌面外壳三个入口能打包（不下载 Electron 二进制；打包成安装包不进 CI）
+      - run: bash scripts/ci/annotate.sh pnpm --filter @katanaview/desktop build
 
   browser:
     name: Browser tests (chart and panels)

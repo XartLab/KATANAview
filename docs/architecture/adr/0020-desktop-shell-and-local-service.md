@@ -39,6 +39,9 @@
 - 平台顺序（用户：不着急）。
 - 代码签名与自动更新什么时候做。
 - 前端与服务之间的线上协议细节（WebSocket 的消息形状），第一张实现票里定，写回本记录。
+  已定的（#323）：健康检查 `GET /health`（协议版本 1）；每个请求先过 Host（`127.0.0.1:<端口>`）、Origin（清单全等，没有 Origin 也拒）、
+  `Authorization: Bearer <token>` 三关，预检只过前两关；token 不进查询串。WebSocket 不能带 Authorization 头，它的鉴权在 #324 里定。
+  细节见 [本机服务与桌面外壳](../local-service.md)。
 
 ## 后果与取舍
 
