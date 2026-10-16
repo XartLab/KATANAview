@@ -12,7 +12,7 @@ import { isBuilt, specFor } from '../registry'
 import { tradesSpec } from '../trades/spec'
 import { tradeColumns } from '../trades/trades-columns'
 import { LEDGER_DIALOGS } from './ledger-dialogs'
-import { DASH, accountRows, orderRows, positionRows, tradeRows } from './ledger-view'
+import { DASH, accountRows, orderRows, tradeRows } from './ledger-view'
 
 const SPECS: [string, PanelSpec][] = [
   ['accounts', accountsSpec],
@@ -150,32 +150,6 @@ describe('列里的文字（用固定的行）', () => {
       expect(column.title?.(row)).toContain('不猜')
     }
     expect(accountColumnSpecs.find((item) => item.id === 'openPnl')?.label).toBe('浮动盈亏')
-  })
-
-  it('仓位表：SL/TP、设置、平仓是置灰的入口，不接下单', () => {
-    const position = positionRows({
-      positions: [
-        {
-          accountId: 'a1',
-          instrument: 'BTCUSDT.P@binance',
-          leg: 'net',
-          qty: '3',
-          avgPrice: '100',
-          lots: [{}],
-          realizedPnl: [],
-          fees: [],
-        },
-      ] as never,
-      accounts: [account],
-      specs: new Map(),
-      prices: new Map(),
-    })[0]
-    expect(position.openPnl).toBeNull()
-    for (const id of ['sltp', 'sltpSettings', 'close']) {
-      const column = positionColumns.find((item) => item.id === id)!
-      expect(column.title?.(position)).toContain('下单')
-    }
-    expect(positionColumns.find((item) => item.id === 'openPnl')!.text(position)).toBe(DASH)
   })
 
   it('订单与交易表：排序键是数值 / 时间，不是显示出来的字', () => {

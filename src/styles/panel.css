@@ -2943,6 +2943,122 @@
   font: 400 11.5px/16px var(--font-sans);
 }
 
+/* 仓位簿（PositionBook 卡，#333）：视角条、分组行 / 子行、在途的虚线纹理、权重点阵条、PAPER / SIM / 估算 的点阵标。
+   分组行比子行亮一档（ink-100 / ink-200）；账户短码橙色点阵字，不用颜色区分账户。 */
+.kc-pb-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-300);
+  font: 400 11.5px/16px var(--font-sans);
+}
+.kc-pb-bar-label {
+  flex: none;
+  letter-spacing: 0.06em;
+}
+.kc-pb-set {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.kc-pb-set-item {
+  display: inline-flex;
+  align-items: center;
+}
+.kc-pb-acc {
+  flex: none;
+  color: var(--signal-orange);
+  font: 500 12px/1 var(--font-dot);
+  -webkit-font-smoothing: none;
+}
+.kc-pb-tag {
+  flex: none;
+  margin-left: 2px;
+  color: var(--ink-300);
+  font: 500 9px/1 var(--font-dot);
+  letter-spacing: 0.08em;
+  -webkit-font-smoothing: none;
+}
+.kc-pb-tag.is-est {
+  color: var(--signal-amber);
+}
+.kc-pb-tag.is-sim {
+  color: var(--signal-blue);
+}
+.kc-pb-row.is-leaf {
+  color: var(--ink-200);
+}
+.kc-pb-row.is-flight .kc-dt-cell {
+  color: var(--ink-300);
+}
+.kc-pb-caret {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  margin-right: -2px;
+  color: var(--ink-300);
+}
+.kc-pb-indent {
+  flex: none;
+  width: 16px;
+}
+/* 在途是已接受、还没成交的 Plan：虚线框加斜纹，和实心的持仓分开（product.md §3），不和持仓相加。 */
+.kc-pb-flight {
+  padding: 0 4px;
+  outline: 1px dashed var(--line-200);
+  outline-offset: -1px;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 5px);
+  color: var(--ink-100);
+}
+.kc-pb-meter {
+  flex: none;
+  width: 56px;
+  height: 6px;
+  border: 1px solid var(--line-100);
+  background: var(--bg-000);
+}
+.kc-pb-meter i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--series-1) 0 3px, transparent 3px 5px);
+}
+/* 期货、永续的市值是名义值：条用灰纹理。 */
+.kc-pb-meter.is-notional i {
+  background: repeating-linear-gradient(90deg, var(--ink-300) 0 3px, transparent 3px 5px);
+}
+.kc-pb-weight {
+  min-width: 40px;
+}
+.kc-pb-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.kc-pb-sum {
+  margin-left: auto;
+}
+.kc-pb-sum b {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-pb-sum b.is-up {
+  color: var(--pnl-up);
+}
+.kc-pb-sum b.is-down {
+  color: var(--pnl-down);
+}
+.kc-pb-hint {
+  flex-basis: 100%;
+}
+
 /* 台账的对话框（补录成交、导入 CSV、待确认、整库导出 / 导入 / 重置）：一行一项，名字在左、控件在右。 */
 .kc-lt-dialog .k-dlg-body {
   overflow-y: auto;

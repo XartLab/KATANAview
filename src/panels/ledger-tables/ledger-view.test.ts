@@ -14,15 +14,14 @@ import {
   orderQtyText,
   orderRows,
   positionOpenPnl,
-  positionRows,
   readAccounts,
+  readLiveOrders,
   readPending,
   readPositions,
   readSpecs,
   readSummaries,
   readTrades,
   sign,
-  sizeText,
   tradeInfo,
   tradeRows,
 } from './ledger-view'
@@ -110,25 +109,7 @@ describe('账户表的行', () => {
   })
 })
 
-describe('仓位表的行', () => {
-  it('只列持有中的仓位；多空方向与数量、均价、已平盈亏、手续费', async () => {
-    const { ledger } = await populated()
-    const rows = positionRows({ ...snapshot(ledger), prices: new Map() })
-    expect(rows.map((row) => [row.instrument, row.qty, row.avgPrice])).toEqual([
-      [BTC, '1', '100'],
-      [ETH_PERP.ref, '1', '50'],
-    ])
-    expect(rows[0].openPnl).toBeNull()
-    expect(sizeText('3')).toBe('多 3')
-    expect(sizeText('-2.5')).toBe('空 2.5')
-  })
-
-  it('平掉的仓位不在表里', async () => {
-    const { ledger, id } = await setup()
-    add(ledger, id, [trade(1, 'buy', '1', '100'), trade(2, 'sell', '1', '101')])
-    expect(positionRows({ ...snapshot(ledger), prices: new Map() })).toEqual([])
-  })
-
+describe('浮动盈亏与在场的委托', () => {
   it('浮动盈亏：有行情有规格才算，没有就是 null', async () => {
     const { ledger } = await populated()
     const [position] = readPositions(ledger).filter((p) => p.instrument === BTC)
@@ -136,6 +117,33 @@ describe('仓位表的行', () => {
     expect(positionOpenPnl(position, spec, new Map([[BTC, '130']]))).toEqual({ currency: 'USDT', amount: '30' })
     expect(positionOpenPnl(position, spec, new Map())).toBeNull()
     expect(positionOpenPnl(position, undefined, new Map([[BTC, '130']]))).toBeNull()
+  })
+
+  it('在场的委托只有挂单和部分成交，终态的不算（挂单只由适配器写）', async () => {
+    const { ledger } = await setup()
+    const writer = ledger.claimAdapter('venue')
+    const replay = writer({
+      type: 'account.create',
+      name: '回放',
+      currency: 'USDT',
+      source: 'replay',
+      external: { provider: 'venue', ref: 'x' },
+    }) as { id: string }
+    const order = (state: string, extra: Record<string, unknown> = {}) => ({
+      instrument: BTC,
+      side: 'buy',
+      type: 'limit',
+      qty: '3',
+      price: '100',
+      state,
+      createdAt: T0,
+      ...extra,
+    })
+    const orders = ['working', 'partial', 'filled', 'canceled', 'rejected', 'expired'].map((state) =>
+      order(state, state === 'partial' ? { filledQty: '1' } : {}),
+    )
+    writer({ type: 'order.add', account: replay.id, orders: orders as never })
+    expect(readLiveOrders(ledger).map((entry) => entry.state)).toEqual(['working', 'partial'])
   })
 })
 
