@@ -1,7 +1,5 @@
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
-import { useDirectory } from '../../connections/data-sources'
-import type { Ledger } from '../../ledger/ledger-store'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { parseSort } from '../kit/data-table-model'
@@ -11,8 +9,7 @@ import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
-import { readAccounts, readLiveOrders, readPositions, readSpecs, sign } from '../ledger-tables/ledger-view'
-import { useLedgerRead, usePrices } from '../ledger-tables/use-ledger'
+import { sign } from '../ledger-tables/ledger-view'
 import {
   BOOK_VIEWS,
   SIM_TAG_HINT,
@@ -36,19 +33,13 @@ import {
   type CloseAction,
 } from './position-close'
 import { moneyText, positionColumns } from './positions-columns'
+import { usePositionBookInput } from './use-book-input'
 
 // 仓位簿（目录「表格」组的「仓位」，#237 起，#333 对齐 PositionBook 卡）：持了什么、分布在哪、赚亏多少。
 // 五种视角、聚合规则、列的固定顺序见 position-book.ts 与 positions-columns.tsx。
 // 点叶行：同联动组的图换到那个品种（照自选表的做法，ATAS 的颜色联动）；点分组行：展开 / 折叠（品种分组行同时换图）。
 // 行为参照（读自 TradingView 帮助「What is the account manager」，2026-10-16）：仓位页列出当前账户的活跃仓位，
 // 列因券商而异，汇总行给未实现 / 已实现盈亏；ATAS 的 Positions 页（help.atas.net，trading-from-main-window）那次没读到，聚合与展开待核对。
-
-const readBundle = (ledger: Ledger) => ({
-  accounts: readAccounts(ledger),
-  positions: readPositions(ledger),
-  specs: readSpecs(ledger),
-  liveOrders: readLiveOrders(ledger),
-})
 
 const columnIds = positionColumns.map((column) => column.id)
 
@@ -92,32 +83,12 @@ function Foot({ totals, view, hint }: { totals: BookTotals; view: string; hint: 
 
 export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
-  const bundle = useLedgerRead(readBundle)
-  const instruments = useMemo(
-    () => [...new Set([...bundle.positions, ...bundle.liveOrders].map((entry) => entry.instrument))],
-    [bundle.positions, bundle.liveOrders],
-  )
-  const prices = usePrices(instruments)
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const input = usePositionBookInput()
   // 回放账户开着还是结束了决定「平仓」能不能下单：订阅 Gateway 的版本，变了重算
   useSelector(host.execution.store, (state) => state.version)
   const replayId = host.execution.replayAccount()?.id ?? null
-  const directory = useDirectory(connections)
   const view = bookView(ctx.settings.view)
-  const tree = useMemo(
-    () =>
-      buildBook(
-        {
-          ...bundle,
-          prices,
-          // 资产类别从品种目录取；目录没连上、查不到的归「其他」
-          classOf: (instrument) => directory?.byRef.get(instrument)?.category ?? null,
-          pricePlaces: (instrument) => directory?.byRef.get(instrument)?.precision ?? null,
-        },
-        view,
-      ),
-    [bundle, prices, directory, view],
-  )
+  const tree = useMemo(() => buildBook(input, view), [input, view])
 
   // 展开状态只记用户点过的分组，换视角就清空（默认值跟着视角走）。由视角推导的状态在渲染时调整。
   const [picked, setPicked] = useState<{ view: string; open: ReadonlyMap<string, boolean> }>({
@@ -147,7 +118,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   }
   // ---- 平仓、反手、全平（#349）：行尾的 ✕、右键菜单、分组行都从这里走 ----
   const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
-  const accountMap = useMemo(() => new Map(bundle.accounts.map((account) => [account.id, account])), [bundle.accounts])
+  const accountMap = useMemo(() => new Map(input.accounts.map((account) => [account.id, account])), [input.accounts])
   const plansFor = (rows: readonly BookRow[], action: CloseAction) =>
     planClose(
       rows.flatMap((row) => row.legs),
@@ -236,7 +207,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
 
   return (
     <LedgerFrame ctx={ctx}>
-      {bundle.accounts.length === 0 ? (
+      {input.accounts.length === 0 ? (
         <NoAccounts ctx={ctx} />
       ) : tree.totals.rows === 0 ? (
         <PanelState

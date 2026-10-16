@@ -107,13 +107,14 @@ export const tickPlaces = (spec: InstrumentSpec | undefined): number | null => {
   return tick.gt(0) ? Math.max(0, tick.decimalPlaces() ?? 0) : null
 }
 
-function marketValue(qty: Dec, last: string, spec: InstrumentSpec): string | null {
+/** 市值（有符号）：数量 × 价 × 合约乘数；反向合约是基础币；价为 0 的反向合约算不出。再平衡台（#337）用它算 Projected 的市值。 */
+export function marketValue(qty: Dec, last: string, spec: InstrumentSpec): string | null {
   const size = qty.times(dec(spec.contractSize))
   const price = dec(last)
   if (spec.kind === 'inverse') return price.isZero() ? null : canon(size.div(price))
   return canon(size.times(price))
 }
-const isNotional = (spec: InstrumentSpec | undefined): boolean =>
+export const isNotional = (spec: InstrumentSpec | undefined): boolean =>
   spec !== undefined && (spec.kind === 'linear' || spec.kind === 'inverse' || spec.kind === 'future')
 
 /** 台账里的持仓与在途委托，变成叶行（权重已按币种算好）。 */
