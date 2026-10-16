@@ -3,7 +3,7 @@ import { Pin } from 'lucide-react'
 import type { CatalogEntry, PanelKind } from './catalog'
 import { isBuilt } from './registry'
 
-/** 新小部件目录 → 菜单项。「+ → 新小部件」、空格子「选择一个小部件」、右键「替换小部件」共用。 */
+/** 新面板目录 → 菜单项。「+ → 新面板」、空格子「选择一个面板」、右键「替换面板」共用。 */
 export function CatalogItems({
   entries,
   onPick,

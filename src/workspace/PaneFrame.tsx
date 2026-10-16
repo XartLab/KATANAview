@@ -133,11 +133,11 @@ export function PaneFrame({
               </ContextMenu.Item>
               <ContextMenu.SubmenuRoot>
                 <ContextMenu.SubmenuTrigger className="k-pop-item">
-                  替换小部件<span aria-hidden="true">›</span>
+                  替换面板<span aria-hidden="true">›</span>
                 </ContextMenu.SubmenuTrigger>
                 <ContextMenu.Portal>
                   <ContextMenu.Positioner className="kc-menu-positioner" sideOffset={2}>
-                    <ContextMenu.Popup className="k-pop" aria-label="替换小部件">
+                    <ContextMenu.Popup className="k-pop" aria-label="替换面板">
                       <CatalogItems entries={catalog} onPick={actions.onReplace} />
                     </ContextMenu.Popup>
                   </ContextMenu.Positioner>
@@ -182,12 +182,12 @@ export function PaneFrame({
       ) : (
         <div className="kc-pane-empty">
           <h2>设置您的工作区</h2>
-          <p>将图表、订单簿、时间和销售或任何其他小部件添加到此区域。</p>
+          <p>将图表、订单簿、时间和销售或任何其他面板添加到此区域。</p>
           <Menu.Root modal={false}>
-            <Menu.Trigger className="k-btn kc-empty-choose">选择一个小部件</Menu.Trigger>
+            <Menu.Trigger className="k-btn kc-empty-choose">选择一个面板</Menu.Trigger>
             <Menu.Portal>
               <Menu.Positioner side="bottom" align="center" sideOffset={4} className="kc-menu-positioner">
-                <Menu.Popup className="k-pop" aria-label="选择一个小部件">
+                <Menu.Popup className="k-pop" aria-label="选择一个面板">
                   <CatalogItems entries={catalog} onPick={actions.onChoose} />
                 </Menu.Popup>
               </Menu.Positioner>

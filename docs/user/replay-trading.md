@@ -4,7 +4,7 @@
 成交记进交易台账（[决策记录 0014](../architecture/adr/0014-trade-ledger-has-its-own-layer-and-store.md)）里一个「回放」来源的账户，之后能在交易日志里复盘。
 下单只走唯一的 Execution Gateway 与全局交易锁（[决策记录 0016](../architecture/adr/0016-execution-gateway-lock-and-replay-venue.md)）；这里没有真钱、没有券商。
 
-用到两个面板，「+ 新小部件」里打开：
+用到两个面板，「+ 新面板」里打开：
 
 - **量化 › 回放交易**：开始前设账户，开始后看这一次的结果（五个页签）。
 - **终端 › 下单面板**：下单。
