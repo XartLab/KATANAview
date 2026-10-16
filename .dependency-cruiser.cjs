@@ -112,7 +112,8 @@ module.exports = {
       from: { path: '^packages/([^/]+)/' },
       to: {
         path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$|data/datafeed\\.ts$)',
-        pathNot: '^packages/$1/',
+        // 服务包除根出口外还有两个只含小东西的出口：access（token 生成，不带 ws）、protocol（外壳与服务之间的消息约定）。
+        pathNot: '^packages/$1/|^packages/service/src/(access|protocol)\\.ts$',
       },
     },
     {

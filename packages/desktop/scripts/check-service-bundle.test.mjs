@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
-import { findSimMarkers, SIM_MARKERS } from './check-service-bundle.mjs'
+import { findMainMarkers, findSimMarkers, MAIN_MARKERS, SIM_MARKERS } from './check-service-bundle.mjs'
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url))
 const walk = (directory) =>
@@ -28,5 +28,12 @@ describe('服务产物检查', () => {
     expect(findSimMarkers(lanes)).toContain('createLanes')
     expect(findSimMarkers("const url = '/__test/lanes'")).toEqual(['/__test/lanes'])
     expect(findSimMarkers('// createSimFeed 只在开发入口里\n/* SIM1USDT */\nconst a = 1')).toEqual([])
+  })
+
+  it('主进程的标记：真的是 ws 里的字符串，主进程的包里有它就报', () => {
+    const ws = readFileSync(join(REPO, 'packages/service/node_modules/ws/lib/permessage-deflate.js'), 'utf8')
+    expect(findMainMarkers(ws)).toContain('permessage-deflate')
+    expect(MAIN_MARKERS.length).toBeGreaterThan(0)
+    expect(findMainMarkers('const a = 1')).toEqual([])
   })
 })
