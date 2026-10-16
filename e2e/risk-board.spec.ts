@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { FIXED_TIME, openPanel } from './support'
+import { FIXED_TIME, openPanel, setTime } from './support'
 
 // 风险看板（#338）：真页面里设两条限额后，格子按「越限在前」排；亏过日亏限额后整格边框变红、条满格、底行写账户被限额锁住；
 // 全局交易锁锁上，底行另写交易锁（两种锁是两回事）。亏损靠高佣金做出来（同 loss-limits.spec.ts）。
@@ -69,10 +69,10 @@ test.describe('风险看板', () => {
         ),
       [account, QTY],
     )
-    await page.clock.setFixedTime(FIXED_TIME + 24_000)
+    await setTime(page, FIXED_TIME + 24_000)
     await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe(QTY)
     await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim', 'ui'), account)
-    await page.clock.setFixedTime(FIXED_TIME + 30_000)
+    await setTime(page, FIXED_TIME + 30_000)
     await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe('0')
 
     const loss = pane.getByTestId('cell-dailyLoss-A')
