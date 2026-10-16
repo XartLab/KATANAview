@@ -38,17 +38,12 @@
 
 - 平台顺序（用户：不着急）。
 - 代码签名与自动更新什么时候做。
-- 前端与服务之间的线上协议细节（WebSocket 的消息形状），第一张实现票里定，写回本记录。
+- 前端与服务之间的线上协议：**消息形状已定**（#324，2026-10-16 用户确认），细节与表在[本机服务与桌面外壳](../local-service.md#线上约定v1)。要点：
+  - 数据全走**一条 WebSocket**，上面多路逻辑通道（`open` / `close` 上行，`data` / `status` / `done` / `error` 下行），一个 op 对应 `Datafeed` 的一个方法；HTTP 只留 `/health`、换票据的 `/ticket` 和以后的配置。
+  - WebSocket 鉴权：用 Bearer 走 HTTP 换**一次性票据**（10 秒、一次、绑来源），再经 `Sec-WebSocket-Protocol: katana.v1, ticket.<票据>` 出示；票据不进 URL，升级时仍过 Host、Origin 两关。
+  - 服务按「数据源 × 数据集」声明**能力**（缺什么写原因），前端只在能力 `ok` 时给 `Datafeed` 对应方法。
+  - 断线重连的订阅带 `since` 续传；回放的时钟参数（`rev` 单调）由前端同步给服务，两边共用一个 `replayTime`。
+  - 类型、校验与版本号在市场包的 `wire/`（不碰 Node 与 DOM，前端、服务共用），实现分五个 PR，PR1（协议与进程内一致性）已落地，WebSocket 服务端与鉴权在 PR2。
   已定的（#323）：健康检查 `GET /health`（协议版本 1）；每个请求先过 Host（`127.0.0.1:<端口>`）、Origin（清单全等，没有 Origin 也拒）、
-  `Authorization: Bearer <token>` 三关，预检只过前两关；token 不进查询串。WebSocket 不能带 Authorization 头，它的鉴权在 #324 里定。
-  细节见 [本机服务与桌面外壳](../local-service.md)。
-
-## 后果与取舍
-
-- 只有一套界面；桌面版和「服务 + 浏览器」是同一套东西的两种跑法。
-- 服务和前端同一种语言，类型共用，不用维护两份行情模型；代价是 Python 才有的源要多一层子进程。
-- 鉴权从第一天就做，开发时也要带 token（开发服务器从服务拿到 token 再连）。
-
-## 不变量
-
-**前端只连本机服务，不直连任何数据源或券商；Key 与下单只在本机服务里。**
+  `Authorization: Bearer <token>` 三关，预检只过前两关；token 不进查询串。
+- 数据源路由（哪些源、怎么配 Key）、下单的接口：各自的票里定。

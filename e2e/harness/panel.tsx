@@ -7,7 +7,7 @@ import { installAgentBridge } from '../../src/agent/bridge'
 import { connectTestAgent } from '../../src/agent/test-agent'
 import { EMPTY_PERMISSIONS } from '../../src/connections/agent-permissions'
 import { createGateway, appReplayPort, appSpecFor, type ExecutionGateway } from '../../src/execution'
-import { createSimFeed } from '@katanaview/market'
+import { createSimFeed } from '@katanaview/market/sim'
 import { createConsoleController } from '../../src/workspace/store'
 import {
   currentReplay,

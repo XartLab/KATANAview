@@ -36,6 +36,25 @@ module.exports = {
       to: { path: '^packages/chart/', dependencyTypesNot: ['type-only'] },
     },
     {
+      name: 'market-wire-pure',
+      severity: 'error',
+      comment:
+        '线上约定（packages/market/src/wire，前端与本机服务共用，#324）不带 Node 也不带 DOM：只依赖自己、品种的类型（instruments）、图表包的类型和 zod。' +
+        'Node 内置模块（node:*）与市场包别的目录（模拟市场、目录、K 线合成）都不许引入，服务的 Node 入口和浏览器才能加载同一份。' +
+        '（DOM / Node 的全局变量依赖规则看不见，由 scripts/market-wire-purity.test.ts 扫描。）测试文件与 test-support.ts 可以拿模拟市场当夹具。',
+      from: { path: '^packages/market/src/wire/', pathNot: '\\.test\\.ts$|/test-support\\.ts$' },
+      to: {
+        path: '^packages/market/src/(?!wire/|instruments\\.ts$)',
+      },
+    },
+    {
+      name: 'market-wire-no-node-builtins',
+      severity: 'error',
+      comment: '线上约定不引入 Node 内置模块（见 market-wire-pure）。',
+      from: { path: '^packages/market/src/wire/', pathNot: '\\.test\\.ts$|/test-support\\.ts$' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
       name: 'frontend-not-service',
       severity: 'error',
       comment:
@@ -47,7 +66,7 @@ module.exports = {
       name: 'service-standalone',
       severity: 'error',
       comment:
-        '本机服务不依赖应用、图表包与桌面外壳；将来它实现 Datafeed 时只经市场包的出口用市场包（决策记录 0020）。外壳是拉起服务的一方，服务不知道外壳。',
+        '本机服务不依赖应用、图表包与桌面外壳；它用市场包时只经出口（线上约定走 @katanaview/market/wire，它不碰 Node 也不碰 DOM，服务的 Node 入口能直接加载；决策记录 0020）。外壳是拉起服务的一方，服务不知道外壳。',
       from: { path: '^packages/service/' },
       to: { path: '^(src|packages/(chart|desktop))/' },
     },
@@ -63,16 +82,22 @@ module.exports = {
       name: 'app-uses-package-entry',
       severity: 'error',
       comment:
-        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market）引入，不许伸手进包的内部文件。',
+        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market、@katanaview/market/wire、@katanaview/market/sim）引入，不许伸手进包的内部文件。',
       from: { path: '^src/' },
-      to: { path: '^packages/[^/]+/src/(?!index\\.ts$)', pathNot: '^packages/chart/src/gpu/index\\.ts$' },
+      to: {
+        path: '^packages/[^/]+/src/(?!index\\.ts$)',
+        pathNot: '^packages/(chart/src/gpu|market/src/(wire|sim))/index\\.ts$',
+      },
     },
     {
       name: 'package-uses-package-entry',
       severity: 'error',
       comment: '包与包之间也只走出口。',
       from: { path: '^packages/([^/]+)/' },
-      to: { path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$)', pathNot: '^packages/$1/' },
+      to: {
+        path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$)',
+        pathNot: '^packages/$1/',
+      },
     },
     {
       name: 'app-gpu-in-paint-worker-only',

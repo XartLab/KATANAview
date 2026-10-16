@@ -23,9 +23,10 @@
 | `agent-entry-only-main` | `agent/`（`window.katana` 的唯一关口：操作表、权限判定、句柄，决策记录 0018）只有入口 `main.tsx` 能引入；界面、工作区、外壳都不引入它。 |
 | `app-shell-below-entry` | 外壳不依赖路由与入口。 |
 | `chart-standalone` / `market-not-app` / `market-chart-types-only` | 包之间只许 应用 → 市场包 → 图表包，市场包只用图表包的类型。 |
+| `market-wire-pure` / `market-wire-no-node-builtins` | 线上约定（`packages/market/src/wire`，前端与本机服务共用，出口 `@katanaview/market/wire`）只依赖自己、品种的类型、图表包的类型和 zod，不引入 Node 内置模块与市场包别的目录（模拟市场等）；Node / DOM 的全局变量由 `scripts/market-wire-purity.test.ts` 扫。 |
 | `frontend-not-service` | 前端（应用、图表包、市场包）不引入 `packages/service`（本机服务）与 `packages/desktop`（桌面外壳，决策记录 0020）：服务的代码带着 `node:http` 与 Electron；前端只经 `src/connections/local-service.ts` 用 HTTP 跟服务说话。 |
-| `service-standalone` / `desktop-standalone` | 服务不依赖应用、图表包与外壳（将来只经市场包的出口用市场包）；外壳只经服务包的出口用服务的消息约定，不依赖应用与前端的包。 |
-| `app-uses-package-entry` / `package-uses-package-entry` | 包外只从包的出口引入。 |
+| `service-standalone` / `desktop-standalone` | 服务不依赖应用、图表包与外壳（只经市场包的出口用市场包，线上约定走 `@katanaview/market/wire`）；外壳只经服务包的出口用服务的消息约定，不依赖应用与前端的包。 |
+| `app-uses-package-entry` / `package-uses-package-entry` | 包外只从包的出口引入（市场包有三个：根出口、`wire`、模拟市场的 `sim`）。 |
 | `no-circular` | 不许运行时的循环依赖（只经过 `import type` 的环不算）。 |
 | `no-test-in-product` / `no-dev-deps-in-product` / `no-unresolvable` | 产品代码不引入测试文件与开发依赖（外壳的 `electron` 是唯一的例外：electron-builder 要求它装成开发依赖）；引入的东西必须解析得到。 |
 

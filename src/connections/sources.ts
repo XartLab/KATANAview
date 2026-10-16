@@ -1,15 +1,6 @@
 import type { Datafeed } from '@katanaview/chart'
-import {
-  createSimFeed,
-  loadSimDirectory,
-  SIM_EPOCH,
-  parseSymbolRef,
-  subscribeSimQuotes,
-  withResample,
-  type Instrument,
-  type Quote24h,
-  type SimClock,
-} from '@katanaview/market'
+import { parseSymbolRef, withResample, type Instrument, type Quote24h } from '@katanaview/market'
+import { createSimFeed, loadSimDirectory, SIM_EPOCH, subscribeSimQuotes, type SimClock } from '@katanaview/market/sim'
 import { currentReplay, replayFollows, replayTime } from './replay'
 
 // 应用里的数据源清单：连接窗里能开关的只读行情（决策记录 0009）。不碰 React 与 DOM，主线程与画图 Worker 共用：

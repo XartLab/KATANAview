@@ -1,5 +1,6 @@
 import type { Trade } from '@katanaview/chart'
-import { SIM_INSTRUMENTS, type Instrument } from '@katanaview/market'
+import { type Instrument } from '@katanaview/market'
+import { SIM_INSTRUMENTS } from '@katanaview/market/sim'
 import { currentReplay, replayTime, subscribeReplay } from '../connections/replay'
 import { REPLAY_AVAILABLE, replaySource } from '../connections/sources'
 import { D } from '../ledger/num'

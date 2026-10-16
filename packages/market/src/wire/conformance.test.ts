@@ -1,0 +1,475 @@
+import { describe, expect, it } from 'vite-plus/test'
+import type { Bar, DepthUpdate, Liquidation, Trade } from '@katanaview/chart'
+import type { Quote24h } from '../instruments'
+import { CHUNK_BYTES, WireError, type OpInput, type OpName } from './protocol.ts'
+import { endReplay, setReplay } from './remote.ts'
+import { collector, createHarness, signal, SIM1, SIM2, START, type Harness } from './test-support.ts'
+
+// 一致性测试：同一组请求分别打在「直连的数据源」和「经线路的数据源」（服务 → 文本帧 → 前端一侧）上，要求逐项相等。
+// 直连的是标准答案，线路的是被测对象：JSON、分块、取消、续传、能力缺失，任何一处和直连不同都会在这里现形。
+
+const WINDOW = { start: START - 120_000, end: START - 60_000 }
+
+function call(harness: Harness, op: OpName, params: Record<string, unknown>) {
+  return new Promise<{ data: unknown[]; error?: WireError }>((resolve) => {
+    const data: unknown[] = []
+    harness.transport.link.open(op, params as OpInput<OpName>, {
+      data: (body) => data.push(body),
+      status: () => {},
+      done: () => resolve({ data }),
+      error: (error) => resolve({ data, error }),
+    })
+  })
+}
+
+describe('一致性：请求', () => {
+  it('K 线：默认、按时间段、不限条数（Infinity 走线路写成 null）都和直连相等', async () => {
+    const h = createHarness()
+    const remote = h.remote()
+    const ask = (request: { interval: string; start?: number; end?: number; limit: number }) =>
+      [
+        remote.feed.getBars({ symbol: SIM1, signal: signal(), ...request }),
+        h.direct.feed.getBars({ symbol: SIM1, signal: signal(), ...request }),
+      ] as const
+    for (const request of [
+      { interval: 'M5', limit: 50 },
+      { interval: 'M1', ...WINDOW, limit: 1000 },
+      { interval: 'S1', ...WINDOW, limit: Infinity },
+      { interval: 'H1', end: START - 86_400_000, limit: 24 },
+    ]) {
+      const [wire, direct] = ask(request)
+      const [got, want] = await Promise.all([wire, direct])
+      expect(want.length).toBeGreaterThan(0)
+      expect(got).toEqual(want)
+    }
+    // Infinity 在线上真的是 null，不是被 JSON 悄悄写成别的。
+    const limits = h.transport.frames.up.filter((text) => text.includes('"bars.get"') && text.includes('"S1"'))
+    expect(limits).toHaveLength(1)
+    expect(JSON.parse(limits[0]).params.limit).toBeNull()
+  })
+
+  it('逐笔（含成交前后的买一卖一）、强平、盘口历史、价位成交量都和直连相等', async () => {
+    const h = createHarness()
+    const remote = h.remote()
+    const trades = await remote.feed.getTrades!({ symbol: SIM1, ...WINDOW, limit: Infinity, signal: signal() })
+    expect(trades.length).toBeGreaterThan(100)
+    expect(trades.some((trade) => trade.before && trade.after)).toBe(true)
+    expect(trades).toEqual(
+      await h.direct.feed.getTrades!({ symbol: SIM1, ...WINDOW, limit: Infinity, signal: signal() }),
+    )
+
+    const liquidations = await remote.feed.getLiquidations!({
+      symbol: SIM1,
+      start: START - 3_600_000,
+      limit: 50,
+      signal: signal(),
+    })
+    expect(liquidations).toEqual(
+      await h.direct.feed.getLiquidations!({ symbol: SIM1, start: START - 3_600_000, limit: 50, signal: signal() }),
+    )
+
+    const depth = {
+      symbol: SIM1,
+      start: START - 600_000,
+      end: START,
+      step: 60_000,
+      group: 1,
+      depth: 20,
+      signal: signal(),
+    }
+    const book = await remote.feed.getDepthHistory!(depth)
+    expect(book).toHaveLength(11)
+    expect(book).toEqual(await h.direct.feed.getDepthHistory!(depth))
+
+    const volume = { symbol: SIM1, start: START - 600_000, end: START, group: 5, signal: signal() }
+    const rows = await remote.feed.getVolumeAtPrice!(volume)
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows).toEqual(await h.direct.feed.getVolumeAtPrice!(volume))
+  })
+
+  it('品种目录与 24 小时行情（Map 走线路写成数组再还原）和直连相等', async () => {
+    const h = createHarness()
+    const got = await h.remote().directory!()
+    const want = await h.direct.directory!()
+    expect(want.quotes.size).toBeGreaterThan(0)
+    expect(got.instruments).toEqual(want.instruments)
+    expect(got.quotes).toEqual(want.quotes)
+  })
+
+  it('大历史切成多块发，每块不超过上限；拼起来仍和直连相等', async () => {
+    const h = createHarness()
+    const request = { symbol: SIM1, start: START - 240_000, end: START, limit: Infinity, signal: signal() }
+    const got = await h.remote().feed.getTrades!(request)
+    expect(got).toEqual(await h.direct.feed.getTrades!(request))
+    const chunks = h.transport.frames.down.filter((text) => text.startsWith('{"type":"data"'))
+    expect(chunks.length).toBeGreaterThan(2)
+    // 每块在超出上限的那一个元素处收尾，所以最多比上限多一个元素。
+    for (const chunk of chunks) expect(chunk.length).toBeLessThan(CHUNK_BYTES + 2000)
+    expect(chunks.reduce((sum, chunk) => sum + (JSON.parse(chunk).body as unknown[]).length, 0)).toBe(got.length)
+  })
+
+  it('数据源报错：消息原样到前端，错误代码是 source_error；不认识的品种也一样', async () => {
+    const h = createHarness()
+    const failure = await h
+      .remote()
+      .feed.getBars({ symbol: 'BTCUSDT@binance', interval: 'M5', limit: 10, signal: signal() })
+      .then(
+        () => null,
+        (error: unknown) => error,
+      )
+    expect(failure).toBeInstanceOf(WireError)
+    expect((failure as WireError).code).toBe('source_error')
+    expect((failure as WireError).message).toContain('不是模拟品种')
+  })
+})
+
+describe('一致性：取消', () => {
+  it('请求发出前就取消：马上以 signal.reason 拒绝，线上一帧都不发', async () => {
+    const h = createHarness()
+    const abort = new AbortController()
+    const reason = new Error('不要了')
+    abort.abort(reason)
+    await expect(
+      h.remote().feed.getBars({ symbol: SIM1, interval: 'M1', limit: 5, signal: abort.signal }),
+    ).rejects.toBe(reason)
+    expect(h.transport.frames.up).toHaveLength(0)
+  })
+
+  it('进行中取消：前端马上拒绝并发 close，服务停掉不再回话（没有 done、没有 data）', async () => {
+    const h = createHarness()
+    const abort = new AbortController()
+    const reason = new Error('换品种了')
+    const pending = h.remote().feed.getDepthHistory!({
+      symbol: SIM1,
+      start: START - 3_600_000,
+      end: START,
+      step: 1000,
+      group: 1,
+      signal: abort.signal,
+    })
+    const caught = pending.then(
+      () => null,
+      (error: unknown) => error,
+    )
+    // 等服务收到 open 并开始算（盘口历史每 50 本让出一次主线程）。
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(h.transport.server()!.pending()).toBe(1)
+    abort.abort(reason)
+    expect(await caught).toBe(reason)
+    await h.transport.flush()
+    expect(JSON.parse(h.transport.frames.up.at(-1)!)).toMatchObject({ type: 'close' })
+    expect(h.transport.server()!.pending()).toBe(0)
+    expect(h.transport.frames.down.filter((text) => /"(data|done|error)"/.test(text))).toEqual([])
+  })
+})
+
+describe('一致性：订阅', () => {
+  it('K 线、逐笔、强平、盘口、行情：订阅后时钟走的每一步，前端收到的和直连逐项相等', async () => {
+    const h = createHarness()
+    const remote = h.remote()
+    const wire = {
+      bars: collector<Bar>(),
+      trades: collector<Trade>(),
+      liquidations: collector<Liquidation>(),
+      depth: collector<DepthUpdate>(),
+      quotes: collector<ReadonlyMap<string, Quote24h>>(),
+    }
+    const direct = {
+      bars: collector<Bar>(),
+      trades: collector<Trade>(),
+      liquidations: collector<Liquidation>(),
+      depth: collector<DepthUpdate>(),
+      quotes: collector<ReadonlyMap<string, Quote24h>>(),
+    }
+    const stops: (() => void)[] = []
+    for (const [source, to] of [
+      [remote, wire],
+      [h.direct, direct],
+    ] as const) {
+      stops.push(
+        source.feed.subscribeBars({ symbol: SIM1, interval: 'M1' }, to.bars.push, to.bars.status),
+        source.feed.subscribeTrades!({ symbol: SIM1 }, to.trades.push, to.trades.status),
+        source.feed.subscribeLiquidations!({ symbol: SIM1 }, to.liquidations.push, to.liquidations.status),
+        source.feed.subscribeDepth!({ symbol: SIM1 }, to.depth.push, to.depth.status),
+        source.subscribeQuotes!([SIM1, SIM2], to.quotes.push),
+      )
+      await h.transport.flush()
+    }
+    for (let step = 0; step < 12; step += 1) {
+      h.clock.advance(step % 3 === 0 ? 40_000 : 1000)
+      await h.transport.flush()
+    }
+    for (const key of ['bars', 'trades', 'liquidations', 'depth', 'quotes'] as const) {
+      expect(direct[key].items.length, key).toBeGreaterThan(1)
+      expect(wire[key].items, key).toEqual(direct[key].items)
+    }
+    expect(wire.bars.statuses).toEqual([{ live: true }])
+    expect(wire.depth.items[0].snapshot).toBe(true)
+
+    // 退订：服务一侧的定时都停了，不再有帧。
+    for (const stop of stops) stop()
+    await h.transport.flush()
+    expect(h.clock.active()).toBe(0)
+    const before = h.transport.frames.down.length
+    h.clock.advance(5000)
+    await h.transport.flush()
+    expect(h.transport.frames.down).toHaveLength(before)
+  })
+})
+
+describe('一致性：断线续传', () => {
+  it('逐笔：断线期间走过的成交，重连后按 since 补上，不重不漏，和一直连着的直连相等', async () => {
+    const h = createHarness()
+    const wire = collector<Trade>()
+    const direct = collector<Trade>()
+    h.remote().feed.subscribeTrades!({ symbol: SIM1 }, wire.push, wire.status)
+    h.direct.feed.subscribeTrades!({ symbol: SIM1 }, direct.push, direct.status)
+    await h.transport.flush()
+    h.clock.advance(1000)
+    h.clock.advance(1000)
+    await h.transport.flush()
+    const beforeDrop = wire.items.length
+    expect(beforeDrop).toBeGreaterThan(0)
+
+    h.transport.drop()
+    expect(wire.statuses.at(-1)).toEqual({ live: false, message: '本机服务已断开' })
+    h.clock.advance(5000)
+    h.transport.connect()
+    await h.transport.flush()
+    h.clock.advance(1000)
+    await h.transport.flush()
+
+    expect(wire.items.length).toBeGreaterThan(beforeDrop)
+    expect(wire.items.map((trade) => trade.id)).toEqual(direct.items.map((trade) => trade.id))
+    expect(wire.items).toEqual(direct.items)
+    expect(wire.statuses.at(-1)).toEqual({ live: true })
+    // 重订时带上了最后一笔的 time 与 id。
+    const reopen = JSON.parse(h.transport.frames.up.filter((text) => text.includes('trades.subscribe')).at(-1)!)
+    expect(reopen.params.since).toEqual({ time: wire.items[beforeDrop - 1].time, id: wire.items[beforeDrop - 1].id })
+  })
+
+  it('强平：同样按 since 补上，和直连相等', async () => {
+    const h = createHarness()
+    const wire = collector<Liquidation>()
+    const direct = collector<Liquidation>()
+    h.remote().feed.subscribeLiquidations!({ symbol: SIM1 }, wire.push, wire.status)
+    h.direct.feed.subscribeLiquidations!({ symbol: SIM1 }, direct.push, direct.status)
+    await h.transport.flush()
+    h.clock.advance(120_000)
+    await h.transport.flush()
+    h.transport.drop()
+    h.clock.advance(600_000)
+    h.transport.connect()
+    await h.transport.flush()
+    h.clock.advance(120_000)
+    await h.transport.flush()
+    expect(direct.items.length).toBeGreaterThan(0)
+    expect(wire.items).toEqual(direct.items)
+  })
+
+  it('K 线：重订带最后一根的开盘时间；补上断线期间走完的每一根，最后一根和直连相同', async () => {
+    const h = createHarness()
+    const wire = collector<Bar>()
+    const direct = collector<Bar>()
+    h.remote().feed.subscribeBars({ symbol: SIM1, interval: 'M1' }, wire.push, wire.status)
+    h.direct.feed.subscribeBars({ symbol: SIM1, interval: 'M1' }, direct.push, direct.status)
+    await h.transport.flush()
+    h.clock.advance(1000)
+    await h.transport.flush()
+    h.transport.drop()
+    h.clock.advance(3 * 60_000)
+    h.transport.connect()
+    await h.transport.flush()
+    h.clock.advance(1000)
+    await h.transport.flush()
+    expect(wire.items.at(-1)).toEqual(direct.items.at(-1))
+    const times = new Set(wire.items.map((bar) => bar.time))
+    for (const bar of direct.items) expect(times.has(bar.time)).toBe(true)
+    for (let index = 1; index < wire.items.length; index += 1)
+      expect(wire.items[index].time).toBeGreaterThanOrEqual(wire.items[index - 1].time)
+  })
+
+  it('断线时进行中的请求以 disconnected 拒绝；断着时新请求同样；取消订阅后重连不再订回来', async () => {
+    const h = createHarness()
+    const remote = h.remote()
+    const pending = remote.feed.getDepthHistory!({
+      symbol: SIM1,
+      start: START - 3_600_000,
+      end: START,
+      step: 1000,
+      group: 1,
+      signal: signal(),
+    }).then(
+      () => null,
+      (error: unknown) => error,
+    )
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const stopped = collector<Trade>()
+    const stop = remote.feed.subscribeTrades!({ symbol: SIM1 }, stopped.push, stopped.status)
+    // 盘口历史还在算，flush 会等它算完；这里只让订阅的 open、close 帧过去。
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    stop()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    h.transport.drop()
+    expect(((await pending) as WireError).code).toBe('disconnected')
+    await expect(
+      remote.feed.getBars({ symbol: SIM1, interval: 'M1', limit: 3, signal: signal() }),
+    ).rejects.toMatchObject({
+      code: 'disconnected',
+    })
+    h.transport.connect()
+    await h.transport.flush()
+    expect(h.clock.active()).toBe(0)
+    expect(h.transport.frames.up.filter((text) => text.includes('trades.subscribe'))).toHaveLength(1)
+  })
+})
+
+describe('能力声明', () => {
+  it('声明里没有的数据，前端的数据源对象上就没有对应方法；服务收到也拒绝并带原因，不拿别的凑', async () => {
+    const h = createHarness({
+      without: ['trades', 'liquidations', 'depth', 'depthHistory', 'volumeAtPrice', 'directory', 'quotes'],
+    })
+    const remote = h.remote()
+    expect(remote.feed.getBars).toBeTypeOf('function')
+    for (const name of [
+      'getTrades',
+      'subscribeTrades',
+      'getLiquidations',
+      'subscribeLiquidations',
+      'subscribeDepth',
+      'getDepthHistory',
+      'getVolumeAtPrice',
+    ] as const)
+      expect(remote.feed[name], name).toBeUndefined()
+    expect(remote.directory).toBeUndefined()
+    expect(remote.subscribeQuotes).toBeUndefined()
+
+    const raw = await call(h, 'trades.get', { source: 'sim', symbol: SIM1, limit: 5 })
+    expect(raw.error).toMatchObject({ code: 'unsupported', reason: { code: 'source_unsupported' } })
+    expect(raw.data).toEqual([])
+  })
+
+  it('K 线能力在时，别的没声明的数据不影响取 K 线', async () => {
+    const h = createHarness({ without: ['trades'] })
+    const bars = await h.remote().feed.getBars({ symbol: SIM1, interval: 'M5', limit: 5, signal: signal() })
+    expect(bars).toHaveLength(5)
+  })
+
+  it('数据源列表：sources.watch 先给一次完整的清单', async () => {
+    const h = createHarness()
+    const body = new Promise<unknown>((resolve) => {
+      h.transport.link.open('sources.watch', {}, { data: resolve, status: () => {}, done: () => {}, error: () => {} })
+    })
+    expect(await body).toEqual({ sources: [h.info] })
+  })
+})
+
+describe('回放', () => {
+  const params = (over: Partial<OpInput<'replay.set'>> = {}): OpInput<'replay.set'> => ({
+    session: 1,
+    rev: 1,
+    step: 60_000,
+    speed: 1,
+    playing: false,
+    wall: START,
+    time: START - 3_600_000,
+    ...over,
+  })
+
+  it('同步回放时钟以后，带 replay 的请求按回放时刻取数，和直连在那一刻的数据相等', async () => {
+    const h = createHarness()
+    expect(await setReplay(h.transport.link, params())).toBe(true)
+    const at = { now: () => START - 3_600_000, every: () => () => {} }
+    const request = { symbol: SIM1, interval: 'M1', limit: 20, signal: signal() }
+    const got = await h.remote({ replay: 1 }).feed.getBars(request)
+    expect(got).toEqual(await h.directAt(at).feed.getBars(request))
+    // 没带 replay 的还是现在：两边不同。
+    expect(await h.remote().feed.getBars(request)).not.toEqual(got)
+  })
+
+  it('放着时回放时刻跟着墙钟走；rev 不比已有的大的参数被忽略；结束以后这一段不存在', async () => {
+    const h = createHarness()
+    await setReplay(h.transport.link, params({ playing: true }))
+    h.clock.advance(3000)
+    const ask = () => h.remote({ replay: 1 }).feed.getBars({ symbol: SIM1, interval: 'M1', limit: 1, signal: signal() })
+    const first = (await ask())[0]
+    // 3 秒、每秒一步、一步一分钟：回放到了 3 分钟以后。
+    const want = (
+      await h.directAt({ now: () => START - 3_600_000 + 180_000, every: () => () => {} }).feed.getBars({
+        symbol: SIM1,
+        interval: 'M1',
+        limit: 1,
+        signal: signal(),
+      })
+    )[0]
+    expect(first.time).toBe(want.time)
+
+    expect(await setReplay(h.transport.link, params({ rev: 1, time: START - 7_200_000 }))).toBe(false)
+    expect((await ask())[0].time).toBe(want.time)
+    expect(
+      await setReplay(
+        h.transport.link,
+        params({ rev: 2, playing: false, wall: START + 3000, time: START - 7_200_000 }),
+      ),
+    ).toBe(true)
+    expect((await ask())[0].time).toBeLessThan(want.time)
+
+    await endReplay(h.transport.link, 1)
+    await expect(ask()).rejects.toMatchObject({ code: 'not_found' })
+  })
+
+  it('没同步过的回放段、没有回放能力的源：带 replay 的请求被拒绝', async () => {
+    const h = createHarness()
+    await expect(
+      h.remote({ replay: 7 }).feed.getBars({ symbol: SIM1, interval: 'M1', limit: 1, signal: signal() }),
+    ).rejects.toMatchObject({ code: 'not_found' })
+    const bare = createHarness({ without: ['replay'] })
+    await expect(
+      bare.remote({ replay: 1 }).feed.getBars({ symbol: SIM1, interval: 'M1', limit: 1, signal: signal() }),
+    ).rejects.toMatchObject({ code: 'unsupported', reason: { code: 'source_unsupported' } })
+  })
+})
+
+describe('帧不合法', () => {
+  it('不是 JSON、多余字段、缺字段、重复的通道 id：服务要传输层按 1002 关连接，前端一侧所有通道以 disconnected 结束', async () => {
+    for (const bad of ['not json', '{"type":"ping","extra":1}', '{"type":"open","id":"x"}', '[]']) {
+      const h = createHarness()
+      h.transport.sendRaw(bad)
+      await h.transport.flush()
+      expect(h.transport.closes, bad).toEqual([{ code: 1002, reason: expect.any(String) }])
+      expect(h.transport.link.state()).toBe('down')
+    }
+    const h = createHarness()
+    const open = '{"type":"open","id":"7","op":"sources.watch","params":{}}'
+    h.transport.sendRaw(open)
+    h.transport.sendRaw(open)
+    await h.transport.flush()
+    expect(h.transport.closes).toHaveLength(1)
+  })
+
+  it('只是这一个通道不对（没有这个 op、参数多余或越界、没有这个源）：回 error 帧，连接和别的通道不受影响', async () => {
+    const h = createHarness()
+    expect((await call(h, 'nope' as OpName, {})).error?.code).toBe('not_found')
+    expect((await call(h, 'bars.get', { source: 'sim', symbol: SIM1, interval: 'M1', limit: -1 })).error?.code).toBe(
+      'invalid_request',
+    )
+    expect(
+      (await call(h, 'bars.get', { source: 'sim', symbol: SIM1, interval: 'M1', limit: 1, extra: true })).error?.code,
+    ).toBe('invalid_request')
+    expect((await call(h, 'bars.get', { source: 'nobody', symbol: SIM1, interval: 'M1', limit: 1 })).error?.code).toBe(
+      'not_found',
+    )
+    expect(h.transport.closes).toEqual([])
+    expect(h.transport.link.state()).toBe('up')
+    const ok = await call(h, 'bars.get', { source: 'sim', symbol: SIM1, interval: 'M1', limit: 2 })
+    expect(ok.error).toBeUndefined()
+    expect(ok.data).toHaveLength(1)
+  })
+
+  it('ping 回 pong', async () => {
+    const h = createHarness()
+    h.transport.sendRaw('{"type":"ping"}')
+    await h.transport.flush()
+    expect(h.transport.frames.down.at(-1)).toBe('{"type":"pong"}')
+  })
+})
