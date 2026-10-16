@@ -98,6 +98,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     ours('cnIntradayMoves', '盘中异动', 'KATANA A 股盯盘', ['cn']),
     ours('cnAuction', '集合竞价', 'KATANA A 股盯盘', ['cn']),
   ]),
+  group('组合', [ours('rebalanceDesk', '再平衡台', 'KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）')]),
   group('研究', [
     ours('analysis', '分析组件', 'KATANA 研究 · A2UI（决策记录 0011）'),
     ours('screener', '选股', 'KATANA 研究'),

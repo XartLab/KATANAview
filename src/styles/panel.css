@@ -3147,6 +3147,95 @@
   gap: 4px;
 }
 
+/* 再平衡台（RebalanceDesk 卡，#337）：双条（上条当前实心、下条目标空心，同一刻度，在途是实心后面的虚线段）、Target 输入框、
+   漂移只有两档颜色（阈值内中性、超阈 amber，不做红绿）。目标是 Plans 层，所以空心（product.md §3）。 */
+.kc-rb-bar {
+  flex-wrap: wrap;
+}
+.kc-rb-bars {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: 130px;
+}
+.kc-rb-track {
+  position: relative;
+  height: 5px;
+  background: var(--bg-000);
+}
+.kc-rb-solid {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--series-1);
+}
+.kc-rb-flight {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  outline: 1px dashed var(--ink-100);
+  outline-offset: -1px;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 2px 4px);
+}
+.kc-rb-hollow {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border: 1px solid var(--series-1);
+  box-sizing: border-box;
+}
+.kc-rb-in {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: 64px;
+  height: 18px;
+  border: 1px solid var(--line-200);
+  border-radius: 3px;
+  background: var(--bg-000);
+}
+.kc-rb-in:focus-within {
+  border-color: var(--signal-orange);
+}
+.kc-rb-in.is-bad {
+  border-color: var(--signal-amber);
+}
+.kc-rb-in input {
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-100);
+  font: inherit;
+  text-align: right;
+  outline: none;
+}
+.kc-rb-unit {
+  flex: none;
+  padding-right: 4px;
+  color: var(--ink-300);
+}
+.kc-rb-derived {
+  margin-right: 6px;
+  color: var(--ink-300);
+}
+.kc-rb-over {
+  color: var(--signal-amber);
+}
+.kc-rb-warn {
+  color: var(--signal-amber);
+}
+.kc-rb-trade {
+  color: var(--ink-100);
+}
+.kc-rb-note {
+  color: var(--ink-300);
+}
+.kc-rb-row.is-cash .kc-dt-cell {
+  color: var(--ink-300);
+}
+
 /* 台账的对话框（补录成交、导入 CSV、待确认、整库导出 / 导入 / 重置）：一行一项，名字在左、控件在右。 */
 .kc-lt-dialog .k-dlg-body {
   overflow-y: auto;

@@ -409,7 +409,7 @@ describe('多账户：按现有持仓分', () => {
 
   it('新建仓：范围里只有一个账户时全给它；多账户谁都没持有时不分配，写待选', () => {
     const single = rowOf(run(book(), portfolio('qty', [[S2, '300']], ['a2'])), S2)
-    expect(single.trade?.allocations).toEqual([{ accountId: 'a2', code: 'B', name: '副账户', qty: '300' }])
+    expect(single.trade?.allocations).toEqual([{ accountId: 'a2', code: 'B', name: '副账户', qty: '300', avail: null }])
     const multi = rowOf(run(book(), portfolio('qty', [[S2, '300']])), S2)
     expect(multi.trade?.allocations).toEqual([])
     expect(multi.trade?.unallocated).toBe('300')

@@ -1,3 +1,4 @@
+import type { Instrument } from '@katanaview/market'
 import { canon, D, dec, ZERO, type Dec } from '../../ledger/num'
 import { pnlCurrency } from '../../ledger/pairing'
 import type { InstrumentSpec, Money, Side } from '../../ledger/types'
@@ -46,6 +47,37 @@ export function ledgerRules(specs: ReadonlyMap<string, InstrumentSpec>): TradeRu
   }
 }
 
+/**
+ * 品种目录里的品种，补成台账规格的样子：目标里还没持有过的新品种台账里没有规格（成交才会写规格），但目录知道它是现货还是合约。
+ * 现货按 spot（资产类别是股票按 stock），永续按 linear、交割合约按 future（名义，再平衡台不参与），期权不认。
+ * 乘数 1、数量步长 0（目录不给整手，不猜）。
+ */
+export function specFromDirectory(instrument: Instrument): InstrumentSpec | null {
+  const kind: InstrumentSpec['kind'] | null =
+    instrument.product === 'spot'
+      ? instrument.category === 'stocks'
+        ? 'stock'
+        : 'spot'
+      : instrument.product === 'perp'
+        ? 'linear'
+        : instrument.product === 'future'
+          ? 'future'
+          : null
+  if (kind === null) return null
+  return {
+    ref: instrument.ref,
+    kind,
+    base: instrument.base,
+    quote: instrument.quote,
+    tickSize: String(instrument.tickSize),
+    contractSize: '1',
+    qtyStep: '0',
+    allowShort: kind !== 'spot' && kind !== 'stock',
+    rev: 0,
+    deletedAt: null,
+  }
+}
+
 /** 数量没有步长时，取整到这么多位小数（向零）。 */
 const PLACES = 8
 const ONE = dec('1')
@@ -60,7 +92,14 @@ export type RowState =
   | 'short'
   | 'otherCurrency'
 
-export type TradeAllocation = { accountId: string; code: string; name: string; qty: string }
+export type TradeAllocation = {
+  accountId: string
+  code: string
+  name: string
+  qty: string
+  /** 卖出：这个账户的可卖量（扣掉它已挂的在途卖单）；买入是 null。 */
+  avail: string | null
+}
 
 export type RebalanceTrade = {
   side: Side
@@ -97,6 +136,8 @@ export type RebalanceRow = {
   inflight: string
   flightOrders: number
   projected: string
+  /** 目标项填的原值（权重模式是百分数，数量模式是数量）；没设目标是 null。 */
+  targetItem: string | null
   /** 目标数量；没设目标、没有基数（权重模式没有持仓市值）、算不出是 null。 */
   target: string | null
   /** 小数（0.18 = 18%）。 */
@@ -287,6 +328,7 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
       inflight: canon(draft.inflight),
       flightOrders: draft.flightOrders,
       projected: canon(projected),
+      targetItem: item?.value ?? null,
       target: null,
       actualWeight: null,
       projectedWeight: null,
@@ -387,7 +429,15 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
     const allocations = ids.flatMap((id, index): TradeAllocation[] => {
       const known = accountsById.get(id)
       return split.shares[index].gt(0) && known
-        ? [{ accountId: id, code: known.code, name: known.account.name, qty: canon(split.shares[index]) }]
+        ? [
+            {
+              accountId: id,
+              code: known.code,
+              name: known.account.name,
+              qty: canon(split.shares[index]),
+              avail: side === 'sell' ? canon(byAccount.get(id)!.room) : null,
+            },
+          ]
         : []
     })
     const rest = split.rest
