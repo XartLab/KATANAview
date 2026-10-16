@@ -16,7 +16,7 @@ vi.mock('../ledger-tables/use-ledger', async (importOriginal) => ({
 const mount = () => mountRisk((ctx) => <LossLimitsBody ctx={ctx} />)
 
 describe('亏损限额面板', () => {
-  it('规格：目录「表格」组的「风险管理」，已实装，没有设置页', async () => {
+  it('规格：目录「交易」组的「风险管理」，已实装，没有设置页', async () => {
     expect(lossLimitsSpec.kind).toBe('riskManager')
     expect(lossLimitsSpec.tabs).toEqual([])
   })

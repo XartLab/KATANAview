@@ -5,7 +5,7 @@ import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import { ReplayTradingBody } from './ReplayTradingBody'
 import { PAGES } from './replay-trading-view'
 
-// 回放交易：目录「量化」组的「回放交易」（照 TradingView 的 Replay Trading 面板，#253）。
+// 回放交易：目录「交易」组的「回放交易」（照 TradingView 的 Replay Trading 面板，#253）。
 // 开账户的几项（初始资金、佣金、滑点）存成面板设置，下次打开还是这几个数；开始回放交易时才读它们。
 // 页和交易列表的排序是面板自己的设置（view 页，不出现在设置窗里：它们在面板上直接改）；夏普的年化天数在设置窗的「统计」页。
 // 对话框带台账公共的一组：台账是旧格式只读时，外框（LedgerFrame）要弹整库导出和重置。

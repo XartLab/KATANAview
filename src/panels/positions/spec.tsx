@@ -6,7 +6,7 @@ import { CloseDialog } from './CloseDialog'
 import { positionColumnSpecs, positionFields } from './positions-columns'
 import { PositionsBody } from './PositionsBody'
 
-// 仓位：目录「表格」组的「仓位」（ATAS X 新小部件 › 表格 › 仓位，#237）。列见 positions-columns.tsx。
+// 仓位：目录「交易」组的「仓位」（ATAS X 新小部件 › 表格 › 仓位，#237）。列见 positions-columns.tsx。
 
 export const positionsSpec: PanelSpec = {
   kind: 'positions',

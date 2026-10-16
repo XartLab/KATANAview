@@ -13,7 +13,7 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
-- **Set risk limits per account and have the app enforce them.** The new Risk Management panel (Tables
+- **Set risk limits per account and have the app enforce them.** The new Risk Management panel (交易
   group) lists each account's limits: daily loss, daily profit cap, consecutive losses, maximum opening orders per
   day, total exposure and top-1 concentration, each with a usage bar, the current value (marked as an estimate) and
   what happens when it is hit. Every change goes through a confirmation page first, which also warns you when a new
@@ -27,7 +27,7 @@ Nothing has been released yet. This entry describes what the application does to
   enforced; manual and imported accounts do not place orders here, so they are marked "仅提示 · 拦不住下单"
   and only show their usage. Agents can read the status but cannot change limits. Alert sounds come in a following
   update.
-- **A Risk Board panel shows every limit at a glance.** Found under Quant, it lays each limit out as a cell with the
+- **A Risk Board panel shows every limit at a glance.** Found under 交易 in the 面板 menu, it lays each limit out as a cell with the
   current value (marked as an estimate), a dotted usage bar with a warning line at 80% and the hard limit at the end,
   and a plain-text state: normal, near or breached. Breached cells sort first and get a red border, near ones an amber
   one. The bottom row tells the manual trade lock apart from account locks set by a breached limit, counts what is
@@ -42,7 +42,7 @@ Nothing has been released yet. This entry describes what the application does to
   by default too. Orders go through the trading lock like every other order and only replay accounts can place them; on a
   manual or imported account the button opens the record-a-fill dialog prefilled with the opposite side and the same
   size, because those accounts only record fills that already happened.
-- **A rebalance desk compares a target portfolio with what you hold.** Find it under New widget > 组合. Type target
+- **A rebalance desk compares a target portfolio with what you hold.** Find it in the 面板 menu under 交易. Type target
   weights (or target quantities) for each instrument; every row then shows Actual, In-flight, Projected, Target and
   New Delta side by side, with a pair of bars for current versus target. Orders that are already working count towards
   Projected, so they never produce a duplicate trade. Each row reads out the trade as one sentence (side, quantity,
@@ -50,6 +50,12 @@ Nothing has been released yet. This entry describes what the application does to
   "n 项阈值内". In weights mode you can also drag a row's hollow target bar: it snaps to 0.5%, the other rows scale
   proportionally to keep the total, and a row you lock stays put. Target portfolios are plans you type yourself and are kept on this device. The desk has no execute
   button, and fees, price limits and sellable quantity are marked as not connected rather than guessed.
+- **A 面板 menu replaces the narrow "new panel" list.** The top bar has a 面板 button that opens one wide menu with
+  the panels grouped by purpose (工具, 列表, 订单流, 交易, 统计, 研究, OpenAlice) instead of a short list you scroll.
+  Every entry has an icon and, for the ones you open most, its shortcut: Alt+Shift+C chart, D market depth, T smart
+  tape, B bid/ask tape, W watchlist, J trading journal, A alerts. The pin on the right of an entry puts that panel on
+  the top bar. "+ › 新面板" and an empty pane's picker show the same menu. Panels that are not built yet are no longer
+  listed, so every entry opens something that works.
 - **The first screen is a working layout instead of two empty panes.** A new user now opens to a chart with the
   watchlist and market depth in a column on the right and the 仓位 and 订单 tables in a strip below. All five panels
   are in link group A, so picking a symbol in the watchlist opens it in the chart and the depth, and clicking a row in

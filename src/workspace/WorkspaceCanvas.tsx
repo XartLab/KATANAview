@@ -1,6 +1,6 @@
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { catalogFor } from '../panels/catalog'
+import { panelMenuGroups } from '../panels/panel-menu'
 import { resolveSettings } from '../panels/kit/config'
 import { SettingsDialog } from '../panels/kit/SettingsDialog'
 import { TemplatesDialog } from '../panels/kit/TemplatesDialog'
@@ -256,7 +256,7 @@ export function WorkspaceCanvas({
   const mainRef = useRef<HTMLElement>(null)
   const workspaceCount = useSelector(controller.store, (state) => state.workspace.workspaces.length)
   const { layout } = workspace
-  const catalog = catalogFor(workspace.market)
+  const catalog = panelMenuGroups(workspace.market, isBuilt)
 
   useEffect(() => {
     const element = mainRef.current

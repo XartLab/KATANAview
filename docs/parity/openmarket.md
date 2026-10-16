@@ -32,11 +32,11 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | P01 | Terminal / Show Terminal | 终端区，可显示/隐藏（顶栏 Show Terminal；终端标签 Orderbook、Workspace、Alerts、Narratives、Markets） | 部分 | 没有可开合的终端区；同类面板直接放进分格工作区（`src/workspace/`）；Alerts、订单簿类面板有，Narratives、Markets 没有 | [#160] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| P02 | Widget Menu / Add widget | 添加小组件（加号开 Widget Menu、底部 Add widget 条、已加数量计数、Clear all） | 部分 | 顶栏「+ › 新面板」与空格子「选择一个面板」（`shell/AddMenu.tsx`、`workspace/PaneFrame.tsx`）；格子菜单「关闭所有」≈ Clear all；缺加号旁的数量计数（只在工作区管理里显示面板数） | [#160] | https://openmarket.xyz/learn/core/terminal/overview ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| P02 | Widget Menu / Add widget | 添加小组件（加号开 Widget Menu、底部 Add widget 条、已加数量计数、Clear all） | 部分 | 顶栏「面板」按钮、「+ › 新面板」与空格子「选择一个面板」（同一份 `panels/PanelMenuContent.tsx`；`shell/PanelsButton.tsx`、`shell/AddMenu.tsx`、`workspace/PaneFrame.tsx`）；格子菜单「关闭所有」≈ Clear all；缺加号旁的数量计数（只在工作区管理里显示面板数） | [#160] | https://openmarket.xyz/learn/core/terminal/overview ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P03 | Widget picker 名单 | 小组件选择器里的 8 个组件（Orderbook、OB Delta、Order DOM、Volume/Liquidity/Market Stats、Tape、Trade & Liquidations） | 部分 | 有 7 个：订单簿 Delta、市场深度（= Order DOM）、成交量 / 流动性 / 市场统计、智能磁带（= Tape）、成交与强平（`panels/catalog.ts`）；缺独立的 Orderbook 组件 | [#160] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P04 | 拖动 / 缩放 / 复制 / 关闭 | 小组件网格操作（拖标题移动、拖角缩放、复制并排或上下、关闭；统计类每种限 1 个；新工作区默认带 Volume Stats、Liquidity Stats、Tape） | 部分 | 拖格子头或标签停靠到四边 / 合并为标签、拖分隔条改大小、克隆、关闭都有（`WorkspaceCanvas.tsx`、`workspace/model.ts`）；克隆固定放右侧；统计类不限 1 个（有意放开）；第一次打开的工作区是默认版面（图表 + 右侧自选与深度 + 底部仓位与订单，`workspace/model.ts` 的 `defaultLayout`），新标签是两个空格子 | [#160] | https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/learn/core/terminal/overview |
 | P05 | 小组件数量上限 | 每个工作区可停靠的组件数（Free 3，Plus 10） | 没有 | 不分级；上限是 16 格 × 每格 8 个（`workspace/model.ts` MAX_PANES、MAX_WIDGETS_PER_PANE）。建议不做：开源无分级 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| P06 | Panels menu | 面板菜单（顶栏按钮缺失时从这里开，图钉钉回顶栏；含 Watchlist、Editor） | 有 | 「+ › 新面板」目录按 工具 / 面板 / 终端 分组，目录项图钉钉到顶栏（`AddMenu.tsx`、`App.tsx` pinned，最多 6 个）；Editor 入口在但未实装（见 P12） | — | https://openmarket.xyz/learn/core/terminal/watchlist ；https://openmarket.xyz/wrun/getting-started/the-editor |
+| P06 | Panels menu | 面板菜单（顶栏按钮缺失时从这里开，图钉钉回顶栏；含 Watchlist、Editor） | 有 | 顶栏「面板」按钮打开按用途分组的大菜单（工具 / 列表 / 订单流 / 交易 / 统计 / 研究 …，只列已实装的），每项带图标与快捷键、图钉钉到顶栏（`PanelsButton.tsx`、`App.tsx` pinned，最多 6 个）；Editor 入口在但未实装（见 P12） | — | https://openmarket.xyz/learn/core/terminal/watchlist ；https://openmarket.xyz/wrun/getting-started/the-editor |
 | P07 | 侧面板排列 | 图表旁的侧面板（拖标题重排、拖边缘改宽；开合与宽度按工作区保存） | 有 | 分格布局：拖格子头重排停靠、拖分隔条改宽，布局与比例随工作区存（`split-tree.ts`、`workspace/model.ts`） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P08 | Orderbook panel and DOM（右侧栏） | 右侧栏里的盘口与 DOM（与 Workspace 里的盘口小组件并存） | 部分 | 没有固定右侧栏；市场深度（DOM）是普通面板，可停靠在图表右边（`panels/dom/`） | [#160] | https://openmarket.xyz/learn/order-flow |
 | P09 | Heatmap（顶栏按钮） | 图表上的订单簿热力图开关（顶栏 Heatmap 按钮；Indicators 旁的开关） | 没有 | 有入口：图表「覆盖层 › 订单簿热力」与 Alt+Shift+H 只切 `heatmapLayer`，没有代码读它，图上不画；独立 Heatmap 面板另有（见 C23） | [#155] | https://openmarket.xyz/learn/order-flow ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
@@ -51,7 +51,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| P16 | Watchlist（打开方式） | 自选列表侧面板（顶栏按钮、Panels 菜单、Alt+Shift+W、Ctrl/Cmd+J 搜索） | 部分 | 从「+ › 新面板 › 面板 › 自选」加，可钉到顶栏（`panels/watchlist/`）；没有 Alt+Shift+W 与 Ctrl/Cmd+J | [#167] | https://openmarket.xyz/learn/core/terminal/watchlist |
+| P16 | Watchlist（打开方式） | 自选列表侧面板（顶栏按钮、Panels 菜单、Alt+Shift+W、Ctrl/Cmd+J 搜索） | 部分 | 从「面板 › 列表 › 自选」加，可钉到顶栏，Alt+Shift+W 打开（`panels/watchlist/`）；没有 Ctrl/Cmd+J | [#167] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P17 | 列表数量上限 | 列表与分组上限（50 列表 × 250 品种 × 50 分组） | 部分 | 50 个列表 × 每个 250 个品种一致（`kit/watchlists.ts` MAX_WATCHLISTS、MAX_WATCHLIST_SYMBOLS）；没有分组 | [#167] | https://openmarket.xyz/learn/core/terminal/watchlist ；https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | P18 | List picker（⋯ 菜单） | 列表切换与管理（切换、新建；Rename、Duplicate、Clear、Delete、Export；最后一个不能删） | 部分 | 工具条列表名切换，「管理列表…」新建、改名、复制、清空、删除，最后一个删不掉（`ListsDialog.tsx`）；缺 Export | [#167] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P19 | Starter lists | 内置只读列表（7 个，含 Overview、Crypto、Forex；Duplicate 后可编辑） | 没有 | 无内置列表 | [#167] | https://openmarket.xyz/learn/core/terminal/watchlist |
@@ -285,7 +285,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | T01 | Wallet Execution | 钱包直连交易（Hyperliquid 永续；自带钱包；订单从设备直发；2bps builder fee；地区限制） | 等后端 | 差 Execution Gateway 与钱包 / 交易所连接；图表右键的买卖两项置灰（未连接交易账户） | [#172] | https://openmarket.xyz/terms |
-| T02 | Brokerage Execution | 券商交易（Alpaca 美股与 ETF；含 paper 账户） | 等后端 | 差券商连接；目录「表格 › 账户 / 仓位 / 订单」未实装 | [#172] | https://openmarket.xyz/terms |
+| T02 | Brokerage Execution | 券商交易（Alpaca 美股与 ETF；含 paper 账户） | 等后端 | 差券商连接；面板菜单「交易 › 账户 / 仓位 / 订单」未实装 | [#172] | https://openmarket.xyz/terms |
 | T03 | 下单确认 | 每单发出前确认 | 等后端 | 无下单 | [#172] | https://openmarket.xyz/terms |
 | T04 | 钱包订单、成交、持仓 | 已连钱包的 orders、fills、positions；可关注公开地址 | 等后端 | 有入口：订单、交易、仓位面板未实装；差账户数据 | [#172] | https://openmarket.xyz/privacy |
 | T05 | 券商余额与持仓 | 连接期间显示余额与持仓 | 等后端 | 有入口：账户、仓位面板未实装 | [#172] | https://openmarket.xyz/privacy |
@@ -438,7 +438,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| U01 | Panels 菜单的分组（Tools / Panels / Terminal）及完整面板名单 | 面板菜单分组与名单（`/chart/` 是 JS 外壳抓不到；文档只说 Watchlist、Editor 在里面） | 有 | 「+ › 新面板」照这个分组分 工具 / 面板 / 终端（`panels/catalog.ts`）；名单本身在 OpenMarket 未证实 | — | https://openmarket.xyz/chart/ ；https://openmarket.xyz/learn/core/terminal/watchlist |
+| U01 | Panels 菜单的分组（Tools / Panels / Terminal）及完整面板名单 | 面板菜单分组与名单（`/chart/` 是 JS 外壳抓不到；文档只说 Watchlist、Editor 在里面） | 有 | 「面板」菜单按用途分组（`panels/catalog.ts` 的 `PANEL_GROUPS`），分组名与归属照 2026-10-17 在 OpenMarket 里实测；名单本身以我们已实装的为准，没做的不上菜单 | — | https://openmarket.xyz/chart/ ；https://openmarket.xyz/learn/core/terminal/watchlist |
 | U02 | 名为 "Hyperliquid View"、"Calls"、"Go live" 的面板 | 三个面板（现行文档、博客、条款都没有这三个名字；最接近 HL 地址叠加与 Top Callers） | 没有 | 有入口：目录「工具」下三项都是未实装卡（`catalog.ts`）；HL 视图与喊单还差数据 | [#170] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/privacy |
 | U03 | 下单面板 / 订单类型 / 图上拖单 / 止盈止损编辑（现行 Wallet 与 Brokerage Execution） | 下单界面（条款只写执行方式与费用，没有界面文档） | 部分 | 目录「下单面板」已实装（#253）：市价、限价、止损、止损限价，数量，随单设止盈止损，只对回放账户，经 Execution Gateway；图上也能下单、拖单、编辑止盈止损（回放交易时：买卖条、「+」菜单、右键「交易」、委托线与持仓线），数量框 orderQty 是图上下单的数量；工具条「交易面板」在非回放交易时仍只显示「连接您的交易账户」；OpenMarket 的下单界面文档里没有，字段是照 TradingView 的做法 | [#170] | https://openmarket.xyz/terms |
 | U04 | 旧版 Kiyotaka 预测市场交易 | 旧文档的预测市场下单（YES/NO、Limit/Market、Positions、Privy 钱包、地区限制；现行已无） | 等后端 | 差预测市场数据与钱包 | [#170] | https://kiyotaka.ai/user-guides/execution/first-trade ；https://www.kiyotaka.ai/user-guides/execution/best-practices.md ；https://www.kiyotaka.ai/user-guides/execution/creating-wallet.md ；https://www.kiyotaka.ai/user-guides/execution/restricted-jurisdictions.md |

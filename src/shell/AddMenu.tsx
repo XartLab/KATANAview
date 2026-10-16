@@ -1,11 +1,12 @@
 import { Menu } from '@base-ui/react/menu'
 import { Plus } from 'lucide-react'
-import type { CatalogEntry, PanelKind } from '../panels/catalog'
-import { CatalogItems } from '../panels/CatalogItems'
+import type { PanelKind } from '../panels/catalog'
+import type { PanelMenuGroup } from '../panels/panel-menu'
+import { PanelMenuContent } from '../panels/PanelMenuContent'
 
-/** 顶栏「+」照 ATAS X：新面板 › 目录 · 新标签 · 新窗口。目录项右侧图钉可固定到顶栏。 */
+/** 顶栏「+」照 ATAS X：新面板 › 面板菜单 · 新标签 · 新窗口。面板菜单行尾的图钉可固定到顶栏。 */
 export function AddMenu({
-  catalog,
+  groups,
   canCreate,
   pinned,
   onWidget,
@@ -13,7 +14,7 @@ export function AddMenu({
   onCreate,
   onNewWindow,
 }: {
-  catalog: readonly CatalogEntry[]
+  groups: readonly PanelMenuGroup[]
   canCreate: boolean
   pinned: readonly PanelKind[]
   onWidget: (kind: PanelKind) => void
@@ -35,8 +36,8 @@ export function AddMenu({
               </Menu.SubmenuTrigger>
               <Menu.Portal>
                 <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                  <Menu.Popup className="k-pop" aria-label="新面板">
-                    <CatalogItems entries={catalog} onPick={onWidget} pinned={pinned} onPin={onPin} />
+                  <Menu.Popup className="k-pop kc-panel-pop" aria-label="新面板">
+                    <PanelMenuContent groups={groups} onPick={onWidget} pinned={pinned} onPin={onPin} />
                   </Menu.Popup>
                 </Menu.Positioner>
               </Menu.Portal>

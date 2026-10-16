@@ -1,6 +1,6 @@
 # 再平衡台
 
-目录「+ › 新小部件 › 组合 › 再平衡台」：拿**目标组合**跟**当前持仓**比，算出每个品种差多少、该怎么下。
+面板菜单「交易 › 再平衡台」：拿**目标组合**跟**当前持仓**比，算出每个品种差多少、该怎么下。
 形态照 KATANAview 的 RebalanceDesk 卡（[#337](https://github.com/XartLab/KatanaConsole/issues/337)）。
 它读交易台账和实时价，**不下单**：下单只经 Execution Gateway（[决策记录 0006](../architecture/adr/0006-single-execution-gateway.md)），
 这里只出交易清单，「生成篓子 →」是置灰的，等篓子单（下一张票）。

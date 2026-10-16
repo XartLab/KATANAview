@@ -8,7 +8,7 @@ import { accountRows, readAccounts, readPositions, readSpecs, readSummaries } fr
 import { useLedgerRead, useLedgerState, useOwnQuote, usePrices } from '../ledger-tables/use-ledger'
 import { accountColumns } from './accounts-columns'
 
-// 账户表（目录「表格」组的「账户」，#237）：每个台账账户一行，余额、已平 / 浮动盈亏、手续费都从成交算（ledger/derive.ts）。
+// 账户表（目录「交易」组的「账户」，#237）：每个台账账户一行，余额、已平 / 浮动盈亏、手续费都从成交算（ledger/derive.ts）。
 // 隐私开关（工具条的眼睛）遮住金额。浮动盈亏要实时价：有行情才算，没有写「—」。
 
 const readBundle = (ledger: Ledger) => ({

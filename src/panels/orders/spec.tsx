@@ -5,7 +5,7 @@ import { addExecutionTool, importCsvTool, tableSettingsTool } from '../ledger-ta
 import { orderColumnSpecs, orderFields } from './orders-columns'
 import { OrdersBody } from './OrdersBody'
 
-// 订单：目录「表格」组的「订单」（ATAS X 新小部件 › 表格 › 订单，#237）。列见 orders-columns.tsx。
+// 订单：目录「交易」组的「订单」（ATAS X 新小部件 › 表格 › 订单，#237）。列见 orders-columns.tsx。
 
 export const ordersSpec: PanelSpec = {
   kind: 'orders',

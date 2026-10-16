@@ -11,6 +11,7 @@
 /** 分类：设置窗口里分组的依据，顺序即显示顺序。分类名照 ATAS X 的 Hot keys，实际有的才列（出处待在 ATAS X 里核对，#239）。 */
 export const HOTKEY_CATEGORIES = {
   global: '全局',
+  panel: '面板',
   chart: '图表',
   drawing: '绘图',
   screenshot: '截图',
@@ -62,6 +63,16 @@ export const HOTKEYS = [
   ),
   { id: 'workspace.next', name: '下一个工作区', category: 'global', scope: 'global', keys: ['Ctrl+Tab'] },
   { id: 'workspace.previous', name: '上一个工作区', category: 'global', scope: 'global', keys: ['Ctrl+Shift+Tab'] },
+
+  // 面板：在当前格子里打开一个面板（面板菜单里每项标的就是这里的键）。键是 Alt+Shift+字母：自选 W、交易日志 J 照 OpenMarket 面板菜单
+  // （2026-10-17 实测），其余按名字的字母排；OpenMarket 的 Alt+Shift+H（热力图）、Alt+Shift+O（对象树）在我们这里已经是图表里的键，不重复给。
+  { id: 'panel.open.chart', name: '打开图表', category: 'panel', scope: 'global', keys: ['Alt+Shift+C'] },
+  { id: 'panel.open.dom', name: '打开市场深度', category: 'panel', scope: 'global', keys: ['Alt+Shift+D'] },
+  { id: 'panel.open.smartTape', name: '打开智能磁带', category: 'panel', scope: 'global', keys: ['Alt+Shift+T'] },
+  { id: 'panel.open.bidAskTape', name: '打开买卖价成交带', category: 'panel', scope: 'global', keys: ['Alt+Shift+B'] },
+  { id: 'panel.open.watchlist', name: '打开自选', category: 'panel', scope: 'global', keys: ['Alt+Shift+W'] },
+  { id: 'panel.open.journal', name: '打开交易日志', category: 'panel', scope: 'global', keys: ['Alt+Shift+J'] },
+  { id: 'panel.open.alerts', name: '打开告警', category: 'panel', scope: 'global', keys: ['Alt+Shift+A'] },
 
   // 图表：视图
   { id: 'chart.scrollLeft', name: '向左滚动 1 根', category: 'chart', scope: 'chart', keys: ['ArrowLeft'] },
@@ -154,7 +165,7 @@ export const HOTKEYS = [
     keys: ['Shift+F10', 'ContextMenu'],
   },
 
-  // 磁带（智能磁带、Bid/Ask Tape）
+  // 磁带（智能磁带、买卖价成交带）
   { id: 'tape.clear', name: '清空成交', category: 'tape', scope: 'tape', keys: ['Mod+R'] },
 
   // 表格（账户、仓位、订单、交易、日志等用 DataTable 的面板）

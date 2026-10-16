@@ -12,7 +12,7 @@ import { ResetDialog } from './ResetDialog'
 import { limitRows, summarize } from './loss-limits-model'
 import { useRiskViews } from './use-risk-views'
 
-// 亏损限额面板（目录「表格」组的「风险管理」，设计卡 LossLimits，#338，决策记录 0021）：
+// 亏损限额面板（目录「交易」组的「风险管理」，设计卡 LossLimits，#338，决策记录 0021）：
 // 每个账户的日亏 / 日盈 / 连亏 / 笔数 / 敞口 / 集中度限额、使用度、越限时的动作和状态；限额在这里设，经确认才生效，放宽有 24 小时冷却。
 // 检查和下锁都在执行网关里（这里只显示和改设置）；手工、导入的账户不经网关，只显示。
 

@@ -4,7 +4,7 @@ import type { GatewayResult, OrderRequest } from '../execution'
 import type { LedgerAction, LedgerResult } from '../ledger/actions'
 import type { LedgerQuery } from '../ledger/ledger-store'
 import { log } from '../logging/log'
-import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
+import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogItem, type MarketScope } from '../panels/catalog'
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
 import type { AlertAction } from '../panels/kit/alerts'
 import type { SymbolFavoriteAction } from '../panels/kit/symbol-favorites'
@@ -149,17 +149,9 @@ function describeWidget(controller: ConsoleController, widget: PanelInstance) {
   }
 }
 
-const flattenCatalog = (
-  entries: readonly CatalogEntry[],
-  path: string[] = [],
-): { kind: string; name: string; path: string[]; built: boolean }[] =>
-  entries.flatMap((entry) =>
-    entry.type === 'item'
-      ? [{ kind: entry.item.kind, name: entry.item.name, path, built: isBuilt(entry.item.kind) }]
-      : entry.type === 'group'
-        ? flattenCatalog(entry.entries, [...path, entry.name])
-        : [],
-  )
+/** 目录一项给 Agent 看的样子：path 是菜单里的分组（按用途，如 ['订单流']），built 是已实装（未实装的不在菜单里，但 Agent 读得到）。 */
+const describeCatalog = (items: readonly CatalogItem[]) =>
+  items.map((item) => ({ kind: item.kind, name: item.name, path: [item.group], built: isBuilt(item.kind) }))
 
 const workspaceName = (controller: ConsoleController, id: string) =>
   controller.store.state.workspace.workspaces.find((item) => item.id === id)?.name ?? id
@@ -240,8 +232,8 @@ export const OPS = {
         })),
     }
   }),
-  /** 新面板目录（按市场裁剪后），path 是菜单路径。 */
-  catalog: read('state', (_ctx, market: MarketScope = 'all') => flattenCatalog(catalogFor(market))),
+  /** 面板目录（按市场裁剪后），path 是面板菜单里的分组。 */
+  catalog: read('state', (_ctx, market: MarketScope = 'all') => describeCatalog(catalogFor(market))),
   /** 某类面板可改的东西：设置字段、列、工具条。 */
   schema: read('state', (_ctx, kind: string) => {
     if (!isPanelKind(kind)) return null

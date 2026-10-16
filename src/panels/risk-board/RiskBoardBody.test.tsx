@@ -16,7 +16,7 @@ vi.mock('../ledger-tables/use-ledger', async (importOriginal) => ({
 const mount = () => mountRisk((ctx) => <RiskBoardBody ctx={ctx} />)
 
 describe('风险看板', () => {
-  it('目录「量化」组里我们自己的入口，已实装，注册表里是这一份规格，没有设置页', () => {
+  it('目录「交易」组里我们自己的入口，已实装，注册表里是这一份规格，没有设置页', () => {
     const items = CATALOG_ITEMS.filter((item) => item.kind === 'riskBoard')
     expect(items).toHaveLength(1)
     expect(items[0].source).toBe('KATANA')
@@ -29,7 +29,7 @@ describe('风险看板', () => {
     const { html } = await mount()
     const out = html()
     expect(out).toContain('还没有限额')
-    expect(out).toContain('表格 › 风险管理')
+    expect(out).toContain('交易 › 风险管理')
     expect(out).not.toContain('kc-rb-cell')
   })
 

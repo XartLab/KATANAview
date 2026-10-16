@@ -23,7 +23,7 @@ import {
 import { PAGES } from './journal-view'
 import { PERIODS } from '../../ledger/journal-filter'
 
-// 交易日志：目录「表格」组的「交易日志」（照 ATAS X 新小部件 › 表格 › Trading Journal，#232 实测，#238）。
+// 交易日志：目录「交易」组的「交易日志」（照 ATAS X 新小部件 › 表格 › Trading Journal，#232 实测，#238）。
 // 五页：统计、日志、剧本、委托、成交；顶上过滤一行。数据是台账（决策记录 0014），改动经 PanelHost.ledgerAction。
 // 过滤、当前页、统计页的币种、三张表的排序是面板自己的设置（view 页，不出现在设置窗里：它们在面板上直接改）；
 // 夏普的年化天数在设置窗的「统计」页。补录、导入、待确认、整库导出 / 导入 / 重置的对话框跟四张表共用（ledger-tables）。

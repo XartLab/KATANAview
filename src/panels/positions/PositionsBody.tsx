@@ -35,7 +35,7 @@ import {
 import { moneyText, positionColumns } from './positions-columns'
 import { usePositionBookInput } from './use-book-input'
 
-// 仓位簿（目录「表格」组的「仓位」，#237 起，#333 对齐 PositionBook 卡）：持了什么、分布在哪、赚亏多少。
+// 仓位簿（目录「交易」组的「仓位」，#237 起，#333 对齐 PositionBook 卡）：持了什么、分布在哪、赚亏多少。
 // 五种视角、聚合规则、列的固定顺序见 position-book.ts 与 positions-columns.tsx。
 // 点叶行：同联动组的图换到那个品种（照自选表的做法，ATAS 的颜色联动）；点分组行：展开 / 折叠（品种分组行同时换图）。
 // 行为参照（读自 TradingView 帮助「What is the account manager」，2026-10-16）：仓位页列出当前账户的活跃仓位，

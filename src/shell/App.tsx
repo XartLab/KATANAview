@@ -5,9 +5,10 @@ import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
-import { catalogFor, MARKET_SCOPES } from '../panels/catalog'
+import { availableIn, catalogItem, MARKET_SCOPES } from '../panels/catalog'
+import { panelMenuGroups, panelOfHotkey } from '../panels/panel-menu'
 import type { ShellDialog } from '../panels/kit/types'
-import { panelName } from '../panels/registry'
+import { isBuilt, panelName } from '../panels/registry'
 import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { MAX_WORKSPACES } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
@@ -18,6 +19,7 @@ import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { MainMenu } from './MainMenu'
+import { PanelsButton } from './PanelsButton'
 import { PendingQueue } from './PendingQueue'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
@@ -49,6 +51,18 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       // WorkspaceTabs 卡：Mod+1–9 直达，Ctrl+Tab / Ctrl+Shift+Tab 循环（键在快捷键表里）。
       const action = matchHotkey(event, ['global'])
       if (action === null) return
+      const kind = panelOfHotkey(action)
+      if (kind !== undefined) {
+        // 打开面板的键：在输入框里敲的是字（macOS 上 Option 组合还会出怪字符），不触发；当前工作区的市场不适用的面板也不开。
+        const target = event.target
+        if (target instanceof HTMLElement && target.closest('input,textarea,select,[contenteditable="true"]')) return
+        const current = state.workspaces.find((item) => item.id === workspaceId)
+        const item = catalogItem(kind)
+        if (!current || !item || !isBuilt(kind) || !availableIn(item, current.market)) return
+        event.preventDefault()
+        controller.addWidget(workspaceId, current.layout.focusedPaneId, kind)
+        return
+      }
       if (action.startsWith('workspace.switch.')) {
         const target = state.workspaces[Number(action.slice('workspace.switch.'.length)) - 1]
         if (target) {
@@ -76,7 +90,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         工作区不存在
       </div>
     )
-  const catalog = catalogFor(workspace.market)
+  const menuGroups = panelMenuGroups(workspace.market, isBuilt)
   const createTab = () => {
     const id = controller.createWorkspace(`ws-${crypto.randomUUID()}`)
     if (id) go(id)
@@ -248,7 +262,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             </ContextMenu.Root>
           ))}
           <AddMenu
-            catalog={catalog}
+            groups={menuGroups}
             canCreate={state.workspaces.length < MAX_WORKSPACES}
             pinned={workspace.pinned}
             onWidget={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}
@@ -259,6 +273,12 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             onNewWindow={() => openWindow(workspaceId)}
           />
         </nav>
+        <PanelsButton
+          groups={menuGroups}
+          pinned={workspace.pinned}
+          onPick={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}
+          onPin={(kind) => controller.togglePinned(workspaceId, kind)}
+        />
         {workspace.pinned.length > 0 && (
           <nav className="kc-pinned-tools" aria-label="固定的面板">
             {workspace.pinned.map((kind) => (

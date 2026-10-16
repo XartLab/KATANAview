@@ -11,7 +11,7 @@ import {
 import { tradeColumnSpecs, tradeFields } from './trades-columns'
 import { TradesBody } from './TradesBody'
 
-// 交易：目录「表格」组的「交易」（ATAS X 新小部件 › 表格 › 交易，#237）。列见 trades-columns.tsx。
+// 交易：目录「交易」组的「交易」（ATAS X 新小部件 › 表格 › 交易，#237）。列见 trades-columns.tsx。
 // 工具条的「台账」菜单里有整库导出、导入、重置（#237 决定）；有 Agent 补录的待确认批次时，左边出现「待确认」。
 
 export const tradesSpec: PanelSpec = {

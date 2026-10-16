@@ -391,6 +391,107 @@
   color: var(--ink-100);
 }
 
+/* 顶栏「面板」按钮：照 OpenMarket 顶栏右上的「面板」按钮（图标 + 一个字）。点开是面板菜单。 */
+.kc-panels-button {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  height: 28px;
+  margin-left: 4px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-200);
+  font: 500 11.5px/1 var(--font-sans);
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+.kc-panels-button:hover,
+.kc-panels-button[data-popup-open] {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-100);
+}
+.kc-panels-button svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+
+/* 面板菜单：照 OpenMarket tb-panels。两列、组名小字、一行一个面板（图标 · 名称 · 快捷键 · 图钉）；行高 30 与外观同 .k-pop-item。 */
+.kc-panel-pop {
+  padding: 8px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+}
+.kc-panel-menu {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.kc-panel-menu-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 236px;
+}
+.kc-panel-menu-group {
+  display: flex;
+  flex-direction: column;
+}
+/* 组名通用样式是大写字距；OpenAlice 这类专有名词要保持原样。 */
+.kc-panel-menu .k-pop-group {
+  text-transform: none;
+}
+.kc-panel-menu-row {
+  display: flex;
+  align-items: center;
+}
+.kc-panel-menu-row > .k-pop-item {
+  flex: 1;
+  min-width: 0;
+  border-radius: 6px 0 0 6px;
+}
+/* 图钉：平时淡出，悬停这一行、键盘走到它、或已经钉住时出现；钉住的实心橙色。 */
+.kc-panel-menu-row > .kc-pin-item {
+  height: 30px;
+  border-radius: 0 6px 6px 0;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.kc-panel-menu-row:hover > .kc-pin-item,
+.kc-panel-menu-row > .kc-pin-item[data-checked],
+.kc-panel-menu-row > .kc-pin-item[data-highlighted] {
+  opacity: 1;
+}
+.kc-panel-menu-row > .kc-pin-item[data-checked] svg.lucide {
+  fill: currentColor;
+}
+/* 悬停或键盘走到这一行时整行（含图钉格）一起亮，行里的两个控件各自不再画底色。 */
+.kc-panel-menu-row:hover,
+.kc-panel-menu-row:has([data-highlighted]) {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 6px;
+}
+.kc-panel-menu-row > .k-pop-item[data-highlighted],
+.kc-panel-menu-row > .kc-pin-item[data-highlighted] {
+  background: transparent;
+}
+.kc-panel-menu-row:hover > .k-pop-item,
+.kc-panel-menu-row:has([data-highlighted]) > .k-pop-item {
+  color: var(--ink-100);
+}
+.kc-panel-menu-row > .kc-pin-item {
+  color: var(--ink-300);
+}
+.kc-panel-menu-row > .kc-pin-item:hover {
+  color: var(--ink-100);
+}
+.kc-panel-menu-row > .kc-pin-item[data-checked] {
+  color: var(--signal-orange);
+}
+
 /* Canvas: recursive split tree with edge docking. */
 .kc-main {
   display: flex;

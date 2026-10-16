@@ -3,10 +3,11 @@ import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { Maximize2, Minimize2, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
-import type { CatalogEntry, PanelKind } from '../panels/catalog'
+import type { PanelKind } from '../panels/catalog'
 import type { PanelInstance } from '../panels/kit/types'
 import { panelName } from '../panels/registry'
-import { CatalogItems } from '../panels/CatalogItems'
+import type { PanelMenuGroup } from '../panels/panel-menu'
+import { PanelMenuContent } from '../panels/PanelMenuContent'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { TextInput } from '../ui/TextInput'
@@ -69,7 +70,7 @@ export function PaneFrame({
   /** 格子在工作区里的序号（从 1 起），让同名格子（两个空白区域、两张同品种图表）在读屏里分得开。 */
   position: number
   toolbar?: ReactNode
-  catalog: readonly CatalogEntry[]
+  catalog: readonly PanelMenuGroup[]
   focused: boolean
   maximized: boolean
   canMaximize: boolean
@@ -149,8 +150,8 @@ export function PaneFrame({
                 </ContextMenu.SubmenuTrigger>
                 <ContextMenu.Portal>
                   <ContextMenu.Positioner className="kc-menu-positioner" sideOffset={2}>
-                    <ContextMenu.Popup className="k-pop" aria-label="替换面板">
-                      <CatalogItems entries={catalog} onPick={actions.onReplace} />
+                    <ContextMenu.Popup className="k-pop kc-panel-pop" aria-label="替换面板">
+                      <PanelMenuContent groups={catalog} onPick={actions.onReplace} />
                     </ContextMenu.Popup>
                   </ContextMenu.Positioner>
                 </ContextMenu.Portal>
@@ -199,8 +200,8 @@ export function PaneFrame({
             <Menu.Trigger className="k-btn kc-empty-choose">选择一个面板</Menu.Trigger>
             <Menu.Portal>
               <Menu.Positioner side="bottom" align="center" sideOffset={4} className="kc-menu-positioner">
-                <Menu.Popup className="k-pop" aria-label="选择一个面板">
-                  <CatalogItems entries={catalog} onPick={actions.onChoose} />
+                <Menu.Popup className="k-pop kc-panel-pop" aria-label="选择一个面板">
+                  <PanelMenuContent groups={catalog} onPick={actions.onChoose} />
                 </Menu.Popup>
               </Menu.Positioner>
             </Menu.Portal>

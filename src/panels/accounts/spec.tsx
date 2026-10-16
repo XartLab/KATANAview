@@ -5,7 +5,7 @@ import { addExecutionTool, importCsvTool, tableSettingsTool, privacyTool } from 
 import { accountColumnSpecs, accountFields } from './accounts-columns'
 import { AccountsBody } from './AccountsBody'
 
-// 账户：目录「表格」组的「账户」（ATAS X 新小部件 › 表格 › 账户，#237）。列和隐私开关见 accounts-columns.tsx。
+// 账户：目录「交易」组的「账户」（ATAS X 新小部件 › 表格 › 账户，#237）。列和隐私开关见 accounts-columns.tsx。
 
 export const accountsSpec: PanelSpec = {
   kind: 'accounts',

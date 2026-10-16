@@ -2168,6 +2168,9 @@
 .kc-wl-body > .kc-panel-state {
   position: absolute;
   inset: 0;
+  /* 格子矮到放不下空态时从上往下排、可滚动，不再上下各溢出一截盖住搜索框（首屏默认版面里自选只占右列的一半高）。 */
+  justify-content: safe center;
+  overflow-y: auto;
 }
 .kc-wl-grid {
   display: grid;
