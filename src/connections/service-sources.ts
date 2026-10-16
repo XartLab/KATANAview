@@ -1,0 +1,243 @@
+// 经本机服务的数据源（#324，决策记录 0020）：服务用 sources.watch 报它有哪些数据源、各自能做什么（能力声明），
+// 这里据此造前端的数据源：能力 ok 才在 Datafeed 上放对应的方法，缺的记下原因（面板的空态文案后面追加它）。
+// 每个线程一份（主线程、画图 Worker、订单流 Worker），各用自己的链路：
+// - 主线程：链路连上就开 sources.watch，清单有变就收；链路断了留着上次的清单（订阅靠链路按 since 自己续上，面板不用重接）；
+// - Worker：不自己 watch，清单由主线程随地址一起发来（{type:'service'}），所以主线程一发出去，Worker 里 sourceById 就认得这个数据源。
+// 数据源 id 是 service:<服务里的 id>；和进程内的同一个交易所同时开着时，经服务的那个优先（sources.ts 的 connectedSources）。
+// 数据的时钟 now 用本机系统时钟：服务和界面在同一台机器上，这是假设（写在 local-service.md）。
+//
+// 回放：服务不持有回放的状态，前端把时钟参数（Replay 的子集，rev 单调）同步给服务，每个线程各发各的（同一组参数，服务只收更大的 rev，
+// 所以几个线程重发无害）；同步排在这个线程后面的请求前面，同一条连接先进先出，所以带 replay 的请求到服务时那一段回放一定登记过了。
+
+import {
+  createRemoteSource,
+  endReplay,
+  hasCapability,
+  setReplay,
+  sourceInfoSchema,
+  type CapabilityId,
+  type Link,
+  type RemoteOptions,
+  type ServedSource,
+  type SourceInfo,
+} from '@katanaview/market/wire'
+import { currentReplay, subscribeReplay, type Replay } from './replay'
+import { createServiceLink, type ServiceLink } from './service-link'
+import type { DataSource } from './source-types'
+
+export const SERVICE_PREFIX = 'service:'
+export const isServiceId = (id: string) => id.startsWith(SERVICE_PREFIX)
+
+const NO_DIRECTORY = '这个数据源没有品种目录'
+
+function missingOf(info: SourceInfo): Partial<Record<CapabilityId, string>> {
+  const missing: Partial<Record<CapabilityId, string>> = {}
+  for (const id of Object.keys(info.capabilities) as CapabilityId[]) {
+    const capability = info.capabilities[id]
+    if (capability && !capability.ok) missing[id] = capability.reason?.text ?? '服务没有说原因'
+  }
+  return missing
+}
+
+/** 服务的回放时钟参数：前端的 Replay 里服务用得上的那几项（服务端的校验是严格的，多一个字段就拒）。 */
+export const clockParams = (replay: Replay) => ({
+  session: replay.session,
+  rev: replay.rev,
+  step: replay.step,
+  speed: replay.speed,
+  playing: replay.playing,
+  wall: replay.wall,
+  time: replay.time,
+})
+
+export type ServiceSources = {
+  /** 服务报的数据源（连接窗里列的）。 */
+  list(): readonly DataSource[]
+  get(id: string): DataSource | null
+  infos(): readonly SourceInfo[]
+  /** 这个数据源有没有回放。 */
+  canReplay(id: string): boolean
+  /** 第 session 段回放的数据源：同一个服务数据源，每个请求带 replay 编号，并把这段回放的时钟同步给服务。服务没有这个源或没有回放能力返回 null。 */
+  replaySource(id: string, session: number, clock: { now(): number }): DataSource | null
+  subscribe(listener: () => void): () => void
+  /** 主线程：开始 watch 服务的清单（链路每次连上重开）；返回停止函数。 */
+  watch(): () => void
+  /** Worker：主线程发来的清单。 */
+  set(infos: readonly SourceInfo[]): void
+}
+
+export function createServiceSources(service: Pick<ServiceLink, 'link'>): ServiceSources {
+  const link: Link = service.link
+  let infos: readonly SourceInfo[] = []
+  // 清单变了才重造数组：界面用 useSyncExternalStore 读它，每次返回新数组会无限重渲染。
+  let listed: readonly DataSource[] = []
+  let built = new Map<string, { info: SourceInfo; source: DataSource }>()
+  const replays = new Map<string, DataSource>()
+  const remotes = new Map<string, ServedSource>()
+  const listeners = new Set<() => void>()
+
+  const remoteFor = (info: SourceInfo, options: RemoteOptions = {}): ServedSource => {
+    const key = `${info.id}|${options.replay ?? ''}`
+    let remote = remotes.get(key)
+    if (!remote) {
+      remote = createRemoteSource(link, info, options)
+      remotes.set(key, remote)
+    }
+    return remote
+  }
+
+  const build = (info: SourceInfo, options: RemoteOptions = {}, extra: Partial<DataSource> = {}): DataSource => {
+    const remote = remoteFor(info, options)
+    return {
+      id: `${SERVICE_PREFIX}${info.id}`,
+      venue: info.venue,
+      name: `${info.name}（本机服务）`,
+      scope: info.scope,
+      note:
+        info.state === 'ready'
+          ? info.note
+          : `${info.note}（${info.state === 'needs_setup' ? '还没配置' : '现在不可用'}）`,
+      feed: () => remote.feed,
+      now: () => Date.now(),
+      replay: false,
+      firstTime: info.firstTime,
+      directory: remote.directory ?? (() => Promise.reject(new Error(missingOf(info).directory ?? NO_DIRECTORY))),
+      subscribeQuotes: remote.subscribeQuotes ?? (() => () => {}),
+      missing: missingOf(info),
+      ...extra,
+    }
+  }
+
+  const same = (a: SourceInfo, b: SourceInfo) => JSON.stringify(a) === JSON.stringify(b)
+
+  const set = (next: readonly SourceInfo[]) => {
+    const parsed = next.flatMap((item) => {
+      const result = sourceInfoSchema.safeParse(item)
+      return result.success ? [result.data] : []
+    })
+    const previous = built
+    built = new Map()
+    for (const info of parsed) {
+      const before = previous.get(info.id)
+      // 没变的沿用同一个对象（订阅者拿着它的 feed）；变了的（能力变了）重建，旧的订阅留在旧对象上到它们自己结束。
+      if (before && same(before.info, info)) built.set(info.id, before)
+      else {
+        for (const key of remotes.keys()) if (key.startsWith(`${info.id}|`)) remotes.delete(key)
+        for (const key of replays.keys()) if (key.startsWith(`${info.id}|`)) replays.delete(key)
+        built.set(info.id, { info, source: build(info) })
+      }
+    }
+    infos = parsed
+    const sources = [...built.values()].map((item) => item.source)
+    if (sources.length !== listed.length || sources.some((source, index) => source !== listed[index])) listed = sources
+    for (const listener of listeners) listener()
+  }
+
+  // 回放同步。
+  const backed = new Set<number>()
+  let sent: { session: number; rev: number } | null = null
+  const syncReplay = () => {
+    const replay = currentReplay()
+    const wanted = replay && backed.has(replay.session) ? replay : null
+    if (sent && sent.session !== wanted?.session) {
+      const ended = sent.session
+      sent = null
+      // 退出或换了一段：服务可以丢掉旧的那段。断着时发不出去也无所谓（服务重启后本来就没有了）。
+      endReplay(link, ended).catch(() => {})
+    }
+    if (!wanted) return
+    if (sent && sent.rev === wanted.rev) return
+    sent = { session: wanted.session, rev: wanted.rev }
+    // 连不上（还没连上、断着）时请求会失败：连上时 onState 再同步一遍。
+    setReplay(link, clockParams(wanted)).catch(() => {
+      if (sent?.session === wanted.session && sent.rev === wanted.rev) sent = null
+    })
+  }
+  subscribeReplay(syncReplay)
+  link.onState((state) => {
+    if (state === 'up') {
+      sent = null
+      syncReplay()
+    }
+  })
+
+  return {
+    list: () => listed,
+    get: (id) => (isServiceId(id) ? (built.get(id.slice(SERVICE_PREFIX.length))?.source ?? null) : null),
+    infos: () => infos,
+    canReplay: (id) => {
+      const item = isServiceId(id) ? built.get(id.slice(SERVICE_PREFIX.length)) : undefined
+      return item !== undefined && hasCapability(item.info, 'replay')
+    },
+    replaySource(id, session, clock) {
+      const item = isServiceId(id) ? built.get(id.slice(SERVICE_PREFIX.length)) : undefined
+      if (!item || !hasCapability(item.info, 'replay')) return null
+      const key = `${item.info.id}|${session}`
+      let source = replays.get(key)
+      if (!source) {
+        source = build(
+          item.info,
+          { replay: session },
+          {
+            id: `replay-${session}@${SERVICE_PREFIX}${item.info.id}`,
+            name: '回放',
+            scope: '行情回放',
+            note: '按回放时刻重放的行情（经本机服务），不是实时行情',
+            replay: true,
+            now: clock.now,
+          },
+        )
+        replays.set(key, source)
+      }
+      // 这一段回放用服务做，先把它的时钟同步过去（排在后面所有请求的前面）。
+      backed.add(session)
+      syncReplay()
+      return source
+    },
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    set,
+    watch() {
+      let channel: { close(): void } | null = null
+      const open = () => {
+        if (channel || link.state() !== 'up') return
+        const mine = link.open(
+          'sources.watch',
+          {},
+          {
+            data: (body) => {
+              const list = (body as { sources?: unknown } | null)?.sources
+              if (Array.isArray(list)) set(list as SourceInfo[])
+            },
+            status: () => {},
+            done: () => {
+              if (channel === mine) channel = null
+            },
+            error: () => {
+              if (channel === mine) channel = null
+            },
+          },
+        )
+        channel = mine
+      }
+      const stop = link.onState((state) => {
+        if (state === 'up') open()
+      })
+      open()
+      return () => {
+        stop()
+        channel?.close()
+        channel = null
+      }
+    },
+  }
+}
+
+// 这个线程里的那一条链路和它的数据源。主线程的链路有地址就连，Worker 的是惰性的（用到才连）。
+// （没有 window 的就是 Worker：测试台把页面当两个角色用时，页面线程里是非惰性的。）
+export const serviceLink = createServiceLink({ lazy: typeof window === 'undefined' })
+export const serviceSources = createServiceSources(serviceLink)

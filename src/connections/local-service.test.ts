@@ -113,6 +113,21 @@ describe('状态监视器', () => {
     stop()
   })
 
+  it('endpoint()：只有检查通过的地址才给出去（经服务的行情链路据此连接）；断了、没了就是 null', async () => {
+    const { world, monitor, stop } = rig({ up: true, endpoint: ENDPOINT })
+    expect(monitor.endpoint()).toBeNull()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(monitor.endpoint()).toEqual(ENDPOINT)
+    world.up = false
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(monitor.endpoint()).toBeNull()
+    world.up = true
+    world.endpoint = { url: 'http://127.0.0.1:5399', token: 'new-token' }
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(monitor.endpoint()).toEqual({ url: 'http://127.0.0.1:5399', token: 'new-token' })
+    stop()
+  })
+
   it('找不到服务：空态 absent，不是错误；服务起来以后自己连上', async () => {
     const { world, monitor, stop } = rig({ up: true, endpoint: null })
     await vi.advanceTimersByTimeAsync(0)
