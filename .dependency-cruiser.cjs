@@ -176,13 +176,15 @@ module.exports = {
       name: 'no-test-data-in-product',
       severity: 'error',
       comment:
-        '台账的样本成交（src/ledger/test-data.ts）、回放场所的测试来源（src/execution/test-port.ts）与测试用的 Agent 连接（src/agent/test-agent.ts）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
+        '台账的样本成交（src/ledger/test-data.ts）、回放场所的测试来源（src/execution/test-port.ts）测试用的 Agent 连接（src/agent/test-agent.ts）与测试用的本机服务夹具（src/connections/test-service.ts，内存里的服务 + 模拟市场）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
       // trade-test-env.ts 是图上交易几份单测共用的测试环境（真台账 + 真 Gateway + 测试来源），不是产品代码，只被 .test.ts 引入。
       from: {
         pathNot:
-          '\\.(test|spec)\\.tsx?$|^src/ledger/test-data\\.ts$|^src/execution/test-port\\.ts$|^src/agent/test-agent\\.ts$|^src/panels/chart/trade-test-env\\.ts$',
+          '\\.(test|spec)\\.tsx?$|^src/ledger/test-data\\.ts$|^src/execution/test-port\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$|^src/panels/chart/trade-test-env\\.ts$',
       },
-      to: { path: '^src/ledger/test-data\\.ts$|^src/execution/test-port\\.ts$|^src/agent/test-agent\\.ts$' },
+      to: {
+        path: '^src/ledger/test-data\\.ts$|^src/execution/test-port\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$',
+      },
     },
     {
       name: 'app-execution-below-analysis',

@@ -20,6 +20,6 @@ export type DataSource = {
   directory: () => Promise<{ instruments: Instrument[]; quotes: Map<string, Quote24h> }>
   /** 这些品种的实时 24 小时行情（照 TradingView 数据源的 subscribeQuotes）：订阅时先推一次现在的，之后有变化就推；返回取消订阅函数。 */
   subscribeQuotes: (refs: readonly string[], onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void) => () => void
-  /** 缺哪项数据、为什么（经本机服务的数据源按服务的能力声明填；没写的是进程内的数据源，没有这个说法）。面板的空态文案后面追加它。 */
+  /** 缺哪项数据、为什么（经本机服务的数据源按服务的能力声明填；没写的没有这个说法）。面板的空态文案后面追加它。 */
   missing?: Partial<Record<CapabilityId, string>>
 }

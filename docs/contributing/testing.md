@@ -6,11 +6,14 @@
   组件用 `react-dom/server` 渲染成字符串测结构（例：`src/ui/Toggle.test.tsx`）。
 - **图表的浏览器测试**见 [图表的测试](../../packages/chart/docs/contributing/testing.md)。
 - **测试要能分辨对错**：新加的测试临时把对应功能关掉，确认它会失败。
-- **测试数据**用模拟市场并固定时间（K 线、逐笔、盘口都是时间的纯函数），不依赖网络；产品里不画任何样本数据。纯逻辑的单测在进程内直接用 `createSimFeed`（时钟可注入）；
-  面板的浏览器测试一律经本机服务的测试车道收行情（下面「面板的截图对比」），不再用页面里的模拟行情。
+- **测试数据**用模拟市场并固定时间（K 线、逐笔、盘口都是时间的纯函数），不依赖网络；产品里不画任何样本数据，前端也没有内置的模拟行情（#324 PR5 删了进程内那套）。
+  纯逻辑的单测直接调 `@katanaview/market/sim` 的纯函数（`createSimFeed`、`loadSimDirectory`，时钟可注入）；
+  要经「数据源」这一层的单测（解析品种、回放、告警监视……）用 `src/connections/test-service.ts`：它用 `@katanaview/market/wire` 的内存传输把一个服务端和前端的链路接起来，
+  数据源清单来自 sim 包的纯函数，全局的服务数据源单例用 `vi.mock('../connections/service-sources', …)` 换成接在这条链路上的实例（例：`src/workspace/store.test.ts`）。
+  不要再起一套进程内的假 Datafeed。面板的浏览器测试一律经本机服务的测试车道收行情（下面「面板的截图对比」）。
   图表包自己的浏览器测试仍用它录下的 K 线（见图表的测试）。
-- **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`VITE_SIM_MARKET=on pnpm build` 打包，用 `vp preview` 起服务，
-  连上「模拟行情」、选品种、看图），看过截图、控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
+- **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`pnpm dev:all` 起界面和本机服务，打开它打印的界面地址，
+  连上「模拟行情」、选品种、看图；`build` + `vp preview` 的页面连不上服务，见下），看过截图、控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
 
 ## 面板的截图对比
 
@@ -22,8 +25,8 @@
   一个服务进程跑完整个 e2e，两个缩放项目、所有 worker 共用；管理 token 由配置随机生成，经环境变量交给服务与测试进程。`openPanel` 给每个页面建一条车道（`e2e/lanes.ts`：自己的 token、手动拨的时钟，页面一关就清理），
   把服务的地址和车道的 token 放进页面的 `window.katanaDiscover`，测试台的连接是 `service:sim`，健康检查、换票据、WebSocket 都是真的；`openPanel` 等链路连上、数据源清单到了才返回。
   **拨时间用 `setTime(page, t)`（`e2e/support.ts`）**，不要直接 `page.clock.setFixedTime`：它先拨服务这条车道的时钟（等该推的帧写出去才返回），再拨浏览器的 `Date.now()`
-  （告警的创建时间、回放的墙钟对齐读的是浏览器的）。`connect: false` 不建车道、不接行情；测试台的 `connect=sim`（进程内的模拟行情）现在没有测试用，随 PR5 删。
-  截图基线不变：车道的数据和进程内的模拟行情逐项相等（#324 的一致性测试守着）。
+  （告警的创建时间、回放的墙钟对齐读的是浏览器的）。`connect: false` 不建车道、不接行情（测试台的 `connect=off`）。
+  截图基线在 PR3 换车道时没变，因为车道的数据和当时进程内的模拟行情逐项相等；进程内那套在 PR5 删了，现在车道就是唯一的来源。
 - `e2e/support.ts` 的 `openPanel(page, { kind, symbol, settings, columns, layers, connect, time })` 固定时间（默认 `FIXED_TIME`，要别的时刻传 `time`）后打开测试台；
   要让时间往前走（例：冻结后有新成交），再调一次 `setTime(page, t)`；
   `expectPanel(page, 名字)` 等字体到齐、重画一遍再截图。时区固定 UTC，时间列才不随机器变。
@@ -55,6 +58,17 @@
 
 不自己写验证脚本，用现成工具；工具缺的能力回 [design-pipeline](https://github.com/2233admin/design-pipeline) 补。
 
+**被验证的页面从哪来：`pnpm dev:all`。** 前端没有内置数据源，行情都经本机服务；浏览器只在开发服务器里（插件的 `/__katana/service`）或桌面外壳里才找得到服务
+（决策记录 0005、0020），所以 `pnpm build` + `vp preview` 的页面永远显示「未连接本机服务」，只能看打包产物的静态外观。
+开发时在自己的端口起（端口、交接文件各用各的，几个工作副本同时开发时不撞）：
+
+```bash
+KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=./.scratchpad/service.json \
+  pnpm dev:all --port 5174 --host 127.0.0.1
+```
+
+起来后 `$AB open http://127.0.0.1:5174/`，「菜单 › 连接」里连「模拟行情」。验完用 Ctrl+C 停（界面与服务一起停）；后台起的就杀它的进程组。
+
 | 要确认的 | 工具 |
 |---|---|
 | 边改边看：打开、点、看结构、截图、跟改之前比 | [agent-browser](https://github.com/vercel-labs/agent-browser)（开发依赖） |
@@ -64,7 +78,7 @@
 
 ```bash
 AB="node node_modules/agent-browser/bin/agent-browser.js"   # 找不到浏览器时加 --executable-path <chrome>
-$AB open http://localhost:4173/
+$AB open http://localhost:5173/    # pnpm dev:all 打印的界面地址
 $AB set viewport 1440 900 2      # 第三个数是缩放
 $AB screenshot ./.scratchpad/shot.png   # 以 . 开头的路径要写 ./，不然会被当成 CSS 选择器
 $AB console                      # 未捕获异常看 errors；资源 404 只在 network requests 里
@@ -79,7 +93,7 @@ $AB close
 node <design-pipeline>/skill/scripts/designer-pipeline.cjs evidence capture --project-root . \
   --adapter-path <design-pipeline>/skill/adapters/agent-browser.cjs \
   --agent-browser node_modules/agent-browser/bin/agent-browser.js --chrome <chrome> \
-  --output-root .scratchpad/evidence/<名字> --url http://localhost:4173/ --width 1440 --height 900 --timeout-ms 120000 --json
+  --output-root .scratchpad/evidence/<名字> --url http://localhost:5173/ --width 1440 --height 900 --timeout-ms 120000 --json
 ```
 
 agent-browser 0.38.2 的 `mouse wheel` 不管鼠标在哪，总在 (0, 0) 发（落到顶栏上）。要在某个面板上滚轮，在页面里派发：
@@ -90,7 +104,7 @@ agent-browser 0.38.2 的 `mouse wheel` 不管鼠标在哪，总在 (0, 0) 发（
 
 ## 画图 Worker 的延迟
 
-开发服务器与 `VITE_SIM_MARKET=on` 的构建里，`window.katanaPaint.stats(reset)` 返回画图 Worker 里量的毫秒数：
+开发服务器里，`window.katanaPaint.stats(reset)` 返回画图 Worker 里量的毫秒数：
 每种面板「标脏到画完」的延迟（`dom`、`tape`、`heatmap`）、画一次的耗时（`dom.draw` 这类，热力图的含 GPU 那层）、GPU 画一层加拷贝的耗时（`gpu`）、
 帧间隔（`frame`；空闲时不出帧，两帧隔得长只说明中间没东西要画）。
 量主线程卡顿时的表现：先放一个市场深度和一个磁带、接上模拟行情，在页面里制造卡顿再取样本：
@@ -159,6 +173,8 @@ S1 柱约 0.6 KiB/s。读法：数据到 Worker 多出的延迟 p50 约 0.5–1.
 要警惕的是别把 Worker 要收的流放到主线程去。
 
 ### 标脏到画完：进程内与经服务
+
+（历史测量。进程内的模拟行情在 PR5 已删，下面的 A 组没法再复现；留着是为了说明经服务这一跳的代价。）
 
 2026-10-16（#324 PR3），云端容器（无头 Chromium，回环，同上一节的说明：量级可信，绝对值要在 au-5090 复测）。画图 Worker 里放一个市场深度加一个磁带，
 A 是 Worker 里直接跑模拟行情（进程内），B 是 Worker 经本机服务收同一份模拟行情（墙钟车道）；A、B 交替各 4 轮，每轮先等 3 秒再取 15 秒的样本（`window.katanaPaint.stats(true)`，

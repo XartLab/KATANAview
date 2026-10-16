@@ -157,8 +157,9 @@ test('trade-tables-positions: 只列持有中的仓位；有行情才有浮动�
   expect(btc.slice(0, 5)).toEqual(['主账户', 'BTCUSDT.P', '多 1', '100', '—'])
   expect(btc[5]).toBe('10 USDT')
   expect(btc.slice(7)).toEqual(['—', '设置', '平仓'])
-  // 模拟行情在连着：SIM1 有价格，浮动盈亏是数字，不是「—」
-  expect(sim[4]).toMatch(/^-?[\d,]+(\.\d+)? USDT$/)
+  // 模拟行情在连着：SIM1 有价格，浮动盈亏是数字，不是「—」（最新价经服务异步到，等它到）
+  const simRow = rows.indexOf(sim)
+  await expect.poll(async () => (await cellsOf(page, simRow))[4]).toMatch(/^-?[\d,]+(\.\d+)? USDT$/)
 
   // SL/TP 与平仓只是置灰的入口（下单不经面板，决策记录 0006）
   await expect(dataRows(page).first().getByRole('button', { name: '平仓' })).toBeDisabled()

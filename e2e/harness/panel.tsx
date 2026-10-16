@@ -59,7 +59,7 @@ import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from
 import { liveCharts } from '../../src/panels/chart/live-charts'
 import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites'
 import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
-import { loadDirectory, useDirectory } from '../../src/connections/data-sources'
+import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
 import { SettingsDialog } from '../../src/panels/kit/SettingsDialog'
 import type { LinkGroup } from '../../src/ui/Led'
@@ -83,7 +83,7 @@ import '../../src/styles/chat.css'
 // 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；columns 列状态、layers 图层（JSON，不给用默认）；
 // 行情默认经本机服务（#324，真的服务进程、真的 WebSocket、测试车道的手动时钟）：连接是 service:sim，服务的地址与 token 由测试经
 // window.katanaDiscover 交出（openPanel 建车道、放进页面，时间由测试用 setTime 拨）；connect=off 不接行情（看空态）；
-// connect=sim 接进程内的模拟行情（前端里的那份，PR5 删，现在没有测试用）；paint=worker 画家跑在真的画图 Worker 里（它自己连服务，
+// paint=worker 画家跑在真的画图 Worker 里（它自己连服务，
 // 用 page.clock 管不到它的时间，所以经服务的用例不用假时钟）；width、height 面板大小；group 联动组；toolbar=on 在主体上面画面板的工具条（默认没有，
 // 截图都不带；测工具条上的收藏按钮这类要点工具条的才开）。
 // 行情回放跟应用一样是这个线程里的模块状态（connections/replay.ts）；画家也跑在页面里，不用另外发给 Worker。
@@ -107,8 +107,8 @@ const settings = {
 }
 const columns = JSON.parse(params.get('columns') ?? '[]') as ColumnState[]
 const layers = JSON.parse(params.get('layers') ?? '[]') as Layer[]
-const connectMode = params.get('connect') === 'off' ? 'off' : params.get('connect') === 'sim' ? 'sim' : 'service'
-const connections = connectMode === 'off' ? [] : connectMode === 'sim' ? ['sim'] : ['service:sim']
+const connected = params.get('connect') !== 'off'
+const connections = connected ? ['service:sim'] : []
 const group = (params.get('group') ?? null) as LinkGroup | null
 const showToolbar = params.get('toolbar') === 'on'
 const showSearch = params.get('search') === 'on'
@@ -165,16 +165,21 @@ type DiscoverWindow = Window & { katanaDiscover?: () => Promise<ServiceEndpoint 
 // 经本机服务：主线程的链路与 Worker 的链路各连各的（跟应用一样）。服务的地址不走开发服务器的交接文件（那个文件本机服务的
 // 另一组用例在用），由测试经 window.katanaDiscover 交出（真服务进程的地址，测试拨的车道的 token），其余——健康检查、
 // 换票据、WebSocket、断线重连——都是真的。
-const serviceMonitor =
-  connectMode === 'service'
-    ? createLocalServiceMonitor({
-        intervalMs: 300,
-        timeoutMs: 1000,
-        available: () => true,
-        discover: async () => (await (window as DiscoverWindow).katanaDiscover?.()) ?? null,
-      })
-    : null
+const serviceMonitor = connected
+  ? createLocalServiceMonitor({
+      intervalMs: 300,
+      timeoutMs: 1000,
+      available: () => true,
+      discover: async () => (await (window as DiscoverWindow).katanaDiscover?.()) ?? null,
+    })
+  : null
 const serviceFeeds = serviceMonitor && startServiceFeeds(serviceMonitor)
+// 应用里品种目录由开着的面板拉（useDirectory），回放账户的合约规格就读它；测试台不一定挂着带品种的面板（例：只有一张交易表），
+// 所以服务的数据源清单一到就把目录拉好。
+if (connected)
+  serviceSources.subscribe(() => {
+    if (serviceSources.list().length > 0) loadDirectory(connections)
+  })
 const paintWorker =
   params.get('paint') === 'worker'
     ? new Worker(new URL('../../src/paint-worker.ts', import.meta.url), { type: 'module' })
@@ -789,7 +794,10 @@ if (serviceMonitor)
       monitor: serviceMonitor,
       link: serviceLink,
       workerErrors,
-      ready: () => serviceLink.state().status === 'up' && serviceSources.list().length > 0,
+      ready: () =>
+        serviceLink.state().status === 'up' &&
+        serviceSources.list().length > 0 &&
+        knownInstrument('SIM1USDT.P@sim') !== undefined,
     },
   })
 
@@ -797,6 +805,6 @@ export type ServiceHarness = {
   monitor: LocalServiceMonitor
   link: typeof serviceLink
   workerErrors: string[]
-  /** 链路连上、服务的数据源清单也到了（面板能开始取数）。 */
+  /** 链路连上、服务的数据源清单和品种目录也到了（面板能开始取数，回放账户认得品种）。 */
   ready(): boolean
 }

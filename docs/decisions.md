@@ -851,3 +851,9 @@
 - Claude 定的：协议的类型、校验、版本号放市场包的 `wire/`（出口 `@katanaview/market/wire`，不碰 Node 与 DOM，前端、服务共用）；模拟市场加子路径 `@katanaview/market/sim`（PR1 根出口也还留着，PR5 去掉）；
   新增错误码 `source_error`（数据源拒绝了请求）；协议说明写进 `local-service.md`，不另开一页。
 
+## 2026-10-16 · 删前端的进程内模拟行情（#324 PR5，按已确认的方案执行）
+
+- 前端不再带任何数据源：`sources.ts` 的进程内模拟与进程内回放、`VITE_SIM_MARKET` 构建开关、市场包根出口上的 sim 导出都删了，不留兼容层。开发与测试的行情只来自本机服务的模拟行情源（决策记录 0009 修订）。
+- Claude 定的：真实页面验证改用 `pnpm dev:all`（界面与带模拟行情的服务一起起）。`build` + `vp preview` 的页面连不上服务是设计（浏览器只在开发服务器或桌面外壳里发现服务，0005、0020），不为它给预览服务器加交接接口；打包产物的验证走桌面外壳。
+- Claude 定的：要经数据源层的单测用 `src/connections/test-service.ts`（线协议内存传输 + sim 纯函数），不再起进程内的假 Datafeed。
+

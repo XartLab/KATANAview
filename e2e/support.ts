@@ -7,7 +7,7 @@ import { SERVICE_URL } from './local-service-support'
 declare global {
   interface Window {
     panelHarness: PanelHarness
-    /** 行情经本机服务时（connect=service）才有：找服务的监视器和这个页面线程里的行情链路。 */
+    /** 接行情时（默认，connect 不是 off）才有：找服务的监视器和这个页面线程里的行情链路。 */
     serviceHarness?: ServiceHarness
     /** 测试里扮演 Agent 的句柄（每项资源开到最宽），测试台建的。 */
     agent?: ConnectedAgent
@@ -127,7 +127,7 @@ export async function openPanel(
     }, workspaces)
   await page.goto(`/panel.html?${params}`)
   await page.waitForFunction(() => window.panelHarness !== undefined)
-  // 链路连上、数据源清单到了再还给测试：面板这时才取得到数据（进程内的模拟行情是同步有的，经服务要几十毫秒）。
+  // 链路连上、数据源清单和品种目录到了再还给测试：面板这时才取得到数据、回放账户才认得品种（经服务要几十毫秒）。
   if (connect) await page.waitForFunction(() => window.serviceHarness?.ready() === true, undefined, { timeout: 20_000 })
 }
 

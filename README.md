@@ -69,28 +69,30 @@ access to a market is needed.
 git clone https://github.com/XartLab/KatanaConsole.git
 cd KatanaConsole
 pnpm install --frozen-lockfile
-pnpm dev
+pnpm dev:all
 ```
 
-Open the address Vite prints, normally `http://localhost:5173`. Then:
+`pnpm dev:all` starts the UI and the local service (with its simulated market) together.
+Open the address it prints, normally `http://localhost:5173`. Then:
 
-1. Open **菜单 › 连接** and turn on **模拟行情**.
+1. Open **菜单 › 连接** and connect **模拟行情** (it is listed once the local service is up).
 2. Open an instrument selector and pick one of the `SIM` instruments.
 3. Choose a chart style, interval and indicators in the chart settings.
 
 ## Market data
 
-Production market data will come from our own backend through the chart's single
-`Datafeed` interface; that backend is not connected yet, so a production build has no
-data source and panels show their empty states.
+All market data reaches the front end through the local service and the chart's single
+`Datafeed` interface; the front end has no built-in data source. With no service
+connected, panels show their empty states.
 
-Development and tests use a deterministic simulated market. It is clearly labelled as
+Development and tests use the local service's deterministic simulated market (started by
+`pnpm dev:all`, or `pnpm dev:service` next to `pnpm dev`). It is clearly labelled as
 simulated, ticks live, covers every interval from one second to one year with bars that
 agree across intervals, and splits volume into buys and sells so Delta and CVD have
 something to read. From the same price path it also produces tick trades, including the
-occasional large one, and a full-depth order book with long-standing walls. It is only
-included in the dev server, in tests, and in builds made with `VITE_SIM_MARKET=on`;
-production builds do not contain it. The panels that show trades and order books (DOM,
+occasional large one, and a full-depth order book with long-standing walls. It lives in
+the service's dev entry only; neither the front-end bundle nor a production build
+contains it. The panels that show trades and order books (DOM,
 Tape, heatmap) are not built yet. A menu entry or setting being visible does not mean the
 feature behind it is available; unbuilt panels say so.
 

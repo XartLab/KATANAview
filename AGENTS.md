@@ -31,8 +31,8 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
   （KATANAview `design/katana-console/project/components/`）。皮肤都在 `src/ui/ui.css`，颜色落到 `design/tokens.json` 生成的 token。
 - 「对齐 TradingView」指功能、组件与图表功能，不是照搬它的动效；动效我们自己做（菜单从触发处轻升、对话框升起、弹簧滑移）。
   不做「减少动态效果」功能，也不跟系统的 `prefers-reduced-motion`。
-- 不画假数据：没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。开发与测试用模拟市场，
-  它只在开发与测试构建里出现、代码写明是模拟，正式构建里没有（决策记录 0009）。
+- 不画假数据：没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。开发与测试用本机服务的模拟行情源（`pnpm dev:all`），
+  前端自己不带任何数据源，正式构建里没有模拟（决策记录 0009、0020）。
 - 面板的任何修改都走 `controller.panelAction`（界面与 `window.katana` 共用），不另开旁路。
 - 下单入口将来必须经过唯一 Execution Gateway 与全局交易锁；面板不得直连券商或 mock broker。fixture、模拟、回放、实盘账户不得混为一个模式。
 - 模型 / Agent 输出只能作为带来源的建议，人工接受后才生效。
@@ -107,7 +107,7 @@ CI 跑同样的几项。少过一项都不算完成。
 
 - **单测**测纯逻辑与契约：面板契约、工作区模型、控制器、Agent 接口、市场包解析；组件用 `react-dom/server` 渲染成字符串测结构。
 - **一次性脚本**放 `.scratchpad/`，做实验、抓输出。
-- **看得见的、要交互的，在浏览器里验**：`pnpm build` 后用 `vp preview` 起服务，用 agent-browser 走一遍真实流程
+- **看得见的、要交互的，在浏览器里验**：`pnpm dev:all` 起界面和本机服务，用 agent-browser 走一遍真实流程
   （开连接、选品种、看图、拖动、缩放），截图看过、控制台与网络没有报错、axe 没有新违规；交付的证据用 design-pipeline 的
   `evidence capture` 采。不自己写验证脚本，工具缺的能力回 design-pipeline 补。命令见 [测试](docs/contributing/testing.md)。
 
@@ -118,8 +118,8 @@ CI 跑同样的几项。少过一项都不算完成。
 - **测用户看到的，不测元素在不在。** 浏览器检查要断言用户真正看到的：算出来的可见性与颜色、非零的尺寸、真实点击后的变化、
   画布上的像素。
 
-浏览器里用模拟市场：开发服务器里「连接」有「模拟行情」；打包验证用 `VITE_SIM_MARKET=on pnpm build` 再 `vp preview`。
-单测里纯逻辑的模型用模拟市场并固定时间（`createSimFeed` 的时钟可注入），不依赖网络；面板的浏览器测试一律经本机服务的测试车道收行情（`openPanel` 建车道，`setTime` 拨服务与浏览器的时间，见 [测试](docs/contributing/testing.md)）。
+浏览器里用本机服务的模拟行情：`pnpm dev:all` 起来后，「连接」里有「模拟行情」（服务只在开发服务器里被发现，`build` + `vp preview` 的页面连不上服务，打包产物的验证走桌面壳）。
+单测里纯逻辑的模型用 `@katanaview/market/sim` 的纯函数并固定时间（`createSimFeed` 的时钟可注入），需要经数据源的用 `src/connections/test-service.ts` 的线协议夹具，不依赖网络，也不起进程内的假 Datafeed；面板的浏览器测试一律经本机服务的测试车道收行情（`openPanel` 建车道，`setTime` 拨服务与浏览器的时间，见 [测试](docs/contributing/testing.md)）。
 开发时 `pnpm dev:all` 一起起界面和本机服务。
 
 ## 真验证，不许只说

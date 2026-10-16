@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
 import { loadDirectory } from '../connections/data-sources'
 import { createAliceClient } from '../connections/alice'
-import { DATA_SOURCES } from '../connections/sources'
+import { serviceSources } from '../connections/service-sources'
+import { simInfo } from '../connections/test-service'
 import { log } from '../logging/log'
 import { PanelBoundary } from './PanelBoundary'
 import type { StoragePort } from './model'
@@ -25,12 +26,13 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('日志：数据源与 Agent 连接', () => {
   it('连接、断开数据源各记一条；状态没变不记', () => {
+    serviceSources.set([simInfo()])
     const controller = createConsoleController(memory())
-    controller.setConnection('sim', true)
-    controller.setConnection('sim', true)
-    controller.setConnection('sim', false)
+    controller.setConnection('service:sim', true)
+    controller.setConnection('service:sim', true)
+    controller.setConnection('service:sim', false)
     controller.setConnection('不存在的', true)
-    const name = DATA_SOURCES.find((source) => source.id === 'sim')!.name
+    const name = serviceSources.get('service:sim')!.name
     expect(lines()).toEqual([
       ['info', 'connections.data', `连接数据源：${name}`],
       ['info', 'connections.data', `断开数据源：${name}`],
@@ -57,11 +59,12 @@ describe('日志：数据源与 Agent 连接', () => {
   })
 
   it('品种目录拉取失败记一条错误', async () => {
-    const sim = DATA_SOURCES.find((source) => source.id === 'sim')!
+    serviceSources.set([simInfo()])
+    const sim = serviceSources.get('service:sim')!
     vi.spyOn(sim, 'directory').mockRejectedValue(new Error('后端 502'))
-    loadDirectory(['sim'], true)
+    loadDirectory(['service:sim'], true)
     await vi.waitFor(() => expect(log.entries()).toHaveLength(1))
-    expect(lines()).toEqual([['error', 'connections.data', '品种目录拉取失败（sim）：后端 502']])
+    expect(lines()).toEqual([['error', 'connections.data', '品种目录拉取失败（service:sim）：后端 502']])
   })
 })
 

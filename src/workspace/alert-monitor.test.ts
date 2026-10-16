@@ -4,6 +4,16 @@ import { startAlertMonitor } from './alert-monitor'
 import type { StoragePort } from './model'
 import { createConsoleController } from './store'
 
+// 行情经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
+vi.mock('../connections/service-sources', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../connections/service-sources')>()
+  const { simWire } = await import('../connections/test-service')
+  const wire = simWire()
+  const sources = actual.createServiceSources({ link: wire.link })
+  sources.set([wire.info])
+  return { ...actual, serviceSources: sources }
+})
+
 const NOW = Date.UTC(2026, 9, 8, 3)
 const SIM1 = 'SIM1USDT.P@sim'
 const memory = (): StoragePort => {
@@ -47,7 +57,7 @@ describe('告警的判定', () => {
     const high = Math.max(...trades.map((trade) => trade.price))
     const first = trades.find((trade) => trade.price === high)!
     const controller = createConsoleController(memory())
-    controller.setConnection('sim', true)
+    controller.setConnection('service:sim', true)
     const stop = startAlertMonitor(controller)
     const created = controller.alertAction({ type: 'create', symbol: SIM1, condition: 'above', price: high })
     expect(created.ok).toBe(true)
@@ -68,7 +78,7 @@ describe('告警的判定', () => {
     controller.alertAction({ type: 'create', symbol: SIM1, condition: 'above', price: high })
     await vi.advanceTimersByTimeAsync(20_000)
     expect(controller.store.state.prefs.alerts.alerts[0].status).toBe('active')
-    controller.setConnection('sim', true)
+    controller.setConnection('service:sim', true)
     controller.alertAction({
       type: 'create',
       symbol: SIM1,
@@ -86,7 +96,7 @@ describe('告警的判定', () => {
     const trades = await nextTrades()
     const low = Math.min(...prices(trades))
     const controller = createConsoleController(memory())
-    controller.setConnection('sim', true)
+    controller.setConnection('service:sim', true)
     const stop = startAlertMonitor(controller)
     controller.alertAction({ type: 'create', symbol: SIM1, condition: 'above', price: low })
     await vi.advanceTimersByTimeAsync(20_000)
@@ -96,7 +106,7 @@ describe('告警的判定', () => {
 
   it('一批里有告警生效之前的成交（后台标签页的定时器被放慢）：生效前穿过的不触发', async () => {
     const controller = createConsoleController(memory())
-    controller.setConnection('sim', true)
+    controller.setConnection('service:sim', true)
     let fires = 0
     const stop = startAlertMonitor(controller, {
       onFire: () => {
@@ -123,7 +133,7 @@ describe('告警的判定', () => {
     const trades = await nextTrades()
     const high = Math.max(...prices(trades))
     const controller = createConsoleController(memory())
-    controller.setConnection('sim', true)
+    controller.setConnection('service:sim', true)
     let fires = 0
     const stop = startAlertMonitor(controller, {
       onFire: () => {

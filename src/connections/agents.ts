@@ -1,9 +1,8 @@
 import { createAliceClient, DEFAULT_ALICE_URL, normalizeAliceUrl, type AliceClient } from './alice'
 import { createSimAlice } from './alice-sim'
-import { SIM_MARKET } from './sources'
 
 // Agent 连接（#181）：对话里的 Agent 接 OpenAlice（决策记录 0011 的方向）。跟账户走，存在个人偏好里（同决策记录 0010），
-// 同一时间只连一个。开发与测试构建里多一个模拟 Agent（alice-sim.ts），正式构建里没有（同模拟市场，决策记录 0009）。
+// 同一时间只连一个。开发服务器里多一个模拟 Agent（alice-sim.ts），打包出来的构建里没有（决策记录 0009）。
 
 export type AgentId = 'openalice' | 'sim'
 
@@ -12,8 +11,8 @@ export type AgentPref = { connected: AgentId | null; url: string }
 
 export const DEFAULT_AGENT: AgentPref = { connected: null, url: DEFAULT_ALICE_URL }
 
-/** 模拟 Agent 有没有：开发与测试构建里有。 */
-export const SIM_AGENT_AVAILABLE = SIM_MARKET
+/** 模拟 Agent 有没有：只有开发服务器里有，打包出来的构建里这个常量是 false，模拟 Agent 的代码整块被摇掉。 */
+export const SIM_AGENT_AVAILABLE = import.meta.env.DEV
 
 export function decodeAgentPref(value: unknown): AgentPref {
   const record = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}

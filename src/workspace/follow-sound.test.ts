@@ -21,7 +21,7 @@ describe('提示音跟着个人偏好走', () => {
     const applied: SoundSettings[] = []
     const stop = followSoundSettings(controller, (sound) => applied.push(sound))
     controller.setSound({ muted: true })
-    controller.setConnection('sim', true)
+    controller.setConnection('service:sim', true)
     createConsoleController(storage).setSound({ volume: 30 })
     controller.receivePrefs()
     expect(applied).toEqual([
