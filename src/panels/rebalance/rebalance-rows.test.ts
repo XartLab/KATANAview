@@ -32,6 +32,7 @@ const row = (instrument: string, extra: Partial<RebalanceRow> = {}): RebalanceRo
   flightOrders: 0,
   projected: '100',
   targetItem: '10',
+  locked: false,
   target: '100',
   actualWeight: 0.1,
   projectedWeight: 0.1,
@@ -45,7 +46,14 @@ const row = (instrument: string, extra: Partial<RebalanceRow> = {}): RebalanceRo
   afterDrift: 0,
   ...extra,
 })
-const view: DeskView = { mode: 'weights', scale: 0.5, accounts: 1, commit: () => ({ ok: true }) }
+const view: DeskView = {
+  mode: 'weights',
+  scale: 0.5,
+  accounts: 1,
+  commit: () => ({ ok: true }),
+  reweight: () => ({ ok: true }),
+  lock: () => ({ ok: true }),
+}
 const result = (rows: RebalanceRow[]): Rebalance => ({
   rows,
   summary: {

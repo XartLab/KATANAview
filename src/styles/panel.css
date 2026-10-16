@@ -3183,6 +3183,60 @@
   border: 1px solid var(--series-1);
   box-sizing: border-box;
 }
+/* 下条可拖：5px 的条太细，用伪元素把可点的范围上下各放大 5px；拖的时候空心框描边变亮、旁边浮出吸附后的权重。 */
+.kc-rb-track.is-drag {
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+.kc-rb-track.is-drag::before {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+.kc-rb-track.is-drag:hover .kc-rb-hollow,
+.kc-rb-track.is-live .kc-rb-hollow {
+  border-color: var(--ink-100);
+}
+.kc-rb-track.is-bad .kc-rb-hollow {
+  border-color: var(--signal-amber);
+}
+.kc-rb-live {
+  position: absolute;
+  top: -15px;
+  right: 0;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--bg-300);
+  color: var(--ink-100);
+  font-weight: 500;
+  pointer-events: none;
+}
+.kc-rb-lock {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-rb-lock:hover {
+  color: var(--ink-100);
+}
+.kc-rb-lock.is-locked {
+  color: var(--signal-amber);
+}
+.kc-rb-lock svg {
+  width: 12px;
+  height: 12px;
+}
 .kc-rb-in {
   display: inline-flex;
   align-items: center;

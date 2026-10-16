@@ -312,6 +312,86 @@ test.describe('再平衡台', () => {
     await expect(page.locator('.kc-pb-foot')).toContainText('0 笔')
   })
 
+  test('rebalance-desk-drag: 拖空心条改目标权重：松手吸附 0.5%，其他行按比例缩放，锁住的行不动也不能拖', async ({
+    page,
+  }) => {
+    await openPanel(page, { kind: 'rebalanceDesk', symbol: null, group: 'A', width: 1500, height: 420 })
+    // 窗口要放得下整张表：鼠标只能点到看得见的地方，点锁按钮时表不能为了露出它横向滚走
+    await page.setViewportSize({ width: 1600, height: 480 })
+    const { target } = await seed(page)
+    await setItem(page, target, SIM1, '40')
+    await setItem(page, target, SIM2, '30')
+    const items = () =>
+      page.evaluate(() =>
+        Object.fromEntries(window.panelHarness.targets()[0].items.map((i) => [i.instrument, i.value])),
+      )
+    const track = (code: string) => rowOf(page, code).locator('.kc-rb-track').nth(1)
+    // 空心条的宽度 ÷ 条宽 = 目标权重 ÷ 整条代表的权重：由此换算指针位置到权重
+    const geometry = async (code: string) => {
+      const box = (await track(code).boundingBox())!
+      await expect
+        .poll(async () => (await track(code).locator('.kc-rb-hollow').boundingBox())!.width)
+        .toBeGreaterThan(1)
+      const hollow = (await track(code).locator('.kc-rb-hollow').boundingBox())!
+      return { box, full: (Number((await items())[code === 'SIM1USDT' ? SIM1 : SIM2]) * box.width) / hollow.width }
+    }
+    const first = await geometry('SIM1USDT')
+    const y = first.box.y + first.box.height / 2
+    const xAt = (g: typeof first, percent: number) => g.box.x + (percent / g.full) * g.box.width
+
+    // 拖到约 61.7%：按下后空心框跟着指针，旁边浮出吸附后的权重；松手前台账里的目标没动
+    await page.mouse.move(xAt(first, 40), y)
+    await page.mouse.down()
+    await page.mouse.move(xAt(first, 50), y, { steps: 4 })
+    await page.mouse.move(xAt(first, 61.7), y, { steps: 4 })
+    const live = await track('SIM1USDT').locator('.kc-rb-live').innerText()
+    expect(live).toMatch(/^\d+(\.5)?%$/)
+    expect(Math.abs(parseFloat(live) - 61.7)).toBeLessThan(1.6)
+    expect((await items())[SIM1]).toBe('40')
+    await page.mouse.up()
+    // 松手提交：SIM1 吸附到 0.5 的倍数，合计 70 不变，SIM2 拿走剩下的
+    await expect.poll(async () => (await items())[SIM1]).toBe(String(parseFloat(live)))
+    const after = await items()
+    expect(Number(after[SIM1]) % 0.5).toBe(0)
+    expect(Number(after[SIM1]) + Number(after[SIM2])).toBeCloseTo(70, 6)
+    expect(Number(after[SIM2])).toBeCloseTo(70 - Number(after[SIM1]), 2)
+    // 输入框里的数跟着变，条也变（弹簧收住后宽度对得上新权重）
+    await expect(page.getByRole('textbox', { name: 'SIM1USDT.P 目标权重' })).toHaveValue(after[SIM1])
+    // 条也变：两行同一把尺，空心框宽度的比等于两个目标的比（弹簧收住以后）
+    const hollowWidth = async (code: string) => (await track(code).locator('.kc-rb-hollow').boundingBox())!.width
+    await expect
+      .poll(async () => {
+        const ratio = (await hollowWidth('SIM1USDT')) / (await hollowWidth('SIM2USDT'))
+        return Math.abs(ratio / (Number(after[SIM1]) / Number(after[SIM2])) - 1) < 0.05
+      })
+      .toBe(true)
+
+    // 锁住 SIM2：拖 SIM1 时它不动，它自己也拖不动
+    await page.getByRole('button', { name: 'SIM2USDT.P 锁定目标' }).click()
+    await expect(page.getByRole('button', { name: 'SIM2USDT.P 锁定目标' })).toHaveAttribute('aria-pressed', 'true')
+    const before = (await items())[SIM2]
+    // 锁住的行下条没有可拖的样子，悬停写原因
+    expect(await track('SIM2USDT').evaluate((el) => el.classList.contains('is-drag'))).toBe(false)
+    await expect(track('SIM2USDT')).toHaveAttribute('title', /锁住了/)
+    // 提交、上锁以后行会重新排、重新量：位置用现在的
+    const now = await geometry('SIM1USDT')
+    const y2 = now.box.y + now.box.height / 2
+    await page.mouse.move(xAt(now, Number(after[SIM1])), y2)
+    await page.mouse.down()
+    await page.mouse.move(xAt(now, 20), y2, { steps: 6 })
+    await page.mouse.up()
+    await expect.poll(async () => Number((await items())[SIM1])).toBeLessThan(Number(after[SIM1]))
+    expect((await items())[SIM2]).toBe(before)
+    // 锁住的行拖不动：按下不起拖（没有浮出的权重），目标不变
+    const g2 = await geometry('SIM2USDT')
+    await page.mouse.move(g2.box.x + 4, g2.box.y + g2.box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(g2.box.x + 40, g2.box.y + g2.box.height / 2, { steps: 3 })
+    await expect(track('SIM2USDT').locator('.kc-rb-live')).toHaveCount(0)
+    await page.mouse.up()
+    expect((await items())[SIM2]).toBe(before)
+  })
+
   test('rebalance-desk-chrome: 空态、新建目标组合、截图', async ({ page }) => {
     await openPanel(page, { kind: 'rebalanceDesk', symbol: null, group: 'A', width: 1500, height: 420 })
     // 有账户、没有目标组合：写清它是什么，给新建入口

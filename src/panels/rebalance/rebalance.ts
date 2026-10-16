@@ -138,6 +138,8 @@ export type RebalanceRow = {
   projected: string
   /** 目标项填的原值（权重模式是百分数，数量模式是数量）；没设目标是 null。 */
   targetItem: string | null
+  /** 这一项锁住了：拖别的行改权重时它不动，它自己也拖不动。 */
+  locked: boolean
   /** 目标数量；没设目标、没有基数（权重模式没有持仓市值）、算不出是 null。 */
   target: string | null
   /** 小数（0.18 = 18%）。 */
@@ -329,6 +331,7 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
       flightOrders: draft.flightOrders,
       projected: canon(projected),
       targetItem: item?.value ?? null,
+      locked: item?.locked === true,
       target: null,
       actualWeight: null,
       projectedWeight: null,

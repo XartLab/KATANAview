@@ -17,6 +17,10 @@ export type DeskView = {
   accounts: number
   /** 改一行的目标：raw 是 null 或空表示去掉这一项。 */
   commit: (instrument: string, raw: string | null) => ActionResult
+  /** 拖空心条改权重（百分数）：吸附、其他行按比例缩放都在 applyTargetAction 里。 */
+  reweight: (instrument: string, percent: string) => ActionResult
+  /** 锁住 / 解锁一项。 */
+  lock: (instrument: string, locked: boolean) => ActionResult
 }
 
 export type DeskRow =

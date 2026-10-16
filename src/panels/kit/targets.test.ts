@@ -125,6 +125,67 @@ describe('目标组合：目标项', () => {
   })
 })
 
+describe('目标组合：拖着改权重', () => {
+  const withItems = (values: Record<string, string>, mode?: 'weights' | 'qty') => {
+    const { targets, id } = made(['a'], mode)
+    let current = targets
+    for (const [instrument, value] of Object.entries(values))
+      current = apply(current, { type: 'setItem', id, instrument, value }).targets
+    return { targets: current, id }
+  }
+  const values = (targets: readonly TargetPortfolio[]) =>
+    Object.fromEntries(targets[0].items.map((item) => [item.instrument, item.value]))
+  const sum = (targets: readonly TargetPortfolio[]) =>
+    targets[0].items.reduce((total, item) => total + Number(item.value), 0)
+
+  it('松手吸附到 0.5%；其他项按比例缩放，合计不变', () => {
+    const { targets, id } = withItems({ 'A@s': '40', 'B@s': '30', 'C@s': '10' })
+    const out = apply(targets, { type: 'reweight', id, instrument: 'A@s', value: '52.3' })
+    expect(out.result.ok).toBe(true)
+    // 52.3 吸附到 52.5；剩下 80 − 52.5 = 27.5 按 30 : 10 分给 B、C
+    expect(values(out.targets)).toEqual({ 'A@s': '52.5', 'B@s': '20.63', 'C@s': '6.87' })
+    expect(sum(out.targets)).toBeCloseTo(80, 9)
+  })
+
+  it('锁住的项不动，也不能拖；没有的品种和数量模式拒绝', () => {
+    const { targets, id } = withItems({ 'A@s': '40', 'B@s': '30', 'C@s': '10' })
+    const locked = apply(targets, { type: 'lockItem', id, instrument: 'B@s', locked: true })
+    const out = apply(locked.targets, { type: 'reweight', id, instrument: 'A@s', value: '50' })
+    expect(values(out.targets)).toEqual({ 'A@s': '50', 'B@s': '30', 'C@s': '0' })
+    expect(apply(locked.targets, { type: 'reweight', id, instrument: 'B@s', value: '10' }).result.ok).toBe(false)
+    expect(apply(targets, { type: 'reweight', id, instrument: 'Q@s', value: '10' }).result.ok).toBe(false)
+    const qty = withItems({ 'A@s': '4' }, 'qty')
+    expect(apply(qty.targets, { type: 'reweight', id: qty.id, instrument: 'A@s', value: '2' }).result.ok).toBe(false)
+  })
+
+  it('拖过头夹在 0 和 100 − 锁住的合计；缩放后合计不超过 100', () => {
+    const { targets, id } = withItems({ 'A@s': '40', 'B@s': '30', 'C@s': '30' })
+    const locked = apply(targets, { type: 'lockItem', id, instrument: 'C@s', locked: true })
+    const high = apply(locked.targets, { type: 'reweight', id, instrument: 'A@s', value: '99' })
+    expect(values(high.targets)).toEqual({ 'A@s': '70', 'B@s': '0', 'C@s': '30' })
+    const low = apply(targets, { type: 'reweight', id, instrument: 'A@s', value: '-5' })
+    expect(values(low.targets)['A@s']).toBe('0')
+    expect(sum(low.targets)).toBeCloseTo(100, 9)
+  })
+
+  it('没有可缩放的其他项：只改这一项，剩下的是目标现金；变小时多出来的也是现金', () => {
+    const { targets, id } = withItems({ 'A@s': '40' })
+    expect(values(apply(targets, { type: 'reweight', id, instrument: 'A@s', value: '65' }).targets)).toEqual({
+      'A@s': '65',
+    })
+    expect(values(apply(targets, { type: 'reweight', id, instrument: 'A@s', value: '15' }).targets)).toEqual({
+      'A@s': '15',
+    })
+  })
+
+  it('取整的零头给最大的一项，合计对得上；没变化时原样返回同一个数组', () => {
+    const { targets, id } = withItems({ 'A@s': '40', 'B@s': '20', 'C@s': '20', 'D@s': '20' })
+    const out = apply(targets, { type: 'reweight', id, instrument: 'A@s', value: '33.5' })
+    expect(sum(out.targets)).toBeCloseTo(100, 9)
+    expect(apply(targets, { type: 'reweight', id, instrument: 'A@s', value: '40.2' }).targets).toBe(targets)
+  })
+})
+
 describe('目标组合：读存档', () => {
   it('形状不对的丢掉，重复的 id、重复的品种丢掉，数值规范化', () => {
     const { targets } = made()

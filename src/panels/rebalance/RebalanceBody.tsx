@@ -106,6 +106,9 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
               raw === null || raw === ''
                 ? host.targetAction({ type: 'removeItem', id: target.id, instrument })
                 : host.targetAction({ type: 'setItem', id: target.id, instrument, value: raw }),
+            reweight: (instrument, percent) =>
+              host.targetAction({ type: 'reweight', id: target.id, instrument, value: percent }),
+            lock: (instrument, locked) => host.targetAction({ type: 'lockItem', id: target.id, instrument, locked }),
           }
         : null,
     [target, result, host],

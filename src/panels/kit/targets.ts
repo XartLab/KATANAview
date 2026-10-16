@@ -1,4 +1,4 @@
-import { canon, dec, normalize, parseDec, ZERO } from '../../ledger/num'
+import { canon, D, dec, normalize, parseDec, ZERO } from '../../ledger/num'
 import type { AccountSource } from '../../ledger/types'
 import type { ActionResult } from './types'
 
@@ -14,6 +14,8 @@ const MAX_NAME = 40
 /** 权重（百分数）最多写几位小数。 */
 const WEIGHT_PLACES = 2
 const HUNDRED = dec('100')
+/** 拖动改权重时吸附的步长（百分点）。 */
+export const WEIGHT_SNAP = dec('0.5')
 
 export type TargetMode = 'weights' | 'qty'
 export const TARGET_MODES: readonly (readonly [TargetMode, string])[] = [
@@ -53,6 +55,8 @@ export type TargetAction =
   | { type: 'setItem'; id: string; instrument: string; value: string }
   | { type: 'removeItem'; id: string; instrument: string }
   | { type: 'lockItem'; id: string; instrument: string; locked: boolean }
+  /** 拖空心条改一项的权重：吸附到 0.5%，其他没锁的项按比例缩放，锁住的不动（合计尽量不变）；只有权重模式。 */
+  | { type: 'reweight'; id: string; instrument: string; value: string }
 
 const ok = (message?: string, id?: string): ActionResult => ({
   ok: true,
@@ -241,6 +245,51 @@ export function applyTargetAction(
           ? { ...target, items: target.items.filter((item) => item.instrument !== action.instrument) }
           : ok(),
       )
+    case 'reweight':
+      return replace(action.id, (target) => {
+        if (target.mode !== 'weights') return fail('只有目标权重能拖着改')
+        const mine = target.items.find((item) => item.instrument === action.instrument)
+        if (!mine) return fail('这个目标组合里没有这个品种')
+        if (mine.locked) return fail('这一项锁着，先解锁')
+        const raw = normalize(action.value)
+        if (raw === null) return fail('数值不对')
+        const others = target.items.filter((item) => item !== mine)
+        const fixed = others.filter((item) => item.locked).reduce((sum, item) => sum.plus(dec(item.value)), ZERO)
+        const free = others.filter((item) => !item.locked)
+        const freeSum = free.reduce((sum, item) => sum.plus(dec(item.value)), ZERO)
+        const total = others.reduce((sum, item) => sum.plus(dec(item.value)), dec(mine.value))
+        // 吸附，再夹在 [0, 100 − 锁住的合计]
+        const cap = HUNDRED.minus(fixed)
+        let weight = dec(raw).dividedBy(WEIGHT_SNAP).integerValue().multipliedBy(WEIGHT_SNAP)
+        weight = weight.lt(0) ? ZERO : weight.gt(cap) ? cap : weight
+        // 其余没锁的项分剩下的：合计不变；没有没锁的项可缩放时，合计跟着变（多出的部分是目标现金）
+        const share = D.maximum(total.minus(weight).minus(fixed), ZERO)
+        const scaled = new Map<string, string>()
+        if (!freeSum.isZero()) {
+          let left = share
+          let biggest = free[0]
+          for (const item of free) {
+            const value = dec(item.value).multipliedBy(share).dividedBy(freeSum).decimalPlaces(WEIGHT_PLACES, 1)
+            scaled.set(item.instrument, canon(value))
+            left = left.minus(value)
+            if (dec(item.value).gt(dec(biggest.value))) biggest = item
+          }
+          // 取整的零头给最大的一项，合计才对得上
+          const fixedUp = dec(scaled.get(biggest.instrument)!).plus(left)
+          if (!fixedUp.lt(0)) scaled.set(biggest.instrument, canon(fixedUp))
+        }
+        const items = target.items.map((item) =>
+          item === mine
+            ? { ...item, value: canon(weight) }
+            : scaled.has(item.instrument)
+              ? { ...item, value: scaled.get(item.instrument)! }
+              : item,
+        )
+        const sum = parseDec(weightSum(items))!
+        if (sum.gt(HUNDRED)) return fail(`权重合计不能超过 100%（现在是 ${canon(sum)}%）`)
+        if (items.every((item, index) => item.value === target.items[index].value)) return ok()
+        return { ...target, items }
+      })
     case 'lockItem':
       return replace(action.id, (target) =>
         target.items.some((item) => item.instrument === action.instrument)

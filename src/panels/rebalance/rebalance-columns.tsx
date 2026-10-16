@@ -3,6 +3,7 @@ import type { ColumnSpec, FieldSpec } from '../kit/types'
 import { DASH, formatNumber } from '../ledger-tables/ledger-view'
 import { DoubleBar } from './DoubleBar'
 import { TargetInput } from './TargetInput'
+import { TargetLock } from './TargetLock'
 import {
   STATE_TAG,
   codeOf,
@@ -129,6 +130,11 @@ export const rebalanceColumns: DataColumn<DeskRow>[] = [
           projected={row.row.projectedWeight}
           target={row.row.targetWeight}
           scale={row.view.scale}
+          drag={
+            row.view.mode === 'weights' && row.row.inTarget
+              ? { locked: row.row.locked, onCommit: (percent) => row.view.reweight(row.row.instrument, percent) }
+              : undefined
+          }
         />
       ) : row.kind === 'cash' ? (
         <DoubleBar actual={null} projected={null} target={row.target} scale={row.view.scale} />
@@ -191,6 +197,13 @@ export const rebalanceColumns: DataColumn<DeskRow>[] = [
       return (
         <>
           {row.row.inTarget && derived && <span className="kc-rb-derived">{derived}</span>}
+          {weights && row.row.inTarget && (
+            <TargetLock
+              locked={row.row.locked}
+              label={`${codeOf(row.row.instrument)} 锁定目标`}
+              onToggle={(locked) => view.lock(row.row.instrument, locked)}
+            />
+          )}
           <TargetInput
             value={value}
             unit={weights ? '%' : ''}
