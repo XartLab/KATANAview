@@ -25,13 +25,13 @@ import type { RebalanceRow } from './rebalance'
 export const rebalanceColumnSpecs: ColumnSpec[] = [
   { id: 'instrument', label: '代码 · 名称', width: 200, fixed: true },
   { id: 'bars', label: '当前 ▮ / 目标 ▯', width: 150 },
-  { id: 'actual', label: 'Actual', width: 90, align: 'right' },
-  { id: 'inflight', label: 'In-flight', width: 90, align: 'right' },
-  { id: 'projected', label: 'Projected', width: 100, align: 'right' },
-  { id: 'target', label: 'Target', width: 150, align: 'right' },
-  { id: 'delta', label: 'New Delta', width: 100, align: 'right' },
+  { id: 'actual', label: 'Actual', width: 110, align: 'right' },
+  { id: 'inflight', label: 'In-flight', width: 100, align: 'right' },
+  { id: 'projected', label: 'Projected', width: 110, align: 'right' },
+  { id: 'target', label: 'Target', width: 250, align: 'right' },
+  { id: 'delta', label: 'New Delta', width: 140, align: 'right' },
   { id: 'drift', label: '漂移', width: 70, align: 'right' },
-  { id: 'trade', label: '交易清单', width: 430 },
+  { id: 'trade', label: '交易清单', width: 470 },
 ]
 
 export const rebalanceFields: FieldSpec[] = [
