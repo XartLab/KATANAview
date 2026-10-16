@@ -1,3 +1,4 @@
+import { networkInterfaces } from 'node:os'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { generateToken } from './access.ts'
 import { PROTOCOL_VERSION, SERVICE_NAME } from './protocol.ts'
@@ -7,6 +8,10 @@ import { goodHeaders, send } from './test-support.ts'
 const ORIGIN = 'katana://app'
 const TOKEN = generateToken()
 const running: Service[] = []
+/** 本机的非回环 IPv4 地址（沙箱里可能没有，没有就跳过那条测试）。 */
+const lanAddress = Object.values(networkInterfaces())
+  .flat()
+  .find((entry) => entry?.family === 'IPv4' && !entry.internal)?.address
 
 async function start(origins: readonly string[] = [ORIGIN]) {
   const service = createService({ token: TOKEN, allowedOrigins: origins, version: '1.2.3' })
@@ -99,6 +104,15 @@ describe('本机服务的 HTTP 服务器', () => {
     const second = await start()
     expect(first.port).not.toBe(second.port)
     expect(first.service.port()).toBe(first.port)
+  })
+
+  it.runIf(lanAddress)('只绑回环地址：同一个端口从本机的别的地址连不上，回环地址连得上', async () => {
+    const { port } = await start()
+    const headers = goodHeaders(port, ORIGIN, TOKEN)
+    await expect(
+      send({ port, address: lanAddress, headers: { ...headers, host: `${lanAddress}:${port}` } }),
+    ).rejects.toThrow()
+    expect((await send({ port, headers })).status).toBe(200)
   })
 
   it('关掉之后端口不再应答', async () => {

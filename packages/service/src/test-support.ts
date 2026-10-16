@@ -5,6 +5,8 @@ export type Reply = { status: number; headers: Record<string, string | string[] 
 
 export function send(options: {
   port: number
+  /** 连哪个地址，默认 127.0.0.1。 */
+  address?: string
   path?: string
   method?: string
   headers?: Record<string, string>
@@ -12,7 +14,7 @@ export function send(options: {
   return new Promise((resolve, reject) => {
     const outgoing = request(
       {
-        host: '127.0.0.1',
+        host: options.address ?? '127.0.0.1',
         port: options.port,
         path: options.path ?? '/health',
         method: options.method ?? 'GET',
