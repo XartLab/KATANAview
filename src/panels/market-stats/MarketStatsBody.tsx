@@ -4,6 +4,7 @@ import { AssetIcon } from '../../ui/AssetIcon'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { bandGrouping } from '../kit/book-band'
 import { PaintSurface } from '../kit/PaintSurface'
+import { missingReason } from '../kit/missing-reason'
 import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
@@ -24,9 +25,11 @@ export function MarketStatsBody({ ctx }: { ctx: PanelContext }) {
     )
   const { feed, source, symbol, instrument } = resolved
   if (!feed.subscribeTrades || !feed.getTrades || !feed.subscribeDepth || !feed.getDepthHistory) {
+    const why = missingReason(source, 'trades', 'depth', 'depthHistory')
     return (
       <PanelState tag="不支持" title="这个数据源不提供逐笔或盘口历史">
         <p>市场统计要逐笔成交、实时盘口与盘口历史。</p>
+        {why && <p>{why}</p>}
       </PanelState>
     )
   }

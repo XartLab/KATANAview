@@ -2,6 +2,7 @@ import { createStore } from '@tanstack/react-store'
 import { useEffect, useState } from 'react'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { PaintSurface } from '../kit/PaintSurface'
+import { missingReason } from '../kit/missing-reason'
 import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
@@ -55,9 +56,11 @@ export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
     )
   const { feed, source, symbol, instrument, quote } = resolved
   if (!feed.subscribeDepth) {
+    const why = missingReason(source, 'depth')
     return (
       <PanelState tag="不支持" title="这个数据源不提供盘口">
         <p>热力图要实时盘口。</p>
+        {why && <p>{why}</p>}
       </PanelState>
     )
   }

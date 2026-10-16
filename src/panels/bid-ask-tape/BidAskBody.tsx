@@ -7,6 +7,7 @@ import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { PaintHandle } from '../kit/paint-client'
 import { PaintSurface } from '../kit/PaintSurface'
+import { missingReason } from '../kit/missing-reason'
 import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
@@ -40,7 +41,14 @@ export function BidAskBody({ ctx }: { ctx: PanelContext }) {
       />
     )
   const { feed, source, symbol, instrument } = resolved
-  if (!feed.subscribeTrades) return <PanelState tag="不支持" title="这个数据源不提供逐笔成交" />
+  if (!feed.subscribeTrades) {
+    const why = missingReason(source, 'trades')
+    return (
+      <PanelState tag="不支持" title="这个数据源不提供逐笔成交">
+        {why && <p>{why}</p>}
+      </PanelState>
+    )
+  }
   return <SpreadList key={symbol} ctx={ctx} source={source.id} symbol={symbol} precision={instrument.precision} />
 }
 

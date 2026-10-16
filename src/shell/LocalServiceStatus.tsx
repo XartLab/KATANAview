@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from 'react'
+import { serviceLink } from '../connections/service-sources'
+import type { ServiceLinkState } from '../connections/service-link'
 import {
   describeLocalService,
   localService,
@@ -11,6 +13,10 @@ import { Led } from '../ui/Led'
 export function useLocalService(monitor: LocalServiceMonitor = localService): LocalServiceState {
   return useSyncExternalStore(monitor.subscribe, monitor.get, monitor.get)
 }
+
+/** 行情通道（主线程这条 WebSocket）的状态。 */
+export const useServiceLink = (): ServiceLinkState =>
+  useSyncExternalStore(serviceLink.subscribe, serviceLink.state, serviceLink.state)
 
 // 顶栏上的本机服务状态（决策记录 0020）：状态灯加一句话，照实说：已连接 / 正在连接 / 未连接（没有办法找到服务，空态）/ 连不上或已断开。
 // 点一下打开连接窗，那里有详情。灯只表达真实状态，不装在线。

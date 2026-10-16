@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { bandGrouping } from '../kit/book-band'
 import { PaintSurface } from '../kit/PaintSurface'
+import { missingReason } from '../kit/missing-reason'
 import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
@@ -29,9 +30,11 @@ export function LiquidityStatsBody({ ctx }: { ctx: PanelContext }) {
     )
   const { feed, source, symbol, instrument, quote } = resolved
   if (!feed.subscribeDepth || !feed.getDepthHistory) {
+    const why = missingReason(source, 'depth', 'depthHistory')
     return (
       <PanelState tag="不支持" title="这个数据源不提供盘口历史">
         <p>流动性统计要实时盘口，加上最近 24 小时每分钟的盘口。</p>
+        {why && <p>{why}</p>}
       </PanelState>
     )
   }
