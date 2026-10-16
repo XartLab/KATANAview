@@ -5,16 +5,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { readHandoff, type Handoff } from '../packages/service/src/handoff.ts'
+import { laneClient, type Endpoint, type Lane } from './lanes'
 import { PAGE_ORIGIN } from './local-service-support'
+
+export type { Endpoint, Lane }
 
 // 行情经本机服务的浏览器测试（e2e/service-feed.spec.ts）用的东西：起真的服务进程（开发 / 测试入口，带测试车道的控制接口）、
 // 建车道、拨车道的时间、把服务的地址交给页面。服务的交接文件用自己的路径（本机服务的另一组用例用开发服务器插件读的那个，不能共用）。
 
 const PORT = PAGE_ORIGIN.split(':').at(-1)
 const HANDOFF = join(tmpdir(), `katana-e2e-feed-${PORT}`, 'service.json')
-
-export type Endpoint = { url: string; token: string }
-export type Lane = { lane: string; token: string; endpoint: Endpoint }
 
 export type TestService = {
   handoff: Handoff
@@ -49,24 +49,11 @@ export async function startService(): Promise<TestService> {
   })
   const handoff = await readHandoff(HANDOFF)
   if (!handoff) throw new Error('服务没写交接文件')
-  const control = async (path: string, init: RequestInit = {}) => {
-    const reply = await fetch(`${handoff.url}/__test/lanes${path}`, {
-      ...init,
-      headers: { Authorization: `Bearer ${admin}`, 'Content-Type': 'application/json' },
-    })
-    if (!reply.ok) throw new Error(`车道的控制接口回了 ${reply.status}`)
-    return (await reply.json()) as Record<string, unknown>
-  }
+  const lanes = laneClient(handoff.url, admin)
   return {
     handoff,
-    async lane(now) {
-      const made = await control('', { method: 'POST', body: JSON.stringify({ now }) })
-      const token = String(made.token)
-      return { lane: String(made.lane), token, endpoint: { url: handoff.url, token } }
-    },
-    async setTime(lane, now) {
-      await control(`/${lane.lane}/clock`, { method: 'POST', body: JSON.stringify({ now }) })
-    },
+    lane: (now) => lanes.create(now),
+    setTime: (lane, now) => lanes.setTime(lane, now),
     main: () => ({ url: handoff.url, token: handoff.token }),
     async stop(signal) {
       if (spawned.exitCode !== null) return

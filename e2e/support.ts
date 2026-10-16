@@ -1,6 +1,8 @@
 import { expect, type Page } from '@playwright/test'
 import type { ConnectedAgent } from '../src/agent/bridge'
 import type { PanelHarness, ServiceHarness } from './harness/panel'
+import { laneClient, type Lane } from './lanes'
+import { SERVICE_URL } from './local-service-support'
 
 declare global {
   interface Window {
@@ -16,6 +18,33 @@ declare global {
 export const FIXED_TIME = Date.UTC(2026, 9, 8, 3)
 
 export const SIM1 = 'SIM1USDT.P@sim'
+
+// 行情经本机服务（#324）：整个 e2e 共用一个服务进程（playwright.config.ts 的第二个 webServer），每个页面一条车道——
+// 自己的 token、手动拨的时钟，并行的用例互不干扰。服务的地址和车道的 token 经页面里的 window.katanaDiscover 交给前端的找服务，
+// 健康检查、换票据、WebSocket 都是真的。
+const lanes = laneClient(SERVICE_URL, process.env.KATANA_TEST_ADMIN_TOKEN ?? '')
+const laneOf = new WeakMap<Page, Lane>()
+
+/** 给这个页面建一条车道（时间在 now），页面一关就清理。 */
+async function openLane(page: Page, now: number): Promise<Lane> {
+  const lane = await lanes.create(now)
+  laneOf.set(page, lane)
+  page.once('close', () => void lanes.remove(lane).catch(() => {}))
+  await page.addInitScript((endpoint) => {
+    Object.assign(window, { katanaDiscover: () => Promise.resolve(endpoint) })
+  }, lane.endpoint)
+  return lane
+}
+
+/**
+ * 拨时间：服务这条车道的时钟和浏览器的 Date.now() 一起拨到 time（前端的告警时间、回放的墙钟对齐读的是浏览器的）。
+ * 服务那头先拨，返回时该推的数据已经在路上。没有车道的页面（connect=false）只拨浏览器的。
+ */
+export async function setTime(page: Page, time: number) {
+  const lane = laneOf.get(page)
+  if (lane) await lanes.setTime(lane, time)
+  await page.clock.setFixedTime(time)
+}
 
 type Open = {
   kind: string
@@ -68,6 +97,7 @@ export async function openPanel(
     sync,
   }: Open,
 ) {
+  if (connect) await openLane(page, time)
   await page.clock.setFixedTime(time)
   const params = new URLSearchParams({ kind, settings: JSON.stringify(settings) })
   if (symbol) params.set('symbol', symbol)
@@ -97,6 +127,8 @@ export async function openPanel(
     }, workspaces)
   await page.goto(`/panel.html?${params}`)
   await page.waitForFunction(() => window.panelHarness !== undefined)
+  // 链路连上、数据源清单到了再还给测试：面板这时才取得到数据（进程内的模拟行情是同步有的，经服务要几十毫秒）。
+  if (connect) await page.waitForFunction(() => window.serviceHarness?.ready() === true, undefined, { timeout: 20_000 })
 }
 
 /** 截面板：先等字体到齐、重画一遍。 */
