@@ -29,6 +29,9 @@ async function openPair(page: Page, options: { a?: boolean; b?: boolean; peerSym
     { timeout: 20_000 },
   )
   await settle(page)
+  // 两张图的价格轴先停稳再量「拖之前」：数据分批到、轴宽量定、缓动追目标都会让轴在 settle 之后再动一小段，
+  // 机器忙时（CI 的 dpr-1.75）量到半路，拖完比出来的「变化」就混进了这段自己的动（#339，没能在本机复现，按这个推断先稳住）。
+  await Promise.all([A, B].map((id) => expect.poll(() => isStill(page, id), { timeout: 10_000 }).toBe(true)))
 }
 
 const settle = (page: Page) => page.evaluate(() => window.panelHarness.settle())
@@ -53,6 +56,16 @@ async function dragAxis(page: Page, id: string, dy: number) {
   await page.mouse.up()
   await page.waitForTimeout(300)
   await settle(page)
+}
+
+/** 轴上各处价格在 300ms 里一点没动（每 100ms 量一次，连着四次一样）。 */
+async function isStill(page: Page, id: string) {
+  const first = await axisPrices(page, id)
+  for (let k = 0; k < 3; k++) {
+    await page.waitForTimeout(100)
+    if (!close(await axisPrices(page, id), first)) return false
+  }
+  return true
 }
 
 const close = (a: number[], b: number[]) => a.every((value, k) => Math.abs(value - b[k]) / Math.abs(value) < 1e-6)
