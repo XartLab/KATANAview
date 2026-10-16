@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
 import { loadDirectory } from '../connections/data-sources'
+import { createLedger } from '../ledger/ledger-store'
+import { createMemoryPort } from '../ledger/port'
 import { decodeWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from './model'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
@@ -502,6 +504,42 @@ describe('控制台状态', () => {
     createConsoleController(storage).symbolFavoriteAction({ type: 'toggle', base: 'SOL' })
     controller.symbolFavoriteAction({ type: 'toggle', base: 'DOGE' })
     expect(createConsoleController(storage).store.state.prefs.symbolFavorites).toEqual(['BTC', 'ETH', 'SOL', 'DOGE'])
+  })
+
+  it('目标组合跟账户走（决策记录 0021）：账户的币种来自台账；存进偏好、刷新后还在；失败的修改不写存储；旧偏好没有这一项读成空', async () => {
+    const storage = memory()
+    const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
+    await ledger.ready
+    const controller = createConsoleController(storage, ledger)
+    expect(controller.store.state.prefs.targets).toEqual([])
+    const usdt = controller.ledgerAction({ type: 'account.create', name: '主', currency: 'USDT' }) as { id: string }
+    const cny = controller.ledgerAction({ type: 'account.create', name: '人民币', currency: 'CNY' }) as { id: string }
+    expect(controller.targetAction({ type: 'create', name: '混币种', accountIds: [usdt.id, cny.id] }).ok).toBe(false)
+    expect(controller.targetAction({ type: 'create', name: 'x', accountIds: ['不存在'] }).ok).toBe(false)
+    const created = controller.targetAction({ type: 'create', name: '核心', accountIds: [usdt.id] })
+    expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^t-/) })
+    const id = (created as { id: string }).id
+    expect(controller.targetAction({ type: 'setItem', id, instrument: 'X@s', value: '40' }).ok).toBe(true)
+    const reloaded = createConsoleController(storage)
+    expect(reloaded.store.state.prefs.targets).toMatchObject([
+      { name: '核心', currency: 'USDT', items: [{ value: '40' }] },
+    ])
+    const before = storage.data.get(PREFS_STORAGE_KEY)
+    expect(controller.targetAction({ type: 'setItem', id, instrument: 'Y@s', value: '70' }).ok).toBe(false)
+    expect(storage.data.get(PREFS_STORAGE_KEY)).toBe(before)
+    // 别的标签页刚建了一个（直接写存储模拟）：这里再改不会把它盖掉
+    const prefs = JSON.parse(storage.data.get(PREFS_STORAGE_KEY)!) as { targets: Record<string, unknown>[] }
+    prefs.targets.push({ ...prefs.targets[0], id: 't-other', name: '另一个' })
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs))
+    controller.targetAction({ type: 'rename', id, name: '核心二' })
+    expect(createConsoleController(storage).store.state.prefs.targets.map((target) => target.name)).toEqual([
+      '核心二',
+      '另一个',
+    ])
+    // 旧偏好里没有 targets
+    const old = memory()
+    old.setItem(PREFS_STORAGE_KEY, JSON.stringify({ indicatorFavorites: ['x'] }))
+    expect(createConsoleController(old).store.state.prefs.targets).toEqual([])
   })
 
   it('价格告警跟账户走：存进偏好、刷新后还在；判定记进来的触发留记录；Agent 走同一个入口', () => {

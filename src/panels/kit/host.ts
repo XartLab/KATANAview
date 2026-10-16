@@ -11,6 +11,7 @@ import type { SoundSettings } from './alert-sound'
 import type { AlertAction, AlertBook } from './alerts'
 import type { LinkBus } from './link-bus'
 import type { ActionResult, PanelAction, PanelInstance } from './types'
+import type { TargetAction, TargetPortfolio } from './targets'
 import type { Watchlist, WatchlistAction } from './watchlists'
 
 // 面板向宿主（工作区）要的东西只有这些：读跨工作区的个人偏好、切换指标收藏、改自选列表与告警；告警面板还要看见并开关
@@ -23,7 +24,7 @@ export const MAX_CUSTOM_INTERVALS = 60
 
 /**
  * 跨工作区、跟账户走的个人数据：指标收藏与最近使用、品种收藏、图表周期面板里折叠的节与自定义的周期、开着的数据源连接、Agent 连接、自选列表、
- * 价格告警、提示音的总音量与静音、一键交易开关。工作区负责存取，面板只读。
+ * 价格告警、目标组合（#337）、提示音的总音量与静音、一键交易开关。工作区负责存取，面板只读。
  */
 export type Prefs = {
   indicatorFavorites: string[]
@@ -40,6 +41,8 @@ export type Prefs = {
   agentPermissions: AgentPermissions
   watchlists: Watchlist[]
   alerts: AlertBook
+  /** 目标组合（Plans 层，决策记录 0021）：再平衡台读写，Cockpit 以后也读。 */
+  targets: TargetPortfolio[]
   sound: SoundSettings
   /** 一键交易（照 TradingView 的 One-tap trading）：开着时下单、平仓、反手点了就发，不弹确认；默认关。图、仓位簿共用这一个开关。 */
   oneTap: boolean
@@ -67,6 +70,8 @@ export type PanelHost = {
   removeCustomInterval: (key: string) => void
   /** 自选列表的唯一修改入口，Agent 的 window.katana.watchlist 也走它。 */
   watchlistAction: (action: WatchlistAction) => ActionResult
+  /** 目标组合的唯一修改入口（决策记录 0021）。 */
+  targetAction: (action: TargetAction) => ActionResult
   /** 价格告警的唯一修改入口（建、改、停、恢复、删），Agent 的 window.katana.alert 也走它。 */
   alertAction: (action: AlertAction) => ActionResult
   /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格。面板里「去某某面板」的链接用。 */
