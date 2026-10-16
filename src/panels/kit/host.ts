@@ -5,6 +5,7 @@ import type { ReplaySave } from '../../connections/replay'
 import type { ExecutionGateway } from '../../execution'
 import type { LedgerAction, LedgerResult } from '../../ledger/actions'
 import type { Ledger } from '../../ledger/ledger-store'
+import type { RiskAction, RiskActionResult } from '../../risk'
 import { createContext, useContext } from 'react'
 import type { SoundSettings } from './alert-sound'
 import type { AlertAction, AlertBook } from './alerts'
@@ -73,6 +74,8 @@ export type PanelHost = {
    * 读（持仓、订单）走 ledger，状态（交易锁、结束弹窗）订阅 execution.store。
    */
   execution: ExecutionGateway
+  /** 风险限额的唯一修改入口（决策记录 0021）：设、删限额，确认或取消待生效的放宽；Agent 不能走它，只能读 risk.status。 */
+  riskAction: (action: RiskAction) => RiskActionResult
   /** 改另一个面板（告警面板开关磁带提醒用）：跟 ctx.dispatch、Agent 的 exec 是同一个入口。 */
   panelAction: (widgetId: string, action: PanelAction) => ActionResult
   /** 联动组内的短暂通道：同步十字线与可见时间范围（视图状态，不入存档，不走 panelAction；见 link-bus.ts）。 */

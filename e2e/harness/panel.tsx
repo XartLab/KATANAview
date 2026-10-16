@@ -324,6 +324,7 @@ const host: PanelHost = {
   ledger,
   execution,
   ledgerAction: (action, origin = 'ui') => ledger.action(action, origin),
+  riskAction: (action) => execution.risk.action(action),
   toggleIndicatorFavorite: () => {},
   // 周期面板的偏好照应用一样改（折叠的节、自定义的周期），只在页面里，不存。
   toggleTimeframeFold: (section) => {

@@ -5,6 +5,8 @@ import type { InstrumentInput } from '../ledger/actions'
 import type { Ledger } from '../ledger/ledger-store'
 import { canon, dec, isMultiple, normalize, parseDec, ZERO, type Dec } from '../ledger/num'
 import type { Prices } from '../portfolio/money'
+import type { LimitStatus } from '../risk/evaluate'
+import type { Limit } from '../risk/types'
 import type { Account, InstrumentSpec, Money, Order, OrderType, Side } from '../ledger/types'
 import { BRACKET_TAG, exitLegOf, legComment, PROTECTION_TAG } from '../ledger/legs'
 import { createReplayVenue } from './replay-venue'
@@ -1199,6 +1201,11 @@ export function createGateway(deps: GatewayDeps) {
         const account = accountOf(accountId)
         return account ? guard.view(account, prices) : null
       },
+      /** 如果设了这条限额，现在的使用度（确认对话框做「马上就会越限」的提醒用）。 */
+      probe: (accountId: string, limit: Limit, prices?: Prices): LimitStatus | null => {
+        const account = accountOf(accountId)
+        return account ? guard.probe(account, limit, prices) : null
+      },
       action: guard.action,
       data: guard.data,
       status: guard.status,
@@ -1219,3 +1226,4 @@ export function createGateway(deps: GatewayDeps) {
 }
 
 export type ExecutionGateway = ReturnType<typeof createGateway>
+export type { AccountRiskView }

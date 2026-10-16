@@ -13,6 +13,7 @@ import {
   restingSameSideQty,
   type AccountEvaluation,
   type EvalContext,
+  type LimitStatus,
   type OrderIntent,
 } from '../risk/evaluate'
 import { createRiskStore, type RiskStatus, type RiskStorage } from '../risk/store'
@@ -288,6 +289,17 @@ export function createRiskGuard(deps: GuardDeps) {
     }
   }
 
+  /** 如果设了这条限额，现在的使用度是多少（确认对话框用：设得比今天已经亏的还小，要红字提醒）。算不出是 null。 */
+  function probe(account: Account, limit: Limit, prices?: Prices): LimitStatus | null {
+    const { data } = store.read()
+    const context = contextOf(account, data, { prices })
+    const trial = {
+      ...context,
+      limits: [...context.limits.filter((item) => item.kind !== limit.kind), limit],
+    }
+    return evaluateAccount(trial).statuses.find((status) => status.limit.kind === limit.kind) ?? null
+  }
+
   function action(request: RiskAction): RiskActionResult {
     if (request.type === 'limit.set' || request.type === 'limit.delete') {
       const accountId = request.type === 'limit.set' ? request.limit?.accountId : request.accountId
@@ -325,6 +337,7 @@ export function createRiskGuard(deps: GuardDeps) {
     sync,
     syncAll,
     view,
+    probe,
     action,
     status: (): RiskStatus => store.read().status,
     data: (): RiskData => store.read().data,
