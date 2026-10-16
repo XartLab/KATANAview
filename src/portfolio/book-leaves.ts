@@ -1,7 +1,7 @@
 import type { PositionRow } from '../ledger/derive'
 import { exitLegOf } from '../ledger/legs'
 import { canon, dec, ZERO, type Dec } from '../ledger/num'
-import { pnlCurrency } from '../ledger/pairing'
+import { pnlCurrency, type Leg } from '../ledger/pairing'
 import type { Account, AccountSource, InstrumentSpec, Money, Order } from '../ledger/types'
 import { positionOpenPnl, type Prices } from './money'
 
@@ -34,6 +34,8 @@ export type BookLeaf = {
   id: string
   account: BookAccount
   instrument: string
+  /** 记账的腿：净持仓账户是 net，对冲账户多头、空头各一行。 */
+  leg: Leg
   /** 有仓位（数量不是 0）。只有在途委托、还没成交的品种也有一行，held 是 false。 */
   held: boolean
   /** 有符号数量：多头正、空头负。 */
@@ -99,7 +101,7 @@ export type BookInput = {
 }
 
 /** 最小价位的小数位（"0.01" → 2）；"0" 是不知道。 */
-const tickPlaces = (spec: InstrumentSpec | undefined): number | null => {
+export const tickPlaces = (spec: InstrumentSpec | undefined): number | null => {
   if (!spec) return null
   const tick = dec(spec.tickSize)
   return tick.gt(0) ? Math.max(0, tick.decimalPlaces() ?? 0) : null
@@ -126,7 +128,7 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
   const flightTaken = new Set<string>()
   const leaves: BookLeaf[] = []
 
-  const base = (accountId: string, instrument: string, id: string) => {
+  const base = (accountId: string, instrument: string, id: string, leg: Leg) => {
     const account = accounts.get(accountId)
     if (!account) return null
     const spec = input.specs.get(instrument)
@@ -140,6 +142,7 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
         id,
         account,
         instrument,
+        leg,
         last: input.prices.get(instrument) ?? null,
         pricePlaces: input.pricePlaces?.(instrument) ?? tickPlaces(spec),
         inflight: canon(pending?.net ?? ZERO),
@@ -158,6 +161,7 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
       position.accountId,
       position.instrument,
       `${position.accountId}\u0000${position.instrument}\u0000${position.leg}`,
+      position.leg,
     )
     if (!head) continue
     const { spec, common } = head
@@ -179,7 +183,7 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
   for (const [key] of flight) {
     if (flightTaken.has(key)) continue
     const [accountId, instrument] = key.split('\u0000')
-    const head = base(accountId, instrument, `${key}\u0000flight`)
+    const head = base(accountId, instrument, `${key}\u0000flight`, 'net')
     if (!head) continue
     leaves.push({
       ...head.common,

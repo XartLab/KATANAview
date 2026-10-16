@@ -182,7 +182,7 @@ function ActivePanel({
   const book = useSelector(controller.store, (state) => state.templates[widget.kind]) ?? EMPTY_BOOK
   const [settingsTarget, setSettingsTarget] = useState<string | null>(null)
   const [templatesOpen, setTemplatesOpen] = useState(false)
-  const [panelDialog, setPanelDialog] = useState<string | null>(null)
+  const [panelDialog, setPanelDialog] = useState<{ name: string; params: unknown } | null>(null)
   const spec = specFor(widget.kind)
   const ctx: PanelContext = {
     instance: widget,
@@ -197,8 +197,8 @@ function ActivePanel({
     openTemplates: () => setTemplatesOpen(true),
     openDialog: (dialog) =>
       openDialog(dialog.type === 'instruments' ? { ...dialog, widgetId: widget.id, symbol: widget.symbol } : dialog),
-    openPanelDialog: (name) => {
-      if (spec.dialogs?.[name]) setPanelDialog(name)
+    openPanelDialog: (name, params) => {
+      if (spec.dialogs?.[name]) setPanelDialog({ name, params })
     },
     clone: frame.canClone ? frame.actions.onClone : null,
   }
@@ -226,7 +226,13 @@ function ActivePanel({
         <TemplatesDialog ctx={ctx} title={widgetLabel(widget)} open={templatesOpen} onOpenChange={setTemplatesOpen} />
       )}
       {Object.entries(spec.dialogs ?? {}).map(([name, Dialog]) => (
-        <Dialog key={name} ctx={ctx} open={panelDialog === name} onClose={() => setPanelDialog(null)} />
+        <Dialog
+          key={name}
+          ctx={ctx}
+          open={panelDialog?.name === name}
+          params={panelDialog?.name === name ? panelDialog.params : undefined}
+          onClose={() => setPanelDialog(null)}
+        />
       ))}
     </>
   )

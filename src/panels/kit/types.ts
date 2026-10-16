@@ -144,8 +144,8 @@ export type PanelContext = {
   templates: TemplateBook
   openTemplates: () => void
   openDialog: (dialog: ShellDialog) => void
-  /** 打开面板自己声明的对话框（spec.dialogs）。 */
-  openPanelDialog: (name: string) => void
+  /** 打开面板自己声明的对话框（spec.dialogs）；params 原样交给那个对话框的 params 属性（例：仓位簿的平仓确认框要平哪几条）。 */
+  openPanelDialog: (name: string, params?: unknown) => void
   /** 复制这个面板（跟窗口菜单的「克隆」一样，照 ATAS 的 Clone Window）；格子满了是 null。 */
   clone: (() => void) | null
 }
@@ -167,6 +167,9 @@ export type ShellDialog =
   | { type: 'unbuilt'; name: string; reference: string }
   /** 建价格告警（symbol、price、condition 是预填的，不给 price 用现价）；给了 id 是改那一条。 */
   | { type: 'alert'; symbol?: string; price?: number; condition?: AlertCondition; id?: string }
+
+/** 面板对话框拿到的属性：params 是 ctx.openPanelDialog(name, params) 传的，每个对话框自己认它要的形状。 */
+export type PanelDialogProps = { ctx: PanelContext; open: boolean; onClose: () => void; params?: unknown }
 
 export type PanelStatus = 'unbuilt' | 'no-symbol' | 'disconnected' | 'empty' | 'loading' | 'ready'
 
@@ -240,7 +243,7 @@ export type PanelSpec = {
   tools?: readonly ToolSpec[]
   Body: ComponentType<{ ctx: PanelContext }>
   /** 面板自己的对话框（如图表的指标库、对象树）；工具条和主体都能用 ctx.openPanelDialog 打开。 */
-  dialogs?: Record<string, ComponentType<{ ctx: PanelContext; open: boolean; onClose: () => void }>>
+  dialogs?: Record<string, ComponentType<PanelDialogProps>>
   /** 当前状态（给 Agent 的 describe 用）；省略时视为未连接。 */
   status?: (instance: PanelInstance) => PanelStatus
 }

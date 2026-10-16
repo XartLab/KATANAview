@@ -1,5 +1,6 @@
 import { categoryName, parseSymbolRef, type AssetClass } from '@katanaview/market'
 import { canon, D, dec, parseDec, ZERO } from '../../ledger/num'
+import type { Leg } from '../../ledger/pairing'
 import type { Money } from '../../ledger/types'
 import { bookLeaves, type BookAccount, type BookInput, type BookLeaf, type SimTag } from '../../portfolio/book-leaves'
 import { sumMoney } from '../../portfolio/money'
@@ -34,6 +35,15 @@ export const NO_STRATEGY = '未归属'
 export const NO_CLASS = '其他'
 
 // ---- 显示行：分组行与叶行 ----
+
+/** 要平的一条仓位：哪个账户、哪个品种、记账的腿，和现在的有符号数量。 */
+export type CloseLeg = { accountId: string; instrument: string; leg: Leg; qty: string }
+const closeLegOf = (leaf: BookLeaf): CloseLeg => ({
+  accountId: leaf.account.id,
+  instrument: leaf.instrument,
+  leg: leaf.leg,
+  qty: leaf.qty,
+})
 
 export type BookRow = {
   id: string
@@ -75,6 +85,8 @@ export type BookRow = {
   showCurrency: boolean
   closedPnl: Money[]
   fees: Money[]
+  /** 这一行底下持有的仓位（叶行一条或零条，分组行是下面所有持仓的腿）：平仓、反手、全平要平的就是它们。 */
+  legs: CloseLeg[]
   /** 这行排在哪（没有指定排序时）。 */
   order: string
 }
@@ -169,6 +181,7 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
     notional: notionalOf(leaves),
     closedPnl: sumMoney(leaves.flatMap((leaf) => leaf.closedPnl)),
     fees: sumMoney(leaves.flatMap((leaf) => leaf.fees)),
+    legs: held.map(closeLegOf),
   }
 }
 
@@ -209,6 +222,7 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow
     showCurrency,
     closedPnl: leaf.closedPnl,
     fees: leaf.fees,
+    legs: leaf.held ? [closeLegOf(leaf)] : [],
     order: `${underSymbol ? String(leaf.account.index).padStart(6, '0') : codeOf(leaf.instrument)}\u0000${leaf.id}`,
   }
 }

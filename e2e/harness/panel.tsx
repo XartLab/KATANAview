@@ -447,7 +447,7 @@ let patchSettings: ((patch: Settings) => void) | null = null
 
 function Harness({ init }: { init: PanelInit }) {
   const [state, setState] = useState({ symbol: init.symbol, settings: init.settings, layers: init.layers })
-  const [dialog, setDialog] = useState<string | null>(null)
+  const [dialog, setDialog] = useState<{ name: string; params: unknown } | null>(null)
   const [search, setSearch] = useState<Extract<ShellDialog, { type: 'instruments' }> | null>(null)
   /** 设置对话框要看哪一页（null 是关着）；跟应用里 WorkspaceCanvas 的 settingsTarget 一样。 */
   const [settingsTarget, setSettingsTarget] = useState<string | null>(null)
@@ -535,7 +535,7 @@ function Harness({ init }: { init: PanelInit }) {
       dialogs.push(next)
       if (showSearch && next.type === 'instruments') setSearch(next)
     },
-    openPanelDialog: setDialog,
+    openPanelDialog: (name, params) => setDialog({ name, params }),
     clone: () => {
       clones.push({
         kind: init.kind,
@@ -546,7 +546,7 @@ function Harness({ init }: { init: PanelInit }) {
     },
   }
   const Body = spec.Body
-  const Dialog = dialog ? spec.dialogs?.[dialog] : undefined
+  const Dialog = dialog ? spec.dialogs?.[dialog.name] : undefined
   return (
     <>
       {showToolbar && (
@@ -559,7 +559,7 @@ function Harness({ init }: { init: PanelInit }) {
           <Body ctx={ctx} />
         </Crash>
       </PanelBoundary>
-      {Dialog && <Dialog ctx={ctx} open onClose={() => setDialog(null)} />}
+      {Dialog && <Dialog ctx={ctx} open params={dialog?.params} onClose={() => setDialog(null)} />}
       {showSettings && init.id === 'harness' && (
         <SettingsDialog
           ctx={ctx}
