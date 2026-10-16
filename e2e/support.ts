@@ -127,7 +127,7 @@ export async function openPanel(
     }, workspaces)
   await page.goto(`/panel.html?${params}`)
   await page.waitForFunction(() => window.panelHarness !== undefined)
-  // 链路连上、数据源清单到了再还给测试：面板这时才取得到数据（进程内的模拟行情是同步有的，经服务要几十毫秒）。
+  // 链路连上、数据源清单和品种目录到了再还给测试：面板这时才取得到数据、回放账户才认得品种（经服务要几十毫秒）。
   if (connect) await page.waitForFunction(() => window.serviceHarness?.ready() === true, undefined, { timeout: 20_000 })
 }
 

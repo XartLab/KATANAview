@@ -59,7 +59,7 @@ import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from
 import { liveCharts } from '../../src/panels/chart/live-charts'
 import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites'
 import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
-import { loadDirectory, useDirectory } from '../../src/connections/data-sources'
+import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
 import { SettingsDialog } from '../../src/panels/kit/SettingsDialog'
 import type { LinkGroup } from '../../src/ui/Led'
@@ -174,6 +174,12 @@ const serviceMonitor = connected
     })
   : null
 const serviceFeeds = serviceMonitor && startServiceFeeds(serviceMonitor)
+// 应用里品种目录由开着的面板拉（useDirectory），回放账户的合约规格就读它；测试台不一定挂着带品种的面板（例：只有一张交易表），
+// 所以服务的数据源清单一到就把目录拉好。
+if (connected)
+  serviceSources.subscribe(() => {
+    if (serviceSources.list().length > 0) loadDirectory(connections)
+  })
 const paintWorker =
   params.get('paint') === 'worker'
     ? new Worker(new URL('../../src/paint-worker.ts', import.meta.url), { type: 'module' })
@@ -788,7 +794,10 @@ if (serviceMonitor)
       monitor: serviceMonitor,
       link: serviceLink,
       workerErrors,
-      ready: () => serviceLink.state().status === 'up' && serviceSources.list().length > 0,
+      ready: () =>
+        serviceLink.state().status === 'up' &&
+        serviceSources.list().length > 0 &&
+        knownInstrument('SIM1USDT.P@sim') !== undefined,
     },
   })
 
@@ -796,6 +805,6 @@ export type ServiceHarness = {
   monitor: LocalServiceMonitor
   link: typeof serviceLink
   workerErrors: string[]
-  /** 链路连上、服务的数据源清单也到了（面板能开始取数）。 */
+  /** 链路连上、服务的数据源清单和品种目录也到了（面板能开始取数，回放账户认得品种）。 */
   ready(): boolean
 }
