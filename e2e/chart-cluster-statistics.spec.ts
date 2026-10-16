@@ -22,9 +22,9 @@ async function openClusters(page: Page, settings: Record<string, unknown>, param
     undefined,
     { timeout: 20_000 },
   )
-  await page.evaluate(async () => {
-    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
-  })
+  // 数据一到、表格那一格一出来，图还要再画一遍才量好轴宽，可见范围与每根柱的横坐标跟着变（机器忙时比固定三帧晚，
+  // 高负载下实测 30 次里有 5 次可见范围差了 1.75 根柱、悬停那一点的横坐标差 14px）：等画完再返回，后面按坐标指哪一格才指得准（#293）。
+  await page.evaluate(() => window.panelHarness.settle())
 }
 
 test('chart-cluster-statistics', async ({ page }) => {
