@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { FIXED_TIME, SIM1, openPanel } from './support'
+import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
 // Execution Gateway 与回放撮合（#252，决策记录 0006、0016）：真页面里经 window.katana 提交待确认订单，人接受后进 Gateway，
 // 回放播放（模拟市场按回放时刻放逐笔成交）到成交，交易表、仓位表里看到成交与持仓。
@@ -93,7 +93,7 @@ for (const scope of ['all', 'single'] as const) {
     await expect(page.getByText('还没有成交')).toBeVisible()
 
     // 墙上过 24 秒，×10 走 240 秒：最低价那一笔已经放过了
-    await page.clock.setFixedTime(FIXED_TIME + 24_000)
+    await setTime(page, FIXED_TIME + 24_000)
     await expect.poll(async () => (await orders(page, account))[0]?.state, { timeout: 30_000 }).toBe('filled')
     expect(await orders(page, account)).toMatchObject([{ filledQty: QTY }])
 
@@ -128,7 +128,7 @@ test('execution-replay-position: 成交后仓位表里有多头持仓，有回�
   await openPanel(page, { kind: 'positions', symbol: null, width: 900, height: 260 })
   const { account, limit } = await prepare(page)
   await agentSubmitsAndHumanAccepts(page, account, limit)
-  await page.clock.setFixedTime(FIXED_TIME + 24_000)
+  await setTime(page, FIXED_TIME + 24_000)
   await expect.poll(async () => (await orders(page, account))[0]?.state, { timeout: 30_000 }).toBe('filled')
 
   await expect(dataRows(page)).toHaveCount(1)
@@ -147,7 +147,7 @@ test('execution-replay-position: 成交后仓位表里有多头持仓，有回�
   // 人经 Gateway 平仓：市价卖，下一批回放成交就成交，仓位清零
   const closed = await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim', 'ui'), account)
   expect(closed).toMatchObject({ ok: true })
-  await page.clock.setFixedTime(FIXED_TIME + 30_000)
+  await setTime(page, FIXED_TIME + 30_000)
   await expect
     .poll(async () => (await page.evaluate((id) => window.agent!.execution.positions(id), account)) as unknown[], {
       timeout: 30_000,

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { expectPanel, openPanel } from './support'
+import { expectPanel, openPanel, setTime } from './support'
 
 // 逐笔成交带：固定时刻最近的 500 笔模拟成交，看行的画法（价格按方向上色，打在价差里、扫穿的另上色；强度条、大单加粗、
 // 右对齐的数量与时间）。
@@ -77,7 +77,7 @@ test('tape-freeze-and-clear', async ({ page }) => {
   await page.mouse.move(0, 0)
   await page.evaluate(() => window.panelHarness.settle())
   const frozen = await canvas.screenshot()
-  await page.clock.setFixedTime(AT + 5000)
+  await setTime(page, AT + 5000)
   await page.waitForTimeout(500)
   expect((await canvas.screenshot()).equals(frozen)).toBe(true)
   // 解冻：接上这五秒里的成交。
@@ -157,6 +157,6 @@ test('tape-alert-sound', async ({ page }) => {
   await page.waitForTimeout(300)
   const tones = () => page.evaluate(() => (window as unknown as { tones: number }).tones)
   expect(await tones()).toBe(0)
-  await page.clock.setFixedTime(AT + 10_000)
+  await setTime(page, AT + 10_000)
   await expect.poll(tones).toBeGreaterThan(0)
 })

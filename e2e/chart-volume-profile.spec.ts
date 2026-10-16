@@ -110,8 +110,10 @@ test('chart-volume-profile-visible', async ({ page }) => {
 })
 
 test('chart-volume-profile-session', async ({ page }) => {
-  // 加载两天：每个 UTC 日一个分布，从这一天第一根的左沿往右画，POC 线横贯这一天的柱。前一天的逐笔要建一阵子。
-  test.setTimeout(90_000)
+  // 加载两天：每个 UTC 日一个分布，从这一天第一根的左沿往右画，POC 线横贯这一天的柱。前一天的逐笔要建一阵子：
+  // 经本机服务收：两天的逐笔按分钟一窗要约 2880 个请求（模拟行情的成交很密，单跑前 60 秒就收了约 900 MB 的帧），
+  // 单跑 40～70 秒（进程内约 25 秒），并行加负载时再慢，所以给到三分钟。2026-10-16 在 2 核机器上量的。
+  test.setTimeout(180_000)
   await openPanel(page, {
     kind: 'chart',
     symbol: SIM1,
@@ -121,7 +123,7 @@ test('chart-volume-profile-session', async ({ page }) => {
     layers: [{ id: 'vp', ref: 'volume-profile-tpo', hidden: false }],
   })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 20, undefined, {
-    timeout: 60_000,
+    timeout: 150_000,
   })
   await page.evaluate(() => window.panelHarness.chart()!.fitContent())
   const days = await page.evaluate(() => {

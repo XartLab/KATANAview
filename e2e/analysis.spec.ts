@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { FIXED_TIME, SIM1, expectPanel, openPanel } from './support'
+import { FIXED_TIME, SIM1, expectPanel, openPanel, setTime } from './support'
 
 // 分析组件（决策记录 0011）：两份内置工具接模拟行情，2026-10-08 03:00 UTC 这一刻的数。时间固定时模拟行情不动，画面每次一样；
 // 「数跟着行情变」那一条把时间往后拨，看读数换了。点表里一行，面板发出换品种（联动组跟着换）。
@@ -33,7 +33,7 @@ test('analysis-live', async ({ page }) => {
   const price = readout(page, '最新价')
   await expect(price).not.toHaveText('—')
   const before = await price.textContent()
-  await page.clock.setFixedTime(FIXED_TIME + 120_000)
+  await setTime(page, FIXED_TIME + 120_000)
   await expect(price).not.toHaveText(before!)
 })
 
