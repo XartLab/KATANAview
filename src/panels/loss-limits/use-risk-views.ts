@@ -2,6 +2,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
 import type { AccountRiskView } from '../../execution'
 import type { Account } from '../../ledger/types'
+import { accountCode } from '../../portfolio/book-leaves'
 import type { Prices } from '../../portfolio/money'
 import { usePanelHost } from '../kit/host'
 import { readAccounts, readPositions } from '../ledger-tables/ledger-view'
@@ -17,6 +18,8 @@ export type RiskViews = {
   now: number
   /** 实时行情的价（不经网关的账户用；回放账户的价由场所给）。 */
   prices: Prices
+  /** 账户短码（A、B、…），和仓位簿同一套：按台账里账户的顺序（含已归档的）排。 */
+  codes: Map<string, string>
 }
 
 export function useRiskViews(): RiskViews {
@@ -45,5 +48,9 @@ export function useRiskViews(): RiskViews {
     // version / ledgerVersion / now 是读的输入（读的是网关和台账这两个可变对象），所以放进依赖。
     // oxlint-disable-next-line react/exhaustive-deps
   }, [accounts, execution, prices, version, ledgerVersion, now])
-  return { accounts, views, now, prices }
+  const codes = useMemo(
+    () => new Map(allAccounts.map((account, index) => [account.id, accountCode(index)])),
+    [allAccounts],
+  )
+  return { accounts, views, now, prices, codes }
 }
