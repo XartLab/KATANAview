@@ -41,7 +41,7 @@ export type Prefs = {
   agentPermissions: AgentPermissions
   watchlists: Watchlist[]
   alerts: AlertBook
-  /** 目标组合（Plans 层，决策记录 0021）：再平衡台读写，Cockpit 以后也读。 */
+  /** 目标组合（Plans 层，决策记录 0022）：再平衡台读写，Cockpit 以后也读。 */
   targets: TargetPortfolio[]
   sound: SoundSettings
   /** 一键交易（照 TradingView 的 One-tap trading）：开着时下单、平仓、反手点了就发，不弹确认；默认关。图、仓位簿共用这一个开关。 */
@@ -70,7 +70,7 @@ export type PanelHost = {
   removeCustomInterval: (key: string) => void
   /** 自选列表的唯一修改入口，Agent 的 window.katana.watchlist 也走它。 */
   watchlistAction: (action: WatchlistAction) => ActionResult
-  /** 目标组合的唯一修改入口（决策记录 0021）。 */
+  /** 目标组合的唯一修改入口（决策记录 0022）。 */
   targetAction: (action: TargetAction) => ActionResult
   /** 价格告警的唯一修改入口（建、改、停、恢复、删），Agent 的 window.katana.alert 也走它。 */
   alertAction: (action: AlertAction) => ActionResult

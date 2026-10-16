@@ -499,7 +499,7 @@ export function createConsoleController(
       if (lists !== prefs.watchlists) commitPrefs({ ...prefs, watchlists: lists })
       return result
     },
-    /** 目标组合（决策记录 0021）的任何修改都只走这里；账户的币种与来源读台账，Agent 这一版不开口子。 */
+    /** 目标组合（决策记录 0022）的任何修改都只走这里；账户的币种与来源读台账，Agent 这一版不开口子。 */
     targetAction: (action: TargetAction): ActionResult => {
       const prefs = freshPrefs()
       const accounts = ledger.queryAll({ kind: 'accounts' }) as Account[]

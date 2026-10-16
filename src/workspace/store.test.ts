@@ -506,7 +506,7 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.symbolFavorites).toEqual(['BTC', 'ETH', 'SOL', 'DOGE'])
   })
 
-  it('目标组合跟账户走（决策记录 0021）：账户的币种来自台账；存进偏好、刷新后还在；失败的修改不写存储；旧偏好没有这一项读成空', async () => {
+  it('目标组合跟账户走（决策记录 0022）：账户的币种来自台账；存进偏好、刷新后还在；失败的修改不写存储；旧偏好没有这一项读成空', async () => {
     const storage = memory()
     const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
     await ledger.ready

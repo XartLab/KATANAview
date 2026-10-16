@@ -3,7 +3,7 @@ import type { AccountSource } from '../../ledger/types'
 import type { ActionResult } from './types'
 
 // 目标组合（#337，RebalanceDesk 卡）：Plans 层的对象（product.md §3：目标持仓不是当前持仓），跟账户走，所有工作区共用一份，
-// 存在个人偏好里（决策记录 0021，做法同 0010 的自选列表）。不放面板设置：工作区是模板（0001），面板设置会随模板复制；
+// 存在个人偏好里（决策记录 0022，做法同 0010 的自选列表）。不放面板设置：工作区是模板（0001），面板设置会随模板复制；
 // 不放台账：台账只记已经发生的事（0014）。规格读自 KATANAview 设计系统 components/RebalanceDesk/README.md（2026-10-16）。
 // 任何修改都是一个 TargetAction，经控制器的 targetAction；账户的币种与来源由调用方（控制器读台账）通过 facts 告诉这里，这里不读台账。
 // 目标来源现在只有「手动」；优化 run 当来源等 Lab 有了再接（source 留成可扩展的带类型对象）。
