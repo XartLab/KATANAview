@@ -120,6 +120,13 @@ type Props<Row extends object> = {
   exportName: string
   /** 表下面的一行说明。 */
   foot?: ReactNode
+  /**
+   * 行已经由调用方排好（分组行带子行：排序只在分组层，子行跟着，仓位簿）：表照样记排序状态、画表头的标记，但不再自己排。
+   * 调用方要自己读同一个排序设置（sortKey）来排。
+   */
+  presorted?: boolean
+  /** 树形行：给了它，表按 ARIA treegrid 读，行带 aria-level 与 aria-expanded（展开收起由调用方在 onOpen 里做）。 */
+  rowTree?: (row: Row) => { level: number; expanded?: boolean }
 }
 
 /** 一页要用的列、排序、宽度；面板设置与列配置里读出来。 */
@@ -153,6 +160,8 @@ export function DataTable<Row extends object>({
   rowInfo,
   exportName,
   foot,
+  presorted,
+  rowTree,
 }: Props<Row>) {
   const id = useId()
   const { sort, resolved } = useTableConfig(ctx, columns, defaultSort, columnSpecs, sortKey)
@@ -193,6 +202,7 @@ export function DataTable<Row extends object>({
     getRowId: rowId,
     state: { sorting, columnVisibility: visibility, columnSizing: sizing, columnOrder: resolved.map((c) => c.id) },
     enableSortingRemoval: defaultSort === '',
+    manualSorting: presorted === true,
     onSortingChange: (updater) => {
       const next = typeof updater === 'function' ? updater(sorting) : updater
       ctx.dispatch({
@@ -401,7 +411,7 @@ export function DataTable<Row extends object>({
           render={
             <div
               tabIndex={0}
-              role="grid"
+              role={rowTree ? 'treegrid' : 'grid'}
               aria-multiselectable="true"
               aria-rowcount={modelRows.length + 1}
               aria-label={`${label}：上下键挑一行，${hotkeyText('table.copy')} 复制，${hotkeyText('table.save')} 导出，${hotkeyText('table.resetColumns')} 重置列，右键或 ${hotkeyText('table.contextMenu')} 打开菜单`}
@@ -478,6 +488,7 @@ export function DataTable<Row extends object>({
                   ]
                     .filter(Boolean)
                     .join(' ')
+                  const tree = rowTree?.(row.original)
                   return (
                     <div
                       key={row.id}
@@ -486,6 +497,8 @@ export function DataTable<Row extends object>({
                       role="row"
                       aria-rowindex={item.index + 2}
                       aria-selected={selected}
+                      aria-level={tree?.level}
+                      aria-expanded={tree?.expanded}
                       className={classes}
                       style={{ top: item.start, height: ROW_HEIGHT, gridTemplateColumns: template }}
                       onClick={(event) => onRowClick(event, row)}
