@@ -3,7 +3,7 @@ import type { Level } from '../../risk'
 // 使用度条（设计卡 LossLimits：< 80% 系列色，80–100% 琥珀，≥ 100% 红）。文字和 role=meter 同时给，颜色之外也读得出。
 
 export function UsageBar({ usage, level, label }: { usage: number | null; level: Level; label: string }) {
-  if (usage === null) return <span className="kc-ll-na">—</span>
+  if (usage === null) return null
   const percent = Math.round(usage * 100)
   return (
     <span className="kc-ll-usage">

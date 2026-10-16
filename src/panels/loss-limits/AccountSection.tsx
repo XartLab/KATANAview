@@ -86,7 +86,7 @@ export function AccountSection({
                   <UsageBar usage={row.usage} level={row.level} label={`${row.name}使用度`} />
                 </td>
                 <td>
-                  {row.current ?? '—'}
+                  {row.current}
                   {row.current !== null && row.estimate && <span className="kc-ll-est"> 估算</span>}
                 </td>
                 <td>{row.actionText}</td>

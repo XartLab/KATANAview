@@ -33,7 +33,7 @@ function RiskBoardContent({ ctx }: { ctx: PanelContext }) {
     <div className="kc-rb">
       {unreadable && (
         <p className="kc-lt-note is-warn" role="alert">
-          风控存储读不出来：限额当作读取失败，不会悄悄当作没有限额。到「表格 › 风险管理」里重置。
+          风控设置读不出来：不会悄悄当作没有限额。到「表格 › 风险管理」里重置。
         </p>
       )}
       {board.cells.length === 0 ? (

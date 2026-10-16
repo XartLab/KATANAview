@@ -133,9 +133,6 @@
 .kc-ll-pending-text {
   margin-right: var(--space-3);
 }
-.kc-ll-na {
-  color: var(--ink-400);
-}
 
 /* 使用度条：< 80% 系列色，80–100% 琥珀，≥ 100% 红（设计卡 LossLimits） */
 .kc-ll-usage {

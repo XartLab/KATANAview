@@ -21,7 +21,7 @@ export function RiskCellBox({ cell }: { cell: RiskCell }) {
         )}
       </div>
       <div className="kc-rb-read">
-        <Lcd label={cell.estimate ? '当前 · 估算' : '当前'} value={cell.current} />
+        {cell.current !== null && <Lcd label={cell.estimate ? '当前 · 估算' : '当前'} value={cell.current} />}
         <span className="kc-rb-limit">限额 {cell.limitText}</span>
       </div>
       {percent === null ? (

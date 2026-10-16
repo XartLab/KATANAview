@@ -71,13 +71,13 @@ describe('亏损限额面板', () => {
     expect(out).toContain('>5 笔<')
   })
 
-  it('不经网关的账户（手工）：写「仅提示 · 不经网关」，不装作能拦', async () => {
+  it('单不是在这里下的账户（手工）：写「仅提示 · 拦不住下单」，不装作能拦', async () => {
     const env = await mount()
     const created = env.ledger.action(
       { type: 'account.create', name: '手工B', source: 'manual', currency: 'USDT' } as never,
       'ui',
     )
     expect(created.ok).toBe(true)
-    expect(env.html()).toContain('仅提示 · 不经网关')
+    expect(env.html()).toContain('仅提示 · 拦不住下单')
   })
 })

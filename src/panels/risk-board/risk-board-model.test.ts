@@ -137,7 +137,7 @@ describe('风险看板的格子', () => {
     expect(board.cells.slice(0, 6).every((cell) => cell.level === 'breached')).toBe(true)
   })
 
-  it('估算标：日亏、日盈、敞口、集中度是估算，笔数与连亏不是；不经网关的账户标出来', () => {
+  it('估算标：日亏、日盈、敞口、集中度是估算，笔数与连亏不是；单不是在这里下的账户标出来', () => {
     const board = riskBoard(
       [account('a')],
       new Map([

@@ -68,9 +68,9 @@ function LossLimitsContent({ ctx }: { ctx: PanelContext }) {
       </header>
       {status === 'unreadable' && (
         <p className="kc-lt-note is-warn" role="alert">
-          风控存储读不出来（被改坏了）：为了不悄悄当作没有限额，先不让改。要重新开始就重置。
+          风控设置读不出来（被改坏了）：为了不悄悄当作没有限额，先不让改。要重新开始就重置。
           <Button size="sm" variant="danger" onClick={() => setDialog({ type: 'reset' })}>
-            重置风控存储
+            重置风控设置
           </Button>
         </p>
       )}
@@ -106,7 +106,7 @@ function LossLimitsContent({ ctx }: { ctx: PanelContext }) {
         <span>
           {totals.count} 条限额 · 越限 {totals.breached} · 接近 {totals.near}
         </span>
-        <span>越限由执行网关执行，这里只显示和改设置</span>
+        <span>越限时由软件自己拒单、锁账户，这里只显示和改设置</span>
         <span>
           日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动；不含隔夜仓位的浮动。当前值用最新价算，标「估算」
         </span>

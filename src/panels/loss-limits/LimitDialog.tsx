@@ -182,7 +182,7 @@ function LimitForm({
             {ACTION_NAMES[next.action]}：{ACTION_HINT[next.action]}。
           </p>
         )}
-        {!view.enforced && <p className="kc-lt-hint">这个账户不经执行网关：限额只显示使用度，拦不住下单。</p>}
+        {!view.enforced && <p className="kc-lt-hint">这个账户的单不是在这里下的：限额只显示使用度，拦不住下单。</p>}
         <FormMessage text={message} bad />
       </div>
       <div className="k-dlg-foot kc-ll-foot">

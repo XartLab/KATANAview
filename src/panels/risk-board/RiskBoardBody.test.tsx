@@ -78,5 +78,8 @@ describe('风险看板', () => {
     expect(out).toContain('不适用')
     expect(out).not.toContain('正常')
     expect(out).not.toContain('role="meter"')
+    // 没有当前值就不画读数窗：不放「—」占位
+    expect(out).not.toContain('—')
+    expect(out).not.toContain('k-lcd')
   })
 })

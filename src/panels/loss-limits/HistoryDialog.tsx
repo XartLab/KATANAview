@@ -64,7 +64,7 @@ export function HistoryDialog({
                     <td>{ACTION_NAMES[entry.action]}</td>
                     <td>
                       {entry.action === 'notify'
-                        ? '—'
+                        ? '无需解除'
                         : entry.releasedAt === null
                           ? '未解除'
                           : formatDateTime(entry.releasedAt)}
