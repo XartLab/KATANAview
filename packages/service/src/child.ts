@@ -4,8 +4,10 @@
 // token 走 Electron 的私有消息通道，不进命令行参数。
 // 本包不依赖 Electron：parentPort 的形状在这里按需声明，runChild 接受任何同形状的端口，单测里用假的。
 
+import { binanceAdapter } from './exchanges/binance/index.ts'
 import { parseHostMessage, type ReadyMessage } from './protocol.ts'
 import { createService, type Service } from './server.ts'
+import { createMainHub } from './sources.ts'
 
 /** utilityProcess 里的 process.parentPort 用到的那一小部分。 */
 export type ParentPort = {
@@ -30,7 +32,8 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
     if (!message) throw new Error('收到认不得的消息')
     if (message.type === 'init') {
       if (starting) throw new Error('重复收到 init')
-      const service = createService(message)
+      // 数据源清单：内置一个免 Key 的币安公开行情（#325）。以后加 OKX、Bybit，在这里添一行。连接用到才建（没人订阅就不连交易所）。
+      const service = createService({ ...message, hub: createMainHub([binanceAdapter()]) })
       starting = Promise.resolve(service)
       port.postMessage({ type: 'ready', port: await service.listen() })
       return

@@ -1,0 +1,171 @@
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import type { Bar, DepthUpdate, Trade } from '@katanaview/chart/datafeed'
+import { createRemoteSource } from '@katanaview/market/wire'
+import { generateToken } from '../../access.ts'
+import { createService, type Service } from '../../server.ts'
+import { createMainHub } from '../../sources.ts'
+import { connectLink } from '../../test-support.ts'
+import type { FakeBinance } from '../../dev/fake-binance.ts'
+import { binanceAdapter, binanceInfo } from './index.ts'
+import {
+  FAST,
+  T0,
+  aggTradeRaw,
+  klineEvent,
+  sampleExchange,
+  serveAggTrades,
+  serveKlines,
+  until,
+} from './test-support.ts'
+
+// 整条路：假币安 ← 连接器 ← 本机服务（真的 HTTP / WebSocket）← 前端一侧的链路（和浏览器里是同一个核心）。
+// 回放的是 fixtures/ 里 2026-10-17 的真实抓取，和照它形状合成的历史。
+
+const ORIGIN = 'katana://app'
+const MINUTE = 60_000
+let fake: FakeBinance
+let service: Service | undefined
+afterEach(async () => {
+  await service?.close()
+  service = undefined
+  await (fake as FakeBinance | undefined)?.close()
+  fake = undefined as unknown as FakeBinance
+})
+
+async function start() {
+  fake = await sampleExchange()
+  const token = generateToken()
+  service = createService({
+    token,
+    allowedOrigins: [ORIGIN],
+    version: '1.2.3',
+    hub: createMainHub([binanceAdapter({ endpoints: fake.endpoints, tuning: FAST })]),
+  })
+  const port = await service.listen()
+  const link = await connectLink(port, ORIGIN, token)
+  return createRemoteSource(link.core.link, binanceInfo())
+}
+const signal = () => new AbortController().signal
+
+describe('能力声明', () => {
+  it('给的与不给的都写在声明里，不给的有原因', () => {
+    const { capabilities } = binanceInfo()
+    for (const id of ['directory', 'bars', 'quotes', 'trades', 'depth'] as const)
+      expect(capabilities[id]).toMatchObject({ ok: true })
+    for (const id of ['tradeQuotes', 'liquidations', 'depthHistory', 'volumeAtPrice', 'replay'] as const) {
+      expect(capabilities[id]).toMatchObject({
+        ok: false,
+        reason: { code: 'source_unsupported', text: expect.stringMatching(/.{8,}/) },
+      })
+    }
+    expect(binanceInfo()).toMatchObject({ id: 'binance', venue: 'binance', state: 'ready' })
+  })
+})
+
+describe('经本机服务取币安的数据', () => {
+  it('品种目录与 24 小时行情：现货与永续都在，价格来自 REST 样本', async () => {
+    const source = await start()
+    const { instruments, quotes } = await source.directory!()
+    expect(instruments.map((item) => item.ref).sort()).toEqual(['BTCUSDT.P@binance', 'BTCUSDT@binance'])
+    expect(quotes.get('BTCUSDT@binance')!.last).toBe(81650.26)
+    expect(quotes.get('BTCUSDT.P@binance')!.last).toBe(81617.1)
+  })
+
+  it('历史 K 线；币安没有的周期（2 分钟）由 1 分钟线合成', async () => {
+    const source = await start()
+    serveKlines(fake, 'spot', () => 40)
+    const native = await source.feed.getBars({ symbol: 'BTCUSDT@binance', interval: 'M1', limit: 10, signal: signal() })
+    expect(native).toHaveLength(10)
+    const merged = await source.feed.getBars({ symbol: 'BTCUSDT@binance', interval: 'M2', limit: 5, signal: signal() })
+    expect(merged).toHaveLength(5)
+    expect(merged[1].time - merged[0].time).toBe(2 * MINUTE)
+    expect(
+      fake.requests
+        .filter((request) => request.path === '/api/v3/klines')
+        .every((request) => request.query.interval === '1m'),
+    ).toBe(true)
+  })
+
+  it('实时 K 线、断网又恢复：错过的柱由 REST 补上，面板看到连续的柱', async () => {
+    const source = await start()
+    let count = 3
+    serveKlines(fake, 'spot', () => count)
+    const got: Bar[] = []
+    const status: [boolean, string | undefined][] = []
+    source.feed.subscribeBars(
+      { symbol: 'BTCUSDT@binance', interval: 'M1' },
+      (bar) => got.push(bar),
+      (ok, message) => status.push([ok, message]),
+    )
+    await until(() => fake.sockets('spot').length === 1 && status.some(([ok]) => ok))
+    fake.sockets('spot')[0].push('btcusdt@kline_1m', klineEvent(T0 + 2 * MINUTE, 100_002))
+    await until(() => got.length === 1)
+    // 网断了：交易所那头走了两根。
+    count = 5
+    fake.refuseUpgrades(503)
+    fake.dropAll()
+    await until(() => status.some(([ok, message]) => !ok && message !== undefined), '没有报断开')
+    fake.refuseUpgrades(null)
+    await until(() => got.length >= 3, '没有补上')
+    expect(got.map((bar) => bar.time)).toEqual([2, 3, 4].map((i) => T0 + i * MINUTE))
+    expect(status.at(-1)![0]).toBe(true)
+  })
+
+  it('逐笔：历史 + 实时 + 断线补', async () => {
+    const source = await start()
+    let count = 20
+    serveAggTrades(fake, 'spot', () => count)
+    const history = await source.feed.getTrades!({ symbol: 'BTCUSDT@binance', limit: 5, signal: signal() })
+    expect(history.map((trade) => trade.id)).toEqual(['16', '17', '18', '19', '20'])
+    const got: Trade[] = []
+    source.feed.subscribeTrades!({ symbol: 'BTCUSDT@binance' }, (batch) => got.push(...batch))
+    await until(() => fake.sockets('spot').length === 1 && fake.sockets('spot')[0].streams.has('btcusdt@aggTrade'))
+    fake.sockets('spot')[0].push('btcusdt@aggTrade', { e: 'aggTrade', ...aggTradeRaw(21) })
+    await until(() => got.length === 1)
+    count = 24
+    fake.dropAll()
+    await until(() => got.length === 4, '没有补上')
+    expect(got.map((trade) => trade.id)).toEqual(['21', '22', '23', '24'])
+  })
+
+  it('永续盘口：快照在先，增量在后', async () => {
+    const source = await start()
+    fake.on('perp', '/fapi/v1/depth', { body: { lastUpdateId: 100, bids: [['10', '1']], asks: [['11', '1']] } })
+    const updates: DepthUpdate[] = []
+    source.feed.subscribeDepth!({ symbol: 'BTCUSDT.P@binance' }, (update) => updates.push(update))
+    await until(() => updates.length === 1)
+    expect(updates[0]).toMatchObject({ snapshot: true, bids: [{ price: 10, amount: 1 }] })
+    fake.sockets('public')[0].push('btcusdt@depth@100ms', {
+      e: 'depthUpdate',
+      E: 5,
+      s: 'BTCUSDT',
+      U: 99,
+      u: 105,
+      pu: 90,
+      b: [['10', '4']],
+      a: [],
+    })
+    await until(() => updates.length === 2)
+    expect(updates[1]).toMatchObject({ snapshot: false, bids: [{ price: 10, amount: 4 }] })
+  })
+
+  it('离线时说真话：目录和 K 线都带出币安返回的原因，不给假数据', async () => {
+    const source = await start()
+    fake.on('spot', '/api/v3/exchangeInfo', { status: 451, body: {} })
+    fake.on('perp', '/fapi/v1/exchangeInfo', { status: 451, body: {} })
+    fake.on('spot', '/api/v3/klines', { status: 451, body: {} })
+    await expect(source.directory!()).rejects.toMatchObject({ message: expect.stringContaining('地区') })
+    await expect(
+      source.feed.getBars({ symbol: 'BTCUSDT@binance', interval: 'M1', limit: 5, signal: signal() }),
+    ).rejects.toMatchObject({
+      message: expect.stringContaining('地区'),
+    })
+  })
+
+  it('没有人订阅就不连币安（开关默认开不等于一启动就连）', async () => {
+    await start()
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(fake.history('spot')).toHaveLength(0)
+    expect(fake.requests).toHaveLength(0)
+  })
+})

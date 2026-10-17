@@ -9,8 +9,9 @@
 import { readFile } from 'node:fs/promises'
 import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
+import { binanceAdapter, type BinanceEndpoints, type BinanceTuning } from '../exchanges/binance/index.ts'
 import { createService } from '../server.ts'
-import { createMainHub, createScope, systemClock } from '../sources.ts'
+import { createMainHub, createScope, systemClock, type SourceAdapter } from '../sources.ts'
 import { createLanes } from './lanes.ts'
 import { simAdapter } from './sim-source.ts'
 
@@ -25,6 +26,19 @@ function originsFromArguments(argv: readonly string[], env: NodeJS.ProcessEnv): 
     .map((origin) => origin.trim())
     .filter(Boolean)
   return fromEnv && fromEnv.length > 0 ? fromEnv : DEFAULT_ORIGINS
+}
+
+/**
+ * 开发 / 测试入口里的币安：默认和正式入口一样连真币安（pnpm dev:all 在自己电脑上就能看到真行情）。
+ * KATANA_BINANCE=off 不装配（浏览器测试的共用服务用它，不碰外网）；设成 JSON {endpoints, tuning?} 则连这些地址（浏览器测试指向本机的假币安，
+ * 假币安在 dev/fake-binance.ts，只在测试进程里起）。
+ */
+function binanceFromEnv(env: NodeJS.ProcessEnv): SourceAdapter | null {
+  const value = env.KATANA_BINANCE?.trim()
+  if (value === 'off') return null
+  if (!value || value === 'real') return binanceAdapter()
+  const given = JSON.parse(value) as { endpoints: BinanceEndpoints; tuning?: BinanceTuning }
+  return binanceAdapter({ endpoints: given.endpoints, tuning: given.tuning })
 }
 
 async function packageVersion(): Promise<string> {
@@ -46,7 +60,7 @@ async function main() {
   const token = generateToken()
   const allowedOrigins = originsFromArguments(process.argv.slice(2), process.env)
   // 开发 / 测试入口才装配模拟市场；设了 KATANA_TEST_ADMIN_TOKEN 才开测试车道的控制接口。
-  const adapters = [simAdapter()]
+  const adapters = [simAdapter(), ...[binanceFromEnv(process.env)].filter((adapter) => adapter !== null)]
   const adminToken = process.env.KATANA_TEST_ADMIN_TOKEN
   const lanes = adminToken ? createLanes({ adapters, main: createScope(adapters, systemClock), adminToken }) : null
   const service = createService({
