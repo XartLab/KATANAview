@@ -1,6 +1,7 @@
 import { hotkeyText } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useRef, useState } from 'react'
+import { canvasFont } from '../kit/canvas-font'
 import { resolveColumns } from '../kit/config'
 import { downloadText } from '../kit/download'
 import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
@@ -71,7 +72,7 @@ function SpreadList({
   const paintView = (element: HTMLElement): BidAskPaintView => ({
     columns: view.columns,
     palette: readSpreadPalette(element, view.colors, view.altRow),
-    font: `${view.fontSize}px ${getComputedStyle(element).getPropertyValue('--font-sans').trim() || 'sans-serif'}`,
+    font: canvasFont(element, view.fontSize, 'sans'),
     rowHeight: view.rowHeight,
     decimals: view.priceDigits ?? precision,
     size: view.size,

@@ -8,9 +8,10 @@ export type CanvasFontRole = 'sans' | 'mono'
 
 const FALLBACK_FAMILY: Record<CanvasFontRole, string> = { sans: 'sans-serif', mono: 'monospace' }
 
-export function canvasFont(element: Element, tier: TextTier, role: CanvasFontRole): string {
+/** size 是档名时读字号表；是数字时是用户在设置里调的字号（磁带、Bid/Ask、所有价格），只取字体角色。 */
+export function canvasFont(element: Element, size: TextTier | number, role: CanvasFontRole): string {
   const style = getComputedStyle(element)
-  const size = style.getPropertyValue(`--text-${tier}-size`).trim()
   const family = style.getPropertyValue(`--font-${role}`).trim() || FALLBACK_FAMILY[role]
-  return `${size || '12px'} ${family}`
+  if (typeof size === 'number') return `${size}px ${family}`
+  return `${style.getPropertyValue(`--text-${size}-size`).trim() || '12px'} ${family}`
 }
