@@ -25,7 +25,7 @@ export { attachBidAsk } from './data/attach-bid-ask'
 export { OrderBook } from './data/order-book'
 export { tradeBars, type BarProgress, type TradeBarRule, type TradeBars } from './data/trade-bars'
 export { heikinAshi, inferPrecision, type UpdateKind } from './model/bars'
-export { formatValue } from './model/format'
+export { formatAxisPrice, formatValue } from './model/format'
 export {
   HEAT_LUT_SIZE,
   heatColor,

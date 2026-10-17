@@ -38,4 +38,9 @@ const subscribe = (listener: () => void) => {
   }
 }
 
-export const useLastClose = (id: string): LastClose | null => useSyncExternalStore(subscribe, () => lastCloseOf(id))
+export const useLastClose = (id: string): LastClose | null =>
+  useSyncExternalStore(
+    subscribe,
+    () => lastCloseOf(id),
+    () => lastCloseOf(id),
+  )

@@ -1,3 +1,4 @@
+import { formatAxisPrice } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market'
 import { describe, expect, it } from 'vite-plus/test'
 import { headerPrice, headerStats } from './header-quote'
@@ -12,14 +13,26 @@ const quote = (patch: Partial<Quote24h> = {}): Quote24h => ({
 describe('图表头的价格', () => {
   it('价是图上最后一根的收盘，不是行情里的 last（评审：头上 107,740.6、轴上 107738.5 对不上）', () => {
     const price = headerPrice({ close: 107_738.5, precision: 1 }, quote({ last: 107_740.6, changePercent: 3 }))
-    expect(price?.last).toBe('107,738.5')
-    expect(price?.last).not.toContain('107,740.6')
+    expect(price?.last).toBe('107738.5')
+    expect(price?.last).not.toContain('107740.6')
+  })
+
+  it('价格写法跟价格轴是同一个函数：按品种精度、不带千分位（评审：头上 106,741.2、轴上 106741.2）', () => {
+    for (const [close, precision] of [
+      [106_741.2, 1],
+      [107_272, 1],
+      [2_635.219, 3],
+      [0.22931, 5],
+    ] as const) {
+      expect(headerPrice({ close, precision }, null)?.last).toBe(formatAxisPrice(close, precision))
+    }
+    expect(headerPrice({ close: 107_272, precision: 1 }, null)?.last).toBe('107272.0')
   })
 
   it('涨跌幅按 24 小时前的开盘算：行情反推出开盘价，再拿图上的收盘去比', () => {
     // 开盘 = 110000 / 1.1 = 100000；收盘 105000 → +5.00%，不是行情里的 +10.00%。
     expect(headerPrice({ close: 105_000, precision: 1 }, quote())).toEqual({
-      last: '105,000.0',
+      last: '105000.0',
       change: '+5.00%',
       tone: 'up',
     })

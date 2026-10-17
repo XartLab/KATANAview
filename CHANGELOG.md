@@ -19,16 +19,20 @@ Nothing has been released yet. This entry describes what the application does to
   label-over-value blocks for 24H turnover (in the quote currency, e.g. USDT), open interest and funding rate. The big
   price is the close of the last bar on the chart, so it always matches the price axis and the legend; the percentage
   is measured against the 24-hour open. A block only appears when the data source provides it; with no connection or
-  no symbol that part of the toolbar takes no space at all. When the panel is narrow, buttons fold into a » menu in
-  order of how often they are used: the price header goes first, then rarely used buttons such as Footprint settings,
+  no symbol that part of the toolbar takes no space at all. When the panel is narrow, buttons fold into one » menu
+  (left of the ⋮, entries in toolbar order with a divider between groups) in order of how often they are used: the price header goes first, then rarely used buttons such as Footprint settings,
   templates and DOM trading, and the interval, chart type, indicators and settings buttons stay longest. The » only
   appears when something is actually folded; the ⋮ menu is the panel menu (Settings, Customise toolbar), which you can
   also open by right-clicking the toolbar.
+- **Prices are written one way inside a chart panel.** The header price, the legend, the Buy / Sell buttons and the
+  price axis all use the chart's own format (the symbol's decimals, no thousands separator, so 107272.0 everywhere).
+  Amounts such as 24H turnover and open interest keep their K / M / B abbreviations with a unit.
 - **Intervals are written the TradingView way.** The toolbar, legend and menus now say 5m, 1h, D (and 1M for a month)
   instead of M5, H1, D. The interval button shows just a ▾ when the current interval is already one of your favourites
   and the interval name otherwise, so it is never listed twice.
 - **The quantity box sits between the Buy and Sell buttons.** In replay trading the legend's order bar reads
   "Sell · quantity · Buy" with the prices on the buttons when there is one, and only "Sell" / "Buy" when there is not.
+  The buttons and the box use the interface font with aligned digits, and only keyboard focus draws an outline.
 - **Set risk limits per account and have the app enforce them.** The new Risk Management panel (Tables
   group) lists each account's limits: daily loss, daily profit cap, consecutive losses, maximum opening orders per
   day, total exposure and top-1 concentration, each with a usage bar, the current value (marked as an estimate) and

@@ -210,9 +210,14 @@
   border: 1px solid transparent;
   border-radius: 6px;
   background: var(--bg-400);
-  font: 600 11px/18px var(--font-mono);
+  /* 界面字体加 tabular-nums（数字等宽对齐），不换等宽字体族：跟图例、头上的价是同一种字（#352 评审） */
+  font: 600 11px/18px var(--font-sans);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+}
+/* 橙色描边只给键盘焦点：鼠标点了「买」「卖」以后不留框 */
+.kc-trade-btn:focus:not(:focus-visible) {
+  outline: none;
 }
 .kc-trade-btn.is-buy {
   border-color: var(--signal-green);
@@ -237,8 +242,8 @@
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.04);
   color: var(--ink-100);
-  /* 跟两边的买卖按钮同一个字（#352 评审：数量框里的数字跟周围不一致） */
-  font: 600 11px/18px var(--font-mono);
+  /* 跟两边的买卖按钮同一个字（界面字体加 tabular-nums，#352 评审） */
+  font: 600 11px/18px var(--font-sans);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }

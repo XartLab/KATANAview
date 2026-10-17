@@ -1,9 +1,10 @@
+import { formatAxisPrice } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market'
-import { formatAmount, formatChange, formatFunding, formatPrice } from '../watchlist/watchlist-model'
+import { formatAmount, formatChange, formatFunding } from '../watchlist/watchlist-model'
 import type { LastClose } from './last-close'
 
 // 图表头的价格与行情块的内容（纯函数）。照 OpenMarket 图表头（2026-10-17 读自其截图）：品种、周期、图型之后是大字最新价与 24 小时涨跌，
-// 再是几个「小标签在上、读数在下」的块（24H 成交额、持仓量、资金费率）。数字的写法跟自选一致（千分位、成交额 K / M / B）。
+// 再是几个「小标签在上、读数在下」的块（24H 成交额、持仓量、资金费率）。价格用图表自己的写法（formatAxisPrice，按品种精度、不带千分位，跟价格轴、图例、买卖条是同一种）；成交额、持仓量这类金额照自选的缩写加 K / M / B。
 // 数据源没给的块整块不出现，不放「—」占位：没有行情时价格与统计都不画（工具条的这些位置不占宽度）。
 
 export type HeaderPrice = { last: string; change: string | null; tone: 'up' | 'down' | null }
@@ -27,7 +28,7 @@ export function headerPrice(last: LastClose | null, quote: Quote24h | null): Hea
   // 按显示的两位小数取整：浮点误差（99999.99999999999）不能把「0.00%」变成「+0.00%」。
   const change = Number.isFinite(open) && open > 0 ? Math.round((last.close / open - 1) * 10_000) / 100 : undefined
   return {
-    last: formatPrice(last.close, last.precision),
+    last: formatAxisPrice(last.close, last.precision),
     change: change === undefined ? null : formatChange(change),
     tone: change === undefined || change === 0 ? null : change > 0 ? 'up' : 'down',
   }

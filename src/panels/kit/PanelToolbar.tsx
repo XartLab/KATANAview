@@ -8,8 +8,9 @@ import { SEP_WIDTH, foldTools, overflowEntries, separatorIds } from './toolbar-f
 import type { MenuEntry, PanelContext, ToolSpec } from './types'
 
 // 面板头工具条照 ATAS X 图表头：左组（品种、周期、绘图、指标……）+ 右组（比例、截图、设置……）。
-// 宽度不够时按常用程度把工具收进各自那一侧的「»」（ToolSpec.fold，不写的面板同档，从尾巴往前收）；「»」只在真有东西收起时才出现，
-// 跟面板自己的「⋮」菜单（设置、自定义工具条，永远在最右）分开：两个都写成 ⋮ 会让人分不清（#352 评审）。
+// 宽度不够时按常用程度把工具收进「»」（ToolSpec.fold，不写的面板同档，从尾巴往前收）；一条工具条只有一个「»」，放在右组最前面（⋮ 的左边），
+// 菜单里左右两组收起来的工具按工具条的顺序排。「»」只在真有东西收起时才出现，跟面板自己的「⋮」菜单（设置、自定义工具条，永远在最右）分开：
+// 两个都写成 ⋮ 会让人分不清，左右各一个「»」又让人以为是两个入口（#352 评审）。
 // 工具按用途分组（ToolSpec.cluster），组间一道分隔线。隐藏 / 排序来自面板配置，可在设置的「工具条」页改，在工具条上右键也能打开。
 
 const MORE_WIDTH = 24
@@ -45,12 +46,12 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
         const base = widths.current.get(tool.id) ?? FALLBACK_WIDTH
         return base === 0 ? 0 : base + (starts.has(tool.id) ? SEP_WIDTH : 0)
       }
-      // 面板的 ⋮ 永远占一格；某一侧有东西收起时再多占一格「»」，占了以后可能又要多收，所以算到稳定为止（最多三轮：占的格数只增不减）。
+      // 面板的 ⋮ 永远占一格；有东西收起时再多占一格「»」，占了以后可能又要多收，所以算到稳定为止（最多两轮：占的格数只增不减）。
       let chevrons = 0
       let next = new Set<string>()
-      for (let round = 0; round < 3; round++) {
+      for (let round = 0; round < 2; round++) {
         next = foldTools(all, width, element.clientWidth - MORE_WIDTH * (1 + chevrons))
-        const needed = [left, right].filter((side) => side.some((tool) => next.has(tool.id) && tool.menu)).length
+        const needed = all.some((tool) => next.has(tool.id) && tool.menu) ? 1 : 0
         if (needed === chevrons) break
         chevrons = needed
       }
@@ -73,12 +74,13 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
     }
   }, [])
 
+  // 一条工具条一个「»」：左右两组收起来的工具按显示顺序排在一个菜单里。
+  const overflow = overflowEntries(
+    ctx,
+    [...left, ...right].filter((tool) => folded.has(tool.id)),
+  )
   const group = (tools: readonly ToolSpec[], side: 'left' | 'right') => {
     const separators = separatorIds(tools, folded)
-    const overflow = overflowEntries(
-      ctx,
-      tools.filter((tool) => folded.has(tool.id)),
-    )
     return (
       <div className={`kc-toolbar-group is-${side}`}>
         {tools.map((tool) => (
@@ -91,12 +93,8 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
             {tool.render(ctx)}
           </span>
         ))}
-        {overflow.length > 0 && (
-          <MoreMenu
-            label={side === 'left' ? '更多工具' : '更多视图工具'}
-            entries={overflow}
-            className="kc-tool-overflow"
-          >
+        {side === 'right' && overflow.length > 0 && (
+          <MoreMenu label="更多工具" entries={overflow} className="kc-tool-overflow">
             <ChevronsRight aria-hidden="true" />
           </MoreMenu>
         )}

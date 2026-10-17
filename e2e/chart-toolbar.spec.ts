@@ -94,3 +94,34 @@ test('toolbar-price: 头上的最新价就是图上最后一根的收盘（跟�
   const text = (await last.textContent()) ?? ''
   expect(Number(text.replaceAll(',', ''))).toBeCloseTo(close, 6)
 })
+
+test('toolbar-single-overflow: 任何宽度下「»」最多一个；左右两组收起的工具在同一个菜单里，按工具条顺序排', async ({
+  page,
+}) => {
+  const anyMore = toolbar(page).getByRole('button', { name: /^更多/ })
+  let sawBothSides = false
+  for (const width of [300, 420, 600, 800, 1000, 1200, 1500]) {
+    await openChart(page, {}, width)
+    expect(await anyMore.count(), `宽 ${width}：「更多…」按钮的个数`).toBeLessThanOrEqual(1)
+    await expect(toolbar(page).getByRole('button', { name: '更多视图工具' })).toHaveCount(0)
+    if ((await chevron(page).count()) === 0) continue
+    // 「»」在右组最前面、⋮ 的左边。
+    const [more, panel] = await Promise.all([chevron(page).boundingBox(), panelMenu(page).boundingBox()])
+    expect(more!.x + more!.width, `宽 ${width}：» 在 ⋮ 的左边`).toBeLessThanOrEqual(panel!.x + 1)
+    await chevron(page).click()
+    const names = await page
+      .getByRole('menu', { name: '更多工具' })
+      .getByRole('menuitem')
+      .evaluateAll((items) => items.map((item) => item.textContent ?? ''))
+    const left = names.findIndex((name) => name.startsWith('图表模板') || name.startsWith('盘口交易'))
+    const right = names.findIndex((name) => name.startsWith('链接价格轴') || name.startsWith('截图'))
+    if (left >= 0 && right >= 0) {
+      sawBothSides = true
+      expect(left, `宽 ${width}：左组的工具排在右组前面`).toBeLessThan(right)
+      // 组之间一条分隔线（左组「交易 / 视图」与右组「比例 / 截图」不是同一组）。
+      expect(await page.getByRole('menu', { name: '更多工具' }).getByRole('separator').count()).toBeGreaterThan(0)
+    }
+    await page.keyboard.press('Escape')
+  }
+  expect(sawBothSides, '总有一个宽度左右两组都有工具收进这一个菜单').toBe(true)
+})
