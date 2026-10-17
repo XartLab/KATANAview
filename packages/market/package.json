@@ -1,27 +1,68 @@
 {
   "name": "@katanaview/market",
   "version": "0.0.0",
-  "private": true,
-  "description": "KATANAview 市场目录：交易所、品种身份、搜索词，以及只给开发与测试的模拟市场。",
+  "description": "Instrument identities, exchange directories, symbol search and interval buckets for KATANAview, plus a simulated market for development and tests.",
+  "keywords": [
+    "exchanges",
+    "instruments",
+    "market-data",
+    "ohlcv",
+    "symbol-search",
+    "trading",
+    "typescript"
+  ],
+  "homepage": "https://github.com/XartLab/KatanaConsole/tree/main/packages/market#readme",
+  "bugs": {
+    "url": "https://github.com/XartLab/KatanaConsole/issues"
+  },
   "license": "AGPL-3.0-only",
+  "author": "KATANAview contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XartLab/KatanaConsole.git",
+    "directory": "packages/market"
+  },
   "files": [
+    "dist",
     "src",
+    "!src/**/*.test.ts",
+    "CHANGELOG.md",
     "LICENSE",
     "NOTICE",
     "README.md"
   ],
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./sim": "./src/sim/index.ts",
     "./wire": "./src/wire/index.ts",
-    "./sim": "./src/sim/index.ts"
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js",
+      "./sim": "./dist/sim.js",
+      "./wire": "./dist/wire.js",
+      "./package.json": "./package.json"
+    },
+    "access": "public"
   },
   "scripts": {
+    "build": "vp pack",
+    "pack:check": "node ../chart/scripts/check-pack.mjs",
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@katanaview/chart": "workspace:*",
-    "zod": "3.25.76"
+    "@katanaview/chart": "workspace:^",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "publint": "0.3.25"
+  },
+  "engines": {
+    "node": ">=22.13"
   }
 }

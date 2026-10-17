@@ -30,9 +30,9 @@ built-in markers to order lines, goes through one extension point: primitives.
 The engine follows the layering of lightweight-charts (model, renderers, view, API), and
 the direction of dependencies between layers is checked on every test run.
 
-> **Status:** pre-release, not published to npm. The chart shows one primary OHLCV series
-> with indicator panes. Multi-series charts, multiple price axes, drawing tools, GPU
-> order-flow rendering and replay are on the [roadmap](docs/roadmap.md), not shipped.
+> **Status:** developer preview (0.x, the public interface may still change; the first npm release is pending).
+> The chart shows one primary OHLCV series with indicator panes. Multi-series charts, multiple price axes, drawing
+> tools, GPU order-flow rendering and replay are on the [roadmap](docs/roadmap.md), not shipped.
 
 ## What's in the box
 
@@ -58,9 +58,15 @@ for what each layer may and may not depend on.
 
 ## Installing
 
-The package is not on npm yet. It exports **TypeScript source** (`exports` points at
-`src/index.ts`), so the host compiles it with its own bundler, such as Vite. Add it as a
-workspace package, which is how KatanaConsole consumes it, or as a local path dependency.
+```sh
+pnpm add @katanaview/chart
+```
+
+The package is ESM only and ships its type declarations; it needs Node 22.13 or later for tooling that runs it, and a
+bundler such as Vite for the browser. The `@katanaview/chart/gpu` entry (the WebGPU heatmap stage) also needs
+[three](https://threejs.org) 0.186, which is an optional peer dependency: `pnpm add three`. The main entry does not use it.
+
+The tarball carries the built `dist/` and the source under `src/`, since the package is AGPL-3.0-only.
 
 ## Quick start
 
