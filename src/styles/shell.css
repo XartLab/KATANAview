@@ -907,6 +907,39 @@
   color: var(--ink-300);
   font-size: 11px;
 }
+/* 「外观」窗的行：照设置行（OpenMarket i-overlay-settings-row）——标题一行、灰色说明一行、控件靠右，行与行之间留白、画一条细线。 */
+.kc-appearance {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 20px 8px;
+}
+.kc-appearance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 0;
+}
+.kc-appearance-row + .kc-appearance-row {
+  border-top: 1px solid var(--line-100);
+}
+.kc-appearance-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-appearance-title {
+  color: var(--ink-100);
+  font: 500 13px/18px var(--font-sans);
+}
+.kc-appearance-hint {
+  color: var(--ink-300);
+  font: 400 11.5px/17px var(--font-sans);
+}
+.kc-appearance-row > :last-child {
+  flex: none;
+}
 .kc-sound-volume {
   display: flex;
   align-items: center;

@@ -27,7 +27,7 @@ export function AppearanceDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="外观"
-      width={460}
+      width={520}
       description="主题与透明度，所有工作区和标签页共用。"
       footer={
         <Button variant="primary" onClick={() => onOpenChange(false)}>
@@ -35,12 +35,14 @@ export function AppearanceDialog({
         </Button>
       }
     >
-      <div className="k-dlg-body kc-alert-form">
-        <div className="kc-alert-row">
-          <span className="kc-alert-label">
-            主题
-            <small>Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑</small>
-          </span>
+      <div className="k-dlg-body kc-appearance">
+        <div className="kc-appearance-row">
+          <div className="kc-appearance-text">
+            <span className="kc-appearance-title">主题</span>
+            <span className="kc-appearance-hint">
+              Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑。
+            </span>
+          </div>
           <Segmented
             label="主题"
             value={appearance.theme}
@@ -50,11 +52,13 @@ export function AppearanceDialog({
             }}
           />
         </div>
-        <div className="kc-alert-row">
-          <span className="kc-alert-label">
-            减少透明度
-            <small>毛玻璃变成实色。系统开了「降低透明度」时不管这里怎么设都是实色；Console 本来就没有玻璃</small>
-          </span>
+        <div className="kc-appearance-row">
+          <div className="kc-appearance-text">
+            <span className="kc-appearance-title">减少透明度</span>
+            <span className="kc-appearance-hint">
+              毛玻璃变成实色。系统开了「降低透明度」时不管这里怎么设都是实色；Console 本来就没有玻璃。
+            </span>
+          </div>
           <Toggle
             checked={appearance.reduceTransparency}
             label="减少透明度"
