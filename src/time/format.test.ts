@@ -83,6 +83,16 @@ describe('时间的写法：同一刻按显示时区写', () => {
   })
 })
 
+describe('formatIso 解析回来是同一个时刻', () => {
+  it('各时区、冬夏令、零点前后：Date.parse 读回原来的毫秒，墙上时间与偏移跟 Intl 一致', () => {
+    const times = [Date.UTC(2026, 0, 15, 12, 30, 45), Date.UTC(2026, 6, 15, 12, 30, 45), 0, -86_400_000]
+    for (const zone of ['utc', 'Asia/Shanghai', 'America/New_York', 'Asia/Kolkata', 'Australia/Sydney'])
+      for (const time of times) expect(Date.parse(formatIso(time, zone))).toBe(time)
+    expect(formatIso(Date.UTC(2026, 0, 15, 12, 30, 45), 'America/New_York')).toBe('2026-01-15T07:30:45-05:00')
+    expect(formatIso(Date.UTC(2026, 6, 15, 12, 30, 45), 'America/New_York')).toBe('2026-07-15T08:30:45-04:00')
+  })
+})
+
 describe('给 Agent 读回的时刻：毫秒时间戳加时区名', () => {
   it('IANA 与 UTC 原样带名字；local 换成这台电脑的 IANA 名', () => {
     expect(agentTime(1_700_000_000_000, 'Asia/Shanghai')).toEqual({ time: 1_700_000_000_000, zone: 'Asia/Shanghai' })

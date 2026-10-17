@@ -10,14 +10,17 @@ export type DisplayZone = TimeZoneMode
 /** 用户 2026-10-17 定的默认值：本地（所有面板一个钟，跟电脑一致）。 */
 export const DEFAULT_DISPLAY_ZONE: DisplayZone = 'local'
 
-/** 存档、Agent 传来的值 → 显示时区；不认识的回默认。IANA 名换成浏览器认的规范写法，UTC 的各种别名归到 'utc'。 */
-export function decodeDisplayZone(value: unknown): DisplayZone {
-  if (typeof value !== 'string') return DEFAULT_DISPLAY_ZONE
+/** 值 → 显示时区；不是个认得的时区是 null。IANA 名换成浏览器认的规范写法，UTC 的各种别名归到 'utc'。 */
+export function parseDisplayZone(value: unknown): DisplayZone | null {
+  if (typeof value !== 'string') return null
   if (value === 'local' || value === 'utc') return value
-  if (!isValidTimeZone(value)) return DEFAULT_DISPLAY_ZONE
+  if (!isValidTimeZone(value)) return null
   const canonical = new Intl.DateTimeFormat('en-US', { timeZone: value }).resolvedOptions().timeZone
   return canonical === 'UTC' || canonical === 'Etc/UTC' ? 'utc' : canonical
 }
+
+/** 存档里读出来的值 → 显示时区；不认识的回默认（旧存档里没有这一项也走这里，不写迁移）。 */
+export const decodeDisplayZone = (value: unknown): DisplayZone => parseDisplayZone(value) ?? DEFAULT_DISPLAY_ZONE
 
 /** 这台电脑的 IANA 时区名（'本地'指的就是它）。 */
 export const localZoneName = (): string => new Intl.DateTimeFormat().resolvedOptions().timeZone

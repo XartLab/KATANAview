@@ -164,6 +164,8 @@ export type ShellDialog =
   | { type: 'connections' }
   /** 提示音的总开关、音量与试听。 */
   | { type: 'sound' }
+  /** 全局显示时区（菜单 › 时区）。 */
+  | { type: 'timezone' }
   /** mode：switch 换品种（默认）、compare 叠加、watchlist 往自选列表 list 里加（可以连着加几个，再点一下去掉）。 */
   | {
       type: 'instruments'

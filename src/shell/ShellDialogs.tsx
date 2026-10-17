@@ -18,6 +18,7 @@ import { AgentPermissions } from './AgentPermissions'
 import { AlertDialog } from './AlertDialog'
 import { LocalServiceConnections } from './LocalServiceConnections'
 import { SoundDialog } from './SoundDialog'
+import { TimeZoneDialog } from './TimeZoneDialog'
 import { SymbolSearch } from './SymbolSearch'
 
 // 外壳级对话框：连接、声音、品种搜索、建告警、未实装入口。只显示真实连接到的数据；没连接时如实空着。
@@ -96,6 +97,7 @@ export function ShellDialogs({
         }}
       />
       <SoundDialog open={dialog?.type === 'sound'} onOpenChange={close} controller={controller} />
+      <TimeZoneDialog open={dialog?.type === 'timezone'} onOpenChange={close} controller={controller} />
       <AlertDialog target={dialog?.type === 'alert' ? dialog : null} controller={controller} onClose={onClose} />
       <ConsoleDialog
         open={dialog?.type === 'unbuilt'}

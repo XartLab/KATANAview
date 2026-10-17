@@ -42,6 +42,7 @@ import type { Account, Batch } from '../ledger/types'
 import { createLinkBus } from '../panels/kit/link-bus'
 import { collectPending, createProposals, type PendingItem } from './proposals'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
+import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
 import { applyAlertAction, conditionName, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
 import {
   applySymbolFavoriteAction,
@@ -122,6 +123,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     targets: [],
     sound: decodeSoundSettings(null),
     oneTap: false,
+    displayZone: DEFAULT_DISPLAY_ZONE,
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -141,6 +143,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       targets: decodeTargets(value.targets),
       sound: decodeSoundSettings(value.sound),
       oneTap: value.oneTap === true,
+      displayZone: decodeDisplayZone(value.displayZone),
     }
   } catch {
     return empty
@@ -573,6 +576,13 @@ export function createConsoleController(
     setOneTap: (on: boolean) => {
       const prefs = freshPrefs()
       if (prefs.oneTap !== on) commitPrefs({ ...prefs, oneTap: on })
+    },
+    /** 显示时区（全局一个，所有面板与图表共用，图表可单独改）：从存储现读再改；不认识的名字不改。 */
+    setDisplayZone: (zone: DisplayZone) => {
+      const next = parseDisplayZone(zone)
+      if (next === null) return
+      const prefs = freshPrefs()
+      if (prefs.displayZone !== next) commitPrefs({ ...prefs, displayZone: next })
     },
     /** 提示音的总音量与静音：从存储现读再改（别的标签页可能刚改过）。 */
     setSound: (patch: Partial<SoundSettings>) => {

@@ -10,9 +10,11 @@ import { createBrowserLedger } from './ledger/browser'
 import { createFlowClient, FlowContext } from './panels/kit/flow-client'
 import { createPaintClient, PaintContext } from './panels/kit/paint-client'
 import { createConsoleRouter } from './router'
+import { displayZone, subscribeDisplayZone, type ZoneMessage } from './time/current'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { playSound } from './panels/kit/alert-sound'
 import { startAlertMonitor } from './workspace/alert-monitor'
+import { followDisplayZone } from './workspace/follow-display-zone'
 import { followSoundSettings } from './workspace/follow-sound'
 import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from './workspace/store'
 // 字体照 OpenMarket：界面与数字用 Inter，等宽用 JetBrains Mono（均为 OFL，随应用打包）；中文落到系统字体。
@@ -66,6 +68,9 @@ installAgentBridge(controller)
 // 提示音的总音量与静音跟着个人偏好走（别的标签页改了也跟上）。
 const stopSound = followSoundSettings(controller)
 import.meta.hot?.dispose(stopSound)
+// 显示时区同理：偏好变了，这个线程里的镜像（src/time/current.ts）跟着改；画图 Worker 另有一份，下面发给它。
+const stopZone = followDisplayZone(controller)
+import.meta.hot?.dispose(stopZone)
 // 告警判定：开着几个标签页时只让一个判断（Web Locks 选出来，那一个关了下一个接上）；没有 Web Locks 的浏览器每个标签页各判各的。
 // 提示音由判断的那个标签页响（在后台也响），弹出提示每个标签页都有（AlertToasts）。
 let stopAlerts = () => {}
@@ -89,6 +94,11 @@ import.meta.hot?.dispose(() => {
 })
 // 画图 Worker：DOM、磁带这类面板在它里面收行情、画画布（图表包决策记录 0006）。
 const paintWorker = new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' })
+// Worker 里的画家（成交带、热力图的时间……）也按显示时区写时间：先发一次现在的，之后每次变了再发。
+const sendZone = () => paintWorker.postMessage({ type: 'zone', zone: displayZone() } satisfies ZoneMessage)
+sendZone()
+const stopZoneToWorker = subscribeDisplayZone(sendZone)
+import.meta.hot?.dispose(stopZoneToWorker)
 // 本机服务的行情链路（#324）：主线程自己连服务、watch 数据源清单，并把地址和清单发给两个 Worker，它们各连各的。
 // 行情都经服务：连接窗里的「（本机服务）」数据源不开，就没有任何面板取数。
 const serviceFeeds = startServiceFeeds(localService)

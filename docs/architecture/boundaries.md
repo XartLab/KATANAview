@@ -9,6 +9,7 @@
 | `app-styles-is-base` | `styles/` 不依赖应用里的其他目录。 |
 | `app-ui-is-base` | `ui/` 只依赖 `styles/` 与最底层的 `hotkeys/`（快捷键方块按平台显示键）；不知道面板、工作区、外壳。 |
 | `app-hotkeys-is-base` | `hotkeys/`（快捷键表：动作、默认键、作用范围，加按键匹配与显示，决策记录 0015）跟 `styles/`、`logging/` 并列在最底层，不依赖应用里的其他目录；各层都能读它。 |
+| `app-time-is-base` | `time/`（显示时区与唯一的时间格式化入口，决策记录 0023）跟 `styles/`、`logging/` 并列在最底层，只依赖图表包的出口与 React，不依赖应用里的其他目录；谁都能用它写时间。 |
 | `app-logging-is-base` | `logging/`（日志的写入接口与存放处，决策记录 0013）跟 `styles/` 并列在最底层，不依赖应用里的其他目录；谁都能往里写。 |
 | `app-connections-standalone` | `connections/` 只依赖市场包与图表包的接口，和最底层的 `logging/`。 |
 | `app-ledger-below-analysis` | `ledger/`（交易台账：记录格式、存储、配对盈亏、CSV，决策记录 0014）只依赖 `connections/`、最底层的 `logging/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。 |
