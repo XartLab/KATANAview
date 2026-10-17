@@ -41,6 +41,31 @@ export const zoneOffsetLabel = (zone: DisplayZone, at: number = Date.now()): str
 /** 短名，放在读数旁边：本地 / UTC / 时区名（Asia/Shanghai）。 */
 export const zoneShort = (zone: DisplayZone): string => (zone === 'local' ? '本地' : zone === 'utc' ? 'UTC' : zone)
 
+/** 常用的八个城市（IANA 名 → 中文名），顺序就是时区列表「常用」组里的顺序。Intl 不提供城市中文名，所以手写。 */
+export const COMMON_CITIES: readonly (readonly [string, string])[] = [
+  ['Asia/Shanghai', '上海'],
+  ['Asia/Hong_Kong', '香港'],
+  ['Asia/Tokyo', '东京'],
+  ['Asia/Singapore', '新加坡'],
+  ['Australia/Sydney', '悉尼'],
+  ['Europe/London', '伦敦'],
+  ['America/New_York', '纽约'],
+  ['America/Chicago', '芝加哥'],
+]
+const COMMON_CITY = new Map(COMMON_CITIES)
+
+/** IANA 名的最后一段，下划线换空格：America/Argentina/Buenos_Aires → Buenos Aires。 */
+export const cityOf = (zone: string): string => (zone.split('/').at(-1) ?? zone).replaceAll('_', ' ')
+
+/** 城市名：常用的八个写中文，其余用 IANA 最后一段。 */
+export const cityName = (zone: string): string => COMMON_CITY.get(zone) ?? cityOf(zone)
+
+/** 菜单项后面的灰字：这个时区现在是什么——本地 UTC+8、UTC、纽约 UTC-4、Berlin UTC+2。 */
+export function zoneHint(zone: DisplayZone, at: number = Date.now()): string {
+  if (zone === 'utc') return 'UTC'
+  return `${zone === 'local' ? '本地' : cityName(zone)} ${zoneOffsetLabel(zone, at)}`
+}
+
 /** 全名，说明输入框按哪个时区解读：本地（Asia/Shanghai，UTC+8）、UTC、Asia/Shanghai（UTC+8）。偏移按 at 那一刻算（夏令时）。 */
 export function zoneLabel(zone: DisplayZone, at: number = Date.now()): string {
   if (zone === 'utc') return 'UTC'
