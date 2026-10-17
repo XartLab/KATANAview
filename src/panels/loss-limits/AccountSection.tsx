@@ -36,7 +36,7 @@ export function AccountSection({
   onPending: (type: 'pending.confirm' | 'pending.cancel', id: string) => void
 }) {
   const rows = limitRows(view, account)
-  const lock = lockText(view)
+  const lock = lockText(view, account)
   return (
     <section className="kc-ll-account" aria-label={`${account.name} 的限额`}>
       <header className="kc-ll-acc-head">

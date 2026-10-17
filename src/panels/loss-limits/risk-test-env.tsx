@@ -50,6 +50,7 @@ export async function mountRisk(render: (ctx: PanelContext) => ReactElement) {
     ledger,
     execution: gateway,
     riskAction: gateway.risk.action,
+    showPanel: () => ({ ok: true }),
   } as unknown as PanelHost
   const ctx = { settings: {}, instance: { config: {} }, dispatch: () => ({ ok: true }) } as unknown as PanelContext
   const html = () => renderToStaticMarkup(<PanelHostContext value={host}>{render(ctx)}</PanelHostContext>)

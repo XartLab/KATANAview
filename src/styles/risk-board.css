@@ -149,7 +149,20 @@
 .kc-rb-lockline.is-risk {
   color: var(--signal-red);
 }
-.kc-rb-legend {
-  flex-basis: 100%;
-  font-family: var(--font-mono);
+.kc-rb-link {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-200);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.kc-rb-link:hover {
+  color: var(--ink-100);
+}
+.kc-rb-link:focus-visible {
+  outline: 1px solid var(--ink-200);
+  outline-offset: 2px;
 }

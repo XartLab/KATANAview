@@ -31,7 +31,7 @@ function view(
         usage,
         level: (usage === null ? 'ok' : usage >= 1 ? 'breached' : usage >= 0.8 ? 'near' : 'ok') as Level,
         applicable: usage !== null,
-        note: usage === null ? '持仓不到两个品种，不适用' : null,
+        note: usage === null ? '持仓不到两个品种，暂不适用' : null,
       })),
     },
     lock: extra.lock
@@ -98,7 +98,7 @@ describe('风险看板的格子', () => {
       codes,
     )
     expect(board.cells.map((cell) => cell.kind)).toEqual(['dailyLoss', 'topConcentration'])
-    expect(board.cells[1]).toMatchObject({ usage: null, current: null, note: '持仓不到两个品种，不适用' })
+    expect(board.cells[1]).toMatchObject({ usage: null, current: null, note: '持仓不到两个品种，暂不适用' })
   })
 
   it(`最多 ${MAX_CELLS} 格，排不下的只给个数，计数照全部算`, () => {
@@ -163,7 +163,7 @@ describe('风险看板的格子', () => {
 
   it('被限额锁住的账户进底行，这条限额的格子标「已锁」', () => {
     const board = riskBoard([account('a')], new Map([['a', view('a', [['dailyLoss', 1.2]], { lock: true })]]), codes)
-    expect(board.locks).toEqual([{ code: 'A', accountName: '账户a', text: '只许减仓 · 日亏限额已越限' }])
+    expect(board.locks).toEqual([{ code: 'A', accountName: '账户a', text: '只许减仓 · 日亏限额越限' }])
     expect(board.cells[0].locking).toBe(true)
   })
 

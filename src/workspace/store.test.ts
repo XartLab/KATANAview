@@ -65,6 +65,16 @@ describe('控制台状态', () => {
     expect(after[0].config.settings.instrument).toBeUndefined()
   })
 
+  it('打开或聚焦某种面板：没有就加，已有就切过去不重复加；不认得的种类拒绝', () => {
+    const { controller } = setup()
+    const widgets = () => controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
+    expect(controller.showPanel('riskManager')).toEqual({ ok: true })
+    expect(widgets().filter((widget) => widget.kind === 'riskManager')).toHaveLength(1)
+    expect(controller.showPanel('riskManager')).toEqual({ ok: true })
+    expect(widgets().filter((widget) => widget.kind === 'riskManager')).toHaveLength(1)
+    expect(controller.showPanel('nope')).toEqual({ ok: false, message: '没有这种面板' })
+  })
+
   it('拒绝未知面板类型与损坏存档', () => {
     const { controller, workspaceId } = setup()
     expect(controller.addWidget(workspaceId, 'p1', 'nope')).toBeNull()

@@ -55,17 +55,16 @@ function RiskBoardContent({ ctx }: { ctx: PanelContext }) {
         {board.locks.map((lock) => (
           <span key={lock.code} className="kc-rb-lockline is-risk" role="status">
             <Led state="danger" label="账户被限额锁住" />
-            {lock.code} · {lock.text}
+            {lock.code} 账户{lock.text}
           </span>
         ))}
         <span>
           越限 {board.breached} · 接近 {board.near}
-          {board.hidden > 0 && ` · 另有 ${board.hidden} 条在「风险管理」里看`}
+          {board.hidden > 0 && ` · 另有 ${board.hidden} 条没显示`}
         </span>
-        <span>实时 · 估算 · 只显示，限额与解除都不在这里</span>
-        <span className="kc-rb-legend">
-          {accounts.map((account) => `${codes.get(account.id) ?? '?'} ${account.name}`).join('　')}
-        </span>
+        <button type="button" className="kc-rb-link" onClick={() => host.showPanel('riskManager')}>
+          在风险管理里设置限额
+        </button>
       </footer>
     </div>
   )

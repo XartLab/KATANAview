@@ -20,36 +20,41 @@ export function RiskCellBox({ cell }: { cell: RiskCell }) {
           </span>
         )}
       </div>
-      <div className="kc-rb-read">
-        {cell.current !== null && <Lcd label={cell.estimate ? '当前 · 估算' : '当前'} value={cell.current} />}
-        <span className="kc-rb-limit">限额 {cell.limitText}</span>
-      </div>
       {percent === null ? (
-        <p className="kc-rb-note">{cell.note ?? '现在算不出'}</p>
+        <>
+          <span className="kc-rb-limit">限额 {cell.limitText}</span>
+          <p className="kc-rb-note">{cell.note ?? '暂时算不出'}</p>
+        </>
       ) : (
-        <span
-          className="kc-rb-meter"
-          role="meter"
-          aria-label={`${cell.name}使用度（${cell.code}）`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.min(percent, 100)}
-          aria-valuetext={`${percent}%`}
-        >
-          <span className="kc-rb-fill" style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
-          <span className="kc-rb-warn" aria-hidden="true" />
-          <span className="kc-rb-hard" aria-hidden="true" />
-        </span>
+        <>
+          <div className="kc-rb-read">
+            <Lcd label={cell.estimate ? '当前 · 估算' : '当前'} value={cell.current} />
+            <span className="kc-rb-limit">限额 {cell.limitText}</span>
+          </div>
+          <span
+            className="kc-rb-meter"
+            role="meter"
+            aria-label={`${cell.name}使用度（${cell.code}）`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.min(percent, 100)}
+            aria-valuetext={`${percent}%`}
+          >
+            <span className="kc-rb-fill" style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
+            <span className="kc-rb-warn" aria-hidden="true" />
+            <span className="kc-rb-hard" aria-hidden="true" />
+          </span>
+          <div className="kc-rb-foot">
+            <span className={`kc-rb-level is-${cell.level}`}>
+              {LEVEL_TEXT[cell.level]} {percent}%
+            </span>
+            <span className="kc-rb-action">
+              {cell.actionText}
+              {cell.locking && ' · 已锁'}
+            </span>
+          </div>
+        </>
       )}
-      <div className="kc-rb-foot">
-        <span className={`kc-rb-level is-${cell.level}`}>
-          {percent === null ? '不适用' : `${LEVEL_TEXT[cell.level]} ${percent}%`}
-        </span>
-        <span className="kc-rb-action">
-          {cell.actionText}
-          {cell.locking && ' · 已锁'}
-        </span>
-      </div>
     </li>
   )
 }

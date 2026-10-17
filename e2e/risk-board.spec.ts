@@ -86,7 +86,9 @@ test.describe('风险看板', () => {
     await expect(pane.getByTestId('cell-maxTrades-A')).toContainText('正常 20%')
     await expect(pane.getByTestId('cell-maxTrades-A')).not.toHaveCSS('border-top-color', RED)
     // 底行：账户被限额锁住；全局交易锁没锁
-    await expect(pane.getByRole('status').filter({ hasText: '只许减仓' })).toContainText('A · 只许减仓')
+    await expect(pane.getByRole('status').filter({ hasText: '只许减仓' })).toContainText(
+      'A 账户只许减仓 · 日亏限额越限',
+    )
     await expect(pane).toContainText('交易锁：未锁')
     await expect(pane).toContainText('越限 1 · 接近 0')
 
@@ -94,5 +96,9 @@ test.describe('风险看板', () => {
     await page.evaluate(() => window.panelHarness.execution.setLocked(true))
     await expect(pane).toContainText('交易锁：已锁定，连平仓和撤单也拦')
     await expect(pane.getByRole('status').filter({ hasText: '只许减仓' })).toBeVisible()
+
+    // 底行的链接：请求打开风险管理面板
+    await pane.getByRole('button', { name: '在风险管理里设置限额' }).click()
+    expect(await page.evaluate(() => window.panelHarness.shownPanels)).toEqual(['riskManager'])
   })
 })

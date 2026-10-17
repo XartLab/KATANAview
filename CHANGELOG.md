@@ -31,7 +31,7 @@ Nothing has been released yet. This entry describes what the application does to
   current value (marked as an estimate), a dotted usage bar with a warning line at 80% and the hard limit at the end,
   and a plain-text state: normal, near or breached. Breached cells sort first and get a red border, near ones an amber
   one. The bottom row tells the manual trade lock apart from account locks set by a breached limit, counts what is
-  near or breached, and says that it only displays: limits are set in Risk Management.
+  near or breached, and links to Risk Management, where limits are set.
 - **Close, reverse and flatten positions from the position book.** Every row ends with a cross, laid out
   like TradingView's Positions page. The cross closes the position at market and cancels that instrument's resting
   orders; on a group row it closes everything in the group in one go and says plainly what it could not close.

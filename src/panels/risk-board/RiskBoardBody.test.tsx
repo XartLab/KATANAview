@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { mountRisk } from '../loss-limits/risk-test-env'
+import { rawPrint } from '../../execution/test-port'
+import { mountRisk, PERP, START } from '../loss-limits/risk-test-env'
 import { RiskBoardBody } from './RiskBoardBody'
 import { riskBoardSpec } from './spec'
 import { CATALOG_ITEMS } from '../catalog'
@@ -32,7 +33,7 @@ describe('风险看板', () => {
     expect(out).not.toContain('kc-rb-cell')
   })
 
-  it('越限：整格 is-breached，条满格，写「越限 276%」与动作；底行写账户被限额锁住和短码对照', async () => {
+  it('越限：整格 is-breached，条满格，写「越限 120%」与动作；底行写账户被限额锁住', async () => {
     const env = await mount()
     env.set({ kind: 'dailyLoss', value: '50', action: 'reduceOnly' })
     env.loseTo(94)
@@ -46,8 +47,28 @@ describe('风险看板', () => {
     expect(out).toContain('越限 120%')
     expect(out).toContain('只许减仓 · 已锁')
     expect(out).toContain('账户被限额锁住')
-    expect(out).toContain('A 回放A')
     expect(out).toContain('越限 1 · 接近 0')
+    // 底行只留交易锁、锁定原因的简称、计数和去风险管理的链接；没有给开发者看的话，也没有账户对照
+    const bottom = out.slice(out.indexOf('<footer'))
+    expect(bottom).toContain('A 账户只许减仓 · 日亏限额越限')
+    expect(bottom).toContain('在风险管理里设置限额')
+    expect(bottom).not.toContain('只显示')
+    expect(bottom).not.toContain('回放A')
+  })
+
+  it('同一个数只在一处：格子里的当前值，底行不重复写（锁的原因里不带数）', async () => {
+    const env = await mount()
+    env.set({ kind: 'dailyLoss', value: '50', action: 'reduceOnly' })
+    env.loseTo(94)
+    env.gateway.risk.sync(env.account)
+    // 锁住之后价又掉了：格子读的是现在这一次评估，底行不拿锁住那一刻的数来比
+    env.fake.feed(PERP, [rawPrint(START + 30, 90, 1)])
+    const out = env.html()
+    const cell = /<span class="v">([^<]*)<\/span>/.exec(out)?.[1]
+    expect(cell).toBe('100.00 USDT')
+    const bottom = out.slice(out.indexOf('<footer'))
+    expect(bottom).not.toMatch(/\d+\.\d\d/)
+    expect(bottom).not.toContain('USDT')
   })
 
   it('接近：is-near，写「接近 80%」；交易锁没锁时 LED 是灭的、写「未锁」', async () => {
@@ -74,8 +95,10 @@ describe('风险看板', () => {
     const env = await mount()
     env.set({ kind: 'topConcentration', value: '60', action: 'reduceOnly' })
     const out = env.html()
-    expect(out).toContain('不到两个品种')
-    expect(out).toContain('不适用')
+    expect(out).toContain('持仓不到两个品种，暂不适用')
+    // 不适用只写一次，也不带越限动作
+    expect(out.match(/不适用/g)).toHaveLength(1)
+    expect(out).not.toContain('只许减仓')
     expect(out).not.toContain('正常')
     expect(out).not.toContain('role="meter"')
     // 没有当前值就不画读数窗：不放「—」占位

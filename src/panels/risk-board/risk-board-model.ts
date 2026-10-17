@@ -1,7 +1,7 @@
 import type { AccountRiskView } from '../../execution'
 import type { Account } from '../../ledger/types'
 import { LIMIT_INFO, type Level, type LimitKind } from '../../risk'
-import { currentText, isEstimate, limitText, ACTION_NAMES } from '../loss-limits/loss-limits-model'
+import { currentText, isEstimate, limitText, lockBrief, ACTION_NAMES } from '../loss-limits/loss-limits-model'
 
 // 风险看板的格子（决策记录 0021，#338，设计卡 RiskBoard）：每条限额一格。把 Gateway 给的各账户的风险视图排成「最该看的在前」。
 // 设计卡的六条默认限额里，只有台账能算的在这里（总名义敞口、Top-1 集中度，再加日亏等）；保证金、行业集中度、VaR、日内回撤没有数据源，不画占位（决策记录 0005）。
@@ -54,8 +54,7 @@ export function riskBoard(
     const view = views.get(account.id)
     if (!view) continue
     const code = codes.get(account.id) ?? '?'
-    if (view.lock)
-      locks.push({ code, accountName: account.name, text: `${ACTION_NAMES[view.lock.mode]} · ${view.lock.reason}` })
+    if (view.lock) locks.push({ code, accountName: account.name, text: lockBrief(view.lock) })
     for (const limit of view.limits) {
       const status = view.evaluation.statuses.find((item) => item.limit.kind === limit.kind)
       all.push({

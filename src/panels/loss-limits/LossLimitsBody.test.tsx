@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { LossLimitsBody } from './LossLimitsBody'
-import { mountRisk } from './risk-test-env'
+import { rawPrint } from '../../execution/test-port'
+import { mountRisk, PERP, START } from './risk-test-env'
 import { lossLimitsSpec } from './spec'
 
 // 亏损限额面板的结构：限额、使用度条（role=meter）、估算标、触发状态、待生效的放宽、不经网关的标注。
@@ -44,6 +45,19 @@ describe('亏损限额面板', () => {
     expect(out).toContain('已触发')
     expect(out).toContain('只许减仓')
     expect(out).toContain('账户被限额锁住')
+  })
+
+  it('账户标题行的锁和限额表同一行读同一次评估：锁住之后价又掉了，两处的当前值一样，不用锁住那一刻存下的数', async () => {
+    const env = await mount()
+    env.set({ kind: 'dailyLoss', value: '50', action: 'reduceOnly' })
+    env.loseTo(94)
+    env.gateway.risk.sync(env.account)
+    env.fake.feed(PERP, [rawPrint(START + 30, 90, 1)])
+    const out = env.html()
+    const lock = /只许减仓 · 日亏限额 [^<]*?当前 ([\d,.]+ USDT)/.exec(out)?.[1]
+    expect(lock).toBe('100.00 USDT')
+    expect(out).toContain('>100.00 USDT<')
+    expect(out).not.toContain('当前 60')
   })
 
   it('接近：使用度 80% 琥珀，状态写「接近」，没有锁', async () => {
