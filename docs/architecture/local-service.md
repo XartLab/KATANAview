@@ -195,6 +195,25 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 服务用同一个纯函数 `replayTime`（在市场包的 `wire/clock.ts`，前端的 `replay.ts` 也引它）算回放时刻，每段回放一个时钟，最多留 8 段；带 `replay` 的请求和订阅用那一段的时钟，
 定时最勤 100ms（一步一步走时 K 线要及时跟上）。`replay.end` 让服务丢掉这一段。
 
+## 交易所连接器
+
+内置的免 Key 公开行情（#325，[0023](adr/0023-binance-public-connector.md)）：`packages/service/src/exchanges/`，每个交易所一个目录（现在只有 `binance/`），通用件在 `exchanges/` 下不认识任何交易所：
+
+| 文件 | 管什么 |
+| --- | --- |
+| `backoff.ts` | 指数退避加半抖动，有上限 |
+| `limiter.ts` | 滑动窗口里按权重计数，不够就先进先出排队；可用响应头校正已用权重；429 / 418 后整体暂停到 Retry-After |
+| `reconnecting-socket.ts` | 断了按退避重连，稳定后归零；半开连接的看门狗；握手被拒的 HTTP 状态单独处理 |
+| `binance/*` | 端点与权重表、REST 客户端、组合流连接、品种目录、K 线、逐笔、订单簿对齐、24 小时行情；`index.ts` 出 `SourceAdapter` |
+
+- **一个交易所一个数据源**：`binance` 里现货与 U 本位永续合在一起（ref `BTCUSDT@binance`、`BTCUSDT.P@binance`）。能力声明静态；连接的实时状态走每个订阅的 `onStatus`。
+- **惰性**：没有订阅者就不连交易所，开关（前端的 `prefs.connections`）关了，前端不订阅，连接随最后一个订阅者走而关。
+- **用到的接口**：现货 `exchangeInfo`、`klines`、`aggTrades`、`depth`、`ticker/24hr`，永续 `exchangeInfo`、`klines`、`aggTrades`、`depth`、`ticker/24hr`、`openInterest`；
+  流 `kline_<周期>`、`aggTrade`、`depth@100ms`、`!miniTicker@arr`、永续的 `!markPrice@arr`。U 本位流按路径分两条连接（`/market`、`/public`）。
+- **补缺口**：K 线重连后从最后一根（没收到过则从订阅时刻所在的那根）起用 REST 补；逐笔按归集 id 补；盘口重取快照再推一次整本（`snapshot: true`）。
+- **开发 / 测试**：`dev/fake-binance.ts` 是本机的假交易所（HTTP + WebSocket），单元、服务级、浏览器测试都对着它，回放 `exchanges/binance/fixtures/` 里 2026-10-17 的真实抓取；
+  开发入口 `KATANA_BINANCE`：不设 = 连真币安，`off` = 不装配，JSON `{endpoints, tuning?}` = 指向假币安。打包检查扫 `createFakeBinance`、`KATANA_BINANCE`，假的不进 `service.cjs`。
+
 ## 监管
 
 主进程（`packages/desktop/src/service-supervisor.ts`，不碰 Electron，注入 fork，单测用假子进程）：
@@ -275,7 +294,7 @@ Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据
 
 ## 这一版没做
 
-- 数据源、行情推送、Key（加密存盘、钥匙串）、下单网关：各开票。线上约定（通道、能力声明、续传）在 #324 PR1 定了并在进程内证明，PR2 搭了服务端的 WebSocket，PR3 做了前端的链路和经服务的数据源；PR4 把面板的浏览器测试切到经服务；PR5 删了前端的进程内模拟行情（`VITE_SIM_MARKET` 一并没了），开发与测试只用服务的模拟行情源。
+- 币安之外的数据源（OKX、Bybit、A 股）、Key（加密存盘、钥匙串）、下单网关：各开票。币安公开行情已经有了（#325）。线上约定（通道、能力声明、续传）在 #324 PR1 定了并在进程内证明，PR2 搭了服务端的 WebSocket，PR3 做了前端的链路和经服务的数据源；PR4 把面板的浏览器测试切到经服务；PR5 删了前端的进程内模拟行情（`VITE_SIM_MARKET` 一并没了），开发与测试只用服务的模拟行情源。
 - 代码签名与自动更新（0020「暂不定」）；Windows、macOS 的打包配置写好了，没有在这些平台上验证。
 - 窗口的内容安全策略（CSP）：打包版现在没有设，要先量一遍界面用到的来源（Worker、three.js、字体）再收紧。
 - 服务的日志落盘与诊断导出。
