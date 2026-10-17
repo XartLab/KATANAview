@@ -2,22 +2,15 @@ import { Menu } from '@base-ui/react/menu'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { orderedTools } from './config'
 import { MenuEntries } from './MenuEntries'
+import { SEP_WIDTH, foldTools, overflowEntries, separatorIds } from './toolbar-fit'
 import type { MenuEntry, PanelContext, ToolSpec } from './types'
 
 // 面板头工具条照 ATAS X 图表头：左组（品种、周期、绘图、指标……）+ 右组（比例、截图、设置……），
-// 各自带一个 ⋮。宽度不够时右组先收进 ⋮，再收左组。隐藏 / 排序来自面板配置，可在设置的「工具条」页改。
+// 各自带一个 ⋮。宽度不够时按常用程度把工具收进各自那一侧的 ⋮（ToolSpec.fold，不写的面板同档，从尾巴往前收）。
+// 工具按用途分组（ToolSpec.cluster），组间一道分隔线。隐藏 / 排序来自面板配置，可在设置的「工具条」页改。
 
 const MORE_WIDTH = 24
 const FALLBACK_WIDTH = 28
-
-function fitCount(tools: readonly ToolSpec[], width: (tool: ToolSpec) => number, budget: number): number {
-  let used = 0
-  for (let index = 0; index < tools.length; index++) {
-    used += width(tools[index])
-    if (used > budget) return index
-  }
-  return tools.length
-}
 
 export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const visible = orderedTools(ctx.spec.tools ?? [], ctx.instance.config.toolbar)
@@ -27,26 +20,30 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const right = visible.filter((tool) => tool.side === 'right')
   const ref = useRef<HTMLDivElement>(null)
   const widths = useRef(new Map<string, number>())
-  const [fit, setFit] = useState({ left: left.length, right: right.length })
+  // 收起来的工具 id（逗号连起来，好比较）。
+  const [foldedKey, setFoldedKey] = useState('')
+  const folded = new Set(foldedKey ? foldedKey.split(',') : [])
   const measureRef = useRef(() => {})
 
-  // 每次渲染后重算（工具增删、改名都会改变宽度），尺寸变化时也重算。量法用这一次渲染的工具，在提交之后换上，不在渲染里写 ref。
+  // 每次渲染后重算（工具增删、改名都会改变宽度），尺寸变化、内容变化（行情块来了数据）时也重算。
+  // 量法用这一次渲染的工具，在提交之后换上，不在渲染里写 ref。收起来的工具只是藏起来不拆掉，所以也量得到。
   useLayoutEffect(() => {
     measureRef.current = () => {
       const element = ref.current
       if (!element) return
       element.querySelectorAll<HTMLElement>('[data-tool]').forEach((node) => {
-        if (!node.hidden && node.offsetWidth > 0) widths.current.set(node.dataset.tool!, node.offsetWidth + 2)
+        // 没有内容的工具（还没有数据）宽度是 0，不占位；分隔线的宽另算，量的时候扣掉。
+        const own = node.offsetWidth - (node.dataset.sep === undefined ? 0 : SEP_WIDTH)
+        widths.current.set(node.dataset.tool!, node.offsetWidth === 0 ? 0 : own + 2)
       })
-      const width = (tool: ToolSpec) => widths.current.get(tool.id) ?? FALLBACK_WIDTH
-      const total = (tools: readonly ToolSpec[]) => tools.reduce((sum, tool) => sum + width(tool), 0)
-      const available = element.clientWidth - 2 * MORE_WIDTH
-      let next: { left: number; right: number }
-      if (total(left) + total(right) <= available) next = { left: left.length, right: right.length }
-      else if (total(left) <= available)
-        next = { left: left.length, right: fitCount(right, width, available - total(left)) }
-      else next = { left: fitCount(left, width, available), right: 0 }
-      setFit((current) => (current.left === next.left && current.right === next.right ? current : next))
+      const all = [...left, ...right]
+      const starts = separatorIds(all, new Set())
+      const width = (tool: ToolSpec) => {
+        const base = widths.current.get(tool.id) ?? FALLBACK_WIDTH
+        return base === 0 ? 0 : base + (starts.has(tool.id) ? SEP_WIDTH : 0)
+      }
+      const next = [...foldTools(all, width, element.clientWidth - 2 * MORE_WIDTH)].sort().join(',')
+      setFoldedKey((current) => (current === next ? current : next))
     }
     measureRef.current()
   })
@@ -55,24 +52,35 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
     if (!element) return
     const observer = new ResizeObserver(() => measureRef.current())
     observer.observe(element)
-    return () => observer.disconnect()
+    // 行情块有了数据（或没了）宽度才变，工具条本身没变大小，ResizeObserver 不会来。
+    const mutations = new MutationObserver(() => measureRef.current())
+    mutations.observe(element, { childList: true, subtree: true, characterData: true })
+    return () => {
+      observer.disconnect()
+      mutations.disconnect()
+    }
   }, [])
 
-  const group = (tools: readonly ToolSpec[], count: number, side: 'left' | 'right') => {
-    const overflow = tools.slice(count)
+  const group = (tools: readonly ToolSpec[], side: 'left' | 'right') => {
+    const separators = separatorIds(tools, folded)
+    const overflow = overflowEntries(
+      ctx,
+      tools.filter((tool) => folded.has(tool.id)),
+    )
     const extra: MenuEntry[] =
       side === 'left'
         ? [{ type: 'item', label: '自定义工具条…', onSelect: () => ctx.openSettings('toolbar') }]
         : [{ type: 'item', label: '设置…', onSelect: () => ctx.openSettings() }]
-    const entries: MenuEntry[] = [
-      ...overflow.map((tool) => tool.menu(ctx)),
-      ...(overflow.length ? [{ type: 'separator' } as const] : []),
-      ...extra,
-    ]
+    const entries: MenuEntry[] = [...overflow, ...(overflow.length ? [{ type: 'separator' } as const] : []), ...extra]
     return (
       <div className={`kc-toolbar-group is-${side}`}>
-        {tools.map((tool, index) => (
-          <span key={tool.id} data-tool={tool.id} className="kc-tool-slot" hidden={index >= count}>
+        {tools.map((tool) => (
+          <span
+            key={tool.id}
+            data-tool={tool.id}
+            data-sep={separators.has(tool.id) ? '' : undefined}
+            className={`kc-tool-slot${folded.has(tool.id) ? ' is-folded' : ''}`}
+          >
             {tool.render(ctx)}
           </span>
         ))}
@@ -83,8 +91,8 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
 
   return (
     <div ref={ref} className="kc-toolbar" role="toolbar" aria-label="面板工具条">
-      {group(left, fit.left, 'left')}
-      {group(right, fit.right, 'right')}
+      {group(left, 'left')}
+      {group(right, 'right')}
     </div>
   )
 }

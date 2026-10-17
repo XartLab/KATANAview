@@ -8,7 +8,7 @@ import { dragOutLeg, priceText, type TradeLineSpec, type TradeTarget } from './t
 /** 图上要下单的账户与品种（这张图正在回放交易的那一个）。 */
 export type TradeScope = { accountId: string; instrument: string }
 
-/** 下单数量：图头数量框（设置 orderQty）填了正数就用它，没填（0）用品种的默认数量（1，外汇 1000，照 TradingView）。 */
+/** 下单数量：买卖条中间的数量框（设置 orderQty）填了正数就用它，没填（0）用品种的默认数量（1，外汇 1000，照 TradingView）。 */
 export function tradeQty(orderQty: unknown, instrument: string): string {
   const typed = typeof orderQty === 'number' ? orderQty : Number(orderQty)
   return Number.isFinite(typed) && typed > 0 ? priceText(typed) : appDefaultQty(instrument)

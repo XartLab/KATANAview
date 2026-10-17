@@ -28,7 +28,7 @@ describe('订单簿 Delta 的面板契约', () => {
         return { ok: true }
       },
     } as unknown as PanelContext
-    const menu = bookDeltaSpec.tools!.find((tool) => tool.id === 'period')!.menu(ctx) as Extract<
+    const menu = bookDeltaSpec.tools!.find((tool) => tool.id === 'period')!.menu!(ctx) as Extract<
       MenuEntry,
       { type: 'submenu' }
     >

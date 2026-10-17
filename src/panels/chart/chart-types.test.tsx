@@ -25,7 +25,7 @@ function fakeCtx(settings: Record<string, string | string[]> = {}) {
 }
 
 const tool = (id: string) => chartSpec.tools!.find((item) => item.id === id)!
-const menuOf = (id: string, ctx: PanelContext) => tool(id).menu(ctx) as Extract<MenuEntry, { type: 'submenu' }>
+const menuOf = (id: string, ctx: PanelContext) => tool(id).menu!(ctx) as Extract<MenuEntry, { type: 'submenu' }>
 type Item = Extract<MenuEntry, { type: 'item' }>
 type Submenu = Extract<MenuEntry, { type: 'submenu' }>
 const rows = (entries: MenuEntry[]) => entries.filter((entry): entry is Item | Submenu => entry.type !== 'separator')

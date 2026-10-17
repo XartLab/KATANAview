@@ -13,6 +13,14 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **The chart's top toolbar is grouped by purpose and shows a live price header.** Related buttons sit together
+  with thin separators (symbol, interval and chart type, price, drawing and indicators, view and objects,
+  trading). After the chart type you now see the last price with its 24-hour change, followed by compact
+  label-over-value blocks for 24H volume, open interest and funding rate. A block only appears when the data
+  source provides it; with no connection or no symbol that part of the toolbar takes no space at all. When the
+  panel is narrow, buttons fold into the ⋮ menu in order of how often they are used: the price header goes first,
+  then rarely used buttons such as Footprint settings, templates and DOM trading, and the interval, chart type,
+  indicators and settings buttons stay longest.
 - **Set risk limits per account and have the app enforce them.** The new Risk Management panel (Tables
   group) lists each account's limits: daily loss, daily profit cap, consecutive losses, maximum opening orders per
   day, total exposure and top-1 concentration, each with a usage bar, the current value (marked as an estimate) and
@@ -669,6 +677,11 @@ Nothing has been released yet. This entry describes what the application does to
   the replay panel, the book and the close confirmation. They now all agree. When the accounts in a group are priced
   differently, the group row leaves its price blank instead of showing one of them.
 - **The "estimate" badge is grey.** Orange is kept for things that need attention, such as positions missing a price.
+- **The order quantity box moved next to the Buy and Sell buttons.** It used to sit beside the symbol in the
+  toolbar with a red border while empty. It is now the box between Sell and Buy under the chart legend (as on
+  TradingView); leave it empty to use the instrument's default size, which it shows as a grey hint.
+- **Toolbar labels are in Chinese.** "DOM Trader" is now "盘口交易" and "Group" is "联动组"; names of chart types such
+  as Footprint stay as they are.
 - **Breaking: `window.katana` now starts with `connect`.** The page has only `version` and
   `connect({ kind, name, session? })`; connect first and call everything on the handle it returns
   (`const k = window.katana.connect({ kind: 'script', name: 'my-bot' })`, then `k.describe()`). There are no

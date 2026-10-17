@@ -26,7 +26,7 @@ async function longOne() {
 }
 
 describe('下单数量', () => {
-  it('图头数量框填了正数用它，没填（0）、空、非数字用品种默认（外汇 1000 的判断在 replay-port.test）', () => {
+  it('买卖条的数量框填了正数用它，没填（0）、空、非数字用品种默认（外汇 1000 的判断在 replay-port.test）', () => {
     expect(tradeQty(5, PERP)).toBe('5')
     expect(tradeQty(0, PERP)).toBe('1')
     expect(tradeQty('', PERP)).toBe('1')

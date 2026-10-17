@@ -77,3 +77,49 @@ describe('timeframe 设置', () => {
       expect(setSetting(chartSpec, config, 'timeframe', id), id).toContain('不合法')
   })
 })
+
+describe('图表工具条（#352）', () => {
+  const tools = chartSpec.tools!
+
+  it('数量框不在工具条上了（挪到买卖条中间），设置里的数量还在', () => {
+    expect(tools.map((tool) => tool.id)).not.toContain('qty')
+    expect(chartSpec.fields.some((field) => field.key === 'orderQty')).toBe(true)
+  })
+
+  it('中英文混排统一：「DOM Trader」「Group」改成中文；Footprint 这类专有名词留着', () => {
+    const labels = tools.map((tool) => tool.label)
+    expect(labels).toContain('盘口交易')
+    expect(labels.join('|')).not.toMatch(/DOM Trader|Group/)
+    expect(chartSpec.fields.find((field) => field.key === 'domTrader')?.label).toBe('盘口交易')
+  })
+
+  it('每个工具都归了用途分组，且同一分组在各自一侧连在一起（分隔线才不会把一组切成两段）', () => {
+    for (const side of ['left', 'right'] as const) {
+      const seen: string[] = []
+      for (const tool of tools.filter((item) => item.side === side)) {
+        expect(tool.cluster, tool.id).toBeTruthy()
+        if (seen.at(-1) !== tool.cluster) {
+          expect(seen, `${tool.id} 的分组 ${tool.cluster} 被别的分组隔开了`).not.toContain(tool.cluster)
+          seen.push(tool.cluster!)
+        }
+      }
+    }
+  })
+
+  it('价格与统计块排在图型后面，是只读的信息块：放不下就隐藏，不进 ⋮；而且最先收', () => {
+    const ids = tools.map((tool) => tool.id)
+    expect(ids.indexOf('price')).toBeGreaterThan(ids.indexOf('chartType'))
+    expect(ids.indexOf('marketStats')).toBe(ids.indexOf('price') + 1)
+    for (const id of ['price', 'marketStats']) expect(tools.find((tool) => tool.id === id)!.menu).toBeUndefined()
+    const folds = tools.filter((tool) => !tool.keep).map((tool) => tool.fold ?? 5)
+    expect(tools.find((tool) => tool.id === 'marketStats')!.fold).toBe(Math.max(...folds))
+  })
+
+  it('周期、图型、指标这几个最常用的最后收，品种与联动组不收', () => {
+    const fold = (id: string) => tools.find((tool) => tool.id === id)!.fold!
+    for (const id of ['quickTimeframes', 'timeframe', 'chartType', 'indicators', 'settings'])
+      for (const rare of ['footprintSettings', 'domTrader', 'linkPriceAxis', 'templates'])
+        expect(fold(id), `${id} 应比 ${rare} 晚收`).toBeLessThan(fold(rare))
+    expect(tools.filter((tool) => tool.keep).map((tool) => tool.id)).toEqual(['group', 'symbol'])
+  })
+})
