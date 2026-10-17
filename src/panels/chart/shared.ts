@@ -335,6 +335,14 @@ export function barRule(settings: Settings): TradeBarRule | null {
 // 美国线 · 蜡烛 · 空心蜡烛 · 成交量柱 ｜ 线 · 带标记的线 · 阶梯线 ｜ 面积 · HLC 面积 · 基线 ｜ 柱状 · 高低 ｜ 足迹 · TPO ｜ Heikin Ashi。
 // TradingView 没有的 Order Flow（ATAS）放进最贴近的订单流一组，隐藏（ATAS 的 Hidden）单列一组放最后。
 // 收藏的图型在工具条上也照这个顺序排（多选字段存的就是选项的顺序）。
+/**
+ * 图型的中文名（#352）：照 TradingView 中文版。Footprint 是「成交量轨迹」（TradingView 中文博客《新图表类型 — 成交量轨迹》，
+ * 英文名 Volume footprint）、TPO 是「时间价格机会（TPO）」（《时间价格机会（TPO） — 现在是一种图表类型》），都读自
+ * tradingview.com/blog/cn/，2026-10-17。Order Flow 没查到 TradingView 里的同名图型，按主会话定的规则保留英文专有名词。
+ * 图型菜单与设置栏的页签用同一份写法。
+ */
+export const FOOTPRINT_NAME = '成交量轨迹'
+export const TPO_NAME = '时间价格机会（TPO）'
 export const CHART_TYPES = [
   ['bars', '美国线'],
   ['candles', '蜡烛'],
@@ -348,8 +356,8 @@ export const CHART_TYPES = [
   ['baseline', '基线'],
   ['columns', '柱状'],
   ['highLow', '高低'],
-  ['footprint', 'Footprint'],
-  ['tpo', 'TPO'],
+  ['footprint', FOOTPRINT_NAME],
+  ['tpo', TPO_NAME],
   ['orderFlow', 'Order Flow'],
   ['heikinAshi', 'Heikin Ashi'],
   ['hidden', '隐藏'],

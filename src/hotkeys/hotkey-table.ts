@@ -108,7 +108,7 @@ export const HOTKEYS = [
 
   // 图表：图型（照 ATAS X 图表右键菜单的 Mode 子菜单）
   { id: 'chart.type.candles', name: '图型：蜡烛', category: 'chart', scope: 'chart', keys: ['Shift+C'] },
-  { id: 'chart.type.footprint', name: '图型：Footprint', category: 'chart', scope: 'chart', keys: ['Shift+K'] },
+  { id: 'chart.type.footprint', name: '图型：成交量轨迹', category: 'chart', scope: 'chart', keys: ['Shift+K'] },
   { id: 'chart.type.hollow', name: '图型：空心蜡烛', category: 'chart', scope: 'chart', keys: ['Shift+T'] },
   { id: 'chart.type.line', name: '图型：线', category: 'chart', scope: 'chart', keys: ['Shift+L'] },
   { id: 'chart.type.bars', name: '图型：美国线', category: 'chart', scope: 'chart', keys: ['Shift+B'] },

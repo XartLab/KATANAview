@@ -40,6 +40,7 @@ import {
   FOOTPRINT_COLORS,
   FOOTPRINT_CONTENT,
   FOOTPRINT_MODE,
+  FOOTPRINT_NAME,
   ORDER_FLOW_MINUTES,
   ORDER_FLOW_SHAPES,
   ORDER_FLOW_TRADES,
@@ -59,6 +60,7 @@ import {
   TIMEFRAMES,
   TIME_ZONES,
   toggle,
+  TPO_NAME,
 } from './shared'
 import { CustomIntervalDialog } from './CustomIntervalDialog'
 import { TimeframeDialog } from './TimeframeDialog'
@@ -125,6 +127,7 @@ const fields: FieldSpec[] = [
   {
     key: 'barSize',
     label: '非时间柱大小',
+    hint: '单位随柱类型：笔数、成交量或最小价位数',
     tab: 'source',
     type: 'number',
     default: 500,
@@ -135,7 +138,8 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'reversalValue',
-    label: 'Reversal 回撤',
+    label: '回撤',
+    hint: 'Reversal 柱：走出 Probe 后回撤多少个最小价位收柱',
     tab: 'source',
     type: 'number',
     default: 500,
@@ -146,7 +150,8 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'lineBreakMinutes',
-    label: 'Line break 时间柱（分钟）',
+    label: '时间柱（分钟）',
+    hint: 'Line break 柱：取每根几分钟的时间柱的收盘价画线',
     tab: 'source',
     type: 'number',
     default: 5,
@@ -157,7 +162,8 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'pnfReversal',
-    label: 'P&F 反转格数',
+    label: '反转格数',
+    hint: 'P&F 柱：价格反向走几格换一列，经典是 3 格',
     tab: 'source',
     type: 'number',
     default: 3,
@@ -169,6 +175,7 @@ const fields: FieldSpec[] = [
   {
     key: 'loadDays',
     label: '加载天数',
+    hint: '非时间柱从逐笔建，今天从 0 点（UTC）算起',
     tab: 'source',
     type: 'number',
     default: 1,
@@ -179,7 +186,8 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'priceMerge',
-    label: '价位合并（几个最小价位并一档）',
+    label: '价位合并',
+    hint: '几个最小价位并成一档',
     tab: 'source',
     type: 'enum',
     default: '1',
@@ -217,6 +225,7 @@ const fields: FieldSpec[] = [
   {
     key: 'showDataWindow',
     label: '数据窗口',
+    hint: '图右侧停靠一栏读数：十字线那一根的开高低收与各指标的值',
     tab: 'pane',
     type: 'bool',
     default: false,
@@ -245,6 +254,7 @@ const fields: FieldSpec[] = [
   {
     key: 'countdown',
     label: 'K 线倒计时',
+    hint: '现价标签下面一行，写离收柱还有多久',
     tab: 'source',
     type: 'bool',
     default: true,
@@ -886,14 +896,14 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'footprintSettings',
-    label: 'Footprint 设置',
+    label: '成交量轨迹设置',
     side: 'left',
     render: (ctx) => (
-      <ToolButton label="Footprint 设置" onClick={() => ctx.openSettings('footprint')}>
+      <ToolButton label="成交量轨迹设置" onClick={() => ctx.toggleSettings('footprint')}>
         <Grid3x3 />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: 'Footprint 设置', onSelect: () => ctx.openSettings('footprint') }),
+    menu: (ctx) => ({ type: 'item', label: '成交量轨迹设置', onSelect: () => ctx.toggleSettings('footprint') }),
   },
   {
     id: 'drawings',
@@ -1190,7 +1200,7 @@ const tools: ToolSpec[] = [
     label: '设置',
     side: 'right',
     render: (ctx) => (
-      <ToolButton label="设置" title="设置（?）" onClick={() => ctx.openSettings()}>
+      <ToolButton label="设置" title="设置（?）" onClick={() => ctx.toggleSettings()}>
         <Settings />
       </ToolButton>
     ),
@@ -1198,7 +1208,7 @@ const tools: ToolSpec[] = [
       type: 'item',
       label: '设置',
       keys: hotkeyKeys('chart.settings'),
-      onSelect: () => ctx.openSettings(),
+      onSelect: () => ctx.toggleSettings(),
     }),
   },
 ]
@@ -1214,14 +1224,17 @@ export const chartSpec: PanelSpec = {
     ['canvas', '画布'],
     ['priceAxis', '价格轴'],
     ['timeAxis', '时间轴'],
-    ['footprint', 'Footprint'],
-    ['tpo', 'TPO'],
+    ['footprint', FOOTPRINT_NAME],
+    ['tpo', TPO_NAME],
     ['orderFlow', 'Order Flow'],
     ['trading', '交易'],
     ['drawing', '绘图'],
   ],
   fields,
   settingsTitle: '主图',
+  // 设置栏标题只写品种与周期（不露出 @sim 这种内部 id）；没选品种写「图表设置」。
+  settingsHeading: (ctx) =>
+    ctx.instance.symbol ? `${parseSymbolRef(ctx.instance.symbol).code} · ${timeframeLabel(ctx)}` : '图表设置',
   objectTabs: ['footprint', 'tpo', 'orderFlow'],
   layerName: (layer) =>
     isCompare(layer)

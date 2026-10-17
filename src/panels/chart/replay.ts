@@ -1,7 +1,7 @@
 import { bucketRule, bucketStart, frameMs, parseFrame } from '@katanaview/market'
 import type { Settings } from '../kit/types'
 import { formatZoned, type Zone } from '../kit/zone-time'
-import { TIMEFRAMES } from './shared'
+import { FOOTPRINT_NAME, TIMEFRAMES, TPO_NAME } from './shared'
 
 // 行情回放里图表这一侧的纯逻辑（#251）：哪些图型不能回放、回放周期（每一步推进多少市场时间）能选哪些、自动选择选哪个、
 // 起点怎么对到柱上、读数怎么写。回放时钟本身在 connections/replay.ts，怎么用到图上在 replay-session.ts。
@@ -39,8 +39,8 @@ const STEP_CHOICES = [
 
 /** 这张图不能回放的原因（照 TradingView 的不支持清单，我们有的：Range、Renko、Line break、Kagi、P&F、足迹、TPO）；能回放是 null。 */
 export function replayBlocker(settings: Settings): string | null {
-  if (settings.chartType === 'footprint') return 'Footprint 图型不支持回放'
-  if (settings.chartType === 'tpo') return 'TPO 图型不支持回放'
+  if (settings.chartType === 'footprint') return `${FOOTPRINT_NAME}图型不支持回放`
+  if (settings.chartType === 'tpo') return `${TPO_NAME}图型不支持回放`
   if (settings.barType === 'range') return 'Range 柱不支持回放'
   if (settings.barType === 'renko') return 'Renko 柱不支持回放'
   if (settings.barType === 'linebreak') return 'Line break 柱不支持回放'
