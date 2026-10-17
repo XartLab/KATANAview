@@ -1,7 +1,7 @@
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 
-// 重置风控存储前的确认：重置会清掉所有账户的限额、待生效的放宽和触发历史，没法撤销（设计评审 #352：撤销不了的破坏性操作弹确认）。
+// 重置风控设置前的确认：重置会清掉所有账户的限额、待生效的放宽和触发历史，没法撤销（设计评审 #352：撤销不了的破坏性操作弹确认）。
 
 export function ResetDialog({ onConfirm, onClose }: { onConfirm: () => void; onClose: () => void }) {
   return (
@@ -10,8 +10,8 @@ export function ResetDialog({ onConfirm, onClose }: { onConfirm: () => void; onC
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="重置风控存储"
-      description="存储坏了读不出来，重置后重新开始。"
+      title="重置风控设置"
+      description="设置读不出来，重置后重新开始。"
       width={420}
       footer={
         <>

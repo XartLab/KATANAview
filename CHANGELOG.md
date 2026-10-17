@@ -13,7 +13,7 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
-- **Set risk limits per account and have the order gateway enforce them.** The new Risk Management panel (Tables
+- **Set risk limits per account and have the app enforce them.** The new Risk Management panel (Tables
   group) lists each account's limits: daily loss, daily profit cap, consecutive losses, maximum opening orders per
   day, total exposure and top-1 concentration, each with a usage bar, the current value (marked as an estimate) and
   what happens when it is hit. Every change goes through a confirmation page first, which also warns you when a new
@@ -24,9 +24,14 @@ Nothing has been released yet. This entry describes what the application does to
   deleting it) waits 24 hours and needs a second confirmation, and the old limit keeps applying meanwhile; tightening
   or adding one takes effect at once. Daily loss counts today's realised result after fees plus the floating result
   of positions opened today, and the panel says that overnight positions are not included. Replay accounts are
-  enforced; manual and imported accounts do not place orders through the gateway, so they are marked "仅提示 · 不经网关"
-  and only show their usage. Agents can read the status but cannot change limits. The risk board and alert sounds
-  come in following updates.
+  enforced; manual and imported accounts do not place orders here, so they are marked "仅提示 · 拦不住下单"
+  and only show their usage. Agents can read the status but cannot change limits. Alert sounds come in a following
+  update.
+- **A Risk Board panel shows every limit at a glance.** Found under Quant, it lays each limit out as a cell with the
+  current value (marked as an estimate), a dotted usage bar with a warning line at 80% and the hard limit at the end,
+  and a plain-text state: normal, near or breached. Breached cells sort first and get a red border, near ones an amber
+  one. The bottom row tells the manual trade lock apart from account locks set by a breached limit, counts what is
+  near or breached, and links to Risk Management, where limits are set.
 - **Close, reverse and flatten positions from the position book.** Every row ends with a cross, laid out
   like TradingView's Positions page. The cross closes the position at market and cancels that instrument's resting
   orders; on a group row it closes everything in the group in one go and says plainly what it could not close.

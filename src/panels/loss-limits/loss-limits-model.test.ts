@@ -26,6 +26,9 @@ describe('亏损限额的字', () => {
   it('当前值：集中度一位小数；估算标只给用最新价算的（日亏、日盈、敞口、集中度），笔数与连亏不是估算', () => {
     expect(currentText('topConcentration', '62.3456', account)).toBe('62.3%')
     expect(currentText('maxTrades', '7', account)).toBe('7 笔')
+    // 数字带千分位（金额与百分比一样）
+    expect(currentText('dailyLoss', '12345.6', account)).toBe('12,345.60 USDT')
+    expect(currentText('topConcentration', '1234.56', account)).toBe('1,234.6%')
     expect(
       (
         ['dailyLoss', 'dailyProfit', 'grossExposure', 'topConcentration', 'maxTrades', 'consecutiveLosses'] as const

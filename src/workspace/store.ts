@@ -262,6 +262,21 @@ export function createConsoleController(
     config: configForNewPanel(specFor(kind), store.state.templates[kind]),
   })
 
+  /** 当前工作区已有这种面板就切到它，没有就加到焦点窗格；返回面板 id，放不下是 null。 */
+  const focusOrAddWidget = (kind: PanelKind): string | null => {
+    const workspace = activeWorkspace(store.state.workspace)
+    for (const pane of workspace.layout.panes) {
+      const index = pane.widgets.findIndex((widget) => widget.kind === kind)
+      if (index < 0) continue
+      update((current) => selectPaneWidget(current, workspace.id, pane.id, index))
+      return pane.widgets[index].id
+    }
+    const instance = newInstance(kind)
+    return update((current) => addPaneWidget(current, workspace.id, workspace.layout.focusedPaneId, instance))
+      ? instance.id
+      : null
+  }
+
   const created = (next: WorkspaceState, id: string): string | null => {
     if (next === store.state.workspace) return null
     commit(next)
@@ -649,21 +664,8 @@ export function createConsoleController(
      * 过滤清成只看这个账户、日志页。改设置走 panelAction，跟用户自己点过滤条是同一个入口。
      */
     openInJournal: (accountId: string): ActionResult => {
-      const workspace = activeWorkspace(store.state.workspace)
-      let target: string | null = null
-      for (const pane of workspace.layout.panes) {
-        const index = pane.widgets.findIndex((widget) => widget.kind === 'journal')
-        if (index < 0) continue
-        update((current) => selectPaneWidget(current, workspace.id, pane.id, index))
-        target = pane.widgets[index].id
-        break
-      }
-      if (target === null) {
-        const instance = newInstance('journal')
-        if (!update((current) => addPaneWidget(current, workspace.id, workspace.layout.focusedPaneId, instance)))
-          return fail('放不下交易日志：这个窗格的标签满了')
-        target = instance.id
-      }
+      const target = focusOrAddWidget('journal')
+      if (target === null) return fail('放不下交易日志：这个窗格的标签满了')
       const settings: [string, string][] = [
         ['page', 'journal'],
         ['account', accountId],
@@ -679,6 +681,11 @@ export function createConsoleController(
         if (!result.ok) return result
       }
       return ok()
+    },
+    /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。 */
+    showPanel: (kind: string): ActionResult => {
+      if (!isPanelKind(kind)) return fail('没有这种面板')
+      return focusOrAddWidget(kind) === null ? fail('放不下：这个窗格的标签满了') : ok()
     },
     replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind) =>
       isPanelKind(kind) && update((current) => replacePaneWidget(current, workspaceId, paneId, newInstance(kind))),

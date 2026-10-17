@@ -1,17 +1,7 @@
-import { createStore } from '@tanstack/react-store'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { createGateway } from '../../execution/gateway'
-import { createFakeReplayPort, rawPrint } from '../../execution/test-port'
-import type { InstrumentInput } from '../../ledger/actions'
-import { utcClock } from '../../ledger/journal-clock'
-import { createLedger } from '../../ledger/ledger-store'
-import { createMemoryPort } from '../../ledger/port'
-import { T0 } from '../../ledger/test-data'
-import type { Limit } from '../../risk'
-import { PanelHostContext, type PanelHost, type Prefs } from '../kit/host'
-import type { PanelContext } from '../kit/types'
 import { LossLimitsBody } from './LossLimitsBody'
+import { rawPrint } from '../../execution/test-port'
+import { mountRisk, PERP, START } from './risk-test-env'
 import { lossLimitsSpec } from './spec'
 
 // 亏损限额面板的结构：限额、使用度条（role=meter）、估算标、触发状态、待生效的放宽、不经网关的标注。
@@ -23,57 +13,7 @@ vi.mock('../ledger-tables/use-ledger', async (importOriginal) => ({
   usePrices: () => new Map<string, string>(),
 }))
 
-const PERP = 'PERP@t'
-const SPECS: Record<string, InstrumentInput> = {
-  [PERP]: { ref: PERP, kind: 'linear', base: 'P', quote: 'USDT', tickSize: '1', contractSize: '1', qtyStep: '0' },
-}
-const START = T0 + 1000
-
-async function mount() {
-  const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), now: () => T0 + 86_400_000 })
-  await ledger.ready
-  const memory = new Map<string, string>()
-  const storage = {
-    getItem: (key: string) => memory.get(key) ?? null,
-    setItem: (key: string, value: string) => void memory.set(key, value),
-  }
-  const fake = createFakeReplayPort()
-  let ids = 0
-  const gateway = createGateway({
-    ledger,
-    storage,
-    replay: fake.port,
-    specFor: (ref) => SPECS[ref] ?? null,
-    newId: () => `g${++ids}`,
-    clock: utcClock,
-    wallNow: () => Date.now(),
-    riskPollMs: 0,
-  })
-  fake.start(1, START)
-  const opened = gateway.openReplayAccount({ name: '回放A', currency: 'USDT', instrument: PERP, initialCash: '10000' })
-  if (!opened.ok) throw new Error(opened.message)
-  const account = (opened as { id: string }).id
-  const host = {
-    store: createStore({ prefs: { connections: [] } as unknown as Prefs, workspace: { workspaces: [] } }),
-    ledger,
-    execution: gateway,
-    riskAction: gateway.risk.action,
-  } as unknown as PanelHost
-  const ctx = { settings: {}, instance: { config: {} }, dispatch: () => ({ ok: true }) } as unknown as PanelContext
-  const html = () =>
-    renderToStaticMarkup(
-      <PanelHostContext value={host}>
-        <LossLimitsBody ctx={ctx} />
-      </PanelHostContext>,
-    )
-  const set = (limit: Omit<Limit, 'accountId' | 'lossThreshold'> & { lossThreshold?: string | null }) =>
-    gateway.risk.action({
-      type: 'limit.set',
-      limit: { ...limit, accountId: account, lossThreshold: limit.lossThreshold ?? null },
-      confirmed: true,
-    })
-  return { ledger, gateway, fake, account, html, set }
-}
+const mount = () => mountRisk((ctx) => <LossLimitsBody ctx={ctx} />)
 
 describe('亏损限额面板', () => {
   it('规格：目录「表格」组的「风险管理」，已实装，没有设置页', async () => {
@@ -93,9 +33,7 @@ describe('亏损限额面板', () => {
   it('越限的日亏：使用度条 100%（红），状态写「已触发」与动作，当前值标估算，账户标题行写锁', async () => {
     const env = await mount()
     env.set({ kind: 'dailyLoss', value: '50', action: 'reduceOnly' })
-    env.gateway.place({ account: env.account, instrument: PERP, side: 'buy', type: 'market', qty: '10' }, 'ui')
-    env.fake.feed(PERP, [rawPrint(START + 10, 100, 10)])
-    env.fake.feed(PERP, [rawPrint(START + 20, 94, 1)])
+    env.loseTo(94)
     env.gateway.risk.sync(env.account)
     const out = env.html()
     expect(out).toContain('日亏限额')
@@ -109,12 +47,23 @@ describe('亏损限额面板', () => {
     expect(out).toContain('账户被限额锁住')
   })
 
+  it('账户标题行的锁和限额表同一行读同一次评估：锁住之后价又掉了，两处的当前值一样，不用锁住那一刻存下的数', async () => {
+    const env = await mount()
+    env.set({ kind: 'dailyLoss', value: '50', action: 'reduceOnly' })
+    env.loseTo(94)
+    env.gateway.risk.sync(env.account)
+    env.fake.feed(PERP, [rawPrint(START + 30, 90, 1)])
+    const out = env.html()
+    const lock = /只许减仓 · 日亏限额 [^<]*?当前 ([\d,.]+ USDT)/.exec(out)?.[1]
+    expect(lock).toBe('100.00 USDT')
+    expect(out).toContain('>100.00 USDT<')
+    expect(out).not.toContain('当前 60')
+  })
+
   it('接近：使用度 80% 琥珀，状态写「接近」，没有锁', async () => {
     const env = await mount()
     env.set({ kind: 'dailyLoss', value: '50', action: 'lock' })
-    env.gateway.place({ account: env.account, instrument: PERP, side: 'buy', type: 'market', qty: '10' }, 'ui')
-    env.fake.feed(PERP, [rawPrint(START + 10, 100, 10)])
-    env.fake.feed(PERP, [rawPrint(START + 20, 96, 1)])
+    env.loseTo(96)
     const out = env.html()
     expect(out).toContain('kc-ll-bar is-near')
     expect(out).toMatch(/aria-valuenow="80"/)
@@ -136,13 +85,13 @@ describe('亏损限额面板', () => {
     expect(out).toContain('>5 笔<')
   })
 
-  it('不经网关的账户（手工）：写「仅提示 · 不经网关」，不装作能拦', async () => {
+  it('单不是在这里下的账户（手工）：写「仅提示 · 拦不住下单」，不装作能拦', async () => {
     const env = await mount()
     const created = env.ledger.action(
       { type: 'account.create', name: '手工B', source: 'manual', currency: 'USDT' } as never,
       'ui',
     )
     expect(created.ok).toBe(true)
-    expect(env.html()).toContain('仅提示 · 不经网关')
+    expect(env.html()).toContain('仅提示 · 拦不住下单')
   })
 })

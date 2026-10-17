@@ -27,7 +27,7 @@ export function limitText(limit: Limit, account: Pick<Account, 'currency'>): str
 export function currentText(kind: LimitKind, current: string, account: Pick<Account, 'currency'>): string {
   const unit = LIMIT_INFO[kind].unit
   if (unit === 'money') return `${formatMoneyAmount(current, account.currency)} ${account.currency}`
-  if (unit === 'percent') return `${dec(current).decimalPlaces(1).toFixed()}%`
+  if (unit === 'percent') return `${dec(current).decimalPlaces(1).toFormat()}%`
   return `${current} 笔`
 }
 
@@ -124,11 +124,25 @@ export function summarize(rows: readonly LimitRow[]): AccountSummary {
   }
 }
 
-/** 账户的锁的一句话（标题行用）；没锁是 null。 */
-export function lockText(view: AccountRiskView): string | null {
-  if (!view.lock) return null
-  return `${ACTION_NAMES[view.lock.mode]} · ${view.lock.reason}`
+/**
+ * 账户的锁的一句话（标题行用）；没锁是 null。当前值读的是这一次评估（跟限额表里同一行同一个数），不用锁住那一刻存下的字：
+ * 存的字最多晚一个检查周期，两处就会差几分钱。评估里找不到这条限额才退回存下的字。
+ */
+export function lockText(view: AccountRiskView, account: Pick<Account, 'currency'>): string | null {
+  const { lock } = view
+  if (!lock) return null
+  const status = view.evaluation.statuses.find((item) => item.limit.kind === lock.kind)
+  const text =
+    status && status.current !== null
+      ? `${limitName(lock.kind)} ${limitText(status.limit, account)} 已越限，当前 ${currentText(lock.kind, status.current, account)}${isEstimate(lock.kind) ? '（估算）' : ''}`
+      : lock.reason
+  return `${ACTION_NAMES[lock.mode]} · ${text}`
 }
+
+/** 底行的锁：「只许减仓 · 日亏限额越限」，不带数（数在格子里，只有一处）。 */
+export const lockBrief = (lock: NonNullable<AccountRiskView['lock']>): string =>
+  `${LOCK_STATE[lock.mode]} · ${limitName(lock.kind)}越限`
+const LOCK_STATE = { reduceOnly: '只许减仓', lock: '已锁定' } as const
 
 /** 今天的盈亏一行字（还没设限额的账户也看得到：日亏限额拿它比）。 */
 export function todayText(view: AccountRiskView, account: Pick<Account, 'currency'>): string {
@@ -141,6 +155,6 @@ export function todayText(view: AccountRiskView, account: Pick<Account, 'currenc
   return notes.length > 0 ? `${base} · ${notes.join('；')}` : base
 }
 
-export const ENFORCE_TEXT = '仅提示 · 不经网关'
+export const ENFORCE_TEXT = '仅提示 · 拦不住下单'
 export const ENFORCE_TIP =
-  '这个账户的单不经过执行网关（手工、导入的账户只记已经发生的成交），限额只能显示使用度，拦不住下单'
+  '这个账户的单不是在这里下的（手工、导入的账户只记已经发生的成交），限额只能显示使用度，拦不住下单'

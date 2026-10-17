@@ -320,12 +320,17 @@ Object.assign(window, { agent: connectTestAgent(agentController, { name: 'e2e' }
 // 连 Agent 时控制器写了「新的 Agent 连上来」等日志；日志面板的测试要从空日志起步。
 log.clear()
 const openedJournal: string[] = []
+const shownPanels: string[] = []
 const host: PanelHost = {
   store,
   ledger,
   execution,
   ledgerAction: (action, origin = 'ui') => ledger.action(action, origin),
   riskAction: (action) => execution.risk.action(action),
+  showPanel: (kind) => {
+    shownPanels.push(kind)
+    return { ok: true }
+  },
   toggleIndicatorFavorite: () => {},
   setOneTap: (on) => setPrefs({ oneTap: on }),
   // 周期面板的偏好照应用一样改（折叠的节、自定义的周期），只在页面里，不存。
@@ -710,6 +715,8 @@ export type PanelHarness = {
   ledgerQuery(request: LedgerQuery): Promise<unknown[]>
   /** 回放交易结果弹窗里点「在交易日志里打开」的账户（应用里这一步由控制器的 openInJournal 做，测试台只记下）。 */
   openedJournal: string[]
+  /** 面板里点「去某某面板」链接时请求打开的面板种类（应用里由控制器的 showPanel 做，测试台只记下）。 */
+  shownPanels: string[]
   /** Execution Gateway（人的入口）：开回放账户、接受待确认订单、开关交易锁、下单。Agent 走 window.katana.execution。 */
   execution: ExecutionGateway
   /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
@@ -768,6 +775,7 @@ const harness: PanelHarness = {
     return ledger.query(request)
   },
   openedJournal,
+  shownPanels,
   execution,
   corruptRiskStorage: (text) => void memoryStorage.set('katana.console.risk.v1', text),
   /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */

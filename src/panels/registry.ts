@@ -18,6 +18,7 @@ import { orderTicketSpec } from './order-ticket/spec'
 import { ordersSpec } from './orders/spec'
 import { positionsSpec } from './positions/spec'
 import { replayTradingSpec } from './replay-trading/spec'
+import { riskBoardSpec } from './risk-board/spec'
 import { tapeSpec } from './tape/spec'
 import { tradesSpec } from './trades/spec'
 import { tradesLiquidationsSpec } from './trades-liquidations/spec'
@@ -52,6 +53,7 @@ const BUILT: readonly PanelSpec[] = [
   orderTicketSpec,
   replayTradingSpec,
   lossLimitsSpec,
+  riskBoardSpec,
 ]
 const BY_KIND = new Map(BUILT.map((spec) => [spec.kind, spec]))
 
