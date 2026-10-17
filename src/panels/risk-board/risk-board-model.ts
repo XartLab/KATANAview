@@ -24,7 +24,7 @@ export type RiskCell = {
   level: Level
   estimate: boolean
   actionText: string
-  /** 这个账户的单经不经网关：不经的只显示。 */
+  /** 这个账户的单是不是在软件里下的：不是的只显示、拦不住。 */
   enforced: boolean
   /** 这条限额现在把账户锁住了。 */
   locking: boolean
