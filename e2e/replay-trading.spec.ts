@@ -180,6 +180,45 @@ test.describe('回放交易面板与下单面板', () => {
     expect(await head.innerText()).not.toMatch(/初始资金|横轴/)
     const rowHeight = await head.evaluate((el) => el.getBoundingClientRect().height)
     expect(rowHeight).toBeLessThan(24)
+    // 标签是 ink-300（辅助层，readability.md §2：对 bg-300 约 5:1），不是装饰色 ink-400；对格子底色的对比度 ≥ 4.5:1
+    const contrasts = await cells.evaluateAll((els) => {
+      const channels = (color: string) =>
+        color
+          .match(/[\d.]+/g)!
+          .slice(0, 3)
+          .map(Number)
+      const luminance = (color: string) => {
+        const [r, g, b] = channels(color).map((v) => {
+          const c = v / 255
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const ratio = (a: string, b: string) => {
+        const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+        return (hi + 0.05) / (lo + 0.05)
+      }
+      const root = getComputedStyle(document.documentElement)
+      return els.map((el) => {
+        const tag = getComputedStyle(el.querySelector('.t')!).color
+        const note = getComputedStyle(el.querySelector('.n')!).color
+        const bg = getComputedStyle(el).backgroundColor
+        return {
+          tag,
+          note,
+          bg,
+          tagRatio: ratio(tag, bg),
+          noteRatio: ratio(note, bg),
+          ink300: root.getPropertyValue('--ink-300').trim(),
+        }
+      })
+    })
+    for (const item of contrasts) {
+      expect(item.tag).toBe(item.note) // 同是 ink-300
+      expect(item.tagRatio).toBeGreaterThanOrEqual(4.5)
+      expect(item.noteRatio).toBeGreaterThanOrEqual(4.5)
+    }
+    console.log('KPI 标签对比度', contrasts[0].tag, 'on', contrasts[0].bg, contrasts[0].tagRatio.toFixed(2))
     // 六格同一行：顶边相同，数字一行写完（不折行、不被挤断）
     const boxes = await cells.evaluateAll((els) =>
       els.map((el) => {
