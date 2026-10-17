@@ -1,0 +1,208 @@
+{
+  "_source": "captured 2026-10-17 from the real Binance USD-M futures public REST API (fapi.binance.com) in the user's browser; exchangeInfo symbols filtered to BTCUSDT (full list 927), assets trimmed",
+  "fut_exchangeInfo_BTCUSDT": {
+    "timezone": "UTC",
+    "serverTime": 1792137674761,
+    "futuresType": "U_MARGINED",
+    "rateLimits": [
+      { "rateLimitType": "REQUEST_WEIGHT", "interval": "MINUTE", "intervalNum": 1, "limit": 2400 },
+      { "rateLimitType": "ORDERS", "interval": "MINUTE", "intervalNum": 1, "limit": 1200 },
+      { "rateLimitType": "ORDERS", "interval": "SECOND", "intervalNum": 10, "limit": 300 }
+    ],
+    "exchangeFilters": [],
+    "assets": [
+      { "asset": "USDT", "marginAvailable": true, "autoAssetExchange": "-10000" },
+      { "asset": "BTC", "marginAvailable": true, "autoAssetExchange": "-0.10000000" }
+    ],
+    "symbols": [
+      {
+        "symbol": "BTCUSDT",
+        "pair": "BTCUSDT",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1567965300000,
+        "status": "TRADING",
+        "maintMarginPercent": "2.5000",
+        "requiredMarginPercent": "5.0000",
+        "baseAsset": "BTC",
+        "quoteAsset": "USDT",
+        "marginAsset": "USDT",
+        "pricePrecision": 2,
+        "quantityPrecision": 3,
+        "baseAssetPrecision": 8,
+        "quotePrecision": 8,
+        "underlyingType": "COIN",
+        "underlyingSubType": ["PoW", "Crypto"],
+        "triggerProtect": "0.0500",
+        "liquidationFee": "0.012500",
+        "marketTakeBound": "0.05",
+        "maxMoveOrderLimit": 10000,
+        "filters": [
+          { "minPrice": "556.80", "tickSize": "0.10", "maxPrice": "4529764", "filterType": "PRICE_FILTER" },
+          { "minQty": "0.001", "maxQty": "1000", "stepSize": "0.001", "filterType": "LOT_SIZE" },
+          { "stepSize": "0.001", "minQty": "0.001", "maxQty": "120", "filterType": "MARKET_LOT_SIZE" },
+          { "filterType": "MAX_NUM_ORDERS", "limit": 200 },
+          { "notional": "50", "filterType": "MIN_NOTIONAL" },
+          {
+            "multiplierUp": "1.0500",
+            "multiplierDown": "0.9500",
+            "filterType": "PERCENT_PRICE",
+            "multiplierDecimal": "4"
+          },
+          { "filterType": "POSITION_RISK_CONTROL", "positionControlSide": "NONE" }
+        ],
+        "orderTypes": [
+          "LIMIT",
+          "MARKET",
+          "STOP",
+          "STOP_MARKET",
+          "TAKE_PROFIT",
+          "TAKE_PROFIT_MARKET",
+          "TRAILING_STOP_MARKET"
+        ],
+        "timeInForce": ["GTC", "IOC", "FOK", "GTX", "GTD"],
+        "permissionSets": ["GRID", "COPY", "DCA", "PSB"]
+      }
+    ]
+  },
+  "fut_klines_1m_limit3": [
+    [
+      1792233840000,
+      "81619.50",
+      "81619.50",
+      "81610.00",
+      "81610.10",
+      "7.072",
+      1792233899999,
+      "577190.72390",
+      307,
+      "1.294",
+      "105605.82630",
+      "0"
+    ],
+    [
+      1792233900000,
+      "81610.10",
+      "81617.20",
+      "81610.00",
+      "81617.20",
+      "4.148",
+      1792233959999,
+      "338526.93700",
+      254,
+      "3.225",
+      "263198.65540",
+      "0"
+    ],
+    [
+      1792233960000,
+      "81617.10",
+      "81617.20",
+      "81617.10",
+      "81617.10",
+      "4.353",
+      1792234019999,
+      "355279.27120",
+      493,
+      "0.349",
+      "28484.40280",
+      "0"
+    ]
+  ],
+  "fut_aggTrades_limit3": [
+    {
+      "a": 3488431603,
+      "p": "81617.20",
+      "q": "0.001",
+      "nq": "0.001",
+      "f": 8181406659,
+      "l": 8181406659,
+      "T": 1792234007273,
+      "m": false
+    },
+    {
+      "a": 3488431604,
+      "p": "81617.10",
+      "q": "0.010",
+      "nq": "0.010",
+      "f": 8181406660,
+      "l": 8181406664,
+      "T": 1792234007378,
+      "m": true
+    },
+    {
+      "a": 3488431605,
+      "p": "81617.10",
+      "q": "0.010",
+      "nq": "0.010",
+      "f": 8181406665,
+      "l": 8181406669,
+      "T": 1792234007583,
+      "m": true
+    }
+  ],
+  "fut_depth_limit5": {
+    "lastUpdateId": 11844385467899,
+    "E": 1792234007970,
+    "T": 1792234007965,
+    "bids": [
+      ["81617.10", "6.298"],
+      ["81617.00", "0.891"],
+      ["81616.80", "0.010"],
+      ["81616.70", "0.075"],
+      ["81616.60", "0.001"]
+    ],
+    "asks": [
+      ["81617.20", "7.176"],
+      ["81617.30", "0.465"],
+      ["81617.60", "0.001"],
+      ["81617.70", "0.002"],
+      ["81617.80", "0.310"]
+    ]
+  },
+  "fut_premiumIndex": {
+    "symbol": "BTCUSDT",
+    "markPrice": "81617.10000000",
+    "indexPrice": "81650.15913043",
+    "estimatedSettlePrice": "81636.28471401",
+    "lastFundingRate": "0.00003323",
+    "interestRate": "0.00010000",
+    "nextFundingTime": 1792252800000,
+    "time": 1792234008000
+  },
+  "fut_openInterest": { "symbol": "BTCUSDT", "openInterest": "94237.223", "time": 1792234004212 },
+  "fut_fundingRate_limit2": [
+    {
+      "symbol": "BTCUSDT",
+      "fundingTime": 1792195200000,
+      "fundingRate": "0.00010000",
+      "markPrice": "81578.20000000",
+      "rateType": "Regular"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "fundingTime": 1792224000000,
+      "fundingRate": "0.00003710",
+      "markPrice": "81697.49123913",
+      "rateType": "Regular"
+    }
+  ],
+  "fut_ticker24hr": {
+    "closeTime": 1792234001960,
+    "count": 2794382,
+    "firstId": 8178603094,
+    "highPrice": "82900.50",
+    "lastId": 8181406528,
+    "lastPrice": "81617.10",
+    "lastQty": "0.002",
+    "lowPrice": "80780.00",
+    "openPrice": "82158.20",
+    "openTime": 1792147560000,
+    "priceChange": "-541.10",
+    "priceChangePercent": "-0.659",
+    "quoteVolume": "9587942651.27",
+    "symbol": "BTCUSDT",
+    "volume": "117359.893",
+    "weightedAvgPrice": "81696.93"
+  }
+}
