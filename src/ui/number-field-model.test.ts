@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
   SCRUB_COARSE_STEPS,
-  SCRUB_FINE_PX_PER_STEP,
+  SCRUB_SLOW_PX_PER_STEP,
   SCRUB_PX_PER_STEP,
   nudged,
   scrubMode,
@@ -19,12 +19,18 @@ describe('拖动改值', () => {
     expect(scrubbed(50, -SCRUB_PX_PER_STEP * 3, 'normal', range)).toBe(47)
     expect(scrubbed(50, SCRUB_PX_PER_STEP - 1, 'normal', range)).toBe(50)
   })
-  it('Shift 精细：同样的距离只走四分之一', () => {
-    expect(scrubbed(50, SCRUB_FINE_PX_PER_STEP * 2, 'fine', range)).toBe(52)
+  it('Shift 粗调：一格十档', () => {
+    expect(scrubbed(50, SCRUB_PX_PER_STEP * 2, 'coarse', range)).toBe(50 + 2 * SCRUB_COARSE_STEPS)
+    expect(scrubbed(50, SCRUB_PX_PER_STEP - 1, 'coarse', range)).toBe(50)
+  })
+  it('Alt 精调（整数步长）：仍按整数走，速度慢十倍，不会调出存不进去的小数', () => {
+    expect(scrubbed(50, SCRUB_SLOW_PX_PER_STEP * 2, 'fine', range)).toBe(52)
     expect(scrubbed(50, SCRUB_PX_PER_STEP * 2, 'fine', range)).toBe(50)
   })
-  it('Alt 粗调：一格十档', () => {
-    expect(scrubbed(50, SCRUB_PX_PER_STEP * 2, 'coarse', range)).toBe(50 + 2 * SCRUB_COARSE_STEPS)
+  it('Alt 精调（小数步长）：一格是步长的十分之一，没有浮点尾巴', () => {
+    const decimal = { min: 0, max: 1, step: 0.1 }
+    expect(scrubbed(0.5, SCRUB_PX_PER_STEP * 3, 'fine', decimal)).toBe(0.53)
+    expect(scrubbed(0.5, -SCRUB_PX_PER_STEP, 'fine', decimal)).toBe(0.49)
   })
   it('越界夹到范围边上，不越过', () => {
     expect(scrubbed(98, 400, 'normal', range)).toBe(100)
@@ -34,21 +40,27 @@ describe('拖动改值', () => {
     expect(scrubbed(0.1, SCRUB_PX_PER_STEP * 2, 'normal', { min: 0, max: 1, step: 0.1 })).toBe(0.3)
     expect(snapTo(0.30000000000000004, { step: 0.1 })).toBe(0.3)
   })
-  it('修饰键：Shift 优先于 Alt', () => {
+  it('修饰键：Shift 粗调、Alt 精调，同时按了 Alt 优先', () => {
     expect(scrubMode({ shift: true, alt: true })).toBe('fine')
-    expect(scrubMode({ shift: false, alt: true })).toBe('coarse')
+    expect(scrubMode({ shift: true, alt: false })).toBe('coarse')
+    expect(scrubMode({ shift: false, alt: true })).toBe('fine')
     expect(scrubMode(none)).toBe('normal')
   })
 })
 
 describe('方向键', () => {
-  it('上下一档；Alt 与 PageUp / PageDown 十档；到头不越界', () => {
+  it('上下一档；Shift 与 PageUp / PageDown 十档；到头不越界', () => {
     expect(nudged(10, 1, none, range)).toBe(11)
     expect(nudged(10, -1, none, range)).toBe(9)
-    expect(nudged(10, 1, { shift: false, alt: true }, range)).toBe(20)
+    expect(nudged(10, 1, { shift: true, alt: false }, range)).toBe(20)
+    expect(nudged(10, -1, { shift: true, alt: false }, range)).toBe(0)
     expect(nudged(10, 1, none, range, true)).toBe(20)
     expect(nudged(95, 1, none, range, true)).toBe(100)
     expect(nudged(0, -1, none, range)).toBe(0)
+  })
+  it('Alt 精调：小数步长是十分之一，整数步长仍是一档', () => {
+    expect(nudged(0.5, 1, { shift: false, alt: true }, { min: 0, max: 1, step: 0.1 })).toBe(0.51)
+    expect(nudged(10, 1, { shift: false, alt: true }, range)).toBe(11)
   })
 })
 

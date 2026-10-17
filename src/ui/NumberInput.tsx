@@ -5,7 +5,8 @@ import { SCRUB_THRESHOLD_PX, nudged, scrubMode, scrubbed, typed, type ScrubMode 
 
 /**
  * 数字框：一个框，值 + 可选的单位后缀，没有滑块、没有 −/+ 按钮。三种改法：
- * 直接打字（越界夹进范围）、上下方向键（按步长，Alt 或 PageUp/PageDown 十档）、按住左右拖（Shift 精细、Alt 粗调，规则见 number-field-model）。
+ * 直接打字（越界夹进范围）、上下方向键（按步长，Shift 或 PageUp/PageDown 十档，Alt 精调）、按住左右拖（Shift 粗调、Alt 精调，规则见 number-field-model）。
+ * 角色是 spinbutton（WAI-ARIA 数字微调框模式）：带当前值、范围，有单位时带「值 + 单位」的文字。
  * 只在值合法时回调，空串不回调；回调的值一定在 min / max 之内。
  */
 export function NumberInput({
@@ -123,8 +124,13 @@ export function NumberInput({
     >
       <input
         ref={input}
+        role="spinbutton"
         inputMode="decimal"
         aria-label={label}
+        aria-valuenow={value}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuetext={unit ? `${value} ${unit}` : undefined}
         value={draft ?? String(value)}
         onChange={(event) => {
           setDraft(event.target.value)
