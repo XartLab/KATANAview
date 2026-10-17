@@ -163,6 +163,8 @@ CI 跑同样的几项。少过一项都不算完成。
   effect 里要读最新值用 `useEffectEvent`，不在渲染里写 ref、不在渲染里取时间。
 - 注释写代码表达不了的约束与出处（例：「照 OpenMarket 的 …，2026-10-06 读自其源码」），不写「下一行做什么」。
 - 用成熟的轮子降低复杂度；加依赖前先查现有依赖的文档和类型定义，确认做不到再加。
+- 依赖版本：开发依赖、应用依赖写死确切版本，且发布满两周才用。例外：发布到 npm 的包（chart、market）的**运行时依赖**写 `^` 区间，
+  确切版本由 `pnpm-lock.yaml` 锁，满两周的规则照旧；原因与做法见 [包规范](docs/contributing/packages.md#依赖声明)。
 - 内部文档、注释、提交说明用中文；对外的 README、CONTRIBUTING、SECURITY、CHANGELOG、GitHub 模板用英文。
 
 ---

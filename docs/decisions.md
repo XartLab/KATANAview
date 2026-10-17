@@ -917,3 +917,13 @@
 - 写法照 TradingView 的持仓表（2026-10-17 实测，价格带千分位 `81,703.0`），格式函数放 `src/ledger/format.ts`，各面板不各写一份：价格按品种精度；均价最多多两位、去掉多余的 0；数量按数量步长；金额按计价币种（ISO 4217，稳定币 2 位）；手续费不取整。
 - 用户在 #336 评论里定的：价格千分位、数量按步长（与 #343 的再平衡台一致）、回放账户的现价与浮盈只用回放时刻的价、「估算」标改中性灰。
 - Claude 定的：回放账户的价由 Gateway 的 `ownQuote` 给（只有回放账户有，没价就是没价，不退回实时价）；分组里账户价不同时分组行的现价留空；品种目录没连上时价格精度退到台账的最小价位；平仓确认框与回放结果弹窗只有台账规格，用最小价位；复制与导出 CSV 写的是屏幕上的文字，所以带千分位。
+
+## 2026-10-17 · 开源：包规范与发布范围（#373 第 1 项，PR #374）
+
+- 用户定：整仓 AGPL-3.0-only；先发开发者预览版；把包整理成业内规范后开源。规范见 [packages.md](contributing/packages.md)，架构上的决定见 [0023](architecture/adr/0023-packages-publish-and-sync-rules.md)。
+- 用户 2026-10-17 定：每个源码文件一行 `SPDX-License-Identifier: AGPL-3.0-only`；批量加头的提交单独一个并写进 `.git-blame-ignore-revs`；检查脚本进 `pnpm test`，新文件没头就失败。
+- 用户 2026-10-17 定：npm 作用域用 `@katanaview`，组织由用户自己在 npmjs.com 建；可信发布在 npm 网页上绑定仓库与工作流也由用户做。
+- 用户 2026-10-17 定：保留 KatanaViewChart 作为图表包的对外主页；chart 的 `repository` / `homepage` / `bugs` 指向它，开发仍在 Console，单向同步过去。
+- 主会话定、用户同意：发布包的运行时依赖写 `^` 区间（AGENTS.md 写明这处例外）；`three` 改可选对等依赖；provenance 放第 4 项配。
+- Claude 定：chart、market 发布，service、desktop、根应用保持 private；构建用 `vp pack`，只出 ESM；仓库里 `exports` 指向 `src`、发布时由 `publishConfig.exports` 换成 `dist`；
+  用 `publint --strict` 与 `attw --profile esm-only` 检查 `pnpm pack` 出来的 tarball；版本与发布用 Changesets 加 npm 可信发布。
