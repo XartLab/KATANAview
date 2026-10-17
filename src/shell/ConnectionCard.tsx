@@ -1,5 +1,5 @@
 import { venueById } from '@katanaview/market'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, FlaskConical } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { SourceCardView } from '../connections/connection-view'
 import { Button } from '../ui/Button'
@@ -16,7 +16,11 @@ export function ConnectionCard({ view, onToggle }: { view: SourceCardView; onTog
   return (
     <li className={`kc-conn-card${view.on ? ' is-on' : ''}`} aria-label={view.name}>
       <div className="kc-conn-card-main">
-        {venue ? (
+        {venue?.id === 'sim' ? (
+          <span className="kc-venue-mark kc-conn-mark" aria-hidden="true">
+            <FlaskConical />
+          </span>
+        ) : venue ? (
           <VenueLogo venue={venue} size={32} />
         ) : (
           <span className="kc-venue-mark kc-conn-mark" aria-hidden="true">

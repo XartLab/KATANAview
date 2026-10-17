@@ -78,6 +78,9 @@ test('服务给的数据源是卡片：状态一行、连接 / 断开、详情�
   await page.goto('/agents.html?connections&page=sources&service')
   const card = dialog(page).getByRole('listitem', { name: '模拟行情' })
   await expect(card).toBeVisible()
+  // 模拟行情的头像是一个图标（跟 Agent 行的图标同一套），不是一个「模」字。
+  await expect(card.locator('.kc-conn-mark svg.lucide-flask-conical')).toBeVisible()
+  await expect(card.locator('.kc-conn-mark')).toHaveText('')
   await expect(card.locator('.kc-conn-status')).toHaveText('未连接')
   // 标题的计数：一个都没连是 0，跟写着「已连接」的卡一样多（回归：原来写 0，下面却亮着一片已连接）。
   const meta = dialog(page).locator('.k-dlg-meta')

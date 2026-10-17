@@ -85,6 +85,10 @@
   width: 32px;
   height: 32px;
 }
+.kc-conn-mark svg {
+  width: 18px;
+  height: 18px;
+}
 .kc-conn-card-name {
   display: flex;
   flex-direction: column;
