@@ -14,8 +14,9 @@ Nothing has been released yet. This entry describes what the application does to
 ### Added
 
 - **Choose the time zone every time is shown in.** Menu › Time zone sets one display zone for the whole app:
-  your local time (the default), UTC, or any IANA zone such as Asia/Shanghai or America/New_York, with search by
-  zone name, Chinese zone name or UTC offset. The chart time axis and crosshair, data window, replay readout, logs, the ledger and
+  your local time (the default), UTC, or any IANA zone such as Asia/Shanghai or America/New_York, listed as "(UTC+8) Shanghai"
+  (offset plus city) with a Common group on top and the rest ordered by offset, searchable by city (including the Chinese
+  name, such as 纽约), zone name, Chinese zone name or UTC offset. The chart time axis and crosshair, data window, replay readout, logs, the ledger and
   journal tables and the file names of exports all follow it, and a change applies immediately. Each chart can
   override it under Settings › Time axis › Time zone: follow the global zone (the default), the symbol's exchange
   zone, UTC or local. Every place where you type a time (replay start, Go to date, custom ranges, All Prices, adding
@@ -113,7 +114,7 @@ Nothing has been released yet. This entry describes what the application does to
   yesterday's close" switch is now called "Last day change values", as in TradingView.
 - **Time axis context menu.** Right-clicking the time axis now opens its own menu, as in TradingView: Reset time scale
   (Ctrl+Alt+Q, or ⌘⌥Q on a Mac; it resets the bar spacing and the right margin and leaves the price axis alone, like
-  a double-click on the time axis), Time zone with Follow global, Exchange, UTC and Local (the current one is ticked; other cities are chosen
+  a double-click on the time axis), Time zone with Follow global, Exchange, UTC and Local (the current one is ticked, and Follow global and Exchange show in grey which zone they currently mean; other cities are chosen
   in Menu › Time zone), Session breaks as a tick item that shows or hides the day-boundary lines, and More settings… which opens the
   settings dialog on the Time axis page. Right-clicking inside the chart or on the price axis opens the same menus as before.
 - **Date format list matches TradingView.** Chart settings › Time scale › Date format now offers 18 formats in
