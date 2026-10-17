@@ -137,7 +137,7 @@ describe('连上：换票据、建连接、等 hello', () => {
     failing.service.link.open('replay.end', { session: 1 }, noopHandlers(failLog))
     await flush()
     await Promise.resolve()
-    expect(failLog).toEqual(['disconnected:本机服务不认这个 token（服务重启过）'])
+    expect(failLog).toEqual(['disconnected:本机服务重启过，界面手里的凭据已失效'])
   })
 
   it('没有地址时请求马上以「未连接本机服务」结束，不排队', async () => {
@@ -193,7 +193,7 @@ describe('连不上、被拒、版本不符', () => {
 
   it('换票据被 401 / 403 拒了：不重试（重试也一样），状态 rejected，等新的地址', async () => {
     for (const [status, text] of [
-      [401, 'token'],
+      [401, '凭据'],
       [403, '拒绝'],
     ] as const) {
       const t = setup({ replies: [async () => new Response('{}', { status })] })
@@ -220,17 +220,17 @@ describe('连不上、被拒、版本不符', () => {
     expect(t.service.link.state()).toBe('down')
     const state = t.service.state()
     expect(state).toMatchObject({ status: 'incompatible' })
-    expect((state as { message: string }).message).toContain(`协议版本是 ${PROTOCOL_VERSION + 1}`)
-    expect((state as { message: string }).message).toContain(`界面要的是 ${PROTOCOL_VERSION}`)
+    expect((state as { message: string }).message).toContain(`服务 ${PROTOCOL_VERSION + 1}`)
+    expect((state as { message: string }).message).toContain(`界面 ${PROTOCOL_VERSION}`)
     await vi.advanceTimersByTimeAsync(60_000)
     expect(t.fetchImpl).toHaveBeenCalledTimes(1)
     // 请求带着这句原因结束，面板能写出来。
     const log: string[] = []
     t.service.link.open('replay.end', { session: 1 }, noopHandlers(log))
     await Promise.resolve()
-    expect(log[0]).toContain('协议版本是')
-    // 连接窗里的说法。
-    expect(describeServiceLink(state)).toMatchObject({ led: 'danger', label: '行情通道协议版本不符' })
+    expect(log[0]).toContain('版本对不上')
+    // 本机服务状态弹出层里的说法。
+    expect(describeServiceLink(state)).toMatchObject({ led: 'danger', label: '行情通道版本不符' })
   })
 
   it('握手后一直不打招呼：关掉重连', async () => {

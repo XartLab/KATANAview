@@ -17,7 +17,7 @@ export function simSourceInfo(): SourceInfo {
     venue: 'sim',
     name: '模拟行情',
     scope: '开发与测试',
-    note: '确定性的模拟市场，不是真实行情；正式构建里没有',
+    note: '确定性的模拟市场，不是真实行情',
     firstTime: SIM_EPOCH,
     state: 'ready',
     capabilities,
