@@ -152,6 +152,18 @@ describe('成交箭头', () => {
     expect(yOf(above.calls, '卖文字') + 6.5).toBeLessThanOrEqual(upper.top)
   })
 
+  it('给了 qty 的标记，价写成价格轴上同一个数的写法：同一个数在轴上与标记里一模一样（不带千分位也不多位数）', () => {
+    const markers = fillMarkersPrimitive()
+    markers.set([{ id: 'q', time: 60_000, price: 100.5, side: 'buy', text: '', qty: '1.5' }])
+    const { ctx, calls } = recorder()
+    const view = frame(markers.primitive)
+    drawMain(ctx, view)
+    // 价格轴对同一个数的写法（轴上的标签就是 price.format(价, 精度)）
+    const onAxis = view.price.format(100.5, view.precision)
+    expect(texts(calls)).toContain(`1.5 @ ${onAxis}`)
+    expect(onAxis).not.toContain(',')
+  })
+
   it('整份替换：空数组摘掉全部；内容没变不重画', () => {
     const markers = fillMarkersPrimitive()
     let updates = 0

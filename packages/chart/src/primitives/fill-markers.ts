@@ -63,7 +63,8 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
         ctx.lineTo(x + ARROW.half * dpr, base)
         ctx.closePath()
         ctx.fill()
-        const text = marker.text
+        // 给了 qty 的，价写成价格轴上同一个数的写法（图上不出现两种写法）
+        const text = marker.qty === undefined ? marker.text : `${marker.qty} @ ${scope.format(marker.price)}`
         if (!text) continue
         const half = (ARROW.line / 2) * dpr
         let textY = base + (buy ? 1 : -1) * (ARROW.line / 2 + level * ARROW.line) * dpr
@@ -111,7 +112,8 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
             item.time === old.time &&
             item.price === old.price &&
             item.side === old.side &&
-            item.text === old.text
+            item.text === old.text &&
+            item.qty === old.qty
           )
         })
       )

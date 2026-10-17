@@ -1,7 +1,7 @@
 import { EXIT_LEG_TEXT, exitLegOf, type ExitLegName } from '../../ledger/legs'
 import { dec, D, type Dec } from '../../ledger/num'
 import type { Order, Side, Trade } from '../../ledger/types'
-import { formatPrice, formatQty, type Places } from '../../ledger/format'
+import { formatQty } from '../../ledger/format'
 import { typeName } from '../order-ticket/order-ticket-model'
 import type { PnlText } from './position-pnl'
 
@@ -201,11 +201,7 @@ export function dragOutLeg(heldQty: string, entry: number, price: number): ExitL
  * 画在第一笔成交的那根柱上，数量是几笔之和，价是按量加权的均价（小数位不超过几笔成交价里最长的那个，不凭空多出精度）。
  * 没有委托号的成交各自一个箭头。
  */
-export function planFillMarkers(
-  trades: readonly Trade[],
-  instrument: string,
-  places: Places = { price: null, qty: null },
-) {
+export function planFillMarkers(trades: readonly Trade[], instrument: string, qtyPlaces: number | null = null) {
   type Group = { id: string; time: number; side: Side; qty: Dec; cost: Dec; places: number }
   const groups = new Map<string, Group>()
   for (const trade of trades) {
@@ -231,7 +227,9 @@ export function planFillMarkers(
         time: group.time,
         price: average.toNumber(),
         side: group.side,
-        text: `${formatQty(group.qty.toFixed(), places.qty)} @ ${formatPrice(average.toFixed(), places.price)}`,
+        // 只给数量：价由图按价格轴的写法写在后面（图上不出现两种写法）
+        text: '',
+        qty: formatQty(group.qty.toFixed(), qtyPlaces),
       },
     ]
   })
