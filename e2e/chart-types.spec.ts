@@ -85,7 +85,7 @@ test('chart-key-chart-types', async ({ page }) => {
 })
 
 test('chart-key-footprint', async ({ page }) => {
-  // Alt+V / T / B 切到 Footprint 并改内容，Alt+D 改显示方式为 Delta Profile；画线工具不会待画。
+  // Alt+V / T / B 切到 Footprint 并改内容，Alt+D 改显示方式为 Delta 分布；画线工具不会待画。
   await openChart(page)
   await focusChart(page)
   await page.keyboard.press('Alt+V')
@@ -249,13 +249,13 @@ test('chart-footprint-submenu', async ({ page }) => {
   // 子菜单的名字取自触发它的那一行（连快捷键）。
   const sub = page.getByRole('menu', { name: /^成交量轨迹 Shift\+K/ })
   await expect(sub.getByRole('menuitemcheckbox')).toHaveText([
-    /Volume\s*Alt\s*V/,
-    /Trades\s*Alt\s*T/,
+    /成交量\s*Alt\s*V/,
+    /成交笔数\s*Alt\s*T/,
     /Bid × Ask\s*Alt\s*B/,
-    /Delta Profile\s*Alt\s*D/,
-    /Volume and Delta/,
+    /Delta 分布\s*Alt\s*D/,
+    /成交量与 Delta/,
   ])
   await expect(sub.getByRole('menuitem', { name: '成交量轨迹设置…' })).toBeVisible()
-  await sub.getByRole('menuitemcheckbox', { name: /Volume and Delta/ }).click()
+  await sub.getByRole('menuitemcheckbox', { name: /成交量与 Delta/ }).click()
   await expect.poll(() => engine(page)).toMatchObject({ seriesType: 'footprint', content: 'volumeDelta' })
 })

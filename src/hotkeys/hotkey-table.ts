@@ -115,12 +115,12 @@ export const HOTKEYS = [
   { id: 'chart.type.hidden', name: '图型：隐藏', category: 'chart', scope: 'chart', keys: ['Shift+H'] },
   { id: 'chart.type.area', name: '图型：面积', category: 'chart', scope: 'chart', keys: ['Shift+M'] },
   // 图表：Footprint 内容与显示方式
-  { id: 'chart.footprint.volume', name: '足迹内容：Volume', category: 'chart', scope: 'chart', keys: ['Alt+V'] },
-  { id: 'chart.footprint.trades', name: '足迹内容：Trades', category: 'chart', scope: 'chart', keys: ['Alt+T'] },
+  { id: 'chart.footprint.volume', name: '足迹内容：成交量', category: 'chart', scope: 'chart', keys: ['Alt+V'] },
+  { id: 'chart.footprint.trades', name: '足迹内容：成交笔数', category: 'chart', scope: 'chart', keys: ['Alt+T'] },
   { id: 'chart.footprint.bidAsk', name: '足迹内容：Bid × Ask', category: 'chart', scope: 'chart', keys: ['Alt+B'] },
   {
     id: 'chart.footprint.deltaProfile',
-    name: '足迹显示：Delta Profile',
+    name: '足迹显示：Delta 分布',
     category: 'chart',
     scope: 'chart',
     keys: ['Alt+D'],

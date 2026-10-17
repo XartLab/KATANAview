@@ -103,7 +103,7 @@ describe('图型下拉', () => {
     ])
   })
 
-  it('成交量轨迹（Footprint）一行带子菜单：Volume · Trades · Bid × Ask · Delta Profile · Volume and Delta · 分隔线 · 成交量轨迹设置…', () => {
+  it('成交量轨迹（Footprint）一行带子菜单：成交量 · 成交笔数 · Bid × Ask · Delta 分布 · 成交量与 Delta · 分隔线 · 成交量轨迹设置…', () => {
     const { ctx, actions, dialogs } = fakeCtx({ chartType: 'footprint' })
     const footprint = rows(menuOf('chartType', ctx).entries).find((entry) => entry.label === '成交量轨迹')!
     expect(footprint.type).toBe('submenu')
@@ -115,23 +115,23 @@ describe('图型下拉', () => {
         entry.type === 'separator' ? '——' : `${entry.label}${'keys' in entry && entry.keys ? ` ${entry.keys}` : ''}`,
       ),
     ).toEqual([
-      'Volume Alt+V',
-      'Trades Alt+T',
+      '成交量 Alt+V',
+      '成交笔数 Alt+T',
       'Bid × Ask Alt+B',
-      'Delta Profile Alt+D',
-      'Volume and Delta',
+      'Delta 分布 Alt+D',
+      '成交量与 Delta',
       '——',
       '成交量轨迹设置…',
     ])
     expect(sub.length - 2).toBe(FOOTPRINT_PRESETS.length)
-    // 当前内容是 Bid × Ask（默认），显示方式是 Full Row：只有 Bid × Ask 打勾。
+    // 当前内容是 Bid × Ask（默认），显示方式是整行：只有 Bid × Ask 打勾。
     expect(
       rows(sub)
         .filter((entry) => entry.checked)
         .map((entry) => entry.label),
     ).toEqual(['Bid × Ask'])
     // 点子项：切到 Footprint 并改内容；点「Footprint 设置…」打开 Footprint 设置页。
-    const volumeDelta = rows(sub).find((entry) => entry.label === 'Volume and Delta') as Item
+    const volumeDelta = rows(sub).find((entry) => entry.label === '成交量与 Delta') as Item
     volumeDelta.onSelect()
     expect(actions).toEqual([
       { type: 'set', key: 'chartType', value: 'footprint' },
