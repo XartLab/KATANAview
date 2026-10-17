@@ -34,3 +34,80 @@
   backdrop-filter: var(--glass-blur);
   box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
+:root[data-theme='graphite'] .kc-panel-header {
+  border-bottom-color: var(--glass-edge);
+}
+
+/* ── 同心圆角（四档，值在 tokens.json：面板 16 · 浮层 14 · 控件 10 · 内层 8；内层 = 外层 − 内边距）。
+   ui.css / shell.css 里已经用 token 的（按钮、图标钮、数字框、下拉触发、分段、菜单、告警弹出、面板外框、下拉选项）不用重写，
+   这里只管 Console 里写死了别的数的那些。 ── */
+/* 面板 16：对话框、搜索窗（面板外框用 token，在 shell.css）。内容（画布、表格）被外框裁成圆角，不在内容上另画。 */
+:root[data-theme='graphite'] .kc-panel {
+  overflow: hidden;
+}
+:root[data-theme='graphite'] :is(.k-dlg, .kc-ss) {
+  border-radius: var(--radius-panel);
+}
+/* 角括号是方角的签名，圆角的外框上改成一圈橙色细线表示焦点。 */
+:root[data-theme='graphite'] .kc-pane-brackets {
+  display: none;
+}
+:root[data-theme='graphite'] .kc-panel.is-focused {
+  border-color: color-mix(in srgb, var(--signal-orange) 55%, transparent);
+}
+/* 面板之间的缝：圆角面板各自浮在地面上，缝里不再画竖线，悬停才出现把手。 */
+:root[data-theme='graphite'] .kc-splitter::before {
+  background: transparent;
+}
+:root[data-theme='graphite'] .kc-splitter-grip {
+  background: transparent;
+  border-radius: 1px;
+}
+:root[data-theme='graphite'] .kc-splitter:hover .kc-splitter-grip,
+:root[data-theme='graphite'] .kc-splitter:focus-visible .kc-splitter-grip {
+  background: var(--line-200);
+}
+/* 浮层 14：下拉列表（菜单与告警弹出用 token）；提示条小，取内层。 */
+:root[data-theme='graphite'] .k-sel-pop {
+  border-radius: var(--radius-overlay);
+}
+:root[data-theme='graphite'] .k-tip {
+  border-radius: var(--radius-inner);
+}
+/* 控件 10 */
+:root[data-theme='graphite']
+  :is(.k-in, .kc-menu-trigger, .kc-tab-add, .kc-sound-toggle, .kc-pinned-tool, .kc-tool, textarea) {
+  border-radius: var(--radius-control);
+}
+/* 内层 8：菜单项、分段的选中块；小按钮（26 高）。 */
+:root[data-theme='graphite'] :is(.k-pop-item, .k-seg-pill, .k-seg.sm button, .k-btn.sm) {
+  border-radius: var(--radius-inner);
+}
+
+/* ── 顶栏的标签页：圆角整块的胶囊，不再「上圆下方、贴着面板」（面板是浮着的圆角块了） ── */
+:root[data-theme='graphite'] .kc-tab-shell {
+  height: 30px;
+  margin-bottom: 5px;
+  border-radius: var(--radius-control);
+}
+:root[data-theme='graphite'] .kc-tab-shell:hover {
+  background: var(--group-bg);
+}
+:root[data-theme='graphite'] .kc-tab-shell.active {
+  background: color-mix(in srgb, var(--ink-100) 11%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+/* ── 工具条的「组」：同一组的钮共用一块胶囊底（Apple：同组共用背景，不混图标与文字）。
+   main 上工具条还没有按用途分的组（#358 在做），这里先把共用的类定下来：#358 合并后给每组加 .kc-tool-cluster 即可。 ── */
+:root[data-theme='graphite'] .kc-tool-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-control);
+  background: var(--group-bg);
+}
+:root[data-theme='graphite'] .kc-tool-cluster > .kc-tool {
+  border-radius: var(--radius-inner);
+}
