@@ -13,6 +13,10 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **A visible expand arrow on the drawing rail's tool groups.** Groups with more than one tool (lines, Fibonacci,
+  shapes and so on) used to show only a tiny triangle in the button's corner. Point at one now and an arrow fades in
+  at the button's right edge; clicking it opens the group's tools straight away instead of waiting for the hover
+  menu. The arrow is also there when you Tab to the button.
 - **Set risk limits per account and have the app enforce them.** The new Risk Management panel (Tables
   group) lists each account's limits: daily loss, daily profit cap, consecutive losses, maximum opening orders per
   day, total exposure and top-1 concentration, each with a usage bar, the current value (marked as an estimate) and
