@@ -49,20 +49,22 @@ describe('时间轴右键菜单（#294）', () => {
     expect(idle.disabled).toBe(true)
   })
 
-  it('时区子菜单只列 UTC 与本地，勾当前那个（默认本地）；选另一个改 timezone', () => {
+  it('时区子菜单列跟随全局、交易所、UTC、本地，勾当前那个（默认跟随全局）；选另一个改 timezone', () => {
+    const ids = { 跟随全局: 'global', 交易所: 'exchange', UTC: 'utc', 本地: 'local' } as const
     for (const [timezone, checked] of [
-      [undefined, '本地'],
+      [undefined, '跟随全局'],
+      ['exchange', '交易所'],
       ['local', '本地'],
       ['utc', 'UTC'],
     ] as const) {
       const { ctx, actions } = setup(timezone ? { timezone } : {})
       const zones = timeAxisEntries(ctx, undefined).find((entry) => entry.type === 'submenu')
       if (zones?.type !== 'submenu') throw new Error('没有时区子菜单')
-      expect(zones.entries.map(label)).toEqual(['UTC', '本地'])
+      expect(zones.entries.map(label)).toEqual(['跟随全局', '交易所', 'UTC', '本地'])
       expect(zones.entries.filter((entry) => entry.type === 'item' && entry.checked).map(label)).toEqual([checked])
       const other = zones.entries.find((entry): entry is Item => entry.type === 'item' && !entry.checked)!
       other.onSelect()
-      expect(actions).toEqual([{ type: 'set', key: 'timezone', value: other.label === 'UTC' ? 'utc' : 'local' }])
+      expect(actions).toEqual([{ type: 'set', key: 'timezone', value: ids[label(other) as keyof typeof ids] }])
     }
   })
 
