@@ -16,7 +16,9 @@ describe('盈亏文字：金额 / 跳数 / 百分比', () => {
     expect(pnlText('money', { ...base, money: null })).toEqual(NO_PNL)
     // 一块钱以上写两位（回放价的小数很长，不照单全写）；不到一块钱最多写四位，免得小额写成 0.00
     expect(pnlText('money', { ...base, money: { amount: '66.99186264', currency: 'USDT' } }).text).toBe('+66.99 USDT')
-    expect(pnlText('money', { ...base, money: { amount: '-0.0123456', currency: 'USDT' } }).text).toBe('−0.0123 USDT')
+    expect(pnlText('money', { ...base, money: { amount: '-0.0123456', currency: 'USDT' } }).text).toBe('−0.01 USDT')
+    // 按币种位数写成零的，不带号（同仓位簿）
+    expect(pnlText('money', { ...base, money: { amount: '0.004', currency: 'USDT' } }).text).toBe('0.00 USDT')
   })
 
   it('跳数：价差 ÷ 最小价位，多头价涨为正；空头价涨为负', () => {

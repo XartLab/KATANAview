@@ -1,8 +1,9 @@
+import { formatSignedMoney } from '../../ledger/format'
 import { D, dec, parseDec, ZERO, type Dec } from '../../ledger/num'
 
 // 图上持仓线与止盈止损线上的盈亏文字（#349）：金额 / 跳数 / 百分比三选一，照 TradingView 图表设置 › Trading › Profit and loss value
 // （2026-10-17 TradingView Paper Trading 实测：持仓、括号单各有一个 Money / Ticks / % 下拉）。
-// 金额是台账算的浮动盈亏（合约乘数、反向合约都在里面）；跳数和百分比只看价差：跳数 = 价差 ÷ 最小价位，百分比 = 价差 ÷ 开仓均价，
+// 金额是台账算的浮动盈亏（合约乘数、反向合约都在里面），写法同全应用（src/ledger/format.ts：计价币种的位数、千分位、真正的减号，#336）；跳数和百分比只看价差：跳数 = 价差 ÷ 最小价位，百分比 = 价差 ÷ 开仓均价，
 // 多头价涨为正、空头价跌为正。百分比的口径（按开仓均价、不乘杠杆）TradingView 原文待核对。
 
 export type PnlUnit = 'money' | 'ticks' | 'percent'
@@ -44,7 +45,7 @@ export function pnlText(
   if (unit === 'money') {
     if (!input.money) return NO_PNL
     const amount = dec(input.money.amount)
-    return { text: `${signed(amount, 2, amount.abs().gte(1) ? 2 : 4)} ${input.money.currency}`, tone: toneOf(amount) }
+    return { text: `${formatSignedMoney(amount, input.money.currency)} ${input.money.currency}`, tone: toneOf(amount) }
   }
   const avg = input.avgPrice === null ? null : parseDec(input.avgPrice)
   const price = input.price === null ? null : parseDec(input.price)
