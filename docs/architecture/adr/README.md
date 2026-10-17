@@ -39,4 +39,4 @@
 | [0020](./0020-desktop-shell-and-local-service.md) | 开源下载版：Electron 外壳 + 自己的本机服务 | 已采纳 |
 | [0021](./0021-risk-limits-in-the-gateway.md) | 风险限额在网关前的 risk 层；越限由 Gateway 下锁；放宽有冷却期 | 已采纳 |
 | [0022](./0022-target-portfolios-live-in-prefs.md) | 目标组合是跟账户走的 Plans 层对象，存在个人偏好里 | 已采纳 |
-| [0023](./0023-binance-public-connector.md) | 币安公开行情连接器：放在本机服务里，按交易所分模块，开关就是连接偏好 | 已采纳 |
+| [0024](./0024-binance-public-connector.md) | 币安公开行情连接器：放在本机服务里，按交易所分模块，开关就是连接偏好 | 已采纳 |

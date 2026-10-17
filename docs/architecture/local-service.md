@@ -197,7 +197,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 ## 交易所连接器
 
-内置的免 Key 公开行情（#325，[0023](adr/0023-binance-public-connector.md)）：`packages/service/src/exchanges/`，每个交易所一个目录（现在只有 `binance/`），通用件在 `exchanges/` 下不认识任何交易所：
+内置的免 Key 公开行情（#325，[0024](adr/0024-binance-public-connector.md)）：`packages/service/src/exchanges/`，每个交易所一个目录（现在只有 `binance/`），通用件在 `exchanges/` 下不认识任何交易所：
 
 | 文件 | 管什么 |
 | --- | --- |
