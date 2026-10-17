@@ -99,9 +99,10 @@ test('chart-time-axis-menu: 时区 ▸ 跟随全局、交易所、UTC、本地�
   await openTimeMenu(page)
   await entry(page, '时区').hover()
   const sub = (name: string) =>
-    page.getByRole('menu', { name: '时区' }).getByRole('menuitemcheckbox', { name, exact: true })
+    page.getByRole('menu', { name: '时区' }).getByRole('menuitemcheckbox', { name: new RegExp(`^(✓)?${name}`) })
   const menuitems = page.getByRole('menu', { name: '时区' }).getByRole('menuitemcheckbox')
-  await expect(menuitems).toHaveText([/^(✓)?跟随全局$/, /^(✓)?交易所$/, /^(✓)?UTC$/, /^(✓)?本地$/])
+  // 「跟随全局」「交易所」后面的灰字写出现在解析成哪个时区（全局是上海；模拟市场的交易所是 UTC）
+  await expect(menuitems).toHaveText([/^(✓)?跟随全局上海 UTC\+8$/, /^(✓)?交易所UTC$/, /^(✓)?UTC$/, /^(✓)?本地$/])
   await expect(sub('跟随全局')).toHaveAttribute('aria-checked', 'true')
   await expect(sub('UTC')).toHaveAttribute('aria-checked', 'false')
   await sub('UTC').click()

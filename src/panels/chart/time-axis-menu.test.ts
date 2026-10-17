@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { setDisplayZone } from '../../time/current'
 import { resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { chartSpec } from './spec'
@@ -11,11 +12,12 @@ const find = (entries: readonly MenuEntry[], label: string): Item => {
   return found
 }
 
-function setup(settings: Record<string, unknown> = {}) {
+function setup(settings: Record<string, unknown> = {}, symbol: string | null = null) {
   const actions: PanelAction[] = []
   const opened: (string | undefined)[] = []
   const ctx = {
     settings: resolveSettings(chartSpec, settings as never),
+    instance: { symbol },
     dispatch: (action: PanelAction) => {
       actions.push(action)
       return { ok: true }
@@ -24,6 +26,8 @@ function setup(settings: Record<string, unknown> = {}) {
   } as unknown as PanelContext
   return { ctx, actions, opened }
 }
+
+afterEach(() => setDisplayZone('local'))
 
 const label = (entry: MenuEntry) => (entry.type === 'separator' ? '——' : entry.label)
 
@@ -73,6 +77,26 @@ describe('时间轴右键菜单（#294）', () => {
     const zones = timeAxisEntries(setup().ctx, undefined).find((entry) => entry.type === 'submenu')
     if (field?.type !== 'enum' || zones?.type !== 'submenu') throw new Error('缺时区')
     expect(zones.entries.map(label)).toEqual(field.options.map(([, name]) => name))
+  })
+
+  it('「跟随全局」「交易所」后面的灰字写出现在解析成哪个时区；UTC、本地不写', () => {
+    const hints = (symbol: string | null) => {
+      const zones = timeAxisEntries(setup({}, symbol).ctx, undefined).find((entry) => entry.type === 'submenu')
+      if (zones?.type !== 'submenu') throw new Error('没有时区子菜单')
+      return Object.fromEntries(zones.entries.map((entry) => [label(entry), entry.type === 'item' ? entry.hint : '']))
+    }
+    setDisplayZone('Asia/Tokyo')
+    expect(hints('AAPL@nasdaq')).toEqual({
+      跟随全局: '东京 UTC+9',
+      交易所: expect.stringMatching(/^纽约 UTC-[45]$/),
+      UTC: undefined,
+      本地: undefined,
+    })
+    setDisplayZone('local')
+    expect(hints('BTCUSDT@binance')).toMatchObject({ 跟随全局: expect.stringMatching(/^本地 UTC/), 交易所: 'UTC' })
+    // 品种没有交易所（或没选品种）：交易所退到全局的显示时区，灰字照实写
+    setDisplayZone('utc')
+    expect(hints(null)).toMatchObject({ 跟随全局: 'UTC', 交易所: 'UTC' })
   })
 
   it('交易日间隔：勾着与 sessionBreaks 一致（默认没勾），点了翻转它', () => {
