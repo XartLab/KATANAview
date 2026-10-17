@@ -477,36 +477,52 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kc-dock-title.is-menu {
-  margin-left: -6px;
-  padding: 2px 6px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background-color 0.1s;
-}
-.kc-dock-title.is-menu:hover,
-.kc-dock-title.is-menu[data-popup-open] {
-  background: rgba(255, 255, 255, 0.06);
-}
-.kc-dock-title.is-menu:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 0;
-}
-.kc-dock-title svg.lucide {
-  flex: none;
-  width: 13px;
-  height: 13px;
-  color: var(--ink-300);
-}
 .kc-dock-object {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   gap: 6px;
+  max-width: 100%;
   color: var(--ink-300);
   font: 400 11.5px/1.4 var(--font-sans);
 }
-/* 页签：一排文字，当前的下面一条线；放不下横向滚动，右端的 ⌄ 列出全部 */
+.kc-dock-object-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 对象下拉：「主图 ⌄」，有 ⌄ 和悬停底色，一眼看得出能点（照 OpenMarket 设置栏标题下的对象选择） */
+.kc-dock-object.is-menu {
+  margin-left: -6px;
+  padding: 2px 4px 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-200);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.1s,
+    color 0.1s;
+}
+.kc-dock-object.is-menu:hover,
+.kc-dock-object.is-menu[data-popup-open] {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-100);
+}
+.kc-dock-object.is-menu:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 0;
+}
+.kc-dock-object svg.lucide {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+/* 页签：一排文字，当前的下面一条线；放不下的整个收进右端的 ⌄ 菜单，不画被切掉一半的页签 */
 .kc-dock-tabs {
+  position: relative;
   display: flex;
   flex: none;
   align-items: stretch;
@@ -519,20 +535,24 @@
   flex: 1;
   gap: 16px;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+  overflow: hidden;
 }
-.kc-dock-tablist::-webkit-scrollbar {
-  display: none;
+/* 量页签宽度用的影子（SettingsDock 的 Tabs）：字样跟页签一样，看不见、点不到 */
+.kc-dock-ghosts {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 16px;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
 }
-.kc-dock-tablist[data-fade~='start'] {
-  mask-image: linear-gradient(to right, transparent 0, #000 18px);
-}
-.kc-dock-tablist[data-fade~='end'] {
-  mask-image: linear-gradient(to left, transparent 0, #000 18px);
-}
-.kc-dock-tablist[data-fade~='start'][data-fade~='end'] {
-  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+.kc-dock-ghost {
+  flex: none;
+  font: 500 12.5px/1 var(--font-sans);
+  white-space: nowrap;
 }
 .kc-dock-tab {
   position: relative;

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { MAGENTA, change, count, frames, near, openChart, scan } from './chart-pixels'
-import { FIXED_TIME, SIM1, openPanel } from './support'
+import { FIXED_TIME, SIM1, openPanel, openSettingsTab } from './support'
 
 // 图表设置补齐（#294）：状态栏（图例）、价格轴的昨收与最新价、时间轴的星期与日期格式与小时制、时段分隔线、双击开设置、换周期靠左。
 // 断言的都是用户看得到的：图例里的字、画布上画出来的字（把 fillText 记下来）与像素、双击后设置栏真的打开并落在「样式」。
@@ -268,7 +268,7 @@ test('chart-status-line-settings-page', async ({ page }) => {
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
   await expect(page.locator('.kc-legend-venue')).toHaveCount(1)
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  await page.getByRole('tab', { name: '状态栏', exact: true }).click()
+  await openSettingsTab(page, '状态栏')
   const section = page.locator('.kc-dock [data-section="statusLine"]')
   await expect(section).toBeVisible()
   await expect(page.getByRole('tab', { name: '状态栏', exact: true })).toHaveAttribute('aria-selected', 'true')
@@ -299,7 +299,7 @@ test('chart-symbol-label-dropdown', async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  await page.getByRole('tab', { name: '价格轴', exact: true }).click()
+  await openSettingsTab(page, '价格轴')
   const section = page.locator('.kc-dock [data-section="priceAxis"]')
   const trigger = section.getByRole('combobox', { name: '商品代码' })
   await trigger.scrollIntoViewIfNeeded()
@@ -345,7 +345,7 @@ test('chart-prev-close-dropdown', async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  await page.getByRole('tab', { name: '价格轴', exact: true }).click()
+  await openSettingsTab(page, '价格轴')
   const section = page.locator('.kc-dock [data-section="priceAxis"]')
   const trigger = section.getByRole('combobox', { name: '前一天收盘' })
   await trigger.scrollIntoViewIfNeeded()
@@ -404,7 +404,7 @@ test('chart-axis-values-dropdowns', async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  await page.getByRole('tab', { name: '价格轴', exact: true }).click()
+  await openSettingsTab(page, '价格轴')
   const section = page.locator('.kc-dock [data-section="priceAxis"]')
   await expect(section.getByText('最高 / 最低', { exact: true })).toHaveCount(0)
   await expect(section.getByText('买一 / 卖一', { exact: true })).toHaveCount(0)

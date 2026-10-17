@@ -131,3 +131,30 @@ export const clampDockWidth = (width: number) => Math.round(Math.min(DOCK_WIDTH_
 /** 栏是并排（图表相应变窄）还是浮在图上：看内容区总宽。宽度没量到（0）时按并排。 */
 export const dockMode = (contentWidth: number, dockWidth: number): 'docked' | 'drawer' =>
   contentWidth > 0 && contentWidth - dockWidth < DOCK_MIN_MAIN ? 'drawer' : 'docked'
+
+/**
+ * 页签条放得下哪几个（返回下标，保持原顺序）。widths 是每个页签的宽度，room 是页签条的可用宽度，gap 是页签之间的间距，
+ * moreSpace 是放不下时「全部页签」按钮要占的宽度。全放得下就全放；放不下时当前页签（current）先占好位置，其余的从头往后放——
+ * 被收起的整个不画，不出现被切掉一半的页签，当前页签永远完整可见。
+ */
+export function fitTabs(
+  widths: readonly number[],
+  room: number,
+  gap: number,
+  current: number,
+  moreSpace: number,
+): number[] {
+  const all = widths.map((_, index) => index)
+  const span = (indexes: readonly number[]) =>
+    indexes.reduce((sum, index) => sum + widths[index], 0) + gap * Math.max(0, indexes.length - 1)
+  if (span(all) <= room) return all
+  const limit = room - moreSpace
+  // 当前页签先占好位置，其余的从头往后放，放到放不下为止（前缀，不跳着放，页签顺序跟菜单里一致）。
+  const kept = new Set(current >= 0 ? [current] : [])
+  for (const index of all) {
+    if (kept.has(index)) continue
+    if (span([...kept, index].sort((x, y) => x - y)) > limit) break
+    kept.add(index)
+  }
+  return [...kept].sort((x, y) => x - y)
+}

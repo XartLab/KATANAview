@@ -17,27 +17,38 @@ async function openSettings(page: Page, kind: string, layers?: typeof LAYERS) {
   await expect(page.locator('.kc-dock')).toBeVisible()
 }
 
-/** 页签（面板本体的每一页）与标题下拉里的每个对象（图层）都点一遍，对每一页跑 check。 */
+/**
+ * 页签（面板本体的每一页，含收进 ⌄ 菜单的）与对象下拉里的每个对象（图层）都点一遍，对每一页跑 check。
+ * 页签先点第一个，再按 → 逐个走（收起的页签选中后会换进条里）。
+ */
 async function eachPage(page: Page, check: (name: string) => Promise<void>) {
-  const tabs = page.locator('.kc-dock-tab')
-  const count = await tabs.count()
-  expect(count).toBeGreaterThan(0)
-  for (let i = 0; i < count; i++) {
-    await tabs.nth(i).click()
-    await check(await tabs.nth(i).innerText())
+  const first = page.locator('.kc-dock-tab').first()
+  const more = page.getByRole('button', { name: '全部页签' })
+  let total = await page.locator('.kc-dock-tab').count()
+  if (await more.count()) {
+    await more.click()
+    total = await page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]').count()
+    await page.keyboard.press('Escape')
   }
-  const menu = page.locator('.kc-dock-title.is-menu')
+  expect(total).toBeGreaterThan(0)
+  await first.click()
+  for (let i = 0; i < total; i++) {
+    if (i > 0) await page.keyboard.press('ArrowRight')
+    await expect(page.locator('.kc-dock-tab[aria-selected="true"]')).toBeVisible()
+    await check(await page.locator('.kc-dock-tab[aria-selected="true"]').innerText())
+  }
+  const menu = page.locator('.kc-dock-object.is-menu')
   if (!(await menu.count())) return
   await menu.click()
   const objects = page.getByRole('menu', { name: '设置对象' }).locator('[role^="menuitem"]')
-  const total = await objects.count()
+  const count = await objects.count()
   await page.keyboard.press('Escape')
-  for (let i = 1; i < total; i++) {
+  for (let i = 1; i < count; i++) {
     await menu.click()
     const item = page.getByRole('menu', { name: '设置对象' }).locator('[role^="menuitem"]').nth(i)
     const name = await item.innerText()
     await item.click()
-    await expect(page.locator('.kc-dock-object')).toContainText(name.trim())
+    await expect(menu).toContainText(name.trim())
     await check(`图层 ${name.trim()}`)
   }
 }

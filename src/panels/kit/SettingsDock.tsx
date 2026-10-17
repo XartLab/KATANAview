@@ -1,6 +1,6 @@
 import { Menu } from '@base-ui/react/menu'
 import { ChevronDown, X } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { IconButton } from '../../ui/IconButton'
 import { Led } from '../../ui/Led'
 import { MenuEntries } from './MenuEntries'
@@ -10,6 +10,7 @@ import {
   DOCK_WIDTH_MIN,
   PANEL_OBJECT,
   clampDockWidth,
+  fitTabs,
   locateSettings,
   settingsObjects,
   type SettingsTab,
@@ -17,7 +18,7 @@ import {
 import type { MenuEntry, PanelContext } from './types'
 
 // 设置栏（#352，替掉原来的模态设置窗）：停靠在面板右边，改动实时看得见。结构照 OpenMarket 设置栏（2026-10-17 读自它的截图）：
-// 顶上是标题带下拉（对象：面板本体或图上的某个指标），下面一排页签，页签放不下时横向滚动、右端出现 ⌄ 列出全部；
+// 顶上是标题（品种与周期），下面一行是对象下拉（面板本体或图上的某个指标，带 ⌄），再下面一排页签，页签放不下的整个收进右端的 ⌄ 菜单；
 // 页里是分组小标题加「名称 + 灰字说明 · 控件」的行。开关状态、看哪一页、宽度都是面板状态（走 ctx.dispatch，跟 Agent 同一条通道）。
 
 /** 栏的外壳：mode 是并排还是浮在图上（由 DockLayout 按宽度定），宽度的拖动与键盘调整经 onWidth 交回 DockLayout。 */
@@ -64,10 +65,12 @@ export function SettingsDock({
       <Grip width={width} onWidth={onWidth} />
       <header className="kc-dock-head">
         <div className="kc-dock-heading">
+          <h2 className="kc-dock-title">{heading}</h2>
           {objects.length > 1 ? (
+            // 对象下拉（面板本体 / 图上的每个指标）：照 OpenMarket 设置栏标题下的「主图 ⌄」，有 ⌄、悬停有底色。
             <Menu.Root modal={false}>
-              <Menu.Trigger className="kc-dock-title is-menu" aria-label={`${heading}，选择设置对象`}>
-                <span>{heading}</span>
+              <Menu.Trigger className="kc-dock-object is-menu" aria-label={`设置对象：${object.name}`}>
+                <ObjectName object={object} />
                 <ChevronDown />
               </Menu.Trigger>
               <Menu.Portal>
@@ -79,14 +82,10 @@ export function SettingsDock({
               </Menu.Portal>
             </Menu.Root>
           ) : (
-            <h2 className="kc-dock-title">{heading}</h2>
+            <span className="kc-dock-object">
+              <ObjectName object={object} />
+            </span>
           )}
-          <span className="kc-dock-object">
-            {object.kind === 'layer' && (
-              <Led state={object.layer?.hidden ? 'off' : 'on'} label={object.layer?.hidden ? '已隐藏' : '显示中'} />
-            )}
-            {object.name}
-          </span>
         </div>
         <IconButton label="关闭设置" onClick={close}>
           <X />
@@ -101,6 +100,17 @@ export function SettingsDock({
         <SettingsContent ctx={ctx} object={object} tab={tab} onTarget={go} />
       </div>
     </aside>
+  )
+}
+
+function ObjectName({ object }: { object: ReturnType<typeof settingsObjects>[number] }) {
+  return (
+    <>
+      {object.kind === 'layer' && (
+        <Led state={object.layer?.hidden ? 'off' : 'on'} label={object.layer?.hidden ? '已隐藏' : '显示中'} />
+      )}
+      <span className="kc-dock-object-name">{object.name}</span>
+    </>
   )
 }
 
@@ -120,6 +130,9 @@ const objectEntries = (
     onSelect: () => choose(item.id),
   }))
 
+/** 「全部页签」按钮占的宽度（含它前面的间距）：放不下页签时留给它。要跟 panel.css 里 .kc-dock-more 的宽度和 .kc-dock-tabs 的 gap 一致。 */
+const MORE_SPACE = 26 + 4
+
 function Tabs({
   uid,
   tabs,
@@ -131,47 +144,45 @@ function Tabs({
   current: string | null
   onSelect: (id: string) => void
 }) {
-  const list = useRef<HTMLDivElement>(null)
-  // 放不下时：overflow 决定要不要 ⌄，fade 是两端哪边还有没露出来的页签（边上淡出，提示能滚）。
-  const [fit, setFit] = useState({ overflow: false, before: false, after: false })
-  const { overflow } = fit
+  const box = useRef<HTMLDivElement>(null)
+  const ghosts = useRef<HTMLDivElement>(null)
+  // 放得下的页签（下标）：放不下的整个收进 ⌄ 菜单，不画被切掉一半的页签；当前这个永远在里面。
+  const [shown, setShown] = useState<readonly number[]>(() => tabs.map((_, index) => index))
+  const currentIndex = tabs.findIndex((item) => item.id === current)
   useLayoutEffect(() => {
-    const element = list.current
-    if (!element) return
+    const element = box.current
+    const row = ghosts.current
+    if (!element || !row) return
     const measure = () => {
-      const next = {
-        overflow: element.scrollWidth > element.clientWidth + 1,
-        before: element.scrollLeft > 1,
-        after: element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
-      }
-      setFit((current) =>
-        current.overflow === next.overflow && current.before === next.before && current.after === next.after
-          ? current
-          : next,
+      const style = getComputedStyle(element)
+      const room = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      const next = fitTabs(
+        [...row.children].map((child) => child.getBoundingClientRect().width),
+        room,
+        parseFloat(getComputedStyle(row).columnGap) || 0,
+        currentIndex,
+        MORE_SPACE,
+      )
+      setShown((previous) =>
+        previous.length === next.length && previous.every((value, index) => value === next[index]) ? previous : next,
       )
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(element)
-    element.addEventListener('scroll', measure, { passive: true })
-    return () => {
-      observer.disconnect()
-      element.removeEventListener('scroll', measure)
-    }
-  }, [tabs])
-  // 当前页签滚进可见范围（从 ⌄ 里选了排在后面的页签、或外面指定了落点时）。
-  useEffect(() => {
-    list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [current])
+    observer.observe(row)
+    // 字体换上之后文字宽度才是真的。
+    void document.fonts?.ready.then(measure)
+    return () => observer.disconnect()
+  }, [tabs, currentIndex])
 
-  // 页签的键盘：左右换页签（跟着选中，WAI-ARIA 的自动激活），Home / End 到头尾。
+  // 页签的键盘：左右换页签（跟着选中，WAI-ARIA 的自动激活），Home / End 到头尾；收起来的也在循环里，选中后会换进来。
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const index = tabs.findIndex((item) => item.id === current)
     const next =
       event.key === 'ArrowRight'
-        ? (index + 1) % tabs.length
+        ? (currentIndex + 1) % tabs.length
         : event.key === 'ArrowLeft'
-          ? (index - 1 + tabs.length) % tabs.length
+          ? (currentIndex - 1 + tabs.length) % tabs.length
           : event.key === 'Home'
             ? 0
             : event.key === 'End'
@@ -184,32 +195,36 @@ function Tabs({
   }
 
   return (
-    <div className="kc-dock-tabs">
-      <div
-        ref={list}
-        role="tablist"
-        aria-label="设置页签"
-        className="kc-dock-tablist"
-        data-fade={`${fit.before ? 'start' : ''}${fit.after ? ' end' : ''}`.trim() || undefined}
-        onKeyDown={onKeyDown}
-      >
+    <div ref={box} className="kc-dock-tabs">
+      <div role="tablist" aria-label="设置页签" className="kc-dock-tablist" onKeyDown={onKeyDown}>
+        {shown.map((index) => {
+          const item = tabs[index]
+          return (
+            <button
+              key={item.id}
+              id={`${uid}-tab-${item.id}`}
+              type="button"
+              role="tab"
+              aria-selected={item.id === current}
+              aria-controls={`${uid}-panel`}
+              tabIndex={item.id === current ? 0 : -1}
+              className="kc-dock-tab"
+              onClick={() => onSelect(item.id)}
+            >
+              {item.name}
+            </button>
+          )
+        })}
+      </div>
+      {/* 量宽度用的影子：跟页签同样的字，不可见、不可点、不进无障碍树。 */}
+      <div ref={ghosts} className="kc-dock-ghosts" aria-hidden>
         {tabs.map((item) => (
-          <button
-            key={item.id}
-            id={`${uid}-tab-${item.id}`}
-            type="button"
-            role="tab"
-            aria-selected={item.id === current}
-            aria-controls={`${uid}-panel`}
-            tabIndex={item.id === current ? 0 : -1}
-            className="kc-dock-tab"
-            onClick={() => onSelect(item.id)}
-          >
+          <span key={item.id} className="kc-dock-ghost">
             {item.name}
-          </button>
+          </span>
         ))}
       </div>
-      {overflow && (
+      {shown.length < tabs.length && (
         <Menu.Root modal={false}>
           <Menu.Trigger className="kc-dock-more" aria-label="全部页签" title="全部页签">
             <ChevronDown />
