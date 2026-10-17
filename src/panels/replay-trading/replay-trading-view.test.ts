@@ -13,8 +13,7 @@ import type { Account } from '../../ledger/types'
 import { formatDateTime, formatPercent, formatRatio } from '../journal/journal-view'
 import { journalColumns, journalColumnSpecs } from '../journal/journal-columns'
 import {
-  equityBars,
-  equityLabels,
+  equityCurve,
   isPage,
   metricTables,
   overviewCards,
@@ -193,36 +192,45 @@ describe('概览', () => {
     expect(cards['win-rate']).toMatchObject({ value: null, note: '还没有平仓' })
   })
 
-  it('权益曲线：起点 + 每笔平仓一个点；没有平仓就没有曲线；同一毫秒的几笔各占一个点（时间顺延 1 毫秒只做排序）', async () => {
+  it('权益曲线：起点 + 每笔平仓一个点，没有平仓就没有曲线；回撤是离此前高点的距离（≤ 0）', async () => {
     const { report } = await build()
-    expect(equityBars(report).map((bar) => [bar.time, bar.close])).toEqual([
-      [T0, 10000],
-      [T0 + 2 * 60_000, 10019.16],
-      [T0 + 4 * 60_000, 10013.915],
+    const points = equityCurve(report, 'utc')
+    expect(points.map((point) => [point.equity, point.drawdown])).toEqual([
+      [10000, 0],
+      [10019.16, 0],
+      [10013.915, -5.245],
     ])
-    expect(equityBars({ ...report, rows: [] })).toEqual([])
-    const clash = { ...report, equity: [...report.equity, { time: T0 + 4 * 60_000, equity: dec('9999') }] }
-    const bars = equityBars(clash)
-    expect(bars.map((bar) => [bar.time, bar.close])).toEqual([
-      [T0, 10000],
-      [T0 + 2 * 60_000, 10019.16],
-      [T0 + 4 * 60_000, 10013.915],
-      [T0 + 4 * 60_000 + 1, 9999],
+    expect(points.map((point) => point.equityText)).toEqual(['10,000.00', '10,019.16', '10,013.92'])
+    expect(points.map((point) => point.drawdownText)).toEqual([
+      '0.00',
+      '0.00',
+      formatSignedMoney(dec('-5.245'), 'USDT'),
     ])
-    expect(bars.every((bar, index) => index === 0 || bar.time > bars[index - 1].time)).toBe(true)
+    expect(equityCurve({ ...report, rows: [] }, 'utc')).toEqual([])
+    // 创新高后回撤清零，再跌从新高算
+    const recover = {
+      ...report,
+      equity: [
+        ...report.equity,
+        { time: T0 + 5 * 60_000, equity: dec('10030') },
+        { time: T0 + 6 * 60_000, equity: dec('10020') },
+      ],
+    }
+    expect(equityCurve(recover, 'utc').map((point) => point.drawdown)).toEqual([0, 0, -5.245, 0, -10])
   })
 
-  it('权益曲线横轴：刻度写第几笔（起点是 0），十字线写「第 n 笔 · 带日期的回放时刻」，读真实时刻不读顺延的毫秒', async () => {
+  it('提示窗第一行写「第 n 笔 · 带日期的回放时刻」，起点写「起点 · 回放起点」；同一毫秒的几笔各占一个点，时刻读真实的那一毫秒', async () => {
     const { report } = await build()
     const clash = { ...report, equity: [...report.equity, { time: T0 + 4 * 60_000, equity: dec('9999') }] }
-    const labels = equityLabels(clash, 'utc')
-    expect([0, 1, 2, 3].map((index) => labels.tick(index, 0))).toEqual(['0', '1', '2', '3'])
+    const points = equityCurve(clash, 'utc')
     const at = (time: number) => formatDateTime(time, 'utc')
-    expect(labels.crosshair(0, 0)).toBe(`起点 · ${at(T0)}`)
-    expect(labels.crosshair(2, 0)).toBe(`第 2 笔 · ${at(T0 + 4 * 60_000)}`)
-    // 同一毫秒的第 3 笔：时间标签还是真实的那一毫秒（图里存的是顺延 1 毫秒的）
-    expect(labels.crosshair(3, T0 + 4 * 60_000 + 1)).toBe(`第 3 笔 · ${at(T0 + 4 * 60_000)}`)
-    expect(labels.crosshair(2, 0)).toMatch(/^第 2 笔 · \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
+    expect(points.map((point) => point.title)).toEqual([
+      `起点 · ${at(T0)}`,
+      `第 1 笔 · ${at(T0 + 2 * 60_000)}`,
+      `第 2 笔 · ${at(T0 + 4 * 60_000)}`,
+      `第 3 笔 · ${at(T0 + 4 * 60_000)}`,
+    ])
+    expect(points[2].title).toMatch(/^第 2 笔 · \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
   })
 })
 

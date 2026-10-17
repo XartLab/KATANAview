@@ -4,7 +4,7 @@ import { builtinPrimitives } from '../primitives/builtins'
 import type { ChartPrimitive } from '../primitives/primitive'
 import { readableOn, withAlpha } from './canvas'
 import { formatCountdown, formatValue } from '../model/format'
-import { lastPriceColor, panesOf, tickCandidates, type Frame, type PaneView, type SeriesView } from './frame'
+import { lastPriceColor, panesOf, type Frame, type PaneView, type SeriesView } from './frame'
 import { drawMain } from './main-layer'
 import { drawOverlay } from './overlay-layer'
 import { tickHidden } from './axes'
@@ -588,41 +588,6 @@ describe('动效', () => {
     drawMain(proxy, { ...frame(), ticks: { price: [[{ price: 105, alpha: 0.25 }]], time: [] } })
     expect(alphas).toContain(0.25)
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('105.00')
-  })
-})
-
-describe('时间轴按序号写（options.timeLabels）', () => {
-  const timeLabels = {
-    tick: (index: number) => `#${index}`,
-    crosshair: (index: number, time: number) => `第 ${index} 笔 · ${time}`,
-  }
-
-  it('十字线下的标签是宿主写的，不再是日期时间，也没有离现在多久那一行', () => {
-    const { ctx, calls } = recorder()
-    drawOverlay(ctx, frame({ timeLabels }), { index: 1, y: 150 })
-    const texts = calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
-    expect(texts).toContain(`第 1 笔 · ${MIN}`)
-    expect(texts.some((text) => text.includes('1970-01-01'))).toBe(false)
-    expect(texts.some((text) => text.endsWith('前') || text === '刚刚')).toBe(false)
-  })
-
-  it('刻度落在序号上，标签是宿主写的；序号 0 总有刻度，隔几根按缩放取 1、2、5、10 的倍数', () => {
-    const labelled = (view: Frame) => tickCandidates(view).time.map((tick) => [tick.index, tick.label])
-    // 一根 8 像素宽，90px 的间距要隔 12 根以上，步长取 20：三根里只有第 0 根有刻度。
-    expect(labelled(frame({ timeLabels }))).toEqual([[0, '#0']])
-    const many = Array.from({ length: 101 }, (_, index) => ({ ...bars[0], time: index * MIN }))
-    const wide = frame({ timeLabels, timeScale: { ...DEFAULT_OPTIONS.timeScale, barSpacing: 8 } })
-    wide.time.setCount(many.length)
-    const indices = tickCandidates({ ...wide, bars: many }).time.map((tick) => tick.index)
-    expect(indices.length).toBeGreaterThan(0)
-    expect(indices.every((index) => index % 20 === 0)).toBe(true)
-    // 一根 45 像素宽：隔 2 根就够，步长取 2。
-    const near = frame({ timeLabels, timeScale: { ...DEFAULT_OPTIONS.timeScale, barSpacing: 45, maxBarSpacing: 60 } })
-    expect(labelled(near).map(([index]) => index)).toEqual([0, 2])
-  })
-
-  it('没给 timeLabels 还是按时间写（原来的刻度与标签）', () => {
-    expect(tickCandidates(frame()).time.every((tick) => !tick.label.startsWith('#'))).toBe(true)
   })
 })
 

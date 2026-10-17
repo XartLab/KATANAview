@@ -470,22 +470,10 @@ export type ChartOptions = {
   timeZone: 'local' | 'utc'
   /** 时间轴与十字线的时间怎么写：日期格式、要不要带星期、12 / 24 小时制（照 TradingView 的 Scales and lines › Time scale）。 */
   timeFormat: TimeFormat
-  /**
-   * 时间轴不按时间写、由宿主按序号写（默认 null = 按时间）：权益曲线这类「一点一笔交易」的图，横轴是第几笔，不是几点几分。
-   * 给了以后刻度落在整数序号上（隔几根按图的缩放选「1、2、5、10…」的倍数），刻度标签与十字线下的标签都由宿主的函数写，
-   * 十字线的标签不再带「离现在多久」那一行（那是时间柱的写法）。K 线本身的时间还是时间，只是不用来写标签。
-   */
-  timeLabels: TimeLabels | null
   font: string
   footprint: FootprintOptions
   tpo: TpoOptions
   orderFlow: OrderFlowOptions
-}
-
-/** 宿主按序号写时间轴标签（见 ChartOptions.timeLabels）：tick 是刻度的标签，crosshair 是十字线下的标签。 */
-export type TimeLabels = {
-  tick: (index: number, time: number) => string
-  crosshair: (index: number, time: number) => string
 }
 
 export const DEFAULT_COLORS: ChartColors = {
@@ -562,7 +550,6 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   intervalMs: null,
   timeZone: 'local',
   timeFormat: DEFAULT_TIME_FORMAT,
-  timeLabels: null,
   font: '11px "Inter Variable", Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',
   footprint: DEFAULT_FOOTPRINT,
   tpo: DEFAULT_TPO,

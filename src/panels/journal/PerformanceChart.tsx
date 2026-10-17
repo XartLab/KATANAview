@@ -1,4 +1,4 @@
-import { createChart, type Bar, type ChartApi, type TimeLabels } from '@katanaview/chart'
+import { createChart, type Bar, type ChartApi } from '@katanaview/chart'
 import { useEffect, useRef } from 'react'
 import type { CurveMode } from './journal-view'
 import { readStatsPalette } from '../kit/stats-chart'
@@ -12,14 +12,11 @@ export function PerformanceChart({
   bars,
   mode,
   label,
-  timeLabels = null,
 }: {
   /** 曲线上的点（每点一根「柱」，见 journal-view 的 performanceBars）。 */
   bars: readonly Bar[]
   mode: CurveMode
   label: string
-  /** 横轴不按时间写、按序号写时的标签（回放交易的权益曲线：第几笔）；不给就按时间写。要稳定的引用（useMemo）。 */
-  timeLabels?: TimeLabels | null
 }) {
   const host = useRef<HTMLDivElement>(null)
   const chart = useRef<ChartApi | null>(null)
@@ -58,10 +55,10 @@ export function PerformanceChart({
   useEffect(() => {
     const api = chart.current
     if (!api) return
-    api.applyOptions({ seriesType: mode === 'cumulative' ? 'area' : 'columns', timeLabels })
+    api.applyOptions({ seriesType: mode === 'cumulative' ? 'area' : 'columns' })
     api.mainSeries().setData([...bars])
     api.fitContent()
-  }, [bars, mode, timeLabels])
+  }, [bars, mode])
 
   return <div ref={host} className="kc-jr-chart" role="img" aria-label={label} />
 }

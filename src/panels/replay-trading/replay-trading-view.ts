@@ -1,4 +1,3 @@
-import type { Bar, TimeLabels } from '@katanaview/chart'
 import type { JournalStats } from '../../ledger/journal-stats'
 import type { Dec } from '../../ledger/num'
 import type { JournalRow } from '../../ledger/journal'
@@ -8,6 +7,7 @@ import { formatAmount, formatMoneyAmount, formatSignedMoney } from '../../ledger
 import type { LcdTone } from '../../ui/Lcd'
 import { formatDateTime, formatDuration, formatPercent, formatRatio, pnlClass } from '../journal/journal-view'
 import { tableCsv } from '../kit/data-table-model'
+import type { EquityCurvePoint } from '../kit/EquityCurve'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec } from '../kit/types'
 import type { Zone } from '../kit/zone-time'
@@ -299,33 +299,27 @@ export function performanceCsv(report: ReplayReport): string {
 export const SIDE_NAMES: Readonly<Record<ReplaySide, string>> = { all: '全部', long: '多头', short: '空头' }
 
 /**
- * 概览的权益曲线：起点（回放起点，初始资金）加每笔平仓后的权益，一点一根「柱」喂给绩效曲线的图（journal/PerformanceChart）。
+ * 概览的权益曲线（组件卡 EquityCurve）：起点（回放起点，初始资金）加每笔平仓后的权益，一笔一个点、等间隔排；回撤是权益离此前高点的距离。
  * 横轴是第几笔，不是几点几分（主会话定的，照 TradingView 策略测试器的权益曲线：「每个点是一笔平仓」，悬停写 Trade #；横轴本身写什么
  * 帮助中心没写：待核对）：一笔市价单常被连着几笔逐笔吃掉，几笔平仓只隔几百毫秒，按时间写的轴上成了「07:05:00、07:05:00、07:05:01」，
- * 看着像真实时钟。所以每笔一个点、一个点占一格；图要求时间严格递增，同一毫秒的几笔平仓时间顺延 1 毫秒（只做排序，标签读的是
- * equityLabels 里的真实时刻）。只有起点没有平仓时没有曲线。
+ * 看着像真实时钟。提示窗写「第 n 笔 · 带日期的回放时刻」，时刻是这笔平仓的真实回放时刻。只有起点没有平仓时没有曲线。
  */
-export function equityBars(report: ReplayReport): Bar[] {
+export function equityCurve(report: ReplayReport, zone: Zone): EquityCurvePoint[] {
   if (report.rows.length === 0) return []
-  let last = Number.NEGATIVE_INFINITY
-  return report.equity.map((point) => {
-    const value = point.equity.toNumber()
-    const time = Math.max(point.time, last + 1)
-    last = time
-    return { time, open: value, high: value, low: value, close: value, volume: 0 }
+  const currency = report.currency
+  let peak = report.equity[0].equity
+  return report.equity.map((point, index) => {
+    if (point.equity.gt(peak)) peak = point.equity
+    const drawdown = point.equity.minus(peak)
+    const when = formatDateTime(point.time, zone)
+    return {
+      equity: point.equity.toNumber(),
+      drawdown: drawdown.toNumber(),
+      title: index === 0 ? `起点 · ${when}` : `第 ${index} 笔 · ${when}`,
+      equityText: formatMoneyAmount(point.equity.toFixed(), currency),
+      drawdownText: drawdown.isZero() ? formatMoneyAmount('0', currency) : formatSignedMoney(drawdown, currency),
+    }
   })
-}
-
-/** 权益曲线横轴的标签：刻度写序号（起点是 0），十字线下写「第 n 笔 · 带日期的回放时刻」，起点写「起点 · 回放起点的时刻」。 */
-export function equityLabels(report: ReplayReport, zone: Zone): TimeLabels {
-  return {
-    tick: (index) => String(index),
-    crosshair: (index) => {
-      const point = report.equity[index]
-      const when = point ? formatDateTime(point.time, zone) : '—'
-      return index === 0 ? `起点 · ${when}` : `第 ${index} 笔 · ${when}`
-    },
-  }
 }
 
 /** 交易列表导出的 CSV：列和顺序跟交易日志的日志页一样，行按平仓时间从早到晚。 */

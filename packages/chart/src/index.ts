@@ -89,7 +89,6 @@ export {
   type ScaleSide,
   type SeriesType,
   type TimeFormat,
-  type TimeLabels,
   type TpoOptions,
   type PriceRange,
   type VisibleRangeEvent,

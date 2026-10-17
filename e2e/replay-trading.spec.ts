@@ -233,6 +233,99 @@ test.describe('回放交易面板与下单面板', () => {
     expect(await tradesOf(page, account)).toHaveLength(fills.length)
   })
 
+  test('replay-trading-curve: 权益曲线照组件卡 EquityCurve——回撤面是点阵纹理不是实色，末点橙色发光只标最终值，横轴是第几笔，提示窗写「第 n 笔 · 回放时刻」', async ({
+    page,
+  }) => {
+    await openPanel(page, { kind: 'replayTrading', width: 900, height: 700, settings: { cash: CASH } })
+    const pane = page.locator('#pane')
+    await startReplay(page)
+    const id = await page.evaluate(() => {
+      const result = window.panelHarness.execution.openReplayAccount({
+        name: '看曲线',
+        instrument: 'SIM1USDT.P@sim',
+        currency: 'USDT',
+        initialCash: '10000',
+        commissionRate: '0.0004',
+      })
+      if (!result.ok) throw new Error(result.message)
+      return result.id!
+    })
+    // 四次开平：多、空交替，各占一个回放时间窗，累计出几笔有涨有跌的平仓
+    const sides = ['buy', 'sell', 'buy', 'sell'] as const
+    for (const [index, side] of sides.entries()) {
+      const at = FIXED_TIME + index * 40_000
+      await setTime(page, at + 20_000)
+      await page.evaluate(
+        ([account, direction]) =>
+          window.panelHarness.execution.place(
+            { account, instrument: 'SIM1USDT.P@sim', side: direction, type: 'market', qty: '0.01' },
+            'ui',
+          ),
+        [id, side] as const,
+      )
+      await setTime(page, at + 24_000)
+      await expect.poll(() => netQty(page, id), { timeout: 30_000 }).not.toBe('0')
+      await page.evaluate((account) => window.panelHarness.execution.close(account, 'SIM1USDT.P@sim', 'ui'), id)
+      await setTime(page, at + 30_000)
+      await expect.poll(() => netQty(page, id), { timeout: 30_000 }).toBe('0')
+    }
+    const curve = pane.locator('.k-eq')
+    await expect(curve).toBeVisible()
+    const shape = await curve.evaluate((root) => {
+      const style = (selector: string) => getComputedStyle(root.querySelector(selector)!)
+      const dd = root.querySelector('.k-eq-dd')
+      const fill = dd?.getAttribute('fill') ?? ''
+      const pattern = root.querySelector(fill.replace(/^url\(#(.*)\)$/, '#$1') || 'none')
+      return {
+        ends: root.querySelectorAll('.k-eq-end').length,
+        endFill: style('.k-eq-end').fill,
+        endGlow: style('.k-eq-end').filter,
+        endLabels: [...root.querySelectorAll('.k-eq-end-label')].map((el) => el.textContent),
+        line: { stroke: style('.k-eq-line').stroke, width: style('.k-eq-line').strokeWidth },
+        ddFill: fill,
+        patternTile: pattern?.querySelector('rect') ? getComputedStyle(pattern.querySelector('rect')!).fill : null,
+        tile: pattern ? [pattern.getAttribute('width'), pattern.querySelector('rect')?.getAttribute('width')] : null,
+        ddBox: dd ? (dd as SVGGraphicsElement).getBBox().height : 0,
+        ticks: [...root.querySelectorAll('.k-eq-axis text')].map((el) => el.textContent),
+      }
+    })
+    // 末点：signal-orange（#ff6a1f）+ 发光，旁边只标最终值，这是图上唯一的数值标签
+    expect(shape.ends).toBe(1)
+    expect(shape.endFill).toBe('rgb(255, 106, 31)')
+    expect(shape.endGlow).toContain('drop-shadow')
+    expect(shape.endLabels).toHaveLength(1)
+    expect(shape.endLabels[0]).toBe(await pane.locator('[data-card="equity"] .v').innerText())
+    expect(shape.line.width).toBe('2px')
+    expect(shape.line.stroke).not.toBe(shape.endFill)
+    // 回撤面：点阵纹理（4px 实 2px 空），填充是 pattern 不是实色
+    expect(shape.ddFill).toMatch(/^url\(#.+\)$/)
+    expect(shape.tile).toEqual(['6', '4'])
+    expect(shape.patternTile).not.toBe('none')
+    expect(shape.ddBox).toBeGreaterThan(2)
+    // 横轴刻度是序号（起点 0），不是 07:05:00 这样的钟点
+    expect(shape.ticks).toContain('0')
+    expect(shape.ticks.filter((text) => /^\d{2}:\d{2}(:\d{2})?$/.test(text ?? ''))).toEqual([])
+    // 指针在曲线上走一遍：提示窗写第几笔与带日期的回放时刻、权益、回撤
+    const hit = curve.locator('.k-eq-hit')
+    const box = (await hit.boundingBox())!
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2)
+    const tip = curve.locator('.k-eq-tip')
+    await expect(tip).toBeVisible()
+    await expect(tip.locator('.k-eq-tip-title')).toHaveText(/^(起点|第 \d+ 笔) · \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
+    await expect(tip).toContainText('权益')
+    await expect(tip).toContainText('回撤')
+    expect(
+      await tip
+        .locator('b')
+        .first()
+        .evaluate((el) => getComputedStyle(el).fontFamily),
+    ).toMatch(/DM Mono/)
+    await page.mouse.move(box.x + box.width * 0.95, box.y + box.height / 2)
+    await expect(tip.locator('.k-eq-tip-title')).toContainText(`第 ${sides.length} 笔`)
+    await page.mouse.move(box.x - 40, box.y - 40)
+    await expect(tip).toHaveCount(0)
+  })
+
   test('replay-trading-delete: 结果弹窗里「删除这次记录」要点两下，账户连同成交一起删掉', async ({ page }) => {
     await openPanel(page, { kind: 'replayTrading', width: 900, height: 600 })
     await startReplay(page)
