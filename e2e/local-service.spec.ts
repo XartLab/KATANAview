@@ -52,12 +52,16 @@ const open = async (page: Page) => {
 }
 const chip = (page: Page) => page.locator('.kc-service-status')
 
-test('服务在跑：顶栏与连接窗显示「已连接本机服务」，带版本', async ({ page }) => {
+test('服务在跑：顶栏显示「已连接本机服务」，点开弹出层带版本', async ({ page }) => {
   await startService()
   await open(page)
   await expect(chip(page)).toHaveText('已连接本机服务')
-  await expect(page.getByRole('img', { name: '已连接本机服务' })).toHaveCount(2)
-  await expect(page.getByRole('table', { name: '本机服务' })).toContainText('KATANA 本机服务')
+  await expect(page.getByRole('img', { name: '已连接本机服务' })).toHaveCount(1)
+  await chip(page).click()
+  const pop = page.getByRole('dialog', { name: '本机服务' })
+  await expect(pop.locator('dt', { hasText: '版本' })).toBeVisible()
+  await expect(pop.locator('dd').nth(1)).toHaveText(/^\d+\.\d+\.\d+/)
+  await page.keyboard.press('Escape')
   // 灯是绿的，是用户看得见的颜色，不只是 class 在。
   const led = chip(page).locator('.k-led')
   expect(await led.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
@@ -68,7 +72,7 @@ test('没有服务：「未连接本机服务」的空态，其余照旧，页�
   page.on('pageerror', (error) => errors.push(error.message))
   await open(page)
   await expect(chip(page)).toHaveText('未连接本机服务')
-  await expect(chip(page)).toHaveAttribute('title', /pnpm dev:service/)
+  await expect(chip(page)).toHaveAttribute('title', /请用桌面版打开 KATANA/)
   expect(await page.evaluate(() => window.localServiceHarness.monitor.get().status)).toBe('absent')
   expect(errors).toEqual([])
 })
