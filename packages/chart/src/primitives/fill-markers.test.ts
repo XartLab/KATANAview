@@ -117,6 +117,41 @@ describe('成交箭头', () => {
     expect(ys[1] - ys[0]).toBeGreaterThanOrEqual(12)
   })
 
+  it('文字不出窗格：成交在最右一根、文字比剩下的宽度长时，往左挪，两头都留在窗格里', () => {
+    const markers = fillMarkersPrimitive()
+    const text = 'W'.repeat(40)
+    markers.set([{ id: 'edge', time: 5 * 60_000, price: 100, side: 'buy', text }])
+    const { ctx, calls } = recorder()
+    drawMain(ctx, frame(markers.primitive))
+    const written = calls.find((call) => call.op === 'fillText' && call.args[0] === text)!
+    const x = written.args[1] as number
+    expect(x + (text.length * 6) / 2).toBeLessThanOrEqual(400)
+    expect(x - (text.length * 6) / 2).toBeGreaterThanOrEqual(0)
+  })
+
+  it('躲开价格线的标签条：买的文字挪到标签条下面，卖的挪到上面，不被盖住', () => {
+    const buy = { id: 'b', time: 5 * 60_000, price: 100, side: 'buy' as const, text: '买文字' }
+    const sell = { id: 's', time: 5 * 60_000, price: 108, side: 'sell' as const, text: '卖文字' }
+    const yOf = (calls: Call[], text: string) =>
+      calls.find((call) => call.op === 'fillText' && call.args[0] === text)!.args[2] as number
+    const free = fillMarkersPrimitive()
+    free.set([buy, sell])
+    const plain = recorder()
+    drawMain(plain.ctx, frame(free.primitive))
+    const block = { left: 0, right: 400, top: yOf(plain.calls, '买文字') - 9, bottom: yOf(plain.calls, '买文字') + 9 }
+    const dodged = fillMarkersPrimitive(() => [block])
+    dodged.set([buy])
+    const below = recorder()
+    drawMain(below.ctx, frame(dodged.primitive))
+    expect(yOf(below.calls, '买文字') - 6.5).toBeGreaterThanOrEqual(block.bottom)
+    const upper = { left: 0, right: 400, top: yOf(plain.calls, '卖文字') - 9, bottom: yOf(plain.calls, '卖文字') + 9 }
+    const dodgedSell = fillMarkersPrimitive(() => [upper])
+    dodgedSell.set([sell])
+    const above = recorder()
+    drawMain(above.ctx, frame(dodgedSell.primitive))
+    expect(yOf(above.calls, '卖文字') + 6.5).toBeLessThanOrEqual(upper.top)
+  })
+
   it('整份替换：空数组摘掉全部；内容没变不重画', () => {
     const markers = fillMarkersPrimitive()
     let updates = 0

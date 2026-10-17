@@ -40,7 +40,8 @@ Nothing has been released yet. This entry describes what the application does to
   one-tap switch like everywhere else. Manual and imported accounts now get a position line too, read-only (no cross,
   no reverse button), priced with the live quote; during a replay only the replay account is drawn, because its price
   is the replayed one. "持仓账户" picks which account is drawn when several hold the instrument (automatic: the oldest
-  account that holds it).
+  account that holds it). Quantities on the lines and fill labels follow the instrument's lot size, like the position
+  book, and a fill label that would sit under the position tag moves out of its way.
 - **Close, reverse and flatten positions from the position book.** Every row ends with a cross, laid out
   like TradingView's Positions page. The cross closes the position at market and cancels that instrument's resting
   orders; on a group row it closes everything in the group in one go and says plainly what it could not close.

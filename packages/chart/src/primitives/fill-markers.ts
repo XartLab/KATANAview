@@ -4,7 +4,8 @@ import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
 
 // 内置可画层：成交箭头（照 TradingView 回放交易图上的成交标记：买入向上的箭头在成交价下方、卖出向下的箭头在成交价上方，
 // 旁边写数量与成交价）。宿主经 chart.setFillMarkers 给整份标记；时间落在哪根 K 线里（该根开盘时间 ≤ 成交时间的最后一根）就画在哪根，
-// 在可见范围之外的不画。同一根里同一侧的几笔，文字一笔一行往外叠，不盖在一起。颜色取图的涨跌色（买用涨色、卖用跌色）。
+// 在可见范围之外的不画。文字不出窗格，也躲开价格线的标签条（持仓线的标签条靠右，成交在最新几根时文字正好落在它下面）：
+// 买的文字在箭头下面，碰到标签条就挪到标签条下面；卖的在上面，就挪到标签条上面。同一根里同一侧的几笔，文字一笔一行往外叠，不盖在一起。颜色取图的涨跌色（买用涨色、卖用跌色）。
 
 const ARROW = { half: 5, height: 8, gap: 2, line: 13, font: 11, weight: 600 }
 
@@ -26,7 +27,9 @@ function barOf(bars: PrimitiveScope['bars'], time: number): number {
 const clean = (markers: readonly FillMarker[]): FillMarker[] =>
   markers.filter((marker) => Number.isFinite(marker.time) && Number.isFinite(marker.price) && marker.price > 0)
 
-export function fillMarkersPrimitive() {
+export type Obstacle = { left: number; right: number; top: number; bottom: number }
+
+export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => readonly Obstacle[] = () => []) {
   let markers: FillMarker[] = []
   let host: PrimitiveHost | null = null
   const primitive: ChartPrimitive = {
@@ -38,6 +41,7 @@ export function fillMarkersPrimitive() {
       ctx.textBaseline = 'middle'
       /** 同一根同一侧已经画了几笔（文字往外叠）。 */
       const stacked = new Map<string, number>()
+      const blocks = obstacles(scope)
       for (const marker of markers) {
         const index = barOf(scope.bars, marker.time)
         if (index < scope.visible.from || index > scope.visible.to) continue
@@ -61,12 +65,29 @@ export function fillMarkersPrimitive() {
         ctx.fill()
         const text = marker.text
         if (!text) continue
-        const textY = base + (buy ? 1 : -1) * (ARROW.line / 2 + level * ARROW.line) * dpr
+        const half = (ARROW.line / 2) * dpr
+        let textY = base + (buy ? 1 : -1) * (ARROW.line / 2 + level * ARROW.line) * dpr
         const width = ctx.measureText(text).width
+        // 文字不出窗格：贴着右边缘时往左挪
+        const edge = 2 * dpr
+        const center = Math.max(width / 2 + edge, Math.min(scope.width * dpr - width / 2 - edge, x))
+        const box = { left: center - width / 2 - 2 * dpr, right: center + width / 2 + 2 * dpr }
+        // 躲标签条：一直挪到不碰任何一块（每次挪一整块，最多挪块数那么多次）
+        for (let pass = 0; pass <= blocks.length; pass++) {
+          const hit = blocks.find(
+            (block) =>
+              box.right > block.left * dpr &&
+              box.left < block.right * dpr &&
+              textY + half > block.top * dpr &&
+              textY - half < block.bottom * dpr,
+          )
+          if (!hit) break
+          textY = buy ? hit.bottom * dpr + half + dpr : hit.top * dpr - half - dpr
+        }
         ctx.fillStyle = withAlpha(options.colors.background, 0.7)
-        ctx.fillRect(x - width / 2 - 2 * dpr, textY - (ARROW.line / 2) * dpr, width + 4 * dpr, ARROW.line * dpr)
+        ctx.fillRect(box.left, textY - half, box.right - box.left, ARROW.line * dpr)
         ctx.fillStyle = color
-        ctx.fillText(text, x, textY + dpr * 0.5)
+        ctx.fillText(text, center, textY + dpr * 0.5)
       }
     },
     attached(next) {

@@ -216,4 +216,15 @@ describe('成交箭头', () => {
     expect(markers).toHaveLength(1)
     expect(markers[0]).toMatchObject({ side: 'buy', price: 101, text: '3 @ 101', time: t(10) })
   })
+
+  it('数量、价格按品种的位数写（ledger/format.ts，同仓位簿）：数量按步长 3 位、价格按精度 1 位', async () => {
+    const { ledger, gateway, fake, account } = await env()
+    fake.feed(PERP, [rawPrint(t(1), 100, 9)])
+    place(gateway, account, { side: 'buy', type: 'market', qty: '3' })
+    fake.feed(PERP, [rawPrint(t(10), 100, 1), rawPrint(t(11), 101, 2)])
+    const [marker] = planFillMarkers(tradesOf(ledger), PERP, { price: 1, qty: 3 })
+    expect(marker.text).toBe('3.000 @ 101.0')
+    expect(positionLine({ qty: '0.15306608', avgPrice: '100', pnl: null }, { qtyPlaces: 3 })!.title).toBe('多 0.153')
+    expect(positionLine({ qty: '-2000', avgPrice: '100', pnl: null }, { qtyPlaces: 0 })!.title).toBe('空 2,000')
+  })
 })

@@ -6,7 +6,7 @@ import { useReplay } from '../../connections/data-sources'
 import { replayFollows } from '../../connections/replay'
 import { dec } from '../../ledger/num'
 import { readAccounts, readPositions, readSpecs } from '../ledger-tables/ledger-view'
-import { useLedgerRead, usePrices } from '../ledger-tables/use-ledger'
+import { useInstrumentPlaces, useLedgerRead, usePrices } from '../ledger-tables/use-ledger'
 import { token } from './css-token'
 import { closeLine, dropProtection, moveLine } from './trade-actions'
 import { requestPositionAction } from './trade-confirm'
@@ -39,6 +39,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const allSpecs = useLedgerRead(readSpecs)
   const positionRows = useLedgerRead(readPositions)
   const instrumentSpec = allSpecs.get(symbol)
+  const places = useInstrumentPlaces()(symbol)
   const settings = ctx.settings
   const positionUnit = isPnlUnit(settings.positionPnl) ? settings.positionPnl : 'money'
   const bracketUnit = isPnlUnit(settings.bracketPnl) ? settings.bracketPnl : 'money'
@@ -56,7 +57,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         (row) => row.accountId === scope.accountId && row.instrument === symbol && !dec(row.qty).isZero(),
       ) ?? null)
     : null
-  const options = { reverseButton: settings.reverseButton !== false }
+  const options = { reverseButton: settings.reverseButton !== false, qtyPlaces: places.qty }
   const specs: TradeLineSpec[] = scope
     ? planTradeLines(orders, heldRow && positionInput(heldRow, positionUnit, instrumentSpec, trading.last), symbol, {
         ...options,
@@ -67,11 +68,12 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         const line = positionLine(positionInput(row, positionUnit, instrumentSpec, livePrices.get(symbol) ?? null), {
           id: readOnlyLineId(row),
           editable: false,
+          qtyPlaces: places.qty,
         })
         return line ? [line] : []
       })
   const position = heldRow && scope ? { qty: heldRow.qty } : null
-  const markers = scope ? planFillMarkers(trades, symbol) : []
+  const markers = scope ? planFillMarkers(trades, symbol, places) : []
   const lineSignature = specs
     .map((item) =>
       [

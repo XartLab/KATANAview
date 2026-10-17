@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 // 数字逐位滚动，照 OpenMarket 图例的价格滚动（2026-10-06 读自其图表引擎）：
-// 变了的那几位旧字滚出、新字滚入，120ms ease-out，涨往上滚、跌往下滚；同时整串数字闪 150ms 涨色或跌色。
+// 变了的那几位旧字滚出（画在伪元素里，不进文本）、新字滚入，120ms ease-out，涨往上滚、跌往下滚；同时整串数字闪 150ms 涨色或跌色。
 // 距上一次滚动不到 1 秒的变化直接换字不滚（行情密的时候不晃眼）；animate 为 false（十字线在看历史）时也直接换。
 
 const ROLL_QUIET_MS = 1000
@@ -13,6 +13,13 @@ type Roll = {
   direction: 'up' | 'down' | null
   generation: number
   rolledAt: number
+}
+
+/** 每一位的当前字，和滚出去的旧字（没变的位没有）：旧字只给 CSS 画，不进文本。 */
+export function rollSlots(text: string, from: string, rolling: boolean): { char: string; out?: string }[] {
+  return Array.from(text).map((char, index) =>
+    rolling && from[index] !== char ? { char, out: from[index] } : { char },
+  )
 }
 
 export function RollingText({ text, value, animate }: { text: string; value: number; animate: boolean }) {
@@ -43,19 +50,12 @@ export function RollingText({ text, value, animate }: { text: string; value: num
   // 每次变化换一个 key，滚动与闪色的 CSS 动画从头播。
   return (
     <span className="k-roll" data-direction={direction ?? undefined} key={generation}>
-      {Array.from(text).map((char, index) => {
-        const changed = direction !== null && from[index] !== char
-        return (
-          <span className="k-roll-slot" key={index}>
-            {changed && (
-              <span className="k-roll-out" aria-hidden="true">
-                {from[index]}
-              </span>
-            )}
-            <span className={changed ? 'k-roll-in' : undefined}>{char}</span>
-          </span>
-        )
-      })}
+      {rollSlots(text, from, direction !== null).map(({ char, out }, index) => (
+        // 滚出去的旧字放在 data-from 里、由 CSS 的 ::before 画：它不在文本里，innerText、复制、读屏读到的只有当前的完整数字。
+        <span className="k-roll-slot" data-from={out} key={index}>
+          <span className={out === undefined ? undefined : 'k-roll-in'}>{char}</span>
+        </span>
+      ))}
     </span>
   )
 }

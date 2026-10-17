@@ -226,12 +226,12 @@ describe('价格线（照 lightweight-charts 的 createPriceLine）', () => {
     const reverse = xs.filter((x) => at(x)?.id === 'position:reverse')
     const close = xs.filter((x) => at(x)?.id === 'position:close')
     const blocked = xs.filter((x) => at(x) === null)
-    // 反手钮在最左，占位的 TP 块（不能点、不能拖，挡住线）紧跟着，然后是标签条；✕ 紧贴右端，离窗格右边 30px
+    // 反手钮在最左，占位的 TP 块（不能点、不能拖，挡住线）紧跟着，然后是标签条；✕ 紧贴右端，离窗格右边 36px
     expect(reverse.length).toBeGreaterThan(10)
     expect(blocked[0] - reverse.at(-1)!).toBeLessThanOrEqual(5)
     expect(blocked[0] - reverse.at(-1)!).toBeGreaterThanOrEqual(4)
-    expect(close.at(-1)).toBeGreaterThanOrEqual(400 - 30 - 2)
-    expect(close.at(-1)).toBeLessThanOrEqual(400 - 30)
+    expect(close.at(-1)).toBeGreaterThanOrEqual(400 - 36 - 2)
+    expect(close.at(-1)).toBeLessThanOrEqual(400 - 36)
     expect(at(close.at(-1)! + 20)).toMatchObject({ id: 'position', cursor: 'ns-resize' })
     // 点线 / 虚线：占位块画成虚线
     expect(calls.some((call) => call.op === 'setLineDash' && (call.args[0] as number[]).length === 2)).toBe(true)

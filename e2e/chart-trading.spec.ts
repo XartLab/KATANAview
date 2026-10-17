@@ -409,6 +409,23 @@ test.describe('图上的回放交易', () => {
       },
     )
     await frames(page)
+    // 图例里的数字逐位滚动时，用户（和 innerText、复制）读到的仍是完整的一份：不是「1069⁷⁷.4」那样旧字叠新字
+    const readLegend = () =>
+      page.evaluate(() => {
+        const rows: Record<string, string> = {}
+        for (const kv of document.querySelectorAll('.kc-legend-row.is-symbol .kc-legend-kv')) {
+          const label = kv.querySelector('i')?.textContent
+          const roll = kv.querySelector<HTMLElement>('.k-roll')
+          if (label && roll) rows[label] = roll.innerText
+        }
+        return rows
+      })
+    for (let i = 0; i < 30; i++) {
+      const rows = await readLegend()
+      expect(rows['收']).toMatch(/^[\d,]+\.\d+$/)
+      expect(rows['涨跌']).toMatch(/^[+\-−]?[\d,]+(\.\d+)?\([+\-−]?[\d.]+%\)$/)
+      await page.waitForTimeout(40)
+    }
     // 只读：线上点不出 ✕ 和 ⇅，拖不动
     const y = await yOf(page, entry)
     const hits = await page.evaluate((py) => {

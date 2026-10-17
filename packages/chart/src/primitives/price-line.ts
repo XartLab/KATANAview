@@ -13,7 +13,7 @@ import type { LineStyle } from '../model/types'
 /**
  * title：写在价格前面的名字；pane：画在哪一格（默认主图）；draggable：能拖着改价（要给 id），'out' 是线不动、只报拖到的价；
  * tag：画标签条（title、body、✕）；body：标签条里的第二段字（数量、浮动盈亏），空就不画这一段；bodyColor 是它的字色（null 用图的文字色）；
- * closable：标签条末尾带 ✕。tagAlign：标签条靠哪边（'left' 离窗格左边 44px，'right' 靠着右侧价格轴、离窗格右边 30px，给宿主在价格轴边上的「+」按钮留出位置，持仓线用，照 TradingView）；
+ * closable：标签条末尾带 ✕。tagAlign：标签条靠哪边（'left' 离窗格左边 44px，'right' 靠着右侧价格轴、离窗格右边 36px，给宿主在价格轴边上的「+」按钮留出位置（按钮约占右边 4 到 22px，再空 14px），持仓线用，照 TradingView）；
  * chips：标签条左边的小块（⇅ 反手钮、虚线的 TP / SL 占位）：interactive 的能点（命中 id 是「线 id:块 key」），不 interactive 的只占位、
  * 不能点也不能拖。
  */
@@ -82,7 +82,7 @@ const TAG = {
   radius: 4,
   font: 11,
   weight: 600,
-  rightGap: 30,
+  rightGap: 36,
   chipGap: 4,
   icon: 22,
 }
@@ -117,19 +117,14 @@ function drawReverseIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number, 
   ctx.stroke()
 }
 
-/** 标签条：名字（线的颜色做底）、第二段字、✕；圆角边框是线的颜色。返回命中范围。 */
-function drawTag(scope: PrimitiveScope, options: PriceLineOptions, y: number): TagBox | null {
+/** 标签条的版面（设备像素）：只量不画，成交箭头的文字要躲开标签条时也用它。 */
+function layoutTag(scope: PrimitiveScope, options: PriceLineOptions, y: number) {
   const { ctx, dpr } = scope
   if (y < -TAG.height || y > scope.height + TAG.height) return null
-  const colors = scope.options.colors
   ctx.font = scaleFont(`${TAG.weight} ${TAG.font}px ${scope.options.font.replace(/^.*?\d+(?:\.\d+)?px\s*/, '')}`, dpr)
-  ctx.textAlign = 'left'
-  ctx.textBaseline = 'middle'
   const pad = TAG.pad * dpr
-  const title = options.title
-  const body = options.body
-  const titleWidth = title ? ctx.measureText(title).width + 2 * pad : 0
-  const bodyWidth = body ? ctx.measureText(body).width + 2 * pad : 0
+  const titleWidth = options.title ? ctx.measureText(options.title).width + 2 * pad : 0
+  const bodyWidth = options.body ? ctx.measureText(options.body).width + 2 * pad : 0
   const closeWidth = options.closable ? TAG.close * dpr : 0
   const width = titleWidth + bodyWidth + closeWidth
   if (width === 0) return null
@@ -142,9 +137,34 @@ function drawTag(scope: PrimitiveScope, options: PriceLineOptions, y: number): T
     options.tagAlign === 'right'
       ? Math.round(scope.width * dpr - TAG.rightGap * dpr - chipsWidth - width)
       : Math.round(TAG.left * dpr)
-  const left = origin + chipsWidth
   const height = TAG.height * dpr
   const top = Math.round(y * dpr - height / 2)
+  return {
+    origin,
+    left: origin + chipsWidth,
+    top,
+    height,
+    width,
+    titleWidth,
+    bodyWidth,
+    closeWidth,
+    chipWidths,
+    chipGap,
+  }
+}
+
+/** 标签条：名字（线的颜色做底）、第二段字、✕；圆角边框是线的颜色。返回命中范围。 */
+function drawTag(scope: PrimitiveScope, options: PriceLineOptions, y: number): TagBox | null {
+  const { ctx, dpr } = scope
+  const layout = layoutTag(scope, options, y)
+  if (!layout) return null
+  const colors = scope.options.colors
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'middle'
+  const pad = TAG.pad * dpr
+  const { origin, left, top, height, width, titleWidth, bodyWidth, closeWidth, chipWidths, chipGap } = layout
+  const title = options.title
+  const body = options.body
   const radius = TAG.radius * dpr
   const chipBoxes: TagBox['chips'] = []
   let chipX = origin
@@ -328,6 +348,20 @@ export function priceLine(input: PriceLineInput) {
   }
   return {
     primitive,
+    /** 标签条在这一帧里的位置（窗格内 CSS 像素）；没有标签条、在别的窗格、画在窗格外是 null。成交箭头的文字据此躲开。 */
+    tagRect(scope: PrimitiveScope): { left: number; right: number; top: number; bottom: number } | null {
+      if (!options.tag || !options.lineVisible || options.pane !== 'main') return null
+      const y = scope.y(options.price)
+      const layout = layoutTag(scope, options, y)
+      if (!layout) return null
+      const dpr = scope.dpr
+      return {
+        left: layout.origin / dpr,
+        right: (layout.left + layout.width) / dpr,
+        top: layout.top / dpr,
+        bottom: (layout.top + layout.height) / dpr,
+      }
+    },
     options: () => ({ ...options }),
     applyOptions(patch: Partial<PriceLineOptions>) {
       options = { ...options, ...patch }

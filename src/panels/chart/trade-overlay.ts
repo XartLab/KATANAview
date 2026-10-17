@@ -1,7 +1,7 @@
 import { EXIT_LEG_TEXT, exitLegOf, type ExitLegName } from '../../ledger/legs'
 import { dec, D, type Dec } from '../../ledger/num'
 import type { Order, Side, Trade } from '../../ledger/types'
-import { formatAmount } from '../journal/journal-view'
+import { formatPrice, formatQty, type Places } from '../../ledger/format'
 import { typeName } from '../order-ticket/order-ticket-model'
 import type { PnlText } from './position-pnl'
 
@@ -65,11 +65,11 @@ export const isLive = (order: Pick<Order, 'state'>) => order.state === 'working'
 const sideName = (side: Side) => (side === 'buy' ? '买' : '卖')
 const tone = (side: Side): LineTone => (side === 'buy' ? 'buy' : 'sell')
 
-/** 数量文字：部分成交时写「已成交/总量」。 */
-const qtyText = (order: Order) =>
+/** 数量文字：部分成交时写「已成交/总量」；位数按数量步长（ledger/format.ts），步长不知道时最多 8 位去掉末尾的 0。 */
+const qtyText = (order: Order, qtyPlaces: number | null) =>
   order.state === 'partial' && !dec(order.filledQty).isZero()
-    ? `${formatAmount(order.filledQty)}/${formatAmount(order.qty)}`
-    : formatAmount(order.qty)
+    ? `${formatQty(order.filledQty, qtyPlaces)}/${formatQty(order.qty, qtyPlaces)}`
+    : formatQty(order.qty, qtyPlaces)
 
 /** 价格字符串 → 画线用的数字；不成立（空、非正）是 null。 */
 const linePrice = (value: string | null): number | null => {
@@ -84,6 +84,7 @@ export function orderLines(
   instrument: string,
   /** 止盈止损要成交的价上的盈亏文字（按设置的单位）；没给或算不出，标签里还是写数量。 */
   project?: (price: number) => PnlText | null,
+  qtyPlaces: number | null = null,
 ): TradeLineSpec[] {
   const out: TradeLineSpec[] = []
   for (const order of orders) {
@@ -99,7 +100,7 @@ export function orderLines(
         price,
         tone: tone(order.side),
         title: exit ? EXIT_LEG_TEXT[exit.leg] : name,
-        body: projected && projected.text !== '—' ? projected.text : qtyText(order),
+        body: projected && projected.text !== '—' ? projected.text : qtyText(order, qtyPlaces),
         bodyTone: projected && projected.text !== '—' ? projected.tone : null,
         protection: exit?.protection === true,
         leg: exit?.leg ?? null,
@@ -131,6 +132,8 @@ export type PositionLineOptions = {
   /** 已经有止盈 / 止损委托的不再画占位块（线本身在图上）。 */
   hasTakeProfit?: boolean
   hasStopLoss?: boolean
+  /** 数量写几位小数（数量步长）；不知道是 null。 */
+  qtyPlaces?: number | null
 }
 
 /**
@@ -155,7 +158,7 @@ export function positionLine(position: PositionInput | null, options: PositionLi
     target: { kind: 'position' },
     price,
     tone: 'position',
-    title: `${qty.gt(0) ? '多' : '空'} ${formatAmount(qty.abs())}`,
+    title: `${qty.gt(0) ? '多' : '空'} ${formatQty(qty.abs().toFixed(), options.qtyPlaces ?? null)}`,
     body: pnl?.text ?? '—',
     bodyTone: pnl?.tone ?? null,
     protection: false,
@@ -174,7 +177,7 @@ export function planTradeLines(
   instrument: string,
   options: PositionLineOptions & { project?: (price: number) => PnlText | null } = {},
 ): TradeLineSpec[] {
-  const live = orderLines(orders, instrument, options.project)
+  const live = orderLines(orders, instrument, options.project, options.qtyPlaces ?? null)
   const held = positionLine(position, {
     ...options,
     hasTakeProfit: live.some((line) => line.leg === 'takeProfit'),
@@ -198,7 +201,11 @@ export function dragOutLeg(heldQty: string, entry: number, price: number): ExitL
  * 画在第一笔成交的那根柱上，数量是几笔之和，价是按量加权的均价（小数位不超过几笔成交价里最长的那个，不凭空多出精度）。
  * 没有委托号的成交各自一个箭头。
  */
-export function planFillMarkers(trades: readonly Trade[], instrument: string) {
+export function planFillMarkers(
+  trades: readonly Trade[],
+  instrument: string,
+  places: Places = { price: null, qty: null },
+) {
   type Group = { id: string; time: number; side: Side; qty: Dec; cost: Dec; places: number }
   const groups = new Map<string, Group>()
   for (const trade of trades) {
@@ -224,7 +231,7 @@ export function planFillMarkers(trades: readonly Trade[], instrument: string) {
         time: group.time,
         price: average.toNumber(),
         side: group.side,
-        text: `${formatAmount(group.qty)} @ ${formatAmount(average)}`,
+        text: `${formatQty(group.qty.toFixed(), places.qty)} @ ${formatPrice(average.toFixed(), places.price)}`,
       },
     ]
   })
