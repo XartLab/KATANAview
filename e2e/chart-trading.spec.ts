@@ -138,6 +138,35 @@ test.describe('图上的回放交易', () => {
     expect(await hitAt(page, PLOT_X, y2)).toBeNull()
   })
 
+  test('chart-trade-one-tap: 点持仓线上的 ✕：一键交易关着先弹确认（取消不平），打开后直接平仓', async ({ page }) => {
+    const account = await openTradingChart(page)
+    await page.getByRole('button', { name: /^买 / }).click()
+    await setTime(page, FIXED_TIME + 130_000)
+    await expect.poll(() => position(page, account), { timeout: 30_000 }).toMatchObject({ qty: '1' })
+    const entry = Number((await position(page, account))!.avgPrice)
+    await frames(page)
+    const box = await chartBox(page)
+    const y = await yOf(page, entry)
+    await expect.poll(() => closeX(page, y)).not.toBeNull()
+    const x = (await closeX(page, y))!
+
+    // 关着（默认）：弹确认，取消什么也不平
+    await page.mouse.click(box.x + x, box.y + y)
+    const confirm = page.getByRole('dialog', { name: '平仓' })
+    await expect(confirm).toBeVisible()
+    await expect(confirm).toContainText('图上交易')
+    await confirm.getByRole('button', { name: '取消' }).click()
+    await expect(confirm).toBeHidden()
+    expect(await position(page, account)).toMatchObject({ qty: '1' })
+
+    // 打开一键交易：同一下点击直接平仓，不弹确认
+    await page.evaluate(() => window.panelHarness.setOneTap(true))
+    await page.mouse.click(box.x + x, box.y + y)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await setTime(page, FIXED_TIME + 140_000)
+    await expect.poll(() => position(page, account), { timeout: 30_000 }).toBeNull()
+  })
+
   test('chart-trade-bar-switch: 设置 › 状态栏的「买 / 卖按钮」管左上角那一条显示不显示', async ({ page }) => {
     await openTradingChart(page)
     const buy = page.getByRole('button', { name: /^买 / })
@@ -201,6 +230,8 @@ test.describe('图上的回放交易', () => {
     await page.mouse.click(box.x + PLOT_X, box.y + y, { button: 'right' })
     await expect(page.getByRole('menuitem', { name: '反手' })).toBeVisible()
     await page.getByRole('menuitem', { name: '平仓' }).click()
+    // 一键交易关着（默认）：先弹确认，和仓位簿是同一个框
+    await page.getByRole('dialog', { name: '平仓' }).getByRole('button', { name: '平仓', exact: true }).click()
     await setTime(page, FIXED_TIME + 140_000)
     await expect.poll(() => position(page, account), { timeout: 30_000 }).toBeNull()
     await expect.poll(() => working(page, account)).toEqual([])

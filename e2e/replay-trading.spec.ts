@@ -138,6 +138,8 @@ test.describe('回放交易面板与下单面板', () => {
 
     // 平仓：面板上的按钮经 Gateway 市价平
     await pane.getByRole('button', { name: '平仓', exact: true }).click()
+    // 一键交易关着（默认）：先弹确认
+    await page.getByRole('dialog', { name: '平仓' }).getByRole('button', { name: '平仓', exact: true }).click()
     await setTime(page, FIXED_TIME + 30_000)
     await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe('0')
     const fills = await tradesOf(page, account)

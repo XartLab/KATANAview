@@ -11,10 +11,10 @@ import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
-import type { PanelContext } from '../kit/types'
+import type { PanelContext, PanelDialogProps } from '../kit/types'
 import { FormMessage } from './FormMessage'
 import { FormRow } from './FormRow'
-import { guessPair, kindFromProduct, localInput, parseLocalInput } from './execution-form'
+import { asExecutionPrefill, guessPair, kindFromProduct, localInput, parseLocalInput } from './execution-form'
 import { readAccounts, readSpecs } from './ledger-view'
 import { useLedgerRead } from './use-ledger'
 
@@ -53,7 +53,7 @@ type Draft = {
   spec: SpecDraft
 }
 
-export function ExecutionDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
+export function ExecutionDialog({ ctx, open, onClose, params }: PanelDialogProps) {
   return (
     <ConsoleDialog
       open={open}
@@ -65,12 +65,20 @@ export function ExecutionDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
       width={520}
       className="kc-lt-dialog"
     >
-      <ExecutionForm ctx={ctx} onClose={onClose} />
+      <ExecutionForm ctx={ctx} onClose={onClose} prefill={asExecutionPrefill(params)} />
     </ConsoleDialog>
   )
 }
 
-function ExecutionForm({ ctx, onClose }: { ctx: PanelContext; onClose: () => void }) {
+function ExecutionForm({
+  ctx,
+  onClose,
+  prefill,
+}: {
+  ctx: PanelContext
+  onClose: () => void
+  prefill: ReturnType<typeof asExecutionPrefill>
+}) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
   const accounts = useLedgerRead(readAccounts).filter(
@@ -78,15 +86,15 @@ function ExecutionForm({ ctx, onClose }: { ctx: PanelContext; onClose: () => voi
   )
   const specs = useLedgerRead(readSpecs)
   const [draft, setDraft] = useState<Draft>(() => ({
-    account: null,
+    account: prefill?.accountId ?? null,
     newName: '',
     newCurrency: null,
-    instrument: ctx.instance.symbol ?? '',
+    instrument: prefill?.instrument ?? ctx.instance.symbol ?? '',
     // 对话框打开那一刻的时间；挂载时算一次，不随渲染变。
     time: localInput(Date.now()),
-    side: 'buy',
+    side: prefill?.side ?? 'buy',
     price: '',
-    qty: '',
+    qty: prefill?.qty ?? '',
     fee: '',
     feeCurrency: null,
     spec: {},
@@ -184,6 +192,7 @@ function ExecutionForm({ ctx, onClose }: { ctx: PanelContext; onClose: () => voi
   return (
     <>
       <div className="k-dlg-body kc-lt-form">
+        {prefill && <p className="kc-lt-hint">{prefill.why}</p>}
         <FormRow
           label="账户"
           hint={creating ? '新账户记在这台电脑里' : chosen ? `${chosen.currency} · 手工记账` : undefined}

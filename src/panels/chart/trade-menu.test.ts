@@ -13,17 +13,23 @@ import { ordersOf, PERP, t, tradeEnv } from './trade-test-env'
 const CHART = 'chart-1'
 afterEach(() => setReplay(null))
 
-async function menuEnv(follow = true) {
+async function menuEnv(follow = true, oneTap = true) {
   const env = await tradeEnv()
   env.fake.feed(PERP, [rawPrint(t(1), 100, 9)])
   if (follow)
     setReplay(startReplay({ session: 1, scope: 'single', owner: CHART, start: t(0), step: 60_000, speed: 1 }, 0))
-  const host = { execution: env.gateway, ledger: env.ledger } as unknown as PanelHost
+  const host = {
+    execution: env.gateway,
+    ledger: env.ledger,
+    store: { get: () => ({ prefs: { oneTap } }) },
+  } as unknown as PanelHost
+  const opened: Array<{ name: string; params: unknown }> = []
   const ctx = {
     instance: { id: CHART, symbol: PERP },
     settings: { orderQty: 0 },
+    openPanelDialog: (name: string, params: unknown) => opened.push({ name, params }),
   } as unknown as PanelContext
-  return { ...env, host, ctx }
+  return { ...env, host, ctx, opened }
 }
 
 const items = (entries: MenuEntry[] | null) =>
@@ -136,6 +142,17 @@ describe('线上的右键菜单', () => {
     items(entries)[1].onSelect()
     fake.feed(PERP, [rawPrint(t(3), 100, 9)])
     expect(gateway.positions(account)[0].qty).toBe('-1')
+  })
+
+  it('一键交易关着：平仓、反手先开确认对话框，不直接下单；开着才直接成交', async () => {
+    const { gateway, fake, host, ctx, account, opened } = await menuEnv(true, false)
+    placeMarket(gateway, { accountId: account, instrument: PERP }, 'buy', '1')
+    fake.feed(PERP, [rawPrint(t(2), 100, 9)])
+    const entries = tradeLineEntries(host, ctx, POSITION_LINE)
+    items(entries)[0].onSelect()
+    fake.feed(PERP, [rawPrint(t(3), 100, 9)])
+    expect(opened.map((o) => o.name)).toEqual(['close'])
+    expect(gateway.positions(account)[0].qty).toBe('1')
   })
 
   it('出场单的右键菜单写「取消止盈」；不是交易线、不在回放交易都没有菜单', async () => {

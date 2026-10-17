@@ -23,7 +23,7 @@ export const MAX_CUSTOM_INTERVALS = 60
 
 /**
  * 跨工作区、跟账户走的个人数据：指标收藏与最近使用、品种收藏、图表周期面板里折叠的节与自定义的周期、开着的数据源连接、Agent 连接、自选列表、
- * 价格告警、提示音的总音量与静音。工作区负责存取，面板只读。
+ * 价格告警、提示音的总音量与静音、一键交易开关。工作区负责存取，面板只读。
  */
 export type Prefs = {
   indicatorFavorites: string[]
@@ -41,6 +41,8 @@ export type Prefs = {
   watchlists: Watchlist[]
   alerts: AlertBook
   sound: SoundSettings
+  /** 一键交易（照 TradingView 的 One-tap trading）：开着时下单、平仓、反手点了就发，不弹确认；默认关。图、仓位簿共用这一个开关。 */
+  oneTap: boolean
 }
 
 /** 面板看得到的工作区：每个工作区里有哪些面板、存着的回放会话（只读；会话的修改走 panelAction 的 replaySession）。 */
@@ -56,6 +58,8 @@ export type HostWorkspaces = {
 export type PanelHost = {
   store: Readable<{ prefs: Prefs; workspace: HostWorkspaces }>
   toggleIndicatorFavorite: (ref: string) => void
+  /** 开关一键交易（全局唯一，只有界面能改，Agent 改不了）。 */
+  setOneTap: (on: boolean) => void
   /** 折叠 / 展开周期面板的一节（记在个人偏好里）。 */
   toggleTimeframeFold: (section: string) => void
   /** 加 / 删一个自定义的非时间柱周期（周期的存法）；已有的不重复加。 */

@@ -78,6 +78,8 @@ import {
   shortLabel,
   validIntervalKey,
 } from './timeframes'
+import { CloseDialog } from '../positions/CloseDialog'
+import { ONE_TAP_FIELD } from '../kit/one-tap'
 import { saveScreenshot } from './LiveChart'
 import { bidAskFields, highLowFields, studyLabelFields } from './axis-values'
 import { lastPriceFields, lineChartFields, prevCloseFields } from './style-appearance'
@@ -684,6 +686,7 @@ const fields: FieldSpec[] = [
   },
   { key: 'showTradingPanel', label: '交易面板', tab: 'trading', type: 'bool', default: false },
   { key: 'domTrader', label: 'DOM Trader', tab: 'trading', type: 'bool', default: false },
+  ONE_TAP_FIELD,
 
   { key: 'showDrawingRail', label: '显示绘图栏', tab: 'drawing', type: 'bool', default: true },
   { key: 'railCollapsed', label: '收起绘图栏', tab: 'drawing', type: 'bool', default: false },
@@ -1242,6 +1245,7 @@ export const chartSpec: PanelSpec = {
     replayDate: ReplayDateDialog,
     timeframes: TimeframeDialog,
     customInterval: CustomIntervalDialog,
+    close: CloseDialog,
   },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
 }

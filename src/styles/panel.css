@@ -2975,7 +2975,7 @@
 }
 .kc-pb-acc {
   flex: none;
-  color: var(--signal-orange);
+  color: var(--ink-100);
   font: 500 12px/1 var(--font-dot);
   -webkit-font-smoothing: none;
 }
@@ -3057,6 +3057,94 @@
 }
 .kc-pb-hint {
   flex-basis: 100%;
+}
+/* 行尾的平仓钮（照 TradingView 仓位页行尾的 ✕）：16px 的图标放在 22px 的点击区里，平时就清楚（ink-200），悬停 / 键盘聚焦亮起并有底。 */
+.kc-pb-partial {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.kc-pb-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-200);
+  cursor: pointer;
+}
+.kc-pb-close svg {
+  width: 16px;
+  height: 16px;
+}
+.kc-pb-close:hover,
+.kc-pb-close:focus-visible {
+  background: var(--fill-hover, rgb(255 255 255 / 0.1));
+  color: var(--ink-000, #fff);
+}
+.kc-pb-close.is-off {
+  color: var(--ink-400);
+  cursor: not-allowed;
+}
+.kc-pb-close.is-off:hover {
+  background: none;
+  color: var(--ink-400);
+}
+.kc-pb-notice {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-100);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-pb-notice.is-bad {
+  color: var(--signal-red);
+}
+/* 平仓确认框：窄一点、不留空；摘要一行一条，账户与估算盈亏用灰字，不用强调色。 */
+.kc-pb-confirm {
+  gap: 10px;
+  padding: 16px 20px 20px;
+}
+.kc-pb-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-pb-plan-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-pb-plan-main {
+  color: var(--ink-100);
+  font: 500 13px/20px var(--font-sans);
+}
+.kc-pb-sentence {
+  margin: 0;
+  color: var(--ink-100);
+  font: 400 13px/20px var(--font-sans);
+}
+.kc-pb-plan-sub {
+  text-wrap: pretty;
+  margin: 0;
+  color: var(--ink-300);
+  font: 400 12px/18px var(--font-sans);
+}
+.kc-pb-skipped {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kc-pb-plan.is-skipped {
+  gap: 4px;
 }
 
 /* 台账的对话框（补录成交、导入 CSV、待确认、整库导出 / 导入 / 重置）：一行一项，名字在左、控件在右。 */

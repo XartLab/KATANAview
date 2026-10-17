@@ -1,3 +1,4 @@
+import { ONE_TAP_FIELD } from './one-tap'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   addLayer,
@@ -70,6 +71,11 @@ describe('设置模型', () => {
     expect(coerce(fields[3], 'H1,M1')).toEqual(['M1', 'H1'])
     expect(coerce(fields[4], '#ABCDEF')).toBe('#abcdef')
     expect(coerce(fields[4], 'red')).toBeUndefined()
+  })
+
+  it('全局设置（pref）不存进面板配置，Agent 经 set 也改不了：只能在界面里改', () => {
+    const global = { ...spec, fields: [...spec.fields, ONE_TAP_FIELD] }
+    expect(setSetting(global, emptyConfig(), 'oneTap', true)).toMatch(/只能在界面的设置里改/)
   })
 
   it('只存与默认值不同的项，非法覆盖项回落默认', () => {

@@ -34,7 +34,7 @@ import {
 export const TRADE_LOCK_KEY = 'katana.console.trade-lock'
 
 /** 锁上时拦下的操作（读不到 ATAS 的说法，选更安全的：用户发起的交易操作全拦，**待核对**，见决策记录 0016）。 */
-export const LOCKED_OPERATIONS = ['place', 'amend', 'cancel', 'close', 'reverse', 'accept'] as const
+export const LOCKED_OPERATIONS = ['place', 'amend', 'cancel', 'close', 'reverse', 'flatten', 'accept'] as const
 
 const MAX_WORKING = 200
 const MAX_PENDING = 50
@@ -64,6 +64,10 @@ export type GatewayState = {
   /** 每次变化加一，界面订阅它。 */
   version: number
 }
+
+/** 全平里每一条（账户，品种）的结果。 */
+export type FlattenLeg = { accountId: string; instrument: string; ok: boolean; message: string }
+export type FlattenResult = GatewayResult & { legs: FlattenLeg[] }
 
 export type PositionView = {
   accountId: string
@@ -709,6 +713,39 @@ export function createGateway(deps: GatewayDeps) {
     return submitAll(prepared, [{ side, type: 'market', qty: prepared.qty, price: null, stopPrice: null }], false)
   }
 
+  /**
+   * 全平（ATAS 的 Flatten、仓位簿分组行的「平仓」）：一次平掉一批（账户，品种）的持仓，每一条各自走 close
+   * （撤这个品种的挂单、市价平）。锁和调用方只在最前面查一次；某一条平不掉（没有持仓、回放结束……）不影响别的，
+   * 每条的结果都在 legs 里，界面据此告诉用户哪几条没平。同一条重复给只平一次。
+   */
+  function flatten(targets: readonly { accountId: string; instrument: string }[], by: By): FlattenResult {
+    if (!allowedBy(by)) return { ...actorResult(), legs: [] }
+    if (isLocked()) return { ...lockedResult(), legs: [] }
+    const seen = new Set<string>()
+    const unique = targets.filter((target) => {
+      const key = `${target.accountId}\u0000${target.instrument}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    if (unique.length === 0) return { ...reject('invalid', '没有要平的仓位'), legs: [] }
+    const legs = unique.map((target): FlattenLeg => {
+      const result = close(target.accountId, target.instrument, by)
+      return { ...target, ok: result.ok, message: result.ok ? '已平仓' : result.message }
+    })
+    const done = legs.filter((leg) => leg.ok).length
+    if (done === legs.length) return { ok: true, message: `平了 ${done} 条`, legs }
+    return {
+      ...reject(
+        'position',
+        done === 0
+          ? `没有平掉：${legs[0].message}`
+          : `平了 ${done} 条，${legs.length - done} 条没平：${legs.find((leg) => !leg.ok)!.message}`,
+      ),
+      legs,
+    }
+  }
+
   // ---- Agent 的待确认订单 ----
 
   function submitPending(request: OrderRequest, note: string, agent: string): GatewayResult {
@@ -1156,6 +1193,7 @@ export function createGateway(deps: GatewayDeps) {
     cancelAll,
     close: (accountId: string, instrument: string, by: By) => close(accountId, instrument, by),
     reverse: (accountId: string, instrument: string, by: By) => close(accountId, instrument, by, true),
+    flatten,
     submitPending,
     acceptPending,
     rejectPending,

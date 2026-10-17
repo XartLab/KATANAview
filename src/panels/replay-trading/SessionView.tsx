@@ -42,6 +42,20 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
   const tables = metricTables(report)
   const position = trading.position
   const run = (result: { ok: boolean; message?: string }) => setProblem(result.ok ? null : (result.message ?? '没做成'))
+  // 平仓、反手和图上、仓位簿共用「一键交易」开关：关着（默认）先弹同一个确认框
+  const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
+  const confirmed = (action: 'close' | 'reverse') => {
+    if (oneTap || !position)
+      return run(
+        action === 'close'
+          ? host.execution.close(account.id, meta.instrument, 'ui')
+          : host.execution.reverse(account.id, meta.instrument, 'ui'),
+      )
+    ctx.openPanelDialog('close', {
+      action,
+      legs: [{ accountId: account.id, instrument: meta.instrument, leg: 'net', qty: position.qty }],
+    })
+  }
   const long = position ? dec(position.qty).gt(0) : false
   const working = (host.ledger.queryAll({ kind: 'orders', account: account.id }) as { state: string }[]).filter(
     (order) => order.state === 'working' || order.state === 'partial',
@@ -72,19 +86,14 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
           挂单 <b>{working}</b>
         </span>
         <span className="kc-jr-spacer" />
-        <Button
-          size="sm"
-          disabled={!position}
-          title="市价平掉这个品种的仓位"
-          onClick={() => run(host.execution.close(account.id, meta.instrument, 'ui'))}
-        >
+        <Button size="sm" disabled={!position} title="市价平掉这个品种的仓位" onClick={() => confirmed('close')}>
           平仓
         </Button>
         <Button
           size="sm"
           disabled={!position}
           title="平掉现有仓位并反向开同样数量"
-          onClick={() => run(host.execution.reverse(account.id, meta.instrument, 'ui'))}
+          onClick={() => confirmed('reverse')}
         >
           反手
         </Button>

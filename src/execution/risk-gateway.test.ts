@@ -200,6 +200,27 @@ describe('动作：锁定', () => {
     expect(env.gateway.reverse(env.account, PERP, 'ui')).toMatchObject({ ok: false, code: 'risk' })
   })
 
+  it.each(['lock', 'reduceOnly'] as const)(
+    '全平（flatten）也是减仓：越限（%s）后照样平掉，挂单一并撤掉；反手那一半仍被拦',
+    async (action) => {
+      const env = await setup()
+      env.setLimit('dailyLoss', '50', action)
+      env.gateway.place(market(env.account, 'buy', '10'), 'ui')
+      env.fake.feed(PERP, [rawPrint(t(10), 100, 10)])
+      const resting = env.gateway.place(limitOrder(env.account, 'sell', '3', '130'), 'ui')
+      env.fake.feed(PERP, [rawPrint(t(20), 94, 1)])
+      // 越限了：新开仓被拦
+      expect(env.gateway.place(market(env.account, 'buy', '1'), 'ui')).toMatchObject({ ok: false, code: 'risk' })
+      // 全平放行：每条各自平，结果逐条返回
+      const result = env.gateway.flatten([{ accountId: env.account, instrument: PERP }], 'ui')
+      expect(result).toMatchObject({ ok: true, legs: [{ accountId: env.account, instrument: PERP, ok: true }] })
+      env.fake.feed(PERP, [rawPrint(t(30), 94, 10)])
+      expect(env.gateway.positions(env.account).map((row) => row.qty)).toEqual(['0'])
+      expect(orders(env.ledger).find((o) => o.id === idOf(resting))?.state).toBe('canceled')
+      expect(live(env.ledger)).toEqual([])
+    },
+  )
+
   it('Agent 提交的待确认订单：锁着时提交就被拒；提交后才越限，接受时被拒并记下原因', async () => {
     const env = await setup()
     env.setLimit('dailyLoss', '50')

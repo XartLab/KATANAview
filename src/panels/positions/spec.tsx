@@ -2,6 +2,7 @@ import { groupTool } from '../kit/common-tools'
 import type { PanelSpec } from '../kit/types'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import { addExecutionTool, importCsvTool, tableSettingsTool } from '../ledger-tables/ledger-tools'
+import { CloseDialog } from './CloseDialog'
 import { positionColumnSpecs, positionFields } from './positions-columns'
 import { PositionsBody } from './PositionsBody'
 
@@ -10,11 +11,11 @@ import { PositionsBody } from './PositionsBody'
 export const positionsSpec: PanelSpec = {
   kind: 'positions',
   settingsTitle: '表格',
-  tabs: [],
+  tabs: [['trading', '交易']],
   fields: positionFields,
   columns: positionColumnSpecs,
   tools: [groupTool, addExecutionTool, importCsvTool, tableSettingsTool],
   Body: PositionsBody,
-  dialogs: LEDGER_DIALOGS,
+  dialogs: { ...LEDGER_DIALOGS, close: CloseDialog },
   status: () => 'ready',
 }

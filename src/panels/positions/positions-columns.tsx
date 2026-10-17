@@ -1,4 +1,5 @@
 import type { Money } from '../../ledger/types'
+import { ONE_TAP_FIELD } from '../kit/one-tap'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import {
@@ -10,10 +11,12 @@ import {
   formatPrice,
   sign,
 } from '../ledger-tables/ledger-view'
+import { CloseButton } from './CloseButton'
 import { BOOK_VIEWS, DEFAULT_VIEW, SIM_TAG_HINT, sortValue, type BookRow } from './position-book'
 
 // 仓位簿的列（#333）。固定顺序：代码 · 名称 · 持仓 / 可卖 · 在途 · 均价 · 现价 · 浮盈 · 市值 · 权重（PositionBook 卡；readability §9：切视角列不变）。
-// 之后是已平盈亏、手续费（ATAS X 8.0.15 Positions 的列，2026-10-11 实测 #232；默认收起）和原有的置灰入口 SL/TP、SL/TP 设置、平仓（另开票）。
+// 之后是已平盈亏、手续费（ATAS X 8.0.15 Positions 的列，2026-10-11 实测 #232；默认收起）和行尾的平仓钮（#349 第 1 个 PR；ATAS 是 Close 链接，
+// 我们照 TradingView 画成 ✕，见 CloseButton.tsx）。SL/TP 两列和行尾的 ✎（保护持仓）等止盈止损做好（#349 第 3 个 PR）再一起加。
 // 「名称」：品种目录没有中文名，写交易所名；账户短码在子行里，悬停是账户全名。
 
 export const positionColumnSpecs: ColumnSpec[] = [
@@ -27,23 +30,16 @@ export const positionColumnSpecs: ColumnSpec[] = [
   { id: 'weight', label: '权重', width: 150 },
   { id: 'closedPnl', label: '已平盈亏', width: 120, align: 'right', visible: false },
   { id: 'fees', label: '手续费', width: 100, align: 'right', visible: false },
-  { id: 'sltp', label: 'SL/TP', width: 80 },
-  { id: 'sltpSettings', label: 'SL/TP 设置', width: 100 },
-  { id: 'close', label: '操作', width: 70 },
+  { id: 'close', label: '操作', width: 64 },
 ]
 
 export const positionFields: FieldSpec[] = [
   { key: 'sort', label: '排序', tab: 'view', type: 'text', default: '', maxLength: 40 },
   { key: 'view', label: '视角', tab: 'view', type: 'enum', default: DEFAULT_VIEW, options: BOOK_VIEWS },
+  ONE_TAP_FIELD,
 ]
 
-const NO_ORDER = '下单还没接：要经过唯一的 Execution Gateway 与全局交易锁（决策记录 0006）'
 const ESTIMATE = '用实时价算出来的，不是对账后的数；对账（账户服务）接上以后才有确定值'
-const disabledLink = (label: string) => (
-  <button type="button" className="kc-dt-link" disabled title={NO_ORDER} onClick={(event) => event.stopPropagation()}>
-    {label}
-  </button>
-)
 
 // ---- 文字：屏幕上的字，复制与导出的也是它 ----
 
@@ -92,8 +88,6 @@ const missing = (row: BookRow) =>
       缺 {row.missing}
     </span>
   ) : null
-
-const ownLeaf = (row: BookRow) => row.kind === 'leaf' && row.holdings > 0
 
 export const positionColumns: DataColumn<BookRow>[] = [
   {
@@ -220,21 +214,9 @@ export const positionColumns: DataColumn<BookRow>[] = [
     sort: (row) => sortValue(row, 'fees'),
   },
   {
-    id: 'sltp',
-    text: (row) => (ownLeaf(row) ? DASH : ''),
-    title: (row) => (ownLeaf(row) ? NO_ORDER : undefined),
-    tone: () => 'muted',
-  },
-  {
-    id: 'sltpSettings',
-    text: (row) => (ownLeaf(row) ? '设置' : ''),
-    render: (row) => (ownLeaf(row) ? disabledLink('设置') : null),
-    title: (row) => (ownLeaf(row) ? NO_ORDER : undefined),
-  },
-  {
     id: 'close',
-    text: (row) => (ownLeaf(row) ? '平仓' : ''),
-    render: (row) => (ownLeaf(row) ? disabledLink('平仓') : null),
-    title: (row) => (ownLeaf(row) ? NO_ORDER : undefined),
+    // 复制与导出只写文字；按钮由 CloseButton 画（行尾的 ✕）
+    text: (row) => (row.legs.length > 0 ? '平仓' : ''),
+    render: (row) => <CloseButton row={row} />,
   },
 ]

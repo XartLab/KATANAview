@@ -27,6 +27,16 @@ Nothing has been released yet. This entry describes what the application does to
   enforced; manual and imported accounts do not place orders through the gateway, so they are marked "仅提示 · 不经网关"
   and only show their usage. Agents can read the status but cannot change limits. The risk board and alert sounds
   come in following updates.
+- **Close, reverse and flatten positions from the position book.** Every row ends with a cross, laid out
+  like TradingView's Positions page. The cross closes the position at market and cancels that instrument's resting
+  orders; on a group row it closes everything in the group in one go and says plainly what it could not close.
+  Right-click a row for Close and Reverse, or tick "部分平仓" in the confirmation to close only part of it. A
+  confirmation appears by default (a one-line summary for close, one sentence for reverse). The new "一键交易" switch
+  in chart settings › 交易 (the position table's settings show the same one) skips it everywhere: the cross on the
+  chart's position line, the right-click Close / Reverse, the position book and the replay-trading panel now ask first
+  by default too. Orders go through the trading lock like every other order and only replay accounts can place them; on a
+  manual or imported account the button opens the record-a-fill dialog prefilled with the opposite side and the same
+  size, because those accounts only record fills that already happened.
 - **The 仓位 table is now a position book with five views.** Switch between Instrument, Account, Strategy, Asset class
   and Instrument × Account; the columns stay the same (code and name, held / sellable, in-flight, average price, last,
   unrealised P&L, market value, weight) and group rows sum the rows below them. In-flight is the net quantity of orders

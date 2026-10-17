@@ -195,6 +195,47 @@ describe('下单到成交', () => {
     expect(orders(ledger).map((o) => o.state)).toEqual(['filled', 'canceled'])
   })
 
+  it('全平：一批（账户，品种）各自平仓，哪条没平都在 legs 里，别的不受影响；重复的只平一次', async () => {
+    const { ledger, gateway, fake, account } = await withAccount()
+    gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '3' }, 'ui')
+    fake.feed(PERP, [rawPrint(t(10), 100, 9)])
+    gateway.place(limit(account, 'sell', '1', '120'), 'ui')
+    // 第二条是没有持仓的品种：这一条失败，第一条照平
+    const result = gateway.flatten(
+      [
+        { accountId: account, instrument: PERP },
+        { accountId: account, instrument: PERP },
+        { accountId: account, instrument: SPOT },
+      ],
+      'ui',
+    )
+    expect(result).toMatchObject({ ok: false, code: 'position' })
+    expect(result.legs).toEqual([
+      { accountId: account, instrument: PERP, ok: true, message: '已平仓' },
+      { accountId: account, instrument: SPOT, ok: false, message: expect.stringContaining('没有持仓') },
+    ])
+    // 挂单被撤，市价卖 3 只提交了一次
+    expect(orders(ledger).map((o) => `${o.side}/${o.type}/${o.state}`)).toEqual([
+      'buy/market/filled',
+      'sell/limit/canceled',
+      'sell/market/working',
+    ])
+    fake.feed(PERP, [rawPrint(t(20), 101, 9)])
+    expect(gateway.positions(account)).toMatchObject([{ qty: '0' }])
+    // 全平成功
+    gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1' }, 'ui')
+    fake.feed(PERP, [rawPrint(t(30), 101, 9)])
+    expect(gateway.flatten([{ accountId: account, instrument: PERP }], 'ui')).toMatchObject({
+      ok: true,
+      message: '平了 1 条',
+    })
+    expect(gateway.flatten([], 'ui')).toMatchObject({ ok: false, code: 'invalid', legs: [] })
+    expect(gateway.flatten([{ accountId: account, instrument: PERP }], 'agent' as never)).toMatchObject({
+      ok: false,
+      code: 'actor',
+    })
+  })
+
   it('平仓：撤掉这个品种的挂单，再市价平掉；反手：平掉再反向开同样多', async () => {
     const { ledger, gateway, fake, account } = await withAccount()
     gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '3' }, 'ui')
@@ -541,6 +582,7 @@ describe('全局交易锁', () => {
     expect(gateway.cancel(resting.ok ? resting.id! : '', 'ui')).toMatchObject(locked)
     expect(gateway.close(account, PERP, 'ui')).toMatchObject(locked)
     expect(gateway.reverse(account, PERP, 'ui')).toMatchObject(locked)
+    expect(gateway.flatten([{ accountId: account, instrument: PERP }], 'ui')).toMatchObject({ ...locked, legs: [] })
     expect(gateway.cancelAll(account, undefined, 'ui')).toMatchObject(locked)
     expect(gateway.acceptPending(pending.ok ? pending.id! : '')).toMatchObject(locked)
     expect(gateway.submitPending(limit(account, 'buy', '1', '90'), '', 'script:t')).toMatchObject(locked)

@@ -167,25 +167,14 @@ test('trade-tables-positions: 只列持有中的仓位；有行情才有浮盈�
       .getByRole('columnheader')
       .filter({ hasNotText: /^$/ })
       .evaluateAll((heads) => heads.map((el) => el.textContent?.replace(/\s*[▲▼]$/, ''))),
-  ).resolves.toEqual([
-    '代码 · 名称',
-    '持仓 / 可卖',
-    '在途',
-    '均价',
-    '现价',
-    '浮盈',
-    '市值',
-    '权重',
-    'SL/TP',
-    'SL/TP 设置',
-    '操作',
-  ])
+  ).resolves.toEqual(['代码 · 名称', '持仓 / 可卖', '在途', '均价', '现价', '浮盈', '市值', '权重', '操作'])
   // 代码 · 名称、持仓 / 可卖、在途、均价、现价、浮盈、市值、权重
   const btc = await cellsAt(0)
   expect(btc.slice(0, 8)).toEqual(['▾ BTCUSDT.P Binance ×1 账户', '1', '', '100.0', '—', '—', '—', '—'])
   const btcChild = await cellsAt(1)
   expect(btcChild.slice(0, 2)).toEqual(['A 主账户', '1'])
-  expect(btcChild.slice(8)).toEqual(['—', '设置', '平仓'])
+  // 行尾只有一个 ✕，没有文字
+  expect(btcChild.slice(8)).toEqual([''])
   // 模拟行情在连着：SIM1 有价格，浮盈是数字（带「估算」），不是「—」（最新价经服务异步到，等它到）
   await expect.poll(async () => (await cellsAt(2))[5]).toMatch(/^-?[\d,]+(\.\d+)? 估算$/)
   const sim = await cellsAt(2)
@@ -197,8 +186,8 @@ test('trade-tables-positions: 只列持有中的仓位；有行情才有浮盈�
   expect(sim[5]).toMatch(/^-?[\d,]+\.\d{2} 估算$/)
   expect(sim[6]).toMatch(/^[\d,]+\.\d{2} 名义$/)
 
-  // SL/TP 与平仓只在持有的子行上，是置灰的入口（下单不经面板，决策记录 0006）
-  await expect(rows.nth(1).getByRole('button', { name: '平仓' })).toBeDisabled()
+  // 平仓钮只在有持仓的行上；BTC 在手工账户里，点它是补录成交（不下单），所以能点（SL/TP 两列等止盈止损做好再加，现在不显示）
+  await expect(rows.nth(1).getByRole('button', { name: '平仓' })).toHaveAttribute('aria-disabled', 'false')
   await expect(rows.nth(0).getByRole('button', { name: '平仓' })).toHaveCount(0)
 
   // 点一行：联动的图换到那个品种（记在动作里）；那一行标出来
@@ -208,9 +197,12 @@ test('trade-tables-positions: 只列持有中的仓位；有行情才有浮盈�
   ])
   await expect(rows.nth(1)).toHaveClass(/is-opened/)
 
-  // 右键菜单：在图上打开、平仓（置灰）
+  // 右键菜单：先平仓、反手（手工账户里的是补录成交，能点），再在图上打开
   await rows.nth(2).click({ button: 'right' })
-  await expect(page.getByRole('menuitem', { name: /平仓/ })).toHaveAttribute('aria-disabled', 'true')
+  await expect(
+    page.getByRole('menuitem').evaluateAll((items) => items.slice(0, 3).map((el) => el.textContent)),
+  ).resolves.toEqual(expect.arrayContaining(['平仓']))
+  await expect(page.getByRole('menuitem', { name: /^平仓/ })).not.toHaveAttribute('aria-disabled', 'true')
   await page.getByRole('menuitem', { name: /在图上打开/ }).click()
   expect(await page.evaluate(() => window.panelHarness.actions.filter((a) => a.type === 'symbol').at(-1))).toEqual({
     type: 'symbol',

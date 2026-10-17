@@ -5,6 +5,7 @@ import type { PanelContext } from '../kit/types'
 import { floatingOf } from '../kit/use-trading'
 import { token } from './css-token'
 import { closeLine, dropProtection, moveLine } from './trade-actions'
+import { requestPositionAction } from './trade-confirm'
 import { noteResult } from './trade-note'
 import { useTradeScope } from './use-trade-scope'
 import { syncTradeLines, type TradeLineEntry } from './trade-lines'
@@ -106,7 +107,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const click = useEffectEvent((hovered: string | null) => {
     const hit = parseTradeLine(hovered)
     if (!hit?.close || !scope) return
-    noteResult(chartId, closeLine(host.execution, scope, hit.target))
+    if (hit.target.kind === 'position') requestPositionAction(host, ctx, scope, 'close')
+    else noteResult(chartId, closeLine(host.execution, scope, hit.target))
   })
   useEffect(() => {
     if (!api) return
