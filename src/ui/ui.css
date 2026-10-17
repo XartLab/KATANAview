@@ -571,6 +571,32 @@
   font-weight: 500;
   color: var(--ink-100);
 }
+.k-lcd .n {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 14px;
+  letter-spacing: 0;
+  color: var(--ink-300);
+  white-space: nowrap;
+}
+.k-lcd .v {
+  white-space: nowrap;
+}
+.k-lcd.tone-up .v {
+  color: var(--pnl-up);
+}
+.k-lcd.tone-down .v {
+  color: var(--pnl-down);
+}
+.k-lcd.is-empty .v {
+  color: var(--ink-400);
+}
+.k-lcd.fill {
+  display: flex;
+  min-width: 0;
+  padding: 6px 8px;
+  letter-spacing: 0.06em;
+}
 .k-lcd.inline {
   flex-direction: row;
   align-items: baseline;
