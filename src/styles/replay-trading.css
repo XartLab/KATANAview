@@ -7,7 +7,9 @@
   flex-direction: column;
   min-height: 0;
   color: var(--ink-200);
-  font: 400 12px/18px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 18px;
 }
 .kc-rt-head {
   display: flex;
@@ -67,7 +69,9 @@
 .kc-rt-setup h3 {
   margin: 0;
   color: var(--ink-100);
-  font: 500 13px/20px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+  line-height: 20px;
 }
 .kc-rt-setup .kc-lt-form {
   padding: 0;
@@ -103,7 +107,8 @@
 .kc-rt-paused h4 {
   margin: 8px 0 0;
   color: var(--ink-300);
-  font: 500 11px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
 }
 .kc-rt-paused li {
   display: flex;
@@ -123,7 +128,7 @@
 .kc-rt-paused small {
   display: block;
   color: var(--ink-300);
-  font: 400 11px/16px var(--font-mono);
+  font: var(--text-caption) var(--font-mono);
 }
 
 /* 指标表：指标 | 全部 | 多头 | 空头 */
@@ -186,7 +191,9 @@
   padding: 8px 12px;
   overflow: auto;
   color: var(--ink-200);
-  font: 400 12px/18px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 18px;
 }
 .kc-ot .kc-rt-note {
   padding: 0;
@@ -210,7 +217,9 @@
   border: 1px solid transparent;
   border-radius: 6px;
   background: var(--bg-400);
-  font: 600 11px/18px var(--font-mono);
+  font: var(--text-caption) var(--font-mono);
+  font-weight: 600;
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -233,7 +242,9 @@
   min-width: 24px;
   text-align: center;
   color: var(--ink-200);
-  font: 500 11px/18px var(--font-mono);
+  font: var(--text-caption) var(--font-mono);
+  font-weight: 500;
+  line-height: 18px;
 }
 .kc-legend-row > .kc-trade-note {
   flex: 0 1 auto;
@@ -242,7 +253,8 @@
   text-overflow: ellipsis;
   margin-left: 4px;
   color: var(--signal-red);
-  font: 400 11px/18px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 18px;
 }
 .kc-trade-plus {
   position: absolute;
@@ -256,7 +268,9 @@
   border-radius: 4px;
   background: var(--bg-400);
   color: var(--ink-100);
-  font: 500 14px/1 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+  line-height: 1;
   cursor: pointer;
 }
 .kc-trade-plus:hover,

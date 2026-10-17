@@ -37,7 +37,8 @@
   border-radius: 6px;
   background: transparent;
   color: var(--ink-200);
-  font: 500 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -75,7 +76,7 @@
   width: 24px;
   min-width: 24px;
   color: var(--ink-300);
-  font-size: 15px;
+  font-size: var(--text-title-size);
 }
 .kc-tool-group {
   min-width: 28px;
@@ -91,7 +92,8 @@
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.06);
   color: var(--ink-300);
-  font: 500 10.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
 }
 .kc-tool-stats {
   display: inline-flex;
@@ -113,7 +115,7 @@
 .kc-caret {
   margin-left: 1px;
   color: var(--ink-300);
-  font-size: 9px;
+  font-size: var(--text-micro-size);
 }
 
 /* 周期面板（chart/TimeframePanel）：外形照 TradingView 的周期下拉（2026-10-10 实测：一列可滚动的面板，行高 32、节头 24 大写、
@@ -149,7 +151,8 @@
   border-radius: 6px;
   background: transparent;
   color: var(--ink-100);
-  font: 500 12.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   text-align: left;
   cursor: pointer;
 }
@@ -184,8 +187,9 @@
   border-radius: 6px;
   background: transparent;
   color: var(--ink-200);
-  font: 700 10px/1 var(--font-sans);
-  letter-spacing: 0.08em;
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1;
+  letter-spacing: var(--text-micro-tracking);
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -232,7 +236,9 @@
   border-radius: 6px;
   background: transparent;
   color: var(--ink-200);
-  font: 400 12.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 1;
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
@@ -247,7 +253,7 @@
 .kc-tf-check {
   width: 10px;
   color: var(--signal-orange);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .kc-tf-star,
 .kc-tf-del {
@@ -287,7 +293,9 @@
   padding: 8px 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
   color: var(--ink-200);
-  font: 400 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 1;
 }
 .kc-tf-dialog {
   padding: 8px 12px;
@@ -306,13 +314,14 @@
 }
 .kc-tf-form-label {
   color: var(--ink-200);
-  font: 400 12.5px/16px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 16px;
 }
 .kc-tf-form-message {
   min-height: 16px;
   margin: 4px 0 0;
   color: var(--ink-300);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-tf-form-message.is-bad {
   color: var(--signal-amber);
@@ -331,19 +340,22 @@
   text-align: center;
 }
 .kc-state-tag {
-  font: 11px var(--font-dot);
-  letter-spacing: 0.14em;
+  font: var(--text-tag-md) var(--font-dot);
+  font-weight: 400;
+  letter-spacing: var(--text-tag-md-tracking);
   color: var(--ink-300);
   text-transform: uppercase;
 }
 .kc-panel-state h3 {
   margin: 0;
-  font: 600 14px/1.4 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  line-height: 1.4;
   text-wrap: balance;
 }
 .kc-panel-state-text {
   color: var(--ink-300);
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 .kc-panel-state-text p {
   margin: 0 0 var(--space-2);
@@ -359,7 +371,7 @@
   gap: 2px var(--space-3);
   margin: var(--space-2) 0 0;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 .kc-facts dt {
   color: var(--ink-300);
@@ -393,8 +405,9 @@
   padding: 10px 16px 6px;
   overflow: hidden;
   color: var(--ink-300);
-  font: 700 9.5px/1.4 var(--font-sans);
-  letter-spacing: 0.07em;
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1.4;
+  letter-spacing: var(--text-micro-tracking);
   text-transform: uppercase;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -412,7 +425,9 @@
   background: transparent;
   color: var(--ink-300);
   text-align: left;
-  font: 400 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 1;
   letter-spacing: -0.01em;
   cursor: pointer;
   transition:
@@ -473,7 +488,9 @@
   border-radius: 4px;
   background: transparent;
   color: var(--ink-300);
-  font: 500 10px/1.4 var(--font-sans);
+  font: var(--text-micro) var(--font-sans);
+  font-weight: 500;
+  line-height: 1.4;
   cursor: pointer;
   transition: color 0.12s;
 }
@@ -498,12 +515,12 @@
 }
 .kc-field-label {
   color: var(--ink-200);
-  font-size: 12.5px;
+  font-size: var(--text-body-size);
 }
 .kc-field-label small {
   margin-left: 6px;
   color: var(--ink-300);
-  font-size: 10.5px;
+  font-size: var(--text-caption-size);
 }
 .kc-field-control {
   display: flex;
@@ -528,7 +545,7 @@
   padding: 8px 0;
 }
 .kc-field-multi .k-ck {
-  font-size: 11.5px;
+  font-size: var(--text-caption-size);
 }
 .kc-field-color {
   display: inline-flex;
@@ -571,8 +588,9 @@
 .kc-list-head {
   min-height: 28px;
   color: var(--ink-300);
-  font: 700 9.5px/1 var(--font-sans);
-  letter-spacing: 0.07em;
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1;
+  letter-spacing: var(--text-micro-tracking);
   text-transform: uppercase;
 }
 .kc-list-row small {
@@ -623,7 +641,7 @@
 .kc-tm-empty {
   margin: 18px 6px;
   color: var(--ink-300);
-  font-size: 12.5px;
+  font-size: var(--text-body-size);
 }
 .kc-tm-row {
   display: flex;
@@ -661,7 +679,7 @@
   background: transparent;
   color: var(--ink-200);
   text-align: left;
-  font: 400 12.5px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
   cursor: pointer;
 }
 .kc-tm-main b {
@@ -677,7 +695,7 @@
 .kc-tm-main small {
   flex: none;
   color: var(--ink-400);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .kc-tm-main .kc-tm-default {
   color: var(--signal-amber);
@@ -709,7 +727,7 @@
   min-width: 0;
   padding-left: 4px;
   color: var(--ink-100);
-  font-size: 12.5px;
+  font-size: var(--text-body-size);
 }
 .kc-tm-foot {
   display: flex;
@@ -717,7 +735,7 @@
   gap: 8px;
   padding-top: 10px;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 .kc-tm-foot [role='status'] {
   margin-left: auto;
@@ -876,7 +894,8 @@
   gap: 1px;
   /* 只占绘图区：左右各留一个间距，再扣掉两列价格轴（ChartBody 按引擎报的宽设 --legend-inset）；每行只占一行，写不下的值在行尾截掉。 */
   max-width: calc(100% - 16px - var(--legend-inset, 0px));
-  font: 400 11px/18px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
   color: var(--ink-300);
   pointer-events: none;
@@ -970,7 +989,8 @@
   border-left: var(--hairline);
   background: var(--bg-300);
   color: var(--ink-300);
-  font: 400 11px/18px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
 .kc-dw-head {
@@ -1076,7 +1096,7 @@
   border: var(--hairline);
   box-shadow: var(--recess);
   color: var(--signal-orange);
-  font: 11px var(--font-mono);
+  font: var(--text-caption) var(--font-mono);
 }
 .kc-chart-account {
   position: absolute;
@@ -1093,7 +1113,7 @@
     0 16px 48px rgba(0, 0, 0, 0.55),
     0 2px 8px rgba(0, 0, 0, 0.3);
   color: var(--ink-200);
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 
 /* 指标库：照 OpenMarket 浮层搜索（idv2）。遮罩 72%；工具小条 · 58 高搜索卡 圆角 16 · 来源胶囊 · 分类小标签 · 内容卡 圆角 16；
@@ -1185,7 +1205,9 @@
   outline: 0;
   background: transparent;
   color: var(--ink-100);
-  font: 400 19px/1 var(--font-sans);
+  font: var(--text-title) var(--font-sans);
+  font-weight: 400;
+  line-height: 1;
 }
 .kc-ib-search input::placeholder {
   color: var(--ink-400);
@@ -1224,7 +1246,9 @@
   border-radius: 999px;
   background: transparent;
   color: var(--ink-300);
-  font: 400 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 1;
   cursor: pointer;
   transition:
     background-color 0.12s,
@@ -1247,7 +1271,8 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
   color: var(--ink-300);
-  font: 400 11.5px/1 var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 1;
   cursor: pointer;
   transition:
     color 0.12s,
@@ -1289,7 +1314,9 @@
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--ink-300);
-  font: 600 13px/1 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  line-height: 1;
   cursor: pointer;
 }
 .kc-ib-tabs button[aria-pressed='true'] {
@@ -1314,7 +1341,7 @@
 .kc-ib-empty {
   margin: 4px 6px 8px;
   color: var(--ink-300);
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 .kc-ib-row {
   display: grid;
@@ -1367,24 +1394,27 @@
   min-width: 0;
   overflow: hidden;
   color: var(--ink-100);
-  font: 600 13.5px/1.25 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  line-height: 1.25;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .kc-ib-main small {
   color: var(--ink-300);
-  font: 400 11px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-ib-on {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   color: var(--ink-200);
-  font: 500 10.5px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
 }
 .kc-ib-meta {
   color: var(--ink-300);
-  font: 400 11.5px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-ib-side {
   display: flex;
@@ -1393,7 +1423,8 @@
 }
 .kc-ib-need {
   color: var(--ink-300);
-  font: 400 12px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
 }
 .kc-ib-add {
   display: inline-flex;
@@ -1405,7 +1436,8 @@
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.04);
   color: var(--ink-100);
-  font: 500 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
 }
 .kc-ib-add svg.lucide {
   width: 13px;
@@ -1429,18 +1461,21 @@
 }
 .kc-ib-preset-tag {
   color: var(--ink-300);
-  font: 500 10px/1 var(--font-dot);
-  letter-spacing: 0.14em;
+  font: var(--text-tag) var(--font-dot);
+  line-height: 1;
+  letter-spacing: var(--text-tag-tracking);
 }
 .kc-ib-preset h4 {
   margin: 0;
   color: var(--ink-100);
-  font: 600 13.5px/1.3 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  line-height: 1.3;
 }
 .kc-ib-preset p {
   margin: 0;
   color: var(--ink-300);
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 .kc-ib-preset-items {
   display: flex;
@@ -1452,7 +1487,8 @@
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 999px;
   color: var(--ink-200);
-  font: 400 10.5px/1.4 var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 1.4;
 }
 .kc-ib-preset footer {
   display: flex;
@@ -1467,7 +1503,7 @@
   gap: 6px;
   min-width: 0;
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .kc-ib-quick {
   display: flex;
@@ -1485,7 +1521,9 @@
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.03);
   color: var(--ink-200);
-  font: 400 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 1;
   cursor: pointer;
 }
 .kc-ib-quick button:hover {
@@ -1499,7 +1537,7 @@
   border-radius: 999px;
   background: var(--bg-300);
   color: var(--ink-200);
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 .kc-ib-status.is-bad {
   color: var(--signal-red);
@@ -1522,14 +1560,14 @@
   min-height: 28px;
   padding: 0 4px;
   border-bottom: var(--hairline);
-  font: 12px var(--font-mono);
+  font: var(--text-data) var(--font-mono);
 }
 .kc-object-row.is-hidden span {
   opacity: 0.45;
 }
 .kc-object-row small {
   color: var(--ink-300);
-  font-size: 10px;
+  font-size: var(--text-micro-size);
 }
 
 /* 市场深度（DOM）：列头照 OpenMarket（主动买、主动卖的列名带买卖色），行画在 canvas 上。 */
@@ -1553,7 +1591,8 @@
   justify-content: center;
   min-width: 0;
   color: var(--ink-300);
-  font: 500 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   white-space: nowrap;
   overflow: hidden;
 }
@@ -1609,7 +1648,8 @@
   justify-content: center;
   min-width: 0;
   color: var(--ink-300);
-  font: 500 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   white-space: nowrap;
   overflow: hidden;
 }
@@ -1669,7 +1709,7 @@
   align-items: center;
   gap: 4px;
   color: var(--ink-300);
-  font: 500 11.5px/16px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
   white-space: nowrap;
 }
 .kc-stats-hint {
@@ -1683,9 +1723,9 @@
 }
 .kc-stats-value {
   color: var(--ink-100);
-  font: 400 28px/32px var(--font-sans);
+  font: var(--text-display) var(--font-sans);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--text-display-tracking);
 }
 .kc-stats-suffix {
   color: var(--ink-400);
@@ -1696,7 +1736,9 @@
   gap: 4px;
   padding: 2px 6px;
   border-radius: var(--radius-sm);
-  font: 600 11px/14px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+  line-height: 14px;
   font-variant-numeric: tabular-nums;
 }
 .kc-stats-change svg {
@@ -1725,11 +1767,13 @@
 }
 .kc-stats-side dt {
   color: var(--ink-300);
-  font: 500 10px/12px var(--font-sans);
+  font: var(--text-micro) var(--font-sans);
+  font-weight: 500;
 }
 .kc-stats-side dd {
   margin: 0;
-  font: 500 14px/18px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .kc-stats-side dd.is-up {
@@ -1784,7 +1828,8 @@
 }
 .kc-market-pair {
   color: var(--ink-300);
-  font: 400 13px/16px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 16px;
 }
 .kc-market-pair b {
   color: var(--ink-100);
@@ -1795,7 +1840,8 @@
   align-items: center;
   gap: 4px;
   color: var(--ink-300);
-  font: 400 11px/14px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 14px;
   white-space: nowrap;
 }
 .kc-market-quote {
@@ -1807,9 +1853,9 @@
 }
 .kc-market-price {
   color: var(--ink-100);
-  font: 400 28px/32px var(--font-sans);
+  font: var(--text-display) var(--font-sans);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--text-display-tracking);
 }
 .kc-market-tps {
   display: flex;
@@ -1818,12 +1864,14 @@
 }
 .kc-market-tps-label {
   color: var(--ink-300);
-  font: 500 9.5px/12px var(--font-sans);
+  font: var(--text-micro) var(--font-sans);
+  font-weight: 500;
   white-space: nowrap;
 }
 .kc-market-tps-value {
   color: var(--pnl-up);
-  font: 500 14px/18px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .kc-market-plot {
@@ -1862,7 +1910,9 @@
 }
 .kc-market-section {
   color: var(--ink-300);
-  font: 500 11px/14px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
+  line-height: 14px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1874,7 +1924,8 @@
   flex: none;
 }
 .kc-share-value {
-  font: 500 11.5px/14px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 14px;
   font-variant-numeric: tabular-nums;
 }
 .kc-share-value.is-up {
@@ -1949,7 +2000,7 @@
   flex: none;
   padding: 4px 8px;
   color: var(--ink-300);
-  font: 500 11.5px/16px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 .kc-canvas-table-head {
@@ -1965,7 +2016,8 @@
   min-width: 0;
   padding: 0 8px;
   color: var(--table-head-fg, var(--ink-300));
-  font: 500 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   white-space: nowrap;
   overflow: hidden;
 }
@@ -1987,7 +2039,7 @@
   font-weight: 600;
 }
 .kc-sort-mark {
-  font-size: 8px;
+  font-size: var(--text-micro-size);
 }
 .kc-canvas-table-rows {
   position: relative;
@@ -2056,7 +2108,9 @@
   padding: 0 8px;
   color: var(--table-head-fg, var(--ink-200));
   background: var(--table-head-bg, transparent);
-  font: 600 11.5px/22px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  line-height: 22px;
 }
 .kc-flow-caption span {
   color: var(--ink-300);
@@ -2099,7 +2153,7 @@
   margin: 0;
   padding: 6px 10px;
   color: var(--ink-300);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-wl-note.is-foot {
   border-top: 1px solid var(--line-100);
@@ -2110,7 +2164,7 @@
   padding: 6px 10px;
   border-top: 1px solid var(--line-100);
   color: var(--ink-300);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-wl-message:empty {
   padding: 0;
@@ -2146,7 +2200,9 @@
   outline: none;
   background: transparent;
   color: var(--ink-100);
-  font: 400 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 1;
 }
 .kc-wl-search input::placeholder {
   color: var(--ink-400);
@@ -2208,7 +2264,8 @@
   border: 0;
   background: none;
   color: var(--ink-300);
-  font: 500 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -2283,7 +2340,7 @@
   align-items: center;
   min-width: 0;
   color: var(--ink-300);
-  font: 400 12.5px/16px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
   white-space: nowrap;
 }
 .kc-wl-pair-text {
@@ -2302,13 +2359,16 @@
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.08);
   color: var(--ink-300);
-  font: 500 9.5px/14px var(--font-mono);
+  font: var(--text-micro) var(--font-mono);
+  font-weight: 500;
+  line-height: 14px;
   font-style: normal;
 }
 .kc-wl-name small {
   overflow: hidden;
   color: var(--ink-300);
-  font: 400 11px/13px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 13px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -2319,7 +2379,7 @@
   min-width: 0;
   padding: 0 10px;
   color: var(--ink-100);
-  font: 400 12.5px/16px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -2370,7 +2430,9 @@
   gap: 2px;
   margin-left: 6px;
   color: var(--signal-amber);
-  font: 500 10.5px/14px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
+  line-height: 14px;
   font-variant-numeric: tabular-nums;
 }
 .kc-wl-bell svg {
@@ -2447,7 +2509,8 @@
 .kc-alerts-head > span {
   padding: 0 8px;
   color: var(--ink-300);
-  font: 500 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   white-space: nowrap;
 }
 .kc-alerts-row {
@@ -2467,7 +2530,7 @@
   min-width: 0;
   padding: 0 8px;
   color: var(--ink-200);
-  font: 400 12px/16px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
   white-space: nowrap;
 }
 .kc-alerts-row.is-stopped > span:not(.kc-alerts-actions),
@@ -2491,7 +2554,7 @@
 }
 .kc-alerts-condition small {
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .kc-alerts-open {
   align-self: flex-start;
@@ -2499,7 +2562,8 @@
   border: 0;
   background: none;
   color: var(--ink-100);
-  font: 600 12px/16px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
   cursor: pointer;
 }
 .kc-alerts-open:hover {
@@ -2511,7 +2575,7 @@
   min-width: 100%;
   overflow: hidden;
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
   text-overflow: ellipsis;
 }
 .kc-alerts-num,
@@ -2543,7 +2607,7 @@
   padding: 6px 10px;
   border-top: 1px solid var(--line-100);
   color: var(--ink-300);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-alerts-message:empty {
   padding: 0;
@@ -2558,7 +2622,8 @@
   padding: 6px 10px;
   border-top: 1px solid var(--line-100);
   color: var(--ink-300);
-  font: 400 11px/14px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 14px;
 }
 
 /* 日志面板（#235）：三列固定行高，只画看得见的一段；级别的颜色在行上，工具条上的级别开关亮起来也用同一组颜色。 */
@@ -2584,7 +2649,8 @@
 .kc-logs-head > span {
   padding: 0 8px;
   color: var(--ink-300);
-  font: 500 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   white-space: nowrap;
 }
 .kc-logs-scroll {
@@ -2609,7 +2675,8 @@
   min-width: 0;
   padding: 0 8px;
   overflow: hidden;
-  font: 400 12px/22px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 22px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2670,12 +2737,13 @@
   justify-content: space-between;
   gap: 12px;
   color: var(--ink-200);
-  font: 400 13px/1.4 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1.4;
 }
 .kc-logs-note {
   margin: 0;
   color: var(--ink-300);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 
 /* 账户、仓位、订单、交易四张表（#237）：数据表是一个 ARIA grid，表头吸顶，行绝对定位、只画看得见的一段（虚拟滚动，行高固定 24）。
@@ -2708,7 +2776,7 @@
   padding: 5px 10px;
   border-bottom: 1px solid var(--line-100);
   color: var(--ink-200);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-lt-note.is-warn {
   color: var(--signal-amber);
@@ -2798,7 +2866,8 @@
   border: 0;
   background: none;
   color: var(--ink-300);
-  font: 500 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
@@ -2874,7 +2943,8 @@
   min-width: 0;
   padding: 0 8px;
   overflow: hidden;
-  font: 400 12px/24px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 24px;
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2906,7 +2976,8 @@
 .kc-dt-tag {
   flex: none;
   color: var(--ink-300);
-  font: 400 10.5px/1 var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 1;
 }
 /* 置灰的入口（平仓、撤单、SL/TP 设置）：看得见、点不动，悬停说为什么。 */
 .kc-dt-link {
@@ -2940,7 +3011,7 @@
   padding: 4px 10px;
   border-top: 1px solid var(--line-100);
   color: var(--ink-300);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 
 /* 仓位簿（PositionBook 卡，#333）：视角条、分组行 / 子行、在途的虚线纹理、权重点阵条、PAPER / SIM / 估算 的点阵标。
@@ -2954,7 +3025,7 @@
   padding: 4px 10px;
   border-bottom: 1px solid var(--line-100);
   color: var(--ink-300);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-pb-bar-label {
   flex: none;
@@ -2976,15 +3047,17 @@
 .kc-pb-acc {
   flex: none;
   color: var(--ink-100);
-  font: 500 12px/1 var(--font-dot);
+  font: var(--text-tag-md) var(--font-dot);
+  line-height: 1;
   -webkit-font-smoothing: none;
 }
 .kc-pb-tag {
   flex: none;
   margin-left: 2px;
   color: var(--ink-300);
-  font: 500 9px/1 var(--font-dot);
-  letter-spacing: 0.08em;
+  font: var(--text-tag) var(--font-dot);
+  line-height: 1;
+  letter-spacing: var(--text-tag-tracking);
   -webkit-font-smoothing: none;
 }
 /* 橙色只给要用户注意的（缺行情）；「估算」是中性的说明，用默认的灰（#336） */
@@ -3126,18 +3199,23 @@
 }
 .kc-pb-plan-main {
   color: var(--ink-100);
-  font: 500 13px/20px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+  line-height: 20px;
 }
 .kc-pb-sentence {
   margin: 0;
   color: var(--ink-100);
-  font: 400 13px/20px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 20px;
 }
 .kc-pb-plan-sub {
   text-wrap: pretty;
   margin: 0;
   color: var(--ink-300);
-  font: 400 12px/18px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 18px;
 }
 .kc-pb-skipped {
   display: flex;
@@ -3315,11 +3393,12 @@
   gap: 2px;
   max-width: 190px;
   color: var(--ink-200);
-  font: 400 12.5px/16px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 16px;
 }
 .kc-lt-label small {
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
   line-height: 14px;
 }
 .kc-lt-control {
@@ -3343,7 +3422,8 @@
   overflow: hidden;
   max-width: 220px;
   color: var(--ink-200);
-  font: 400 12px/16px var(--font-mono);
+  font: var(--text-data) var(--font-mono);
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3351,7 +3431,7 @@
 .kc-lt-summary {
   margin: 4px 0;
   color: var(--ink-300);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-lt-hint.is-warn {
   color: var(--signal-amber);
@@ -3363,7 +3443,7 @@
   min-height: 16px;
   margin: 4px 0 0;
   color: var(--ink-300);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-lt-message.is-bad {
   color: var(--signal-amber);
@@ -3377,7 +3457,7 @@
 .kc-lt-spec legend {
   padding: 0 6px;
   color: var(--ink-300);
-  font: 500 11.5px/16px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
 }
 .kc-lt-section {
   margin: 8px 0 0;
@@ -3385,7 +3465,7 @@
 .kc-lt-section h4 {
   margin: 0 0 4px;
   color: var(--ink-200);
-  font: 500 12px/16px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
 }
 .kc-lt-mapping {
   display: grid;
@@ -3394,7 +3474,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font: 400 11.5px/18px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 18px;
 }
 .kc-lt-mapping li {
   display: flex;
@@ -3405,7 +3486,8 @@
 .kc-lt-mapping b {
   overflow: hidden;
   color: var(--ink-100);
-  font: 500 11.5px/18px var(--font-mono);
+  font: var(--text-data) var(--font-mono);
+  line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3416,7 +3498,8 @@
   margin: 0;
   padding-left: 18px;
   color: var(--signal-red);
-  font: 400 11.5px/17px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 17px;
 }
 .kc-lt-sample {
   max-width: 100%;
@@ -3427,7 +3510,8 @@
 .kc-lt-sample table {
   border-collapse: collapse;
   width: 100%;
-  font: 400 11.5px/18px var(--font-mono);
+  font: var(--text-caption) var(--font-mono);
+  line-height: 18px;
   white-space: nowrap;
 }
 .kc-lt-sample th,
@@ -3460,5 +3544,5 @@
 }
 .kc-lt-batch header small {
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }

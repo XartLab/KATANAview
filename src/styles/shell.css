@@ -27,7 +27,8 @@
   border-radius: 7px;
   background: transparent;
   color: var(--ink-200);
-  font: 500 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   transition:
     background-color 0.12s,
     color 0.12s;
@@ -45,7 +46,9 @@
   border: 1px solid var(--signal-orange);
   border-radius: 5px;
   color: var(--signal-orange);
-  font: 700 13px/1 var(--font-display);
+  font: var(--text-body) var(--font-display);
+  font-weight: 700;
+  line-height: 1;
 }
 .kc-menu-alert-dot {
   position: absolute;
@@ -106,18 +109,22 @@
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 500 11.5px/32px var(--font-sans);
-  letter-spacing: 0.1px;
+  font: var(--text-data) var(--font-sans);
+  line-height: 32px;
 }
 .kc-tab-market {
   color: var(--ink-300);
-  font: 500 10px/1 var(--font-sans);
+  font: var(--text-micro) var(--font-sans);
+  font-weight: 500;
+  line-height: 1;
 }
 /* 快捷键提示用 ink-300：在标签底色上对比度 4.9，过 WCAG AA 的 4.5（ink-400 只有 1.8，axe 报 color-contrast，#5）。 */
 .kc-tab-hotkey {
   margin-left: auto;
   color: var(--ink-300);
-  font: 500 10px/1 var(--font-sans);
+  font: var(--text-micro) var(--font-sans);
+  font-weight: 500;
+  line-height: 1;
 }
 .kc-tab-close {
   display: grid;
@@ -153,7 +160,8 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 5px;
   background: rgba(255, 255, 255, 0.04);
-  font: 500 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
 }
 .kc-tab-add {
   display: grid;
@@ -198,7 +206,8 @@
   border-radius: 12px;
   background: transparent;
   color: var(--ink-300);
-  font: 500 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -230,7 +239,9 @@
   border-radius: 12px;
   background: transparent;
   color: var(--ink-300);
-  font: 600 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -281,12 +292,13 @@
   gap: 2px;
   min-width: 0;
   color: var(--ink-100);
-  font: 400 12.5px/16px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
 .kc-pending-list li small {
   color: var(--ink-300);
-  font-size: 11.5px;
+  font-size: var(--text-caption-size);
 }
 .kc-pending-list li > span {
   display: inline-flex;
@@ -310,7 +322,8 @@
   border: 1px solid var(--line-200);
   border-radius: 4px;
   color: var(--ink-200);
-  font: 600 10.5px/1.4 var(--font-sans);
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1.4;
 }
 .kc-pending-kind.is-order {
   border-color: var(--signal-amber);
@@ -318,7 +331,7 @@
 }
 .kc-pending-list details {
   color: var(--ink-300);
-  font-size: 11.5px;
+  font-size: var(--text-caption-size);
 }
 .kc-pending-list summary {
   cursor: pointer;
@@ -331,7 +344,8 @@
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.04);
   color: var(--ink-200);
-  font: 400 11px/1.45 var(--font-mono);
+  font: var(--text-caption) var(--font-mono);
+  line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -381,7 +395,8 @@
   border-radius: 7px;
   background: transparent;
   color: var(--ink-200);
-  font: 500 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   transition:
     background-color 0.12s,
     color 0.12s;
@@ -539,7 +554,7 @@
 .kc-dock-preview span {
   padding: var(--space-1) var(--space-2);
   background: var(--bg-300);
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 .kc-dock-left {
   right: 50%;
@@ -614,7 +629,9 @@
   color: var(--ink-300);
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 600 12.5px/1.3 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  line-height: 1.3;
 }
 .kc-panel-header.has-toolbar .kc-pane-title {
   flex: 0 1 120px;
@@ -648,12 +665,13 @@
 }
 .kc-pane-empty h2 {
   margin: 0;
-  font: 600 15px/1.3 var(--font-sans);
+  font: var(--text-title) var(--font-sans);
+  line-height: 1.3;
 }
 .kc-pane-empty p {
   margin: var(--space-1) 0 var(--space-3);
   color: var(--ink-300);
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 .kc-empty-choose {
   min-width: 150px;
@@ -690,7 +708,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--text-caption-size);
   user-select: none;
 }
 .kc-widget-tab-close {
@@ -701,7 +719,7 @@
   width: 20px;
   height: 20px;
   color: var(--ink-300);
-  font-size: 13px;
+  font-size: var(--text-body-size);
   line-height: 1;
   cursor: pointer;
 }
@@ -751,12 +769,12 @@
 /* Shell dialogs（外观见 ui.css 的 .k-dlg）. */
 .kc-manager-message {
   color: var(--ink-200);
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 .kc-warn-text {
   font-style: normal;
   color: var(--signal-amber);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .kc-manager-table,
 .kc-table {
@@ -780,7 +798,7 @@
   min-height: 32px;
   padding: 0 10px;
   border-radius: 6px;
-  font: 400 12.5px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
   font-variant-numeric: tabular-nums;
   outline: 0;
   cursor: default;
@@ -792,8 +810,9 @@
 .kc-table-row.is-head {
   min-height: 26px;
   color: var(--ink-300);
-  font: 700 9.5px/1 var(--font-sans);
-  letter-spacing: 0.07em;
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1;
+  letter-spacing: var(--text-micro-tracking);
   text-transform: uppercase;
 }
 .kc-manager-row:not(.is-head):hover {
@@ -864,13 +883,16 @@
 .kc-toast-title {
   margin: 0;
   color: var(--ink-100);
-  font: 600 12.5px/16px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
 .kc-toast-description {
   margin: 0;
   color: var(--ink-300);
-  font: 400 11.5px/15px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 15px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -901,11 +923,12 @@
   flex-direction: column;
   gap: 2px;
   color: var(--ink-200);
-  font: 400 12.5px/16px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 16px;
 }
 .kc-alert-label small {
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 /* 「外观」窗的行：照设置行（OpenMarket i-overlay-settings-row）——标题一行、灰色说明一行、控件靠右，行与行之间留白、画一条细线。 */
 .kc-appearance {
@@ -931,11 +954,13 @@
 }
 .kc-appearance-title {
   color: var(--ink-100);
-  font: 500 13px/18px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
 }
 .kc-appearance-hint {
   color: var(--ink-300);
-  font: 400 11.5px/17px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 17px;
 }
 .kc-appearance-row > :last-child {
   flex: none;
@@ -953,7 +978,8 @@
 .kc-sound-value {
   min-width: 4ch;
   color: var(--ink-100);
-  font: 500 12px/1 var(--font-mono);
+  font: var(--text-data) var(--font-mono);
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -967,7 +993,8 @@
 .kc-sound-group {
   margin-left: 6px;
   color: var(--ink-300);
-  font: 400 11px/1 var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 1;
 }
 .kc-alert-symbol {
   display: inline-flex;
@@ -975,7 +1002,8 @@
   gap: 8px;
   min-width: 0;
   color: var(--ink-100);
-  font: 400 12.5px/16px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
 .kc-alert-symbol b {
@@ -983,13 +1011,13 @@
 }
 .kc-alert-symbol small {
   color: var(--ink-300);
-  font-size: 11.5px;
+  font-size: var(--text-caption-size);
 }
 .kc-alert-message {
   min-height: 16px;
   margin: 4px 0 0;
   color: var(--ink-300);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-alert-message.is-bad {
   color: var(--signal-amber);
