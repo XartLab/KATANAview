@@ -1,6 +1,7 @@
 import type { PriceScale } from '../model/price-scale'
 import type { AddedSeriesType, SeriesPoint } from '../model/series'
 import type { TimeScale } from '../model/time-scale'
+import { DAY_MS } from '../model/session'
 import { TimeMarks } from '../model/time-ticks'
 import type { AxisLabelMode, Bar, ChartOptions } from '../model/types'
 import type { ChartPrimitive } from '../primitives/primitive'
@@ -118,7 +119,9 @@ export function tickCandidates(frame: Frame): {
   if (frame.bars.length === 0) return { price: panesOf(frame).map(() => []), time: [], secondary }
   const extent = visibleExtent(frame)
   const marks = frame.marks ?? new TimeMarks()
-  marks.sync(frame.bars, frame.options.timeZone, frame.options.timeFormat.hours)
+  // 日线及以上柱的时间戳是交易日的 UTC 0 点，刻度写那一天的日期，不跟显示时区（同十字线，见 crosshairTimeParts）。
+  const { intervalMs, timeZone } = frame.options
+  marks.sync(frame.bars, intervalMs !== null && intervalMs >= DAY_MS ? 'utc' : timeZone, frame.options.timeFormat.hours)
   const time = marks.ticks(extent.from, extent.to, TIME_LABEL_DISTANCE / frame.time.barSpacing)
   return {
     price: panesOf(frame).map((pane) =>

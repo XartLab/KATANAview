@@ -2,33 +2,11 @@
 // 从分高的开始放，离已放的太近就跳过，所以缩小时只剩月、年。挑选见 TimeMarks。
 
 import { DEFAULT_TIME_FORMAT, type DateFormat, type HourFormat, type TimeFormat } from './types'
+import { zonedParts, type TimeZoneMode } from './zone'
 
-export type TimeZoneMode = 'local' | 'utc'
+export type { TimeZoneMode }
 
-type Parts = { year: number; month: number; day: number; hour: number; minute: number; second: number; weekday: number }
-
-function parts(time: number, zone: TimeZoneMode): Parts {
-  const date = new Date(time)
-  return zone === 'utc'
-    ? {
-        year: date.getUTCFullYear(),
-        month: date.getUTCMonth(),
-        day: date.getUTCDate(),
-        hour: date.getUTCHours(),
-        minute: date.getUTCMinutes(),
-        second: date.getUTCSeconds(),
-        weekday: date.getUTCDay(),
-      }
-    : {
-        year: date.getFullYear(),
-        month: date.getMonth(),
-        day: date.getDate(),
-        hour: date.getHours(),
-        minute: date.getMinutes(),
-        second: date.getSeconds(),
-        weekday: date.getDay(),
-      }
-}
+const parts = zonedParts
 
 const enum Weight {
   Second = 10,
@@ -238,7 +216,8 @@ function crosshairTimeParts(
   seconds: boolean,
   format: TimeFormat,
 ): BarTimeParts {
-  const p = parts(time, zone)
+  // 日线及以上柱的时间戳是交易日的 UTC 0 点（TradingView 的约定），写的是那一天的日期：换成西边的时区会差一天，所以不换。
+  const p = parts(time, daily ? 'utc' : zone)
   const day = formatDate(p.year, p.month, p.day, format.dateFormat)
   const date = format.weekday ? `${WEEKDAYS[p.weekday]} ${day}` : day
   if (daily) return { date, clock: null }
