@@ -19,7 +19,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
-| 7. Trading（交易） | 94 | 3 | 19 | 1 | 70 | 1 |
+| 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 12 | 21 | 7 | 3 | 0 |
 | 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **170** | **178** | **438** | **195** | **1** |
+| **合计** | **982** | **170** | **179** | **438** | **194** | **1** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -707,7 +707,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 21 | Footprint (column) | 临时足迹 | 没有 | DOM 里没有；图表有足迹图型 | [#164] | [KB-cols] |
 | 22 | Rolling Footprint | 滚动足迹（最近 N 秒） | 没有 | 没有 | [#164] | [KB-cols] |
 | 23 | Sessions (column) | 时段列（显示自定义交易时段，8.0.14） | 没有 | 没有 | [#164] | [CL-14] |
-| 24 | Column management (Add / Move Up / Move Down / Remove) | 列管理（双击加列） | 有 | 设置 › 列：显隐、上移下移、列宽（`SettingsDialog.tsx`）；可选的只有固定六列 | — | [KB-cols] |
+| 24 | Column management (Add / Move Up / Move Down / Remove) | 列管理（双击加列） | 有 | 设置 › 列：显隐、上移下移、列宽（`SettingsContent.tsx`）；可选的只有固定六列 | — | [KB-cols] |
 | 25 | Toolbar: Instrument ticker | 品种 | 有 | 工具条品种块 | — | [KB-domov] |
 | 26 | Toolbar: Scale function | 价格档合并 | 有 | 工具条「价位合并」（`GroupingTool`） | — | [KB-domov]; [KB-scale] |
 | 27 | Toolbar: Clone window | 克隆窗口 | 有 | 格子头右键「克隆」（`PaneFrame.tsx`）；不在 DOM 工具条上 | — | [KB-domov] |
