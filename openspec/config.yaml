@@ -1,0 +1,38 @@
+schema: spec-driven
+context: |
+  React/TypeScript Console；应用依赖只向下，经面板控制器改状态。
+  不接入假行情；审计在未连接、未选品种的真实生产构建运行。
+  颜色源是 design/tokens.json，tokens.css 由 sync-tokens.mjs 生成。
+  修复使用原始状态声明复测，保留扫描原文与人工判断，不能屏蔽规则充当通过。
+  验证：pnpm test、pnpm typecheck、pnpm build 与 design-pipeline 状态化审计。
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

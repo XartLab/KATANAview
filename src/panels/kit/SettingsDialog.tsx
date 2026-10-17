@@ -164,7 +164,7 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
     case 'multi': {
       const list = Array.isArray(value) ? value : []
       control = <span className="kc-field-multi" role="group" aria-label={field.label}>
-        {field.options.map(([option, label]) => <Checkbox key={option} checked={list.includes(option)} onChange={(checked) => set(checked ? [...list, option] : list.filter((item) => item !== option))}>{label}</Checkbox>)}
+        {field.options.map(([option, label]) => <Checkbox key={option} label={label} checked={list.includes(option)} onChange={(checked) => set(checked ? [...list, option] : list.filter((item) => item !== option))}>{label}</Checkbox>)}
       </span>
       break
     }
@@ -200,7 +200,7 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
     {columns.map((column, index) => {
       const spec = specs.find((item) => item.id === column.id)!
       return <div className="kc-list-row" key={column.id}>
-        <Checkbox checked={column.visible} disabled={spec.fixed} onChange={(checked) => ctx.dispatch({ type: 'column', id: column.id, visible: checked })} />
+        <Checkbox label={`显示${spec.label}`} checked={column.visible} disabled={spec.fixed} onChange={(checked) => ctx.dispatch({ type: 'column', id: column.id, visible: checked })} />
         <span>{spec.label}{spec.fixed && <small>固定</small>}</span>
         <NumberInput label={`${spec.label}宽度`} value={column.width} min={24} max={480} onValue={(width) => ctx.dispatch({ type: 'column', id: column.id, width })} width={64} unit="px" />
         <MoveButtons index={index} count={columns.length} onMove={(to) => ctx.dispatch({ type: 'moveColumn', id: column.id, to })} label={spec.label} />
@@ -214,7 +214,7 @@ function ToolbarSection({ ctx }: { ctx: PanelContext }) {
   return <div className="kc-list-editor">
     <div className="kc-list-head"><span>显示</span><span>工具</span><span>位置</span><span>顺序</span></div>
     {entries.map(({ tool, hidden }, index) => <div className="kc-list-row" key={tool.id}>
-      <Checkbox checked={!hidden} disabled={tool.keep} onChange={(checked) => ctx.dispatch({ type: 'tool', id: tool.id, hidden: !checked })} />
+      <Checkbox label={`显示${tool.label}`} checked={!hidden} disabled={tool.keep} onChange={(checked) => ctx.dispatch({ type: 'tool', id: tool.id, hidden: !checked })} />
       <span>{tool.label}{tool.keep && <small>常驻</small>}</span>
       <span className="kc-muted">{tool.side === 'left' ? '左组' : '右组'}</span>
       <MoveButtons index={index} count={entries.length} onMove={(to) => ctx.dispatch({ type: 'moveTool', id: tool.id, to })} label={tool.label} />

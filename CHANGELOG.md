@@ -11,6 +11,12 @@ Changes to the chart engine are recorded in its own [changelog](packages/chart/C
 
 Nothing has been released yet. This entry describes what the application does today.
 
+### Changed
+
+- **Readable settings.** Column and toolbar checkboxes now identify what they control for
+  screen readers. Secondary text in menus, settings and number fields, and workspace shortcuts,
+  is brighter against the dark surfaces.
+
 ### Added
 
 - **Workspaces you shape yourself.** Split layouts, panel tabs, linked groups that keep panels
