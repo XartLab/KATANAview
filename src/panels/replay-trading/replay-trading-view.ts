@@ -287,6 +287,79 @@ export function overviewCards(report: ReplayReport, floating: Dec | null, withFl
   ]
 }
 
+/** 样本少于这么多笔，KPI 旁标「样本少」（组件卡 TradeStats 的规则：不隐藏，只标出来）。 */
+export const FEW_TRADES = 30
+
+/**
+ * 交易分析页顶上的一行读数（组件卡 TradeStats 的 KPI 行，6 格）：笔数、胜率、盈亏比、期望（费后）、平均持仓、最大单笔亏损。
+ * 只有期望与最大单笔亏损用涨跌色（组件卡的规则）。组件卡写的「平均持仓含中位」「胜率多空拆」里，中位数统计里没有：待补，先写平均。
+ */
+export function analysisCards(report: ReplayReport): OverviewCard[] {
+  const { all, long, short } = report.stats
+  const unit = report.currency
+  const none = all.trades === 0
+  const expectancy = none ? null : all.netPnl.div(all.trades)
+  const expectancyCell = pnl(expectancy, unit)
+  const loss = all.worst !== null && all.worst.lt(0) ? all.worst : null
+  return [
+    {
+      id: 'trades',
+      tag: 'TRADES',
+      hint: '交易数：一次平仓对一次开仓算一笔（先进先出配对）',
+      value: String(all.trades),
+      tone: 'neutral',
+      note:
+        all.trades < FEW_TRADES
+          ? `多 ${long.trades} / 空 ${short.trades} · 样本少`
+          : `多 ${long.trades} / 空 ${short.trades}`,
+    },
+    {
+      id: 'win-rate',
+      tag: 'WIN',
+      hint: '胜率：盈利笔数 ÷ 总笔数；小字是多头、空头各自的胜率',
+      value: all.winRate === null ? null : formatPercent(all.winRate),
+      tone: 'neutral',
+      note: none ? '还没有平仓' : `多 ${formatPercent(long.winRate)} / 空 ${formatPercent(short.winRate)}`,
+    },
+    {
+      id: 'profit-factor',
+      tag: 'PF',
+      hint: '盈亏比：盈利笔合计 ÷ 亏损笔合计的绝对值；没有亏损单时除数是 0，不写数',
+      value: all.profitFactor === null || !Number.isFinite(all.profitFactor) ? null : formatRatio(all.profitFactor),
+      tone: 'neutral',
+      note: none
+        ? '还没有平仓'
+        : all.profitFactor === Number.POSITIVE_INFINITY
+          ? '无亏损单'
+          : `平均盈亏比 ${formatRatio(all.payoffRatio)}`,
+    },
+    {
+      id: 'expectancy',
+      tag: 'EXPECT',
+      hint: '期望：每笔平仓的平均净盈亏（费后）',
+      value: expectancy === null ? null : expectancyCell.text,
+      tone: toneOf(expectancyCell.tone),
+      note: `每笔 · ${unit}`,
+    },
+    {
+      id: 'avg-hold',
+      tag: 'HOLD',
+      hint: '平均持仓时长：平仓时间 − 开仓时间的平均',
+      value: all.avgHoldMs === null ? null : formatDuration(all.avgHoldMs),
+      tone: 'neutral',
+      note: '平均',
+    },
+    {
+      id: 'worst',
+      tag: 'MAX LOSS',
+      hint: '最大单笔亏损：净盈亏最小的一笔；小字是最长连亏',
+      value: loss === null ? null : formatSignedMoney(loss, unit),
+      tone: loss === null ? 'neutral' : 'down',
+      note: none ? '还没有平仓' : loss === null ? '无亏损单' : `最长连亏 ${all.maxConsecLosses} 笔`,
+    },
+  ]
+}
+
 /** 绩效页导出的 CSV：指标、全部、多头、空头（TradingView 的绩效页能导出）。 */
 export function performanceCsv(report: ReplayReport): string {
   const rows = metricTables(report).performance

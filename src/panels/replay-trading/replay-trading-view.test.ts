@@ -13,6 +13,7 @@ import type { Account } from '../../ledger/types'
 import { formatDateTime, formatPercent, formatRatio } from '../journal/journal-view'
 import { journalColumns, journalColumnSpecs } from '../journal/journal-columns'
 import {
+  analysisCards,
   equityCurve,
   isPage,
   metricTables,
@@ -231,6 +232,50 @@ describe('概览', () => {
       `第 3 笔 · ${at(T0 + 4 * 60_000)}`,
     ])
     expect(points[2].title).toMatch(/^第 2 笔 · \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
+  })
+})
+
+describe('交易分析的读数行（组件卡 TradeStats）', () => {
+  it('六格：笔数、胜率、盈亏比、期望、平均持仓、最大单笔亏损；只有期望与最大亏损用涨跌色；样本少于 30 笔标「样本少」', async () => {
+    const { report } = await build()
+    const cards = analysisCards(report)
+    expect(cards.map((card) => card.tag)).toEqual(['TRADES', 'WIN', 'PF', 'EXPECT', 'HOLD', 'MAX LOSS'])
+    expect(cards.filter((card) => card.tone !== 'neutral').map((card) => card.id)).toEqual(['expectancy', 'worst'])
+    const by = Object.fromEntries(cards.map((card) => [card.id, card]))
+    expect(by.trades).toMatchObject({ value: '2', note: '多 1 / 空 1 · 样本少' })
+    // 两笔：多头净 19.16、空头净 −5.245，合计 13.915，每笔 6.9575
+    expect(by.expectancy).toMatchObject({
+      value: formatSignedMoney(dec('6.9575'), 'USDT'),
+      tone: 'up',
+      note: '每笔 · USDT',
+    })
+    expect(by.worst).toMatchObject({
+      value: formatSignedMoney(dec('-5.245'), 'USDT'),
+      tone: 'down',
+      note: '最长连亏 1 笔',
+    })
+    expect(by['win-rate'].note).toBe('多 100.0% / 空 0.0%')
+    // 满 30 笔不再标样本少
+    const many = { ...report, stats: { ...report.stats, all: { ...report.stats.all, trades: 30 } } }
+    expect(analysisCards(many)[0].note).not.toContain('样本少')
+  })
+
+  it('没有亏损单：最大单笔亏损没有数；还没有平仓：期望、胜率、盈亏比都没有数', async () => {
+    const { report } = await build()
+    const winOnly = { ...report, stats: { ...report.stats, all: { ...report.stats.all, worst: dec('3') } } }
+    expect(analysisCards(winOnly).find((card) => card.id === 'worst')).toMatchObject({ value: null, note: '无亏损单' })
+    const none = {
+      ...report,
+      stats: {
+        ...report.stats,
+        all: { ...report.stats.all, trades: 0, winRate: null, profitFactor: null, avgHoldMs: null, worst: null },
+      },
+    }
+    const by = Object.fromEntries(analysisCards(none).map((card) => [card.id, card]))
+    expect(by.expectancy.value).toBeNull()
+    expect(by['win-rate'].value).toBeNull()
+    expect(by['avg-hold'].value).toBeNull()
+    expect(by.worst).toMatchObject({ value: null, note: '还没有平仓' })
   })
 })
 

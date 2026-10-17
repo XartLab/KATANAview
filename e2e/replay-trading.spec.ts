@@ -204,6 +204,40 @@ test.describe('回放交易面板与下单面板', () => {
     expectCents(numberOf(await netRow.nth(0).innerText()), net)
     expectCents(numberOf(await netRow.nth(1).innerText()), net)
     expect(numberOf(await netRow.nth(2).innerText())).toBe(0)
+    // 表格行照组件卡（PerformanceReport 的月度表、TradeStats）：数字等宽靠右、首列 ink-300 靠左、行间 hairline；
+    // 涨跌色只给带正负的金额，胜率这类数字是 ink-100；表格里的数字不是 LCD
+    const look = await pane.locator('table.kc-rt-table').evaluate((table) => {
+      const css = (el: Element) => getComputedStyle(el)
+      const cell = (metric: string, column: number) =>
+        table.querySelector(`tr[data-metric="${metric}"] td:nth-of-type(${column})`)!
+      return {
+        numberFont: css(cell('net', 1)).fontFamily,
+        numberAlign: css(cell('net', 1)).textAlign,
+        labelAlign: css(table.querySelector('tr[data-metric="net"] th')!).textAlign,
+        labelColor: css(table.querySelector('tr[data-metric="net"] th')!).color,
+        rowBorder: css(cell('net', 1)).borderBottomWidth,
+        plain: css(cell('profit-factor', 1)).color,
+        signed: css(cell('net', 1)).color,
+        lcd: table.querySelectorAll('.k-lcd').length,
+      }
+    })
+    expect(look.numberFont).toMatch(/mono|Mono/)
+    expect(look.numberAlign).toBe('right')
+    expect(look.labelAlign).toBe('left')
+    expect(look.rowBorder).toBe('1px')
+    expect(look.lcd).toBe(0)
+    if (net > 0) expect(look.signed).not.toBe(look.plain)
+    // 交易分析页：顶上一行 TradeStats 的六格读数（LCD），只有期望与最大亏损用涨跌色，笔数不足 30 标「样本少」
+    await pane.getByRole('button', { name: '交易分析', exact: true }).click()
+    const analysis = pane.locator('.kc-rt-kpi-row .k-lcd')
+    await expect(analysis).toHaveCount(6)
+    expect(await analysis.locator('.t').allInnerTexts()).toEqual(['TRADES', 'WIN', 'PF', 'EXPECT', 'HOLD', 'MAX LOSS'])
+    await expect(pane.locator('[data-card="trades"] .n')).toContainText('样本少')
+    for (const font of await analysis
+      .locator('.v')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).fontFamily)))
+      expect(font).toMatch(/DM Mono/)
+    await pane.getByRole('button', { name: '绩效', exact: true }).click()
     const performance = page.waitForEvent('download')
     await pane.getByRole('button', { name: '导出绩效' }).click()
     expect((await performance).suggestedFilename()).toBe('replay-performance.csv')

@@ -18,8 +18,9 @@ import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import { MetricTable } from './MetricTable'
 import { useReplayZone } from './replay-zone'
 import { OverviewPage } from './OverviewPage'
+import { ReportCards } from './ReportCards'
 import { TradesPage } from './TradesPage'
-import { isPage, metricTables, PAGES, performanceCsv, type ReplayPage } from './replay-trading-view'
+import { analysisCards, isPage, metricTables, PAGES, performanceCsv, type ReplayPage } from './replay-trading-view'
 
 // 一次进行中的回放交易：顶上账户与持仓的一行，下面五个页签（概览、绩效、交易分析、风险比率、交易列表，照 TradingView 的 Replay Trading 面板）。
 // 报告在 ledger/replay-report.ts 里用交易日志的统计算；这里订阅台账版本，成交一发生就重算。
@@ -147,7 +148,12 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
       <div className={`kc-rt-page is-${page}`}>
         {page === 'overview' && <OverviewPage report={report} floating={floating} />}
         {page === 'performance' && <MetricTable rows={tables.performance} label="绩效" currency={report.currency} />}
-        {page === 'analysis' && <MetricTable rows={tables.analysis} label="交易分析" currency={report.currency} />}
+        {page === 'analysis' && (
+          <>
+            <ReportCards cards={analysisCards(report)} label="交易分析读数" />
+            <MetricTable rows={tables.analysis} label="交易分析" currency={report.currency} />
+          </>
+        )}
         {page === 'ratios' && <MetricTable rows={tables.ratios} label="风险比率" currency={report.currency} />}
         {page === 'trades' && <TradesPage ctx={ctx} report={report} />}
       </div>

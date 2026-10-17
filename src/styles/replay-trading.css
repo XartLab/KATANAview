@@ -146,7 +146,8 @@
   font: 400 11px/16px var(--font-mono);
 }
 
-/* 指标表：指标 | 全部 | 多头 | 空头 */
+/* 指标表：指标 | 全部 | 多头 | 空头。表格行照组件卡 PerformanceReport 的月度表与 TradeStats：行间 hairline、
+   表头 ink-300 加字距、首列 ink-300 靠左、数字等宽靠右；涨跌色只给带正负的金额，别的数字 ink-100。表格里的数字不是 LCD（LCDReadout 的规则）。 */
 .kc-rt-table {
   width: 100%;
   border-collapse: collapse;
@@ -154,8 +155,8 @@
 }
 .kc-rt-table th,
 .kc-rt-table td {
-  padding: 4px 10px;
-  border-bottom: 1px solid var(--line-100);
+  padding: 4px 8px;
+  border-bottom: var(--hairline);
   text-align: right;
   white-space: nowrap;
 }
@@ -165,14 +166,22 @@
 }
 .kc-rt-table thead th {
   color: var(--ink-300);
-  font-weight: 500;
+  font-weight: 400;
+  letter-spacing: 0.06em;
 }
 .kc-rt-table tbody th {
-  color: var(--ink-200);
+  color: var(--ink-300);
   font-weight: 400;
 }
 .kc-rt-table td {
+  color: var(--ink-100);
   font-family: var(--font-mono);
+}
+.kc-rt-table td.is-up {
+  color: var(--pnl-up);
+}
+.kc-rt-table td.is-down {
+  color: var(--pnl-down);
 }
 
 /* 结果弹窗 */
