@@ -5,6 +5,7 @@ import type { DataSource } from '../../connections/source-types'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
+import { useAnyConnected } from './use-connected'
 import type { ResolvedSymbol } from './resolve-symbol'
 import type { PanelContext } from './types'
 
@@ -33,6 +34,7 @@ export function SymbolState({
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
   const sources = useServiceSources()
+  const connected = useAnyConnected()
   const quick = quickConnect && resolved.state === 'idle' ? quickConnectSource(sources, connections) : null
   const connect = (source: DataSource) => {
     host.setConnection(source.id, true)
@@ -51,29 +53,43 @@ export function SymbolState({
       if (quick)
         return (
           <PanelState
-            tag="未连接"
             title="连接行情，开始看图"
             actions={
               <>
                 <Button variant="primary" onClick={() => connect(quick)}>
                   连接{quick.name.replace(/（[^）]*）$/, '')}
                 </Button>
-                <Button onClick={() => ctx.openDialog({ type: 'connections' })}>全部连接…</Button>
+                <Button variant="link" onClick={() => ctx.openDialog({ type: 'connections' })}>
+                  全部连接…
+                </Button>
               </>
             }
           >
-            <p>先连上一个数据源，再选品种；连接后图表会直接打开它的第一个品种。</p>
+            <p>连上后直接打开第一个品种。</p>
           </PanelState>
         )
+      // 没有数据源连着：只写一句状态，不放按钮（首屏的主按钮只有图表里那一个）。没得一键连的图表留一个文字链接，免得无路可走。
+      if (!connected)
+        return (
+          <PanelState
+            title="连上行情后显示"
+            actions={
+              quickConnect ? (
+                <Button variant="link" onClick={() => ctx.openDialog({ type: 'connections' })}>
+                  连接…
+                </Button>
+              ) : undefined
+            }
+          />
+        )
       return (
-        <PanelState tag="未激活" title={idle} actions={choose}>
+        <PanelState title={idle} actions={choose}>
           {hint && <p>{hint}</p>}
         </PanelState>
       )
     case 'offline':
       return (
         <PanelState
-          tag="未连接"
           title={`${resolved.symbol} · 没有行情`}
           actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}
         >

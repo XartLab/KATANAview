@@ -31,6 +31,6 @@ test('market-stats-hover', async ({ page }) => {
 
 test('market-stats-disconnected', async ({ page }) => {
   await openPanel(page, { kind: 'marketStats', connect: false })
-  await expect(page.getByText('未连接')).toBeVisible()
+  await expect(page.getByText('没有行情')).toBeVisible()
   await expectPanel(page, 'market-stats-disconnected.png')
 })

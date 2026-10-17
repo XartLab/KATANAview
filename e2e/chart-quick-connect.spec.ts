@@ -25,9 +25,22 @@ test('chart-quick-connect: 数据源已连着时没有这个按钮', async ({ pa
   await expect(state.getByRole('button', { name: /^连接/ })).toHaveCount(0)
 })
 
-test('chart-quick-connect: 只有图表有，市场深度还是先选品种', async ({ page }) => {
-  await openPanel(page, { kind: 'dom', symbol: null, linked: false, width: 400, height: 400 })
+test('chart-quick-connect: 没连任何数据源时，别的格子只写一句状态，不放按钮；唯一的主按钮在图表里', async ({
+  page,
+}) => {
+  await openPanel(page, { kind: 'dom', symbol: null, connect: false, linked: false, width: 400, height: 400 })
   const state = page.locator('#pane .kc-panel-state')
-  await expect(state).toContainText('选择一个品种看它的盘口')
-  await expect(state.getByRole('button', { name: '连接模拟行情' })).toHaveCount(0)
+  await expect(state).toContainText('连上行情后显示')
+  await expect(state.getByRole('button')).toHaveCount(0)
+  // 状态标签（「未连接」「未激活」这类跟标题重复的小字）不再画。
+  await expect(page.locator('#pane .kc-state-tag')).toHaveCount(0)
+})
+
+test('chart-quick-connect: 台账表没有账户时入口是文字链接（没连数据源），连上以后才是按钮', async ({ page }) => {
+  await openPanel(page, { kind: 'positions', symbol: null, connect: false, width: 640, height: 320 })
+  const state = page.locator('#pane .kc-panel-state')
+  await expect(state).toContainText('可以手动记一笔成交，或从 CSV 导入。')
+  await expect(state.getByRole('button', { name: /^补录成交/ })).toHaveClass(/lnk/)
+  await openPanel(page, { kind: 'positions', symbol: null, connect: true, width: 640, height: 320 })
+  await expect(page.locator('#pane .kc-panel-state').getByRole('button', { name: /^补录成交/ })).toHaveClass(/pri/)
 })

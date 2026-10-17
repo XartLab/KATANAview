@@ -55,8 +55,12 @@ Nothing has been released yet. This entry describes what the application does to
   are in link group A, so picking a symbol in the watchlist opens it in the chart and the depth, and clicking a row in
   仓位 opens that symbol in the chart. While no data source is connected the chart says so and offers a one-click
   "连接模拟行情" button (whichever source the local service offers first when there is no simulated market); one click
-  connects it and opens its first symbol. Nothing is drawn until then. New tabs still start empty, and your saved
-  workspaces are untouched.
+  connects it and opens its first symbol, and if the watchlist has nothing in it yet it is filled with that source's
+  most-traded symbols (up to eight, taken from its own symbol list). Nothing is drawn until then, and until then the
+  other panels just say so in one line instead of each offering their own button; the 仓位 and 订单 entries ("补录成交…",
+  "导入 CSV…") are quiet links until a source is connected. Tab titles show the symbol without its exchange suffix
+  (图表 shows just the symbol), and the small status label above empty-state titles ("空", "未连接", "未激活") is gone
+  because the title already says it. New tabs still start empty, and your saved workspaces are untouched.
 - **The 仓位 table is now a position book with five views.** Switch between Instrument, Account, Strategy, Asset class
   and Instrument × Account; the columns stay the same (code and name, held / sellable, in-flight, average price, last,
   unrealised P&L, market value, weight) and group rows sum the rows below them. In-flight is the net quantity of orders

@@ -25,14 +25,13 @@ export function LogsBody({ ctx }: { ctx: PanelContext }) {
 
   if (entries.length === 0)
     return (
-      <PanelState tag="空" title="还没有日志">
+      <PanelState title="还没有日志">
         <p>软件里发生的事记在这里：连接、告警、工作区、Agent 动作和出错。只存在内存里，关掉页面就没了，要留就导出。</p>
       </PanelState>
     )
   if (rows.length === 0)
     return (
       <PanelState
-        tag="空"
         title="没有符合条件的日志"
         actions={<Button onClick={() => ctx.dispatch({ type: 'resetTab', tab: 'view' })}>清除筛选</Button>}
       >

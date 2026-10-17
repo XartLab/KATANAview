@@ -1,3 +1,4 @@
+import { parseSymbolRef } from '@katanaview/market'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { Maximize2, Minimize2, X } from 'lucide-react'
@@ -17,12 +18,19 @@ import { tabKeyAction } from './pane-tabs'
 // Tab 条照 WAI-ARIA APG 的 Tabs 模式：tablist 里只有 tab，焦点只停在当前标签上（其余 tabindex -1），箭头切换、Delete 关闭；
 // 面板内容是对应的 tabpanel。鼠标点标签切换与拖动标签在 WorkspaceCanvas 里处理。
 
-/** 账户级的表：数据不按品种分，联动组给它的品种只是「点一行在图上打开」用的，标签上不写。 */
-const ACCOUNT_TABLES: readonly PanelKind[] = ['accounts', 'positions', 'orders', 'trades', 'journal']
+/** 数据不按品种分的面板（账户级的表、自选）：联动组给它的品种只是「点一行在图上打开」用的，标签上不写。 */
+const ACCOUNT_TABLES: readonly PanelKind[] = ['accounts', 'positions', 'orders', 'trades', 'journal', 'watchlist']
 
+/**
+ * 标签上写品种的显示代码，不带 `@交易所`（内部引用，不是给人看的）。图表的标签就是品种名（照 TradingView 的标签页），
+ * 别的看品种的面板是「面板名 品种」（同一个格子里叠着几个面板时要认得出谁是谁）；账户级的表只写面板名。
+ */
 export function widgetLabel(widget: PanelInstance): string {
-  const symbol = widget.symbol && !ACCOUNT_TABLES.includes(widget.kind) ? ` ${widget.symbol}` : ''
-  return widget.title ?? `${panelName(widget.kind)}${symbol}`
+  if (widget.title) return widget.title
+  const name = panelName(widget.kind)
+  if (!widget.symbol || ACCOUNT_TABLES.includes(widget.kind)) return name
+  const code = parseSymbolRef(widget.symbol).code
+  return widget.kind === 'chart' ? code : `${name} ${code}`
 }
 
 export type PaneFrameActions = {

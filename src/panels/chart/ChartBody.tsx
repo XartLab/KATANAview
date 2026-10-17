@@ -925,7 +925,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   <p>{status.message}</p>
                 </PanelState>
               ) : status?.state === 'empty' ? (
-                <PanelState tag="空" title="这个周期没有数据">
+                <PanelState title="这个周期没有数据">
                   <p>{timeBars ? '换个周期试试。' : '今天还没有成交；有成交了柱会接着出来。'}</p>
                 </PanelState>
               ) : null}

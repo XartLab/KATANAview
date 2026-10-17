@@ -47,6 +47,21 @@
   background: rgba(255, 90, 90, 0.08);
   color: var(--signal-red);
 }
+.k-btn.lnk {
+  height: auto;
+  padding: 2px 4px;
+  background: none;
+  border-color: transparent;
+  color: var(--ink-300);
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.24);
+  text-underline-offset: 3px;
+}
+.k-btn.lnk:hover:not(:disabled) {
+  background: none;
+  color: var(--ink-100);
+}
 .k-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;

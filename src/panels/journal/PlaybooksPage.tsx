@@ -60,7 +60,6 @@ export function PlaybooksPage({
       )}
       {playbooks.length === 0 ? (
         <PanelState
-          tag="空"
           title="还没有剧本"
           actions={
             <Button variant="primary" onClick={() => setEditing(null)}>

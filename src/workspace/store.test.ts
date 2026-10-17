@@ -725,3 +725,27 @@ describe('首屏默认工作区', () => {
     expect(layout.panes.map((pane) => pane.widgets.length)).toEqual([0, 0])
   })
 })
+
+describe('连上第一个数据源时填自选', () => {
+  const watchlistRefs = (controller: ReturnType<typeof createConsoleController>) =>
+    controller.store.state.prefs.watchlists[0].items.map((item) => item.ref)
+
+  it('自选是空的：用这个数据源目录里成交额最大的几个品种填上，不超过 8 个', async () => {
+    const { controller } = setup()
+    expect(watchlistRefs(controller)).toEqual([])
+    controller.setConnection('service:sim', true)
+    await vi.waitFor(() => expect(watchlistRefs(controller).length).toBeGreaterThan(0))
+    const refs = watchlistRefs(controller)
+    expect(refs.length).toBeLessThanOrEqual(8)
+    expect(new Set(refs).size).toBe(refs.length)
+    expect(refs.every((ref) => ref.endsWith('@sim'))).toBe(true)
+  })
+
+  it('用户已经放了品种：不动', async () => {
+    const { controller } = setup()
+    controller.watchlistAction({ type: 'add', list: 'w-default', symbols: ['MINE@sim'] })
+    controller.setConnection('service:sim', true)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(watchlistRefs(controller)).toEqual(['MINE@sim'])
+  })
+})

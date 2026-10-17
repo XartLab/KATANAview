@@ -1,5 +1,6 @@
 import { createStore } from '@tanstack/react-store'
 import { isDataSourceId, unknownSymbol } from '../connections/data-sources'
+import { mainInstruments } from '../connections/main-instruments'
 import { sourceById } from '../connections/sources'
 import { log } from '../logging/log'
 import {
@@ -235,6 +236,37 @@ export function createConsoleController(
       /* 存储不可用时仍在本次会话内生效 */
     }
     store.setState((current) => ({ ...current, prefs }))
+  }
+
+  const watchlistAction = (action: WatchlistAction): ActionResult => {
+    const prefs = freshPrefs()
+    const { lists, result } = applyWatchlistAction(
+      prefs.watchlists,
+      action,
+      () => `w-${crypto.randomUUID().slice(0, 8)}`,
+    )
+    if (lists !== prefs.watchlists) commitPrefs({ ...prefs, watchlists: lists })
+    return result
+  }
+
+  /**
+   * 从没有数据源到连上第一个：自选一个品种都没有，就用这个数据源自己的主要品种填第一张列表（首屏不留空列）。
+   * 目录取回来时再看一遍：这段时间里用户自己加了品种、或已经断开，就不动。只在这一刻做，用户清空自选后不会被反复填回来
+   * （清空后再从零连一次会填，这是接受的）。
+   */
+  const seedEmptyWatchlist = async (sourceId: string) => {
+    const source = sourceById(sourceId)
+    const empty = (prefs: Prefs) => prefs.watchlists.every((list) => list.items.length === 0)
+    if (!source || !empty(freshPrefs())) return
+    try {
+      const { instruments, quotes } = await source.directory()
+      const prefs = freshPrefs()
+      if (!prefs.connections.includes(sourceId) || !empty(prefs) || prefs.watchlists.length === 0) return
+      const symbols = mainInstruments(instruments, quotes)
+      if (symbols.length > 0) watchlistAction({ type: 'add', list: prefs.watchlists[0].id, symbols })
+    } catch {
+      /* 目录取不到就不填；面板自己会显示取失败的空态 */
+    }
   }
 
   const proposals = createProposals()
@@ -489,16 +521,7 @@ export function createConsoleController(
         commitPrefs({ ...prefs, customIntervals: prefs.customIntervals.filter((item) => item !== key) })
     },
     /** UI 与 Agent 共用：自选列表的任何修改都只走这里。 */
-    watchlistAction: (action: WatchlistAction): ActionResult => {
-      const prefs = freshPrefs()
-      const { lists, result } = applyWatchlistAction(
-        prefs.watchlists,
-        action,
-        () => `w-${crypto.randomUUID().slice(0, 8)}`,
-      )
-      if (lists !== prefs.watchlists) commitPrefs({ ...prefs, watchlists: lists })
-      return result
-    },
+    watchlistAction,
     /** 目标组合（决策记录 0022）的任何修改都只走这里；账户的币种与来源读台账，Agent 这一版不开口子。 */
     targetAction: (action: TargetAction): ActionResult => {
       const prefs = freshPrefs()
@@ -669,6 +692,7 @@ export function createConsoleController(
       if (current.includes(id) === on) return
       commitPrefs({ ...prefs, connections: on ? [...current, id] : current.filter((item) => item !== id) })
       log.info('connections.data', `${on ? '连接' : '断开'}数据源：${sourceById(id)?.name ?? id}`)
+      if (on && current.length === 0) void seedEmptyWatchlist(id)
     },
     togglePinned: (workspaceId: string, kind: PanelKind) =>
       update((current) => togglePinned(current, workspaceId, kind)),

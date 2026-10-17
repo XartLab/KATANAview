@@ -138,7 +138,7 @@ function TapeList({
         >
           {!status.ready && <PanelState tag="等待" title="等成交…" />}
           {status.ready && status.filteredOut && (
-            <PanelState tag="空" title="最近的成交都被筛掉了">
+            <PanelState title="最近的成交都被筛掉了">
               <p>放宽方向、最小金额或过滤条件。</p>
             </PanelState>
           )}
