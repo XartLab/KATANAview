@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  SCRUB_COARSE_STEPS,
+  SCRUB_FINE_PX_PER_STEP,
+  SCRUB_PX_PER_STEP,
+  nudged,
+  scrubMode,
+  scrubbed,
+  snapTo,
+  typed,
+} from './number-field-model'
+
+const range = { min: 0, max: 100, step: 1 }
+const none = { shift: false, alt: false }
+
+describe('拖动改值', () => {
+  it('常速：向右每 4px 加一档，向左减；不到一档不动', () => {
+    expect(scrubbed(50, SCRUB_PX_PER_STEP * 3, 'normal', range)).toBe(53)
+    expect(scrubbed(50, -SCRUB_PX_PER_STEP * 3, 'normal', range)).toBe(47)
+    expect(scrubbed(50, SCRUB_PX_PER_STEP - 1, 'normal', range)).toBe(50)
+  })
+  it('Shift 精细：同样的距离只走四分之一', () => {
+    expect(scrubbed(50, SCRUB_FINE_PX_PER_STEP * 2, 'fine', range)).toBe(52)
+    expect(scrubbed(50, SCRUB_PX_PER_STEP * 2, 'fine', range)).toBe(50)
+  })
+  it('Alt 粗调：一格十档', () => {
+    expect(scrubbed(50, SCRUB_PX_PER_STEP * 2, 'coarse', range)).toBe(50 + 2 * SCRUB_COARSE_STEPS)
+  })
+  it('越界夹到范围边上，不越过', () => {
+    expect(scrubbed(98, 400, 'normal', range)).toBe(100)
+    expect(scrubbed(2, -400, 'normal', range)).toBe(0)
+  })
+  it('按步长对齐：小数步长没有浮点尾巴', () => {
+    expect(scrubbed(0.1, SCRUB_PX_PER_STEP * 2, 'normal', { min: 0, max: 1, step: 0.1 })).toBe(0.3)
+    expect(snapTo(0.30000000000000004, { step: 0.1 })).toBe(0.3)
+  })
+  it('修饰键：Shift 优先于 Alt', () => {
+    expect(scrubMode({ shift: true, alt: true })).toBe('fine')
+    expect(scrubMode({ shift: false, alt: true })).toBe('coarse')
+    expect(scrubMode(none)).toBe('normal')
+  })
+})
+
+describe('方向键', () => {
+  it('上下一档；Alt 与 PageUp / PageDown 十档；到头不越界', () => {
+    expect(nudged(10, 1, none, range)).toBe(11)
+    expect(nudged(10, -1, none, range)).toBe(9)
+    expect(nudged(10, 1, { shift: false, alt: true }, range)).toBe(20)
+    expect(nudged(10, 1, none, range, true)).toBe(20)
+    expect(nudged(95, 1, none, range, true)).toBe(100)
+    expect(nudged(0, -1, none, range)).toBe(0)
+  })
+})
+
+describe('打字', () => {
+  it('不是数不回调；越界夹进范围；不对齐步长', () => {
+    expect(typed('', range)).toBeNull()
+    expect(typed('-', range)).toBeNull()
+    expect(typed('abc', range)).toBeNull()
+    expect(typed('250', range)).toBe(100)
+    expect(typed('-5', range)).toBe(0)
+    expect(typed('12.5', range)).toBe(12.5)
+  })
+})

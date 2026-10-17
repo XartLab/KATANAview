@@ -199,7 +199,7 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
               max={50}
               step={0.5}
               unit="%"
-              width={40}
+              width={72}
               onValue={(value) => ctx.dispatch({ type: 'set', key: 'threshold', value })}
             />
             <Button size="sm" onClick={() => ctx.openPanelDialog('newTarget')}>
