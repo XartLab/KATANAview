@@ -1,5 +1,5 @@
 {
-  "source": "au-5090，Claude 桌面版；用户从结果表复制（没带环境信息），2026-10-07",
+  "source": "测试机，Claude 桌面版；用户从结果表复制（没带环境信息），2026-10-07",
   "metrics": "第一版测法：主线程画法的帧间隔按 rAF 时间戳算（主线程忙时看不出晚帧）；延迟从主线程每帧开头算（Worker 画法凭空多等一帧）。读法见 docs/architecture/gpu-spike.md",
   "warmupMs": 1000,
   "measureMs": 5000,

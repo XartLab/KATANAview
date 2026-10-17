@@ -1,6 +1,6 @@
 {
   "at": "2026-10-08T14:37:33.143Z",
-  "machine": "au-5090（NVIDIA GeForce RTX 4070 Ti，ANGLE Direct3D11），Claude 桌面版里的浏览器（后台，看不见）",
+  "machine": "测试机（NVIDIA GeForce RTX 4070 Ti，ANGLE Direct3D11），Claude 桌面版里的浏览器（后台，看不见）",
   "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/2.26454.0 Chrome/152.0.7977.130 Safari/537.36 MSIX",
   "dpr": 1.75,
   "size": [1600, 900],

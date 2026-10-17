@@ -46,9 +46,9 @@
 - **每层画完拷进面板自己的画布**（three.js 手册 [Multiple Canvases, Multiple Scenes](https://threejs.org/manual/en/multiple-scenes)
   的另一种做法：离屏渲染再 `drawImage`）。渲染器画在 Worker 里一块不显示的 `OffscreenCanvas` 上，舞台（`GpuStage`）画完一层
   马上拷进这个面板的 Canvas2D 画面那一块，文字层接着画在上面。先做的是一块画布铺在工作区底下：面板动的时候，Worker 一帧之后
-  才知道新位置，热力跟面板框、文字层差一帧，拖分隔条时热力图右边缘一条暗缝在闪（au-5090 上用户看得到；手册里也写着
+  才知道新位置，热力跟面板框、文字层差一帧，拖分隔条时热力图右边缘一条暗缝在闪（测试机上用户看得到；手册里也写着
   「画得慢时位置会落在页面后面」）。现在 GPU 那层跟文字层在同一块画布里，一起随面板变，错不开。
-- 代价是每画一层多一次 GPU 拷贝。au-5090 上交替配对量（A 铺底的共用画布、B 各面板出图，各 5 轮，12 个热力图、每帧都滚轮
+- 代价是每画一层多一次 GPU 拷贝。测试机上交替配对量（A 铺底的共用画布、B 各面板出图，各 5 轮，12 个热力图、每帧都滚轮
   让每个面板每帧都重画，数字见 KatanaConsole 的 [测试](https://github.com/XartLab/KatanaConsole/blob/main/docs/contributing/testing.md#画图-worker-的延迟)）：
   每层 GPU 画加拷贝 p50 0.2–0.3ms；每帧 Worker 的活按中位数从约 7ms 到约 12ms，5 轮里 B 都比 A 多；帧间隔 p50 两边都是 16.7ms。
 - 改画布尺寸会清空画布：Worker 里所有画布都等到真正重画的那一刻才改尺寸，不出空白帧（#45）。舞台的画布只长不缩，跟画过的最大

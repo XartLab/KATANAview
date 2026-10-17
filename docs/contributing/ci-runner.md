@@ -1,8 +1,10 @@
-# 在 au-5090 上跑 CI
+# 在自托管 runner 上跑 CI
 
 CI 默认跑在 GitHub 的 `ubuntu-latest` 上。设了仓库变量 `RUNS_ON` 与 `RUNS_ON_DOCKER`（见下面「两台 runner」），三个 job（门禁、
-浏览器测试、Update screenshots）就改到自托管 runner 上跑：要 Docker 的只去 au-5090，门禁哪台空闲去哪台。来由见 [#259](https://github.com/XartLab/KatanaConsole/issues/259)：
+浏览器测试、Update screenshots）就改到自托管 runner 上跑：要 Docker 的只去装了 Docker 的那台，门禁哪台空闲去哪台。来由见 [#259](https://github.com/XartLab/KatanaConsole/issues/259)：
 Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮要 20～35 分钟。
+
+下文的 `<runner-name>` 是装 runner 时自己起的名字（`config.sh --name`），不写进仓库。
 
 runner 装在 WSL2 里，不装在 Windows 上：浏览器测试要在 Playwright 官方镜像里跑（截图基线跟着它），GitHub 只有 Linux runner
 能跑容器里的 job。
@@ -15,7 +17,7 @@ runner 装在 WSL2 里，不装在 Windows 上：浏览器测试要在 Playwrigh
 | 浏览器测试、Update screenshots | 要，在 Playwright 官方镜像里跑（截图基线跟着它） | `RUNS_ON_DOCKER` = `["self-hosted","linux","katana","docker"]` | 只派给打了 `docker` 标签的 runner |
 
 - 不装 Docker 的机器（只帮着跑门禁）：标签只打 `katana`，要有 Node 22、pnpm（`pnpm/action-setup` 会装）、能连上 npm 源。
-- 装了 Docker 的机器（下面的 au-5090）：标签加一个 `docker`。在 Runners 页点进这台 runner，在 Labels 里加；或者重新注册时 `--labels katana,docker`。
+- 装了 Docker 的机器：标签加一个 `docker`。在 Runners 页点进这台 runner，在 Labels 里加；或者重新注册时 `--labels katana,docker`。
 - `RUNS_ON_DOCKER` 不设，浏览器测试就跟门禁一样读 `RUNS_ON`；那时没有 Docker 的机器也可能被派到浏览器测试，起容器那一步就会挂。
 
 ## 装成什么样
@@ -25,8 +27,8 @@ runner 装在 WSL2 里，不装在 Windows 上：浏览器测试要在 Playwrigh
 | WSL 发行版 | `archlinux`（WSL2，默认发行版，`/etc/wsl.conf` 里开着 systemd） |
 | 跑 runner 的用户 | `runner`（uid 1000，在 `docker` 组里），不用 root |
 | runner 目录 | `/home/runner/actions-runner`，工作目录 `_work` |
-| runner | 名字 `au-5090`，标签 `self-hosted`、`Linux`、`X64`、`katana`、`docker`；2026-10-14 装的是 2.338.0，之后它自己升级 |
-| 服务 | systemd 的 `actions.runner.XartLab-KatanaConsole.au-5090.service`（`svc.sh` 生成，开机自启） |
+| runner | 名字 `<runner-name>`，标签 `self-hosted`、`Linux`、`X64`、`katana`、`docker`；2026-10-14 装的是 2.338.0，之后它自己升级 |
+| 服务 | systemd 的 `actions.runner.XartLab-KatanaConsole.<runner-name>.service`（`svc.sh` 生成，开机自启） |
 | Docker | archlinux 自带的 dockerd（pacman 的 `docker` 包），runner 连 `/run/docker-arch.sock` |
 | 常驻 | Windows 计划任务 `KatanaConsole-runner-wsl-keepalive` |
 
@@ -73,8 +75,8 @@ WSL 发行版没有客户端连着时会被停掉，Windows 重启后也不会�
 gh api repos/XartLab/KatanaConsole/actions/runners --jq '.runners[] | {name, status, busy, labels: [.labels[].name]}'
 
 # 服务与日志
-wsl -d archlinux -u root -- systemctl status actions.runner.XartLab-KatanaConsole.au-5090.service
-wsl -d archlinux -u root -- journalctl -u actions.runner.XartLab-KatanaConsole.au-5090.service -n 50
+wsl -d archlinux -u root -- systemctl status actions.runner.XartLab-KatanaConsole.<runner-name>.service
+wsl -d archlinux -u root -- journalctl -u actions.runner.XartLab-KatanaConsole.<runner-name>.service -n 50
 
 # runner 用的 Docker：应显示 Arch Linux，不是 Docker Desktop
 wsl -d archlinux -u runner -- bash -lc 'docker info --format "{{.OperatingSystem}} {{.ServerVersion}}"'
@@ -86,7 +88,7 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 
 ## 从头装
 
-以下都在 au-5090 的 PowerShell（管理员）里跑；`wsl … -- bash -lc '…'` 的命令在 archlinux 里执行。
+以下都在那台机器的 PowerShell（管理员）里跑；`wsl … -- bash -lc '…'` 的命令在 archlinux 里执行。
 
 1. **Docker。** archlinux 里要有 pacman 的 `docker` 包，`docker.service` 已启用。加上给 runner 的 socket：把下面存成
    `/etc/systemd/system/docker.service.d/katana-runner.conf`，然后
@@ -108,7 +110,7 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
    ```powershell
    $env:RUNNER_TOKEN = gh api -X POST repos/XartLab/KatanaConsole/actions/runners/registration-token --jq .token
    $env:WSLENV = 'RUNNER_TOKEN/u'
-   wsl -d archlinux -u runner -- bash -lc 'cd ~/actions-runner && ./config.sh --unattended --url https://github.com/XartLab/KatanaConsole --token "$RUNNER_TOKEN" --labels katana --name au-5090 --work _work'
+   wsl -d archlinux -u runner -- bash -lc 'cd ~/actions-runner && ./config.sh --unattended --url https://github.com/XartLab/KatanaConsole --token "$RUNNER_TOKEN" --labels katana --name <runner-name> --work _work'
    Remove-Item Env:RUNNER_TOKEN, Env:WSLENV
    ```
 
@@ -117,7 +119,7 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
    `export DOCKER_HOST=unix:///run/docker-arch.sock`。重新跑 `config.sh` 后要再看一遍这两个文件。再让 `runner` 的 git 信任工作目录：
    `wsl -d archlinux -u runner --exec git config --global --add safe.directory '/home/runner/actions-runner/_work/*'`。
    容器 job 以 root 跑，checkout 留下的 `.git` 属主是 root；之后门禁（以 `runner` 身份）里 `lint:docs` 调 `git remote -v`
-   会报「detected dubious ownership」，2026-10-14 第一次在 au-5090 上跑 CI 就因此挂了。
+   会报「detected dubious ownership」，2026-10-14 第一次在这台 runner 上跑 CI 就因此挂了。
 6. **装成服务。** `wsl -d archlinux -u root -- bash -lc 'cd /home/runner/actions-runner && ./svc.sh install runner && ./svc.sh start'`。
 7. **保活任务。**
 
@@ -136,7 +138,7 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 8. **切过去。** 仓库 Settings › Secrets and variables › Actions › Variables，新建两个变量：`RUNS_ON`，值
    `["self-hosted","linux","katana"]`；`RUNS_ON_DOCKER`，值 `["self-hosted","linux","katana","docker"]`。两个都删掉就回到 `ubuntu-latest`。
 
-装好后在 Runners 页面看到 au-5090 是 Idle，随便推一次 PR 看 CI 是否在它上面跑。
+装好后在 Runners 页面看到 `<runner-name>` 是 Idle，随便推一次 PR 看 CI 是否在它上面跑。
 
 ## 卸掉
 
