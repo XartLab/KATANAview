@@ -13,8 +13,8 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 - **A relative time under the crosshair's time label, and `setNow`.** The time label the crosshair puts on the time
   axis now has a second, smaller line saying how long ago that bar was (or how far ahead), like "5 天 8 小时前",
-  "3 小时 25 分钟前" or "刚刚": the two largest units of days, hours, minutes and seconds only, and "刚刚" under a
-  minute. `setNow(() => time)` replaces the clock it is measured from (default: the wall clock), so a host that
+  "3 个月 2 天前" or "刚刚": the two largest units of years, months, days, hours, minutes and seconds only (a year
+  is 365 days, a month 30), and "刚刚" under a minute. `setNow(() => time)` replaces the clock it is measured from (default: the wall clock), so a host that
   replays history can make "now" the replayed moment; `setNow(null)` goes back to the wall clock.
 - **`studyLabels` and `colors.highLow`.** `studyLabels: { name, value }` decides what the price axis writes for an
   indicator: `value` (on by default, as before) is each line's latest value, `name` is the indicator's short name,

@@ -41,6 +41,16 @@ describe('相对时间', () => {
     expect(formatRelativeTime(2 * MINUTE + 5 * SECOND + 999)).toBe('2 分钟 5 秒前')
   })
 
+  it('满 30 天换成月，满一年换成年（一年 365 天、一个月 30 天），仍只取最大的两个单位', () => {
+    expect(formatRelativeTime(29 * DAY + 5 * HOUR)).toBe('29 天 5 小时前')
+    expect(formatRelativeTime(30 * DAY)).toBe('1 个月前')
+    expect(formatRelativeTime(92 * DAY + 7 * HOUR)).toBe('3 个月 2 天前')
+    expect(formatRelativeTime(364 * DAY)).toBe('11 个月前')
+    expect(formatRelativeTime(365 * DAY)).toBe('1 年前')
+    expect(formatRelativeTime((4 * 365 + 11 * 30 + 3) * DAY)).toBe('4 年 11 个月前')
+    expect(formatRelativeTime(-(2 * 365 + 45) * DAY)).toBe('2 年 1 个月后')
+  })
+
   it('小的那一个单位是 0 就不写', () => {
     expect(formatRelativeTime(5 * DAY)).toBe('5 天前')
     expect(formatRelativeTime(5 * DAY + 30 * MINUTE)).toBe('5 天前')
