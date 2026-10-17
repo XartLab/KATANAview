@@ -139,7 +139,7 @@ module.exports = {
       comment:
         'ui 是组件卡的实现，只依赖 styles 与最底层的 hotkeys（快捷键方块按平台显示键）；不知道面板、工作区、外壳。',
       from: { path: '^src/ui/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!ui/|styles/|hotkeys/)' },
+      to: { path: '^src/(?!ui/|styles/|hotkeys/|time/)' },
     },
     {
       name: 'app-hotkeys-is-base',
@@ -150,19 +150,27 @@ module.exports = {
       to: { path: '^src/(?!hotkeys/)' },
     },
     {
+      name: 'app-time-is-base',
+      severity: 'error',
+      comment:
+        'time（显示时区与唯一的时间格式化入口，决策记录 0023）是跟 styles、logging 并列的最底层：谁都能用它写时间，它自己只依赖图表包的时区换算（出口）与 React，不依赖应用里的任何目录。',
+      from: { path: '^src/time/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!time/)' },
+    },
+    {
       name: 'app-logging-is-base',
       severity: 'error',
       comment:
-        'logging（日志的写入接口与存放处，决策记录 0013）是跟 styles 并列的最底层：谁都能往里写，它自己不依赖应用里的任何目录。',
+        'logging（日志的写入接口与存放处，决策记录 0013）是跟 styles 并列的最底层：谁都能往里写，它自己只依赖同为最底层的 time（导出日志的时刻按显示时区写），不依赖应用里的其他目录。',
       from: { path: '^src/logging/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!logging/)' },
+      to: { path: '^src/(?!logging/|time/)' },
     },
     {
       name: 'app-connections-standalone',
       severity: 'error',
       comment: 'connections（数据源与品种目录）只依赖市场包与图表包的接口和最底层的 logging，不依赖应用里的其他目录。',
       from: { path: '^src/connections/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!connections/|logging/)' },
+      to: { path: '^src/(?!connections/|logging/|time/)' },
     },
     {
       name: 'app-ledger-below-analysis',
@@ -170,7 +178,7 @@ module.exports = {
       comment:
         'ledger（交易台账：记录格式、存储、配对盈亏、CSV，决策记录 0014）只依赖 connections、logging 与包；面板、工作区、Agent、外壳用它，它不知道他们。适配器（OpenAlice 账户、交易所 API）将来放在 ledger 里用 connections 的客户端。',
       from: { path: '^src/ledger/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!ledger/|connections/|logging/)' },
+      to: { path: '^src/(?!ledger/|connections/|logging/|time/)' },
     },
     {
       name: 'app-portfolio-above-ledger',
@@ -178,7 +186,7 @@ module.exports = {
       comment:
         'portfolio（持仓聚合：叶行、浮动盈亏、金额合计，#338 从仓位簿面板下沉）只依赖 ledger、connections、logging 与包；仓位簿面板、再平衡台用它，风险引擎与 Gateway 也将经它取敞口，它不知道他们。',
       from: { path: '^src/portfolio/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!portfolio/|ledger/|connections/|logging/)' },
+      to: { path: '^src/(?!portfolio/|ledger/|connections/|logging/|time/)' },
     },
     {
       name: 'no-test-data-in-product',
@@ -200,7 +208,7 @@ module.exports = {
       comment:
         'execution（Execution Gateway、全局交易锁、场所与回放撮合，决策记录 0006、0016）只依赖 ledger、connections、logging 与包；面板、工作区、Agent、外壳经它下单，它不知道他们。',
       from: { path: '^src/execution/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!execution/|risk/|portfolio/|ledger/|connections/|logging/)' },
+      to: { path: '^src/(?!execution/|risk/|portfolio/|ledger/|connections/|logging/|time/)' },
     },
     {
       name: 'app-risk-below-execution',
@@ -208,7 +216,7 @@ module.exports = {
       comment:
         'risk（风险限额：限额模型、当前值、使用度、放宽的冷却，决策记录 0021）只依赖 portfolio、ledger、connections、logging 与包；Gateway 在检查与下锁时用它，它不知道 execution、面板、工作区、Agent、外壳。',
       from: { path: '^src/risk/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!risk/|portfolio/|ledger/|connections/|logging/)' },
+      to: { path: '^src/(?!risk/|portfolio/|ledger/|connections/|logging/|time/)' },
     },
     {
       name: 'risk-store-only-via-gateway',
@@ -247,7 +255,7 @@ module.exports = {
       comment:
         'analysis（分析组件的目录、平台函数与渲染，决策记录 0011）只依赖 ui、styles、connections 与包；面板用它，它不知道面板、工作区、Agent、外壳。',
       from: { path: '^src/analysis/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!analysis/|ui/|styles/|connections/)' },
+      to: { path: '^src/(?!analysis/|ui/|styles/|connections/|time/)' },
     },
     {
       name: 'app-panels-below-workspace',
