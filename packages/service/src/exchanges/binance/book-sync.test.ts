@@ -58,6 +58,16 @@ describe('现货订单簿对齐', () => {
     expect(sync.snapshot(snap(203, [['1', '1']], [])).type).toBe('ready')
   })
 
+  it('快照 id 比第一个缓冲事件的 U 小（哪怕只小 1）：按文档第 4 步重取，不拿这份快照', () => {
+    const sync = createBookSync('spot')
+    sync.event(ev(101, 102, [['10', '2']]))
+    const step = sync.snapshot(snap(100, [['10', '1']], []))
+    expect(step.type).toBe('refetch')
+    expect(sync.ready()).toBe(false)
+    // 下一份快照 id 落进事件的 [U, u] 里就可以。
+    expect(sync.snapshot(snap(101, [['10', '1']], [])).type).toBe('ready')
+  })
+
   it('缓冲里的第一个留下的事件没有跨过快照 id（U > 快照 id + 1）：这份快照不能用，重取', () => {
     const sync = createBookSync('spot')
     sync.event(ev(120, 130))

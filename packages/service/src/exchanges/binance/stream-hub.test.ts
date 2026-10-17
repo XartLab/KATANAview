@@ -10,12 +10,12 @@ afterEach(async () => {
   fake = undefined as unknown as FakeBinance
 })
 
-async function hub(): Promise<StreamHub> {
+async function hub(idleMs: number = FAST.idleMs): Promise<StreamHub> {
   fake = await createFakeBinance()
   return createStreamHub({
     base: fake.endpoints.spot.ws,
     backoff: FAST.backoff,
-    idleMs: FAST.idleMs,
+    idleMs,
     stableMs: FAST.stableMs,
     syncMs: FAST.syncMs,
   })
@@ -109,8 +109,8 @@ describe('组合流连接', () => {
     expect(a.events[0]).toContain('451')
   })
 
-  it('serverShutdown：马上换一条连接，不等它自己断', async () => {
-    const shared = await hub()
+  it('serverShutdown：马上换一条连接，不等它自己断（心跳看门狗设得很长，只有这条通知能触发换连接）', async () => {
+    const shared = await hub(60_000)
     const a = listener()
     shared.subscribe('btcusdt@aggTrade', a.on)
     await until(() => a.events.length === 1)
