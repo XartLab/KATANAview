@@ -53,7 +53,7 @@ function ZoneList({ controller }: { controller: ConsoleController }) {
     <div className="kc-tm">
       <TextInput
         aria-label="搜索时区"
-        placeholder="搜索：Asia/Shanghai、纽约、中国、UTC+8"
+        placeholder="搜索：Asia/Shanghai、new york、北美东部、UTC+8"
         value={query}
         autoFocus
         onChange={(event) => setQuery(event.target.value)}

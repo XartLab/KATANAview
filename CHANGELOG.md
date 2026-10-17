@@ -15,7 +15,7 @@ Nothing has been released yet. This entry describes what the application does to
 
 - **Choose the time zone every time is shown in.** Menu › Time zone sets one display zone for the whole app:
   your local time (the default), UTC, or any IANA zone such as Asia/Shanghai or America/New_York, with search by
-  region, city or UTC offset. The chart time axis and crosshair, data window, replay readout, logs, the ledger and
+  zone name, Chinese zone name or UTC offset. The chart time axis and crosshair, data window, replay readout, logs, the ledger and
   journal tables and the file names of exports all follow it, and a change applies immediately. Each chart can
   override it under Settings › Time axis › Time zone: follow the global zone (the default), the symbol's exchange
   zone, UTC or local. Every place where you type a time (replay start, Go to date, custom ranges, All Prices, adding

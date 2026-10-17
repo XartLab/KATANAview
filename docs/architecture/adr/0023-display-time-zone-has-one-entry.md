@@ -10,7 +10,7 @@
 ## 决定
 
 - **显示时区是个人偏好 `Prefs.displayZone`**，默认 `'local'`（浏览器本机时区）。取值：`'local'`、`'utc'` 或任意 IANA 名（`Intl.supportedValuesOf('timeZone')` 里的）。
-  放在菜单 › 时区（对话框带搜索，可按区域名、城市中文、UTC 偏移找）。改动走 `controller.setPrefs`，跨标签页同步，同 0010。
+  放在菜单 › 时区（对话框带搜索，可按时区名、浏览器给的中文时区名（北美东部、中国……）、UTC 偏移找；没有城市中文名，Intl 不提供）。改动走 `controller.setPrefs`，跨标签页同步，同 0010。
 - **时间换算只在一处**：图表包的 `model/zone.ts`（`zonedParts`、`zonedWallToTime`、`zoneOffsetMs`）。不手写偏移表：IANA 名交给浏览器的 `Intl.DateTimeFormat`，
   夏令时与历史规则是平台的，这里只做 15 分钟一格的偏移缓存和「墙上时间 → 时刻」的歧义处理（照 Temporal 的 `compatible`：秋天回拨取第一次，春天拨快被跳过的钟点顺延）。
 - **写法只在一处**：`src/time/format.ts`（`formatTime`、`formatDateTime`、`formatDate`、`formatHourMinute`、`formatMonthDayMinute`、`formatIso`、`formatFileStamp`、`sameDay`……）。
