@@ -20,7 +20,12 @@ async function settled(target: Locator) {
 }
 const chartBox = async (page: Page) => (await page.locator('.kc-live-chart').boundingBox())!
 
-async function openChart(page: Page, size: { width?: number; height?: number } = {}, viewport = 1500) {
+async function openChart(
+  page: Page,
+  size: { width?: number; height?: number } = {},
+  viewport = 1500,
+  layers?: { id: string; ref: string; hidden: boolean }[],
+) {
   await openPanel(page, {
     kind: 'chart',
     symbol: SIM1,
@@ -28,6 +33,7 @@ async function openChart(page: Page, size: { width?: number; height?: number } =
     height: size.height ?? 700,
     toolbar: true,
     settingsDock: true,
+    layers,
   })
   await page.setViewportSize({ width: viewport, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
@@ -71,10 +77,15 @@ test('settings-dock: 标题只写品种与周期，不带 @ 的内部名；没�
 test('settings-dock: 页签是中文：成交量轨迹、时间价格机会（TPO）；Order Flow 保持英文', async ({ page }) => {
   await openChart(page)
   await gear(page).click()
+  // 放不下的页签收在 ⌄ 菜单里，菜单列的是全部页签。
+  await page.getByRole('button', { name: '全部页签' }).click()
+  const names = (await page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]').allInnerTexts()).map(
+    (text) => text.replace(/^✓\s*/, '').trim(),
+  )
   for (const name of ['面板', '样式', '状态栏', '价格轴', '成交量轨迹', '时间价格机会（TPO）', 'Order Flow'])
-    await expect(tab(page, name)).toBeAttached()
-  await expect(tab(page, 'Footprint')).toHaveCount(0)
-  await expect(tab(page, 'TPO')).toHaveCount(0)
+    expect(names).toContain(name)
+  expect(names).not.toContain('Footprint')
+  expect(names).not.toContain('TPO')
 })
 
 test('settings-dock: 开关是拨动开关：点一下 aria-checked 变、槽换色、旋钮右移，图例里的东西实时跟着变', async ({
@@ -113,20 +124,24 @@ test('settings-dock: 开关是拨动开关：点一下 aria-checked 变、槽换
   await expect(page.locator('.kc-legend-venue')).toHaveCount(1)
 })
 
-test('settings-dock: 数字框左右拖改值，图立刻变；Shift 精细、Alt 粗调；方向键步进；打字越界夹进范围', async ({
+test('settings-dock: 数字框左右拖改值，图立刻变；Shift 粗调、Alt 精调；方向键步进；打字越界夹进范围', async ({
   page,
 }) => {
   await openChart(page)
   await gear(page).click()
   await tab(page, '样式').click()
-  const field = dock(page).getByRole('textbox', { name: '成交量高度' })
+  const field = dock(page).getByRole('spinbutton', { name: '成交量高度' })
   await field.scrollIntoViewIfNeeded()
   const box = await settled(field)
   const y = box.y + box.height / 2
   const x = box.x + box.width / 2
   expect(await volumeHeight(page)).toBeCloseTo(0.2, 5)
   await expect(field).toHaveValue('20')
-  // 没有滑块、没有 −/+ 按钮。
+  // 是 spinbutton，带当前值与范围；没有滑块、没有 −/+ 按钮。
+  await expect(field).toHaveAttribute('aria-valuenow', '20')
+  await expect(field).toHaveAttribute('aria-valuemin', '5')
+  await expect(field).toHaveAttribute('aria-valuemax', '50')
+  await expect(field).toHaveAttribute('aria-valuetext', '20 %')
   await expect(dock(page).getByRole('slider')).toHaveCount(0)
   await expect(dock(page).getByRole('button', { name: /成交量高度[加减]/ })).toHaveCount(0)
 
@@ -146,18 +161,20 @@ test('settings-dock: 数字框左右拖改值，图立刻变；Shift 精细、Al
   // 向左 -20px 是 -5。
   await drag(-20)
   await expect(field).toHaveValue('25')
-  // Shift 精细：16px 一档，+32px 是 +2。
-  await drag(32, 'Shift')
-  await expect(field).toHaveValue('27')
-  // Alt 粗调：一格十档，+8px 是两格 = +20，夹在最大 50。
-  await drag(8, 'Alt')
+  // Shift 粗调：一格十档，+8px 是两格 = +20。
+  await drag(8, 'Shift')
+  await expect(field).toHaveValue('45')
+  // Alt 精调：整数框仍按整数走、慢十倍（40px 一档），+80px 是 +2；常速的 +80px 本来是 +20。
+  await drag(80, 'Alt')
   await expect(field).toHaveValue('47')
   // 拖动没有把输入框拖进编辑状态。
   await expect(field).not.toBeFocused()
-  // 方向键步进，打字越界夹进范围。
+  // 方向键步进：一档；Shift 十档；打字越界夹进范围。
   await field.focus()
-  await page.keyboard.press('ArrowUp')
-  await expect(field).toHaveValue('48')
+  await page.keyboard.press('ArrowDown')
+  await expect(field).toHaveValue('46')
+  await page.keyboard.press('Shift+ArrowUp')
+  await expect(field).toHaveValue('50')
   await field.fill('999')
   await expect.poll(() => volumeHeight(page)).toBeCloseTo(0.5, 5)
   await field.blur()
@@ -232,4 +249,75 @@ test('settings-dock: 拖左边缘调宽，宽度存进面板：关掉再开还�
   await page.mouse.move(wide.x - 400, wide.y + 20, { steps: 8 })
   await page.mouse.up()
   await expect.poll(async () => Math.round((await dock(page).boundingBox())!.width)).toBe(480)
+})
+
+test('settings-dock: 页签放不下时整个收进 ⌄ 菜单：每个看得见的页签完整落在页签条里，当前页签永远完整可见', async ({
+  page,
+}) => {
+  await openChart(page)
+  await gear(page).click()
+  await expect(dock(page)).toBeVisible()
+  const strip = page.locator('.kc-dock-tablist')
+  const inside = async () => {
+    const bar = (await settled(strip))!
+    const tabs = page.locator('.kc-dock-tab')
+    const count = await tabs.count()
+    expect(count).toBeGreaterThan(0)
+    for (let i = 0; i < count; i++) {
+      const box = (await tabs.nth(i).boundingBox())!
+      const name = await tabs.nth(i).innerText()
+      expect(box.x, `页签「${name}」左边被切`).toBeGreaterThanOrEqual(bar.x - 0.5)
+      expect(box.x + box.width, `页签「${name}」右边被切`).toBeLessThanOrEqual(bar.x + bar.width + 0.5)
+    }
+    return count
+  }
+  const more = page.getByRole('button', { name: '全部页签' })
+  // 图表有十几个页签，280 宽放不下：一部分收进 ⌄，⌄ 菜单里是全部。
+  const shown = await inside()
+  await expect(more).toBeVisible()
+  await more.click()
+  const all = await page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]').count()
+  expect(all).toBeGreaterThan(shown)
+  // 选排在最后的页签：它换进条里、完整可见，被选中；条里放得下的仍然都是完整的。
+  await page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]').last().click()
+  const last = page.locator('.kc-dock-tab[aria-selected="true"]')
+  await expect(last).toBeVisible()
+  await expect(last).toHaveText('工具条')
+  await inside()
+  // 再换一个中间的：也一样。
+  await more.click()
+  await page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]').nth(7).click()
+  await expect(page.locator('.kc-dock-tab[aria-selected="true"]')).toBeVisible()
+  await inside()
+  // 拖宽到最大之后收起的页签变少（仍然没有被切一半的）。
+  const grip = dock(page).getByRole('separator')
+  await grip.focus()
+  for (let i = 0; i < 14; i++) await page.keyboard.press('ArrowLeft')
+  await expect(grip).toHaveAttribute('aria-valuenow', '480')
+  expect(await inside()).toBeGreaterThan(shown)
+})
+
+test('settings-dock: 标题下的「主图 ⌄」是对象下拉：有 ⌄、悬停有底色，点开列出主图与每个指标', async ({ page }) => {
+  await openChart(page, {}, 1500, [{ id: 'rsi', ref: 'rsi', hidden: false }])
+  await gear(page).click()
+  const object = page.locator('.kc-dock-object.is-menu')
+  await expect(object).toBeVisible()
+  await expect(object).toContainText('主图')
+  await expect(object.locator('svg')).toBeVisible()
+  const fill = () => object.evaluate((element) => getComputedStyle(element).backgroundColor)
+  const idle = await fill()
+  await object.hover()
+  await expect.poll(fill).not.toBe(idle)
+  await object.click()
+  const items = page.getByRole('menu', { name: '设置对象' }).locator('[role^="menuitem"]')
+  await expect(items).toHaveCount(2)
+  await expect(items.first()).toContainText('主图')
+  await items.nth(1).click()
+  await expect(object).not.toContainText('主图')
+  // 只有主图一个对象时（没有指标）不是下拉。
+  await gear(page).click()
+  await openChart(page)
+  await gear(page).click()
+  await expect(page.locator('.kc-dock-object')).toHaveText('主图')
+  await expect(page.locator('.kc-dock-object.is-menu')).toHaveCount(0)
 })
