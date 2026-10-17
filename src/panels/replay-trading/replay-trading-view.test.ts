@@ -141,6 +141,13 @@ describe('概览', () => {
       'win-rate': '50.0%',
     })
     expect(cards(null).cash).toMatchObject({ unit: 'USDT' })
+    // 最大回撤：有回撤是带符号金额，为 0 也是「0.00 USDT」，跟其他金额同一种写法
+    expect(cards(null).drawdown).toMatchObject({ value: { text: '−5.24' }, unit: 'USDT' })
+    const flat = { ...report, stats: { ...report.stats, all: { ...report.stats.all, maxDrawdown: dec('0') } } }
+    expect(overviewCards(flat, null).find((card) => card.id === 'drawdown')).toMatchObject({
+      value: { text: '0.00' },
+      unit: 'USDT',
+    })
     expect(cards(null).net).toMatchObject({ unit: 'USDT' })
     // 没有持仓：「0.00 USDT」灰色，不是「—」
     expect(cards(null).floating).toMatchObject({ unit: 'USDT', muted: true })

@@ -22,7 +22,6 @@
 }
 .kc-rt-fact {
   color: var(--ink-300);
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 .kc-rt-fact b {

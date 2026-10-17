@@ -14,7 +14,6 @@ import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { floatingOf, type TradingState } from '../kit/use-trading'
-import { instrumentCode } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import { MetricTable } from './MetricTable'
 import { useReplayZone } from './replay-zone'
@@ -69,8 +68,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
       <div className="kc-rt-head">
         <strong title={account.name}>{account.name}</strong>
         <span className="kc-rt-fact">
-          {instrumentCode(meta.instrument)} 最新价{' '}
-          <b>{trading.last === null ? '—' : formatPrice(trading.last, places.price)}</b>
+          最新价 <b>{trading.last === null ? '—' : formatPrice(trading.last, places.price)}</b>
         </span>
         <span className="kc-rt-fact">
           持仓{' '}

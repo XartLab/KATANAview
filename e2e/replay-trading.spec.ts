@@ -164,7 +164,8 @@ test.describe('回放交易面板与下单面板', () => {
     expect(await pane.locator('[data-card="cash"] strong').innerText()).toBe('10,000.00')
     await expect(pane.locator('[data-card="cash"] .kc-jr-card-unit')).toHaveText('USDT')
     expect(await pane.locator('[data-card="net"] strong').innerText()).toMatch(/^[+−]?[\d,]+\.\d{2}$/)
-    for (const id of ['cash', 'net', 'equity']) {
+    const MONO = /mono|Mono|Consolas|Courier/
+    for (const id of ['cash', 'net', 'floating', 'equity', 'drawdown']) {
       // 一行写完（不折行）、数字用界面字体不是等宽字体族、币种比数字小
       const look = await pane.locator(`[data-card="${id}"] .kc-jr-card-main`).evaluate((main) => {
         const number = getComputedStyle(main.querySelector('strong')!)
@@ -179,10 +180,28 @@ test.describe('回放交易面板与下单面板', () => {
         }
       })
       expect(look.wrap).toBe('nowrap')
-      expect(look.font).not.toMatch(/mono|Mono|Consolas|Courier/)
+      expect(look.font).not.toMatch(MONO)
       expect(look.unitSize).toBeLessThan(look.numberSize)
       expect(look.height).toBeLessThanOrEqual(look.lineHeight + 1)
     }
+    // 最大回撤为 0 也写成金额：「0.00 USDT」
+    if (net > 0) {
+      await expect(pane.locator('[data-card="drawdown"] strong')).toHaveText('0.00')
+      await expect(pane.locator('[data-card="drawdown"] .kc-jr-card-unit')).toHaveText('USDT')
+    }
+    // 卡片的副行（「0.02% · 1 笔」「1 盈 / 0 亏」「0.00%」）也是界面字体，不是等宽
+    const footFonts = await pane
+      .locator('.kc-jr-card-foot')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).fontFamily))
+    expect(footFonts.length).toBeGreaterThanOrEqual(3)
+    for (const font of footFonts) expect(font).not.toMatch(MONO)
+    // 头部：品种只写一遍（账户名里有），这一行的数字也是界面字体
+    const head = pane.locator('.kc-rt-head')
+    expect(((await head.innerText()).match(/SIM1USDT\.P/g) ?? []).length).toBe(1)
+    for (const font of await head
+      .locator('.kc-rt-fact')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).fontFamily)))
+      expect(font).not.toMatch(MONO)
     await expect(pane.locator('[data-card="win-rate"] strong')).toHaveText(net > 0 ? '100.0%' : '0.0%')
 
     // 绩效页：净盈亏三列（全部 / 多头 / 空头），这一笔是多头

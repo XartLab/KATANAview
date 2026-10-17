@@ -266,10 +266,12 @@ export function overviewCards(report: ReplayReport, floating: Dec | null): Overv
       label: '最大回撤',
       hint: '已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）',
       value: {
-        text: all.maxDrawdown.isZero() ? '0' : formatSignedMoney(all.maxDrawdown.negated(), unit),
+        text: all.maxDrawdown.isZero()
+          ? formatMoneyAmount('0', unit)
+          : formatSignedMoney(all.maxDrawdown.negated(), unit),
         tone: all.maxDrawdown.isZero() ? '' : 'is-down',
       },
-      ...(all.maxDrawdown.isZero() ? {} : { unit }),
+      unit,
       foot: formatPercent(report.drawdownRatio, 2),
     },
   ]
