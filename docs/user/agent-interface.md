@@ -4,6 +4,8 @@
 
 ## 连接与权限
 
+用户在 **连接 › Agent** 里复制一句话发给你的 Agent，那句话就是下面这几行的白话版：打开界面地址，在页面里调用 `window.katana.connect({ kind: 'other', name: '你的名字' })`，再用返回句柄的 `describe()` 看界面状态（话由 `agentInvite` 生成，`src/connections/connection-view.ts`）。连上来之后窗口里的「正在等待你的 Agent」换成「xxx 已连上」。
+
 `window.katana` 上只有 `version` 和 `connect`。先报身份，拿到句柄，之后所有调用都从句柄上调（没有不带身份的调用）：
 
 ```js
@@ -13,7 +15,7 @@ k.describe()
 ```
 
 - `kind` 是 `openalice`、`script`、`other`；`name` 是 Agent 的名字（OpenAlice 写它的工作区 id，会话 id 写进 `session`，只进日志）。
-- **新连上来的 Agent 默认只能读界面状态**，别的都被拒。用户在「连接」里设每个 Agent 的权限：6 项资源，每项允许 / 先问 / 拒绝，加一个工作区范围。
+- **新连上来的 Agent 默认只能读界面状态**，别的都被拒。用户在 **菜单 › 连接 › Agent** 里设每个 Agent 的权限：6 项资源，每项允许 / 先问 / 拒绝，加一个工作区范围。
   说明见 [Agent 权限](agent-permissions.md)。
 - 被拒的读会抛 `AgentDenied`，被拒的写返回 `{ ok: false, code: 'denied', message }`，message 写明缺哪项、在哪里开。
 - 权限是「先问」的写，不立刻执行：返回 `{ ok: true, status: 'pending', id }`，人在界面里接受后才执行；用 `pending()` 看结果。
