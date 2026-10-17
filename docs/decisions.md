@@ -925,6 +925,7 @@
 - 权益曲线照 EquityCurve：上区权益线 2px series-1，下区镜像回撤面用点阵纹理（4px 实 2px 空，`src/ui/DotMatrix`）不用实色，末点 signal-orange + 发光、旁边只标最终值，网格与轴文字走 chart token，十字线加 LCD 式提示窗。图表包只有一条价格轴，画不了两个区，所以曲线改成 `panels/kit/EquityCurve` 自己画 SVG，图表包的 `timeLabels`（宿主按序号写时间轴）随之撤回。
 - 保留：横轴是第几笔平仓（起点是 0），悬停写「第 n 笔 · 带日期的回放时刻」。依据：一笔市价单常被连着几笔逐笔吃掉，几个点只隔几百毫秒，时间轴上写成「07:05:00、07:05:00、07:05:01」，像真实时钟；TradingView 策略测试器的权益曲线每个点是一笔平仓、悬停写 Trade #（2026-10-17 读自帮助中心 support/solutions/43000681735；它的横轴写什么、有没有日期：待核对）。
 - 绩效、交易分析、风险比率三页的表格行照 PerformanceReport 的月度表与 TradeStats：行间 hairline、表头 ink-300 加字距、数字等宽靠右、涨跌色只给带正负的金额；表格里的数字不是 LCD。交易分析页顶上加 TradeStats 那一行六格（笔数、胜率多空拆、盈亏比、期望、平均持仓、最大单笔亏损），不足 30 笔标「样本少」。组件卡里「平均持仓含中位」的中位数统计里没有，先写平均。
-- 点阵字体 Doto 照设计稿自托管：`design/fonts/doto-medium-latin.woff2`（Doto Medium 的拉丁子集，取自 @fontsource/doto 5.3.0）+ `doto-OFL.txt`，`base.css` 里写 `@font-face`，`--font-dot` 本来就指向它。点阵标签只写英文和数字，所以不带中文字形（汉字走回退）。主会话定的。
+- 点阵字体 Doto 照设计稿自托管：`design/fonts/doto-extrabold-latin.woff2`（Doto ExtraBold 800 的拉丁子集，取自 @fontsource/doto 5.3.0）+ `doto-OFL.txt`，`base.css` 里写 `@font-face`，`--font-dot` 本来就指向它。点阵标签只写英文和数字，所以不带中文字形（汉字走回退）。主会话定的。
+- 主会话定的：点阵标签用 Doto 800，不加字距。理由：9px 下 Medium 的点不到 1px，被抗锯齿冲淡，看不清（颜色对比度 5.60:1 是够的）；typography.md 写的是 Doto 没写字重，700 与 800 在 9px、dpr 1 和 dpr 2 下实测 800 的点最清楚（`kc-shots/doto-weight-dpr1.png`、`doto-weight-dpr2.png`）。字号仍是 9px（typography.md 的 tag 档）。去掉 `.k-lcd .t` 的字距照 readability.md §3「点阵字不加字距」；这是全局样式，别的面板的 LCD 标签一起变。同一时间只放一个字重。
 - 权益曲线的标题一行只写名字加图例（照 EquityCurve 卡），「初始资金 + 已平净盈亏、每平一笔一个点、横轴是第几笔」放进标题的悬停提示和用户文档。主会话定的。
 

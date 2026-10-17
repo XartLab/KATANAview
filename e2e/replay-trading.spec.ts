@@ -173,6 +173,13 @@ test.describe('回放交易面板与下单面板', () => {
       expect(font).toMatch(/Doto/)
     // 点阵字体真的加载了（Doto 自托管在 design/fonts），标签不是回退字体
     expect(await page.evaluate(async () => (await document.fonts.load('9px Doto', 'NET')).length)).toBeGreaterThan(0)
+    // 点阵字不加字距（readability.md §3），标签是 9px
+    for (const look of await cells
+      .locator('.t')
+      .evaluateAll((els) => els.map((el) => [getComputedStyle(el).letterSpacing, getComputedStyle(el).fontSize]))) {
+      expect(look[0]).toMatch(/^(normal|0px)$/)
+      expect(look[1]).toBe('9px')
+    }
     // 曲线标题一行：只写名字加图例，口径在悬停提示里
     const head = pane.locator('.k-eq-legend')
     await expect(head.locator('.k-eq-title')).toHaveText('权益曲线')

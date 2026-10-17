@@ -17,11 +17,12 @@
   font-weight: 400;
   font-display: swap;
 }
-/* 点阵标签（LCD 读数窗的小标签、tag）。Doto Medium 的拉丁子集（含数字与常用符号，取自 @fontsource/doto 5.3.0，OFL 见 design/fonts/doto-OFL.txt）；
-   点阵标签只写英文和数字，所以没有中文字形，汉字走 --font-dot 后面的回退。 */
+/* 点阵标签（LCD 读数窗的小标签、tag）。Doto ExtraBold（800）的拉丁子集（含数字与常用符号，取自 @fontsource/doto 5.3.0，OFL 见 design/fonts/doto-OFL.txt）；
+   点阵标签只写英文和数字，所以没有中文字形，汉字走 --font-dot 后面的回退。
+   用 800 不用 Medium：9px 下 Medium 的点不到 1px，被抗锯齿冲淡。 */
 @font-face {
   font-family: 'Doto';
-  src: url('../../design/fonts/doto-medium-latin.woff2') format('woff2');
+  src: url('../../design/fonts/doto-extrabold-latin.woff2') format('woff2');
   font-weight: 500;
   font-display: swap;
   unicode-range:

@@ -562,7 +562,8 @@
 .k-lcd .t {
   font-family: var(--font-dot);
   font-size: 9px;
-  letter-spacing: 0.12em;
+  /* 点阵字不加字距（readability.md §3），也不继承 .k-lcd 给数字的字距 */
+  letter-spacing: 0;
   color: var(--ink-300);
 }
 .k-lcd .v {
