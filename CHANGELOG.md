@@ -13,6 +13,14 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **A consistent type scale, font roles and spacing across the whole app.** Every text size now comes from one
+  nine-step scale (dense tables and toolbars at 11-12 px in a slightly heavier weight, as on OpenMarket; settings,
+  forms, dialogs and menus at Apple's 13 px; LCD readouts and dot labels keep their own steps), every font has one job,
+  and padding and gaps sit on a single 4 px grid. The left edge of the top bar, tab strip, toolbars, panel headers and
+  panel content now lines up on one vertical line, and the Graphite watchlist lines up with it too. Some table cells
+  (watchlist, data tables, logs, alerts) are now medium weight instead of regular, and a few paddings moved by a pixel
+  or two to land on the grid.
+
 - **Switch to the Graphite theme.** Menu › Appearance now offers a second theme next to the default Console: a pure
   neutral-gray, much deeper black with a terracotta accent, clearer layering between the window, panels and floating
   layers, and frosted-glass menus, dropdowns, dialogs, the top bar and panel headers (the chart canvas, tables and
