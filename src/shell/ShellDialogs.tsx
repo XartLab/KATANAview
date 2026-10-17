@@ -139,7 +139,8 @@ function ConnectionsDialog({
   controller: ConsoleController
 }) {
   const sources = useDataSources()
-  const count = connections.length + (agent.connected ? 1 : 0)
+  // 只数连接窗里列得出的：存下来的连接指向还没连上的服务（或服务里没有的数据源）时不算「已连接」。
+  const count = sources.filter((source) => connections.includes(source.id)).length + (agent.connected ? 1 : 0)
   return (
     <ConsoleDialog
       open={open}

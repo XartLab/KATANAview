@@ -106,6 +106,9 @@ export type ConsoleState = {
   archiveStatus: ArchiveStatus
 }
 
+/** 第一次打开（偏好里还没有 connections）默认连上内置的币安公开行情（#325）；用户在连接窗关掉以后存成 []，之后不再自动打开。 */
+const DEFAULT_CONNECTIONS = ['service:binance']
+
 /** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、品种收藏、已连接的数据源、自选列表、价格告警、目标组合、提示音。 */
 function loadPrefs(storage: StoragePort): Prefs {
   const empty: Prefs = {
@@ -114,7 +117,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     indicatorRecents: [],
     timeframeFolds: [],
     customIntervals: [],
-    connections: [],
+    connections: DEFAULT_CONNECTIONS,
     agent: DEFAULT_AGENT,
     agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists(null),
@@ -133,7 +136,8 @@ function loadPrefs(storage: StoragePort): Prefs {
       indicatorRecents: list(value.indicatorRecents).slice(0, 20),
       timeframeFolds: list(value.timeframeFolds),
       customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
-      connections: list(value.connections).filter(isDataSourceId),
+      connections:
+        value.connections === undefined ? DEFAULT_CONNECTIONS : list(value.connections).filter(isDataSourceId),
       agent: decodeAgentPref(value.agent),
       agentPermissions: decodeAgentPermissions(value.agentPermissions),
       watchlists: decodeWatchlists(value.watchlists),
