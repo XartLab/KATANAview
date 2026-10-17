@@ -17,7 +17,7 @@
 
 ## 面板的截图对比
 
-画在画布上的面板（磁带、所有价格……）在 `e2e/` 里做截图对比（Playwright，`pnpm test:e2e` 跟图表包的一起跑）：
+画在画布上的面板（磁带、所有价格……）在 `e2e/` 里做截图对比（Playwright，`pnpm test:e2e` 跟图表包的一起跑，参数原样交给两套配置，见下面「分片」）：
 
 - 测试台 `e2e/harness/panel.tsx` 照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟画图 Worker 用同一张表
   （`src/painters.ts`）、同一个宿主与调度器，只是跑在页面这个线程里：`page.clock` 管得到这里的时间。
@@ -50,9 +50,23 @@
   这些测试在 `packages/service`，用 `vp test run` 跑，不要浏览器。
 - 要测没有界面的东西（交易台账）：`e2e/harness/ledger.html` 挂真的 IndexedDB、BroadcastChannel 和 `window.katana`（`window.agent` 是测试台连好的 Agent 句柄，每项资源开到最宽；`window.ledgerHarness.controller` 扮演「人」去接受 Agent 的补录和待确认）；
   每个用例是全新的浏览器上下文，刷新页面验证真的存进了库里，开两个标签页验证互相通知。例子：`e2e/ledger.spec.ts`。
-- 基线跟图表包一样在 Playwright 官方镜像里生成：开 PR 后给它打上 `update-screenshots` 标签，工作流在镜像里重生成基线、
-  推回 PR 的分支，再用新基线把浏览器测试跑一遍，最后自己摘掉标签。合并前逐张看过新基线，在 PR 里贴新旧对比。
-  不在 PR 上的分支，在 Actions 里手动跑 Update screenshots，它把新基线推到 `ci/update-screenshots`。
+- 基线跟图表包一样在 Playwright 官方镜像里生成：开 PR 后给它打上 `update-screenshots` 标签，工作流在镜像里分 4 片并行重生成基线，
+  合到一起推回 PR 的分支（每片用自己的新基线把自己那份用例再跑一遍，合起来就是把整套再跑一遍），最后自己摘掉标签。合并前逐张看过新基线，在 PR 里贴新旧对比。
+  不在 PR 上的分支，在 Actions 里手动跑 Update screenshots，它把新基线推到 `ci/update-screenshots`。分片与合并的做法见 [CI 的自托管 runner](ci-runner.md#update-screenshots-的分片)。
+
+### 分片
+
+CI 把浏览器测试固定分成 4 片并行（图表包与面板两套配置都按 Playwright 的 `--shard` 切，每个用例只属于一片）。`pnpm test:e2e` 是 `scripts/e2e.mjs`，
+参数原样交给两套配置，所以本地复现 CI 里的某一片：
+
+```sh
+CI=1 pnpm test:e2e --shard=2/4   # 第 2 片，8 个 worker，两个 blob-report 目录里各有 report-2.zip
+pnpm test:e2e --shard=2/4 --workers=2   # 核数少的机器降并行度；不设 CI 就只在终端出报告
+```
+
+截图基线只在 Playwright 官方镜像里对得上：别处复现，截图比对会差几个百分点的像素，要排除它加 `--ignore-snapshots`。
+想只跑某一个 spec，进它所在的目录（根目录或 `packages/chart`）直接 `pnpm exec playwright test <文件>`：`pnpm test:e2e <文件>` 会把文件名交给两套配置，另一套报「没有用例」。
+CI 里怎么汇总 blob 报告、为什么并行数写死 8、必需检查该写哪个名字，见 [CI 的自托管 runner](ci-runner.md#浏览器测试固定分-4-片再汇总)。
 
 ## 浏览器里验证用什么
 
