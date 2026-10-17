@@ -2987,7 +2987,8 @@
   letter-spacing: 0.08em;
   -webkit-font-smoothing: none;
 }
-.kc-pb-tag.is-est {
+/* 橙色只给要用户注意的（缺行情）；「估算」是中性的说明，用默认的灰（#336） */
+.kc-pb-tag.is-warn {
   color: var(--signal-amber);
 }
 .kc-pb-tag.is-sim {

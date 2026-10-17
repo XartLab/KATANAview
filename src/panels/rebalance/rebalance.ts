@@ -1,4 +1,5 @@
 import type { Instrument } from '@katanaview/market'
+import { tickPlaces } from '../../ledger/format'
 import { canon, D, dec, ZERO, type Dec } from '../../ledger/num'
 import { pnlCurrency } from '../../ledger/pairing'
 import type { InstrumentSpec, Money, Side } from '../../ledger/types'
@@ -8,7 +9,6 @@ import {
   bookLeaves,
   isNotional,
   marketValue,
-  tickPlaces,
   type BookInput,
   type BookLeaf,
 } from '../../portfolio/book-leaves'

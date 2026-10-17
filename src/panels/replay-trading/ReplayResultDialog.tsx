@@ -1,14 +1,15 @@
 import { useSelector } from '@tanstack/react-store'
 import type { ExecutionGateway } from '../../execution'
+import { formatAvgPrice, formatQty, placesFor } from '../../ledger/format'
 import { localClock } from '../../ledger/journal-clock'
 import type { Ledger } from '../../ledger/ledger-store'
 import { dec } from '../../ledger/num'
 import { buildReplayReport } from '../../ledger/replay-report'
-import type { Account } from '../../ledger/types'
+import type { Account, InstrumentSpec } from '../../ledger/types'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { ConfirmButton } from '../journal/ConfirmButton'
-import { formatAmount, formatDateTime } from '../journal/journal-view'
+import { formatDateTime } from '../journal/journal-view'
 import type { Zone } from '../kit/zone-time'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { ReportCards } from './ReportCards'
@@ -43,6 +44,12 @@ export function ReplayResultDialog({
   const close = () => execution.dismissEnded()
   const open = ended !== null && account !== null && report !== null
   const held = account ? execution.positions(account.id).filter((position) => !dec(position.qty).isZero()) : []
+  // 弹窗只靠传进来的台账，品种的位数取台账里的规格（价格取最小价位，数量取步长）
+  const specs = held.length > 0 ? (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]) : []
+  const heldText = (position: (typeof held)[number]) => {
+    const places = placesFor(specs.find((spec) => spec.ref === position.instrument))
+    return `${dec(position.qty).gt(0) ? '多' : '空'} ${formatQty(dec(position.qty).abs().toFixed(), places.qty)} @ ${position.avgPrice === null ? '—' : formatAvgPrice(position.avgPrice, places.price)}`
+  }
   return (
     <ConsoleDialog
       open={open}
@@ -93,12 +100,7 @@ export function ReplayResultDialog({
           {held.length > 0 && (
             <p className="kc-rt-open">
               还有没平的仓位：
-              {held
-                .map(
-                  (position) =>
-                    `${dec(position.qty).gt(0) ? '多' : '空'} ${formatAmount(dec(position.qty).abs())} @ ${formatAmount(position.avgPrice)}`,
-                )
-                .join('，')}
+              {held.map(heldText).join('，')}
               ；浮动盈亏没有算进上面的数。
             </p>
           )}

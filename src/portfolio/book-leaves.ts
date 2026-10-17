@@ -1,9 +1,10 @@
 import type { PositionRow } from '../ledger/derive'
 import { exitLegOf } from '../ledger/legs'
+import { qtyPlaces, tickPlaces } from '../ledger/format'
 import { canon, dec, ZERO, type Dec } from '../ledger/num'
 import { pnlCurrency, type Leg } from '../ledger/pairing'
 import type { Account, AccountSource, InstrumentSpec, Money, Order } from '../ledger/types'
-import { positionOpenPnl, type Prices } from './money'
+import { lastPriceOf, positionPnlAt, type OwnQuote, type Prices } from './money'
 
 // 叶行（#338 起从 panels/positions 下沉到这一层，行为没改）：从台账的持仓、在途委托、行情算出叶行（一个账户的一个品种）。
 // 仓位簿面板按五种视角把它聚合成分组行；风险引擎（src/risk）用同一份叶行算敞口与集中度，Gateway 也在这一层之上。
@@ -49,6 +50,8 @@ export type BookLeaf = {
   last: string | null
   /** 价格写几位小数；不知道是 null。 */
   pricePlaces: number | null
+  /** 数量写几位小数（台账里品种的数量步长）；不知道是 null。 */
+  qtyPlaces: number | null
   /** 盈亏、市值的币种。 */
   currency: string
   openPnl: string | null
@@ -90,6 +93,8 @@ export type BookInput = {
   accounts: readonly Account[]
   specs: ReadonlyMap<string, InstrumentSpec>
   prices: Prices
+  /** 账户自己的行情（回放账户只能用回放到的价，不用 prices 里的实时价，#336）；没给就都用 prices。 */
+  ownQuote?: OwnQuote
   /** 品种目录里的资产类别 id；查不到是 null（归「其他」）。 */
   classOf: (instrument: string) => string | null
   /** 哪条策略开的仓；台账现在不记，没给就都归「未归属」。 */
@@ -98,13 +103,6 @@ export type BookInput = {
   sellable?: (position: { accountId: string; instrument: string; qty: string }) => string | null
   /** 品种目录里的价格精度；查不到是 null，改取台账里最小价位的小数位。 */
   pricePlaces?: (instrument: string) => number | null
-}
-
-/** 最小价位的小数位（"0.01" → 2）；"0" 是不知道。 */
-export const tickPlaces = (spec: InstrumentSpec | undefined): number | null => {
-  if (!spec) return null
-  const tick = dec(spec.tickSize)
-  return tick.gt(0) ? Math.max(0, tick.decimalPlaces() ?? 0) : null
 }
 
 /** 市值（有符号）：数量 × 价 × 合约乘数；反向合约是基础币；价为 0 的反向合约算不出。再平衡台（#337）用它算 Projected 的市值。 */
@@ -144,8 +142,9 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
         account,
         instrument,
         leg,
-        last: input.prices.get(instrument) ?? null,
+        last: lastPriceOf(input.prices, input.ownQuote, accountId, instrument),
         pricePlaces: input.pricePlaces?.(instrument) ?? tickPlaces(spec),
+        qtyPlaces: qtyPlaces(spec),
         inflight: canon(pending?.net ?? ZERO),
         flightOrders: pending?.count ?? 0,
         currency: spec ? pnlCurrency(spec) : '',
@@ -166,7 +165,7 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
     )
     if (!head) continue
     const { spec, common } = head
-    const pnl = positionOpenPnl(position, spec, input.prices)
+    const pnl = positionPnlAt(position, spec, common.last)
     leaves.push({
       ...common,
       held: true,

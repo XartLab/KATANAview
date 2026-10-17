@@ -1,8 +1,16 @@
 import { parseSymbolRef } from '@katanaview/market'
 import type { AccountSummary, PositionRow } from '../../ledger/derive'
 import type { Ledger } from '../../ledger/ledger-store'
-import { D, dec } from '../../ledger/num'
-import { positionOpenPnl, sumMoney, type Prices } from '../../portfolio/money'
+import {
+  formatAmount,
+  formatMoneyAmount,
+  formatPrice,
+  formatQty,
+  type Places,
+  type PlacesOf,
+} from '../../ledger/format'
+import { dec } from '../../ledger/num'
+import { lastPriceOf, positionPnlAt, sumMoney, type OwnQuote, type Prices } from '../../portfolio/money'
 import {
   TERMINAL_ORDER_STATES,
   type Account,
@@ -30,58 +38,16 @@ const MASK = '••••'
 /** 表最多读多少行（台账 query 的上限）；超过时留下最新的，表下面写明。 */
 export const TABLE_LIMIT = 10_000
 
-// ---- 数字的写法 ----
-
-const trimmed = (value: string, places: number) => new D(value).decimalPlaces(places, D.ROUND_HALF_EVEN)
-
-/** 价格、数量：最多 8 位小数，不加千分位（交易软件里价格不带逗号）。 */
-export const formatNumber = (value: string): string => trimmed(value, 8).toFixed()
-/** 金额：最多 8 位小数，加千分位。 */
-export const formatAmount = (value: string): string => trimmed(value, 8).toFormat()
-
-/** 价格按品种的精度写（品种目录的 precision，没有就取最小价位的小数位）；不知道精度时同 formatNumber。 */
-export function formatPrice(value: string, places: number | null): string {
-  return places === null ? formatNumber(value) : new D(value).toFixed(places, D.ROUND_HALF_EVEN)
-}
-
-/** 均价是加权出来的，比价格多留两位（去掉多余的 0，至少留到价格的精度）。 */
-export function formatAvgPrice(value: string, places: number | null): string {
-  if (places === null) return formatNumber(value)
-  const exact = new D(value).decimalPlaces(places + 2, D.ROUND_HALF_EVEN)
-  return exact.toFixed(Math.max(places, exact.decimalPlaces() ?? 0))
-}
-
-/** ISO 4217 的币种（Intl 认得的）；不支持 supportedValuesOf 的环境里是空集，那时只剩下面的稳定币。 */
-const ISO_CURRENCIES: ReadonlySet<string> = new Set(
-  typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('currency') : [],
-)
-/** ISO 不认、按美元那样写 2 位的：稳定币与离岸人民币。 */
-const TWO_PLACE_COINS: ReadonlySet<string> = new Set(['USDT', 'USDC', 'BUSD', 'FDUSD', 'TUSD', 'DAI', 'CNH'])
-
-/** 金额的小数位：法币取 ISO 4217 的最小单位（Intl 的币种小数位：USD 2、JPY 0、BHD 3），稳定币 2 位；别的币（BTC 等）不定，是 null，按 formatAmount 写（最多 8 位）。 */
-export function moneyPlaces(currency: string): number | null {
-  const code = currency.toUpperCase()
-  if (ISO_CURRENCIES.has(code))
-    return (
-      new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions().maximumFractionDigits ?? 2
-    )
-  return TWO_PLACE_COINS.has(code) ? 2 : null
-}
-
-/** 金额按计价币种的精度写，加千分位。 */
-export function formatMoneyAmount(value: string, currency: string): string {
-  const places = moneyPlaces(currency)
-  return places === null ? formatAmount(value) : new D(value).toFormat(places, D.ROUND_HALF_EVEN)
-}
+// ---- 数字的写法在 ledger/format.ts（#336）：价格、数量、金额各面板共用一套 ----
 
 export const sign = (value: string): 'up' | 'down' | undefined => {
   const parsed = dec(value)
   return parsed.gt(0) ? 'up' : parsed.lt(0) ? 'down' : undefined
 }
 
-/** 一串金额写成「12.5 USDT；0.001 BTC」。 */
+/** 一串金额写成「12.50 USDT；0.001 BTC」（按各自币种的位数）。 */
 export const formatMoneyList = (list: readonly Money[]): string =>
-  list.map((money) => `${formatAmount(money.amount)} ${money.currency}`).join('；')
+  list.map((money) => `${formatMoneyAmount(money.amount, money.currency)} ${money.currency}`).join('；')
 
 // ---- 时间 ----
 
@@ -199,6 +165,8 @@ export function accountRows(input: {
   positions: readonly PositionRow[]
   specs: ReadonlyMap<string, InstrumentSpec>
   prices: Prices
+  /** 账户自己的行情：回放账户只能用回放到的价，不用实时价（#336）。 */
+  ownQuote?: OwnQuote
   state: LedgerState
   privacy: boolean
 }): AccountRow[] {
@@ -208,7 +176,8 @@ export function accountRows(input: {
     const open: Money[] = []
     let missing = 0
     for (const position of mine) {
-      const pnl = positionOpenPnl(position, input.specs.get(position.instrument), input.prices)
+      const last = lastPriceOf(input.prices, input.ownQuote, account.id, position.instrument)
+      const pnl = positionPnlAt(position, input.specs.get(position.instrument), last)
       if (pnl) open.push(pnl)
       else missing += 1
     }
@@ -216,10 +185,13 @@ export function accountRows(input: {
     const closed = summary?.closedPnl ?? []
     const fees = summary?.fees ?? []
     const extra = [
-      ...others(closed, account.currency).map((money) => `已平盈亏 ${formatAmount(money.amount)} ${money.currency}`),
-      ...others(openTotals, account.currency).map(
-        (money) => `浮动盈亏 ${formatAmount(money.amount)} ${money.currency}`,
+      ...others(closed, account.currency).map(
+        (money) => `已平盈亏 ${formatMoneyAmount(money.amount, money.currency)} ${money.currency}`,
       ),
+      ...others(openTotals, account.currency).map(
+        (money) => `浮动盈亏 ${formatMoneyAmount(money.amount, money.currency)} ${money.currency}`,
+      ),
+      // 手续费不按币种位数截（小额的会写成 0.00）
       ...others(fees, account.currency).map((money) => `手续费 ${formatAmount(money.amount)} ${money.currency}`),
     ]
     const state = account.archivedAt !== null ? { led: 'off' as const, label: '已归档' } : LED[input.state]
@@ -257,7 +229,9 @@ export function accountCell(
           ? row.fees
           : row.openPnl
   if (value === null) return DASH
-  return row.privacy ? MASK : formatAmount(value)
+  if (row.privacy) return MASK
+  // 余额、盈亏按账户币种的位数写；手续费不截位（小额的会写成 0.00）
+  return column === 'fees' ? formatAmount(value) : formatMoneyAmount(value, row.currency)
 }
 
 export const NO_BROKER_DATA = '手工和导入的账户没有这项数据：台账只记已经发生的成交，算不出，不猜（决策记录 0005）'
@@ -278,9 +252,11 @@ export type OrderTableRow = {
   qty: string
   filledQty: string
   comment: string
+  /** 价格、数量写几位小数（品种精度、数量步长）；不知道是 null。 */
+  places: Places
 }
 
-export function orderRows(orders: readonly Order[], accounts: readonly Account[]): OrderTableRow[] {
+export function orderRows(orders: readonly Order[], accounts: readonly Account[], placesOf: PlacesOf): OrderTableRow[] {
   const names = new Map(accounts.map((account) => [account.id, account.name]))
   return orders.map((order) => ({
     id: order.id,
@@ -296,16 +272,19 @@ export function orderRows(orders: readonly Order[], accounts: readonly Account[]
     qty: order.qty,
     filledQty: order.filledQty,
     comment: order.comment,
+    places: placesOf(order.instrument),
   }))
 }
 
 /** 「3262.8 / —」：限价 / 触发价（ATAS 没有的那一项写 0，我们写「—」，不拿 0 冒充价格）。 */
 export const orderPriceText = (row: OrderTableRow): string =>
-  `${row.price === null ? DASH : formatNumber(row.price)} / ${row.stopPrice === null ? DASH : formatNumber(row.stopPrice)}`
+  `${row.price === null ? DASH : formatPrice(row.price, row.places.price)} / ${row.stopPrice === null ? DASH : formatPrice(row.stopPrice, row.places.price)}`
 
 /** 数量：部分成交时写「已成交 / 总量」。 */
 export const orderQtyText = (row: OrderTableRow): string =>
-  row.state === 'partial' ? `${formatNumber(row.filledQty)} / ${formatNumber(row.qty)}` : formatNumber(row.qty)
+  row.state === 'partial'
+    ? `${formatQty(row.filledQty, row.places.qty)} / ${formatQty(row.qty, row.places.qty)}`
+    : formatQty(row.qty, row.places.qty)
 
 // ---- 交易表 ----
 
@@ -321,9 +300,11 @@ export type TradeTableRow = {
   time: number
   fees: Fee[]
   note: string
+  /** 价格、数量写几位小数（品种精度、数量步长）；不知道是 null。 */
+  places: Places
 }
 
-export function tradeRows(trades: readonly Trade[], accounts: readonly Account[]): TradeTableRow[] {
+export function tradeRows(trades: readonly Trade[], accounts: readonly Account[], placesOf: PlacesOf): TradeTableRow[] {
   const names = new Map(accounts.map((account) => [account.id, account.name]))
   return trades.map((trade) => ({
     id: trade.id,
@@ -337,9 +318,11 @@ export function tradeRows(trades: readonly Trade[], accounts: readonly Account[]
     time: trade.time,
     fees: trade.fees,
     note: trade.note,
+    places: placesOf(trade.instrument),
   }))
 }
 
+/** 手续费：不按币种位数截（小额的会写成 0.00），最多 8 位。 */
 export const feeText = (fees: readonly Fee[]): string =>
   fees.length === 0 ? DASH : fees.map((fee) => `${formatAmount(fee.amount)} ${fee.currency}`).join('；')
 

@@ -1,9 +1,10 @@
 import { parseSymbolRef } from '@katanaview/market'
+import { formatPrice, formatQty } from '../../ledger/format'
 import { D, parseDec } from '../../ledger/num'
 import type { SortSpec } from '../kit/data-table-model'
 import type { TargetMode } from '../kit/targets'
 import type { ActionResult } from '../kit/types'
-import { DASH, formatAmount, formatPrice } from '../ledger-tables/ledger-view'
+import { DASH } from '../ledger-tables/ledger-view'
 import type { NoTrade, Rebalance, RebalanceRow, RebalanceTrade, RowState } from './rebalance'
 
 // 再平衡台的显示行（RebalanceDesk 卡）：资产行、「n 项阈值内」折叠行、现金行（永远在底）。
@@ -117,16 +118,6 @@ export const pct = (weight: number | null): string => (weight === null ? DASH : 
 /** 漂移：百分点，带符号（正为超配）。 */
 export const driftText = (drift: number | null): string =>
   drift === null ? DASH : `${drift >= 0 ? '+' : '−'}${Math.abs(drift * 100).toFixed(1)}`
-
-/**
- * 数量：按数量步长的位数写（步长 0.001 写 3 位，整手的数看上去就整），加千分位；不知道步长（places 是 null）时最多 8 位、去掉多余的 0。
- * 四舍五入只发生在显示上：算的时候用的是完整精度。
- */
-export const formatQty = (value: string, places: number | null): string =>
-  places === null ? formatAmount(value) : new D(value).toFormat(places, D.ROUND_HALF_EVEN)
-
-export const signedQty = (value: string, places: number | null): string =>
-  (value.startsWith('-') ? '−' : '+') + formatQty(value.replace('-', ''), places)
 
 export const STATE_TAG: Record<Exclude<RowState, 'ok'>, { text: string; hint: string }> = {
   noSpec: { text: '无规格', hint: '台账和品种目录里都没有这个品种的规格，不知道乘数和币种，不出交易' },

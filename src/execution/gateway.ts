@@ -1216,6 +1216,16 @@ export function createGateway(deps: GatewayDeps) {
       return account && target ? target.lastPrice(account, instrument) : null
     },
     /**
+     * 账户自己的行情，仓位簿、账户表这类按账户估值的地方用（#336）：回放账户只能用回放到的那一刻的价，
+     * 返回回放到的最新价（还没有逐笔、回放已结束是 null，不猜）；没有自己行情的账户（手工、导入）返回 undefined，调用方走实时行情。
+     */
+    ownQuote: (accountId: string, instrument: string): string | null | undefined => {
+      const account = accountOf(accountId)
+      if (!account || account.source !== 'replay') return undefined
+      const target = venueFor(account)
+      return target ? target.lastPrice(account, instrument) : null
+    },
+    /**
      * 品种的计价币；认不得是 null。只读：台账里没有这个品种时直接问品种目录，不往台账里写
      * （界面渲染时调它，渲染里不能改台账；品种在第一次下单或开回放账户时才写进台账）。
      */

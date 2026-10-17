@@ -1,3 +1,4 @@
+import { formatQty, signedQty } from '../../ledger/format'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import { DASH } from '../ledger-tables/ledger-view'
@@ -7,10 +8,8 @@ import { TargetLock } from './TargetLock'
 import {
   STATE_TAG,
   codeOf,
-  formatQty,
   driftText,
   pct,
-  signedQty,
   tradeParts,
   tradeText,
   venueOf,

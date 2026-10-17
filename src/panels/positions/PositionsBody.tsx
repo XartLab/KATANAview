@@ -62,12 +62,12 @@ function Foot({ totals, view, hint }: { totals: BookTotals; view: string; hint: 
         )}
         {' · '}浮盈 <b className={pnl ? `is-${sign(pnl.amount) ?? 'flat'}` : undefined}>{money(totals.openPnl)}</b>
         {totals.missing > 0 && totals.estimated && (
-          <span className="kc-pb-tag is-est" title={`${totals.missing} 个仓位没有行情，没算进合计`}>
+          <span className="kc-pb-tag is-warn" title={`${totals.missing} 个仓位没有行情，没算进合计`}>
             缺 {totals.missing}
           </span>
         )}
         {totals.estimated && (
-          <span className="kc-pb-tag is-est" title="用实时价算出来的，不是对账后的数">
+          <span className="kc-pb-tag" title="用实时价算出来的，不是对账后的数">
             估算
           </span>
         )}

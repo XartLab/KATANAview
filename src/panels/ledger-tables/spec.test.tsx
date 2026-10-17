@@ -173,6 +173,7 @@ describe('列里的文字（用固定的行）', () => {
         },
       ] as never,
       [account],
+      () => ({ price: 2, qty: 0 }),
     )[0]
     expect(orderColumns.find((item) => item.id === 'qty')!.sort?.(order)).toBe('10')
     expect(orderColumns.find((item) => item.id === 'action')!.text(order)).toBe('')
@@ -193,6 +194,7 @@ describe('列里的文字（用固定的行）', () => {
         },
       ] as never,
       [account],
+      () => ({ price: 2, qty: 0 }),
     )[0]
     expect(tradeColumns.find((item) => item.id === 'time')!.sort?.(trade)).toBe(7)
     expect(tradeColumns.find((item) => item.id === 'side')!.text(trade)).toBe('卖出')

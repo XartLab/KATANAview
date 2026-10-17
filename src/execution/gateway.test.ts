@@ -442,6 +442,23 @@ describe('暂停、继续与结束一次回放交易', () => {
     expect(env.gateway.quote(id, PERP)).toBe('100')
   })
 
+  it('ownQuote（#336）：回放账户只用回放到的价；没有逐笔、回放结束是 null；手工账户没有自己的行情（undefined，走实时价）', async () => {
+    const env = await setup()
+    env.fake.start(1, START)
+    const opened = env.gateway.openReplayAccount({ name: 'a', currency: 'USDT', instrument: PERP })
+    const id = opened.ok ? opened.id! : ''
+    expect(env.gateway.ownQuote(id, PERP)).toBeNull()
+    env.fake.feed(PERP, [rawPrint(t(10), 100, 1)])
+    expect(env.gateway.ownQuote(id, PERP)).toBe('100')
+    env.fake.feed(PERP, [rawPrint(t(20), 104, 1)])
+    expect(env.gateway.ownQuote(id, PERP)).toBe('104')
+    const manual = env.ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' }, 'ui')
+    expect(env.gateway.ownQuote(manual.ok ? manual.id! : 'x', PERP)).toBeUndefined()
+    expect(env.gateway.ownQuote('不存在', PERP)).toBeUndefined()
+    env.fake.stop()
+    expect(env.gateway.ownQuote(id, PERP)).toBeNull()
+  })
+
   it('品种不认得、资金不合法、重复开都拒；一段回放只有一个账户', async () => {
     const env = await setup()
     env.fake.start(1, START)

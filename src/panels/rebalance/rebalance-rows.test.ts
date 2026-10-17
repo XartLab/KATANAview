@@ -1,20 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { formatQty, signedQty } from '../../ledger/format'
 import { CATALOG_ITEMS } from '../catalog'
 import { isBuilt, specFor } from '../registry'
 import type { Rebalance, RebalanceRow, RebalanceTrade } from './rebalance'
 import { rebalanceColumns, rebalanceColumnSpecs } from './rebalance-columns'
-import {
-  CASH_ID,
-  FOLD_ID,
-  barScale,
-  deskRows,
-  driftText,
-  formatQty,
-  signedQty,
-  sortRows,
-  tradeText,
-  type DeskView,
-} from './rebalance-rows'
+import { CASH_ID, FOLD_ID, barScale, deskRows, driftText, sortRows, tradeText, type DeskView } from './rebalance-rows'
 import { rebalanceSpec } from './spec'
 
 const trade = (extra: Partial<RebalanceTrade> = {}): RebalanceTrade => ({

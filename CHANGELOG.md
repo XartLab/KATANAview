@@ -659,6 +659,16 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Changed
 
+- **Prices, quantities and amounts are written the same way everywhere.** The position book, orders, trades,
+  accounts, the replay trading panel, the journal and the close confirmation all show prices with thousands
+  separators and the instrument's own number of decimals (`81,703.0`), average prices with up to two more decimals,
+  quantities with the decimals of the quantity step (`0.010`), and amounts with the decimals of their currency
+  (2 for USD and stablecoins, 0 for JPY). Fees are never rounded.
+- **A replay account is valued only with the replay moment's price.** The position book and the accounts table used
+  to price replay positions with the live quote, so the same position showed three different floating results across
+  the replay panel, the book and the close confirmation. They now all agree. When the accounts in a group are priced
+  differently, the group row leaves its price blank instead of showing one of them.
+- **The "estimate" badge is grey.** Orange is kept for things that need attention, such as positions missing a price.
 - **Breaking: `window.katana` now starts with `connect`.** The page has only `version` and
   `connect({ kind, name, session? })`; connect first and call everything on the handle it returns
   (`const k = window.katana.connect({ kind: 'script', name: 'my-bot' })`, then `k.describe()`). There are no

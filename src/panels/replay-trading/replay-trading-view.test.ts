@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
+import { formatSignedMoney } from '../../ledger/format'
 import { utcClock } from '../../ledger/journal-clock'
 import { filterRows } from '../../ledger/journal-filter'
 import { statsByCurrency } from '../../ledger/journal-stats'
@@ -9,7 +10,7 @@ import { createMemoryPort } from '../../ledger/port'
 import { buildReplayReport } from '../../ledger/replay-report'
 import { BTC_PERP, T0, trade, usdt } from '../../ledger/test-data'
 import type { Account } from '../../ledger/types'
-import { formatAmount, formatPercent, formatPnl, formatRatio } from '../journal/journal-view'
+import { formatPercent, formatRatio } from '../journal/journal-view'
 import { journalColumns, journalColumnSpecs } from '../journal/journal-columns'
 import {
   equityBars,
@@ -75,14 +76,14 @@ describe('指标表', () => {
     expect(isPage('stats')).toBe(false)
   })
 
-  it('绩效页手算：净盈亏 全部 +13.915、多头 +19.16、空头 −5.245；收益率 0.14%（只有全部一格）', async () => {
+  it('绩效页手算：净盈亏 全部 +13.915、多头 +19.16、空头 −5.245（按 USDT 2 位写：+13.92、+19.16、−5.24）；收益率 0.14%（只有全部一格）', async () => {
     const { report } = await build()
     const { performance } = metricTables(report)
-    expect(cellsOf(performance, 'net')).toEqual(['+13.915', '+19.16', '−5.245'])
+    expect(cellsOf(performance, 'net')).toEqual(['+13.92', '+19.16', '−5.24'])
     expect(cellsOf(performance, 'return')).toEqual(['0.14%', null, null])
-    expect(cellsOf(performance, 'max-drawdown')).toEqual(['−5.245', '0', '−5.245'])
+    expect(cellsOf(performance, 'max-drawdown')).toEqual(['−5.24', '0', '−5.24'])
     expect(cellsOf(performance, 'max-drawdown-ratio')).toEqual(['0.05%', null, null])
-    expect(cellsOf(performance, 'gross-profit')).toEqual(['+19.16', '+19.16', '0'])
+    expect(cellsOf(performance, 'gross-profit')).toEqual(['+19.16', '+19.16', '0.00'])
   })
 
   it('交易分析页手算：2 笔、1 盈 1 亏、胜率 50%；多头 1 笔全胜、空头 1 笔全亏', async () => {
@@ -92,7 +93,7 @@ describe('指标表', () => {
     expect(cellsOf(analysis, 'wins')).toEqual(['1', '1', '0'])
     expect(cellsOf(analysis, 'losses')).toEqual(['1', '0', '1'])
     expect(cellsOf(analysis, 'win-rate')).toEqual(['50.0%', '100.0%', '0.0%'])
-    expect(cellsOf(analysis, 'best')).toEqual(['+19.16', '+19.16', '−5.245'])
+    expect(cellsOf(analysis, 'best')).toEqual(['+19.16', '+19.16', '−5.24'])
   })
 
   it('跟交易日志是同一份：面板上每个统计格子的字，等于交易日志统计出来的值排版后的字', async () => {
@@ -107,13 +108,15 @@ describe('指标表', () => {
       options,
     )[0]
     const tables = metricTables(report)
-    expect(cellsOf(tables.performance, 'net')[0]).toBe(formatPnl(journal.netPnl))
+    expect(cellsOf(tables.performance, 'net')[0]).toBe(formatSignedMoney(journal.netPnl, report.currency))
     expect(cellsOf(tables.performance, 'profit-factor')[0]).toBe(formatRatio(journal.profitFactor))
     expect(cellsOf(tables.analysis, 'win-rate')[0]).toBe(formatPercent(journal.winRate))
     expect(cellsOf(tables.analysis, 'trades')[0]).toBe(String(journal.trades))
     expect(cellsOf(tables.ratios, 'sharpe')[0]).toBe(formatRatio(journal.sharpe))
     expect(cellsOf(tables.ratios, 'recovery')[0]).toBe(formatRatio(journal.recoveryFactor))
-    expect(cellsOf(tables.performance, 'max-drawdown')[0]).toBe(formatAmount(journal.maxDrawdown.negated()))
+    expect(cellsOf(tables.performance, 'max-drawdown')[0]).toBe(
+      formatSignedMoney(journal.maxDrawdown.negated(), report.currency),
+    )
   })
 
   it('这个文件自己不算统计：没有 computeStats、胜率、回撤的实现', () => {
@@ -128,14 +131,14 @@ describe('概览', () => {
     const byId = (floating: ReturnType<typeof dec> | null) =>
       Object.fromEntries(overviewCards(report, floating).map((card) => [card.id, card.value.text]))
     expect(byId(null)).toMatchObject({
-      cash: '10,000 USDT',
-      net: '+13.915 USDT',
+      cash: '10,000.00 USDT',
+      net: '+13.92 USDT',
       floating: '—',
-      equity: '10,013.915 USDT',
+      equity: '10,013.92 USDT',
       'win-rate': '50.0%',
     })
-    // 浮动 +12 → 权益 10025.915
-    expect(byId(dec('12'))).toMatchObject({ floating: '+12 USDT', equity: '10,025.915 USDT' })
+    // 浮动 +12 → 权益 10025.915（USDT 2 位：10,025.92）
+    expect(byId(dec('12'))).toMatchObject({ floating: '+12.00 USDT', equity: '10,025.92 USDT' })
     expect(resultCards(report).map((card) => card.id)).not.toContain('floating')
   })
 
@@ -159,7 +162,7 @@ describe('导出', () => {
     const { report } = await build()
     const lines = performanceCsv(report).trim().split('\n')
     expect(lines[0]).toBe('指标,全部（USDT）,多头（USDT）,空头（USDT）')
-    expect(lines.find((line) => line.startsWith('净盈亏'))).toBe('净盈亏,+13.915,+19.16,−5.245')
+    expect(lines.find((line) => line.startsWith('净盈亏'))).toBe('净盈亏,+13.92,+19.16,−5.24')
   })
 
   it('交易列表 CSV：列跟交易日志的日志页一样，行按平仓时间从早到晚', async () => {
@@ -168,6 +171,7 @@ describe('导出', () => {
       accountName: () => report.name,
       playbooks: [],
       act: () => ({ ok: true }) as never,
+      places: () => ({ price: 1, qty: 0 }),
     })
     const lines = tradesCsv([...report.rows].reverse(), columns, journalColumnSpecs)
       .trim()

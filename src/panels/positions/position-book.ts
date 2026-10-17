@@ -73,6 +73,10 @@ export type BookRow = {
   last: string | null
   /** 价格写几位小数；不知道是 null。 */
   pricePlaces: number | null
+  /** 数量写几位小数（品种的数量步长）；不知道是 null。 */
+  qtyPlaces: number | null
+  /** 同一品种的几行现价不一样（回放账户用回放那一刻的价，别的账户用实时价）：分组行不写一个现价。 */
+  mixedLast: boolean
   openPnl: Money[] | null
   mv: Money[] | null
   notional: 'all' | 'some' | null
@@ -163,13 +167,17 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
   }
   const sum = (pick: (leaf: BookLeaf) => string) =>
     canon(leaves.reduce((total, leaf) => total.plus(dec(pick(leaf))), ZERO))
+  const lasts = [...new Set(leaves.flatMap((leaf) => (leaf.last === null ? [] : [leaf.last])))]
+  const mixedLast = lasts.length > 1
   return {
     qty: sameInstrument ? sum((leaf) => leaf.qty) : null,
     avail: sameInstrument ? sum((leaf) => leaf.avail) : null,
     inflight: sameInstrument ? sum((leaf) => leaf.inflight) : null,
     avgPrice,
-    last: sameInstrument ? (leaves[0]?.last ?? null) : null,
+    last: sameInstrument && !mixedLast ? (lasts[0] ?? null) : null,
+    mixedLast: sameInstrument && mixedLast,
     pricePlaces: sameInstrument ? (leaves[0]?.pricePlaces ?? null) : null,
+    qtyPlaces: sameInstrument ? (leaves[0]?.qtyPlaces ?? null) : null,
     openPnl: pnl,
     mv,
     weight:
@@ -212,7 +220,9 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow
     flightOrders: leaf.flightOrders,
     avgPrice: leaf.avgPrice,
     last: leaf.last,
+    mixedLast: false,
     pricePlaces: leaf.pricePlaces,
+    qtyPlaces: leaf.qtyPlaces,
     openPnl: money(leaf.openPnl),
     mv: money(leaf.mv),
     notional: leaf.mv !== null && leaf.notional ? 'all' : null,

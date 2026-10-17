@@ -111,7 +111,7 @@ test('trade-tables-accounts: 账户表的值、算不出的写「—」、隐私
   ])
   // 余额 = 已平 10 − 手续费 0.6；可用 / 购买力 / 保证金 / 杠杆台账给不出；两个仓位没有行情，浮动盈亏也是「—」
   const cells = await cellsOf(page, 0)
-  expect(cells.slice(1)).toEqual(['主账户 手工', 'USDT', '9.4', '—', '—', '—', '—', '10', '—', '0.6'])
+  expect(cells.slice(1)).toEqual(['主账户 手工', 'USDT', '9.40', '—', '—', '—', '—', '10.00', '—', '0.6'])
   await expect(dataRows(page).first().getByRole('gridcell').nth(4)).toHaveAttribute('title', /不猜/)
 
   // 隐私模式：金额遮住，算不出的还是「—」；复制出去的也是遮住的
@@ -125,7 +125,7 @@ test('trade-tables-accounts: 账户表的值、算不出的写「—」、隐私
     value: true,
   })
   await page.getByRole('button', { name: '隐私模式' }).click()
-  expect((await cellsOf(page, 0))[3]).toBe('9.4')
+  expect((await cellsOf(page, 0))[3]).toBe('9.40')
 
   // 点表头排序：升序、降序、第三次回到不排；排序写进面板设置
   await page
@@ -170,9 +170,9 @@ test('trade-tables-positions: 只列持有中的仓位；有行情才有浮盈�
   ).resolves.toEqual(['代码 · 名称', '持仓 / 可卖', '在途', '均价', '现价', '浮盈', '市值', '权重', '操作'])
   // 代码 · 名称、持仓 / 可卖、在途、均价、现价、浮盈、市值、权重
   const btc = await cellsAt(0)
-  expect(btc.slice(0, 8)).toEqual(['▾ BTCUSDT.P Binance ×1 账户', '1', '', '100.0', '—', '—', '—', '—'])
+  expect(btc.slice(0, 8)).toEqual(['▾ BTCUSDT.P Binance ×1 账户', '1.000', '', '100.0', '—', '—', '—', '—'])
   const btcChild = await cellsAt(1)
-  expect(btcChild.slice(0, 2)).toEqual(['A 主账户', '1'])
+  expect(btcChild.slice(0, 2)).toEqual(['A 主账户', '1.000'])
   // 行尾只有一个 ✕，没有文字
   expect(btcChild.slice(8)).toEqual([''])
   // 模拟行情在连着：SIM1 有价格，浮盈是数字（带「估算」），不是「—」（最新价经服务异步到，等它到）
@@ -181,8 +181,8 @@ test('trade-tables-positions: 只列持有中的仓位；有行情才有浮盈�
   expect(sim[0]).toBe('▾ SIM1USDT.P 模拟 ×1 账户')
   expect(sim[7]).toMatch(/^100\.0%$/)
   // 位数：价格照品种的精度（SIM1 是 1 位），均价最多多两位，金额照计价币种（USDT）2 位
-  expect(sim[3]).toMatch(/^\d+\.\d{1,3}$/)
-  expect(sim[4]).toMatch(/^\d+\.\d$/)
+  expect(sim[3]).toMatch(/^[\d,]+\.\d{1,3}$/)
+  expect(sim[4]).toMatch(/^[\d,]+\.\d$/)
   expect(sim[5]).toMatch(/^-?[\d,]+\.\d{2} 估算$/)
   expect(sim[6]).toMatch(/^[\d,]+\.\d{2} 名义$/)
 
@@ -218,8 +218,8 @@ test('trade-tables-orders: 终态灰掉，没有的价格写「—」', async ({
   // 状态、账户、品种、方向、时间、价格（限价 / 触发价）、数量、备注、操作
   expect(cells.slice(0, 3)).toEqual(['已撤', '主账户', 'BTCUSDT.P'])
   expect(cells[3]).toBe('买入限价')
-  expect(cells[5]).toBe('90 / —')
-  expect(cells.slice(6, 8)).toEqual(['1', '没成交'])
+  expect(cells[5]).toBe('90.0 / —')
+  expect(cells.slice(6, 8)).toEqual(['1.000', '没成交'])
   await expect(dataRows(page).first()).toHaveClass(/is-ended/)
 })
 
@@ -237,8 +237,8 @@ test('trade-tables-trades: 新的在前、排序、点一行联动、复制与�
   await expect(dataRows(page)).toHaveCount(3)
   expect(await headers(page)).toEqual(['账户', '品种', '方向', '数量', '价格', '时间'])
   // 时间新的在前
-  expect((await cellsOf(page, 0)).slice(1, 5)).toEqual(['SIM1USDT.P', '买入', '1', '100'])
-  expect((await cellsOf(page, 2)).slice(1, 5)).toEqual(['BTCUSDT.P', '买入', '2', '100'])
+  expect((await cellsOf(page, 0)).slice(1, 5)).toEqual(['SIM1USDT.P', '买入', '1.000', '100.0'])
+  expect((await cellsOf(page, 2)).slice(1, 5)).toEqual(['BTCUSDT.P', '买入', '2.000', '100.0'])
   await expect(page.getByRole('columnheader', { name: /时间/ })).toHaveAttribute('aria-sort', 'descending')
 
   // 按数量排：升序
@@ -246,7 +246,7 @@ test('trade-tables-trades: 新的在前、排序、点一行联动、复制与�
     .getByRole('columnheader', { name: /数量/ })
     .getByRole('button')
     .click()
-  expect((await cellsOf(page, 2)).slice(3, 4)).toEqual(['2'])
+  expect((await cellsOf(page, 2)).slice(3, 4)).toEqual(['2.000'])
 
   // 右键：底部灰字写 Id 与 Exec id；导出 CSV 下载的就是屏幕上的行
   const row = dataRows(page).filter({ hasText: 'BTCUSDT.P' }).filter({ hasText: '买入' })
@@ -260,7 +260,7 @@ test('trade-tables-trades: 新的在前、排序、点一行联动、复制与�
     .split('\n')
   expect(csv[0]).toBe('账户,品种,方向,数量,价格,时间')
   expect(csv).toHaveLength(5)
-  expect(csv.some((line) => line.startsWith('主账户,BTCUSDT.P,买入,2,100,'))).toBe(true)
+  expect(csv.some((line) => line.startsWith('主账户,BTCUSDT.P,买入,2.000,100.0,'))).toBe(true)
 
   // 点一行：联动的图换品种
   await dataRows(page).filter({ hasText: 'SIM1USDT.P' }).click()

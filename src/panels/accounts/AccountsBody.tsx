@@ -5,7 +5,7 @@ import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import { accountRows, readAccounts, readPositions, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
-import { useLedgerRead, useLedgerState, usePrices } from '../ledger-tables/use-ledger'
+import { useLedgerRead, useLedgerState, useOwnQuote, usePrices } from '../ledger-tables/use-ledger'
 import { accountColumns } from './accounts-columns'
 
 // 账户表（目录「表格」组的「账户」，#237）：每个台账账户一行，余额、已平 / 浮动盈亏、手续费都从成交算（ledger/derive.ts）。
@@ -22,8 +22,12 @@ export function AccountsBody({ ctx }: { ctx: PanelContext }) {
   const bundle = useLedgerRead(readBundle)
   const state = useLedgerState()
   const prices = usePrices(useMemo(() => [...new Set(bundle.positions.map((p) => p.instrument))], [bundle.positions]))
+  const ownQuote = useOwnQuote()
   const privacy = ctx.settings.privacy === true
-  const rows = useMemo(() => accountRows({ ...bundle, prices, state, privacy }), [bundle, prices, state, privacy])
+  const rows = useMemo(
+    () => accountRows({ ...bundle, prices, ownQuote, state, privacy }),
+    [bundle, prices, ownQuote, state, privacy],
+  )
   return (
     <LedgerFrame ctx={ctx}>
       {rows.length === 0 ? (

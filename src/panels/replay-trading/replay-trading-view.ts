@@ -4,7 +4,8 @@ import type { Dec } from '../../ledger/num'
 import type { JournalRow } from '../../ledger/journal'
 import { REPLAY_SIDES, type ReplayReport, type ReplaySide } from '../../ledger/replay-report'
 import type { Money } from '../../ledger/types'
-import { formatAmount, formatDuration, formatPercent, formatPnl, formatRatio, pnlClass } from '../journal/journal-view'
+import { formatAmount, formatMoneyAmount, formatSignedMoney } from '../../ledger/format'
+import { formatDuration, formatPercent, formatRatio, pnlClass } from '../journal/journal-view'
 import { tableCsv } from '../kit/data-table-model'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec } from '../kit/types'
@@ -35,7 +36,9 @@ export type MetricRow = {
 }
 
 const plain = (text: string): Cell => ({ text, tone: '' })
-const pnl = (value: Dec | null, digits = 8): Cell => ({ text: formatPnl(value, digits), tone: pnlClass(value) as Tone })
+// 金额按账户币种的位数写（#336）；手续费不截位（小额的按币种位数会写成 0.00）
+const pnl = (value: Dec | null, currency: string): Cell =>
+  value === null ? { text: '—', tone: '' } : { text: formatSignedMoney(value, currency), tone: pnlClass(value) as Tone }
 const money = (list: readonly Money[]): string =>
   list.length === 0 ? '0' : list.map((fee) => `${formatAmount(fee.amount)} ${fee.currency}`).join('，')
 
@@ -43,13 +46,13 @@ type Metric = {
   id: string
   label: string
   hint: string
-  of: (stats: JournalStats) => Cell
+  of: (stats: JournalStats, currency: string) => Cell
   /** 只给「全部」那一列（多头 / 空头的占比没有定义）。 */
   allOnly?: (report: ReplayReport) => Cell
 }
 
 const row = (report: ReplayReport, metric: Metric): MetricRow => {
-  const sides = REPLAY_SIDES.map(([side]) => metric.of(report.stats[side])) as [Cell, Cell, Cell]
+  const sides = REPLAY_SIDES.map(([side]) => metric.of(report.stats[side], report.currency)) as [Cell, Cell, Cell]
   return {
     id: metric.id,
     label: metric.label,
@@ -59,7 +62,7 @@ const row = (report: ReplayReport, metric: Metric): MetricRow => {
 }
 
 const PERFORMANCE: Metric[] = [
-  { id: 'net', label: '净盈亏', hint: '已平仓的盈亏合计，已扣同币种手续费', of: (s) => pnl(s.netPnl) },
+  { id: 'net', label: '净盈亏', hint: '已平仓的盈亏合计，已扣同币种手续费', of: (s, c) => pnl(s.netPnl, c) },
   {
     id: 'return',
     label: '收益率',
@@ -70,13 +73,13 @@ const PERFORMANCE: Metric[] = [
       tone: pnlClass(r.returnRatio === null ? null : String(r.returnRatio)) as Tone,
     }),
   },
-  { id: 'gross-profit', label: '总盈利', hint: '盈利笔的净盈亏合计', of: (s) => pnl(s.grossProfit) },
+  { id: 'gross-profit', label: '总盈利', hint: '盈利笔的净盈亏合计', of: (s, c) => pnl(s.grossProfit, c) },
   {
     id: 'gross-loss',
     label: '总亏损',
     hint: '亏损笔的净盈亏合计',
-    of: (s) => ({
-      text: s.grossLoss.isZero() ? '0' : formatAmount(s.grossLoss.negated()),
+    of: (s, c) => ({
+      text: s.grossLoss.isZero() ? '0' : formatSignedMoney(s.grossLoss.negated(), c),
       tone: s.grossLoss.isZero() ? '' : 'is-down',
     }),
   },
@@ -91,8 +94,8 @@ const PERFORMANCE: Metric[] = [
     id: 'max-drawdown',
     label: '最大回撤',
     hint: '已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）',
-    of: (s) => ({
-      text: s.maxDrawdown.isZero() ? '0' : formatAmount(s.maxDrawdown.negated()),
+    of: (s, c) => ({
+      text: s.maxDrawdown.isZero() ? '0' : formatSignedMoney(s.maxDrawdown.negated(), c),
       tone: s.maxDrawdown.isZero() ? '' : 'is-down',
     }),
   },
@@ -111,16 +114,16 @@ const ANALYSIS: Metric[] = [
   { id: 'losses', label: '亏损笔数', hint: '净盈亏小于 0', of: (s) => plain(String(s.losses)) },
   { id: 'breakeven', label: '平局笔数', hint: '净盈亏等于 0', of: (s) => plain(String(s.breakeven)) },
   { id: 'win-rate', label: '胜率', hint: '盈利笔数 ÷ 总笔数', of: (s) => plain(formatPercent(s.winRate)) },
-  { id: 'avg-win', label: '平均盈利', hint: '盈利笔净盈亏的平均', of: (s) => pnl(s.avgWin) },
-  { id: 'avg-loss', label: '平均亏损', hint: '亏损笔净盈亏的平均', of: (s) => pnl(s.avgLoss) },
+  { id: 'avg-win', label: '平均盈利', hint: '盈利笔净盈亏的平均', of: (s, c) => pnl(s.avgWin, c) },
+  { id: 'avg-loss', label: '平均亏损', hint: '亏损笔净盈亏的平均', of: (s, c) => pnl(s.avgLoss, c) },
   {
     id: 'payoff',
     label: '平均盈亏比',
     hint: '平均盈利 ÷ 平均亏损的绝对值',
     of: (s) => plain(formatRatio(s.payoffRatio)),
   },
-  { id: 'best', label: '最大单笔盈利', hint: '净盈亏最大的一笔', of: (s) => pnl(s.best) },
-  { id: 'worst', label: '最大单笔亏损', hint: '净盈亏最小的一笔', of: (s) => pnl(s.worst) },
+  { id: 'best', label: '最大单笔盈利', hint: '净盈亏最大的一笔', of: (s, c) => pnl(s.best, c) },
+  { id: 'worst', label: '最大单笔亏损', hint: '净盈亏最小的一笔', of: (s, c) => pnl(s.worst, c) },
   {
     id: 'consec-wins',
     label: '最长连赢',
@@ -193,13 +196,13 @@ export function overviewCards(report: ReplayReport, floating: Dec | null): Overv
       id: 'cash',
       label: '初始资金',
       hint: '开回放交易时设的资金',
-      value: plain(report.cash === null ? '未设' : `${formatAmount(report.cash)} ${unit}`),
+      value: plain(report.cash === null ? '未设' : `${formatMoneyAmount(report.cash.toFixed(), unit)} ${unit}`),
     },
     {
       id: 'net',
       label: '已平净盈亏',
       hint: '已平仓的盈亏合计，已扣同币种手续费',
-      value: { text: `${formatPnl(all.netPnl)} ${unit}`, tone: pnlClass(all.netPnl) as Tone },
+      value: { text: `${formatSignedMoney(all.netPnl, unit)} ${unit}`, tone: pnlClass(all.netPnl) as Tone },
       foot: `${formatPercent(report.returnRatio, 2)} · ${all.trades} 笔`,
     },
     {
@@ -207,7 +210,9 @@ export function overviewCards(report: ReplayReport, floating: Dec | null): Overv
       label: '浮动盈亏',
       hint: '持仓按回放到的最新价算的盈亏，还没落袋',
       value:
-        floating === null ? plain('—') : { text: `${formatPnl(floating)} ${unit}`, tone: pnlClass(floating) as Tone },
+        floating === null
+          ? plain('—')
+          : { text: `${formatSignedMoney(floating, unit)} ${unit}`, tone: pnlClass(floating) as Tone },
     },
     {
       id: 'equity',
@@ -217,7 +222,7 @@ export function overviewCards(report: ReplayReport, floating: Dec | null): Overv
         report.finalEquity === null
           ? plain('—')
           : plain(
-              `${formatAmount(floating === null ? report.finalEquity : report.finalEquity.plus(floating), 4)} ${unit}`,
+              `${formatMoneyAmount((floating === null ? report.finalEquity : report.finalEquity.plus(floating)).toFixed(), unit)} ${unit}`,
             ),
     },
     {
@@ -238,7 +243,7 @@ export function overviewCards(report: ReplayReport, floating: Dec | null): Overv
       label: '最大回撤',
       hint: '已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）',
       value: {
-        text: all.maxDrawdown.isZero() ? '0' : `${formatAmount(all.maxDrawdown.negated())} ${unit}`,
+        text: all.maxDrawdown.isZero() ? '0' : `${formatSignedMoney(all.maxDrawdown.negated(), unit)} ${unit}`,
         tone: all.maxDrawdown.isZero() ? '' : 'is-down',
       },
       foot: formatPercent(report.drawdownRatio, 2),
