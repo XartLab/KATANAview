@@ -5,8 +5,8 @@ import { AgentInvite } from './AgentInvite'
 describe('连接你的 Agent', () => {
   it('没有 Agent 连上来：一句可复制的话、复制钮、「正在等待你的 Agent」', () => {
     const html = renderToStaticMarkup(<AgentInvite fresh={null} address="http://127.0.0.1:5173" />)
-    expect(html).toContain('http://127.0.0.1:5173')
-    expect(html).toContain('window.katana.connect')
+    expect(html).toContain('Read http://127.0.0.1:5173/llms.txt and connect yourself to KATANA')
+    expect(html).not.toContain('window.katana')
     expect(html).toContain('aria-label="复制这句话"')
     expect(html).toContain('正在等待你的 Agent')
   })

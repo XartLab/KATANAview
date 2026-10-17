@@ -952,10 +952,11 @@
   界面里不出现开发者词汇（`window.katana.connect` 以外见下，Execution Gateway、协议版本、「正式构建里没有…」），这些只在文档里；不留兼容层，旧窗口删掉。
 - 两个回归坑各有测试：「行情通道」被表格列挤成竖排（现在没有表格，弹出层标签列定宽 64px，e2e 断言文字高度不超过 1.5 行高）；标题的「N 个已连接」与实际对不上（现在数的就是写着「已连接」的卡）。
 - 主会话（Claude）定的：「已连接」的数 = 卡片上写着「已连接」的数量，服务没连上、行情通道断开、数据源不可用时开着也不算；存下来的、服务现在没报的数据源 id 不算。
-- Claude 定的：搜索在 8 张卡起出现（常量 `SEARCH_FROM`，按窗口高度 560、两列估的，不是量出来的溢出）。
-- Claude 定的：给 `DataSource` 加了 `state` 字段（服务报的 ready / unavailable / needs_setup），卡片要据此写「现在不可用」「还没配置」。
-- Claude 定的：给 Agent 的那句话里保留 `window.katana.connect(...)`——这句话是写给 Agent 的不是写给用户的，Agent 需要它才知道怎么连。
+- 主会话定的（2026-10-18 看过 #381 后认可）：搜索在 8 张卡起出现（常量 `SEARCH_FROM`，按窗口高度 560、两列估的，不是量出来的溢出）。
+- 主会话定的（2026-10-18 看过 #381 后认可）：给 `DataSource` 加了 `state` 字段（服务报的 ready / unavailable / needs_setup），卡片要据此写「现在不可用」「还没配置」。
+- 主会话看过 #381 后改的：复制的那句话只留一句 `Read <页面地址>/llms.txt and connect yourself to KATANA`（OpenMarket 的句式），不夹 JS；做法写进应用自己提供的 `public/llms.txt`（英文，给 Agent 读），中文用户文档链到它。路径与格式照 llms.txt 约定（llmstxt.org，2026-10-18 页面没读到，待核对）。
+- 主会话看过 #381 后改的：模拟行情卡片的头像用 lucide 的 FlaskConical 图标（跟 Agent 行的图标一套），真实交易所继续用 VenueLogo。
 - Claude 定的：「正在等待你的 Agent」只认窗口打开之后新注册的 Agent（拿打开时的 Agent 清单做基线比较）；已经存在的 Agent 重新连上看不出来。
-- Claude 定的：给用户看的本机服务 / 行情通道提示改成白话（去掉 token、协议版本、`pnpm`）；模拟行情的说明改为「确定性的模拟市场，不是真实行情」；弹出层不放延迟，因为现有的心跳没有量延迟，量了再加。
-- Claude 定的：`ShellDialog` 的连接窗变体多一个可选的 `page`，让「连接您的交易账户」直达交易账户、OpenAlice 会话直达 Agent；原来单独的「Agent 权限」区合并进「已连上的 Agent」。
-- 待用户定：Graphite 下连接窗的截图基线需要在 Playwright 官方镜像里跑 Update screenshots 生成；上面几条 Claude 定的是否认可。
+- 主会话定的（2026-10-18 看过 #381 后认可）：给用户看的本机服务 / 行情通道提示改成白话（去掉 token、协议版本、`pnpm`）；模拟行情的说明改为「确定性的模拟市场，不是真实行情」；弹出层不放延迟，因为现有的心跳没有量延迟，量了再加。
+- 主会话定的（2026-10-18 看过 #381 后认可）：`ShellDialog` 的连接窗变体多一个可选的 `page`，让「连接您的交易账户」直达交易账户、OpenAlice 会话直达 Agent；原来单独的「Agent 权限」区合并进「已连上的 Agent」。
+- 待办：Graphite 下连接窗的截图基线需要在 Playwright 官方镜像里跑 Update screenshots 生成。

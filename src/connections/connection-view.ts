@@ -97,9 +97,15 @@ export const ACCOUNTS_UNAVAILABLE = {
   body: '现在还不能连接券商或交易所账户。想练手，可以用图表上的回放交易：在回放的行情里下单，成交记进交易日志，不动真钱。',
 }
 
-/** 给 Agent 的那一句：它要在浏览器里打开这个界面，从页面上的 window.katana 连进来（接口说明在 docs/user/agent-interface.md）。 */
+/** Agent 读的说明文件在界面同一个来源的根路径：应用自己提供（public/llms.txt），怎么连、能做什么都写在那里。 */
+export const AGENT_GUIDE_PATH = '/llms.txt'
+
+/**
+ * 复制给 Agent 的那一句：只指路，不讲做法（做法在说明文件里）。句式照 OpenMarket「连接智能体」弹窗（用户给的截图，2026-10-18 读）；
+ * 说明文件的路径与格式照 llms.txt 约定（llmstxt.org，根路径下的 Markdown；2026-10-18 页面没读到，凭已知约定，待核对）。
+ */
 export const agentInvite = (address: string): string =>
-  `打开 ${address}，在页面里运行 window.katana.connect({ kind: 'other', name: '你的名字' }) 连上 KATANA；再用返回的句柄调用 describe() 看界面状态。默认只能读，要改界面得等我放权。`
+  `Read ${address.replace(/\/+$/, '')}${AGENT_GUIDE_PATH} and connect yourself to KATANA`
 
 // ---- 顶栏的本机服务弹出层 ----
 

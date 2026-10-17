@@ -127,11 +127,14 @@ describe('交易账户一块与给 Agent 的那句话', () => {
     expect(`${ACCOUNTS_UNAVAILABLE.title}${ACCOUNTS_UNAVAILABLE.body}`).not.toMatch(/Execution Gateway|交易锁|window\./)
   })
 
-  it('给 Agent 的那句带着页面地址和接口调用，说明默认只能读', () => {
-    const text = agentInvite('http://127.0.0.1:5173')
-    expect(text).toContain('http://127.0.0.1:5173')
-    expect(text).toContain("window.katana.connect({ kind: 'other', name:")
-    expect(text).toContain('默认只能读')
+  it('给 Agent 的那句只指路：读页面地址下的 llms.txt，不夹接口调用', () => {
+    expect(agentInvite('http://127.0.0.1:5173')).toBe(
+      'Read http://127.0.0.1:5173/llms.txt and connect yourself to KATANA',
+    )
+    expect(agentInvite('http://127.0.0.1:5173/')).toBe(
+      'Read http://127.0.0.1:5173/llms.txt and connect yourself to KATANA',
+    )
+    expect(agentInvite('http://127.0.0.1:5173')).not.toContain('window.katana')
   })
 })
 

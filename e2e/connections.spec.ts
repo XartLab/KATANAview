@@ -197,13 +197,24 @@ test('行情通道断了：指示变色、写原因，弹出层给处理办法',
   await expect(pop.getByRole('button', { name: '重新检查' })).toBeVisible()
 })
 
+test('Agent 说明文件：/llms.txt 取得到，写着怎么连', async ({ page }) => {
+  const res = await page.request.get('/llms.txt')
+  expect(res.ok()).toBe(true)
+  expect(res.headers()['content-type']).toContain('text/plain')
+  const body = await res.text()
+  expect(body).toContain('window.katana.connect')
+  expect(body).toContain('describe()')
+  expect(body).toContain('cannot place')
+})
+
 test('Agent：一句可复制的话、等待状态；连上来的 Agent 列在下面，权限在行内设', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await withoutService(page)
   await page.goto('/agents.html?connections&page=agent')
   const invite = dialog(page).getByRole('region', { name: '连接你的 Agent' })
-  await expect(invite).toContainText('window.katana.connect')
-  await expect(invite).toContainText(new URL(page.url()).origin)
+  const origin = new URL(page.url()).origin
+  await expect(invite.locator('.kc-invite-text')).toHaveText(`Read ${origin}/llms.txt and connect yourself to KATANA`)
+  await expect(invite).not.toContainText('window.katana')
   await expect(invite.getByRole('status')).toContainText('正在等待你的 Agent')
 
   // 复制：剪贴板里就是框里那一句。

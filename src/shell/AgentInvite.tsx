@@ -4,7 +4,7 @@ import { agentInvite } from '../connections/connection-view'
 import { IconButton } from '../ui/IconButton'
 
 // 「连接你的 Agent」：一句可复制的话 + 等待状态。照 OpenMarket 的「连接智能体」弹窗（用户给的截图，2026-10-18 读）：
-// 说明一行、一个带复制钮的指令框、「正在等待你的智能体」。这句话是写给 Agent 看的，所以里面有接口名；界面上其余的字都是给人看的。
+// 说明一行、一个带复制钮的指令框、「正在等待你的智能体」。复制出去的只有一句指路的话，怎么连写在应用提供的 /llms.txt 里（public/llms.txt）。
 // fresh 是这扇窗开着期间新连上来的 Agent（有就把等待换成「已连上」）。
 
 type Copied = 'idle' | 'done' | 'failed'
