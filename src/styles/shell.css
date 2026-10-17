@@ -776,8 +776,7 @@
   color: var(--signal-amber);
   font-size: var(--text-caption-size);
 }
-.kc-manager-table,
-.kc-table {
+.kc-manager-table {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -789,8 +788,7 @@
   min-height: 200px;
   overflow: auto;
 }
-.kc-manager-row,
-.kc-table-row {
+.kc-manager-row {
   display: grid;
   grid-template-columns: 2fr 1fr 0.6fr 1fr 0.9fr;
   align-items: center;
@@ -803,11 +801,7 @@
   outline: 0;
   cursor: default;
 }
-.kc-table-row {
-  grid-template-columns: 48px 2fr 1fr 1.4fr;
-}
-.kc-manager-row.is-head,
-.kc-table-row.is-head {
+.kc-manager-row.is-head {
   min-height: 26px;
   color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);

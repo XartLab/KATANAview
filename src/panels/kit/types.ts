@@ -159,9 +159,13 @@ export type PanelContext = {
   clone: (() => void) | null
 }
 
+/** 「连接」窗的三块。 */
+export type ConnectionsPage = 'sources' | 'accounts' | 'agent'
+
 /** 面板向外壳请求的对话框：连接、品种、未实装功能说明、建告警。 */
 export type ShellDialog =
-  | { type: 'connections' }
+  /** page：打开时先显示「连接」窗的哪一块（行情数据源 / 交易账户 / Agent），不给是行情数据源。 */
+  | { type: 'connections'; page?: ConnectionsPage }
   /** 提示音的总开关、音量与试听。 */
   | { type: 'sound' }
   /** 主题与减少透明度。 */

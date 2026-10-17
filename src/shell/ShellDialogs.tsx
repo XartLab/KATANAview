@@ -1,23 +1,15 @@
 import { useSelector } from '@tanstack/react-store'
-import { venueById } from '@katanaview/market'
-import { loadDirectory, useDataSources, useDirectory } from '../connections/data-sources'
-import { VenueLogo } from '../ui/VenueLogo'
+import { loadDirectory, useDirectory } from '../connections/data-sources'
 import { PanelState } from '../panels/kit/PanelState'
 import type { ShellDialog } from '../panels/kit/types'
 import { resolveWatchlist, toggleSymbol, watchlistSymbols, type Watchlist } from '../panels/kit/watchlists'
-import { Button } from '../ui/Button'
-import { Toggle } from '../ui/Toggle'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
-import { Led } from '../ui/Led'
 import type { ConsoleController } from '../workspace/store'
 import { findWidget } from '../workspace/model'
 import { specFor } from '../panels/registry'
-import type { AgentPref } from '../connections/agents'
-import { AgentConnections } from './AgentConnections'
-import { AgentPermissions } from './AgentPermissions'
 import { AlertDialog } from './AlertDialog'
 import { AppearanceDialog } from './AppearanceDialog'
-import { LocalServiceConnections } from './LocalServiceConnections'
+import { ConnectionsDialog } from './ConnectionsDialog'
 import { SoundDialog } from './SoundDialog'
 import { SymbolSearch } from './SymbolSearch'
 
@@ -61,6 +53,7 @@ export function ShellDialogs({
       <ConnectionsDialog
         open={dialog?.type === 'connections'}
         onOpenChange={close}
+        page={dialog?.type === 'connections' ? dialog.page : undefined}
         connections={connections}
         onToggle={(id, on) => controller.setConnection(id, on)}
         agent={agent}
@@ -119,83 +112,5 @@ export function ShellDialogs({
         )}
       </ConsoleDialog>
     </>
-  )
-}
-
-/** 照 ATAS X「菜单 › 连接」：数据源与账户列表，每行一个开关。现在只有只读行情与对话里的 Agent；交易账户要经过 Execution Gateway，后续再接。 */
-function ConnectionsDialog({
-  open,
-  onOpenChange,
-  connections,
-  onToggle,
-  agent,
-  onAgent,
-  controller,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  connections: readonly string[]
-  onToggle: (id: string, on: boolean) => void
-  agent: AgentPref
-  onAgent: (next: AgentPref) => void
-  controller: ConsoleController
-}) {
-  const sources = useDataSources()
-  const count = connections.length + (agent.connected ? 1 : 0)
-  return (
-    <ConsoleDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title="连接"
-      meta={`${count} 个已连接`}
-      description="管理行情数据源、对话里的 Agent 与交易账户连接。"
-      width={720}
-      footer={
-        <Button disabled title="交易账户要先接 Execution Gateway 与全局交易锁">
-          添加交易账户…
-        </Button>
-      }
-    >
-      <div className="k-dlg-body">
-        <div className="kc-table kc-connections" role="table" aria-label="连接">
-          <div role="row" className="kc-table-row is-head">
-            <span role="columnheader">状态</span>
-            <span role="columnheader">名称</span>
-            <span role="columnheader">范围</span>
-            <span role="columnheader">连接</span>
-          </div>
-          {sources.map((source) => {
-            const on = connections.includes(source.id)
-            const venue = venueById(source.venue)
-            return (
-              <div role="row" className="kc-table-row" key={source.id}>
-                <span role="cell">
-                  <Led state={on ? 'ok' : 'off'} label={on ? '已连接' : '未连接'} />
-                </span>
-                <span role="cell" className="kc-connection-name">
-                  {venue && <VenueLogo venue={venue} size={20} />}
-                  <b>{source.name}</b>
-                  <small>{source.note}</small>
-                </span>
-                <span role="cell">{source.scope}</span>
-                <span role="cell">
-                  <Toggle
-                    checked={on}
-                    label={`${source.name}：${on ? '断开' : '连接'}`}
-                    onChange={(next) => onToggle(source.id, next)}
-                  />
-                </span>
-              </div>
-            )
-          })}
-        </div>
-        <LocalServiceConnections />
-        <AgentConnections agent={agent} open={open} onChange={onAgent} />
-        <AgentPermissions controller={controller} />
-        <p className="k-help">
-          Agent 的话只是建议，不能下单。交易账户还没有接：下单必须先经过唯一的 Execution Gateway 与全局交易锁。
-        </p>
-      </div>
-    </ConsoleDialog>
   )
 }

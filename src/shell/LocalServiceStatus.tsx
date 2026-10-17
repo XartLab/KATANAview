@@ -1,12 +1,11 @@
+import { Popover } from '@base-ui/react/popover'
+import { RefreshCw } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 import { serviceLink } from '../connections/service-sources'
+import { describeServiceStatus } from '../connections/connection-view'
 import type { ServiceLinkState } from '../connections/service-link'
-import {
-  describeLocalService,
-  localService,
-  type LocalServiceMonitor,
-  type LocalServiceState,
-} from '../connections/local-service'
+import { localService, type LocalServiceMonitor, type LocalServiceState } from '../connections/local-service'
+import { Button } from '../ui/Button'
 import { Led } from '../ui/Led'
 
 /** 本机服务的状态（变了重新渲染）；有组件在看的时候才定时检查。 */
@@ -18,14 +17,54 @@ export function useLocalService(monitor: LocalServiceMonitor = localService): Lo
 export const useServiceLink = (): ServiceLinkState =>
   useSyncExternalStore(serviceLink.subscribe, serviceLink.state, serviceLink.state)
 
-// 顶栏上的本机服务状态（决策记录 0020）：状态灯加一句话，照实说：已连接 / 正在连接 / 未连接（没有办法找到服务，空态）/ 连不上或已断开。
-// 点一下打开连接窗，那里有详情。灯只表达真实状态，不装在线。
+// 顶栏右上角的本机服务状态（决策记录 0020，#380）：状态灯加一句话，平时是灰字，不抢眼。点开是一个小弹出层：状态、版本、行情通道；
+// 出问题时灯变色（本机服务或行情通道里更糟的那个），弹出层里写怎么办，给「重新检查」。完整状态栏是 #352 第 11 条，另做。
+// 灯只表达真实状态，不装在线；弹出层照 TradingView / OpenMarket 的小浮层（k-pop）。
 export function LocalServiceStatus({ monitor, onOpen }: { monitor?: LocalServiceMonitor; onOpen: () => void }) {
-  const view = describeLocalService(useLocalService(monitor))
+  const service = useLocalService(monitor)
+  const link = useServiceLink()
+  const view = describeServiceStatus(service, link)
+  const refresh = () => (monitor ?? localService).refresh()
   return (
-    <button type="button" className="kc-service-status" title={view.detail} onClick={onOpen}>
-      <Led state={view.led} label={view.label} />
-      <span>{view.label}</span>
-    </button>
+    <Popover.Root>
+      <Popover.Trigger className="kc-service-status" title={view.hint}>
+        <Led state={view.tone} label={view.label} />
+        <span>{view.label}</span>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner className="kc-menu-positioner" side="bottom" align="end" sideOffset={6}>
+          <Popover.Popup className="k-pop kc-service-pop" aria-label="本机服务">
+            <div className="kc-service-pop-head">
+              <Led state={view.tone} label={view.label} />
+              <b>本机服务</b>
+            </div>
+            <dl className="kc-service-pop-rows">
+              {view.rows.map((row) => (
+                <div key={row.label}>
+                  <dt>{row.label}</dt>
+                  <dd data-tone={row.tone}>{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+            {view.advice && (
+              <p className="kc-service-pop-advice" data-tone={view.tone} role="status">
+                {view.advice}
+              </p>
+            )}
+            <div className="kc-service-pop-foot">
+              {view.recheck && (
+                <Button size="sm" onClick={refresh}>
+                  <RefreshCw aria-hidden="true" />
+                  重新检查
+                </Button>
+              )}
+              <Popover.Close className="k-btn sm" onClick={onOpen}>
+                管理连接…
+              </Popover.Close>
+            </div>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }
