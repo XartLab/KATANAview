@@ -287,12 +287,21 @@ export function overviewCards(report: ReplayReport, floating: Dec | null, withFl
   ]
 }
 
+/** 持仓时长的 LCD 写法：读数窗里不放汉字（typography.md），写 3.2d、5.4h、1m40s、45s（组件卡 TradeStats 写 3.2d）。 */
+export function formatHoldShort(ms: number): string {
+  const seconds = Math.max(0, Math.round(ms / 1000))
+  if (seconds >= 86_400) return `${(seconds / 86_400).toFixed(1)}d`
+  if (seconds >= 3600) return `${(seconds / 3600).toFixed(1)}h`
+  if (seconds >= 60) return seconds % 60 === 0 ? `${seconds / 60}m` : `${Math.floor(seconds / 60)}m${seconds % 60}s`
+  return `${seconds}s`
+}
+
 /** 样本少于这么多笔，KPI 旁标「样本少」（组件卡 TradeStats 的规则：不隐藏，只标出来）。 */
 export const FEW_TRADES = 30
 
 /**
  * 交易分析页顶上的一行读数（组件卡 TradeStats 的 KPI 行，6 格）：笔数、胜率、盈亏比、期望（费后）、平均持仓、最大单笔亏损。
- * 只有期望与最大单笔亏损用涨跌色（组件卡的规则）。组件卡写的「平均持仓含中位」「胜率多空拆」里，中位数统计里没有：待补，先写平均。
+ * 标签照组件卡 TradeStats 的预览页写（比 LCDReadout 写的 8 个字母长，卡里就是这么写的）。只有期望与最大单笔亏损用涨跌色（组件卡的规则）。组件卡写的「平均持仓含中位」「胜率多空拆」里，中位数统计里没有：待补，先写平均。
  */
 export function analysisCards(report: ReplayReport): OverviewCard[] {
   const { all, long, short } = report.stats
@@ -315,7 +324,7 @@ export function analysisCards(report: ReplayReport): OverviewCard[] {
     },
     {
       id: 'win-rate',
-      tag: 'WIN',
+      tag: 'WIN RATE',
       hint: '胜率：盈利笔数 ÷ 总笔数；小字是多头、空头各自的胜率',
       value: all.winRate === null ? null : formatPercent(all.winRate),
       tone: 'neutral',
@@ -323,7 +332,7 @@ export function analysisCards(report: ReplayReport): OverviewCard[] {
     },
     {
       id: 'profit-factor',
-      tag: 'PF',
+      tag: 'PROFIT FACTOR',
       hint: '盈亏比：盈利笔合计 ÷ 亏损笔合计的绝对值；没有亏损单时除数是 0，不写数',
       value: all.profitFactor === null || !Number.isFinite(all.profitFactor) ? null : formatRatio(all.profitFactor),
       tone: 'neutral',
@@ -335,7 +344,7 @@ export function analysisCards(report: ReplayReport): OverviewCard[] {
     },
     {
       id: 'expectancy',
-      tag: 'EXPECT',
+      tag: 'EXPECTANCY',
       hint: '期望：每笔平仓的平均净盈亏（费后）',
       value: expectancy === null ? null : expectancyCell.text,
       tone: toneOf(expectancyCell.tone),
@@ -343,9 +352,9 @@ export function analysisCards(report: ReplayReport): OverviewCard[] {
     },
     {
       id: 'avg-hold',
-      tag: 'HOLD',
+      tag: 'AVG HOLD',
       hint: '平均持仓时长：平仓时间 − 开仓时间的平均',
-      value: all.avgHoldMs === null ? null : formatDuration(all.avgHoldMs),
+      value: all.avgHoldMs === null ? null : formatHoldShort(all.avgHoldMs),
       tone: 'neutral',
       note: '平均',
     },

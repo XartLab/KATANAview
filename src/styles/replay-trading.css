@@ -150,6 +150,7 @@
    表头 ink-300 加字距、首列 ink-300 靠左、数字等宽靠右；涨跌色只给带正负的金额，别的数字 ink-100。表格里的数字不是 LCD（LCDReadout 的规则）。 */
 .kc-rt-table {
   width: 100%;
+  max-width: 640px;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }

@@ -15,6 +15,7 @@ import { journalColumns, journalColumnSpecs } from '../journal/journal-columns'
 import {
   analysisCards,
   equityCurve,
+  formatHoldShort,
   isPage,
   metricTables,
   overviewCards,
@@ -239,7 +240,14 @@ describe('交易分析的读数行（组件卡 TradeStats）', () => {
   it('六格：笔数、胜率、盈亏比、期望、平均持仓、最大单笔亏损；只有期望与最大亏损用涨跌色；样本少于 30 笔标「样本少」', async () => {
     const { report } = await build()
     const cards = analysisCards(report)
-    expect(cards.map((card) => card.tag)).toEqual(['TRADES', 'WIN', 'PF', 'EXPECT', 'HOLD', 'MAX LOSS'])
+    expect(cards.map((card) => card.tag)).toEqual([
+      'TRADES',
+      'WIN RATE',
+      'PROFIT FACTOR',
+      'EXPECTANCY',
+      'AVG HOLD',
+      'MAX LOSS',
+    ])
     expect(cards.filter((card) => card.tone !== 'neutral').map((card) => card.id)).toEqual(['expectancy', 'worst'])
     const by = Object.fromEntries(cards.map((card) => [card.id, card]))
     expect(by.trades).toMatchObject({ value: '2', note: '多 1 / 空 1 · 样本少' })
@@ -260,6 +268,14 @@ describe('交易分析的读数行（组件卡 TradeStats）', () => {
     expect(analysisCards(many)[0].note).not.toContain('样本少')
   })
 
+  it('持仓时长在读数窗里不写汉字：3.2d、5.4h、1m40s、45s', () => {
+    expect(formatHoldShort(3.2 * 86_400_000)).toBe('3.2d')
+    expect(formatHoldShort(5.4 * 3_600_000)).toBe('5.4h')
+    expect(formatHoldShort(100_000)).toBe('1m40s')
+    expect(formatHoldShort(120_000)).toBe('2m')
+    expect(formatHoldShort(45_400)).toBe('45s')
+  })
+
   it('没有亏损单：最大单笔亏损没有数；还没有平仓：期望、胜率、盈亏比都没有数', async () => {
     const { report } = await build()
     const winOnly = { ...report, stats: { ...report.stats, all: { ...report.stats.all, worst: dec('3') } } }
@@ -275,6 +291,9 @@ describe('交易分析的读数行（组件卡 TradeStats）', () => {
     expect(by.expectancy.value).toBeNull()
     expect(by['win-rate'].value).toBeNull()
     expect(by['avg-hold'].value).toBeNull()
+    // 读数窗里的数字不放汉字（只有小字可以）
+    expect(analysisCards(report).every((card) => !/[\u4e00-\u9fff]/.test(card.value ?? ''))).toBe(true)
+    expect(overviewCards(report, null).every((card) => !/[\u4e00-\u9fff]/.test(card.value ?? ''))).toBe(true)
     expect(by.worst).toMatchObject({ value: null, note: '还没有平仓' })
   })
 })

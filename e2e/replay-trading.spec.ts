@@ -231,8 +231,17 @@ test.describe('回放交易面板与下单面板', () => {
     await pane.getByRole('button', { name: '交易分析', exact: true }).click()
     const analysis = pane.locator('.kc-rt-kpi-row .k-lcd')
     await expect(analysis).toHaveCount(6)
-    expect(await analysis.locator('.t').allInnerTexts()).toEqual(['TRADES', 'WIN', 'PF', 'EXPECT', 'HOLD', 'MAX LOSS'])
+    expect(await analysis.locator('.t').allInnerTexts()).toEqual([
+      'TRADES',
+      'WIN RATE',
+      'PROFIT FACTOR',
+      'EXPECTANCY',
+      'AVG HOLD',
+      'MAX LOSS',
+    ])
     await expect(pane.locator('[data-card="trades"] .n')).toContainText('样本少')
+    // 读数窗的数字里不放汉字（typography.md：LCD 不放汉字），汉字只在小字里
+    for (const text of await analysis.locator('.v').allInnerTexts()) expect(text).not.toMatch(/[\u4e00-\u9fff]/)
     for (const font of await analysis
       .locator('.v')
       .evaluateAll((els) => els.map((el) => getComputedStyle(el).fontFamily)))

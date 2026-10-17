@@ -76,7 +76,7 @@
   border: var(--hairline);
   box-shadow: var(--recess);
   color: var(--ink-300);
-  font: 400 11px/16px var(--font-sans);
+  font: 400 11px/16px var(--font-mono);
   letter-spacing: 0.04em;
   white-space: nowrap;
   pointer-events: none;
