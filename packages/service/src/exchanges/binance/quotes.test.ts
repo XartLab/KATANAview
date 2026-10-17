@@ -65,6 +65,7 @@ describe('24 小时行情', () => {
     await until(() => got.length === 2)
     expect(got[1].size).toBe(1)
     expect(got[1].get('BTCUSDT@binance')).toMatchObject({ last: 82000, changePercent: 2.5, quoteVolume: 123456 })
+    expect(got[1].get('BTCUSDT@binance')!.markPrice).toBeUndefined() // 现货没有标记价
     stop()
     await until(() => fake.sockets('spot').length === 0)
   })
@@ -84,6 +85,7 @@ describe('24 小时行情', () => {
       .findLast((batch) => batch.get('BTCUSDT.P@binance')?.fundingRate !== undefined)!
       .get('BTCUSDT.P@binance')!
     expect(latest.openInterest).toBeCloseTo(Number(futuresRest.fut_openInterest.openInterest) * 80000, 3)
+    expect(latest.markPrice).toBe(80000)
     stop()
   })
 

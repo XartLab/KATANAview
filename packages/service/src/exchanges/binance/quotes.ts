@@ -4,7 +4,7 @@
 //   这两条流只在有人订行情时才开，订阅者按自己要的 ref 过滤。
 // - 持仓量：币安没有全市场的持仓量流，只有按品种的 REST（openInterest，权重 1）。只对被订阅的永续每 30 秒轮询一次（最多 50 个，超出的没有持仓量），
 //   返回的是基础币数量，乘标记价换成计价货币（Quote24h.openInterest 的口径）。
-// 标记价没有地方放（Quote24h 与 Datafeed 都没有这个字段），只用来折算持仓量，不对外给。
+// 标记价（永续，来自 !markPrice@arr 的 p）：折算持仓量，也作为 Quote24h.markPrice 给出（界面暂时还没有用它的地方）；现货没有标记价，不给。
 
 import type { Quote24h } from '@katanaview/market'
 import { REST_PATHS, weights } from './endpoints.ts'
@@ -115,6 +115,7 @@ export function createQuotes(
       // 还没有这个品种的行情（miniTicker 还没到）就先不建条目，免得出现 last 为 0 的假行情。
       if (!board.has(ref)) continue
       if (funding !== null) merge(ref, { fundingRate: funding })
+      if (mark !== null) merge(ref, { markPrice: mark })
       withInterest(item.s)
       changed.add(ref)
     }
