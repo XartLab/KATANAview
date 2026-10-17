@@ -13,6 +13,13 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Switch to the Graphite theme.** Menu › Appearance now offers a second theme next to the default Console: a cool-gray
+  neutral dark with clearer layering between the window, panels and floating layers, larger concentric rounded
+  corners, and frosted-glass menus, dropdowns, dialogs, the top bar and panel headers (the chart canvas, tables and
+  report cards stay solid). Switching changes colors only, so layouts stay put and charts do not reload. A Reduce
+  transparency switch turns the glass into solid surfaces, and so does the system's own reduce-transparency setting.
+  The choice follows your account across workspaces and tabs. Console looks exactly as before.
+
 - **Set risk limits per account and have the app enforce them.** The new Risk Management panel (Tables
   group) lists each account's limits: daily loss, daily profit cap, consecutive losses, maximum opening orders per
   day, total exposure and top-1 concentration, each with a usage bar, the current value (marked as an estimate) and
