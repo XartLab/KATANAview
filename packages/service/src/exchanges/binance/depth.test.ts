@@ -1,8 +1,17 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { DepthUpdate } from '@katanaview/chart/datafeed'
+import type { DepthUpdate } from '@katanaview/market'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
 import { createDepth } from './depth.ts'
-import { FAST, futuresRest, marketsOn, sampleExchange, spotRest, until, wait, wsMessages } from './test-support.ts'
+import {
+  FAST,
+  futuresRest,
+  marketsOn,
+  sampleExchange,
+  spotRest,
+  until,
+  wait,
+  wsMessages,
+} from '../../dev/binance-test-support.ts'
 
 let fake: FakeBinance
 afterEach(async () => {

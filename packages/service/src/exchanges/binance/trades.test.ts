@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { Trade } from '@katanaview/chart/datafeed'
+import type { Trade } from '@katanaview/market'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
 import { createTrades, tradeFromRaw } from './trades.ts'
 import {
@@ -12,7 +12,7 @@ import {
   spotRest,
   until,
   wsMessages,
-} from './test-support.ts'
+} from '../../dev/binance-test-support.ts'
 
 let fake: FakeBinance
 afterEach(async () => {

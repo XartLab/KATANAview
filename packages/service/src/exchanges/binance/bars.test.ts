@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { Bar } from '@katanaview/chart/datafeed'
+import type { Bar } from '@katanaview/market'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
 import { barFromRow, barFromStream, createBars, intervalMs } from './bars.ts'
 import {
@@ -14,7 +14,7 @@ import {
   wait,
   wsMessages,
   futuresRoutes,
-} from './test-support.ts'
+} from '../../dev/binance-test-support.ts'
 
 let fake: FakeBinance
 afterEach(async () => {

@@ -1,11 +1,14 @@
 // 币安连接器测试共用：读真实样本、造一个登记好样本响应的假交易所、快的重连参数。
 import { readFileSync } from 'node:fs'
-import { createFakeBinance, type FakeBinance } from '../../dev/fake-binance.ts'
-import { createMarket, type BinanceTuning, type Market } from './market.ts'
-import type { BinanceProduct } from './symbols.ts'
+import { createFakeBinance, type FakeBinance } from './fake-binance.ts'
+import { createMarket, type BinanceTuning, type Market } from '../exchanges/binance/market.ts'
+import type { BinanceProduct } from '../exchanges/binance/symbols.ts'
 
 const read = (name: string) =>
-  JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8')) as Record<string, any>
+  JSON.parse(readFileSync(new URL(`../exchanges/binance/fixtures/${name}`, import.meta.url), 'utf8')) as Record<
+    string,
+    any
+  >
 
 /** 2026-10-17 从真接口抓的样本（fixtures/README.md）。 */
 export const spotRest = read('spot-rest.json')

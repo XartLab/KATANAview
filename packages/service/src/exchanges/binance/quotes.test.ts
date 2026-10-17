@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { Quote24h } from '@katanaview/market'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
 import { createQuotes } from './quotes.ts'
-import { futuresRest, marketsOn, sampleExchange, spotRest, until, wait } from './test-support.ts'
+import { futuresRest, marketsOn, sampleExchange, spotRest, until, wait } from '../../dev/binance-test-support.ts'
 
 let fake: FakeBinance
 afterEach(async () => {

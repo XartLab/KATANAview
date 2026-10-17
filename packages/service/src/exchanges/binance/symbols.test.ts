@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { decimalsOf, parseRef, refOf, toInstrument } from './symbols.ts'
-import { futuresRest, spotRest } from './test-support.ts'
+import { futuresRest, spotRest } from '../../dev/binance-test-support.ts'
 
 describe('币安品种', () => {
   it('ref 与交易所代码互转：现货 BTCUSDT@binance，永续 BTCUSDT.P@binance', () => {

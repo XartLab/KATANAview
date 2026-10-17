@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
 import { CATALOG_TTL_MS, createCatalog } from './catalog.ts'
-import { futuresRest, marketsOn, sampleExchange, spotRest } from './test-support.ts'
+import { futuresRest, marketsOn, sampleExchange, spotRest } from '../../dev/binance-test-support.ts'
 
 let fake: FakeBinance
 afterEach(() => fake.close())

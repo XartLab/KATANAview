@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { Bar, DepthUpdate, Trade } from '@katanaview/chart/datafeed'
+import type { Bar, DepthUpdate, Trade } from '@katanaview/market'
 import { createRemoteSource } from '@katanaview/market/wire'
 import { generateToken } from '../../access.ts'
 import { createService, type Service } from '../../server.ts'
@@ -16,7 +16,7 @@ import {
   serveAggTrades,
   serveKlines,
   until,
-} from './test-support.ts'
+} from '../../dev/binance-test-support.ts'
 
 // 整条路：假币安 ← 连接器 ← 本机服务（真的 HTTP / WebSocket）← 前端一侧的链路（和浏览器里是同一个核心）。
 // 回放的是 fixtures/ 里 2026-10-17 的真实抓取，和照它形状合成的历史。

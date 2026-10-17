@@ -5,7 +5,7 @@
 // 方向：m 是「买方是做市方」，也就是主动方是卖：m=true → 'sell'，m=false → 'buy'。
 // 成交前后的买一卖一（Trade.before / after）币安的归集成交里没有，不填（面板里依赖它的列显示为空，不猜）。
 
-import type { Trade, TradesRequest } from '@katanaview/chart/datafeed'
+import type { Trade, TradesRequest } from '@katanaview/market'
 import { PAGE_MAX, REST_PATHS, weights } from './endpoints.ts'
 import type { Market } from './market.ts'
 import { BinanceError, withRetry } from './rest.ts'

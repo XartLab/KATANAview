@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
 import { createStreamHub, type StreamHub, type StreamListener } from './stream-hub.ts'
-import { FAST, until, wait } from './test-support.ts'
+import { FAST, until, wait } from '../../dev/binance-test-support.ts'
 import { createFakeBinance } from '../../dev/fake-binance.ts'
 
 let fake: FakeBinance

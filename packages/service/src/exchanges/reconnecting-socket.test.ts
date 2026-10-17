@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createFakeBinance, type FakeBinance } from '../dev/fake-binance.ts'
 import { createReconnectingSocket, type CloseInfo, type ReconnectingSocket } from './reconnecting-socket.ts'
-import { until, wait } from './binance/test-support.ts'
+import { until, wait } from '../dev/binance-test-support.ts'
 
 // 重连的行为都对着假交易所（真的 WebSocket，本机）验证：断线重连、退避、谁关的、心跳、握手被拒。
 

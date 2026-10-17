@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { createBookSync, type DepthEvent, type RawLevel } from './book-sync.ts'
 import { eventFromStream, snapshotFromRest } from './depth.ts'
-import { futuresRest, spotRest, wsMessages } from './test-support.ts'
+import { futuresRest, spotRest, wsMessages } from '../../dev/binance-test-support.ts'
 
 // 订单簿对齐：现货、U 本位各一遍，用真实样本里的快照与差量，加上在样本上做的改动（造缺口、造过旧的快照），
 // 步骤的出处与规则见 book-sync.ts。
