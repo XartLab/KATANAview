@@ -492,6 +492,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.kc-dock-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.kc-dock-dot.is-hidden {
+  opacity: 0.35;
+}
 /* 对象下拉：「主图 ⌄」，有 ⌄ 和悬停底色，一眼看得出能点（照 OpenMarket 设置栏标题下的对象选择） */
 .kc-dock-object.is-menu {
   margin-left: -6px;

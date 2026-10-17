@@ -23,6 +23,8 @@ export type SettingsObject = {
   /** 面板本体有页签；图层没有（一页：显示、参数、移除）。 */
   tabs: SettingsTab[]
   layer?: Layer
+  /** 图层的色点颜色（spec.layerColor 给的）；面板本体和没有颜色的图层没有。 */
+  color?: string
 }
 
 export const PANEL_OBJECT = 'panel'
@@ -31,6 +33,7 @@ export function settingsObjects(
   spec: PanelSpec,
   config: PanelConfig,
   layerName: (layer: Layer) => string,
+  layerColor?: (layer: Layer) => string | undefined,
 ): SettingsObject[] {
   const grouped = new Set(spec.objectTabs ?? [])
   const fieldsOf = (tab: string) => spec.fields.filter((field) => field.tab === tab)
@@ -72,7 +75,15 @@ export function settingsObjects(
     const name = layerName(layer)
     const count = (seen.get(name) ?? 0) + 1
     seen.set(name, count)
-    objects.push({ id: layer.id, name: count > 1 ? `${name} ${count}` : name, kind: 'layer', tabs: [], layer })
+    const color = layerColor?.(layer)
+    objects.push({
+      id: layer.id,
+      name: count > 1 ? `${name} ${count}` : name,
+      kind: 'layer',
+      tabs: [],
+      layer,
+      ...(color && { color }),
+    })
   }
   return objects
 }

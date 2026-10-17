@@ -312,7 +312,25 @@ test('settings-dock: 标题下的「主图 ⌄」是对象下拉：有 ⌄、悬
   const items = page.getByRole('menu', { name: '设置对象' }).locator('[role^="menuitem"]')
   await expect(items).toHaveCount(2)
   await expect(items.first()).toContainText('主图')
+  // 色点取指标第一条线的颜色（RSI 是紫线），不是橙色的「开着」灯；主图那项不放点。
+  const lineColor = await page.evaluate(() => {
+    const probe = document.createElement('span')
+    probe.style.color = '#9a6fe0'
+    document.body.append(probe)
+    const rgb = getComputedStyle(probe).color
+    probe.remove()
+    return rgb
+  })
+  await expect(items.first().locator('.kc-dock-dot')).toHaveCount(0)
+  const dot = items.nth(1).locator('.kc-dock-dot')
+  await expect.poll(() => dot.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(lineColor)
+  expect((await dot.boundingBox())!.width).toBeGreaterThan(6)
   await items.nth(1).click()
+  // 选中后标题里的点同色。
+  await expect(object.locator('.kc-dock-dot')).toHaveCount(1)
+  await expect
+    .poll(() => object.locator('.kc-dock-dot').evaluate((element) => getComputedStyle(element).backgroundColor))
+    .toBe(lineColor)
   await expect(object).not.toContainText('主图')
   // 只有主图一个对象时（没有指标）不是下拉。
   await gear(page).click()

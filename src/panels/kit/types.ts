@@ -254,6 +254,8 @@ export type PanelSpec = {
   objectTabs?: readonly string[]
   /** 图层（如图上的指标）在设置栏对象菜单里的名字。 */
   layerName?: (layer: Layer) => string
+  /** 图层在设置栏对象菜单里的色点（图表取指标第一条线的颜色，比较品种取它的线色）；返回 undefined 就不画点。 */
+  layerColor?: (layer: Layer) => string | undefined
   /** 图层页上两处说法：显示开关、移除按钮（省略时是图表的「在图上显示」「从图上移除」；磁带的提醒叫「启用」「删掉」）。 */
   layerCopy?: { show: string; remove: string }
   /** 这个图层是不是指标：是的加的时候记进跨工作区的「最近使用的指标」（只有图表有指标）。 */

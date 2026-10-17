@@ -2,7 +2,6 @@ import { Menu } from '@base-ui/react/menu'
 import { ChevronDown, X } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { IconButton } from '../../ui/IconButton'
-import { Led } from '../../ui/Led'
 import { MenuEntries } from './MenuEntries'
 import { SettingsContent } from './SettingsContent'
 import {
@@ -36,7 +35,12 @@ export function SettingsDock({
   /** final 为 false 是拖动中（只改看到的宽度），true 是定下来了（存进面板）。 */
   onWidth: (width: number, final: boolean) => void
 }) {
-  const objects = settingsObjects(ctx.spec, ctx.instance.config, (layer) => ctx.spec.layerName?.(layer) ?? layer.ref)
+  const objects = settingsObjects(
+    ctx.spec,
+    ctx.instance.config,
+    (layer) => ctx.spec.layerName?.(layer) ?? layer.ref,
+    ctx.spec.layerColor,
+  )
   const place = locateSettings(objects, ctx.settingsDock?.target)
   const object = objects.find((item) => item.id === place.object) ?? objects[0]
   const tab = object.tabs.find((item) => item.id === place.tab) ?? null
@@ -106,11 +110,23 @@ export function SettingsDock({
 function ObjectName({ object }: { object: ReturnType<typeof settingsObjects>[number] }) {
   return (
     <>
-      {object.kind === 'layer' && (
-        <Led state={object.layer?.hidden ? 'off' : 'on'} label={object.layer?.hidden ? '已隐藏' : '显示中'} />
-      )}
+      <ObjectDot object={object} />
       <span className="kc-dock-object-name">{object.name}</span>
     </>
+  )
+}
+
+/** 图层的色点：取指标第一条线的颜色（照 TradingView 对象树），隐藏的变淡；主图和没有颜色的图层不放点。 */
+function ObjectDot({ object }: { object: ReturnType<typeof settingsObjects>[number] }) {
+  if (!object.color) return null
+  const hidden = object.layer?.hidden
+  return (
+    <span
+      className={`kc-dock-dot${hidden ? ' is-hidden' : ''}`}
+      style={{ background: object.color }}
+      role="img"
+      aria-label={hidden ? '已隐藏' : '显示中'}
+    />
   )
 }
 
@@ -123,10 +139,7 @@ const objectEntries = (
     type: 'item',
     label: item.name,
     checked: item.id === current,
-    icon:
-      item.kind === 'layer' ? (
-        <Led state={item.layer?.hidden ? 'off' : 'on'} label={item.layer?.hidden ? '已隐藏' : '显示中'} />
-      ) : undefined,
+    icon: item.color ? <ObjectDot object={item} /> : undefined,
     onSelect: () => choose(item.id),
   }))
 
