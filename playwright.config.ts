@@ -44,6 +44,8 @@ export default defineConfig({
         KATANA_SERVICE_PORT: String(SERVICE_PORT),
         KATANA_SERVICE_ORIGINS: PAGE_ORIGIN,
         KATANA_SERVICE_HANDOFF: LANES_HANDOFF,
+        // 共用服务不连外网的币安（#325）：币安的用例自己起服务、指向本机的假币安。
+        KATANA_BINANCE: 'off',
       },
     },
   ],
@@ -52,6 +54,6 @@ export default defineConfig({
   projects: [1, 1.75].map((dpr) => ({
     name: `dpr-${dpr}`,
     use: { deviceScaleFactor: dpr },
-    ...(dpr === 1 ? {} : { testIgnore: ['**/local-service.spec.ts', '**/service-feed.spec.ts'] }),
+    ...(dpr === 1 ? {} : { testIgnore: ['**/local-service.spec.ts', '**/service-feed.spec.ts', '**/binance.spec.ts'] }),
   })),
 })

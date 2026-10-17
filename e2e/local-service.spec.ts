@@ -18,7 +18,12 @@ async function startService(origins: string = PAGE_ORIGIN): Promise<Handoff> {
     process.execPath,
     ['--no-warnings', '--experimental-strip-types', 'packages/service/src/standalone.ts'],
     {
-      env: { ...process.env, KATANA_SERVICE_HANDOFF: HANDOFF_FILE, KATANA_SERVICE_ORIGINS: origins },
+      env: {
+        ...process.env,
+        KATANA_SERVICE_HANDOFF: HANDOFF_FILE,
+        KATANA_SERVICE_ORIGINS: origins,
+        KATANA_BINANCE: 'off',
+      },
       stdio: ['ignore', 'pipe', 'pipe'],
     },
   )
