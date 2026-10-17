@@ -11,6 +11,7 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **A prebuilt ESM package.** The package ships built ESM with type declarations (`dist/`) next to the source, and `three` is now an optional peer dependency that only the `@katanaview/chart/gpu` entry needs.
 - **`studyLabels` and `colors.highLow`.** `studyLabels: { name, value }` decides what the price axis writes for an
   indicator: `value` (on by default, as before) is each line's latest value, `name` is the indicator's short name,
   to the left of the value when both are on and as a label of its own when only `name` is on (the axis widens to
