@@ -165,11 +165,19 @@ baseline on the `ci/update-screenshots` branch, and merge it with the change.
 
 ## License
 
-The chart and market packages are licensed under **AGPL-3.0-only**, with an additional
-attribution requirement under Section 7(b):
+KatanaConsole is licensed under **AGPL-3.0-only** (see [LICENSE](LICENSE)), with an additional attribution
+requirement under Section 7(b) (see [NOTICE](NOTICE)):
 
-- Chart: [LICENSE](packages/chart/LICENSE) and [NOTICE](packages/chart/NOTICE).
-- Market: [LICENSE](packages/market/LICENSE) and [NOTICE](packages/market/NOTICE).
+- Keep the copyright and attribution notices, in the source files and in [NOTICE](NOTICE).
+- The About or Legal Notices section of a product built on it must state:
+  **"Based on KATANAview (an OpenAlice derivative project)."**
+- No watermark on charts or other user interface is required.
 
-The Console application does not declare a separate license yet; the package licenses
-do not cover every file in this repository.
+If you run a modified version for users over a network, AGPL Section 13 also requires you to offer those users the
+source of your version.
+
+The chart and market packages carry the same license and their own copies of [LICENSE](packages/chart/LICENSE) and
+[NOTICE](packages/chart/NOTICE) ([market](packages/market/LICENSE)). Every source file starts with an
+`SPDX-License-Identifier: AGPL-3.0-only` line, and `pnpm lint:license` fails when one is missing. Fonts, icons and
+third-party dependencies, and the licenses they come under, are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+This is not a distribution of the TradingView Charting Library or its licensed vendor bundle.
