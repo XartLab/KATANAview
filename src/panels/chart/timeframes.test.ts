@@ -105,7 +105,7 @@ describe('周期面板的节与预设', () => {
     expect(intervalLabel({ kind: 'linebreak', size: 3, value: 5 })).toBe('Line break 3/5m')
     expect(intervalLabel({ kind: 'kagi', size: 1000 })).toBe('Kagi 1000')
     expect(intervalLabel({ kind: 'pnf', size: 1000, value: 3 })).toBe('P&F 1000/3')
-    expect(shortLabel({ kind: 'time', id: 'M5' })).toBe('M5')
+    expect(shortLabel({ kind: 'time', id: 'M5' })).toBe('5m')
     expect(shortLabel({ kind: 'range', size: 100 })).toBe('Range 100')
   })
 
@@ -582,7 +582,7 @@ describe('任意合法的周期 id', () => {
   it('名字、简称按周期的文法写', () => {
     expect(intervalLabel({ kind: 'time', id: 'M7' })).toBe('7 分钟')
     expect(intervalLabel({ kind: 'time', id: 'MN6' })).toBe('6 月')
-    expect(shortLabel({ kind: 'time', id: 'S45' })).toBe('S45')
+    expect(shortLabel({ kind: 'time', id: 'S45' })).toBe('45s')
   })
 
   it('排序按时长，不按预设表的先后：7 分钟在 5 分钟和 10 分钟之间，6 月在 3 月和 1 年之间', () => {

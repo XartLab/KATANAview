@@ -1,6 +1,7 @@
 import { formatAmount } from '../journal/journal-view'
 import type { PanelContext } from '../kit/types'
 import { ChartTradeQty } from './ChartTradeQty'
+import { tradeButtonText } from './trade-qty'
 import { placeMarket, tradeQty } from './trade-actions'
 import { noteResult, useTradeNote } from './trade-note'
 import { useTradeScope } from './use-trade-scope'
@@ -14,7 +15,7 @@ export function ChartTradeBar({ ctx }: { ctx: PanelContext }) {
   const note = useTradeNote(ctx.instance.id)
   if (!scope) return null
   const qty = tradeQty(ctx.settings.orderQty, scope.instrument)
-  const price = trading.last === null ? '—' : formatAmount(trading.last)
+  const price = trading.last === null ? null : formatAmount(trading.last)
   const blocked = trading.locked ? '交易已锁定' : trading.last === null ? '回放到第一笔成交后才有最新价' : undefined
   const go = (side: 'buy' | 'sell') => noteResult(ctx.instance.id, placeMarket(host.execution, scope, side, qty))
   return (
@@ -26,7 +27,7 @@ export function ChartTradeBar({ ctx }: { ctx: PanelContext }) {
         disabled={blocked !== undefined}
         onClick={() => go('sell')}
       >
-        卖 {price}
+        {tradeButtonText('卖', price)}
       </button>
       <ChartTradeQty ctx={ctx} fallback={tradeQty(0, scope.instrument)} />
       <button
@@ -36,7 +37,7 @@ export function ChartTradeBar({ ctx }: { ctx: PanelContext }) {
         disabled={blocked !== undefined}
         onClick={() => go('buy')}
       >
-        买 {price}
+        {tradeButtonText('买', price)}
       </button>
       {note && (
         <span className="kc-trade-note" role="status">

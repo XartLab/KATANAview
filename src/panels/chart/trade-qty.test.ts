@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { parseQtyInput } from './trade-qty'
+import { parseQtyInput, tradeButtonText } from './trade-qty'
 
 describe('买卖条数量框的输入', () => {
   it('正数照存，输入中间态（"0."、"1."）放行', () => {
@@ -18,5 +18,14 @@ describe('买卖条数量框的输入', () => {
     for (const text of ['abc', '-1', '1e3', '1.2.3', ' 1']) expect(parseQtyInput(text), text).toBeNull()
     expect(parseQtyInput('1000000')).toBe(1_000_000)
     expect(parseQtyInput('1000001')).toBeNull()
+  })
+})
+
+describe('买卖按钮上的字', () => {
+  it('有价写价，没有价只写「卖」「买」，不放「—」占位', () => {
+    expect(tradeButtonText('卖', '107,738.5')).toBe('卖 107,738.5')
+    expect(tradeButtonText('买', '107,738.5')).toBe('买 107,738.5')
+    expect(tradeButtonText('卖', null)).toBe('卖')
+    expect(tradeButtonText('买', null)).toBe('买')
   })
 })

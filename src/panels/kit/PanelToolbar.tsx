@@ -1,20 +1,23 @@
+import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
+import { ChevronsRight } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { orderedTools } from './config'
 import { MenuEntries } from './MenuEntries'
 import { SEP_WIDTH, foldTools, overflowEntries, separatorIds } from './toolbar-fit'
 import type { MenuEntry, PanelContext, ToolSpec } from './types'
 
-// 面板头工具条照 ATAS X 图表头：左组（品种、周期、绘图、指标……）+ 右组（比例、截图、设置……），
-// 各自带一个 ⋮。宽度不够时按常用程度把工具收进各自那一侧的 ⋮（ToolSpec.fold，不写的面板同档，从尾巴往前收）。
-// 工具按用途分组（ToolSpec.cluster），组间一道分隔线。隐藏 / 排序来自面板配置，可在设置的「工具条」页改。
+// 面板头工具条照 ATAS X 图表头：左组（品种、周期、绘图、指标……）+ 右组（比例、截图、设置……）。
+// 宽度不够时按常用程度把工具收进各自那一侧的「»」（ToolSpec.fold，不写的面板同档，从尾巴往前收）；「»」只在真有东西收起时才出现，
+// 跟面板自己的「⋮」菜单（设置、自定义工具条，永远在最右）分开：两个都写成 ⋮ 会让人分不清（#352 评审）。
+// 工具按用途分组（ToolSpec.cluster），组间一道分隔线。隐藏 / 排序来自面板配置，可在设置的「工具条」页改，在工具条上右键也能打开。
 
 const MORE_WIDTH = 24
 const FALLBACK_WIDTH = 28
 
 export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const visible = orderedTools(ctx.spec.tools ?? [], ctx.instance.config.toolbar)
-    .filter((entry) => !entry.hidden)
+    .filter((entry) => !entry.hidden && entry.tool.available?.(ctx) !== false)
     .map((entry) => entry.tool)
   const left = visible.filter((tool) => tool.side === 'left')
   const right = visible.filter((tool) => tool.side === 'right')
@@ -42,8 +45,17 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
         const base = widths.current.get(tool.id) ?? FALLBACK_WIDTH
         return base === 0 ? 0 : base + (starts.has(tool.id) ? SEP_WIDTH : 0)
       }
-      const next = [...foldTools(all, width, element.clientWidth - 2 * MORE_WIDTH)].sort().join(',')
-      setFoldedKey((current) => (current === next ? current : next))
+      // 面板的 ⋮ 永远占一格；某一侧有东西收起时再多占一格「»」，占了以后可能又要多收，所以算到稳定为止（最多三轮：占的格数只增不减）。
+      let chevrons = 0
+      let next = new Set<string>()
+      for (let round = 0; round < 3; round++) {
+        next = foldTools(all, width, element.clientWidth - MORE_WIDTH * (1 + chevrons))
+        const needed = [left, right].filter((side) => side.some((tool) => next.has(tool.id) && tool.menu)).length
+        if (needed === chevrons) break
+        chevrons = needed
+      }
+      const key = [...next].sort().join(',')
+      setFoldedKey((current) => (current === key ? current : key))
     }
     measureRef.current()
   })
@@ -67,11 +79,6 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
       ctx,
       tools.filter((tool) => folded.has(tool.id)),
     )
-    const extra: MenuEntry[] =
-      side === 'left'
-        ? [{ type: 'item', label: '自定义工具条…', onSelect: () => ctx.openSettings('toolbar') }]
-        : [{ type: 'item', label: '设置…', onSelect: () => ctx.openSettings() }]
-    const entries: MenuEntry[] = [...overflow, ...(overflow.length ? [{ type: 'separator' } as const] : []), ...extra]
     return (
       <div className={`kc-toolbar-group is-${side}`}>
         {tools.map((tool) => (
@@ -84,24 +91,75 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
             {tool.render(ctx)}
           </span>
         ))}
-        <MoreMenu label={side === 'left' ? '更多工具' : '更多视图工具'} entries={entries} />
+        {overflow.length > 0 && (
+          <MoreMenu
+            label={side === 'left' ? '更多工具' : '更多视图工具'}
+            entries={overflow}
+            className="kc-tool-overflow"
+          >
+            <ChevronsRight aria-hidden="true" />
+          </MoreMenu>
+        )}
+        {side === 'right' && (
+          <MoreMenu label="面板菜单" entries={panelEntries(ctx)}>
+            ⋮
+          </MoreMenu>
+        )}
       </div>
     )
   }
 
   return (
-    <div ref={ref} className="kc-toolbar" role="toolbar" aria-label="面板工具条">
-      {group(left, 'left')}
-      {group(right, 'right')}
-    </div>
+    <ContextMenu.Root>
+      <ContextMenu.Trigger
+        render={<div ref={ref} />}
+        className="kc-toolbar"
+        role="toolbar"
+        aria-label="面板工具条"
+        // 头部整条有自己的窗口菜单（重命名、克隆……）；在工具条上右键是工具条的菜单，不再往上冒。
+        onContextMenu={(event) => event.stopPropagation()}
+      >
+        {group(left, 'left')}
+        {group(right, 'right')}
+      </ContextMenu.Trigger>
+      <ContextMenu.Portal>
+        <ContextMenu.Positioner className="kc-menu-positioner">
+          <ContextMenu.Popup className="k-pop" aria-label="工具条菜单">
+            <ContextMenu.Item className="k-pop-item" onClick={() => ctx.openSettings('toolbar')}>
+              自定义工具条…
+            </ContextMenu.Item>
+          </ContextMenu.Popup>
+        </ContextMenu.Positioner>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
   )
 }
 
-function MoreMenu({ label, entries }: { label: string; entries: readonly MenuEntry[] }) {
+/** 面板自己的 ⋮ 菜单：设置与自定义工具条（原来跟「收起的工具」混在一个 ⋮ 里）。 */
+const panelEntries = (ctx: PanelContext): MenuEntry[] => [
+  { type: 'item', label: '设置…', onSelect: () => ctx.openSettings() },
+  { type: 'item', label: '自定义工具条…', onSelect: () => ctx.openSettings('toolbar') },
+]
+
+function MoreMenu({
+  label,
+  entries,
+  className,
+  children,
+}: {
+  label: string
+  entries: readonly MenuEntry[]
+  className?: string
+  children: ReactNode
+}) {
   return (
     <Menu.Root modal={false}>
-      <Menu.Trigger className="kc-tool kc-tool-more" aria-label={label} title={label}>
-        ⋮
+      <Menu.Trigger
+        className={`kc-tool kc-tool-more${className ? ` ${className}` : ''}`}
+        aria-label={label}
+        title={label}
+      >
+        {children}
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner className="kc-menu-positioner" side="bottom" align="end" sideOffset={2}>

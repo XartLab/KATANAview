@@ -3517,3 +3517,8 @@
   color: var(--ink-300);
   font-size: 11px;
 }
+
+/* 收起的工具的「»」：只在真有东西收起时才有，跟最右的面板 ⋮ 分开 */
+.kc-tool-overflow {
+  color: var(--ink-200);
+}

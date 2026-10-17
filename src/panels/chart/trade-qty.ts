@@ -10,3 +10,7 @@ export function parseQtyInput(text: string): number | null {
   const value = Number(text)
   return value > MAX ? null : value
 }
+
+/** 买卖按钮上的字：有价写「卖 107,738.5」，没有价只写「卖」，不放「—」占位（#352 评审）。 */
+export const tradeButtonText = (side: '卖' | '买', price: string | null): string =>
+  price === null ? side : `${side} ${price}`

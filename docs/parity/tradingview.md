@@ -191,7 +191,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 128 | 1 year active supply % | 一年内活跃供应占比（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 129 | 24-hour Volume | 24 小时成交量（加密） | 没有 | 工具条上的「24H 成交量」块：有行情时显示数据源给的 24 小时成交额，没有就不出现；画成指标用 K 线滚动 24 小时求和即可，不必等后端 | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 129 | 24-hour Volume | 24 小时成交量（加密） | 没有 | 工具条上的「24H 成交额」块：有行情时显示数据源给的 24 小时成交额（计价币种，如 USDT；TradingView 这个指标是基础币成交量，两者不是一个量），没有就不出现；画成指标用 K 线滚动 24 小时求和即可，不必等后端 | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 130 | Active addresses with contracts | 与合约交互的活跃地址（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 131 | Addresses with balance ≥ X (% of supply) | 余额 ≥ X（占供应%）的地址数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 132 | Addresses with balance ≥ X (USD) | 余额 ≥ X 美元的地址数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |

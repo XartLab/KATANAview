@@ -230,6 +230,8 @@ export type ToolSpec = {
    * 这是按常用程度排的（没有使用统计，凭 TradingView 顶栏的常用顺序定，有统计后再调），不是按位置排的。
    */
   fold?: number
+  /** 这个工具现在要不要出现（例：Footprint 设置只在图型是 Footprint 时）；false 时工具条与 ⋮ 里都没有它。缺省总是出现。 */
+  available?: (ctx: PanelContext) => boolean
   /** 工具条上的样子；返回 null（例：还没有数据的行情块）时这一项不占位，连它前面的分隔线也不画。 */
   render: (ctx: PanelContext) => ReactNode
   /** 放不下时进 ⋮ 菜单的样子。只读的信息块（价格、统计）不给：放不下就隐藏，⋮ 里放的是能点的东西。 */

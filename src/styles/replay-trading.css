@@ -237,7 +237,8 @@
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.04);
   color: var(--ink-100);
-  font: 500 11px/18px var(--font-mono);
+  /* 跟两边的买卖按钮同一个字（#352 评审：数量框里的数字跟周围不一致） */
+  font: 600 11px/18px var(--font-mono);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }

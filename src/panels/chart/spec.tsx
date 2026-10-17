@@ -862,6 +862,8 @@ const tools: ToolSpec[] = [
     id: 'footprintSettings',
     label: 'Footprint 设置',
     side: 'left',
+    // 只有图型是 Footprint 时才有用，别的图型下不占工具条也不进 ⋮（评审：K 线图的 ⋮ 里不该有它）。
+    available: (ctx) => ctx.settings.chartType === 'footprint',
     cluster: 'chart',
     fold: 6,
     render: (ctx) => (
@@ -1045,7 +1047,7 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'templates',
-    label: '模板',
+    label: '图表模板',
     side: 'left',
     cluster: 'view',
     fold: 6,
@@ -1059,11 +1061,11 @@ const tools: ToolSpec[] = [
             </span>
           </>
         }
-        title={`模板：${ctx.instance.config.template ?? '未命名'}`}
+        title={`图表模板：${ctx.instance.config.template ?? '未命名'}`}
         entries={templateEntries(ctx)}
       />
     ),
-    menu: (ctx) => ({ type: 'submenu', label: '模板', entries: templateEntries(ctx) }),
+    menu: (ctx) => ({ type: 'submenu', label: '图表模板', entries: templateEntries(ctx) }),
   },
   {
     id: 'tradingPanel',
