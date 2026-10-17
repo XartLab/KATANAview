@@ -130,6 +130,23 @@ test.describe('仓位簿的平仓', () => {
     expect(await sells(page)).toMatchObject([{ accountId: account, qty: '0.01' }])
   })
 
+  test('position-close-replay-price: 回放账户在仓位簿里的浮盈与平仓确认框写的是同一个数，位数照品种与币种（#336；换价源的反证在单测里）', async ({
+    page,
+  }) => {
+    await open(page)
+    const replay = rows(page).nth(2)
+    const cellTexts = await replay.getByRole('gridcell').allInnerTexts()
+    const rowPnl = cellTexts[5].replace(/\s*估算$/, '')
+    // 位数是看得见的：浮盈按 USDT 的 2 位，数量按步长 0.001 的 3 位
+    expect(rowPnl).toMatch(/^[+−]?[\d,]+\.\d{2}$/)
+    expect(cellTexts[1]).toBe('0.010')
+    await closeBtn(replay).click()
+    const confirm = dialog(page, '平仓')
+    await expect(confirm).toBeVisible()
+    // 确认框里正数带 +，仓位簿的格子不带
+    await expect(confirm).toContainText(`约 ${/^[+−]/.test(rowPnl) ? rowPnl : `+${rowPnl}`} USDT（估算）`)
+  })
+
   test('position-close-row: 回放账户行尾的 ✕：先弹确认，写清平什么、同时撤几张挂单；确认后台账里出现市价卖单，成交后这一行消失', async ({
     page,
   }) => {
@@ -149,7 +166,7 @@ test.describe('仓位簿的平仓', () => {
     const confirm = dialog(page, '平仓')
     await expect(confirm).toBeVisible()
     // 照 TradingView：一行摘要「品种 · 多 数量 @ 均价」，下面灰字账户名（和会一起撤的挂单），再下面估算盈亏
-    await expect(confirm).toContainText(/SIM1USDT\.P · 多 0\.01 @ /)
+    await expect(confirm).toContainText(/SIM1USDT\.P · 多 0\.010 @ /)
     await expect(confirm).toContainText('回放账户 · 同时撤 1 张挂单')
     await expect(confirm).toContainText(/约 [+−]?[\d,.]+ USDT（估算）/)
     // 标题前没有状态灯；取消、平仓并排在右下角，平仓是主按钮

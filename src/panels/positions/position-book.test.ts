@@ -4,17 +4,7 @@ import { createLedger } from '../../ledger/ledger-store'
 import { createMemoryPort } from '../../ledger/port'
 import { BTC_PERP, T0, trade } from '../../ledger/test-data'
 import type { Account, AccountSource, InstrumentSpec, Order } from '../../ledger/types'
-import {
-  DASH,
-  formatAvgPrice,
-  formatMoneyAmount,
-  formatPrice,
-  moneyPlaces,
-  readAccounts,
-  readLiveOrders,
-  readPositions,
-  readSpecs,
-} from '../ledger-tables/ledger-view'
+import { DASH, readAccounts, readLiveOrders, readPositions, readSpecs } from '../ledger-tables/ledger-view'
 import { buildBook, startsExpanded, visibleRows, type BookRow, type BookView } from './position-book'
 import { bookLeaves, inflightByPair, type BookInput } from '../../portfolio/book-leaves'
 import { inflightText, moneyText, nameText, positionColumns, sizeText, weightText } from './positions-columns'
@@ -254,7 +244,7 @@ describe('在途', () => {
     expect([head.qty, head.inflight]).toEqual(['4', '1'])
     expect([first.qty, first.inflight, first.flightOrders]).toEqual(['3', '2', 1])
     expect([second.qty, second.inflight]).toEqual(['1', '-1'])
-    expect([inflightText(first), inflightText(second)]).toEqual(['+2', '-1'])
+    expect([inflightText(first), inflightText(second)]).toEqual(['+2', '−1'])
     expect(sizeText(first)).toBe('3')
   })
 
@@ -285,7 +275,7 @@ describe('可卖量', () => {
   it('没有交收规则时等于持仓，只写一个数', () => {
     const [row] = flat(base({ positions: [position('a1', STOCK, '4800', '231.4')] }), 'symbol').slice(1)
     expect(row.avail).toBe('4800')
-    expect(sizeText(row)).toBe('4800')
+    expect(sizeText(row)).toBe('4,800')
   })
 
   it('品种有规则时按规则给：两个数并列，聚合行相加', () => {
@@ -294,7 +284,7 @@ describe('可卖量', () => {
       sellable: ({ accountId, qty }) => (accountId === 'a2' ? '1000' : qty),
     })
     const [head, first, second] = flat(input, 'symbol')
-    expect([sizeText(head), sizeText(first), sizeText(second)]).toEqual(['4800 / 4000', '3000', '1800 / 1000'])
+    expect([sizeText(head), sizeText(first), sizeText(second)]).toEqual(['4,800 / 4,000', '3,000', '1,800 / 1,000'])
   })
 })
 
@@ -570,7 +560,7 @@ describe('读真台账', () => {
   })
 })
 
-describe('位数：价格照品种精度，金额照计价币种，均价多留两位', () => {
+describe('位数：价格、均价、数量带千分位，价格照品种精度，数量照步长，金额照计价币种，均价多留两位', () => {
   const rowText = (id: string, row: BookRow) => positionColumns.find((item) => item.id === id)!.text(row)
   const long = (extra: Partial<BookInput> = {}) =>
     flat(
@@ -590,28 +580,76 @@ describe('位数：价格照品种精度，金额照计价币种，均价多留�
 
   it('现价按精度写满位，均价多两位、去掉多余的 0；浮盈、市值按计价币种 2 位', () => {
     const row = long({ pricePlaces: () => 1 })
-    expect(rowText('last', row)).toBe('105558.5')
-    expect(rowText('avgPrice', row)).toBe('105091.984')
+    expect(rowText('last', row)).toBe('105,558.5')
+    expect(rowText('avgPrice', row)).toBe('105,091.984')
     expect(rowText('openPnl', row)).toBe('466.52')
     expect(rowText('mv', row)).toBe('105,558.50 名义')
   })
 
-  it('均价没有多出来的位数就不补 0；价格补到精度', () => {
-    expect(formatAvgPrice('100.5', 2)).toBe('100.50')
-    expect(formatAvgPrice('100.123456', 2)).toBe('100.1235')
-    expect(formatPrice('100.1', 3)).toBe('100.100')
-    expect(formatPrice('100.12345678', null)).toBe('100.12345678')
+  it('数量按品种的数量步长写（0.001 写 3 位），在途带符号；步长不知道时最多 8 位', () => {
+    const stepped = (qtyStep: string) =>
+      flat(
+        base({
+          positions: [position('a1', BTC, '1234.5', '100'), position('a2', ETH, '0.03715228', '100')],
+          liveOrders: [order('a1', BTC, 'buy', '0.5')],
+          specs: new Map([
+            [BTC, { ...spec(BTC, 'linear', 'USDT'), qtyStep }],
+            [ETH, { ...spec(ETH, 'linear', 'USDT'), qtyStep }],
+          ]),
+          prices: new Map([
+            [BTC, '100'],
+            [ETH, '100'],
+          ]),
+        }),
+        'symbol',
+      )
+    const [btc, eth] = stepped('0.001').filter((row) => row.kind === 'group')
+    expect([sizeText(btc), sizeText(eth), inflightText(btc)]).toEqual(['1,234.500', '0.037', '+0.500'])
+    const [unknownBtc, unknownEth] = stepped('0').filter((row) => row.kind === 'group')
+    expect([sizeText(unknownBtc), sizeText(unknownEth), inflightText(unknownBtc)]).toEqual([
+      '1,234.5',
+      '0.03715228',
+      '+0.5',
+    ])
+  })
+})
+
+describe('回放账户只用回放时刻的价估值（#336）', () => {
+  // 回放账户与手工账户持有同一个品种；实时行情 150，回放走到了 110。表里的现价、浮盈、市值必须是回放那一刻的，
+  // 不然跟平仓确认框（按回放价算）对不上：#351 截图里表是 0.60、框里是 +1.50。
+  const accounts = [account('a1', '手工'), account('a3', '回放', 'replay')]
+  const input = (own: BookInput['ownQuote']) =>
+    base({
+      accounts,
+      positions: [position('a1', BTC, '1', '100'), position('a3', BTC, '1', '100')],
+      prices: new Map([[BTC, '150']]),
+      ownQuote: own,
+    })
+  const leafOf = (own: BookInput['ownQuote'], id: string) =>
+    bookLeaves(input(own)).find((leaf) => leaf.account.id === id)!
+
+  it('回放账户取回放到的价，手工账户仍用实时价', () => {
+    const own: BookInput['ownQuote'] = (accountId) => (accountId === 'a3' ? '110' : undefined)
+    expect(leafOf(own, 'a3')).toMatchObject({ last: '110', openPnl: '10', mv: '110' })
+    expect(leafOf(own, 'a1')).toMatchObject({ last: '150', openPnl: '50', mv: '150' })
   })
 
-  it('币种：法币取 ISO 4217 的小数位（Intl），稳定币 2 位，别的币最多 8 位；手续费不取整', () => {
-    expect(formatMoneyAmount('1234.567', 'USDT')).toBe('1,234.57')
-    expect(formatMoneyAmount('1234.567', 'JPY')).toBe('1,235')
-    expect(formatMoneyAmount('1234.5678', 'BHD')).toBe('1,234.568')
-    expect(formatMoneyAmount('1234.567', 'usdc')).toBe('1,234.57')
-    expect(moneyPlaces('EUR')).toBe(2)
-    expect(moneyPlaces('BTC')).toBeNull()
-    expect(formatMoneyAmount('0.123456789', 'BTC')).toBe('0.12345679')
-    expect(moneyText([{ currency: 'USDT', amount: '0.0012' }], false)).toBe('0.00')
-    expect(moneyText([{ currency: 'USDT', amount: '0.0012' }], false, true)).toBe('0.0012')
+  it('回放还没有逐笔（或已结束）：没有价、没有浮盈，不拿实时价顶', () => {
+    const own: BookInput['ownQuote'] = (accountId) => (accountId === 'a3' ? null : undefined)
+    expect(leafOf(own, 'a3')).toMatchObject({ last: null, openPnl: null, mv: null })
+    const tree = buildBook(input(own), 'symbolAccount')
+    expect(tree.totals.missing).toBe(1)
+  })
+
+  it('品种分组行的现价是回放账户与手工账户各自的价算出来的盈亏之和，不是一个价乘出来的', () => {
+    const own: BookInput['ownQuote'] = (accountId) => (accountId === 'a3' ? '110' : undefined)
+    const row = group(input(own), 'symbol', 'BTCUSDT.P')
+    expect(row.openPnl).toEqual([{ currency: 'USDT', amount: '60' }])
+    expect(row.mv).toEqual([{ currency: 'USDT', amount: '260' }])
+    // 两个账户的现价不同：分组行不写一个现价（悬停里说明），子行各写各的
+    expect(row).toMatchObject({ last: null, mixedLast: true })
+    const [head, ...children] = flat(input(own), 'symbol')
+    const lastText = (item: BookRow) => positionColumns.find((column) => column.id === 'last')!.text(item)
+    expect([head, ...children].map(lastText)).toEqual(['', '150.00', '110.00'])
   })
 })

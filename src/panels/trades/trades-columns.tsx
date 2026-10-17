@@ -1,3 +1,4 @@
+import { formatPrice, formatQty } from '../../ledger/format'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import {
@@ -5,7 +6,6 @@ import {
   SIDE_NAMES,
   feeText,
   formatDateTime,
-  formatNumber,
   instrumentCode,
   type TradeTableRow,
 } from '../ledger-tables/ledger-view'
@@ -33,8 +33,8 @@ export const tradeColumns: DataColumn<TradeTableRow>[] = [
   { id: 'account', text: (row) => row.account },
   { id: 'instrument', text: (row) => instrumentCode(row.instrument), title: (row) => row.instrument },
   { id: 'side', text: (row) => SIDE_NAMES[row.side], tone: (row) => (row.side === 'buy' ? 'up' : 'down') },
-  { id: 'qty', kind: 'number', text: (row) => formatNumber(row.qty), sort: (row) => row.qty },
-  { id: 'price', kind: 'number', text: (row) => formatNumber(row.price), sort: (row) => row.price },
+  { id: 'qty', kind: 'number', text: (row) => formatQty(row.qty, row.places.qty), sort: (row) => row.qty },
+  { id: 'price', kind: 'number', text: (row) => formatPrice(row.price, row.places.price), sort: (row) => row.price },
   { id: 'time', kind: 'time', text: (row) => formatDateTime(row.time), sort: (row) => row.time },
   { id: 'fees', text: (row) => feeText(row.fees) },
   { id: 'note', text: (row) => row.note || DASH, title: (row) => row.note || undefined },

@@ -4,6 +4,7 @@ import { DataTable } from '../kit/DataTable'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { orderRows } from '../ledger-tables/ledger-view'
+import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import { ORDERS_SORT, ordersColumns, ordersColumnSpecs } from './journal-columns'
 
 // 委托页（照 ATAS X Trading Journal 的 Orders 页，#232 实测）：台账里的原始委托记录，用来核对。列和「订单」表同一套
@@ -18,7 +19,8 @@ export function OrdersPage({
   orders: readonly Order[]
   accounts: readonly Account[]
 }) {
-  const rows = useMemo(() => orderRows(orders, accounts), [orders, accounts])
+  const places = useInstrumentPlaces()
+  const rows = useMemo(() => orderRows(orders, accounts, places), [orders, accounts, places])
   if (rows.length === 0)
     return (
       <PanelState tag="空" title="没有委托记录">

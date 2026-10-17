@@ -17,6 +17,10 @@ type TradeRow = { side: 'buy' | 'sell'; qty: string; price: string; time: number
 /** 页面上的金额文字 → 数字（千分位、减号、正号、币种去掉）。 */
 const numberOf = (text: string): number => Number(text.replace(/[+,\sA-Za-z]/g, '').replace('−', '-'))
 
+/** 金额按计价币种（USDT 2 位）写出来，和手算差不超过半分（#336）。 */
+const expectCents = (actual: number, expected: number) =>
+  expect(Math.abs(actual - expected)).toBeLessThanOrEqual(0.005 + 1e-9)
+
 /** 挑一个起点价之下的限价：from 之后五分钟里最低价 + 一个最小价位（0.1），后面的逐笔会穿过它。 */
 async function limitPrice(page: Page, from = START) {
   const prints = await page.evaluate(
@@ -153,16 +157,18 @@ test.describe('回放交易面板与下单面板', () => {
 
     // 概览的数字对上手算
     await expect(pane.locator('[data-card="net"]')).toContainText('笔')
-    expect(numberOf(await pane.locator('[data-card="net"] strong').innerText())).toBeCloseTo(net, 6)
-    expect(numberOf(await pane.locator('[data-card="equity"] strong').innerText())).toBeCloseTo(CASH + net, 4)
-    expect(numberOf(await pane.locator('[data-card="cash"] strong').innerText())).toBe(CASH)
+    expectCents(numberOf(await pane.locator('[data-card="net"] strong').innerText()), net)
+    expectCents(numberOf(await pane.locator('[data-card="equity"] strong').innerText()), CASH + net)
+    // 位数是看得见的：金额照计价币种（USDT）2 位、带千分位（#336）
+    expect(await pane.locator('[data-card="cash"] strong').innerText()).toBe('10,000.00 USDT')
+    expect(await pane.locator('[data-card="net"] strong').innerText()).toMatch(/^[+−]?[\d,]+\.\d{2} USDT$/)
     await expect(pane.locator('[data-card="win-rate"] strong')).toHaveText(net > 0 ? '100.0%' : '0.0%')
 
     // 绩效页：净盈亏三列（全部 / 多头 / 空头），这一笔是多头
     await pane.getByRole('button', { name: '绩效', exact: true }).click()
     const netRow = pane.locator('tr[data-metric="net"] td')
-    expect(numberOf(await netRow.nth(0).innerText())).toBeCloseTo(net, 6)
-    expect(numberOf(await netRow.nth(1).innerText())).toBeCloseTo(net, 6)
+    expectCents(numberOf(await netRow.nth(0).innerText()), net)
+    expectCents(numberOf(await netRow.nth(1).innerText()), net)
     expect(numberOf(await netRow.nth(2).innerText())).toBe(0)
     const performance = page.waitForEvent('download')
     await pane.getByRole('button', { name: '导出绩效' }).click()
@@ -182,8 +188,8 @@ test.describe('回放交易面板与下单面板', () => {
     await expect(dialog).toBeVisible()
     await expect(dialog).toContainText('这次回放交易已经结束')
     await expect(dialog).toContainText('笔平仓')
-    expect(numberOf(await dialog.locator('[data-card="net"] strong').innerText())).toBeCloseTo(net, 6)
-    expect(numberOf(await dialog.locator('[data-card="equity"] strong').innerText())).toBeCloseTo(CASH + net, 4)
+    expectCents(numberOf(await dialog.locator('[data-card="net"] strong').innerText()), net)
+    expectCents(numberOf(await dialog.locator('[data-card="equity"] strong').innerText()), CASH + net)
     expect((await accountsOf(page))[0].replay.endedAt).not.toBeNull()
 
     // 在交易日志里打开：把账户号交给外壳（应用里是控制器的 openInJournal），弹窗关掉，记录还在

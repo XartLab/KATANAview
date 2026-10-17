@@ -7,6 +7,7 @@ import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import { tradeInfo, tradeRows, type TradeTableRow } from '../ledger-tables/ledger-view'
+import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import { EXECUTIONS_SORT, executionsColumns, executionsColumnSpecs } from './journal-columns'
 
 // 成交页（照 ATAS X Trading Journal 的 Executions 页，#232 实测）：台账里已生效的原始成交，用来核对；列和「交易」表同一套
@@ -24,7 +25,8 @@ export function ExecutionsPage({
   accounts: readonly Account[]
   act: (action: LedgerAction) => LedgerResult
 }) {
-  const rows = useMemo(() => tradeRows(trades, accounts), [trades, accounts])
+  const places = useInstrumentPlaces()
+  const rows = useMemo(() => tradeRows(trades, accounts, places), [trades, accounts, places])
   const rowMenu = (picked: TradeTableRow[]): MenuEntry[] => [
     {
       type: 'item',

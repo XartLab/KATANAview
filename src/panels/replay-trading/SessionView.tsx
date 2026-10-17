@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { Download } from 'lucide-react'
+import { formatAvgPrice, formatMoneyAmount, formatPrice, formatQty, formatSignedMoney } from '../../ledger/format'
 import { localClock } from '../../ledger/journal-clock'
 import { buildReplayReport } from '../../ledger/replay-report'
 import { dec } from '../../ledger/num'
@@ -8,12 +9,13 @@ import type { Account } from '../../ledger/types'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { ConfirmButton } from '../journal/ConfirmButton'
-import { annualDaysOf, formatAmount, formatDateTime, formatPnl, pnlClass } from '../journal/journal-view'
+import { annualDaysOf, formatDateTime, pnlClass } from '../journal/journal-view'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { floatingOf, type TradingState } from '../kit/use-trading'
 import { instrumentCode } from '../ledger-tables/ledger-view'
+import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import { MetricTable } from './MetricTable'
 import { useReplayZone } from './replay-zone'
 import { OverviewPage } from './OverviewPage'
@@ -29,6 +31,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
   const version = useSelector(host.ledger.store, (state) => state.version)
   const annualDays = annualDaysOf(ctx.settings)
   const zone = useReplayZone(account.replay?.instrument ?? null)
+  const places = useInstrumentPlaces()(account.replay?.instrument ?? '')
   const report = useMemo(
     () => buildReplayReport(account, host.ledger.journalRows(), { clock: localClock, annualDays }),
     // 台账变了（version）才重新读
@@ -66,19 +69,23 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
       <div className="kc-rt-head">
         <strong title={account.name}>{account.name}</strong>
         <span className="kc-rt-fact">
-          {instrumentCode(meta.instrument)} 最新价 <b>{trading.last === null ? '—' : formatAmount(trading.last)}</b>
+          {instrumentCode(meta.instrument)} 最新价{' '}
+          <b>{trading.last === null ? '—' : formatPrice(trading.last, places.price)}</b>
         </span>
         <span className="kc-rt-fact">
           持仓{' '}
           <b>
             {position
-              ? `${long ? '多' : '空'} ${formatAmount(dec(position.qty).abs())} @ ${formatAmount(position.avgPrice)}`
+              ? `${long ? '多' : '空'} ${formatQty(dec(position.qty).abs().toFixed(), places.qty)} @ ${position.avgPrice === null ? '—' : formatAvgPrice(position.avgPrice, places.price)}`
               : '无'}
           </b>
           {position && (
             <>
               {' '}
-              浮动 <b className={pnlClass(floating)}>{floating === null ? '—' : formatPnl(floating)}</b>
+              浮动{' '}
+              <b className={pnlClass(floating)}>
+                {floating === null ? '—' : formatSignedMoney(floating, account.currency)}
+              </b>
             </>
           )}
         </span>
@@ -118,7 +125,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
       )}
       <p className="kc-rt-note">
         起点 {formatDateTime(meta.start, zone)} · 初始资金{' '}
-        {meta.cash === null ? '未设' : `${formatAmount(meta.cash)} ${account.currency}`}
+        {meta.cash === null ? '未设' : `${formatMoneyAmount(meta.cash, account.currency)} ${account.currency}`}
         {trading.locked && <span className="is-down"> · 交易已锁定，不能下单</span>}
       </p>
       <nav className="kc-jr-tabs" aria-label="页">

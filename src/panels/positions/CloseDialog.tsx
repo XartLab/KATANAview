@@ -1,5 +1,6 @@
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
+import { formatAvgPrice, formatMoneyAmount, formatQty } from '../../ledger/format'
 import { dec } from '../../ledger/num'
 import type { Order } from '../../ledger/types'
 import { Button } from '../../ui/Button'
@@ -9,17 +10,8 @@ import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import type { PanelDialogProps } from '../kit/types'
 import { FormMessage } from '../ledger-tables/FormMessage'
-import {
-  formatAvgPrice,
-  formatMoneyAmount,
-  formatNumber,
-  instrumentCode,
-  readAccounts,
-  readLiveOrders,
-  readSpecs,
-} from '../ledger-tables/ledger-view'
-import { useLedgerRead } from '../ledger-tables/use-ledger'
-import { tickPlaces } from '../../portfolio/book-leaves'
+import { instrumentCode, readAccounts, readLiveOrders } from '../ledger-tables/ledger-view'
+import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import {
   asCloseRequest,
   partialError,
@@ -61,7 +53,7 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
   const host = usePanelHost()
   const accounts = useLedgerRead(readAccounts)
   const orders = useLedgerRead(readLiveOrders)
-  const specs = useLedgerRead(readSpecs)
+  const places = useInstrumentPlaces()
   const locked = useSelector(host.execution.store, (state) => state.locked)
   useSelector(host.execution.store, (state) => state.version)
   const live = { accountId: host.execution.replayAccount()?.id ?? null }
@@ -103,15 +95,16 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
   /** 一条仓位的三行摘要。 */
   const summary = (plan: PlannedLeg) => {
     const position = host.execution.positions(plan.leg.accountId).find((row) => row.instrument === plan.leg.instrument)
-    const places = tickPlaces(specs.get(plan.leg.instrument))
+    const { price: pricePlaces, qty: qtyPlaces } = places(plan.leg.instrument)
     const cancels = liveCount(orders, plan)
     const pnl = position?.unrealized ?? null
     const pnlNumber = pnl ? dec(pnl.amount) : null
     return (
       <li key={`${plan.leg.accountId}\u0000${plan.leg.instrument}\u0000${plan.leg.leg}`} className="kc-pb-plan-item">
         <span className="kc-pb-plan-main">
-          {instrumentCode(plan.leg.instrument)} · {direction(plan)} {formatNumber(dec(plan.leg.qty).abs().toFixed())}
-          {position?.avgPrice ? ` @ ${formatAvgPrice(position.avgPrice, places)}` : ''}
+          {instrumentCode(plan.leg.instrument)} · {direction(plan)}{' '}
+          {formatQty(dec(plan.leg.qty).abs().toFixed(), qtyPlaces)}
+          {position?.avgPrice ? ` @ ${formatAvgPrice(position.avgPrice, pricePlaces)}` : ''}
         </span>
         <span className="kc-pb-plan-sub">
           {plan.accountName}
@@ -152,7 +145,8 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
         )}
         {reverse && single && (
           <p className="kc-pb-plan-sub">
-            平掉现有仓位，再反向开同样多（市价{side(single)} {formatNumber(single.qty)}），先撤掉这个品种的挂单。
+            平掉现有仓位，再反向开同样多（市价{side(single)} {formatQty(single.qty, places(single.leg.instrument).qty)}
+            ），先撤掉这个品种的挂单。
           </p>
         )}
         {single && !reverse && (
@@ -166,7 +160,7 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
                 inputMode="decimal"
                 aria-label="平仓数量"
                 aria-invalid={problem !== null}
-                placeholder={`数量，小于 ${formatNumber(dec(single.leg.qty).abs().toFixed())}`}
+                placeholder={`数量，小于 ${formatQty(dec(single.leg.qty).abs().toFixed(), places(single.leg.instrument).qty)}`}
                 value={qty}
                 onChange={(event) => setQty(event.target.value)}
               />

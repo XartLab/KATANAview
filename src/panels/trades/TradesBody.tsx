@@ -15,7 +15,7 @@ import {
   tradeRows,
   type TradeTableRow,
 } from '../ledger-tables/ledger-view'
-import { useLedgerRead } from '../ledger-tables/use-ledger'
+import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { tradeColumns } from './trades-columns'
 
 // 交易表（目录「表格」组的「交易」，#237）：台账里已生效的成交，默认按时间倒序。点一行：同联动组的图表换到那个品种。
@@ -29,7 +29,8 @@ const readBundle = (ledger: Parameters<typeof readAccounts>[0]) => ({
 
 export function TradesBody({ ctx }: { ctx: PanelContext }) {
   const { accounts, trades, pending } = useLedgerRead(readBundle)
-  const rows = useMemo(() => tradeRows(trades, accounts), [trades, accounts])
+  const places = useInstrumentPlaces()
+  const rows = useMemo(() => tradeRows(trades, accounts, places), [trades, accounts, places])
   const pendingTrades = pending.reduce((sum, entry) => sum + entry.trades.length, 0)
   const open = (row: TradeTableRow) => {
     if (row.instrument !== ctx.instance.symbol) ctx.dispatch({ type: 'symbol', symbol: row.instrument })

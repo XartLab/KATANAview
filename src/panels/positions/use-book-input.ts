@@ -4,7 +4,7 @@ import { useDirectory } from '../../connections/data-sources'
 import type { Ledger } from '../../ledger/ledger-store'
 import { usePanelHost } from '../kit/host'
 import { readAccounts, readLiveOrders, readPositions, readSpecs } from '../ledger-tables/ledger-view'
-import { useLedgerRead, usePrices } from '../ledger-tables/use-ledger'
+import { useInstrumentPlaces, useLedgerRead, useOwnQuote, usePrices } from '../ledger-tables/use-ledger'
 import type { BookInput } from '../../portfolio/book-leaves'
 
 // 仓位簿的输入（台账里的持仓、在途委托、账户、品种规格，加行情与品种目录）。仓位簿与再平衡台（#337）都从这里取，
@@ -34,16 +34,21 @@ export function usePositionBookInput(extra: readonly string[] = []): BookInput {
     [bundle.positions, bundle.liveOrders, extraKey],
   )
   const prices = usePrices(instruments)
+  const ownQuote = useOwnQuote()
+  const places = useInstrumentPlaces()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
   const directory = useDirectory(connections)
   return useMemo(
     () => ({
       ...bundle,
       prices,
+      // 回放账户只用回放那一刻的价，跟平仓确认框、回放交易面板同一个价（#336）
+      ownQuote,
       // 资产类别从品种目录取；目录没连上、查不到的归「其他」
       classOf: (instrument) => directory?.byRef.get(instrument)?.category ?? null,
-      pricePlaces: (instrument) => directory?.byRef.get(instrument)?.precision ?? null,
+      // 价格位数：品种目录的精度优先，没有取台账里最小价位
+      pricePlaces: (instrument) => places(instrument).price,
     }),
-    [bundle, prices, directory],
+    [bundle, prices, ownQuote, directory, places],
   )
 }

@@ -1,16 +1,9 @@
+import { formatAmount, formatAvgPrice, formatMoneyAmount, formatPrice, formatQty, signedQty } from '../../ledger/format'
 import type { Money } from '../../ledger/types'
 import { ONE_TAP_FIELD } from '../kit/one-tap'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
-import {
-  DASH,
-  formatAmount,
-  formatAvgPrice,
-  formatMoneyAmount,
-  formatNumber,
-  formatPrice,
-  sign,
-} from '../ledger-tables/ledger-view'
+import { DASH, sign } from '../ledger-tables/ledger-view'
 import { CloseButton } from './CloseButton'
 import { BOOK_VIEWS, DEFAULT_VIEW, SIM_TAG_HINT, sortValue, type BookRow } from './position-book'
 
@@ -43,8 +36,6 @@ const ESTIMATE = '用实时价算出来的，不是对账后的数；对账（�
 
 // ---- 文字：屏幕上的字，复制与导出的也是它 ----
 
-const signed = (value: string): string => (value.startsWith('-') ? '' : '+') + formatNumber(value)
-
 /** 一串金额：只有一个币种时不带币种（页脚写明），表里不止一个币种时每个数都带。 */
 export function moneyText(list: readonly Money[] | null, showCurrency: boolean, exact = false): string {
   if (list === null) return DASH
@@ -58,13 +49,13 @@ export function moneyText(list: readonly Money[] | null, showCurrency: boolean, 
 /** 持仓 / 可卖：两数相等只写一个；非品种的分组行写持仓数。 */
 export function sizeText(row: BookRow): string {
   if (row.qty === null) return `${row.holdings} 持仓`
-  if (row.avail === null || row.avail === row.qty) return formatNumber(row.qty)
-  return `${formatNumber(row.qty)} / ${formatNumber(row.avail)}`
+  if (row.avail === null || row.avail === row.qty) return formatQty(row.qty, row.qtyPlaces)
+  return `${formatQty(row.qty, row.qtyPlaces)} / ${formatQty(row.avail, row.qtyPlaces)}`
 }
 
 /** 在途：净数量（买正卖负）；没有写空，不写 0。 */
 export const inflightText = (row: BookRow): string =>
-  row.inflight === null || row.inflight === '0' ? '' : signed(row.inflight)
+  row.inflight === null || row.inflight === '0' ? '' : signedQty(row.inflight, row.qtyPlaces)
 
 export const weightText = (row: BookRow): string => (row.weight === null ? DASH : `${(row.weight * 100).toFixed(1)}%`)
 
@@ -78,13 +69,13 @@ const pnlTone = (list: readonly Money[] | null) => (list?.[0] ? sign(list[0].amo
 
 const estimate = (row: BookRow) =>
   row.estimated ? (
-    <span className="kc-pb-tag is-est" title={ESTIMATE}>
+    <span className="kc-pb-tag" title={ESTIMATE}>
       估算
     </span>
   ) : null
 const missing = (row: BookRow) =>
   row.missing > 0 ? (
-    <span className="kc-pb-tag is-est" title={`${row.missing} 个仓位没有行情，没算进这一格`}>
+    <span className="kc-pb-tag is-warn" title={`${row.missing} 个仓位没有行情，没算进这一格`}>
       缺 {row.missing}
     </span>
   ) : null
@@ -141,9 +132,15 @@ export const positionColumns: DataColumn<BookRow>[] = [
   {
     id: 'last',
     kind: 'number',
-    text: (row) => (row.qty === null ? '' : row.last === null ? DASH : formatPrice(row.last, row.pricePlaces)),
+    text: (row) =>
+      row.qty === null || row.mixedLast ? '' : row.last === null ? DASH : formatPrice(row.last, row.pricePlaces),
     sort: (row) => sortValue(row, 'last'),
-    title: (row) => (row.qty !== null && row.last === null ? '没有行情：连上数据源，行情到了才有' : undefined),
+    title: (row) =>
+      row.mixedLast
+        ? '这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的'
+        : row.qty !== null && row.last === null
+          ? '没有行情：连上数据源，行情到了才有'
+          : undefined,
   },
   {
     id: 'openPnl',
