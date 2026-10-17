@@ -4,7 +4,7 @@ import { SIM1, openPanel } from './support'
 
 // 时间轴右键菜单（#294）：照 TradingView，时间轴上右键有自己的菜单——重置时间坐标、时区 ▸、交易日间隔（勾选）、更多设置…
 // （出处：#294 那条实测评论，2026-10-15）。断言用户看到的：真实右键点开的菜单里每一行的字与勾、点了以后图上的竖线真的出现 / 消失、
-// 时区真的换了、设置窗真的打开并落在「时间轴」页、图里与价格轴上右键仍是原来的菜单。
+// 时区真的换了、设置栏真的打开并落在「时间轴」页、图里与价格轴上右键仍是原来的菜单。
 // 一天按 UTC 0 点切（页面时区也是 UTC）；模拟行情，时间固定在 2026-10-08 03:00 UTC。
 
 /** 时段分隔线的颜色压在背景上的样子：主题蓝 #4fa3ff 压 50% 在 #141311 上（同 chart-settings-parity.spec.ts）。 */
@@ -18,7 +18,7 @@ async function openChart(page: Page, settings: Record<string, unknown> = {}) {
     layers: [{ id: 'rsi', ref: 'rsi', hidden: false }],
     width: 900,
     height: 500,
-    settingsDialog: true,
+    settingsDock: true,
   })
   await page.setViewportSize({ width: 1300, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 30, undefined, {
@@ -144,13 +144,14 @@ test('chart-time-axis-menu: 重置时间坐标——只复位间距与右侧留�
   expect((await state()).auto).toBe(false)
 })
 
-test('chart-time-axis-menu: 更多设置…——打开设置窗并落在「时间轴」页', async ({ page }) => {
+test('chart-time-axis-menu: 更多设置…——打开设置栏并落在「时间轴」页', async ({ page }) => {
   await openChart(page)
   await openTimeMenu(page)
   await entry(page, '更多设置…').click()
-  await expect(page.locator('.kc-settings')).toBeVisible()
-  await expect(page.locator('.kc-settings [data-section="timeAxis"]')).toBeInViewport()
-  await expect(page.locator('.kc-settings [data-section="pane"]')).not.toBeInViewport()
+  await expect(page.locator('.kc-dock')).toBeVisible()
+  await expect(page.getByRole('tab', { name: '时间轴', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('.kc-dock [data-section="timeAxis"]')).toBeVisible()
+  await expect(page.locator('.kc-dock [data-section="pane"]')).toHaveCount(0)
 })
 
 test('chart-time-axis-menu: 图里右键仍是图表菜单，价格轴上右键仍是价格轴菜单', async ({ page }) => {

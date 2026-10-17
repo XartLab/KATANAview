@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
 
-// 设置对话框的无障碍（#220）：勾选框都有读屏器读得出的名字（axe 的 aria-toggle-field-name），文字与底色的对比度够 4.5:1（axe 的 color-contrast）。
+// 设置栏的无障碍（#220，#352 起设置窗改成停靠的设置栏）：勾选框都有读屏器读得出的名字（axe 的 aria-toggle-field-name），文字与底色的对比度够 4.5:1（axe 的 color-contrast）。
 // axe 不是项目的依赖，这里直接量这两样：名字取浏览器算出来的无障碍名（toHaveAccessibleName），对比度按 WCAG 公式用算出来的文字色与
-// 叠好的底色算。每个面板种类的每一页都量一遍（左栏切页）。模拟行情下固定在 2026-10-08 03:00 UTC，不拍截图。
+// 叠好的底色算。每个面板种类的每一页、图表上每个图层的页都量一遍（页签与标题下拉切页）。模拟行情下固定在 2026-10-08 03:00 UTC，不拍截图。
 
 const LAYERS = [
   { id: 'rsi', ref: 'rsi', hidden: false },
@@ -11,32 +11,46 @@ const LAYERS = [
 ]
 
 async function openSettings(page: Page, kind: string, layers?: typeof LAYERS) {
-  await openPanel(page, { kind, symbol: SIM1, width: 1400, height: 700, toolbar: true, settingsDialog: true, layers })
+  await openPanel(page, { kind, symbol: SIM1, width: 1400, height: 700, toolbar: true, settingsDock: true, layers })
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  await expect(page.locator('.kc-settings')).toBeVisible()
+  await expect(page.locator('.kc-dock')).toBeVisible()
 }
 
-/** 左栏的每一页都点一遍，对每一页跑 check。 */
+/** 页签（面板本体的每一页）与标题下拉里的每个对象（图层）都点一遍，对每一页跑 check。 */
 async function eachPage(page: Page, check: (name: string) => Promise<void>) {
-  const nav = page.locator('.kc-settings-nav button')
-  const count = await nav.count()
+  const tabs = page.locator('.kc-dock-tab')
+  const count = await tabs.count()
   expect(count).toBeGreaterThan(0)
   for (let i = 0; i < count; i++) {
-    await nav.nth(i).click()
-    await check(await nav.nth(i).innerText())
+    await tabs.nth(i).click()
+    await check(await tabs.nth(i).innerText())
+  }
+  const menu = page.locator('.kc-dock-title.is-menu')
+  if (!(await menu.count())) return
+  await menu.click()
+  const objects = page.getByRole('menu', { name: '设置对象' }).locator('[role^="menuitem"]')
+  const total = await objects.count()
+  await page.keyboard.press('Escape')
+  for (let i = 1; i < total; i++) {
+    await menu.click()
+    const item = page.getByRole('menu', { name: '设置对象' }).locator('[role^="menuitem"]').nth(i)
+    const name = await item.innerText()
+    await item.click()
+    await expect(page.locator('.kc-dock-object')).toContainText(name.trim())
+    await check(`图层 ${name.trim()}`)
   }
 }
 
 /** 勾选框、开关（role=checkbox / switch）都有无障碍名。 */
 async function expectNamed(page: Page, where: string) {
-  const boxes = await page.locator('.kc-settings [role="checkbox"], .kc-settings [role="switch"]').all()
+  const boxes = await page.locator('.kc-dock [role="checkbox"], .kc-dock [role="switch"]').all()
   for (const [index, box] of boxes.entries())
     await expect(box, `${where}：第 ${index + 1} 个勾选框没有名字`).toHaveAccessibleName(/\S/)
 }
 
 /**
- * 设置窗里每一段文字的对比度：文字色对着往上叠好的底色（半透明的底一层层叠到不透明的）。
+ * 设置栏里每一段文字的对比度：文字色对着往上叠好的底色（半透明的底一层层叠到不透明的）。
  * 返回不到 4.5:1 的文字（最多 5 条）。10px 以上的正文要 4.5:1（WCAG AA，axe 的 color-contrast 同此）。
  */
 const lowContrast = (page: Page) =>
@@ -68,7 +82,7 @@ const lowContrast = (page: Page) =>
       return layers.reduceRight((below, top) => over(top, below), [0, 0, 0, 1] as Rgba)
     }
     const failures: string[] = []
-    const walker = document.createTreeWalker(document.querySelector('.kc-settings')!, NodeFilter.SHOW_TEXT)
+    const walker = document.createTreeWalker(document.querySelector('.kc-dock')!, NodeFilter.SHOW_TEXT)
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const element = node.parentElement
       if (!element || !node.textContent?.trim() || element.closest('[aria-hidden="true"], .kc-visually-hidden'))
@@ -94,7 +108,7 @@ for (const [kind, layers] of [
   ['smartTape', undefined],
   ['bookDelta', undefined],
 ] as const) {
-  test(`设置对话框（${kind}）：勾选框都有名字，文字对比度够 4.5:1`, async ({ page }) => {
+  test(`设置栏（${kind}）：勾选框都有名字，文字对比度够 4.5:1`, async ({ page }) => {
     await openSettings(page, kind, layers as typeof LAYERS | undefined)
     await eachPage(page, async (name) => {
       await expectNamed(page, `${kind} · ${name}`)

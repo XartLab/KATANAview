@@ -163,7 +163,7 @@ test('chart-favorite-chart-types', async ({ page }) => {
   // 照 TradingView 分组：组间有分隔线（七组六条），有快捷键的行标出键，每一行（17 个图型）左边一个图标。
   await expect(menu.getByRole('separator')).toHaveCount(6)
   await expect(menu.locator('.k-pop-label svg')).toHaveCount(17)
-  await expect(menu.getByRole('menuitem', { name: /Footprint.*Shift\+K/ })).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: /成交量轨迹.*Shift\+K/ })).toBeVisible()
   await menu.getByRole('menuitemcheckbox', { name: '收藏：线', exact: true }).click()
   // 点星只收藏：菜单没关（工具条上的按钮换成了「线」，菜单的名字跟着换），图型没变。
   const open = page.getByRole('menu')
@@ -245,9 +245,9 @@ test('chart-footprint-submenu', async ({ page }) => {
   // 图型下拉的 Footprint ▸：列内容几项和快捷键，选了切到 Footprint 并改内容。
   await openChart(page, {}, { toolbar: true, width: 960 })
   await page.getByRole('button', { name: '图表类型：蜡烛' }).click()
-  await page.getByRole('menuitem', { name: /^Footprint Shift\+K/ }).hover()
+  await page.getByRole('menuitem', { name: /^成交量轨迹 Shift\+K/ }).hover()
   // 子菜单的名字取自触发它的那一行（连快捷键）。
-  const sub = page.getByRole('menu', { name: /^Footprint Shift\+K/ })
+  const sub = page.getByRole('menu', { name: /^成交量轨迹 Shift\+K/ })
   await expect(sub.getByRole('menuitemcheckbox')).toHaveText([
     /Volume\s*Alt\s*V/,
     /Trades\s*Alt\s*T/,
@@ -255,7 +255,7 @@ test('chart-footprint-submenu', async ({ page }) => {
     /Delta Profile\s*Alt\s*D/,
     /Volume and Delta/,
   ])
-  await expect(sub.getByRole('menuitem', { name: 'Footprint 设置…' })).toBeVisible()
+  await expect(sub.getByRole('menuitem', { name: '成交量轨迹设置…' })).toBeVisible()
   await sub.getByRole('menuitemcheckbox', { name: /Volume and Delta/ }).click()
   await expect.poll(() => engine(page)).toMatchObject({ seriesType: 'footprint', content: 'volumeDelta' })
 })

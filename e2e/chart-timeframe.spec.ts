@@ -440,7 +440,8 @@ test('加载天数：从逐笔建柱时出现，改了立刻生效；接数据�
   await openPanelFor(page)
   const days = panel(page).getByRole('textbox', { name: '加载天数' })
   await expect(days).toHaveValue('1')
-  await panel(page).getByRole('button', { name: '加载天数加' }).click()
+  await days.focus()
+  await page.keyboard.press('ArrowUp')
   await expect(days).toHaveValue('2')
   expect(await settingsNow(page)).toMatchObject({ loadDays: 2 })
   // 回到 5 分钟（接 K 线）：不出现。
