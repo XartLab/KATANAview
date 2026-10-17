@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { formatPrice, formatQty } from '../../ledger/format'
+import { formatDateTime } from '../../time/format'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { usePanelHost } from '../kit/host'
 import { FormMessage } from './FormMessage'
-import { SIDE_NAMES, feeText, formatDateTime, instrumentCode, readPending, type PendingBatch } from './ledger-view'
+import { SIDE_NAMES, feeText, instrumentCode, readPending, type PendingBatch } from './ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
 
 // 待确认批次：Agent 补录的成交先在这里，逐批接受或拒绝；接受后才进持仓与统计，拒绝就去掉（决策记录 0014，#236 决定 3）。

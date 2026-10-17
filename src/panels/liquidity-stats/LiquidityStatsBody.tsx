@@ -7,7 +7,7 @@ import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import { readStatsPalette } from '../kit/stats-chart'
 import { StatsHeader } from '../kit/StatsHeader'
-import { formatDayMinute } from '../kit/time-format'
+import { formatDayMinute } from '../../time/format'
 import type { PanelContext } from '../kit/types'
 import { LIQUIDITY_STATS_PAINTER, type LiquidityStatsStatus, type LiquidityStatsView } from './liquidity-stats-painter'
 

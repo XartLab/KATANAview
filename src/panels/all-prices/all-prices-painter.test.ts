@@ -1,5 +1,6 @@
 import type { Datafeed, PriceVolume, Trade, VolumeAtPriceRequest } from '@katanaview/chart'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { setDisplayZone } from '../../time/current'
 import { AUTO_SIZE } from '../kit/quantity-format'
 import type { PainterEnv } from '../kit/paint-protocol'
 import { ALL_PRICES_COLUMN_IDS } from './all-prices-draw'
@@ -116,9 +117,12 @@ describe('所有价格的画家（Worker 里那一半）', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
+    // 自定义起止按显示时区读：固定成 UTC，测试不随运行机器的时区变
+    setDisplayZone('utc')
   })
   afterEach(() => {
     vi.useRealTimers()
+    setDisplayZone('local')
   })
 
   it('要今天 0 点到现在的汇总，档位折成价格；先订再拉：汇总之前到的成交只加汇总之后的那些', async () => {

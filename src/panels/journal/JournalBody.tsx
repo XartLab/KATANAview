@@ -1,9 +1,10 @@
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
-import { localClock } from '../../ledger/journal-clock'
+import { zonedClock } from '../../ledger/journal-clock'
 import { filterBy, filterRows } from '../../ledger/journal-filter'
 import { statsByCurrency } from '../../ledger/journal-stats'
 import type { Account, Order, Playbook, Trade } from '../../ledger/types'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Segmented } from '../../ui/Segmented'
 import '../../styles/journal.css'
 import { usePanelHost } from '../kit/host'
@@ -61,12 +62,14 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
   )
   const filter = filterOf(ctx.settings)
   const annualDays = annualDaysOf(ctx.settings)
+  const clock = zonedClock(useDisplayZone())
   const filtered = useMemo(
-    () => filterRows(data.rows, filter, now, localClock),
+    () => filterRows(data.rows, filter, now, clock),
     // oxlint-disable-next-line react/exhaustive-deps
     [
       data.rows,
       now,
+      clock,
       filter.period,
       filter.from,
       filter.to,
@@ -76,13 +79,13 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
       filter.playbook,
     ],
   )
-  const groups = useMemo(() => statsByCurrency(filtered, { clock: localClock, annualDays }), [filtered, annualDays])
+  const groups = useMemo(() => statsByCurrency(filtered, { clock, annualDays }), [filtered, annualDays, clock])
   const stats = pickStats(groups, String(ctx.settings.currency ?? ''))
   // 剧本页：按剧本分开看，所以剧本过滤不管用
   const unfiled = useMemo(
-    () => filterRows(data.rows, { ...filter, playbook: '' }, now, localClock),
+    () => filterRows(data.rows, { ...filter, playbook: '' }, now, clock),
     // oxlint-disable-next-line react/exhaustive-deps
-    [data.rows, now, filter.period, filter.from, filter.to, filter.account, filter.source, filter.instrument],
+    [data.rows, now, clock, filter.period, filter.from, filter.to, filter.account, filter.source, filter.instrument],
   )
   const sources = useMemo(() => new Map(data.accounts.map((a) => [a.id, a.source])), [data.accounts])
   const shownTrades = useMemo(
@@ -98,12 +101,13 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
         }),
         filter,
         now,
-        localClock,
+        clock,
       ),
     // oxlint-disable-next-line react/exhaustive-deps
     [
       data.trades,
       now,
+      clock,
       filter.period,
       filter.from,
       filter.to,
@@ -125,10 +129,10 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
         }),
         filter,
         now,
-        localClock,
+        clock,
       ),
     // oxlint-disable-next-line react/exhaustive-deps
-    [data.orders, now, filter.period, filter.from, filter.to, filter.account, filter.source, filter.instrument],
+    [data.orders, now, clock, filter.period, filter.from, filter.to, filter.account, filter.source, filter.instrument],
   )
 
   const page: JournalPage = isPage(ctx.settings.page) ? ctx.settings.page : 'stats'

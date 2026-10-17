@@ -5,6 +5,8 @@ import { sourceFor } from '../../connections/sources'
 import type { InstrumentInput, TradeInput } from '../../ledger/actions'
 import { canon, D, normalize } from '../../ledger/num'
 import { INSTRUMENT_KINDS, type Account, type InstrumentKind, type InstrumentSpec } from '../../ledger/types'
+import { useDisplayZone } from '../../time/use-display-zone'
+import { zoneLabel } from '../../time/zone'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Segmented } from '../../ui/Segmented'
@@ -14,7 +16,7 @@ import { usePanelHost } from '../kit/host'
 import type { PanelContext, PanelDialogProps } from '../kit/types'
 import { FormMessage } from './FormMessage'
 import { FormRow } from './FormRow'
-import { asExecutionPrefill, guessPair, kindFromProduct, localInput, parseLocalInput } from './execution-form'
+import { asExecutionPrefill, guessPair, kindFromProduct, parseZonedInput, zonedInput } from './execution-form'
 import { readAccounts, readSpecs } from './ledger-view'
 import { useLedgerRead } from './use-ledger'
 
@@ -81,6 +83,9 @@ function ExecutionForm({
 }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
+  // 时间框按全局显示时区写与读（菜单 › 时区）；偏移按对话框打开那一刻算。
+  const zone = useDisplayZone()
+  const [openedAt] = useState(() => Date.now())
   const accounts = useLedgerRead(readAccounts).filter(
     (account: Account) => (account.source === 'manual' || account.source === 'import') && account.archivedAt === null,
   )
@@ -91,7 +96,7 @@ function ExecutionForm({
     newCurrency: null,
     instrument: prefill?.instrument ?? ctx.instance.symbol ?? '',
     // 对话框打开那一刻的时间；挂载时算一次，不随渲染变。
-    time: localInput(Date.now()),
+    time: zonedInput(openedAt, zone),
     side: prefill?.side ?? 'buy',
     price: '',
     qty: prefill?.qty ?? '',
@@ -133,7 +138,7 @@ function ExecutionForm({
   const submit = (again: boolean) => {
     setMessage(null)
     if (!instrument) return setMessage({ text: '品种要写成「代码@数据源」，例：BTCUSDT.P@binance', bad: true })
-    const time = parseLocalInput(draft.time)
+    const time = parseZonedInput(draft.time, zone)
     if (time === null) return setMessage({ text: '时间不对：写 年-月-日 时:分:秒', bad: true })
     const price = normalize(draft.price.trim())
     const qty = normalize(draft.qty.trim())
@@ -243,7 +248,7 @@ function ExecutionForm({
             ))}
           </datalist>
         </FormRow>
-        <FormRow label="时间" hint="你电脑的本地时间">
+        <FormRow label="时间" hint={`按 ${zoneLabel(zone, openedAt)}`}>
           <TextInput
             aria-label="时间"
             type="datetime-local"

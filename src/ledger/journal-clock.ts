@@ -1,4 +1,7 @@
-// 交易日志按「一天」「一小时」「星期几」分组时用的时钟：默认是本机时区（跟现有面板一致），测试里传 UTC 的，结果不随运行机器的时区变。
+// 交易日志按「一天」「一小时」「星期几」分组时用的时钟：默认跟全局显示时区（displayClock），测试里传 UTC 的，结果不随运行机器的时区变。
+import { zonedParts, zonedWallToTime } from '@katanaview/chart'
+import { displayZone } from '../time/current'
+import type { DisplayZone } from '../time/zone'
 
 export type ClockParts = {
   year: number
@@ -18,33 +21,28 @@ export type Clock = {
 
 const MONDAY_FIRST = [6, 0, 1, 2, 3, 4, 5]
 
-export const localClock: Clock = {
-  parts(time) {
-    const date = new Date(time)
-    return {
-      year: date.getFullYear(),
-      month: date.getMonth() + 1,
-      day: date.getDate(),
-      hour: date.getHours(),
-      weekday: MONDAY_FIRST[date.getDay()],
+const clocks = new Map<string, Clock>()
+
+/** 某个时区里的时钟（同一个时区同一个对象，useMemo 的依赖里放它是稳的）。夏令时由 Intl 管，不手写偏移。 */
+export function zonedClock(zone: DisplayZone): Clock {
+  let clock = clocks.get(zone)
+  if (!clock) {
+    clock = {
+      parts(time) {
+        const p = zonedParts(time, zone)
+        return { year: p.year, month: p.month + 1, day: p.day, hour: p.hour, weekday: MONDAY_FIRST[p.weekday] }
+      },
+      midnight: (year, month, day) => zonedWallToTime({ year, month: month - 1, day }, zone),
     }
-  },
-  midnight: (year, month, day) => new Date(year, month - 1, day).getTime(),
+    clocks.set(zone, clock)
+  }
+  return clock
 }
 
-export const utcClock: Clock = {
-  parts(time) {
-    const date = new Date(time)
-    return {
-      year: date.getUTCFullYear(),
-      month: date.getUTCMonth() + 1,
-      day: date.getUTCDate(),
-      hour: date.getUTCHours(),
-      weekday: MONDAY_FIRST[date.getUTCDay()],
-    }
-  },
-  midnight: (year, month, day) => Date.UTC(year, month - 1, day),
-}
+/** 现在全局显示时区的时钟：交易日志的「一天」「一小时」「星期几」跟着显示时区走（决策记录 0023）。 */
+export const displayClock = (): Clock => zonedClock(displayZone())
+
+export const utcClock: Clock = zonedClock('utc')
 
 const pad = (value: number) => String(value).padStart(2, '0')
 

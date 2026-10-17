@@ -11,7 +11,7 @@ import {
   type AlertRepeat,
   type PriceAlert,
 } from '../panels/kit/alerts'
-import { formatDayMinute } from '../panels/kit/time-format'
+import { formatDayMinute } from '../time/format'
 import { Button } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { NumberInput } from '../ui/NumberInput'

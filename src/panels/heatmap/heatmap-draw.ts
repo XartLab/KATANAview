@@ -1,5 +1,5 @@
 import type { Context2D } from '../kit/paint-protocol'
-import { formatTime } from '../kit/time-format'
+import { formatTime } from '../../time/format'
 import type { HeatmapColors } from './heatmap-view'
 import type { VisibleWindow } from './heatmap-viewport'
 

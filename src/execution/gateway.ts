@@ -22,6 +22,7 @@ import {
   type VenueRestoreIn,
   type VenueUpdate,
 } from './types'
+import { formatDateTime } from '../time/format'
 
 // Execution Gateway（决策记录 0006、0016）：仓库里唯一能下单、改单、撤单的地方。界面和 Agent 都只经它：
 // - 全局交易锁：锁上时一切下单、改单、撤单、平仓、反手都拒（已经挂在场所里的单照常撮合：锁拦的是进口，不冻结市场）。
@@ -1027,7 +1028,7 @@ export function createGateway(deps: GatewayDeps) {
     const bound = replayAccount()
     if (bound && bound.id !== account.id) return reject('invalid', '这一段回放已经有回放账户了')
     if (current.time < meta.lastTime)
-      return reject('invalid', `回放时刻比这个账户记到的最后一刻早（${new Date(meta.lastTime).toISOString()}），接不上`)
+      return reject('invalid', `回放时刻比这个账户记到的最后一刻早（${formatDateTime(meta.lastTime)}），接不上`)
     if (!ensureSpec(meta.instrument)) return reject('unknown', `不认得品种 ${meta.instrument}`)
     if (account.external?.ref !== ref) {
       const rebound = write({

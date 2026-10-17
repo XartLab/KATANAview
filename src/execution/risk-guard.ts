@@ -1,5 +1,5 @@
 import { log } from '../logging/log'
-import { localClock, type Clock } from '../ledger/journal-clock'
+import { displayClock, type Clock } from '../ledger/journal-clock'
 import { dec, ZERO, type Dec } from '../ledger/num'
 import type { Ledger } from '../ledger/ledger-store'
 import type { Account, InstrumentSpec, Order, Trade } from '../ledger/types'
@@ -68,7 +68,7 @@ const MODE_TEXT = { reduceOnly: '只许减仓', lock: '锁定' } as const
 
 export function createRiskGuard(deps: GuardDeps) {
   const { ledger } = deps
-  const clock = deps.clock ?? localClock
+  const clock = deps.clock ?? displayClock()
   const wallNow = deps.wallNow ?? Date.now
   const store = createRiskStore(deps.storage)
 

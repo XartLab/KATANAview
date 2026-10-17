@@ -14,6 +14,7 @@ import { isBuilt } from '../panels/registry'
 import { Button } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { Led, LINK_GROUPS } from '../ui/Led'
+import { formatHourMinute, formatMonthDayMinute, sameDay } from '../time/format'
 
 // 「菜单」照 ATAS X：连接 · 工作区 › 工作区管理 · 学习 · 帮助 › 日志（ATAS X 8.0.15 Menu › Help › Logs，2026-10-11 实测，#232；
 // 我们没有浮动窗口，「日志」在当前格子里开成普通面板，#235）。工作区管理五个按钮：导入 · 导出 · 添加 · 加载 · 保存。
@@ -99,6 +100,9 @@ export function MainMenu({
               </Menu.Item>
               <Menu.Item className="k-pop-item" onClick={() => openDialog({ type: 'sound' })}>
                 声音
+              </Menu.Item>
+              <Menu.Item className="k-pop-item" onClick={() => openDialog({ type: 'timezone' })}>
+                时区
               </Menu.Item>
               <Menu.SubmenuRoot>
                 <Menu.SubmenuTrigger className="k-pop-item">
@@ -264,9 +268,6 @@ function relativeTime(at: number): string {
   const seconds = Math.max(0, Math.round((Date.now() - at) / 1000))
   if (seconds < 60) return '刚才'
   if (seconds < 3600) return `${Math.floor(seconds / 60)} 分钟前`
-  const date = new Date(at)
-  const today = new Date()
-  const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
-  if (date.toDateString() === today.toDateString()) return time
-  return `${date.getMonth() + 1}-${String(date.getDate()).padStart(2, '0')} ${time}`
+  if (sameDay(at, Date.now())) return formatHourMinute(at)
+  return formatMonthDayMinute(at)
 }

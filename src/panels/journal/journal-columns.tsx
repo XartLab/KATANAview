@@ -8,8 +8,8 @@ import type { ColumnSpec } from '../kit/types'
 import { orderColumnSpecs, orderColumns } from '../orders/orders-columns'
 import { tradeColumnSpecs, tradeColumns } from '../trades/trades-columns'
 import { instrumentCode } from '../ledger-tables/ledger-view'
-import type { Zone } from '../kit/zone-time'
-import { formatDateTime, formatPnl, pnlClass } from './journal-view'
+import type { DisplayZone } from '../../time/zone'
+import { formatDateTimeOrDash, formatPnl, pnlClass } from './journal-view'
 import { NoteCell } from './NoteCell'
 import { PlaybookCell } from './PlaybookCell'
 
@@ -65,20 +65,21 @@ export function journalColumns(input: {
   accountName: (id: string) => string
   playbooks: readonly Playbook[]
   act: (action: LedgerAction) => LedgerResult
-  /** 时刻写哪个时区：交易日志用本地（默认），回放交易面板的交易列表照图表的时区设置。 */
-  zone?: Zone
+  /** 时刻写哪个时区：交易日志跟全局显示时区（默认），回放交易面板的交易列表照这张图的时区。 */
+  zone?: DisplayZone
   /** 品种的价格、数量写几位小数（#336：价格按品种精度、数量按步长、盈亏按计价币种，全应用一个写法）。 */
   places: PlacesOf
 }): DataColumn<JournalRow>[] {
-  const { accountName, playbooks, act, zone = 'local', places } = input
-  const where = (row: JournalRow) => `${instrumentCode(row.instrument)} ${formatDateTime(row.closeTime, zone)} 平仓`
+  const { accountName, playbooks, act, zone, places } = input
+  const where = (row: JournalRow) =>
+    `${instrumentCode(row.instrument)} ${formatDateTimeOrDash(row.closeTime, zone)} 平仓`
   return [
     { id: 'journal-account', text: (row) => accountName(row.accountId), title: flagTitle },
     { id: 'journal-instrument', text: (row) => instrumentCode(row.instrument), title: (row) => row.instrument },
     {
       id: 'journal-open',
       kind: 'time',
-      text: (row) => formatDateTime(row.openTime, zone),
+      text: (row) => formatDateTimeOrDash(row.openTime, zone),
       // 缺开仓时间的行（缺数据、均价法之外）按平仓时间排在一起
       sort: (row) => row.openTime ?? row.closeTime,
     },
@@ -98,7 +99,7 @@ export function journalColumns(input: {
     {
       id: 'journal-close',
       kind: 'time',
-      text: (row) => formatDateTime(row.closeTime, zone),
+      text: (row) => formatDateTimeOrDash(row.closeTime, zone),
       sort: (row) => row.closeTime,
     },
     {

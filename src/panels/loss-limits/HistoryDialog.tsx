@@ -3,7 +3,7 @@ import { LIMIT_INFO, limitName, type HistoryEntry } from '../../risk'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { formatMoneyAmount } from '../../ledger/format'
-import { formatDateTime } from '../ledger-tables/ledger-view'
+import { formatDateTime } from '../../time/format'
 import { ACTION_NAMES } from './loss-limits-model'
 
 // 触发历史（设计卡 LossLimits：时间、对象、限额、当时值、动作、解除时间）。只在这台电脑的浏览器里留最近 500 条。

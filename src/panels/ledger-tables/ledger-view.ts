@@ -49,15 +49,6 @@ export const sign = (value: string): 'up' | 'down' | undefined => {
 export const formatMoneyList = (list: readonly Money[]): string =>
   list.map((money) => `${formatMoneyAmount(money.amount, money.currency)} ${money.currency}`).join('；')
 
-// ---- 时间 ----
-
-const pad = (value: number) => String(value).padStart(2, '0')
-/** 本地时间 年-月-日 时:分:秒（交易跨天，只写时分秒不够）。 */
-export function formatDateTime(time: number): string {
-  const date = new Date(time)
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-}
-
 // ---- 名字 ----
 
 export const SOURCE_NAMES: Record<AccountSource, string> = {
