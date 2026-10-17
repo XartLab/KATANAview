@@ -110,28 +110,6 @@
 .kc-jr-card-main strong {
   font-weight: 500;
 }
-.kc-rt-cards .kc-jr-card-main {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  white-space: nowrap;
-  font-family: var(--font-sans);
-}
-.kc-rt-cards .kc-jr-card-foot {
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-}
-.kc-jr-card-unit {
-  color: var(--ink-300);
-  font: 400 11px/16px var(--font-sans);
-}
-.kc-jr-card.is-muted strong {
-  color: var(--ink-300);
-}
-.kc-jr-card.is-small strong {
-  font-size: 12px;
-  font-weight: 400;
-}
 .kc-jr-card-foot {
   color: var(--ink-300);
   font: 400 11px/16px var(--font-mono);

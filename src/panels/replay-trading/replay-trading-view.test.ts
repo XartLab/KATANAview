@@ -122,53 +122,75 @@ describe('指标表', () => {
 
   it('这个文件自己不算统计：没有 computeStats、胜率、回撤的实现', () => {
     const source = readFileSync(new URL('./replay-trading-view.ts', import.meta.url), 'utf8')
-    expect(source).not.toMatch(/computeStats|statsByCurrency|Math\.sqrt|winRate\s*=|profitFactor\s*=/)
+    expect(source).not.toMatch(/computeStats|statsByCurrency|Math\.sqrt|winRate\s*=(?!=)|profitFactor\s*=(?!=)/)
   })
 })
 
 describe('概览', () => {
-  it('卡片：数字与币种分开（币种是小号灰字）；浮动盈亏加上去，没有持仓时写灰色的 0.00', async () => {
+  it('一行六格（组件卡 PerformanceReport）：净盈亏、权益、最大回撤、胜率、盈亏比、笔数；币种在小字里，数字里只有数', async () => {
     const { report } = await build()
     const cards = (floating: ReturnType<typeof dec> | null) =>
       Object.fromEntries(overviewCards(report, floating).map((card) => [card.id, card]))
-    const text = (floating: ReturnType<typeof dec> | null) =>
-      Object.fromEntries(Object.entries(cards(floating)).map(([id, card]) => [id, card.value.text]))
-    expect(text(null)).toMatchObject({
-      cash: '10,000.00',
-      net: '+13.92',
-      floating: '0.00',
-      equity: '10,013.92',
-      'win-rate': '50.0%',
-    })
-    expect(cards(null).cash).toMatchObject({ unit: 'USDT' })
-    // 最大回撤：有回撤是带符号金额，为 0 也是「0.00 USDT」，跟其他金额同一种写法
-    expect(cards(null).drawdown).toMatchObject({ value: { text: '−5.24' }, unit: 'USDT' })
+    expect(overviewCards(report, null).map((card) => card.tag)).toEqual([
+      'NET',
+      'EQUITY',
+      'MAX DD',
+      'WIN',
+      'PF',
+      'TRADES',
+    ])
+    expect(overviewCards(report, null).every((card) => /^[A-Z ]{1,8}$/.test(card.tag))).toBe(true)
+    expect(cards(null).net).toMatchObject({ value: '+13.92', tone: 'up', note: '+0.14% · USDT' })
+    // 权益：没有持仓时浮动写 0.00；有持仓加上去（浮动 +12 → 10025.915，USDT 2 位：10,025.92）
+    expect(cards(null).equity).toMatchObject({ value: '10,013.92', tone: 'neutral', note: '浮动 0.00 USDT' })
+    expect(cards(dec('12')).equity).toMatchObject({ value: '10,025.92', note: '浮动 +12.00 USDT' })
+    expect(cards(null).drawdown).toMatchObject({ value: '−5.24', tone: 'down' })
+    expect(cards(null)['win-rate']).toMatchObject({ value: '50.0%', tone: 'neutral' })
+    // 只有净盈亏与最大回撤用涨跌色，其余中性
+    expect(
+      overviewCards(report, null)
+        .filter((card) => card.tone !== 'neutral')
+        .map((card) => card.id),
+    ).toEqual(['net', 'drawdown'])
+    // 最大回撤为 0：写 0.00，不上色
     const flat = { ...report, stats: { ...report.stats, all: { ...report.stats.all, maxDrawdown: dec('0') } } }
     expect(overviewCards(flat, null).find((card) => card.id === 'drawdown')).toMatchObject({
-      value: { text: '0.00' },
-      unit: 'USDT',
+      value: '0.00',
+      tone: 'neutral',
     })
-    expect(cards(null).net).toMatchObject({ unit: 'USDT' })
-    // 没有持仓：「0.00 USDT」灰色，不是「—」
-    expect(cards(null).floating).toMatchObject({ unit: 'USDT', muted: true })
-    // 浮动 +12 → 权益 10025.915（USDT 2 位：10,025.92）；有持仓时数字按涨跌上色、不灰
-    expect(text(dec('12'))).toMatchObject({ floating: '+12.00', equity: '10,025.92' })
-    expect(cards(dec('12')).floating.muted).toBeUndefined()
-    expect(resultCards(report).map((card) => card.id)).not.toContain('floating')
+    // 结束弹窗：回放停了没有最新价，同样六格，权益那格的小字写初始资金
+    expect(resultCards(report).map((card) => card.id)).toEqual(overviewCards(report, null).map((card) => card.id))
+    expect(resultCards(report).find((card) => card.id === 'equity')!.note).toBe('初始 10,000.00 USDT')
   })
 
-  it('盈亏比：没有亏损单（除数 0）写「无亏损单」小号灰字，不写 ∞', async () => {
+  it('没设初始资金：权益没有数（null，读数窗写「—」），净盈亏的小字说明', async () => {
+    const { report } = await build()
+    const noCash = { ...report, cash: null, finalEquity: null, returnRatio: null, drawdownRatio: null }
+    const cards = Object.fromEntries(overviewCards(noCash, null).map((card) => [card.id, card]))
+    expect(cards.equity).toMatchObject({ value: null, note: '未设初始资金' })
+    expect(cards.net.note).toBe('未设初始资金 · USDT')
+    expect(cards.drawdown.note).toBe('USDT')
+  })
+
+  it('盈亏比：没有亏损单（除数 0）不写数，小字写「无亏损单」；还没有平仓写「还没有平仓」', async () => {
     const { report } = await build()
     const winOnly = {
       ...report,
       stats: { ...report.stats, all: { ...report.stats.all, profitFactor: Number.POSITIVE_INFINITY } },
     }
-    const card = overviewCards(winOnly, null).find((c) => c.id === 'profit-factor')!
-    expect(card).toMatchObject({ value: { text: '无亏损单' }, muted: true, small: true })
+    expect(overviewCards(winOnly, null).find((c) => c.id === 'profit-factor')).toMatchObject({
+      value: null,
+      note: '无亏损单',
+    })
     // 有亏损单时照常写比率
-    const normal = overviewCards(report, null).find((c) => c.id === 'profit-factor')!
-    expect(normal.value.text).toMatch(/^\d+\.\d{2}$/)
-    expect(normal.small).toBeUndefined()
+    expect(overviewCards(report, null).find((c) => c.id === 'profit-factor')!.value).toMatch(/^\d+\.\d{2}$/)
+    const none = {
+      ...report,
+      stats: { ...report.stats, all: { ...report.stats.all, trades: 0, profitFactor: null, winRate: null } },
+    }
+    const cards = Object.fromEntries(overviewCards(none, null).map((card) => [card.id, card]))
+    expect(cards['profit-factor']).toMatchObject({ value: null, note: '还没有平仓' })
+    expect(cards['win-rate']).toMatchObject({ value: null, note: '还没有平仓' })
   })
 
   it('权益曲线：起点 + 每笔平仓一个点；没有平仓就没有曲线；同一毫秒的几笔各占一个点（时间顺延 1 毫秒只做排序）', async () => {

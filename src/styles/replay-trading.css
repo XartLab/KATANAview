@@ -45,6 +45,27 @@
   padding: 0 12px 12px;
   overflow: auto;
 }
+/* 概览的 KPI 行（组件卡 PerformanceReport）：6 格一行，格间 6px；窄了折成 3 + 3，不把数字挤断。 */
+.kc-rt-kpi {
+  container-type: inline-size;
+}
+.kc-rt-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.kc-rt-kpi-cell {
+  display: flex;
+  min-width: 0;
+}
+.kc-rt-kpi-cell .k-lcd {
+  flex: 1;
+}
+@container (max-width: 640px) {
+  .kc-rt-kpi-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .kc-rt-page.is-trades {
   overflow: hidden;
 }
