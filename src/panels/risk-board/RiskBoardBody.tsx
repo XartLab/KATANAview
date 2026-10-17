@@ -10,8 +10,8 @@ import { useRiskViews } from '../loss-limits/use-risk-views'
 import { RiskCellBox } from './RiskCellBox'
 import { riskBoard } from './risk-board-model'
 
-// 风险看板（目录「交易」组，设计卡 RiskBoard，#338，决策记录 0021）：每条限额一格，越限的、接近的排前面；底行写交易锁和各账户被限额锁住的情况。
-// 只显示，不下锁、不改限额：限额在「交易 › 风险管理」里设，检查和下锁在执行网关里。当前值用最新价算，标「估算」。
+// 风险看板（目录「组合与风险」组，设计卡 RiskBoard，#338，决策记录 0021）：每条限额一格，越限的、接近的排前面；底行写交易锁和各账户被限额锁住的情况。
+// 只显示，不下锁、不改限额：限额在「组合与风险 › 风险管理」里设，检查和下锁在执行网关里。当前值用最新价算，标「估算」。
 
 export function RiskBoardBody({ ctx }: { ctx: PanelContext }) {
   return (
@@ -33,12 +33,12 @@ function RiskBoardContent({ ctx }: { ctx: PanelContext }) {
     <div className="kc-rb">
       {unreadable && (
         <p className="kc-lt-note is-warn" role="alert">
-          风控设置读不出来：不会悄悄当作没有限额。到「交易 › 风险管理」里重置。
+          风控设置读不出来：不会悄悄当作没有限额。到「组合与风险 › 风险管理」里重置。
         </p>
       )}
       {board.cells.length === 0 ? (
         <PanelState title="还没有限额">
-          <p>到「交易 › 风险管理」里给账户设日亏、日盈、连亏、笔数、敞口或集中度限额，这里就会出现对应的格子。</p>
+          <p>到「组合与风险 › 风险管理」里给账户设日亏、日盈、连亏、笔数、敞口或集中度限额，这里就会出现对应的格子。</p>
         </PanelState>
       ) : (
         <ul className="kc-rb-grid" aria-label="限额">

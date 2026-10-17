@@ -17,7 +17,18 @@ export const MARKET_SCOPES: readonly { id: MarketScope; name: string }[] = [
 ]
 
 /** 菜单里分组的先后顺序：工具、列表、订单流、交易、统计、研究是通用的，量化、OpenAlice、A 股在后（A 股只在 A 股与跨市场工作区出现）。 */
-export const PANEL_GROUPS = ['工具', '列表', '订单流', '交易', '统计', '研究', '量化', 'OpenAlice', 'A 股'] as const
+export const PANEL_GROUPS = [
+  '工具',
+  '列表',
+  '订单流',
+  '交易',
+  '组合与风险',
+  '统计',
+  '研究',
+  '量化',
+  'OpenAlice',
+  'A 股',
+] as const
 export type PanelGroup = (typeof PANEL_GROUPS)[number]
 
 export type CatalogSource = 'ATAS X' | 'OpenMarket' | 'KATANA'
@@ -83,9 +94,9 @@ export const CATALOG: readonly CatalogItem[] = [
   atas('orders', '订单', '交易'),
   atas('trades', '交易', '交易'),
   atas('journal', '交易日志', '交易'),
-  atas('riskManager', '风险管理', '交易'),
-  ours('riskBoard', '风险看板', '交易', 'KATANA 量化 · 设计卡 RiskBoard'),
-  ours('rebalanceDesk', '再平衡台', '交易', 'KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）'),
+  atas('riskManager', '风险管理', '组合与风险'),
+  ours('riskBoard', '风险看板', '组合与风险', 'KATANA 量化 · 设计卡 RiskBoard'),
+  ours('rebalanceDesk', '再平衡台', '组合与风险', 'KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）'),
   atas('copyTrading', '复制交易', '交易'),
   // 统计
   om('marketStats', '市场统计', '统计', 'OpenMarket Market Stats'),

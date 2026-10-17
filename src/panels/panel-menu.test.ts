@@ -17,18 +17,32 @@ const group = (name: PanelMenuGroup['name'], count: number): PanelMenuGroup => (
 })
 
 describe('面板菜单的分组', () => {
-  it('按用途分组，组的先后是 工具 → 列表 → 订单流 → 交易 → 统计 → …；组内先后就是目录里的先后', () => {
+  it('按用途分组，组的先后是 工具 → 列表 → 订单流 → 交易 → 组合与风险 → 统计 → …；组内先后就是目录里的先后', () => {
     const groups = panelMenuGroups('all', all)
     expect(groups.map((entry) => entry.name)).toEqual([
       '工具',
       '列表',
       '订单流',
       '交易',
+      '组合与风险',
       '统计',
       '研究',
       '量化',
       'OpenAlice',
       'A 股',
+    ])
+    // 资产管理单独一层（PRD 的「构建 / 风险」）：风险与再平衡不放进「交易」。
+    const kinds = (name: string) => groups.find((entry) => entry.name === name)!.items.map((item) => item.kind)
+    expect(kinds('组合与风险')).toEqual(['riskManager', 'riskBoard', 'rebalanceDesk'])
+    expect(kinds('交易')).toEqual([
+      'orderTicket',
+      'replayTrading',
+      'accounts',
+      'positions',
+      'orders',
+      'trades',
+      'journal',
+      'copyTrading',
     ])
     expect(groups.find((entry) => entry.name === '订单流')!.items.map((item) => item.name)).toEqual([
       '市场深度',
