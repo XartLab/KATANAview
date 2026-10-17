@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import * as THREE from 'three/webgpu'
 import { LadderData, drawLadder } from './ladder'
 // Worker 内联成 blob：测试页打成一个 HTML 发布，没有单独的 Worker 文件可拉。

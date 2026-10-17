@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
 import { PaintSurface } from '../kit/PaintSurface'
 import { PanelState } from '../kit/PanelState'

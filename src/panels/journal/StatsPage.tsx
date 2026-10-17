@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useMemo, useState } from 'react'
 import type { JournalStats } from '../../ledger/journal-stats'
 import { Segmented } from '../../ui/Segmented'

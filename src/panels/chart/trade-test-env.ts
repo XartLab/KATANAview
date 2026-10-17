@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createGateway, type ExecutionGateway } from '../../execution'
 import { createFakeReplayPort } from '../../execution/test-port'
 import type { InstrumentInput } from '../../ledger/actions'

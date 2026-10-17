@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, Datafeed } from '@katanaview/chart/datafeed'
 import { createSimFeed, loadSimDirectory, subscribeSimQuotes, type SimClock } from '../sim'
 import { createReplayRegistry, type ServiceClock } from './clock.ts'

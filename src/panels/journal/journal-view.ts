@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
 import { isPeriod, isSource, type JournalFilter } from '../../ledger/journal-filter'
 import type { CurvePoint, JournalStats } from '../../ledger/journal-stats'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { emptyRecords, LEDGER_FORMAT, RECORD_KINDS, type Changes, type LedgerRecords, type RecordKind } from './types'
 
 // 存储接口：台账的数据怎么落盘。正式用 IndexedDB（idb-store.ts）；IndexedDB 用不了（隐私窗口等）或测试里用内存的。

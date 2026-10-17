@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { NO_PLAYBOOK, PERIODS, rangeLabel, SOURCE_NAMES, type JournalFilter } from '../../ledger/journal-filter'
 import { localClock } from '../../ledger/journal-clock'
 import { ACCOUNT_SOURCES, type Account, type Playbook } from '../../ledger/types'

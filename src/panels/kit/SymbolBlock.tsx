@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Popover } from '@base-ui/react/popover'
 import { useSelector } from '@tanstack/react-store'
 import { ChevronDown, ChevronRight, ChevronUp, Maximize2, Search, X } from 'lucide-react'

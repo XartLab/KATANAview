@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Popover } from '@base-ui/react/popover'
 import { useRef, useState, type ReactNode } from 'react'
 import type { PanelContext } from '../kit/types'

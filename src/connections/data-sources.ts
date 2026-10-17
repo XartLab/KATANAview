@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { log } from '../logging/log'

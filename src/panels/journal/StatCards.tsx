@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactNode } from 'react'
 import type { JournalStats } from '../../ledger/journal-stats'
 import { formatAmount, formatPercent, formatPnl, formatRatio, pnlClass } from './journal-view'

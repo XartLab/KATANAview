@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useMemo } from 'react'
 import type { Dec } from '../../ledger/num'
 import type { ReplayReport } from '../../ledger/replay-report'

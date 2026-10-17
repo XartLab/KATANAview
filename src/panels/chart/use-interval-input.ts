@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useState, type KeyboardEvent } from 'react'
 import type { PanelContext } from '../kit/types'
 import { editIntervalText, parseIntervalInput } from './interval-input'

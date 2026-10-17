@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 快捷键表：全应用所有键盘命令的唯一出处（#239 第一步）。动作 ID、中文名、分类、作用范围、默认键都写在这里；
 // 按键处理（match.ts 的 matchHotkey）、菜单与提示上标的键（hotkeyKeys / hotkeyText）都从这张表读，别处不再写死键。
 // 键的写法照 @tanstack/hotkeys：'Mod' 在 macOS 是 ⌘、别处是 Ctrl；字母用大写，其余用 KeyboardEvent.key 的名字（'ArrowLeft'、'Escape'、'F10'）。

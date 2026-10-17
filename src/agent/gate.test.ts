@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { agentKey, RESOURCE_INFO, RESOURCES, type Level, type Levels } from '../connections/agent-permissions'
 import { createLedger } from '../ledger/ledger-store'

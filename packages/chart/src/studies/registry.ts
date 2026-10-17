@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { IndicatorsSync } from '@ixjb94/indicators'
 import type { Bar } from '../model/types'
 import { CLUSTER_STATISTICS } from './cluster-statistics'

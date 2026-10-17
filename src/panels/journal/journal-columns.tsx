@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { LedgerAction, LedgerResult } from '../../ledger/actions'
 import { formatAmount, formatPrice, formatQty, formatSignedMoney, type PlacesOf } from '../../ledger/format'
 import type { JournalRow } from '../../ledger/journal'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { Button } from '../../ui/Button'

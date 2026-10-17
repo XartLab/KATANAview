@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { drawAddedSeries } from './added-series'
 import { drawAxes, drawGrid, drawSecondaryAxis } from './axes'
 import { px, strokeRow, withAlpha, type Ctx } from './canvas'

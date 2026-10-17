@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '../model/types'
 import { periodKey, pocIndex, profileRows, valueArea } from './profile'
 import {

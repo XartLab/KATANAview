@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { canon, dec, ZERO, type Dec } from '../ledger/num'
 import type { Account, OrderState } from '../ledger/types'
 import { matchPrint, remaining, type EngineOrder, type MatchRules, type Print } from './matching'

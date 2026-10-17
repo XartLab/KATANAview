@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 开发 / 测试入口的本体（standalone.ts 登记完解析钩子后载入它）：装配模拟市场作为数据源、可选的测试车道，其余同 standalone.ts 的说明。
 // 独立起本机服务（开发用，`pnpm dev:service`）：Node 直接跑，不用外壳。开发服务器（pnpm dev）经交接文件拿到地址与 token
 // （handoff.ts），页面再向同源的 /__katana/service 要。桌面外壳不走这里，走 child.ts。

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef } from '@katanaview/market'
 import type { LedState } from '../../ui/Led'
 import { PITCHES } from '../kit/alert-sound'

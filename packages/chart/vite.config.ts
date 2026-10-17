@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { defineConfig } from 'vite-plus'
 
 // 图表包自己的 Vite+ 配置。图表要能单独成仓库（KatanaViewChart），格式化与代码检查的配置自己带一份，

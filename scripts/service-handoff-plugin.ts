@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 开发服务器的插件（pnpm dev 与浏览器测试用）：把独立起的本机服务的地址与 token 交给同源的页面（决策记录 0020）。
 // 服务（pnpm dev:service）监听后写下只有当前用户读得了的交接文件（packages/service/src/handoff.ts），这里每次请求现读，
 // 服务重启后页面再要一次就是新的。页面向 /__katana/service 发 GET，拿到 { url, token }；token 不进 URL。

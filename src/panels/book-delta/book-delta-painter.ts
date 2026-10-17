@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { OrderBook } from '@katanaview/chart'
 import { bidBucket } from '../kit/grouping'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'

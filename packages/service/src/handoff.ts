@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 开发模式下，独立起的服务把「地址 + token」交给开发服务器的办法（决策记录 0020：开发时服务单独起，开发服务器从服务拿端口与 token）。
 // 做法：服务监听成功后写一个只有当前用户读得了的 JSON 文件，开发服务器的插件（scripts/service-handoff-plugin.ts）读它，
 // 在同源的 /__katana/service 上交给页面。token 因此从不出现在命令行参数、环境变量、URL 与日志里。

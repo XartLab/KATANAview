@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { BUY_COLOR, SELL_COLOR } from './workload'
 
 // DOM 梯子 + 磁带的负载：照市场深度与智能磁带的画法（Canvas2D，文字加条），每帧整屏重画、每帧都有新成交，

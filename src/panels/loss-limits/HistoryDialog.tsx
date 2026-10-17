@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Account } from '../../ledger/types'
 import { LIMIT_INFO, limitName, type HistoryEntry } from '../../risk'
 import { Button } from '../../ui/Button'

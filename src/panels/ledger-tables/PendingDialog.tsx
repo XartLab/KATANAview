@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
 import { formatPrice, formatQty } from '../../ledger/format'
 import { Button } from '../../ui/Button'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { dec } from '../ledger/num'
 import type { Limit, LimitAction } from './types'
 

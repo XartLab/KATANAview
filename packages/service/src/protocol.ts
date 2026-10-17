@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 本机服务跟外界说话的约定：主进程 ↔ 服务进程的消息，和健康检查的响应形状（决策记录 0020）。
 // 只有类型和纯函数，不碰 Node 与 Electron：外壳（packages/desktop）用它收发消息，服务自己用它解析。
 // 前端不引入这个包（依赖图里没有它，见 .dependency-cruiser.cjs 的 frontend-not-service）：它在 src/connections/local-service.ts

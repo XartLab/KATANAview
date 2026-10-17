@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 热力的配色：挂单量 → 色板上的位置 → 颜色。纯计算，GPU 着色器做的是同一件事（gpu/heatmap-layer.ts），这里给单测与颜色表用。
 // 映射照 ATAS Heatmap 的 Cut-off：低于下限（Cut-off Lower 百分位）的不画，高于上限（Cut-off Upper 百分位）的取最热端，
 // 中间线性。

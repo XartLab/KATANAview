@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 计数器式哈希噪声：同一组整数永远给同一个数，可以随机访问，不用按顺序生成。
 // 混合函数是 MurmurHash3 的 fmix32（公有领域），输入逐个混进去。
 

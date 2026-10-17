@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { PositionRow } from '../ledger/derive'
 import { exitLegOf } from '../ledger/legs'
 import { qtyPlaces, tickPlaces } from '../ledger/format'

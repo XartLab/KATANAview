@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { decodeReplaySave, type ReplaySave } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { isLayer } from '../panels/kit/config'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Toast } from '@base-ui/react/toast'
 import { parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'

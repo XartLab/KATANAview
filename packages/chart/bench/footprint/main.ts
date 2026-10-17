@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { PriceScale } from '../../src/model/price-scale'
 import { TimeScale } from '../../src/model/time-scale'
 import {

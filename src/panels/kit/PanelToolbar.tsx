@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Menu } from '@base-ui/react/menu'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { orderedTools } from './config'

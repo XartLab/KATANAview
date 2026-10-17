@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { LEVEL_NAMES, log, sourceLabel, type LogEntry, type LogLevel } from '../../logging/log'

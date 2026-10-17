@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createSimFeed, loadSimDirectory, SIM_EPOCH, subscribeSimQuotes } from '@katanaview/market/sim'
 import {
   CAPABILITY_IDS,

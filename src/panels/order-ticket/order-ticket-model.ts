@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { OrderRequest } from '../../execution'
 import type { OrderType, Side } from '../../ledger/types'
 

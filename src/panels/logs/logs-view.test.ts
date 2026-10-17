@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { createLog, LOG_LEVELS, type LogEntry } from '../../logging/log'
 import { SOURCE_OPTIONS, addedAbove, exportFile, visibleRows } from './logs-view'

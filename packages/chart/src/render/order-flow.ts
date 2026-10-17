@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { formatVolume } from '../model/format'
 import { PRICE_VOLUME, type Bar } from '../model/types'
 import { fontSize, px, scaleFont, type Ctx } from './canvas'

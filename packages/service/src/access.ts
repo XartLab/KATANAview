@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 本机服务的访问控制：Host、Origin、token 三关，一个判断函数，HTTP 请求与以后的 WebSocket 升级共用（决策记录 0020）。
 // 做法照 OpenChart 的 server/index.ts localAccess（longsurf-ai/openchart，2026-10-16 读，Apache-2.0 改版；只照思路自己写，没有抄代码）：
 // - Host 必须是 127.0.0.1:<实际端口>：挡 DNS 重绑定（别人的域名解析到 127.0.0.1 时，Host 是他的域名）；

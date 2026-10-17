@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { indexOfTime } from '../model/bars'
 import { ChartModel } from '../model/chart-model'
 import type { ChartOptions, DeepPartial } from '../model/types'

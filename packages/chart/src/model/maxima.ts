@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 极值标注，照 OpenMarket 图表引擎的 maximaMode（2026-10-06 读自其源码，默认 basic）：
 // basic：可见范围里最高的最高价、最低的最低价各标一个（并列取先出现的）。
 // advanced：可见范围掐头去尾各 10%，剩下不到 24 根就不标；在其中找波段高低点（前后各 6 根里最高 / 最低，离两头 12 根以内的不算），

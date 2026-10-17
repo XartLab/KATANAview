@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { catalogItem } from '../catalog'
 import { PanelState } from './PanelState'
 import type { PanelContext } from './types'

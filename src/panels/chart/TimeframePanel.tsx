@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { ChevronDown, Plus, Star, Trash2 } from 'lucide-react'
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react'

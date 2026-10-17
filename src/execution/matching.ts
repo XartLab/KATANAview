@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { D, ZERO, type Dec } from '../ledger/num'
 import type { OrderType, Side } from '../ledger/types'
 

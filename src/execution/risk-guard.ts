@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { log } from '../logging/log'
 import { localClock, type Clock } from '../ledger/journal-clock'
 import { dec, ZERO, type Dec } from '../ledger/num'

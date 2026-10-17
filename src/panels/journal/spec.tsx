@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Download } from 'lucide-react'
 import { groupTool } from '../kit/common-tools'
 import { ToolButton } from '../kit/PanelToolbar'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market'
 import { createFunctionImplementation, type FunctionImplementation } from '@a2ui/web_core/catalog'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Select } from '../../ui/Select'
 import type { Playbook } from '../../ledger/types'
 

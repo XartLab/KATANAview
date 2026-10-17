@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 时间轴照 TradingView：K 线按逻辑序号排列，每根占 barSpacing 像素；视图用「最新一根右边空几根」（rightOffset）定位，
 // 所以往左补历史不跳；在最新处来新 K 线时画面跟着走，翻到历史时画面不动。
 

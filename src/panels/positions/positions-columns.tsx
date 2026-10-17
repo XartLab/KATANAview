@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { formatAmount, formatAvgPrice, formatMoneyAmount, formatPrice, formatQty, signedQty } from '../../ledger/format'
 import type { Money } from '../../ledger/types'
 import { ONE_TAP_FIELD } from '../kit/one-tap'

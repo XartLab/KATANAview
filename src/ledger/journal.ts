@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { canon, dec, ZERO } from './num'
 import type { MatchRow } from './derive'
 import type { MatchFlag } from './pairing'

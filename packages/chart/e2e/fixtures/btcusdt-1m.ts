@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '../../src'
 import { RAW } from './btcusdt-1m-data'
 

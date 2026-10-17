@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 图表动效的基本件。参数照 OpenMarket 图表引擎的默认值（2026-10-06 从其设置表读出）：
 // 拖动惯性 panFriction 12 / 甩动速度 18–3000 px/s；滚轮缩放缓动 21.5；价格轴自动缩放缓动 20；
 // 实时 K 线：1 秒周期开高低收 200ms 线性补间，其他周期直接到位（OpenMarket liveCloseTweenMs 默认 0）；

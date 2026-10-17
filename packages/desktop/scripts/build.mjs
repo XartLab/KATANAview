@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 打包外壳要用的文件：主进程、预加载脚本、服务进程三个入口（vp pack，配置在 ../vite.config.ts），
 // 加上界面的静态文件（仓库根目录 pnpm build 的产物 dist/，拷到 dist/web）。electron-builder 只打包 dist/。
 // --no-web：只打三个入口，不拷界面（开发时窗口载入开发服务器，用不着；CI 里验证能打包也用它）。

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { HeatGrid, type HeatStop } from '../../src'
 import type { HeatmapScene } from '../../src/gpu'
 

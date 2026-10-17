@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { describe, expect, it, vi } from 'vite-plus/test'

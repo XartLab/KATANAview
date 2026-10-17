@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { TradeInput } from '../../ledger/actions'
 import { formatAmount, placesFor, type PlacesOf } from '../../ledger/format'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { log } from '../logging/log'
 import { PanelState } from '../panels/kit/PanelState'

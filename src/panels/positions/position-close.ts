@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ExecutionGateway, GatewayResult } from '../../execution'
 import { canon, dec } from '../../ledger/num'
 import type { Account, Side } from '../../ledger/types'

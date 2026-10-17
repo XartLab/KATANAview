@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { formatAmount } from '../journal/journal-view'
 import type { PanelContext } from '../kit/types'
 import { placeMarket, tradeQty } from './trade-actions'

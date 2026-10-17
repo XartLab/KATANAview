@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartPrimitive, PrimitiveLayer, PrimitiveScope } from '../primitives/primitive'
 import { wickWidth } from './candle-geometry'
 import { px, type Ctx } from './canvas'

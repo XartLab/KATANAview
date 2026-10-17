@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox'
 import { useId, type ReactNode } from 'react'
 

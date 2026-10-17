@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { TERRAIN_HEIGHT, groundProjector, type HeatCamera } from '@katanaview/chart/gpu'
 import { describe, expect, it } from 'vite-plus/test'
 import {

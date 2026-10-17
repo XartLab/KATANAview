@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 时刻怎么写给人看（#253）：图表的时间轴有「本地 / UTC」的时区设置（chartSpec 的 timezone），回放控制条的读数、回放交易面板里的时刻
 // 都照它写，两边才对得上。本地是浏览器的本地时间，UTC 就是 UTC。
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { categoryName, parseSymbolRef, type AssetClass } from '@katanaview/market'
 import { canon, D, dec, parseDec, ZERO } from '../../ledger/num'
 import type { Leg } from '../../ledger/pairing'

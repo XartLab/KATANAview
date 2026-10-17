@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 export { applyRiskAction, checkLimit, livePending, previewChange } from './actions'
 export type { ChangePreview, RiskAction, RiskActionCode, RiskActionResult } from './actions'
 export { evaluateAccount, increasesPosition, levelOf, restingSameSideQty } from './evaluate'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { PROTOCOL_VERSION, SUBPROTOCOL, WireError, type ChannelHandlers } from '@katanaview/market/wire'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { ServiceEndpoint } from './local-service'

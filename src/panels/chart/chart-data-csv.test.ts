@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
 import { chartCsv, isoTime, type CsvStudy } from './chart-data-csv'

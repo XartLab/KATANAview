@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createComponentImplementation, type ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { Catalog, type ComponentApi } from '@a2ui/web_core/catalog'
 import {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { venueById } from '@katanaview/market'
 import { loadDirectory, useDataSources, useDirectory } from '../connections/data-sources'

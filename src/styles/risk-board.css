@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* 风险看板（#338）：2 列格子、点阵纹理条、三档颜色（正常常色 / 接近琥珀 / 越限红）。颜色只走 token；按需加载。 */
 
 .kc-rb {

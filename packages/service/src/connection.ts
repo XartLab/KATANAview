@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 一条 WebSocket 连接上的事（#324）：把 ws 接到市场包 wire 里的通道多路（ChannelServer），加上传输层该管的几样——
 // 出站背压（outbound.ts）、心跳超时、只收文本帧、帧大小上限（ws 的 maxPayload，超了它自己按 1009 关）、协议错误按 1002 关、
 // 出站堵死按 1013 关、服务关闭按 1001 关。通道的开关、能力判断、续传都在 wire 里（前端与服务共用，一致性测试守着）。

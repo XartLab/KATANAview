@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Server } from 'lucide-react'
 import { describeLocalService, type LocalServiceMonitor } from '../connections/local-service'
 import { describeServiceLink } from '../connections/service-link'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { DepthLevel } from '@katanaview/chart'
 import { groupSide } from '../kit/grouping'
 import { formatQuantity, type QuantityUnits } from '../kit/quantity-format'

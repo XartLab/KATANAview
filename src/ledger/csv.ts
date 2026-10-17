@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { InstrumentInput, TradeInput } from './actions'
 import { canon, dec, normalize, parseDec, ZERO } from './num'
 import type { Fee, FeeKind, FileMeta, InstrumentSpec, Money, Trade } from './types'

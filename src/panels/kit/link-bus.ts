@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { SyncFlag } from './types'
 
 // 联动组内的短暂消息：同一组的图之间同步十字线和可见时间范围（TradingView 的 Sync in layout、ATAS 的 Sync Crosshair）。

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { appDefaultQty, type ExecutionGateway, type GatewayResult } from '../../execution'
 import type { OrderType, Side } from '../../ledger/types'
 import { dragOutLeg, priceText, type TradeLineSpec, type TradeTarget } from './trade-overlay'

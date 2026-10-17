@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { ChartApi, ChartOptions, DeepPartial, PriceScaleMode, ScaleSide } from '@katanaview/chart'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'

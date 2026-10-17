@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 前端到本机服务的行情链路（#324，决策记录 0020）：换一次性票据、建 WebSocket、等 hello、心跳、断了按退避重连。
 // 线上的帧怎么编解码、通道怎么登记在市场包的 wire（createLinkCore，跟本机服务共用一份）；这里只管传输。
 // 不碰 React 与 DOM，主线程和两个 Worker 里都能跑：每个线程各一条链路、各一条 WebSocket、各自重连（图表包决策记录 0006 的「各订各的」）。

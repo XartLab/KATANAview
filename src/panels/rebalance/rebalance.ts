@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Instrument } from '@katanaview/market'
 import { tickPlaces } from '../../ledger/format'
 import { canon, D, dec, ZERO, type Dec } from '../../ledger/num'

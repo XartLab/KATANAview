@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { currentReplay, replayFollows } from '../../connections/replay'
 import { exitLegOf, EXIT_LEG_TEXT } from '../../ledger/legs'
 import type { Order } from '../../ledger/types'

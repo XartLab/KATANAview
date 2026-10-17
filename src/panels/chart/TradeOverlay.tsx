@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartApi, PriceLine, PriceLineDragEvent } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import type { Order, Trade } from '../../ledger/types'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
 import { appDefaultQty } from '../../execution'
 import type { OrderType } from '../../ledger/types'

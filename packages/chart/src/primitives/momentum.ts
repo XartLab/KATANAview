@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Momentum, MOTION } from '../motion/motion'
 import { withAlpha } from '../render/canvas'
 import type { ChartPrimitive, PrimitiveScope } from './primitive'

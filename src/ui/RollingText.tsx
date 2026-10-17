@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
 
 // 数字逐位滚动，照 OpenMarket 图例的价格滚动（2026-10-06 读自其图表引擎）：

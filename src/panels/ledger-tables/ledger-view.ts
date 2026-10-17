@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef } from '@katanaview/market'
 import type { AccountSummary, PositionRow } from '../../ledger/derive'
 import type { Ledger } from '../../ledger/ledger-store'

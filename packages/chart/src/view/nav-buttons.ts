@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ButtonsMode, ChartColors } from '../model/types'
 import { BUTTON, createButton, createGroup, ICONS, paintGroup, showGroup } from './button-kit'
 

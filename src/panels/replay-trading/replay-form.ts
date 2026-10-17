@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ReplayAccountInput } from '../../execution'
 import { D } from '../../ledger/num'
 import type { Settings } from '../kit/types'

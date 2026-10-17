@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { frames, matches, remember } from './chart-pixels'
 import { FIXED_TIME, SIM1, openPanel, setTime } from './support'

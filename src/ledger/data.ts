@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Account, Batch, Cashflow, Changes, InstrumentSpec, Order, Playbook, Trade, LedgerRecords } from './types'
 
 // 台账的内存快照：启动时从存储全量读进来，所有读与派生都读它；写入先在这里提交，再异步落盘（ledger-store.ts）。

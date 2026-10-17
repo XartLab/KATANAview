@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { randomBytes } from 'node:crypto'
 import { defineConfig } from '@playwright/test'
 import { HANDOFF_FILE, LANES_HANDOFF, PAGE_ORIGIN, SERVICE_PORT, SERVICE_URL } from './e2e/local-service-support'

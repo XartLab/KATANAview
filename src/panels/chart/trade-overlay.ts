@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { EXIT_LEG_TEXT, exitLegOf, type ExitLegName } from '../../ledger/legs'
 import { dec, D, type Dec } from '../../ledger/num'
 import type { Order, Side, Trade } from '../../ledger/types'

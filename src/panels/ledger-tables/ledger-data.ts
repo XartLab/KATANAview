@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Ledger } from '../../ledger/ledger-store'
 import { downloadText } from '../kit/download'
 import type { usePanelHost } from '../kit/host'

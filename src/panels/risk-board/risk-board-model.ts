@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { AccountRiskView } from '../../execution'
 import type { Account } from '../../ledger/types'
 import { LIMIT_INFO, type Level, type LimitKind } from '../../risk'

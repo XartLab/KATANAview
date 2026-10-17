@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { useId, useState, type FormEvent } from 'react'
 import { useServiceSources } from '../../connections/data-sources'

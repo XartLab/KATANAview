@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { HeatBubble } from '@katanaview/chart/gpu'
 import type { Trade } from '@katanaview/chart'
 import { askBucket, bidBucket, groupSide } from '../kit/grouping'

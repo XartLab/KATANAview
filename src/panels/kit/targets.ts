@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { canon, D, dec, normalize, parseDec, ZERO } from '../../ledger/num'
 import type { AccountSource } from '../../ledger/types'
 import type { ActionResult } from './types'

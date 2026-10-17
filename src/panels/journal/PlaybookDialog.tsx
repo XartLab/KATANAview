@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
 import type { LedgerAction, LedgerResult } from '../../ledger/actions'
 import type { Playbook } from '../../ledger/types'

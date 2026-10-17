@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Account } from '../../ledger/types'
 import { accountCode } from '../../portfolio/book-leaves'
 

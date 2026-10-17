@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import { AGENT_KIND_NAMES, RESOURCE_INFO } from '../connections/agent-permissions'
