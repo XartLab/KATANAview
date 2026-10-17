@@ -2,7 +2,7 @@ import type { PriceScale } from '../model/price-scale'
 import type { AddedSeriesType, SeriesPoint } from '../model/series'
 import type { TimeScale } from '../model/time-scale'
 import { TimeMarks } from '../model/time-ticks'
-import type { AxisLabelMode, Bar, ChartOptions } from '../model/types'
+import type { AxisLabelMode, Bar, ChartOptions, TimeLabels } from '../model/types'
 import type { ChartPrimitive } from '../primitives/primitive'
 import type { StudyOutput, StudyTable } from '../studies/types'
 import { CANDLE, candleWidth, wickWidth } from './candle-geometry'
@@ -117,9 +117,12 @@ export function tickCandidates(frame: Frame): {
     : []
   if (frame.bars.length === 0) return { price: panesOf(frame).map(() => []), time: [], secondary }
   const extent = visibleExtent(frame)
+  const labels = frame.options.timeLabels
   const marks = frame.marks ?? new TimeMarks()
-  marks.sync(frame.bars, frame.options.timeZone, frame.options.timeFormat.hours)
-  const time = marks.ticks(extent.from, extent.to, TIME_LABEL_DISTANCE / frame.time.barSpacing)
+  if (!labels) marks.sync(frame.bars, frame.options.timeZone, frame.options.timeFormat.hours)
+  const time = labels
+    ? indexTicks(frame, extent.from, extent.to, labels)
+    : marks.ticks(extent.from, extent.to, TIME_LABEL_DISTANCE / frame.time.barSpacing)
   return {
     price: panesOf(frame).map((pane) =>
       paneTable(pane) || pane.collapsed ? [] : pane.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price),
@@ -127,6 +130,28 @@ export function tickCandidates(frame: Frame): {
     time,
     secondary,
   }
+}
+
+/**
+ * 序号轴的刻度（options.timeLabels）：落在 step 的整数倍序号上，step 取 1、2、5、10、20、50…里第一个够宽（不小于 TIME_LABEL_DISTANCE）的；
+ * 序号从 0 起，所以第 0 根（权益曲线的起点）总有刻度。
+ */
+function indexTicks(frame: Frame, from: number, to: number, labels: TimeLabels) {
+  const distance = Math.max(1, Math.ceil(TIME_LABEL_DISTANCE / frame.time.barSpacing))
+  let step = 1
+  for (let magnitude = 1; step < distance; magnitude *= 10)
+    for (const factor of [1, 2, 5]) {
+      step = factor * magnitude
+      if (step >= distance) break
+    }
+  const out: { index: number; time: number; label: string }[] = []
+  for (
+    let index = Math.max(0, Math.ceil(from / step) * step);
+    index <= Math.min(to, frame.bars.length - 1);
+    index += step
+  )
+    out.push({ index, time: frame.bars[index].time, label: labels.tick(index, frame.bars[index].time) })
+  return out
 }
 
 /** 这一格画成表格时的表格（指标输出了 table）；不是返回 null。表格的格没有价格刻度、十字线不画横线。 */

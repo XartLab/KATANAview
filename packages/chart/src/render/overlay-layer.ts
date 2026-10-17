@@ -153,7 +153,9 @@ function drawShifted(
     )
     ctx.restore()
   }
-  const text = formatBarTime(bar.time, options)
+  const text = options.timeLabels
+    ? options.timeLabels.crosshair(crosshair.index, bar.time)
+    : formatBarTime(bar.time, options)
   ctx.font = scaleFont(options.font, dpr)
   const width = ctx.measureText(text).width / dpr + 16
   const left = Math.min(Math.max(0, x - width / 2), layout.paneWidth - width)

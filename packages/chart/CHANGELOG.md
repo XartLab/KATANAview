@@ -11,6 +11,10 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **`timeLabels`: an index-based time axis.** For charts where each bar is one event rather than a moment (an equity
+  curve with one point per closed trade), `timeLabels: { tick, crosshair }` lets the host write the time-axis labels.
+  Ticks sit on whole bar numbers (every 1, 2, 5, 10, 20… bars depending on zoom) and the crosshair label is the
+  host's text, without the time-since line. The default (`null`) keeps the normal time axis.
 - **`studyLabels` and `colors.highLow`.** `studyLabels: { name, value }` decides what the price axis writes for an
   indicator: `value` (on by default, as before) is each line's latest value, `name` is the indicator's short name,
   to the left of the value when both are on and as a label of its own when only `name` is on (the axis widens to
