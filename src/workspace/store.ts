@@ -38,7 +38,7 @@ import type { RiskAction, RiskActionResult } from '../risk'
 import { createLedger, type Ledger } from '../ledger/ledger-store'
 import { createMemoryPort } from '../ledger/port'
 import type { LedgerAction, LedgerResult } from '../ledger/actions'
-import type { Batch } from '../ledger/types'
+import type { Account, Batch } from '../ledger/types'
 import { createLinkBus } from '../panels/kit/link-bus'
 import { collectPending, createProposals, type PendingItem } from './proposals'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
@@ -48,6 +48,7 @@ import {
   decodeSymbolFavorites,
   type SymbolFavoriteAction,
 } from '../panels/kit/symbol-favorites'
+import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/targets'
 import { applyWatchlistAction, decodeWatchlists, type WatchlistAction } from '../panels/kit/watchlists'
 import type { ActionResult, PanelAction, PanelConfig, PanelInstance, TemplateLibrary } from '../panels/kit/types'
 import { specFor } from '../panels/registry'
@@ -105,7 +106,7 @@ export type ConsoleState = {
   archiveStatus: ArchiveStatus
 }
 
-/** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、品种收藏、已连接的数据源、自选列表、价格告警、提示音。 */
+/** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、品种收藏、已连接的数据源、自选列表、价格告警、目标组合、提示音。 */
 function loadPrefs(storage: StoragePort): Prefs {
   const empty: Prefs = {
     indicatorFavorites: [],
@@ -118,6 +119,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists(null),
     alerts: decodeAlerts(null),
+    targets: [],
     sound: decodeSoundSettings(null),
     oneTap: false,
   }
@@ -136,6 +138,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       agentPermissions: decodeAgentPermissions(value.agentPermissions),
       watchlists: decodeWatchlists(value.watchlists),
       alerts: decodeAlerts(value.alerts),
+      targets: decodeTargets(value.targets),
       sound: decodeSoundSettings(value.sound),
       oneTap: value.oneTap === true,
     }
@@ -494,6 +497,21 @@ export function createConsoleController(
         () => `w-${crypto.randomUUID().slice(0, 8)}`,
       )
       if (lists !== prefs.watchlists) commitPrefs({ ...prefs, watchlists: lists })
+      return result
+    },
+    /** 目标组合（决策记录 0022）的任何修改都只走这里；账户的币种与来源读台账，Agent 这一版不开口子。 */
+    targetAction: (action: TargetAction): ActionResult => {
+      const prefs = freshPrefs()
+      const accounts = ledger.queryAll({ kind: 'accounts' }) as Account[]
+      const { targets, result } = applyTargetAction(prefs.targets, action, {
+        facts: (id) => {
+          const account = accounts.find((entry) => entry.id === id)
+          return account ? { currency: account.currency, source: account.source } : undefined
+        },
+        newId: () => `t-${crypto.randomUUID().slice(0, 8)}`,
+        now: () => Date.now(),
+      })
+      if (targets !== prefs.targets) commitPrefs({ ...prefs, targets: [...targets] })
       return result
     },
     /** UI 与 Agent 共用：品种收藏的任何修改都只走这里。 */

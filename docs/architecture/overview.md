@@ -39,7 +39,7 @@
 1. 用户在界面上操作，或 Agent 经连上来的句柄调 `exec`（先过 `guard` 判权限）。
 2. 都变成一个 `PanelAction`，交给 `controller.panelAction(widgetId, action)`。
 3. 控制器按面板的 `PanelSpec` 校验、改工作区模型、存档，store 通知界面。
-4. 面板主体只读自己的实例和 `PanelHost` 给的偏好来画；要改什么都 `ctx.dispatch` 回控制器（跟账户走的自选列表、价格告警经 `PanelHost.watchlistAction`、`alertAction`，见 ADR 0010）。
+4. 面板主体只读自己的实例和 `PanelHost` 给的偏好来画；要改什么都 `ctx.dispatch` 回控制器（跟账户走的自选列表、价格告警经 `PanelHost.watchlistAction`、`alertAction`，见 ADR 0010；目标组合经 `targetAction`，见 ADR 0022）。
    少数面板要看见、改别的面板（告警面板开关各磁带的提醒）：读 `PanelHost` 给的各工作区面板清单，改经 `PanelHost.panelAction`，也就是第 2 步的同一个入口（ADR 0003）。
    联动组内同步十字线、可见时间范围与价格范围（链接价格轴）不是「一次修改」：它们是视图状态，不存档、不记撤销，经 `PanelHost.link` 的短暂通道发给同组别的面板，开关与分组由控制器定（ADR 0012）。
 

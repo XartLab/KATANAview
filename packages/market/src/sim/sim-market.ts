@@ -27,7 +27,23 @@ import { secondTrades } from './trades'
 
 const DAY = 86_400_000
 
-const simInstrument = (base: string, product: 'spot' | 'perp', precision: number, sim: SimSpec): SimInstrument => {
+/**
+ * 模拟品种的数量步长与最小下单量：量级照真实交易所里价位相近的现货，让开发和测试里的再平衡、下单表单有「整手」可取整；
+ * 只在模拟市场里有（决策记录 0009，正式构建没有这个市场）。出处：Binance.US「Trading Limits」页
+ * https://www.binance.us/trade-limits 的「Minimum Trade Amount」列（数量步长），2026-10-16 读取：
+ * SOL/USDT 0.001（与该所公告 9843810 一致：2024-04-29 起由 0.01 改为 0.001）、XRP/USDT 0.1（公告 11420856：2025-05-26 起由 1 改为 0.1）、
+ * BTC/USDT 0.00001、ETH/USDT 0.0001。对应关系只按价位量级配：SIM1 约 6 万 ↔ BTC，SIM2 约 3000 ↔ ETH，SIM3 约 150 ↔ SOL，SIM4 约 0.5 ↔ XRP。
+ * SIM1、SIM2 是永续，这里拿同价位现货的步长当参考，不是永续合约的 LOT_SIZE（没读到来源，待核对）。
+ * 最小下单量：那一页的「Minimum Order Size」是 1 USDT 的名义额，不是数量，所以这里取与步长相等（币安现货 LOT_SIZE 里 minQty 通常等于
+ * stepSize；这一点没读到来源，待核对）。
+ */
+const simInstrument = (
+  base: string,
+  product: 'spot' | 'perp',
+  precision: number,
+  qtyStep: number,
+  sim: SimSpec,
+): SimInstrument => {
   const symbol = `${base}USDT`
   const code = product === 'perp' ? `${symbol}.P` : symbol
   return {
@@ -41,16 +57,18 @@ const simInstrument = (base: string, product: 'spot' | 'perp', precision: number
     quote: 'USDT',
     precision,
     tickSize: Number((10 ** -precision).toFixed(precision)),
+    qtyStep,
+    minQty: qtyStep,
     sim,
   }
 }
 
 /** 代码写明是模拟的；价位与精度各不相同，用来看不同量级下的显示。最小价位是精度的最后一位（0.1、0.01…）。 */
 export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
-  simInstrument('SIM1', 'perp', 1, { price: 60000, volatility: 0.55, volume: 100, trades: 30, seed: 0x51a1 }),
-  simInstrument('SIM2', 'perp', 2, { price: 3000, volatility: 0.7, volume: 1200, trades: 20, seed: 0x51a2 }),
-  simInstrument('SIM3', 'spot', 3, { price: 150, volatility: 0.9, volume: 2500, trades: 8, seed: 0x51a3 }),
-  simInstrument('SIM4', 'spot', 5, { price: 0.5, volatility: 1.1, volume: 400_000, trades: 5, seed: 0x51a4 }),
+  simInstrument('SIM1', 'perp', 1, 0.00001, { price: 60000, volatility: 0.55, volume: 100, trades: 30, seed: 0x51a1 }),
+  simInstrument('SIM2', 'perp', 2, 0.0001, { price: 3000, volatility: 0.7, volume: 1200, trades: 20, seed: 0x51a2 }),
+  simInstrument('SIM3', 'spot', 3, 0.001, { price: 150, volatility: 0.9, volume: 2500, trades: 8, seed: 0x51a3 }),
+  simInstrument('SIM4', 'spot', 5, 0.1, { price: 0.5, volatility: 1.1, volume: 400_000, trades: 5, seed: 0x51a4 }),
 ]
 
 export const simInstrumentByRef = (ref: string): SimInstrument | undefined =>

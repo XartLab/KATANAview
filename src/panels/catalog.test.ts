@@ -35,10 +35,10 @@ describe('新小部件目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 14 + 我们 20 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 14 + 我们 21 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 14, 20])
-    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(49)
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 14, 21])
+    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(50)
   })
 
   it('A 股工作区隐藏强平类与加密专属入口', () => {

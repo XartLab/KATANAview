@@ -17,6 +17,7 @@ import { marketStatsSpec } from './market-stats/spec'
 import { orderTicketSpec } from './order-ticket/spec'
 import { ordersSpec } from './orders/spec'
 import { positionsSpec } from './positions/spec'
+import { rebalanceSpec } from './rebalance/spec'
 import { replayTradingSpec } from './replay-trading/spec'
 import { riskBoardSpec } from './risk-board/spec'
 import { tapeSpec } from './tape/spec'
@@ -48,6 +49,7 @@ const BUILT: readonly PanelSpec[] = [
   aliceSessionSpec,
   accountsSpec,
   positionsSpec,
+  rebalanceSpec,
   ordersSpec,
   tradesSpec,
   orderTicketSpec,

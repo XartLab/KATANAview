@@ -42,6 +42,14 @@ Nothing has been released yet. This entry describes what the application does to
   by default too. Orders go through the trading lock like every other order and only replay accounts can place them; on a
   manual or imported account the button opens the record-a-fill dialog prefilled with the opposite side and the same
   size, because those accounts only record fills that already happened.
+- **A rebalance desk compares a target portfolio with what you hold.** Find it under New widget > 组合. Type target
+  weights (or target quantities) for each instrument; every row then shows Actual, In-flight, Projected, Target and
+  New Delta side by side, with a pair of bars for current versus target. Orders that are already working count towards
+  Projected, so they never produce a duplicate trade. Each row reads out the trade as one sentence (side, quantity,
+  price, how it splits across your accounts), rounded to the lot step; rows within the drift threshold fold into
+  "n 项阈值内". In weights mode you can also drag a row's hollow target bar: it snaps to 0.5%, the other rows scale
+  proportionally to keep the total, and a row you lock stays put. Target portfolios are plans you type yourself and are kept on this device. The desk has no execute
+  button, and fees, price limits and sellable quantity are marked as not connected rather than guessed.
 - **The 仓位 table is now a position book with five views.** Switch between Instrument, Account, Strategy, Asset class
   and Instrument × Account; the columns stay the same (code and name, held / sellable, in-flight, average price, last,
   unrealised P&L, market value, weight) and group rows sum the rows below them. In-flight is the net quantity of orders

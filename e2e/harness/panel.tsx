@@ -56,6 +56,8 @@ import type {
 } from '../../src/panels/kit/types'
 import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
 import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '../../src/panels/kit/alerts'
+import { applyTargetAction, type TargetAction, type TargetPortfolio } from '../../src/panels/kit/targets'
+import type { Account } from '../../src/ledger/types'
 import { liveCharts } from '../../src/panels/chart/live-charts'
 import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites'
 import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
@@ -296,6 +298,7 @@ const store = createStore({
     agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists),
     alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts),
+    targets: [] as TargetPortfolio[],
     sound: DEFAULT_SOUND,
     oneTap: false,
   },
@@ -356,6 +359,19 @@ const host: PanelHost = {
       () => `w-${Math.random().toString(36).slice(2, 10)}`,
     )
     store.setState((state) => ({ ...state, prefs: { ...state.prefs, watchlists: lists } }))
+    return result
+  },
+  targetAction: (action) => {
+    const accounts = ledger.queryAll({ kind: 'accounts' }) as Account[]
+    const { targets, result } = applyTargetAction(store.state.prefs.targets, action, {
+      facts: (id) => {
+        const account = accounts.find((entry) => entry.id === id)
+        return account ? { currency: account.currency, source: account.source } : undefined
+      },
+      newId: () => `t-${Math.random().toString(36).slice(2, 10)}`,
+      now: () => Date.now(),
+    })
+    store.setState((state) => ({ ...state, prefs: { ...state.prefs, targets: [...targets] } }))
     return result
   },
   alertAction: (action) => {
@@ -695,6 +711,10 @@ export type PanelHarness = {
   symbolFavorites(): string[]
   /** 现在的价格告警（面板改过的也在里面）。 */
   alerts(): AlertBook
+  /** 现在的目标组合（面板改过的也在里面）。 */
+  targets(): TargetPortfolio[]
+  /** 改目标组合（跟面板走同一个入口）：测试里建目标用。 */
+  target(action: TargetAction): ActionResult
   /** 改价格告警（跟面板走同一个入口）：测试里在图上现有的价位建告警用。 */
   alert(action: AlertAction): ActionResult
   /** 台账（内存里）：交易日志这类读台账的面板，测试往里补录成交、等它就绪用。 */
@@ -741,6 +761,8 @@ const harness: PanelHarness = {
   symbolFavorites: () => store.state.prefs.symbolFavorites,
   alerts: () => store.state.prefs.alerts,
   alert: (action) => host.alertAction(action),
+  targets: () => store.state.prefs.targets,
+  target: (action) => host.targetAction(action),
   layers: () =>
     // 台上自己的工作区（回放要用）不算「别的面板」。
     Object.fromEntries(
