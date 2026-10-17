@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "KATANA Console 的 Electron 桌面外壳：拉起并监管本机服务，用自定义协议载入打包好的界面（决策记录 0020）。",
+  "license": "AGPL-3.0-only",
   "author": "KATANAview contributors",
   "type": "module",
   "main": "dist/main.cjs",
