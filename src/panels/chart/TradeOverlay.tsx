@@ -87,7 +87,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       ].join('|'),
     )
     .join(';')
-  const markerSignature = markers.map((marker) => marker.id).join(',')
+  // 同一张委托的几笔成交并成一个箭头（id 是第一笔的）：后面的笔成交了，数量与均价变，文字要跟着换，所以签名里带上它们
+  const markerSignature = markers.map((marker) => `${marker.id}:${marker.price}:${marker.text}`).join(',')
   const entries = useRef(new Map<string, TradeLineEntry>())
   const ghost = useRef<PriceLine | null>(null)
 
