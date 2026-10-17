@@ -18,7 +18,8 @@ TypeScript pnpm monorepo 的调研（2026-10-17 读，出处与提交号见末�
 | 包里放什么 | `dist`、去掉测试的 `src`、README、CHANGELOG、LICENSE、NOTICE | [TQ] [LW] [NP] |
 | 打包检查 | `publint --strict` 加 `attw --profile esm-only`，对 `pnpm pack` 出来的 tarball 跑，进 `pnpm test` 与 CI | [TQ] [TT] [PL] [AT] |
 | 版本与发布 | Changesets；CI 里用 npm 可信发布（OIDC），自动带 provenance；第 4 项做 | [TT] [SK] [CS] [VT] [PN] |
-| 源码头 | 一行 `SPDX-License-Identifier: AGPL-3.0-only`（待用户在 #373 确认），加脚本批量加并进门禁；第 2 项做 | [NC] [GF] [TT] |
+| 源码头 | 每个源文件一行 `SPDX-License-Identifier: AGPL-3.0-only`（用户 2026-10-17 定），脚本批量加并进门禁；第 2 项做 | [NC] [GF] [TT] |
+| chart 的对外主页 | KatanaViewChart（用户 2026-10-17 定）；源头与开发仍在 Console，单向同步过去，规则见[图表包与 KatanaViewChart](#图表包与-katanaviewchart) | [XP] |
 
 ## 哪些包发布
 
@@ -50,9 +51,9 @@ Changesets 对 `private` 包默认不改版本、不打 tag，需要时用 `priv
 | `keywords` | 5～10 个，小写 | [VT] [TT] [LW] |
 | `license` | SPDX 表达式：`AGPL-3.0-only`。publint 的 `USE_LICENSE` 查这个 | [VT] [PL] |
 | `author` | `KATANAview contributors` | [LW] |
-| `repository` | `{ "type": "git", "url": "git+https://github.com/XartLab/KatanaConsole.git", "directory": "packages/<包名>" }`，`directory` 必须写，否则 npm 页面上的「Repository」链接指到仓库根 | [TT] [VT] [SK] [LW] |
-| `homepage` | 指向该包的 README（`…/tree/main/packages/<包名>#readme`） | [VT] [TT] |
-| `bugs` | `{ "url": "https://github.com/XartLab/KatanaConsole/issues" }` | [VT] [LW] |
+| `repository` | market：`{ "type": "git", "url": "git+https://github.com/XartLab/KatanaConsole.git", "directory": "packages/market" }`，`directory` 必须写，否则 npm 页面上的「Repository」链接指到仓库根。chart：`{ "type": "git", "url": "git+https://github.com/XartLab/KatanaViewChart.git" }`（KatanaViewChart 里 chart 就在仓库根，没有 `directory`） | [TT] [VT] [SK] [LW] |
+| `homepage` | market：`…/KatanaConsole/tree/main/packages/market#readme`；chart：`https://github.com/XartLab/KatanaViewChart#readme` | [VT] [TT] |
+| `bugs` | market：`{ "url": "https://github.com/XartLab/KatanaConsole/issues" }`；chart：`{ "url": "https://github.com/XartLab/KatanaViewChart/issues" }` | [VT] [LW] |
 | `type` | `module`（publint 的 `USE_TYPE`） | [PL] [TT] |
 | `exports` | 见下节。必须有，必须带 `"./package.json"` | [TT] [VT] [ND] |
 | `sideEffects` | `false`，前提是任何模块在被导入时都不做注册、不改全局；有例外就列文件。第 3 项落地时逐个核对，核对不过的不写 | [TT] [TQ] [PL] |
@@ -120,11 +121,12 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
 
 - **运行时依赖写区间（`^`），不写死。** 库的 `dependencies` 写死会让使用者的项目装出多份同一个依赖；
   TanStack、Changesets 的包都用区间 [TT] [CS]。确切版本由 `pnpm-lock.yaml` 锁，「新加依赖要发布满两周」的规则照旧。
-  这是对 AGENTS.md「版本写死」的一处例外，只适用于**发布的包的运行时依赖**；开发依赖、应用依赖、本机服务与桌面壳仍写死。
+  这是对「依赖版本写死」的一处例外（已写进 [AGENTS.md](../../AGENTS.md) 的风格一节），只适用于**发布的包的运行时依赖**；开发依赖、应用依赖、本机服务与桌面壳仍写死。
 - **大而且使用者自己会装的，放 `peerDependencies`。** `three` 只有 chart 的 `./gpu` 入口用，主入口不用（构建产物实测 `dist/index.js`
   只依赖 `@ixjb94/indicators`），所以写成可选对等依赖：`peerDependencies.three` 加 `peerDependenciesMeta.three.optional: true`，
   避免使用者的项目里出现两份 three。React 之类的框架依赖若以后出现，也放对等依赖 [TT]。
-- 包之间用 `workspace:*`；`pnpm pack` / `pnpm publish` 会把它换成真实版本号，所以**必须用 pnpm 打包**，不能用 `npm pack`
+- 发布的包之间用 `workspace:^`（打包时变成 `^<版本>`，不把使用者锁在确切版本；现在 market 里写的 `workspace:*` 在第 3 项改掉）；
+  `pnpm pack` / `pnpm publish` 会把它换成真实版本号，所以**必须用 pnpm 打包**，不能用 `npm pack`
   （attw 的 `--pack` 只会调 npm，因此检查时先 `pnpm pack` 再把 tarball 交给 attw）[AT] [PL]。
 
 ## 门禁
@@ -173,11 +175,35 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
 - **源码头：** 调研结果是两派。TanStack、Vite、SvelteKit、Grafana（AGPL 根）的源码文件没有许可证头，只靠仓库根与包里的 LICENSE；
   Nextcloud 的 AGPL 库（nextcloud-vue）每个源文件有 SPDX 头，并用 REUSE 检查；lightweight-charts 只在打出来的包里放一行 `@license` 注释 [TT] [VT] [SK] [GF] [NC] [LW]。
   GNU 的 AGPL 文本自己建议把声明放在每个源文件开头，但这是建议，不是要求（文末「How to Apply These Terms to Your New Programs」一节）[GNU]。
-  我们的建议：**每个源文件一行** `// SPDX-License-Identifier: AGPL-3.0-only`，构建产物开头保留一行 `/*! SPDX-License-Identifier: AGPL-3.0-only */`；
-  不写版权人和年份（`KATANAview contributors` 没有信息量，年份每年要改）；不引入 REUSE 的 Python 工具，用 `scripts/` 里的一个检查脚本进 `pnpm test`，新文件没头就红。
+  **用户 2026-10-17 定：加。** 每个源文件一行 `// SPDX-License-Identifier: AGPL-3.0-only`（样式文件用 `/* … */`），构建产物开头保留一行 `/*! SPDX-License-Identifier: AGPL-3.0-only */`；
+  不写版权人和年份（`KATANAview contributors` 没有信息量，年份每年要改）；不引入 REUSE 的 Python 工具，用 `scripts/` 里的一个检查脚本进 `pnpm test`，新文件没头就失败。
   理由：chart 会被带历史拆到别的仓库（见 [决策记录 0008](../../packages/chart/docs/architecture/adr/0008-source-in-console-split-with-history.md)），
-  文件离开仓库之后头还在；约 840 个源文件，用脚本一次加完，用 `.git-blame-ignore-revs` 把这个提交从 blame 里去掉。
-  这一条待用户在 #373 确认。
+  文件离开仓库之后头还在。批量加头的提交单独一个，并写进 `.git-blame-ignore-revs`。第 2 项做。
+
+## 图表包与 KatanaViewChart
+
+用户 2026-10-17 定：**KatanaViewChart 保留，作为图表包的对外主页**；开发仍在 Console 这个 monorepo 里，从 Console 单向同步过去。
+
+**现状**（2026-10-17 用 `gh api` 读 `XartLab/KatanaViewChart`，并与 Console 对照 [XP]）：
+
+- 仓库私有，`main` 最新提交 `7ed5772`（2026-10-09，对应 Console 的 #192，Console 上是 `5b1709b`）。`main` 的目录树与 `5b1709b:packages/chart` **逐字节相同**（树哈希 `ea2488d`），
+  也是 Console 本地 `chart-split` 分支的头：它就是 `git subtree split --prefix=packages/chart` 的结果，没有人在上面直接提交过，0 个 PR、0 个 issue。
+- 之后 Console 的 `packages/chart` 又有 31 个提交（98 个文件）没同步过去。
+- 仓库里已有对外的东西：CI（`pnpm install --no-frozen-lockfile` 后跑检查，因为锁文件在 Console 根目录）、bug / feature 的 issue 模板、`CONTRIBUTING.md`（安全问题走 KatanaViewChart 的 security advisories，写明源头在 Console）。
+- 图表包自己的 `AGENTS.md` 写的是「每件事先在 Console 开 issue」。
+
+**规则：**
+
+| 事 | 谁说了算 / 怎么做 |
+|---|---|
+| 真源 | Console 的 `packages/chart`。开发、评审、门禁、截图基线、版本号、CHANGELOG 都在 Console |
+| KatanaViewChart 的 `main` | 只接受 Console 的 `git subtree split` 的**快进**推送（命令见[图表工作流程](../../packages/chart/docs/contributing/workflow.md)）；不在上面直接提交，不点 PR 的合并按钮，不强推。出现非快进（有人直接改过）就停下，按[决策记录 0008](../../packages/chart/docs/architecture/adr/0008-source-in-console-split-with-history.md)的 rejoin 方式合回 Console，再推 |
+| 何时同步 | ① chart 每次发布**之前**必须先同步，发布的版本标签打在 KatanaViewChart 的同步提交上。② 平时：Console 的 `main` 上 `packages/chart` 有变化后同步（第 4 项做成工作流，由 `main` 的推送触发）；在那之前手动同步。现在落后的 31 个提交什么时候推，由第 4 项定（推送是对另一个仓库的写操作，要用户点头） |
+| 外部贡献 | PR 开在 KatanaViewChart，但**不在那里合并**。维护者评审通过后，在 Console 里带着作者信息（`git am --directory=packages/chart`，或手工提交加 `Co-authored-by`）走一个 Console PR；同步回去后在原 PR 里贴同步提交的链接并关闭。贡献者协议（DCO 或 CLA）要不要、怎么要，开源前另议 |
+| issue | 使用者的问题开在 KatanaViewChart（模板已有）。维护者要动手时在 Console 开一个 issue，正文写明来源链接；Console 的 PR 不写跨仓库的 `Closes`（合并到 Console 时 KatanaViewChart 里什么都没变）。同步之后，在 KatanaViewChart 的 issue 里评论同步提交并手动关闭 |
+| 安全问题 | KatanaViewChart 的 security advisories（`CONTRIBUTING.md` 已写）。Console 根目录的 `SECURITY.md` 也要指到这里或各自说明，第 5 项（社区文件）统一 |
+| npm 页面 | chart 的 `repository` / `homepage` / `bugs` 指向 KatanaViewChart；market 指向 Console |
+| 发布工作流放哪 | **待第 4 项核实，有一个风险。** npm 的可信发布在网页上绑定的是「哪个仓库的哪个工作流」，provenance 记录的也是跑工作流的仓库；据我所知 npm 要求包的 `repository` 与它一致，不一致会拒绝发布。这一点我没能在本机读到的资料里核实（npm 的官方文档站连不上），所以第 4 项动手前先用一个测试包验证。如果成立，chart 的发布工作流就得放在 KatanaViewChart（同步后由版本标签触发，只做 `pnpm publish`；版本号与 CHANGELOG 仍在 Console 用 Changesets 生成并随同步过去），market 在 Console 发布，且 market 依赖的 chart 版本要先发出去 |
 
 ## 新增或修改一个包时
 
@@ -208,7 +234,7 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
 | [NP] | [npm/cli](https://github.com/npm/cli) | `ae98c62` | `docs/lib/content/configuring-npm/package-json.md`（`files` 的规则、永远包含的文件、`publishConfig`）、`workspaces/config/lib/definitions/definitions.js`（`provenance` 的定义） |
 | [GNU] | AGPL-3.0 全文 | 见 [GF] | 第 6 条（非源码形式如何随源码提供）、第 7(b) 条（保留署名的附加条款）、第 13 条（网络交互）、「How to Apply These Terms」 |
 | [VP] | Vite+ 1.1.0（本仓库） | | `vp pack --help`；`vp toolchain`（内置 tsdown 0.23.0）；tsdown 类型定义里的 `exports.devExports` 注释；`vp pack --publint` / `--attw` 需要另装 `publint` / `@arethetypeswrong/core` |
-| [XP] | 本次实测 | | 在 `packages/chart` 临时加 `pack` 配置（改完已还原）：`vp pack` 出 `dist/index.js`、`gpu.js`、`datafeed.js` 和对应 `.d.ts`；`pnpm pack` 后 `npx publint@0.3.25 --strict` 报 All good，`npx @arethetypeswrong/cli@0.18.5 --profile esm-only` 全绿；tarball 92 个文件、约 400 KB。没把 `files` 改全时（只有 `exports` 指向 `dist`）publint 报三条 `exports[…] is ./dist/… but the file does not exist`，attw 报 `Resolution failed`，说明这两个检查确实会拦住这类错误 |
+| [XP] | 本次实测 | | 读 `XartLab/KatanaViewChart`（`gh api`）与 Console 的 `git` 历史对照，结果在「图表包与 KatanaViewChart」一节。另外：在 `packages/chart` 临时加 `pack` 配置（改完已还原）：`vp pack` 出 `dist/index.js`、`gpu.js`、`datafeed.js` 和对应 `.d.ts`；`pnpm pack` 后 `npx publint@0.3.25 --strict` 报 All good，`npx @arethetypeswrong/cli@0.18.5 --profile esm-only` 全绿；tarball 92 个文件、约 400 KB。没把 `files` 改全时（只有 `exports` 指向 `dist`）publint 报三条 `exports[…] is ./dist/… but the file does not exist`，attw 报 `Resolution failed`，说明这两个检查确实会拦住这类错误 |
 
 没采纳的做法：
 
