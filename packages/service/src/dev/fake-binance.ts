@@ -89,9 +89,15 @@ export async function createFakeBinance(port = 0): Promise<FakeBinance> {
     counts.set(key, count)
     const handler = handlers.get(key)
     void (async () => {
-      const reply = handler
-        ? await handler(entry, count)
-        : { status: 404, body: { code: -1, msg: `fake: no handler for ${key}` } }
+      let reply: Reply
+      try {
+        reply = handler
+          ? await handler(entry, count)
+          : { status: 404, body: { code: -1, msg: `fake: no handler for ${key}` } }
+      } catch (error) {
+        // 测试里的处理函数抛错：回 500 把原因带出来，不让请求挂着。
+        reply = { status: 500, body: { code: -1, msg: error instanceof Error ? error.message : 'fake handler failed' } }
+      }
       response.writeHead(reply.status ?? 200, { 'content-type': 'application/json', ...reply.headers })
       response.end(JSON.stringify(reply.body ?? {}))
     })()

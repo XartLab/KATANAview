@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { Bar } from '@katanaview/chart/datafeed'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
-import { barFromRow, barFromStream, createBars } from './bars.ts'
+import { barFromRow, barFromStream, createBars, intervalMs } from './bars.ts'
 import {
   FAST,
   T0,
   klineEvent,
+  klineRow,
   marketsOn,
   sampleExchange,
   serveKlines,
@@ -67,6 +68,20 @@ describe('K 线解析（真实样本）', () => {
     expect(barFromStream(perp, '1m')).toMatchObject({ time: perp.k.t, close: 81624.8 })
     expect(barFromStream(perp, '5m')).toBeNull()
     expect(barFromStream({ e: 'aggTrade' }, '1m')).toBeNull()
+  })
+})
+
+describe('周期换算', () => {
+  it('币安周期 → 毫秒（月按 31 天），认不得的是 0', () => {
+    expect([
+      intervalMs('1s'),
+      intervalMs('15m'),
+      intervalMs('4h'),
+      intervalMs('1d'),
+      intervalMs('1w'),
+      intervalMs('1M'),
+    ]).toEqual([1000, 900_000, 14_400_000, 86_400_000, 604_800_000, 31 * 86_400_000])
+    expect([intervalMs('x'), intervalMs('0m'), intervalMs('m')]).toEqual([0, 0, 0])
   })
 })
 
@@ -195,6 +210,22 @@ describe('实时 K 线 subscribeBars', () => {
     expect(got.at(-1)!.time).toBe(T0 + 8 * MINUTE)
     expect(status.filter(([ok]) => !ok).length).toBeGreaterThan(0) // 断开时报过「没连上」
     expect(status.at(-1)![0]).toBe(true)
+    stop()
+  })
+
+  it('订阅以后一根都没收到就断了：从订阅时刻所在的那根起补，不等第一根实时柱', async () => {
+    fake = await sampleExchange()
+    const now = Date.now()
+    fake.on('spot', '/api/v3/klines', ({ query }) => ({
+      body: Number(query.startTime) <= now ? [klineRow(Math.floor(now / MINUTE) * MINUTE, 7)] : [],
+    }))
+    const { got, status, conn, stop } = await subscribe()
+    await until(() => status.some(([ok]) => ok))
+    const first = conn()
+    first.drop()
+    await until(() => fake.sockets('spot').length === 1 && fake.sockets('spot')[0] !== first)
+    await until(() => got.length === 1, '没有补上')
+    expect(Number(fake.requests.at(-1)!.query.startTime)).toBe(now - MINUTE)
     stop()
   })
 

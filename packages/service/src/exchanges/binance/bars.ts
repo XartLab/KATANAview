@@ -12,6 +12,22 @@ import { streamName } from './streams.ts'
 import type { StreamListener } from './stream-hub.ts'
 import { parseRef, type BinanceProduct } from './symbols.ts'
 
+const UNIT_MS: Readonly<Record<string, number>> = {
+  s: 1000,
+  m: 60_000,
+  h: 3_600_000,
+  d: 86_400_000,
+  w: 604_800_000,
+  M: 31 * 86_400_000,
+}
+
+/** 币安周期（1m、4h、1M …）的毫秒数，月按最长的 31 天；认不得的返回 0。 */
+export const intervalMs = (interval: string): number => {
+  const unit = UNIT_MS[interval.slice(-1)]
+  const count = Number(interval.slice(0, -1))
+  return unit !== undefined && Number.isInteger(count) && count > 0 ? unit * count : 0
+}
+
 /** 一次 getBars 最多翻多少根（20 页）：防止「不限条数」的请求把权重耗光。 */
 export const MAX_BARS_PER_CALL = 20_000
 
@@ -119,6 +135,7 @@ export function createBars(deps: BarsDeps) {
       }
       const abort = new AbortController()
       let closed = false
+      const startedAt = Date.now()
       let last: Bar | null = null
       let backfilling = false
       let again = false
@@ -139,7 +156,8 @@ export function createBars(deps: BarsDeps) {
         try {
           do {
             again = false
-            let cursor = last?.time
+            // 订阅以后还一根都没收到过就断了：没有柱可接，从订阅那一刻所在的那根起补（面板的历史是订阅前取的，缺口从那里开始）。
+            let cursor = last?.time ?? startedAt - intervalMs(at.interval)
             for (;;) {
               const rows = await withRetry(() => fetchRows(at, { startTime: cursor, limit: PAGE_MAX }, abort.signal), {
                 attempts: 3,
@@ -176,7 +194,7 @@ export function createBars(deps: BarsDeps) {
         },
         up(reconnected) {
           onStatus?.(true)
-          if (reconnected && last) void backfill()
+          if (reconnected) void backfill()
         },
         down(reason) {
           onStatus?.(false, reason)
