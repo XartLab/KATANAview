@@ -28,6 +28,29 @@ import type { FieldSpec, LayerInput, LayerParams, PanelContext } from './types'
 // 唯一的面板设置窗，照 OpenMarket 高级设置：左栏是对象（主图 / Footprint / 图上每个指标），右边一页往下滚、分小节，每节「↻ 重置」；
 // 没有底栏，改动即时生效（都走 ctx.dispatch，和 Agent 同一条通道）。模板不在这里：在工具条的「模板」菜单与模板管理窗。
 
+/** 选项里带台账账户的下拉（持仓账户）：固定项在前，账户跟在后面；选着的账户后来归档了就还留着它的名字，不静默改成别的。 */
+function AccountSelect({
+  field,
+  value,
+  onValue,
+}: {
+  field: Extract<FieldSpec, { type: 'enum' }>
+  value: string
+  onValue: (value: string) => void
+}) {
+  const host = usePanelHost()
+  useSelector(host.ledger.store, (state) => state.version)
+  const accounts = (
+    host.ledger.queryAll({ kind: 'accounts' }) as { id: string; name: string; archivedAt: number | null }[]
+  ).filter((account) => account.archivedAt === null)
+  const options: (readonly [string, string])[] = [
+    ...field.options,
+    ...accounts.map((account) => [account.id, account.name] as const),
+  ]
+  if (!options.some(([id]) => id === value)) options.push([value, '已不存在的账户'])
+  return <Select label={field.label} value={value} options={options} onValue={onValue} width={220} />
+}
+
 export function SettingsDialog({
   ctx,
   open,
@@ -334,7 +357,9 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       break
     }
     case 'enum':
-      control = (
+      control = field.accounts ? (
+        <AccountSelect field={field} value={String(value)} onValue={set} />
+      ) : (
         <Select
           label={field.label}
           value={String(value)}

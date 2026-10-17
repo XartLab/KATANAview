@@ -11,6 +11,11 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Price-line tags can sit against the price axis and carry small blocks.** `tagAlign: 'right'` puts the tag next to
+  the right price axis instead of near the left edge, and `chips` adds small blocks to its left: an icon block
+  (`icon: 'reverse'`, the up-and-down arrows) or a text block, solid or dashed. A block with `interactive: true` can be
+  clicked (the click's `hovered` id is `line id:block key`); a block without it only holds its place and neither
+  clicks nor drags the line.
 - **`studyLabels` and `colors.highLow`.** `studyLabels: { name, value }` decides what the price axis writes for an
   indicator: `value` (on by default, as before) is each line's latest value, `name` is the indicator's short name,
   to the left of the value when both are on and as a label of its own when only `name` is on (the axis widens to

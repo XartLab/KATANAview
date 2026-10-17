@@ -1,13 +1,19 @@
 import type { ChartApi, PriceLine, PriceLineDragEvent } from '@katanaview/chart'
-import { useEffect, useEffectEvent, useRef } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
 import type { Order, Trade } from '../../ledger/types'
 import type { PanelContext } from '../kit/types'
-import { floatingOf } from '../kit/use-trading'
+import { useReplay } from '../../connections/data-sources'
+import { replayFollows } from '../../connections/replay'
+import { dec } from '../../ledger/num'
+import { readAccounts, readPositions, readSpecs } from '../ledger-tables/ledger-view'
+import { useLedgerRead, usePrices } from '../ledger-tables/use-ledger'
 import { token } from './css-token'
 import { closeLine, dropProtection, moveLine } from './trade-actions'
 import { requestPositionAction } from './trade-confirm'
 import { noteResult } from './trade-note'
 import { useTradeScope } from './use-trade-scope'
+import { isPnlUnit } from './position-pnl'
+import { pnlAt, positionInput, readOnlyLineId, readOnlyRows } from './position-lines'
 import { syncTradeLines, type TradeLineEntry } from './trade-lines'
 import {
   CLOSE_SUFFIX,
@@ -15,6 +21,8 @@ import {
   parseTradeLine,
   planFillMarkers,
   planTradeLines,
+  positionLine,
+  REVERSE_SUFFIX,
   type TradeLineSpec,
 } from './trade-overlay'
 
@@ -25,21 +33,57 @@ import {
 export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: PanelContext; symbol: string }) {
   const { host, trading, scope } = useTradeScope(ctx)
   const chartId = ctx.instance.id
-  const account = trading.account
+  const replay = useReplay()
+  const following = replayFollows(replay, chartId)
+  const accounts = useLedgerRead(readAccounts)
+  const allSpecs = useLedgerRead(readSpecs)
+  const positionRows = useLedgerRead(readPositions)
+  const instrumentSpec = allSpecs.get(symbol)
+  const settings = ctx.settings
+  const positionUnit = isPnlUnit(settings.positionPnl) ? settings.positionPnl : 'money'
+  const bracketUnit = isPnlUnit(settings.bracketPnl) ? settings.bracketPnl : 'money'
+  const positionAccount = typeof settings.positionAccount === 'string' ? settings.positionAccount : 'auto'
+
+  // 平时画只读的持仓（实时价）；回放中只画回放账户的（回放时刻的价）
+  const readOnly = scope || following ? [] : readOnlyRows(accounts, positionRows, symbol, positionAccount)
+  const instruments = useMemo(() => (readOnly.length > 0 ? [symbol] : []), [readOnly.length, symbol])
+  const livePrices = usePrices(instruments)
+
   const orders = scope ? (host.ledger.queryAll({ kind: 'orders', account: scope.accountId }) as Order[]) : []
   const trades = scope ? (host.ledger.queryAll({ kind: 'trades', account: scope.accountId }) as Trade[]) : []
-  const position = trading.position
-  const floating = position && account ? floatingOf(position, account.currency) : null
+  const heldRow = scope
+    ? (positionRows.find(
+        (row) => row.accountId === scope.accountId && row.instrument === symbol && !dec(row.qty).isZero(),
+      ) ?? null)
+    : null
+  const options = { reverseButton: settings.reverseButton !== false }
   const specs: TradeLineSpec[] = scope
-    ? planTradeLines(
-        orders,
-        position && { qty: position.qty, avgPrice: position.avgPrice, unrealized: floating },
-        symbol,
-      )
-    : []
+    ? planTradeLines(orders, heldRow && positionInput(heldRow, positionUnit, instrumentSpec, trading.last), symbol, {
+        ...options,
+        // 止盈止损线上写成交在那个价上的盈亏
+        project: heldRow ? (price) => pnlAt(bracketUnit, heldRow, instrumentSpec, String(price)) : undefined,
+      })
+    : readOnly.flatMap((row) => {
+        const line = positionLine(positionInput(row, positionUnit, instrumentSpec, livePrices.get(symbol) ?? null), {
+          id: readOnlyLineId(row),
+          editable: false,
+        })
+        return line ? [line] : []
+      })
+  const position = heldRow && scope ? { qty: heldRow.qty } : null
   const markers = scope ? planFillMarkers(trades, symbol) : []
   const lineSignature = specs
-    .map((spec) => [spec.id, spec.price, spec.title, spec.body, spec.bodyTone].join('|'))
+    .map((item) =>
+      [
+        item.id,
+        item.price,
+        item.title,
+        item.body,
+        item.bodyTone,
+        item.chips.map((chip) => chip.key).join(','),
+        item.interactive,
+      ].join('|'),
+    )
     .join(';')
   const markerSignature = markers.map((marker) => marker.id).join(',')
   const entries = useRef(new Map<string, TradeLineEntry>())
@@ -106,14 +150,15 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
 
   const click = useEffectEvent((hovered: string | null) => {
     const hit = parseTradeLine(hovered)
-    if (!hit?.close || !scope) return
-    if (hit.target.kind === 'position') requestPositionAction(host, ctx, scope, 'close')
-    else noteResult(chartId, closeLine(host.execution, scope, hit.target))
+    if (!hit || !scope) return
+    if (hit.reverse) requestPositionAction(host, ctx, scope, 'reverse')
+    else if (hit.close && hit.target.kind === 'position') requestPositionAction(host, ctx, scope, 'close')
+    else if (hit.close && hit.target.kind === 'order') noteResult(chartId, closeLine(host.execution, scope, hit.target))
   })
   useEffect(() => {
     if (!api) return
     return api.subscribeClick((event) => {
-      if (event.hovered?.endsWith(CLOSE_SUFFIX)) click(event.hovered)
+      if (event.hovered?.endsWith(CLOSE_SUFFIX) || event.hovered?.endsWith(REVERSE_SUFFIX)) click(event.hovered)
     })
   }, [api])
 
@@ -126,5 +171,14 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     },
     [api],
   )
-  return null
+  // 线是画在画布上的，读屏和测试看不到：同一份文字再放一份在页面里（视觉上隐藏）。
+  return specs.length > 0 ? (
+    <ul className="kc-visually-hidden" aria-label="图上的交易线">
+      {specs.map((item) => (
+        <li key={item.id}>
+          {item.title} {item.body}
+        </li>
+      ))}
+    </ul>
+  ) : null
 }

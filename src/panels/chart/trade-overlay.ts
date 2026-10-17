@@ -1,8 +1,9 @@
 import { EXIT_LEG_TEXT, exitLegOf, type ExitLegName } from '../../ledger/legs'
 import { dec, D, type Dec } from '../../ledger/num'
 import type { Order, Side, Trade } from '../../ledger/types'
-import { formatAmount, formatPnl } from '../journal/journal-view'
+import { formatAmount } from '../journal/journal-view'
 import { typeName } from '../order-ticket/order-ticket-model'
+import type { PnlText } from './position-pnl'
 
 // 回放交易在图上的样子（#253，照 TradingView Replay Trading 的图上交易：委托线、持仓线、止盈止损、成交箭头）。
 // 这里是纯函数：台账里的委托、持仓、成交 → 要画哪几条线、哪几个箭头。怎么画在图表包的价格线（标签条、✕）与成交箭头上，
@@ -13,23 +14,28 @@ import { typeName } from '../order-ticket/order-ticket-model'
 export const TRADE_LINE = 'trade:'
 export const POSITION_LINE = `${TRADE_LINE}position`
 export const CLOSE_SUFFIX = ':close'
+export const REVERSE_SUFFIX = ':reverse'
 
 export type OrderField = 'price' | 'stopPrice'
 export type TradeTarget = { kind: 'position' } | { kind: 'order'; orderId: string; field: OrderField }
 
 export const orderLineId = (orderId: string, field: OrderField) => `${TRADE_LINE}order:${orderId}:${field}`
 
-/** 命中的 id → 哪条线、是不是点在 ✕ 上；不是交易线是 null。 */
-export function parseTradeLine(id: string | null): { target: TradeTarget; close: boolean } | null {
+/** 命中的 id → 哪条线、是不是点在 ✕ 或 ⇅ 上；不是交易线是 null。 */
+export function parseTradeLine(id: string | null): { target: TradeTarget; close: boolean; reverse: boolean } | null {
   if (!id?.startsWith(TRADE_LINE)) return null
   const close = id.endsWith(CLOSE_SUFFIX)
-  const body = close ? id.slice(0, -CLOSE_SUFFIX.length) : id
-  if (body === POSITION_LINE) return { target: { kind: 'position' }, close }
+  const reverse = id.endsWith(REVERSE_SUFFIX)
+  const body = close ? id.slice(0, -CLOSE_SUFFIX.length) : reverse ? id.slice(0, -REVERSE_SUFFIX.length) : id
+  if (body === POSITION_LINE) return { target: { kind: 'position' }, close, reverse }
   const match = /^trade:order:(.+):(price|stopPrice)$/.exec(body)
-  return match ? { target: { kind: 'order', orderId: match[1], field: match[2] as OrderField }, close } : null
+  return match ? { target: { kind: 'order', orderId: match[1], field: match[2] as OrderField }, close, reverse } : null
 }
 
 export type LineTone = 'buy' | 'sell' | 'position'
+
+/** 持仓线标签条左边的小块：反手钮（能点）、止盈 / 止损占位（只占位，不能点也不能拖，拖动留给下一个 PR）。 */
+export type LineChip = { key: 'reverse' | 'takeProfit' | 'stopLoss'; interactive: boolean }
 
 export type TradeLineSpec = {
   id: string
@@ -47,6 +53,11 @@ export type TradeLineSpec = {
   /** 出场单是止盈还是止损（不是出场单是 null）。 */
   leg: ExitLegName | null
   draggable: boolean | 'out'
+  /** 标签条靠右贴着价格轴（持仓线）还是靠左（委托线）。 */
+  align: 'left' | 'right'
+  chips: readonly LineChip[]
+  /** 能点、能拖、能 ✕；不能的（手工 / 导入账户的持仓线）只画，不命中。 */
+  interactive: boolean
 }
 
 export const isLive = (order: Pick<Order, 'state'>) => order.state === 'working' || order.state === 'partial'
@@ -68,7 +79,12 @@ const linePrice = (value: string | null): number | null => {
 }
 
 /** 挂着的委托各画一条线（止损限价两条：触发价、限价）；出场单标「止盈」「止损」。 */
-export function orderLines(orders: readonly Order[], instrument: string): TradeLineSpec[] {
+export function orderLines(
+  orders: readonly Order[],
+  instrument: string,
+  /** 止盈止损要成交的价上的盈亏文字（按设置的单位）；没给或算不出，标签里还是写数量。 */
+  project?: (price: number) => PnlText | null,
+): TradeLineSpec[] {
   const out: TradeLineSpec[] = []
   for (const order of orders) {
     if (order.instrument !== instrument || !isLive(order)) continue
@@ -76,17 +92,21 @@ export function orderLines(orders: readonly Order[], instrument: string): TradeL
     const one = (field: OrderField, name: string) => {
       const price = linePrice(field === 'price' ? order.price : order.stopPrice)
       if (price === null) return
+      const projected = exit ? (project?.(price) ?? null) : null
       out.push({
         id: orderLineId(order.id, field),
         target: { kind: 'order', orderId: order.id, field },
         price,
         tone: tone(order.side),
         title: exit ? EXIT_LEG_TEXT[exit.leg] : name,
-        body: qtyText(order),
-        bodyTone: null,
+        body: projected && projected.text !== '—' ? projected.text : qtyText(order),
+        bodyTone: projected && projected.text !== '—' ? projected.tone : null,
         protection: exit?.protection === true,
         leg: exit?.leg ?? null,
         draggable: true,
+        align: 'left',
+        chips: [],
+        interactive: true,
       })
     }
     const side = sideName(order.side)
@@ -100,26 +120,50 @@ export function orderLines(orders: readonly Order[], instrument: string): TradeL
   return out
 }
 
-export type PositionInput = { qty: string; avgPrice: string | null; unrealized: Dec | null }
+export type PositionInput = { qty: string; avgPrice: string | null; pnl: PnlText | null }
+export type PositionLineOptions = {
+  /** 画哪条线：回放账户是 POSITION_LINE，别的账户（只读）各给一个自己的。 */
+  id?: string
+  /** 能操作（✕、⇅、往外拖）；手工 / 导入账户的持仓只读。 */
+  editable?: boolean
+  /** 设置里的「反手按钮」。 */
+  reverseButton?: boolean
+  /** 已经有止盈 / 止损委托的不再画占位块（线本身在图上）。 */
+  hasTakeProfit?: boolean
+  hasStopLoss?: boolean
+}
 
-/** 持仓线：画在开仓均价上，标签条写多 / 空、数量与浮动盈亏（有最新价才有；没有写「—」，不猜）；线本身不动，从它上面往外拖是设止盈止损。 */
-export function positionLine(position: PositionInput | null): TradeLineSpec | null {
+/**
+ * 持仓线：画在开仓均价上，标签条贴右侧价格轴，写多 / 空与数量、浮动盈亏（照设置的单位；有最新价才有，没有写「—」，不猜）；
+ * 左边是 ⇅ 反手钮和止盈、止损两个占位块（只占位）。回放账户的持仓才能操作，线本身不动，从它上面往外拖是设止盈止损。
+ */
+export function positionLine(position: PositionInput | null, options: PositionLineOptions = {}): TradeLineSpec | null {
   if (!position) return null
+  const editable = options.editable ?? true
   const qty = dec(position.qty)
   const price = linePrice(position.avgPrice)
   if (qty.isZero() || price === null) return null
-  const pnl = position.unrealized
+  const pnl = position.pnl
+  const chips: LineChip[] = []
+  if (editable) {
+    if (options.reverseButton ?? true) chips.push({ key: 'reverse', interactive: true })
+    if (!options.hasTakeProfit) chips.push({ key: 'takeProfit', interactive: false })
+    if (!options.hasStopLoss) chips.push({ key: 'stopLoss', interactive: false })
+  }
   return {
-    id: POSITION_LINE,
+    id: options.id ?? POSITION_LINE,
     target: { kind: 'position' },
     price,
     tone: 'position',
-    title: qty.gt(0) ? '多' : '空',
-    body: `${formatAmount(qty.abs())}  ${pnl === null ? '—' : formatPnl(pnl, 2)}`,
-    bodyTone: pnl === null || pnl.isZero() ? null : pnl.gt(0) ? 'up' : 'down',
+    title: `${qty.gt(0) ? '多' : '空'} ${formatAmount(qty.abs())}`,
+    body: pnl?.text ?? '—',
+    bodyTone: pnl?.tone ?? null,
     protection: false,
     leg: null,
-    draggable: 'out',
+    draggable: editable ? 'out' : false,
+    align: 'right',
+    chips,
+    interactive: editable,
   }
 }
 
@@ -128,9 +172,15 @@ export function planTradeLines(
   orders: readonly Order[],
   position: PositionInput | null,
   instrument: string,
+  options: PositionLineOptions & { project?: (price: number) => PnlText | null } = {},
 ): TradeLineSpec[] {
-  const held = positionLine(position)
-  return [...(held ? [held] : []), ...orderLines(orders, instrument)]
+  const live = orderLines(orders, instrument, options.project)
+  const held = positionLine(position, {
+    ...options,
+    hasTakeProfit: live.some((line) => line.leg === 'takeProfit'),
+    hasStopLoss: live.some((line) => line.leg === 'stopLoss'),
+  })
+  return [...(held ? [held] : []), ...live]
 }
 
 /**

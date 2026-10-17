@@ -200,4 +200,45 @@ describe('价格线（照 lightweight-charts 的 createPriceLine）', () => {
     expect(line.options().price).toBe(100)
     expect(events.at(-1)).toEqual({ phase: 'cancel', price: 100 })
   })
+
+  it('标签条靠右（tagAlign right）：贴着右侧价格轴，左边的小块能点的命中「线 id:key」，占位的块不能点也不能拖', () => {
+    const line = priceLine({
+      price: 100,
+      color: '#ff00aa',
+      id: 'position',
+      draggable: 'out',
+      tag: true,
+      title: '多 1',
+      body: '+5',
+      closable: true,
+      tagAlign: 'right',
+      chips: [
+        { key: 'reverse', icon: 'reverse', color: '#ff00aa', interactive: true },
+        { key: 'tp', text: 'TP', color: '#00ffaa', dashed: true },
+      ],
+    })
+    const { ctx, calls } = recorder()
+    const view = frame([line.primitive])
+    drawMain(ctx, view)
+    const y = view.price.yOf(100)
+    const at = (x: number) => line.primitive.hitTest!(x, y)
+    const xs = Array.from({ length: 400 }, (_, x) => x)
+    const reverse = xs.filter((x) => at(x)?.id === 'position:reverse')
+    const close = xs.filter((x) => at(x)?.id === 'position:close')
+    const blocked = xs.filter((x) => at(x) === null)
+    // 反手钮在最左，占位的 TP 块（不能点、不能拖，挡住线）紧跟着，然后是标签条；✕ 紧贴右端，离窗格右边 30px
+    expect(reverse.length).toBeGreaterThan(10)
+    expect(blocked[0] - reverse.at(-1)!).toBeLessThanOrEqual(5)
+    expect(blocked[0] - reverse.at(-1)!).toBeGreaterThanOrEqual(4)
+    expect(close.at(-1)).toBeGreaterThanOrEqual(400 - 30 - 2)
+    expect(close.at(-1)).toBeLessThanOrEqual(400 - 30)
+    expect(at(close.at(-1)! + 20)).toMatchObject({ id: 'position', cursor: 'ns-resize' })
+    // 点线 / 虚线：占位块画成虚线
+    expect(calls.some((call) => call.op === 'setLineDash' && (call.args[0] as number[]).length === 2)).toBe(true)
+    expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toEqual(
+      expect.arrayContaining(['TP', '多 1', '+5']),
+    )
+    // 名字只在标签条里写一次：轴上的价格标签不带名字（带了会向左伸出来盖住 ✕）
+    expect(calls.filter((call) => call.op === 'fillText' && call.args[0] === '多 1')).toHaveLength(1)
+  })
 })

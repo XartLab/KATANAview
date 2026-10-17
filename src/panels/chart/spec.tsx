@@ -80,6 +80,7 @@ import {
 } from './timeframes'
 import { CloseDialog } from '../positions/CloseDialog'
 import { ONE_TAP_FIELD } from '../kit/one-tap'
+import { PNL_UNITS } from './position-pnl'
 import { saveScreenshot } from './LiveChart'
 import { bidAskFields, highLowFields, studyLabelFields } from './axis-values'
 import { lastPriceFields, lineChartFields, prevCloseFields } from './style-appearance'
@@ -687,6 +688,43 @@ const fields: FieldSpec[] = [
   { key: 'showTradingPanel', label: '交易面板', tab: 'trading', type: 'bool', default: false },
   { key: 'domTrader', label: 'DOM Trader', tab: 'trading', type: 'bool', default: false },
   ONE_TAP_FIELD,
+  {
+    key: 'positionAccount',
+    label: '持仓账户',
+    tab: 'trading',
+    type: 'enum',
+    default: 'auto',
+    options: [['auto', '自动']],
+    accounts: true,
+    accepts: (value) => value.length > 0 && value.length <= 80,
+    tip: '同一个品种有好几个账户持仓时，图上画哪个账户的持仓线。自动：回放交易中画回放账户，平时画有这个品种持仓的第一个账户。',
+  },
+  {
+    key: 'reverseButton',
+    label: '反手按钮',
+    tab: 'trading',
+    type: 'bool',
+    default: true,
+    tip: '持仓线左边的 ⇅，点一下反手；一键交易关着时先弹确认。',
+  },
+  {
+    key: 'positionPnl',
+    label: '持仓盈亏显示',
+    tab: 'trading',
+    type: 'enum',
+    default: 'money',
+    options: PNL_UNITS,
+    tip: '持仓线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。',
+  },
+  {
+    key: 'bracketPnl',
+    label: '止盈止损盈亏显示',
+    tab: 'trading',
+    type: 'enum',
+    default: 'money',
+    options: PNL_UNITS,
+    tip: '止盈、止损线上写的是：成交在那个价上会赚或亏多少，单位和上一项一样可以选。',
+  },
 
   { key: 'showDrawingRail', label: '显示绘图栏', tab: 'drawing', type: 'bool', default: true },
   { key: 'railCollapsed', label: '收起绘图栏', tab: 'drawing', type: 'bool', default: false },
