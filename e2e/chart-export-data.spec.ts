@@ -71,7 +71,7 @@ test('chart-export-data', async ({ page }) => {
   expect(bars).toHaveLength(before.length)
 
   // 文件名照截图：品种、周期、时刻（测试台固定在 2026-10-08 03:00 UTC）。
-  expect(name).toBe('SIM1USDT.P_sim-M5-2026-10-080300.csv')
+  expect(name).toBe('SIM1USDT.P_sim-M5-20261008-0300.csv')
   // 表头：时间、开高低收、成交量，后面是看得见的指标（隐藏的 EMA 不在）。
   expect(header).toEqual(['time', 'open', 'high', 'low', 'close', 'volume', 'SMA 20 收盘', 'RSI 14 收盘'])
   expect(rows).toHaveLength(bars.length)
