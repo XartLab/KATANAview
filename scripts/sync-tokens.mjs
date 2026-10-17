@@ -66,7 +66,7 @@ for (const { name, weight, size, line, tracking } of tokens.type.scale.tokens) {
   lines.push(`  --text-${name}: ${weight} ${size}/${line};`, `  --text-${name}-size: ${size};`)
   if (tracking) lines.push(`  --text-${name}-tracking: ${tracking};`)
 }
-for (const [name, value] of Object.entries(tokens.type.families)) lines.push(`  --font-${name}: ${value};`)
+for (const [name, family] of Object.entries(tokens.type.families)) lines.push(`  --font-${name}: ${family.value};`)
 for (const name of ['snappy', 'gentle', 'settle']) {
   const { easing, ms } = springEasing(motion[name])
   lines.push(`  --ease-${name}: ${easing};`, `  --dur-${name}: ${ms}ms;`)
