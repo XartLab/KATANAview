@@ -1,14 +1,15 @@
-import type { Bar } from '@katanaview/chart'
+import type { Bar, TimeLabels } from '@katanaview/chart'
 import type { JournalStats } from '../../ledger/journal-stats'
 import type { Dec } from '../../ledger/num'
 import type { JournalRow } from '../../ledger/journal'
 import { REPLAY_SIDES, type ReplayReport, type ReplaySide } from '../../ledger/replay-report'
 import type { Money } from '../../ledger/types'
 import { formatAmount, formatMoneyAmount, formatSignedMoney } from '../../ledger/format'
-import { formatDuration, formatPercent, formatRatio, pnlClass } from '../journal/journal-view'
+import { formatDateTime, formatDuration, formatPercent, formatRatio, pnlClass } from '../journal/journal-view'
 import { tableCsv } from '../kit/data-table-model'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec } from '../kit/types'
+import type { Zone } from '../kit/zone-time'
 
 // 「回放交易」面板的纯函数（#253）：报告 → 四页指标表（绩效、交易分析、风险与绩效比率各三列：全部 / 多头 / 空头）、概览的数字、导出。
 // 页签名与"Performance 和 List of trades 能导出"照 TradingView 帮助中心 support/solutions/43000691889（2026-10-11 读）；
@@ -185,9 +186,22 @@ export function metricTables(report: ReplayReport): MetricTables {
 }
 
 /** 概览顶上的几个数。 */
-export type OverviewCard = { id: string; label: string; hint: string; value: Cell; foot?: string }
+/**
+ * unit：币种，写成数字后面的小号灰字（数字与币种之间不换行）；muted：数字也写灰（这个数没有意义，只是占位）；
+ * small：数字按小号灰字写（「无亏损单」这类不是数的说明）。
+ */
+export type OverviewCard = {
+  id: string
+  label: string
+  hint: string
+  value: Cell
+  unit?: string
+  muted?: boolean
+  small?: boolean
+  foot?: string
+}
 
-/** floating：持仓的浮动盈亏合计（读 Gateway 的持仓，回放到的最新价算的；没有持仓或没有最新价是 null）。 */
+/** floating：持仓的浮动盈亏合计（读 Gateway 的持仓，回放到的最新价算的；没有持仓或没有最新价是 null，卡上写灰色的 0）。 */
 export function overviewCards(report: ReplayReport, floating: Dec | null): OverviewCard[] {
   const all = report.stats.all
   const unit = report.currency
@@ -196,34 +210,41 @@ export function overviewCards(report: ReplayReport, floating: Dec | null): Overv
       id: 'cash',
       label: '初始资金',
       hint: '开回放交易时设的资金',
-      value: plain(report.cash === null ? '未设' : `${formatMoneyAmount(report.cash.toFixed(), unit)} ${unit}`),
+      ...(report.cash === null
+        ? { value: plain('未设') }
+        : { value: plain(formatMoneyAmount(report.cash.toFixed(), unit)), unit }),
     },
     {
       id: 'net',
       label: '已平净盈亏',
       hint: '已平仓的盈亏合计，已扣同币种手续费',
-      value: { text: `${formatSignedMoney(all.netPnl, unit)} ${unit}`, tone: pnlClass(all.netPnl) as Tone },
+      value: { text: formatSignedMoney(all.netPnl, unit), tone: pnlClass(all.netPnl) as Tone },
+      unit,
       foot: `${formatPercent(report.returnRatio, 2)} · ${all.trades} 笔`,
     },
     {
       id: 'floating',
       label: '浮动盈亏',
-      hint: '持仓按回放到的最新价算的盈亏，还没落袋',
-      value:
-        floating === null
-          ? plain('—')
-          : { text: `${formatSignedMoney(floating, unit)} ${unit}`, tone: pnlClass(floating) as Tone },
+      hint: `持仓按回放到的最新价算的盈亏，还没落袋；没有持仓时写 0（灰）`,
+      ...(floating === null
+        ? { value: plain(formatMoneyAmount('0', unit)), unit, muted: true }
+        : { value: { text: formatSignedMoney(floating, unit), tone: pnlClass(floating) as Tone }, unit }),
     },
     {
       id: 'equity',
       label: '权益',
       hint: floating === null ? '初始资金 + 已平净盈亏（没有浮动盈亏可加）' : '初始资金 + 已平净盈亏 + 浮动盈亏',
-      value:
-        report.finalEquity === null
-          ? plain('—')
-          : plain(
-              `${formatMoneyAmount((floating === null ? report.finalEquity : report.finalEquity.plus(floating)).toFixed(), unit)} ${unit}`,
+      ...(report.finalEquity === null
+        ? { value: plain('—') }
+        : {
+            value: plain(
+              formatMoneyAmount(
+                (floating === null ? report.finalEquity : report.finalEquity.plus(floating)).toFixed(),
+                unit,
+              ),
             ),
+            unit,
+          }),
     },
     {
       id: 'win-rate',
@@ -235,17 +256,20 @@ export function overviewCards(report: ReplayReport, floating: Dec | null): Overv
     {
       id: 'profit-factor',
       label: '盈亏比',
-      hint: '盈利笔合计 ÷ 亏损笔合计的绝对值',
-      value: plain(formatRatio(all.profitFactor)),
+      hint: '盈利笔合计 ÷ 亏损笔合计的绝对值；没有亏损单时除数是 0，写「无亏损单」',
+      ...(Number.POSITIVE_INFINITY === all.profitFactor
+        ? { value: plain('无亏损单'), muted: true, small: true }
+        : { value: plain(formatRatio(all.profitFactor)) }),
     },
     {
       id: 'drawdown',
       label: '最大回撤',
       hint: '已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）',
       value: {
-        text: all.maxDrawdown.isZero() ? '0' : `${formatSignedMoney(all.maxDrawdown.negated(), unit)} ${unit}`,
+        text: all.maxDrawdown.isZero() ? '0' : formatSignedMoney(all.maxDrawdown.negated(), unit),
         tone: all.maxDrawdown.isZero() ? '' : 'is-down',
       },
+      ...(all.maxDrawdown.isZero() ? {} : { unit }),
       foot: formatPercent(report.drawdownRatio, 2),
     },
   ]
@@ -264,18 +288,32 @@ export const SIDE_NAMES: Readonly<Record<ReplaySide, string>> = { all: '全部',
 
 /**
  * 概览的权益曲线：起点（回放起点，初始资金）加每笔平仓后的权益，一点一根「柱」喂给绩效曲线的图（journal/PerformanceChart）。
- * 同一毫秒的几笔平仓只留最后一个点（图的时间轴不收同一时刻的两个点）；只有起点没有平仓时没有曲线。
+ * 横轴是第几笔，不是几点几分（主会话定的，照 TradingView 策略测试器的权益曲线：「每个点是一笔平仓」，悬停写 Trade #；横轴本身写什么
+ * 帮助中心没写：待核对）：一笔市价单常被连着几笔逐笔吃掉，几笔平仓只隔几百毫秒，按时间写的轴上成了「07:05:00、07:05:00、07:05:01」，
+ * 看着像真实时钟。所以每笔一个点、一个点占一格；图要求时间严格递增，同一毫秒的几笔平仓时间顺延 1 毫秒（只做排序，标签读的是
+ * equityLabels 里的真实时刻）。只有起点没有平仓时没有曲线。
  */
 export function equityBars(report: ReplayReport): Bar[] {
   if (report.rows.length === 0) return []
-  const bars: Bar[] = []
-  for (const point of report.equity) {
+  let last = Number.NEGATIVE_INFINITY
+  return report.equity.map((point) => {
     const value = point.equity.toNumber()
-    const bar: Bar = { time: point.time, open: value, high: value, low: value, close: value, volume: 0 }
-    if (bars.length > 0 && bars[bars.length - 1].time === point.time) bars[bars.length - 1] = bar
-    else bars.push(bar)
+    const time = Math.max(point.time, last + 1)
+    last = time
+    return { time, open: value, high: value, low: value, close: value, volume: 0 }
+  })
+}
+
+/** 权益曲线横轴的标签：刻度写序号（起点是 0），十字线下写「第 n 笔 · 带日期的回放时刻」，起点写「起点 · 回放起点的时刻」。 */
+export function equityLabels(report: ReplayReport, zone: Zone): TimeLabels {
+  return {
+    tick: (index) => String(index),
+    crosshair: (index) => {
+      const point = report.equity[index]
+      const when = point ? formatDateTime(point.time, zone) : '—'
+      return index === 0 ? `起点 · ${when}` : `第 ${index} 笔 · ${when}`
+    },
   }
-  return bars
 }
 
 /** 交易列表导出的 CSV：列和顺序跟交易日志的日志页一样，行按平仓时间从早到晚。 */

@@ -10,10 +10,11 @@ import { createMemoryPort } from '../../ledger/port'
 import { buildReplayReport } from '../../ledger/replay-report'
 import { BTC_PERP, T0, trade, usdt } from '../../ledger/test-data'
 import type { Account } from '../../ledger/types'
-import { formatPercent, formatRatio } from '../journal/journal-view'
+import { formatDateTime, formatPercent, formatRatio } from '../journal/journal-view'
 import { journalColumns, journalColumnSpecs } from '../journal/journal-columns'
 import {
   equityBars,
+  equityLabels,
   isPage,
   metricTables,
   overviewCards,
@@ -126,23 +127,44 @@ describe('指标表', () => {
 })
 
 describe('概览', () => {
-  it('卡片：初始资金、已平净盈亏、权益；浮动盈亏加上去，没有时写 —', async () => {
+  it('卡片：数字与币种分开（币种是小号灰字）；浮动盈亏加上去，没有持仓时写灰色的 0.00', async () => {
     const { report } = await build()
-    const byId = (floating: ReturnType<typeof dec> | null) =>
-      Object.fromEntries(overviewCards(report, floating).map((card) => [card.id, card.value.text]))
-    expect(byId(null)).toMatchObject({
-      cash: '10,000.00 USDT',
-      net: '+13.92 USDT',
-      floating: '—',
-      equity: '10,013.92 USDT',
+    const cards = (floating: ReturnType<typeof dec> | null) =>
+      Object.fromEntries(overviewCards(report, floating).map((card) => [card.id, card]))
+    const text = (floating: ReturnType<typeof dec> | null) =>
+      Object.fromEntries(Object.entries(cards(floating)).map(([id, card]) => [id, card.value.text]))
+    expect(text(null)).toMatchObject({
+      cash: '10,000.00',
+      net: '+13.92',
+      floating: '0.00',
+      equity: '10,013.92',
       'win-rate': '50.0%',
     })
-    // 浮动 +12 → 权益 10025.915（USDT 2 位：10,025.92）
-    expect(byId(dec('12'))).toMatchObject({ floating: '+12.00 USDT', equity: '10,025.92 USDT' })
+    expect(cards(null).cash).toMatchObject({ unit: 'USDT' })
+    expect(cards(null).net).toMatchObject({ unit: 'USDT' })
+    // 没有持仓：「0.00 USDT」灰色，不是「—」
+    expect(cards(null).floating).toMatchObject({ unit: 'USDT', muted: true })
+    // 浮动 +12 → 权益 10025.915（USDT 2 位：10,025.92）；有持仓时数字按涨跌上色、不灰
+    expect(text(dec('12'))).toMatchObject({ floating: '+12.00', equity: '10,025.92' })
+    expect(cards(dec('12')).floating.muted).toBeUndefined()
     expect(resultCards(report).map((card) => card.id)).not.toContain('floating')
   })
 
-  it('权益曲线：起点 + 每笔平仓一个点；没有平仓就没有曲线；同一毫秒只留最后一个', async () => {
+  it('盈亏比：没有亏损单（除数 0）写「无亏损单」小号灰字，不写 ∞', async () => {
+    const { report } = await build()
+    const winOnly = {
+      ...report,
+      stats: { ...report.stats, all: { ...report.stats.all, profitFactor: Number.POSITIVE_INFINITY } },
+    }
+    const card = overviewCards(winOnly, null).find((c) => c.id === 'profit-factor')!
+    expect(card).toMatchObject({ value: { text: '无亏损单' }, muted: true, small: true })
+    // 有亏损单时照常写比率
+    const normal = overviewCards(report, null).find((c) => c.id === 'profit-factor')!
+    expect(normal.value.text).toMatch(/^\d+\.\d{2}$/)
+    expect(normal.small).toBeUndefined()
+  })
+
+  it('权益曲线：起点 + 每笔平仓一个点；没有平仓就没有曲线；同一毫秒的几笔各占一个点（时间顺延 1 毫秒只做排序）', async () => {
     const { report } = await build()
     expect(equityBars(report).map((bar) => [bar.time, bar.close])).toEqual([
       [T0, 10000],
@@ -152,8 +174,26 @@ describe('概览', () => {
     expect(equityBars({ ...report, rows: [] })).toEqual([])
     const clash = { ...report, equity: [...report.equity, { time: T0 + 4 * 60_000, equity: dec('9999') }] }
     const bars = equityBars(clash)
-    expect(bars).toHaveLength(3)
-    expect(bars[2].close).toBe(9999)
+    expect(bars.map((bar) => [bar.time, bar.close])).toEqual([
+      [T0, 10000],
+      [T0 + 2 * 60_000, 10019.16],
+      [T0 + 4 * 60_000, 10013.915],
+      [T0 + 4 * 60_000 + 1, 9999],
+    ])
+    expect(bars.every((bar, index) => index === 0 || bar.time > bars[index - 1].time)).toBe(true)
+  })
+
+  it('权益曲线横轴：刻度写第几笔（起点是 0），十字线写「第 n 笔 · 带日期的回放时刻」，读真实时刻不读顺延的毫秒', async () => {
+    const { report } = await build()
+    const clash = { ...report, equity: [...report.equity, { time: T0 + 4 * 60_000, equity: dec('9999') }] }
+    const labels = equityLabels(clash, 'utc')
+    expect([0, 1, 2, 3].map((index) => labels.tick(index, 0))).toEqual(['0', '1', '2', '3'])
+    const at = (time: number) => formatDateTime(time, 'utc')
+    expect(labels.crosshair(0, 0)).toBe(`起点 · ${at(T0)}`)
+    expect(labels.crosshair(2, 0)).toBe(`第 2 笔 · ${at(T0 + 4 * 60_000)}`)
+    // 同一毫秒的第 3 笔：时间标签还是真实的那一毫秒（图里存的是顺延 1 毫秒的）
+    expect(labels.crosshair(3, T0 + 4 * 60_000 + 1)).toBe(`第 3 笔 · ${at(T0 + 4 * 60_000)}`)
+    expect(labels.crosshair(2, 0)).toMatch(/^第 2 笔 · \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
   })
 })
 

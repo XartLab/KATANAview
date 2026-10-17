@@ -160,8 +160,29 @@ test.describe('回放交易面板与下单面板', () => {
     expectCents(numberOf(await pane.locator('[data-card="net"] strong').innerText()), net)
     expectCents(numberOf(await pane.locator('[data-card="equity"] strong').innerText()), CASH + net)
     // 位数是看得见的：金额照计价币种（USDT）2 位、带千分位（#336）
-    expect(await pane.locator('[data-card="cash"] strong').innerText()).toBe('10,000.00 USDT')
-    expect(await pane.locator('[data-card="net"] strong').innerText()).toMatch(/^[+−]?[\d,]+\.\d{2} USDT$/)
+    // 数字与币种分开：币种是数字后面的小号灰字，同一行不折行（#352 第 12 条）
+    expect(await pane.locator('[data-card="cash"] strong').innerText()).toBe('10,000.00')
+    await expect(pane.locator('[data-card="cash"] .kc-jr-card-unit')).toHaveText('USDT')
+    expect(await pane.locator('[data-card="net"] strong').innerText()).toMatch(/^[+−]?[\d,]+\.\d{2}$/)
+    for (const id of ['cash', 'net', 'equity']) {
+      // 一行写完（不折行）、数字用界面字体不是等宽字体族、币种比数字小
+      const look = await pane.locator(`[data-card="${id}"] .kc-jr-card-main`).evaluate((main) => {
+        const number = getComputedStyle(main.querySelector('strong')!)
+        const unit = getComputedStyle(main.querySelector('.kc-jr-card-unit')!)
+        return {
+          wrap: getComputedStyle(main).whiteSpace,
+          font: number.fontFamily,
+          numberSize: parseFloat(number.fontSize),
+          unitSize: parseFloat(unit.fontSize),
+          height: main.getBoundingClientRect().height,
+          lineHeight: parseFloat(getComputedStyle(main).lineHeight),
+        }
+      })
+      expect(look.wrap).toBe('nowrap')
+      expect(look.font).not.toMatch(/mono|Mono|Consolas|Courier/)
+      expect(look.unitSize).toBeLessThan(look.numberSize)
+      expect(look.height).toBeLessThanOrEqual(look.lineHeight + 1)
+    }
     await expect(pane.locator('[data-card="win-rate"] strong')).toHaveText(net > 0 ? '100.0%' : '0.0%')
 
     // 绩效页：净盈亏三列（全部 / 多头 / 空头），这一笔是多头
@@ -197,6 +218,45 @@ test.describe('回放交易面板与下单面板', () => {
     await expect(dialog).toBeHidden()
     expect(await page.evaluate(() => window.panelHarness.openedJournal)).toEqual([account])
     expect(await tradesOf(page, account)).toHaveLength(fills.length)
+  })
+
+  test('replay-trading-axis: 权益曲线横轴是第几笔（不是时钟）；十字线写「第 n 笔 · 带日期的回放时刻」；没有持仓时浮动盈亏是灰色的 0.00', async ({
+    page,
+  }) => {
+    await openPanel(page, { kind: 'replayTrading', width: 900, height: 700, settings: { cash: CASH } })
+    const pane = page.locator('#pane')
+    await startReplay(page)
+    // 画的字都记下来：用户在画布上看到什么，就断言什么。
+    await page.evaluate(() => {
+      const seen: string[] = ((window as unknown as { __texts: string[] }).__texts = [])
+      const original = CanvasRenderingContext2D.prototype.fillText
+      CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+        seen.push(String(text))
+        return original.call(this, text, ...rest)
+      }
+    })
+    await roundTrip(page, '看横轴')
+    await expect(pane.getByRole('button', { name: '概览', exact: true })).toBeVisible()
+    // 没有持仓：浮动盈亏写 0.00（灰），不是「—」
+    const floating = pane.locator('[data-card="floating"]')
+    await expect(floating.locator('strong')).toHaveText('0.00')
+    await expect(floating.locator('.kc-jr-card-unit')).toHaveText('USDT')
+    const grey = await floating.locator('strong').evaluate((el) => getComputedStyle(el).color)
+    const white = await pane.locator('[data-card="cash"] strong').evaluate((el) => getComputedStyle(el).color)
+    expect(grey).not.toBe(white)
+    // 曲线：指针在曲线上走一遍，十字线下写第几笔与带日期的回放时刻
+    const chart = pane.locator('.kc-jr-chart')
+    await expect(chart).toBeVisible()
+    const box = (await chart.boundingBox())!
+    for (const fraction of [0.3, 0.5, 0.7, 0.85]) {
+      await page.mouse.move(box.x + box.width * fraction, box.y + box.height / 2)
+      await page.waitForTimeout(120)
+    }
+    const texts = await page.evaluate(() => (window as unknown as { __texts: string[] }).__texts)
+    expect(texts.some((text) => /^(起点|第 \d+ 笔) · \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(text))).toBe(true)
+    // 横轴刻度是序号（起点 0），不是 07:05:00 这样的钟点
+    expect(texts).toContain('0')
+    expect(texts.filter((text) => /^\d{2}:\d{2}(:\d{2})?$/.test(text))).toEqual([])
   })
 
   test('replay-trading-delete: 结果弹窗里「删除这次记录」要点两下，账户连同成交一起删掉', async ({ page }) => {
