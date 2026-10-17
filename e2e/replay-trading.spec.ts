@@ -171,6 +171,15 @@ test.describe('回放交易面板与下单面板', () => {
       expect(font).toMatch(/DM Mono/)
     for (const font of await cells.locator('.t').evaluateAll((els) => els.map((el) => getComputedStyle(el).fontFamily)))
       expect(font).toMatch(/Doto/)
+    // 点阵字体真的加载了（Doto 自托管在 design/fonts），标签不是回退字体
+    expect(await page.evaluate(async () => (await document.fonts.load('9px Doto', 'NET')).length)).toBeGreaterThan(0)
+    // 曲线标题一行：只写名字加图例，口径在悬停提示里
+    const head = pane.locator('.k-eq-legend')
+    await expect(head.locator('.k-eq-title')).toHaveText('权益曲线')
+    await expect(head.locator('.k-eq-title')).toHaveAttribute('title', /初始资金 \+ 已平净盈亏.*横轴是第几笔/)
+    expect(await head.innerText()).not.toMatch(/初始资金|横轴/)
+    const rowHeight = await head.evaluate((el) => el.getBoundingClientRect().height)
+    expect(rowHeight).toBeLessThan(24)
     // 六格同一行：顶边相同，数字一行写完（不折行、不被挤断）
     const boxes = await cells.evaluateAll((els) =>
       els.map((el) => {

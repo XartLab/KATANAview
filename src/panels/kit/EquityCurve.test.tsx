@@ -11,7 +11,9 @@ const point = (equity: number, drawdown: number, index: number): EquityCurvePoin
 })
 const axis = (value: number) => value.toFixed(2)
 const render = (points: EquityCurvePoint[]) =>
-  renderToStaticMarkup(<EquityCurve points={points} name="权益" axis={axis} label="曲线" />)
+  renderToStaticMarkup(
+    <EquityCurve points={points} title="权益曲线" hint="口径" name="权益" axis={axis} label="曲线" />,
+  )
 
 describe('EquityCurve 的刻度', () => {
   it('横轴刻度是整齐的序号，相邻不挤（至少 56px），起点 0 一定有', () => {
@@ -42,6 +44,12 @@ describe('EquityCurve 的画法（组件卡 EquityCurve）', () => {
     // 其余不标数值：只有末点那一个标签（轴上的刻度不算）
     expect(html.match(/class="k-eq-end-label"[^>]*>([^<]*)</)?.[1]).toBe('120.00')
     expect(html.match(/k-eq-end-label/g)).toHaveLength(1)
+  })
+
+  it('标题一行只写名字，后面是图例；口径放在悬停提示里，不占一行', () => {
+    const html = render(points)
+    expect(html).toContain('<h4 class="k-eq-title" title="口径">权益曲线</h4>')
+    expect(html.match(/class="k-eq-legend"[\s\S]*?<\/div>/)![0]).not.toMatch(/初始资金|横轴/)
   })
 
   it('没有回撤（一直在创新高）：没有回撤面，只留 0 线', () => {

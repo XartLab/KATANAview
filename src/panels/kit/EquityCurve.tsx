@@ -53,11 +53,17 @@ export function valueTicks(low: number, high: number): number[] {
 
 export function EquityCurve({
   points,
+  title,
+  hint,
   name,
   axis,
   label,
 }: {
   points: readonly EquityCurvePoint[]
+  /** 标题：一行只写名字，后面跟图例（组件卡 EquityCurve）。 */
+  title: string
+  /** 口径与读法，放在标题的悬停提示里，不占一行。 */
+  hint?: string
   /** 上区那条线叫什么（提示窗里写：权益 / 净盈亏）。 */
   name: string
   /** 纵轴刻度的写法（按币种位数）。 */
@@ -117,12 +123,15 @@ export function EquityCurve({
 
   return (
     <div ref={host} className="k-eq" data-eq-width={width}>
-      <div className="k-eq-legend" aria-hidden="true">
-        <span>
+      <div className="k-eq-legend">
+        <h4 className="k-eq-title" title={hint}>
+          {title}
+        </h4>
+        <span aria-hidden="true">
           <i className="k-eq-key-line" />
           {name}
         </span>
-        <span>
+        <span aria-hidden="true">
           <i className="k-eq-key-dots" />
           回撤
         </span>

@@ -25,22 +25,20 @@ export function OverviewPage({ report, floating }: { report: ReplayReport; float
     <>
       <ReportCards cards={overviewCards(report, floating)} />
       <section className="kc-jr-panel" aria-label="权益曲线">
-        <header>
-          <h4>权益曲线</h4>
-          <span className="kc-jr-sub">
-            {report.cash === null ? '已平净盈亏' : '初始资金 + 已平净盈亏'}（{currency}
-            ），每平一笔一个点，横轴是第几笔
-          </span>
-        </header>
         {points.length > 0 ? (
           <EquityCurve
             points={points}
+            title="权益曲线"
+            hint={`${report.cash === null ? '已平净盈亏' : '初始资金 + 已平净盈亏'}（${currency}），每平一笔一个点，横轴是第几笔`}
             name={report.cash === null ? '净盈亏' : '权益'}
             axis={(value) => formatMoneyAmount(String(value), currency)}
             label="权益曲线与回撤"
           />
         ) : (
-          <p className="kc-jr-empty-note">还没有平仓的成交：曲线从第一笔平仓开始画。</p>
+          <>
+            <h4>权益曲线</h4>
+            <p className="kc-jr-empty-note">还没有平仓的成交：曲线从第一笔平仓开始画。</p>
+          </>
         )}
       </section>
     </>
