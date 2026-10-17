@@ -93,6 +93,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
       venue: info.venue,
       name: `${info.name}（本机服务）`,
       scope: info.scope,
+      state: info.state,
       note:
         info.state === 'ready'
           ? info.note

@@ -1,8 +1,10 @@
 import type { Datafeed } from '@katanaview/chart'
 import type { Instrument, Quote24h } from '@katanaview/market'
-import type { CapabilityId } from '@katanaview/market/wire'
+import type { CapabilityId, SourceInfo } from '@katanaview/market/wire'
 
 // 数据源的形状（sources.ts 的静态数据源、service-sources.ts 经本机服务的数据源共用，分开放免得两个文件互相引）。
+
+export type SourceState = SourceInfo['state']
 
 export type DataSource = {
   id: string
@@ -10,6 +12,8 @@ export type DataSource = {
   name: string
   scope: string
   note: string
+  /** 服务报的这个数据源能不能用：ready 可用、needs_setup 还没配置、unavailable 现在不可用（连接窗的卡片据此写状态）。 */
+  state: SourceState
   feed: () => Datafeed
   /** 数据的时钟（毫秒 epoch）：面板按它算「现在」（今天从几点起、最近 24 小时、多久以前）。实时数据源是墙上时间。 */
   now: () => number
