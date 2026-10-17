@@ -1,0 +1,11 @@
+{
+  "note": "排版检查的例外。每条写 rule（font-size / font-family / spacing / font-role / text-tier）、file、match（问题那一行文字里的一段）和 reason。没有对上任何一处的条目会让检查失败。",
+  "allow": [
+    {
+      "rule": "spacing",
+      "file": "src/styles/base.css",
+      "match": "margin: -1px",
+      "reason": "视觉隐藏的标准写法（1px 盒子 + -1px 外边距），不是版面间距，不属于刻度。"
+    }
+  ]
+}

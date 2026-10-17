@@ -15,7 +15,7 @@
     "desktop:smoke": "pnpm --filter @katanaview/desktop smoke",
     "build": "node scripts/sync-tokens.mjs && tsc -p tsconfig.json && vp build",
     "typecheck": "tsc -p tsconfig.json && pnpm --filter @katanaview/chart typecheck && pnpm --filter @katanaview/service typecheck && pnpm --filter @katanaview/desktop typecheck",
-    "lint:structure": "ls-lint && depcruise src packages --config .dependency-cruiser.cjs && node scripts/check-components.mjs src",
+    "lint:structure": "ls-lint && depcruise src packages --config .dependency-cruiser.cjs && node scripts/check-components.mjs src && node scripts/check-typography.mjs",
     "lint:docs": "node scripts/check-docs.mjs",
     "parity:fix": "python3 scripts/parity/fix.py .",
     "parity:check": "python3 scripts/parity/verify.py .",
