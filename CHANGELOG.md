@@ -13,6 +13,10 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Time since a bar, under the crosshair's time label.** Hover a bar and the time label on the time axis gets a
+  second, smaller line saying how long ago that bar opened, like "5 天 8 小时前" or "2 分钟 5 秒前": only the two largest
+  units are written, and anything under a minute reads "刚刚". While a chart is replaying, "now" is the replay
+  moment, not the real clock, so a bar from the replay's start never reads as years ago.
 - **Set risk limits per account and have the app enforce them.** The new Risk Management panel (Tables
   group) lists each account's limits: daily loss, daily profit cap, consecutive losses, maximum opening orders per
   day, total exposure and top-1 concentration, each with a usage bar, the current value (marked as an estimate) and

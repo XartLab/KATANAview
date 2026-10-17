@@ -665,3 +665,50 @@ test('加序列：5 分钟柱对在 1 分钟的主序列上，barAt 给对上的
   expect(result.removed).toBe(0)
   expect(result.after).toBe(result.before)
 })
+
+test('setNow：十字线时间标签下面一行写离「现在」多久；宿主给了回放时刻就以它为准，给 null 回到墙上时间', async ({
+  page,
+}) => {
+  // 画布上的字不好读，截下 fillText：用户看到的两行字就是这里画出来的。
+  const result = await page.evaluate(async () => {
+    const proto = CanvasRenderingContext2D.prototype
+    const original = proto.fillText
+    let drawn: string[] = []
+    proto.fillText = function (text: string, ...rest: [number, number, number?]) {
+      drawn.push(text)
+      return original.call(this, text, ...rest)
+    }
+    const chart = window.harness.chart!
+    const bar = window.harness.history[window.harness.history.length - 20]
+    const MINUTE = 60_000
+    const HOUR = 60 * MINUTE
+    // 十字线时间标签的两行：那一帧里画出来的字，从完整时间那行起往后数两行。
+    const labelAt = async (now: (() => number) | null) => {
+      chart.setNow(now)
+      drawn = []
+      chart.setCrosshair({ time: bar.time, price: null })
+      await window.harness.frames(3)
+      const at = drawn.findIndex((text) => text.startsWith('周'))
+      return drawn.slice(at, at + 2)
+    }
+    const out = {
+      past: await labelAt(() => bar.time + 3 * HOUR + 25 * MINUTE + 59_000),
+      justNow: await labelAt(() => bar.time + 20_000),
+      future: await labelAt(() => bar.time - (2 * 24 * HOUR + 6 * HOUR)),
+      wall: await labelAt(null),
+      wallDelta: Date.now() - bar.time,
+    }
+    proto.fillText = original
+    return out
+  })
+  expect(result.past[1]).toBe('3 小时 25 分钟前')
+  expect(result.justNow[1]).toBe('刚刚')
+  expect(result.future[1]).toBe('2 天 6 小时后')
+  // 第一行不变：完整时间。
+  expect(result.past[0]).toBe(result.justNow[0])
+  expect(result.past[0]).toMatch(/^周. \d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/)
+  // 给 null 回到墙上时间：夹具是录下的旧行情，离现在很多天。
+  const days = Math.floor(result.wallDelta / 86_400_000)
+  expect(days).toBeGreaterThan(0)
+  expect(result.wall[1]).toMatch(new RegExp(`^${days} 天`))
+})
