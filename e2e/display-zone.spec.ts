@@ -70,6 +70,8 @@ test('display-zone: 转到日期的输入按显示时区解读，对话框写明
   const dialog = page.getByRole('dialog', { name: '转到日期' })
   await expect(dialog).toBeVisible()
   await expect(dialog).toContainText('Asia/Shanghai（UTC+8）')
+  // 时区名只在输入框旁写一次，标题栏右上角不再重复
+  await expect(dialog.locator('.k-dlg-meta')).toHaveCount(0)
   await page.evaluate(() => {
     const seen: (number | null)[] = []
     ;(window as unknown as { seen: typeof seen }).seen = seen

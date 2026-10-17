@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
-import { zoneLabel, zoneShort, type DisplayZone as Zone } from '../../time/zone'
+import { zoneLabel, type DisplayZone as Zone } from '../../time/zone'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Segmented } from '../../ui/Segmented'
@@ -86,7 +86,6 @@ function GoToForm({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; on
         if (!next) onClose()
       }}
       title="转到日期"
-      meta={zoneShort(view.zone)}
       description="把图表转到某个日期和时刻，或把可见范围设成一段区间；日期和时刻按这张图的时区解读。"
       width={460}
       footer={

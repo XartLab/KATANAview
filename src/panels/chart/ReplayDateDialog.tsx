@@ -2,7 +2,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useId, useState, type FormEvent } from 'react'
 import { useServiceSources } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
-import { zoneLabel, zoneShort } from '../../time/zone'
+import { zoneLabel } from '../../time/zone'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
@@ -56,7 +56,6 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
         if (!next) onClose()
       }}
       title="选择回放起点"
-      meta={zoneShort(zone)}
       description="选一个日期和时刻当回放的起点（按这张图的时区解读）；起点落在哪根 K 线就从哪根开始，早于最早有数据的时刻就从第一根可用的开始。"
       width={460}
       footer={
