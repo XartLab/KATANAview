@@ -33,7 +33,8 @@ afterEach(async () => {
 /** 起服务进程，等它说「已启动」，读交接文件。 */
 async function startProcess(): Promise<{ port: number; handoff: Handoff }> {
   const spawned = spawn(process.execPath, ['--no-warnings', '--experimental-strip-types', ENTRY], {
-    env: { ...process.env, KATANA_SERVICE_HANDOFF: handoffFile, KATANA_SERVICE_ORIGINS: ORIGIN },
+    // KATANA_BINANCE=off：测试不装配币安连接器（它默认连真币安，只在有订阅时才连，这里用不到）。
+    env: { ...process.env, KATANA_SERVICE_HANDOFF: handoffFile, KATANA_SERVICE_ORIGINS: ORIGIN, KATANA_BINANCE: 'off' },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   child = spawned

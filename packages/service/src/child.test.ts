@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { generateToken } from './access.ts'
 import { runChild, type ParentPort } from './child.ts'
-import { goodHeaders, send } from './test-support.ts'
+import { connectLink, goodHeaders, send } from './test-support.ts'
 
 /** 假的 parentPort：测试从外面 emit 消息，看它回了什么。 */
 function fakePort() {
@@ -36,6 +36,28 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
     await until(() => exits.length === 1)
     expect(exits).toEqual([0])
     await expect(send({ port: ready.port, headers: goodHeaders(ready.port, 'katana://app', token) })).rejects.toThrow()
+  })
+
+  // #325：正式入口的数据源清单里有内置的币安公开行情，没有模拟市场（模拟市场只在开发入口）。
+  it('服务里的数据源清单：有内置的币安，没有模拟市场；没人订阅时不会去连交易所', async () => {
+    const { port, sent, emit } = fakePort()
+    runChild(port, { exit: () => {} })
+    const token = generateToken()
+    emit({ type: 'init', token, allowedOrigins: ['katana://app'], version: '9' })
+    await until(() => sent.length === 1)
+    const { core, ws } = await connectLink((sent[0] as { port: number }).port, 'katana://app', token)
+    const seen: string[] = []
+    core.link.open(
+      'sources.watch',
+      {},
+      { data: (payload) => void seen.push(JSON.stringify(payload)), status: () => {}, done: () => {}, error: () => {} },
+    )
+    await until(() => seen.length > 0)
+    expect(seen.join()).toContain('"id":"binance"')
+    expect(seen.join()).not.toContain('@sim')
+    expect(seen.join()).not.toContain('"id":"sim"')
+    ws.close()
+    emit({ type: 'shutdown' })
   })
 
   it('认不得的消息：报告并以 1 退出，报告里没有 token', async () => {
