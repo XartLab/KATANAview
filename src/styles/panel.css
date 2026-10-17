@@ -113,7 +113,7 @@
   padding: 0 4px;
 }
 .kc-caret {
-  margin-left: 1px;
+  margin-left: 2px;
   color: var(--ink-300);
   font-size: var(--text-micro-size);
 }
@@ -290,7 +290,7 @@
   justify-content: space-between;
   gap: 8px;
   flex: none;
-  padding: 8px 14px;
+  padding: 8px 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
@@ -303,7 +303,7 @@
 }
 .kc-tf-form {
   gap: 4px;
-  padding: 12px 18px 6px;
+  padding: 12px 16px 6px;
 }
 .kc-tf-form-row {
   display: flex;
@@ -402,7 +402,7 @@
   overflow-y: auto;
 }
 .kc-settings-owner {
-  padding: 10px 16px 6px;
+  padding: 12px 16px 6px;
   overflow: hidden;
   color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
@@ -418,8 +418,8 @@
   gap: 8px;
   flex: none;
   height: 32px;
-  margin: 1px 6px;
-  padding: 0 10px;
+  margin: 2px 6px;
+  padding: 0 8px;
   border: 0;
   border-radius: 7px;
   background: transparent;
@@ -482,8 +482,8 @@
 .kc-section-reset {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 1px 3px;
+  gap: 4px;
+  padding: 2px 4px;
   border: 0;
   border-radius: 4px;
   background: transparent;
@@ -610,10 +610,10 @@
 .kc-tm {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-height: 0;
   flex: 1;
-  padding: 14px 18px 12px;
+  padding: 12px 16px 12px;
 }
 .kc-tm-new {
   display: grid;
@@ -639,7 +639,7 @@
   margin: 0 -6px;
 }
 .kc-tm-empty {
-  margin: 18px 6px;
+  margin: 16px 6px;
   color: var(--ink-300);
   font-size: var(--text-body-size);
 }
@@ -733,7 +733,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-top: 10px;
+  padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
   font-size: var(--text-data-size);
 }
@@ -891,7 +891,7 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   /* 只占绘图区：左右各留一个间距，再扣掉两列价格轴（ChartBody 按引擎报的宽设 --legend-inset）；每行只占一行，写不下的值在行尾截掉。 */
   max-width: calc(100% - 16px - var(--legend-inset, 0px));
   font: var(--text-caption) var(--font-sans);
@@ -961,7 +961,7 @@
 }
 .kc-legend-actions {
   display: none;
-  gap: 1px;
+  gap: 2px;
 }
 .kc-legend-row:hover .kc-legend-actions {
   display: inline-flex;
@@ -1079,7 +1079,7 @@
   z-index: 2;
   display: flex;
   gap: 2px;
-  padding: 3px;
+  padding: 4px;
   background: var(--bg-400);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 10px;
@@ -1105,7 +1105,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 6px 10px;
+  padding: 6px var(--inset-x);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 10px;
   background: var(--bg-400);
@@ -1130,7 +1130,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: min(640px, calc(100vw - 24px));
   max-height: 84dvh;
   outline: 0;
@@ -1185,7 +1185,7 @@
   width: 100%;
   height: 58px;
   flex: none;
-  padding: 0 12px 0 18px;
+  padding: 0 12px 0 16px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 16px;
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
@@ -1234,14 +1234,14 @@
 .kc-ib-source {
   display: inline-flex;
   gap: 2px;
-  padding: 3px;
+  padding: 4px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
 }
 .kc-ib-source button {
   height: 26px;
-  padding: 0 14px;
+  padding: 0 12px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -1266,7 +1266,7 @@
 }
 .kc-ib-chips button {
   height: 25px;
-  padding: 0 11px;
+  padding: 0 12px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
@@ -1302,9 +1302,9 @@
 }
 .kc-ib-tabs {
   display: flex;
-  gap: 18px;
+  gap: 16px;
   flex: none;
-  padding: 12px 14px 0;
+  padding: 12px 12px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 .kc-ib-tabs button {
@@ -1333,7 +1333,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 10px 6px 6px;
+  padding: 12px 6px 6px;
 }
 .kc-ib-head span {
   color: var(--ink-400);
@@ -1349,7 +1349,7 @@
   align-items: center;
   gap: 6px;
   min-height: 50px;
-  padding: 4px 10px 4px 2px;
+  padding: 4px 8px 4px 2px;
   border-radius: 8px;
   cursor: pointer;
   outline: 0;
@@ -1384,7 +1384,7 @@
 .kc-ib-main {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 .kc-ib-main b {
@@ -1407,7 +1407,7 @@
 .kc-ib-on {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
   font-weight: 500;
@@ -1483,7 +1483,7 @@
   gap: 4px;
 }
 .kc-ib-preset-items span {
-  padding: 2px 7px;
+  padding: 2px 8px;
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 999px;
   color: var(--ink-200);
@@ -1516,7 +1516,7 @@
   align-items: center;
   gap: 6px;
   height: 28px;
-  padding: 0 11px;
+  padding: 0 12px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.03);
@@ -1695,7 +1695,7 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: var(--space-4);
-  padding: 10px 12px 6px;
+  padding: 8px var(--inset-x) 6px;
 }
 .kc-stats-main {
   display: flex;
@@ -1757,7 +1757,7 @@
   display: flex;
   gap: var(--space-4);
   margin: 0;
-  padding-top: 14px;
+  padding-top: 12px;
 }
 .kc-stats-side {
   display: flex;
@@ -1787,7 +1787,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  margin: 0 12px 10px;
+  margin: 0 var(--inset-x) 8px;
   cursor: crosshair;
 }
 .kc-stats-canvas {
@@ -1817,8 +1817,8 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px 2px;
+  gap: 12px;
+  padding: 8px var(--inset-x) 2px;
 }
 .kc-market-id {
   display: flex;
@@ -1860,7 +1860,7 @@
 .kc-market-tps {
   display: flex;
   flex-direction: column;
-  padding-bottom: 3px;
+  padding-bottom: 4px;
 }
 .kc-market-tps-label {
   color: var(--ink-300);
@@ -1879,7 +1879,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  margin: 0 12px 10px;
+  margin: 0 var(--inset-x) 8px;
   cursor: crosshair;
 }
 .kc-market-canvas {
@@ -2151,7 +2151,7 @@
   justify-content: space-between;
   gap: 8px;
   margin: 0;
-  padding: 6px 10px;
+  padding: 6px var(--inset-x);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
@@ -2161,7 +2161,7 @@
 .kc-wl-message {
   flex: none;
   margin: 0;
-  padding: 6px 10px;
+  padding: 6px var(--inset-x);
   border-top: 1px solid var(--line-100);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
@@ -2179,7 +2179,7 @@
   align-items: center;
   gap: 6px;
   height: 28px;
-  margin: 6px 10px;
+  margin: 6px var(--inset-x);
   padding: 0 8px;
   border: 1px solid var(--line-100);
   border-radius: var(--radius-sm);
@@ -2260,7 +2260,7 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 0;
   background: none;
   color: var(--ink-300);
@@ -2274,6 +2274,15 @@
 }
 .kc-wl-col button:hover {
   color: var(--ink-100);
+}
+/* 左右对齐线：第一列的左边、最后一列的右边取 --inset-x，跟标题栏、工具条、搜索框落在同一条线上；中间的格子只留 --space-2。 */
+.kc-wl-row > :first-child,
+.kc-wl-head > :first-child button {
+  padding-left: var(--inset-x);
+}
+.kc-wl-row > :last-child,
+.kc-wl-head > :last-child button {
+  padding-right: var(--inset-x);
 }
 .kc-wl-col button.is-sorted {
   color: var(--ink-100);
@@ -2308,7 +2317,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 0 10px;
+  padding: 0 var(--space-2);
 }
 .kc-wl-logo {
   position: relative;
@@ -2355,7 +2364,7 @@
 .kc-wl-type {
   flex: none;
   margin-left: 6px;
-  padding: 0 3px;
+  padding: 0 4px;
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.08);
   color: var(--ink-300);
@@ -2377,7 +2386,7 @@
   align-items: center;
   justify-content: flex-end;
   min-width: 0;
-  padding: 0 10px;
+  padding: 0 var(--space-2);
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
   font-variant-numeric: tabular-nums;
@@ -2393,7 +2402,7 @@
 }
 .kc-wl-value {
   margin-right: -4px;
-  padding: 1px 4px;
+  padding: 2px 4px;
   border-radius: 3px;
 }
 /* 价格变了闪一下（OpenMarket 只说会闪，没说颜色和时长）：涨绿、跌红的底，0.8 秒退掉，跟订单簿 Delta 的最新价一样长。 */
@@ -2467,7 +2476,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 8px var(--inset-x);
 }
 .kc-alerts-body {
   position: relative;
@@ -2515,7 +2524,7 @@
 }
 .kc-alerts-row {
   min-height: 40px;
-  padding-block: 3px;
+  padding-block: 4px;
   cursor: pointer;
   box-shadow: inset 2px 0 0 transparent;
 }
@@ -2550,7 +2559,7 @@
 .kc-alerts-condition {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
 }
 .kc-alerts-condition small {
   color: var(--ink-300);
@@ -2604,7 +2613,7 @@
 .kc-alerts-message {
   flex: none;
   margin: 0;
-  padding: 6px 10px;
+  padding: 6px var(--inset-x);
   border-top: 1px solid var(--line-100);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
@@ -2619,7 +2628,7 @@
 .kc-alerts-note {
   flex: none;
   margin: 0;
-  padding: 6px 10px;
+  padding: 6px var(--inset-x);
   border-top: 1px solid var(--line-100);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
@@ -2771,9 +2780,9 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin: 0;
-  padding: 5px 10px;
+  padding: 6px var(--inset-x);
   border-bottom: 1px solid var(--line-100);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
@@ -3008,7 +3017,7 @@
 }
 .kc-dt-foot {
   flex: none;
-  padding: 4px 10px;
+  padding: 4px var(--inset-x);
   border-top: 1px solid var(--line-100);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
@@ -3022,7 +3031,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 4px 10px;
+  padding: 4px var(--inset-x);
   border-bottom: 1px solid var(--line-100);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
@@ -3181,13 +3190,13 @@
 }
 /* 平仓确认框：窄一点、不留空；摘要一行一条，账户与估算盈亏用灰字，不用强调色。 */
 .kc-pb-confirm {
-  gap: 10px;
+  gap: 12px;
   padding: 16px 20px 20px;
 }
 .kc-pb-plan {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3377,7 +3386,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 12px 18px 6px;
+  padding: 12px 16px 6px;
 }
 .kc-lt-row {
   display: flex;
@@ -3450,7 +3459,7 @@
 }
 .kc-lt-spec {
   margin: 8px 0 0;
-  padding: 4px 10px 8px;
+  padding: 4px 12px 8px;
   border: 1px solid var(--line-100);
   border-radius: 6px;
 }
@@ -3496,7 +3505,7 @@
 }
 .kc-lt-errors {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 16px;
   color: var(--signal-red);
   font: var(--text-caption) var(--font-sans);
   line-height: 17px;
@@ -3516,7 +3525,7 @@
 }
 .kc-lt-sample th,
 .kc-lt-sample td {
-  padding: 1px 8px;
+  padding: 2px 8px;
   text-align: left;
 }
 .kc-lt-sample th {

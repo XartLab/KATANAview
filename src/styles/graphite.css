@@ -75,12 +75,6 @@
    字号用的是两套主题共用的字号表（design/tokens.json 的 type.scale，#372）：这里不再写数字字号，只决定哪些元素取哪一档；
    靠字重与灰度分层，不靠边框；分组标题用标题式写法（不全大写）；标签左齐、数值右齐。 ── */
 :root[data-theme='graphite'] {
-  --sp-1: 4px;
-  --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-5: 20px;
-  --sp-6: 24px;
   --hairline: color-mix(in srgb, var(--line-100) 70%, transparent);
 }
 /* 分组标题：标题式（说明档、半粗），不全大写，不拉字距 */
@@ -92,33 +86,33 @@
 }
 /* 菜单：行高 32、左右 12；分组标题上留白；分隔线内缩一档，不通到边 */
 :root[data-theme='graphite'] .k-pop {
-  padding: var(--sp-2);
+  padding: var(--space-2);
 }
 :root[data-theme='graphite'] .k-pop-item {
   height: 32px;
-  padding: 0 var(--sp-3);
+  padding: 0 var(--space-3);
 }
 :root[data-theme='graphite'] .k-pop-group {
-  padding: var(--sp-3) var(--sp-3) var(--sp-1);
+  padding: var(--space-3) var(--space-3) var(--space-1);
 }
 :root[data-theme='graphite'] .k-pop-sep {
-  margin: var(--sp-2) var(--sp-3);
+  margin: var(--space-2) var(--space-3);
   background: var(--hairline);
 }
 /* 对话框：头与脚留白放松，细分隔线（标题取字号表的 title 档，两套主题一样） */
 :root[data-theme='graphite'] .k-dlg-head {
   flex-basis: 56px;
   height: 56px;
-  padding: 0 var(--sp-4) 0 var(--sp-6);
+  padding: 0 var(--space-4) 0 var(--space-6);
   border-bottom-color: var(--hairline);
 }
 :root[data-theme='graphite'] .k-dlg-foot {
-  padding: var(--sp-4) var(--sp-6);
+  padding: var(--space-4) var(--space-6);
   border-top-color: var(--hairline);
 }
 /* 设置行：行高 52，标签 13 / 说明 11.5 另起一行、灰；行与行之间一条细线；分组之间留白 24 */
 :root[data-theme='graphite'] .kc-settings-section-head {
-  padding: var(--sp-6) 0 var(--sp-2);
+  padding: var(--space-6) 0 var(--space-2);
 }
 :root[data-theme='graphite'] .kc-field {
   min-height: 52px;
@@ -129,17 +123,17 @@
 }
 :root[data-theme='graphite'] .kc-field-label small {
   display: block;
-  margin: var(--sp-1) 0 0;
+  margin: var(--space-1) 0 0;
 }
 :root[data-theme='graphite'] .kc-settings-nav {
   border-right-color: var(--hairline);
 }
 /* 「外观」窗的行：标题 / 说明 / 控件靠右 */
 :root[data-theme='graphite'] .kc-appearance {
-  padding: var(--sp-1) var(--sp-6) var(--sp-2);
+  padding: var(--space-1) var(--space-6) var(--space-2);
 }
 :root[data-theme='graphite'] .kc-appearance-row {
-  padding: var(--sp-5) 0;
+  padding: var(--space-5) 0;
 }
 :root[data-theme='graphite'] .kc-appearance-row + .kc-appearance-row {
   border-top-color: var(--hairline);
@@ -147,7 +141,7 @@
 :root[data-theme='graphite'] .kc-appearance-title {
   font-weight: 600;
 }
-/* 自选列表：行高 44、两端留 16，行间细线；列头 30、标题式；名称左齐、数值右齐（列头与数值同侧） */
+/* 自选列表：行高 44、两端留 --inset-x（Graphite 12，对齐线在字号与间距规范里），行间细线；列头 30、标题式；名称左齐、数值右齐（列头与数值同侧） */
 :root[data-theme='graphite'] .kc-wl-grid {
   --wl-row: 44px;
 }
@@ -163,12 +157,4 @@
 }
 :root[data-theme='graphite'] .kc-wl-col button {
   font-weight: 600;
-}
-:root[data-theme='graphite'] .kc-wl-row > :first-child,
-:root[data-theme='graphite'] .kc-wl-head > :first-child button {
-  padding-left: var(--sp-4);
-}
-:root[data-theme='graphite'] .kc-wl-row > :last-child,
-:root[data-theme='graphite'] .kc-wl-head > :last-child button {
-  padding-right: var(--sp-4);
 }

@@ -69,7 +69,7 @@
   align-items: center;
   gap: 12px;
   height: 60px;
-  padding: 0 22px 0 20px;
+  padding: 0 24px 0 20px;
   cursor: text;
 }
 .kc-ss-search > svg.lucide {
@@ -96,9 +96,9 @@
 .kc-ss-current {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   height: 26px;
-  padding: 0 4px 0 5px;
+  padding: 0 4px 0 6px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.09);
   color: var(--ink-200);
@@ -135,14 +135,14 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 0 18px 6px 14px;
+  padding: 0 16px 6px 12px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 .kc-ss-cats > button {
   flex: none;
   height: 28px;
-  padding: 0 11px;
+  padding: 0 12px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -180,7 +180,7 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding: 12px 13px 10px;
+  padding: 12px 12px 12px;
   overflow: auto;
   background: rgba(0, 0, 0, 0.14);
 }
@@ -205,9 +205,9 @@
 .kc-ss-options button {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   height: 30px;
-  padding: 6px 9px;
+  padding: 6px 8px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -242,7 +242,7 @@
 .kc-ss-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   margin-top: 6px;
 }
 .kc-ss-field > span {
@@ -255,7 +255,7 @@
 .kc-ss-refine {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   width: 100%;
   height: 30px;
   padding: 0 8px;
@@ -302,7 +302,7 @@
 }
 .kc-ss-pills button {
   height: 24px;
-  padding: 0 9px;
+  padding: 0 8px;
   border: 0;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.06);
@@ -341,7 +341,7 @@
   gap: 6px;
   flex: none;
   height: 52px;
-  padding: 0 10px 0 14px;
+  padding: 0 12px 0 12px;
 }
 .kc-ss-venues .kc-ss-col-head {
   padding: 0;
@@ -398,7 +398,7 @@
   overflow: auto;
 }
 .kc-ss-venue-card {
-  padding: 14px;
+  padding: 12px;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.04);
@@ -413,12 +413,12 @@
   line-height: 1.6;
 }
 .kc-ss-venue-card .k-led {
-  margin-top: 5px;
+  margin-top: 6px;
 }
 .kc-ss-foot {
   display: flex;
   align-items: center;
-  gap: 17px;
+  gap: 16px;
   flex: none;
   height: 31px;
   padding: 0 16px;
@@ -429,7 +429,7 @@
 .kc-ss-foot span {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 .kc-ss-foot .k-kbd {
   height: 18px;
@@ -483,7 +483,7 @@
 .kc-venue-item {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   height: 30px;
   padding: 0 6px;
   border: 0;
@@ -531,7 +531,7 @@
 }
 .kc-venue-empty {
   grid-column: 1 / -1;
-  margin: 10px 6px;
+  margin: 12px 6px;
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
@@ -564,7 +564,7 @@
 }
 .kc-venue-foot .kc-venue-done {
   margin-left: auto;
-  padding: 0 10px;
+  padding: 0 12px;
   background: rgba(255, 255, 255, 0.09);
   color: var(--ink-100);
   font-weight: 700;
@@ -659,7 +659,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 10px 6px 14px;
+  padding: 12px 12px 6px 12px;
 }
 .kc-qs-field {
   display: flex;
@@ -692,9 +692,9 @@
 .kc-qs-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   height: 22px;
-  padding: 0 3px 0 4px;
+  padding: 0 4px 0 4px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.06);
   color: var(--ink-100);
@@ -724,7 +724,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0 10px 6px 14px;
+  margin: 0 8px 6px 12px;
   padding: 4px 6px 4px 8px;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
@@ -777,7 +777,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin: 0 10px 6px 14px;
+  margin: 0 12px 6px 12px;
   padding: 6px 8px;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
@@ -797,7 +797,7 @@
   align-items: start;
 }
 .kc-qs-legend-row > span {
-  padding-top: 3px;
+  padding-top: 4px;
   color: var(--ink-300);
   font-size: var(--text-micro-size);
 }
@@ -809,7 +809,7 @@
 .kc-qs-cats {
   display: flex;
   gap: 2px;
-  padding: 0 10px 6px 10px;
+  padding: 0 8px 6px 8px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -903,13 +903,13 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 0 8px 10px;
+  padding: 0 8px 12px;
 }
 .kc-ss-asset {
   display: grid;
   grid-template-columns: 22px 28px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-height: 50px;
   padding: 0 8px;
   border-radius: 8px;
@@ -995,7 +995,7 @@
   white-space: nowrap;
 }
 .kc-ss-note {
-  margin: 0 14px 10px;
+  margin: 0 12px 12px;
   color: var(--signal-amber);
   font-size: var(--text-caption-size);
 }
@@ -1015,10 +1015,10 @@
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   width: 100%;
   min-height: 46px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -1071,7 +1071,7 @@
   line-height: 1.2;
 }
 .kc-ss-venue-main em {
-  padding: 1px 4px;
+  padding: 2px 4px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.12);
   color: var(--ink-300);
@@ -1095,7 +1095,7 @@
   align-items: center;
   gap: 6px;
   height: 26px;
-  padding: 0 10px;
+  padding: 0 12px;
   color: var(--ink-400);
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
@@ -1115,7 +1115,7 @@
   align-items: center;
   gap: 8px;
   min-height: 38px;
-  padding: 0 8px 0 10px;
+  padding: 0 8px 0 8px;
   border-radius: 8px;
   cursor: pointer;
   outline: 0;
@@ -1170,7 +1170,7 @@
 .kc-qs-venues {
   display: flex;
   flex-direction: column;
-  padding: 2px 6px 6px 30px;
+  padding: 2px 6px 6px 32px;
 }
 .kc-qs-venue {
   display: grid;
@@ -1277,7 +1277,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin: 14px 12px 10px;
+  margin: 12px 12px 12px;
 }
 .kc-agent-perm {
   border: 1px solid rgba(255, 255, 255, 0.06);
@@ -1289,7 +1289,7 @@
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  padding: 0 10px;
+  padding: 0 12px;
 }
 .kc-agent-perm-head > svg {
   flex: none;
@@ -1317,7 +1317,7 @@
 }
 .kc-agent-perm-denied {
   flex: none;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: rgba(255, 192, 58, 0.14);
   color: var(--signal-amber);
@@ -1332,14 +1332,14 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 0 10px 8px;
+  padding: 0 8px 8px;
 }
 .kc-agent-perm-hint {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 4px 4px 4px 10px;
+  padding: 4px 4px 4px 8px;
   border-radius: 6px;
   background: rgba(255, 192, 58, 0.08);
   color: var(--ink-200);
@@ -1350,7 +1350,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 4px 10px 10px;
+  padding: 4px 12px 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 .kc-agent-perm-line {
@@ -1473,7 +1473,7 @@
   max-width: 100%;
   height: 20px;
   gap: 4px;
-  padding: 0 5px 0 7px;
+  padding: 0 6px 0 8px;
   border: 0;
   border-radius: 5px;
   background: transparent;
@@ -1513,7 +1513,7 @@
   align-items: center;
   gap: 4px;
   height: 20px;
-  padding: 0 7px;
+  padding: 0 8px;
   border: 0;
   border-radius: 5px;
   background: transparent;
@@ -1555,7 +1555,7 @@
 /* 转到日期对话框（GoToDateDialog） */
 .kc-goto-form {
   gap: 2px;
-  padding: 12px 18px 6px;
+  padding: 12px 16px 6px;
 }
 .kc-goto-row {
   display: flex;
@@ -1646,7 +1646,7 @@
   pointer-events: none;
 }
 .kc-chart-badges span {
-  padding: 3px 8px;
+  padding: 4px 8px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 6px;
   background: color-mix(in srgb, var(--bg-100) 90%, transparent);

@@ -19,7 +19,7 @@
   gap: var(--space-4);
   max-width: 720px;
   margin: 0 auto;
-  padding: 14px 16px 8px;
+  padding: 12px 16px 8px;
 }
 
 .kc-chat-user {
@@ -49,7 +49,7 @@
   line-height: 1.6;
 }
 .kc-chat-thinking {
-  margin: 4px 0 2px 18px;
+  margin: 4px 0 2px 16px;
   color: var(--ink-300);
   font: var(--text-body) var(--font-sans);
   font-style: italic;
@@ -73,7 +73,7 @@
 .kc-chat-notice {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin: 0;
   color: var(--ink-400);
   font: var(--text-caption) var(--font-sans);
@@ -113,7 +113,7 @@
   flex: none;
   width: 5px;
   height: 5px;
-  margin: 0 3px 0 4px;
+  margin: 0 4px 0 4px;
   border-right: 1.5px solid var(--ink-400);
   border-bottom: 1.5px solid var(--ink-400);
   transform: rotate(-45deg);
@@ -153,7 +153,7 @@
   white-space: nowrap;
 }
 .kc-chat-step-label {
-  margin: 6px 0 2px 18px;
+  margin: 6px 0 2px 16px;
   color: var(--ink-400);
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
@@ -161,8 +161,8 @@
 }
 .kc-chat-step pre {
   max-height: 220px;
-  margin: 0 0 0 18px;
-  padding: 8px 10px;
+  margin: 0 0 0 16px;
+  padding: 8px 12px;
   overflow: auto;
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.25);
@@ -227,14 +227,14 @@
   text-underline-offset: 2px;
 }
 .k-md code {
-  padding: 1px 4px;
+  padding: 2px 4px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.06);
   font: var(--text-data) var(--font-mono);
   font-weight: 400;
 }
 .k-md pre {
-  padding: 8px 10px;
+  padding: 8px 12px;
   overflow-x: auto;
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.25);
@@ -244,7 +244,7 @@
   background: none;
 }
 .k-md blockquote {
-  padding-left: 10px;
+  padding-left: 12px;
   border-left: 2px solid var(--line-200);
   color: var(--ink-300);
 }
@@ -257,7 +257,7 @@
 }
 .k-md th,
 .k-md td {
-  padding: 4px 10px;
+  padding: 4px 8px;
   border-bottom: 1px solid var(--line-100);
   text-align: left;
   white-space: nowrap;
@@ -296,7 +296,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 12px;
+  padding: 12px 12px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   background: var(--bg-300);
