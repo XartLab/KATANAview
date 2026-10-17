@@ -100,6 +100,9 @@ export function MainMenu({
               <Menu.Item className="k-pop-item" onClick={() => openDialog({ type: 'sound' })}>
                 声音
               </Menu.Item>
+              <Menu.Item className="k-pop-item" onClick={() => openDialog({ type: 'appearance' })}>
+                外观
+              </Menu.Item>
               <Menu.SubmenuRoot>
                 <Menu.SubmenuTrigger className="k-pop-item">
                   工作区<span aria-hidden="true">›</span>

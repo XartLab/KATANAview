@@ -55,6 +55,7 @@ import type {
   SyncFlag,
 } from '../../src/panels/kit/types'
 import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
+import { applyAppearance, DEFAULT_APPEARANCE, decodeAppearance, type Appearance } from '../../src/styles/appearance'
 import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '../../src/panels/kit/alerts'
 import { applyTargetAction, type TargetAction, type TargetPortfolio } from '../../src/panels/kit/targets'
 import type { Account } from '../../src/ledger/types'
@@ -300,6 +301,7 @@ const store = createStore({
     alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts),
     targets: [] as TargetPortfolio[],
     sound: DEFAULT_SOUND,
+    appearance: DEFAULT_APPEARANCE,
     oneTap: false,
   },
   workspace: { workspaces },
@@ -739,6 +741,8 @@ export type PanelHarness = {
   shownPanels: string[]
   /** Execution Gateway（人的入口）：开回放账户、接受待确认订单、开关交易锁、下单。Agent 走 window.katana.execution。 */
   execution: ExecutionGateway
+  /** 主题与减少透明度（界面上在菜单 › 外观里）：跟应用里 followAppearance 一样套到根节点，订阅了主题变化的面板重读颜色。 */
+  setAppearance(patch: Partial<Appearance>): void
   /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
   setOneTap: (on: boolean) => void
   /** 模拟市场在 [start, end] 里的逐笔成交（固定时间的纯函数）：测试据此挑限价、核对成交。 */
@@ -800,6 +804,11 @@ const harness: PanelHarness = {
   shownPanels,
   execution,
   corruptRiskStorage: (text) => void memoryStorage.set('katana.console.risk.v1', text),
+  setAppearance(patch) {
+    const appearance = decodeAppearance({ ...store.state.prefs.appearance, ...patch })
+    setPrefs({ appearance })
+    applyAppearance(document.documentElement, appearance, false)
+  },
   /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
   setOneTap: (on: boolean) => host.setOneTap(on),
   simTrades: (symbol, start, end) =>

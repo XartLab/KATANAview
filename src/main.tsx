@@ -13,6 +13,7 @@ import { createConsoleRouter } from './router'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { playSound } from './panels/kit/alert-sound'
 import { startAlertMonitor } from './workspace/alert-monitor'
+import { followAppearance } from './workspace/follow-appearance'
 import { followSoundSettings } from './workspace/follow-sound'
 import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from './workspace/store'
 // 字体照 OpenMarket：界面与数字用 Inter，等宽用 JetBrains Mono（均为 OFL，随应用打包）；中文落到系统字体。
@@ -63,6 +64,9 @@ import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow)
 const stopGlobalLogging = installGlobalLogging()
 import.meta.hot?.dispose(stopGlobalLogging)
 installAgentBridge(controller)
+// 外观（主题、减少透明度）在第一次渲染之前套到根节点，之后跟着个人偏好走。
+const stopAppearance = followAppearance(controller)
+import.meta.hot?.dispose(stopAppearance)
 // 提示音的总音量与静音跟着个人偏好走（别的标签页改了也跟上）。
 const stopSound = followSoundSettings(controller)
 import.meta.hot?.dispose(stopSound)
