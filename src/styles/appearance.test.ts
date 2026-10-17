@@ -20,6 +20,17 @@ const luminance = (hex: string) => {
   })
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
 }
+// OKLab 明度 L（Björn Ottosson 的 OKLab，线性 sRGB → LMS → 立方根）。
+const oklabL = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }) as [number, number, number]
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s
+}
 const contrast = (a: string, b: string) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
   return (hi! + 0.05) / (lo! + 0.05)
@@ -31,10 +42,22 @@ describe('Graphite 的色板', () => {
     expect(missing).toEqual([])
   })
 
-  it('相邻层亮度对比 ≥ 1.12，一眼分得出层次', () => {
+  it('相邻层的 OKLCH 明度差 ΔL ≥ 0.03（底色接近纯黑时 WCAG 对比度被 0.05 的常数压住，不用它判层次）', () => {
     const layers = ['bg-000', 'bg-100', 'bg-200', 'bg-300', 'bg-400']
     for (const [i, layer] of layers.slice(1).entries()) {
-      expect(contrast(value(layer, 'graphite'), value(layers[i]!, 'graphite'))).toBeGreaterThanOrEqual(1.12)
+      const gap = oklabL(value(layer, 'graphite')) - oklabL(value(layers[i]!, 'graphite'))
+      expect(gap, `${layers[i]} → ${layer}`).toBeGreaterThanOrEqual(0.03)
+    }
+  })
+
+  it('底色是纯中性灰（R=G=B），而且不比 Codex 的起点组（#000 #0a0a0a #121212 #171717 #232323）更亮', () => {
+    const ceilings = ['#000000', '#0a0a0a', '#121212', '#171717', '#232323']
+    for (const [i, layer] of ['bg-000', 'bg-100', 'bg-200', 'bg-300', 'bg-400'].entries()) {
+      const hex = value(layer, 'graphite')
+      expect(hex.slice(1, 3) === hex.slice(3, 5) && hex.slice(3, 5) === hex.slice(5, 7), `${layer} 不是中性灰`).toBe(
+        true,
+      )
+      expect(oklabL(hex), layer).toBeLessThanOrEqual(oklabL(ceilings[i]!) + 1e-9)
     }
   })
 

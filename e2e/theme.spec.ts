@@ -58,16 +58,18 @@ test('theme-switch: 切换只换变量与图表颜色，画布元素与引擎还
 
   await setTheme(page, { theme: 'graphite' })
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe('graphite')
-  expect(await root(page, '--bg-100')).toBe('#14161a')
-  expect(await root(page, '--ink-100')).toBe('#eeeff2')
+  expect(await root(page, '--bg-100')).toBe('#070707')
+  expect(await root(page, '--ink-100')).toBe('#ffffff')
   expect(await root(page, '--signal-green')).toBe('#3fd6a0')
+  // 强调橙只在 Graphite 里换成 #d97757（Claude 的橙，OpenMarket 的强调色实测也是它），Console 的橙不动。
+  expect(await root(page, '--signal-orange')).toBe('#d97757')
   // 图表的颜色经 applyOptions 换了。
-  await expect.poll(() => page.evaluate(() => window.panelHarness.chart()!.options().colors.background)).toBe('#14161a')
+  await expect.poll(() => page.evaluate(() => window.panelHarness.chart()!.options().colors.background)).toBe('#070707')
   const graphiteColors = await page.evaluate(() => {
     const { colors } = window.panelHarness.chart()!.options()
     return { up: colors.up, down: colors.down }
   })
-  expect(graphiteColors).toEqual({ up: '#3fd6a0', down: '#ff5f72' })
+  expect(graphiteColors).toEqual({ up: '#3fd6a0', down: '#ff4d70' })
   // 没有重建：同一个引擎、同样数量的画布、记号还在原来的元素上、元素还在页面里。
   const kept = await page.evaluate(() => {
     const w = window as unknown as { keptChart: unknown; keptCount: number }
@@ -88,26 +90,41 @@ test('theme-switch: 切换只换变量与图表颜色，画布元素与引擎还
   await expect.poll(() => page.evaluate(() => window.panelHarness.chart()!.options().colors.up)).toBe('#5bd36b')
 })
 
-test('theme-radius: 圆角是主题里的 token，Console 保持原样，Graphite 各档同心', async ({ page }) => {
+test('theme-radius: 圆角是主题里的 token；Graphite 面板仍是方角，只有浮层与控件小圆角；菜单行比 Console 松', async ({
+  page,
+}) => {
   await openChart(page)
   const tiers = () =>
     Promise.all(['panel', 'overlay', 'control', 'inner'].map((tier) => root(page, `--radius-${tier}`)))
   expect(await tiers()).toEqual(['0px', '10px', '7px', '5px'])
-  // Console 下元素的真实圆角没变：工具条上的钮 6px，菜单 10px。
+  // Console 下元素的真实值没变：工具条上的钮圆角 6px，菜单圆角 10px、菜单项高 30px。
   const tool = page.locator('.kc-tool').first()
   expect(await tool.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('6px')
   let menu = await openMenu(page)
   expect(await menu.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe('10px')
+  const item = (m: typeof menu) =>
+    m
+      .locator('.k-pop-item')
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().height)
+  const consoleItem = await item(menu)
+  expect(consoleItem).toBeLessThan(31)
   await page.keyboard.press('Escape')
   await expect(menu).toBeHidden()
   await setTheme(page, { theme: 'graphite' })
-  expect(await tiers()).toEqual(['16px', '14px', '10px', '8px'])
-  // 内层 = 外层 − 内边距：控件 10 = 面板 16 − 工具条内缩 6；内层 8 = 浮层 14 − 菜单内边距 6。
-  expect(await tool.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('10px')
+  // 面板 0（方角，跟 Console 一样）· 浮层 8 · 控件 6 · 内层 4。
+  expect(await tiers()).toEqual(['0px', '8px', '6px', '4px'])
+  expect(await tool.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('6px')
   menu = await openMenu(page)
-  expect(await menu.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe('14px')
-  const pad = await menu.evaluate((el) => parseFloat(getComputedStyle(el).paddingTop))
-  expect(14 - pad).toBe(8)
+  expect(await menu.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe('8px')
+  // Apple 的排版：菜单行比 Console 高（32 对 30，菜单里被挤时略小），左右 12。
+  expect(await item(menu)).toBeGreaterThan(consoleItem + 1)
+  expect(
+    await menu
+      .locator('.k-pop-item')
+      .first()
+      .evaluate((el) => getComputedStyle(el).paddingLeft),
+  ).toBe('12px')
 })
 
 test('theme-glass: Graphite 的菜单、条是毛玻璃，内容层（画布）不是；Console 没有玻璃', async ({ page }) => {
@@ -152,8 +169,8 @@ test('theme-reduced: 减少透明度下玻璃变实色（bg-400、没有模糊�
   expect(await page.evaluate(() => document.documentElement.dataset.transparency)).toBe('reduced')
   const menu = await openMenu(page)
   expect(await menu.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe('none')
-  // 实色 bg-400 = #333539。
-  expect(await menu.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(51, 53, 57)')
+  // 实色 bg-400 = #202020。
+  expect(await menu.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(32, 32, 32)')
   expect(await backdrop(page, '.kc-panel-header')).toBe('none')
   await page.keyboard.press('Escape')
   await setTheme(page, { reduceTransparency: false })
