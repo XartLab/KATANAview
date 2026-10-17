@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { emptyConfig, resolveSettings } from '../kit/config'
-import { settingsPages } from '../kit/settings-model'
+import { settingsObjects } from '../kit/settings-model'
 import {
   bidAskFields,
   bidAskShown,
@@ -93,10 +93,11 @@ describe('高点和低点 / Bid 和 Ask', () => {
     expect(bidAskShown({ bidAsk: ['value'] })).toBe('label')
   })
 
-  it('这几项都在设置 › 价格轴一页，指标和财务数据、高点和低点、Bid 和 Ask 依次排在前一天收盘颜色后面，倒计时前面', () => {
-    const axis = settingsPages(chartSpec, emptyConfig(), () => '')[0]
-      .sections.find((section) => section.id === 'priceAxis')!
-      .fields.map((item) => item.key)
+  it('这几项都在设置 › 价格轴页签，指标和财务数据、高点和低点、Bid 和 Ask 依次排在前一天收盘颜色后面，倒计时前面', () => {
+    const axis = settingsObjects(chartSpec, emptyConfig(), () => '')[0]
+      .tabs.find((tab) => tab.id === 'priceAxis')!
+      .groups.flatMap((group) => group.fields)
+      .map((item) => item.key)
     const from = axis.indexOf('prevCloseColor')
     expect(axis.slice(from + 1, from + 8)).toEqual([
       'studyLabels',

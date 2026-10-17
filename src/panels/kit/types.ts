@@ -5,7 +5,7 @@ import type { AlertCondition } from './alerts'
 import type { MarketScope, PanelKind } from '../catalog'
 
 // 面板契约：每个面板只声明 schema（设置 / 列 / 工具条）和自己的主体；
-// 设置对话框、模板九动作、列与工具条定制、右键菜单、空态和 Agent 接口都由 kit 统一提供。
+// 设置栏、模板九动作、列与工具条定制、右键菜单、空态和 Agent 接口都由 kit 统一提供。
 
 export type SettingValue = string | number | boolean | string[]
 export type Settings = Record<string, SettingValue>
@@ -20,6 +20,8 @@ type FieldBase = {
   tab: string
   group?: string
   tip?: string
+  /** 名称下面一行灰字：只写一句用户用得上的话（长的开发笔记放 tip，悬停才看得到）。 */
+  hint?: string
   sync?: 'interval'
   /** 全局设置：值存在个人偏好里（所有面板共用一个），不存进这个面板的配置；Agent 改不了。设置页照常画它。 */
   pref?: 'oneTap'
@@ -103,6 +105,8 @@ export type PanelInstance = {
   symbol: string | null
   group: LinkGroup | null
   config: PanelConfig
+  /** 设置栏（停靠在面板右边）拖出来的宽度，像素；没拖过用默认（#352）。 */
+  dockWidth?: number
 }
 
 /** UI 与 Agent 共用的唯一修改通道。 */
@@ -126,6 +130,13 @@ export type PanelAction =
   | { type: 'sync'; flag: SyncFlag; value: boolean }
   /** 行情回放的会话（跟着工作区存，#251）：退出回放时存下，null 是清掉（继续了、跳回实时了、开了新的一段）。 */
   | { type: 'replaySession'; session: ReplaySave | null }
+  /**
+   * 设置栏（#352）：target 是要看的一页（页签 id、图层 id，空串是第一页）；null 是关。toggle：栏正开着、又落在同一页时关掉（点入口按钮第二次是关闭）。
+   * 一次只开一个面板的设置栏：开这个就关掉别的。开关状态不存档（重新打开应用不会自己弹出来）。
+   */
+  | { type: 'settings'; target: string | null; toggle?: boolean }
+  /** 设置栏的宽度（像素，夹进 DOCK_WIDTH_MIN..MAX），跟着面板存。 */
+  | { type: 'settingsWidth'; width: number }
   | {
       type: 'template'
       op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import'
@@ -147,8 +158,12 @@ export type PanelContext = {
   /** 当前工作区的联动同步开关。 */
   sync: Record<SyncFlag, boolean>
   dispatch: (action: PanelAction) => ActionResult
-  /** 打开设置：可指定一页（panel / 对象页 / 图层 id）或主页里的一节。 */
+  /** 打开设置栏（已经开着就切到那一页，不会关）：可指定一页（页签 id / 图层 id）。右键菜单、图例的双击这类「去改某一项」用它。 */
   openSettings: (target?: string) => void
+  /** 工具条上的设置按钮用：栏开着又在同一页就关，其余同 openSettings。 */
+  toggleSettings: (target?: string) => void
+  /** 设置栏现在看哪一页；关着是 null。 */
+  settingsDock: { target: string } | null
   /** 本类面板的模板库与模板管理窗。 */
   templates: TemplateBook
   openTemplates: () => void
@@ -228,14 +243,16 @@ export type ToolSpec = {
 
 export type PanelSpec = {
   kind: PanelKind
-  /** 设置主页上的小节（照 OpenMarket：一页往下滚）。字段的 tab 不在这里的，不出现在设置里（工具条等别处已能改）。 */
+  /** 设置栏的页签（照 OpenMarket 设置栏：一排页签，一次看一页）。字段的 tab 不在这里的，不出现在设置里（工具条等别处已能改）。 */
   tabs: readonly (readonly [string, string])[]
   fields: readonly FieldSpec[]
-  /** 设置主页在左栏的名字（图表叫「主图」）。 */
+  /** 面板本体在设置栏对象菜单里的名字（图表叫「主图」）。 */
   settingsTitle?: string
-  /** 单独成页的小节（如 Footprint）：在左栏和主页并列，页内按字段 group 分小节。 */
+  /** 设置栏顶上的标题（图表写「品种 · 周期」）；省略时写面板本体的名字。 */
+  settingsHeading?: (ctx: PanelContext) => string
+  /** 页内按字段 group 分小节的页签（如成交量轨迹的「显示 / 失衡」）；别的页签整页是一节。 */
   objectTabs?: readonly string[]
-  /** 图层（如图上的指标）在设置左栏的名字。 */
+  /** 图层（如图上的指标）在设置栏对象菜单里的名字。 */
   layerName?: (layer: Layer) => string
   /** 图层页上两处说法：显示开关、移除按钮（省略时是图表的「在图上显示」「从图上移除」；磁带的提醒叫「启用」「删掉」）。 */
   layerCopy?: { show: string; remove: string }

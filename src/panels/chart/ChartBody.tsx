@@ -825,7 +825,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       case 'chart.indicators':
         return run(() => ctx.openPanelDialog('indicators'))
       case 'chart.settings':
-        return run(() => ctx.openSettings())
+        return run(() => ctx.toggleSettings())
       case 'chart.cancelTool':
         if (armed) run(() => setArmed(null))
     }

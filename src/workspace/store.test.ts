@@ -5,6 +5,7 @@ import { createLedger } from '../ledger/ledger-store'
 import { createMemoryPort } from '../ledger/port'
 import { decodeWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from './model'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
+import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 
 // 品种目录经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
@@ -606,7 +607,7 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(false)
   })
 
-  it('设置窗「恢复本节默认」只清这一节的覆盖项', () => {
+  it('设置栏「恢复本节默认」只清这一节的覆盖项', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
     controller.panelAction(id, { type: 'set', key: 'grid', value: 'none' })
@@ -615,6 +616,55 @@ describe('控制台状态', () => {
     expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({
       timezone: 'utc',
     })
+  })
+
+  it('设置栏：一次只开一个面板的；入口 toggle 开关，目标不同就切页，右键「设置…」不把人拉回第一页；不存档', () => {
+    const { storage, controller, workspaceId } = setup()
+    const a = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const b = controller.addWidget(workspaceId, 'p1', 'watchlist')!
+    const dock = () => controller.store.state.settingsDock
+    expect(dock()).toBeNull()
+    expect(controller.panelAction(a, { type: 'settings', target: '', toggle: true })).toEqual({ ok: true })
+    expect(dock()).toEqual({ widgetId: a, target: '' })
+    // 看着「价格轴」时，不带目标的「打开」保持原样；带目标的 toggle 落在别的页就是切过去，落在同一页才是关。
+    controller.panelAction(a, { type: 'settings', target: 'priceAxis' })
+    expect(dock()).toEqual({ widgetId: a, target: 'priceAxis' })
+    controller.panelAction(a, { type: 'settings', target: '' })
+    expect(dock()).toEqual({ widgetId: a, target: 'priceAxis' })
+    controller.panelAction(a, { type: 'settings', target: 'style', toggle: true })
+    expect(dock()).toEqual({ widgetId: a, target: 'style' })
+    controller.panelAction(a, { type: 'settings', target: 'style', toggle: true })
+    expect(dock()).toBeNull()
+    // 另一个面板开栏，上一个的就关了；关别人的栏不影响正开着的。
+    controller.panelAction(a, { type: 'settings', target: '' })
+    controller.panelAction(b, { type: 'settings', target: '' })
+    expect(dock()?.widgetId).toBe(b)
+    controller.panelAction(a, { type: 'settings', target: null })
+    expect(dock()?.widgetId).toBe(b)
+    controller.panelAction(b, { type: 'settings', target: null })
+    expect(dock()).toBeNull()
+    // 开关栏不是存档的内容：工作区没写盘。
+    expect(createConsoleController(storage).store.state.settingsDock).toBeNull()
+  })
+
+  it('设置栏宽度：夹进范围、存在面板上跟着存档走，存档里越界的宽度整个面板当坏数据', () => {
+    const { storage, controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const widget = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0]
+    expect(widget().dockWidth).toBeUndefined()
+    expect(controller.panelAction(id, { type: 'settingsWidth', width: 340 })).toEqual({ ok: true })
+    expect(widget().dockWidth).toBe(340)
+    controller.panelAction(id, { type: 'settingsWidth', width: 9999 })
+    expect(widget().dockWidth).toBe(DOCK_WIDTH_MAX)
+    controller.panelAction(id, { type: 'settingsWidth', width: 10 })
+    expect(widget().dockWidth).toBe(DOCK_WIDTH_MIN)
+    expect(controller.panelAction(id, { type: 'settingsWidth', width: Number.NaN }).ok).toBe(false)
+    expect(
+      createConsoleController(storage).store.state.workspace.workspaces[0].layout.panes[0].widgets[0].dockWidth,
+    ).toBe(DOCK_WIDTH_MIN)
+    const saved = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
+    saved.workspaces[0].layout.panes[0].widgets[0].dockWidth = 5000
+    expect(decodeWorkspaceState(JSON.stringify(saved))).toBeNull()
   })
 
   // 交易会话、显示市场时段、盘前盘后阴影、时段色带、市场事件、时区的「交易所」已经拿掉（#200）；存档不写迁移，读的时候忽略。

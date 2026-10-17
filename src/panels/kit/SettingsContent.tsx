@@ -1,147 +1,83 @@
-import { Dialog } from '@base-ui/react/dialog'
-import { ArrowDown, ArrowUp, RotateCcw, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, RotateCcw, Trash2 } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useRef } from 'react'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { IconButton } from '../../ui/IconButton'
 import { NumberInput } from '../../ui/NumberInput'
 import { MultiSelect } from '../../ui/MultiSelect'
 import { Select } from '../../ui/Select'
-import { Slider } from '../../ui/Slider'
 import { TextInput } from '../../ui/TextInput'
 import { Toggle } from '../../ui/Toggle'
-import { Led } from '../../ui/Led'
 import { orderedTools, resolveColumns } from './config'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
 import {
-  PANEL_PAGE,
-  locateSettings,
+  PANEL_OBJECT,
   resetLayerParams,
-  settingsPages,
-  type SettingsPage,
-  type SettingsSection,
+  type SettingsGroup,
+  type SettingsObject,
+  type SettingsTab,
 } from './settings-model'
 import type { FieldSpec, LayerInput, LayerParams, PanelContext } from './types'
 
-// 唯一的面板设置窗，照 OpenMarket 高级设置：左栏是对象（主图 / Footprint / 图上每个指标），右边一页往下滚、分小节，每节「↻ 重置」；
-// 没有底栏，改动即时生效（都走 ctx.dispatch，和 Agent 同一条通道）。模板不在这里：在工具条的「模板」菜单与模板管理窗。
+// 设置栏的内容（#352）：一个图层的一页，或面板本体的一个页签。外壳（标题、对象菜单、页签、关闭）在 SettingsDock。
+// 字段行照 OpenMarket 设置栏：名称加一行灰字说明在左，控件在右；改动即时生效，都走 ctx.dispatch，和 Agent 同一条通道。
+// 模板不在这里：在工具条的「模板」菜单与模板管理窗。
 
-export function SettingsDialog({
+export function SettingsContent({
   ctx,
-  open,
-  target,
+  object,
+  tab,
   onTarget,
-  onOpenChange,
-  title,
 }: {
   ctx: PanelContext
-  open: boolean
-  target: string
+  object: SettingsObject
+  tab: SettingsTab | null
   onTarget: (target: string) => void
-  onOpenChange: (open: boolean) => void
-  title: string
 }) {
-  const pages = settingsPages(ctx.spec, ctx.instance.config, (layer) => ctx.spec.layerName?.(layer) ?? layer.ref)
-  const spot = locateSettings(pages, target || undefined)
-  const page = pages.find((item) => item.id === spot.page) ?? pages[0]
-  const content = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const frame = requestAnimationFrame(() => {
-      const node = spot.section ? content.current?.querySelector(`[data-section="${spot.section}"]`) : null
-      if (node) node.scrollIntoView({ block: 'start' })
-      else content.current?.scrollTo({ top: 0 })
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [open, page.id, spot.section])
-
+  if (object.kind === 'layer') return <LayerPage ctx={ctx} object={object} onRemoved={() => onTarget(PANEL_OBJECT)} />
+  if (!tab) return <PanelState tag="无设置" title="这个面板没有可调的设置" />
+  if (tab.kind === 'columns') return <ColumnsSection ctx={ctx} />
+  if (tab.kind === 'toolbar') return <ToolbarSection ctx={ctx} />
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="k-dlg-backdrop" />
-        <Dialog.Popup
-          className="k-dlg kc-settings"
-          style={{ width: 'min(760px, calc(100vw - 24px))', height: 'min(620px, calc(100dvh - 24px))' }}
-        >
-          <Dialog.Description className="kc-visually-hidden">
-            修改此面板与图上对象的设置，改动即时生效。
-          </Dialog.Description>
-          <div className="kc-settings-body">
-            <nav className="kc-settings-nav" aria-label="设置对象">
-              <div className="kc-settings-owner">{title}</div>
-              {pages.map((item) => (
-                <button
-                  type="button"
-                  key={item.id}
-                  aria-current={item.id === page.id ? 'true' : undefined}
-                  onClick={() => onTarget(item.id)}
-                >
-                  {item.kind === 'layer' && (
-                    <Led state={item.layer?.hidden ? 'off' : 'on'} label={item.layer?.hidden ? '已隐藏' : '显示中'} />
-                  )}
-                  <span>{item.name}</span>
-                </button>
-              ))}
-            </nav>
-            <section className="kc-settings-panel">
-              <header className="k-dlg-head">
-                {page.kind === 'layer' && (
-                  <Led state={page.layer?.hidden ? 'off' : 'on'} label={page.layer?.hidden ? '已隐藏' : '显示中'} />
-                )}
-                <Dialog.Title>{page.name}</Dialog.Title>
-                <Dialog.Close className="k-icon-btn" aria-label="关闭设置">
-                  <X />
-                </Dialog.Close>
-              </header>
-              <div className="kc-settings-content" ref={content}>
-                {page.kind === 'layer' ? (
-                  <LayerPage ctx={ctx} page={page} onRemoved={() => onTarget(PANEL_PAGE)} />
-                ) : (
-                  page.sections.map((section) => (
-                    <SectionBlock key={section.id} ctx={ctx} section={section} tabReset={page.kind === 'panel'} />
-                  ))
-                )}
-              </div>
-            </section>
-          </div>
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <>
+      {tab.groups.map((group) => (
+        <GroupBlock key={group.id} ctx={ctx} tab={tab} group={group} />
+      ))}
+    </>
   )
 }
 
-function SectionBlock({ ctx, section, tabReset }: { ctx: PanelContext; section: SettingsSection; tabReset: boolean }) {
+function GroupBlock({ ctx, tab, group }: { ctx: PanelContext; tab: SettingsTab; group: SettingsGroup }) {
+  const overridden = group.fields.some((field) => field.key in ctx.instance.config.settings)
   const reset = () => {
-    if (tabReset) {
-      ctx.dispatch({ type: 'resetTab', tab: section.id })
+    if (group.resetsTab) {
+      ctx.dispatch({ type: 'resetTab', tab: tab.id })
       return
     }
-    for (const field of section.fields) ctx.dispatch({ type: 'set', key: field.key, value: field.default })
+    for (const field of group.fields) ctx.dispatch({ type: 'set', key: field.key, value: field.default })
   }
+  // 页签只有一组时组名就是页签名，不重复写；分了几组的页签才写组名。
+  const named = tab.groups.length > 1
   return (
-    <div className="kc-settings-section" data-section={section.id}>
+    <div className="kc-settings-section" data-section={group.id}>
       <div className="kc-settings-section-head">
-        <span className="k-label">{section.name}</span>
-        {section.kind === 'fields' && (
-          <button type="button" className="kc-section-reset" onClick={reset}>
-            <RotateCcw />
-            重置
-          </button>
-        )}
+        <span className="k-label">{named ? group.name : ''}</span>
+        <button type="button" className="kc-section-reset" disabled={!overridden} onClick={reset}>
+          <RotateCcw />
+          重置
+        </button>
       </div>
-      {section.kind === 'fields' && section.fields.map((field) => <FieldRow key={field.key} ctx={ctx} field={field} />)}
-      {section.kind === 'columns' && <ColumnsSection ctx={ctx} />}
-      {section.kind === 'toolbar' && <ToolbarSection ctx={ctx} />}
+      {group.fields.map((field) => (
+        <FieldRow key={field.key} ctx={ctx} field={field} />
+      ))}
     </div>
   )
 }
 
 /** 图层（图上的一个指标）：显示开关、参数（按指标定义生成，只存与默认不同的项）、从图上移除。 */
-function LayerPage({ ctx, page, onRemoved }: { ctx: PanelContext; page: SettingsPage; onRemoved: () => void }) {
-  const layer = page.layer!
+function LayerPage({ ctx, object, onRemoved }: { ctx: PanelContext; object: SettingsObject; onRemoved: () => void }) {
+  const layer = object.layer!
   const inputs = ctx.spec.layerInputs?.(layer.ref) ?? '这个图层没有参数'
   const copy = ctx.spec.layerCopy ?? { show: '在图上显示', remove: '从图上移除' }
   const params = layer.params ?? {}
@@ -159,7 +95,9 @@ function LayerPage({ ctx, page, onRemoved }: { ctx: PanelContext; page: Settings
           <span className="k-label">显示</span>
         </div>
         <div className="kc-field">
-          <span className="kc-field-label">{copy.show}</span>
+          <span className="kc-field-label">
+            <span className="kc-field-name">{copy.show}</span>
+          </span>
           <span className="kc-field-control">
             <Toggle
               checked={!layer.hidden}
@@ -167,7 +105,6 @@ function LayerPage({ ctx, page, onRemoved }: { ctx: PanelContext; page: Settings
               onChange={(checked) => ctx.dispatch({ type: 'layer', id: layer.id, hidden: !checked })}
             />
           </span>
-          <span aria-hidden="true" />
         </div>
       </div>
       <div className="kc-settings-section">
@@ -230,36 +167,34 @@ function LayerInputRow({
   onValue: (value: LayerParams[string]) => void
 }) {
   let control
+  let stacked = false
   if (input.type === 'number') {
     const fit = (next: number) =>
       Number((Math.round(Math.min(input.max, Math.max(input.min, next)) / input.step) * input.step).toFixed(10))
     control = (
-      <span className="kc-field-number">
-        {input.max - input.min <= 1000 && (
-          <Slider
-            label={input.label}
-            value={Number(value)}
-            min={input.min}
-            max={input.max}
-            step={input.step}
-            onValue={(next) => onValue(fit(next))}
-          />
-        )}
-        <NumberInput
-          label={input.label}
-          value={Number(value)}
-          min={input.min}
-          max={input.max}
-          step={input.step}
-          width={84}
-          onValue={(next) => onValue(fit(next))}
-        />
-      </span>
+      <NumberInput
+        label={input.label}
+        value={Number(value)}
+        min={input.min}
+        max={input.max}
+        step={input.step}
+        width={FIELD_NUMBER_WIDTH}
+        onValue={(next) => onValue(fit(next))}
+      />
     )
   } else if (input.type === 'enum') {
     // 存的不在选项里（选项改过、Agent 塞了别的）就按默认显示，跟面板读参数时一样。
     const known = input.options.some(([id]) => id === value) ? String(value) : String(input.default)
-    control = <Select label={input.label} value={known} options={input.options} onValue={onValue} width={220} />
+    stacked = isWide(input.options)
+    control = (
+      <Select
+        label={input.label}
+        value={known}
+        options={input.options}
+        onValue={onValue}
+        width={stacked ? undefined : FIELD_SELECT_WIDTH}
+      />
+    )
   } else if (input.type === 'color') {
     // 只认 #rrggbb；存的不是（Agent、导入的模板塞了别的）就按默认显示。
     const color = /^#[0-9a-f]{6}$/i.test(String(value)) ? String(value) : input.default
@@ -271,17 +206,28 @@ function LayerInputRow({
     )
   } else control = <Toggle checked={value === true} onChange={onValue} label={input.label} />
   return (
-    <div className="kc-field">
-      <span className="kc-field-label">{input.label}</span>
+    <div className={`kc-field${stacked ? ' is-stacked' : ''}`}>
+      <span className="kc-field-label">
+        <span className="kc-field-name">{input.label}</span>
+        {overridden && <ResetItem onClick={() => onValue(input.default)} />}
+      </span>
       <span className="kc-field-control">{control}</span>
-      {overridden ? (
-        <IconButton label="恢复默认" onClick={() => onValue(input.default)}>
-          <RotateCcw />
-        </IconButton>
-      ) : (
-        <span aria-hidden="true" />
-      )}
     </div>
+  )
+}
+
+/** 数字框与下拉在设置栏里的宽度（栏默认 280px，去掉两侧 16px 的边距还剩 248px，名称占一半左右）。 */
+const FIELD_NUMBER_WIDTH = 96
+const FIELD_SELECT_WIDTH = 132
+/** 选项名长的下拉（半数以上字放不进 132px 的触发器）改成名称在上、下拉占满一行。 */
+const isWide = (options: readonly (readonly [string, string])[]) => options.some(([, text]) => text.length > 9)
+
+/** 改过的项名称后面的小图标：把这一项改回默认。 */
+function ResetItem({ onClick }: { onClick: () => void }) {
+  return (
+    <IconButton label="恢复默认" className="kc-field-reset" onClick={onClick}>
+      <RotateCcw />
+    </IconButton>
   )
 }
 
@@ -297,6 +243,8 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
   const overridden = field.key in ctx.instance.config.settings
   const set = (next: unknown) => ctx.dispatch({ type: 'set', key: field.key, value: next as never })
   let control
+  // 名称在上、控件占满下一行：控件宽（多选勾一排、文本框、选项名长的下拉）放不进右边那一列的。
+  let stacked = false
   switch (field.type) {
     case 'bool':
       control = field.pref ? (
@@ -305,35 +253,22 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
         <Toggle checked={value === true} onChange={set} label={field.label} />
       )
       break
-    case 'number': {
-      const ranged = field.min !== undefined && field.max !== undefined && field.max - field.min <= 1000
+    case 'number':
       control = (
-        <span className="kc-field-number">
-          {ranged && (
-            <Slider
-              label={field.label}
-              value={Number(value)}
-              min={field.min!}
-              max={field.max!}
-              step={field.step}
-              onValue={set}
-            />
-          )}
-          <NumberInput
-            label={field.label}
-            value={Number(value)}
-            onValue={set}
-            unit={field.unit}
-            min={field.min}
-            max={field.max}
-            step={field.step}
-            width={84}
-          />
-        </span>
+        <NumberInput
+          label={field.label}
+          value={Number(value)}
+          onValue={set}
+          unit={field.unit}
+          min={field.min}
+          max={field.max}
+          step={field.step}
+          width={FIELD_NUMBER_WIDTH}
+        />
       )
       break
-    }
     case 'enum':
+      stacked = isWide(field.options)
       control = (
         <Select
           label={field.label}
@@ -345,12 +280,13 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
           }
           swatches={field.swatches}
           onValue={set}
-          width={220}
+          width={stacked ? undefined : FIELD_SELECT_WIDTH}
         />
       )
       break
     case 'multi': {
       const list = Array.isArray(value) ? value : []
+      stacked = true
       if (field.dropdown) {
         control = (
           <MultiSelect
@@ -359,7 +295,6 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
             options={field.options}
             onValues={set}
             empty={field.dropdown.empty}
-            width={220}
           />
         )
         break
@@ -380,6 +315,7 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       break
     }
     case 'text':
+      stacked = true
       control = (
         <TextInput
           aria-label={field.label}
@@ -405,24 +341,20 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       break
   }
   return (
-    <div className="kc-field" title={field.tip}>
+    <div className={`kc-field${stacked ? ' is-stacked' : ''}`} title={field.tip}>
       <span className="kc-field-label">
-        {field.label}
-        {field.sync === 'interval' && (
-          <small title="同一联动组的图表一起改（工作区同步开关里的「周期」）">联动组同步</small>
+        <span className="kc-field-name">
+          {field.label}
+          {field.sync === 'interval' && (
+            <small title="同一联动组的图表一起改（工作区同步开关里的「周期」）">联动组同步</small>
+          )}
+        </span>
+        {overridden && (
+          <ResetItem onClick={() => ctx.dispatch({ type: 'set', key: field.key, value: field.default })} />
         )}
+        {field.hint && <span className="kc-field-hint">{field.hint}</span>}
       </span>
       <span className="kc-field-control">{control}</span>
-      {overridden ? (
-        <IconButton
-          label="恢复默认"
-          onClick={() => ctx.dispatch({ type: 'set', key: field.key, value: field.default })}
-        >
-          <RotateCcw />
-        </IconButton>
-      ) : (
-        <span aria-hidden="true" />
-      )}
     </div>
   )
 }

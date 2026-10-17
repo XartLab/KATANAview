@@ -31,6 +31,7 @@ import {
   updateColumn,
   updateLayer,
 } from '../panels/kit/config'
+import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings-model'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
 import { MAX_CUSTOM_INTERVALS, type Prefs } from '../panels/kit/host'
 import { appReplayPort, appSpecFor, createGateway, type ExecutionGateway } from '../execution'
@@ -104,6 +105,8 @@ export type ConsoleState = {
   templates: TemplateLibrary
   prefs: Prefs
   archiveStatus: ArchiveStatus
+  /** 开着设置栏的面板与它看的那一页（一次只有一个，不存档）。 */
+  settingsDock: { widgetId: string; target: string } | null
 }
 
 /** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、品种收藏、已连接的数据源、自选列表、价格告警、目标组合、提示音。 */
@@ -188,6 +191,7 @@ export function createConsoleController(
     templates: loadTemplates(storage),
     prefs: loadPrefs(storage),
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
+    settingsDock: null,
   })
 
   const commit = (next: WorkspaceState) => {
@@ -346,6 +350,24 @@ export function createConsoleController(
       case 'replaySession':
         update((current) => setWorkspaceReplay(current, found.workspace.id, action.session))
         return ok()
+      case 'settings': {
+        const open = store.state.settingsDock
+        const objects = settingsObjects(spec, widget.config, (layer) => spec.layerName?.(layer) ?? layer.ref)
+        const target = nextSettingsTarget(objects, open?.widgetId === widgetId ? open.target : null, action)
+        if (target === null) {
+          if (open?.widgetId === widgetId) store.setState((current) => ({ ...current, settingsDock: null }))
+        } else if (open?.widgetId !== widgetId || open.target !== target)
+          store.setState((current) => ({ ...current, settingsDock: { widgetId, target } }))
+        return ok()
+      }
+      case 'settingsWidth': {
+        if (!Number.isFinite(action.width)) return fail('宽度要是数')
+        const width = clampDockWidth(action.width)
+        update((current) =>
+          updateWidget(current, widgetId, (item) => (item.dockWidth === width ? item : { ...item, dockWidth: width })),
+        )
+        return ok()
+      }
       case 'clearLayers':
         return withConfig(widget.config.layers.length ? { ...widget.config, layers: [] } : widget.config)
       case 'column':
