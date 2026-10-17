@@ -920,7 +920,7 @@
 
 ## 2026-10-17 · 开源：包规范与发布范围（#373 第 1 项，PR #374）
 
-- 用户定：整仓 AGPL-3.0-only；先发开发者预览版；把包整理成业内规范后开源。规范见 [packages.md](contributing/packages.md)，架构上的决定见 [0023](architecture/adr/0023-packages-publish-and-sync-rules.md)。
+- 用户定：整仓 AGPL-3.0-only；先发开发者预览版；把包整理成业内规范后开源。规范见 [packages.md](contributing/packages.md)，架构上的决定见 [0025](architecture/adr/0025-packages-publish-and-sync-rules.md)。
 - 用户 2026-10-17 定：每个源码文件一行 `SPDX-License-Identifier: AGPL-3.0-only`；批量加头的提交单独一个并写进 `.git-blame-ignore-revs`；检查脚本进 `pnpm test`，新文件没头就失败。
 - 用户 2026-10-17 定：npm 作用域用 `@katanaview`，组织由用户自己在 npmjs.com 建；可信发布在 npm 网页上绑定仓库与工作流也由用户做。
 - 用户 2026-10-17 定：保留 KatanaViewChart 作为图表包的对外主页；chart 的 `repository` / `homepage` / `bugs` 指向它，开发仍在 Console，单向同步过去。

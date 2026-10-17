@@ -1,4 +1,4 @@
-# 0023 — 包发布到 npm 的范围、构建与解析方式，图表包从 Console 单向同步到 KatanaViewChart
+# 0025 — 包发布到 npm 的范围、构建与解析方式，图表包从 Console 单向同步到 KatanaViewChart
 
 **状态：** 已采纳 · **来源：** #373，2026-10-17；KatanaViewChart 保留作对外主页、源码头、npm 作用域由用户确认，其余由 Claude 调研后提议、主会话同意（见 [decisions.md](../../decisions.md)）
 
