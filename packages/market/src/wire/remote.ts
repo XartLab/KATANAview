@@ -36,27 +36,44 @@ function request<Op extends OpName>(link: Link, op: Op, params: OpInput<Op>, sig
     if (signal?.aborted) return reject(abortReason(signal))
     const received: unknown[] = []
     let channel: Channel | null = null
+    let retried = false
+    let retry: ReturnType<typeof setTimeout> | undefined
     const onAbort = () => {
+      finish()
       channel?.close()
       reject(abortReason(signal!))
     }
-    const finish = () => signal?.removeEventListener('abort', onAbort)
+    const finish = () => {
+      clearTimeout(retry)
+      signal?.removeEventListener('abort', onAbort)
+    }
     signal?.addEventListener('abort', onAbort, { once: true })
-    channel = link.open(op, params, {
-      data: (body) => {
-        if (Array.isArray(body)) received.push(...body)
-        else received.push(body)
-      },
-      status: () => {},
-      done: () => {
-        finish()
-        resolve(received)
-      },
-      error: (error) => {
-        finish()
-        reject(error)
-      },
-    })
+    const start = () => {
+      received.length = 0
+      channel = link.open(op, params, {
+        data: (body) => {
+          if (Array.isArray(body)) received.push(...body)
+          else received.push(body)
+        },
+        status: () => {},
+        done: () => {
+          finish()
+          resolve(received)
+        },
+        error: (error) => {
+          // 只读请求最多重开一次，等过服务的 1 秒限流窗口；控制命令不自动重发。
+          if (error.code === 'rate_limited' && op.endsWith('.get') && !retried) {
+            retried = true
+            channel = null
+            retry = setTimeout(start, 1000)
+            return
+          }
+          finish()
+          reject(error)
+        },
+      })
+    }
+    start()
   })
 }
 

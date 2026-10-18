@@ -13,6 +13,9 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Changed
 
+- **History loading recovers from brief request throttling.** Charts retry a historical data request
+  after a short pause instead of abandoning older days immediately. Cancelling still stops the load,
+  and persistent failures remain visible.
 - **Instrument buttons announce what they show.** Assistive technology now receives the exchange
   or disconnected state together with the instrument code or selection prompt in the toolbar.
 - **Readable menu notes.** Menu hints and section headings are brighter against the raised
