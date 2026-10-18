@@ -48,6 +48,7 @@ export type LedgerQuery = {
     | 'playbooks'
     | 'positions'
     | 'matches'
+    | 'trips'
     | 'summary'
   account?: string
   instrument?: string
@@ -313,6 +314,8 @@ export function createLedger(deps: LedgerDeps) {
         return take([...data.batches.values()].filter((b) => byAccount(b.accountId)).sort((a, b) => b.time - a.time))
       case 'playbooks':
         return take([...data.playbooks.values()].sort((a, b) => a.createdAt - b.createdAt))
+      case 'trips':
+        return take(derivation.trips(request.account, request.instrument).filter((t) => inRange(t.openTime)))
       case 'positions':
         return take(
           derivation
