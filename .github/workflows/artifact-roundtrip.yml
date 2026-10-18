@@ -1,0 +1,40 @@
+name: Artifact roundtrip canary
+
+on:
+  push:
+    branches: [diagnose/artifact-roundtrip-20261018]
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Controlled failures and original artifact upload
+    runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    env:
+      pnpm_config_registry: https://registry.npmmirror.com
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - id: install
+        run: pnpm install --frozen-lockfile
+      - name: Controlled chart assertion failure
+        run: pnpm --filter @katanaview/chart exec playwright test artifact-roundtrip-api.spec.ts
+      - name: Controlled third navigation timeout
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
+        run: pnpm exec playwright test e2e/artifact-roundtrip.spec.ts
+      - if: always()
+        run: chmod -R a+rwX "$GITHUB_WORKSPACE"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-results
+          path: |
+            packages/chart/test-results
+            test-results
+          retention-days: 7
