@@ -26,6 +26,8 @@ export default defineConfig({
     viewport: { width: 680, height: 360 },
     timezoneId: 'UTC',
     locale: 'zh-CN',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
   },
   // 两个服务：界面的开发服务器，和本机服务的开发 / 测试入口（模拟市场 + 测试车道）。面板的测试一律经服务收行情（#324），
   // 一个服务进程跑完整个 e2e，每个用例一条车道（独立 token、独立时钟），两个缩放项目、所有 worker 共用。
@@ -34,6 +36,7 @@ export default defineConfig({
       command: 'vp dev --config e2e/vite.config.ts',
       url: `http://127.0.0.1:${port}/panel.html`,
       reuseExistingServer: false,
+      stdout: 'pipe',
     },
     {
       command: 'node --no-warnings --experimental-strip-types packages/service/src/standalone.ts',

@@ -19,11 +19,17 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}-{projectName}-{platform}{ext}',
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: 'disabled' } },
-  use: { baseURL: `http://127.0.0.1:${port}`, viewport: { width: 800, height: 480 } },
+  use: {
+    baseURL: `http://127.0.0.1:${port}`,
+    viewport: { width: 800, height: 480 },
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
   webServer: {
     command: 'vp dev --config e2e/vite.config.ts',
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: false,
+    stdout: 'pipe',
   },
   projects: DPRS.map((dpr) => ({
     name: `dpr-${dpr}`,

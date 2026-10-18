@@ -64,19 +64,22 @@ test('analysis-watchlist', async ({ page }) => {
 })
 
 test('analysis-empty', async ({ page }) => {
-  // 没连接：不显示任何数字。
-  await openPanel(page, { kind: 'analysis', symbol: SIM1, connect: false })
-  await expect(page.getByRole('status')).toContainText('没有行情')
-  await expect(page.locator('.kc-an')).toHaveCount(0)
-  // 工具要品种、没选品种：未激活。
-  await openPanel(page, { kind: 'analysis', symbol: null })
-  await expect(page.getByRole('status')).toContainText('选择一个品种看「收益与波动」')
-  // 自选列表是空的。
-  await openPanel(page, {
-    kind: 'analysis',
-    symbol: null,
-    settings: { tool: 'watchlist-risk' },
-    watchlists: [{ id: 'w-main', name: '主力', items: [], sort: null }],
+  await test.step('未连接时不显示行情数字', async () => {
+    await openPanel(page, { kind: 'analysis', symbol: SIM1, connect: false })
+    await expect(page.getByRole('status')).toContainText('没有行情')
+    await expect(page.locator('.kc-an')).toHaveCount(0)
   })
-  await expect(page.getByRole('status')).toContainText('自选列表「主力」里还没有品种')
+  await test.step('未选择品种时提示选择品种', async () => {
+    await openPanel(page, { kind: 'analysis', symbol: null })
+    await expect(page.getByRole('status')).toContainText('选择一个品种看「收益与波动」')
+  })
+  await test.step('空自选列表显示空态', async () => {
+    await openPanel(page, {
+      kind: 'analysis',
+      symbol: null,
+      settings: { tool: 'watchlist-risk' },
+      watchlists: [{ id: 'w-main', name: '主力', items: [], sort: null }],
+    })
+    await expect(page.getByRole('status')).toContainText('自选列表「主力」里还没有品种')
+  })
 })

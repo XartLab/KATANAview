@@ -54,6 +54,33 @@
   推回 PR 的分支，再用新基线把浏览器测试跑一遍，最后自己摘掉标签。合并前逐张看过新基线，在 PR 里贴新旧对比。
   不在 PR 上的分支，在 Actions 里手动跑 Update screenshots，它把新基线推到 `ci/update-screenshots`。
 
+### 失败现场
+
+根目录与图表包的 `playwright.config.ts` 都设置了 `trace: 'retain-on-failure'` 和 `screenshot: 'only-on-failure'`：
+每个用例先记录 trace，通过后删除，失败时保留；失败截图另存 PNG。测试总时限耗尽（test timeout）也适用这些配置，
+不需要加重试。默认产物分别在根目录 `test-results/` 与 `packages/chart/test-results/` 的用例子目录，通常包括
+`trace.zip`、失败 PNG 和 `error-context.md`。浏览器或 worker 已退出、页面不可用时，截图或快照可能写不出来；按实际缺失记录，
+不能据此判通过。
+
+独立 PNG 或错误上下文缺失时，在 trace 时间轴核对最后已录画面和导航前快照。它们可能早于失败动作，
+不能标成超时瞬间现场；没有对应画面或 DOM 时，明确记为缺失。
+
+两套 Vite webServer 都设置 `stdout: 'pipe'`，它输出的启动、依赖优化和重载日志会进入原测试标准输出，便于按时间对照步骤耗时。
+
+`analysis-empty` 用三个 `test.step` 标明「未连接」「未选择品种」「空自选列表」。在 trace 里先确认失败属于哪一段，
+再看该段的 `goto` 与等待耗时：默认 30 秒是整个测试的预算，包含前面步骤，不代表每次导航都单独用了 30 秒。
+
+CI 浏览器 job 失败时尝试上传 `browser-test-results`。必须确认附件实际存在、非空且可读；上传步骤显示成功，
+不等于找到了文件。下载后打开 trace、PNG 和错误上下文核对，附件缺失不能代替失败结论。
+
+在仓库根目录用现成 Trace Viewer 打开，不另写采集脚本：
+
+```bash
+pnpm exec playwright show-trace <trace.zip>
+```
+
+图表包的 trace 也可以在根目录打开，传它的绝对路径。Trace 可能包含授权请求头、页面初始化 token 等内容，分享前必须脱敏。
+
 ## 浏览器里验证用什么
 
 不自己写验证脚本，用现成工具；工具缺的能力回 [design-pipeline](https://github.com/2233admin/design-pipeline) 补。
