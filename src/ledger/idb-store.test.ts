@@ -150,7 +150,7 @@ describe('IndexedDB 存储', () => {
       ],
     })
     port.close()
-    const db = await openDB('katana.console.ledger', 2)
+    const db = await openDB('katana.console.ledger', 3)
     await db.put('meta', { key: 'format', value: LEDGER_FORMAT + 1 })
     db.close()
     const ledger = open()
@@ -162,12 +162,12 @@ describe('IndexedDB 存储', () => {
       message: expect.stringContaining('只读'),
     })
     // 库里的记录没被动
-    const check = await openDB('katana.console.ledger', 2)
+    const check = await openDB('katana.console.ledger', 3)
     expect(await check.count('accounts')).toBe(1)
     check.close()
     // 没导出过就不让清（不静默清库）；先导出再清
     expect(await ledger.reset()).toMatchObject({ ok: false, message: expect.stringContaining('导出') })
-    expect(await openDB('katana.console.ledger', 2).then((d) => d.count('accounts'))).toBe(1)
+    expect(await openDB('katana.console.ledger', 3).then((d) => d.count('accounts'))).toBe(1)
     expect((await ledger.exportAll()).ok).toBe(true)
     expect(await ledger.reset()).toMatchObject({ ok: true })
     expect(ledger.store.state.status).toBe('ready')
@@ -193,8 +193,9 @@ describe('IndexedDB 存储', () => {
     const ledger = open()
     await ledger.ready
     expect(ledger.store.state).toMatchObject({ status: 'locked', formatFound: 1 })
-    const check = await openDB('katana.console.ledger', 2)
+    const check = await openDB('katana.console.ledger', 3)
     expect([...check.objectStoreNames].includes('playbooks')).toBe(true)
+    expect([...check.objectStoreNames].includes('tags')).toBe(true)
     expect(await check.count('accounts')).toBe(1)
     check.close()
     // 导出得到库里原样的记录，playbooks 是空的
@@ -202,8 +203,64 @@ describe('IndexedDB 存储', () => {
     expect(exported).toMatchObject({ ok: true, version: 1, counts: { accounts: 1, playbooks: 0 } })
   })
 
+  it('2 版的库（现行格式的上一版，没有 tags、tripReviews 仓库）：升级只补建缺的仓库，已有记录原样在，台账只读，导出带旧版本，重置后现行格式可写（#390）', async () => {
+    const old = await openDB('katana.console.ledger', 2, {
+      upgrade(db) {
+        for (const kind of ['accounts', 'instruments', 'trades', 'orders', 'cashflows', 'batches', 'playbooks']) {
+          const store = db.createObjectStore(kind, { keyPath: kind === 'instruments' ? 'ref' : 'id' })
+          store.createIndex('rev', 'rev')
+          if (kind === 'trades') store.createIndex('dedupe', ['accountId', 'dedupeKey'], { unique: true })
+        }
+        db.createObjectStore('meta', { keyPath: 'key' })
+      },
+    })
+    await old.put('accounts', account({ rev: 1 }))
+    await old.put('playbooks', {
+      id: 'p1',
+      name: '突破',
+      icon: '',
+      description: '',
+      createdAt: 1,
+      rev: 2,
+      deletedAt: null,
+    })
+    await old.put('meta', { key: 'format', value: 2 })
+    await old.put('meta', { key: 'rev', value: 2 })
+    old.close()
+
+    const ledger = open()
+    await ledger.ready
+    expect(LEDGER_FORMAT).toBeGreaterThan(2)
+    expect(ledger.store.state).toMatchObject({ status: 'locked', formatFound: 2 })
+    // 只读：任何写入（含新的标签、复盘动作）都拒绝
+    expect(ledger.action({ type: 'tag.create', name: '追高' }, 'ui')).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('只读'),
+    })
+    const check = await openDB('katana.console.ledger', 3)
+    expect([...check.objectStoreNames].includes('tags')).toBe(true)
+    expect([...check.objectStoreNames].includes('tripReviews')).toBe(true)
+    expect(await check.count('accounts')).toBe(1)
+    expect(await check.count('playbooks')).toBe(1)
+    check.close()
+
+    // 导出得到库里原样的记录，版本写 2；新代码不收这份文件（不迁移）
+    const exported = await ledger.exportAll()
+    expect(exported).toMatchObject({
+      ok: true,
+      version: 2,
+      counts: { accounts: 1, playbooks: 1, tags: 0, tripReviews: 0 },
+    })
+    if (!exported.ok) throw new Error(exported.message)
+    // 导出过了，人才能重置；之后现行格式可写，旧文件仍然导不进来
+    expect(await ledger.reset()).toMatchObject({ ok: true })
+    expect(ledger.store.state.status).toBe('ready')
+    expect(await ledger.importAll(exported.json)).toMatchObject({ ok: false, message: expect.stringContaining('版本') })
+    expect(ledger.action({ type: 'tag.create', name: '追高' }, 'ui').ok).toBe(true)
+  })
+
   it('库的版本比这份代码新：打不开的错误由台账当作不可用处理', async () => {
-    const db = await openDB('katana.console.ledger', 3)
+    const db = await openDB('katana.console.ledger', 4)
     db.close()
     const ledger = open()
     await ledger.ready

@@ -1,4 +1,16 @@
-import type { Account, Batch, Cashflow, Changes, InstrumentSpec, Order, Playbook, Trade, LedgerRecords } from './types'
+import type {
+  Account,
+  Batch,
+  Cashflow,
+  Changes,
+  InstrumentSpec,
+  LedgerRecords,
+  Order,
+  Playbook,
+  Tag,
+  Trade,
+  TripReview,
+} from './types'
 
 // 台账的内存快照：启动时从存储全量读进来，所有读与派生都读它；写入先在这里提交，再异步落盘（ledger-store.ts）。
 // 只放活的记录，墓碑（deletedAt）进来就是删除。trades 另有三个索引：去重键、按（账户，品种）分组、分组的版本戳。
@@ -11,6 +23,8 @@ export type LedgerData = {
   cashflows: Map<string, Cashflow>
   batches: Map<string, Batch>
   playbooks: Map<string, Playbook>
+  tags: Map<string, Tag>
+  tripReviews: Map<string, TripReview>
   /** `账户\0去重键` → 成交 id */
   dedupe: Map<string, string>
   /** `账户\0品种` → 成交 id 们（未排序，含还没被接受的待确认批次） */
@@ -31,6 +45,8 @@ export const emptyData = (): LedgerData => ({
   cashflows: new Map(),
   batches: new Map(),
   playbooks: new Map(),
+  tags: new Map(),
+  tripReviews: new Map(),
   dedupe: new Map(),
   groups: new Map(),
   stamps: new Map(),
@@ -95,6 +111,14 @@ export function applyChanges(data: LedgerData, changes: Changes) {
   }
   for (const record of changes.playbooks ?? []) {
     putOther(data.playbooks, record.id, record)
+    data.rev = Math.max(data.rev, record.rev)
+  }
+  for (const record of changes.tags ?? []) {
+    putOther(data.tags, record.id, record)
+    data.rev = Math.max(data.rev, record.rev)
+  }
+  for (const record of changes.tripReviews ?? []) {
+    putOther(data.tripReviews, record.id, record)
     data.rev = Math.max(data.rev, record.rev)
   }
   for (const record of changes.batches ?? []) {

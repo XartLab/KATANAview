@@ -4,6 +4,7 @@ import {
   ACCOUNT_SOURCES,
   INSTRUMENT_KINDS,
   TERMINAL_ORDER_STATES,
+  TAG_GROUPS,
   type Account,
   type AccountSource,
   type Batch,
@@ -25,7 +26,10 @@ import {
   type PositionSide,
   type ReplayMeta,
   type Side,
+  type Tag,
+  type TagGroup,
   type Trade,
+  type TripReview,
 } from './types'
 
 // 台账的任何修改都是一个 LedgerAction，经 controller.ledgerAction 进来（决策记录 0014，照 0010 的做法）：界面、Agent、导入器、适配器
@@ -37,6 +41,12 @@ const MAX_ACCOUNTS = 100
 const MAX_NAME = 64
 const MAX_NOTE = 500
 const MAX_PLAYBOOKS = 200
+const MAX_TAGS = 200
+/** 复盘笔记比成交备注（500 字）长：一笔交易的总结、剧本、当时怎么想的，写得下一段话。 */
+const MAX_REVIEW_NOTE = 4000
+const MAX_REVIEW_TAGS = 20
+/** 一笔交易的 id 是 `账户|品种|腿|成交`（trips.ts），比一般的 id 长。 */
+const MAX_TRIP_ID = 512
 const MAX_ID = 64
 /** 允许的时钟误差：成交时间比现在晚超过这么久算在未来。 */
 const FUTURE_SKEW = 5 * 60_000
@@ -145,6 +155,24 @@ export type LedgerAction =
   | { type: 'playbook.create'; name: string; icon?: string; description?: string }
   | { type: 'playbook.update'; id: string; patch: { name?: string; icon?: string; description?: string } }
   | { type: 'playbook.delete'; id: string }
+  /**
+   * 标签（#390，决策记录 0027）：第一版只有错误类型（group: 'mistake'）。只在界面上建、改、删；
+   * 删掉时复盘里指着它的 tagIds 一并清掉。
+   */
+  | { type: 'tag.create'; name: string; group?: TagGroup; description?: string }
+  | { type: 'tag.update'; id: string; patch: { name?: string; description?: string } }
+  | { type: 'tag.delete'; id: string }
+  /**
+   * 给一笔交易写（或改）复盘；id 是 Trip.id（trips.ts），account 是它所属的账户。没写的字段保持原样，没有这份复盘就新建。
+   * 只在界面上做；任何来源的账户（含实盘、回放）都能写，复盘是人写的笔记，不是账户里的事实。
+   */
+  | {
+      type: 'review.set'
+      id: string
+      account: string
+      patch: { note?: string; playbookId?: string | null; tagIds?: string[] }
+    }
+  | { type: 'review.delete'; id: string }
   | { type: 'order.add'; account: string; orders: OrderInput[] }
   /** 挂单的成交进度、改价改量、撤销、过期：只由适配器写（决策记录 0016）。 */
   | { type: 'order.update'; updates: { id: string; patch: OrderPatch }[] }
@@ -758,9 +786,14 @@ function playbookAction(
     const playbook = data.playbooks.get(action.id)
     if (!playbook) return fail('没有这个剧本')
     const trades = [...data.trades.values()].filter((t) => t.playbookId === playbook.id)
+    const reviews = [...data.tripReviews.values()].filter((r) => r.playbookId === playbook.id)
     return done(
-      { playbooks: [dead(playbook, ctx.now)], trades: trades.map((t) => ({ ...t, playbookId: null })) },
-      { message: `已删剧本「${playbook.name}」，${trades.length} 笔成交不再属于任何剧本` },
+      {
+        playbooks: [dead(playbook, ctx.now)],
+        trades: trades.map((t) => ({ ...t, playbookId: null })),
+        tripReviews: reviews.map((r) => ({ ...r, playbookId: null })),
+      },
+      { message: `已删剧本「${playbook.name}」，${trades.length} 笔成交、${reviews.length} 份复盘不再属于任何剧本` },
     )
   }
   const patch = action.type === 'playbook.create' ? action : action.patch
@@ -784,6 +817,101 @@ function playbookAction(
     deletedAt: null,
   }
   return done({ playbooks: [playbook] }, { id: playbook.id, message: `${existing ? '已改' : '已建'}剧本「${name}」` })
+}
+
+/** 标签的名字在同一组里不重名（不分大小写）；除了 except 自己。 */
+const tagNameTaken = (data: LedgerData, group: TagGroup, name: string, except?: string) =>
+  [...data.tags.values()].some(
+    (t) => t.id !== except && t.group === group && t.name.toLowerCase() === name.toLowerCase(),
+  )
+
+function tagAction(
+  data: LedgerData,
+  action: Extract<LedgerAction, { type: 'tag.create' | 'tag.update' | 'tag.delete' }>,
+  ctx: ActionContext,
+): { changes: Changes; result: LedgerResult } {
+  if (ctx.origin !== 'ui') return fail('标签（错误类型）只能在界面上建、改、删')
+  if (action.type === 'tag.delete') {
+    const tag = data.tags.get(action.id)
+    if (!tag) return fail('没有这个标签')
+    const reviews = [...data.tripReviews.values()].filter((r) => r.tagIds.includes(tag.id))
+    return done(
+      {
+        tags: [dead(tag, ctx.now)],
+        tripReviews: reviews.map((r) => ({ ...r, tagIds: r.tagIds.filter((id) => id !== tag.id) })),
+      },
+      { message: `已删标签「${tag.name}」，${reviews.length} 份复盘不再带它` },
+    )
+  }
+  const existing = action.type === 'tag.update' ? data.tags.get(action.id) : undefined
+  if (action.type === 'tag.update' && !existing) return fail('没有这个标签')
+  const patch = action.type === 'tag.create' ? action : action.patch
+  const group = action.type === 'tag.create' ? (action.group ?? 'mistake') : existing!.group
+  if (!TAG_GROUPS.includes(group)) return fail(`标签的组是 ${TAG_GROUPS.join(' 或 ')}`)
+  const name = patch.name === undefined && existing ? existing.name : text(patch.name, MAX_NAME)
+  if (!name) return fail('标签要有名字（1 到 64 个字）')
+  if (tagNameTaken(data, group, name, existing?.id)) return fail(`已经有叫「${name}」的标签`)
+  const description = patch.description === undefined ? (existing?.description ?? '') : patch.description
+  if (typeof description !== 'string' || description.length > MAX_NOTE) return fail('说明不超过 500 字')
+  if (!existing && data.tags.size >= MAX_TAGS) return fail(`最多 ${MAX_TAGS} 个标签`)
+  const tag: Tag = {
+    id: existing?.id ?? `tg-${ctx.newId()}`,
+    group,
+    name,
+    description,
+    createdAt: existing?.createdAt ?? ctx.now,
+    rev: existing?.rev ?? 0,
+    deletedAt: null,
+  }
+  return done({ tags: [tag] }, { id: tag.id, message: `${existing ? '已改' : '已建'}标签「${name}」` })
+}
+
+function reviewAction(
+  data: LedgerData,
+  action: Extract<LedgerAction, { type: 'review.set' | 'review.delete' }>,
+  ctx: ActionContext,
+): { changes: Changes; result: LedgerResult } {
+  if (ctx.origin !== 'ui') return fail('交易复盘只能在界面上写、删')
+  if (action.type === 'review.delete') {
+    const review = data.tripReviews.get(action.id)
+    if (!review) return fail('没有这份复盘')
+    return done({ tripReviews: [dead(review, ctx.now)] }, { message: '已删复盘' })
+  }
+  const id = text(action.id, MAX_TRIP_ID)
+  const account = data.accounts.get(String(action.account))
+  if (!id || !account) return fail('复盘要写明是哪一笔交易（id）和它的账户')
+  if (!id.startsWith(`${account.id}|`)) return fail('这笔交易不属于这个账户')
+  if (!isRecord(action.patch)) return fail('patch 要是对象')
+  const existing = data.tripReviews.get(id)
+  if (existing && existing.accountId !== account.id) return fail('这笔交易不属于这个账户')
+  const { note, playbookId, tagIds } = action.patch
+  if (note !== undefined && (typeof note !== 'string' || note.length > MAX_REVIEW_NOTE))
+    return fail(`复盘笔记不超过 ${MAX_REVIEW_NOTE} 字`)
+  if (
+    playbookId !== undefined &&
+    playbookId !== null &&
+    (typeof playbookId !== 'string' || !data.playbooks.has(playbookId))
+  )
+    return fail('没有这个剧本；先 playbook.create')
+  if (tagIds !== undefined) {
+    if (!Array.isArray(tagIds) || tagIds.length > MAX_REVIEW_TAGS) return fail(`错误类型最多挂 ${MAX_REVIEW_TAGS} 个`)
+    if (new Set(tagIds).size !== tagIds.length) return fail('错误类型有重复')
+    if (tagIds.some((tagId) => typeof tagId !== 'string' || !data.tags.has(tagId)))
+      return fail('没有这个标签；先 tag.create')
+  }
+  if (!existing && data.tripReviews.size >= MAX_ROWS) return fail(`最多 ${MAX_ROWS} 份复盘`)
+  const review: TripReview = {
+    id,
+    accountId: account.id,
+    note: note ?? existing?.note ?? '',
+    playbookId: playbookId === undefined ? (existing?.playbookId ?? null) : playbookId,
+    tagIds: tagIds ?? existing?.tagIds ?? [],
+    createdAt: existing?.createdAt ?? ctx.now,
+    updatedAt: ctx.now,
+    rev: existing?.rev ?? 0,
+    deletedAt: null,
+  }
+  return done({ tripReviews: [review] }, { id, message: existing ? '已改复盘' : '已写复盘' })
 }
 
 export function applyLedgerAction(
@@ -891,6 +1019,7 @@ export function applyLedgerAction(
       const orders = [...data.orders.values()].filter((o) => o.accountId === account.id)
       const cashflows = [...data.cashflows.values()].filter((c) => c.accountId === account.id)
       const batches = [...data.batches.values()].filter((b) => b.accountId === account.id)
+      const reviews = [...data.tripReviews.values()].filter((r) => r.accountId === account.id)
       if (trades.length + orders.length + cashflows.length > 0 && !action.withRecords)
         return fail('账户里还有记录；确认连记录一起删，要带 withRecords: true')
       return done(
@@ -900,6 +1029,7 @@ export function applyLedgerAction(
           orders: orders.map((o) => dead(o, ctx.now)),
           cashflows: cashflows.map((c) => dead(c, ctx.now)),
           batches: batches.map((b) => dead(b, ctx.now)),
+          tripReviews: reviews.map((r) => dead(r, ctx.now)),
         },
         { message: `已删账户「${account.name}」` },
       )
@@ -955,6 +1085,13 @@ export function applyLedgerAction(
     case 'playbook.update':
     case 'playbook.delete':
       return playbookAction(data, action, ctx)
+    case 'tag.create':
+    case 'tag.update':
+    case 'tag.delete':
+      return tagAction(data, action, ctx)
+    case 'review.set':
+    case 'review.delete':
+      return reviewAction(data, action, ctx)
     case 'trade.delete':
       return deleteSimple(data, 'trades', action.ids, ctx)
     case 'order.add':

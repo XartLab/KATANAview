@@ -5,8 +5,9 @@
 // Journal / Executions 列（#232 实测）、TradingView Broker API 的 Order / Position / Execution、币安 userTrades、OKX fills、
 // Bybit execution、A 股券商对账单、Beancount 的批次与记账方法。
 
-// 2：加了剧本（playbooks）这一类记录（#238）；1 的库按「格式对不上」处理（只读，先导出），不迁移。
-export const LEDGER_FORMAT = 2
+// 3：加了标签（tags，现在只有错误类型）和交易复盘（tripReviews）两类记录（#390，决策记录 0027）；
+// 2：加了剧本（playbooks）这一类记录（#238）。比当前版本旧的库按「格式对不上」处理（只读，先导出），不迁移。
+export const LEDGER_FORMAT = 3
 
 export type AccountSource = 'manual' | 'import' | 'sim' | 'replay' | 'live'
 export const ACCOUNT_SOURCES: readonly AccountSource[] = ['manual', 'import', 'sim', 'replay', 'live']
@@ -160,6 +161,37 @@ export type Playbook = Meta & {
   createdAt: number
 }
 
+/** 标签的组。第一版只有「错误」一组（用户自己建的错误类型清单）；组留着，以后加别的组不用改记录形状。 */
+export type TagGroup = 'mistake'
+export const TAG_GROUPS: readonly TagGroup[] = ['mistake']
+
+/**
+ * 标签（#390，决策记录 0027）：用户自己建的分类，第一版只有错误类型（group: 'mistake'，如「追高」「没止损」）。
+ * 同一组里不重名；复盘用 tagIds 指着它，删标签时复盘里的引用一并清掉（同剧本）。不属于某个账户，所以不挂批次。
+ */
+export type Tag = Meta & {
+  id: string
+  group: TagGroup
+  name: string
+  description: string
+  createdAt: number
+}
+
+/**
+ * 交易复盘（#390，决策记录 0027）：对「一笔交易」（trips.ts 派生出来的，不存）写的复盘。**id 就是那一笔的稳定 id（Trip.id）**，
+ * 所以一笔只能有一份复盘，同时写两份会落在同一条记录上（后写的赢，同多标签页的规则）。
+ * 笔记、剧本、错误类型都是人写的；剧本是这一笔整体属于哪套打法，和成交上的 playbookId（日志页逐行的）互不影响。
+ */
+export type TripReview = Meta & {
+  id: string
+  accountId: string
+  note: string
+  playbookId: string | null
+  tagIds: string[]
+  createdAt: number
+  updatedAt: number
+}
+
 export type BatchState = 'applied' | 'pending' | 'rejected' | 'undone'
 export type FileMeta = { name: string; rows: number; profile: string; timeZone: string }
 
@@ -179,7 +211,16 @@ export type Batch = Meta & {
   ids: { trades: string[]; orders: string[]; cashflows: string[] }
 }
 
-export type RecordKind = 'accounts' | 'instruments' | 'trades' | 'orders' | 'cashflows' | 'batches' | 'playbooks'
+export type RecordKind =
+  | 'accounts'
+  | 'instruments'
+  | 'trades'
+  | 'orders'
+  | 'cashflows'
+  | 'batches'
+  | 'playbooks'
+  | 'tags'
+  | 'tripReviews'
 export type LedgerRecords = {
   accounts: Account[]
   instruments: InstrumentSpec[]
@@ -188,6 +229,8 @@ export type LedgerRecords = {
   cashflows: Cashflow[]
   batches: Batch[]
   playbooks: Playbook[]
+  tags: Tag[]
+  tripReviews: TripReview[]
 }
 /** 一次写入要落的记录（全是 put；删除是带 deletedAt 的 put）。 */
 export type Changes = Partial<LedgerRecords>
@@ -199,6 +242,8 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   'cashflows',
   'batches',
   'playbooks',
+  'tags',
+  'tripReviews',
 ]
 
 export const emptyRecords = (): LedgerRecords => ({
@@ -209,4 +254,6 @@ export const emptyRecords = (): LedgerRecords => ({
   cashflows: [],
   batches: [],
   playbooks: [],
+  tags: [],
+  tripReviews: [],
 })

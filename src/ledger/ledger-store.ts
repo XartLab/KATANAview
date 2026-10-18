@@ -46,6 +46,8 @@ export type LedgerQuery = {
     | 'cashflows'
     | 'batches'
     | 'playbooks'
+    | 'tags'
+    | 'tripReviews'
     | 'positions'
     | 'matches'
     | 'trips'
@@ -194,7 +196,9 @@ export function createLedger(deps: LedgerDeps) {
     data.orders.size +
     data.cashflows.size +
     data.batches.size +
-    data.playbooks.size
+    data.playbooks.size +
+    data.tags.size +
+    data.tripReviews.size
 
   /**
    * 整库导出成一个带版本的 JSON（backup.ts）。台账锁住（库是别的格式）时也能导：从库里原样读出，版本写库里的那个。
@@ -314,6 +318,14 @@ export function createLedger(deps: LedgerDeps) {
         return take([...data.batches.values()].filter((b) => byAccount(b.accountId)).sort((a, b) => b.time - a.time))
       case 'playbooks':
         return take([...data.playbooks.values()].sort((a, b) => a.createdAt - b.createdAt))
+      case 'tags':
+        return take([...data.tags.values()].sort((a, b) => a.createdAt - b.createdAt))
+      case 'tripReviews':
+        return take(
+          [...data.tripReviews.values()]
+            .filter((r) => byAccount(r.accountId))
+            .sort((a, b) => a.createdAt - b.createdAt),
+        )
       case 'trips':
         return take(derivation.trips(request.account, request.instrument).filter((t) => inRange(t.openTime)))
       case 'positions':
