@@ -33,6 +33,8 @@ export type RejectCode =
   | 'unknown'
   | 'ledger'
   | 'risk'
+  /** 保证金不够（开仓、降杠杆），或算不出（缺最新价）；决策记录 0026。 */
+  | 'margin'
 
 export type GatewayResult =
   | { ok: true; message?: string; id?: string; ids?: string[] }
