@@ -10,6 +10,15 @@ import { FIXED_TIME, SIM1, openPanel } from './support'
 const DAY = 86_400_000
 const pad = (value: number) => String(value).padStart(2, '0')
 
+async function openSettings(page: Page) {
+  await page.getByRole('button', { name: '更多视图工具', exact: true }).click()
+  await page
+    .getByRole('menu', { name: '更多视图工具', exact: true })
+    .getByRole('menuitem', { name: '设置…', exact: true })
+    .click()
+  await expect(page.locator('.kc-settings')).toBeVisible()
+}
+
 const bars = (page: Page) =>
   page.evaluate(() =>
     window.panelHarness
@@ -267,7 +276,7 @@ test('chart-status-line-settings-page', async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
   await expect(page.locator('.kc-legend-venue')).toHaveCount(1)
-  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await openSettings(page)
   const section = page.locator('.kc-settings [data-section="statusLine"]')
   await expect(section).toBeVisible()
   await expect(section.locator('.k-label').first()).toContainText('状态栏')
@@ -297,7 +306,7 @@ test('chart-symbol-label-dropdown', async ({ page }) => {
   })
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
-  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await openSettings(page)
   const section = page.locator('.kc-settings [data-section="priceAxis"]')
   const trigger = section.getByRole('combobox', { name: '商品代码' })
   await trigger.scrollIntoViewIfNeeded()
@@ -342,7 +351,7 @@ test('chart-prev-close-dropdown', async ({ page }) => {
   })
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
-  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await openSettings(page)
   const section = page.locator('.kc-settings [data-section="priceAxis"]')
   const trigger = section.getByRole('combobox', { name: '前一天收盘' })
   await trigger.scrollIntoViewIfNeeded()
@@ -400,7 +409,7 @@ test('chart-axis-values-dropdowns', async ({ page }) => {
   })
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
-  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await openSettings(page)
   const section = page.locator('.kc-settings [data-section="priceAxis"]')
   await expect(section.getByText('最高 / 最低', { exact: true })).toHaveCount(0)
   await expect(section.getByText('买一 / 卖一', { exact: true })).toHaveCount(0)
