@@ -5,8 +5,9 @@
 - [x] 在当前主线重现菜单辅助文字 4.45:1，实施提示与分组标题的最小修复。
 - [x] 当前主线格式与 lint、typecheck、build 通过；设置无障碍浏览器 8 场景通过。
 - [x] 同样两条流程修前修后均为 16 状态、44 断言通过；菜单颜色命中 2→0，名称违规保持 0。
-- [ ] 完整 test：Windows 为 2507 passed、4 skipped、1 failed（已有 SIGTERM 关闭测试，独立复现且源文件与主线相同）；Linux CI 待核。
-- [ ] 独立审查当前 head，更新 PR 与结果记录。
+- [x] 原轮 Windows 为 2507 passed、4 skipped、1 failed；后续查明并修复真实关闭入口，完整 test 已为 2514 passed、4 个既有 skip、0 failed，见 [后续验证](../fix-windows-service-shutdown/qa.md)。
+- [x] 独立审查新增修复，源码在完整本地门禁通过后推送至现有草稿 PR #385；原始审计告警与历史失败不改写。
+- [ ] 官方 Linux 截图比较与远端 CI：仍待运行，不能记为已通过。
 
 ## 记录原则
 
