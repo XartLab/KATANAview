@@ -260,16 +260,49 @@ describe('下单按可用保证金校验', () => {
     expect(gateway.margin.account(account)).toMatchObject({ reserved: '500', available: '500' })
   })
 
-  it('市价单：用最新价算；还没有最新价就拒并点名（开仓的单），限价单照常', async () => {
+  it('市价单：有最新价就用它预检，限价单照常', async () => {
     const { gateway, account, fake } = await setup()
-    const refused = gateway.place(market(account, 'buy', '1'), 'ui')
-    expect(refused).toMatchObject({ ok: false, code: 'margin' })
-    expect((refused as { message: string }).message).toContain('还没有最新价')
     expect(gateway.place(limit(account, 'buy', '1', '100'), 'ui')).toMatchObject({ ok: true })
     // 有了最新价 100：市价买 4,000 个要押 20,000 > 可用（挂单冻结了 5）
     fake.feed(PERP, [rawPrint(t(5), 100, 1)])
     expect(gateway.place(market(account, 'buy', '4000'), 'ui')).toMatchObject({ ok: false, code: 'margin' })
     expect(gateway.place(market(account, 'buy', '100'), 'ui')).toMatchObject({ ok: true })
+  })
+
+  it('市价单下单时还没有最新价：不拒（回放刚开就能下），第一笔成交前按那一笔的价补检，够就成交', async () => {
+    const { gateway, account, fake, ledger } = await setup()
+    // 没有最新价：预检算不出，放行
+    expect(gateway.check(market(account, 'buy', '100'))).toMatchObject({ ok: true })
+    const placed = gateway.place(market(account, 'buy', '100'), 'ui')
+    expect(placed).toMatchObject({ ok: true })
+    expect(live(ledger)).toHaveLength(1)
+    // 第一笔成交 100：要押 100×100÷20 = 500 ≤ 10,000，成交
+    fake.feed(PERP, [rawPrint(t(5), 100, 1000)])
+    expect(gateway.positions(account)).toMatchObject([{ qty: '100' }])
+    expect(live(ledger)).toHaveLength(0)
+  })
+
+  it('市价单下单时没有最新价、第一笔成交时保证金不够：撤单并写原因，不成交；功能不在时会成交', async () => {
+    const { gateway, account, fake, ledger } = await setup()
+    // 买 4,000 @100 要押 20,000 > 10,000
+    expect(gateway.place(market(account, 'buy', '4000'), 'ui')).toMatchObject({ ok: true })
+    fake.feed(PERP, [rawPrint(t(5), 100, 100000)])
+    expect(gateway.positions(account)).toEqual([])
+    const orders = ledger.query({ kind: 'orders' }) as Order[]
+    expect(orders).toHaveLength(1)
+    expect(orders[0]).toMatchObject({ state: 'canceled' })
+    expect(orders[0].comment).toContain('成交前补检保证金')
+    expect(orders[0].comment).toContain('保证金不够')
+  })
+
+  it('补检对开空也一样：没有最新价时卖出（空仓上是开仓）同样延到成交前；有了价以后下单时就预检', async () => {
+    const env = await setup()
+    const { gateway, account, fake } = env
+    expect(gateway.place(market(account, 'sell', '4000'), 'ui')).toMatchObject({ ok: true })
+    fake.feed(PERP, [rawPrint(t(5), 100, 100000)])
+    expect(gateway.positions(account)).toEqual([])
+    // 有了价以后，同样的单下单时就被拒（预检），不进场所
+    expect(gateway.place(market(account, 'sell', '4000'), 'ui')).toMatchObject({ ok: false, code: 'margin' })
   })
 
   it('减仓、平仓、反手从不被保证金拦：账户浮亏到可用保证金为负，平仓照样放行，新的开仓被拒', async () => {

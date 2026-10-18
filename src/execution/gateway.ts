@@ -227,6 +227,19 @@ export function createGateway(deps: GatewayDeps) {
       const spec = specCache.get(instrument)
       return spec ? { tickSize: spec.tickSize, qtyStep: spec.qtyStep } : null
     },
+    // 下单时没有最新价、保证金没法预检的市价单：第一笔撮合前按这一刻的最新价补检（决策记录 0026）
+    fillGuard: (order) => {
+      const account = accountOf(order.accountId)
+      const spec = specCache.get(order.instrument)
+      if (!account || !spec) return null
+      const blocked = marginBlock(
+        account,
+        spec,
+        { side: order.side, qty: order.qty, price: null },
+        { dropOrder: order.orderId },
+      )
+      return blocked && !blocked.ok ? `成交前补检保证金：${blocked.message}` : null
+    },
   })
   const venues: Venue[] = [venue]
 
@@ -457,6 +470,19 @@ export function createGateway(deps: GatewayDeps) {
       'margin',
       `保证金不够：这张单要多押 ${shortMoney(need)} ${account.currency}，可用保证金只有 ${shortMoney(dec(start.available))} ${account.currency}（${modeText(setting.mode)} ${setting.leverage}x）`,
     )
+  }
+
+  /**
+   * 市价单下单时还没有最新价（回放刚开、没走出第一笔成交）：保证金没法预检，不拒单，
+   * 交给场所在第一笔撮合前按那一刻的最新价补检（fillGuard）。只对会加仓的单、记了资金的永续账户。
+   */
+  function marginDeferred(prepared: Prepared, side: Side): boolean {
+    const { account, spec, venue: target } = prepared
+    if (!hasMargin(spec) || !fundsKnown(account)) return false
+    if (prepared.price !== null || prepared.stopPrice !== null) return false
+    if (target.lastPrice(account, spec.ref) !== null) return false
+    const before = marginInput(account, { extra: spec.ref })
+    return increases(before, { ref: spec.ref, side, qty: prepared.qty, price: null })
   }
 
   /** 校验一张准备好的单的保证金（下单、待确认、dry-run 共用）。 */
@@ -813,6 +839,7 @@ export function createGateway(deps: GatewayDeps) {
     prepared: Prepared,
     entries: { side: Side; type: OrderType; qty: string; price: string | null; stopPrice: string | null }[],
     withBracket: boolean,
+    fillCheck = false,
   ): GatewayResult {
     const { account, venue: target, takeProfit, stopLoss, comment } = prepared
     const instrument = prepared.spec.ref
@@ -877,6 +904,7 @@ export function createGateway(deps: GatewayDeps) {
           stopPrice: input.stopPrice,
           parentId: index === 0 ? null : ids[0],
           link: index === 0 ? null : 'bracket',
+          ...(index === 0 && fillCheck ? { fillCheck: true } : {}),
         },
         account,
       )
@@ -910,7 +938,8 @@ export function createGateway(deps: GatewayDeps) {
     if (isLocked()) return lockedResult()
     const prepared = prepare(request)
     if (!('account' in prepared)) return prepared
-    const blocked = riskBlock(prepared, request.side) ?? marginBlockFor(prepared, request.side)
+    const deferred = marginDeferred(prepared, request.side)
+    const blocked = riskBlock(prepared, request.side) ?? (deferred ? null : marginBlockFor(prepared, request.side))
     if (blocked) return blocked
     return submitAll(
       prepared,
@@ -924,6 +953,7 @@ export function createGateway(deps: GatewayDeps) {
         },
       ],
       true,
+      deferred,
     )
   }
 
@@ -1127,7 +1157,9 @@ export function createGateway(deps: GatewayDeps) {
     if (isLocked()) return lockedResult()
     const prepared = prepare(request)
     if (!('account' in prepared)) return prepared
-    const blocked = riskBlock(prepared, request.side) ?? marginBlockFor(prepared, request.side)
+    const blocked =
+      riskBlock(prepared, request.side) ??
+      (marginDeferred(prepared, request.side) ? null : marginBlockFor(prepared, request.side))
     if (blocked) return blocked
     if (typeof note !== 'string' || note.length > MAX_COMMENT) return reject('invalid', `理由不超过 ${MAX_COMMENT} 字`)
     if (store.state.pending.filter((item) => item.state === 'pending').length >= MAX_PENDING)
@@ -1743,7 +1775,8 @@ export function createGateway(deps: GatewayDeps) {
       const prepared = prepare(request)
       if (!('account' in prepared)) return prepared
       return (
-        riskBlock(prepared, request.side, prepared.qty, false) ?? marginBlockFor(prepared, request.side) ?? { ok: true }
+        riskBlock(prepared, request.side, prepared.qty, false) ??
+        (marginDeferred(prepared, request.side) ? null : marginBlockFor(prepared, request.side)) ?? { ok: true }
       )
     },
     /** 风险限额（决策记录 0021）：读（面板）、改（只经这里，界面与 Agent 共用 controller.riskAction）、状态。 */
