@@ -97,6 +97,8 @@ async function startByClick(page: Page, back = 30) {
   await page.mouse.move(point.x, point.y)
   await page.mouse.click(point.x, point.y)
   await expect(state(page)).toHaveText('已暂停')
+  // 控制条先切到暂停；服务的回放历史异步到达，不能把实时图当成起点基线。
+  await expect.poll(() => lastTime(page)).toBe(start)
   return start
 }
 
