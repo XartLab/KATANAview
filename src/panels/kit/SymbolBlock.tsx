@@ -48,7 +48,6 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
         delay={200}
         closeDelay={150}
         className="kc-symbol-block"
-        aria-label={symbol ? `品种：${symbol}` : '选择品种'}
         onPointerDown={(event) => event.preventBaseUIHandler()}
         onMouseDown={(event) => event.preventBaseUIHandler()}
         onClick={(event) => {

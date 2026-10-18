@@ -13,6 +13,8 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Changed
 
+- **Instrument buttons announce what they show.** Assistive technology now receives the exchange
+  or disconnected state together with the instrument code or selection prompt in the toolbar.
 - **Readable menu notes.** Menu hints and section headings are brighter against the raised
   menu surface, including the widget catalog outside the settings dialog.
 
