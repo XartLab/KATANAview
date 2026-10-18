@@ -1,6 +1,6 @@
 import { createStore } from '@tanstack/react-store'
 import { parseAgentKey, type AgentKind, type Resource } from '../connections/agent-permissions'
-import type { PendingOrder } from '../execution'
+import type { MarginChange, PendingExecution, PendingOrder } from '../execution'
 import type { Batch } from '../ledger/types'
 import { log } from '../logging/log'
 import type { ActionResult } from '../panels/kit/types'
@@ -167,6 +167,13 @@ export function orderSummary(order: PendingOrder): string {
   return `${side} ${request.qty} ${request.instrument}${extras.length ? `（${extras.join('，')}）` : ''}`
 }
 
+/** 改杠杆 / 改保证金模式的一句话：SIM1USDT.P@sim 杠杆改成 10x。 */
+export function marginSummary(change: MarginChange): string {
+  return change.kind === 'leverage'
+    ? `${change.instrument} 杠杆改成 ${change.leverage}x`
+    : `${change.instrument} 保证金模式改成${change.mode === 'cross' ? '全仓' : '逐仓'}`
+}
+
 const BATCH_ACTION_TEXT: Record<string, string> = {
   'trade.add': '补录成交',
   'order.add': '补录委托',
@@ -177,7 +184,7 @@ const BATCH_ACTION_TEXT: Record<string, string> = {
 /** 把三处待确认合成一张列表（最新的在前）。 */
 export function collectPending(
   proposals: readonly Proposal[],
-  orders: readonly PendingOrder[],
+  orders: readonly PendingExecution[],
   batches: readonly Batch[],
 ): PendingItem[] {
   const who = (key: string) => {
@@ -203,8 +210,8 @@ export function collectPending(
       kind: 'order',
       ...who(item.agent),
       resource: 'orders',
-      summary: orderSummary(item),
-      detail: item.request,
+      summary: item.kind === 'margin' ? marginSummary(item.change) : orderSummary(item),
+      detail: item.kind === 'margin' ? item.change : item.request,
       note: item.note,
       submittedAt: item.submittedAt,
       state: item.state,

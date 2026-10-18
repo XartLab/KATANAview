@@ -422,6 +422,8 @@ describe('暂停、继续与结束一次回放交易', () => {
       lastTime: START,
       endedAt: null,
     })
+    // 记过资金的永续账户下单要按最新价算保证金（决策记录 0026）：先放一笔逐笔，市价单才有价可算
+    fake.feed(PERP, [rawPrint(t(5), 100, 1)])
     gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '2' }, 'ui')
     fake.feed(PERP, [rawPrint(t(40), 100, 9)])
     expect(accountOf(ledger).replay.lastTime).toBe(t(40))

@@ -246,7 +246,7 @@ export function createConsoleController(
     if (kind === 'action') return accept ? proposals.accept(rawId) : proposals.reject(rawId)
     if (kind === 'order') {
       const result = accept ? execution.acceptPending(rawId) : execution.rejectPending(rawId)
-      return result.ok ? ok(accept ? '已下单' : undefined) : fail(result.message)
+      return result.ok ? ok(accept ? (result.message ?? '已下单') : undefined) : fail(result.message)
     }
     if (kind === 'batch') {
       const result = ledger.action({ type: accept ? 'batch.accept' : 'batch.reject', batch: rawId }, 'ui')
