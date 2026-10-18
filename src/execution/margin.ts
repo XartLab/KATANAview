@@ -5,18 +5,18 @@ import type { MaintenanceBracket } from './margin-rules'
 // U 本位（线性）永续合约的保证金计算（纯函数，决策记录 0026）：名义价值、所需初始保证金、维持保证金、可用保证金、预估强平价，
 // 全仓与逐仓分开。金额、价格、数量一律是十进制字符串（ledger/num.ts 的十进制实例，18 位小数），不用浮点。
 //
-// 公式的出处与待核对（2026-10-18）：
-// 币安 U 本位合约的两篇原文——帮助中心「How to Calculate Liquidation Price of USDⓈ-M Futures Contracts」与 API 文档
-// 「Notional and Leverage Brackets」——**这次读不到**：本机的网络策略拦了 binance.com 与 developers.binance.com（搜索只回了标题与链接）。
-// 按「读不到原文就标待核对，不凭记忆写公式」，下面的公式不是抄币安的式子，而是从币安公开的**定义**直接推出来的：
-//   定义（来自币安的说法，待核对原文）：初始保证金 = 名义价值 ÷ 杠杆；维持保证金 = 名义价值 × 档位的维持保证金率 − 档位速算额；
+// 公式的出处（2026-10-18 读取）：币安帮助中心「How to Calculate Liquidation Price of USDⓈ-M Futures Contracts」
+// https://www.binance.com/en/support/faq/detail/b3c689c1f50a44cabb3a84e663b81d93 。
+// 下面的式子是从它的定义推出来的同一个等式，已经用原文的官方算例核对过（ETHUSDT 1,153.26、BTCUSDT 26,316.89，见 margin.test.ts）。
+// API 文档「Notional and Leverage Brackets」（档位表）这次仍读不到，默认档位见 margin-rules.ts 的待核对。
+//   定义：初始保证金 = 名义价值 ÷ 杠杆；维持保证金 = 名义价值 × 档位的维持保证金率 − 档位速算额；
 //   保证金余额跌到维持保证金时强平；不含手续费与资金费；逐仓只押这个仓位自己的保证金，全仓用整个账户的钱包余额。
 //   强平价 = 令「保证金余额 = 维持保证金」成立的价格 P，对一个线性合约的仓位（size 是有符号的标的数量 = 合约数 × 合约乘数，E 是开仓均价）：
 //     多头 size > 0：  X + size·(P − E) = M + size·rate·P − cum   →  P = (size·E + M − cum − X) / (size·(1 − rate))
 //     空头 size < 0，a = |size|：X − a·(P − E) = M + a·rate·P − cum  →  P = (X + a·E − M + cum) / (a·(1 + rate))
 //   其中 X 是这个仓位能动用的资金：逐仓是它自己的保证金；全仓是「钱包余额 − 逐仓仓位占的保证金 + 其他全仓仓位的浮动盈亏」；
-//   M 是其他全仓仓位的维持保证金之和（逐仓为 0）。这是同一个等式，币安文档里的 WB、TMM、UPNL、cum 就是 X、M、cum 里的各项；
-//   **逐项对照币安原文和它的官方算例是待核对项**，对上之前，别把这里的数当成币安的数。
+//   M 是其他全仓仓位的维持保证金之和（逐仓为 0）。对照币安原文：X = WB + UPNL1，M = TMM1，cum = cumB；逐仓时 WB 是这个仓位的逐仓余额，
+//   TMM1 = UPNL1 = 0。
 // 查过的现成库：ccxt（Binance 适配器里的强平价字段来自接口返回，没有可单独调用的公式；它也是整库依赖，只为这几行不值得）、
 //   bignumber.js（已在用，十进制）。没有找到只做保证金与强平价、可以直接依赖的小库，所以自己写；每条公式都在 margin.test.ts 里有手算的例子。
 // 设计稿样稿的一个例子（#387 评论第三版）：钱包 20,000、全仓、合并后持有 2 个、均价 105,144.55、维持保证金率 0.4%

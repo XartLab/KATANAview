@@ -13,8 +13,8 @@ import {
 } from './margin'
 import type { MaintenanceBracket } from './margin-rules'
 
-// 永续合约保证金计算的单测（决策记录 0026）。每个数都是手算的，算式写在用例里；公式是从币安的定义推出来的，
-// 没有跟币安的官方算例对过（读不到原文，见 margin.ts 文件头），所以这里的例子证明「算得对这个定义」，不证明「和币安一致」。
+// 永续合约保证金计算的单测（决策记录 0026）。每个数都是手算的，算式写在用例里；强平价另有一条用币安帮助中心的官方算例核对
+// （两个仓位都对上到 0.01），默认档位与挂单冻结规则仍是待核对项，见 margin-rules.ts。
 
 const to = (value: string | null, places: number) => (value === null ? null : dec(value).toFixed(places))
 
@@ -94,6 +94,34 @@ describe('预估强平价（线性合约，不含手续费与资金费）', () =
     expect(
       to(liquidationPriceOf({ ...base, qty: '1', entry: '60000', funds: '9500', otherMaintenance: '200' }), 2),
     ).toBe('50903.61')
+  })
+
+  it('币安官方算例（单向持仓、全仓，两个仓位互为「其他合约」）', () => {
+    // 出处：币安帮助中心「How to Calculate Liquidation Price of USDⓈ-M Futures Contracts」，2026-10-18 读取：
+    // https://www.binance.com/en/support/faq/detail/b3c689c1f50a44cabb3a84e663b81d93
+    // WB = 1,535,443.01。ETHUSDT 多 3,683.979 @1,456.84，率 10%、cum 135,365，其他合约 TMM1 = 71,200.81144、UPNL1 = −56,354.57
+    // → 官方强平价 1,153.26；BTCUSDT 多 109.488 @32,481.98，率 2.5%、cum 16,300，TMM1 = 356,512.508、UPNL1 = −448,192.89 → 26,316.89。
+    // 这里的 funds（X）= WB + UPNL1，otherMaintenance（M）= TMM1。
+    const eth = liquidationPriceOf({
+      contractSize: '1',
+      qty: '3683.979',
+      entry: '1456.84',
+      rate: '0.10',
+      cum: '135365',
+      funds: dec('1535443.01').plus(dec('-56354.57')).toString(),
+      otherMaintenance: '71200.81144',
+    })
+    const btc = liquidationPriceOf({
+      contractSize: '1',
+      qty: '109.488',
+      entry: '32481.98',
+      rate: '0.025',
+      cum: '16300',
+      funds: dec('1535443.01').plus(dec('-448192.89')).toString(),
+      otherMaintenance: '356512.508',
+    })
+    expect(to(eth, 2)).toBe('1153.26')
+    expect(to(btc, 2)).toBe('26316.89')
   })
 
   it('设计稿样稿的例子：钱包 20,000，合并后 2 个 @105,144.55，率 0.4%，全仓', () => {
