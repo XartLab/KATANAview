@@ -1,0 +1,79 @@
+name: Analysis empty observation
+
+on:
+  push:
+    branches: [diagnose/analysis-empty-observe-20261018]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: analysis-empty-observe-${{ github.ref }}
+  cancel-in-progress: true
+
+# 在哪跑由仓库变量定（装法见 docs/contributing/ci-runner.md）：
+# - 门禁读 RUNS_ON：不设是 GitHub 的 ubuntu-latest；设成 ["self-hosted","linux","katana"] 就在任何一台自托管 runner 上跑，不用 Docker。
+# - 浏览器测试要在 Playwright 镜像（容器）里跑，读 RUNS_ON_DOCKER，只派给装了 Docker、打了 docker 标签的那台；不设就跟门禁一样读 RUNS_ON。
+# 仓库公开后切回 ubuntu-latest：自托管 runner 会执行 fork PR 的代码。
+jobs:
+  gate:
+    name: Structure, docs, unit tests, types, build
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    # 自托管 runner 出境只有 0.2-0.4 MB/s：从 npm 官方源装包会拖到超时（实测 4.4 MB 的 tarball 要 11.6 s，
+    # 小的元数据请求能卡 20 s 以上），装包统一走 npmmirror（同样的包 0.46 s）。
+    # pnpm 11 不读 npm_config_*，只读 pnpm_config_*（pnpm config get registry 实测）。
+    env:
+      pnpm_config_registry: https://registry.npmmirror.com
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
+      # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
+      # 每一步失败时把输出的最后 40 行写成注释（scripts/ci/annotate.sh），在 PR 的检查结果里就能看到挂在哪。
+      - run: bash scripts/ci/annotate.sh pnpm install --frozen-lockfile
+      - run: bash scripts/ci/annotate.sh pnpm test
+      - run: bash scripts/ci/annotate.sh pnpm typecheck
+      - run: bash scripts/ci/annotate.sh pnpm build
+      # 桌面外壳三个入口能打包（不下载 Electron 二进制；打包成安装包不进 CI）
+      - run: bash scripts/ci/annotate.sh pnpm --filter @katanaview/desktop build
+
+  browser:
+    name: Browser tests (chart and panels)
+    runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    env:
+      pnpm_config_registry: https://registry.npmmirror.com
+    # 截图基线在 Playwright 官方镜像里生成与比对：字体光栅化随系统库变，换台机器就会差几个百分点的像素。
+    # 镜像版本跟 @playwright/test 的版本一致，升级时一起改（还有 update-screenshots.yml）。
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
+      # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:e2e
+      # 容器里以 root 跑，留下的文件自托管 runner 删不掉，下次 checkout 会失败；放开权限让宿主清理。
+      - if: always()
+        run: chmod -R a+rwX "$GITHUB_WORKSPACE"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-results
+          path: |
+            packages/chart/test-results
+            test-results
+          retention-days: 7
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: analysis-empty-navigation-diagnostic
+          path: test-results/**/navigation-diagnostic.json
+          if-no-files-found: error
+          retention-days: 7
