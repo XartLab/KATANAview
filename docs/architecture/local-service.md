@@ -108,6 +108,11 @@ WebSocket 不能带 `Authorization` 头，查询串仍然不行（会进日志�
 （依赖规则 `no-sim-in-product`、`service-dev-only-via-dev-entry`；打包产物 `service.cjs` 由 `packages/desktop/scripts/check-service-bundle.mjs` 扫标记，`desktop:build` 时跑）。
 Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的引入不带扩展名，是给打包器写的）。固定端口用 `--port` 或 `KATANA_SERVICE_PORT`，正式入口没有这个口子。
 
+**正常关闭**：POSIX 的 SIGTERM、终端 Ctrl+C 的 SIGINT，以及父进程私有 Node IPC 的 `{ type: 'shutdown' }` 都进入同一收尾路径：关监听、删掉本次 token 对应的交接文件、以 0 退出。
+Windows 的 `ChildProcess.kill('SIGTERM')` 实际是强制终止，不会执行 JavaScript 信号处理；父进程要以带 `ipc` 的 stdio 启动服务并发送上述消息。
+强杀仍保留交接文件供界面判断断开，不等于正常关闭。没有新增 HTTP 关闭接口；`dev:all` 的 Windows 进程树终止仍是强杀。
+平台语义见 [Node 官方 child process 说明](https://nodejs.org/download/release/v26.3.1/docs/api/child_process.html#subprocesskillsignal)（2026-10-18 核对）。
+
 **测试车道**：设了 `KATANA_TEST_ADMIN_TOKEN`（`playwright.config.ts` 随机生成）才开。一个服务进程跑完整个浏览器测试，每个用例一条车道：自己的 token、自己手动拨的时钟、自己的回放登记，并行互不干扰。
 `POST /__test/lanes {now?}` 新建车道（回 `{ lane, token }`），`POST /__test/lanes/<lane>/clock {now}` 设时间（等这条车道上所有连接的出站帧都写出去才回，所以测试可以紧接着断言），`DELETE /__test/lanes/<lane>` 清理（它的连接按 1001 关、token 作废）。
 控制接口要管理 token、Host 是 `127.0.0.1:<端口>`、**没有 Origin**（页面里的脚本带着 Origin，够不着）；车道的 token 不是管理 token，管理 token 也不能当运行 token 换票据。

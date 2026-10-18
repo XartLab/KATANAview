@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { rm } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { readHandoff, type Handoff } from '../packages/service/src/handoff.ts'
+import { requestShutdown } from '../packages/service/src/test-support.ts'
 import { HANDOFF_FILE, PAGE_ORIGIN } from './local-service-support'
 
 // 本机服务的浏览器测试（#323，决策记录 0020）：真的服务进程（packages/service，Node 直接跑）、真的开发服务器插件、真的页面里的
@@ -19,12 +20,12 @@ async function startService(origins: string = PAGE_ORIGIN): Promise<Handoff> {
     ['--no-warnings', '--experimental-strip-types', 'packages/service/src/standalone.ts'],
     {
       env: { ...process.env, KATANA_SERVICE_HANDOFF: HANDOFF_FILE, KATANA_SERVICE_ORIGINS: origins },
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     },
   )
   service = spawned
   await new Promise<void>((resolve, reject) => {
-    spawned.stdout.on('data', (chunk: Buffer) => chunk.toString('utf8').includes('地址与 token 写在') && resolve())
+    spawned.stdout!.on('data', (chunk: Buffer) => chunk.toString('utf8').includes('地址与 token 写在') && resolve())
     spawned.once('exit', (code) => reject(new Error(`服务进程退出了（${code}）`)))
   })
   const handoff = await readHandoff(HANDOFF_FILE)
@@ -36,9 +37,10 @@ const stopService = async (signal: NodeJS.Signals) => {
   const running = service
   service = null
   if (!running || running.exitCode !== null) return
-  const exited = new Promise((resolve) => running.once('exit', resolve))
-  running.kill(signal)
-  await exited
+  const exited = new Promise<number | null>((resolve) => running.once('exit', resolve))
+  if (signal === 'SIGTERM') requestShutdown(running)
+  else running.kill(signal)
+  return exited
 }
 
 test.afterEach(async () => {
@@ -86,10 +88,12 @@ test('服务被杀掉：界面显示「本机服务已断开」；服务重新�
 })
 
 test('服务正常退出：交接文件没了，界面同样显示断开，不是「未连接」', async ({ page }) => {
-  await startService()
+  const handoff = await startService()
   await open(page)
   await expect(chip(page)).toHaveText('已连接本机服务')
-  await stopService('SIGTERM')
+  expect(await stopService('SIGTERM')).toBe(0)
+  expect(await readHandoff(HANDOFF_FILE)).toBeNull()
+  await expect(fetch(`${handoff.url}/health`)).rejects.toThrow()
   await expect(chip(page)).toHaveText('本机服务已断开')
 })
 
