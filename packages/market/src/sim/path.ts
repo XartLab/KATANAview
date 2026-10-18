@@ -75,7 +75,14 @@ export function secondPath(seed: number, minute: number, v0: number, v1: number,
 }
 
 /** 一条首尾是 v0、v1 的布朗桥，越过首尾的部分按比例拉伸到 high、low。 */
-function stretchedBridge(random: () => number, v0: number, v1: number, high: number, low: number, out: Float64Array): void {
+function stretchedBridge(
+  random: () => number,
+  v0: number,
+  v1: number,
+  high: number,
+  low: number,
+  out: Float64Array,
+): void {
   // 每秒增量：两个均匀数之和的三角分布，方差调到 1/60；60 步之后形状接近正态。
   const step = Math.sqrt(6 / SECONDS)
   out[0] = 0
@@ -85,6 +92,8 @@ function stretchedBridge(random: () => number, v0: number, v1: number, high: num
     const t = i / SECONDS
     out[i] = v0 + out[i] - t * drift + t * (v1 - v0)
   }
+  // 浮点里 (v0 + d) - d 不一定正好回到 v0：末点直接写成 v1，跟下一分钟的第 0 秒是同一个数（逐笔的买一卖一要跨分钟接上）。
+  out[SECONDS] = v1
   // 拉伸到抽好的最高、最低：首尾之间的部分不动，超出的部分按比例伸缩，保持单调、首尾不变。
   const top = Math.max(v0, v1)
   const bottom = Math.min(v0, v1)

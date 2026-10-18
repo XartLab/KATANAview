@@ -1,0 +1,158 @@
+import { useMemo, useState } from 'react'
+import { useSelector } from '@tanstack/react-store'
+import { Download } from 'lucide-react'
+import { formatAvgPrice, formatMoneyAmount, formatPrice, formatQty, formatSignedMoney } from '../../ledger/format'
+import { localClock } from '../../ledger/journal-clock'
+import { buildReplayReport } from '../../ledger/replay-report'
+import { dec } from '../../ledger/num'
+import type { Account } from '../../ledger/types'
+import { Button } from '../../ui/Button'
+import { Segmented } from '../../ui/Segmented'
+import { ConfirmButton } from '../journal/ConfirmButton'
+import { annualDaysOf, formatDateTime, pnlClass } from '../journal/journal-view'
+import { downloadText } from '../kit/download'
+import { usePanelHost } from '../kit/host'
+import type { PanelContext } from '../kit/types'
+import { floatingOf, type TradingState } from '../kit/use-trading'
+import { instrumentCode } from '../ledger-tables/ledger-view'
+import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
+import { MetricTable } from './MetricTable'
+import { useReplayZone } from './replay-zone'
+import { OverviewPage } from './OverviewPage'
+import { TradesPage } from './TradesPage'
+import { isPage, metricTables, PAGES, performanceCsv, type ReplayPage } from './replay-trading-view'
+
+// 一次进行中的回放交易：顶上账户与持仓的一行，下面五个页签（概览、绩效、交易分析、风险比率、交易列表，照 TradingView 的 Replay Trading 面板）。
+// 报告在 ledger/replay-report.ts 里用交易日志的统计算；这里订阅台账版本，成交一发生就重算。
+
+export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trading: TradingState; account: Account }) {
+  const host = usePanelHost()
+  const [problem, setProblem] = useState<string | null>(null)
+  const version = useSelector(host.ledger.store, (state) => state.version)
+  const annualDays = annualDaysOf(ctx.settings)
+  const zone = useReplayZone(account.replay?.instrument ?? null)
+  const places = useInstrumentPlaces()(account.replay?.instrument ?? '')
+  const report = useMemo(
+    () => buildReplayReport(account, host.ledger.journalRows(), { clock: localClock, annualDays }),
+    // 台账变了（version）才重新读
+    // oxlint-disable-next-line react/exhaustive-deps
+    [host.ledger, account, version, annualDays],
+  )
+  const page: ReplayPage = isPage(ctx.settings.page) ? ctx.settings.page : 'overview'
+  const floating = floatingOf(trading.position, account.currency)
+  if (!report) return null
+  const meta = report.meta
+  const tables = metricTables(report)
+  const position = trading.position
+  const run = (result: { ok: boolean; message?: string }) => setProblem(result.ok ? null : (result.message ?? '没做成'))
+  // 平仓、反手和图上、仓位簿共用「一键交易」开关：关着（默认）先弹同一个确认框
+  const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
+  const confirmed = (action: 'close' | 'reverse') => {
+    if (oneTap || !position)
+      return run(
+        action === 'close'
+          ? host.execution.close(account.id, meta.instrument, 'ui')
+          : host.execution.reverse(account.id, meta.instrument, 'ui'),
+      )
+    ctx.openPanelDialog('close', {
+      action,
+      legs: [{ accountId: account.id, instrument: meta.instrument, leg: 'net', qty: position.qty }],
+    })
+  }
+  const long = position ? dec(position.qty).gt(0) : false
+  const working = (host.ledger.queryAll({ kind: 'orders', account: account.id }) as { state: string }[]).filter(
+    (order) => order.state === 'working' || order.state === 'partial',
+  ).length
+
+  return (
+    <div className="kc-rt">
+      <div className="kc-rt-head">
+        <strong title={account.name}>{account.name}</strong>
+        <span className="kc-rt-fact">
+          {instrumentCode(meta.instrument)} 最新价{' '}
+          <b>{trading.last === null ? '—' : formatPrice(trading.last, places.price)}</b>
+        </span>
+        <span className="kc-rt-fact">
+          持仓{' '}
+          <b>
+            {position
+              ? `${long ? '多' : '空'} ${formatQty(dec(position.qty).abs().toFixed(), places.qty)} @ ${position.avgPrice === null ? '—' : formatAvgPrice(position.avgPrice, places.price)}`
+              : '无'}
+          </b>
+          {position && (
+            <>
+              {' '}
+              浮动{' '}
+              <b className={pnlClass(floating)}>
+                {floating === null ? '—' : formatSignedMoney(floating, account.currency)}
+              </b>
+            </>
+          )}
+        </span>
+        <span className="kc-rt-fact">
+          挂单 <b>{working}</b>
+        </span>
+        <span className="kc-jr-spacer" />
+        <Button size="sm" disabled={!position} title="市价平掉这个品种的仓位" onClick={() => confirmed('close')}>
+          平仓
+        </Button>
+        <Button
+          size="sm"
+          disabled={!position}
+          title="平掉现有仓位并反向开同样数量"
+          onClick={() => confirmed('reverse')}
+        >
+          反手
+        </Button>
+        <Button
+          size="sm"
+          disabled={working === 0}
+          title="撤掉这个品种所有没成交的委托"
+          onClick={() => run(host.execution.cancelAll(account.id, meta.instrument, 'ui'))}
+        >
+          撤销挂单
+        </Button>
+        <ConfirmButton
+          label="结束回放交易"
+          confirmLabel="确认结束？"
+          onConfirm={() => host.execution.finishReplayAccount(account.id)}
+        />
+      </div>
+      {problem && (
+        <p className="kc-rt-note is-warn" role="status">
+          {problem}
+        </p>
+      )}
+      <p className="kc-rt-note">
+        起点 {formatDateTime(meta.start, zone)} · 初始资金{' '}
+        {meta.cash === null ? '未设' : `${formatMoneyAmount(meta.cash, account.currency)} ${account.currency}`}
+        {trading.locked && <span className="is-down"> · 交易已锁定，不能下单</span>}
+      </p>
+      <nav className="kc-jr-tabs" aria-label="页">
+        <Segmented
+          label="页"
+          value={page}
+          options={PAGES}
+          onValue={(value) => ctx.dispatch({ type: 'set', key: 'page', value })}
+        />
+        {page === 'performance' && (
+          <Button
+            size="sm"
+            title="导出绩效页为 CSV（全部、多头、空头三列）"
+            onClick={() => downloadText(performanceCsv(report), 'replay-performance.csv')}
+          >
+            <Download />
+            导出绩效
+          </Button>
+        )}
+      </nav>
+      <div className={`kc-rt-page is-${page}`}>
+        {page === 'overview' && <OverviewPage report={report} floating={floating} />}
+        {page === 'performance' && <MetricTable rows={tables.performance} label="绩效" currency={report.currency} />}
+        {page === 'analysis' && <MetricTable rows={tables.analysis} label="交易分析" currency={report.currency} />}
+        {page === 'ratios' && <MetricTable rows={tables.ratios} label="风险比率" currency={report.currency} />}
+        {page === 'trades' && <TradesPage ctx={ctx} report={report} />}
+      </div>
+    </div>
+  )
+}

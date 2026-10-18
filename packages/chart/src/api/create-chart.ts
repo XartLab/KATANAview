@@ -1,9 +1,11 @@
 import { indexOfTime } from '../model/bars'
 import { ChartModel } from '../model/chart-model'
 import type { ChartOptions, DeepPartial } from '../model/types'
+import { bidAskPrimitive } from '../primitives/bid-ask'
+import { fillMarkersPrimitive } from '../primitives/fill-markers'
 import { priceLine } from '../primitives/price-line'
 import { createChartView } from '../view/chart-view'
-import type { ChartApi } from './chart-api'
+import type { ChartApi, SeriesApi, SeriesDataApi } from './chart-api'
 
 // createChart：把引擎挂到一个 DOM 容器上。数据与计算在 ChartModel（model/），画面、动效与输入在 ChartView（view/），
 // 这里只把公开接口接到两者上。
@@ -12,9 +14,13 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   const model = new ChartModel(initial)
   const view = createChartView(container, model)
   const { time } = model
-
-  return {
-    element: view.element,
+  // 买一卖一也是可画层，创建时挂上；价格从 setBidAsk 来，画不画看选项。
+  const quote = bidAskPrimitive()
+  view.attachPrimitive(quote.primitive)
+  // 成交箭头同理：创建时挂上，标记从 setFillMarkers 来。
+  const fills = fillMarkersPrimitive()
+  view.attachPrimitive(fills.primitive)
+  const main: SeriesDataApi = {
     setData(bars) {
       model.setData(bars)
       view.dataReset()
@@ -24,29 +30,99 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       if (added > 0) view.dataPrepended(added)
       return added
     },
-    update(bar) {
+    update(bar, how) {
       const previous = view.shownLast()
-      const kind = model.update(bar)
+      const kind = model.update(bar, how)
       if (kind !== 'ignored') view.dataUpdated(kind === 'update' ? previous : undefined)
     },
     bars: () => model.raw,
+  }
+
+  return {
+    element: view.element,
+    mainSeries: () => main,
+    addSeries(type, options = {}) {
+      const series = model.addSeries(type, options)
+      let removed = false
+      // 拿掉以后再调不做事：宿主可能还拿着句柄。
+      const live = (change: () => void) => {
+        if (!removed) {
+          change()
+          view.invalidate()
+        }
+      }
+      view.invalidate()
+      const api: SeriesApi = {
+        setData: (bars) => live(() => series.setData(bars, model.raw)),
+        prependData(bars) {
+          let added = 0
+          live(() => {
+            added = series.prependData(bars, model.raw)
+          })
+          return added
+        },
+        update: (bar, kind) => live(() => series.update(bar, kind, model.raw)),
+        bars: () => series.raw,
+        applyOptions: (patch) => live(() => model.applySeriesOptions(series, patch)),
+        options: () => series.options,
+        barAt: (index) => series.aligned[index] ?? null,
+        remove() {
+          if (removed) return
+          model.removeSeries(series)
+          view.invalidate()
+          removed = true
+        },
+      }
+      return api
+    },
     applyOptions(patch) {
       const { restyled } = model.applyOptions(patch)
       view.optionsChanged(restyled, Boolean(patch.colors))
     },
     options: () => model.options,
     subscribeCrosshair: view.subscribeCrosshair,
+    setCrosshair: view.setCrosshair,
     subscribeVisibleRange: view.subscribeVisibleRange,
-    scrollBars(bars) { view.stopMotion(); time.scrollBars(bars); view.invalidate() },
-    zoom(factor) { view.zoomTo(view.zoomBase() * factor) },
+    visiblePriceRange: view.visiblePriceRange,
+    setVisiblePriceRange: view.setVisiblePriceRange,
+    subscribeVisiblePriceRange: view.subscribeVisiblePriceRange,
+    autoScale: view.autoScale,
+    subscribeAutoScale: view.subscribeAutoScale,
+    scrollBars(bars) {
+      view.stopMotion()
+      time.scrollBars(bars)
+      view.invalidate()
+    },
+    zoom(factor) {
+      view.zoomTo(view.zoomBase() * factor)
+    },
     scrollToRealtime: view.scrollToLatest,
-    resetView() { view.animateReset(); for (const pane of model.panes) pane.price.setOptions({ autoScale: true }); view.invalidate() },
-    fitContent() { view.stopMotion(); view.cancelZoom(); time.fitContent(); view.invalidate() },
-    setAutoScale(on) { model.price.setOptions({ autoScale: on }); view.invalidate() },
-    setStudies(specs) { model.setStudies(specs); view.invalidate() },
-    panes: () => model.paneInfo(),
+    resetView: view.resetView,
+    resetTimeScale: view.resetTimeScale,
+    fitContent() {
+      view.stopMotion()
+      view.cancelZoom()
+      time.fitContent()
+      view.invalidate()
+    },
+    setAutoScale(on) {
+      if (on) model.resetPane(0)
+      else model.price.setOptions({ autoScale: false })
+      view.invalidate()
+    },
+    setStudies(specs) {
+      model.setStudies(specs)
+      view.studiesChanged()
+    },
+    subscribeStudyInputs: view.subscribeStudyInputs,
+    panes: view.paneInfo,
     subscribePanes: view.subscribePanes,
+    paneLayout: view.paneLayout,
+    setPaneLayout: view.setPaneLayout,
+    movePane: view.movePane,
+    subscribePaneChanges: view.subscribePaneChanges,
     studyReadout: (index) => model.studyReadout(index),
+    studyData: () => model.studyData(),
     screenshot: view.screenshot,
     priceToCoordinate(value, id) {
       const pane = model.paneById(id)
@@ -56,6 +132,8 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       const pane = model.paneById(id)
       return pane ? pane.price.priceAt(y) : null
     },
+    regionAt: view.regionAt,
+    hitAt: view.hitAt,
     logicalToCoordinate: (logical) => time.xOf(logical),
     coordinateToLogical: (x) => time.indexAt(x),
     timeToCoordinate(target) {
@@ -66,7 +144,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       const index = Math.round(time.indexAt(x))
       return model.display[index]?.time ?? null
     },
-    visibleLogicalRange: () => model.display.length > 0 ? time.logicalRange() : null,
+    visibleLogicalRange: () => (model.display.length > 0 ? time.logicalRange() : null),
     setVisibleLogicalRange(range) {
       view.stopMotion()
       view.cancelZoom()
@@ -81,7 +159,11 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       const display = model.display
       const first = display.findIndex((bar) => bar.time >= range.from)
       let last = -1
-      for (let index = display.length - 1; index >= 0; index--) if (display[index].time <= range.to) { last = index; break }
+      for (let index = display.length - 1; index >= 0; index--)
+        if (display[index].time <= range.to) {
+          last = index
+          break
+        }
       if (first < 0 || last < first) return
       view.stopMotion()
       view.cancelZoom()
@@ -92,9 +174,17 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     subscribeDblClick: view.subscribeDblClick,
     createPriceLine(input) {
       const line = priceLine(input)
-      return { applyOptions: line.applyOptions, options: line.options, remove: view.attachPrimitive(line.primitive) }
+      return {
+        applyOptions: line.applyOptions,
+        options: line.options,
+        subscribeDrag: line.subscribeDrag,
+        remove: view.attachPrimitive(line.primitive),
+      }
     },
     attachPrimitive: view.attachPrimitive,
+    setBidAsk: quote.setBidAsk,
+    setFillMarkers: fills.set,
+    bidAsk: quote.bidAsk,
     remove: view.remove,
   }
 }

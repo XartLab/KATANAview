@@ -1,0 +1,54 @@
+// 桌面外壳里的服务进程入口（Electron 的 utilityProcess，决策记录 0020）：主进程 fork 它，经 parentPort 发第一条 init 消息
+// （token、允许的来源、版本），服务监听成功后回 ready 与端口；主进程发 shutdown 就收尾退出。
+// 做法照 OpenChart 的 platform/desktop/src/backend-entry.ts 与 host-protocol.ts（longsurf-ai/openchart，2026-10-16 读，只照思路自己写）：
+// token 走 Electron 的私有消息通道，不进命令行参数。
+// 本包不依赖 Electron：parentPort 的形状在这里按需声明，runChild 接受任何同形状的端口，单测里用假的。
+
+import { parseHostMessage, type ReadyMessage } from './protocol.ts'
+import { createService, type Service } from './server.ts'
+
+/** utilityProcess 里的 process.parentPort 用到的那一小部分。 */
+export type ParentPort = {
+  on(event: 'message', listener: (event: { data: unknown }) => void): void
+  postMessage(message: ReadyMessage): void
+}
+
+export type ChildHooks = {
+  /** 收尾退出；默认 process.exit。 */
+  exit?: (code: number) => void
+  /** 出错的报告处；默认 console.error（不会带 token：错误里不放它）。 */
+  report?: (message: string) => void
+}
+
+export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
+  const exit = hooks.exit ?? ((code: number) => process.exit(code))
+  const report = hooks.report ?? ((message: string) => console.error(message))
+  let starting: Promise<Service> | null = null
+
+  const handle = async (data: unknown) => {
+    const message = parseHostMessage(data)
+    if (!message) throw new Error('收到认不得的消息')
+    if (message.type === 'init') {
+      if (starting) throw new Error('重复收到 init')
+      const service = createService(message)
+      starting = Promise.resolve(service)
+      port.postMessage({ type: 'ready', port: await service.listen() })
+      return
+    }
+    // shutdown 来得早（还没 init）也照常退出；已经在启动的等它启动完再关。
+    const service = await starting?.catch(() => null)
+    await service?.close()
+    exit(0)
+  }
+
+  port.on('message', ({ data }) => {
+    handle(data).catch((error: unknown) => {
+      report(error instanceof Error ? error.message : '服务出错')
+      exit(1)
+    })
+  })
+}
+
+/** 作为 utilityProcess 的入口被 fork 时：process.parentPort 才有。直接用 node 跑它没有意义，明说。 */
+const parentPort = (process as unknown as { parentPort?: ParentPort }).parentPort
+if (parentPort) runChild(parentPort)

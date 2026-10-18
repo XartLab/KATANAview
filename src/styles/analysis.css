@@ -1,0 +1,252 @@
+/* 分析组件（决策记录 0011）。KATANA 自有的件：字号、颜色跟统计面板（kc-stats-*）与自选表（kc-wl-*）对齐，
+   颜色只走 token。按需加载：只有打开分析组件时这份样式才进来。 */
+
+.kc-an {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 12px 12px;
+  color: var(--ink-200);
+  font: 400 12px/18px var(--font-sans);
+}
+
+/* A2UI 渲染器自带的两种提示用的是写死的行内样式：「[Loading …]」在第一帧闪一下，藏掉；
+   找不到子组件的红字换成我们的颜色与字号（定义先过了校验，正常走不到这里）。 */
+.kc-an [style^='color: gray'] {
+  display: none;
+}
+.kc-an [style^='color: red'] {
+  color: var(--signal-red) !important;
+  font: 400 11px/16px var(--font-sans);
+}
+
+.kc-an-stack {
+  display: flex;
+  min-width: 0;
+}
+.kc-an-stack.is-column {
+  flex-direction: column;
+}
+.kc-an-stack.is-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.kc-an-stack.gap-tight {
+  gap: var(--space-1);
+}
+.kc-an-stack.gap-normal {
+  gap: var(--space-3);
+}
+.kc-an-stack.gap-loose {
+  gap: var(--space-6);
+}
+/* 横排的读数之间留宽一点，大字读数也不会贴着下一个。 */
+.kc-an-stack.is-row {
+  column-gap: var(--space-6);
+}
+.kc-an-slot {
+  min-width: 0;
+}
+.kc-an-stack.is-row > .kc-an-slot {
+  flex: 0 1 auto;
+}
+
+.kc-an-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.kc-an-text.is-title {
+  color: var(--ink-100);
+  font: 600 12.5px/18px var(--font-sans);
+}
+.kc-an-text.is-body {
+  color: var(--ink-200);
+}
+.kc-an-text.is-note {
+  color: var(--ink-300);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.kc-an-readout {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kc-an-readout-label {
+  color: var(--ink-300);
+  font: 500 11.5px/16px var(--font-sans);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-an-readout-value {
+  color: var(--ink-100);
+  font: 400 16px/20px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-an-readout.is-lg .kc-an-readout-value {
+  font-size: 28px;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+}
+.kc-an-readout-value.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-readout-value.is-down {
+  color: var(--pnl-down);
+}
+
+.kc-an-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  min-width: 0;
+}
+.kc-an-chart-label {
+  color: var(--ink-300);
+  font: 500 11.5px/16px var(--font-sans);
+}
+.kc-an-chart-empty {
+  color: var(--ink-400);
+  font: 400 12px/36px var(--font-sans);
+}
+.kc-an-spark {
+  display: block;
+  width: 100%;
+  height: 36px;
+  overflow: visible;
+}
+.kc-an-spark polyline {
+  fill: none;
+  stroke: var(--ink-200);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.kc-an-spark.is-up polyline {
+  stroke: var(--pnl-up);
+}
+.kc-an-spark.is-down polyline {
+  stroke: var(--pnl-down);
+}
+.kc-an-hist {
+  display: block;
+  width: 100%;
+  height: 72px;
+}
+.kc-an-hist rect {
+  fill: var(--ink-300);
+  opacity: 0.6;
+}
+.kc-an-hist rect.is-up {
+  fill: var(--pnl-up);
+  opacity: 0.75;
+}
+.kc-an-hist rect.is-down {
+  fill: var(--pnl-down);
+  opacity: 0.75;
+}
+.kc-an-hist-zero {
+  stroke: var(--line-200);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+.kc-an-hist-axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-400);
+  font: 400 10.5px/14px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-an-table-wrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+.kc-an-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-table th {
+  height: 26px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-300);
+  font: 500 11.5px/1 var(--font-sans);
+  text-align: left;
+  white-space: nowrap;
+}
+.kc-an-table td {
+  height: 26px;
+  padding: 0 10px;
+  color: var(--ink-100);
+  font: 400 12.5px/16px var(--font-sans);
+  white-space: nowrap;
+}
+.kc-an-table .is-num {
+  text-align: right;
+}
+.kc-an-table td.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-table td.is-down {
+  color: var(--pnl-down);
+}
+.kc-an-table tr.is-empty td {
+  color: var(--ink-400);
+  text-align: center;
+}
+.kc-an-table tr.is-link {
+  cursor: pointer;
+}
+.kc-an-table tr.is-link:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+.kc-an-table tr.is-link:focus-visible {
+  outline: 1px solid var(--line-200);
+  outline-offset: -1px;
+}
+
+.kc-an-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--ink-200);
+  background: rgba(255, 255, 255, 0.06);
+  font: 600 11px/14px var(--font-sans);
+}
+.kc-an-badge.is-up {
+  color: var(--pnl-up);
+  background: color-mix(in srgb, var(--pnl-up) 14%, transparent);
+}
+.kc-an-badge.is-down {
+  color: var(--pnl-down);
+  background: color-mix(in srgb, var(--pnl-down) 14%, transparent);
+}
+.kc-an-badge.is-warn {
+  color: var(--signal-amber);
+  background: color-mix(in srgb, var(--signal-amber) 14%, transparent);
+}
+
+.kc-an-button {
+  align-self: flex-start;
+}
+
+.kc-an-errors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--signal-red);
+  font: 400 11px/16px var(--font-sans);
+}

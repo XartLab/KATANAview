@@ -1,7 +1,7 @@
 # 可画层
 
 往图上加东西只有一个入口：可画层（`ChartPrimitive`，照 lightweight-charts 的 series / pane primitive 设计）。引擎内置的极值标注、
-价格轴最高 / 最低、动量箭头、线类图脉冲也是可画层；绘图工具、委托 / 持仓线、告警线、订单流叠加以后都照此接，不在引擎里硬写。
+价格轴最高 / 最低、买一卖一、动量箭头、线类图脉冲也是可画层；绘图工具、委托 / 持仓线、告警线、订单流叠加以后都照此接，不在引擎里硬写。
 
 ## 挂上与摘掉
 
@@ -26,7 +26,7 @@ detach()
 | `draw(scope)` | 在窗格里画。 |
 | `axisLabels(scope)` | 价格轴上的标签 `{ price, text, title?, background, color? }`，跟别的标签一起让位。 |
 | `autoscale(from, to)` | 要求自动缩放把 `{ low, high }` 包进来；`from` / `to` 是可见的整根序号。 |
-| `hitTest(x, y)` | 命中时返回 `{ id, cursor? }`：决定鼠标样式，事件里的 `hovered` 就是这个 id。坐标相对窗格。 |
+| `hitTest(x, y)` | 命中时返回 `{ id, cursor?, drag? }`：决定鼠标样式，事件里的 `hovered` 就是这个 id。坐标相对窗格。给了 `drag: { move(x, y), end(), cancel() }` 就能拖：按住挪过 3px 后引擎不再平移图表，把窗格内的指针位置交给 `move`，松手调 `end`，Esc 调 `cancel`。 |
 | `animating(now)` | 还在动就返回 true，引擎续下一帧（顶层的只续上层画布）。 |
 | `attached(host)` / `detached()` | 挂上时拿到 `host.requestUpdate()`，状态变了用它请求重画。 |
 
@@ -37,6 +37,7 @@ detach()
 - `x(logical)`、`y(price)`、`logicalAt(x)`、`priceAt(y)`：CSS 像素，画的时候乘 `dpr`。
 - `column(index)`：第 index 根 K 线中线的设备像素横坐标，要跟 K 线影线对齐的点和线用它。
 - `bars`、`visible`、`barSpacing`、`options`、`precision`、`format`、`now`（动画时钟）。
+- `legend`：宿主的图例盖在这一格上的矩形（`{ left, top, right, bottom }`，窗格内的 CSS 像素；选项 `legendBox` 给的），没盖到是 `null`；往图上写字的标注别压在它上面。
 
 ## 规矩
 
@@ -55,3 +56,29 @@ line.remove()
 ```
 
 线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中（鼠标变手形，单击事件的 `hovered` 是这个 id）。
+
+开了 `draggable`（要给 `id`）的线能上下拖着改价，照 TradingView 的委托线、告警线：拖的时候线和价格标签跟着走，
+价格按图的精度取整；松手才算数，Esc 放回原处。宿主在 `end` 时把新价存下来：
+
+```ts
+const alert = chart.createPriceLine({ price: 86_000, color: '#ff6a1f', title: '告警', id: 'alert-1', draggable: true })
+const stop = alert.subscribeDrag(({ phase, price }) => { if (phase === 'end') saveAlertPrice(price) })
+```
+
+`phase` 是 `start`（开始挪）、`move`（每一步）、`end`（松手，新价）、`cancel`（放回原处，原来的价）。
+
+### 标签条与往外拖
+
+委托线、持仓线在线上带一块标签条（照 TradingView）：`tag: true` 画，`title` 是名字（线的颜色做底），`body` 是第二段字（数量、浮动盈亏，字色 `bodyColor`），
+`closable: true` 在末尾加一个 ✕。点 ✕ 时命中的 id 是 `线的 id:close`，单击事件的 `hovered` 带着它，宿主据此撤单或平仓；标签条的其余部分按线算（能拖就能拖）。
+`chart.hitAt(x, y)` 返回某个点下命中的 id，宿主自己的右键菜单用它认出点的是哪条线。
+
+`draggable: 'out'` 是线自己不动、只把拖到的价报出来（`start` 带线的价，`move` / `end` 带拖到的价，`cancel` 带线的价），
+照 TradingView 把止盈止损从持仓线上拖出来：宿主在 `end` 时按拖到的价在入场价的哪一边，决定是止盈还是止损。
+
+```ts
+const position = chart.createPriceLine({
+  price: 85_000, color: '#4fa3ff', title: '多头', body: '+12.3', id: 'position', tag: true, closable: true, draggable: 'out',
+})
+position.subscribeDrag(({ phase, price }) => { if (phase === 'end') placeProtection(price) })
+```

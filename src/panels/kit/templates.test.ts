@@ -1,11 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { chartSpec } from '../chart/spec'
 import { emptyConfig, setSetting } from './config'
 import { applyTemplateAction, configForNewPanel, emptyBook, exportTemplate, templateDirty } from './templates'
 import type { PanelConfig, TemplateBook } from './types'
 
 const spec = chartSpec
-const set = (config: PanelConfig, key: string, value: unknown) => { const next = setSetting(spec, config, key, value); if (typeof next === 'string') throw new Error(next); return next }
+const set = (config: PanelConfig, key: string, value: unknown) => {
+  const next = setSetting(spec, config, key, value)
+  if (typeof next === 'string') throw new Error(next)
+  return next
+}
 const act = (book: TemplateBook, config: PanelConfig, action: Parameters<typeof applyTemplateAction>[3]) => {
   const outcome = applyTemplateAction(spec, book, config, action)
   if (typeof outcome === 'string') throw new Error(outcome)
@@ -27,7 +31,14 @@ describe('模板九动作', () => {
 
   it('导出再导入无损还原 5 个自定义参数（ATAS 验收 4）', () => {
     let config = emptyConfig()
-    for (const [key, value] of [['timeframe', 'H4'], ['imbalanceRate', 300], ['footprintContent', 'delta'], ['upBody', '#00ff00'], ['autoScale', false]] as const) config = set(config, key, value)
+    for (const [key, value] of [
+      ['timeframe', 'H4'],
+      ['imbalanceRate', 300],
+      ['footprintContent', 'delta'],
+      ['upBody', '#00ff00'],
+      ['autoScale', false],
+    ] as const)
+      config = set(config, key, value)
     const { book } = act(emptyBook(), config, { type: 'template', op: 'add', name: '五参数' })
     const json = exportTemplate(spec, book, '五参数')!
     const cleared = act(book, config, { type: 'template', op: 'delete', name: '五参数' })
@@ -38,27 +49,37 @@ describe('模板九动作', () => {
   it('模板带上图上的指标实例（TradingView 的图表模板也包含指标）', () => {
     const config = { ...emptyConfig(), layers: [{ id: 'l-1', ref: 'cvd', hidden: false }] }
     const { book } = act(emptyBook(), config, { type: 'template', op: 'add', name: '带 CVD' })
-    expect(act(book, emptyConfig(), { type: 'template', op: 'load', name: '带 CVD' }).config.layers).toEqual([{ id: 'l-1', ref: 'cvd', hidden: false }])
+    expect(act(book, emptyConfig(), { type: 'template', op: 'load', name: '带 CVD' }).config.layers).toEqual([
+      { id: 'l-1', ref: 'cvd', hidden: false },
+    ])
   })
 
   it('坏文件导入报错且不新增条目（ATAS 验收 5）', () => {
     const book = emptyBook()
-    expect(applyTemplateAction(spec, book, emptyConfig(), { type: 'template', op: 'import', json: 'not json' })).toBe('文件格式不兼容：不是 JSON')
-    expect(applyTemplateAction(spec, book, emptyConfig(), { type: 'template', op: 'import', json: JSON.stringify({ kind: 'dom', settings: {}, columns: [], toolbar: { hidden: [], order: [] } }) })).toMatch('不是 chart')
+    expect(applyTemplateAction(spec, book, emptyConfig(), { type: 'template', op: 'import', json: 'not json' })).toBe(
+      '文件格式不兼容：不是 JSON',
+    )
+    expect(
+      applyTemplateAction(spec, book, emptyConfig(), {
+        type: 'template',
+        op: 'import',
+        json: JSON.stringify({ kind: 'dom', settings: {}, columns: [], toolbar: { hidden: [], order: [] } }),
+      }),
+    ).toMatch('不是 chart')
     expect(Object.keys(book.items)).toHaveLength(0)
   })
 
   it('默认模板改名后仍是默认，新面板自动套用（ATAS 验收 7）', () => {
-    const config = set(emptyConfig(), 'session', 'rth')
+    const config = set(emptyConfig(), 'cursor', 'dot')
     let { book } = act(emptyBook(), config, { type: 'template', op: 'add', name: 'A' })
     ;({ book } = act(book, config, { type: 'template', op: 'default', name: 'A' }))
     ;({ book } = act(book, config, { type: 'template', op: 'rename', name: 'A', newName: 'B' }))
     expect(book.defaultName).toBe('B')
-    expect(configForNewPanel(spec, book)).toMatchObject({ template: 'B', settings: { session: 'rth' } })
+    expect(configForNewPanel(spec, book)).toMatchObject({ template: 'B', settings: { cursor: 'dot' } })
   })
 
   it('删除默认模板同时清掉默认；重置回出厂', () => {
-    const config = set(emptyConfig(), 'session', 'rth')
+    const config = set(emptyConfig(), 'cursor', 'dot')
     let { book } = act(emptyBook(), config, { type: 'template', op: 'add', name: 'A' })
     ;({ book } = act(book, config, { type: 'template', op: 'default', name: 'A' }))
     const removed = act(book, config, { type: 'template', op: 'delete', name: 'A' })

@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { tableRows } from './table-rows'
+
+const rows = [
+  { symbol: 'A', change: 0.02 },
+  { symbol: 'B', change: -0.08 },
+  { symbol: 'C', change: null },
+  { symbol: 'D', change: 0.05 },
+  'not a row',
+]
+
+describe('表格的行', () => {
+  it('不是对象的行扔掉，不排时保持原样', () => {
+    expect(tableRows(rows).map((row) => row.symbol)).toEqual(['A', 'B', 'C', 'D'])
+    expect(tableRows(undefined)).toEqual([])
+  })
+
+  it('按数字排，没有值的排最后（升降都是）', () => {
+    expect(tableRows(rows, { sortBy: 'change' }).map((row) => row.symbol)).toEqual(['B', 'A', 'D', 'C'])
+    expect(tableRows(rows, { sortBy: 'change', descending: true }).map((row) => row.symbol)).toEqual([
+      'D',
+      'A',
+      'B',
+      'C',
+    ])
+  })
+
+  it('按绝对值排、只留前几行：「最极端的几个」', () => {
+    expect(
+      tableRows(rows, { sortBy: 'change', descending: true, absolute: true, limit: 2 }).map((row) => row.symbol),
+    ).toEqual(['B', 'D'])
+  })
+
+  it('文字按字典序', () => {
+    expect(tableRows([{ s: 'b' }, { s: 'a' }], { sortBy: 's' }).map((row) => row.s)).toEqual(['a', 'b'])
+  })
+})

@@ -1,0 +1,83 @@
+import { frameLabel } from '@katanaview/market'
+import { hotkeyText } from '../../hotkeys/match'
+import { CalendarDays } from 'lucide-react'
+import { useState } from 'react'
+import { Select } from '../../ui/Select'
+import type { PanelContext } from '../kit/types'
+import { intervalName, RANGE_PRESETS, type RangeId, type RangePreset } from './go-to-date'
+import { showPreset } from './go-to'
+
+// 图下方的区间快捷键条，照 TradingView 图下方的那一排（1D 5D 1M 3M 6M YTD 1Y 5Y All + Go to）：
+// 点一个，可见范围与周期一起变（区间 → 周期的对应表在 go-to-date.ts）；按钮的提示照 TradingView 悬停提示的意思写成中文（「最近 1 年，日线」）。「转到」打开转到日期的对话框（Alt+G）。
+// 面板窄得放不下一排按钮时（样式里的容器查询，阈值见 symbol.css 的 .kc-range-bar），九个区间收成一个下拉：
+// 触发器写最近点的区间，点开列全部；「转到」始终在。TradingView 自己的文档没写窄图里这一排怎么收
+// （多图布局下它是整个布局共用一条底栏，2026-10-10 读自其博客），这里照一般的溢出收纳做法。
+
+const NAMES: Record<RangeId, string> = {
+  '1D': '最近 1 天',
+  '5D': '最近 5 天',
+  '1M': '最近 1 个月',
+  '3M': '最近 3 个月',
+  '6M': '最近 6 个月',
+  YTD: '今年以来',
+  '1Y': '最近 1 年',
+  '5Y': '最近 5 年',
+  All: '全部历史',
+}
+
+const OPTIONS = RANGE_PRESETS.map((preset) => [preset.id, `${preset.id} · ${frameLabel(preset.timeframe)}`] as const)
+
+export function RangeBar({ ctx }: { ctx: PanelContext }) {
+  // Order Flow 一笔一根、只看最近几分钟，没有周期可换；这时只留「转到」。
+  const fixed = ctx.settings.chartType === 'orderFlow'
+  // 下拉的触发器写最近点的区间（还没点过写「区间」）；不跟着之后的缩放、换周期走。
+  const [last, setLast] = useState<RangeId | null>(null)
+  const pick = (preset: RangePreset) => {
+    setLast(preset.id)
+    showPreset(ctx, preset)
+  }
+  return (
+    <div className="kc-range-bar" role="group" aria-label="区间">
+      <div className="kc-range-presets">
+        {RANGE_PRESETS.map((preset) => (
+          <button
+            type="button"
+            key={preset.id}
+            className="kc-range-btn"
+            title={
+              fixed ? 'Order Flow 一笔一根，没有周期可换' : `${NAMES[preset.id]}，${intervalName(preset.timeframe)}`
+            }
+            disabled={fixed}
+            onClick={() => pick(preset)}
+          >
+            {preset.id}
+          </button>
+        ))}
+        <span className="kc-range-sep" aria-hidden="true" />
+      </div>
+      {!fixed && (
+        <div className="kc-range-select">
+          <Select
+            label="区间"
+            placeholder="区间"
+            value={last}
+            options={OPTIONS}
+            onValue={(id) => {
+              const preset = RANGE_PRESETS.find((item) => item.id === id)
+              if (preset) pick(preset)
+            }}
+          />
+        </div>
+      )}
+      <button
+        type="button"
+        className="kc-range-btn kc-range-goto"
+        title={`转到日期 ${hotkeyText('chart.goToDate')}`}
+        onClick={() => ctx.openPanelDialog('goToDate')}
+      >
+        <CalendarDays />
+        转到
+      </button>
+    </div>
+  )
+}

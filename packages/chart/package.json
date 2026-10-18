@@ -4,11 +4,6 @@
   "private": true,
   "description": "KATANAview 图表引擎：无头引擎（数据、时间轴、价格轴、渲染、交互）+ Canvas 渲染 + 指标 + 数据源接口。功能对齐 TradingView，手感照 OpenMarket。",
   "license": "AGPL-3.0-only",
-  "type": "module",
-  "packageManager": "pnpm@11.20.0",
-  "exports": {
-    ".": "./src/index.ts"
-  },
   "files": [
     "src",
     "docs",
@@ -17,25 +12,32 @@
     "NOTICE",
     "README.md"
   ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./gpu": "./src/gpu/index.ts",
+    "./datafeed": "./src/data/datafeed.ts"
+  },
   "scripts": {
-    "test": "vitest run",
+    "check": "vp check",
+    "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json",
     "e2e": "playwright test",
-    "e2e:update": "playwright test --update-snapshots=all",
-    "bench:gpu": "vite --config bench/gpu-heatmap/vite.config.ts",
-    "bench:gpu:build": "vite build --config bench/gpu-heatmap/vite.config.ts"
+    "e2e:update": "playwright test --update-snapshots=changed",
+    "bench:gpu": "vp dev --config bench/gpu-heatmap/vite.config.ts",
+    "bench:gpu:build": "vp build --config bench/gpu-heatmap/vite.config.ts"
   },
   "dependencies": {
-    "@ixjb94/indicators": "1.2.6"
+    "@ixjb94/indicators": "1.2.6",
+    "three": "0.186.1"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "5.3.0",
     "@playwright/test": "1.56.1",
     "@types/node": "22.20.5",
     "@types/three": "0.186.0",
-    "three": "0.186.1",
     "typescript": "7.0.2",
-    "vite": "8.3.2",
-    "vitest": "5.0.3"
-  }
+    "vite-plus": "1.1.0"
+  },
+  "packageManager": "pnpm@11.20.0"
 }

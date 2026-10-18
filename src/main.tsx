@@ -1,9 +1,20 @@
 import { RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
+import { installGlobalLogging } from './logging/global'
+import { localService } from './connections/local-service'
+import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
+import { startServiceFeeds } from './connections/service-feeds'
+import { TRADE_LOCK_KEY } from './execution'
+import { createBrowserLedger } from './ledger/browser'
+import { createFlowClient, FlowContext } from './panels/kit/flow-client'
+import { createPaintClient, PaintContext } from './panels/kit/paint-client'
 import { createConsoleRouter } from './router'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
-import { createConsoleController, TEMPLATE_STORAGE_KEY } from './workspace/store'
+import { playSound } from './panels/kit/alert-sound'
+import { startAlertMonitor } from './workspace/alert-monitor'
+import { followSoundSettings } from './workspace/follow-sound'
+import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from './workspace/store'
 // 字体照 OpenMarket：界面与数字用 Inter，等宽用 JetBrains Mono（均为 OFL，随应用打包）；中文落到系统字体。
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
@@ -14,6 +25,7 @@ import './ui/ui.css'
 import './styles/shell.css'
 import './styles/panel.css'
 import './styles/symbol.css'
+import './styles/chat.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Console root missing')
@@ -24,17 +36,86 @@ try {
   storage.getItem(WORKSPACE_STORAGE_KEY)
 } catch {
   const memory = new Map<string, string>()
-  storage = { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => { memory.set(key, value) } }
+  storage = {
+    getItem: (key) => memory.get(key) ?? null,
+    setItem: (key, value) => {
+      memory.set(key, value)
+    },
+  }
 }
 
-const controller = createConsoleController(storage)
+// 交易台账（决策记录 0014）：存在 IndexedDB 里，多标签页互相通知。
+const { ledger, dispose: disposeLedger } = createBrowserLedger()
+const controller = createConsoleController(storage, ledger)
+import.meta.hot?.dispose(disposeLedger)
+import.meta.hot?.dispose(() => controller.execution.dispose())
 // 多窗口：另一个窗口改了存档，这里跟着更新。
 const syncWindow = (event: StorageEvent) => {
   if (event.key === WORKSPACE_STORAGE_KEY) controller.receiveArchive(event.newValue)
   if (event.key === TEMPLATE_STORAGE_KEY) controller.receiveTemplates()
+  if (event.key === PREFS_STORAGE_KEY) controller.receivePrefs()
+  if (event.key === TRADE_LOCK_KEY) controller.execution.refreshLock()
 }
 window.addEventListener('storage', syncWindow)
 import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow))
 
+// 没人接住的异常（error、unhandledrejection）记进日志面板。
+const stopGlobalLogging = installGlobalLogging()
+import.meta.hot?.dispose(stopGlobalLogging)
 installAgentBridge(controller)
-createRoot(root).render(<RouterProvider router={createConsoleRouter(controller)} />)
+// 提示音的总音量与静音跟着个人偏好走（别的标签页改了也跟上）。
+const stopSound = followSoundSettings(controller)
+import.meta.hot?.dispose(stopSound)
+// 告警判定：开着几个标签页时只让一个判断（Web Locks 选出来，那一个关了下一个接上）；没有 Web Locks 的浏览器每个标签页各判各的。
+// 提示音由判断的那个标签页响（在后台也响），弹出提示每个标签页都有（AlertToasts）。
+let stopAlerts = () => {}
+const releaseAlerts = new AbortController()
+const watchAlerts = () => startAlertMonitor(controller, { onFire: () => playSound('alert') })
+if ('locks' in navigator) {
+  const released = new Promise<void>((resolve) => releaseAlerts.signal.addEventListener('abort', () => resolve()))
+  navigator.locks
+    .request('katana.console.alert-monitor', { signal: releaseAlerts.signal }, async () => {
+      stopAlerts = watchAlerts()
+      await released
+      stopAlerts()
+    })
+    .catch((error: unknown) => {
+      if (!releaseAlerts.signal.aborted) console.error('告警判定停了', error)
+    })
+} else stopAlerts = watchAlerts()
+import.meta.hot?.dispose(() => {
+  releaseAlerts.abort()
+  stopAlerts()
+})
+// 画图 Worker：DOM、磁带这类面板在它里面收行情、画画布（图表包决策记录 0006）。
+const paintWorker = new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' })
+// 本机服务的行情链路（#324）：主线程自己连服务、watch 数据源清单，并把地址和清单发给两个 Worker，它们各连各的。
+// 行情都经服务：连接窗里的「（本机服务）」数据源不开，就没有任何面板取数。
+const serviceFeeds = startServiceFeeds(localService)
+serviceFeeds.attach(paintWorker)
+import.meta.hot?.dispose(serviceFeeds.stop)
+const paint = createPaintClient(paintWorker)
+// 开发用：在浏览器里量「标脏到画完」的延迟（docs/contributing/testing.md）。正式构建里没有。
+if (import.meta.env.DEV) Object.assign(window, { katanaPaint: paint })
+// 订单流 Worker：非时间柱在它里面取逐笔、建柱（#101、#102）；第一次用到时才建。
+let flowWorker: Worker | null = null
+const flow = createFlowClient(() => {
+  flowWorker = new Worker(new URL('./flow-worker.ts', import.meta.url), { type: 'module' })
+  serviceFeeds.attach(flowWorker)
+  flowWorker.postMessage({ type: 'replay', replay: currentReplay() } satisfies ReplayMessage)
+  return flowWorker
+})
+// 市场回放（#132）：回放变了，告诉两个 Worker，它们里面的回放数据源按同一组参数走。
+const stopReplay = subscribeReplay(() => {
+  const message: ReplayMessage = { type: 'replay', replay: currentReplay() }
+  paintWorker.postMessage(message)
+  flowWorker?.postMessage(message)
+})
+import.meta.hot?.dispose(stopReplay)
+createRoot(root).render(
+  <PaintContext value={paint}>
+    <FlowContext value={flow}>
+      <RouterProvider router={createConsoleRouter(controller)} />
+    </FlowContext>
+  </PaintContext>,
+)

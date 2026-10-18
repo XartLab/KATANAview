@@ -1,11 +1,31 @@
-import { describe, expect, it } from 'vitest'
-import { createAgentApi } from '../agent/bridge'
+import { describe, expect, it, vi } from 'vite-plus/test'
+import { connectTestAgent } from '../agent/test-agent'
+import { loadDirectory } from '../connections/data-sources'
+import { createLedger } from '../ledger/ledger-store'
+import { createMemoryPort } from '../ledger/port'
 import { decodeWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from './model'
-import { createConsoleController } from './store'
+import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
+import { createConsoleController, PREFS_STORAGE_KEY } from './store'
+
+// 品种目录经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
+vi.mock('../connections/service-sources', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../connections/service-sources')>()
+  const { simWire } = await import('../connections/test-service')
+  const wire = simWire()
+  const sources = actual.createServiceSources({ link: wire.link })
+  sources.set([wire.info])
+  return { ...actual, serviceSources: sources }
+})
 
 const memory = (): StoragePort & { data: Map<string, string> } => {
   const data = new Map<string, string>()
-  return { data, getItem: (key) => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value) } }
+  return {
+    data,
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => {
+      data.set(key, value)
+    },
+  }
 }
 
 const setup = () => {
@@ -20,11 +40,41 @@ describe('控制台状态', () => {
     const { storage, controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
     expect(controller.panelAction(id, { type: 'set', key: 'timeframe', value: 'H1' })).toEqual({ ok: true })
-    expect(controller.panelAction(id, { type: 'set', key: 'timeframe', value: 'X' })).toEqual({ ok: false, message: '时间框架：值不合法' })
+    expect(controller.panelAction(id, { type: 'set', key: 'timeframe', value: 'X' })).toEqual({
+      ok: false,
+      message: '时间框架：值不合法',
+    })
     const raw = storage.data.get(WORKSPACE_STORAGE_KEY)!
     const decoded = decodeWorkspaceState(raw)!
     expect(decoded.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({ timeframe: 'H1' })
     expect(serializeWorkspaceState(decoded)).toBe(raw)
+  })
+
+  it('在交易日志里打开：没有就新开，已有就切过去；过滤清成只看这个账户', () => {
+    const { controller, workspaceId } = setup()
+    const widgets = () => controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
+    expect(controller.openInJournal('acc-1')).toEqual({ ok: true })
+    const journals = widgets().filter((widget) => widget.kind === 'journal')
+    expect(journals).toHaveLength(1)
+    expect(journals[0].config.settings).toMatchObject({ page: 'journal', account: 'acc-1' })
+    // 再开一次：不新增面板，过滤改成新账户；别的过滤被清掉
+    controller.panelAction(journals[0].id, { type: 'set', key: 'instrument', value: 'X' })
+    controller.addWidget(workspaceId, 'p1', 'chart')
+    expect(controller.openInJournal('acc-2')).toEqual({ ok: true })
+    const after = widgets().filter((widget) => widget.kind === 'journal')
+    expect(after).toHaveLength(1)
+    expect(after[0].config.settings).toMatchObject({ account: 'acc-2', page: 'journal' })
+    expect(after[0].config.settings.instrument).toBeUndefined()
+  })
+
+  it('打开或聚焦某种面板：没有就加，已有就切过去不重复加；不认得的种类拒绝', () => {
+    const { controller } = setup()
+    const widgets = () => controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
+    expect(controller.showPanel('riskManager')).toEqual({ ok: true })
+    expect(widgets().filter((widget) => widget.kind === 'riskManager')).toHaveLength(1)
+    expect(controller.showPanel('riskManager')).toEqual({ ok: true })
+    expect(widgets().filter((widget) => widget.kind === 'riskManager')).toHaveLength(1)
+    expect(controller.showPanel('nope')).toEqual({ ok: false, message: '没有这种面板' })
   })
 
   it('拒绝未知面板类型与损坏存档', () => {
@@ -34,24 +84,73 @@ describe('控制台状态', () => {
     expect(decodeWorkspaceState('not json')).toBeNull()
   })
 
+  it('回放会话跟着工作区存档：存、读回、清掉；形状不对的读不出', () => {
+    const { storage, controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const session = {
+      scope: 'all',
+      symbol: 'BTCUSDT@binance',
+      timeframe: 'M5',
+      start: 1000,
+      time: 5000,
+      step: null,
+      speed: 10,
+      peers: [],
+    }
+    expect(controller.panelAction(id, { type: 'replaySession', session: session as never })).toEqual({ ok: true })
+    expect(controller.store.state.workspace.workspaces[0].replay).toEqual(session)
+    const raw = storage.data.get(WORKSPACE_STORAGE_KEY)!
+    expect(decodeWorkspaceState(raw)!.workspaces[0].replay).toEqual(session)
+    const broken = JSON.parse(raw)
+    broken.workspaces[0].replay = { ...session, speed: -1 }
+    expect(decodeWorkspaceState(JSON.stringify(broken))!.workspaces[0].replay).toBeUndefined()
+    controller.panelAction(id, { type: 'replaySession', session: null })
+    expect(controller.store.state.workspace.workspaces[0].replay).toBeUndefined()
+    expect(decodeWorkspaceState(storage.data.get(WORKSPACE_STORAGE_KEY)!)!.workspaces[0].replay).toBeUndefined()
+  })
+
   it('联动组：同组面板共用品种，加入组时继承组内品种', () => {
     const { controller, workspaceId } = setup()
     const a = controller.addWidget(workspaceId, 'p1', 'chart')!
     const b = controller.addWidget(workspaceId, 'p2', 'chart')!
     controller.panelAction(a, { type: 'group', group: 'A' })
-    controller.panelAction(a, { type: 'symbol', symbol: 'BTCUSDT' })
+    controller.panelAction(a, { type: 'symbol', symbol: 'BTCUSDT@binance' })
     controller.panelAction(b, { type: 'group', group: 'A' })
     const panes = controller.store.state.workspace.workspaces[0].layout.panes
-    expect(panes[1].widgets[0].symbol).toBe('BTCUSDT')
-    controller.panelAction(b, { type: 'symbol', symbol: 'ETHUSDT' })
-    expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].symbol).toBe('ETHUSDT')
+    expect(panes[1].widgets[0].symbol).toBe('BTCUSDT@binance')
+    controller.panelAction(b, { type: 'symbol', symbol: 'ETHUSDT@binance' })
+    expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].symbol).toBe('ETHUSDT@binance')
+  })
+
+  it('换品种：认不得的代码不收（交易所不认识，或品种目录已从它的数据源拉到却没有）；没连接时照样收', async () => {
+    const { controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const symbol = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].symbol
+    expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1USDT.P' })).toEqual({
+      ok: false,
+      message: '不认识这个品种：SIM1USDT.P（要写成「代码@交易所」）',
+    })
+    // 没连接：不知道数据源里有没有，先收下（连上以后面板显示空态）。
+    expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1.P@sim' })).toEqual({ ok: true })
+    controller.setConnection('service:sim', true)
+    loadDirectory(['service:sim'])
+    await vi.waitFor(() =>
+      expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1.P@sim' })).toEqual({
+        ok: false,
+        message: '数据源里没有这个品种：SIM1.P@sim',
+      }),
+    )
+    expect(symbol()).toBe('SIM1.P@sim')
+    expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })).toEqual({ ok: true })
+    expect(symbol()).toBe('SIM1USDT.P@sim')
+    expect(controller.panelAction(id, { type: 'symbol', symbol: null })).toEqual({ ok: true })
   })
 
   it('模板改名时同类其他面板的引用跟着改；默认模板套用到新面板', () => {
     const { controller, workspaceId } = setup()
     const a = controller.addWidget(workspaceId, 'p1', 'chart')!
     const b = controller.addWidget(workspaceId, 'p2', 'chart')!
-    controller.panelAction(a, { type: 'set', key: 'session', value: 'rth' })
+    controller.panelAction(a, { type: 'set', key: 'cursor', value: 'dot' })
     controller.panelAction(a, { type: 'template', op: 'add', name: '期货' })
     controller.panelAction(b, { type: 'template', op: 'load', name: '期货' })
     controller.panelAction(a, { type: 'template', op: 'rename', name: '期货', newName: 'ES' })
@@ -59,24 +158,51 @@ describe('控制台状态', () => {
     expect(widgets.map((widget) => widget.config.template)).toEqual(['ES', 'ES'])
     controller.panelAction(a, { type: 'template', op: 'default', name: 'ES' })
     const c = controller.addWidget(workspaceId, 'p1', 'chart')!
-    const created = controller.store.state.workspace.workspaces[0].layout.panes[0].widgets.find((widget) => widget.id === c)!
-    expect(created.config).toMatchObject({ template: 'ES', settings: { session: 'rth' } })
+    const created = controller.store.state.workspace.workspaces[0].layout.panes[0].widgets.find(
+      (widget) => widget.id === c,
+    )!
+    expect(created.config).toMatchObject({ template: 'ES', settings: { cursor: 'dot' } })
   })
 
   it('Agent 与 UI 走同一通道：describe 读到的就是界面状态，改动留日志', () => {
     const { controller, workspaceId } = setup()
-    const api = createAgentApi(controller)
-    const added = api.addPanel('chart')
+    const api = connectTestAgent(controller)
+    const added = api.addPanel('chart') as { ok: true; widgetId: string }
     expect(added.ok).toBe(true)
     expect(api.exec(added.widgetId!, { type: 'tool', id: 'screenshot', hidden: true })).toEqual({ ok: true })
-    expect(api.exec(added.widgetId!, { type: 'tool', id: 'symbol', hidden: true })).toEqual({ ok: false, message: '品种 不能隐藏' })
+    expect(api.exec(added.widgetId!, { type: 'tool', id: 'symbol', hidden: true })).toEqual({
+      ok: false,
+      message: '品种 不能隐藏',
+    })
     const widget = api.describe().workspaces[0].panes[0].widgets[0]
-    expect(widget).toMatchObject({ kind: 'chart', status: 'no-symbol', settings: { timeframe: 'M5' }, toolbar: { hidden: ['screenshot'] } })
-    expect(api.history().map((entry) => entry.result.ok)).toEqual([true, false])
+    expect(widget).toMatchObject({
+      kind: 'chart',
+      status: 'no-symbol',
+      settings: { timeframe: 'M5' },
+      toolbar: { hidden: ['screenshot'] },
+    })
+    expect(api.history().map((entry) => entry.result.ok)).toEqual([true, true, false])
     expect(api.addPanel('unknownKind').ok).toBe(false)
     expect(api.catalog('cn').some((item) => item.kind === 'tradesLiquidations')).toBe(false)
     expect(api.schema('chart')?.fields.length).toBeGreaterThan(10)
     expect(workspaceId).toBe('tab-1')
+  })
+
+  it('导出再导入的工作区：面板换新 id，改导入的那份不碰原来的', () => {
+    const { controller, workspaceId } = setup()
+    const original = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const source = structuredClone(controller.activeWorkspace())
+    expect(controller.importWorkspaceTab('ws-imported', source)).toBe('ws-imported')
+    const copy = controller.store.state.workspace.workspaces.find((item) => item.id === 'ws-imported')!.layout.panes[0]
+      .widgets[0]
+    expect(copy.id).not.toBe(original)
+    expect(controller.panelAction(copy.id, { type: 'set', key: 'timeframe', value: 'H1' })).toEqual({ ok: true })
+    const widget = (id: string) =>
+      controller.store.state.workspace.workspaces
+        .flatMap((item) => item.layout.panes.flatMap((pane) => pane.widgets))
+        .filter((item) => item.id === id)
+    expect(widget(original).map((item) => item.config.settings)).toEqual([{}])
+    expect(widget(copy.id).map((item) => item.config.settings)).toEqual([{ timeframe: 'H1' }])
   })
 
   it('格子：克隆放到右侧新格子，拖入别的格子合并为标签', () => {
@@ -91,13 +217,38 @@ describe('控制台状态', () => {
     expect(layout.panes[0].widgets).toHaveLength(2)
   })
 
+  it('克隆图表（图上右键「克隆图表」）：右侧新格子里是同品种、同周期、同图层的新面板，改它不动原来的', () => {
+    const { controller, workspaceId } = setup()
+    const original = controller.addWidget(workspaceId, 'p1', 'chart')!
+    controller.panelAction(original, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
+    controller.panelAction(original, { type: 'set', key: 'timeframe', value: 'H1' })
+    controller.panelAction(original, { type: 'addLayer', ref: 'rsi' })
+    controller.cloneWidget(workspaceId, 'p1')
+    const widgets = () =>
+      controller.store.state.workspace.workspaces[0].layout.panes
+        .flatMap((pane) => pane.widgets)
+        .filter((widget) => widget.kind === 'chart')
+    expect(widgets()).toHaveLength(2)
+    const [source, copy] = widgets()
+    expect(source.id).toBe(original)
+    expect(copy.id).not.toBe(original)
+    expect(copy.symbol).toBe('SIM1USDT.P@sim')
+    expect(copy.config.settings).toEqual({ timeframe: 'H1' })
+    expect(copy.config.layers.map((layer) => layer.ref)).toEqual(['rsi'])
+    controller.panelAction(copy.id, { type: 'set', key: 'timeframe', value: 'D' })
+    expect(widgets().map((widget) => widget.config.settings.timeframe)).toEqual(['H1', 'D'])
+  })
+
   it('联动组开了「周期同步」时，同组图表跟着换周期；没开就不跟', () => {
     const { controller, workspaceId } = setup()
     const a = controller.addWidget(workspaceId, 'p1', 'chart')!
     const b = controller.addWidget(workspaceId, 'p2', 'chart')!
     controller.panelAction(a, { type: 'group', group: 'B' })
     controller.panelAction(b, { type: 'group', group: 'B' })
-    const tf = (id: string) => controller.store.state.workspace.workspaces[0].layout.panes.flatMap((pane) => pane.widgets).find((widget) => widget.id === id)!.config.settings.timeframe
+    const tf = (id: string) =>
+      controller.store.state.workspace.workspaces[0].layout.panes
+        .flatMap((pane) => pane.widgets)
+        .find((widget) => widget.id === id)!.config.settings.timeframe
     controller.panelAction(a, { type: 'set', key: 'timeframe', value: 'H1' })
     expect(tf(b)).toBeUndefined()
     controller.setSync(workspaceId, 'interval', true)
@@ -105,13 +256,103 @@ describe('控制台状态', () => {
     expect(tf(b)).toBe('H4')
   })
 
+  describe('联动组内的十字线与时间同步（短暂通道）', () => {
+    const crosshair = { type: 'crosshair', at: { time: 1, symbol: 'A@x', price: 5 } } as const
+    const range = { type: 'range', from: 1, to: 2 } as const
+    /** 工作区里：a、b、c 同组 A 的图表，d 在组 B，e 不联动，f 同组 A 但不是图表。 */
+    const linked = () => {
+      const { controller, workspaceId, storage } = setup()
+      const ids = Object.fromEntries(
+        (
+          [
+            ['a', 'p1', 'chart', 'A'],
+            ['b', 'p1', 'chart', 'A'],
+            ['c', 'p2', 'chart', 'A'],
+            ['d', 'p2', 'chart', 'B'],
+            ['e', 'p2', 'chart', null],
+            ['f', 'p2', 'dom', 'A'],
+          ] as const
+        ).map(([name, pane, kind, group]) => {
+          const id = controller.addWidget(workspaceId, pane, kind)!
+          controller.panelAction(id, { type: 'group', group })
+          return [name, id]
+        }),
+      )
+      const got: Record<string, unknown[]> = Object.fromEntries(Object.keys(ids).map((name) => [name, []]))
+      for (const [name, id] of Object.entries(ids)) controller.link.subscribe(id, (message) => got[name].push(message))
+      return { controller, workspaceId, storage, ids, got }
+    }
+
+    it('开了开关，同一工作区、同组、同类的面板收到；别的组、不联动、别种面板、发的人自己收不到', () => {
+      const { controller, workspaceId, ids, got } = linked()
+      controller.setSync(workspaceId, 'crosshair', true)
+      controller.link.publish(ids.a, crosshair)
+      expect(got).toEqual({ a: [], b: [crosshair], c: [crosshair], d: [], e: [], f: [] })
+    })
+
+    it('开关关着不发也不收；十字线和时间各有各的开关', () => {
+      const { controller, workspaceId, ids, got } = linked()
+      controller.link.publish(ids.a, crosshair)
+      controller.link.publish(ids.a, range)
+      expect(Object.values(got).flat()).toEqual([])
+      controller.setSync(workspaceId, 'time', true)
+      controller.link.publish(ids.a, crosshair)
+      expect(Object.values(got).flat()).toEqual([])
+      controller.link.publish(ids.a, range)
+      expect(got.b).toEqual([range])
+      expect(got.c).toEqual([range])
+      controller.setSync(workspaceId, 'time', false)
+      controller.link.publish(ids.b, range)
+      expect(got.a).toEqual([])
+      expect(got.c).toEqual([range])
+    })
+
+    it('价格范围不归工作区开关管：开关全关着，同组同类的面板照收，别的组、不联动、发的人自己仍收不到', () => {
+      const { controller, ids, got } = linked()
+      const priceRange = { type: 'priceRange', symbol: 'A@x', low: 1, high: 2 } as const
+      controller.link.publish(ids.a, priceRange)
+      expect(got).toEqual({ a: [], b: [priceRange], c: [priceRange], d: [], e: [], f: [] })
+      controller.link.publish(ids.e, priceRange)
+      expect(got.a).toEqual([])
+    })
+
+    it('没进联动组的面板发不出去；刚改过联动组就按新的来', () => {
+      const { controller, workspaceId, ids, got } = linked()
+      controller.setSync(workspaceId, 'crosshair', true)
+      controller.link.publish(ids.e, crosshair)
+      expect(Object.values(got).flat()).toEqual([])
+      controller.panelAction(ids.e, { type: 'group', group: 'A' })
+      controller.link.publish(ids.e, crosshair)
+      expect(got.a).toEqual([crosshair])
+      controller.panelAction(ids.b, { type: 'group', group: null })
+      controller.link.publish(ids.a, crosshair)
+      expect(got.b).toEqual([crosshair])
+      expect(got.a).toEqual([crosshair])
+    })
+
+    it('不进存档：发再多也不改工作区状态、不写存储', () => {
+      const { controller, workspaceId, storage, ids } = linked()
+      controller.setSync(workspaceId, 'crosshair', true)
+      controller.setSync(workspaceId, 'time', true)
+      const before = { workspace: controller.store.state.workspace, saved: storage.data.get(WORKSPACE_STORAGE_KEY) }
+      for (let k = 0; k < 20; k++) {
+        controller.link.publish(ids.a, { type: 'crosshair', at: { time: k, symbol: null, price: null } })
+        controller.link.publish(ids.a, { type: 'range', from: k, to: k + 10 })
+      }
+      expect(controller.store.state.workspace).toBe(before.workspace)
+      expect(storage.data.get(WORKSPACE_STORAGE_KEY)).toBe(before.saved)
+    })
+  })
+
   it('指标实例：添加、隐藏、移除、清空；添加进「最近使用」，收藏跨工作区', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
     const layers = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.layers
-    controller.panelAction(id, { type: 'addLayer', ref: 'cvd' })
+    const added = controller.panelAction(id, { type: 'addLayer', ref: 'cvd' })
     controller.panelAction(id, { type: 'addLayer', ref: 'vwap-twap' })
     expect(layers().map((layer) => layer.ref)).toEqual(['cvd', 'vwap-twap'])
+    // 加图层的结果带新图层的 id，加完可以接着打开它的设置。
+    expect(added).toEqual({ ok: true, id: layers()[0].id })
     controller.panelAction(id, { type: 'layer', id: layers()[0].id, hidden: true })
     expect(layers()[0].hidden).toBe(true)
     controller.panelAction(id, { type: 'layer', id: layers()[0].id, remove: true })
@@ -121,19 +362,248 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.indicatorRecents).toEqual(['vwap-twap', 'cvd'])
     controller.toggleIndicatorFavorite('cvd')
     expect(controller.store.state.prefs.indicatorFavorites).toEqual(['cvd'])
+    // 磁带的提醒也是图层，但不是指标：不进「最近使用的指标」。
+    const tape = controller.addWidget(workspaceId, 'p1', 'smartTape')!
+    expect(controller.panelAction(tape, { type: 'addLayer', ref: 'alert' }).ok).toBe(true)
+    expect(controller.store.state.prefs.indicatorRecents).toEqual(['vwap-twap', 'cvd'])
   })
 
-  // 测试里跑的是开发构建，只有模拟行情一个数据源；删掉的币安连接不再认。
+  it('副图的折叠与先后走 panelAction：layer 的 collapsed、moveLayer；最大化存在设置 maximizedPane 里', () => {
+    const { controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const config = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config
+    controller.panelAction(id, { type: 'addLayer', ref: 'rsi' })
+    controller.panelAction(id, { type: 'addLayer', ref: 'macd' })
+    const [rsi, macd] = config().layers.map((layer) => layer.id)
+    expect(controller.panelAction(id, { type: 'layer', id: rsi, collapsed: true }).ok).toBe(true)
+    expect(config().layers[0].collapsed).toBe(true)
+    expect(controller.panelAction(id, { type: 'moveLayer', id: macd, to: 0 }).ok).toBe(true)
+    expect(config().layers.map((layer) => layer.ref)).toEqual(['macd', 'rsi'])
+    expect(controller.panelAction(id, { type: 'moveLayer', id: 'gone', to: 0 })).toMatchObject({ ok: false })
+    expect(controller.panelAction(id, { type: 'set', key: 'maximizedPane', value: macd }).ok).toBe(true)
+    expect(config().settings.maximizedPane).toBe(macd)
+    controller.panelAction(id, { type: 'layer', id: rsi, collapsed: false })
+    expect('collapsed' in config().layers[1]).toBe(false)
+  })
+
+  it('加图层可以带参数（只存与默认值不同的项）；参数不合法的不加', () => {
+    const { controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const layers = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.layers
+    expect(controller.panelAction(id, { type: 'addLayer', ref: 'rsi', params: { length: 21 } }).ok).toBe(true)
+    expect(layers()[0].params).toEqual({ length: 21 })
+    expect(
+      controller.panelAction(id, { type: 'addLayer', ref: 'rsi', params: { length: [1] } as never }),
+    ).toMatchObject({ ok: false, message: '参数不合法' })
+    expect(layers()).toHaveLength(1)
+  })
+
+  it('周期面板的偏好：折叠的节、自定义的周期存进偏好，刷新后还在；重复的不加，删掉就没了', () => {
+    const { storage, controller } = setup()
+    expect(controller.store.state.prefs.timeframeFolds).toEqual([])
+    expect(controller.store.state.prefs.customIntervals).toEqual([])
+    controller.toggleTimeframeFold('minutes')
+    controller.toggleTimeframeFold('range')
+    controller.toggleTimeframeFold('minutes')
+    expect(controller.store.state.prefs.timeframeFolds).toEqual(['range'])
+    controller.addCustomInterval('tick:37')
+    controller.addCustomInterval('reversal:20/8')
+    controller.addCustomInterval('tick:37')
+    expect(controller.store.state.prefs.customIntervals).toEqual(['tick:37', 'reversal:20/8'])
+    const reloaded = createConsoleController(storage).store.state.prefs
+    expect(reloaded.timeframeFolds).toEqual(['range'])
+    expect(reloaded.customIntervals).toEqual(['tick:37', 'reversal:20/8'])
+    controller.removeCustomInterval('tick:37')
+    controller.removeCustomInterval('nowhere')
+    expect(controller.store.state.prefs.customIntervals).toEqual(['reversal:20/8'])
+    expect(createConsoleController(storage).store.state.prefs.customIntervals).toEqual(['reversal:20/8'])
+  })
+
+  it('自定义的周期有个数上限，满了不再加', () => {
+    const { controller } = setup()
+    for (let size = 1; size <= MAX_CUSTOM_INTERVALS + 5; size++) controller.addCustomInterval(`tick:${size}`)
+    expect(controller.store.state.prefs.customIntervals).toHaveLength(MAX_CUSTOM_INTERVALS)
+    expect(controller.store.state.prefs.customIntervals.at(-1)).toBe(`tick:${MAX_CUSTOM_INTERVALS}`)
+  })
+
+  // 数据源都经本机服务（service: 开头）；服务没连上时存下来的也认。删掉的币安连接、进程内的 sim 都不再认。
   it('数据源连接：存进偏好，刷新后还在；不认识的来源不收', () => {
     const { storage, controller } = setup()
     expect(controller.store.state.prefs.connections).toEqual([])
+    controller.setConnection('service:sim', true)
     controller.setConnection('sim', true)
     controller.setConnection('binance-public', true)
     controller.setConnection('nowhere', true)
-    expect(controller.store.state.prefs.connections).toEqual(['sim'])
-    expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['sim'])
-    controller.setConnection('sim', false)
+    expect(controller.store.state.prefs.connections).toEqual(['service:sim'])
+    expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['service:sim'])
+    controller.setConnection('service:sim', false)
     expect(controller.store.state.prefs.connections).toEqual([])
+  })
+
+  it('Agent 连接：存进偏好，刷新后还在；地址只留 origin，写错了不改', () => {
+    const { storage, controller } = setup()
+    expect(controller.store.state.prefs.agent).toEqual({ connected: null, url: 'http://127.0.0.1:47331' })
+    controller.setAgent({ connected: 'openalice', url: 'http://localhost:47331/app' })
+    expect(controller.store.state.prefs.agent).toEqual({ connected: 'openalice', url: 'http://localhost:47331' })
+    expect(createConsoleController(storage).store.state.prefs.agent).toEqual({
+      connected: 'openalice',
+      url: 'http://localhost:47331',
+    })
+    controller.setAgent({ connected: 'openalice', url: '不是地址' })
+    expect(controller.store.state.prefs.agent.url).toBe('http://localhost:47331')
+    controller.setAgent({ connected: null, url: 'http://localhost:47331' })
+    expect(controller.store.state.prefs.agent.connected).toBeNull()
+  })
+
+  it('自选列表跟账户走：存进偏好、刷新后还在、所有工作区共用；Agent 走同一个入口并留日志', () => {
+    const { storage, controller } = setup()
+    expect(controller.store.state.prefs.watchlists).toEqual([{ id: 'w-default', name: '自选', items: [], sort: null }])
+    const created = controller.watchlistAction({ type: 'create', name: '主力' })
+    expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^w-/) })
+    expect(
+      controller.watchlistAction({ type: 'add', list: created.ok ? created.id! : '', symbols: ['SIM1USDT.P@sim'] }),
+    ).toEqual({ ok: true })
+    const reloaded = createConsoleController(storage)
+    expect(reloaded.store.state.prefs.watchlists.map((list) => [list.name, list.items.length])).toEqual([
+      ['自选', 0],
+      ['主力', 1],
+    ])
+    const api = connectTestAgent(reloaded)
+    expect(api.watchlist({ type: 'delete', list: 'nope' })).toEqual({ ok: false, message: '列表不存在' })
+    expect(api.watchlist({ type: 'rename', list: 'w-default', name: '观察' })).toEqual({ ok: true })
+    expect(api.watchlists()[0].name).toBe('观察')
+    expect(api.history().map((entry) => [entry.action.type, entry.result.ok])).toEqual([
+      ['delete', false],
+      ['rename', true],
+    ])
+    // 失败的修改不写存储。
+    const before = storage.data.get(PREFS_STORAGE_KEY)
+    reloaded.watchlistAction({ type: 'delete', list: 'nope' })
+    expect(storage.data.get(PREFS_STORAGE_KEY)).toBe(before)
+  })
+
+  it('品种收藏跟账户走：存进偏好、刷新后还在；Agent 走同一个入口并记日志；别处改了这边收到存储事件就换成存储里的', () => {
+    const { storage, controller } = setup()
+    expect(controller.store.state.prefs.symbolFavorites).toEqual([])
+    expect(controller.symbolFavoriteAction({ type: 'toggle', base: 'BTC' }).ok).toBe(true)
+    expect(createConsoleController(storage).store.state.prefs.symbolFavorites).toEqual(['BTC'])
+    const api = connectTestAgent(controller)
+    expect(api.symbolFavorite({ type: 'set', base: 'ETH', on: true })).toMatchObject({ ok: true })
+    expect(api.symbolFavorites()).toEqual(['BTC', 'ETH'])
+    expect(api.symbolFavorite({ type: 'toggle', base: '' }).ok).toBe(false)
+    expect(api.history().map((entry) => [entry.action.type, entry.result.ok])).toEqual([
+      ['set', true],
+      ['toggle', false],
+    ])
+    // 失败的、没变化的修改不写存储。
+    const before = storage.data.get(PREFS_STORAGE_KEY)
+    controller.symbolFavoriteAction({ type: 'set', base: 'BTC', on: true })
+    controller.symbolFavoriteAction({ type: 'toggle', base: '' })
+    expect(storage.data.get(PREFS_STORAGE_KEY)).toBe(before)
+    // 别的标签页刚收藏：这里再收藏不会把它盖掉。
+    createConsoleController(storage).symbolFavoriteAction({ type: 'toggle', base: 'SOL' })
+    controller.symbolFavoriteAction({ type: 'toggle', base: 'DOGE' })
+    expect(createConsoleController(storage).store.state.prefs.symbolFavorites).toEqual(['BTC', 'ETH', 'SOL', 'DOGE'])
+  })
+
+  it('目标组合跟账户走（决策记录 0022）：账户的币种来自台账；存进偏好、刷新后还在；失败的修改不写存储；旧偏好没有这一项读成空', async () => {
+    const storage = memory()
+    const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
+    await ledger.ready
+    const controller = createConsoleController(storage, ledger)
+    expect(controller.store.state.prefs.targets).toEqual([])
+    const usdt = controller.ledgerAction({ type: 'account.create', name: '主', currency: 'USDT' }) as { id: string }
+    const cny = controller.ledgerAction({ type: 'account.create', name: '人民币', currency: 'CNY' }) as { id: string }
+    expect(controller.targetAction({ type: 'create', name: '混币种', accountIds: [usdt.id, cny.id] }).ok).toBe(false)
+    expect(controller.targetAction({ type: 'create', name: 'x', accountIds: ['不存在'] }).ok).toBe(false)
+    const created = controller.targetAction({ type: 'create', name: '核心', accountIds: [usdt.id] })
+    expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^t-/) })
+    const id = (created as { id: string }).id
+    expect(controller.targetAction({ type: 'setItem', id, instrument: 'X@s', value: '40' }).ok).toBe(true)
+    const reloaded = createConsoleController(storage)
+    expect(reloaded.store.state.prefs.targets).toMatchObject([
+      { name: '核心', currency: 'USDT', items: [{ value: '40' }] },
+    ])
+    const before = storage.data.get(PREFS_STORAGE_KEY)
+    expect(controller.targetAction({ type: 'setItem', id, instrument: 'Y@s', value: '70' }).ok).toBe(false)
+    expect(storage.data.get(PREFS_STORAGE_KEY)).toBe(before)
+    // 别的标签页刚建了一个（直接写存储模拟）：这里再改不会把它盖掉
+    const prefs = JSON.parse(storage.data.get(PREFS_STORAGE_KEY)!) as { targets: Record<string, unknown>[] }
+    prefs.targets.push({ ...prefs.targets[0], id: 't-other', name: '另一个' })
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs))
+    controller.targetAction({ type: 'rename', id, name: '核心二' })
+    expect(createConsoleController(storage).store.state.prefs.targets.map((target) => target.name)).toEqual([
+      '核心二',
+      '另一个',
+    ])
+    // 旧偏好里没有 targets
+    const old = memory()
+    old.setItem(PREFS_STORAGE_KEY, JSON.stringify({ indicatorFavorites: ['x'] }))
+    expect(createConsoleController(old).store.state.prefs.targets).toEqual([])
+  })
+
+  it('价格告警跟账户走：存进偏好、刷新后还在；判定记进来的触发留记录；Agent 走同一个入口', () => {
+    const { storage, controller } = setup()
+    const api = connectTestAgent(controller)
+    const created = api.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100 })
+    expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^a-/) })
+    const id = created.ok ? created.id! : ''
+    controller.recordAlerts([{ id, at: 1, last: 101 }], [])
+    const reloaded = createConsoleController(storage).store.state.prefs.alerts
+    expect(reloaded.alerts[0]).toMatchObject({ id, status: 'triggered', triggeredAt: 1 })
+    expect(reloaded.log).toEqual([expect.objectContaining({ alert: id, last: 101 })])
+    expect(api.alert({ type: 'resume', id: 'nope' })).toEqual({ ok: false, message: '告警不存在' })
+    expect(api.history().map((entry) => entry.action.type)).toEqual(['create', 'resume'])
+  })
+
+  it('两个标签页都改告警（一个在判定）：都从存储里现读再改，谁也不盖掉谁', () => {
+    const { storage, controller: a } = setup()
+    const first = a.alertAction({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100 })
+    const b = createConsoleController(storage)
+    // B 新建一条；A 还没收到存储事件就记进来一次触发。
+    b.alertAction({ type: 'create', symbol: 'SIM2USDT.P@sim', condition: 'below', price: 50 })
+    a.recordAlerts([{ id: first.ok ? first.id! : '', at: 1, last: 101 }], [])
+    const saved = createConsoleController(storage).store.state.prefs.alerts
+    expect(saved.alerts.map((item) => [item.symbol, item.status])).toEqual([
+      ['SIM1USDT.P@sim', 'triggered'],
+      ['SIM2USDT.P@sim', 'active'],
+    ])
+    expect(saved.log).toHaveLength(1)
+  })
+
+  it('别的标签页改了个人偏好：收到后换成存储里的那份', () => {
+    const { storage, controller } = setup()
+    const other = createConsoleController(storage)
+    other.watchlistAction({ type: 'create', name: '别处建的' })
+    expect(controller.store.state.prefs.watchlists).toHaveLength(1)
+    controller.receivePrefs()
+    expect(controller.store.state.prefs.watchlists.map((list) => list.name)).toEqual(['自选', '别处建的'])
+  })
+
+  it('提示音的总音量与静音存进个人偏好：刷新后还在，坏值用默认，从存储现读再改', () => {
+    const { storage, controller } = setup()
+    expect(controller.store.state.prefs.sound).toEqual({ muted: false, volume: 70 })
+    controller.setSound({ volume: 140.6 })
+    expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 100 })
+    // 别的标签页刚静音：这里改音量不会把静音盖掉。
+    createConsoleController(storage).setSound({ muted: true })
+    controller.setSound({ volume: 30 })
+    expect(controller.store.state.prefs.sound).toEqual({ muted: true, volume: 30 })
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ sound: { muted: 'yes', volume: 'loud' } }))
+    expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 70 })
+  })
+
+  it('一键交易开关：默认关、存进个人偏好（跨标签页现读）、存档里不是 true 的一律当关', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.prefs.oneTap).toBe(false)
+    controller.setOneTap(true)
+    expect(controller.store.state.prefs.oneTap).toBe(true)
+    expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(true)
+    controller.setOneTap(false)
+    expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(false)
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ oneTap: 'yes' }))
+    expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(false)
   })
 
   it('设置窗「恢复本节默认」只清这一节的覆盖项', () => {
@@ -142,6 +612,43 @@ describe('控制台状态', () => {
     controller.panelAction(id, { type: 'set', key: 'grid', value: 'none' })
     controller.panelAction(id, { type: 'set', key: 'timezone', value: 'utc' })
     controller.panelAction(id, { type: 'resetTab', tab: 'style' })
-    expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({ timezone: 'utc' })
+    expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({
+      timezone: 'utc',
+    })
+  })
+
+  // 交易会话、显示市场时段、盘前盘后阴影、时段色带、市场事件、时区的「交易所」已经拿掉（#200）；存档不写迁移，读的时候忽略。
+  it('旧存档里图表带着已拿掉的设置项、「交易所」时区和「交易会话」工具：工作区照常读出来，设置按默认、别的照旧', () => {
+    const { storage, controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const saved = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
+    const widget = saved.workspaces[0].layout.panes[0].widgets[0]
+    widget.config.settings = {
+      session: 'rth',
+      marketSessions: ['ny'],
+      extendedShading: false,
+      sessionBands: true,
+      showEvents: false,
+      eventGlyphs: false,
+      timezone: 'exchange',
+      grid: 'both',
+    }
+    widget.config.toolbar = { hidden: ['session'], order: ['session', 'settings'] }
+    storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(saved))
+
+    const reloaded = createConsoleController(storage)
+    expect(reloaded.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].id).toBe(id)
+    const read = connectTestAgent(reloaded).describe().workspaces[0].panes[0].widgets[0]
+    expect(read.settings).toMatchObject({ timezone: 'local', grid: 'both' })
+    for (const key of ['session', 'marketSessions', 'extendedShading', 'sessionBands', 'showEvents', 'eventGlyphs'])
+      expect(Object.keys(read.settings)).not.toContain(key)
+    expect([...read.toolbar.visible, ...read.toolbar.hidden]).not.toContain('session')
+    expect(read.toolbar.visible[0]).toBe('settings')
+    // 改一次设置：旧键从存档里掉，工具条里认得的留下。
+    expect(reloaded.panelAction(id, { type: 'set', key: 'cursor', value: 'dot' })).toEqual({ ok: true })
+    expect(reloaded.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({
+      grid: 'both',
+      cursor: 'dot',
+    })
   })
 })

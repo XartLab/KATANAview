@@ -1,0 +1,28 @@
+import { useSelector } from '@tanstack/react-store'
+import { Lock, LockOpen } from 'lucide-react'
+import type { ConsoleController } from '../workspace/store'
+
+// 顶栏上的全局交易锁（决策记录 0006、0016，照 ATAS 的「锁定交易」与 7.0.9 的状态指示）：一直挂着，锁上时是红色小牌子写「交易已锁定」，
+// 免得忘了开、或以为能下单。锁上以后一切下单、改单、撤单、平仓、反手都拒；已经挂在场所里的单照常撮合。锁存在本机存储里，
+// 刷新页面、开着的几个标签页都一样。
+
+export function TradeLockToggle({ controller }: { controller: ConsoleController }) {
+  const locked = useSelector(controller.execution.store, (state) => state.locked)
+  return (
+    <button
+      type="button"
+      className={`kc-trade-lock${locked ? ' is-locked' : ''}`}
+      aria-pressed={locked}
+      aria-label="交易锁"
+      title={
+        locked
+          ? '交易已锁定：不能下单、改单、撤单、平仓。点一下解锁'
+          : '交易未锁定。点一下锁上：锁上后不能下单、改单、撤单、平仓'
+      }
+      onClick={() => controller.execution.setLocked(!locked)}
+    >
+      {locked ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
+      {locked && <span>交易已锁定</span>}
+    </button>
+  )
+}

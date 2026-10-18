@@ -1,8 +1,14 @@
 import type { Bar } from '../model/types'
+import type { StudyMarks } from '../studies/types'
 import { wickWidth } from './candle-geometry'
 import { drawCandles } from './candles'
-import { px, withAlpha, type Ctx } from './canvas'
+import { lineSeriesColor, px, withAlpha, type Ctx } from './canvas'
+import { drawFootprint } from './footprint'
+import { drawOrderFlow } from './order-flow'
 import { barLeft, barWidth, type Frame } from './frame'
+import { drawKagi, drawLineBreak, drawPointFigure } from './price-charts'
+import { barPaint, cellsByBar } from './study-marks'
+import { drawTpo } from './tpo'
 
 // 主图序列：按图型分派（蜡烛在 candles.ts），以及成交量。
 
@@ -19,33 +25,82 @@ export function drawVolume(ctx: Ctx, frame: Frame, extent: { from: number; to: n
   }
 }
 
-export function drawSeries(ctx: Ctx, frame: Frame, extent: { from: number; to: number; volume: number }) {
+/** paint：指标给 K 线涂的颜色（照 ATAS 的 PaintBars），蜡烛类、美国线用。 */
+/** marks：指标的主图标注里给 K 线涂色（barColors）与足迹格子涂色（cells）的部分在这里画。 */
+export function drawSeries(
+  ctx: Ctx,
+  frame: Frame,
+  extent: { from: number; to: number; volume: number },
+  marks: readonly StudyMarks[] = [],
+) {
+  const paint = barPaint(marks)
   switch (frame.options.seriesType) {
-    case 'candles': case 'heikinAshi': return drawCandles(ctx, frame, extent, false)
-    case 'hollow': return drawCandles(ctx, frame, extent, true)
-    case 'volumeBars': return drawCandles(ctx, frame, extent, false, true)
-    case 'bars': return drawOhlcBars(ctx, frame, extent)
-    case 'columns': return drawColumns(ctx, frame, extent)
-    case 'highLow': return drawHighLow(ctx, frame, extent)
-    case 'line': case 'lineMarkers': case 'step': return drawLine(ctx, frame, extent)
-    case 'area': return drawArea(ctx, frame, extent)
-    case 'hlcArea': return drawHlcArea(ctx, frame, extent)
-    case 'baseline': return drawBaseline(ctx, frame, extent)
+    case 'candles':
+    case 'heikinAshi':
+      return drawCandles(ctx, frame, extent, false, false, paint)
+    case 'hollow':
+      return drawCandles(ctx, frame, extent, true, false, paint)
+    case 'volumeBars':
+      return drawCandles(ctx, frame, extent, false, true, paint)
+    case 'bars':
+      return drawOhlcBars(ctx, frame, extent, paint)
+    case 'columns':
+      return drawColumns(ctx, frame, extent)
+    case 'highLow':
+      return drawHighLow(ctx, frame, extent)
+    case 'line':
+    case 'lineMarkers':
+    case 'step':
+      return drawLine(ctx, frame, extent)
+    case 'area':
+      return drawArea(ctx, frame, extent)
+    case 'hlcArea':
+      return drawHlcArea(ctx, frame, extent)
+    case 'baseline':
+      return drawBaseline(ctx, frame, extent)
+    case 'footprint':
+      return drawFootprint(ctx, frame, extent, frame.footprints, cellsByBar(marks))
+    case 'tpo':
+      return drawTpo(ctx, frame, extent)
+    case 'orderFlow':
+      return drawOrderFlow(ctx, frame, extent)
+    case 'lineBreak':
+      return drawLineBreak(ctx, frame, extent)
+    case 'kagi':
+      return drawKagi(ctx, frame, extent)
+    case 'pointFigure':
+      return drawPointFigure(ctx, frame, extent)
+    case 'hidden':
+      // 照 ATAS 的 Hidden（help.atas.net「Chart display modes」，2026-10-10 读）：不画主图的价格，指标与对象照画；
+      // 主序列的数据还在，价格轴仍按 K 线的高低缩放（图型不在 CLOSE_ONLY 里）。
+      return
   }
 }
 
-function drawOhlcBars(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
+/** 美国线。frame.bars 里空着的那根不画；paint 给了某根的颜色时用它（指标的美国线）。 */
+export function drawOhlcBars(
+  ctx: Ctx,
+  frame: Frame,
+  extent: { from: number; to: number },
+  paint?: (index: number) => string | null | undefined,
+) {
   const { dpr } = frame.layout
   const line = wickWidth(dpr)
   const tick = Math.max(1, Math.floor(frame.time.barSpacing * dpr * 0.35))
   for (let index = extent.from; index <= extent.to; index++) {
     const bar = frame.bars[index]
+    if (!bar) continue
     const xc = px(frame.time.xOf(index), dpr)
     const yHigh = px(frame.price.yOf(bar.high), dpr)
     const yLow = px(frame.price.yOf(bar.low), dpr)
-    ctx.fillStyle = bar.close >= bar.open ? frame.options.colors.up : frame.options.colors.down
+    ctx.fillStyle = paint?.(index) ?? (bar.close >= bar.open ? frame.options.colors.up : frame.options.colors.down)
     ctx.fillRect(xc - Math.floor(line / 2), Math.min(yHigh, yLow), line, Math.max(1, Math.abs(yLow - yHigh)))
-    ctx.fillRect(xc - Math.floor(line / 2) - tick, px(frame.price.yOf(bar.open), dpr) - Math.floor(line / 2), tick, line)
+    ctx.fillRect(
+      xc - Math.floor(line / 2) - tick,
+      px(frame.price.yOf(bar.open), dpr) - Math.floor(line / 2),
+      tick,
+      line,
+    )
     ctx.fillRect(xc + Math.ceil(line / 2), px(frame.price.yOf(bar.close), dpr) - Math.floor(line / 2), tick, line)
   }
 }
@@ -57,7 +112,10 @@ function drawColumns(ctx: Ctx, frame: Frame, extent: { from: number; to: number 
   for (let index = extent.from; index <= extent.to; index++) {
     const bar = frame.bars[index]
     const y = px(frame.price.yOf(bar.close), dpr)
-    ctx.fillStyle = bar.close >= (frame.bars[index - 1]?.close ?? bar.open) ? withAlpha(frame.options.colors.up, 0.6) : withAlpha(frame.options.colors.down, 0.6)
+    ctx.fillStyle =
+      bar.close >= (frame.bars[index - 1]?.close ?? bar.open)
+        ? withAlpha(frame.options.colors.up, 0.6)
+        : withAlpha(frame.options.colors.down, 0.6)
     ctx.fillRect(barLeft(frame, index, width), y, width, Math.max(1, bottom - y))
   }
 }
@@ -74,14 +132,23 @@ function drawHighLow(ctx: Ctx, frame: Frame, extent: { from: number; to: number 
   }
 }
 
-function closePath(ctx: Ctx, frame: Frame, extent: { from: number; to: number }, value: (bar: Bar) => number, step = false) {
+function closePath(
+  ctx: Ctx,
+  frame: Frame,
+  extent: { from: number; to: number },
+  value: (bar: Bar) => number,
+  step = false,
+) {
   const { dpr } = frame.layout
   let previousY = 0
   for (let index = extent.from; index <= extent.to; index++) {
     const x = frame.time.xOf(index) * dpr
     const y = frame.price.yOf(value(frame.bars[index])) * dpr
     if (index === extent.from) ctx.moveTo(x, y)
-    else if (step) { ctx.lineTo(x, previousY); ctx.lineTo(x, y) } else ctx.lineTo(x, y)
+    else if (step) {
+      ctx.lineTo(x, previousY)
+      ctx.lineTo(x, y)
+    } else ctx.lineTo(x, y)
     previousY = y
   }
 }
@@ -94,15 +161,17 @@ function padded(frame: Frame, extent: { from: number; to: number }) {
 function drawLine(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
   const { dpr } = frame.layout
   const range = padded(frame, extent)
-  ctx.strokeStyle = frame.options.colors.line
-  ctx.lineWidth = 2 * dpr
+  const { colors, lineWidth } = frame.options
+  ctx.strokeStyle = lineSeriesColor(colors)
+  ctx.lineWidth = lineWidth * dpr
   ctx.lineJoin = 'round'
   ctx.beginPath()
   closePath(ctx, frame, range, (bar) => bar.close, frame.options.seriesType === 'step')
   ctx.stroke()
   if (frame.options.seriesType !== 'lineMarkers') return
-  const radius = Math.max(2, Math.min(4, frame.time.barSpacing * 0.25)) * dpr
-  ctx.fillStyle = frame.options.colors.line
+  // 标记不小于线宽，不然线粗了标记被线盖住。
+  const radius = Math.max(2, lineWidth, Math.min(4, frame.time.barSpacing * 0.25)) * dpr
+  ctx.fillStyle = lineSeriesColor(colors)
   for (let index = range.from; index <= range.to; index++) {
     ctx.beginPath()
     ctx.arc(frame.time.xOf(index) * dpr, frame.price.yOf(frame.bars[index].close) * dpr, radius, 0, Math.PI * 2)
@@ -113,7 +182,7 @@ function drawLine(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) 
 function drawArea(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
   const { dpr, paneHeight } = frame.layout
   const range = padded(frame, extent)
-  const color = frame.options.colors.line
+  const color = lineSeriesColor(frame.options.colors)
   const gradient = ctx.createLinearGradient(0, 0, 0, paneHeight * dpr)
   gradient.addColorStop(0, withAlpha(color, 0.28))
   gradient.addColorStop(1, withAlpha(color, 0))
@@ -135,14 +204,27 @@ function drawHlcArea(ctx: Ctx, frame: Frame, extent: { from: number; to: number 
     ctx.fillStyle = fill
     ctx.beginPath()
     closePath(ctx, frame, range, upper)
-    for (let index = range.to; index >= range.from; index--) ctx.lineTo(frame.time.xOf(index) * dpr, frame.price.yOf(lower(frame.bars[index])) * dpr)
+    for (let index = range.to; index >= range.from; index--)
+      ctx.lineTo(frame.time.xOf(index) * dpr, frame.price.yOf(lower(frame.bars[index])) * dpr)
     ctx.closePath()
     ctx.fill()
   }
-  band((bar) => bar.high, (bar) => bar.close, withAlpha(colors.up, 0.18))
-  band((bar) => bar.close, (bar) => bar.low, withAlpha(colors.down, 0.18))
+  band(
+    (bar) => bar.high,
+    (bar) => bar.close,
+    withAlpha(colors.up, 0.18),
+  )
+  band(
+    (bar) => bar.close,
+    (bar) => bar.low,
+    withAlpha(colors.down, 0.18),
+  )
   ctx.lineWidth = Math.max(1, dpr)
-  for (const [value, color] of [[(bar: Bar) => bar.high, colors.up], [(bar: Bar) => bar.low, colors.down], [(bar: Bar) => bar.close, colors.text]] as const) {
+  for (const [value, color] of [
+    [(bar: Bar) => bar.high, colors.up],
+    [(bar: Bar) => bar.low, colors.down],
+    [(bar: Bar) => bar.close, colors.text],
+  ] as const) {
     ctx.strokeStyle = color
     ctx.beginPath()
     closePath(ctx, frame, range, value)
@@ -155,7 +237,10 @@ function drawBaseline(ctx: Ctx, frame: Frame, extent: { from: number; to: number
   const range = padded(frame, extent)
   const baseY = (paneHeight / 2) * dpr
   const colors = frame.options.colors
-  for (const [above, color] of [[true, colors.up], [false, colors.down]] as const) {
+  for (const [above, color] of [
+    [true, colors.up],
+    [false, colors.down],
+  ] as const) {
     ctx.save()
     ctx.beginPath()
     ctx.rect(0, above ? 0 : baseY, paneWidth * dpr, above ? baseY : paneHeight * dpr - baseY)

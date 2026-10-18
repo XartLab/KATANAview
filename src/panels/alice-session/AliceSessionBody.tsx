@@ -1,0 +1,141 @@
+import { useSelector } from '@tanstack/react-store'
+import { MessagesSquare } from 'lucide-react'
+import { useState } from 'react'
+import { agentClient, type AgentId } from '../../connections/agents'
+import type { AliceClient, AliceRequest, AliceSession } from '../../connections/alice'
+import { Button } from '../../ui/Button'
+import { usePanelHost } from '../kit/host'
+import { PanelState } from '../kit/PanelState'
+import type { PanelContext } from '../kit/types'
+import { chatItems, type ChatItem } from './chat-items'
+import { ChatComposer } from './ChatComposer'
+import { ChatTranscript } from './ChatTranscript'
+import { RequestCard } from './RequestCard'
+import { readSession, writeSession } from './session-setting'
+import { useAliceSession } from './use-alice-session'
+
+// OpenAlice 会话面板（#181）：跟连着的 Agent 对话。没连 Agent 时停在空态，不放假对话；
+// 面板只记自己的会话（session 设置），新对话由第一句话开出来。Agent 说的只是建议，这里没有下单、改账户的按钮。
+
+const AGENT_NAMES: Record<AgentId, string> = { openalice: 'OpenAlice', sim: '模拟 Agent' }
+
+const PHASE_NOTES: Partial<Record<string, string>> = {
+  starting: '正在启动会话…',
+  compacting: 'Agent 在整理上下文…',
+  retrying: 'Agent 在重试…',
+  stopped: '会话的进程停了，再发一句会重新打开',
+  failed: '会话出错了',
+}
+
+export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
+  const host = usePanelHost()
+  const agent = useSelector(host.store, (state) => state.prefs.agent)
+  const client = agentClient(agent)
+  const session = readSession(ctx.settings.session, agent.connected)
+  /** 刚发出去的第一句：快照到之前先显示出来（照 OpenAlice 的 launch preview）。 */
+  const [opening, setOpening] = useState<{ key: string; text: string } | null>(null)
+
+  if (!client || !agent.connected) {
+    return (
+      <PanelState
+        tag="未连接"
+        title="没有连 Agent"
+        actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}
+      >
+        <p>在「连接」里打开 OpenAlice，这里就能跟它对话。它说的只是建议，不能下单。</p>
+      </PanelState>
+    )
+  }
+  const name = AGENT_NAMES[agent.connected]
+  if (!session) {
+    const start = async (text: string) => {
+      const created = await client.start(text)
+      const stored = writeSession(created, agent.connected!)
+      setOpening({ key: stored, text })
+      ctx.dispatch({ type: 'set', key: 'session', value: stored })
+    }
+    return (
+      <div className="kc-chat">
+        <div className="kc-chat-welcome">
+          <MessagesSquare aria-hidden="true" />
+          <h3>问 {name} 点什么</h3>
+          <p>比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。</p>
+        </div>
+        <ChatComposer busy={false} placeholder={`给 ${name} 写点什么`} onSend={start} onStop={async () => {}} />
+      </div>
+    )
+  }
+  const key = String(ctx.settings.session)
+  return (
+    <LiveChat
+      key={key}
+      client={client}
+      session={session}
+      name={name}
+      opening={opening?.key === key ? opening.text : null}
+      onNew={() => ctx.dispatch({ type: 'set', key: 'session', value: '' })}
+    />
+  )
+}
+
+function LiveChat({
+  client,
+  session,
+  name,
+  opening,
+  onNew,
+}: {
+  client: AliceClient
+  session: AliceSession
+  name: string
+  opening: string | null
+  onNew: () => void
+}) {
+  const live = useAliceSession(client, session)
+  if (live.missing) {
+    return (
+      <PanelState
+        tag="会话没了"
+        title={`这个会话在 ${name} 里找不到了`}
+        actions={<Button onClick={onNew}>新对话</Button>}
+      >
+        <p>可能是在 {name} 里删掉了。开一个新对话接着聊。</p>
+      </PanelState>
+    )
+  }
+  const snapshot = live.snapshot
+  const items: ChatItem[] = snapshot
+    ? chatItems(snapshot.messages, snapshot.streamingMessage)
+    : opening
+      ? [{ kind: 'user', key: 'opening', text: opening }]
+      : []
+  const request: AliceRequest | undefined = snapshot?.requests[0]
+  const note = snapshot ? PHASE_NOTES[snapshot.phase] : '正在打开会话…'
+  return (
+    <div className="kc-chat">
+      <ChatTranscript items={items} working={live.busy} />
+      <div className="kc-chat-dock">
+        {note && (
+          <p className="kc-chat-status" role="status">
+            {note}
+          </p>
+        )}
+        {live.error && (
+          <p className="kc-chat-error" role="alert">
+            {live.error}
+          </p>
+        )}
+        {request && (
+          <RequestCard request={request} queued={(snapshot?.requests.length ?? 1) - 1} onRespond={live.respond} />
+        )}
+        <ChatComposer
+          busy={live.busy}
+          disabled={!snapshot}
+          placeholder={live.busy ? `${name} 在回话…` : `接着问 ${name}`}
+          onSend={live.send}
+          onStop={live.stop}
+        />
+      </div>
+    </div>
+  )
+}

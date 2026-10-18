@@ -26,3 +26,16 @@
 | [0007](./0007-binance-public-data-first.md) | 第一个数据源用币安公开行情，只读 | 被 0009 取代 |
 | [0008](./0008-desktop-follows-openalice-approach.md) | 桌面端跟 OpenAlice 的思路，前端不用 Rust | 已采纳 |
 | [0009](./0009-own-backend-and-simulated-market.md) | 正式行情走自己的后端，开发与测试用模拟市场 | 已采纳 |
+| [0010](./0010-account-data-has-its-own-channel.md) | 跟账户走的数据存在个人偏好里，改动走控制器的另一个入口 | 已采纳 |
+| [0011](./0011-analysis-components-are-a2ui.md) | 分析组件用 A2UI 描述，数只来自平台函数 | 已采纳 |
+| [0012](./0012-group-sync-uses-a-transient-channel.md) | 联动组内的十字线与可见时间范围走宿主的短暂通道，不进存档 | 已采纳 |
+| [0013](./0013-logs-live-in-the-bottom-layer.md) | 日志的写入接口放在最下层，只存内存，面板只读 | 已采纳 |
+| [0014](./0014-trade-ledger-has-its-own-layer-and-store.md) | 交易台账放在自己的一层，用 IndexedDB 存事实，改动走控制器的又一个入口 | 已采纳 |
+| [0015](./0015-hotkeys-live-in-one-table-in-the-bottom-layer.md) | 快捷键收进最下层的一张表，按键匹配用 @tanstack/hotkeys 的纯函数 | 已采纳 |
+| [0016](./0016-execution-gateway-lock-and-replay-venue.md) | Execution Gateway 放在台账之上的一层；交易锁、账户绑场所、回放撮合 | 已采纳 |
+| [0017](./0017-replay-trading-account-and-report.md) | 回放交易：一次一个回放账户，报告与交易日志同一套统计 | 已采纳 |
+| [0018](./0018-agent-permissions-and-single-gate.md) | Agent 按资源和工作区设权限，所有调用经唯一的 guard | 已采纳 |
+| [0019](./0019-market-rules-follow-the-instrument.md) | 市场规则跟着品种走，工作区的市场只管做什么事 | 已采纳 |
+| [0020](./0020-desktop-shell-and-local-service.md) | 开源下载版：Electron 外壳 + 自己的本机服务 | 已采纳 |
+| [0021](./0021-risk-limits-in-the-gateway.md) | 风险限额在网关前的 risk 层；越限由 Gateway 下锁；放宽有冷却期 | 已采纳 |
+| [0022](./0022-target-portfolios-live-in-prefs.md) | 目标组合是跟账户走的 Plans 层对象，存在个人偏好里 | 已采纳 |

@@ -41,7 +41,8 @@ the direction of dependencies between layers is checked on every test run.
 - **Chart styles**: 13 of them. Candles, hollow candles, Heikin-Ashi, OHLC bars,
   volume-width candles, columns, high-low bars, line, line with markers, step line,
   HLC area, area and baseline.
-- **Scales and panes**: normal, logarithmic and percentage price scales, inverted scales,
+- **Scales and panes**: normal, logarithmic, percentage and indexed-to-100 price scales, inverted
+  scales, a price-to-bar ratio lock, scaling by the main series only, a price axis on either side,
   and resizable indicator panes, each with its own price scale.
 - **Studies**: a registry of 19 built-in studies, computed from the chart's own bars.
 - **Datafeed**: `attachDatafeed` loads history, pages further back as you scroll left,
@@ -76,8 +77,8 @@ export function mountChart(container: HTMLElement, datafeed: Datafeed, symbol: s
 }
 ```
 
-Managing loading yourself? Skip the datafeed and call `chart.setData(bars)`,
-`chart.prependData(bars)` and `chart.update(bar)`.
+Managing loading yourself? Skip the datafeed and call `setData(bars)`, `prependData(bars)` and
+`update(bar)` on `chart.mainSeries()`.
 
 A `Datafeed` implements two methods:
 
@@ -85,6 +86,9 @@ A `Datafeed` implements two methods:
   requested limit, end time and abort signal.
 - `subscribeBars(request, onBar, onStatus?)` streams live bars and returns an
   unsubscribe function.
+
+It may also provide tick trades (each with the best bid and ask before and after it), a live
+order book, order book history and volume at price. See [Datafeed](docs/user/datafeed.md).
 
 Bar times are opening times in Unix milliseconds. A bar has `time`, `open`, `high`, `low`,
 `close` and `volume`, and optionally `buyVolume`. The library ships no exchange adapters;
@@ -142,6 +146,7 @@ Full documentation lives in [docs/](docs/index.md), written in Chinese for the t
 
 ```bash
 pnpm install
+pnpm check         # format and lint (Vite+: Oxfmt, Oxlint)
 pnpm test          # unit tests (Vitest)
 pnpm typecheck
 pnpm e2e           # browser tests (Playwright): canvas sizing, screenshots, interaction, API

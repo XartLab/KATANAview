@@ -1,0 +1,118 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  AliceGone,
+  AliceMissing,
+  aliceBusy,
+  type AliceClient,
+  type AliceSession,
+  type AliceSnapshot,
+} from '../../connections/alice'
+
+// 一个会话的实况（#181）：拉快照、发问、停止、回答。照 OpenAlice 自己页面的做法（2026-10-10 读自其 useWebConversation，只照行为）：
+// - 忙时 350 毫秒拉一次，闲时 1.5 秒；只收 revision 更新的快照，晚到的旧回复不会把对话倒回去。
+// - 会话的进程没在跑（OpenAlice 重启过）就 open 一次，新进程的 revision 从头数，旧的作废再收。
+// - 会话没了（删掉了）停下不拉，面板说清楚、给「新对话」。
+
+const BUSY_MS = 350
+const IDLE_MS = 1500
+/** 出错（连不上）后隔多久再试。 */
+const RETRY_MS = 3000
+
+export type AliceLive = {
+  snapshot: AliceSnapshot | null
+  /** 会话在 OpenAlice 里没了。 */
+  missing: boolean
+  /** 最近一次出的错（连不上、发不出去）；下一次拉到快照就清掉。 */
+  error: string | null
+  busy: boolean
+  send: (message: string) => Promise<void>
+  stop: () => Promise<void>
+  respond: (requestId: string, optionId: string, text?: string) => Promise<void>
+}
+
+type State = { key: string; snapshot: AliceSnapshot | null; missing: boolean; error: string | null }
+
+const fresh = (key: string): State => ({ key, snapshot: null, missing: false, error: null })
+
+export function useAliceSession(client: AliceClient, session: AliceSession): AliceLive {
+  const { wsId, sessionId } = session
+  const key = `${wsId}/${sessionId}`
+  // 拉到的东西记着是哪个会话的：换了会话，旧的不再显示（新的从头拉）。
+  const [state, setState] = useState<State>(() => fresh(key))
+  const live = state.key === key ? state : fresh(key)
+  /** 这个会话收到的最新快照：只收 revision 更新的，换会话时清掉。 */
+  const latest = useRef<AliceSnapshot | null>(null)
+
+  const accept = useCallback((at: string, next: AliceSnapshot) => {
+    if (latest.current && next.revision < latest.current.revision) return
+    latest.current = next
+    setState({ key: at, snapshot: next, missing: false, error: next.error })
+  }, [])
+  const fail = useCallback((at: string, patch: Partial<Pick<State, 'missing' | 'error'>>) => {
+    setState((prev) => ({ ...(prev.key === at ? prev : fresh(at)), ...patch }))
+  }, [])
+
+  useEffect(() => {
+    // 每个会话自己的开关：换了会话，上一个会话还在路上的请求回来也不写。
+    let active = true
+    latest.current = null
+    const at = `${wsId}/${sessionId}`
+    const target = { wsId, sessionId }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const poll = async () => {
+      let wait = aliceBusy(latest.current?.phase) ? BUSY_MS : IDLE_MS
+      try {
+        const next = await client.read(target, latest.current?.revision)
+        if (active && next) accept(at, next)
+      } catch (cause) {
+        if (!active) return
+        if (cause instanceof AliceMissing) {
+          fail(at, { missing: true })
+          return
+        }
+        if (cause instanceof AliceGone) {
+          try {
+            const reopened = await client.open(target)
+            if (!active) return
+            latest.current = null
+            accept(at, reopened)
+          } catch (reopen) {
+            if (!active) return
+            fail(at, { error: reopen instanceof Error ? reopen.message : String(reopen) })
+            wait = RETRY_MS
+          }
+        } else {
+          fail(at, { error: cause instanceof Error ? cause.message : String(cause) })
+          wait = RETRY_MS
+        }
+      }
+      if (active)
+        timer = setTimeout(() => void poll(), aliceBusy(latest.current?.phase) ? Math.min(wait, BUSY_MS) : wait)
+    }
+    void poll()
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [client, wsId, sessionId, accept, fail])
+
+  const run = async (action: () => Promise<AliceSnapshot>) => {
+    try {
+      accept(key, await action())
+    } catch (cause) {
+      fail(key, { error: cause instanceof Error ? cause.message : String(cause) })
+      throw cause
+    }
+  }
+  const target = { wsId, sessionId }
+
+  return {
+    snapshot: live.snapshot,
+    missing: live.missing,
+    error: live.error,
+    busy: aliceBusy(live.snapshot?.phase),
+    send: (message) => run(() => client.prompt(target, message)),
+    stop: () => run(() => client.abort(target)),
+    respond: (requestId, optionId, text) => run(() => client.respond(target, requestId, optionId, text)),
+  }
+}

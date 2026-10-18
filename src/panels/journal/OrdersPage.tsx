@@ -1,0 +1,46 @@
+import { useMemo } from 'react'
+import type { Account, Order } from '../../ledger/types'
+import { DataTable } from '../kit/DataTable'
+import { PanelState } from '../kit/PanelState'
+import type { PanelContext } from '../kit/types'
+import { orderRows } from '../ledger-tables/ledger-view'
+import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
+import { ORDERS_SORT, ordersColumns, ordersColumnSpecs } from './journal-columns'
+
+// 委托页（照 ATAS X Trading Journal 的 Orders 页，#232 实测）：台账里的原始委托记录，用来核对。列和「订单」表同一套
+// （orders/orders-columns.tsx）。委托没有剧本，剧本过滤对这一页不起作用。
+
+export function OrdersPage({
+  ctx,
+  orders,
+  accounts,
+}: {
+  ctx: PanelContext
+  orders: readonly Order[]
+  accounts: readonly Account[]
+}) {
+  const places = useInstrumentPlaces()
+  const rows = useMemo(() => orderRows(orders, accounts, places), [orders, accounts, places])
+  if (rows.length === 0)
+    return (
+      <PanelState tag="空" title="没有委托记录">
+        <p>
+          台账里还没有符合过滤条件的委托。补录成交和 CSV 导入不带委托；委托由 Agent 补录，或将来接了 API 的账户写进来。
+        </p>
+      </PanelState>
+    )
+  return (
+    <DataTable
+      ctx={ctx}
+      columns={ordersColumns}
+      columnSpecs={ordersColumnSpecs}
+      sortKey="sortOrders"
+      rows={rows}
+      rowId={(row) => row.id}
+      label="委托表"
+      exportName="orders"
+      defaultSort={ORDERS_SORT}
+      rowClass={(row) => (row.ended ? 'is-ended' : undefined)}
+    />
+  )
+}

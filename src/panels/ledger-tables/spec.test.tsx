@@ -1,0 +1,202 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { CATALOG_ITEMS } from '../catalog'
+import { accountColumns, accountColumnSpecs } from '../accounts/accounts-columns'
+import { accountsSpec } from '../accounts/spec'
+import { resolveSettings } from '../kit/config'
+import type { MenuEntry, PanelAction, PanelContext, PanelSpec } from '../kit/types'
+import { orderColumns } from '../orders/orders-columns'
+import { ordersSpec } from '../orders/spec'
+import { positionColumns } from '../positions/positions-columns'
+import { positionsSpec } from '../positions/spec'
+import { isBuilt, specFor } from '../registry'
+import { tradesSpec } from '../trades/spec'
+import { tradeColumns } from '../trades/trades-columns'
+import { LEDGER_DIALOGS } from './ledger-dialogs'
+import { DASH, accountRows, orderRows, tradeRows } from './ledger-view'
+
+const SPECS: [string, PanelSpec][] = [
+  ['accounts', accountsSpec],
+  ['positions', positionsSpec],
+  ['orders', ordersSpec],
+  ['trades', tradesSpec],
+]
+
+function fakeCtx(spec: PanelSpec, settings: Record<string, string | boolean | string[]> = {}) {
+  const actions: PanelAction[] = []
+  const dialogs: string[] = []
+  const ctx = {
+    settings: resolveSettings(spec, settings),
+    dispatch: (action: PanelAction) => {
+      actions.push(action)
+      return { ok: true }
+    },
+    openPanelDialog: (name: string) => {
+      dialogs.push(name)
+    },
+  } as unknown as PanelContext
+  return { ctx, actions, dialogs }
+}
+const tool = (spec: PanelSpec, id: string) => spec.tools!.find((item) => item.id === id)!
+const entry = (menu: MenuEntry) => menu as Extract<MenuEntry, { type: 'item' }>
+
+describe('交易表四个面板的契约', () => {
+  it.each(SPECS)('%s：目录里是 ATAS X 表格组的入口，已实装，注册表里是这一份规格', (kind, spec) => {
+    const items = CATALOG_ITEMS.filter((item) => item.kind === kind)
+    expect(items).toHaveLength(1)
+    expect(items[0].source).toBe('ATAS X')
+    expect(isBuilt(kind as never)).toBe(true)
+    expect(specFor(kind as never)).toBe(spec)
+  })
+
+  it('每个面板都挂同一组对话框：补录、导入、待确认、整库导出 / 导入 / 重置', () => {
+    // 仓位簿另有自己的平仓确认框（close），其余面板就是这一组
+    for (const [, spec] of SPECS) expect(spec.dialogs).toMatchObject(LEDGER_DIALOGS)
+    expect(Object.keys(positionsSpec.dialogs!).sort()).toEqual([...Object.keys(LEDGER_DIALOGS), 'close'].sort())
+    expect(Object.keys(LEDGER_DIALOGS).sort()).toEqual(['execution', 'export', 'import', 'pending', 'reset', 'restore'])
+  })
+
+  it('列：表头列的 id 和数据列的 id 一一对上，顺序一致', () => {
+    const ids = (list: readonly { id: string }[]) => list.map((column) => column.id)
+    expect(ids(accountColumns)).toEqual(ids(accountsSpec.columns!))
+    expect(ids(positionColumns)).toEqual(ids(positionsSpec.columns!))
+    expect(ids(orderColumns)).toEqual(ids(ordersSpec.columns!))
+    expect(ids(tradeColumns)).toEqual(ids(tradesSpec.columns!))
+  })
+
+  it('默认排序：订单和交易新的在前；账户和仓位不排；隐私模式默认关', () => {
+    expect(resolveSettings(tradesSpec, {}).sort).toBe('time:desc')
+    expect(resolveSettings(ordersSpec, {}).sort).toBe('time:desc')
+    expect(resolveSettings(accountsSpec, {})).toMatchObject({ sort: '', privacy: false })
+    expect(resolveSettings(positionsSpec, {}).sort).toBe('')
+  })
+
+  it('交易表默认只显示 6 列，手续费和备注要在设置里打开', () => {
+    expect(tradesSpec.columns!.filter((column) => column.visible !== false).map((column) => column.id)).toEqual([
+      'account',
+      'instrument',
+      'side',
+      'qty',
+      'price',
+      'time',
+    ])
+  })
+})
+
+describe('交易表的工具条', () => {
+  it('账户：隐私开关在左，补录、导入、设置在右；点隐私开关改设置', () => {
+    expect(accountsSpec.tools!.map((item) => [item.id, item.side])).toEqual([
+      ['group', 'left'],
+      ['privacy', 'left'],
+      ['execution', 'right'],
+      ['import', 'right'],
+      ['settings', 'right'],
+    ])
+    const off = fakeCtx(accountsSpec)
+    entry(tool(accountsSpec, 'privacy').menu(off.ctx)).onSelect()
+    expect(off.actions).toEqual([{ type: 'set', key: 'privacy', value: true }])
+    const on = fakeCtx(accountsSpec, { privacy: true })
+    expect(entry(tool(accountsSpec, 'privacy').menu(on.ctx)).checked).toBe(true)
+    entry(tool(accountsSpec, 'privacy').menu(on.ctx)).onSelect()
+    expect(on.actions).toEqual([{ type: 'set', key: 'privacy', value: false }])
+  })
+
+  it('交易：有待确认入口和「台账」菜单，整库导出 / 导入 / 重置只在这里', () => {
+    expect(tradesSpec.tools!.map((item) => item.id)).toEqual([
+      'group',
+      'pending',
+      'execution',
+      'import',
+      'data',
+      'settings',
+    ])
+    for (const spec of [accountsSpec, positionsSpec, ordersSpec])
+      expect(spec.tools!.some((item) => item.id === 'data')).toBe(false)
+    const { ctx, dialogs } = fakeCtx(tradesSpec)
+    const menu = tool(tradesSpec, 'data').menu(ctx) as Extract<MenuEntry, { type: 'submenu' }>
+    const items = menu.entries.filter((item) => item.type === 'item') as Extract<MenuEntry, { type: 'item' }>[]
+    expect(items.map((item) => item.label)).toEqual(['补录成交…', '导入 CSV…', '整库导出…', '整库导入…', '重置台账…'])
+    for (const item of items) item.onSelect()
+    expect(dialogs).toEqual(['execution', 'import', 'export', 'restore', 'reset'])
+  })
+
+  it('补录成交、导入 CSV 打开各自的对话框', () => {
+    const { ctx, dialogs } = fakeCtx(accountsSpec)
+    entry(tool(accountsSpec, 'execution').menu(ctx)).onSelect()
+    entry(tool(accountsSpec, 'import').menu(ctx)).onSelect()
+    expect(dialogs).toEqual(['execution', 'import'])
+  })
+})
+
+describe('列里的文字（用固定的行）', () => {
+  const account = {
+    id: 'a1',
+    name: '手工',
+    source: 'manual',
+    currency: 'USDT',
+    archivedAt: null,
+  } as never
+  const row = accountRows({
+    accounts: [account],
+    summaries: new Map(),
+    positions: [],
+    specs: new Map(),
+    prices: new Map(),
+    state: 'ready',
+    privacy: false,
+  })[0]
+
+  it('账户表：台账给不出的四列都是「—」，并且悬停里说明为什么', () => {
+    for (const id of ['available', 'power', 'margin', 'leverage']) {
+      const column = accountColumns.find((item) => item.id === id)!
+      expect(column.text(row)).toBe(DASH)
+      expect(column.title?.(row)).toContain('不猜')
+    }
+    expect(accountColumnSpecs.find((item) => item.id === 'openPnl')?.label).toBe('浮动盈亏')
+  })
+
+  it('订单与交易表：排序键是数值 / 时间，不是显示出来的字', () => {
+    const order = orderRows(
+      [
+        {
+          id: 'o1',
+          accountId: 'a1',
+          instrument: 'X',
+          state: 'canceled',
+          side: 'buy',
+          type: 'limit',
+          createdAt: 5,
+          price: '1',
+          stopPrice: null,
+          qty: '10',
+          filledQty: '0',
+          comment: '',
+        },
+      ] as never,
+      [account],
+      () => ({ price: 2, qty: 0 }),
+    )[0]
+    expect(orderColumns.find((item) => item.id === 'qty')!.sort?.(order)).toBe('10')
+    expect(orderColumns.find((item) => item.id === 'action')!.text(order)).toBe('')
+    const trade = tradeRows(
+      [
+        {
+          id: 't1',
+          execId: null,
+          orderId: null,
+          accountId: 'a1',
+          instrument: 'X',
+          side: 'sell',
+          qty: '2',
+          price: '3',
+          time: 7,
+          fees: [],
+          note: '',
+        },
+      ] as never,
+      [account],
+      () => ({ price: 2, qty: 0 }),
+    )[0]
+    expect(tradeColumns.find((item) => item.id === 'time')!.sort?.(trade)).toBe(7)
+    expect(tradeColumns.find((item) => item.id === 'side')!.text(trade)).toBe('卖出')
+  })
+})

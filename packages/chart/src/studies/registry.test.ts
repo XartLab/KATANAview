@@ -1,16 +1,27 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { Bar } from '../model/types'
 import { computeStudy, ema, resolveInputs, rma, STUDIES, studyDef } from './registry'
 
 const DAY = 86_400_000
-const bars = (closes: number[], step = 60_000): Bar[] => closes.map((close, index) => ({ time: index * step, open: close - 0.5, high: close + 1, low: close - 1, close, volume: 10 + index, buyVolume: 6 }))
-const plot = (id: string, key: string, data: Bar[], inputs = {}) => computeStudy(studyDef(id)!, data, inputs).plots.find((item) => item.key === key)!.values
+const bars = (closes: number[], step = 60_000): Bar[] =>
+  closes.map((close, index) => ({
+    time: index * step,
+    open: close - 0.5,
+    high: close + 1,
+    low: close - 1,
+    close,
+    volume: 10 + index,
+    buyVolume: 6,
+  }))
+const plot = (id: string, key: string, data: Bar[], inputs = {}) =>
+  computeStudy(studyDef(id)!, data, inputs).plots.find((item) => item.key === key)!.values
 const ramp = Array.from({ length: 60 }, (_, index) => 100 + index)
 
 describe('指标目录', () => {
   it('id 唯一，每个都有短名；输入都有默认值', () => {
     expect(new Set(STUDIES.map((study) => study.id)).size).toBe(STUDIES.length)
-    for (const study of STUDIES) for (const input of study.inputs) expect(input.default, `${study.id}.${input.key}`).not.toBeUndefined()
+    for (const study of STUDIES)
+      for (const input of study.inputs) expect(input.default, `${study.id}.${input.key}`).not.toBeUndefined()
   })
 
   it('每个指标输出都跟 K 线等长；数据不够一个周期时全是空值，不报错', () => {
@@ -24,7 +35,11 @@ describe('指标目录', () => {
 
   it('参数：缺的用默认，超范围夹回去，整数取整', () => {
     expect(resolveInputs(studyDef('sma')!, { length: 9999 })).toEqual({ length: 500, source: 'close' })
-    expect(resolveInputs(studyDef('bollinger')!, { length: 12.6, mult: 0 })).toEqual({ length: 13, mult: 0.1, source: 'close' })
+    expect(resolveInputs(studyDef('bollinger')!, { length: 12.6, mult: 0 })).toEqual({
+      length: 13,
+      mult: 0.1,
+      source: 'close',
+    })
   })
 })
 
@@ -46,7 +61,9 @@ describe('算法', () => {
 
   it('MACD：柱 = MACD − 信号', () => {
     const output = computeStudy(studyDef('macd')!, bars(ramp.map((value, index) => value + Math.sin(index) * 3)))
-    const [hist, macd, signal] = ['hist', 'macd', 'signal'].map((key) => output.plots.find((item) => item.key === key)!.values)
+    const [hist, macd, signal] = ['hist', 'macd', 'signal'].map(
+      (key) => output.plots.find((item) => item.key === key)!.values,
+    )
     expect(hist.at(-1)).toBeCloseTo(macd.at(-1)! - signal.at(-1)!)
   })
 
@@ -80,10 +97,15 @@ describe('算法', () => {
     expect(output.plots.find((item) => item.key === 'lagging')!.offset).toBe(-25)
   })
 
-  it('Delta / CVD 用主动买入量：Delta = 买 − 卖；没有主动买入量时不画', () => {
+  it('Delta / CVD 没有价位明细时用主动买入量：Delta = 买 − 卖；连主动买入量也没有时不画', () => {
     const data = bars([1, 2, 3])
     expect(plot('delta', 'delta', data)).toEqual([6 - 4, 6 - 5, 6 - 6])
     expect(plot('cvd', 'cvd', data)).toEqual([2, 3, 3])
-    expect(computeStudy(studyDef('delta')!, data.map(({ buyVolume: _, ...bar }) => bar)).plots).toEqual([])
+    expect(
+      computeStudy(
+        studyDef('delta')!,
+        data.map(({ buyVolume: _, ...bar }) => bar),
+      ).plots,
+    ).toEqual([])
   })
 })

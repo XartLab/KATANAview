@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { priceLine } from './price-line'
 import { PriceScale } from '../model/price-scale'
 import type { Frame } from '../render/frame'
@@ -16,7 +16,10 @@ function recorder() {
       if (key === 'measureText') return (text: string) => ({ width: text.length * 6 })
       return (...args: unknown[]) => calls.push({ op: key, args, stroke: target.strokeStyle, fill: target.fillStyle })
     },
-    set(target, key: string, value) { target[key] = value; return true },
+    set(target, key: string, value) {
+      target[key] = value
+      return true
+    },
   }) as unknown as CanvasRenderingContext2D
   return { ctx, calls }
 }
@@ -27,18 +30,40 @@ const bars: Bar[] = [
 ]
 
 function frame(primitives: Frame['primitives']): Frame {
-  const options = mergeOptions(DEFAULT_OPTIONS, { maxima: 'off', lastPrice: { ...DEFAULT_OPTIONS.lastPrice, line: false, label: 'off' } })
+  const options = mergeOptions(DEFAULT_OPTIONS, {
+    maxima: 'off',
+    lastPrice: { ...DEFAULT_OPTIONS.lastPrice, line: false, label: 'off' },
+  })
   const time = new TimeScale(options.timeScale)
   time.setWidth(400)
   time.setCount(bars.length)
   const price = new PriceScale(options.priceScale)
   price.setHeight(300)
   price.autoFit(90, 110, 100)
-  return { bars, time, price, options, precision: 2, now: 0, layout: { width: 460, height: 328, paneWidth: 400, paneHeight: 300, axisWidth: 60, axisHeight: 28, dpr: 1 }, primitives }
+  return {
+    bars,
+    time,
+    price,
+    options,
+    precision: 2,
+    now: 0,
+    layout: {
+      width: 460,
+      height: 328,
+      paneWidth: 400,
+      paneHeight: 300,
+      axisWidth: 60,
+      axisHeight: 28,
+      leftWidth: 0,
+      dpr: 1,
+    },
+    primitives,
+  }
 }
 
 const strokes = (calls: Call[], color: string) => calls.filter((call) => call.op === 'stroke' && call.stroke === color)
-const dashes = (calls: Call[]) => calls.filter((call) => call.op === 'setLineDash' && (call.args[0] as number[]).length > 0).map((call) => call.args[0])
+const dashes = (calls: Call[]) =>
+  calls.filter((call) => call.op === 'setLineDash' && (call.args[0] as number[]).length > 0).map((call) => call.args[0])
 
 describe('价格线（照 lightweight-charts 的 createPriceLine）', () => {
   it('横线画在给的价格上，价格轴上带名字的标签', () => {
@@ -54,7 +79,11 @@ describe('价格线（照 lightweight-charts 的 createPriceLine）', () => {
   })
 
   it('线型：实线没有虚线段，虚线、点线各有自己的间隔；线和标签可分别关掉', () => {
-    const draw = (patch: Parameters<typeof priceLine>[0]) => { const { ctx, calls } = recorder(); drawMain(ctx, frame([priceLine(patch).primitive])); return calls }
+    const draw = (patch: Parameters<typeof priceLine>[0]) => {
+      const { ctx, calls } = recorder()
+      drawMain(ctx, frame([priceLine(patch).primitive]))
+      return calls
+    }
     expect(dashes(draw({ price: 100, color: '#ff00aa', lineStyle: 'solid' }))).toHaveLength(0)
     const dashed = dashes(draw({ price: 100, color: '#ff00aa', lineStyle: 'dashed' }))
     const dotted = dashes(draw({ price: 100, color: '#ff00aa', lineStyle: 'dotted' }))
@@ -79,5 +108,96 @@ describe('价格线（照 lightweight-charts 的 createPriceLine）', () => {
     drawMain(ctx, view)
     expect(strokes(calls, '#00ffaa')).toHaveLength(1)
     expect(priceLine({ price: 100, color: '#ff00aa' }).primitive.hitTest!(50, y)).toBeNull()
+  })
+
+  it('开了 draggable 的线能拖：线跟着指针走、价格按图的精度取整；松手报新价，取消放回原处；没挪过不算拖', () => {
+    const line = priceLine({ price: 100, color: '#ff00aa', id: 'alert-1', draggable: true })
+    const events: { phase: string; price: number }[] = []
+    line.subscribeDrag((event) => events.push(event))
+    const view = frame([line.primitive])
+    drawMain(recorder().ctx, view)
+    const hit = line.primitive.hitTest!(50, view.price.yOf(100))!
+    expect(hit).toMatchObject({ id: 'alert-1', cursor: 'ns-resize' })
+    hit.drag!.end()
+    expect(events).toEqual([])
+    hit.drag!.move(50, view.price.yOf(104.123))
+    hit.drag!.move(50, view.price.yOf(106))
+    expect(line.options().price).toBe(106)
+    hit.drag!.end()
+    expect(events.map((event) => event.phase)).toEqual(['start', 'move', 'move', 'end'])
+    expect(events[1].price).toBeCloseTo(104.12, 2)
+    expect(events.at(-1)).toEqual({ phase: 'end', price: 106 })
+    // 再拖一次，取消：放回 106。
+    hit.drag!.move(50, view.price.yOf(98))
+    hit.drag!.cancel()
+    expect(line.options().price).toBe(106)
+    expect(events.at(-1)).toEqual({ phase: 'cancel', price: 106 })
+    // 没开 draggable 的只能点（不带 drag）。
+    const plain = priceLine({ price: 100, color: '#ff00aa', id: 'x' })
+    drawMain(recorder().ctx, frame([plain.primitive]))
+    expect(plain.primitive.hitTest!(50, view.price.yOf(100))).toEqual({ id: 'x', cursor: 'pointer' })
+  })
+
+  it('标签条：名字、第二段字、✕ 都画在线上；✕ 命中的 id 是「id:close」，其余部分按线算（能拖就能拖）', () => {
+    const line = priceLine({
+      price: 100,
+      color: '#ff00aa',
+      id: 'order-1',
+      tag: true,
+      title: '限价 买',
+      body: '0.5',
+      closable: true,
+      draggable: true,
+    })
+    const { ctx, calls } = recorder()
+    const view = frame([line.primitive])
+    drawMain(ctx, view)
+    const texts = calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
+    expect(texts).toEqual(expect.arrayContaining(['限价 买', '0.5']))
+    // ✕ 是两笔斜线
+    expect(calls.filter((call) => call.op === 'stroke').length).toBeGreaterThanOrEqual(3)
+    const y = view.price.yOf(100)
+    // 画测量用的字宽是 6px 一个字：名字 4 个字 + 留白 = 36，第二段 3 个字 = 3 * 6 ... 标签条从 44 起，宽 36 + 24 + 18，✕ 在最后 18px。
+    const left = 44
+    const width = '限价 买'.length * 6 + 12 + ('0.5'.length * 6 + 12) + 18
+    const close = line.primitive.hitTest!(left + width - 9, y)
+    expect(close).toEqual({ id: 'order-1:close', cursor: 'pointer' })
+    expect(line.primitive.hitTest!(left + 10, y)).toMatchObject({ id: 'order-1', cursor: 'ns-resize' })
+    // 标签条不是线：离线 8px 的标签条外面什么也没有
+    expect(line.primitive.hitTest!(left + width + 40, y + 8)).toBeNull()
+    // 没开 closable 就没有 ✕ 的命中
+    const plain = priceLine({ price: 100, color: '#ff00aa', id: 'p', tag: true, title: '持仓', body: '+1.5' })
+    drawMain(recorder().ctx, frame([plain.primitive]))
+    expect(plain.primitive.hitTest!(left + 10, y)).toEqual({ id: 'p', cursor: 'pointer' })
+    // 没开 tag 不画标签条，文字只有价格轴标签那一份
+    const bare = recorder()
+    drawMain(
+      bare.ctx,
+      frame([priceLine({ price: 100, color: '#ff00aa', id: 'b', title: '持仓', body: '+1.5' }).primitive]),
+    )
+    expect(bare.calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).not.toContain('+1.5')
+  })
+
+  it("draggable 给 'out'：线自己不动，只把拖到的价报给宿主；松手报最后到的价，取消报原价", () => {
+    const line = priceLine({ price: 100, color: '#ff00aa', id: 'position', draggable: 'out' })
+    const events: { phase: string; price: number }[] = []
+    line.subscribeDrag((event) => events.push(event))
+    const view = frame([line.primitive])
+    drawMain(recorder().ctx, view)
+    const hit = line.primitive.hitTest!(50, view.price.yOf(100))!
+    hit.drag!.move(50, view.price.yOf(104))
+    hit.drag!.move(50, view.price.yOf(107))
+    expect(line.options().price).toBe(100)
+    hit.drag!.end()
+    expect(events).toEqual([
+      { phase: 'start', price: 100 },
+      { phase: 'move', price: expect.closeTo(104, 1) },
+      { phase: 'move', price: expect.closeTo(107, 1) },
+      { phase: 'end', price: expect.closeTo(107, 1) },
+    ])
+    hit.drag!.move(50, view.price.yOf(95))
+    hit.drag!.cancel()
+    expect(line.options().price).toBe(100)
+    expect(events.at(-1)).toEqual({ phase: 'cancel', price: 100 })
   })
 })

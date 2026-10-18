@@ -1,8 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { PriceScale } from './price-scale'
 
 const make = (overrides: Partial<ConstructorParameters<typeof PriceScale>[0]> = {}) => {
-  const scale = new PriceScale({ mode: 'normal', inverted: false, autoScale: true, marginTop: 0.1, marginBottom: 0.1, ...overrides })
+  const scale = new PriceScale({
+    mode: 'normal',
+    inverted: false,
+    autoScale: true,
+    marginTop: 0.1,
+    marginBottom: 0.1,
+    ...overrides,
+  })
   scale.setHeight(500)
   return scale
 }
@@ -64,6 +71,93 @@ describe('价格轴：对数与百分比', () => {
   })
 })
 
+describe('价格轴：相对基准的涨跌（现价标签的「价格和百分比值」）', () => {
+  it('不论坐标模式，都是价格相对第一根可见收盘的涨跌，带正负号', () => {
+    for (const mode of ['normal', 'log', 'percent', 'indexed'] as const) {
+      const scale = make({ mode })
+      scale.autoFit(90, 120, 100)
+      expect(scale.percentFromBase(110)).toBe('+10.00%')
+      expect(scale.percentFromBase(95)).toBe('-5.00%')
+      expect(scale.percentFromBase(100)).toBe('0.00%')
+    }
+  })
+})
+
+describe('价格轴：以 100 为基准', () => {
+  it('第一根可见收盘记为 100，之后是 100 加相对它的涨跌百分比；标签是普通的数，不带符号与百分号', () => {
+    const scale = make({ mode: 'indexed' })
+    scale.autoFit(180, 240, 200)
+    expect(scale.toT(200)).toBe(100)
+    expect(scale.toT(220)).toBeCloseTo(110)
+    expect(scale.toT(190)).toBeCloseTo(95)
+    expect(scale.format(220, 2)).toBe('110.00')
+    expect(scale.format(190, 2)).toBe('95.00')
+    expect(scale.format(200, 2)).toBe('100.00')
+  })
+
+  it('基准不是 100 时按涨跌幅换算：基准 50 的品种涨到 55 是 110，跌到 40 是 80', () => {
+    const scale = make({ mode: 'indexed' })
+    scale.autoFit(40, 60, 50)
+    expect(scale.format(55, 2)).toBe('110.00')
+    expect(scale.format(40, 2)).toBe('80.00')
+    expect(scale.fromT(scale.toT(47.5))).toBeCloseTo(47.5)
+    // 基准换了（可见范围平移），同一个价格的读数跟着变。
+    scale.autoFit(40, 60, 55)
+    expect(scale.format(55, 2)).toBe('100.00')
+  })
+
+  it('价格 ↔ 位置往返；刻度落在整齐的数上，y 对得上价格，基准那一格（100）有刻度', () => {
+    const scale = make({ mode: 'indexed' })
+    scale.autoFit(237.5, 325, 250)
+    expect(scale.priceAt(scale.yOf(293.25))).toBeCloseTo(293.25)
+    const ticks = scale.ticks(40)
+    expect(ticks.length).toBeGreaterThan(2)
+    for (const tick of ticks) {
+      const shown = scale.toT(tick.price)
+      expect(Number(shown.toPrecision(3))).toBeCloseTo(shown, 9)
+      expect(tick.y).toBeCloseTo(scale.yOf(tick.price))
+    }
+    // 基准价 250 的那一格写 100，不是 250。
+    const base = ticks.find((tick) => scale.format(tick.price, 2) === '100.00')
+    expect(base?.price).toBeCloseTo(250)
+  })
+
+  it('跟百分比一样随基准直接到位：不走包络、不缓动', () => {
+    const scale = make({ mode: 'indexed' })
+    scale.autoFit(100, 110, 100)
+    scale.hold(true)
+    scale.autoFit(100, 140, 100, 'ease')
+    // 上边距 10%：140 往上再留 (140 − 100) ÷ 0.8 × 0.1 = 5，一步到位，没有包络多留的 8%。
+    expect(scale.toT(scale.priceAt(0))).toBeCloseTo(145)
+  })
+})
+
+describe('价格轴：锁定价格与 K 线比例', () => {
+  it('比例是每像素的价格范围乘每根 K 线的像素宽；按比例重定范围时中心不动、转手动', () => {
+    const scale = make()
+    scale.autoFit(100, 200, 150)
+    const [low, high] = [scale.priceAt(500), scale.priceAt(0)]
+    const ratio = scale.ratio(10)
+    expect(ratio).toBeCloseTo(((high - low) / 500) * 10)
+    // K 线间距放大一倍：范围缩一半，中心还是原来的中心。
+    scale.holdRatio(ratio, 20)
+    expect(scale.autoScale).toBe(false)
+    expect(scale.priceAt(0) - scale.priceAt(500)).toBeCloseTo((high - low) / 2)
+    expect((scale.priceAt(0) + scale.priceAt(500)) / 2).toBeCloseTo((high + low) / 2)
+    // 间距缩小到一半：范围放大一倍。
+    scale.holdRatio(ratio, 5)
+    expect(scale.priceAt(0) - scale.priceAt(500)).toBeCloseTo((high - low) * 2)
+  })
+
+  it('百分比坐标里比例按变换后的坐标算', () => {
+    const scale = make({ mode: 'percent' })
+    scale.autoFit(90, 120, 100)
+    const ratio = scale.ratio(8)
+    scale.holdRatio(ratio, 16)
+    expect(scale.toT(scale.priceAt(0)) - scale.toT(scale.priceAt(500))).toBeCloseTo((ratio * 500) / 16)
+  })
+})
+
 describe('价格刻度', () => {
   it('取整齐的步长，间距不小于给定像素', () => {
     const scale = make()
@@ -71,8 +165,11 @@ describe('价格刻度', () => {
     const ticks = scale.ticks(40)
     const steps = ticks.slice(1).map((tick, index) => tick.price - ticks[index].price)
     expect(new Set(steps.map((step) => step.toFixed(6))).size).toBe(1)
-    expect([1, 2, 2.5, 5].some((unit) => Math.abs(steps[0] / 10 ** Math.floor(Math.log10(steps[0])) - unit) < 1e-9)).toBe(true)
-    for (let index = 1; index < ticks.length; index++) expect(Math.abs(ticks[index].y - ticks[index - 1].y)).toBeGreaterThanOrEqual(40)
+    expect(
+      [1, 2, 2.5, 5].some((unit) => Math.abs(steps[0] / 10 ** Math.floor(Math.log10(steps[0])) - unit) < 1e-9),
+    ).toBe(true)
+    for (let index = 1; index < ticks.length; index++)
+      expect(Math.abs(ticks[index].y - ticks[index - 1].y)).toBeGreaterThanOrEqual(40)
   })
 
   it('对数刻度也是好读的数', () => {
@@ -125,5 +222,41 @@ describe('价格刻度', () => {
     scale.hold(false)
     scale.autoFit(150, 160, 100, 'snap')
     expect(scale.priceAt(0)).toBeCloseTo(160 + narrow * 0.1)
+  })
+})
+
+describe('价格轴：宿主给定价格范围（价格轴联动）', () => {
+  it('摆进去的范围就是显示的范围，价格轴转手动，之后自动贴合不再覆盖', () => {
+    const scale = make()
+    scale.autoFit(100, 200, 150)
+    scale.setPriceRange(50, 300)
+    expect(scale.autoScale).toBe(false)
+    expect(scale.priceRange().low).toBeCloseTo(50)
+    expect(scale.priceRange().high).toBeCloseTo(300)
+    expect(scale.priceAt(0)).toBeCloseTo(300)
+    expect(scale.priceAt(500)).toBeCloseTo(50)
+    scale.autoFit(100, 200, 150)
+    expect(scale.priceRange().high).toBeCloseTo(300)
+  })
+
+  it('对数坐标往返不走样；反转时低高仍是低高', () => {
+    const log = make({ mode: 'log' })
+    log.autoFit(100, 200, 150)
+    log.setPriceRange(10, 1000)
+    expect(log.priceRange().low).toBeCloseTo(10)
+    expect(log.priceRange().high).toBeCloseTo(1000)
+    const inverted = make({ inverted: true })
+    inverted.setPriceRange(50, 300)
+    expect(inverted.priceRange()).toEqual({ low: 50, high: 300 })
+  })
+
+  it('范围不成立（低等于高、不是数）什么也不做', () => {
+    const scale = make()
+    scale.autoFit(100, 200, 150)
+    const before = scale.priceRange()
+    scale.setPriceRange(100, 100)
+    scale.setPriceRange(Number.NaN, 5)
+    expect(scale.priceRange()).toEqual(before)
+    expect(scale.autoScale).toBe(true)
   })
 })

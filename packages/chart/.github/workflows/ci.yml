@@ -27,6 +27,7 @@ jobs:
           node-version: 22
       # 源头在 KatanaConsole，锁文件在那边的仓库根目录；这里不带锁文件，按 package.json 的确切版本装。
       - run: pnpm install --no-frozen-lockfile
+      - run: pnpm check
       - run: pnpm test
       - run: pnpm typecheck
       - run: pnpm e2e

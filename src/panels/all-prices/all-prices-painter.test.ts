@@ -1,0 +1,265 @@
+import type { Datafeed, PriceVolume, Trade, VolumeAtPriceRequest } from '@katanaview/chart'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { AUTO_SIZE } from '../kit/quantity-format'
+import type { PainterEnv } from '../kit/paint-protocol'
+import { ALL_PRICES_COLUMN_IDS } from './all-prices-draw'
+import {
+  ALL_PRICES_EXPORT,
+  createAllPricesPainter,
+  type AllPricesExport,
+  type AllPricesPaintView,
+  type AllPricesStatus,
+} from './all-prices-painter'
+
+const at = (text: string) => Date.parse(text)
+const NOW = at('2026-10-08T03:00:00Z')
+
+function fakeCanvas() {
+  const texts: string[] = []
+  const g = {
+    fillStyle: '',
+    font: '',
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    setTransform() {},
+    clearRect() {
+      texts.length = 0
+    },
+    fillRect() {},
+    fillText(text: string) {
+      texts.push(text)
+    },
+  }
+  return { canvas: { getContext: () => g } as unknown as OffscreenCanvas, texts }
+}
+
+const trade = (id: string, time: number, price: number, amount: number, side: Trade['side']): Trade => ({
+  id,
+  time,
+  price,
+  amount,
+  side,
+})
+
+type Pending = { request: VolumeAtPriceRequest; resolve: (rows: PriceVolume[]) => void; reject: (error: Error) => void }
+
+function setup(overrides: Partial<AllPricesPaintView> = {}) {
+  const { canvas, texts } = fakeCanvas()
+  let push: (batch: Trade[]) => void = () => {}
+  let stopped = false
+  const requests: Pending[] = []
+  const feed = {
+    subscribeTrades: (_request: unknown, onTrades: (batch: Trade[]) => void) => {
+      push = onTrades
+      return () => {
+        stopped = true
+      }
+    },
+    getVolumeAtPrice: (request: VolumeAtPriceRequest) =>
+      new Promise<PriceVolume[]>((resolve, reject) => {
+        requests.push({ request, resolve, reject })
+      }),
+  } as unknown as Datafeed
+  const reports: unknown[] = []
+  const env: PainterEnv = {
+    canvas,
+    feed,
+    now: () => Date.now(),
+    symbol: 'X',
+    invalidate: () => {},
+    report: (status) => reports.push(status),
+    gpu: { draw: () => false, error: () => null },
+  }
+  const view: AllPricesPaintView = {
+    period: 'today',
+    custom: { start: '', end: '' },
+    tick: 0.1,
+    step: 10,
+    decimals: 0,
+    sort: { key: 'price', descending: true },
+    columns: ALL_PRICES_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })),
+    csvColumns: [
+      ['price', '价格'],
+      ['volume', '成交量'],
+      ['delta', 'Delta'],
+    ],
+    palette: { text: '#fff', muted: '#888', poc: '#f60', up: '#0f0', down: '#f00', scroll: '#444', altRow: null },
+    font: '12px sans-serif',
+    rowHeight: 20,
+    size: AUTO_SIZE,
+    ...overrides,
+  }
+  const painter = createAllPricesPainter(env, view, { width: 600, height: 40, ratio: 1 })
+  const statuses = () => reports.filter((item): item is AllPricesStatus => (item as AllPricesStatus).type === 'status')
+  const prices = () => {
+    painter.draw()
+    return texts.filter((text) => /^\d+$/.test(text) && Number(text) >= 90)
+  }
+  return {
+    painter,
+    view,
+    push: (batch: Trade[]) => push(batch),
+    requests,
+    reports,
+    statuses,
+    prices,
+    stopped: () => stopped,
+  }
+}
+
+const settle = async () => {
+  await Promise.resolve()
+  await Promise.resolve()
+}
+
+describe('所有价格的画家（Worker 里那一半）', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('要今天 0 点到现在的汇总，档位折成价格；先订再拉：汇总之前到的成交只加汇总之后的那些', async () => {
+    const { push, requests, statuses, prices, painter, reports } = setup()
+    expect(requests.map(({ request }) => [request.start, request.end, request.group])).toEqual([
+      [at('2026-10-08T00:00:00Z'), NOW, 1],
+    ])
+    expect(statuses().at(-1)).toMatchObject({
+      state: 'loading',
+      start: at('2026-10-08T00:00:00Z'),
+      end: at('2026-10-09T00:00:00Z') - 1,
+      live: true,
+    })
+    push([trade('counted', NOW, 100.5, 5, 'buy'), trade('new', NOW + 1, 101.2, 2, 'sell')])
+    requests[0].resolve([{ price: 100, volume: 5, trades: 1, buyVolume: 5, sellVolume: 0 }])
+    await settle()
+    expect(statuses().at(-1)).toMatchObject({ state: 'ready', rows: 2 })
+    expect(prices()).toEqual(['101', '100'])
+    // 时刻正好是汇总的止（含）的那一笔已经在汇总里，不再加一遍：100 那档还是 5。
+    painter.input({ type: 'command', name: ALL_PRICES_EXPORT })
+    expect(reports.at(-1)).toEqual({ type: 'csv', text: '价格,成交量,Delta\r\n101,2,-2\r\n100,5,5\r\n' })
+    // 实时成交接着加：新的一档进表（看得见两行，表里有三行）。
+    push([trade('later', NOW + 2, 99.9, 1, 'buy')])
+    expect(statuses().at(-1)).toMatchObject({ rows: 3 })
+    painter.input({ type: 'wheel', deltaY: 20 })
+    expect(prices()).toEqual(['100', '99'])
+  })
+
+  it('导出 CSV：按现在的排序、导出的列', async () => {
+    const { requests, reports, painter } = setup({ sort: { key: 'delta', descending: false } })
+    requests[0].resolve([
+      { price: 100, volume: 5, trades: 1, buyVolume: 5, sellVolume: 0 },
+      { price: 101, volume: 4, trades: 2, buyVolume: 0, sellVolume: 4 },
+    ])
+    await settle()
+    painter.input({ type: 'command', name: ALL_PRICES_EXPORT })
+    expect(reports.at(-1)).toEqual({
+      type: 'csv',
+      text: '价格,成交量,Delta\r\n101,4,-4\r\n100,5,5\r\n',
+    } satisfies AllPricesExport)
+  })
+
+  it('换时段、换档位就重新要，旧的那次作废（晚到的结果不用）', async () => {
+    const { painter, view, requests, prices } = setup()
+    painter.view({ ...view, period: 'yesterday' })
+    expect(requests[0].request.signal.aborted).toBe(true)
+    expect(requests[1].request).toMatchObject({
+      start: at('2026-10-07T00:00:00Z'),
+      end: at('2026-10-08T00:00:00Z') - 1,
+    })
+    painter.view({ ...view, period: 'yesterday', step: 50 })
+    expect(requests[2].request.group).toBe(5)
+    requests[0].resolve([{ price: 100, volume: 1, trades: 1, buyVolume: 1, sellVolume: 0 }])
+    requests[2].resolve([{ price: 95, volume: 1, trades: 1, buyVolume: 1, sellVolume: 0 }])
+    await settle()
+    expect(prices()).toEqual(['95'])
+    // 只改排序、颜色不重新要。
+    painter.view({ ...view, period: 'yesterday', step: 50, sort: { key: 'volume', descending: true } })
+    expect(requests).toHaveLength(3)
+  })
+
+  it('昨天也跟着日界往后挪：过了 UTC 0 点就是新的「昨天」', () => {
+    vi.setSystemTime(at('2026-10-08T23:59:59.500Z'))
+    const { requests } = setup({ period: 'yesterday' })
+    expect(requests[0].request.start).toBe(at('2026-10-07T00:00:00Z'))
+    vi.advanceTimersByTime(1000)
+    expect(requests[0].request.signal.aborted).toBe(true)
+    expect(requests[1].request).toMatchObject({
+      start: at('2026-10-08T00:00:00Z'),
+      end: at('2026-10-09T00:00:00Z') - 1,
+    })
+    vi.advanceTimersByTime(5000)
+    expect(requests).toHaveLength(2)
+  })
+
+  it('自定义的起还没到：不去要，起之前的实时成交不算、之后的才加', () => {
+    const { push, requests, statuses, prices } = setup({
+      period: 'custom',
+      custom: { start: '2026-10-08 05:00', end: '' },
+    })
+    expect(requests).toEqual([])
+    expect(statuses().at(-1)).toMatchObject({ state: 'empty', start: at('2026-10-08T05:00:00Z'), live: true })
+    push([trade('early', NOW + 1, 100, 1, 'buy'), trade('on-time', at('2026-10-08T05:00:00Z'), 101, 1, 'buy')])
+    expect(prices()).toEqual(['101'])
+    expect(statuses().at(-1)).toMatchObject({ state: 'ready', rows: 1 })
+  })
+
+  it('选的不是自定义时，改自定义的起止不重新要', () => {
+    const { painter, view, requests } = setup()
+    painter.view({ ...view, custom: { start: '2026-10-0', end: '' } })
+    expect(requests).toHaveLength(1)
+    painter.view({ ...view, period: 'custom', custom: { start: '2026-10-08', end: '' } })
+    expect(requests).toHaveLength(2)
+  })
+
+  it('自定义时段写错了不去要，回报 invalid', () => {
+    const { requests, statuses } = setup({ period: 'custom', custom: { start: '昨天', end: '' } })
+    expect(requests).toEqual([])
+    expect(statuses().at(-1)).toMatchObject({ state: 'invalid' })
+  })
+
+  it('没要到回报 error 与原因；这一段没有成交回报 empty', async () => {
+    const failed = setup()
+    failed.requests[0].reject(new Error('超时'))
+    await settle()
+    expect(failed.statuses().at(-1)).toMatchObject({ state: 'error', message: '超时' })
+    const empty = setup()
+    empty.requests[0].resolve([])
+    await settle()
+    expect(empty.statuses().at(-1)).toMatchObject({ state: 'empty', rows: 0 })
+  })
+
+  it('「今天」过了 UTC 0 点自动换到新的一天', async () => {
+    vi.setSystemTime(at('2026-10-08T23:59:59.500Z'))
+    const { requests } = setup()
+    expect(requests).toHaveLength(1)
+    vi.advanceTimersByTime(1000)
+    expect(requests[0].request.signal.aborted).toBe(true)
+    expect(requests[1].request.start).toBe(at('2026-10-09T00:00:00Z'))
+  })
+
+  it('滚轮按行翻，翻不过最后一页；换排序回到最上面', async () => {
+    const { painter, view, requests, prices } = setup()
+    requests[0].resolve(
+      [100, 101, 102, 103].map((price) => ({ price, volume: 1, trades: 1, buyVolume: 1, sellVolume: 0 })),
+    )
+    await settle()
+    expect(prices()).toEqual(['103', '102'])
+    painter.input({ type: 'wheel', deltaY: 30 })
+    expect(prices()).toEqual(['102', '101'])
+    painter.input({ type: 'wheel', deltaY: 200 })
+    expect(prices()).toEqual(['101', '100'])
+    painter.view({ ...view, sort: { key: 'price', descending: false } })
+    expect(prices()).toEqual(['100', '101'])
+  })
+
+  it('释放时作废请求、退订、停掉计时', () => {
+    const { painter, requests, stopped } = setup()
+    painter.dispose()
+    expect(requests[0].request.signal.aborted).toBe(true)
+    expect(stopped()).toBe(true)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})

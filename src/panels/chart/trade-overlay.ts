@@ -1,0 +1,184 @@
+import { EXIT_LEG_TEXT, exitLegOf, type ExitLegName } from '../../ledger/legs'
+import { dec, D, type Dec } from '../../ledger/num'
+import type { Order, Side, Trade } from '../../ledger/types'
+import { formatAmount, formatPnl } from '../journal/journal-view'
+import { typeName } from '../order-ticket/order-ticket-model'
+
+// 回放交易在图上的样子（#253，照 TradingView Replay Trading 的图上交易：委托线、持仓线、止盈止损、成交箭头）。
+// 这里是纯函数：台账里的委托、持仓、成交 → 要画哪几条线、哪几个箭头。怎么画在图表包的价格线（标签条、✕）与成交箭头上，
+// 怎么改（拖线改价、✕ 撤单平仓）在 TradeOverlay 里，都走 Execution Gateway。
+// 标签条的写法（名字 | 数量或浮动盈亏 | ✕）与 ✕ 的位置照 TradingView；颜色、字号、线型 TradingView 里的具体取值：待核对。
+
+/** 图上交易线的 id 前缀：单击 / 右键命中的 id 以它开头就是交易线。 */
+export const TRADE_LINE = 'trade:'
+export const POSITION_LINE = `${TRADE_LINE}position`
+export const CLOSE_SUFFIX = ':close'
+
+export type OrderField = 'price' | 'stopPrice'
+export type TradeTarget = { kind: 'position' } | { kind: 'order'; orderId: string; field: OrderField }
+
+export const orderLineId = (orderId: string, field: OrderField) => `${TRADE_LINE}order:${orderId}:${field}`
+
+/** 命中的 id → 哪条线、是不是点在 ✕ 上；不是交易线是 null。 */
+export function parseTradeLine(id: string | null): { target: TradeTarget; close: boolean } | null {
+  if (!id?.startsWith(TRADE_LINE)) return null
+  const close = id.endsWith(CLOSE_SUFFIX)
+  const body = close ? id.slice(0, -CLOSE_SUFFIX.length) : id
+  if (body === POSITION_LINE) return { target: { kind: 'position' }, close }
+  const match = /^trade:order:(.+):(price|stopPrice)$/.exec(body)
+  return match ? { target: { kind: 'order', orderId: match[1], field: match[2] as OrderField }, close } : null
+}
+
+export type LineTone = 'buy' | 'sell' | 'position'
+
+export type TradeLineSpec = {
+  id: string
+  target: TradeTarget
+  price: number
+  tone: LineTone
+  /** 标签条第一段：「买 限价」「止盈」「多」。 */
+  title: string
+  /** 标签条第二段：数量，持仓线上是数量加浮动盈亏。 */
+  body: string
+  /** 第二段的字色：持仓的盈亏涨绿跌红；没有是 null。 */
+  bodyTone: 'up' | 'down' | null
+  /** 出场单是不是持仓上的保护单（改价、撤单走 setProtection，才有最新价的一边校验）。 */
+  protection: boolean
+  /** 出场单是止盈还是止损（不是出场单是 null）。 */
+  leg: ExitLegName | null
+  draggable: boolean | 'out'
+}
+
+export const isLive = (order: Pick<Order, 'state'>) => order.state === 'working' || order.state === 'partial'
+
+const sideName = (side: Side) => (side === 'buy' ? '买' : '卖')
+const tone = (side: Side): LineTone => (side === 'buy' ? 'buy' : 'sell')
+
+/** 数量文字：部分成交时写「已成交/总量」。 */
+const qtyText = (order: Order) =>
+  order.state === 'partial' && !dec(order.filledQty).isZero()
+    ? `${formatAmount(order.filledQty)}/${formatAmount(order.qty)}`
+    : formatAmount(order.qty)
+
+/** 价格字符串 → 画线用的数字；不成立（空、非正）是 null。 */
+const linePrice = (value: string | null): number | null => {
+  if (value === null) return null
+  const number = Number(value)
+  return Number.isFinite(number) && number > 0 ? number : null
+}
+
+/** 挂着的委托各画一条线（止损限价两条：触发价、限价）；出场单标「止盈」「止损」。 */
+export function orderLines(orders: readonly Order[], instrument: string): TradeLineSpec[] {
+  const out: TradeLineSpec[] = []
+  for (const order of orders) {
+    if (order.instrument !== instrument || !isLive(order)) continue
+    const exit = exitLegOf(order)
+    const one = (field: OrderField, name: string) => {
+      const price = linePrice(field === 'price' ? order.price : order.stopPrice)
+      if (price === null) return
+      out.push({
+        id: orderLineId(order.id, field),
+        target: { kind: 'order', orderId: order.id, field },
+        price,
+        tone: tone(order.side),
+        title: exit ? EXIT_LEG_TEXT[exit.leg] : name,
+        body: qtyText(order),
+        bodyTone: null,
+        protection: exit?.protection === true,
+        leg: exit?.leg ?? null,
+        draggable: true,
+      })
+    }
+    const side = sideName(order.side)
+    if (order.type === 'limit') one('price', `${side} ${typeName('limit')}`)
+    else if (order.type === 'stop') one('stopPrice', `${side} ${typeName('stop')}`)
+    else if (order.type === 'stop_limit') {
+      one('stopPrice', `${side} ${typeName('stop_limit')}触发`)
+      one('price', `${side} ${typeName('stop_limit')}限价`)
+    }
+  }
+  return out
+}
+
+export type PositionInput = { qty: string; avgPrice: string | null; unrealized: Dec | null }
+
+/** 持仓线：画在开仓均价上，标签条写多 / 空、数量与浮动盈亏（有最新价才有；没有写「—」，不猜）；线本身不动，从它上面往外拖是设止盈止损。 */
+export function positionLine(position: PositionInput | null): TradeLineSpec | null {
+  if (!position) return null
+  const qty = dec(position.qty)
+  const price = linePrice(position.avgPrice)
+  if (qty.isZero() || price === null) return null
+  const pnl = position.unrealized
+  return {
+    id: POSITION_LINE,
+    target: { kind: 'position' },
+    price,
+    tone: 'position',
+    title: qty.gt(0) ? '多' : '空',
+    body: `${formatAmount(qty.abs())}  ${pnl === null ? '—' : formatPnl(pnl, 2)}`,
+    bodyTone: pnl === null || pnl.isZero() ? null : pnl.gt(0) ? 'up' : 'down',
+    protection: false,
+    leg: null,
+    draggable: 'out',
+  }
+}
+
+/** 全部交易线（持仓线在前，先画在下面，委托线压在上面好点中）。 */
+export function planTradeLines(
+  orders: readonly Order[],
+  position: PositionInput | null,
+  instrument: string,
+): TradeLineSpec[] {
+  const held = positionLine(position)
+  return [...(held ? [held] : []), ...orderLines(orders, instrument)]
+}
+
+/**
+ * 把止盈止损从持仓线上往外拖：拖到的价在开仓均价的哪一边决定是止盈还是止损（多头：高于均价是止盈、低于是止损；空头反过来）；
+ * 正好在均价上不算。合不合理（在最新价的哪一边）由 Gateway 校验。
+ */
+export function dragOutLeg(heldQty: string, entry: number, price: number): ExitLegName | null {
+  if (price === entry) return null
+  const long = dec(heldQty).gt(0)
+  return price > entry === long ? 'takeProfit' : 'stopLoss'
+}
+
+/**
+ * 成交箭头：这个账户这个品种的成交，同一张委托的几笔成交并成一个箭头（一张市价单常常吃好几笔逐笔，一笔一个箭头会叠成一摞字）：
+ * 画在第一笔成交的那根柱上，数量是几笔之和，价是按量加权的均价（小数位不超过几笔成交价里最长的那个，不凭空多出精度）。
+ * 没有委托号的成交各自一个箭头。
+ */
+export function planFillMarkers(trades: readonly Trade[], instrument: string) {
+  type Group = { id: string; time: number; side: Side; qty: Dec; cost: Dec; places: number }
+  const groups = new Map<string, Group>()
+  for (const trade of trades) {
+    if (trade.instrument !== instrument || trade.kind !== 'fill') continue
+    const price = dec(trade.price)
+    if (!price.isFinite() || !price.gt(0)) continue
+    const qty = dec(trade.qty)
+    const key = trade.orderId === null ? `trade:${trade.id}` : `order:${trade.orderId}:${trade.side}`
+    const group = groups.get(key)
+    const places = price.decimalPlaces() ?? 0
+    if (group) {
+      group.qty = group.qty.plus(qty)
+      group.cost = group.cost.plus(price.times(qty))
+      group.places = Math.max(group.places, places)
+    } else groups.set(key, { id: trade.id, time: trade.time, side: trade.side, qty, cost: price.times(qty), places })
+  }
+  return [...groups.values()].flatMap((group) => {
+    if (!group.qty.gt(0)) return []
+    const average = group.cost.div(group.qty).decimalPlaces(group.places, D.ROUND_HALF_EVEN)
+    return [
+      {
+        id: group.id,
+        time: group.time,
+        price: average.toNumber(),
+        side: group.side,
+        text: `${formatAmount(group.qty)} @ ${formatAmount(average)}`,
+      },
+    ]
+  })
+}
+
+/** 画线给 Gateway 的价格字符串：数字 → 十进制字符串（不带科学计数）。 */
+export const priceText = (price: number): string => new D(price).toFixed()

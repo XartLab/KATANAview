@@ -1,0 +1,530 @@
+import type { Bar, Liquidation, Trade } from '@katanaview/chart/datafeed'
+import type { ReplayRegistry, ServiceClock } from './clock.ts'
+import {
+  BARS_SINCE_MAX,
+  CHUNK_BYTES,
+  OPS,
+  PROTOCOL_VERSION,
+  STREAM_SINCE_MS,
+  WireError,
+  clientFrameSchema,
+  hasCapability,
+  isOpName,
+  type ErrorCode,
+  type OpName,
+  type OpParams,
+  type Reason,
+  type ServerFrame,
+  type Since,
+  type SourceInfo,
+} from './protocol.ts'
+import type { ServedSource } from './source.ts'
+
+// 服务一侧：一条连接上的通道多路复用（ChannelServer）。把线上的 open / close 帧翻成对 ServedSource 的调用，把结果切成帧发回去。
+// 不碰传输（WebSocket 在服务包里，PR2）：收文本帧、发文本帧、协议错误交给传输层按关闭码关连接。
+// 一个 op 对应 Datafeed 的一个方法（协议表见 protocol.ts 的 OPS）；能力声明里没有的 op 一律回 unsupported 带原因，
+// 数据源对象上没有对应方法也一样，不拿别的凑。
+
+export type SourcesProvider = {
+  list(): readonly SourceInfo[]
+  /** 清单变了（配好了 Key、源断了……）时通知；返回取消订阅函数。 */
+  subscribe(listener: () => void): () => void
+}
+
+export type ChannelServerOptions = {
+  version: string
+  /** 墙钟。 */
+  clock: ServiceClock
+  replays: ReplayRegistry
+  sources: SourcesProvider
+  /** 按数据源 id 和时钟取数据源；同一个 (id, 时钟) 应当给同一个对象，实现自己记着，免得每个请求都新建。没有这个源返回 null。 */
+  resolve(id: string, clock: ServiceClock): ServedSource | null
+  /** 发一个文本帧；channel 是这一帧属于哪条通道（连接级的帧没有）：传输层按通道轮流发，一条通道的大块数据不把别的通道挡在后面。 */
+  send(text: string, channel?: string): void
+  /**
+   * 出站队列堵了没有（传输层的判断）。堵着时：K 线和行情只留最新（合并），逐笔、强平、盘口不能丢也不能合并，就以 slow_consumer 结束这条通道，
+   * 客户端带 since 重订。请求的回答不受影响（有限，而且已经在队列里排着）。
+   */
+  congested?(): boolean
+  /** 开通道的上限：一条连接最多多少条、每秒最多开多少条（防面板在渲染循环里反复订）；超了回 rate_limited。 */
+  limits?: Partial<ChannelLimits>
+  /** 连接级的协议错误（帧不合法、重复的通道 id）：传输层按这个关闭码关掉连接（1002）。 */
+  protocolError(code: number, reason: string): void
+  /** 数据源出错的原因（带堆栈的细节不外露给客户端，只进这里）。 */
+  log?(message: string, error: unknown): void
+}
+
+export type ChannelLimits = {
+  maxChannels: number
+  opensPerSecond: number
+  /** 毫秒时间；默认 Date.now。 */
+  now: () => number
+}
+
+/** 起步值（PR2 的压测前先这样）：一个界面同时开的通道不到 50 条，每秒 200 次 open 远超正常。 */
+export const DEFAULT_LIMITS = { maxChannels: 256, opensPerSecond: 200 } as const
+
+export type ChannelServer = {
+  /** 连接建立后调用一次：发 hello。 */
+  start(): void
+  receive(text: string): void
+  /** 传输层的队列松下来了：把堵着时合并起来的 K 线与行情放出去。 */
+  drain(): void
+  /** 连接断了或服务关了：结束所有通道。 */
+  close(): void
+  /** 还没跑完的请求数（测试等「静下来」用）。 */
+  pending(): number
+}
+
+type Channel = {
+  abort: AbortController
+  stop: () => void
+  closed: boolean
+  /** 堵着时合并起来、还没发的内容；松下来时发出去。 */
+  release?: () => void
+}
+
+type Context = {
+  id: string
+  signal: AbortSignal
+  /** 这个通道用的时钟：墙钟，或带 replay 时的那一段回放。 */
+  clock: ServiceClock
+  source: ServedSource
+  info: SourceInfo
+  data(body: unknown): void
+  status(live: boolean, message?: string): void
+  /** 通道在跑起来之后出错（例如续传补数失败）。 */
+  fail(error: unknown): void
+}
+
+type Result = { array: readonly unknown[] } | { one: unknown }
+
+type Stamped = { time: number; id: string }
+
+/** 出站堵着时各订阅怎么办：键函数 = 合并（同一个键只留最新的），'end' = 以 slow_consumer 结束、让客户端带 since 重订。 */
+const WHEN_CONGESTED: Partial<Record<OpName, 'end' | ((item: unknown) => string | number)>> = {
+  'bars.subscribe': (bar) => (bar as Bar).time,
+  'quotes.subscribe': (entry) => (entry as [string, unknown])[0],
+  'trades.subscribe': 'end',
+  'liquidations.subscribe': 'end',
+  'depth.subscribe': 'end',
+}
+
+const unsupported = (message: string, reason?: Reason) => new WireError('unsupported', message, reason)
+
+/** 数据源上的方法没有（能力声明说有，对象上却没有）：当作不支持，不当作内部错误。 */
+function method<T>(value: T | undefined, name: string): T {
+  if (value === undefined) throw unsupported(`数据源没有 ${name}`)
+  return value
+}
+
+/** 补推：先订实时（订阅期间到的先排着），再取 since 之后的历史，历史发完按序放出排着的，不重不漏。 */
+function resumable<T extends Stamped>(
+  ctx: Context,
+  subscribe: (on: (items: T[]) => void) => () => void,
+  load: (since: Stamped) => Promise<T[]>,
+  since: Stamped | undefined,
+): () => void {
+  const emit = (items: readonly T[]) => {
+    if (items.length > 0) ctx.data(items)
+  }
+  let backlog: T[] | null = since ? [] : null
+  let closed = false
+  const stop = subscribe((items) => {
+    if (backlog) backlog.push(...items)
+    else emit(items)
+  })
+  if (since) {
+    load(since).then(
+      (history) => {
+        if (closed) return
+        // 找得到那一笔就从它后面起；找不到（数据源不记 id）就从下一毫秒起。
+        const at = history.findIndex((item) => item.time === since.time && item.id === since.id)
+        const fresh = at >= 0 ? history.slice(at + 1) : history.filter((item) => item.time > since.time)
+        emit(fresh)
+        const edge = fresh.length > 0 ? fresh[fresh.length - 1] : since
+        const seen = new Set<string>([edge.id])
+        for (const item of fresh) if (item.time === edge.time) seen.add(item.id)
+        const queued = backlog ?? []
+        backlog = null
+        emit(queued.filter((item) => item.time > edge.time || (item.time === edge.time && !seen.has(item.id))))
+      },
+      (error: unknown) => {
+        if (!closed) ctx.fail(error)
+      },
+    )
+  }
+  return () => {
+    closed = true
+    stop()
+  }
+}
+
+/** 柱的补推：同一根柱后到的版本比先到的新，所以排着的实时柱只丢掉比补推最后一根更早的。 */
+function resumableBars(
+  ctx: Context,
+  subscribe: (on: (bars: Bar[]) => void) => () => void,
+  load: () => Promise<Bar[]>,
+  since: number | undefined,
+): () => void {
+  let backlog: Bar[] | null = since === undefined ? null : []
+  let closed = false
+  const emit = (bars: readonly Bar[]) => {
+    if (bars.length > 0) ctx.data(bars)
+  }
+  const stop = subscribe((bars) => {
+    if (backlog) backlog.push(...bars)
+    else emit(bars)
+  })
+  if (since !== undefined) {
+    load().then(
+      (history) => {
+        if (closed) return
+        emit(history)
+        const edge = history.length > 0 ? history[history.length - 1].time : since
+        const queued = backlog ?? []
+        backlog = null
+        emit(queued.filter((bar) => bar.time >= edge))
+      },
+      (error: unknown) => {
+        if (!closed) ctx.fail(error)
+      },
+    )
+  }
+  return () => {
+    closed = true
+    stop()
+  }
+}
+
+type RequestHandler<Op extends OpName> = (ctx: Context, params: OpParams<Op>) => Promise<Result>
+type StreamHandler<Op extends OpName> = (ctx: Context, params: OpParams<Op>) => () => void
+
+const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? Op : never]?: RequestHandler<Op> } = {
+  'directory.get': async ({ source }) => {
+    const directory = await method(source.directory, 'directory')()
+    return { one: { instruments: directory.instruments, quotes: [...directory.quotes] } }
+  },
+  'bars.get': async ({ source, signal }, { symbol, interval, start, end, limit }) => ({
+    array: await source.feed.getBars({ symbol, interval, start, end, limit, signal }),
+  }),
+  'trades.get': async ({ source, signal }, { symbol, start, end, limit }) => ({
+    array: await method(source.feed.getTrades, 'getTrades').call(source.feed, { symbol, start, end, limit, signal }),
+  }),
+  'liquidations.get': async ({ source, signal }, { symbol, start, end, limit }) => ({
+    array: await method(source.feed.getLiquidations, 'getLiquidations').call(source.feed, {
+      symbol,
+      start,
+      end,
+      limit,
+      signal,
+    }),
+  }),
+  'depth.history': async ({ source, signal }, params) => ({
+    array: await method(source.feed.getDepthHistory, 'getDepthHistory').call(source.feed, {
+      symbol: params.symbol,
+      start: params.start,
+      end: params.end,
+      step: params.step,
+      group: params.group,
+      depth: params.depth,
+      signal,
+    }),
+  }),
+  'volumeAtPrice.get': async ({ source, signal }, { symbol, start, end, group }) => ({
+    array: await method(source.feed.getVolumeAtPrice, 'getVolumeAtPrice').call(source.feed, {
+      symbol,
+      start,
+      end,
+      group,
+      signal,
+    }),
+  }),
+}
+
+const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op : never]?: StreamHandler<Op> } = {
+  'quotes.subscribe': (ctx, { refs }) =>
+    method(ctx.source.subscribeQuotes, 'subscribeQuotes')(refs, (quotes) => ctx.data([...quotes])),
+  'bars.subscribe': (ctx, { symbol, interval, since }) => {
+    const feed = ctx.source.feed
+    return resumableBars(
+      ctx,
+      (on) =>
+        feed.subscribeBars(
+          { symbol, interval },
+          (bar) => on([bar]),
+          (live, message) => ctx.status(live, message),
+        ),
+      () => feed.getBars({ symbol, interval, start: since, limit: BARS_SINCE_MAX, signal: ctx.signal }),
+      since,
+    )
+  },
+  'trades.subscribe': (ctx, { symbol, since }) => {
+    const feed = ctx.source.feed
+    const subscribe = method(feed.subscribeTrades, 'subscribeTrades')
+    const getTrades = method(feed.getTrades, 'getTrades')
+    if (since && since.time < ctx.clock.now() - STREAM_SINCE_MS) ctx.status(true, '断线太久，中间的成交没补上')
+    return resumable<Trade>(
+      ctx,
+      (on) => subscribe.call(feed, { symbol }, on, (live, message) => ctx.status(live, message)),
+      (stamp) =>
+        getTrades.call(feed, {
+          symbol,
+          start: Math.max(stamp.time, ctx.clock.now() - STREAM_SINCE_MS),
+          limit: 100_000,
+          signal: ctx.signal,
+        }),
+      since,
+    )
+  },
+  'liquidations.subscribe': (ctx, { symbol, since }) => {
+    const feed = ctx.source.feed
+    const subscribe = method(feed.subscribeLiquidations, 'subscribeLiquidations')
+    const getLiquidations = method(feed.getLiquidations, 'getLiquidations')
+    if (since && since.time < ctx.clock.now() - STREAM_SINCE_MS) ctx.status(true, '断线太久，中间的强平没补上')
+    return resumable<Liquidation>(
+      ctx,
+      (on) => subscribe.call(feed, { symbol }, on, (live, message) => ctx.status(live, message)),
+      (stamp) =>
+        getLiquidations.call(feed, {
+          symbol,
+          start: Math.max(stamp.time, ctx.clock.now() - STREAM_SINCE_MS),
+          limit: 100_000,
+          signal: ctx.signal,
+        }),
+      since,
+    )
+  },
+  'depth.subscribe': (ctx, { symbol }) =>
+    method(ctx.source.feed.subscribeDepth, 'subscribeDepth').call(
+      ctx.source.feed,
+      { symbol },
+      (update) => ctx.data(update),
+      (live, message) => ctx.status(live, message),
+    ),
+}
+
+const summary = (error: { issues: readonly { path: readonly (string | number)[]; message: string }[] }) => {
+  const [first] = error.issues
+  return first ? `${first.path.join('.') || '参数'}：${first.message}` : '参数不合法'
+}
+
+export function createChannelServer(options: ChannelServerOptions): ChannelServer {
+  const channels = new Map<string, Channel>()
+  let inFlight = 0
+  let closed = false
+  const limits: ChannelLimits = { ...DEFAULT_LIMITS, now: Date.now, ...options.limits }
+  let windowStart = 0
+  let opened = 0
+
+  const frame = (value: ServerFrame) => options.send(JSON.stringify(value), 'id' in value ? value.id : undefined)
+
+  /** 数组分块发：每块大约不超过 CHUNK_BYTES，一个元素序列化一次、拼进帧里，不整体再序列化一遍。 */
+  const sendArray = (id: string, items: readonly unknown[]) => {
+    const head = `{"type":"data","id":${JSON.stringify(id)},"body":[`
+    let parts: string[] = []
+    let size = 0
+    const flush = () => {
+      if (parts.length === 0) return
+      options.send(`${head}${parts.join(',')}]}`, id)
+      parts = []
+      size = 0
+    }
+    for (const item of items) {
+      const text = JSON.stringify(item) ?? 'null'
+      parts.push(text)
+      size += text.length + 1
+      if (size >= CHUNK_BYTES) flush()
+    }
+    flush()
+  }
+
+  const end = (id: string) => {
+    const channel = channels.get(id)
+    if (!channel) return
+    channel.closed = true
+    channels.delete(id)
+    channel.abort.abort()
+    channel.stop()
+  }
+
+  const fail = (id: string, error: unknown) => {
+    if (!channels.has(id)) return
+    let code: ErrorCode = 'source_error'
+    let message = error instanceof Error ? error.message : '数据源出错'
+    let reason: Reason | undefined
+    let since: Since | undefined
+    if (error instanceof WireError && error.code !== 'disconnected') {
+      code = error.code
+      reason = error.reason
+      since = error.since
+    } else if (!(error instanceof Error)) {
+      code = 'internal'
+      message = '服务出错'
+      options.log?.(`通道 ${id} 出错`, error)
+    }
+    end(id)
+    frame({ type: 'error', id, code, message, ...(reason ? { reason } : {}), ...(since ? { since } : {}) })
+  }
+
+  const open = (id: string, opName: string, rawParams: Record<string, unknown>) => {
+    if (channels.has(id)) return options.protocolError(1002, '通道 id 已经在用')
+    const at = limits.now()
+    if (at - windowStart >= 1000) {
+      windowStart = at
+      opened = 0
+    }
+    opened += 1
+    if (opened > limits.opensPerSecond)
+      return frame({ type: 'error', id, code: 'rate_limited', message: '通道开得太快了，稍后再试' })
+    if (channels.size >= limits.maxChannels)
+      return frame({ type: 'error', id, code: 'rate_limited', message: `一条连接最多 ${limits.maxChannels} 条通道` })
+    if (!isOpName(opName)) return frame({ type: 'error', id, code: 'not_found', message: `没有这个 op：${opName}` })
+    const def = OPS[opName]
+    const parsed = def.params.safeParse(rawParams)
+    if (!parsed.success) return frame({ type: 'error', id, code: 'invalid_request', message: summary(parsed.error) })
+    const params = parsed.data as OpParams<OpName> & { source?: string; replay?: number }
+
+    const channel: Channel = { abort: new AbortController(), stop: () => {}, closed: false }
+    channels.set(id, channel)
+
+    const whenCongested = WHEN_CONGESTED[opName]
+    const held = new Map<string | number, unknown>()
+    // 以 slow_consumer 结束的通道（逐笔、强平）：记着发到哪一笔了，一笔没发过就是订阅那一刻，随 error 帧带给客户端当 since。
+    let resumeAt: Since | undefined = (params as { since?: Since }).since
+    let startedAt = 0
+    const resumePoint = (): Since | undefined =>
+      opName === 'trades.subscribe' || opName === 'liquidations.subscribe'
+        ? (resumeAt ?? { time: startedAt, id: '' })
+        : undefined
+    const release = () => {
+      if (held.size === 0 || channel.closed) return
+      const items = [...held.values()]
+      held.clear()
+      frame({ type: 'data', id, body: items })
+    }
+    if (typeof whenCongested === 'function') channel.release = release
+    const data = (body: unknown) => {
+      if (channel.closed) return
+      if (whenCongested !== undefined && options.congested?.()) {
+        if (whenCongested === 'end')
+          return fail(
+            id,
+            new WireError('slow_consumer', '客户端读得太慢，通道已结束；请带 since 重订', undefined, resumePoint()),
+          )
+        for (const item of body as unknown[]) held.set(whenCongested(item), item)
+        return
+      }
+      // 之前合并起来的先放出去（同一个键后到的覆盖先到的），保持先后。
+      if (held.size > 0 && Array.isArray(body) && typeof whenCongested === 'function') {
+        for (const item of body) held.set(whenCongested(item), item)
+        return release()
+      }
+      frame({ type: 'data', id, body })
+      if (Array.isArray(body) && body.length > 0) {
+        const last = body[body.length - 1] as Partial<Since>
+        if (typeof last.time === 'number' && typeof last.id === 'string') resumeAt = { time: last.time, id: last.id }
+      }
+    }
+    const status = (live: boolean, message?: string) => {
+      if (!channel.closed) frame({ type: 'status', id, live, ...(message === undefined ? {} : { message }) })
+    }
+    const failHere = (error: unknown) => fail(id, error)
+
+    try {
+      if (opName === 'sources.watch') {
+        const send = () => data({ sources: options.sources.list() })
+        send()
+        channel.stop = options.sources.subscribe(send)
+        return
+      }
+      if (opName === 'replay.set') {
+        const accepted = options.replays.set(params as OpParams<'replay.set'>)
+        data({ accepted })
+        frame({ type: 'done', id })
+        end(id)
+        return
+      }
+      if (opName === 'replay.end') {
+        options.replays.end((params as OpParams<'replay.end'>).session)
+        frame({ type: 'done', id })
+        end(id)
+        return
+      }
+
+      // 以下的 op 都带 source（和可选的 replay）。
+      const info = options.sources.list().find((item) => item.id === params.source)
+      if (!info) throw new WireError('not_found', `没有这个数据源：${String(params.source)}`)
+      const capability = def.capability
+      if (capability !== null && !hasCapability(info, capability))
+        throw unsupported(`数据源 ${info.name} 没有这项数据`, info.capabilities[capability]?.reason)
+      let clock = options.clock
+      if (params.replay !== undefined) {
+        if (!hasCapability(info, 'replay'))
+          throw unsupported(`数据源 ${info.name} 不能回放`, info.capabilities.replay?.reason)
+        const session = options.replays.clockFor(params.replay)
+        if (!session) throw new WireError('not_found', `没有这一段回放：${params.replay}（先发 replay.set）`)
+        clock = session
+      }
+      const source = options.resolve(info.id, clock)
+      if (!source) throw new WireError('unavailable', `数据源 ${info.name} 现在不可用`)
+      startedAt = Math.floor(clock.now())
+      const ctx: Context = { id, signal: channel.abort.signal, clock, source, info, data, status, fail: failHere }
+
+      if (def.kind === 'stream') {
+        const handler = STREAMS[opName as keyof typeof STREAMS] as StreamHandler<OpName> | undefined
+        if (!handler) throw new WireError('internal', `op 没有实现：${opName}`)
+        channel.stop = handler(ctx, params)
+        return
+      }
+      const handler = REQUESTS[opName as keyof typeof REQUESTS] as RequestHandler<OpName> | undefined
+      if (!handler) throw new WireError('internal', `op 没有实现：${opName}`)
+      inFlight += 1
+      handler(ctx, params).then(
+        (result) => {
+          inFlight -= 1
+          if (channel.closed) return
+          if ('array' in result) sendArray(id, result.array)
+          else data(result.one)
+          frame({ type: 'done', id })
+          end(id)
+        },
+        (error: unknown) => {
+          inFlight -= 1
+          // 客户端已经取消（close 帧）：不再回话。
+          if (channel.closed) return
+          failHere(error)
+        },
+      )
+    } catch (error) {
+      failHere(error)
+    }
+  }
+
+  return {
+    start: () => frame({ type: 'hello', protocol: PROTOCOL_VERSION, version: options.version }),
+    receive(text) {
+      if (closed) return
+      let value: unknown
+      try {
+        value = JSON.parse(text)
+      } catch {
+        return options.protocolError(1002, '不是 JSON')
+      }
+      const parsed = clientFrameSchema.safeParse(value)
+      if (!parsed.success) return options.protocolError(1002, '帧不合法')
+      const message = parsed.data
+      if (message.type === 'ping') return frame({ type: 'pong' })
+      if (message.type === 'close') return end(message.id)
+      open(message.id, message.op, message.params)
+    },
+    drain() {
+      for (const channel of channels.values()) channel.release?.()
+    },
+    close() {
+      closed = true
+      for (const id of channels.keys()) end(id)
+    },
+    pending: () => inFlight,
+  }
+}

@@ -1,13 +1,16 @@
 // 包与目录之间的依赖规则（dependency-cruiser，`pnpm lint:structure`）。违反即门禁红。
 // 依赖只往一个方向走：应用 → @katanaview/market → @katanaview/chart。图表包内部的分层规则在
 // packages/chart/.dependency-cruiser.cjs（它要能单独成仓库）。
+// 本机服务（@katanaview/service）与桌面外壳（@katanaview/desktop）在这条链之外（决策记录 0020）：它们跑在 Node / Electron 里，
+// 前端（src 与图表、市场包）不引入它们，前端只经 src/connections 下的客户端用 HTTP 跟服务说话。
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
     {
       name: 'no-circular',
       severity: 'error',
-      comment: '不许运行时的循环依赖（加载顺序会出错，也说明职责没分清）。只经过 import type 的环不算：类型在编译后就没了。',
+      comment:
+        '不许运行时的循环依赖（加载顺序会出错，也说明职责没分清）。只经过 import type 的环不算：类型在编译后就没了。',
       from: {},
       to: { circular: true, viaOnly: { dependencyTypesNot: ['type-only'] } },
     },
@@ -33,20 +36,95 @@ module.exports = {
       to: { path: '^packages/chart/', dependencyTypesNot: ['type-only'] },
     },
     {
+      name: 'market-wire-pure',
+      severity: 'error',
+      comment:
+        '线上约定（packages/market/src/wire，前端与本机服务共用，#324）不带 Node 也不带 DOM：只依赖自己、品种的类型（instruments）、图表包的类型和 zod。' +
+        'Node 内置模块（node:*）与市场包别的目录（模拟市场、目录、K 线合成）都不许引入，服务的 Node 入口和浏览器才能加载同一份。' +
+        '（DOM / Node 的全局变量依赖规则看不见，由 scripts/market-wire-purity.test.ts 扫描。）测试文件与 test-support.ts 可以拿模拟市场当夹具。',
+      from: { path: '^packages/market/src/wire/', pathNot: '\\.test\\.ts$|/test-support\\.ts$' },
+      to: {
+        path: '^packages/market/src/(?!wire/|instruments\\.ts$)',
+      },
+    },
+    {
+      name: 'market-wire-no-node-builtins',
+      severity: 'error',
+      comment: '线上约定不引入 Node 内置模块（见 market-wire-pure）。',
+      from: { path: '^packages/market/src/wire/', pathNot: '\\.test\\.ts$|/test-support\\.ts$' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
+      name: 'frontend-not-service',
+      severity: 'error',
+      comment:
+        '本机服务与桌面外壳不进前端的依赖图（决策记录 0020）：前端（应用、图表包、市场包）不引入 packages/service 与 packages/desktop，只经 src/connections/local-service.ts 用 HTTP 跟服务说话，响应形状在那里自己校验。服务的代码带着 node:http 与 Electron，进了前端就进了浏览器的包。',
+      from: { path: '^(src|packages/(chart|market))/' },
+      to: { path: '^packages/(service|desktop)/' },
+    },
+    {
+      name: 'service-standalone',
+      severity: 'error',
+      comment:
+        '本机服务不依赖应用、图表包与桌面外壳；它用市场包时只经出口（线上约定走 @katanaview/market/wire，它不碰 Node 也不碰 DOM，服务的 Node 入口能直接加载；决策记录 0020）。外壳是拉起服务的一方，服务不知道外壳。',
+      from: { path: '^packages/service/' },
+      to: { path: '^(src|packages/(chart|desktop))/' },
+    },
+    {
+      name: 'no-sim-in-product',
+      severity: 'error',
+      comment:
+        '本机服务的正式入口（child.ts 与 index.ts，外壳打包进去的就是它们）依赖图里没有模拟市场，也没有 dev/（测试车道、手动时钟、模拟数据源）：正式构建里没有任何样本数据（决策记录 0009）。' +
+        'dev/ 与模拟市场只有开发 / 测试入口（standalone.ts → dev/run.ts）和测试文件摸得到。打包产物 service.cjs 另有标记检查（packages/desktop/scripts/check-service-bundle.mjs）。',
+      from: { path: '^packages/service/src/(child|index)\\.ts$' },
+      to: { path: '^packages/service/src/dev/|^packages/market/src/sim/', reachable: true },
+    },
+    {
+      name: 'service-dev-only-via-dev-entry',
+      severity: 'error',
+      comment: '服务包里 dev/ 之外的文件不引入 dev/（standalone.ts 的动态载入除外，它就是开发入口）；测试文件可以。',
+      from: { path: '^packages/service/src/', pathNot: '^packages/service/src/dev/|/standalone\\.ts$|\\.test\\.ts$' },
+      to: { path: '^packages/service/src/dev/' },
+    },
+    {
+      name: 'desktop-standalone',
+      severity: 'error',
+      comment:
+        '桌面外壳只经服务包的出口用服务（消息约定与解析），不依赖应用与前端的包：界面是打包进去的静态文件，不是代码依赖。',
+      from: { path: '^packages/desktop/' },
+      to: { path: '^(src|packages/(chart|market))/' },
+    },
+    {
       name: 'app-uses-package-entry',
       severity: 'error',
-      comment: '应用只能从包的出口（@katanaview/chart、@katanaview/market）引入，不许伸手进包的内部文件。',
+      comment:
+        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market、@katanaview/market/wire、@katanaview/market/sim）引入，不许伸手进包的内部文件。',
       from: { path: '^src/' },
-      to: { path: '^packages/[^/]+/src/(?!index\\.ts$)' },
+      to: {
+        path: '^packages/[^/]+/src/(?!index\\.ts$)',
+        pathNot: '^packages/(chart/src/gpu|market/src/(wire|sim))/index\\.ts$',
+      },
     },
     {
       name: 'package-uses-package-entry',
       severity: 'error',
       comment: '包与包之间也只走出口。',
       from: { path: '^packages/([^/]+)/' },
-      to: { path: '^packages/[^/]+/src/(?!index\\.ts$)', pathNot: '^packages/$1/' },
+      to: {
+        path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$|data/datafeed\\.ts$)',
+        // 服务包除根出口外还有两个只含小东西的出口：access（token 生成，不带 ws）、protocol（外壳与服务之间的消息约定）。
+        pathNot: '^packages/$1/|^packages/service/src/(access|protocol)\\.ts$',
+      },
     },
-    // 应用内部分层，从下到上：styles → ui、connections → panels（kit 在 chart 之下）→ workspace → agent → shell → router、main。
+    {
+      name: 'app-gpu-in-paint-worker-only',
+      severity: 'error',
+      comment:
+        'GPU 出口（three.js）只给画图 Worker 用：主线程的入口不许经任何一条引用链摸到它，主线程的包里才不带 three.js（决策记录 0006）。',
+      from: { path: '^src/main\\.tsx$' },
+      to: { path: '^packages/chart/src/gpu/', reachable: true },
+    },
+    // 应用内部分层，从下到上：styles → ui、connections → analysis → panels（kit 在 chart 之下）→ workspace → agent → shell → router、main。
     // 只许往下依赖；测试文件可以跨层拿夹具。
     {
       name: 'app-styles-is-base',
@@ -58,16 +136,118 @@ module.exports = {
     {
       name: 'app-ui-is-base',
       severity: 'error',
-      comment: 'ui 是组件卡的实现，只依赖 styles；不知道面板、工作区、外壳。',
+      comment:
+        'ui 是组件卡的实现，只依赖 styles 与最底层的 hotkeys（快捷键方块按平台显示键）；不知道面板、工作区、外壳。',
       from: { path: '^src/ui/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!ui/|styles/)' },
+      to: { path: '^src/(?!ui/|styles/|hotkeys/)' },
+    },
+    {
+      name: 'app-hotkeys-is-base',
+      severity: 'error',
+      comment:
+        'hotkeys（快捷键表：动作、默认键、作用范围，以及按键匹配与显示）是跟 styles、logging 并列的最底层：各层都能读它，它自己不依赖应用里的任何目录。',
+      from: { path: '^src/hotkeys/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!hotkeys/)' },
+    },
+    {
+      name: 'app-logging-is-base',
+      severity: 'error',
+      comment:
+        'logging（日志的写入接口与存放处，决策记录 0013）是跟 styles 并列的最底层：谁都能往里写，它自己不依赖应用里的任何目录。',
+      from: { path: '^src/logging/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!logging/)' },
     },
     {
       name: 'app-connections-standalone',
       severity: 'error',
-      comment: 'connections（数据源与品种目录）只依赖市场包与图表包的接口，不依赖应用里的其他目录。',
+      comment: 'connections（数据源与品种目录）只依赖市场包与图表包的接口和最底层的 logging，不依赖应用里的其他目录。',
       from: { path: '^src/connections/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!connections/)' },
+      to: { path: '^src/(?!connections/|logging/)' },
+    },
+    {
+      name: 'app-ledger-below-analysis',
+      severity: 'error',
+      comment:
+        'ledger（交易台账：记录格式、存储、配对盈亏、CSV，决策记录 0014）只依赖 connections、logging 与包；面板、工作区、Agent、外壳用它，它不知道他们。适配器（OpenAlice 账户、交易所 API）将来放在 ledger 里用 connections 的客户端。',
+      from: { path: '^src/ledger/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!ledger/|connections/|logging/)' },
+    },
+    {
+      name: 'app-portfolio-above-ledger',
+      severity: 'error',
+      comment:
+        'portfolio（持仓聚合：叶行、浮动盈亏、金额合计，#338 从仓位簿面板下沉）只依赖 ledger、connections、logging 与包；仓位簿面板、再平衡台用它，风险引擎与 Gateway 也将经它取敞口，它不知道他们。',
+      from: { path: '^src/portfolio/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!portfolio/|ledger/|connections/|logging/)' },
+    },
+    {
+      name: 'no-test-data-in-product',
+      severity: 'error',
+      comment:
+        '台账的样本成交（src/ledger/test-data.ts）、回放场所的测试来源（src/execution/test-port.ts）测试用的 Agent 连接（src/agent/test-agent.ts）与测试用的本机服务夹具（src/connections/test-service.ts，内存里的服务 + 模拟市场）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
+      // trade-test-env.ts 是图上交易几份单测共用的测试环境（真台账 + 真 Gateway + 测试来源），不是产品代码，只被 .test.ts 引入；loss-limits/risk-test-env.tsx 同理，给亏损限额与风险看板的单测用。
+      from: {
+        pathNot:
+          '\\.(test|spec)\\.tsx?$|^src/ledger/test-data\\.ts$|^src/execution/test-port\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$|^src/panels/chart/trade-test-env\\.ts$|^src/panels/loss-limits/risk-test-env\\.tsx$',
+      },
+      to: {
+        path: '^src/ledger/test-data\\.ts$|^src/execution/test-port\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$',
+      },
+    },
+    {
+      name: 'app-execution-below-analysis',
+      severity: 'error',
+      comment:
+        'execution（Execution Gateway、全局交易锁、场所与回放撮合，决策记录 0006、0016）只依赖 ledger、connections、logging 与包；面板、工作区、Agent、外壳经它下单，它不知道他们。',
+      from: { path: '^src/execution/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!execution/|risk/|portfolio/|ledger/|connections/|logging/)' },
+    },
+    {
+      name: 'app-risk-below-execution',
+      severity: 'error',
+      comment:
+        'risk（风险限额：限额模型、当前值、使用度、放宽的冷却，决策记录 0021）只依赖 portfolio、ledger、connections、logging 与包；Gateway 在检查与下锁时用它，它不知道 execution、面板、工作区、Agent、外壳。',
+      from: { path: '^src/risk/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!risk/|portfolio/|ledger/|connections/|logging/)' },
+    },
+    {
+      name: 'risk-store-only-via-gateway',
+      severity: 'error',
+      comment:
+        '风险限额与越限状态的存储（risk/store.ts）只有 Gateway 的风控模块（execution/risk-guard.ts）能引入：限额与锁的写入口只有一个，面板、Agent、工作区只能经 Gateway 读、经 controller.riskAction 改（决策记录 0021）。',
+      from: { path: '^src/', pathNot: '^src/risk/|^src/execution/risk-guard\\.ts$|\\.test\\.tsx?$' },
+      to: { path: '^src/risk/store\\.ts$' },
+    },
+    {
+      name: 'risk-guard-only-via-gateway',
+      severity: 'error',
+      comment: 'execution/risk-guard.ts 只有 gateway.ts 引入：别处不能直接对风控下锁、查锁。',
+      from: { path: '^src/', pathNot: '^src/execution/gateway\\.ts$|\\.test\\.tsx?$' },
+      to: { path: '^src/execution/risk-guard\\.ts$' },
+    },
+    {
+      name: 'execution-venues-only-via-gateway',
+      severity: 'error',
+      comment:
+        '场所（回放场所，将来的实盘场所）只有 Gateway 能引入：除 gateway.ts 以外没有代码能直接对场所下单、改单、撤单（决策记录 0016）。',
+      from: { path: '^src/', pathNot: '^src/execution/gateway\\.ts$|\\.test\\.tsx?$' },
+      to: { path: '^src/execution/(replay-venue)\\.ts$' },
+    },
+    {
+      name: 'agent-entry-only-main',
+      severity: 'error',
+      comment:
+        'agent（window.katana 的唯一关口：操作表、权限判定、句柄，决策记录 0018）只有入口 main.tsx 能引入；界面、工作区、外壳都不引入它，Agent 一侧的东西不会漏进界面里。',
+      from: { path: '^src/', pathNot: '^src/agent/|^src/main\\.tsx$|\\.(test|spec)\\.tsx?$' },
+      to: { path: '^src/agent/' },
+    },
+    {
+      name: 'app-analysis-below-panels',
+      severity: 'error',
+      comment:
+        'analysis（分析组件的目录、平台函数与渲染，决策记录 0011）只依赖 ui、styles、connections 与包；面板用它，它不知道面板、工作区、Agent、外壳。',
+      from: { path: '^src/analysis/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!analysis/|ui/|styles/|connections/)' },
     },
     {
       name: 'app-panels-below-workspace',
@@ -157,6 +337,21 @@ module.exports = {
       to: { path: '^packages/chart/src/(api|data)/' },
     },
     {
+      name: 'chart-gpu-beside-render',
+      severity: 'error',
+      comment:
+        'gpu（three.js 的舞台与层）跟 render 同一级：只用 model 的数据与计算，不碰 Canvas 画法、可画层、DOM、公开接口与数据源。',
+      from: { path: '^packages/chart/src/gpu/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^packages/chart/src/(render|primitives|view|api|data|studies)/' },
+    },
+    {
+      name: 'chart-gpu-own-entry',
+      severity: 'error',
+      comment: 'gpu 只经它自己的出口（@katanaview/chart/gpu）给出去；包里别的地方不引入它，主出口才不带 three.js。',
+      from: { path: '^packages/chart/src/(?!gpu/)' },
+      to: { path: '^packages/chart/src/gpu/' },
+    },
+    {
       name: 'chart-data-uses-model-types',
       severity: 'error',
       comment: '数据源接口只依赖 model 的类型，不依赖引擎的实现。',
@@ -166,16 +361,17 @@ module.exports = {
     {
       name: 'no-test-in-product',
       severity: 'error',
-      comment: '产品代码不引入测试文件。',
-      from: { pathNot: '\\.(test|spec)\\.tsx?$' },
-      to: { path: '\\.(test|spec)\\.tsx?$' },
+      comment: '产品代码不引入测试文件（test-support.ts 是服务测试共用的工具，算测试文件）。',
+      from: { pathNot: '\\.(test|spec)\\.tsx?$|/test-support\\.ts$' },
+      to: { path: '\\.(test|spec)\\.tsx?$|/test-support\\.ts$' },
     },
     {
       name: 'no-dev-deps-in-product',
       severity: 'error',
-      comment: '产品代码不引入开发依赖（测试框架、构建工具只给测试与配置用）。',
+      comment:
+        '产品代码不引入开发依赖（测试框架、构建工具只给测试与配置用）。例外：外壳的 electron——electron-builder 要求 electron 装成开发依赖，外壳代码本来就跑在它里面。',
       from: { path: '^(src|packages/[^/]+/src)/', pathNot: '\\.(test|spec)\\.tsx?$' },
-      to: { dependencyTypes: ['npm-dev'], dependencyTypesNot: ['type-only'] },
+      to: { dependencyTypes: ['npm-dev'], dependencyTypesNot: ['type-only'], pathNot: '/node_modules/electron/' },
     },
     {
       name: 'no-unresolvable',
@@ -187,8 +383,11 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    // TypeScript 7 还没有给 dependency-cruiser 用的编译器接口；swc 解析器能分出 import type，也不需要它。
-    parser: 'swc',
+    // 构建产物（外壳的 dist 与 release）不是源码，不检查。
+    exclude: { path: '^packages/[^/]+/(dist|release)/' },
+    // 用 TypeScript 的编译器接口解析，才分得出 import type（#281）。TypeScript 7 没有这套接口，dependency-cruiser 用的是
+    // pnpm-workspace.yaml 的 packageExtensions 单独给它配的 6.x；项目自己的 tsc 仍是 7。
+    parser: 'tsc',
     enhancedResolveOptions: {
       exportsFields: ['exports'],
       conditionNames: ['import', 'require', 'node', 'default', 'types'],

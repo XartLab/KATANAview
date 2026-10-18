@@ -1,0 +1,351 @@
+import { expect, test, type Page } from '@playwright/test'
+import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
+
+// 回放交易（#253）：真页面里在回放交易面板设好初始资金与佣金、开始回放交易，在下单面板下限价单，回放播放到成交，平仓，
+// 结束回放交易，弹出结果；结果里的数字对着台账里的成交手算。模拟行情是时间的纯函数，价格从同一份逐笔里读。
+// 手算：数量 0.01 全部平掉，成交可能分几笔（一笔逐笔的量只有一份，量大了分几笔吃），所以按成交求和：
+// 净盈亏 = Σ卖出（价 × 量）− Σ买入（价 × 量）− 0.0004 × Σ全部成交额；权益 = 10000 + 净盈亏。
+
+const HOUR = 3_600_000
+const START = FIXED_TIME - HOUR
+const CASH = 10_000
+const RATE = 0.0004
+const QTY = '0.01'
+
+type TradeRow = { side: 'buy' | 'sell'; qty: string; price: string; time: number; fees: { amount: string }[] }
+
+/** 页面上的金额文字 → 数字（千分位、减号、正号、币种去掉）。 */
+const numberOf = (text: string): number => Number(text.replace(/[+,\sA-Za-z]/g, '').replace('−', '-'))
+
+/** 金额按计价币种（USDT 2 位）写出来，和手算差不超过半分（#336）。 */
+const expectCents = (actual: number, expected: number) =>
+  expect(Math.abs(actual - expected)).toBeLessThanOrEqual(0.005 + 1e-9)
+
+/** 挑一个起点价之下的限价：from 之后五分钟里最低价 + 一个最小价位（0.1），后面的逐笔会穿过它。 */
+async function limitPrice(page: Page, from = START) {
+  const prints = await page.evaluate(
+    ([symbol, start]) =>
+      window.panelHarness.simTrades(symbol as string, (start as number) + 1, (start as number) + 300_000),
+    [SIM1, from] as const,
+  )
+  const low = Math.min(...prints.map((p) => p.price))
+  const limit = (Math.round(low * 10) / 10 + 0.1).toFixed(1)
+  expect(prints[0].price).toBeGreaterThan(Number(limit))
+  return limit
+}
+
+const startReplay = (page: Page, start = START) =>
+  page.evaluate((s) => window.panelHarness.replay(s, 10, 'harness', 'all'), start)
+
+const orders = (page: Page, account: string) =>
+  page.evaluate(
+    (id) => window.agent!.execution.orders({ account: id }) as { state: string; filledQty: string; price: string }[],
+    account,
+  )
+const netQty = (page: Page, account: string) =>
+  page.evaluate((id) => (window.agent!.execution.positions(id) as { qty: string }[])[0]?.qty ?? '0', account)
+const accountsOf = (page: Page) =>
+  page.evaluate(() => window.panelHarness.ledgerQuery({ kind: 'accounts' })) as Promise<
+    { id: string; source: string; currency: string; replay: Record<string, unknown> }[]
+  >
+const tradesOf = async (page: Page, account: string): Promise<TradeRow[]> => {
+  const rows = (await page.evaluate(
+    (id) => window.panelHarness.ledgerQuery({ kind: 'trades', account: id }),
+    account,
+  )) as TradeRow[]
+  return rows.sort((a, b) => a.time - b.time)
+}
+
+/** 经 Gateway 开一个回放账户，市价买 0.01，回放走到成交，再市价平掉。返回账户号。 */
+async function roundTrip(page: Page, name: string) {
+  const opened = await page.evaluate((n) => {
+    const result = window.panelHarness.execution.openReplayAccount({
+      name: n,
+      instrument: 'SIM1USDT.P@sim',
+      currency: 'USDT',
+      initialCash: '10000',
+      commissionRate: '0.0004',
+    })
+    if (!result.ok) throw new Error(result.message)
+    return result.id!
+  }, name)
+  await page.evaluate(
+    ([id, qty]) =>
+      window.panelHarness.execution.place(
+        { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'market', qty },
+        'ui',
+      ),
+    [opened, QTY],
+  )
+  await setTime(page, FIXED_TIME + 24_000)
+  await expect.poll(() => netQty(page, opened), { timeout: 30_000 }).toBe(QTY)
+  await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim', 'ui'), opened)
+  await setTime(page, FIXED_TIME + 30_000)
+  await expect.poll(() => netQty(page, opened), { timeout: 30_000 }).toBe('0')
+  return opened
+}
+
+test.describe('回放交易面板与下单面板', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1900, height: 780 })
+  })
+
+  test('replay-trading-flow: 设初始资金与佣金 → 限价单 → 播放到成交 → 平仓 → 结束 → 结果弹窗的数字对上手算', async ({
+    page,
+  }) => {
+    await openPanel(page, {
+      kind: 'replayTrading',
+      width: 900,
+      height: 700,
+      settings: { cash: CASH, commissionPercent: 0.04 },
+      peer: { kind: 'orderTicket', settings: {} },
+    })
+    const pane = page.locator('#pane')
+    const ticket = page.locator('#pane2')
+
+    // 没在回放：两个面板都说怎么开始，不画假数据
+    await expect(pane.getByRole('heading', { name: '没有在回放' })).toBeVisible()
+    await expect(ticket.getByRole('heading', { name: '没有在回放' })).toBeVisible()
+
+    // 开始回放：先设账户（币种是品种的计价币），点「开始回放交易」才开账户
+    await startReplay(page)
+    await expect(pane.getByRole('heading', { name: '开始回放交易' })).toBeVisible()
+    await expect(ticket.getByRole('heading', { name: '还没有回放账户' })).toBeVisible()
+    expect(await accountsOf(page)).toEqual([])
+    await pane.getByRole('button', { name: '开始回放交易' }).click()
+    const accounts = await accountsOf(page)
+    expect(accounts).toHaveLength(1)
+    expect(accounts[0]).toMatchObject({
+      source: 'replay',
+      currency: 'USDT',
+      replay: { instrument: SIM1, start: START, cash: '10000', commissionRate: '0.0004', endedAt: null },
+    })
+    const account = accounts[0].id
+    await expect(pane.getByRole('button', { name: '概览', exact: true })).toBeVisible()
+    await expect(pane).toContainText('初始资金')
+
+    // 下单面板：限价单，数量留空（默认 1）
+    const limit = await limitPrice(page)
+    await ticket.getByRole('button', { name: '限价', exact: true }).click()
+    await ticket.getByLabel('限价', { exact: true }).fill(limit)
+    // 数量留空是品种的默认数量（1）；这里填小一点，免得一笔逐笔的量不够分
+    await expect(ticket.getByLabel('数量')).toHaveAttribute('placeholder', '1')
+    await ticket.getByLabel('数量').fill(QTY)
+    await ticket.getByRole('button', { name: /^买/ }).click()
+    await expect(ticket).toContainText(`已提交：买 ${QTY} · 限价 @${limit}`)
+    expect(await orders(page, account)).toMatchObject([{ state: 'working', filledQty: '0', price: limit }])
+
+    // 回放播放到成交：持仓出现在面板头上，有最新价
+    await setTime(page, FIXED_TIME + 24_000)
+    await expect.poll(async () => (await orders(page, account))[0]?.state, { timeout: 30_000 }).toBe('filled')
+    await expect(pane.getByText(/持仓\s*多 0\.01/)).toBeVisible()
+
+    // 平仓：面板上的按钮经 Gateway 市价平
+    await pane.getByRole('button', { name: '平仓', exact: true }).click()
+    // 一键交易关着（默认）：先弹确认
+    await page.getByRole('dialog', { name: '平仓' }).getByRole('button', { name: '平仓', exact: true }).click()
+    await setTime(page, FIXED_TIME + 30_000)
+    await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe('0')
+    const fills = await tradesOf(page, account)
+    const amount = (side: 'buy' | 'sell') =>
+      fills.filter((t) => t.side === side).reduce((sum, t) => sum + Number(t.price) * Number(t.qty), 0)
+    const quantity = (side: 'buy' | 'sell') =>
+      fills.filter((t) => t.side === side).reduce((sum, t) => sum + Number(t.qty), 0)
+    const net = amount('sell') - amount('buy') - RATE * (amount('sell') + amount('buy'))
+    expect(quantity('buy')).toBeCloseTo(0.01, 10)
+    expect(quantity('sell')).toBeCloseTo(0.01, 10)
+
+    // 概览的数字对上手算
+    await expect(pane.locator('[data-card="net"]')).toContainText('笔')
+    expectCents(numberOf(await pane.locator('[data-card="net"] strong').innerText()), net)
+    expectCents(numberOf(await pane.locator('[data-card="equity"] strong').innerText()), CASH + net)
+    // 位数是看得见的：金额照计价币种（USDT）2 位、带千分位（#336）
+    expect(await pane.locator('[data-card="cash"] strong').innerText()).toBe('10,000.00 USDT')
+    expect(await pane.locator('[data-card="net"] strong').innerText()).toMatch(/^[+−]?[\d,]+\.\d{2} USDT$/)
+    await expect(pane.locator('[data-card="win-rate"] strong')).toHaveText(net > 0 ? '100.0%' : '0.0%')
+
+    // 绩效页：净盈亏三列（全部 / 多头 / 空头），这一笔是多头
+    await pane.getByRole('button', { name: '绩效', exact: true }).click()
+    const netRow = pane.locator('tr[data-metric="net"] td')
+    expectCents(numberOf(await netRow.nth(0).innerText()), net)
+    expectCents(numberOf(await netRow.nth(1).innerText()), net)
+    expect(numberOf(await netRow.nth(2).innerText())).toBe(0)
+    const performance = page.waitForEvent('download')
+    await pane.getByRole('button', { name: '导出绩效' }).click()
+    expect((await performance).suggestedFilename()).toBe('replay-performance.csv')
+
+    // 交易列表：和交易日志同一批行
+    await pane.getByRole('button', { name: '交易列表', exact: true }).click()
+    await expect(page.getByRole('grid', { name: '交易列表' }).getByRole('row').nth(1)).toBeVisible()
+    const list = page.waitForEvent('download')
+    await pane.getByRole('button', { name: '导出交易列表' }).click()
+    expect((await list).suggestedFilename()).toBe('replay-trades.csv')
+
+    // 结束回放交易：弹出结果
+    await pane.getByRole('button', { name: '结束回放交易' }).click()
+    await pane.getByRole('button', { name: '确认结束？' }).click()
+    const dialog = page.getByRole('dialog', { name: '回放交易结果' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('这次回放交易已经结束')
+    await expect(dialog).toContainText('笔平仓')
+    expectCents(numberOf(await dialog.locator('[data-card="net"] strong').innerText()), net)
+    expectCents(numberOf(await dialog.locator('[data-card="equity"] strong').innerText()), CASH + net)
+    expect((await accountsOf(page))[0].replay.endedAt).not.toBeNull()
+
+    // 在交易日志里打开：把账户号交给外壳（应用里是控制器的 openInJournal），弹窗关掉，记录还在
+    await dialog.getByRole('button', { name: '在交易日志里打开' }).click()
+    await expect(dialog).toBeHidden()
+    expect(await page.evaluate(() => window.panelHarness.openedJournal)).toEqual([account])
+    expect(await tradesOf(page, account)).toHaveLength(fills.length)
+  })
+
+  test('replay-trading-delete: 结果弹窗里「删除这次记录」要点两下，账户连同成交一起删掉', async ({ page }) => {
+    await openPanel(page, { kind: 'replayTrading', width: 900, height: 600 })
+    await startReplay(page)
+    const account = await roundTrip(page, '要删的')
+    await page.evaluate((id) => window.panelHarness.execution.finishReplayAccount(id), account)
+    const dialog = page.getByRole('dialog', { name: '回放交易结果' })
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: '删除这次记录' }).click()
+    // 第一下只是问一句，记录还在
+    await expect(dialog.getByRole('button', { name: '确认删除？' })).toBeVisible()
+    expect(await accountsOf(page)).toHaveLength(1)
+    await dialog.getByRole('button', { name: '确认删除？' }).click()
+    await expect(dialog).toBeHidden()
+    expect(await accountsOf(page)).toEqual([])
+    expect(await page.evaluate(() => window.panelHarness.ledgerQuery({ kind: 'trades' }))).toEqual([])
+  })
+
+  test('replay-trading-resume: 退出回放留着账户和挂单；下一段回放里继续，挂单接回来，播放到成交', async ({ page }) => {
+    await openPanel(page, { kind: 'replayTrading', width: 900, height: 600 })
+    await startReplay(page)
+    const resumedAt = START + 10_000
+    const limit = await limitPrice(page, resumedAt)
+    const account = await page.evaluate(() => {
+      const result = window.panelHarness.execution.openReplayAccount({
+        name: '要继续的',
+        instrument: 'SIM1USDT.P@sim',
+        currency: 'USDT',
+        initialCash: '10000',
+      })
+      if (!result.ok) throw new Error(result.message)
+      return result.id!
+    })
+    const placed = await page.evaluate(
+      ([id, price]) =>
+        window.panelHarness.execution.place(
+          { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'limit', qty: '0.01', price },
+          'ui',
+        ),
+      [account, limit],
+    )
+    expect(placed).toMatchObject({ ok: true })
+
+    // 退出回放：弹窗说可以继续，账户暂停着，挂单还在台账里
+    await page.evaluate(() => window.panelHarness.replay(null))
+    const dialog = page.getByRole('dialog', { name: '回放交易结果' })
+    await expect(dialog).toContainText('你退出了回放')
+    await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+    await expect(dialog).toBeHidden()
+    const pane = page.locator('#pane')
+    await expect(pane.getByRole('heading', { name: '没有在回放' })).toBeVisible()
+    await expect(pane.getByText('暂停着的回放交易（1）')).toBeVisible()
+    expect(await orders(page, account)).toMatchObject([{ state: 'working' }])
+
+    // 没在回放时「继续」按不了；开始一段新回放（起点之后）才能继续
+    await expect(pane.getByRole('button', { name: '继续', exact: true })).toBeDisabled()
+    await startReplay(page, resumedAt)
+    await pane.getByRole('button', { name: '继续', exact: true }).click()
+    await expect(pane.getByRole('button', { name: '概览', exact: true })).toBeVisible()
+    expect((await accountsOf(page))[0].replay.endedAt).toBeNull()
+
+    // 接回的挂单照常撮合
+    await setTime(page, FIXED_TIME + 24_000)
+    await expect.poll(async () => (await orders(page, account))[0]?.state, { timeout: 30_000 }).toBe('filled')
+    await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe(QTY)
+  })
+
+  test('replay-trading-journal-source: 交易日志按来源筛出回放交易，手工账户的成交筛掉', async ({ page }) => {
+    await openPanel(page, { kind: 'journal', symbol: null, width: 1000, height: 600, settings: { page: 'journal' } })
+    await page.waitForFunction(() => window.panelHarness.ledger.store.state.status === 'ready')
+    await startReplay(page)
+    await roundTrip(page, '回放一')
+    await page.evaluate(async () => {
+      const act = window.panelHarness.ledgerAction
+      const manual = (await act({ type: 'account.create', name: '手工', currency: 'USDT' })) as { id: string }
+      await act({
+        type: 'instrument.upsert',
+        spec: {
+          ref: 'BTCUSDT@binance',
+          kind: 'linear',
+          base: 'BTC',
+          quote: 'USDT',
+          tickSize: '0.01',
+          contractSize: '1',
+          qtyStep: '0.001',
+        },
+      })
+      const trade = (side: 'buy' | 'sell', price: string, time: number) => ({
+        instrument: 'BTCUSDT@binance',
+        side,
+        qty: '1',
+        price,
+        time,
+      })
+      await act({
+        type: 'trade.add',
+        account: manual.id,
+        trades: [trade('buy', '100', Date.UTC(2026, 9, 5, 10)), trade('sell', '110', Date.UTC(2026, 9, 5, 11))],
+      })
+    })
+    const rows = page
+      .getByRole('grid', { name: '日志表' })
+      .getByRole('row')
+      .filter({ has: page.getByRole('gridcell') })
+    // 回放那笔市价单可能分几笔成交，日志里就有几行；手工账户的 1 行是另外加的
+    await expect(rows.filter({ hasText: '手工' })).toHaveCount(1)
+    const total = await rows.count()
+    expect(total).toBeGreaterThanOrEqual(2)
+    await page.getByRole('combobox', { name: '来源' }).click()
+    await page.getByRole('option', { name: '回放' }).click()
+    await expect(rows).toHaveCount(total - 1)
+    await expect(rows.filter({ hasText: '手工' })).toHaveCount(0)
+    await expect(rows.first()).toContainText('回放一')
+    await expect(rows.first()).toContainText('SIM1USDT.P')
+  })
+
+  for (const width of [300, 340]) {
+    test(`replay-trading-narrow-${width}: 窄面板里开账户的表单不截断数字：初始资金的整个数看得全，整个表单不横向溢出`, async ({
+      page,
+    }) => {
+      await openPanel(page, {
+        kind: 'replayTrading',
+        width,
+        height: 640,
+        settings: { cash: 123_456_789, commissionPercent: 0.04, commissionPerUnit: 0.5, slippageTicks: 12 },
+      })
+      await startReplay(page)
+      const form = page.locator('#pane').getByRole('region', { name: '开始回放交易' })
+      await expect(form).toBeVisible()
+      // 用户看到的：每个数字框里的数字（值 + 单位）整个在框里，没有被截
+      for (const label of ['初始资金', '佣金比例', '每单位佣金', '滑点']) {
+        const box = await form.getByLabel(label, { exact: true }).evaluate((input: HTMLInputElement) => ({
+          value: input.value,
+          clipped: input.scrollWidth - input.clientWidth,
+        }))
+        expect(box.clipped, `${label}「${box.value}」被截了 ${box.clipped}px`).toBeLessThanOrEqual(0)
+      }
+      // 整个表单不横向溢出，也没有控件探出面板的右边
+      const overflow = await page.locator('#pane').evaluate((pane) => {
+        const edge = pane.getBoundingClientRect().right
+        const setup = pane.querySelector<HTMLElement>('.kc-rt-setup')!
+        const out = [...setup.querySelectorAll<HTMLElement>('.k-num, button')].filter(
+          (item) => item.getBoundingClientRect().right > edge + 0.5,
+        )
+        return { scroll: setup.scrollWidth - setup.clientWidth, out: out.length }
+      })
+      expect(overflow).toEqual({ scroll: 0, out: 0 })
+      await page.locator('#pane').screenshot({ path: `.scratchpad/rt-narrow-${width}.png` })
+    })
+  }
+})

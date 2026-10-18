@@ -1,4 +1,4 @@
-import type { LineStyle } from '../model/types'
+import type { ChartColors, LineStyle } from '../model/types'
 
 // 画布上的基本件：设备像素取整、字体按缩放放大、颜色加透明度、横贯窗格的线。
 
@@ -16,7 +16,13 @@ export const fontSize = (font: string) => Number(font.match(/(\d+(?:\.\d+)?)px/)
 export function withAlpha(color: string, alpha: number): string {
   const hex = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
   if (hex) {
-    const value = hex[1].length === 3 ? hex[1].split('').map((c) => c + c).join('') : hex[1]
+    const value =
+      hex[1].length === 3
+        ? hex[1]
+            .split('')
+            .map((c) => c + c)
+            .join('')
+        : hex[1]
     const n = parseInt(value, 16)
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`
   }
@@ -36,19 +42,51 @@ export function readableOn(color: string): string {
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#141311' : '#ffffff'
 }
 
+/** 线类图（折线、带标记折线、阶梯线、面积图）的线、面积与最新点脉冲的颜色：colors.lineSeries，没给（null）跟 colors.line。 */
+export const lineSeriesColor = (colors: ChartColors) => colors.lineSeries ?? colors.line
+
+/** 十字线在价格轴与时间轴上的标签的底色与字色：colors.crosshairAxisLabel（Text），没给（null）跟 crosshairLabel（Text）。 */
+export const crosshairAxisColors = (colors: ChartColors) => ({
+  background: colors.crosshairAxisLabel ?? colors.crosshairLabel,
+  text: colors.crosshairAxisLabelText ?? colors.crosshairLabelText,
+})
+
 /**
  * 横贯窗格的一条线（现价线、最高 / 最低价线、价格线）：y 是窗格内 CSS 像素，线宽取整到设备像素并对齐到整像素。
  * 虚线 2 + 3、点线 1 + 2（都按线宽放大）；默认 1px 虚线，跟现价线一样。
  */
-export function strokeRow(ctx: Ctx, dpr: number, width: number, y: number, color: string, lineWidth = 1, style: LineStyle = 'dashed') {
+export function strokeRow(
+  ctx: Ctx,
+  dpr: number,
+  width: number,
+  y: number,
+  color: string,
+  lineWidth = 1,
+  style: LineStyle = 'dashed',
+) {
   const line = Math.max(1, Math.floor(lineWidth * dpr))
   const row = Math.round(y * dpr) + (line % 2) / 2
   ctx.strokeStyle = color
   ctx.lineWidth = line
-  ctx.setLineDash(style === 'solid' ? [] : style === 'dotted' ? [line, 2 * line] : [2 * dpr * lineWidth, 3 * dpr * lineWidth])
+  ctx.setLineDash(
+    style === 'solid' ? [] : style === 'dotted' ? [line, 2 * line] : [2 * dpr * lineWidth, 3 * dpr * lineWidth],
+  )
   ctx.beginPath()
   ctx.moveTo(0, row)
   ctx.lineTo(width * dpr, row)
+  ctx.stroke()
+  ctx.setLineDash([])
+}
+
+/** 纵贯窗格的一条线（时段分隔线）：x 是窗格内 CSS 像素，线宽 1 个设备像素对齐到整像素，虚线 2 + 3（按 dpr 放大）。 */
+export function strokeColumn(ctx: Ctx, dpr: number, height: number, x: number, color: string, dashed = true) {
+  const column = Math.round(x * dpr) + 0.5
+  ctx.strokeStyle = color
+  ctx.lineWidth = 1
+  ctx.setLineDash(dashed ? [2 * dpr, 3 * dpr] : [])
+  ctx.beginPath()
+  ctx.moveTo(column, 0)
+  ctx.lineTo(column, height * dpr)
   ctx.stroke()
   ctx.setLineDash([])
 }

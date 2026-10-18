@@ -5,7 +5,15 @@
 // 实体宽过 6 个 CSS 像素才倒圆角，半径为宽度的 10%，最多 6px。
 // 坐标全是设备像素，与画法无关：现在 Canvas2D 用它，之后的 WebGL 画法也用它。调外观改 CANDLE 即可。
 
-export const CANDLE = { ratio: 0.7, gap: 1, wick: 1, roundFrom: 6, radiusRatio: 0.1, maxRadius: 6, wickOverlap: 1 } as const
+export const CANDLE = {
+  ratio: 0.7,
+  gap: 1,
+  wick: 1,
+  roundFrom: 6,
+  radiusRatio: 0.1,
+  maxRadius: 6,
+  wickOverlap: 1,
+} as const
 
 /** 实体宽的 CSS 像素：间距 × 比例再减 1px，至少 1px。 */
 const cssWidth = (spacing: number, ratio: number) => Math.max(1, spacing * ratio - CANDLE.gap)
@@ -37,7 +45,15 @@ export type CandleShape = { body: Box & { radius: number }; wicks: Box[] }
  * 实体至少 1 个 CSS 像素高；影线伸进实体 overlap（默认 1 个 CSS 像素）免得接缝露底，空心实体只伸进边框那么深；
  * 影线两端取整（像素要么画满要么不画，跟 GPU 光栅化一样）。
  */
-export function candleShape(column: number, y: { open: number; high: number; low: number; close: number }, width: number, wick: number, radius: number, dpr: number, overlap = CANDLE.wickOverlap * dpr): CandleShape {
+export function candleShape(
+  column: number,
+  y: { open: number; high: number; low: number; close: number },
+  width: number,
+  wick: number,
+  radius: number,
+  dpr: number,
+  overlap = CANDLE.wickOverlap * dpr,
+): CandleShape {
   const center = wick % 2 === 1 ? column + 0.5 : column
   const top = Math.min(y.open, y.close)
   const bottom = Math.max(y.open, y.close)
@@ -52,11 +68,20 @@ export function candleShape(column: number, y: { open: number; high: number; low
   }
   wickBox(peak, top + overlap)
   wickBox(bottom - overlap, trough)
-  return { body: { x: center - width / 2, y: top, width, height, radius: Math.min(radius, width / 2, height / 2) }, wicks }
+  return {
+    body: { x: center - width / 2, y: top, width, height, radius: Math.min(radius, width / 2, height / 2) },
+    wicks,
+  }
 }
 
 /** 往里缩 inset 个像素的实体（描边与空心用）；缩没了返回 null。 */
 export function insetBody(body: CandleShape['body'], inset: number): CandleShape['body'] | null {
   if (body.width <= 2 * inset + 1 || body.height <= 2 * inset) return null
-  return { x: body.x + inset, y: body.y + inset, width: body.width - 2 * inset, height: body.height - 2 * inset, radius: Math.max(0, body.radius - inset) }
+  return {
+    x: body.x + inset,
+    y: body.y + inset,
+    width: body.width - 2 * inset,
+    height: body.height - 2 * inset,
+    radius: Math.max(0, body.radius - inset),
+  }
 }

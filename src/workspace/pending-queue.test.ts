@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { connectTestAgent } from '../agent/test-agent'
+import { createGateway } from '../execution'
+import { createFakeReplayPort } from '../execution/test-port'
+import type { TradeInput } from '../ledger/actions'
+import { createLedger } from '../ledger/ledger-store'
+import { createMemoryPort } from '../ledger/port'
+import { BTC_PERP, T0, trade } from '../ledger/test-data'
+import type { StoragePort } from './model'
+import { createConsoleController } from './store'
+
+// 顶栏「待确认」背后的合并读与人的接受 / 拒绝（决策记录 0018）：订单、台账补录、其余动作三种待确认读成同一种 PendingItem，
+// 人在界面里按 id 接受或拒绝，各走各的执行（动作现在才做、订单交给 Gateway、批次入账）。
+
+const PERP = 'PERP@t'
+const START = T0 + 1000
+
+async function setup() {
+  const data = new Map<string, string>()
+  const storage: StoragePort = {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => void data.set(key, value),
+  }
+  let n = 0
+  const ledger = createLedger({
+    open: () => Promise.resolve(createMemoryPort()),
+    now: () => T0 + 86_400_000,
+    newId: () => `i${++n}`,
+  })
+  await ledger.ready
+  const fake = createFakeReplayPort()
+  const execution = createGateway({
+    ledger,
+    storage,
+    replay: fake.port,
+    specFor: (ref) =>
+      ref === PERP
+        ? { ref, kind: 'linear', base: 'P', quote: 'USDT', tickSize: '1', contractSize: '1', qtyStep: '0' }
+        : null,
+  })
+  const controller = createConsoleController(storage, ledger, execution)
+  const agent = connectTestAgent(controller, { name: 'q' })
+  // 三种都「先问」：改面板的动作、台账补录、订单。
+  controller.setAgentGrant('script:q', { levels: { panels: 'ask', watch: 'ask', ledgerWrite: 'ask', orders: 'ask' } })
+  fake.start(1, START)
+  const replay = execution.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP })
+  const replayId = replay.ok ? replay.id! : ''
+  const manual = controller.ledgerAction({ type: 'account.create', name: '手工', currency: 'USDT' }) as { id: string }
+  controller.ledgerAction({ type: 'instrument.upsert', spec: BTC_PERP })
+  const widgetId = controller.addWidget(
+    controller.activeWorkspace().id,
+    controller.activeWorkspace().layout.focusedPaneId,
+    'chart',
+  )!
+  const submitAll = () => {
+    const action = agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true }) as { id: string }
+    const order = agent.execution.submit(
+      { account: replayId, instrument: PERP, side: 'buy', type: 'limit', qty: '2', price: '100' },
+      '回踩买入',
+    ) as { id: string }
+    const rows = [trade(1, 'buy', '1', '100'), trade(2, 'sell', '1', '110')] as TradeInput[]
+    const batch = agent.ledger.action({ type: 'trade.add', account: manual.id, trades: rows }) as { batchId: string }
+    return { action: `action:${action.id}`, order: `order:${order.id}`, batch: `batch:${batch.batchId}` }
+  }
+  return { controller, agent, widgetId, submitAll }
+}
+
+const hidden = (controller: Awaited<ReturnType<typeof setup>>['controller'], id: string) =>
+  (
+    controller.store.state.workspace.workspaces[0].layout.panes[0].widgets.find((w) => w.id === id)?.config.toolbar as
+      | { hidden?: string[] }
+      | undefined
+  )?.hidden ?? []
+
+describe('待确认：合并读', () => {
+  it('三种读成同一种 PendingItem，最新的在前，带上是哪个 Agent、哪项资源', async () => {
+    const { controller, submitAll } = await setup()
+    const ids = submitAll()
+    const items = controller.pendingItems()
+    expect(items.map((item) => item.id).sort()).toEqual([ids.action, ids.batch, ids.order].sort())
+    for (const item of items) expect(item).toMatchObject({ agent: 'script:q', agentName: 'q', state: 'pending' })
+    const byId = Object.fromEntries(items.map((item) => [item.id, item]))
+    expect(byId[ids.action]).toMatchObject({ kind: 'action', resource: 'panels' })
+    expect(byId[ids.order]).toMatchObject({ kind: 'order', resource: 'orders', note: '回踩买入' })
+    expect(byId[ids.order].summary).toContain('买入 2 PERP@t')
+    expect(byId[ids.batch]).toMatchObject({ kind: 'batch', resource: 'ledgerWrite' })
+  })
+})
+
+describe('待确认：人接受与拒绝', () => {
+  it('接受：动作现在才执行、订单下到 Gateway、批次入账；之后不再是「在等」', async () => {
+    const { controller, agent, widgetId, submitAll } = await setup()
+    const ids = submitAll()
+    expect(hidden(controller, widgetId)).toEqual([])
+
+    expect(controller.acceptPending(ids.action)).toMatchObject({ ok: true })
+    expect(hidden(controller, widgetId)).toEqual(['screenshot'])
+    expect(controller.acceptPending(ids.order)).toMatchObject({ ok: true, message: '已下单' })
+    expect(agent.execution.orders({})).toMatchObject([{ state: 'working', qty: '2' }])
+    expect(controller.acceptPending(ids.batch)).toMatchObject({ ok: true })
+
+    expect(controller.pendingItems().filter((item) => item.state === 'pending')).toEqual([])
+    // 已经处理过的不能再接受
+    expect(controller.acceptPending(ids.action)).toMatchObject({ ok: false })
+    expect(controller.acceptPending(ids.order)).toMatchObject({ ok: false })
+  })
+
+  it('拒绝：什么都不执行，写明原因；订单标未下单，批次去掉', async () => {
+    const { controller, agent, widgetId, submitAll } = await setup()
+    const ids = submitAll()
+    expect(controller.rejectPending(ids.action)).toMatchObject({ ok: true })
+    expect(controller.rejectPending(ids.order)).toMatchObject({ ok: true })
+    expect(controller.rejectPending(ids.batch)).toMatchObject({ ok: true })
+    expect(hidden(controller, widgetId)).toEqual([])
+    expect(agent.execution.orders({})).toEqual([])
+    expect(agent.pending().map((item) => [item.kind, item.state, item.outcome])).toEqual(
+      expect.arrayContaining([
+        ['action', 'rejected', '人拒绝了'],
+        ['order', 'rejected', '人拒绝了'],
+      ]),
+    )
+    expect(controller.pendingItems().filter((item) => item.state === 'pending')).toEqual([])
+  })
+
+  it('交易锁上时订单接受不了，动作不受影响；认不得的 id 返回失败', async () => {
+    const { controller, submitAll } = await setup()
+    const ids = submitAll()
+    controller.execution.setLocked(true)
+    expect(controller.acceptPending(ids.order)).toMatchObject({ ok: false })
+    expect(controller.pendingItems().find((item) => item.id === ids.order)).toMatchObject({ state: 'pending' })
+    expect(controller.acceptPending(ids.action)).toMatchObject({ ok: true })
+    expect(controller.acceptPending('nope:1')).toMatchObject({ ok: false })
+    expect(controller.acceptPending('batch:missing')).toMatchObject({ ok: false })
+  })
+})

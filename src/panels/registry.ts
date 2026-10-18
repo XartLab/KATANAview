@@ -1,12 +1,62 @@
+import { accountsSpec } from './accounts/spec'
+import { alertsSpec } from './alerts/spec'
+import { aliceSessionSpec } from './alice-session/spec'
+import { analysisSpec } from './analysis/spec'
+import { allPricesSpec } from './all-prices/spec'
+import { bidAskSpec } from './bid-ask-tape/spec'
+import { bookDeltaSpec } from './book-delta/spec'
 import { catalogItem, type PanelKind } from './catalog'
 import { chartSpec } from './chart/spec'
 import { domSpec } from './dom/spec'
+import { heatmapSpec } from './heatmap/spec'
+import { journalSpec } from './journal/spec'
+import { liquidityStatsSpec } from './liquidity-stats/spec'
+import { logsSpec } from './logs/spec'
+import { lossLimitsSpec } from './loss-limits/spec'
+import { marketStatsSpec } from './market-stats/spec'
+import { orderTicketSpec } from './order-ticket/spec'
+import { ordersSpec } from './orders/spec'
+import { positionsSpec } from './positions/spec'
+import { rebalanceSpec } from './rebalance/spec'
+import { replayTradingSpec } from './replay-trading/spec'
+import { riskBoardSpec } from './risk-board/spec'
 import { tapeSpec } from './tape/spec'
+import { tradesSpec } from './trades/spec'
+import { tradesLiquidationsSpec } from './trades-liquidations/spec'
+import { volumeStatsSpec } from './volume-stats/spec'
+import { watchlistSpec } from './watchlist/spec'
 import { UnbuiltBody } from './kit/UnbuiltBody'
 import type { PanelSpec } from './kit/types'
 
 // 已实装骨架的面板在这里登记；目录里其余条目都走统一的「未实装」卡（写功能名、参照来源，不给假数据）。
-const BUILT: readonly PanelSpec[] = [chartSpec, domSpec, tapeSpec]
+const BUILT: readonly PanelSpec[] = [
+  chartSpec,
+  domSpec,
+  tapeSpec,
+  heatmapSpec,
+  allPricesSpec,
+  bidAskSpec,
+  bookDeltaSpec,
+  tradesLiquidationsSpec,
+  volumeStatsSpec,
+  liquidityStatsSpec,
+  marketStatsSpec,
+  watchlistSpec,
+  alertsSpec,
+  logsSpec,
+  journalSpec,
+  analysisSpec,
+  aliceSessionSpec,
+  accountsSpec,
+  positionsSpec,
+  rebalanceSpec,
+  ordersSpec,
+  tradesSpec,
+  orderTicketSpec,
+  replayTradingSpec,
+  lossLimitsSpec,
+  riskBoardSpec,
+]
 const BY_KIND = new Map(BUILT.map((spec) => [spec.kind, spec]))
 
 const unbuiltSpecs = new Map<PanelKind, PanelSpec>()

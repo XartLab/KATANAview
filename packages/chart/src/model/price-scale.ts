@@ -2,16 +2,28 @@ import { approach, MOTION } from '../motion/motion'
 import type { PriceScaleMode } from './types'
 
 // 价格轴照 TradingView：自动模式按可见 K 线的最高最低 + 上下边距定范围；拖价格轴拉伸、竖直拖图平移后转手动；
-// 常规 / 对数 / 百分比（以第一根可见收盘为 0%）三种坐标，可反转。范围存在变换后的坐标里。
+// 常规 / 对数 / 百分比（以第一根可见收盘为 0%）/ 以 100 为基准（第一根可见收盘记为 100）四种坐标，可反转。范围存在变换后的坐标里。
+// 以 100 为基准照 TradingView 的 Indexed to 100（2026-10-10 读自其博客「Indexed Scale – New Tool to Compare Changes」与帮助中心
+// 「How to configure your Supercharts」）：「the first value is set to 100, and later values are 100 plus each symbol's percentage
+// change from the first value」。两篇都没写「第一个值」是可见的第一根还是数据的第一根，这里跟百分比一样取可见的第一根。
 // 自动范围变化时照 OpenMarket 平滑过去（ease）；第一次、换模式、百分比坐标直接到位（snap）；差不到半个像素不追。
 // 手势中（拖动、甩、滚轮平移、缩放动画）照 OpenMarket 走「包络」：价格出界才往外扩并多留 8%，宽出 1.6 倍才收，不跟着每根 K 线抖。
 
-export type PriceScaleOptions = { mode: PriceScaleMode; inverted: boolean; autoScale: boolean; marginTop: number; marginBottom: number }
+export type PriceScaleOptions = {
+  mode: PriceScaleMode
+  inverted: boolean
+  autoScale: boolean
+  marginTop: number
+  marginBottom: number
+}
 
 const TINY = 1e-12
 /** 包络参数与缓动死区，照 OpenMarket（headroom 0.08、slack max(1.05 + 2 × headroom, 1.6)、0.5px）。 */
 const ENVELOPE = { headroom: 0.08, slack: 1.6 }
 const EASE_DEADBAND_PX = 0.5
+
+/** 百分比与以 100 为基准都是相对基准的坐标：基准随可见范围变，范围不走包络，刻度不淡入淡出。 */
+export const isRelative = (mode: PriceScaleMode) => mode === 'percent' || mode === 'indexed'
 
 export function niceStep(raw: number): number {
   if (!(raw > 0) || !Number.isFinite(raw)) return 1
@@ -46,7 +58,11 @@ export class PriceScale {
   }
 
   setOptions(options: Partial<PriceScaleOptions>) {
-    if (options.mode !== undefined && options.mode !== this.mode) { this.mode = options.mode; this.autoScale = true; this.fitted = false }
+    if (options.mode !== undefined && options.mode !== this.mode) {
+      this.mode = options.mode
+      this.autoScale = true
+      this.fitted = false
+    }
     if (options.inverted !== undefined) this.inverted = options.inverted
     if (options.autoScale !== undefined) this.autoScale = options.autoScale
     if (options.marginTop !== undefined) this.marginTop = options.marginTop
@@ -57,22 +73,37 @@ export class PriceScale {
     this.height = Math.max(1, height)
   }
 
+  /** 百分比或以 100 为基准：坐标相对基准（可见的第一根收盘）。 */
+  get relative(): boolean {
+    return isRelative(this.mode)
+  }
+
+  /** 贴合过至少一次（范围是真的，不是初始的 0 到 1）。 */
+  get isFitted(): boolean {
+    return this.fitted
+  }
+
   toT(price: number): number {
     if (this.mode === 'log') return Math.log10(Math.max(price, TINY))
     if (this.mode === 'percent') return ((price - this.base) / (Math.abs(this.base) || 1)) * 100
+    if (this.mode === 'indexed') return 100 + ((price - this.base) / (Math.abs(this.base) || 1)) * 100
     return price
   }
 
   fromT(value: number): number {
     if (this.mode === 'log') return 10 ** value
     if (this.mode === 'percent') return this.base + (value / 100) * (Math.abs(this.base) || 1)
+    if (this.mode === 'indexed') return this.base + ((value - 100) / 100) * (Math.abs(this.base) || 1)
     return value
   }
 
-  /** 用可见范围的最低、最高价与百分比基准更新；手动模式下只更新基准。ease：只定目标，由 ease() 逐帧追过去。 */
-  autoFit(low: number, high: number, base: number, how: 'snap' | 'ease' = 'snap') {
+  /**
+   * 用可见范围的最低、最高价与百分比基准更新；手动模式下只更新基准（force 时手动也贴合一次，锁定比例时量比例前用）。
+   * ease：只定目标，由 ease() 逐帧追过去。
+   */
+  autoFit(low: number, high: number, base: number, how: 'snap' | 'ease' = 'snap', force = false) {
     this.base = base
-    if (!this.autoScale) return
+    if (!this.autoScale && !force) return
     let a = this.toT(Math.min(low, high))
     let b = this.toT(Math.max(low, high))
     if (!Number.isFinite(a) || !Number.isFinite(b)) return
@@ -85,8 +116,11 @@ export class PriceScale {
     const span = (b - a) / inner
     this.targetMin = a - span * this.marginBottom
     this.targetMax = b + span * this.marginTop
-    if (this.envelope && this.fitted && this.mode !== 'percent') this.applyEnvelope()
-    if (how === 'snap' || !this.fitted || this.mode === 'percent') { this.min = this.targetMin; this.max = this.targetMax }
+    if (this.envelope && this.fitted && !this.relative) this.applyEnvelope()
+    if (how === 'snap' || !this.fitted || this.relative || force) {
+      this.min = this.targetMin
+      this.max = this.targetMax
+    }
     this.fitted = true
   }
 
@@ -115,7 +149,10 @@ export class PriceScale {
   /** 往自动范围的目标追一步，返回是否还在动。差不到半个像素就直接到位（照 OpenMarket 的缓动死区，免得一直细抖）。 */
   ease(dt: number): boolean {
     if (!this.autoScale) return false
-    const pixels = (Math.max(Math.abs(this.targetMin - this.min), Math.abs(this.targetMax - this.max)) / Math.abs(this.max - this.min || 1)) * this.height
+    const pixels =
+      (Math.max(Math.abs(this.targetMin - this.min), Math.abs(this.targetMax - this.max)) /
+        Math.abs(this.max - this.min || 1)) *
+      this.height
     if (pixels < EASE_DEADBAND_PX) {
       this.min = this.targetMin
       this.max = this.targetMax
@@ -127,7 +164,9 @@ export class PriceScale {
   }
 
   /** 下一次自动范围直接到位（换品种、重新加载）。 */
-  resetFit() { this.fitted = false }
+  resetFit() {
+    this.fitted = false
+  }
 
   yOf(price: number): number {
     const ratio = (this.max - this.toT(price)) / (this.max - this.min)
@@ -137,6 +176,24 @@ export class PriceScale {
   priceAt(y: number): number {
     const ratio = this.inverted ? 1 - y / this.height : y / this.height
     return this.fromT(this.max - ratio * (this.max - this.min))
+  }
+
+  /** 现在显示的价格范围（低、高，已换回价格；百分比、以 100 为基准按当前基准换回）。 */
+  priceRange(): { low: number; high: number } {
+    const a = this.fromT(this.min)
+    const b = this.fromT(this.max)
+    return { low: Math.min(a, b), high: Math.max(a, b) }
+  }
+
+  /** 宿主给定价格范围（别的图同价同高）：直接到位，转手动。范围不成立（非有限、低不小于高）什么也不做。 */
+  setPriceRange(low: number, high: number) {
+    const a = this.toT(Math.min(low, high))
+    const b = this.toT(Math.max(low, high))
+    if (!Number.isFinite(a) || !Number.isFinite(b) || !(b - a > TINY)) return
+    this.autoScale = false
+    this.fitted = true
+    this.min = a
+    this.max = b
   }
 
   /** 拖价格轴：factor > 1 拉开（看得更细），以中心为准。转手动。 */
@@ -156,12 +213,34 @@ export class PriceScale {
     this.max += delta
   }
 
+  /**
+   * 锁定价格与 K 线比例用（照 TradingView 的 Lock price to bar ratio，见 ChartModel.fit）：比例是「每像素的价格范围（变换后的坐标）
+   * 乘每根 K 线的像素宽」，一条趋势线在图上的斜率是它的价格斜率除以这个比例，比例不变夹角就不变。spacing 是每根 K 线的像素宽。
+   */
+  ratio(spacing: number): number {
+    return ((this.max - this.min) / this.height) * spacing
+  }
+
+  /** 按锁定的比例重定范围：中心不动，范围 = 比例 × 高 ÷ K 线间距。转手动。 */
+  holdRatio(ratio: number, spacing: number) {
+    this.autoScale = false
+    const center = (this.min + this.max) / 2
+    const half = (ratio * this.height) / spacing / 2
+    this.min = center - half
+    this.max = center + half
+  }
+
+  /** 价格相对基准（可见的第一根收盘）的涨跌，写成 +1.23%；不论坐标是哪种模式（现价标签的「价格和百分比值」用）。 */
+  percentFromBase(price: number): string {
+    const value = ((price - this.base) / (Math.abs(this.base) || 1)) * 100
+    const shown = Math.abs(value) < 0.005 ? 0 : value
+    return `${shown > 0 ? '+' : ''}${shown.toFixed(2)}%`
+  }
+
   format(price: number, precision: number): string {
-    if (this.mode === 'percent') {
-      const value = this.toT(price)
-      const shown = Math.abs(value) < 0.005 ? 0 : value
-      return `${shown > 0 ? '+' : ''}${shown.toFixed(2)}%`
-    }
+    if (this.mode === 'percent') return this.percentFromBase(price)
+    // 以 100 为基准写成普通的数（104.32），不带符号与百分号。
+    if (this.mode === 'indexed') return this.toT(price).toFixed(2)
     return price.toFixed(precision)
   }
 
@@ -174,7 +253,7 @@ export class PriceScale {
     const out: { price: number; y: number }[] = []
     for (let k = Math.ceil(low / step); k * step <= high + TINY; k++) {
       const value = round(k * step)
-      const price = this.mode === 'percent' ? this.fromT(value) : value
+      const price = this.relative ? this.fromT(value) : value
       out.push({ price, y: this.yOf(price) })
     }
     return out
@@ -183,7 +262,18 @@ export class PriceScale {
   private logTicks(low: number, high: number, minSpacing: number) {
     const candidates: { price: number; rank: number }[] = []
     for (let decade = Math.floor(low) - 1; decade <= Math.ceil(high); decade++) {
-      ;[[1, 0], [5, 1], [2, 2], [3, 3], [1.5, 4], [7, 5], [4, 6], [6, 7], [8, 8], [9, 9]].forEach(([mantissa, rank]) => {
+      ;[
+        [1, 0],
+        [5, 1],
+        [2, 2],
+        [3, 3],
+        [1.5, 4],
+        [7, 5],
+        [4, 6],
+        [6, 7],
+        [8, 8],
+        [9, 9],
+      ].forEach(([mantissa, rank]) => {
         const price = round(mantissa * 10 ** decade, 12)
         const t = Math.log10(price)
         if (t >= low - TINY && t <= high + TINY) candidates.push({ price: Number(price.toPrecision(2)), rank })

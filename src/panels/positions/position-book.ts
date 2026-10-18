@@ -1,0 +1,397 @@
+import { categoryName, parseSymbolRef, type AssetClass } from '@katanaview/market'
+import { canon, D, dec, parseDec, ZERO } from '../../ledger/num'
+import type { Leg } from '../../ledger/pairing'
+import type { Money } from '../../ledger/types'
+import { bookLeaves, type BookAccount, type BookInput, type BookLeaf, type SimTag } from '../../portfolio/book-leaves'
+import { sumMoney } from '../../portfolio/money'
+import type { SortSpec } from '../kit/data-table-model'
+
+// 仓位簿（PositionBook，#333）的显示逻辑：把叶行（src/portfolio/book-leaves.ts，从台账的持仓、在途委托、行情算出）按五种视角聚合成分组行。
+// 规格：KATANAview 设计系统 components/PositionBook/README.md、portfolio.md §2–§3、product.md §3（读自该仓库，2026-10-16）。
+// 持仓是 Fact，在途是已接受的 Plan，两者永不相加（要 Projected 去 RebalanceDesk）；浮盈、市值用实时价算，所以是「估算」。
+
+export type BookView = 'symbol' | 'account' | 'strategy' | 'assetClass' | 'symbolAccount'
+export const BOOK_VIEWS: readonly (readonly [BookView, string])[] = [
+  ['symbol', '品种'],
+  ['account', '账户'],
+  ['strategy', '策略'],
+  ['assetClass', '资产类别'],
+  ['symbolAccount', '品种×账户'],
+]
+export const DEFAULT_VIEW: BookView = 'symbol'
+export const viewName = (view: BookView): string => BOOK_VIEWS.find(([id]) => id === view)![1]
+export const bookView = (value: unknown): BookView => BOOK_VIEWS.find(([id]) => id === value)?.[0] ?? DEFAULT_VIEW
+
+/** 分组行一开始是展开还是折叠：品种视角盯总敞口，默认折叠；品种×账户是看分布，默认全展开。 */
+export const startsExpanded = (view: BookView): boolean => view === 'symbolAccount'
+
+/** 模拟账户的标的悬停说明。 */
+export const SIM_TAG_HINT: Record<SimTag, string> = {
+  PAPER: '模拟账户，不是实盘',
+  SIM: '回放账户，用历史行情撮合，不是实盘',
+}
+
+export const NO_STRATEGY = '未归属'
+export const NO_CLASS = '其他'
+
+// ---- 显示行：分组行与叶行 ----
+
+/** 要平的一条仓位：哪个账户、哪个品种、记账的腿，和现在的有符号数量。 */
+export type CloseLeg = { accountId: string; instrument: string; leg: Leg; qty: string }
+const closeLegOf = (leaf: BookLeaf): CloseLeg => ({
+  accountId: leaf.account.id,
+  instrument: leaf.instrument,
+  leg: leaf.leg,
+  qty: leaf.qty,
+})
+
+export type BookRow = {
+  id: string
+  kind: 'group' | 'leaf'
+  /** 缩进级：分组行 0，子行 1。 */
+  level: 0 | 1
+  expandable: boolean
+  expanded: boolean
+  /** 第一列：账户短码（橙）、主文字、淡色的补充（交易所）。 */
+  lead: string | null
+  leadHint: string | null
+  main: string
+  note: string
+  /** 「×3 账户」「×2 品种」这样的折叠计数。 */
+  count: string | null
+  sim: SimTag | 'mixed' | null
+  /** 这一行对应单个品种（品种分组行、叶行），点它可以让联动的图换品种。 */
+  instrument: string | null
+  /** 有符号数量；非品种的分组行加不出有意义的总量，是 null。 */
+  qty: string | null
+  avail: string | null
+  /** 持有的仓位数（叶行 1 或 0）。 */
+  holdings: number
+  inflight: string | null
+  flightOrders: number
+  avgPrice: string | null
+  last: string | null
+  /** 价格写几位小数；不知道是 null。 */
+  pricePlaces: number | null
+  /** 数量写几位小数（品种的数量步长）；不知道是 null。 */
+  qtyPlaces: number | null
+  /** 同一品种的几行现价不一样（回放账户用回放那一刻的价，别的账户用实时价）：分组行不写一个现价。 */
+  mixedLast: boolean
+  openPnl: Money[] | null
+  mv: Money[] | null
+  notional: 'all' | 'some' | null
+  weight: number | null
+  /** 有几个持有的仓位没有行情，没算进浮盈与市值。 */
+  missing: number
+  /** 浮盈、市值里有用实时价算出来的数。 */
+  estimated: boolean
+  /** 表里不止一个币种：每个金额都带币种。 */
+  showCurrency: boolean
+  closedPnl: Money[]
+  fees: Money[]
+  /** 这一行底下持有的仓位（叶行一条或零条，分组行是下面所有持仓的腿）：平仓、反手、全平要平的就是它们。 */
+  legs: CloseLeg[]
+  /** 这行排在哪（没有指定排序时）。 */
+  order: string
+}
+
+export type BookTotals = {
+  /** 品种数。 */
+  instruments: number
+  /** 叶行的数量。 */
+  rows: number
+  /** 不含名义（期货、永续）的市值合计。 */
+  marketValue: Money[]
+  /** 期货、永续的名义市值合计（绝对值）。 */
+  notional: Money[]
+  openPnl: Money[]
+  missing: number
+  estimated: boolean
+  showCurrency: boolean
+}
+
+export type BookGroup = { row: BookRow; children: BookRow[] }
+export type BookTree = {
+  view: BookView
+  groups: BookGroup[]
+  totals: BookTotals
+  /** 仓位所在的账户（按短码排）。 */
+  accounts: BookAccount[]
+}
+
+const sumOf = (values: readonly (Money | null)[]): Money[] | null => {
+  const known = values.filter((money) => money !== null)
+  return known.length === 0 ? null : sumMoney(known)
+}
+const moneyOf = (leaf: BookLeaf, amount: string | null): Money | null =>
+  amount === null ? null : { currency: leaf.currency, amount }
+
+const venueName = (instrument: string): string => parseSymbolRef(instrument).venue?.name ?? ''
+const codeOf = (instrument: string): string => parseSymbolRef(instrument).code
+
+const classLabel = (id: string | null): string => (id === null ? NO_CLASS : categoryName(id as AssetClass))
+
+const instrumentCount = (leaves: readonly BookLeaf[]) => new Set(leaves.map((leaf) => leaf.instrument)).size
+const accountCount = (leaves: readonly BookLeaf[]) => new Set(leaves.map((leaf) => leaf.account.id)).size
+
+function simOf(leaves: readonly BookLeaf[]): BookRow['sim'] {
+  const tags = new Set(leaves.map((leaf) => leaf.account.sim))
+  if (tags.size === 1) return [...tags][0]
+  return [...tags].some((tag) => tag !== null) ? 'mixed' : null
+}
+
+function notionalOf(leaves: readonly BookLeaf[]): BookRow['notional'] {
+  const valued = leaves.filter((leaf) => leaf.mv !== null)
+  if (valued.length === 0) return null
+  const some = valued.filter((leaf) => leaf.notional).length
+  return some === 0 ? null : some === valued.length ? 'all' : 'some'
+}
+
+/** 聚合：数量、市值、盈亏求和；均价按数量（绝对值）加权。同品种的叶行才有总量与均价。 */
+function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
+  const held = leaves.filter((leaf) => leaf.held)
+  const pnl = sumOf(held.map((leaf) => moneyOf(leaf, leaf.openPnl)))
+  const mv = sumOf(leaves.map((leaf) => moneyOf(leaf, leaf.mv)))
+  const weights = leaves.filter((leaf) => leaf.weight !== null)
+  const currencies = new Set(weights.map((leaf) => leaf.currency))
+  let avgPrice: string | null = null
+  if (sameInstrument) {
+    let size = ZERO
+    let cost = ZERO
+    for (const leaf of held) {
+      if (leaf.avgPrice === null) continue
+      size = size.plus(dec(leaf.qty).abs())
+      cost = cost.plus(dec(leaf.qty).abs().times(dec(leaf.avgPrice)))
+    }
+    if (size.gt(0)) avgPrice = canon(cost.div(size))
+  }
+  const sum = (pick: (leaf: BookLeaf) => string) =>
+    canon(leaves.reduce((total, leaf) => total.plus(dec(pick(leaf))), ZERO))
+  const lasts = [...new Set(leaves.flatMap((leaf) => (leaf.last === null ? [] : [leaf.last])))]
+  const mixedLast = lasts.length > 1
+  return {
+    qty: sameInstrument ? sum((leaf) => leaf.qty) : null,
+    avail: sameInstrument ? sum((leaf) => leaf.avail) : null,
+    inflight: sameInstrument ? sum((leaf) => leaf.inflight) : null,
+    avgPrice,
+    last: sameInstrument && !mixedLast ? (lasts[0] ?? null) : null,
+    mixedLast: sameInstrument && mixedLast,
+    pricePlaces: sameInstrument ? (leaves[0]?.pricePlaces ?? null) : null,
+    qtyPlaces: sameInstrument ? (leaves[0]?.qtyPlaces ?? null) : null,
+    openPnl: pnl,
+    mv,
+    weight:
+      weights.length > 0 && currencies.size === 1 ? weights.reduce((total, leaf) => total + leaf.weight!, 0) : null,
+    missing: held.filter((leaf) => leaf.mv === null).length,
+    estimated: leaves.some((leaf) => leaf.mv !== null || leaf.openPnl !== null),
+    holdings: held.length,
+    flightOrders: leaves.reduce((total, leaf) => total + leaf.flightOrders, 0),
+    notional: notionalOf(leaves),
+    closedPnl: sumMoney(leaves.flatMap((leaf) => leaf.closedPnl)),
+    fees: sumMoney(leaves.flatMap((leaf) => leaf.fees)),
+    legs: held.map(closeLegOf),
+  }
+}
+
+function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow {
+  const underSymbol = view === 'symbol' || view === 'symbolAccount'
+  const underAccount = view === 'account'
+  const own = {
+    lead: underAccount ? null : leaf.account.code,
+    leadHint: underAccount ? null : leaf.account.name,
+    main: underSymbol ? leaf.account.name : codeOf(leaf.instrument),
+    note: underSymbol ? '' : venueName(leaf.instrument),
+  }
+  const money = (amount: string | null) => (amount === null ? null : [{ currency: leaf.currency, amount }])
+  return {
+    id: leaf.id,
+    kind: 'leaf',
+    level: 1,
+    expandable: false,
+    expanded: false,
+    ...own,
+    count: null,
+    sim: leaf.account.sim,
+    instrument: leaf.instrument,
+    qty: leaf.qty,
+    avail: leaf.avail,
+    holdings: leaf.held ? 1 : 0,
+    inflight: leaf.inflight,
+    flightOrders: leaf.flightOrders,
+    avgPrice: leaf.avgPrice,
+    last: leaf.last,
+    mixedLast: false,
+    pricePlaces: leaf.pricePlaces,
+    qtyPlaces: leaf.qtyPlaces,
+    openPnl: money(leaf.openPnl),
+    mv: money(leaf.mv),
+    notional: leaf.mv !== null && leaf.notional ? 'all' : null,
+    weight: leaf.weight,
+    missing: leaf.held && leaf.mv === null ? 1 : 0,
+    estimated: leaf.mv !== null || leaf.openPnl !== null,
+    showCurrency,
+    closedPnl: leaf.closedPnl,
+    fees: leaf.fees,
+    legs: leaf.held ? [closeLegOf(leaf)] : [],
+    order: `${underSymbol ? String(leaf.account.index).padStart(6, '0') : codeOf(leaf.instrument)}\u0000${leaf.id}`,
+  }
+}
+
+function groupRow(view: BookView, key: string, leaves: readonly BookLeaf[], showCurrency: boolean): BookRow {
+  const first = leaves[0]
+  const underSymbol = view === 'symbol' || view === 'symbolAccount'
+  const total = aggregate(leaves, underSymbol)
+  const titles =
+    view === 'account'
+      ? {
+          lead: first.account.code,
+          leadHint: first.account.name,
+          main: first.account.name,
+          note: '',
+          count: `×${instrumentCount(leaves)} 品种`,
+          order: String(first.account.index).padStart(6, '0'),
+        }
+      : view === 'strategy'
+        ? {
+            lead: null,
+            leadHint: null,
+            main: first.strategy ?? NO_STRATEGY,
+            note: '',
+            count: `×${accountCount(leaves)} 账户`,
+            order: first.strategy === null ? '￿' : first.strategy,
+          }
+        : view === 'assetClass'
+          ? {
+              lead: null,
+              leadHint: null,
+              main: classLabel(first.assetClass),
+              note: '',
+              count: `×${instrumentCount(leaves)} 品种`,
+              order: first.assetClass === null ? '￿' : classLabel(first.assetClass),
+            }
+          : {
+              lead: null,
+              leadHint: null,
+              main: codeOf(first.instrument),
+              note: venueName(first.instrument),
+              count: `×${accountCount(leaves)} 账户`,
+              order: codeOf(first.instrument),
+            }
+  return {
+    id: `group\u0000${view}\u0000${key}`,
+    kind: 'group',
+    level: 0,
+    expandable: true,
+    expanded: false,
+    ...titles,
+    sim: simOf(leaves),
+    instrument: underSymbol ? first.instrument : null,
+    ...total,
+    showCurrency,
+  }
+}
+
+/** 台账 → 叶行 → 按视角聚合的树（还没排序、没展开）。 */
+export function buildBook(input: BookInput, view: BookView): BookTree {
+  const leaves = bookLeaves(input)
+  const showCurrency = new Set(leaves.filter((leaf) => leaf.currency !== '').map((leaf) => leaf.currency)).size > 1
+  const keyOf = (leaf: BookLeaf): string =>
+    view === 'account'
+      ? leaf.account.id
+      : view === 'strategy'
+        ? (leaf.strategy ?? '')
+        : view === 'assetClass'
+          ? (leaf.assetClass ?? '')
+          : leaf.instrument
+  const buckets = new Map<string, BookLeaf[]>()
+  for (const leaf of leaves) buckets.set(keyOf(leaf), [...(buckets.get(keyOf(leaf)) ?? []), leaf])
+  const groups = [...buckets].map(([key, members]): BookGroup => {
+    const row = groupRow(view, key, members, showCurrency)
+    const children = members.map((leaf) => leafRow(leaf, view, showCurrency)).sort(byOrder)
+    return { row, children }
+  })
+  groups.sort((a, b) => byOrder(a.row, b.row))
+
+  const held = leaves.filter((leaf) => leaf.held)
+  const valued = leaves.filter((leaf) => leaf.mv !== null)
+  const totals: BookTotals = {
+    instruments: instrumentCount(leaves),
+    rows: leaves.length,
+    marketValue: sumMoney(valued.filter((leaf) => !leaf.notional).map((leaf) => moneyOf(leaf, leaf.mv)!)),
+    notional: sumMoney(
+      valued.filter((leaf) => leaf.notional).map((leaf) => moneyOf(leaf, dec(leaf.mv!).abs().toFixed())!),
+    ),
+    openPnl: sumMoney(held.flatMap((leaf) => (leaf.openPnl === null ? [] : [moneyOf(leaf, leaf.openPnl)!]))),
+    missing: held.filter((leaf) => leaf.mv === null).length,
+    estimated: leaves.some((leaf) => leaf.mv !== null || leaf.openPnl !== null),
+    showCurrency,
+  }
+  const accounts = [...new Map(leaves.map((leaf) => [leaf.account.id, leaf.account])).values()].sort(
+    (a, b) => a.index - b.index,
+  )
+  return { view, groups, totals, accounts }
+}
+
+const byOrder = (a: { order: string }, b: { order: string }): number =>
+  a.order.localeCompare(b.order, 'zh-CN', { numeric: true })
+
+// ---- 排序与展开 ----
+
+/** 列头排序用的值：数值列给十进制字符串或数字，文字列给字，没有值给 undefined（排最后）。 */
+export function sortValue(row: BookRow, column: string): string | number | undefined {
+  const first = (list: Money[] | null) => list?.[0]?.amount
+  switch (column) {
+    case 'instrument':
+      return row.order
+    case 'size':
+      return row.qty ?? String(row.holdings)
+    case 'inflight':
+      return row.inflight ?? undefined
+    case 'avgPrice':
+      return row.avgPrice ?? undefined
+    case 'last':
+      return row.last ?? undefined
+    case 'openPnl':
+      return first(row.openPnl)
+    case 'mv':
+      return first(row.mv)
+    case 'weight':
+      return row.weight ?? undefined
+    case 'closedPnl':
+      return first(row.closedPnl) ?? '0'
+    case 'fees':
+      return first(row.fees) ?? '0'
+    default:
+      return undefined
+  }
+}
+
+function compareValues(a: string | number | undefined, b: string | number | undefined): number {
+  if (a === undefined || b === undefined) return a === undefined ? (b === undefined ? 0 : 1) : -1
+  const left = typeof a === 'number' ? new D(a) : parseDec(a)
+  const right = typeof b === 'number' ? new D(b) : parseDec(b)
+  if (left && right) return left.comparedTo(right) ?? 0
+  return String(a).localeCompare(String(b), 'zh-CN', { numeric: true })
+}
+
+/**
+ * 要画的行：排序只在分组层生效，子行跟着父行、保持原来的次序；折叠的分组不带子行。
+ * 没有值的排最后，升降序都一样（同 DataTable 的 sortUndefined）。
+ */
+export function visibleRows(tree: BookTree, sort: SortSpec | null, isExpanded: (row: BookRow) => boolean): BookRow[] {
+  const groups = sort
+    ? [...tree.groups].sort((a, b) => {
+        const left = sortValue(a.row, sort.id)
+        const right = sortValue(b.row, sort.id)
+        if (left === undefined || right === undefined) return compareValues(left, right)
+        return sort.desc ? -compareValues(left, right) : compareValues(left, right)
+      })
+    : tree.groups
+  return groups.flatMap(({ row, children }) => {
+    const expanded = isExpanded(row)
+    return [{ ...row, expanded }, ...(expanded ? children : [])]
+  })
+}
+
+/** 全部分组行的 id（展开全部 / 折叠全部用）。 */
+export const groupIds = (tree: BookTree): string[] => tree.groups.map(({ row }) => row.id)

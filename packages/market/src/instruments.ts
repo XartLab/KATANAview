@@ -15,10 +15,41 @@ export type Instrument = {
   product: ProductType
   base: string
   quote: string
+  /** 价格显示几位小数。 */
   precision: number
+  /**
+   * 最小价位（交易所的最小变动价位，币安是 exchangeInfo 的 PRICE_FILTER.tickSize）。价位合并、足迹的行、非时间柱的跳都按它算，
+   * 不从价格精度推：币安有的合约精度 2、最小价位 0.1，期货有 0.25、5。
+   */
+  tickSize: number
+  /** 数量步长（币安 LOT_SIZE.stepSize 那一类的数据）：下单量必须是它的整数倍。数据源给得了才填，没有就是不知道（台账里记 0，不取整）。 */
+  qtyStep?: number
+  /** 最小下单量（币安 LOT_SIZE.minQty 那一类的数据，基础币数量）；同样是数据源给得了才填。 */
+  minQty?: number
 }
 
-export type Quote24h = { last: number; changePercent: number; quoteVolume: number }
+/**
+ * 全天候交易（7×24）的品种类。交易时段规则还没做（决策记录 0019，跟 #193 一起），所以目前目录里能确定「一直在开」的只有加密货币类
+ * （含模拟市场，它的品种也是 crypto）；其余品种不知道是否开市，调用方不显示开市状态，不猜。
+ * 时段规则挂到交易所上之后，这里改成读规则，调用方不用动。
+ */
+const ROUND_THE_CLOCK: readonly AssetClass[] = ['crypto']
+
+/** 这个品种是否全天候交易（7×24，没有休市）；不确定时是 false。 */
+export const tradesRoundTheClock = (instrument: Pick<Instrument, 'category'>): boolean =>
+  ROUND_THE_CLOCK.includes(instrument.category)
+
+/**
+ * 24 小时滚动行情（照币安 24hr ticker 与 TradingView 的 QuoteData）：最新价、涨跌幅（百分数）、成交额（计价货币）。
+ * 持仓量（计价货币）、资金费率（每期的比例，0.0001 是 0.01%）只有衍生品有，数据源给得了才填。
+ */
+export type Quote24h = {
+  last: number
+  changePercent: number
+  quoteVolume: number
+  openInterest?: number
+  fundingRate?: number
+}
 
 export type InstrumentRow = { instrument: Instrument; quote: Quote24h | null }
 export type AssetRow = { base: string; category: AssetClass; instruments: InstrumentRow[]; volume: number }
@@ -37,7 +68,13 @@ function rank(instrument: Instrument, text: string): number | null {
   return null
 }
 
-export function searchInstruments(instruments: readonly Instrument[], quotes: ReadonlyMap<string, Quote24h>, query: ParsedQuery, filter: SymbolFilter, limit = 60): AssetRow[] {
+export function searchInstruments(
+  instruments: readonly Instrument[],
+  quotes: ReadonlyMap<string, Quote24h>,
+  query: ParsedQuery,
+  filter: SymbolFilter,
+  limit = 60,
+): AssetRow[] {
   if (query.ratio) return []
   const views = query.views.map(applyView)
   const products = [...new Set([...filter.products, ...query.products])]
@@ -49,7 +86,14 @@ export function searchInstruments(instruments: readonly Instrument[], quotes: Re
     if (query.classes.length && !query.classes.includes(instrument.category)) continue
     if (filter.venues.length && !filter.venues.includes(instrument.venue)) continue
     if (query.venues.length && !query.venues.includes(instrument.venue)) continue
-    if (views.some((view) => (view.category !== 'all' && view.category !== instrument.category) || (view.venues.length > 0 && !view.venues.includes(instrument.venue)))) continue
+    if (
+      views.some(
+        (view) =>
+          (view.category !== 'all' && view.category !== instrument.category) ||
+          (view.venues.length > 0 && !view.venues.includes(instrument.venue)),
+      )
+    )
+      continue
     if (quote && instrument.quote !== quote) continue
     if (products.length && !products.includes(instrument.product)) continue
     const score = rank(instrument, text)
@@ -61,8 +105,16 @@ export function searchInstruments(instruments: readonly Instrument[], quotes: Re
   }
   return [...groups.entries()]
     .map(([base, group]) => {
-      const rows = group.rows.sort((a, b) => usdVolume(b) - usdVolume(a) || (b.quote?.quoteVolume ?? 0) - (a.quote?.quoteVolume ?? 0))
-      return { base, category: group.category, rank: group.rank, instruments: rows, volume: rows.reduce((sum, row) => sum + usdVolume(row), 0) }
+      const rows = group.rows.sort(
+        (a, b) => usdVolume(b) - usdVolume(a) || (b.quote?.quoteVolume ?? 0) - (a.quote?.quoteVolume ?? 0),
+      )
+      return {
+        base,
+        category: group.category,
+        rank: group.rank,
+        instruments: rows,
+        volume: rows.reduce((sum, row) => sum + usdVolume(row), 0),
+      }
     })
     .sort((a, b) => a.rank - b.rank || b.volume - a.volume)
     .slice(0, limit)

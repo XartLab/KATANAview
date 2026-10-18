@@ -1,0 +1,103 @@
+import type { ReactNode } from 'react'
+import type { JournalStats } from '../../ledger/journal-stats'
+import { formatAmount, formatDuration, formatPnl, formatRatio, pnlClass } from './journal-view'
+
+// 高级统计（照 ATAS X Advanced Statistics，#232 实测）：三组——绩效指标（日均盈亏、最好 / 最差一笔、盈利天数、佣金合计、夏普）、
+// 交易模式（日均笔数、平均持仓时长、恢复系数、最多连赢 / 连亏）、账户信息（活跃周期、最后交易日）。
+// 悬停每一项看它的口径（完整定义在用户文档《交易日志》）。
+
+type Item = { label: string; value: ReactNode; hint: string }
+
+function Group({ title, items }: { title: string; items: readonly Item[] }) {
+  return (
+    <div className="kc-jr-adv-group">
+      <h5>{title}</h5>
+      <dl>
+        {items.map((item) => (
+          <div key={item.label} title={item.hint}>
+            <dt>{item.label}</dt>
+            <dd>{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
+export function AdvancedStats({ stats, annualDays }: { stats: JournalStats; annualDays: number }) {
+  const fees = stats.fees.length ? stats.fees.map((f) => `${formatAmount(f.amount)} ${f.currency}`).join('，') : '0'
+  return (
+    <section className="kc-jr-panel" aria-label="高级统计">
+      <header>
+        <h4>高级统计</h4>
+      </header>
+      <div className="kc-jr-adv">
+        <Group
+          title="绩效指标"
+          items={[
+            {
+              label: '日均盈亏',
+              value: <span className={pnlClass(stats.avgDailyPnl)}>{formatPnl(stats.avgDailyPnl, 2)}</span>,
+              hint: '净盈亏 ÷ 交易日数（有平仓的天）',
+            },
+            {
+              label: '最好一笔',
+              value: <span className={pnlClass(stats.best)}>{formatPnl(stats.best, 2)}</span>,
+              hint: '单笔净盈亏最大',
+            },
+            {
+              label: '最差一笔',
+              value: <span className={pnlClass(stats.worst)}>{formatPnl(stats.worst, 2)}</span>,
+              hint: '单笔净盈亏最小',
+            },
+            {
+              label: '盈利天数',
+              value: stats.activeDays ? `${stats.winningDays} / ${stats.activeDays}` : '—',
+              hint: '当天净盈亏大于 0 的天数 / 交易日数',
+            },
+            { label: '佣金合计', value: fees, hint: '有盈亏的那些笔分摊到的手续费，不同币种分开写、不换算' },
+            {
+              label: '夏普比率',
+              value: formatRatio(stats.sharpe),
+              hint: `日盈亏的平均 ÷ 样本标准差 × √${annualDays}，无风险利率 0；没有本金，用日盈亏金额代替日收益率；少于 2 个交易日算不出`,
+            },
+          ]}
+        />
+        <Group
+          title="交易模式"
+          items={[
+            {
+              label: '日均笔数',
+              value: stats.avgTradesPerDay === null ? '—' : stats.avgTradesPerDay.toFixed(1),
+              hint: '笔数 ÷ 交易日数',
+            },
+            {
+              label: '平均持仓时长',
+              value: formatDuration(stats.avgHoldMs),
+              hint: '平仓时间减开仓时间的平均；均价法的笔没有真实的开仓时间，不算',
+            },
+            {
+              label: '恢复系数',
+              value: formatRatio(stats.recoveryFactor),
+              hint: '净盈亏 ÷ 最大回撤；没有回撤时算不出',
+            },
+            { label: '最多连赢', value: String(stats.maxConsecWins), hint: '按平仓时间，连续盈利的笔数最大值' },
+            { label: '最多连亏', value: String(stats.maxConsecLosses), hint: '按平仓时间，连续亏损的笔数最大值' },
+          ]}
+        />
+        <Group
+          title="账户信息"
+          items={[
+            {
+              label: '活跃周期（天）',
+              value: stats.activityPeriodDays ? String(stats.activityPeriodDays) : '—',
+              hint: '第一个到最后一个交易日之间的日历天数，含两头',
+            },
+            { label: '交易日数', value: stats.activeDays ? String(stats.activeDays) : '—', hint: '有平仓的天数' },
+            { label: '最后交易日', value: stats.lastTradeDay ?? '—', hint: '最后一笔平仓的本地日期' },
+          ]}
+        />
+      </div>
+    </section>
+  )
+}

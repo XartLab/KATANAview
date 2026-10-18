@@ -7,7 +7,18 @@ import type { PanelContext } from '../kit/types'
 import { PanelState } from '../kit/PanelState'
 import { Button } from '../../ui/Button'
 import { Led } from '../../ui/Led'
-import { INDICATOR_CATEGORIES, INDICATORS, PRESETS, categoryName, indicatorDef, requirementOf, searchIndicators, type IndicatorCategory, type IndicatorDef, type IndicatorPreset } from './indicators'
+import {
+  INDICATOR_CATEGORIES,
+  INDICATORS,
+  PRESETS,
+  categoryName,
+  indicatorDef,
+  requirementOf,
+  searchIndicators,
+  type IndicatorCategory,
+  type IndicatorDef,
+  type IndicatorPreset,
+} from './indicators'
 
 // 指标库照 OpenMarket 的浮层搜索：顶部收藏 / 构建、大搜索框、来源（内置 / 我的脚本）、分类小标签、发现 / 全部。
 // 一点就加，窗口不关；悬停行出现「+ 添加」，↑↓ + 回车也能加。没有槽位限制，所以不显示计数。
@@ -32,79 +43,242 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
     for (const layer of ctx.instance.config.layers) counts.set(layer.ref, (counts.get(layer.ref) ?? 0) + 1)
     return counts
   }, [ctx.instance.config.layers])
-  const pool = useMemo(() => INDICATORS.filter((item) => (category === 'all' || item.category === category) && (!favoritesOnly || prefs.indicatorFavorites.includes(item.ref))), [category, favoritesOnly, prefs.indicatorFavorites])
+  const pool = useMemo(
+    () =>
+      INDICATORS.filter(
+        (item) =>
+          (category === 'all' || item.category === category) &&
+          (!favoritesOnly || prefs.indicatorFavorites.includes(item.ref)),
+      ),
+    [category, favoritesOnly, prefs.indicatorFavorites],
+  )
   const searching = query.trim() !== ''
   const listing = searching || tab === 'all' || favoritesOnly
   const hits = useMemo(() => searchIndicators(query, pool), [query, pool])
 
   const add = (ref: string) => {
     const result = ctx.dispatch({ type: 'addLayer', ref })
-    setMessage(result.ok ? { text: `已添加 ${indicatorDef(ref)?.name ?? ref}`, bad: false } : { text: result.message, bad: true })
+    setMessage(
+      result.ok
+        ? { text: `已添加 ${indicatorDef(ref)?.name ?? ref}`, bad: false }
+        : { text: result.message, bad: true },
+    )
   }
   const addPreset = (preset: IndicatorPreset) => {
     for (const ref of preset.refs) {
       const result = ctx.dispatch({ type: 'addLayer', ref })
-      if (!result.ok) { setMessage({ text: result.message, bad: true }); return }
+      if (!result.ok) {
+        setMessage({ text: result.message, bad: true })
+        return
+      }
     }
     setMessage({ text: `已添加「${preset.title}」${preset.refs.length} 个指标`, bad: false })
   }
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (!listing || hits.length === 0) return
-    if (event.key === 'ArrowDown') { event.preventDefault(); setActive((index) => Math.min(hits.length - 1, index + 1)) }
-    if (event.key === 'ArrowUp') { event.preventDefault(); setActive((index) => Math.max(0, index - 1)) }
-    if (event.key === 'Enter') { event.preventDefault(); add(hits[Math.min(active, hits.length - 1)].item.ref) }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setActive((index) => Math.min(hits.length - 1, index + 1))
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActive((index) => Math.max(0, index - 1))
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      add(hits[Math.min(active, hits.length - 1)].item.ref)
+    }
   }
   const resetActive = () => setActive(0)
-  const openBuilder = () => ctx.openDialog({ type: 'unbuilt', name: '脚本编辑器', reference: 'OpenMarket 构建 · ATAS 自定义指标' })
+  const openBuilder = () =>
+    ctx.openDialog({ type: 'unbuilt', name: '脚本编辑器', reference: 'OpenMarket 构建 · ATAS 自定义指标' })
 
-  return <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onClose() }}>
-    <Dialog.Portal>
-      <Dialog.Backdrop className="k-dlg-backdrop kc-ib-backdrop" />
-      <Dialog.Popup className="kc-ib">
-        <Dialog.Title className="kc-visually-hidden">指标</Dialog.Title>
-        <Dialog.Description className="kc-visually-hidden">搜索内置指标或脚本，一点就添加到当前图表。</Dialog.Description>
-        <div className="kc-ib-tools">
-          <button type="button" className="kc-ib-tool" aria-pressed={favoritesOnly} title="收藏" aria-label="只看收藏" onClick={() => { setFavoritesOnly((value) => !value); resetActive() }}><Star /></button>
-          <button type="button" className="kc-ib-tool" title="构建" aria-label="构建脚本" onClick={openBuilder}><Zap /></button>
-        </div>
-        <label className="kc-ib-search">
-          <Search />
-          <input autoFocus aria-label="搜索指标" placeholder={source === 'builtin' ? '搜索内置指标（中文名或英文原名）' : '搜索我的脚本'} value={query}
-            onChange={(event) => { setQuery(event.target.value); resetActive() }} onKeyDown={onKeyDown} />
-          {query && <button type="button" className="kc-ib-clear" aria-label="清空搜索" onClick={() => { setQuery(''); resetActive() }}><X /></button>}
-        </label>
-        <div className="kc-ib-source" role="group" aria-label="来源">
-          {([['builtin', '内置'], ['scripts', '我的脚本']] as const).map(([id, label]) => <button type="button" key={id} aria-pressed={source === id} onClick={() => { setSource(id); resetActive() }}>{label}</button>)}
-        </div>
-        {source === 'builtin' && <div className="kc-ib-chips" role="group" aria-label="分类">
-          {([['all', '全部'], ...INDICATOR_CATEGORIES] as const).map(([id, label]) => <button type="button" key={id} aria-pressed={category === id} onClick={() => { setCategory(id); resetActive() }}>{label}</button>)}
-        </div>}
-        <section className="kc-ib-card" aria-label="指标">
-          {source === 'scripts' ? <div className="kc-ib-scroll">
-            <PanelState tag="空" title="还没有脚本" actions={<Button size="sm" onClick={openBuilder}><Zap />构建</Button>}>
-              <p>自己写的指标会出现在这里。脚本编辑器还没做。</p>
-            </PanelState>
-          </div> : <>
-            {!searching && !favoritesOnly && <nav className="kc-ib-tabs" aria-label="视图">
-              <button type="button" aria-pressed={tab === 'discover'} onClick={() => setTab('discover')}>发现</button>
-              <button type="button" aria-pressed={tab === 'all'} onClick={() => { setTab('all'); resetActive() }}>全部</button>
-            </nav>}
-            <div className="kc-ib-scroll">
-              {listing ? <IndicatorList title={searching ? '结果' : favoritesOnly ? '收藏' : `内置指标 · ${category === 'all' ? '全部' : categoryName(category)}`}
-                hits={hits} active={Math.min(active, hits.length - 1)} onChart={onChart} favorites={prefs.indicatorFavorites}
-                onActive={setActive} onAdd={add} onStar={(ref) => host.toggleIndicatorFavorite(ref)}
-                empty={favoritesOnly ? '还没有收藏，点指标左边的星加入。' : '没有匹配的指标'} />
-                : <Discover category={category} recents={prefs.indicatorRecents} favorites={prefs.indicatorFavorites} onAdd={add} onAddPreset={addPreset} onChart={onChart} />}
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Backdrop className="k-dlg-backdrop kc-ib-backdrop" />
+        <Dialog.Popup className="kc-ib">
+          <Dialog.Title className="kc-visually-hidden">指标</Dialog.Title>
+          <Dialog.Description className="kc-visually-hidden">
+            搜索内置指标或脚本，一点就添加到当前图表。
+          </Dialog.Description>
+          <div className="kc-ib-tools">
+            <button
+              type="button"
+              className="kc-ib-tool"
+              aria-pressed={favoritesOnly}
+              title="收藏"
+              aria-label="只看收藏"
+              onClick={() => {
+                setFavoritesOnly((value) => !value)
+                resetActive()
+              }}
+            >
+              <Star />
+            </button>
+            <button type="button" className="kc-ib-tool" title="构建" aria-label="构建脚本" onClick={openBuilder}>
+              <Zap />
+            </button>
+          </div>
+          <label className="kc-ib-search">
+            <Search />
+            <input
+              autoFocus
+              aria-label="搜索指标"
+              placeholder={source === 'builtin' ? '搜索内置指标（中文名或英文原名）' : '搜索我的脚本'}
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value)
+                resetActive()
+              }}
+              onKeyDown={onKeyDown}
+            />
+            {query && (
+              <button
+                type="button"
+                className="kc-ib-clear"
+                aria-label="清空搜索"
+                onClick={() => {
+                  setQuery('')
+                  resetActive()
+                }}
+              >
+                <X />
+              </button>
+            )}
+          </label>
+          <div className="kc-ib-source" role="group" aria-label="来源">
+            {(
+              [
+                ['builtin', '内置'],
+                ['scripts', '我的脚本'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={source === id}
+                onClick={() => {
+                  setSource(id)
+                  resetActive()
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {source === 'builtin' && (
+            <div className="kc-ib-chips" role="group" aria-label="分类">
+              {([['all', '全部'], ...INDICATOR_CATEGORIES] as const).map(([id, label]) => (
+                <button
+                  type="button"
+                  key={id}
+                  aria-pressed={category === id}
+                  onClick={() => {
+                    setCategory(id)
+                    resetActive()
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-          </>}
-        </section>
-        {message && <p role="status" className={`kc-ib-status${message.bad ? ' is-bad' : ''}`}>{message.text}</p>}
-      </Dialog.Popup>
-    </Dialog.Portal>
-  </Dialog.Root>
+          )}
+          <section className="kc-ib-card" aria-label="指标">
+            {source === 'scripts' ? (
+              <div className="kc-ib-scroll">
+                <PanelState
+                  tag="空"
+                  title="还没有脚本"
+                  actions={
+                    <Button size="sm" onClick={openBuilder}>
+                      <Zap />
+                      构建
+                    </Button>
+                  }
+                >
+                  <p>自己写的指标会出现在这里。脚本编辑器还没做。</p>
+                </PanelState>
+              </div>
+            ) : (
+              <>
+                {!searching && !favoritesOnly && (
+                  <nav className="kc-ib-tabs" aria-label="视图">
+                    <button type="button" aria-pressed={tab === 'discover'} onClick={() => setTab('discover')}>
+                      发现
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={tab === 'all'}
+                      onClick={() => {
+                        setTab('all')
+                        resetActive()
+                      }}
+                    >
+                      全部
+                    </button>
+                  </nav>
+                )}
+                <div className="kc-ib-scroll">
+                  {listing ? (
+                    <IndicatorList
+                      title={
+                        searching
+                          ? '结果'
+                          : favoritesOnly
+                            ? '收藏'
+                            : `内置指标 · ${category === 'all' ? '全部' : categoryName(category)}`
+                      }
+                      hits={hits}
+                      active={Math.min(active, hits.length - 1)}
+                      onChart={onChart}
+                      favorites={prefs.indicatorFavorites}
+                      onActive={setActive}
+                      onAdd={add}
+                      onStar={(ref) => host.toggleIndicatorFavorite(ref)}
+                      empty={favoritesOnly ? '还没有收藏，点指标左边的星加入。' : '没有匹配的指标'}
+                    />
+                  ) : (
+                    <Discover
+                      category={category}
+                      recents={prefs.indicatorRecents}
+                      favorites={prefs.indicatorFavorites}
+                      onAdd={add}
+                      onAddPreset={addPreset}
+                      onChart={onChart}
+                    />
+                  )}
+                </div>
+              </>
+            )}
+          </section>
+          {message && (
+            <p role="status" className={`kc-ib-status${message.bad ? ' is-bad' : ''}`}>
+              {message.text}
+            </p>
+          )}
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
 }
 
-function IndicatorList({ title, hits, active, onChart, favorites, onActive, onAdd, onStar, empty }: {
+function IndicatorList({
+  title,
+  hits,
+  active,
+  onChart,
+  favorites,
+  onActive,
+  onAdd,
+  onStar,
+  empty,
+}: {
   title: string
   hits: { item: IndicatorDef; alias: boolean }[]
   active: number
@@ -115,29 +289,80 @@ function IndicatorList({ title, hits, active, onChart, favorites, onActive, onAd
   onStar: (ref: string) => void
   empty: string
 }) {
-  return <>
-    <div className="k-label kc-ib-head">{title}<span>{hits.length}</span></div>
-    {hits.length === 0 && <p className="kc-ib-empty">{empty}</p>}
-    <div role="listbox" aria-label={title}>
-      {hits.map(({ item, alias }, index) => {
-        const starred = favorites.includes(item.ref)
-        const count = onChart.get(item.ref) ?? 0
-        const need = requirementOf(item)
-        return <div key={item.ref} role="option" aria-selected={index === active} className="kc-ib-row" onMouseEnter={() => onActive(index)} onClick={() => onAdd(item.ref)}>
-          <button type="button" className={`kc-ib-star${starred ? ' is-on' : ''}`} aria-label={starred ? `取消收藏：${item.name}` : `收藏：${item.name}`} aria-pressed={starred}
-            onClick={(event) => { event.stopPropagation(); onStar(item.ref) }}><Star /></button>
-          <span className="kc-ib-main">
-            <b>{item.name}{alias && <small>匹配 {item.en}</small>}{count > 0 && <span className="kc-ib-on"><Led state="on" label="已在图上" />图上 {count}</span>}</b>
-            <span className="kc-ib-meta">{item.source} · {categoryName(item.category)} · {item.placement}</span>
-          </span>
-          <span className="kc-ib-side">{index === active ? <span className="kc-ib-add"><Plus />添加</span> : need && <span className="kc-ib-need">需{need}</span>}</span>
-        </div>
-      })}
-    </div>
-  </>
+  return (
+    <>
+      <div className="k-label kc-ib-head">
+        {title}
+        <span>{hits.length}</span>
+      </div>
+      {hits.length === 0 && <p className="kc-ib-empty">{empty}</p>}
+      <div role="listbox" aria-label={title}>
+        {hits.map(({ item, alias }, index) => {
+          const starred = favorites.includes(item.ref)
+          const count = onChart.get(item.ref) ?? 0
+          const need = requirementOf(item)
+          return (
+            <div
+              key={item.ref}
+              role="option"
+              aria-selected={index === active}
+              className="kc-ib-row"
+              onMouseEnter={() => onActive(index)}
+              onClick={() => onAdd(item.ref)}
+            >
+              <button
+                type="button"
+                className={`kc-ib-star${starred ? ' is-on' : ''}`}
+                aria-label={starred ? `取消收藏：${item.name}` : `收藏：${item.name}`}
+                aria-pressed={starred}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onStar(item.ref)
+                }}
+              >
+                <Star />
+              </button>
+              <span className="kc-ib-main">
+                <b>
+                  {item.name}
+                  {alias && <small>匹配 {item.en}</small>}
+                  {count > 0 && (
+                    <span className="kc-ib-on">
+                      <Led state="on" label="已在图上" />
+                      图上 {count}
+                    </span>
+                  )}
+                </b>
+                <span className="kc-ib-meta">
+                  {item.source} · {categoryName(item.category)} · {item.placement}
+                </span>
+              </span>
+              <span className="kc-ib-side">
+                {index === active ? (
+                  <span className="kc-ib-add">
+                    <Plus />
+                    添加
+                  </span>
+                ) : (
+                  need && <span className="kc-ib-need">需{need}</span>
+                )}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
 }
 
-function Discover({ category, recents, favorites, onAdd, onAddPreset, onChart }: {
+function Discover({
+  category,
+  recents,
+  favorites,
+  onAdd,
+  onAddPreset,
+  onChart,
+}: {
   category: 'all' | IndicatorCategory
   recents: string[]
   favorites: string[]
@@ -145,30 +370,64 @@ function Discover({ category, recents, favorites, onAdd, onAddPreset, onChart }:
   onAddPreset: (preset: IndicatorPreset) => void
   onChart: Map<string, number>
 }) {
-  const presets = PRESETS.filter((preset) => category === 'all' || preset.refs.some((ref) => indicatorDef(ref)?.category === category))
-  const chips = (refs: string[], empty: string) => refs.length === 0 ? <p className="kc-ib-empty">{empty}</p>
-    : <div className="kc-ib-quick">{refs.flatMap((ref) => { const item = indicatorDef(ref); return item ? [<button type="button" key={ref} onClick={() => onAdd(ref)}>{(onChart.get(ref) ?? 0) > 0 && <Led state="on" label="已在图上" />}{item.name}</button>] : [] })}</div>
-  return <>
-    <div className="k-label kc-ib-head">常用组合<span>{presets.length}</span></div>
-    <div className="kc-ib-presets">
-      {presets.map((preset, index) => {
-        const items = preset.refs.flatMap((ref) => indicatorDef(ref) ?? [])
-        const needs = [...new Set(items.map(requirementOf).filter((need): need is string => need !== null))]
-        return <article className="kc-ib-preset" key={preset.id}>
-          <span className="kc-ib-preset-tag">SET {String(index + 1).padStart(2, '0')}</span>
-          <h4>{preset.title}</h4>
-          <p>{preset.purpose}</p>
-          <div className="kc-ib-preset-items">{items.map((item) => <span key={item.ref}>{item.name}</span>)}</div>
-          <footer>
-            <span className="kc-ib-preset-need"><Led label={needs.length ? `需要${needs.join('、')}数据，未连接` : '只需 K 线'} />{needs.length ? `需${needs.join(' · ')} · 未连接` : '只需 K 线'}</span>
-            <Button size="sm" onClick={() => onAddPreset(preset)}><Plus />全部添加</Button>
-          </footer>
-        </article>
-      })}
-    </div>
-    <div className="k-label kc-ib-head">最近使用</div>
-    {chips(recents.slice(0, 12), '还没有用过指标。')}
-    <div className="k-label kc-ib-head">收藏</div>
-    {chips(favorites, '点指标左边的星加入收藏。')}
-  </>
+  const presets = PRESETS.filter(
+    (preset) => category === 'all' || preset.refs.some((ref) => indicatorDef(ref)?.category === category),
+  )
+  const chips = (refs: string[], empty: string) =>
+    refs.length === 0 ? (
+      <p className="kc-ib-empty">{empty}</p>
+    ) : (
+      <div className="kc-ib-quick">
+        {refs.flatMap((ref) => {
+          const item = indicatorDef(ref)
+          return item
+            ? [
+                <button type="button" key={ref} onClick={() => onAdd(ref)}>
+                  {(onChart.get(ref) ?? 0) > 0 && <Led state="on" label="已在图上" />}
+                  {item.name}
+                </button>,
+              ]
+            : []
+        })}
+      </div>
+    )
+  return (
+    <>
+      <div className="k-label kc-ib-head">
+        常用组合<span>{presets.length}</span>
+      </div>
+      <div className="kc-ib-presets">
+        {presets.map((preset, index) => {
+          const items = preset.refs.flatMap((ref) => indicatorDef(ref) ?? [])
+          const needs = [...new Set(items.map(requirementOf).filter((need): need is string => need !== null))]
+          return (
+            <article className="kc-ib-preset" key={preset.id}>
+              <span className="kc-ib-preset-tag">SET {String(index + 1).padStart(2, '0')}</span>
+              <h4>{preset.title}</h4>
+              <p>{preset.purpose}</p>
+              <div className="kc-ib-preset-items">
+                {items.map((item) => (
+                  <span key={item.ref}>{item.name}</span>
+                ))}
+              </div>
+              <footer>
+                <span className="kc-ib-preset-need">
+                  <Led label={needs.length ? `需要${needs.join('、')}数据，未连接` : '只需 K 线'} />
+                  {needs.length ? `需${needs.join(' · ')} · 未连接` : '只需 K 线'}
+                </span>
+                <Button size="sm" onClick={() => onAddPreset(preset)}>
+                  <Plus />
+                  全部添加
+                </Button>
+              </footer>
+            </article>
+          )
+        })}
+      </div>
+      <div className="k-label kc-ib-head">最近使用</div>
+      {chips(recents.slice(0, 12), '还没有用过指标。')}
+      <div className="k-label kc-ib-head">收藏</div>
+      {chips(favorites, '点指标左边的星加入收藏。')}
+    </>
+  )
 }

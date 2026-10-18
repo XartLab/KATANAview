@@ -1,33 +1,298 @@
 // @katanaview/chart 的公开类型。语义照 TradingView：K 线按「逻辑序号」排在时间轴上（没有空档），
 // 视图从右往左定位（右侧留白 + 每根间距），所以往左补历史时视图不跳。
 
-/** 一根 K 线。time 是开盘时间（毫秒 epoch）。buyVolume 是主动买入量（数据源给了才有），有它才能算 Delta / CVD。 */
-export type Bar = { time: number; open: number; high: number; low: number; close: number; volume: number; buyVolume?: number }
+/**
+ * 一个价位（或价格桶）上的成交：价位明细的一行，照 ATAS 的 PriceVolumeInfo。price 是价位（桶的下沿）；
+ * volume = buyVolume + sellVolume + 方向不明的量（方向不明的成交算进 volume 与 trades，不进两边）。
+ */
+export type PriceVolume = { price: number; volume: number; trades: number; buyVolume: number; sellVolume: number }
+
+/**
+ * 一根柱的价位明细：PriceVolume 一行五个数平铺在一个 Float64Array 里（每行的五个数在哪见 PRICE_VOLUME），价位升序，
+ * 只有成交过的价位。一天的柱有几十万行：存成对象数组太占内存，从 Worker 传到主线程要拷几百毫秒；平铺的能整块转过去。
+ */
+export type PriceVolumes = Float64Array
+
+/** 价位明细里第 i 行的五个数从 i × stride 起：价位、成交量、笔数、主动买量、主动卖量。 */
+export const PRICE_VOLUME = { stride: 5, price: 0, volume: 1, trades: 2, buyVolume: 3, sellVolume: 4 } as const
+
+/** 价位明细展开成对象（读起来方便；画图、算指标直接按 PRICE_VOLUME 读数组）。 */
+export function priceVolumeRows(rows: PriceVolumes): PriceVolume[] {
+  const out: PriceVolume[] = []
+  for (let at = 0; at < rows.length; at += PRICE_VOLUME.stride) {
+    out.push({
+      price: rows[at],
+      volume: rows[at + 1],
+      trades: rows[at + 2],
+      buyVolume: rows[at + 3],
+      sellVolume: rows[at + 4],
+    })
+  }
+  return out
+}
+
+/**
+ * 一根 K 线。time 是开盘时间（毫秒 epoch）；非时间柱是第一笔成交的时间，几根柱可以同一毫秒开（逐笔建柱时一张单扫出几根）。
+ * buyVolume 是主动买入量（数据源给了才有），有它才能算 Delta / CVD。
+ * 下面几项只有从逐笔建的柱才有（照 ATAS 的柱：价位明细、MaxDelta / MinDelta、LastTime）：priceVolumes 是这根柱每个价位的成交
+ * （见 PriceVolumes）；maxDelta / minDelta 是柱内 Delta（主动买量减主动卖量）每一笔之后的最高与最低；lastTime 是最后一笔成交的时间。
+ */
+export type Bar = {
+  time: number
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+  buyVolume?: number
+  priceVolumes?: PriceVolumes
+  maxDelta?: number
+  minDelta?: number
+  lastTime?: number
+  /** Point & figure 的一列：一格的价格高度（high − low 是整数格）。画 X / O 要用；别的柱没有。 */
+  box?: number
+  /** Kagi 的一条线：线的末端是阳线（粗、涨色）为 true，阴线（细、跌色）为 false；别的柱没有。 */
+  yang?: boolean
+  /** Kagi 的一条线中途换粗细的价位（突破前肩 / 前腰的那个价）；没换就没有。起点那一段的粗细是 yang 取反。 */
+  turn?: number
+}
 
 export type SeriesType =
-  | 'candles' | 'hollow' | 'heikinAshi'
-  | 'bars' | 'volumeBars' | 'columns' | 'highLow'
-  | 'line' | 'lineMarkers' | 'step'
-  | 'hlcArea' | 'area' | 'baseline'
+  | 'candles'
+  | 'hollow'
+  | 'heikinAshi'
+  | 'bars'
+  | 'volumeBars'
+  | 'columns'
+  | 'highLow'
+  | 'line'
+  | 'lineMarkers'
+  | 'step'
+  | 'hlcArea'
+  | 'area'
+  | 'baseline'
+  | 'footprint'
+  | 'tpo'
+  | 'orderFlow'
+  | 'lineBreak'
+  | 'kagi'
+  | 'pointFigure'
+  | 'hidden'
 
-export const SERIES_TYPES: readonly SeriesType[] = ['candles', 'hollow', 'heikinAshi', 'bars', 'volumeBars', 'columns', 'highLow', 'line', 'lineMarkers', 'step', 'hlcArea', 'area', 'baseline']
+export const SERIES_TYPES: readonly SeriesType[] = [
+  'candles',
+  'hollow',
+  'heikinAshi',
+  'bars',
+  'volumeBars',
+  'columns',
+  'highLow',
+  'line',
+  'lineMarkers',
+  'step',
+  'hlcArea',
+  'area',
+  'baseline',
+  'footprint',
+  'tpo',
+  'orderFlow',
+  'lineBreak',
+  'kagi',
+  'pointFigure',
+  'hidden',
+]
 
-export type PriceScaleMode = 'normal' | 'log' | 'percent'
-export type CrosshairMode = 'normal' | 'magnet' | 'hidden'
+/**
+ * 足迹每格写什么（照 ATAS 的 Content，十种）：Bid × Ask 以柱中线为界左写主动卖、右写主动买；Centered Bid × Ask 写成一串居中；
+ * Bid/Ask 写成「卖/买」；Volume、Trades 是成交量、笔数；Volume and Trades、Volume and Delta 左右各一个；Delta 靠右对齐、
+ * Centered Delta 居中；None 不写。
+ */
+export type FootprintContent =
+  | 'bidAsk'
+  | 'centeredBidAsk'
+  | 'bidAskSlash'
+  | 'volume'
+  | 'trades'
+  | 'volumeTrades'
+  | 'volumeDelta'
+  | 'delta'
+  | 'centeredDelta'
+  | 'none'
+/**
+ * 足迹的显示方式（照 ATAS 的 Mode，七种）：Full Row 整格铺满；Bid/Ask Profile 从中线往左画主动卖、往右画主动买；Volume / Trades /
+ * Delta Profile 从左边画按成交量、笔数、|Delta| 的长条；Bid/Ask Ladder 左右两列各按自己那边的量上色；Positive/Negative Delta Profile
+ * 从中线往右画正 Delta、往左画负 Delta。长度都按这根柱里的最大值归一。
+ */
+export type FootprintMode =
+  | 'fullRow'
+  | 'bidAskProfile'
+  | 'volumeProfile'
+  | 'tradesProfile'
+  | 'deltaProfile'
+  | 'bidAskLadder'
+  | 'posNegDelta'
+/**
+ * 足迹的配色（照 ATAS 的 Color scheme，九种）：Delta 按符号分涨跌色、深浅按 |Delta|；Solid 一种中性色；Volume / Trades Proportion
+ * 中性色、深浅按成交量、笔数；Bid/Ask Volume Proportion 按占优那一边上色、深浅按那一边的量；Heatmap by Volume / Trades / Delta
+ * 按热力色板；None 不铺（长条类的显示方式仍用中性色画长条）。都按这根柱里的最大值归一。
+ */
+export type FootprintColors =
+  | 'delta'
+  | 'solid'
+  | 'volumeProportion'
+  | 'tradesProportion'
+  | 'bidAskProportion'
+  | 'heatVolume'
+  | 'heatTrades'
+  | 'heatDelta'
+  | 'none'
+
+/** 足迹（图型 footprint）的画法，照 ATAS 的 Footprint 设置。柱要带价位明细（priceVolumes），没有的那根画成蜡烛。 */
+export type FootprintOptions = {
+  content: FootprintContent
+  mode: FootprintMode
+  colors: FootprintColors
+  /** 叠加第二足迹（照 ATAS 的 Additional Footprint）：同一根柱上再按另一种内容、显示方式、配色画一层，画在第一层上面；null = 不叠。 */
+  additional: { content: FootprintContent; mode: FootprintMode; colors: FootprintColors } | null
+  /** 几个最小价位并成一行；null = 自动（一行至少 rowHeight 像素，挑 1、2、5、10…）。 */
+  rows: number | null
+  /** 自动行高时一行至少多高（CSS 像素）。 */
+  rowHeight: number
+  /** 最小价位；null = 按价格精度（10 的负精度次方）。 */
+  tickSize: number | null
+  /** 失衡（斜对比，见 model/footprint.ts）；null = 不标。ratio 1.5 是 150%；bold：失衡的数字加粗。 */
+  imbalance: { ratio: number; minVolume: number; minDiff: number; ignoreZero: boolean; bold: boolean } | null
+  /** 高亮成交最多的那一行（并列都高亮）。 */
+  poc: boolean
+  /** 价值区占比（0.7 是 70%），在柱左边画一道；null = 不画。 */
+  valueArea: number | null
+  /** 每格描边。 */
+  borders: boolean
+  /** 柱间距（CSS 像素）到多少才写数字（ATAS 的 Width to Show Text）；不到只留色块。 */
+  textWidth: number
+  /** 柱间距小于它时画蜡烛（ATAS 的 Auto Transform Candles to Clusters）。 */
+  candleWidth: number
+}
+
+export const DEFAULT_FOOTPRINT: FootprintOptions = {
+  content: 'bidAsk',
+  mode: 'fullRow',
+  colors: 'delta',
+  additional: null,
+  rows: null,
+  rowHeight: 16,
+  tickSize: null,
+  imbalance: { ratio: 1.5, minVolume: 0, minDiff: 0, ignoreZero: true, bold: false },
+  poc: true,
+  valueArea: 0.7,
+  borders: false,
+  textWidth: 56,
+  candleWidth: 16,
+}
+
+/**
+ * TPO（图型 tpo，照 TradingView 的 TPO 图型）：每个时段一个轮廓，一根柱一块、一块一个字母（A–Z 再 a–z），字母放在它那根柱的高低之间
+ * 的每一行价格上。块长就是周期（经典 TPO 用 30 分钟，TradingView 的 Block size）。只用 K 线的高低，不要逐笔。
+ */
+export type TpoOptions = {
+  /** 一个轮廓多长（TradingView 的 Period，默认 1 天）：日按 UTC、从 sessionStart 点开始；周从周一起；月从 1 号起。 */
+  period: 'day' | 'week' | 'month'
+  sessionStart: number
+  /** 几个最小价位并成一行；null = 自动（一行至少 rowHeight 像素，挑 1、2、5、10…）。最小价位跟足迹一样（footprint.tickSize）。 */
+  rows: number | null
+  rowHeight: number
+  /** 价值区占比（0.7 是 70%），按 TPO 数算（照 ATAS 的 TPO 价值区）。 */
+  valueArea: number
+  /** 初始平衡是开头几块（默认 2 块，30 分钟一块时是开盘一小时），在轮廓左边画一道竖线；0 不画。 */
+  initialBalance: number
+  /** 写字母还是画色块；字母放不下时画色块（照 TradingView）。 */
+  display: 'letters' | 'blocks'
+  /** 每块放在它自己的时间上（TradingView 的 Split by blocks）；默认合并成轮廓，从时段开始往右排。 */
+  split: boolean
+}
+
+export const DEFAULT_TPO: TpoOptions = {
+  period: 'day',
+  sessionStart: 0,
+  rows: null,
+  rowHeight: 14,
+  valueArea: 0.7,
+  initialBalance: 2,
+  display: 'letters',
+  split: false,
+}
+
+/**
+ * Order Flow（图型 orderFlow，照 ATAS 开源的 Order Flow Indicator）：一根柱是一笔（或同一毫秒同方向合成的一笔）成交，
+ * 在它的第一个成交价上画一个点，量到 minVolume 的画成写着量的大圆（或方块），颜色按方向；一条线把各笔的价连起来。
+ */
+export type OrderFlowOptions = {
+  /** 圆还是方块（ATAS 的 Visual mode）。 */
+  shape: 'circles' | 'rectangles'
+  /** 量到多少画成大圆、写上量（ATAS 的 Filter）；0 是自动：看得见的这些笔平均量的 5 倍（跟磁带的大单一样）。 */
+  minVolume: number
+  /** 大圆比量的字宽出多少（CSS 像素，ATAS 的 Size）。 */
+  size: number
+  /** 不到 minVolume 的画成小点（ATAS 的 Show small trades）；关了不画。 */
+  small: boolean
+  /** 把各笔的价连成一条线（ATAS 的 Line）。 */
+  line: boolean
+}
+
+export const DEFAULT_ORDER_FLOW: OrderFlowOptions = {
+  shape: 'circles',
+  minVolume: 0,
+  size: 10,
+  small: true,
+  line: true,
+}
+
+/** 买一、卖一的价格；某一侧没有（空盘口）是 null。 */
+export type BidAsk = { bid: number | null; ask: number | null }
+
+/**
+ * 成交箭头（见 primitives/fill-markers.ts）：time 是成交时间（毫秒），画在开盘时间不晚于它的最后一根 K 线上；price 是成交价；
+ * side 买（向上的箭头）还是卖（向下）；text 写在箭头旁（如「0.5 @ 579.06」），空就只画箭头。
+ */
+export type FillMarker = { id: string; time: number; price: number; side: 'buy' | 'sell'; text: string }
+
+/**
+ * 价格轴的坐标：常规、对数、百分比（以可见的第一根收盘为 0%）、以 100 为基准（indexed，照 TradingView 的 Indexed to 100：
+ * 可见的第一根收盘记为 100，之后每个值是 100 加上相对它的涨跌百分比）。
+ */
+export type PriceScaleMode = 'normal' | 'log' | 'percent' | 'indexed'
+/** 价格轴在哪一边。 */
+export type ScaleSide = 'left' | 'right'
+/**
+ * 光标的样子（照 TradingView 的 Cursors）：normal 十字线，指针也是十字；dot 一个圆点（指针换成点），不画十字线；
+ * hidden 不画十字线，指针是系统箭头（TradingView 的 Arrow）。
+ */
+export type CrosshairMode = 'normal' | 'dot' | 'hidden'
+/**
+ * 十字线吸附（照 TradingView 的 Magnet、ATAS 的 Snap Crosshair to Price），只对画着的十字线（normal）、指针在主图时有效：
+ * off 横线跟着指针；weak 指针离这根柱的开高低收之一不到 10px 才吸过去；strong 一律吸到离指针最近的一个。
+ * 线类图型只有收盘价可吸。
+ */
+export type CrosshairSnap = 'off' | 'weak' | 'strong'
 export type GridMode = 'both' | 'horizontal' | 'vertical' | 'none'
 export type AxisLabelMode = 'off' | 'label' | 'line' | 'both'
 /** 线型：实线、虚线、点线。 */
 export type LineStyle = 'solid' | 'dashed' | 'dotted'
 /** 极值标注：off 不标；basic 标可见范围的最高最低价；advanced 标波段高低点。 */
 export type MaximaMode = 'off' | 'basic' | 'advanced'
+/** 图上按钮的显示方式（照 TradingView 的 Canvas › Buttons）：always 总是显示；hover 指针在图上（窗格按钮：在那一格上）才显示；hidden 不画。 */
+export type ButtonsMode = 'always' | 'hover' | 'hidden'
 
 export type ChartColors = {
   background: string
   text: string
   textMuted: string
   grid: string
+  /** 坐标轴的线（价格轴、时间轴）；窗格分隔线（colors.paneSeparator 没给时）、表格的格线、面积图的基线也用它。 */
   axisLine: string
+  /** 十字线的线（透明度写在颜色里）。 */
   crosshair: string
+  /** 十字线标签的底色与字色；极值标注的标签、动量箭头、表格里的字也用它们（图上标签共用的一对）。 */
   crosshairLabel: string
   crosshairLabelText: string
   up: string
@@ -39,28 +304,176 @@ export type ChartColors = {
   line: string
   volumeUp: string
   volumeDown: string
+  /** 买一、卖一的线与价格轴标签（订单流里买方、卖方的颜色，跟涨跌色脱钩）。 */
+  bid: string
+  ask: string
+  /** 价格轴、时间轴刻度文字的颜色（照 TradingView 的 Scales text）；null 跟 `text`，只管坐标轴，足迹等图上的字不受它管。 */
+  axisText: string | null
+  /**
+   * 十字线在价格轴与时间轴上的标签的底色与字色（照 ATAS 的 Visual settings → Crosshair 的 Background、Text）；null 跟
+   * `crosshairLabel`、`crosshairLabelText`。只管这两种标签，极值标注、动量箭头、表格仍用那一对。
+   */
+  crosshairAxisLabel: string | null
+  crosshairAxisLabelText: string | null
+  /**
+   * 线类图（折线、带标记折线、阶梯线、面积图）的线、面积渐变与最新点脉冲的颜色（照 ATAS 的 Visual settings → Line Chart 的 Color）；
+   * null 跟 `line`。`line` 另外还是足迹 / TPO 的 POC、表格拖行落点的颜色，不随它变。
+   */
+  lineSeries: string | null
+  /** 现价线与价格轴上现价标签的颜色（照 TradingView 的 Scales and lines → Symbol 的颜色）；null 跟最新一根的涨跌色（涨用 `up`、跌用 `down`）。 */
+  lastPrice: string | null
+  /** 窗格分隔线的颜色（照 TradingView 的 Pane separators，透明度写在颜色里）；null 跟 `axisLine`。 */
+  paneSeparator: string | null
+  /** 品种水印的文字颜色（透明度写在颜色里）。 */
+  watermark: string
+  /** 时段分隔线（日内图上每个 UTC 日界的竖线）的颜色。 */
+  sessionBreak: string
+  /** 昨收的横线与价格轴标签的颜色。 */
+  prevClose: string
+  /** 可见范围最高 / 最低价的横线与价格轴标签的颜色（高低两条同一个色，照 TradingView 高点和低点的一个颜色）；null 最高用 `up`、最低用 `down`。 */
+  highLow: string | null
 }
+
+/**
+ * 日期的写法，顺序和名单照 TradingView 的 Date format 下拉（#294 的 2026-10-15 实测评论）。
+ * 名字就是写法：q 季度、mon 月（9月）、d 日、yy 两位年、yyyy 四位年，数字格式用 mm / dd。例子都用 1997-09-29：
+ * `q-yy` Q3 '97、`q-yyyy` Q3 1997、`d-mon-yy` 29 9月 '97、`mon-yy` 9月 '97、`mon-d-yyyy` 9月 29, 1997、`mon-yyyy` 9月 1997、
+ * `mon-d` 9月 29、`d-mon` 29 9月、`yyyy-mm-dd` 1997-09-29、`yy-mm-dd` 97-09-29、`yy/mm/dd` 97/09/29、`yyyy/mm/dd` 1997/09/29、
+ * `dd-mm-yyyy` 29-09-1997、`dd-mm-yy` 29-09-97、`dd/mm/yy` 29/09/97、`dd/mm/yyyy` 29/09/1997、`mm/dd/yy` 09/29/97、
+ * `mm/dd/yyyy` 09/29/1997。星期不在里面，由 `TimeFormat.weekday` 管。
+ */
+export const DATE_FORMAT_IDS = [
+  'q-yy',
+  'q-yyyy',
+  'd-mon-yy',
+  'mon-yy',
+  'mon-d-yyyy',
+  'mon-yyyy',
+  'mon-d',
+  'd-mon',
+  'yyyy-mm-dd',
+  'yy-mm-dd',
+  'yy/mm/dd',
+  'yyyy/mm/dd',
+  'dd-mm-yyyy',
+  'dd-mm-yy',
+  'dd/mm/yy',
+  'dd/mm/yyyy',
+  'mm/dd/yy',
+  'mm/dd/yyyy',
+] as const
+export type DateFormat = (typeof DATE_FORMAT_IDS)[number]
+/** 小时制：24 小时（14:30）或 12 小时（2:30 PM）。 */
+export type HourFormat = '24' | '12'
+export type TimeFormat = { dateFormat: DateFormat; weekday: boolean; hours: HourFormat }
+/** 默认就是加这些选项之前图上的写法：周四 2026-10-15 14:30。 */
+export const DEFAULT_TIME_FORMAT: TimeFormat = { dateFormat: 'yyyy-mm-dd', weekday: true, hours: '24' }
 
 export type ChartOptions = {
   seriesType: SeriesType
   colors: ChartColors
   /** 价格小数位；null = 从数据推断。 */
   precision: number | null
-  priceScale: { mode: PriceScaleMode; inverted: boolean; autoScale: boolean; marginTop: number; marginBottom: number }
+  priceScale: {
+    mode: PriceScaleMode
+    inverted: boolean
+    autoScale: boolean
+    marginTop: number
+    marginBottom: number
+    /**
+     * 主价格轴（主图与副图的价格轴）放哪一边（照 TradingView 的 Move scale to left / right）；默认右。另一边留给副价格轴
+     * （加上的序列给了 priceScaleId 'left' / 'right' 中跟它相反的那个）。
+     */
+    side: ScaleSide
+    /**
+     * 锁定价格与 K 线的比例（照 TradingView 的 Lock price to bar ratio）：锁上那一刻每像素的价格范围与每根 K 线的像素宽之积被记下，
+     * 之后缩放时间轴（K 线间距变了）价格范围跟着按比例伸缩，K 线与趋势线的夹角不变。锁着时自动缩放不起作用；拖价格轴拉伸改的是被锁的比例。
+     */
+    lockRatio: boolean
+    /** 自动缩放只看主序列（照 TradingView 的 Scale price chart only）：叠加指标、比较品种、可画层要的价格范围都不再并进来。 */
+    mainOnly: boolean
+  }
   timeScale: { rightOffset: number; barSpacing: number; minBarSpacing: number; maxBarSpacing: number }
-  crosshair: { mode: CrosshairMode }
+  /**
+   * 十字线：mode 见 CrosshairMode；snap 吸附（见 CrosshairSnap）；width 线宽（CSS 像素，照 TradingView 1–4）；style 线型（实线、虚线、点线）。
+   * 颜色在 colors.crosshair。
+   */
+  crosshair: { mode: CrosshairMode; snap: CrosshairSnap; width: number; style: LineStyle }
   grid: GridMode
+  /** 线类图（折线、带标记折线、阶梯线、面积图的线）的线宽，CSS 像素，默认 2。颜色见 colors.lineSeries。 */
+  lineWidth: number
   volume: { visible: boolean; height: number }
   /** pulse：线类图最新一点的呼吸脉冲（实时行情时开）。momentum：最新价跳动时最新 K 线右侧的动量箭头（照 OpenMarket，默认开）。 */
-  lastPrice: { line: boolean; label: AxisLabelMode; countdown: boolean; pulse: boolean; momentum: boolean }
+  /**
+   * note：现价标签的第二行由宿主给（例：非时间柱还差几笔收柱，照 ATAS 的 Bar Timer）；给了就写它、不写倒计时。
+   * countdown 关着时两样都不写。lineStyle：现价线的线型（照 ATAS 的 Current Price 的 Dash Style），颜色见 colors.lastPrice。
+   */
+  lastPrice: {
+    line: boolean
+    lineStyle: LineStyle
+    label: AxisLabelMode
+    /**
+     * 标签上的数字，名字照 TradingView 的「根据坐标值 / 价格和百分比值」（2026-10-15 实测）：'scale' 按价格轴（百分比、以 100 为基准的轴上写那个轴的值）；
+     * 'priceAndPercent' 价格下面再写一行百分比（可见范围第一根收盘到现价的涨跌，意思见 2018-10-10 的 TradingView 博客
+     * 「Percentage & Price Value is now displayed on the chart」，2026-10-16 读；价格、百分比、倒计时三样的先后待核对），价格轴是什么坐标都一样。
+     */
+    format: 'scale' | 'priceAndPercent'
+    /** 现价标签前面的名字（品种代码，宿主给）；null 不写。现价标签关着（`label` 是 off / line）时，给了名字就在现价那一行画一块只写名字的标签（颜色、位置同现价标签，没有价格）。 */
+    name: string | null
+    countdown: boolean
+    note: string | null
+    pulse: boolean
+    momentum: boolean
+  }
   /** 极值标注（照 OpenMarket 的 maximaMode，默认 basic）：basic 标可见范围的最高最低价，advanced 标波段高低点与涨跌幅。 */
   maxima: MaximaMode
+  /**
+   * 宿主盖在图上的图例占的矩形（相对图表左上角，CSS 像素，含左价格轴的宽；null 没有，默认）：图上的标注（极值）不压在它上面，
+   * 会挪到它的下面。图例是宿主的 DOM，引擎看不到，宿主量好告诉它（尺寸变了再告诉一次）。
+   */
+  legendBox: LegendBox | null
   /** 可见范围的最高 / 最低价在价格轴上的标签与横线（照 TradingView「高低价标签 / 线」，默认关）。 */
   highLow: AxisLabelMode
+  /**
+   * 指标在价格轴上的最新值标签（照 TradingView 坐标和线条里的「指标和财务数据」，名称与值各自能开）：value 是各条线最新一根的值，
+   * name 是指标的短名（多条线的指标后面跟这条线的名字）：值也开着时写在值标签的左边、伸进图里，只开名称时是一块只写名字的标签，
+   * 价格轴按名字放宽。都关就一块指标标签都没有。默认只开值（就是以前的样子）。
+   */
+  studyLabels: { name: boolean; value: boolean }
+  /**
+   * 买一、卖一的横线与价格轴标签（照 TradingView「Bid and Ask lines / labels」，线与标签各自能开，默认关）。价格由宿主经
+   * chart.setBidAsk 给，没给（或那一侧没有）就不画，不拿现价顶。
+   */
+  bidAsk: AxisLabelMode
+  /**
+   * 品种水印（照 TradingView 的 Watermark）：写在主图正中、最底层的一行字，颜色在 colors.watermark。文字由宿主给（例：「BTCUSDT, 5m」），
+   * 引擎不知道品种；null 或空字符串不画（默认）。
+   */
+  watermark: string | null
+  /**
+   * 图上的按钮（照 TradingView 的 Canvas › Buttons，默认都是指针在图上时显示）：navigation 是图下方居中的缩放、左右滚动、重置视图；
+   * pane 是每个副图右上角的上移、下移、折叠、最大化。hidden 时按钮不在 DOM 里。
+   */
+  buttons: { navigation: ButtonsMode; pane: ButtonsMode }
+  /**
+   * 昨收（照 TradingView 的 Previous day close price，价格轴的标签与线各自能开，默认关）：最新一根所在 UTC 日的前一日最后一根的收盘价，
+   * 日线以上的周期只有日线有（上一根的收盘），3 日、周、月没有。交易所日历（#193）做出来之前「一天」按 UTC 0 点切。
+   */
+  prevClose: AxisLabelMode
+  /**
+   * 时段分隔线（照 TradingView 的 Events › Session breaks）：日内周期（含没有固定周期的非时间柱）每个日界画一条竖线，主图和各副图都有。
+   * 交易所日历（#193）做出来之前日界按 UTC 0 点切，不管时区选项。
+   */
+  sessionBreaks: boolean
   /** 周期毫秒，用来算倒计时；null = 不显示倒计时。 */
   intervalMs: number | null
   timeZone: 'local' | 'utc'
+  /** 时间轴与十字线的时间怎么写：日期格式、要不要带星期、12 / 24 小时制（照 TradingView 的 Scales and lines › Time scale）。 */
+  timeFormat: TimeFormat
   font: string
+  footprint: FootprintOptions
+  tpo: TpoOptions
+  orderFlow: OrderFlowOptions
 }
 
 export const DEFAULT_COLORS: ChartColors = {
@@ -81,24 +494,70 @@ export const DEFAULT_COLORS: ChartColors = {
   line: '#ff6a1f',
   volumeUp: 'rgba(91,211,107,0.35)',
   volumeDown: 'rgba(255,90,90,0.35)',
+  bid: '#3c86d8',
+  ask: '#e85a12',
+  axisText: null,
+  crosshairAxisLabel: null,
+  crosshairAxisLabelText: null,
+  lineSeries: null,
+  lastPrice: null,
+  paneSeparator: null,
+  watermark: 'rgba(237,230,214,0.1)',
+  sessionBreak: 'rgba(79,163,255,0.5)',
+  prevClose: '#8f887a',
+  highLow: null,
 }
 
 export const DEFAULT_OPTIONS: ChartOptions = {
   seriesType: 'candles',
   colors: DEFAULT_COLORS,
   precision: null,
-  priceScale: { mode: 'normal', inverted: false, autoScale: true, marginTop: 0.05, marginBottom: 0.05 },
+  priceScale: {
+    mode: 'normal',
+    inverted: false,
+    autoScale: true,
+    marginTop: 0.05,
+    marginBottom: 0.05,
+    side: 'right',
+    lockRatio: false,
+    mainOnly: false,
+  },
   timeScale: { rightOffset: 5, barSpacing: 8, minBarSpacing: 0.5, maxBarSpacing: 60 },
-  crosshair: { mode: 'normal' },
+  crosshair: { mode: 'normal', snap: 'off', width: 1, style: 'dashed' },
   grid: 'none',
+  lineWidth: 2,
   volume: { visible: true, height: 0.2 },
-  lastPrice: { line: true, label: 'both', countdown: true, pulse: true, momentum: true },
+  lastPrice: {
+    line: true,
+    lineStyle: 'dashed',
+    label: 'both',
+    format: 'scale',
+    name: null,
+    countdown: true,
+    note: null,
+    pulse: true,
+    momentum: true,
+  },
   maxima: 'basic',
+  legendBox: null,
   highLow: 'off',
+  studyLabels: { name: false, value: true },
+  bidAsk: 'off',
+  watermark: null,
+  buttons: { navigation: 'hover', pane: 'hover' },
+  prevClose: 'off',
+  sessionBreaks: false,
   intervalMs: null,
   timeZone: 'local',
+  timeFormat: DEFAULT_TIME_FORMAT,
   font: '11px "Inter Variable", Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',
+  footprint: DEFAULT_FOOTPRINT,
+  tpo: DEFAULT_TPO,
+  orderFlow: DEFAULT_ORDER_FLOW,
 }
+
+/** 图表里的一个矩形：左上角与宽高（CSS 像素）。 */
+export type LegendBox = { left: number; top: number; width: number; height: number }
 
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? Partial<T[K]> : T[K] }
 
@@ -112,6 +571,12 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
     crosshair: { ...base.crosshair, ...patch.crosshair },
     volume: { ...base.volume, ...patch.volume },
     lastPrice: { ...base.lastPrice, ...patch.lastPrice },
+    studyLabels: { ...base.studyLabels, ...patch.studyLabels },
+    timeFormat: { ...base.timeFormat, ...patch.timeFormat },
+    buttons: { ...base.buttons, ...patch.buttons },
+    footprint: { ...base.footprint, ...patch.footprint } as FootprintOptions,
+    tpo: { ...base.tpo, ...patch.tpo },
+    orderFlow: { ...base.orderFlow, ...patch.orderFlow },
   } as ChartOptions
 }
 
@@ -120,10 +585,48 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
  * index / time / bar：那里那根 K 线（没有 K 线时为 null）；pane / price：那里的窗格与那格价格轴上的值；
  * hovered：那里命中的可画层给的 id（没有命中为 null）。只在图表区域里发，坐标轴上不发。
  */
-export type ChartMouseEvent = { x: number; y: number; logical: number; index: number | null; time: number | null; bar: Bar | null; pane: string | null; price: number | null; hovered: string | null }
+export type ChartMouseEvent = {
+  x: number
+  y: number
+  logical: number
+  index: number | null
+  time: number | null
+  bar: Bar | null
+  pane: string | null
+  price: number | null
+  hovered: string | null
+}
 
-/** 十字线事件：index / bar 为 null 表示光标不在图上（图例回到最新一根）。pane 是光标所在窗格，price 是那格价格轴上的值。 */
-export type CrosshairEvent = { index: number | null; bar: Bar | null; pane: string | null; price: number | null; x: number | null; y: number | null }
+/**
+ * 图表里某个点落在哪（宿主按它决定右键菜单等）：plot 绘图区；time 时间轴；separator 窗格之间的分隔条；
+ * corner 两条轴交界的角；price 价格轴——side 是它在图表的哪一边，pane 是哪一格，secondary 为 true 表示是主图的第二条价格轴
+ * （对比序列等不共用主价格轴的那条），不是跟主序列共用的那条。
+ */
+export type ChartRegion =
+  | { kind: 'plot' | 'time' | 'separator' | 'corner' }
+  | { kind: 'price'; side: ScaleSide; pane: string; secondary: boolean }
+
+/**
+ * 十字线事件：index / bar 为 null 表示光标不在图上（图例回到最新一根）。pane 是光标所在窗格，price 是那格价格轴上的值。
+ * external：这条十字线是宿主用 setCrosshair 摆的，不是图上的光标（宿主据此不把它再发出去）。
+ */
+export type CrosshairEvent = {
+  index: number | null
+  bar: Bar | null
+  pane: string | null
+  price: number | null
+  x: number | null
+  y: number | null
+  external: boolean
+}
+
+/**
+ * 宿主摆的十字线（setCrosshair）：time 是某根 K 线的开盘时间；price 给了就连价格横线一起画（只在主图上），不给只画竖线与时间标签。
+ */
+export type ExternalCrosshair = { time: number; price: number | null }
+
+/** 主图价格轴现在显示的价格范围（低、高）。 */
+export type PriceRange = { low: number; high: number }
 
 /** 可见范围变了：from / to 是可见的第一根、最后一根的序号，count 是总根数。 */
 export type VisibleRangeEvent = { from: number; to: number; count: number }

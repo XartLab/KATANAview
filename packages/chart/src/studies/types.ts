@@ -6,19 +6,32 @@ import type { Bar } from '../model/types'
 export type Source = 'close' | 'open' | 'high' | 'low' | 'hl2' | 'hlc3' | 'ohlc4'
 
 export const SOURCES: readonly (readonly [Source, string])[] = [
-  ['close', '收盘'], ['open', '开盘'], ['high', '最高'], ['low', '最低'], ['hl2', '(高+低)/2'], ['hlc3', '(高+低+收)/3'], ['ohlc4', '(开+高+低+收)/4'],
+  ['close', '收盘'],
+  ['open', '开盘'],
+  ['high', '最高'],
+  ['low', '最低'],
+  ['hl2', '(高+低)/2'],
+  ['hlc3', '(高+低+收)/3'],
+  ['ohlc4', '(开+高+低+收)/4'],
 ]
 
+/** legend：图例上要不要写这个参数的值（照 Pine 的 display.status_line）；默认写，样式、过滤一类的显示设置设成 false。 */
+type InputBase = { key: string; label: string; legend?: boolean }
+
 export type StudyInput =
-  | { key: string; label: string; type: 'int' | 'float'; default: number; min: number; max: number; step?: number }
-  | { key: string; label: string; type: 'source'; default: Source }
-  | { key: string; label: string; type: 'bool'; default: boolean }
+  | (InputBase & { type: 'int' | 'float'; default: number; min: number; max: number; step?: number })
+  | (InputBase & { type: 'source'; default: Source })
+  | (InputBase & { type: 'bool'; default: boolean })
+  | (InputBase & { type: 'enum'; default: string; options: readonly (readonly [string, string])[] })
+  /** 表格行的先后（逗号分开的行键）：在图上拖行名改（见 StudyTable.order），参数窗里不出现。 */
+  | (InputBase & { type: 'order'; default: string })
 
 export type StudyInputs = Record<string, number | string | boolean>
 
 export type Series = (number | null)[]
 
-export type PlotKind = 'line' | 'step' | 'histogram' | 'columns' | 'circles'
+/** candles、bars：蜡烛与美国线（开高低收在 ohlc 与 values 里），像 ATAS 的 Delta 蜡烛。 */
+export type PlotKind = 'line' | 'step' | 'histogram' | 'columns' | 'circles' | 'candles' | 'bars'
 
 export type Plot = {
   key: string
@@ -26,8 +39,10 @@ export type Plot = {
   kind: PlotKind
   values: Series
   color: string
-  /** 每根单独的颜色（柱状图按正负、涨跌着色）。 */
+  /** 每根单独的颜色（柱状图按正负、涨跌着色；线按每一段的终点着色；蜡烛整根用这个颜色，没给时按收 ≥ 开用涨跌色）。 */
   colors?: (string | null)[]
+  /** 蜡烛、美国线的开、高、低（values 是收）；某一根的收是 null 时那根不画。 */
+  ohlc?: { open: Series; high: Series; low: Series }
   width?: number
   /** 往右（正）或往左（负）平移几根，一目均衡表的云要画到未来。 */
   offset?: number
@@ -38,7 +53,115 @@ export type Level = { value: number; color: string; dashed?: boolean }
 /** 两条水平线之间的底色（RSI 的 30–70 区间）。 */
 export type LevelBand = { from: number; to: number; color: string }
 
-export type StudyOutput = { plots: Plot[]; bands: Band[]; levels: Level[]; levelBands: LevelBand[] }
+/** 表格副图里一格的数怎么写：成交量类（大数缩写）、百分比、价差（按价格精度）、时刻（时:分:秒）、秒数、笔数。 */
+export type TableFormat = 'volume' | 'percent' | 'price' | 'time' | 'seconds' | 'count'
+
+/**
+ * 表格副图的一行（照 ATAS Cluster Statistics）：每根柱一格。values 是格子里写的数；weights 定底色的深浅（按这一行里的最大值归一）；
+ * tones 定底色：1 用买方色（涨色）、−1 用卖方色（跌色）、0 用中性色。max 是全部柱里 weights 的最大值。
+ */
+export type TableRow = {
+  key: string
+  title: string
+  values: Series
+  weights: Series
+  tones: readonly (1 | -1 | 0)[]
+  max: number
+  format: TableFormat
+}
+
+/**
+ * 指标画成表格（副图）：每根柱一列、每项统计一行，行高平分副图。scale：深浅按全部柱（all）还是只按看得见的柱（visible）里的最大值；
+ * align：格子里的数靠左还是居中；headers：左边的行名一直显示，还是只在指针在这一格时显示。
+ */
+export type StudyTable = {
+  rows: TableRow[]
+  scale: 'all' | 'visible'
+  align: 'left' | 'center'
+  headers: 'always' | 'hover'
+  /** 行的先后存在哪个参数里（type 'order'）。给了就能在行名上按住拖动排序，松手时引擎发 StudyInputsEvent。 */
+  order?: string
+}
+
+/** 水平线（照 ATAS 的 LineTillTouch）：从第 from 根的中线画到第 to 根的中线；to 是 null 时画到图的右边（还没被价格碰到）。width 是 CSS 像素。 */
+export type MarkLine = { from: number; to: number | null; price: number; color: string; width: number }
+/**
+ * 价位格子（照 ATAS PriceSelectionValue 的 PriceSelectionColor）：第 index 根足迹在 price 那一档的格子涂 color，涂在格子底色之上、
+ * 数字之下；只在画成足迹时画（ATAS 的价位选择涂在集群上）。几个最小价位并一行时涂整行，同一行同一边同一种颜色只涂一次。
+ * side 是 bid 只涂左半（主动卖那边）、ask 只涂右半。
+ */
+export type MarkCell = { index: number; price: number; color: string; side?: 'bid' | 'ask' | 'full' }
+/**
+ * 数框（ATAS 失衡比率在 OnRender 里自己画的框）：第 index 根、price 那一档再往上（正）或往下（负）挪 rows 行，画一格实色的框；
+ * 什么图型都画（画成足迹时跟足迹的行对齐，不然一行是一个最小价位），宽是柱间距减缝。text 写在中间（放不下时缩小字，再放不下不写）。
+ */
+export type MarkBox = { index: number; price: number; color: string; rows?: number; text?: string; textColor?: string }
+/** 点（ATAS 指标画的圆点、方块）：第 index 根的中线、price 处，再往下挪 offset 像素（负的往上）。size 是直径（CSS 像素）。 */
+export type MarkDot = {
+  index: number
+  price: number
+  color: string
+  size: number
+  offset?: number
+  shape?: 'circle' | 'square'
+}
+/**
+ * 贴着右边的水平线（照 ATAS MaxLevels）：在 price 处从图的右边往左画 length（CSS 像素），线宽 width；text 与 value（按成交量的写法缩写）
+ * 写在线上方、右对齐到离右边 textOffset（再多留 4px）处；axis 为真时价格轴上用 color 标出价格。
+ */
+export type MarkEdge = {
+  price: number
+  color: string
+  width: number
+  length: number
+  text?: string
+  value?: number
+  textColor?: string
+  textOffset?: number
+  axis?: boolean
+}
+/**
+ * 成交量分布（照 TradingView 的成交量分布、ATAS 的 Volume profile）：画在一个框里，框从第 from 根的左沿到第 to 根的右沿
+ * （null 时到图的左边、右边）。每行从 price 起 step 高（行占 [price − tick/2, price + step − tick/2]，跟足迹的行一样），
+ * 几段长 values 从锚点（placement 那边的框边）往里依次排，最长的那行占框宽的 width（0.3 是 30%）；价值区里的行用 areaColors，
+ * 别的用 colors。POC、价值区的上下沿（price 是那一行的起价）画横贯框的线，extend 的那几条一直画到图的右边。
+ */
+export type MarkProfile = {
+  from: number | null
+  to: number | null
+  step: number
+  tick: number
+  rows: { price: number; values: number[] }[]
+  colors: string[]
+  areaColors: string[]
+  width: number
+  placement: 'left' | 'right'
+  poc: { price: number; color: string; width: number; extend: boolean } | null
+  valueArea: { low: number; high: number; color: string | null; extendHigh: boolean; extendLow: boolean } | null
+}
+/**
+ * 指标在主图上的标注：水平线、贴着右边的水平线、价位格子、数框、点、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
+ * 按序号，null 不涂）。不管指标自己画在哪一格，标注都画在主图上（价格就是主图的价格），不参与价格轴的自动缩放。
+ */
+export type StudyMarks = {
+  lines?: MarkLine[]
+  edges?: MarkEdge[]
+  cells?: MarkCell[]
+  boxes?: MarkBox[]
+  dots?: MarkDot[]
+  profiles?: MarkProfile[]
+  barColors?: (string | null)[]
+}
+
+/** table 给了时这一格画成表格，不画线、不要价格轴的刻度。marks 是画在主图上的标注。 */
+export type StudyOutput = {
+  plots: Plot[]
+  bands: Band[]
+  levels: Level[]
+  levelBands: LevelBand[]
+  table?: StudyTable
+  marks?: StudyMarks
+}
 
 export type StudyDef = {
   id: string
@@ -48,13 +171,29 @@ export type StudyDef = {
   overlay: boolean
   /** 数值小数位；null = 跟价格精度。 */
   precision: number | null
-  /** 需要 K 线里的主动买入量（数据源给了才有）。 */
-  needs?: 'buyVolume'
+  /**
+   * trades：要从逐笔建的柱（主动买卖、价位明细、柱内 Delta 的高低、最后一笔的时间），宿主据此改从逐笔建柱。
+   * 柱上既没有价位明细也没有主动买入量时，画线的指标不出图，读数里报 missing。
+   */
+  needs?: 'trades'
+  /** 画成表格（输出带 table）：副图里没有空地方放图例，宿主把它的图例放进主图的图例。 */
+  table?: boolean
+  /** visible：按看得见的柱算（StudyEnv.visible，照 TradingView 的可见范围成交量分布），平移缩放后可见范围变了就重算。 */
+  range?: 'visible'
   inputs: StudyInput[]
-  compute(bars: readonly Bar[], inputs: StudyInputs): StudyOutput
+  compute(bars: readonly Bar[], inputs: StudyInputs, env: StudyEnv): StudyOutput
 }
 
+/**
+ * 指标算的时候知道的图表环境：最小价位（图表的 footprint.tickSize，没给按价格精度；0 是不知道，按相邻的价位算）；
+ * visible 是看得见的第一根、最后一根的序号（只给 range 是 visible 的指标，别的是 null）。
+ */
+export type StudyEnv = { tick: number; visible: { from: number; to: number } | null }
+
 export const emptyOutput = (): StudyOutput => ({ plots: [], bands: [], levels: [], levelBands: [] })
+
+/** 在图上直接改了指标的参数（拖表格的行名排序）：宿主把 inputs 并进 id 那个指标的参数，再 setStudies。 */
+export type StudyInputsEvent = { id: string; inputs: StudyInputs }
 
 /** 图上的一个指标实例：type 是注册表 id，inputs 只需给与默认值不同的项。 */
 export type StudySpec = { id: string; type: string; inputs?: StudyInputs; visible?: boolean }
@@ -64,6 +203,19 @@ export type StudyReadout = {
   id: string
   pane: string
   values: { key: string; title: string; color: string; text: string }[]
-  /** 数据源缺这个指标要的字段（如主动买入量），所以没有输出。 */
-  missing: 'buyVolume' | null
+  /** 柱上没有这个指标要的主动买卖（数据源没给逐笔、也没给主动买入量），所以没有输出。 */
+  missing: 'trades' | null
+}
+
+/**
+ * 一个指标每条线在每根 K 线上的原值（导出数据用）：values 按主序列的 K 线序号对齐（长度等于 K 线数），没有值是 null；
+ * 跟图例读数同一个意思（第 k 根上读这条线第 k − offset 个，一目均衡表的云平移后也对着它显示的那根）。
+ * precision 是图例上写这个指标的小数位；图例副图上的大数缩写（K / M / B）在这里不做，值是原值。
+ */
+export type StudyData = {
+  id: string
+  /** 'main' 或指标自己的副图 id（跟 StudyReadout 一样）。 */
+  pane: string
+  precision: number
+  plots: { key: string; title: string; values: (number | null)[] }[]
 }

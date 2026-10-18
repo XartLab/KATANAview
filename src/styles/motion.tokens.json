@@ -2,6 +2,13 @@
   "snappy": { "stiffness": 520, "damping": 38, "mass": 0.8, "restDelta": 0.5 },
   "gentle": { "stiffness": 260, "damping": 30, "mass": 1, "restDelta": 0.5 },
   "settle": { "stiffness": 180, "damping": 28, "mass": 1, "restDelta": 0.5 },
-  "splitter": { "gapPx": 8, "snapThresholdPx": 6, "keyboardStepPx": 8, "keyboardFastStepPx": 32, "minWidthPx": 240, "minHeightPx": 160 },
+  "splitter": {
+    "gapPx": 8,
+    "snapThresholdPx": 6,
+    "keyboardStepPx": 8,
+    "keyboardFastStepPx": 32,
+    "minWidthPx": 240,
+    "minHeightPx": 160
+  },
   "rubberBand": { "response": 0.55, "rangePx": 220 }
 }

@@ -17,14 +17,20 @@ export function momentumPrimitive(): ChartPrimitive {
     layer: 'top',
     draw(scope) {
       const { bars, options } = scope
-      if (bars[0]?.time !== first) { momentum.reset(); first = bars[0]?.time }
+      if (bars[0]?.time !== first) {
+        momentum.reset()
+        first = bars[0]?.time
+      }
       const dt = last ? Math.min(scope.now - last, 50) : 16.67
       last = scope.now
       active = false
       if (!options.lastPrice.momentum || bars.length === 0) return
       let high = -Infinity
       let low = Infinity
-      for (let index = scope.visible.from; index <= scope.visible.to; index++) { high = Math.max(high, bars[index].high); low = Math.min(low, bars[index].low) }
+      for (let index = scope.visible.from; index <= scope.visible.to; index++) {
+        high = Math.max(high, bars[index].high)
+        low = Math.min(low, bars[index].low)
+      }
       active = momentum.step(bars[bars.length - 1].close, high - low, scope.now, dt)
       if (active) drawChevrons(scope, momentum.up, momentum.down)
     },
@@ -54,7 +60,9 @@ function drawChevrons(scope: PrimitiveScope, up: number, down: number) {
     if (strength < 0.01) return
     for (let n = 0; n < 2; n++) {
       const r = phase - spec.stagger * n
-      ctx.globalAlpha = strength * (spec.floor + (1 - spec.floor) * (r >= 0 && r < spec.window ? Math.sin((r / spec.window) * Math.PI) : 0))
+      ctx.globalAlpha =
+        strength *
+        (spec.floor + (1 - spec.floor) * (r >= 0 && r < spec.window ? Math.sin((r / spec.window) * Math.PI) : 0))
       const tip = y + sign * (n * spacing - spacing / 2) + sign * offset
       ctx.beginPath()
       ctx.moveTo(x - half, tip - sign * height)

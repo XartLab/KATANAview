@@ -1,0 +1,435 @@
+/* 交易日志面板（#238）。颜色只走 token。
+   按需加载：只有打开交易日志面板时这份样式才进来。 */
+
+.kc-jr {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--ink-200);
+  font: 400 12px/18px var(--font-sans);
+}
+.kc-jr-top {
+  padding: 8px 12px 0;
+}
+.kc-jr-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-jr-filters .kc-jr-date {
+  width: 128px;
+}
+.kc-jr-dash {
+  color: var(--ink-300);
+}
+.kc-jr-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 8px 12px;
+}
+.kc-jr-currency {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-300);
+}
+.kc-jr-incomplete {
+  color: var(--signal-amber);
+}
+.kc-jr-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px 12px;
+}
+.kc-jr-page.is-stats {
+  overflow: auto;
+}
+
+.is-up {
+  color: var(--pnl-up);
+}
+.is-down {
+  color: var(--pnl-down);
+}
+.kc-jr-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-jr-slash,
+.kc-jr-sub {
+  color: var(--ink-300);
+}
+.kc-jr-spacer {
+  flex: 1;
+}
+.kc-jr-empty-note {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--ink-300);
+}
+
+/* 统计页 */
+.kc-jr-stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.kc-jr-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-2);
+}
+.kc-jr-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  background: var(--bg-200);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md);
+}
+.kc-jr-card h4 {
+  margin: 0;
+  color: var(--ink-300);
+  font: 500 11px/16px var(--font-sans);
+}
+.kc-jr-card-main {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  line-height: 26px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-100);
+}
+.kc-jr-card-main strong {
+  font-weight: 500;
+}
+.kc-jr-card-foot {
+  color: var(--ink-300);
+  font: 400 11px/16px var(--font-mono);
+}
+.kc-jr-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 8px 12px 12px;
+  background: var(--bg-200);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md);
+}
+.kc-jr-panel > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-jr-panel h4 {
+  margin: 0;
+  color: var(--ink-100);
+  font: 500 12px/18px var(--font-sans);
+}
+.kc-jr-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-3);
+}
+.kc-jr-chart {
+  height: 220px;
+  min-width: 0;
+}
+
+/* 交易日历 */
+.kc-jr-month {
+  min-width: 80px;
+  text-align: center;
+  color: var(--ink-100);
+  font-family: var(--font-mono);
+}
+.kc-jr-cal-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-jr-cal-row {
+  display: grid;
+  grid-template-columns: 96px repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.kc-jr-cal-row.is-head > span {
+  padding: 2px 4px;
+  color: var(--ink-300);
+  text-align: center;
+}
+.kc-jr-cal-week,
+.kc-jr-cal-day {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 52px;
+  padding: 3px 6px;
+  background: var(--bg-100);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-sm);
+  font-variant-numeric: tabular-nums;
+}
+.kc-jr-cal-week strong,
+.kc-jr-cal-day strong {
+  font: 500 12px/16px var(--font-mono);
+}
+.kc-jr-cal-week small,
+.kc-jr-cal-day small {
+  color: var(--ink-300);
+  font: 400 10px/14px var(--font-mono);
+}
+.kc-jr-cal-day.is-out {
+  opacity: 0.4;
+}
+.kc-jr-cal-day.has-up {
+  background: var(--div-neg-100);
+}
+.kc-jr-cal-day.has-down {
+  background: var(--div-pos-100);
+}
+
+/* 横条与竖条（品种 / 小时 / 星期） */
+.kc-jr-rowbars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-jr-rowbars li {
+  display: grid;
+  grid-template-columns: minmax(64px, 120px) 1fr minmax(72px, auto);
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-jr-rowbar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-jr-rowbar-track {
+  position: relative;
+  height: 10px;
+  background: var(--bg-100);
+  border-radius: var(--radius-sm);
+}
+.kc-jr-rowbar-track.has-negative::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 50%;
+  width: 1px;
+  background: var(--line-200);
+}
+.kc-jr-rowbar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--series-2);
+  border-radius: var(--radius-sm);
+}
+.kc-jr-rowbar-fill.is-up {
+  background: var(--pnl-up-area);
+}
+.kc-jr-rowbar-fill.is-down {
+  background: var(--pnl-down-area);
+}
+.kc-jr-rowbar-value {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.kc-jr-columns svg {
+  display: block;
+  width: 100%;
+  height: 140px;
+}
+.kc-jr-columns rect.is-up {
+  fill: var(--pnl-up-area);
+}
+.kc-jr-columns rect.is-down {
+  fill: var(--pnl-down-area);
+}
+.kc-jr-zero {
+  stroke: var(--line-200);
+  stroke-width: 1;
+}
+.kc-jr-columns-axis {
+  display: grid;
+  color: var(--ink-300);
+  font: 400 10px/14px var(--font-mono);
+  text-align: center;
+}
+
+/* 高级统计 */
+.kc-jr-adv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-3);
+}
+.kc-jr-adv-group h5 {
+  margin: 0 0 4px;
+  color: var(--ink-300);
+  font: 500 11px/16px var(--font-sans);
+}
+.kc-jr-adv-group dl {
+  margin: 0;
+}
+.kc-jr-adv-group dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 2px 0;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-jr-adv-group dt {
+  color: var(--ink-300);
+}
+.kc-jr-adv-group dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* 日志页的表是通用 DataTable；这里只加日志自己的行高亮与备注框 */
+.kc-dt-row.is-missing {
+  background: color-mix(in srgb, var(--signal-amber) 12%, transparent);
+}
+.kc-jr-note {
+  width: 100%;
+  height: 20px;
+  min-width: 0;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+.kc-jr-note:hover,
+.kc-jr-note:focus {
+  border-color: var(--line-200);
+  background: var(--bg-100);
+}
+
+/* 剧本页 */
+.kc-jr-playbooks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow: auto;
+}
+.kc-jr-pb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kc-jr-note-line {
+  margin: 0;
+  color: var(--ink-300);
+}
+.kc-jr-pb-table {
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md);
+  background: var(--bg-200);
+}
+.kc-jr-pb-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 2fr) repeat(5, minmax(72px, 1fr)) minmax(120px, auto);
+  align-items: center;
+  column-gap: var(--col-gap);
+  min-height: 32px;
+  padding: 2px 8px;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-jr-pb-row.is-head {
+  color: var(--ink-300);
+  background: var(--bg-300);
+  font-weight: 500;
+}
+.kc-jr-pb-row.is-unfiled {
+  color: var(--ink-300);
+}
+.kc-jr-pb-row .is-end {
+  text-align: right;
+}
+.kc-jr-pb-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-jr-pb-name b {
+  width: 22px;
+  flex: none;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 400;
+}
+.kc-jr-pb-name > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-jr-pb-name strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-jr-pb-name small {
+  overflow: hidden;
+  color: var(--ink-300);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.kc-jr-pb-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+/* 对话框里的表单 */
+.kc-jr-form {
+  gap: var(--space-3);
+}
+.kc-jr-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kc-jr-form label > span {
+  color: var(--ink-300);
+  font-size: 11px;
+}
+.kc-jr-form-note {
+  margin: 0;
+  color: var(--ink-300);
+}
+.kc-jr-icon-input {
+  width: 72px;
+}
+.kc-jr-textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+.kc-jr-error {
+  margin: 0;
+  color: var(--signal-red);
+}
+
+.kc-dt-cell .k-sel {
+  height: 20px;
+  min-height: 0;
+}

@@ -1,0 +1,452 @@
+/* OpenAlice 会话面板（#181）。版式学 Claude 网站的对话界面：用户的话是一块圆角浅底，Agent 的话平铺不进气泡，
+   过程（思考、工具调用）收成一行灰字，输入框是一块圆角的框、发送是实心圆钮；颜色、字号落在我们的 token 上。 */
+
+.kc-chat {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.kc-chat-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.kc-chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 14px 16px 8px;
+}
+
+.kc-chat-user {
+  display: flex;
+  justify-content: flex-end;
+}
+.kc-chat-user p {
+  max-width: 85%;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-100);
+  font: 400 13px/1.55 var(--font-sans);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.kc-chat-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink-200);
+  font: 400 13px/1.6 var(--font-sans);
+}
+.kc-chat-thinking {
+  margin: 4px 0 2px 18px;
+  color: var(--ink-300);
+  font: italic 400 12px/1.55 var(--font-sans);
+  white-space: pre-wrap;
+}
+.kc-chat-caret {
+  display: inline-block;
+  width: 7px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--ink-200);
+  animation: kc-chat-caret 1s steps(2, start) infinite;
+}
+@keyframes kc-chat-caret {
+  to {
+    visibility: hidden;
+  }
+}
+
+.kc-chat-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--ink-400);
+  font: 400 11px/16px var(--font-sans);
+}
+.kc-chat-notice::before,
+.kc-chat-notice::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line-100);
+}
+
+/* 过程：思考、工具调用、认不出的记录。收起时是一行灰字，点开看细节。 */
+.kc-chat-step {
+  min-width: 0;
+  color: var(--ink-300);
+  font: 400 12px/18px var(--font-sans);
+}
+.kc-chat-step > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px 6px 2px 2px;
+  border-radius: 6px;
+  cursor: pointer;
+  list-style: none;
+}
+.kc-chat-step > summary::-webkit-details-marker {
+  display: none;
+}
+.kc-chat-step > summary::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin: 0 3px 0 4px;
+  border-right: 1.5px solid var(--ink-400);
+  border-bottom: 1.5px solid var(--ink-400);
+  transform: rotate(-45deg);
+  transition: transform var(--dur-snappy) var(--ease-snappy);
+}
+.kc-chat-step[open] > summary::before {
+  transform: rotate(45deg);
+}
+.kc-chat-step > summary:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-200);
+}
+.kc-chat-step > summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.kc-chat-step > summary svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+.kc-chat-step.is-done > summary svg {
+  color: var(--pnl-up);
+}
+.kc-chat-step.is-failed > summary svg {
+  color: var(--pnl-down);
+}
+.kc-chat-step code {
+  color: var(--ink-200);
+  font: 400 11.5px var(--font-mono);
+}
+.kc-chat-step-summary {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-400);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-chat-step-label {
+  margin: 6px 0 2px 18px;
+  color: var(--ink-400);
+  font: 700 9.5px/1 var(--font-sans);
+  letter-spacing: 0.07em;
+}
+.kc-chat-step pre {
+  max-height: 220px;
+  margin: 0 0 0 18px;
+  padding: 8px 10px;
+  overflow: auto;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--ink-200);
+  font: 400 11.5px/1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.is-spin {
+  animation: kc-chat-spin 1s linear infinite;
+}
+@keyframes kc-chat-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Agent 的话（Markdown）。 */
+.k-md {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.k-md > :first-child {
+  margin-top: 0;
+}
+.k-md > :last-child {
+  margin-bottom: 0;
+}
+.k-md p,
+.k-md ul,
+.k-md ol,
+.k-md pre,
+.k-md table,
+.k-md blockquote {
+  margin: 0 0 8px;
+}
+.k-md ul,
+.k-md ol {
+  padding-left: 20px;
+}
+.k-md li + li {
+  margin-top: 2px;
+}
+.k-md strong {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.k-md h1,
+.k-md h2,
+.k-md h3,
+.k-md h4 {
+  margin: 12px 0 6px;
+  color: var(--ink-100);
+  font: 600 13.5px/1.4 var(--font-sans);
+}
+.k-md a {
+  color: var(--signal-blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.k-md code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  font: 400 12px var(--font-mono);
+}
+.k-md pre {
+  padding: 8px 10px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+}
+.k-md pre code {
+  padding: 0;
+  background: none;
+}
+.k-md blockquote {
+  padding-left: 10px;
+  border-left: 2px solid var(--line-200);
+  color: var(--ink-300);
+}
+.k-md table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.k-md th,
+.k-md td {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line-100);
+  text-align: left;
+  white-space: nowrap;
+}
+.k-md th {
+  color: var(--ink-300);
+  font-weight: 500;
+}
+.k-md-image {
+  color: var(--ink-400);
+}
+
+/* 底部：状态、错误、回答卡、输入框。 */
+.kc-chat-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 4px 16px 12px;
+}
+.kc-chat-status {
+  margin: 0;
+  color: var(--ink-300);
+  font: 400 11.5px/16px var(--font-sans);
+}
+.kc-chat-error {
+  margin: 0;
+  color: var(--signal-red);
+  font: 400 11.5px/16px var(--font-sans);
+  overflow-wrap: anywhere;
+}
+
+.kc-chat-request {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: var(--bg-300);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  animation: kc-chat-rise var(--dur-gentle) var(--ease-gentle);
+}
+.kc-chat-request.is-permission {
+  border-color: color-mix(in srgb, var(--signal-amber) 40%, transparent);
+}
+.kc-chat-request-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-300);
+  font: 500 11px/1 var(--font-sans);
+}
+.kc-chat-request-head svg {
+  width: 14px;
+  height: 14px;
+}
+.kc-chat-request.is-permission .kc-chat-request-head svg {
+  color: var(--signal-amber);
+}
+.kc-chat-request-title {
+  margin: 0;
+  color: var(--ink-100);
+  font: 600 13px/1.4 var(--font-sans);
+}
+.kc-chat-request-text {
+  margin: 0;
+  color: var(--ink-200);
+  font: 400 12px/1.5 var(--font-sans);
+}
+.kc-chat-request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kc-chat-request-answer {
+  display: flex;
+  gap: 6px;
+}
+@keyframes kc-chat-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.kc-chat-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 8px 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  transition: border-color 0.14s;
+}
+.kc-chat-composer:focus-within {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.kc-chat-input {
+  field-sizing: content;
+  min-height: 20px;
+  max-height: 160px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-100);
+  font: 400 13px/1.55 var(--font-sans);
+}
+.kc-chat-input::placeholder {
+  color: var(--ink-400);
+}
+.kc-chat-composer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kc-chat-hint {
+  color: var(--ink-400);
+  font: 400 10.5px/1 var(--font-sans);
+}
+.kc-chat-send {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink-100);
+  color: var(--bg-100);
+  cursor: pointer;
+  transition:
+    background-color 0.14s,
+    opacity 0.14s;
+}
+.kc-chat-send svg {
+  width: 15px;
+  height: 15px;
+}
+.kc-chat-send:hover:not(:disabled) {
+  background: #fff;
+}
+.kc-chat-send:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.kc-chat-send:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.kc-chat-send.is-stop {
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink-100);
+}
+.kc-chat-send.is-stop svg {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+}
+
+.kc-chat-welcome {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px 16px;
+  text-align: center;
+}
+.kc-chat-welcome svg {
+  width: 22px;
+  height: 22px;
+  color: var(--ink-300);
+}
+.kc-chat-welcome h3 {
+  margin: 4px 0 0;
+  color: var(--ink-100);
+  font: 600 15px/1.4 var(--font-sans);
+  text-wrap: balance;
+}
+.kc-chat-welcome p {
+  max-width: 360px;
+  margin: 0;
+  color: var(--ink-300);
+  font: 400 12px/1.5 var(--font-sans);
+  text-wrap: pretty;
+}
+.kc-chat > .kc-chat-composer {
+  width: calc(100% - 32px);
+  max-width: 688px;
+  margin: 0 auto 12px;
+}

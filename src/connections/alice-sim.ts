@@ -1,0 +1,227 @@
+import type {
+  AliceClient,
+  AliceContentPart,
+  AliceMessage,
+  AlicePhase,
+  AliceRequest,
+  AliceSession,
+  AliceSnapshot,
+} from './alice'
+import { AliceMissing } from './alice'
+
+// 模拟 Agent：在内存里照 OpenAlice 的 Web 对话接口回话，只给开发服务器里用（打包出来的构建里没有，决策记录 0009）。
+// 回话按脚本走，用来把对话面板的每种样子走一遍：思考、工具调用与结果、流式写字、要人回答的权限卡、停止。
+// 话里写明是模拟的，不编行情数字。
+
+/** 排一个以后的回调，返回取消函数；测试里换成手动拨的。 */
+export type SimSchedule = (ms: number, run: () => void) => () => void
+
+const realSchedule: SimSchedule = (ms, run) => {
+  const id = setTimeout(run, ms)
+  return () => clearTimeout(id)
+}
+
+/** 每一步隔多久（毫秒）：够看出是一段一段出来的，测试也不用等太久。 */
+export const SIM_STEP_MS = 120
+
+const REPLY = [
+  '这是**模拟 Agent** 的回复，只在开发与测试里有，用来把对话走一遍：',
+  '',
+  '- 上面那行是它调用的工具，点开能看到参数与结果；',
+  '- 这段字是一段一段写出来的；',
+  '- 话里提到「确认」时，它会先停下来要你回答一张权限卡。',
+  '',
+  '真正的分析要连上本机的 OpenAlice。',
+]
+
+const chunks = (text: string, size = 12): string[] => {
+  const out: string[] = []
+  for (let i = 0; i < text.length; i += size) out.push(text.slice(0, i + size))
+  return out
+}
+
+type State = {
+  phase: AlicePhase
+  messages: AliceMessage[]
+  streaming: AliceMessage | null
+  requests: AliceRequest[]
+  revision: number
+  /** 当前这一轮还没走的步骤（停下等回答时留着）。 */
+  pending: (() => void)[]
+  cancel: (() => void) | null
+  /** 停在权限卡上时，回答之后接着走的那一步。 */
+  resume: ((allowed: boolean) => void) | null
+}
+
+export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClient {
+  const sessions = new Map<string, State>()
+  let nextId = 0
+
+  const snapshot = (state: State): AliceSnapshot => ({
+    agent: 'sim',
+    phase: state.phase,
+    messages: [...state.messages],
+    streamingMessage: state.streaming,
+    requests: [...state.requests],
+    error: null,
+    revision: state.revision,
+  })
+  const get = (session: AliceSession): State => {
+    const state = sessions.get(session.sessionId)
+    if (!state) throw new AliceMissing('模拟 Agent 里没有这个会话')
+    return state
+  }
+  const bump = (state: State) => {
+    state.revision++
+  }
+  const next = (state: State) => {
+    const step = state.pending.shift()
+    if (!step) {
+      state.cancel = null
+      return
+    }
+    state.cancel = schedule(SIM_STEP_MS, () => {
+      step()
+      bump(state)
+      next(state)
+    })
+  }
+
+  const turn = (state: State, prompt: string) => {
+    const at = Date.now()
+    state.messages.push({ role: 'user', content: prompt, timestamp: at })
+    state.phase = 'working'
+    bump(state)
+    const thinking: AliceContentPart = { type: 'thinking', thinking: '先看看要什么数据，再决定调哪个工具。' }
+    const call: AliceContentPart = {
+      type: 'toolCall',
+      id: `call-${state.revision}`,
+      name: 'katana.describe',
+      arguments: { what: 'workspace' },
+    }
+    const steps: (() => void)[] = [
+      () => {
+        state.streaming = { role: 'assistant', content: [thinking] }
+      },
+      () => {
+        state.streaming = null
+        state.messages.push({ role: 'assistant', content: [thinking, call], timestamp: at })
+        state.messages.push({
+          role: 'toolResult',
+          toolCallId: (call as { id: string }).id,
+          toolName: 'katana.describe',
+          content: '模拟的工具结果：工作区里有图表与自选面板。',
+          isError: false,
+          timestamp: at,
+        })
+      },
+    ]
+    if (prompt.includes('确认')) {
+      steps.push(() => {
+        state.phase = 'awaiting-input'
+        state.requests = [
+          {
+            id: `req-${state.revision}`,
+            kind: 'permission',
+            title: '读取你的自选列表',
+            description: '模拟 Agent 想读一下自选列表里有哪些品种。',
+            tool: { name: 'katana.watchlist', input: { list: '主力' } },
+            options: [
+              { id: 'allow', label: '允许', tone: 'allow' },
+              { id: 'deny', label: '拒绝', tone: 'deny' },
+            ],
+            createdAt: at,
+          },
+        ]
+        // 停在这里：剩下的步骤等回答。
+        const rest = state.pending.splice(0)
+        state.resume = (allowed) => {
+          state.requests = []
+          state.phase = 'working'
+          if (!allowed)
+            state.messages.push({
+              role: 'notice',
+              text: '你拒绝了这次读取，模拟 Agent 不读自选列表了。',
+              timestamp: Date.now(),
+            })
+          state.pending = rest
+          state.resume = null
+          next(state)
+        }
+      })
+    }
+    for (const text of chunks(REPLY.join('\n')))
+      steps.push(() => {
+        state.streaming = { role: 'assistant', content: [{ type: 'text', text }] }
+      })
+    steps.push(() => {
+      state.streaming = null
+      state.messages.push({
+        role: 'assistant',
+        content: [{ type: 'text', text: REPLY.join('\n') }],
+        timestamp: Date.now(),
+      })
+      state.phase = 'idle'
+    })
+    state.pending = steps
+    next(state)
+  }
+
+  return {
+    async probe() {
+      return { ok: true, version: 'sim' }
+    },
+    async start(prompt) {
+      const sessionId = `sim-${++nextId}`
+      const state: State = {
+        phase: 'idle',
+        messages: [],
+        streaming: null,
+        requests: [],
+        revision: 0,
+        pending: [],
+        cancel: null,
+        resume: null,
+      }
+      sessions.set(sessionId, state)
+      turn(state, prompt)
+      return { wsId: 'sim', sessionId }
+    },
+    async read(session, revision) {
+      const state = get(session)
+      return revision === state.revision ? null : snapshot(state)
+    },
+    async open(session) {
+      return snapshot(get(session))
+    },
+    async prompt(session, message) {
+      const state = get(session)
+      if (state.phase !== 'idle') throw new Error('上一轮还没完')
+      turn(state, message)
+      return snapshot(state)
+    },
+    async abort(session) {
+      const state = get(session)
+      state.cancel?.()
+      state.cancel = null
+      state.pending = []
+      state.resume = null
+      state.requests = []
+      state.streaming = null
+      if (state.phase !== 'idle')
+        state.messages.push({ role: 'notice', text: '这一轮被你停下了。', timestamp: Date.now() })
+      state.phase = 'idle'
+      bump(state)
+      return snapshot(state)
+    },
+    async respond(session, requestId, optionId) {
+      const state = get(session)
+      const request = state.requests.find((item) => item.id === requestId)
+      if (!request || !state.resume) throw new Error('没有这个请求')
+      if (!request.options.some((option) => option.id === optionId)) throw new Error('没有这个选项')
+      state.resume(optionId === 'allow')
+      bump(state)
+      return snapshot(state)
+    },
+  }
+}

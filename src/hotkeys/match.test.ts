@@ -1,0 +1,191 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { HOTKEYS } from './hotkey-table'
+import { hotkeyKeys, hotkeyText, isHotkey, keyParts, keysText, matchHotkey, type KeyEventLike } from './match'
+
+// 键盘事件 ↔ 快捷键表，含 macOS 的映射（对齐表 11.24）。事件手写，不碰浏览器。
+
+const event = (init: Partial<KeyEventLike>): KeyEventLike => ({
+  key: '',
+  code: '',
+  shiftKey: false,
+  altKey: false,
+  ctrlKey: false,
+  metaKey: false,
+  ...init,
+})
+const letter = (value: string, init: Partial<KeyEventLike> = {}) =>
+  event({ key: value, code: `Key${value.toUpperCase()}`, ...init })
+
+describe('Mod：macOS 是 ⌘，别处是 Ctrl', () => {
+  it('截图 Mod+Shift+S：Mac 上按 ⌘⇧S 才算，Ctrl+Shift+S 不算', () => {
+    expect(matchHotkey(letter('S', { metaKey: true, shiftKey: true }), ['chart'], 'mac')).toBe('chart.screenshot')
+    expect(matchHotkey(letter('S', { ctrlKey: true, shiftKey: true }), ['chart'], 'mac')).toBeNull()
+  })
+
+  it('截图 Mod+Shift+S：Windows / Linux 上按 Ctrl+Shift+S，⌘ 不算', () => {
+    for (const platform of ['windows', 'linux'] as const) {
+      expect(matchHotkey(letter('S', { ctrlKey: true, shiftKey: true }), ['chart'], platform)).toBe('chart.screenshot')
+      expect(matchHotkey(letter('S', { metaKey: true, shiftKey: true }), ['chart'], platform)).toBeNull()
+    }
+  })
+
+  it('图表缩放 Mod+↑ ↓：Mac 上是 ⌘（Ctrl+↑ 是系统的调度中心）', () => {
+    const up = (init: Partial<KeyEventLike>) => event({ key: 'ArrowUp', code: 'ArrowUp', ...init })
+    expect(matchHotkey(up({ metaKey: true }), ['chart'], 'mac')).toBe('chart.zoomIn')
+    expect(matchHotkey(up({ ctrlKey: true }), ['chart'], 'mac')).toBeNull()
+    expect(matchHotkey(up({ ctrlKey: true }), ['chart'], 'windows')).toBe('chart.zoomIn')
+  })
+
+  it('隐藏全部 Mod+Alt+H：Mac 上 ⌘⌥H', () => {
+    const hide = { key: '˙', code: 'KeyH', altKey: true } // Option+H 在 Mac 上组出 ˙
+    expect(matchHotkey(event({ ...hide, metaKey: true }), ['chart'], 'mac')).toBe('chart.hideAll')
+    expect(matchHotkey(event({ ...hide, ctrlKey: true }), ['chart'], 'mac')).toBeNull()
+  })
+
+  it('表格 Mod+C / S / R 与磁带 Mod+R：Mac 上都是 ⌘', () => {
+    expect(matchHotkey(letter('c', { metaKey: true }), ['table'], 'mac')).toBe('table.copy')
+    expect(matchHotkey(letter('c', { ctrlKey: true }), ['table'], 'mac')).toBeNull()
+    expect(matchHotkey(letter('s', { metaKey: true }), ['table'], 'mac')).toBe('table.save')
+    expect(matchHotkey(letter('r', { metaKey: true }), ['table'], 'mac')).toBe('table.resetColumns')
+    expect(matchHotkey(letter('r', { metaKey: true }), ['tape'], 'mac')).toBe('tape.clear')
+    expect(matchHotkey(letter('r', { ctrlKey: true }), ['tape'], 'windows')).toBe('tape.clear')
+  })
+
+  it('工作区 Mod+1–9：Mac 上 ⌘1，Windows 上 Ctrl+1', () => {
+    expect(matchHotkey(event({ key: '3', code: 'Digit3', metaKey: true }), ['global'], 'mac')).toBe(
+      'workspace.switch.3',
+    )
+    expect(matchHotkey(event({ key: '3', code: 'Digit3', ctrlKey: true }), ['global'], 'mac')).toBeNull()
+    expect(matchHotkey(event({ key: '3', code: 'Digit3', ctrlKey: true }), ['global'], 'windows')).toBe(
+      'workspace.switch.3',
+    )
+  })
+
+  it('Ctrl+Tab 是字面的 Ctrl：Mac 上也一样（浏览器切标签的习惯）', () => {
+    const tab = { key: 'Tab', code: 'Tab', ctrlKey: true }
+    expect(matchHotkey(event(tab), ['global'], 'mac')).toBe('workspace.next')
+    expect(matchHotkey(event({ ...tab, shiftKey: true }), ['global'], 'mac')).toBe('workspace.previous')
+    expect(matchHotkey(event({ ...tab, ctrlKey: false, metaKey: true }), ['global'], 'mac')).toBeNull()
+  })
+})
+
+describe('按键匹配', () => {
+  it('Mac 上 Option+字母组出别的字符时，按物理键认（Alt+A 的 key 是 å）', () => {
+    expect(matchHotkey(event({ key: 'å', code: 'KeyA', altKey: true }), ['chart'], 'mac')).toBe('chart.addAlert')
+  })
+
+  it('修饰键要完全一致：Alt+R 重置视图，Alt+Shift+R 画矩形，Shift+R 都不是', () => {
+    expect(matchHotkey(letter('r', { altKey: true }), ['chart'], 'windows')).toBe('chart.resetView')
+    expect(matchHotkey(letter('R', { altKey: true, shiftKey: true }), ['chart'], 'windows')).toBe(
+      'chart.draw.rectangle',
+    )
+    expect(matchHotkey(letter('R', { shiftKey: true }), ['chart'], 'windows')).toBeNull()
+  })
+
+  it('Ctrl+Alt+Q 重置时间坐标（Mac 上是 ⌘⌥Q），不抢 Alt+R 的重置图表视图', () => {
+    const q = (init: Partial<KeyEventLike>) => letter('q', init)
+    expect(matchHotkey(q({ ctrlKey: true, altKey: true }), ['chart'], 'windows')).toBe('chart.resetTimeScale')
+    expect(matchHotkey(q({ metaKey: true, altKey: true }), ['chart'], 'mac')).toBe('chart.resetTimeScale')
+    expect(matchHotkey(q({ ctrlKey: true, altKey: true }), ['chart'], 'mac')).toBeNull()
+    expect(matchHotkey(q({ altKey: true }), ['chart'], 'windows')).toBeNull()
+    expect(matchHotkey(q({ ctrlKey: true }), ['chart'], 'windows')).toBeNull()
+  })
+
+  it('方向键：← 一根，Alt+← 十根，Alt+Shift+→ 回到最新', () => {
+    const arrow = (name: string, init: Partial<KeyEventLike> = {}) => event({ key: name, code: name, ...init })
+    expect(matchHotkey(arrow('ArrowLeft'), ['chart'], 'windows')).toBe('chart.scrollLeft')
+    expect(matchHotkey(arrow('ArrowLeft', { altKey: true }), ['chart'], 'windows')).toBe('chart.scrollLeftFar')
+    expect(matchHotkey(arrow('ArrowRight', { altKey: true, shiftKey: true }), ['chart'], 'windows')).toBe(
+      'chart.scrollToRealtime',
+    )
+    expect(matchHotkey(arrow('ArrowLeft', { shiftKey: true }), ['chart'], 'windows')).toBeNull()
+  })
+
+  it('Alt+数字切收藏周期，0 是第 10 个；裸数字不再是收藏键（留给「改周期」小框），带 Ctrl 的不算', () => {
+    expect(matchHotkey(event({ key: '0', code: 'Digit0', altKey: true }), ['chart'], 'windows')).toBe(
+      'chart.favorite.0',
+    )
+    expect(matchHotkey(event({ key: '5', code: 'Digit5', altKey: true }), ['chart'], 'windows')).toBe(
+      'chart.favorite.5',
+    )
+    expect(matchHotkey(event({ key: '5', code: 'Digit5' }), ['chart'], 'windows')).toBeNull()
+    expect(matchHotkey(event({ key: '5', code: 'Digit5', ctrlKey: true }), ['chart'], 'windows')).toBeNull()
+    expect(
+      matchHotkey(event({ key: '5', code: 'Digit5', altKey: true, ctrlKey: true }), ['chart'], 'windows'),
+    ).toBeNull()
+  })
+
+  it('macOS 上 Option+数字组出别的字符（¡），仍按物理键认成收藏周期', () => {
+    expect(matchHotkey(event({ key: '¡', code: 'Digit1', altKey: true }), ['chart'], 'mac')).toBe('chart.favorite.1')
+  })
+
+  it('/ 和 ?：字符本身带着 Shift，表里不用写', () => {
+    expect(matchHotkey(event({ key: '/', code: 'Slash' }), ['chart'], 'windows')).toBe('chart.indicators')
+    expect(matchHotkey(event({ key: '?', code: 'Slash', shiftKey: true }), ['chart'], 'windows')).toBe('chart.settings')
+  })
+
+  it('一个动作可以有几个键：自选移除是 Delete 或 Backspace，行菜单是 Shift+F10 或菜单键', () => {
+    expect(matchHotkey(event({ key: 'Delete', code: 'Delete' }), ['watchlist'], 'windows')).toBe('watchlist.remove')
+    expect(matchHotkey(event({ key: 'Backspace', code: 'Backspace' }), ['watchlist'], 'windows')).toBe(
+      'watchlist.remove',
+    )
+    expect(matchHotkey(event({ key: 'F10', code: 'F10', shiftKey: true }), ['watchlist'], 'windows')).toBe(
+      'watchlist.contextMenu',
+    )
+    expect(matchHotkey(event({ key: 'ContextMenu', code: 'ContextMenu' }), ['table'], 'windows')).toBe(
+      'table.contextMenu',
+    )
+  })
+
+  it('只在给定的范围里找：表格的 Ctrl+C 在图表里不是动作', () => {
+    expect(matchHotkey(letter('c', { ctrlKey: true }), ['chart'], 'windows')).toBeNull()
+    expect(isHotkey(letter('c', { ctrlKey: true }), 'table.copy', 'windows')).toBe(true)
+  })
+
+  it('表里每个动作的每个默认键，在它自己的范围里都能认出自己（Windows 与 Mac）', () => {
+    const typed = (keys: string, platform: 'mac' | 'windows') => {
+      const parts = keys.split('+')
+      const name = parts.at(-1)!
+      const isLetter = /^[A-Z]$/.test(name)
+      const mod = parts.includes('Mod')
+      return event({
+        key: isLetter ? (parts.includes('Alt') && platform === 'mac' ? '¬' : name.toLowerCase()) : name,
+        code: isLetter ? `Key${name}` : /^\d$/.test(name) ? `Digit${name}` : name,
+        shiftKey: parts.includes('Shift') || name === '?',
+        altKey: parts.includes('Alt'),
+        ctrlKey: parts.includes('Ctrl') || (mod && platform === 'windows'),
+        metaKey: mod && platform === 'mac',
+      })
+    }
+    for (const platform of ['mac', 'windows'] as const)
+      for (const def of HOTKEYS)
+        for (const keys of def.keys)
+          expect(matchHotkey(typed(keys, platform), [def.scope], platform), `${platform} ${def.id} ${keys}`).toBe(
+            def.id,
+          )
+  })
+})
+
+describe('显示', () => {
+  it('Mac 上用 ⌘ ⇧ ⌥ 符号，别处写 Ctrl / Shift / Alt', () => {
+    expect(keyParts('Mod+Shift+S', 'mac')).toEqual(['⇧', '⌘', 'S'])
+    expect(keyParts('Mod+Shift+S', 'windows')).toEqual(['Ctrl', 'Shift', 'S'])
+    expect(keyParts('Alt+Shift+H', 'windows')).toEqual(['Alt', 'Shift', 'H'])
+  })
+
+  it('按键名保持原样：Delete、F10', () => {
+    expect(keyParts('Delete', 'windows')).toEqual(['Delete'])
+    expect(keyParts('Shift+F10', 'windows')).toEqual(['Shift', 'F10'])
+  })
+
+  it('提示文字：动作的默认键写成 Ctrl+R / ⌘ R', () => {
+    expect(hotkeyText('tape.clear', 'windows')).toBe('Ctrl+R')
+    expect(hotkeyText('tape.clear', 'mac')).toBe('⌘ R')
+    expect(keysText('Alt+G', 'windows')).toBe('Alt+G')
+  })
+
+  it('hotkeyKeys 是表里的第一个默认键', () => {
+    expect(hotkeyKeys('chart.screenshot')).toBe('Mod+Shift+S')
+    expect(hotkeyKeys('watchlist.remove')).toBe('Delete')
+  })
+})

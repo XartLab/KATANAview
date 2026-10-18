@@ -9,7 +9,7 @@
   --line-200: #3a362f;
   --ink-100: #ede6d6;
   --ink-200: #b8b0a0;
-  --ink-300: #a59e90;
+  --ink-300: #8f887a;
   --ink-400: #4a453c;
   --signal-orange: #ff6a1f;
   --signal-orange-dim: #5c2e12;
@@ -23,6 +23,8 @@
   --link-d: var(--signal-amber);
   --pnl-up: var(--signal-green);
   --pnl-down: var(--signal-red);
+  --pnl-up-area: #69aa77;
+  --pnl-down-area: #cf4e5c;
   --led-off: var(--line-100);
   --focus-ring: var(--signal-orange);
   --series-1: #e85a12;
@@ -50,6 +52,8 @@
   --div-pos-200: #b84646;
   --poc: var(--signal-orange);
   --va: #2a2521;
+  --trade-between: var(--signal-blue);
+  --trade-outside: var(--signal-amber);
   --order-own: var(--signal-amber);
   --bid: #3c86d8;
   --ask: #e85a12;

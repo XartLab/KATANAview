@@ -42,7 +42,12 @@ export function minuteVolume(spec: SimSpec, minute: number, v0: number, v1: numb
   const session = 1 + 0.5 * Math.cos((2 * Math.PI * (hour - 14)) / 24)
   // 一天一个活跃度：有的日子成交多、有的少，日线、周线的量才有起伏（不然几千根分钟量一加就平了）。
   const day = Math.exp(0.45 * quickNormal(spec.seed, Math.floor(minute / 1440), 0, 31) - 0.1)
-  const volume = spec.volume * Math.exp(0.6 * quickNormal(spec.seed, minute, 0, 11) - 0.18) * (0.5 + 0.7 * Math.abs(v1 - v0)) * session * day
+  const volume =
+    spec.volume *
+    Math.exp(0.6 * quickNormal(spec.seed, minute, 0, 11) - 0.18) *
+    (0.5 + 0.7 * Math.abs(v1 - v0)) *
+    session *
+    day
   const share = clamp(0.5 + 0.3 * Math.tanh(v1 - v0) + 0.12 * (uniform(spec.seed, minute, 0, 13) - 0.5), 0.05, 0.95)
   return { volume, buy: volume * share }
 }
@@ -60,7 +65,12 @@ export type SecondVolumes = { volume: Float64Array; buy: Float64Array; whale: Fl
  * 把分钟的总量与主动买量按秒拆开：动得多的那几秒量大，往上走的那几秒买得多；偶尔有一秒挤进一笔大单，方向多半顺着这一秒的走向。
  * 拆完每秒加起来正好是分钟的量与主动买量。
  */
-export function secondVolumes(spec: SimSpec, minute: number, path: Float64Array, total: { volume: number; buy: number }): SecondVolumes {
+export function secondVolumes(
+  spec: SimSpec,
+  minute: number,
+  path: Float64Array,
+  total: { volume: number; buy: number },
+): SecondVolumes {
   const random = minuteRandom(spec.seed, minute, 2)
   const buyWeight = new Float64Array(SECONDS)
   const sellWeight = new Float64Array(SECONDS)

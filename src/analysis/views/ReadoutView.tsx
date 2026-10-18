@@ -1,0 +1,11 @@
+import type { Formatted } from '../format'
+
+/** 读数：小字标题，下面是数（照统计面板头部的写法）；百分比按正负上色。lg 是一个组件里最要紧的那个数。 */
+export function ReadoutView({ label, value, size = 'sm' }: { label: string; value: Formatted; size?: 'sm' | 'lg' }) {
+  return (
+    <div className={`kc-an-readout is-${size}`}>
+      <span className="kc-an-readout-label">{label}</span>
+      <span className={`kc-an-readout-value${value.tone ? ` is-${value.tone}` : ''}`}>{value.text}</span>
+    </div>
+  )
+}

@@ -1,0 +1,1277 @@
+import { createStore } from '@tanstack/react-store'
+import { log } from '../logging/log'
+import type { Clock } from '../ledger/journal-clock'
+import type { InstrumentInput } from '../ledger/actions'
+import type { Ledger } from '../ledger/ledger-store'
+import { canon, dec, isMultiple, normalize, parseDec, ZERO, type Dec } from '../ledger/num'
+import type { Prices } from '../portfolio/money'
+import type { LimitStatus } from '../risk/evaluate'
+import type { Limit } from '../risk/types'
+import type { Account, InstrumentSpec, Money, Order, OrderType, Side } from '../ledger/types'
+import { BRACKET_TAG, exitLegOf, legComment, PROTECTION_TAG } from '../ledger/legs'
+import { createReplayVenue } from './replay-venue'
+import { createRiskGuard, type AccountRiskView } from './risk-guard'
+import {
+  DEFAULT_VENUE_CONFIG,
+  reject,
+  type GatewayResult,
+  type OrderRequest,
+  type ReplayPort,
+  type Venue,
+  type VenueOrderChange,
+  type VenueRestoreIn,
+  type VenueUpdate,
+} from './types'
+
+// Execution Gateway（决策记录 0006、0016）：仓库里唯一能下单、改单、撤单的地方。界面和 Agent 都只经它：
+// - 全局交易锁：锁上时一切下单、改单、撤单、平仓、反手都拒（已经挂在场所里的单照常撮合：锁拦的是进口，不冻结市场）。
+// - 账户权威与场所：账户来源决定它只能用哪种场所；回放账户只能用回放场所，来源与场所对不上就拒。
+// - Agent 只能提交待确认的订单，人确认后才进这里；Agent 不能开关锁，也不能直接下单。
+// - 台账里的订单与成交只有这里的写入口（ledger.claimAdapter）写得了；台账的手工补录、导入是「记已经发生的事」，不下单。
+// 场所撮合出来的成交、委托状态的变化，由这里写进台账（经 ledger 的 LedgerAction）。
+
+/** 锁的状态存在本机存储里：刷新页面不会自己解锁，开着的几个标签页共用一份。 */
+export const TRADE_LOCK_KEY = 'katana.console.trade-lock'
+
+/** 锁上时拦下的操作（读不到 ATAS 的说法，选更安全的：用户发起的交易操作全拦，**待核对**，见决策记录 0016）。 */
+export const LOCKED_OPERATIONS = ['place', 'amend', 'cancel', 'close', 'reverse', 'flatten', 'accept'] as const
+
+const MAX_WORKING = 200
+const MAX_PENDING = 50
+const MAX_COMMENT = 400
+
+export type PendingOrder = {
+  id: string
+  request: OrderRequest
+  /** Agent 写的理由。 */
+  note: string
+  /** 谁提交的（Agent 的授权键 kind:name，决策记录 0018）。 */
+  agent: string
+  submittedAt: number
+  state: 'pending' | 'accepted' | 'rejected'
+  /** 接受后下单的结果，或拒绝的原因。 */
+  outcome: string
+}
+
+/** 一次回放交易停下来了（退出回放、跳回实时）：界面据此弹出本次结果；resumable 是还能接着继续（退出）还是已经结束（跳回实时）。 */
+export type EndedReplay = { accountId: string; resumable: boolean }
+
+export type GatewayState = {
+  locked: boolean
+  pending: PendingOrder[]
+  /** 刚停下来的那次回放交易，用户关掉结果弹窗后清掉。 */
+  ended: EndedReplay | null
+  /** 每次变化加一，界面订阅它。 */
+  version: number
+}
+
+/** 全平里每一条（账户，品种）的结果。 */
+export type FlattenLeg = { accountId: string; instrument: string; ok: boolean; message: string }
+export type FlattenResult = GatewayResult & { legs: FlattenLeg[] }
+
+export type PositionView = {
+  accountId: string
+  instrument: string
+  /** 有符号：多头正、空头负。 */
+  qty: string
+  avgPrice: string | null
+  realizedPnl: Money[]
+  fees: Money[]
+  /** 回放到的最新价；没有就是 null，浮动盈亏也是 null（不猜）。 */
+  last: string | null
+  unrealized: Money | null
+}
+
+export type ReplayAccountInput = {
+  name: string
+  currency: string
+  /** 这次回放交易的品种（台账品种号）。 */
+  instrument: string
+  /** 起始资金（入金流水，时间是回放当时的时刻）；不填就不记。 */
+  initialCash?: string
+  /** 佣金：按成交额的比例（0.0004 是万四）与按每单位数量的固定额，两项相加；默认都是 0。 */
+  commissionRate?: string
+  commissionPerUnit?: string
+  slippageTicks?: number
+  limitTouchFills?: boolean
+}
+
+export type GatewayDeps = {
+  ledger: Ledger
+  storage: { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void }
+  replay: ReplayPort
+  /** 台账里还没有的品种，从这里取规格（品种目录）；认不得返回 null。 */
+  specFor: (instrument: string) => InstrumentInput | null
+  newId?: () => string
+  /** 风控的日界线时钟：默认本机时区的 0 点（同交易日志）；测试传 UTC 的。 */
+  clock?: Clock
+  /** 风控冷却用的系统时钟（测试注入）。 */
+  wallNow?: () => number
+  /** 越限状态的定时评估间隔（毫秒）；0 是不开定时器（测试）。默认 1000。 */
+  riskPollMs?: number
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+type Prepared = {
+  account: Account
+  venue: Venue
+  spec: InstrumentSpec
+  qty: string
+  price: string | null
+  stopPrice: string | null
+  takeProfit: string | null
+  stopLoss: string | null
+  comment: string
+}
+
+export function createGateway(deps: GatewayDeps) {
+  const { ledger, storage } = deps
+  const newId = deps.newId ?? (() => crypto.randomUUID())
+  const token = newId().slice(0, 8)
+  // 台账里这些记录只有这个写入口写得了（占不到第二次）。
+  const write = ledger.claimAdapter('replay')
+  const specCache = new Map<string, InstrumentSpec>()
+  const commissions = new Map<string, { rate: Dec; perUnit: Dec }>()
+  const venue = createReplayVenue({
+    port: deps.replay,
+    token,
+    specOf: (instrument) => {
+      const spec = specCache.get(instrument)
+      return spec ? { tickSize: spec.tickSize, qtyStep: spec.qtyStep } : null
+    },
+  })
+  const venues: Venue[] = [venue]
+
+  // ---- 锁 ----
+
+  let memoryLock = false
+  const readLock = (): boolean => {
+    try {
+      const stored = storage.getItem(TRADE_LOCK_KEY)
+      return stored === null ? memoryLock : stored === '1'
+    } catch {
+      return memoryLock
+    }
+  }
+  const store = createStore<GatewayState>({ locked: readLock(), pending: [], ended: null, version: 0 })
+  const bump = (patch: Partial<GatewayState> = {}) =>
+    store.setState((current) => ({ ...current, ...patch, version: current.version + 1 }))
+  /** 每次要用锁都现读存储（别的标签页刚改的也算数），并让界面跟上。 */
+  const isLocked = (): boolean => {
+    const locked = readLock()
+    if (locked !== store.state.locked) bump({ locked })
+    return locked
+  }
+  const lockedResult = () => reject('locked', '交易已锁定：先在顶栏解锁')
+
+  // ---- 读台账 ----
+
+  const accountOf = (id: unknown): Account | undefined =>
+    typeof id === 'string' ? (ledger.queryAll({ kind: 'accounts' }) as Account[]).find((a) => a.id === id) : undefined
+  const ordersOf = (accountId?: string): Order[] => ledger.queryAll({ kind: 'orders', account: accountId }) as Order[]
+  const orderOf = (id: unknown): Order | undefined =>
+    typeof id === 'string' ? ordersOf().find((order) => order.id === id) : undefined
+  const isLiveOrder = (order: Order) => order.state === 'working' || order.state === 'partial'
+  const venueFor = (account: Account): Venue | undefined => venues.find((item) => item.source === account.source)
+
+  function ensureSpec(instrument: string): InstrumentSpec | null {
+    const cached = specCache.get(instrument)
+    if (cached) return cached
+    let spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
+    if (!spec) {
+      const input = deps.specFor(instrument)
+      if (!input) return null
+      if (!write({ type: 'instrument.upsert', spec: input }).ok) return null
+      spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
+    }
+    if (spec) specCache.set(instrument, spec)
+    return spec ?? null
+  }
+
+  const netQty = (accountId: string, instrument: string): string =>
+    ledger
+      .derive()
+      .positions(accountId)
+      .find((row) => row.instrument === instrument && row.leg === 'net')?.qty ?? '0'
+
+  // ---- 风控（决策记录 0021） ----
+
+  const guard = createRiskGuard({
+    ledger,
+    storage,
+    clock: deps.clock,
+    wallNow: deps.wallNow,
+    newId,
+    accountOf,
+    venueFor,
+    cancelIncreasing: (accountId, why) => {
+      let cancelled = 0
+      for (const order of ordersOf(accountId)) {
+        if (!isLiveOrder(order) || exitLegOf(order) !== null) continue
+        const held = dec(netQty(accountId, order.instrument))
+        // 会加仓的挂单：买在多头或空仓上，卖在空头或空仓上
+        if (order.side === 'buy' ? held.lt(0) : held.gt(0)) continue
+        if (cancelOrder(order, why).ok) cancelled += 1
+      }
+      return cancelled
+    },
+    onChange: () => bump(),
+  })
+  const pollMs = deps.riskPollMs ?? 1000
+  const poll = pollMs > 0 ? setInterval(() => guard.syncAll(), pollMs) : null
+  ;(poll as { unref?: () => void } | null)?.unref?.()
+
+  /** 风控检查一张会成交的单；null 放行。 */
+  function riskBlock(prepared: Prepared, side: Side, qty = prepared.qty, write = true): GatewayResult | null {
+    const { account, venue: target, spec } = prepared
+    return guard.check(
+      account,
+      {
+        instrument: spec.ref,
+        side,
+        qty: dec(qty),
+        price: prepared.price ?? prepared.stopPrice ?? target.lastPrice(account, spec.ref),
+        spec,
+      },
+      write,
+    )
+  }
+
+  // ---- 校验 ----
+
+  function priceOf(value: unknown, field: string, spec: InstrumentSpec): string | GatewayResult {
+    const price = normalize(value)
+    if (price === null || !parseDec(price)!.gt(0)) return reject('invalid', `${field} 要是大于 0 的十进制字符串`)
+    if (!isMultiple(parseDec(price)!, parseDec(spec.tickSize)!))
+      return reject('invalid', `${field} ${price} 不是最小价位 ${spec.tickSize} 的整数倍`)
+    return price
+  }
+
+  /** 把请求校验成可以下的单；不写任何东西。 */
+  function prepare(request: unknown): Prepared | GatewayResult {
+    if (!isRecord(request)) return reject('invalid', '下单请求不是对象')
+    const account = accountOf(request.account)
+    if (!account) return reject('account', '没有这个账户')
+    if (account.archivedAt !== null) return reject('account', `账户「${account.name}」已归档`)
+    const target = venueFor(account)
+    if (!target)
+      return reject(
+        'venue',
+        account.source === 'manual' || account.source === 'import'
+          ? `账户「${account.name}」是${account.source === 'manual' ? '手工' : '导入'}账户，只记已经发生的事，不能下单`
+          : `${account.source} 账户还没有接场所`,
+      )
+    if (request.venue !== undefined && request.venue !== target.id)
+      return reject(
+        'venue',
+        `账户「${account.name}」（${account.source}）只能用 ${target.id} 场所，不能用 ${typeof request.venue === 'string' ? request.venue : '?'}`,
+      )
+    const usable = target.check(account)
+    if (!usable.ok) return reject(usable.code, usable.message)
+
+    if (typeof request.instrument !== 'string' || request.instrument.length === 0 || request.instrument.length > 64)
+      return reject('invalid', '缺品种')
+    const spec = ensureSpec(request.instrument)
+    if (!spec) return reject('unknown', `不认得品种 ${request.instrument}`)
+    if (request.side !== 'buy' && request.side !== 'sell') return reject('invalid', 'side 是 buy 或 sell')
+    const type = request.type as OrderType
+    if (!['market', 'limit', 'stop', 'stop_limit'].includes(type)) return reject('invalid', 'type 不合法')
+
+    const qty = normalize(request.qty)
+    if (qty === null || !parseDec(qty)!.gt(0)) return reject('invalid', 'qty 要是大于 0 的十进制字符串')
+    if (!isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
+      return reject('invalid', `qty ${qty} 不是数量步长 ${spec.qtyStep} 的整数倍`)
+
+    const blank = (value: unknown) => value === undefined || value === null
+    let price: string | null = null
+    let stopPrice: string | null = null
+    if (type === 'limit' || type === 'stop_limit') {
+      const checked = priceOf(request.price, 'price', spec)
+      if (typeof checked !== 'string') return checked
+      price = checked
+    } else if (!blank(request.price)) return reject('invalid', `${type} 单没有限价`)
+    if (type === 'stop' || type === 'stop_limit') {
+      const checked = priceOf(request.stopPrice, 'stopPrice', spec)
+      if (typeof checked !== 'string') return checked
+      stopPrice = checked
+    } else if (!blank(request.stopPrice)) return reject('invalid', `${type} 单没有触发价`)
+
+    let takeProfit: string | null = null
+    let stopLoss: string | null = null
+    if (!blank(request.takeProfit) || !blank(request.stopLoss)) {
+      if (!blank(request.takeProfit)) {
+        const checked = priceOf(request.takeProfit, 'takeProfit', spec)
+        if (typeof checked !== 'string') return checked
+        takeProfit = checked
+      }
+      if (!blank(request.stopLoss)) {
+        const checked = priceOf(request.stopLoss, 'stopLoss', spec)
+        if (typeof checked !== 'string') return checked
+        stopLoss = checked
+      }
+      // 参照价：限价单用限价，止损单用触发价，市价单用最新价（还没有就只检查大于 0）。
+      const reference = price ?? stopPrice ?? target.lastPrice(account, request.instrument)
+      if (reference !== null) {
+        const ref = dec(reference)
+        const buy = request.side === 'buy'
+        if (takeProfit !== null && (buy ? !dec(takeProfit).gt(ref) : !dec(takeProfit).lt(ref)))
+          return reject('invalid', `止盈价要${buy ? '高于' : '低于'}入场价 ${reference}`)
+        if (stopLoss !== null && (buy ? !dec(stopLoss).lt(ref) : !dec(stopLoss).gt(ref)))
+          return reject('invalid', `止损价要${buy ? '低于' : '高于'}入场价 ${reference}`)
+      }
+    }
+
+    if (request.comment !== undefined && (typeof request.comment !== 'string' || request.comment.length > MAX_COMMENT))
+      return reject('invalid', `comment 不超过 ${MAX_COMMENT} 字`)
+
+    if (ordersOf(account.id).filter(isLiveOrder).length >= MAX_WORKING)
+      return reject('invalid', `一个账户最多 ${MAX_WORKING} 张挂单`)
+
+    // 不能做空的品种（现货、股票）：卖出不能超过持仓扣掉已挂的卖单。
+    if (request.side === 'sell' && !spec.allowShort) {
+      const held = dec(netQty(account.id, request.instrument))
+      const resting = ordersOf(account.id)
+        .filter((order) => isLiveOrder(order) && order.side === 'sell' && order.instrument === request.instrument)
+        .reduce((sum, order) => sum.plus(dec(order.qty)).minus(dec(order.filledQty)), ZERO)
+      if (dec(qty).gt(held.minus(resting)))
+        return reject('position', `${request.instrument} 不能做空：持仓 ${canon(held)}，已挂卖单 ${canon(resting)}`)
+    }
+    return {
+      account,
+      venue: target,
+      spec,
+      qty,
+      price,
+      stopPrice,
+      takeProfit,
+      stopLoss,
+      comment: typeof request.comment === 'string' ? request.comment : '',
+    }
+  }
+
+  // ---- 写台账 ----
+
+  function feeFor(account: Account, spec: InstrumentSpec, price: string, qty: string) {
+    const rule = commissions.get(account.id)
+    if (!rule) return []
+    const amount = dec(price)
+      .times(dec(qty))
+      .times(dec(spec.contractSize))
+      .times(rule.rate)
+      .plus(dec(qty).times(rule.perUnit))
+    return amount.gt(0) ? [{ kind: 'commission' as const, amount: canon(amount), currency: account.currency }] : []
+  }
+
+  /** 把场所的一批动静写进台账：成交 → trade.add，委托状态 → order.update。 */
+  function persist(update: VenueUpdate) {
+    const byAccount = new Map<string, VenueUpdate['fills']>()
+    for (const fill of update.fills) byAccount.set(fill.accountId, [...(byAccount.get(fill.accountId) ?? []), fill])
+    for (const [accountId, fills] of byAccount) {
+      const account = accountOf(accountId)
+      if (!account) continue
+      const result = write({
+        type: 'trade.add',
+        account: accountId,
+        trades: fills.map((fill) => ({
+          instrument: fill.instrument,
+          side: fill.side,
+          qty: fill.qty,
+          price: fill.price,
+          time: fill.time,
+          execId: `${fill.orderId}:${fill.index}`,
+          orderId: fill.orderId,
+          liquidity: fill.liquidity,
+          fees: feeFor(account, specCache.get(fill.instrument)!, fill.price, fill.qty),
+        })),
+      })
+      if (!result.ok) log.error('execution', `回放成交没能写进台账：${result.message}`)
+      else advanceProgress(account, Math.max(...fills.map((fill) => fill.time)))
+    }
+    const known = new Map(ordersOf().map((order) => [order.id, order]))
+    const updates = update.orders.flatMap((change) => {
+      const order = known.get(change.orderId)
+      return order && isLiveOrder(order) ? [{ id: change.orderId, patch: patchOf(change) }] : []
+    })
+    if (updates.length > 0) {
+      const result = write({ type: 'order.update', updates })
+      if (!result.ok) log.error('execution', `回放委托的状态没能写进台账：${result.message}`)
+    }
+    // 成交改了持仓：持仓平了或者反向了，原来的保护单（止盈止损）不再有意义，量比持仓大的缩到持仓那么大。
+    const swept = new Set(update.fills.map((fill) => `${fill.accountId}|${fill.instrument}`))
+    for (const key of swept) {
+      const [accountId, instrument] = key.split('|')
+      sweepProtection(accountId, instrument)
+    }
+    // 成交改了盈亏与敞口：看看有没有限额越线（越线就给这个账户下锁）。
+    for (const accountId of new Set(update.fills.map((fill) => fill.accountId))) {
+      const account = accountOf(accountId)
+      if (account && venueFor(account)) guard.sync(account)
+    }
+  }
+
+  /** 回放账户记到的最后一刻往前推（接着继续时要核对）。 */
+  function advanceProgress(account: Account, time: number) {
+    const meta = account.replay
+    if (!meta || meta.endedAt !== null || time <= meta.lastTime) return
+    write({ type: 'account.update', account: account.id, patch: { replay: { lastTime: time } } })
+  }
+
+  const isProtection = (order: Order) => exitLegOf(order)?.protection === true
+
+  /** 持仓上的保护单跟着持仓走：平了或反向了就撤；比持仓大的缩到持仓那么大（不然成交了会反向开仓）。 */
+  function sweepProtection(accountId: string, instrument: string) {
+    const account = accountOf(accountId)
+    const target = account ? venueFor(account) : undefined
+    if (!account || !target) return
+    const live = ordersOf(accountId).filter(
+      (order) => isLiveOrder(order) && order.instrument === instrument && isProtection(order),
+    )
+    if (live.length === 0) return
+    const held = dec(netQty(accountId, instrument))
+    for (const order of live) {
+      const wrongWay = held.isZero() || (order.side === 'sell' ? held.lt(0) : held.gt(0))
+      if (wrongWay) {
+        cancelOrder(order, '仓位已平，保护单撤销')
+        continue
+      }
+      const left = dec(order.qty).minus(dec(order.filledQty))
+      if (left.gt(held.abs())) {
+        const result = target.amend(order.id, { qty: canon(dec(order.filledQty).plus(held.abs())) })
+        if (result.ok && result.update) persist(result.update)
+      }
+    }
+  }
+  const patchOf = (change: VenueOrderChange) => ({
+    state: change.state,
+    filledQty: change.filledQty,
+    avgPrice: change.avgPrice,
+    endedAt: change.endedAt,
+    ...(change.comment !== undefined ? { comment: change.comment } : {}),
+    ...(change.qty !== undefined ? { qty: change.qty } : {}),
+    ...(change.price !== undefined ? { price: change.price } : {}),
+    ...(change.stopPrice !== undefined ? { stopPrice: change.stopPrice } : {}),
+  })
+  const stopUpdates = venue.onUpdate(persist)
+
+  // ---- 下单 ----
+
+  /** entry 之后可以跟括号单的出场单；返回入场单的 id。 */
+  function submitAll(
+    prepared: Prepared,
+    entries: { side: Side; type: OrderType; qty: string; price: string | null; stopPrice: string | null }[],
+    withBracket: boolean,
+  ): GatewayResult {
+    const { account, venue: target, takeProfit, stopLoss, comment } = prepared
+    const instrument = prepared.spec.ref
+    const now = target.now(account)
+    if (now === null) return reject('ended', '回放已经结束')
+    const [entry] = entries
+    const exitSide: Side = entry.side === 'buy' ? 'sell' : 'buy'
+    const inputs = [{ ...entry, comment }]
+    if (withBracket && takeProfit !== null)
+      inputs.push({
+        side: exitSide,
+        type: 'limit',
+        qty: entry.qty,
+        price: takeProfit,
+        stopPrice: null,
+        comment: legComment(BRACKET_TAG, 'takeProfit'),
+      })
+    if (withBracket && stopLoss !== null)
+      inputs.push({
+        side: exitSide,
+        type: 'stop',
+        qty: entry.qty,
+        price: null,
+        stopPrice: stopLoss,
+        comment: legComment(BRACKET_TAG, 'stopLoss'),
+      })
+    const added = write({
+      type: 'order.add',
+      account: account.id,
+      orders: inputs.map((input) => ({
+        instrument,
+        side: input.side,
+        type: input.type,
+        tif: 'GTC',
+        qty: input.qty,
+        price: input.price,
+        stopPrice: input.stopPrice,
+        state: 'working' as const,
+        createdAt: now,
+        comment: input.comment,
+      })),
+    })
+    if (!added.ok || !added.ids) return reject('ledger', added.ok ? '台账没有返回委托号' : added.message)
+    const ids = added.ids
+    // 出场单记下它属于哪张入场单：接着继续上次的回放交易时据此接回括号单。
+    if (ids.length > 1)
+      write({
+        type: 'order.update',
+        updates: ids.slice(1).map((id) => ({ id, patch: { exchangeOrderId: `bracket:${ids[0]}` } })),
+      })
+    for (let index = 0; index < inputs.length; index += 1) {
+      const input = inputs[index]
+      const sent = target.submit(
+        {
+          id: ids[index],
+          accountId: account.id,
+          instrument,
+          side: input.side,
+          type: input.type,
+          qty: input.qty,
+          price: input.price,
+          stopPrice: input.stopPrice,
+          parentId: index === 0 ? null : ids[0],
+          link: index === 0 ? null : 'bracket',
+        },
+        account,
+      )
+      if (!sent.ok) {
+        // 场所没收：把已经写进台账的这几张标成被拒绝（理由写在备注里），已经交给场所的撤掉。
+        for (let done = 0; done < index; done += 1) target.cancel(ids[done], sent.message)
+        write({
+          type: 'order.update',
+          updates: ids.map((id) => ({
+            id,
+            patch: { state: 'rejected' as const, endedAt: now, comment: `场所拒绝：${sent.message}` },
+          })),
+        })
+        return reject(sent.code, sent.message)
+      }
+    }
+    log.info(
+      'execution',
+      `${account.name} ${entry.side === 'buy' ? '买' : '卖'} ${entry.qty} ${instrument}（${entry.type}${entry.price ? ` @${entry.price}` : ''}${entry.stopPrice ? ` 触发 ${entry.stopPrice}` : ''}）已提交${inputs.length > 1 ? '，带括号单' : ''}`,
+    )
+    return { ok: true, id: ids[0], ids }
+  }
+
+  type By = 'ui' | 'accepted'
+  const allowedBy = (by: unknown): by is By => by === 'ui' || by === 'accepted'
+  const actorResult = () => reject('actor', 'Agent 不能直接下单：提交待确认的订单，由人接受后才进 Gateway')
+
+  /** 下单。by 是 'ui'（人在界面上点的）或 'accepted'（Agent 提交、人接受了的）。 */
+  function place(request: OrderRequest, by: By): GatewayResult {
+    if (!allowedBy(by)) return actorResult()
+    if (isLocked()) return lockedResult()
+    const prepared = prepare(request)
+    if (!('account' in prepared)) return prepared
+    const blocked = riskBlock(prepared, request.side)
+    if (blocked) return blocked
+    return submitAll(
+      prepared,
+      [
+        {
+          side: request.side,
+          type: request.type,
+          qty: prepared.qty,
+          price: prepared.price,
+          stopPrice: prepared.stopPrice,
+        },
+      ],
+      true,
+    )
+  }
+
+  function amend(orderId: string, patch: { qty?: string; price?: string; stopPrice?: string }, by: By): GatewayResult {
+    if (!allowedBy(by)) return actorResult()
+    if (isLocked()) return lockedResult()
+    const order = orderOf(orderId)
+    if (!order) return reject('unknown', '没有这张委托')
+    const account = accountOf(order.accountId)
+    if (!account) return reject('account', '没有这个账户')
+    const target = venueFor(account)
+    if (!target) return reject('venue', '这个账户没有场所')
+    const usable = target.check(account)
+    if (!usable.ok) return reject(usable.code, usable.message)
+    if (!isLiveOrder(order)) return reject('ended', `这张委托已经${order.state}，不能改`)
+    if (!target.knows(orderId)) return reject('ended', '场所里没有这张委托（上一次页面留下的），撤掉它')
+    const spec = ensureSpec(order.instrument)
+    if (!spec) return reject('unknown', '不认得品种')
+    const clean: { qty?: string; price?: string; stopPrice?: string } = {}
+    if (patch.qty !== undefined) {
+      const qty = normalize(patch.qty)
+      if (qty === null || !parseDec(qty)!.gt(0) || !isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
+        return reject('invalid', 'qty 要是大于 0、符合数量步长的十进制字符串')
+      clean.qty = qty
+    }
+    for (const field of ['price', 'stopPrice'] as const) {
+      if (patch[field] === undefined) continue
+      const checked = priceOf(patch[field], field, spec)
+      if (typeof checked !== 'string') return checked
+      clean[field] = checked
+    }
+    if (Object.keys(clean).length === 0) return reject('invalid', '没有要改的')
+    const delta = clean.qty === undefined ? null : dec(clean.qty).minus(dec(order.qty))
+    const blocked = guard.checkAmend(account, order, delta, {
+      instrument: order.instrument,
+      side: order.side,
+      qty: delta !== null && delta.gt(0) ? delta : dec(order.qty),
+      price:
+        clean.price ?? clean.stopPrice ?? order.price ?? order.stopPrice ?? target.lastPrice(account, order.instrument),
+      spec,
+    })
+    if (blocked) return blocked
+    const result = target.amend(orderId, clean)
+    if (!result.ok) return reject(result.code, result.message)
+    if (result.update) persist(result.update)
+    return { ok: true, id: orderId }
+  }
+
+  function cancel(orderId: string, by: By): GatewayResult {
+    if (!allowedBy(by)) return actorResult()
+    if (isLocked()) return lockedResult()
+    const order = orderOf(orderId)
+    if (!order) return reject('unknown', '没有这张委托')
+    return cancelOrder(order)
+  }
+
+  /** 撤一张委托，不看锁和来源：锁拦的是用户发起的操作，结束回放交易、保护单跟着持仓走时的收尾不受它管。 */
+  function cancelOrder(order: Order, why?: string): GatewayResult {
+    if (!isLiveOrder(order)) return reject('ended', `这张委托已经${order.state}`)
+    const account = accountOf(order.accountId)
+    const target = account ? venueFor(account) : undefined
+    if (!account || !target) return reject('venue', '这个账户没有场所')
+    const result = target.cancel(order.id, why)
+    if (result === null) {
+      // 场所不认得：绑的那一段回放已经不在了（刷新页面、退出回放留下的挂单）。绑的回放确实在、场所却不认得，不能替场所撒谎。
+      if (target.check(account).ok) return reject('unknown', '场所里没有这张委托')
+      write({
+        type: 'order.update',
+        updates: [
+          {
+            id: order.id,
+            patch: {
+              state: 'canceled',
+              endedAt: account.replay?.lastTime ?? order.createdAt,
+              comment: why ?? '已撤销',
+            },
+          },
+        ],
+      })
+      return { ok: true, id: order.id }
+    }
+    if (!result.ok) return reject(result.code, result.message)
+    if (result.update) persist(result.update)
+    return { ok: true, id: order.id }
+  }
+
+  function cancelAll(accountId: string, instrument: string | undefined, by: By): GatewayResult {
+    if (!allowedBy(by)) return actorResult()
+    if (isLocked()) return lockedResult()
+    const live = ordersOf(accountId).filter(
+      (order) => isLiveOrder(order) && (!instrument || order.instrument === instrument),
+    )
+    let canceled = 0
+    for (const order of live) if (cancel(order.id, by).ok) canceled += 1
+    return { ok: true, message: `撤了 ${canceled} 张` }
+  }
+
+  /** 平仓（TradingView 的叉号、ATAS 的 Flatten）：撤掉这个品种的挂单，再用市价单平掉持仓；反手是平掉再反向开同样多。 */
+  function close(accountId: string, instrument: string, by: By, reverse = false): GatewayResult {
+    if (!allowedBy(by)) return actorResult()
+    if (isLocked()) return lockedResult()
+    const account = accountOf(accountId)
+    if (!account) return reject('account', '没有这个账户')
+    const held = dec(netQty(accountId, instrument))
+    if (held.isZero()) return reject('position', `${instrument} 没有持仓`)
+    if (reverse && ensureSpec(instrument)?.allowShort === false)
+      return reject('position', `${instrument} 不能做空，没有反手`)
+    const side: Side = held.gt(0) ? 'sell' : 'buy'
+    // 反手 = 平掉再反向开同样多：反向开的那一半是加仓，要过风控；单纯平仓永远放行。
+    if (reverse) {
+      const spec = ensureSpec(instrument)
+      const target = venueFor(account)
+      const blocked =
+        spec && target
+          ? guard.check(account, {
+              instrument,
+              side,
+              qty: held.abs().times(2),
+              price: target.lastPrice(account, instrument),
+              spec,
+            })
+          : null
+      if (blocked) return blocked
+    }
+    const request = {
+      account: accountId,
+      instrument,
+      side,
+      type: 'market' as const,
+      qty: canon(reverse ? held.abs().times(2) : held.abs()),
+      comment: reverse ? '反手' : '平仓',
+    }
+    // 先撤单：挂着的卖单会占掉不能做空的品种的额度；撤单时锁、场所也都过一遍。
+    for (const order of ordersOf(accountId).filter((item) => isLiveOrder(item) && item.instrument === instrument))
+      cancel(order.id, by)
+    const prepared = prepare(request)
+    if (!('account' in prepared)) return prepared
+    return submitAll(prepared, [{ side, type: 'market', qty: prepared.qty, price: null, stopPrice: null }], false)
+  }
+
+  /**
+   * 全平（ATAS 的 Flatten、仓位簿分组行的「平仓」）：一次平掉一批（账户，品种）的持仓，每一条各自走 close
+   * （撤这个品种的挂单、市价平）。锁和调用方只在最前面查一次；某一条平不掉（没有持仓、回放结束……）不影响别的，
+   * 每条的结果都在 legs 里，界面据此告诉用户哪几条没平。同一条重复给只平一次。
+   */
+  function flatten(targets: readonly { accountId: string; instrument: string }[], by: By): FlattenResult {
+    if (!allowedBy(by)) return { ...actorResult(), legs: [] }
+    if (isLocked()) return { ...lockedResult(), legs: [] }
+    const seen = new Set<string>()
+    const unique = targets.filter((target) => {
+      const key = `${target.accountId}\u0000${target.instrument}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    if (unique.length === 0) return { ...reject('invalid', '没有要平的仓位'), legs: [] }
+    const legs = unique.map((target): FlattenLeg => {
+      const result = close(target.accountId, target.instrument, by)
+      return { ...target, ok: result.ok, message: result.ok ? '已平仓' : result.message }
+    })
+    const done = legs.filter((leg) => leg.ok).length
+    if (done === legs.length) return { ok: true, message: `平了 ${done} 条`, legs }
+    return {
+      ...reject(
+        'position',
+        done === 0
+          ? `没有平掉：${legs[0].message}`
+          : `平了 ${done} 条，${legs.length - done} 条没平：${legs.find((leg) => !leg.ok)!.message}`,
+      ),
+      legs,
+    }
+  }
+
+  // ---- Agent 的待确认订单 ----
+
+  function submitPending(request: OrderRequest, note: string, agent: string): GatewayResult {
+    if (isLocked()) return lockedResult()
+    const prepared = prepare(request)
+    if (!('account' in prepared)) return prepared
+    const blocked = riskBlock(prepared, request.side)
+    if (blocked) return blocked
+    if (typeof note !== 'string' || note.length > MAX_COMMENT) return reject('invalid', `理由不超过 ${MAX_COMMENT} 字`)
+    if (store.state.pending.filter((item) => item.state === 'pending').length >= MAX_PENDING)
+      return reject('invalid', `待确认的订单最多 ${MAX_PENDING} 张，先处理掉一些`)
+    const id = `p-${newId().slice(0, 8)}`
+    const item: PendingOrder = {
+      id,
+      request: structuredClone(request),
+      note,
+      agent,
+      submittedAt: Date.now(),
+      state: 'pending',
+      outcome: '',
+    }
+    bump({ pending: [...store.state.pending, item].slice(-MAX_PENDING * 2) })
+    log.info('execution', `Agent 提交了一张待确认的订单（${id}）：${request.side} ${request.qty} ${request.instrument}`)
+    return { ok: true, id, message: '已提交，等人确认后才会下单' }
+  }
+
+  const resolvePending = (id: string, patch: Pick<PendingOrder, 'state' | 'outcome'>) =>
+    bump({ pending: store.state.pending.map((item) => (item.id === id ? { ...item, ...patch } : item)) })
+
+  /** 人接受一张待确认的订单：现在才进 Gateway，锁、场所、校验都在这时重新过一遍。 */
+  function acceptPending(id: string): GatewayResult {
+    const item = store.state.pending.find((entry) => entry.id === id)
+    if (!item || item.state !== 'pending') return reject('unknown', '没有这张待确认的订单')
+    if (isLocked()) return lockedResult()
+    const request: OrderRequest = {
+      ...item.request,
+      comment: `Agent 提交，人工确认${item.note ? `：${item.note}` : ''}`.slice(0, MAX_COMMENT),
+    }
+    const result = place(request, 'accepted')
+    resolvePending(
+      id,
+      result.ok ? { state: 'accepted', outcome: '已下单' } : { state: 'rejected', outcome: result.message },
+    )
+    return result
+  }
+
+  function rejectPending(id: string): GatewayResult {
+    const item = store.state.pending.find((entry) => entry.id === id)
+    if (!item || item.state !== 'pending') return reject('unknown', '没有这张待确认的订单')
+    resolvePending(id, { state: 'rejected', outcome: '人拒绝了' })
+    return { ok: true }
+  }
+
+  // ---- 保护单（持仓上的止盈止损） ----
+
+  type ProtectionInput = { takeProfit?: string | null; stopLoss?: string | null }
+
+  /**
+   * 给持仓设止盈、止损（照 TradingView 在图上把持仓线上的止盈止损拖出来）：量是现在的持仓量，方向与持仓相反；
+   * 止盈是限价单，止损是止损单；两张二选一（一张成交完另一张撤）。字符串是设置（已有的改价，没有的新建），null 是撤掉这一边，不给是不动。
+   * 持仓平了、反向了，保护单自己撤（sweepProtection）。持仓后来变大，已有的保护单不跟着变大（待核对：TradingView 怎么处理）。
+   */
+  function setProtection(accountId: string, instrument: string, input: ProtectionInput, by: By): GatewayResult {
+    if (!allowedBy(by)) return actorResult()
+    if (isLocked()) return lockedResult()
+    const account = accountOf(accountId)
+    if (!account) return reject('account', '没有这个账户')
+    const target = venueFor(account)
+    if (!target) return reject('venue', '这个账户没有场所')
+    const usable = target.check(account)
+    if (!usable.ok) return reject(usable.code, usable.message)
+    const spec = ensureSpec(instrument)
+    if (!spec) return reject('unknown', `不认得品种 ${instrument}`)
+    const held = dec(netQty(accountId, instrument))
+    if (held.isZero()) return reject('position', `${instrument} 没有持仓，没有可保护的`)
+    const long = held.gt(0)
+    const side: Side = long ? 'sell' : 'buy'
+    const last = target.lastPrice(account, instrument)
+    const legs = [
+      { key: 'takeProfit' as const, type: 'limit' as const, name: '止盈' },
+      { key: 'stopLoss' as const, type: 'stop' as const, name: '止损' },
+    ]
+    const live = ordersOf(accountId).filter(
+      (order) => isLiveOrder(order) && order.instrument === instrument && isProtection(order),
+    )
+    const existing = (type: OrderType) => live.find((order) => order.type === type)
+    // 先校验全部，再动手：设两边时第二边不合法，第一边也不留。
+    const checked = new Map<string, string>()
+    for (const leg of legs) {
+      const value = input[leg.key]
+      if (value === undefined || value === null) continue
+      const price = priceOf(value, leg.key, spec)
+      if (typeof price !== 'string') return price
+      if (last !== null) {
+        const above = dec(price).gt(dec(last))
+        // 长仓的止盈在现价上方、止损在下方；空仓反过来
+        const wantAbove = leg.key === 'takeProfit' ? long : !long
+        if (above !== wantAbove) return reject('invalid', `${leg.name}价要${wantAbove ? '高于' : '低于'}最新价 ${last}`)
+      }
+      checked.set(leg.key, price)
+    }
+    if (checked.size === 0 && legs.every((leg) => input[leg.key] !== null || !existing(leg.type)))
+      return reject('invalid', '没有要设置的止盈止损')
+    for (const leg of legs) {
+      const value = input[leg.key]
+      const old = existing(leg.type)
+      if (value === null) {
+        if (old) cancelOrder(old, `${leg.name}已撤销`)
+        continue
+      }
+      const price = checked.get(leg.key)
+      if (price === undefined) continue
+      if (old) {
+        const patch = leg.type === 'limit' ? { price } : { stopPrice: price }
+        const amended = target.amend(old.id, patch)
+        if (!amended.ok) return reject(amended.code, amended.message)
+        if (amended.update) persist(amended.update)
+        continue
+      }
+      const now = target.now(account)
+      if (now === null) return reject('ended', '回放已经结束')
+      // 组里已经有一张就接在它后面，没有就自己当组首。
+      const sibling = ordersOf(accountId).find(
+        (order) => isLiveOrder(order) && order.instrument === instrument && isProtection(order),
+      )
+      const root = sibling
+        ? sibling.exchangeOrderId?.startsWith('oco:')
+          ? sibling.exchangeOrderId.slice(4)
+          : sibling.id
+        : null
+      const qty = canon(held.abs())
+      const added = write({
+        type: 'order.add',
+        account: accountId,
+        orders: [
+          {
+            instrument,
+            side,
+            type: leg.type,
+            tif: 'GTC',
+            qty,
+            price: leg.type === 'limit' ? price : null,
+            stopPrice: leg.type === 'stop' ? price : null,
+            state: 'working',
+            createdAt: now,
+            comment: legComment(PROTECTION_TAG, leg.key),
+          },
+        ],
+      })
+      if (!added.ok || !added.ids) return reject('ledger', added.ok ? '台账没有返回委托号' : added.message)
+      const id = added.ids[0]
+      if (root) write({ type: 'order.update', updates: [{ id, patch: { exchangeOrderId: `oco:${root}` } }] })
+      const sent = target.submit(
+        {
+          id,
+          accountId,
+          instrument,
+          side,
+          type: leg.type,
+          qty,
+          price: leg.type === 'limit' ? price : null,
+          stopPrice: leg.type === 'stop' ? price : null,
+          parentId: root,
+          link: root ? 'oco' : null,
+        },
+        account,
+      )
+      if (!sent.ok) {
+        write({
+          type: 'order.update',
+          updates: [{ id, patch: { state: 'rejected', endedAt: now, comment: `场所拒绝：${sent.message}` } }],
+        })
+        return reject(sent.code, sent.message)
+      }
+    }
+    bump()
+    return { ok: true }
+  }
+
+  // ---- 回放账户 ----
+
+  /** 现在这一段回放对应的回放账户（没结束的）；没有是 undefined。 */
+  function replayAccount(): Account | undefined {
+    const ref = venue.bindRef()
+    if (ref === null) return undefined
+    return (ledger.queryAll({ kind: 'accounts' }) as Account[]).find(
+      (account) =>
+        account.source === 'replay' &&
+        account.archivedAt === null &&
+        account.external?.provider === 'replay' &&
+        account.external.ref === ref &&
+        account.replay?.endedAt === null,
+    )
+  }
+
+  /** 暂停着的回放交易：没结束，也没绑在现在这一段回放上（退出了回放、刷新了页面）。 */
+  function pausedReplayAccounts(): Account[] {
+    const ref = venue.bindRef()
+    return (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter(
+      (account) =>
+        account.source === 'replay' &&
+        account.archivedAt === null &&
+        account.replay?.endedAt === null &&
+        account.external?.ref !== ref,
+    )
+  }
+
+  const tradeCount = (accountId: string): number =>
+    (ledger.queryAll({ kind: 'trades', account: accountId }) as unknown[]).length
+
+  function openReplayAccount(input: ReplayAccountInput): GatewayResult {
+    const ref = venue.bindRef()
+    if (ref === null) return reject('ended', '没有在回放：先开始回放，再开回放账户')
+    if (replayAccount()) return reject('invalid', '这一段回放已经有回放账户了')
+    const slippageTicks = input.slippageTicks ?? DEFAULT_VENUE_CONFIG.slippageTicks
+    if (!Number.isInteger(slippageTicks) || slippageTicks < 0 || slippageTicks > 100)
+      return reject('invalid', 'slippageTicks 是 0 到 100 的整数')
+    const rate = normalize(input.commissionRate ?? '0')
+    const perUnit = normalize(input.commissionPerUnit ?? '0')
+    if (rate === null || perUnit === null || parseDec(rate)!.lt(0) || parseDec(perUnit)!.lt(0))
+      return reject('invalid', '佣金要是不小于 0 的十进制字符串')
+    const cash = input.initialCash === undefined ? null : normalize(input.initialCash)
+    if (input.initialCash !== undefined && (cash === null || !parseDec(cash)!.gt(0)))
+      return reject('invalid', '起始资金要是大于 0 的十进制字符串')
+    const spec = ensureSpec(input.instrument)
+    if (!spec) return reject('unknown', `不认得品种 ${input.instrument}`)
+    // 盈亏落在品种的计价币上，没有汇率换算：账户币种只能是计价币（TradingView 可选基础币种并换算：待核对）。
+    if (input.currency !== spec.quote)
+      return reject('invalid', `币种要和品种的计价币一致（${spec.quote}）：回放交易没有汇率换算`)
+    const start = deps.replay.current()?.time ?? Date.now()
+    const limitTouchFills = input.limitTouchFills ?? DEFAULT_VENUE_CONFIG.limitTouchFills
+    const created = write({
+      type: 'account.create',
+      name: input.name,
+      currency: input.currency,
+      source: 'replay',
+      positionMode: 'netting',
+      external: { provider: 'replay', ref },
+      replay: {
+        instrument: input.instrument,
+        start,
+        cash,
+        commissionRate: rate,
+        commissionPerUnit: perUnit,
+        slippageTicks,
+        limitTouchFills,
+        lastTime: start,
+        endedAt: null,
+      },
+    })
+    if (!created.ok || !created.id) return reject('ledger', created.ok ? '台账没有返回账户号' : created.message)
+    venue.configure(created.id, { slippageTicks, limitTouchFills })
+    commissions.set(created.id, { rate: dec(rate), perUnit: dec(perUnit) })
+    // 没下单也要有最新价（买卖按钮、面板头上显示）：开账户就开始收这个品种的逐笔。
+    const fresh = accountOf(created.id)
+    if (fresh) venue.watch(fresh, input.instrument)
+    if (cash !== null) {
+      const deposited = write({
+        type: 'cashflow.add',
+        account: created.id,
+        cashflows: [{ time: start, kind: 'deposit', currency: input.currency, amount: cash, note: '回放初始资金' }],
+      })
+      if (!deposited.ok) log.warn('execution', `起始资金没能记进台账：${deposited.message}`)
+    }
+    bump()
+    log.info('execution', `开了回放账户「${input.name}」`)
+    return { ok: true, id: created.id }
+  }
+
+  /** 接着上次的回放交易继续：账户绑到现在这一段回放上，挂单接回场所（回放时刻不能比账户记到的最后一刻早）。 */
+  function resumeReplayAccount(accountId: string): GatewayResult {
+    const account = accountOf(accountId)
+    const meta = account?.replay
+    if (!account || account.source !== 'replay' || !meta) return reject('account', '这不是回放交易的账户')
+    if (meta.endedAt !== null) return reject('ended', '这次回放交易已经结束了')
+    const ref = venue.bindRef()
+    const current = deps.replay.current()
+    if (ref === null || !current) return reject('ended', '没有在回放：先开始回放')
+    const bound = replayAccount()
+    if (bound && bound.id !== account.id) return reject('invalid', '这一段回放已经有回放账户了')
+    if (current.time < meta.lastTime)
+      return reject('invalid', `回放时刻比这个账户记到的最后一刻早（${new Date(meta.lastTime).toISOString()}），接不上`)
+    if (!ensureSpec(meta.instrument)) return reject('unknown', `不认得品种 ${meta.instrument}`)
+    if (account.external?.ref !== ref) {
+      const rebound = write({
+        type: 'account.update',
+        account: account.id,
+        patch: { external: { provider: 'replay', ref } },
+      })
+      if (!rebound.ok) return reject('ledger', rebound.message)
+    }
+    venue.configure(account.id, { slippageTicks: meta.slippageTicks, limitTouchFills: meta.limitTouchFills })
+    commissions.set(account.id, { rate: dec(meta.commissionRate), perUnit: dec(meta.commissionPerUnit) })
+    const fresh = accountOf(account.id)!
+    venue.watch(fresh, meta.instrument)
+    const all = ordersOf(account.id)
+    const trades = ledger.queryAll({ kind: 'trades', account: account.id }) as { orderId: string | null }[]
+    const restoreOf = (order: Order): VenueRestoreIn => {
+      const link = order.exchangeOrderId?.startsWith('oco:')
+        ? 'oco'
+        : order.exchangeOrderId?.startsWith('bracket:')
+          ? 'bracket'
+          : null
+      return {
+        id: order.id,
+        accountId: order.accountId,
+        instrument: order.instrument,
+        side: order.side,
+        type: order.type,
+        qty: order.qty,
+        price: order.price,
+        stopPrice: order.stopPrice,
+        parentId:
+          link && order.exchangeOrderId ? order.exchangeOrderId.slice(order.exchangeOrderId.indexOf(':') + 1) : null,
+        link,
+        state: order.state,
+        filledQty: order.filledQty,
+        avgPrice: order.avgPrice,
+        fills: trades.filter((trade) => trade.orderId === order.id).length,
+      }
+    }
+    const live = all.filter(isLiveOrder)
+    const entries = new Map<string, VenueRestoreIn>()
+    for (const order of live) {
+      const entry = restoreOf(order)
+      // 括号单的入场单已经结束时也要交给场所：出场额度要看它成交了多少。
+      if (entry.link === 'bracket' && entry.parentId) {
+        const parent = all.find((item) => item.id === entry.parentId)
+        if (parent) entries.set(parent.id, restoreOf(parent))
+      }
+      entries.set(order.id, entry)
+    }
+    const restored = venue.restore([...entries.values()], fresh)
+    if (!restored.ok) return reject(restored.code, restored.message)
+    bump({ ended: store.state.ended?.accountId === account.id ? null : store.state.ended })
+    log.info('execution', `接着继续回放账户「${account.name}」，接回 ${live.length} 张挂单`)
+    return { ok: true, id: account.id }
+  }
+
+  /**
+   * 暂停一次回放交易（它绑的那一段回放结束了：退出、重选起点）：挂单留在台账里不动，记下最后一刻，有过交易就让界面弹出结果。
+   * 回放是 session 号标的，这个函数只在「上一段是哪一段」已知时调。
+   */
+  function pauseSession(session: number) {
+    const account = (ledger.queryAll({ kind: 'accounts' }) as Account[]).find(
+      (item) =>
+        item.source === 'replay' &&
+        item.replay?.endedAt === null &&
+        item.external?.provider === 'replay' &&
+        item.external.ref === `${token}:${session}`,
+    )
+    if (!account?.replay) return
+    const seen = venue.lastTime(account)
+    if (seen !== null && seen > account.replay.lastTime)
+      write({ type: 'account.update', account: account.id, patch: { replay: { lastTime: seen } } })
+    if (tradeCount(account.id) > 0 || ordersOf(account.id).length > 0)
+      bump({ ended: { accountId: account.id, resumable: true } })
+    else bump()
+  }
+  let seenSession: number | null = deps.replay.current()?.session ?? null
+  const stopWatchingReplay = deps.replay.subscribe(() => {
+    const now = deps.replay.current()?.session ?? null
+    const before = seenSession
+    seenSession = now
+    if (before !== null && before !== now) pauseSession(before)
+    else bump()
+  })
+
+  /**
+   * 结束一次回放交易（跳回实时、用户点「结束回放交易」）：挂单全撤（不看交易锁），记下结束的时刻，有过交易就让界面弹出结果。
+   * 结束了就不能再继续。
+   */
+  function finishReplayAccount(accountId: string): GatewayResult {
+    const account = accountOf(accountId)
+    const meta = account?.replay
+    if (!account || account.source !== 'replay' || !meta) return reject('account', '这不是回放交易的账户')
+    if (meta.endedAt !== null) return { ok: true, id: accountId }
+    for (const order of ordersOf(accountId).filter(isLiveOrder)) cancelOrder(order, '回放交易结束')
+    const time = Math.max(venue.now(account) ?? 0, venue.lastTime(account) ?? 0, meta.lastTime)
+    const ended = write({
+      type: 'account.update',
+      account: accountId,
+      patch: { replay: { lastTime: time, endedAt: time } },
+    })
+    if (!ended.ok) return reject('ledger', ended.message)
+    bump(tradeCount(accountId) > 0 ? { ended: { accountId, resumable: false } } : {})
+    log.info('execution', `回放交易「${account.name}」结束`)
+    return { ok: true, id: accountId }
+  }
+
+  /** 删掉一次回放交易的记录（账户连同成交、委托、资金流水）：只在界面上由人做。 */
+  function deleteReplayRecord(accountId: string): GatewayResult {
+    const account = accountOf(accountId)
+    if (!account || account.source !== 'replay') return reject('account', '这不是回放交易的账户')
+    for (const order of ordersOf(accountId).filter(isLiveOrder)) cancelOrder(order, '记录被删除')
+    const deleted = ledger.action({ type: 'account.delete', account: accountId, withRecords: true }, 'ui')
+    if (!deleted.ok) return reject('ledger', deleted.message)
+    bump({ ended: store.state.ended?.accountId === accountId ? null : store.state.ended })
+    return { ok: true }
+  }
+
+  // ---- 读 ----
+
+  function positions(accountId?: string): PositionView[] {
+    return ledger
+      .derive()
+      .positions(accountId)
+      .map((row) => {
+        const account = accountOf(row.accountId)
+        const target = account ? venueFor(account) : undefined
+        const last = account && target ? target.lastPrice(account, row.instrument) : null
+        return {
+          accountId: row.accountId,
+          instrument: row.instrument,
+          qty: row.qty,
+          avgPrice: row.avgPrice,
+          realizedPnl: row.realizedPnl,
+          fees: row.fees,
+          last,
+          unrealized: ledger.derive().unrealized(row.accountId, row.instrument, last),
+        }
+      })
+  }
+
+  return {
+    store,
+    /** 锁的状态：Agent 与界面都读这个。 */
+    isLocked,
+    /** 开 / 关全局交易锁（只给界面；Agent 没有这个入口）。 */
+    setLocked(locked: boolean) {
+      memoryLock = locked
+      try {
+        storage.setItem(TRADE_LOCK_KEY, locked ? '1' : '0')
+      } catch {
+        /* 存储不可用时只在本次会话里锁 */
+      }
+      bump({ locked: readLock() })
+      log.info('execution', locked ? '交易已锁定' : '交易已解锁')
+    },
+    /** 别的标签页改了锁（storage 事件）时让界面跟上。 */
+    refreshLock: () => void isLocked(),
+    place,
+    amend,
+    cancel,
+    cancelAll,
+    close: (accountId: string, instrument: string, by: By) => close(accountId, instrument, by),
+    reverse: (accountId: string, instrument: string, by: By) => close(accountId, instrument, by, true),
+    flatten,
+    submitPending,
+    acceptPending,
+    rejectPending,
+    openReplayAccount,
+    resumeReplayAccount,
+    finishReplayAccount,
+    deleteReplayRecord,
+    setProtection,
+    /** 现在这一段回放对应的回放账户（没结束的）。 */
+    replayAccount,
+    /** 暂停着、可以接着继续的回放交易。 */
+    pausedReplayAccounts,
+    /** 用户关掉结果弹窗。 */
+    dismissEnded: () => bump({ ended: null }),
+    positions,
+    /** 回放到的最新价（来自逐笔成交）；还没有逐笔是 null，不猜。界面的下单入口显示它。 */
+    quote: (accountId: string, instrument: string): string | null => {
+      const account = accountOf(accountId)
+      const target = account ? venueFor(account) : undefined
+      return account && target ? target.lastPrice(account, instrument) : null
+    },
+    /**
+     * 账户自己的行情，仓位簿、账户表这类按账户估值的地方用（#336）：回放账户只能用回放到的那一刻的价，
+     * 返回回放到的最新价（还没有逐笔、回放已结束是 null，不猜）；没有自己行情的账户（手工、导入）返回 undefined，调用方走实时行情。
+     */
+    ownQuote: (accountId: string, instrument: string): string | null | undefined => {
+      const account = accountOf(accountId)
+      if (!account || account.source !== 'replay') return undefined
+      const target = venueFor(account)
+      return target ? target.lastPrice(account, instrument) : null
+    },
+    /**
+     * 品种的计价币；认不得是 null。只读：台账里没有这个品种时直接问品种目录，不往台账里写
+     * （界面渲染时调它，渲染里不能改台账；品种在第一次下单或开回放账户时才写进台账）。
+     */
+    specOf: (instrument: string): { ref: string; quote: string } | null => {
+      const known =
+        specCache.get(instrument) ??
+        (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
+      if (known) return known
+      const input = deps.specFor(instrument)
+      return input ? { ref: input.ref, quote: input.quote } : null
+    },
+    /** 把请求校验一遍但不下单（界面做预检用）。 */
+    check: (request: OrderRequest): GatewayResult => {
+      const prepared = prepare(request)
+      if (!('account' in prepared)) return prepared
+      return riskBlock(prepared, request.side, prepared.qty, false) ?? { ok: true }
+    },
+    /** 风险限额（决策记录 0021）：读（面板）、改（只经这里，界面与 Agent 共用 controller.riskAction）、状态。 */
+    risk: {
+      view: (accountId: string, prices?: Prices): AccountRiskView | null => {
+        const account = accountOf(accountId)
+        return account ? guard.view(account, prices) : null
+      },
+      /** 如果设了这条限额，现在的使用度（确认对话框做「马上就会越限」的提醒用）。 */
+      probe: (accountId: string, limit: Limit, prices?: Prices): LimitStatus | null => {
+        const account = accountOf(accountId)
+        return account ? guard.probe(account, limit, prices) : null
+      },
+      action: guard.action,
+      data: guard.data,
+      status: guard.status,
+      reset: guard.reset,
+      /** 立刻评估一个账户（面板挂上时、测试用）。 */
+      sync: (accountId: string) => {
+        const account = accountOf(accountId)
+        if (account && venueFor(account)) guard.sync(account)
+      },
+    },
+    dispose() {
+      if (poll) clearInterval(poll)
+      stopWatchingReplay()
+      stopUpdates()
+      venue.dispose()
+    },
+  }
+}
+
+export type ExecutionGateway = ReturnType<typeof createGateway>
+export type { AccountRiskView }

@@ -1,0 +1,81 @@
+import { formatValue, plainText, type ValueFormat } from '../format'
+import type { TableRow } from '../table-rows'
+
+export type TableColumn = {
+  key: string
+  label: string
+  format?: ValueFormat | 'text'
+  digits?: number
+  signed?: boolean
+}
+
+/**
+ * 表格：一行一个对象，列按 columns 取、按格式写。给了 onRow 的行能点（也能用回车）：分析组件里用来联动品种。
+ * 表头与行的样子照自选面板（OpenMarket 的 Watchlist）。
+ */
+export function TableView({
+  columns,
+  rows,
+  onRow,
+  rowLabel,
+}: {
+  columns: readonly TableColumn[]
+  rows: readonly TableRow[]
+  onRow?: (row: TableRow) => void
+  rowLabel?: (row: TableRow) => string
+}) {
+  return (
+    <div className="kc-an-table-wrap">
+      <table className="kc-an-table">
+        <thead>
+          <tr>
+            {columns.map((column) => (
+              <th
+                key={column.key}
+                scope="col"
+                className={column.format && column.format !== 'text' ? 'is-num' : undefined}
+              >
+                {column.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 && (
+            <tr className="is-empty">
+              <td colSpan={columns.length}>—</td>
+            </tr>
+          )}
+          {rows.map((row, i) => (
+            <tr
+              key={i}
+              className={onRow ? 'is-link' : undefined}
+              tabIndex={onRow ? 0 : undefined}
+              aria-label={onRow && rowLabel ? rowLabel(row) : undefined}
+              onClick={onRow ? () => onRow(row) : undefined}
+              onKeyDown={
+                onRow
+                  ? (event) => {
+                      if (event.key === 'Enter') onRow(row)
+                    }
+                  : undefined
+              }
+            >
+              {columns.map((column) => {
+                const value = row[column.key]
+                if (!column.format || column.format === 'text')
+                  return <td key={column.key}>{value === undefined || value === null ? '—' : plainText(value)}</td>
+                const cell = formatValue(value, column.format, { digits: column.digits, signed: column.signed })
+                return (
+                  <td key={column.key} className={`is-num${cell.tone ? ` is-${cell.tone}` : ''}`}>
+                    {cell.text}
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}

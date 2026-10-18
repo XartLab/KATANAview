@@ -1,0 +1,850 @@
+import { createStore, useSelector } from '@tanstack/react-store'
+import type { ChartApi } from '@katanaview/chart'
+import { GpuStage } from '@katanaview/chart/gpu'
+import { useEffect, useState, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { installAgentBridge } from '../../src/agent/bridge'
+import { connectTestAgent } from '../../src/agent/test-agent'
+import { EMPTY_PERMISSIONS } from '../../src/connections/agent-permissions'
+import { createGateway, appReplayPort, appSpecFor, type ExecutionGateway } from '../../src/execution'
+import { createSimFeed } from '@katanaview/market/sim'
+import { createConsoleController } from '../../src/workspace/store'
+import {
+  currentReplay,
+  nextSession,
+  setReplay,
+  startReplay,
+  type Replay,
+  type ReplaySave,
+} from '../../src/connections/replay'
+import { sourceById } from '../../src/connections/sources'
+import {
+  createLocalServiceMonitor,
+  type LocalServiceMonitor,
+  type ServiceEndpoint,
+} from '../../src/connections/local-service'
+import { startServiceFeeds } from '../../src/connections/service-feeds'
+import { serviceLink, serviceSources } from '../../src/connections/service-sources'
+import { decodeAgentPref } from '../../src/connections/agents'
+import type { LedgerAction, LedgerResult } from '../../src/ledger/actions'
+import { createLedger, type Ledger, type LedgerQuery } from '../../src/ledger/ledger-store'
+import { createMemoryPort } from '../../src/ledger/port'
+import type { PanelKind } from '../../src/panels/catalog'
+import { addLayer, moveLayer, resetTab, resolveSettings, updateLayer } from '../../src/panels/kit/config'
+import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
+import { ReplayResultDialog } from '../../src/panels/replay-trading/ReplayResultDialog'
+import { replayZoneOf } from '../../src/panels/replay-trading/replay-zone'
+import { PanelToolbar } from '../../src/panels/kit/PanelToolbar'
+import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/flow-client'
+import { createLinkBus } from '../../src/panels/kit/link-bus'
+import { createFlowHost } from '../../src/panels/kit/flow-host'
+import type { FromFlow } from '../../src/panels/kit/flow-protocol'
+import { createPaintClient, PaintContext, type PaintPort } from '../../src/panels/kit/paint-client'
+import { createPaintHost } from '../../src/panels/kit/paint-host'
+import type { FromPaint } from '../../src/panels/kit/paint-protocol'
+import { PaintScheduler } from '../../src/panels/kit/paint-scheduler'
+import type {
+  ActionResult,
+  ColumnState,
+  Layer,
+  PanelAction,
+  PanelContext,
+  PanelInstance,
+  Settings,
+  ShellDialog,
+  SyncFlag,
+} from '../../src/panels/kit/types'
+import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
+import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '../../src/panels/kit/alerts'
+import { applyTargetAction, type TargetAction, type TargetPortfolio } from '../../src/panels/kit/targets'
+import type { Account } from '../../src/ledger/types'
+import { liveCharts } from '../../src/panels/chart/live-charts'
+import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites'
+import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
+import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
+import { SymbolSearch } from '../../src/shell/SymbolSearch'
+import { SettingsDialog } from '../../src/panels/kit/SettingsDialog'
+import type { LinkGroup } from '../../src/ui/Led'
+import { specFor } from '../../src/panels/registry'
+import { log, type LogStore } from '../../src/logging/log'
+import { PAINTERS } from '../../src/painters'
+import { PanelBoundary } from '../../src/workspace/PanelBoundary'
+import '@fontsource-variable/inter'
+import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/jetbrains-mono/500.css'
+import '../../src/styles/tokens.css'
+import '../../src/styles/base.css'
+import '../../src/ui/ui.css'
+import '../../src/styles/shell.css'
+import '../../src/styles/panel.css'
+import '../../src/styles/symbol.css'
+import '../../src/styles/chat.css'
+
+// 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
+// 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
+// 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；columns 列状态、layers 图层（JSON，不给用默认）；
+// 行情默认经本机服务（#324，真的服务进程、真的 WebSocket、测试车道的手动时钟）：连接是 service:sim，服务的地址与 token 由测试经
+// window.katanaDiscover 交出（openPanel 建车道、放进页面，时间由测试用 setTime 拨）；connect=off 不接行情（看空态）；
+// paint=worker 画家跑在真的画图 Worker 里（它自己连服务，
+// 用 page.clock 管不到它的时间，所以经服务的用例不用假时钟）；width、height 面板大小；group 联动组；toolbar=on 在主体上面画面板的工具条（默认没有，
+// 截图都不带；测工具条上的收藏按钮这类要点工具条的才开）。
+// 行情回放跟应用一样是这个线程里的模块状态（connections/replay.ts）；画家也跑在页面里，不用另外发给 Worker。
+// 自选列表、价格告警从 window.harnessWatchlists、window.harnessAlerts 读（openPanel 在页面加载前放上去），不给用默认的；
+// 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）从 window.harnessWorkspaces 读，不给就是空的。
+// search=on：面板请求打开品种搜索（ctx.openDialog）时真的挂出品种搜索对话框（收藏跟应用一样走 applySymbolFavoriteAction，只在页面里，不存），
+// 选品种照应用一样换面板的品种；不开时只把请求记下来。
+// settingsDialog=on：面板请求打开设置（ctx.openSettings）时真的挂出设置对话框（跟应用里同一个组件），不开时什么也不做。
+// 主体照应用一样包在错误边界里；window.harnessCrash 为真时主体渲染时抛错（测错误边界）。
+// 联动组内同步（十字线、时间）要两张图：peer 是第二个面板的覆盖项（JSON：symbol、settings、group），面板 id 是 harness2，
+// 画在 #pane2；sync 是同步开关的初始值（JSON，例：{"crosshair":true}），运行中用 panelHarness.setSync 改。
+// 两个面板之间走宿主的 link 通道（跟应用同一份 createLinkBus），谁跟谁一组、开关开没开在这里定。
+
+const params = new URLSearchParams(location.search)
+const kind = (params.get('kind') ?? 'smartTape') as PanelKind
+const symbol = params.get('symbol')
+// 图上的按钮跟着指针出没，截图会随指针在不在图上变：图表面板默认不挂，测按钮的用例自己在 settings 里打开（navButtons、paneButtons）。
+const settings = {
+  ...(kind === 'chart' ? { navButtons: 'hidden', paneButtons: 'hidden' } : {}),
+  ...(JSON.parse(params.get('settings') ?? '{}') as Settings),
+}
+const columns = JSON.parse(params.get('columns') ?? '[]') as ColumnState[]
+const layers = JSON.parse(params.get('layers') ?? '[]') as Layer[]
+const connected = params.get('connect') !== 'off'
+const connections = connected ? ['service:sim'] : []
+const group = (params.get('group') ?? null) as LinkGroup | null
+const showToolbar = params.get('toolbar') === 'on'
+const showSearch = params.get('search') === 'on'
+const showSettings = params.get('settingsDialog') === 'on'
+const width = Number(params.get('width') ?? 480)
+const height = Number(params.get('height') ?? 320)
+type PanelInit = {
+  id: string
+  /** 这张台上的面板种类；第二个面板可以是别的种类（peer.kind，例：回放交易旁边放下单面板）。 */
+  kind: PanelKind
+  symbol: string | null
+  settings: Settings
+  layers: Layer[]
+  group: LinkGroup | null
+  width: number
+  height: number
+}
+const peer = JSON.parse(params.get('peer') ?? 'null') as {
+  kind?: PanelKind
+  symbol?: string | null
+  settings?: Settings
+  group?: LinkGroup | null
+} | null
+const panels: PanelInit[] = [
+  { id: 'harness', kind, symbol, settings, layers, group, width, height },
+  ...(peer
+    ? [
+        {
+          id: 'harness2',
+          kind: peer.kind ?? kind,
+          symbol: peer.symbol === undefined ? symbol : peer.symbol,
+          settings: peer.kind && peer.kind !== kind ? (peer.settings ?? {}) : { ...settings, ...peer.settings },
+          layers: [],
+          group: peer.group === undefined ? group : peer.group,
+          width,
+          height,
+        },
+      ]
+    : []),
+]
+const SYNC_OFF: Record<SyncFlag, boolean> = { interval: false, crosshair: false, time: false, drawings: false }
+const syncStore = createStore<Record<SyncFlag, boolean>>({
+  ...SYNC_OFF,
+  ...(JSON.parse(params.get('sync') ?? '{}') as Partial<Record<SyncFlag, boolean>>),
+})
+const link = createLinkBus((from, flag) => {
+  const mine = panels.find((item) => item.id === from)
+  if (!mine || mine.group === null || (flag !== null && !syncStore.state[flag])) return []
+  return panels.filter((item) => item.id !== from && item.group === mine.group).map((item) => item.id)
+})
+
+type DiscoverWindow = Window & { katanaDiscover?: () => Promise<ServiceEndpoint | null> }
+
+// 经本机服务：主线程的链路与 Worker 的链路各连各的（跟应用一样）。服务的地址不走开发服务器的交接文件（那个文件本机服务的
+// 另一组用例在用），由测试经 window.katanaDiscover 交出（真服务进程的地址，测试拨的车道的 token），其余——健康检查、
+// 换票据、WebSocket、断线重连——都是真的。
+const serviceMonitor = connected
+  ? createLocalServiceMonitor({
+      intervalMs: 300,
+      timeoutMs: 1000,
+      available: () => true,
+      discover: async () => (await (window as DiscoverWindow).katanaDiscover?.()) ?? null,
+    })
+  : null
+const serviceFeeds = serviceMonitor && startServiceFeeds(serviceMonitor)
+// 应用里品种目录由开着的面板拉（useDirectory），回放账户的合约规格就读它；测试台不一定挂着带品种的面板（例：只有一张交易表），
+// 所以服务的数据源清单一到就把目录拉好。
+if (connected)
+  serviceSources.subscribe(() => {
+    if (serviceSources.list().length > 0) loadDirectory(connections)
+  })
+const paintWorker =
+  params.get('paint') === 'worker'
+    ? new Worker(new URL('../../src/paint-worker.ts', import.meta.url), { type: 'module' })
+    : null
+/** 画图 Worker 里没接住的错（经服务收行情断线重连时不该有）。 */
+const workerErrors: string[] = []
+if (paintWorker) {
+  paintWorker.addEventListener('error', (event) => workerErrors.push(event.message))
+  paintWorker.addEventListener('messageerror', () => workerErrors.push('messageerror'))
+  serviceFeeds?.attach(paintWorker)
+}
+
+const listeners: ((event: MessageEvent<FromPaint>) => void)[] = []
+const scheduler = new PaintScheduler(
+  (callback) => {
+    requestAnimationFrame(() => callback())
+  },
+  () => performance.now(),
+)
+const paintHost = createPaintHost({
+  painters: PAINTERS,
+  source: (id) => {
+    const source = sourceById(id)
+    return source && { feed: source.feed(), now: source.now }
+  },
+  scheduler,
+  // Worker 的回报是异步到的，这里也排到下一个微任务，免得画家在挂上的那一刻就回调到 React 的渲染里。
+  post: (message) =>
+    queueMicrotask(() => {
+      for (const listener of listeners) listener({ data: message } as MessageEvent<FromPaint>)
+    }),
+  stage: (onReady, onError) => new GpuStage(onReady, onError),
+  now: () => performance.now(),
+})
+const port: PaintPort = paintWorker ?? {
+  postMessage: (message) => paintHost.handle(message),
+  addEventListener: (_type, listener) => {
+    listeners.push(listener)
+  },
+}
+// 订单流 Worker 的宿主也跑在页面里（时间同样由 page.clock 管）；回报照样排到微任务。
+// 跟应用一样：开发里 window.katanaPaint 读画图 Worker 里量的「标脏到画完」（docs/contributing/testing.md）。
+const paintClient = createPaintClient(port)
+Object.assign(window, { katanaPaint: paintClient })
+const flowListeners: ((event: MessageEvent<FromFlow>) => void)[] = []
+const flowHost = createFlowHost({
+  source: (id) => {
+    const source = sourceById(id)
+    return source && { feed: source.feed(), now: source.now }
+  },
+  post: (message) =>
+    queueMicrotask(() => {
+      for (const listener of flowListeners) listener({ data: message } as MessageEvent<FromFlow>)
+    }),
+  env: { clock: () => performance.now(), pause: () => new Promise((resolve) => setTimeout(resolve, 0)) },
+})
+const flowPort: FlowPort = {
+  postMessage: (message) => flowHost.handle(message),
+  addEventListener: (_type, listener) => {
+    flowListeners.push(listener)
+  },
+}
+
+type HarnessWorkspace = { id: string; name: string; widgets: PanelInstance[] }
+// 测试台自己的工作区（id harness）：放着台上的面板（全部图表的回放要看同一个工作区里的图）和存着的回放会话。
+const ownWorkspace: {
+  id: string
+  name: string
+  layout: { panes: { widgets: PanelInstance[] }[] }
+  replay: ReplaySave | null
+} = {
+  id: 'harness',
+  name: '测试台',
+  layout: {
+    panes: [
+      {
+        widgets: panels.map((init) => ({
+          id: init.id,
+          kind: init.kind,
+          symbol: init.symbol,
+          group: init.group,
+          config: {
+            settings: init.settings,
+            columns,
+            toolbar: { hidden: [], order: [] },
+            layers: init.layers,
+            template: null,
+          },
+        })),
+      },
+    ],
+  },
+  replay: null,
+}
+const workspaces = [
+  ...((window as { harnessWorkspaces?: HarnessWorkspace[] }).harnessWorkspaces ?? []).map(({ id, name, widgets }) => ({
+    id,
+    name,
+    layout: { panes: [{ widgets }] },
+    replay: null as ReplaySave | null,
+  })),
+  ownWorkspace,
+]
+// 自选列表、告警、别的面板的图层照应用一样走同一个纯函数，改了就更新这份（不存）。
+const store = createStore({
+  prefs: {
+    indicatorFavorites: [] as string[],
+    symbolFavorites: [] as string[],
+    indicatorRecents: [] as string[],
+    timeframeFolds: [] as string[],
+    customIntervals: [] as string[],
+    connections,
+    agent: decodeAgentPref((window as { harnessAgent?: unknown }).harnessAgent),
+    agentPermissions: EMPTY_PERMISSIONS,
+    watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists),
+    alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts),
+    targets: [] as TargetPortfolio[],
+    sound: DEFAULT_SOUND,
+    oneTap: false,
+  },
+  workspace: { workspaces },
+})
+const setPrefs = (patch: Partial<(typeof store.state)['prefs']>) =>
+  store.setState((state) => ({ ...state, prefs: { ...state.prefs, ...patch } }))
+// 台账在测试台里只放内存（不存），动作照应用一样走同一个入口。
+const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
+// 交易（Execution Gateway）：用真的回放来源（模拟市场按回放时刻放逐笔），锁存在内存里。window.katana 是 Agent 的接口，
+// harness.execution 扮演「人」（开回放账户、接受待确认订单、开关交易锁）。
+const memoryStorage = new Map<string, string>()
+const storagePort = {
+  getItem: (key: string) => memoryStorage.get(key) ?? null,
+  setItem: (key: string, value: string) => void memoryStorage.set(key, value),
+}
+const execution = createGateway({ ledger, storage: storagePort, replay: appReplayPort(), specFor: appSpecFor })
+const agentController = createConsoleController(storagePort, ledger, execution)
+installAgentBridge(agentController)
+// 测试里扮演 Agent 的句柄：每项资源开到最宽（订单、台账补录最高先问）。权限本身的用例在 agent-permissions.spec.ts。
+Object.assign(window, { agent: connectTestAgent(agentController, { name: 'e2e' }) })
+// 连 Agent 时控制器写了「新的 Agent 连上来」等日志；日志面板的测试要从空日志起步。
+log.clear()
+const openedJournal: string[] = []
+const shownPanels: string[] = []
+const host: PanelHost = {
+  store,
+  ledger,
+  execution,
+  ledgerAction: (action, origin = 'ui') => ledger.action(action, origin),
+  riskAction: (action) => execution.risk.action(action),
+  showPanel: (kind) => {
+    shownPanels.push(kind)
+    return { ok: true }
+  },
+  toggleIndicatorFavorite: () => {},
+  setOneTap: (on) => setPrefs({ oneTap: on }),
+  // 周期面板的偏好照应用一样改（折叠的节、自定义的周期），只在页面里，不存。
+  toggleTimeframeFold: (section) => {
+    const { timeframeFolds } = store.state.prefs
+    setPrefs({
+      timeframeFolds: timeframeFolds.includes(section)
+        ? timeframeFolds.filter((item) => item !== section)
+        : [...timeframeFolds, section],
+    })
+  },
+  addCustomInterval: (key) => {
+    const { customIntervals } = store.state.prefs
+    if (!customIntervals.includes(key) && customIntervals.length < MAX_CUSTOM_INTERVALS)
+      setPrefs({ customIntervals: [...customIntervals, key] })
+  },
+  removeCustomInterval: (key) =>
+    setPrefs({ customIntervals: store.state.prefs.customIntervals.filter((item) => item !== key) }),
+  watchlistAction: (action) => {
+    const { lists, result } = applyWatchlistAction(
+      store.state.prefs.watchlists,
+      action,
+      () => `w-${Math.random().toString(36).slice(2, 10)}`,
+    )
+    store.setState((state) => ({ ...state, prefs: { ...state.prefs, watchlists: lists } }))
+    return result
+  },
+  targetAction: (action) => {
+    const accounts = ledger.queryAll({ kind: 'accounts' }) as Account[]
+    const { targets, result } = applyTargetAction(store.state.prefs.targets, action, {
+      facts: (id) => {
+        const account = accounts.find((entry) => entry.id === id)
+        return account ? { currency: account.currency, source: account.source } : undefined
+      },
+      newId: () => `t-${Math.random().toString(36).slice(2, 10)}`,
+      now: () => Date.now(),
+    })
+    store.setState((state) => ({ ...state, prefs: { ...state.prefs, targets: [...targets] } }))
+    return result
+  },
+  alertAction: (action) => {
+    const { book, result } = applyAlertAction(
+      store.state.prefs.alerts,
+      action,
+      Date.now(),
+      () => `a-${Math.random().toString(36).slice(2, 10)}`,
+    )
+    store.setState((state) => ({ ...state, prefs: { ...state.prefs, alerts: book } }))
+    return result
+  },
+  // 测试台只认图层的开关与删除（告警面板只发这个）。
+  panelAction: (widgetId, action) => {
+    if (action.type === 'replaySession') {
+      store.setState((state) => ({
+        ...state,
+        workspace: {
+          workspaces: state.workspace.workspaces.map((item) =>
+            item.layout.panes.some((pane) => pane.widgets.some((widget) => widget.id === widgetId))
+              ? { ...item, replay: action.session }
+              : item,
+          ),
+        },
+      }))
+      return { ok: true }
+    }
+    if (action.type === 'symbol' || action.type === 'set') {
+      // 全部图表的「继续」把别的图的品种与周期换回去：改台上那张图自己的状态，也改工作区里存着的那份（算回放周期要读它）。
+      const apply = appliers.get(widgetId)
+      if (!apply) return { ok: false, message: '面板不存在' }
+      apply(action)
+      store.setState((state) => ({
+        ...state,
+        workspace: {
+          workspaces: state.workspace.workspaces.map((item) => ({
+            ...item,
+            layout: {
+              panes: item.layout.panes.map((pane) => ({
+                widgets: pane.widgets.map((entry) =>
+                  entry.id !== widgetId
+                    ? entry
+                    : action.type === 'symbol'
+                      ? { ...entry, symbol: action.symbol }
+                      : {
+                          ...entry,
+                          config: {
+                            ...entry.config,
+                            settings: { ...entry.config.settings, [action.key]: action.value },
+                          },
+                        },
+                ),
+              })),
+            },
+          })),
+        },
+      }))
+      return { ok: true }
+    }
+    if (action.type !== 'layer') return { ok: false, message: '测试台只认图层、回放会话、品种与设置' }
+    const widget = store.state.workspace.workspaces
+      .flatMap((item) => item.layout.panes[0].widgets)
+      .find((item) => item.id === widgetId)
+    if (!widget) return { ok: false, message: '面板不存在' }
+    const config = updateLayer(widget.config, action.id, action)
+    if (typeof config === 'string') return { ok: false, message: config }
+    store.setState((state) => ({
+      ...state,
+      workspace: {
+        workspaces: state.workspace.workspaces.map((item) => ({
+          ...item,
+          layout: {
+            panes: item.layout.panes.map((pane) => ({
+              widgets: pane.widgets.map((entry) => (entry.id === widgetId ? { ...entry, config } : entry)),
+            })),
+          },
+        })),
+      },
+    }))
+    return { ok: true }
+  },
+  link,
+}
+/** 面板发出的修改与对话框请求，按顺序记下来给测试读；换品种、改设置、改图层照应用一样生效。 */
+const actions: PanelAction[] = []
+const dialogs: ShellDialog[] = []
+/** 面板请求克隆自己（ctx.clone）时记下的那一份：测试台没有真的格子，真的克隆（新格子、同品种同设置）在 workspace 的单测里。 */
+const clones: { kind: PanelKind; symbol: string | null; settings: Settings; layers: Layer[] }[] = []
+/** 运行中加的图层的编号（图层 id 要唯一）。 */
+let addedLayers = 0
+/** 每张台上面板自己改品种与设置的入口，按面板 id。 */
+const appliers = new Map<string, (action: PanelAction) => void>()
+
+/** 测试里改设置的入口（Harness 挂上后才有）。 */
+let patchSettings: ((patch: Settings) => void) | null = null
+
+function Harness({ init }: { init: PanelInit }) {
+  const [state, setState] = useState({ symbol: init.symbol, settings: init.settings, layers: init.layers })
+  const [dialog, setDialog] = useState<{ name: string; params: unknown } | null>(null)
+  const [search, setSearch] = useState<Extract<ShellDialog, { type: 'instruments' }> | null>(null)
+  /** 设置对话框要看哪一页（null 是关着）；跟应用里 WorkspaceCanvas 的 settingsTarget 一样。 */
+  const [settingsTarget, setSettingsTarget] = useState<string | null>(null)
+  const sync = useSelector(syncStore)
+  const applyOwn = (action: PanelAction) => {
+    if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
+    if (action.type === 'set')
+      setState((current) => ({ ...current, settings: { ...current.settings, [action.key]: action.value } }))
+  }
+  useEffect(() => {
+    appliers.set(init.id, applyOwn)
+    return () => {
+      appliers.delete(init.id)
+    }
+  })
+  // 改设置的入口只给第一个面板（并排两张图时，第二张不覆盖它）。
+  useEffect(() => {
+    if (init.id !== 'harness') return
+    patchSettings = (patch) => setState((current) => ({ ...current, settings: { ...current.settings, ...patch } }))
+    return () => {
+      patchSettings = null
+    }
+  }, [init.id])
+  const spec = specFor(init.kind)
+  const instance: PanelInstance = {
+    id: init.id,
+    kind: init.kind,
+    symbol: state.symbol,
+    group: init.group,
+    config: {
+      settings: state.settings,
+      columns,
+      toolbar: { hidden: [], order: [] },
+      layers: state.layers,
+      template: null,
+    },
+  }
+  const ctx: PanelContext = {
+    instance,
+    workspaceId: 'harness',
+    spec,
+    settings: resolveSettings(spec, state.settings),
+    market: 'all',
+    sync,
+    dispatch: (action) => {
+      actions.push(action)
+      if (action.type === 'replaySession') host.panelAction(init.id, action)
+      if (action.type === 'sync') syncStore.setState((current) => ({ ...current, [action.flag]: action.value }))
+      applyOwn(action)
+      // 清除筛选这类「这一页恢复默认」：跟应用的控制器一样走 kit 的 resetTab。
+      if (action.type === 'resetTab')
+        setState((current) => {
+          const config = resetTab(spec, { ...instance.config, settings: current.settings }, action.tab)
+          return typeof config === 'string' ? current : { ...current, settings: config.settings }
+        })
+      if (action.type === 'layer')
+        setState((current) => {
+          const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
+          return typeof config === 'string' ? current : { ...current, layers: config.layers }
+        })
+      // 指标库对话框点「添加」发的就是它；跟应用的控制器一样走 kit 的 addLayer。
+      if (action.type === 'addLayer')
+        setState((current) => {
+          const config = addLayer(
+            { ...instance.config, layers: current.layers },
+            action.ref,
+            `added-${++addedLayers}`,
+            action.params,
+          )
+          return typeof config === 'string' ? current : { ...current, layers: config.layers }
+        })
+      if (action.type === 'moveLayer')
+        setState((current) => {
+          const config = moveLayer({ ...instance.config, layers: current.layers }, action.id, action.to)
+          return typeof config === 'string' ? current : { ...current, layers: config.layers }
+        })
+      return { ok: true }
+    },
+    openSettings: (target) => {
+      if (showSettings && init.id === 'harness') setSettingsTarget(target ?? '')
+    },
+    templates: { items: {}, defaultName: null },
+    openTemplates: () => {},
+    openDialog: (next) => {
+      dialogs.push(next)
+      if (showSearch && next.type === 'instruments') setSearch(next)
+    },
+    openPanelDialog: (name, params) => setDialog({ name, params }),
+    clone: () => {
+      clones.push({
+        kind: init.kind,
+        symbol: state.symbol,
+        settings: structuredClone(state.settings),
+        layers: structuredClone(state.layers),
+      })
+    },
+  }
+  const Body = spec.Body
+  const Dialog = dialog ? spec.dialogs?.[dialog.name] : undefined
+  return (
+    <>
+      {showToolbar && (
+        <header className="kc-panel-header has-toolbar">
+          <PanelToolbar ctx={ctx} />
+        </header>
+      )}
+      <PanelBoundary resetKey={state}>
+        <Crash>
+          <Body ctx={ctx} />
+        </Crash>
+      </PanelBoundary>
+      {Dialog && <Dialog ctx={ctx} open params={dialog?.params} onClose={() => setDialog(null)} />}
+      {showSettings && init.id === 'harness' && (
+        <SettingsDialog
+          ctx={ctx}
+          title={spec.settingsTitle ?? spec.kind}
+          open={settingsTarget !== null}
+          target={settingsTarget ?? ''}
+          onTarget={setSettingsTarget}
+          onOpenChange={(open) => {
+            if (!open) setSettingsTarget(null)
+          }}
+        />
+      )}
+      {showSearch && init.id === 'harness' && (
+        <Search
+          dialog={search}
+          onClose={() => setSearch(null)}
+          onPick={(ref) => {
+            ctx.dispatch({ type: 'symbol', symbol: ref })
+            setSearch(null)
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+/** 品种搜索对话框：目录来自模拟行情，收藏走跟应用同一个纯函数。 */
+function Search({
+  dialog,
+  onClose,
+  onPick,
+}: {
+  dialog: Extract<ShellDialog, { type: 'instruments' }> | null
+  onClose: () => void
+  onPick: (ref: string) => void
+}) {
+  const favorites = useSelector(store, (state) => state.prefs.symbolFavorites)
+  const directory = useDirectory(dialog ? connections : [])
+  return (
+    <SymbolSearch
+      dialog={dialog}
+      directory={directory}
+      favorites={favorites}
+      canCompare={false}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      onConnect={() => {}}
+      onFormula={() => {}}
+      onRetry={() => loadDirectory(connections, true)}
+      onFavorite={(base) => {
+        const next = applySymbolFavoriteAction(store.state.prefs.symbolFavorites, { type: 'toggle', base })
+        setPrefs({ symbolFavorites: [...next.favorites] })
+      }}
+      onPick={onPick}
+    />
+  )
+}
+
+/** 测面板出错用：window.harnessCrash 为真时，面板主体渲染时抛错（错误边界接住，只这个面板显示错误）。 */
+function Crash({ children }: { children: ReactNode }) {
+  if ((window as { harnessCrash?: boolean }).harnessCrash) throw new Error('测试台让面板抛的错')
+  return children
+}
+
+createRoot(document.getElementById('root')!).render(
+  <PaintContext value={paintClient}>
+    <FlowContext value={createFlowClient(() => flowPort)}>
+      <PanelHostContext value={host}>
+        <ReplayResultDialog
+          execution={execution}
+          ledger={ledger}
+          onOpenJournal={(accountId) => openedJournal.push(accountId)}
+          zoneFor={(instrument) =>
+            replayZoneOf(store.state.workspace.workspaces, currentReplay()?.owner ?? null, instrument)
+          }
+        />
+        {/* 应用的字体与行高设在 .kc-app 上（base.css），面板里没自己设字体的文字跟着它；测试台也套一层，跟应用里看到的一样。 */}
+        <div className="kc-app">
+          <div style={{ display: 'flex', flex: 'none', gap: 8 }}>
+            {panels.map((init, index) => (
+              <div
+                key={init.id}
+                id={index === 0 ? 'pane' : `pane${index + 1}`}
+                className="kc-pane-content"
+                style={{ flex: 'none', width: init.width, height: init.height }}
+              >
+                <Harness init={init} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </PanelHostContext>
+    </FlowContext>
+  </PaintContext>,
+)
+
+const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+
+/** settle 最多再等多少帧让图表画出来（约 3 秒）；没有数据的图表不等。 */
+const SETTLE_DRAW_FRAMES = 200
+
+const drawn = () =>
+  [...liveCharts.values()].every(
+    (chart) => chart.mainSeries().bars().length === 0 || chart.visiblePriceRange() !== null,
+  )
+
+export type PanelHarness = {
+  /**
+   * 字体到齐后全部重画一遍，再等两帧：截图前调，画布上的字才是 Inter 而不是后备字体。
+   * 有数据的图表还要等到第一次贴合价格轴（真画出来）才返回：页面的帧由测试的假时钟驱动，起步时图表的帧可能排在这两帧后面，
+   * 这时读坐标得到的是没贴合的垃圾值（价格轴 0 到 1，纵坐标上千万）。
+   */
+  settle(): Promise<void>
+  /** 面板发出的修改（ctx.dispatch）。 */
+  actions: PanelAction[]
+  /** 面板请求外壳打开的对话框（ctx.openDialog）。 */
+  dialogs: ShellDialog[]
+  /** 面板请求克隆自己（ctx.clone）时的品种、设置与图层。 */
+  clones: { kind: PanelKind; symbol: string | null; settings: Settings; layers: Layer[] }[]
+  /** 图表面板的引擎（坐标换算用）；不是图表面板是 undefined。id 不给是第一个面板，第二个是 harness2。 */
+  chart(id?: string): ChartApi | undefined
+  /** 改联动组内的同步开关（跟联动组菜单的「组内同步」一样是整个工作区的开关）。 */
+  setSync(patch: Partial<Record<SyncFlag, boolean>>): void
+  /** 现在收藏的资产（品种搜索里点过星的）。 */
+  symbolFavorites(): string[]
+  /** 现在的价格告警（面板改过的也在里面）。 */
+  alerts(): AlertBook
+  /** 现在的目标组合（面板改过的也在里面）。 */
+  targets(): TargetPortfolio[]
+  /** 改目标组合（跟面板走同一个入口）：测试里建目标用。 */
+  target(action: TargetAction): ActionResult
+  /** 改价格告警（跟面板走同一个入口）：测试里在图上现有的价位建告警用。 */
+  alert(action: AlertAction): ActionResult
+  /** 台账（内存里）：交易日志这类读台账的面板，测试往里补录成交、等它就绪用。 */
+  ledger: Ledger
+  /** 宿主里别的面板现在的图层（面板改过的也在里面），按面板 id。 */
+  layers(): Record<string, Layer[]>
+  /** 整个页面共用的日志（应用里是 src/logging 的同一份）：测日志面板时往里写、读出来。 */
+  log: LogStore
+  /** 改面板设置（跟面板自己发的 set 动作一样生效）：测「改了设置立刻生效」用。 */
+  settings(patch: Settings, id?: string): void
+  /** 改某张台上面板的品种（跟「继续」换回别的图的品种走同一个入口）。 */
+  symbol(symbol: string, id: string): void
+  /** 工作区里存着的某个面板现在的品种与设置（读）。 */
+  widget(id: string): { symbol: string | null; settings: Record<string, unknown> } | null
+  /** 台账（测试台里是内存的）：测交易表时往里写固定的账户与成交，走跟界面同一个动作入口；origin 默认 ui，Agent 的补录传 agent。 */
+  ledgerAction(action: LedgerAction, origin?: 'ui' | 'agent'): Promise<LedgerResult>
+  /** 台账里某一类记录现在的样子（读）。 */
+  ledgerQuery(request: LedgerQuery): Promise<unknown[]>
+  /** 回放交易结果弹窗里点「在交易日志里打开」的账户（应用里这一步由控制器的 openInJournal 做，测试台只记下）。 */
+  openedJournal: string[]
+  /** 面板里点「去某某面板」链接时请求打开的面板种类（应用里由控制器的 showPanel 做，测试台只记下）。 */
+  shownPanels: string[]
+  /** Execution Gateway（人的入口）：开回放账户、接受待确认订单、开关交易锁、下单。Agent 走 window.katana.execution。 */
+  execution: ExecutionGateway
+  /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
+  setOneTap: (on: boolean) => void
+  /** 模拟市场在 [start, end] 里的逐笔成交（固定时间的纯函数）：测试据此挑限价、核对成交。 */
+  simTrades(symbol: string, start: number, end: number): Promise<{ time: number; price: number; amount: number }[]>
+  /** 把风控存储（内存里的那份）直接改成这段文本：测「存储读不出来」用。 */
+  corruptRiskStorage(text: string): void
+  /** 行情回放（全部图表，不经图表上的控制条）：从 start 起、每秒 speed 步、每步 1 秒放；start 是 null 时停。owner 是发起回放的面板 id（默认台上的面板）；scope 默认 all，给 single 就是单图回放。返回现在的回放。 */
+  replay(start: number | null, speed?: number, owner?: string, scope?: 'single' | 'all'): Replay | null
+  /** 工作区里存着的回放会话（退出回放时存下的）；没有是 null。 */
+  savedReplay(): ReplaySave | null
+}
+
+const harness: PanelHarness = {
+  actions,
+  dialogs,
+  clones,
+  chart: (id = 'harness') => liveCharts.get(id),
+  ledger,
+  setSync: (patch) => syncStore.setState((state) => ({ ...state, ...patch })),
+  symbolFavorites: () => store.state.prefs.symbolFavorites,
+  alerts: () => store.state.prefs.alerts,
+  alert: (action) => host.alertAction(action),
+  targets: () => store.state.prefs.targets,
+  target: (action) => host.targetAction(action),
+  layers: () =>
+    // 台上自己的工作区（回放要用）不算「别的面板」。
+    Object.fromEntries(
+      store.state.workspace.workspaces
+        .filter((item) => item.id !== ownWorkspace.id)
+        .flatMap((item) => item.layout.panes[0].widgets)
+        .map((widget) => [widget.id, widget.config.layers]),
+    ),
+  log,
+  settings: (patch, id = 'harness') => {
+    if (id === 'harness') patchSettings?.(patch)
+    else
+      for (const [key, value] of Object.entries(patch))
+        host.panelAction(id, { type: 'set', key, value: value as never })
+  },
+  symbol: (symbol, id) => {
+    host.panelAction(id, { type: 'symbol', symbol })
+  },
+  widget: (id) => {
+    const found = store.state.workspace.workspaces
+      .flatMap((item) => item.layout.panes.flatMap((pane) => pane.widgets))
+      .find((item) => item.id === id)
+    return found ? { symbol: found.symbol, settings: found.config.settings } : null
+  },
+  ledgerAction: async (action, origin = 'ui') => {
+    await ledger.ready
+    // Agent 的补录不经界面的入口（host.ledgerAction 只有 ui / import）：这里扮演 Agent，直接走台账的动作入口。
+    return origin === 'agent' ? ledger.action(action, 'agent') : host.ledgerAction(action, origin)
+  },
+  ledgerQuery: async (request) => {
+    await ledger.ready
+    return ledger.query(request)
+  },
+  openedJournal,
+  shownPanels,
+  execution,
+  corruptRiskStorage: (text) => void memoryStorage.set('katana.console.risk.v1', text),
+  /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
+  setOneTap: (on: boolean) => host.setOneTap(on),
+  simTrades: (symbol, start, end) =>
+    createSimFeed({ now: () => end, every: () => () => {} }).getTrades!({
+      symbol,
+      start,
+      end,
+      limit: 1_000_000,
+      signal: new AbortController().signal,
+    }),
+  replay(start, speed = 1, owner = 'harness', scope = 'all') {
+    setReplay(
+      start === null
+        ? null
+        : startReplay({ session: nextSession(), scope, owner, start, step: 1000, speed, playing: true }, Date.now()),
+    )
+    return currentReplay()
+  },
+  savedReplay: () => store.state.workspace.workspaces.find((item) => item.id === 'harness')?.replay ?? null,
+  async settle() {
+    await document.fonts.ready
+    paintHost.invalidateAll()
+    await frame()
+    await frame()
+    for (let waited = 0; waited < SETTLE_DRAW_FRAMES && !drawn(); waited++) await frame()
+  },
+}
+Object.assign(window, { panelHarness: harness })
+if (serviceMonitor)
+  Object.assign(window, {
+    serviceHarness: {
+      monitor: serviceMonitor,
+      link: serviceLink,
+      workerErrors,
+      ready: () =>
+        serviceLink.state().status === 'up' &&
+        serviceSources.list().length > 0 &&
+        knownInstrument('SIM1USDT.P@sim') !== undefined,
+    },
+  })
+
+export type ServiceHarness = {
+  monitor: LocalServiceMonitor
+  link: typeof serviceLink
+  workerErrors: string[]
+  /** 链路连上、服务的数据源清单和品种目录也到了（面板能开始取数，回放账户认得品种）。 */
+  ready(): boolean
+}

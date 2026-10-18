@@ -1,19 +1,73 @@
 # 测试
 
-- **先补测试再改行为。** 交付前 `pnpm test`、`pnpm typecheck`、`pnpm build` 都要过；动了图表再跑 `pnpm test:e2e`。
+- **先补测试再改行为。** 交付前 `pnpm test`、`pnpm typecheck`、`pnpm build` 都要过；动了图表或画布上画的面板再跑 `pnpm test:e2e`。
 - **结构检查**（`pnpm lint:structure`，`pnpm test` 会先跑）：命名、组件文件与组件同名、依赖方向。规则改动要单独提交、写明理由。
 - **单元测试**（Vitest，Node）：面板契约（设置、列、工具条、模板）、工作区模型、控制器、Agent 接口、市场包解析都直接测；
   组件用 `react-dom/server` 渲染成字符串测结构（例：`src/ui/Toggle.test.tsx`）。
 - **图表的浏览器测试**见 [图表的测试](../../packages/chart/docs/contributing/testing.md)。
 - **测试要能分辨对错**：新加的测试临时把对应功能关掉，确认它会失败。
-- **测试数据**用模拟市场并固定时间（`createSimFeed` 的时钟可注入；K 线、逐笔、盘口都是时间的纯函数），不依赖网络；产品里不画任何样本数据。
+- **测试数据**用模拟市场并固定时间（K 线、逐笔、盘口都是时间的纯函数），不依赖网络；产品里不画任何样本数据，前端也没有内置的模拟行情（#324 PR5 删了进程内那套）。
+  纯逻辑的单测直接调 `@katanaview/market/sim` 的纯函数（`createSimFeed`、`loadSimDirectory`，时钟可注入）；
+  要经「数据源」这一层的单测（解析品种、回放、告警监视……）用 `src/connections/test-service.ts`：它用 `@katanaview/market/wire` 的内存传输把一个服务端和前端的链路接起来，
+  数据源清单来自 sim 包的纯函数，全局的服务数据源单例用 `vi.mock('../connections/service-sources', …)` 换成接在这条链路上的实例（例：`src/workspace/store.test.ts`）。
+  不要再起一套进程内的假 Datafeed。面板的浏览器测试一律经本机服务的测试车道收行情（下面「面板的截图对比」）。
   图表包自己的浏览器测试仍用它录下的 K 线（见图表的测试）。
-- **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`VITE_SIM_MARKET=on pnpm build` 打包，用 `vite preview` 起服务，
-  连上「模拟行情」、选品种、看图），看过截图、控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
+- **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`pnpm dev:all` 起界面和本机服务，打开它打印的界面地址，
+  连上「模拟行情」、选品种、看图；`build` + `vp preview` 的页面连不上服务，见下），看过截图、控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
+
+## 面板的截图对比
+
+画在画布上的面板（磁带、所有价格……）在 `e2e/` 里做截图对比（Playwright，`pnpm test:e2e` 跟图表包的一起跑）：
+
+- 测试台 `e2e/harness/panel.tsx` 照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟画图 Worker 用同一张表
+  （`src/painters.ts`）、同一个宿主与调度器，只是跑在页面这个线程里：`page.clock` 管得到这里的时间。
+- **行情经本机服务的测试车道**（#324）：`playwright.config.ts` 的第二个 webServer 起服务的开发 / 测试入口（模拟市场 + 车道的控制接口，端口 `E2E_SERVICE_PORT`，默认页面端口加一），
+  一个服务进程跑完整个 e2e，两个缩放项目、所有 worker 共用；管理 token 由配置随机生成，经环境变量交给服务与测试进程。`openPanel` 给每个页面建一条车道（`e2e/lanes.ts`：自己的 token、手动拨的时钟，页面一关就清理），
+  把服务的地址和车道的 token 放进页面的 `window.katanaDiscover`，测试台的连接是 `service:sim`，健康检查、换票据、WebSocket 都是真的；`openPanel` 等链路连上、数据源清单到了才返回。
+  **拨时间用 `setTime(page, t)`（`e2e/support.ts`）**，不要直接 `page.clock.setFixedTime`：它先拨服务这条车道的时钟（等该推的帧写出去才返回），再拨浏览器的 `Date.now()`
+  （告警的创建时间、回放的墙钟对齐读的是浏览器的）。`connect: false` 不建车道、不接行情（测试台的 `connect=off`）。
+  截图基线在 PR3 换车道时没变，因为车道的数据和当时进程内的模拟行情逐项相等；进程内那套在 PR5 删了，现在车道就是唯一的来源。
+- `e2e/support.ts` 的 `openPanel(page, { kind, symbol, settings, columns, layers, connect, time })` 固定时间（默认 `FIXED_TIME`，要别的时刻传 `time`）后打开测试台；
+  要让时间往前走（例：冻结后有新成交），再调一次 `setTime(page, t)`；
+  `expectPanel(page, 名字)` 等字体到齐、重画一遍再截图。时区固定 UTC，时间列才不随机器变。
+- 要测联动组里两张图的配合（例：组内同步十字线与时间），`openPanel` 再给 `peer`（第二张图，id 是 `harness2`：`symbol`、`settings`、`group`，
+  没给的跟第一张一样，`settings` 叠在第一张的设置上）与 `sync`（工作区的同步开关）；`window.panelHarness.chart(id)` 取各张图的引擎，`setSync(patch)` 在页面里改开关。
+  两张图经测试台里的 `PanelHost.link` 通信，规则跟控制器一样（同组、开关开着）。例子：`e2e/chart-group-sync.spec.ts`。
+- 要测导出的文件（CSV 这类）：点导出前 `page.waitForEvent('download')`，用 `download.path()` 读出内容跟图上的数据比（行数、首末行、文件名）；
+  测试台只挂面板的主体、没有工具条，入口在右键菜单里的，就测右键菜单。例子：`e2e/chart-export-data.spec.ts`。
+- 要测本机服务（真服务进程 + 开发服务器插件 + 页面里的找服务与健康检查）：`e2e/harness/local-service.html` 挂真的顶栏状态与连接窗一节，检查间隔缩到 300 毫秒；
+  测试自己起、杀、重起服务进程（`packages/service/src/standalone.ts`），交接文件路径由 `playwright.config.ts` 统一设（`e2e/local-service-support.ts`），所以这个 spec 共用一个文件，
+  只在 `dpr-1` 里串行跑一遍。例子：`e2e/local-service.spec.ts`。外壳本身（Electron）的验证见[桌面外壳与本机服务](desktop.md#验证外壳)。
+- 要测行情经本机服务（#324 PR3，真服务进程 + 真 WebSocket + 真的画图 Worker）：`e2e/service-feed-support.ts` 起服务进程（开发 / 测试入口，带测试车道的控制接口）、建车道、拨车道的时间；
+  `openViaService(page, endpoint, { kind, paintWorker, peer })` 打开测试台的 `connect=service`：连接是 `service:sim`，服务的地址与 token 经 `window.katanaDiscover` 交给页面的找服务
+  （不走开发服务器的交接文件，那个文件本机服务的另一组用例在用），其余——健康检查、换票据、WebSocket、断线重连——都是真的；`paintWorker` 让成交带这类画家跑在真的画图 Worker 里，自己连服务。
+  **不装 `page.clock`**：假时钟管不到 Worker 里的时间，车道的时钟（`lane(now)`、`setTime`）才是数据的时间，`Date.now()` 只当「现在」。
+  断线用 `page.routeWebSocket` 在浏览器一侧掐（服务还在、token 没变，同一个 token 重新换票据就能连回来），掐了以后先不放新连接过去，断着时拨车道的时间，放开以后看按 `since` 补的柱有没有断档。
+  `window.serviceHarness` 给出链路状态、找服务的监视器和画图 Worker 里没接住的错。`window.katanaPaint.stats()` 在测试台里也有（量「标脏到画完」用）。
+  这个 spec 各自起服务进程，只在 `dpr-1` 里串行跑一遍。例子：`e2e/service-feed.spec.ts`。
+- 要测服务本身（真 WebSocket）：`packages/service/src/test-support.ts` 起真服务、换票据、连上，并把这条 ws 接成前端一侧的链路（`connectLink`，和以后浏览器里的 service-link 同一个核心）；
+  握手矩阵、背压、限流、心跳、关闭码见 `ws-handshake.test.ts`、`ws-connection.test.ts`、`outbound.test.ts`；测试车道的隔离见 `dev/lanes.test.ts`（两条车道不同时钟并发互不影响）。
+  这些测试在 `packages/service`，用 `vp test run` 跑，不要浏览器。
+- 要测没有界面的东西（交易台账）：`e2e/harness/ledger.html` 挂真的 IndexedDB、BroadcastChannel 和 `window.katana`（`window.agent` 是测试台连好的 Agent 句柄，每项资源开到最宽；`window.ledgerHarness.controller` 扮演「人」去接受 Agent 的补录和待确认）；
+  每个用例是全新的浏览器上下文，刷新页面验证真的存进了库里，开两个标签页验证互相通知。例子：`e2e/ledger.spec.ts`。
+- 基线跟图表包一样在 Playwright 官方镜像里生成：开 PR 后给它打上 `update-screenshots` 标签，工作流在镜像里重生成基线、
+  推回 PR 的分支，再用新基线把浏览器测试跑一遍，最后自己摘掉标签。合并前逐张看过新基线，在 PR 里贴新旧对比。
+  不在 PR 上的分支，在 Actions 里手动跑 Update screenshots，它把新基线推到 `ci/update-screenshots`。
 
 ## 浏览器里验证用什么
 
 不自己写验证脚本，用现成工具；工具缺的能力回 [design-pipeline](https://github.com/2233admin/design-pipeline) 补。
+
+**被验证的页面从哪来：`pnpm dev:all`。** 前端没有内置数据源，行情都经本机服务；浏览器只在开发服务器里（插件的 `/__katana/service`）或桌面外壳里才找得到服务
+（决策记录 0005、0020），所以 `pnpm build` + `vp preview` 的页面永远显示「未连接本机服务」，只能看打包产物的静态外观。
+开发时在自己的端口起（端口、交接文件各用各的，几个工作副本同时开发时不撞）：
+
+```bash
+KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=./.scratchpad/service.json \
+  pnpm dev:all --port 5174 --host 127.0.0.1
+```
+
+起来后 `$AB open http://127.0.0.1:5174/`，「菜单 › 连接」里连「模拟行情」。验完用 Ctrl+C 停（界面与服务一起停）；后台起的就杀它的进程组。
 
 | 要确认的 | 工具 |
 |---|---|
@@ -24,7 +78,7 @@
 
 ```bash
 AB="node node_modules/agent-browser/bin/agent-browser.js"   # 找不到浏览器时加 --executable-path <chrome>
-$AB open http://localhost:4173/
+$AB open http://localhost:5173/    # pnpm dev:all 打印的界面地址
 $AB set viewport 1440 900 2      # 第三个数是缩放
 $AB screenshot ./.scratchpad/shot.png   # 以 . 开头的路径要写 ./，不然会被当成 CSS 选择器
 $AB console                      # 未捕获异常看 errors；资源 404 只在 network requests 里
@@ -39,5 +93,104 @@ $AB close
 node <design-pipeline>/skill/scripts/designer-pipeline.cjs evidence capture --project-root . \
   --adapter-path <design-pipeline>/skill/adapters/agent-browser.cjs \
   --agent-browser node_modules/agent-browser/bin/agent-browser.js --chrome <chrome> \
-  --output-root .scratchpad/evidence/<名字> --url http://localhost:4173/ --width 1440 --height 900 --timeout-ms 120000 --json
+  --output-root .scratchpad/evidence/<名字> --url http://localhost:5173/ --width 1440 --height 900 --timeout-ms 120000 --json
 ```
+
+agent-browser 0.38.2 的 `mouse wheel` 不管鼠标在哪，总在 (0, 0) 发（落到顶栏上）。要在某个面板上滚轮，在页面里派发：
+`$AB eval "document.elementFromPoint(x, y).dispatchEvent(new WheelEvent('wheel', { deltaY, clientX: x, clientY: y, bubbles: true, cancelable: true }))"`。
+
+云端没有显卡，浏览器的 WebGL2 是软件渲染（SwiftShader）：热力图画得对，但帧率只有每秒几帧，这些数字不算数；云端的无头浏览器
+也录不到逐帧的画面（截屏流几秒只出几帧）。帧率与拖分隔条时的样子要在有显卡的机器上看（au-5090）。
+
+## 画图 Worker 的延迟
+
+开发服务器里，`window.katanaPaint.stats(reset)` 返回画图 Worker 里量的毫秒数：
+每种面板「标脏到画完」的延迟（`dom`、`tape`、`heatmap`）、画一次的耗时（`dom.draw` 这类，热力图的含 GPU 那层）、GPU 画一层加拷贝的耗时（`gpu`）、
+帧间隔（`frame`；空闲时不出帧，两帧隔得长只说明中间没东西要画）。
+量主线程卡顿时的表现：先放一个市场深度和一个磁带、接上模拟行情，在页面里制造卡顿再取样本：
+
+```js
+const jank = setInterval(() => { const t = performance.now(); while (performance.now() - t < 30) {} }, 100) // 每 100ms 忙 30ms
+await window.katanaPaint.stats(true) // 清空
+// 等十几秒
+const samples = await window.katanaPaint.stats(true) // { dom: [...], tape: [...] }
+clearInterval(jank)
+```
+
+2026-10-07（#30）的数字：卡顿时市场深度 p95 3.7ms、磁带 p95 7ms，跟不卡时一样。
+
+2026-10-07（#32）热力图，au-5090 的 Chrome，2149×1071 @1.75，模拟行情：
+
+| 同开几个 | 每个画一次 p50 / p95 | 舞台画一次 p50 / p95 | 帧间隔 p50 / p95 |
+|---:|---:|---:|---:|
+| 1 | 1.5 / 2.5ms | 0.2 / 0.3ms | — |
+| 4 | 0.4 / 0.8ms | 0.3 / 0.4ms | — |
+| 12（一直在重画） | 0.6 / 1.0ms | 0.9 / 1.3ms | 16.7 / 17.7ms |
+
+1 个时主线程每 100ms 忙 30ms，「标脏到画完」p95 是 5.1ms，跟不忙时一样。（这张表是热力画在铺底的共用画布上时量的。）
+
+改成各面板出图时的交替配对（2026-10-07，au-5090 的 Chrome，2149×1024 @1.75，12 个热力图，每 16ms 给每个面板一次滚轮，让每个面板
+每帧都重画）。A 是铺底的共用画布（d232867），B 是各面板出图，按 A、B、A、B 交替各 5 轮、每轮 5 秒。同一时段的机器状态差很多
+（A 自己五轮里「每帧的活」从 4.3ms 到 14.1ms），所以只比同一轮里的 A 与 B：
+
+| 轮 | A 画一次 p50 | A 舞台 p50 | A 每帧的活 | A 帧间隔 p95 | B 画一次 p50（含 GPU） | B 的 GPU p50 | B 每帧的活 | B 帧间隔 p95 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0.5ms | 0.8ms | 6.8ms | 17.1ms | 1.1ms | 0.2ms | 13.2ms | 17.4ms |
+| 2 | 1.1ms | 0.9ms | 14.1ms | 16.8ms | 1.8ms | 0.3ms | 21.6ms | 25.8ms |
+| 3 | 0.7ms | 0.7ms | 9.1ms | 33.3ms | 0.8ms | 0.2ms | 9.6ms | 18.0ms |
+| 4 | 0.3ms | 0.7ms | 4.3ms | 33.4ms | 0.6ms | 0.2ms | 7.2ms | 33.6ms |
+| 5 | 0.4ms | 0.7ms | 5.5ms | 17.5ms | 1.0ms | 0.2ms | 12.0ms | 33.4ms |
+
+「每帧的活」按 12 × 画一次 p50（A 再加一次舞台）算。B 每一轮都比 A 多，中位数约 7ms 对 12ms，仍在 16.7ms 一帧里；帧间隔 p50
+两边五轮都是 16.7ms，p95 两边都有掉到 33ms 的轮次（B 第 2 轮里有一次 679ms 的卡顿）。只有一个面板在动的平常情况，这点差别在
+1ms 以内。
+
+## 行情经本机服务的推送延迟
+
+行情经本机服务（#324）比进程内多一跳：服务进程 → 回环 WebSocket → 页面（主线程或 Worker）。这一跳的量法（2026-10-16，#324 的方案第 8 节）：
+
+- 服务推的是真的 `createSimFeed` 实时逐笔、盘口增量、S1 柱；每一帧的数据里带「服务发出前一刻」的 `Date.now()`。
+- 页面一侧在 `onmessage` 的第一行取 `performance.timeOrigin + performance.now()`（同一台机器同一个时钟，所以两边能直接相减），差就是推送延迟。
+  主线程收与 Worker 收各量一遍；再在主线程里每 100ms 忙 30ms（同上一节的 `jank`）各量一遍。
+- 往返：客户端发 `ping`（40 B）或请求（3 KB、64 KB 的回答）到收到回答的时间；一分钟逐笔窗口量「请求发出到 `JSON.parse` 完」。
+- 「标脏到画完」不含这一跳（它从 Worker 里数据回调触发 `invalidate` 起量），所以走服务前后要在同一台机器上各量几轮对比（下面「标脏到画完：进程内与经服务」）。
+
+云端容器（无头 Chromium 141，Node 22.22.0，`ws` 8.22.0，回环）上的数字；云端 CPU 偏慢且抖，量级可信，**绝对值要在 au-5090 复测**：
+
+| 项 | 主线程收（空闲） | Worker 收（空闲） | 主线程收，主线程每 100ms 忙 30ms | Worker 收，主线程每 100ms 忙 30ms |
+|---|---|---|---|---|
+| 推送延迟，逐笔 p50 / p95 | 0.84 / 2.42ms | 0.57 / 2.41ms | 6.34 / 26.56ms | 1.58 / 4.09ms |
+| 推送延迟，盘口增量 p50 / p95 | 0.75 / 1.6ms | 0.47 / 0.92ms | 3.74 / 24.39ms | 0.56 / 2.55ms |
+| 推送延迟，S1 柱 p50 / p95 | 0.77 / 2.35ms | 0.55 / 1.15ms | 13.15 / 25.44ms | 0.64 / 3.62ms |
+| 往返 40 B，p50 / p95 / p99 | 0.5 / 1.2 / 2.9ms | 0.2 / 0.7 / 2.1ms | 0.2 / 0.5 / 0.8ms | 0.2 / 0.5 / 1.5ms |
+| 往返 3 KB（盘口增量大小） | 0.5 / 1.1 / 2.6ms | 0.3 / 0.6 / 0.9ms | 0.3 / 0.7 / 0.9ms | 0.3 / 0.6 / 1.3ms |
+| 往返 64 KB（盘口整本） | 1.6 / 2.9 / 5.8ms | 1.5 / 2.3 / 4.1ms | 1.6 / 2.4 / 3.9ms | 1.6 / 3.2 / 6.9ms |
+| 一分钟逐笔窗口，请求到 parse 完 | 9.5ms（parse 0.7ms） | 6.0ms（parse 1.0ms） | 7.6ms（0.7ms） | 7.5ms（0.8ms） |
+| 每个推送帧的 `JSON.parse` p50 / p95 / max | 0 / 0.1 / 0.3ms | 0 / 0.1 / 0.3ms | 0 / 0.1 / 0.3ms | 0 / 0.1 / 0.5ms |
+
+其他：换票 HTTP 4–12ms，换票加升级共 6–28ms（第一次最慢）；实时负载：盘口增量平均 3.0 KB 约 10 帧每秒、整本 63.8 KiB（只在订阅 / 重连时一次）、逐笔平均 588 B、
+S1 柱约 0.6 KiB/s。读法：数据到 Worker 多出的延迟 p50 约 0.5–1.6ms、p95 2.5–4.1ms（主线程忙着也是这个量级），不到推送节拍（100ms / 250ms）的 4%；
+要警惕的是别把 Worker 要收的流放到主线程去。
+
+### 标脏到画完：进程内与经服务
+
+（历史测量。进程内的模拟行情在 PR5 已删，下面的 A 组没法再复现；留着是为了说明经服务这一跳的代价。）
+
+2026-10-16（#324 PR3），云端容器（无头 Chromium，回环，同上一节的说明：量级可信，绝对值要在 au-5090 复测）。画图 Worker 里放一个市场深度加一个磁带，
+A 是 Worker 里直接跑模拟行情（进程内），B 是 Worker 经本机服务收同一份模拟行情（墙钟车道）；A、B 交替各 4 轮，每轮先等 3 秒再取 15 秒的样本（`window.katanaPaint.stats(true)`，
+测试台 `e2e/harness/panel.tsx` 的 `paint=worker`）；最后各量一轮主线程每 100ms 忙 30ms 的。每格 p50 / p95（毫秒）：
+
+| 轮 | 市场深度，进程内 | 市场深度，经服务 | 磁带，进程内 | 磁带，经服务 |
+|---:|---:|---:|---:|---:|
+| 1 | 1.6 / 2.8 | 1.7 / 14.1 | 1.3 / 2.5 | 6.4 / 15.6 |
+| 2 | 1.4 / 3.8 | 1.5 / 13.8 | 8.7 / 10.0 | 6.9 / 15.9 |
+| 3 | 1.4 / 2.9 | 1.6 / 16.0 | 1.2 / 2.1 | 8.7 / 16.7 |
+| 4 | 1.8 / 3.4 | 2.2 / 15.2 | 1.4 / 2.7 | 8.9 / 16.0 |
+| 主线程忙 | 1.4 / 2.8 | 2.1 / 15.0 | 1.2 / 2.2 | 9.2 / 16.1 |
+
+**p95 没有持平**：市场深度 p50 差不多（1.4–1.8 对 1.5–2.2ms），p95 从约 3ms 升到约 15ms；磁带 p50 从约 1.3ms 升到 6–9ms，p95 约 16ms（进程内第 2 轮的磁带 8.7 / 10.0 是个别轮的离群，样本只有 99 个）。
+升高的量都封顶在一帧（16.7ms）里。推断的原因（读 `paint-scheduler.ts` 与数字推断，没有单独做对照实验）：标脏以后要等下一个 `requestAnimationFrame` 才画，
+进程内模拟行情的 250ms 定时恰好是 15 帧，和帧对得齐，数据一到就赶上下一帧；经服务的推送来自另一个进程的定时器，相位随机，平均要多等半帧、最多一帧。
+也就是说这是「等帧」的量，不是 WebSocket 的开销（推送延迟本身见上一节，p95 约 2.5–4ms）。相对 100ms / 250ms 的推送节拍这一帧看不出来，但**验收时写的「p95 持平」没有做到**，留给用户定。
+主线程忙着（每 100ms 忙 30ms）对两边都没有影响，跟之前一致：行情在 Worker 里收。另一个现象：经服务时市场深度 15 秒里的样本数更多（约 220–290 对 150），
+原因没有查，可能是进程内的盘口更新对得齐帧、经服务时同样的更新分散在更多帧里各画一次。

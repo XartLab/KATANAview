@@ -1,0 +1,96 @@
+import type { FieldSpec, PanelSpec } from '../kit/types'
+import { journalColumnSpecs, JOURNAL_SORT } from '../journal/journal-columns'
+import { CloseDialog } from '../positions/CloseDialog'
+import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
+import { ReplayTradingBody } from './ReplayTradingBody'
+import { PAGES } from './replay-trading-view'
+
+// 回放交易：目录「量化」组的「回放交易」（照 TradingView 的 Replay Trading 面板，#253）。
+// 开账户的几项（初始资金、佣金、滑点）存成面板设置，下次打开还是这几个数；开始回放交易时才读它们。
+// 页和交易列表的排序是面板自己的设置（view 页，不出现在设置窗里：它们在面板上直接改）；夏普的年化天数在设置窗的「统计」页。
+// 对话框带台账公共的一组：台账是旧格式只读时，外框（LedgerFrame）要弹整库导出和重置。
+
+const fields: FieldSpec[] = [
+  { key: 'page', label: '页', tab: 'view', type: 'enum', default: 'overview', options: PAGES },
+  { key: 'sortTrades', label: '交易列表排序', tab: 'view', type: 'text', default: JOURNAL_SORT, maxLength: 40 },
+  {
+    key: 'cash',
+    label: '初始资金',
+    tab: 'account',
+    type: 'number',
+    default: 100_000,
+    min: 0,
+    step: 1000,
+    tip: '开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率。TradingView 的默认值：待核对',
+  },
+  {
+    key: 'commissionPercent',
+    label: '佣金（按成交额）',
+    tab: 'account',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 100,
+    step: 0.01,
+    unit: '%',
+    tip: '每笔成交扣成交额的这个百分比（0.04 是万四）。开仓平仓都扣',
+  },
+  {
+    key: 'commissionPerUnit',
+    label: '佣金（每单位）',
+    tab: 'account',
+    type: 'number',
+    default: 0,
+    min: 0,
+    step: 0.01,
+    tip: '每笔成交再按数量扣这么多（计价币），和上一项相加',
+  },
+  {
+    key: 'slippageTicks',
+    label: '滑点',
+    tab: 'account',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 100,
+    step: 1,
+    unit: '跳',
+    tip: '市价单、止损单比成交价多走几个最小价位（对自己不利）。TradingView 的滑点做法：待核对',
+  },
+  {
+    key: 'limitTouchFills',
+    label: '限价单触价就成交',
+    tab: 'account',
+    type: 'bool',
+    default: false,
+    tip: '关（默认）：价格穿过限价才成交，只碰到不成交，宁可少成交也不高估。开：碰到限价就成交',
+  },
+  {
+    key: 'annualDays',
+    label: '夏普的年化天数',
+    tab: 'stats',
+    type: 'number',
+    default: 252,
+    min: 1,
+    max: 366,
+    step: 1,
+    unit: '天',
+    tip: '夏普 = 日盈亏的平均 ÷ 标准差 × √年化天数。股票、期货一年约 252 个交易日；加密货币全年交易，可设 365。跟交易日志的同名设置是两份',
+  },
+]
+
+export const replayTradingSpec: PanelSpec = {
+  kind: 'replayTrading',
+  settingsTitle: '回放交易',
+  tabs: [
+    ['account', '账户（下次开始回放交易时生效）'],
+    ['stats', '统计'],
+  ],
+  fields,
+  columns: journalColumnSpecs,
+  tools: [],
+  Body: ReplayTradingBody,
+  dialogs: { ...LEDGER_DIALOGS, close: CloseDialog },
+  // 台账不需要连接；回放中没有回放账户、没在回放由主体自己写空态。
+  status: () => 'ready',
+}

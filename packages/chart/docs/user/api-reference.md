@@ -6,23 +6,57 @@
 
 - **CSS 像素**：公开接口、选项、事件里的 x / y 都是 CSS 像素。可画层画的时候用设备像素（乘 `scope.dpr`），见 [可画层](primitives.md)。
 - **逻辑序号**：第 i 根 K 线的中心在序号 i，占 [i − 0.5, i + 0.5)；可以带小数、小于 0、超出数据（右边的未来区域）。
-- **x** 相对图表左边；**y** 相对所在窗格的顶边。主图窗格的 id 是 `main`，副图的 id 是指标实例的 id。
-- **时间**：K 线的开盘时间，Unix 毫秒。
+- **x** 相对绘图区左边（价格轴在左边时是那一列的右边，照 lightweight-charts 的坐标相对窗格；左边没有价格轴时就是图表左边）；**y** 相对所在窗格的顶边。
+  主图窗格的 id 是 `main`，副图的 id 是指标实例的 id。宿主在图上摆 DOM 时，x 加上 `panes()` 里的 `left`，右边别伸进 `right` 那一列价格轴。
+- **时间**：K 线的开盘时间，Unix 毫秒。柱按序号认，不按时间去重：非时间柱几根可以同一时间开（一张单扫出几根），是几根柱。
 
 ## 创建与数据
 
 | 接口 | 说明 |
 |---|---|
 | `createChart(container, options?)` | 挂到容器上，返回 `ChartApi`。 |
-| `setData(bars)` | 整份替换（换品种、换周期）；视图复位，自动缩放直接到位。 |
-| `prependData(bars)` | 往左补历史，返回实际补了几根；视图不动。 |
-| `update(bar)` | 同一根更新或新开一根；比最后一根旧的忽略。 |
-| `bars()` | 当前的 K 线（原始数据，不是平均 K 换算后的）。 |
+| `mainSeries()` | 主序列（`SeriesDataApi`），数据从这里给，见下表。时间轴按主序列排（照 TradingView），指标、足迹、TPO、Order Flow 都按它算。 |
 | `applyOptions(patch)` / `options()` | 改选项 / 读选项，见 [选项](options.md)。 |
 | `screenshot()` | 主层 + 上层合成的一张画布。 |
 | `remove()` | 摘掉图、停掉所有监听与动画。 |
 | `element` | 图的根元素。 |
-| `attachDatafeed(chart, feed, options)` | 接数据源，见 [数据源](datafeed.md)。返回 `{ detach() }`。 |
+| `attachDatafeed(chart, feed, options)` | 给主序列接数据源；`options.series` 给了就接到那个加上的序列上，往左补到主序列最早那一根。见 [数据源](datafeed.md#接到图上)。返回 `{ detach(), loadUntil(time, options?) }`，后者往左补历史到指定时刻。 |
+
+序列的数据（`SeriesDataApi`，照 lightweight-charts 的 `ISeriesApi`）：
+
+| 接口 | 说明 |
+|---|---|
+| `setData(bars)` | 整份替换（换品种、换周期）；视图复位，自动缩放直接到位。 |
+| `prependData(bars)` | 往左补历史，返回实际补了几根；视图不动。 |
+| `update(bar, kind?)` | 实时更新：不给 `kind` 时按时间认（同一时间改最后一根，更晚的新开一根）；非时间柱几根可以同一时间开，给 `'append'`（新开一根）或 `'replace'`（改最后一根）。比最后一根早的忽略。 |
+| `bars()` | 当前的 K 线（原始数据，不是平均 K 换算后的）。 |
+
+## 加序列
+
+对比、叠加的品种（照 lightweight-charts 的 `addSeries`）。时间轴由主序列定（照 TradingView）：序列的 K 线对到主序列的 K 线上，
+落在主序列同一根里的几根并成一根，早于主序列第一根的不显示，主序列没有 K 线的时刻不显示。见
+[决策记录 0014](../architecture/adr/0014-main-series-owns-time-scale.md)。
+
+| 接口 | 说明 |
+|---|---|
+| `addSeries(type, options?)` | 加一个序列，返回 `SeriesApi`。`type`：`line`、`area`、`candles`、`bars`（`ADDED_SERIES_TYPES`）。画在主图上、主序列之上，按加的先后。选项见 [选项](options.md#加上的序列)。 |
+
+`SeriesApi` 有上面那四个数据接口，外加：
+
+| 接口 | 说明 |
+|---|---|
+| `applyOptions(patch)` / `options()` | 改选项 / 读选项。 |
+| `barAt(index)` | 主序列第 `index` 根那里这个序列的 K 线（对齐后的，几根并成的那根；原价，不是百分比）；没对上是 `null`。图例读十字线那一根用。 |
+| `remove()` | 从图上拿掉；拿掉以后句柄再调不做事。 |
+
+- 价格轴：`priceScaleId` 的 `'left'` / `'right'` 指的是边，不是哪条轴。跟主价格轴（`priceScale.side`，默认 `'right'`）同一边的，
+  跟主序列共用主图价格轴，自动缩放一起算，价格轴上标出最新值（序列的颜色）；另一边的放在副价格轴上：有序列放在上面时那一边才画一列
+  价格轴（照 TradingView 把序列移到另一侧刻度），常规坐标、自己缩放，上下边距跟主图价格轴一样，有刻度与最新值标签，
+  能拖、能滚轮拉伸，双击回自动。主价格轴换了边，谁共用主轴、谁在副轴跟着换。给别的 id 是叠加轴：
+  不画坐标轴、自己缩放、上下各留 10%，几个序列给同一个 id 就共用。一边只有一列价格轴，不像 TradingView 一边能叠好几条。
+- 比较：主图价格轴设成百分比坐标（`priceScale.mode: 'percent'`）或以 100 为基准的坐标（`'indexed'`）时，共用主图价格轴的序列按自己可见的第一个值
+  换算，跟主序列从同一个起点（0% 或 100）起比涨跌（照 TradingView 的「比较」）。`priceScale.mainOnly` 开着时共用主图价格轴的序列不算进自动缩放。
+- 线、面积跨过没对上的那几根直接连过去；蜡烛、美国线没对上的那根不画。
 
 ## 视图
 
@@ -31,12 +65,14 @@
 | `scrollBars(n)` | 视图往右（未来方向）挪 n 根，负数往左看历史。 |
 | `zoom(factor)` | 缩放（大于 1 放大），以最新一根为锚平滑过去。 |
 | `scrollToRealtime()` | 平滑滚回最新一根。 |
-| `resetView()` | 间距、右侧留白、各格自动缩放全部复位。 |
+| `resetView()` | 间距、右侧留白、各格自动缩放全部复位（导航按钮的「重置图表视图」就是它）；锁着价格与 K 线比例的，主图重新贴合一次再按新的比例锁上。 |
+| `resetTimeScale()` | 只重置时间坐标：间距、右侧留白补间回默认，价格轴不动（双击时间轴就是它；控制台时间轴右键菜单的「重置时间坐标」用它）。 |
 | `fitContent()` | 把全部数据放进视野。 |
-| `setAutoScale(on)` | 主图价格轴自动缩放开关。 |
+| `setAutoScale(on)` | 主图价格轴自动缩放开关；开的时候锁着价格与 K 线比例的，重新贴合一次再按新的比例锁上（锁不会被解开）。 |
+| `autoScale()` / `subscribeAutoScale(listener)` | 主图价格轴现在是不是自动缩放；开 / 关变了发一次 `listener(on)`（最多每帧一次，挂上后第一帧不发）：拖价格轴、竖直拖图、滚轮拉伸价格轴、`setVisiblePriceRange` 转手动；双击价格轴、`resetView()`、`setAutoScale(true)` 回自动；`applyOptions` 改 `priceScale.autoScale` 也发。宿主拿自己存的值比一下就知道是不是自己引起的，不一样才去改自己的设置。 |
 | `visibleLogicalRange()` / `setVisibleLogicalRange({ from, to })` | 左右边缘的逻辑序号；没有数据时读到 null。 |
 | `visibleTimeRange()` / `setVisibleTimeRange({ from, to })` | 第一根、最后一根可见 K 线的开盘时间。 |
-| `subscribeVisibleRange(listener)` | 可见的整根序号范围与总根数（`{ from, to, count }`），数据源翻页用。 |
+| `subscribeVisibleRange(listener)` | 可见的整根序号范围与总根数（`{ from, to, count }`），数据源翻页用。边缘挪了不到一根也发（拖动、缩放时每帧一次），宿主据此跟到停下的那一刻。 |
 
 ## 坐标换算
 
@@ -50,9 +86,12 @@
 
 | 接口 | 事件 |
 |---|---|
-| `subscribeCrosshair(listener)` | 十字线所在那根、窗格、那格价格轴上的值；光标离开时全为 null（图例回到最新一根）。 |
+| `subscribeCrosshair(listener)` | 十字线所在那根、窗格、那格价格轴上的值；光标离开时全为 null（图例回到最新一根）。`external` 为真是宿主用 `setCrosshair` 摆的那条，不是光标。光标没动、价格轴变了（惯性滑动、自动缩放）时，那格的价格变了也再发一次。开了 `crosshair.snap` 时，光标在主图里报的 `price`、`y` 是吸附后的（横线画在哪就报哪）；最新一根的开高低收变了、吸到的价跟着变，也再发一次。 |
+| `setCrosshair({ time, price })` / `setCrosshair(null)` | 宿主摆一条十字线：`time` 是某一根的开盘时间（竖线），`price` 不为 null 时再画价格横线（在主图里才画）；null 摘掉；没有这一根就不画。摆上去就是这张图现在的十字线，光标在图上也让位；指针在这张图上一动（移动、拖、滚轮、动到坐标轴上）就摘掉它，不会等光标走了再露出来。滚动、缩放、补历史、数据更新不摘：它按时间记，仍对着原来那根柱，事件里的序号跟着变。摆一条、摘一条的用法照 lightweight-charts 的 `setCrosshairPosition` / `clearCrosshairPosition`，指针优先的规则是我们自己定的。 |
 | `subscribeClick(listener)` / `subscribeDblClick(listener)` | `{ x, y, logical, index, time, bar, pane, price, hovered }`；`hovered` 是命中的可画层给的 id。拖过 3px 的松手不算单击；坐标轴上不发。 |
-| `subscribePanes(listener)` / `panes()` | 各窗格的位置 `{ id, top, height }`，给宿主摆图例。 |
+| `subscribePanes(listener)` / `panes()` | 各窗格的位置 `{ id, top, height, left, right, collapsed, maximized }`，给宿主摆图例。`left` 是绘图区左边离图表左边多远（左边那列价格轴的宽，左边没有价格轴是 0），`right` 是右边那列价格轴的宽（没有是 0），图例写在两者之间；`collapsed` 是这格收成了细条（高 `COLLAPSED_HEIGHT`，28px），`maximized` 是这格被最大化了。 |
+| `subscribePaneChanges(listener)` | 在图上点窗格按钮（或调 `movePane`）改了窗格时收到 `PaneChange`：`{ type: 'move', id, over }` 是副图 `id` 跟相邻的 `over` 换了位，`{ type: 'layout', layout }` 是新的折叠与最大化。宿主据此存下来；它自己 `setStudies`、`setPaneLayout` 放进来的不发。 |
+| `regionAt(x, y)` | 图表里一个点（CSS 像素，x 相对图表左边、y 相对图表顶边）落在哪：`{ kind: 'plot' \| 'time' \| 'separator' \| 'corner' }`，或价格轴 `{ kind: 'price', side, pane, secondary }`（哪一边、哪一格；`secondary` 为真是副价格轴）。收成细条的格上没有价格轴，算 `corner`。宿主按它决定价格轴上右键弹什么菜单。 |
 
 每个 `subscribe…` 都返回取消订阅的函数。
 
@@ -62,21 +101,106 @@
 |---|---|
 | `setStudies(specs)` | 整份替换图上的指标 `{ id, type, inputs?, visible? }`；参数没变的不重算；注册表里没有的 `type` 忽略。 |
 | `studyReadout(index)` | 某一根上各指标的读数（图例用），`index` 为 null 读最新一根。 |
+| `studyData()` | 图上看得见的指标（`visible: false` 的不算）每条线在每根 K 线上的原值，给导出数据用：每个指标 `{ id, pane, precision, plots: [{ key, title, values }] }`，`values` 按主序列的 K 线序号对齐（长度等于 K 线数），没有值是 null；平移过的线（一目均衡表的迟行线、先行带）跟图例读数一样，对到它显示的那根上。不做图例副图上的 K / M / B 缩写；`precision` 是图例写这个指标的小数位。 |
+| `subscribeStudyInputs(listener)` | 在图上直接改了指标参数（拖表格副图的行名排序）时收到 `{ id, inputs }`：宿主把 `inputs` 并进 `id` 那个指标的参数，再 `setStudies`。引擎不自己改参数。 |
+| `paneLayout()` / `setPaneLayout({ collapsed, maximized })` | 副图的折叠与最大化（照 TradingView 的窗格按钮），按副图指标的 id。`collapsed` 的格收成 28px 的细条：不画内容、刻度、价格标签、十字线，价格轴与它两边的分隔线不再响应，宿主的图例还能贴在细条上；`maximized` 的格占满，其余格（含主图）都收成细条，还原后各格自己的折叠还在。主图自己不能折叠。id 不认识的先留着，指标建出来就生效。`setPaneLayout` 不发 `subscribePaneChanges`，放进来的跟图上一样时什么也不变（宿主可以每次渲染都把存着的整份放进来）。 |
+| `movePane(id, delta)` | 副图上移（-1）/ 下移（1）一格，跟点按钮一样；已经在头 / 尾什么也不做。副图的顺序就是 `setStudies` 里副图指标的先后，宿主存下 `PaneChange` 的 `move` 后下次 `setStudies` 照这个顺序给。 |
 | `STUDIES` / `studyDef(id)` / `resolveInputs(def, inputs)` / `computeStudy(def, bars, inputs)` | 指标注册表与计算。 |
 
-内置 19 个：SMA、EMA、布林带、VWAP（按日重置）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
-ADX、成交量、Delta、CVD、主买主卖量、多空力量平衡。Delta、CVD、主买主卖量要 K 线里的 `buyVolume`，没有时不画，
-读数里报 `missing: 'buyVolume'`。计算用 MIT 的 `@ixjb94/indicators`，它没有或算法跟 TradingView 不一致的自己写。
+内置 30 个：SMA、EMA、布林带、VWAP（按日重置）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
+ADX、成交量、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买卖量差柱、每笔成交量、堆叠失衡、未完成拍卖、衰竭、失衡比率、最大价位、
+成交速度、集群统计，以及成交量分布（可见范围、按时段）。计算用 MIT 的 `@ixjb94/indicators`，
+它没有或算法跟 TradingView 不一致的自己写；订单流那几个照 ATAS 开源的源码（`AtasPlatform/Indicators`）。
+
+参数有五种：整数 / 小数（`int` / `float`，带范围）、来源（`source`）、开关（`bool`）、选项（`enum`，`options` 是 `[值, 名字]`），
+以及表格行的先后（`order`，逗号分开的行键；在图上拖行名改，宿主的参数窗不用列它）。参数上 `legend: false` 表示图例上不写它的值
+（照 Pine 的 `display.status_line`；样式、过滤、会话这类显示设置）。
+定义上 `needs: 'trades'` 的指标要从逐笔建的柱（主动买卖、价位明细、柱内 Delta 的高低、`lastTime`），宿主据此把时间柱也改从逐笔建；
+柱上既没有价位明细也没有 `buyVolume` 时画线的指标不出图，读数里报 `missing: 'trades'`。`table: true` 的指标画成表格，图例放进主图的图例。
+
+指标的输出：线（`line`、`step`）、柱（`histogram` 从 0 画、`columns` 窄柱）、圆点（`circles`）、蜡烛与美国线（`candles`、`bars`，
+开高低在 `ohlc`、收在 `values`，照主图的蜡烛画法；某根给了 `colors` 时整根用它，否则按收 ≥ 开用涨跌色），以及两线之间的填色、
+水平线与区间。线给了 `colors` 时每一段按终点那根的颜色画。`marks` 是画在主图上的标注（不管指标在哪一格）：水平线
+（`lines`，从第 `from` 根画到第 `to` 根，`to` 是 null 画到右边）、贴着右边的水平线（`edges`，从图的右边往左画 `length` 像素，
+线上可以写字与量，`axis` 时价格轴上标价）、价位格子（`cells`，涂在足迹的格子底色之上、数字之下，只在画成足迹时画，`side` 只涂左半或右半）、
+数框（`boxes`，实色的一格，可往上下挪几行、中间写字，什么图型都画）、点（`dots`，可往上下挪几个像素）、成交量分布（`profiles`，
+一个框里按行画横条，见下）、K 线涂色（`barColors`，照 ATAS 的 PaintBars）。
+
+`compute(bars, inputs, env)` 的 `env.tick` 是图表的最小价位（`footprint.tickSize`，没给按价格精度）；按一档一档走的指标（衰竭、
+失衡比率、最大价位、成交量分布）用它，`computeStudy` 不给时是 0，按相邻的价位算。定义上 `range: 'visible'` 的指标按看得见的柱算：
+`env.visible` 是看得见的第一根、最后一根的序号，平移缩放后可见范围变了引擎就重算（别的指标不跟着重算，`env.visible` 是 null）。
+
+**Delta**（`delta`，照 ATAS Delta.cs）：默认蜡烛，开 0、收为这根的 Delta、高低为柱内 Delta 的最高最低；还有高低柱（多两组灰柱）、
+柱状、美国线；可以取绝对值（负的也往上画、用跌色），按 K 线方向、Delta 正负、最小 |Delta| 过滤（过滤掉的记 0），
+背离（K 线涨 Delta 跌或反过来）涂橙色，影线长过阈值时在影线中段画吸收块。**CVD**（`cvd`，照 CumulativeDelta.cs）：默认蜡烛，
+每根开在上一根的收，会话开始时清零（可自定整点或不清零）；柱状、线两种样式按正负上色。**Bid Ask**（`bid-ask`）：主动买往上、
+主动卖往下两组柱。**买卖量差柱**（`ask-bid-volume-difference`，照 AskBidBars.cs）：开 0 的 Delta 蜡烛。**每笔成交量**
+（`volume-per-trade`）：成交量 ÷ 笔数。主动买卖按价位明细加（方向不明的不算），没有价位明细时用 `buyVolume`。Delta 还能在主图上标背离点
+（K 线外 10px）。
+
+主图标注一类（照 StackedImbalance.cs、UnfinishedAuction.cs、Exhaustion.cs，只算收完的柱，衰竭也算正在形成的那根）：
+**堆叠失衡**（`stacked-imbalance`）有成交的价位从低到高两两斜着比，连着 3 档以上超过 300% 就在那几档各画一条线（默认往右 10 根，
+可改成画到被价格碰到）；**未完成拍卖**（`unfinished-auction`）最低 / 最高那一档两边都有成交时，从那根画线直到被碰到，起点与碰到的那档
+涂格子；**衰竭**（`exhaustion`）从最高价往下（主动买）或最低价往上（主动卖）连着 5 档一档比一档大时，画小块、涂格子。
+**失衡比率**（`imbalance-ratio`，照 ImbalanceRatio.cs，也算正在形成的那根）从最高价往下一档一档斜着比，一边超过另一边 4 倍就涂那一档
+（半透明的买卖色；没有成交的空档不算），再在 Delta ≥ 0 的柱最低价下两档、Delta < 0 的柱最高价上两档放一个数框，写「买方失衡几档 x
+卖方失衡几档」。**最大价位**（`maximum-levels`，照 MaxLevels.cs）把今天（或昨天、本周、上周、本月、上月、全部，按 UTC，周从周一起）的柱
+按价位加起来，找成交量（或主动卖、主动买、正负 Delta、笔数）最大的那一档，在图的右边画一条 300px 的蓝线、价格轴上标价、线上写时间段。
+
+**成交量分布**：**可见范围成交量分布**（`volume-profile-visible`，照 TradingView 的 Visible Range Volume Profile）把看得见的柱合成
+一个分布，画在图的右边；**按时段成交量分布**（`volume-profile-tpo`，照 ATAS Volume profile 的 Profile 模式、TradingView 的
+Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6 小时、周、月，日、周可以从别的整点开始）一个分布，从时段开始那根往右画。
+都按价位明细加（跟足迹、集群统计同一份数），默认 24 行（也可以每行几个最小价位），每行买卖两段（也可以总量、Delta、笔数），
+最长的行占框宽 30%；价值区 70% 照 ATAS 的算法（从 POC 起每次比上下各一行，加大的那边），价值区里的行颜色深；POC 画一条横贯框的红线，
+价值区上下沿可以画线，这几条线可以画到图的右边。颜色照 TradingView：买蓝、卖黄。分布画在成交量与 K 线下面。
+
+**成交速度**（`speed-of-tape`，照 SpeedOfTape.cs）：副图柱状，每根往回加 15 秒内开始的柱的笔数（或成交量、主动买、主动卖、Delta），
+碰到够 15 秒的那根按比例折成 15 秒的量；过滤线是这个数 × 1.5 的 10 根均线（也可以设成固定值）。快过过滤线的柱涂黄，主图上那根 K 线
+也涂黄，并在柱中价往右画 10 根的信号线（按 Delta 正负用涨跌色）。
+
+**集群统计**（`cluster-statistics`，照 ATAS Cluster Statistics）：图下一张表，每根柱一列，16 行可选（Ask、Bid、Delta、Delta/Volume、
+Session Delta、Session Delta/Volume、Max.Delta、Min.Delta、Delta Change、Volume、Volume/sec、Session Volume、Trades、Height、Time、
+Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 日开头清零，也可以改成自定的整点（UTC）或不清零。
+格子按值的大小上色，到这一行最大值的六成就是满色；最大值按全部柱或只按看得见的柱。一列到 30px 才写数，写不下时指着看。
+在左边的行名上按住拖能改行的先后（存在参数 `rowOrder`，排过的在前，没排过的接在后面按默认顺序）。
+它输出的是 `StudyOutput.table`（`{ rows, scale, align, headers, order? }`，每行 `{ key, title, values, weights, tones, max, format }`），
+画法见 [渲染](../architecture/rendering.md#表格副图照-atas-cluster-statistics)。
 
 ## 可画层与价格线
 
 | 接口 | 说明 |
 |---|---|
 | `attachPrimitive(primitive)` | 挂一个可画层，返回摘掉它的函数。见 [可画层](primitives.md)。 |
-| `createPriceLine({ price, color, lineWidth?, lineStyle?, lineVisible?, axisLabelVisible?, title?, pane?, id? })` | 加一条价格线，返回 `{ applyOptions, options, remove }`。线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中。 |
+| `createPriceLine({ price, color, lineWidth?, lineStyle?, lineVisible?, axisLabelVisible?, title?, pane?, id?, draggable?, tag?, body?, bodyColor?, closable? })` | 加一条价格线，返回 `{ applyOptions, options, subscribeDrag, remove }`。线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中；再开 `draggable` 能拖着改价，`subscribeDrag` 收拖动的每一步（`start` / `move` / `end` / `cancel`）。`tag` 在线上画标签条（`title`、`body`、`closable` 的 ✕），`draggable: 'out'` 是线不动、只报拖到的价，见 [可画层](primitives.md#价格线)。 |
+| `setFillMarkers(markers)` | 成交箭头（照 TradingView 回放交易图上的成交标记）：整份替换。每个标记 `{ id, time, price, side, text }`：买入向上的箭头在成交价下方、卖出向下的在上方，旁边写 `text`（如 `0.5 @ 579.06`）；画在开盘时间不晚于 `time` 的最后一根 K 线上，不在可见范围的不画；同一根同一侧的几笔，文字往外叠。买用涨色、卖用跌色。给空数组摘掉全部。 |
+| `hitAt(x, y)` | 图表里 (x, y)（坐标同 `regionAt`）处命中的可画层的 id（标签条的 ✕ 是 `id:close`）；不在绘图区或没命中是 `null`。宿主的右键菜单据此认出点的是哪条线。 |
+
+## 买一、卖一
+
+选项 `bidAsk` 决定画不画（线、价格轴标签各自能开，见 [选项](options.md)），价格从下面这里给。
+
+| 接口 | 说明 |
+|---|---|
+| `setBidAsk(quote)` | 给当下的最优买卖价 `{ bid, ask }`（都是正数或 `null`）。某一侧是 `null` 就不画那一侧，整个 `null`（断线、没有盘口）两条都不画——不拿现价顶。价没变不重画。 |
+| `bidAsk()` | 图上现在持有的买一、卖一；没有时 `null`。 |
+| `attachBidAsk(chart, feed, { symbol })` | 订阅数据源的实时盘口（`subscribeDepth`），每次把最优买卖价交给 `setBidAsk`；断线时摘掉、重连的整本到了再画。数据源没有盘口就什么也不画。返回 `{ detach() }`，`detach` 退订并摘掉价。见 [数据源](datafeed.md#买一卖一)。 |
+
+## 盘口热力
+
+主出口给数据与配色（纯计算，主线程、Worker 都能用）；GPU 部分在第二个出口 `@katanaview/chart/gpu`（用了 three.js）。
+
+| 接口 | 说明 |
+|---|---|
+| `new HeatGrid(columnMs, maxSpans)` | 时间 × 价位的挂单量。`write(column, levels, bid, ask, center, merge?)` 写一列（档 → 量，只记 `center` 上下各 128 档；`merge` 为真时每档取较大的），`percentiles(c0, c1, l0, l1, ranks)` 算可见区域的百分位，`quote(column)` 取买一卖一。列号 = 时间 ÷ `columnMs`。 |
+| `heatColor(value, lower, upper, stops)` / `heatPosition` / `paletteColor` / `heatLut` | 挂单量 → 色板位置 → 颜色；`heatLut` 生成 GPU 用的 256 档颜色表。 |
+| `new GpuStage(onReady, onError)`（`/gpu`） | 唯一的渲染器（画在一块不显示的画布上）：`draw(layer, target, width, height, ratio)` 画一层并拷进 `target`（2D 上下文）左上角那块，没初始化好返回 `false`。 |
+| `new HeatmapLayer()`（`/gpu`） | 热力图层：`setPalette(lut)`，每帧 `update(scene)`，返回是不是还在动（宿主下一帧接着画）（画面大小、可见的时间与档位、上下限、格子、最新一列的延伸、线与网格的矩形、气泡、颜色、时钟 `clock`；给了 `camera` 就画成 3D 地形、气泡浮在地形上；3D 另外画 `paths`（贴着地形顶面走的线，给时间与档）与 `now`（「现在」那一刻的竖直平面））。 |
+| `HeatCamera` / `placeCamera(camera, view, width, height)` / `groundProjector(view, width, height)` / `TERRAIN_HEIGHT`（`/gpu`） | 3D 的镜头（偏航、俯角、离目标多远、地面上的目标点）；`placeCamera` 按它摆好 three.js 的透视相机；`groundProjector` 用同一个镜头把场景里的点投到画面上（`project(x, y, z)`，镜头后面给 null）与镜头的位置（`eye`），宿主在文字层摆刻度用；地形最高是画面高度的几成。 |
 
 ## 其他导出
 
-`heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、`SOURCES`、
-`OrderBook`（按数据源的盘口更新维护一本盘口，见 [数据源](datafeed.md#盘口)），以及全部公开类型（`Bar`、`ChartOptions`、`ChartApi`、
-`ChartPrimitive`、`Datafeed`、`Trade`、`DepthUpdate` 等）。
+`heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`formatBarTime`（`(time, { timeZone, intervalMs })`：一根柱的时间，写法跟十字线下面的时间标签一样，日线只写日期、不到一分钟的周期与非时间柱带秒）、`barTimeParts`（同样的参数，返回 `{ date, clock }`：同一段时间拆成日期和时刻两截，日线没有时刻，想把两截分行写的宿主用）、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、
+`ADDED_SERIES_TYPES`、`DEFAULT_SERIES_OPTIONS`、`SOURCES`、
+`OrderBook`（按数据源的盘口更新维护一本盘口，见 [数据源](datafeed.md#盘口)）、`tradeBars`（逐笔建柱，见
+[数据源](datafeed.md#逐笔建柱)）、`PRICE_VOLUME` 与 `priceVolumeRows`（读柱的价位明细），以及全部公开类型（`Bar`、`ChartOptions`、`ChartApi`、
+`SeriesApi`、`SeriesDataApi`、`SeriesOptions`、`AddedSeriesType`、`ChartPrimitive`、`Datafeed`、`Trade`、`Quote`、`DepthUpdate`、`DepthSnapshot`、`PriceVolume`、`PriceVolumes`、`TradeBarRule`、`UpdateKind` 等）。

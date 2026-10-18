@@ -5,7 +5,7 @@
 1. **先查参考**：功能看 ATAS，交互与布局看 TradingView / OpenMarket，图表工程看 lightweight-charts / Vela。读、量、记出处，不抄代码。
 2. **先对齐方向**：拿不准的先说清楚再动手，不一次出几版样机。
 3. **先补测试**：改行为前先写测试，并确认功能关掉时测试会失败（见 [测试](testing.md)）。
-4. **跑门禁**：`pnpm test`（含结构检查）、`pnpm typecheck`、`pnpm build`，动了图表再跑 `pnpm test:e2e`。
+4. **跑门禁**：`pnpm test`（含结构检查）、`pnpm typecheck`、`pnpm build`，动了图表或画布上画的面板再跑 `pnpm test:e2e`。
 5. **同步文档**：改了行为、接口、规则，同一个提交里改 `docs/` 对应的页；架构上的决定加一条决策记录；用户确认的决定记进 `decisions.md`。
 6. **记 CHANGELOG**：用户能感觉到的改动，在「Unreleased」下面记一条。
 
@@ -16,11 +16,48 @@
 - **每件事先开 issue。** 写目标、参考产品怎么做（带出处）、要定的决定与建议、验收标准。讨论和定下来的结论都回写到 issue 里。
 - **每个改动走 PR。** 从 `main` 拉分支（`feat/…`、`fix/…`、`docs/…`、`chore/…`），PR 照模板写背景、改了什么、怎么验证的，
   正文写 `Closes #N`。一个 PR 只做一件事。
-- **CI 全绿才合，用 squash 合并。** 合并后的提交说明照提交规范（前缀 + 中文主题）。
+- **CI 全绿才合，用 squash 合并。** 合并后的提交说明照提交规范（前缀 + 中文主题）。CI 跑不了的时候（例如 Actions 因账单被挡），
+  按本地门禁合并：跟 CI 同样的几项都过（截图比对除外），CI 恢复后在 `main` 上跑一次「Update screenshots」更新截图基线。有意改了外观的 PR 打 `update-screenshots` 标签生成新基线（见 [测试](testing.md)）。
+  CI 可以改到 au-5090 的自托管 runner 上跑，见 [在 au-5090 上跑 CI](ci-runner.md)。
 - **要用户拍板的不自己合。** 方向、外观、取舍：在 issue / PR 里写清楚，对话里提醒用户，等回复再合。纯技术、门禁全绿的改动自己合。
+- **看得见的功能先给用户验收**（见下）。
 - **issue 与 PR 用中文写**（团队的工作记录）；问题与合并请求模板的标题保持英文，给外部贡献者用。
 - **图表的开发也在 KatanaConsole 开 issue 和 PR**（源头在这里）；合进 `main` 后再把图表历史同步到 KatanaViewChart。
 - 用 `gh` 时只走 REST 接口（`gh api repos/<owner>/<repo>/issues`、`…/pulls`、`…/pulls/<n>/merge`），会话里没有 GraphQL。
+
+## 用户验收
+
+用户看得见、要上手用的改动（新面板、新交互、外观变化）：门禁全过以后、合并之前，先让用户点一遍。
+
+1. **打出预览。** 行情都经本机服务，前端没有内置模拟，`build` + `vp preview` 的页面连不上服务（浏览器只在开发服务器里发现服务），
+   所以预览用开发入口：`pnpm dev:all`（界面和带模拟行情的本机服务一起起）。
+   - 本地开发时，在自己的端口起：`KATANA_SERVICE_ORIGINS=http://127.0.0.1:<端口> KATANA_SERVICE_HANDOFF=<自己的路径> pnpm dev:all --port <端口> --host 127.0.0.1`，把地址发给用户。
+   - 云端会话里发不了地址时，用 agent-browser 在 `dev:all` 的页面上走一遍，把截图和操作记录发给用户。
+2. **写清怎么验。** 在 PR 里写一段「怎么验」：从哪进、点什么、应该看到什么，和浏览器测试走的是同一条路。
+3. **等用户回话。**
+   - 用户说行再合。
+   - 用户说不对，就回到 issue 里对齐，不在 PR 里连改几版。
+
+纯内部的改动（重构、测试、文档、CI）不用这一步。
+
+## 看板
+
+工作排在 GitHub Projects 的 [KatanaConsole 看板](https://github.com/orgs/XartLab/projects/1)（XartLab 组织），用法照 Linear：
+
+- **状态（Status）：** Backlog → Ready → In progress → In review → Done。
+  - Ready 放写清楚了、能直接开工的单。
+  - 要用户拍板的留在 Backlog。
+- **字段：**
+  - Priority：组织的 issue 字段，Urgent / High / Medium / Low。
+  - Size：XS–XL。
+  - Estimate：数字。
+  - Iteration：一周一个迭代，周一开始。
+- **自动的部分：**
+  - 本仓库新开或更新的 open issue 自动进 Backlog；子 issue 跟着父 issue 进看板。
+  - PR 关联到 issue（正文写 `Closes #N`）时，那张 issue 进 In progress。
+  - issue 关闭、PR 合并后进 Done。
+  - PR 本身不进看板，看 issue 就够了。
+- **会话里改不了看板：** 会话里的 `gh` 只能调仓库范围的接口，看板的字段改不了。挪状态、设优先级、排迭代要在网页上做（或用浏览器）。
 
 ## 一次提交只做一件事
 

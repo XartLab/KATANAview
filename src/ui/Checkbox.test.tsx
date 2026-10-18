@@ -1,20 +1,26 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { Checkbox } from './Checkbox'
 
-describe('Checkbox 的名称', () => {
-  it.each([false, true])('独立设置勾选在 disabled=%s 时也把名称给实际 checkbox', (disabled) => {
-    const html = renderToStaticMarkup(<Checkbox label="显示强度条" checked disabled={disabled} onChange={() => {}} />)
-    const control = html.match(/<[^>]+role="checkbox"[^>]*>/)?.[0]
-    expect(control).toContain('aria-label="显示强度条"')
-    expect(control).toContain('aria-checked="true"')
+const noop = () => {}
+
+describe('Checkbox 的名字', () => {
+  it('没有文字的（表格里一行一个）：名字来自 label，直接挂在 role=checkbox 的元素上', () => {
+    const html = renderToStaticMarkup(<Checkbox checked onChange={noop} label="价位合并显示" />)
+    expect(html).toMatch(/role="checkbox"[^>]*aria-label="价位合并显示"|aria-label="价位合并显示"[^>]*role="checkbox"/)
+    expect(html).not.toContain('<label')
   })
 
-  it('保留行内文字与点击标签的关联', () => {
-    const html = renderToStaticMarkup(<Checkbox label="市场" checked={false} onChange={() => {}}>市场</Checkbox>)
-    expect(html).toContain('aria-label="市场"')
-    const inputId = html.match(/<input[^>]+id="([^"]+)"/)?.[1]
-    expect(inputId).toBeTruthy()
-    expect(html).toContain(`<label for="${inputId}">市场</label>`)
+  it('带文字的：文字是个 label，role=checkbox 的元素用 aria-labelledby 指向它（<label for> 标不到 span）', () => {
+    const html = renderToStaticMarkup(
+      <Checkbox checked={false} onChange={noop}>
+        成交量
+      </Checkbox>,
+    )
+    const labelled = html.match(/aria-labelledby="([^"]+)"/)?.[1]
+    expect(labelled).toBeTruthy()
+    expect(html).toContain(`<label id="${labelled}"`)
+    expect(html).toContain('>成交量</label>')
+    expect(html).not.toContain('aria-label=')
   })
 })

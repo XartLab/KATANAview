@@ -9,21 +9,41 @@ import type { Frame, PaneView } from './frame'
 export function primitiveScope(ctx: Ctx, frame: Frame, pane: PaneView): PrimitiveScope {
   const { dpr } = frame.layout
   const { time } = frame
+  const box = frame.options.legendBox
+  // 图例的矩形是相对图表左上角的：换成这一格里的坐标，没碰到这一格就是 null。
+  const legend = box && {
+    left: box.left - frame.layout.leftWidth,
+    top: box.top - pane.top,
+    right: box.left + box.width - frame.layout.leftWidth,
+    bottom: box.top + box.height - pane.top,
+  }
   return {
-    ctx, dpr, width: frame.layout.paneWidth, height: pane.height, bars: frame.bars, visible: time.visibleRange(), barSpacing: time.barSpacing,
-    options: frame.options, precision: frame.precision, now: frame.clock ?? frame.now,
-    x: (logical) => time.xOf(logical), y: (price) => pane.price.yOf(price),
-    logicalAt: (x) => time.indexAt(x), priceAt: (y) => pane.price.priceAt(y),
+    ctx,
+    dpr,
+    width: frame.layout.paneWidth,
+    height: pane.height,
+    bars: frame.bars,
+    visible: time.visibleRange(),
+    barSpacing: time.barSpacing,
+    options: frame.options,
+    precision: frame.precision,
+    now: frame.clock ?? frame.now,
+    x: (logical) => time.xOf(logical),
+    y: (price) => pane.price.yOf(price),
+    logicalAt: (x) => time.indexAt(x),
+    priceAt: (y) => pane.price.priceAt(y),
     column: (index) => px(time.xOf(index), dpr) + (wickWidth(dpr) % 2) / 2,
     format: pane.format,
+    legend: legend && legend.bottom > 0 && legend.top < pane.height ? legend : null,
   }
 }
 
-export const onPane = (primitive: ChartPrimitive, pane: PaneView) => (primitive.pane ?? 'main') === pane.id
+export const onPane = (primitive: ChartPrimitive, pane: PaneView) =>
+  primitive.pane === 'all' || (primitive.pane ?? 'main') === pane.id
 
 /** 画这一格、这一层的可画层（画布已平移到窗格并裁剪）。 */
 export function drawPrimitives(ctx: Ctx, frame: Frame, pane: PaneView, layer: PrimitiveLayer) {
-  if (frame.bars.length === 0) return
+  if (frame.bars.length === 0 || pane.collapsed) return
   for (const primitive of frame.primitives ?? []) {
     if (!primitive.draw || (primitive.layer ?? 'normal') !== layer || !onPane(primitive, pane)) continue
     ctx.save()

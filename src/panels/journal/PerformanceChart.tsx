@@ -1,0 +1,64 @@
+import { createChart, type Bar, type ChartApi } from '@katanaview/chart'
+import { useEffect, useRef } from 'react'
+import type { CurveMode } from './journal-view'
+import { readStatsPalette } from '../kit/stats-chart'
+
+// 绩效曲线（照 ATAS X Trading Journal 的 Performance 图，#232 实测：「Your trading performance over time」，右上切换 PnL）。
+// 用图表包画：每个交易日一根「柱」，累计净盈亏用面积图（收盘价就是累计值），每日净盈亏用柱状。数据只有真的成交，没有成交不挂图。
+// 图表包的引擎只认「柱」（OHLC），这里把盈亏曲线当成一条价格线喂进去，价格轴就是金额轴；类目柱图图表包做不了（只有时间轴），
+// 按品种、按小时、按星期那几张不在这里画（见 ColumnBars、RowBars）。
+
+export function PerformanceChart({
+  bars,
+  mode,
+  label,
+}: {
+  /** 曲线上的点（每点一根「柱」，见 journal-view 的 performanceBars）。 */
+  bars: readonly Bar[]
+  mode: CurveMode
+  label: string
+}) {
+  const host = useRef<HTMLDivElement>(null)
+  const chart = useRef<ChartApi | null>(null)
+
+  useEffect(() => {
+    const element = host.current
+    if (!element) return
+    const palette = readStatsPalette(element)
+    const api = createChart(element, {
+      precision: 2,
+      grid: 'horizontal',
+      timeZone: 'local',
+      volume: { visible: false },
+      lastPrice: { line: false, label: 'off', countdown: false, pulse: false, momentum: false },
+      maxima: 'off',
+      buttons: { navigation: 'hover', pane: 'hidden' },
+      timeScale: { rightOffset: 2, minBarSpacing: 2, maxBarSpacing: 80 },
+      colors: {
+        background: palette.background,
+        up: palette.up,
+        down: palette.down,
+        upBorder: palette.up,
+        downBorder: palette.down,
+        upWick: palette.up,
+        downWick: palette.down,
+        lineSeries: palette.up,
+      },
+    })
+    chart.current = api
+    return () => {
+      chart.current = null
+      api.remove()
+    }
+  }, [])
+
+  useEffect(() => {
+    const api = chart.current
+    if (!api) return
+    api.applyOptions({ seriesType: mode === 'cumulative' ? 'area' : 'columns' })
+    api.mainSeries().setData([...bars])
+    api.fitContent()
+  }, [bars, mode])
+
+  return <div ref={host} className="kc-jr-chart" role="img" aria-label={label} />
+}

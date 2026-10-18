@@ -1,4 +1,12 @@
-import { candleRadius, candleShape, candleWidth, insetBody, wickWidth, type Box, type CandleShape } from './candle-geometry'
+import {
+  candleRadius,
+  candleShape,
+  candleWidth,
+  insetBody,
+  wickWidth,
+  type Box,
+  type CandleShape,
+} from './candle-geometry'
 import { px, type Ctx } from './canvas'
 import { barWidth, type Frame } from './frame'
 
@@ -7,11 +15,19 @@ import { barWidth, type Frame } from './frame'
 type Body = CandleShape['body']
 
 /**
- * 蜡烛（实心、空心、平均 K、按量变宽）照 OpenMarket 画：几何见 candle.ts。
+ * 蜡烛（实心、空心、平均 K、按量变宽）照 OpenMarket 画：几何见 candle.ts。frame.bars 里空着的那根不画（指标的蜡烛）；
+ * paint 给了某根的颜色时那根整根用它。
  * 同色的实体、影线各进一条路径一次填完；实体先画，影线后画（影线伸进实体 1 个 CSS 像素盖住接缝）。
  * 空心与描边：外框填边框色，空心用 evenodd 挖掉里面一圈，描边再在里面填实体色。
  */
-export function drawCandles(ctx: Ctx, frame: Frame, extent: { from: number; to: number; volume: number }, hollow: boolean, byVolume = false) {
+export function drawCandles(
+  ctx: Ctx,
+  frame: Frame,
+  extent: { from: number; to: number; volume: number },
+  hollow: boolean,
+  byVolume = false,
+  paint?: (index: number) => string | null | undefined,
+) {
   const { dpr } = frame.layout
   const colors = frame.options.colors
   const spacing = frame.time.barSpacing
@@ -21,18 +37,32 @@ export function drawCandles(ctx: Ctx, frame: Frame, extent: { from: number; to: 
   const outer = new Map<string, Body[]>()
   const inner = new Map<string, Body[]>()
   const wicks = new Map<string, Box[]>()
-  const add = <T>(layer: Map<string, T[]>, color: string, item: T) => { const list = layer.get(color); if (list) list.push(item); else layer.set(color, [item]) }
+  const add = <T>(layer: Map<string, T[]>, color: string, item: T) => {
+    const list = layer.get(color)
+    if (list) list.push(item)
+    else layer.set(color, [item])
+  }
   for (let index = extent.from; index <= extent.to; index++) {
     const bar = frame.bars[index]
+    if (!bar) continue
     const up = bar.close >= bar.open
     const trendUp = hollow ? bar.close >= (frame.bars[index - 1]?.close ?? bar.open) : up
-    const width = byVolume && extent.volume > 0 ? candleWidth(spacing * Math.sqrt(bar.volume / extent.volume), dpr) : full
-    const y = { open: frame.price.yOf(bar.open) * dpr, high: frame.price.yOf(bar.high) * dpr, low: frame.price.yOf(bar.low) * dpr, close: frame.price.yOf(bar.close) * dpr }
+    const width =
+      byVolume && extent.volume > 0 ? candleWidth(spacing * Math.sqrt(bar.volume / extent.volume), dpr) : full
+    const y = {
+      open: frame.price.yOf(bar.open) * dpr,
+      high: frame.price.yOf(bar.high) * dpr,
+      low: frame.price.yOf(bar.low) * dpr,
+      close: frame.price.yOf(bar.close) * dpr,
+    }
     const empty = hollow && up
     const shape = candleShape(px(frame.time.xOf(index), dpr), y, width, wick, radius, dpr, empty ? wick : undefined)
-    for (const box of shape.wicks) add(wicks, trendUp ? colors.upWick : colors.downWick, box)
-    const fill = hollow ? (trendUp ? colors.up : colors.down) : (up ? colors.up : colors.down)
-    const border = hollow ? (trendUp ? colors.upBorder : colors.downBorder) : (up ? colors.upBorder : colors.downBorder)
+    // paint 给了颜色的那根（指标的蜡烛按自己的配色）：实体、边、影线都用它。
+    const own = paint?.(index) ?? null
+    for (const box of shape.wicks) add(wicks, own ?? (trendUp ? colors.upWick : colors.downWick), box)
+    const fill = own ?? (hollow ? (trendUp ? colors.up : colors.down) : up ? colors.up : colors.down)
+    const border =
+      own ?? (hollow ? (trendUp ? colors.upBorder : colors.downBorder) : up ? colors.upBorder : colors.downBorder)
     const hole = insetBody(shape.body, wick)
     add(outer, border, shape.body)
     if (hole && empty) add(outer, border, hole)

@@ -1,0 +1,451 @@
+import { expect, test, type Page } from '@playwright/test'
+import { near, scan } from './chart-pixels'
+import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
+
+// 行情回放（#251，照 TradingView 的 Bar Replay）：固定时刻 2026-10-08 03:00 UTC，模拟行情是时间的纯函数。
+// 回放时钟按墙上时间走，setTime 往前拨墙上时间（服务的车道时钟和浏览器的一起）就是让回放往前走。
+// 工具条在测试台里画出来（toolbar），回放按钮、控制条都是真的界面；断言的是用户看到的：起点线的像素、K 线根数与最后一根的时间、读数文字。
+
+const MINUTE = 60_000
+const HOUR = 3_600_000
+const SIM_EPOCH = Date.UTC(2024, 0, 1)
+const BLUE = near('#4fa3ff', true)
+
+type Options = { settings?: Record<string, unknown>; peer?: { settings?: Record<string, unknown> } }
+
+async function openChart(page: Page, { settings = {}, peer }: Options = {}) {
+  await page.setViewportSize({ width: 1100, height: 760 })
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    settings: { timeframe: 'M1', ...settings },
+    toolbar: true,
+    width: 1000,
+    height: 380,
+    ...(peer ? { peer: { settings: peer.settings } } : {}),
+  })
+  await waitBars(page)
+}
+
+const waitBars = (page: Page, id = 'harness') =>
+  page.waitForFunction((chartId) => (window.panelHarness.chart(chartId)?.mainSeries().bars().length ?? 0) > 0, id, {
+    timeout: 20_000,
+  })
+
+const times = (page: Page, id = 'harness') =>
+  page.evaluate(
+    (chartId) =>
+      window.panelHarness
+        .chart(chartId)!
+        .mainSeries()
+        .bars()
+        .map((bar) => bar.time),
+    id,
+  )
+const lastTime = async (page: Page, id = 'harness') => (await times(page, id)).at(-1) ?? null
+const count = async (page: Page, id = 'harness') => (await times(page, id)).length
+
+const bar = (page: Page) => page.getByRole('toolbar', { name: '回放' })
+const replayButton = (page: Page) => page.locator('#pane').getByRole('button', { name: '回放', exact: true })
+const readout = (page: Page) => bar(page).locator('.k-lcd .v')
+const state = (page: Page) => bar(page).locator('.kc-replay-state [role="status"]')
+
+/** 图上某根柱（开盘时间）在页面里的坐标。 */
+const pointOf = (page: Page, time: number, id = 'harness') =>
+  page.evaluate(
+    ({ time, id }) => {
+      const chart = window.panelHarness.chart(id)!
+      const box = chart.element.getBoundingClientRect()
+      return { x: box.left + chart.timeToCoordinate(time)!, y: box.top + 80 }
+    },
+    { time, id },
+  )
+
+/**
+ * 控制条出现后图会重排（价格轴宽度、绘图区大小），负载高时重排落在量完坐标以后，点下去就偏了两根柱（#256 的全量 e2e 里见过）。
+ * 等图稳下来（坐标连续几次读到的都一样）再点。
+ */
+async function settledPointOf(page: Page, time: number) {
+  let last = await pointOf(page, time)
+  let same = 0
+  await expect
+    .poll(
+      async () => {
+        await page.waitForTimeout(150)
+        const next = await pointOf(page, time)
+        same = next.x === last.x && next.y === last.y ? same + 1 : 0
+        last = next
+        return same
+      },
+      { timeout: 15_000 },
+    )
+    .toBeGreaterThanOrEqual(4)
+  return last
+}
+
+async function enter(page: Page) {
+  await replayButton(page).click()
+  await expect(bar(page)).toBeVisible()
+}
+
+/** 进回放模式、点倒数第 n 根柱当起点，返回起点（那根柱的开盘时间）。 */
+async function startByClick(page: Page, back = 30) {
+  await enter(page)
+  const all = await times(page)
+  const start = all[all.length - 1 - back]
+  const point = await settledPointOf(page, start)
+  await page.mouse.move(point.x, point.y)
+  await page.mouse.click(point.x, point.y)
+  await expect(state(page)).toHaveText('已暂停')
+  return start
+}
+
+const wall = (page: Page, elapsed: number) => setTime(page, FIXED_TIME + elapsed)
+const pick = async (page: Page, name: string, option: string | RegExp) => {
+  await bar(page).getByRole('combobox', { name }).click()
+  await page.getByRole('option', { name: option }).click()
+}
+
+test('进入回放：工具条按钮按下，图底部出控制条，鼠标带蓝色竖线和剪刀，点一根 K 线就从那里开始', async ({ page }) => {
+  await openChart(page)
+  const before = await count(page)
+  await expect(replayButton(page)).toHaveAttribute('aria-pressed', 'false')
+  await expect(bar(page)).toHaveCount(0)
+  await enter(page)
+  await expect(replayButton(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(state(page)).toHaveText('选择起点')
+  await expect(bar(page).getByRole('button', { name: '播放' })).toHaveCount(0)
+
+  // 鼠标在图上：指针是剪刀，鼠标所在那根柱上有一条蓝色竖线。
+  const all = await times(page)
+  const target = all[all.length - 31]
+  const point = await settledPointOf(page, target)
+  await page.mouse.move(point.x, point.y)
+  const cursor = await page.evaluate(({ x, y }) => (document.elementFromPoint(x, y) as HTMLElement).style.cursor, point)
+  expect(cursor).toContain('data:image/svg+xml')
+  await expect.poll(async () => (await scan(page, 1, null, BLUE)).hits).toBeGreaterThan(100)
+  const line = await scan(page, 1, null, BLUE)
+  expect(line.x1 - line.x0).toBeLessThan(3)
+  expect((line.x0 + line.x1) / 2 + (await page.locator('.kc-live-chart').boundingBox())!.x).toBeCloseTo(point.x, -1)
+
+  // 点这根柱：从它开始，最后一根就是它（它后面的都没有了），暂停着。
+  await page.mouse.click(point.x, point.y)
+  await expect(state(page)).toHaveText('已暂停')
+  await expect.poll(() => lastTime(page), { timeout: 20_000 }).toBe(target)
+  // 起点之后的柱都没有了（载入的是起点之前的最近 500 根，根数不变）。
+  expect((await times(page)).every((time) => time <= target)).toBe(true)
+  expect(await count(page)).toBe(before)
+  // 起点线留在起点那一根上，指针不再是剪刀。
+  await page.mouse.move(point.x, point.y + 40)
+  const start = await scan(page, 1, null, BLUE)
+  expect(start.hits).toBeGreaterThan(100)
+  const startX = await page.evaluate((time) => window.panelHarness.chart()!.timeToCoordinate(time), target)
+  expect(Math.abs((start.x0 + start.x1) / 2 - startX!)).toBeLessThan(2)
+  // 图表状态区标出回放中，读数是起点那一刻。
+  await expect(page.locator('.kc-chart-badges .kc-chart-replay')).toContainText('回放 · 暂停')
+  await expect(readout(page)).toHaveText(new Date(target).toISOString().slice(0, 19).replace('T', ' '))
+  await expect(bar(page).getByRole('button', { name: '播放' })).toBeVisible()
+})
+
+test('播放：K 线随时间一根根长出来；暂停就停；前进一根正好多一根', async ({ page }) => {
+  await openChart(page)
+  const start = await startByClick(page)
+  const base = await count(page)
+
+  // 前进一根：一个回放周期（M1 图自动选 1 分钟）正好多一根，停在那里。
+  await bar(page).getByRole('button', { name: '前进一根' }).click()
+  await expect.poll(() => lastTime(page), { timeout: 5_000 }).toBe(start + MINUTE)
+  expect(await count(page)).toBe(base + 1)
+  await expect(state(page)).toHaveText('已暂停')
+
+  // 播放：默认每秒一步；墙上过 3 秒走 3 步。
+  await bar(page).getByRole('button', { name: '播放' }).click()
+  await expect(state(page)).toHaveText('回放中 ×1')
+  await wall(page, 3_000)
+  await expect.poll(() => lastTime(page), { timeout: 5_000 }).toBe(start + 4 * MINUTE)
+  expect(await count(page)).toBe(base + 4)
+
+  // 换速度 ×5：再过 2 秒走 10 步。
+  await pick(page, '回放速度', '×5')
+  await wall(page, 5_000)
+  await expect.poll(() => lastTime(page), { timeout: 5_000 }).toBe(start + 14 * MINUTE)
+
+  // 暂停：墙上再过 5 秒，不动。
+  await bar(page).getByRole('button', { name: '暂停' }).click()
+  await expect(state(page)).toHaveText('已暂停')
+  await wall(page, 10_000)
+  await page.waitForTimeout(500)
+  expect(await lastTime(page)).toBe(start + 14 * MINUTE)
+  await expect(readout(page)).toHaveText(new Date(start + 14 * MINUTE).toISOString().slice(0, 19).replace('T', ' '))
+})
+
+test('快捷键：Shift+↓ 播放 / 暂停，Shift+→ 前进一根；没开回放时不拦', async ({ page }) => {
+  await openChart(page)
+  const free = await lastTime(page)
+  await page.locator('.kc-chart-plot').focus()
+  await page.keyboard.press('Shift+ArrowRight')
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect(bar(page)).toHaveCount(0)
+  expect(await lastTime(page)).toBe(free)
+
+  const start = await startByClick(page)
+  await page.locator('.kc-chart-plot').focus()
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect.poll(() => lastTime(page), { timeout: 5_000 }).toBe(start + MINUTE)
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect(state(page)).toHaveText('回放中 ×1')
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect(state(page)).toHaveText('已暂停')
+})
+
+test('回放周期：自动选择用图表周期，也能手选更小的；手选的每一步按它走', async ({ page }) => {
+  await openChart(page, { settings: { timeframe: 'M5' } })
+  const start = await startByClick(page)
+  await expect(bar(page).getByRole('combobox', { name: '回放周期' })).toContainText('自动选择（5 分钟）')
+  const base = await count(page)
+
+  // 选 1 分钟：前进一根只走 1 分钟，还在同一根 5 分钟柱里，根数不变；走满 5 步才开新的一根。
+  await pick(page, '回放周期', '1 分钟')
+  await expect(readout(page)).toHaveText(new Date(start).toISOString().slice(0, 19).replace('T', ' '))
+  const step = bar(page).getByRole('button', { name: '前进一根' })
+  await step.click()
+  await expect(readout(page)).toHaveText(new Date(start + MINUTE).toISOString().slice(0, 19).replace('T', ' '))
+  expect(await lastTime(page)).toBe(start)
+  expect(await count(page)).toBe(base)
+  for (let i = 0; i < 4; i++) await step.click()
+  await expect.poll(() => lastTime(page), { timeout: 5_000 }).toBe(start + 5 * MINUTE)
+  expect(await count(page)).toBe(base + 1)
+
+  // 比图表周期大的选项没有；回到自动选择。
+  await bar(page).getByRole('combobox', { name: '回放周期' }).click()
+  await expect(page.getByRole('option', { name: '15 分钟' })).toHaveCount(0)
+  await expect(page.getByRole('option', { name: '1 秒' })).toHaveCount(0)
+  await page.getByRole('option', { name: /自动选择/ }).click()
+})
+
+test('周线、月线的回放周期只有 1 天', async ({ page }) => {
+  await openChart(page, { settings: { timeframe: 'W' } })
+  await startByClick(page, 20)
+  await bar(page).getByRole('combobox', { name: '回放周期' }).click()
+  await expect(page.getByRole('option')).toHaveCount(2)
+  await expect(page.getByRole('option', { name: '1 日', exact: true })).toBeVisible()
+  await expect(page.getByRole('option', { name: /自动选择（1 日）/ })).toBeVisible()
+})
+
+test('全部图表：每张图同步走；自动选择取各图都能整除的最大周期；单图时别的图不动', async ({ page }) => {
+  await openChart(page, { settings: { timeframe: 'M5' }, peer: { settings: { timeframe: 'M3' } } })
+  await waitBars(page, 'harness2')
+  const peerLive = await lastTime(page, 'harness2')
+  const start = await startByClick(page)
+  // 单图（默认）：别的图还是实时的，也没有回放标识。
+  await expect(page.locator('#pane2 .kc-chart-replay')).toHaveCount(0)
+  expect(await lastTime(page, 'harness2')).toBe(peerLive)
+
+  await bar(page).getByRole('group', { name: '回放范围' }).getByRole('button', { name: '全部图表' }).click()
+  // 5 分钟和 3 分钟的最大公约数是 1 分钟；别的图也跟着回放。
+  await expect(bar(page).getByRole('combobox', { name: '回放周期' })).toContainText('自动选择（1 分钟）')
+  await expect(page.locator('#pane2 .kc-chart-replay')).toContainText('回放 · 暂停')
+  await expect.poll(() => lastTime(page, 'harness2'), { timeout: 20_000 }).toBeLessThanOrEqual(start)
+  const after = await lastTime(page, 'harness2')
+  expect(after).toBe(Math.floor(start / (3 * MINUTE)) * (3 * MINUTE))
+  expect(after).not.toBe(peerLive)
+  await expect(page.locator('#pane2').getByRole('button', { name: '回放', exact: true })).toBeVisible()
+
+  // 走 3 步（3 分钟）：3 分钟的图开了新的一根，5 分钟的图可能开也可能不开，但时间同步。
+  await bar(page).getByRole('button', { name: '播放' }).click()
+  await wall(page, 3_000)
+  await expect.poll(() => lastTime(page, 'harness2'), { timeout: 10_000 }).toBe(after! + 3 * MINUTE)
+  const first = await lastTime(page)
+  expect(first).toBe(Math.floor((start + 3 * MINUTE) / (5 * MINUTE)) * (5 * MINUTE))
+})
+
+test('选择日期：落在哪根柱就从哪根开始', async ({ page }) => {
+  await openChart(page)
+  await enter(page)
+  await bar(page).getByRole('button', { name: '选择日期…' }).click()
+  const dialog = page.getByRole('dialog', { name: '选择回放起点' })
+  await dialog.getByLabel('回放起点的日期').fill('2026-10-07')
+  await dialog.getByLabel('回放起点的时刻').fill('12:34')
+  await dialog.getByRole('button', { name: '从这里开始' }).click()
+  await expect(state(page)).toHaveText('已暂停')
+  await expect.poll(() => lastTime(page), { timeout: 20_000 }).toBe(Date.UTC(2026, 9, 7, 12, 34))
+})
+
+test('选日期：选第一个可用日，和早于最早数据的日期，都从第一根可用的开始', async ({ page }) => {
+  await openChart(page)
+  await enter(page)
+  await bar(page).getByRole('button', { name: '选择日期…' }).click()
+  const dialog = page.getByRole('dialog', { name: '选择回放起点' })
+  await dialog.getByRole('button', { name: '选第一个可用日' }).click()
+  await expect(dialog.getByLabel('回放起点的日期')).toHaveValue('2024-01-01')
+  await expect(dialog.getByLabel('回放起点的时刻')).toHaveValue('00:00')
+  await dialog.getByLabel('回放起点的日期').fill('2020-05-05')
+  await dialog.getByLabel('回放起点的时刻').fill('')
+  await dialog.getByRole('button', { name: '从这里开始' }).click()
+  await expect(state(page)).toHaveText('已暂停')
+  await expect.poll(() => lastTime(page), { timeout: 20_000 }).toBe(SIM_EPOCH)
+})
+
+test('选日期：晚于现在的日期给出原因，不开始', async ({ page }) => {
+  await openChart(page)
+  await enter(page)
+  await bar(page).getByRole('button', { name: '选择日期…' }).click()
+  const dialog = page.getByRole('dialog', { name: '选择回放起点' })
+  await dialog.getByLabel('回放起点的日期').fill('2026-10-09')
+  await dialog.getByRole('button', { name: '从这里开始' }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('要早于最新一根 K 线')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(state(page)).toHaveText('选择起点')
+})
+
+test('随机 K 线：最早数据到最新一根之间随机一根', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.5
+  })
+  await openChart(page)
+  await enter(page)
+  await bar(page).getByRole('button', { name: '随机 K 线' }).click()
+  await expect(state(page)).toHaveText('已暂停')
+  const latest = Math.floor(FIXED_TIME / MINUTE) * MINUTE
+  const expected = Math.floor((SIM_EPOCH + Math.floor(0.5 * (latest - SIM_EPOCH))) / MINUTE) * MINUTE
+  await expect.poll(() => lastTime(page), { timeout: 30_000 }).toBe(expected)
+})
+
+test('回放中重新选起点：换一段新的，从新起点开始', async ({ page }) => {
+  await openChart(page)
+  const first = await startByClick(page, 30)
+  await bar(page).getByRole('button', { name: '重选起点' }).click()
+  await expect(bar(page).getByRole('button', { name: '取消选起点' })).toHaveAttribute('aria-pressed', 'true')
+  const point = await settledPointOf(page, first - 10 * MINUTE)
+  await page.mouse.move(point.x, point.y)
+  await page.mouse.click(point.x, point.y)
+  await expect.poll(() => lastTime(page), { timeout: 20_000 }).toBe(first - 10 * MINUTE)
+  await expect(bar(page).getByRole('button', { name: '重选起点' })).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('跳回实时：回放结束，图回到最新一根，不留会话', async ({ page }) => {
+  await openChart(page)
+  const live = await lastTime(page)
+  await startByClick(page)
+  expect(await lastTime(page)).not.toBe(live)
+  await bar(page).getByRole('button', { name: '跳回实时' }).click()
+  await expect(bar(page)).toHaveCount(0)
+  await expect(replayButton(page)).toHaveAttribute('aria-pressed', 'false')
+  await expect.poll(() => lastTime(page), { timeout: 20_000 }).toBe(live)
+  await expect(page.locator('.kc-chart-replay')).toHaveCount(0)
+  expect(await page.evaluate(() => window.panelHarness.savedReplay())).toBeNull()
+})
+
+test('退出再继续：X 退出时保存会话，再打开回放能继续，品种、周期、回放时刻都回到当时', async ({ page }) => {
+  await openChart(page)
+  const live = await lastTime(page)
+  const start = await startByClick(page)
+  await pick(page, '回放速度', '×10')
+  await bar(page).getByRole('button', { name: '前进一根' }).click()
+  await bar(page).getByRole('button', { name: '前进一根' }).click()
+  await expect.poll(() => lastTime(page), { timeout: 5_000 }).toBe(start + 2 * MINUTE)
+
+  await bar(page).getByRole('button', { name: '退出回放' }).click()
+  await expect(bar(page)).toHaveCount(0)
+  await expect.poll(() => lastTime(page), { timeout: 20_000 }).toBe(live)
+  const saved = await page.evaluate(() => window.panelHarness.savedReplay())
+  expect(saved).toMatchObject({
+    scope: 'single',
+    symbol: SIM1,
+    timeframe: 'M1',
+    start,
+    time: start + 2 * MINUTE,
+    speed: 10,
+  })
+
+  // 图表周期在退出后改了：继续时换回当时的。
+  await page.evaluate(() => window.panelHarness.settings({ timeframe: 'M5' }))
+  await enter(page)
+  const resume = bar(page).getByRole('button', { name: /^继续/ })
+  await expect(resume).toContainText('继续（')
+  await resume.click()
+  await expect(state(page)).toHaveText('已暂停')
+  await expect.poll(() => lastTime(page), { timeout: 20_000 }).toBe(start + 2 * MINUTE)
+  expect(
+    await page.evaluate(() =>
+      window.panelHarness.actions.filter((action) => action.type === 'set' && action.key === 'timeframe').at(-1),
+    ),
+  ).toMatchObject({ value: 'M1' })
+  await expect(bar(page).getByRole('combobox', { name: '回放速度' })).toHaveText('×10')
+  expect(await page.evaluate(() => window.panelHarness.savedReplay())).toBeNull()
+})
+
+test('再按一次回放按钮就是退出；别的图在回放时按钮置灰；不支持的图型不能进回放', async ({ page }) => {
+  await openChart(page)
+  await enter(page)
+  await replayButton(page).click()
+  await expect(bar(page)).toHaveCount(0)
+  await expect(replayButton(page)).toHaveAttribute('aria-pressed', 'false')
+
+  await page.evaluate(() => window.panelHarness.settings({ chartType: 'footprint' }))
+  await expect(replayButton(page)).toBeDisabled()
+  await expect(replayButton(page)).toHaveAttribute('title', '回放（Footprint 图型不支持回放）')
+  await page.evaluate(() => window.panelHarness.settings({ chartType: 'candles', barType: 'renko' }))
+  await expect(replayButton(page)).toBeDisabled()
+  await expect(replayButton(page)).toHaveAttribute('title', '回放（Renko 柱不支持回放）')
+})
+
+test('全部图表时磁带也跟着回放时刻走', async ({ page }) => {
+  // 画在 Worker 里的面板（测试台里在页面里）接回放的数据源：磁带先读实时行情（时间冻在 FIXED_TIME，速率是个定值），
+  // 别的面板发起全部图表的回放（回放由服务出，磁带自己不是 owner，只靠「全部图表」跟着走），
+  // 磁带换成数回放时刻之前十秒的成交：那一刻的成交速率和实时的不一样，且大于 0。
+  await openPanel(page, { kind: 'smartTape', symbol: SIM1 })
+  const status = page.locator('.kc-canvas-table-status')
+  const rate = async () => Number((await status.textContent())?.match(/([\d.]+) 笔\/秒/)?.[1] ?? 0)
+  await expect.poll(rate, { timeout: 10_000 }).toBeGreaterThan(0)
+  const live = await rate()
+  await page.evaluate((start) => {
+    window.panelHarness.replay(start, 1, 'elsewhere')
+  }, FIXED_TIME - HOUR)
+  await expect.poll(async () => (await rate()) !== live && (await rate()) > 0, { timeout: 10_000 }).toBe(true)
+})
+
+test('全部图表时继续：每张参与的图都换回当时的品种与周期，不只是发起的那张', async ({ page }) => {
+  await openChart(page, { settings: { timeframe: 'M5' }, peer: { settings: { timeframe: 'M3' } } })
+  await waitBars(page, 'harness2')
+  await startByClick(page)
+  await bar(page).getByRole('group', { name: '回放范围' }).getByRole('button', { name: '全部图表' }).click()
+  await bar(page).getByRole('button', { name: '前进一根' }).click()
+  await bar(page).getByRole('button', { name: '退出回放' }).click()
+  await expect(bar(page)).toHaveCount(0)
+  const saved = await page.evaluate(() => window.panelHarness.savedReplay())
+  expect(saved).toMatchObject({
+    scope: 'all',
+    timeframe: 'M5',
+    peers: [{ id: 'harness2', symbol: SIM1, timeframe: 'M3' }],
+  })
+
+  // 退出后两张图的周期、第二张图的品种都改了：继续时全换回当时的。
+  await page.evaluate(() => {
+    window.panelHarness.settings({ timeframe: 'M15' })
+    window.panelHarness.settings({ timeframe: 'H1' }, 'harness2')
+    window.panelHarness.symbol('SIM2USDT.P@sim', 'harness2')
+  })
+  expect(await page.evaluate(() => window.panelHarness.widget('harness2'))).toMatchObject({
+    symbol: 'SIM2USDT.P@sim',
+    settings: { timeframe: 'H1' },
+  })
+  await enter(page)
+  await bar(page)
+    .getByRole('button', { name: /^继续/ })
+    .click()
+  await expect(state(page)).toHaveText('已暂停')
+  expect(await page.evaluate(() => window.panelHarness.widget('harness2'))).toMatchObject({
+    symbol: SIM1,
+    settings: { timeframe: 'M3' },
+  })
+  // 第二张图真的按 3 分钟的柱重放到了回放时刻（继续时是起点后一步，1 分钟）。
+  await expect
+    .poll(async () => {
+      const all = await times(page, 'harness2')
+      return all.length > 1 ? all[all.length - 1] - all[all.length - 2] : 0
+    })
+    .toBe(3 * MINUTE)
+  await expect(bar(page).getByRole('combobox', { name: '回放周期' })).toContainText('自动选择（1 分钟）')
+})

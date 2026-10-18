@@ -1,0 +1,59 @@
+import type { SyncFlag } from './types'
+
+// 联动组内的短暂消息：同一组的图之间同步十字线和可见时间范围（TradingView 的 Sync in layout、ATAS 的 Sync Crosshair）。
+// 这是视图状态，不是面板的设置：十字线随鼠标每秒几十次，可见范围拖动时每帧一次，既不能进存档（每次都会写存储），也不该进
+// panelAction 的修改与撤销记录。所以它不走控制器的修改通道，走宿主上的这条短暂通道：发出去就投递，不留任何东西；
+// 面板之间不直接引用，谁在同一组、开关开没开都由宿主说了算（ADR 0012）。
+
+/**
+ * 十字线：time 是发的那张图十字线所在那根的开盘时间；symbol、price 让同品种的图连价格横线一起画（在主图上才带价格）；
+ * at 为 null 是光标离开了那张图。
+ * 价格范围（链接价格轴）：主图价格轴的低、高价，带品种，收的图只在同品种时才跟（不同品种价格不可比）。
+ * 可见范围：from、to 是左右边缘的时刻（毫秒，可带小数，可在最早一根之前或最新一根之后），按时间对齐不同周期的图。
+ */
+export type LinkMessage =
+  | { type: 'crosshair'; at: { time: number; symbol: string | null; price: number | null } | null }
+  | { type: 'range'; from: number; to: number }
+  | { type: 'priceRange'; symbol: string | null; low: number; high: number }
+
+/**
+ * 一种消息归哪个工作区同步开关管；null 是不归工作区开关管，只看同组（价格范围：开关是每张图自己的设置「链接价格轴」，
+ * 由面板在发和收两头各自查，见 panels/chart/use-group-sync.ts）。
+ */
+export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag | null> = {
+  crosshair: 'crosshair',
+  range: 'time',
+  priceRange: null,
+}
+
+export type LinkBus = {
+  /** widgetId 往同组别的面板发：开关没开、没进联动组就谁也收不到。发的人自己不会收到。 */
+  publish(widgetId: string, message: LinkMessage): void
+  /** widgetId 收同组别的面板发来的；返回退订的函数。 */
+  subscribe(widgetId: string, listener: (message: LinkMessage) => void): () => void
+}
+
+/**
+ * peers(from, flag)：from 发一条归 flag 管的消息（flag 为 null 只看同组），该投递给哪些面板；开关关着就是空的。谁在同一组由宿主按工作区定
+ * （控制器用 groupPeers 与工作区的同步开关）。同步投递，监听的人在收到的那一刻就能改自己的画面。
+ */
+export function createLinkBus(peers: (from: string, flag: SyncFlag | null) => readonly string[]): LinkBus {
+  const listeners = new Map<string, Set<(message: LinkMessage) => void>>()
+  return {
+    publish(widgetId, message) {
+      for (const id of peers(widgetId, LINK_FLAG[message.type])) {
+        if (id === widgetId) continue
+        for (const listener of listeners.get(id) ?? []) listener(message)
+      }
+    },
+    subscribe(widgetId, listener) {
+      const set = listeners.get(widgetId) ?? new Set()
+      set.add(listener)
+      listeners.set(widgetId, set)
+      return () => {
+        set.delete(listener)
+        if (set.size === 0 && listeners.get(widgetId) === set) listeners.delete(widgetId)
+      }
+    },
+  }
+}

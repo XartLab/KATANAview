@@ -1,38 +1,150 @@
 import { createStore } from '@tanstack/react-store'
-import { DATA_SOURCE_IDS } from '../connections/data-sources'
+import { isDataSourceId, unknownSymbol } from '../connections/data-sources'
+import { sourceById } from '../connections/sources'
+import { log } from '../logging/log'
+import {
+  agentKey,
+  clampLevel,
+  decodeAgentPermissions,
+  EMPTY_PERMISSIONS,
+  MAX_AGENTS,
+  newGrant,
+  normalizeLevels,
+  normalizeScope,
+  RESOURCES,
+  type AgentGrant,
+  type AgentIdentity,
+  type Levels,
+  type AgentScope,
+} from '../connections/agent-permissions'
+import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
+import { normalizeAliceUrl } from '../connections/alice'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
-import { addLayer, moveColumn, moveTool, resetTab, setSetting, setToolHidden, updateColumn, updateLayer } from '../panels/kit/config'
+import {
+  addLayer,
+  moveColumn,
+  moveLayer,
+  moveTool,
+  resetTab,
+  setSetting,
+  setToolHidden,
+  updateColumn,
+  updateLayer,
+} from '../panels/kit/config'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
-import type { Prefs } from '../panels/kit/host'
+import { MAX_CUSTOM_INTERVALS, type Prefs } from '../panels/kit/host'
+import { appReplayPort, appSpecFor, createGateway, type ExecutionGateway } from '../execution'
+import type { RiskAction, RiskActionResult } from '../risk'
+import { createLedger, type Ledger } from '../ledger/ledger-store'
+import { createMemoryPort } from '../ledger/port'
+import type { LedgerAction, LedgerResult } from '../ledger/actions'
+import type { Account, Batch } from '../ledger/types'
+import { createLinkBus } from '../panels/kit/link-bus'
+import { collectPending, createProposals, type PendingItem } from './proposals'
+import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
+import { applyAlertAction, conditionName, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
+import {
+  applySymbolFavoriteAction,
+  decodeSymbolFavorites,
+  type SymbolFavoriteAction,
+} from '../panels/kit/symbol-favorites'
+import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/targets'
+import { applyWatchlistAction, decodeWatchlists, type WatchlistAction } from '../panels/kit/watchlists'
 import type { ActionResult, PanelAction, PanelConfig, PanelInstance, TemplateLibrary } from '../panels/kit/types'
 import { specFor } from '../panels/registry'
 import {
-  activeWorkspace, addPaneWidget, addWorkspace, closePane, closePaneWidget, closeWorkspace, clonePaneWidget, copyPaneToWorkspace, decodeWorkspaceState,
-  dockPaneWidget, duplicateWorkspace, findWidget, focusPane, groupPeers, importWorkspace, isolatePane, loadWorkspaceState, persistWorkspaceState, renameWorkspace,
-  reorderWorkspaces, replacePaneWidget, selectPaneWidget, selectWorkspace, setSplitRatio, setSyncFlag, setWidgetGroup, setWidgetSymbol, setWorkspaceMarket,
-  togglePaneMaximize, togglePinned, updateWidget, updateWidgetsOfKind,
-  type ConsoleWorkspace, type DockSide, type PaneId, type StoragePort, type SyncFlags, type WorkspaceState,
+  activeWorkspace,
+  addPaneWidget,
+  addWorkspace,
+  closePane,
+  closePaneWidget,
+  closeWorkspace,
+  clonePaneWidget,
+  copyPaneToWorkspace,
+  decodeWorkspaceState,
+  dockPaneWidget,
+  duplicateWorkspace,
+  findWidget,
+  focusPane,
+  groupPeers,
+  importWorkspace,
+  isolatePane,
+  loadWorkspaceState,
+  persistWorkspaceState,
+  renameWorkspace,
+  reorderWorkspaces,
+  replacePaneWidget,
+  selectPaneWidget,
+  selectWorkspace,
+  setSplitRatio,
+  setSyncFlag,
+  setWorkspaceReplay,
+  setWidgetGroup,
+  setWidgetSymbol,
+  setWorkspaceMarket,
+  togglePaneMaximize,
+  togglePinned,
+  updateWidget,
+  updateWidgetsOfKind,
+  type ConsoleWorkspace,
+  type DockSide,
+  type PaneId,
+  type StoragePort,
+  type SyncFlags,
+  type WorkspaceState,
 } from './model'
 
 export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
 export const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
 
 type ArchiveStatus = 'invalid' | 'saved' | 'unsaved'
-/** 个人偏好（跨工作区）：指标收藏与最近使用、已连接的数据源。 */
 
-export type ConsoleState = { workspace: WorkspaceState; templates: TemplateLibrary; prefs: Prefs; archiveStatus: ArchiveStatus }
+export type ConsoleState = {
+  workspace: WorkspaceState
+  templates: TemplateLibrary
+  prefs: Prefs
+  archiveStatus: ArchiveStatus
+}
 
+/** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、品种收藏、已连接的数据源、自选列表、价格告警、目标组合、提示音。 */
 function loadPrefs(storage: StoragePort): Prefs {
-  const empty: Prefs = { indicatorFavorites: [], indicatorRecents: [], connections: [] }
+  const empty: Prefs = {
+    indicatorFavorites: [],
+    symbolFavorites: [],
+    indicatorRecents: [],
+    timeframeFolds: [],
+    customIntervals: [],
+    connections: [],
+    agent: DEFAULT_AGENT,
+    agentPermissions: EMPTY_PERMISSIONS,
+    watchlists: decodeWatchlists(null),
+    alerts: decodeAlerts(null),
+    targets: [],
+    sound: decodeSoundSettings(null),
+    oneTap: false,
+  }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
-    const list = (input: unknown) => Array.isArray(input) ? input.filter((item): item is string => typeof item === 'string').slice(0, 200) : []
+    const list = (input: unknown) =>
+      Array.isArray(input) ? input.filter((item): item is string => typeof item === 'string').slice(0, 200) : []
     return {
       indicatorFavorites: list(value.indicatorFavorites),
+      symbolFavorites: decodeSymbolFavorites(value.symbolFavorites),
       indicatorRecents: list(value.indicatorRecents).slice(0, 20),
-      connections: list(value.connections).filter((id) => DATA_SOURCE_IDS.includes(id)),
+      timeframeFolds: list(value.timeframeFolds),
+      customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
+      connections: list(value.connections).filter(isDataSourceId),
+      agent: decodeAgentPref(value.agent),
+      agentPermissions: decodeAgentPermissions(value.agentPermissions),
+      watchlists: decodeWatchlists(value.watchlists),
+      alerts: decodeAlerts(value.alerts),
+      targets: decodeTargets(value.targets),
+      sound: decodeSoundSettings(value.sound),
+      oneTap: value.oneTap === true,
     }
-  } catch { return empty }
+  } catch {
+    return empty
+  }
 }
 
 function loadTemplates(storage: StoragePort): TemplateLibrary {
@@ -42,16 +154,34 @@ function loadTemplates(storage: StoragePort): TemplateLibrary {
     const out: TemplateLibrary = {}
     for (const [kind, book] of Object.entries(value as Record<string, TemplateLibrary[string]>)) {
       if (!isPanelKind(kind) || !book || typeof book.items !== 'object' || Array.isArray(book.items)) continue
-      out[kind] = { items: book.items, defaultName: typeof book.defaultName === 'string' && book.defaultName in book.items ? book.defaultName : null }
+      out[kind] = {
+        items: book.items,
+        defaultName: typeof book.defaultName === 'string' && book.defaultName in book.items ? book.defaultName : null,
+      }
     }
     return out
-  } catch { return {} }
+  } catch {
+    return {}
+  }
 }
 
 const ok = (message?: string): ActionResult => ({ ok: true, ...(message ? { message } : {}) })
 const fail = (message: string): ActionResult => ({ ok: false, message })
 
-export function createConsoleController(storage: StoragePort) {
+/**
+ * 交易台账（决策记录 0014）单独成一个运行时：成交多，不放进 ConsoleState；改它只经 controller.ledgerAction。
+ * 不给就是只在本次会话里的内存台账（测试用；正式入口 main.tsx 给的是 IndexedDB 的）。
+ */
+export function createConsoleController(
+  storage: StoragePort,
+  ledger: Ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) }),
+  execution: ExecutionGateway = createGateway({
+    ledger,
+    storage,
+    replay: appReplayPort(),
+    specFor: appSpecFor,
+  }),
+) {
   const loaded = loadWorkspaceState(storage)
   const store = createStore<ConsoleState>({
     workspace: loaded.state,
@@ -63,7 +193,8 @@ export function createConsoleController(storage: StoragePort) {
   const commit = (next: WorkspaceState) => {
     const previous = store.state
     if (next === previous.workspace) return
-    const archiveStatus = previous.archiveStatus === 'invalid' ? 'invalid' : persistWorkspaceState(storage, next) ? 'saved' : 'unsaved'
+    const archiveStatus =
+      previous.archiveStatus === 'invalid' ? 'invalid' : persistWorkspaceState(storage, next) ? 'saved' : 'unsaved'
     store.setState((current) => ({ ...current, workspace: next, archiveStatus }))
   }
 
@@ -76,23 +207,89 @@ export function createConsoleController(storage: StoragePort) {
   }
 
   const commitTemplates = (templates: TemplateLibrary) => {
-    try { storage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(templates)) } catch { /* 存储不可用时仍在本次会话内生效 */ }
+    try {
+      storage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(templates))
+    } catch {
+      /* 存储不可用时仍在本次会话内生效 */
+    }
     store.setState((current) => ({ ...current, templates }))
   }
 
+  /**
+   * 改个人偏好一律从存储里现读一份再改：别的标签页刚写的（新建的告警、判定记进来的触发、静音）还没通过存储事件传到这边时，
+   * 拿内存里的旧份去改会把它盖掉。存储读不到时就是内存里那份。
+   */
+  const freshPrefs = (): Prefs => {
+    try {
+      if (storage.getItem(PREFS_STORAGE_KEY) !== null) return loadPrefs(storage)
+    } catch {
+      /* 存储不可用 */
+    }
+    return store.state.prefs
+  }
+
   const commitPrefs = (prefs: Prefs) => {
-    try { storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs)) } catch { /* 存储不可用时仍在本次会话内生效 */ }
+    try {
+      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs))
+    } catch {
+      /* 存储不可用时仍在本次会话内生效 */
+    }
     store.setState((current) => ({ ...current, prefs }))
+  }
+
+  const proposals = createProposals()
+  const decidePending = (id: string, decision: 'accept' | 'reject'): ActionResult => {
+    const cut = id.indexOf(':')
+    const kind = id.slice(0, cut)
+    const rawId = id.slice(cut + 1)
+    const accept = decision === 'accept'
+    if (kind === 'action') return accept ? proposals.accept(rawId) : proposals.reject(rawId)
+    if (kind === 'order') {
+      const result = accept ? execution.acceptPending(rawId) : execution.rejectPending(rawId)
+      return result.ok ? ok(accept ? '已下单' : undefined) : fail(result.message)
+    }
+    if (kind === 'batch') {
+      const result = ledger.action({ type: accept ? 'batch.accept' : 'batch.reject', batch: rawId }, 'ui')
+      return result.ok ? ok(result.message) : fail(result.message)
+    }
+    return fail('没有这条待确认')
   }
 
   const hasWorkspace = (id: string) => store.state.workspace.workspaces.some((item) => item.id === id)
 
-  const newInstance = (kind: PanelKind): PanelInstance =>
-    ({ id: crypto.randomUUID(), kind, symbol: null, group: null, config: configForNewPanel(specFor(kind), store.state.templates[kind]) })
+  const newInstance = (kind: PanelKind): PanelInstance => ({
+    id: crypto.randomUUID(),
+    kind,
+    symbol: null,
+    group: null,
+    config: configForNewPanel(specFor(kind), store.state.templates[kind]),
+  })
+
+  /** 当前工作区已有这种面板就切到它，没有就加到焦点窗格；返回面板 id，放不下是 null。 */
+  const focusOrAddWidget = (kind: PanelKind): string | null => {
+    const workspace = activeWorkspace(store.state.workspace)
+    for (const pane of workspace.layout.panes) {
+      const index = pane.widgets.findIndex((widget) => widget.kind === kind)
+      if (index < 0) continue
+      update((current) => selectPaneWidget(current, workspace.id, pane.id, index))
+      return pane.widgets[index].id
+    }
+    const instance = newInstance(kind)
+    return update((current) => addPaneWidget(current, workspace.id, workspace.layout.focusedPaneId, instance))
+      ? instance.id
+      : null
+  }
 
   const created = (next: WorkspaceState, id: string): string | null => {
     if (next === store.state.workspace) return null
     commit(next)
+    return id
+  }
+
+  const workspaceName = (id: string) => store.state.workspace.workspaces.find((item) => item.id === id)?.name ?? id
+  /** 工作区的新建、克隆、导入记一条日志（照 ATAS X 的 Logs，#235）。 */
+  const logCreated = (id: string | null, verb: string): string | null => {
+    if (id) log.info('workspace', `${verb}工作区：${workspaceName(id)}`)
     return id
   }
 
@@ -104,7 +301,8 @@ export function createConsoleController(storage: StoragePort) {
     const spec = specFor(widget.kind)
     const withConfig = (result: PanelConfig | string, message?: string): ActionResult => {
       if (typeof result === 'string') return fail(result)
-      if (result !== widget.config) update((current) => updateWidget(current, widgetId, (item) => ({ ...item, config: result })))
+      if (result !== widget.config)
+        update((current) => updateWidget(current, widgetId, (item) => ({ ...item, config: result })))
       return ok(message)
     }
     switch (action.type) {
@@ -112,50 +310,73 @@ export function createConsoleController(storage: StoragePort) {
         const next = setSetting(spec, widget.config, action.key, action.value)
         if (typeof next === 'string') return fail(next)
         const field = spec.fields.find((item) => item.key === action.key)
-        const syncPeers = field?.sync === 'interval' && found.workspace.sync.interval ? groupPeers(store.state.workspace, widgetId) : []
+        const syncPeers =
+          field?.sync === 'interval' && found.workspace.sync.interval ? groupPeers(store.state.workspace, widgetId) : []
         update((current) => {
           let state = updateWidget(current, widgetId, (item) => ({ ...item, config: next }))
           for (const peer of syncPeers) {
             const peerNext = setSetting(spec, peer.config, action.key, action.value)
-            if (typeof peerNext !== 'string') state = updateWidget(state, peer.id, (item) => ({ ...item, config: peerNext }))
+            if (typeof peerNext !== 'string')
+              state = updateWidget(state, peer.id, (item) => ({ ...item, config: peerNext }))
           }
           return state
         })
         return ok()
       }
-      case 'resetTab': return withConfig(resetTab(spec, widget.config, action.tab))
+      case 'resetTab':
+        return withConfig(resetTab(spec, widget.config, action.tab))
       case 'addLayer': {
-        const result = withConfig(addLayer(widget.config, action.ref, `l-${crypto.randomUUID().slice(0, 8)}`))
-        if (result.ok) {
-          const recents = [action.ref, ...store.state.prefs.indicatorRecents.filter((item) => item !== action.ref)].slice(0, 20)
-          commitPrefs({ ...store.state.prefs, indicatorRecents: recents })
+        const id = `l-${crypto.randomUUID().slice(0, 8)}`
+        const result = withConfig(addLayer(widget.config, action.ref, id, action.params))
+        if (!result.ok) return result
+        if (spec.indicatorLayers?.(action.ref)) {
+          const prefs = freshPrefs()
+          const recents = [action.ref, ...prefs.indicatorRecents.filter((item) => item !== action.ref)].slice(0, 20)
+          commitPrefs({ ...prefs, indicatorRecents: recents })
         }
-        return result
+        return { ...result, id }
       }
-      case 'layer': return withConfig(updateLayer(widget.config, action.id, action))
+      case 'layer':
+        return withConfig(updateLayer(widget.config, action.id, action))
+      case 'moveLayer':
+        return withConfig(moveLayer(widget.config, action.id, action.to))
       case 'sync':
         update((current) => setSyncFlag(current, found.workspace.id, action.flag, action.value))
         return ok()
-      case 'clearLayers': return withConfig(widget.config.layers.length ? { ...widget.config, layers: [] } : widget.config)
-      case 'column': return withConfig(updateColumn(spec.columns, widget.config, action.id, action))
-      case 'moveColumn': return withConfig(moveColumn(spec.columns, widget.config, action.id, action.to))
-      case 'tool': return withConfig(setToolHidden(spec.tools, widget.config, action.id, action.hidden))
-      case 'moveTool': return withConfig(moveTool(spec.tools, widget.config, action.id, action.to))
-      case 'showAllTools': return withConfig({ ...widget.config, toolbar: { ...widget.config.toolbar, hidden: [] } })
+      case 'replaySession':
+        update((current) => setWorkspaceReplay(current, found.workspace.id, action.session))
+        return ok()
+      case 'clearLayers':
+        return withConfig(widget.config.layers.length ? { ...widget.config, layers: [] } : widget.config)
+      case 'column':
+        return withConfig(updateColumn(spec.columns, widget.config, action.id, action))
+      case 'moveColumn':
+        return withConfig(moveColumn(spec.columns, widget.config, action.id, action.to))
+      case 'tool':
+        return withConfig(setToolHidden(spec.tools, widget.config, action.id, action.hidden))
+      case 'moveTool':
+        return withConfig(moveTool(spec.tools, widget.config, action.id, action.to))
+      case 'showAllTools':
+        return withConfig({ ...widget.config, toolbar: { ...widget.config.toolbar, hidden: [] } })
       case 'rename': {
         const title = action.title.trim()
         if (title.length > 64) return fail('名称最多 64 字')
-        update((current) => updateWidget(current, widgetId, (item) => {
-          const next = { ...item }
-          if (title) next.title = title
-          else delete next.title
-          return next
-        }))
+        update((current) =>
+          updateWidget(current, widgetId, (item) => {
+            const next = { ...item }
+            if (title) next.title = title
+            else delete next.title
+            return next
+          }),
+        )
         return ok()
       }
       case 'symbol': {
-        if (action.symbol !== null && (action.symbol.trim().length < 1 || action.symbol.trim().length > 32)) return fail('品种代码长度 1–32')
-        update((current) => setWidgetSymbol(current, widgetId, action.symbol?.trim() ?? null))
+        const symbol = action.symbol?.trim() ?? null
+        if (symbol !== null && (symbol.length < 1 || symbol.length > 32)) return fail('品种代码长度 1–32')
+        const unknown = symbol === null ? null : unknownSymbol(symbol, store.state.prefs.connections)
+        if (unknown) return fail(unknown)
+        update((current) => setWidgetSymbol(current, widgetId, symbol))
         return ok()
       }
       case 'group':
@@ -171,8 +392,16 @@ export function createConsoleController(storage: StoragePort) {
         update((current) => {
           let next = updateWidget(current, widgetId, (item) => ({ ...item, config: outcome.config }))
           // 同类其他面板引用了被改名或删除的模板时，同步引用。
-          if (renamedFrom) next = updateWidgetsOfKind(next, widget.kind, (item) => item.config.template === renamedFrom ? { ...item, config: { ...item.config, template: action.newName!.trim() } } : item)
-          if (removed) next = updateWidgetsOfKind(next, widget.kind, (item) => item.config.template === removed ? { ...item, config: { ...item.config, template: null } } : item)
+          if (renamedFrom)
+            next = updateWidgetsOfKind(next, widget.kind, (item) =>
+              item.config.template === renamedFrom
+                ? { ...item, config: { ...item.config, template: action.newName!.trim() } }
+                : item,
+            )
+          if (removed)
+            next = updateWidgetsOfKind(next, widget.kind, (item) =>
+              item.config.template === removed ? { ...item, config: { ...item.config, template: null } } : item,
+            )
           return next
         })
         return ok(outcome.message)
@@ -180,12 +409,25 @@ export function createConsoleController(storage: StoragePort) {
     }
   }
 
+  /**
+   * 联动组内的短暂通道（十字线、可见时间范围、价格范围）：同一工作区、同一联动组、同类面板，且这个工作区开了对应的同步开关才投递
+   * （价格范围不归工作区开关管，开关是每张图的「链接价格轴」，由面板两头各自查）。
+   * 每次发都现查工作区，开关或联动组刚改过就按新的来。
+   */
+  const link = createLinkBus((from, flag) => {
+    const state = store.state.workspace
+    const found = findWidget(state, from)
+    return found && (flag === null || found.workspace.sync[flag]) ? groupPeers(state, from).map((peer) => peer.id) : []
+  })
+
   const receiveArchive = (raw: string | null): boolean => {
     if (!raw || store.state.archiveStatus === 'invalid') return false
     const received = decodeWorkspaceState(raw)
     if (!received) return false
     const localActiveId = store.state.workspace.activeWorkspaceId
-    const workspace = received.workspaces.some((item) => item.id === localActiveId) ? { ...received, activeWorkspaceId: localActiveId } : received
+    const workspace = received.workspaces.some((item) => item.id === localActiveId)
+      ? { ...received, activeWorkspaceId: localActiveId }
+      : received
     store.setState((current) => ({ ...current, workspace, archiveStatus: 'saved' }))
     return true
   }
@@ -194,61 +436,319 @@ export function createConsoleController(storage: StoragePort) {
     store,
     hasWorkspace,
     panelAction,
+    link,
     receiveArchive,
     receiveTemplates: () => store.setState((current) => ({ ...current, templates: loadTemplates(storage) })),
+    /** 别的标签页改了个人偏好（自选列表、指标收藏、连接）：换成存储里的那份，免得这边下次写入把它盖掉。 */
+    receivePrefs: () => store.setState((current) => ({ ...current, prefs: loadPrefs(storage) })),
     activeWorkspace: () => activeWorkspace(store.state.workspace),
     activateWorkspace: (id: string) => hasWorkspace(id) && (update((current) => selectWorkspace(current, id)) || true),
-    createWorkspace: (id: string) => created(addWorkspace(store.state.workspace, id), id),
-    cloneWorkspaceTab: (id: string, sourceId: string) => created(duplicateWorkspace(store.state.workspace, id, sourceId), id),
-    importWorkspaceTab: (id: string, source: ConsoleWorkspace) => created(importWorkspace(store.state.workspace, id, source), id),
+    createWorkspace: (id: string) => logCreated(created(addWorkspace(store.state.workspace, id), id), '新建'),
+    cloneWorkspaceTab: (id: string, sourceId: string) =>
+      logCreated(created(duplicateWorkspace(store.state.workspace, id, sourceId), id), '克隆'),
+    importWorkspaceTab: (id: string, source: ConsoleWorkspace) =>
+      logCreated(created(importWorkspace(store.state.workspace, id, source), id), '导入'),
     removeWorkspace: (id: string): string | null => {
       const next = closeWorkspace(store.state.workspace, id)
       if (next === store.state.workspace) return null
+      const name = workspaceName(id)
       commit(next)
+      log.info('workspace', `删除工作区：${name}`)
       return next.activeWorkspaceId
     },
     renameWorkspaceTab: (id: string, name: string) => update((current) => renameWorkspace(current, id, name)),
     setMarket: (id: string, market: MarketScope) => update((current) => setWorkspaceMarket(current, id, market)),
-    reorderWorkspaceTabs: (sourceId: string, targetId: string) => update((current) => reorderWorkspaces(current, sourceId, targetId)),
-    setSync: (workspaceId: string, flag: keyof SyncFlags, value: boolean) => update((current) => setSyncFlag(current, workspaceId, flag, value)),
+    reorderWorkspaceTabs: (sourceId: string, targetId: string) =>
+      update((current) => reorderWorkspaces(current, sourceId, targetId)),
+    setSync: (workspaceId: string, flag: keyof SyncFlags, value: boolean) =>
+      update((current) => setSyncFlag(current, workspaceId, flag, value)),
     toggleIndicatorFavorite: (ref: string) => {
-      const favorites = store.state.prefs.indicatorFavorites
-      commitPrefs({ ...store.state.prefs, indicatorFavorites: favorites.includes(ref) ? favorites.filter((item) => item !== ref) : [...favorites, ref] })
+      const prefs = freshPrefs()
+      const favorites = prefs.indicatorFavorites
+      commitPrefs({
+        ...prefs,
+        indicatorFavorites: favorites.includes(ref) ? favorites.filter((item) => item !== ref) : [...favorites, ref],
+      })
+    },
+    toggleTimeframeFold: (section: string) => {
+      const prefs = freshPrefs()
+      const folds = prefs.timeframeFolds
+      commitPrefs({
+        ...prefs,
+        timeframeFolds: folds.includes(section) ? folds.filter((item) => item !== section) : [...folds, section],
+      })
+    },
+    addCustomInterval: (key: string) => {
+      const prefs = freshPrefs()
+      if (prefs.customIntervals.includes(key) || prefs.customIntervals.length >= MAX_CUSTOM_INTERVALS) return
+      commitPrefs({ ...prefs, customIntervals: [...prefs.customIntervals, key] })
+    },
+    removeCustomInterval: (key: string) => {
+      const prefs = freshPrefs()
+      if (prefs.customIntervals.includes(key))
+        commitPrefs({ ...prefs, customIntervals: prefs.customIntervals.filter((item) => item !== key) })
+    },
+    /** UI 与 Agent 共用：自选列表的任何修改都只走这里。 */
+    watchlistAction: (action: WatchlistAction): ActionResult => {
+      const prefs = freshPrefs()
+      const { lists, result } = applyWatchlistAction(
+        prefs.watchlists,
+        action,
+        () => `w-${crypto.randomUUID().slice(0, 8)}`,
+      )
+      if (lists !== prefs.watchlists) commitPrefs({ ...prefs, watchlists: lists })
+      return result
+    },
+    /** 目标组合（决策记录 0022）的任何修改都只走这里；账户的币种与来源读台账，Agent 这一版不开口子。 */
+    targetAction: (action: TargetAction): ActionResult => {
+      const prefs = freshPrefs()
+      const accounts = ledger.queryAll({ kind: 'accounts' }) as Account[]
+      const { targets, result } = applyTargetAction(prefs.targets, action, {
+        facts: (id) => {
+          const account = accounts.find((entry) => entry.id === id)
+          return account ? { currency: account.currency, source: account.source } : undefined
+        },
+        newId: () => `t-${crypto.randomUUID().slice(0, 8)}`,
+        now: () => Date.now(),
+      })
+      if (targets !== prefs.targets) commitPrefs({ ...prefs, targets: [...targets] })
+      return result
+    },
+    /** UI 与 Agent 共用：品种收藏的任何修改都只走这里。 */
+    symbolFavoriteAction: (action: SymbolFavoriteAction): ActionResult => {
+      const prefs = freshPrefs()
+      const { favorites, result } = applySymbolFavoriteAction(prefs.symbolFavorites, action)
+      if (favorites !== prefs.symbolFavorites) commitPrefs({ ...prefs, symbolFavorites: [...favorites] })
+      return result
+    },
+    ledger,
+    /**
+     * Execution Gateway（决策记录 0006、0016）：下单、改单、撤单、平仓、全局交易锁、Agent 的待确认订单都只经它。
+     * 界面用它的全部入口；Agent 只能经 window.katana.execution 读和提交待确认订单。
+     */
+    execution,
+    /**
+     * UI 与 Agent 共用：交易台账的任何修改都只走这里（决策记录 0014）。origin 默认是界面；导入器传 import；
+     * Agent 传 agent，它的补录进待确认批次，人工接受后才算数。
+     */
+    ledgerAction: (action: LedgerAction, origin: 'ui' | 'import' | 'agent' = 'ui', agent?: string): LedgerResult =>
+      ledger.action(action, origin, agent),
+    /**
+     * 风险限额的任何修改都只走这里（决策记录 0021）：设、删、确认放宽、取消待生效。界面用它；Agent 只能读
+     * （window.katana.risk.status），不能设、改、删限额。存储与越限状态的写入口在 Gateway 里。
+     */
+    riskAction: (action: RiskAction): RiskActionResult => execution.risk.action(action),
+    /** UI 与 Agent 共用：价格告警的任何修改都只走这里。 */
+    alertAction: (action: AlertAction): ActionResult => {
+      const prefs = freshPrefs()
+      const { book, result } = applyAlertAction(
+        prefs.alerts,
+        action,
+        Date.now(),
+        () => `a-${crypto.randomUUID().slice(0, 8)}`,
+      )
+      if (book !== prefs.alerts) commitPrefs({ ...prefs, alerts: book })
+      return result
+    },
+    /** 判定那一侧记进来的结果：触发了的、到期了的（只给告警判定用，不是用户的修改）。 */
+    recordAlerts: (fired: readonly { id: string; at: number; last: number }[], expired: readonly string[]) => {
+      const prefs = freshPrefs()
+      const book = recordAlerts(prefs.alerts, fired, expired, () => `t-${crypto.randomUUID().slice(0, 8)}`)
+      if (book !== prefs.alerts) commitPrefs({ ...prefs, alerts: book })
+      // 照 TradingView 的告警日志：触发记品种、条件和成交价，到期记品种。只记真的生效过的（recordAlerts 对不在生效的不改）。
+      for (const hit of fired) {
+        const alert = prefs.alerts.alerts.find((item) => item.id === hit.id && item.status === 'active')
+        if (alert)
+          log.info(
+            'alerts',
+            `告警触发：${alert.symbol} ${conditionName(alert.condition)} ${alert.price}（成交价 ${hit.last}）`,
+          )
+      }
+      for (const id of expired) {
+        const alert = prefs.alerts.alerts.find((item) => item.id === id && item.status === 'active')
+        if (alert) log.warn('alerts', `告警过期：${alert.symbol} ${conditionName(alert.condition)} ${alert.price}`)
+      }
+    },
+    /** 一键交易开关（全局一个，图、仓位簿共用）：从存储现读再改。 */
+    setOneTap: (on: boolean) => {
+      const prefs = freshPrefs()
+      if (prefs.oneTap !== on) commitPrefs({ ...prefs, oneTap: on })
+    },
+    /** 提示音的总音量与静音：从存储现读再改（别的标签页可能刚改过）。 */
+    setSound: (patch: Partial<SoundSettings>) => {
+      const prefs = freshPrefs()
+      const sound = decodeSoundSettings({ ...prefs.sound, ...patch })
+      if (sound.muted !== prefs.sound.muted || sound.volume !== prefs.sound.volume) commitPrefs({ ...prefs, sound })
+    },
+    /** Agent 连接：连哪一个（同一时间只连一个）、OpenAlice 的地址。地址写错了不改。 */
+    setAgent: (next: AgentPref) => {
+      const prefs = freshPrefs()
+      const agent = decodeAgentPref({ connected: next.connected, url: normalizeAliceUrl(next.url) ?? prefs.agent.url })
+      if (agent.connected === prefs.agent.connected && agent.url === prefs.agent.url) return
+      commitPrefs({ ...prefs, agent })
+      if (agent.connected !== prefs.agent.connected)
+        log.info(
+          'connections.agent',
+          agent.connected
+            ? `连接 Agent：${agent.connected === 'sim' ? '模拟 Agent' : `OpenAlice（${agent.url}）`}`
+            : `断开 Agent：${prefs.agent.connected === 'sim' ? '模拟 Agent' : 'OpenAlice'}`,
+        )
+    },
+    /** 待确认的动作（权限为「先问」的 Agent 调用，决策记录 0018）。接受与拒绝只在界面里点。 */
+    proposals,
+    /** 三处待确认（动作、订单、台账批次）读成同一种 PendingItem，最新的在前。界面订阅三个 store 的版本再调它。 */
+    pendingItems: (): PendingItem[] =>
+      collectPending(
+        proposals.store.state.items,
+        execution.store.state.pending,
+        ledger.query({ kind: 'batches', limit: 10_000 }) as Batch[],
+      ),
+    /**
+     * 人接受一条待确认（按 PendingItem 的 id 分发）：动作现在才执行；订单交给 Gateway（锁、账户、场所接受时重新校验）；
+     * 台账批次入账。只给界面用，不在 window.katana 上（agent/single-gate.test.ts 守着）。
+     */
+    acceptPending: (id: string): ActionResult => decidePending(id, 'accept'),
+    /** 人拒绝一条待确认：动作丢掉，订单标未下单，台账批次去掉。 */
+    rejectPending: (id: string): ActionResult => decidePending(id, 'reject'),
+    /** 一个 Agent 的授权：每次现读（别的标签页刚改的也算）；没登记过是 undefined。 */
+    agentGrant: (key: string): AgentGrant | undefined => freshPrefs().agentPermissions.agents[key],
+    /** 第一次连上来的 Agent 登记一条（默认档：只能读界面状态）；已有的原样返回；登记满了返回 null。 */
+    registerAgent: (identity: Pick<AgentIdentity, 'kind' | 'name'>): AgentGrant | null => {
+      const prefs = freshPrefs()
+      const key = agentKey(identity)
+      const existing = prefs.agentPermissions.agents[key]
+      if (existing) return existing
+      if (Object.keys(prefs.agentPermissions.agents).length >= MAX_AGENTS) return null
+      const grant = newGrant(identity, Date.now())
+      commitPrefs({
+        ...prefs,
+        agentPermissions: { ...prefs.agentPermissions, agents: { ...prefs.agentPermissions.agents, [key]: grant } },
+      })
+      log.info('connections.agent', `新的 Agent 连上来：${identity.name}（${identity.kind}），默认只能读界面状态`)
+      return grant
+    },
+    /**
+     * 改一个 Agent 的权限：只给界面用，不在 window.katana 上（Agent 不能给自己加权）。从下一次调用起生效；
+     * 收回的资源上还在等的待确认，一并标成拒绝。
+     */
+    setAgentGrant: (key: string, change: { levels?: Partial<Levels>; scope?: AgentScope }): ActionResult => {
+      const prefs = freshPrefs()
+      const grant = prefs.agentPermissions.agents[key]
+      if (!grant) return fail('没有这个 Agent')
+      const levels = normalizeLevels({ ...grant.levels, ...change.levels })
+      const scope = change.scope === undefined ? grant.scope : normalizeScope(change.scope)
+      commitPrefs({
+        ...prefs,
+        agentPermissions: {
+          ...prefs.agentPermissions,
+          agents: { ...prefs.agentPermissions.agents, [key]: { ...grant, levels, scope } },
+        },
+      })
+      const revoked = RESOURCES.filter(
+        (resource) => clampLevel(resource, levels[resource]) === 'deny' && grant.levels[resource] !== 'deny',
+      )
+      if (revoked.length > 0) proposals.rejectWhere(key, revoked, '权限被收回')
+      log.info('connections.agent', `改了 Agent ${grant.name} 的权限`)
+      return ok()
+    },
+    /** 删掉一个 Agent 的登记（它再连上来就是新的，默认档）。 */
+    removeAgent: (key: string): ActionResult => {
+      const prefs = freshPrefs()
+      const grant = prefs.agentPermissions.agents[key]
+      if (!grant) return fail('没有这个 Agent')
+      const rest = Object.fromEntries(Object.entries(prefs.agentPermissions.agents).filter(([id]) => id !== key))
+      commitPrefs({ ...prefs, agentPermissions: { ...prefs.agentPermissions, agents: rest } })
+      proposals.rejectWhere(key, RESOURCES, '权限被收回')
+      log.info('connections.agent', `删掉了 Agent ${grant.name} 的登记`)
+      return ok()
     },
     setConnection: (id: string, on: boolean) => {
-      if (!DATA_SOURCE_IDS.includes(id)) return
-      const current = store.state.prefs.connections
+      if (!isDataSourceId(id)) return
+      const prefs = freshPrefs()
+      const current = prefs.connections
       if (current.includes(id) === on) return
-      commitPrefs({ ...store.state.prefs, connections: on ? [...current, id] : current.filter((item) => item !== id) })
+      commitPrefs({ ...prefs, connections: on ? [...current, id] : current.filter((item) => item !== id) })
+      log.info('connections.data', `${on ? '连接' : '断开'}数据源：${sourceById(id)?.name ?? id}`)
     },
-    togglePinned: (workspaceId: string, kind: PanelKind) => update((current) => togglePinned(current, workspaceId, kind)),
+    togglePinned: (workspaceId: string, kind: PanelKind) =>
+      update((current) => togglePinned(current, workspaceId, kind)),
     addWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind): string | null => {
       if (!isPanelKind(kind)) return null
       const instance = newInstance(kind)
       return update((current) => addPaneWidget(current, workspaceId, paneId, instance)) ? instance.id : null
     },
-    replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind) => isPanelKind(kind) && update((current) => replacePaneWidget(current, workspaceId, paneId, newInstance(kind))),
-    selectWidgetTab: (workspaceId: string, paneId: PaneId, index: number) => update((current) => selectPaneWidget(current, workspaceId, paneId, index)),
-    closeWidgetTab: (workspaceId: string, paneId: PaneId, index: number) => update((current) => closePaneWidget(current, workspaceId, paneId, index)),
+    /**
+     * 在交易日志里打开某个账户的记录（回放交易结束弹窗的「在交易日志里打开」）：当前工作区已有交易日志就切过去，没有就新开一个；
+     * 过滤清成只看这个账户、日志页。改设置走 panelAction，跟用户自己点过滤条是同一个入口。
+     */
+    openInJournal: (accountId: string): ActionResult => {
+      const target = focusOrAddWidget('journal')
+      if (target === null) return fail('放不下交易日志：这个窗格的标签满了')
+      const settings: [string, string][] = [
+        ['page', 'journal'],
+        ['account', accountId],
+        ['source', ''],
+        ['period', 'all'],
+        ['from', ''],
+        ['to', ''],
+        ['instrument', ''],
+        ['playbook', ''],
+      ]
+      for (const [key, value] of settings) {
+        const result = panelAction(target, { type: 'set', key, value })
+        if (!result.ok) return result
+      }
+      return ok()
+    },
+    /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。 */
+    showPanel: (kind: string): ActionResult => {
+      if (!isPanelKind(kind)) return fail('没有这种面板')
+      return focusOrAddWidget(kind) === null ? fail('放不下：这个窗格的标签满了') : ok()
+    },
+    replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind) =>
+      isPanelKind(kind) && update((current) => replacePaneWidget(current, workspaceId, paneId, newInstance(kind))),
+    selectWidgetTab: (workspaceId: string, paneId: PaneId, index: number) =>
+      update((current) => selectPaneWidget(current, workspaceId, paneId, index)),
+    closeWidgetTab: (workspaceId: string, paneId: PaneId, index: number) =>
+      update((current) => closePaneWidget(current, workspaceId, paneId, index)),
     focusPane: (workspaceId: string, paneId: PaneId) => update((current) => focusPane(current, workspaceId, paneId)),
     closePane: (workspaceId: string, paneId: PaneId) => update((current) => closePane(current, workspaceId, paneId)),
-    cloneWidget: (workspaceId: string, paneId: PaneId) => update((current) => clonePaneWidget(current, workspaceId, paneId, `p-${crypto.randomUUID()}`)),
-    closeOtherPanes: (workspaceId: string, paneId: PaneId) => update((current) => isolatePane(current, workspaceId, paneId)),
-    closeAllPanes: (workspaceId: string, paneId: PaneId) => update((current) => isolatePane(current, workspaceId, paneId, true)),
-    copyWidgetToWorkspace: (workspaceId: string, paneId: PaneId, id: string) => update((current) => copyPaneToWorkspace(current, workspaceId, paneId, id)),
-    resizeWorkspace: (workspaceId: string, ratio: number, path: number[] = []) => update((current) => setSplitRatio(current, workspaceId, ratio, path)),
-    dockWidget: (workspaceId: string, sourceId: PaneId, index: number, targetId: PaneId, side: DockSide, targetIndex?: number) =>
-      update((current) => dockPaneWidget(current, workspaceId, sourceId, index, targetId, side, `p-${crypto.randomUUID()}`, targetIndex)),
-    maximizePane: (workspaceId: string, paneId: PaneId) => update((current) => togglePaneMaximize(current, workspaceId, paneId)),
+    cloneWidget: (workspaceId: string, paneId: PaneId) =>
+      update((current) => clonePaneWidget(current, workspaceId, paneId, `p-${crypto.randomUUID()}`)),
+    closeOtherPanes: (workspaceId: string, paneId: PaneId) =>
+      update((current) => isolatePane(current, workspaceId, paneId)),
+    closeAllPanes: (workspaceId: string, paneId: PaneId) =>
+      update((current) => isolatePane(current, workspaceId, paneId, true)),
+    copyWidgetToWorkspace: (workspaceId: string, paneId: PaneId, id: string) =>
+      update((current) => copyPaneToWorkspace(current, workspaceId, paneId, id)),
+    resizeWorkspace: (workspaceId: string, ratio: number, path: number[] = []) =>
+      update((current) => setSplitRatio(current, workspaceId, ratio, path)),
+    dockWidget: (
+      workspaceId: string,
+      sourceId: PaneId,
+      index: number,
+      targetId: PaneId,
+      side: DockSide,
+      targetIndex?: number,
+    ) =>
+      update((current) =>
+        dockPaneWidget(current, workspaceId, sourceId, index, targetId, side, `p-${crypto.randomUUID()}`, targetIndex),
+      ),
+    maximizePane: (workspaceId: string, paneId: PaneId) =>
+      update((current) => togglePaneMaximize(current, workspaceId, paneId)),
     saveArchive: (): boolean => {
       if (store.state.archiveStatus === 'invalid') return false
       const saved = persistWorkspaceState(storage, store.state.workspace)
       store.setState((current) => ({ ...current, archiveStatus: saved ? 'saved' : 'unsaved' }))
+      if (saved) log.info('workspace', '存档已保存到本机')
+      else log.error('workspace', '存档保存失败：本机存储不可用')
       return saved
     },
     resetArchive: (): boolean => {
       const saved = persistWorkspaceState(storage, store.state.workspace)
       store.setState((current) => ({ ...current, archiveStatus: saved ? 'saved' : 'invalid' }))
+      if (saved) log.warn('workspace', '存档已重置：原来读不出来的存档被当前工作区覆盖')
+      else log.error('workspace', '存档重置失败：本机存储不可用')
       return saved
     },
   }

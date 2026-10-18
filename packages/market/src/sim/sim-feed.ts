@@ -1,9 +1,11 @@
-import type { Bar, Datafeed, DepthLevel } from '@katanaview/chart'
+import type { Bar, Datafeed, DepthLevel, DepthSnapshot } from '@katanaview/chart/datafeed'
 import type { Instrument, Quote24h } from '../instruments'
 import { simDepth } from './depth'
-import type { SimInstrument } from './minute'
+import { simLiquidations } from './liquidations'
+import { MINUTE, SIM_EPOCH, type SimInstrument } from './minute'
 import { SIM_INSTRUMENTS, simBars, simInstrumentByRef, simLiveBar, simQuote } from './sim-market'
 import { simTrades } from './trades'
+import { addVolumeAtPrice, volumeRows, type PriceTally } from './volume-at-price'
 
 // 模拟市场的数据源：按图表包的 Datafeed 接口实现，跟以后的正式数据源可以互换。时钟可注入，测试用固定时间。
 
@@ -23,8 +25,24 @@ const realClock: SimClock = {
 
 /** 实时那一根多久重算一次。 */
 const LIVE_TICK_MS = 250
+/**
+ * 逐笔、强平一次最多补推多久的：时钟一下跳得很远（回放一步一个回放周期，日线图一步一天）时，只推最近这一段，
+ * 免得一次算出几十万笔卡住（模拟成交约每秒 40 笔，一小时 16 万笔算一次要一秒多，2026-10-12 量）。
+ */
+const STREAM_CATCHUP_MS = 10 * MINUTE
+/** 一次最多补推多少根（时钟一下跳得很远时，只推最近的这些）。 */
+const BAR_CATCHUP = 2000
 /** 逐笔与盘口多久推一次：盘口照 KATANAview DOM 规格的 100ms，逐笔跟它一样勤，Tape 才连贯。 */
 const STREAM_TICK_MS = 100
+/**
+ * 盘口历史不给 depth 时每侧几个桶。OpenMarket 的 maxDepth 默认 3500，但模拟盘口每侧本来最多 4000 个价位、离得远的大多是空的；
+ * 400 个桶不合并时是 SIM1 最优价两边各 40 美元。要算的价位数是 depth × group（不超过整本的范围）：不合并时一本约 0.5 毫秒，
+ * 900 本约 0.5 秒；按 1 美元合并（SIM1 是 10 个价位）就覆盖了整本，一本约 3.5 毫秒，900 本约 3 秒（2026-10-07，开发机）。
+ */
+const DEPTH_HISTORY_LEVELS = 400
+/** 长查询分段算，段与段之间让出主线程：界面不卡，取消也来得及生效。 */
+const DEPTH_HISTORY_BATCH = 50
+const VOLUME_BATCH_MS = 60 * MINUTE
 
 function resolve(ref: string): SimInstrument {
   const instrument = simInstrumentByRef(ref)
@@ -32,8 +50,19 @@ function resolve(ref: string): SimInstrument {
   return instrument
 }
 
+/** 价格桶换成几个最小价位，至少一个。 */
+const groupTicks = (instrument: SimInstrument, group: number | undefined) =>
+  group === undefined ? 1 : Math.max(1, Math.round(group / instrument.tickSize))
+
+const yieldToEvents = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+
 const sameBar = (a: Bar, b: Bar) =>
-  a.time === b.time && a.open === b.open && a.high === b.high && a.low === b.low && a.close === b.close && a.volume === b.volume
+  a.time === b.time &&
+  a.open === b.open &&
+  a.high === b.high &&
+  a.low === b.low &&
+  a.close === b.close &&
+  a.volume === b.volume
 
 /** 前后两本盘口的一侧：变了量的、新出现的，加上没了的（量记 0）。 */
 function diffSide(before: Map<number, number>, after: readonly DepthLevel[]): DepthLevel[] {
@@ -59,10 +88,17 @@ export function createSimFeed(clock: SimClock = realClock): Datafeed {
       const instrument = resolve(symbol)
       let last: Bar | null = null
       const tick = () => {
-        const bar = simLiveBar(instrument, interval, clock.now())
-        if (!bar || (last && sameBar(last, bar))) return
-        last = bar
-        onBar(bar)
+        const now = clock.now()
+        // 上次那一根起到现在的柱都推：时钟一下走过好几根（回放一步一个回放周期、速度快时一次走好几步）时，中间的不能漏；
+        // 实时行情里就是正在走的那一根（跨过整点时多一根：上一根最后的样子）。
+        const bars = last
+          ? simBars(instrument, interval, { start: last.time, limit: BAR_CATCHUP, now })
+          : [simLiveBar(instrument, interval, now)]
+        for (const bar of bars) {
+          if (!bar || (last && sameBar(last, bar))) continue
+          last = bar
+          onBar(bar)
+        }
       }
       onStatus?.(true)
       tick()
@@ -80,9 +116,36 @@ export function createSimFeed(clock: SimClock = realClock): Datafeed {
       return clock.every(STREAM_TICK_MS, () => {
         const now = Math.floor(clock.now())
         if (now <= sent) return
-        const trades = simTrades(instrument, { start: sent + 1, end: now, limit: Infinity, now })
+        const trades = simTrades(instrument, {
+          start: Math.max(sent + 1, now - STREAM_CATCHUP_MS),
+          end: now,
+          limit: Infinity,
+          now,
+        })
         sent = now
         if (trades.length) onTrades(trades)
+      })
+    },
+    async getLiquidations({ symbol, start, end, limit, signal }) {
+      signal.throwIfAborted()
+      return simLiquidations(resolve(symbol), { start, end, limit, now: clock.now() })
+    },
+    subscribeLiquidations({ symbol }, onLiquidations, onStatus) {
+      const instrument = resolve(symbol)
+      // 跟逐笔一样：每次推 (上次推到的时刻, 现在]。
+      let sent = Math.floor(clock.now())
+      onStatus?.(true)
+      return clock.every(STREAM_TICK_MS, () => {
+        const now = Math.floor(clock.now())
+        if (now <= sent) return
+        const items = simLiquidations(instrument, {
+          start: Math.max(sent + 1, now - STREAM_CATCHUP_MS),
+          end: now,
+          limit: Infinity,
+          now,
+        })
+        sent = now
+        if (items.length) onLiquidations(items)
       })
     },
     subscribeDepth({ symbol }, onDepth, onStatus) {
@@ -102,11 +165,77 @@ export function createSimFeed(clock: SimClock = realClock): Datafeed {
         if (update.bids.length || update.asks.length) onDepth(update)
       })
     },
+    async getDepthHistory({ symbol, start, end, step, group, depth = DEPTH_HISTORY_LEVELS, signal }) {
+      signal.throwIfAborted()
+      const instrument = resolve(symbol)
+      if (!(step > 0)) throw new Error(`采样间隔要大于 0：${step}`)
+      const ticks = groupTicks(instrument, group)
+      const upper = Math.min(end, clock.now())
+      const out: DepthSnapshot[] = []
+      for (let index = 0; start + index * step <= upper; index += 1) {
+        if (index > 0 && index % DEPTH_HISTORY_BATCH === 0) {
+          await yieldToEvents()
+          signal.throwIfAborted()
+        }
+        const time = start + index * step
+        out.push({ time, ...simDepth(instrument, time, ticks, depth) })
+      }
+      return out
+    },
+    async getVolumeAtPrice({ symbol, start, end, group, signal }) {
+      signal.throwIfAborted()
+      const instrument = resolve(symbol)
+      const ticks = groupTicks(instrument, group)
+      const upper = Math.min(end, clock.now())
+      const tally = new Map<number, PriceTally>()
+      // 段按整点切开，整分钟的备忘才用得上。
+      for (let from = Math.max(start, SIM_EPOCH); from <= upper;) {
+        const to = Math.min(
+          upper,
+          Math.floor((from - SIM_EPOCH) / VOLUME_BATCH_MS + 1) * VOLUME_BATCH_MS + SIM_EPOCH - 1,
+        )
+        addVolumeAtPrice(instrument, from, to, ticks, tally)
+        from = to + 1
+        await yieldToEvents()
+        signal.throwIfAborted()
+      }
+      return volumeRows(instrument, ticks, tally)
+    },
   }
 }
 
+/** 实时行情多久推一次：照币安 24hr ticker 流的 1000ms。 */
+const QUOTE_TICK_MS = 1000
+
+/**
+ * 实时的 24 小时行情（照 TradingView 数据源的 subscribeQuotes）：订阅时先推一次，之后每秒推一次这些品种的最新值。
+ * 不是模拟品种的跳过。返回取消订阅函数。持仓量、资金费率模拟市场没有，不填。
+ */
+export function subscribeSimQuotes(
+  refs: readonly string[],
+  onQuotes: (quotes: Map<string, Quote24h>) => void,
+  clock: SimClock = realClock,
+): () => void {
+  const instruments = refs.flatMap((ref) => simInstrumentByRef(ref) ?? [])
+  const push = () => {
+    const now = clock.now()
+    const quotes = new Map<string, Quote24h>()
+    for (const instrument of instruments) {
+      const quote = simQuote(instrument, now)
+      if (quote) quotes.set(instrument.ref, quote)
+    }
+    if (quotes.size) onQuotes(quotes)
+  }
+  if (instruments.length === 0) return () => {}
+  push()
+  return clock.every(QUOTE_TICK_MS, push)
+}
+
 /** 品种目录与 24 小时行情。 */
-export function loadSimDirectory(clock: Pick<SimClock, 'now'> = realClock): { instruments: Instrument[]; quotes: Map<string, Quote24h> } {
+export function loadSimDirectory(clock: Pick<SimClock, 'now'> = realClock): {
+  instruments: Instrument[]
+  quotes: Map<string, Quote24h>
+} {
   const now = clock.now()
   const quotes = new Map<string, Quote24h>()
   for (const instrument of SIM_INSTRUMENTS) {

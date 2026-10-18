@@ -31,10 +31,29 @@ ls:
     .dir: kebab-case
     .ts: kebab-case
     .*.ts: kebab-case
+  packages/service/src:
+    .dir: kebab-case
+    .ts: kebab-case
+    .*.ts: kebab-case
+  packages/desktop/src:
+    .dir: kebab-case
+    .ts: kebab-case
+    .*.ts: kebab-case
+  packages/desktop/scripts:
+    .mjs: kebab-case
+  e2e:
+    .dir: kebab-case
+    .ts: kebab-case
+    .*.ts: kebab-case
+    .tsx: kebab-case
+    .html: kebab-case
   scripts:
     .mjs: kebab-case
+    .ts: kebab-case
+    .*.ts: kebab-case
 
 ignore:
   - node_modules
   - .git
   - packages/chart/e2e/__screenshots__
+  - e2e/__screenshots__

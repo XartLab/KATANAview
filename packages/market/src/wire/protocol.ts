@@ -1,0 +1,251 @@
+import { z } from 'zod'
+
+// 前端与本机服务之间的线上约定（#324，决策记录 0020；说明见 docs/architecture/local-service.md）。
+// 这个目录前端和服务都引用：只有类型、校验和纯函数，不碰 Node 也不碰 DOM（依赖规则 market-wire-pure）；
+// 导入一律带 .ts 后缀，服务的 Node 入口（--experimental-strip-types）可以直接加载它。
+//
+// 形状的出处（2026-10-16 读，只照思路自己写）：
+// - 一条 WebSocket 上多路逻辑通道、open / data / close 与 done / error：OpenChart 的 Hose（longsurf-ai/openchart，
+//   common/hose/README.md、docs/architecture/hose.md）；客户端帧严格、出错分连接 / 通道两层。
+// - 每个 op 对应图表包 Datafeed 的一个方法，形状见图表包决策记录 0007 / 0009 / 0010。
+// - 能力声明（数据源 × 数据集，缺什么写原因）：TSP 的 backend/app/data_providers/capabilities.py（shy3130/tick-stock-panel）。
+// 线上用 JSON 文本帧：JSON 表示不了 Infinity、NaN、undefined，所以「不限条数」的 limit 写成 null，可选字段缺省即没有。
+
+/** 线上约定的版本：不兼容的改动才加一（加 op、加可选字段、加能力键、加错误码不算），同时改子协议名。 */
+export const PROTOCOL_VERSION = 1
+
+/** WebSocket 的子协议名（带版本）；一次性票据以 `ticket.<票据>` 作为第二个子协议出示（PR2 起，见 local-service.md）。 */
+export const SUBPROTOCOL = `katana.v${PROTOCOL_VERSION}`
+export const TICKET_SUBPROTOCOL_PREFIX = 'ticket.'
+
+/** 请求的响应分块：一帧里的数组大约不超过这么多字节，免得一块大历史把别的通道挡在后面。 */
+export const CHUNK_BYTES = 256 * 1024
+/** 客户端发来的一帧最多多大（超了传输层关连接，关闭码 1009）。 */
+export const MAX_CLIENT_FRAME_BYTES = 64 * 1024
+/** 续传：断线重订柱时最多补推多少根；逐笔、强平最多补推多久（毫秒）。沿用模拟市场原来的补推上限。 */
+export const BARS_SINCE_MAX = 2000
+export const STREAM_SINCE_MS = 10 * 60_000
+
+// ---- 能力声明 ----
+
+export const CAPABILITY_IDS = [
+  'directory',
+  'bars',
+  'quotes',
+  'trades',
+  'tradeQuotes',
+  'liquidations',
+  'depth',
+  'depthHistory',
+  'volumeAtPrice',
+  'replay',
+] as const
+export type CapabilityId = (typeof CAPABILITY_IDS)[number]
+
+/** 缺什么的原因：not_configured 缺 Key 或没登录；source_unsupported 这个源本来就没有；tier_insufficient 套餐不够；disconnected 源现在断了；error 其他。 */
+export const REASON_CODES = [
+  'not_configured',
+  'source_unsupported',
+  'tier_insufficient',
+  'disconnected',
+  'error',
+] as const
+export type ReasonCode = (typeof REASON_CODES)[number]
+
+const reasonSchema = z.object({ code: z.enum(REASON_CODES), text: z.string().max(500) })
+export type Reason = z.infer<typeof reasonSchema>
+
+/** bars 的 intervals：'all' 任何合法周期都能给；或列出能给的，synthesized 是其中从更小周期合出来的。 */
+const intervalsSchema = z.union([
+  z.literal('all'),
+  z.object({ list: z.array(z.string().max(32)), synthesized: z.array(z.string().max(32)) }),
+])
+export type Intervals = z.infer<typeof intervalsSchema>
+
+const capabilitySchema = z.object({
+  ok: z.boolean(),
+  reason: reasonSchema.optional(),
+  intervals: intervalsSchema.optional(),
+})
+export type Capability = z.infer<typeof capabilitySchema>
+
+export const SOURCE_STATES = ['ready', 'needs_setup', 'unavailable'] as const
+
+export const sourceInfoSchema = z.object({
+  id: z.string().min(1).max(64),
+  venue: z.string().min(1).max(64),
+  name: z.string().max(100),
+  scope: z.string().max(100),
+  note: z.string().max(500),
+  /** 最早有数据的时刻（毫秒 epoch）。 */
+  firstTime: z.number().finite(),
+  state: z.enum(SOURCE_STATES),
+  /** 没写的能力就是没有（等同 { ok: false }）。 */
+  capabilities: z.record(z.enum(CAPABILITY_IDS), capabilitySchema),
+})
+export type SourceInfo = z.infer<typeof sourceInfoSchema>
+
+/** 数据源有没有这项能力。 */
+export const hasCapability = (info: SourceInfo, id: CapabilityId): boolean => info.capabilities[id]?.ok === true
+
+// ---- 回放时钟参数 ----
+
+/** 回放时钟的参数（前端的 Replay 是它的超集）：服务用同一个纯函数 replayTime 算回放时刻。rev 单调，服务只收更大的。 */
+export const replayClockSchema = z
+  .object({
+    session: z.number().int().min(1),
+    rev: z.number().int().min(0),
+    step: z.number().finite().positive(),
+    speed: z.number().finite().positive(),
+    playing: z.boolean(),
+    wall: z.number().finite(),
+    time: z.number().finite(),
+  })
+  .strict()
+export type ReplayClockParams = z.infer<typeof replayClockSchema>
+
+// ---- op 与参数 ----
+
+const text = (max: number) => z.string().min(1).max(max)
+const finite = z.number().finite()
+
+/** 不限条数：Infinity 在线上写成 null，收到时还原。 */
+const limit = z
+  .number()
+  .min(0)
+  .nullable()
+  .transform((value) => value ?? Number.POSITIVE_INFINITY)
+
+const sourceShape = { source: text(64), replay: z.number().int().min(1).optional() }
+const historyShape = { ...sourceShape, symbol: text(64), start: finite.optional(), end: finite.optional(), limit }
+const sinceTrade = z.object({ time: finite, id: z.string().max(128) }).strict()
+
+export type OpKind = 'request' | 'stream'
+
+type OpDef = { kind: OpKind; capability: CapabilityId | null; params: z.ZodTypeAny }
+
+export const OPS = {
+  'sources.watch': { kind: 'stream', capability: null, params: z.object({}).strict() },
+  'replay.set': { kind: 'request', capability: null, params: replayClockSchema },
+  'replay.end': { kind: 'request', capability: null, params: z.object({ session: z.number().int().min(1) }).strict() },
+  'directory.get': { kind: 'request', capability: 'directory', params: z.object(sourceShape).strict() },
+  'quotes.subscribe': {
+    kind: 'stream',
+    capability: 'quotes',
+    params: z.object({ ...sourceShape, refs: z.array(text(64)).max(500) }).strict(),
+  },
+  'bars.get': {
+    kind: 'request',
+    capability: 'bars',
+    params: z.object({ ...historyShape, interval: text(32) }).strict(),
+  },
+  'bars.subscribe': {
+    kind: 'stream',
+    capability: 'bars',
+    params: z.object({ ...sourceShape, symbol: text(64), interval: text(32), since: finite.optional() }).strict(),
+  },
+  'trades.get': { kind: 'request', capability: 'trades', params: z.object(historyShape).strict() },
+  'trades.subscribe': {
+    kind: 'stream',
+    capability: 'trades',
+    params: z.object({ ...sourceShape, symbol: text(64), since: sinceTrade.optional() }).strict(),
+  },
+  'liquidations.get': { kind: 'request', capability: 'liquidations', params: z.object(historyShape).strict() },
+  'liquidations.subscribe': {
+    kind: 'stream',
+    capability: 'liquidations',
+    params: z.object({ ...sourceShape, symbol: text(64), since: sinceTrade.optional() }).strict(),
+  },
+  'depth.subscribe': {
+    kind: 'stream',
+    capability: 'depth',
+    params: z.object({ ...sourceShape, symbol: text(64) }).strict(),
+  },
+  'depth.history': {
+    kind: 'request',
+    capability: 'depthHistory',
+    params: z
+      .object({
+        ...sourceShape,
+        symbol: text(64),
+        start: finite,
+        end: finite,
+        step: finite,
+        group: finite.positive().optional(),
+        depth: z.number().int().min(1).optional(),
+      })
+      .strict(),
+  },
+  'volumeAtPrice.get': {
+    kind: 'request',
+    capability: 'volumeAtPrice',
+    params: z
+      .object({ ...sourceShape, symbol: text(64), start: finite, end: finite, group: finite.positive().optional() })
+      .strict(),
+  },
+} as const satisfies Record<string, OpDef>
+
+export type OpName = keyof typeof OPS
+export const isOpName = (name: string): name is OpName => Object.hasOwn(OPS, name)
+
+/** 校验之后的参数（limit 已还原成 Infinity）。 */
+export type OpParams<Op extends OpName> = z.output<(typeof OPS)[Op]['params']>
+/** 客户端发出去的参数（limit 是 number | null）。 */
+export type OpInput<Op extends OpName> = z.input<(typeof OPS)[Op]['params']>
+
+// ---- 帧 ----
+
+const frameId = z.string().min(1).max(64)
+
+/** 客户端到服务的帧：严格，多一个未知字段就是协议错误（传输层关连接，1002）。 */
+export const clientFrameSchema = z.discriminatedUnion('type', [
+  z
+    .object({ type: z.literal('open'), id: frameId, op: z.string().min(1).max(64), params: z.record(z.unknown()) })
+    .strict(),
+  z.object({ type: z.literal('close'), id: frameId }).strict(),
+  z.object({ type: z.literal('ping') }).strict(),
+])
+export type ClientFrame = z.infer<typeof clientFrameSchema>
+
+/**
+ * 通道出错的代码：invalid_request 参数不对；not_found 没有这个 op、数据源、回放段；unsupported 能力声明里没有这项；
+ * unavailable 数据源暂时不可用；source_error 数据源拒绝了这次请求（message 是给人看的原因）；slow_consumer 客户端读得太慢，
+ * 通道被结束（逐笔、强平的 error 帧带 since：从哪一笔之后重订，一笔都没收到过也有，所以不会漏）；rate_limited 开通道太快；internal 服务自己出错（原因只进服务日志）。
+ * disconnected 不会出现在线上：客户端的链路在连接断开时自己造。
+ */
+export const ERROR_CODES = [
+  'invalid_request',
+  'not_found',
+  'unsupported',
+  'unavailable',
+  'source_error',
+  'slow_consumer',
+  'rate_limited',
+  'internal',
+] as const
+export type ErrorCode = (typeof ERROR_CODES)[number]
+
+export type ServerFrame =
+  | { type: 'hello'; protocol: number; version: string }
+  | { type: 'data'; id: string; body: unknown }
+  | { type: 'status'; id: string; live: boolean; message?: string }
+  | { type: 'done'; id: string }
+  | { type: 'error'; id: string; code: ErrorCode; message: string; reason?: Reason; since?: Since }
+  | { type: 'pong' }
+
+/** 逐笔、强平续传的位置：最后一笔的时间与 id（还一笔没收到过时是订阅那一刻，id 为空串）。 */
+export type Since = { time: number; id: string }
+
+/** 通道上的错误：线上的 error 帧，或客户端链路断开（code 为 disconnected）。 */
+export class WireError extends Error {
+  readonly code: ErrorCode | 'disconnected'
+  readonly reason?: Reason
+  readonly since?: Since
+  constructor(code: ErrorCode | 'disconnected', message: string, reason?: Reason, since?: Since) {
+    super(message)
+    this.name = 'WireError'
+    this.code = code
+    if (reason) this.reason = reason
+    if (since) this.since = since
+  }
+}

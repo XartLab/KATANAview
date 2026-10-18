@@ -1,0 +1,86 @@
+# 分析组件
+
+分析组件是一块按行情现算的小界面：读数、表格、走势、分布，帮人直观地看懂数据。它用 [A2UI](https://github.com/a2ui-project/a2ui) 1.0 描述：
+组件只说「画什么、数从哪个函数来」，我们用自己的 UI 件画，数由平台函数在本机算。为什么这样做见
+[决策记录 0011](../architecture/adr/0011-analysis-components-are-a2ui.md)。
+
+三条不变的规矩：
+
+- **数只来自平台函数。** 组件里不写死数字；没连接、取不到时显示「—」，不放样本数据。
+- **没有下单。** 组件里的动作只有联动（换品种）与「问 Agent」。
+- **不执行代码。** 组件是 JSON，渲染端只认目录里的组件与函数。
+
+## 在面板里用
+
+「+ 新小部件 › 研究 › 分析组件」。工具条上从左到右：联动组、品种、工具（选哪一份），按自选算的工具还有自选列表。
+
+| 工具 | 看什么 |
+|---|---|
+| 收益与波动 | 联动品种的最新价、24 小时涨跌、区间涨跌、每根收益的波动、最大回撤，收盘价走势，每根收益的分布（大于 0 绿、小于 0 红，虚线是 0） |
+| 自选的波动与回撤 | 自选列表里每个品种的最新价、区间涨跌、每根波动、最大回撤，按波动从大到小；点一行（或选中后按回车），同一联动组的面板换到那个品种 |
+
+设置里能改周期（默认 1 小时）和根数（默认 200，20–2000）。没连接、工具要的品种没选、自选列表是空的时，面板停在空态。
+
+## 定义的格式
+
+一份定义是标题、A2UI 的组件清单与初始数据模型：
+
+```json
+{
+  "title": "收益与波动",
+  "components": [
+    { "id": "root", "component": "Column", "children": ["px", "dist"] },
+    { "id": "px", "component": "Readout", "label": "最新价", "size": "lg", "format": "price",
+      "value": { "call": "quote", "args": { "symbol": { "path": "/symbol" }, "field": "last" } } },
+    { "id": "dist", "component": "Histogram", "label": "每根收益的分布", "signed": true, "format": "percent",
+      "values": { "call": "returns", "args": { "values": { "call": "closes", "args": { "symbol": { "path": "/symbol" }, "interval": { "path": "/interval" }, "count": { "path": "/count" } } } } } }
+  ]
+}
+```
+
+- 组件平铺、按 `id` 引用，`id` 为 `root` 的是根。
+- 属性可以写字面量、数据路径（`{ "path": "/symbol" }`）或函数调用（`{ "call": "…", "args": { … } }`），函数调用可以套函数调用。
+- 数据模型里放参数，不放数据。下面几项由面板写，定义里写了也会被盖掉：
+
+| 路径 | 内容 |
+|---|---|
+| `/symbol` | 面板所在联动组的品种（没选是空的） |
+| `/watchlist` | 工具条上选的自选列表里的品种 |
+| `/interval` | 设置里的周期（`M5`、`H1`、`D` 这样的写法） |
+| `/count` | 设置里的根数 |
+
+渲染之前先校验，不合规的整份不画、列出原因：目录外的组件、没有根、引用了不存在的子组件、`id` 重复、任何地方出现网址、超过 64 000 个字符或 200 个组件。
+
+## 组件
+
+| 组件 | 属性 | 说明 |
+|---|---|---|
+| `Column` / `Row` | `children`、`gap`（`tight` / `normal` / `loose`） | 竖排 / 横排（放不下换行） |
+| `Text` | `text`、`variant`（`title` / `body` / `note`） | 小标题、正文、说明与出处 |
+| `Readout` | `label`、`value`、`format`、`digits`、`signed`、`size`（`sm` / `lg`） | 读数；`lg` 只给最要紧的那个数 |
+| `Table` | `columns`（`key`、`label`、`format`、`digits`、`signed`）、`rows`、`link`、`sortBy`、`descending`、`absolute`、`limit` | 一个对象一行；给了 `link`（哪个字段是品种）就能点行联动；`absolute` 按绝对值排 |
+| `Sparkline` | `values`、`label` | 一列数从旧到新，按头尾涨跌上色 |
+| `Histogram` | `values`、`bins`（默认 30）、`signed`、`format`、`label` | 等宽分组；`signed` 时按正负上色并标出 0 |
+| `Badge` | `text`、`tone`（`neutral` / `up` / `down` / `warn`） | 小牌子；意思写在字里，颜色只是辅助 |
+| `Button` | `label`、`action` | `functionCall` 调本地函数（如 `link`），`event` 把一句话交给 Agent |
+
+数字的写法（`format`）：`price` 价格（照大小给位数）、`percent` 百分比（值是小数，0.025 写成 +2.50%，默认带正负号并上色）、
+`number` 一般数字（默认两位小数）、`compact` 紧凑（1.2K、3.4M）。波动这类不分正负的数写 `"signed": false`。
+
+## 函数
+
+比例一律是小数。取数的函数跟着行情更新；还没取到、算不出来时值是空的。
+
+| 函数 | 参数 | 返回 |
+|---|---|---|
+| `quote` | `symbol`、`field`（`last` / `change24h` / `quoteVolume` / `openInterest` / `fundingRate`） | 实时行情的一项；`change24h` 是小数 |
+| `closes` | `symbol`、`interval`、`count`（2–2000） | 最近 `count` 根 K 线的收盘价，旧在前 |
+| `stats` | `symbols`（最多 100 个）、`interval`、`count`、`periodsPerYear`（可选） | 一行一个品种：`symbol`、`last`、`change`、`volatility`、`maxDrawdown` |
+| `returns` | `values`、`kind`（`simple` / `log`） | 逐期收益 |
+| `volatility` | `values`（收益）、`periodsPerYear`（可选） | 样本标准差；给了一年有几期就年化 |
+| `maxDrawdown` | `values`（价格） | 从此前最高点跌下去最深的一次，负的小数 |
+| `correlation` | `a`、`b` | 皮尔逊相关，按末尾对齐；比较两个品种时传收益 |
+| `last` / `change` | `values` | 最后一个数 / 从第一个到最后一个的涨跌 |
+| `link` | `symbol` | 同一联动组的面板换到这个品种；只在用户点了以后调 |
+
+纯计算（收益、标准差、波动、回撤、相关、分组）不碰网络、时钟、存储，金样例在 `src/analysis/calc.vectors.json`。

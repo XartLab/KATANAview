@@ -1,6 +1,11 @@
 # 代码规范
 
-- TypeScript strict；无分号、单引号。**不要跑 `pnpm format` 或全量格式化**，只改自己动到的地方。
+- TypeScript strict；无分号、单引号、行宽 120。格式交给 Oxfmt（配置在 `vite.config.ts` 的 `fmt`）：改完跑 `pnpm exec vp check --fix`，
+  `pnpm test` 会查。Markdown、脚本生成的 `tokens.css`、`design/` 不格式化（原因写在配置旁边）；Markdown 照周围的写法。
+- 代码检查（Oxlint，带类型信息，配置在 `vite.config.ts` 的 `lint`）有一条提示就不过。关掉的规则在配置旁边写了为什么；真要豁免一处，
+  写 `// oxlint-disable-next-line <规则>`，上一行写为什么（用不上的豁免也会报）。
+- React：由 props 推导的状态在渲染时调整（跟上一次的值比）或换 key 重来，不用 effect 去同步；effect 里要读最新值又不想因它重跑，
+  用 `useEffectEvent`；不在渲染里写 ref、不在渲染里取时间（照 [React 文档](https://react.dev/learn/you-might-not-need-an-effect)）。
 - 新增或修改行为先补测试。
 - 注释写「为什么」与出处（例：「照 OpenMarket 的 …，2026-10-06 读自其源码」），常数集中、带单位。
 - 不保留兼容层：接口、存档格式改了直接换，不写迁移、不留旧名字。

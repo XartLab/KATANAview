@@ -4,21 +4,24 @@
   "private": true,
   "description": "KATANAview 市场目录：交易所、品种身份、搜索词，以及只给开发与测试的模拟市场。",
   "license": "AGPL-3.0-only",
-  "type": "module",
-  "exports": {
-    ".": "./src/index.ts"
-  },
   "files": [
     "src",
     "LICENSE",
     "NOTICE",
     "README.md"
   ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./wire": "./src/wire/index.ts",
+    "./sim": "./src/sim/index.ts"
+  },
   "scripts": {
-    "test": "vitest run",
+    "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@katanaview/chart": "workspace:*"
+    "@katanaview/chart": "workspace:*",
+    "zod": "3.25.76"
   }
 }

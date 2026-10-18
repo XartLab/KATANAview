@@ -1,0 +1,77 @@
+import { Plus } from 'lucide-react'
+import { groupTool, symbolTool } from '../kit/common-tools'
+import { DropdownTool } from '../kit/MenuEntries'
+import { ToolButton } from '../kit/PanelToolbar'
+import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
+import { AlertsBody } from './AlertsBody'
+import { STATUS_FILTERS, newAlert } from './alerts-view'
+
+// 告警：目录里的「告警」（OpenMarket Terminal › Alerts）。OpenMarket 的指南没写告警面板的列和状态，照 TradingView 的告警管理补上
+// （#40）：一行一条告警，四种状态（生效、已触发、已停止、已过期），停止、恢复、编辑、删除，双击编辑；另一页是触发记录。
+// 告警跟账户走（kit/alerts.ts），面板只记按什么状态筛。品种与联动组照别的面板：点一行在联动的图上打开那个品种，
+// 「新建」在这个面板的品种上建。
+
+const fields: FieldSpec[] = [
+  // 在工具条上改，不进设置窗（view 不在 tabs 里），跟着面板存。
+  { key: 'status', label: '状态', tab: 'view', type: 'enum', default: 'all', options: STATUS_FILTERS },
+]
+
+const statusLabel = (ctx: PanelContext) => STATUS_FILTERS.find(([id]) => id === ctx.settings.status)?.[1] ?? '全部'
+const statusEntries = (ctx: PanelContext): MenuEntry[] =>
+  STATUS_FILTERS.map(([id, label]): MenuEntry => ({
+    type: 'item',
+    label,
+    checked: ctx.settings.status === id,
+    onSelect: () => ctx.dispatch({ type: 'set', key: 'status', value: id }),
+  }))
+
+const tools: ToolSpec[] = [
+  groupTool,
+  symbolTool,
+  {
+    id: 'status',
+    label: '状态',
+    side: 'left',
+    render: (ctx) => (
+      <DropdownTool
+        className={`kc-tool-text${ctx.settings.status !== 'all' ? ' is-on' : ''}`}
+        title={`状态：${statusLabel(ctx)}`}
+        label={
+          <>
+            {statusLabel(ctx)}
+            <span className="kc-caret" aria-hidden="true">
+              ▾
+            </span>
+          </>
+        }
+        entries={statusEntries(ctx)}
+      />
+    ),
+    menu: (ctx) => ({ type: 'submenu', label: '状态', entries: statusEntries(ctx) }),
+  },
+  {
+    id: 'add',
+    label: '新建告警',
+    side: 'right',
+    render: (ctx) => (
+      <ToolButton
+        label="新建告警"
+        title={ctx.instance.symbol ? `在 ${ctx.instance.symbol} 上新建告警` : '先选品种，再新建告警'}
+        onClick={() => newAlert(ctx)}
+      >
+        <Plus />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({ type: 'item', label: '新建告警…', onSelect: () => newAlert(ctx) }),
+  },
+]
+
+export const alertsSpec: PanelSpec = {
+  kind: 'alerts',
+  tabs: [],
+  fields,
+  tools,
+  Body: AlertsBody,
+  // 告警不要连接也能看能改，判断才要连接。
+  status: () => 'ready',
+}

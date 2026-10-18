@@ -32,14 +32,23 @@ export type CatalogEntry =
   | { type: 'group'; name: string; entries: CatalogEntry[] }
   | { type: 'separator' }
 
-const item = (kind: string, name: string, source: CatalogSource, reference: string, markets?: MarketScope[]): CatalogEntry =>
-  ({ type: 'item', item: { kind, name, source, reference, ...(markets ? { markets } : {}) } })
+const item = (
+  kind: string,
+  name: string,
+  source: CatalogSource,
+  reference: string,
+  markets?: MarketScope[],
+): CatalogEntry => ({ type: 'item', item: { kind, name, source, reference, ...(markets ? { markets } : {}) } })
 const group = (name: string, entries: CatalogEntry[]): CatalogEntry => ({ type: 'group', name, entries })
 const separator: CatalogEntry = { type: 'separator' }
 
 const atas = (kind: string, name: string) => item(kind, name, 'ATAS X', `ATAS X 新小部件 › ${name}`)
-const om = (kind: string, name: string, reference: string, markets?: MarketScope[]) => item(kind, name, 'OpenMarket', reference, markets)
-const ours = (kind: string, name: string, reference: string, markets?: MarketScope[]) => item(kind, name, 'KATANA', reference, markets)
+// ATAS 把它放在菜单 › 帮助里；我们没有浮动窗口，做成普通面板，目录里挂在「工具」组，菜单 › 帮助 › 日志 也打开它（#235）。
+const atasHelp = (kind: string, name: string, reference: string) => item(kind, name, 'ATAS X', reference)
+const om = (kind: string, name: string, reference: string, markets?: MarketScope[]) =>
+  item(kind, name, 'OpenMarket', reference, markets)
+const ours = (kind: string, name: string, reference: string, markets?: MarketScope[]) =>
+  item(kind, name, 'KATANA', reference, markets)
 
 export const CATALOG: readonly CatalogEntry[] = [
   atas('chart', '图表'),
@@ -49,7 +58,6 @@ export const CATALOG: readonly CatalogEntry[] = [
   atas('allPrices', '所有价格'),
   atas('heatmap', 'Heatmap'),
   atas('copyTrading', '复制交易'),
-  atas('marketReplay', '市场回放'),
   group('表格', [
     atas('accounts', '账户'),
     atas('positions', '仓位'),
@@ -64,6 +72,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     om('hyperliquid', 'Hyperliquid 视图', 'OpenMarket Panels › Tools › Hyperliquid View', ['crypto']),
     om('calls', '喊单', 'OpenMarket Panels › Tools › Calls'),
     om('goLive', '直播', 'OpenMarket Panels › Tools › Go live'),
+    atasHelp('logs', '日志', 'ATAS X Menu › Help › Logs'),
   ]),
   group('面板', [
     om('watchlist', '自选', 'OpenMarket Panels › Watchlist'),
@@ -89,13 +98,17 @@ export const CATALOG: readonly CatalogEntry[] = [
     ours('cnIntradayMoves', '盘中异动', 'KATANA A 股盯盘', ['cn']),
     ours('cnAuction', '集合竞价', 'KATANA A 股盯盘', ['cn']),
   ]),
+  group('组合', [ours('rebalanceDesk', '再平衡台', 'KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）')]),
   group('研究', [
+    ours('analysis', '分析组件', 'KATANA 研究 · A2UI（决策记录 0011）'),
     ours('screener', '选股', 'KATANA 研究'),
     ours('fundamentals', '基本面', 'KATANA 研究'),
     ours('economicCalendar', '经济日历', 'KATANA 研究 · ATAS Economic Calendar'),
   ]),
   group('量化', [
     ours('backtest', '回测', 'KATANA 量化 · OpenMarket Strategy Tester'),
+    ours('replayTrading', '回放交易', 'KATANA 量化 · TradingView Replay Trading'),
+    ours('riskBoard', '风险看板', 'KATANA 量化 · 设计卡 RiskBoard'),
     ours('factorResearch', '因子研究', 'KATANA 量化'),
     ours('runCenter', '运行中心', 'KATANA 量化'),
   ]),
@@ -111,7 +124,9 @@ export const CATALOG: readonly CatalogEntry[] = [
 ]
 
 const flatten = (entries: readonly CatalogEntry[]): CatalogItem[] =>
-  entries.flatMap((entry) => entry.type === 'item' ? [entry.item] : entry.type === 'group' ? flatten(entry.entries) : [])
+  entries.flatMap((entry) =>
+    entry.type === 'item' ? [entry.item] : entry.type === 'group' ? flatten(entry.entries) : [],
+  )
 
 export const CATALOG_ITEMS: readonly CatalogItem[] = flatten(CATALOG)
 const BY_KIND = new Map(CATALOG_ITEMS.map((entry) => [entry.kind, entry]))
@@ -134,8 +149,9 @@ export function availableIn(entry: CatalogItem, market: MarketScope): boolean {
 export function catalogFor(market: MarketScope, entries: readonly CatalogEntry[] = CATALOG): CatalogEntry[] {
   const kept: CatalogEntry[] = []
   for (const entry of entries) {
-    if (entry.type === 'item') { if (availableIn(entry.item, market)) kept.push(entry) }
-    else if (entry.type === 'group') {
+    if (entry.type === 'item') {
+      if (availableIn(entry.item, market)) kept.push(entry)
+    } else if (entry.type === 'group') {
       const children = catalogFor(market, entry.entries)
       if (children.length) kept.push({ ...entry, entries: children })
     } else if (kept.length && kept[kept.length - 1].type !== 'separator') kept.push(entry)

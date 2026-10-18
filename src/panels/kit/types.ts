@@ -1,5 +1,7 @@
 import type { ComponentType, ReactNode } from 'react'
+import type { ReplaySave } from '../../connections/replay'
 import type { LinkGroup } from '../../ui/Led'
+import type { AlertCondition } from './alerts'
 import type { MarketScope, PanelKind } from '../catalog'
 
 // 面板契约：每个面板只声明 schema（设置 / 列 / 工具条）和自己的主体；
@@ -8,17 +10,57 @@ import type { MarketScope, PanelKind } from '../catalog'
 export type SettingValue = string | number | boolean | string[]
 export type Settings = Record<string, SettingValue>
 
-/** sync：同一联动组内跟着同步的字段（如周期），由工作区的同步开关决定。group：设置页里的小节名（独立对象页用，如 Footprint 的「显示 / 失衡」）。 */
-type FieldBase = { key: string; label: string; tab: string; group?: string; tip?: string; sync?: 'interval' }
+/**
+ * sync：同一联动组内跟着同步的字段（如周期），由工作区的同步开关决定。group：设置页里的小节名（独立对象页用，如 Footprint 的「显示 / 失衡」）。
+ * enum 的 swatches：选项 id → CSS 背景（渐变），下拉里画在名字前面（热力图的色板）。
+ */
+type FieldBase = {
+  key: string
+  label: string
+  tab: string
+  group?: string
+  tip?: string
+  sync?: 'interval'
+  /** 全局设置：值存在个人偏好里（所有面板共用一个），不存进这个面板的配置；Agent 改不了。设置页照常画它。 */
+  pref?: 'oneTap'
+}
 export type FieldSpec =
-  | FieldBase & { type: 'bool'; default: boolean }
-  | FieldBase & { type: 'number'; default: number; min?: number; max?: number; step?: number; unit?: string }
-  | FieldBase & { type: 'enum'; default: string; options: readonly (readonly [string, string])[] }
-  | FieldBase & { type: 'multi'; default: string[]; options: readonly (readonly [string, string])[] }
-  | FieldBase & { type: 'text'; default: string; maxLength?: number }
-  | FieldBase & { type: 'color'; default: string }
+  | (FieldBase & { type: 'bool'; default: boolean })
+  | (FieldBase & { type: 'number'; default: number; min?: number; max?: number; step?: number; unit?: string })
+  | (FieldBase & {
+      type: 'enum'
+      default: string
+      options: readonly (readonly [string, string])[]
+      swatches?: Readonly<Record<string, string>>
+      /** 选项之外还认哪些值（例：周期，options 只列预设，任意合法的「单位 + 数字」都行）；设置页的下拉会把当前值补进去。 */
+      accepts?: (value: string) => boolean
+    })
+  | (FieldBase & {
+      type: 'multi'
+      default: string[]
+      options: readonly (readonly [string, string])[]
+      /** 设置页里画成多选下拉（而不是一排勾选）：empty 是一个都没选时触发器上写的字。选项多、一眼看全更好的（收藏的图型）用勾选。 */
+      dropdown?: { empty: string }
+    })
+  /** 字符串列表，选项不是固定的（例：收藏的周期，非时间柱的大小是用户填的）：每项要整串匹配 pattern（正则源码），有 valid 的还要过 valid，去重，最多 max 项。 */
+  | (FieldBase & {
+      type: 'list'
+      default: string[]
+      pattern: string
+      valid?: (entry: string) => boolean
+      max?: number
+    })
+  | (FieldBase & { type: 'text'; default: string; maxLength?: number; placeholder?: string })
+  | (FieldBase & { type: 'color'; default: string })
 
-export type ColumnSpec = { id: string; label: string; width: number; align?: 'left' | 'right'; fixed?: boolean; visible?: boolean }
+export type ColumnSpec = {
+  id: string
+  label: string
+  width: number
+  align?: 'left' | 'right'
+  fixed?: boolean
+  visible?: boolean
+}
 export type ColumnState = { id: string; visible: boolean; width: number }
 export type ToolbarState = { hidden: string[]; order: string[] }
 
@@ -30,12 +72,22 @@ export type LayerInput =
   | { key: string; label: string; type: 'number'; default: number; min: number; max: number; step: number }
   | { key: string; label: string; type: 'enum'; default: string; options: readonly (readonly [string, string])[] }
   | { key: string; label: string; type: 'bool'; default: boolean }
+  | { key: string; label: string; type: 'color'; default: string }
 
-/** 面板上叠加的对象（图表上的指标实例等）：ref 指向注册表条目。 */
-export type Layer = { id: string; ref: string; hidden: boolean; params?: LayerParams }
+/**
+ * 面板上叠加的对象（图表上的指标实例等）：ref 指向注册表条目。
+ * collapsed：副图收成细条（只存 true；没有副图的图层上没有意义）。
+ */
+export type Layer = { id: string; ref: string; hidden: boolean; collapsed?: boolean; params?: LayerParams }
 
 /** 存进工作区的面板配置：设置只存与默认值不同的项。 */
-export type PanelConfig = { settings: Settings; columns: ColumnState[]; toolbar: ToolbarState; layers: Layer[]; template: string | null }
+export type PanelConfig = {
+  settings: Settings
+  columns: ColumnState[]
+  toolbar: ToolbarState
+  layers: Layer[]
+  template: string | null
+}
 export type TemplateSnapshot = Omit<PanelConfig, 'template'>
 /** 每种面板一本模板簿（模板九动作在 templates.ts）。 */
 export type TemplateBook = { items: Record<string, TemplateSnapshot>; defaultName: string | null }
@@ -65,13 +117,25 @@ export type PanelAction =
   | { type: 'moveTool'; id: string; to: number }
   | { type: 'showAllTools' }
   | { type: 'resetTab'; tab: string }
-  | { type: 'addLayer'; ref: string }
-  | { type: 'layer'; id: string; hidden?: boolean; remove?: boolean; params?: LayerParams }
+  /** params：只存与默认值不同的项（例：比较图层的品种）。 */
+  | { type: 'addLayer'; ref: string; params?: LayerParams }
+  | { type: 'layer'; id: string; hidden?: boolean; collapsed?: boolean; remove?: boolean; params?: LayerParams }
+  /** 图层挪到第 to 位（从 0 数；超出夹到头 / 尾）：副图的先后就是图层的先后。 */
+  | { type: 'moveLayer'; id: string; to: number }
   | { type: 'clearLayers' }
   | { type: 'sync'; flag: SyncFlag; value: boolean }
-  | { type: 'template'; op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import'; name?: string; newName?: string; json?: string }
+  /** 行情回放的会话（跟着工作区存，#251）：退出回放时存下，null 是清掉（继续了、跳回实时了、开了新的一段）。 */
+  | { type: 'replaySession'; session: ReplaySave | null }
+  | {
+      type: 'template'
+      op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import'
+      name?: string
+      newName?: string
+      json?: string
+    }
 
-export type ActionResult = { ok: true; message?: string } | { ok: false; message: string }
+/** id：新加的对象（addLayer 加的图层）的 id，给调用的一方接着打开它的设置。 */
+export type ActionResult = { ok: true; message?: string; id?: string } | { ok: false; message: string }
 
 export type PanelContext = {
   instance: PanelInstance
@@ -89,21 +153,65 @@ export type PanelContext = {
   templates: TemplateBook
   openTemplates: () => void
   openDialog: (dialog: ShellDialog) => void
-  /** 打开面板自己声明的对话框（spec.dialogs）。 */
-  openPanelDialog: (name: string) => void
+  /** 打开面板自己声明的对话框（spec.dialogs）；params 原样交给那个对话框的 params 属性（例：仓位簿的平仓确认框要平哪几条）。 */
+  openPanelDialog: (name: string, params?: unknown) => void
+  /** 复制这个面板（跟窗口菜单的「克隆」一样，照 ATAS 的 Clone Window）；格子满了是 null。 */
+  clone: (() => void) | null
 }
 
-/** 面板向外壳请求的对话框：连接、品种、未实装功能说明。 */
+/** 面板向外壳请求的对话框：连接、品种、未实装功能说明、建告警。 */
 export type ShellDialog =
   | { type: 'connections' }
-  | { type: 'instruments'; widgetId?: string; symbol?: string | null; query?: string; mode?: 'switch' | 'compare' }
+  /** 提示音的总开关、音量与试听。 */
+  | { type: 'sound' }
+  /** mode：switch 换品种（默认）、compare 叠加、watchlist 往自选列表 list 里加（可以连着加几个，再点一下去掉）。 */
+  | {
+      type: 'instruments'
+      widgetId?: string
+      symbol?: string | null
+      query?: string
+      mode?: 'switch' | 'compare' | 'watchlist'
+      list?: string
+    }
   | { type: 'unbuilt'; name: string; reference: string }
+  /** 建价格告警（symbol、price、condition 是预填的，不给 price 用现价）；给了 id 是改那一条。 */
+  | { type: 'alert'; symbol?: string; price?: number; condition?: AlertCondition; id?: string }
+
+/** 面板对话框拿到的属性：params 是 ctx.openPanelDialog(name, params) 传的，每个对话框自己认它要的形状。 */
+export type PanelDialogProps = { ctx: PanelContext; open: boolean; onClose: () => void; params?: unknown }
 
 export type PanelStatus = 'unbuilt' | 'no-symbol' | 'disconnected' | 'empty' | 'loading' | 'ready'
 
+/**
+ * 行右边的收藏星（照 TradingView 图型下拉的星）：点星只改收藏，不选这一行、不关菜单。
+ * 星的 aria-label 是「收藏：<行名>」/「取消收藏：<行名>」。
+ */
+export type MenuFavorite = { on: boolean; onToggle: () => void }
+
 export type MenuEntry =
-  | { type: 'item'; label: string; onSelect: () => void; disabled?: boolean; checked?: boolean; hint?: string; keys?: string }
-  | { type: 'submenu'; label: string; entries: MenuEntry[] }
+  | {
+      type: 'item'
+      label: string
+      /** 行首的小图标（照 TradingView 图型下拉的图标列）。 */
+      icon?: ReactNode
+      onSelect: () => void
+      disabled?: boolean
+      checked?: boolean
+      hint?: string
+      keys?: string
+      favorite?: MenuFavorite
+    }
+  | {
+      type: 'submenu'
+      label: string
+      icon?: ReactNode
+      entries: MenuEntry[]
+      /** 点这一行本身（不是里面的子项）做的事；子菜单照样打开。 */
+      onSelect?: () => void
+      checked?: boolean
+      keys?: string
+      favorite?: MenuFavorite
+    }
   | { type: 'separator' }
 
 export type ToolSpec = {
@@ -128,14 +236,23 @@ export type PanelSpec = {
   /** 单独成页的小节（如 Footprint）：在左栏和主页并列，页内按字段 group 分小节。 */
   objectTabs?: readonly string[]
   /** 图层（如图上的指标）在设置左栏的名字。 */
-  layerName?: (ref: string) => string
+  layerName?: (layer: Layer) => string
+  /** 图层页上两处说法：显示开关、移除按钮（省略时是图表的「在图上显示」「从图上移除」；磁带的提醒叫「启用」「删掉」）。 */
+  layerCopy?: { show: string; remove: string }
+  /** 这个图层是不是指标：是的加的时候记进跨工作区的「最近使用的指标」（只有图表有指标）。 */
+  indicatorLayers?: (ref: string) => boolean
   /** 图层的参数表；返回字符串表示这个图层没有可调参数的原因。 */
   layerInputs?: (ref: string) => readonly LayerInput[] | string
+  /**
+   * 品种搜索里选了「图表对比」的一项（相同百分比坐标轴 / 新价格坐标轴）后怎么加到这个面板上，返回要执行的动作。
+   * 没有的面板不能对比，品种搜索里不出那一栏。
+   */
+  compare?: (symbol: string, scale: 'percent' | 'scale', config: PanelConfig) => PanelAction[]
   columns?: readonly ColumnSpec[]
   tools?: readonly ToolSpec[]
   Body: ComponentType<{ ctx: PanelContext }>
   /** 面板自己的对话框（如图表的指标库、对象树）；工具条和主体都能用 ctx.openPanelDialog 打开。 */
-  dialogs?: Record<string, ComponentType<{ ctx: PanelContext; open: boolean; onClose: () => void }>>
+  dialogs?: Record<string, ComponentType<PanelDialogProps>>
   /** 当前状态（给 Agent 的 describe 用）；省略时视为未连接。 */
   status?: (instance: PanelInstance) => PanelStatus
 }

@@ -1,6 +1,10 @@
+import type { Bar } from '../model/types'
 import type { Plot, StudyOutput } from '../studies/types'
+import { drawCandles } from './candles'
 import { px, type Ctx } from './canvas'
 import { barLeft, barWidth, type Frame } from './frame'
+import { drawOhlcBars } from './series'
+import { drawTable } from './study-table'
 
 // 指标的画法：线、阶梯、圆点、柱，两线之间填色，水平参考线与区间。
 
@@ -17,6 +21,10 @@ function pointAt(plot: Plot, target: number): number | null {
 }
 
 export function drawStudy(ctx: Ctx, frame: Frame, output: StudyOutput) {
+  if (output.table) {
+    drawTable(ctx, frame, output.table)
+    return
+  }
   const { dpr, paneWidth } = frame.layout
   const { price } = frame
   const range = studyRange(frame)
@@ -47,18 +55,26 @@ export function drawStudy(ctx: Ctx, frame: Frame, output: StudyOutput) {
   for (const plot of output.plots) {
     if (plot.kind === 'line' || plot.kind === 'step') strokePlot(ctx, frame, plot, range)
     else if (plot.kind === 'circles') dotPlot(ctx, frame, plot, range)
+    else if (plot.kind === 'candles' || plot.kind === 'bars') ohlcPlot(ctx, frame, plot, range)
     else barPlot(ctx, frame, plot, range)
   }
 }
 
 /** 两条线之间填色，遇到空值断开。 */
-function fillBetween(ctx: Ctx, frame: Frame, upper: Plot, lower: Plot, color: string, range: { from: number; to: number }) {
+function fillBetween(
+  ctx: Ctx,
+  frame: Frame,
+  upper: Plot,
+  lower: Plot,
+  color: string,
+  range: { from: number; to: number },
+) {
   const { dpr } = frame.layout
   let run: { x: number; top: number; bottom: number }[] = []
   const flush = () => {
     if (run.length > 1) {
       ctx.beginPath()
-      run.forEach((point, index) => index === 0 ? ctx.moveTo(point.x, point.top) : ctx.lineTo(point.x, point.top))
+      run.forEach((point, index) => (index === 0 ? ctx.moveTo(point.x, point.top) : ctx.lineTo(point.x, point.top)))
       for (let index = run.length - 1; index >= 0; index--) ctx.lineTo(run[index].x, run[index].bottom)
       ctx.closePath()
       ctx.fill()
@@ -69,7 +85,10 @@ function fillBetween(ctx: Ctx, frame: Frame, upper: Plot, lower: Plot, color: st
   for (let target = range.from; target <= range.to; target++) {
     const a = pointAt(upper, target)
     const b = pointAt(lower, target)
-    if (a === null || b === null) { flush(); continue }
+    if (a === null || b === null) {
+      flush()
+      continue
+    }
     run.push({ x: frame.time.xOf(target) * dpr, top: frame.price.yOf(a) * dpr, bottom: frame.price.yOf(b) * dpr })
   }
   flush()
@@ -77,23 +96,91 @@ function fillBetween(ctx: Ctx, frame: Frame, upper: Plot, lower: Plot, color: st
 
 function strokePlot(ctx: Ctx, frame: Frame, plot: Plot, range: { from: number; to: number }) {
   const { dpr } = frame.layout
-  ctx.strokeStyle = plot.color
   ctx.lineWidth = (plot.width ?? 1.5) * dpr
   ctx.lineJoin = 'round'
+  if (plot.colors) {
+    strokeSegments(ctx, frame, plot, range)
+    return
+  }
+  ctx.strokeStyle = plot.color
   ctx.beginPath()
   let drawing = false
   let previousY = 0
   for (let target = range.from; target <= range.to; target++) {
     const value = pointAt(plot, target)
-    if (value === null) { drawing = false; continue }
+    if (value === null) {
+      drawing = false
+      continue
+    }
     const x = frame.time.xOf(target) * dpr
     const y = frame.price.yOf(value) * dpr
     if (!drawing) ctx.moveTo(x, y)
-    else if (plot.kind === 'step') { ctx.lineTo(x, previousY); ctx.lineTo(x, y) } else ctx.lineTo(x, y)
+    else if (plot.kind === 'step') {
+      ctx.lineTo(x, previousY)
+      ctx.lineTo(x, y)
+    } else ctx.lineTo(x, y)
     drawing = true
     previousY = y
   }
   ctx.stroke()
+}
+
+/** 每段按终点那根的颜色画（ATAS 的 CVD 线按正负换色）；同色的段进一条路径。 */
+function strokeSegments(ctx: Ctx, frame: Frame, plot: Plot, range: { from: number; to: number }) {
+  const { dpr } = frame.layout
+  const paths = new Map<string, number[]>()
+  let previous: { x: number; y: number } | null = null
+  for (let target = range.from; target <= range.to; target++) {
+    const value = pointAt(plot, target)
+    if (value === null) {
+      previous = null
+      continue
+    }
+    const point = { x: frame.time.xOf(target) * dpr, y: frame.price.yOf(value) * dpr }
+    if (previous) {
+      const color = plot.colors?.[target - (plot.offset ?? 0)] ?? plot.color
+      const list = paths.get(color) ?? []
+      if (plot.kind === 'step')
+        list.push(previous.x, previous.y, point.x, previous.y, point.x, previous.y, point.x, point.y)
+      else list.push(previous.x, previous.y, point.x, point.y)
+      paths.set(color, list)
+    }
+    previous = point
+  }
+  for (const [color, list] of paths) {
+    ctx.strokeStyle = color
+    ctx.beginPath()
+    for (let at = 0; at < list.length; at += 4) {
+      ctx.moveTo(list[at], list[at + 1])
+      ctx.lineTo(list[at + 2], list[at + 3])
+    }
+    ctx.stroke()
+  }
+}
+
+/** 蜡烛、美国线（ATAS 的 Delta、累计 Delta 蜡烛）：照主图的画法，收是空的那根不画；给了每根的颜色时整根用它。 */
+function ohlcPlot(ctx: Ctx, frame: Frame, plot: Plot, range: { from: number; to: number }) {
+  if (!plot.ohlc) return
+  const offset = plot.offset ?? 0
+  const from = Math.max(0, range.from)
+  const bars: Bar[] = []
+  for (let target = from; target <= range.to; target++) {
+    const k = target - offset
+    const close = plot.values[k]
+    if (close === null || close === undefined) continue
+    bars[target] = {
+      time: 0,
+      open: plot.ohlc.open[k] ?? close,
+      high: plot.ohlc.high[k] ?? close,
+      low: plot.ohlc.low[k] ?? close,
+      close,
+      volume: 0,
+    }
+  }
+  const view = { ...frame, bars }
+  const paint = plot.colors ? (index: number) => plot.colors![index - offset] : undefined
+  if (plot.kind === 'candles') drawCandles(ctx, view, { from, to: range.to, volume: 0 }, false, false, paint)
+  else drawOhlcBars(ctx, view, { from, to: range.to }, paint)
 }
 
 function dotPlot(ctx: Ctx, frame: Frame, plot: Plot, range: { from: number; to: number }) {

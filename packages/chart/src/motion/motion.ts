@@ -16,13 +16,41 @@ export const MOTION = {
   scrollTweenMs: 350,
   labelFadeMs: 180,
   crossfadeMs: 220,
-  pulse: { intervalMs: 1500, durationMs: 900, startRadius: 9, expand: 12, alpha: 0.35, width: 1.5, outerRadius: 6.5, innerRadius: 3.5, glow: 6 },
+  pulse: {
+    intervalMs: 1500,
+    durationMs: 900,
+    startRadius: 9,
+    expand: 12,
+    alpha: 0.35,
+    width: 1.5,
+    outerRadius: 6.5,
+    innerRadius: 3.5,
+    glow: 6,
+  },
   /**
    * 动量箭头（OpenMarket momentumArrows，主图默认开）：最新价一次跳动超过可见价格范围的 1%，最新 K 线右侧亮起两个箭头，
    * 涨朝上、跌朝下，800ms 内没有新的同向起势就收起；两个箭头每 1.4 秒依次闪一遍（错开 0.2 个周期），像在往上 / 往下走。
    * 亮起每帧追 18%、收起每帧追 15%（按 60 帧折算）。尺寸单位 v = clamp(每根间距 / 16, 0.85, 2) 个像素。
    */
-  momentum: { threshold: 0.01, holdMs: 800, rise: 0.18, fall: 0.15, cycleMs: 1400, stagger: 0.2, window: 0.35, floor: 0.3, gap: 14, half: 5, height: 3.5, spacing: 8, offset: 3, line: 2.5, alpha: 0.85 },
+  momentum: {
+    threshold: 0.01,
+    holdMs: 800,
+    rise: 0.18,
+    fall: 0.15,
+    cycleMs: 1400,
+    stagger: 0.2,
+    window: 0.35,
+    floor: 0.3,
+    gap: 14,
+    half: 5,
+    height: 3.5,
+    spacing: 8,
+    offset: 3,
+    line: 2.5,
+    alpha: 0.85,
+  },
+  /** 热力图 3D 当前盘口的墙升降：每秒按这个速率逼近（时间常数 50ms，约 150ms 走完九成五；规格 KatanaConsole #58「约 150ms」）。 */
+  riseRate: 20,
 } as const
 
 /** OpenMarket 的逐帧追赶：perFrame 是 60 帧下每帧追近的比例，换成任意帧间隔 dtMs 也走得一样快。 */
@@ -38,7 +66,12 @@ export class Momentum {
   private lastPrice = Number.NaN
   private changedAt = 0
 
-  reset() { this.direction = 0; this.up = 0; this.down = 0; this.lastPrice = Number.NaN }
+  reset() {
+    this.direction = 0
+    this.up = 0
+    this.down = 0
+    this.lastPrice = Number.NaN
+  }
 
   /** 每帧调用。返回是否还要画（两组都暗下去就不画了）。 */
   step(price: number, span: number, now: number, dtMs: number): boolean {
@@ -46,7 +79,10 @@ export class Momentum {
     if (price !== this.lastPrice) {
       if (!Number.isNaN(this.lastPrice) && span > 0 && Math.abs(price - this.lastPrice) / span >= spec.threshold) {
         const direction = price > this.lastPrice ? 1 : -1
-        if (this.direction !== 0 && direction !== this.direction) { this.up = 0; this.down = 0 }
+        if (this.direction !== 0 && direction !== this.direction) {
+          this.up = 0
+          this.down = 0
+        }
         // 同向连续起势不续时间：亮 800ms 后收起，下一次起势再亮。
         if (!(this.direction !== 0 && direction === this.direction)) this.changedAt = now
         this.direction = direction
@@ -80,7 +116,9 @@ export const easeOutCubic = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t)))
 export class VelocityTracker {
   private samples: { x: number; t: number }[] = []
 
-  reset() { this.samples = [] }
+  reset() {
+    this.samples = []
+  }
 
   add(x: number, t: number) {
     this.samples.push({ x, t })
@@ -102,14 +140,21 @@ export class Fling {
 
   /** 速度不够就不甩，返回是否开始。 */
   start(velocity: number): boolean {
-    if (Math.abs(velocity) < MOTION.minFlingVelocity) { this.velocity = 0; return false }
+    if (Math.abs(velocity) < MOTION.minFlingVelocity) {
+      this.velocity = 0
+      return false
+    }
     this.velocity = Math.sign(velocity) * Math.min(Math.abs(velocity), MOTION.maxFlingVelocity)
     return true
   }
 
-  stop() { this.velocity = 0 }
+  stop() {
+    this.velocity = 0
+  }
 
-  get active() { return this.velocity !== 0 }
+  get active() {
+    return this.velocity !== 0
+  }
 
   /** 这一帧要挪的像素。 */
   step(dt: number): number {
@@ -124,11 +169,22 @@ export class Fling {
 
 /** 定时补间：从 from 到 to，duration 毫秒，ease-out。 */
 export class Tween {
-  constructor(readonly from: number, readonly to: number, readonly start: number, readonly duration: number) {}
+  constructor(
+    readonly from: number,
+    readonly to: number,
+    readonly start: number,
+    readonly duration: number,
+  ) {}
 
-  progress(now: number) { return this.duration <= 0 ? 1 : Math.min(1, (now - this.start) / this.duration) }
-  value(now: number) { return this.from + (this.to - this.from) * easeOutCubic(this.progress(now)) }
-  done(now: number) { return this.progress(now) >= 1 }
+  progress(now: number) {
+    return this.duration <= 0 ? 1 : Math.min(1, (now - this.start) / this.duration)
+  }
+  value(now: number) {
+    return this.from + (this.to - this.from) * easeOutCubic(this.progress(now))
+  }
+  done(now: number) {
+    return this.progress(now) >= 1
+  }
 }
 
 /** 一组带键的东西（刻度标签）出现时淡入、消失时淡出；消失中的继续保留直到淡完。 */
@@ -151,13 +207,22 @@ export class Fader<T> {
       if (!item) this.items.set(key, { value, from: instant ? 1 : 0, to: 1, start: now })
       else {
         item.value = value
-        if (item.to !== 1) { item.from = this.alphaOf(item, now); item.to = 1; item.start = now }
+        if (item.to !== 1) {
+          item.from = this.alphaOf(item, now)
+          item.to = 1
+          item.start = now
+        }
       }
     }
     for (const [key, item] of this.items) {
       if (keep.has(key) || item.to === 0) continue
-      if (instant) { this.items.delete(key); continue }
-      item.from = this.alphaOf(item, now); item.to = 0; item.start = now
+      if (instant) {
+        this.items.delete(key)
+        continue
+      }
+      item.from = this.alphaOf(item, now)
+      item.to = 0
+      item.start = now
     }
   }
 
@@ -166,7 +231,10 @@ export class Fader<T> {
     const out: { key: string; value: T; alpha: number }[] = []
     for (const [key, item] of this.items) {
       const alpha = this.alphaOf(item, now)
-      if (item.to === 0 && alpha <= 0) { this.items.delete(key); continue }
+      if (item.to === 0 && alpha <= 0) {
+        this.items.delete(key)
+        continue
+      }
       out.push({ key, value: item.value, alpha })
     }
     return out
@@ -177,5 +245,7 @@ export class Fader<T> {
     return false
   }
 
-  clear() { this.items.clear() }
+  clear() {
+    this.items.clear()
+  }
 }

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import type { Bar } from '@katanaview/chart'
+import { describe, expect, it } from 'vite-plus/test'
+import type { Bar } from '@katanaview/chart/datafeed'
 import { combineBars } from '../resample'
 import { SIM_EPOCH } from './minute'
 import { SIM_INSTRUMENTS, simBars, simQuote, simTimeframes } from './sim-market'
@@ -18,7 +18,8 @@ function expectValid(bars: readonly Bar[], precision: number) {
     expect(bar.low).toBeGreaterThan(0)
     expect(bar.volume).toBeGreaterThanOrEqual(0)
     expect(bar.buyVolume!).toBeLessThanOrEqual(bar.volume + 1e-9)
-    for (const price of [bar.open, bar.high, bar.low, bar.close]) expect(Math.round(price * factor) / factor).toBe(price)
+    for (const price of [bar.open, bar.high, bar.low, bar.close])
+      expect(Math.round(price * factor) / factor).toBe(price)
   }
 }
 
@@ -44,7 +45,12 @@ describe('模拟市场', () => {
     const seconds = simBars(SIM2, 'S1', { end: minute.time + 59_000, limit: 60, now: NOW })
     expect(seconds).toHaveLength(60)
     const merged = combineBars(minute.time, seconds)
-    expect([merged.open, merged.high, merged.low, merged.close]).toEqual([minute.open, minute.high, minute.low, minute.close])
+    expect([merged.open, merged.high, merged.low, merged.close]).toEqual([
+      minute.open,
+      minute.high,
+      minute.low,
+      minute.close,
+    ])
     expect(close(merged.volume, minute.volume)).toBe(true)
     expect(close(merged.buyVolume!, minute.buyVolume!)).toBe(true)
   })
@@ -94,17 +100,90 @@ describe('模拟市场', () => {
   // 精度最粗和最细的两个品种；日线以上第一次要把起点以来的每一天都算一遍（约 0.6 秒 / 品种），给足时间。
   it('每个周期的 K 线都合法：高低包住开收、价格按精度取整、主动买量不超过总量', { timeout: 20_000 }, () => {
     for (const timeframe of simTimeframes()) {
-      for (const instrument of [SIM1, SIM4]) expectValid(simBars(instrument, timeframe, { limit: 50, now: NOW }), instrument.precision)
+      for (const instrument of [SIM1, SIM4])
+        expectValid(simBars(instrument, timeframe, { limit: 50, now: NOW }), instrument.precision)
     }
   })
 
+  // 自定义周期（#225）：模拟市场对任意合法的「单位 + 数字」都从它自己的分钟、秒路径合成，用较小周期逐根合出来对照。
+  it('7 分钟 K 线就是其中的 1 分钟 K 线合起来；当天最后一根只有 5 分钟，次日从 0 点重新起算', () => {
+    const DAY = 86_400_000
+    const now = Date.UTC(2026, 9, 6, 12, 0, 0)
+    const sevens = simBars(SIM1, 'M7', { start: now - 3 * DAY, end: now - DAY, limit: 2000, now })
+    const midnights = sevens.filter((bar) => bar.time % DAY === 0)
+    expect(midnights.length).toBeGreaterThanOrEqual(2)
+    for (const bar of sevens) expect((bar.time % DAY) % (7 * MIN)).toBe(0)
+    const last = sevens.find((bar) => bar.time % DAY === 23 * 60 * MIN + 55 * MIN)!
+    const parts = simBars(SIM1, 'M1', { start: last.time, end: last.time + 4 * MIN, limit: 100, now })
+    expect(parts).toHaveLength(5)
+    // 这一根的下一根是次日 0 点开的，不接着 23:55 往后数。
+    expect(sevens[sevens.indexOf(last) + 1]?.time).toBe(last.time + 5 * MIN)
+    const merged = combineBars(last.time, parts)
+    expect([merged.open, merged.high, merged.low, merged.close]).toEqual([last.open, last.high, last.low, last.close])
+    expect(close(merged.volume, last.volume)).toBe(true)
+    for (const bar of sevens.slice(5, 60)) {
+      const ones = simBars(SIM1, 'M1', { start: bar.time, end: bar.time + 6 * MIN, limit: 7, now })
+      const sum = combineBars(bar.time, ones)
+      expect([sum.open, sum.high, sum.low, sum.close]).toEqual([bar.open, bar.high, bar.low, bar.close])
+      expect(close(sum.volume, bar.volume)).toBe(true)
+    }
+  })
+
+  it('45 秒 K 线是其中 45 根 1 秒 K 线合起来，不跟分钟对齐', () => {
+    const bars = simBars(SIM2, 'S45', { end: NOW - 10 * MIN, limit: 4, now: NOW })
+    expect(bars.map((bar) => bar.time % 45_000)).toEqual([0, 0, 0, 0])
+    expect(bars[1].time - bars[0].time).toBe(45_000)
+    for (const bar of bars) {
+      const seconds = simBars(SIM2, 'S1', { start: bar.time, end: bar.time + 44_000, limit: 45, now: NOW })
+      expect(seconds).toHaveLength(45)
+      const merged = combineBars(bar.time, seconds)
+      expect([merged.open, merged.high, merged.low, merged.close]).toEqual([bar.open, bar.high, bar.low, bar.close])
+      expect(close(merged.volume, bar.volume)).toBe(true)
+    }
+  })
+
+  it('3 小时、2 日、2 周、6 月也能取，都是更小周期合出来的', () => {
+    const [hours] = simBars(SIM4, 'H3', { end: NOW - 86_400_000, limit: 1, now: NOW })
+    const hourly = simBars(SIM4, 'H1', { start: hours.time, end: hours.time + 2 * 3_600_000, limit: 3, now: NOW })
+    const sum = combineBars(hours.time, hourly)
+    expect([sum.open, sum.high, sum.low, sum.close]).toEqual([hours.open, hours.high, hours.low, hours.close])
+    const [days] = simBars(SIM4, 'D2', { end: NOW - 10 * 86_400_000, limit: 1, now: NOW })
+    const daily = simBars(SIM4, 'D', { start: days.time, end: days.time + 86_400_000, limit: 2, now: NOW })
+    expect(daily).toHaveLength(2)
+    const twoDays = combineBars(days.time, daily)
+    expect([twoDays.open, twoDays.high, twoDays.low, twoDays.close]).toEqual([
+      days.open,
+      days.high,
+      days.low,
+      days.close,
+    ])
+    for (const frame of ['W2', 'MN6']) expectValid(simBars(SIM4, frame, { limit: 3, now: NOW }), SIM4.precision)
+  })
+
   it('不认识的周期直接报错', () => {
-    expect(() => simBars(SIM1, 'M7', { limit: 10, now: NOW })).toThrow('模拟行情不提供这个周期：M7')
+    expect(() => simBars(SIM1, 'M0', { limit: 10, now: NOW })).toThrow('模拟行情不提供这个周期：M0')
   })
 
   it('24 小时行情的最新价就是最新那根分钟线的收盘价', () => {
     const quote = simQuote(SIM2, NOW)!
     expect(quote.last).toBe(simBars(SIM2, 'M1', { limit: 1, now: NOW })[0].close)
     expect(quote.quoteVolume).toBeGreaterThan(0)
+  })
+})
+
+describe('模拟品种的数量步长', () => {
+  it('每个模拟品种都有数量步长和最小下单量（正数），再平衡、下单表单才有整手可取整', () => {
+    for (const item of SIM_INSTRUMENTS) {
+      expect(item.qtyStep).toBeGreaterThan(0)
+      expect(item.minQty).toBeGreaterThan(0)
+      // 步长是 10 的幂的 1 倍或 5 倍…这里只要求：最小下单量不比步长小
+      expect(item.minQty!).toBeGreaterThanOrEqual(item.qtyStep!)
+    }
+    expect(SIM_INSTRUMENTS.map((item) => [item.base, item.qtyStep])).toEqual([
+      ['SIM1', 0.00001],
+      ['SIM2', 0.0001],
+      ['SIM3', 0.001],
+      ['SIM4', 0.1],
+    ])
   })
 })

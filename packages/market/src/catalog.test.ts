@@ -1,5 +1,17 @@
-import { describe, expect, it } from 'vitest'
-import { CATEGORIES, SAVED_VIEWS, VENUES, activeView, applyView, emptyFilter, formatSymbolRef, parseSymbolRef, productsFor, venueById, venuesFor } from './catalog'
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  CATEGORIES,
+  SAVED_VIEWS,
+  VENUES,
+  activeView,
+  applyView,
+  emptyFilter,
+  formatSymbolRef,
+  parseSymbolRef,
+  productsFor,
+  venueById,
+  venuesFor,
+} from './catalog'
 import { TOKEN_LEGEND, parseSymbolQuery, queryChips } from './query'
 
 describe('交易所目录', () => {
@@ -27,7 +39,8 @@ describe('交易所目录', () => {
   })
 
   it('已保存视图只引用存在的交易所', () => {
-    for (const view of SAVED_VIEWS) for (const id of view.venues ?? []) expect(venueById(id), `${view.id} → ${id}`).toBeDefined()
+    for (const view of SAVED_VIEWS)
+      for (const id of view.venues ?? []) expect(venueById(id), `${view.id} → ${id}`).toBeDefined()
   })
 })
 
@@ -65,7 +78,12 @@ describe('搜索词', () => {
 
   it('中文别名同样认', () => {
     expect(parseSymbolQuery('茅台 上交所 现货')).toMatchObject({ text: '茅台', venues: ['sse'], products: ['spot'] })
-    expect(parseSymbolQuery('币安 永续 usdt')).toMatchObject({ text: '', venues: ['binance'], products: ['perp'], quote: 'USDT' })
+    expect(parseSymbolQuery('币安 永续 usdt')).toMatchObject({
+      text: '',
+      venues: ['binance'],
+      products: ['perp'],
+      quote: 'USDT',
+    })
   })
 
   it('视图词与资产类别词；既是视图又是交易所的词按视图算，词表里也只列一次', () => {

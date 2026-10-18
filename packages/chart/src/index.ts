@@ -1,15 +1,121 @@
 // 公开出口：包外只从这里引入（门禁里由 dependency-cruiser 把关）。
 
 export { createChart } from './api/create-chart'
-export type { ChartApi } from './api/chart-api'
-export { attachDatafeed, type AttachOptions, type BarsRequest, type Datafeed, type DepthLevel, type DepthUpdate, type FeedStatus, type FeedStatusListener, type Trade, type TradesRequest } from './data/datafeed'
+export type { ChartApi, SeriesApi, SeriesDataApi } from './api/chart-api'
+export {
+  attachDatafeed,
+  type AttachOptions,
+  type BarsRequest,
+  type Datafeed,
+  type DatafeedHandle,
+  type DepthHistoryRequest,
+  type DepthLevel,
+  type DepthSnapshot,
+  type DepthUpdate,
+  type FeedStatus,
+  type FeedStatusListener,
+  type HistoryReach,
+  type Liquidation,
+  type Quote,
+  type Trade,
+  type TradesRequest,
+  type VolumeAtPriceRequest,
+} from './data/datafeed'
+export { attachBidAsk } from './data/attach-bid-ask'
 export { OrderBook } from './data/order-book'
-export { heikinAshi, inferPrecision } from './model/bars'
+export { tradeBars, type BarProgress, type TradeBarRule, type TradeBars } from './data/trade-bars'
+export { heikinAshi, inferPrecision, type UpdateKind } from './model/bars'
 export { formatValue } from './model/format'
-export type { PaneInfo } from './model/panes'
-export { formatCrosshairTime } from './model/time-ticks'
-export { DEFAULT_COLORS, DEFAULT_OPTIONS, SERIES_TYPES, type AxisLabelMode, type Bar, type ChartColors, type ChartMouseEvent, type ChartOptions, type CrosshairEvent, type CrosshairMode, type DeepPartial, type GridMode, type LineStyle, type MaximaMode, type PriceScaleMode, type SeriesType, type VisibleRangeEvent } from './model/types'
-export type { PriceLine, PriceLineInput, PriceLineOptions } from './primitives/price-line'
-export type { ChartPrimitive, PrimitiveAxisLabel, PrimitiveHit, PrimitiveHost, PrimitiveLayer, PrimitiveScope } from './primitives/primitive'
+export {
+  HEAT_LUT_SIZE,
+  heatColor,
+  heatLut,
+  heatPosition,
+  paletteColor,
+  type HeatStop,
+  type Rgb,
+} from './model/heat-color'
+export { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, HeatGrid, type HeatTile } from './model/heat-grid'
+export { COLLAPSED_HEIGHT, NO_PANE_LAYOUT, type PaneChange, type PaneInfo, type PaneLayout } from './model/panes'
+export { ADDED_SERIES_TYPES, DEFAULT_SERIES_OPTIONS, type AddedSeriesType, type SeriesOptions } from './model/series'
+export { DAY_MS, barEndTime, dayBreakIndices, previousDayClose, utcDayStart } from './model/session'
+export {
+  barTimeParts,
+  formatBarTime,
+  formatCrosshairTime,
+  formatDate,
+  formatTimeOfDay,
+  type BarTimeParts,
+} from './model/time-ticks'
+export {
+  DATE_FORMAT_IDS,
+  DEFAULT_COLORS,
+  DEFAULT_FOOTPRINT,
+  DEFAULT_OPTIONS,
+  DEFAULT_ORDER_FLOW,
+  DEFAULT_TIME_FORMAT,
+  DEFAULT_TPO,
+  PRICE_VOLUME,
+  priceVolumeRows,
+  SERIES_TYPES,
+  type AxisLabelMode,
+  type Bar,
+  type BidAsk,
+  type ButtonsMode,
+  type ChartColors,
+  type ChartMouseEvent,
+  type ChartOptions,
+  type LegendBox,
+  type ChartRegion,
+  type FillMarker,
+  type CrosshairEvent,
+  type CrosshairMode,
+  type CrosshairSnap,
+  type DateFormat,
+  type DeepPartial,
+  type ExternalCrosshair,
+  type FootprintColors,
+  type FootprintContent,
+  type FootprintMode,
+  type FootprintOptions,
+  type GridMode,
+  type HourFormat,
+  type LineStyle,
+  type MaximaMode,
+  type OrderFlowOptions,
+  type PriceScaleMode,
+  type PriceVolume,
+  type PriceVolumes,
+  type ScaleSide,
+  type SeriesType,
+  type TimeFormat,
+  type TpoOptions,
+  type PriceRange,
+  type VisibleRangeEvent,
+} from './model/types'
+export type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } from './primitives/price-line'
+export type {
+  ChartPrimitive,
+  PrimitiveAxisLabel,
+  PrimitiveDrag,
+  PrimitiveHit,
+  PrimitiveHost,
+  PrimitiveLayer,
+  PrimitiveScope,
+} from './primitives/primitive'
 export { computeStudy, resolveInputs, STUDIES, studyDef } from './studies/registry'
-export { SOURCES, type Source, type StudyDef, type StudyInput, type StudyInputs, type StudyOutput, type StudyReadout, type StudySpec } from './studies/types'
+export {
+  SOURCES,
+  type Source,
+  type StudyData,
+  type StudyDef,
+  type StudyInput,
+  type StudyInputs,
+  type StudyInputsEvent,
+  type StudyOutput,
+  type StudyReadout,
+  type StudySpec,
+  type StudyTable,
+  type TableFormat,
+  type TableRow,
+} from './studies/types'

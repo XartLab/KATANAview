@@ -42,7 +42,7 @@ pnpm install --frozen-lockfile
 pnpm test          # structure checks (naming, layering), docs links, unit tests
 pnpm typecheck
 pnpm build
-pnpm test:e2e      # chart browser tests, if the chart changed
+pnpm test:e2e      # browser tests: the chart, and panel screenshots, if either changed
 ```
 
 Screenshot baselines are generated and compared inside the official Playwright image
@@ -52,8 +52,10 @@ every new baseline on the `ci/update-screenshots` branch, and merge it with your
 
 ## Code style
 
-- TypeScript strict, no semicolons, single quotes. Do not run a repository-wide formatter;
-  only touch what you change.
+- TypeScript strict, no semicolons, single quotes, 120 columns. Formatting is done by Oxfmt through Vite+ (configured in
+  `vite.config.ts`): run `pnpm exec vp check --fix` after editing; `pnpm test` checks it. Markdown is not auto-formatted.
+- Lint (Oxlint with type information, configured in `vite.config.ts`) fails on any warning. To silence one line, write
+  `// oxlint-disable-next-line <rule>` with the reason on the line above.
 - Component files are named after the component they export (`ChartBody.tsx`); every other file and directory is kebab-case (`settings-model.ts`). Checked by ls-lint and `scripts/check-components.mjs`.
 - Dependencies between layers only point down; the rules are checked by dependency-cruiser.
   See [docs/architecture/boundaries.md](docs/architecture/boundaries.md).

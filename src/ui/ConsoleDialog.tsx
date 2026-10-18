@@ -1,37 +1,66 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { Led, type LedState } from './Led'
 
 // 组件卡 Overlays · Dialog：32px 标题栏左侧状态 LED · 正文 · 底部按钮栏（主按钮在右）。Esc 只关最上一层。
 
-export function ConsoleDialog({ open, onOpenChange, title, meta, led = 'off', description, footer, width, height, className, children }: {
+export function ConsoleDialog({
+  open,
+  onOpenChange,
+  title,
+  meta,
+  led = 'off',
+  plain,
+  description,
+  footer,
+  width,
+  height,
+  className,
+  finalFocus,
+  children,
+}: {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
   meta?: ReactNode
   led?: LedState
+  /** 不画标题前的状态灯（确认框这类没有状态可说的对话框）。 */
+  plain?: boolean
   description: string
   footer?: ReactNode
   width?: number
   height?: number
   className?: string
+  /** 关上以后焦点回到哪（默认是 Base UI 的默认：没有触发器时落到页面上）；从键盘打开的对话框用它把焦点还给按键的那个元素。 */
+  finalFocus?: ComponentProps<typeof Dialog.Popup>['finalFocus']
   children: ReactNode
 }) {
-  return <Dialog.Root open={open} onOpenChange={onOpenChange}>
-    <Dialog.Portal>
-      <Dialog.Backdrop className="k-dlg-backdrop" />
-      <Dialog.Popup className={`k-dlg${className ? ` ${className}` : ''}`} style={{ ...(width ? { width: `min(${width}px, calc(100vw - 24px))` } : {}), ...(height ? { height: `min(${height}px, calc(100dvh - 24px))` } : {}) }}>
-        <header className="k-dlg-head">
-          <Led state={led} label={led === 'off' ? '状态：无' : `状态：${led}`} />
-          <Dialog.Title>{title}</Dialog.Title>
-          {meta && <span className="k-dlg-meta">{meta}</span>}
-          <Dialog.Close className="k-icon-btn" aria-label={`关闭${title}`}><X /></Dialog.Close>
-        </header>
-        <Dialog.Description className="kc-visually-hidden">{description}</Dialog.Description>
-        {children}
-        {footer && <footer className="k-dlg-foot">{footer}</footer>}
-      </Dialog.Popup>
-    </Dialog.Portal>
-  </Dialog.Root>
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="k-dlg-backdrop" />
+        <Dialog.Popup
+          className={`k-dlg${className ? ` ${className}` : ''}`}
+          finalFocus={finalFocus}
+          style={{
+            ...(width ? { width: `min(${width}px, calc(100vw - 24px))` } : {}),
+            ...(height ? { height: `min(${height}px, calc(100dvh - 24px))` } : {}),
+          }}
+        >
+          <header className="k-dlg-head">
+            {!plain && <Led state={led} label={led === 'off' ? '状态：无' : `状态：${led}`} />}
+            <Dialog.Title>{title}</Dialog.Title>
+            {meta && <span className="k-dlg-meta">{meta}</span>}
+            <Dialog.Close className="k-icon-btn" aria-label={`关闭${title}`}>
+              <X />
+            </Dialog.Close>
+          </header>
+          <Dialog.Description className="kc-visually-hidden">{description}</Dialog.Description>
+          {children}
+          {footer && <footer className="k-dlg-foot">{footer}</footer>}
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
 }

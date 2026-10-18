@@ -1,18 +1,65 @@
-import { describe, expect, it } from 'vitest'
-import { addLayer, coerce, emptyConfig, isLayer, moveColumn, moveTool, orderedTools, resolveColumns, resolveSettings, setSetting, setToolHidden, updateColumn, updateLayer } from './config'
+import { ONE_TAP_FIELD } from './one-tap'
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  addLayer,
+  coerce,
+  emptyConfig,
+  isLayer,
+  moveColumn,
+  moveLayer,
+  moveTool,
+  orderedTools,
+  resolveColumns,
+  resolveSettings,
+  setSetting,
+  setToolHidden,
+  updateColumn,
+  updateLayer,
+} from './config'
 import type { FieldSpec, PanelSpec } from './types'
 
 const fields: FieldSpec[] = [
   { key: 'grid', label: '网格', tab: 'g', type: 'bool', default: true },
   { key: 'rate', label: '比例', tab: 'g', type: 'number', default: 150, min: 100, max: 1000 },
-  { key: 'mode', label: '模式', tab: 'g', type: 'enum', default: 'a', options: [['a', 'A'], ['b', 'B']] },
-  { key: 'favs', label: '收藏', tab: 'g', type: 'multi', default: ['M5'], options: [['M1', 'M1'], ['M5', 'M5'], ['H1', 'H1']] },
+  {
+    key: 'mode',
+    label: '模式',
+    tab: 'g',
+    type: 'enum',
+    default: 'a',
+    options: [
+      ['a', 'A'],
+      ['b', 'B'],
+    ],
+  },
+  {
+    key: 'favs',
+    label: '收藏',
+    tab: 'g',
+    type: 'multi',
+    default: ['M5'],
+    options: [
+      ['M1', 'M1'],
+      ['M5', 'M5'],
+      ['H1', 'H1'],
+    ],
+  },
   { key: 'color', label: '颜色', tab: 'g', type: 'color', default: '' },
 ]
 const spec: PanelSpec = {
-  kind: 'test', tabs: [['g', '常规']], fields, Body: () => null,
-  columns: [{ id: 'price', label: '价格', width: 80, fixed: true }, { id: 'size', label: '数量', width: 60 }, { id: 'note', label: '备注', width: 100, visible: false }],
-  tools: [{ id: 'symbol', label: '品种', side: 'left', keep: true, render: () => null, menu: () => ({ type: 'separator' }) }, { id: 'grid', label: '网格', side: 'right', render: () => null, menu: () => ({ type: 'separator' }) }],
+  kind: 'test',
+  tabs: [['g', '常规']],
+  fields,
+  Body: () => null,
+  columns: [
+    { id: 'price', label: '价格', width: 80, fixed: true },
+    { id: 'size', label: '数量', width: 60 },
+    { id: 'note', label: '备注', width: 100, visible: false },
+  ],
+  tools: [
+    { id: 'symbol', label: '品种', side: 'left', keep: true, render: () => null, menu: () => ({ type: 'separator' }) },
+    { id: 'grid', label: '网格', side: 'right', render: () => null, menu: () => ({ type: 'separator' }) },
+  ],
 }
 
 describe('设置模型', () => {
@@ -26,6 +73,11 @@ describe('设置模型', () => {
     expect(coerce(fields[4], 'red')).toBeUndefined()
   })
 
+  it('全局设置（pref）不存进面板配置，Agent 经 set 也改不了：只能在界面里改', () => {
+    const global = { ...spec, fields: [...spec.fields, ONE_TAP_FIELD] }
+    expect(setSetting(global, emptyConfig(), 'oneTap', true)).toMatch(/只能在界面的设置里改/)
+  })
+
   it('只存与默认值不同的项，非法覆盖项回落默认', () => {
     const changed = setSetting(spec, emptyConfig(), 'rate', 200)
     if (typeof changed === 'string') throw new Error(changed)
@@ -33,13 +85,27 @@ describe('设置模型', () => {
     const back = setSetting(spec, changed, 'rate', 150)
     if (typeof back === 'string') throw new Error(back)
     expect(back.settings).toEqual({})
-    expect(resolveSettings(spec, { rate: 'x', mode: 'zzz', unknown: 1 } as never)).toEqual({ grid: true, rate: 150, mode: 'a', favs: ['M5'], color: '' })
+    expect(resolveSettings(spec, { rate: 'x', mode: 'zzz', unknown: 1 } as never)).toEqual({
+      grid: true,
+      rate: 150,
+      mode: 'a',
+      favs: ['M5'],
+      color: '',
+    })
     expect(setSetting(spec, emptyConfig(), 'nope', 1)).toBe('没有设置项 nope')
   })
 
   it('列：保存的顺序优先，新列补后面，固定列不能隐藏', () => {
-    expect(resolveColumns(spec.columns, [{ id: 'size', visible: false, width: 999 }, { id: 'gone', visible: true, width: 10 }]))
-      .toEqual([{ id: 'size', visible: false, width: 480 }, { id: 'price', visible: true, width: 80 }, { id: 'note', visible: false, width: 100 }])
+    expect(
+      resolveColumns(spec.columns, [
+        { id: 'size', visible: false, width: 999 },
+        { id: 'gone', visible: true, width: 10 },
+      ]),
+    ).toEqual([
+      { id: 'size', visible: false, width: 480 },
+      { id: 'price', visible: true, width: 80 },
+      { id: 'note', visible: false, width: 100 },
+    ])
     expect(updateColumn(spec.columns, emptyConfig(), 'price', { visible: false })).toBe('价格 是固定列')
     const moved = moveColumn(spec.columns, emptyConfig(), 'note', 0)
     if (typeof moved === 'string') throw new Error(moved)
@@ -50,7 +116,10 @@ describe('设置模型', () => {
     expect(setToolHidden(spec.tools, emptyConfig(), 'symbol', true)).toBe('品种 不能隐藏')
     const hidden = setToolHidden(spec.tools, emptyConfig(), 'grid', true)
     if (typeof hidden === 'string') throw new Error(hidden)
-    expect(orderedTools(spec.tools!, hidden.toolbar).map((entry) => [entry.tool.id, entry.hidden])).toEqual([['symbol', false], ['grid', true]])
+    expect(orderedTools(spec.tools!, hidden.toolbar).map((entry) => [entry.tool.id, entry.hidden])).toEqual([
+      ['symbol', false],
+      ['grid', true],
+    ])
     const moved = moveTool(spec.tools, hidden, 'grid', 0)
     if (typeof moved === 'string') throw new Error(moved)
     expect(orderedTools(spec.tools!, moved.toolbar).map((entry) => entry.tool.id)).toEqual(['grid', 'symbol'])
@@ -68,5 +137,30 @@ describe('设置模型', () => {
     expect(updateLayer(added, 'l1', { params: { length: Number.NaN } })).toBe('参数不合法')
     expect(isLayer({ id: 'l1', ref: 'rsi', hidden: false, params: { length: [1] } })).toBe(false)
     expect(isLayer({ id: 'l1', ref: 'rsi', hidden: false })).toBe(true)
+  })
+
+  it('图层折叠只存 true（展开就去掉）；折叠的类型不对不收；moveLayer 按下标挪、超出夹到头尾、没有的 id 报错', () => {
+    const base = ['a', 'b', 'c'].reduce((config, id) => {
+      const next = addLayer(config, 'rsi', id)
+      if (typeof next === 'string') throw new Error(next)
+      return next
+    }, emptyConfig())
+    const folded = updateLayer(base, 'b', { collapsed: true })
+    if (typeof folded === 'string') throw new Error(folded)
+    expect(folded.layers[1]).toEqual({ id: 'b', ref: 'rsi', hidden: false, collapsed: true })
+    const open = updateLayer(folded, 'b', { collapsed: false })
+    if (typeof open === 'string') throw new Error(open)
+    expect('collapsed' in open.layers[1]).toBe(false)
+    expect(isLayer({ id: 'l1', ref: 'rsi', hidden: false, collapsed: true })).toBe(true)
+    expect(isLayer({ id: 'l1', ref: 'rsi', hidden: false, collapsed: 'yes' })).toBe(false)
+    const moved = moveLayer(folded, 'c', 0)
+    if (typeof moved === 'string') throw new Error(moved)
+    expect(moved.layers.map((layer) => layer.id)).toEqual(['c', 'a', 'b'])
+    expect(moved.layers[2].collapsed).toBe(true)
+    const clamped = moveLayer(base, 'a', 99)
+    if (typeof clamped === 'string') throw new Error(clamped)
+    expect(clamped.layers.map((layer) => layer.id)).toEqual(['b', 'c', 'a'])
+    expect(moveLayer(base, 'b', 1)).toBe(base)
+    expect(moveLayer(base, 'gone', 0)).toBe('没有图层 gone')
   })
 })

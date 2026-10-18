@@ -1,0 +1,217 @@
+import type { Trade } from '@katanaview/chart'
+import { CLEAR_COMMAND } from '../kit/freeze-clear'
+import type { PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
+import { alertMatches, firstAlert, type TapeAlert } from './tape-alerts'
+import { drawTape, layoutTapeColumns, type TapePalette } from './tape-draw'
+import {
+  RECENT,
+  emptyMeter,
+  filterRows,
+  inRange,
+  mergeTrades,
+  meterAdd,
+  meterRate,
+  meterStrength,
+  quantityOf,
+  recentStats,
+  tapeRows,
+  type TapeRow,
+} from './tape-model'
+import type { TapeView } from './tape-settings'
+
+// 逐笔成交带在画图 Worker 里的那一半：先订实时成交、同时拉最近 RECENT 笔历史，按 id 去重合并（跟图表接数据源的做法一样，
+// 先订再拉，不漏）；有新成交或设置变了才重画。速率每半秒算一次，跟筛选后有没有剩下的一起回报给主线程。
+// 冻结（ATAS 的 Freeze）：画面停在冻结那一刻，成交照收、速率照算，解冻接上最新的。清空（Reset / Ctrl+R）：清掉全部成交，设置不动。
+// 提醒：合提醒的行铺底色；实时进来的成交合了要响的提醒，回报一次 alert（同一批里每条提醒最多一次），主线程放提示音。
+// 打开时拉的历史不响。速率与买方强弱跟速率一起每半秒回报。
+
+export const TAPE_PAINTER = 'tape'
+
+/** 主线程算好的画法参数：设置解析出的显示参数，加上从 CSS 变量读出的颜色、字体，与价格小数位、冻没冻结、开着的提醒。 */
+export type TapePaintView = TapeView & {
+  palette: TapePalette
+  font: string
+  decimals: number
+  frozen: boolean
+  alerts: readonly TapeAlert[]
+}
+
+/** 回报给主线程：有没有成交、是不是全被筛掉了、每秒几笔与买的占比（还没有成交时是 null）。 */
+export type TapeStatus = {
+  type: 'status'
+  ready: boolean
+  filteredOut: boolean
+  rate: number | null
+  strength: number | null
+}
+/** 实时成交合了一条要响的提醒。 */
+export type TapeAlertEvent = { type: 'alert'; id: string; tone: TapeAlert['tone'] }
+
+const RATE_EVERY_MS = 500
+
+export function createTapePainter(env: PainterEnv, initial: unknown, initialSize: PaintSize): Painter {
+  let view = initial as TapePaintView
+  let size = initialSize
+  let trades: Trade[] = []
+  /** 冻结那一刻的成交（成交对象不会再改，留住数组就够）。 */
+  let frozen: Trade[] | null = null
+  const status: TapeStatus = { type: 'status', ready: false, filteredOut: false, rate: null, strength: null }
+  const report = (patch: Partial<TapeStatus>) => {
+    if (Object.entries(patch).every(([key, value]) => status[key as keyof TapeStatus] === value)) return
+    Object.assign(status, patch)
+    env.report({ ...status })
+  }
+  /** 速率与买方强弱的计数（不受只留 MAX_TRADES 笔的限制）；上次清空的时刻，速率从这儿开始数。 */
+  let meter = emptyMeter()
+  let clearedAt = -Infinity
+
+  /** 收进一批（时间升序），返回真正新的那些（按 id 去掉已有的、这一批里重的）。 */
+  const take = (incoming: readonly Trade[]): Trade[] => {
+    const known = new Set(trades.map((trade) => trade.id))
+    const fresh = incoming.filter((trade) => !known.has(trade.id) && (known.add(trade.id), true))
+    if (fresh.length === 0) return fresh
+    trades = mergeTrades(trades, fresh)
+    meterAdd(meter, fresh, view.strengthHalfLifeMs)
+    report({ ready: true })
+    if (!frozen) env.invalidate()
+    return fresh
+  }
+
+  /** 画面上的行（筛选之后）、每一行所在的那一单、每一笔所在的那一行：画与响提醒用同一份。 */
+  const layout = (source: readonly Trade[]) => {
+    const orders = new Map<string, TapeRow>()
+    const rowOf = new Map<string, TapeRow>()
+    const rows = tapeRows(source, view.cumulative, rowOf)
+    // 提醒要按「累计成交」看时，还要知道每一行所在的那一单（画面没合成时另合一遍）。
+    if (view.cumulative) for (const [id, row] of rowOf) orders.set(id, row)
+    else if (view.alerts.some((alert) => alert.mode === 'cumulative')) tapeRows(source, true, orders)
+    const range = view.cumulative ? { min: view.cumulativeMin, max: view.cumulativeMax } : null
+    const visible = filterRows(rows, {
+      side: view.side,
+      minNotional: view.minNotional,
+      level1Min: view.level1Min,
+      units: view.units,
+      range,
+    })
+    const orderOf = (row: TapeRow) => orders.get(row.id) ?? row
+    return { rows, visible, rowOf, orderOf }
+  }
+
+  /** 新进来的成交里，有没有落在画面上、合了要响的提醒的行（同一批里每条提醒最多响一次）。 */
+  const ring = (fresh: readonly Trade[]) => {
+    const loud = view.alerts.filter((alert) => alert.sound)
+    if (loud.length === 0 || fresh.length === 0) return
+    const { visible, rowOf, orderOf } = layout(trades)
+    const shown = new Set(visible)
+    const touched = new Set<TapeRow>()
+    for (const trade of fresh) {
+      const row = rowOf.get(trade.id)
+      if (row && shown.has(row)) touched.add(row)
+    }
+    for (const alert of loud) {
+      for (const row of touched) {
+        if (!alertMatches(alert, row, orderOf(row), view.units)) continue
+        env.report({ type: 'alert', id: alert.id, tone: alert.tone } satisfies TapeAlertEvent)
+        break
+      }
+    }
+  }
+
+  const abort = new AbortController()
+  let pending: Trade[] | null = []
+  /** 历史回来之前就清空了：历史不要了，只接着收实时的。 */
+  let discardHistory = false
+  const stop = env.feed.subscribeTrades!({ symbol: env.symbol }, (batch) => {
+    if (pending) pending.push(...batch)
+    else ring(take(batch))
+  })
+  const history = env.feed.getTrades
+    ? env.feed.getTrades({ symbol: env.symbol, limit: RECENT, signal: abort.signal })
+    : Promise.resolve([])
+  const settle = (past: readonly Trade[]) => {
+    const queued = pending ?? []
+    pending = null
+    take([...(discardHistory ? [] : past), ...queued])
+  }
+  history.then(settle, () => settle([]))
+  const timer = setInterval(() => {
+    const now = env.now()
+    const strength = view.showStrength ? meterStrength(meter, now, view.strengthHalfLifeMs) : null
+    report({
+      rate: trades.length ? Math.round(meterRate(meter, now, clearedAt, view.speedWindowMs) * 10) / 10 : null,
+      strength: strength === null ? null : Math.round(strength * 100) / 100,
+    })
+  }, RATE_EVERY_MS)
+
+  /** 单笔高亮：不累计、下限大于 0 时，量在范围里的那一行。 */
+  const marked = (row: TapeRow) =>
+    !view.cumulative &&
+    view.separatedMin > 0 &&
+    inRange(quantityOf(row, view.units), view.separatedMin, view.separatedMax)
+
+  return {
+    view(next) {
+      const previous = view
+      view = next as TapePaintView
+      // 半衰期改了：用手上的成交重算一遍强弱（更早的已经不在了，算到哪儿是哪儿）。
+      if (view.strengthHalfLifeMs !== previous.strengthHalfLifeMs) {
+        const stamps = meter
+        meter = emptyMeter()
+        meterAdd(meter, [...trades].reverse(), view.strengthHalfLifeMs)
+        meter.stamps = stamps.stamps
+        meter.head = stamps.head
+      }
+      if (view.frozen && !frozen) frozen = trades
+      if (!view.frozen) frozen = null
+      env.invalidate()
+    },
+    resize(next) {
+      size = next
+    },
+    input(input) {
+      if (input.type !== 'command' || input.name !== CLEAR_COMMAND) return
+      trades = []
+      meter = emptyMeter()
+      clearedAt = env.now()
+      if (frozen) frozen = []
+      if (pending) {
+        pending = []
+        discardHistory = true
+      }
+      report({ rate: null, strength: null })
+      env.invalidate()
+    },
+    draw() {
+      if (size.width === 0 || size.height === 0) return
+      const { rows, visible, orderOf } = layout(frozen ?? trades)
+      const alertOf = view.alerts.length
+        ? (row: TapeRow) => firstAlert(view.alerts, row, orderOf(row), view.units)
+        : undefined
+      const { average, max } = recentStats(rows)
+      report({ filteredOut: rows.length > 0 && visible.length === 0 })
+      const g = env.canvas.getContext('2d')!
+      g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
+      drawTape(g, visible, layoutTapeColumns(view.columns, size.width), {
+        width: size.width,
+        height: size.height,
+        rowHeight: view.rowHeight,
+        palette: view.palette,
+        units: view.units,
+        size: view.size,
+        decimals: view.priceDigits ?? view.decimals,
+        milliseconds: view.milliseconds,
+        previousLevel1: view.previousLevel1,
+        average,
+        max,
+        font: view.font,
+        marked,
+        alertOf,
+      })
+    },
+    dispose() {
+      abort.abort()
+      stop()
+      clearInterval(timer)
+    },
+  }
+}

@@ -10,7 +10,43 @@ import type { ChartPrimitive, PrimitiveScope } from './primitive'
  * 字 12px、700 粗；离图左边不到 100px 时标在点的右边，否则在左边。价格写全（不缩成 K / M），波段模式在后面带上相对上一点的涨跌幅（第一点写 0.0%）。
  * 点和引线对齐到影线那一列与整像素上（引线与影线一样粗），框和字跟着引线走。
  */
-const MAXIMA = { font: 12, weight: 700, padding: 6, height: 14, radius: 4, leader: 25, dot: 2, flip: 100, backdrop: 0.3 }
+const MAXIMA = {
+  font: 12,
+  weight: 700,
+  padding: 6,
+  height: 14,
+  radius: 4,
+  leader: 25,
+  dot: 2,
+  flip: 100,
+  backdrop: 0.3,
+  /** 挪到图例下面时离图例多远（CSS 像素）。 */
+  clear: 2,
+}
+
+/** 设备像素的矩形：左上角与右下角。 */
+type Rect = { left: number; top: number; right: number; bottom: number }
+
+/**
+ * 标注框放哪：照默认，框的竖直中线对着引线（引线是横的）；框压到宿主的图例（avoid）上时，整个框挪到图例下面空一个间距的地方，
+ * 引线改成从点斜着连到框的近边中点。没压到就跟以前一样。画在图上的标注不跟图例抢位置（issue #218）。TradingView 没有同类的
+ * 极值标注可参照（待核对），它的图例固定在图的左上角（2026-10-14 读自 Charting Library 文档「Legend」）；挪到图例下面是我们自己定的。
+ */
+export function placeLabel(
+  box: { left: number; level: number; width: number; height: number },
+  avoid: Rect | null,
+  gap: number,
+): { left: number; top: number; centerY: number } {
+  const top = box.level - box.height / 2
+  const hit =
+    avoid !== null &&
+    box.left < avoid.right &&
+    avoid.left < box.left + box.width &&
+    top < avoid.bottom &&
+    avoid.top < top + box.height
+  const placed = hit ? avoid.bottom + gap : top
+  return { left: box.left, top: placed, centerY: placed + box.height / 2 }
+}
 
 const fontFamily = (font: string) => font.replace(/^.*?\d+(?:\.\d+)?px\s*/, '')
 
@@ -18,15 +54,24 @@ export function maximaPrimitive(): ChartPrimitive {
   return {
     draw(scope) {
       const mode = scope.options.maxima
-      if (mode === 'off') return
-      const points = mode === 'basic' ? visibleExtremes(scope.bars, scope.visible.from, scope.visible.to) : swingPoints(scope.bars, scope.visible.from, scope.visible.to)
+      // 隐藏图型不画主图的价格，极值也是价格标注（见 render/series.ts 的 hidden）。
+      if (mode === 'off' || scope.options.seriesType === 'hidden') return
+      const points =
+        mode === 'basic'
+          ? visibleExtremes(scope.bars, scope.visible.from, scope.visible.to)
+          : swingPoints(scope.bars, scope.visible.from, scope.visible.to)
       const { ctx, dpr } = scope
       ctx.font = `${MAXIMA.weight} ${MAXIMA.font * dpr}px ${fontFamily(scope.options.font)}`
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       points.forEach((point, index) => {
         const price = point.price.toFixed(scope.precision)
-        const change = point.change === null ? '' : index === 0 ? ' (0.0%)' : ` (${point.change >= 0 ? '+' : ''}${(point.change * 100).toFixed(1)}%)`
+        const change =
+          point.change === null
+            ? ''
+            : index === 0
+              ? ' (0.0%)'
+              : ` (${point.change >= 0 ? '+' : ''}${(point.change * 100).toFixed(1)}%)`
         maximaLabel(scope, point.index, scope.y(point.price), price + change)
       })
     },
@@ -45,14 +90,37 @@ function maximaLabel(scope: PrimitiveScope, index: number, y: number, text: stri
   const height = MAXIMA.height * dpr + padding
   const toRight = scope.x(index) < MAXIMA.flip
   const end = toRight ? x + MAXIMA.leader * dpr : x - MAXIMA.leader * dpr
-  const left = toRight ? end : end - width
-  const top = level - height / 2
+  const legend = scope.legend
+  const { left, top, centerY } = placeLabel(
+    { left: toRight ? end : end - width, level, width, height },
+    legend && {
+      left: legend.left * dpr,
+      top: legend.top * dpr,
+      right: legend.right * dpr,
+      bottom: legend.bottom * dpr,
+    },
+    MAXIMA.clear * dpr,
+  )
+  // 点落在图例底下时，引线从图例的边上才开始画：不从图例的字上穿过去（点本身只有 4px，留着）。
+  ctx.save()
+  if (legend) {
+    ctx.beginPath()
+    ctx.rect(-1e5, -1e5, 2e5, 2e5)
+    ctx.rect(
+      legend.left * dpr,
+      legend.top * dpr,
+      (legend.right - legend.left) * dpr,
+      (legend.bottom - legend.top) * dpr,
+    )
+    ctx.clip('evenodd')
+  }
   ctx.strokeStyle = colors.crosshairLabelText
   ctx.lineWidth = line
   ctx.beginPath()
   ctx.moveTo(x, level)
-  ctx.lineTo(end, level)
+  ctx.lineTo(end, centerY)
   ctx.stroke()
+  ctx.restore()
   ctx.fillStyle = colors.crosshairLabelText
   ctx.beginPath()
   ctx.arc(x, level, MAXIMA.dot * dpr, 0, Math.PI * 2)

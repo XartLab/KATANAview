@@ -1,15 +1,96 @@
 import type { Readable } from '@tanstack/react-store'
+import type { AgentPermissions } from '../../connections/agent-permissions'
+import type { AgentPref } from '../../connections/agents'
+import type { ReplaySave } from '../../connections/replay'
+import type { ExecutionGateway } from '../../execution'
+import type { LedgerAction, LedgerResult } from '../../ledger/actions'
+import type { Ledger } from '../../ledger/ledger-store'
+import type { RiskAction, RiskActionResult } from '../../risk'
 import { createContext, useContext } from 'react'
+import type { SoundSettings } from './alert-sound'
+import type { AlertAction, AlertBook } from './alerts'
+import type { LinkBus } from './link-bus'
+import type { ActionResult, PanelAction, PanelInstance } from './types'
+import type { TargetAction, TargetPortfolio } from './targets'
+import type { Watchlist, WatchlistAction } from './watchlists'
 
-// 面板向宿主（工作区）要的东西只有这些：读跨工作区的个人偏好、切换指标收藏。面板实例本身的修改仍只走 ctx.dispatch。
+// 面板向宿主（工作区）要的东西只有这些：读跨工作区的个人偏好、切换指标收藏、改自选列表与告警；告警面板还要看见并开关
+// 各磁带面板的提醒；同组的图之间同步十字线与可见时间范围走 link 这条短暂通道。面板实例本身的修改仍只走 ctx.dispatch，
+// 改别的面板走 panelAction（跟 ctx.dispatch、Agent 的 exec 同一个入口）。
 // 面板只依赖这个接口，不依赖工作区的实现；工作区的控制器满足它，在路由里挂上。
 
-/** 跨工作区的个人偏好：指标收藏与最近使用、开着的数据源连接。工作区负责存取，面板只读。 */
-export type Prefs = { indicatorFavorites: string[]; indicatorRecents: string[]; connections: string[] }
+/** 个人偏好里最多存多少个自定义的周期。 */
+export const MAX_CUSTOM_INTERVALS = 60
+
+/**
+ * 跨工作区、跟账户走的个人数据：指标收藏与最近使用、品种收藏、图表周期面板里折叠的节与自定义的周期、开着的数据源连接、Agent 连接、自选列表、
+ * 价格告警、目标组合（#337）、提示音的总音量与静音、一键交易开关。工作区负责存取，面板只读。
+ */
+export type Prefs = {
+  indicatorFavorites: string[]
+  /** 收藏的资产（品种搜索里加星的，资产代码如 BTC）。 */
+  symbolFavorites: string[]
+  indicatorRecents: string[]
+  /** 周期面板里折叠着的节（节的 id）。 */
+  timeframeFolds: string[]
+  /** 用户自定义的非时间柱周期（周期的存法，见 chart/timeframes.ts）。 */
+  customIntervals: string[]
+  connections: string[]
+  agent: AgentPref
+  /** 各个 Agent 的权限（决策记录 0018）：只有界面能改。 */
+  agentPermissions: AgentPermissions
+  watchlists: Watchlist[]
+  alerts: AlertBook
+  /** 目标组合（Plans 层，决策记录 0022）：再平衡台读写，Cockpit 以后也读。 */
+  targets: TargetPortfolio[]
+  sound: SoundSettings
+  /** 一键交易（照 TradingView 的 One-tap trading）：开着时下单、平仓、反手点了就发，不弹确认；默认关。图、仓位簿共用这一个开关。 */
+  oneTap: boolean
+}
+
+/** 面板看得到的工作区：每个工作区里有哪些面板、存着的回放会话（只读；会话的修改走 panelAction 的 replaySession）。 */
+export type HostWorkspaces = {
+  workspaces: readonly {
+    id: string
+    name: string
+    layout: { panes: readonly { widgets: readonly PanelInstance[] }[] }
+    replay?: ReplaySave | null
+  }[]
+}
 
 export type PanelHost = {
-  store: Readable<{ prefs: Prefs }>
+  store: Readable<{ prefs: Prefs; workspace: HostWorkspaces }>
   toggleIndicatorFavorite: (ref: string) => void
+  /** 开关一键交易（全局唯一，只有界面能改，Agent 改不了）。 */
+  setOneTap: (on: boolean) => void
+  /** 折叠 / 展开周期面板的一节（记在个人偏好里）。 */
+  toggleTimeframeFold: (section: string) => void
+  /** 加 / 删一个自定义的非时间柱周期（周期的存法）；已有的不重复加。 */
+  addCustomInterval: (key: string) => void
+  removeCustomInterval: (key: string) => void
+  /** 自选列表的唯一修改入口，Agent 的 window.katana.watchlist 也走它。 */
+  watchlistAction: (action: WatchlistAction) => ActionResult
+  /** 目标组合的唯一修改入口（决策记录 0022）。 */
+  targetAction: (action: TargetAction) => ActionResult
+  /** 价格告警的唯一修改入口（建、改、停、恢复、删），Agent 的 window.katana.alert 也走它。 */
+  alertAction: (action: AlertAction) => ActionResult
+  /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格。面板里「去某某面板」的链接用。 */
+  showPanel: (kind: string) => ActionResult
+  /** 交易台账（只读：订阅 ledger.store 的 version，再 ledger.query / ledger.derive() 读）。 */
+  ledger: Ledger
+  /** 交易台账的唯一修改入口，Agent 的 window.katana.ledger 也走它（决策记录 0014）。导入器传 origin: 'import'。 */
+  ledgerAction: (action: LedgerAction, origin?: 'ui' | 'import') => LedgerResult
+  /**
+   * Execution Gateway（决策记录 0006、0016）：唯一能下单、改单、撤单、平仓的地方。面板下单只经它，不直连场所、不写台账的订单与成交；
+   * 读（持仓、订单）走 ledger，状态（交易锁、结束弹窗）订阅 execution.store。
+   */
+  execution: ExecutionGateway
+  /** 风险限额的唯一修改入口（决策记录 0021）：设、删限额，确认或取消待生效的放宽；Agent 不能走它，只能读 risk.status。 */
+  riskAction: (action: RiskAction) => RiskActionResult
+  /** 改另一个面板（告警面板开关磁带提醒用）：跟 ctx.dispatch、Agent 的 exec 是同一个入口。 */
+  panelAction: (widgetId: string, action: PanelAction) => ActionResult
+  /** 联动组内的短暂通道：同步十字线与可见时间范围（视图状态，不入存档，不走 panelAction；见 link-bus.ts）。 */
+  link: LinkBus
 }
 
 export const PanelHostContext = createContext<PanelHost | null>(null)

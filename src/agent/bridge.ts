@@ -1,106 +1,29 @@
-import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
-import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
-import { emptyBook, templateDirty } from '../panels/kit/templates'
-import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
-import { isBuilt, panelName, specFor } from '../panels/registry'
-import { findWidget } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
+import { createGate, type ConnectedAgent } from './gate'
 
-// Agent 接口（window.katana）：读到的和人看到的是同一份状态，改动走同一条 panelAction 通道。
-// 每次 Agent 改动都记一条带来源的日志，供人回看。
-
-type AgentLogEntry = { at: string; source: 'agent'; widgetId: string; action: PanelAction; result: ActionResult }
-
-function describeWidget(controller: ConsoleController, widget: PanelInstance) {
-  const spec = specFor(widget.kind)
-  const book = controller.store.state.templates[widget.kind] ?? emptyBook()
-  const tools = orderedTools(spec.tools ?? [], widget.config.toolbar)
-  return {
-    id: widget.id,
-    kind: widget.kind,
-    name: panelName(widget.kind),
-    title: widget.title ?? null,
-    built: isBuilt(widget.kind),
-    status: isBuilt(widget.kind) ? spec.status?.(widget) ?? 'disconnected' : 'unbuilt',
-    symbol: widget.symbol,
-    group: widget.group,
-    settings: resolveSettings(spec, widget.config.settings),
-    overrides: widget.config.settings,
-    columns: resolveColumns(spec.columns, widget.config.columns),
-    toolbar: { visible: tools.filter((entry) => !entry.hidden).map((entry) => entry.tool.id), hidden: tools.filter((entry) => entry.hidden).map((entry) => entry.tool.id) },
-    layers: widget.config.layers.map((layer) => ({ ...layer, name: spec.layerName?.(layer.ref) ?? layer.ref })),
-    template: widget.config.template,
-    templateDirty: templateDirty(spec, book, widget.config),
-  }
-}
-
-const flattenCatalog = (entries: readonly CatalogEntry[], path: string[] = []): { kind: string; name: string; path: string[]; built: boolean }[] =>
-  entries.flatMap((entry) => entry.type === 'item' ? [{ kind: entry.item.kind, name: entry.item.name, path, built: isBuilt(entry.item.kind) }]
-    : entry.type === 'group' ? flattenCatalog(entry.entries, [...path, entry.name]) : [])
+// Agent 接口（window.katana，决策记录 0018）：页面上只有两样东西：`version` 和 `connect({ kind, name, session? })`。
+// connect 登记（或认出）这个 Agent，回一个绑了它身份的句柄；所有调用都从句柄上调，每一次都经 gate.ts 的 guard 判权限。
+// 没有不带身份的调用，也没有绕开 guard 的路：句柄上的调用就是 ops.ts 里那张表。
+// 身份是调用方自己报的，没有口令（同页面的脚本读得到任何口令，口令不会更安全）：这层权限防的是「按文档调接口的 Agent 做了
+// 不该做的事」，不是页面里的恶意代码；钱的保护仍是 Execution Gateway 与全局交易锁（决策记录 0006）。
 
 export function createAgentApi(controller: ConsoleController) {
-  const log: AgentLogEntry[] = []
+  const gate = createGate(controller)
   return {
-    version: 1 as const,
-    /** 全部工作区、格子与面板（含完整设置、列、工具条、模板状态）。 */
-    describe: () => {
-      const state = controller.store.state.workspace
-      return {
-        activeWorkspaceId: state.activeWorkspaceId,
-        workspaces: state.workspaces.map((workspace) => ({
-          id: workspace.id,
-          name: workspace.name,
-          market: workspace.market,
-          sync: workspace.sync,
-          focusedPaneId: workspace.layout.focusedPaneId,
-          panes: workspace.layout.panes.map((pane) => ({
-            id: pane.id,
-            activeWidgetId: pane.widgets[pane.activeWidgetIndex]?.id ?? null,
-            widgets: pane.widgets.map((widget) => describeWidget(controller, widget)),
-          })),
-        })),
-      }
-    },
-    /** 新小部件目录（按市场裁剪后），path 是菜单路径。 */
-    catalog: (market: MarketScope = 'all') => flattenCatalog(catalogFor(market)),
-    /** 某类面板可改的东西：设置字段、列、工具条。 */
-    schema: (kind: string) => {
-      if (!isPanelKind(kind)) return null
-      const spec = specFor(kind)
-      return {
-        kind,
-        built: isBuilt(kind),
-        tabs: spec.tabs,
-        fields: spec.fields,
-        columns: spec.columns ?? [],
-        tools: (spec.tools ?? []).map((tool) => ({ id: tool.id, label: tool.label, side: tool.side, keep: tool.keep ?? false })),
-      }
-    },
-    exec: (widgetId: string, action: PanelAction): ActionResult => {
-      const result = controller.panelAction(widgetId, action)
-      log.push({ at: new Date().toISOString(), source: 'agent', widgetId, action, result })
-      if (log.length > 200) log.shift()
-      return result
-    },
-    addPanel: (kind: string, target: { workspaceId?: string; paneId?: string } = {}): ActionResult & { widgetId?: string } => {
-      const workspace = target.workspaceId ? controller.store.state.workspace.workspaces.find((item) => item.id === target.workspaceId) : controller.activeWorkspace()
-      if (!workspace) return { ok: false, message: '工作区不存在' }
-      if (!isPanelKind(kind)) return { ok: false, message: `没有面板 ${kind}；可用：${CATALOG_ITEMS.map((item) => item.kind).join(', ')}` }
-      const widgetId = controller.addWidget(workspace.id, target.paneId ?? workspace.layout.focusedPaneId, kind)
-      return widgetId ? { ok: true, widgetId } : { ok: false, message: '格子不存在或已满' }
-    },
-    widget: (widgetId: string) => {
-      const found = findWidget(controller.store.state.workspace, widgetId)
-      return found ? describeWidget(controller, found.widget) : null
-    },
-    history: () => [...log],
+    version: 2 as const,
+    /** 登记并连上：kind 是 openalice / script / other，name 是 Agent 的名字（OpenAlice 写它的工作区 id）。 */
+    connect: (identity: { kind: 'openalice' | 'script' | 'other'; name: string; session?: string }): ConnectedAgent =>
+      gate.connect(identity),
   }
 }
 
 export type KatanaAgentApi = ReturnType<typeof createAgentApi>
+export type { ConnectedAgent } from './gate'
 
 declare global {
-  interface Window { katana?: KatanaAgentApi }
+  interface Window {
+    katana?: KatanaAgentApi
+  }
 }
 
 export function installAgentBridge(controller: ConsoleController) {

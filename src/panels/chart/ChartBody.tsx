@@ -1,26 +1,79 @@
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
+import { useCallback, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  attachDatafeed,
+  studyDef,
+  type Datafeed,
+  type FeedStatus,
+  type PaneInfo,
+  type ScaleSide,
+  type StudyReadout,
+} from '@katanaview/chart'
 import { useSelector } from '@tanstack/react-store'
-import { useCallback, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { studyDef, type FeedStatus, type PaneInfo, type StudyReadout } from '@katanaview/chart'
+import { matchHotkey } from '../../hotkeys/match'
+import { useDirectory } from '../../connections/data-sources'
+import { sourceFor } from '../../connections/sources'
+import { Led } from '../../ui/Led'
 import { usePanelHost } from '../kit/host'
+import { useFlow } from '../kit/flow-client'
 import { MenuEntries } from '../kit/MenuEntries'
-import { templateEntries } from '../kit/TemplatesDialog'
 import { PanelState } from '../kit/PanelState'
+import { resolveSymbol, useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
+import { SymbolState } from '../kit/SymbolState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
-import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, toolIcon, type DrawingGroup } from './drawings'
+import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, type DrawingGroup } from './drawings'
+import { DataWindow } from './DataWindow'
+import { chartModeOf, runChartModeKey } from './chart-keys'
+import { ChartAccountStrip } from './ChartAccountStrip'
+import { ChartTradeBar } from './ChartTradeBar'
+import { IntervalInputDialog } from './IntervalInputDialog'
+import { useIntervalInput } from './use-interval-input'
+import { zoneOf } from './go-to-date'
+import { orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade-menu'
+import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseSymbolRef, tradesRoundTheClock, type Instrument } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
-import { feedFor, useDirectory } from '../../connections/data-sources'
-import { isNativeSeries, liveCharts, LiveChart, saveScreenshot, type LegendValues } from './LiveChart'
-import { CHART_TYPES, labelOf } from './shared'
-import { pendingNote, studyLabel, studySpecs } from './studies'
-import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle } from './shared'
+import {
+  chartBarCount,
+  chartLastPrice,
+  chartPrecision,
+  chartPriceAt,
+  chartHitAt,
+  chartRegionAt,
+  exportChartData,
+  isNativeSeries,
+  LiveChart,
+  saveScreenshot,
+  type ChartConnect,
+  type CompareFeed,
+  type LegendValues,
+} from './LiveChart'
+import { compareViews, isCompare } from './compare'
+import { connectChart, setViewNote, useViewNote } from './go-to'
+import { liveCharts } from './live-charts'
+import { contextEntries } from './context-menu'
+import { copyText } from './copy-price'
+import { RangeBar } from './RangeBar'
+import { ReplayBar } from './ReplayBar'
+import { ReplayStatus, useFollowsReplay } from './ReplayStatus'
+import { currentReplay } from '../../connections/replay'
+import { stepForward, togglePlay } from './replay-session'
+import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
+import { barReadout, compareText, layerTitle, layerValues } from './readout'
+import { indicatorBackground, legendItems, legendTitle } from './status-line'
+import { studySpecs } from './studies'
+import { LegendInterval } from './LegendInterval'
+import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle } from './shared'
+import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
+import { timeAxisEntries } from './time-axis-menu'
+import { chooseInterval, favoriteForDigit } from './timeframes'
+import { attachTradeBars, type ChartStatus } from './trade-feed'
 
 // 图表主体：左侧绘图栏（工具清单 ATAS，轨的行为照 OpenMarket）+ 绘图区（图例行照 OpenMarket，右键照 TradingView）+ 价格轴 / 时间轴。
 // 没有行情连接就只有空的坐标区和状态说明，不画网格、不画样本 K 线。
@@ -28,7 +81,14 @@ import { chooseTimeframe, hideEntries, scaleEntries, set, timeframeLabel, toggle
 type Armed = { tool: string; sticky: boolean } | null
 
 /** 组按钮照 OpenMarket：悬停展开、单击用这一组上次用的工具、双击常驻；展开菜单每行显示快捷键和收藏星。 */
-function GroupButton({ group, ctx, armed, onArm, lastUsed, onLastUsed }: {
+function GroupButton({
+  group,
+  ctx,
+  armed,
+  onArm,
+  lastUsed,
+  onLastUsed,
+}: {
   group: DrawingGroup
   ctx: PanelContext
   armed: Armed
@@ -38,41 +98,95 @@ function GroupButton({ group, ctx, armed, onArm, lastUsed, onLastUsed }: {
 }) {
   const favorites = ctx.settings.drawingFavorites as string[]
   const current = group.tools.find((tool) => tool.id === lastUsed) ?? group.tools[0]
-  const Icon = toolIcon(current.id)
   const active = armed !== null && group.tools.some((tool) => tool.id === armed.tool)
-  return <Menu.Root modal={false}>
-    <Menu.Trigger openOnHover delay={250} className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`} aria-label={`${group.name}：${current.name}`}
-      title={`${current.name}${current.hotkey ? `（${current.hotkey}）` : ''} · 单击使用，双击常驻，悬停展开`}
-      onClick={(event) => { event.preventDefault(); onArm(active && !armed?.sticky ? null : { tool: current.id, sticky: false }) }}
-      onDoubleClick={() => onArm({ tool: current.id, sticky: true })}>
-      <Icon />{group.tools.length > 1 && <span className="kc-rail-corner" aria-hidden="true" />}
-    </Menu.Trigger>
-    <Menu.Portal><Menu.Positioner className="kc-menu-positioner" side="right" align="start" sideOffset={4}>
-      <Menu.Popup className="k-pop" aria-label={group.name}>
-        <div className="k-pop-group">{group.name}</div>
-        {group.tools.map((tool) => {
-          const ToolIcon = toolIcon(tool.id)
-          const starred = favorites.includes(tool.id)
-          return <div className="kc-tool-menu-row" key={tool.id}>
-            <Menu.Item className="k-pop-item" onClick={() => { onLastUsed(tool.id); onArm({ tool: tool.id, sticky: false }) }}>
-              <span className="k-pop-label"><ToolIcon />{tool.name}</span>{tool.hotkey && <Keys combo={tool.hotkey} />}
-            </Menu.Item>
-            <Menu.CheckboxItem className="kc-pin-item" checked={starred} closeOnClick={false} aria-label={`${starred ? '取消收藏' : '收藏'}：${tool.name}`}
-              onCheckedChange={() => set(ctx, 'drawingFavorites', starred ? favorites.filter((id) => id !== tool.id) : [...favorites, tool.id])}><Star /></Menu.CheckboxItem>
-          </div>
-        })}
-      </Menu.Popup>
-    </Menu.Positioner></Menu.Portal>
-  </Menu.Root>
+  return (
+    <Menu.Root modal={false}>
+      <Menu.Trigger
+        openOnHover
+        delay={250}
+        className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`}
+        aria-label={`${group.name}：${current.name}`}
+        title={`${current.name}${current.hotkey ? `（${current.hotkey}）` : ''} · 单击使用，双击常驻，悬停展开`}
+        onClick={(event) => {
+          event.preventDefault()
+          onArm(active && !armed?.sticky ? null : { tool: current.id, sticky: false })
+        }}
+        onDoubleClick={() => onArm({ tool: current.id, sticky: true })}
+      >
+        <ToolIcon id={current.id} />
+        {group.tools.length > 1 && <span className="kc-rail-corner" aria-hidden="true" />}
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner className="kc-menu-positioner" side="right" align="start" sideOffset={4}>
+          <Menu.Popup className="k-pop" aria-label={group.name}>
+            <div className="k-pop-group">{group.name}</div>
+            {group.tools.map((tool) => {
+              const starred = favorites.includes(tool.id)
+              return (
+                <div className="kc-tool-menu-row" key={tool.id}>
+                  <Menu.Item
+                    className="k-pop-item"
+                    onClick={() => {
+                      onLastUsed(tool.id)
+                      onArm({ tool: tool.id, sticky: false })
+                    }}
+                  >
+                    <span className="k-pop-label">
+                      <ToolIcon id={tool.id} />
+                      {tool.name}
+                    </span>
+                    {tool.hotkey && <Keys combo={tool.hotkey} />}
+                  </Menu.Item>
+                  <Menu.CheckboxItem
+                    className="kc-pin-item"
+                    checked={starred}
+                    closeOnClick={false}
+                    aria-label={`${starred ? '取消收藏' : '收藏'}：${tool.name}`}
+                    onCheckedChange={() =>
+                      set(
+                        ctx,
+                        'drawingFavorites',
+                        starred ? favorites.filter((id) => id !== tool.id) : [...favorites, tool.id],
+                      )
+                    }
+                  >
+                    <Star />
+                  </Menu.CheckboxItem>
+                </div>
+              )
+            })}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  )
 }
 
-function RailMenu({ label, icon, entries, pressed }: { label: string; icon: ReactNode; entries: MenuEntry[]; pressed?: boolean }) {
-  return <Menu.Root modal={false}>
-    <Menu.Trigger className={`kc-rail-tool${pressed ? ' is-on' : ''}`} aria-label={label} title={label}>{icon}</Menu.Trigger>
-    <Menu.Portal><Menu.Positioner className="kc-menu-positioner" side="right" align="end" sideOffset={4}>
-      <Menu.Popup className="k-pop" aria-label={label}><MenuEntries entries={entries} /></Menu.Popup>
-    </Menu.Positioner></Menu.Portal>
-  </Menu.Root>
+function RailMenu({
+  label,
+  icon,
+  entries,
+  pressed,
+}: {
+  label: string
+  icon: ReactNode
+  entries: MenuEntry[]
+  pressed?: boolean
+}) {
+  return (
+    <Menu.Root modal={false}>
+      <Menu.Trigger className={`kc-rail-tool${pressed ? ' is-on' : ''}`} aria-label={label} title={label}>
+        {icon}
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner className="kc-menu-positioner" side="right" align="end" sideOffset={4}>
+          <Menu.Popup className="k-pop" aria-label={label}>
+            <MenuEntries entries={entries} />
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  )
 }
 
 /** 左轨自上而下照 OpenMarket：光标 · 各绘图组 · 测量 · 磁吸 · 保持绘图 · 锁 · 隐藏 · 清除 · 收藏条 · 收起。 */
@@ -81,263 +195,912 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
   const { settings } = ctx
   const layers = ctx.instance.config.layers.length
   if (settings.railCollapsed === true) {
-    return <button type="button" className="kc-rail-restore" aria-label="展开绘图栏" title="展开绘图栏" onClick={() => set(ctx, 'railCollapsed', false)}><ChevronRight /></button>
+    return (
+      <button
+        type="button"
+        className="kc-rail-restore"
+        aria-label="展开绘图栏"
+        title="展开绘图栏"
+        onClick={() => set(ctx, 'railCollapsed', false)}
+      >
+        <ChevronRight />
+      </button>
+    )
   }
-  const group = (item: DrawingGroup) => <GroupButton key={item.id} group={item} ctx={ctx} armed={armed} onArm={onArm}
-    lastUsed={lastUsed[item.id] ?? item.tools[0].id} onLastUsed={(tool) => setLastUsed({ ...lastUsed, [item.id]: tool })} />
+  const group = (item: DrawingGroup) => (
+    <GroupButton
+      key={item.id}
+      group={item}
+      ctx={ctx}
+      armed={armed}
+      onArm={onArm}
+      lastUsed={lastUsed[item.id] ?? item.tools[0].id}
+      onLastUsed={(tool) => setLastUsed({ ...lastUsed, [item.id]: tool })}
+    />
+  )
   const magnet = settings.magnet as string
-  const CursorIcon = toolIcon(String(settings.cursor))
-  return <nav className="kc-drawing-rail" aria-label="绘图栏">
-    <RailMenu label={`光标：${CURSOR_GROUP.tools.find((tool) => tool.id === settings.cursor)?.name ?? '十字线'}`} icon={<CursorIcon />}
-      entries={CURSOR_GROUP.tools.map((tool): MenuEntry => ({ type: 'item', label: tool.name, checked: settings.cursor === tool.id, onSelect: () => { set(ctx, 'cursor', tool.id); onArm(null) } }))} />
-    <span className="kc-rail-sep" />
-    {DRAWING_GROUPS.map(group)}
-    {group(MEASURE_GROUP)}
-    <span className="kc-rail-spacer" />
-    <RailMenu label={`磁吸：${magnet === 'off' ? '关' : magnet === 'weak' ? '弱' : '强'}`} icon={<Magnet />} pressed={magnet !== 'off'}
-      entries={[['off', '关'], ['weak', '弱：靠近才吸'], ['strong', '强：一律吸到 OHLC']].map(([id, label]): MenuEntry => ({ type: 'item', label, checked: magnet === id, onSelect: () => set(ctx, 'magnet', id) }))} />
-    <button type="button" className={`kc-rail-tool${settings.keepDrawing === true ? ' is-on' : ''}`} aria-pressed={settings.keepDrawing === true} aria-label="保持绘图模式" title="保持绘图模式" onClick={() => toggle(ctx, 'keepDrawing')}><PenLine /></button>
-    <button type="button" className={`kc-rail-tool${settings.lockDrawings === true ? ' is-on' : ''}`} aria-pressed={settings.lockDrawings === true} aria-label="锁定全部绘图" title="锁定全部绘图" onClick={() => toggle(ctx, 'lockDrawings')}><Lock /></button>
-    <RailMenu label="隐藏" icon={<Eye />} pressed={settings.hideDrawings === true || settings.hideIndicators === true} entries={hideEntries(ctx)} />
-    <RailMenu label="清除" icon={<Eraser />} entries={[
-      { type: 'item', label: '删除全部绘图', hint: '0', disabled: true, onSelect: () => {} },
-      { type: 'item', label: '删除全部指标', hint: String(layers), disabled: layers === 0, onSelect: () => ctx.dispatch({ type: 'clearLayers' }) },
-    ]} />
-    <button type="button" className={`kc-rail-tool${settings.showFavoritesStrip === true ? ' is-on' : ''}`} aria-pressed={settings.showFavoritesStrip === true} aria-label="收藏条" title="收藏条（在工具菜单里点星收藏）" onClick={() => toggle(ctx, 'showFavoritesStrip')}><Star /></button>
-    <button type="button" className="kc-rail-tool" aria-label="收起绘图栏" title="收起绘图栏" onClick={() => set(ctx, 'railCollapsed', true)}><ChevronLeft /></button>
-  </nav>
+  return (
+    <nav className="kc-drawing-rail" aria-label="绘图栏">
+      <RailMenu
+        label={`光标：${CURSOR_GROUP.tools.find((tool) => tool.id === settings.cursor)?.name ?? '十字线'}`}
+        icon={<ToolIcon id={String(settings.cursor)} />}
+        entries={CURSOR_GROUP.tools.map((tool): MenuEntry => ({
+          type: 'item',
+          label: tool.name,
+          checked: settings.cursor === tool.id,
+          onSelect: () => {
+            set(ctx, 'cursor', tool.id)
+            onArm(null)
+          },
+        }))}
+      />
+      <span className="kc-rail-sep" />
+      {DRAWING_GROUPS.map(group)}
+      {group(MEASURE_GROUP)}
+      <span className="kc-rail-spacer" />
+      <RailMenu
+        label={`磁吸：${magnet === 'off' ? '关' : magnet === 'weak' ? '弱' : '强'}`}
+        icon={<Magnet />}
+        pressed={magnet !== 'off'}
+        entries={[
+          ['off', '关'],
+          ['weak', '弱：靠近才吸'],
+          ['strong', '强：一律吸到 OHLC'],
+        ].map(([id, label]): MenuEntry => ({
+          type: 'item',
+          label,
+          checked: magnet === id,
+          onSelect: () => set(ctx, 'magnet', id),
+        }))}
+      />
+      <button
+        type="button"
+        className={`kc-rail-tool${settings.keepDrawing === true ? ' is-on' : ''}`}
+        aria-pressed={settings.keepDrawing === true}
+        aria-label="保持绘图模式"
+        title="保持绘图模式"
+        onClick={() => toggle(ctx, 'keepDrawing')}
+      >
+        <PenLine />
+      </button>
+      <button
+        type="button"
+        className={`kc-rail-tool${settings.lockDrawings === true ? ' is-on' : ''}`}
+        aria-pressed={settings.lockDrawings === true}
+        aria-label="锁定全部绘图"
+        title="锁定全部绘图"
+        onClick={() => toggle(ctx, 'lockDrawings')}
+      >
+        <Lock />
+      </button>
+      <RailMenu
+        label="隐藏"
+        icon={<Eye />}
+        pressed={settings.hideDrawings === true || settings.hideIndicators === true}
+        entries={hideEntries(ctx)}
+      />
+      <RailMenu
+        label="清除"
+        icon={<Eraser />}
+        entries={[
+          { type: 'item', label: '删除全部绘图', hint: '0', disabled: true, onSelect: () => {} },
+          {
+            type: 'item',
+            label: '删除全部指标',
+            hint: String(layers),
+            disabled: layers === 0,
+            onSelect: () => ctx.dispatch({ type: 'clearLayers' }),
+          },
+        ]}
+      />
+      <button
+        type="button"
+        className={`kc-rail-tool${settings.showFavoritesStrip === true ? ' is-on' : ''}`}
+        aria-pressed={settings.showFavoritesStrip === true}
+        aria-label="收藏条"
+        title="收藏条（在工具菜单里点星收藏）"
+        onClick={() => toggle(ctx, 'showFavoritesStrip')}
+      >
+        <Star />
+      </button>
+      <button
+        type="button"
+        className="kc-rail-tool"
+        aria-label="收起绘图栏"
+        title="收起绘图栏"
+        onClick={() => set(ctx, 'railCollapsed', true)}
+      >
+        <ChevronLeft />
+      </button>
+    </nav>
+  )
 }
 
 function FavoritesStrip({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; onArm: (armed: Armed) => void }) {
-  const favorites = (ctx.settings.drawingFavorites as string[]).flatMap((id) => ALL_DRAWING_TOOLS.filter((tool) => tool.id === id))
+  const favorites = (ctx.settings.drawingFavorites as string[]).flatMap((id) =>
+    ALL_DRAWING_TOOLS.filter((tool) => tool.id === id),
+  )
   if (ctx.settings.showFavoritesStrip !== true || favorites.length === 0) return null
-  return <div className="kc-favorites-strip" role="toolbar" aria-label="收藏的绘图工具">
-    {favorites.map((tool) => {
-      const Icon = toolIcon(tool.id)
-      return <button type="button" key={tool.id} className={`kc-rail-tool${armed?.tool === tool.id ? ' is-on' : ''}`} aria-label={tool.name} title={tool.name}
-        onClick={() => onArm(armed?.tool === tool.id ? null : { tool: tool.id, sticky: false })}><Icon /></button>
-    })}
-  </div>
+  return (
+    <div className="kc-favorites-strip" role="toolbar" aria-label="收藏的绘图工具">
+      {favorites.map((tool) => {
+        return (
+          <button
+            type="button"
+            key={tool.id}
+            className={`kc-rail-tool${armed?.tool === tool.id ? ' is-on' : ''}`}
+            aria-label={tool.name}
+            title={tool.name}
+            onClick={() => onArm(armed?.tool === tool.id ? null : { tool: tool.id, sticky: false })}
+          >
+            <ToolIcon id={tool.id} />
+          </button>
+        )
+      })}
+    </div>
+  )
 }
 
-const compactNumber = (value: number) => value >= 1e9 ? `${(value / 1e9).toFixed(2)}B` : value >= 1e6 ? `${(value / 1e6).toFixed(2)}M` : value >= 1e4 ? `${(value / 1e3).toFixed(2)}K` : value.toFixed(value < 100 ? 3 : 1)
-
-/** 图例品种：代码 + 交易所 logo（照 OpenMarket csb__venue，悬停显示交易所，点开品种搜索）。 */
-function LegendSymbol({ ctx }: { ctx: PanelContext }) {
+/**
+ * 图例品种：标题（代码、描述或两者，设置 › 状态栏）+ 交易所 logo（照 OpenMarket csb__venue，悬停显示交易所，点开品种搜索；
+ * 状态栏里能关）。
+ */
+function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Instrument | null }) {
   const symbol = ctx.instance.symbol
   if (!symbol) return <b>未选品种</b>
   const ref = parseSymbolRef(symbol)
-  return <>
-    <b>{ref.code}</b>
-    {ref.venue && <button type="button" className="kc-legend-venue" title={ref.venue.name} aria-label={`交易所：${ref.venue.name}，换品种`} onClick={() => ctx.openDialog({ type: 'instruments' })}><VenueLogo venue={ref.venue} size={14} /></button>}
-  </>
+  const items = legendItems(ctx.settings)
+  return (
+    <>
+      <b>{legendTitle(items.title, ref.code, instrument)}</b>
+      {ref.venue && items.logo && (
+        <button
+          type="button"
+          className="kc-legend-venue"
+          title={ref.venue.name}
+          aria-label={`交易所：${ref.venue.name}，换品种`}
+          onClick={() => ctx.openDialog({ type: 'instruments' })}
+        >
+          <VenueLogo venue={ref.venue} size={14} />
+        </button>
+      )}
+    </>
+  )
+}
+
+/**
+ * 图例里的开市状态：圆点加「开市」。TradingView 的开市状态是品种名后面的一个小图标，悬停写状态（2026-10-15 在 cn.tradingview.com 看到，
+ * 图标的具体样子与位置待核对），这里用 StatusLED 的绿点加文字，放在周期后面。open 由图表主体算：数据源连着、不在回放里、品种确定 7×24。
+ */
+function LegendMarketStatus({ open }: { open: boolean }) {
+  if (!open) return null
+  return (
+    <span className="kc-legend-market" title="市场开市中（7×24 交易）">
+      <Led state="ok" label="开市" />
+      开市
+    </span>
+  )
 }
 
 /** 指标是否画在自己的副图（叠加的和还不能算的留在主图例里）。 */
-const ownPane = (layer: Layer) => studyDef(layer.ref)?.overlay === false
-
-/** 图例里的一个指标：名字照 TradingView（短名 + 参数），后面是各条线在十字线那根的值（用线的颜色）；悬停出设置 / 眼睛 / 移除。 */
-function LayerRow({ ctx, layer, readout, live }: { ctx: PanelContext; layer: Layer; readout: StudyReadout | undefined; live: boolean }) {
+/** 图例贴在自己副图左上角的指标。画成表格的（集群统计）副图里没有空地方，图例放在主图的图例里（照 ATAS 不在表格上写指标名）。 */
+const ownPane = (layer: Layer) => {
   const def = studyDef(layer.ref)
-  let values: ReactNode = null
-  if (!def) values = <span className="kc-legend-note">{pendingNote(layer.ref)}</span>
-  else if (layer.hidden) values = null
-  else if (readout?.missing === 'buyVolume') values = <span className="kc-legend-note">数据源没有主动买入量</span>
-  else if (!live || !readout) values = <span className="kc-legend-kv">—</span>
-  else values = readout.values.map((value) => <span key={value.key} className="kc-legend-kv" style={{ color: value.color }} title={value.title}>{value.text}</span>)
-  return <div className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}`}>
-    <span title={indicatorDef(layer.ref)?.name}>{def ? studyLabel(def, layer.params) : indicatorDef(layer.ref)?.name ?? layer.ref}</span>
-    {values}
-    <span className="kc-legend-actions">
-      <button type="button" className="k-icon-btn" aria-label="指标设置" title="指标设置" onClick={() => ctx.openSettings(layer.id)}><Settings2 /></button>
-      <button type="button" className="k-icon-btn" aria-label={layer.hidden ? '显示' : '隐藏'} title={layer.hidden ? '显示' : '隐藏'} onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, hidden: !layer.hidden })}><Eye /></button>
-      <button type="button" className="k-icon-btn" aria-label="移除" title="移除" onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, remove: true })}><X /></button>
-    </span>
-  </div>
+  return def?.overlay === false && def.table !== true
 }
 
-/** 主图例照 OpenMarket：品种行（代码 · 周期 · OHLC · 涨跌 · 量）+ 主图上的每个指标一行。没有数据一律「—」。 */
-function Legend({ ctx, values, live }: { ctx: PanelContext; values: LegendValues | null; live: boolean }) {
+/** 图例行悬停出的三个按钮：设置、显示 / 隐藏、移除。 */
+function LayerActions({ ctx, layer, settings }: { ctx: PanelContext; layer: Layer; settings: string }) {
+  return (
+    <span className="kc-legend-actions">
+      <button
+        type="button"
+        className="k-icon-btn"
+        aria-label={settings}
+        title={settings}
+        onClick={() => ctx.openSettings(layer.id)}
+      >
+        <Settings2 />
+      </button>
+      <button
+        type="button"
+        className="k-icon-btn"
+        aria-label={layer.hidden ? '显示' : '隐藏'}
+        title={layer.hidden ? '显示' : '隐藏'}
+        onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, hidden: !layer.hidden })}
+      >
+        <Eye />
+      </button>
+      <button
+        type="button"
+        className="k-icon-btn"
+        aria-label="移除"
+        title="移除"
+        onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, remove: true })}
+      >
+        <X />
+      </button>
+    </span>
+  )
+}
+
+/**
+ * 比较的品种在图例里一行（照 TradingView 比较品种的图例）：代码（用它的线的颜色）、交易所 logo、十字线那根的收盘价（品种自己的小数位）；
+ * 接不上、没数据时写原因。悬停出设置 / 眼睛 / 移除。
+ */
+function CompareRow({
+  ctx,
+  layer,
+  value,
+  note,
+  color,
+}: {
+  ctx: PanelContext
+  layer: Layer
+  value: { close: number | null; precision: number } | undefined
+  note: string | undefined
+  color: string | undefined
+}) {
+  const ref = parseSymbolRef(String(layer.params?.symbol ?? ''))
+  let values: ReactNode = null
+  if (note) values = <span className="kc-legend-note">{note}</span>
+  else if (!layer.hidden) values = <span className="kc-legend-kv">{compareText(value)}</span>
+  return (
+    <div className={`kc-legend-row is-compare${layer.hidden ? ' is-hidden' : ''}`}>
+      <b style={{ color }}>{ref.code}</b>
+      {ref.venue && (
+        <span className="kc-legend-mark" title={ref.venue.name}>
+          <VenueLogo venue={ref.venue} size={14} />
+        </span>
+      )}
+      {values && <LegendValues>{values}</LegendValues>}
+      <LayerActions ctx={ctx} layer={layer} settings="设置" />
+    </div>
+  )
+}
+
+/** 比较品种图例上写的原因：接不上（数据源、品种）优先，再是数据源报的（出错、没数据、加载中）。 */
+function compareNotes(
+  resolved: ReadonlyMap<string, string>,
+  statuses: ReadonlyMap<string, FeedStatus>,
+): ReadonlyMap<string, string> {
+  const notes = new Map(resolved)
+  for (const [id, status] of statuses) {
+    if (notes.has(id)) continue
+    if (status.state === 'error') notes.set(id, status.message ? `出错：${status.message}` : '出错')
+    else if (status.state === 'empty') notes.set(id, '这个周期没有数据')
+    else if (status.state === 'loading') notes.set(id, '正在加载…')
+  }
+  return notes
+}
+
+/** 图例里的一个指标：名字照 TradingView（短名 + 参数），后面是各条线在十字线那根的值（用线的颜色）；悬停出设置 / 眼睛 / 移除。 */
+function LayerRow({
+  ctx,
+  layer,
+  readout,
+  live,
+}: {
+  ctx: PanelContext
+  layer: Layer
+  readout: StudyReadout | undefined
+  live: boolean
+}) {
+  const items = legendItems(ctx.settings)
+  const shown = layerValues(layer, readout, live)
+  const background = indicatorBackground(ctx.settings, items.indicatorBg)
+  let values: ReactNode = null
+  // 值关了（设置 › 状态栏）只留名字；原因（还不能算、没有主动买卖）不是值，照写。
+  if (shown.kind === 'note') values = <span className="kc-legend-note">{shown.text}</span>
+  else if (!items.indicatorValues) values = null
+  else if (shown.kind === 'empty') values = <span className="kc-legend-kv">—</span>
+  else if (shown.kind === 'values')
+    values = shown.values.map((value) => (
+      <span key={value.key} className="kc-legend-kv" style={{ color: value.color }} title={value.title}>
+        {value.text}
+      </span>
+    ))
+  return (
+    <div
+      className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}${background ? ' has-bg' : ''}`}
+      style={background ? { background } : undefined}
+    >
+      <span title={indicatorDef(layer.ref)?.name}>
+        {layerTitle(layer, { name: items.indicatorTitle, args: items.indicatorArgs })}
+      </span>
+      {values && <LegendValues>{values}</LegendValues>}
+      <LayerActions ctx={ctx} layer={layer} settings="指标设置" />
+    </div>
+  )
+}
+
+/**
+ * 图例一行里随宽度收缩的那一段（开高低收涨跌量、指标各线的值）：写不下就在行尾截成省略号，后面的先没。
+ * 照 TradingView：窄图上图例保持单行，「Wrap Text」才把它展开成多行（2026-10-14 读自其博客「The New Chart Legend Redesign」，
+ * 窄图上具体怎么截「待核对」）。鼠标悬停时，被截掉了就用浏览器的提示给出全文。
+ */
+function LegendValues({ children }: { children: ReactNode }) {
+  return (
+    <span
+      className="kc-legend-vals"
+      onMouseEnter={(event) => {
+        const box = event.currentTarget
+        box.title = box.scrollWidth > box.clientWidth ? (box.textContent ?? '') : ''
+      }}
+    >
+      {children}
+    </span>
+  )
+}
+
+/** 图例的位置与可用宽度：左边让开左价格轴，右边让开右价格轴（--legend-inset 是两列价格轴的宽，panel.css 里从最大宽度里扣）。 */
+const legendStyle = (left: number, right: number): CSSProperties => ({
+  ...(left ? { left: `calc(var(--space-2) + ${left}px)` } : {}),
+  ...(left + right ? ({ '--legend-inset': `${left + right}px` } as CSSProperties) : {}),
+})
+
+/**
+ * 主图例照 OpenMarket：品种行（代码 · 周期 · OHLC · 涨跌 · 量）+ 比较的品种各一行 + 主图上的每个指标一行。没有数据一律「—」。
+ * left、right：左右价格轴各占多宽（有左价格轴时图例跟着往右挪，右边不伸进价格轴，写不下的值在行尾截掉）。folded：主图被别的窗格最大化收成了细条，只留品种行。
+ */
+function Legend({
+  ctx,
+  instrument,
+  values,
+  live,
+  left,
+  right,
+  folded,
+  compares,
+  marketOpen,
+  rootRef,
+}: {
+  ctx: PanelContext
+  instrument: Instrument | null
+  values: LegendValues | null
+  live: boolean
+  /** 品种现在确定在开市（数据源连着、不在回放里、品种 7×24）：开市状态只在这时写。 */
+  marketOpen: boolean
+  left: number
+  right: number
+  folded: boolean
+  compares: { colors: ReadonlyMap<string, string>; notes: ReadonlyMap<string, string> }
+  /** 图例根节点：主体量它占的矩形告诉引擎（见 legend-box.ts）。 */
+  rootRef: (element: HTMLDivElement | null) => void
+}) {
   const { instance, settings } = ctx
-  const bar = values?.bar
-  const fixed = (value: number) => value.toFixed(values?.precision ?? 2)
-  const change = bar && values?.previousClose != null ? bar.close - values.previousClose : null
-  const tone = change === null ? '' : change >= 0 ? ' is-up' : ' is-down'
-  const ohlc: [string, number | undefined][] = [['开', bar?.open], ['高', bar?.high], ['低', bar?.low], ['收', bar?.close]]
+  const bar = barReadout(values)
+  const items = legendItems(settings)
+  const ohlc = [
+    ['开', bar.ohlc.open],
+    ['高', bar.ohlc.high],
+    ['低', bar.ohlc.low],
+    ['收', bar.ohlc.close],
+  ] as const
   const readouts = new Map(values?.studies.map((item) => [item.id, item]))
   // 照 OpenMarket：开高低收用正文色，变化时逐位滚动并闪涨跌色；只有涨跌一项按涨跌着色。十字线在看历史时直接换字。
-  const rolling = (value: number, text: string) => <RollingText text={text} value={value} animate={values?.latest === true} />
-  const changeText = change === null ? '—' : `${change >= 0 ? '+' : ''}${fixed(change)} (${change >= 0 ? '+' : ''}${((change / values!.previousClose!) * 100).toFixed(2)}%)`
-  return <div className="kc-legend">
-    <div className="kc-legend-row is-symbol">
-      <LegendSymbol ctx={ctx} /><span>{timeframeLabel(ctx)}</span>
-      {settings.compactLegend !== true && ohlc.map(([key, value]) => <span key={key} className="kc-legend-kv is-value"><i>{key}</i>{value === undefined ? '—' : rolling(value, fixed(value))}</span>)}
-      <span className={`kc-legend-kv${tone}`}><i>涨跌</i>{change === null ? changeText : rolling(change, changeText)}</span>
-      {settings.showVolume === true && <span className="kc-legend-kv"><i>量</i>{bar ? compactNumber(bar.volume) : '—'}</span>}
+  const rolling = (value: number, text: string) => (
+    <RollingText text={text} value={value} animate={values?.latest === true} />
+  )
+  // 涨跌：这一根比上一根（柱的涨跌），或比昨天最后一根的收盘（比昨天收盘的涨跌）；两项各自开关。
+  const changes = [
+    { shown: items.barChange, label: '涨跌', change: bar.change },
+    { shown: items.dayChange, label: '日涨跌', change: bar.dayChange },
+  ]
+  return (
+    <div className={`kc-legend${folded ? ' is-folded' : ''}`} ref={rootRef} style={legendStyle(left, right)}>
+      <div className="kc-legend-row is-symbol">
+        <LegendSymbol ctx={ctx} instrument={instrument} />
+        <LegendInterval ctx={ctx} />
+        {items.marketStatus && <LegendMarketStatus open={marketOpen} />}
+        <LegendValues>
+          {items.ohlc &&
+            ohlc.map(([key, { value, text }]) => (
+              <span key={key} className="kc-legend-kv is-value">
+                <i>{key}</i>
+                {value === undefined ? text : rolling(value, text)}
+              </span>
+            ))}
+          {changes.map(
+            ({ shown, label, change }) =>
+              shown && (
+                <span key={label} className={`kc-legend-kv${change.tone === null ? '' : ` is-${change.tone}`}`}>
+                  <i>{label}</i>
+                  {change.value === null ? change.text : rolling(change.value, change.text)}
+                </span>
+              ),
+          )}
+          {items.volume && (
+            <span className="kc-legend-kv">
+              <i>量</i>
+              {bar.volume}
+            </span>
+          )}
+        </LegendValues>
+      </div>
+      {!folded && items.tradeButtons && <ChartTradeBar ctx={ctx} />}
+      {!folded &&
+        instance.config.layers
+          .filter(isCompare)
+          .map((layer) => (
+            <CompareRow
+              key={layer.id}
+              ctx={ctx}
+              layer={layer}
+              value={live ? values?.compares[layer.id] : undefined}
+              note={live ? compares.notes.get(layer.id) : undefined}
+              color={compares.colors.get(layer.id)}
+            />
+          ))}
+      {!folded &&
+        settings.hideIndicators !== true &&
+        instance.config.layers
+          .filter((layer) => !isCompare(layer) && (!live || !ownPane(layer)))
+          .map((layer) => (
+            <LayerRow key={layer.id} ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live={live} />
+          ))}
     </div>
-    {settings.hideIndicators !== true && instance.config.layers.filter((layer) => !live || !ownPane(layer))
-      .map((layer) => <LayerRow key={layer.id} ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live={live} />)}
-  </div>
+  )
 }
 
 /** 副图图例：贴在每个副图左上角，照 TradingView。 */
-function PaneLegends({ ctx, panes, values }: { ctx: PanelContext; panes: readonly PaneInfo[]; values: LegendValues | null }) {
+function PaneLegends({
+  ctx,
+  panes,
+  values,
+}: {
+  ctx: PanelContext
+  panes: readonly PaneInfo[]
+  values: LegendValues | null
+}) {
   const readouts = new Map(values?.studies.map((item) => [item.id, item]))
   return panes.slice(1).map((pane) => {
     const layer = ctx.instance.config.layers.find((item) => item.id === pane.id)
-    return layer && <div key={pane.id} className="kc-legend is-pane" style={{ top: pane.top + 4 }}>
-      <LayerRow ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live />
-    </div>
+    return (
+      layer &&
+      ownPane(layer) && (
+        <div
+          key={pane.id}
+          className={`kc-legend is-pane${pane.collapsed ? ' is-folded' : ''}`}
+          style={{ top: pane.top + 4, ...legendStyle(pane.left, pane.right) }}
+        >
+          <LayerRow ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live />
+        </div>
+      )
+    )
   })
 }
 
-const NO_ACCOUNT = '未连接交易账户'
-const NO_DATA = '没有图表数据'
-const ALERT = { type: 'unbuilt', name: '告警', reference: 'OpenMarket 右键价位建告警 · ATAS 水平线告警 · AlertCenter' } as const
+/** 建告警（#40）：右键时在指针所在的价，Alt+A 在现价（最新一根的收盘价，照 TradingView）。 */
+const addAlert = (ctx: PanelContext, price?: number | null) =>
+  ctx.instance.symbol &&
+  ctx.openDialog({ type: 'alert', symbol: ctx.instance.symbol, ...(price != null ? { price } : {}) })
 
-/** 图上右键照 TradingView 的图表菜单；需要数据或账户的项如实置灰。 */
-function contextEntries(ctx: PanelContext): MenuEntry[] {
-  const layers = ctx.instance.config.layers.length
-  return [
-    { type: 'item', label: '重置图表视图', keys: 'Alt+R', disabled: !liveCharts.has(ctx.instance.id), onSelect: () => liveCharts.get(ctx.instance.id)?.resetView() },
-    { type: 'item', label: '复制价格', hint: NO_DATA, disabled: true, onSelect: () => {} },
-    { type: 'separator' },
-    { type: 'item', label: '添加告警…', keys: 'Alt+A', onSelect: () => ctx.openDialog(ALERT) },
-    { type: 'submenu', label: '交易', entries: ['买入限价…', '卖出限价…', '买入止损…', '卖出止损…'].map((label): MenuEntry => ({ type: 'item', label, hint: NO_ACCOUNT, disabled: true, onSelect: () => {} })) },
-    { type: 'separator' },
-    { type: 'item', label: '添加指标…', keys: '/', onSelect: () => ctx.openPanelDialog('indicators') },
-    { type: 'item', label: '对象树…', keys: 'Alt+Shift+O', onSelect: () => ctx.openPanelDialog('objects') },
-    { type: 'item', label: '锁定纵向光标', checked: ctx.settings.lockCursor === true, onSelect: () => toggle(ctx, 'lockCursor') },
-    { type: 'separator' },
-    { type: 'submenu', label: '删除', entries: [
-      { type: 'item', label: '全部绘图', hint: '0', disabled: true, onSelect: () => {} },
-      { type: 'item', label: '全部指标', hint: String(layers), disabled: layers === 0, onSelect: () => ctx.dispatch({ type: 'clearLayers' }) },
-    ] },
-    { type: 'submenu', label: '隐藏', entries: hideEntries(ctx) },
-    { type: 'submenu', label: '比例', entries: scaleEntries(ctx) },
-    { type: 'submenu', label: '模板', entries: templateEntries(ctx) },
-    { type: 'separator' },
-    { type: 'item', label: '设置…', keys: '?', onSelect: () => ctx.openSettings() },
-  ]
+/** 复制价格：剪贴板拒绝时在图右上角的说明牌上写原因（go-to.ts 的说明牌），不静默失败。 */
+function copyToClipboard(ctx: PanelContext, text: string) {
+  void copyText(text).then((result) => {
+    if (!result.ok) setViewNote(ctx.instance.id, result.message)
+  })
 }
 
 export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { settings, instance } = ctx
-  const [armed, setArmed] = useState<Armed>(null)
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
-  const feed = instance.symbol ? feedFor(instance.symbol, connections) : null
-  const directory = useDirectory(feed ? connections : [])
-  const precision = instance.symbol ? directory?.byRef.get(instance.symbol)?.precision ?? null : null
+  const [armed, setArmed] = useState<Armed>(null)
+  /** 「改周期」小框：敲数字或逗号时打开。 */
+  const typing = useIntervalInput(ctx)
+  const [menuPrice, setMenuPrice] = useState<number | null>(null)
+  /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴），落在时间轴上是 time；都不是时 null，弹图表菜单。 */
+  const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | 'time' | null>(null)
+  const [menuLoaded, setMenuLoaded] = useState(false)
+  /** 右键那一刻的交易菜单（读一次台账）：买卖两项与「下单…」，和右键点在交易线上时的线菜单（不在线上是 null）。 */
+  const [menuTrade, setMenuTrade] = useState<{ orders: MenuEntry[]; line: MenuEntry[] | null }>({
+    orders: [],
+    line: null,
+  })
+  const resolved = useResolvedSymbol(instance.symbol, instance.id)
+  const ready = resolved.state === 'ready' ? resolved : null
+  const grid = ready?.instrument ?? null
   const [legend, setLegend] = useState<LegendValues | null>(null)
-  const [status, setStatus] = useState<FeedStatus | null>(null)
+  const [status, setStatus] = useState<ChartStatus | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [panes, setPanes] = useState<readonly PaneInfo[]>([])
   const onLegend = useCallback((values: LegendValues | null) => setLegend(values), [])
-  const onStatus = useCallback((next: FeedStatus) => setStatus(next), [])
+  const onStatus = useCallback((next: ChartStatus) => setStatus(next), [])
   const onPanes = useCallback((next: readonly PaneInfo[]) => setPanes(next), [])
+  const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
   const layers = instance.config.layers
   const hideIndicators = settings.hideIndicators === true
-  const studies = useMemo(() => hideIndicators ? [] : studySpecs(layers), [layers, hideIndicators])
+  const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
   const timeBars = settings.barType === 'time'
-  const live = feed !== null && timeBars
+  const connect = useChartConnect(ctx, ready?.source.id ?? null, ready?.feed ?? null, grid)
+  const compares = useCompares(
+    instance.id,
+    layers,
+    timeBars ? String(settings.timeframe) : 'M1',
+    priceScaleSide(settings),
+  )
+  const [compareStatus, setCompareStatus] = useState<ReadonlyMap<string, FeedStatus>>(new Map())
+  const onCompareStatus = useCallback(
+    (id: string, next: FeedStatus) => setCompareStatus((current) => new Map(current).set(id, next)),
+    [],
+  )
+  const live = connect !== null
+  // 开市状态只写能确定的：数据源连着（status.live）、不在回放里（回放走的是历史）、品种全天候交易（品种规则还没有，见 tradesRoundTheClock）。
+  const marketOpen =
+    live &&
+    ready?.source.replay !== true &&
+    status?.state === 'ready' &&
+    status.live &&
+    grid !== null &&
+    tradesRoundTheClock(grid)
   const chart = () => liveCharts.get(instance.id)
+  // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。
+  const compareInfo = {
+    colors: new Map(compares.feeds.map((feed) => [feed.id, feed.color])),
+    notes: compareNotes(compares.notes, compareStatus),
+  }
 
-  // 图表获得焦点时的快捷键：数字切收藏周期；Alt 组合照 TradingView / OpenMarket；直接打字开品种搜索。
+  // 图表获得焦点时的快捷键（键在快捷键表里，src/hotkeys）：Alt+数字切收藏周期；Alt 组合照 TradingView / OpenMarket
+  // （图型与足迹内容的键照 ATAS X，见 chart-keys.ts）；表里没有的单个字母键直接打字开品种搜索，数字或逗号开「改周期」小框。
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // 图例上的周期弹层挂在 body 下（portal），它里面的键会沿 React 树冒泡到这里：不当成图上的快捷键（字母不开品种搜索，Esc 不取消绘图工具）。
+    if (!event.currentTarget.contains(event.target as Node)) return
     if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable],[role="menu"]')) return
-    const favorites = settings.favoriteTimeframes as string[]
-    const { key, code, altKey, shiftKey, ctrlKey, metaKey } = event
-    const run = (action: () => void) => { event.preventDefault(); action() }
-    if (live && !ctrlKey && !metaKey) {
-      if (key === 'ArrowLeft' && !shiftKey) return run(() => chart()?.scrollBars(altKey ? -10 : -1))
-      if (key === 'ArrowRight' && !shiftKey) return run(() => chart()?.scrollBars(altKey ? 10 : 1))
-      if (key === 'ArrowRight' && altKey && shiftKey) return run(() => chart()?.scrollToRealtime())
-      if (altKey && !shiftKey && code === 'KeyR') return run(() => chart()?.resetView())
+    // 小框开着、焦点还没落进输入框时到的键，接在框里的字后面（见 use-interval-input.ts）。
+    if (typing.open) return typing.earlyKey(event)
+    const action = matchHotkey(event, ['chart'])
+    const run = (task: () => void) => {
+      event.preventDefault()
+      task()
     }
-    if (live && ctrlKey && shiftKey && code === 'KeyS') return run(() => saveScreenshot(ctx))
-    if (live && ctrlKey && !altKey && (key === 'ArrowUp' || key === 'ArrowDown')) return run(() => chart()?.zoom(key === 'ArrowUp' ? 1.25 : 0.8))
-    if (!altKey && !ctrlKey && !metaKey && /^[0-9]$/.test(key)) {
-      const index = key === '0' ? 9 : Number(key) - 1
-      if (favorites[index]) run(() => chooseTimeframe(ctx, favorites[index]))
+    if (action === null) {
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      // 表没命中的单个键兜底：字母开品种搜索，数字或逗号开「改周期」小框（预填那个数字，逗号是空框；照 TradingView，6.12）。
+      if (/^[a-zA-Z]$/.test(event.key))
+        run(() => ctx.openDialog({ type: 'instruments', query: event.key.toUpperCase() }))
+      else if (/^[0-9,]$/.test(event.key))
+        run(() => typing.show(event.key === ',' ? '' : event.key, event.target as HTMLElement))
       return
     }
-    if (altKey && !shiftKey && !ctrlKey) {
-      if (code === 'KeyP') return run(() => set(ctx, 'priceScale', settings.priceScale === 'percent' ? 'normal' : 'percent'))
-      if (code === 'KeyL') return run(() => set(ctx, 'priceScale', settings.priceScale === 'log' ? 'normal' : 'log'))
-      if (code === 'KeyI') return run(() => toggle(ctx, 'invertScale'))
-      if (code === 'KeyA') return run(() => ctx.openDialog(ALERT))
-      const tool = ALL_DRAWING_TOOLS.find((item) => item.hotkey === `Alt+${code.replace('Key', '')}`)
-      if (tool) return run(() => setArmed({ tool: tool.id, sticky: false }))
+    const mode = chartModeOf(action)
+    if (mode) return run(() => runChartModeKey(ctx, mode))
+    if (action.startsWith('chart.favorite.')) {
+      const interval = favoriteForDigit(settings.favoriteTimeframes, action.slice(-1))
+      if (interval) run(() => chooseInterval(ctx, interval))
+      return
     }
-    if (altKey && shiftKey && code === 'KeyO') return run(() => ctx.openPanelDialog('objects'))
-    if (altKey && shiftKey && code === 'KeyH') return run(() => toggle(ctx, 'heatmapLayer'))
-    if (altKey && shiftKey && code === 'KeyR') return run(() => setArmed({ tool: 'rectangle', sticky: false }))
-    if (ctrlKey && altKey && code === 'KeyH') return run(() => { const both = settings.hideDrawings === true && settings.hideIndicators === true; set(ctx, 'hideDrawings', !both); set(ctx, 'hideIndicators', !both) })
-    if (shiftKey && !altKey && !ctrlKey && code === 'KeyC') return run(() => ctx.openDialog({ type: 'instruments', mode: 'compare' }))
-    if (key === '/') return run(() => ctx.openPanelDialog('indicators'))
-    if (key === '?') return run(() => ctx.openSettings())
-    if (key === 'Escape' && armed) return run(() => setArmed(null))
-    if (!altKey && !ctrlKey && !metaKey && /^[a-zA-Z]$/.test(key)) run(() => ctx.openDialog({ type: 'instruments', query: key.toUpperCase() }))
+    if (action.startsWith('chart.draw.'))
+      return run(() => setArmed({ tool: action.slice('chart.draw.'.length), sticky: false }))
+    // 这些键只在图连着数据时有用；没连着不拦，留给浏览器。
+    const needsLive = (task: () => void) => {
+      if (live) run(task)
+    }
+    switch (action) {
+      case 'chart.scrollLeft':
+        return needsLive(() => chart()?.scrollBars(-1))
+      case 'chart.scrollRight':
+        return needsLive(() => chart()?.scrollBars(1))
+      case 'chart.scrollLeftFar':
+        return needsLive(() => chart()?.scrollBars(-10))
+      case 'chart.scrollRightFar':
+        return needsLive(() => chart()?.scrollBars(10))
+      case 'chart.scrollToRealtime':
+        return needsLive(() => chart()?.scrollToRealtime())
+      case 'chart.resetView':
+        return needsLive(() => chart()?.resetView())
+      case 'chart.resetTimeScale':
+        return needsLive(() => chart()?.resetTimeScale())
+      case 'chart.zoomIn':
+        return needsLive(() => chart()?.zoom(1.25))
+      case 'chart.zoomOut':
+        return needsLive(() => chart()?.zoom(0.8))
+      case 'chart.goToDate':
+        return needsLive(() => ctx.openPanelDialog('goToDate'))
+      // 回放的两个键只在回放开着时拦，没开时留给浏览器（照 TradingView，回放开着才有这两个键）。
+      case 'chart.replayPlay':
+        return currentReplay() ? run(togglePlay) : undefined
+      case 'chart.replayStep':
+        return currentReplay() ? run(stepForward) : undefined
+      case 'chart.screenshot':
+        return needsLive(() => saveScreenshot(ctx))
+      case 'chart.priceScalePercent':
+        return run(() => set(ctx, 'priceScale', settings.priceScale === 'percent' ? 'normal' : 'percent'))
+      case 'chart.priceScaleLog':
+        return run(() => set(ctx, 'priceScale', settings.priceScale === 'log' ? 'normal' : 'log'))
+      case 'chart.invertScale':
+        return run(() => toggle(ctx, 'invertScale'))
+      case 'chart.addAlert':
+        return run(() => addAlert(ctx, chartLastPrice(instance.id)))
+      case 'chart.objects':
+        return run(() => ctx.openPanelDialog('objects'))
+      case 'chart.heatmapLayer':
+        return run(() => toggle(ctx, 'heatmapLayer'))
+      case 'chart.hideAll':
+        return run(() => {
+          const both = settings.hideDrawings === true && settings.hideIndicators === true
+          set(ctx, 'hideDrawings', !both)
+          set(ctx, 'hideIndicators', !both)
+        })
+      case 'chart.indicators':
+        return run(() => ctx.openPanelDialog('indicators'))
+      case 'chart.settings':
+        return run(() => ctx.openSettings())
+      case 'chart.cancelTool':
+        if (armed) run(() => setArmed(null))
+    }
   }
 
   const armedName = armed ? ALL_DRAWING_TOOLS.find((tool) => tool.id === armed.tool)?.name : null
-  return <div className="kc-chart" onKeyDown={onKeyDown}>
-    {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={setArmed} />}
-    <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
-      <ContextMenu.Root>
-        <ContextMenu.Trigger render={<div tabIndex={0} aria-label="图表：数字键切周期，直接打字搜品种，右键打开菜单" />}
-          className="kc-chart-plot" data-cursor={String(settings.cursor)}>
-          {live && <LiveChart key={`${instance.symbol}:${attempt}`} ctx={ctx} feed={feed} symbol={instance.symbol!} interval={String(settings.timeframe)} precision={precision}
-            studies={studies} onLegend={onLegend} onStatus={onStatus} onPanes={onPanes} />}
-          <Legend ctx={ctx} values={live ? legend : null} live={live} />
-          {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
-          <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
-          {instance.symbol === null
-            ? <PanelState tag="未激活" title="选择一个期货合约、加密货币对或股票以激活"
-              actions={<Button onClick={() => ctx.openDialog({ type: 'instruments' })}>选择品种</Button>}>
-              <p>也可以在图上直接打字搜索品种。</p>
-            </PanelState>
-            : feed === null
-              ? <PanelState tag="未连接" title={`${instance.symbol} · 没有行情`} actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}>
-                <p>这个品种的数据源还没连接，图表不显示任何价格。</p>
-              </PanelState>
-              : !timeBars
-                ? <PanelState tag="未实装" title={`${timeframeLabel(ctx)} 需要逐笔成交`} actions={<Button onClick={() => chooseTimeframe(ctx, String(settings.timeframe))}>改回时间柱</Button>}>
-                  <p>Tick / Volume / Range / Renko 这类非时间柱要从逐笔成交合成，下一步做。</p>
+  return (
+    <>
+      <div className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`} onKeyDown={onKeyDown}>
+        {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={setArmed} />}
+        <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
+          <ContextMenu.Root>
+            <ContextMenu.Trigger
+              render={<div tabIndex={0} aria-label="图表：敲数字改周期，直接打字搜品种，右键打开菜单" />}
+              className="kc-chart-plot"
+              data-cursor={String(settings.cursor)}
+              onContextMenu={(event) => {
+                setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)
+                // 价格轴、时间轴上右键有自己的菜单（照 TradingView）；指标副图的价格轴没有自己的设置，仍弹图表菜单。
+                const region = live ? chartRegionAt(instance.id, event.clientX, event.clientY) : null
+                setAxisMenu(
+                  region?.kind === 'time'
+                    ? 'time'
+                    : region?.kind === 'price' && region.pane === 'main'
+                      ? region.secondary
+                        ? 'secondary'
+                        : 'primary'
+                      : null,
+                )
+                setMenuLoaded(live && chartBarCount(instance.id) > 0)
+                const price = live ? chartPriceAt(instance.id, event.clientY) : null
+                setMenuTrade({
+                  orders: [
+                    ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id)),
+                    orderTicketEntry(host, ctx, price),
+                  ],
+                  line: live
+                    ? tradeLineEntries(host, ctx, chartHitAt(instance.id, event.clientX, event.clientY))
+                    : null,
+                })
+              }}
+            >
+              {live && grid && (
+                <LiveChart
+                  key={`${instance.symbol}:${attempt}`}
+                  ctx={ctx}
+                  connect={connect}
+                  symbol={instance.symbol!}
+                  grid={grid}
+                  replay={ready?.source.replay ?? false}
+                  studies={studies}
+                  compares={compares.feeds}
+                  legend={legendRoot}
+                  legendShift={panes[0]?.left ?? 0}
+                  onLegend={onLegend}
+                  onStatus={onStatus}
+                  onCompareStatus={onCompareStatus}
+                  onPanes={onPanes}
+                />
+              )}
+              <Legend
+                ctx={ctx}
+                instrument={grid}
+                values={live ? legend : null}
+                live={live}
+                left={panes[0]?.left ?? 0}
+                right={panes[0]?.right ?? 0}
+                rootRef={setLegendRoot}
+                folded={panes[0]?.collapsed === true}
+                compares={compareInfo}
+                marketOpen={marketOpen}
+              />
+              {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
+              <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
+              {resolved.state !== 'ready' ? (
+                <SymbolState
+                  ctx={ctx}
+                  resolved={resolved}
+                  idle="选择一个期货合约、加密货币对或股票以激活"
+                  hint="也可以在图上直接打字搜索品种。"
+                  offline="图表不显示任何价格"
+                />
+              ) : status?.state === 'error' ? (
+                <PanelState
+                  tag="出错"
+                  title={timeBars ? '行情没取到' : `${timeframeLabel(ctx)} 没建出来`}
+                  actions={
+                    <>
+                      <Button onClick={() => setAttempt((value) => value + 1)}>重试</Button>
+                      {!timeBars && (
+                        <Button onClick={() => chooseTimeframe(ctx, String(settings.timeframe))}>改回时间柱</Button>
+                      )}
+                    </>
+                  }
+                >
+                  <p>{status.message}</p>
                 </PanelState>
-                : status?.state === 'error'
-                  ? <PanelState tag="出错" title="行情没取到" actions={<Button onClick={() => setAttempt((value) => value + 1)}>重试</Button>}><p>{status.message}</p></PanelState>
-                  : status?.state === 'empty'
-                    ? <PanelState tag="空" title="这个周期没有数据"><p>换个周期试试。</p></PanelState>
-                    : null}
-          {live && <ChartBadges status={status} chartType={settings.chartType} />}
-          {armedName && <div className="kc-chart-armed" role="status">{armedName}{armed?.sticky ? ' · 常驻' : ''} · 有图表数据后可绘制 · Esc 取消</div>}
-          {settings.showTradingPanel === true && <div className="kc-chart-account" role="status">
-            <span>连接您的交易账户以进行交易</span>
-            <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>连接</Button>
-          </div>}
-        </ContextMenu.Trigger>
-        <ContextMenu.Portal><ContextMenu.Positioner className="kc-menu-positioner"><ContextMenu.Popup className="k-pop" aria-label="图表菜单">
-          <MenuEntries entries={contextEntries(ctx)} />
-        </ContextMenu.Popup></ContextMenu.Positioner></ContextMenu.Portal>
-      </ContextMenu.Root>
-      {!live && <>
-        <div className="kc-chart-price-axis" aria-hidden="true" />
-        <div className="kc-chart-time-axis" aria-hidden="true" />
-        <div className="kc-chart-corner" aria-hidden="true" />
-      </>}
-    </div>
-  </div>
+              ) : status?.state === 'empty' ? (
+                <PanelState tag="空" title="这个周期没有数据">
+                  <p>{timeBars ? '换个周期试试。' : '今天还没有成交；有成交了柱会接着出来。'}</p>
+                </PanelState>
+              ) : null}
+              {live && <ChartBadges ctx={ctx} status={status} />}
+              {armedName && (
+                <div className="kc-chart-armed" role="status">
+                  {armedName}
+                  {armed?.sticky ? ' · 常驻' : ''} · 有图表数据后可绘制 · Esc 取消
+                </div>
+              )}
+              {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}
+            </ContextMenu.Trigger>
+            <ContextMenu.Portal>
+              <ContextMenu.Positioner className="kc-menu-positioner">
+                <ContextMenu.Popup
+                  className="k-pop"
+                  aria-label={axisMenu === 'time' ? '时间轴菜单' : axisMenu ? '价格轴菜单' : '图表菜单'}
+                >
+                  <MenuEntries
+                    entries={
+                      axisMenu === 'time'
+                        ? timeAxisEntries(ctx, chart())
+                        : axisMenu === 'primary'
+                          ? priceAxisEntries(ctx, chart())
+                          : axisMenu === 'secondary'
+                            ? secondaryAxisEntries(ctx)
+                            : (menuTrade.line ??
+                              contextEntries(ctx, {
+                                price: menuPrice,
+                                precision: chartPrecision(instance.id),
+                                loaded: menuLoaded,
+                                trade: menuTrade.orders,
+                                chart: chart() ?? null,
+                                copy: (text) => copyToClipboard(ctx, text),
+                                addAlert: (price) => addAlert(ctx, price),
+                                exportData: () => exportChartData(ctx),
+                              }))
+                    }
+                  />
+                </ContextMenu.Popup>
+              </ContextMenu.Positioner>
+            </ContextMenu.Portal>
+          </ContextMenu.Root>
+          {live && grid && <ReplayBar ctx={ctx} />}
+          {live && grid && <RangeBar ctx={ctx} />}
+          {!live && (
+            <>
+              <div className="kc-chart-price-axis" aria-hidden="true" />
+              <div className="kc-chart-time-axis" aria-hidden="true" />
+              <div className="kc-chart-corner" aria-hidden="true" />
+            </>
+          )}
+        </div>
+        {settings.showDataWindow === true && (
+          <DataWindow ctx={ctx} values={live ? legend : null} live={live} compares={compareInfo} />
+        )}
+      </div>
+      {/* 小框放在 .kc-chart 外面：对话框里的按键不会冒泡回图上的 onKeyDown（React 事件会穿过 Portal）。 */}
+      <IntervalInputDialog key={typing.session} {...typing.dialogProps} />
+    </>
+  )
 }
 
-/** 图右上角的状态牌：加载、补历史、实时断线、暂不支持的图型。 */
-function ChartBadges({ status, chartType }: { status: FeedStatus | null; chartType: unknown }) {
+/** 图右上角的状态牌：加载（非时间柱报今天建到几成）、补历史、实时断线、暂不支持的图型。 */
+function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus | null }) {
+  const { settings } = ctx
+  const viewNote = useViewNote(ctx.instance.id)
+  const replaying = useFollowsReplay(ctx.instance.id)
+  const chartType = settings.chartType
+  const timeBars = settings.barType === 'time'
   const notes: string[] = []
-  if (!status || status.state === 'loading') notes.push('正在加载行情…')
+  if (status?.building !== undefined) notes.push(`正在用逐笔建今天的柱 · ${Math.floor(status.building * 100)}%`)
+  else if (!status || status.state === 'loading') notes.push('正在加载行情…')
   else if (status.state === 'ready' && !status.live && status.message) notes.push(status.message)
-  if (status?.loadingHistory) notes.push('正在补更早的 K 线…')
+  if (status?.loadingHistory) notes.push(timeBars ? '正在补更早的 K 线…' : '正在用逐笔补更早的柱…')
+  if (status?.history) notes.push(status.history)
+  if (viewNote) notes.push(viewNote)
   if (!isNativeSeries(chartType)) notes.push(`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
-  if (notes.length === 0) return null
-  return <div className="kc-chart-badges" role="status">{notes.map((note) => <span key={note}>{note}</span>)}</div>
+  const trades = tradesFor(settings, ctx.instance.config.layers)
+  if (trades && timeBars && !chartRule(settings, ctx.instance.config.layers))
+    notes.push(
+      `${trades}要逐笔，只到日线（${timeframeLabel(ctx)} 的柱跨天）；${chartType === 'footprint' ? '先按蜡烛画' : '先按 K 线算'}`,
+    )
+  if (notes.length === 0 && !replaying) return null
+  return (
+    <div className="kc-chart-badges" role="status">
+      <ReplayStatus panelId={ctx.instance.id} zone={zoneOf(settings.timezone)} />
+      {notes.map((note) => (
+        <span key={note}>{note}</span>
+      ))}
+    </div>
+  )
+}
+
+/** 比较的品种还接不上时图例上写的原因（照面板的空态说法）；接得上是 null。 */
+function compareNote(resolved: ResolvedSymbol): string | null {
+  switch (resolved.state) {
+    case 'ready':
+    case 'idle':
+      return null
+    case 'offline':
+      return '数据源没连接'
+    case 'loading':
+      return '正在取品种目录…'
+    case 'failed':
+      return '品种目录没取到'
+    case 'unknown':
+      return '无此品种'
+  }
+}
+
+/**
+ * 比较的品种（#146）：图层 → 图上怎么画、接哪个数据源。
+ * 时间柱跟主图同一个周期；非时间柱时用 1 分钟 K 线，引擎按时间并到主序列的柱上。
+ */
+function useCompares(
+  panelId: string,
+  layers: readonly Layer[],
+  interval: string,
+  side: ScaleSide,
+): { feeds: CompareFeed[]; notes: ReadonlyMap<string, string> } {
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const views = useMemo(() => compareViews(layers, side), [layers, side])
+  const directory = useDirectory(views.length > 0 ? connections : [])
+  return useMemo(() => {
+    const notes = new Map<string, string>()
+    const feeds = views.map((view): CompareFeed => {
+      const resolved = resolveSymbol(view.symbol, sourceFor(view.symbol, connections, panelId), directory)
+      const note = compareNote(resolved)
+      if (note) notes.set(view.id, note)
+      return resolved.state === 'ready'
+        ? { ...view, interval, source: resolved.source.id, feed: resolved.feed }
+        : { ...view, interval, source: null, feed: null }
+    })
+    return { feeds, notes }
+  }, [views, connections, directory, interval, panelId])
+}
+
+/**
+ * 图表怎么接数据：时间柱接数据源（attachDatafeed）；非时间柱在订单流 Worker 里从逐笔建（要知道品种的最小价位）。
+ * 接不了（没选品种、没连上、品种目录还没到、数据源里没有这个品种）时是 null。
+ */
+function useChartConnect(
+  ctx: PanelContext,
+  source: string | null,
+  feed: Datafeed | null,
+  grid: PriceGrid | null,
+): ChartConnect | null {
+  const flow = useFlow()
+  const { settings, instance } = ctx
+  const symbol = instance.symbol
+  const id = instance.id
+  const rule = chartRule(settings, ctx.instance.config.layers)
+  // 周期只对接数据源的时间柱有用、加载天数只对从逐笔建的柱有用：改了另一边的不用重接。
+  const interval = rule ? null : String(settings.timeframe)
+  const ruleKey = JSON.stringify(rule)
+  // Order Flow 一笔一根，只加载最近几分钟（不往前补）；别的从逐笔建的柱按加载天数。
+  const since = orderFlowWindow(settings)
+  const days = rule ? (since === null ? Math.max(1, Math.round(Number(settings.loadDays) || 1)) : 1) : 0
+  // 价格步长（最小价位乘价位合并）只有从逐笔建的柱要：改价位合并时，接数据源 K 线的不用重接。
+  const tick = rule ? priceStep(settings, grid) : null
+  return useMemo(() => {
+    if (!symbol || !feed || !source) return null
+    // 区间快捷键换了周期后，新连接第一次 ready 时把等着的区间用上（go-to.ts）；接数据源的连接还能往前补历史。
+    if (!rule)
+      return (chart, onStatus) =>
+        connectChart(id, interval!, onStatus, (report) =>
+          attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus: report }),
+        )
+    if (!flow || tick === null) return null
+    const init = { source, symbol, rule, tickSize: tick, days, since }
+    const frame = settings.barType === 'time' ? String(settings.timeframe) : ''
+    return (chart, onStatus) =>
+      connectChart(id, frame, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
+    // rule 每次渲染是新对象，按内容比。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, symbol, feed, source, interval, ruleKey, flow, tick, days, since])
 }

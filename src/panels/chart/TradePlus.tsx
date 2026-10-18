@@ -1,0 +1,114 @@
+import { Menu } from '@base-ui/react/menu'
+import { inferPrecision, type ChartApi, type CrosshairEvent } from '@katanaview/chart'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { MenuEntries } from '../kit/MenuEntries'
+import type { MenuEntry, PanelContext } from '../kit/types'
+import { tradeOrderEntries } from './trade-menu'
+import { priceText } from './trade-overlay'
+import { useTradeScope } from './use-trade-scope'
+
+// 图上的「+」（#253，照 TradingView）：鼠标在主图上时，价格轴边上、鼠标那一价的高度出现一个「+」，点开菜单在这个价挂限价单、
+// 止损单，或在这个价加告警。只在这张图正在回放交易时出现。菜单打开（或鼠标挪到「+」上）时位置与价格定住，不跟着十字线走。
+// 「+」的具体外观（位置、大小）TradingView 的实物没法逐像素核对：待核对。
+
+type Spot = { y: number; price: number; left: number }
+const SIZE = 18
+/** 指针离开图（走向「+」时也算离开）后过这么久才收起「+」：够指针走到它上面，走上去后收起就取消。 */
+const LEAVE_MS = 250
+
+/** 主价格轴（在右边时）从哪个 x 开始：「+」贴在它左边；轴在左边或没有轴时贴着图的右边缘。 */
+function axisLeft(api: ChartApi, y: number): number {
+  const width = api.element.clientWidth
+  let low = 0
+  let high = width
+  if (api.regionAt(width - 1, y).kind !== 'price') return width
+  while (high - low > 1) {
+    const mid = (low + high) >> 1
+    if (api.regionAt(mid, y).kind === 'price') high = mid
+    else low = mid
+  }
+  return high
+}
+
+export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContext }) {
+  const { host, scope } = useTradeScope(ctx)
+  const [spot, setSpot] = useState<Spot | null>(null)
+  const [open, setOpen] = useState(false)
+  const [over, setOver] = useState(false)
+  const hide = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // 收起的计时器醒来时要看最新的开合与悬停：模态菜单一打开，外面的元素立刻不再收指针，「+」会马上收到 pointerleave，
+  // 那时 React 的 open 还没重渲染，读状态会读到旧的（#253 做浏览器测试时踩到：菜单打开 250ms 后「+」连菜单一起没了）。
+  const live = useRef({ open: false, over: false })
+  const cancelHide = () => {
+    if (hide.current !== null) clearTimeout(hide.current)
+    hide.current = null
+  }
+  const hideSoon = useEffectEvent(() => {
+    cancelHide()
+    hide.current = setTimeout(() => {
+      hide.current = null
+      if (!live.current.open && !live.current.over) setSpot(null)
+    }, LEAVE_MS)
+  })
+  const track = useEffectEvent((chart: ChartApi, event: CrosshairEvent) => {
+    if (open || over) return
+    if (event.external || event.pane !== 'main' || event.price === null || event.y === null) return hideSoon()
+    cancelHide()
+    const precision = chart.options().precision ?? inferPrecision(chart.mainSeries().bars())
+    const price = Number(event.price.toFixed(precision))
+    if (!(price > 0)) return hideSoon()
+    setSpot({ y: event.y, price, left: axisLeft(chart, event.y) - SIZE - 4 })
+  })
+  useEffect(() => {
+    if (!api) return
+    return api.subscribeCrosshair((event) => track(api, event))
+  }, [api])
+  useEffect(() => cancelHide, [])
+  if (!scope || !spot) return null
+  const symbol = ctx.instance.symbol
+  const entries: MenuEntry[] = [
+    ...tradeOrderEntries(host, ctx, spot.price, api?.mainSeries().bars().at(-1)?.close ?? null),
+    { type: 'separator' },
+    {
+      type: 'item',
+      label: `在 ${priceText(spot.price)} 添加告警…`,
+      disabled: symbol === null,
+      onSelect: () => symbol && ctx.openDialog({ type: 'alert', symbol, price: spot.price }),
+    },
+  ]
+  return (
+    <Menu.Root
+      open={open}
+      onOpenChange={(next) => {
+        live.current.open = next
+        setOpen(next)
+        if (!next) setSpot(null)
+      }}
+    >
+      <Menu.Trigger
+        className="kc-trade-plus"
+        aria-label={`在 ${priceText(spot.price)} 下单`}
+        style={{ top: spot.y - SIZE / 2, left: spot.left }}
+        onPointerEnter={() => {
+          cancelHide()
+          live.current.over = true
+          setOver(true)
+        }}
+        onPointerLeave={() => {
+          live.current.over = false
+          setOver(false)
+          if (!live.current.open) hideSoon()
+        }}
+      >
+        +
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner className="kc-menu-positioner" side="left" align="center" sideOffset={4}>
+          <Menu.Popup className="k-pop" aria-label="下单菜单">
+            <MenuEntries entries={entries} />
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  )
+}

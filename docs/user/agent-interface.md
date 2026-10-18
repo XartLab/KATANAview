@@ -2,6 +2,23 @@
 
 浏览器里的 `window.katana` 读应用状态、经同一个控制器改面板。Agent 的修改跟界面上的操作走同一条路，并记进 Agent 操作日志。
 
+## 连接与权限
+
+`window.katana` 上只有 `version` 和 `connect`。先报身份，拿到句柄，之后所有调用都从句柄上调（没有不带身份的调用）：
+
+```js
+const k = window.katana.connect({ kind: 'script', name: 'my-bot' })
+// OpenAlice：window.katana.connect({ kind: 'openalice', name: '<OpenAlice 工作区 id>', session: '<会话 id>' })
+k.describe()
+```
+
+- `kind` 是 `openalice`、`script`、`other`；`name` 是 Agent 的名字（OpenAlice 写它的工作区 id，会话 id 写进 `session`，只进日志）。
+- **新连上来的 Agent 默认只能读界面状态**，别的都被拒。用户在「连接」里设每个 Agent 的权限：6 项资源，每项允许 / 先问 / 拒绝，加一个工作区范围。
+  说明见 [Agent 权限](agent-permissions.md)。
+- 被拒的读会抛 `AgentDenied`，被拒的写返回 `{ ok: false, code: 'denied', message }`，message 写明缺哪项、在哪里开。
+- 权限是「先问」的写，不立刻执行：返回 `{ ok: true, status: 'pending', id }`，人在界面里接受后才执行；用 `pending()` 看结果。
+- 下面各调用的权限归属见 [Agent 权限](agent-permissions.md#每个调用要哪项权限)。
+
 ## 读
 
 | 接口 | 返回 |
@@ -10,7 +27,19 @@
 | `catalog(market?)` | 新小部件目录（按市场裁剪），带菜单路径。 |
 | `schema(kind)` | 某类面板能改的东西：设置字段、列、工具条；`built` 表示是否已实装。 |
 | `widget(widgetId)` | 某个面板实例。 |
-| `history()` | Agent 操作日志（最近 200 条）。 |
+| `watchlists()` | 自选列表（跟账户走，所有工作区共用一份）：id、名字、品种、排序。 |
+| `symbolFavorites()` | 收藏的资产（品种搜索里加星的，资产代码如 `BTC`；跟账户走，所有工作区共用一份）。 |
+| `alerts()` | 价格告警（跟账户走）与触发记录。 |
+| `ledger.status()` | 交易台账的状态：`loading`、`ready`、`unsaved`（落盘失败，改动只在本次会话里）、`unavailable`（浏览器不让存，只在本次会话里记）、`locked`（库是旧格式，只读）；另有 `exported`（当前这份数据导出过，之后一有改动就变回 `false`）。 |
+| `ledger.export()` | 整库导出：返回 `{ ok, json, version, counts }`，`json` 是带版本的备份文本（账户、品种规格、成交、委托、资金流水、批次、剧本）。台账因格式对不上锁住时也能导出（版本是库里的旧版本）。导入和重置只在界面上由人做，Agent 没有。 |
+| `ledger.read(query)` | 读交易台账：`kind` 是 `accounts`、`instruments`、`trades`、`orders`、`cashflows`、`batches`、`playbooks`、`positions`、`matches`（开平仓配对与盈亏）、`summary`（账户汇总）；可带 `account`、`instrument`、`from`、`to`（UTC 毫秒）、`pending`（只看待确认批次里的）、`limit`（默认 1000，最多 10000）。金额、价格、数量都是十进制字符串。 |
+| `risk.status()` | 风险限额（只读）：`{ storage, limits, locks, pendingChanges }`。`storage` 是 `ok` 或 `unreadable`（存储读不出来）；`locks` 是各账户现在的越限状态。设、改、删限额和确认放宽只在界面上由人做，Agent 没有。 |
+| `execution.status()` | 交易锁与待确认订单数：`{ locked, pending }`。 |
+| `execution.orders(query?)` | 订单（台账里的委托，含回放账户的挂单）：可带 `account`、`instrument`、`limit`；金额价格数量是十进制字符串。 |
+| `execution.positions(account?)` | 持仓与浮动盈亏（回放账户有最新价才有浮动盈亏）。 |
+| `history()` | 这个 Agent 自己的操作记录（改动、被拒的、进了待确认的，同时在「日志」面板里；保留行数以日志设置为准）。 |
+| `pending()` | 这个 Agent 自己的待确认（改面板 / 自选 / 告警、开账户加品种、台账补录、订单），含最近处理过的结果：`kind`（`action` / `order` / `batch`）、`summary`、`state`（`pending` / `accepted` / `rejected`）、`outcome`。 |
+| `permissions()` | 这个 Agent 现在的权限：`levels`（6 项）和 `scope`（`'all'` 或工作区 id 的列表）。 |
 
 ## 写
 
@@ -18,16 +47,91 @@
 |---|---|
 | `addPanel(kind, { workspaceId?, paneId? })` | 在工作区的格子里加一个面板，返回 `widgetId`。 |
 | `exec(widgetId, action)` | 对面板执行一个 `PanelAction`（改设置、换品种、联动组、列、工具条、图层、模板），返回 `{ ok, message? }`，并记日志。 |
+| `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`。新建与复制的结果带新列表的 `id`；记日志。 |
+| `symbolFavorite(action)` | 改品种收藏：`toggle`（`base`）、`set`（`base`、`on`）、`clear`；最多 200 个；记日志。 |
+| `alert(action)` | 改价格告警：`create`、`edit`、`stop`、`resume`、`delete`、`clearLog`。新建的结果带新告警的 `id`；记日志。 |
+| `ledger.action(action)` | 改交易台账（只记已经发生的事，不下单）：`account.create`、`account.update`、`instrument.upsert`、`trade.add`、`trade.annotate`（备注与剧本；剧本要是台账里已有的）、`order.add`、`cashflow.add`、`import.commit`。**Agent 只能补录**：成交、委托、资金流水的新增先进「待确认批次」，人工接受后才进持仓与统计；不能改、删已有记录，不能改记账方法、持仓模式、已有品种的规格，不能接受或撤销批次，不能建、改、删剧本（`playbook.create` / `playbook.update` / `playbook.delete` 只在界面上做）。开账户、改账户名、加品种规格、给成交写备注（`account.create`、`account.update`、`instrument.upsert`、`trade.annotate`）也要人确认：返回 `status: 'pending'`，接受后才生效。记日志（只记动作类型与结果）。 |
+| `execution.submit(request, note?)` | 提交一张**待确认**的订单（见下）；返回 `{ ok, id }` 或 `{ ok: false, code, message }`。记日志。 |
 
 ```js
-const id = window.katana.addPanel('chart').widgetId
-window.katana.exec(id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
-window.katana.exec(id, { type: 'addLayer', ref: 'rsi' })
+const id = k.addPanel('chart').widgetId
+k.exec(id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
+k.exec(id, { type: 'addLayer', ref: 'rsi' })
+
+const list = k.watchlist({ type: 'create', name: '主力' }).id
+k.watchlist({ type: 'add', list, symbols: ['SIM1USDT.P@sim', 'SIM2USDT.P@sim'] })
+k.watchlist({ type: 'sort', list, sort: { column: 'change', descending: true } })
 ```
 
-品种写成 `代码@交易所`，永续代码加 `.P`。开发服务器里的模拟品种：`SIM1USDT.P@sim`、`SIM2USDT.P@sim`、`SIM3USDT@sim`、`SIM4USDT@sim`。`addLayer` 的 `ref` 是图表面板指标目录里的 id（如 `rsi`、`ema`）。
+自选列表最多 50 个、每个最多 250 个品种；最后一个列表删不掉。
+
+```js
+k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100000, repeat: 'once', note: '突破' })
+```
+
+告警的条件是 `above`（上穿）或 `below`（下穿），`repeat` 是 `once`（触发一次就停）或 `every`（每穿过一次触发一次），
+`expiresAt` 是到期的毫秒时间戳。同时生效最多 50 条。判断只在页面开着时做（开着几个标签页时只有一个在判断）。
+
+品种写成 `代码@交易所`，永续代码加 `.P`。开发服务器里的模拟品种：`SIM1USDT.P@sim`、`SIM2USDT.P@sim`、`SIM3USDT@sim`、`SIM4USDT@sim`。
+换品种（`symbol`）时认不得的代码返回 `ok: false` 和原因：不是 `代码@交易所`，或者品种目录已经从它的数据源拉到、却没有这个代码。
+数据源没连接、目录还没到时不知道有没有，照样换上，连上以后面板显示「无此品种」或正常出数据。`addLayer` 的 `ref` 是图表面板指标目录里的 id（如 `rsi`、`ema`），可以带 `params`（只写与默认值不同的项，
+如 `{ type: 'addLayer', ref: 'rsi', params: { length: 21 } }`）。
+副图的折叠与先后也走同一个通道：`{ type: 'layer', id, collapsed: true }` 把这个副图收成细条（`false` 展开），`{ type: 'moveLayer', id, to }` 把图层挪到第 `to` 位
+（从 0 数，超出夹到头尾；副图的先后就是图层的先后），最大化是设置 `maximizedPane`（图层 id，空是没有）：`{ type: 'set', key: 'maximizedPane', value: id }`。
+图上点窗格按钮改的也存成这几项。图下方的导航按钮与副图的窗格按钮的显示方式是设置 `navButtons`、`paneButtons`（`always`、`hover`、`hidden`）。
+比较品种也是图表的一个图层：`ref: 'compare'`，`params` 里写品种（`symbol`，必填）、坐标轴（`axis`：`main` 主图价格轴，默认；`new` 新价格坐标轴）、
+样式（`style`：`line`、`area`、`candles`、`bars`）、颜色（`color`，`#rrggbb`，不写是默认的蓝色），
+如 `{ type: 'addLayer', ref: 'compare', params: { symbol: 'SIM2USDT.P@sim' } }`；要相同百分比坐标轴的效果，另外把 `priceScale` 设成 `percent`（也可以是 `indexed`，以 100 为基准）。
+新价格坐标轴放在主价格轴的另一边；主价格轴在哪一边由设置 `priceScaleSide`（`right` 默认、`left`）定，`lockPriceRatio`（锁定价格与 K 线比例，`true` 时不再自动缩放）、
+`scalePriceOnly`（只按主图缩放）也在设置里。
+
+### 交易台账
+
+台账存在浏览器的 IndexedDB 里（不依赖后端），金额、价格、数量一律写成十进制字符串（`'0.001'`，不要用数字），时间是 UTC 毫秒。
+成交要先有品种规格（最小价位 `tickSize`、合约乘数 `contractSize` 等；`tickSize: '0'` 是不知道，跳数就算不出）：
+
+```js
+const ledger = k.ledger
+// 开账户、加品种也要人确认：返回 { ok: true, status: 'pending', id }，人接受后用 ledger.read 取账户 id
+ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' })
+ledger.action({ type: 'instrument.upsert', spec: { ref: 'BTCUSDT.P@binance', kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '0.1', qtyStep: '0.001' } })
+// ……人在界面上接受以后
+const account = ledger.read({ kind: 'accounts' })[0].id
+const added = ledger.action({
+  type: 'trade.add',
+  account,
+  trades: [
+    { instrument: 'BTCUSDT.P@binance', side: 'buy', qty: '2', price: '100', time: Date.now() - 60_000, fees: [{ kind: 'commission', amount: '0.4', currency: 'USDT' }] },
+    { instrument: 'BTCUSDT.P@binance', side: 'sell', qty: '2', price: '101.5', time: Date.now() - 30_000 },
+  ],
+})
+// added.batchId 是待确认的批次；人在界面上接受后，下面才读得到
+ledger.read({ kind: 'trades', account, pending: true })
+ledger.read({ kind: 'matches', account })
+```
+
+这个接口要「台账补录」权限（最高到「先问」），读要「读交易数据」。账户的来源（`source`）是 `manual`（手工）、`import`（导入）、`sim`、`replay`、`live`，创建后不能改；Agent 只能建手工和导入的账户。
+同一笔成交再补一次（交易所成交号一样，或没有成交号但品种、时间、方向、价格、数量都一样）会被认出来跳过，结果里有 `skipped`。
+整批成交里任何一笔不合法（数量不是步长的整数倍、价格不是最小价位的整数倍、时间在未来、没有这个品种的规格……）就整批不写，返回哪一笔、为什么。
+
+### 交易（Execution Gateway）
+
+```js
+const { execution } = k
+execution.status()   // { locked: false, pending: 0 }
+execution.submit(
+  { account: '<回放账户号>', instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'limit', qty: '0.01', price: '100.5', takeProfit: '102', stopLoss: '99' },
+  '回踩买入',
+)
+k.pending()          // 等人在顶栏「待确认」里接受
+```
+
+- 订单类型 `market`、`limit`、`stop`、`stop_limit`（`price` 是限价，`stopPrice` 是触发价）；可带止盈 `takeProfit`、止损 `stopLoss`（括号单，一边成交另一边撤）。
+- **Agent 只能提交待确认的订单。** 它不进台账、不进场所；人接受时锁、账户、场所、校验全重新过一遍。Agent 不能直接下单、改单、撤单，不能开关交易锁，不能开回放账户。
+- 交易锁上时 `submit` 被拒（`code: 'locked'`）。账户要有场所：现在只有回放账户（`source: 'replay'`）能下单；手工、导入账户只记已经发生的事，被拒（`code: 'venue'`）。
+- 成交、手续费进台账，订单表、交易表、持仓表读的是同一份。
 
 ## 规矩
 
 - Agent 的输出只能作为带来源的建议，人工接受后才生效；不写成产品承诺或已确认的决定。
-- 下单以后也只能经唯一的 Execution Gateway 与全局交易锁，Agent 不另开旁路。
+- 下单只经唯一的 Execution Gateway 与全局交易锁，Agent 不另开旁路：Agent 只能提交**待确认**的订单，人在顶栏「待确认」里接受后才下单。

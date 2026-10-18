@@ -19,14 +19,20 @@ export function visibleExtremes(bars: readonly Bar[], from: number, to: number):
     if (low < 0 || bars[index].low < bars[low].low) low = index
   }
   if (high < 0) return []
-  return [{ index: high, price: bars[high].high, type: 'high', change: null }, { index: low, price: bars[low].low, type: 'low', change: null }]
+  return [
+    { index: high, price: bars[high].high, type: 'high', change: null },
+    { index: low, price: bars[low].low, type: 'low', change: null },
+  ]
 }
 
 /** 新波段至少要涨跌多少（百分数）：区间振幅的 15%，限在 0.8%–8%，再按区间长短（根数 / 200，限在 0.3–2）放缩。 */
 function swingThreshold(bars: readonly Bar[], first: number, last: number) {
   let high = -Infinity
   let low = Infinity
-  for (let index = first; index <= last; index++) { high = Math.max(high, bars[index].high); low = Math.min(low, bars[index].low) }
+  for (let index = first; index <= last; index++) {
+    high = Math.max(high, bars[index].high)
+    low = Math.min(low, bars[index].low)
+  }
   const range = ((high - low) / ((high + low) / 2)) * 100
   const scale = Math.max(0.3, Math.min(2, (last - first) / 200))
   return Math.max(0.8, Math.min(8, 0.15 * range)) * scale
@@ -54,11 +60,22 @@ export function swingPoints(bars: readonly Bar[], from: number, to: number): Ext
       if (before.low <= bar.low || after.low < bar.low) low = false
     }
     if (!high && !low) continue
-    const point: Extreme = high ? { index, price: bar.high, type: 'high', change: null } : { index, price: bar.low, type: 'low', change: null }
+    const point: Extreme = high
+      ? { index, price: bar.high, type: 'high', change: null }
+      : { index, price: bar.low, type: 'low', change: null }
     const previous = points[points.length - 1]
     if (!previous) points.push(point)
-    else if (point.type === previous.type) { if (point.type === 'high' ? point.price > previous.price : point.price < previous.price) points[points.length - 1] = point }
-    else if (Math.abs((point.price - previous.price) / previous.price) * 100 >= threshold || point.index - previous.index >= apart) points.push(point)
+    else if (point.type === previous.type) {
+      if (point.type === 'high' ? point.price > previous.price : point.price < previous.price)
+        points[points.length - 1] = point
+    } else if (
+      Math.abs((point.price - previous.price) / previous.price) * 100 >= threshold ||
+      point.index - previous.index >= apart
+    )
+      points.push(point)
   }
-  return points.map((point, index) => ({ ...point, change: index === 0 ? 0 : (point.price - points[index - 1].price) / points[index - 1].price }))
+  return points.map((point, index) => ({
+    ...point,
+    change: index === 0 ? 0 : (point.price - points[index - 1].price) / points[index - 1].price,
+  }))
 }

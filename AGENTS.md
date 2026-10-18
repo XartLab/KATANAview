@@ -24,14 +24,15 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 
 ## 产品底线
 
-- 功能以 ATAS 为底账；交互与布局照 TradingView / OpenMarket（ATAS 界面过时）；两者都没有的才是 KATANA 自有。不另出新设计。
+- 功能以 ATAS 为底账；交互与布局照 TradingView / OpenMarket（ATAS 界面过时）。这只管「有哪些功能、长什么样」：参照产品有的，
+  不另出一套新样子；怎么实现，以及两者都没有的 KATANA 自有部分（如指标运行时、白板推演，#319），要我们自己想清楚怎么做，先调研再定。
 - 外观：基础件（按钮、输入、数字框、下拉、分段、开关、菜单、对话框、提示、工具条、标签页）照抄 OpenMarket 实测样式
   （尺寸、圆角、白色透明度层级、阴影）；KATANA 自有件（StatusLED、LCD 读数、点阵、角括号、滑块、勾选）照组件卡
   （KATANAview `design/katana-console/project/components/`）。皮肤都在 `src/ui/ui.css`，颜色落到 `design/tokens.json` 生成的 token。
 - 「对齐 TradingView」指功能、组件与图表功能，不是照搬它的动效；动效我们自己做（菜单从触发处轻升、对话框升起、弹簧滑移）。
   不做「减少动态效果」功能，也不跟系统的 `prefers-reduced-motion`。
-- 不画假数据：没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。开发与测试用模拟市场，
-  它只在开发与测试构建里出现、代码写明是模拟，正式构建里没有（决策记录 0009）。
+- 不画假数据：没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。开发与测试用本机服务的模拟行情源（`pnpm dev:all`），
+  前端自己不带任何数据源，正式构建里没有模拟（决策记录 0009、0020）。
 - 面板的任何修改都走 `controller.panelAction`（界面与 `window.katana` 共用），不另开旁路。
 - 下单入口将来必须经过唯一 Execution Gateway 与全局交易锁；面板不得直连券商或 mock broker。fixture、模拟、回放、实盘账户不得混为一个模式。
 - 模型 / Agent 输出只能作为带来源的建议，人工接受后才生效。
@@ -58,16 +59,43 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 
 ---
 
+## 人机协作（4D）
+
+照 Anthropic AI Fluency 的 4D 框架（Delegation、Description、Discernment、Diligence）分工。来由见 [decisions.md](docs/decisions.md)。
+
+- **委派（Delegation）。**
+  - **用户定：** 方向、外观、取舍、要不要做、做到哪。
+  - **主会话做：** 设计、审代码、合并。
+  - **子代理做：**
+    - 写代码、修 bug、调研派 **Sonnet**；
+    - 对齐表计数、文档同步、简单的合并冲突这类机械活派 **Haiku**。
+  - **只有人能做：** 改产品方向、推翻已记下的决定、动交易底线、删数据。
+- **描述（Description）。**
+  - 每件事先写成 issue（目标、参考出处、要定的、验收）。
+  - 派给子代理的提示词照 [任务提示词模板](docs/agents/task-prompts.md) 写，不每次从头写。
+  - 讲清：做什么、读什么、哪些已定、硬约束、门禁、怎么交报告。
+- **判断（Discernment）。** 不信顺利的路径，包括子代理的报告：
+  - **产出：** 门禁全过，每个功能有正面证明。
+  - **过程：** 看 diff，不只看报告。子代理说「验证过」的，主会话至少抽查一项。
+  - **用户验收：** 看得见的功能合并前，给用户一个预览点一遍（见 [工作流程](docs/contributing/workflow.md#用户验收)），用户说行再合。
+- **尽责（Diligence）。**
+  - 提交与 PR 写明 AI 参与：署名行和 Claude Code 脚注。
+  - 出处与读取日期写进注释，读不到的标「待核对」，不编。
+  - 门禁没全过不合。CI 跑不了时按本地门禁合，并在 PR 里写明。
+  - 用户确认的决定记进 `decisions.md`。
+
+---
+
 ## 门禁
 
 改动要以下几项**一起**通过才算完成，每项拦一类问题：
 
-- `pnpm test`：结构检查（ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向）、
+- `pnpm test`：格式与代码检查（`vp check`：Oxfmt + Oxlint，有一条提示就不过）、结构检查（ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向）、
   文档链接检查、全部单测。结构检查失败是真的设计违规，不是格式小事。
 - `pnpm typecheck`：类型对得上。
 - `pnpm build`：还能打包。
-- `pnpm test:e2e`：动了图表时跑。截图基线在 Playwright 官方镜像（`mcr.microsoft.com/playwright:v1.56.1-noble`）里生成与比对，跟 CI 一样；
-  别的机器上字体光栅化不同，只跑非截图项（`--ignore-snapshots`），截图交给 CI。
+- `pnpm test:e2e`：动了图表或画布上画的面板时跑（图表包的浏览器测试 + `e2e/` 的面板截图）。
+  截图基线在 Playwright 官方镜像（`mcr.microsoft.com/playwright:v1.56.1-noble`）里生成与比对，跟 CI 一样；别的机器上字体光栅化不同，只跑非截图项（`--ignore-snapshots`），截图交给 CI。
 
 CI 跑同样的几项。少过一项都不算完成。
 
@@ -79,7 +107,7 @@ CI 跑同样的几项。少过一项都不算完成。
 
 - **单测**测纯逻辑与契约：面板契约、工作区模型、控制器、Agent 接口、市场包解析；组件用 `react-dom/server` 渲染成字符串测结构。
 - **一次性脚本**放 `.scratchpad/`，做实验、抓输出。
-- **看得见的、要交互的，在浏览器里验**：`pnpm build` 后用 `vite preview` 起服务，用 agent-browser 走一遍真实流程
+- **看得见的、要交互的，在浏览器里验**：`pnpm dev:all` 起界面和本机服务，用 agent-browser 走一遍真实流程
   （开连接、选品种、看图、拖动、缩放），截图看过、控制台与网络没有报错、axe 没有新违规；交付的证据用 design-pipeline 的
   `evidence capture` 采。不自己写验证脚本，工具缺的能力回 design-pipeline 补。命令见 [测试](docs/contributing/testing.md)。
 
@@ -90,8 +118,9 @@ CI 跑同样的几项。少过一项都不算完成。
 - **测用户看到的，不测元素在不在。** 浏览器检查要断言用户真正看到的：算出来的可见性与颜色、非零的尺寸、真实点击后的变化、
   画布上的像素。
 
-浏览器里用模拟市场：开发服务器里「连接」有「模拟行情」；打包验证用 `VITE_SIM_MARKET=on pnpm build` 再 `vite preview`。
-单测用模拟市场并固定时间（`createSimFeed` 的时钟可注入），不依赖网络。
+浏览器里用本机服务的模拟行情：`pnpm dev:all` 起来后，「连接」里有「模拟行情」（服务只在开发服务器里被发现，`build` + `vp preview` 的页面连不上服务，打包产物的验证走桌面壳）。
+单测里纯逻辑的模型用 `@katanaview/market/sim` 的纯函数并固定时间（`createSimFeed` 的时钟可注入），需要经数据源的用 `src/connections/test-service.ts` 的线协议夹具，不依赖网络，也不起进程内的假 Datafeed；面板的浏览器测试一律经本机服务的测试车道收行情（`openPanel` 建车道，`setTime` 拨服务与浏览器的时间，见 [测试](docs/contributing/testing.md)）。
+开发时 `pnpm dev:all` 一起起界面和本机服务。
 
 ## 真验证，不许只说
 
@@ -115,7 +144,7 @@ CI 跑同样的几项。少过一项都不算完成。
 **分层与依赖（`.dependency-cruiser.cjs`，违反即门禁红）。**
 
 - 包之间：应用 → `@katanaview/market` → `@katanaview/chart`；市场包只用图表包的类型；包外只从包的出口引入。
-- 应用内从下到上：`styles` → `ui`、`connections` → `panels`（`kit` 在具体面板之下）→ `workspace` → `agent` → `shell` →
+- 应用内从下到上：`styles`、`logging`（日志的写入接口，谁都能写）→ `ui`、`connections` → `ledger`（交易台账，决策记录 0014）→ `analysis` → `panels`（`kit` 在具体面板之下）→ `workspace` → `agent` → `shell` →
   `router` / `main`，只许往下依赖。
 - 面板跟宿主只经 `panels/kit/host.ts` 的 `PanelHost` 与 `ctx.dispatch` 打交道。
 - 图表包内部：`motion` → `model`（`studies` 只依赖 model 的类型）→ `render` → `primitives` → `view` → `api`；往图上加东西只走可画层。
@@ -127,7 +156,11 @@ CI 跑同样的几项。少过一项都不算完成。
 
 **风格。**
 
-- TypeScript strict；无分号、单引号。**不要跑 `pnpm format` 或任何全量格式化**，只改自己动到的地方。
+- TypeScript strict；无分号、单引号、行宽 120。格式交给 Oxfmt（配置在 `vite.config.ts` 的 `fmt`）：改完跑 `pnpm exec vp check --fix`，
+  `pnpm test` 会查。Markdown 不格式化，照周围的写法。
+- 代码检查（Oxlint，带类型信息，配置在 `vite.config.ts` 的 `lint`）有一条提示就不过。真要豁免一处，写
+  `// oxlint-disable-next-line <规则>`，上一行写为什么；用不上的豁免也会报。React 的写法照官方文档：由 props 推导的状态在渲染时调整或换 key，
+  effect 里要读最新值用 `useEffectEvent`，不在渲染里写 ref、不在渲染里取时间。
 - 注释写代码表达不了的约束与出处（例：「照 OpenMarket 的 …，2026-10-06 读自其源码」），不写「下一行做什么」。
 - 用成熟的轮子降低复杂度；加依赖前先查现有依赖的文档和类型定义，确认做不到再加。
 - 内部文档、注释、提交说明用中文；对外的 README、CONTRIBUTING、SECURITY、CHANGELOG、GitHub 模板用英文。
@@ -162,6 +195,25 @@ CI 跑同样的几项。少过一项都不算完成。
 - `feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。
 - 只 `git add` 这次改动的文件；不提交构建产物、`.scratchpad/`、无关改动。
 - 推送前门禁全过；图表仓库的同步见 [工作流程](docs/contributing/workflow.md)，不强推。
+
+## Agent skills
+
+用 [mattpocock/skills](https://github.com/mattpocock/skills)（Claude Code 插件 `mattpocock-skills`）：`/grill-with-docs` 拷问对齐、
+`/to-spec` 写规格、`/to-tickets` 拆小票、`/implement`（内含 `/tdd`、`/code-review`）、`/pr`、`/retro`。技能是英文的，产出照本仓库的规矩用中文；
+技能跟这份指南冲突时，以这份指南为准。
+
+### Issue tracker
+
+GitHub Issues（XartLab/KatanaConsole），图表包的事也开在这里；会话里只走 REST。见 [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md)。
+
+### Triage labels
+
+默认的五个分流标签。见 [docs/agents/triage-labels.md](docs/agents/triage-labels.md)。
+
+### Domain docs
+
+多上下文：控制台与图表引擎各一份术语表，地图在 [GLOSSARY-MAP.md](GLOSSARY-MAP.md)；决策记录沿用两处现有目录与格式。
+见 [docs/agents/domain.md](docs/agents/domain.md)。
 
 ---
 

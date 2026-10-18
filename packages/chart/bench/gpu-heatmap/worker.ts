@@ -31,10 +31,17 @@ async function heatJob(setup: Setup): Promise<Job> {
   const lut = makeLut()
   const items = panels.map((panel, index) => buildPanel(panel, setup.rects[index], lut))
   const append = () => panels.forEach((panel, index) => appendedPanel(items[index], panel, panel.append().moved))
-  const release = () => { for (const item of items) disposePanel(item); lut.dispose() }
+  const release = () => {
+    for (const item of items) disposePanel(item)
+    lut.dispose()
+  }
 
   if (setup.mode === 'shared') {
-    const renderer = new THREE.WebGPURenderer({ canvas: setup.canvases[0] as unknown as HTMLCanvasElement, antialias: false, forceWebGL: true })
+    const renderer = new THREE.WebGPURenderer({
+      canvas: setup.canvases[0] as unknown as HTMLCanvasElement,
+      antialias: false,
+      forceWebGL: true,
+    })
     await renderer.init()
     renderer.setPixelRatio(setup.dpr)
     renderer.setSize(setup.stage.width, setup.stage.height, false)
@@ -43,7 +50,10 @@ async function heatJob(setup: Setup): Promise<Job> {
       backend: backendName(renderer),
       append,
       draw: (time) => renderShared(renderer, items, panels, time),
-      dispose() { release(); renderer.dispose() },
+      dispose() {
+        release()
+        void renderer.dispose()
+      },
     }
   }
 
@@ -51,13 +61,19 @@ async function heatJob(setup: Setup): Promise<Job> {
   // 同一布局里面板一样大，每块 OffscreenCanvas 只在开头定一次尺寸。
   const { width, height } = setup.rects[0]
   const surfaces = Array.from({ length: Math.min(POOL_SIZE, panels.length) }, () => new OffscreenCanvas(1, 1))
-  const renderers = await Promise.all(surfaces.map(async (canvas) => {
-    const renderer = new THREE.WebGPURenderer({ canvas: canvas as unknown as HTMLCanvasElement, antialias: false, forceWebGL: true })
-    await renderer.init()
-    renderer.setPixelRatio(setup.dpr)
-    renderer.setSize(width, height, false)
-    return renderer
-  }))
+  const renderers = await Promise.all(
+    surfaces.map(async (canvas) => {
+      const renderer = new THREE.WebGPURenderer({
+        canvas: canvas as unknown as HTMLCanvasElement,
+        antialias: false,
+        forceWebGL: true,
+      })
+      await renderer.init()
+      renderer.setPixelRatio(setup.dpr)
+      renderer.setSize(width, height, false)
+      return renderer
+    }),
+  )
   return {
     backend: `${backendName(renderers[0])} × ${renderers.length}`,
     append,
@@ -70,7 +86,10 @@ async function heatJob(setup: Setup): Promise<Job> {
       })
       post({ type: 'frame', bitmaps, inputs }, bitmaps)
     },
-    dispose() { release(); for (const renderer of renderers) renderer.dispose() },
+    dispose() {
+      release()
+      for (const renderer of renderers) void renderer.dispose()
+    },
   }
 }
 

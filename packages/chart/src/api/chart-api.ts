@@ -1,34 +1,130 @@
-import type { PaneInfo } from '../model/panes'
-import type { Bar, ChartMouseEvent, ChartOptions, CrosshairEvent, DeepPartial, VisibleRangeEvent } from '../model/types'
+import type { UpdateKind } from '../model/bars'
+import type { PaneChange, PaneInfo, PaneLayout } from '../model/panes'
+import type { AddedSeriesType, SeriesOptions } from '../model/series'
+import type {
+  Bar,
+  BidAsk,
+  ChartMouseEvent,
+  ChartOptions,
+  ChartRegion,
+  CrosshairEvent,
+  DeepPartial,
+  ExternalCrosshair,
+  FillMarker,
+  PriceRange,
+  VisibleRangeEvent,
+} from '../model/types'
 import type { PriceLine, PriceLineInput } from '../primitives/price-line'
 import type { ChartPrimitive } from '../primitives/primitive'
-import type { StudyReadout, StudySpec } from '../studies/types'
+import type { StudyData, StudyInputsEvent, StudyReadout, StudySpec } from '../studies/types'
 
 // 图表的公开接口（照 lightweight-charts 的 IChartApi，只参考设计不抄代码）。宿主应用只经它驱动引擎。
 
-export type ChartApi = {
-  readonly element: HTMLElement
+/**
+ * 一个序列的数据（照 lightweight-charts 的 ISeriesApi 的数据部分）。主序列由 chart.mainSeries() 给：时间轴按它排（照 TradingView，
+ * 主序列定时间轴），指标、足迹、TPO、Order Flow 都按它算。
+ */
+export type SeriesDataApi = {
+  /** 整份替换（换品种、换周期）。 */
   setData(bars: readonly Bar[]): void
   /** 往左补历史，返回实际补了几根。 */
   prependData(bars: readonly Bar[]): number
-  update(bar: Bar): void
+  /**
+   * 实时更新：kind 不给时按时间认（同一时间改最后一根，更晚的新开一根，照 lightweight-charts）；非时间柱几根可以同一时间开，
+   * 由调用方说明是新开一根（append）还是改最后一根（replace）。比最后一根早的忽略。
+   */
+  update(bar: Bar, kind?: UpdateKind): void
   bars(): readonly Bar[]
+}
+
+/**
+ * 加上的序列（对比、叠加的品种）：数据接口跟主序列一样，K 线按时间对到主序列的 K 线上（照 TradingView，主序列定时间轴；
+ * 落在主序列同一根里的几根并成一根，早于主序列第一根的不显示）。
+ */
+export type SeriesApi = SeriesDataApi & {
+  applyOptions(patch: Partial<SeriesOptions>): void
+  options(): SeriesOptions
+  /** 主序列第 index 根那里这个序列的 K 线（对齐后的，几根并成的那根；值是原价，不是百分比）；没对上是 null。宿主的图例用。 */
+  barAt(index: number): Bar | null
+  /** 从图上拿掉；拿掉后再调别的不做事。 */
+  remove(): void
+}
+
+export type ChartApi = {
+  readonly element: HTMLElement
+  /** 主序列：数据从这里给。 */
+  mainSeries(): SeriesDataApi
+  /**
+   * 加一个序列（照 lightweight-charts 的 addSeries）：画在主图上、主序列之上。priceScaleId 默认 'right'，跟主序列共用主图价格轴；
+   * 主图价格轴是百分比坐标时各序列按自己可见的第一个值算百分比（照 TradingView 的「比较」）。给别的 id 就放在叠加轴上。
+   */
+  addSeries(type: AddedSeriesType, options?: Partial<SeriesOptions>): SeriesApi
   applyOptions(patch: DeepPartial<ChartOptions>): void
   options(): ChartOptions
   subscribeCrosshair(listener: (event: CrosshairEvent) => void): () => void
+  /**
+   * 摆一条宿主给的十字线（同组别的图的光标）：time 要正好是某根 K 线的开盘时间，对不上现有的柱就不画；price 给了就连价格横线
+   * 一起画（只在主图里，不在主图可见范围内只画竖线），不给只画竖线与时间标签。null 摘掉。摆上去就是这张图现在的十字线
+   * （光标这时在图上也让位）；指针在这张图上一动（移动、拖、滚轮、动到坐标轴上）
+   * 就摘掉它，不留着等光标走了再露出来，要标记的得重新摆。滚动、缩放、补历史、数据更新不摘，它按时间记，仍对着原来那根柱。
+   * 摆一条、摘一条的用法照 lightweight-charts 的 setCrosshairPosition / clearCrosshairPosition；指针优先的规则是我们自己定的。
+   * 订阅十字线的人收到的事件带 external: true（图例照样跟着走），宿主别把它再发出去。
+   */
+  setCrosshair(position: ExternalCrosshair | null): void
   subscribeVisibleRange(listener: (event: VisibleRangeEvent) => void): () => void
+  /**
+   * 主图价格轴现在显示的价格范围；还没贴合过（没数据）时 null。拖价格轴、竖直拖图、自动缩放跟着数据挪、被 setVisiblePriceRange
+   * 摆过去，只要范围变了（精度到 9 位有效数字）就发一次；摆过去引起的变化不发回来（宿主据此做价格轴联动，不会互相回声）。
+   */
+  visiblePriceRange(): PriceRange | null
+  /** 摆一个价格范围到主图价格轴（别的图同价同高）：直接到位，价格轴转手动；范围不成立什么也不做。 */
+  setVisiblePriceRange(range: PriceRange): void
+  subscribeVisiblePriceRange(listener: (range: PriceRange) => void): () => void
+  /** 主图价格轴现在是不是自动缩放。 */
+  autoScale(): boolean
+  /**
+   * 主图价格轴的自动缩放开 / 关变了就发一次（照 TradingView：手动拖价格轴自动就取消，双击价格轴回到自动）：拖价格轴、竖直拖图、
+   * 滚轮拉伸价格轴、`setVisiblePriceRange` 摆范围转成手动，双击价格轴、`resetView()`、`setAutoScale(true)` 回到自动，
+   * 宿主用 `applyOptions` 改 `priceScale.autoScale` 也发（宿主拿自己存的值比一下就知道是不是自己引起的）。
+   * 最多每帧一次，挂上之后的第一帧不发。
+   */
+  subscribeAutoScale(listener: (on: boolean) => void): () => void
   scrollBars(bars: number): void
   zoom(factor: number): void
   scrollToRealtime(): void
   resetView(): void
+  /** 只重置时间坐标：间距和右侧留白复位，价格轴不动（双击时间轴就是它）。 */
+  resetTimeScale(): void
   fitContent(): void
+  /** 主图价格轴开 / 关自动缩放；开的时候锁着价格与 K 线比例的，重新贴合一次再按新的比例锁上（锁不会被解开）。 */
   setAutoScale(on: boolean): void
   /** 整份替换图上的指标；参数没变的不重算。注册表里没有的 type 忽略。 */
   setStudies(specs: readonly StudySpec[]): void
   panes(): readonly PaneInfo[]
   subscribePanes(listener: (panes: readonly PaneInfo[]) => void): () => void
+  /**
+   * 副图窗格的顺序、折叠与最大化（照 TradingView 的窗格按钮）。顺序就是 setStudies 里副图指标的先后；折叠与最大化按副图指标 id，
+   * 用 setPaneLayout 放进来：折叠的格收成一条细条（不画内容，宿主的图例还能贴在上面），最大化的格占满，其余格（含主图）收成细条，
+   * 还原后各格自己的折叠还在。id 不认识的先留着，指标建出来就生效。主图自己不能折叠。
+   * 图上的按钮由选项 `buttons.pane` 决定显示不显示；点了按钮图先改，再经 subscribePaneChanges 告诉宿主，宿主存下来，
+   * 下次 setStudies / setPaneLayout 原样放回来（放回来的跟图上一样时什么也不变）。
+   */
+  paneLayout(): PaneLayout
+  /** 放进折叠与最大化；不发 subscribePaneChanges。 */
+  setPaneLayout(layout: PaneLayout): void
+  /** 副图上移（-1）/ 下移（1）一格，跟点按钮一样；已经在头 / 尾、不是副图什么也不做。 */
+  movePane(id: string, delta: -1 | 1): void
+  /**
+   * 窗格改了：move 是副图跟相邻的一格换了位（宿主把指标的先后存成这样）；layout 是新的折叠与最大化。
+   * 只有在图上点按钮或调 movePane 才发；宿主自己 setStudies、setPaneLayout 放进来的不发。
+   */
+  subscribePaneChanges(listener: (change: PaneChange) => void): () => void
   /** index 为 null 时读最新一根。 */
   studyReadout(index: number | null): StudyReadout[]
+  /** 图上看得见的指标每条线在每根 K 线上的原值（导出数据用），不做图例上的缩写；见 StudyData。 */
+  studyData(): StudyData[]
+  /** 在图上直接改了指标参数（拖表格副图的行名排序）：宿主把 inputs 并进那个指标的参数，再 setStudies。 */
+  subscribeStudyInputs(listener: (event: StudyInputsEvent) => void): () => void
   screenshot(): HTMLCanvasElement
   remove(): void
 
@@ -42,6 +138,13 @@ export type ChartApi = {
   timeToCoordinate(time: number): number | null
   /** x 处那根 K 线的开盘时间；那里没有 K 线返回 null。 */
   coordinateToTime(x: number): number | null
+  /** 图表里 (x, y)（CSS 像素，x 相对图表左边、y 相对图表顶边）落在哪：绘图区、价格轴（哪一边、哪一格）、时间轴等。 */
+  regionAt(x: number, y: number): ChartRegion
+  /**
+   * 图表里 (x, y)（坐标同 regionAt）处命中的可画层的 id（价格线给了 id 的、标签条的 ✕ 是「id:close」），宿主在右键菜单里按它认出
+   * 点的是哪条线；不在绘图区、没命中是 null。命中看的是上一帧画出来的位置。
+   */
+  hitAt(x: number, y: number): string | null
   /** 可见范围：左右边缘的逻辑序号；没有数据时 null。 */
   visibleLogicalRange(): { from: number; to: number } | null
   setVisibleLogicalRange(range: { from: number; to: number }): void
@@ -56,4 +159,16 @@ export type ChartApi = {
   attachPrimitive(primitive: ChartPrimitive): () => void
   /** 加一条价格线（委托、持仓、告警等），返回可改、可删的句柄。 */
   createPriceLine(options: PriceLineInput): PriceLine
+  /**
+   * 买一、卖一（照 TradingView 的 Bid and Ask lines / labels）：线与价格轴标签由选项 `bidAsk` 决定画不画，价格从这里给，
+   * 每次给的是当下的最优买卖价。某一侧是 null 就不画那一侧，整个 null（断线、没有盘口）两条都不画——不拿现价顶。
+   */
+  setBidAsk(quote: BidAsk | null): void
+  /** 现在图上持有的买一、卖一；没有时 null。 */
+  bidAsk(): BidAsk | null
+  /**
+   * 成交箭头（照 TradingView 回放交易图上的成交标记）：整份替换。买入向上的箭头在成交价下方、卖出向下的在上方，旁边写 text；
+   * 画在成交时间所在的那根 K 线上，不在可见范围的不画。给空数组摘掉全部。
+   */
+  setFillMarkers(markers: readonly FillMarker[]): void
 }

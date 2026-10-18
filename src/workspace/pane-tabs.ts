@@ -5,11 +5,17 @@ export type TabKeyAction = { type: 'select'; index: number } | { type: 'close'; 
 
 export function tabKeyAction(key: string, index: number, count: number): TabKeyAction | null {
   switch (key) {
-    case 'ArrowRight': return { type: 'select', index: (index + 1) % count }
-    case 'ArrowLeft': return { type: 'select', index: (index - 1 + count) % count }
-    case 'Home': return { type: 'select', index: 0 }
-    case 'End': return { type: 'select', index: count - 1 }
-    case 'Delete': return { type: 'close', index }
-    default: return null
+    case 'ArrowRight':
+      return { type: 'select', index: (index + 1) % count }
+    case 'ArrowLeft':
+      return { type: 'select', index: (index - 1 + count) % count }
+    case 'Home':
+      return { type: 'select', index: 0 }
+    case 'End':
+      return { type: 'select', index: count - 1 }
+    case 'Delete':
+      return { type: 'close', index }
+    default:
+      return null
   }
 }

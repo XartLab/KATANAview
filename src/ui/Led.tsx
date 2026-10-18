@@ -6,7 +6,17 @@ export type LedState = 'off' | 'on' | 'ok' | 'warn' | 'danger'
 export type LinkGroup = 'A' | 'B' | 'C' | 'D'
 export const LINK_GROUPS: readonly LinkGroup[] = ['A', 'B', 'C', 'D']
 
-export function Led({ state = 'off', group, hollow, label }: { state?: LedState; group?: LinkGroup | null; hollow?: boolean; label: string }) {
+export function Led({
+  state = 'off',
+  group,
+  hollow,
+  label,
+}: {
+  state?: LedState
+  group?: LinkGroup | null
+  hollow?: boolean
+  label: string
+}) {
   const tone = group ? `link-${group.toLowerCase()}` : state === 'off' ? '' : state
   return <span className={`k-led${tone ? ` ${tone}` : ''}${hollow ? ' hollow' : ''}`} role="img" aria-label={label} />
 }
