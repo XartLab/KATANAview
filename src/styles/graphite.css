@@ -85,7 +85,10 @@
   --t-body: 400 13px/18px var(--font-sans);
   --t-caption: 400 11.5px/16px var(--font-sans);
   --t-group: 600 11.5px/16px var(--font-sans);
-  --hairline: color-mix(in srgb, var(--line-100) 70%, transparent);
+  /* 细分隔线的颜色；--hairline 本身在 tokens.css 里是完整的 border 简写（base / panel / shell 里当 border 用），
+     这里只换它的颜色，不能把它改成纯颜色，否则 Graphite 下那些边框全没了 */
+  --g-hairline-color: color-mix(in srgb, var(--line-100) 70%, transparent);
+  --hairline: 1px solid var(--g-hairline-color);
 }
 /* 分组标题：标题式，不全大写，不拉字距 */
 :root[data-theme='graphite'] :is(.k-label, .k-pop-group, .kc-settings-owner, .kc-list-head, .kc-table-row.is-head) {
@@ -107,14 +110,14 @@
 }
 :root[data-theme='graphite'] .k-pop-sep {
   margin: var(--sp-2) var(--sp-3);
-  background: var(--hairline);
+  background: var(--g-hairline-color);
 }
 /* 对话框：标题 15 / 600，头与脚留白放松，细分隔线 */
 :root[data-theme='graphite'] .k-dlg-head {
   flex-basis: 56px;
   height: 56px;
   padding: 0 var(--sp-4) 0 var(--sp-6);
-  border-bottom-color: var(--hairline);
+  border-bottom-color: var(--g-hairline-color);
 }
 :root[data-theme='graphite'] .k-dlg-head h2 {
   font: 600 15px/20px var(--font-sans);
@@ -122,7 +125,7 @@
 }
 :root[data-theme='graphite'] .k-dlg-foot {
   padding: var(--sp-4) var(--sp-6);
-  border-top-color: var(--hairline);
+  border-top-color: var(--g-hairline-color);
 }
 /* 设置行：行高 52，标签 13 / 说明 11.5 另起一行、灰；行与行之间一条细线；分组之间留白 24 */
 :root[data-theme='graphite'] .kc-settings-section-head {
@@ -133,7 +136,7 @@
   padding: 0;
 }
 :root[data-theme='graphite'] .kc-field + .kc-field {
-  border-top: 1px solid var(--hairline);
+  border-top: 1px solid var(--g-hairline-color);
 }
 :root[data-theme='graphite'] .kc-field-label {
   font: var(--t-body);
@@ -144,7 +147,7 @@
   font: var(--t-caption);
 }
 :root[data-theme='graphite'] .kc-settings-nav {
-  border-right-color: var(--hairline);
+  border-right-color: var(--g-hairline-color);
 }
 /* 「外观」窗的行：标题 / 说明 / 控件靠右 */
 :root[data-theme='graphite'] .kc-appearance {
@@ -154,7 +157,7 @@
   padding: var(--sp-5) 0;
 }
 :root[data-theme='graphite'] .kc-appearance-row + .kc-appearance-row {
-  border-top-color: var(--hairline);
+  border-top-color: var(--g-hairline-color);
 }
 :root[data-theme='graphite'] .kc-appearance-title {
   font: var(--t-title);
@@ -170,11 +173,11 @@
   --wl-row: 26px;
 }
 :root[data-theme='graphite'] .kc-wl-grid:not(.is-compact) .kc-wl-row {
-  border-bottom: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--g-hairline-color);
 }
 :root[data-theme='graphite'] .kc-wl-head {
   height: 30px;
-  border-bottom-color: var(--hairline);
+  border-bottom-color: var(--g-hairline-color);
 }
 :root[data-theme='graphite'] .kc-wl-col button {
   font: var(--t-group);
