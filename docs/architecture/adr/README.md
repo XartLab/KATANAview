@@ -39,3 +39,4 @@
 | [0020](./0020-desktop-shell-and-local-service.md) | 开源下载版：Electron 外壳 + 自己的本机服务 | 已采纳 |
 | [0021](./0021-risk-limits-in-the-gateway.md) | 风险限额在网关前的 risk 层；越限由 Gateway 下锁；放宽有冷却期 | 已采纳 |
 | [0022](./0022-target-portfolios-live-in-prefs.md) | 目标组合是跟账户走的 Plans 层对象，存在个人偏好里 | 已采纳 |
+| [0026](./0026-perpetual-margin-and-leverage-in-the-gateway.md) | 永续合约的保证金模式和杠杆在执行层：设置记在账户上，改动只经 Gateway，下单按可用保证金校验 | 已采纳 |

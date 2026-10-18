@@ -44,6 +44,8 @@
 - **下单只走唯一的 Execution Gateway 与全局交易锁**（`controller.execution`，决策记录 0016）。面板不得直连券商或 mock broker；fixture、模拟、回放、实盘账户不得混为一个模式。
   回放、实盘账户的委托与成交只有 Gateway 经台账的适配器写入口写得了（`single-entrance.test.ts` 与运行期检查守着）；台账的手工录入与导入记的是已经发生的事，不是下单，不经 Gateway、不受交易锁约束，只能写手工和导入账户。
   每个账户绑一个场所，现在只有回放；来源与场所对不上就拒。Agent 只能提交待确认的订单，人接受后才进 Gateway。
+  永续合约的杠杆与保证金模式同理（决策记录 0026）：设置记在账户上，只有 Gateway 经适配器写入口改（`setLeverage` / `setMarginMode`，受交易锁与 actor 约束），Agent 只能提交待确认的请求；
+  有持仓或挂单时不能切模式，开仓要押的保证金超过可用保证金就拒（`RejectCode: 'margin'`），减仓与平仓不被保证金拦；现货、A 股没有杠杆，行为不变。
 - **Agent 对应用的每一次读写都经 `agent/gate.ts` 的 `guard`**（决策记录 0018）：句柄由 `agent/ops.ts` 的操作表生成，每个调用声明资源，权限每次调用现读；
   `window.katana` 上只有 `version` 和 `connect`；权限只经界面（`controller.setAgentGrant`）改，Agent 一侧没有这个入口（`agent/single-gate.test.ts` 守着）。订单和台账补录没有「允许」档。
 - **模型 / Agent 输出只能作为带来源的建议**，人工接受后才生效。
