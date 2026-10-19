@@ -63,10 +63,10 @@
 }
 
 /* 设置窗口（#397）：顶部一行搜索，下面左栏分页 + 右边这一页（左栏与面板设置窗同一套 kc-settings-nav）。 */
+/* 搜索框在左栏顶上（照 macOS 系统设置），和下面的页按钮左右对齐 */
 .kc-app-settings-search {
   flex: none;
-  padding: 10px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 6px 12px 8px;
 }
 .kc-app-settings-search .k-in {
   width: 100%;
