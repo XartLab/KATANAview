@@ -15,12 +15,13 @@ import { specFor } from '../panels/registry'
 import type { AgentPref } from '../connections/agents'
 import { AgentConnections } from './AgentConnections'
 import { AgentPermissions } from './AgentPermissions'
+import { AboutDialog } from './AboutDialog'
 import { AlertDialog } from './AlertDialog'
+import { AppSettingsDialog } from './AppSettingsDialog'
 import { LocalServiceConnections } from './LocalServiceConnections'
-import { SoundDialog } from './SoundDialog'
 import { SymbolSearch } from './SymbolSearch'
 
-// 外壳级对话框：连接、声音、品种搜索、建告警、未实装入口。只显示真实连接到的数据；没连接时如实空着。
+// 外壳级对话框：连接、设置、关于、品种搜索、建告警、未实装入口。只显示真实连接到的数据；没连接时如实空着。
 
 export function ShellDialogs({
   dialog,
@@ -95,7 +96,10 @@ export function ShellDialogs({
           onClose()
         }}
       />
-      <SoundDialog open={dialog?.type === 'sound'} onOpenChange={close} controller={controller} />
+      {dialog?.type === 'settings' && (
+        <AppSettingsDialog controller={controller} initialPage={dialog.page} onClose={onClose} />
+      )}
+      <AboutDialog open={dialog?.type === 'about'} onOpenChange={close} />
       <AlertDialog target={dialog?.type === 'alert' ? dialog : null} controller={controller} onClose={onClose} />
       <ConsoleDialog
         open={dialog?.type === 'unbuilt'}

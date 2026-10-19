@@ -3,7 +3,12 @@ import { useState } from 'react'
 import type { ShellDialog } from '../panels/kit/types'
 import type { ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
+import { CHANGELOG_URL, HELP_URL, NEW_ISSUE_URL, QUICK_START_URL } from './app-info'
+import { ExternalMenuItem } from './ExternalMenuItem'
+import { MenuVersionInfo } from './MenuVersionInfo'
+import { SETTINGS_PAGES } from './settings-pages'
 import { WorkspaceManagerDialog } from './WorkspaceManagerDialog'
+import { WorkspaceMenu } from './WorkspaceMenu'
 
 // 训练场 demo（#395，决策记录 0009 的例外）：一个独立的静态页（public/training/），在同一个窗口里打开，页内「返回工作台」跳回来。
 // 不是新窗口：桌面外壳的新窗口只放行同源的 window.open，而同窗口跳转在 will-navigate 里本来就放行（同一个来源）。
@@ -11,8 +16,10 @@ import { WorkspaceManagerDialog } from './WorkspaceManagerDialog'
 const TRAINING_PAGE = 'training/quickread.html'
 const openTraining = () => window.location.assign(new URL(TRAINING_PAGE, window.location.href))
 
-// 「菜单」照 ATAS X：连接 · 工作区 › 工作区管理 · 学习 › 训练场 · 帮助 › 日志（ATAS X 8.0.15 Menu › Help › Logs，2026-10-11 实测，#232；
-// 我们没有浮动窗口，「日志」在当前格子里开成普通面板，#235）。
+// 「菜单」照 ATAS X 8.0.15 的主菜单顺序（2026-10-19 实测，#397；Help › Logs 是 2026-10-11 实测，#232）：
+//   连接 · 工作区 › · 学习 › · 版本信息块（ATAS 的位置是账号信息块）· 告警 · 设置 › · 帮助 › · 关于。
+// 没有内容的项不放入口（#155）：ATAS 的 Language（#382 没做完）、Settings 里的快捷键 / 时区 / 通用设置（还没有）先不放。
+// 我们没有浮动窗口，「告警」「日志」都在当前格子里开成普通面板（#235）。
 
 export function MainMenu({
   controller,
@@ -21,8 +28,9 @@ export function MainMenu({
   archiveStatus,
   onCreate,
   onLoad,
+  onOpenInNewWindow,
   openDialog,
-  onOpenLogs,
+  onOpenPanel,
 }: {
   controller: ConsoleController
   workspaceId: string
@@ -30,8 +38,10 @@ export function MainMenu({
   archiveStatus: 'saved' | 'unsaved' | 'invalid'
   onCreate: () => string | null
   onLoad: (id: string) => void
+  onOpenInNewWindow: (id: string) => void
   openDialog: (dialog: ShellDialog) => void
-  onOpenLogs: () => void
+  /** 在当前格子里开一个面板（告警、日志）。 */
+  onOpenPanel: (kind: 'alerts' | 'logs') => void
 }) {
   const [managerOpen, setManagerOpen] = useState(false)
   const [managerSession, setManagerSession] = useState(0)
@@ -55,29 +65,16 @@ export function MainMenu({
               <Menu.Item className="k-pop-item" onClick={() => openDialog({ type: 'connections' })}>
                 连接
               </Menu.Item>
-              <Menu.Item className="k-pop-item" onClick={() => openDialog({ type: 'sound' })}>
-                声音
-              </Menu.Item>
-              <Menu.SubmenuRoot>
-                <Menu.SubmenuTrigger className="k-pop-item">
-                  工作区<span aria-hidden="true">›</span>
-                </Menu.SubmenuTrigger>
-                <Menu.Portal>
-                  <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                    <Menu.Popup className="k-pop" aria-label="工作区">
-                      <Menu.Item
-                        className="k-pop-item"
-                        onClick={() => {
-                          setManagerSession((value) => value + 1)
-                          setManagerOpen(true)
-                        }}
-                      >
-                        工作区管理
-                      </Menu.Item>
-                    </Menu.Popup>
-                  </Menu.Positioner>
-                </Menu.Portal>
-              </Menu.SubmenuRoot>
+              <WorkspaceMenu
+                workspaces={workspaces}
+                workspaceId={workspaceId}
+                onLoad={onLoad}
+                onOpenInNewWindow={onOpenInNewWindow}
+                onManage={() => {
+                  setManagerSession((value) => value + 1)
+                  setManagerOpen(true)
+                }}
+              />
               <Menu.SubmenuRoot>
                 <Menu.SubmenuTrigger className="k-pop-item">
                   学习<span aria-hidden="true">›</span>
@@ -85,9 +82,36 @@ export function MainMenu({
                 <Menu.Portal>
                   <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
                     <Menu.Popup className="k-pop" aria-label="学习">
+                      <ExternalMenuItem href={QUICK_START_URL}>快速上手</ExternalMenuItem>
                       <Menu.Item className="k-pop-item" onClick={openTraining}>
                         训练场 · 看盘快问（demo）
                       </Menu.Item>
+                    </Menu.Popup>
+                  </Menu.Positioner>
+                </Menu.Portal>
+              </Menu.SubmenuRoot>
+              <Menu.Separator className="k-pop-sep" />
+              <MenuVersionInfo />
+              <Menu.Separator className="k-pop-sep" />
+              <Menu.Item className="k-pop-item" onClick={() => onOpenPanel('alerts')}>
+                告警
+              </Menu.Item>
+              <Menu.SubmenuRoot>
+                <Menu.SubmenuTrigger className="k-pop-item">
+                  设置<span aria-hidden="true">›</span>
+                </Menu.SubmenuTrigger>
+                <Menu.Portal>
+                  <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
+                    <Menu.Popup className="k-pop" aria-label="设置">
+                      {SETTINGS_PAGES.map((page) => (
+                        <Menu.Item
+                          key={page.id}
+                          className="k-pop-item"
+                          onClick={() => openDialog({ type: 'settings', page: page.id })}
+                        >
+                          {page.title}
+                        </Menu.Item>
+                      ))}
                     </Menu.Popup>
                   </Menu.Positioner>
                 </Menu.Portal>
@@ -99,13 +123,19 @@ export function MainMenu({
                 <Menu.Portal>
                   <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
                     <Menu.Popup className="k-pop" aria-label="帮助">
-                      <Menu.Item className="k-pop-item" onClick={onOpenLogs}>
+                      <Menu.Item className="k-pop-item" onClick={() => onOpenPanel('logs')}>
                         日志
                       </Menu.Item>
+                      <ExternalMenuItem href={HELP_URL}>帮助文档</ExternalMenuItem>
+                      <ExternalMenuItem href={CHANGELOG_URL}>新功能</ExternalMenuItem>
+                      <ExternalMenuItem href={NEW_ISSUE_URL}>反馈问题</ExternalMenuItem>
                     </Menu.Popup>
                   </Menu.Positioner>
                 </Menu.Portal>
               </Menu.SubmenuRoot>
+              <Menu.Item className="k-pop-item" onClick={() => openDialog({ type: 'about' })}>
+                关于
+              </Menu.Item>
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>
