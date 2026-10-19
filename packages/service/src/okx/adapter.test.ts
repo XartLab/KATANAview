@@ -225,6 +225,8 @@ describe('逐笔', () => {
   it('实时：推来的逐笔按批发出；重复的不重发', async () => {
     const got = collect<Trade>()
     const stop = rig.source.feed.subscribeTrades!({ symbol: BTC }, got.push, got.status)
+    // 「在线」是连接开了，假服务登记订阅还要一个来回：先等订阅到了再推，否则推送会落空。
+    await until(() => rig.fake.subscriptions.some((item) => item.channel === 'trades'), '订阅 trades')
     await until(() => got.last()?.live === true, '状态在线')
     const raw = (n: number, ts: number) => ({
       instId: 'BTC-USDT',
@@ -246,6 +248,8 @@ describe('逐笔', () => {
   it('断线重连：补上断线期间的成交，已发的不重发', async () => {
     const got = collect<Trade>()
     const stop = rig.source.feed.subscribeTrades!({ symbol: BTC }, got.push, got.status)
+    // 「在线」是连接开了，假服务登记订阅还要一个来回：先等订阅到了再推，否则推送会落空。
+    await until(() => rig.fake.subscriptions.some((item) => item.channel === 'trades'), '订阅 trades')
     await until(() => got.last()?.live === true, '状态在线')
     // 先收到第 7 新的一笔（它的毫秒时间没有别的笔共用）。
     rig.fake.push('trades', 'BTC-USDT', { data: [fakeTrade('BTC-USDT', 7)] })
