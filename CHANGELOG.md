@@ -13,6 +13,16 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **A reorganised main menu, a Settings window and an About window.** The menu now follows ATAS X: Connections,
+  Workspaces, Learn, a grey info block (version, development or production build, local service status), Alerts,
+  Settings, Help and About. **Workspaces** lists every workspace directly (the current one is ticked, click to switch),
+  and a small icon at the end of each row opens that workspace in a new window; Workspace management… is the last
+  entry. **Alerts** opens the alerts panel in the focused cell. **Settings** opens one window with pages on the left
+  and a search box on top: type a word and only the settings whose name or description match stay, with the matching
+  pages marked on the left. It has one page for now, Sounds; more pages follow. **Help** has Logs, the help
+  documents, what is new and a link to report a problem, and **Learn** has a quick-start link next to the training
+  ground. **About** shows the version, copyright, source address and a reminder that nothing here is investment
+  advice. Links open in a new tab in the browser and in your system browser in the desktop app.
 - **Try a chart-reading practice game from Menu › Learn › Training ground.** It opens "Quick Read (demo)" in the
   same window: ten questions a round, each one a stretch of chart where you decide whether to enter, how to manage
   a trade you already hold, or when to get out, then watch the price play forward and see how you did against
@@ -612,7 +622,7 @@ Nothing has been released yet. This entry describes what the application does to
   the familiar two-note chime, graded by urgency: a soft single tick for frequent tape alerts and
   the rising two-note chime for price alerts. The same sound never repeats within 0.4 seconds, and
   sounds always come with something on screen. The speaker at the right of the top bar mutes all
-  sounds with one click and shows when they are off; right-click it, or open **菜单 › 声音**, to set
+  sounds with one click and shows when they are off; right-click it, or open **Menu › Settings › Sounds**, to set
   the volume and hear each sound. The setting belongs to your account and applies to every
   workspace and tab.
 - **Alerts panel.** All your price alerts in one list, as in TradingView's alert manager: each row
@@ -666,6 +676,8 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Changed
 
+- **The Sounds dialog is now a page of the Settings window.** Open it from **Menu › Settings › Sounds**, or by
+  right-clicking the speaker in the top bar. The switch, volume and test buttons work as before.
 - **Prices, quantities and amounts are written the same way everywhere.** The position book, orders, trades,
   accounts, the replay trading panel, the journal and the close confirmation all show prices with thousands
   separators and the instrument's own number of decimals (`81,703.0`), average prices with up to two more decimals,
