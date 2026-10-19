@@ -30,6 +30,7 @@
 | `frontend-not-service` | 前端（应用、图表包、市场包）不引入 `packages/service`（本机服务）与 `packages/desktop`（桌面外壳，决策记录 0020）：服务的代码带着 `node:http` 与 Electron；前端只经 `src/connections/local-service.ts` 用 HTTP 跟服务说话。 |
 | `service-standalone` / `desktop-standalone` | 服务不依赖应用、图表包与外壳（只经市场包的出口用市场包，线上约定走 `@katanaview/market/wire`）；外壳只经服务包的出口用服务的消息约定，不依赖应用与前端的包。 |
 | `app-uses-package-entry` / `package-uses-package-entry` | 包外只从包的出口引入（市场包有三个：根出口、`wire`、模拟市场的 `sim`；服务包的 `access`、`protocol` 两个子出口只含不带 `ws` 的东西，桌面主进程只从这两处取）。 |
+| `okx-api-behind-interface` | 第三方 SDK `okx-api` 只在 `packages/service/src/okx/rest.ts` 与 `stream.ts` 里引用，别处认我们自己的 `OkxRest` / `OkxStream` 接口（#404）。 |
 | `no-circular` | 不许运行时的循环依赖（只经过 `import type` 的环不算）。 |
 | `no-test-in-product` / `no-dev-deps-in-product` / `no-unresolvable` | 产品代码不引入测试文件与开发依赖（外壳的 `electron` 是唯一的例外：electron-builder 要求它装成开发依赖）；引入的东西必须解析得到。 |
 
