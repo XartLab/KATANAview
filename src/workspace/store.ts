@@ -70,12 +70,12 @@ import {
   importWorkspace,
   isolatePane,
   loadWorkspaceState,
-  persistWorkspaceState,
   renameWorkspace,
   reorderWorkspaces,
   replacePaneWidget,
   selectPaneWidget,
   selectWorkspace,
+  serializeWorkspaceState,
   setSplitRatio,
   setSyncFlag,
   setWorkspaceReplay,
@@ -91,8 +91,11 @@ import {
   type PaneId,
   type StoragePort,
   type SyncFlags,
+  WORKSPACE_STORAGE_KEY,
   type WorkspaceState,
 } from './model'
+import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
+import { createWindowLocks, type WindowLocks } from './window-locks'
 
 export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
 export const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
@@ -165,8 +168,17 @@ function loadTemplates(storage: StoragePort): TemplateLibrary {
   }
 }
 
+/** 「所有工作区都是这次新改的」：手动保存、重置存档时当修改前的状态用，把本地整份写进去。 */
+const EMPTY_ARCHIVE: WorkspaceState = { version: 1, activeWorkspaceId: '', workspaces: [] }
+
 const ok = (message?: string): ActionResult => ({ ok: true, ...(message ? { message } : {}) })
 const fail = (message: string): ActionResult => ({ ok: false, message })
+
+/**
+ * 多窗口（决策记录 0023）：locks 是本窗口持有哪些工作区（同一工作区只在一个窗口打开）。
+ * 不给就是只有这一个窗口（单测；正式入口 main.tsx 给真的）：锁一律拿得到。
+ */
+export type WindowPorts = { locks?: WindowLocks }
 
 /**
  * 交易台账（决策记录 0014）单独成一个运行时：成交多，不放进 ConsoleState；改它只经 controller.ledgerAction。
@@ -181,6 +193,7 @@ export function createConsoleController(
     replay: appReplayPort(),
     specFor: appSpecFor,
   }),
+  { locks = createWindowLocks({ manager: null, channel: null }) }: WindowPorts = {},
 ) {
   const loaded = loadWorkspaceState(storage)
   const store = createStore<ConsoleState>({
@@ -190,12 +203,62 @@ export function createConsoleController(
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
   })
 
+  /**
+   * 本窗口拥有的工作区：持有锁的那几个。没有 Web Locks 的环境谁也不排他，窗口在看的那个算自己的。
+   * 合并存档、联动落到哪些面板都以它为准。
+   */
+  const owned = (): ReadonlySet<string> => {
+    const ids = new Set(locks.held())
+    if (!locks.supported) ids.add(store.state.workspace.activeWorkspaceId)
+    return ids
+  }
+
+  /**
+   * 最近一次读到或写下的存档原文。写之前存储里还是它，就说明没有别的窗口写过，直接写；不一样才读最新的一份合并，
+   * 平时（一个窗口、拖分隔条每帧一次）不用多解码一遍。
+   */
+  let archiveRaw = ((): string | null => {
+    try {
+      return storage.getItem(WORKSPACE_STORAGE_KEY)
+    } catch {
+      return null
+    }
+  })()
+
+  /**
+   * 写存档（决策记录 0023）：存储里的最新存档才是底，把这一次改了的工作区放上去再写回，不拿本地整份去盖别的窗口刚写的。
+   * 返回写进去的那份；存储写不进去返回 null。
+   */
+  const persist = (previous: WorkspaceState, next: WorkspaceState): WorkspaceState | null => {
+    let current: string | null = null
+    try {
+      current = storage.getItem(WORKSPACE_STORAGE_KEY)
+    } catch {
+      /* 读不到就按没有别的窗口写过算 */
+    }
+    const written =
+      current === null || current === archiveRaw ? next : mergeOutgoing(decodeWorkspaceState(current), previous, next)
+    try {
+      const raw = serializeWorkspaceState(written)
+      storage.setItem(WORKSPACE_STORAGE_KEY, raw)
+      archiveRaw = raw
+    } catch {
+      return null
+    }
+    return written
+  }
+
   const commit = (next: WorkspaceState) => {
     const previous = store.state
     if (next === previous.workspace) return
-    const archiveStatus =
-      previous.archiveStatus === 'invalid' ? 'invalid' : persistWorkspaceState(storage, next) ? 'saved' : 'unsaved'
-    store.setState((current) => ({ ...current, workspace: next, archiveStatus }))
+    if (previous.archiveStatus === 'invalid') {
+      store.setState((current) => ({ ...current, workspace: next }))
+      return
+    }
+    const written = persist(previous.workspace, next)
+    // 合并时带进来了别的窗口刚写的改动：本地也跟上（本窗口持有的仍以本地为准）。
+    const workspace = written && written !== next ? mergeIncoming(next, written, owned()) : next
+    store.setState((current) => ({ ...current, workspace, archiveStatus: written ? 'saved' : 'unsaved' }))
   }
 
   const update = (change: (current: WorkspaceState) => WorkspaceState): boolean => {
@@ -420,15 +483,49 @@ export function createConsoleController(
     return found && (flag === null || found.workspace.sync[flag]) ? groupPeers(state, from).map((peer) => peer.id) : []
   })
 
+  /**
+   * 别的窗口写了存档（storage 事件只给别的窗口，自己写的不会收到）：别的工作区照收，本窗口拥有的以本地为准（决策记录 0023）。
+   * 合并出来的和收到的不一样，说明收到的那份里本窗口拥有的工作区不是我们的样子（两边几乎同时写、读到的不是最新）：
+   * 把合并结果写回去，让两边最终一致。
+   */
   const receiveArchive = (raw: string | null): boolean => {
     if (!raw || store.state.archiveStatus === 'invalid') return false
     const received = decodeWorkspaceState(raw)
     if (!received) return false
-    const localActiveId = store.state.workspace.activeWorkspaceId
-    const workspace = received.workspaces.some((item) => item.id === localActiveId)
-      ? { ...received, activeWorkspaceId: localActiveId }
-      : received
+    archiveRaw = raw
+    const held = owned()
+    const local = store.state.workspace
+    const workspace = mergeIncoming(local, received, held)
     store.setState((current) => ({ ...current, workspace, archiveStatus: 'saved' }))
+    if (heldDiffers(local, received, held)) {
+      try {
+        const settled = serializeWorkspaceState({ ...workspace, activeWorkspaceId: received.activeWorkspaceId })
+        storage.setItem(WORKSPACE_STORAGE_KEY, settled)
+        archiveRaw = settled
+      } catch {
+        /* 写不进去就等下一次修改 */
+      }
+    }
+    return true
+  }
+
+  /**
+   * 这个窗口要看某个工作区：先拿它的锁，拿到了再放掉之前持有的（切换时释放），并把它设为当前；别的窗口占着就返回 false，
+   * 什么都不改（之前持有的也不放，窗口还能回去）。连着快速切换时只认最后一次。
+   */
+  let latestClaim = ''
+  const claimWorkspace = async (id: string): Promise<boolean> => {
+    if (!hasWorkspace(id)) return false
+    latestClaim = id
+    const had = locks.held().has(id)
+    const granted = await locks.claim(id)
+    if (!granted) return false
+    if (latestClaim !== id || !hasWorkspace(id)) {
+      if (!had) locks.release(id)
+      return false
+    }
+    for (const other of locks.held()) if (other !== id) locks.release(other)
+    update((current) => selectWorkspace(current, id))
     return true
   }
 
@@ -438,6 +535,27 @@ export function createConsoleController(
     panelAction,
     link,
     receiveArchive,
+    claimWorkspace,
+    /** 窗口持有的工作区锁（同一工作区只在一个窗口打开，决策记录 0023）：界面读「别的窗口占着哪些」用它。 */
+    locks,
+    /**
+     * 没指定工作区时（直接打开应用）该看哪个：最近用过而且没被别的窗口占着的；全被占着就新建一个；放不下新的（满了）返回 null。
+     */
+    freeWorkspaceId: async (): Promise<string | null> => {
+      await locks.refresh()
+      const taken = locks.elsewhere()
+      const state = store.state.workspace
+      const recent = [...state.workspaces].sort(
+        (a, b) =>
+          Number(b.id === state.activeWorkspaceId) - Number(a.id === state.activeWorkspaceId) ||
+          (b.openedAt ?? 0) - (a.openedAt ?? 0),
+      )
+      const free = recent.find((workspace) => !taken.has(workspace.id))
+      if (free) return free.id
+      const id = `ws-${crypto.randomUUID()}`
+      return created(addWorkspace(state, id), id)
+    },
+    dispose: () => locks.dispose(),
     receiveTemplates: () => store.setState((current) => ({ ...current, templates: loadTemplates(storage) })),
     /** 别的标签页改了个人偏好（自选列表、指标收藏、连接）：换成存储里的那份，免得这边下次写入把它盖掉。 */
     receivePrefs: () => store.setState((current) => ({ ...current, prefs: loadPrefs(storage) })),
@@ -449,10 +567,16 @@ export function createConsoleController(
     importWorkspaceTab: (id: string, source: ConsoleWorkspace) =>
       logCreated(created(importWorkspace(store.state.workspace, id, source), id), '导入'),
     removeWorkspace: (id: string): string | null => {
+      // 别的窗口正开着它：删了那个窗口里的就没了，先在那个窗口里关。
+      if (locks.elsewhere().has(id)) {
+        log.warn('workspace', `没删工作区：${workspaceName(id)} 正在另一个窗口里打开，先在那个窗口里关掉它`)
+        return null
+      }
       const next = closeWorkspace(store.state.workspace, id)
       if (next === store.state.workspace) return null
       const name = workspaceName(id)
       commit(next)
+      locks.release(id)
       log.info('workspace', `删除工作区：${name}`)
       return next.activeWorkspaceId
     },
@@ -738,14 +862,14 @@ export function createConsoleController(
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
     saveArchive: (): boolean => {
       if (store.state.archiveStatus === 'invalid') return false
-      const saved = persistWorkspaceState(storage, store.state.workspace)
+      const saved = persist(EMPTY_ARCHIVE, store.state.workspace) !== null
       store.setState((current) => ({ ...current, archiveStatus: saved ? 'saved' : 'unsaved' }))
       if (saved) log.info('workspace', '存档已保存到本机')
       else log.error('workspace', '存档保存失败：本机存储不可用')
       return saved
     },
     resetArchive: (): boolean => {
-      const saved = persistWorkspaceState(storage, store.state.workspace)
+      const saved = persist(EMPTY_ARCHIVE, store.state.workspace) !== null
       store.setState((current) => ({ ...current, archiveStatus: saved ? 'saved' : 'invalid' }))
       if (saved) log.warn('workspace', '存档已重置：原来读不出来的存档被当前工作区覆盖')
       else log.error('workspace', '存档重置失败：本机存储不可用')
