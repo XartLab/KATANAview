@@ -62,10 +62,12 @@
 
 **被验证的页面从哪来：`pnpm dev:all`。** 前端没有内置数据源，行情都经本机服务；浏览器只在开发服务器里（插件的 `/__katana/service`）或桌面外壳里才找得到服务
 （决策记录 0005、0020），所以 `pnpm build` + `vp preview` 的页面永远显示「未连接本机服务」，只能看打包产物的静态外观。
-开发时在自己的端口起（端口、交接文件各用各的，几个工作副本同时开发时不撞）：
+开发时在自己的端口起（端口、交接文件各用各的，几个工作副本同时开发时不撞）。交接文件里是服务的 token，目录先建好并设成 700；
+路径必须是绝对路径，相对路径会落到 `packages/service` 下面（服务进程的工作目录在那里）：
 
 ```bash
-KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=./.scratchpad/service.json \
+mkdir -p .scratchpad && chmod 700 .scratchpad
+KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=$PWD/.scratchpad/service.json \
   pnpm dev:all --port 5174 --host 127.0.0.1
 ```
 

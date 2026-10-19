@@ -1,8 +1,11 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite-plus'
+import { appVersionDefine } from './scripts/app-version-define.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
 
 export default defineConfig({
+  // 版本号注入（scripts/app-version-define.ts）。
+  define: appVersionDefine,
   // Relative asset URLs: the build runs from any static host or file path.
   base: './',
   // 开发服务器把独立起的本机服务（pnpm dev:service）的地址与 token 交给同源页面（决策记录 0020）；正式构建里没有。
