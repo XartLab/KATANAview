@@ -174,7 +174,7 @@ const ok = (message?: string): ActionResult => ({ ok: true, ...(message ? { mess
 const fail = (message: string): ActionResult => ({ ok: false, message })
 
 /**
- * 多窗口（决策记录 0023）：locks 是本窗口持有哪些工作区（同一工作区只在一个窗口打开），bridge 是联动组跨窗口的通道。
+ * 多窗口（决策记录 0028）：locks 是本窗口持有哪些工作区（同一工作区只在一个窗口打开），bridge 是联动组跨窗口的通道。
  * 不给就是只有这一个窗口（单测；正式入口 main.tsx 给真的）：锁一律拿得到、联动只在本窗口里。
  */
 export type WindowPorts = { locks?: WindowLocks; bridge?: LinkBridge }
@@ -239,7 +239,7 @@ export function createConsoleController(
   }
 
   /**
-   * 写存档（决策记录 0023）：存储里的最新存档才是底，把这一次改了的工作区放上去再写回，不拿本地整份去盖别的窗口刚写的。
+   * 写存档（决策记录 0028）：存储里的最新存档才是底，把这一次改了的工作区放上去再写回，不拿本地整份去盖别的窗口刚写的。
    * 返回写进去的那份；存储写不进去返回 null。
    */
   const persist = (previous: WorkspaceState, next: WorkspaceState): WorkspaceState | null => {
@@ -561,7 +561,7 @@ export function createConsoleController(
   const stopBridge = bridge.subscribe(receiveBridge)
 
   /**
-   * 别的窗口写了存档（storage 事件只给别的窗口，自己写的不会收到）：别的工作区照收，本窗口拥有的以本地为准（决策记录 0023）。
+   * 别的窗口写了存档（storage 事件只给别的窗口，自己写的不会收到）：别的工作区照收，本窗口拥有的以本地为准（决策记录 0028）。
    * 合并出来的和收到的不一样，说明收到的那份里本窗口拥有的工作区不是我们的样子（两边几乎同时写、读到的不是最新）：
    * 把合并结果写回去，让两边最终一致。
    */
@@ -614,7 +614,7 @@ export function createConsoleController(
     link,
     receiveArchive,
     claimWorkspace,
-    /** 窗口持有的工作区锁（同一工作区只在一个窗口打开，决策记录 0023）：界面读「别的窗口占着哪些」用它。 */
+    /** 窗口持有的工作区锁（同一工作区只在一个窗口打开，决策记录 0028）：界面读「别的窗口占着哪些」用它。 */
     locks,
     /**
      * 没指定工作区时（直接打开应用）该看哪个：最近用过而且没被别的窗口占着的；全被占着就新建一个；放不下新的（满了）返回 null。

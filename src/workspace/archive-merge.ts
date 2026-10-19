@@ -1,6 +1,6 @@
 import { decodeWorkspaceState, serializeWorkspaceState, type ConsoleWorkspace, type WorkspaceState } from './model'
 
-// 多个窗口共用一份存档（localStorage 里一个键）时，两个方向的合并规则（决策记录 0023）。纯函数，不碰存储。
+// 多个窗口共用一份存档（localStorage 里一个键）时，两个方向的合并规则（决策记录 0028）。纯函数，不碰存储。
 // 一个窗口只拥有它持有的那几个工作区（Web Locks，见 window-locks.ts）；别的工作区是别的窗口在改，这边只能收、不能盖。
 //
 // 参照：TradingView 桌面版一个窗口对应一个图表布局，布局存在账户里、各窗口独立改（行为参照，不涉及它的实现）；

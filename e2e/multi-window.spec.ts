@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 
-// 多窗口第 1 步（#399，决策记录 0023）：一个窗口看一个工作区，窗口之间不互相覆盖，联动跨窗口。
+// 多窗口第 1 步（#399，决策记录 0028）：一个窗口看一个工作区，窗口之间不互相覆盖，联动跨窗口。
 // 走完整界面（playwright.config.ts 的第三个 webServer）；同一个 browser context 里开两个 page 就是同一个浏览器里的两个窗口
 // （共用存储、锁和广播通道）。没有截图，只断言用户看到的与存档里的。
 // 后台的 page 不出帧：切到哪个窗口操作就先 bringToFront。
@@ -199,6 +199,8 @@ test('multi-window-same-workspace-blocked', async ({ context }) => {
   // 没有激活它：工作区界面（顶栏菜单）没出来，存档原样。
   await expect(b.getByRole('button', { name: '打开菜单' })).toHaveCount(0)
   expect(await archive(b)).toEqual(before)
+  // 没有别的空闲工作区：出路只有「新建工作区」。
+  await expect(b.getByRole('button', { name: /^打开「/ })).toHaveCount(0)
 
   // 出路：新建工作区，落到一个新的工作区里；a 的图还在存档里，a 窗口也没变。
   await b.getByRole('button', { name: '新建工作区' }).click()
@@ -234,4 +236,63 @@ test('multi-window-new-window-menu', async ({ context }) => {
   await expect(b.getByRole('button', { name: '打开菜单' })).toBeVisible()
   await expect(b.getByRole('heading', { name: '这个工作区已在另一个窗口打开' })).toHaveCount(0)
   expect(workspaceOf(b)).not.toBe(idA)
+})
+
+// 被拦下的窗口给的出路：每个当前没人占着的工作区一个按钮，再加「新建工作区」；点一个就进那个工作区。
+test('multi-window-blocked-lists-free-workspaces', async ({ context }) => {
+  const a = await openWindow(context)
+  const first = workspaceOf(a)
+  // a 再建一个标签：a 切到第二个，第一个放出来（先拿新的再放旧的）。
+  await a.getByRole('button', { name: '新建', exact: true }).click()
+  await a.getByRole('menuitem', { name: '新标签' }).click()
+  await expect.poll(() => workspaceOf(a)).not.toBe(first)
+  const second = workspaceOf(a)
+  await expect(a.getByRole('button', { name: '打开菜单' })).toBeVisible()
+
+  const b = await openWindow(context, `/#/w/${second}`)
+  await expect(b.getByRole('heading', { name: '这个工作区已在另一个窗口打开' })).toBeVisible()
+  await expect(b.getByRole('button', { name: '打开「Tab 1」' })).toBeVisible()
+  await expect(b.getByRole('button', { name: '打开「Tab 2」' })).toHaveCount(0)
+  await expect(b.getByRole('button', { name: '新建工作区' })).toBeVisible()
+  await b.getByRole('button', { name: '打开「Tab 1」' }).click()
+  await expect(b.getByRole('button', { name: '打开菜单' })).toBeVisible()
+  expect(workspaceOf(b)).toBe(first)
+})
+
+// 主菜单 › 工作区：别的窗口占着的工作区标出来，点它不切换并说明原因，它的「在新窗口打开」置灰；当前的和空闲的不受影响。
+test('multi-window-workspace-menu-marks-busy', async ({ context }) => {
+  const a = await openWindow(context)
+  const b = await openWindow(context)
+  const idA = workspaceOf(a)
+  const idB = workspaceOf(b)
+  expect(idB).not.toBe(idA)
+  await b.bringToFront()
+  await b.getByRole('button', { name: '打开菜单' }).click()
+  await b.getByRole('menuitem', { name: '工作区', exact: true }).click()
+  const submenu = b.getByRole('menu', { name: '工作区' })
+  const busy = submenu.getByRole('menuitemcheckbox', { name: /Tab 1/ })
+  const mine = submenu.getByRole('menuitemcheckbox', { name: /Tab 2/ })
+  await expect(busy).toContainText('在其他窗口')
+  await expect(mine).not.toContainText('在其他窗口')
+  await expect(submenu.getByRole('menuitem', { name: '在新窗口打开：Tab 1' })).toHaveAttribute('aria-disabled', 'true')
+  await expect(submenu.getByRole('menuitem', { name: '在新窗口打开：Tab 2' })).not.toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
+
+  // 点被占着的：不切换，菜单还开着，提示说原因。
+  await busy.click()
+  await expect(submenu.getByRole('status')).toHaveText('这个工作区已在另一个窗口打开')
+  await expect(b).toHaveURL(new RegExp(`#/w/${idB}$`))
+  await expect(busy).toBeVisible()
+
+  // a 关掉以后工作区放出来：重新打开菜单，标记没了，点它能切过去。
+  await a.close()
+  await b.keyboard.press('Escape')
+  await b.keyboard.press('Escape')
+  await b.getByRole('button', { name: '打开菜单' }).click()
+  await b.getByRole('menuitem', { name: '工作区', exact: true }).click()
+  await expect(submenu.getByRole('menuitemcheckbox', { name: /Tab 1/ })).not.toContainText('在其他窗口')
+  await submenu.getByRole('menuitemcheckbox', { name: /Tab 1/ }).click()
+  await expect(b).toHaveURL(new RegExp(`#/w/${idA}$`))
 })

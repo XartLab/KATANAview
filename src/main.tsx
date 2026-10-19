@@ -48,7 +48,7 @@ try {
 
 // 交易台账（决策记录 0014）：存在 IndexedDB 里，多标签页互相通知。
 const { ledger, dispose: disposeLedger } = createBrowserLedger()
-// 多窗口（决策记录 0023）：同一工作区只在一个窗口打开（Web Locks），联动组跨窗口（BroadcastChannel）。
+// 多窗口（决策记录 0028）：同一工作区只在一个窗口打开（Web Locks），联动组跨窗口（BroadcastChannel）。
 const controller = createConsoleController(storage, ledger, undefined, {
   locks: createWindowLocks(),
   bridge: createLinkBridge(openLinkChannel()),

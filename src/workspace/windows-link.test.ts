@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { LinkMessage } from '../panels/kit/link-bus'
 import { createWindowsEnv, type TestWindow } from './windows-test-env'
 
-// 联动组跨窗口（决策记录 0023）：窗口 1 看一个工作区，窗口 2 看另一个；两边各有一张联动组 A 的图。
+// 联动组跨窗口（决策记录 0028）：窗口 1 看一个工作区，窗口 2 看另一个；两边各有一张联动组 A 的图。
 // 一边的品种、周期、十字线、时间范围经联动通道传到另一边同组的面板上，而且不回声。
 
 const crosshair: LinkMessage = { type: 'crosshair', at: { time: 1, symbol: 'BTCUSDT@binance', price: 5 } }

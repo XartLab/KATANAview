@@ -39,7 +39,7 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
   const workspaceRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/w/$workspaceId',
-    // 激活工作区要先拿到它的锁（同一工作区只在一个窗口打开，决策记录 0023）；拿不到就不激活，页面显示「已在另一个窗口打开」。
+    // 激活工作区要先拿到它的锁（同一工作区只在一个窗口打开，决策记录 0028）；拿不到就不激活，页面显示「已在另一个窗口打开」。
     beforeLoad: async ({ params, preload }) => {
       if (!controller.hasWorkspace(params.workspaceId)) throw notFound()
       return { claimed: preload ? true : await controller.claimWorkspace(params.workspaceId) }

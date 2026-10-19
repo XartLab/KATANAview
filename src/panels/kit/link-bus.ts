@@ -38,7 +38,7 @@ export type LinkBus = {
 /**
  * peers(from, flag)：from 发一条归 flag 管的消息（flag 为 null 只看同组），该投递给哪些面板；开关关着就是空的。谁在同一组由宿主按工作区定
  * （控制器用 groupPeers 与工作区的同步开关）。同步投递，监听的人在收到的那一刻就能改自己的画面。
- * outbound：本窗口里发出的每一条消息再交给它一次（控制器用它把消息经 BroadcastChannel 转给别的窗口，决策记录 0023），
+ * outbound：本窗口里发出的每一条消息再交给它一次（控制器用它把消息经 BroadcastChannel 转给别的窗口，决策记录 0028），
  * 本窗口里没有同组的面板也照交；deliver 进来的消息不再交给 outbound，所以两个窗口之间不会互相回声。
  */
 export function createLinkBus(

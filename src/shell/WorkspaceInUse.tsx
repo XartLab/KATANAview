@@ -5,8 +5,9 @@ import { MAX_WORKSPACES } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { Button } from '../ui/Button'
 
-// 这个工作区已在另一个窗口打开（多窗口第 1 步，决策记录 0023）：同一个工作区只在一个窗口里看，两个窗口改同一份会互相覆盖。
-// 本窗口不激活它、不写存档；给两条出路：打开最近用过的、没被别的窗口占着的工作区，或者新建一个。
+// 这个工作区已在另一个窗口打开（多窗口第 1 步，决策记录 0028）：同一个工作区只在一个窗口里看，两个窗口改同一份会互相覆盖。
+// 本窗口不激活它、不写存档；出路：列出当前没被别的窗口占着的工作区（最近用过的在前，每个一个按钮），再加「新建工作区」；没有空闲的就只有新建。
+// 不加顶栏：这个窗口还没有工作区，顶栏的标签、菜单都没有可操作的对象。
 
 export function WorkspaceInUse({ controller, workspaceId }: { controller: ConsoleController; workspaceId: string }) {
   const navigate = useNavigate()
@@ -16,9 +17,9 @@ export function WorkspaceInUse({ controller, workspaceId }: { controller: Consol
     void controller.locks.refresh()
   }, [controller])
   const name = workspaces.find((item) => item.id === workspaceId)?.name ?? workspaceId
-  const recent = [...workspaces]
+  const free = [...workspaces]
     .filter((item) => item.id !== workspaceId && !elsewhere.has(item.id))
-    .sort((a, b) => (b.openedAt ?? 0) - (a.openedAt ?? 0))[0]
+    .sort((a, b) => (b.openedAt ?? 0) - (a.openedAt ?? 0))
   const open = (id: string) => {
     void navigate({ to: '/w/$workspaceId', params: { workspaceId: id }, replace: true })
   }
@@ -30,11 +31,11 @@ export function WorkspaceInUse({ controller, workspaceId }: { controller: Consol
         」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。
       </p>
       <div className="kc-route-actions">
-        {recent ? (
-          <Button variant="primary" onClick={() => open(recent.id)}>
-            打开最近的其他工作区（{recent.name}）
+        {free.map((item, index) => (
+          <Button key={item.id} variant={index === 0 ? 'primary' : undefined} onClick={() => open(item.id)}>
+            打开「{item.name}」
           </Button>
-        ) : null}
+        ))}
         <Button
           disabled={workspaces.length >= MAX_WORKSPACES}
           onClick={() => {

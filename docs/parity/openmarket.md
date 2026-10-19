@@ -148,7 +148,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P75 | 6 列 | 行内容（方向箭头、交易所 Logo + Bull/Bear 角标、Price、Delta bps、Amount K/M、Time now/5s/2m） | 有 | 方向、交易所、价格、bps（<0.5 不写）、美元金额、多久以前；强平写多头 / 空头 | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
 | P76 | 行样式 | 着色与行高（买绿卖红整行；强平反转；透明度随金额；鲸鱼单更高） | 有 | 整行按方向、强平反转、四档底色、最高档行加高 | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
 | P77 | T&L Settings | 设置（一个聚合流最多 100 品种；成交 / 强平各四档默认阈值；可自定义；Multiplier） | 部分 | 四档阈值（默认值一致）、可改、倍数有；一个面板只看一个品种，没有多品种合成一条流（`spec.tsx` 注明 #131 先不做） | [#167] | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
-| P78 | Sound Alerts | 声音提醒（成交与强平分别开关，可调音量或静音） | 有 | 两段各一个提示音开关；音量与静音走全局（顶栏喇叭、菜单 › 声音） | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
+| P78 | Sound Alerts | 声音提醒（成交与强平分别开关，可调音量或静音） | 有 | 两段各一个提示音开关；音量与静音走全局（顶栏喇叭、菜单 › 设置 › 声音） | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
 
 ---
 

@@ -3,7 +3,7 @@ import { LINK_GROUPS, type LinkGroup } from '../../ui/Led'
 import type { LinkMessage } from './link-bus'
 import type { SettingValue, SyncFlag } from './types'
 
-// 联动组跨窗口（多窗口第 1 步，决策记录 0023）：一个窗口里同一联动组字母发生的事，经 BroadcastChannel 告诉同源的别的窗口，
+// 联动组跨窗口（多窗口第 1 步，决策记录 0028）：一个窗口里同一联动组字母发生的事，经 BroadcastChannel 告诉同源的别的窗口，
 // 别的窗口把它落到自己工作区里同组的面板上。参照 TradingView 桌面版的颜色联动（行为参照，不涉及它的实现）；
 // BroadcastChannel 的语义读自 MDN「Broadcast Channel API」，2026-10-19：同源的窗口、标签页、Worker 之间收发，发送方不收自己发的。
 // 这里只管线上的消息长什么样、怎么校验；谁该收、落到哪些面板由控制器定（workspace/store.ts）。

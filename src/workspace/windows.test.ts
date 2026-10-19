@@ -5,7 +5,7 @@ import { createWindowsEnv } from './windows-test-env'
 /** 锁是浏览器在回调的 Promise 结束后才放的：放掉以后等一拍，别的窗口才拿得到。 */
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5))
 
-// 多窗口第 1 步（决策记录 0023）：一个窗口一个工作区，窗口之间不互相覆盖。窗口是共用存储 / 锁 / 通道的几个控制器（windows-test-env.ts）。
+// 多窗口第 1 步（决策记录 0028）：一个窗口一个工作区，窗口之间不互相覆盖。窗口是共用存储 / 锁 / 通道的几个控制器（windows-test-env.ts）。
 
 const saved = (env: ReturnType<typeof createWindowsEnv>) => decodeWorkspaceState(env.data.get(WORKSPACE_STORAGE_KEY)!)!
 const widgetsOf = (window: { controller: { store: { state: { workspace: ReturnType<typeof saved> } } } }, id: string) =>

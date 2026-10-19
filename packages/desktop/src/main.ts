@@ -125,7 +125,7 @@ async function serviceExited(code: number): Promise<void> {
   }
 }
 
-// 多窗口（决策记录 0023）：一个窗口看一个工作区，主进程记下开着的每个窗口，重开应用时按记录恢复。
+// 多窗口（决策记录 0028）：一个窗口看一个工作区，主进程记下开着的每个窗口，重开应用时按记录恢复。
 // 记录在这个应用自己的数据目录里（userData/windows.json），不在界面的 localStorage 存档里：位置、屏幕是窗口的事，不是工作区的事。
 // 记录的格式与「记录 + 现在的屏幕 → 放哪」是 window-state.ts 的纯函数，这里只读屏幕、读写文件、开窗口。
 const windowStateFile = () => join(app.getPath('userData'), 'windows.json')
