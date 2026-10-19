@@ -10,6 +10,7 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router'
 import { App } from './shell/App'
+import { WorkspaceInUse } from './shell/WorkspaceInUse'
 import { PanelHostContext } from './panels/kit/host'
 import type { ConsoleController } from './workspace/store'
 
@@ -28,25 +29,28 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
   const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
-    beforeLoad: () => {
-      throw redirect({
-        to: '/w/$workspaceId',
-        params: { workspaceId: controller.store.state.workspace.activeWorkspaceId },
-        replace: true,
-      })
+    // 直接打开应用：看最近用过、没被别的窗口占着的工作区（多开窗口时第二个窗口不会撞上第一个窗口的）；放不下新的、全被占着时落到最近的那个，
+    // 由工作区路由说「已在另一个窗口打开」。
+    beforeLoad: async () => {
+      const id = (await controller.freeWorkspaceId()) ?? controller.store.state.workspace.activeWorkspaceId
+      throw redirect({ to: '/w/$workspaceId', params: { workspaceId: id }, replace: true })
     },
   })
   const workspaceRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/w/$workspaceId',
-    beforeLoad: ({ params, preload }) => {
+    // 激活工作区要先拿到它的锁（同一工作区只在一个窗口打开，决策记录 0028）；拿不到就不激活，页面显示「已在另一个窗口打开」。
+    beforeLoad: async ({ params, preload }) => {
       if (!controller.hasWorkspace(params.workspaceId)) throw notFound()
-      if (!preload) controller.activateWorkspace(params.workspaceId)
+      return { claimed: preload ? true : await controller.claimWorkspace(params.workspaceId) }
     },
     component: function WorkspaceRoute() {
+      const { workspaceId } = workspaceRoute.useParams()
+      const { claimed } = workspaceRoute.useRouteContext()
+      if (!claimed) return <WorkspaceInUse controller={controller} workspaceId={workspaceId} />
       return (
         <PanelHostContext value={controller}>
-          <App controller={controller} workspaceId={workspaceRoute.useParams().workspaceId} />
+          <App controller={controller} workspaceId={workspaceId} />
         </PanelHostContext>
       )
     },

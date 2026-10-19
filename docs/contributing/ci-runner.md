@@ -118,6 +118,18 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
    `wsl -d archlinux -u runner --exec git config --global --add safe.directory '/home/runner/actions-runner/_work/*'`。
    容器 job 以 root 跑，checkout 留下的 `.git` 属主是 root；之后门禁（以 `runner` 身份）里 `lint:docs` 调 `git remote -v`
    会报「detected dubious ownership」，2026-10-14 第一次在 au-5090 上跑 CI 就因此挂了。
+
+   装包慢也在同一个 `.env` 里改：**pnpm 只认 `pnpm_config_*`，`npm_config_*` 对它无效**，设了
+   `npm_config_registry` 它照样从 registry.npmjs.org 拉：
+
+   ```
+   pnpm_config_registry=https://registry.npmmirror.com
+   npm_config_registry=https://registry.npmmirror.com
+   ```
+
+   改完 `sudo systemctl restart actions.runner.<名字>.service` 生效。svc 模式下 `.env` 照样管用：Runner.Listener 启动时读它
+   （`src/Runner.Listener/Program.cs` 的 `LoadAndSetEnv`），并把这些变量带进每个 job。注意它不会出现在
+   `/proc/<pid>/environ` 里（Linux 的 environ 是 exec 时的快照，.NET 后续 `setenv` 不改那块内存），别拿这个判断有没有生效。
 6. **装成服务。** `wsl -d archlinux -u root -- bash -lc 'cd /home/runner/actions-runner && ./svc.sh install runner && ./svc.sh start'`。
 7. **保活任务。**
 

@@ -40,3 +40,5 @@
 | [0021](./0021-risk-limits-in-the-gateway.md) | 风险限额在网关前的 risk 层；越限由 Gateway 下锁；放宽有冷却期 | 已采纳 |
 | [0022](./0022-target-portfolios-live-in-prefs.md) | 目标组合是跟账户走的 Plans 层对象，存在个人偏好里 | 已采纳 |
 | [0027](./0027-trips-are-derived-reviews-are-ledger-records.md) | 「一笔交易」从成交派生、不落盘；人写的复盘与错误类型是台账的两类新记录 | 已采纳 |
+| [0028](./0028-one-window-one-workspace.md) | 多窗口：一个窗口一个工作区，存档按工作区合并，联动跨窗口 | 已采纳 |
+| [0029](./0029-gateway-lock-and-risk-live-in-the-service.md) | 执行网关、交易锁、风控和场所都在本机服务里，前端只发下单意图 | 提议中 |

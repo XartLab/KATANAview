@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { generateToken } from './access.ts'
 import { runChild, type ParentPort } from './child.ts'
-import { goodHeaders, send } from './test-support.ts'
+import { connectLink, goodHeaders, send } from './test-support.ts'
 
 /** 假的 parentPort：测试从外面 emit 消息，看它回了什么。 */
 function fakePort() {
@@ -36,6 +36,28 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
     await until(() => exits.length === 1)
     expect(exits).toEqual([0])
     await expect(send({ port: ready.port, headers: goodHeaders(ready.port, 'katana://app', token) })).rejects.toThrow()
+  })
+
+  it('正式运行的数据源是 OKX：连上以后 sources.watch 里只有 okx，没有模拟行情（#404）', async () => {
+    const { port, sent, emit } = fakePort()
+    const exits: number[] = []
+    runChild(port, { exit: (code) => void exits.push(code) })
+    const token = generateToken()
+    emit({ type: 'init', token, allowedOrigins: ['katana://app'], version: '9' })
+    await until(() => sent.length === 1)
+    const ready = sent[0] as { port: number }
+    const { ws, core } = await connectLink(ready.port, 'katana://app', token)
+    const lists: { sources: { id: string; venue: string }[] }[] = []
+    core.link.open(
+      'sources.watch',
+      {},
+      { data: (body) => lists.push(body as (typeof lists)[number]), status: () => {}, done: () => {}, error: () => {} },
+    )
+    await until(() => lists.length === 1)
+    expect(lists[0].sources.map((source) => `${source.id}/${source.venue}`)).toEqual(['okx/okx'])
+    ws.close()
+    emit({ type: 'shutdown' })
+    await until(() => exits.length === 1)
   })
 
   it('认不得的消息：报告并以 1 退出，报告里没有 token', async () => {
