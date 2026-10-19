@@ -49,6 +49,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.kc-workspace-busy {
+  flex: none;
+  white-space: nowrap;
+}
+.kc-workspace-notice {
+  margin: 0;
+  padding: 6px 12px;
+  color: var(--ink-300);
+  font-size: 12px;
+}
 .kc-workspace-new-window {
   opacity: 0;
   transition: opacity 0.1s;
@@ -60,6 +70,12 @@
 }
 .kc-workspace-row:hover .kc-workspace-new-window {
   color: var(--ink-200);
+}
+/* 已在别的窗口打开：再开一个窗口也拿不到，置灰（放在悬停规则后面，悬停时也不亮起来）。 */
+.kc-workspace-row .kc-workspace-new-window[aria-disabled='true'] {
+  color: var(--ink-400);
+  opacity: 0.35;
+  cursor: default;
 }
 
 /* 设置窗口（#397）：顶部一行搜索，下面左栏分页 + 右边这一页（左栏与面板设置窗同一套 kc-settings-nav）。 */

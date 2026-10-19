@@ -1,5 +1,5 @@
 import { Menu } from '@base-ui/react/menu'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import type { ShellDialog } from '../panels/kit/types'
 import type { ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
@@ -43,6 +43,7 @@ export function MainMenu({
   /** 在当前格子里开一个面板（告警、日志）。 */
   onOpenPanel: (kind: 'alerts' | 'logs') => void
 }) {
+  const elsewhere = useSyncExternalStore(controller.locks.subscribe, controller.locks.elsewhere)
   const [managerOpen, setManagerOpen] = useState(false)
   const [managerSession, setManagerSession] = useState(0)
   return (
@@ -68,6 +69,8 @@ export function MainMenu({
               <WorkspaceMenu
                 workspaces={workspaces}
                 workspaceId={workspaceId}
+                elsewhere={elsewhere}
+                onRefresh={() => void controller.locks.refresh()}
                 onLoad={onLoad}
                 onOpenInNewWindow={onOpenInNewWindow}
                 onManage={() => {

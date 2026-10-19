@@ -23,7 +23,13 @@ import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
 const workspaceUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/w/${id}`
-const openWindow = (id: string) => window.open(workspaceUrl(id), '_blank', 'noopener,width=1280,height=800')
+// 不给工作区就是「新窗口」：直接开应用，落到最近用过、没被别的窗口占着的工作区，都占着就新建一个（决策记录 0028：同一工作区只在一个窗口打开）。
+const openWindow = (id?: string) =>
+  window.open(
+    id ? workspaceUrl(id) : `${window.location.origin}${window.location.pathname}`,
+    '_blank',
+    'noopener,width=1280,height=800',
+  )
 
 // 顶栏照 ATAS X：菜单 · 工作区标签（右键：重命名标签 / 关闭 / 克隆，另加我们的「市场」）· + · 固定的小部件。
 export function App({ controller, workspaceId }: { controller: ConsoleController; workspaceId: string }) {
@@ -262,7 +268,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             onCreate={() => {
               createTab()
             }}
-            onNewWindow={() => openWindow(workspaceId)}
+            onNewWindow={() => openWindow()}
           />
         </nav>
         {workspace.pinned.length > 0 && (
