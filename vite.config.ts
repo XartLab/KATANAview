@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite-plus'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
 
+// 产品版本号只有一个出处：根 package.json 的 version；构建时注入成 __APP_VERSION__（src/shell/app-info.ts 读它，关于窗口与主菜单的版本块显示）。
+const appVersion = (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string })
+  .version
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(appVersion) },
   // Relative asset URLs: the build runs from any static host or file path.
   base: './',
   // 开发服务器把独立起的本机服务（pnpm dev:service）的地址与 token 交给同源页面（决策记录 0020）；正式构建里没有。
