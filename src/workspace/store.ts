@@ -170,9 +170,6 @@ function loadTemplates(storage: StoragePort): TemplateLibrary {
   }
 }
 
-/** 「所有工作区都是这次新改的」：手动保存、重置存档时当修改前的状态用，把本地整份写进去。 */
-const EMPTY_ARCHIVE: WorkspaceState = { version: 1, activeWorkspaceId: '', workspaces: [] }
-
 const ok = (message?: string): ActionResult => ({ ok: true, ...(message ? { message } : {}) })
 const fail = (message: string): ActionResult => ({ ok: false, message })
 
@@ -226,6 +223,20 @@ export function createConsoleController(
       return null
     }
   })()
+
+  /**
+   * 手动保存、重置存档。存档写不进去过（unsaved）或读不出来（invalid）时，存储里的不可信，把本地整份写进去；
+   * 否则只把本窗口拥有的工作区写进存储里最新的那份（写之前的状态当成「除了本窗口拥有的，别的没变」），别的窗口的不动。
+   */
+  const persistWhole = (): boolean => {
+    const local = store.state.workspace
+    const held = owned()
+    const reliable = store.state.archiveStatus === 'saved'
+    const previous: WorkspaceState = reliable
+      ? { ...local, workspaces: local.workspaces.filter((workspace) => !held.has(workspace.id)) }
+      : { version: 1, activeWorkspaceId: '', workspaces: [] }
+    return persist(previous, local) !== null
+  }
 
   /**
    * 写存档（决策记录 0023）：存储里的最新存档才是底，把这一次改了的工作区放上去再写回，不拿本地整份去盖别的窗口刚写的。
@@ -563,7 +574,8 @@ export function createConsoleController(
     const local = store.state.workspace
     const workspace = mergeIncoming(local, received, held)
     store.setState((current) => ({ ...current, workspace, archiveStatus: 'saved' }))
-    if (heldDiffers(local, received, held)) {
+    // 没有 Web Locks 时两个窗口可能同时「拥有」同一个工作区、各写各的，写回去只会来回改写：这时不写回。
+    if (locks.supported && heldDiffers(local, received, held)) {
       try {
         const settled = serializeWorkspaceState({ ...workspace, activeWorkspaceId: received.activeWorkspaceId })
         storage.setItem(WORKSPACE_STORAGE_KEY, settled)
@@ -932,14 +944,14 @@ export function createConsoleController(
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
     saveArchive: (): boolean => {
       if (store.state.archiveStatus === 'invalid') return false
-      const saved = persist(EMPTY_ARCHIVE, store.state.workspace) !== null
+      const saved = persistWhole()
       store.setState((current) => ({ ...current, archiveStatus: saved ? 'saved' : 'unsaved' }))
       if (saved) log.info('workspace', '存档已保存到本机')
       else log.error('workspace', '存档保存失败：本机存储不可用')
       return saved
     },
     resetArchive: (): boolean => {
-      const saved = persist(EMPTY_ARCHIVE, store.state.workspace) !== null
+      const saved = persistWhole()
       store.setState((current) => ({ ...current, archiveStatus: saved ? 'saved' : 'invalid' }))
       if (saved) log.warn('workspace', '存档已重置：原来读不出来的存档被当前工作区覆盖')
       else log.error('workspace', '存档重置失败：本机存储不可用')

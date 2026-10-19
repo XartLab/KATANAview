@@ -49,8 +49,9 @@ export function createWindowsEnv() {
 
   const windows: TestWindow[] = []
   const events: { from: TestWindow; key: string; value: string }[] = []
-  const flush = async () => {
-    while (events.length > 0) {
+  /** 投递已经排着的存储事件（投递时又写了就接着投，最多 50 轮，免得写回来写回去停不下来）；返回还剩几个没投。 */
+  const flush = async (): Promise<number> => {
+    for (let round = 0; round < 50 && events.length > 0; round++) {
       const event = events.shift()!
       for (const other of windows) {
         if (other === event.from) continue
@@ -59,9 +60,10 @@ export function createWindowsEnv() {
       }
     }
     await Promise.resolve()
+    return events.length
   }
 
-  const openWindow = (): TestWindow => {
+  const openWindow = ({ locks = true }: { locks?: boolean } = {}): TestWindow => {
     const self = {} as TestWindow
     self.storage = {
       getItem: (key) => data.get(key) ?? null,
@@ -70,7 +72,7 @@ export function createWindowsEnv() {
         events.push({ from: self, key, value })
       },
     }
-    self.locks = createWindowLocks({ manager, channel: open('katana.console.windows') })
+    self.locks = createWindowLocks({ manager: locks ? manager : null, channel: open('katana.console.windows') })
     self.controller = createConsoleController(self.storage, undefined, undefined, {
       locks: self.locks,
       bridge: createLinkBridge(open('katana.console.link')),

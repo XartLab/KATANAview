@@ -164,3 +164,29 @@ describe('窗口之间不互相覆盖存档', () => {
     expect(a.controller.store.state.workspace.activeWorkspaceId).not.toBe('ws-new')
   })
 })
+
+describe('手动保存与没有 Web Locks 的环境', () => {
+  it('手动保存只写本窗口拥有的工作区，别的窗口刚写的不被盖掉', async () => {
+    const { env, a, b, first } = await twoWindows()
+    // 窗口 a 没收到 b 的改动（事件还在路上）时手动保存。
+    const idB = b.controller.addWidget('ws-b', 'p1', 'dom')!
+    expect(a.controller.saveArchive()).toBe(true)
+    const stored = saved(env)
+    const kinds = (id: string) =>
+      stored.workspaces.find((item) => item.id === id)!.layout.panes[0].widgets.map((w) => w.id)
+    expect(kinds('ws-b')).toEqual([idB])
+    expect(stored.workspaces.map((item) => item.id)).toContain(first)
+  })
+
+  it('没有 Web Locks 时两个窗口开着同一个工作区各改各的：不会来回写回去停不下来', async () => {
+    const env = createWindowsEnv()
+    const a = env.openWindow({ locks: false })
+    const b = env.openWindow({ locks: false })
+    const id = a.controller.activeWorkspace().id
+    expect(await a.controller.claimWorkspace(id)).toBe(true)
+    expect(await b.controller.claimWorkspace(id)).toBe(true)
+    a.controller.addWidget(id, 'p1', 'chart')
+    b.controller.addWidget(id, 'p1', 'dom')
+    expect(await env.flush()).toBe(0)
+  })
+})
