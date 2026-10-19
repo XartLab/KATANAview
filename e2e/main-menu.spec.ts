@@ -1,0 +1,183 @@
+import { readFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+import { APP_ORIGIN } from './local-service-support'
+
+// 主菜单（#397）：整个应用里「菜单」的结构（工作区 ›、告警、设置 ›、帮助 ›、关于、版本信息块）、设置窗口（左栏分页 + 搜索）、关于窗口。
+// 走的是完整界面（playwright.config.ts 的第三个 webServer），不是面板测试台；没有截图，只断言用户看到的。
+test.use({ baseURL: APP_ORIGIN, viewport: { width: 1280, height: 800 } })
+
+const version = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string })
+  .version
+
+const REPO = 'https://github.com/XartLab/KatanaConsole'
+
+const openMenu = async (page: Page) => {
+  await page.getByRole('button', { name: '打开菜单' }).click()
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+  await expect(page).toHaveURL(/#\/w\//)
+})
+
+test('menu-structure: 顶层从上到下照 ATAS X 的顺序，没有单独的声音与外观', async ({ page }) => {
+  await openMenu(page)
+  const names = await page.getByRole('menu', { name: '打开菜单' }).getByRole('menuitem').allTextContents()
+  expect(names.map((name) => name.replace('›', '').trim())).toEqual([
+    '连接',
+    '工作区',
+    '学习',
+    '告警',
+    '设置',
+    '帮助',
+    '关于',
+  ])
+})
+
+test('workspace-menu: 列出所有工作区、当前的打勾，点另一个切过去；每行可在新窗口打开', async ({ page, context }) => {
+  // 再开一个标签：现在有两个工作区，当前是第二个。
+  await page.getByRole('button', { name: '新建' }).click()
+  await page.getByRole('menuitem', { name: '新标签' }).click()
+  const tabs = page.getByRole('navigation', { name: '工作区' }).getByRole('link')
+  await expect(tabs).toHaveCount(2)
+  await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'page')
+  const secondHash = new URL(page.url()).hash
+  const firstName = (await tabs.nth(0).innerText()).split('\n')[0]
+  const secondName = (await tabs.nth(1).innerText()).split('\n')[0]
+
+  await openMenu(page)
+  await page.getByRole('menuitem', { name: '工作区', exact: true }).click()
+  const submenu = page.getByRole('menu', { name: '工作区' })
+  const first = submenu.getByRole('menuitemcheckbox', { name: firstName })
+  const second = submenu.getByRole('menuitemcheckbox', { name: secondName })
+  await expect(first).toHaveAttribute('aria-checked', 'false')
+  await expect(second).toHaveAttribute('aria-checked', 'true')
+  await expect(submenu.getByRole('menuitem', { name: '工作区管理…' })).toBeVisible()
+
+  // 每行右端的「在新窗口打开」：悬停那一行才看得见；点它开一个只看这个工作区的新窗口。
+  await first.hover()
+  const newWindow = submenu.getByRole('menuitem', { name: `在新窗口打开：${firstName}` })
+  await expect(newWindow).toBeVisible()
+  await expect(newWindow).toHaveCSS('opacity', '1')
+  const popup = context.waitForEvent('page')
+  await newWindow.click()
+  const opened = await popup
+  expect(new URL(opened.url()).hash).toMatch(/^#\/w\/.+/)
+  expect(new URL(opened.url()).hash).not.toBe(secondHash)
+  await opened.close()
+  // 点了「在新窗口打开」菜单就关上。
+  await expect(submenu).toHaveCount(0)
+
+  // 点另一个工作区：切过去（地址与当前标签都变）。
+  await openMenu(page)
+  await page.getByRole('menuitem', { name: '工作区', exact: true }).click()
+  await page.getByRole('menu', { name: '工作区' }).getByRole('menuitemcheckbox', { name: firstName }).click()
+  await expect(tabs.nth(0)).toHaveAttribute('aria-current', 'page')
+  expect(new URL(page.url()).hash).not.toBe(secondHash)
+})
+
+test('settings: 设置 › 声音 打开设置窗口、左栏选中「声音」；搜「音量」只剩音量一项；搜不到写没有匹配', async ({
+  page,
+}) => {
+  await openMenu(page)
+  await page.getByRole('menuitem', { name: '设置' }).click()
+  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '声音' }).click()
+
+  const dialog = page.getByRole('dialog', { name: '设置' })
+  await expect(dialog).toBeVisible()
+  const nav = dialog.getByRole('navigation', { name: '设置页' })
+  await expect(nav.getByRole('button', { name: '声音' })).toHaveAttribute('aria-current', 'true')
+  // 声音页的三项都在：提示音开关、音量、试听。
+  await expect(dialog.getByRole('switch', { name: '提示音' })).toBeVisible()
+  await expect(dialog.getByRole('slider', { name: '音量' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: '告警' })).toBeVisible()
+
+  await dialog.getByRole('textbox', { name: '搜索设置' }).fill('音量')
+  await expect(dialog.getByRole('slider', { name: '音量' })).toBeVisible()
+  await expect(dialog.getByRole('switch', { name: '提示音' })).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: '告警' })).toHaveCount(0)
+  // 命中的页在左栏标出来。
+  await expect(nav.getByRole('button', { name: '声音' })).toHaveAttribute('data-hit', 'true')
+
+  await dialog.getByRole('textbox', { name: '搜索设置' }).fill('没有这个设置')
+  await expect(dialog.getByText('没有匹配的设置')).toBeVisible()
+  await expect(dialog.getByRole('slider', { name: '音量' })).toHaveCount(0)
+
+  // 清掉搜索，回到全部。
+  await dialog.getByRole('textbox', { name: '搜索设置' }).fill('')
+  await expect(dialog.getByRole('switch', { name: '提示音' })).toBeVisible()
+})
+
+test('settings-sound-toggle: 顶栏喇叭右键打开的是设置窗口的声音页，改音量写进偏好', async ({ page }) => {
+  await page.getByRole('button', { name: /^提示音/ }).click({ button: 'right' })
+  const dialog = page.getByRole('dialog', { name: '设置' })
+  await expect(
+    dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '声音' }),
+  ).toHaveAttribute('aria-current', 'true')
+  const slider = dialog.getByRole('slider', { name: '音量' })
+  await slider.focus()
+  await page.keyboard.press('End')
+  await expect(dialog.locator('.kc-sound-value')).toHaveText('100%')
+})
+
+test('about: 关于窗口有标识、产品名、版本号与构建类型、版权、源码地址与风险提示，没有许可证一行', async ({ page }) => {
+  await openMenu(page)
+  await page.getByRole('menuitem', { name: '关于' }).click()
+  const dialog = page.getByRole('dialog', { name: '关于' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: 'KATANA Console' })).toBeVisible()
+  await expect(dialog.getByText(`${version} · 开发构建`)).toBeVisible()
+  await expect(dialog.getByText('© 2026 KATANAview contributors')).toBeVisible()
+  const source = dialog.getByRole('link', { name: /github\.com\/XartLab\/KatanaConsole/ })
+  await expect(source).toHaveAttribute('href', 'https://github.com/XartLab/KatanaConsole')
+  await expect(source).toHaveAttribute('target', '_blank')
+  await expect(dialog.getByText('本软件不构成投资建议。')).toBeVisible()
+  await expect(dialog.getByText('许可证')).toHaveCount(0)
+  await dialog.getByRole('button', { name: '关闭', exact: true }).last().click()
+  await expect(dialog).toHaveCount(0)
+})
+
+test('version-block: 版本信息块是不可点的灰字：版本号、构建类型、本机服务状态', async ({ page }) => {
+  await openMenu(page)
+  const block = page.getByRole('group', { name: '版本信息' })
+  await expect(block).toContainText(`版本 ${version}`)
+  await expect(block).toContainText('开发构建')
+  await expect(block).toContainText(/本机服务/)
+  // 不是菜单项：键盘与点击都选不到它。
+  await expect(block.getByRole('menuitem')).toHaveCount(0)
+  expect(await block.evaluate((node) => getComputedStyle(node).cursor)).toBe('default')
+})
+
+test('help-menu: 帮助里有日志与三个外链，外链是新标签里打开的 https 链接', async ({ page }) => {
+  await openMenu(page)
+  await page.getByRole('menuitem', { name: '帮助' }).click()
+  const help = page.getByRole('menu', { name: '帮助' })
+  await expect(help.getByRole('menuitem', { name: '日志' })).toBeVisible()
+  for (const [name, tail] of [
+    ['帮助文档', '/blob/main/docs/index.md'],
+    ['新功能', '/blob/main/CHANGELOG.md'],
+    ['反馈问题', '/issues/new'],
+  ] as const) {
+    const link = help.getByRole('menuitem', { name })
+    await expect(link).toHaveAttribute('href', `${REPO}${tail}`)
+    await expect(link).toHaveAttribute('target', '_blank')
+  }
+  await help.getByRole('menuitem', { name: '日志' }).click()
+  await expect(page.getByRole('region', { name: /^日志（窗格/ })).toBeVisible()
+})
+
+test('learn-menu: 学习里有快速上手（外链）与训练场', async ({ page }) => {
+  await openMenu(page)
+  await page.getByRole('menuitem', { name: '学习' }).click()
+  const learn = page.getByRole('menu', { name: '学习' })
+  const quick = learn.getByRole('menuitem', { name: '快速上手' })
+  await expect(quick).toHaveAttribute('href', `${REPO}/blob/main/docs/user/getting-started.md`)
+  await expect(quick).toHaveAttribute('target', '_blank')
+  await expect(learn.getByRole('menuitem', { name: '训练场 · 看盘快问（demo）' })).toBeVisible()
+})
+
+test('alerts: 告警在当前格子里打开告警面板', async ({ page }) => {
+  await openMenu(page)
+  await page.getByRole('menuitem', { name: '告警' }).click()
+  await expect(page.getByRole('region', { name: /^告警（窗格/ })).toBeVisible()
+})
