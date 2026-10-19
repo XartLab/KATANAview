@@ -27,15 +27,16 @@ describe('设置窗口的页表', () => {
     }
   })
 
-  it('每一页按登记的设置项 id 画：全部显示时每项的标题都在，只显示一项时别的项不在', () => {
+  it('每一页按登记的设置项 id 画：全部显示时每项的标题都在，只显示一项时比全部显示短', () => {
     const controller = createConsoleController(memory())
     for (const page of SETTINGS_PAGES) {
       const all = renderToStaticMarkup(<page.Page controller={controller} show={() => true} />)
       for (const item of page.items) expect(all).toContain(item.title)
-      const first = page.items[0]
-      const one = renderToStaticMarkup(<page.Page controller={controller} show={(id) => id === first.id} />)
-      expect(one).toContain(first.title)
-      expect(one.length).toBeLessThan(all.length)
+      for (const item of page.items) {
+        const one = renderToStaticMarkup(<page.Page controller={controller} show={(id) => id === item.id} />)
+        expect(one).toContain(item.title)
+        expect(one.length).toBeLessThan(all.length)
+      }
     }
   })
 })
