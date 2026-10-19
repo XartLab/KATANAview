@@ -68,6 +68,13 @@ export default defineConfig({
     use: { deviceScaleFactor: dpr },
     ...(dpr === 1
       ? {}
-      : { testIgnore: ['**/local-service.spec.ts', '**/service-feed.spec.ts', '**/training.spec.ts'] }),
+      : {
+          testIgnore: [
+            '**/local-service.spec.ts',
+            '**/service-feed.spec.ts',
+            '**/training.spec.ts',
+            '**/multi-window.spec.ts',
+          ],
+        }),
   })),
 })
