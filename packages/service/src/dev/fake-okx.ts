@@ -1,0 +1,287 @@
+// 「假 OKX」（#404）：本地的 REST + WebSocket 假服务，按 OKX v5 公开行情的格式回夹具里的数据，测试里让 OkxRest / OkxStream 连它，
+// 不碰真实的 okx.com（沙箱连不上，CI 也不该依赖外网）。只在开发 / 测试入口出现（依赖规则 service-dev-only-via-dev-entry、no-sim-in-product；
+// 打包产物另有标记检查）。数据全是自己构造的，见 fake-okx-data.ts 开头。
+//
+// 假在哪里要说清楚：它只实现适配器用到的那几个接口，分页、限条数、「近期接口只留最新一段」这些行为是按记忆里的 OKX 规则写的（待核对），
+// 所以它能证明「适配器按这套规则处理对了」，证明不了「OKX 真的是这套规则」，后者要本机连真行情验。
+
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { WebSocket, WebSocketServer } from 'ws'
+import { bookChecksum, type RawLevel } from '../okx/book.ts'
+import {
+  FAKE_BAR_MS,
+  FAKE_INSTRUMENTS,
+  FAKE_NOW,
+  FAKE_OPEN_INTEREST,
+  FAKE_RECENT_BARS,
+  FAKE_TICKERS,
+  FAKE_TOTAL_BARS,
+  FAKE_TRADE_COUNT,
+  fakeBarTime,
+  fakeCandleRow,
+  fakeTrade,
+} from './fake-okx-data.ts'
+
+export type FakeRequest = { path: string; query: Record<string, string> }
+export type FakeSubscription = { op: 'subscribe' | 'unsubscribe'; channel: string; instId: string }
+
+export type FakeBookChange = {
+  bids?: readonly (readonly [string, string])[]
+  asks?: readonly (readonly [string, string])[]
+}
+export type FakeBookOptions = {
+  /** 推送里的校验和故意错一位。 */
+  badChecksum?: boolean
+  /** 这条推送不发出去（模拟丢包）：服务端的盘口和序号照常前进，下一条的 prevSeqId 客户端就接不上。 */
+  lose?: boolean
+}
+
+export type FakeOkx = {
+  /** REST 的根地址，给 OkxRest 的 baseUrl。 */
+  url: string
+  /** WebSocket 地址，给 OkxStream 的 wsUrl。 */
+  wsUrl: string
+  /** 收到的 REST 请求（按到达顺序）。 */
+  requests: FakeRequest[]
+  /** 收到的订阅 / 退订（按到达顺序）。 */
+  subscriptions: FakeSubscription[]
+  /** 现在连着几条 WebSocket。 */
+  sockets(): number
+  /** 往订阅了这个主题的连接发一条推送，返回发给了几条连接。 */
+  push(channel: string, instId: string, frame: { action?: 'snapshot' | 'update'; data: unknown[] }): number
+  /** 盘口：订阅 books 时先发一本整本（带当前序号与校验和）；之后用 updateBook 推增量。 */
+  setBook(
+    instId: string,
+    bids: readonly (readonly [string, string])[],
+    asks: readonly (readonly [string, string])[],
+  ): void
+  updateBook(instId: string, change: FakeBookChange, options?: FakeBookOptions): void
+  /** 假 OKX 现在的 books 序号。 */
+  bookSeq(instId: string): number
+  /** 断开所有 WebSocket（okx-api 会自己重连）。 */
+  dropSockets(): void
+  /** 接下来 times 次打到 path 的 REST 请求回 OKX 的错误体。 */
+  failNext(path: string, times?: number): void
+  close(): Promise<void>
+}
+
+type Book = { bids: Map<string, string>; asks: Map<string, string>; seq: number }
+
+const sortedLevels = (side: Map<string, string>, descending: boolean): RawLevel[] =>
+  [...side.entries()]
+    .sort((a, b) => (descending ? Number(b[0]) - Number(a[0]) : Number(a[0]) - Number(b[0])))
+    .map(([price, size]) => ({ price, size }))
+
+const row = (level: RawLevel): string[] => [level.price, level.size, '0', '1']
+
+function bookFrame(
+  book: Book,
+  previous: number,
+  action: 'snapshot' | 'update',
+  changed: FakeBookChange | null,
+  bad: boolean,
+) {
+  const bids = sortedLevels(book.bids, true)
+  const asks = sortedLevels(book.asks, false)
+  const checksum = bookChecksum(bids, asks) + (bad ? 1 : 0)
+  const asRows = (levels: readonly (readonly [string, string])[] | undefined) =>
+    (levels ?? []).map(([price, size]) => row({ price, size }))
+  return {
+    action,
+    data: [
+      {
+        asks: changed ? asRows(changed.asks) : asks.map(row),
+        bids: changed ? asRows(changed.bids) : bids.map(row),
+        ts: String(FAKE_NOW),
+        checksum,
+        prevSeqId: previous,
+        seqId: book.seq,
+      },
+    ],
+  }
+}
+
+const ok = (data: unknown[]) => JSON.stringify({ code: '0', msg: '', data })
+const failure = () => JSON.stringify({ code: '50011', msg: 'Too Many Requests', data: [] })
+
+export async function startFakeOkx(): Promise<FakeOkx> {
+  const requests: FakeRequest[] = []
+  const subscriptions: FakeSubscription[] = []
+  const books = new Map<string, Book>()
+  const failures = new Map<string, number>()
+  const sockets = new Map<WebSocket, Set<string>>()
+
+  const server: Server = createServer((req, res) => handle(req, res))
+  const wss = new WebSocketServer({ server })
+
+  function handle(req: IncomingMessage, res: ServerResponse) {
+    const url = new URL(req.url ?? '/', 'http://fake')
+    const query = Object.fromEntries(url.searchParams)
+    requests.push({ path: url.pathname, query })
+    res.setHeader('content-type', 'application/json')
+    const left = failures.get(url.pathname) ?? 0
+    if (left > 0) {
+      failures.set(url.pathname, left - 1)
+      res.end(failure())
+      return
+    }
+    res.end(route(url.pathname, query))
+  }
+
+  function route(path: string, query: Record<string, string>): string {
+    switch (path) {
+      case '/api/v5/public/instruments':
+        return ok(FAKE_INSTRUMENTS.filter((item) => item.instType === query.instType))
+      case '/api/v5/market/tickers':
+        return ok([...(FAKE_TICKERS[query.instType as 'SPOT' | 'SWAP'] ?? [])])
+      case '/api/v5/public/open-interest':
+        return ok([...FAKE_OPEN_INTEREST])
+      case '/api/v5/market/candles':
+        return ok(candles(query, FAKE_RECENT_BARS, 300))
+      case '/api/v5/market/history-candles':
+        return ok(candles(query, FAKE_TOTAL_BARS, 100))
+      case '/api/v5/market/trades':
+        return ok(trades(query.instId ?? '', 0, Math.min(Number(query.limit ?? 100), 500)))
+      case '/api/v5/market/history-trades':
+        return ok(historyTrades(query))
+      default:
+        return JSON.stringify({ code: '50404', msg: `fake okx 没有 ${path}`, data: [] })
+    }
+  }
+
+  /** 从第 first 根（0 = 最新）起取 count 根，只到 window 根为止。 */
+  function candles(query: Record<string, string>, window: number, max: number): unknown[] {
+    const step = FAKE_BAR_MS[query.bar ?? '']
+    if (!step) return []
+    const limit = Math.min(Number(query.limit ?? 100), max)
+    const base = fakeBarTime(0, step)
+    const after = query.after === undefined ? undefined : Number(query.after)
+    // 第一根开盘时间严格早于 after 的序号。
+    const first = after === undefined || after > base ? 0 : Math.floor((base - after) / step) + 1
+    const out: string[][] = []
+    for (let index = first; index < Math.min(window, first + limit); index++)
+      out.push(fakeCandleRow(query.instId ?? '', fakeBarTime(index, step), step, index === 0))
+    return out
+  }
+
+  function trades(instId: string, first: number, limit: number): unknown[] {
+    const out: unknown[] = []
+    for (let index = first; index < Math.min(FAKE_TRADE_COUNT, first + limit); index++)
+      out.push(fakeTrade(instId, index))
+    return out
+  }
+
+  function historyTrades(query: Record<string, string>): unknown[] {
+    const limit = Math.min(Number(query.limit ?? 100), 100)
+    const after = Number(query.after)
+    let first = 0
+    if (query.type === '1') first = FAKE_TRADE_COUNT - (after - 1_000_000) + 1
+    else while (first < FAKE_TRADE_COUNT && Number(fakeTrade('', first).ts) >= after) first++
+    return trades(query.instId ?? '', Math.max(0, first), limit)
+  }
+
+  const send = (socket: WebSocket, payload: unknown) => {
+    if (socket.readyState === WebSocket.OPEN)
+      socket.send(typeof payload === 'string' ? payload : JSON.stringify(payload))
+  }
+  const key = (channel: string, instId: string) => `${channel}:${instId}`
+
+  const push: FakeOkx['push'] = (channel, instId, frame) => {
+    let count = 0
+    for (const [socket, topics] of sockets) {
+      if (!topics.has(key(channel, instId))) continue
+      send(socket, { arg: { channel, instId }, ...frame })
+      count += 1
+    }
+    return count
+  }
+
+  const book = (instId: string): Book => {
+    let current = books.get(instId)
+    if (!current) books.set(instId, (current = { bids: new Map(), asks: new Map(), seq: 1000 }))
+    return current
+  }
+
+  wss.on('connection', (socket) => {
+    const topics = new Set<string>()
+    sockets.set(socket, topics)
+    socket.on('close', () => sockets.delete(socket))
+    socket.on('message', (raw) => {
+      const text = (raw as Buffer).toString('utf8')
+      if (text === 'ping') {
+        send(socket, 'pong')
+        return
+      }
+      let message: { op?: string; args?: { channel: string; instId: string }[] }
+      try {
+        message = JSON.parse(text) as typeof message
+      } catch {
+        return
+      }
+      if (message.op !== 'subscribe' && message.op !== 'unsubscribe') return
+      for (const arg of message.args ?? []) {
+        subscriptions.push({ op: message.op, channel: arg.channel, instId: arg.instId })
+        if (message.op === 'subscribe') {
+          topics.add(key(arg.channel, arg.instId))
+          send(socket, { event: 'subscribe', arg: { channel: arg.channel, instId: arg.instId }, connId: 'fake' })
+          // 真 OKX 订阅 books 先回一本整本（prevSeqId 是 -1）。
+          if (arg.channel === 'books') {
+            const current = book(arg.instId)
+            send(socket, { arg, ...bookFrame(current, -1, 'snapshot', null, false) })
+          }
+        } else {
+          topics.delete(key(arg.channel, arg.instId))
+          send(socket, { event: 'unsubscribe', arg: { channel: arg.channel, instId: arg.instId }, connId: 'fake' })
+        }
+      }
+    })
+  })
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const port = (server.address() as AddressInfo).port
+
+  return {
+    url: `http://127.0.0.1:${port}`,
+    wsUrl: `ws://127.0.0.1:${port}`,
+    requests,
+    subscriptions,
+    sockets: () => sockets.size,
+    push,
+    setBook(instId, bids, asks) {
+      const current = book(instId)
+      current.bids = new Map(bids)
+      current.asks = new Map(asks)
+    },
+    updateBook(instId, change, options = {}) {
+      const current = book(instId)
+      const previous = current.seq
+      current.seq += 1
+      for (const [price, size] of change.bids ?? []) {
+        if (Number(size) === 0) current.bids.delete(price)
+        else current.bids.set(price, size)
+      }
+      for (const [price, size] of change.asks ?? []) {
+        if (Number(size) === 0) current.asks.delete(price)
+        else current.asks.set(price, size)
+      }
+      if (options.lose) return
+      push('books', instId, bookFrame(current, previous, 'update', change, options.badChecksum === true))
+    },
+    bookSeq: (instId) => book(instId).seq,
+    dropSockets() {
+      for (const socket of sockets.keys()) socket.terminate()
+    },
+    failNext(path, times = 1) {
+      failures.set(path, times)
+    },
+    async close() {
+      for (const socket of sockets.keys()) socket.terminate()
+      await new Promise<void>((resolve) => wss.close(() => resolve()))
+      await new Promise<void>((resolve) => {
+        server.closeAllConnections()
+        server.close(() => resolve())
+      })
+    },
+  }
+}

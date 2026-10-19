@@ -13,6 +13,13 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Live OKX market data in the desktop app.** The local service now connects to OKX's public market data, with no API
+  key and no account: spot and perpetual instruments with their 24-hour stats, candles (history and live), trades and
+  the order book. The order book is checked on every update (sequence numbers and checksum); if a check fails or an
+  update is missed, the book is dropped and fetched again instead of being shown wrong. When the connection drops the
+  data sources report it as disconnected, and after it comes back the candles and trades missed in between are filled
+  in. Funding rates, liquidations and 1-second candles are not included yet. Developers can try the same thing without
+  a network against a local fake OKX.
 - **A reorganised main menu, a Settings window and an About window.** The menu now follows ATAS X: Connections,
   Workspaces, Learn, a grey info block (version, development or production build, local service status), Alerts,
   Settings, Help and About. **Workspaces** lists every workspace directly (the current one is ticked, click to switch),
