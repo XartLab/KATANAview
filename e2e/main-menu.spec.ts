@@ -154,7 +154,7 @@ test('help-menu: 帮助里有日志与三个外链，外链是新标签里打开
   const help = page.getByRole('menu', { name: '帮助' })
   await expect(help.getByRole('menuitem', { name: '日志' })).toBeVisible()
   for (const [name, tail] of [
-    ['帮助文档', '/blob/main/docs/index.md'],
+    ['帮助文档', '/tree/main/docs/user'],
     ['新功能', '/blob/main/CHANGELOG.md'],
     ['反馈问题', '/issues/new'],
   ] as const) {

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
 import { APP_BUILD, APP_VERSION, CHANGELOG_URL, HELP_URL, NEW_ISSUE_URL, QUICK_START_URL, SOURCE_URL } from './app-info'
 
@@ -18,10 +18,11 @@ describe('产品信息', () => {
   it('外链都是 https（桌面版只把 https 交给系统浏览器），文档指向仓库里真有的文件', () => {
     for (const url of [SOURCE_URL, QUICK_START_URL, HELP_URL, CHANGELOG_URL, NEW_ISSUE_URL])
       expect(new URL(url).protocol).toBe('https:')
-    for (const path of ['docs/user/getting-started.md', 'docs/index.md', 'CHANGELOG.md'])
+    expect(existsSync(new URL('../../docs/user', import.meta.url))).toBe(true)
+    for (const path of ['docs/user/getting-started.md', 'CHANGELOG.md'])
       expect(() => readFileSync(new URL(`../../${path}`, import.meta.url))).not.toThrow()
     expect(QUICK_START_URL.endsWith('docs/user/getting-started.md')).toBe(true)
-    expect(HELP_URL.endsWith('docs/index.md')).toBe(true)
+    expect(HELP_URL.endsWith('/tree/main/docs/user')).toBe(true)
     expect(CHANGELOG_URL.endsWith('CHANGELOG.md')).toBe(true)
   })
 })

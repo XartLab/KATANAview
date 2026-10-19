@@ -936,7 +936,7 @@
   - 版本信息块放版本号、构建类型（开发构建看是不是开发服务器，`import.meta.env.DEV`）、本机服务状态（读顶栏同一个监视器，不另造）。我们没有账号和许可证，ATAS 那块放账号信息的位置换成这些。
   - 版本号只有一个出处：根 `package.json` 的 `version`，构建时由 `vite.config.ts` 的 `define` 注入 `__APP_VERSION__`，`src/shell/app-info.ts` 读它；产品信息与文档外链都集中在那个文件。
   - 告警在当前格子里打开告警面板，做法跟「帮助 › 日志」一样（#235：我们没有浮动窗口）。
-  - 帮助的三个外链：帮助文档指向仓库 `docs/index.md`，新功能指向 `CHANGELOG.md`，反馈问题指向 GitHub 新建 issue；学习 › 快速上手指向 `docs/user/getting-started.md`。读主分支上的最新版。
+  - 帮助的三个外链：帮助文档指向仓库的用户文档目录 `docs/user`，新功能指向 `CHANGELOG.md`，反馈问题指向 GitHub 新建 issue；学习 › 快速上手指向 `docs/user/getting-started.md`。读主分支上的最新版。
   - 外链是真的 `<a href target="_blank" rel="noopener noreferrer">`：网页版新标签打开；桌面版由 `setWindowOpenHandler` 把 https 链接交给系统浏览器（`packages/desktop/src/window-policy.ts`，决策记录 0020），不改外壳。
   - 「在新窗口打开」放在工作区行的右端，只在悬停或键盘走到这一行时出现，是紧挨着的第二个菜单项（跟自选里的收藏星、新小部件里的钉子同一个做法）；不用修饰键点击，因为藏着没人知道。
   - 设置窗口的页登记在 `src/shell/settings-pages.ts` 一张表里（页 id、标题、组件、可搜索的设置项）：加页只加一行，菜单「设置 ›」的入口、窗口左栏、搜索都从这张表来。搜索按登记的标题与说明过滤（多个词都要出现），不搜页面上随状态变的提示文字。
