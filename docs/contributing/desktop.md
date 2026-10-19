@@ -14,6 +14,7 @@
 | `pnpm desktop:pack` | 在 `desktop:build` 之上用 electron-builder 出未压缩的包（`packages/desktop/release/<平台>-unpacked`），能直接运行。 |
 | `pnpm desktop:dist` | 出安装包：Linux AppImage、Windows NSIS、macOS dmg（在对应的系统上跑）。 |
 | `pnpm desktop:smoke` | 用 Playwright 起真的外壳做冒烟验证，见下。 |
+| `pnpm --filter @katanaview/desktop smoke:windows` | 多窗口的外壳验证：窗口记录与恢复、关一个窗口不关别的、屏幕不在了落到主屏（#399，[0023](../architecture/adr/0023-one-window-one-workspace.md)）。要先 `pnpm desktop:build`；没有显示器用 `xvfb-run -a`；不进 CI。 |
 
 ## 开发：浏览器里连独立起的服务
 

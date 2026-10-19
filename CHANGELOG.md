@@ -13,6 +13,14 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Open several windows, one workspace each.** "New window" in the + menu opens a window on a workspace nobody else
+  is using (or a fresh one), and each window edits its own workspace without overwriting the others: layouts made in
+  two windows are both still there after a reload. A workspace can only be open in one window at a time; a second
+  window that tries gets a notice with a way out (open another workspace or create one) and leaves your saved
+  workspaces untouched. Symbol, interval, crosshair and time range changes in a link group now carry across windows.
+  The desktop app remembers every open window with the workspace it shows and where it sits, restores them all at
+  startup, and puts a window on the main display (sized to fit) when its display is no longer connected. Closing one
+  window closes only that window; the app quits when the last one is closed.
 - **Try a chart-reading practice game from Menu › Learn › Training ground.** It opens "Quick Read (demo)" in the
   same window: ten questions a round, each one a stretch of chart where you decide whether to enter, how to manage
   a trade you already hold, or when to get out, then watch the price play forward and see how you did against
