@@ -13,6 +13,13 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Try a chart-reading practice game from Menu › Learn › Training ground.** It opens "Quick Read (demo)" in the
+  same window: ten questions a round, each one a stretch of chart where you decide whether to enter, how to manage
+  a trade you already hold, or when to get out, then watch the price play forward and see how you did against
+  computer opponents, with a rating. The prices are synthetic, generated inside the page and labelled as such on every
+  screen; it is not real money and never touches your accounts, orders or ledger, and a link takes you back to your
+  workspace. Your scores stay in this browser on this device. It is a demo that will be replaced by a proper
+  training mode later.
 - **Set risk limits per account and have the app enforce them.** The new Risk Management panel (Tables
   group) lists each account's limits: daily loss, daily profit cap, consecutive losses, maximum opening orders per
   day, total exposure and top-1 concentration, each with a usage bar, the current value (marked as an estimate) and

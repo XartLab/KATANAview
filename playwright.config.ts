@@ -1,6 +1,14 @@
 import { randomBytes } from 'node:crypto'
 import { defineConfig } from '@playwright/test'
-import { HANDOFF_FILE, LANES_HANDOFF, PAGE_ORIGIN, SERVICE_PORT, SERVICE_URL } from './e2e/local-service-support'
+import {
+  APP_ORIGIN,
+  APP_PORT,
+  HANDOFF_FILE,
+  LANES_HANDOFF,
+  PAGE_ORIGIN,
+  SERVICE_PORT,
+  SERVICE_URL,
+} from './e2e/local-service-support'
 
 // 端口默认 5330；同一台机器上几个工作副本同时跑时，各设一个 E2E_PORT。不复用已有的服务器：端口上要是别的副本起的服务，
 // 测到的就是别人的代码，宁可起不来报错。
@@ -46,12 +54,20 @@ export default defineConfig({
         KATANA_SERVICE_HANDOFF: LANES_HANDOFF,
       },
     },
+    // 整个应用的开发服务器（根目录的 vite 配置）：只给要走完整界面的用例用（训练场入口，e2e/training.spec.ts）。
+    {
+      command: `vp dev --host 127.0.0.1 --port ${APP_PORT} --strictPort`,
+      url: `${APP_ORIGIN}/`,
+      reuseExistingServer: false,
+    },
   ],
   // 1 倍与用户屏幕的 1.75 倍：非整数缩放下画布对不齐像素会发糊，是踩过的坑。
   // 本机服务的测试没有截图、不分缩放，而且各自起服务进程（local-service 共用一个交接文件）：只在 dpr-1 里跑一遍。
   projects: [1, 1.75].map((dpr) => ({
     name: `dpr-${dpr}`,
     use: { deviceScaleFactor: dpr },
-    ...(dpr === 1 ? {} : { testIgnore: ['**/local-service.spec.ts', '**/service-feed.spec.ts'] }),
+    ...(dpr === 1
+      ? {}
+      : { testIgnore: ['**/local-service.spec.ts', '**/service-feed.spec.ts', '**/training.spec.ts'] }),
   })),
 })
