@@ -1,3 +1,4 @@
+import { createLinkBridge } from '../panels/kit/link-bridge'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './model'
 import { createConsoleController, type ConsoleController } from './store'
 import { createWindowLocks, type WindowLocks } from './window-locks'
@@ -70,7 +71,10 @@ export function createWindowsEnv() {
       },
     }
     self.locks = createWindowLocks({ manager, channel: open('katana.console.windows') })
-    self.controller = createConsoleController(self.storage, undefined, undefined, { locks: self.locks })
+    self.controller = createConsoleController(self.storage, undefined, undefined, {
+      locks: self.locks,
+      bridge: createLinkBridge(open('katana.console.link')),
+    })
     windows.push(self)
     return self
   }

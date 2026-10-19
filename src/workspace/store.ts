@@ -39,7 +39,8 @@ import { createLedger, type Ledger } from '../ledger/ledger-store'
 import { createMemoryPort } from '../ledger/port'
 import type { LedgerAction, LedgerResult } from '../ledger/actions'
 import type { Account, Batch } from '../ledger/types'
-import { createLinkBus } from '../panels/kit/link-bus'
+import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels/kit/link-bridge'
+import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { collectPending, createProposals, type PendingItem } from './proposals'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
 import { applyAlertAction, conditionName, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
@@ -76,6 +77,7 @@ import {
   selectPaneWidget,
   selectWorkspace,
   serializeWorkspaceState,
+  setGroupSymbol,
   setSplitRatio,
   setSyncFlag,
   setWorkspaceReplay,
@@ -175,10 +177,10 @@ const ok = (message?: string): ActionResult => ({ ok: true, ...(message ? { mess
 const fail = (message: string): ActionResult => ({ ok: false, message })
 
 /**
- * 多窗口（决策记录 0023）：locks 是本窗口持有哪些工作区（同一工作区只在一个窗口打开）。
- * 不给就是只有这一个窗口（单测；正式入口 main.tsx 给真的）：锁一律拿得到。
+ * 多窗口（决策记录 0023）：locks 是本窗口持有哪些工作区（同一工作区只在一个窗口打开），bridge 是联动组跨窗口的通道。
+ * 不给就是只有这一个窗口（单测；正式入口 main.tsx 给真的）：锁一律拿得到、联动只在本窗口里。
  */
-export type WindowPorts = { locks?: WindowLocks }
+export type WindowPorts = { locks?: WindowLocks; bridge?: LinkBridge }
 
 /**
  * 交易台账（决策记录 0014）单独成一个运行时：成交多，不放进 ConsoleState；改它只经 controller.ledgerAction。
@@ -193,7 +195,7 @@ export function createConsoleController(
     replay: appReplayPort(),
     specFor: appSpecFor,
   }),
-  { locks = createWindowLocks({ manager: null, channel: null }) }: WindowPorts = {},
+  { locks = createWindowLocks({ manager: null, channel: null }), bridge = createLinkBridge(null) }: WindowPorts = {},
 ) {
   const loaded = loadWorkspaceState(storage)
   const store = createStore<ConsoleState>({
@@ -384,6 +386,15 @@ export function createConsoleController(
           }
           return state
         })
+        // 同一联动组在别的窗口里的同类面板也跟着换周期（要两边的工作区都开了「同步周期」）。
+        if (field?.sync === 'interval' && found.workspace.sync.interval && widget.group !== null)
+          bridge.send({
+            type: 'interval',
+            group: widget.group,
+            kind: widget.kind,
+            key: action.key,
+            value: action.value,
+          })
         return ok()
       }
       case 'resetTab':
@@ -440,6 +451,8 @@ export function createConsoleController(
         const unknown = symbol === null ? null : unknownSymbol(symbol, store.state.prefs.connections)
         if (unknown) return fail(unknown)
         update((current) => setWidgetSymbol(current, widgetId, symbol))
+        // 同一联动组在别的窗口里的面板也跟着换品种。
+        if (widget.group !== null) bridge.send({ type: 'symbol', group: widget.group, symbol })
         return ok()
       }
       case 'group':
@@ -477,11 +490,64 @@ export function createConsoleController(
    * （价格范围不归工作区开关管，开关是每张图的「链接价格轴」，由面板两头各自查）。
    * 每次发都现查工作区，开关或联动组刚改过就按新的来。
    */
-  const link = createLinkBus((from, flag) => {
-    const state = store.state.workspace
-    const found = findWidget(state, from)
-    return found && (flag === null || found.workspace.sync[flag]) ? groupPeers(state, from).map((peer) => peer.id) : []
-  })
+  const link = createLinkBus(
+    (from, flag) => {
+      const state = store.state.workspace
+      const found = findWidget(state, from)
+      return found && (flag === null || found.workspace.sync[flag])
+        ? groupPeers(state, from).map((peer) => peer.id)
+        : []
+    },
+    // 同一联动组字母在别的窗口里的同类面板也收到（同样要工作区开了对应的开关；价格范围不归工作区开关管）。
+    (from, message) => {
+      const found = findWidget(store.state.workspace, from)
+      if (!found || found.widget.group === null) return
+      const flag = LINK_FLAG[message.type]
+      if (flag !== null && !found.workspace.sync[flag]) return
+      bridge.send({ type: 'link', group: found.widget.group, kind: found.widget.kind, flag, message })
+    },
+  )
+
+  /** 别的窗口里联动组发生的事：落到本窗口拥有的工作区里同组的面板上。收到的不再往外发，所以窗口之间不回声。 */
+  const receiveBridge = (message: BridgeMessage) => {
+    const mine = store.state.workspace.workspaces.filter((workspace) => owned().has(workspace.id))
+    if (message.type === 'symbol') {
+      if (message.symbol !== null && unknownSymbol(message.symbol, store.state.prefs.connections)) return
+      update((current) =>
+        setGroupSymbol(
+          current,
+          mine.map((workspace) => workspace.id),
+          message.group,
+          message.symbol,
+        ),
+      )
+      return
+    }
+    if (message.type === 'link') {
+      const ids = mine
+        .filter((workspace) => message.flag === null || workspace.sync[message.flag])
+        .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
+        .filter((widget) => widget.group === message.group && widget.kind === message.kind)
+        .map((widget) => widget.id)
+      link.deliver(ids, message.message)
+      return
+    }
+    const spec = specFor(message.kind)
+    if (spec.fields.find((field) => field.key === message.key)?.sync !== 'interval') return
+    const targets = mine
+      .filter((workspace) => workspace.sync.interval)
+      .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
+      .filter((widget) => widget.group === message.group && widget.kind === message.kind)
+    update((current) => {
+      let state = current
+      for (const target of targets) {
+        const config = setSetting(spec, target.config, message.key, message.value)
+        if (typeof config !== 'string') state = updateWidget(state, target.id, (item) => ({ ...item, config }))
+      }
+      return state
+    })
+  }
+  const stopBridge = bridge.subscribe(receiveBridge)
 
   /**
    * 别的窗口写了存档（storage 事件只给别的窗口，自己写的不会收到）：别的工作区照收，本窗口拥有的以本地为准（决策记录 0023）。
@@ -555,7 +621,11 @@ export function createConsoleController(
       const id = `ws-${crypto.randomUUID()}`
       return created(addWorkspace(state, id), id)
     },
-    dispose: () => locks.dispose(),
+    dispose: () => {
+      stopBridge()
+      bridge.dispose()
+      locks.dispose()
+    },
     receiveTemplates: () => store.setState((current) => ({ ...current, templates: loadTemplates(storage) })),
     /** 别的标签页改了个人偏好（自选列表、指标收藏、连接）：换成存储里的那份，免得这边下次写入把它盖掉。 */
     receivePrefs: () => store.setState((current) => ({ ...current, prefs: loadPrefs(storage) })),
