@@ -10,10 +10,12 @@ import { readFile } from 'node:fs/promises'
 import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { createService } from '../server.ts'
+import type { CredentialAdmin } from '../credential-admin.ts'
 import { createLiveSources } from '../okx/live.ts'
 import { createMainHub, createScope, systemClock, type SourceAdapter } from '../sources.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { createLanes } from './lanes.ts'
+import { createMemoryVault } from './memory-vault.ts'
 import { simAdapter } from './sim-source.ts'
 
 const DEFAULT_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
@@ -52,10 +54,22 @@ async function main() {
   // KATANA_OKX 装配 OKX 数据源（默认不装，免得浏览器测试的数据源清单多一项）：live = 连 OKX 官方的公开行情；fake = 连本地的假 OKX（离线看整条链路）。
   const okxMode = process.env.KATANA_OKX
   let fakeOkx: FakeOkx | null = null
+  let credentials: readonly CredentialAdmin[] = []
   if (okxMode === 'live' || okxMode === 'fake') {
     if (okxMode === 'fake') fakeOkx = await startFakeOkx()
-    const okx = createLiveSources(fakeOkx ? { rest: { baseUrl: fakeOkx.url }, stream: { wsUrl: fakeOkx.wsUrl } } : {})
+    // 账户（只读，#405）：没有系统钥匙串，开发入口的保险箱在内存里（服务一停就没了）；fake 时账户连假 OKX 的私有接口（FAKE_CREDENTIALS 是认的那一组）。
+    const okx = createLiveSources({
+      ...(fakeOkx
+        ? {
+            rest: { baseUrl: fakeOkx.url },
+            stream: { wsUrl: fakeOkx.wsUrl },
+            account: { baseUrl: fakeOkx.url, wsUrl: fakeOkx.wsUrl },
+          }
+        : {}),
+      vault: createMemoryVault(),
+    })
     adapters.push(okx.adapter)
+    credentials = okx.credentials
   } else if (okxMode !== undefined && okxMode !== '') {
     throw new Error(`KATANA_OKX 只认 live 或 fake：${okxMode}`)
   }
@@ -66,6 +80,7 @@ async function main() {
     allowedOrigins,
     version: await packageVersion(),
     hub: lanes ?? createMainHub(adapters),
+    credentials,
     dev: lanes ?? undefined,
   })
   const port = await service.listen(portFromArguments(process.argv.slice(2), process.env))
