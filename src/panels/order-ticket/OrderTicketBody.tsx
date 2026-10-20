@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { appDefaultQty } from '../../execution'
-import type { OrderType } from '../../ledger/types'
+import { appDefaultQty } from '../../execution/replay-port'
+import type { OrderType } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { TextInput } from '../../ui/TextInput'

@@ -148,7 +148,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P75 | 6 列 | 行内容（方向箭头、交易所 Logo + Bull/Bear 角标、Price、Delta bps、Amount K/M、Time now/5s/2m） | 有 | 方向、交易所、价格、bps（<0.5 不写）、美元金额、多久以前；强平写多头 / 空头 | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
 | P76 | 行样式 | 着色与行高（买绿卖红整行；强平反转；透明度随金额；鲸鱼单更高） | 有 | 整行按方向、强平反转、四档底色、最高档行加高 | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
 | P77 | T&L Settings | 设置（一个聚合流最多 100 品种；成交 / 强平各四档默认阈值；可自定义；Multiplier） | 部分 | 四档阈值（默认值一致）、可改、倍数有；一个面板只看一个品种，没有多品种合成一条流（`spec.tsx` 注明 #131 先不做） | [#167] | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
-| P78 | Sound Alerts | 声音提醒（成交与强平分别开关，可调音量或静音） | 有 | 两段各一个提示音开关；音量与静音走全局（顶栏喇叭、菜单 › 声音） | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
+| P78 | Sound Alerts | 声音提醒（成交与强平分别开关，可调音量或静音） | 有 | 两段各一个提示音开关；音量与静音走全局（顶栏喇叭、菜单 › 设置 › 声音） | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
 
 ---
 
@@ -157,7 +157,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | C01 | Symbol search | 品种搜索块（左上交易所/代码/类型；点击或打字即搜；悬停 quick search 带最近品种；范围加密、Polymarket、股票、宏观） | 部分 | 工具条品种块（交易所 + 代码）点开完整搜索、悬停快速搜索，图上打字预填（`SymbolBlock.tsx`、`ChartBody.tsx`）；快速搜索没有最近品种；行情只有模拟加密，股票 / 宏观 / Polymarket 等后端 | [#161] | https://openmarket.xyz/learn/getting-started/reading-the-interface ；https://openmarket.xyz/learn/charting |
-| C02 | Interval chips / dropdown | 周期切换（收藏小块；完整下拉记住收藏；数字键；最近用过的留在下拉） | 部分 | 收藏周期小块、分节的周期面板带收藏星（`TimeframePanel.tsx`）、数字键 1–0 切收藏；缺「最近用过」 | [#161] | https://openmarket.xyz/learn/getting-started/reading-the-interface ；https://openmarket.xyz/learn/getting-started/first-chart |
+| C02 | Interval chips / dropdown | 周期切换（收藏小块；完整下拉记住收藏；数字键；最近用过的留在下拉） | 部分 | 收藏周期小块、分节的周期面板带收藏星（`TimeframePanel.tsx`）、Alt+1–0 切收藏；缺「最近用过」 | [#161] | https://openmarket.xyz/learn/getting-started/reading-the-interface ；https://openmarket.xyz/learn/getting-started/first-chart |
 | C03 | 1-second candles | 秒级 K 线（1 秒；按方案仅 Plus） | 有 | 时间框架 S1，模拟市场给秒线（`packages/market/src/sim/sim-market.ts`）；不分级 | — | https://openmarket.xyz/blog/second-candlesticks-and-orderbook-heatmaps ；https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | C04 | Chart types（15 种） | 图表类型（candles…footprint、TPO 共 15；周期旁的类型选择器） | 部分 | 17 种（多 Order Flow、隐藏），工具条图型下拉（`shared.ts` CHART_TYPES，按 TradingView 分组、带收藏星与键提示）；spline 我们是折线不是平滑曲线；Footprint / TPO 细节见下 | [#161] | https://openmarket.xyz/learn/charting |
 | C05 | Volume Footprint | 足迹图（作指标或图表类型；宽显示数字网格、窄折叠；左 bid 右 ask；POC 框；约 45 项设置 5 个标签） | 部分 | 图型 Footprint：宽写数、窄只留色块、再窄画蜡烛，左主动卖右主动买，POC 描框（`packages/chart/src/render/footprint.ts`）；不能作为指标加；设置约 20 项在一页 | [#157] | https://openmarket.xyz/learn/order-flow/footprint |
@@ -367,7 +367,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | X06 | Top Callers / My List | 喊单追踪（见 C69） | 等后端 | 见 C69 | [#173] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | X07 | Hub | 社区中心（网站，不在图表应用内；Overview + kScript Hub） | 没有 | 无。建议不做：社区站点不在应用范围 | [#171] | https://openmarket.xyz/learn/core/hub/overview |
 | X08 | kScript Hub | 社区脚本库（Gallery 四类、Suites、Featured、My Indicators 与 kScore） | 没有 | 无脚本 | [#160] | https://openmarket.xyz/learn/core/hub/k-script-hub |
-| X09 | Academy | 学院（订单簿、足迹、TPO、价格行为等模块；阅读时长；投稿；点赞分享） | 没有 | 有入口：菜单 › 学习 打开未实装卡 | [#160] | https://openmarket.xyz/learn/core/academy |
+| X09 | Academy | 学院（订单簿、足迹、TPO、价格行为等模块；阅读时长；投稿；点赞分享） | 没有 | 有入口：菜单 › 学习 › 训练场（demo，#395）；学院本身没有 | [#160] | https://openmarket.xyz/learn/core/academy |
 | X10 | Referrals | 推荐（Referral Badge、等级与进度；永久归属） | 没有 | 建议不做：开源无分级 | [#171] | https://openmarket.xyz/learn/referrals/overview |
 | X11 | Leaderboards | 排行榜（analytics leaderboards；Polymarket 排行） | 没有 | 建议不做：要账户与服务端 | [#171] | https://openmarket.xyz/privacy ；https://openmarket.xyz/api |
 | X12 | Mobile | 移动端（无原生 App；手机浏览器自适应；看图、指标、工作区；Appearance 与设置抽屉） | 没有 | 只有零星窄屏样式（`styles/shell.css`、`styles/panel.css` 几条 @media），没有手机布局 | [#160] | https://openmarket.xyz/learn/getting-started/faq/is-there-a-mobile-app ；https://openmarket.xyz/learn/charting/themes-and-appearance |

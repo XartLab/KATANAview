@@ -336,6 +336,20 @@ const priceY = (page: Page, id: string, price: number) =>
   page.evaluate(([id, price]) => window.panelHarness.chart(id)!.priceToCoordinate(price)!, [id, price] as const)
 
 test.describe('时间', () => {
+  test('一张的价格轴变宽（绘图区变窄、可见范围的左端跟着挪）不算拖动，另一张不跟', async ({ page }) => {
+    await openPair(page)
+    const before = await edges(page, B)
+    const beforeA = await page.evaluate(() => window.panelHarness.chart('harness')!.panes()[0].right)
+    // 价格多写几位小数：价格轴的标签变长，轴变宽，第一张的绘图区变窄，可见范围的左端往右挪。没人拖它。
+    await page.evaluate(() => window.panelHarness.chart('harness')!.applyOptions({ precision: 6 }))
+    await expect
+      .poll(() => page.evaluate(() => window.panelHarness.chart('harness')!.panes()[0].right))
+      .toBeGreaterThan(beforeA)
+    await page.waitForTimeout(300)
+    await settle(page)
+    expect(await edges(page, B)).toEqual(before)
+  })
+
   test('平移、缩放一张，另一张可见范围两端的时刻跟着变，停下后对得上，也不互相拨偏', async ({ page }) => {
     await openPair(page)
     const before = await edges(page, B)

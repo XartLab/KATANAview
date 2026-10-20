@@ -38,12 +38,22 @@ export {
 export { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, HeatGrid, type HeatTile } from './model/heat-grid'
 export { COLLAPSED_HEIGHT, NO_PANE_LAYOUT, type PaneChange, type PaneInfo, type PaneLayout } from './model/panes'
 export { ADDED_SERIES_TYPES, DEFAULT_SERIES_OPTIONS, type AddedSeriesType, type SeriesOptions } from './model/series'
-export { barTimeParts, formatBarTime, formatCrosshairTime, type BarTimeParts } from './model/time-ticks'
+export { DAY_MS, barEndTime, dayBreakIndices, previousDayClose, utcDayStart } from './model/session'
 export {
+  barTimeParts,
+  formatBarTime,
+  formatCrosshairTime,
+  formatDate,
+  formatTimeOfDay,
+  type BarTimeParts,
+} from './model/time-ticks'
+export {
+  DATE_FORMAT_IDS,
   DEFAULT_COLORS,
   DEFAULT_FOOTPRINT,
   DEFAULT_OPTIONS,
   DEFAULT_ORDER_FLOW,
+  DEFAULT_TIME_FORMAT,
   DEFAULT_TPO,
   PRICE_VOLUME,
   priceVolumeRows,
@@ -55,11 +65,13 @@ export {
   type ChartColors,
   type ChartMouseEvent,
   type ChartOptions,
+  type LegendBox,
   type ChartRegion,
   type FillMarker,
   type CrosshairEvent,
   type CrosshairMode,
   type CrosshairSnap,
+  type DateFormat,
   type DeepPartial,
   type ExternalCrosshair,
   type FootprintColors,
@@ -67,6 +79,7 @@ export {
   type FootprintMode,
   type FootprintOptions,
   type GridMode,
+  type HourFormat,
   type LineStyle,
   type MaximaMode,
   type OrderFlowOptions,
@@ -75,6 +88,7 @@ export {
   type PriceVolumes,
   type ScaleSide,
   type SeriesType,
+  type TimeFormat,
   type TpoOptions,
   type PriceRange,
   type VisibleRangeEvent,

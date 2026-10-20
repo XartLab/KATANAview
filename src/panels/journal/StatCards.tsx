@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { JournalStats } from '../../ledger/journal-stats'
+import type { JournalStats } from '@katanaview/ledger'
 import { formatAmount, formatPercent, formatPnl, formatRatio, pnlClass } from './journal-view'
 
 // 统计页顶上五张卡（照 ATAS X，#232 实测）：净盈亏（笔数）、胜率（盈 / 亏笔数）、盈亏比（盈 / 亏合计）、平均盈 / 亏、最大回撤。

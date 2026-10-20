@@ -6,9 +6,16 @@
 |---|---|---|
 | 应用 | `src/` | 外壳、工作区、面板、Agent 接口。 |
 | `@katanaview/chart` | `packages/chart/` | 图表引擎；带历史拆到 KatanaViewChart 仓库，文档在 [packages/chart/docs](../../packages/chart/docs/index.md)。 |
-| `@katanaview/market` | `packages/market/` | 品种身份、交易所目录、品种搜索、周期的桶、模拟市场（只给开发与测试，见决策记录 0009）。 |
+| `@katanaview/market` | `packages/market/` | 品种身份、交易所目录、品种搜索、周期 id 的文法与周期的桶、数据源的周期合成（`withResample`：数据源只声明原生有哪些周期，别的周期从更小的原生周期合，见下面「周期合成」）、模拟市场（只给开发与测试，见决策记录 0009）。 |
 
-包之间：应用 → 市场包 → 图表包；市场包只用图表包的类型（`Bar`、`Datafeed`）；包外只从包的出口引入。
+| `@katanaview/ledger` | `packages/ledger/` | 交易台账的纯核心（决策记录 0029）：记录格式、十进制、`LedgerAction` 与校验、台账运行时 `createLedger`（存储与多标签页通知经端口接进来）、派生（持仓、开平仓配对、「一笔交易」分笔、MAE / MFE、交易日志统计）、持仓聚合（`portfolio/`：叶行、浮动盈亏、金额合计）。不碰 DOM、IndexedDB、React，前端与以后的本机服务共用。 |
+| `@katanaview/execution` | `packages/execution/` | Execution Gateway 的纯核心（决策记录 0029）：下单网关、全局交易锁、待确认队列、风险限额引擎（`risk/`）、回放场所与撮合、保证金与强平价。只依赖台账包，不碰 Node 与 DOM；现在仍由前端在浏览器里运行，下一步搬进本机服务。 |
+| `@katanaview/service` | `packages/service/` | 本机服务（决策记录 0020）：只听 127.0.0.1，过 Host / Origin / token 三关，现在只有健康检查；Node 里跑，不进前端。见[本机服务与桌面外壳](local-service.md)。 |
+| `@katanaview/desktop` | `packages/desktop/` | Electron 桌面外壳：主进程拉起并监管本机服务，用自定义协议 `katana://app` 载入打包好的界面。 |
+
+包之间：应用 → 市场包 → 图表包；市场包只用图表包的类型（`Bar`、`Datafeed`）；包外只从包的出口引入。台账包与执行包（执行包 → 台账包）在这条链之外，不依赖图表包与市场包（执行包只用市场包的线上约定）。本机服务与桌面外壳在这条链之外：前端不引入它们，只经 `connections/local-service.ts` 用 HTTP 跟服务说话。
+
+账户、网关、接入通道、外部引擎（Nautilus）怎么连成一条下单路径，见 [交易账户与网关](trading/README.md)（总览里有一张图）。
 
 ## 应用分层
 
@@ -17,9 +24,9 @@
 | `styles/` | 设计 token、动效曲线、应用样式表。 |
 | `hotkeys/` | 快捷键表（决策记录 0015）：全应用键盘命令的动作 ID、中文名、分类、作用范围、默认键；按键匹配（`Mod` 在 macOS 是 ⌘、别处是 Ctrl）与显示。最底层，各处按键处理都查它。 |
 | `ui/` | 组件卡的实现：控件、对话框、状态灯、LCD 读数、品种与交易所图标；一个组件一个文件；皮肤在 `ui.css`。 |
-| `connections/` | 数据源（连接窗里能开关的只读行情）与品种目录；行情回放（`replay.ts`：回放开着时，跟着回放的面板（单图只有发起的那张，全部图表时所有面板）接管回放的交易所，主线程改了发给两个 Worker）。 |
-| `ledger/` | 交易台账（决策记录 0014）：记录格式（账户、品种规格、成交、委托、资金流水、批次，金额价格数量是十进制字符串）、`LedgerAction` 与校验、开平仓配对与盈亏（纯函数，按账户与品种缓存）、IndexedDB 存储与多标签页同步、CSV 导入导出。没有界面；四张表与交易日志面板读它。 |
-| `execution/` | Execution Gateway（决策记录 0006、0016）：唯一能下单、改单、撤单的地方；全局交易锁、账户绑场所、Agent 的待确认订单队列；回放场所按回放到的真实逐笔撮合（市价、限价、止损、止损限价、部分成交、括号单、手续费、滑点），成交经台账的适配器写入口写进台账。没有界面。 |
+| `connections/` | 本机服务的发现与健康检查（`local-service.ts`，顶栏与连接窗显示状态）；数据源（连接窗里能开关的只读行情）与品种目录；行情回放（`replay.ts`：回放开着时，跟着回放的面板（单图只有发起的那张，全部图表时所有面板）接管回放的交易所，主线程改了发给两个 Worker）。 |
+| `ledger/` | 交易台账在浏览器里的部分（决策记录 0014）：IndexedDB 存储与多标签页同步（`browser.ts` 把它们接给 `@katanaview/ledger` 的 `createLedger`）、CSV 导入导出。台账的记录格式、校验、配对与盈亏、分笔与 MAE / MFE（决策记录 0027）、持仓聚合（#338）都在 `@katanaview/ledger`，没有界面；四张表与交易日志面板读它。 |
+| `execution/` | 前端这一侧的回放来源（`replay-port.ts`，决策记录 0016）：把数据源和回放时钟接成网关要的 `ReplayPort`，以及默认数量、品种规格的取法。Execution Gateway 本体（决策记录 0006、0016：唯一能下单、改单、撤单的地方；全局交易锁、账户绑场所、Agent 的待确认订单队列；回放场所按回放到的真实逐笔撮合，成交经台账的适配器写入口写进台账）、风险限额（决策记录 0021：限额模型、当前值、使用度、放宽的冷却、本机存储，只有 `risk-guard.ts` 能写它的存储）、永续合约的保证金模式与杠杆（决策记录 0026：`margin.ts` 的纯函数）都在 `@katanaview/execution`。没有界面。 |
 | `analysis/` | 分析组件（决策记录 0011）：A2UI 的 katana 目录（组件用 UI 件画）、平台函数（取数返回 signal、纯计算配金样例）、定义校验、渲染面；按需加载，不进首屏。见 [分析组件](../user/analysis-components.md)。 |
 | `panels/` | 面板目录（`catalog.ts`）、注册表（`registry.ts`）、面板契约 `kit/`（设置、列、工具条、模板、空态、`PanelHost`）、各面板（`chart/`）。 |
 | `workspace/` | 工作区模型与存档、分格布局、控制器与 store、承载面板的画布（每个面板主体包一个错误边界，出错只坏它自己）。 |
@@ -34,7 +41,7 @@
 1. 用户在界面上操作，或 Agent 经连上来的句柄调 `exec`（先过 `guard` 判权限）。
 2. 都变成一个 `PanelAction`，交给 `controller.panelAction(widgetId, action)`。
 3. 控制器按面板的 `PanelSpec` 校验、改工作区模型、存档，store 通知界面。
-4. 面板主体只读自己的实例和 `PanelHost` 给的偏好来画；要改什么都 `ctx.dispatch` 回控制器（跟账户走的自选列表、价格告警经 `PanelHost.watchlistAction`、`alertAction`，见 ADR 0010）。
+4. 面板主体只读自己的实例和 `PanelHost` 给的偏好来画；要改什么都 `ctx.dispatch` 回控制器（跟账户走的自选列表、价格告警经 `PanelHost.watchlistAction`、`alertAction`，见 ADR 0010；目标组合经 `targetAction`，见 ADR 0022）。
    少数面板要看见、改别的面板（告警面板开关各磁带的提醒）：读 `PanelHost` 给的各工作区面板清单，改经 `PanelHost.panelAction`，也就是第 2 步的同一个入口（ADR 0003）。
    联动组内同步十字线、可见时间范围与价格范围（链接价格轴）不是「一次修改」：它们是视图状态，不存档、不记撤销，经 `PanelHost.link` 的短暂通道发给同组别的面板，开关与分组由控制器定（ADR 0012）。
 
@@ -68,6 +75,20 @@
   0 点（UTC）到现在的逐笔建柱、报进度，建完接上排着的实时成交（按最后一毫秒的成交 id 去重），再一天一天往前补到「加载天数」。
   一天超过 2 万根就停下来报「柱太密」。数据源跟画图 Worker 一样按 id 在 Worker 里另建一份。
 - 消息在 `panels/kit/flow-protocol.ts`。柱的价位明细是平铺的 `Float64Array`，一天的柱传过来主线程不卡（实测帧间隔 p95 16.8ms）。
+
+## 周期合成
+
+数据源只给部分原生周期时，别的时间柱周期由市场包的 `withResample(feed, { native })` 从更小的原生周期合出来（#225，图表包不动）。
+`connections/sources.ts` 的 `DataSource.feed()` 都套了它，主线程与画图 Worker 都经这里取数据源。
+
+- **数据源声明**：`native(symbol)` 返回这个品种原生有哪些周期 id；`'all'` 表示任何合法周期都原生给（模拟市场本来就能算任意桶，包装透传）。
+  原生就有的周期直接透传，不合成；合不出来的周期，`getBars` 报错、`subscribeBars` 报未连接并不订阅。
+- **选底**（`pickBase`）：秒 / 分 / 时用能整除目标、又整除一天的最大原生周期（桶从每个 UTC 日 0 点起算，整除就嵌得上；秒只能从秒合，不拿分钟凑）；
+  日以上只从日以上合，N 日只从 1 日，N 周先 1 周再 1 日，N 月（含年）先 1 月再 1 日，绝不从日内合。
+- **历史**：从右往左一页一页向底取、按页折叠，只留合好的桶（内存与输出成正比）；最老那个桶残缺就继续往左取到桶开头，数据源没有更早的了才吐。
+  语义同原生：开盘时间在 `[start, end]` 里最近的 `limit` 根，`end` 落在桶中间时这个桶是整桶。
+- **实时**：订阅底周期，第一条更新到了先补出这个桶里已收线的底柱（补的时候到的更新排队），之后每次更新重算当前桶推给 `onBar`；
+  底柱开盘到了下一个桶就换桶。底周期缺柱时开盘取桶里第一根存在的，不补空柱。
 
 ## 面板契约
 

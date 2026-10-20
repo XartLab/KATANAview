@@ -8,13 +8,14 @@ import {
   landingNote,
   lastUpTo,
   locate,
+  pinnedLeft,
   rangeStart,
   showTime,
   zoneOf,
   type RangePreset,
   type Zone,
 } from './go-to-date'
-import { liveCharts } from './LiveChart'
+import { liveCharts } from './live-charts'
 import { chooseTimeframe } from './shared'
 import type { ChartStatus } from './trade-feed'
 
@@ -137,6 +138,51 @@ export function connectChart(
     if (history && histories.get(id) === history) histories.delete(id)
     connected.detach()
   }
+}
+
+// ── 换周期时图表靠左 ──
+
+/** 换周期的那一刻，图左边缘的时刻（按图和品种记；换品种的不算，是另一张图了）。新连接 ready 时取走。 */
+const leftEdges = new Map<string, { symbol: string; time: number }>()
+
+/** 旧连接断开时记下图左边缘（第一根看得见的柱的开盘时间）；图上没有数据时什么也不记。 */
+export function rememberLeftEdge(id: string, symbol: string) {
+  const time = liveCharts.get(id)?.visibleTimeRange()?.from
+  if (time === undefined) leftEdges.delete(id)
+  else leftEdges.set(id, { symbol, time })
+}
+
+/** 新连接起来时取走记下的左边缘（只取一次；不是同一个品种的丢掉）。 */
+export function takeLeftEdge(id: string, symbol: string): number | null {
+  const edge = leftEdges.get(id)
+  leftEdges.delete(id)
+  return edge?.symbol === symbol ? edge.time : null
+}
+
+/**
+ * 换了周期、新数据到了：把图的左边缘放回 time（pinnedLeft），保持缩放；新周期最早的柱比 time 晚就先往前补历史。
+ * 补的时候被别的操作顶替、连接换掉了就不动图。
+ */
+export async function pinLeftEdge(id: string, time: number): Promise<void> {
+  const epoch = begin(id)
+  const chart = liveCharts.get(id)
+  if (!chart || chart.mainSeries().bars().length === 0) return
+  if (time < chart.mainSeries().bars()[0].time) {
+    const loaded = await loadBack(id, time)
+    if (loaded.gone || stale(id, epoch) || liveCharts.get(id) !== chart) return
+  }
+  const visible = chart.visibleLogicalRange()
+  if (!visible) return
+  chart.setVisibleLogicalRange(
+    pinnedLeft(
+      chart
+        .mainSeries()
+        .bars()
+        .map((bar) => bar.time),
+      time,
+      visible,
+    ),
+  )
 }
 
 // ── 往前补历史 ──

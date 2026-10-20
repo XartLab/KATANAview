@@ -6,6 +6,7 @@ import { playSound } from '../kit/alert-sound'
 import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
 import { MenuEntries } from '../kit/MenuEntries'
 import { PaintSurface } from '../kit/PaintSurface'
+import { missingReason } from '../kit/missing-reason'
 import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
@@ -26,7 +27,14 @@ export function TapeBody({ ctx }: { ctx: PanelContext }) {
     return (
       <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的逐笔成交" offline="逐笔成交带不显示任何成交" />
     )
-  if (!resolved.feed.subscribeTrades) return <PanelState tag="不支持" title="这个数据源不提供逐笔成交" />
+  if (!resolved.feed.subscribeTrades) {
+    const why = missingReason(resolved.source, 'trades')
+    return (
+      <PanelState tag="不支持" title="这个数据源不提供逐笔成交">
+        {why && <p>{why}</p>}
+      </PanelState>
+    )
+  }
   return (
     <TapeList
       key={resolved.symbol}

@@ -62,7 +62,7 @@ async function seed(page: Page) {
 
 const cases = [
   { name: '账户表', kind: 'accounts', fixed: ['状态', '账户'] },
-  { name: '仓位表', kind: 'positions', fixed: ['账户'] },
+  { name: '仓位簿', kind: 'positions', fixed: ['代码 · 名称'] },
   { name: '订单表', kind: 'orders', fixed: ['状态'] },
   { name: '交易表', kind: 'trades', fixed: ['账户'] },
   { name: '交易日志的日志页', kind: 'journal', settings: { page: 'journal' }, fixed: ['账户'] },

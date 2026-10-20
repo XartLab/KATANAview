@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { emptyFilter } from './catalog'
-import { searchInstruments, type Instrument, type Quote24h } from './instruments'
+import { searchInstruments, tradesRoundTheClock, type Instrument, type Quote24h } from './instruments'
 import { parseSymbolQuery } from './query'
 
 const inst = (code: string, base: string, quote: string, product: 'spot' | 'perp'): Instrument => ({
@@ -70,5 +70,14 @@ describe('品种搜索（按资产分组，照 OpenMarket）', () => {
 
   it('比值暂不支持，返回空', () => {
     expect(search('BTCUSDT/ETHUSDT')).toEqual([])
+  })
+})
+
+describe('tradesRoundTheClock', () => {
+  it('目录里能确定一直开的只有加密货币类（含模拟市场）；别的类不确定，是 false', () => {
+    expect(tradesRoundTheClock({ category: 'crypto' })).toBe(true)
+    expect(tradesRoundTheClock({ category: 'stocks' })).toBe(false)
+    expect(tradesRoundTheClock({ category: 'futures' })).toBe(false)
+    expect(tradesRoundTheClock({ category: 'forex' })).toBe(false)
   })
 })

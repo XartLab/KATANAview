@@ -21,8 +21,9 @@ const bollinger = study('b1', 'main', [
 
 const values = (patch: Partial<LegendValues> = {}): LegendValues => ({
   bar: { time: 0, open: 100, high: 112.5, low: 98.25, close: 105.5, volume: 25_000 },
-  barTime: { date: '2026-10-06 周二', clock: '14:35' },
+  barTime: { date: '周二 2026-10-06', clock: '14:35' },
   previousClose: 100,
+  dayClose: 102,
   precision: 2,
   studies: [bollinger, rsi],
   compares: { c1: { close: 2.5, precision: 4 } },
@@ -53,7 +54,7 @@ describe('数据窗口的 K 线读数', () => {
   it('日期、时间、开高低收、涨跌、量，数字跟图例同一套格式', () => {
     const model = dataWindowModel(input())
     expect(texts(model.rows)).toEqual({
-      date: '2026-10-06 周二',
+      date: '周二 2026-10-06',
       time: '14:35',
       open: '100.00',
       high: '112.50',
@@ -73,10 +74,10 @@ describe('数据窗口的 K 线读数', () => {
     const labels = (patch: Partial<LegendValues>) =>
       dataWindowModel(input({ values: values(patch) })).rows.map((row) => row.label)
     expect(labels({})).toEqual(['日期', '时间', '开盘', '最高', '最低', '收盘', '涨跌', '成交量'])
-    const daily = values({ barTime: { date: '2026-10-06 周二', clock: null } })
+    const daily = values({ barTime: { date: '周二 2026-10-06', clock: null } })
     const model = dataWindowModel(input({ values: daily }))
     expect(model.rows.map((row) => row.label)).toEqual(['日期', '开盘', '最高', '最低', '收盘', '涨跌', '成交量'])
-    expect(model.rows[0].text).toBe('2026-10-06 周二')
+    expect(model.rows[0].text).toBe('周二 2026-10-06')
   })
 
   it('涨跌按正负着色；设置里关了成交量就不写量', () => {

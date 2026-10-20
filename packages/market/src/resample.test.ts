@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { Bar } from '@katanaview/chart'
+import type { Bar } from '@katanaview/chart/datafeed'
 import { bucketEnd, bucketStart, combineBars } from './resample'
 
 const MIN = 60_000
@@ -13,23 +13,29 @@ const bar = (time: number, open: number, high: number, low: number, close: numbe
 })
 
 describe('周期的桶', () => {
-  it('分钟桶按 epoch 对齐：45 分钟一天正好 32 个', () => {
-    expect(bucketStart(Date.parse('2026-10-06T00:44:00Z'), { kind: 'minutes', size: 45 })).toBe(
+  it('日内桶从当日 0 点起算：45 分钟一天正好 32 个', () => {
+    expect(bucketStart(Date.parse('2026-10-06T00:44:00Z'), { kind: 'intraday', ms: 45 * MIN })).toBe(
       Date.parse('2026-10-06T00:00:00Z'),
     )
-    expect(bucketStart(Date.parse('2026-10-06T00:45:00Z'), { kind: 'minutes', size: 45 })).toBe(
+    expect(bucketStart(Date.parse('2026-10-06T00:45:00Z'), { kind: 'intraday', ms: 45 * MIN })).toBe(
       Date.parse('2026-10-06T00:45:00Z'),
     )
-    expect(bucketEnd(Date.parse('2026-10-06T00:45:00Z'), { kind: 'minutes', size: 45 })).toBe(
+    expect(bucketEnd(Date.parse('2026-10-06T00:45:00Z'), { kind: 'intraday', ms: 45 * MIN })).toBe(
       Date.parse('2026-10-06T01:30:00Z'),
     )
   })
 
   it('周桶从周一 00:00 UTC 开始', () => {
     // 2026-10-07 是周三，所在周从 10-05（周一）开始。
-    expect(bucketStart(Date.parse('2026-10-07T13:00:00Z'), { kind: 'weeks' })).toBe(Date.parse('2026-10-05T00:00:00Z'))
-    expect(bucketStart(Date.parse('2026-10-05T00:00:00Z'), { kind: 'weeks' })).toBe(Date.parse('2026-10-05T00:00:00Z'))
-    expect(bucketEnd(Date.parse('2026-10-05T00:00:00Z'), { kind: 'weeks' })).toBe(Date.parse('2026-10-12T00:00:00Z'))
+    expect(bucketStart(Date.parse('2026-10-07T13:00:00Z'), { kind: 'weeks', size: 1 })).toBe(
+      Date.parse('2026-10-05T00:00:00Z'),
+    )
+    expect(bucketStart(Date.parse('2026-10-05T00:00:00Z'), { kind: 'weeks', size: 1 })).toBe(
+      Date.parse('2026-10-05T00:00:00Z'),
+    )
+    expect(bucketEnd(Date.parse('2026-10-05T00:00:00Z'), { kind: 'weeks', size: 1 })).toBe(
+      Date.parse('2026-10-12T00:00:00Z'),
+    )
   })
 
   it('月桶：季度从 1、4、7、10 月开始，年从 1 月开始；结束跨年也对', () => {

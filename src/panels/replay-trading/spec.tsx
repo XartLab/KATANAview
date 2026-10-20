@@ -1,5 +1,6 @@
 import type { FieldSpec, PanelSpec } from '../kit/types'
 import { journalColumnSpecs, JOURNAL_SORT } from '../journal/journal-columns'
+import { CloseDialog } from '../positions/CloseDialog'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import { ReplayTradingBody } from './ReplayTradingBody'
 import { PAGES } from './replay-trading-view'
@@ -89,7 +90,7 @@ export const replayTradingSpec: PanelSpec = {
   columns: journalColumnSpecs,
   tools: [],
   Body: ReplayTradingBody,
-  dialogs: { ...LEDGER_DIALOGS },
+  dialogs: { ...LEDGER_DIALOGS, close: CloseDialog },
   // 台账不需要连接；回放中没有回放账户、没在回放由主体自己写空态。
   status: () => 'ready',
 }

@@ -1,0 +1,269 @@
+import { createSimFeed, loadSimDirectory, subscribeSimQuotes } from '@katanaview/market/sim'
+import {
+  CAPABILITY_IDS,
+  createChannelServer,
+  createMemoryTransport,
+  createReplayRegistry,
+  type CapabilityId,
+  type MemoryTransport,
+  type ReplayRegistry,
+  type ServedSource,
+  type ServiceClock,
+  type SourceInfo,
+} from '@katanaview/market/wire'
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { playReplay, setReplay, startReplay } from './replay'
+import { createServiceSources, clockParams, SERVICE_PREFIX } from './service-sources'
+
+// 经本机服务的数据源：能力声明怎么变成 Datafeed 上的方法、缺的原因怎么记、清单怎么 watch、回放怎么同步给服务。
+// 服务一侧用市场包真的 ChannelServer（内存传输，帧过一遍 JSON），数据是模拟市场；一致性（线上与直连逐项相等）由市场包的测试管。
+
+const START = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
+const SIM1 = 'SIM1USDT.P@sim'
+
+const clock: ServiceClock & { set(now: number): void } = (() => {
+  let now = START
+  return { now: () => now, every: () => () => {}, set: (value: number) => void (now = value) }
+})()
+
+function info(without: readonly CapabilityId[] = [], patch: Partial<SourceInfo> = {}): SourceInfo {
+  const capabilities: SourceInfo['capabilities'] = {}
+  for (const id of CAPABILITY_IDS)
+    capabilities[id] = without.includes(id)
+      ? { ok: false, reason: { code: 'source_unsupported', text: `模拟源没有 ${id}` } }
+      : { ok: true }
+  return {
+    id: 'sim',
+    venue: 'sim',
+    name: '模拟行情',
+    scope: '开发与测试',
+    note: '确定性的模拟市场',
+    firstTime: 1_672_531_200_000,
+    state: 'ready',
+    capabilities,
+    ...patch,
+  }
+}
+
+type Rig = {
+  transport: MemoryTransport
+  replays: ReplayRegistry
+  /** 服务那头的清单变了。 */
+  publish(list: SourceInfo[]): void
+}
+function rig(initial: SourceInfo[]): Rig {
+  let list = initial
+  const listeners = new Set<() => void>()
+  const replays = createReplayRegistry(clock)
+  const sourceAt = (at: ServiceClock): ServedSource => ({
+    feed: createSimFeed(at),
+    directory: async () => loadSimDirectory(at),
+    subscribeQuotes: (refs, on) => subscribeSimQuotes(refs, on, at),
+  })
+  const transport = createMemoryTransport((io) =>
+    createChannelServer({
+      version: 'test',
+      clock,
+      replays,
+      sources: {
+        list: () => list,
+        subscribe: (listener) => {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+      },
+      resolve: (_id, at) => sourceAt(at),
+      ...io,
+    }),
+  )
+  transport.connect()
+  return {
+    transport,
+    replays,
+    publish(next) {
+      list = next
+      for (const listener of listeners) listener()
+    },
+  }
+}
+
+const signal = () => new AbortController().signal
+
+beforeEach(() => setReplay(null))
+afterEach(() => setReplay(null))
+
+describe('能力声明变成数据源', () => {
+  it('id、名字、交易所、最早时刻来自服务；Datafeed 上只有 ok 的能力对应的方法，缺的记下原因', () => {
+    const r = rig([])
+    const sources = createServiceSources({ link: r.transport.link })
+    sources.set([info(['trades', 'liquidations', 'directory'])])
+    const source = sources.get(`${SERVICE_PREFIX}sim`)!
+    expect(source).toMatchObject({
+      id: 'service:sim',
+      venue: 'sim',
+      name: '模拟行情（本机服务）',
+      scope: '开发与测试',
+      firstTime: 1_672_531_200_000,
+      replay: false,
+    })
+    const feed = source.feed()
+    expect(feed.subscribeBars).toBeTypeOf('function')
+    expect(feed.subscribeDepth).toBeTypeOf('function')
+    expect(feed.getTrades).toBeUndefined()
+    expect(feed.subscribeTrades).toBeUndefined()
+    expect(feed.getLiquidations).toBeUndefined()
+    expect(source.missing).toEqual({
+      trades: '模拟源没有 trades',
+      liquidations: '模拟源没有 liquidations',
+      directory: '模拟源没有 directory',
+    })
+  })
+
+  it('没有品种目录时取目录失败并写原因；没有报价时订阅什么也不做', async () => {
+    const r = rig([])
+    const sources = createServiceSources({ link: r.transport.link })
+    sources.set([info(['directory', 'quotes'])])
+    const source = sources.get('service:sim')!
+    await expect(source.directory()).rejects.toThrow('模拟源没有 directory')
+    expect(source.subscribeQuotes([SIM1], () => {})()).toBeUndefined()
+  })
+
+  it('没连好就是「还没就绪」，写在说明里；形状不对的清单项丢掉', () => {
+    const r = rig([])
+    const sources = createServiceSources({ link: r.transport.link })
+    sources.set([info([], { state: 'needs_setup' }), { id: '' } as unknown as SourceInfo])
+    expect(sources.list()).toHaveLength(1)
+    expect(sources.list()[0].note).toContain('还没配置')
+  })
+
+  it('清单没变时沿用同一个数据源对象（订阅者拿着它的 feed），变了才重建；list() 的数组在清单没变时也是同一个（界面据此判断要不要重渲染、重订阅）', () => {
+    const r = rig([])
+    const sources = createServiceSources({ link: r.transport.link })
+    sources.set([info()])
+    const first = sources.get('service:sim')!
+    const listed = sources.list()
+    sources.set([info()])
+    expect(sources.get('service:sim')).toBe(first)
+    expect(sources.list()).toBe(listed)
+    sources.set([info(['depth'])])
+    expect(sources.get('service:sim')).not.toBe(first)
+    expect(sources.get('service:sim')!.feed().subscribeDepth).toBeUndefined()
+    expect(sources.get('sim')).toBeNull()
+  })
+
+  it('经线路取到的数据就是服务那头的：K 线、目录、报价', async () => {
+    const r = rig([info()])
+    const sources = createServiceSources({ link: r.transport.link })
+    sources.set([info()])
+    const source = sources.get('service:sim')!
+    const direct = createSimFeed(clock)
+    const request = { symbol: SIM1, interval: 'M1', limit: 20, signal: signal() }
+    const bars = await source.feed().getBars(request)
+    expect(bars).toHaveLength(20)
+    expect(bars).toEqual(await direct.getBars(request))
+    const directory = await source.directory()
+    expect(directory.instruments.map((item) => item.ref)).toContain(SIM1)
+    const quotes: string[] = []
+    const stop = source.subscribeQuotes([SIM1], (map) => quotes.push(...map.keys()))
+    await r.transport.flush()
+    stop()
+    expect(quotes).toContain(SIM1)
+  })
+})
+
+describe('watch：跟着服务的清单走', () => {
+  it('链路连上就开 sources.watch，服务那头清单变了跟着变；断开时留着上次的清单，重新连上再收', async () => {
+    const r = rig([info()])
+    const sources = createServiceSources({ link: r.transport.link })
+    const notified: number[] = []
+    sources.subscribe(() => notified.push(sources.list().length))
+    const stop = sources.watch()
+    await r.transport.flush()
+    expect(sources.list().map((source) => source.id)).toEqual(['service:sim'])
+
+    r.publish([info(), info([], { id: 'other', name: '另一个' })])
+    await r.transport.flush()
+    expect(sources.list().map((source) => source.id)).toEqual(['service:sim', 'service:other'])
+
+    // 断了：清单还在（面板的订阅靠链路自己按 since 续上，不用重接）。
+    r.transport.drop()
+    expect(sources.list()).toHaveLength(2)
+    r.publish([info()])
+    r.transport.connect()
+    await r.transport.flush()
+    expect(sources.list().map((source) => source.id)).toEqual(['service:sim'])
+    expect(notified.length).toBeGreaterThanOrEqual(3)
+
+    stop()
+    r.publish([])
+    await r.transport.flush()
+    expect(sources.list()).toHaveLength(1)
+  })
+})
+
+describe('回放同步', () => {
+  const clockOf = { now: () => START }
+  const replayOf = () =>
+    startReplay({ session: 3, scope: 'all', owner: 'p1', start: START - 86_400_000, step: 60_000, speed: 1 }, START)
+
+  it('带 replay 的数据源：id 带编号和服务的数据源 id；先把时钟同步给服务，再出数据', async () => {
+    const r = rig([info()])
+    const sources = createServiceSources({ link: r.transport.link })
+    sources.set([info()])
+    setReplay(replayOf())
+    const replay = sources.replaySource('service:sim', 3, clockOf)!
+    expect(replay).toMatchObject({ id: 'replay-3@service:sim', venue: 'sim', replay: true, name: '回放' })
+    expect(sources.replaySource('service:sim', 3, clockOf)).toBe(replay)
+    // 同步的参数是服务端校验严格的那几项。
+    const sent = r.transport.frames.up.map((text) => JSON.parse(text)).find((frame) => frame.op === 'replay.set')
+    expect(sent.params).toEqual(clockParams(replayOf()))
+    // 第一个请求紧跟在同步后面：服务那头这一段回放已经登记了，K 线是回放那一刻的，不是现在的。
+    const [bar] = await replay.feed().getBars({ symbol: SIM1, interval: 'M1', limit: 1, signal: signal() })
+    expect(bar.time).toBe(Math.floor((START - 86_400_000) / 60_000) * 60_000)
+    expect(r.replays.clockFor(3)).not.toBeNull()
+  })
+
+  it('播放、暂停这些改动带更大的 rev 再同步一次；退出回放时告诉服务丢掉这一段', async () => {
+    const r = rig([info()])
+    const sources = createServiceSources({ link: r.transport.link })
+    sources.set([info()])
+    setReplay(replayOf())
+    sources.replaySource('service:sim', 3, clockOf)
+    await r.transport.flush()
+    const playing = playReplay(replayOf(), true, START + 1000)
+    setReplay(playing)
+    await r.transport.flush()
+    const revs = r.transport.frames.up
+      .map((text) => JSON.parse(text))
+      .filter((frame) => frame.op === 'replay.set')
+      .map((frame) => frame.params.rev)
+    expect(revs).toEqual([1, 2])
+    expect(r.replays.clockFor(3)).not.toBeNull()
+    setReplay(null)
+    await r.transport.flush()
+    expect(r.replays.clockFor(3)).toBeNull()
+  })
+
+  it('断线重连后把当前的回放再同步一遍（服务重启后它那头是空的）', async () => {
+    const r = rig([info()])
+    const sources = createServiceSources({ link: r.transport.link })
+    sources.set([info()])
+    setReplay(replayOf())
+    sources.replaySource('service:sim', 3, clockOf)
+    await r.transport.flush()
+    r.transport.drop()
+    r.transport.connect()
+    await r.transport.flush()
+    const sets = r.transport.frames.up.filter((text) => text.includes('"replay.set"'))
+    expect(sets.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('服务没有回放能力、或没有这个数据源：不给回放数据源', () => {
+    const r = rig([])
+    const sources = createServiceSources({ link: r.transport.link })
+    sources.set([info(['replay'])])
+    expect(sources.canReplay('service:sim')).toBe(false)
+    expect(sources.replaySource('service:sim', 1, clockOf)).toBeNull()
+    expect(sources.replaySource('service:nope', 1, clockOf)).toBeNull()
+  })
+})

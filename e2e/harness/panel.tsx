@@ -6,8 +6,9 @@ import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from '../../src/agent/bridge'
 import { connectTestAgent } from '../../src/agent/test-agent'
 import { EMPTY_PERMISSIONS } from '../../src/connections/agent-permissions'
-import { createGateway, appReplayPort, appSpecFor, type ExecutionGateway } from '../../src/execution'
-import { createSimFeed } from '@katanaview/market'
+import { appReplayPort, appSpecFor } from '../../src/execution/replay-port'
+import { createGateway, type ExecutionGateway } from '@katanaview/execution'
+import { createSimFeed } from '@katanaview/market/sim'
 import { createConsoleController } from '../../src/workspace/store'
 import {
   currentReplay,
@@ -18,10 +19,23 @@ import {
   type ReplaySave,
 } from '../../src/connections/replay'
 import { sourceById } from '../../src/connections/sources'
+import {
+  createLocalServiceMonitor,
+  type LocalServiceMonitor,
+  type ServiceEndpoint,
+} from '../../src/connections/local-service'
+import { startServiceFeeds } from '../../src/connections/service-feeds'
+import { serviceLink, serviceSources } from '../../src/connections/service-sources'
 import { decodeAgentPref } from '../../src/connections/agents'
-import type { LedgerAction, LedgerResult } from '../../src/ledger/actions'
-import { createLedger, type Ledger, type LedgerQuery } from '../../src/ledger/ledger-store'
-import { createMemoryPort } from '../../src/ledger/port'
+import {
+  type LedgerAction,
+  type LedgerResult,
+  type Account,
+  createLedger,
+  type Ledger,
+  type LedgerQuery,
+  createMemoryPort,
+} from '@katanaview/ledger'
 import type { PanelKind } from '../../src/panels/catalog'
 import { addLayer, moveLayer, resetTab, resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
@@ -49,10 +63,11 @@ import type {
 } from '../../src/panels/kit/types'
 import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
 import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '../../src/panels/kit/alerts'
-import { liveCharts } from '../../src/panels/chart/LiveChart'
+import { applyTargetAction, type TargetAction, type TargetPortfolio } from '../../src/panels/kit/targets'
+import { liveCharts } from '../../src/panels/chart/live-charts'
 import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites'
 import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
-import { loadDirectory, useDirectory } from '../../src/connections/data-sources'
+import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
 import { SettingsDialog } from '../../src/panels/kit/SettingsDialog'
 import type { LinkGroup } from '../../src/ui/Led'
@@ -74,7 +89,10 @@ import '../../src/styles/chat.css'
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
 // 地址参数：kind 面板种类；symbol 品种；settings 设置的覆盖项（JSON）；columns 列状态、layers 图层（JSON，不给用默认）；
-// connect=off 不接模拟行情（看空态）；width、height 面板大小；group 联动组；toolbar=on 在主体上面画面板的工具条（默认没有，
+// 行情默认经本机服务（#324，真的服务进程、真的 WebSocket、测试车道的手动时钟）：连接是 service:sim，服务的地址与 token 由测试经
+// window.katanaDiscover 交出（openPanel 建车道、放进页面，时间由测试用 setTime 拨）；connect=off 不接行情（看空态）；
+// paint=worker 画家跑在真的画图 Worker 里（它自己连服务，
+// 用 page.clock 管不到它的时间，所以经服务的用例不用假时钟）；width、height 面板大小；group 联动组；toolbar=on 在主体上面画面板的工具条（默认没有，
 // 截图都不带；测工具条上的收藏按钮这类要点工具条的才开）。
 // 行情回放跟应用一样是这个线程里的模块状态（connections/replay.ts）；画家也跑在页面里，不用另外发给 Worker。
 // 自选列表、价格告警从 window.harnessWatchlists、window.harnessAlerts 读（openPanel 在页面加载前放上去），不给用默认的；
@@ -97,7 +115,8 @@ const settings = {
 }
 const columns = JSON.parse(params.get('columns') ?? '[]') as ColumnState[]
 const layers = JSON.parse(params.get('layers') ?? '[]') as Layer[]
-const connections = params.get('connect') === 'off' ? [] : ['sim']
+const connected = params.get('connect') !== 'off'
+const connections = connected ? ['service:sim'] : []
 const group = (params.get('group') ?? null) as LinkGroup | null
 const showToolbar = params.get('toolbar') === 'on'
 const showSearch = params.get('search') === 'on'
@@ -149,6 +168,38 @@ const link = createLinkBus((from, flag) => {
   return panels.filter((item) => item.id !== from && item.group === mine.group).map((item) => item.id)
 })
 
+type DiscoverWindow = Window & { katanaDiscover?: () => Promise<ServiceEndpoint | null> }
+
+// 经本机服务：主线程的链路与 Worker 的链路各连各的（跟应用一样）。服务的地址不走开发服务器的交接文件（那个文件本机服务的
+// 另一组用例在用），由测试经 window.katanaDiscover 交出（真服务进程的地址，测试拨的车道的 token），其余——健康检查、
+// 换票据、WebSocket、断线重连——都是真的。
+const serviceMonitor = connected
+  ? createLocalServiceMonitor({
+      intervalMs: 300,
+      timeoutMs: 1000,
+      available: () => true,
+      discover: async () => (await (window as DiscoverWindow).katanaDiscover?.()) ?? null,
+    })
+  : null
+const serviceFeeds = serviceMonitor && startServiceFeeds(serviceMonitor)
+// 应用里品种目录由开着的面板拉（useDirectory），回放账户的合约规格就读它；测试台不一定挂着带品种的面板（例：只有一张交易表），
+// 所以服务的数据源清单一到就把目录拉好。
+if (connected)
+  serviceSources.subscribe(() => {
+    if (serviceSources.list().length > 0) loadDirectory(connections)
+  })
+const paintWorker =
+  params.get('paint') === 'worker'
+    ? new Worker(new URL('../../src/paint-worker.ts', import.meta.url), { type: 'module' })
+    : null
+/** 画图 Worker 里没接住的错（经服务收行情断线重连时不该有）。 */
+const workerErrors: string[] = []
+if (paintWorker) {
+  paintWorker.addEventListener('error', (event) => workerErrors.push(event.message))
+  paintWorker.addEventListener('messageerror', () => workerErrors.push('messageerror'))
+  serviceFeeds?.attach(paintWorker)
+}
+
 const listeners: ((event: MessageEvent<FromPaint>) => void)[] = []
 const scheduler = new PaintScheduler(
   (callback) => {
@@ -171,13 +222,16 @@ const paintHost = createPaintHost({
   stage: (onReady, onError) => new GpuStage(onReady, onError),
   now: () => performance.now(),
 })
-const port: PaintPort = {
+const port: PaintPort = paintWorker ?? {
   postMessage: (message) => paintHost.handle(message),
   addEventListener: (_type, listener) => {
     listeners.push(listener)
   },
 }
 // 订单流 Worker 的宿主也跑在页面里（时间同样由 page.clock 管）；回报照样排到微任务。
+// 跟应用一样：开发里 window.katanaPaint 读画图 Worker 里量的「标脏到画完」（docs/contributing/testing.md）。
+const paintClient = createPaintClient(port)
+Object.assign(window, { katanaPaint: paintClient })
 const flowListeners: ((event: MessageEvent<FromFlow>) => void)[] = []
 const flowHost = createFlowHost({
   source: (id) => {
@@ -250,14 +304,16 @@ const store = createStore({
     agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists),
     alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts),
+    targets: [] as TargetPortfolio[],
     sound: DEFAULT_SOUND,
+    oneTap: false,
   },
   workspace: { workspaces },
 })
 const setPrefs = (patch: Partial<(typeof store.state)['prefs']>) =>
   store.setState((state) => ({ ...state, prefs: { ...state.prefs, ...patch } }))
 // 台账在测试台里只放内存（不存），动作照应用一样走同一个入口。
-const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
+const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), log })
 // 交易（Execution Gateway）：用真的回放来源（模拟市场按回放时刻放逐笔），锁存在内存里。window.katana 是 Agent 的接口，
 // harness.execution 扮演「人」（开回放账户、接受待确认订单、开关交易锁）。
 const memoryStorage = new Map<string, string>()
@@ -265,7 +321,7 @@ const storagePort = {
   getItem: (key: string) => memoryStorage.get(key) ?? null,
   setItem: (key: string, value: string) => void memoryStorage.set(key, value),
 }
-const execution = createGateway({ ledger, storage: storagePort, replay: appReplayPort(), specFor: appSpecFor })
+const execution = createGateway({ ledger, storage: storagePort, replay: appReplayPort(), specFor: appSpecFor, log })
 const agentController = createConsoleController(storagePort, ledger, execution)
 installAgentBridge(agentController)
 // 测试里扮演 Agent 的句柄：每项资源开到最宽（订单、台账补录最高先问）。权限本身的用例在 agent-permissions.spec.ts。
@@ -273,12 +329,19 @@ Object.assign(window, { agent: connectTestAgent(agentController, { name: 'e2e' }
 // 连 Agent 时控制器写了「新的 Agent 连上来」等日志；日志面板的测试要从空日志起步。
 log.clear()
 const openedJournal: string[] = []
+const shownPanels: string[] = []
 const host: PanelHost = {
   store,
   ledger,
   execution,
   ledgerAction: (action, origin = 'ui') => ledger.action(action, origin),
+  riskAction: (action) => execution.risk.action(action),
+  showPanel: (kind) => {
+    shownPanels.push(kind)
+    return { ok: true }
+  },
   toggleIndicatorFavorite: () => {},
+  setOneTap: (on) => setPrefs({ oneTap: on }),
   // 周期面板的偏好照应用一样改（折叠的节、自定义的周期），只在页面里，不存。
   toggleTimeframeFold: (section) => {
     const { timeframeFolds } = store.state.prefs
@@ -302,6 +365,19 @@ const host: PanelHost = {
       () => `w-${Math.random().toString(36).slice(2, 10)}`,
     )
     store.setState((state) => ({ ...state, prefs: { ...state.prefs, watchlists: lists } }))
+    return result
+  },
+  targetAction: (action) => {
+    const accounts = ledger.queryAll({ kind: 'accounts' }) as Account[]
+    const { targets, result } = applyTargetAction(store.state.prefs.targets, action, {
+      facts: (id) => {
+        const account = accounts.find((entry) => entry.id === id)
+        return account ? { currency: account.currency, source: account.source } : undefined
+      },
+      newId: () => `t-${Math.random().toString(36).slice(2, 10)}`,
+      now: () => Date.now(),
+    })
+    store.setState((state) => ({ ...state, prefs: { ...state.prefs, targets: [...targets] } }))
     return result
   },
   alertAction: (action) => {
@@ -400,7 +476,7 @@ let patchSettings: ((patch: Settings) => void) | null = null
 
 function Harness({ init }: { init: PanelInit }) {
   const [state, setState] = useState({ symbol: init.symbol, settings: init.settings, layers: init.layers })
-  const [dialog, setDialog] = useState<string | null>(null)
+  const [dialog, setDialog] = useState<{ name: string; params: unknown } | null>(null)
   const [search, setSearch] = useState<Extract<ShellDialog, { type: 'instruments' }> | null>(null)
   /** 设置对话框要看哪一页（null 是关着）；跟应用里 WorkspaceCanvas 的 settingsTarget 一样。 */
   const [settingsTarget, setSettingsTarget] = useState<string | null>(null)
@@ -488,7 +564,7 @@ function Harness({ init }: { init: PanelInit }) {
       dialogs.push(next)
       if (showSearch && next.type === 'instruments') setSearch(next)
     },
-    openPanelDialog: setDialog,
+    openPanelDialog: (name, params) => setDialog({ name, params }),
     clone: () => {
       clones.push({
         kind: init.kind,
@@ -499,7 +575,7 @@ function Harness({ init }: { init: PanelInit }) {
     },
   }
   const Body = spec.Body
-  const Dialog = dialog ? spec.dialogs?.[dialog] : undefined
+  const Dialog = dialog ? spec.dialogs?.[dialog.name] : undefined
   return (
     <>
       {showToolbar && (
@@ -512,7 +588,7 @@ function Harness({ init }: { init: PanelInit }) {
           <Body ctx={ctx} />
         </Crash>
       </PanelBoundary>
-      {Dialog && <Dialog ctx={ctx} open onClose={() => setDialog(null)} />}
+      {Dialog && <Dialog ctx={ctx} open params={dialog?.params} onClose={() => setDialog(null)} />}
       {showSettings && init.id === 'harness' && (
         <SettingsDialog
           ctx={ctx}
@@ -579,7 +655,7 @@ function Crash({ children }: { children: ReactNode }) {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <PaintContext value={createPaintClient(port)}>
+  <PaintContext value={paintClient}>
     <FlowContext value={createFlowClient(() => flowPort)}>
       <PanelHostContext value={host}>
         <ReplayResultDialog
@@ -612,8 +688,20 @@ createRoot(document.getElementById('root')!).render(
 
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
+/** settle 最多再等多少帧让图表画出来（约 3 秒）；没有数据的图表不等。 */
+const SETTLE_DRAW_FRAMES = 200
+
+const drawn = () =>
+  [...liveCharts.values()].every(
+    (chart) => chart.mainSeries().bars().length === 0 || chart.visiblePriceRange() !== null,
+  )
+
 export type PanelHarness = {
-  /** 字体到齐后全部重画一遍，再等两帧：截图前调，画布上的字才是 Inter 而不是后备字体。 */
+  /**
+   * 字体到齐后全部重画一遍，再等两帧：截图前调，画布上的字才是 Inter 而不是后备字体。
+   * 有数据的图表还要等到第一次贴合价格轴（真画出来）才返回：页面的帧由测试的假时钟驱动，起步时图表的帧可能排在这两帧后面，
+   * 这时读坐标得到的是没贴合的垃圾值（价格轴 0 到 1，纵坐标上千万）。
+   */
   settle(): Promise<void>
   /** 面板发出的修改（ctx.dispatch）。 */
   actions: PanelAction[]
@@ -629,6 +717,10 @@ export type PanelHarness = {
   symbolFavorites(): string[]
   /** 现在的价格告警（面板改过的也在里面）。 */
   alerts(): AlertBook
+  /** 现在的目标组合（面板改过的也在里面）。 */
+  targets(): TargetPortfolio[]
+  /** 改目标组合（跟面板走同一个入口）：测试里建目标用。 */
+  target(action: TargetAction): ActionResult
   /** 改价格告警（跟面板走同一个入口）：测试里在图上现有的价位建告警用。 */
   alert(action: AlertAction): ActionResult
   /** 台账（内存里）：交易日志这类读台账的面板，测试往里补录成交、等它就绪用。 */
@@ -649,10 +741,16 @@ export type PanelHarness = {
   ledgerQuery(request: LedgerQuery): Promise<unknown[]>
   /** 回放交易结果弹窗里点「在交易日志里打开」的账户（应用里这一步由控制器的 openInJournal 做，测试台只记下）。 */
   openedJournal: string[]
+  /** 面板里点「去某某面板」链接时请求打开的面板种类（应用里由控制器的 showPanel 做，测试台只记下）。 */
+  shownPanels: string[]
   /** Execution Gateway（人的入口）：开回放账户、接受待确认订单、开关交易锁、下单。Agent 走 window.katana.execution。 */
   execution: ExecutionGateway
+  /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
+  setOneTap: (on: boolean) => void
   /** 模拟市场在 [start, end] 里的逐笔成交（固定时间的纯函数）：测试据此挑限价、核对成交。 */
   simTrades(symbol: string, start: number, end: number): Promise<{ time: number; price: number; amount: number }[]>
+  /** 把风控存储（内存里的那份）直接改成这段文本：测「存储读不出来」用。 */
+  corruptRiskStorage(text: string): void
   /** 行情回放（全部图表，不经图表上的控制条）：从 start 起、每秒 speed 步、每步 1 秒放；start 是 null 时停。owner 是发起回放的面板 id（默认台上的面板）；scope 默认 all，给 single 就是单图回放。返回现在的回放。 */
   replay(start: number | null, speed?: number, owner?: string, scope?: 'single' | 'all'): Replay | null
   /** 工作区里存着的回放会话（退出回放时存下的）；没有是 null。 */
@@ -669,6 +767,8 @@ const harness: PanelHarness = {
   symbolFavorites: () => store.state.prefs.symbolFavorites,
   alerts: () => store.state.prefs.alerts,
   alert: (action) => host.alertAction(action),
+  targets: () => store.state.prefs.targets,
+  target: (action) => host.targetAction(action),
   layers: () =>
     // 台上自己的工作区（回放要用）不算「别的面板」。
     Object.fromEntries(
@@ -703,7 +803,11 @@ const harness: PanelHarness = {
     return ledger.query(request)
   },
   openedJournal,
+  shownPanels,
   execution,
+  corruptRiskStorage: (text) => void memoryStorage.set('katana.console.risk.v1', text),
+  /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
+  setOneTap: (on: boolean) => host.setOneTap(on),
   simTrades: (symbol, start, end) =>
     createSimFeed({ now: () => end, every: () => () => {} }).getTrades!({
       symbol,
@@ -726,6 +830,27 @@ const harness: PanelHarness = {
     paintHost.invalidateAll()
     await frame()
     await frame()
+    for (let waited = 0; waited < SETTLE_DRAW_FRAMES && !drawn(); waited++) await frame()
   },
 }
 Object.assign(window, { panelHarness: harness })
+if (serviceMonitor)
+  Object.assign(window, {
+    serviceHarness: {
+      monitor: serviceMonitor,
+      link: serviceLink,
+      workerErrors,
+      ready: () =>
+        serviceLink.state().status === 'up' &&
+        serviceSources.list().length > 0 &&
+        knownInstrument('SIM1USDT.P@sim') !== undefined,
+    },
+  })
+
+export type ServiceHarness = {
+  monitor: LocalServiceMonitor
+  link: typeof serviceLink
+  workerErrors: string[]
+  /** 链路连上、服务的数据源清单和品种目录也到了（面板能开始取数，回放账户认得品种）。 */
+  ready(): boolean
+}

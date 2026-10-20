@@ -41,7 +41,7 @@ export type PaneView = {
   format: (value: number) => string
   main: boolean
   collapsed: boolean
-  studies: readonly { id: string; output: StudyOutput; visible: boolean }[]
+  studies: readonly { id: string; name: string; output: StudyOutput; visible: boolean }[]
 }
 
 /**
@@ -118,7 +118,7 @@ export function tickCandidates(frame: Frame): {
   if (frame.bars.length === 0) return { price: panesOf(frame).map(() => []), time: [], secondary }
   const extent = visibleExtent(frame)
   const marks = frame.marks ?? new TimeMarks()
-  marks.sync(frame.bars, frame.options.timeZone)
+  marks.sync(frame.bars, frame.options.timeZone, frame.options.timeFormat.hours)
   const time = marks.ticks(extent.from, extent.to, TIME_LABEL_DISTANCE / frame.time.barSpacing)
   return {
     price: panesOf(frame).map((pane) =>

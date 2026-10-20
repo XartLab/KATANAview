@@ -1,4 +1,4 @@
-import type { ChartColors, ChartOptions } from '@katanaview/chart'
+import type { AxisLabelMode, ChartColors, ChartOptions } from '@katanaview/chart'
 import type { FieldSpec } from '../kit/types'
 import { clamped, colorOrNull, LINE_STYLES } from './canvas-appearance'
 
@@ -10,11 +10,54 @@ import { clamped, colorOrNull, LINE_STYLES } from './canvas-appearance'
 // 照 ATAS 的 Visual settings（对齐表 docs/parity/atas-x.md 第 2.89、2.95 行，2026-10-09 读自
 // https://help.atas.net/en/support/solutions/articles/72000602496-visual-settings-of-the-chart ；2026-10-10 这页没能重新打开，没有再核对）：
 // Line Chart 能改 Color；Current Price 能改 Color、Dash Style、Width、Extend Price Line。这里补了颜色和线型，线宽（现价线固定 1px）与延伸没做。
+// 最新价标签的数字、前一天收盘，照 TradingView 价格轴设置里的 Symbol 一行和 Previous day close price（对齐表第 4.24、4.26 行；
+// 帮助中心 Chart settings 页 2026-10-16 没能打开，选项名与形状以 2026-10-15 在 cn.tradingview.com 的实测为准，默认值待核对）。
+// 「商品代码」是 TradingView 坐标和线条页里的一个多选下拉，选项「名称 / 值 / 线形图」，触发器写已选项、一个都没选写「隐藏」
+// （2026-10-15 在 cn.tradingview.com 实测，#294 的评论；那次读到的「值, 线形图」是那个账户当前的值，不是出厂默认）：
+// 名称 = 价格轴上写品种名，值 = 价格轴上的最新价标签，线形图 = 最新价横线。名称与值都勾：品种名带在最新价标签上；只勾名称：最新价那一行画一块只写品种名的标签
+// （图表包 lastPrice.name，颜色与位置同最新价标签）。TradingView 里名称与值都勾时画成一块还是两块标签没有看到，待核对。
 // 设置 → 引擎选项的映射放在这里（纯函数，不碰 DOM，好测）。
 // 默认值就是加这些设置之前图上画的样子（线类图主题橙、2px；现价线跟最新一根的涨跌色、虚线），
 // 所以默认设置下引擎拿到的选项跟以前一样（style-appearance.test.ts 对着以前的值断言）。
 
-const DEFAULT = { lineWidth: 2, lastPriceStyle: 'dashed' } as const
+const DEFAULT = { lineWidth: 2, lastPriceStyle: 'dashed', lastPriceFormat: 'scale' } as const
+
+/**
+ * 最新价标签上的数字：下拉写「根据坐标值」或「价格和百分比值」，名字照 TradingView（2026-10-15 在 cn.tradingview.com 实测，#294 的评论）。
+ * 意思照 TradingView 博客「Percentage & Price Value is now displayed on the chart」（2018-10-10，2026-10-16 读自
+ * https://tradingview.com/blog/en/show-last-price-and-percentage-value-9239 ）：「价格和百分比值」在价格标签上同时写价格与百分比，
+ * 百分比是可见范围第一根收盘到现价的涨跌，不用把价格轴切成百分比；「根据坐标值」按价格轴写（百分比、以 100 为基准的轴上写那个轴的值）。
+ */
+export const LAST_PRICE_FORMATS = [
+  ['scale', '根据坐标值'],
+  ['priceAndPercent', '价格和百分比值'],
+] as const satisfies readonly (readonly [ChartOptions['lastPrice']['format'], string])[]
+
+/** 商品代码（最新价）的三个部分：标签上的品种名、价格轴上的最新价标签、最新价横线。 */
+export const SYMBOL_LABEL_PARTS = [
+  ['name', '名称'],
+  ['value', '值'],
+  ['line', '线形图'],
+] as const satisfies readonly (readonly [string, string])[]
+export type SymbolLabelPart = (typeof SYMBOL_LABEL_PARTS)[number][0]
+/** 出厂：价格轴上有最新价标签和横线，标签上不带品种名（跟加这项设置之前图上画的一样）。 */
+const DEFAULT_SYMBOL_LABEL: readonly SymbolLabelPart[] = ['value', 'line']
+
+/** 设置里「商品代码」勾了哪几部分（设置里没有、不是列表按默认；列表里认不得的项丢掉）。 */
+export function symbolLabelParts(settings: Record<string, unknown>): Record<SymbolLabelPart, boolean> {
+  const chosen = Array.isArray(settings.symbolLabel) ? settings.symbolLabel : DEFAULT_SYMBOL_LABEL
+  return { name: chosen.includes('name'), value: chosen.includes('value'), line: chosen.includes('line') }
+}
+
+/**
+ * 「商品代码」换成引擎的最新价选项：标签（值）与横线（线形图）各自开关，凑成引擎的 off / label / line / both；设置 › 来源的「现价线」关了，
+ * 标签和线都不画（一直如此）。line：引擎里横线另有一个总开关，跟「现价线」和线形图一起。
+ */
+export function lastPriceShown(settings: Record<string, unknown>): { label: AxisLabelMode; line: boolean } {
+  if (settings.priceLine === false) return { label: 'off', line: false }
+  const { value, line } = symbolLabelParts(settings)
+  return { label: value && line ? 'both' : value ? 'label' : line ? 'line' : 'off', line }
+}
 
 /** 线类图：折线、带标记折线、阶梯线、面积图。基线图用涨跌色，不在其中。 */
 const LINE_TYPES = '折线、带标记折线、阶梯线、面积图'
@@ -42,8 +85,18 @@ export const lineChartFields: FieldSpec[] = [
   },
 ]
 
-/** 设置 › 价格轴，放在「最新价」的后面。 */
+/** 设置 › 价格轴的最新价：商品代码（标签与线各自开关）、颜色、线型、数字。 */
 export const lastPriceFields: FieldSpec[] = [
+  {
+    key: 'symbolLabel',
+    label: '商品代码',
+    tab: 'priceAxis',
+    type: 'multi',
+    default: [...DEFAULT_SYMBOL_LABEL],
+    options: SYMBOL_LABEL_PARTS,
+    dropdown: { empty: '隐藏' },
+    tip: '名称：价格轴上写品种名（跟「值」一起勾带在最新价标签上，只勾名称就是一块只写品种名的标签）；值：价格轴上的最新价标签；线形图：最新价横线。都不选就是隐藏',
+  },
   {
     key: 'lastPriceColor',
     label: '最新价颜色',
@@ -59,7 +112,56 @@ export const lastPriceFields: FieldSpec[] = [
     type: 'enum',
     default: DEFAULT.lastPriceStyle,
     options: LINE_STYLES,
-    tip: '现价线的线型；上面的「最新价」选了「线」或「两者」才看得到',
+    tip: '现价线的线型；上面的「商品代码」选了「线形图」才看得到',
+  },
+  {
+    key: 'lastPriceFormat',
+    label: '最新价数字',
+    tab: 'priceAxis',
+    type: 'enum',
+    default: DEFAULT.lastPriceFormat,
+    options: LAST_PRICE_FORMATS,
+    tip: '根据坐标值：价格轴是百分比或以 100 为基准时，标签写那个轴上的值；价格和百分比值：标签上写价格，下面再写一行百分比（可见范围第一根收盘到现价的涨跌），不用把价格轴切成百分比',
+  },
+]
+
+/**
+ * 前一天收盘（TradingView 的 Previous day close price，设置里叫「前一天收盘」）的两个部分：价格轴上的标签（值）、横线（线形图）。
+ * 形状照 TradingView 的多选下拉「值 / 线形图」加颜色，一个都没选写「隐藏」（2026-10-15 在 cn.tradingview.com 实测，#294 的评论）。
+ */
+export const PREV_CLOSE_PARTS = [
+  ['value', '值'],
+  ['line', '线形图'],
+] as const satisfies readonly (readonly [string, string])[]
+export type PrevClosePart = (typeof PREV_CLOSE_PARTS)[number][0]
+
+/** 设置里「前一天收盘」勾了哪几部分，凑成引擎的 off / label / line / both。设置里没有、不是列表都当隐藏（默认就是隐藏，跟加这项之前一样）。 */
+export function prevCloseShown(settings: Record<string, unknown>): AxisLabelMode {
+  const chosen = Array.isArray(settings.prevClose) ? settings.prevClose : []
+  const value = chosen.includes('value')
+  const line = chosen.includes('line')
+  return value && line ? 'both' : value ? 'label' : line ? 'line' : 'off'
+}
+
+/** 设置 › 价格轴：前一天收盘（标签、横线各自开关）和它的颜色。 */
+export const prevCloseFields: FieldSpec[] = [
+  {
+    key: 'prevClose',
+    label: '前一天收盘',
+    tab: 'priceAxis',
+    type: 'multi',
+    default: [],
+    options: PREV_CLOSE_PARTS,
+    dropdown: { empty: '隐藏' },
+    tip: '前一天最后一根的收盘价：值是价格轴上的标签（写「昨收」），线形图是横线，都不选就是隐藏。前一天按 UTC 0 点切（交易所日历 #193 之后再改）；3 日以上的周期没有',
+  },
+  {
+    key: 'prevCloseColor',
+    label: '前一天收盘颜色',
+    tab: 'priceAxis',
+    type: 'color',
+    default: '',
+    tip: '前一天收盘的线和价格轴标签的颜色；留空用主题的次要文字色',
   },
 ]
 
@@ -67,7 +169,7 @@ export const lastPriceFields: FieldSpec[] = [
 export type StyleOptions = {
   colors: Pick<ChartColors, 'lineSeries' | 'lastPrice'>
   lineWidth: number
-  lastPrice: Pick<ChartOptions['lastPrice'], 'lineStyle'>
+  lastPrice: Pick<ChartOptions['lastPrice'], 'lineStyle' | 'format'>
 }
 
 /** 设置 → 引擎选项。颜色留空给 null：引擎里线类图色跟 colors.line（主题橙）、现价色跟最新一根的涨跌色，不在这里重读一遍主题。 */
@@ -77,6 +179,7 @@ export function styleOptions(settings: Record<string, unknown>): StyleOptions {
     lineWidth: Math.round(clamped(settings.lineChartWidth, DEFAULT.lineWidth, 1, 4)),
     lastPrice: {
       lineStyle: LINE_STYLES.find(([id]) => id === settings.lastPriceStyle)?.[0] ?? DEFAULT.lastPriceStyle,
+      format: LAST_PRICE_FORMATS.find(([id]) => id === settings.lastPriceFormat)?.[0] ?? DEFAULT.lastPriceFormat,
     },
   }
 }

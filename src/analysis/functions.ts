@@ -20,7 +20,7 @@ import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from 
 // - 参数用 A2UI 的动态类型：可以写字面量、数据路径（{ path: '/symbol' }）或别的函数调用。计算函数的输入都是可选的：
 //   上游取数的函数还没到时传进来的是 undefined，A2UI 会拿解析后的参数再校验一遍，必填的会报错。
 
-/** 平台函数从宿主拿的东西：品种由哪个数据源供数、联动。面板把它接到连接与联动组上，测试接模拟市场。 */
+/** 平台函数从宿主拿的东西：品种由哪个数据源供数、联动。面板把它接到连接与联动组上，测试接 sim 包的纯函数模拟市场。 */
 export type AnalysisEnv = {
   /** 品种现在由哪个数据源供数；没连接是 null。 */
   source: (symbol: string) => DataSource | null

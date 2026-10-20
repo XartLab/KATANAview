@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { near, scan } from './chart-pixels'
-import { FIXED_TIME, SIM1, openPanel } from './support'
+import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
 // 行情回放（#251，照 TradingView 的 Bar Replay）：固定时刻 2026-10-08 03:00 UTC，模拟行情是时间的纯函数。
-// 回放时钟按墙上时间走，page.clock.setFixedTime 往前拨墙上时间就是让回放往前走。
+// 回放时钟按墙上时间走，setTime 往前拨墙上时间（服务的车道时钟和浏览器的一起）就是让回放往前走。
 // 工具条在测试台里画出来（toolbar），回放按钮、控制条都是真的界面；断言的是用户看到的：起点线的像素、K 线根数与最后一根的时间、读数文字。
 
 const MINUTE = 60_000
@@ -100,7 +100,7 @@ async function startByClick(page: Page, back = 30) {
   return start
 }
 
-const wall = (page: Page, elapsed: number) => page.clock.setFixedTime(FIXED_TIME + elapsed)
+const wall = (page: Page, elapsed: number) => setTime(page, FIXED_TIME + elapsed)
 const pick = async (page: Page, name: string, option: string | RegExp) => {
   await bar(page).getByRole('combobox', { name }).click()
   await page.getByRole('option', { name: option }).click()
@@ -392,18 +392,18 @@ test('再按一次回放按钮就是退出；别的图在回放时按钮置灰�
 })
 
 test('全部图表时磁带也跟着回放时刻走', async ({ page }) => {
-  // 画在 Worker 里的面板（测试台里在页面里）接回放的数据源：实时行情没连（connect off），磁带本来是空的，
-  // 全部图表的回放接管模拟市场之后，磁带数的是回放时刻之前十秒的成交，速率大于 0。
-  await openPanel(page, { kind: 'smartTape', symbol: SIM1, connect: false })
+  // 画在 Worker 里的面板（测试台里在页面里）接回放的数据源：磁带先读实时行情（时间冻在 FIXED_TIME，速率是个定值），
+  // 别的面板发起全部图表的回放（回放由服务出，磁带自己不是 owner，只靠「全部图表」跟着走），
+  // 磁带换成数回放时刻之前十秒的成交：那一刻的成交速率和实时的不一样，且大于 0。
+  await openPanel(page, { kind: 'smartTape', symbol: SIM1 })
   const status = page.locator('.kc-canvas-table-status')
-  await expect(status).toHaveCount(0)
-  // 发起回放的是别的面板：磁带自己不是 owner，只靠「全部图表」跟着走。
+  const rate = async () => Number((await status.textContent())?.match(/([\d.]+) 笔\/秒/)?.[1] ?? 0)
+  await expect.poll(rate, { timeout: 10_000 }).toBeGreaterThan(0)
+  const live = await rate()
   await page.evaluate((start) => {
     window.panelHarness.replay(start, 1, 'elsewhere')
   }, FIXED_TIME - HOUR)
-  await expect
-    .poll(async () => Number((await status.textContent())?.match(/([\d.]+) 笔\/秒/)?.[1] ?? 0), { timeout: 10_000 })
-    .toBeGreaterThan(0)
+  await expect.poll(async () => (await rate()) !== live && (await rate()) > 0, { timeout: 10_000 }).toBe(true)
 })
 
 test('全部图表时继续：每张参与的图都换回当时的品种与周期，不只是发起的那张', async ({ page }) => {

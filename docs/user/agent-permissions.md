@@ -44,7 +44,7 @@
 | 权限 | 调用 |
 |---|---|
 | 读界面状态 | `describe`、`catalog`、`schema`、`widget`、`watchlists`、`symbolFavorites`、`alerts` |
-| 读交易数据 | `ledger.status`、`ledger.export`、`ledger.read`、`execution.status`、`execution.orders`、`execution.positions` |
+| 读交易数据 | `ledger.status`、`ledger.export`、`ledger.read`、`risk.status`、`execution.status`、`execution.orders`、`execution.positions` |
 | 改面板与工作区 | `addPanel`、`exec` |
 | 改自选与告警 | `watchlist`、`symbolFavorite`、`alert` |
 | 台账补录 | `ledger.action` |

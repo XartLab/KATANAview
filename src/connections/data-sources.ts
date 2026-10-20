@@ -2,11 +2,21 @@ import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/mark
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { log } from '../logging/log'
 import { currentReplay, subscribeReplay, type Replay } from './replay'
+import { serviceSources } from './service-sources'
 import { activeSources, liveSourceFor, sourceFor, type DataSource } from './sources'
 
 // 主线程上的数据源与品种目录（React 用）。数据源清单本身在 sources.ts，画图 Worker 也读它。
 
-export { DATA_SOURCES, DATA_SOURCE_IDS } from './sources'
+export { isDataSourceId } from './sources'
+
+/**
+ * 本机服务报的数据源（变了重新渲染）。用 sourceFor 这类按清单找数据源的组件要订阅它：服务连上、清单到了以后才认得 service: 开头的数据源。
+ */
+export const useServiceSources = (): readonly DataSource[] =>
+  useSyncExternalStore(serviceSources.subscribe, serviceSources.list, serviceSources.list)
+
+/** 连接窗里列的全部数据源：服务报的（变了重新渲染）。 */
+export const useDataSources = useServiceSources
 
 /** 有没有供数的数据源（连上的实时数据源，或者开着的回放）。 */
 export const anyConnected = (connections: readonly string[]): boolean => activeSources(connections).length > 0
@@ -77,6 +87,9 @@ export function loadDirectory(connections: readonly string[], force = false) {
     })
 }
 
+/** 现在拉到的品种目录里的这个品种（回放场所按它定合约规格与默认数量）；目录还没到、没有这个品种时是 undefined。 */
+export const knownInstrument = (ref: string): Instrument | undefined => directory.byRef.get(ref)
+
 /**
  * 在目录里找品种：有就返回它；目录已经从这个品种的数据源拉到了、却没有这个代码时返回 'missing'（代码写错、已下架）；
  * 还不知道（目录没到、拉失败、拉的不是这个数据源）时返回 null。
@@ -101,13 +114,15 @@ export function unknownSymbol(ref: string, connections: readonly string[]): stri
 export function useDirectory(connections: readonly string[]): DirectoryState | null {
   const state = useSyncExternalStore(subscribe, () => directory)
   const replay = useReplay()
+  const service = useServiceSources()
   const connected = anyConnected(connections)
   // 连接按内容比（数组每次渲染可能是新的）；回放换了也重拉（目录里的行情跟着回放）。
   const connectionList = connections.join(',')
   const session = replay?.session ?? ''
   useEffect(() => {
     if (connected) loadDirectory(connectionList.split(','))
-  }, [connected, connectionList, session])
+    // 服务的清单变了（连上、能力变了）也重拉：同一个交易所换成经服务的那份，目录从它那里取。
+  }, [connected, connectionList, session, service])
   return connected ? state : null
 }
 
@@ -133,6 +148,7 @@ export function useLiveQuotes(
   liveOnly = false,
 ): ReadonlyMap<string, Quote24h> {
   const replay = useReplay()
+  const service = useServiceSources()
   // 品种与连接按内容比（数组每次渲染可能是新的）。
   const refList = refs.join(' ')
   const connectionList = connections.join(',')
@@ -166,6 +182,6 @@ export function useLiveQuotes(
     return () => {
       for (const stop of stops) stop()
     }
-  }, [refList, connectionList, liveOnly, session])
+  }, [refList, connectionList, liveOnly, session, service])
   return current.quotes
 }

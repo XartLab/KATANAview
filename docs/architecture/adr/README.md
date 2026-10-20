@@ -35,3 +35,11 @@
 | [0016](./0016-execution-gateway-lock-and-replay-venue.md) | Execution Gateway 放在台账之上的一层；交易锁、账户绑场所、回放撮合 | 已采纳 |
 | [0017](./0017-replay-trading-account-and-report.md) | 回放交易：一次一个回放账户，报告与交易日志同一套统计 | 已采纳 |
 | [0018](./0018-agent-permissions-and-single-gate.md) | Agent 按资源和工作区设权限，所有调用经唯一的 guard | 已采纳 |
+| [0019](./0019-market-rules-follow-the-instrument.md) | 市场规则跟着品种走，工作区的市场只管做什么事 | 已采纳 |
+| [0020](./0020-desktop-shell-and-local-service.md) | 开源下载版：Electron 外壳 + 自己的本机服务 | 已采纳 |
+| [0021](./0021-risk-limits-in-the-gateway.md) | 风险限额在网关前的 risk 层；越限由 Gateway 下锁；放宽有冷却期 | 已采纳 |
+| [0022](./0022-target-portfolios-live-in-prefs.md) | 目标组合是跟账户走的 Plans 层对象，存在个人偏好里 | 已采纳 |
+| [0026](./0026-perpetual-margin-and-leverage-in-the-gateway.md) | 永续合约的保证金模式和杠杆在执行层：设置记在账户上，改动只经 Gateway，下单按可用保证金校验 | 已采纳 |
+| [0027](./0027-trips-are-derived-reviews-are-ledger-records.md) | 「一笔交易」从成交派生、不落盘；人写的复盘与错误类型是台账的两类新记录 | 已采纳 |
+| [0028](./0028-one-window-one-workspace.md) | 多窗口：一个窗口一个工作区，存档按工作区合并，联动跨窗口 | 已采纳 |
+| [0029](./0029-gateway-lock-and-risk-live-in-the-service.md) | 执行网关、交易锁、风控和场所都在本机服务里，前端只发下单意图 | 提议中 |

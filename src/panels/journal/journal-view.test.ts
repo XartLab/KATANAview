@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { D } from '../../ledger/num'
+import { D } from '@katanaview/ledger'
 import {
   annualDaysOf,
   filterOf,

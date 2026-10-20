@@ -1,18 +1,11 @@
 import { useState } from 'react'
+import { formatPrice, formatQty } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { usePanelHost } from '../kit/host'
 import { FormMessage } from './FormMessage'
-import {
-  SIDE_NAMES,
-  feeText,
-  formatDateTime,
-  formatNumber,
-  instrumentCode,
-  readPending,
-  type PendingBatch,
-} from './ledger-view'
-import { useLedgerRead } from './use-ledger'
+import { SIDE_NAMES, feeText, formatDateTime, instrumentCode, readPending, type PendingBatch } from './ledger-view'
+import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
 
 // 待确认批次：Agent 补录的成交先在这里，逐批接受或拒绝；接受后才进持仓与统计，拒绝就去掉（决策记录 0014，#236 决定 3）。
 // Agent 不能自己接受（它调 batch.accept 会被拒），所以接受只能在这里点。面板里的「查看…」和顶栏「待确认」里的补录卡片都打开它。
@@ -67,6 +60,7 @@ function PendingBatchCard({
   onMessage: (message: { text: string; bad: boolean }) => void
 }) {
   const host = usePanelHost()
+  const places = useInstrumentPlaces()
   const { batch, trades, orders } = entry
   const decide = (type: 'batch.accept' | 'batch.reject') => {
     const result = host.ledgerAction({ type, batch: batch.id })
@@ -107,8 +101,8 @@ function PendingBatchCard({
               <tr key={trade.id}>
                 <td title={trade.instrument}>{instrumentCode(trade.instrument)}</td>
                 <td className={trade.side === 'buy' ? 'is-up' : 'is-down'}>{SIDE_NAMES[trade.side]}</td>
-                <td>{formatNumber(trade.qty)}</td>
-                <td>{formatNumber(trade.price)}</td>
+                <td>{formatQty(trade.qty, places(trade.instrument).qty)}</td>
+                <td>{formatPrice(trade.price, places(trade.instrument).price)}</td>
                 <td>{feeText(trade.fees)}</td>
                 <td>{formatDateTime(trade.time)}</td>
               </tr>

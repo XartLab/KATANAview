@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { frames, matches, remember } from './chart-pixels'
-import { FIXED_TIME, SIM1, openPanel } from './support'
+import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
 // 图上的回放交易（#253）：回放跟着这张图走、开一个回放账户后，图上画委托线与持仓线（标签条、✕）、成交箭头；拖线改价、
 // 点 ✕ 撤单、从持仓线拖出止盈、右键平仓、左上角买卖条与「+」菜单下单，都经 Execution Gateway，断言落在台账与图上用户看到的东西
@@ -50,7 +50,7 @@ async function openTradingChart(page: Page) {
     if (!result.ok) throw new Error(result.message)
     return result.id!
   })
-  await page.clock.setFixedTime(FIXED_TIME + 120_000)
+  await setTime(page, FIXED_TIME + 120_000)
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) >= 15, undefined, {
     timeout: 30_000,
   })
@@ -138,10 +138,54 @@ test.describe('图上的回放交易', () => {
     expect(await hitAt(page, PLOT_X, y2)).toBeNull()
   })
 
+  test('chart-trade-one-tap: 点持仓线上的 ✕：一键交易关着先弹确认（取消不平），打开后直接平仓', async ({ page }) => {
+    const account = await openTradingChart(page)
+    await page.getByRole('button', { name: /^买 / }).click()
+    await setTime(page, FIXED_TIME + 130_000)
+    await expect.poll(() => position(page, account), { timeout: 30_000 }).toMatchObject({ qty: '1' })
+    const entry = Number((await position(page, account))!.avgPrice)
+    await frames(page)
+    const box = await chartBox(page)
+    const y = await yOf(page, entry)
+    await expect.poll(() => closeX(page, y)).not.toBeNull()
+    const x = (await closeX(page, y))!
+
+    // 关着（默认）：弹确认，取消什么也不平
+    await page.mouse.click(box.x + x, box.y + y)
+    const confirm = page.getByRole('dialog', { name: '平仓' })
+    await expect(confirm).toBeVisible()
+    await expect(confirm).toContainText('图上交易')
+    await confirm.getByRole('button', { name: '取消' }).click()
+    await expect(confirm).toBeHidden()
+    expect(await position(page, account)).toMatchObject({ qty: '1' })
+
+    // 打开一键交易：同一下点击直接平仓，不弹确认
+    await page.evaluate(() => window.panelHarness.setOneTap(true))
+    await page.mouse.click(box.x + x, box.y + y)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await setTime(page, FIXED_TIME + 140_000)
+    await expect.poll(() => position(page, account), { timeout: 30_000 }).toBeNull()
+  })
+
+  test('chart-trade-bar-switch: 设置 › 状态栏的「买 / 卖按钮」管左上角那一条显示不显示', async ({ page }) => {
+    await openTradingChart(page)
+    const buy = page.getByRole('button', { name: /^买 / })
+    const sell = page.getByRole('button', { name: /^卖 / })
+    await expect(buy).toBeVisible()
+    await expect(sell).toBeVisible()
+    await page.evaluate(() => window.panelHarness.settings({ legendTradeButtons: false }))
+    await expect(buy).toHaveCount(0)
+    await expect(sell).toHaveCount(0)
+    await expect(page.locator('.kc-legend-row.is-trade')).toHaveCount(0)
+    await page.evaluate(() => window.panelHarness.settings({ legendTradeButtons: true }))
+    await expect(buy).toBeEnabled()
+    await expect(sell).toBeEnabled()
+  })
+
   test('chart-trade-position: 左上角买入 → 持仓线 → 往外拖出止盈 → 右键平仓；成交箭头画在图上', async ({ page }) => {
     const account = await openTradingChart(page)
     await page.getByRole('button', { name: /^买 / }).click()
-    await page.clock.setFixedTime(FIXED_TIME + 130_000)
+    await setTime(page, FIXED_TIME + 130_000)
     await expect.poll(() => position(page, account), { timeout: 30_000 }).toMatchObject({ qty: '1' })
     const held = (await position(page, account))!
     const entry = Number(held.avgPrice)
@@ -186,7 +230,9 @@ test.describe('图上的回放交易', () => {
     await page.mouse.click(box.x + PLOT_X, box.y + y, { button: 'right' })
     await expect(page.getByRole('menuitem', { name: '反手' })).toBeVisible()
     await page.getByRole('menuitem', { name: '平仓' }).click()
-    await page.clock.setFixedTime(FIXED_TIME + 140_000)
+    // 一键交易关着（默认）：先弹确认，和仓位簿是同一个框
+    await page.getByRole('dialog', { name: '平仓' }).getByRole('button', { name: '平仓', exact: true }).click()
+    await setTime(page, FIXED_TIME + 140_000)
     await expect.poll(() => position(page, account), { timeout: 30_000 }).toBeNull()
     await expect.poll(() => working(page, account)).toEqual([])
   })

@@ -1,7 +1,9 @@
 import { px, readableOn, scaleFont, withAlpha, type Ctx } from './canvas'
 import { formatCountdown } from '../model/format'
+import { barEndTime } from '../model/session'
 import { hasLabel, lastColor, type Frame, type PaneView } from './frame'
 import { onPane, primitiveScope } from './primitive-layer'
+import type { Plot, StudyOutput } from '../studies/types'
 
 // 价格轴上的标签：指标最新值、可画层的标签、加上的序列的最新值、现价（带倒计时），互相让位；十字线的价格标签也用这里的胶囊。
 
@@ -126,6 +128,10 @@ export function axisLabel(
   paintLabel(ctx, frame, placeLabels([{ y, lines }], frame.layout.paneHeight)[0], { y, lines, background, color }, side)
 }
 
+/** 指标标签上写的名字：指标的短名；一个指标有几条线时后面跟这条线的名字（「MACD 柱」），免得几块标签写一样的字；线名就是短名（MACD 的 MACD 线）时不重复写。 */
+export const studyLabelName = (study: { name: string; output: StudyOutput }, plot: Plot) =>
+  study.output.plots.length > 1 && plot.title !== study.name ? `${study.name} ${plot.title}` : study.name
+
 /** 摆好位置的价格轴标签。 */
 export type PlacedLabel = { label: AxisLabel; top: number }
 
@@ -145,14 +151,23 @@ export function placeValueLabels(
 ): PlacedLabel[] {
   if (pane.collapsed) return []
   const labels: AxisLabel[] = []
+  const { name, value: showValue } = frame.options.studyLabels
   for (const study of pane.studies) {
-    if (!study.visible) continue
+    if (!study.visible || (!name && !showValue)) continue
     for (const plot of study.output.plots) {
       const last = plot.values.length - 1
       const value = plot.values[last]
       if (value === null || value === undefined) continue
       const background = withAlpha(plot.colors?.[last] ?? plot.color, 1)
-      labels.push({ y: frame.price.yOf(value), lines: [pane.format(value)], background, color: readableOn(background) })
+      const title = studyLabelName(study, plot)
+      // 名称与值都开：名字作值标签的标题；只开名称：一块只写名字的标签；只开值：只有值。
+      labels.push({
+        y: frame.price.yOf(value),
+        lines: [showValue ? pane.format(value) : title],
+        ...(name && showValue ? { title } : {}),
+        background,
+        color: readableOn(background),
+      })
     }
   }
   for (const primitive of frame.primitives ?? []) {
@@ -189,6 +204,7 @@ export function placeValueLabels(
     }
   }
   if (pane.main && hasLabel(frame.options.lastPrice.label)) labels.push(lastPriceLabel(frame))
+  else if (pane.main && frame.options.lastPrice.name) labels.push(lastNameLabel(frame))
   const tops = placeLabels(labels, frame.layout.paneHeight)
   return labels.map((label, index) => ({ label, top: tops[index] }))
 }
@@ -219,17 +235,45 @@ export function placeSecondaryLabels(frame: Frame, main: PaneView): PlacedLabel[
   return labels.map((label, index) => ({ label, top: tops[index] }))
 }
 
+/**
+ * 现价标签关着、但给了名字（`lastPrice.name`）时，现价那一行只画一块写名字的标签：颜色、位置跟现价标签一样（压在现价的 y 上），没有价格，也没有倒计时。
+ * 照 TradingView 商品代码里单选「名称」的样子（2026-10-15 在 cn.tradingview.com 的设置里看到「名称」是商品代码下拉里单独的一项；
+ * 名称与值都勾时画成一块还是两块标签没有看到，待核对：这里是名字作现价标签的标题，见 lastPriceLabel）。
+ */
+function lastNameLabel(frame: Frame): AxisLabel {
+  const shown = frame.bars[frame.bars.length - 1]
+  const background = lastColor(frame)
+  return {
+    y: frame.price.yOf(shown.close),
+    lines: [frame.options.lastPrice.name!],
+    background,
+    color: readableOn(background),
+    fade: frame.labelFade,
+  }
+}
+
 function lastPriceLabel(frame: Frame): AxisLabel {
   const shown = frame.bars[frame.bars.length - 1]
   const last = frame.last ?? shown
-  const lines = [frame.price.format(last.close, frame.precision)]
+  const { countdown, note, format, name } = frame.options.lastPrice
+  // 「价格和百分比值」：第一行写价格，第二行写可见范围第一根收盘到现价的涨跌；「根据坐标值」只写一行，跟价格轴走。
+  const lines =
+    format === 'priceAndPercent'
+      ? [last.close.toFixed(frame.precision), frame.price.percentFromBase(last.close)]
+      : [frame.price.format(last.close, frame.precision)]
   const interval = frame.options.intervalMs
-  const { countdown, note } = frame.options.lastPrice
   if (countdown && note) lines.push(note)
   else if (countdown && interval !== null) {
-    const left = last.time + interval - frame.now
+    const left = barEndTime(last.time, interval) - frame.now
     if (left > 0) lines.push(formatCountdown(left))
   }
   const background = lastColor(frame)
-  return { y: frame.price.yOf(shown.close), lines, background, color: readableOn(background), fade: frame.labelFade }
+  return {
+    y: frame.price.yOf(shown.close),
+    lines,
+    ...(name ? { title: name } : {}),
+    background,
+    color: readableOn(background),
+    fade: frame.labelFade,
+  }
 }

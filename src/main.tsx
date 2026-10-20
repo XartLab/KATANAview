@@ -2,9 +2,12 @@ import { RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
 import { installGlobalLogging } from './logging/global'
+import { localService } from './connections/local-service'
 import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
-import { TRADE_LOCK_KEY } from './execution'
+import { startServiceFeeds } from './connections/service-feeds'
+import { TRADE_LOCK_KEY } from '@katanaview/execution'
 import { createBrowserLedger } from './ledger/browser'
+import { createLinkBridge, openLinkChannel } from './panels/kit/link-bridge'
 import { createFlowClient, FlowContext } from './panels/kit/flow-client'
 import { createPaintClient, PaintContext } from './panels/kit/paint-client'
 import { createConsoleRouter } from './router'
@@ -12,6 +15,7 @@ import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { playSound } from './panels/kit/alert-sound'
 import { startAlertMonitor } from './workspace/alert-monitor'
 import { followSoundSettings } from './workspace/follow-sound'
+import { createWindowLocks } from './workspace/window-locks'
 import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from './workspace/store'
 // 字体照 OpenMarket：界面与数字用 Inter，等宽用 JetBrains Mono（均为 OFL，随应用打包）；中文落到系统字体。
 import '@fontsource-variable/inter'
@@ -44,8 +48,13 @@ try {
 
 // 交易台账（决策记录 0014）：存在 IndexedDB 里，多标签页互相通知。
 const { ledger, dispose: disposeLedger } = createBrowserLedger()
-const controller = createConsoleController(storage, ledger)
+// 多窗口（决策记录 0028）：同一工作区只在一个窗口打开（Web Locks），联动组跨窗口（BroadcastChannel）。
+const controller = createConsoleController(storage, ledger, undefined, {
+  locks: createWindowLocks(),
+  bridge: createLinkBridge(openLinkChannel()),
+})
 import.meta.hot?.dispose(disposeLedger)
+import.meta.hot?.dispose(controller.dispose)
 import.meta.hot?.dispose(() => controller.execution.dispose())
 // 多窗口：另一个窗口改了存档，这里跟着更新。
 const syncWindow = (event: StorageEvent) => {
@@ -87,13 +96,19 @@ import.meta.hot?.dispose(() => {
 })
 // 画图 Worker：DOM、磁带这类面板在它里面收行情、画画布（图表包决策记录 0006）。
 const paintWorker = new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' })
+// 本机服务的行情链路（#324）：主线程自己连服务、watch 数据源清单，并把地址和清单发给两个 Worker，它们各连各的。
+// 行情都经服务：连接窗里的「（本机服务）」数据源不开，就没有任何面板取数。
+const serviceFeeds = startServiceFeeds(localService)
+serviceFeeds.attach(paintWorker)
+import.meta.hot?.dispose(serviceFeeds.stop)
 const paint = createPaintClient(paintWorker)
 // 开发用：在浏览器里量「标脏到画完」的延迟（docs/contributing/testing.md）。正式构建里没有。
-if (import.meta.env.DEV || import.meta.env.VITE_SIM_MARKET === 'on') Object.assign(window, { katanaPaint: paint })
+if (import.meta.env.DEV) Object.assign(window, { katanaPaint: paint })
 // 订单流 Worker：非时间柱在它里面取逐笔、建柱（#101、#102）；第一次用到时才建。
 let flowWorker: Worker | null = null
 const flow = createFlowClient(() => {
   flowWorker = new Worker(new URL('./flow-worker.ts', import.meta.url), { type: 'module' })
+  serviceFeeds.attach(flowWorker)
   flowWorker.postMessage({ type: 'replay', replay: currentReplay() } satisfies ReplayMessage)
   return flowWorker
 })

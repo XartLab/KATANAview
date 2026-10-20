@@ -8,7 +8,7 @@ import { lastPriceColor, panesOf, type Frame, type PaneView, type SeriesView } f
 import { drawMain } from './main-layer'
 import { drawOverlay } from './overlay-layer'
 import { tickHidden } from './axes'
-import { PILL, placeLabels } from './price-labels'
+import { PILL, placeLabels, studyLabelName } from './price-labels'
 import type { StudyOutput } from '../studies/types'
 import { TimeScale } from '../model/time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial } from '../model/types'
@@ -147,6 +147,24 @@ describe('主层', () => {
     expect(texts).toContain('00:45')
   })
 
+  it('倒计时按这一根真正收柱的时间数：7 分钟周期当天最后一根（23:55）只剩 5 分钟，不是 7 分钟', () => {
+    const DAY = 86_400_000
+    const tail = [DAY - 19 * MIN, DAY - 12 * MIN, DAY - 5 * MIN].map((time, index) => ({ ...bars[index], time }))
+    const texts = (now: number) => {
+      const { ctx, calls } = recorder()
+      drawMain(ctx, { ...frame({ intervalMs: 7 * MIN }, now), bars: tail })
+      return calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
+    }
+    // 23:56：这一根 23:55 开、24:00 收，还剩 4 分钟（按周期算会是 6 分钟）。
+    expect(texts(DAY - 4 * MIN)).toContain('04:00')
+    expect(texts(DAY - 4 * MIN)).not.toContain('06:00')
+    // 不整除一天的周期，当天中间的一根照整根数。
+    const middle = [0, 7 * MIN, 14 * MIN].map((time, index) => ({ ...bars[index], time }))
+    const { ctx, calls } = recorder()
+    drawMain(ctx, { ...frame({ intervalMs: 7 * MIN }, 14 * MIN + 60_000), bars: middle })
+    expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('06:00')
+  })
+
   it('宿主给了第二行（非时间柱还差多少收柱）就写它，不写倒计时；没有周期时也写；倒计时关着时不写', () => {
     const text = (patch: Parameters<typeof frame>[0]) => {
       const { ctx, calls } = recorder()
@@ -158,6 +176,31 @@ describe('主层', () => {
     expect(text({ lastPrice: note })).not.toContain('00:45')
     expect(text({ lastPrice: note, intervalMs: null })).toContain('还差 12 笔')
     expect(text({ lastPrice: { ...note, countdown: false } })).not.toContain('还差 12 笔')
+  })
+
+  it('现价标签的数字：根据坐标值时跟轴走（百分比轴写百分比）；价格和百分比值写价格再写一行百分比，轴是什么坐标都一样；名字写在价格前面', () => {
+    const text = (patch: Parameters<typeof frame>[0]) => {
+      const { ctx, calls } = recorder()
+      drawMain(ctx, frame(patch))
+      return calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
+    }
+    const percent = { priceScale: { ...DEFAULT_OPTIONS.priceScale, mode: 'percent' as const } }
+    expect(text(percent).some((item) => String(item).endsWith('%') && !String(item).startsWith('99'))).toBe(true)
+    expect(text(percent)).not.toContain('99.00')
+    const both = { ...DEFAULT_OPTIONS.lastPrice, format: 'priceAndPercent' as const }
+    // 百分比坐标下：价格照写，百分比（跟坐标那一行一样）也在。
+    const onPercentAxis = text({ ...percent, lastPrice: both })
+    expect(onPercentAxis).toContain('99.00')
+    expect(onPercentAxis.some((item) => /^[+-]?\d+\.\d\d%$/.test(String(item)))).toBe(true)
+    // 常规坐标下：只有「价格和百分比值」才多一行百分比，「根据坐标值」只有价格。
+    const percentLines = (items: unknown[]) => items.filter((item) => /^[+-]?\d+\.\d\d%$/.test(String(item)))
+    expect(text({ lastPrice: both })).toContain('99.00')
+    expect(percentLines(text({ lastPrice: both }))).toHaveLength(1)
+    expect(percentLines(text({}))).toHaveLength(0)
+    expect(text({ lastPrice: { ...DEFAULT_OPTIONS.lastPrice, name: 'SIM1USDT.P' } })).toEqual(
+      expect.arrayContaining(['SIM1USDT.P', '99.00']),
+    )
+    expect(text({})).not.toContain('SIM1USDT.P')
   })
 
   it('关掉倒计时就只有价格', () => {
@@ -489,6 +532,18 @@ describe('极值与最高最低价', () => {
     expect(texts(hidden.calls)).not.toContain('最高')
     expect(dashes(shown.calls)).toBe(dashes(hidden.calls) + 2)
   })
+
+  it('价格轴「最高 / 最低」的颜色：没给时最高涨色、最低跌色，给了两条都用它', () => {
+    const fills = (colors?: Partial<ChartOptions['colors']>) => {
+      const { ctx, calls } = recorder()
+      const base = frame({ highLow: 'label' })
+      drawMain(ctx, { ...base, options: { ...base.options, colors: { ...base.options.colors, ...colors } } })
+      return calls.filter((call) => call.op === 'fill').map((call) => call.fill)
+    }
+    expect(fills()).toEqual(expect.arrayContaining([DEFAULT_OPTIONS.colors.up, DEFAULT_OPTIONS.colors.down]))
+    const custom = fills({ highLow: '#abcdef' })
+    expect(custom.filter((fill) => fill === '#abcdef')).toHaveLength(2)
+  })
 })
 
 describe('动效', () => {
@@ -541,7 +596,7 @@ describe('十字线层', () => {
     const { ctx, calls } = recorder()
     drawOverlay(ctx, frame(), { index: 1, y: 150 })
     const texts = calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
-    expect(texts).toContain('1970-01-01 周四 00:01')
+    expect(texts).toContain('周四 1970-01-01 00:01')
     expect(texts.some((text) => /^\d+\.\d{2}$/.test(String(text)))).toBe(true)
   })
 
@@ -555,7 +610,7 @@ describe('十字线层', () => {
     expect(lines(withPrice.calls)).toBeGreaterThan(2)
     expect(lines(verticalOnly.calls)).toBe(1)
     const texts = verticalOnly.calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
-    expect(texts).toContain('1970-01-01 周四 00:01')
+    expect(texts).toContain('周四 1970-01-01 00:01')
     expect(texts.some((text) => /^\d+\.\d{2}$/.test(text))).toBe(false)
   })
 
@@ -694,7 +749,7 @@ describe('窗格', () => {
         format: (value) => formatValue(value, 2),
         main: false,
         collapsed: false,
-        studies: [{ id: 'rsi', output: rsi, visible: true }],
+        studies: [{ id: 'rsi', name: 'RSI', output: rsi, visible: true }],
       },
     ]
     base.price.setHeight(200)
@@ -708,6 +763,43 @@ describe('窗格', () => {
     expect(calls.some((call) => call.op === 'fillRect' && call.fill === 'violet')).toBe(true)
     expect(calls.some((call) => call.op === 'stroke' && call.stroke === '#9a6fe0')).toBe(true)
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('62.50')
+  })
+
+  it('指标标签：默认只写值；名称与值都开，名字作值标签的标题；只开名称是一块只写名字的标签；都关一块都没有', () => {
+    const labels = (studyLabels: { name: boolean; value: boolean }) => {
+      const { ctx, calls } = recorder()
+      const base = withPanes()
+      drawMain(ctx, { ...base, options: { ...base.options, studyLabels } })
+      return calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
+    }
+    const both = labels({ name: true, value: true })
+    expect(labels({ name: false, value: true })).toContain('62.50')
+    expect(labels({ name: false, value: true })).not.toContain('RSI')
+    expect(both).toEqual(expect.arrayContaining(['RSI', '62.50']))
+    const nameOnly = labels({ name: true, value: false })
+    expect(nameOnly).toContain('RSI')
+    expect(nameOnly).not.toContain('62.50')
+    const hidden = labels({ name: false, value: false })
+    expect(hidden).not.toContain('RSI')
+    expect(hidden).not.toContain('62.50')
+  })
+
+  it('一个指标有几条线时，名字后面跟这条线的名字（线名就是短名的不重复）', () => {
+    const output: StudyOutput = {
+      plots: [
+        { key: 'macd', title: 'DIF', kind: 'line', values: [1, 2], color: 'red' },
+        { key: 'hist', title: '柱', kind: 'histogram', values: [1, 3], color: 'green' },
+      ],
+      bands: [],
+      levels: [],
+      levelBands: [],
+    }
+    const study = { name: 'MACD', output }
+    expect(output.plots.map((plot) => studyLabelName(study, plot))).toEqual(['MACD DIF', 'MACD 柱'])
+    // 线名就是短名时不重复写。
+    const same: StudyOutput = { ...output, plots: [{ ...output.plots[0], title: 'MACD' }, output.plots[1]] }
+    expect(same.plots.map((plot) => studyLabelName({ name: 'MACD', output: same }, plot))).toEqual(['MACD', 'MACD 柱'])
+    expect(studyLabelName({ name: 'RSI', output: rsi }, rsi.plots[0])).toBe('RSI')
   })
 
   it('收成细条的副图不画内容：没有线、区间底色和价格轴上的值，分隔线还在；展开的格照画', () => {
@@ -749,7 +841,10 @@ describe('窗格', () => {
     }
     const scale = base.panes![1].price
     scale.autoFit(-5, 7, 0)
-    const panes = [base.panes![0], { ...base.panes![1], studies: [{ id: 'delta', output: delta, visible: true }] }]
+    const panes = [
+      base.panes![0],
+      { ...base.panes![1], studies: [{ id: 'delta', name: 'Delta', output: delta, visible: true }] },
+    ]
     const { ctx, calls } = recorder()
     drawMain(ctx, { ...base, panes })
     const bodies = calls.filter((call) => call.op === 'roundRect' || call.op === 'rect').length
@@ -768,7 +863,7 @@ describe('窗格', () => {
       ...rsi,
       marks: { dots: [{ index: 1, price: 105, color: 'dot', size: 8 }], barColors: [null, 'paint', null] },
     }
-    const panes = [base.panes![0], { ...base.panes![1], studies: [{ id: 'rsi', output, visible: true }] }]
+    const panes = [base.panes![0], { ...base.panes![1], studies: [{ id: 'rsi', name: 'RSI', output, visible: true }] }]
     const shown = recorder()
     drawMain(shown.ctx, { ...base, panes })
     expect(shown.calls.some((call) => call.op === 'fill' && call.fill === 'dot')).toBe(true)
@@ -776,7 +871,7 @@ describe('窗格', () => {
     const hidden = recorder()
     drawMain(hidden.ctx, {
       ...base,
-      panes: [base.panes![0], { ...panes[1], studies: [{ id: 'rsi', output, visible: false }] }],
+      panes: [base.panes![0], { ...panes[1], studies: [{ id: 'rsi', name: 'RSI', output, visible: false }] }],
     })
     expect(hidden.calls.some((call) => call.fill === 'dot' || call.fill === 'paint')).toBe(false)
   })

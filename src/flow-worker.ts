@@ -1,4 +1,5 @@
 import { setReplay, type ReplayMessage } from './connections/replay'
+import { applyServiceMessage, type ServiceMessage } from './connections/service-feeds'
 import { sourceById } from './connections/sources'
 import { createFlowHost } from './panels/kit/flow-host'
 import type { FromFlow, ToFlow } from './panels/kit/flow-protocol'
@@ -8,7 +9,7 @@ import type { FromFlow, ToFlow } from './panels/kit/flow-protocol'
 
 type Scope = {
   postMessage(message: FromFlow): void
-  onmessage: ((event: MessageEvent<ToFlow | ReplayMessage>) => void) | null
+  onmessage: ((event: MessageEvent<ToFlow | ReplayMessage | ServiceMessage>) => void) | null
 }
 const scope = self as unknown as Scope
 
@@ -24,5 +25,6 @@ const host = createFlowHost({
 // 回放变了（main.tsx 发来）：同画图 Worker。
 scope.onmessage = ({ data }) => {
   if (data.type === 'replay') setReplay(data.replay)
+  else if (data.type === 'service') applyServiceMessage(data)
   else host.handle(data)
 }

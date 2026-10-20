@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { barTimeParts, formatBarTime, formatCrosshairTime, TimeMarks, timeWeight } from './time-ticks'
+import {
+  barTimeParts,
+  formatBarTime,
+  formatCrosshairTime,
+  formatDate,
+  formatTimeOfDay,
+  TimeMarks,
+  timeWeight,
+} from './time-ticks'
+import { DATE_FORMAT_IDS, DEFAULT_TIME_FORMAT } from './types'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
 
@@ -78,18 +87,18 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
   })
 
   it('十字线时间：日期 + 星期 + 时分', () => {
-    expect(formatCrosshairTime(utc('2026-10-06T14:35'), 'utc', false)).toBe('2026-10-06 周二 14:35')
-    expect(formatCrosshairTime(utc('2026-10-06T00:00'), 'utc', true)).toBe('2026-10-06 周二')
+    expect(formatCrosshairTime(utc('2026-10-06T14:35'), 'utc', false)).toBe('周二 2026-10-06 14:35')
+    expect(formatCrosshairTime(utc('2026-10-06T00:00'), 'utc', true)).toBe('周二 2026-10-06')
   })
 
   it('一根柱的时间跟十字线标签同一个写法：日线只写日期，分钟线到分，不到一分钟的周期与非时间柱带秒', () => {
     const time = utc('2026-10-06T14:35:42')
     const at = (intervalMs: number | null) => formatBarTime(time, { timeZone: 'utc', intervalMs })
-    expect(at(86_400_000)).toBe('2026-10-06 周二')
-    expect(at(300_000)).toBe('2026-10-06 周二 14:35')
-    expect(at(60_000)).toBe('2026-10-06 周二 14:35')
-    expect(at(15_000)).toBe('2026-10-06 周二 14:35:42')
-    expect(at(null)).toBe('2026-10-06 周二 14:35:42')
+    expect(at(86_400_000)).toBe('周二 2026-10-06')
+    expect(at(300_000)).toBe('周二 2026-10-06 14:35')
+    expect(at(60_000)).toBe('周二 2026-10-06 14:35')
+    expect(at(15_000)).toBe('周二 2026-10-06 14:35:42')
+    expect(at(null)).toBe('周二 2026-10-06 14:35:42')
   })
 
   it('拆成日期和时刻两截的写法，接起来就是一根柱的时间那一行；日线没有时刻', () => {
@@ -100,9 +109,121 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
       expect(clock === null ? date : `${date} ${clock}`).toBe(formatBarTime(time, options))
     }
     const at = (intervalMs: number | null) => barTimeParts(time, { timeZone: 'utc', intervalMs })
-    expect(at(86_400_000)).toEqual({ date: '2026-10-06 周二', clock: null })
-    expect(at(300_000)).toEqual({ date: '2026-10-06 周二', clock: '14:35' })
-    expect(at(15_000)).toEqual({ date: '2026-10-06 周二', clock: '14:35:42' })
-    expect(at(null)).toEqual({ date: '2026-10-06 周二', clock: '14:35:42' })
+    expect(at(86_400_000)).toEqual({ date: '周二 2026-10-06', clock: null })
+    expect(at(300_000)).toEqual({ date: '周二 2026-10-06', clock: '14:35' })
+    expect(at(15_000)).toEqual({ date: '周二 2026-10-06', clock: '14:35:42' })
+    expect(at(null)).toEqual({ date: '周二 2026-10-06', clock: '14:35:42' })
+  })
+
+  describe('日期格式、星期、12 / 24 小时制', () => {
+    const time = utc('2026-10-06T14:05:09')
+    const at = (timeFormat: Parameters<typeof barTimeParts>[1]['timeFormat'], intervalMs: number | null = 300_000) =>
+      formatBarTime(time, { timeZone: 'utc', intervalMs, timeFormat })
+
+    it('18 种日期写法：1997-09-29（两位数的月日）逐一对照', () => {
+      const written = Object.fromEntries(DATE_FORMAT_IDS.map((id) => [id, formatDate(1997, 8, 29, id)]))
+      expect(written).toEqual({
+        'q-yy': "Q3 '97",
+        'q-yyyy': 'Q3 1997',
+        'd-mon-yy': "29 9月 '97",
+        'mon-yy': "9月 '97",
+        'mon-d-yyyy': '9月 29, 1997',
+        'mon-yyyy': '9月 1997',
+        'mon-d': '9月 29',
+        'd-mon': '29 9月',
+        'yyyy-mm-dd': '1997-09-29',
+        'yy-mm-dd': '97-09-29',
+        'yy/mm/dd': '97/09/29',
+        'yyyy/mm/dd': '1997/09/29',
+        'dd-mm-yyyy': '29-09-1997',
+        'dd-mm-yy': '29-09-97',
+        'dd/mm/yy': '29/09/97',
+        'dd/mm/yyyy': '29/09/1997',
+        'mm/dd/yy': '09/29/97',
+        'mm/dd/yyyy': '09/29/1997',
+      })
+    })
+
+    it('个位数的月、日、两位年：数字格式补零，带月份名的格式月日不补零，两位年补零', () => {
+      const day = (id: Parameters<typeof formatDate>[3]) => formatDate(2005, 0, 6, id)
+      expect(day('yyyy-mm-dd')).toBe('2005-01-06')
+      expect(day('dd/mm/yy')).toBe('06/01/05')
+      expect(day('mm/dd/yyyy')).toBe('01/06/2005')
+      expect(day('d-mon-yy')).toBe("6 1月 '05")
+      expect(day('mon-d-yyyy')).toBe('1月 6, 2005')
+      expect(day('mon-d')).toBe('1月 6')
+      expect(day('mon-yy')).toBe("1月 '05")
+    })
+
+    it('季度按月份分：1-3 月 Q1、4-6 月 Q2、7-9 月 Q3、10-12 月 Q4', () => {
+      const quarters = [0, 2, 3, 5, 6, 8, 9, 11].map((month) => formatDate(2026, month, 15, 'q-yyyy'))
+      expect(quarters).toEqual(['Q1 2026', 'Q1 2026', 'Q2 2026', 'Q2 2026', 'Q3 2026', 'Q3 2026', 'Q4 2026', 'Q4 2026'])
+    })
+
+    it('名单：18 种，顺序照 TradingView，没有重复，默认的年-月-日在里面', () => {
+      expect(new Set(DATE_FORMAT_IDS).size).toBe(DATE_FORMAT_IDS.length)
+      expect(DATE_FORMAT_IDS).toHaveLength(18)
+      expect(DATE_FORMAT_IDS).toContain(DEFAULT_TIME_FORMAT.dateFormat)
+    })
+
+    it('认不得的格式回到年-月-日', () => {
+      expect(formatDate(2026, 9, 6, 'iso' as never)).toBe('2026-10-06')
+    })
+
+    it('星期开关只管星期：关了日期前面不带周几，时刻不变', () => {
+      expect(at({ dateFormat: 'yyyy-mm-dd', weekday: true, hours: '24' })).toBe('周二 2026-10-06 14:05')
+      expect(at({ dateFormat: 'yyyy-mm-dd', weekday: false, hours: '24' })).toBe('2026-10-06 14:05')
+      expect(at({ dateFormat: 'd-mon-yy', weekday: true, hours: '24' })).toBe("周二 6 10月 '26 14:05")
+      expect(at({ dateFormat: 'q-yy', weekday: true, hours: '24' })).toBe("周二 Q4 '26 14:05")
+      expect(at({ dateFormat: 'q-yy', weekday: false, hours: '24' })).toBe("Q4 '26 14:05")
+    })
+
+    it('12 小时制：下午加 PM、小时不补零；0 点写 12 AM，中午写 12 PM；带秒时秒在 AM / PM 前面', () => {
+      expect(formatTimeOfDay(14, 5, null, '12')).toBe('2:05 PM')
+      expect(formatTimeOfDay(0, 0, null, '12')).toBe('12:00 AM')
+      expect(formatTimeOfDay(12, 30, null, '12')).toBe('12:30 PM')
+      expect(formatTimeOfDay(9, 7, 3, '12')).toBe('9:07:03 AM')
+      expect(formatTimeOfDay(0, 7, 3, '24')).toBe('00:07:03')
+      expect(at({ dateFormat: 'mm/dd/yyyy', weekday: false, hours: '12' })).toBe('10/06/2026 2:05 PM')
+      expect(at({ dateFormat: 'mm/dd/yyyy', weekday: false, hours: '12' }, null)).toBe('10/06/2026 2:05:09 PM')
+      expect(at({ dateFormat: 'dd-mm-yy', weekday: true, hours: '12' })).toBe('周二 06-10-26 2:05 PM')
+    })
+
+    it('日线只有日期，也按选的日期格式写', () => {
+      expect(at({ dateFormat: 'mon-d-yyyy', weekday: true, hours: '12' }, 86_400_000)).toBe('周二 10月 6, 2026')
+    })
+
+    it('季度、只有月份的格式不写几号：日内图的十字线照写日期那一截，时刻（含秒）一个不少', () => {
+      expect(at({ dateFormat: 'q-yyyy', weekday: false, hours: '24' })).toBe('Q4 2026 14:05')
+      expect(at({ dateFormat: 'mon-yyyy', weekday: false, hours: '12' }, null)).toBe('10月 2026 2:05:09 PM')
+      expect(at({ dateFormat: 'mon-yy', weekday: true, hours: '24' }, 86_400_000)).toBe("周二 10月 '26")
+    })
+
+    it('不给格式就是默认的写法（周二 2026-10-06 14:05）', () => {
+      expect(formatBarTime(time, { timeZone: 'utc', intervalMs: 300_000 })).toBe('周二 2026-10-06 14:05')
+    })
+
+    it('时间轴刻度的时刻跟着小时制，日、月、年的刻度不受影响；改小时制不改挑哪几根', () => {
+      const hourly = [
+        utc('2026-10-05T22:00'),
+        utc('2026-10-05T23:00'),
+        utc('2026-10-06T00:00'),
+        utc('2026-10-06T13:00'),
+      ]
+      const marks = new TimeMarks()
+      const sync = (hours: '24' | '12') => {
+        marks.sync(
+          hourly.map((value) => ({ time: value })),
+          'utc',
+          hours,
+        )
+        return marks.ticks(0, 3, 1)
+      }
+      const labels24 = sync('24').map((tick) => tick.label)
+      const twelve = sync('12')
+      expect(labels24).toEqual(['22:00', '23:00', '6日', '13:00'])
+      expect(twelve.map((tick) => tick.label)).toEqual(['10:00 PM', '11:00 PM', '6日', '1:00 PM'])
+      expect(twelve.map((tick) => tick.index)).toEqual([0, 1, 2, 3])
+    })
   })
 })

@@ -7,6 +7,8 @@
 // - 回放时刻 = 对齐那一刻的回放时刻 + 走过的整步数 × 回放周期；暂停时不走。播放、暂停、换速度时重新对齐，回放时刻连续、不跳。
 // - 不设终点，一直放到追上现在，追上了就停在现在。
 
+import { replayTime } from '@katanaview/market/wire'
+
 export type ReplayScope = 'single' | 'all'
 
 export type Replay = {
@@ -25,6 +27,8 @@ export type Replay = {
   /** 上一次对齐：那一刻的墙上时间与回放时刻。 */
   wall: number
   time: number
+  /** 第几次改动（开始时是 1，播放、暂停、换速度、换周期、单步都加一）：同步给本机服务时当 rev，几个线程发同一组参数，服务只收更大的，所以重发无害。 */
+  rev: number
 }
 
 /**
@@ -36,11 +40,8 @@ export const REPLAY_SPEEDS = [1, 2, 5, 10, 30, 60] as const
 /** 主线程发给 Worker 的消息：回放变了（null 是停了）。 */
 export type ReplayMessage = { type: 'replay'; replay: Replay | null }
 
-/** 现在是回放的哪一刻：放着时一步一步往前走，追上现在就停在现在。 */
-export function replayTime(replay: Replay, wall: number): number {
-  const steps = replay.playing ? Math.floor(((wall - replay.wall) * replay.speed) / 1000) : 0
-  return Math.min(replay.time + steps * replay.step, wall)
-}
+/** 现在是回放的哪一刻：放着时一步一步往前走，追上现在就停在现在。前端与本机服务共用这一个函数（市场包的 wire，#324）。 */
+export { replayTime }
 
 /** 追上现在了没有。 */
 export const caughtUp = (replay: Replay, wall: number) => replayTime(replay, wall) >= wall
@@ -59,6 +60,7 @@ export type ReplayStart = Pick<Replay, 'session' | 'scope' | 'owner' | 'start' |
 export const startReplay = (init: ReplayStart, wall: number): Replay => ({
   ...init,
   playing: init.playing ?? false,
+  rev: 1,
   wall,
   time: Math.min(init.time ?? init.start, wall),
 })
@@ -67,6 +69,7 @@ export const startReplay = (init: ReplayStart, wall: number): Replay => ({
 export const playReplay = (replay: Replay, playing: boolean, wall: number): Replay => ({
   ...replay,
   playing,
+  rev: replay.rev + 1,
   wall,
   time: replayTime(replay, wall),
 })
@@ -75,6 +78,7 @@ export const playReplay = (replay: Replay, playing: boolean, wall: number): Repl
 export const stepReplay = (replay: Replay, wall: number): Replay => ({
   ...replay,
   playing: false,
+  rev: replay.rev + 1,
   wall,
   time: Math.min(replayTime(replay, wall) + replay.step, wall),
 })
@@ -83,6 +87,7 @@ export const stepReplay = (replay: Replay, wall: number): Replay => ({
 export const replaySpeed = (replay: Replay, speed: number, wall: number): Replay => ({
   ...replay,
   speed,
+  rev: replay.rev + 1,
   wall,
   time: replayTime(replay, wall),
 })
@@ -91,6 +96,7 @@ export const replaySpeed = (replay: Replay, speed: number, wall: number): Replay
 export const replayStep = (replay: Replay, step: number, wall: number): Replay => ({
   ...replay,
   step,
+  rev: replay.rev + 1,
   wall,
   time: replayTime(replay, wall),
 })

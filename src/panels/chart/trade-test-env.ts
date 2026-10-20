@@ -1,10 +1,14 @@
-import { createGateway, type ExecutionGateway } from '../../execution'
-import { createFakeReplayPort } from '../../execution/test-port'
-import type { InstrumentInput } from '../../ledger/actions'
-import { createLedger, type Ledger } from '../../ledger/ledger-store'
-import { createMemoryPort } from '../../ledger/port'
-import { T0 } from '../../ledger/test-data'
-import type { Order, Trade } from '../../ledger/types'
+import { createGateway, type ExecutionGateway } from '@katanaview/execution'
+import { createFakeReplayPort } from '@katanaview/execution/testing'
+import {
+  type InstrumentInput,
+  type Order,
+  type Trade,
+  createLedger,
+  type Ledger,
+  createMemoryPort,
+} from '@katanaview/ledger'
+import { T0 } from '@katanaview/ledger/testing'
 
 // 图上交易的测试环境（#253）：真的台账与 Gateway，回放来源是测试自己放的逐笔成交（execution/test-port）。只给测试用。
 

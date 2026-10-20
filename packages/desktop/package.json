@@ -1,0 +1,31 @@
+{
+  "name": "@katanaview/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "KATANA Console 的 Electron 桌面外壳：拉起并监管本机服务，用自定义协议载入打包好的界面（决策记录 0020）。",
+  "author": "KATANAview contributors",
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "setup": "node scripts/setup-electron.mjs",
+    "build": "node scripts/build.mjs",
+    "build:main": "node scripts/build.mjs --no-web",
+    "dev": "node scripts/dev.mjs",
+    "start": "electron dist/main.cjs",
+    "pack": "node scripts/build.mjs && electron-builder --config electron-builder.yml --dir",
+    "dist": "node scripts/build.mjs && electron-builder --config electron-builder.yml",
+    "smoke": "node scripts/smoke.mjs",
+    "smoke:windows": "node scripts/smoke-windows.mjs",
+    "test": "vp test run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@katanaview/service": "workspace:*",
+    "@playwright/test": "1.56.1",
+    "@types/node": "22.20.5",
+    "electron": "44.5.1",
+    "electron-builder": "26.17.0",
+    "typescript": "7.0.2"
+  },
+  "productName": "KATANA Console"
+}

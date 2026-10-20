@@ -1,14 +1,22 @@
-import type { LedgerAction, LedgerResult } from '../../ledger/actions'
-import type { JournalRow } from '../../ledger/journal'
-import { resultOf } from '../../ledger/journal-stats'
-import type { Playbook } from '../../ledger/types'
+import {
+  type LedgerAction,
+  type LedgerResult,
+  type JournalRow,
+  type Playbook,
+  formatAmount,
+  formatPrice,
+  formatQty,
+  formatSignedMoney,
+  type PlacesOf,
+  resultOf,
+} from '@katanaview/ledger'
 import type { DataColumn, Tone } from '../kit/DataTable'
 import type { ColumnSpec } from '../kit/types'
 import { orderColumnSpecs, orderColumns } from '../orders/orders-columns'
 import { tradeColumnSpecs, tradeColumns } from '../trades/trades-columns'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import type { Zone } from '../kit/zone-time'
-import { formatAmount, formatDateTime, formatPnl, pnlClass } from './journal-view'
+import { formatDateTime, formatPnl, pnlClass } from './journal-view'
 import { NoteCell } from './NoteCell'
 import { PlaybookCell } from './PlaybookCell'
 
@@ -66,8 +74,10 @@ export function journalColumns(input: {
   act: (action: LedgerAction) => LedgerResult
   /** 时刻写哪个时区：交易日志用本地（默认），回放交易面板的交易列表照图表的时区设置。 */
   zone?: Zone
+  /** 品种的价格、数量写几位小数（#336：价格按品种精度、数量按步长、盈亏按计价币种，全应用一个写法）。 */
+  places: PlacesOf
 }): DataColumn<JournalRow>[] {
-  const { accountName, playbooks, act, zone = 'local' } = input
+  const { accountName, playbooks, act, zone = 'local', places } = input
   const where = (row: JournalRow) => `${instrumentCode(row.instrument)} ${formatDateTime(row.closeTime, zone)} 平仓`
   return [
     { id: 'journal-account', text: (row) => accountName(row.accountId), title: flagTitle },
@@ -82,13 +92,13 @@ export function journalColumns(input: {
     {
       id: 'journal-openPrice',
       kind: 'number',
-      text: (row) => formatAmount(row.openPrice),
+      text: (row) => (row.openPrice === null ? '—' : formatPrice(row.openPrice, places(row.instrument).price)),
       sort: (row) => row.openPrice ?? undefined,
     },
     {
       id: 'journal-qty',
       kind: 'number',
-      text: (row) => `${row.direction === 'long' ? '多' : '空'} ${formatAmount(row.qty)}`,
+      text: (row) => `${row.direction === 'long' ? '多' : '空'} ${formatQty(row.qty, places(row.instrument).qty)}`,
       sort: (row) => row.qty,
       tone: (row) => (row.direction === 'long' ? 'up' : 'down'),
     },
@@ -101,7 +111,7 @@ export function journalColumns(input: {
     {
       id: 'journal-closePrice',
       kind: 'number',
-      text: (row) => formatAmount(row.closePrice),
+      text: (row) => formatPrice(row.closePrice, places(row.instrument).price),
       sort: (row) => row.closePrice,
     },
     {
@@ -114,7 +124,7 @@ export function journalColumns(input: {
     {
       id: 'journal-pnl',
       kind: 'number',
-      text: (row) => (row.pnl === null ? '—' : `${formatPnl(row.pnl)} ${row.pnlCurrency}`),
+      text: (row) => (row.pnl === null ? '—' : `${formatSignedMoney(row.pnl, row.pnlCurrency)} ${row.pnlCurrency}`),
       sort: (row) => row.pnl ?? undefined,
       tone: (row) => toneOf(row.pnl),
       title: () => '毛盈亏，没扣佣金',
@@ -127,7 +137,10 @@ export function journalColumns(input: {
     {
       id: 'journal-net',
       kind: 'number',
-      text: (row) => formatPnl(netOf(row)),
+      text: (row) => {
+        const net = netOf(row)
+        return net === null ? '—' : formatSignedMoney(net, row.pnlCurrency)
+      },
       sort: (row) => netOf(row) ?? undefined,
       tone: (row) => toneOf(netOf(row)),
       title: () => '盈亏减同币种佣金，统计用的就是它',

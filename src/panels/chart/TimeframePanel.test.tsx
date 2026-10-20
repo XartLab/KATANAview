@@ -40,11 +40,25 @@ const sectionOf = (html: string, name: string) => {
 }
 
 describe('周期面板', () => {
-  it('顶上有「添加自定义…」，十个节按顺序排下来', () => {
+  it('顶上有「添加自定义…」，十三个节按顺序排下来', () => {
     const html = render({})
     expect(html.indexOf('添加自定义…')).toBeLessThan(html.indexOf('role="group"'))
     const names = [...html.matchAll(/role="group" aria-label="([^"]+)"/g)].map((match) => match[1])
-    expect(names).toEqual(['秒', '分钟', '小时', '日以上', 'Tick', 'Volume', 'Delta', 'Range', 'Renko', 'Reversal'])
+    expect(names).toEqual([
+      '秒',
+      '分钟',
+      '小时',
+      '日以上',
+      'Tick',
+      'Volume',
+      'Delta',
+      'Range',
+      'Renko',
+      'Reversal',
+      'Line break',
+      'Kagi',
+      'P&amp;F', // 渲染成字符串时 & 被转义
+    ])
   })
 
   it('行上写全称；当前的那行打勾、标 aria-current', () => {
@@ -78,6 +92,20 @@ describe('周期面板', () => {
     expect(tick).toContain('Tick 37')
     expect(tick).toContain('aria-label="删除 Tick 37"')
     expect(html.match(/aria-label="删除 /g)).toHaveLength(1)
+  })
+
+  it('时间柱的自定义周期出现在对应的节里，行上写中文全称、带「删除」图标；预设的 5 秒、3 小时、6 月在面板里', () => {
+    const html = render({}, { customIntervals: ['M7', 'S7', 'H5', 'W2'] })
+    const minutes = sectionOf(html, '分钟')
+    expect(minutes).toContain('7 分钟')
+    expect(minutes).toContain('aria-label="删除 7 分钟"')
+    expect(sectionOf(html, '秒')).toContain('aria-label="删除 7 秒"')
+    expect(sectionOf(html, '小时')).toContain('aria-label="删除 5 小时"')
+    expect(sectionOf(html, '日以上')).toContain('aria-label="删除 2 周"')
+    expect(html.match(/aria-label="删除 /g)).toHaveLength(4)
+    expect(sectionOf(html, '秒')).toContain('5 秒')
+    expect(sectionOf(html, '小时')).toContain('3 小时')
+    expect(sectionOf(html, '日以上')).toContain('6 月')
   })
 
   it('折叠的节：节头 aria-expanded=false，列表 hidden；别的节展开', () => {

@@ -1,4 +1,4 @@
-import { createSimFeed, simBars, SIM_INSTRUMENTS, subscribeSimQuotes, type SimClock } from '@katanaview/market'
+import { createSimFeed, simBars, SIM_INSTRUMENTS, subscribeSimQuotes, type SimClock } from '@katanaview/market/sim'
 import type { FunctionImplementation } from '@a2ui/web_core/catalog'
 import { peekValue, type Signal } from '@a2ui/web_core/reactivity'
 import { describe, expect, it, vi } from 'vite-plus/test'

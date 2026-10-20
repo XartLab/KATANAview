@@ -1,6 +1,6 @@
 import { useSelector } from '@tanstack/react-store'
 import { venueById } from '@katanaview/market'
-import { DATA_SOURCES, loadDirectory, useDirectory } from '../connections/data-sources'
+import { loadDirectory, useDataSources, useDirectory } from '../connections/data-sources'
 import { VenueLogo } from '../ui/VenueLogo'
 import { PanelState } from '../panels/kit/PanelState'
 import type { ShellDialog } from '../panels/kit/types'
@@ -15,11 +15,13 @@ import { specFor } from '../panels/registry'
 import type { AgentPref } from '../connections/agents'
 import { AgentConnections } from './AgentConnections'
 import { AgentPermissions } from './AgentPermissions'
+import { AboutDialog } from './AboutDialog'
 import { AlertDialog } from './AlertDialog'
-import { SoundDialog } from './SoundDialog'
+import { AppSettingsDialog } from './AppSettingsDialog'
+import { LocalServiceConnections } from './LocalServiceConnections'
 import { SymbolSearch } from './SymbolSearch'
 
-// 外壳级对话框：连接、声音、品种搜索、建告警、未实装入口。只显示真实连接到的数据；没连接时如实空着。
+// 外壳级对话框：连接、设置、关于、品种搜索、建告警、未实装入口。只显示真实连接到的数据；没连接时如实空着。
 
 export function ShellDialogs({
   dialog,
@@ -94,7 +96,10 @@ export function ShellDialogs({
           onClose()
         }}
       />
-      <SoundDialog open={dialog?.type === 'sound'} onOpenChange={close} controller={controller} />
+      {dialog?.type === 'settings' && (
+        <AppSettingsDialog controller={controller} initialPage={dialog.page} onClose={onClose} />
+      )}
+      <AboutDialog open={dialog?.type === 'about'} onOpenChange={close} />
       <AlertDialog target={dialog?.type === 'alert' ? dialog : null} controller={controller} onClose={onClose} />
       <ConsoleDialog
         open={dialog?.type === 'unbuilt'}
@@ -137,6 +142,7 @@ function ConnectionsDialog({
   onAgent: (next: AgentPref) => void
   controller: ConsoleController
 }) {
+  const sources = useDataSources()
   const count = connections.length + (agent.connected ? 1 : 0)
   return (
     <ConsoleDialog
@@ -160,7 +166,7 @@ function ConnectionsDialog({
             <span role="columnheader">范围</span>
             <span role="columnheader">连接</span>
           </div>
-          {DATA_SOURCES.map((source) => {
+          {sources.map((source) => {
             const on = connections.includes(source.id)
             const venue = venueById(source.venue)
             return (
@@ -185,6 +191,7 @@ function ConnectionsDialog({
             )
           })}
         </div>
+        <LocalServiceConnections />
         <AgentConnections agent={agent} open={open} onChange={onAgent} />
         <AgentPermissions controller={controller} />
         <p className="k-help">

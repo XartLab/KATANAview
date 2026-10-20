@@ -1,12 +1,12 @@
 import { Download } from 'lucide-react'
 import { useMemo } from 'react'
-import type { ReplayReport } from '../../ledger/replay-report'
-import type { Playbook } from '../../ledger/types'
+import type { ReplayReport, Playbook } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { DataTable } from '../kit/DataTable'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
+import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { PanelContext } from '../kit/types'
 import { journalColumns, journalColumnSpecs, JOURNAL_SORT } from '../journal/journal-columns'
 import { tradesCsv } from './replay-trading-view'
@@ -18,6 +18,7 @@ import { useReplayZone } from './replay-zone'
 export function TradesPage({ ctx, report }: { ctx: PanelContext; report: ReplayReport }) {
   const host = usePanelHost()
   const zone = useReplayZone(report.meta.instrument)
+  const places = useInstrumentPlaces()
   const playbooks = host.ledger.queryAll({ kind: 'playbooks' }) as Playbook[]
   const columns = useMemo(
     () =>
@@ -26,10 +27,11 @@ export function TradesPage({ ctx, report }: { ctx: PanelContext; report: ReplayR
         playbooks,
         act: (action) => host.ledgerAction(action, 'ui'),
         zone,
+        places,
       }),
     // playbooks 每次读出新数组；台账变了报告也跟着换，这里只看报告
     // oxlint-disable-next-line react/exhaustive-deps
-    [report, host, zone],
+    [report, host, zone, places],
   )
   if (report.rows.length === 0)
     return (

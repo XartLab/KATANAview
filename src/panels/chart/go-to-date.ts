@@ -1,6 +1,6 @@
 import { formatCrosshairTime } from '@katanaview/chart'
+import { bucketEnd, bucketRule, frameLabel, frameMs, parseFrame } from '@katanaview/market'
 import type { Zone } from '../kit/zone-time'
-import { labelOf, TIMEFRAME_MS, TIMEFRAMES } from './shared'
 
 // 「转到日期」「自定义区间」和底部区间快捷键的纯逻辑（#194）：区间 → 周期的对应、日期与时刻的解读、落不到柱上时的取舍。
 // 不碰图表和 DOM，单测在 go-to-date.test.ts；怎么把结果用到图上在 go-to.ts。
@@ -39,13 +39,7 @@ export const RANGE_PRESETS: readonly RangePreset[] = [
 
 /** 周期写给人看的样子，跟在区间后面做按钮的提示：D 日线、W 周线、MN 月线，其余是「30 分钟线」「1 小时线」。 */
 export const intervalName = (timeframe: string): string =>
-  timeframe === 'D'
-    ? '日线'
-    : timeframe === 'W'
-      ? '周线'
-      : timeframe === 'MN'
-        ? '月线'
-        : `${labelOf(TIMEFRAMES, timeframe)}线`
+  timeframe === 'D' ? '日线' : timeframe === 'W' ? '周线' : timeframe === 'MN' ? '月线' : `${frameLabel(timeframe)}线`
 
 type Parts = { year: number; month: number; day: number; hour: number; minute: number; second: number; ms: number }
 
@@ -150,25 +144,21 @@ export function toInputs(time: number, zone: Zone): { date: string; time: string
   }
 }
 
-const MONTHS: Record<string, number> = { MN: 1, MN3: 3, Y: 12 }
-
 /** 这个周期是不是日线以上（十字线只写日期）。 */
-export const isDaily = (frame: string | null) =>
-  frame !== null && ((TIMEFRAME_MS[frame] ?? 0) >= DAY || frame in MONTHS)
+export const isDaily = (frame: string | null) => {
+  const parsed = frame === null ? null : parseFrame(frame)
+  return parsed !== null && (parsed.unit === 'MN' || (frameMs(parsed) ?? 0) >= DAY)
+}
 
 /**
- * 每根柱占到哪一刻（不含）：时间柱按周期（月、季、年按 UTC 日历，跟数据源的桶一样）；非时间柱一根接着一根，到下一根开盘，最后一根还在形成，没有终点。
+ * 每根柱占到哪一刻（不含）：时间柱按周期的桶（日内的桶最多到当天结束，月、季、年按 UTC 日历，跟数据源的桶一样）；非时间柱一根接着一根，到下一根开盘，最后一根还在形成，没有终点。
  * 时间柱之间有空隙（休市、数据缺口）时，空隙里的时刻不属于任何一根。
  */
 export function barEnds(times: readonly number[], frame: string | null): (index: number) => number {
-  const ms = frame === null ? undefined : TIMEFRAME_MS[frame]
-  const months = frame === null ? undefined : MONTHS[frame]
-  if (ms !== undefined) return (index) => times[index] + ms
-  if (months !== undefined) {
-    return (index) => {
-      const start = new Date(times[index])
-      return Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months, 1)
-    }
+  const parsed = frame === null ? null : parseFrame(frame)
+  if (parsed) {
+    const rule = bucketRule(parsed)
+    return (index) => bucketEnd(times[index], rule)
   }
   return (index) => (index + 1 < times.length ? times[index + 1] : Infinity)
 }
@@ -222,7 +212,20 @@ export function centeredOn(index: number, visible: { from: number; to: number })
   return { from: index - half, to: index + half }
 }
 
-/** 时刻怎么写给人看：同十字线的写法（日期 周几 时:分），按图表的时区。 */
+/**
+ * 换周期后把图的左边缘放回原来的时刻（设置「换周期时图表靠左」）：新周期的柱里，开盘时间 ≤ time 的最后一根（新柱比旧柱粗时 time
+ * 落在它里面）放在左边缘，没有这么早的取第一根；保持现在看得见的根数。逻辑序号，给 setVisibleLogicalRange。
+ */
+export function pinnedLeft(
+  times: readonly number[],
+  time: number,
+  visible: { from: number; to: number },
+): { from: number; to: number } {
+  const from = Math.max(0, lastUpTo(times, time)) - 0.5
+  return { from, to: from + (visible.to - visible.from) }
+}
+
+/** 时刻怎么写给人看：同十字线的写法（周几 日期 时:分），按图表的时区。 */
 export const showTime = (time: number, zone: Zone, frame: string | null) =>
   formatCrosshairTime(time, zone, isDaily(frame))
 

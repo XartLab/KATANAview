@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
   caughtUp,
   decodeReplaySave,
@@ -15,7 +15,16 @@ import {
   type Replay,
   type ReplayStart,
 } from './replay'
+import { serviceSources } from './service-sources'
 import { activeSources, liveSourceFor, sourceById, sourceFor } from './sources'
+import { simInfo } from './test-service'
+
+// 回放数据源经本机服务做：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
+vi.mock('./service-sources', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./service-sources')>()
+  const { simWire } = await import('./test-service')
+  return { ...actual, serviceSources: actual.createServiceSources({ link: simWire().link }) }
+})
 
 const HOUR = 3_600_000
 const MINUTE = 60_000
@@ -70,6 +79,19 @@ describe('行情回放的时钟', () => {
     expect(replayTime(replay, WALL + 99_000)).toBe(start + 15 * MINUTE)
     const last = startReplay(init({ start: WALL - MINUTE }), WALL)
     expect(replayTime(stepReplay(stepReplay(last, WALL), WALL), WALL)).toBe(WALL)
+  })
+
+  it('rev：开始是 1，播放、暂停、前进一根、改速度、改步长每改一次加一（经本机服务同步回放时钟时服务只收更大的）', () => {
+    let replay = startReplay(init(), WALL)
+    expect(replay.rev).toBe(1)
+    replay = playReplay(replay, true, WALL + 1000)
+    expect(replay.rev).toBe(2)
+    replay = stepReplay(replay, WALL + 2000)
+    expect(replay.rev).toBe(3)
+    replay = replaySpeed(replay, 4, WALL + 3000)
+    expect(replay.rev).toBe(4)
+    replay = replayStep(replay, 5 * MINUTE, WALL + 4000)
+    expect(replay.rev).toBe(5)
   })
 
   it('追上现在就停在现在', () => {
@@ -142,42 +164,53 @@ describe('回放会话的存档', () => {
 })
 
 describe('回放的数据源', () => {
-  afterEach(() => setReplay(null))
+  beforeEach(() => serviceSources.set([simInfo()]))
+  afterEach(() => {
+    setReplay(null)
+    serviceSources.set([])
+  })
 
   const open = (patch: Partial<ReplayStart>): Replay => startReplay(init(patch), WALL)
+  const ids = (sources: readonly { id: string }[]) => sources.map((source) => source.id)
 
   it('全部图表：接管模拟市场（实时的没连也算），关了回到实时；价格告警用的实时数据源不受影响', () => {
-    expect(sourceFor(SIM1, ['sim'])?.id).toBe('sim')
+    expect(sourceFor(SIM1, ['service:sim'])?.id).toBe('service:sim')
     expect(sourceFor(SIM1, [])).toBeNull()
     let changed = 0
     const stop = subscribeReplay(() => changed++)
     setReplay(open({ session: 7 }))
     expect(changed).toBe(1)
-    expect(sourceFor(SIM1, ['sim'])?.id).toBe('replay-7')
-    expect(sourceFor(SIM1, [], 'chart-2')?.id).toBe('replay-7')
-    expect(activeSources(['sim']).map((source) => source.id)).toEqual(['replay-7'])
-    expect(sourceFor(SIM1, ['sim'])?.replay).toBe(true)
-    expect(liveSourceFor(SIM1, ['sim'])?.id).toBe('sim')
+    expect(sourceFor(SIM1, ['service:sim'])?.id).toBe('replay-7@service:sim')
+    expect(ids(activeSources(['service:sim']))).toEqual(['replay-7@service:sim'])
+    expect(sourceFor(SIM1, ['service:sim'])?.replay).toBe(true)
+    expect(liveSourceFor(SIM1, ['service:sim'])?.id).toBe('service:sim')
     expect(liveSourceFor(SIM1, [])).toBeNull()
     setReplay(null)
-    expect(sourceFor(SIM1, ['sim'])?.id).toBe('sim')
+    expect(sourceFor(SIM1, ['service:sim'])?.id).toBe('service:sim')
     stop()
+  })
+
+  it('没连能回放的数据源时回放接管不了：没连就没有，连着但服务没有回放能力就还是实时的', () => {
+    setReplay(open({ session: 7 }))
+    expect(sourceFor(SIM1, [], 'chart-2')).toBeNull()
+    serviceSources.set([simInfo(['replay'])])
+    expect(sourceFor(SIM1, ['service:sim'])?.id).toBe('service:sim')
   })
 
   it('单图：只有发起的那张图换成回放数据源，别的图和不传面板的（深度、磁带）还是实时', () => {
     setReplay(open({ session: 8, scope: 'single', owner: 'chart-1' }))
-    expect(sourceFor(SIM1, ['sim'], 'chart-1')?.id).toBe('replay-8')
-    expect(sourceFor(SIM1, ['sim'], 'chart-2')?.id).toBe('sim')
-    expect(sourceFor(SIM1, ['sim'])?.id).toBe('sim')
-    expect(activeSources(['sim']).map((source) => source.id)).toEqual(['sim'])
-    expect(activeSources(['sim'], 'chart-1').map((source) => source.id)).toEqual(['replay-8'])
+    expect(sourceFor(SIM1, ['service:sim'], 'chart-1')?.id).toBe('replay-8@service:sim')
+    expect(sourceFor(SIM1, ['service:sim'], 'chart-2')?.id).toBe('service:sim')
+    expect(sourceFor(SIM1, ['service:sim'])?.id).toBe('service:sim')
+    expect(ids(activeSources(['service:sim']))).toEqual(['service:sim'])
+    expect(ids(activeSources(['service:sim'], 'chart-1'))).toEqual(['replay-8@service:sim'])
   })
 
   it('Worker 按 id 建同一段回放的数据源；它的时钟是回放时刻', async () => {
     const wall = Date.now() - 1_000
     setReplay(startReplay(init({ session: 9, start: wall - HOUR }), wall))
-    const source = sourceById('replay-9')!
-    expect(source).toBe(sourceById('replay-9'))
+    const source = sourceById('replay-9@service:sim')!
+    expect(source).toBe(sourceById('replay-9@service:sim'))
     // 暂停着：回放时刻就是起点，不随墙上时间走。
     expect(source.now()).toBe(wall - HOUR)
     expect(source.firstTime).toBeLessThan(wall - HOUR)
@@ -186,6 +219,6 @@ describe('回放的数据源', () => {
       .feed()
       .getBars({ symbol: SIM1, interval: 'M1', limit: 3, signal: new AbortController().signal })
     expect(bars[bars.length - 1].time).toBe(Math.floor((wall - HOUR) / MINUTE) * MINUTE)
-    expect(sourceById('sim')?.replay).toBe(false)
+    expect(sourceById('service:sim')?.replay).toBe(false)
   })
 })

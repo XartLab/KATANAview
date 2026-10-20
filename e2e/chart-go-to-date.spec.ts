@@ -14,6 +14,8 @@ async function openChart(page: Page, settings: Record<string, unknown> = {}, wid
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
     timeout: 20_000,
   })
+  // 数据到了不等于画过了：第一次画时价格轴量出宽度，绘图区变窄，可见范围的左端会挪一根。等画过再读。
+  await page.evaluate(() => window.panelHarness.settle())
 }
 
 type Seen = { crosshair: (number | null)[]; price: (number | null)[]; external: boolean[] }
@@ -151,7 +153,7 @@ test('go-to-date：早于第一根落到最早的一根，晚于最后一根落�
   expect(first).toBe(Date.UTC(2024, 0, 1))
   expect(await lastCrosshair(page)).toBe(first)
   await expect(page.locator('.kc-chart-badges')).toContainText(
-    '2023-05-01 周一 早于第一根柱，已落到最早的一根（2024-01-01 周一）',
+    '周一 2023-05-01 早于第一根柱，已落到最早的一根（周一 2024-01-01）',
   )
 
   // 2026-12-01 还没有柱：落到最新的一根（今天）。
@@ -161,7 +163,7 @@ test('go-to-date：早于第一根落到最早的一根，晚于最后一根落�
   await expect(dialog).toHaveCount(0)
   expect(await lastCrosshair(page)).toBe(Date.UTC(2026, 9, 8))
   await expect(page.locator('.kc-chart-badges')).toContainText(
-    '2026-12-01 周二 还没有柱，已落到最新的一根（2026-10-08 周四）',
+    '周二 2026-12-01 还没有柱，已落到最新的一根（周四 2026-10-08）',
   )
 })
 
@@ -252,7 +254,7 @@ test('go-to-date：区间比数据源有的还长时写说明', async ({ page })
   await openChart(page, { timeframe: 'D' })
   await page.getByRole('group', { name: '区间' }).getByRole('button', { name: '5Y' }).click()
   await expect.poll(() => timeframe(page)).toMatchObject({ value: 'W' })
-  await expect(page.locator('.kc-chart-badges')).toContainText('数据源最早只到 2024-01-01 周一', { timeout: 15_000 })
+  await expect(page.locator('.kc-chart-badges')).toContainText('数据源最早只到 周一 2024-01-01', { timeout: 15_000 })
   expect((await visible(page))!.from).toBe((await bars(page))[0])
 })
 

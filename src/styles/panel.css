@@ -874,7 +874,8 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  max-width: calc(100% - 16px);
+  /* 只占绘图区：左右各留一个间距，再扣掉两列价格轴（ChartBody 按引擎报的宽设 --legend-inset）；每行只占一行，写不下的值在行尾截掉。 */
+  max-width: calc(100% - 16px - var(--legend-inset, 0px));
   font: 400 11px/18px var(--font-sans);
   font-variant-numeric: tabular-nums;
   color: var(--ink-300);
@@ -883,14 +884,50 @@
 .kc-legend-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  column-gap: 8px;
   min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
   pointer-events: auto;
+}
+.kc-legend-row > * {
+  flex: none;
+}
+/* 随宽度收缩的是值那一段：写不下就在行尾截成省略号（后面的先没），品种、周期、指标名和悬停的按钮不让。
+   里面各项是行内的，才能整体截；项之间的间距用 margin，不用 flex 的 gap。 */
+.kc-legend-row > .kc-legend-vals {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-legend-vals > * + * {
+  margin-left: 8px;
 }
 .kc-legend-row.is-symbol b {
   color: var(--ink-100);
   font-weight: 500;
+}
+/* 图例上的周期：是按钮，点开周期面板。悬停淡底色加正文色（同 .k-icon-btn；TradingView 的悬停样式待核对）；负外边距让字还停在原处。 */
+.kc-legend-interval {
+  height: 18px;
+  margin: 0 -4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-legend-interval:hover,
+.kc-legend-interval[data-popup-open] {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-100);
+}
+.kc-legend-interval:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
 }
 .kc-legend-row.is-compare b {
   font-weight: 500;
@@ -2904,6 +2941,354 @@
   border-top: 1px solid var(--line-100);
   color: var(--ink-300);
   font: 400 11.5px/16px var(--font-sans);
+}
+
+/* 仓位簿（PositionBook 卡，#333）：视角条、分组行 / 子行、在途的虚线纹理、权重点阵条、PAPER / SIM / 估算 的点阵标。
+   分组行比子行亮一档（ink-100 / ink-200）；账户短码橙色点阵字，不用颜色区分账户。 */
+.kc-pb-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-300);
+  font: 400 11.5px/16px var(--font-sans);
+}
+.kc-pb-bar-label {
+  flex: none;
+  letter-spacing: 0.06em;
+}
+.kc-pb-set {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.kc-pb-set-item {
+  display: inline-flex;
+  align-items: center;
+}
+.kc-pb-acc {
+  flex: none;
+  color: var(--ink-100);
+  font: 500 12px/1 var(--font-dot);
+  -webkit-font-smoothing: none;
+}
+.kc-pb-tag {
+  flex: none;
+  margin-left: 2px;
+  color: var(--ink-300);
+  font: 500 9px/1 var(--font-dot);
+  letter-spacing: 0.08em;
+  -webkit-font-smoothing: none;
+}
+/* 橙色只给要用户注意的（缺行情）；「估算」是中性的说明，用默认的灰（#336） */
+.kc-pb-tag.is-warn {
+  color: var(--signal-amber);
+}
+.kc-pb-tag.is-sim {
+  color: var(--signal-blue);
+}
+.kc-pb-row.is-leaf {
+  color: var(--ink-200);
+}
+.kc-pb-row.is-flight .kc-dt-cell {
+  color: var(--ink-300);
+}
+.kc-pb-caret {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  margin-right: -2px;
+  color: var(--ink-300);
+}
+.kc-pb-indent {
+  flex: none;
+  width: 16px;
+}
+/* 在途是已接受、还没成交的 Plan：虚线框加斜纹，和实心的持仓分开（product.md §3），不和持仓相加。 */
+.kc-pb-flight {
+  padding: 0 4px;
+  outline: 1px dashed var(--line-200);
+  outline-offset: -1px;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 5px);
+  color: var(--ink-100);
+}
+.kc-pb-meter {
+  flex: none;
+  width: 56px;
+  height: 6px;
+  border: 1px solid var(--line-100);
+  background: var(--bg-000);
+}
+.kc-pb-meter i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--series-1) 0 3px, transparent 3px 5px);
+}
+/* 期货、永续的市值是名义值：条用灰纹理。 */
+.kc-pb-meter.is-notional i {
+  background: repeating-linear-gradient(90deg, var(--ink-300) 0 3px, transparent 3px 5px);
+}
+.kc-pb-weight {
+  min-width: 40px;
+}
+.kc-pb-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.kc-pb-sum {
+  margin-left: auto;
+}
+.kc-pb-sum b {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-pb-sum b.is-up {
+  color: var(--pnl-up);
+}
+.kc-pb-sum b.is-down {
+  color: var(--pnl-down);
+}
+.kc-pb-hint {
+  flex-basis: 100%;
+}
+/* 行尾的平仓钮（照 TradingView 仓位页行尾的 ✕）：16px 的图标放在 22px 的点击区里，平时就清楚（ink-200），悬停 / 键盘聚焦亮起并有底。 */
+.kc-pb-partial {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.kc-pb-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-200);
+  cursor: pointer;
+}
+.kc-pb-close svg {
+  width: 16px;
+  height: 16px;
+}
+.kc-pb-close:hover,
+.kc-pb-close:focus-visible {
+  background: var(--fill-hover, rgb(255 255 255 / 0.1));
+  color: var(--ink-000, #fff);
+}
+.kc-pb-close.is-off {
+  color: var(--ink-400);
+  cursor: not-allowed;
+}
+.kc-pb-close.is-off:hover {
+  background: none;
+  color: var(--ink-400);
+}
+.kc-pb-notice {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-100);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-pb-notice.is-bad {
+  color: var(--signal-red);
+}
+/* 平仓确认框：窄一点、不留空；摘要一行一条，账户与估算盈亏用灰字，不用强调色。 */
+.kc-pb-confirm {
+  gap: 10px;
+  padding: 16px 20px 20px;
+}
+.kc-pb-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-pb-plan-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-pb-plan-main {
+  color: var(--ink-100);
+  font: 500 13px/20px var(--font-sans);
+}
+.kc-pb-sentence {
+  margin: 0;
+  color: var(--ink-100);
+  font: 400 13px/20px var(--font-sans);
+}
+.kc-pb-plan-sub {
+  text-wrap: pretty;
+  margin: 0;
+  color: var(--ink-300);
+  font: 400 12px/18px var(--font-sans);
+}
+.kc-pb-skipped {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kc-pb-plan.is-skipped {
+  gap: 4px;
+}
+
+/* 再平衡台（RebalanceDesk 卡，#337）：双条（上条当前实心、下条目标空心，同一刻度，在途是实心后面的虚线段）、Target 输入框、
+   漂移只有两档颜色（阈值内中性、超阈 amber，不做红绿）。目标是 Plans 层，所以空心（product.md §3）。 */
+.kc-rb-bar {
+  flex-wrap: wrap;
+}
+.kc-rb-bars {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: 130px;
+}
+.kc-rb-track {
+  position: relative;
+  height: 5px;
+  background: var(--bg-000);
+}
+.kc-rb-solid {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--series-1);
+}
+.kc-rb-flight {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  outline: 1px dashed var(--ink-100);
+  outline-offset: -1px;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 2px 4px);
+}
+.kc-rb-hollow {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border: 1px solid var(--series-1);
+  box-sizing: border-box;
+}
+/* 下条可拖：5px 的条太细，用伪元素把可点的范围上下各放大 5px；拖的时候空心框描边变亮、旁边浮出吸附后的权重。 */
+.kc-rb-track.is-drag {
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+.kc-rb-track.is-drag::before {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+.kc-rb-track.is-drag:hover .kc-rb-hollow,
+.kc-rb-track.is-live .kc-rb-hollow {
+  border-color: var(--ink-100);
+}
+.kc-rb-track.is-bad .kc-rb-hollow {
+  border-color: var(--signal-amber);
+}
+.kc-rb-live {
+  position: absolute;
+  top: -15px;
+  right: 0;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--bg-300);
+  color: var(--ink-100);
+  font-weight: 500;
+  pointer-events: none;
+}
+.kc-rb-lock {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-rb-lock:hover {
+  color: var(--ink-100);
+}
+.kc-rb-lock.is-locked {
+  color: var(--signal-amber);
+}
+.kc-rb-lock svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-rb-in {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: 64px;
+  height: 18px;
+  border: 1px solid var(--line-200);
+  border-radius: 3px;
+  background: var(--bg-000);
+}
+.kc-rb-in:focus-within {
+  border-color: var(--signal-orange);
+}
+.kc-rb-in.is-bad {
+  border-color: var(--signal-amber);
+}
+.kc-rb-in input {
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-100);
+  font: inherit;
+  text-align: right;
+  outline: none;
+}
+.kc-rb-unit {
+  flex: none;
+  padding-right: 4px;
+  color: var(--ink-300);
+}
+.kc-rb-derived {
+  margin-right: 6px;
+  color: var(--ink-300);
+}
+.kc-rb-over {
+  color: var(--signal-amber);
+}
+.kc-rb-warn {
+  color: var(--signal-amber);
+}
+.kc-rb-trade {
+  color: var(--ink-100);
+}
+.kc-rb-note {
+  color: var(--ink-300);
+}
+.kc-rb-row.is-cash .kc-dt-cell {
+  color: var(--ink-300);
 }
 
 /* 台账的对话框（补录成交、导入 CSV、待确认、整库导出 / 导入 / 重置）：一行一项，名字在左、控件在右。 */

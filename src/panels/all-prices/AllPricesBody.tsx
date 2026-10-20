@@ -7,6 +7,7 @@ import { downloadText } from '../kit/download'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { PaintHandle } from '../kit/paint-client'
 import { PaintSurface } from '../kit/PaintSurface'
+import { missingReason } from '../kit/missing-reason'
 import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
@@ -43,9 +44,11 @@ export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
     )
   const { feed, source, symbol, instrument, quote } = resolved
   if (!feed.getVolumeAtPrice) {
+    const why = missingReason(source, 'volumeAtPrice')
     return (
       <PanelState tag="不支持" title="这个数据源不提供按价位汇总的成交">
         <p>所有价格要数据源算好一段时间里每个价位的成交，不拿 K 线去凑。</p>
+        {why && <p>{why}</p>}
       </PanelState>
     )
   }

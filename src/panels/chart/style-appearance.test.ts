@@ -2,7 +2,18 @@ import { describe, expect, it } from 'vite-plus/test'
 import { emptyConfig, resolveSettings, setSetting } from '../kit/config'
 import { settingsPages } from '../kit/settings-model'
 import { chartSpec } from './spec'
-import { lastPriceFields, lineChartFields, styleOptions } from './style-appearance'
+import {
+  lastPriceFields,
+  LAST_PRICE_FORMATS,
+  lastPriceShown,
+  lineChartFields,
+  PREV_CLOSE_PARTS,
+  prevCloseFields,
+  prevCloseShown,
+  styleOptions,
+  SYMBOL_LABEL_PARTS,
+  symbolLabelParts,
+} from './style-appearance'
 
 const defaults = resolveSettings(chartSpec, {})
 
@@ -11,7 +22,7 @@ describe('线类图与最新价设置 → 引擎选项', () => {
     expect(styleOptions(defaults)).toEqual({
       colors: { lineSeries: null, lastPrice: null },
       lineWidth: 2,
-      lastPrice: { lineStyle: 'dashed' },
+      lastPrice: { lineStyle: 'dashed', format: 'scale' },
     })
     // 空设置（老存档里没有这些键）也一样。
     expect(styleOptions({})).toEqual(styleOptions(defaults))
@@ -44,7 +55,7 @@ describe('线类图与最新价设置 → 引擎选项', () => {
 describe('线类图与最新价设置页', () => {
   const sections = () => settingsPages(chartSpec, emptyConfig(), () => '')[0].sections
 
-  it('线类图的颜色与线宽在「样式」里、涨跌色后面；最新价的颜色与线型在「价格轴」里、紧挨着「最新价」', () => {
+  it('线类图的颜色与线宽在「样式」里、涨跌色后面；最新价的颜色与线型在「价格轴」里、紧挨着「商品代码」', () => {
     const keys = (id: string) =>
       sections()
         .find((section) => section.id === id)!
@@ -55,13 +66,100 @@ describe('线类图与最新价设置页', () => {
       'lineChartWidth',
     ])
     const axis = keys('priceAxis')
-    expect(axis.slice(axis.indexOf('axisLastPrice'), axis.indexOf('axisLastPrice') + 3)).toEqual([
-      'axisLastPrice',
+    expect(axis.slice(axis.indexOf('symbolLabel'), axis.indexOf('symbolLabel') + 3)).toEqual([
+      'symbolLabel',
       'lastPriceColor',
       'lastPriceStyle',
     ])
     expect(lineChartFields.map((field) => field.key)).toEqual(['lineChartColor', 'lineChartWidth'])
-    expect(lastPriceFields.map((field) => field.key)).toEqual(['lastPriceColor', 'lastPriceStyle'])
+    expect(lastPriceFields.map((field) => field.key)).toEqual([
+      'symbolLabel',
+      'lastPriceColor',
+      'lastPriceStyle',
+      'lastPriceFormat',
+    ])
+    // 前一天收盘的颜色紧挨着「前一天收盘」。
+    expect(axis.slice(axis.indexOf('prevClose'), axis.indexOf('prevClose') + 2)).toEqual([
+      'prevClose',
+      'prevCloseColor',
+    ])
+    expect(prevCloseFields.map((field) => field.key)).toEqual(['prevClose', 'prevCloseColor'])
+  })
+
+  it('前一天收盘是「值 / 线形图」多选下拉（照 TradingView），默认什么都不选写「隐藏」；旧的昨收键不再是设置项', () => {
+    const field = chartSpec.fields.find((item) => item.key === 'prevClose')
+    expect(field).toMatchObject({
+      label: '前一天收盘',
+      type: 'multi',
+      default: [],
+      dropdown: { empty: '隐藏' },
+      options: [
+        ['value', '值'],
+        ['line', '线形图'],
+      ],
+    })
+    expect(chartSpec.fields.find((item) => item.key === 'prevCloseColor')?.label).toBe('前一天收盘颜色')
+    expect(PREV_CLOSE_PARTS.map(([id]) => id)).toEqual(['value', 'line'])
+    expect(chartSpec.fields.some((item) => item.key === 'axisPrevClose')).toBe(false)
+    // 旧存档里的旧键直接丢掉，按默认读（不保留兼容层）。
+    expect(resolveSettings(chartSpec, { axisPrevClose: 'both' })).toEqual(defaults)
+    expect('axisPrevClose' in defaults).toBe(false)
+  })
+
+  it('前一天收盘 → 引擎：值是标签，线形图是横线，两个都勾才是 both；默认、不是列表都当隐藏', () => {
+    expect(prevCloseShown(defaults)).toBe('off')
+    expect(prevCloseShown({})).toBe('off')
+    const shown = (prevClose: unknown) => prevCloseShown({ prevClose })
+    expect(shown(['value'])).toBe('label')
+    expect(shown(['line'])).toBe('line')
+    expect(shown(['value', 'line'])).toBe('both')
+    expect(shown(['bogus'])).toBe('off')
+    expect(shown('both')).toBe('off')
+  })
+
+  it('商品代码是「名称 / 值 / 线形图」多选下拉（照 TradingView），默认值、线形图，一个都没选写「隐藏」；旧的最新价键不再是设置项', () => {
+    const field = chartSpec.fields.find((item) => item.key === 'symbolLabel')
+    expect(field).toMatchObject({
+      type: 'multi',
+      default: ['value', 'line'],
+      dropdown: { empty: '隐藏' },
+      options: [
+        ['name', '名称'],
+        ['value', '值'],
+        ['line', '线形图'],
+      ],
+    })
+    expect(SYMBOL_LABEL_PARTS.map(([id]) => id)).toEqual(['name', 'value', 'line'])
+    for (const old of ['axisLastPrice', 'lastPriceName'])
+      expect(chartSpec.fields.some((item) => item.key === old)).toBe(false)
+    // 旧存档里的旧键直接丢掉，按默认读（不保留兼容层）。
+    expect(resolveSettings(chartSpec, { axisLastPrice: 'off', lastPriceName: true })).toEqual(defaults)
+    expect('axisLastPrice' in defaults).toBe(false)
+  })
+
+  it('商品代码 → 引擎：值是标签，线形图是横线，名称带在标签上；两个同时开才是 both；「现价线」关了全不画', () => {
+    expect(symbolLabelParts(defaults)).toEqual({ name: false, value: true, line: true })
+    expect(symbolLabelParts({})).toEqual({ name: false, value: true, line: true })
+    expect(lastPriceShown(defaults)).toEqual({ label: 'both', line: true })
+    const shown = (symbolLabel: unknown, priceLine?: boolean) => lastPriceShown({ symbolLabel, priceLine })
+    expect(shown(['value'])).toEqual({ label: 'label', line: false })
+    expect(shown(['line'])).toEqual({ label: 'line', line: true })
+    expect(shown([])).toEqual({ label: 'off', line: false })
+    expect(shown(['name'])).toEqual({ label: 'off', line: false })
+    expect(shown(['name', 'value', 'line'])).toEqual({ label: 'both', line: true })
+    expect(shown(['value', 'line'], false)).toEqual({ label: 'off', line: false })
+    expect(symbolLabelParts({ symbolLabel: ['name', 'bogus'] })).toEqual({ name: true, value: false, line: false })
+    // 不是列表（Agent、导入的模板塞了别的）按默认读。
+    expect(lastPriceShown({ symbolLabel: 'both' })).toEqual({ label: 'both', line: true })
+  })
+
+  it('最新价标签的数字：「根据坐标值 / 价格和百分比值」（TradingView 的名字），不认识的（含旧的「价格」）回到根据坐标值', () => {
+    const format = (value: unknown) => styleOptions({ ...defaults, lastPriceFormat: value }).lastPrice.format
+    expect(format('priceAndPercent')).toBe('priceAndPercent')
+    expect(format('scale')).toBe('scale')
+    expect(format('price')).toBe('scale')
+    expect(format('percent')).toBe('scale')
+    expect(LAST_PRICE_FORMATS.map(([, label]) => label)).toEqual(['根据坐标值', '价格和百分比值'])
   })
 
   it('键不跟别的设置重名；默认值都在字段的范围里', () => {

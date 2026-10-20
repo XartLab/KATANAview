@@ -1,0 +1,318 @@
+# 本机服务与桌面外壳
+
+[决策记录 0020](adr/0020-desktop-shell-and-local-service.md)定了形态：用户下载开源版、在自己电脑上跑，浏览器连不到 A 股的数据源和券商、
+Key 也不能放进前端，所以前端与数据源之间有一层**自己的本机服务**，桌面外壳用 Electron。这一页写这两样东西现在是什么样（#323 搭的骨架）、各进程怎么分工、
+怎么鉴权、前端怎么跟它说话。行情推送的服务端（WebSocket）在 #324 搭好了；真数据源、Key、下单还没接，各开票做。
+
+**不变量：前端只连本机服务，不直连任何数据源或券商；Key 与下单只在本机服务里。**
+
+## 进程模型
+
+```mermaid
+flowchart LR
+  subgraph shell["桌面外壳（Electron）"]
+    main["主进程<br/>只拉起、监管、开窗口"]
+    service["本机服务<br/>utilityProcess · Node<br/>packages/service"]
+    page["窗口里的界面<br/>katana://app"]
+  end
+  main -- "init（token）/ shutdown<br/>私有消息通道" --> service
+  service -- "ready（端口）" --> main
+  main -- "IPC：地址与 token<br/>只给界面的主页面" --> page
+  page -- "HTTP · 127.0.0.1:随机端口<br/>Authorization: Bearer" --> service
+```
+
+- **桌面外壳**（`packages/desktop`）：主进程不跑业务，只管服务的生死与窗口。服务跑在 Electron 的 utilityProcess 里；窗口用自定义协议
+  `katana://app` 载入打包好的界面（来源固定，localStorage / IndexedDB 跨启动稳定；服务的端口每次随机，要是用 `http://127.0.0.1:端口` 托管，每次启动来源都变，工作区存档就丢了）。
+- **本机服务**（`packages/service`）：TypeScript，只用 `node:http`。两个入口：`child.ts`（外壳里的 utilityProcess）、`standalone.ts`（开发时 Node 直接跑，`pnpm dev:service`）。
+- **开发**：开发服务器（`pnpm dev`）里的界面连独立起的服务：服务监听后写一个只有当前用户读得了的交接文件，开发服务器的插件（`scripts/service-handoff-plugin.ts`）
+  在同源的 `/__katana/service` 上把地址与 token 交给页面。也可以让外壳的窗口载入开发服务器（`pnpm desktop:dev`），那时服务仍由外壳拉起。
+- **只开浏览器（正式构建）**：现在没有办法找到服务，界面显示「未连接本机服务」。以后由服务自己托管前端（Chrome 的 Local Network Access 不许公网网页连本机地址），另开票。
+
+## 鉴权
+
+做法照 OpenChart（`server/index.ts` 的 `localAccess`，2026-10-16 读；只照思路自己写），不照 TSP（CORS 全开、不设密码时本机免鉴权，浏览器里任意网页都能调本机服务）。
+
+每个请求依次过三关（`packages/service/src/access.ts`，一个判断函数，HTTP 请求与以后的 WebSocket 升级共用）：
+
+| 关 | 要求 | 不过 |
+|---|---|---|
+| Host | 必须是 `127.0.0.1:<实际端口>`（挡 DNS 重绑定：别人的域名解析到 127.0.0.1 时，Host 是他的域名；`localhost` 也不行） | 403，不带 CORS 头 |
+| Origin | 必须在启动时给的清单里，逐个全等；没有 Origin 的请求也拒 | 403，不带 CORS 头（网页读不到响应） |
+| token | `Authorization: Bearer <token>`，比较的是摘要（常量时间，不泄露长度与前缀）；**不接受查询串** | 401，带 CORS 头（界面读得到「token 不对」，去重新找服务） |
+
+- 预检（OPTIONS）带不了凭据，只过前两关，回 204 与 CORS 头，只给这一个来源。
+- token 每次启动随机（32 字节，base64url），只在内存里：桌面版经 utilityProcess 的私有消息通道交给服务，再经预加载脚本交给界面主页面；
+  不进命令行参数、环境变量、URL、localStorage、日志。开发时经交接文件（0700 的目录里 0600 的文件，读与写之前都查属主与权限，符号链接不认）。
+- 只绑 `127.0.0.1`，端口由系统挑（每次启动不同），不开放配置。
+- 允许的来源：桌面版是 `katana://app`（开发时让窗口载入开发服务器，则是开发服务器的来源）；独立起的服务默认 `http://localhost:5173` 与 `http://127.0.0.1:5173`，
+  开发服务器换了端口用 `KATANA_SERVICE_ORIGINS`（逗号分隔）或 `--origin` 告诉它。来源只认「协议://主机[:端口]」，不接受通配符、路径、`null`。
+- 前端那头也设防：交接来的地址只认 `http://127.0.0.1:<端口>`，指到别处不连，免得 token 发给不该收的人。
+
+## 线上约定（v1）
+
+两层：HTTP 只有几个小接口，行情和一切数据都走**一条 WebSocket**。消息的类型、校验和版本号写在市场包的 `packages/market/src/wire/`
+（前端和服务共用一份，出口 `@katanaview/market/wire`，不碰 Node 也不碰 DOM，服务的 Node 入口 `--experimental-strip-types` 能直接加载；
+依赖规则 `market-wire-pure`、`market-wire-no-node-builtins`，全局变量由 `scripts/market-wire-purity.test.ts` 扫）。
+#324 的方案经用户确认（2026-10-16，`docs/decisions.md`），分五个 PR 落地；下表写清哪些现在有、哪些在后面的 PR。
+
+| 东西 | 内容 | 状态 |
+|---|---|---|
+| `GET /health` | 三关都过才回，见下 | 有（#323） |
+| 消息类型、校验、版本、能力声明 | `wire/protocol.ts` | 有（#324 PR1） |
+| 服务一侧的通道多路（`createChannelServer`）与前端一侧的链路（`createLinkCore`、`createRemoteSource`） | `wire/serve.ts`、`wire/link.ts`、`wire/remote.ts`，传输无关；测试用内存传输 `wire/memory-link.ts` | 有（PR1），一致性测试保证经线路与直连逐项相等 |
+| `POST /ticket`（换一次性票据）与 `GET /ws`（升级） | 鉴权见下；`ws` 依赖，连接、背压、心跳、限流在 `packages/service/src/{server,connection,outbound}.ts` | 有（PR2），真 WebSocket 的协议测试守着 |
+| 数据源适配器与能力声明（`sources.watch`） | `packages/service/src/sources.ts`；适配器的声明可以随连接状态变，变了经 `watch` 通知清单的订阅者；正式入口装配 OKX（见下「OKX 数据源」） | 有（PR2；OKX #404） |
+| 开发 / 测试入口：模拟市场数据源、测试车道 | `packages/service/src/standalone.ts` → `dev/`；正式入口（`child.ts`、`index.ts`）的依赖图里没有，打包产物也检查 | 有（PR2） |
+| 前端的 WebSocket 链路与经服务的数据源 | `src/connections/{service-link,service-sources,service-feeds}.ts`，见下「前端的行情链路」；默认不用 | 有（PR3） |
+| 浏览器测试切到经服务 | 现有面板测试改走服务 | PR4 |
+
+### 健康检查
+
+`GET /health`，三关都过才回：
+
+```json
+{ "ok": true, "service": "katana-service", "protocol": 1, "version": "0.1.0" }
+```
+
+`protocol` 是线上约定的版本：响应形状或鉴权方式有不兼容改动时加一，两边（`packages/service/src/protocol.ts` 的 `PROTOCOL_VERSION`、
+`src/connections/local-service.ts` 的 `SERVICE_PROTOCOL`）一起改；界面见到不认识的版本显示「协议版本不符」。认证之后没有的路径回 404，GET 以外的方法回 405。
+不兼容才加一：加 op、加可选字段、加能力键、加错误码都不算，旧界面照常工作（前端读服务发来的帧是宽松的：认不得的帧类型、字段、错误码一律忽略或当 `internal`）。
+WebSocket 的子协议名带版本（`katana.v1`），WebSocket 连上后服务先发 `hello`（协议版本与服务版本）。
+
+### WebSocket 的鉴权
+
+WebSocket 不能带 `Authorization` 头，查询串仍然不行（会进日志与历史）。做法：先用 Bearer 走 HTTP `POST /ticket` 换一张**一次性票据**
+（10 秒内有效、只能用一次、绑定来源），再用 `new WebSocket(url, ['katana.v1', 'ticket.<票据>'])` 升级——票据在 `Sec-WebSocket-Protocol` 头里，不在 URL 里。
+升级请求先过 Host、Origin 两关（与 HTTP 同一个判断函数 `access.ts`），再验票据；不过的在握手阶段拒绝，不建立连接，所以没有「半认证」连接。服务回的子协议只有 `katana.v1`，不回票据。
+断线重连要重新换票据（Bearer 仍在内存里）。
+
+握手阶段依次检查，哪一关不过就回对应的 HTTP 状态、不建立连接：路径不是 `/ws`（404）→ Host、Origin（403，与 HTTP 同一个 `access.checkUpgrade`）→ 连接数到上限（503，同时最多 16 条）→
+子协议必须是 `katana.v1` 加恰好一个 `ticket.<票据>`（缺失、多个：401）→ 票据（401）。票据存的是摘要（`sha256`），**出示即作废**（不管后面验得过不过），10 秒过期，绑定换票时的 Origin，
+所以缺失、重复使用、过期、伪造、别的来源换的票据，都在握手阶段被拒。换票据时用的是哪个身份（桌面版与开发入口的主身份，或测试车道，见下）记在票据上，升级后这条连接只看得到那个身份的数据。
+
+### 连接：背压、限流、心跳、关闭码
+
+`packages/service/src/connection.ts` 管一条连接（通道的开关、能力判断、续传都在 `wire/`，前端与服务共用）：
+
+- **背压**（`outbound.ts`）：每条通道一个出站队列，**通道之间按帧轮流发**（一块大历史不把别的通道挡在后面），控制帧（`hello`、`pong`、`error`、`done`）先发。
+  ws 的 `bufferedAmount` 超过 256 KiB 就暂停发；排队的加 `bufferedAmount` 超过 4 MiB 算「堵了」，超过 16 MiB 关连接（1013）。
+  堵着时订阅怎么办由 `wire/serve.ts` 的 `WHEN_CONGESTED` 定：K 线、行情**合并**（同一根、同一个品种只留最新，松下来一次放出）；
+  逐笔、强平、盘口不能丢也不能合并，**以 `slow_consumer` 结束这条通道**——逐笔与强平的 `error` 帧带 `since`（发到哪一笔了，一笔都没发过就是订阅那一刻），前端按它重订（隔 250ms），不重不漏；盘口重订就是新的整本。请求的回答不受影响。
+- **限流**：客户端一帧最多 64 KiB（ws 的 `maxPayload`，超了 1009）；一条连接最多 256 条通道；`open` 每秒超过 200 个回 `rate_limited`；同时最多 16 条连接。起步值，常量在 `wire/serve.ts` 与 `server.ts`。
+- **心跳**：前端每 10 秒发一个 `ping`，服务 30 秒没收到任何帧就按 4408 关（私有码：空闲超时）。
+- **关闭码**：1002 协议错误（帧不合法、通道 id 重复）、1003 收到二进制帧、1009 帧太大、1013 出站队列超限、1001 服务关闭（先按 1001 关全部连接，等一秒让握手走完）、4408 空闲超时。
+
+### 开发 / 测试入口与测试车道
+
+`standalone.ts`（`pnpm dev:service`）装配模拟市场当数据源（`dev/sim-source.ts`），是**唯一**有模拟数据的入口；设了 `KATANA_OKX=live`（连 OKX 官方的公开行情）或 `KATANA_OKX=fake`（连本地的假 OKX，离线看整条链路）会多装一个 OKX 数据源，写别的值直接退出；桌面外壳打包的 `child.ts` 与 `index.ts` 的依赖图里没有 `dev/` 与市场包的 `sim/`
+（依赖规则 `no-sim-in-product`、`service-dev-only-via-dev-entry`；打包产物 `service.cjs` 由 `packages/desktop/scripts/check-service-bundle.mjs` 扫标记，`desktop:build` 时跑）。
+Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的引入不带扩展名，是给打包器写的）。固定端口用 `--port` 或 `KATANA_SERVICE_PORT`，正式入口没有这个口子。
+
+**测试车道**：设了 `KATANA_TEST_ADMIN_TOKEN`（`playwright.config.ts` 随机生成）才开。一个服务进程跑完整个浏览器测试，每个用例一条车道：自己的 token、自己手动拨的时钟、自己的回放登记，并行互不干扰。
+`POST /__test/lanes {now?}` 新建车道（回 `{ lane, token }`），`POST /__test/lanes/<lane>/clock {now}` 设时间（等这条车道上所有连接的出站帧都写出去才回，所以测试可以紧接着断言），`DELETE /__test/lanes/<lane>` 清理（它的连接按 1001 关、token 作废）。
+控制接口要管理 token、Host 是 `127.0.0.1:<端口>`、**没有 Origin**（页面里的脚本带着 Origin，够不着）；车道的 token 不是管理 token，管理 token 也不能当运行 token 换票据。
+
+### 通道
+
+一条连接上多路逻辑通道（形状借自 OpenChart 的 Hose，2026-10-16 读；只照思路自己写）。所有帧是 JSON 文本帧。
+
+客户端 → 服务（**严格**：多一个字段、不认识的类型，都是协议错误，服务要传输层按 1002 关连接）：
+
+| 帧 | 字段 | 说明 |
+|---|---|---|
+| `open` | `id`、`op`、`params` | 开一条通道。`id` 由客户端起，连接内不重复 |
+| `close` | `id` | 取消。服务停掉这条通道（请求会收到 `AbortSignal`），不再回话 |
+| `ping` | | 服务回 `pong`；前端每 10 秒发一个，服务据此判断连接还活着 |
+
+服务 → 客户端：
+
+| 帧 | 字段 | 说明 |
+|---|---|---|
+| `hello` | `protocol`、`version` | 连上后发一次 |
+| `data` | `id`、`body` | 请求：`body` 是数组时一次回答可能分好几块发，每块的数组接在前面的后面；订阅：每次推送一帧 |
+| `status` | `id`、`live`、`message?` | 订阅的实时状态（对应 `Datafeed` 的 `onStatus`） |
+| `done` | `id` | 请求答完。订阅不会 `done`，只有客户端 `close` 或出错才结束 |
+| `error` | `id`、`code`、`message`、`reason?` | 这条通道结束了。出错就是通道的结束，不影响连接和别的通道 |
+| `pong` | | |
+
+出错分两层：**连接级**（帧不合法、通道 id 重复）关连接；**通道级**（参数不对、没有这个源、数据源报错）只发 `error` 帧。错误代码：
+
+| code | 意思 |
+|---|---|
+| `invalid_request` | 参数不对（校验不过，`message` 写第一处原因） |
+| `not_found` | 没有这个 op、数据源，或没有这一段回放（先发 `replay.set`） |
+| `unsupported` | 能力声明里没有这项数据，`reason` 写原因；数据源对象上没有对应方法也是这个 |
+| `unavailable` | 数据源现在不可用 |
+| `source_error` | 数据源拒绝了这次请求（例如不认识的品种），`message` 是给人看的原因 |
+| `slow_consumer` | 客户端读得太慢，通道被结束；逐笔、强平的帧带 `since`，前端用它重订 |
+| `rate_limited` | 开通道太快，或一条连接上的通道太多 |
+| `internal` | 服务自己出错，原因只进服务日志，不外露 |
+
+链路断开时前端一侧自己给所有通道造一个 `disconnected` 错误（不会出现在线上）。
+
+### op 表
+
+一个 op 对应图表包 `Datafeed` 的一个方法，没有第二套形状。`source` 是数据源 id，`replay` 可选（第几段回放，见下）。`limit` 的「不限」（`Infinity`）在线上写成 `null`。
+
+| op | 种类 | 能力 | 参数 | 回答 |
+|---|---|---|---|---|
+| `sources.watch` | 订阅 | | | 数据源清单 `{ sources }`，先推一次，变了再推 |
+| `replay.set` / `replay.end` | 请求 | | 回放时钟参数 / `session` | `{ accepted }` / 无 |
+| `directory.get` | 请求 | directory | | `{ instruments, quotes }`（`quotes` 是 `[ref, Quote24h][]`） |
+| `quotes.subscribe` | 订阅 | quotes | `refs` | `[ref, Quote24h][]`，订阅时先推一次 |
+| `bars.get` | 请求 | bars | `symbol`、`interval`、`start?`、`end?`、`limit` | `Bar[]` |
+| `bars.subscribe` | 订阅 | bars | `symbol`、`interval`、`since?` | `Bar[]`（每次一根；跨根时先推上一根最后的样子） |
+| `trades.get` / `liquidations.get` | 请求 | trades / liquidations | `symbol`、`start?`、`end?`、`limit` | `Trade[]` / `Liquidation[]` |
+| `trades.subscribe` / `liquidations.subscribe` | 订阅 | 同上 | `symbol`、`since?: { time, id }` | 每次一批 |
+| `depth.subscribe` | 订阅 | depth | `symbol` | `DepthUpdate`（先整本，再增量） |
+| `depth.history` | 请求 | depthHistory | `symbol`、`start`、`end`、`step`、`group?`、`depth?` | `DepthSnapshot[]` |
+| `volumeAtPrice.get` | 请求 | volumeAtPrice | `symbol`、`start`、`end`、`group?` | `PriceVolume[]` |
+
+JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选字段缺省即没有；schema 拒绝 `NaN`。这类差别最容易让「线上一份、进程内一份」悄悄不同，
+所以有一致性测试（`packages/market/src/wire/conformance.test.ts`）：同一组请求分别打在直连的数据源和经线路的数据源上，要求逐项相等。
+
+大回答分块：一帧里的数组大约不超过 256 KiB（`CHUNK_BYTES`），免得一块大历史把别的通道挡在后面；客户端一帧最多 64 KiB（`MAX_CLIENT_FRAME_BYTES`，超了传输层按 1009 关）。
+
+### 断线续传（`since`）
+
+前端对 `attachDatafeed` 这些消费方是透明的：连接断了，订阅报 `onStatus(false, '本机服务已断开')`；连上以后自动重订并带 `since`，`onStatus(true)`。
+
+- 柱：`since` 是最后一根的开盘时间。服务先订实时，再取 `since` 起最多 2000 根历史（含那一根最新的样子），历史发完按序放出订阅期间排着的，不重不漏。
+- 逐笔、强平：`since` 是最后一笔的 `{ time, id }`，补推最多 10 分钟；比这更久，服务在 `status` 里写「断线太久，中间的成交没补上」，只推 10 分钟内的。
+- 盘口：重订就是新的整本。
+- 断得比补推上限还久时，K 线会缺中间一段（图表包没有「整张重取」的钩子），另开票，不在 #324。
+
+### 能力声明
+
+服务按「数据源 × 数据集」声明能做什么（`SourceInfo.capabilities`：`directory`、`bars`、`quotes`、`trades`、`tradeQuotes`、`liquidations`、`depth`、`depthHistory`、`volumeAtPrice`、`replay`），
+每项 `{ ok, reason?, intervals? }`，缺什么写原因（`not_configured` 缺 Key 或没登录、`source_unsupported` 这个源本来就没有、`tier_insufficient` 套餐不够、`disconnected` 源现在断了、`error` 其他）。
+没写的就是没有。前端 `createRemoteSource(link, info)` 只在能力 `ok` 时给 `Datafeed` 对应的可选方法（`getTrades`、`subscribeDepth`……），所以面板沿用现在的「没有方法就显示空态」，
+并能把原因写出来。服务一侧：声明里没有、或数据源对象上没有对应方法的 op，一律回 `unsupported` 带原因，不拿别的凑。形状借自 TSP 的 `capabilities.py`（shy3130/tick-stock-panel，2026-10-16 读）。
+
+### 回放的时钟
+
+回放的状态仍在前端（`src/connections/replay.ts`），前端用 `replay.set` 把时钟参数 `{ session, rev, step, speed, playing, wall, time }` 同步给服务（`rev` 单调，服务只收更大的，所以重发、乱序都无害）。
+服务用同一个纯函数 `replayTime`（在市场包的 `wire/clock.ts`，前端的 `replay.ts` 也引它）算回放时刻，每段回放一个时钟，最多留 8 段；带 `replay` 的请求和订阅用那一段的时钟，
+定时最勤 100ms（一步一步走时 K 线要及时跟上）。`replay.end` 让服务丢掉这一段。
+
+## OKX 数据源（#404）
+
+第一个真数据源：OKX 的公开行情，现货 + 永续，**不需要密钥**。桌面外壳里的服务（`child.ts`）装配它，清单里只有 `okx` 一项（没有模拟行情）；
+代码在 `packages/service/src/okx/`。没有账户、密钥、下单：这一票的底线，`okx/no-secrets.test.ts` 读源码守着（不许出现密钥、私有接口、交易相关的名字，
+调 `okx-api` 的方法必须在公开行情的白名单里）。账户只读、网关搬进服务、模拟盘下单各是后面的票。
+
+**分层**：
+
+| 文件 | 做什么 |
+|---|---|
+| `rest.ts`、`stream.ts` | 我们自己的 `OkxRest` / `OkxStream` 接口和它们的实现；`okx-api@3.2.6` 只在这两个文件里被引用（依赖规则 `okx-api-behind-interface`），换库只动这两个文件。`OkxStream` 在 okx-api 的 `WebsocketClient`（连接、心跳、断线重连与重订、公有 / business 端点按通道分流）上加了同一主题多订阅者共用一次订阅，和「重订」一个主题。 |
+| `book.ts` | 盘口维护：整本、增量、`prevSeqId` / `seqId` 接续、前 25 档的 CRC32 校验和。纯逻辑。okx-api 不管盘口，这部分自己写。 |
+| `depth.ts` | 一路盘口订阅：订 `books` 通道（400 档，公开），验过序号和校验和才往外推；验不过、断档、断线都是同一件事：丢掉手里的盘口，退订再订拿新的整本，到了才再推 `snapshot: true`；连续失败按指数退避。后来者订同一本盘口时让它重订一次（OKX 的整本只发给订阅那一刻的订阅）。 |
+| `mapping.ts` | OKX 原始数据换成 `Instrument` / `Quote24h` / `Bar` / `Trade`，含数量换算（永续是张：正向 × 面值，反向 × 面值 ÷ 价格）和周期对照。 |
+| `adapter.ts` | `SourceAdapter`：品种目录与 24 小时行情、K 线、逐笔、盘口、行情订阅，能力声明，断线补数。 |
+| `live.ts` | 正式运行的装配：真的 okx-api 实现，连 OKX 官方；造出来不联网，第一次有人用才连。 |
+
+**能力声明**（`info()`，随连接状态变）：`directory`、`bars`、`quotes`、`trades`、`depth` 开；`tradeQuotes`（公开逐笔不带成交前后的买一卖一）、`liquidations`（这一版没接强平推送）、
+`depthHistory`、`volumeAtPrice`（OKX 没有对应的公开接口，不拿 K 线凑）、`replay` 都是 `source_unsupported` 并写原因。底层 WebSocket 断了，`bars`、`quotes`、`trades`、`depth`
+变成 `disconnected` 并经 `sources.watch` 通知前端（`directory` 走 REST，不跟着掉），重连上自动恢复；断线期间漏掉的 K 线和逐笔重连后用 REST 补上（逐笔按成交编号去重，已发的不重发）。
+
+**K 线周期**：原生 `M1 M3 M5 M15 M30 H1 H2 H4`，以及 ≥ 6 小时的 UTC 版本（`H6 H12 D W MN` 对应 OKX 的 `6Hutc 12Hutc 1Dutc 1Wutc 1Mutc`：不带 `utc` 的日线从北京时间 0 点起算，
+对不上我们的桶）；别的周期（`D2`、`D3`、`MN3`、`MN6`、`Y`、`M10`、`M45`……）由 `withResample` 从更小的原生周期合出来。1 秒线本票不接。
+历史：近期走 `candles`（每页 300），翻到它没有了换 `history-candles`（每页 100）；一次调用最多翻 5000 根。逐笔：最近的走 `trades`（500 条），更早的按成交编号走 `history-trades`。
+
+**这一版没有的**：资金费率（`funding-rate` 要逐品种取，永续的 `Quote24h.fundingRate` 先空着）、强平、1 秒线、`books-l2-tbt` 等要登录的深档、逐品种的最早数据时刻（`firstTime` 取保守的 2019-01-01）。
+行情订阅一次最多推 200 个品种（每个品种一路 WebSocket 订阅），多的只给订阅时的那一次快照。持仓量取 OKX 的美元计 `oiUsd` 当计价币（USDT、USDC、USD 本位近似一比一）。
+
+**待核对（本次开发的网络读不到 okx.com，官方文档一页没打开）**：盘口校验和的拼接规则（取前 25 档、买卖交叉、用原字符串、有符号 CRC32，见 `book.ts` 开头；
+算错的后果是「每次都校验失败、盘口一直不出」而不是显示错的盘口）、`seqId` 小于 `prevSeqId` 的含义、每页条数与限频、各字段的单位、周 / 月 UTC 桶是否和我们的规则一致。
+这些要在本机连真实行情核一遍，步骤见[桌面外壳与本机服务（开发）](../contributing/desktop.md)。
+
+**假 OKX**（`dev/fake-okx.ts`，数据在 `dev/fake-okx-data.ts`）：本地的 REST + WebSocket 假服务，按 OKX 的格式回**自己构造的**数据（不是录的），只实现适配器用到的接口，
+能让测试推盘口增量、造坏校验和、丢包造断档、断开所有连接。适配器测试让真的 okx-api 实现连它（`okx/adapter.test.ts`、`okx/conformance.test.ts`），所以 `OkxRest` / `OkxStream` 的实现也被测到。
+它能证明「适配器按这套规则处理对了」，证明不了「OKX 真的是这套规则」。只在开发 / 测试入口出现：不在 `child.ts` 与 `index.ts` 的依赖图里，`service.cjs` 的标记检查也扫它的名字。
+
+## 监管
+
+主进程（`packages/desktop/src/service-supervisor.ts`，不碰 Electron，注入 fork，单测用假子进程）：
+
+- **没就绪就报错**：15 秒内没收到 `ready`、或启动中就退出、或发来认不得的消息，杀掉子进程、等它走了，弹「没能启动」并退出。
+- **意外退出**：就绪之后自己退出了（不是我们请的），界面的状态灯会变红（「本机服务已断开」），外壳弹「重启本机服务 / 退出」；重启后端口与 token 都是新的，
+  主进程通知窗口重新找，界面不用刷新就重新连上。重启失败了再问，直到起来或者用户选退出。
+- **退出**：先发 `shutdown`，5 秒没走就强杀，等 `exit` 事件；外壳被强杀时，服务进程也不留下（Electron 的 utilityProcess 随主进程消失，冒烟验证过）。
+- **单实例**：再开一个实例会退出，原来的窗口前置。
+
+## 前端怎么连
+
+`src/connections/local-service.ts`（不碰 React 与 DOM）：找服务（外壳的桥 `window.katanaDesktop.service()`，或开发时的 `/__katana/service`）、
+每 3 秒做一次健康检查、把状态报给界面。状态四种：
+
+| 状态 | 灯 | 文字 | 什么时候 |
+|---|---|---|---|
+| connected | 绿 | 已连接本机服务 | 健康检查通过 |
+| checking | 蓝 | 正在连接本机服务 | 刚开始找 |
+| absent | 灰 | 未连接本机服务 | 没有办法找到服务（浏览器里没起服务）：空态，不是错误 |
+| disconnected | 红（连上过）/ 琥珀（从没连上过） | 本机服务已断开 / 连不上本机服务 | 找到过地址但连不上，原因在提示里 |
+
+断开后每一轮都重新找地址，服务重启（端口与 token 都变）自动连上；没人看（没有组件订阅）就不检查。界面：顶栏上的状态灯加一句话（点开连接窗），连接窗里的「本机服务」一节。
+状态变化记进日志面板（来源「本机服务」），不记 token。
+
+## 前端的行情链路
+
+前端怎么经服务收行情（#324；PR5 起这是前端**唯一**的行情来源，前端没有内置的数据源，服务没连上时面板是「未连接」空态）。不碰 React 与 DOM，主线程和两个 Worker 里都能跑。
+
+**每个线程一条链路**（`service-link.ts`）：主线程、画图 Worker、订单流 Worker 各自换票据、各自建 WebSocket、各自重连（图表包决策记录 0006 的「各订各的」，Worker 的行情不绕主线程，主线程卡顿时照常出帧）。
+token 只在这个线程的内存里：换票据时放 `Authorization` 头，不进 URL、WebSocket、日志。链路的状态：
+
+| 状态 | 什么时候 | 请求怎么办 |
+|---|---|---|
+| idle | 没有服务的地址（浏览器里没起服务） | 立刻以 `disconnected` 结束，原因「未连接本机服务」 |
+| waiting | 有地址，但这条链路是惰性的（Worker）还没人要用 | 第一个请求把它唤醒 |
+| connecting | 换票据、握手中 | **排队**，连上（收到 `hello`）后按先后开出去 |
+| up | 连上 | 直接开 |
+| retrying | 断了或没连上，等退避 | 立刻以 `disconnected` 结束，原因写在里面 |
+| incompatible | `hello` 里的协议版本和界面不一样 | 同上；**不重试** |
+| rejected | 换票据回 401（服务重启过）或 403（来源、地址不对） | 同上；不重试，等主线程给新地址 |
+
+退避：500ms 起、每次翻倍、最长 10 秒，连上归零；换了地址马上重来。心跳：连上后每 10 秒发一个 `ping`，25 秒没收到任何帧（`pong` 也算）就当连接死了、断开重连（服务那头 30 秒没帧会按 4408 关，这里先走一步）；
+`hello` 5 秒内不来也断开重连。断线重连后订阅由市场包的 `createRemoteSource` 按 `since` 续上（柱用最后一根的开盘时间，逐笔用最后一笔的位置），链路对象在重连、换地址之间是同一个，订阅者不用重接。
+
+**协议版本不符怎么办**（PR3 定，待用户确认）：不重试（重试结果一样）、不接任何通道，状态是 incompatible；连接窗的「本机服务」一节多一行「行情通道协议版本不符」，
+写明「本机服务的协议版本是 N，界面要的是 M：请把界面和本机服务更新到同一个版本」，灯是红的。面板里这时是「本机服务已断开」类的空态（订阅都以 `disconnected` 结束，带同一句原因），不显示任何数。
+健康检查（`GET /health`）本来就比协议版本，所以正常情况下版本不符在健康检查那一步就是「连不上本机服务」；这条是 `hello` 这一关的兜底（健康检查之后服务被换成别的版本）。
+
+**数据源**（`service-sources.ts`）：主线程链路一连上就开 `sources.watch`，服务报的清单（能力声明）变了就跟着变；断了留着上次的清单。据清单造数据源：id 是 `service:<服务里的 id>`，名字后面加「（本机服务）」，
+`Datafeed` 上只放能力 `ok` 的方法（`createRemoteSource`），缺的能力记在 `missing` 里，面板的「不支持」空态把原因接在后面（「服务说：……」）；没有品种目录的写原因后拒绝。
+存下来的连接里有 `service:xxx` 而服务还没连上时，面板是「未连接」空态，清单到了自己接上（连接偏好的校验认 `service:` 开头）。
+`sources.ts` 只剩服务的数据源清单、已连接的筛选和回放数据源的选择，没有进程内的数据源，也就没有「两份行情混在一起」的问题。
+
+**Worker 怎么拿到服务**（`service-feeds.ts`）：主线程跟着找服务的监视器走，把「地址加数据源清单」用 `{ type: 'service', endpoint, sources }` 发给两个 Worker（跟 `{ type: 'replay' }` 同一个机制，新建的 Worker 马上收到现在的）；
+Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据、建连接，用到才连。服务暂时连不上时地址留着，链路自己按退避重连；服务重启（端口与 token 都变）监视器重新找到，再发一遍，Worker 的链路重建。
+不让主线程换票交给 Worker：那样 Worker 的重连要等主线程，主线程一卡就回来了，违背「Worker 里收行情」的初衷。
+
+**回放**：服务不持有回放的状态。回放开着、回放的交易所（模拟市场）有经服务的、带回放能力的已连接数据源时，回放数据源换成经服务的那份（id `replay-<编号>@service:sim`）：
+每个线程把时钟参数（`Replay` 的子集，`rev` 在每次改动时加一）用 `replay.set` 同步给服务，排在这个线程后面所有请求的前面（同一条连接先进先出），所以带 `replay` 的请求到服务时那一段回放一定登记过了；
+退出回放发 `replay.end`；链路每次连上重新同步一遍（服务重启后它那头是空的）。几个线程各发各的同一组参数，服务只收更大的 `rev`，重发无害。
+
+**时钟的假设**：经服务的数据源，面板里「现在」（今天从几点起、最近 24 小时）用本机系统时钟 `Date.now()`，服务的墙钟也是本机的，同一台机器上两边一致。服务不在本机时（以后若支持）要换成服务报的时间，现在没有这个口。
+
+**桌面主进程不带 `ws`**：服务包多了两个只含 `access`、`protocol` 的子出口（`@katanaview/service/access`、`@katanaview/service/protocol`），主进程只从这两处取 `generateToken` 和服务消息的类型，
+打进 `main.cjs` 的就不再有 `ws`；`pnpm desktop:build` 的检查（`check-service-bundle.mjs`）不带参数时也扫 `main.cjs`。
+
+## 分层
+
+```
+前端：src → @katanaview/market → @katanaview/chart        （不引入 service、desktop）
+本机服务：packages/service                                  （只经出口用 market；线上约定走 @katanaview/market/wire）
+纯核心：@katanaview/execution → @katanaview/ledger           （不带 Node 与 DOM；现在前端在浏览器里用，决策记录 0029 的后续步骤搬进服务）
+桌面外壳：packages/desktop → packages/service 的出口         （只用消息约定）
+```
+
+规则写成了 `.dependency-cruiser.cjs` 的 `frontend-not-service`、`service-standalone`、`desktop-standalone`，见[边界与不变量](boundaries.md)。
+前端与外壳之间的桥（`window.katanaDesktop`）形状在两边各写一份（`src/connections/local-service.ts` 的 `DesktopBridge`、`packages/desktop/src/preload.ts`）：前端不进外壳的依赖图，外壳也不进前端的。
+
+## 这一版没做
+
+- Key（加密存盘、钥匙串）、账户、下单网关：各开票；OKX 公开行情（现货 + 永续）在 #404 接上，见上面「OKX 数据源」。线上约定（通道、能力声明、续传）在 #324 PR1 定了并在进程内证明，PR2 搭了服务端的 WebSocket，PR3 做了前端的链路和经服务的数据源；PR4 把面板的浏览器测试切到经服务；PR5 删了前端的进程内模拟行情（`VITE_SIM_MARKET` 一并没了），开发与测试只用服务的模拟行情源。
+- 代码签名与自动更新（0020「暂不定」）；Windows、macOS 的打包配置写好了，没有在这些平台上验证。
+- 窗口的内容安全策略（CSP）：打包版现在没有设，要先量一遍界面用到的来源（Worker、three.js、字体）再收紧。
+- 服务的日志落盘与诊断导出。

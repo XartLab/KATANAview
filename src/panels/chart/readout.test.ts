@@ -6,8 +6,9 @@ import { barReadout, compactNumber, compareText, layerTitle, layerValues } from 
 
 const values = (patch: Partial<LegendValues> = {}): LegendValues => ({
   bar: { time: 0, open: 100, high: 112.5, low: 98.25, close: 105.5, volume: 1234 },
-  barTime: { date: '2026-10-06 周二', clock: '14:35' },
+  barTime: { date: '周二 2026-10-06', clock: '14:35' },
   previousClose: 100,
+  dayClose: 102,
   precision: 2,
   studies: [],
   compares: {},
@@ -53,8 +54,28 @@ describe('K 线读数', () => {
     expect(barReadout(values({ previousClose: null })).change).toEqual({ value: null, text: '—', tone: null })
   })
 
+  it('比昨天收盘的涨跌：基准是昨天最后一根的收盘，不是上一根；写法跟柱的涨跌一样', () => {
+    const bar = barReadout(values({ previousClose: 100, dayClose: 102 }))
+    expect(bar.change.text).toBe('+5.50 (+5.50%)')
+    expect(bar.dayChange.value).toBeCloseTo(3.5, 10)
+    expect(bar.dayChange.text).toBe('+3.50 (+3.43%)')
+    expect(bar.dayChange.tone).toBe('up')
+    const down = barReadout(values({ dayClose: 110, precision: 3 })).dayChange
+    expect(down.text).toBe('-4.500 (-4.09%)')
+    expect(down.tone).toBe('down')
+    // 收得跟昨天一样：0 算涨，带加号。
+    expect(barReadout(values({ dayClose: 105.5 })).dayChange).toEqual({ value: 0, text: '+0.00 (+0.00%)', tone: 'up' })
+  })
+
+  it('没有昨天（第一天、3 日以上的周期）时比昨天收盘的涨跌是「—」，柱的涨跌不受影响', () => {
+    const bar = barReadout(values({ dayClose: null }))
+    expect(bar.dayChange).toEqual({ value: null, text: '—', tone: null })
+    expect(bar.change.tone).toBe('up')
+  })
+
   it('没有数据时每一项都是「—」', () => {
     const bar = barReadout(null)
+    expect(bar.dayChange.text).toBe('—')
     expect(Object.values(bar.ohlc)).toEqual(Array(4).fill({ value: undefined, text: '—' }))
     expect(bar.change.text).toBe('—')
     expect(bar.volume).toBe('—')
@@ -85,6 +106,15 @@ describe('指标读数', () => {
   it('名字照 TradingView：短名加参数；引擎还不能算的用注册表里的名字', () => {
     expect(layerTitle(layer('rsi', { params: { length: 21 } }))).toBe('RSI 21 收盘')
     expect(layerTitle(layer('absorption'))).toBe('吸收')
+  })
+
+  it('名字和参数能分别关掉（设置 › 状态栏）；都关了是空串；还不能算的指标没有参数，只剩名字', () => {
+    const rsi = layer('rsi', { params: { length: 21 } })
+    expect(layerTitle(rsi, { name: true, args: false })).toBe('RSI')
+    expect(layerTitle(rsi, { name: false, args: true })).toBe('21 收盘')
+    expect(layerTitle(rsi, { name: false, args: false })).toBe('')
+    expect(layerTitle(layer('absorption'), { name: true, args: false })).toBe('吸收')
+    expect(layerTitle(layer('absorption'), { name: false, args: true })).toBe('')
   })
 
   it('一个指标的每条线各有标题、颜色和排好格式的值', () => {

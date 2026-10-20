@@ -1,9 +1,9 @@
 import { currentReplay, replayFollows } from '../../connections/replay'
-import { exitLegOf, EXIT_LEG_TEXT } from '../../execution'
-import type { Order } from '../../ledger/types'
+import { exitLegOf, EXIT_LEG_TEXT, type Order } from '@katanaview/ledger'
 import type { PanelHost } from '../kit/host'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { closeLine, placeAt, tradeQty, type TradeScope } from './trade-actions'
+import { requestPositionAction } from './trade-confirm'
 import { noteResult } from './trade-note'
 import { priceLabel } from './copy-price'
 import { isLive, parseTradeLine } from './trade-overlay'
@@ -97,11 +97,11 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
     (order) => order.instrument === scope.instrument && isLive(order) && exitLegOf(order)?.protection === true,
   )
   return [
-    { type: 'item', label: '平仓', onSelect: () => note(closeLine(host.execution, scope, target)) },
+    { type: 'item', label: '平仓', onSelect: () => requestPositionAction(host, ctx, scope, 'close') },
     {
       type: 'item',
       label: '反手',
-      onSelect: () => note(host.execution.reverse(scope.accountId, scope.instrument, 'ui')),
+      onSelect: () => requestPositionAction(host, ctx, scope, 'reverse'),
     },
     ...protection.flatMap((order): MenuEntry[] => {
       const leg = exitLegOf(order)

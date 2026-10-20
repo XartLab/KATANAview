@@ -1,7 +1,7 @@
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
-import { useCallback, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import {
   attachDatafeed,
   studyDef,
@@ -15,6 +15,7 @@ import { useSelector } from '@tanstack/react-store'
 import { matchHotkey } from '../../hotkeys/match'
 import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
+import { Led } from '../../ui/Led'
 import { usePanelHost } from '../kit/host'
 import { useFlow } from '../kit/flow-client'
 import { MenuEntries } from '../kit/MenuEntries'
@@ -29,11 +30,13 @@ import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './ChartAccountStrip'
 import { ChartTradeBar } from './ChartTradeBar'
+import { IntervalInputDialog } from './IntervalInputDialog'
+import { useIntervalInput } from './use-interval-input'
 import { zoneOf } from './go-to-date'
 import { orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseSymbolRef, tradesRoundTheClock, type Instrument } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
 import {
@@ -45,7 +48,6 @@ import {
   chartRegionAt,
   exportChartData,
   isNativeSeries,
-  liveCharts,
   LiveChart,
   saveScreenshot,
   type ChartConnect,
@@ -54,6 +56,7 @@ import {
 } from './LiveChart'
 import { compareViews, isCompare } from './compare'
 import { connectChart, setViewNote, useViewNote } from './go-to'
+import { liveCharts } from './live-charts'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
@@ -63,9 +66,12 @@ import { currentReplay } from '../../connections/replay'
 import { stepForward, togglePlay } from './replay-session'
 import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
 import { barReadout, compareText, layerTitle, layerValues } from './readout'
+import { indicatorBackground, legendItems, legendTitle } from './status-line'
 import { studySpecs } from './studies'
+import { LegendInterval } from './LegendInterval'
 import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle } from './shared'
 import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
+import { timeAxisEntries } from './time-axis-menu'
 import { chooseInterval, favoriteForDigit } from './timeframes'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
 
@@ -335,15 +341,19 @@ function FavoritesStrip({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed
   )
 }
 
-/** 图例品种：代码 + 交易所 logo（照 OpenMarket csb__venue，悬停显示交易所，点开品种搜索）。 */
-function LegendSymbol({ ctx }: { ctx: PanelContext }) {
+/**
+ * 图例品种：标题（代码、描述或两者，设置 › 状态栏）+ 交易所 logo（照 OpenMarket csb__venue，悬停显示交易所，点开品种搜索；
+ * 状态栏里能关）。
+ */
+function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Instrument | null }) {
   const symbol = ctx.instance.symbol
   if (!symbol) return <b>未选品种</b>
   const ref = parseSymbolRef(symbol)
+  const items = legendItems(ctx.settings)
   return (
     <>
-      <b>{ref.code}</b>
-      {ref.venue && (
+      <b>{legendTitle(items.title, ref.code, instrument)}</b>
+      {ref.venue && items.logo && (
         <button
           type="button"
           className="kc-legend-venue"
@@ -355,6 +365,20 @@ function LegendSymbol({ ctx }: { ctx: PanelContext }) {
         </button>
       )}
     </>
+  )
+}
+
+/**
+ * 图例里的开市状态：圆点加「开市」。TradingView 的开市状态是品种名后面的一个小图标，悬停写状态（2026-10-15 在 cn.tradingview.com 看到，
+ * 图标的具体样子与位置待核对），这里用 StatusLED 的绿点加文字，放在周期后面。open 由图表主体算：数据源连着、不在回放里、品种确定 7×24。
+ */
+function LegendMarketStatus({ open }: { open: boolean }) {
+  if (!open) return null
+  return (
+    <span className="kc-legend-market" title="市场开市中（7×24 交易）">
+      <Led state="ok" label="开市" />
+      开市
+    </span>
   )
 }
 
@@ -429,7 +453,7 @@ function CompareRow({
           <VenueLogo venue={ref.venue} size={14} />
         </span>
       )}
-      {values}
+      {values && <LegendValues>{values}</LegendValues>}
       <LayerActions ctx={ctx} layer={layer} settings="设置" />
     </div>
   )
@@ -462,9 +486,13 @@ function LayerRow({
   readout: StudyReadout | undefined
   live: boolean
 }) {
+  const items = legendItems(ctx.settings)
   const shown = layerValues(layer, readout, live)
+  const background = indicatorBackground(ctx.settings, items.indicatorBg)
   let values: ReactNode = null
+  // 值关了（设置 › 状态栏）只留名字；原因（还不能算、没有主动买卖）不是值，照写。
   if (shown.kind === 'note') values = <span className="kc-legend-note">{shown.text}</span>
+  else if (!items.indicatorValues) values = null
   else if (shown.kind === 'empty') values = <span className="kc-legend-kv">—</span>
   else if (shown.kind === 'values')
     values = shown.values.map((value) => (
@@ -473,36 +501,76 @@ function LayerRow({
       </span>
     ))
   return (
-    <div className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}`}>
-      <span title={indicatorDef(layer.ref)?.name}>{layerTitle(layer)}</span>
-      {values}
+    <div
+      className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}${background ? ' has-bg' : ''}`}
+      style={background ? { background } : undefined}
+    >
+      <span title={indicatorDef(layer.ref)?.name}>
+        {layerTitle(layer, { name: items.indicatorTitle, args: items.indicatorArgs })}
+      </span>
+      {values && <LegendValues>{values}</LegendValues>}
       <LayerActions ctx={ctx} layer={layer} settings="指标设置" />
     </div>
   )
 }
 
 /**
+ * 图例一行里随宽度收缩的那一段（开高低收涨跌量、指标各线的值）：写不下就在行尾截成省略号，后面的先没。
+ * 照 TradingView：窄图上图例保持单行，「Wrap Text」才把它展开成多行（2026-10-14 读自其博客「The New Chart Legend Redesign」，
+ * 窄图上具体怎么截「待核对」）。鼠标悬停时，被截掉了就用浏览器的提示给出全文。
+ */
+function LegendValues({ children }: { children: ReactNode }) {
+  return (
+    <span
+      className="kc-legend-vals"
+      onMouseEnter={(event) => {
+        const box = event.currentTarget
+        box.title = box.scrollWidth > box.clientWidth ? (box.textContent ?? '') : ''
+      }}
+    >
+      {children}
+    </span>
+  )
+}
+
+/** 图例的位置与可用宽度：左边让开左价格轴，右边让开右价格轴（--legend-inset 是两列价格轴的宽，panel.css 里从最大宽度里扣）。 */
+const legendStyle = (left: number, right: number): CSSProperties => ({
+  ...(left ? { left: `calc(var(--space-2) + ${left}px)` } : {}),
+  ...(left + right ? ({ '--legend-inset': `${left + right}px` } as CSSProperties) : {}),
+})
+
+/**
  * 主图例照 OpenMarket：品种行（代码 · 周期 · OHLC · 涨跌 · 量）+ 比较的品种各一行 + 主图上的每个指标一行。没有数据一律「—」。
- * left：绘图区左边离图表左边多远（有左价格轴时图例跟着往右挪）。folded：主图被别的窗格最大化收成了细条，只留品种行。
+ * left、right：左右价格轴各占多宽（有左价格轴时图例跟着往右挪，右边不伸进价格轴，写不下的值在行尾截掉）。folded：主图被别的窗格最大化收成了细条，只留品种行。
  */
 function Legend({
   ctx,
+  instrument,
   values,
   live,
   left,
+  right,
   folded,
   compares,
+  marketOpen,
+  rootRef,
 }: {
   ctx: PanelContext
+  instrument: Instrument | null
   values: LegendValues | null
   live: boolean
+  /** 品种现在确定在开市（数据源连着、不在回放里、品种 7×24）：开市状态只在这时写。 */
+  marketOpen: boolean
   left: number
+  right: number
   folded: boolean
   compares: { colors: ReadonlyMap<string, string>; notes: ReadonlyMap<string, string> }
+  /** 图例根节点：主体量它占的矩形告诉引擎（见 legend-box.ts）。 */
+  rootRef: (element: HTMLDivElement | null) => void
 }) {
   const { instance, settings } = ctx
   const bar = barReadout(values)
-  const tone = bar.change.tone === null ? '' : ` is-${bar.change.tone}`
+  const items = legendItems(settings)
   const ohlc = [
     ['开', bar.ohlc.open],
     ['高', bar.ohlc.high],
@@ -514,30 +582,43 @@ function Legend({
   const rolling = (value: number, text: string) => (
     <RollingText text={text} value={value} animate={values?.latest === true} />
   )
+  // 涨跌：这一根比上一根（柱的涨跌），或比昨天最后一根的收盘（比昨天收盘的涨跌）；两项各自开关。
+  const changes = [
+    { shown: items.barChange, label: '涨跌', change: bar.change },
+    { shown: items.dayChange, label: '日涨跌', change: bar.dayChange },
+  ]
   return (
-    <div className="kc-legend" style={left ? { left: `calc(var(--space-2) + ${left}px)` } : undefined}>
+    <div className={`kc-legend${folded ? ' is-folded' : ''}`} ref={rootRef} style={legendStyle(left, right)}>
       <div className="kc-legend-row is-symbol">
-        <LegendSymbol ctx={ctx} />
-        <span>{timeframeLabel(ctx)}</span>
-        {settings.compactLegend !== true &&
-          ohlc.map(([key, { value, text }]) => (
-            <span key={key} className="kc-legend-kv is-value">
-              <i>{key}</i>
-              {value === undefined ? text : rolling(value, text)}
+        <LegendSymbol ctx={ctx} instrument={instrument} />
+        <LegendInterval ctx={ctx} />
+        {items.marketStatus && <LegendMarketStatus open={marketOpen} />}
+        <LegendValues>
+          {items.ohlc &&
+            ohlc.map(([key, { value, text }]) => (
+              <span key={key} className="kc-legend-kv is-value">
+                <i>{key}</i>
+                {value === undefined ? text : rolling(value, text)}
+              </span>
+            ))}
+          {changes.map(
+            ({ shown, label, change }) =>
+              shown && (
+                <span key={label} className={`kc-legend-kv${change.tone === null ? '' : ` is-${change.tone}`}`}>
+                  <i>{label}</i>
+                  {change.value === null ? change.text : rolling(change.value, change.text)}
+                </span>
+              ),
+          )}
+          {items.volume && (
+            <span className="kc-legend-kv">
+              <i>量</i>
+              {bar.volume}
             </span>
-          ))}
-        <span className={`kc-legend-kv${tone}`}>
-          <i>涨跌</i>
-          {bar.change.value === null ? bar.change.text : rolling(bar.change.value, bar.change.text)}
-        </span>
-        {settings.showVolume === true && (
-          <span className="kc-legend-kv">
-            <i>量</i>
-            {bar.volume}
-          </span>
-        )}
+          )}
+        </LegendValues>
       </div>
-      {!folded && <ChartTradeBar ctx={ctx} />}
+      {!folded && items.tradeButtons && <ChartTradeBar ctx={ctx} />}
       {!folded &&
         instance.config.layers
           .filter(isCompare)
@@ -580,8 +661,8 @@ function PaneLegends({
       ownPane(layer) && (
         <div
           key={pane.id}
-          className="kc-legend is-pane"
-          style={{ top: pane.top + 4, ...(pane.left ? { left: `calc(var(--space-2) + ${pane.left}px)` } : {}) }}
+          className={`kc-legend is-pane${pane.collapsed ? ' is-folded' : ''}`}
+          style={{ top: pane.top + 4, ...legendStyle(pane.left, pane.right) }}
         >
           <LayerRow ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live />
         </div>
@@ -606,9 +687,11 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { settings, instance } = ctx
   const host = usePanelHost()
   const [armed, setArmed] = useState<Armed>(null)
+  /** 「改周期」小框：敲数字或逗号时打开。 */
+  const typing = useIntervalInput(ctx)
   const [menuPrice, setMenuPrice] = useState<number | null>(null)
-  /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴）；不在价格轴上是 null，弹图表菜单。 */
-  const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | null>(null)
+  /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴），落在时间轴上是 time；都不是时 null，弹图表菜单。 */
+  const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | 'time' | null>(null)
   const [menuLoaded, setMenuLoaded] = useState(false)
   /** 右键那一刻的交易菜单（读一次台账）：买卖两项与「下单…」，和右键点在交易线上时的线菜单（不在线上是 null）。 */
   const [menuTrade, setMenuTrade] = useState<{ orders: MenuEntry[]; line: MenuEntry[] | null }>({
@@ -625,6 +708,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const onLegend = useCallback((values: LegendValues | null) => setLegend(values), [])
   const onStatus = useCallback((next: ChartStatus) => setStatus(next), [])
   const onPanes = useCallback((next: readonly PaneInfo[]) => setPanes(next), [])
+  const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
   const layers = instance.config.layers
   const hideIndicators = settings.hideIndicators === true
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
@@ -642,6 +726,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     [],
   )
   const live = connect !== null
+  // 开市状态只写能确定的：数据源连着（status.live）、不在回放里（回放走的是历史）、品种全天候交易（品种规则还没有，见 tradesRoundTheClock）。
+  const marketOpen =
+    live &&
+    ready?.source.replay !== true &&
+    status?.state === 'ready' &&
+    status.live &&
+    grid !== null &&
+    tradesRoundTheClock(grid)
   const chart = () => liveCharts.get(instance.id)
   // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。
   const compareInfo = {
@@ -649,18 +741,26 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     notes: compareNotes(compares.notes, compareStatus),
   }
 
-  // 图表获得焦点时的快捷键（键在快捷键表里，src/hotkeys）：数字切收藏周期；Alt 组合照 TradingView / OpenMarket
-  // （图型与足迹内容的键照 ATAS X，见 chart-keys.ts）；表里没有的单个字母键直接打字开品种搜索。
+  // 图表获得焦点时的快捷键（键在快捷键表里，src/hotkeys）：Alt+数字切收藏周期；Alt 组合照 TradingView / OpenMarket
+  // （图型与足迹内容的键照 ATAS X，见 chart-keys.ts）；表里没有的单个字母键直接打字开品种搜索，数字或逗号开「改周期」小框。
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // 图例上的周期弹层挂在 body 下（portal），它里面的键会沿 React 树冒泡到这里：不当成图上的快捷键（字母不开品种搜索，Esc 不取消绘图工具）。
+    if (!event.currentTarget.contains(event.target as Node)) return
     if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable],[role="menu"]')) return
+    // 小框开着、焦点还没落进输入框时到的键，接在框里的字后面（见 use-interval-input.ts）。
+    if (typing.open) return typing.earlyKey(event)
     const action = matchHotkey(event, ['chart'])
     const run = (task: () => void) => {
       event.preventDefault()
       task()
     }
     if (action === null) {
-      if (!event.altKey && !event.ctrlKey && !event.metaKey && /^[a-zA-Z]$/.test(event.key))
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      // 表没命中的单个键兜底：字母开品种搜索，数字或逗号开「改周期」小框（预填那个数字，逗号是空框；照 TradingView，6.12）。
+      if (/^[a-zA-Z]$/.test(event.key))
         run(() => ctx.openDialog({ type: 'instruments', query: event.key.toUpperCase() }))
+      else if (/^[0-9,]$/.test(event.key))
+        run(() => typing.show(event.key === ',' ? '' : event.key, event.target as HTMLElement))
       return
     }
     const mode = chartModeOf(action)
@@ -689,6 +789,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         return needsLive(() => chart()?.scrollToRealtime())
       case 'chart.resetView':
         return needsLive(() => chart()?.resetView())
+      case 'chart.resetTimeScale':
+        return needsLive(() => chart()?.resetTimeScale())
       case 'chart.zoomIn':
         return needsLive(() => chart()?.zoom(1.25))
       case 'chart.zoomOut':
@@ -731,139 +833,158 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 
   const armedName = armed ? ALL_DRAWING_TOOLS.find((tool) => tool.id === armed.tool)?.name : null
   return (
-    <div className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`} onKeyDown={onKeyDown}>
-      {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={setArmed} />}
-      <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
-        <ContextMenu.Root>
-          <ContextMenu.Trigger
-            render={<div tabIndex={0} aria-label="图表：数字键切周期，直接打字搜品种，右键打开菜单" />}
-            className="kc-chart-plot"
-            data-cursor={String(settings.cursor)}
-            onContextMenu={(event) => {
-              setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)
-              // 价格轴上右键有自己的菜单（照 TradingView）；指标副图的价格轴没有自己的设置，仍弹图表菜单。
-              const region = live ? chartRegionAt(instance.id, event.clientX, event.clientY) : null
-              setAxisMenu(
-                region?.kind === 'price' && region.pane === 'main'
-                  ? region.secondary
-                    ? 'secondary'
-                    : 'primary'
-                  : null,
-              )
-              setMenuLoaded(live && chartBarCount(instance.id) > 0)
-              const price = live ? chartPriceAt(instance.id, event.clientY) : null
-              setMenuTrade({
-                orders: [
-                  ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id)),
-                  orderTicketEntry(host, ctx, price),
-                ],
-                line: live ? tradeLineEntries(host, ctx, chartHitAt(instance.id, event.clientX, event.clientY)) : null,
-              })
-            }}
-          >
-            {live && grid && (
-              <LiveChart
-                key={`${instance.symbol}:${attempt}`}
-                ctx={ctx}
-                connect={connect}
-                symbol={instance.symbol!}
-                grid={grid}
-                replay={ready?.source.replay ?? false}
-                studies={studies}
-                compares={compares.feeds}
-                onLegend={onLegend}
-                onStatus={onStatus}
-                onCompareStatus={onCompareStatus}
-                onPanes={onPanes}
-              />
-            )}
-            <Legend
-              ctx={ctx}
-              values={live ? legend : null}
-              live={live}
-              left={panes[0]?.left ?? 0}
-              folded={panes[0]?.collapsed === true}
-              compares={compareInfo}
-            />
-            {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
-            <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
-            {resolved.state !== 'ready' ? (
-              <SymbolState
-                ctx={ctx}
-                resolved={resolved}
-                idle="选择一个期货合约、加密货币对或股票以激活"
-                hint="也可以在图上直接打字搜索品种。"
-                offline="图表不显示任何价格"
-              />
-            ) : status?.state === 'error' ? (
-              <PanelState
-                tag="出错"
-                title={timeBars ? '行情没取到' : `${timeframeLabel(ctx)} 没建出来`}
-                actions={
-                  <>
-                    <Button onClick={() => setAttempt((value) => value + 1)}>重试</Button>
-                    {!timeBars && (
-                      <Button onClick={() => chooseTimeframe(ctx, String(settings.timeframe))}>改回时间柱</Button>
-                    )}
-                  </>
-                }
-              >
-                <p>{status.message}</p>
-              </PanelState>
-            ) : status?.state === 'empty' ? (
-              <PanelState tag="空" title="这个周期没有数据">
-                <p>{timeBars ? '换个周期试试。' : '今天还没有成交；有成交了柱会接着出来。'}</p>
-              </PanelState>
-            ) : null}
-            {live && <ChartBadges ctx={ctx} status={status} />}
-            {armedName && (
-              <div className="kc-chart-armed" role="status">
-                {armedName}
-                {armed?.sticky ? ' · 常驻' : ''} · 有图表数据后可绘制 · Esc 取消
-              </div>
-            )}
-            {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}
-          </ContextMenu.Trigger>
-          <ContextMenu.Portal>
-            <ContextMenu.Positioner className="kc-menu-positioner">
-              <ContextMenu.Popup className="k-pop" aria-label={axisMenu ? '价格轴菜单' : '图表菜单'}>
-                <MenuEntries
-                  entries={
-                    axisMenu === 'primary'
-                      ? priceAxisEntries(ctx, chart())
-                      : axisMenu === 'secondary'
-                        ? secondaryAxisEntries(ctx)
-                        : (menuTrade.line ??
-                          contextEntries(ctx, {
-                            price: menuPrice,
-                            precision: chartPrecision(instance.id),
-                            loaded: menuLoaded,
-                            trade: menuTrade.orders,
-                            chart: chart() ?? null,
-                            copy: (text) => copyToClipboard(ctx, text),
-                            addAlert: (price) => addAlert(ctx, price),
-                            exportData: () => exportChartData(ctx),
-                          }))
-                  }
+    <>
+      <div className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`} onKeyDown={onKeyDown}>
+        {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={setArmed} />}
+        <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
+          <ContextMenu.Root>
+            <ContextMenu.Trigger
+              render={<div tabIndex={0} aria-label="图表：敲数字改周期，直接打字搜品种，右键打开菜单" />}
+              className="kc-chart-plot"
+              data-cursor={String(settings.cursor)}
+              onContextMenu={(event) => {
+                setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)
+                // 价格轴、时间轴上右键有自己的菜单（照 TradingView）；指标副图的价格轴没有自己的设置，仍弹图表菜单。
+                const region = live ? chartRegionAt(instance.id, event.clientX, event.clientY) : null
+                setAxisMenu(
+                  region?.kind === 'time'
+                    ? 'time'
+                    : region?.kind === 'price' && region.pane === 'main'
+                      ? region.secondary
+                        ? 'secondary'
+                        : 'primary'
+                      : null,
+                )
+                setMenuLoaded(live && chartBarCount(instance.id) > 0)
+                const price = live ? chartPriceAt(instance.id, event.clientY) : null
+                setMenuTrade({
+                  orders: [
+                    ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id)),
+                    orderTicketEntry(host, ctx, price),
+                  ],
+                  line: live
+                    ? tradeLineEntries(host, ctx, chartHitAt(instance.id, event.clientX, event.clientY))
+                    : null,
+                })
+              }}
+            >
+              {live && grid && (
+                <LiveChart
+                  key={`${instance.symbol}:${attempt}`}
+                  ctx={ctx}
+                  connect={connect}
+                  symbol={instance.symbol!}
+                  grid={grid}
+                  replay={ready?.source.replay ?? false}
+                  studies={studies}
+                  compares={compares.feeds}
+                  legend={legendRoot}
+                  legendShift={panes[0]?.left ?? 0}
+                  onLegend={onLegend}
+                  onStatus={onStatus}
+                  onCompareStatus={onCompareStatus}
+                  onPanes={onPanes}
                 />
-              </ContextMenu.Popup>
-            </ContextMenu.Positioner>
-          </ContextMenu.Portal>
-        </ContextMenu.Root>
-        {live && grid && <ReplayBar ctx={ctx} />}
-        {live && grid && <RangeBar ctx={ctx} />}
-        {!live && (
-          <>
-            <div className="kc-chart-price-axis" aria-hidden="true" />
-            <div className="kc-chart-time-axis" aria-hidden="true" />
-            <div className="kc-chart-corner" aria-hidden="true" />
-          </>
+              )}
+              <Legend
+                ctx={ctx}
+                instrument={grid}
+                values={live ? legend : null}
+                live={live}
+                left={panes[0]?.left ?? 0}
+                right={panes[0]?.right ?? 0}
+                rootRef={setLegendRoot}
+                folded={panes[0]?.collapsed === true}
+                compares={compareInfo}
+                marketOpen={marketOpen}
+              />
+              {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
+              <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
+              {resolved.state !== 'ready' ? (
+                <SymbolState
+                  ctx={ctx}
+                  resolved={resolved}
+                  idle="选择一个期货合约、加密货币对或股票以激活"
+                  hint="也可以在图上直接打字搜索品种。"
+                  offline="图表不显示任何价格"
+                />
+              ) : status?.state === 'error' ? (
+                <PanelState
+                  tag="出错"
+                  title={timeBars ? '行情没取到' : `${timeframeLabel(ctx)} 没建出来`}
+                  actions={
+                    <>
+                      <Button onClick={() => setAttempt((value) => value + 1)}>重试</Button>
+                      {!timeBars && (
+                        <Button onClick={() => chooseTimeframe(ctx, String(settings.timeframe))}>改回时间柱</Button>
+                      )}
+                    </>
+                  }
+                >
+                  <p>{status.message}</p>
+                </PanelState>
+              ) : status?.state === 'empty' ? (
+                <PanelState tag="空" title="这个周期没有数据">
+                  <p>{timeBars ? '换个周期试试。' : '今天还没有成交；有成交了柱会接着出来。'}</p>
+                </PanelState>
+              ) : null}
+              {live && <ChartBadges ctx={ctx} status={status} />}
+              {armedName && (
+                <div className="kc-chart-armed" role="status">
+                  {armedName}
+                  {armed?.sticky ? ' · 常驻' : ''} · 有图表数据后可绘制 · Esc 取消
+                </div>
+              )}
+              {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}
+            </ContextMenu.Trigger>
+            <ContextMenu.Portal>
+              <ContextMenu.Positioner className="kc-menu-positioner">
+                <ContextMenu.Popup
+                  className="k-pop"
+                  aria-label={axisMenu === 'time' ? '时间轴菜单' : axisMenu ? '价格轴菜单' : '图表菜单'}
+                >
+                  <MenuEntries
+                    entries={
+                      axisMenu === 'time'
+                        ? timeAxisEntries(ctx, chart())
+                        : axisMenu === 'primary'
+                          ? priceAxisEntries(ctx, chart())
+                          : axisMenu === 'secondary'
+                            ? secondaryAxisEntries(ctx)
+                            : (menuTrade.line ??
+                              contextEntries(ctx, {
+                                price: menuPrice,
+                                precision: chartPrecision(instance.id),
+                                loaded: menuLoaded,
+                                trade: menuTrade.orders,
+                                chart: chart() ?? null,
+                                copy: (text) => copyToClipboard(ctx, text),
+                                addAlert: (price) => addAlert(ctx, price),
+                                exportData: () => exportChartData(ctx),
+                              }))
+                    }
+                  />
+                </ContextMenu.Popup>
+              </ContextMenu.Positioner>
+            </ContextMenu.Portal>
+          </ContextMenu.Root>
+          {live && grid && <ReplayBar ctx={ctx} />}
+          {live && grid && <RangeBar ctx={ctx} />}
+          {!live && (
+            <>
+              <div className="kc-chart-price-axis" aria-hidden="true" />
+              <div className="kc-chart-time-axis" aria-hidden="true" />
+              <div className="kc-chart-corner" aria-hidden="true" />
+            </>
+          )}
+        </div>
+        {settings.showDataWindow === true && (
+          <DataWindow ctx={ctx} values={live ? legend : null} live={live} compares={compareInfo} />
         )}
       </div>
-      {settings.showDataWindow === true && (
-        <DataWindow ctx={ctx} values={live ? legend : null} live={live} compares={compareInfo} />
-      )}
-    </div>
+      {/* 小框放在 .kc-chart 外面：对话框里的按键不会冒泡回图上的 onKeyDown（React 事件会穿过 Portal）。 */}
+      <IntervalInputDialog key={typing.session} {...typing.dialogProps} />
+    </>
   )
 }
 

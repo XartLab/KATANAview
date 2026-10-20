@@ -1,19 +1,27 @@
 import { useMemo, useState } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { Download } from 'lucide-react'
-import { localClock } from '../../ledger/journal-clock'
-import { buildReplayReport } from '../../ledger/replay-report'
-import { dec } from '../../ledger/num'
-import type { Account } from '../../ledger/types'
+import {
+  formatAvgPrice,
+  formatMoneyAmount,
+  formatPrice,
+  formatQty,
+  formatSignedMoney,
+  localClock,
+  buildReplayReport,
+  dec,
+  type Account,
+} from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { ConfirmButton } from '../journal/ConfirmButton'
-import { annualDaysOf, formatAmount, formatDateTime, formatPnl, pnlClass } from '../journal/journal-view'
+import { annualDaysOf, formatDateTime, pnlClass } from '../journal/journal-view'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { floatingOf, type TradingState } from '../kit/use-trading'
 import { instrumentCode } from '../ledger-tables/ledger-view'
+import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import { MetricTable } from './MetricTable'
 import { useReplayZone } from './replay-zone'
 import { OverviewPage } from './OverviewPage'
@@ -29,6 +37,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
   const version = useSelector(host.ledger.store, (state) => state.version)
   const annualDays = annualDaysOf(ctx.settings)
   const zone = useReplayZone(account.replay?.instrument ?? null)
+  const places = useInstrumentPlaces()(account.replay?.instrument ?? '')
   const report = useMemo(
     () => buildReplayReport(account, host.ledger.journalRows(), { clock: localClock, annualDays }),
     // 台账变了（version）才重新读
@@ -42,6 +51,20 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
   const tables = metricTables(report)
   const position = trading.position
   const run = (result: { ok: boolean; message?: string }) => setProblem(result.ok ? null : (result.message ?? '没做成'))
+  // 平仓、反手和图上、仓位簿共用「一键交易」开关：关着（默认）先弹同一个确认框
+  const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
+  const confirmed = (action: 'close' | 'reverse') => {
+    if (oneTap || !position)
+      return run(
+        action === 'close'
+          ? host.execution.close(account.id, meta.instrument, 'ui')
+          : host.execution.reverse(account.id, meta.instrument, 'ui'),
+      )
+    ctx.openPanelDialog('close', {
+      action,
+      legs: [{ accountId: account.id, instrument: meta.instrument, leg: 'net', qty: position.qty }],
+    })
+  }
   const long = position ? dec(position.qty).gt(0) : false
   const working = (host.ledger.queryAll({ kind: 'orders', account: account.id }) as { state: string }[]).filter(
     (order) => order.state === 'working' || order.state === 'partial',
@@ -52,19 +75,23 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
       <div className="kc-rt-head">
         <strong title={account.name}>{account.name}</strong>
         <span className="kc-rt-fact">
-          {instrumentCode(meta.instrument)} 最新价 <b>{trading.last === null ? '—' : formatAmount(trading.last)}</b>
+          {instrumentCode(meta.instrument)} 最新价{' '}
+          <b>{trading.last === null ? '—' : formatPrice(trading.last, places.price)}</b>
         </span>
         <span className="kc-rt-fact">
           持仓{' '}
           <b>
             {position
-              ? `${long ? '多' : '空'} ${formatAmount(dec(position.qty).abs())} @ ${formatAmount(position.avgPrice)}`
+              ? `${long ? '多' : '空'} ${formatQty(dec(position.qty).abs().toFixed(), places.qty)} @ ${position.avgPrice === null ? '—' : formatAvgPrice(position.avgPrice, places.price)}`
               : '无'}
           </b>
           {position && (
             <>
               {' '}
-              浮动 <b className={pnlClass(floating)}>{floating === null ? '—' : formatPnl(floating)}</b>
+              浮动{' '}
+              <b className={pnlClass(floating)}>
+                {floating === null ? '—' : formatSignedMoney(floating, account.currency)}
+              </b>
             </>
           )}
         </span>
@@ -72,19 +99,14 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
           挂单 <b>{working}</b>
         </span>
         <span className="kc-jr-spacer" />
-        <Button
-          size="sm"
-          disabled={!position}
-          title="市价平掉这个品种的仓位"
-          onClick={() => run(host.execution.close(account.id, meta.instrument, 'ui'))}
-        >
+        <Button size="sm" disabled={!position} title="市价平掉这个品种的仓位" onClick={() => confirmed('close')}>
           平仓
         </Button>
         <Button
           size="sm"
           disabled={!position}
           title="平掉现有仓位并反向开同样数量"
-          onClick={() => run(host.execution.reverse(account.id, meta.instrument, 'ui'))}
+          onClick={() => confirmed('reverse')}
         >
           反手
         </Button>
@@ -109,7 +131,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
       )}
       <p className="kc-rt-note">
         起点 {formatDateTime(meta.start, zone)} · 初始资金{' '}
-        {meta.cash === null ? '未设' : `${formatAmount(meta.cash)} ${account.currency}`}
+        {meta.cash === null ? '未设' : `${formatMoneyAmount(meta.cash, account.currency)} ${account.currency}`}
         {trading.locked && <span className="is-down"> · 交易已锁定，不能下单</span>}
       </p>
       <nav className="kc-jr-tabs" aria-label="页">

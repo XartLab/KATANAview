@@ -1,8 +1,7 @@
 import type { Resource } from '../connections/agent-permissions'
 import type { DeniedFields } from '../connections/agent-denials'
-import type { GatewayResult, OrderRequest } from '../execution'
-import type { LedgerAction, LedgerResult } from '../ledger/actions'
-import type { LedgerQuery } from '../ledger/ledger-store'
+import type { GatewayResult, OrderRequest } from '@katanaview/execution'
+import type { LedgerAction, LedgerResult, LedgerQuery } from '@katanaview/ledger'
 import { log } from '../logging/log'
 import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
@@ -375,6 +374,13 @@ export const OPS = {
         LEDGER_DIRECT_ACTIONS.has(String(action?.type)) ? { summary: ledgerSummary(action) } : null,
       entry: (action) => ({ ledger: true, action: { type: String(action?.type) } }),
       run: ({ controller, agent }, action) => controller.ledgerAction(action, 'agent', agent),
+    }),
+  },
+  /** 风险限额（决策记录 0021）：Agent 只读。设、改、删限额和确认放宽只在界面上由人做。 */
+  risk: {
+    status: read('tradeRead', ({ controller }) => {
+      const { limits, locks, pending } = controller.execution.risk.data()
+      return { storage: controller.execution.risk.status(), limits, locks, pendingChanges: pending.length }
     }),
   },
   /**

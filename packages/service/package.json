@@ -1,0 +1,28 @@
+{
+  "name": "@katanaview/service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "KATANA 本机服务：只听 127.0.0.1，校验 Host / Origin / token，给桌面外壳和开发服务器里的界面用（决策记录 0020）。",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./child": "./src/child.ts",
+    "./access": "./src/access.ts",
+    "./protocol": "./src/protocol.ts"
+  },
+  "scripts": {
+    "start": "node --no-warnings --experimental-strip-types src/standalone.ts",
+    "test": "vp test run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@katanaview/market": "workspace:*",
+    "okx-api": "3.2.6",
+    "ws": "8.22.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@types/ws": "8.18.2",
+    "typescript": "7.0.2"
+  }
+}

@@ -98,6 +98,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     },
     scrollToRealtime: view.scrollToLatest,
     resetView: view.resetView,
+    resetTimeScale: view.resetTimeScale,
     fitContent() {
       view.stopMotion()
       view.cancelZoom()

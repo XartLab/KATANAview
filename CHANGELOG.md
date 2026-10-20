@@ -13,6 +13,175 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Live OKX market data in the desktop app.** The local service now connects to OKX's public market data, with no API
+  key and no account: spot and perpetual instruments with their 24-hour stats, candles (history and live), trades and
+  the order book. The order book is checked on every update (sequence numbers and checksum); if a check fails or an
+  update is missed, the book is dropped and fetched again instead of being shown wrong. When the connection drops the
+  data sources report it as disconnected, and after it comes back the candles and trades missed in between are filled
+  in. Funding rates, liquidations and 1-second candles are not included yet. Developers can try the same thing without
+  a network against a local fake OKX.
+- **A reorganised main menu, a Settings window and an About window.** The menu now follows ATAS X: Connections,
+  Workspaces, Learn, a grey info block (version, development or production build, local service status), Alerts,
+  Settings, Help and About. **Workspaces** lists every workspace directly (the current one is ticked, click to switch),
+  and a small icon at the end of each row opens that workspace in a new window; Workspace management… is the last
+  entry. **Alerts** opens the alerts panel in the focused cell. **Settings** opens one window with pages on the left
+  and a search box on top: type a word and only the settings whose name or description match stay, with the matching
+  pages marked on the left. It has one page for now, Sounds; more pages follow. **Help** has Logs, the help
+  documents, what is new and a link to report a problem, and **Learn** has a quick-start link next to the training
+  ground. **About** shows the version, copyright, source address and a reminder that nothing here is investment
+  advice. Links open in a new tab in the browser and in your system browser in the desktop app.
+- **Open several windows, one workspace each.** "New window" in the + menu opens a window on a workspace nobody else
+  is using (or a fresh one), and each window edits its own workspace without overwriting the others: layouts made in
+  two windows are both still there after a reload. A workspace can only be open in one window at a time; a second
+  window that tries gets a notice with a way out (a button for each free workspace, plus a new one) and leaves your
+  saved workspaces untouched. In Menu › Workspaces, a workspace open in another window is marked "在其他窗口"
+  and cannot be switched to or opened in a new window. Symbol, interval, crosshair and time range changes in a link group now carry across windows.
+  The desktop app remembers every open window with the workspace it shows and where it sits, restores them all at
+  startup, and puts a window on the main display (sized to fit) when its display is no longer connected. Closing one
+  window closes only that window; the app quits when the last one is closed.
+- **Try a chart-reading practice game from Menu › Learn › Training ground.** It opens "Quick Read (demo)" in the
+  same window: ten questions a round, each one a stretch of chart where you decide whether to enter, how to manage
+  a trade you already hold, or when to get out, then watch the price play forward and see how you did against
+  computer opponents, with a rating. The prices are synthetic, generated inside the page and labelled as such on every
+  screen; it is not real money and never touches your accounts, orders or ledger, and a link takes you back to your
+  workspace. Your scores stay in this browser on this device. It is a demo that will be replaced by a proper
+  training mode later.
+- **Set risk limits per account and have the app enforce them.** The new Risk Management panel (Tables
+  group) lists each account's limits: daily loss, daily profit cap, consecutive losses, maximum opening orders per
+  day, total exposure and top-1 concentration, each with a usage bar, the current value (marked as an estimate) and
+  what happens when it is hit. Every change goes through a confirmation page first, which also warns you when a new
+  limit would be breached the moment it takes effect. Hitting a loss, profit or consecutive-loss limit locks the
+  account until midnight (reduce-only or fully locked, your choice) and cancels resting orders that would add to a
+  position; closing and cancelling always still work, and nothing is flattened for you. An order that would break an
+  exposure or count limit is rejected with the reason. Making a limit looser (raising it, weakening its action or
+  deleting it) waits 24 hours and needs a second confirmation, and the old limit keeps applying meanwhile; tightening
+  or adding one takes effect at once. Daily loss counts today's realised result after fees plus the floating result
+  of positions opened today, and the panel says that overnight positions are not included. Replay accounts are
+  enforced; manual and imported accounts do not place orders here, so they are marked "仅提示 · 拦不住下单"
+  and only show their usage. Agents can read the status but cannot change limits. Alert sounds come in a following
+  update.
+- **A Risk Board panel shows every limit at a glance.** Found under Quant, it lays each limit out as a cell with the
+  current value (marked as an estimate), a dotted usage bar with a warning line at 80% and the hard limit at the end,
+  and a plain-text state: normal, near or breached. Breached cells sort first and get a red border, near ones an amber
+  one. The bottom row tells the manual trade lock apart from account locks set by a breached limit, counts what is
+  near or breached, and links to Risk Management, where limits are set.
+- **Close, reverse and flatten positions from the position book.** Every row ends with a cross, laid out
+  like TradingView's Positions page. The cross closes the position at market and cancels that instrument's resting
+  orders; on a group row it closes everything in the group in one go and says plainly what it could not close.
+  Right-click a row for Close and Reverse, or tick "部分平仓" in the confirmation to close only part of it. A
+  confirmation appears by default (a one-line summary for close, one sentence for reverse). The new "一键交易" switch
+  in chart settings › 交易 (the position table's settings show the same one) skips it everywhere: the cross on the
+  chart's position line, the right-click Close / Reverse, the position book and the replay-trading panel now ask first
+  by default too. Orders go through the trading lock like every other order and only replay accounts can place them; on a
+  manual or imported account the button opens the record-a-fill dialog prefilled with the opposite side and the same
+  size, because those accounts only record fills that already happened.
+- **A rebalance desk compares a target portfolio with what you hold.** Find it under New widget > 组合. Type target
+  weights (or target quantities) for each instrument; every row then shows Actual, In-flight, Projected, Target and
+  New Delta side by side, with a pair of bars for current versus target. Orders that are already working count towards
+  Projected, so they never produce a duplicate trade. Each row reads out the trade as one sentence (side, quantity,
+  price, how it splits across your accounts), rounded to the lot step; rows within the drift threshold fold into
+  "n 项阈值内". In weights mode you can also drag a row's hollow target bar: it snaps to 0.5%, the other rows scale
+  proportionally to keep the total, and a row you lock stays put. Target portfolios are plans you type yourself and are kept on this device. The desk has no execute
+  button, and fees, price limits and sellable quantity are marked as not connected rather than guessed.
+- **The 仓位 table is now a position book with five views.** Switch between Instrument, Account, Strategy, Asset class
+  and Instrument × Account; the columns stay the same (code and name, held / sellable, in-flight, average price, last,
+  unrealised P&L, market value, weight) and group rows sum the rows below them. In-flight is the net quantity of orders
+  that are accepted but not yet filled, shown in its own column and never added to the position. Simulated and replay
+  accounts are marked SIM, values computed from live prices carry an "估算" tag, and the footer totals never add up
+  different currencies.
+- **The top bar shows whether the local service is connected.** A status light next to the sound toggle reads
+  "已连接本机服务", "未连接本机服务" (there is no service to connect to; everything else keeps working), or "本机服务已断开"
+  when a service that was connected goes away, and it reconnects by itself when the service comes back. Click it to
+  open Connections, which has a new "本机服务" section with the details. The local service only answers
+  KatanaConsole running on the same computer: requests with a missing or wrong token, or from any other web page,
+  are refused. It carries no data sources yet.
+- **A desktop app preview.** The desktop app starts the local service itself, offers to restart it if it stops, and
+  stops it when you quit. It is unsigned, has no automatic updates, and has only been tried on Linux so far.
+- **"指标和财务数据" is a multi-select, and "高点和低点" and "Bid 和 Ask" take the same shape as in TradingView.**
+  Chart settings › Price scale: a new **指标和财务数据** dropdown with two ticks, Name and Value. Value is the label
+  that shows each indicator line's latest value on the price axis (the way it always was, so it is ticked by
+  default); Name writes the indicator's short name, to the left of the value when both are ticked and as a label of
+  its own when only Name is ticked (an indicator with several lines adds the line's name, such as "MACD 柱"); with
+  nothing ticked the dropdown reads "隐藏" and no indicator labels are drawn. The old "最高 / 最低" and "买一 / 卖一"
+  (off / label / line / both) become **高点和低点** and **Bid 和 Ask**, each a dropdown with Value (the price-axis
+  label) and Line (the line), reading "隐藏" when nothing is ticked, which is the default. High and low gets one
+  colour for both lines and labels ("高点和低点颜色", empty keeps the up and down colours), and the two colour
+  settings of Bid and Ask are now called "Bid 颜色" and "Ask 颜色". The price axis right-click menu gains
+  "指标名" and "指标值" under Labels. Saved charts that used the old high / low or bid / ask settings go back to
+  hidden.
+- **"前一天收盘" is a multi-select, as in TradingView.** Chart settings › Price scale: the old "昨收" (off / label /
+  line / both) is replaced by a "前一天收盘" dropdown with two ticks, Value and Line, plus "前一天收盘颜色". Value is the
+  price-axis label that reads "昨收", Line is the dashed line; with nothing ticked (the default, the same picture as
+  before) the dropdown reads "隐藏". The previous day is still cut at UTC midnight. Saved charts that used the old
+  setting go back to hidden.
+- **Last price number: "Price and percentage value".** The "最新价数字" dropdown now offers the two entries of
+  TradingView, "根据坐标值" (as before: the label follows the price axis) and "价格和百分比值", which writes the price
+  with a second line holding the change from the first visible bar's close to the last price, without switching the
+  price axis to percent. The old "价格" entry is gone; charts that used it fall back to "根据坐标值".
+- **Symbol label is a multi-select, as in TradingView.** Chart settings › Price scale now has one "商品代码" dropdown
+  with three ticks, Name, Value and Line, replacing the old "Last price" (off / label / line / both) and "Last price
+  label with symbol name" settings. Value is the last-price label on the price axis, Line is the last-price line,
+  and Name writes the symbol on the price axis: with Value ticked too it rides on the last-price label, with Name
+  alone the last-price row gets a label that carries only the symbol, in the colour and place of the last-price
+  label. The
+  default is Value and Line, the same picture as before; with nothing ticked the dropdown reads "隐藏" and neither is
+  drawn. The three ticks are also in the price axis right-click menu under Labels and Lines. Saved charts that used
+  the two old settings go back to the default.
+- **More legend switches in Chart settings › Status line.** Following TradingView's Status line page: **Market
+  status** (off by default) writes a green dot and "开市" after the symbol and interval, only for symbols that are
+  known to trade around the clock (crypto and the simulated market) and only while the data source is connected, so
+  it never shows in replay or when the feed is down; **Buy / sell buttons** (on by default) shows or hides the
+  buy and sell strip under the legend while replay trading, and orders still go through the execution gateway and
+  the trading lock; **Indicator background** (off by default) puts a translucent layer of the chart background under
+  each indicator line of the legend, with an opacity slider from 0 to 100% (50% by default). The "Change vs.
+  yesterday's close" switch is now called "Last day change values", as in TradingView.
+- **Time axis context menu.** Right-clicking the time axis now opens its own menu, as in TradingView: Reset time scale
+  (Ctrl+Alt+Q, or ⌘⌥Q on a Mac; it resets the bar spacing and the right margin and leaves the price axis alone, like
+  a double-click on the time axis), Time zone with UTC and Local (the current one is ticked; exchange time zones come
+  later), Session breaks as a tick item that shows or hides the day-boundary lines, and More settings… which opens the
+  settings dialog on the Time axis page. Right-clicking inside the chart or on the price axis opens the same menus as before.
+- **Date format list matches TradingView.** Chart settings › Time scale › Date format now offers 18 formats in
+  TradingView's order, shown with 1997-09-29 as the example: quarter (Q3 '97, Q3 1997), month names (29 9月 '97,
+  9月 29, 1997, 9月 1997 and more) and the numeric year, month and day orders in two- and four-digit years. The
+  crosshair label and the data window follow the choice, and the weekday is written before the date
+  (Mon 1997-09-29 14:30, as in TradingView); the default stays 1997-09-29 style. Quarter and month-only
+  formats leave out the day, and intraday crosshairs still show the time. Saved charts that used one of the old five
+  formats fall back to the default.
+- **Change the interval from the chart legend.** The interval written after the symbol in the legend is now a button:
+  click it (or Tab to it and press Enter or Space) to open the same interval panel as the toolbar button, right under
+  the legend. Picking a row changes the legend and the toolbar button together, the panel keeps its stars and custom
+  intervals, and Esc closes it with focus back on the legend. It also works when the toolbar is hidden or the
+  interval button has moved into the ⋮ menu on a narrow panel.
+- **Custom time intervals.** Add custom interval… now takes time bars: pick seconds, minutes, hours, days, weeks or
+  months and type a number (7 minutes, 45 seconds, 5 days, 2 weeks, 5 months), and it joins its section of the
+  interval panel with a delete icon, kept per user like the other custom intervals. Equivalent spellings collapse
+  into one (60 minutes becomes 1 hour, 24 hours 1 day, 7 days 1 week, 12 months 1 year), numbers above the limits
+  (59 seconds, 1439 minutes, 23 hours, 365 days, 52 weeks, 120 months) and intervals already in the list are
+  refused with the reason. The panel also lists the intervals TradingView has by default: 5, 10, 15, 30 and 45
+  seconds, 3 hours and 6 months. Intraday bars start over at each UTC midnight, so an interval that does not divide
+  a day (7 minutes) has a shorter last bar. For now these intervals have data on the simulated market only.
+
+- **Line break, Kagi and Point & figure bars.** The interval panel has three new sections after Reversal, built
+  like TradingView's price-only charts. Line break takes a number of lines (3 by default) and a time-bar length in
+  minutes (5 by default): a new line is drawn only when a time bar's close breaks the highs or lows of the last
+  lines, drawn as adjoining blocks, with a provisional line for the bar still forming. Kagi takes a reversal amount
+  in ticks: the vertical line extends while price keeps going and turns once price reverses by that much, with up
+  thick (yang) and thin (yin) segments that switch where price breaks the previous shoulder or waist, and a horizontal line at each turn. Point & figure takes a box size in ticks and a
+  reversal in boxes (3 by default) and draws columns of X (rising) and O (falling), spaced wide enough that neighbouring letters do not touch. Pick them from the interval
+  panel like Renko (the chart type switches along; picking another chart type goes back to time bars); Add custom
+  interval… and the settings' Source tab take their sizes too. Like the other trade-built bars they start over at
+  each UTC day and cannot be replayed. ATR and percentage box sizes, Point & figure's one-step-back building and
+  separate projection colours are not there yet.
+- **Status line, price axis and time axis settings filled in.** Chart settings gain a Status line page: the exchange
+  logo, the title (ticker, description, or both), open-high-low-close, the bar's change, the change against
+  yesterday's close (off by default), volume, and the indicator name, parameters and values can each be switched
+  on or off. The price axis can show the previous close as a dashed line and a labelled tag, and the last-price label
+  can show the price instead of the axis scale and carry the symbol name. The time axis can show the weekday, pick a
+  date format and use a 12-hour clock, which the crosshair, the data window and the axis ticks all follow. Session
+  breaks (off by default) now really draw when switched on, as blue vertical lines at each day boundary on intraday
+  charts, in the main pane and the indicator panes. "Pin chart to the left when changing the interval" keeps the left edge of the chart at the same
+  moment when you change the timeframe. Double-clicking a candle or the last-price line opens the chart settings.
+  Until exchange time zones arrive, "yesterday" and the session breaks are cut at UTC midnight.
 - **Chart right-click menu, rearranged like TradingView's.** Right-clicking the chart now follows TradingView's menu
   from top to bottom: reset chart view, copy price, add alert, buy and sell at the pointer price, lock vertical
   cursor, object tree, templates, remove indicators, settings. Four things ATAS has and TradingView does not are
@@ -469,7 +638,7 @@ Nothing has been released yet. This entry describes what the application does to
   the familiar two-note chime, graded by urgency: a soft single tick for frequent tape alerts and
   the rising two-note chime for price alerts. The same sound never repeats within 0.4 seconds, and
   sounds always come with something on screen. The speaker at the right of the top bar mutes all
-  sounds with one click and shows when they are off; right-click it, or open **菜单 › 声音**, to set
+  sounds with one click and shows when they are off; right-click it, or open **Menu › Settings › Sounds**, to set
   the volume and hear each sound. The setting belongs to your account and applies to every
   workspace and tab.
 - **Alerts panel.** All your price alerts in one list, as in TradingView's alert manager: each row
@@ -513,9 +682,28 @@ Nothing has been released yet. This entry describes what the application does to
 - **A failing panel stays contained.** If a panel runs into an error, only that panel shows it,
   with a Reload button; the other panels and the workspace keep working. Changing the panel's
   symbol or settings tries again.
+- **Type a number on the chart to change the interval.** With the chart focused, the first key you press decides what
+  opens: a letter opens the symbol search as before, and a digit or a comma opens a small "改周期" (change interval)
+  box. The digit is already in the box and you keep typing: a bare number is minutes (up to 1440), and a suffix picks
+  the unit — `s` seconds, `m` minutes, `h` hours, `d` days, `w` weeks, and a capital `M` for months (`45s`, `3h`,
+  `2w`, `6M`). 60 minutes becomes 1 hour and 1440 minutes becomes 1 day. Enter switches to it and Esc closes the box
+  without changing anything; a value that is not allowed (0, 1441, `61s`, `7x`) says why right in the box and cannot be
+  confirmed. It also works while a non-time bar type such as Range is selected, and switches the chart back to time bars.
 
 ### Changed
 
+- **The Sounds dialog is now a page of the Settings window.** Open it from **Menu › Settings › Sounds**, or by
+  right-clicking the speaker in the top bar. The switch, volume and test buttons work as before.
+- **Prices, quantities and amounts are written the same way everywhere.** The position book, orders, trades,
+  accounts, the replay trading panel, the journal and the close confirmation all show prices with thousands
+  separators and the instrument's own number of decimals (`81,703.0`), average prices with up to two more decimals,
+  quantities with the decimals of the quantity step (`0.010`), and amounts with the decimals of their currency
+  (2 for USD and stablecoins, 0 for JPY). Fees are never rounded.
+- **A replay account is valued only with the replay moment's price.** The position book and the accounts table used
+  to price replay positions with the live quote, so the same position showed three different floating results across
+  the replay panel, the book and the close confirmation. They now all agree. When the accounts in a group are priced
+  differently, the group row leaves its price blank instead of showing one of them.
+- **The "estimate" badge is grey.** Orange is kept for things that need attention, such as positions missing a price.
 - **Breaking: `window.katana` now starts with `connect`.** The page has only `version` and
   `connect({ kind, name, session? })`; connect first and call everything on the handle it returns
   (`const k = window.katana.connect({ kind: 'script', name: 'my-bot' })`, then `k.describe()`). There are no
@@ -527,6 +715,9 @@ Nothing has been released yet. This entry describes what the application does to
   orders and cash movements waited.
 - **The Market Replay panel is gone.** Replay now lives in the chart (see Bar replay), and the amber
   replay badge in the top bar is replaced by a replay mark in the chart's status area.
+- **Breaking: the favourite-interval keys are now Alt+1 to Alt+0.** The bare digits 1–0 used to switch to the
+  Nth favourite interval; they now start typing an interval (see above), as on TradingView. Alt+1…Alt+0 do what
+  the digits did.
 
 ### Removed
 

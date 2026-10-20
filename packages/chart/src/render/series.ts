@@ -6,6 +6,7 @@ import { lineSeriesColor, px, withAlpha, type Ctx } from './canvas'
 import { drawFootprint } from './footprint'
 import { drawOrderFlow } from './order-flow'
 import { barLeft, barWidth, type Frame } from './frame'
+import { drawKagi, drawLineBreak, drawPointFigure } from './price-charts'
 import { barPaint, cellsByBar } from './study-marks'
 import { drawTpo } from './tpo'
 
@@ -63,6 +64,12 @@ export function drawSeries(
       return drawTpo(ctx, frame, extent)
     case 'orderFlow':
       return drawOrderFlow(ctx, frame, extent)
+    case 'lineBreak':
+      return drawLineBreak(ctx, frame, extent)
+    case 'kagi':
+      return drawKagi(ctx, frame, extent)
+    case 'pointFigure':
+      return drawPointFigure(ctx, frame, extent)
     case 'hidden':
       // 照 ATAS 的 Hidden（help.atas.net「Chart display modes」，2026-10-10 读）：不画主图的价格，指标与对象照画；
       // 主序列的数据还在，价格轴仍按 K 线的高低缩放（图型不在 CLOSE_ONLY 里）。

@@ -1,5 +1,5 @@
 import type { Bar } from '@katanaview/chart'
-import { createSimFeed } from '@katanaview/market'
+import { createSimFeed } from '@katanaview/market/sim'
 import { describe, expect, it } from 'vite-plus/test'
 import { BUCKET_MS, INTERVAL, WINDOW, bucketsAt, hasBuyVolume, mergeBar } from './bar-flow'
 

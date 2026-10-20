@@ -1,0 +1,36 @@
+// 测试车道的控制接口（只在服务的开发 / 测试入口里有，packages/service/src/dev/lanes.ts）的客户端：
+// 新建车道（自己的 token、手动拨的时钟）、拨时间、清理。在测试进程里跑（Node，没有 Origin），要管理 token。
+
+export type Endpoint = { url: string; token: string }
+export type Lane = { lane: string; token: string; endpoint: Endpoint }
+
+export type LaneClient = {
+  create(now: number): Promise<Lane>
+  /** 拨车道的时钟（等这条车道上的出站帧都写出去才回）。 */
+  setTime(lane: Lane, now: number): Promise<void>
+  remove(lane: Lane): Promise<void>
+}
+
+export function laneClient(url: string, admin: string): LaneClient {
+  const control = async (path: string, init: RequestInit = {}) => {
+    const reply = await fetch(`${url}/__test/lanes${path}`, {
+      ...init,
+      headers: { Authorization: `Bearer ${admin}`, 'Content-Type': 'application/json' },
+    })
+    if (!reply.ok) throw new Error(`车道的控制接口回了 ${reply.status}（${init.method ?? 'GET'} ${path}）`)
+    return (await reply.json()) as Record<string, unknown>
+  }
+  return {
+    async create(now) {
+      const made = await control('', { method: 'POST', body: JSON.stringify({ now }) })
+      const token = String(made.token)
+      return { lane: String(made.lane), token, endpoint: { url, token } }
+    },
+    async setTime(lane, now) {
+      await control(`/${lane.lane}/clock`, { method: 'POST', body: JSON.stringify({ now }) })
+    },
+    async remove(lane) {
+      await control(`/${lane.lane}`, { method: 'DELETE' })
+    },
+  }
+}

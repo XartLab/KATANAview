@@ -1,9 +1,20 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
 import { loadDirectory } from '../connections/data-sources'
+import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import { decodeWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from './model'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
+
+// 品种目录经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
+vi.mock('../connections/service-sources', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../connections/service-sources')>()
+  const { simWire } = await import('../connections/test-service')
+  const wire = simWire()
+  const sources = actual.createServiceSources({ link: wire.link })
+  sources.set([wire.info])
+  return { ...actual, serviceSources: sources }
+})
 
 const memory = (): StoragePort & { data: Map<string, string> } => {
   const data = new Map<string, string>()
@@ -53,6 +64,16 @@ describe('控制台状态', () => {
     expect(after).toHaveLength(1)
     expect(after[0].config.settings).toMatchObject({ account: 'acc-2', page: 'journal' })
     expect(after[0].config.settings.instrument).toBeUndefined()
+  })
+
+  it('打开或聚焦某种面板：没有就加，已有就切过去不重复加；不认得的种类拒绝', () => {
+    const { controller } = setup()
+    const widgets = () => controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
+    expect(controller.showPanel('riskManager')).toEqual({ ok: true })
+    expect(widgets().filter((widget) => widget.kind === 'riskManager')).toHaveLength(1)
+    expect(controller.showPanel('riskManager')).toEqual({ ok: true })
+    expect(widgets().filter((widget) => widget.kind === 'riskManager')).toHaveLength(1)
+    expect(controller.showPanel('nope')).toEqual({ ok: false, message: '没有这种面板' })
   })
 
   it('拒绝未知面板类型与损坏存档', () => {
@@ -110,8 +131,8 @@ describe('控制台状态', () => {
     })
     // 没连接：不知道数据源里有没有，先收下（连上以后面板显示空态）。
     expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1.P@sim' })).toEqual({ ok: true })
-    controller.setConnection('sim', true)
-    loadDirectory(['sim'])
+    controller.setConnection('service:sim', true)
+    loadDirectory(['service:sim'])
     await vi.waitFor(() =>
       expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1.P@sim' })).toEqual({
         ok: false,
@@ -404,16 +425,17 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.customIntervals.at(-1)).toBe(`tick:${MAX_CUSTOM_INTERVALS}`)
   })
 
-  // 测试里跑的是开发构建，只有模拟行情一个数据源；删掉的币安连接不再认。
+  // 数据源都经本机服务（service: 开头）；服务没连上时存下来的也认。删掉的币安连接、进程内的 sim 都不再认。
   it('数据源连接：存进偏好，刷新后还在；不认识的来源不收', () => {
     const { storage, controller } = setup()
     expect(controller.store.state.prefs.connections).toEqual([])
+    controller.setConnection('service:sim', true)
     controller.setConnection('sim', true)
     controller.setConnection('binance-public', true)
     controller.setConnection('nowhere', true)
-    expect(controller.store.state.prefs.connections).toEqual(['sim'])
-    expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['sim'])
-    controller.setConnection('sim', false)
+    expect(controller.store.state.prefs.connections).toEqual(['service:sim'])
+    expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['service:sim'])
+    controller.setConnection('service:sim', false)
     expect(controller.store.state.prefs.connections).toEqual([])
   })
 
@@ -483,6 +505,42 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.symbolFavorites).toEqual(['BTC', 'ETH', 'SOL', 'DOGE'])
   })
 
+  it('目标组合跟账户走（决策记录 0022）：账户的币种来自台账；存进偏好、刷新后还在；失败的修改不写存储；旧偏好没有这一项读成空', async () => {
+    const storage = memory()
+    const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
+    await ledger.ready
+    const controller = createConsoleController(storage, ledger)
+    expect(controller.store.state.prefs.targets).toEqual([])
+    const usdt = controller.ledgerAction({ type: 'account.create', name: '主', currency: 'USDT' }) as { id: string }
+    const cny = controller.ledgerAction({ type: 'account.create', name: '人民币', currency: 'CNY' }) as { id: string }
+    expect(controller.targetAction({ type: 'create', name: '混币种', accountIds: [usdt.id, cny.id] }).ok).toBe(false)
+    expect(controller.targetAction({ type: 'create', name: 'x', accountIds: ['不存在'] }).ok).toBe(false)
+    const created = controller.targetAction({ type: 'create', name: '核心', accountIds: [usdt.id] })
+    expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^t-/) })
+    const id = (created as { id: string }).id
+    expect(controller.targetAction({ type: 'setItem', id, instrument: 'X@s', value: '40' }).ok).toBe(true)
+    const reloaded = createConsoleController(storage)
+    expect(reloaded.store.state.prefs.targets).toMatchObject([
+      { name: '核心', currency: 'USDT', items: [{ value: '40' }] },
+    ])
+    const before = storage.data.get(PREFS_STORAGE_KEY)
+    expect(controller.targetAction({ type: 'setItem', id, instrument: 'Y@s', value: '70' }).ok).toBe(false)
+    expect(storage.data.get(PREFS_STORAGE_KEY)).toBe(before)
+    // 别的标签页刚建了一个（直接写存储模拟）：这里再改不会把它盖掉
+    const prefs = JSON.parse(storage.data.get(PREFS_STORAGE_KEY)!) as { targets: Record<string, unknown>[] }
+    prefs.targets.push({ ...prefs.targets[0], id: 't-other', name: '另一个' })
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs))
+    controller.targetAction({ type: 'rename', id, name: '核心二' })
+    expect(createConsoleController(storage).store.state.prefs.targets.map((target) => target.name)).toEqual([
+      '核心二',
+      '另一个',
+    ])
+    // 旧偏好里没有 targets
+    const old = memory()
+    old.setItem(PREFS_STORAGE_KEY, JSON.stringify({ indicatorFavorites: ['x'] }))
+    expect(createConsoleController(old).store.state.prefs.targets).toEqual([])
+  })
+
   it('价格告警跟账户走：存进偏好、刷新后还在；判定记进来的触发留记录；Agent 走同一个入口', () => {
     const { storage, controller } = setup()
     const api = connectTestAgent(controller)
@@ -532,6 +590,19 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.sound).toEqual({ muted: true, volume: 30 })
     storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ sound: { muted: 'yes', volume: 'loud' } }))
     expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 70 })
+  })
+
+  it('一键交易开关：默认关、存进个人偏好（跨标签页现读）、存档里不是 true 的一律当关', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.prefs.oneTap).toBe(false)
+    controller.setOneTap(true)
+    expect(controller.store.state.prefs.oneTap).toBe(true)
+    expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(true)
+    controller.setOneTap(false)
+    expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(false)
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ oneTap: 'yes' }))
+    expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(false)
   })
 
   it('设置窗「恢复本节默认」只清这一节的覆盖项', () => {

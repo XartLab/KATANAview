@@ -1,8 +1,7 @@
 import { useMemo } from 'react'
-import type { LedgerAction, LedgerResult } from '../../ledger/actions'
-import type { JournalRow } from '../../ledger/journal'
-import type { Account, Playbook } from '../../ledger/types'
+import type { LedgerAction, LedgerResult, JournalRow, Account, Playbook } from '@katanaview/ledger'
 import { DataTable } from '../kit/DataTable'
+import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { PanelContext } from '../kit/types'
 import { journalColumns, journalColumnSpecs, JOURNAL_SORT } from './journal-columns'
 
@@ -24,9 +23,10 @@ export function JournalTable({
   act: (action: LedgerAction) => LedgerResult
 }) {
   const names = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts])
+  const places = useInstrumentPlaces()
   const columns = useMemo(
-    () => journalColumns({ accountName: (id) => names.get(id) ?? '—', playbooks, act }),
-    [names, playbooks, act],
+    () => journalColumns({ accountName: (id) => names.get(id) ?? '—', playbooks, act, places }),
+    [names, playbooks, act, places],
   )
   return (
     <DataTable

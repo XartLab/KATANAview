@@ -1,5 +1,5 @@
 import type { ProductType } from '@katanaview/market'
-import type { InstrumentKind } from '../../ledger/types'
+import type { InstrumentKind } from '@katanaview/ledger'
 
 // 补录成交对话框里的小函数：时间输入框的写法、从代码猜基础币与计价币、品种目录的产品类型对台账品种类型。
 
@@ -36,4 +36,16 @@ export function kindFromProduct(product: ProductType): InstrumentKind {
   if (product === 'spot') return 'spot'
   if (product === 'perp') return 'linear'
   return 'future'
+}
+
+/** 打开补录成交对话框时预填的几项（仓位簿给手工 / 导入账户的仓位「平仓」：反方向、同数量，价格由用户填实际成交价）。 */
+export type ExecutionPrefill = { accountId: string; instrument: string; side: 'buy' | 'sell'; qty: string; why: string }
+
+export function asExecutionPrefill(value: unknown): ExecutionPrefill | null {
+  if (typeof value !== 'object' || value === null) return null
+  const item = value as Record<string, unknown>
+  const text = (key: string) => (typeof item[key] === 'string' ? (item[key] as string) : null)
+  const side = item.side === 'buy' || item.side === 'sell' ? item.side : null
+  const [accountId, instrument, qty, why] = [text('accountId'), text('instrument'), text('qty'), text('why')]
+  return accountId && instrument && qty && side && why !== null ? { accountId, instrument, side, qty, why } : null
 }

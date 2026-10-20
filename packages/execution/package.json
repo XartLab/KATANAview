@@ -1,0 +1,25 @@
+{
+  "name": "@katanaview/execution",
+  "version": "0.0.0",
+  "private": true,
+  "description": "KATANAview 执行网关的纯核心：下单网关、全局交易锁、风险限额、回放场所与撮合、保证金。不碰 DOM、Node（决策记录 0029）。",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "src",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/test-port.ts"
+  },
+  "scripts": {
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@katanaview/ledger": "workspace:*",
+    "@tanstack/store": "0.11.2"
+  }
+}

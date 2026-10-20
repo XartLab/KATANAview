@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { resolveColumns } from '../kit/config'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { PaintSurface } from '../kit/PaintSurface'
+import { missingReason } from '../kit/missing-reason'
 import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
@@ -21,9 +22,11 @@ export function DomBody({ ctx }: { ctx: PanelContext }) {
     return <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的盘口" offline="市场深度不显示任何挂单" />
   const { feed, source, symbol, instrument, quote } = resolved
   if (!feed.subscribeDepth || !feed.subscribeTrades) {
+    const why = missingReason(source, 'depth', 'trades')
     return (
       <PanelState tag="不支持" title="这个数据源不提供盘口或逐笔">
         <p>市场深度要实时盘口与逐笔成交。</p>
+        {why && <p>{why}</p>}
       </PanelState>
     )
   }

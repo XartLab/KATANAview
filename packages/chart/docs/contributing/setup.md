@@ -35,6 +35,7 @@ pnpm install --frozen-lockfile
 
 - 别的机器上只跑非截图项：`pnpm e2e --ignore-snapshots --update-snapshots=none`（跳过截图断言，不算视觉验证）。
 - 本机有 Docker、能拉到这个镜像的，可以在镜像里跑完整的 `pnpm e2e`。
-- 有意改了外观：在 KatanaConsole 的 Actions 里手动触发 **Update screenshots**（对着自己的分支触发），它在镜像里重写全部基线
-  （`--update-snapshots=all`：比对有 0.1% 的容差，只重写超差的会让容差内的改动留在旧图里）并推到 `ci/update-screenshots` 分支；
+- 有意改了外观：给 KatanaConsole 的 PR 打上 `update-screenshots` 标签（新基线推回 PR 的分支），或在 Actions 里手动触发
+  **Update screenshots**（对着自己的分支触发），它在镜像里只重写比对不过的基线
+  （`--update-snapshots=changed`：重写全部会把容差内的像素噪声带进无关的图；代价是容差内的小改动留在旧图里，所以这类改动要在浏览器测试里断言画出来的内容）并推到 `ci/update-screenshots` 分支；
   把分支取下来逐张看过变了的图，再挑进自己的分支。升级 Playwright 时，镜像的版本号一起改。

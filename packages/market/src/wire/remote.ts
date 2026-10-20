@@ -1,0 +1,284 @@
+import type {
+  Bar,
+  Datafeed,
+  DepthSnapshot,
+  DepthUpdate,
+  Liquidation,
+  PriceVolume,
+  Trade,
+} from '@katanaview/chart/datafeed'
+import type { Instrument, Quote24h } from '../instruments.ts'
+import type { Channel, ChannelHandlers, Link } from './link.ts'
+import {
+  hasCapability,
+  type OpInput,
+  type OpName,
+  type ReplayClockParams,
+  type Since,
+  type SourceInfo,
+} from './protocol.ts'
+import type { Directory, ServedSource } from './source.ts'
+
+// 前端一侧：把线上的通道变回 Datafeed（createRemoteSource）。能力声明里没有的数据，对象上就没有对应的方法（沿用「没有就不提供」），
+// 面板据此显示空态；有的，请求变成 request 通道、订阅变成 stream 通道。
+// 连接断了：进行中的请求以 disconnected 拒绝；订阅报 onStatus(false, …)，连上以后自动重订并带 since（柱用最后一根的开盘时间，
+// 逐笔、强平用最后一笔的 time 与 id），所以对 attachDatafeed 这些消费方是透明的。
+
+const DISCONNECTED = '本机服务已断开'
+/** 通道因为客户端读得太慢被服务结束（slow_consumer）后，等多久再重订：立刻重订会在还堵着的时候又来一整本。 */
+export const SLOW_CONSUMER_RETRY_MS = 250
+
+const abortReason = (signal: AbortSignal) => signal.reason ?? new DOMException('Aborted', 'AbortError')
+
+/** 一次请求：收 data 帧（数组的拼起来，别的原样放进去），收到 done 才算完。 */
+function request<Op extends OpName>(link: Link, op: Op, params: OpInput<Op>, signal?: AbortSignal): Promise<unknown[]> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(abortReason(signal))
+    const received: unknown[] = []
+    let channel: Channel | null = null
+    const onAbort = () => {
+      channel?.close()
+      reject(abortReason(signal!))
+    }
+    const finish = () => signal?.removeEventListener('abort', onAbort)
+    signal?.addEventListener('abort', onAbort, { once: true })
+    channel = link.open(op, params, {
+      data: (body) => {
+        if (Array.isArray(body)) received.push(...body)
+        else received.push(body)
+      },
+      status: () => {},
+      done: () => {
+        finish()
+        resolve(received)
+      },
+      error: (error) => {
+        finish()
+        reject(error)
+      },
+    })
+  })
+}
+
+type StreamHandlers<T> = {
+  onData(items: T[]): void
+  onStatus?(live: boolean, message?: string): void
+  /** 重订时带给服务的续传位置（没有就不带）。 */
+  since?(): unknown
+  /** 服务结束通道时给的续传位置（一笔都没收到过时靠它，免得重订以后漏掉中间的）；自己已经有位置就用自己的。 */
+  adopt?(since: Since): void
+}
+
+/** 一条订阅：连接断了等它回来再订，通道被服务结束（slow_consumer）立刻再订，别的错误报给消费方就停。返回取消订阅函数。 */
+function subscribe<Op extends OpName, T>(
+  link: Link,
+  op: Op,
+  base: OpInput<Op>,
+  handlers: StreamHandlers<T>,
+  normalize: (body: unknown) => T[],
+): () => void {
+  let stopped = false
+  let channel: Channel | null = null
+  let retry: ReturnType<typeof setTimeout> | undefined
+
+  const start = () => {
+    if (stopped || channel) return
+    if (link.state() === 'down') {
+      handlers.onStatus?.(false, DISCONNECTED)
+      return
+    }
+    const since = handlers.since?.()
+    const params = since === undefined ? base : { ...base, since }
+    const mine: ChannelHandlers = {
+      data: (body) => {
+        if (channel === handle) handlers.onData(normalize(body))
+      },
+      status: (live, message) => {
+        if (channel === handle) handlers.onStatus?.(live, message)
+      },
+      done: () => {
+        if (channel === handle) channel = null
+      },
+      error: (error) => {
+        if (channel !== handle) return
+        channel = null
+        if (stopped) return
+        if (error.code === 'slow_consumer') {
+          if (error.since) handlers.adopt?.(error.since)
+          retry = setTimeout(start, SLOW_CONSUMER_RETRY_MS)
+          return
+        }
+        handlers.onStatus?.(false, error.code === 'disconnected' ? DISCONNECTED : error.message)
+        // disconnected 等连接回来（onState）；别的错误是这条订阅本身不行，重订也一样，不重试。
+      },
+    }
+    const handle: Channel = link.open(op, params as OpInput<Op>, mine)
+    channel = handle
+  }
+
+  const stopState = link.onState((state) => {
+    if (state === 'up') start()
+  })
+  start()
+  return () => {
+    stopped = true
+    clearTimeout(retry)
+    stopState()
+    const current = channel
+    channel = null
+    current?.close()
+  }
+}
+
+const asArray = <T>(body: unknown): T[] => (Array.isArray(body) ? (body as T[]) : [body as T])
+
+type Stamp = Since
+const lastStamp = (items: readonly Stamp[], previous: Stamp | undefined): Stamp | undefined => {
+  const last = items[items.length - 1]
+  return last ? { time: last.time, id: last.id } : previous
+}
+
+export type RemoteOptions = {
+  /** 第几段回放（对应前端的 replay-<n> 数据源）：每个请求都带上，服务用这一段回放的时钟。 */
+  replay?: number
+}
+
+/** 请求对象去掉 signal，把「不限」的 limit（Infinity）写成 null。 */
+const wireLimit = (limit: number) => (Number.isFinite(limit) ? limit : null)
+
+export function createRemoteSource(link: Link, info: SourceInfo, options: RemoteOptions = {}): ServedSource {
+  const base = { source: info.id, ...(options.replay === undefined ? {} : { replay: options.replay }) }
+  const feed: Datafeed = {
+    getBars: async ({ symbol, interval, start, end, limit, signal }) =>
+      (await request(
+        link,
+        'bars.get',
+        { ...base, symbol, interval, start, end, limit: wireLimit(limit) },
+        signal,
+      )) as Bar[],
+    subscribeBars({ symbol, interval }, onBar, onStatus) {
+      let since: number | undefined
+      return subscribe<'bars.subscribe', Bar>(
+        link,
+        'bars.subscribe',
+        { ...base, symbol, interval },
+        {
+          onData: (bars) => {
+            for (const bar of bars) {
+              since = bar.time
+              onBar(bar)
+            }
+          },
+          onStatus,
+          since: () => since,
+        },
+        asArray,
+      )
+    },
+  }
+
+  if (hasCapability(info, 'trades')) {
+    feed.getTrades = async ({ symbol, start, end, limit, signal }) =>
+      (await request(link, 'trades.get', { ...base, symbol, start, end, limit: wireLimit(limit) }, signal)) as Trade[]
+    feed.subscribeTrades = ({ symbol }, onTrades, onStatus) => {
+      let since: Stamp | undefined
+      return subscribe<'trades.subscribe', Trade>(
+        link,
+        'trades.subscribe',
+        { ...base, symbol },
+        {
+          onData: (trades) => {
+            since = lastStamp(trades, since)
+            onTrades(trades)
+          },
+          onStatus,
+          since: () => since,
+          adopt: (given) => void (since ??= given),
+        },
+        asArray,
+      )
+    }
+  }
+  if (hasCapability(info, 'liquidations')) {
+    feed.getLiquidations = async ({ symbol, start, end, limit, signal }) =>
+      (await request(
+        link,
+        'liquidations.get',
+        { ...base, symbol, start, end, limit: wireLimit(limit) },
+        signal,
+      )) as Liquidation[]
+    feed.subscribeLiquidations = ({ symbol }, onLiquidations, onStatus) => {
+      let since: Stamp | undefined
+      return subscribe<'liquidations.subscribe', Liquidation>(
+        link,
+        'liquidations.subscribe',
+        { ...base, symbol },
+        {
+          onData: (items) => {
+            since = lastStamp(items, since)
+            onLiquidations(items)
+          },
+          onStatus,
+          since: () => since,
+          adopt: (given) => void (since ??= given),
+        },
+        asArray,
+      )
+    }
+  }
+  if (hasCapability(info, 'depth')) {
+    feed.subscribeDepth = ({ symbol }, onDepth, onStatus) =>
+      subscribe<'depth.subscribe', DepthUpdate>(
+        link,
+        'depth.subscribe',
+        { ...base, symbol },
+        { onData: (updates) => updates.forEach(onDepth), onStatus },
+        (body) => [body as DepthUpdate],
+      )
+  }
+  if (hasCapability(info, 'depthHistory')) {
+    feed.getDepthHistory = async ({ symbol, start, end, step, group, depth, signal }) =>
+      (await request(
+        link,
+        'depth.history',
+        { ...base, symbol, start, end, step, group, depth },
+        signal,
+      )) as DepthSnapshot[]
+  }
+  if (hasCapability(info, 'volumeAtPrice')) {
+    feed.getVolumeAtPrice = async ({ symbol, start, end, group, signal }) =>
+      (await request(link, 'volumeAtPrice.get', { ...base, symbol, start, end, group }, signal)) as PriceVolume[]
+  }
+
+  const source: ServedSource = { feed }
+  if (hasCapability(info, 'directory')) {
+    source.directory = async (): Promise<Directory> => {
+      const [body] = (await request(link, 'directory.get', base)) as [
+        { instruments: Instrument[]; quotes: [string, Quote24h][] },
+      ]
+      return { instruments: body.instruments, quotes: new Map(body.quotes) }
+    }
+  }
+  if (hasCapability(info, 'quotes')) {
+    source.subscribeQuotes = (refs, onQuotes) =>
+      subscribe<'quotes.subscribe', ReadonlyMap<string, Quote24h>>(
+        link,
+        'quotes.subscribe',
+        { ...base, refs: [...refs] },
+        { onData: (maps) => maps.forEach(onQuotes) },
+        (body) => [new Map(body as [string, Quote24h][])],
+      )
+  }
+  return source
+}
+
+/** 把回放时钟的参数同步给服务（rev 不比服务已有的大会被忽略，返回是否收下）。 */
+export async function setReplay(link: Link, params: ReplayClockParams): Promise<boolean> {
+  const [body] = (await request(link, 'replay.set', params)) as [{ accepted: boolean }]
+  return body.accepted
+}
+
+/** 这一段回放结束了，服务可以丢掉它的时钟。 */
+export async function endReplay(link: Link, session: number): Promise<void> {
+  await request(link, 'replay.end', { session })
+}

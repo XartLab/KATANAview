@@ -12,7 +12,9 @@
 | 命令 | 做什么 |
 |---|---|
 | `pnpm install --frozen-lockfile` | 装依赖。 |
-| `pnpm dev` | 同步设计 token，起开发服务器。 |
+| `pnpm dev` | 同步设计 token，起开发服务器（不带服务，没有任何数据源，面板显示空态）。 |
+| `pnpm dev:all` | 一起起开发服务器和本机服务（开发入口，服务带模拟行情源，前端唯一的行情来源），日志加来源前缀；任何一个退出就把另一个也停掉。浏览器里验证真实页面就用它。 |
+| `pnpm dev:service` | 独立起本机服务，开发服务器里的界面连它；`pnpm desktop:*` 是桌面外壳的命令，见[桌面外壳与本机服务](desktop.md)。 |
 | `pnpm lint:structure` | 结构检查：ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向。 |
 | `pnpm lint:docs` | 文档链接检查：全部 Markdown 的相对链接与标题锚点都要指得到。 |
 | `pnpm test` | 先跑格式与代码检查（`vp check`）、结构检查与文档链接检查，再跑应用、图表、市场包的单测。 |
@@ -29,7 +31,7 @@
 
 开发、构建、单测走 [Vite+](https://viteplus.dev)（`vp`，#188）：一个依赖里打包了 Vite、Vitest、Oxlint、Oxfmt。脚本照旧用
 `pnpm dev` / `pnpm build` / `pnpm test`，里面调的是 `vp dev` / `vp build` / `vp test`；单测从 `vite-plus/test` 引 `describe`、`expect`、`vi`，
-配置从 `vite-plus` 引 `defineConfig`。打包后的预览用 `pnpm exec vp preview`。`pnpm exec vp toolchain` 看各工具的版本。
+配置从 `vite-plus` 引 `defineConfig`。`pnpm exec vp preview` 只能看打包产物的静态外观，连不上本机服务（浏览器只在开发服务器里发现服务，见 [本机服务](../architecture/local-service.md)）；要看行情用 `pnpm dev:all`。`pnpm exec vp toolchain` 看各工具的版本。
 
 版本钉在 `pnpm-workspace.yaml` 的 `catalog`（`vite` 换成 Vite+ 自带的 `@voidzero-dev/vite-plus-core`，插件的 vite 对等依赖也指向它）。
 `packages/chart` 要能单独成仓库，它的 `package.json` 里写明版本，升级时一起改。升级照 Vite+ 的做法：改了版本后跑

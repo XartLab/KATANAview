@@ -1,4 +1,4 @@
-import type { Liquidation } from '@katanaview/chart'
+import type { Liquidation } from '@katanaview/chart/datafeed'
 import {
   MINUTE,
   SECONDS,

@@ -1,4 +1,4 @@
-import type { Quote } from '@katanaview/chart'
+import type { Quote } from '@katanaview/chart/datafeed'
 import { SIM_EPOCH, type SimInstrument } from './minute'
 import { quickNormal, uniform } from './noise'
 

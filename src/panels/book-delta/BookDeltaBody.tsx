@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { PaintSurface } from '../kit/PaintSurface'
+import { missingReason } from '../kit/missing-reason'
 import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
@@ -30,9 +31,11 @@ export function BookDeltaBody({ ctx }: { ctx: PanelContext }) {
     )
   const { feed, source, symbol, instrument, quote } = resolved
   if (!feed.subscribeDepth || !feed.getDepthHistory) {
+    const why = missingReason(source, 'depth', 'depthHistory')
     return (
       <PanelState tag="不支持" title="这个数据源不提供盘口历史">
         <p>订单簿 Delta 要实时盘口，加上时段起点那一刻的盘口。</p>
+        {why && <p>{why}</p>}
       </PanelState>
     )
   }

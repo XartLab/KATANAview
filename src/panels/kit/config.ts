@@ -36,7 +36,9 @@ export function coerce(field: FieldSpec, value: unknown): SettingValue | undefin
       return Math.min(field.max ?? Infinity, Math.max(field.min ?? -Infinity, number))
     }
     case 'enum':
-      return typeof value === 'string' && field.options.some(([option]) => option === value) ? value : undefined
+      return typeof value === 'string' && (field.options.some(([option]) => option === value) || field.accepts?.(value))
+        ? value
+        : undefined
     case 'multi': {
       const list = Array.isArray(value)
         ? value
@@ -63,7 +65,11 @@ export function coerce(field: FieldSpec, value: unknown): SettingValue | undefin
               .filter(Boolean)
           : null
       const shape = new RegExp(field.pattern)
-      if (!list || !list.every((entry) => typeof entry === 'string' && shape.test(entry))) return undefined
+      if (
+        !list ||
+        !list.every((entry) => typeof entry === 'string' && shape.test(entry) && (field.valid?.(entry) ?? true))
+      )
+        return undefined
       return [...new Set(list as string[])].slice(0, field.max ?? 100)
     }
     case 'text':
@@ -102,6 +108,7 @@ export function compactSettings(spec: PanelSpec, settings: Settings): Settings {
 export function setSetting(spec: PanelSpec, config: PanelConfig, key: string, value: unknown): PanelConfig | string {
   const field = spec.fields.find((item) => item.key === key)
   if (!field) return `没有设置项 ${key}`
+  if (field.pref) return `${field.label}是全局设置，只能在界面的设置里改`
   const next = coerce(field, value)
   if (next === undefined) return `${field.label}：值不合法`
   const settings = compactSettings(spec, { ...config.settings, [key]: next })

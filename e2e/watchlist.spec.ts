@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { FIXED_TIME, expectPanel, openPanel } from './support'
+import { FIXED_TIME, expectPanel, openPanel, setTime } from './support'
 
 // 自选：一个放了四个模拟品种的列表，2026-10-08 03:00 UTC 这一刻的价格、24 小时涨跌与成交额。时间固定时模拟行情不动，画面每次一样；
 // 闪烁那一条把时间往后拨几秒，等下一次推送。键盘、多选、排序、移除用 DOM 断言（测试台的宿主跟应用走同一个列表纯函数）。
@@ -213,7 +213,7 @@ test('watchlist-flash', async ({ page }) => {
       attributeFilter: ['class'],
     })
   })
-  await page.clock.setFixedTime(FIXED_TIME + 7_000)
+  await setTime(page, FIXED_TIME + 7_000)
   const seen = () =>
     page.evaluate(() => (window as unknown as { flashSeen: { ref: string; up: boolean; price: number }[] }).flashSeen)
   await expect.poll(async () => (await seen()).length, { timeout: 5_000 }).toBeGreaterThan(0)

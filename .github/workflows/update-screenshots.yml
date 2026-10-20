@@ -1,38 +1,79 @@
-# 有意改了图表或面板的外观时手动触发：在跟 CI 同一个 Playwright 官方镜像里重生成截图基线，推到 ci/update-screenshots 分支。
-# 逐张看过新基线（git fetch 下来看图），没问题再合进 main。
+# 重生成截图基线：在跟 CI 同一个 Playwright 官方镜像里跑（字体光栅化随系统库变，换台机器就会差几个百分点的像素）。两种触发：
+# - 给 PR 打上 update-screenshots 标签：在 PR 的分支上重生成，提交并推回这个分支，再用新基线把浏览器测试完整跑一遍，
+#   确认能稳定通过（生成时碰上偶发不稳的画面，这一遍会挂出来）；最后摘掉标签。推回去的提交由 GITHUB_TOKEN 推，不会再触发 CI，
+#   这一步的「再跑一遍」就是它的检查。合并前逐张看过新基线（PR 里贴新旧对比）。
+# - 手动触发（Actions 页面 Run workflow）：在所选分支上重生成，推到 ci/update-screenshots 分支，逐张看过再合。
+# 两种都只重写比对不过的基线（--update-snapshots=changed）：重写全部（all）会把容差内的像素噪声也写进 PR，带进无关的图（#339）。
+# 代价：比对有 0.1% 的容差，一处小改动（例如十字线时间标签换了写法，差 284 像素）可能在容差内，基线留着旧图；
+# 这类改动要在浏览器测试里断言画出来的内容，不能靠截图比对兜底。
 name: Update screenshots
 
 on:
   workflow_dispatch:
+  pull_request:
+    types: [labeled]
 
 permissions:
   contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-screenshots-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   update:
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'update-screenshots'
+    # 在 Playwright 镜像（容器）里跑，只派给有 Docker 的 runner（见 ci.yml 顶上的说明）。
+    runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    env:
+      pnpm_config_registry: https://registry.npmmirror.com
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
     steps:
-      - run: apt-get update && apt-get install -y --no-install-recommends git
+      - run: apt-get update && apt-get install -y --no-install-recommends git curl
       - uses: actions/checkout@v7
+        with:
+          # PR 上检出 PR 的分支本身（不是合并提交），才能把新基线推回去。
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: pnpm
+      # 同 ci.yml：不拉那 183 MB 的 pnpm store 缓存，装包走 npmmirror。
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:e2e:update
-      - name: Push the new baselines to ci/update-screenshots
+      - name: Regenerate baselines
+        run: pnpm test:e2e:update
+      - name: Run the browser tests again against the new baselines
+        if: github.event_name == 'pull_request'
+        run: pnpm test:e2e
+      - name: Commit the new baselines
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git checkout -B ci/update-screenshots
           git add packages/chart/e2e/__screenshots__ e2e/__screenshots__
           if git diff --cached --quiet; then echo 'Baselines unchanged.'; exit 0; fi
           git commit -m 'test: 在 Playwright 官方镜像里重生成截图基线'
-          git push --force origin ci/update-screenshots
+          if [ '${{ github.event_name }}' = 'pull_request' ]; then
+            git push origin 'HEAD:${{ github.head_ref }}'
+          else
+            git checkout -B ci/update-screenshots
+            git push --force origin ci/update-screenshots
+          fi
+      - name: Remove the label
+        if: always() && github.event_name == 'pull_request'
+        run: >
+          curl -sS -X DELETE -H 'Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}' -H 'Accept: application/vnd.github+json'
+          '${{ github.api_url }}/repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/update-screenshots'
       # 容器里以 root 跑，留下的文件自托管 runner 删不掉；放开权限让宿主清理。
       - if: always()
         run: chmod -R a+rwX "$GITHUB_WORKSPACE"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: update-screenshots-results
+          path: |
+            packages/chart/test-results
+            test-results
+          retention-days: 7

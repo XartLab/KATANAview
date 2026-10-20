@@ -2,6 +2,7 @@ import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal
 import monoLatin from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url'
 import { GpuStage } from '@katanaview/chart/gpu'
 import { setReplay, type ReplayMessage } from './connections/replay'
+import { applyServiceMessage, type ServiceMessage } from './connections/service-feeds'
 import { sourceById } from './connections/sources'
 import { cappedFrames } from './panels/kit/frame-cap'
 import { createPaintHost } from './panels/kit/paint-host'
@@ -15,7 +16,7 @@ import { PAINTERS } from './painters'
 
 type Scope = {
   postMessage(message: FromPaint): void
-  onmessage: ((event: MessageEvent<ToPaint | ReplayMessage>) => void) | null
+  onmessage: ((event: MessageEvent<ToPaint | ReplayMessage | ServiceMessage>) => void) | null
   requestAnimationFrame?: (callback: (time: number) => void) => number
   fonts: FontFaceSet
 }
@@ -56,7 +57,9 @@ for (const face of [inter, mono]) {
 }
 
 // 回放变了（main.tsx 发来）：这个线程里的回放时钟跟着改，回放数据源按它出数。
+// 本机服务的地址和数据源清单（main.tsx 发来）：经服务的数据源在这个线程里自己连服务、自己收行情。
 scope.onmessage = ({ data }) => {
   if (data.type === 'replay') setReplay(data.replay)
+  else if (data.type === 'service') applyServiceMessage(data)
   else host.handle(data)
 }

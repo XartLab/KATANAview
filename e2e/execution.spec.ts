@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { FIXED_TIME, SIM1, openPanel } from './support'
+import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
 // Execution Gateway 与回放撮合（#252，决策记录 0006、0016）：真页面里经 window.katana 提交待确认订单，人接受后进 Gateway，
 // 回放播放（模拟市场按回放时刻放逐笔成交）到成交，交易表、仓位表里看到成交与持仓。
@@ -93,7 +93,7 @@ for (const scope of ['all', 'single'] as const) {
     await expect(page.getByText('还没有成交')).toBeVisible()
 
     // 墙上过 24 秒，×10 走 240 秒：最低价那一笔已经放过了
-    await page.clock.setFixedTime(FIXED_TIME + 24_000)
+    await setTime(page, FIXED_TIME + 24_000)
     await expect.poll(async () => (await orders(page, account))[0]?.state, { timeout: 30_000 }).toBe('filled')
     expect(await orders(page, account)).toMatchObject([{ filledQty: QTY }])
 
@@ -122,20 +122,27 @@ for (const scope of ['all', 'single'] as const) {
   })
 }
 
-test('execution-replay-position: 成交后仓位表里有多头持仓，有回放到的最新价就有浮动盈亏；平仓经 Gateway', async ({
+test('execution-replay-position: 成交后仓位簿里有多头持仓，有回放到的最新价就有浮盈；平仓经 Gateway', async ({
   page,
 }) => {
-  await openPanel(page, { kind: 'positions', symbol: null, width: 900, height: 260 })
+  await openPanel(page, {
+    kind: 'positions',
+    symbol: null,
+    width: 1100,
+    height: 260,
+    settings: { view: 'symbolAccount' },
+  })
   const { account, limit } = await prepare(page)
   await agentSubmitsAndHumanAccepts(page, account, limit)
-  await page.clock.setFixedTime(FIXED_TIME + 24_000)
+  await setTime(page, FIXED_TIME + 24_000)
   await expect.poll(async () => (await orders(page, account))[0]?.state, { timeout: 30_000 }).toBe('filled')
 
-  await expect(dataRows(page)).toHaveCount(1)
-  const cells = (await dataRows(page).first().getByRole('gridcell').allInnerTexts()).map((c) =>
-    c.replace(/\s+/g, ' ').trim(),
-  )
-  expect(cells.slice(0, 3)).toEqual(['回放账户', 'SIM1USDT.P', `多 ${QTY}`])
+  // 品种分组行加一个账户子行：回放账户带 SIM 标，持仓是成交的数量
+  const tree = page.getByRole('treegrid')
+  const rows = tree.getByRole('row').filter({ has: page.getByRole('gridcell') })
+  await expect(rows).toHaveCount(2)
+  const cells = (await rows.nth(1).getByRole('gridcell').allInnerTexts()).map((c) => c.replace(/\s+/g, ' ').trim())
+  expect(cells.slice(0, 2)).toEqual(['A 回放账户 SIM', QTY])
   const position = (await page.evaluate((id) => window.agent!.execution.positions(id), account)) as {
     qty: string
     last: string | null
@@ -147,7 +154,7 @@ test('execution-replay-position: 成交后仓位表里有多头持仓，有回�
   // 人经 Gateway 平仓：市价卖，下一批回放成交就成交，仓位清零
   const closed = await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim', 'ui'), account)
   expect(closed).toMatchObject({ ok: true })
-  await page.clock.setFixedTime(FIXED_TIME + 30_000)
+  await setTime(page, FIXED_TIME + 30_000)
   await expect
     .poll(async () => (await page.evaluate((id) => window.agent!.execution.positions(id), account)) as unknown[], {
       timeout: 30_000,

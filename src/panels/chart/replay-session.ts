@@ -13,7 +13,7 @@ import {
   type ReplaySave,
   type ReplayScope,
 } from '../../connections/replay'
-import { REPLAY_AVAILABLE, sourceFor } from '../../connections/sources'
+import { canReplaySource, sourceFor } from '../../connections/sources'
 import { resolveSettings } from '../kit/config'
 import type { HostWorkspaces, PanelHost } from '../kit/host'
 import type { PanelContext, Settings } from '../kit/types'
@@ -28,10 +28,11 @@ export const DEFAULT_SPEED = 1
 
 /** 这张图现在能不能进回放：没有品种、图型不支持、数据源不能回放时给原因。 */
 export function replayProblem(ctx: PanelContext, connections: readonly string[]): string | null {
-  if (!REPLAY_AVAILABLE) return '没有可回放的数据源'
   const symbol = ctx.instance.symbol
   if (symbol === null) return '没有图表数据'
-  if (sourceFor(symbol, connections) === null) return '数据源没连接'
+  const source = sourceFor(symbol, connections)
+  if (source === null) return '数据源没连接'
+  if (!source.replay && !canReplaySource(source)) return '没有可回放的数据源'
   return replayBlocker(ctx.settings)
 }
 

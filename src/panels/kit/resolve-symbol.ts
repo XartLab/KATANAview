@@ -1,7 +1,7 @@
 import type { Datafeed } from '@katanaview/chart'
 import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
-import { lookupInstrument, useDirectory, type DirectoryState } from '../../connections/data-sources'
+import { lookupInstrument, useDirectory, useServiceSources, type DirectoryState } from '../../connections/data-sources'
 import { sourceFor, type DataSource } from '../../connections/sources'
 import { usePanelHost } from './host'
 
@@ -61,6 +61,7 @@ export function resolveSymbol(
 export function useResolvedSymbol(symbol: string | null, panelId?: string): ResolvedSymbol {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
+  useServiceSources()
   const source = symbol ? sourceFor(symbol, connections, panelId) : null
   return resolveSymbol(symbol, source, useDirectory(source ? connections : []))
 }

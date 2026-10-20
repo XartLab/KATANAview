@@ -1,3 +1,4 @@
+import { serviceSources } from '../connections/service-sources'
 import { liveSourceFor } from '../connections/sources'
 import { dueAlerts, findTriggers, type Tick } from '../panels/kit/alerts'
 import type { ConsoleController } from './store'
@@ -36,7 +37,7 @@ export function startAlertMonitor(
     }
   }
 
-  /** 要盯的品种跟着生效告警与连接走：新出现的订上，不要了的、数据源换了的退掉。 */
+  /** 要盯的品种跟着生效告警、连接与本机服务报的数据源走：新出现的订上，不要了的、数据源换了的退掉。 */
   const sync = () => {
     const { alerts, connections } = controller.store.state.prefs
     const symbols = new Set(alerts.alerts.filter((alert) => alert.status === 'active').map((alert) => alert.symbol))
@@ -74,12 +75,15 @@ export function startAlertMonitor(
 
   sync()
   const subscription = controller.store.subscribe(sync)
+  // 服务连上、清单到了以后，经服务的数据源才认得到：之前没盯上的品种这时补订，同一个交易所换成经服务的那份也重订。
+  const stopSources = serviceSources.subscribe(sync)
   const stopTimer = clock.every(1000, () => {
     const expired = dueAlerts(controller.store.state.prefs.alerts.alerts, clock.now())
     if (expired.length) controller.recordAlerts([], expired)
   })
   return () => {
     subscription.unsubscribe()
+    stopSources()
     stopTimer()
     for (const watch of watches.values()) watch.stop()
     watches.clear()

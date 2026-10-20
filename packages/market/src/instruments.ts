@@ -22,7 +22,22 @@ export type Instrument = {
    * 不从价格精度推：币安有的合约精度 2、最小价位 0.1，期货有 0.25、5。
    */
   tickSize: number
+  /** 数量步长（币安 LOT_SIZE.stepSize 那一类的数据）：下单量必须是它的整数倍。数据源给得了才填，没有就是不知道（台账里记 0，不取整）。 */
+  qtyStep?: number
+  /** 最小下单量（币安 LOT_SIZE.minQty 那一类的数据，基础币数量）；同样是数据源给得了才填。 */
+  minQty?: number
 }
+
+/**
+ * 全天候交易（7×24）的品种类。交易时段规则还没做（决策记录 0019，跟 #193 一起），所以目前目录里能确定「一直在开」的只有加密货币类
+ * （含模拟市场，它的品种也是 crypto）；其余品种不知道是否开市，调用方不显示开市状态，不猜。
+ * 时段规则挂到交易所上之后，这里改成读规则，调用方不用动。
+ */
+const ROUND_THE_CLOCK: readonly AssetClass[] = ['crypto']
+
+/** 这个品种是否全天候交易（7×24，没有休市）；不确定时是 false。 */
+export const tradesRoundTheClock = (instrument: Pick<Instrument, 'category'>): boolean =>
+  ROUND_THE_CLOCK.includes(instrument.category)
 
 /**
  * 24 小时滚动行情（照币安 24hr ticker 与 TradingView 的 QuoteData）：最新价、涨跌幅（百分数）、成交额（计价货币）。

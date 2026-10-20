@@ -1,52 +1,215 @@
-import { useMemo } from 'react'
-import type { Ledger } from '../../ledger/ledger-store'
+import { useSelector } from '@tanstack/react-store'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../../ui/Button'
+import { Segmented } from '../../ui/Segmented'
+import { parseSort } from '../kit/data-table-model'
 import { DataTable } from '../kit/DataTable'
+import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
+import { sign } from '../ledger-tables/ledger-view'
 import {
-  positionRows,
-  readAccounts,
-  readPositions,
-  readSpecs,
-  type PositionTableRow,
-} from '../ledger-tables/ledger-view'
-import { useLedgerRead, usePrices } from '../ledger-tables/use-ledger'
-import { positionColumns } from './positions-columns'
+  BOOK_VIEWS,
+  SIM_TAG_HINT,
+  bookView,
+  buildBook,
+  groupIds,
+  startsExpanded,
+  viewName,
+  visibleRows,
+  type BookRow,
+  type BookTotals,
+} from './position-book'
+import { CloseControlsContext, type CloseControls } from './close-context'
+import {
+  ACTION_NAME,
+  availability,
+  planClose,
+  runClose,
+  sentText,
+  uniqueLegs,
+  type CloseAction,
+} from './position-close'
+import { moneyText, positionColumns } from './positions-columns'
+import { usePositionBookInput } from './use-book-input'
 
-// 仓位表（目录「表格」组的「仓位」，#237）：持有中的仓位，从成交按账户的记账方法（FIFO 或均价）算出来。
-// 点一行：同联动组的图表换到那个品种（照自选表的做法，ATAS 的颜色联动）。浮动盈亏要实时价，没有行情写「—」。
+// 仓位簿（目录「表格」组的「仓位」，#237 起，#333 对齐 PositionBook 卡）：持了什么、分布在哪、赚亏多少。
+// 五种视角、聚合规则、列的固定顺序见 position-book.ts 与 positions-columns.tsx。
+// 点叶行：同联动组的图换到那个品种（照自选表的做法，ATAS 的颜色联动）；点分组行：展开 / 折叠（品种分组行同时换图）。
+// 行为参照（读自 TradingView 帮助「What is the account manager」，2026-10-16）：仓位页列出当前账户的活跃仓位，
+// 列因券商而异，汇总行给未实现 / 已实现盈亏；ATAS 的 Positions 页（help.atas.net，trading-from-main-window）那次没读到，聚合与展开待核对。
 
-const readBundle = (ledger: Ledger) => ({
-  accounts: readAccounts(ledger),
-  positions: readPositions(ledger),
-  specs: readSpecs(ledger),
-})
+const columnIds = positionColumns.map((column) => column.id)
+
+function Foot({ totals, view, hint }: { totals: BookTotals; view: string; hint: boolean }) {
+  // 一个都算不出来写「—」，不写 0
+  const money = (list: BookTotals['openPnl']) => moneyText(list.length > 0 ? list : null, true)
+  const pnl = totals.openPnl[0]
+  return (
+    <div className="kc-pb-foot">
+      <span>
+        {totals.instruments} 品种 · {totals.rows} 行
+      </span>
+      <span>视角 {view}</span>
+      <span className="kc-pb-sum">
+        合计市值 <b>{money(totals.marketValue)}</b>
+        {totals.notional.length > 0 && (
+          <>
+            {' · '}名义 <b>{money(totals.notional)}</b>
+          </>
+        )}
+        {' · '}浮盈 <b className={pnl ? `is-${sign(pnl.amount) ?? 'flat'}` : undefined}>{money(totals.openPnl)}</b>
+        {totals.missing > 0 && totals.estimated && (
+          <span className="kc-pb-tag is-warn" title={`${totals.missing} 个仓位没有行情，没算进合计`}>
+            缺 {totals.missing}
+          </span>
+        )}
+        {totals.estimated && (
+          <span className="kc-pb-tag" title="用实时价算出来的，不是对账后的数">
+            估算
+          </span>
+        )}
+      </span>
+      {hint && (
+        <span className="kc-pb-hint">
+          没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。
+        </span>
+      )}
+    </div>
+  )
+}
 
 export function PositionsBody({ ctx }: { ctx: PanelContext }) {
-  const bundle = useLedgerRead(readBundle)
-  const prices = usePrices(useMemo(() => [...new Set(bundle.positions.map((p) => p.instrument))], [bundle.positions]))
-  const rows = useMemo(() => positionRows({ ...bundle, prices }), [bundle, prices])
-  const open = (row: PositionTableRow) => {
-    if (row.instrument !== ctx.instance.symbol) ctx.dispatch({ type: 'symbol', symbol: row.instrument })
+  const host = usePanelHost()
+  const input = usePositionBookInput()
+  // 回放账户开着还是结束了决定「平仓」能不能下单：订阅 Gateway 的版本，变了重算
+  useSelector(host.execution.store, (state) => state.version)
+  const replayId = host.execution.replayAccount()?.id ?? null
+  const view = bookView(ctx.settings.view)
+  const tree = useMemo(() => buildBook(input, view), [input, view])
+
+  // 展开状态只记用户点过的分组，换视角就清空（默认值跟着视角走）。由视角推导的状态在渲染时调整。
+  const [picked, setPicked] = useState<{ view: string; open: ReadonlyMap<string, boolean> }>({
+    view,
+    open: new Map(),
+  })
+  if (picked.view !== view) setPicked({ view, open: new Map() })
+  const open = picked.view === view ? picked.open : new Map<string, boolean>()
+  const isExpanded = (row: BookRow) => open.get(row.id) ?? startsExpanded(view)
+  const setExpanded = (ids: readonly string[], value: boolean) =>
+    setPicked({ view, open: new Map([...open, ...ids.map((id) => [id, value] as const)]) })
+
+  const sort = parseSort(ctx.settings.sort, columnIds)
+  const rows = useMemo(
+    () => visibleRows(tree, sort, (row) => open.get(row.id) ?? startsExpanded(view)),
+    // oxlint-disable-next-line react/exhaustive-deps
+    [tree, sort?.id, sort?.desc, open, view],
+  )
+
+  const openChart = (row: BookRow) => {
+    if (row.instrument !== null && row.instrument !== ctx.instance.symbol)
+      ctx.dispatch({ type: 'symbol', symbol: row.instrument })
   }
-  const rowMenu = (picked: PositionTableRow[]): MenuEntry[] => [
-    {
-      type: 'item',
-      label: '在图上打开',
-      hint: ctx.instance.group === null ? '先联动' : undefined,
-      disabled: picked.length !== 1,
-      onSelect: () => open(picked[0]),
-    },
-    { type: 'item', label: '平仓', hint: '下单还没接', disabled: true, onSelect: () => {} },
+  const onOpen = (row: BookRow) => {
+    openChart(row)
+    if (row.kind === 'group') setExpanded([row.id], !isExpanded(row))
+  }
+  // ---- 平仓、反手、全平（#349）：行尾的 ✕、右键菜单、分组行都从这里走 ----
+  const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
+  const accountMap = useMemo(() => new Map(input.accounts.map((account) => [account.id, account])), [input.accounts])
+  const plansFor = (rows: readonly BookRow[], action: CloseAction) =>
+    planClose(
+      rows.flatMap((row) => row.legs),
+      action,
+      accountMap,
+      { accountId: replayId },
+    )
+  const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null)
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), 6000)
+    return () => clearTimeout(timer)
+  }, [notice])
+  const beginClose = (rows: readonly BookRow[], action: CloseAction) => {
+    const plans = plansFor(rows, action)
+    const state = availability(plans, action)
+    if (!state.ok) return setNotice({ text: state.why, bad: true })
+    const sendable = plans.filter((plan) => plan.route === 'gateway')
+    if (sendable.length === 0) {
+      // 手工、导入账户：不下单，打开补录成交，预填反方向、同数量；价格由用户填实际成交价
+      const [first] = plans.filter((plan) => plan.route === 'ledger')
+      const more = plans.filter((plan) => plan.route === 'ledger').length - 1
+      return ctx.openPanelDialog('execution', {
+        accountId: first.leg.accountId,
+        instrument: first.leg.instrument,
+        side: first.side,
+        qty: first.qty,
+        why: `${ACTION_NAME[action]}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、${action === 'reverse' ? '两倍' : '同'}数量，价格填你实际成交的价。${more > 0 ? `还有 ${more} 条要逐条补录。` : ''}`,
+      })
+    }
+    if (oneTap) {
+      const { result, sent } = runClose(host.execution, action, plans)
+      return setNotice(result.ok ? { text: sentText(action, sent), bad: false } : { text: result.message, bad: true })
+    }
+    ctx.openPanelDialog('close', { action, legs: plans.map((plan) => plan.leg) })
+  }
+  const closeControls: CloseControls = {
+    availability: (row, action) => availability(plansFor([row], action), action),
+    start: (row, action) => beginClose([row], action),
+  }
+  const everything = groupIds(tree)
+  const foldEntries = (): MenuEntry[] => [
+    { type: 'item', label: '展开全部', onSelect: () => setExpanded(everything, true) },
+    { type: 'item', label: '折叠全部', onSelect: () => setExpanded(everything, false) },
   ]
+  const closeEntries = (picked: BookRow[]): MenuEntry[] => {
+    const legs = uniqueLegs(picked.flatMap((row) => row.legs))
+    const many = legs.length > 1
+    const entry = (action: CloseAction, label: string): MenuEntry => {
+      const state = availability(plansFor(picked, action), action)
+      return {
+        type: 'item',
+        label,
+        hint: state.ok ? undefined : state.why,
+        disabled: !state.ok,
+        onSelect: () => beginClose(picked, action),
+      }
+    }
+    // 照 2026-10-17 TradingView Paper Trading 仓位行右键：持仓操作在前（平仓、反手；保护持仓等止盈止损做好再加）
+    return [entry('close', many ? `平仓 ${legs.length} 个持仓` : '平仓'), ...(many ? [] : [entry('reverse', '反手')])]
+  }
+  const rowMenu = (picked: BookRow[]): MenuEntry[] => {
+    const one = picked.length === 1 ? picked[0] : null
+    return [
+      ...closeEntries(picked),
+      { type: 'separator' },
+      {
+        type: 'item',
+        label: '在图上打开',
+        hint: ctx.instance.group === null ? '先联动' : undefined,
+        disabled: one === null || one.instrument === null,
+        onSelect: () => one && openChart(one),
+      },
+      ...(one?.kind === 'group'
+        ? [
+            {
+              type: 'item' as const,
+              label: isExpanded(one) ? '折叠' : '展开',
+              onSelect: () => setExpanded([one.id], !isExpanded(one)),
+            },
+          ]
+        : []),
+      { type: 'item', label: '交易设置…', onSelect: () => ctx.openSettings('trading') },
+    ]
+  }
+
   return (
     <LedgerFrame ctx={ctx}>
-      {bundle.accounts.length === 0 ? (
+      {input.accounts.length === 0 ? (
         <NoAccounts ctx={ctx} />
-      ) : rows.length === 0 ? (
+      ) : tree.totals.rows === 0 ? (
         <PanelState
           tag="空"
           title="现在没有持仓"
@@ -59,23 +222,56 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
           <p>持仓从成交算出来：买入多于卖出是多头，反过来是空头，平完就从这里消失（已平的成交在交易表里）。</p>
         </PanelState>
       ) : (
-        <DataTable
-          ctx={ctx}
-          columns={positionColumns}
-          rows={rows}
-          rowId={(row) => row.id}
-          label="仓位表"
-          exportName="positions"
-          onOpen={open}
-          isOpened={(row) => row.instrument === ctx.instance.symbol}
-          menu={rowMenu}
-          panelMenu={() => blankEntries(ctx)}
-          foot={
-            ctx.instance.group === null ? (
-              <>没联动：给仓位表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。</>
-            ) : undefined
-          }
-        />
+        <>
+          <div className="kc-pb-bar">
+            <span className="kc-pb-bar-label">视角</span>
+            <Segmented
+              size="sm"
+              label="视角"
+              value={view}
+              options={BOOK_VIEWS}
+              onValue={(value) => ctx.dispatch({ type: 'set', key: 'view', value })}
+            />
+            {notice && (
+              <span className={`kc-pb-notice${notice.bad ? ' is-bad' : ''}`} role="status">
+                {notice.text}
+              </span>
+            )}
+            <span className="kc-pb-set" aria-label="仓位所在的账户">
+              账户
+              {tree.accounts.map((account) => (
+                <span
+                  key={account.id}
+                  className="kc-pb-set-item"
+                  title={`${account.name}${account.sim ? `（${SIM_TAG_HINT[account.sim]}）` : ''}`}
+                >
+                  <span className="kc-pb-acc">{account.code}</span>
+                  {account.sim && <span className="kc-pb-tag is-sim">{account.sim}</span>}
+                </span>
+              ))}
+            </span>
+          </div>
+          <CloseControlsContext.Provider value={closeControls}>
+            <DataTable
+              ctx={ctx}
+              columns={positionColumns}
+              rows={rows}
+              rowId={(row) => row.id}
+              label={`仓位簿 · 按${viewName(view)}`}
+              exportName="positions"
+              presorted
+              rowTree={(row) => ({ level: row.level + 1, expanded: row.kind === 'group' ? row.expanded : undefined })}
+              rowClass={(row) => `kc-pb-row is-${row.kind}${row.holdings === 0 ? ' is-flight' : ''}`}
+              onOpen={onOpen}
+              isOpened={(row) => row.instrument !== null && row.instrument === ctx.instance.symbol}
+              menu={rowMenu}
+              extrasFirst
+              menuTail={foldEntries}
+              panelMenu={() => blankEntries(ctx)}
+              foot={<Foot totals={tree.totals} view={viewName(view)} hint={ctx.instance.group === null} />}
+            />
+          </CloseControlsContext.Provider>
+        </>
       )}
     </LedgerFrame>
   )

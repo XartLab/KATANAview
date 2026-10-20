@@ -1,4 +1,5 @@
-import { loadSimDirectory, type Quote24h } from '@katanaview/market'
+import { type Quote24h } from '@katanaview/market'
+import { loadSimDirectory } from '@katanaview/market/sim'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   EMPTY_SELECTION,

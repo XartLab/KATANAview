@@ -1,4 +1,4 @@
-import type { Trade } from '@katanaview/chart'
+import type { Trade } from '@katanaview/chart/datafeed'
 import { quoteAt } from './levels'
 import {
   MINUTE,

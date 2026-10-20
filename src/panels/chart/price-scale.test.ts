@@ -215,13 +215,16 @@ describe('价格轴菜单', () => {
     expect(calls).toEqual([true])
   })
 
-  it('标签与线各自勾选，对应设置里 关 / 标签 / 线 / 两者', () => {
-    const { ctx, actions } = fakeCtx({ axisLastPrice: 'both', axisHighLow: 'line', axisBidAsk: 'off' })
+  it('标签与线各自勾选：最高 / 最低、买一 / 卖一、指标名 / 值、最新价各是一个多选；倒计时是 关 / 标签 / 线 / 两者', () => {
+    const { ctx, actions } = fakeCtx({ highLow: ['line'], bidAsk: [] })
     const entries = priceAxisEntries(ctx, undefined)
     const labels = submenu(entries, '标签')
     const lines = submenu(entries, '线')
     expect(labels.map((entry) => entry.type === 'item' && [entry.label, entry.checked])).toEqual([
+      ['品种名', false],
       ['最新价', true],
+      ['指标名', false],
+      ['指标值', true],
       ['最高 / 最低', false],
       ['买一 / 卖一', false],
       ['倒计时', true],
@@ -231,19 +234,45 @@ describe('价格轴菜单', () => {
       ['最高 / 最低', true],
       ['买一 / 卖一', false],
     ])
-    // 最新价 both → 关标签剩线；最高 / 最低 line → 开标签成两者；买一 / 卖一 off → 开线；倒计时 label → 关。
+    // 商品代码默认「值、线形图」→ 关标签剩线形图；最高 / 最低 line → 开标签成「值、线形图」；买一 / 卖一 空 → 开线；倒计时 label → 关；
+    // 最新价的线（从默认出发）→ 关线剩值；品种名 → 开名称（值、线形图还在，按选项的顺序排）；指标值（默认开）→ 关成空；指标名 → 开。
     find(labels, '最新价').onSelect()
     find(labels, '最高 / 最低').onSelect()
     find(lines, '买一 / 卖一').onSelect()
     find(labels, '倒计时').onSelect()
     find(lines, '最新价').onSelect()
+    find(labels, '品种名').onSelect()
+    find(labels, '指标值').onSelect()
+    find(labels, '指标名').onSelect()
     expect(sets(actions)).toEqual([
-      ['axisLastPrice', 'line'],
-      ['axisHighLow', 'both'],
-      ['axisBidAsk', 'line'],
+      ['symbolLabel', ['line']],
+      ['highLow', ['value', 'line']],
+      ['bidAsk', ['line']],
       ['axisCountdown', 'off'],
-      ['axisLastPrice', 'label'],
+      ['symbolLabel', ['value']],
+      ['symbolLabel', ['name', 'value', 'line']],
+      ['studyLabels', []],
+      ['studyLabels', ['name', 'value']],
     ])
+  })
+
+  it('旧的 axisHighLow / axisBidAsk 不再认：菜单读的是新的多选，旧键按默认（都没勾）', () => {
+    const { ctx } = fakeCtx({ axisHighLow: 'both', axisBidAsk: 'both' })
+    const labels = submenu(priceAxisEntries(ctx, undefined), '标签')
+    expect(find(labels, '最高 / 最低').checked).toBe(false)
+    expect(find(labels, '买一 / 卖一').checked).toBe(false)
+  })
+
+  it('商品代码一个都没选（隐藏）时，菜单里三项都没勾；勾回一项给出只含这一项的列表', () => {
+    const { ctx, actions } = fakeCtx({ symbolLabel: [] })
+    const entries = priceAxisEntries(ctx, undefined)
+    const labels = submenu(entries, '标签')
+    const lines = submenu(entries, '线')
+    expect(find(labels, '品种名').checked).toBe(false)
+    expect(find(labels, '最新价').checked).toBe(false)
+    expect(find(lines, '最新价').checked).toBe(false)
+    find(lines, '最新价').onSelect()
+    expect(sets(actions)).toEqual([['symbolLabel', ['line']]])
   })
 })
 

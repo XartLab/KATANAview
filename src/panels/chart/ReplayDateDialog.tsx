@@ -1,5 +1,6 @@
 import { useSelector } from '@tanstack/react-store'
 import { useId, useState, type FormEvent } from 'react'
+import { useServiceSources } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -26,6 +27,7 @@ export function ReplayDateDialog({ ctx, open, onClose }: { ctx: PanelContext; op
 function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
+  useServiceSources()
   const zone = zoneOf(ctx.settings.timezone)
   const formId = useId()
   const symbol = ctx.instance.symbol

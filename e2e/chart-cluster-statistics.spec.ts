@@ -22,9 +22,9 @@ async function openClusters(page: Page, settings: Record<string, unknown>, param
     undefined,
     { timeout: 20_000 },
   )
-  await page.evaluate(async () => {
-    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
-  })
+  // 数据一到、表格那一格一出来，图还要再画一遍才量好轴宽，可见范围与每根柱的横坐标跟着变（机器忙时比固定三帧晚，
+  // 高负载下实测 30 次里有 5 次可见范围差了 1.75 根柱、悬停那一点的横坐标差 14px）：等画完再返回，后面按坐标指哪一格才指得准（#293）。
+  await page.evaluate(() => window.panelHarness.settle())
 }
 
 test('chart-cluster-statistics', async ({ page }) => {
@@ -68,6 +68,16 @@ test('chart-cluster-statistics-candles', async ({ page }) => {
   // 蜡烛图上也能开：时间柱改从逐笔建（每根都有价位明细）；柱太窄不写数，指着一格在旁边显示「行名 数」；行名设成指着时才显示。
   // 面板比默认的视口高：指针要能移到图下面的表格上。
   await page.setViewportSize({ width: 680, height: 520 })
+  // 记下画布上写过的字：十字线下的时间标签是画在画布上的，截图比对有 0.1% 的容差，星期换个位置（差 284 像素）也能蒙混过去（#339）。
+  await page.addInitScript(() => {
+    const written = new Set<string>()
+    ;(window as unknown as { canvasTexts: Set<string> }).canvasTexts = written
+    const fillText = CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
+      written.add(text)
+      return fillText.call(this, text, x, y, maxWidth)
+    }
+  })
   await openClusters(page, { chartType: 'candles' }, { ...ROWS, hideHeaders: true })
   const built = await page.evaluate(() =>
     window.panelHarness
@@ -88,6 +98,10 @@ test('chart-cluster-statistics-candles', async ({ page }) => {
   })
   await page.mouse.move(box.x, box.y)
   await expectPanel(page, 'chart-cluster-statistics-hover.png')
+  // 星期写在日期前面（#294），不是日期后面；一根 1 分钟柱的十字线标签带时刻。
+  const written = await page.evaluate(() => [...(window as unknown as { canvasTexts: Set<string> }).canvasTexts])
+  expect(written).toContain('周四 2026-10-08 02:57')
+  expect(written).not.toContain('2026-10-08 周四 02:57')
 })
 
 test('chart-cluster-statistics-weekly', async ({ page }) => {

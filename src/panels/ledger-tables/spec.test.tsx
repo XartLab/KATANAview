@@ -12,7 +12,7 @@ import { isBuilt, specFor } from '../registry'
 import { tradesSpec } from '../trades/spec'
 import { tradeColumns } from '../trades/trades-columns'
 import { LEDGER_DIALOGS } from './ledger-dialogs'
-import { DASH, accountRows, orderRows, positionRows, tradeRows } from './ledger-view'
+import { DASH, accountRows, orderRows, tradeRows } from './ledger-view'
 
 const SPECS: [string, PanelSpec][] = [
   ['accounts', accountsSpec],
@@ -49,7 +49,9 @@ describe('交易表四个面板的契约', () => {
   })
 
   it('每个面板都挂同一组对话框：补录、导入、待确认、整库导出 / 导入 / 重置', () => {
-    for (const [, spec] of SPECS) expect(spec.dialogs).toBe(LEDGER_DIALOGS)
+    // 仓位簿另有自己的平仓确认框（close），其余面板就是这一组
+    for (const [, spec] of SPECS) expect(spec.dialogs).toMatchObject(LEDGER_DIALOGS)
+    expect(Object.keys(positionsSpec.dialogs!).sort()).toEqual([...Object.keys(LEDGER_DIALOGS), 'close'].sort())
     expect(Object.keys(LEDGER_DIALOGS).sort()).toEqual(['execution', 'export', 'import', 'pending', 'reset', 'restore'])
   })
 
@@ -152,32 +154,6 @@ describe('列里的文字（用固定的行）', () => {
     expect(accountColumnSpecs.find((item) => item.id === 'openPnl')?.label).toBe('浮动盈亏')
   })
 
-  it('仓位表：SL/TP、设置、平仓是置灰的入口，不接下单', () => {
-    const position = positionRows({
-      positions: [
-        {
-          accountId: 'a1',
-          instrument: 'BTCUSDT.P@binance',
-          leg: 'net',
-          qty: '3',
-          avgPrice: '100',
-          lots: [{}],
-          realizedPnl: [],
-          fees: [],
-        },
-      ] as never,
-      accounts: [account],
-      specs: new Map(),
-      prices: new Map(),
-    })[0]
-    expect(position.openPnl).toBeNull()
-    for (const id of ['sltp', 'sltpSettings', 'close']) {
-      const column = positionColumns.find((item) => item.id === id)!
-      expect(column.title?.(position)).toContain('下单')
-    }
-    expect(positionColumns.find((item) => item.id === 'openPnl')!.text(position)).toBe(DASH)
-  })
-
   it('订单与交易表：排序键是数值 / 时间，不是显示出来的字', () => {
     const order = orderRows(
       [
@@ -197,6 +173,7 @@ describe('列里的文字（用固定的行）', () => {
         },
       ] as never,
       [account],
+      () => ({ price: 2, qty: 0 }),
     )[0]
     expect(orderColumns.find((item) => item.id === 'qty')!.sort?.(order)).toBe('10')
     expect(orderColumns.find((item) => item.id === 'action')!.text(order)).toBe('')
@@ -217,6 +194,7 @@ describe('列里的文字（用固定的行）', () => {
         },
       ] as never,
       [account],
+      () => ({ price: 2, qty: 0 }),
     )[0]
     expect(tradeColumns.find((item) => item.id === 'time')!.sort?.(trade)).toBe(7)
     expect(tradeColumns.find((item) => item.id === 'side')!.text(trade)).toBe('卖出')

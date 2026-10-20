@@ -26,7 +26,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react'
-import { parseDec } from '../../ledger/num'
+import { parseDec } from '@katanaview/ledger'
 import { resolveColumns } from './config'
 import { downloadText } from './download'
 import { MenuEntries } from './MenuEntries'
@@ -112,6 +112,10 @@ type Props<Row extends object> = {
   rowClass?: (row: Row) => string | undefined
   /** 右键菜单里标准项之后追加的项，对选中的行生效。 */
   menu?: (rows: Row[]) => MenuEntry[]
+  /** 菜单里的次序：默认标准项（复制、导出、重置列）在前，menu 的项在后；设 true 反过来，menu 的项在前（表自己的操作在前、表格工具垫底，照 TradingView）。 */
+  extrasFirst?: boolean
+  /** extrasFirst 时垫在标准项后面的项（如展开全部、折叠全部）。 */
+  menuTail?: () => MenuEntry[]
   /** 点在空白处时菜单里追加的项。 */
   panelMenu?: () => MenuEntry[]
   /** 右键菜单底部的灰字（交易表的 Id、Exec id）。 */
@@ -120,6 +124,13 @@ type Props<Row extends object> = {
   exportName: string
   /** 表下面的一行说明。 */
   foot?: ReactNode
+  /**
+   * 行已经由调用方排好（分组行带子行：排序只在分组层，子行跟着，仓位簿）：表照样记排序状态、画表头的标记，但不再自己排。
+   * 调用方要自己读同一个排序设置（sortKey）来排。
+   */
+  presorted?: boolean
+  /** 树形行：给了它，表按 ARIA treegrid 读，行带 aria-level 与 aria-expanded（展开收起由调用方在 onOpen 里做）。 */
+  rowTree?: (row: Row) => { level: number; expanded?: boolean }
 }
 
 /** 一页要用的列、排序、宽度；面板设置与列配置里读出来。 */
@@ -149,10 +160,14 @@ export function DataTable<Row extends object>({
   isOpened,
   rowClass,
   menu,
+  extrasFirst,
+  menuTail,
   panelMenu,
   rowInfo,
   exportName,
   foot,
+  presorted,
+  rowTree,
 }: Props<Row>) {
   const id = useId()
   const { sort, resolved } = useTableConfig(ctx, columns, defaultSort, columnSpecs, sortKey)
@@ -193,6 +208,7 @@ export function DataTable<Row extends object>({
     getRowId: rowId,
     state: { sorting, columnVisibility: visibility, columnSizing: sizing, columnOrder: resolved.map((c) => c.id) },
     enableSortingRemoval: defaultSort === '',
+    manualSorting: presorted === true,
     onSortingChange: (updater) => {
       const next = typeof updater === 'function' ? updater(sorting) : updater
       ctx.dispatch({
@@ -341,16 +357,25 @@ export function DataTable<Row extends object>({
     { type: 'item', label: '重置列', keys: hotkeyKeys('table.resetColumns'), onSelect: resetColumns },
   ]
   const entries = (): MenuEntry[] => {
+    const tail = extrasFirst ? (menuTail?.() ?? []) : []
+    const withTail = (list: MenuEntry[]): MenuEntry[] => [
+      ...list,
+      ...(tail.length ? [{ type: 'separator' } as const, ...tail] : []),
+    ]
     if (menuOn === 'panel' || targetRows().length === 0) {
       const extra = panelMenu?.() ?? []
+      if (extrasFirst)
+        return withTail([...extra, ...(extra.length ? [{ type: 'separator' } as const] : []), ...standard(false)])
       return [...standard(false), ...(extra.length ? [{ type: 'separator' } as const, ...extra] : [])]
     }
     const target = targetRows()
     const extra = menu?.(target) ?? []
     const info = target.length === 1 ? rowInfo?.(target[0]) : undefined
+    const body: MenuEntry[] = extrasFirst
+      ? withTail([...extra, ...(extra.length ? [{ type: 'separator' } as const] : []), ...standard(true)])
+      : [...standard(true), ...(extra.length ? [{ type: 'separator' } as const, ...extra] : [])]
     return [
-      ...standard(true),
-      ...(extra.length ? [{ type: 'separator' } as const, ...extra] : []),
+      ...body,
       ...(info
         ? [{ type: 'separator' } as const, { type: 'item', label: info, disabled: true, onSelect: () => {} } as const]
         : []),
@@ -401,7 +426,7 @@ export function DataTable<Row extends object>({
           render={
             <div
               tabIndex={0}
-              role="grid"
+              role={rowTree ? 'treegrid' : 'grid'}
               aria-multiselectable="true"
               aria-rowcount={modelRows.length + 1}
               aria-label={`${label}：上下键挑一行，${hotkeyText('table.copy')} 复制，${hotkeyText('table.save')} 导出，${hotkeyText('table.resetColumns')} 重置列，右键或 ${hotkeyText('table.contextMenu')} 打开菜单`}
@@ -478,6 +503,7 @@ export function DataTable<Row extends object>({
                   ]
                     .filter(Boolean)
                     .join(' ')
+                  const tree = rowTree?.(row.original)
                   return (
                     <div
                       key={row.id}
@@ -486,6 +512,8 @@ export function DataTable<Row extends object>({
                       role="row"
                       aria-rowindex={item.index + 2}
                       aria-selected={selected}
+                      aria-level={tree?.level}
+                      aria-expanded={tree?.expanded}
                       className={classes}
                       style={{ top: item.start, height: ROW_HEIGHT, gridTemplateColumns: template }}
                       onClick={(event) => onRowClick(event, row)}

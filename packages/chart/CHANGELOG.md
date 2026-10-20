@@ -11,6 +11,40 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **`studyLabels` and `colors.highLow`.** `studyLabels: { name, value }` decides what the price axis writes for an
+  indicator: `value` (on by default, as before) is each line's latest value, `name` is the indicator's short name,
+  to the left of the value when both are on and as a label of its own when only `name` is on (the axis widens to
+  fit it; an indicator with several lines adds the line's title, "MACD 柱"). With both off no indicator label is
+  drawn. `colors.highLow` colours the high and low lines and labels with one colour; `null` (default) keeps the up
+  colour for the high and the down colour for the low.
+- **`lastPrice.format: 'priceAndPercent'`.** The last-price label can now write the price and, on a second line, the
+  change from the first visible bar's close to the last price (`PriceScale.percentFromBase`), whatever the price
+  axis mode; the axis widens to fit it. It replaces the old `'price'` value (always the price), so `format` is now
+  `'scale' | 'priceAndPercent'`.
+- **A name-only last-price label.** When `lastPrice.label` is `off` or `line` but `lastPrice.name` is set, the engine
+  draws a label that carries only the name on the last-price row, in the colour and place of the last-price label with
+  no price and no countdown, and the price axis widens to fit it. With the label on, the name still sits on the label
+  as before.
+- **18 date formats.** `timeFormat.dateFormat` takes the 18 formats of TradingView's Date format list (`DATE_FORMAT_IDS`,
+  for example `q-yy` for Q3 '97, `d-mon-yy` for 29 9月 '97, `dd/mm/yyyy`) and `formatDate` writes them. The default is
+  `yyyy-mm-dd`.
+
+- **Line break, Kagi and Point & figure charts.** `tradeBars` accepts three more rules, `{ type: 'lineBreak', lines, ms }`,
+  `{ type: 'kagi', ticks }` and `{ type: 'pointFigure', ticks, reversal }`, which build the price-only bars of
+  TradingView from the trade prints (Kagi and Point & figure use every print's price as the close; Line break uses the
+  close of each `ms`-long time bar, with the unfinished bar drawn as a projected line). The new series types `lineBreak`, `kagi` and
+  `pointFigure` draw them: Line break as adjoining blocks, Kagi as vertical lines joined by horizontal ones (thick yang and
+  thin yin segments, switching where price breaks the previous shoulder or waist), Point & figure as columns of X and O, one letter per box. A Point & figure bar carries its
+  box height in the new optional `Bar.box`, and a Kagi bar carries `yang` and `turn`. Like every trade-built bar they break at each UTC day.
+- **Previous close, session breaks, time formats and a named last-price label.** New options `prevClose` (a dashed
+  line and an axis tag titled "昨收", cut at UTC midnight), `sessionBreaks` (vertical lines at each UTC day boundary
+  on intraday charts, in every pane), `timeFormat` (date format, weekday, 12 or 24 hours, used by the crosshair,
+  the data window and the axis ticks), and `lastPrice.format` and `lastPrice.name` for the last-price label.
+  `previousDayClose` and `dayBreakIndices` are exported for hosts that want the same numbers.
+- **Countdown on a shortened last bar.** The last-price countdown now counts to when the bar really closes: an
+  intraday interval that does not divide a day (7 minutes) has a shorter last bar before UTC midnight, and the
+  countdown stops at midnight instead of running a full interval. `barEndTime(start, intervalMs)` is exported for
+  hosts that want the same time.
 - **Fill arrows.** `chart.setFillMarkers(markers)` draws TradingView-style execution marks: an upward arrow
   below the fill price for a buy and a downward arrow above it for a sell, with a short text beside it such as
   the quantity and price. A mark sits on the bar the fill time falls in and is left out when that bar is not
@@ -282,3 +316,10 @@ Nothing has been released yet. This entry describes what the engine does today.
 - **Loading history up to a moment.** `attachDatafeed` now also returns `loadUntil(time)`, which pages
   back until the earliest bar is at or before that time, the datafeed has nothing older, or a bar
   limit is reached, and puts everything it fetched in at once without moving the view.
+
+### Changed
+
+- **Breaking.** The old `dateFormat` values `ymd`, `dmy`, `mdy`, `cn` and `dMonY` are gone; use `yyyy-mm-dd`,
+  `dd/mm/yyyy`, `mm/dd/yyyy` and `d-mon-yy` (`cn` has no replacement).
+- **Weekday before the date (Breaking).** The crosshair time label and `formatBarTime` / `barTimeParts` write the weekday in front of
+  the date (周一 1997-09-29 14:30), as TradingView does; `timeFormat.weekday` still switches it.

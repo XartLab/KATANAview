@@ -1,10 +1,14 @@
-import { loadSimDirectory } from '@katanaview/market'
+import { loadSimDirectory } from '@katanaview/market/sim'
 import { describe, expect, it } from 'vite-plus/test'
 import type { DirectoryState } from '../../connections/data-sources'
-import { DATA_SOURCES } from '../../connections/sources'
+import { createServiceSources } from '../../connections/service-sources'
+import { simWire } from '../../connections/test-service'
 import { resolveSymbol } from './resolve-symbol'
 
-const sim = DATA_SOURCES.find((source) => source.id === 'sim')!
+const wire = simWire()
+const sources = createServiceSources({ link: wire.link })
+sources.set([wire.info])
+const sim = sources.get('service:sim')!
 const SIM1 = 'SIM1USDT.P@sim'
 const { instruments, quotes } = loadSimDirectory({ now: () => Date.UTC(2026, 0, 5, 3) })
 
@@ -15,7 +19,7 @@ function directory(patch: Partial<DirectoryState> = {}): DirectoryState {
     instruments,
     quotes,
     byRef: new Map(instruments.map((item) => [item.ref, item])),
-    sources: ['sim'],
+    sources: ['service:sim'],
     loadedAt: 0,
     ...patch,
   }
@@ -41,7 +45,7 @@ describe('面板的品种解析（先认品种，再取数据）', () => {
     const resolved = resolveSymbol(SIM1, sim, directory())
     expect(resolved.state).toBe('ready')
     if (resolved.state !== 'ready') return
-    expect(resolved.source.id).toBe('sim')
+    expect(resolved.source.id).toBe('service:sim')
     expect(resolved.instrument.ref).toBe(SIM1)
     expect(resolved.quote).toBe(quotes.get(SIM1))
   })

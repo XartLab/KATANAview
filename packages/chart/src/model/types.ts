@@ -49,6 +49,12 @@ export type Bar = {
   maxDelta?: number
   minDelta?: number
   lastTime?: number
+  /** Point & figure 的一列：一格的价格高度（high − low 是整数格）。画 X / O 要用；别的柱没有。 */
+  box?: number
+  /** Kagi 的一条线：线的末端是阳线（粗、涨色）为 true，阴线（细、跌色）为 false；别的柱没有。 */
+  yang?: boolean
+  /** Kagi 的一条线中途换粗细的价位（突破前肩 / 前腰的那个价）；没换就没有。起点那一段的粗细是 yang 取反。 */
+  turn?: number
 }
 
 export type SeriesType =
@@ -68,6 +74,9 @@ export type SeriesType =
   | 'footprint'
   | 'tpo'
   | 'orderFlow'
+  | 'lineBreak'
+  | 'kagi'
+  | 'pointFigure'
   | 'hidden'
 
 export const SERIES_TYPES: readonly SeriesType[] = [
@@ -87,6 +96,9 @@ export const SERIES_TYPES: readonly SeriesType[] = [
   'footprint',
   'tpo',
   'orderFlow',
+  'lineBreak',
+  'kagi',
+  'pointFigure',
   'hidden',
 ]
 
@@ -314,7 +326,48 @@ export type ChartColors = {
   paneSeparator: string | null
   /** 品种水印的文字颜色（透明度写在颜色里）。 */
   watermark: string
+  /** 时段分隔线（日内图上每个 UTC 日界的竖线）的颜色。 */
+  sessionBreak: string
+  /** 昨收的横线与价格轴标签的颜色。 */
+  prevClose: string
+  /** 可见范围最高 / 最低价的横线与价格轴标签的颜色（高低两条同一个色，照 TradingView 高点和低点的一个颜色）；null 最高用 `up`、最低用 `down`。 */
+  highLow: string | null
 }
+
+/**
+ * 日期的写法，顺序和名单照 TradingView 的 Date format 下拉（#294 的 2026-10-15 实测评论）。
+ * 名字就是写法：q 季度、mon 月（9月）、d 日、yy 两位年、yyyy 四位年，数字格式用 mm / dd。例子都用 1997-09-29：
+ * `q-yy` Q3 '97、`q-yyyy` Q3 1997、`d-mon-yy` 29 9月 '97、`mon-yy` 9月 '97、`mon-d-yyyy` 9月 29, 1997、`mon-yyyy` 9月 1997、
+ * `mon-d` 9月 29、`d-mon` 29 9月、`yyyy-mm-dd` 1997-09-29、`yy-mm-dd` 97-09-29、`yy/mm/dd` 97/09/29、`yyyy/mm/dd` 1997/09/29、
+ * `dd-mm-yyyy` 29-09-1997、`dd-mm-yy` 29-09-97、`dd/mm/yy` 29/09/97、`dd/mm/yyyy` 29/09/1997、`mm/dd/yy` 09/29/97、
+ * `mm/dd/yyyy` 09/29/1997。星期不在里面，由 `TimeFormat.weekday` 管。
+ */
+export const DATE_FORMAT_IDS = [
+  'q-yy',
+  'q-yyyy',
+  'd-mon-yy',
+  'mon-yy',
+  'mon-d-yyyy',
+  'mon-yyyy',
+  'mon-d',
+  'd-mon',
+  'yyyy-mm-dd',
+  'yy-mm-dd',
+  'yy/mm/dd',
+  'yyyy/mm/dd',
+  'dd-mm-yyyy',
+  'dd-mm-yy',
+  'dd/mm/yy',
+  'dd/mm/yyyy',
+  'mm/dd/yy',
+  'mm/dd/yyyy',
+] as const
+export type DateFormat = (typeof DATE_FORMAT_IDS)[number]
+/** 小时制：24 小时（14:30）或 12 小时（2:30 PM）。 */
+export type HourFormat = '24' | '12'
+export type TimeFormat = { dateFormat: DateFormat; weekday: boolean; hours: HourFormat }
+/** 默认就是加这些选项之前图上的写法：周四 2026-10-15 14:30。 */
+export const DEFAULT_TIME_FORMAT: TimeFormat = { dateFormat: 'yyyy-mm-dd', weekday: true, hours: '24' }
 
 export type ChartOptions = {
   seriesType: SeriesType
@@ -359,6 +412,14 @@ export type ChartOptions = {
     line: boolean
     lineStyle: LineStyle
     label: AxisLabelMode
+    /**
+     * 标签上的数字，名字照 TradingView 的「根据坐标值 / 价格和百分比值」（2026-10-15 实测）：'scale' 按价格轴（百分比、以 100 为基准的轴上写那个轴的值）；
+     * 'priceAndPercent' 价格下面再写一行百分比（可见范围第一根收盘到现价的涨跌，意思见 2018-10-10 的 TradingView 博客
+     * 「Percentage & Price Value is now displayed on the chart」，2026-10-16 读；价格、百分比、倒计时三样的先后待核对），价格轴是什么坐标都一样。
+     */
+    format: 'scale' | 'priceAndPercent'
+    /** 现价标签前面的名字（品种代码，宿主给）；null 不写。现价标签关着（`label` 是 off / line）时，给了名字就在现价那一行画一块只写名字的标签（颜色、位置同现价标签，没有价格）。 */
+    name: string | null
     countdown: boolean
     note: string | null
     pulse: boolean
@@ -366,8 +427,19 @@ export type ChartOptions = {
   }
   /** 极值标注（照 OpenMarket 的 maximaMode，默认 basic）：basic 标可见范围的最高最低价，advanced 标波段高低点与涨跌幅。 */
   maxima: MaximaMode
+  /**
+   * 宿主盖在图上的图例占的矩形（相对图表左上角，CSS 像素，含左价格轴的宽；null 没有，默认）：图上的标注（极值）不压在它上面，
+   * 会挪到它的下面。图例是宿主的 DOM，引擎看不到，宿主量好告诉它（尺寸变了再告诉一次）。
+   */
+  legendBox: LegendBox | null
   /** 可见范围的最高 / 最低价在价格轴上的标签与横线（照 TradingView「高低价标签 / 线」，默认关）。 */
   highLow: AxisLabelMode
+  /**
+   * 指标在价格轴上的最新值标签（照 TradingView 坐标和线条里的「指标和财务数据」，名称与值各自能开）：value 是各条线最新一根的值，
+   * name 是指标的短名（多条线的指标后面跟这条线的名字）：值也开着时写在值标签的左边、伸进图里，只开名称时是一块只写名字的标签，
+   * 价格轴按名字放宽。都关就一块指标标签都没有。默认只开值（就是以前的样子）。
+   */
+  studyLabels: { name: boolean; value: boolean }
   /**
    * 买一、卖一的横线与价格轴标签（照 TradingView「Bid and Ask lines / labels」，线与标签各自能开，默认关）。价格由宿主经
    * chart.setBidAsk 给，没给（或那一侧没有）就不画，不拿现价顶。
@@ -383,9 +455,21 @@ export type ChartOptions = {
    * pane 是每个副图右上角的上移、下移、折叠、最大化。hidden 时按钮不在 DOM 里。
    */
   buttons: { navigation: ButtonsMode; pane: ButtonsMode }
+  /**
+   * 昨收（照 TradingView 的 Previous day close price，价格轴的标签与线各自能开，默认关）：最新一根所在 UTC 日的前一日最后一根的收盘价，
+   * 日线以上的周期只有日线有（上一根的收盘），3 日、周、月没有。交易所日历（#193）做出来之前「一天」按 UTC 0 点切。
+   */
+  prevClose: AxisLabelMode
+  /**
+   * 时段分隔线（照 TradingView 的 Events › Session breaks）：日内周期（含没有固定周期的非时间柱）每个日界画一条竖线，主图和各副图都有。
+   * 交易所日历（#193）做出来之前日界按 UTC 0 点切，不管时区选项。
+   */
+  sessionBreaks: boolean
   /** 周期毫秒，用来算倒计时；null = 不显示倒计时。 */
   intervalMs: number | null
   timeZone: 'local' | 'utc'
+  /** 时间轴与十字线的时间怎么写：日期格式、要不要带星期、12 / 24 小时制（照 TradingView 的 Scales and lines › Time scale）。 */
+  timeFormat: TimeFormat
   font: string
   footprint: FootprintOptions
   tpo: TpoOptions
@@ -419,6 +503,9 @@ export const DEFAULT_COLORS: ChartColors = {
   lastPrice: null,
   paneSeparator: null,
   watermark: 'rgba(237,230,214,0.1)',
+  sessionBreak: 'rgba(79,163,255,0.5)',
+  prevClose: '#8f887a',
+  highLow: null,
 }
 
 export const DEFAULT_OPTIONS: ChartOptions = {
@@ -444,23 +531,33 @@ export const DEFAULT_OPTIONS: ChartOptions = {
     line: true,
     lineStyle: 'dashed',
     label: 'both',
+    format: 'scale',
+    name: null,
     countdown: true,
     note: null,
     pulse: true,
     momentum: true,
   },
   maxima: 'basic',
+  legendBox: null,
   highLow: 'off',
+  studyLabels: { name: false, value: true },
   bidAsk: 'off',
   watermark: null,
   buttons: { navigation: 'hover', pane: 'hover' },
+  prevClose: 'off',
+  sessionBreaks: false,
   intervalMs: null,
   timeZone: 'local',
+  timeFormat: DEFAULT_TIME_FORMAT,
   font: '11px "Inter Variable", Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',
   footprint: DEFAULT_FOOTPRINT,
   tpo: DEFAULT_TPO,
   orderFlow: DEFAULT_ORDER_FLOW,
 }
+
+/** 图表里的一个矩形：左上角与宽高（CSS 像素）。 */
+export type LegendBox = { left: number; top: number; width: number; height: number }
 
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? Partial<T[K]> : T[K] }
 
@@ -474,6 +571,8 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
     crosshair: { ...base.crosshair, ...patch.crosshair },
     volume: { ...base.volume, ...patch.volume },
     lastPrice: { ...base.lastPrice, ...patch.lastPrice },
+    studyLabels: { ...base.studyLabels, ...patch.studyLabels },
+    timeFormat: { ...base.timeFormat, ...patch.timeFormat },
     buttons: { ...base.buttons, ...patch.buttons },
     footprint: { ...base.footprint, ...patch.footprint } as FootprintOptions,
     tpo: { ...base.tpo, ...patch.tpo },

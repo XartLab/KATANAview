@@ -15,7 +15,7 @@ import {
   Settings,
   TableProperties,
 } from 'lucide-react'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseFrame, parseSymbolRef } from '@katanaview/market'
 import type { MarketScope } from '../catalog'
 import { DropdownTool } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
@@ -37,7 +37,6 @@ import { ObjectTreeDialog } from './ObjectTreeDialog'
 import {
   AXIS_LABEL,
   BAR_TYPES,
-  BID_ASK_COLOR_HINT,
   FOOTPRINT_COLORS,
   FOOTPRINT_CONTENT,
   FOOTPRINT_MODE,
@@ -58,6 +57,7 @@ import {
   set,
   timeframeLabel,
   TIMEFRAMES,
+  TIME_ZONES,
   toggle,
 } from './shared'
 import { CustomIntervalDialog } from './CustomIntervalDialog'
@@ -76,9 +76,15 @@ import {
   INTERVAL_KEY_PATTERN,
   parseInterval,
   shortLabel,
+  validIntervalKey,
 } from './timeframes'
+import { CloseDialog } from '../positions/CloseDialog'
+import { ONE_TAP_FIELD } from '../kit/one-tap'
 import { saveScreenshot } from './LiveChart'
-import { lastPriceFields, lineChartFields } from './style-appearance'
+import { bidAskFields, highLowFields, studyLabelFields } from './axis-values'
+import { lastPriceFields, lineChartFields, prevCloseFields } from './style-appearance'
+import { statusLineFields } from './status-line'
+import { timeAxisFields } from './time-axis'
 import { layerInputs } from './studies'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
 import { PRICE_SIDES, scaleEntries } from './price-scale'
@@ -113,6 +119,7 @@ const fields: FieldSpec[] = [
     type: 'enum',
     default: 'M5',
     options: TIMEFRAMES,
+    accepts: (id) => parseFrame(id) !== null,
     sync: 'interval',
   },
   {
@@ -124,7 +131,7 @@ const fields: FieldSpec[] = [
     min: 1,
     max: 1_000_000,
     sync: 'interval',
-    tip: 'Tick 是笔数，Volume、Delta 是成交量，Range、Renko 是最小价位数，Reversal 是 Probe（最小价位数）',
+    tip: 'Tick 是笔数，Volume、Delta 是成交量，Range、Renko 是最小价位数，Reversal 是 Probe（最小价位数）；Line break 是线数（另有每根时间柱的分钟数），Kagi 是反转量（最小价位数），P&F 是格子大小（最小价位数）',
   },
   {
     key: 'reversalValue',
@@ -136,6 +143,28 @@ const fields: FieldSpec[] = [
     max: 1_000_000,
     sync: 'interval',
     tip: 'Reversal 柱的 Value：走出 Probe 之后回撤多少个最小价位收柱',
+  },
+  {
+    key: 'lineBreakMinutes',
+    label: 'Line break 时间柱（分钟）',
+    tab: 'source',
+    type: 'number',
+    default: 5,
+    min: 1,
+    max: 1440,
+    sync: 'interval',
+    tip: 'Line break 柱：取每根几分钟的时间柱的收盘价来画线（它没有格子大小，逐笔上每动一跳就是一根线）',
+  },
+  {
+    key: 'pnfReversal',
+    label: 'P&F 反转格数',
+    tab: 'source',
+    type: 'number',
+    default: 3,
+    min: 1,
+    max: 1_000_000,
+    sync: 'interval',
+    tip: 'P&F 柱：价格反向走多少格换一列（经典是 3 格反转）',
   },
   {
     key: 'loadDays',
@@ -164,8 +193,9 @@ const fields: FieldSpec[] = [
     type: 'list',
     default: ['M5', 'H1', 'D'],
     pattern: INTERVAL_KEY_PATTERN,
+    valid: validIntervalKey,
     max: 30,
-    tip: '时间柱写周期（M5、H1），非时间柱写 种类:大小（range:100，Reversal 写 reversal:7/4）；工具条上按周期从小到大排，数字键 1–0 切前十个',
+    tip: '时间柱写周期（M5、H1），非时间柱写 种类:大小（range:100，Reversal 写 reversal:7/4，P&F 写 pnf:格子/反转格数，Line break 写 linebreak:线数/分钟数）；工具条上按周期从小到大排，Alt+1–0 切前十个',
   },
 
   {
@@ -222,7 +252,6 @@ const fields: FieldSpec[] = [
   },
   { key: 'priceLine', label: '现价线', tab: 'source', type: 'bool', default: true },
   { key: 'weekendFilter', label: '过滤周末', tab: 'source', type: 'bool', default: false },
-  { key: 'compactLegend', label: '紧凑图例', tab: 'source', type: 'bool', default: false },
   {
     key: 'lightCharts',
     label: '轻量图表',
@@ -285,10 +314,20 @@ const fields: FieldSpec[] = [
     options: CURSORS,
     tip: '十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）',
   },
-  { key: 'showVolume', label: '成交量', tab: 'style', type: 'bool', default: true },
+  {
+    key: 'showVolume',
+    label: '成交量',
+    tab: 'style',
+    type: 'bool',
+    default: true,
+    tip: '图下方的成交量柱；图例里写不写量在「状态栏」页',
+  },
   { key: 'volumeHeight', label: '成交量高度', tab: 'style', type: 'number', default: 20, min: 5, max: 50, unit: '%' },
   { key: 'volumeMa', label: '成交量均线', tab: 'style', type: 'bool', default: false },
   { key: 'heatmapLayer', label: '订单簿热力层', tab: 'style', type: 'bool', default: false },
+
+  // 状态栏：图例显示什么（字段与映射在 status-line.ts）。
+  ...statusLineFields,
 
   // 画布：十字线样式、窗格分隔线、品种水印、坐标轴文字（字段与映射在 canvas-appearance.ts）。
   ...canvasFields,
@@ -340,22 +379,14 @@ const fields: FieldSpec[] = [
     options: PRICE_SIDES,
   },
   { key: 'linkPriceAxis', label: '链接价格轴', tab: 'priceAxis', type: 'bool', default: false },
-  { key: 'axisLastPrice', label: '最新价', tab: 'priceAxis', type: 'enum', default: 'both', options: AXIS_LABEL },
-  // 现价线的颜色与线型（字段与映射在 style-appearance.ts）。
+  // 商品代码（最新价的名称、标签、横线）、现价线的颜色与线型（字段与映射在 style-appearance.ts）。
   ...lastPriceFields,
-  { key: 'axisPrevClose', label: '昨收', tab: 'priceAxis', type: 'enum', default: 'off', options: AXIS_LABEL },
-  { key: 'axisHighLow', label: '最高 / 最低', tab: 'priceAxis', type: 'enum', default: 'off', options: AXIS_LABEL },
-  {
-    key: 'axisBidAsk',
-    label: '买一 / 卖一',
-    tab: 'priceAxis',
-    type: 'enum',
-    default: 'off',
-    options: AXIS_LABEL,
-    tip: '实时盘口的最优买价、卖价：横线和价格轴上的标签各自能开；没有盘口（数据源没提供、断线）时不画',
-  },
-  { key: 'bidColor', label: '买一颜色', tab: 'priceAxis', type: 'color', default: '', tip: BID_ASK_COLOR_HINT },
-  { key: 'askColor', label: '卖一颜色', tab: 'priceAxis', type: 'color', default: '', tip: BID_ASK_COLOR_HINT },
+  // 前一天收盘的标签、横线与颜色（字段在 style-appearance.ts）。
+  ...prevCloseFields,
+  // 指标和财务数据、高点和低点（加颜色）、Bid 和 Ask（加两个颜色）：多选下拉（字段在 axis-values.ts）。
+  ...studyLabelFields,
+  ...highLowFields,
+  ...bidAskFields,
   { key: 'axisCountdown', label: '倒计时', tab: 'priceAxis', type: 'enum', default: 'label', options: AXIS_LABEL },
 
   {
@@ -364,12 +395,18 @@ const fields: FieldSpec[] = [
     tab: 'timeAxis',
     type: 'enum',
     default: 'local',
-    options: [
-      ['local', '本地'],
-      ['utc', 'UTC'],
-    ],
+    options: TIME_ZONES,
   },
-  { key: 'sessionBreaks', label: '时段分隔线', tab: 'timeAxis', type: 'bool', default: true },
+  {
+    key: 'sessionBreaks',
+    label: '时段分隔线',
+    tab: 'timeAxis',
+    type: 'bool',
+    default: false,
+    tip: '日内周期每个日界画一条竖线（主图和副图都有），日线及以上不画。日界按 UTC 0 点切，不跟上面的时区；交易所日历（#193）之后再改',
+  },
+  // 时间标签的星期、日期格式、小时制（字段与映射在 time-axis.ts）。
+  ...timeAxisFields,
 
   {
     key: 'footprintContent',
@@ -649,6 +686,7 @@ const fields: FieldSpec[] = [
   },
   { key: 'showTradingPanel', label: '交易面板', tab: 'trading', type: 'bool', default: false },
   { key: 'domTrader', label: 'DOM Trader', tab: 'trading', type: 'bool', default: false },
+  ONE_TAP_FIELD,
 
   { key: 'showDrawingRail', label: '显示绘图栏', tab: 'drawing', type: 'bool', default: true },
   { key: 'railCollapsed', label: '收起绘图栏', tab: 'drawing', type: 'bool', default: false },
@@ -1172,6 +1210,7 @@ export const chartSpec: PanelSpec = {
     ['pane', '面板'],
     ['source', '来源'],
     ['style', '样式'],
+    ['statusLine', '状态栏'],
     ['canvas', '画布'],
     ['priceAxis', '价格轴'],
     ['timeAxis', '时间轴'],
@@ -1206,6 +1245,7 @@ export const chartSpec: PanelSpec = {
     replayDate: ReplayDateDialog,
     timeframes: TimeframeDialog,
     customInterval: CustomIntervalDialog,
+    close: CloseDialog,
   },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
 }

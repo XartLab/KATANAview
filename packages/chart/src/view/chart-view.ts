@@ -25,6 +25,7 @@ import { builtinPrimitives } from '../primitives/builtins'
 import type { ChartPrimitive } from '../primitives/primitive'
 import { tableRowsPrimitive } from '../primitives/table-rows'
 import {
+  hasLabel,
   lastPriceColor,
   tickCandidates,
   type Crosshair,
@@ -35,7 +36,7 @@ import {
 } from '../render/frame'
 import { drawMain } from '../render/main-layer'
 import { drawOverlay } from '../render/overlay-layer'
-import { axisWidthFor, pillFont } from '../render/price-labels'
+import { axisWidthFor, pillFont, studyLabelName } from '../render/price-labels'
 import { emptyOutput, type StudyInputsEvent } from '../studies/types'
 import { paneCursor } from './cursors'
 import { attachInteraction } from './interaction'
@@ -80,6 +81,8 @@ export type ChartView = {
   animateReset(): void
   /** 重置视图（导航按钮、右键菜单、Alt+R）：复位间距与右侧留白，各格价格轴回自动缩放。 */
   resetView(): void
+  /** 只重置时间坐标（双击时间轴、时间轴右键菜单的「重置时间坐标」）：间距和右侧留白补间回默认，价格轴不动。 */
+  resetTimeScale(): void
   scrollToLatest(): void
   /** 这一帧画的最新一根（实时补间时是插值）。 */
   shownLast(): Bar | undefined
@@ -170,6 +173,12 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   let ghost: { canvas: HTMLCanvasElement; start: number } | null = null
   let snapScales = true
   let snapTicks = true
+  /**
+   * 网页字体载完后的下一帧：价格轴宽度按新字体量出来的改，不走下面 2px 的死区。死区是免得行情一跳、价格轴宽度跟着抖；
+   * 但第一次量时字体还没到，用后备字体量出的宽度跟 Inter 差不到 2px 的话，没有这一步就会一直留着旧宽度，
+   * 绘图区差 1~2px，画面成了「字体先到还是后到」的函数（#299）。
+   */
+  let remeasureAxis = false
   let lastFrameAt = 0
   const priceFaders = new Map<string, Fader<number>>()
   const timeFader = new Fader<{ time: number; label: string }>()
@@ -194,6 +203,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     },
     () => {
       footprints.clear()
+      remeasureAxis = true
       invalidate()
     },
   )
@@ -316,6 +326,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       collapsed: pane.collapsed,
       studies: (pane.study ? [pane.study] : model.studies.filter((state) => state.def.overlay)).map((state) => ({
         id: state.spec.id,
+        name: state.def.short,
         output: state.output ?? emptyOutput(),
         visible: state.spec.visible !== false,
       })),
@@ -475,7 +486,19 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       const label = model.seriesLabel(series)
       if (label?.axis === 'primary') samples.push(label.text)
     }
-    const { countdown, note } = model.options.lastPrice
+    // 指标只开名称（没开值）时，名字写在轴上的一块标签里：轴也要放得下。
+    const studyLabels = model.options.studyLabels
+    if (studyLabels.name && !studyLabels.value)
+      for (const pane of paneViews())
+        for (const study of pane.studies)
+          if (study.visible)
+            for (const plot of study.output.plots)
+              if (plot.values[plot.values.length - 1] != null) samples.push(studyLabelName(study, plot))
+    const { countdown, note, name, label, format } = model.options.lastPrice
+    // 「价格和百分比值」的百分比行也要放得下。
+    if (format === 'priceAndPercent' && hasLabel(label)) samples.push(model.price.percentFromBase(last.close))
+    // 现价标签关着、只画名字的那一块（见 price-labels.ts 的 lastNameLabel）：轴也要放得下名字。
+    if (name && !hasLabel(label)) samples.push(name)
     if (countdown && note) {
       const sample = note.replace(/\d/g, '0')
       if (noteSample === null || ctx.measureText(sample).width > ctx.measureText(noteSample).width) noteSample = sample
@@ -593,7 +616,10 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       snapScales = false
       model.fit(shown, how, layout.paneWidth, primitiveExtent)
       const columns = measureColumns()
-      if (Math.abs(columns.right - layout.axisWidth) > 2 || Math.abs(columns.left - layout.leftWidth) > 2) {
+      const exact = remeasureAxis
+      remeasureAxis = false
+      const gap = exact ? 0 : 2
+      if (Math.abs(columns.right - layout.axisWidth) > gap || Math.abs(columns.left - layout.leftWidth) > gap) {
         applyAxisWidth(columns.right, columns.left)
         model.fit(shown, how, layout.paneWidth, primitiveExtent)
       }
@@ -653,6 +679,11 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     invalidate()
   }
 
+  function resetTimeScale() {
+    animateReset()
+    invalidate()
+  }
+
   /** 按钮的显示与摆放：显示方式、指针在不在图上 / 在哪一格上、窗格的位置都可能让它变，所以这几处变了都调。 */
   function syncButtons() {
     const { navigation, pane } = model.options.buttons
@@ -666,7 +697,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     const hovered = pointer ? paneAt(model.boxes(), pointer.y) : -1
     paneButtons.sync({
       mode: pane,
-      panes: model.paneInfo(layout.leftWidth),
+      panes: model.paneInfo(layout.leftWidth, layout.axisWidth),
       hover: model.panes[hovered]?.id ?? null,
       axisWidth: layout.axisWidth,
     })
@@ -750,7 +781,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   }
 
   function emitPanes() {
-    const info = model.paneInfo(layout.leftWidth)
+    const info = model.paneInfo(layout.leftWidth, layout.axisWidth)
     const key = JSON.stringify(info)
     if (key === lastPanes) return
     lastPanes = key
@@ -891,6 +922,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     zoomBase,
     animateReset,
     resetView,
+    resetTimeScale,
     scrollToLatest,
     shownLast: () => shown[shown.length - 1],
     dataReset() {
@@ -954,7 +986,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     subscribeVisiblePriceRange: (listener) => subscribe(priceRangeListeners, listener),
     autoScale: () => model.price.autoScale,
     subscribeAutoScale: (listener) => subscribe(autoScaleListeners, listener),
-    paneInfo: () => model.paneInfo(layout.leftWidth),
+    paneInfo: () => model.paneInfo(layout.leftWidth, layout.axisWidth),
     regionAt(x, y) {
       const where = interaction.region(x - layout.leftWidth, y)
       if (where === 'pane' || where === 'time' || where === 'separator' || where === 'corner')

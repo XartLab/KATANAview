@@ -37,7 +37,7 @@ describe('图表设置里没有数据源给不了的入口', () => {
 
   it('时区只剩本地和 UTC', () => {
     const timezone = chartSpec.fields.find((field) => field.key === 'timezone')
-    expect(timezone?.type === 'enum' && timezone.options.map(([id]) => id)).toEqual(['local', 'utc'])
+    expect(timezone?.type === 'enum' && timezone.options.map(([id]) => id)).toEqual(['utc', 'local'])
   })
 
   it('旧存档里这些键被忽略，存成「交易所」的时区按默认（本地）读，别的设置照常生效', () => {
@@ -62,5 +62,18 @@ describe('图表设置里没有数据源给不了的入口', () => {
     expect(ordered.map((entry) => entry.tool.id)).not.toContain('session')
     expect(ordered.find((entry) => entry.tool.id === 'screenshot')?.hidden).toBe(true)
     expect(ordered[0].tool.id).toBe('settings')
+  })
+})
+
+describe('timeframe 设置', () => {
+  it('预设和任意合法的周期 id 都能设，不合法的被拒', () => {
+    const config = emptyConfig()
+    for (const id of ['M7', 'S45', 'H3', 'D2', 'W2', 'MN6', 'Y', 'M1']) {
+      const next = setSetting(chartSpec, config, 'timeframe', id)
+      if (typeof next === 'string') throw new Error(`${id}：${next}`)
+      expect(resolveSettings(chartSpec, next.settings).timeframe).toBe(id)
+    }
+    for (const id of ['M0', 'X9', 'M60', 'H24', 'D1', 'MN12', 'S60', 'M1440', 'M7 ', '', 'm7'])
+      expect(setSetting(chartSpec, config, 'timeframe', id), id).toContain('不合法')
   })
 })
