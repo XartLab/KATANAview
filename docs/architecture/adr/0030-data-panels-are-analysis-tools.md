@@ -74,6 +74,7 @@ AntV Infographic（[antvis/Infographic](https://github.com/antvis/Infographic)�
 4. **视图目录封闭，按需加组件，不放宽规格。** 照 Infographic 的拆法：一个视图 = 结构 + 数据项。
    结构是表、分组表、矩形树、序列与时间线、消息流、瀑布、曲线；数据项是一行或一格长什么样：读数、徽标、迷你线、进度。
    全用我们的 UI 件画，跟主题与组件卡走。目录里没有的视图，就写一个组件登记进目录。
+   样式照 #305 已定的（用户 2026-10-15）：照 TradingView 的组件语言，A 股专有的用它的语言自己组（分组列表、筛选药丸、居中条形），不做大数字卡片墙。
 5. **联动通道。** 品种照旧：它是面板实例上的字段，同组所有面板都跟着换。周期、板块、交易日是可同步的设置：
    字段上的 `sync` 从只认周期改成通道名，同组同种类的面板跟着变，经 `controller.panelAction`（[0003](./0003-panels-talk-through-controller-and-host.md)）存档、
    跨窗口走现有的联动消息，不走 [0012](./0012-group-sync-uses-a-transient-channel.md) 的短暂通道。
