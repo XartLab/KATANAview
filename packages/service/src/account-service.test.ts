@@ -79,8 +79,8 @@ function watchAccount(
   const events: AccountEvent[] = []
   const errors: { code: string; message: string }[] = []
   const statuses: { live: boolean; message?: string }[] = []
-  core.link.open('account.watch', params, {
-    data: (body) => {
+  core.link.open('account.watch', params as { source: string }, {
+    data: (body: unknown) => {
       const event = body as AccountEvent
       events.push(event)
       state = applyAccountEvent(state, event)

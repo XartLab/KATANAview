@@ -78,7 +78,7 @@ describe('账户状态 → 能力键', () => {
     const vault = createMemoryVault()
     vault.write('okx-demo', { ...FAKE_CREDENTIALS, apiSecret: 'WRONGSECRET0123456789ABCDEF012345' })
     const { info, source } = await start(vault)
-    await until(() => (info().capabilities.account.reason?.text ?? '').includes('拒绝'), '被拒')
+    await until(() => (info().capabilities.account?.reason?.text ?? '').includes('拒绝'), '被拒')
     expect(info().capabilities.account).toMatchObject({ ok: false, reason: { code: 'not_configured' } })
     expect(hasCapability(info(), 'bars')).toBe(true)
     expect((await source.directory!()).instruments.length).toBeGreaterThan(0)
@@ -86,7 +86,7 @@ describe('账户状态 → 能力键', () => {
 
   it('保险箱用不了：账户 not_configured，原因里有保险箱的话', async () => {
     const { info } = await start(Object.assign(createUnavailableVault('没有系统钥匙串'), { names: () => [] }))
-    expect(info().capabilities.account.reason?.text).toContain('没有系统钥匙串')
+    expect(info().capabilities.account?.reason?.text).toContain('没有系统钥匙串')
   })
 })
 
