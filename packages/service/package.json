@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@katanaview/market": "workspace:*",
+    "okx-api": "3.2.6",
     "ws": "8.22.0"
   },
   "devDependencies": {

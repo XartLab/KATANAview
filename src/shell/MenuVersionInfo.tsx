@@ -1,0 +1,24 @@
+import { describeLocalService } from '../connections/local-service'
+import { Led } from '../ui/Led'
+import { APP_BUILD, APP_VERSION } from './app-info'
+import { useLocalService } from './LocalServiceStatus'
+
+/**
+ * 主菜单里的版本信息块：不可点的灰字。位置照 ATAS X 的账号信息块（邮箱、License type、Expiration、Platform version，2026-10-19 实测，#397）；
+ * 我们没有账号也没有许可证，所以放：版本号、构建类型（开发 / 正式）、本机服务的状态（读顶栏同一个监视器，不另造）。
+ */
+export function MenuVersionInfo() {
+  const service = describeLocalService(useLocalService())
+  return (
+    <div className="kc-menu-info" role="group" aria-label="版本信息">
+      <div className="kc-menu-info-row">
+        <span>版本 {APP_VERSION}</span>
+        <span>{APP_BUILD}构建</span>
+      </div>
+      <div className="kc-menu-info-row" title={service.detail}>
+        <Led state={service.led} label={service.label} />
+        <span>{service.label}</span>
+      </div>
+    </div>
+  )
+}

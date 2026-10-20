@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { Account, Order } from '../../ledger/types'
+import type { Account, Order } from '@katanaview/ledger'
 import { DataTable } from '../kit/DataTable'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'

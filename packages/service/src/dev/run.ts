@@ -10,7 +10,9 @@ import { readFile } from 'node:fs/promises'
 import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { createService } from '../server.ts'
-import { createMainHub, createScope, systemClock } from '../sources.ts'
+import { createLiveSources } from '../okx/live.ts'
+import { createMainHub, createScope, systemClock, type SourceAdapter } from '../sources.ts'
+import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { createLanes } from './lanes.ts'
 import { simAdapter } from './sim-source.ts'
 
@@ -46,7 +48,17 @@ async function main() {
   const token = generateToken()
   const allowedOrigins = originsFromArguments(process.argv.slice(2), process.env)
   // 开发 / 测试入口才装配模拟市场；设了 KATANA_TEST_ADMIN_TOKEN 才开测试车道的控制接口。
-  const adapters = [simAdapter()]
+  const adapters: SourceAdapter[] = [simAdapter()]
+  // KATANA_OKX 装配 OKX 数据源（默认不装，免得浏览器测试的数据源清单多一项）：live = 连 OKX 官方的公开行情；fake = 连本地的假 OKX（离线看整条链路）。
+  const okxMode = process.env.KATANA_OKX
+  let fakeOkx: FakeOkx | null = null
+  if (okxMode === 'live' || okxMode === 'fake') {
+    if (okxMode === 'fake') fakeOkx = await startFakeOkx()
+    const okx = createLiveSources(fakeOkx ? { rest: { baseUrl: fakeOkx.url }, stream: { wsUrl: fakeOkx.wsUrl } } : {})
+    adapters.push(okx.adapter)
+  } else if (okxMode !== undefined && okxMode !== '') {
+    throw new Error(`KATANA_OKX 只认 live 或 fake：${okxMode}`)
+  }
   const adminToken = process.env.KATANA_TEST_ADMIN_TOKEN
   const lanes = adminToken ? createLanes({ adapters, main: createScope(adapters, systemClock), adminToken }) : null
   const service = createService({
@@ -65,6 +77,7 @@ async function main() {
     if (stopping) return
     stopping = true
     await service.close()
+    await fakeOkx?.close()
     await removeHandoff(path, token)
     process.exit(0)
   }
@@ -73,7 +86,9 @@ async function main() {
 
   console.log(`KATANA 本机服务已启动：http://127.0.0.1:${port}`)
   console.log(`允许的页面来源：${allowedOrigins.join('、')}`)
-  console.log(`数据源：${adapters.map((adapter) => adapter.info().name).join('、')}（只有开发入口装配）`)
+  console.log(
+    `数据源：${adapters.map((adapter) => adapter.info().name).join('、')}${fakeOkx ? '（OKX 是本地假服务）' : ''}`,
+  )
   if (lanes) console.log('测试车道的控制接口已开（/__test/，要管理 token）')
   console.log(`地址与 token 写在 ${path}（只有当前用户读得了，这里不打印 token）`)
 }

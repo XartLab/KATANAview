@@ -7,11 +7,9 @@ import {
   startReplay,
   subscribeReplay,
 } from '../../connections/replay'
-import { createGateway } from '../../execution/gateway'
-import { createFakeReplayPort } from '../../execution/test-port'
-import type { ReplayPort } from '../../execution/types'
-import { createLedger } from '../../ledger/ledger-store'
-import { createMemoryPort } from '../../ledger/port'
+import { createGateway, type ReplayPort } from '@katanaview/execution'
+import { createFakeReplayPort } from '@katanaview/execution/testing'
+import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import type { PanelHost } from '../kit/host'
 import { resolveSettings } from '../kit/config'
 import type { PanelContext } from '../kit/types'

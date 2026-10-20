@@ -1,6 +1,5 @@
 import { currentReplay, replayFollows } from '../../connections/replay'
-import { exitLegOf, EXIT_LEG_TEXT } from '../../ledger/legs'
-import type { Order } from '../../ledger/types'
+import { exitLegOf, EXIT_LEG_TEXT, type Order } from '@katanaview/ledger'
 import type { PanelHost } from '../kit/host'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { closeLine, placeAt, tradeQty, type TradeScope } from './trade-actions'

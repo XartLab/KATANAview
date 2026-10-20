@@ -5,7 +5,7 @@
 k3s，每个任务一个新容器、用完即删，按排队数自动扩缩，容器任务（Playwright 官方镜像）用 dind 模式。
 
 这篇文档是那个方向的**小验证（spike）**：脚本和步骤都在这里，**你在自己的机器上执行**，回来告诉我们结果。
-验证期间不改 `ci.yml` 和 [在 au-5090 上跑 CI](ci-runner.md)：现在的 systemd runner 照常工作，ARC 只响应
+验证期间不改 `ci.yml` 和 [在自托管 runner 上跑 CI](ci-runner.md)：现在的 systemd runner 照常工作，ARC 只响应
 `arc-smoke.yml` 这个手动触发的 workflow。
 
 跑不通就退回「一台机器手工装多个 systemd runner 实例」，并在 #383 记下原因。
