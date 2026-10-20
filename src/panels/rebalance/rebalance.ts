@@ -1,17 +1,23 @@
 import type { Instrument } from '@katanaview/market'
-import { tickPlaces } from '../../ledger/format'
-import { canon, D, dec, ZERO, type Dec } from '../../ledger/num'
-import { pnlCurrency } from '../../ledger/pairing'
-import type { InstrumentSpec, Money, Side } from '../../ledger/types'
-import type { TargetPortfolio } from '../kit/targets'
 import {
+  tickPlaces,
+  canon,
+  D,
+  dec,
+  ZERO,
+  type Dec,
+  pnlCurrency,
   accountCode,
   bookLeaves,
   isNotional,
   marketValue,
   type BookInput,
   type BookLeaf,
-} from '../../portfolio/book-leaves'
+  type InstrumentSpec,
+  type Money,
+  type Side,
+} from '@katanaview/ledger'
+import type { TargetPortfolio } from '../kit/targets'
 import { buildBook } from '../positions/position-book'
 
 // 再平衡台（RebalanceDesk，#337）的纯逻辑：目标组合 vs 当前组合，差多少、怎么下。

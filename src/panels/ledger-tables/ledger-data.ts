@@ -1,4 +1,4 @@
-import type { Ledger } from '../../ledger/ledger-store'
+import type { Ledger } from '@katanaview/ledger'
 import { downloadText } from '../kit/download'
 import type { usePanelHost } from '../kit/host'
 

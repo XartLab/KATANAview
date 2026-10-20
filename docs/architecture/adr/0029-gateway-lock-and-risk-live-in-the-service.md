@@ -258,6 +258,9 @@
 **PR1 · 抽包（纯搬家，不改行为）。** 建 `@katanaview/ledger`、`@katanaview/execution`，按第 1 节把纯代码搬过去，改 import（机械活），前端暂时仍然在浏览器里运行网关（只是代码住在包里）。这是能单独过门禁、单独评审的重构步骤，不是权宜：终态里这些代码就在这两个包里。
 - 验收：`pnpm test`、`pnpm typecheck`、`pnpm build` 全过；`pnpm test:e2e` 的截图基线一张不变；`execution-purity` 测试存在，并在包里临时加一行 `import 'node:fs'` 会失败；搬走的单测一个不少地在新位置跑。
 - 做完的判据：`git mv` 为主，除了 import 路径与 `ledger-store` 的拆分，diff 里没有逻辑改动。
+- **落地记录（#416）：** 与上面的写法有四处不同，都是按现有代码定的。①`ledger-store.ts` 本身已经不碰 React、DOM、IndexedDB（存储与多标签页通知早就是 `createLedger` 的注入口），所以整个文件进包，不用拆；浏览器一侧是 `idb-store.ts` 与 `browser.ts`，留在 `src/ledger/`。
+  ②台账和网关原来直接引 `logging/log`，包里不能依赖应用，改成 `createLedger` / `createGateway` 的可选参数 `log`（形状 `Logger`，不传不记），前端的接线处传应用的日志。③`@tanstack/react-store` 的 `createStore` 换成 `@tanstack/store`（同版本，已在锁文件里），包里不拉进 React。
+  ④`csv.ts`（懒加载 papaparse）和 `replay-port.ts`（接数据源与回放时钟）留在 `src/`：前者只服务本机账户的导入导出，后者依赖 `connections/`，进包就破坏了纯度；`replay-port.ts` 是网关要的 `ReplayPort` 的前端实现，以后服务里有它自己的。
 
 **PR2 · 服务里的交易模块，线路 op 与存储（界面还没用）。** `service/trading/`（SQLite、装配、`ops.ts`）、`wire/trading.ts`、角色（`ui` / `agent`）、`cid` 去重、`ledger.watch` / `trading.watch` / `risk.watch` / `account.quote.watch`、第 4 节的 `classify`、第 7 节的恢复规则；服务的开发 / 测试入口按车道建内存库实例；`service-trading-only-via-ops` 等规则生效。开头先在桌面外壳里冒烟 `node:sqlite`。
 - 验收（都是 `packages/service` 里用真 WebSocket 的协议测试，不需要浏览器）：

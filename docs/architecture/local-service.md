@@ -303,6 +303,7 @@ Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据
 ```
 前端：src → @katanaview/market → @katanaview/chart        （不引入 service、desktop）
 本机服务：packages/service                                  （只经出口用 market；线上约定走 @katanaview/market/wire）
+纯核心：@katanaview/execution → @katanaview/ledger           （不带 Node 与 DOM；现在前端在浏览器里用，决策记录 0029 的后续步骤搬进服务）
 桌面外壳：packages/desktop → packages/service 的出口         （只用消息约定）
 ```
 

@@ -33,12 +33,17 @@ import {
 } from '../panels/kit/config'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
 import { MAX_CUSTOM_INTERVALS, type Prefs } from '../panels/kit/host'
-import { appReplayPort, appSpecFor, createGateway, type ExecutionGateway } from '../execution'
-import type { RiskAction, RiskActionResult } from '../risk'
-import { createLedger, type Ledger } from '../ledger/ledger-store'
-import { createMemoryPort } from '../ledger/port'
-import type { LedgerAction, LedgerResult } from '../ledger/actions'
-import type { Account, Batch } from '../ledger/types'
+import { appReplayPort, appSpecFor } from '../execution/replay-port'
+import { createGateway, type ExecutionGateway, type RiskAction, type RiskActionResult } from '@katanaview/execution'
+import {
+  createLedger,
+  type Ledger,
+  createMemoryPort,
+  type LedgerAction,
+  type LedgerResult,
+  type Account,
+  type Batch,
+} from '@katanaview/ledger'
 import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels/kit/link-bridge'
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { collectPending, createProposals, type PendingItem } from './proposals'
@@ -185,12 +190,13 @@ export type WindowPorts = { locks?: WindowLocks; bridge?: LinkBridge }
  */
 export function createConsoleController(
   storage: StoragePort,
-  ledger: Ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) }),
+  ledger: Ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), log }),
   execution: ExecutionGateway = createGateway({
     ledger,
     storage,
     replay: appReplayPort(),
     specFor: appSpecFor,
+    log,
   }),
   { locks = createWindowLocks({ manager: null, channel: null }), bridge = createLinkBridge(null) }: WindowPorts = {},
 ) {

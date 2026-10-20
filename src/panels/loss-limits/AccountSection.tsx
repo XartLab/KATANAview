@@ -1,5 +1,5 @@
-import type { AccountRiskView } from '../../execution'
-import type { Account } from '../../ledger/types'
+import type { AccountRiskView } from '@katanaview/execution'
+import type { Account } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Led } from '../../ui/Led'
 import { SOURCE_NAMES } from '../ledger-tables/ledger-view'

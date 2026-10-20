@@ -1,7 +1,7 @@
 # 账户模型
 
 台账（决策记录 [0014](../adr/0014-trade-ledger-has-its-own-layer-and-store.md)）里一个账户有来源、币种、持仓模式（净额 / 对冲）、成本法，
-以及指向外部的 `external: { provider, ref }`。类型在 `src/ledger/types.ts`：
+以及指向外部的 `external: { provider, ref }`。类型在 `packages/ledger/src/types.ts`：
 
 ```ts
 type AccountSource = 'manual' | 'import' | 'sim' | 'replay' | 'live'
@@ -49,7 +49,7 @@ type AccountSource = 'manual' | 'import' | 'sim' | 'replay' | 'live'
 用户 2026-10-20 定（#403 / #406 / #411）。落到实处：
 
 1. **KATANA 的账户**：只有 KATANA 的 Gateway 能对它下单。结构检查：场所只被 `gateway.ts` 引入、台账的适配器写入口每个名字只能占一次
-   （0016，`src/execution/single-entrance.test.ts`，已落地）。
+   （0016，`packages/execution/src/single-entrance.test.ts`，已落地）。
 2. **服务进程之间**：数据目录里放一个独占锁文件，同一份数据只允许一个服务进程启用交易模块；第二个进程交易模块不启用并写明原因（0029 第 6 节，提议）。
 3. **别的程序用同一个密钥下单**：技术上拦不住（例如带交易权限的 okx/agent-trade-kit）。能做的是检测：KATANA 的所有单打 `tag`，对账时发现不是我们的 `tag` 就在界面标「外部下单」并告警
    （#403 调研第 7 点，归 #407；计划）。这是检测，不是拦截。因此也要求：**带交易权限的 agent-trade-kit 不要和 KATANA 管同一个账户**（#403 补充评论）。

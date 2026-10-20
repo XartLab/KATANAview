@@ -1,13 +1,16 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
-import type { TradeInput } from './actions'
-import { parseBackup } from './backup'
+import {
+  type TradeInput,
+  type Tag,
+  type TripReview,
+  parseBackup,
+  createLedger,
+  createMemoryPort,
+} from '@katanaview/ledger'
 import { openIdbPort } from './idb-store'
-import { createLedger } from './ledger-store'
-import { createMemoryPort } from './port'
-import { BTC_PERP, T0, trade } from './test-data'
-import type { Tag, TripReview } from './types'
+import { BTC_PERP, T0, trade } from '@katanaview/ledger/testing'
 
 // 标签（错误类型）与交易复盘（#390，决策记录 0027）：建、改、删，引用的清理，权限，落盘与往返。
 

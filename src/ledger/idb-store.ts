@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
-import { TOMBSTONE_TTL, type LedgerPort } from './port'
 import {
+  TOMBSTONE_TTL,
+  type LedgerPort,
   emptyRecords,
   LEDGER_FORMAT,
   RECORD_KINDS,
@@ -15,7 +16,7 @@ import {
   type Tag,
   type Trade,
   type TripReview,
-} from './types'
+} from '@katanaview/ledger'
 
 // IndexedDB 存储（idb 8.0.3：对 IndexedDB 的薄薄一层 Promise 包装，事务仍由我们掌控；选型比较见决策记录 0014）。
 // 库名 katana.console.ledger；每个对象仓库都有 rev 索引（读增量用）；trades 另有 [账户, 去重键] 的唯一索引，墓碑的去重键是 null 不进索引。
