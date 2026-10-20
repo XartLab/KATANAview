@@ -6,7 +6,7 @@
 flowchart TB
   subgraph origin["谁发起"]
     ui["手动：界面里下单、改单、撤单、平仓"]
-    run["自动运行：网格、定投、信号策略（#409；执行方待定）"]
+    run["自动运行：网格、定投、信号策略（由 Nautilus 执行，用户 2026-10-20）"]
     agent["Agent：window.katana，将来的 MCP 端点"]
   end
 
@@ -30,7 +30,7 @@ flowchart TB
   agent -->|"pending.submit"| pend
   pend -->|"人接受，全部重新检查"| ops
   ui -->|"下单意图 + cid"| ops
-  run -->|"下单意图 + 运行 id"| ops
+  run -->|"由 Nautilus 执行"| nt
   ops --> chk
   chk --> rp
   chk --> okx
@@ -74,7 +74,7 @@ flowchart TB
 | 来源 | 怎么进 | 现状 |
 |---|---|---|
 | 手动（图上点、下单面板、持仓平仓、回放交易面板） | 面板经 `controller.execution`（界面与 `window.katana` 共用的控制器入口，0003）发到 Gateway | 已落地，Gateway 在前端；#406 后变成发「下单意图」给服务（`order.place` 等，带 `cid` 去重） |
-| 自动运行（网格、定投、信号策略） | 若经 KATANA：同样是下单意图，每笔带「哪次运行下的」（#409）。若由 Nautilus 执行：不经 KATANA，见下 | 待定：谁执行（待定清单 1）；#409 只定了「每笔带运行 id」 |
+| 自动运行（网格、定投、信号策略） | 由 Nautilus 执行，用它的专用账户，不经 KATANA 网关；KATANA 经桥看每次运行的单与状态（#409） | 已定（用户 2026-10-20） |
 | Agent | `window.katana.execution.submit` → 待确认队列 → 人接受 → Gateway；将来 MCP 端点同样只映射到 `pending.submit`（0029 第 6 节） | 页面里的路径已落地；MCP 端点计划，另开 ADR |
 | Nautilus 实盘账户 | Nautilus 自己的网关；KATANA 不能对该账户下单 | 已定（#411 结论），没有实现 |
 | 手工记账 | 台账手工录入 / CSV 导入，不是下单 | 已落地（0014、0016） |

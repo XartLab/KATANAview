@@ -38,11 +38,11 @@
 
 | # | 待定 | 在哪篇 |
 |---|---|---|
-| 1 | 自动运行（网格、定投、信号策略）由谁执行：KATANA 自己的运行器，还是 OpenAlice / Nautilus；经 KATANA 网关的运行怎么带「运行 id」 | [总览](overview.md)、[外部引擎](engines.md) |
+| 1 | ~~自动运行由谁执行~~ **已定：由 Nautilus 执行**（用户 2026-10-20） | [总览](overview.md)、[外部引擎](engines.md) |
 | 2 | Nautilus 专用账户在台账里用什么来源值（现在 `AccountSource` 没有「引擎」） | [账户模型](accounts.md) |
-| 3 | 回放账户是否仍算「账户」（0016、0017 现状是账户；#412 的说法把回放 / 回测都叫「运行」） | [账户模型](accounts.md) |
+| 3 | ~~回放账户是否仍算「账户」~~ **已定：回放与回测仍按账户分，账户按登录的 API 分模拟盘与实盘**（用户 2026-10-20） | [账户模型](accounts.md) |
 | 4 | A 股券商账户在台账里的 `external.provider` 取值、哪家券商先接、是否接 | [账户模型](accounts.md)、[接入通道](channels.md) |
-| 5 | 全局交易锁是否同时对 Nautilus 专用账户发「停止」（它的单不过 KATANA 网关，锁拦不住） | [外部引擎](engines.md) |
+| 5 | ~~全局交易锁是否同时对 Nautilus 发停止~~ **已定：要**（用户 2026-10-20）；停止怎么落到 Nautilus 待核对 | [外部引擎](engines.md) |
 | 6 | KATANA 与 Nautilus 之间的桥：线协议、谁拉起进程、断线重连 | [外部引擎](engines.md) |
 | 7 | vectorbt 导入是否保留为运行中心的外部来源（#411：Nautilus 三张表更顺） | [外部引擎](engines.md) |
 | 8 | 其他加密交易所（币安、Bybit 等）、美股 / 港股通道的先后 | [接入通道](channels.md) |
