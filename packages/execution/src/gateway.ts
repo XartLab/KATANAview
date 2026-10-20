@@ -27,8 +27,8 @@ import {
   silentLogger,
   type Logger,
 } from '@katanaview/ledger'
-import type { LimitStatus } from './risk/evaluate'
-import type { Limit } from './risk/types'
+import type { LimitStatus } from './risk/evaluate.ts'
+import type { Limit } from './risk/types.ts'
 import {
   accountMargin,
   afterFill,
@@ -38,10 +38,10 @@ import {
   type MarginInstrumentIn,
   type MarginOrderIn,
   type PositionMarginOut,
-} from './margin'
-import { defaultMarginRules, type MaintenanceBracket, type MarginRules } from './margin-rules'
-import { createReplayVenue } from './replay-venue'
-import { createRiskGuard, type AccountRiskView } from './risk-guard'
+} from './margin.ts'
+import { defaultMarginRules, type MaintenanceBracket, type MarginRules } from './margin-rules.ts'
+import { createReplayVenue } from './replay-venue.ts'
+import { createRiskGuard, type AccountRiskView } from './risk-guard.ts'
 import {
   DEFAULT_VENUE_CONFIG,
   reject,
@@ -52,7 +52,7 @@ import {
   type VenueOrderChange,
   type VenueRestoreIn,
   type VenueUpdate,
-} from './types'
+} from './types.ts'
 
 // Execution Gateway（决策记录 0006、0016）：仓库里唯一能下单、改单、撤单的地方。界面和 Agent 都只经它：
 // - 全局交易锁：锁上时一切下单、改单、撤单、平仓、反手都拒（已经挂在场所里的单照常撮合：锁拦的是进口，不冻结市场）。

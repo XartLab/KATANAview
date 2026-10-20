@@ -1,4 +1,4 @@
-import type { RawPrint, ReplayPort } from './types'
+import type { RawPrint, ReplayPort } from './types.ts'
 
 // 测试用的回放来源：测试自己决定「回放到哪一刻」「这一刻放出哪几笔逐笔成交」。只给测试用：产品代码不许引入
 // （依赖规则 no-test-data-in-product）；浏览器测试用本机服务的模拟市场回放，不用它。

@@ -1,12 +1,12 @@
 import { createStore } from '@tanstack/store'
-import { silentLogger, type Logger } from './logger'
-import { parseBackup, serializeBackup } from './backup'
-import { applyLedgerAction, type LedgerAction, type LedgerResult } from './actions'
-import { applyChanges, isEffective, loadData, type LedgerData, emptyData } from './data'
-import { createDerivation } from './derive'
-import { buildJournalRows, type JournalRow } from './journal'
-import { createMemoryPort, type LedgerPort } from './port'
-import { LEDGER_FORMAT, RECORD_KINDS, emptyRecords, type Changes, type LedgerRecords, type Origin } from './types'
+import { silentLogger, type Logger } from './logger.ts'
+import { parseBackup, serializeBackup } from './backup.ts'
+import { applyLedgerAction, type LedgerAction, type LedgerResult } from './actions.ts'
+import { applyChanges, isEffective, loadData, type LedgerData, emptyData } from './data.ts'
+import { createDerivation } from './derive.ts'
+import { buildJournalRows, type JournalRow } from './journal.ts'
+import { createMemoryPort, type LedgerPort } from './port.ts'
+import { LEDGER_FORMAT, RECORD_KINDS, emptyRecords, type Changes, type LedgerRecords, type Origin } from './types.ts'
 
 // 台账的运行时（决策记录 0014）：内存快照 + 存储。写入先校验、在内存里提交，再排队异步落盘；落盘状态像存档一样有
 // loading / ready / unsaved / unavailable / locked。别的标签页写了东西（BroadcastChannel 通知），按 rev 从存储读增量并进来。

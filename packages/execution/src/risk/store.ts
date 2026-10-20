@@ -11,7 +11,7 @@ import {
   type LimitKind,
   type PendingChange,
   type RiskData,
-} from './types'
+} from './types.ts'
 
 // 风险限额的存储（决策记录 0021）：本机存储里自己的一个键，每次检查现读（多标签页、刷新页面都一致，同交易锁）。
 // 只有 Gateway 引入它（依赖规则 risk-store-only-via-gateway）：限额与越限状态的写入口只有一个。

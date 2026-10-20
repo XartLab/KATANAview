@@ -9,9 +9,9 @@ import {
   type LedgerPort,
 } from '@katanaview/ledger'
 import { T0 } from '@katanaview/ledger/testing'
-import { createGateway, TRADE_LOCK_KEY, type ExecutionGateway } from './gateway'
-import { createFakeReplayPort, rawPrint } from './test-port'
-import type { OrderRequest } from './types'
+import { createGateway, TRADE_LOCK_KEY, type ExecutionGateway } from './gateway.ts'
+import { createFakeReplayPort, rawPrint } from './test-port.ts'
+import type { OrderRequest } from './types.ts'
 
 // Execution Gateway 的测试（决策记录 0006、0016）：交易锁、账户权威与场所、Agent 的待确认订单、下单到成交写进台账的整条线。
 // 回放用测试自己放的逐笔成交（test-port.ts），价格最小价位 1、数量步长 0；手算的结果写在用例注释里。

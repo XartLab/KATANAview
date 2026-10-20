@@ -1,4 +1,11 @@
-import { emptyRecords, LEDGER_FORMAT, RECORD_KINDS, type Changes, type LedgerRecords, type RecordKind } from './types'
+import {
+  emptyRecords,
+  LEDGER_FORMAT,
+  RECORD_KINDS,
+  type Changes,
+  type LedgerRecords,
+  type RecordKind,
+} from './types.ts'
 
 // 存储接口：台账的数据怎么落盘。正式用 IndexedDB（idb-store.ts）；IndexedDB 用不了（隐私窗口等）或测试里用内存的。
 // commit 在一个事务里写一批记录，并在事务里给它们盖递增的 rev（直接写在传进来的记录对象上）；别的标签页按 rev 读增量。

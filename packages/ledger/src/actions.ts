@@ -1,5 +1,5 @@
-import { dedupeIndexKey, type LedgerData } from './data'
-import { isMultiple, normalize, parseDec } from './num'
+import { dedupeIndexKey, type LedgerData } from './data.ts'
+import { isMultiple, normalize, parseDec } from './num.ts'
 import {
   ACCOUNT_SOURCES,
   INSTRUMENT_KINDS,
@@ -33,7 +33,7 @@ import {
   type TagGroup,
   type Trade,
   type TripReview,
-} from './types'
+} from './types.ts'
 
 // 台账的任何修改都是一个 LedgerAction，经 controller.ledgerAction 进来（决策记录 0014，照 0010 的做法）：界面、Agent、导入器、适配器
 // 用同一个入口，校验只写在这里。applyLedgerAction 是纯函数：吃当前快照和动作，吐出要落的记录和结果，不碰存储、不改快照。
