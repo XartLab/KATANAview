@@ -17,13 +17,14 @@ flowchart TB
   workspace --> panels["panels<br/>目录、注册表、kit（面板契约）、各面板"]
   panels --> analysis["analysis<br/>分析组件：A2UI 目录、平台函数、渲染"]
   panels --> ui["ui<br/>组件卡的实现"]
-  panels --> ledger["ledger<br/>交易台账：记录、存储、配对盈亏、CSV"]
+  panels --> ledger["ledger<br/>交易台账在浏览器里的部分：IndexedDB、CSV<br/>纯核心在 @katanaview/ledger"]
   panels --> connections["connections<br/>数据源与品种目录"]
   ledger --> connections
   analysis --> ui
   analysis --> connections
   ui --> styles["styles<br/>token、动效曲线、样式表"]
   panels --> pkg["@katanaview/market → @katanaview/chart"]
+  panels --> core["@katanaview/execution → @katanaview/ledger<br/>网关与台账的纯核心"]
 ```
 
 面板跟宿主只经 `panels/kit/host.ts` 的 `PanelHost`（读个人偏好、改自选与告警、读与改交易台账、看见并改别的面板）和 `ctx.dispatch` 打交道。规则写成检查，
@@ -31,11 +32,11 @@ flowchart TB
 
 ## 文档怎么组织
 
-- **使用**：[上手](user/getting-started.md) · [交易表](user/trade-tables.md) · [再平衡台](user/rebalance-desk.md) · [交易日志](user/trading-journal.md) · [回放交易](user/replay-trading.md) · [风险限额](user/risk-limits.md) · [Agent 接口](user/agent-interface.md) · [Agent 权限](user/agent-permissions.md) · [分析组件](user/analysis-components.md)
-- **架构**：[总览](architecture/overview.md) · [本机服务与桌面外壳](architecture/local-service.md) · [边界与不变量](architecture/boundaries.md) · [架构决策记录](architecture/adr/README.md)
+- **使用**：[上手](user/getting-started.md) · [交易表](user/trade-tables.md) · [再平衡台](user/rebalance-desk.md) · [交易日志](user/trading-journal.md) · [回放交易](user/replay-trading.md) · [风险限额](user/risk-limits.md) · [多窗口](user/multi-window.md) · [Agent 接口](user/agent-interface.md) · [Agent 权限](user/agent-permissions.md) · [分析组件](user/analysis-components.md)
+- **架构**：[总览](architecture/overview.md) · [本机服务与桌面外壳](architecture/local-service.md) · [交易账户与网关](architecture/trading/README.md) · [边界与不变量](architecture/boundaries.md) · [架构决策记录](architecture/adr/README.md)
 - **设计**：[提示音](design/sound.md)（一套四级的声音、规则与参数）
-- **贡献**：[环境](contributing/setup.md) · [工作流程](contributing/workflow.md) · [测试](contributing/testing.md) · [在 au-5090 上跑 CI](contributing/ci-runner.md) ·
-  [代码规范](contributing/code-style.md) · [加一个面板](contributing/adding-a-panel.md) · [桌面外壳与本机服务](contributing/desktop.md)
+- **贡献**：[环境](contributing/setup.md) · [工作流程](contributing/workflow.md) · [测试](contributing/testing.md) · [在自托管 runner 上跑 CI](contributing/ci-runner.md) ·
+  [代码规范](contributing/code-style.md) · [包规范](contributing/packages.md) · [加一个面板](contributing/adding-a-panel.md) · [桌面外壳与本机服务](contributing/desktop.md)
 - **给 Agent**：[问题跟踪](agents/issue-tracker.md) · [分流标签](agents/triage-labels.md) · [领域文档](agents/domain.md)，mattpocock/skills 的技能照这几页办事（见 `AGENTS.md` 的 Agent skills 一节）。
 - **决定记录**：[decisions.md](decisions.md)，按时间记用户确认过的决定（产品、设计、工程都在里面）；架构上的决定另外写成决策记录。
 - **路线**：[roadmap.md](roadmap.md)，接下来按什么顺序做什么。
@@ -49,6 +50,7 @@ flowchart TB
 - 「我要写或看懂一个分析组件」→ [分析组件](user/analysis-components.md)
 - 「我要加一个面板」→ [加一个面板](contributing/adding-a-panel.md)
 - 「我要跑桌面版、或让界面连本机服务」→ [桌面外壳与本机服务（开发）](contributing/desktop.md)，原理看 [本机服务与桌面外壳](architecture/local-service.md)
+- 「我要弄懂一笔单从哪进、谁管风控、账户和券商 / 交易所怎么接、和 ATAS 比借了什么」→ [交易账户与网关](architecture/trading/README.md)，先看[总览](architecture/trading/overview.md)的那张图
 - 「我要弄懂各层能做什么」→ [总览](architecture/overview.md)，再看 [边界与不变量](architecture/boundaries.md)
 - 「我要改图表」→ [图表文档](../packages/chart/docs/index.md)
 - 「我要知道接下来做什么」→ [路线](roadmap.md)，功能缺口看 [对齐表](parity/README.md)

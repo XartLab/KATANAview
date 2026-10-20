@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { Limit } from '../../risk'
+import type { Limit } from '@katanaview/execution'
 import { countdown, currentText, isEstimate, limitText } from './loss-limits-model'
 
 const account = { currency: 'USDT' }

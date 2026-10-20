@@ -18,6 +18,11 @@ export const SIM_MARKERS = [
   'subscribeSimQuotes',
   'SIM_EPOCH',
   'SIM_INSTRUMENTS',
+  // 假 OKX（#404）：本地的 REST + WebSocket 假服务和它的构造数据，只给开发 / 测试。
+  'startFakeOkx',
+  'FAKE_INSTRUMENTS',
+  'fakeCandleRow',
+  'KATANA_OKX',
 ]
 
 /** 主进程不该带的东西：ws 的标记（主进程只从服务包的 access、protocol 两个小出口取东西）。 */

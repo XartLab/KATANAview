@@ -1,9 +1,6 @@
 import { useState } from 'react'
-import type { AccountRiskView } from '../../execution'
-import { canon, D } from '../../ledger/num'
-import type { Account } from '../../ledger/types'
-import type { Prices } from '../../portfolio/money'
 import {
+  type AccountRiskView,
   checkLimit,
   LIMIT_INFO,
   LIMIT_KINDS,
@@ -12,7 +9,8 @@ import {
   type Limit,
   type LimitAction,
   type LimitKind,
-} from '../../risk'
+} from '@katanaview/execution'
+import { canon, D, type Account, type Prices } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { NumberInput } from '../../ui/NumberInput'

@@ -31,9 +31,11 @@ afterEach(async () => {
 })
 
 /** 起服务进程，等它说「已启动」，读交接文件。 */
-async function startProcess(): Promise<{ port: number; handoff: Handoff }> {
+async function startProcess(extraEnv: Record<string, string> = {}): Promise<{ port: number; handoff: Handoff }> {
+  // 每次起进程都从空的输出开始：上一个进程已经打过「地址与 token 写在」，不清空的话这次会立刻返回，读不到这次的输出。
+  output = ''
   const spawned = spawn(process.execPath, ['--no-warnings', '--experimental-strip-types', ENTRY], {
-    env: { ...process.env, KATANA_SERVICE_HANDOFF: handoffFile, KATANA_SERVICE_ORIGINS: ORIGIN },
+    env: { ...process.env, KATANA_SERVICE_HANDOFF: handoffFile, KATANA_SERVICE_ORIGINS: ORIGIN, ...extraEnv },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   child = spawned
@@ -91,6 +93,19 @@ describe('独立起的本机服务进程', () => {
     expect(second.handoff.token).not.toBe(first.handoff.token)
     expect(firstOutput).not.toContain(first.handoff.token)
     expect(output).not.toContain(second.handoff.token)
+  })
+
+  it('默认只有模拟行情；KATANA_OKX=fake 多装一个连本地假 OKX 的 OKX 数据源（#404）', async () => {
+    await startProcess()
+    expect(output).toContain('数据源：模拟行情\n')
+    child?.kill('SIGTERM')
+    await exited(child!)
+    await startProcess({ KATANA_OKX: 'fake' })
+    expect(output).toContain('数据源：模拟行情、OKX（OKX 是本地假服务）')
+  })
+
+  it('KATANA_OKX 写错了直接退出，不悄悄不装', async () => {
+    await expect(startProcess({ KATANA_OKX: 'yes' })).rejects.toThrow(/KATANA_OKX 只认 live 或 fake/)
   })
 
   it.runIf(posix)('交接文件只有当前用户读写', async () => {

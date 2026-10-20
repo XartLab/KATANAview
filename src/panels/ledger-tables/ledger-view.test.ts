@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { TradeInput } from '../../ledger/actions'
-import { formatAmount, placesFor, type PlacesOf } from '../../ledger/format'
-import { createLedger, type Ledger } from '../../ledger/ledger-store'
-import { createMemoryPort } from '../../ledger/port'
-import { BTC_PERP, ETH_PERP, T0, trade, usdt } from '../../ledger/test-data'
-import { positionOpenPnl } from '../../portfolio/money'
+import {
+  type TradeInput,
+  formatAmount,
+  placesFor,
+  type PlacesOf,
+  createLedger,
+  type Ledger,
+  createMemoryPort,
+  positionOpenPnl,
+} from '@katanaview/ledger'
+import { BTC_PERP, ETH_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
 import {
   DASH,
   accountCell,

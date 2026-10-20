@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { Ledger } from '../../ledger/ledger-store'
+import type { Ledger } from '@katanaview/ledger'
 import { DataTable } from '../kit/DataTable'
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'

@@ -1,5 +1,5 @@
-import type { OrderRequest } from '../../execution'
-import type { OrderType, Side } from '../../ledger/types'
+import type { OrderRequest } from '@katanaview/execution'
+import type { OrderType, Side } from '@katanaview/ledger'
 
 // 下单面板的纯函数（#253）：表单 → 下单请求。字段和订单类型照 TradingView 的下单面板（Order Ticket，2026-10-11 读自帮助中心
 // support/solutions/43000691889：市价、限价、止损、止损限价，数量默认 1，外汇 1000；止盈止损可以跟着入场单一起设）。

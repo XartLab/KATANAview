@@ -6,15 +6,27 @@
 // 开发时可以让窗口载入开发服务器：KATANA_DESKTOP_DEV_URL=http://127.0.0.1:5173（只在没打包时认，只认回环地址的 http）；
 // 这时本机服务允许的来源就是开发服务器的来源。
 
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { join, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, session, shell, utilityProcess } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, screen, session, shell, utilityProcess } from 'electron'
 import { generateToken } from '@katanaview/service/access'
 import { APP_ORIGIN, APP_SCHEME, APP_URL, isAppPage, resolveAppFile } from './app-protocol.ts'
 import { IPC_SERVICE, IPC_SERVICE_CHANGED } from './ipc.ts'
 import { startService, type ServiceChild, type ServiceHandle } from './service-supervisor.ts'
 import { allowNavigation, decideWindowOpen } from './window-policy.ts'
+import {
+  decodeWindowState,
+  restoreBounds,
+  serializeWindowState,
+  windowUrl,
+  workspaceIdFromUrl,
+  type DisplayInfo,
+  type Rect,
+  type SavedWindow,
+  type WindowStateFile,
+} from './window-state.ts'
 
 // 打包后 main、preload、service 三个文件和 web 目录都在同一个目录里（scripts/build.mjs 生成）。
 const bundleDirectory = __dirname
@@ -113,10 +125,115 @@ async function serviceExited(code: number): Promise<void> {
   }
 }
 
-function createWindow(): BrowserWindow {
+// 多窗口（决策记录 0028）：一个窗口看一个工作区，主进程记下开着的每个窗口，重开应用时按记录恢复。
+// 记录在这个应用自己的数据目录里（userData/windows.json），不在界面的 localStorage 存档里：位置、屏幕是窗口的事，不是工作区的事。
+// 记录的格式与「记录 + 现在的屏幕 → 放哪」是 window-state.ts 的纯函数，这里只读屏幕、读写文件、开窗口。
+const windowStateFile = () => join(app.getPath('userData'), 'windows.json')
+
+const displayInfo = (display: Electron.Display): DisplayInfo => ({
+  id: display.id,
+  bounds: display.bounds,
+  workArea: display.workArea,
+})
+
+const trackedWindows = new Map<BrowserWindow, { workspaceId: string | null }>()
+/** 最近聚焦过的窗口：再开一个实例时聚焦它，而不是第一个。 */
+let lastFocused: BrowserWindow | null = null
+/** 退出时（或最后一个窗口关掉时）定格：之后关窗口不再改记录，下次启动恢复的就是关之前的那一组。 */
+let recordFrozen = false
+let saveTimer: NodeJS.Timeout | undefined
+
+function windowSnapshot(): WindowStateFile {
+  const windows: SavedWindow[] = []
+  for (const [window, info] of trackedWindows) {
+    if (window.isDestroyed()) continue
+    // 正常状态下的位置与大小（最大化、最小化、全屏时也是之前的），最大化另记一个标记。
+    const bounds = window.getNormalBounds()
+    windows.push({
+      workspaceId: info.workspaceId,
+      bounds,
+      display: displayInfo(screen.getDisplayMatching(bounds)),
+      maximized: window.isMaximized(),
+    })
+  }
+  return { version: 1, windows }
+}
+
+function saveWindowState() {
+  clearTimeout(saveTimer)
+  if (recordFrozen) return
+  try {
+    const target = windowStateFile()
+    // 先写临时文件再改名：写到一半被杀也不会留下半份记录。
+    writeFileSync(`${target}.tmp`, serializeWindowState(windowSnapshot()))
+    renameSync(`${target}.tmp`, target)
+  } catch (error) {
+    console.error(`窗口记录没存上：${error instanceof Error ? error.message : String(error)}`)
+  }
+}
+
+function scheduleSaveWindowState() {
+  if (recordFrozen) return
+  clearTimeout(saveTimer)
+  saveTimer = setTimeout(saveWindowState, 500)
+}
+
+function freezeWindowState() {
+  if (recordFrozen) return
+  saveWindowState()
+  recordFrozen = true
+}
+
+function readWindowState(): SavedWindow[] {
+  try {
+    return decodeWindowState(readFileSync(windowStateFile(), 'utf8'))?.windows ?? []
+  } catch {
+    return []
+  }
+}
+
+/**
+ * 记下这个窗口：看的工作区从网址的哈希取（路由换了工作区、刷新都会变），挪动、改大小、最大化都存一份。
+ * 关一个窗口只关它：还有别的窗口开着，这个窗口就不再恢复；它是最后一个（或者整个应用在退出）就定格，
+ * 下次启动按关之前那一组恢复。
+ */
+function trackWindow(window: BrowserWindow) {
+  const info = { workspaceId: workspaceIdFromUrl(window.webContents.getURL()) }
+  trackedWindows.set(window, info)
+  const update = () => {
+    info.workspaceId = workspaceIdFromUrl(window.webContents.getURL())
+    scheduleSaveWindowState()
+  }
+  window.webContents.on('did-navigate-in-page', update)
+  window.webContents.on('did-finish-load', update)
+  window.on('move', scheduleSaveWindowState)
+  window.on('resize', scheduleSaveWindowState)
+  window.on('maximize', scheduleSaveWindowState)
+  window.on('unmaximize', scheduleSaveWindowState)
+  window.on('restore', scheduleSaveWindowState)
+  window.on('focus', () => {
+    lastFocused = window
+  })
+  window.on('close', () => {
+    if (!quitting && BrowserWindow.getAllWindows().length > 1) {
+      trackedWindows.delete(window)
+      scheduleSaveWindowState()
+    } else freezeWindowState()
+  })
+  window.on('closed', () => {
+    trackedWindows.delete(window)
+    if (lastFocused === window) lastFocused = null
+  })
+  scheduleSaveWindowState()
+}
+
+type WindowPlacement = { workspaceId: string | null; bounds: Rect | null; maximized: boolean }
+
+function createWindow(
+  { workspaceId, bounds, maximized }: WindowPlacement = { workspaceId: null, bounds: null, maximized: false },
+) {
   const window = new BrowserWindow({
-    width: 1440,
-    height: 900,
+    ...(bounds ?? { width: 1440, height: 900 }),
     minWidth: 960,
     minHeight: 600,
     show: false,
@@ -124,9 +241,29 @@ function createWindow(): BrowserWindow {
     title: 'KATANA Console',
     webPreferences,
   })
-  window.once('ready-to-show', () => window.show())
-  void window.loadURL(startUrl)
+  window.once('ready-to-show', () => {
+    if (maximized) window.maximize()
+    window.show()
+  })
+  void window.loadURL(windowUrl(startUrl, workspaceId))
   return window
+}
+
+/** 启动（或 macOS 上点图标、所有窗口都关了以后再开）：按记录恢复窗口，没有记录就开一个默认的。 */
+function restoreWindows() {
+  recordFrozen = false
+  const saved = readWindowState()
+  if (saved.length === 0) {
+    createWindow()
+    return
+  }
+  const displays = screen.getAllDisplays().map(displayInfo)
+  const primary = displayInfo(screen.getPrimaryDisplay())
+  for (const entry of saved) {
+    // 记录里的屏幕不在了就落到主屏、大小限制在主屏的工作区内（window-state.ts）。
+    const { bounds } = restoreBounds(entry, displays, primary)
+    createWindow({ workspaceId: entry.workspaceId, bounds, maximized: entry.maximized })
+  }
 }
 
 /** 每个页面（含 window.open 出来的）都套同样的导航与新窗口策略。 */
@@ -138,7 +275,12 @@ function hardenWebContents(contents: Electron.WebContents) {
     const decision = decideWindowOpen(url, appOrigin)
     if (decision === 'external') void shell.openExternal(url)
     if (decision !== 'allow') return { action: 'deny' }
-    return { action: 'allow', overrideBrowserWindowOptions: { width: 1280, height: 800, webPreferences } }
+    // outlivesOpener：关掉打开它的那个窗口不连带关掉它（实测：默认会，哪怕页面里 window.open 带了 noopener）；多窗口里每个窗口各管各的。
+    return {
+      action: 'allow',
+      outlivesOpener: true,
+      overrideBrowserWindowOptions: { width: 1280, height: 800, webPreferences },
+    }
   })
 }
 
@@ -164,6 +306,7 @@ async function boot() {
   )
   session.defaultSession.setPermissionCheckHandler((_contents, permission) => allowed.has(permission))
   app.on('web-contents-created', (_event, contents) => hardenWebContents(contents))
+  app.on('browser-window-created', (_event, window) => trackWindow(window))
 
   // 只把地址与 token 给界面本身的主页面：别的页面、别的 frame 问都得 null。
   ipcMain.handle(IPC_SERVICE, (event) => {
@@ -173,18 +316,23 @@ async function boot() {
   })
 
   await launchService()
-  createWindow()
+  restoreWindows()
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0 && endpoint) createWindow()
+    if (BrowserWindow.getAllWindows().length === 0 && endpoint) restoreWindows()
   })
 }
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
+  // 再开一个实例：聚焦最近用过的窗口（不是第一个）；没有窗口（macOS 关光了窗口但应用还在）就按记录恢复。
   app.on('second-instance', () => {
-    const window = BrowserWindow.getAllWindows()[0]
-    if (!window) return
+    const recent = lastFocused && !lastFocused.isDestroyed() ? lastFocused : undefined
+    const window = recent ?? BrowserWindow.getAllWindows()[0]
+    if (!window) {
+      if (endpoint) restoreWindows()
+      return
+    }
     if (window.isMinimized()) window.restore()
     window.focus()
   })
@@ -194,6 +342,7 @@ if (!app.requestSingleInstanceLock()) {
   // 退出：先请服务收尾（限时没走就强杀），再真的退出。
   app.on('before-quit', (event) => {
     if (quitting) return
+    freezeWindowState()
     quitting = true
     const running = service
     if (!running) return
