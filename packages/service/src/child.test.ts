@@ -78,7 +78,11 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
       const headers = goodHeaders(ready.port, 'katana://app', token)
       const reply = await send({ port: ready.port, path: '/credentials/okx', headers })
       expect(reply.status).toBe(200)
-      expect(JSON.parse(reply.body)).toMatchObject({ vault: { state: 'ready' }, configured: false, link: 'not_configured' })
+      expect(JSON.parse(reply.body)).toMatchObject({
+        vault: { state: 'ready' },
+        configured: false,
+        link: 'not_configured',
+      })
       expect(reply.body).not.toContain(masterKey)
       emit({ type: 'shutdown' })
       await until(() => exits.length === 1)

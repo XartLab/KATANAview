@@ -51,7 +51,11 @@ describe('GET /credentials/okx：现状', () => {
     const { call } = await start()
     const reply = await call('GET')
     expect(reply.status).toBe(200)
-    expect(JSON.parse(reply.body)).toMatchObject({ vault: { state: 'ready' }, configured: false, link: 'not_configured' })
+    expect(JSON.parse(reply.body)).toMatchObject({
+      vault: { state: 'ready' },
+      configured: false,
+      link: 'not_configured',
+    })
     expect(reply.body).not.toMatch(/apiKey|apiSecret|passphrase/i)
     expect(reply.headers['access-control-allow-origin']).toBe(ORIGIN)
     expect(reply.headers['cache-control']).toBe('no-store')
@@ -62,7 +66,11 @@ describe('GET /credentials/okx：现状', () => {
     const headers = goodHeaders(port, ORIGIN, TOKEN)
     delete headers.authorization
     expect((await send({ port, path: '/credentials/okx', headers })).status).toBe(401)
-    const foreign = await send({ port, path: '/credentials/okx', headers: goodHeaders(port, 'http://evil.example', TOKEN) })
+    const foreign = await send({
+      port,
+      path: '/credentials/okx',
+      headers: goodHeaders(port, 'http://evil.example', TOKEN),
+    })
     expect(foreign.status).toBe(403)
     expect(foreign.headers['access-control-allow-origin']).toBeUndefined()
     const put = await send({
@@ -101,8 +109,13 @@ describe('PUT /credentials/okx：填密钥', () => {
     expect(JSON.parse(reply.body)).toMatchObject({ configured: true, vault: { state: 'ready' } })
     await until(() => rig.manager.status().link === 'live', '连上')
     const status = await call('GET')
-    expect(JSON.parse(status.body)).toMatchObject({ configured: true, link: 'live', config: { positionMode: 'net_mode' } })
-    for (const text of [reply.body, status.body]) for (const secret of Object.values(FAKE_CREDENTIALS)) expect(text).not.toContain(secret)
+    expect(JSON.parse(status.body)).toMatchObject({
+      configured: true,
+      link: 'live',
+      config: { positionMode: 'net_mode' },
+    })
+    for (const text of [reply.body, status.body])
+      for (const secret of Object.values(FAKE_CREDENTIALS)) expect(text).not.toContain(secret)
     expect(rig.vault.names()).toEqual(['okx-demo'])
   })
 
@@ -147,10 +160,21 @@ describe('PUT /credentials/okx：填密钥', () => {
       },
     })
     manager.start()
-    service = createService({ token: TOKEN, allowedOrigins: [ORIGIN], version: '1', credentials: [createOkxCredentialAdmin(manager)] })
+    service = createService({
+      token: TOKEN,
+      allowedOrigins: [ORIGIN],
+      version: '1',
+      credentials: [createOkxCredentialAdmin(manager)],
+    })
     const port = await service.listen()
     const headers = { ...goodHeaders(port, ORIGIN, TOKEN), ...JSON_HEADERS }
-    const reply = await send({ port, path: '/credentials/okx', method: 'PUT', headers, body: JSON.stringify(FAKE_CREDENTIALS) })
+    const reply = await send({
+      port,
+      path: '/credentials/okx',
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(FAKE_CREDENTIALS),
+    })
     expect(reply.status).toBe(409)
     expect(JSON.parse(reply.body)).toMatchObject({ error: 'vault_unavailable' })
     expect(reply.body).toContain('没有系统钥匙串')
