@@ -1,6 +1,6 @@
 {
   "measuredAt": "2026-10-06",
-  "machine": "au-5090",
+  "machine": "测试机",
   "runner": "Claude 桌面版里打开的验证页（Electron 44 / Chromium 152），用户自己点的开始",
   "environment": {
     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/2.19675.1 Chrome/152.0.7977.130 Electron/44.4.3 Safari/537.36 MSIX",

@@ -139,7 +139,7 @@
 
 - 用户提出用 Perspective（perspective-dev/perspective）优化渲染速度，但它直接用不适合我们的图表。定下的方向：不 fork，照它的
   架构做我们自己的，先补基准再改（用户确认 Claude 的建议）。用户说现在不觉得慢，是想提前打好底，最在意 DOM 与磁带的刷新。
-- 基准结果（au-5090，两次，见图表包的 [GPU 技术验证 · 第二轮](../packages/chart/docs/architecture/gpu-spike.md#第二轮画图搬出主线程)）：
+- 基准结果（测试机，两次，见图表包的 [GPU 技术验证 · 第二轮](../packages/chart/docs/architecture/gpu-spike.md#第二轮画图搬出主线程)）：
   主线程忙时，在主线程上画的帧间隔 p95 到 36–44ms，画布整块交给 Worker 的一直是 16.8–17.5ms，CPU 一样；
   Perspective 默认的「位图贴回主线程」一样会卡（30–42ms）。
 - 据此（技术选择用户交给 Claude）：热力图、DOM、磁带的画布都交给一个画图 Worker，不用位图贴回；写进图表包的决策记录 0006。
@@ -182,15 +182,15 @@
 
 ## 2026-10-07 · 热力图改成每个面板自己出图（用户确认）
 
-- 用户在 au-5090 上看到：拖分隔条让热力图变宽时，热力图右边缘有一条细暗缝在闪。原因是 GPU 画布铺在整个工作区底下，Worker
+- 用户在 测试机上看到：拖分隔条让热力图变宽时，热力图右边缘有一条细暗缝在闪。原因是 GPU 画布铺在整个工作区底下，Worker
   晚一帧才知道面板的新位置。
 - 用户同意 Claude 的建议：照 three.js 手册 Multiple Canvases 的另一种做法，还是只用一个 GPU 上下文，每层画完拷进面板自己的画布。
-  代价是每画一层多一次 GPU 拷贝，先在 au-5090 上交替配对量 12 个面板再留（数字见 [测试](contributing/testing.md#画图-worker-的延迟)）。
+  代价是每画一层多一次 GPU 拷贝，先在 测试机上交替配对量 12 个面板再留（数字见 [测试](contributing/testing.md#画图-worker-的延迟)）。
 - 用户看过改后的版本：好多了，但拖动时还有一点闪。接着修：Worker 画布按物理像素定位图尺寸（#48），热力图画面按物理像素对齐。
 
 ## 2026-10-07 · 画图的帧率不锁 60，最高 240（用户定）
 
-- 用户在 au-5090 上量热力图时提出：别锁 60 帧，最高 240 就行。画图 Worker 的帧本来就跟着屏幕刷新走（requestAnimationFrame），
+- 用户在 测试机上量热力图时提出：别锁 60 帧，最高 240 就行。画图 Worker 的帧本来就跟着屏幕刷新走（requestAnimationFrame），
   60Hz 的屏就是 60 帧；现在加上上限：屏幕比 240Hz 还快时跳过离上一帧太近的帧。
 
 ## 2026-10-07 · 热力图的画面再照 ATAS Web 对齐一轮（用户确认）
@@ -433,7 +433,7 @@
   - 一天超过 2 万根就停下来说「柱太密」，给「重试」「改回时间柱」。
   - 换柱类型时先清掉图上旧的柱，免得建的几秒里在新的周期名下显示旧的柱。
   - 非时间柱没有倒计时，十字线的时间带秒；「还差几笔 / 几跳」拆到 #110。
-- 足迹（#103 第一个 PR）量过定下：au-5090 上 500 根 × 20 行、强制写字、平移时每帧 p95 0.9ms（画完的柱缓存成位图），过了 8ms 的门槛；
+- 足迹（#103 第一个 PR）量过定下：测试机上 500 根 × 20 行、强制写字、平移时每帧 p95 0.9ms（画完的柱缓存成位图），过了 8ms 的门槛；
   不带缓存每帧现画 143ms，真用时写字的柱一屏最多二三十根，现画 p95 1.7ms。数字与做法见图表包的
   [决策记录 0012](../packages/chart/docs/architecture/adr/0012-footprint-on-canvas2d-with-bitmap-cache.md)。
 - Claude 定的（足迹第一个 PR）：
@@ -784,7 +784,7 @@
   - 子任务用便宜的模型：写代码、调研用 Sonnet，机械活用 Haiku。
   - 派活用 [任务提示词模板](agents/task-prompts.md)。
   - 看得见的功能合并前先给用户验收（[工作流程](contributing/workflow.md#用户验收)）。
-- **CI：** 全量浏览器测试在云端太慢。用户定拉到本地跑：CI 可以改到 au-5090 的自托管 runner（#259，[装法](contributing/ci-runner.md)）。
+- **CI：** 全量浏览器测试在云端太慢。用户定拉到本地跑：CI 可以改到自托管 runner（#259，[装法](contributing/ci-runner.md)）。
 - **交接：** 开发交接给本地 Claude Code，状态与接下来的事见 #262。
 
 ## 2026-10-14 · 工具里的人机协作也照 4D 设计；后端 Agent 就是 OpenAlice（用户确认）
@@ -917,6 +917,16 @@
 - 写法照 TradingView 的持仓表（2026-10-17 实测，价格带千分位 `81,703.0`），格式函数放 `src/ledger/format.ts`，各面板不各写一份：价格按品种精度；均价最多多两位、去掉多余的 0；数量按数量步长；金额按计价币种（ISO 4217，稳定币 2 位）；手续费不取整。
 - 用户在 #336 评论里定的：价格千分位、数量按步长（与 #343 的再平衡台一致）、回放账户的现价与浮盈只用回放时刻的价、「估算」标改中性灰。
 - Claude 定的：回放账户的价由 Gateway 的 `ownQuote` 给（只有回放账户有，没价就是没价，不退回实时价）；分组里账户价不同时分组行的现价留空；品种目录没连上时价格精度退到台账的最小价位；平仓确认框与回放结果弹窗只有台账规格，用最小价位；复制与导出 CSV 写的是屏幕上的文字，所以带千分位。
+
+## 2026-10-17 · 开源：包规范与发布范围（#373 第 1 项，PR #374）
+
+- 用户定：整仓 AGPL-3.0-only；先发开发者预览版；把包整理成业内规范后开源。规范见 [packages.md](contributing/packages.md)，架构上的决定见 [0025](architecture/adr/0025-packages-publish-and-sync-rules.md)。
+- 用户 2026-10-17 定：每个源码文件一行 `SPDX-License-Identifier: AGPL-3.0-only`；批量加头的提交单独一个并写进 `.git-blame-ignore-revs`；检查脚本进 `pnpm test`，新文件没头就失败。
+- 用户 2026-10-17 定：npm 作用域用 `@katanaview`，组织由用户自己在 npmjs.com 建；可信发布在 npm 网页上绑定仓库与工作流也由用户做。
+- 用户 2026-10-17 定：保留 KatanaViewChart 作为图表包的对外主页；chart 的 `repository` / `homepage` / `bugs` 指向它，开发仍在 Console，单向同步过去。
+- 主会话定、用户同意：发布包的运行时依赖写 `^` 区间（AGENTS.md 写明这处例外）；`three` 改可选对等依赖；provenance 放第 4 项配。
+- Claude 定：chart、market 发布，service、desktop、根应用保持 private；构建用 `vp pack`，只出 ESM；仓库里 `exports` 指向 `src`、发布时由 `publishConfig.exports` 换成 `dist`；
+  用 `publint --strict` 与 `attw --profile esm-only` 检查 `pnpm pack` 出来的 tarball；版本与发布用 Changesets 加 npm 可信发布。
 
 ## 2026-10-19 · 训练场 demo 进工作台（#395）
 

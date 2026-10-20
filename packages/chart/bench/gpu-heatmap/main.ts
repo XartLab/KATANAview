@@ -74,7 +74,7 @@ async function environment() {
   }
 }
 
-/** 窗口被挡住或最小化时浏览器停掉 requestAnimationFrame（au-5090 上实测停了 20 秒），这时量的不算。 */
+/** 窗口被挡住或最小化时浏览器停掉 requestAnimationFrame（测试机上实测停了 20 秒），这时量的不算。 */
 const visible = () => document.visibilityState === 'visible'
 /** 两帧之间隔这么久，就当中途被打断了，这一格重量。 */
 const STALL_MS = 500
