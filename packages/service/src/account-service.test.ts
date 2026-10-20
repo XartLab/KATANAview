@@ -79,17 +79,21 @@ function watchAccount(
   const events: AccountEvent[] = []
   const errors: { code: string; message: string }[] = []
   const statuses: { live: boolean; message?: string }[] = []
-  core.link.open('account.watch', params as { source: string }, {
-    data: (body: unknown) => {
-      const event = body as AccountEvent
-      events.push(event)
-      state = applyAccountEvent(state, event)
-    },
-    status: (liveNow: boolean, message?: string) =>
-      statuses.push(message === undefined ? { live: liveNow } : { live: liveNow, message }),
-    done: () => {},
-    error: (error: { code: string; message: string }) => errors.push(error),
-  } as never)
+  core.link.open(
+    'account.watch',
+    params as { source: string },
+    {
+      data: (body: unknown) => {
+        const event = body as AccountEvent
+        events.push(event)
+        state = applyAccountEvent(state, event)
+      },
+      status: (liveNow: boolean, message?: string) =>
+        statuses.push(message === undefined ? { live: liveNow } : { live: liveNow, message }),
+      done: () => {},
+      error: (error: { code: string; message: string }) => errors.push(error),
+    } as never,
+  )
   return { state: () => state, events, errors, statuses }
 }
 
