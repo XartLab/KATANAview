@@ -78,6 +78,7 @@ export default defineConfig({
           testIgnore: [
             '**/local-service.spec.ts',
             '**/service-feed.spec.ts',
+            '**/okx-account.spec.ts',
             '**/training.spec.ts',
             '**/multi-window.spec.ts',
           ],

@@ -1,4 +1,5 @@
 import type {
+  AccountFeed,
   Bar,
   BarsRequest,
   Datafeed,
@@ -35,12 +36,25 @@ import type { OkxStream } from './stream.ts'
 import type { OkxLinkState, OkxOpenInterest, OkxPush, OkxTicker, OkxTrade } from './types.ts'
 
 // OKX 数据源适配器（#404）：公开行情，现货 + 永续，不需要密钥。品种目录与 24 小时行情、K 线（历史 + 实时）、逐笔、盘口。
+// 账户（#405，只读）是同一个数据源的另外两个能力 account / trading：由 okx/account/ 的管理器经 AccountPort 接进来，
+// 这个文件不认密钥（端口里只有能力声明、变化通知和账户通道），账户没配置、被拒、断线都只影响这两个能力，行情照常。
 // 能力声明如实：做不到的写原因；底层 WebSocket 断了，依赖实时推送的能力显示 disconnected，重连上就恢复。
 // 依赖 OkxRest / OkxStream 两个接口（okx-api 只在它们的实现里），所以测试里换成假 OKX 或内存实现都行。
+
+/** 账户这一路（okx/account/ 的管理器）。适配器只转发它的能力声明和账户通道，起停由装配代码（live.ts）和 close 管。 */
+export type AccountPort = {
+  capabilities(): { account: Capability; trading: Capability }
+  /** 能力变了通知（适配器据此重发数据源清单）；返回取消订阅函数。 */
+  watch(listener: () => void): () => void
+  feed: AccountFeed
+  close(): void
+}
 
 export type OkxAdapterOptions = {
   rest: OkxRest
   stream: OkxStream
+  /** 账户（只读）；不给就是这个数据源没有账户能力，两个能力都写「没有」。 */
+  account?: AccountPort
   /** 品种目录（instruments）缓存多久，毫秒；默认一小时（新上市的品种一小时内出现）。 */
   directoryTtlMs?: number
   /** 盘口重订的退避（测试里给 0）。 */
@@ -80,6 +94,9 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
   let linkState: OkxLinkState | 'idle' = 'idle'
   const linkListeners = new Set<(state: OkxLinkState) => void>()
   const infoListeners = new Set<() => void>()
+  const stopAccount = options.account?.watch(() => {
+    for (const listener of infoListeners) listener()
+  })
   const stopLink = stream.onLink((state) => {
     const changed = linkState !== state
     linkState = state
@@ -117,6 +134,8 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       depthHistory: unsupported('OKX 没有公开的历史盘口'),
       volumeAtPrice: unsupported('OKX 没有按价格汇总的成交接口，不拿 K 线凑'),
       replay: unsupported('回放这一版只有模拟行情支持'),
+      account: options.account ? options.account.capabilities().account : unsupported('这个入口没有接账户'),
+      trading: options.account ? options.account.capabilities().trading : unsupported('这个入口没有接账户'),
     }
     // 与模拟源一致：每项都写，缺的写原因。
     const complete: SourceInfo['capabilities'] = {}
@@ -126,7 +145,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       venue: OKX_VENUE,
       name: 'OKX',
       scope: '现货 + 永续',
-      note: '公开行情，不需要密钥；K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计，资金费率这一版没接',
+      note: '公开行情不需要密钥；账户只读，要在连接设置里填模拟盘密钥。K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计，资金费率这一版没接',
       // 最早有数据的时刻：BTC-USDT 现货的最早日期没核对，保守取晚一点（逐品种的最早时刻本票不做）。
       firstTime: FIRST_TIME,
       state: 'ready',
@@ -528,10 +547,13 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
         feed: withResample(feed(now), { native: () => NATIVE_FRAMES }),
         directory: () => directory(now()),
         subscribeQuotes: (refs, onQuotes) => subscribeQuotes(refs, onQuotes, now),
+        ...(options.account ? { account: options.account.feed } : {}),
       }
     },
     close() {
       stopLink()
+      stopAccount?.()
+      options.account?.close()
       stream.close()
     },
   }

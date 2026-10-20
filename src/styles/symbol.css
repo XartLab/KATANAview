@@ -1223,6 +1223,80 @@
   grid-template-columns: 48px minmax(0, 1.3fr) minmax(0, 2fr);
 }
 
+/* ── 连接窗 · OKX 模拟盘（#405）：三盏灯一张表，下面是密钥表单，连上后是账户概览 ── */
+.kc-okx {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kc-okx-light-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-okx-light-name b {
+  font-weight: 600;
+}
+.kc-okx-light-name small {
+  color: var(--ink-300);
+  font-size: 11px;
+}
+.kc-okx-lights [role='columnheader'] svg {
+  width: 12px;
+  height: 12px;
+  vertical-align: -1px;
+}
+.kc-okx-account .kc-table-row {
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 2fr);
+  min-height: 30px;
+}
+.kc-okx-keys {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 8px 10px;
+  align-items: center;
+  margin: 2px 12px 0;
+}
+.kc-okx-keys label {
+  color: var(--ink-200);
+  font: 400 12px var(--font-sans);
+}
+.kc-okx-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kc-okx-note,
+.kc-okx-help {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.kc-okx-note {
+  font: 400 12px var(--font-sans);
+}
+.kc-okx-note.is-error {
+  color: var(--signal-red);
+}
+.kc-okx-note.is-warn {
+  color: var(--signal-amber);
+}
+.kc-okx-note.is-ok {
+  color: var(--signal-green);
+}
+.kc-okx-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kc-okx-alerts {
+  margin: 0 12px;
+  padding: 0 0 0 16px;
+  color: var(--signal-amber);
+  font: 400 12px var(--font-sans);
+}
+
 /* ── 连接窗 · Agent 权限（#266）：一个 Agent 一块，头一行是名字和摘要，被拒的提示紧跟其后，展开是六项档位和范围 ── */
 .kc-agent-perms {
   display: flex;
