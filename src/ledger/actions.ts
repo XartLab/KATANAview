@@ -3,6 +3,7 @@ import { isMultiple, normalize, parseDec } from './num'
 import {
   ACCOUNT_SOURCES,
   INSTRUMENT_KINDS,
+  MARGIN_MODES,
   TERMINAL_ORDER_STATES,
   TAG_GROUPS,
   type Account,
@@ -24,6 +25,8 @@ import {
   type PositionMode,
   type Playbook,
   type PositionSide,
+  type MarginMode,
+  type MarginSetting,
   type ReplayMeta,
   type Side,
   type Tag,
@@ -48,6 +51,9 @@ const MAX_REVIEW_TAGS = 20
 /** 一笔交易的 id 是 `账户|品种|腿|成交`（trips.ts），比一般的 id 长。 */
 const MAX_TRIP_ID = 512
 const MAX_ID = 64
+/** 一个账户最多记多少个品种的保证金设置；杠杆倍数的台账层上限（具体品种能开多少倍由场所规则管，Gateway 校验）。 */
+const MAX_MARGIN_SETTINGS = 200
+const MAX_LEVERAGE = 1000
 /** 允许的时钟误差：成交时间比现在晚超过这么久算在未来。 */
 const FUTURE_SKEW = 5 * 60_000
 
@@ -143,6 +149,8 @@ export type LedgerAction =
         /** 重新绑定到另一段回放、推进记到的最后一刻、标结束（只由适配器改）。 */
         external?: { provider: string; ref: string }
         replay?: Partial<Pick<ReplayMeta, 'lastTime' | 'endedAt'>>
+        /** 记（或改）一个品种的保证金模式与杠杆（只由适配器改，决策记录 0026）；一次一个品种，整条替换。 */
+        margin?: MarginSetting
       }
     }
   | { type: 'account.delete'; account: string; withRecords?: boolean }
@@ -211,6 +219,18 @@ const done = (changes: Changes, result: Partial<LedgerResult> = {}): { changes: 
   changes,
   result: { ok: true, ...result } as LedgerResult,
 })
+
+/** 一条保证金设置：形状不对返回原因。 */
+function marginSettingFrom(value: unknown): MarginSetting | string {
+  if (!isRecord(value)) return 'margin 要是对象'
+  const instrument = text(value.instrument, MAX_ID)
+  if (!instrument) return 'margin.instrument 要有品种'
+  if (!MARGIN_MODES.includes(value.mode as MarginMode)) return `margin.mode 是 ${MARGIN_MODES.join(' 或 ')}`
+  const leverage = value.leverage
+  if (typeof leverage !== 'number' || !Number.isInteger(leverage) || leverage < 1 || leverage > MAX_LEVERAGE)
+    return `margin.leverage 是 1 到 ${MAX_LEVERAGE} 的整数`
+  return { instrument, mode: value.mode as MarginMode, leverage }
+}
 
 const isTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0
 
@@ -1008,6 +1028,18 @@ export function applyLedgerAction(
           if (typeof merged === 'string') return fail(merged)
           next.replay = merged
         }
+      }
+      if (patch.margin !== undefined) {
+        if (
+          !isAdapter(ctx.origin) ||
+          (account.source !== 'replay' && account.source !== 'sim' && account.source !== 'live')
+        )
+          return fail('保证金模式与杠杆只由适配器记在模拟、回放、实盘账户上')
+        const setting = marginSettingFrom(patch.margin)
+        if (typeof setting === 'string') return fail(setting)
+        const rest = (account.margin ?? []).filter((item) => item.instrument !== setting.instrument)
+        if (rest.length >= MAX_MARGIN_SETTINGS) return fail(`一个账户最多记 ${MAX_MARGIN_SETTINGS} 个品种的保证金设置`)
+        next.margin = [...rest, setting]
       }
       return done({ accounts: [next] })
     }

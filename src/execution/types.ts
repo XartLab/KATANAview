@@ -33,6 +33,8 @@ export type RejectCode =
   | 'unknown'
   | 'ledger'
   | 'risk'
+  /** 保证金不够（开仓、降杠杆），或算不出（缺最新价）；决策记录 0026。 */
+  | 'margin'
 
 export type GatewayResult =
   | { ok: true; message?: string; id?: string; ids?: string[] }
@@ -83,6 +85,11 @@ export type VenueOrderIn = {
   parentId: string | null
   /** bracket：出场额度受入场单已成交量限制，一边成交完另一边撤；oco：二选一，谁成交完另一张撤，额度就是自己的量。 */
   link: 'bracket' | 'oco' | null
+  /**
+   * 下单时没有最新价、保证金没法预检的市价单：场所在第一笔撮合之前问一次 Gateway 给的 fillGuard，
+   * 按那一刻的最新价补检，不够就撤单并写原因（决策记录 0026）。
+   */
+  fillCheck?: boolean
 }
 
 /** 恢复一段留在台账里的挂单（接着上次的回放交易继续）：场所按这些重建委托。 */

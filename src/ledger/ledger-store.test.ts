@@ -511,6 +511,43 @@ describe('台账：存储状态', () => {
   })
 })
 
+describe('台账：永续合约的保证金设置（决策记录 0026）', () => {
+  it('按（账户，品种）记模式与杠杆；只有适配器能写，写在模拟、回放、实盘账户上；形状不对的拒；整条替换同一个品种', async () => {
+    const ledger = await make()
+    const writer = ledger.claimAdapter('venue')
+    const made = writer({ type: 'account.create', name: '模拟', currency: 'USDT', source: 'sim' }) as { id: string }
+    const setting = { instrument: BTC_PERP.ref, mode: 'isolated', leverage: 10 }
+    const update = (margin: unknown) => ({ type: 'account.update', account: made.id, patch: { margin } }) as never
+    // 用户、Agent 写不了
+    expect(ledger.action(update(setting), 'ui').ok).toBe(false)
+    expect(ledger.action(update(setting), 'agent').ok).toBe(false)
+    // 形状不对
+    expect(writer(update({ ...setting, mode: 'both' })).ok).toBe(false)
+    expect(writer(update({ ...setting, leverage: 0 })).ok).toBe(false)
+    expect(writer(update({ ...setting, leverage: 2.5 })).ok).toBe(false)
+    expect(writer(update({ ...setting, leverage: 1001 })).ok).toBe(false)
+    expect(writer(update({ ...setting, instrument: '' })).ok).toBe(false)
+    expect(ledger.query({ kind: 'accounts' })).toMatchObject([{ id: made.id }])
+    expect((ledger.query({ kind: 'accounts' }) as { margin?: unknown }[])[0].margin ?? []).toEqual([])
+    // 写进去；同一个品种整条替换，别的品种不动
+    expect(writer(update(setting)).ok).toBe(true)
+    expect(writer(update({ instrument: ETH_PERP.ref, mode: 'cross', leverage: 3 })).ok).toBe(true)
+    expect(writer(update({ ...setting, leverage: 25 })).ok).toBe(true)
+    expect((ledger.query({ kind: 'accounts' }) as { margin: unknown[] }[])[0].margin).toEqual([
+      { instrument: ETH_PERP.ref, mode: 'cross', leverage: 3 },
+      { instrument: BTC_PERP.ref, mode: 'isolated', leverage: 25 },
+    ])
+  })
+
+  it('手工账户上也写不了（手工、导入账户没有保证金）', async () => {
+    const ledger = await make()
+    const writer = ledger.claimAdapter('venue')
+    const manual = ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' }, 'ui') as { id: string }
+    const patch = { margin: { instrument: BTC_PERP.ref, mode: 'cross', leverage: 5 } }
+    expect(writer({ type: 'account.update', account: manual.id, patch } as never).ok).toBe(false)
+  })
+})
+
 describe('台账：动作入口', () => {
   it('不认识的动作、不合法的输入都返回 ok:false 和原因，不抛', async () => {
     const { ledger } = await setup()
