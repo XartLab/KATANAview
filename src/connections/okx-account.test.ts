@@ -82,8 +82,9 @@ describe('三盏灯', () => {
     expect(lights.account.led).toBe('ok')
   })
 
-  it('持仓模式不符：账户是好的，只有「能否下单」变黄并写原因', () => {
-    const reason = '账户是双向持仓（long_short_mode），要下单请先改成净持仓（net_mode），本程序不会替你改'
+  it('读到认不得的持仓模式：账户是好的，只有「能否下单」变黄并写原因', () => {
+    const reason =
+      '账户的持仓模式是「hedge_mode」，KATANA 只认净持仓（net_mode）和双向持仓（long_short_mode），本程序也不会替你改'
     const lights = describeOkxLights(ready({ trading: off('error', reason) }), UP)
     expect(lights.account.led).toBe('ok')
     expect(lights.trading).toMatchObject({ led: 'warn', text: '不能下单', detail: reason })

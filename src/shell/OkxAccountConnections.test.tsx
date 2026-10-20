@@ -137,6 +137,32 @@ describe('OKX 模拟盘一节', () => {
     expect(out).toContain('外部下单：BTC-USDT 买 1 @59000')
   })
 
+  it('双向持仓和净持仓一样：概览只显示是哪种，「能否下单」不因为持仓模式变黄', () => {
+    serviceSources.set([
+      okxInfo({
+        trading: { ok: false, reason: { code: 'source_unsupported', text: '这一版账户只读，下单要等执行网关接上' } },
+      }),
+    ])
+    const state = {
+      ...emptyAccountState(),
+      config: {
+        uid: '1',
+        level: '2',
+        levelName: '单币种保证金模式',
+        positionMode: 'long_short_mode',
+        positionModeName: '双向持仓',
+        permissions: ['read_only'],
+        demo: true,
+      },
+      syncedAt: 1,
+    }
+    const out = html(CONNECTED, { live: true, state })
+    expect(out).toContain('双向持仓（long_short_mode）')
+    // 灯是灰的（class 里只有 k-led），不是黄的；也没有任何「不符」的说法。
+    expect(out).toMatch(/<span class="k-led" role="img" aria-label="能否下单：不能下单"/)
+    expect(out).not.toContain('不符')
+  })
+
   it('账户通道没连着时不画概览（不拿旧数据装新的）', () => {
     serviceSources.set([okxInfo()])
     const out = html(CONNECTED, { live: false, state: { ...emptyAccountState(), equityUsd: 99 } })

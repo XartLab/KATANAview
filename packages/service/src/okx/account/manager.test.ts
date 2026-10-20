@@ -332,7 +332,7 @@ describe('外部下单', () => {
 })
 
 describe('持仓模式', () => {
-  it('不是净持仓：在 trading 能力里写原因，不替用户改（假 OKX 没有任何写请求，配置原样）', async () => {
+  it('双向持仓是支持的模式：账户连着、显示是双向持仓，trading 的原因仍只是「只读」，不报持仓模式的问题（假 OKX 没有任何写请求，配置原样）', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     rig.fake.account.setConfig({ posMode: 'long_short_mode' })
     const watch = rig.watch()
@@ -340,25 +340,43 @@ describe('持仓模式', () => {
     await live(rig)
 
     expect(watch.state().config).toMatchObject({ positionMode: 'long_short_mode', positionModeName: '双向持仓' })
-    // 账户本身读得好好的；不能下单的原因里讲清楚不符在哪、该怎么办、程序不会替你改
     const capabilities = rig.manager.capabilities()
     expect(capabilities.account).toEqual({ ok: true })
-    expect(capabilities.trading).toMatchObject({ ok: false, reason: { code: 'error' } })
+    expect(capabilities.trading).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
     const reason = capabilities.trading.ok ? '' : (capabilities.trading.reason?.text ?? '')
-    expect(reason).toContain('long_short_mode')
-    expect(reason).toContain('net_mode')
-    expect(reason).toContain('不会替你改')
+    expect(reason).toContain('只读')
+    expect(reason).not.toContain('long_short_mode')
 
     expect(rig.fake.requests.every((request) => request.method === 'GET')).toBe(true)
     expect(rig.fake.requests.some((request) => /position-mode|set-leverage/.test(request.path))).toBe(false)
   })
 
-  it('净持仓：trading 的原因只是「只读，等执行网关」，不是持仓模式', async () => {
+  it('净持仓同样支持：trading 的原因只是「只读，等执行网关」', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     rig.manager.start()
     await live(rig)
     const trading = rig.manager.capabilities().trading
+    expect(trading).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
     expect(trading.ok ? '' : (trading.reason?.text ?? '')).toContain('只读')
+  })
+
+  it('读到认不得的持仓模式：账户照常连着，在 trading 能力里写原因，不替用户改', async () => {
+    const rig = await open({ credentials: FAKE_CREDENTIALS })
+    rig.fake.account.setConfig({ posMode: 'hedge_mode' })
+    const watch = rig.watch()
+    rig.manager.start()
+    await live(rig)
+
+    expect(watch.state().config).toMatchObject({ positionMode: 'hedge_mode' })
+    const capabilities = rig.manager.capabilities()
+    expect(capabilities.account).toEqual({ ok: true })
+    expect(capabilities.trading).toMatchObject({ ok: false, reason: { code: 'error' } })
+    const reason = capabilities.trading.ok ? '' : (capabilities.trading.reason?.text ?? '')
+    expect(reason).toContain('hedge_mode')
+    expect(reason).toContain('net_mode')
+    expect(reason).toContain('long_short_mode')
+    expect(reason).toContain('不会替你改')
+    expect(rig.fake.requests.every((request) => request.method === 'GET')).toBe(true)
   })
 })
 

@@ -1,7 +1,7 @@
 import { KATANA_ORDER_TAG } from '@katanaview/market/wire'
 import { describe, expect, it } from 'vite-plus/test'
 import {
-  EXPECTED_POSITION_MODE,
+  SUPPORTED_POSITION_MODES,
   fillId,
   positionModeProblem,
   refFromInstId,
@@ -182,13 +182,18 @@ describe('账户配置与持仓模式', () => {
     expect(toConfig({ uid: '', acctLv: '2', posMode: 'net_mode', perm: '' })).toBeNull()
   })
 
-  it('持仓模式相符没有问题；不符说清楚是什么、期望什么、程序不会替你改', () => {
-    expect(EXPECTED_POSITION_MODE).toBe('net_mode')
+  it('净持仓和双向持仓都是支持的模式：都没有问题，只是显示当前是哪种', () => {
+    expect([...SUPPORTED_POSITION_MODES].sort()).toEqual(['long_short_mode', 'net_mode'])
     expect(positionModeProblem(config('net_mode'))).toBeNull()
-    const text = positionModeProblem(config('long_short_mode'))
-    expect(text).toContain('双向持仓')
-    expect(text).toContain('long_short_mode')
+    expect(positionModeProblem(config('long_short_mode'))).toBeNull()
+    expect(config('long_short_mode')).toMatchObject({ positionMode: 'long_short_mode', positionModeName: '双向持仓' })
+  })
+
+  it('认不得的持仓模式才算问题：说清楚读到什么、认哪两种、程序不会替你改', () => {
+    const text = positionModeProblem(config('hedge_mode'))
+    expect(text).toContain('hedge_mode')
     expect(text).toContain('net_mode')
+    expect(text).toContain('long_short_mode')
     expect(text).toContain('不会替你改')
   })
 })

@@ -39,7 +39,7 @@ import type { OkxPrivatePush } from './types.ts'
 //      断线期间漏掉的成交、变了的委托与持仓经快照补上（成交按 品种:成交号 去重，不重不漏）。
 // 密钥被拒（无效、环境不符、口令错、签名错……）：状态是 rejected（对外是 not_configured 加原因），停掉会话不再重试；行情不受影响。
 // 外部下单：委托的 tag 不是我们的（wire/account.ts 的 KATANA_ORDER_TAG）就标 external，并发一条告警；只检测，不拦截。
-// 持仓模式：读 account/config，和预期（净持仓）不符就在 trading 能力里写原因，**不改**。
+// 持仓模式：读 account/config；净持仓和双向持仓都支持，只显示当前是哪种；读到认不得的值才在 trading 能力里写原因，**不改**。
 // 没有任何写：REST 客户端只暴露读（rest.ts），这里也没有别的出口。
 
 export type AccountLink =
@@ -191,7 +191,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           trading: off('error', '账户读取失败，不能下单'),
         }
       case 'live': {
-        // 持仓模式与预期不符：说原因，不替用户改。
+        // 持仓模式认不得（不是净持仓也不是双向持仓）：说原因，不替用户改。
         const problem = state.config ? positionModeProblem(state.config) : null
         return {
           account: { ok: true },

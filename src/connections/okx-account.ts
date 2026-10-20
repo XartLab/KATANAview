@@ -48,7 +48,7 @@ function firstMissing(info: SourceInfo, ids: readonly CapabilityId[]): Capabilit
 const reasonText = (capability: Capability, fallback: string) => capability.reason?.text ?? fallback
 
 /**
- * 三盏灯各说各的（行情、账户、能否下单），互不牵连：账户没配置不影响行情灯，持仓模式不对只影响「能否下单」。
+ * 三盏灯各说各的（行情、账户、能否下单），互不牵连：账户没配置不影响行情灯，读到认不得的持仓模式只影响「能否下单」（净持仓和双向持仓都支持，不算问题）。
  * service：本机服务连上了没有（没连上三盏都是灰的，说本机服务没连）。info：服务报的 OKX 数据源，没有是 null。
  */
 export function describeOkxLights(info: SourceInfo | null, service: { up: boolean; reason: string }): OkxLights {
@@ -99,7 +99,7 @@ export function describeOkxLights(info: SourceInfo | null, service: { up: boolea
     ? { name: '能否下单', led: 'ok', text: '可以下单', detail: '下单经执行网关与全局交易锁' }
     : {
         name: '能否下单',
-        // 账户本身是好的、但持仓模式等不符（error）或账户断了（disconnected）：黄灯，原因写明；其余（没配置、本来就只读）是灰灯。
+        // 账户本身是好的、但出了别的问题（error，例如认不得的持仓模式）或账户断了（disconnected）：黄灯，原因写明；其余（没配置、本来就只读）是灰灯。
         led:
           tradingCapability.reason?.code === 'error' || tradingCapability.reason?.code === 'disconnected'
             ? 'warn'

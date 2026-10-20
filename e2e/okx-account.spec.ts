@@ -12,7 +12,7 @@ import { PAGE_ORIGIN } from './local-service-support'
 // OKX 模拟盘账户的浏览器测试（#405，决策记录 0029）：真的服务进程（开发 / 测试入口，KATANA_OKX=fake）、测试进程里的假 OKX
 // （验签、账户推送，测试拨它）、真的连接窗里的 OKX 一节和「外部下单」弹出提示。验证：三盏灯各说各的；密钥只经一次 PUT 交给服务，
 // 之后页面里（文字、存储、WebSocket 帧、控制台、别的请求）再没有它；被拒的密钥有原因；账户推送显示出来；外部下单弹提示；
-// 持仓模式不符写原因；删密钥只影响账户那盏灯。假 OKX 只证明「我们按这套规则签名、按这套格式读」，真 OKX 要本机用模拟盘密钥实测。
+// 两种持仓模式都支持（只显示是哪种）、认不得的才写原因；删密钥只影响账户那盏灯。假 OKX 只证明「我们按这套规则签名、按这套格式读」，真 OKX 要本机用模拟盘密钥实测。
 // 各自起、各自杀服务，在 dpr-1 里串行跑一遍（没有截图）。
 
 test.describe.configure({ mode: 'serial' })
@@ -222,19 +222,43 @@ test('账户里出现不是 KATANA 下的委托：弹「外部下单」提示并
   await expect(summary).toContainText('50,000.00')
 })
 
-test('账户是双向持仓：只有「能否下单」变黄并写原因，账户照常连着；本程序不改它', async ({ page }) => {
+test('账户是双向持仓：和净持仓一样支持，概览只显示是哪种，「能否下单」不因为持仓模式变黄；本程序不改它', async ({
+  page,
+}) => {
+  const { handoff } = await startAll()
+  await open(page, handoff)
+  await typeKeys(page, FAKE_CREDENTIALS)
+  await save(page).click()
+  await expect(light(page, '账户', '已连接')).toBeVisible({ timeout: 15_000 })
+  const summary = page.getByRole('table', { name: 'OKX 模拟盘账户' })
+  await expect(summary).toContainText('净持仓（net_mode）')
+
+  // 重连对账时重读配置：概览换成双向持仓。
+  fake!.account.setConfig({ posMode: 'long_short_mode' })
+  fake!.dropSockets()
+  await expect(summary).toContainText('双向持仓（long_short_mode）', { timeout: 20_000 })
+  await expect(light(page, '账户', '已连接')).toBeVisible()
+  // 「能否下单」还是灰的、原因还是「只读」，没有任何持仓模式的说法。
+  await expect(row(page, '能否下单').locator('.k-led')).toHaveClass(/^k-led$/)
+  await expect(row(page, '能否下单')).toContainText('只读')
+  await expect(row(page, '能否下单')).not.toContainText('long_short_mode')
+  // 没有任何写请求：我们没有去改它。
+  expect(fake!.requests.filter((request) => request.method !== 'GET')).toEqual([])
+})
+
+test('读到认不得的持仓模式：只有「能否下单」变黄并写原因，账户照常连着；本程序不改它', async ({ page }) => {
   const { handoff } = await startAll()
   await open(page, handoff)
   await typeKeys(page, FAKE_CREDENTIALS)
   await save(page).click()
   await expect(light(page, '账户', '已连接')).toBeVisible({ timeout: 15_000 })
 
-  fake!.account.setConfig({ posMode: 'long_short_mode' })
+  fake!.account.setConfig({ posMode: 'hedge_mode' })
   fake!.dropSockets()
-  await expect(row(page, '能否下单')).toContainText('long_short_mode', { timeout: 20_000 })
+  await expect(row(page, '能否下单')).toContainText('hedge_mode', { timeout: 20_000 })
   await expect(row(page, '能否下单')).toContainText('不会替你改')
+  await expect(row(page, '能否下单').locator('.k-led')).toHaveClass(/warn/)
   await expect(light(page, '账户', '已连接')).toBeVisible()
-  // 没有任何写请求：我们没有去改它。
   expect(fake!.requests.filter((request) => request.method !== 'GET')).toEqual([])
 })
 

@@ -37,8 +37,11 @@ const POSITION_MODE_NAMES: Record<string, string> = {
   long_short_mode: '双向持仓',
 }
 
-/** 预期的持仓模式：台账与风控（决策记录 0021）按净持仓算，双向持仓的细化留给下单那一版。 */
-export const EXPECTED_POSITION_MODE = 'net_mode'
+/**
+ * 支持的持仓模式：净持仓和双向持仓都认，只显示当前是哪种。双向持仓是自己接 OKX 而不用 CCXT 的理由之一（#403），所以它不是「不符」。
+ * 只有读到认不得的值才算问题。
+ */
+export const SUPPORTED_POSITION_MODES: readonly string[] = ['net_mode', 'long_short_mode']
 
 export function toConfig(raw: OkxAccountConfigRaw): AccountConfig | null {
   if (!raw.uid || !raw.posMode) return null
@@ -57,10 +60,10 @@ export function toConfig(raw: OkxAccountConfigRaw): AccountConfig | null {
   }
 }
 
-/** 持仓模式与预期不符时的原因（交给 trading 能力的 reason）；相符返回 null。只说明、不去改：改持仓模式要求空仓，也是用户自己的决定。 */
+/** 读到认不得的持仓模式时的原因（交给 trading 能力的 reason）；净持仓和双向持仓都返回 null。只说明、不去改。 */
 export function positionModeProblem(config: AccountConfig): string | null {
-  if (config.positionMode === EXPECTED_POSITION_MODE) return null
-  return `账户是${config.positionModeName}（${config.positionMode}），KATANA 的台账与风控按净持仓（${EXPECTED_POSITION_MODE}）计算；要下单请先在 OKX 里改成净持仓（要求空仓），本程序不会替你改`
+  if (SUPPORTED_POSITION_MODES.includes(config.positionMode)) return null
+  return `账户的持仓模式是「${config.positionMode}」，KATANA 只认净持仓（net_mode）和双向持仓（long_short_mode）；不认得的模式不敢下单，本程序也不会替你改`
 }
 
 export function toBalances(raw: OkxBalanceRaw): { equityUsd: number | null; balances: AccountBalance[] } {
