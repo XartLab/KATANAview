@@ -1,0 +1,85 @@
+# 外部引擎
+
+「外部引擎」指不是 KATANA 自己的网关、但能跑策略和下单的东西。现在只有一个明确的：**NautilusTrader**（下称 Nautilus）。
+
+## 结论（用户 2026-10-20，#411）
+
+不把 Nautilus 当交易核心（用户：「Nautilus bug 也很多，很多东西用我们自己的也可以，支持 Nautilus 就行」）。
+
+- 执行网关、交易锁、风控照原计划自己做（0020 不改），#406 / #407 恢复。
+- Nautilus 是**可选接入的引擎**：
+  1. 它的回测报告（成交 / 持仓 / 账户三张表）导进运行中心（#409）；
+  2. 它跑实盘时**用专用账户、自己当那个账户的网关**（一个账户一个网关）；
+  3. KATANA **经桥只读**它的订单、成交、持仓与运行状态，并能**发停止**。
+- 状态：方向已定；#411 已关闭，**没有后续实现票**，桥的形状待定（待定清单 6）。
+
+背景（#411 技术验证评论，读取日期 2026-10-20）：Nautilus 许可证 LGPL-3.0（PyPI 元数据）；Rust 内核加 Python；17 个官方适配器，其中有 OKX，**没有 A 股、QMT、通达信**。
+那次验证没有交易所密钥，没有对 OKX 发过任何请求，实盘行为都是读源码与文档得出的。
+
+## 专用账户
+
+- Nautilus 跑实盘用的交易所账户，**不同时交给 KATANA 的 Gateway**，否则就是两个下单入口。KATANA 里它是一个只读的账户视图。
+- 台账里它用什么来源值：待定（现在 `AccountSource` 没有「引擎」，见[账户模型](accounts.md)，待定清单 2）。
+- KATANA 对它：**能读，能停，不能下单、不能改单、不能撤单**。
+- 手工在 OKX 网页端下的单，Nautilus 会把它们当「外部订单」对账进来（#411 第 2 条，读自 Nautilus 的对账文档）；这是 Nautilus 一侧的行为，与 KATANA 的「外部下单」检测（#407）无关。
+
+## 桥：只读 + 停止
+
+| | 内容 | 状态 |
+|---|---|---|
+| 读 | 订单、成交、持仓、账户余额、运行状态 | 已定方向，形状待定 |
+| 停止 | 发给 Nautilus 节点的停止指令 | 已定方向，形状待定 |
+| 其他写 | **没有**：不下单、不改限额 | 已定 |
+
+#411 评论里读到的、对设计桥有用的事实（来源是官方文档与 develop 源码，未实测；读取日期 2026-10-20）：
+
+- 一个进程只能跑一个 `LiveNode`（文档警告）；所以「Python 子进程 = 一个 LiveNode + 一个本地 WebSocket / 管道服务」，由 0020 的服务拉起并监管。
+- 状态外推有三条路：Python Actor / Strategy 订阅事件自己推；`MessageBus` 外发到 Redis stream；把 `LiveNode.run_async()` 放进自己的 asyncio 应用。外发队列满了就丢、不反压交易循环，
+  所以 Redis 外发只适合观察，可靠性要靠「重连后向节点要快照 + 增量」，与 0020 已定的 `since` 续传同构。
+- 停节点：`LiveNodeHandle.stop()` 线程安全、优雅关停；关停时有「提交恢复」边界，未确认的提交会让关停返回错误并列出订单 ID。
+- 延迟没测，官方没给数字：待核对。
+
+待定：线协议、谁拉起进程与监管、断线重连、停止之后的账户状态怎么显示（待定清单 6）。
+
+### 全局交易锁管不到 Nautilus 的单
+
+Nautilus 的单不过 KATANA 的 Gateway，所以顶栏的全局交易锁和 0021 的限额**拦不住**它。Nautilus 自己有 RiskEngine：单笔名义上限、提交与改单速率、减仓单校验、
+`ACTIVE / REDUCING / HALTED` 三态（`HALTED` 拒新单与改单，撤单与查询照常）；**没有**日亏、日盈上限、连亏、最大笔数、总名义敞口、Top-1 集中度和放宽冷却（#411 第 7 条）。
+「从外部一键停」：Rust 里有 `set_trading_state`，但 rc7 的 Python 类型存根里没有暴露：待核对 develop。
+
+所以要回答的一个问题是：**用户按下全局交易锁时，要不要同时对 Nautilus 专用账户发停止？** 没有决定（待定清单 5）。在决定之前，界面应把 Nautilus 账户标成「不受 KATANA 交易锁约束」，不能让用户误以为锁上就全停了。
+
+## 回测报告导入运行中心（#409）
+
+| | |
+|---|---|
+| 来源一 | Nautilus 回测的三张报表：`generate_order_fills_report()`（成交，31 列）、`generate_positions_report()`（持仓，32 列）、`generate_account_report(venue)`（账户，每次余额变化一行）（#411 第 4 条，rc7 实测） |
+| 来源二 | vectorbt 的 `records_readable` 列（Trade Id、Column、Size、Entry/Exit Timestamp、Avg Entry/Exit Price、Entry/Exit Fees、PnL、Return、Direction、Status）加一份运行参数（#409，列名待核对 vectorbt 订单记录） |
+| 去哪 | 运行中心工作区模板（0001 的五个模板之一）：运行列表、绩效汇总、成交列表、品种图上的进出场标记 |
+| 约束 | 回测、模拟、实盘不混算；来源永远标清楚；KATANA 只读导出的明细，不跑回测、不打包 vectorbt（Apache 2.0 + Commons Clause，我们不分发它）；不依赖 vectorbt PRO |
+| 待定 | vectorbt 导入是否保留（#411 说 Nautilus 三张表信息更全，且实盘同一批事件能转成同样格式，回测与实盘并排对比口径一致）（待定清单 7） |
+
+回测的「运行」不是账户（见[账户模型](accounts.md)）：它进运行中心，不进台账的账户表。实盘的单经 KATANA Gateway 时每笔带「哪次运行下的」（#409）。
+
+## 作为可选引擎，要知道的限制
+
+这些在 #411 里是「当核心」的卡点，现在只是接入时的已知限制（读取日期 2026-10-20，来源 #411 评论，未重新核对）：
+
+- Nautilus v2 还是 RC（2.0.0rc7，2026-10-15），官方安装文档原话「不建议用于控制真钱的实盘」；稳定版 1.231.0 的 OKX 适配器写死净额模式、不处理 `posSide`。
+- OKX **双向持仓**只在 develop 里，没有已发布的 wheel 带它（支持它的 issue #5278 在 2026-10-17 才关闭）。
+- v2 要求 Python >= 3.13；macOS Intel 没有 wheel；wheel 72 MB，装好含依赖约 198 MB，做报表加 pandas 约 339 MB（Linux x86_64 实测）。打包进 Electron 的 Python 运行时体积没测：待核对。
+- LGPL-3.0 的分发义务（动态使用、允许替换库、附许可）：没有做法律判断，需要用户过目。
+- 杠杆控制没有暴露在执行客户端上（`Leverage control: -`）。
+
+## 另一类「引擎」：Python 子进程适配器
+
+别和 Nautilus 搞混：A 股券商的 Python 适配器（QMT、XTP 等，见[接入通道](channels.md)）是 KATANA 的 Gateway **下面的场所**，单仍然先过 Gateway 的锁和风控；
+Nautilus 是 Gateway **旁边**的另一条路，单不过 Gateway。前者受 KATANA 管，后者不受。
+
+## OpenAlice
+
+OpenAlice 不当行情和下单后端，只做可选的 Agent 服务，沿用现在的 Web 对话接口（0020）。它的 Agent 经本机服务的 MCP 端点（计划）下单，也只能提交待确认订单，见[执行网关](gateway.md)。
+
+自动运行（网格、定投、信号策略）由谁执行：KATANA 自己的运行器、OpenAlice、还是 Nautilus？#409 只定了「回测结果从外部导入、实盘的单经网关且每笔带运行 id」，没有定执行方（待定清单 1）。
+
+下一篇：[ATAS 对照](atas.md)。
