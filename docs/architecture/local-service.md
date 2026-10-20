@@ -173,6 +173,53 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 大回答分块：一帧里的数组大约不超过 256 KiB（`CHUNK_BYTES`），免得一块大历史把别的通道挡在后面；客户端一帧最多 64 KiB（`MAX_CLIENT_FRAME_BYTES`，超了传输层按 1009 关）。
 
+### 交易模块（决策记录 0029 PR2，界面还没调）
+
+`packages/service/src/trading/`：台账 + 网关住在服务里，线路 op 的定义在 `packages/market/src/wire/trading.ts`（`TRADING_OPS`：每个 op 的种类、能调的角色、zod 参数）。
+服务里只有 `trading/ops.ts` 引入网关（`service-trading-only-via-ops`），只有 `trading/store.ts` 引入 `node:sqlite`（`service-sqlite-only-in-store`）。
+这一步的场所只有回放场所（服务里的回放登记 + 这一段回放自己的时钟）和测试用的间谍场所；OKX 场所是 #407。服务只拥有网关账户（回放、模拟、实盘），前端旧的本机账户不迁。
+
+**op（20 个命令、4 条订阅）。** 写命令都带 `cid`。
+
+| 类 | op | 角色 |
+|---|---|---|
+| 下单 | `order.place`、`order.amend`、`order.cancel`、`order.cancelAll`、`position.close`、`position.reverse`、`position.flatten`、`protection.set`、`margin.set` | ui |
+| 预检 | `order.check` | ui、agent |
+| 回放账户 | `account.replay.open` / `resume` / `finish` / `delete` | ui |
+| 待确认 | `pending.submit` | ui、agent |
+| 待确认 | `pending.accept`、`pending.reject` | ui |
+| 锁与风控 | `lock.set`、`risk.action`、`risk.reset`、`risk.probe` | ui |
+| 台账 | `ledger.annotate` | ui |
+| 订阅 | `ledger.watch`（`since` 续传）、`trading.watch`（状态 + fill / reject / `risk.locked` / `replay.ended` / `pending.added` 事件，带 `seq`）、`risk.watch`、`account.quote.watch` | ui |
+
+**角色按凭据定。** 运行的 token 是 `ui`；测试车道另发的 `agentToken` 是 `agent`（只有测试车道造得出）；票据绑定角色。角色表在 `serve.ts` 里先于参数校验查一次（没权限的回 `forbidden`，不泄露参数对不对），`ops.ts` 里再查一次。
+`agent` 只有 `order.check` 和 `pending.submit`，没有任何会让场所直接发单的 op。
+
+**锁与分类。** 网关的 `lockMode` 在服务里是 `reduce-only`：锁着时按 `classify`（决策记录 0029 第 4 节）只拦增加敞口的动作，减仓、撤止盈、收紧保护单放行。锁或风控存储读不出来（内容是乱的、读取抛错）一律按锁着处理。
+待确认订单 1 小时没人处理标 `expired`。前端现在的浏览器网关仍是 `all`（锁着全拦）；这个开关在 PR3 删前端网关时一起删。
+
+**`cid` 去重。** 每个写命令先在 `intents` 表登记（保留 24 小时）：同 `cid`、同 op、同参数回第一次的结果；参数不同回 `invalid`；上次走到一半（登记了没有结果）回 `unknown`，不重跑。
+
+**存储。** 数据目录由外壳经 `init` 消息给（`dataDir`），开发入口用 `KATANA_DATA_DIR`；没给就没有交易模块（交易 op 回 `unavailable`）。测试车道每条一个内存库（可给 `dataDir` 落盘，进程内重启测试用）。
+库文件 `<dataDir>/trading.sqlite`（测试车道落盘时 `<车道号>.sqlite`）：WAL，`synchronous=FULL`，`locking_mode=EXCLUSIVE`。表：
+
+| 表 | 内容 |
+|---|---|
+| `meta` | schema 版本、台账格式版本 |
+| `kv` | 交易锁及其元数据、风控状态（一个 JSON 块） |
+| `ledger_<种类>` | 台账七类记录，带 `rev` 与墓碑，同 0014 的形状 |
+| `pending` | 待确认订单 |
+| `inflight` | 在途订单：已落盘、已发给场所、还没收到回话 |
+| `intents` | `cid` 登记与结果 |
+
+**先落盘，再发出。** 一个写命令分两个事务：事务 1（`cid` 登记、台账委托、`inflight` 的 `sending`、风控状态）在网关的 `inflight.before` 里 `commitPoint()` 提交，之后才调场所；事务 2（结果、删 `inflight`、`cid` 结果）在命令结束时提交。台账写入走 `LedgerPort.commitSync`：先写库、成功了才并进内存。
+
+**恢复规则（第 7 节）。**
+- 启动时 `inflight` 里还有的订单标 `unverified`（`trading.watch` 的状态里列出）：不自动重发，续上回放时也不接回场所（`resumeReplayAccount` 跳过它们）；同一个 `cid` 重试回 `unknown`。
+- 同一数据目录只许一个服务进程启用交易模块：第二个进程开库回 `database is locked`，状态 `disabled`，写命令回 `ledger`；进程死了（包括强杀）系统自己放锁，没有锁文件。
+- 库打不开、不是数据库、schema 或台账格式对不上、其它进程占着：状态 `unreadable` / `disabled`，换内存库占位，原文件不动，所有写命令（包括减仓）回 `ledger`，不静默放行。
+- 库能开、但锁或风控的内容是乱的：网关 fail-closed，按锁着处理，增加敞口的拒、减仓放行；人明确 `lock.set false` 才覆盖。
+
 ### 断线续传（`since`）
 
 前端对 `attachDatafeed` 这些消费方是透明的：连接断了，订阅报 `onStatus(false, '本机服务已断开')`；连上以后自动重订并带 `since`，`onStatus(true)`。
@@ -302,7 +349,8 @@ Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据
 
 ```
 前端：src → @katanaview/market → @katanaview/chart        （不引入 service、desktop）
-本机服务：packages/service                                  （只经出口用 market；线上约定走 @katanaview/market/wire）
+本机服务：packages/service                                  （只经出口用 market；线上约定走 @katanaview/market/wire；
+                                                              trading/ops.ts 是唯一引入 execution 的文件，trading/store.ts 是唯一引入 node:sqlite 的文件）
 纯核心：@katanaview/execution → @katanaview/ledger           （不带 Node 与 DOM；现在前端在浏览器里用，决策记录 0029 的后续步骤搬进服务）
 桌面外壳：packages/desktop → packages/service 的出口         （只用消息约定）
 ```
@@ -312,7 +360,7 @@ Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据
 
 ## 这一版没做
 
-- Key（加密存盘、钥匙串）、账户、下单网关：各开票；OKX 公开行情（现货 + 永续）在 #404 接上，见上面「OKX 数据源」。线上约定（通道、能力声明、续传）在 #324 PR1 定了并在进程内证明，PR2 搭了服务端的 WebSocket，PR3 做了前端的链路和经服务的数据源；PR4 把面板的浏览器测试切到经服务；PR5 删了前端的进程内模拟行情（`VITE_SIM_MARKET` 一并没了），开发与测试只用服务的模拟行情源。
+- Key（加密存盘、钥匙串）、实盘账户：各开票；交易模块（网关、台账、SQLite）在 0029 PR2 进了服务，界面还不调它（PR3），OKX 场所是 #407；OKX 公开行情（现货 + 永续）在 #404 接上，见上面「OKX 数据源」。线上约定（通道、能力声明、续传）在 #324 PR1 定了并在进程内证明，PR2 搭了服务端的 WebSocket，PR3 做了前端的链路和经服务的数据源；PR4 把面板的浏览器测试切到经服务；PR5 删了前端的进程内模拟行情（`VITE_SIM_MARKET` 一并没了），开发与测试只用服务的模拟行情源。
 - 代码签名与自动更新（0020「暂不定」）；Windows、macOS 的打包配置写好了，没有在这些平台上验证。
 - 窗口的内容安全策略（CSP）：打包版现在没有设，要先量一遍界面用到的来源（Worker、three.js、字体）再收紧。
 - 服务的日志落盘与诊断导出。
