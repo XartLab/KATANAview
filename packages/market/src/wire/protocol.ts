@@ -208,7 +208,7 @@ export const clientFrameSchema = z.discriminatedUnion('type', [
 export type ClientFrame = z.infer<typeof clientFrameSchema>
 
 /**
- * 通道出错的代码：invalid_request 参数不对；not_found 没有这个 op、数据源、回放段；unsupported 能力声明里没有这项；
+ * 通道出错的代码：invalid_request 参数不对；not_found 没有这个 op、数据源、回放段；forbidden 这条连接的角色不能调这个 op（交易这一族，trading.ts）；unsupported 能力声明里没有这项；
  * unavailable 数据源暂时不可用；source_error 数据源拒绝了这次请求（message 是给人看的原因）；slow_consumer 客户端读得太慢，
  * 通道被结束（逐笔、强平的 error 帧带 since：从哪一笔之后重订，一笔都没收到过也有，所以不会漏）；rate_limited 开通道太快；internal 服务自己出错（原因只进服务日志）。
  * disconnected 不会出现在线上：客户端的链路在连接断开时自己造。
@@ -216,6 +216,7 @@ export type ClientFrame = z.infer<typeof clientFrameSchema>
 export const ERROR_CODES = [
   'invalid_request',
   'not_found',
+  'forbidden',
   'unsupported',
   'unavailable',
   'source_error',
