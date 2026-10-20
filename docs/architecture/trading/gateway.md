@@ -6,7 +6,7 @@ Execution Gateway 是仓库里唯一能下单、改单、撤单的地方（0006�
 
 | | 现在（已落地） | 目标（#406，0029 提议中） |
 |---|---|---|
-| 位置 | 浏览器里，`src/execution/` | 本机服务里，`@katanaview/execution` 包 + `packages/service/src/trading/`；前端只发意图 |
+| 位置 | 浏览器里运行，代码在 `packages/execution/`（`@katanaview/execution`，决策记录 0029 的第一步已把它抽成包） | 本机服务里，`@katanaview/execution` 包 + `packages/service/src/trading/`；前端只发意图 |
 | 场所 | 只有回放场所 | 回放场所一起搬进服务；OKX 场所接在 `trading/venues.ts`（#407） |
 | 交易锁 | `localStorage`，拦下一切用户发起的交易操作 | 存服务，**只许减仓**（按风险变化放行，用户已定方向 #406 第 5 条） |
 | 风控存储 | `localStorage` 的 `katana.console.risk.v1` | 服务里的 SQLite；清浏览器存储不影响 |
@@ -89,7 +89,7 @@ Execution Gateway 是仓库里唯一能下单、改单、撤单的地方（0006�
 - 价格来源跟着账户走：回放账户用回放场所的价；OKX 账户用服务推来的标记价（#407）；算不出敞口就拒并说明。
 - 手工、导入账户不经 Gateway，拦不住，只显示。
 - 存储读不出来**不静默放行**：状态写 `unreadable`，改限额被拒，要人明确重置。
-- 代码：`src/risk/`（纯函数 + 存储）、`src/execution/risk-guard.ts`（Gateway 里的执行）；依赖规则保证限额存储只经 Gateway 写。界面是风险看板与亏损限额面板，Agent 只能读（`tradeRead`）。
+- 代码：`packages/execution/src/risk/`（纯函数 + 存储）、`packages/execution/src/risk-guard.ts`（Gateway 里的执行）；依赖规则保证限额存储只经 Gateway 写。界面是风险看板与亏损限额面板，Agent 只能读（`tradeRead`）。
 - 不是安全边界：本机能读数据目录的程序仍能改库、改系统时钟。
 
 ### 两种锁的区别（现在 vs 目标）
@@ -113,7 +113,7 @@ Execution Gateway 是仓库里唯一能下单、改单、撤单的地方（0006�
 
 | 现象 | 怎么表现 | 哪里看 |
 |---|---|---|
-| 被拒 | `GatewayResult { ok: false, code, message }`，`code` 为 `locked`、`actor`、`account`、`venue`、`ended`、`invalid`、`position`、`unknown`、`ledger`、`risk`（`src/execution/types.ts`，0016）；目标里被拒是业务结果（`data` 里 `ok:false`），只有协议层问题才是 `error` 帧（0029 第 3 节） | 下单入口、图上买卖条右边 |
+| 被拒 | `GatewayResult { ok: false, code, message }`，`code` 为 `locked`、`actor`、`account`、`venue`、`ended`、`invalid`、`position`、`unknown`、`ledger`、`risk`（`packages/execution/src/types.ts`，0016）；目标里被拒是业务结果（`data` 里 `ok:false`），只有协议层问题才是 `error` 帧（0029 第 3 节） | 下单入口、图上买卖条右边 |
 | 协议层 | 参数不对 `invalid_request`；角色不允许 `forbidden`（0029 新增错误码） | 日志 |
 | 越限 | 越限锁、触发历史（最近 500 条） | 风险看板、亏损限额面板 |
 | 待核实 | `unverified` 订单 | 委托表（目标，#406 / #407） |

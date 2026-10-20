@@ -31,7 +31,7 @@ ATAS 的帮助页会改，没有逐页留存快照。
 | A10 | [Global lock trading setting（用户反馈页）](https://feedback.atas.net/p/global-lock-trading-setting) | 现有的「锁定交易」怎么用、不随工作区保存；这是用户反馈页不是帮助页，只当旁证 |
 
 没有找到官方帮助页的：**Accounts / Portfolio / Positions 这几个窗口的专页**。搜索只找到统计页（A6）里的 Orders、Executions 子页与 Journal；主页入口页（A8）没有展开。
-所以这几个窗口的细节一律**待核对**。台账的列和字段当时是 #232 在 ATAS X 里实测对照的（`src/ledger/types.ts` 文件头），不在本篇重复。
+所以这几个窗口的细节一律**待核对**。台账的列和字段当时是 #232 在 ATAS X 里实测对照的（`packages/ledger/src/types.ts` 文件头），不在本篇重复。
 
 ## 一、连接
 

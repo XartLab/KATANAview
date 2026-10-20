@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { JournalRow } from '../../ledger/journal'
-import type { Playbook } from '../../ledger/types'
+import type { JournalRow, Playbook } from '@katanaview/ledger'
 import { executionsColumns, journalColumns, journalColumnSpecs, ordersColumns, JOURNAL_SORT } from './journal-columns'
 
 const row = (over: Partial<JournalRow>): JournalRow => ({

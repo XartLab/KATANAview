@@ -26,7 +26,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react'
-import { parseDec } from '../../ledger/num'
+import { parseDec } from '@katanaview/ledger'
 import { resolveColumns } from './config'
 import { downloadText } from './download'
 import { MenuEntries } from './MenuEntries'

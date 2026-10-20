@@ -40,6 +40,12 @@ importers:
       '@katanaview/chart':
         specifier: workspace:*
         version: link:packages/chart
+      '@katanaview/execution':
+        specifier: workspace:*
+        version: link:packages/execution
+      '@katanaview/ledger':
+        specifier: workspace:*
+        version: link:packages/ledger
       '@katanaview/market':
         specifier: workspace:*
         version: link:packages/market
@@ -195,6 +201,24 @@ importers:
       typescript:
         specifier: 7.0.2
         version: 7.0.2
+
+  packages/execution:
+    dependencies:
+      '@katanaview/ledger':
+        specifier: workspace:*
+        version: link:../ledger
+      '@tanstack/store':
+        specifier: 0.11.2
+        version: 0.11.2
+
+  packages/ledger:
+    dependencies:
+      '@tanstack/store':
+        specifier: 0.11.2
+        version: 0.11.2
+      bignumber.js:
+        specifier: 11.1.5
+        version: 11.1.5
 
   packages/market:
     dependencies:

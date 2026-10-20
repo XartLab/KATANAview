@@ -17,13 +17,14 @@ flowchart TB
   workspace --> panels["panels<br/>目录、注册表、kit（面板契约）、各面板"]
   panels --> analysis["analysis<br/>分析组件：A2UI 目录、平台函数、渲染"]
   panels --> ui["ui<br/>组件卡的实现"]
-  panels --> ledger["ledger<br/>交易台账：记录、存储、配对盈亏、CSV"]
+  panels --> ledger["ledger<br/>交易台账在浏览器里的部分：IndexedDB、CSV<br/>纯核心在 @katanaview/ledger"]
   panels --> connections["connections<br/>数据源与品种目录"]
   ledger --> connections
   analysis --> ui
   analysis --> connections
   ui --> styles["styles<br/>token、动效曲线、样式表"]
   panels --> pkg["@katanaview/market → @katanaview/chart"]
+  panels --> core["@katanaview/execution → @katanaview/ledger<br/>网关与台账的纯核心"]
 ```
 
 面板跟宿主只经 `panels/kit/host.ts` 的 `PanelHost`（读个人偏好、改自选与告警、读与改交易台账、看见并改别的面板）和 `ctx.dispatch` 打交道。规则写成检查，

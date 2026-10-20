@@ -2,11 +2,9 @@ import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { openDB } from 'idb'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
-import type { TradeInput } from './actions'
+import { type TradeInput, createLedger, LEDGER_FORMAT, type Account, type Trade } from '@katanaview/ledger'
 import { openIdbPort } from './idb-store'
-import { createLedger } from './ledger-store'
-import { BTC_PERP, T0, trade } from './test-data'
-import { LEDGER_FORMAT, type Account, type Trade } from './types'
+import { BTC_PERP, T0, trade } from '@katanaview/ledger/testing'
 
 // 每个用例一个全新的 IndexedDB（fake-indexeddb 是内存实现，测试里没有真浏览器的持久化）
 beforeEach(() => {

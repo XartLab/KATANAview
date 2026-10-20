@@ -56,8 +56,8 @@ flowchart TB
 
 | 块 | 状态 | 位置 / 出处 |
 |---|---|---|
-| Gateway、全局交易锁、风控限额、回放场所 | 已落地，**在前端**（浏览器里） | `src/execution/gateway.ts`、`src/execution/risk-guard.ts`、`src/execution/replay-venue.ts`、`src/execution/matching.ts`、`src/risk/`；锁存在 `localStorage` 的 `katana.console.trade-lock`（`gateway.ts` 的 `TRADE_LOCK_KEY`），限额存在 `katana.console.risk.v1`（`src/risk/store.ts`） |
-| 唯一入口的结构检查 | 已落地 | `src/execution/single-entrance.test.ts`；依赖规则 `execution-venues-only-via-gateway`、`risk-store-only-via-gateway`、`risk-guard-only-via-gateway`（`.dependency-cruiser.cjs`） |
+| Gateway、全局交易锁、风控限额、回放场所 | 已落地，**在前端**（浏览器里运行）；代码在 `@katanaview/execution` 包 | `packages/execution/src/gateway.ts`、`risk-guard.ts`、`replay-venue.ts`、`matching.ts`、`risk/`；回放来源的接线在 `src/execution/replay-port.ts`；锁存在 `localStorage` 的 `katana.console.trade-lock`（`gateway.ts` 的 `TRADE_LOCK_KEY`），限额存在 `katana.console.risk.v1`（`packages/execution/src/risk/store.ts`） |
+| 唯一入口的结构检查 | 已落地 | `packages/execution/src/single-entrance.test.ts`；依赖规则 `execution-venues-only-via-gateway`、`risk-store-only-via-gateway`、`risk-guard-only-via-gateway`（`.dependency-cruiser.cjs`） |
 | 搬进本机服务，前端只发意图 | 已定（方向）；细则提议 | #406；[0029](../adr/0029-gateway-lock-and-risk-live-in-the-service.md) 状态「提议中」；`packages/service/src/` 下现在还没有 `trading/` |
 | 待确认队列与 Agent 提交 | 已落地，在前端 | `src/workspace/proposals.ts`、`src/agent/gate.ts`、`src/agent/ops.ts`（0016、0018） |
 | OKX 公开行情 | 已落地 | `packages/service/src/okx/`（#404 / #408），代码守着「没有密钥、私有接口、交易」，`okx/no-secrets.test.ts` |
@@ -91,7 +91,7 @@ flowchart TB
 
 | 现象 | 去哪看 | 出处 |
 |---|---|---|
-| 单被拒 | 下单入口 / 图上交易条旁显示拒绝原因；`GatewayResult` 的 `code`（`locked`、`actor`、`account`、`venue`、`ended`、`invalid`、`position`、`unknown`、`ledger`、`risk`）和 `message` | 已落地，`src/execution/types.ts`；0016 |
+| 单被拒 | 下单入口 / 图上交易条旁显示拒绝原因；`GatewayResult` 的 `code`（`locked`、`actor`、`account`、`venue`、`ended`、`invalid`、`position`、`unknown`、`ledger`、`risk`）和 `message` | 已落地，`packages/execution/src/types.ts`；0016 |
 | 风控越限、哪条限额在什么时候触发 | 风险看板、亏损限额面板；触发历史留最近 500 条 | 已落地，`src/panels/risk-board/`、`src/panels/loss-limits/`；0021 |
 | 限额存储读不出来 | 状态写 `unreadable`，界面显示，改限额被拒，要人明确重置 | 已落地（前端）；0021，服务里同规矩（0029） |
 | 发出去没回报 | 订单标「待核实」，不自动重发；重连后按 `clientOrderId` 查询对账 | 已定（#406 第 6 条）；实现计划（#406 / #407） |
