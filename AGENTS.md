@@ -36,7 +36,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
   常驻「合成行情」标识，不建账户、不碰 Gateway 与台账；工作台里仍然没有（0009 的 2026-10-19 修订）。
 - 面板的任何修改都走 `controller.panelAction`（界面与 `window.katana` 共用），不另开旁路。
 - 下单入口将来必须经过唯一 Execution Gateway 与全局交易锁；面板不得直连券商或 mock broker。fixture、模拟、回放、实盘账户不得混为一个模式。
-- 模型 / Agent 输出只能作为带来源的建议，人工接受后才生效。
+- 模型 / Agent（AI 助手）输出只能作为带来源的建议，人工接受后才生效。下单策略（自动下单程序）不是 Agent：照 ATAS 的图表策略，在账户风控和策略额度内自动执行，见产品稿「下单策略」。
 - 不提交 TradingView 受许可限制的 vendor bundle。
 - 不保留兼容层：存档版本变了就直接换，不写迁移。
 
