@@ -41,6 +41,14 @@ pnpm dev
 ```
 
 打开 <http://localhost:3000>。组件实验室位于 <http://localhost:3000/lab>。
+本机连接 k-atana 的行情服务时，在 `.env.local` 设置服务端变量：
+
+```dotenv
+KATANA_QUOTE_BRIDGE_URL=http://127.0.0.1:12525
+```
+
+启用该变量后，`/api/aquote` 只通过本机 quote bridge 取数；桥接不可用或返回不完整行情时会报错，不会静默切回其他行情源。未设置该变量时，保留 TDX 与新浪的既有路径。
+
 
 `predev` 和 `prebuild` 会自动运行 `scripts/sync-tv-vendor.mjs`，把 `packages/tv-chart` 所需的 TradingView vendor assets 同步到应用侧。若本地缺少对应资产，请先查看 [`packages/tv-chart/README.md`](packages/tv-chart/README.md)。
 
