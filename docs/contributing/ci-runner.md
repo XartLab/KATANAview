@@ -1,13 +1,15 @@
 # 在自托管 runner 上跑 CI
 
 CI 默认跑在 GitHub 的 `ubuntu-latest` 上。设了仓库变量 `RUNS_ON` 与 `RUNS_ON_DOCKER`（见下面「两台 runner」），三个 job（门禁、
-浏览器测试、Update screenshots）就改到自托管 runner 上跑：要 Docker 的只去装了 Docker 的那台，门禁哪台空闲去哪台。来由见 [#259](https://github.com/XartLab/KatanaConsole/issues/259)：
+浏览器测试、Update screenshots）就改到自托管 runner 上跑：要 Docker 的去带 `docker` 标签的 runner，门禁哪台空闲去哪台。来由见 [#259](https://github.com/XartLab/KatanaConsole/issues/259)：
 Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮要 20～35 分钟。
 
 下文的 `<runner-name>` 是装 runner 时自己起的名字（`config.sh --name`），不写进仓库。
 
 runner 装在 WSL2 里，不装在 Windows 上：浏览器测试要在 Playwright 官方镜像里跑（截图基线跟着它），GitHub 只有 Linux runner
 能跑容器里的 job。
+
+现在有两台：第一台（下面几节写的都是它）和一台笔记本（见文末「第二台」）。两台都装了 Docker，都能接浏览器测试；门禁谁空着谁接。
 
 ## 两台 runner：哪种 job 去哪台
 
@@ -120,6 +122,18 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
    `wsl -d archlinux -u runner --exec git config --global --add safe.directory '/home/runner/actions-runner/_work/*'`。
    容器 job 以 root 跑，checkout 留下的 `.git` 属主是 root；之后门禁（以 `runner` 身份）里 `lint:docs` 调 `git remote -v`
    会报「detected dubious ownership」，2026-10-14 第一次在这台 runner 上跑 CI 就因此挂了。
+
+   装包慢也在同一个 `.env` 里改：**pnpm 只认 `pnpm_config_*`，`npm_config_*` 对它无效**，设了
+   `npm_config_registry` 它照样从 registry.npmjs.org 拉：
+
+   ```
+   pnpm_config_registry=https://registry.npmmirror.com
+   npm_config_registry=https://registry.npmmirror.com
+   ```
+
+   改完 `sudo systemctl restart actions.runner.<名字>.service` 生效。svc 模式下 `.env` 照样管用：Runner.Listener 启动时读它
+   （`src/Runner.Listener/Program.cs` 的 `LoadAndSetEnv`），并把这些变量带进每个 job。注意它不会出现在
+   `/proc/<pid>/environ` 里（Linux 的 environ 是 exec 时的快照，.NET 后续 `setenv` 不改那块内存），别拿这个判断有没有生效。
 6. **装成服务。** `wsl -d archlinux -u root -- bash -lc 'cd /home/runner/actions-runner && ./svc.sh install runner && ./svc.sh start'`。
 7. **保活任务。**
 
@@ -169,3 +183,32 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 - **archlinux 停过之后 Docker Desktop 会弹框：**「WSL integration with distro 'archlinux' unexpectedly stopped」。点
   「Restart the WSL integration」恢复 archlinux 里默认 `docker` 连 Docker Desktop；不要点「Skip WSL distro integration」，那会改
   Docker Desktop 的设置。不点也不影响 runner。
+
+## 第二台
+
+2026-10-15 装的。跟第一台同一套做法，以下只写不一样的地方。
+
+| 项 | 值 |
+|---|---|
+| 机器 | 笔记本（RTX 5070），Windows 11 家庭版，Ryzen 9 9955HX3D 16 核 32 线程，32 GB；插电不睡眠，24 小时开着 |
+| 进去 | 内网 SSH 进，账户 `<ssh-user>`（管理员组；内置 `Administrator` 是禁用的，别启用），公钥在 `C:\ProgramData\ssh\administrators_authorized_keys` |
+| WSL | `Ubuntu`（26.04，NAT 模式），systemd |
+| Docker | Ubuntu 里原生 dockerd（Docker Engine 29.1.3），没有 Docker Desktop，runner 用默认 `/run/docker.sock` |
+| 网络 | Ubuntu 里**不走代理**直连 GitHub（runner 包约 21 MB/s，Playwright 镜像 1 分钟拉完）。Windows 环境变量里的 `HTTPS_PROXY=127.0.0.1:7897` 是失效的旧值，runner 的 `.env` 里不能有代理变量 |
+| runner | `/home/runner/actions-runner`，2.338.0，服务 `actions.runner.XartLab-KatanaConsole.<runner-name>.service`；`.path` 只留 Linux 路径，`runner` 的 git 有 `safe.directory '/home/runner/actions-runner/_work/*'` |
+| 常驻 | 计划任务 `KatanaConsole-runner-wsl-keepalive`，开机触发、`<ssh-user>` 的 S4U 身份；动作是 `C:\ProgramData\KatanaConsole\katana-keepalive.ps1`，每次 wsl 退出记进同目录的 `katana-keepalive.log` |
+
+**跟第一台不同的坑：**
+
+- **`installdependencies.sh` 装了包：** 新装 `libicu78`、`liblttng-ust1t64`（带出 `liblttng-ust-common1t64`、`liblttng-ust-ctl6`、`libnuma1`），
+  把 `openssl`、`libssl3t64`、`openssl-provider-legacy` 从 3.5.5-1ubuntu3.5 升到 3.5.5-1ubuntu3.7。没有整体升级。
+- **经 SSH 进 WSL，默认目录是 Windows 的 `/mnt/c/Users/<ssh-user>`：** `wsl --cd` 进不去 Linux 家目录时会留在那里，命令就作用在 Windows 上。
+  解压、写文件一律用绝对路径（`tar … -C /home/runner/actions-runner`）。
+- **保活脚本只用 ASCII：** Windows PowerShell 5.1 读不带 BOM 的脚本按 ANSI 解码，中文注释会把整段脚本读坏。
+- **验收保活不要在 terminate 之后马上 `wsl …` 去看：** 那条命令自己就会把 Ubuntu 拉起来。看 `katana-keepalive.log` 的退出时刻与
+  Ubuntu 里进程的启动时刻差 30 秒才算数。2026-10-15 实测：wsl 23:59:44 退出，Ubuntu 00:00:14 起来，runner 同时 `Listening`。
+- **开机触发没用真的重启验过。**
+
+**卸掉第二台：** 在这台上 `Unregister-ScheduledTask -TaskName KatanaConsole-runner-wsl-keepalive -Confirm:$false`，删
+`C:\ProgramData\KatanaConsole`；Ubuntu 里 `cd /home/runner/actions-runner && ./svc.sh stop && ./svc.sh uninstall`，用 remove token
+`./config.sh remove`（token 从 stdin 读，别放命令行），再 `userdel -r runner`。只删这一台时不要动仓库变量 `RUNS_ON`。
