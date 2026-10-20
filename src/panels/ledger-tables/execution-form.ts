@@ -1,5 +1,5 @@
 import type { ProductType } from '@katanaview/market'
-import type { InstrumentKind } from '../../ledger/types'
+import type { InstrumentKind } from '@katanaview/ledger'
 
 // 补录成交对话框里的小函数：时间输入框的写法、从代码猜基础币与计价币、品种目录的产品类型对台账品种类型。
 

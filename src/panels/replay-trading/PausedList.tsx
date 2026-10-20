@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Account } from '../../ledger/types'
+import type { Account } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { ConfirmButton } from '../journal/ConfirmButton'
 import { formatDateTime } from '../journal/journal-view'

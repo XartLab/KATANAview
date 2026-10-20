@@ -1,0 +1,81 @@
+{
+  "at": "2026-10-08T14:37:33.143Z",
+  "machine": "测试机（NVIDIA GeForce RTX 4070 Ti，ANGLE Direct3D11），Claude 桌面版里的浏览器（后台，看不见）",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/2.26454.0 Chrome/152.0.7977.130 Safari/537.36 MSIX",
+  "dpr": 1.75,
+  "size": [1600, 900],
+  "results": [
+    {
+      "name": "门槛：500 根 × 20 行，强制写字，平移",
+      "visible": "500 × 20",
+      "text": true,
+      "cache": true,
+      "p50": 0.7,
+      "p95": 0.9,
+      "max": 1.3
+    },
+    {
+      "name": "同上，不带缓存（每帧现画）",
+      "visible": "500 × 20",
+      "text": true,
+      "cache": false,
+      "p50": 34.6,
+      "p95": 143.4,
+      "max": 172.4
+    },
+    {
+      "name": "同上，带缓存但每帧缩放价格轴",
+      "visible": "500 × 20",
+      "text": true,
+      "cache": true,
+      "p50": 34.3,
+      "p95": 143.2,
+      "max": 183
+    },
+    {
+      "name": "500 根 × 20 行，只有色块，不带缓存",
+      "visible": "500 × 20",
+      "text": false,
+      "cache": false,
+      "p50": 6,
+      "p95": 6.8,
+      "max": 8.5
+    },
+    {
+      "name": "常用：间距 80，30 行带字，平移",
+      "visible": "20 × 30",
+      "text": true,
+      "cache": true,
+      "p50": 0.1,
+      "p95": 0.3,
+      "max": 0.3
+    },
+    {
+      "name": "常用：间距 80，30 行带字，每帧缩放价格轴",
+      "visible": "20 × 30",
+      "text": true,
+      "cache": true,
+      "p50": 1.4,
+      "p95": 1.7,
+      "max": 1.8
+    },
+    {
+      "name": "常用：间距 120，40 行带字，平移",
+      "visible": "13 × 40",
+      "text": true,
+      "cache": true,
+      "p50": 0.3,
+      "p95": 0.7,
+      "max": 1.8
+    },
+    {
+      "name": "缩小：间距 24，40 行色块，平移",
+      "visible": "64 × 40",
+      "text": false,
+      "cache": true,
+      "p50": 0.2,
+      "p95": 0.4,
+      "max": 1.8
+    }
+  ]
+}

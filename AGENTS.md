@@ -32,7 +32,8 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 - 「对齐 TradingView」指功能、组件与图表功能，不是照搬它的动效；动效我们自己做（菜单从触发处轻升、对话框升起、弹簧滑移）。
   不做「减少动态效果」功能，也不跟系统的 `prefers-reduced-motion`。
 - 不画假数据：没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。开发与测试用本机服务的模拟行情源（`pnpm dev:all`），
-  前端自己不带任何数据源，正式构建里没有模拟（决策记录 0009、0020）。
+  前端自己不带任何数据源，正式构建里没有模拟（决策记录 0009、0020）。唯一例外是训练场 demo（`public/training/`）：自成一页、行情在页内合成、
+  常驻「合成行情」标识，不建账户、不碰 Gateway 与台账；工作台里仍然没有（0009 的 2026-10-19 修订）。
 - 面板的任何修改都走 `controller.panelAction`（界面与 `window.katana` 共用），不另开旁路。
 - 下单入口将来必须经过唯一 Execution Gateway 与全局交易锁；面板不得直连券商或 mock broker。fixture、模拟、回放、实盘账户不得混为一个模式。
 - 模型 / Agent 输出只能作为带来源的建议，人工接受后才生效。
@@ -143,7 +144,7 @@ CI 跑同样的几项。少过一项都不算完成。
 
 **分层与依赖（`.dependency-cruiser.cjs`，违反即门禁红）。**
 
-- 包之间：应用 → `@katanaview/market` → `@katanaview/chart`；市场包只用图表包的类型；包外只从包的出口引入。
+- 包之间：应用 → `@katanaview/market` → `@katanaview/chart`；市场包只用图表包的类型；包外只从包的出口引入。台账与网关的纯核心在 `@katanaview/execution` → `@katanaview/ledger`（决策记录 0029），不带 Node 与 DOM（`scripts/execution-purity.test.ts` 扫）。
 - 应用内从下到上：`styles`、`logging`（日志的写入接口，谁都能写）→ `ui`、`connections` → `ledger`（交易台账，决策记录 0014）→ `analysis` → `panels`（`kit` 在具体面板之下）→ `workspace` → `agent` → `shell` →
   `router` / `main`，只许往下依赖。
 - 面板跟宿主只经 `panels/kit/host.ts` 的 `PanelHost` 与 `ctx.dispatch` 打交道。
@@ -163,6 +164,8 @@ CI 跑同样的几项。少过一项都不算完成。
   effect 里要读最新值用 `useEffectEvent`，不在渲染里写 ref、不在渲染里取时间。
 - 注释写代码表达不了的约束与出处（例：「照 OpenMarket 的 …，2026-10-06 读自其源码」），不写「下一行做什么」。
 - 用成熟的轮子降低复杂度；加依赖前先查现有依赖的文档和类型定义，确认做不到再加。
+- 依赖版本：开发依赖、应用依赖写死确切版本，且发布满两周才用。例外：发布到 npm 的包（chart、market）的**运行时依赖**写 `^` 区间，
+  确切版本由 `pnpm-lock.yaml` 锁，满两周的规则照旧；原因与做法见 [包规范](docs/contributing/packages.md#依赖声明)。
 - 内部文档、注释、提交说明用中文；对外的 README、CONTRIBUTING、SECURITY、CHANGELOG、GitHub 模板用英文。
 
 ---
