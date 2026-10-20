@@ -5,6 +5,7 @@ import {
   INSTRUMENT_KINDS,
   LEDGER_FORMAT,
   RECORD_KINDS,
+  TAG_GROUPS,
   type LedgerRecords,
 } from './types'
 
@@ -109,6 +110,40 @@ export function parseBackup(text: string): ParsedBackup {
     const dup = seen('playbooks', p.id)
     if (dup) return fail(dup)
     playbooks.add(p.id)
+  }
+  const tags = new Set<string>()
+  for (const t of records.tags as unknown as Record<string, unknown>[]) {
+    if (
+      !isRecord(t) ||
+      !str(t.id) ||
+      !str(t.name) ||
+      !TAG_GROUPS.includes(t.group as never) ||
+      typeof t.description !== 'string'
+    )
+      return fail('tags 里有不合法的标签')
+    const dup = seen('tags', t.id)
+    if (dup) return fail(dup)
+    tags.add(t.id)
+  }
+  for (const r of records.tripReviews as unknown as Record<string, unknown>[]) {
+    if (
+      !isRecord(r) ||
+      !str(r.id) ||
+      !str(r.accountId) ||
+      !accounts.has(r.accountId) ||
+      !r.id.startsWith(`${r.accountId}|`) ||
+      typeof r.note !== 'string' ||
+      !Array.isArray(r.tagIds) ||
+      !num(r.createdAt) ||
+      !num(r.updatedAt)
+    )
+      return fail('tripReviews 里有不合法的复盘（缺 id，或账户对不上）')
+    const dup = seen('tripReviews', r.id)
+    if (dup) return fail(dup)
+    if (r.playbookId !== null && !(typeof r.playbookId === 'string' && playbooks.has(r.playbookId)))
+      return fail(`tripReviews 里的复盘 ${r.id} 指着不存在的剧本`)
+    if (r.tagIds.some((tagId) => typeof tagId !== 'string' || !tags.has(tagId)))
+      return fail(`tripReviews 里的复盘 ${r.id} 指着不存在的标签`)
   }
   const common = (r: Record<string, unknown>, where: string): string | null => {
     if (

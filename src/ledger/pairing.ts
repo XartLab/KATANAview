@@ -61,7 +61,7 @@ export type PairResult = {
   fees: Money[]
 }
 
-type FeeBag = Map<string, Dec>
+export type FeeBag = Map<string, Dec>
 
 const bagOf = (fees: readonly Fee[]): FeeBag => {
   const bag: FeeBag = new Map()
@@ -77,7 +77,7 @@ const addBag = (into: FeeBag, from: FeeBag) => {
  * 从 bag 里拿走 part / left 的一份，剩下的留在 bag 里。每次都从剩余里按比例拿、再把拿走的减掉，
  * 所以一笔手续费被拆成几段时各段加起来恰好等于原值，不丢不多（舍入的尾差自然落在后面的段里，最后一段拿走的就是剩下的全部）。
  */
-function takeShare(bag: FeeBag, part: Dec, left: Dec): FeeBag {
+export function takeShare(bag: FeeBag, part: Dec, left: Dec): FeeBag {
   const taken: FeeBag = new Map()
   for (const [currency, amount] of bag) {
     const share = amount.times(part).div(left)
@@ -93,13 +93,13 @@ const moneyOf = (bag: FeeBag): Money[] =>
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([currency, amount]) => ({ currency, amount: canon(amount) }))
 
-type Prepared = { fill: FillIn; qty: Dec; price: Dec; bag: FeeBag }
+export type Prepared = { fill: FillIn; qty: Dec; price: Dec; bag: FeeBag }
 
 /**
  * 现货买入、手续费用基础币扣：到手的数量要减去手续费，这笔费用按成交价折成计价币。
  * 其余情况（手续费是计价币、BNB 抵扣等别的币）原样，不折算。
  */
-function prepare(fill: FillIn, spec: SpecIn): Prepared {
+export function prepare(fill: FillIn, spec: SpecIn): Prepared {
   let qty = dec(fill.qty)
   const price = dec(fill.price)
   const bag = bagOf(fill.fees)

@@ -10,6 +10,7 @@ import {
   type PairResult,
   type SpecIn,
 } from './pairing'
+import { buildTrips, type Trip, type TripFill } from './trips'
 import type { Account, Money, Trade } from './types'
 
 // 派生：持仓、开平仓配对、账户汇总。按（账户，品种）缓存配对结果，缓存键是分组的版本戳加账户的记账方法 / 持仓模式：
@@ -51,8 +52,12 @@ const asFill = (trade: Trade): FillIn => ({
   fees: trade.fees,
 })
 
+/** 分笔要交易所成交号（算一笔交易的稳定 id，见 trips.ts）。 */
+const asTripFill = (trade: Trade): TripFill => ({ ...asFill(trade), execId: trade.execId })
+
 export function createDerivation(data: LedgerData) {
   const cache = new Map<string, { key: string; value: GroupResult }>()
+  const tripCache = new Map<string, { key: string; value: Trip[] }>()
   const stats = { computed: 0 }
 
   const specOf = (instrument: string): SpecIn | null => {
@@ -69,6 +74,12 @@ export function createDerivation(data: LedgerData) {
       : null
   }
 
+  const effectiveTrades = (ids: ReadonlySet<string>): Trade[] =>
+    [...ids].flatMap((id) => {
+      const trade = data.trades.get(id)
+      return trade && isEffective(data, trade) ? [trade] : []
+    })
+
   function group(account: Account, instrument: string): GroupResult | null {
     const key = groupKey(account.id, instrument)
     const spec = specOf(instrument)
@@ -77,10 +88,7 @@ export function createDerivation(data: LedgerData) {
     const stamp = `${data.stamps.get(key) ?? 0}|${account.costMethod}|${account.positionMode}`
     const cached = cache.get(key)
     if (cached && cached.key === stamp) return cached.value
-    const trades = [...ids].flatMap((id) => {
-      const trade = data.trades.get(id)
-      return trade && isEffective(data, trade) ? [trade] : []
-    })
+    const trades = effectiveTrades(ids)
     stats.computed += 1
     const legs: LegResult[] =
       account.positionMode === 'hedge'
@@ -91,6 +99,33 @@ export function createDerivation(data: LedgerData) {
         : [{ leg: 'net', result: pairFills(trades.map(asFill), spec, account.costMethod, 'net') }]
     const value: GroupResult = { accountId: account.id, instrument, legs }
     cache.set(key, { key: stamp, value })
+    return value
+  }
+
+  /** 一个账户 × 品种分出的「一笔交易」（trips.ts），缓存键同配对。 */
+  function groupTrips(account: Account, instrument: string): Trip[] {
+    const key = groupKey(account.id, instrument)
+    const spec = specOf(instrument)
+    const ids = data.groups.get(key)
+    if (!spec || !ids) return []
+    const stamp = `${data.stamps.get(key) ?? 0}|${account.costMethod}|${account.positionMode}`
+    const cached = tripCache.get(key)
+    if (cached && cached.key === stamp) return cached.value
+    const trades = effectiveTrades(ids)
+    const scope = { accountId: account.id, instrument }
+    const value =
+      account.positionMode === 'hedge'
+        ? (['long', 'short'] as const).flatMap((leg) =>
+            buildTrips(
+              trades.filter((t) => t.positionSide === leg).map(asTripFill),
+              spec,
+              scope,
+              account.costMethod,
+              leg,
+            ),
+          )
+        : buildTrips(trades.map(asTripFill), spec, scope, account.costMethod, 'net')
+    tripCache.set(key, { key: stamp, value })
     return value
   }
 
@@ -121,6 +156,18 @@ export function createDerivation(data: LedgerData) {
           fees: l.result.fees,
         })),
     )
+
+  /** 一笔笔交易（进行中的也在），按开仓时间排。归档账户的也在，要不要排除由调用方定（同 matches）。 */
+  const trips = (accountId?: string, instrument?: string): Trip[] => {
+    const out: Trip[] = []
+    for (const key of data.groups.keys()) {
+      const [id, symbol] = key.split('\u0000')
+      if ((accountId && id !== accountId) || (instrument && symbol !== instrument)) continue
+      const account = data.accounts.get(id)
+      if (account) out.push(...groupTrips(account, symbol))
+    }
+    return out.sort((a, b) => a.openTime - b.openTime || (a.id < b.id ? -1 : 1))
+  }
 
   const matches = (accountId?: string, instrument?: string): MatchRow[] =>
     groupsOf(accountId)
@@ -189,7 +236,7 @@ export function createDerivation(data: LedgerData) {
     return currency ? { currency, amount: canon(total) } : null
   }
 
-  return { positions, matches, summary, unrealized, stats }
+  return { positions, matches, trips, summary, unrealized, stats }
 }
 
 export type Derivation = ReturnType<typeof createDerivation>

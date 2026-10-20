@@ -53,6 +53,14 @@ async function populate(ledger: Ledger) {
     'ui',
   )
   expect(filled, JSON.stringify(filled)).toMatchObject({ ok: true })
+  // 标签（错误类型）和一笔交易的复盘（#390）：复盘的 id 是分笔得到的那一笔的 id
+  const tag = ledger.action({ type: 'tag.create', name: '追高', description: '涨了一截才进' }, 'ui') as { id: string }
+  const [trip] = ledger.query({ kind: 'trips', account: id }) as { id: string }[]
+  const reviewed = ledger.action(
+    { type: 'review.set', id: trip.id, account: id, patch: { note: '没等回踩', playbookId, tagIds: [tag.id] } },
+    'ui',
+  )
+  expect(reviewed, JSON.stringify(reviewed)).toMatchObject({ ok: true })
   ledger.action(
     {
       type: 'order.add',
@@ -191,7 +199,7 @@ describe('台账锁住时', () => {
     await populate(first)
     const expected = await snapshot(first)
     port.close()
-    const db = await openDB('katana.console.ledger', 2)
+    const db = await openDB('katana.console.ledger', 3)
     await db.put('meta', { key: 'format', value: LEDGER_FORMAT + 1 })
     db.close()
 
