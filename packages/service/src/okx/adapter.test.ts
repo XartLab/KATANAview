@@ -165,6 +165,8 @@ describe('K 线', () => {
   it('断线重连：状态先掉线再恢复，并补上断线期间的 K 线', async () => {
     const got = collect<Bar>()
     const stop = rig.source.feed.subscribeBars({ symbol: BTC, interval: 'M1' }, got.push, got.status)
+    // 假 OKX 收到订阅之后再推：先推的话，订阅还没登记，这根会丢（机器忙时偶发）
+    await until(() => rig.fake.subscriptions.some((item) => item.channel === 'candle1m'), '订阅 candle1m')
     await until(() => got.last()?.live === true, '状态在线')
     const time = fakeBarTime(5, MINUTE)
     rig.fake.push('candle1m', 'BTC-USDT', { data: [[String(time), '1', '2', '0.5', '1.5', '8', '2.5', '4', '1']] })
