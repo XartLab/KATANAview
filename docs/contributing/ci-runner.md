@@ -173,9 +173,54 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
    清掉本机 dockerd 里不要的镜像，再删掉 `/etc/systemd/system/docker.service.d/katana-runner.conf`，`systemctl daemon-reload`
    后重启 `docker.service`。
 
+## 浏览器测试：固定分 4 片，再汇总
+
+`ci.yml` 的浏览器测试拆成这几个 job：
+
+| job 名 | 数量 | 做什么 |
+|---|---|---|
+| `Browser tests shard 1/4` … `4/4` | 4 | 每片在 Playwright 镜像里跑 `pnpm test:e2e --shard=<片号>/4`，传出这一片的 blob 报告 |
+| `Browser tests` | 1 | 依赖 4 个分片：下载 4 份 blob 报告，合成一份 HTML 报告；任何一片没过它就不过 |
+
+- **片数固定是 4，不随在线机器数变，也不查 runners 接口。** 池里有几个空闲 runner 就并行几片，只有一个就依次跑，结果一样，只是快慢不同。
+  不用 GitHub 托管机兜底（#383）：池全部离线时 job 就排队。
+- **分片切法。** `pnpm test:e2e` 是 `scripts/e2e.mjs`：图表包和面板两套 Playwright 配置各跑一遍，命令行参数原样交给两边，所以 `--shard=2/4`
+  对两套都生效。Playwright 的 `--shard` 在 `fullyParallel` 下按用例连续切块，每个用例只属于一片，两套配置各自切成 4 份。
+  两套都跑完再以退出码 1 报失败（不是图表包挂了就不跑面板），分片的 blob 报告才完整。
+- **并行数写死 8。** 两个 `playwright.config.ts` 在 CI（`CI` 环境变量）下 `workers: 8`，不再按机器核数取一半：同一套件在不同核数的机器上负载不同，
+  偶发的画面不稳也就跟着机器变。要调就改这两处配置。一台机器上同时跑 K 个分片（多个 runner 实例）时，总 worker 数是 8 × K，实例数要按核数和内存定。
+- **blob 报告。** CI 下报告器是 `list` + `github` + `blob`。每片写 `blob-report/`（面板）和 `packages/chart/blob-report/`（图表包）各一个 `report-<片号>.zip`，
+  合起来作为 artifact `blob-report-<片号>` 传出，保留 1 天，只给汇总任务用。成功的分片里只有结果；比对不过的图这类附件只在失败时才有
+  （配置里 trace、视频、截图附件都没开）。自托管 runner 出境只有约 0.2 MB/s，所以只传这一份，不另传 `test-results`。
+- **汇总。** `Browser tests` 把两套配置的 zip 改成不重名的名字放进同一个目录，跑 `playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter html,list`（两套配置的 `testDir` 不同，Playwright 默认拒绝合并，这个配置文件给一个公共的目录）。有分片没过时，
+  把合成的 `playwright-report` 传出来保留 7 天（下载后 `pnpm exec playwright show-report playwright-report` 打开）。
+- **必需检查只要求固定名字。** 分支保护或 ruleset 里的必需检查写 `Browser tests`（还有门禁 `Structure, docs, unit tests, types, build`），不要写分片的名字。
+  以前的检查名 `Browser tests (chart and panels)` 已经没有了，设过必需检查的要换掉。
+- **在本地复现某一片。** 在 Playwright 官方镜像里（或接受截图基线对不上，加 `--ignore-snapshots`）：
+
+  ```sh
+  CI=1 pnpm test:e2e --shard=2/4        # 跟 CI 同一片、同样 8 个 worker；两个 blob 目录里各有 report-2.zip
+  pnpm test:e2e --shard=2/4 --workers=2 # 机器核数少时降并行度；不设 CI 就不写 blob，只在终端出报告
+  ```
+
+  合并几片的 blob：把各片的 `report-*.zip` 放进同一个目录（图表包与面板的重名，先改名），`pnpm exec playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter html <目录>`。
+
+### Update screenshots 的分片
+
+`update-screenshots.yml` 同样分 4 片，分三步：
+
+1. 每片 `Regenerate shard i/4`：`pnpm test:e2e:update --shard=i/4`，只重写这一片用例里比对不过的基线（`--update-snapshots=changed`）。
+   PR 触发时紧接着用自己的新基线把这一片再跑一遍（各片合起来就是把整套再跑一遍）。
+2. 每片把自己改过 / 新增的基线文件打成一个 `baselines-<片号>.tgz` 传出（没改就不传）。
+3. `Merge the baselines and commit` 下载 4 个包，**先查有没有同一个文件出现在不止一个包里，有就报错退出**，再全部解开到工作目录，提交一次。
+   有分片没过就不提交，只摘标签并报失败。
+
+各片的基线文件不重叠，是因为每个用例只属于一片，基线路径由 `{testDir}/__screenshots__/{测试文件}/{图名}-{项目名}-{平台}` 决定（#383 调研时对图表包的配置实测：
+不分片重写 16 张，两片分别写 12 和 4 张，没有重叠，并集相同）。上面第 3 步的检查是兜底：假设哪天破了，报错而不是让后一片悄悄盖掉前一片。
+
 ## 注意
 
-- **一台 runner 一次只跑一个 job。** 门禁和浏览器测试会排队跑；浏览器测试本身按机器核数并行（`fullyParallel`）。
+- **一台 runner（实例）一次只跑一个 job。** 门禁、4 个浏览器分片和汇总任务共 6 个 job，池里有几个空闲实例就并行几个，只有一个就依次跑；每个分片里 Playwright 开 8 个 worker（下一节）。
 - **仓库公开后切回 `ubuntu-latest`。** 自托管 runner 会执行 PR 里的代码，公开仓库谁都能提 PR。公开仓库用 GitHub 的
   标准机器不收费。`runner` 在 `docker` 组里，等于在 archlinux 里有 root 权限。
 - **容器里以 root 跑。** 浏览器测试与 Update screenshots 的最后一步放开工作目录的权限，免得 runner 下次清理时删不掉

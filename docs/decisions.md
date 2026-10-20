@@ -928,6 +928,13 @@
 - Claude 定：chart、market 发布，service、desktop、根应用保持 private；构建用 `vp pack`，只出 ESM；仓库里 `exports` 指向 `src`、发布时由 `publishConfig.exports` 换成 `dist`；
   用 `publint --strict` 与 `attw --profile esm-only` 检查 `pnpm pack` 出来的 tarball；版本与发布用 Changesets 加 npm 可信发布。
 
+## 2026-10-18 · CI 浏览器测试固定分 4 片，只用自托管机器（用户确认，#383）
+
+- 不付费、不用 GitHub 托管机兜底：CI 只跑在自托管 runner 上，池全部离线时排队。调研里的「前置任务查 runners 接口退回托管机」「GitHub App 令牌」都不做。
+- 浏览器测试固定分 4 片（Playwright `--shard`，图表包与面板两套配置都分），片数不随在线机器数变：池里有几个空闲 runner 就并行几片。每片出 blob 报告，一个固定名字的汇总任务 `Browser tests` 合并并代表整组结果，分支保护只要求这个名字。
+- 并行数在配置里写死（`--workers` 取 8，来由见调研评论），不按机器核数；Update screenshots 同样分 4 片，各片基线打包传出，汇总后提交一次。
+- Claude 定的：`pnpm test:e2e` 改成 `scripts/e2e.mjs` 把参数交给两套配置，两套都跑完才报失败；Update screenshots 的「再跑一遍」按片做，不另起一轮整套。
+
 ## 2026-10-19 · 训练场 demo 进工作台（#395）
 
 - 用户定：玩法就按「看盘快问」第二版原型（#393 评论），先放一个 demo，这一票不改玩法；入口选「工作台里加低调入口」；同意 ADR 0009 为训练场开例外（正式构建里出现训练用的合成行情，范围只限训练场）。
