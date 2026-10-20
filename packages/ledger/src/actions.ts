@@ -209,7 +209,14 @@ export type LedgerResult = ({ ok: true; message?: string; id?: string } | { ok: 
 }
 
 /** agent：origin 是 agent 时，是哪个 Agent 发的（记进批次，给待确认和审计看）。 */
-export type ActionContext = { origin: Origin; now: number; newId: () => string; agent?: string }
+export type ActionContext = {
+  origin: Origin
+  now: number
+  newId: () => string
+  agent?: string
+  /** 剧本不在这本台账里（服务里的台账只有网关的账户，剧本在前端）：成交的备注上写剧本 id 时不查它存不存在，当作不透明字段存下来。 */
+  externalPlaybooks?: boolean
+}
 
 const fail = (message: string): { changes: Changes; result: LedgerResult } => ({
   changes: {},
@@ -1109,7 +1116,12 @@ export function applyLedgerAction(
       const note = action.note === undefined ? trade.note : optText(action.note, MAX_NOTE)
       const playbookId = action.playbookId === undefined ? trade.playbookId : optText(action.playbookId, MAX_ID)
       if (note === undefined || playbookId === undefined) return fail('备注不超过 500 字，剧本 id 不超过 64 字')
-      if (action.playbookId !== undefined && playbookId !== null && !data.playbooks.has(playbookId))
+      if (
+        action.playbookId !== undefined &&
+        playbookId !== null &&
+        !ctx.externalPlaybooks &&
+        !data.playbooks.has(playbookId)
+      )
         return fail('没有这个剧本；先 playbook.create')
       return done({ trades: [{ ...trade, note: note ?? '', playbookId }] })
     }

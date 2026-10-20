@@ -21,6 +21,11 @@ export type LedgerPort = {
   load: () => Promise<PortLoad>
   commit: (changes: Changes) => Promise<{ firstRev: number; lastRev: number }>
   /**
+   * 同步落盘（可选）。有它的存储，台账的写入先落盘、成功了才在内存里生效并返回；落盘失败的写入整个被拒，内存不会比库里多。
+   * 服务里的网关靠它做到「订单先落盘，再发给场所」（决策记录 0029 第 7 节）。没有它（IndexedDB）走 commit，排队异步落盘。
+   */
+  commitSync?: (changes: Changes) => { firstRev: number; lastRev: number }
+  /**
    * 整库原样读出，**不看格式版本**：库是旧格式（台账只读）时用来导出。只给活的记录（没有 deletedAt 或为 null）。
    */
   dump: () => Promise<PortLoad>

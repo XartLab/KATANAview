@@ -37,6 +37,8 @@ export type LedgerDeps = {
   newId?: () => string
   /** 日志的写入口（台账不认识应用的日志模块）；不给就不记。 */
   log?: Logger
+  /** 剧本不在这本台账里（服务里的台账）：成交备注上的剧本 id 不查存不存在。 */
+  externalPlaybooks?: boolean
 }
 
 export type LedgerQuery = {
@@ -173,9 +175,28 @@ export function createLedger(deps: LedgerDeps) {
         ok: false,
         message: `台账是旧格式（${store.state.formatFound ?? '?'}），只读；请先用旧版导出，再重置后导入`,
       }
-    const { changes, result } = applyLedgerAction(data, request, { origin, now: now(), newId, agent })
+    const { changes, result } = applyLedgerAction(data, request, {
+      origin,
+      now: now(),
+      newId,
+      agent,
+      externalPlaybooks: deps.externalPlaybooks,
+    })
     const empty = !Object.values(changes).some((list) => list && list.length > 0)
     if (!result.ok || empty) return result
+    if (port?.commitSync) {
+      // 同步落盘：先写库（盖 rev），成功了才并进内存；写不进去这次改动整个不生效
+      try {
+        port.commitSync(changes)
+      } catch (error) {
+        log.error('ledger', `落盘失败，这次改动没有生效（${String(error)}）`)
+        return { ok: false, message: `落盘失败，这次改动没有生效（${String(error)}）` }
+      }
+      applyChanges(data, changes)
+      touch()
+      channel?.postMessage({ rev: data.rev })
+      return result
+    }
     applyChanges(data, changes)
     touch()
     persist(changes)
@@ -189,7 +210,8 @@ export function createLedger(deps: LedgerDeps) {
   function preview(request: LedgerAction, origin: Origin): LedgerResult {
     if (store.state.status === 'loading') return { ok: false, message: '台账还在加载，稍后再试' }
     if (store.state.status === 'locked') return { ok: false, message: '台账是旧格式，只读' }
-    return applyLedgerAction(data, request, { origin, now: now(), newId }).result
+    return applyLedgerAction(data, request, { origin, now: now(), newId, externalPlaybooks: deps.externalPlaybooks })
+      .result
   }
 
   const liveCount = () =>
