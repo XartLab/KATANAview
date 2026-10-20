@@ -1,5 +1,5 @@
 import { canon, dec, ZERO, type Dec } from '../ledger/num'
-import type { Account, OrderState } from '../ledger/types'
+import type { Account, OrderState, Side } from '../ledger/types'
 import { matchPrint, remaining, type EngineOrder, type MatchRules, type Print } from './matching'
 import {
   DEFAULT_VENUE_CONFIG,
@@ -34,6 +34,8 @@ type Slot = {
   fills: number
   endedAt: number | null
   comment: string | undefined
+  /** 下单时没价、保证金没预检过：第一笔撮合前要过 fillGuard。 */
+  fillCheck: boolean
 }
 
 const isLive = (slot: Slot) => LIVE.includes(slot.state)
@@ -57,9 +59,17 @@ export type ReplayVenueDeps = {
   specOf: (instrument: string) => { tickSize: string; qtyStep: string } | null
   /** 页面标记：账户绑定的回放必须带它。 */
   token: string
+  /** 带 fillCheck 的委托在第一笔撮合前问一次：返回不通过的理由就撤掉这张单，null 放行。此时品种的最新价已经是这一笔逐笔的价。 */
+  fillGuard?: (order: {
+    accountId: string
+    orderId: string
+    instrument: string
+    side: Side
+    qty: string
+  }) => string | null
 }
 
-export function createReplayVenue({ port, specOf, token }: ReplayVenueDeps): Venue & {
+export function createReplayVenue({ port, specOf, token, fillGuard }: ReplayVenueDeps): Venue & {
   /** 现在这一段回放对应的账户绑定串；没在回放是 null。 */
   bindRef: () => string | null
 } {
@@ -166,9 +176,26 @@ export function createReplayVenue({ port, specOf, token }: ReplayVenueDeps): Ven
         byAccount.set(slot.accountId, [...(byAccount.get(slot.accountId) ?? []), slot])
       }
       // 每个账户各自看到完整的一笔成交：模拟账户不是行情里的参与者，不互相抢量。
-      for (const [accountId, mine] of byAccount) {
+      for (const [accountId, all] of byAccount) {
         const rules = rulesFor(accountId, instrument)
         if (!rules) continue
+        // 下单时没价没法预检保证金的市价单：撮合前按这一笔的价补检，不够就撤
+        const mine = all.filter((slot) => {
+          if (!slot.fillCheck) return true
+          slot.fillCheck = false
+          const why = fillGuard?.({
+            accountId,
+            orderId: slot.order.id,
+            instrument,
+            side: slot.order.side,
+            qty: canon(remaining(slot.order)),
+          })
+          if (!why) return true
+          end(slot, 'canceled', print.time, why)
+          touched.add(slot)
+          return false
+        })
+        if (mine.length === 0) continue
         const hits = matchPrint(
           mine.map((slot) => slot.order),
           print,
@@ -281,6 +308,7 @@ export function createReplayVenue({ port, specOf, token }: ReplayVenueDeps): Ven
         fills: 0,
         endedAt: null,
         comment: undefined,
+        fillCheck: order.fillCheck === true,
       })
       ensureTape(session, order.instrument)
       return { ok: true }
@@ -368,6 +396,7 @@ export function createReplayVenue({ port, specOf, token }: ReplayVenueDeps): Ven
           fills: order.fills,
           endedAt: null,
           comment: undefined,
+          fillCheck: false,
         })
         if (LIVE.includes(order.state)) ensureTape(session, order.instrument)
       }

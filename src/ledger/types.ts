@@ -38,6 +38,16 @@ export type ReplayMeta = {
   endedAt: number | null
 }
 
+/** 保证金模式：全仓（账户里的可用资金共用）/ 逐仓（每个仓位只押自己那份保证金）。 */
+export type MarginMode = 'cross' | 'isolated'
+export const MARGIN_MODES: readonly MarginMode[] = ['cross', 'isolated']
+
+/**
+ * 永续合约的保证金设置，按（账户，品种）记（决策记录 0026）：保证金模式与杠杆倍数。没有记录的品种用场所规则的默认值，
+ * 所以默认值不写进台账（存事实，不存派生）。只由适配器写（Gateway 的改杠杆、改保证金模式）。
+ */
+export type MarginSetting = { instrument: string; mode: MarginMode; leverage: number }
+
 export type Account = Meta & {
   id: string
   name: string
@@ -49,6 +59,11 @@ export type Account = Meta & {
   external: { provider: string; ref: string } | null
   /** 回放账户的回放交易设置与进度；别的账户没有。 */
   replay?: ReplayMeta | null
+  /**
+   * 永续合约的保证金模式与杠杆，一个品种一条；只有改过的才有（没有这个字段的账户读成空）。
+   * 加这个字段不升格式版本（同 replay）：旧库里的账户没有它，读成「都用默认」，不需要迁移。
+   */
+  margin?: MarginSetting[] | null
   archivedAt: number | null
   createdAt: number
 }

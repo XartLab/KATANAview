@@ -23,7 +23,7 @@ const HOUR = 3600_000
 const START = T0 + 1000
 const t = (ms: number) => START + ms
 
-async function setup(options: { memory?: Map<string, string> } = {}) {
+async function setup(options: { memory?: Map<string, string>; seedPrint?: boolean } = {}) {
   let counter = 0
   const ledger = createLedger({
     open: () => Promise.resolve(createMemoryPort()),
@@ -53,6 +53,8 @@ async function setup(options: { memory?: Map<string, string> } = {}) {
   const opened = gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP, initialCash: '10000' })
   if (!opened.ok) throw new Error(opened.message)
   const account = idOf(opened)
+  // 记过资金的永续账户下单要按最新价算保证金（决策记录 0026）：先放一笔逐笔（回放时刻前进 1 毫秒，它自己不会被撮合），市价单才有价可算
+  if (options.seedPrint !== false) fake.feed(PERP, [rawPrint(START + 1, 100, 1)])
   const setLimit = (
     kind: LimitKind,
     value: string,
@@ -275,7 +277,7 @@ describe('事前型限额：不下锁，按成交后的值判', () => {
   })
 
   it('市价单没有最新价就算不出敞口：拒并说明', async () => {
-    const env = await setup()
+    const env = await setup({ seedPrint: false })
     env.setLimit('grossExposure', '1000')
     const refused = env.gateway.place(market(env.account, 'buy', '1'), 'ui')
     expect(refused).toMatchObject({ ok: false, code: 'risk' })

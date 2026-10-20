@@ -62,7 +62,7 @@ async function setup() {
     const batch = agent.ledger.action({ type: 'trade.add', account: manual.id, trades: rows }) as { batchId: string }
     return { action: `action:${action.id}`, order: `order:${order.id}`, batch: `batch:${batch.batchId}` }
   }
-  return { controller, agent, widgetId, submitAll }
+  return { controller, agent, widgetId, submitAll, replayId }
 }
 
 const hidden = (controller: Awaited<ReturnType<typeof setup>>['controller'], id: string) =>
@@ -131,5 +131,41 @@ describe('待确认：人接受与拒绝', () => {
     expect(controller.acceptPending(ids.action)).toMatchObject({ ok: true })
     expect(controller.acceptPending('nope:1')).toMatchObject({ ok: false })
     expect(controller.acceptPending('batch:missing')).toMatchObject({ ok: false })
+  })
+})
+
+describe('待确认：改杠杆、改保证金模式（决策记录 0026）', () => {
+  it('Agent 提交的改杠杆读成同一种 PendingItem（kind: order），人接受才真改；拒绝不改', async () => {
+    const { controller, replayId } = await setup()
+    const queued = controller.execution.submitPendingMargin(
+      { kind: 'leverage', account: replayId, instrument: PERP, leverage: 5 },
+      '降一降',
+      'script:q',
+    )
+    const id = `order:${queued.ok ? queued.id : ''}`
+    expect(controller.pendingItems()).toMatchObject([
+      {
+        id,
+        kind: 'order',
+        resource: 'orders',
+        agent: 'script:q',
+        state: 'pending',
+        note: '降一降',
+        summary: 'PERP@t 杠杆改成 5x',
+      },
+    ])
+    expect(controller.execution.margin.setting(replayId, PERP)?.leverage).toBe(20)
+    expect(controller.acceptPending(id)).toMatchObject({ ok: true, message: 'PERP@t：全仓 5x' })
+    expect(controller.execution.margin.setting(replayId, PERP)).toMatchObject({ leverage: 5, custom: true })
+
+    const mode = controller.execution.submitPendingMargin(
+      { kind: 'mode', account: replayId, instrument: PERP, mode: 'isolated' },
+      '',
+      'script:q',
+    )
+    const modeId = `order:${mode.ok ? mode.id : ''}`
+    expect(controller.pendingItems().find((item) => item.id === modeId)?.summary).toBe('PERP@t 保证金模式改成逐仓')
+    expect(controller.rejectPending(modeId)).toMatchObject({ ok: true })
+    expect(controller.execution.margin.setting(replayId, PERP)?.mode).toBe('cross')
   })
 })

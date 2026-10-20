@@ -56,6 +56,15 @@ describe('下单的唯一入口', () => {
     expect(filesWith(/from '\.\/risk-guard'|execution\/risk-guard'/)).toEqual(['execution/gateway.ts'])
   })
 
+  it('保证金模式与杠杆（决策记录 0026）只有 Gateway 写：记设置的 account.update 的 margin 补丁只出现在 gateway.ts，Agent 的操作表里没有改杠杆、改模式的直接调用', () => {
+    expect(filesWith(/patch: \{\s*margin:/)).toEqual(['execution/gateway.ts'])
+    expect(filesWith(/margin: \{ instrument/).filter((file) => file !== 'ledger/actions.ts')).toEqual([
+      'execution/gateway.ts',
+    ])
+    const ops = productFiles.find(({ file }) => file === 'agent/ops.ts')!.text
+    expect(ops).not.toMatch(/setLeverage|setMarginMode|changeMargin/)
+  })
+
   it('控制器改限额只经 Gateway：controller.riskAction 转给 execution.risk.action，Agent 的操作表里没有写限额的调用', () => {
     const ops = productFiles.find(({ file }) => file === 'agent/ops.ts')!.text
     expect(ops).toMatch(/risk: \{\s*status: read\('tradeRead'/)
