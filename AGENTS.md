@@ -15,8 +15,8 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 2. **浏览器。** 先确认能驱动真实浏览器：`node node_modules/agent-browser/bin/agent-browser.js --version` 能跑、有 Chrome 或 Chromium。
    界面和图表的大部分行为只有在浏览器里才能真验证；做不到时也能干活，但要先告诉用户：这次的验证弱，可能漏问题。
 3. **范围。** 只改这个仓库。读邻近的代码可以；改别的仓库要用户明确同意。
-4. **先读。** 这件事的 issue 与相关 PR（上下文都在那里）、[docs/index.md](docs/index.md) 的阅读路线、
-   [decisions.md](docs/decisions.md) 里相关的决定、要动的那层的文档。
+4. **先读。** 这件事的 issue 与相关 PR（上下文都在那里）、[docs/product/README.md](docs/product/README.md)（产品设计：要做什么、为什么，以它为准；没定的在它最后的「待定」，别当成已定去做）、
+   [docs/index.md](docs/index.md) 的阅读路线、[decisions.md](docs/decisions.md) 里相关的决定、要动的那层的文档。
 
 ## 回答风格
 
