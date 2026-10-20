@@ -1,0 +1,188 @@
+import {
+  isOwnTag,
+  type AccountBalance,
+  type AccountConfig,
+  type AccountFill,
+  type AccountOrder,
+  type AccountPosition,
+} from '@katanaview/market/wire'
+import { OKX_SOURCE_ID } from '../mapping.ts'
+import type { OkxAccountConfigRaw, OkxBalanceRaw, OkxFillRaw, OkxOrderRaw, OkxPositionRaw } from './types.ts'
+
+// OKX 账户的原始数据换成线上的形状（wire/account.ts）。纯函数，不碰网络。认不得的行返回 null / 丢掉，不猜。
+
+const num = (text: string | undefined): number | null => {
+  if (text === undefined || text === '') return null
+  const value = Number(text)
+  return Number.isFinite(value) ? value : null
+}
+
+/** 品种编号换成我们的 ref：现货 BTC-USDT → BTCUSDT@okx，永续 BTC-USDT-SWAP → BTCUSDT.P@okx；交割、期权这一版不认，是 null。 */
+export function refFromInstId(instId: string): string | null {
+  const parts = instId.split('-')
+  if (parts.length === 2 && parts[0] && parts[1]) return `${parts[0]}${parts[1]}@${OKX_SOURCE_ID}`
+  if (parts.length === 3 && parts[2] === 'SWAP' && parts[0] && parts[1])
+    return `${parts[0]}${parts[1]}.P@${OKX_SOURCE_ID}`
+  return null
+}
+
+const LEVEL_NAMES: Record<string, string> = {
+  '1': '简单交易模式',
+  '2': '单币种保证金模式',
+  '3': '跨币种保证金模式',
+  '4': '组合保证金模式',
+}
+const POSITION_MODE_NAMES: Record<string, string> = {
+  net_mode: '净持仓',
+  long_short_mode: '双向持仓',
+}
+
+/** 预期的持仓模式：台账与风控（决策记录 0021）按净持仓算，双向持仓的细化留给下单那一版。 */
+export const EXPECTED_POSITION_MODE = 'net_mode'
+
+export function toConfig(raw: OkxAccountConfigRaw): AccountConfig | null {
+  if (!raw.uid || !raw.posMode) return null
+  return {
+    uid: raw.uid,
+    level: raw.acctLv,
+    levelName: LEVEL_NAMES[raw.acctLv] ?? `未知层级 ${raw.acctLv}`,
+    positionMode: raw.posMode,
+    positionModeName: POSITION_MODE_NAMES[raw.posMode] ?? raw.posMode,
+    permissions: (raw.perm ?? '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean),
+    // 服务只带模拟盘的请求头、连模拟盘的端点；拿实盘密钥来，OKX 会拒绝（50101，环境不符），到不了这里。
+    demo: true,
+  }
+}
+
+/** 持仓模式与预期不符时的原因（交给 trading 能力的 reason）；相符返回 null。只说明、不去改：改持仓模式要求空仓，也是用户自己的决定。 */
+export function positionModeProblem(config: AccountConfig): string | null {
+  if (config.positionMode === EXPECTED_POSITION_MODE) return null
+  return `账户是${config.positionModeName}（${config.positionMode}），KATANA 的台账与风控按净持仓（${EXPECTED_POSITION_MODE}）计算；要下单请先在 OKX 里改成净持仓（要求空仓），本程序不会替你改`
+}
+
+export function toBalances(raw: OkxBalanceRaw): { equityUsd: number | null; balances: AccountBalance[] } {
+  const balances: AccountBalance[] = []
+  for (const detail of raw.details ?? []) {
+    const equity = num(detail.eq)
+    if (!detail.ccy || equity === null) continue
+    balances.push({
+      ccy: detail.ccy,
+      equity,
+      cash: num(detail.cashBal) ?? 0,
+      available: num(detail.availBal) ?? num(detail.availEq) ?? 0,
+      frozen: num(detail.frozenBal) ?? num(detail.ordFrozen) ?? 0,
+      equityUsd: num(detail.eqUsd) ?? 0,
+      unrealizedPnl: num(detail.upl) ?? 0,
+      updatedAt: num(detail.uTime) ?? num(raw.uTime) ?? 0,
+    })
+  }
+  return { equityUsd: num(raw.totalEq), balances }
+}
+
+export function toPosition(raw: OkxPositionRaw): AccountPosition | null {
+  const pos = num(raw.pos)
+  if (!raw.instId || pos === null) return null
+  // 双向持仓有 posSide；净持仓的方向是 pos 的正负。平掉的持仓 pos 是 0。
+  const side: 'long' | 'short' =
+    raw.posSide === 'long' || raw.posSide === 'short' ? raw.posSide : pos < 0 ? 'short' : 'long'
+  return {
+    id: raw.posId || `${raw.instId}:${raw.posSide}:${raw.mgnMode}`,
+    instId: raw.instId,
+    ref: refFromInstId(raw.instId),
+    type: raw.instType,
+    side,
+    size: Math.abs(pos),
+    avgPrice: num(raw.avgPx),
+    markPrice: num(raw.markPx),
+    unrealizedPnl: num(raw.upl),
+    liquidationPrice: num(raw.liqPx),
+    leverage: num(raw.lever),
+    marginMode: raw.mgnMode,
+    updatedAt: num(raw.uTime) ?? 0,
+  }
+}
+
+export function toOrder(raw: OkxOrderRaw): AccountOrder | null {
+  const size = num(raw.sz)
+  if (!raw.ordId || !raw.instId || size === null || (raw.side !== 'buy' && raw.side !== 'sell')) return null
+  const tag = raw.tag ?? ''
+  return {
+    id: raw.ordId,
+    clientId: raw.clOrdId ?? '',
+    instId: raw.instId,
+    ref: refFromInstId(raw.instId),
+    side: raw.side,
+    kind: raw.ordType,
+    state: raw.state,
+    price: num(raw.px),
+    size,
+    filled: num(raw.accFillSz) ?? 0,
+    avgFillPrice: num(raw.avgPx),
+    tag,
+    external: !isOwnTag(tag),
+    createdAt: num(raw.cTime) ?? 0,
+    updatedAt: num(raw.uTime) ?? num(raw.cTime) ?? 0,
+  }
+}
+
+const liquidity = (execType: string | undefined): AccountFill['liquidity'] =>
+  execType === 'T' ? 'taker' : execType === 'M' ? 'maker' : 'unknown'
+
+/** 成交的稳定编号：对账补上来的和推送来的靠它去重。 */
+export const fillId = (instId: string, tradeId: string) => `${instId}:${tradeId}`
+
+/** REST 的成交记录（/trade/fills）。 */
+export function toFill(raw: OkxFillRaw): AccountFill | null {
+  const price = num(raw.fillPx)
+  const size = num(raw.fillSz)
+  const time = num(raw.ts)
+  if (!raw.instId || !raw.tradeId || price === null || size === null || time === null) return null
+  if (raw.side !== 'buy' && raw.side !== 'sell') return null
+  const tag = raw.tag ?? ''
+  return {
+    id: fillId(raw.instId, raw.tradeId),
+    tradeId: raw.tradeId,
+    orderId: raw.ordId,
+    clientId: raw.clOrdId ?? '',
+    instId: raw.instId,
+    ref: refFromInstId(raw.instId),
+    side: raw.side,
+    price,
+    size,
+    fee: num(raw.fee) ?? 0,
+    feeCcy: raw.feeCcy ?? '',
+    liquidity: liquidity(raw.execType),
+    tag,
+    external: !isOwnTag(tag),
+    time,
+  }
+}
+
+/** orders 频道的推送里带着这一次的成交（tradeId 非空）：转成成交记录。没有成交返回 null。 */
+export function toFillFromOrder(raw: OkxOrderRaw): AccountFill | null {
+  if (!raw.tradeId) return null
+  return toFill({
+    instId: raw.instId,
+    tradeId: raw.tradeId,
+    ordId: raw.ordId,
+    clOrdId: raw.clOrdId,
+    billId: '',
+    tag: raw.tag,
+    fillPx: raw.fillPx ?? '',
+    fillSz: raw.fillSz ?? '',
+    side: raw.side,
+    execType: raw.execType ?? '',
+    feeCcy: raw.fillFeeCcy ?? '',
+    fee: raw.fillFee ?? '',
+    ts: raw.fillTime ?? raw.uTime,
+  })
+}
+
+/** 外部下单告警的文字。 */
+export function externalOrderMessage(order: AccountOrder): string {
+  const price = order.price === null ? '市价' : `@${order.price}`
+  return `外部下单：${order.instId} ${order.side === 'buy' ? '买' : '卖'} ${order.size} ${price}（tag「${order.tag || '无'}」，不是 KATANA 下的）`
+}

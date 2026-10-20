@@ -9,6 +9,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net'
 import { WebSocket, WebSocketServer } from 'ws'
 import { bookChecksum, type RawLevel } from '../okx/book.ts'
+import { createFakeAccount, PRIVATE_CHANNELS, type FakeAccount, type PrivateChannel } from './fake-okx-account.ts'
 import {
   FAKE_BAR_MS,
   FAKE_INSTRUMENTS,
@@ -23,7 +24,8 @@ import {
   fakeTrade,
 } from './fake-okx-data.ts'
 
-export type FakeRequest = { path: string; query: Record<string, string> }
+export type FakeRequest = { method: string; path: string; query: Record<string, string> }
+/** 私有频道的订阅没有 instId（有 instType），这里记 instType 或空串。 */
 export type FakeSubscription = { op: 'subscribe' | 'unsubscribe'; channel: string; instId: string }
 
 export type FakeBookChange = {
@@ -61,6 +63,10 @@ export type FakeOkx = {
   bookSeq(instId: string): number
   /** 断开所有 WebSocket（okx-api 会自己重连）。 */
   dropSockets(): void
+  /** 私有账户（#405）：验签、账户数据、推送。 */
+  account: FakeAccount
+  /** WebSocket 登录请求的结果：登录成功 / 被拒的次数在 account.counts；这里是收到过多少条 login。 */
+  logins(): number
   /** 接下来 times 次打到 path 的 REST 请求回 OKX 的错误体。 */
   failNext(path: string, times?: number): void
   close(): Promise<void>
@@ -111,6 +117,9 @@ export async function startFakeOkx(): Promise<FakeOkx> {
   const books = new Map<string, Book>()
   const failures = new Map<string, number>()
   const sockets = new Map<WebSocket, Set<string>>()
+  /** 登录成功的连接（私有频道只推给它们）。 */
+  const authed = new Set<WebSocket>()
+  let logins = 0
 
   const server: Server = createServer((req, res) => handle(req, res))
   const wss = new WebSocketServer({ server })
@@ -118,12 +127,18 @@ export async function startFakeOkx(): Promise<FakeOkx> {
   function handle(req: IncomingMessage, res: ServerResponse) {
     const url = new URL(req.url ?? '/', 'http://fake')
     const query = Object.fromEntries(url.searchParams)
-    requests.push({ path: url.pathname, query })
+    requests.push({ method: req.method ?? 'GET', path: url.pathname, query })
     res.setHeader('content-type', 'application/json')
     const left = failures.get(url.pathname) ?? 0
     if (left > 0) {
       failures.set(url.pathname, left - 1)
       res.end(failure())
+      return
+    }
+    const privateReply = account.rest(req.method ?? 'GET', req.url ?? '/', req.headers)
+    if (privateReply) {
+      res.statusCode = privateReply.status
+      res.end(privateReply.text)
       return
     }
     res.end(route(url.pathname, query))
@@ -197,6 +212,18 @@ export async function startFakeOkx(): Promise<FakeOkx> {
     return count
   }
 
+  const privateArg = (channel: string) => (channel === 'account' ? { channel } : { channel, instType: 'ANY' })
+  const privateKey = (channel: string) => `private:${channel}`
+
+  /** 往登录过且订阅了这个私有频道的连接推一条。 */
+  const pushPrivate = (channel: PrivateChannel, data: unknown[]) => {
+    for (const [socket, topics] of sockets) {
+      if (!authed.has(socket) || !topics.has(privateKey(channel))) continue
+      send(socket, { arg: privateArg(channel), data })
+    }
+  }
+  const account = createFakeAccount({ push: pushPrivate })
+
   const book = (instId: string): Book => {
     let current = books.get(instId)
     if (!current) books.set(instId, (current = { bids: new Map(), asks: new Map(), seq: 1000 }))
@@ -206,33 +233,71 @@ export async function startFakeOkx(): Promise<FakeOkx> {
   wss.on('connection', (socket) => {
     const topics = new Set<string>()
     sockets.set(socket, topics)
-    socket.on('close', () => sockets.delete(socket))
+    socket.on('close', () => {
+      sockets.delete(socket)
+      authed.delete(socket)
+    })
     socket.on('message', (raw) => {
       const text = (raw as Buffer).toString('utf8')
       if (text === 'ping') {
         send(socket, 'pong')
         return
       }
-      let message: { op?: string; args?: { channel: string; instId: string }[] }
+      let message: {
+        op?: string
+        args?: { channel: string; instId?: string; instType?: string; apiKey?: string }[]
+      }
       try {
         message = JSON.parse(text) as typeof message
       } catch {
         return
       }
+      if (message.op === 'login') {
+        logins += 1
+        const verdict = account.verifyLogin((message.args?.[0] ?? {}) as Parameters<typeof account.verifyLogin>[0])
+        if (verdict.ok) {
+          authed.add(socket)
+          account.api.counts.loginOk += 1
+          send(socket, { event: 'login', code: '0', msg: '', connId: 'fake' })
+        } else {
+          account.api.counts.loginRejected += 1
+          send(socket, { event: 'error', code: verdict.code, msg: verdict.msg, connId: 'fake' })
+        }
+        return
+      }
       if (message.op !== 'subscribe' && message.op !== 'unsubscribe') return
       for (const arg of message.args ?? []) {
-        subscriptions.push({ op: message.op, channel: arg.channel, instId: arg.instId })
+        subscriptions.push({ op: message.op, channel: arg.channel, instId: arg.instId ?? arg.instType ?? '' })
+        if (PRIVATE_CHANNELS.includes(arg.channel)) {
+          const channel = arg.channel as PrivateChannel
+          if (message.op === 'subscribe') {
+            if (!authed.has(socket)) {
+              send(socket, { event: 'error', code: '60011', msg: 'Please log in', connId: 'fake' })
+              continue
+            }
+            topics.add(privateKey(channel))
+            send(socket, { event: 'subscribe', arg: privateArg(channel), connId: 'fake' })
+            // 真 OKX 订阅 account、positions 后先推一次全量。
+            const first = account.initial(channel)
+            if (first) send(socket, { arg: privateArg(channel), data: first })
+          } else {
+            topics.delete(privateKey(channel))
+            send(socket, { event: 'unsubscribe', arg: privateArg(channel), connId: 'fake' })
+          }
+          continue
+        }
+        const instId = arg.instId ?? ''
         if (message.op === 'subscribe') {
-          topics.add(key(arg.channel, arg.instId))
-          send(socket, { event: 'subscribe', arg: { channel: arg.channel, instId: arg.instId }, connId: 'fake' })
+          topics.add(key(arg.channel, instId))
+          send(socket, { event: 'subscribe', arg: { channel: arg.channel, instId }, connId: 'fake' })
           // 真 OKX 订阅 books 先回一本整本（prevSeqId 是 -1）。
           if (arg.channel === 'books') {
-            const current = book(arg.instId)
+            const current = book(instId)
             send(socket, { arg, ...bookFrame(current, -1, 'snapshot', null, false) })
           }
         } else {
-          topics.delete(key(arg.channel, arg.instId))
-          send(socket, { event: 'unsubscribe', arg: { channel: arg.channel, instId: arg.instId }, connId: 'fake' })
+          topics.delete(key(arg.channel, instId))
+          send(socket, { event: 'unsubscribe', arg: { channel: arg.channel, instId }, connId: 'fake' })
         }
       }
     })
@@ -247,6 +312,8 @@ export async function startFakeOkx(): Promise<FakeOkx> {
     requests,
     subscriptions,
     sockets: () => sockets.size,
+    account: account.api,
+    logins: () => logins,
     push,
     setBook(instId, bids, asks) {
       const current = book(instId)
