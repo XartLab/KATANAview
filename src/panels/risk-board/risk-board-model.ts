@@ -1,6 +1,5 @@
-import type { AccountRiskView } from '../../execution'
-import type { Account } from '../../ledger/types'
-import { LIMIT_INFO, type Level, type LimitKind } from '../../risk'
+import { type AccountRiskView, LIMIT_INFO, type Level, type LimitKind } from '@katanaview/execution'
+import type { Account } from '@katanaview/ledger'
 import { currentText, isEstimate, limitText, lockBrief, ACTION_NAMES } from '../loss-limits/loss-limits-model'
 
 // 风险看板的格子（决策记录 0021，#338，设计卡 RiskBoard）：每条限额一格。把 Gateway 给的各账户的风险视图排成「最该看的在前」。

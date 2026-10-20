@@ -13,8 +13,10 @@ import {
 import { MAIN_PRINCIPAL, type Principal } from './access.ts'
 
 export type SourceAdapter = {
-  /** 能力声明（缺什么写原因）；变了通知 SourcesProvider 的订阅者的接口留给真数据源，现在是静态的。 */
+  /** 能力声明（缺什么写原因）；每次调用给当前的（动态的数据源随连接状态变）。 */
   info(): SourceInfo
+  /** 能力声明变了（断线、重连上、配好了 Key……）时通知；返回取消订阅函数。静态声明的适配器（模拟市场）不用实现。 */
+  watch?(listener: () => void): () => void
   /** 在这个时钟上造数据源对象；同一个（适配器，时钟）调用方只调一次，结果自己记着。 */
   open(clock: ServiceClock): ServedSource
 }
@@ -45,13 +47,20 @@ export const systemClock: ServiceClock = {
 
 /** 一组适配器 + 一个时钟 = 一个范围。 */
 export function createScope(adapters: readonly SourceAdapter[], clock: ServiceClock): SourceScope {
-  const infos = adapters.map((adapter) => adapter.info())
   const byId = new Map(adapters.map((adapter) => [adapter.info().id, adapter]))
   const opened = new WeakMap<ServiceClock, Map<string, ServedSource>>()
   return {
     clock,
     replays: createReplayRegistry(clock),
-    sources: { list: () => infos, subscribe: () => () => {} },
+    sources: {
+      list: () => adapters.map((adapter) => adapter.info()),
+      subscribe(listener) {
+        const stops = adapters.flatMap((adapter) => adapter.watch?.(listener) ?? [])
+        return () => {
+          for (const stop of stops) stop()
+        }
+      },
+    },
     resolve(id, at) {
       const adapter = byId.get(id)
       if (!adapter) return null

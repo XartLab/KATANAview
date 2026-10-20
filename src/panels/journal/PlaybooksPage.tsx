@@ -1,10 +1,13 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import type { LedgerAction, LedgerResult } from '../../ledger/actions'
-import { localClock } from '../../ledger/journal-clock'
-import type { JournalRow } from '../../ledger/journal'
-import { statsByPlaybook } from '../../ledger/journal-stats'
-import type { Playbook } from '../../ledger/types'
+import {
+  type LedgerAction,
+  type LedgerResult,
+  type JournalRow,
+  type Playbook,
+  localClock,
+  statsByPlaybook,
+} from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { PanelState } from '../kit/PanelState'

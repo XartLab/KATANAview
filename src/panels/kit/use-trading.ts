@@ -1,9 +1,8 @@
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
-import type { PositionView } from '../../execution'
-import { dec, ZERO, type Dec } from '../../ledger/num'
-import type { Account } from '../../ledger/types'
+import type { PositionView } from '@katanaview/execution'
+import { dec, ZERO, type Dec, type Account } from '@katanaview/ledger'
 import type { PanelHost } from './host'
 
 // 面板读交易状态的公共钩子（#253）：现在这一段回放对应的回放账户、它的持仓与回放到的最新价。

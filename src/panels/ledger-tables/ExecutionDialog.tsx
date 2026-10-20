@@ -2,9 +2,17 @@ import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import { lookupInstrument, useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
-import type { InstrumentInput, TradeInput } from '../../ledger/actions'
-import { canon, D, normalize } from '../../ledger/num'
-import { INSTRUMENT_KINDS, type Account, type InstrumentKind, type InstrumentSpec } from '../../ledger/types'
+import {
+  type InstrumentInput,
+  type TradeInput,
+  canon,
+  D,
+  normalize,
+  INSTRUMENT_KINDS,
+  type Account,
+  type InstrumentKind,
+  type InstrumentSpec,
+} from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Segmented } from '../../ui/Segmented'

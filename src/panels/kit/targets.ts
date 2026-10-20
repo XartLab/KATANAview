@@ -1,5 +1,4 @@
-import { canon, D, dec, normalize, parseDec, ZERO } from '../../ledger/num'
-import type { AccountSource } from '../../ledger/types'
+import { canon, D, dec, normalize, parseDec, ZERO, type AccountSource } from '@katanaview/ledger'
 import type { ActionResult } from './types'
 
 // 目标组合（#337，RebalanceDesk 卡）：Plans 层的对象（product.md §3：目标持仓不是当前持仓），跟账户走，所有工作区共用一份，
