@@ -1758,7 +1758,7 @@ export function createGateway(deps: GatewayDeps) {
       }
       entries.set(order.id, entry)
     }
-    const restored = venue.restore([...entries.values()], fresh)
+    const restored = (venueFor(fresh) ?? venue).restore([...entries.values()], fresh)
     if (!restored.ok) return reject(restored.code, restored.message)
     bump({ ended: store.state.ended?.accountId === account.id ? null : store.state.ended })
     log.info('execution', `接着继续回放账户「${account.name}」，接回 ${live.length} 张挂单`)
