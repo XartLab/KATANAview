@@ -6,6 +6,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { FAKE_CREDENTIALS } from '../packages/service/src/dev/fake-okx-account.ts'
 import { startFakeOkx, type FakeOkx } from '../packages/service/src/dev/fake-okx.ts'
 import { readHandoff, type Handoff } from '../packages/service/src/handoff.ts'
+import { lowContrast } from './contrast'
 import { PAGE_ORIGIN } from './local-service-support'
 
 // OKX 模拟盘账户的浏览器测试（#405，决策记录 0029）：真的服务进程（开发 / 测试入口，KATANA_OKX=fake）、测试进程里的假 OKX
@@ -250,6 +251,34 @@ test('删除密钥：只有账户那盏灯变回「未配置」，行情不受�
   await expect(light(page, '行情', '已连接')).toBeVisible()
   await expect(page.getByRole('table', { name: 'OKX 模拟盘账户' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '删除密钥' })).toHaveCount(0)
+})
+
+test('无障碍：输入框都有名字，被拒提示、权限提醒、概览、外部下单列表的文字对比度够 4.5:1', async ({ page }) => {
+  const { handoff } = await startAll()
+  fake!.account.setConfig({ perm: 'read_only,trade' })
+  await open(page, handoff)
+
+  await typeKeys(page, { ...FAKE_CREDENTIALS, apiKey: 'WRONG-KEY-0000' })
+  await save(page).click()
+  await expect(page.getByRole('alert')).toContainText('OKX 拒绝了这把密钥')
+  expect(await lowContrast(page, '.kc-okx'), '被拒的提示').toEqual([])
+
+  await typeKeys(page, FAKE_CREDENTIALS)
+  await save(page).click()
+  await expect(light(page, '账户', '已连接')).toBeVisible({ timeout: 15_000 })
+  fake!.account.placeOrder({
+    ordId: 'EXT-A11Y',
+    instId: 'BTC-USDT',
+    side: 'sell',
+    ordType: 'limit',
+    px: '61000',
+    sz: '1',
+    tag: '',
+  })
+  await expect(page.getByRole('list', { name: '外部下单' })).toBeVisible()
+  await expect(page.getByText('这把密钥带有')).toBeVisible()
+  expect(await lowContrast(page, '.kc-okx'), '连上后').toEqual([])
+  for (const input of await page.locator('.kc-okx-keys input').all()) await expect(input).toHaveAccessibleName(/\S/)
 })
 
 test('本机服务没有起：三盏灯都是灰的，没有密钥表单，页面没有报错', async ({ page }) => {
