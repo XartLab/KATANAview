@@ -13,6 +13,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./venues": "./src/venues.ts",
     "./testing": "./src/test-port.ts"
   },
   "scripts": {

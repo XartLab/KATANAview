@@ -1,4 +1,4 @@
-import type { RawPrint, ReplayPort } from './types.ts'
+import type { RawPrint, ReplayPort, Venue, VenueOrderIn } from './types.ts'
 
 // 测试用的回放来源：测试自己决定「回放到哪一刻」「这一刻放出哪几笔逐笔成交」。只给测试用：产品代码不许引入
 // （依赖规则 no-test-data-in-product）；浏览器测试用本机服务的模拟市场回放，不用它。
@@ -63,3 +63,28 @@ export const rawPrint = (
   side: 'unknown',
   ...(quote ? quote : {}),
 })
+
+/**
+ * 测试用的场所间谍（决策记录 0029 的验收：锁着时场所收到 0 次 submit）：包一层场所，记下每一次发往场所的 submit、amend、cancel，
+ * 再原样交给里面的场所。onSubmit 在 submit 到达场所之前调（测试用它卡住发单，模拟「发出去了还没回话」）。
+ */
+export function createVenueSpy(hooks: { onSubmit?: (order: VenueOrderIn) => void } = {}) {
+  const calls = { submit: [] as VenueOrderIn[], amend: [] as string[], cancel: [] as string[] }
+  const decorate = (venue: Venue): Venue => ({
+    ...venue,
+    submit(order, account) {
+      calls.submit.push(order)
+      hooks.onSubmit?.(order)
+      return venue.submit(order, account)
+    },
+    amend(orderId, patch) {
+      calls.amend.push(orderId)
+      return venue.amend(orderId, patch)
+    },
+    cancel(orderId, why) {
+      calls.cancel.push(orderId)
+      return venue.cancel(orderId, why)
+    },
+  })
+  return { calls, decorate }
+}

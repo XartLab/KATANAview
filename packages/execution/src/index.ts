@@ -3,6 +3,7 @@
 // 只有 risk-guard.ts 能引入风控存储（决策记录 0016、0021）。
 // 场所接口的类型（Venue 等）也不出：包外只认下单请求、结果与回放来源这几个。
 // test-port.ts 是测试用的回放来源，走 @katanaview/execution/testing，产品代码不许引入。
+export * from './classify.ts'
 export * from './gateway.ts'
 export * from './margin.ts'
 export * from './margin-rules.ts'
