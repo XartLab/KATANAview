@@ -4,9 +4,11 @@
 // token 走 Electron 的私有消息通道，不进命令行参数。
 // 本包不依赖 Electron：parentPort 的形状在这里按需声明，runChild 接受任何同形状的端口，单测里用假的。
 
+import { join } from 'node:path'
 import { createLiveSources, type LiveSources } from './okx/live.ts'
 import { parseHostMessage, type ReadyMessage } from './protocol.ts'
 import { createService, type Service } from './server.ts'
+import { createTrading } from './trading/ops.ts'
 
 /** utilityProcess 里的 process.parentPort 用到的那一小部分。 */
 export type ParentPort = {
@@ -33,8 +35,20 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
     if (message.type === 'init') {
       if (starting) throw new Error('重复收到 init')
       // 正式运行的数据源：OKX 公开行情（#404）。没有模拟市场，也没有密钥。
-      sources = createLiveSources()
-      const service = createService({ ...message, hub: sources.hub })
+      // 交易模块：外壳给了数据目录才启用（库文件 trading.sqlite）。没有 OKX 场所以前（#407）正式入口不开放任何回放交易的数据源。
+      const { dataDir, ...options } = message
+      sources = createLiveSources({
+        trading: dataDir
+          ? (scope) =>
+              createTrading({
+                scope,
+                path: join(dataDir, 'trading.sqlite'),
+                replayVenues: [],
+                log: (text, error) => report(error instanceof Error ? `${text}：${error.message}` : text),
+              })
+          : undefined,
+      })
+      const service = createService({ ...options, hub: sources.hub })
       starting = Promise.resolve(service)
       port.postMessage({ type: 'ready', port: await service.listen() })
       return

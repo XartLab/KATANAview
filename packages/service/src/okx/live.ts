@@ -1,4 +1,4 @@
-import { createMainHub, type SourceHub } from '../sources.ts'
+import { createMainHub, type SourceHub, type TradingFactory } from '../sources.ts'
 import { createOkxAdapter, type OkxAdapter } from './adapter.ts'
 import { createOkxRest, type OkxRestOptions } from './rest.ts'
 import { createOkxStream, type OkxStreamOptions } from './stream.ts'
@@ -8,7 +8,9 @@ import { createOkxStream, type OkxStreamOptions } from './stream.ts'
 
 export type LiveSources = { adapter: OkxAdapter; hub: SourceHub; close(): void }
 
-export function createLiveSources(options: { rest?: OkxRestOptions; stream?: OkxStreamOptions } = {}): LiveSources {
+export function createLiveSources(
+  options: { rest?: OkxRestOptions; stream?: OkxStreamOptions; trading?: TradingFactory } = {},
+): LiveSources {
   const adapter = createOkxAdapter({ rest: createOkxRest(options.rest), stream: createOkxStream(options.stream) })
-  return { adapter, hub: createMainHub([adapter]), close: () => adapter.close() }
+  return { adapter, hub: createMainHub([adapter], options.trading), close: () => adapter.close() }
 }

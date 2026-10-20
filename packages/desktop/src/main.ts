@@ -83,7 +83,14 @@ async function launchService(): Promise<void> {
         stdio: 'inherit',
       }) as unknown as ServiceChild,
     // token 只经子进程的私有消息通道交过去，不进命令行参数。
-    init: { type: 'init', token, allowedOrigins: [appOrigin], version: app.getVersion() },
+    init: {
+      type: 'init',
+      token,
+      allowedOrigins: [appOrigin],
+      version: app.getVersion(),
+      // 交易模块的库放在用户数据目录下（决策记录 0029 第 7 节）
+      dataDir: join(app.getPath('userData'), 'trading'),
+    },
     onExit: (code) => void serviceExited(code),
   })
   const port = await handle.ready

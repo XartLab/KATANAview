@@ -1,0 +1,648 @@
+// 本机服务里的交易模块（决策记录 0029 第 2、3、7 节）：把存储（store.ts）、台账、网关（@katanaview/execution）装起来，
+// 并实现线路协议里交易这一族 op 的处理（TradingHost，op 表在 @katanaview/market/wire 的 trading.ts）。
+// 这是服务里唯一引入网关的文件（依赖规则 service-trading-only-via-ops）：别处最多拿网关的类型。线上没有任何可调用的场所对象，
+// 命令都走网关的公开方法，下单、改单、撤单只有这一条路；agent 角色的 op 只有 order.check 和 pending.submit，由 op 表定、serve.ts 先查，这里再查一遍。
+//
+// 一个写命令的过程（订单先落盘，再发出）：
+//   事务 1：cid 去重表登记「开始」、台账里的委托、在途记录、风控状态……网关在发给场所之前调 inflight.before，这里提交事务；
+//   发给场所；
+//   事务 2：场所的回话写进台账、清掉在途记录、cid 登记「完成」并存下结果。
+// 事务 1 之后崩溃：重启时在途记录标「待核实」，cid 记录还是「开始」；都不自动重发，重试同一个 cid 得到「结果未知」。
+// 没有发往场所的命令（拒绝、撤单、改锁……）从头到尾在一个事务里，要么全有要么全无。
+//
+// 读不出来的处理（第 7 节）：整个库读不出来、被别的进程占着、台账格式对不上——写命令一律回 ledger 拒绝（没有台账就没法判断仓位，减仓也不放行）；
+// 锁或风控的内容读不出来——库还在，网关按「锁着」处理：减仓放行、增加敞口的拒。两种情况 trading.watch 的 storage 都写明原因。
+
+import {
+  createGateway,
+  type ExecutionGateway,
+  type GatewayResult,
+  type MarginChange,
+  type PendingExecution,
+  type RiskAction,
+} from '@katanaview/execution'
+import type { Venue } from '@katanaview/execution/venues'
+import { createLedger, type InstrumentInput, type Ledger } from '@katanaview/ledger'
+import {
+  roleAllows,
+  WireError,
+  type LedgerWatchItem,
+  type RiskResult,
+  type RiskWatchItem,
+  type TradingCall,
+  type TradingEventName,
+  type TradingHost,
+  type TradingOpParams,
+  type TradingRequestOp,
+  type TradingStreamCall,
+  type TradingResult,
+  type TradingState,
+  type TradingWatchItem,
+} from '@katanaview/market/wire'
+import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
+import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
+
+export type TradingOptions = {
+  scope: ReplayScope
+  /** SQLite 文件的路径；':memory:' 是内存库（测试车道、一个范围一个实例）。 */
+  path: string
+  /** 允许做回放交易的数据源号（开发入口是 sim，正式入口现在是空）。 */
+  replayVenues: readonly string[]
+  /** 包一层场所（测试里换成间谍）；产品入口不传。 */
+  decorateVenue?: (venue: Venue) => Venue
+  log?: (message: string, error?: unknown) => void
+}
+
+export type Trading = {
+  host: TradingHost
+  /** 启动完成（品种目录读进来、台账加载好、崩溃恢复做完）。 */
+  ready: Promise<void>
+  status(): StoreStatus
+  close(): void
+}
+
+/** 交易锁是谁在什么时候设的：网关的锁只存开关，这两样存在旁边的键里（trading.watch 推给界面）。 */
+export const LOCK_META_KEY = 'katana.console.trade-lock.meta'
+/** 台账分块推的大小。 */
+const LEDGER_CHUNK = 500
+
+const reject = (code: Extract<TradingResult, { ok: false }>['code'], message: string): TradingResult => ({
+  ok: false,
+  code,
+  message,
+})
+
+/** 键排序的 JSON：同样的参数得到同样的字符串（cid 去重按它比，对象的键序不同不算不同）。 */
+function stable(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`
+  if (typeof value === 'object' && value !== null)
+    return `{${Object.keys(value)
+      .sort()
+      .filter((key) => (value as Record<string, unknown>)[key] !== undefined)
+      .map((key) => `${JSON.stringify(key)}:${stable((value as Record<string, unknown>)[key])}`)
+      .join(',')}}`
+  return JSON.stringify(value) ?? 'null'
+}
+
+type Params = Record<string, unknown>
+
+export function createTrading(options: TradingOptions): Trading {
+  const { scope } = options
+  const clock = scope.clock
+  const now = () => clock.now()
+  const log = options.log ?? (() => {})
+  const store: TradingStore = openTradingStore({ path: options.path })
+  const epoch = crypto.randomUUID()
+  const listeners = new Set<() => void>()
+  const eventListeners = new Set<(event: Extract<TradingWatchItem, { kind: 'event' }>) => void>()
+  let seq = 0
+  let closed = false
+  let specs = new Map<string, InstrumentInput>()
+  const unverifiedIds = new Set<string>()
+  let unverified: { orderId: string; accountId: string; venue: string; since: number }[] = []
+
+  const notify = () => {
+    for (const listener of listeners) listener()
+  }
+  const emit = (event: TradingEventName, data: Record<string, unknown>) => {
+    seq += 1
+    const item = { kind: 'event' as const, seq, at: now(), event, data }
+    for (const listener of eventListeners) listener(item)
+  }
+
+  const ledger: Ledger = createLedger({
+    now,
+    // 服务里的台账只有网关的账户，剧本在前端：成交备注上的剧本 id 当不透明字段存
+    externalPlaybooks: true,
+    open: async () => {
+      if (store.status().state !== 'ok') throw new Error('交易库不可用')
+      try {
+        await store.ledgerPort.load()
+      } catch (error) {
+        store.fault(`台账读不出来：${String(error)}`)
+        throw error
+      }
+      return store.ledgerPort
+    },
+    log: {
+      info: (area, message) => log(`${area}：${message}`),
+      warn: (area, message) => log(`${area}：${message}`),
+      error: (area, message) => log(`${area}：${message}`),
+    },
+  })
+
+  // 场所的成交也推给界面当事件（提示音、气泡）：网关把包出来的场所收为唯一入口，这里在 onUpdate 外面再包一层
+  const decorate = (venue: Venue): Venue => {
+    const inner = options.decorateVenue ? options.decorateVenue(venue) : venue
+    return {
+      ...inner,
+      onUpdate: (listener) =>
+        inner.onUpdate((update) => {
+          listener(update)
+          for (const fill of update.fills)
+            emit('fill', {
+              account: fill.accountId,
+              order: fill.orderId,
+              instrument: fill.instrument,
+              side: fill.side,
+              price: fill.price,
+              qty: fill.qty,
+              time: fill.time,
+            })
+        }),
+    }
+  }
+
+  let gateway: ExecutionGateway | null = null
+  let stopTick: (() => void) | null = null
+  let stopGateway: (() => void) | null = null
+
+  const ready = (async () => {
+    try {
+      specs = await loadSpecs(scope, options.replayVenues)
+    } catch (error) {
+      log('品种目录读不出来，回放账户暂时开不了', error)
+    }
+    await ledger.ready
+    if (closed) return
+    // 崩溃恢复（第 7 节）：上次发出去还没回话的订单标「待核实」，不自动重发
+    let initialPending: PendingExecution[] = []
+    if (store.status().state === 'ok') {
+      try {
+        for (const row of store.inflight.markUnverified()) unverifiedIds.add(row.orderId)
+        initialPending = store.pending.load() as PendingExecution[]
+      } catch (error) {
+        store.fault(`崩溃恢复读不出来：${String(error)}`)
+      }
+    }
+    const built = createGateway({
+      ledger,
+      storage: store.kv,
+      replay: createReplayPort(scope, options.replayVenues),
+      specFor: (instrument) => specs.get(instrument) ?? null,
+      wallNow: now,
+      riskPollMs: 0,
+      lockMode: 'reduce-only',
+      decorateVenue: decorate,
+      transaction: (run) => store.transaction(run),
+      inflight: {
+        before: (orders) => {
+          store.inflight.begin(
+            orders.map((order) => ({ orderId: order.id, accountId: order.accountId, venue: order.venue })),
+            now(),
+          )
+          // 订单先落盘：到这里台账里的委托、在途记录、风控状态已经在库里，再发给场所
+          store.commitPoint()
+        },
+        after: (ids) => store.inflight.end(ids),
+      },
+      initialPending,
+      isUnverified: (orderId) => unverifiedIds.has(orderId),
+      log: {
+        info: (area, message) => log(`${area}：${message}`),
+        warn: (area, message) => log(`${area}：${message}`),
+        error: (area, message) => log(`${area}：${message}`),
+      },
+    })
+    gateway = built
+    refreshUnverified()
+
+    // 待确认队列落盘（同一个事务里，跟触发它的命令一起提交）；事件也从这里出
+    let lastPending = built.store.state.pending
+    let lastEnded = built.store.state.ended
+    let lastLocks = Object.keys(built.risk.data().locks).sort().join(',')
+    const subscription = built.store.subscribe(() => {
+      const state = built.store.state
+      if (state.pending !== lastPending) {
+        const known = new Set(lastPending.map((item) => item.id))
+        lastPending = state.pending
+        if (store.status().state === 'ok') {
+          try {
+            store.pending.save(state.pending)
+          } catch (error) {
+            store.fault(`待确认队列写不进去：${String(error)}`)
+          }
+        }
+        for (const item of state.pending)
+          if (!known.has(item.id) && item.state === 'pending')
+            emit('pending.added', { id: item.id, agent: item.agent, note: item.note })
+      }
+      if (state.ended !== lastEnded) {
+        lastEnded = state.ended
+        if (state.ended) emit('replay.ended', { account: state.ended.accountId, resumable: state.ended.resumable })
+      }
+      const locks = Object.keys(built.risk.data().locks).sort().join(',')
+      if (locks !== lastLocks) {
+        const before = new Set(lastLocks.split(',').filter(Boolean))
+        lastLocks = locks
+        for (const key of locks.split(',').filter(Boolean)) if (!before.has(key)) emit('risk.locked', { key })
+      }
+      notify()
+    })
+    stopGateway = () => {
+      subscription.unsubscribe()
+      built.dispose()
+    }
+    const unsubscribeLedger = ledger.store.subscribe(notify)
+    const previousStop = stopGateway
+    stopGateway = () => {
+      unsubscribeLedger.unsubscribe()
+      previousStop()
+    }
+
+    const tick = () => {
+      if (!gateway || store.status().state !== 'ok') return
+      try {
+        gateway.tick()
+        store.intents.prune(now() - INTENT_TTL_MS)
+      } catch (error) {
+        store.fault(`定时任务出错：${String(error)}`)
+      }
+      notify()
+    }
+    stopTick = clock.every(1000, tick)
+    tick()
+  })().catch((error: unknown) => {
+    store.fault(`交易模块启动失败：${String(error)}`)
+    log('交易模块启动失败', error)
+  })
+
+  /** 待核实的订单：还在台账里挂着的（成交了、撤了的不用再核实）。 */
+  function refreshUnverified() {
+    if (store.status().state !== 'ok') {
+      unverified = []
+      return
+    }
+    try {
+      unverified = store.inflight
+        .list()
+        .filter((row) => row.status === 'unverified')
+        .filter((row) => {
+          const order = (
+            ledger.queryAll({ kind: 'orders', account: row.accountId }) as { id: string; state: string }[]
+          ).find((item) => item.id === row.orderId)
+          return order !== undefined && (order.state === 'working' || order.state === 'partial')
+        })
+        .map((row) => ({ orderId: row.orderId, accountId: row.accountId, venue: row.venue, since: row.sentAt }))
+    } catch (error) {
+      store.fault(`在途记录读不出来：${String(error)}`)
+    }
+  }
+
+  // ---- 状态 ----
+
+  /** 写命令之前看一眼：库整个不能用就拒（没有台账判断不了仓位）。能用返回 null。 */
+  function unavailable(): TradingResult | null {
+    const status = store.status()
+    if (status.state === 'disabled') return reject('ledger', status.reasons[0] ?? '交易模块没有启用')
+    if (status.state === 'unreadable') return reject('ledger', `交易库读不出来，不能下单：${status.reasons.join('；')}`)
+    const ledgerStatus = ledger.store.state.status
+    if (ledgerStatus === 'locked') return reject('ledger', '台账是旧格式，只读；不能下单')
+    if (ledgerStatus === 'unavailable') return reject('ledger', '台账存储打不开，不能下单')
+    if (ledgerStatus === 'loading' || !gateway) return reject('ledger', '交易模块还在启动，稍后再试')
+    return null
+  }
+
+  function storageState(): TradingState['storage'] {
+    const status = store.status()
+    const reasons = [...status.reasons]
+    let state: TradingState['storage']['state'] = status.state
+    const ledgerStatus = ledger.store.state.status
+    if (state === 'ok' && (ledgerStatus === 'locked' || ledgerStatus === 'unavailable')) {
+      state = 'unreadable'
+      reasons.push(ledgerStatus === 'locked' ? '台账是旧格式，只读' : '台账存储打不开')
+    }
+    const gateReason = gateway?.unreadable() ?? null
+    if (state === 'ok' && gateReason !== null) {
+      state = 'unreadable'
+      reasons.push(gateReason)
+    }
+    return { state, reasons }
+  }
+
+  function lockMeta(): { at: number | null; by: 'ui' | 'agent' | null } {
+    try {
+      const raw = store.kv.getItem(LOCK_META_KEY)
+      if (raw === null) return { at: null, by: null }
+      const parsed = JSON.parse(raw) as { at?: unknown; by?: unknown }
+      return {
+        at: typeof parsed.at === 'number' ? parsed.at : null,
+        by: parsed.by === 'ui' || parsed.by === 'agent' ? parsed.by : null,
+      }
+    } catch {
+      return { at: null, by: null }
+    }
+  }
+
+  function buildState(): TradingState {
+    const built = gateway
+    const storage = storageState()
+    if (!built)
+      return {
+        epoch,
+        locked: { locked: true, at: null, by: null },
+        pending: [],
+        ended: null,
+        unverified: [],
+        venues: [],
+        storage,
+        version: 0,
+      }
+    const locked = built.isLocked()
+    return {
+      epoch,
+      locked: { locked, ...lockMeta() },
+      pending: structuredClone(built.store.state.pending),
+      ended: built.store.state.ended,
+      unverified,
+      venues: built.venues().map((item) => ({ ...item, state: 'ready' as const })),
+      storage,
+      version: built.store.state.version,
+    }
+  }
+
+  // ---- 命令 ----
+
+  /**
+   * 写命令的外壳：cid 去重、事务、结果入库。同一个 cid 重发：参数一样返回第一次的结果，参数不一样拒；
+   * 上次只走到「开始」（崩溃了）：不重跑，回「结果未知」。
+   */
+  function runWrite(op: string, params: Params, run: () => unknown): unknown {
+    const down = unavailable()
+    if (down) return down
+    const { cid, ...rest } = params as { cid: string } & Params
+    const canonical = stable(rest)
+    const known = store.intents.get(cid)
+    if (known) {
+      if (known.op !== op || known.params !== canonical) return reject('invalid', '这个 cid 已经用于另一个请求')
+      if (known.state === 'done' && known.result !== null) return JSON.parse(known.result) as unknown
+      return reject(
+        'unknown',
+        '这个请求上一次发出后没有收到结果（服务可能中途退出过），结果未知：先到订单和持仓里核实，不会自动重发',
+      )
+    }
+    try {
+      const result = store.transaction(() => {
+        store.intents.start(cid, op, canonical, now())
+        const value = run()
+        store.intents.finish(cid, JSON.stringify(value))
+        return value
+      })
+      const gated = result as { ok?: boolean; code?: string }
+      if (gated.ok === false && (gated.code === 'risk' || gated.code === 'locked' || gated.code === 'margin'))
+        emit('reject', { op, code: gated.code, message: (result as { message?: string }).message ?? '' })
+      return result
+    } catch (error) {
+      log(`${op} 出错`, error)
+      return reject('ledger', `这次操作没有完成，${op === 'order.place' ? '订单状态未知，先核实再重试' : '请重试'}`)
+    } finally {
+      refreshUnverified()
+      notify()
+    }
+  }
+
+  const gate = () => gateway as ExecutionGateway
+
+  const asRisk = (result: ReturnType<ExecutionGateway['risk']['action']>): RiskResult =>
+    result.ok
+      ? {
+          ok: true,
+          effect: result.effect,
+          message: result.message,
+          ...(result.pending ? { pending: result.pending } : {}),
+        }
+      : { ok: false, code: result.code, message: result.message }
+
+  function setLock(locked: boolean): TradingResult {
+    const built = gate()
+    built.setLocked(locked)
+    try {
+      store.kv.setItem(LOCK_META_KEY, JSON.stringify({ at: now(), by: 'ui' }))
+    } catch {
+      /* 只是谁在什么时候设的，写不进去不影响锁本身 */
+    }
+    return { ok: true }
+  }
+
+  type WriteOp = Exclude<TradingRequestOp, 'order.check' | 'risk.probe'>
+  /** 写命令：参数的形状是 op 表里 zod 校验过的那个，查表执行（不在这里按角色分支）。 */
+  const writes: { [Op in WriteOp]: (p: TradingOpParams<Op>) => unknown } = {
+    'order.place': (p) => gate().place(p.request, 'ui'),
+    'order.amend': (p) => gate().amend(p.order, p.patch, 'ui'),
+    'order.cancel': (p) => gate().cancel(p.order, 'ui'),
+    'order.cancelAll': (p) => gate().cancelAll(p.account, p.instrument, 'ui'),
+    'position.close': (p) => gate().close(p.account, p.instrument, 'ui'),
+    'position.reverse': (p) => gate().reverse(p.account, p.instrument, 'ui'),
+    'position.flatten': (p) => gate().flatten(p.targets, 'ui'),
+    'protection.set': (p) =>
+      gate().setProtection(
+        p.account,
+        p.instrument,
+        {
+          ...(p.takeProfit !== undefined ? { takeProfit: p.takeProfit } : {}),
+          ...(p.stopLoss !== undefined ? { stopLoss: p.stopLoss } : {}),
+        },
+        'ui',
+      ),
+    'margin.set': (p) =>
+      p.change.kind === 'leverage'
+        ? gate().setLeverage(p.change.account, p.change.instrument, p.change.leverage, 'ui')
+        : gate().setMarginMode(p.change.account, p.change.instrument, p.change.mode, 'ui'),
+    'account.replay.open': (p) => gate().openReplayAccount(p.input),
+    'account.replay.resume': (p) => gate().resumeReplayAccount(p.account),
+    'account.replay.finish': (p) => gate().finishReplayAccount(p.account),
+    'account.replay.delete': (p) => gate().deleteReplayRecord(p.account),
+    'pending.submit': (p) =>
+      p.request
+        ? gate().submitPending(p.request, p.note, p.agent)
+        : gate().submitPendingMargin(p.margin as MarginChange, p.note, p.agent),
+    'pending.accept': (p) => gate().acceptPending(p.id),
+    'pending.reject': (p) => gate().rejectPending(p.id),
+    'lock.set': (p) => setLock(p.locked),
+    'risk.action': (p) => asRisk(gate().risk.action(p.action as RiskAction)),
+    'risk.reset': () => {
+      gate().risk.reset()
+      return { ok: true } satisfies TradingResult
+    },
+    'ledger.annotate': (p): GatewayResult => {
+      const written = ledger.action(
+        {
+          type: 'trade.annotate',
+          id: p.trade,
+          ...(p.note !== undefined ? { note: p.note } : {}),
+          ...(p.playbookId !== undefined ? { playbookId: p.playbookId } : {}),
+        },
+        'ui',
+      )
+      return written.ok ? { ok: true } : { ok: false, code: 'ledger', message: written.message }
+    },
+  }
+
+  async function request(op: TradingRequestOp, rawParams: unknown, call: TradingCall): Promise<unknown> {
+    if (!roleAllows(call.role, op)) throw new WireError('forbidden', `${call.role} 角色不能调 ${op}`)
+    await ready
+    if (op === 'order.check') {
+      const down = unavailable()
+      return down ?? gate().check((rawParams as TradingOpParams<'order.check'>).request)
+    }
+    if (op === 'risk.probe') {
+      const { account, limit } = rawParams as TradingOpParams<'risk.probe'>
+      const down = unavailable()
+      if (down) return down
+      const status = gate().risk.probe(account, { ...limit, lossThreshold: limit.lossThreshold ?? null })
+      return status === null ? reject('account', '没有这个账户') : { ok: true, status }
+    }
+    const handler = writes[op] as (p: unknown) => unknown
+    return runWrite(op, rawParams as Params, () => handler(rawParams))
+  }
+
+  // ---- 流 ----
+
+  function stream(op: Parameters<TradingHost['stream']>[0], rawParams: unknown, call: TradingStreamCall): () => void {
+    if (!roleAllows(call.role, op)) throw new WireError('forbidden', `${call.role} 角色不能调 ${op}`)
+    const params = rawParams as Params
+    let stop: () => void = () => {}
+    let stopped = false
+    ready
+      .then(() => {
+        if (stopped) return
+        try {
+          stop = start(op, params, call)
+        } catch (error) {
+          call.fail(error)
+        }
+      })
+      .catch((error: unknown) => call.fail(error))
+    return () => {
+      stopped = true
+      stop()
+    }
+  }
+
+  function start(op: Parameters<TradingHost['stream']>[0], params: Params, call: TradingStreamCall) {
+    switch (op) {
+      case 'ledger.watch':
+        return watchLedger(params.since as number | undefined, call)
+      case 'trading.watch':
+        return watchTrading(call)
+      case 'risk.watch':
+        return watchRisk(call)
+      case 'account.quote.watch':
+        return watchQuotes(params.account as string, params.instruments as string[], call)
+    }
+  }
+
+  function watchLedger(since: number | undefined, call: TradingStreamCall): () => void {
+    let rev = since ?? 0
+    let first = since === undefined
+    const push = () => {
+      if (store.status().state !== 'ok') {
+        if (first) {
+          first = false
+          call.data([{ type: 'synced', rev: 0 } satisfies LedgerWatchItem])
+        }
+        return
+      }
+      const found = store.since(rev)
+      const records = found.records.filter(
+        (item) => !first || item.record.deletedAt === null || item.record.deletedAt === undefined,
+      )
+      const items: LedgerWatchItem[] = []
+      if (first) items.push({ type: 'reset' })
+      for (const { kind, record } of records) items.push({ type: 'record', kind, record })
+      if (!first && records.length === 0) return
+      rev = found.rev
+      items.push({ type: 'synced', rev })
+      first = false
+      for (let index = 0; index < items.length; index += LEDGER_CHUNK)
+        call.data(items.slice(index, index + LEDGER_CHUNK))
+    }
+    push()
+    const subscription = ledger.store.subscribe(push)
+    return () => subscription.unsubscribe()
+  }
+
+  function watchTrading(call: TradingStreamCall): () => void {
+    let last = ''
+    const push = () => {
+      const state = buildState()
+      const text = JSON.stringify(state)
+      if (text === last) return
+      last = text
+      call.data([{ kind: 'state', state } satisfies TradingWatchItem])
+    }
+    const onEvent = (event: Extract<TradingWatchItem, { kind: 'event' }>) => call.data([event])
+    push()
+    listeners.add(push)
+    eventListeners.add(onEvent)
+    return () => {
+      listeners.delete(push)
+      eventListeners.delete(onEvent)
+    }
+  }
+
+  function watchRisk(call: TradingStreamCall): () => void {
+    const sent = new Map<string, string>()
+    const push = () => {
+      const built = gateway
+      if (!built || store.status().state !== 'ok') return
+      const items: RiskWatchItem[] = []
+      for (const account of ledger.queryAll({ kind: 'accounts' }) as { id: string; archivedAt: number | null }[]) {
+        if (account.archivedAt !== null) continue
+        const view = built.risk.view(account.id)
+        if (view === null) continue
+        const text = JSON.stringify(view)
+        if (sent.get(account.id) === text) continue
+        sent.set(account.id, text)
+        items.push({ account: account.id, view })
+      }
+      if (items.length > 0) call.data(items)
+    }
+    push()
+    listeners.add(push)
+    return () => void listeners.delete(push)
+  }
+
+  function watchQuotes(account: string, instruments: string[], call: TradingStreamCall): () => void {
+    const sent = new Map<string, string | null>()
+    const push = () => {
+      const built = gateway
+      if (!built) return
+      const items: [string, string | null][] = []
+      for (const instrument of instruments) {
+        const price = built.ownQuote(account, instrument) ?? null
+        if (sent.has(instrument) && sent.get(instrument) === price) continue
+        sent.set(instrument, price)
+        items.push([instrument, price])
+      }
+      if (items.length > 0) call.data(items)
+    }
+    push()
+    const stopPrices = watchPrices(createReplayPort(scope, options.replayVenues), instruments, push)
+    listeners.add(push)
+    return () => {
+      stopPrices()
+      listeners.delete(push)
+    }
+  }
+
+  return {
+    host: { request: request as TradingHost['request'], stream },
+    ready,
+    status: () => storageStatus(),
+    close() {
+      if (closed) return
+      closed = true
+      stopTick?.()
+      stopGateway?.()
+      listeners.clear()
+      eventListeners.clear()
+      ledger.close()
+      store.close()
+    },
+  }
+
+  function storageStatus(): StoreStatus {
+    return store.status()
+  }
+}

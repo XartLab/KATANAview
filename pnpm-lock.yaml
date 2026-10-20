@@ -231,6 +231,12 @@ importers:
 
   packages/service:
     dependencies:
+      '@katanaview/execution':
+        specifier: workspace:*
+        version: link:../execution
+      '@katanaview/ledger':
+        specifier: workspace:*
+        version: link:../ledger
       '@katanaview/market':
         specifier: workspace:*
         version: link:../market
