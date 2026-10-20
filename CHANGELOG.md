@@ -304,8 +304,10 @@ Nothing has been released yet. This entry describes what the application does to
   collapse and maximise. A collapsed pane shrinks to a thin strip that keeps its legend; a maximised
   pane takes the whole chart while the other panes, the main chart included, shrink to strips, and
   restoring brings each pane back to its own state. Two settings on the chart's Canvas page, "导航按钮"
-  and "窗格按钮", choose Always, Hover (the default: navigation buttons appear while the pointer is
-  over the chart, pane buttons only on the pane under it) or Hidden. Collapsed state, the maximised
+  and "窗格按钮", choose Always, Hover (the default: navigation buttons fade in while the pointer is
+  over the chart, while you touch it on a touch screen (they fade out about three seconds after you lift your
+  finger) or while the keyboard focus is on it, and stay put while the pointer is on the buttons; pane buttons
+  appear only on the pane under the pointer) or Hidden. Collapsed state, the maximised
   pane and the order of panes are saved with the chart, its templates and the workspace.
 - **Workspaces you shape yourself.** Split layouts, panel tabs, linked groups that keep panels
   on the same instrument, settings, templates and persistence across reloads. Panel tabs work from
