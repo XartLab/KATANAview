@@ -2,6 +2,7 @@ packages:
   - packages/*
 
 allowBuilds:
+  tsc-rs: false # 原生编译器随平台包发布；postinstall 只优化 POSIX 启动器，原 Node 启动器无需安装脚本也能运行
   agent-browser: false # 原生二进制随包发布；安装脚本只补执行位，包装脚本 bin/agent-browser.js 运行时自己会补
   electron: false # 安装脚本会下载约 100 MB 的 Electron 二进制；只有做桌面外壳的人才要，装依赖时不下载，要用时 pnpm desktop:setup（docs/contributing/desktop.md）
   electron-winstaller: false # electron-builder 的 Squirrel.Windows 目标才用；我们不打这个目标（NSIS），安装脚本用不上
@@ -24,7 +25,7 @@ peerDependencyRules:
     vite: '*'
 
 # dependency-cruiser 要用 TypeScript 的 JS 编译器接口（createSourceFile）分出 import type；TypeScript 7 没有这套接口，
-# dependency-cruiser 也只认 <7（#281）。这里只给它配一份 6.x，项目自己的 tsc 仍是根目录的 7。
+# dependency-cruiser 也只认 <7（#281）。这里只给它配一份 6.x，项目类型检查使用 tsc-rs；7.x 仍保留给工具链的对等依赖。
 # dependency-cruiser 支持 TypeScript 7 之后删掉这段；它升大版本时这个选择器不再生效，lint:structure 会报出一片 import type 违规。
 packageExtensions:
   dependency-cruiser@18:

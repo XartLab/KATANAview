@@ -386,7 +386,7 @@ module.exports = {
     // 构建产物（外壳的 dist 与 release）不是源码，不检查。
     exclude: { path: '^packages/[^/]+/(dist|release)/' },
     // 用 TypeScript 的编译器接口解析，才分得出 import type（#281）。TypeScript 7 没有这套接口，dependency-cruiser 用的是
-    // pnpm-workspace.yaml 的 packageExtensions 单独给它配的 6.x；项目自己的 tsc 仍是 7。
+    // pnpm-workspace.yaml 的 packageExtensions 单独给它配的 6.x；项目类型检查使用 tsc-rs，独立于这里的 6.x 解析器。
     parser: 'tsc',
     enhancedResolveOptions: {
       exportsFields: ['exports'],

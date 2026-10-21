@@ -13,7 +13,7 @@
   "scripts": {
     "start": "node --no-warnings --experimental-strip-types src/standalone.ts",
     "test": "vp test run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc-rs -p tsconfig.json"
   },
   "dependencies": {
     "@katanaview/market": "workspace:*",
@@ -22,6 +22,7 @@
   "devDependencies": {
     "@types/node": "22.20.5",
     "@types/ws": "8.18.2",
+    "tsc-rs": "0.7.0",
     "typescript": "7.0.2"
   }
 }

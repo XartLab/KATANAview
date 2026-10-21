@@ -19,7 +19,7 @@
 | `pnpm lint:docs` | 文档链接检查：全部 Markdown 的相对链接与标题锚点都要指得到。 |
 | `pnpm test` | 先跑格式与代码检查（`vp check`）、结构检查与文档链接检查，再跑应用、图表、市场包的单测。 |
 | `pnpm exec vp check --fix` | 按 `vite.config.ts` 的 `fmt` 格式化，能自动修的代码检查提示一并修掉。 |
-| `pnpm typecheck` | 应用与图表的类型检查。 |
+| `pnpm typecheck` | 使用 tsc-rs 串行检查应用、图表、本机服务与桌面外壳；市场包源码包含在应用检查中。 |
 | `pnpm test:e2e` | 浏览器测试：图表的，加上面板的截图对比（`e2e/`）。 |
 | `pnpm build` | 同步设计 token、类型检查、构建应用。 |
 
@@ -44,4 +44,14 @@ pnpm 11 默认不跑依赖的安装脚本，要在 `pnpm-workspace.yaml` 的 `al
 时照此处理，写明理由。
 
 dependency-cruiser 用 TypeScript 的编译器接口分出 `import type`，TypeScript 7 没有这套接口；`pnpm-workspace.yaml` 的
-`packageExtensions` 只给它配一份 TypeScript 6，项目自己的 `tsc` 仍是 7（#281）。dependency-cruiser 支持 TypeScript 7 后删掉那段。
+`packageExtensions` 只给它配一份 TypeScript 6（#281），不改解析器或结构规则。项目的类型检查与构建前检查使用固定版本 `tsc-rs`，
+TypeScript 7 仍保留给 Vite+ 等工具的对等依赖。dependency-cruiser 支持 TypeScript 7 后再删掉那段。
+
+## 类型检查
+
+[tsc-rs](https://github.com/pingdotgg/ts-rust) 是 TypeScript 编译器的 Rust 移植。根目录及各包的 `typecheck`、根构建前检查均调用
+`tsc-rs -p tsconfig.json`，原有配置、检查顺序和失败退出行为不变，不启用 `--fast`。市场包也可单独运行 `pnpm --filter @katanaview/market typecheck`。
+
+版本固定为 `0.7.0`，对应[上游 TypeScript 提交 fed0bf24149f](https://github.com/pingdotgg/ts-rust/blob/3644f3244d9a93082c69e6691e8b280a0ccc98d0/UPSTREAM.md)；
+命令的 `--version` 显示 TypeScript 版本 `7.1.0-dev`，npm 包版本以锁文件为准。Windows、Linux 的原生编译器随平台可选依赖安装，不能省略 optional dependencies。
+`allowBuilds.tsc-rs: false` 禁止仅用于优化 POSIX 启动器的安装脚本，保留跨平台 Node 启动器，不需要本机 Rust 工具链。

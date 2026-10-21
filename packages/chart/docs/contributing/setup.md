@@ -22,7 +22,7 @@ pnpm install --frozen-lockfile
 |---|---|
 | `pnpm check` | 格式与代码检查（Vite+ 的 `vp check`）；`pnpm exec vp check --fix` 自动修。 |
 | `pnpm test` | 单元测试（Vitest，Node 环境）。 |
-| `pnpm typecheck` | 类型检查。 |
+| `pnpm typecheck` | 使用固定版本 tsc-rs 按原 tsconfig 做类型检查，无需 Rust 工具链。 |
 | `pnpm e2e` | 浏览器测试（Playwright）：画布尺寸、截图对比、交互、接口。 |
 | `pnpm e2e:update` | 有意改了外观时重生成截图基线。 |
 

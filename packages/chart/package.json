@@ -21,7 +21,7 @@
   "scripts": {
     "check": "vp check",
     "test": "vp test run",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc-rs -p tsconfig.json",
     "e2e": "playwright test",
     "e2e:update": "playwright test --update-snapshots=changed",
     "bench:gpu": "vp dev --config bench/gpu-heatmap/vite.config.ts",
@@ -36,6 +36,7 @@
     "@playwright/test": "1.56.1",
     "@types/node": "22.20.5",
     "@types/three": "0.186.0",
+    "tsc-rs": "0.7.0",
     "typescript": "7.0.2",
     "vite-plus": "1.1.0"
   },

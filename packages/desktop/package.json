@@ -16,7 +16,7 @@
     "dist": "node scripts/build.mjs && electron-builder --config electron-builder.yml",
     "smoke": "node scripts/smoke.mjs",
     "test": "vp test run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc-rs -p tsconfig.json"
   },
   "devDependencies": {
     "@katanaview/service": "workspace:*",
@@ -24,6 +24,7 @@
     "@types/node": "22.20.5",
     "electron": "44.5.1",
     "electron-builder": "26.17.0",
+    "tsc-rs": "0.7.0",
     "typescript": "7.0.2"
   },
   "productName": "KATANA Console"

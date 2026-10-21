@@ -18,10 +18,13 @@
   },
   "scripts": {
     "test": "vp test run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc-rs -p tsconfig.json"
   },
   "dependencies": {
     "@katanaview/chart": "workspace:*",
     "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "tsc-rs": "0.7.0"
   }
 }
