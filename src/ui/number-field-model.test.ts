@@ -6,7 +6,7 @@ import {
   nudged,
   scrubMode,
   scrubbed,
-  snapTo,
+  tidy,
   typed,
 } from './number-field-model'
 
@@ -36,9 +36,14 @@ describe('拖动改值', () => {
     expect(scrubbed(98, 400, 'normal', range)).toBe(100)
     expect(scrubbed(2, -400, 'normal', range)).toBe(0)
   })
-  it('按步长对齐：小数步长没有浮点尾巴', () => {
+  it('小数步长没有浮点尾巴', () => {
     expect(scrubbed(0.1, SCRUB_PX_PER_STEP * 2, 'normal', { min: 0, max: 1, step: 0.1 })).toBe(0.3)
-    expect(snapTo(0.30000000000000004, { step: 0.1 })).toBe(0.3)
+    expect(tidy(0.30000000000000004, {})).toBe(0.3)
+  })
+  it('以当前值为基准：合法但没对齐步长的值照样按步长走（0.1 步长 0.5 → 0.6，不跳到 0.5）', () => {
+    const coarse = { min: 0, max: 10, step: 0.5 }
+    expect(scrubbed(0.1, SCRUB_PX_PER_STEP, 'normal', coarse)).toBe(0.6)
+    expect(scrubbed(0.6, -SCRUB_PX_PER_STEP, 'normal', coarse)).toBe(0.1)
   })
   it('修饰键：Shift 粗调、Alt 精调，同时按了 Alt 优先', () => {
     expect(scrubMode({ shift: true, alt: true })).toBe('fine')
@@ -57,6 +62,13 @@ describe('方向键', () => {
     expect(nudged(10, 1, none, range, true)).toBe(20)
     expect(nudged(95, 1, none, range, true)).toBe(100)
     expect(nudged(0, -1, none, range)).toBe(0)
+  })
+  it('以当前值为基准：没对齐步长的当前值按步长加减，不先拉回网格；到头仍夹进范围', () => {
+    const coarse = { min: 0, max: 1, step: 0.5 }
+    expect(nudged(0.1, 1, none, coarse)).toBe(0.6)
+    expect(nudged(0.6, -1, none, coarse)).toBe(0.1)
+    expect(nudged(0.8, 1, none, coarse)).toBe(1)
+    expect(nudged(0.1, -1, none, coarse)).toBe(0)
   })
   it('Alt 精调：小数步长是十分之一，整数步长仍是一档', () => {
     expect(nudged(0.5, 1, { shift: false, alt: true }, { min: 0, max: 1, step: 0.1 })).toBe(0.51)

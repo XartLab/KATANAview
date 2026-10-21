@@ -24,39 +24,41 @@ export type Range = { min?: number; max?: number; step: number }
 export const scrubMode = (keys: ScrubKeys): ScrubMode => (keys.alt ? 'fine' : keys.shift ? 'coarse' : 'normal')
 
 /**
- * 这个模式下一格走多少、要拖多少像素、结果对齐到哪个网格。
+ * 这个模式下一格走多少、要拖多少像素。
  * 精调：步长小于 1（小数框）时一格是步长的十分之一；步长是整数的框（根数、像素、百分比）仍按整数走，只是慢十倍（拖 40px 一档），
  * 免得整数设置被调出 0.1 这种存不进去的值。
  */
-export function stepPlan(mode: ScrubMode, step: number): { px: number; increment: number; grid: number } {
-  if (mode === 'coarse') return { px: SCRUB_PX_PER_STEP, increment: step * SCRUB_COARSE_STEPS, grid: step }
+export function stepPlan(mode: ScrubMode, step: number): { px: number; increment: number } {
+  if (mode === 'coarse') return { px: SCRUB_PX_PER_STEP, increment: step * SCRUB_COARSE_STEPS }
   if (mode === 'fine')
     return step < 1
-      ? { px: SCRUB_PX_PER_STEP, increment: step / SCRUB_FINE_DIVISOR, grid: step / SCRUB_FINE_DIVISOR }
-      : { px: SCRUB_SLOW_PX_PER_STEP, increment: step, grid: step }
-  return { px: SCRUB_PX_PER_STEP, increment: step, grid: step }
+      ? { px: SCRUB_PX_PER_STEP, increment: step / SCRUB_FINE_DIVISOR }
+      : { px: SCRUB_SLOW_PX_PER_STEP, increment: step }
+  return { px: SCRUB_PX_PER_STEP, increment: step }
 }
 
 /** 夹进范围。 */
 export const clampTo = (value: number, { min, max }: Pick<Range, 'min' | 'max'>): number =>
   Math.min(max ?? Infinity, Math.max(min ?? -Infinity, value))
 
-/** 夹进范围、对齐到步长的整数倍（浮点步长去掉 0.1 + 0.2 之类的尾巴）。 */
-export function snapTo(value: number, range: Range): number {
-  const aligned = Number((Math.round(value / range.step) * range.step).toFixed(10))
-  return clampTo(aligned, range)
+/**
+ * 夹进范围，只去掉浮点尾巴（0.1 + 0.2 之类）。不把结果拉回以 0 为原点的步长网格：步进以当前值为基准（0.1、步长 0.5，
+ * 上键得 0.6），合法但没对齐的值（打字打进去的、别处写进来的）照样能按步长调。文件头引的出处（Figma 的拖动约定）只定了修饰键与倍率，没有要求对齐网格。
+ */
+export function tidy(value: number, range: Pick<Range, 'min' | 'max'>): number {
+  return clampTo(Number(value.toFixed(10)), range)
 }
 
 /** 从 start 开始，水平拖了 dx 像素（向右为正）之后的值。 */
 export function scrubbed(start: number, dx: number, mode: ScrubMode, range: Range): number {
-  const { px, increment, grid } = stepPlan(mode, range.step)
-  return snapTo(start + Math.trunc(dx / px) * increment, { ...range, step: grid })
+  const { px, increment } = stepPlan(mode, range.step)
+  return tidy(start + Math.trunc(dx / px) * increment, range)
 }
 
 /** 上下方向键 / PageUp、PageDown：direction 为 1 是变大；Shift 与拖动一样是十档，Alt 是精调；PageUp / PageDown 总是十档。 */
 export function nudged(value: number, direction: 1 | -1, keys: ScrubKeys, range: Range, page = false): number {
-  const { increment, grid } = stepPlan(page ? 'coarse' : scrubMode(keys), range.step)
-  return snapTo(value + direction * increment, { ...range, step: grid })
+  const { increment } = stepPlan(page ? 'coarse' : scrubMode(keys), range.step)
+  return tidy(value + direction * increment, range)
 }
 
 /** 打字时的值：不是数（空串、只有负号、字母）返回 null，是数就夹进范围（不对齐步长：打字的人说了算）。 */
