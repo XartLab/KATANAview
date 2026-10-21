@@ -44,9 +44,6 @@ export function isHotkey(event: KeyEventLike, id: HotkeyId, platform?: HotkeyPla
 /** 动作的默认键（第一个）；菜单项的 keys 和绘图工具的 hotkey 读它。没有默认键是 undefined。 */
 export const hotkeyKeys = (id: HotkeyId): string | undefined => BY_ID.get(id)?.keys[0]
 
-/** 表里一个动作的定义。 */
-export const hotkeyDef = (id: HotkeyId): HotkeyDef => BY_ID.get(id)!
-
 export function currentPlatform(): HotkeyPlatform {
   if (typeof navigator === 'undefined') return 'linux'
   const text = `${navigator.platform ?? ''} ${navigator.userAgent ?? ''}`.toLowerCase()

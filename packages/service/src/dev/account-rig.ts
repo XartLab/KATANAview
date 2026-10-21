@@ -6,7 +6,6 @@ import type { OkxCredentials } from '../okx/account/credentials.ts'
 import { createOkxPrivateRest } from '../okx/account/rest.ts'
 import { createOkxPrivateStream } from '../okx/account/stream.ts'
 import { createMemoryVault } from './memory-vault.ts'
-import { FAKE_CREDENTIALS } from './fake-okx-account.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import type { SecretVault } from '../secrets/vault.ts'
 
@@ -70,5 +69,3 @@ export async function createAccountRig(
     },
   }
 }
-
-export { FAKE_CREDENTIALS }

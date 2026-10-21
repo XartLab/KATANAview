@@ -16,8 +16,6 @@ export const useServiceSources = (): readonly DataSource[] =>
   useSyncExternalStore(serviceSources.subscribe, serviceSources.list, serviceSources.list)
 
 /** 连接窗里列的全部数据源：服务报的（变了重新渲染）。 */
-export const useDataSources = useServiceSources
-
 /** 有没有供数的数据源（连上的实时数据源，或者开着的回放）。 */
 export const anyConnected = (connections: readonly string[]): boolean => activeSources(connections).length > 0
 
