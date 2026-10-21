@@ -535,11 +535,14 @@ export function createTrading(options: TradingOptions): Trading {
   function watchLedger(since: number | undefined, call: TradingStreamCall): () => void {
     let rev = since ?? 0
     let first = since === undefined
+    let announced = false
     const push = () => {
       if (store.status().state !== 'ok') {
-        if (first) {
+        // 库读不出来、没有数据可推：首订阅契约照旧（reset 后 synced），带旧镜像重连的客户端也据此清空
+        if (!announced) {
+          announced = true
           first = false
-          call.data([{ type: 'synced', rev: 0 } satisfies LedgerWatchItem])
+          call.data([{ type: 'reset' }, { type: 'synced', rev: 0 }] satisfies LedgerWatchItem[])
         }
         return
       }

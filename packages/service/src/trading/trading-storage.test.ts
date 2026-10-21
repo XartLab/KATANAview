@@ -110,6 +110,18 @@ describe('库读不出来：不静默放行', () => {
     expect((await readFile(file())).equals(garbage)).toBe(true)
   })
 
+  it('库读不出来时 ledger.watch：首推先 reset 再 synced(0)，带 since 重订的旧镜像也被清掉', async () => {
+    await writeFile(file(), Buffer.from('this is not a database '.repeat(200)))
+    const { port } = await start({ dataDir: dir })
+    const l = await lane(port)
+    for (const params of [{}, { since: 7 }]) {
+      const watch = l.ui.watch('ledger.watch', params)
+      await watch.until(() => watch.items.some((item) => (item as { type: string }).type === 'synced'))
+      expect(watch.items).toEqual([{ type: 'reset' }, { type: 'synced', rev: 0 }])
+      watch.close()
+    }
+  })
+
   it('schema 版本对不上：同样 unreadable，写命令被拒', async () => {
     const made = openTradingStore({ path: file() })
     made.close()
