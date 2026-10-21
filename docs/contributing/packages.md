@@ -177,7 +177,7 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
 - **源码头：** 调研结果是两派。TanStack、Vite、SvelteKit、Grafana（AGPL 根）的源码文件没有许可证头，只靠仓库根与包里的 LICENSE；
   Nextcloud 的 AGPL 库（nextcloud-vue）每个源文件有 SPDX 头，并用 REUSE 检查；lightweight-charts 只在打出来的包里放一行 `@license` 注释 [TT] [VT] [SK] [GF] [NC] [LW]。
   GNU 的 AGPL 文本自己建议把声明放在每个源文件开头，但这是建议，不是要求（文末「How to Apply These Terms to Your New Programs」一节）[GNU]。
-  **用户 2026-10-17 定：加。** 每个源文件一行 `// SPDX-License-Identifier: AGPL-3.0-only`（样式文件用 `/* … */`），构建产物开头保留一行 `/*! SPDX-License-Identifier: AGPL-3.0-only */`；
+  **用户 2026-10-17 定：加。** 每个源文件一行 `// SPDX-License-Identifier: AGPL-3.0-only`（样式文件用 `/* … */`，HTML 用 `<!-- … -->`，Python 与 shell 脚本用 `# …`），构建产物开头保留一行 `/*! SPDX-License-Identifier: AGPL-3.0-only */`；
   不写版权人和年份（`KATANAview contributors` 没有信息量，年份每年要改）；不引入 REUSE 的 Python 工具，用 `scripts/` 里的一个检查脚本进 `pnpm test`，新文件没头就失败。
   理由：chart 会被带历史拆到别的仓库（见 [决策记录 0008](../../packages/chart/docs/architecture/adr/0008-source-in-console-split-with-history.md)），
   文件离开仓库之后头还在。批量加头的提交单独一个，并写进 `.git-blame-ignore-revs`。第 2 项做。

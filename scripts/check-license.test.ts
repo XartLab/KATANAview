@@ -7,6 +7,9 @@ describe('源码头', () => {
     expect(headerFor('a/b.ts')).toBe('// SPDX-License-Identifier: AGPL-3.0-only')
     expect(headerFor('a/b.mjs')).toBe('// SPDX-License-Identifier: AGPL-3.0-only')
     expect(headerFor('a/b.css')).toBe('/* SPDX-License-Identifier: AGPL-3.0-only */')
+    expect(headerFor('a/b.py')).toBe('# SPDX-License-Identifier: AGPL-3.0-only')
+    expect(headerFor('a/b.sh')).toBe('# SPDX-License-Identifier: AGPL-3.0-only')
+    expect(headerFor('a/b.html')).toBe('<!-- SPDX-License-Identifier: AGPL-3.0-only -->')
     expect(headerFor('a/b.json')).toBeNull()
     expect(headerFor('a/b.md')).toBeNull()
   })
@@ -19,6 +22,12 @@ describe('源码头', () => {
     const done = '/* SPDX-License-Identifier: AGPL-3.0-only */\nbody{}\n'
     expect(addHeader('a.css', done)).toBe(done)
     expect(addHeader('a.json', '{}')).toBe('{}')
+    expect(addHeader('a.sh', '#!/bin/sh\necho 1\n')).toBe(
+      '#!/bin/sh\n# SPDX-License-Identifier: AGPL-3.0-only\necho 1\n',
+    )
+    expect(addHeader('a.html', '<!doctype html>\n<html></html>\n')).toBe(
+      '<!doctype html>\n<!-- SPDX-License-Identifier: AGPL-3.0-only -->\n<html></html>\n',
+    )
   })
 
   it('只认前三行：正文里提到这个标识不算有头', () => {

@@ -2,7 +2,7 @@
 // 许可证检查（`pnpm lint:license`）。整仓是 AGPL-3.0-only（决策记录见 docs/decisions.md，包规范见 docs/contributing/packages.md）：
 // 1. 根目录和每个包的 package.json 的 license 字段都是 AGPL-3.0-only；
 // 2. 每个包目录里有一份 LICENSE，跟根目录的逐字节相同（npm 只收包目录里的真实文件，符号链接会被丢掉）；
-// 3. 每个源码文件（ts、tsx、js、mjs、cjs、css）开头有一行 SPDX-License-Identifier: AGPL-3.0-only。
+// 3. 每个源码文件（ts、tsx、js、mjs、cjs、css、html、py、sh）开头有一行 SPDX-License-Identifier: AGPL-3.0-only。
 //    新文件也查（git 里没提交、也没被 .gitignore 挡住的），所以加了新文件忘记写头，本地 pnpm test 就红。
 // LICENSE 全文取自 SPDX 官方的 license-list-data（spdx/license-list-data@31ba1a5，text/AGPL-3.0-only.txt，2026-10-17 读取）。
 // 用法：node scripts/check-license.mjs        检查
@@ -16,6 +16,8 @@ export const LICENSE_ID = 'AGPL-3.0-only'
 const TAG = `SPDX-License-Identifier: ${LICENSE_ID}`
 const SLASH_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.mts', '.cts'])
 const CSS_EXTENSIONS = new Set(['.css'])
+const HASH_EXTENSIONS = new Set(['.py', '.sh'])
+const HTML_EXTENSIONS = new Set(['.html'])
 
 // 脚本每次重写的生成文件：头会被冲掉，不要求。
 const GENERATED = new Set(['src/styles/tokens.css'])
@@ -24,10 +26,12 @@ export function headerFor(path) {
   const extension = extname(path)
   if (SLASH_EXTENSIONS.has(extension)) return `// ${TAG}`
   if (CSS_EXTENSIONS.has(extension)) return `/* ${TAG} */`
+  if (HASH_EXTENSIONS.has(extension)) return `# ${TAG}`
+  if (HTML_EXTENSIONS.has(extension)) return `<!-- ${TAG} -->`
   return null
 }
 
-// 头必须在文件最前面（#! 行之后），只看前三行，免得正文里提到这个标识就算数。
+// 头必须在文件最前面（#! 行或 <!doctype> 行之后），只看前三行，免得正文里提到这个标识就算数。
 export function hasHeader(text) {
   return text
     .split('\n', 3)
@@ -38,7 +42,8 @@ export function hasHeader(text) {
 export function addHeader(path, text) {
   const header = headerFor(path)
   if (header === null || hasHeader(text)) return text
-  if (text.startsWith('#!')) {
+  // #! 必须是第一行；<!doctype> 之前放注释虽合规，仍照惯例让它留在第一行
+  if (text.startsWith('#!') || /^<!doctype/i.test(text)) {
     const end = text.indexOf('\n')
     return end === -1 ? `${text}\n${header}\n` : `${text.slice(0, end + 1)}${header}\n${text.slice(end + 1)}`
   }
