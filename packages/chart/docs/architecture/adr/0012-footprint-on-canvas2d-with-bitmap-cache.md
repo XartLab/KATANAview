@@ -19,8 +19,8 @@ Canvas2D 画，GPU 层在画图 Worker 里。足迹走 GPU 就得先把整个图
 
 ## 量的结果
 
-测试页 `bench/footprint/`，量主层每帧 CPU 时间（整个主层）。2026-10-08，au-5090（RTX 4070 Ti），Claude 桌面版里的浏览器，1600×900 @1.75，
-原始数据 [`results/2026-10-08-au-5090.json`](../../../bench/footprint/results/2026-10-08-au-5090.json)：
+测试页 `bench/footprint/`，量主层每帧 CPU 时间（整个主层）。2026-10-08，测试机（RTX 4070 Ti），Claude 桌面版里的浏览器，1600×900 @1.75，
+原始数据 [`results/2026-10-08-testbox.json`](../../../bench/footprint/results/2026-10-08-testbox.json)：
 
 | 场景 | p50 | p95 |
 |---|---:|---:|

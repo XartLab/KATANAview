@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { PositionRow } from '../../ledger/derive'
-import { D, dec } from '../../ledger/num'
-import type { Account, InstrumentSpec, Order } from '../../ledger/types'
+import {
+  type PositionRow,
+  type Account,
+  type InstrumentSpec,
+  type Order,
+  type BookInput,
+  D,
+  dec,
+} from '@katanaview/ledger'
 import type { TargetItem, TargetPortfolio } from '../kit/targets'
-import type { BookInput } from '../../portfolio/book-leaves'
 import { buildBook } from '../positions/position-book'
 import { buildRebalance, ledgerRules, specFromDirectory, splitQty, type TradeRules } from './rebalance'
 

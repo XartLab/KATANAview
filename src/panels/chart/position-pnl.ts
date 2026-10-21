@@ -1,5 +1,4 @@
-import { formatSignedMoney } from '../../ledger/format'
-import { D, dec, parseDec, ZERO, type Dec } from '../../ledger/num'
+import { D, dec, formatSignedMoney, parseDec, ZERO, type Dec } from '@katanaview/ledger'
 
 // 图上持仓线与止盈止损线上的盈亏文字（#349）：金额 / 跳数 / 百分比三选一，照 TradingView 图表设置 › Trading › Profit and loss value
 // （2026-10-17 TradingView Paper Trading 实测：持仓、括号单各有一个 Money / Ticks / % 下拉）。

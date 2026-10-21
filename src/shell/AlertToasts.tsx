@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent, useRef } from 'react'
 import { conditionName, type AlertTrigger } from '../panels/kit/alerts'
 import { formatTime } from '../panels/kit/time-format'
 import type { ConsoleController } from '../workspace/store'
+import { useOkxAccount } from './use-okx-account'
 
 // 告警触发时的弹出提示（#40：界面弹出提示、播放声音）。照 TradingView 的告警弹窗：品种、条件、触发价，几秒后自己收起，
 // 也能点 × 关掉。看触发记录长出来的新条目，所以别的标签页判断出来的（存储同步过来的）这里也弹；打开页面时记录里已有的不弹。
@@ -17,6 +18,7 @@ export function AlertToasts({ controller }: { controller: ConsoleController }) {
   return (
     <Toast.Provider timeout={TIMEOUT_MS} limit={4}>
       <AlertFeed controller={controller} />
+      <ExternalOrderFeed />
       <Toast.Portal>
         <Toast.Viewport className="kc-toasts">
           <ToastList />
@@ -47,6 +49,30 @@ function AlertFeed({ controller }: { controller: ConsoleController }) {
       announce(item)
     }
   }, [log])
+  return null
+}
+
+// 外部下单的提示（#405）：OKX 模拟盘账户里出现不是 KATANA 下的委托（别的程序、网页端、手机端），弹一条。只提示，不拦截（也拦不住）。
+// 页面打开时账户里已有的告警不弹（连接窗里列着）；断线重连后对账发现的新外部单会弹。
+function ExternalOrderFeed() {
+  const alerts = useOkxAccount().state?.alerts
+  const seen = useRef<Set<string> | null>(null)
+  const manager = Toast.useToastManager()
+  const announce = useEffectEvent((message: string) => {
+    manager.add({ title: '外部下单', description: message, priority: 'high' })
+  })
+  useEffect(() => {
+    if (!alerts) return
+    if (seen.current === null) {
+      seen.current = new Set(alerts.map((item) => item.id))
+      return
+    }
+    for (const alert of alerts) {
+      if (seen.current.has(alert.id)) continue
+      seen.current.add(alert.id)
+      announce(alert.message)
+    }
+  }, [alerts])
   return null
 }
 

@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
-import type { LedgerResult, TradeInput } from '../ledger/actions'
-import { createLedger } from '../ledger/ledger-store'
-import { createMemoryPort } from '../ledger/port'
-import { BTC_PERP, T0, trade } from '../ledger/test-data'
+import { type LedgerResult, type TradeInput, createLedger, createMemoryPort } from '@katanaview/ledger'
+import { BTC_PERP, T0, trade } from '@katanaview/ledger/testing'
 import type { StoragePort } from './model'
 import { createConsoleController } from './store'
 

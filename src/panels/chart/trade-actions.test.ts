@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { rawPrint } from '../../execution/test-port'
+import { rawPrint } from '@katanaview/execution/testing'
 import { closeLine, dropProtection, moveLine, placeAt, placeMarket, tradeQty } from './trade-actions'
 import { orderLines, planTradeLines } from './trade-overlay'
 import { ordersOf, PERP, place, t, tradeEnv, tradesOf } from './trade-test-env'

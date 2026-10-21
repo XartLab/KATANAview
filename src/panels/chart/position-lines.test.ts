@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { PositionRow } from '../../ledger/derive'
-import type { Account, AccountSource, InstrumentSpec } from '../../ledger/types'
+import type { Account, AccountSource, InstrumentSpec, PositionRow } from '@katanaview/ledger'
 import { pnlAt, readOnlyLineId, readOnlyRows } from './position-lines'
 
 // 图上画哪个账户的持仓（#349）：自动 / 指定、归档与回放账户不画；盈亏文字三种单位，手算。

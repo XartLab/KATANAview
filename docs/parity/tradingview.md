@@ -715,7 +715,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 51 | Trading → Show on screenshots | 截图包含订单/成交/持仓 | 等后端 | 要订单与持仓 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 52 | Alerts → Alert lines color | 警报线颜色 | 没有 | 告警线颜色固定琥珀色（LiveChart.tsx --signal-amber） | [#162] | https://www.tradingview.com/support/solutions/43000707656-how-can-i-change-the-color-of-the-alert-price-line/ |
 | 53 | Alerts → Only active alerts | 只显示生效的警报 | 部分 | 图上固定只画生效的告警，没有开关 | [#162] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 54 | Alerts → Alert volume | 警报音量 | 有 | 菜单 › 声音：音量与试听（所有提示音共用） | — | https://www.tradingview.com/support/solutions/43000740625-how-to-adjust-alert-volume/ |
+| 54 | Alerts → Alert volume | 警报音量 | 有 | 菜单 › 设置 › 声音：音量与试听（所有提示音共用） | — | https://www.tradingview.com/support/solutions/43000740625-how-to-adjust-alert-volume/ |
 | 55 | Alerts → Automatically hide toasts | 弹窗 20 秒后自动隐藏 | 部分 | 告警弹窗 10 秒后自动收起（AlertToasts.tsx），没有开关 | [#162] | https://www.tradingview.com/support/solutions/43000737982-i-want-my-toasts-to-stay-visible-what-should-i-do/ |
 | 56 | Events → Ideas | 观点标记（按看多/看空/中性分绿/红/橙） | 没有 | 建议不做：TradingView 社区观点 | [#171] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 57 | Events → Dividends | 分红标记 | 等后端 | 要分红数据 | [#173] | https://www.tradingview.com/support/solutions/43000699500-dividend-summary/ |

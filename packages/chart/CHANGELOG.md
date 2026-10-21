@@ -97,7 +97,8 @@ Nothing has been released yet. This entry describes what the engine does today.
   / `hover` / `hidden`, `hover` by default) show TradingView's chart buttons inside the chart:
   zoom out, zoom in, scroll left, scroll right and reset at the bottom, and move up, move down,
   collapse and maximise in the corner of every indicator pane (on hover, only the pane under the
-  pointer shows them). They are real DOM buttons, so keyboards and screen readers reach them, and
+  pointer shows them; the navigation buttons also appear while you touch the chart, fading out about three
+  seconds after you lift your finger, and while the keyboard focus is on it). They are real DOM buttons, so keyboards and screen readers reach them, and
   they take the chart's colours.
 - **Collapsing, maximising and reordering panes.** `setPaneLayout({ collapsed, maximized })` shrinks
   indicator panes to a thin strip (`COLLAPSED_HEIGHT`) or maximises one while the others, the main

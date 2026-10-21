@@ -1,5 +1,4 @@
-import type { Account } from '../../ledger/types'
-import { accountCode } from '../../portfolio/book-leaves'
+import { type Account, accountCode } from '@katanaview/ledger'
 
 /** 账户选项：短码 + 名字 + 币种（短码按台账里账户的先后，同仓位簿）；归档的不给选。 */
 export function accountOptions(accounts: readonly Account[]): (readonly [string, string])[] {

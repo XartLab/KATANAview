@@ -1,14 +1,10 @@
 import { createStore } from '@tanstack/react-store'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { createGateway } from '../../execution/gateway'
-import { createFakeReplayPort, rawPrint } from '../../execution/test-port'
-import type { InstrumentInput } from '../../ledger/actions'
-import { utcClock } from '../../ledger/journal-clock'
-import { createLedger } from '../../ledger/ledger-store'
-import { createMemoryPort } from '../../ledger/port'
-import { T0 } from '../../ledger/test-data'
-import type { Limit } from '../../risk'
+import { createGateway, type Limit } from '@katanaview/execution'
+import { createFakeReplayPort, rawPrint } from '@katanaview/execution/testing'
+import { type InstrumentInput, utcClock, createLedger, createMemoryPort } from '@katanaview/ledger'
+import { T0 } from '@katanaview/ledger/testing'
 import { PanelHostContext, type PanelHost, type Prefs } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 
@@ -62,6 +58,8 @@ export async function mountRisk(render: (ctx: PanelContext) => ReactElement) {
     })
   /** 买 10 张，成交在 100，再掉到 down：浮亏 (100 − down) × 10。 */
   const loseTo = (down: number) => {
+    // 记过资金的永续账户下单要按最新价算保证金（决策记录 0026）：先放一笔逐笔，市价单才有价可算
+    fake.feed(PERP, [rawPrint(START + 1, 100, 1)])
     gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '10' }, 'ui')
     fake.feed(PERP, [rawPrint(START + 10, 100, 10)])
     fake.feed(PERP, [rawPrint(START + 20, down, 1)])

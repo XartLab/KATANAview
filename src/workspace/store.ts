@@ -33,13 +33,19 @@ import {
 } from '../panels/kit/config'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
 import { MAX_CUSTOM_INTERVALS, type Prefs } from '../panels/kit/host'
-import { appReplayPort, appSpecFor, createGateway, type ExecutionGateway } from '../execution'
-import type { RiskAction, RiskActionResult } from '../risk'
-import { createLedger, type Ledger } from '../ledger/ledger-store'
-import { createMemoryPort } from '../ledger/port'
-import type { LedgerAction, LedgerResult } from '../ledger/actions'
-import type { Account, Batch } from '../ledger/types'
-import { createLinkBus } from '../panels/kit/link-bus'
+import { appReplayPort, appSpecFor } from '../execution/replay-port'
+import { createGateway, type ExecutionGateway, type RiskAction, type RiskActionResult } from '@katanaview/execution'
+import {
+  createLedger,
+  type Ledger,
+  createMemoryPort,
+  type LedgerAction,
+  type LedgerResult,
+  type Account,
+  type Batch,
+} from '@katanaview/ledger'
+import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels/kit/link-bridge'
+import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { collectPending, createProposals, type PendingItem } from './proposals'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
 import { applyAlertAction, conditionName, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
@@ -70,12 +76,13 @@ import {
   importWorkspace,
   isolatePane,
   loadWorkspaceState,
-  persistWorkspaceState,
   renameWorkspace,
   reorderWorkspaces,
   replacePaneWidget,
   selectPaneWidget,
   selectWorkspace,
+  serializeWorkspaceState,
+  setGroupSymbol,
   setSplitRatio,
   setSyncFlag,
   setWorkspaceReplay,
@@ -91,8 +98,11 @@ import {
   type PaneId,
   type StoragePort,
   type SyncFlags,
+  WORKSPACE_STORAGE_KEY,
   type WorkspaceState,
 } from './model'
+import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
+import { createWindowLocks, type WindowLocks } from './window-locks'
 
 export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
 export const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
@@ -169,18 +179,26 @@ const ok = (message?: string): ActionResult => ({ ok: true, ...(message ? { mess
 const fail = (message: string): ActionResult => ({ ok: false, message })
 
 /**
+ * 多窗口（决策记录 0028）：locks 是本窗口持有哪些工作区（同一工作区只在一个窗口打开），bridge 是联动组跨窗口的通道。
+ * 不给就是只有这一个窗口（单测；正式入口 main.tsx 给真的）：锁一律拿得到、联动只在本窗口里。
+ */
+export type WindowPorts = { locks?: WindowLocks; bridge?: LinkBridge }
+
+/**
  * 交易台账（决策记录 0014）单独成一个运行时：成交多，不放进 ConsoleState；改它只经 controller.ledgerAction。
  * 不给就是只在本次会话里的内存台账（测试用；正式入口 main.tsx 给的是 IndexedDB 的）。
  */
 export function createConsoleController(
   storage: StoragePort,
-  ledger: Ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) }),
+  ledger: Ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), log }),
   execution: ExecutionGateway = createGateway({
     ledger,
     storage,
     replay: appReplayPort(),
     specFor: appSpecFor,
+    log,
   }),
+  { locks = createWindowLocks({ manager: null, channel: null }), bridge = createLinkBridge(null) }: WindowPorts = {},
 ) {
   const loaded = loadWorkspaceState(storage)
   const store = createStore<ConsoleState>({
@@ -190,12 +208,76 @@ export function createConsoleController(
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
   })
 
+  /**
+   * 本窗口拥有的工作区：持有锁的那几个。没有 Web Locks 的环境谁也不排他，窗口在看的那个算自己的。
+   * 合并存档、联动落到哪些面板都以它为准。
+   */
+  const owned = (): ReadonlySet<string> => {
+    const ids = new Set(locks.held())
+    if (!locks.supported) ids.add(store.state.workspace.activeWorkspaceId)
+    return ids
+  }
+
+  /**
+   * 最近一次读到或写下的存档原文。写之前存储里还是它，就说明没有别的窗口写过，直接写；不一样才读最新的一份合并，
+   * 平时（一个窗口、拖分隔条每帧一次）不用多解码一遍。
+   */
+  let archiveRaw = ((): string | null => {
+    try {
+      return storage.getItem(WORKSPACE_STORAGE_KEY)
+    } catch {
+      return null
+    }
+  })()
+
+  /**
+   * 手动保存、重置存档。存档写不进去过（unsaved）或读不出来（invalid）时，存储里的不可信，把本地整份写进去；
+   * 否则只把本窗口拥有的工作区写进存储里最新的那份（写之前的状态当成「除了本窗口拥有的，别的没变」），别的窗口的不动。
+   */
+  const persistWhole = (): boolean => {
+    const local = store.state.workspace
+    const held = owned()
+    const reliable = store.state.archiveStatus === 'saved'
+    const previous: WorkspaceState = reliable
+      ? { ...local, workspaces: local.workspaces.filter((workspace) => !held.has(workspace.id)) }
+      : { version: 1, activeWorkspaceId: '', workspaces: [] }
+    return persist(previous, local) !== null
+  }
+
+  /**
+   * 写存档（决策记录 0028）：存储里的最新存档才是底，把这一次改了的工作区放上去再写回，不拿本地整份去盖别的窗口刚写的。
+   * 返回写进去的那份；存储写不进去返回 null。
+   */
+  const persist = (previous: WorkspaceState, next: WorkspaceState): WorkspaceState | null => {
+    let current: string | null = null
+    try {
+      current = storage.getItem(WORKSPACE_STORAGE_KEY)
+    } catch {
+      /* 读不到就按没有别的窗口写过算 */
+    }
+    const written =
+      current === null || current === archiveRaw ? next : mergeOutgoing(decodeWorkspaceState(current), previous, next)
+    try {
+      const raw = serializeWorkspaceState(written)
+      storage.setItem(WORKSPACE_STORAGE_KEY, raw)
+      archiveRaw = raw
+    } catch {
+      return null
+    }
+    return written
+  }
+
   const commit = (next: WorkspaceState) => {
     const previous = store.state
     if (next === previous.workspace) return
-    const archiveStatus =
-      previous.archiveStatus === 'invalid' ? 'invalid' : persistWorkspaceState(storage, next) ? 'saved' : 'unsaved'
-    store.setState((current) => ({ ...current, workspace: next, archiveStatus }))
+    if (previous.archiveStatus === 'invalid') {
+      store.setState((current) => ({ ...current, workspace: next }))
+      return
+    }
+    const written = persist(previous.workspace, next)
+    // 合并时带进来了别的窗口刚写的改动：本地也跟上（本窗口持有的仍以本地为准）。
+    const workspace = written && written !== next ? mergeIncoming(next, written, owned()) : next
+    store.setState((current) => ({ ...current, workspace, archiveStatus: written ? 'saved' : 'unsaved' }))
   }
 
   const update = (change: (current: WorkspaceState) => WorkspaceState): boolean => {
@@ -246,7 +328,7 @@ export function createConsoleController(
     if (kind === 'action') return accept ? proposals.accept(rawId) : proposals.reject(rawId)
     if (kind === 'order') {
       const result = accept ? execution.acceptPending(rawId) : execution.rejectPending(rawId)
-      return result.ok ? ok(accept ? '已下单' : undefined) : fail(result.message)
+      return result.ok ? ok(accept ? (result.message ?? '已下单') : undefined) : fail(result.message)
     }
     if (kind === 'batch') {
       const result = ledger.action({ type: accept ? 'batch.accept' : 'batch.reject', batch: rawId }, 'ui')
@@ -321,6 +403,15 @@ export function createConsoleController(
           }
           return state
         })
+        // 同一联动组在别的窗口里的同类面板也跟着换周期（要两边的工作区都开了「同步周期」）。
+        if (field?.sync === 'interval' && found.workspace.sync.interval && widget.group !== null)
+          bridge.send({
+            type: 'interval',
+            group: widget.group,
+            kind: widget.kind,
+            key: action.key,
+            value: action.value,
+          })
         return ok()
       }
       case 'resetTab':
@@ -377,6 +468,8 @@ export function createConsoleController(
         const unknown = symbol === null ? null : unknownSymbol(symbol, store.state.prefs.connections)
         if (unknown) return fail(unknown)
         update((current) => setWidgetSymbol(current, widgetId, symbol))
+        // 同一联动组在别的窗口里的面板也跟着换品种。
+        if (widget.group !== null) bridge.send({ type: 'symbol', group: widget.group, symbol })
         return ok()
       }
       case 'group':
@@ -414,21 +507,109 @@ export function createConsoleController(
    * （价格范围不归工作区开关管，开关是每张图的「链接价格轴」，由面板两头各自查）。
    * 每次发都现查工作区，开关或联动组刚改过就按新的来。
    */
-  const link = createLinkBus((from, flag) => {
-    const state = store.state.workspace
-    const found = findWidget(state, from)
-    return found && (flag === null || found.workspace.sync[flag]) ? groupPeers(state, from).map((peer) => peer.id) : []
-  })
+  const link = createLinkBus(
+    (from, flag) => {
+      const state = store.state.workspace
+      const found = findWidget(state, from)
+      return found && (flag === null || found.workspace.sync[flag])
+        ? groupPeers(state, from).map((peer) => peer.id)
+        : []
+    },
+    // 同一联动组字母在别的窗口里的同类面板也收到（同样要工作区开了对应的开关；价格范围不归工作区开关管）。
+    (from, message) => {
+      const found = findWidget(store.state.workspace, from)
+      if (!found || found.widget.group === null) return
+      const flag = LINK_FLAG[message.type]
+      if (flag !== null && !found.workspace.sync[flag]) return
+      bridge.send({ type: 'link', group: found.widget.group, kind: found.widget.kind, flag, message })
+    },
+  )
 
+  /** 别的窗口里联动组发生的事：落到本窗口拥有的工作区里同组的面板上。收到的不再往外发，所以窗口之间不回声。 */
+  const receiveBridge = (message: BridgeMessage) => {
+    const mine = store.state.workspace.workspaces.filter((workspace) => owned().has(workspace.id))
+    if (message.type === 'symbol') {
+      if (message.symbol !== null && unknownSymbol(message.symbol, store.state.prefs.connections)) return
+      update((current) =>
+        setGroupSymbol(
+          current,
+          mine.map((workspace) => workspace.id),
+          message.group,
+          message.symbol,
+        ),
+      )
+      return
+    }
+    if (message.type === 'link') {
+      const ids = mine
+        .filter((workspace) => message.flag === null || workspace.sync[message.flag])
+        .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
+        .filter((widget) => widget.group === message.group && widget.kind === message.kind)
+        .map((widget) => widget.id)
+      link.deliver(ids, message.message)
+      return
+    }
+    const spec = specFor(message.kind)
+    if (spec.fields.find((field) => field.key === message.key)?.sync !== 'interval') return
+    const targets = mine
+      .filter((workspace) => workspace.sync.interval)
+      .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
+      .filter((widget) => widget.group === message.group && widget.kind === message.kind)
+    update((current) => {
+      let state = current
+      for (const target of targets) {
+        const config = setSetting(spec, target.config, message.key, message.value)
+        if (typeof config !== 'string') state = updateWidget(state, target.id, (item) => ({ ...item, config }))
+      }
+      return state
+    })
+  }
+  const stopBridge = bridge.subscribe(receiveBridge)
+
+  /**
+   * 别的窗口写了存档（storage 事件只给别的窗口，自己写的不会收到）：别的工作区照收，本窗口拥有的以本地为准（决策记录 0028）。
+   * 合并出来的和收到的不一样，说明收到的那份里本窗口拥有的工作区不是我们的样子（两边几乎同时写、读到的不是最新）：
+   * 把合并结果写回去，让两边最终一致。
+   */
   const receiveArchive = (raw: string | null): boolean => {
     if (!raw || store.state.archiveStatus === 'invalid') return false
     const received = decodeWorkspaceState(raw)
     if (!received) return false
-    const localActiveId = store.state.workspace.activeWorkspaceId
-    const workspace = received.workspaces.some((item) => item.id === localActiveId)
-      ? { ...received, activeWorkspaceId: localActiveId }
-      : received
+    archiveRaw = raw
+    const held = owned()
+    const local = store.state.workspace
+    const workspace = mergeIncoming(local, received, held)
     store.setState((current) => ({ ...current, workspace, archiveStatus: 'saved' }))
+    // 没有 Web Locks 时两个窗口可能同时「拥有」同一个工作区、各写各的，写回去只会来回改写：这时不写回。
+    if (locks.supported && heldDiffers(local, received, held)) {
+      try {
+        const settled = serializeWorkspaceState({ ...workspace, activeWorkspaceId: received.activeWorkspaceId })
+        storage.setItem(WORKSPACE_STORAGE_KEY, settled)
+        archiveRaw = settled
+      } catch {
+        /* 写不进去就等下一次修改 */
+      }
+    }
+    return true
+  }
+
+  /**
+   * 这个窗口要看某个工作区：先拿它的锁，拿到了再放掉之前持有的（切换时释放），并把它设为当前；别的窗口占着就返回 false，
+   * 什么都不改（之前持有的也不放，窗口还能回去）。连着快速切换时只认最后一次。
+   */
+  let latestClaim = ''
+  const claimWorkspace = async (id: string): Promise<boolean> => {
+    if (!hasWorkspace(id)) return false
+    latestClaim = id
+    const had = locks.held().has(id)
+    const granted = await locks.claim(id)
+    if (!granted) return false
+    if (latestClaim !== id || !hasWorkspace(id)) {
+      if (!had) locks.release(id)
+      return false
+    }
+    for (const other of locks.held()) if (other !== id) locks.release(other)
+    update((current) => selectWorkspace(current, id))
     return true
   }
 
@@ -438,6 +619,31 @@ export function createConsoleController(
     panelAction,
     link,
     receiveArchive,
+    claimWorkspace,
+    /** 窗口持有的工作区锁（同一工作区只在一个窗口打开，决策记录 0028）：界面读「别的窗口占着哪些」用它。 */
+    locks,
+    /**
+     * 没指定工作区时（直接打开应用）该看哪个：最近用过而且没被别的窗口占着的；全被占着就新建一个；放不下新的（满了）返回 null。
+     */
+    freeWorkspaceId: async (): Promise<string | null> => {
+      await locks.refresh()
+      const taken = locks.elsewhere()
+      const state = store.state.workspace
+      const recent = [...state.workspaces].sort(
+        (a, b) =>
+          Number(b.id === state.activeWorkspaceId) - Number(a.id === state.activeWorkspaceId) ||
+          (b.openedAt ?? 0) - (a.openedAt ?? 0),
+      )
+      const free = recent.find((workspace) => !taken.has(workspace.id))
+      if (free) return free.id
+      const id = `ws-${crypto.randomUUID()}`
+      return created(addWorkspace(state, id), id)
+    },
+    dispose: () => {
+      stopBridge()
+      bridge.dispose()
+      locks.dispose()
+    },
     receiveTemplates: () => store.setState((current) => ({ ...current, templates: loadTemplates(storage) })),
     /** 别的标签页改了个人偏好（自选列表、指标收藏、连接）：换成存储里的那份，免得这边下次写入把它盖掉。 */
     receivePrefs: () => store.setState((current) => ({ ...current, prefs: loadPrefs(storage) })),
@@ -449,10 +655,16 @@ export function createConsoleController(
     importWorkspaceTab: (id: string, source: ConsoleWorkspace) =>
       logCreated(created(importWorkspace(store.state.workspace, id, source), id), '导入'),
     removeWorkspace: (id: string): string | null => {
+      // 别的窗口正开着它：删了那个窗口里的就没了，先在那个窗口里关。
+      if (locks.elsewhere().has(id)) {
+        log.warn('workspace', `没删工作区：${workspaceName(id)} 正在另一个窗口里打开，先在那个窗口里关掉它`)
+        return null
+      }
       const next = closeWorkspace(store.state.workspace, id)
       if (next === store.state.workspace) return null
       const name = workspaceName(id)
       commit(next)
+      locks.release(id)
       log.info('workspace', `删除工作区：${name}`)
       return next.activeWorkspaceId
     },
@@ -738,14 +950,14 @@ export function createConsoleController(
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
     saveArchive: (): boolean => {
       if (store.state.archiveStatus === 'invalid') return false
-      const saved = persistWorkspaceState(storage, store.state.workspace)
+      const saved = persistWhole()
       store.setState((current) => ({ ...current, archiveStatus: saved ? 'saved' : 'unsaved' }))
       if (saved) log.info('workspace', '存档已保存到本机')
       else log.error('workspace', '存档保存失败：本机存储不可用')
       return saved
     },
     resetArchive: (): boolean => {
-      const saved = persistWorkspaceState(storage, store.state.workspace)
+      const saved = persistWhole()
       store.setState((current) => ({ ...current, archiveStatus: saved ? 'saved' : 'invalid' }))
       if (saved) log.warn('workspace', '存档已重置：原来读不出来的存档被当前工作区覆盖')
       else log.error('workspace', '存档重置失败：本机存储不可用')

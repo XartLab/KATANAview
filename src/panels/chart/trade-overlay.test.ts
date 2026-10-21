@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { rawPrint } from '../../execution/test-port'
-import type { Order } from '../../ledger/types'
+import { rawPrint } from '@katanaview/execution/testing'
+import type { Order } from '@katanaview/ledger'
 import {
   dragOutLeg,
   orderLineId,

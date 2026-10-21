@@ -1,0 +1,101 @@
+// OKX 账户（只读，#405）用到的原始形状：只写我们读的字段，数字保持 OKX 给的字符串，换成数字在 mapping.ts。
+// 字段名对照 okx-api@3.2.6 的类型（dist/mjs/types/rest/response/private-account.d.ts、private-trade.d.ts）：
+// AccountConfiguration、AccountBalance / AccountBalanceDetail、AccountPosition、OrderListItem、OrderFill，2026-10-20 读；
+// WebSocket 私有频道（account、positions、orders）的推送字段对照 ccxt 4.5.88 pro/okx.js 的注释样例；各字段的单位与取值说明来自记忆，标「待核对」的要对着官方文档再看一遍。
+
+export type OkxAccountConfigRaw = {
+  uid: string
+  /** 账户层级：1 简单交易、2 单币种保证金、3 跨币种保证金、4 组合保证金（待核对）。 */
+  acctLv: string
+  /** net_mode 净持仓 / long_short_mode 双向持仓。 */
+  posMode: string
+  /** 这把密钥的权限，逗号分隔：read_only、trade、withdraw（待核对）。 */
+  perm: string
+}
+
+export type OkxBalanceDetailRaw = {
+  ccy: string
+  eq: string
+  cashBal: string
+  availBal: string
+  availEq: string
+  frozenBal: string
+  ordFrozen: string
+  eqUsd: string
+  upl: string
+  uTime: string
+}
+
+export type OkxBalanceRaw = {
+  /** 折合美元的总权益。 */
+  totalEq: string
+  uTime: string
+  details: OkxBalanceDetailRaw[]
+}
+
+export type OkxPositionRaw = {
+  posId: string
+  instId: string
+  instType: string
+  /** long / short（双向持仓）或 net（净持仓，此时 pos 的正负是方向）。 */
+  posSide: string
+  pos: string
+  avgPx: string
+  markPx: string
+  upl: string
+  liqPx: string
+  lever: string
+  mgnMode: string
+  uTime: string
+}
+
+export type OkxOrderRaw = {
+  ordId: string
+  clOrdId: string
+  instId: string
+  side: string
+  ordType: string
+  state: string
+  px: string
+  sz: string
+  accFillSz: string
+  avgPx: string
+  tag: string
+  cTime: string
+  uTime: string
+  // 以下只在 orders 频道的推送里有：这一次推送对应的那一笔成交（没有成交时是空串）。
+  tradeId?: string
+  fillPx?: string
+  fillSz?: string
+  fillTime?: string
+  fillFee?: string
+  fillFeeCcy?: string
+  /** T taker / M maker。 */
+  execType?: string
+}
+
+export type OkxFillRaw = {
+  instId: string
+  tradeId: string
+  ordId: string
+  clOrdId: string
+  billId: string
+  tag: string
+  fillPx: string
+  fillSz: string
+  side: string
+  /** T taker / M maker。 */
+  execType: string
+  feeCcy: string
+  /** 手续费，负数是付出。 */
+  fee: string
+  ts: string
+}
+
+/** 私有 WebSocket 推来的东西：三个频道的数据；密钥被拒（rejected：无效、环境不符、口令错、签名错……）；别的订阅错误（failed）。 */
+export type OkxPrivatePush =
+  | { kind: 'balance'; data: OkxBalanceRaw[] }
+  | { kind: 'positions'; data: OkxPositionRaw[] }
+  | { kind: 'orders'; data: OkxOrderRaw[] }
+  | { kind: 'rejected'; code: string; message: string }
+  | { kind: 'failed'; code: string; message: string }
