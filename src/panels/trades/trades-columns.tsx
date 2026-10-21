@@ -1,4 +1,4 @@
-import { formatPrice, formatQty } from '../../ledger/format'
+import { formatPrice, formatQty } from '@katanaview/ledger'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import {

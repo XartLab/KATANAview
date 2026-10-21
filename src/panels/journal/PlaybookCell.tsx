@@ -1,5 +1,5 @@
 import { Select } from '../../ui/Select'
-import type { Playbook } from '../../ledger/types'
+import type { Playbook } from '@katanaview/ledger'
 
 // 日志里剧本那一格：下拉里选一个剧本（或不挂），选了就存（trade.annotate）。
 

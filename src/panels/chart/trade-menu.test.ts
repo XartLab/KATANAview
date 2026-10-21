@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { setReplay, startReplay } from '../../connections/replay'
-import { rawPrint } from '../../execution/test-port'
+import { rawPrint } from '@katanaview/execution/testing'
 import type { PanelHost } from '../kit/host'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { placeMarket } from './trade-actions'

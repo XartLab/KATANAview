@@ -1,4 +1,4 @@
-import { REPLAY_SIDES } from '../../ledger/replay-report'
+import { REPLAY_SIDES } from '@katanaview/ledger'
 import type { MetricRow } from './replay-trading-view'
 
 // 一页指标表：指标 | 全部 | 多头 | 空头（TradingView 的绩效页也是 All / Long / Short 三列）。口径在悬停提示里。

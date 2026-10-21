@@ -1,0 +1,1380 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>看盘快问</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#000;--bg-1:#070707;--bg-2:#0d0d0d;--bg-3:#141414;--bg-4:#202020;
+  --line:#262626;--line-2:#333;
+  --ink-1:#fff;--ink-2:#cdcdcd;--ink-3:#a0a0a0;--ink-4:#6e6e6e;
+  --orange:#d97757;--amber:#ffc23d;--green:#3fd6a0;--red:#ff4d70;--blue:#5aa9ff;
+  --up:var(--red);--down:var(--green);
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --r-ov:8px;--r-ctl:6px;--r-in:4px;
+}
+:root[data-conv="intl"]{--up:var(--green);--down:var(--red)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink-2);font:13px/1.55 var(--sans);-webkit-text-size-adjust:100%;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+kbd{font:600 10.5px/1 var(--mono);padding:2px 5px;border:1px solid var(--line-2);border-radius:var(--r-in);color:var(--ink-3);background:var(--bg-3)}
+h1,h2,h3,h4,p{margin:0}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.pos{color:var(--up)}.neg{color:var(--down)}.zero{color:var(--ink-3)}
+.dim{color:var(--ink-3)}.faint{color:var(--ink-4)}
+
+/* 常驻提示 */
+.warn{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 16px;background:var(--bg-3);border-bottom:1px solid var(--line);font-size:12px}
+.warn .tag{background:#fff;color:#000;font:700 10.5px/1 var(--mono);padding:4px 7px;border-radius:var(--r-in);letter-spacing:.04em}
+.warn .txt{color:var(--amber);font-weight:600}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px 48px}
+.top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 12px;padding:14px 0 12px}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{font:700 18px/1.2 var(--sans);color:var(--ink-1);letter-spacing:.01em}
+.brand .sub{color:var(--ink-3);font-size:12px}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--r-ctl);background:var(--bg-3);color:var(--ink-2);font-size:12px;white-space:nowrap}
+.chip b{color:var(--ink-1);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:var(--r-ctl);background:var(--bg-3);padding:2px;gap:2px}
+.seg button{border:0;background:transparent;height:24px;padding:0 10px;border-radius:var(--r-in);color:var(--ink-3);font-size:12px;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:#fff;color:#000;font-weight:600}
+.seg button:hover:not([aria-pressed="true"]){color:var(--ink-1)}
+.swatch{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:-0.5px}
+
+.card{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r-ov);padding:16px}
+.card + .card{margin-top:16px}
+.lab{font:600 11.5px/16px var(--sans);color:var(--ink-3);margin-bottom:8px}
+.btn{height:40px;padding:0 18px;border-radius:var(--r-ctl);border:1px solid var(--line-2);background:var(--bg-3);color:var(--ink-1);font-weight:600;font-size:14px}
+.btn:hover{background:var(--bg-4)}
+.btn.primary{background:#fff;color:#000;border-color:#fff}
+.btn.primary:hover{background:#e8e8e8}
+.btn.primary[disabled]{background:var(--bg-4);border-color:var(--line-2);color:var(--ink-4);cursor:not-allowed}
+.btn.ghost{background:transparent}
+.btn.sm{height:30px;padding:0 12px;font-size:12px;font-weight:500}
+.btn.block{width:100%}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+
+/* 首页 */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:center}
+.tier-name{font:700 30px/1.15 var(--sans);color:var(--ink-1)}
+.rating{display:flex;align-items:baseline;gap:8px;margin-top:6px}
+.rating .big{font:600 22px/1 var(--mono);color:var(--ink-1)}
+.badge{display:inline-block;padding:2px 7px;border-radius:var(--r-in);font-size:11px;font-weight:600;border:1px solid var(--line-2);color:var(--amber)}
+.ladder{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:14px 0 6px}
+.ladder i{height:5px;border-radius:2px;background:var(--bg-4)}
+.ladder i.on{background:var(--ink-2)}
+.ladder i.cur{background:#fff}
+.bar{height:4px;background:var(--bg-4);border-radius:2px;overflow:hidden}
+.bar > i{display:block;height:100%;background:#fff}
+.startbox{display:flex;flex-direction:column;gap:8px}
+.startbox .btn{height:48px;font-size:15px}
+.rules h4{color:var(--ink-1);font-size:13px;margin:14px 0 4px}
+.rules h4:first-child{margin-top:0}
+.rules ul{margin:0;padding-left:18px}
+.rules li{margin:2px 0}
+details.fold{border:1px solid var(--line);border-radius:var(--r-ov);background:var(--bg-2);margin-top:16px}
+details.fold > summary{cursor:pointer;list-style:none;padding:14px 16px;font:600 14px/1.2 var(--sans);color:var(--ink-1);display:flex;justify-content:space-between;align-items:center}
+details.fold > summary::-webkit-details-marker{display:none}
+details.fold > summary::after{content:"+";color:var(--ink-3);font:500 18px/1 var(--mono)}
+details.fold[open] > summary::after{content:"−"}
+details.fold > .in{padding:0 16px 16px}
+table.t{width:100%;border-collapse:collapse}
+table.t th{font:600 11.5px/16px var(--sans);color:var(--ink-3);text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
+table.t td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.t td.r,table.t th.r{text-align:right}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.opp{border:1px solid var(--line);border-radius:var(--r-ov);background:var(--bg-3);padding:12px;border-left:3px solid var(--c,#888)}
+.opp .nm{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.opp .nm b{font-size:15px;color:var(--ink-1)}
+.opp .pun{color:var(--ink-3);font-size:11.5px}
+.opp .st{display:inline-block;margin-top:4px;padding:1px 6px;border-radius:var(--r-in);font-size:11px;border:1px solid var(--line-2);color:var(--ink-2)}
+.opp .st.bad{color:var(--amber);border-color:#6b5420}
+.opp p{margin-top:6px;font-size:12.5px}
+.opp .q{color:var(--ink-1);margin-top:6px;font-size:12.5px}
+.opp small{display:block;margin-top:6px;color:var(--ink-3);font-size:11.5px;line-height:1.5}
+.setrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+
+/* 答题 */
+.prog{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:4px 0 12px}
+.cells{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;flex:1 1 300px;min-width:240px}
+.cells > div{height:30px;border-radius:var(--r-in);background:var(--bg-3);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font:600 10.5px/1 var(--mono);color:var(--ink-4)}
+.cells > div.cur{border-color:#fff;color:#fff}
+.cells > div.win{background:rgba(255,255,255,.07)}
+.pinfo{display:flex;gap:14px;align-items:center;font-size:12px;color:var(--ink-3);white-space:nowrap}
+.stars{letter-spacing:2px;color:var(--ink-1)}
+.stars .off{color:var(--ink-4)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.grid > .chartwrap{grid-column:1;grid-row:span 2}
+.grid > .dirsbox,.grid > .panel{grid-column:2}
+.dirsbox{display:flex;flex-direction:column;gap:10px;min-width:0}
+.dirsbox:empty{display:none}
+.panel .card + .card{margin-top:0}
+.chartwrap{background:var(--bg-1);border:1px solid var(--line);border-radius:var(--r-ov);overflow:hidden}
+.chartwrap canvas{display:block;width:100%;height:440px;touch-action:pan-y;cursor:crosshair}
+.hint{padding:10px 14px;border-top:1px solid var(--line);color:var(--ink-3);font-size:12.5px;min-height:40px}
+.panel{display:flex;flex-direction:column;gap:12px;min-width:0}
+.dirs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dirs button{height:62px;border-radius:var(--r-ctl);border:1px solid var(--line-2);background:var(--bg-3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:17px;font-weight:700;color:var(--ink-1)}
+.dirs button small{font:600 10.5px/1 var(--mono);color:var(--ink-4)}
+.dirs button:hover{background:var(--bg-4)}
+.dirs button[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff}
+.dirs button[aria-pressed="true"] small{color:#555}
+.dirs button[disabled]{opacity:.5;cursor:default}
+.plan dl{margin:0;display:grid;grid-template-columns:70px 1fr;gap:8px 8px;align-items:baseline}
+.plan dt{color:var(--ink-3)}
+.plan dd{margin:0;color:var(--ink-1);font-size:14px}
+.plan dd small{color:var(--ink-3);font-size:11.5px;margin-left:4px}
+.gate{margin-top:12px;padding:8px 10px;border-radius:var(--r-in);font-size:12px;background:var(--bg-3);border:1px solid var(--line-2)}
+.gate.ok{color:var(--ink-2)}
+.gate.bad{color:var(--amber);border-color:#6b5420}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips .btn{height:28px;padding:0 10px;font:600 12px/1 var(--mono)}
+.keys{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--ink-3);font-size:11.5px}
+.verdict{display:flex;align-items:baseline;gap:12px}
+.verdict .w{font:700 30px/1 var(--sans)}
+.verdict .r{font:600 26px/1 var(--mono)}
+.win .w,.win .r{color:var(--up)}
+.loss .w,.loss .r{color:var(--down)}
+.draw .w,.draw .r{color:var(--ink-2)}
+.why{margin-top:8px;color:var(--ink-2)}
+.lesson{margin-top:10px;padding:8px 10px;border-left:2px solid var(--ink-4);background:var(--bg-3);color:var(--ink-2);font-size:12.5px}
+.ratrow{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-3)}
+.ratrow b{color:var(--ink-1);font-weight:600}
+.ratrow b + b{margin-left:6px}
+.alt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.alt > div{padding:8px;border:1px solid var(--line);border-radius:var(--r-in);background:var(--bg-3);text-align:center}
+.alt > div.me{border-color:#fff}
+.alt .k{font-size:11.5px;color:var(--ink-3)}
+.alt .v{font:600 15px/1.4 var(--mono)}
+.vs{display:flex;flex-direction:column;gap:7px}
+.vsrow{display:grid;grid-template-columns:minmax(0,118px) minmax(0,1fr) 56px;gap:8px;align-items:center;font-size:12.5px}
+.vsrow .nm{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vsrow .nm i{width:8px;height:8px;border-radius:50%;flex:none}
+.vsrow .nm.me{color:var(--ink-1);font-weight:700}
+.vsrow .tr{position:relative;height:10px;background:var(--bg-3);border-radius:2px}
+.vsrow .tr::before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--line-2)}
+.vsrow .tr i{position:absolute;top:0;bottom:0;border-radius:2px}
+.vsrow .tr i.pos{background:var(--up);left:50%}
+.vsrow .tr i.neg{background:var(--down);right:50%}
+.vsrow .v{text-align:right;font:600 12.5px/1 var(--mono)}
+.vsnote{font-size:11.5px;color:var(--ink-3);margin:-2px 0 0 0}
+.q-say{font-size:11.5px;color:var(--ink-3);margin-left:14px;margin-top:-4px}
+
+/* 结算 */
+.settle-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.bigR{font:700 44px/1 var(--mono)}
+.stat{display:flex;gap:16px;margin-top:10px;color:var(--ink-3);font-size:13px;flex-wrap:wrap}
+.stat b{color:var(--ink-1);font-weight:600}
+.curve{width:100%;max-width:620px;height:auto;display:block}
+.curve .ax{stroke:var(--line-2);stroke-width:1;vector-effect:non-scaling-stroke}
+.curve .ln{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.curve .pos.ln,.curve .pos.ln{stroke:var(--up)}
+.curve .neg.ln{stroke:var(--down)}
+.curve .zero.ln{stroke:var(--ink-3)}
+.curve .fill.pos{fill:var(--up);opacity:.14}
+.curve .fill.neg{fill:var(--down);opacity:.14}
+.curve text{font:10px var(--mono);fill:var(--ink-3)}
+.qrow{display:grid;grid-template-columns:26px minmax(0,1fr) auto 54px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.qrow:last-child{border-bottom:0}
+.qrow .n{font:600 12px/1 var(--mono);color:var(--ink-3)}
+.qrow .k{font-size:12.5px;color:var(--ink-2)}
+.qrow .k small{display:block;color:var(--ink-3);font-size:11.5px}
+.qrow .rr{font:600 13px/1 var(--mono);text-align:right}
+.qrow .dl{font:600 12px/1 var(--mono);text-align:right}
+.key2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.keycard{border:1px solid var(--line);border-radius:var(--r-ov);background:var(--bg-3);padding:12px}
+.keycard h4{color:var(--ink-3);font:600 11.5px/16px var(--sans)}
+.keycard .big{font:600 20px/1.4 var(--mono);margin:2px 0 4px}
+.keycard p{font-size:12.5px;margin-bottom:10px}
+.promo{margin-top:10px;padding:8px 10px;border-radius:var(--r-in);background:var(--bg-3);border:1px solid var(--line-2);color:var(--ink-1);font-size:12.5px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.ladr td.me,.ladr tr.me td{background:rgba(255,255,255,.06);color:var(--ink-1);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+@media (max-width:820px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .grid > .chartwrap,.grid > .dirsbox,.grid > .panel{grid-column:1;grid-row:auto}
+  .grid > .dirsbox{order:1}.grid > .chartwrap{order:2}.grid > .panel{order:3}
+  .dirs button{height:54px}
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .chartwrap canvas{height:320px}
+  .settle-head{grid-template-columns:minmax(0,1fr)}
+  .key2{grid-template-columns:minmax(0,1fr)}
+  .bigR{font-size:38px}
+  .pinfo{flex-wrap:wrap;white-space:normal}
+}
+
+/* ===== v2 ===== */
+.chartwrap{position:relative}
+.chartwrap canvas{height:460px;touch-action:pan-y;cursor:default;user-select:none;-webkit-user-select:none}
+.tbar{position:absolute;left:8px;top:8px;z-index:3;display:flex;align-items:center;gap:0;border-radius:var(--r-ctl);overflow:hidden;border:1px solid var(--line-2);background:rgba(13,13,13,.92)}
+.tbar button{height:28px;padding:0 10px;border:0;background:transparent;font:600 12px/28px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbar .sell{color:var(--down)}.tbar .buy{color:var(--up)}
+.tbar .sell:hover:not(:disabled){background:rgba(255,255,255,.08)}.tbar .buy:hover:not(:disabled){background:rgba(255,255,255,.08)}
+.tbar button:disabled{opacity:.4;cursor:default}
+.tbar .spr{padding:0 8px;font:500 11px/28px var(--mono);color:var(--ink-3);border-left:1px solid var(--line-2);border-right:1px solid var(--line-2);min-width:38px;text-align:center}
+.tbar .kk{font-size:9.5px;color:var(--ink-4);margin-left:4px;font-weight:500}
+.bossflag{position:absolute;right:76px;top:8px;z-index:3;padding:3px 8px;border-radius:var(--r-in);background:var(--amber);color:#000;font:700 11px/1.2 var(--mono);letter-spacing:.06em}
+.status{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:8px 14px;border-top:1px solid var(--line);font-size:12.5px;min-height:38px;transition:background .25s,color .25s}
+.status .sm{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ink-3)}
+.status.warn2{background:rgba(255,194,61,.10)}.status.warn2 .sm{color:var(--amber)}
+.status.bad2{background:rgba(255,77,112,.12)}.status.bad2 .sm{color:#ff8da3}
+.status.good2 .sm{color:var(--ink-1)}
+.status .rn{font:600 13px/1 var(--mono);white-space:nowrap}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px 10px;border-top:1px solid var(--line);background:var(--bg-2)}
+.ctl .btn.sm{height:28px;padding:0 10px}
+.ctl .btn.sm kbd{margin-left:5px}
+.ctl .btn[disabled]{opacity:.4;cursor:default}
+.ctl .sp{flex:1 1 8px}
+.ctl .seg button{padding:0 9px}
+.oppstrip{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 10px;border-top:1px solid var(--line)}
+.oc{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px 0 4px;border:1px solid var(--line-2);border-radius:13px;background:var(--bg-3);font-size:12px;color:var(--ink-2);white-space:nowrap}
+.oc i{width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:700 11px/1 var(--sans);font-style:normal;color:#000;background:var(--c)}
+.oc .nmx{display:inline}
+.oc.nem{border-color:var(--amber)}
+.oc .tg{font-size:10.5px;color:var(--amber);font-weight:700}
+.oc .ss{color:var(--ink-3)}
+.catt{display:inline-block;padding:1px 6px;border-radius:var(--r-in);border:1px solid var(--line-2);font-size:11px;color:var(--ink-2);margin-right:6px}
+.catt.boss{background:var(--amber);color:#000;border-color:var(--amber);font-weight:700}
+.cells > div.boss{border-color:var(--amber);color:var(--amber)}
+.cells > div.cur.boss{color:#fff}
+.cells > div.foul{box-shadow:inset 0 -2px 0 var(--red)}
+.nem-card{border:1px solid var(--amber);border-radius:var(--r-ov);padding:12px;background:rgba(255,194,61,.05);margin-top:12px}
+.nem-card b{color:var(--ink-1)}
+.opp .rec{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.opp .nemtag{display:inline-block;padding:1px 6px;border-radius:var(--r-in);background:var(--amber);color:#000;font:700 11px/1.5 var(--sans)}
+.opp .lore{margin-top:8px;padding:8px;border-radius:var(--r-in);background:var(--bg-2);border:1px dashed var(--line-2);font-size:12px;color:var(--ink-2)}
+.opp .lore.lock{color:var(--ink-4)}
+.keysbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 14px;font-size:12px;color:var(--ink-3)}
+.keysbox span{display:flex;align-items:center;gap:6px}
+.duelhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.duelhead .sc{font:700 20px/1 var(--mono);color:var(--ink-1)}
+.dpips{display:flex;gap:4px}
+.dpips i{width:18px;height:6px;border-radius:2px;background:var(--bg-4)}
+.dpips i.w{background:var(--up)}.dpips i.l{background:var(--down)}.dpips i.d{background:var(--ink-4)}
+.foulbox{margin-top:10px;padding:8px 10px;border-radius:var(--r-in);border:1px solid #7a2c3d;background:rgba(255,77,112,.10);color:#ff9db0;font-size:12.5px}
+.vsrow2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px;align-items:baseline}
+.vsrow2:last-child{border-bottom:0}
+.vsrow2 .nm{display:flex;align-items:center;gap:6px;min-width:0}
+.vsrow2 .nm i{width:8px;height:8px;border-radius:50%;flex:none}
+.vsrow2 .nm b{color:var(--ink-1)}
+.vsrow2 .rv{font:600 12.5px/1 var(--mono);text-align:right}
+.vsrow2 .sub{grid-column:1 / -1;color:var(--ink-3);font-size:11.5px}
+.vsrow2 .sub q{color:var(--ink-2);quotes:"“" "”"}
+.hl{font-weight:700}
+.bigbtn{width:100%}
+.startover{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3}
+@media (max-width:820px){
+  .chartwrap canvas{height:340px}
+  .tbar button{padding:0 8px}
+  .bossflag{right:auto;left:8px;top:44px}
+  .oc .nmx{display:none}
+  .oc.open .nmx{display:inline}
+  .oc{padding:0 6px 0 4px}
+  .keysbox{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
+@media (max-width:480px){
+  .ctl .btn.sm kbd{display:none}
+  .status .sm{white-space:normal}
+}
+
+.opp .nm .nemtag{background:var(--amber);color:#000;padding:0 6px;border-radius:3px;font:700 10.5px/1.6 var(--sans)}
+.grid > .chartwrap{grid-row:auto}
+.panel .keys{margin-top:0}
+.oppstrip .oc{cursor:pointer}
+
+@media (max-width:820px){.oc .ss{display:none}.oc.open .ss{display:inline}}
+</style>
+<style>
+/* 返回工作台：本页之外加的唯一一块（玩法代码原样） */
+.kc-back{display:flex;align-items:center;padding:6px 16px;background:var(--bg-1);border-bottom:1px solid var(--line);font:12px/1.4 var(--sans)}
+.kc-back a{color:var(--ink-3);text-decoration:none}
+.kc-back a:hover,.kc-back a:focus-visible{color:var(--ink-1);text-decoration:underline}
+</style>
+</head>
+<body>
+<nav class="kc-back" aria-label="返回"><a href="../index.html">‹ 返回工作台</a></nav>
+<div id="app">
+  <div class="warn" role="note"><span class="tag">TRAIN 训练场</span><span class="txt">合成行情 · 训练用 · 不是真钱 · 不预测真实市场</span></div>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><h1>看盘快问</h1><span class="sub">训练场 · 10 题一轮 · 约 1 分钟一题</span></div>
+      <div class="tools" id="tools"></div>
+    </div>
+    <main id="view"></main>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ============ 工具 ============ */
+const $=(s,r)=>(r||document).querySelector(s);
+const KEY='quickread.v2',KEY1='quickread.v1';
+const MONO='ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace';
+const SANS='-apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif';
+const fmtR=x=>{const r=Math.round(x*10)/10;return (r>0?'+':r<0?'−':'')+Math.abs(r).toFixed(1)+'R'};
+const sgn=x=>{const r=Math.round(x*10)/10;return r>0?'pos':r<0?'neg':'zero'};
+const fmtD=x=>{const r=Math.round(x);return (r>0?'+':r<0?'−':'±')+Math.abs(r)};
+const sgnD=x=>{const r=Math.round(x);return r>0?'pos':r<0?'neg':'zero'};
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(rng){let u=0;while(u===0)u=rng();const v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function shuffle(arr,rng){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ============ Glicko-2 ============ */
+const GS=173.7178,TAU=0.5;
+function glicko2(p,games){
+  const mu=(p.r-1500)/GS,phi=p.rd/GS,sig=p.vol;
+  const g=ph=>1/Math.sqrt(1+3*ph*ph/(Math.PI*Math.PI));
+  const E=(m,mj,pj)=>1/(1+Math.exp(-g(pj)*(m-mj)));
+  let vInv=0,dsum=0;
+  for(const o of games){const mj=(o.r-1500)/GS,pj=o.rd/GS,e=E(mu,mj,pj);vInv+=g(pj)*g(pj)*e*(1-e);dsum+=g(pj)*(o.s-e)}
+  const v=1/vInv,delta=v*dsum,a=Math.log(sig*sig),t2=TAU*TAU;
+  const f=x=>{const ex=Math.exp(x);return ex*(delta*delta-phi*phi-v-ex)/(2*Math.pow(phi*phi+v+ex,2))-(x-a)/t2};
+  let A=a,B;
+  if(delta*delta>phi*phi+v)B=Math.log(delta*delta-phi*phi-v);
+  else{let k=1;while(f(a-k*TAU)<0)k++;B=a-k*TAU}
+  let fA=f(A),fB=f(B),n=0;
+  while(Math.abs(B-A)>1e-6&&n++<100){const C=A+(A-B)*fA/(fB-fA),fC=f(C);if(fC*fB<0){A=B;fA=fB}else{fA/=2}B=C;fB=fC}
+  const sigP=Math.exp(A/2),phiS=Math.sqrt(phi*phi+sigP*sigP),phiP=1/Math.sqrt(1/(phiS*phiS)+1/v),muP=mu+phiP*phiP*dsum;
+  return{r:clamp(1500+GS*muP,800,3200),rd:clamp(GS*phiP,30,350),vol:sigP};
+}
+
+/* ============ 段位 ============ */
+const TIERS=[
+  {n:'韭菜',min:-Infinity,lo:1100,d:'追涨杀跌，被行情收割'},
+  {n:'散户',min:1400,d:'有想法，没纪律'},
+  {n:'老股民',min:1520,d:'见过几轮牛熊，止损还不稳'},
+  {n:'操盘手',min:1640,d:'有计划，也守计划'},
+  {n:'游资',min:1760,d:'出手快，进出有章法'},
+  {n:'私募',min:1880,d:'先算风险，再算收益'},
+  {n:'基金经理',min:2000,d:'稳定地守纪律、赢多输少'},
+  {n:'交易宗师',min:2150,d:'题库里没几道能难住你'}
+];
+function tierIdx(r){let k=0;for(let i=0;i<TIERS.length;i++)if(r>=TIERS[i].min)k=i;return k}
+function tierProg(r){const k=tierIdx(r);if(k===TIERS.length-1)return 1;const lo=k===0?TIERS[0].lo:TIERS[k].min,hi=TIERS[k+1].min;return clamp((r-lo)/(hi-lo),0,1)}
+
+/* ============ 对手名册（12 位，沿用第一版；新增 pol=管仓习惯、lines=台词、lore=单挑解锁） ============ */
+const maxH=a=>Math.max.apply(null,a.map(x=>x.h)),minL=a=>Math.min.apply(null,a.map(x=>x.l));
+const maxC=a=>Math.max.apply(null,a.map(x=>x.c)),minC=a=>Math.min.apply(null,a.map(x=>x.c));
+const sma=(h,n,end)=>{end=end==null?h.length:end;let s=0;for(let i=end-n;i<end;i++)s+=h[i].c;return s/n};
+const std=(h,n)=>{const m=sma(h,n);let s=0;for(let i=h.length-n;i<h.length;i++)s+=Math.pow(h[i].c-m,2);return Math.sqrt(s/n)};
+const cd=(d,A)=>clamp(d,0.5*A,3*A);
+/* 台词顺序：进场 / 被止损 / 止盈 / 你比他先走 / 他比你多赚；每格两句，用“/”隔开，每句不超过 14 个字 */
+const ROSTER=[
+ {id:'dfl',name:'邓风来',pun:'等风来',style:'观望型',color:'#a5b4fc',r0:1620,
+  persona:'在岸边站到天黑也不下水的人。一周下不了几单，下的每一单都等到了证据。',quote:'再等等，风还没来。',
+  rule:'最近 3 根收盘都在 20 均线同一侧，且离均线超过 1.2 ATR、均线同向倾斜，才顺着出手；否则不碰。止损放最近 10 根的最低价（空单放最高价），目标 2R。',
+  pol:'浮盈 1R 挪保本，目标 2R，拿满为止。',
+  pl:{tR:2,be:1,trail:0,flee:0,maxBars:20},
+  lines:['风来了，我上。/等到了，才出手。','风向变了，认。/没等对，认赔。','等风，等到了。/耐心有回报。','你不等风了？/你走得比我急。','我说了要等。/风吹到我这。'],
+  newline:'风没来，是我来早了。',lore:'十年前他在一个雨天满仓追过一次，从此只在天晴时下单。他的口头禅是：市场不欠你一个机会。',
+  decide(h,A){const c=h[h.length-1].c,m=sma(h,20),m5=sma(h,20,h.length-5),l3=h.slice(-3);
+    if(l3.every(x=>x.c>m)&&c-m>1.2*A&&m>m5)return{dir:1,dist:cd(c-minL(h.slice(-10)),A),tR:2};
+    if(l3.every(x=>x.c<m)&&m-c>1.2*A&&m<m5)return{dir:-1,dist:cd(maxH(h.slice(-10))-c,A),tR:2};return null}},
+ {id:'bld',name:'薄利多',pun:'薄利多销',style:'剥头皮',color:'#ffd24a',r0:1560,
+  persona:'天天开张、笔笔小赚的小摊贩。胜率高得好看，输一次却要吐回一大把。',quote:'赚一点就跑，跑完再赚！',
+  rule:'每题都做：顺着最近 3 根的涨跌方向出手；止损 1.0 ATR，目标只要 0.6R，赚到就走。',
+  pol:'目标只有 0.6R，不挪止损，赚到就跑。',
+  pl:{tR:0.6,be:null,trail:0,flee:0,maxBars:20},
+  lines:['开张，赚点就跑！/来一单，小本经营。','这回亏了一大把。/吐回去了……','落袋为安！/又赚一点，收摊。','你跑得比我还快？/抢了我的生意。','积少成多，懂吗？/小钱也是钱。'],
+  newline:'一毛钱的利，也是利。',lore:'祖上三代卖早点，他从小听的是“利薄才走得远”。唯一让他睡不着的，是那一次没跑掉的大亏。',
+  decide(h,A){const n=h.length,d=h[n-1].c>=h[n-4].c?1:-1;return{dir:d,dist:A,tR:0.6}}},
+ {id:'ssw',name:'舜世伟',pun:'顺势为',style:'趋势型',color:'#22d3ee',r0:1700,
+  persona:'不预测，只跟随。创新高就上车，创新低就掉头，被洗出来也不抱怨。',quote:'势来了就是势，别跟我讲估值。',
+  rule:'收盘创最近 20 根新高就做多、创新低就做空，否则不碰；止损放最近 10 根的最低价（空单放最高价），目标 3R。',
+  pol:'浮盈 1R 保本，之后用 2 ATR 的移动止损跟着走，几乎不设目标。',
+  pl:{tR:6,be:1,trail:2,flee:0,maxBars:20},
+  lines:['势来了，上车。/破位，跟进。','被洗出来，下次。/趋势变了，走人。','让利润奔跑。/势还在，我赚到。','你下车太早了。/不跟势了？','跟着势走就够了。/势给了我这些。'],
+  newline:'我不懂行情，我只懂跟着它。',lore:'他当过十年航海信号员，相信风向和潮汐不会因为谁的看法而改变。他的账户曲线像海浪，不像心电图。',
+  decide(h,A){const n=h.length,c=h[n-1].c,p=h.slice(-21,-1);
+    if(c>maxC(p))return{dir:1,dist:cd(c-minL(h.slice(-10)),A),tR:3};
+    if(c<minC(p))return{dir:-1,dist:cd(maxH(h.slice(-10))-c,A),tR:3};return null}},
+ {id:'bcd',name:'柏超迪',pun:'抄底',style:'逆势抄底',color:'#c084fc',r0:1480,
+  persona:'专等别人割肉时进场。接对了叫眼光，接错了叫“再跌就是地板”。',quote:'跌这么深了，不接对不起自己。',
+  rule:'只做多。比最近 15 根的高点已跌超过 2.5 ATR，且收盘贴近 15 根最低，就接；止损放最近 4 根最低价下方 0.3 ATR，目标 2R。',
+  pol:'浮盈 1.2R 保本，目标 2R，最多拿 14 根。',
+  pl:{tR:2,be:1.2,trail:0,flee:0,maxBars:14},
+  lines:['跌这么深，接！/地板到了吧？','再跌就是地板……/接飞刀，流血了。','看吧，抄到底了。/眼光，这叫眼光。','你也不敢多拿？/跑这么快做什么。','底部我熟。/抄对一次顶十次。'],
+  newline:'每一个底，都先是一个坑。',lore:'他第一次抄底就抄在半山腰，此后每次都要摸到更低的价格才肯承认“这回是底”。他其实比谁都怕深渊。',
+  decide(h,A){const c=h[h.length-1].c,w=h.slice(-15);
+    if(maxH(w)-c>2.5*A&&c<=minC(w)+0.4*A)return{dir:1,dist:cd(c-(minL(h.slice(-4))-0.3*A),A),tR:2};return null}},
+ {id:'bld2',name:'卜林带',pun:'布林带',style:'均值回归',color:'#f472b6',r0:1580,
+  persona:'相信橡皮筋拉得太长一定会弹回来。弹不回来的那天，他会解释说这次不一样。',quote:'涨多了要回家，跌多了也要回家。',
+  rule:'收盘偏离 20 均线超过 1.8 倍标准差就反向：太高做空、太低做多；止损 1.2 ATR，目标是回到均线（折算 0.8–3R）；其余时候不碰。',
+  pol:'到均线就走，不挪止损，最多拿 10 根。',
+  pl:{tR:1.5,be:null,trail:0,flee:0,maxBars:10},
+  lines:['拉太长，要弹回。/橡皮筋，该回家。','这次不一样……/还没弹回来？','回家了，收工。/均线之神保佑。','你不等它回归？/回归还没完呢。','回归是真理。/橡皮筋，听话。'],
+  newline:'均线是地心引力。',lore:'他在大学里读的是统计，毕业论文只有一页：偏离总会被修正。他至今没有承认过样本外还有“例外”。',
+  decide(h,A){const c=h[h.length-1].c,m=sma(h,20),s=std(h,20)||A,z=(c-m)/s,dist=cd(1.2*A,A);
+    if(z>1.8)return{dir:-1,dist,tR:clamp((c-m)/dist,0.8,3)};
+    if(z<-1.8)return{dir:1,dist,tR:clamp((m-c)/dist,0.8,3)};return null}},
+ {id:'tph',name:'屠破回',pun:'突破回踩',style:'突破回踩',color:'#fb923c',r0:1650,
+  persona:'不追突破，只等突破后回头确认。有耐心，但常常等不到回头就错过。',quote:'你先冲，我等你回来。',
+  rule:'最近 7 根里有收盘突破前 20 根高点（或跌破低点），而现在价格已回到该位置附近（−0.4 ~ +0.6 ATR），就顺着突破方向进；止损放突破位外 0.7 ATR，目标 2R。',
+  pol:'浮盈 1R 保本，之后用 2.5 ATR 的移动止损，目标 2R。',
+  pl:{tR:2,be:1,trail:2.5,flee:0,maxBars:20},
+  lines:['回踩确认，进。/你冲过了，我来。','没等到回头。/回踩失败，认。','等回头，值了。/确认过，稳。','你比突破还急。/不等确认就走？','有耐心才有肉。/我等的，到了。'],
+  newline:'好位置是回来的，不是追的。',lore:'有一年他错过了三次大行情，每次都是因为“再等回踩”。后来他学会了：回踩没来，也是一种答案。',
+  decide(h,A){const n=h.length,c=h[n-1].c,pr=h.slice(-28,-8),hi=maxH(pr),lo=minL(pr),rc=h.slice(-8,-1);
+    if(rc.some(x=>x.c>hi)&&c<=hi+0.6*A&&c>=hi-0.4*A)return{dir:1,dist:cd(c-(hi-0.7*A),A),tR:2};
+    if(rc.some(x=>x.c<lo)&&c>=lo-0.6*A&&c<=lo+0.4*A)return{dir:-1,dist:cd((lo+0.7*A)-c,A),tR:2};return null}},
+ {id:'zgz',name:'祝高涨',pun:'追高涨',style:'动量追涨',color:'#bef264',r0:1450,
+  persona:'盯着涨幅榜过日子。涨得越猛越兴奋，常常在最高那根才进场。',quote:'都涨成这样了，还犹豫什么？',
+  rule:'收盘是最近 10 根最高，且 5 根内涨幅超过 2 ATR，就追多；对称地，跌得又快又猛就追空。止损 1.2 ATR，目标 2R。',
+  pol:'不挪止损；一根 K 线逆着收超过 1 ATR 就慌了跑，浮盈回吐过半也跑。',
+  pl:{tR:2,be:null,trail:0,flee:0.5,panic:1,maxBars:20},
+  lines:['涨成这样，追！/不上车就晚了！','怎么掉头了！/追在山顶了……','我就说要涨！/追对了，爽！','你也怂了？/涨得好好的跑啥。','追涨才赚得多。/看，我追对了。'],
+  newline:'错过的行情，才是最贵的。',lore:'他的手机里装了七个涨幅榜。他不是不怕高，只是更怕“只有自己没赚到”。',
+  decide(h,A){const n=h.length,c=h[n-1].c,w=h.slice(-10),c5=h[n-6].c;
+    if(c>=maxC(w)&&c-c5>2*A)return{dir:1,dist:cd(1.2*A,A),tR:2};
+    if(c<=minC(w)&&c5-c>2*A)return{dir:-1,dist:cd(1.2*A,A),tR:2};return null}},
+ {id:'wgl',name:'王格利',pun:'网格',style:'网格',color:'#93c5fd',r0:1530,
+  persona:'把行情当成一排自动售货机：低了买，高了卖，格子里赚小钱。盘整里是印钞机，单边里是绞肉机。',quote:'一格一格来，不着急。',
+  rule:'只在盘整里出手：最近 30 根高低差小于 7 ATR 时，价格落在区间下 30% 做多、上 30% 做空；止损放区间外 0.8 ATR，目标回到区间中位（折算 0.6–2R）。',
+  pol:'回到区间中位就走，不挪止损，最多拿 12 根。',
+  pl:{tR:1.2,be:null,trail:0,flee:0,maxBars:12},
+  lines:['格子里放一单。/低买高卖，一格。','单边了……绞肉。/格子被撑破了。','赚一格，下一格。/自动售货机出货。','你一格都不等？/不等格子满了？','一格一格攒的。/慢慢来，不着急。'],
+  newline:'没有大行情，只有很多格。',lore:'他把阳台改成了机房，窗外是真的菜地。他说两者道理一样：每天收一点，不指望一夜暴富。',
+  decide(h,A){const c=h[h.length-1].c,w=h.slice(-30),hi=maxH(w),lo=minL(w),rg=hi-lo;if(rg>=7*A)return null;
+    const pos=(c-lo)/rg,mid=(hi+lo)/2;
+    if(pos<0.3){const d=cd(c-(lo-0.8*A),A);return{dir:1,dist:d,tR:clamp((mid-c)/d,0.6,2)}}
+    if(pos>0.7){const d=cd((hi+0.8*A)-c,A);return{dir:-1,dist:d,tR:clamp((c-mid)/d,0.6,2)}}return null}},
+ {id:'xxm',name:'肖西面',pun:'消息面',style:'新闻派',color:'#5eead4',r0:1500,
+  persona:'手机一震就出手。消息真假另说，先抢第一口。',quote:'刚出的消息，你们还不知道吧？',
+  rule:'最近 3 根里出现跳空超过 1 ATR，或单根振幅超过 2.5 ATR，就顺着那一根的方向追；止损放那一根的另一端，目标 2R；没消息就不动。',
+  pol:'不挪止损，最多拿 6 根，“消息过期”就走。',
+  pl:{tR:2,be:null,trail:0,flee:0,maxBars:6},
+  lines:['刚出的消息！/听我说，要涨——','消息是假的？/被消息骗了。','消息是真的！/第一口，我吃到了。','你没看到消息？/你不看新闻吗？','我消息比你快。/先到先得。'],
+  newline:'消息会过期，仓位也是。',lore:'他同时订阅了四十个群，却始终说不清哪条消息真正赚过钱。他最骄傲的事，是比所有人早三秒看到。',
+  decide(h,A){const n=h.length,c=h[n-1].c;
+    for(let i=n-1;i>=n-3;i--){const x=h[i],pc=h[i-1].c;
+      if(Math.abs(x.o-pc)>A||(x.h-x.l)>2.5*A){const d=x.c>=x.o?1:-1;return{dir:d,dist:cd(d>0?c-x.l:x.h-c,A),tR:2}}}return null}},
+ {id:'fgg',name:'冯高孤',pun:'逢高沽',style:'逢高做空',color:'#c9b79c',r0:1470,
+  persona:'只在人群冲得最热闹的时候冷眼旁观，然后做空。',quote:'涨这么高，总得有人接盘——不是我。',
+  rule:'只做空。价格高出 20 均线超过 1.5 ATR，且最近 4 根里至少 3 根收阳，就空；止损放最近 5 根最高价上方 0.3 ATR，目标 2R。',
+  pol:'浮盈 1R 保本，目标 2R。',
+  pl:{tR:2,be:1,trail:0,flee:0,maxBars:20},
+  lines:['这么高，空它。/人群最热，我冷。','还在涨……/高了还能更高。','涨高必跌。/我冷眼，赚了。','你也看空？跑啥。/空单还没拿够。','冷眼旁观最赚。/高处不胜寒。'],
+  newline:'山顶的风景，只给站着的人。',lore:'他住在顶楼，不爱凑热闹。有人说他孤僻，他说只是习惯了在所有人都往上看的时候往下看。',
+  decide(h,A){const n=h.length,c=h[n-1].c,m=sma(h,20),ups=h.slice(-4).filter(x=>x.c>x.o).length;
+    if(c-m>1.5*A&&ups>=3)return{dir:-1,dist:cd((maxH(h.slice(-5))+0.3*A)-c,A),tR:2};return null}},
+ {id:'shl',name:'梭哈力',pun:'梭哈',style:'重仓 · 反面教材',bad:true,color:'#94a3b8',r0:1180,
+  persona:'每一把都是人生最后一把，还总觉得这回该拐头了。仓位永远是别人的 3 倍，所以赚得多也亏得多——大多数时候是后者。',quote:'涨这么多了，这把必跌，全押！',
+  rule:'每题都做：最近 5 根涨了就押「该跌了」重仓做空，跌了就押「该涨了」重仓做多；止损只有 0.6 ATR，目标 1.5R。每笔仓位是标准的 3 倍，所以结果按 ×3 计。',
+  pol:'仓位 ×3，不挪止损，一根逆向的大阴阳线就慌了跑。',
+  pl:{tR:1.5,be:null,trail:0,flee:0,panic:0.8,maxBars:20},
+  lines:['全押！这把必中！/三倍仓位，梭哈！','怎么又亏光了……/爆了，再来一把。','梭哈赢了！/翻三倍，爽！','你怎么这么保守？/不梭一把？','仓位大，赚得多。/三倍的快乐。'],
+  newline:'下一把，一定是下一把。',lore:'他其实记得每一次输的数字，只是不愿意加起来。账户里最后剩的那点钱，他叫它“种子基金”。',
+  mult:()=>3,
+  decide(h,A){const n=h.length;return{dir:h[n-1].c>=h[n-6].c?-1:1,dist:0.6*A,tR:1.5,mult:3,note:'重仓 ×3'}}},
+ {id:'mdg',name:'马顶格',pun:'马丁格尔',style:'亏了加倍 · 反面教材',bad:true,color:'#e879f9',r0:1250,
+  persona:'永远做多，亏了就加倍，指望一次赢回所有。账户一直很漂亮，直到某天爆仓。',quote:'再来一把，翻倍就回本了。',
+  rule:'每题都做多；止损 1.5 ATR，目标 1R。每连亏一笔，下一笔仓位加倍（最多 8 倍），赢一笔回到 1 倍；累计亏到 −15R 即爆仓，本轮不再出手。',
+  pol:'目标 1R，不挪止损；亏了下一笔加倍。',
+  pl:{tR:1,be:null,trail:0,flee:0,maxBars:20},
+  lines:['再来一把，翻倍。/这把加倍，回本。','没事，下把加倍。/亏了，翻倍补。','回本了！/赢一把，全回来。','你不加仓回本？/认亏？我可不认。','耐心加倍等。/只要赢一次就够。'],
+  newline:'只要不停，就不算输。',lore:'他总说自己离回本只差一把。账户的数字越来越漂亮的那几年，是他最睡不着的几年。',
+  mult:m=>Math.min(8,Math.pow(2,m.streak)),
+  decide(h,A,ctx){const m=ctx.marty;if(m.bust)return{bust:true};const mult=Math.min(8,Math.pow(2,m.streak));return{dir:1,dist:1.5*A,tR:1,mult,note:mult>1?('加倍 ×'+mult):''}}}
+];
+const BYID={};ROSTER.forEach(o=>{BYID[o.id]=o;o.L=o.lines.map(s=>s.split('/'))});
+const MOM=['enter','stop','target','first','more'];
+/* 兜底：被派上场但自己的规则这题没信号时，顺着近 10 根方向小仓试探，保证“被抽到的人都出手” */
+function fallbackDecide(h,A,o){const n=h.length,d=h[n-1].c>=h[n-11].c?1:-1;return{dir:o.id==='fgg'?-1:o.id==='bcd'?1:d,dist:cd(1.5*A,A),tR:o.pl.tR>=1?Math.min(o.pl.tR,2):1,fb:true}}
+
+/* ============ 存档 ============ */
+function defStore(){return{v:2,p:{r:1500,rd:350,vol:0.06},opp:{},vs:{},duel:{},set:{conv:'cn'},plays:0}}
+let store=loadStore();
+function loadStore(){const d=defStore();
+  const num=(x,lo,hi,df)=>(typeof x==='number'&&isFinite(x)&&x>=lo&&x<=hi)?x:df;
+  const rd=k=>{try{const raw=localStorage.getItem(k);return raw?JSON.parse(raw):null}catch(e){return null}};
+  const o=rd(KEY)||rd(KEY1);if(!o||typeof o!=='object')return d;
+  try{
+    const p=o.p||{};d.p.r=num(p.r,300,3500,1500);d.p.rd=num(p.rd,30,350,350);d.p.vol=num(p.vol,0.01,0.2,0.06);
+    if(o.opp&&typeof o.opp==='object')for(const id of Object.keys(o.opp)){if(!BYID[id])continue;const s=o.opp[id]||{};
+      d.opp[id]={r:num(s.r,300,3500,BYID[id].r0),rd:num(s.rd,30,350,120),vol:num(s.vol,0.01,0.2,0.06)}}
+    if(o.vs&&typeof o.vs==='object')for(const id of Object.keys(o.vs)){if(!BYID[id])continue;const s=o.vs[id]||{};d.vs[id]={w:num(s.w,0,1e5,0),d:num(s.d,0,1e5,0),l:num(s.l,0,1e5,0)}}
+    if(o.duel&&typeof o.duel==='object')for(const id of Object.keys(o.duel)){if(!BYID[id])continue;const s=o.duel[id]||{};d.duel[id]={won:num(s.won,0,1e4,0),lost:num(s.lost,0,1e4,0)}}
+    d.set.conv=o.set&&o.set.conv==='intl'?'intl':'cn';d.plays=num(o.plays,0,1e6,0);
+  }catch(e){}
+  return d}
+function saveStore(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+function oppState(id){if(!store.opp[id])store.opp[id]={r:BYID[id].r0,rd:120,vol:0.06};return store.opp[id]}
+function vsRec(id){if(!store.vs[id])store.vs[id]={w:0,d:0,l:0};return store.vs[id]}
+function nemesisId(){let best=null,bl=1;for(const o of ROSTER){const v=store.vs[o.id];if(!v)continue;if(v.l>=2&&v.l>v.w&&v.l>=bl){if(!best||v.l>store.vs[best].l||(v.l===store.vs[best].l&&v.l-v.w>store.vs[best].l-store.vs[best].w)){best=o.id;bl=v.l}}}return best}
+document.documentElement.setAttribute('data-conv',store.set.conv);
+
+/* ============ 行情生成 ============ */
+const KINDS={
+  trend:{cat:'entry',name:'顺势延续',base:1350,say:'趋势没变，回调之后继续原方向。'},
+  pullback:{cat:'entry',name:'回调再启',base:1450,say:'趋势里的一段回撤，回撤结束后继续原方向。'},
+  breakout:{cat:'entry',name:'真突破',base:1500,say:'窄幅整理之后冲出区间，并且继续走。'},
+  chop:{cat:'entry',name:'区间震荡',base:1550,say:'区间里来回扫，没有方向。这种题，不碰就是对的。'},
+  news:{cat:'entry',name:'消息跳空',base:1600,say:''},
+  fakeout:{cat:'entry',name:'假突破',base:1700,say:'冲出区间之后没站住，掉头回去。追进去的被反向收割。'},
+  reversal:{cat:'entry',name:'急转反向',base:1800,say:'最后一段加速之后力竭，行情转向。逆着加速追进去最危险，也最难判断。'},
+  hold:{cat:'manage',name:'拿住持仓',base:1400,say:'趋势还在，只要不手痒乱动，拿得住就是钱。'},
+  shake:{cat:'manage',name:'回扫洗盘',base:1600,say:'行情先回扫逼你下车，然后再走原方向。止损放在噪声外面，才不会被洗。'},
+  fail:{cat:'manage',name:'持仓失败',base:1650,say:'这笔单的逻辑失效了，行情掉头往止损走。早认错，只亏小的。'},
+  turn:{cat:'exit',name:'见顶转向',base:1750,say:'浮盈走到头，反转信号出现后行情掉头。这类题的答案是：该走了。'},
+  cont:{cat:'exit',name:'假信号续走',base:1650,say:'看着像反转，其实只是喘口气，行情接着走。走得太早是有成本的。'}
+};
+const CATN={entry:'进场题',manage:'管理题',exit:'该不该走'};
+const H=48,F=20,N=H+F;
+function genQuestion(seed,kind){
+  const rng=mulberry32(seed),KD=KINDS[kind],cat=KD.cat;
+  const d=rng()<.5?1:-1,sig=0.0025+rng()*0.0035,mag=0.75+rng()*0.5;
+  const mu=Array(N).fill(0),vm=Array(N).fill(1),mr=Array(N).fill(0),gap=Array(N).fill(0);
+  const seg=(a,b,m,v,r)=>{for(let i=a;i<b;i++){mu[i]=m;if(v!=null)vm[i]=v;if(r!=null)mr[i]=r}};
+  let variant='',eiBack=0;
+  switch(kind){
+    case 'trend':seg(0,H,0.22*d,1,0);for(let k=0;k<2;k++){const a=6+Math.floor(rng()*30);seg(a,a+4+Math.floor(rng()*3),-0.4*d)}seg(H-2,H,0.2*d);seg(H,N,0.30*d*mag,1,0);break;
+    case 'pullback':seg(0,28,0.30*d,1,0);seg(28,42,-0.38*d);seg(42,H,0,0.85,0.05);seg(H,N,0.38*d*mag,1,0);break;
+    case 'breakout':seg(0,H-3,0,0.75,0.08);seg(H-3,H,1.3*d,1.3,0);seg(H,N,0.32*d*mag,1.15,0);break;
+    case 'fakeout':seg(0,40,0,1,0.07);seg(40,46,0.9*d,1.1,0);seg(46,H,0,0.8,0);seg(H,N,-0.45*d*mag,1.1,0);break;
+    case 'reversal':seg(0,34,-0.30*d,1,0);seg(34,45,-0.5*d,1.3,0);seg(45,H,0,0.8,0);seg(H,N,0.40*d*mag,1.1,0);break;
+    case 'chop':seg(0,N,0,1,0.07);seg(H,N,0,0.85,0.07);break;
+    case 'news':{variant=rng()<.5?'follow':'fade';const nb=rng()<.5?H-2:H-1;seg(0,nb,0,0.8,0.03);gap[nb]=3*d;mu[nb]=1.5*d;vm[nb]=1.5;mr[nb]=0;
+      for(let i=nb+1;i<H;i++){mu[i]=0.4*d;vm[i]=1;mr[i]=0}seg(H,N,(variant==='follow'?0.30:-0.30)*d*mag,1.2,0);break}
+    case 'hold':eiBack=9;seg(0,H,0.2*d,1,0);seg(H-5,H,0.35*d);seg(H,N,0.30*d*mag,1,0);break;
+    case 'shake':eiBack=9;seg(0,H,0.2*d,1,0);seg(H-5,H,0.35*d);seg(H,H+5,-0.5*d,1.05);seg(H+5,N,0.42*d*mag,1,0);break;
+    case 'fail':eiBack=9;seg(0,H,0.2*d,1,0);seg(H-5,H,0.2*d);seg(H,H+2,0.05*d);seg(H+2,N,-0.42*d*mag,1.1,0);break;
+    case 'turn':eiBack=8;seg(0,H-14,0,1,0.04);seg(H-14,H-3,0.5*d,1.1);seg(H-3,H,0.08*d,1.25);seg(H,N,-0.42*d*mag,1.2,0);break;
+    case 'cont':eiBack=8;seg(0,H-14,0,1,0.04);seg(H-14,H-3,0.5*d,1.1);seg(H-3,H,-0.15*d,1.2);seg(H,N,0.38*d*mag,1.1,0);break;
+  }
+  const base=Math.round(Math.pow(10,2+rng()*2.4)),dec=base>=1000?1:2,rnd=x=>+x.toFixed(dec);
+  let lnP=Math.log(base),anchor=lnP;const bars=[];
+  for(let i=0;i<N;i++){
+    if(mr[i]>0&&(i===0||mr[i-1]===0))anchor=lnP;
+    const lnO=lnP+gap[i]*sig,drift=mu[i]+(mr[i]>0?mr[i]*(anchor-lnO)/sig:0),lnC=lnO+(drift+gauss(rng)*vm[i])*sig;
+    const he=Math.abs(gauss(rng))*0.55*sig*vm[i],le=Math.abs(gauss(rng))*0.55*sig*vm[i],o=Math.exp(lnO),c=Math.exp(lnC);
+    bars.push({o:rnd(o),h:rnd(Math.max(o,c)*Math.exp(he)),l:rnd(Math.min(o,c)*Math.exp(-le)),c:rnd(c)});lnP=lnC;
+  }
+  let s=0;for(let i=H-14;i<H;i++){const b=bars[i],pc=bars[i-1].c;s+=Math.max(b.h-b.l,Math.abs(b.h-pc),Math.abs(b.l-pc))}
+  const atr=s/14,rating=Math.round(KD.base+gauss(rng)*55),tick=Math.pow(10,-dec);
+  const q={seed,kind,cat,variant,d,dec,tick,bars,hist:bars.slice(0,H),fut:bars.slice(H),entry:bars[H-1].c,atr,rating,spread:Math.max(tick,+(0.03*atr).toFixed(dec))};
+  if(cat==='entry'){
+    q.alt={L:simulate(q.entry,1,1.5*atr,2,q.fut).R,S:simulate(q.entry,-1,1.5*atr,2,q.fut).R};
+    const net=(q.fut[F-1].c-q.entry)/atr;q.net=net;q.directional=Math.max(q.alt.L,q.alt.S)>=2||Math.abs(net)>=3;
+  }else{
+    const ei=H-1-eiBack,entry=bars[ei].c;let risk=1.5*atr;
+    const ext=d>0?minL(bars.slice(ei+1,H)):maxH(bars.slice(ei+1,H));
+    risk=Math.max(risk,d>0?entry-ext+0.25*atr:ext-entry+0.25*atr);
+    const stop=+(entry-d*risk).toFixed(dec),unit0=d*(bars[H-1].c-entry)/risk,tgtR=Math.max(3,Math.ceil(unit0+1.2));
+    q.pos0={dir:d,ei,entry,risk,stop,target:+(entry+d*tgtR*risk).toFixed(dec),tgtR,unit0};
+    const hold=simAbs(entry,d,risk,stop,q.pos0.target,q.fut);q.base={hold:hold.R,exit0:unit0-q.spread/2/risk};
+  }
+  q.stars=clamp(Math.round((rating-1250)/130)+1,1,5);
+  return q;
+}
+function simulate(entry,dir,dist,tR,fut){
+  const stop=entry-dir*dist,target=entry+dir*tR*dist;
+  for(let i=0;i<fut.length;i++){const b=fut[i];
+    const hs=dir>0?b.l<=stop:b.h>=stop,ht=dir>0?b.h>=target:b.l<=target;
+    if(hs)return{R:-1,outcome:'stop',idx:i,px:stop};
+    if(ht)return{R:tR,outcome:'target',idx:i,px:target}}
+  const c=fut[fut.length-1].c;return{R:dir*(c-entry)/dist,outcome:'time',idx:fut.length-1,px:c};
+}
+function simAbs(entry,dir,risk,stop,target,fut){
+  for(let i=0;i<fut.length;i++){const b=fut[i];
+    if(dir>0?b.l<=stop:b.h>=stop)return{R:dir*(stop-entry)/risk,idx:i,kind:'stop'};
+    if(dir>0?b.h>=target:b.l<=target)return{R:dir*(target-entry)/risk,idx:i,kind:'target'}}
+  return{R:dir*(fut[fut.length-1].c-entry)/risk,idx:fut.length-1,kind:'time'};
+}
+const SCORE={win:1,draw:0.5,loss:0},VN={win:'胜',draw:'和',loss:'负'};
+function verdictOf(q,entered,R,foul){
+  if(!entered){if(q.cat!=='entry')return 'draw';if(q.kind==='chop')return 'win';return q.directional?'loss':'draw'}
+  if(foul)return 'loss';
+  if(q.cat==='entry')return R>0.05?'win':R<-0.05?'loss':'draw';
+  const best=Math.max(0,q.base.hold,q.base.exit0);
+  if(R<-0.05)return 'loss';if(Math.abs(R)<=0.05)return 'draw';
+  return R>=0.4*best?'win':'draw';
+}
+function h2h(my,op){const a=SCORE[my.v],b=SCORE[op.v];if(a!==b)return a>b?'w':'l';const dr=my.R-op.R;return dr>0.15?'w':dr<-0.15?'l':'d'}
+
+/* ============ 对手：整题预先跑一遍（确定性），播放时按进度显示 ============ */
+const FIT={trend:['ssw','dfl','zgz','tph','xxm'],pullback:['tph','ssw','dfl','bcd'],breakout:['ssw','tph','zgz','xxm','dfl'],chop:['bld2','wgl','bld','fgg','bcd'],
+  news:['xxm','zgz','ssw','bld'],fakeout:['bld2','fgg','bcd','wgl','tph'],reversal:['bcd','fgg','bld2','shl'],
+  hold:['ssw','tph','dfl'],shake:['ssw','dfl','bcd','tph'],fail:['bld','fgg','zgz','xxm'],turn:['bld','zgz','bld2','fgg','dfl'],cont:['ssw','tph','dfl','xxm']};
+const ALW={bld:1,shl:1,mdg:1};
+function actingDec(id,q,marty){if(q.cat!=='entry')return true;const dc=BYID[id].decide(q.hist,q.atr,{marty});return !!(dc&&!dc.bust)}
+function pickOpps(q,rng,count,force,marty){
+  const res=[],used={};
+  const add=(id,fb)=>{if(used[id]||res.length>=count)return;used[id]=1;res.push({id,fb:!!fb})};
+  const ids=shuffle(ROSTER.map(o=>o.id),rng),fit=FIT[q.kind]||[];
+  const acts=ids.filter(id=>actingDec(id,q,marty));
+  force.forEach(id=>add(id,!actingDec(id,q,marty)));
+  fit.filter(id=>acts.indexOf(id)>=0).slice(0,2).forEach(id=>add(id,false));
+  acts.filter(id=>!ALW[id]).forEach(id=>add(id,false));
+  acts.filter(id=>ALW[id]).forEach(id=>add(id,false));
+  fit.forEach(id=>add(id,true));ids.forEach(id=>add(id,true));
+  return shuffle(res,rng);
+}
+function runOpp(sel,q,marty){
+  const o=BYID[sel.id],A=q.atr,bars=q.bars,pol=o.pl,out={id:sel.id,name:o.name,color:o.color,fb:sel.fb,quote:o.quote};
+  let dc,entry,risk,mult=1;
+  if(q.cat==='entry'){
+    dc=o.decide(q.hist,A,{marty});
+    if(dc&&dc.bust){return Object.assign(out,{skip:true,bust:true,R:0,verdict:'draw',text:'已爆仓，本轮不再出手',ev:[]})}
+    if(!dc)dc=fallbackDecide(q.hist,A,o);
+    entry=q.entry;risk=dc.dist;mult=dc.mult||1;
+  }else{
+    const p0=q.pos0;entry=p0.entry;risk=p0.risk;
+    dc={dir:p0.dir,dist:risk,tR:Math.max(pol.tR,p0.unit0+0.3)};
+    mult=o.mult?o.mult(marty):1;
+  }
+  if(sel.fb&&q.cat==='entry'&&o.id!=='mdg'&&o.id!=='shl'&&dc.fb){out.fbNote=true}
+  const dir=dc.dir,tR=q.cat==='entry'?dc.tR:Math.max(pol.tR,q.pos0.unit0+0.3);
+  let stop=entry-dir*risk;const target=entry+dir*tR*risk;
+  const path=[];let peak=q.cat==='entry'?0:dir*(bars[H-1].c-entry)/risk,exit=null;
+  const upd=(i,c)=>{
+    const unit=dir*(c-entry)/risk;peak=Math.max(peak,unit);
+    if(pol.be!=null&&peak>=pol.be&&(dir>0?entry>stop:entry<stop))stop=entry;
+    if(pol.trail&&peak>=(pol.be||1)){const w=bars.slice(Math.max(0,H+i-4),H+i+1),ext=dir>0?maxH(w):minL(w),ts=ext-dir*pol.trail*A;
+      if(dir>0?(ts>stop&&ts<c):(ts<stop&&ts>c))stop=+ts.toFixed(q.dec)}
+    if(i>=0){
+      if(pol.flee&&peak>=1&&unit<peak*(1-pol.flee))exit={k:i,px:c,kind:'flee'};
+      else if(pol.panic&&dir*(bars[H+i].c-bars[H+i].o)<=-pol.panic*A)exit={k:i,px:c,kind:'flee'};
+      else if(pol.maxBars&&i+1>=pol.maxBars&&i<F-1)exit={k:i,px:c,kind:'time'};
+    }
+  };
+  upd(-1,bars[H-1].c);path.push(stop);
+  for(let i=0;i<F&&!exit;i++){
+    const b=bars[H+i];
+    if(dir>0?b.l<=stop:b.h>=stop){exit={k:i,px:stop,kind:'stop'};break}
+    if(dir>0?b.h>=target:b.l<=target){exit={k:i,px:target,kind:'target'};break}
+    upd(i,b.c);if(exit)break;
+    path.push(stop);
+  }
+  if(!exit)exit={k:F-1,px:bars[H+F-1].c,kind:'time'};
+  const unit=dir*(exit.px-entry)/risk,R=unit*mult;
+  const ev=[{k:-1,type:'enter'}];
+  const mt=exit.kind==='stop'&&R<=0.05?'stop':(R>0.05?'target':'stop');
+  ev.push({k:exit.k,type:mt});
+  const verdict=verdictOf(q,true,unit,false);
+  Object.assign(out,{skip:false,dir,entry,risk,stop0:path[0],stopPath:path,target,tR,mult,exitIdx:exit.k,exitPx:exit.px,outcome:exit.kind,R,unit,ev,verdict});
+  out.text=(dir>0?'做多':'做空')+(q.cat==='entry'?' · 止损 '+(risk/A).toFixed(1)+' ATR · 目标 '+(+tR.toFixed(1))+'R':' · '+o.pol)+(mult>1?' · 仓位 ×'+mult:'');
+  return out;
+}
+function martyUpdate(marty,r){if(r.id!=='mdg'||r.skip)return;marty.cum+=r.R;if(r.R<0)marty.streak++;else if(r.R>0)marty.streak=0;if(marty.cum<=-15)marty.bust=true}
+
+/* ============ 一轮 / 单挑 ============ */
+const urlSeed=(()=>{try{const m=/[?&]seed=(\d+)/.exec(location.search);return m?parseInt(m[1],10):null}catch(e){return null}})();
+const PLAN=[
+  {tier:'热身',pick:['trend','pullback']},{tier:'热身',pick:['pullback','breakout','trend']},{tier:'热身',pick:['hold']},
+  {pick:['chop','news','breakout']},{pick:['turn','cont']},{pick:['breakout','news','pullback']},
+  {boss:true,tier:'Boss',pick:['fakeout','reversal']},{pick:['shake','fail']},{pick:['turn','cont']},
+  {tier:'收尾',pick:['news','fakeout','reversal','chop','breakout']}
+];
+function bossOpp(){const nem=nemesisId();if(nem)return{id:nem,nem:true};
+  const c=ROSTER.filter(o=>!o.bad).sort((a,b)=>oppState(b.id).r-oppState(a.id).r)[0];return{id:c.id,nem:false}}
+function buildRound(){
+  const seed=urlSeed!=null?urlSeed:(Date.now()%1000000007),rng=mulberry32(seed^0x5bd1e995),marty={streak:0,cum:0,bust:false};
+  const bo=bossOpp(),qs=[];
+  PLAN.forEach((pl,i)=>{
+    let q=null,kind=pl.pick[Math.floor(rng()*pl.pick.length)];
+    if(pl.boss){
+      for(let t=0;t<30;t++){const k=pl.pick[(t+Math.floor(rng()*2))%pl.pick.length];const c=genQuestion(seed*131+i*977+17+t*7919,k);if(actingDec(bo.id,c,marty)||t===29){q=c;kind=k;break}}
+      q.boss=true;q.rating+=130;q.stars=5;q.bossOpp=bo;
+    }else q=genQuestion(seed*131+i*977+17,kind);
+    q.idx=i;q.tier=pl.tier||'';
+    q.opps=pickOpps(q,rng,pl.boss?4:3,pl.boss?[bo.id]:[],marty);
+    qs.push(q)});
+  return{mode:'round',seed,qs,recs:[],marty,ratingStart:{...store.p},tierStart:tierIdx(store.p.r),oppStart:{},oppRound:{},total:10};
+}
+function buildDuel(id){
+  const seed=urlSeed!=null?urlSeed:(Date.now()%1000000007),rng=mulberry32(seed^0x9e3779b1),o=BYID[id],marty={streak:0,cum:0,bust:false};
+  const fit=(FIT_OF(id)).filter(k=>KINDS[k].cat==='entry'),mg=['hold','shake','fail'],ex=['turn','cont'];
+  const kinds=[fit[0]||'trend',mg[Math.floor(rng()*3)],fit[1]||fit[0]||'pullback',ex[Math.floor(rng()*2)],fit[2]||fit[0]||'breakout'];
+  const qs=kinds.map((kind,i)=>{
+    let q=null;
+    for(let t=0;t<40;t++){const c=genQuestion(seed*131+i*977+17+t*7919,kind);if(actingDec(id,c,marty)||t===39){q=c;break}}
+    q.idx=i;q.tier='';q.opps=[{id,fb:!actingDec(id,q,marty)}];return q});
+  return{mode:'duel',seed,qs,recs:[],marty,ratingStart:{...store.p},tierStart:tierIdx(store.p.r),oppStart:{},oppRound:{},total:5,duelId:id,score:{me:0,he:0}};
+}
+function FIT_OF(id){const r=[];for(const k of Object.keys(FIT))if(FIT[k].indexOf(id)>=0)r.push(k);
+  const order=['trend','pullback','breakout','chop','news','fakeout','reversal'];return order.filter(k=>r.indexOf(k)>=0).concat(order.filter(k=>r.indexOf(k)<0))}
+
+/* ============ 状态与对局引擎 ============ */
+const app={screen:'home',round:null,qi:0,S:null,shownP:{...store.p},resetArm:false,openChip:null,view:null,hover:null,drag:null,raf:0,lastTs:0,duelRes:null,chipHit:[],geo:null};
+const curQ=()=>app.round.qs[app.qi];
+const nowMs=()=>performance.now();
+const lastClose=S=>S.q.bars[H-1+S.t].c;
+const unitNow=S=>S.pos?S.pos.dir*(lastClose(S)-S.pos.entry)/S.pos.risk:0;
+const totalNow=S=>S.final?S.final.R:(S.pos?S.realized+S.pos.frac*unitNow(S):0);
+const fp=(p,dec)=>p.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+function setMsg(text,tone,ms){const S=app.S;if(S)S.msg={text,tone:tone||'',until:nowMs()+(ms||3600)}}
+
+function newS(q){
+  const R=app.round,runs=q.opps.map(s=>runOpp(s,q,R.marty));
+  const S={q,t:0,playing:false,speed:1,acc:0,pos:null,fouls:0,realized:0,final:null,ended:false,ff:false,msg:null,speech:[],speechN:0,runs,started:false,result:null,flash:{},everEntered:false,exitK:null,ckN:0};
+  if(q.cat!=='entry'){const p0=q.pos0;
+    S.pos={dir:p0.dir,entry:p0.entry,risk:p0.risk,stop:p0.stop,target:p0.target,frac:1,ei:p0.ei,half:false,peakR:Math.max(0,p0.unit0),gb:false,given:true};S.everEntered=true;S.dirUsed=p0.dir;S.entryPx=p0.entry}
+  return S}
+function startRound(){app.round=buildRound();app.qi=0;
+  for(const o of ROSTER){app.round.oppStart[o.id]=oppState(o.id).r;app.round.oppRound[o.id]={n:0,R:0}}
+  app.screen='play';showQuestion()}
+function startDuel(id){app.round=buildDuel(id);app.qi=0;app.duelRes=null;app.screen='play';showQuestion()}
+function showQuestion(){app.S=newS(curQ());app.view=null;app.drag=null;app.hover=null;app.openChip=null;buildPlay();refreshUI();window.scrollTo(0,0)}
+function goHome(){app.screen='home';app.round=null;app.S=null;app.shownP={...store.p};render()}
+
+/* ---- 说话 ---- */
+function say(id,mom,delay){const S=app.S;if(!S)return;const o=BYID[id],arr=o.L[MOM.indexOf(mom)],txt=arr[(S.q.idx+S.speechN++)%arr.length],t=nowMs();
+  const live=S.speech.filter(s=>s.t0+s.ttl>t).length;if(live>=3&&mom!=='more'&&mom!=='first')return;
+  S.speech.push({id,text:txt,t0:t+(delay||0),ttl:2800,mom})}
+function fireOppEvents(k){const S=app.S;
+  for(const r of S.runs){if(r.skip)continue;
+    for(const e of r.ev){if(e.k!==k||e.type==='enter')continue;
+      const mine=totalNow(S);
+      if(r.R>0.05&&r.R>mine+0.5)say(r.id,'more');else say(r.id,e.type==='target'?'target':'stop')}}}
+function sayFirst(){const S=app.S,hold=S.runs.filter(r=>!r.skip&&r.exitIdx>=S.t);if(hold.length)say(hold[Math.floor(S.ckN++%hold.length)].id,'first',350)}
+
+/* ---- 推进 ---- */
+function startPlay(){const S=app.S;if(S.ended&&!S.ff)return;S.playing=true;
+  if(!S.started){S.started=true;let n=0;for(const r of S.runs)if(!r.skip)say(r.id,'enter',n++*420)}
+  refreshUI()}
+function pausePlay(){const S=app.S;if(S.ended)return;S.playing=false;refreshUI()}
+function togglePlay(){const S=app.S;if(!S||S.ended)return;S.playing?pausePlay():startPlay()}
+function step(){
+  const S=app.S,q=S.q;if(S.t>=F)return;
+  const k=S.t;S.t++;const b=q.bars[H+k],p=S.pos;
+  if(p&&!S.ended){
+    const hs=p.dir>0?b.l<=p.stop:b.h>=p.stop,ht=p.target!=null&&(p.dir>0?b.h>=p.target:b.l<=p.target);
+    if(hs)closePos(p.stop,'stop',k);
+    else if(ht)closePos(p.target,'target',k);
+    else{
+      const gap=p.dir>0?b.l-p.stop:p.stop-b.h;
+      if(gap>0&&gap<=0.15*q.atr){S.flash.stop=nowMs();setMsg('价格擦着止损过去了（离止损只差 '+(gap/q.atr).toFixed(2)+' ATR）','warn')}
+      const u=p.dir*(b.c-p.entry)/p.risk;
+      if(u>p.peakR){p.peakR=u}
+      if(p.peakR>=1&&u<p.peakR*0.5&&!p.gb){p.gb=true;S.flash.pnl=nowMs();setMsg('浮盈已经回吐过半（最高 '+fmtR(p.peakR)+'，现在 '+fmtR(u)+'）','warn',4200)}
+      else if(p.gb&&u>=p.peakR*0.8)p.gb=false;
+    }
+  }
+  fireOppEvents(k);
+  if(S.t>=F){
+    if(S.pos&&!S.ended)closePos(b.c,'time',F-1);
+    S.playing=false;
+    if(!S.ended)endQuestion();
+    if(window.innerWidth<=820){const pn=document.getElementById('panel');if(pn&&pn.scrollIntoView)pn.scrollIntoView({behavior:'smooth',block:'start'})}
+  }
+  refreshUI();
+}
+function closePos(px,kind,k){
+  const S=app.S,p=S.pos;if(!p)return;
+  const unit=p.dir*(px-p.entry)/p.risk,total=S.realized+p.frac*unit;
+  S.final={R:total,kind,k,px,unit};S.exitK=k;S.pos=null;
+  if(kind==='stop')S.flash.hit=nowMs();
+  sayFirst();endQuestion();
+}
+
+/* ---- 玩家动作 ---- */
+function actEnter(dir){
+  const S=app.S;if(!S||S.ended||S.pos||S.everEntered||S.q.cat!=='entry')return;
+  const q=S.q,price=+(lastClose(S)+dir*q.spread/2).toFixed(q.dec),risk=1.5*q.atr;
+  S.pos={dir,entry:price,risk,stop:+(price-dir*risk).toFixed(q.dec),target:+(price+dir*2*risk).toFixed(q.dec),frac:1,ei:H-1+S.t,half:false,peakR:0,gb:false};
+  S.everEntered=true;S.dirUsed=dir;S.entryPx=price;S.entryIdx=H-1+S.t;
+  setMsg((dir>0?'市价买入':'市价卖出')+' @ '+fp(price,q.dec)+'，已带止损 1.5 ATR、止盈 2R。可以直接拖线改。','good',4200);
+  startPlay();
+}
+function foul(why){const S=app.S;S.fouls++;S.flash.foul=nowMs();setMsg('犯规：'+why+'。这一题记负。','bad',6000);refreshUI()}
+function trySetStop(px){
+  const S=app.S,p=S.pos,q=S.q;if(!p||S.ended)return false;
+  px=+px.toFixed(q.dec);const last=lastClose(S);
+  if(p.dir>0?px>=last:px<=last){setMsg('止损要在现价'+(p.dir>0?'下方':'上方')+'，没有改。','warn');refreshUI();return false}
+  if(p.dir>0?px<p.stop-q.tick/2:px>p.stop+q.tick/2){foul('止损只能收紧，不能放宽');return false}
+  p.stop=px;setMsg('止损已收紧到 '+fp(px,q.dec)+'（'+fmtR(p.dir*(px-p.entry)/p.risk)+'）','good');refreshUI();return true}
+function trySetTarget(px){
+  const S=app.S,p=S.pos,q=S.q;if(!p||S.ended)return false;
+  px=+px.toFixed(q.dec);const last=lastClose(S);
+  if(p.dir>0?px<=last:px>=last){setMsg('止盈要在现价'+(p.dir>0?'上方':'下方')+'，没有改。','warn');refreshUI();return false}
+  p.target=px;setMsg('止盈已改到 '+fp(px,q.dec)+'（'+fmtR(p.dir*(px-p.entry)/p.risk)+'）','good');refreshUI();return true}
+function actBE(){
+  const S=app.S;if(!S||!S.pos||S.ended)return;const p=S.pos,q=S.q;
+  if(p.dir>0?p.stop>=p.entry:p.stop<=p.entry){setMsg('止损已经在保本或更好的位置。','warn');refreshUI();return}
+  if(unitNow(S)<=0.02){setMsg('还没有浮盈，没法挪到保本。','warn');refreshUI();return}
+  trySetStop(p.entry)}
+function actHalf(){
+  const S=app.S;if(!S||!S.pos||S.ended)return;const p=S.pos,q=S.q;
+  if(p.half){setMsg('已经减过一次仓了。','warn');refreshUI();return}
+  const px=+(lastClose(S)-p.dir*q.spread/2).toFixed(q.dec),u=p.dir*(px-p.entry)/p.risk;
+  S.realized+=0.5*u;p.frac=0.5;p.half=true;S.halfUsed=true;
+  setMsg('减仓一半 @ '+fp(px,q.dec)+'，锁定 '+fmtR(0.5*u)+'，剩下一半继续拿。','good');refreshUI()}
+function actClose(){
+  const S=app.S;if(!S||!S.pos||S.ended)return;const p=S.pos,q=S.q;
+  closePos(+(lastClose(S)-p.dir*q.spread/2).toFixed(q.dec),'manual',S.t-1)}
+function setSpeed(n){const S=app.S;if(!S)return;S.speed=n;refreshUI()}
+function stepOne(){const S=app.S;if(!S||S.ended)return;S.started||(S.started=true,S.runs.forEach((r,i)=>{if(!r.skip)say(r.id,'enter',i*420)}));S.playing=false;step()}
+
+/* ---- 结算一题 ---- */
+function endQuestion(){
+  const S=app.S;if(!S||S.result)return;
+  const R=app.round,q=S.q,entered=S.everEntered,myR=S.final?S.final.R:0,foulN=S.fouls;
+  const v=verdictOf(q,entered,myR,foulN>0);
+  const rec={qi:app.qi,verdict:v,R:myR,entered,foul:foulN,dir:S.dirUsed||0,entryPx:S.entryPx,half:!!S.halfUsed,unitEnd:S.final?S.final.unit:0,exitKind:S.final?S.final.kind:(entered?'time':'none')};
+  const me={v,R:myR};
+  rec.opps=S.runs.map(r=>{const res=r.bust?null:h2h(me,{v:r.verdict,R:r.R});return Object.assign({},r,{res})});
+  // 等级分：单挑不动等级分
+  const before={...store.p};
+  if(R.mode==='round'){
+    store.p=glicko2(store.p,[{r:q.rating,rd:80,s:SCORE[v]}]);
+    for(const o of rec.opps){const st=oppState(o.id),b=st.r;store.opp[o.id]=glicko2(st,[{r:q.rating,rd:80,s:SCORE[o.verdict]}]);o.rBefore=b;o.rAfter=store.opp[o.id].r;
+      const rr=R.oppRound[o.id];if(rr){rr.n++;rr.R+=o.R}}
+  }
+  for(const o of rec.opps){if(o.res){const vr=vsRec(o.id);vr[o.res]++}}
+  for(const r of S.runs)martyUpdate(R.marty,r);
+  rec.pBefore=before;rec.pAfter={...store.p};rec.delta=store.p.r-before.r;rec.qRating=q.rating;
+  if(R.mode==='duel'){const o=rec.opps[0];if(o&&o.res==='w')R.score.me++;else if(o&&o.res==='l')R.score.he++;rec.duelRes=o?o.res:'d'}
+  R.recs.push(rec);S.result=rec;
+  S.ended=true;S.ff=true;S.playing=true;
+  saveStore();refreshUI();
+}
+function duelDone(){const R=app.round;return R.mode==='duel'&&(R.score.me>=3||R.score.he>=3||R.recs.length>=5)}
+function nextQ(){
+  const S=app.S;if(!S||!S.result)return;const R=app.round;
+  if(R.mode==='duel'){
+    if(duelDone()){finishDuel();return}
+    app.qi++;showQuestion();return}
+  if(app.qi<9){app.qi++;showQuestion()}
+  else{store.plays++;saveStore();app.screen='settle';app.shownP={...store.p};render();window.scrollTo(0,0)}
+}
+function finishDuel(){
+  const R=app.round,id=R.duelId,d=store.duel[id]||(store.duel[id]={won:0,lost:0});
+  const out=R.score.me>R.score.he?'win':R.score.me<R.score.he?'lose':'tie';
+  const firstWin=out==='win'&&d.won===0;
+  if(out==='win')d.won++;else if(out==='lose')d.lost++;
+  saveStore();app.duelRes={out,firstWin,score:{...R.score},id};app.screen='duel';app.shownP={...store.p};render();window.scrollTo(0,0)}
+
+/* ============ 事件 ============ */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  const act=b.getAttribute('data-act'),v=b.getAttribute('data-v');
+  switch(act){
+    case 'start':startRound();break;
+    case 'duel':startDuel(v);break;
+    case 'home':goHome();break;
+    case 'buy':actEnter(1);break;
+    case 'sell':actEnter(-1);break;
+    case 'play':togglePlay();break;
+    case 'speed':setSpeed(parseInt(v,10));break;
+    case 'step':stepOne();break;
+    case 'be':actBE();break;
+    case 'half':actHalf();break;
+    case 'close':actClose();break;
+    case 'next':nextQ();break;
+    case 'chip':app.openChip=app.openChip===v?null:v;refreshUI();break;
+    case 'conv':store.set.conv=v;document.documentElement.setAttribute('data-conv',v);saveStore();render();break;
+    case 'reset':if(!app.resetArm){app.resetArm=true;render();setTimeout(()=>{app.resetArm=false;if(app.screen==='home')render()},4000)}
+      else{store=defStore();store.set.conv=document.documentElement.getAttribute('data-conv')==='intl'?'intl':'cn';saveStore();app.shownP={...store.p};app.resetArm=false;render()}break;
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||(e.altKey&&!/^[123]$/.test(e.key)&&!/^Digit[123]$/.test(e.code)))return;
+  const k=e.key,S=app.S;
+  if(app.screen==='play'&&S){
+    if(e.altKey){const n={Digit1:1,Digit2:2,Digit3:4}[e.code];if(n){e.preventDefault();setSpeed(n)}return}
+    if(e.shiftKey&&k==='ArrowDown'){e.preventDefault();togglePlay();return}
+    if(e.shiftKey&&k==='ArrowRight'){e.preventDefault();stepOne();return}
+    if(S.result){if(k==='Enter'||k===' '){e.preventDefault();nextQ()}return}
+    if(k===' '||k==='Enter'){e.preventDefault();togglePlay();return}
+    if(/^[bB]$/.test(k))actEnter(1);else if(/^[sS]$/.test(k))actEnter(-1);
+    else if(/^[eE]$/.test(k))actBE();else if(/^[hH]$/.test(k))actHalf();else if(/^[xX]$/.test(k))actClose();
+    else if(k==='Escape'&&app.drag){app.drag=null}
+  }else if((app.screen==='home')&&k==='Enter'&&document.activeElement===document.body)startRound();
+});
+
+/* ============ 渲染 ============ */
+const tierTxt=p=>TIERS[tierIdx(p.r)].n;
+function renderTools(){
+  const p=app.shownP,prov=p.rd>110;
+  $('#tools').innerHTML=
+    '<span class="chip" title="等级分（Glicko-2）">段位 <b>'+tierTxt(p)+'</b> <span class="num">'+Math.round(p.r)+'</span>'+(prov?' <span class="badge" style="padding:0 5px">定级中</span>':'')+'</span>'+
+    '<span class="seg" role="group" aria-label="涨跌颜色">'+
+      '<button data-act="conv" data-v="cn" aria-pressed="'+(store.set.conv==='cn')+'">红涨绿跌</button>'+
+      '<button data-act="conv" data-v="intl" aria-pressed="'+(store.set.conv==='intl')+'">绿涨红跌</button></span>';
+}
+function render(){
+  renderTools();const v=$('#view');
+  if(app.screen==='home')v.innerHTML=homeHTML();
+  else if(app.screen==='play'){buildPlay();refreshUI()}
+  else if(app.screen==='settle')v.innerHTML=settleHTML();
+  else if(app.screen==='duel')v.innerHTML=duelHTML();
+  if(app.screen==='play'||true)ensureLoop();
+}
+const starsHTML=n=>'<span class="stars" aria-label="难度 '+n+' / 5">'+'★'.repeat(n)+'<span class="off">'+'★'.repeat(5-n)+'</span></span>';
+const vsText=id=>{const v=store.vs[id];return v?('<span class="num"><b class="pos">'+v.w+'</b> 胜 <b class="zero">'+v.d+'</b> 和 <b class="neg">'+v.l+'</b> 负</span>'):'<span class="faint">还没交过手</span>'};
+function oppCard(o,withDuel){
+  const nem=nemesisId()===o.id,d=store.duel[o.id],un=d&&d.won>0;
+  return '<div class="opp" style="--c:'+o.color+'"><div class="nm"><b>'+o.name+'</b><span class="pun">谐音“'+o.pun+'”</span>'+(nem?'<span class="nemtag">宿敌</span>':'')+'</div>'+
+    '<span class="st'+(o.bad?' bad':'')+'">'+o.style+'</span><p>'+o.persona+'</p><p class="q">“'+(un?o.newline:o.quote)+'”</p>'+
+    '<small>规则：'+o.rule+'</small><small>管仓：'+o.pol+'</small>'+
+    '<small class="num">初始等级分 '+o.r0+(store.opp[o.id]?' · 现在 '+Math.round(store.opp[o.id].r):'')+'</small>'+
+    '<div class="rec"><span class="dim" style="font-size:12px">你的战绩 '+vsText(o.id)+'</span>'+(withDuel?'<button class="btn sm" data-act="duel" data-v="'+o.id+'">单挑 · 5 题</button>':'')+'</div>'+
+    (un?'<div class="lore"><b style="color:var(--ink-1)">背景。</b>'+o.lore+'</div>':'<div class="lore lock">背景和新台词：单挑赢他一次解锁'+(d&&d.lost?'（已输 '+d.lost+' 场）':'')+'</div>')+'</div>';
+}
+
+/* ---- 首页 ---- */
+function homeHTML(){
+  const p=store.p,k=tierIdx(p.r),prov=p.rd>110,nxt=TIERS[k+1],nem=nemesisId();
+  const ladder=TIERS.map((t,i)=>'<i class="'+(i<k?'on':i===k?'cur':'')+'" title="'+t.n+'"></i>').join('');
+  const tierRows=TIERS.map((t,i)=>'<tr'+(i===k?' class="me"':'')+'><td>'+t.n+'</td><td class="num">'+(i===0?'&lt; '+TIERS[1].min:t.min+' +')+'</td><td class="dim">'+t.d+'</td></tr>').join('');
+  const nemHTML=nem?'<div class="nem-card"><b>你的宿敌：'+BYID[nem].name+'</b> · '+BYID[nem].style+'<div class="dim" style="margin-top:2px">交手 '+vsText(nem)+'。他会在每一轮的第 7 题（Boss 题）等你。<button class="btn sm" style="margin-left:8px" data-act="duel" data-v="'+nem+'">现在就单挑他</button></div></div>'
+    :'<div class="dim" style="margin-top:12px;font-size:12px">宿敌还没出现：和某位对手累计输 2 题以上、且输得比赢得多，他就成为你的宿敌，在 Boss 题里等你。</div>';
+  const keys=[['B','市价买'],['S','市价卖'],['Space','开始 / 暂停'],['Shift+↓','播放 / 暂停（同工作台）'],['Shift+→','走一根（同工作台）'],['Alt+1/2/3','速度 1× / 2× / 4×'],['E','止损挪到保本'],['H','减仓一半'],['X','平仓']];
+  return '<div class="card hero"><div>'+
+    '<div class="lab">你的段位</div><div class="tier-name">'+TIERS[k].n+'</div>'+
+    '<div class="rating"><span class="big num">'+Math.round(p.r)+'</span><span class="dim num">±'+Math.round(p.rd*2)+'</span>'+(prov?'<span class="badge">定级中</span>':'')+'</div>'+
+    '<div class="ladder" aria-hidden="true">'+ladder+'</div><div class="bar" aria-hidden="true"><i style="width:'+Math.round(tierProg(p.r)*100)+'%"></i></div>'+
+    '<div class="dim" style="margin-top:6px;font-size:12px">'+(nxt?'距离「'+nxt.n+'」还差 <span class="num">'+Math.max(0,Math.round(nxt.min-p.r))+'</span> 分':'已在最高段位')+(prov?' · 打几题就能定位，分数现在波动很大':'')+'</div>'+nemHTML+
+    '</div><div class="startbox"><button class="btn primary" data-act="start">开始一轮 · 10 题</button>'+
+    '<div class="dim" style="font-size:12px">每题约 1 分钟：先做决定，然后行情一根一根往前走，走的过程里你可以拖止损、挪保本、减仓、平仓。每笔风险固定 <b class="num" style="color:var(--ink-1)">1R</b>。</div>'+
+    '<div class="dim" style="font-size:12px">想针对某一位练？到下面的名册里选「单挑」。</div></div></div>'+
+  '<details class="fold rules" open><summary>规则</summary><div class="in">'+
+    '<h4>操作（照工作台）</h4><ul>'+
+    '<li>图左上角是「<b>卖 价格 | 价差 | 买 价格</b>」，点一下就是<b>市价进场</b>。进场时自动带一条<b>止损（1.5 ATR）</b>和一条<b>止盈（2R）</b>。</li>'+
+    '<li>进场后图上出现<b>持仓线</b>。<b>止损线、止盈线都可以直接上下拖</b>；也可以从持仓线往外拖出新的止盈或止损（拖到均价的哪一边就是哪一条）。持仓线标签上的 ✕ 是平仓。</li>'+
+    '<li>行情进场后一根一根往前走，默认 1×（约每秒 2 根），可以暂停 / 2× / 4×。走的过程中随时可以：拖线、<b>保本</b>（止损挪到入场价）、<b>减仓一半</b>、<b>平仓</b>。</li></ul>'+
+    '<h4>风险规则（实时判定）</h4><ul>'+
+    '<li>进场就必须带止损（系统自动带，不能删）。</li>'+
+    '<li><b>止损只能收紧，不能放宽。</b>把止损拖得离价格更远算<b>犯规</b>：当场标记，那一题<b>记负</b>，不管最后赚了多少。这条线会弹回原位。</li>'+
+    '<li><b>每笔风险固定 1R</b>：仓位按进场时的止损距离反算，之后怎么挪止损都不改仓位。</li>'+
+    '<li>止损必须在现价的亏损一侧，止盈必须在盈利一侧，否则拖不动（和工作台一样）。</li></ul>'+
+    '<h4>三种题型 · 一轮 10 题</h4><ul>'+
+    '<li><b>进场题</b>：要不要进、往哪边、止损放哪。</li>'+
+    '<li><b>管理题</b>：开局你已经拿着一笔仓位（入场价和止损写在图上）。接下来怎么管：拿住、保本、减仓，还是认错。</li>'+
+    '<li><b>该不该走题</b>：你拿着一笔浮盈，中途出现像反转的信号。该拿还是该走。</li>'+
+    '<li>难度有起伏：前 3 题热身；<b>第 7 题是 Boss 题</b>，难度最高，对手里有你的宿敌（没有宿敌时是当前最强的那位）；第 10 题收尾。</li></ul>'+
+    '<h4>一题怎么判</h4><ul>'+
+    '<li>一题最多走 20 根。<b>持仓平掉、碰到止损或止盈、走完 20 根</b>，三者先到的结束；到点没平的按收盘价平。同一根里止损和止盈都碰到，先算止损。</li>'+
+    '<li>进场题：R&gt;0 胜、R&lt;0 负、|R|&lt;0.05 和。管理题和该不该走题：要赚到「拿住不动」和「当场平仓」两种做法里较好的那个的 <b>40% 以上</b>才算胜，赚得更少算和，亏了算负。</li>'+
+    '<li><b>一直不碰怎么算（机会成本）</b>：震荡题不碰算<b>胜</b>；有明显方向的题（按默认计划多空任意一边能拿到 2R，或 20 根净走超过 3 ATR）不碰算<b>负</b>；其余不碰算<b>和</b>。</li>'+
+    '<li>犯规（放宽止损）的那一题一律记负。</li></ul>'+
+    '<h4>对手</h4><ul>'+
+    '<li>每题按题型派对路的对手（趋势题派趋势型，震荡题派均值回归和网格，等等）。他们的进场、挪止损、出场都以<b>彩色幽灵</b>和行情同步画在图上：三角 = 进场，虚线 = 止损（会跟着挪），圆点 = 出场。关键时刻会冒一句台词。</li>'+
+    '<li>管理题和该不该走题里，对手拿着和你<b>同一笔仓位</b>，区别只在各人的管仓习惯。</li>'+
+    '<li>每题和对手比一次：胜负先看判定，判定相同再看 R 差是否超过 0.15。<b>输得最多的那位成为宿敌</b>。</li>'+
+    '<li><b>单挑</b>：选一位对手打 5 题，先赢 3 题的人胜。赢了在他的名片上解锁一句新台词和一段背景。</li></ul>'+
+    '<h4>等级分（Glicko-2）</h4><ul>'+
+    '<li><b>这是原型的初值，不是定稿。</b>玩家初始 1500、RD 350、波动率 0.06，τ = 0.5。题目也有分（按题型定基础分加随机，Boss 题再加 130，偏差固定 80）。每答一题就是一个评分期，对手是这道题：胜算 1、和算 0.5、负算 0。</li>'+
+    '<li>对手也有分，按各自在这题的结果更新。单挑不改你的等级分。没有服务器，所有分数、战绩只存在这台设备的浏览器里。</li></ul>'+
+    '<h4>段位</h4><table class="t"><tbody>'+tierRows+'</tbody></table>'+
+    '<h4>简化说明</h4><ul><li>进场、市价平仓、减仓会各吃半个价差（图上「价差」那一格）；止损 / 止盈触发按线的价成交，跳空越过也按线价成交。没有手续费。行情是用几何布朗运动加趋势、跳空拼出来的，只为练「看图下决定」，价格和 R 都是示意。</li></ul>'+
+  '</div></details>'+
+  '<details class="fold"><summary>快捷键</summary><div class="in"><div class="keysbox">'+keys.map(a=>'<span><kbd>'+a[0]+'</kbd>'+a[1]+'</span>').join('')+'</div><p class="dim" style="margin-top:10px;font-size:12px">「Shift+↓ 播放 / 暂停」「Shift+→ 走一根」和工作台的回放一致（工作台快捷键表，2026-10-19 读）；工作台没有买卖和平仓的键，B / S / E / H / X 和 Alt+1/2/3 是这里自定的。</p></div></details>'+
+  '<details class="fold" open><summary>对手名册（12 位）</summary><div class="in"><p class="dim" style="margin-bottom:12px">名字全是交易词的谐音，一听就知道什么打法；人设、台词和背景都是原创。最后两位是反面教材，用来示范风险，不是学习对象。</p><div class="roster">'+ROSTER.map(o=>oppCard(o,true)).join('')+'</div></div></details>'+
+  '<div class="card" style="margin-top:16px"><div class="setrow" style="justify-content:space-between"><div><div class="lab" style="margin-bottom:2px">存档</div><div class="dim" style="font-size:12px">等级分、战绩、单挑解锁存在本机浏览器里，已完成 <span class="num">'+store.plays+'</span> 轮。</div></div>'+
+  '<button class="btn sm ghost" data-act="reset">'+(app.resetArm?'再点一次确认重置':'重置全部存档')+'</button></div></div>';
+}
+
+/* ---- 对局壳 ---- */
+function cellsHTML(){
+  const R=app.round;let cells='';
+  for(let i=0;i<R.total;i++){const rec=R.recs[i],q=R.qs[i];let cls='',txt=String(i+1);
+    if(rec){cls=rec.verdict==='win'?'win':'';txt='<span class="'+sgn(rec.R)+'">'+(Math.round(rec.R*10)/10).toFixed(1).replace('-','−')+'</span>';if(rec.foul)cls+=' foul'}
+    if(q&&q.boss)cls+=' boss';
+    if(i===app.qi)cls+=' cur';
+    cells+='<div class="'+cls+'" title="'+(q&&q.boss?'Boss 题':'')+'">'+txt+'</div>'}
+  return cells}
+function buildPlay(){
+  const R=app.round,q=curQ(),duel=R.mode==='duel';
+  let head;
+  if(duel){const o=BYID[R.duelId];head='<div class="duelhead"><button class="btn sm" data-act="home">‹ 放弃</button><span class="dim">单挑</span><b style="color:var(--ink-1);font-size:15px">'+o.name+'</b><span class="sc num">你 '+R.score.me+' : '+R.score.he+' 他</span><span class="dpips" aria-label="已打的题">'+
+    R.qs.map((_,i)=>{const r=R.recs[i];return '<i class="'+(r?(r.duelRes==='w'?'w':r.duelRes==='l'?'l':'d'):'')+'"></i>'}).join('')+'</span><span class="dim" style="font-size:12px">先赢 3 题的人胜 · 第 '+(app.qi+1)+' / 5 题</span></div>'}
+  else head='<div class="prog"><div class="cells" id="cells" aria-label="本轮进度">'+cellsHTML()+'</div><div class="pinfo"><span>第 <b class="num" style="color:var(--ink-1)">'+(app.qi+1)+'</b> / 10 题</span><span>难度 '+starsHTML(q.stars)+'</span></div></div>';
+  $('#view').innerHTML=head+
+  '<div class="grid"><div class="chartwrap"><div class="tbar" id="tbar"></div>'+(q.boss?'<div class="bossflag">BOSS</div>':'')+
+    '<canvas id="cv" role="img" aria-label="合成行情 K 线图，可以直接在图上拖动止损和止盈线"></canvas>'+
+    '<div class="status" id="status" role="status"></div><div class="ctl" id="ctl"></div><div class="oppstrip" id="oppstrip" aria-label="本题对手"></div></div>'+
+    '<aside class="panel" id="panel"></aside></div>';
+  bindCanvas();ensureLoop();
+}
+
+/* ---- 刷新各块 ---- */
+function oppState2(S,r){
+  if(r.skip)return r.bust?'已爆仓':'观望';
+  if(!S.started&&S.t===0)return '就位';
+  if(r.exitIdx<S.t)return '已出场 '+fmtR(r.R);
+  const c=S.q.bars[H-1+S.t].c,u=r.dir*(c-r.entry)/r.risk*r.mult;return '持仓 '+fmtR(u);
+}
+function stopStateAt(S,r){return r.stopPath[Math.min(Math.max(S.t,0),r.stopPath.length-1)]}
+function refreshUI(){
+  if(app.screen!=='play'||!app.S)return;
+  const S=app.S,q=S.q,p=S.pos,R=app.round;
+  const tb=$('#tbar');
+  if(tb){const last=lastClose(S),ask=last+q.spread/2,bid=last-q.spread/2,can=q.cat==='entry'&&!S.ended&&!S.pos&&!S.everEntered;
+    tb.innerHTML='<button class="sell" data-act="sell" '+(can?'':'disabled')+' title="'+(can?'市价卖（做空）':q.cat==='entry'?'这一题已经进过场':'管理题：你已经拿着仓位')+'">卖 '+fp(bid,q.dec)+'<span class="kk">S</span></button>'+
+      '<span class="spr num" title="价差">'+q.spread.toFixed(q.dec)+'</span>'+
+      '<button class="buy" data-act="buy" '+(can?'':'disabled')+' title="'+(can?'市价买（做多）':q.cat==='entry'?'这一题已经进过场':'管理题：你已经拿着仓位')+'">买 '+fp(ask,q.dec)+'<span class="kk">B</span></button>'}
+  const cv=$('#cv');if(cv)cv.style.touchAction=(p&&!S.ended)?'none':'pan-y';
+  // 状态条
+  const st=$('#status');
+  if(st){let txt,cls='';const m=S.msg&&S.msg.until>nowMs()?S.msg:null;
+    if(m){txt=m.text;cls=m.tone==='warn'?'warn2':m.tone==='bad'?'bad2':m.tone==='good'?'good2':''}
+    else if(S.result)txt='本题结束。'+(S.t<F?'对手还在跑，右边看结算。':'');
+    else if(p)txt=(p.dir>0?'多':'空')+' · 止损 '+fp(p.stop,q.dec)+'（'+fmtR(p.dir*(p.stop-p.entry)/p.risk)+'）· 止盈 '+(p.target!=null?fp(p.target,q.dec)+'（'+fmtR(p.dir*(p.target-p.entry)/p.risk)+'）':'—')+' · 拖线可改，止损只能收紧';
+    else if(q.cat==='entry')txt=S.started?'观望中。随时可以点「买 / 卖」进场，一题只进一次。':'图停在这里。点左上角「买 / 卖」市价进场，或按空格先看看（观望）。';
+    else txt='';
+    const tot=S.final?S.final.R:(p?totalNow(S):null);
+    st.className='status '+cls;
+    st.innerHTML='<span class="sm">'+esc(txt)+'</span><span class="rn num">第 '+S.t+' / '+F+' 根'+(tot!=null?' · <span class="'+sgn(tot)+'">'+fmtR(tot)+'</span>':'')+'</span>'}
+  // 控制条
+  const ct=$('#ctl');
+  if(ct){const has=!!p&&!S.ended,ended=S.ended;
+    ct.innerHTML='<button class="btn sm primary" data-act="play" '+(ended?'disabled':'')+'>'+(ended?'对手跑完中':S.playing?'暂停':S.started?'继续':'开始走')+'<kbd>Space</kbd></button>'+
+      '<span class="seg" role="group" aria-label="速度">'+[1,2,4].map(n=>'<button data-act="speed" data-v="'+n+'" aria-pressed="'+(S.speed===n)+'">'+n+'×</button>').join('')+'</span>'+
+      '<button class="btn sm" data-act="step" '+(ended?'disabled':'')+' title="走一根（Shift+→）">走一根</button><span class="sp"></span>'+
+      '<button class="btn sm" data-act="be" '+(has?'':'disabled')+' title="止损挪到入场价">保本<kbd>E</kbd></button>'+
+      '<button class="btn sm" data-act="half" '+(has&&!p.half?'':'disabled')+' title="减仓一半">减半<kbd>H</kbd></button>'+
+      '<button class="btn sm" data-act="close" '+(has?'':'disabled')+' title="市价平掉全部">平仓<kbd>X</kbd></button>'}
+  // 对手条
+  const os=$('#oppstrip'),nem=nemesisId();
+  if(os)os.innerHTML=S.runs.map(r=>'<button class="oc'+(app.openChip===r.id?' open':'')+(nem===r.id?' nem':'')+'" data-act="chip" data-v="'+r.id+'" style="--c:'+r.color+';font:inherit"><i>'+r.name.charAt(0)+'</i><span class="nmx">'+r.name+'</span>'+(nem===r.id||(q.boss&&q.bossOpp&&q.bossOpp.id===r.id)?'<span class="tg">'+(nem===r.id?'宿敌':'Boss')+'</span>':'')+'<span class="ss">'+oppState2(S,r)+'</span></button>').join('');
+  const cells=$('#cells');if(cells)cells.innerHTML=cellsHTML();
+  panelHTML();
+}
+function planCard(S){
+  const q=S.q,p=S.pos;let h='';
+  const catt='<span class="catt'+(q.boss?' boss':'')+'">'+(q.boss?'BOSS · ':'')+CATN[q.cat]+'</span>'+(q.tier&&!q.boss?'<span class="catt">'+q.tier+'</span>':'');
+  let desc;
+  if(q.cat==='entry')desc='图停在第 48 根，收盘价就是现价。要不要进、往哪边、止损放哪，你来定。后面 '+F+' 根还没放出来。';
+  else{const p0=q.pos0;desc='开局你已经拿着一笔<b>'+(p0.dir>0?'多':'空')+'</b>：入场 '+fp(p0.entry,q.dec)+'，止损 '+fp(p0.stop,q.dec)+'（1R），现在'+(p0.unit0>=0?'浮盈 ':'浮亏 ')+'<b class="num '+sgn(p0.unit0)+'">'+fmtR(p0.unit0)+'</b>。'+(q.cat==='exit'?'最近几根出现了疲态，像是要转向。该拿还是该走？':'接下来怎么管？')}
+  h+='<div class="card">'+catt+(R2().mode==='round'?starsHTML(q.stars):'')+'<p style="margin-top:8px">'+desc+'</p></div>';
+  if(p){
+    const u=unitNow(S);
+    h+='<div class="card plan"><dl><dt>方向</dt><dd><b>'+(p.dir>0?'多':'空')+'</b> @ <span class="num">'+fp(p.entry,q.dec)+'</span>'+(p.frac<1?'<small>已减半</small>':'')+'</dd>'+
+      '<dt>浮动</dt><dd class="num '+sgn(u)+'">'+fmtR(u)+'<small>最高 '+fmtR(p.peakR)+'</small></dd>'+
+      '<dt>止损</dt><dd class="num">'+fp(p.stop,q.dec)+'<small>'+fmtR(p.dir*(p.stop-p.entry)/p.risk)+'</small></dd>'+
+      '<dt>止盈</dt><dd class="num">'+(p.target!=null?fp(p.target,q.dec):'—')+'<small>'+(p.target!=null?fmtR(p.dir*(p.target-p.entry)/p.risk):'')+'</small></dd>'+
+      '<dt>风险</dt><dd>固定 <b>1R</b><small>仓位不随止损挪动改变</small></dd></dl></div>';
+  }
+  h+='<div class="card"><div class="lab">风险规则（实时）</div><ul class="gl" style="margin:0;padding-left:18px"><li>'+(S.everEntered?'✓':'·')+' 进场带止损（自动）</li><li style="'+(S.fouls?'color:#ff9db0':'')+'">'+(S.fouls?'✗ 止损只能收紧：已犯规 '+S.fouls+' 次，本题记负':'✓ 止损只能收紧，没有犯规')+'</li><li>· 每笔风险固定 1R</li></ul></div>';
+  return h}
+const R2=()=>app.round;
+function panelHTML(){
+  const pn=$('#panel');if(!pn)return;const S=app.S;
+  if(S.result){pn.innerHTML=resultHTML(S);return}
+  pn.innerHTML=planCard(S)+'<div class="card"><div class="keys"><span><kbd>B</kbd> 买</span><span><kbd>S</kbd> 卖</span><span><kbd>Space</kbd> 开始 / 暂停</span><span><kbd>E</kbd> 保本</span><span><kbd>H</kbd> 减半</span><span><kbd>X</kbd> 平仓</span><span><kbd>Alt+1/2/3</kbd> 速度</span></div></div>';
+}
+function resultHTML(S){
+  const q=S.q,rec=S.result,R=app.round,last=R.mode==='round'&&app.qi===9,duel=R.mode==='duel';
+  const v=rec.verdict;let why='';
+  const side=rec.dir>0?'多':'空';
+  if(!rec.entered){
+    const best=Math.max(q.alt.L,q.alt.S);
+    why=q.kind==='chop'?'你没出手。这一题在区间里来回扫，没有方向，不碰是对的，按规则算<b>胜</b>。':
+      q.directional?'你没出手。这一题其实有方向可走（默认计划下最好的一边约 '+fmtR(best)+'，20 根净走 '+Math.abs(q.net).toFixed(1)+' ATR），一直不碰有机会成本，按规则算<b>负</b>。':
+      '你没出手。这一题方向不明显，不碰只算<b>和</b>。'}
+  else{
+    const kd={stop:'碰到止损',target:'碰到止盈',manual:'你主动平仓',time:'走完 '+F+' 根按收盘价平仓'}[rec.exitKind]||'';
+    why=(q.cat==='entry'?side+' @ '+fp(rec.entryPx,q.dec)+'。':'你拿的是 '+side+'（入场 '+fp(rec.entryPx,q.dec)+'）。')+(S.final?(S.final.k<0?'开局就':'走了 '+(S.final.k+1)+' 根后')+kd+'。':'')+(rec.half?' 中途减过一半仓。':'');
+    if(q.cat!=='entry')why+=' 对照：什么都不动的结果是 <b class="num '+sgn(q.base.hold)+'">'+fmtR(q.base.hold)+'</b>，开局当场平仓是 <b class="num '+sgn(q.base.exit0)+'">'+fmtR(q.base.exit0)+'</b>。';
+    if(rec.foul)why+=' <span style="color:#ff9db0">你放宽过止损（'+rec.foul+' 次），本题一律记负'+(rec.R>0?'（本来是 '+fmtR(rec.R)+'）':'')+'。</span>';
+  }
+  let lesson=KINDS[q.kind].say;
+  if(q.kind==='news')lesson=q.variant==='follow'?'这一题是消息跳空之后顺着跳的方向继续，追进去的赚了。':'这一题是消息跳空之后回补，追进去的被反向收割。';
+  const altBox=q.cat==='entry'?'<div class="card"><div class="lab">如果选的是别的（1.5 ATR 止损、2R 止盈）</div><div class="alt"><div class="'+(rec.entered&&rec.dir>0?'me':'')+'"><div class="k">多</div><div class="v '+sgn(q.alt.L)+'">'+fmtR(q.alt.L)+'</div></div><div class="'+(rec.entered&&rec.dir<0?'me':'')+'"><div class="k">空</div><div class="v '+sgn(q.alt.S)+'">'+fmtR(q.alt.S)+'</div></div><div class="'+(!rec.entered?'me':'')+'"><div class="k">不碰</div><div class="v zero">'+(q.kind==='chop'?'胜':q.directional?'负':'和')+'</div></div></div></div>':'';
+  const vs=rec.opps.map(o=>{
+    const tag=o.res?'<span class="'+(o.res==='w'?'pos':o.res==='l'?'neg':'zero')+'" style="font-weight:700">'+(o.res==='w'?'你赢他':o.res==='l'?'他赢你':'平')+'</span> ':'';
+    return '<div class="vsrow2"><div class="nm"><i style="background:'+o.color+'"></i><b>'+o.name+'</b>'+(nemesisId()===o.id?' <span class="nemtag" style="background:var(--amber);color:#000;padding:0 5px;border-radius:3px;font-size:10.5px;font-weight:700">宿敌</span>':'')+'</div>'+
+      '<div class="rv '+(o.skip?'zero':sgn(o.R))+'">'+tag+(o.skip?'不碰':fmtR(o.R))+'</div>'+
+      '<div class="sub">'+o.text+(o.fbNote?'（这题他的规则没信号，按近 10 根方向小仓试探）':'')+'</div></div>'}).join('');
+  const me='<div class="vsrow2"><div class="nm"><i style="background:#fff"></i><b>你</b></div><div class="rv '+sgn(rec.R)+'">'+(rec.entered?fmtR(rec.R):'不碰')+'</div></div>';
+  return '<div class="card"><div class="verdict '+v+'"><span class="w">'+VN[v]+'</span><span class="r">'+(rec.entered?fmtR(rec.R):'0R')+'</span></div>'+
+    '<p class="why">'+why+'</p>'+(lesson?'<div class="lesson"><b style="color:var(--ink-1)">'+KINDS[q.kind].name+'。</b> '+lesson+'</div>':'')+
+    (rec.foul?'<div class="foulbox">犯规：止损只能收紧，你放宽了 '+rec.foul+' 次。</div>':'')+
+    (duel?'':'<div class="ratrow"><span>等级分 <b class="num">'+Math.round(rec.pBefore.r)+' → '+Math.round(rec.pAfter.r)+'</b> <b class="num '+sgnD(rec.delta)+'">'+fmtD(rec.delta)+'</b></span><span>题目分 <b class="num">'+q.rating+'</b></span></div>')+'</div>'+
+    altBox+'<div class="card"><div class="lab">你 vs 他们</div>'+me+vs+'</div>'+
+    '<button class="btn primary block" data-act="next">'+(duel?(duelDone()?'查看单挑结果':'下一题'):last?'查看结算':'下一题')+' <kbd style="margin-left:6px">Space</kbd></button>';
+}
+
+/* ============ 结算（一轮）============ */
+function curveSVG(vals){
+  const w=400,h=140,pl=6,pr=34,pt=12,pb=16,n=vals.length-1;
+  const mx=Math.max(1,...vals)+0.4,mn=Math.min(-1,...vals)-0.4;
+  const X=i=>pl+(w-pl-pr)*i/n,Y=v=>pt+(mx-v)/(mx-mn)*(h-pt-pb),y0=Y(0);
+  const pts=[];for(let i=0;i<vals.length;i++){
+    if(i>0){const a=vals[i-1],b=vals[i];if(a*b<0){const t=a/(a-b);pts.push({x:X(i-1+t),v:0})}}
+    pts.push({x:X(i),v:vals[i]})}
+  let out='<line class="ax" x1="'+pl+'" x2="'+(w-pr)+'" y1="'+y0+'" y2="'+y0+'"/>';
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],mid=(a.v+b.v)/2,cl=Math.abs(mid)<1e-9?'zero':mid>0?'pos':'neg';
+    out+='<polygon class="fill '+cl+'" points="'+a.x+','+y0+' '+a.x+','+Y(a.v)+' '+b.x+','+Y(b.v)+' '+b.x+','+y0+'"/>';
+    out+='<line class="ln '+cl+'" x1="'+a.x+'" y1="'+Y(a.v)+'" x2="'+b.x+'" y2="'+Y(b.v)+'"/>'}
+  const lv=vals[vals.length-1];
+  out+='<text x="'+(w-pr+4)+'" y="'+(Y(lv)+3)+'" style="fill:var(--'+(lv>0?'up':lv<0?'down':'ink-3')+');font-weight:600">'+fmtR(lv)+'</text>';
+  out+='<text x="'+pl+'" y="'+(h-3)+'">起点</text><text x="'+(w-pr)+'" y="'+(h-3)+'" text-anchor="end">第 '+n+' 题</text>';
+  return '<svg class="curve" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="累计 R 曲线">'+out+'</svg>';
+}
+function settleHTML(){
+  const R=app.round,recs=R.recs,tot=recs.reduce((s,r)=>s+r.R,0);
+  const cnt={win:0,draw:0,loss:0};recs.forEach(r=>cnt[r.verdict]++);
+  const fouls=recs.reduce((s,r)=>s+(r.foul?1:0),0);
+  const cum=[0];recs.forEach(r=>cum.push(cum[cum.length-1]+r.R));
+  const p0=R.ratingStart,p1=store.p,dl=p1.r-p0.r,k0=R.tierStart,k1=tierIdx(p1.r),prov=p1.rd>110;
+  let promo='';
+  if(k1>k0)promo='<div class="promo">晋级：'+TIERS[k0].n+' → <b>'+TIERS[k1].n+'</b></div>';
+  else if(k1<k0)promo='<div class="promo">掉段：'+TIERS[k0].n+' → <b>'+TIERS[k1].n+'</b>。守纪律比赢钱重要，下一轮再来。</div>';
+  else promo='<div class="promo">段位不变：<b>'+TIERS[k1].n+'</b>'+(prov?'（定级中，分数还会大幅波动）':'')+'</div>';
+  const qrows=recs.map((r,i)=>{const q=R.qs[i];
+    const mine=!r.entered?'不碰':(q.cat==='entry'?(r.dir>0?'多':'空'):(r.dir>0?'拿多':'拿空'))+(r.half?' · 减半':'')+(r.foul?' · 犯规':'');
+    return '<div class="qrow"><span class="n">'+(i+1)+'</span><span class="k">'+(q.boss?'<span class="catt boss">BOSS</span>':'')+KINDS[q.kind].name+'<small>'+CATN[q.cat]+' · '+mine+' · '+VN[r.verdict]+'</small></span>'+
+      '<span class="rr '+sgn(r.R)+'">'+fmtR(r.R)+'</span><span class="dl '+sgnD(r.delta)+'">'+fmtD(r.delta)+'</span></div>'}).join('');
+  let iMax=0,iMin=0;recs.forEach((r,i)=>{if(r.R>recs[iMax].R)iMax=i;if(r.R<recs[iMin].R)iMin=i});
+  const keyCard=(i,title)=>{const r=recs[i],q=R.qs[i];
+    return '<div class="keycard"><h4>'+title+' · 第 '+(i+1)+' 题</h4><div class="big '+sgn(r.R)+'">'+fmtR(r.R)+'</div><p>'+KINDS[q.kind].name+'。'+(r.entered?'你'+(q.cat==='entry'?'选了'+(r.dir>0?'多':'空'):'拿的是'+(r.dir>0?'多':'空'))+'。':'你没出手。')+' 等级分 <span class="num '+sgnD(r.delta)+'">'+fmtD(r.delta)+'</span></p></div>'};
+  const bq=R.qs[6],br=recs[6],bo=bq.bossOpp,bn=br&&br.opps.find(o=>o.id===(bo&&bo.id));
+  const bossCard=bo&&br?'<div class="card"><div class="lab">Boss 题 · 第 7 题</div><p>'+(bo.nem?'宿敌 ':'最强对手 ')+'<b style="color:var(--ink-1)">'+BYID[bo.id].name+'</b> 在场。'+(bn?(bn.res==='w'?'这一题你赢了他。':bn.res==='l'?'这一题他赢了你。':'这一题打平。')+' 你 <b class="num '+sgn(br.R)+'">'+(br.entered?fmtR(br.R):'不碰')+'</b>，他 <b class="num '+(bn.skip?'zero':sgn(bn.R))+'">'+(bn.skip?'不碰':fmtR(bn.R))+'</b>。':'')+'</p></div>':'';
+  const ladder=ROSTER.map(o=>({id:o.id,nm:o.name,color:o.color,r:oppState(o.id).r,n:R.oppRound[o.id].n,Rr:R.oppRound[o.id].R,d:oppState(o.id).r-R.oppStart[o.id],bad:o.bad}));
+  ladder.push({nm:'你',color:'#fff',r:p1.r,n:10,Rr:tot,d:dl,me:true});
+  ladder.sort((a,b)=>b.r-a.r);
+  const myRank=ladder.findIndex(x=>x.me)+1,nem=nemesisId();
+  const lrows=ladder.map((x,i)=>'<tr'+(x.me?' class="me"':'')+'><td class="num">'+(i+1)+'</td><td><span class="swatch" style="background:'+x.color+'"></span>'+x.nm+(x.id===nem?' <span class="nemtag" style="background:var(--amber);color:#000;padding:0 5px;border-radius:3px;font-size:10.5px;font-weight:700">宿敌</span>':'')+(x.bad?' <span class="faint" style="font-size:11px">反面教材</span>':'')+'</td>'+
+    '<td class="r num">'+(x.n?x.n:'—')+'</td><td class="r num '+(x.n?sgn(x.Rr):'zero')+'">'+(x.n?fmtR(x.Rr):'—')+'</td><td class="r num">'+Math.round(x.r)+'</td><td class="r num '+sgnD(x.d)+'">'+(x.n?fmtD(x.d):'—')+'</td></tr>').join('');
+  const vsRows=ROSTER.filter(o=>store.vs[o.id]).sort((a,b)=>store.vs[b.id].l-store.vs[a.id].l).slice(0,12).map(o=>'<tr><td><span class="swatch" style="background:'+o.color+'"></span>'+o.name+(o.id===nem?' <span class="nemtag" style="background:var(--amber);color:#000;padding:0 5px;border-radius:3px;font-size:10.5px;font-weight:700">宿敌</span>':'')+'</td><td class="r">'+vsText(o.id)+'</td><td class="r"><button class="btn sm" data-act="duel" data-v="'+o.id+'">单挑</button></td></tr>').join('');
+  return '<div class="card"><div class="lab">第 '+store.plays+' 轮结算</div><div class="settle-head"><div>'+
+      '<div class="bigR '+sgn(tot)+'">'+fmtR(tot)+'</div><div class="stat"><span>胜 <b class="num">'+cnt.win+'</b></span><span>和 <b class="num">'+cnt.draw+'</b></span><span>负 <b class="num">'+cnt.loss+'</b></span><span>犯规 <b class="num">'+fouls+'</b></span></div></div>'+
+      '<div><div class="lab" style="margin-bottom:4px">等级分</div><div class="rating" style="margin-top:0"><span class="big num">'+Math.round(p0.r)+' → '+Math.round(p1.r)+'</span><span class="num '+sgnD(dl)+'" style="font:600 16px var(--mono)">'+fmtD(dl)+'</span></div>'+
+      '<div class="dim" style="margin-top:4px">当前段位 <b style="color:var(--ink-1)">'+TIERS[k1].n+'</b>'+(prov?' <span class="badge">定级中</span>':'')+' · 天梯第 <span class="num">'+myRank+'</span> / 13</div>'+promo+'</div></div></div>'+
+    bossCard+
+    '<div class="card"><div class="lab">累计 R 曲线</div>'+curveSVG(cum)+'</div>'+
+    '<div class="card"><div class="lab">两个关键题</div><div class="key2">'+keyCard(iMax,recs[iMax].R>0?'最赚的一题':'最好的一题')+keyCard(iMin,recs[iMin].R<0?'最亏的一题':'最差的一题')+'</div></div>'+
+    '<div class="card"><div class="lab">逐题（题型、你的做法、判定、R、等级分变化）</div>'+qrows+'</div>'+
+    '<div class="card"><div class="lab">和对手的战绩（累计）</div><table class="t"><tbody>'+vsRows+'</tbody></table></div>'+
+    '<div class="card"><div class="lab">对手和天梯（本轮出场、本轮 R、等级分）</div><table class="t ladr"><thead><tr><th>#</th><th>名字</th><th class="r">出场</th><th class="r">本轮 R</th><th class="r">分</th><th class="r">变化</th></tr></thead><tbody>'+lrows+'</tbody></table>'+
+    '<p class="dim" style="margin-top:10px;font-size:12px">对手每题只在被抽到时出手，所以出场数不同；“反面教材”的 R 是按他们真实的仓位算的（重仓 ×3、亏了加倍）。</p></div>'+
+    '<div class="actions"><button class="btn primary" data-act="start">再来一轮</button><button class="btn" data-act="home">回首页</button></div>';
+}
+function duelHTML(){
+  const D=app.duelRes,R=app.round,o=BYID[D.id],un=store.duel[D.id]&&store.duel[D.id].won>0;
+  const title=D.out==='win'?'你赢了':D.out==='lose'?'他赢了':'平手';
+  const rows=R.recs.map((r,i)=>{const q=R.qs[i],op=r.opps[0];
+    return '<div class="qrow"><span class="n">'+(i+1)+'</span><span class="k">'+KINDS[q.kind].name+'<small>'+CATN[q.cat]+' · 你 '+(r.entered?fmtR(r.R):'不碰')+' · 他 '+(op.skip?'不碰':fmtR(op.R))+'</small></span><span class="rr '+(r.duelRes==='w'?'pos':r.duelRes==='l'?'neg':'zero')+'">'+(r.duelRes==='w'?'你胜':r.duelRes==='l'?'他胜':'平')+'</span><span></span></div>'}).join('');
+  const reveal=D.out==='win'?(D.firstWin?'<div class="nem-card" style="margin-top:12px"><b>解锁了 '+o.name+' 的一个小故事</b><p style="margin-top:6px;color:var(--ink-1)">新台词：“'+o.newline+'”</p><p style="margin-top:4px">背景：'+o.lore+'</p></div>':
+      '<div class="dim" style="margin-top:12px;font-size:12.5px">他的新台词和背景已经解锁过了：“'+o.newline+'”</div>'):
+    (un?'':'<div class="dim" style="margin-top:12px;font-size:12.5px">赢他一场，就能解锁他的新台词和背景。</div>');
+  return '<div class="card"><div class="lab">单挑 · '+o.name+'（'+o.style+'）</div><div class="verdict '+(D.out==='win'?'win':D.out==='lose'?'loss':'draw')+'"><span class="w">'+title+'</span><span class="r num">'+D.score.me+' : '+D.score.he+'</span></div>'+
+    '<p class="why">先赢 3 题的人胜；5 题打完没人到 3 就按多的一方算。你们累计 '+vsText(D.id)+'。</p>'+reveal+'</div>'+
+    '<div class="card"><div class="lab">逐题</div>'+rows+'</div>'+
+    '<div class="actions"><button class="btn primary" data-act="duel" data-v="'+D.id+'">再战一场</button><button class="btn" data-act="start">打一轮 10 题</button><button class="btn" data-act="home">回首页</button></div>';
+}
+
+/* ============ 图表 ============ */
+function colors(){const cs=getComputedStyle(document.documentElement),g=n=>cs.getPropertyValue(n).trim();
+  return{bg:g('--bg-1'),up:g('--up'),down:g('--down'),ink1:g('--ink-1'),ink2:g('--ink-2'),ink3:g('--ink-3'),ink4:g('--ink-4'),line:g('--line'),line2:g('--line-2'),bg3:g('--bg-3'),bg4:g('--bg-4'),amber:g('--amber'),red:g('--red')}}
+const VIS0=H-40,SLOTS=62;
+function geom(W,Hh){const narrow=W<520,pr=narrow?72:90;return{pl:8,pr,pt:16,pb:14,W,H:Hh,sw:(W-8-pr)/SLOTS,narrow}}
+function niceStep(range){const raw=range/5,mg=Math.pow(10,Math.floor(Math.log10(raw)));for(const m of [1,2,2.5,5,10])if(m*mg>=raw)return m*mg;return 10*mg}
+function targetRange(S){
+  const q=S.q,vis=H+S.t;let lo=Infinity,hi=-Infinity;
+  for(let i=VIS0;i<vis;i++){lo=Math.min(lo,q.bars[i].l);hi=Math.max(hi,q.bars[i].h)}
+  const last=lastClose(S);lo=Math.min(lo,last-2.6*q.atr);hi=Math.max(hi,last+2.6*q.atr);
+  const p=S.pos;
+  if(p){lo=Math.min(lo,p.stop,p.entry);hi=Math.max(hi,p.stop,p.entry);if(p.target!=null&&Math.abs(p.target-last)<=3.6*q.atr){lo=Math.min(lo,p.target);hi=Math.max(hi,p.target)}}
+  if(S.started)for(const r of S.runs)if(!r.skip){const sp=r.stopPath;const s=sp[Math.min(S.t,sp.length-1)];lo=Math.min(lo,s);hi=Math.max(hi,s)}
+  if(app.drag&&app.drag.price!=null){lo=Math.min(lo,app.drag.price);hi=Math.max(hi,app.drag.price)}
+  const pad=(hi-lo)*0.07;return{lo:lo-pad,hi:hi+pad};
+}
+function roundRect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.arcTo(x+w,y,x+w,y+r,r);g.lineTo(x+w,y+h-r);g.arcTo(x+w,y+h,x+w-r,y+h,r);g.lineTo(x+r,y+h);g.arcTo(x,y+h,x,y+h-r,r);g.lineTo(x,y+r);g.arcTo(x,y,x+r,y,r);g.closePath()}
+function draw(){
+  const cv=$('#cv'),S=app.S;if(!cv||!S)return;
+  const q=S.q,dpr=window.devicePixelRatio||1,r=cv.getBoundingClientRect(),W=r.width,Hh=r.height;
+  if(W<10)return;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(Hh*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr)}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,Hh);
+  const C=colors(),G=geom(W,Hh),tnow=nowMs();
+  const tg=targetRange(S);
+  if(!app.view)app.view={...tg};else{const a=0.2;app.view.lo+=(tg.lo-app.view.lo)*a;app.view.hi+=(tg.hi-app.view.hi)*a}
+  const {lo,hi}=app.view,pw=W-G.pl-G.pr,plotR=G.pl+pw,ph=Hh-G.pt-G.pb;
+  const X=i=>G.pl+G.sw*(i-VIS0+0.5),Y=p=>G.pt+(hi-p)/(hi-lo)*ph,P=y=>hi-(y-G.pt)/ph*(hi-lo),f=p=>fp(p,q.dec);
+  const geo={W,Hh,G,lo,hi,plotR,ph,X,Y,P,hits:{},chips:[]};app.geo=geo;
+  const fs=G.narrow?10:10.5;g.font='500 '+fs+'px '+MONO;g.textBaseline='middle';
+  // 网格
+  const step=niceStep(hi-lo);g.lineWidth=1;
+  for(let p=Math.ceil(lo/step)*step;p<=hi;p+=step){const y=Math.round(Y(p))+0.5;g.strokeStyle=C.line;g.beginPath();g.moveTo(G.pl,y);g.lineTo(plotR,y);g.stroke();
+    g.fillStyle=C.ink3;g.textAlign='left';g.fillText(f(p),plotR+6,y)}
+  const iNow=H-1+S.t,xNow=X(iNow);
+  g.fillStyle='rgba(255,255,255,0.02)';g.fillRect(xNow+G.sw/2,G.pt,plotR-xNow-G.sw/2,ph);
+  // K 线
+  const bw=Math.max(1.5,G.sw*0.64);
+  for(let i=VIS0;i<=iNow;i++){const b=q.bars[i],up=b.c>=b.o,col=up?C.up:C.down,x=X(i);
+    g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1;
+    g.beginPath();g.moveTo(Math.round(x)+0.5,Y(b.h));g.lineTo(Math.round(x)+0.5,Y(b.l));g.stroke();
+    g.fillRect(x-bw/2,Y(Math.max(b.o,b.c)),bw,Math.max(1,Y(Math.min(b.o,b.c))-Y(Math.max(b.o,b.c))))}
+  g.strokeStyle=C.line2;g.setLineDash([3,4]);g.beginPath();g.moveTo(xNow+G.sw/2,G.pt);g.lineTo(xNow+G.sw/2,G.pt+ph);g.stroke();g.setLineDash([]);
+  // 现价线
+  const lp=lastClose(S);g.strokeStyle='rgba(255,255,255,0.25)';g.setLineDash([1,3]);g.beginPath();g.moveTo(xNow,Y(lp));g.lineTo(plotR,Y(lp));g.stroke();g.setLineDash([]);
+  // 对手幽灵
+  const chips=[];
+  if(S.started)S.runs.forEach(rn=>{if(rn.skip)return;
+    const col=rn.color,xs=X(q.cat==='entry'?H-1:q.pos0.ei),lim=Math.min(S.t-1,rn.exitIdx),xe=X(H+Math.max(lim,-1)),sp=rn.stopPath,exited=rn.exitIdx<=S.t-1;
+    g.save();g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1.2;g.globalAlpha=0.85;g.setLineDash([3,3]);
+    // 止损阶梯
+    g.beginPath();let curS=sp[0];g.moveTo(xs,Y(curS));
+    for(let k=0;k<=lim;k++){const sNew=sp[Math.min(k+1,sp.length-1)],x=X(H+k);if(sNew!==curS){g.lineTo(x-G.sw/2,Y(curS));g.lineTo(x-G.sw/2,Y(sNew));curS=sNew}}
+    g.lineTo(xe,Y(curS));g.stroke();g.setLineDash([]);
+    // 进场三角
+    const ex=X(H-1),ey=Y(rn.entry);g.globalAlpha=0.95;g.beginPath();
+    if(rn.dir>0){g.moveTo(ex-4.5,ey+5);g.lineTo(ex+4.5,ey+5);g.lineTo(ex,ey-4)}else{g.moveTo(ex-4.5,ey-5);g.lineTo(ex+4.5,ey-5);g.lineTo(ex,ey+4)}g.closePath();g.fill();
+    // 出场
+    let cx=xe,cy=Y(curS);
+    if(exited){const xx=X(H+rn.exitIdx),yy=Y(rn.exitPx);g.beginPath();g.arc(xx,yy,3.4,0,Math.PI*2);g.fill();cx=xx;cy=yy}
+    g.restore();
+    chips.push({id:rn.id,rn,x:cx,y:cy,exited,col});
+  });
+  // 标签避让（竖向最少 17px）
+  chips.sort((a,b)=>a.y-b.y);for(let i=1;i<chips.length;i++){if(chips[i].y-chips[i-1].y<17&&Math.abs(chips[i].x-chips[i-1].x)<26)chips[i].y=chips[i-1].y+17}
+  chips.forEach(c=>{c.cy=clamp(c.y,G.pt+8,G.pt+ph-8);c.cx=Math.min(c.x+10,plotR-9)});
+  geo.chips=chips;
+  chips.forEach(c=>{
+    g.beginPath();g.arc(c.cx,c.cy,8,0,Math.PI*2);g.fillStyle=c.col;g.fill();g.strokeStyle='#000';g.lineWidth=1;g.stroke();
+    g.fillStyle='#000';g.font='700 10px '+SANS;g.textAlign='center';g.fillText(c.rn.name.charAt(0),c.cx,c.cy+0.5);
+    if(c.exited||app.openChip===c.id){const txt=(app.openChip===c.id?c.rn.name+' ':'')+(c.exited?fmtR(c.rn.R):oppState2(S,c.rn));
+      g.font='600 '+(G.narrow?9.5:10.5)+'px '+MONO;const tw=g.measureText(txt).width+8,bx=Math.min(c.cx-10,plotR-tw)-(c.cx>plotR-tw-20?0:-0);
+      const x0=clamp(c.cx-tw-12,G.pl,plotR-tw);g.fillStyle='rgba(0,0,0,.72)';roundRect(g,x0,c.cy-8,tw,16,3);g.fill();
+      g.textAlign='left';g.fillStyle=c.exited?(c.rn.R>0.05?C.up:c.rn.R<-0.05?C.down:C.ink2):C.ink1;g.fillText(txt,x0+4,c.cy+0.5)}
+  });
+  // 玩家
+  const p=S.pos;
+  if(p||S.final){
+    const dir=p?p.dir:S.dirUsed,ei=p?p.ei:(S.q.cat==='entry'?(S.entryIdx!=null?S.entryIdx:H-1):q.pos0.ei),entry=p?p.entry:S.entryPx;
+    const xs=X(Math.max(ei,VIS0));
+    if(p){
+      const yE=Y(p.entry),yS=Y(p.stop),yT=p.target!=null?Y(p.target):null;
+      // 区域
+      g.fillStyle='rgba(255,255,255,0.06)';g.fillRect(xs,Math.min(yE,yS),plotR-xs,Math.abs(yS-yE));
+      if(yT!=null){g.fillStyle='rgba(255,255,255,0.03)';g.fillRect(xs,Math.min(yE,yT),plotR-xs,Math.abs(yT-yE))}
+      // 持仓线
+      g.strokeStyle='rgba(255,255,255,0.8)';g.lineWidth=1.3;g.beginPath();g.moveTo(xs,yE);g.lineTo(plotR,yE);g.stroke();
+      const fl=tnow-(S.flash.stop||-1e9)<900,fa=fl?1-(tnow-S.flash.stop)/900:0;
+      g.strokeStyle='rgba(255,255,255,'+(0.8+0.2*fa)+')';g.lineWidth=fl?2.4:1.2;g.setLineDash([5,4]);g.beginPath();g.moveTo(xs,yS);g.lineTo(plotR,yS);g.stroke();
+      if(yT!=null){g.strokeStyle='rgba(255,255,255,0.55)';g.lineWidth=1.2;g.beginPath();g.moveTo(xs,yT);g.lineTo(plotR,yT);g.stroke()}
+      g.setLineDash([]);
+      // 入场三角
+      g.fillStyle='#fff';g.beginPath();const tx=xs,ty=yE;
+      if(dir>0){g.moveTo(tx-5,ty+6);g.lineTo(tx+5,ty+6);g.lineTo(tx,ty-4)}else{g.moveTo(tx-5,ty-6);g.lineTo(tx+5,ty-6);g.lineTo(tx,ty+4)}g.closePath();g.fill();
+      // 标签（右侧）
+      const u=unitNow(S),tags=[{k:'stop',y:yS,price:p.stop,txt:'止损 ',part:fmtR(p.dir*(p.stop-p.entry)/p.risk)},{k:'entry',y:yE,price:p.entry,txt:(dir>0?'多 ':'空 '),part:fmtR(u)+(p.frac<1?' ½':''),x:true}];
+      if(yT!=null)tags.push({k:'target',y:yT,price:p.target,txt:'止盈 ',part:fmtR(p.dir*(p.target-p.entry)/p.risk)});
+      tags.sort((a,b)=>a.y-b.y);for(let i=1;i<tags.length;i++)if(tags[i].y-tags[i-1].y<17)tags[i].y=tags[i-1].y+17;
+      tags.forEach(t=>{
+        const yy=clamp(t.y,G.pt+8,G.pt+ph-8);if(t.y<G.pt+8)t.txt='↑ '+t.txt;else if(t.y>G.pt+ph-8)t.txt='↓ '+t.txt;g.font='600 '+(G.narrow?9.5:10.5)+'px '+SANS;
+        const tw1=g.measureText(t.txt).width,tw2=g.measureText(t.part).width,tw=tw1+tw2+10+(t.x?14:0),x0=plotR+2;
+        g.fillStyle=t.k==='entry'?'#fff':C.bg4;g.fillRect(x0,yy-8,tw,16);g.strokeStyle='rgba(255,255,255,0.3)';g.lineWidth=1;g.strokeRect(x0+0.5,yy-7.5,tw-1,15);
+        g.textAlign='left';g.fillStyle=t.k==='entry'?'#000':C.ink2;g.fillText(t.txt,x0+5,yy);
+        const pc=t.part.charAt(0)==='−'?C.down:t.part.charAt(0)==='+'?C.up:C.ink2;g.fillStyle=t.k==='entry'?(t.part.charAt(0)==='−'?'#b3002a':t.part.charAt(0)==='+'?'#b3002a':'#000'):pc;
+        if(t.k==='entry'){g.fillStyle=t.part.charAt(0)==='−'?(store.set.conv==='cn'?'#0a8a5f':'#c4153b'):t.part.charAt(0)==='+'?(store.set.conv==='cn'?'#c4153b':'#0a8a5f'):'#000'}
+        g.fillText(t.part,x0+5+tw1,yy);
+        if(t.x){g.fillStyle='#000';g.font='700 11px '+SANS;g.fillText('✕',x0+tw-13,yy+0.5);geo.hits.close={x:x0+tw-16,y:yy-8,w:16,h:16}}
+        geo.hits[t.k+'Y']=Y(t.price);
+      });
+      geo.hits.stopY=yS;geo.hits.entryY=yE;geo.hits.targetY=yT;
+    }else if(S.final){
+      const ex=X(H+S.final.k),ey=Y(S.final.px);
+      g.strokeStyle='rgba(255,255,255,0.35)';g.lineWidth=1;g.setLineDash([2,3]);g.beginPath();g.moveTo(xs,Y(entry));g.lineTo(ex,ey);g.stroke();g.setLineDash([]);
+      g.fillStyle='#fff';g.beginPath();g.arc(ex,ey,4,0,Math.PI*2);g.fill();
+      {const tx=xs,ty=Y(entry);g.beginPath();if(dir>0){g.moveTo(tx-5,ty+6);g.lineTo(tx+5,ty+6);g.lineTo(tx,ty-4)}else{g.moveTo(tx-5,ty-6);g.lineTo(tx+5,ty-6);g.lineTo(tx,ty+4)}g.closePath();g.fill()}
+      const txt='你 '+fmtR(S.final.R);g.font='600 '+(G.narrow?9.5:10.5)+'px '+MONO;const tw=g.measureText(txt).width+8,x0=clamp(ex-tw-8,G.pl,plotR-tw);
+      g.fillStyle='rgba(0,0,0,.72)';roundRect(g,x0,ey-(S.final.R>=0?24:-8),tw,16,3);g.fill();g.fillStyle=S.final.R>0?C.up:S.final.R<0?C.down:C.ink2;g.textAlign='left';g.fillText(txt,x0+4,ey-(S.final.R>=0?16:-16));
+    }
+  }
+  // 拖拽预览
+  if(app.drag&&app.drag.price!=null&&S.pos){
+    const pp=S.pos,d=app.drag,y=Y(d.price),leg=d.leg;
+    const wider=leg==='stop'&&(pp.dir>0?d.price<pp.stop-q.tick/2:d.price>pp.stop+q.tick/2);
+    const bad=wider||(leg==='stop'?(pp.dir>0?d.price>=lastClose(S):d.price<=lastClose(S)):(pp.dir>0?d.price<=lastClose(S):d.price>=lastClose(S)));
+    g.strokeStyle=bad?C.red:'#fff';g.lineWidth=1.4;g.setLineDash([2,3]);g.beginPath();g.moveTo(G.pl,y);g.lineTo(plotR,y);g.stroke();g.setLineDash([]);
+    const rr=pp.dir*(d.price-pp.entry)/pp.risk,txt=(leg==='stop'?'止损 ':'止盈 ')+fmtR(rr)+' @ '+f(d.price)+(wider?'  放宽 = 犯规':bad?'  放这边无效':'');
+    g.font='600 11px '+SANS;const tw=g.measureText(txt).width+10,bx=clamp(xNow-tw-6,G.pl+4,plotR-tw),by=clamp(y-22,G.pt,G.pt+ph-18);
+    g.fillStyle='rgba(0,0,0,.85)';roundRect(g,bx,by,tw,18,3);g.fill();g.strokeStyle=bad?C.red:'rgba(255,255,255,.5)';g.lineWidth=1;g.stroke();
+    g.fillStyle=bad?'#ff9db0':C.ink1;g.textAlign='left';g.fillText(txt,bx+5,by+9.5);
+  }
+  // 台词
+  S.speech=S.speech.filter(s=>s.t0+s.ttl>tnow);
+  const placed=[];
+  S.speech.forEach(s=>{
+    if(tnow<s.t0)return;const c=chips.find(x=>x.id===s.id);if(!c)return;
+    const age=tnow-s.t0,al=Math.min(1,age/180,(s.ttl-age)/600);
+    g.save();g.globalAlpha=clamp(al,0,1);g.font='600 '+(G.narrow?10.5:11.5)+'px '+SANS;
+    const tw=g.measureText(s.text).width+14,bh=20;let bx=c.cx+14;if(bx+tw>plotR-2)bx=Math.max(G.pl+2,c.cx-tw-14);let by=clamp(c.cy-bh/2,G.pt,G.pt+ph-bh);
+    let tries=0;while(tries++<6&&placed.some(p=>Math.abs(p.y-by)<bh+2&&bx<p.x+p.w&&bx+tw>p.x))by=clamp(by+(by<Hh/2?bh+3:-(bh+3)),G.pt,G.pt+ph-bh);
+    placed.push({x:bx,y:by,w:tw});
+    g.fillStyle='rgba(10,10,10,.94)';roundRect(g,bx,by,tw,bh,5);g.fill();g.strokeStyle=c.col;g.lineWidth=1.2;g.stroke();
+    g.fillStyle=c.col;g.beginPath();g.arc(bx+7,by+bh/2,2.6,0,Math.PI*2);g.fill();
+    g.fillStyle=C.ink1;g.textAlign='left';g.fillText(s.text,bx+13,by+bh/2+0.5);
+    g.restore();
+  });
+  // 犯规 / 触及 闪烁
+  const ff=tnow-(S.flash.foul||-1e9);if(ff<900){g.strokeStyle='rgba(255,77,112,'+(1-ff/900)+')';g.lineWidth=4;g.strokeRect(2,2,W-4,Hh-4)}
+  const fh=tnow-(S.flash.hit||-1e9);if(fh<700){g.strokeStyle='rgba(255,194,61,'+(1-fh/700)+')';g.lineWidth=3;g.strokeRect(2,2,W-4,Hh-4)}
+  const fpn=tnow-(S.flash.pnl||-1e9);if(fpn<1200){g.fillStyle='rgba(255,194,61,'+(0.10*(1-fpn/1200))+')';g.fillRect(0,0,W,Hh)}
+  if(!S.started&&!S.everEntered&&!S.result){g.font='600 12px '+SANS;g.fillStyle=C.ink3;g.textAlign='center';g.fillText('后面 '+F+' 根还没放出',xNow+(plotR-xNow)/2+G.sw,G.pt+ph/2)}
+}
+
+/* ---- 图上交互 ---- */
+function bindCanvas(){
+  const cv=$('#cv');if(!cv)return;
+  const loc=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+  const near=(y,ty)=>ty!=null&&Math.abs(y-ty)<=9;
+  const hitAt=(pt)=>{const g=app.geo,S=app.S;if(!g||!S)return null;
+    const c=g.chips.find(c=>Math.hypot(pt.x-c.cx,pt.y-c.cy)<=11);if(c)return{k:'chip',id:c.id};
+    if(S.pos&&!S.ended){const h=g.hits;
+      if(h.close&&pt.x>=h.close.x&&pt.x<=h.close.x+h.close.w&&pt.y>=h.close.y&&pt.y<=h.close.y+h.close.h)return{k:'close'};
+      if(near(pt.y,h.stopY)&&pt.x<g.plotR+60)return{k:'stop'};
+      if(near(pt.y,h.targetY)&&pt.x<g.plotR+60)return{k:'target'};
+      if(near(pt.y,h.entryY)&&pt.x<g.plotR+60)return{k:'out'}}
+    return null};
+  cv.addEventListener('pointerdown',e=>{
+    const S=app.S;if(!S)return;const pt=loc(e),h=hitAt(pt);if(!h)return;
+    if(h.k==='chip'){app.openChip=app.openChip===h.id?null:h.id;refreshUI();return}
+    if(h.k==='close'){actClose();return}
+    try{cv.setPointerCapture(e.pointerId)}catch(_){}
+    app.drag={kind:h.k,leg:h.k==='out'?null:h.k,price:app.geo.P(pt.y),id:e.pointerId};
+    if(h.k==='out')app.drag.leg=app.geo.P(pt.y)>S.pos.entry===(S.pos.dir>0)?'target':'stop';
+    e.preventDefault();
+  });
+  cv.addEventListener('pointermove',e=>{
+    const pt=loc(e),S=app.S;if(!S||!app.geo)return;
+    if(app.drag){app.drag.price=app.geo.P(pt.y);if(app.drag.kind==='out')app.drag.leg=app.drag.price>S.pos.entry===(S.pos.dir>0)?'target':'stop';return}
+    const h=hitAt(pt);cv.style.cursor=!h?'default':(h.k==='chip'||h.k==='close')?'pointer':'ns-resize';
+  });
+  const end=e=>{
+    const S=app.S,d=app.drag;if(!d)return;app.drag=null;try{cv.releasePointerCapture(e.pointerId)}catch(_){}
+    if(!S||!S.pos||S.ended)return;
+    const price=d.price;
+    if(d.kind==='out'&&Math.abs(price-S.pos.entry)<S.q.tick){setMsg('止盈止损不能正好在入场价上','warn');refreshUI();return}
+    if(d.leg==='stop')trySetStop(price);else trySetTarget(price);
+  };
+  cv.addEventListener('pointerup',end);
+  cv.addEventListener('pointercancel',()=>{app.drag=null});
+  cv.addEventListener('pointerleave',()=>{if(!app.drag)cv.style.cursor='default'});
+}
+let lastMsgCheck=0;
+function ensureLoop(){if(!app.raf)app.raf=requestAnimationFrame(loop)}
+function loop(ts){
+  app.raf=0;const dt=app.lastTs?Math.min(120,ts-app.lastTs):16;app.lastTs=ts;
+  if(app.screen==='play'&&app.S){
+    const S=app.S;
+    if(S.playing&&S.t<F){S.acc+=dt/1000*(S.ff?10:S.speed*2);while(S.acc>=1&&S.t<F&&S.playing){S.acc-=1;step()}}
+    if(S.msg&&S.msg.until<nowMs()&&!S.msg.cleared){S.msg.cleared=true;refreshUI()}
+    draw();app.raf=requestAnimationFrame(loop);
+  }
+}
+window.addEventListener('resize',()=>{if(app.screen==='play'){app.view=null}});
+
+/* ============ 启动 ============ */
+render();
+window.__qr={app,get store(){return store},ROSTER,KINDS,glicko2,genQuestion,simulate,tierIdx,TIERS,H,F,
+  api:{actEnter,actBE,actHalf,actClose,trySetStop,trySetTarget,togglePlay,setSpeed,stepOne,nextQ,startRound,startDuel,goHome,step,startPlay,pausePlay,nemesisId,fp,lastClose,unitNow,totalNow,
+  runOpp,pickOpps,buildRound,buildDuel,verdictOf}};
+})();
+</script>
+</body>
+</html>

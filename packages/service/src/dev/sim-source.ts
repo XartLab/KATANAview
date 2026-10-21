@@ -12,6 +12,9 @@ export const SIM_SOURCE_ID = 'sim'
 export function simSourceInfo(): SourceInfo {
   const capabilities: SourceInfo['capabilities'] = {}
   for (const id of CAPABILITY_IDS) capabilities[id] = id === 'bars' ? { ok: true, intervals: 'all' } : { ok: true }
+  // 模拟市场没有账户：不假装有（不画假数据）。
+  for (const id of ['account', 'trading'] as const)
+    capabilities[id] = { ok: false, reason: { code: 'source_unsupported', text: '模拟行情没有账户' } }
   return {
     id: SIM_SOURCE_ID,
     venue: 'sim',

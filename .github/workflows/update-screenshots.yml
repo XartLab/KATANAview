@@ -3,6 +3,10 @@
 #   确认能稳定通过（生成时碰上偶发不稳的画面，这一遍会挂出来）；最后摘掉标签。推回去的提交由 GITHUB_TOKEN 推，不会再触发 CI，
 #   这一步的「再跑一遍」就是它的检查。合并前逐张看过新基线（PR 里贴新旧对比）。
 # - 手动触发（Actions 页面 Run workflow）：在所选分支上重生成，推到 ci/update-screenshots 分支，逐张看过再合。
+# 分 4 片并行（跟 ci.yml 的浏览器测试同一种切法，Playwright 的 --shard）：每片重生成自己那份用例的基线，打成包传出；
+# 汇总任务把 4 个包合到同一份工作目录（先查有没有两片写了同一个文件，有就报错退出），提交一次。
+# 每个用例只属于一片，基线的路径又只由用例决定，所以各片写出的文件互不重叠（#383 调研实测）；「用新基线再跑一遍」也按片做：
+# 一片重生成完，接着用自己的新基线把自己那份用例再跑一遍，合起来就是把整套再跑一遍。
 # 两种都只重写比对不过的基线（--update-snapshots=changed）：重写全部（all）会把容差内的像素噪声也写进 PR，带进无关的图（#339）。
 # 代价：比对有 0.1% 的容差，一处小改动（例如十字线时间标签换了写法，差 284 像素）可能在容差内，基线留着旧图；
 # 这类改动要在浏览器测试里断言画出来的内容，不能靠截图比对兜底。
@@ -22,10 +26,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  update:
+  regenerate:
+    name: Regenerate shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'update-screenshots'
     # 在 Playwright 镜像（容器）里跑，只派给有 Docker 的 runner（见 ci.yml 顶上的说明）。
     runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3, 4]
+        shardTotal: [4]
     env:
       pnpm_config_registry: https://registry.npmmirror.com
     container:
@@ -34,7 +44,7 @@ jobs:
       - run: apt-get update && apt-get install -y --no-install-recommends git curl
       - uses: actions/checkout@v7
         with:
-          # PR 上检出 PR 的分支本身（不是合并提交），才能把新基线推回去。
+          # PR 上检出 PR 的分支本身（不是合并提交），保证基线是在这个分支的代码上生成的。
           ref: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -42,12 +52,80 @@ jobs:
           node-version: 22
       # 同 ci.yml：不拉那 183 MB 的 pnpm store 缓存，装包走 npmmirror。
       - run: pnpm install --frozen-lockfile
+      # --reporter 盖掉配置里 CI 才有的 blob 报告：这里不合并报告，不用写。
       - name: Regenerate baselines
-        run: pnpm test:e2e:update
-      - name: Run the browser tests again against the new baselines
+        run: pnpm test:e2e:update --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=list,github
+      - name: Run this shard again against the new baselines
         if: github.event_name == 'pull_request'
-        run: pnpm test:e2e
+        run: pnpm test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=list,github
+      # 只把这一片改过 / 新增的基线打成包（-z 与 --null：文件名里可能有中文，git 不加 -z 会把它转义）。
+      - name: Pack the changed baselines
+        id: pack
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git ls-files -z --modified --others --exclude-standard -- packages/chart/e2e/__screenshots__ e2e/__screenshots__ > changed.list
+          if [ -s changed.list ]; then
+            tar --null -czf "baselines-${{ matrix.shardIndex }}.tgz" -T changed.list
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+            tr -cd '\0' < changed.list | wc -c | xargs echo 'Changed baselines in this shard:'
+          else
+            echo 'Baselines unchanged in this shard.'
+          fi
+      # 容器里以 root 跑，留下的文件自托管 runner 删不掉；放开权限让宿主清理。
+      - if: always()
+        run: chmod -R a+rwX "$GITHUB_WORKSPACE"
+      - if: steps.pack.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: baselines-${{ matrix.shardIndex }}
+          path: baselines-${{ matrix.shardIndex }}.tgz
+          retention-days: 1
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: update-screenshots-results-${{ matrix.shardIndex }}
+          path: |
+            packages/chart/test-results
+            test-results
+          retention-days: 7
+
+  commit:
+    name: Merge the baselines and commit
+    needs: regenerate
+    # 分片没过也要跑：要摘标签，并把失败报出来。
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || github.event.label.name == 'update-screenshots') }}
+    runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends git curl
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
+      - if: needs.regenerate.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: baselines-*
+          path: baseline-packs
+      - name: Merge the shards' baselines
+        if: needs.regenerate.result == 'success'
+        run: |
+          shopt -s nullglob
+          packs=(baseline-packs/*/*.tgz)
+          echo "Baseline packs: ${#packs[@]}"
+          # 每个用例只属于一片，基线文件不该重叠；重叠说明分片的假设破了，宁可报错也不让后一片悄悄盖掉前一片。
+          for pack in "${packs[@]}"; do tar -tzf "$pack"; done | sort | uniq -d > overlap.txt
+          if [ -s overlap.txt ]; then
+            echo '::error::有基线文件被不止一片写到：'
+            cat overlap.txt
+            exit 1
+          fi
+          for pack in "${packs[@]}"; do tar -xzf "$pack"; done
       - name: Commit the new baselines
+        if: needs.regenerate.result == 'success'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config user.name 'github-actions[bot]'
@@ -55,8 +133,8 @@ jobs:
           git add packages/chart/e2e/__screenshots__ e2e/__screenshots__
           if git diff --cached --quiet; then echo 'Baselines unchanged.'; exit 0; fi
           git commit -m 'test: 在 Playwright 官方镜像里重生成截图基线'
-          if [ '${{ github.event_name }}' = 'pull_request' ]; then
-            git push origin 'HEAD:${{ github.head_ref }}'
+          if [ "$EVENT_NAME" = 'pull_request' ]; then
+            git push origin "HEAD:$HEAD_REF"
           else
             git checkout -B ci/update-screenshots
             git push --force origin ci/update-screenshots
@@ -69,11 +147,8 @@ jobs:
       # 容器里以 root 跑，留下的文件自托管 runner 删不掉；放开权限让宿主清理。
       - if: always()
         run: chmod -R a+rwX "$GITHUB_WORKSPACE"
-      - if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: update-screenshots-results
-          path: |
-            packages/chart/test-results
-            test-results
-          retention-days: 7
+      - name: Fail if a shard failed
+        if: ${{ !cancelled() && needs.regenerate.result != 'success' }}
+        run: |
+          echo '::error::有分片没过，没有提交基线（结果：${{ needs.regenerate.result }}）。看各分片的日志与 update-screenshots-results-* 产物。'
+          exit 1

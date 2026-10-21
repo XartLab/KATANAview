@@ -133,7 +133,6 @@ export const PREV_CLOSE_PARTS = [
   ['value', '值'],
   ['line', '线形图'],
 ] as const satisfies readonly (readonly [string, string])[]
-export type PrevClosePart = (typeof PREV_CLOSE_PARTS)[number][0]
 
 /** 设置里「前一天收盘」勾了哪几部分，凑成引擎的 off / label / line / both。设置里没有、不是列表都当隐藏（默认就是隐藏，跟加这项之前一样）。 */
 export function prevCloseShown(settings: Record<string, unknown>): AxisLabelMode {

@@ -5,7 +5,7 @@ import sys
 
 root = sys.argv[1]
 STATUS = ['有', '部分', '没有', '等后端', '不做']
-files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM'}
+files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP'}
 
 
 def rows(text):
@@ -81,11 +81,11 @@ def package(m):
     if p == '154':
         return m.group(0)
     c = pk[p]
-    want = [sum(c.values()), c['ATAS'], c['TV'], c['OM']]
+    want = [sum(c.values()), c['ATAS'], c['TV'], c['OM'], c['TSP']]
     return m.group(0)[: m.start(3) - m.start(0)] + ' | '.join(str(n) for n in want) + ' |'
 
 
-readme = re.sub(r'\| \[#(\d+)\]\(https[^)]*\) \| ([^|]*)\| (\d+) \| (\d+) \| (\d+) \| (\d+) \|', package, readme)
+readme = re.sub(r'\| \[#(\d+)\]\(https[^)]*\) \| ([^|]*)\| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|', package, readme)
 open(path, 'w', encoding='utf-8').write(readme)
 readme = re.sub(r'\| 文件 \| 参照 \| 行数 \| 有 \| 部分 \| 没有 \| 等后端 \|\n\|---\|---\|---\|---\|---\|---\|---\|\n',
                 '| 文件 | 参照 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |\n|---|---|---|---|---|---|---|---|\n', readme)

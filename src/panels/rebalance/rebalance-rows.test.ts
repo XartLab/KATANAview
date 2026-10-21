@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { formatQty, signedQty } from '../../ledger/format'
+import { formatQty, signedQty } from '@katanaview/ledger'
 import { CATALOG_ITEMS } from '../catalog'
 import { isBuilt, specFor } from '../registry'
 import type { Rebalance, RebalanceRow, RebalanceTrade } from './rebalance'
