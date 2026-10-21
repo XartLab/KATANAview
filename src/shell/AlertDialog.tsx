@@ -29,6 +29,7 @@ import {
   type AlertDraft,
   type AlertTarget,
 } from './alert-form'
+import { useDisplayZone } from '../time/use-display-zone'
 
 // 建 / 改价格告警（#40）。照 OpenMarket（图上右键任意价位：高于 / 低于、一次或重复、可设到期）与 TradingView 的建告警窗：
 // 品种、条件、价格、触发、到期、备注。从图上右键、Alt+A、自选的行菜单、告警面板打开；改的时候带上告警的 id。
@@ -43,6 +44,7 @@ export function AlertDialog({
   controller: ConsoleController
   onClose: () => void
 }) {
+  useDisplayZone()
   const connections = useSelector(controller.store, (state) => state.prefs.connections)
   const alerts = useSelector(controller.store, (state) => state.prefs.alerts.alerts)
   // 关窗时内容留到动画播完（跟别的对话框一样）：记着最后一次打开的目标与那时的告警。

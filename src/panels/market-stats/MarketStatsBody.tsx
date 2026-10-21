@@ -13,6 +13,7 @@ import type { PanelContext } from '../kit/types'
 import { LABEL_HEIGHT, TPS_HEIGHT } from './market-stats-draw'
 import { MARKET_STATS_PAINTER, type MarketStatsStatus, type MarketStatsView } from './market-stats-painter'
 import { ShareBar } from './ShareBar'
+import { useDisplayZone } from '../../time/use-display-zone'
 
 // 市场统计主体（主线程这一半）：头部（品种、交易所、最新价、TPS）与两段的标题、比例条是 DOM，三条小折线交给画图 Worker 画
 // （market-stats-painter.ts）。标题行叠在画布上，位置用跟画布同样的数（TPS_HEIGHT、LABEL_HEIGHT，两段平分剩下的）。
@@ -58,6 +59,7 @@ type Props = {
 }
 
 function MarketStats({ source, symbol, base, quote, precision, tick, price }: Props) {
+  useDisplayZone()
   const [status, setStatus] = useState<MarketStatsStatus>({
     type: 'status',
     state: 'loading',

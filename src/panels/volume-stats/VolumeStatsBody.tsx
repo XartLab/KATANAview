@@ -8,6 +8,7 @@ import { StatsHeader } from '../kit/StatsHeader'
 import { formatDayMinute } from '../../time/format'
 import type { PanelContext } from '../kit/types'
 import { VOLUME_STATS_PAINTER, type VolumeStatsStatus, type VolumeStatsView } from './volume-stats-painter'
+import { useDisplayZone } from '../../time/use-display-zone'
 
 // 成交量统计主体（主线程这一半）：头部的读数是 DOM，图交给画图 Worker 画，K 线也在 Worker 里收（volume-stats-painter.ts）。
 
@@ -29,6 +30,7 @@ export function VolumeStatsBody({ ctx }: { ctx: PanelContext }) {
 }
 
 function VolumeStats({ source, symbol }: { source: string; symbol: string }) {
+  useDisplayZone()
   const [status, setStatus] = useState<VolumeStatsStatus>({ type: 'status', state: 'loading', readout: null })
   const view = (element: HTMLElement): VolumeStatsView => ({ palette: readStatsPalette(element) })
   const { readout } = status

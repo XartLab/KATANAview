@@ -10,6 +10,7 @@ import { StatsHeader } from '../kit/StatsHeader'
 import { formatDayMinute } from '../../time/format'
 import type { PanelContext } from '../kit/types'
 import { LIQUIDITY_STATS_PAINTER, type LiquidityStatsStatus, type LiquidityStatsView } from './liquidity-stats-painter'
+import { useDisplayZone } from '../../time/use-display-zone'
 
 // 流动性统计主体（主线程这一半）：头部的读数是 DOM，图交给画图 Worker 画，盘口与盘口历史也在 Worker 里收
 // （liquidity-stats-painter.ts）。这里按品种的价格定向数据源要历史时的档宽。
@@ -60,6 +61,7 @@ function LiquidityStats({
   tick: number
   price: number | null
 }) {
+  useDisplayZone()
   const [status, setStatus] = useState<LiquidityStatsStatus>({ type: 'status', state: 'loading', readout: null })
   const view = (element: HTMLElement): LiquidityStatsView => ({
     palette: readStatsPalette(element),
