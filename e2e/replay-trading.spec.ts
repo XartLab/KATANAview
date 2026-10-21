@@ -539,6 +539,35 @@ test.describe('回放交易面板与下单面板', () => {
     await expect(rows.first()).toContainText('SIM1USDT.P')
   })
 
+  test('replay-trading-kpi-narrow: 最窄的面板里 KPI 格不重叠，数字与小字都在自己的格子里', async ({ page }) => {
+    await openPanel(page, { kind: 'replayTrading', width: 320, height: 640, settings: { cash: CASH } })
+    await startReplay(page)
+    const pane = page.locator('#pane')
+    await pane.getByRole('button', { name: '开始回放交易' }).click()
+    const cells = pane.locator('.kc-rt-kpi-row .k-lcd')
+    await expect(cells).toHaveCount(6)
+    const look = await cells.evaluateAll((els) =>
+      els.map((el) => {
+        const box = el.getBoundingClientRect()
+        const texts = [...el.querySelectorAll<HTMLElement>('.v, .n')]
+        return {
+          rect: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+          clipped: texts.filter((text) => text.scrollWidth > text.clientWidth).map((text) => text.textContent),
+        }
+      }),
+    )
+    for (const cell of look) expect(cell.clipped, `${cell.clipped}`).toEqual([])
+    for (const [i, a] of look.entries())
+      for (const b of look.slice(i + 1)) {
+        const apart =
+          a.rect.right <= b.rect.left + 0.5 ||
+          b.rect.right <= a.rect.left + 0.5 ||
+          a.rect.bottom <= b.rect.top + 0.5 ||
+          b.rect.bottom <= a.rect.top + 0.5
+        expect(apart).toBe(true)
+      }
+  })
+
   for (const width of [300, 340]) {
     test(`replay-trading-narrow-${width}: 窄面板里开账户的表单不截断数字：初始资金的整个数看得全，整个表单不横向溢出`, async ({
       page,
