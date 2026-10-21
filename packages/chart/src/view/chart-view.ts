@@ -907,6 +907,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   paneButtons.paint(model.options.colors)
   const ticker = window.setInterval(() => {
     if (model.options.lastPrice.countdown && model.options.intervalMs !== null && model.display.length > 0) invalidate()
+    // 十字线时间标签下的「离现在多久」跟着 frame.now 走：十字线停着不动时也要每秒重画上层，不依赖倒计时开没开
+    else if (shownCrosshair().crosshair) invalidate(false)
   }, 1000)
   relayout()
 

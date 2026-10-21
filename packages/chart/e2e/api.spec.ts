@@ -712,3 +712,39 @@ test('setNow：十字线时间标签下面一行写离「现在」多久；宿�
   expect(days).toBeGreaterThan(0)
   expect(result.wall[1]).toMatch(new RegExp(`^${days} 天`))
 })
+
+test('十字线停着不动、倒计时关着：「离现在多久」也每秒跟着现在走', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const proto = CanvasRenderingContext2D.prototype
+    const original = proto.fillText
+    let drawn: string[] = []
+    proto.fillText = function (text: string, ...rest: [number, number, number?]) {
+      drawn.push(text)
+      return original.call(this, text, ...rest)
+    }
+    const chart = window.harness.chart!
+    chart.applyOptions({ lastPrice: { countdown: false } })
+    const bar = window.harness.history[window.harness.history.length - 20]
+    const MINUTE = 60_000
+    let now = bar.time + 5 * MINUTE
+    chart.setNow(() => now)
+    chart.setCrosshair({ time: bar.time, price: null })
+    // 等十字线与刻度的动效走完，画面静止
+    await new Promise((resolve) => setTimeout(resolve, 800))
+    const ago = () => {
+      const at = drawn.map((text) => text.startsWith('周')).lastIndexOf(true)
+      return at < 0 ? null : drawn[at + 1]
+    }
+    const before = ago()
+    // 只拨钟，不碰图：重画只能来自每秒的计时
+    now += 10 * MINUTE
+    drawn = []
+    await new Promise((resolve) => setTimeout(resolve, 1300))
+    const after = ago()
+    chart.setNow(null)
+    proto.fillText = original
+    return { before, after }
+  })
+  expect(result.before).toBe('5 分钟前')
+  expect(result.after).toBe('15 分钟前')
+})
