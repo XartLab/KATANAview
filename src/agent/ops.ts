@@ -1,8 +1,7 @@
 import type { Resource } from '../connections/agent-permissions'
 import type { DeniedFields } from '../connections/agent-denials'
-import type { GatewayResult, OrderRequest } from '../execution'
-import type { LedgerAction, LedgerResult } from '../ledger/actions'
-import type { LedgerQuery } from '../ledger/ledger-store'
+import type { GatewayResult, OrderRequest } from '@katanaview/execution'
+import type { LedgerAction, LedgerResult, LedgerQuery } from '@katanaview/ledger'
 import { log } from '../logging/log'
 import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
@@ -271,7 +270,7 @@ export const OPS = {
   /** 收藏的资产（跟账户走，所有工作区共用一份）：资产代码，如 BTC。 */
   symbolFavorites: read('state', ({ controller }) => [...controller.store.state.prefs.symbolFavorites]),
   /**
-   * 界面的显示时区（用户在菜单 › 时区里选的，只有界面能改）。Agent 读回的时刻一律是毫秒时间戳，不受它影响；
+   * 界面的显示时区（用户在菜单 › 设置 › 时区里选的，只有界面能改）。Agent 读回的时刻一律是毫秒时间戳，不受它影响；
    * 要对上界面上写的字，按 zone（IANA 名，选了「本地」时是这台电脑的）和 offsetMinutes（现在的偏移）换算。
    * setting 是原始的选择：local、utc 或 IANA 名。图表的 timezone 设置另有「跟随全局」（global）和「交易所」（exchange）。
    */

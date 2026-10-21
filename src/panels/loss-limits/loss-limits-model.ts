@@ -1,8 +1,13 @@
-import type { AccountRiskView } from '../../execution'
-import { dec } from '../../ledger/num'
-import type { Account } from '../../ledger/types'
-import { LIMIT_INFO, limitName, type Level, type Limit, type LimitKind, type PendingChange } from '../../risk'
-import { formatAmount, formatMoneyAmount } from '../../ledger/format'
+import {
+  type AccountRiskView,
+  LIMIT_INFO,
+  limitName,
+  type Level,
+  type Limit,
+  type LimitKind,
+  type PendingChange,
+} from '@katanaview/execution'
+import { dec, formatAmount, formatMoneyAmount, type Account } from '@katanaview/ledger'
 import { formatHourMinute } from '../../time/format'
 
 // 亏损限额面板的行（决策记录 0021，#338）：把 Gateway 给的一个账户的风险视图变成屏幕上的字。纯函数，不碰界面。

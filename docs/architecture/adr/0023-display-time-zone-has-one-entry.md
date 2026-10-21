@@ -10,7 +10,7 @@
 ## 决定
 
 - **显示时区是个人偏好 `Prefs.displayZone`**，默认 `'local'`（浏览器本机时区）。取值：`'local'`、`'utc'` 或任意 IANA 名（`Intl.supportedValuesOf('timeZone')` 里的）。
-  放在菜单 › 时区。对话框的列表（`src/time/zone-list.ts`）每项写「(UTC+8) 上海」，顶上一组「常用」（本地、UTC、当前图表品种的交易所时区、上海、香港、东京、新加坡、悉尼、伦敦、纽约、芝加哥），
+  放在菜单 › 设置 › 时区。对话框的列表（`src/time/zone-list.ts`）每项写「(UTC+8) 上海」，顶上一组「常用」（本地、UTC、当前图表品种的交易所时区、上海、香港、东京、新加坡、悉尼、伦敦、纽约、芝加哥），
   其余按偏移从小到大排；常用的城市写中文（Intl 不提供城市中文名，所以这八个是我们手写的映射），其余城市用 IANA 最后一段，灰字放 IANA 名与 Intl 的中文通用名。
   搜索同时认城市、IANA 名、中文通用名、偏移。选中的用 ✓（跟菜单里的勾一致）。改动走 `controller.setPrefs`，跨标签页同步，同 0010。
 - **时间换算只在一处**：图表包的 `model/zone.ts`（`zonedParts`、`zonedWallToTime`、`zoneOffsetMs`）。不手写偏移表：IANA 名交给浏览器的 `Intl.DateTimeFormat`，

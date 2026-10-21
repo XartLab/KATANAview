@@ -396,7 +396,7 @@ const fields: FieldSpec[] = [
     type: 'enum',
     default: 'global',
     options: TIME_ZONES,
-    tip: '跟随全局：用菜单 › 时区里选的显示时区（默认本地）。交易所：这个品种所在交易所的时区（模拟市场是 UTC）。日线及以上的柱按交易日（UTC 0 点）标日期，不随时区挪',
+    tip: '跟随全局：用菜单 › 设置 › 时区里选的显示时区（默认本地）。交易所：这个品种所在交易所的时区（模拟市场是 UTC）。日线及以上的柱按交易日（UTC 0 点）标日期，不随时区挪',
   },
   {
     key: 'sessionBreaks',

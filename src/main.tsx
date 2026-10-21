@@ -5,8 +5,9 @@ import { installGlobalLogging } from './logging/global'
 import { localService } from './connections/local-service'
 import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
 import { startServiceFeeds } from './connections/service-feeds'
-import { TRADE_LOCK_KEY } from './execution'
+import { TRADE_LOCK_KEY } from '@katanaview/execution'
 import { createBrowserLedger } from './ledger/browser'
+import { createLinkBridge, openLinkChannel } from './panels/kit/link-bridge'
 import { createFlowClient, FlowContext } from './panels/kit/flow-client'
 import { createPaintClient, PaintContext } from './panels/kit/paint-client'
 import { createConsoleRouter } from './router'
@@ -16,6 +17,7 @@ import { playSound } from './panels/kit/alert-sound'
 import { startAlertMonitor } from './workspace/alert-monitor'
 import { followDisplayZone } from './workspace/follow-display-zone'
 import { followSoundSettings } from './workspace/follow-sound'
+import { createWindowLocks } from './workspace/window-locks'
 import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from './workspace/store'
 // 字体照 OpenMarket：界面与数字用 Inter，等宽用 JetBrains Mono（均为 OFL，随应用打包）；中文落到系统字体。
 import '@fontsource-variable/inter'
@@ -48,8 +50,13 @@ try {
 
 // 交易台账（决策记录 0014）：存在 IndexedDB 里，多标签页互相通知。
 const { ledger, dispose: disposeLedger } = createBrowserLedger()
-const controller = createConsoleController(storage, ledger)
+// 多窗口（决策记录 0028）：同一工作区只在一个窗口打开（Web Locks），联动组跨窗口（BroadcastChannel）。
+const controller = createConsoleController(storage, ledger, undefined, {
+  locks: createWindowLocks(),
+  bridge: createLinkBridge(openLinkChannel()),
+})
 import.meta.hot?.dispose(disposeLedger)
+import.meta.hot?.dispose(controller.dispose)
 import.meta.hot?.dispose(() => controller.execution.dispose())
 // 多窗口：另一个窗口改了存档，这里跟着更新。
 const syncWindow = (event: StorageEvent) => {

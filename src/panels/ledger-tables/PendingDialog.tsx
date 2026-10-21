@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatPrice, formatQty } from '../../ledger/format'
+import { formatPrice, formatQty } from '@katanaview/ledger'
 import { formatDateTime } from '../../time/format'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'

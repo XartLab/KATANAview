@@ -17,7 +17,6 @@ export const STATUS_FILTERS = [
   ['stopped', '已停止'],
   ['expired', '已过期'],
 ] as const
-export type StatusFilter = (typeof STATUS_FILTERS)[number][0]
 
 export const STATUS_LED: Record<AlertStatus, LedState> = {
   active: 'ok',

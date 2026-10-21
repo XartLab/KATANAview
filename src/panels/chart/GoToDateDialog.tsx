@@ -10,7 +10,7 @@ import { dayBounds, parseDateTime, RANGE_PRESETS, rangeStart, toInputs } from '.
 import { liveCharts } from './live-charts'
 
 // 转到日期（Alt+G）照 TradingView 底部的 Go to：「日期」页转到某一刻，「自定义区间」页设起、止。
-// 日期与时刻按这张图的时区解读（设置 › 时间轴 › 时区，默认跟随菜单 › 时区）；时刻可以空（起、日期页是当天 0 点，止是当天结束）。
+// 日期与时刻按这张图的时区解读（设置 › 时间轴 › 时区，默认跟随菜单 › 设置 › 时区）；时刻可以空（起、日期页是当天 0 点，止是当天结束）。
 
 const TABS = [
   ['date', '日期'],

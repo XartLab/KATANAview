@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import type { Dec } from '../../ledger/num'
-import type { ReplayReport } from '../../ledger/replay-report'
+import type { Dec, ReplayReport } from '@katanaview/ledger'
 import { PerformanceChart } from '../journal/PerformanceChart'
 import { equityBars, overviewCards } from './replay-trading-view'
 import { ReportCards } from './ReportCards'

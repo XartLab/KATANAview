@@ -32,7 +32,7 @@ const fields: FieldSpec[] = [
     default: '',
     maxLength: 16,
     placeholder: '2026-10-08 00:00',
-    tip: '按显示时区（菜单 › 时区）写成 2026-10-08 或 2026-10-08 13:05',
+    tip: '按显示时区（菜单 › 设置 › 时区）写成 2026-10-08 或 2026-10-08 13:05',
   },
   {
     key: 'customEnd',

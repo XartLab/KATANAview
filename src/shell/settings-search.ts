@@ -1,0 +1,28 @@
+// 设置窗口的搜索：按设置项的标题与说明过滤。多个词用空白隔开，都出现才算命中，不分大小写。
+// 搜的是登记表里的文字（settings-pages.ts），不是屏幕上的文字：页面里随状态变的提示（「关着：……」）不参与。
+
+import type { SettingItem } from './settings-types'
+
+export type SettingsSearchable = {
+  id: string
+  items: readonly SettingItem[]
+}
+
+const terms = (query: string): string[] => query.toLowerCase().split(/\s+/).filter(Boolean)
+
+export function matchesSetting(item: SettingItem, query: string): boolean {
+  const words = terms(query)
+  if (words.length === 0) return true
+  const haystack = `${item.title}\n${item.description}`.toLowerCase()
+  return words.every((word) => haystack.includes(word))
+}
+
+/** 每一页命中的设置项 id；没有命中的页不在结果里。查询为空时每页都是全部项。 */
+export function searchPages(pages: readonly SettingsSearchable[], query: string): Map<string, ReadonlySet<string>> {
+  const result = new Map<string, ReadonlySet<string>>()
+  for (const page of pages) {
+    const hits = new Set(page.items.filter((item) => matchesSetting(item, query)).map((item) => item.id))
+    if (hits.size > 0) result.set(page.id, hits)
+  }
+  return result
+}

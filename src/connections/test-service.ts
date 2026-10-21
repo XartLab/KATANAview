@@ -29,9 +29,10 @@ export const systemTime: ServiceClock = {
 export function simInfo(without: readonly CapabilityId[] = []): SourceInfo {
   const capabilities: SourceInfo['capabilities'] = {}
   for (const id of CAPABILITY_IDS)
-    capabilities[id] = without.includes(id)
-      ? { ok: false, reason: { code: 'source_unsupported', text: `模拟源没有 ${id}` } }
-      : { ok: true }
+    capabilities[id] =
+      without.includes(id) || id === 'account' || id === 'trading'
+        ? { ok: false, reason: { code: 'source_unsupported', text: `模拟源没有 ${id}` } }
+        : { ok: true }
   return {
     id: 'sim',
     venue: 'sim',

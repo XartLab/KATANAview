@@ -1,0 +1,69 @@
+// OKX 适配器测试共用的夹具（放在 dev/ 里：它要引假 OKX）：起一个假 OKX，造真的 okx-api 实现的 OkxRest / OkxStream 连它，再造适配器。
+import type { ServedSource, ServiceClock } from '@katanaview/market/wire'
+import { FAKE_NOW } from './fake-okx-data.ts'
+import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
+import { createOkxAdapter, type OkxAdapter } from '../okx/adapter.ts'
+import { createOkxRest } from '../okx/rest.ts'
+import { createOkxStream } from '../okx/stream.ts'
+
+export const clock: ServiceClock = { now: () => FAKE_NOW, every: () => () => {} }
+
+export const BTC = 'BTCUSDT@okx'
+export const BTC_PERP = 'BTCUSDT.P@okx'
+export const BTC_INVERSE_PERP = 'BTCUSD.P@okx'
+
+export type Rig = {
+  fake: FakeOkx
+  adapter: OkxAdapter
+  source: ServedSource
+  logs: { message: string; error?: unknown }[]
+  close(): Promise<void>
+}
+
+export async function createRig(options: { reconnectMs?: number } = {}): Promise<Rig> {
+  const fake = await startFakeOkx()
+  const logs: Rig['logs'] = []
+  const adapter = createOkxAdapter({
+    rest: createOkxRest({ baseUrl: fake.url, minGapMs: { candles: 0, historyCandles: 0, other: 0 } }),
+    stream: createOkxStream({ wsUrl: fake.wsUrl, reconnectMs: options.reconnectMs ?? 20, log: () => {} }),
+    depthBackoff: () => 0,
+    log: (message, error) => logs.push({ message, error }),
+  })
+  return {
+    fake,
+    adapter,
+    source: adapter.open(clock),
+    logs,
+    async close() {
+      adapter.close()
+      await fake.close()
+    },
+  }
+}
+
+/** 轮询等条件成立（假服务和 okx-api 都是异步的）。 */
+export async function until(condition: () => boolean, what: string, timeoutMs = 3000): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  while (!condition()) {
+    if (Date.now() > deadline) throw new Error(`等不到：${what}`)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  }
+}
+
+export const signal = () => new AbortController().signal
+
+/** 订阅收集器：条目与状态变化。 */
+export function collect<T>() {
+  const items: T[] = []
+  const statuses: { live: boolean; message?: string }[] = []
+  return {
+    items,
+    statuses,
+    push: (value: T | readonly T[]) => {
+      if (Array.isArray(value)) items.push(...(value as T[]))
+      else items.push(value as T)
+    },
+    status: (live: boolean, message?: string) => statuses.push(message === undefined ? { live } : { live, message }),
+    last: () => statuses[statuses.length - 1],
+  }
+}

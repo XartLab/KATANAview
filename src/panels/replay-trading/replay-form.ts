@@ -1,5 +1,5 @@
-import type { ReplayAccountInput } from '../../execution'
-import { D } from '../../ledger/num'
+import type { ReplayAccountInput } from '@katanaview/execution'
+import { D } from '@katanaview/ledger'
 import type { Settings } from '../kit/types'
 import { formatDateTimeOrDash } from '../journal/journal-view'
 import type { DisplayZone } from '../../time/zone'

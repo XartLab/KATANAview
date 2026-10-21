@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { agentKey, RESOURCE_INFO, RESOURCES, type Level, type Levels } from '../connections/agent-permissions'
-import { createLedger } from '../ledger/ledger-store'
-import { createMemoryPort } from '../ledger/port'
+import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import { summarizeDenials } from '../connections/agent-denials'
 import { log } from '../logging/log'
 import type { StoragePort } from '../workspace/model'

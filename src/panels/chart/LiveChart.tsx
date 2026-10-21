@@ -319,7 +319,7 @@ export function LiveChart({
   // 品种水印写品种与周期（图例里的那两个）；设置里打开了才用。
   const code = parseSymbolRef(symbol).code
   const title = `${code}, ${timeframeLabel(ctx)}`
-  // 时间轴与十字线的时区：设置 › 时间轴 › 时区（默认跟随菜单 › 时区）；全局的变了这里跟着变。
+  // 时间轴与十字线的时区：设置 › 时间轴 › 时区（默认跟随菜单 › 设置 › 时区）；全局的变了这里跟着变。
   const zone = useChartZone(ctx, symbol)
 
   useEffect(() => {

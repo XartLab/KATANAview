@@ -2,9 +2,17 @@ import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import { lookupInstrument, useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
-import type { InstrumentInput, TradeInput } from '../../ledger/actions'
-import { canon, D, normalize } from '../../ledger/num'
-import { INSTRUMENT_KINDS, type Account, type InstrumentKind, type InstrumentSpec } from '../../ledger/types'
+import {
+  type InstrumentInput,
+  type TradeInput,
+  canon,
+  D,
+  normalize,
+  INSTRUMENT_KINDS,
+  type Account,
+  type InstrumentKind,
+  type InstrumentSpec,
+} from '@katanaview/ledger'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { zoneLabel } from '../../time/zone'
 import { Button } from '../../ui/Button'
@@ -83,7 +91,7 @@ function ExecutionForm({
 }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
-  // 时间框按全局显示时区写与读（菜单 › 时区）；偏移按对话框打开那一刻算。
+  // 时间框按全局显示时区写与读（菜单 › 设置 › 时区）；偏移按对话框打开那一刻算。
   const zone = useDisplayZone()
   const [openedAt] = useState(() => Date.now())
   const accounts = useLedgerRead(readAccounts).filter(

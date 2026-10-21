@@ -1,10 +1,13 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import type { LedgerAction, LedgerResult } from '../../ledger/actions'
-import { zonedClock } from '../../ledger/journal-clock'
-import type { JournalRow } from '../../ledger/journal'
-import { statsByPlaybook } from '../../ledger/journal-stats'
-import type { Playbook } from '../../ledger/types'
+import {
+  type LedgerAction,
+  type LedgerResult,
+  type JournalRow,
+  type Playbook,
+  statsByPlaybook,
+} from '@katanaview/ledger'
+import { zonedClock } from '../../time/clock'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
