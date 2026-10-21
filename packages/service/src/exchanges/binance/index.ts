@@ -24,8 +24,7 @@ import { FIRST_TIME, parseRef, VENUE } from './symbols.ts'
 export const BINANCE_SOURCE_ID = 'binance'
 
 export type { BinanceEndpoints } from './endpoints.ts'
-export { BINANCE_ENDPOINTS } from './endpoints.ts'
-export { BINANCE_TUNING, type BinanceTuning } from './market.ts'
+export type { BinanceTuning } from './market.ts'
 
 const unsupported = (text: string): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
 
