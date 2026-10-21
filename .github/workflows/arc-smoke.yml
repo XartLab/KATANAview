@@ -1,126 +1,46 @@
-# ARC（k3s + runner scale set）验证：只手动触发，不挂在 push / pull_request 上。#383 的 spike，做法见 docs/contributing/ci-runner-arc.md。
-#
-# 要能跑，这个文件得先在默认分支上（GitHub 的规则：手动触发的 workflow 要存在于默认分支；跑过一次以后才能用 --ref 指别的分支，
-# 出处见文档）。runs-on 读仓库变量 ARC_SCALE_SET，不设就是 install.sh 默认的 scale set 名 katana-arc。
-# scale set 不存在或离线时任务会一直排队（排队超过 24 小时才失败），所以先用 install.sh verify 确认 listener 在线，再触发。
-#
-# 必做的三项：
-# - docker-hello：  dind 里 docker run hello-world。
-# - playwright-cli：在 Playwright 官方镜像里跑 npx playwright --version（用 docker run，验 dind 能拉大镜像、跑得起来）。
-# - container-job： jobs.<id>.container 的任务（ci.yml 的浏览器测试就是这种），在同一个镜像里跑；runner 把自己的 node 挂进容器，checkout 也要能用。
-# 可选的第四项 container-e2e：在 container 任务里跑一片真实 e2e（截图比对），回答「截图结果跟现在的自托管机一致吗」。
-name: ARC smoke
+name: Windows engineering runner validation
 
 on:
   workflow_dispatch:
-    inputs:
-      playwright_image:
-        description: Playwright 镜像（要与 ci.yml 的 browser-shard 一致；用了镜像缓存时填缓存里的地址）
-        type: string
-        default: mcr.microsoft.com/playwright:v1.56.1-noble
-      e2e_shard:
-        description: 可选。填分片（如 1/4）就在 container 任务里跑一片真实 e2e；留空不跑
-        type: string
-        default: ''
 
 permissions:
   contents: read
 
 jobs:
-  info:
-    name: Runner info
-    runs-on: ${{ vars.ARC_SCALE_SET || 'katana-arc' }}
-    timeout-minutes: 10
-    steps:
-      - name: Where am I
-        run: |
-          set -x
-          uname -a
-          id
-          nproc
-          free -m
-          df -h /home/runner/_work
-          echo "runner.name=${RUNNER_NAME}"
-
-  docker-hello:
-    name: dind - docker run hello-world
-    runs-on: ${{ vars.ARC_SCALE_SET || 'katana-arc' }}
-    timeout-minutes: 15
-    steps:
-      - name: Docker daemon is reachable
-        run: |
-          docker version
-          docker info --format 'server={{.ServerVersion}} storage-driver={{.Driver}} cgroup={{.CgroupVersion}} os={{.OperatingSystem}}'
-      - name: Run hello-world
-        run: |
-          out="$(docker run --rm hello-world:linux)"
-          printf '%s\n' "$out"
-          printf '%s\n' "$out" | grep -q 'Hello from Docker!'
-
-  playwright-cli:
-    name: dind - npx playwright --version in the Playwright image
-    runs-on: ${{ vars.ARC_SCALE_SET || 'katana-arc' }}
-    # 第一次拉约 3.7 GB 的镜像：出境带宽只有 0.2-0.4 MB/s 时要几个小时，所以超时给得宽；拉不下来就按文档里的镜像缓存办。
-    timeout-minutes: 240
-    env:
-      PLAYWRIGHT_IMAGE: ${{ inputs.playwright_image }}
-    steps:
-      - name: Pull the image (timed)
-        run: |
-          start=$(date +%s)
-          docker pull "$PLAYWRIGHT_IMAGE"
-          echo "pull took $(( $(date +%s) - start )) s"
-      - name: Browsers are baked into the image
-        run: docker run --rm "$PLAYWRIGHT_IMAGE" sh -c 'ls /ms-playwright && ls -d /ms-playwright/chromium-*'
-      # 官方镜像里只有浏览器和 node，没有 playwright 这个 npm 包：npx 会现取，所以钉 1.56.1（要与 package.json 的 @playwright/test 一致），
-      # 装包走 npmmirror（同 ci.yml）。
-      - name: npx playwright --version
-        run: |
-          out="$(docker run --rm -e npm_config_registry=https://registry.npmmirror.com "$PLAYWRIGHT_IMAGE" npx --yes playwright@1.56.1 --version)"
-          printf '%s\n' "$out"
-          printf '%s\n' "$out" | grep -q 'Version 1.56.1'
-
-  container-job:
-    name: container job in the Playwright image
-    runs-on: ${{ vars.ARC_SCALE_SET || 'katana-arc' }}
-    timeout-minutes: 240
+  gate:
+    name: Structure, docs, unit tests, types, build
+    runs-on: [self-hosted, Windows, X64, katana-windows-staging]
+    # 自托管 runner 出境只有 0.2-0.4 MB/s：从 npm 官方源装包会拖到超时（实测 4.4 MB 的 tarball 要 11.6 s，
+    # 小的元数据请求能卡 20 s 以上），装包统一走 npmmirror（同样的包 0.46 s）。
+    # pnpm 11 不读 npm_config_*，只读 pnpm_config_*（pnpm config get registry 实测）。
     env:
       pnpm_config_registry: https://registry.npmmirror.com
-    container:
-      image: ${{ inputs.playwright_image }}
     steps:
-      - name: Inside the job container
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Verify Windows engineering runner environment
         run: |
-          head -n 3 /etc/os-release
-          id
+          if ($env:RUNNER_OS -ne 'Windows') { throw 'Expected native Windows' }
+          if ((node --version) -notmatch '^v22\.') { throw 'Expected Node 22' }
+          if ((pnpm --version) -ne '11.20.0') { throw 'Expected pnpm 11.20.0' }
+          if ((Get-Command bash).Source -ne 'C:\Program Files\Git\bin\bash.exe') { throw 'Expected Git Bash' }
+          if ((git config --get core.autocrlf) -ne 'false') { throw 'Expected LF checkout' }
+          Get-Command node,pnpm,bash | Select-Object Name,Source
           node --version
-          ls -d /ms-playwright/chromium-*
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: pnpm install --frozen-lockfile
-      - name: npx playwright --version (the one in package.json)
-        run: |
-          out="$(npx playwright --version)"
-          printf '%s\n' "$out"
-          printf '%s\n' "$out" | grep -q 'Version 1.56.1'
-
-  container-e2e:
-    name: container job - one e2e shard (optional)
-    if: ${{ inputs.e2e_shard != '' }}
-    runs-on: ${{ vars.ARC_SCALE_SET || 'katana-arc' }}
-    timeout-minutes: 240
-    env:
-      pnpm_config_registry: https://registry.npmmirror.com
-    container:
-      image: ${{ inputs.playwright_image }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test:e2e --shard=${{ inputs.e2e_shard }}
+          pnpm --version
+          $store = pnpm store path
+          if ($LASTEXITCODE -ne 0 -or -not $store.StartsWith('F:\ci\KatanaConsole-gate-xart80\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Expected private pnpm store' }
+          $store
+          git rev-parse HEAD
+      # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
+      # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
+      # 每一步失败时把输出的最后 40 行写成注释（scripts/ci/annotate.sh），在 PR 的检查结果里就能看到挂在哪。
+      - run: bash scripts/ci/annotate.sh pnpm install --frozen-lockfile
+      - run: bash scripts/ci/annotate.sh pnpm test
+      - run: bash scripts/ci/annotate.sh pnpm typecheck
+      - run: bash scripts/ci/annotate.sh pnpm build
+      # 桌面外壳三个入口能打包（不下载 Electron 二进制；打包成安装包不进 CI）
+      - run: bash scripts/ci/annotate.sh pnpm --filter @katanaview/desktop build
