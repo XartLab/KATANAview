@@ -109,6 +109,8 @@ test('toolbar-single-overflow: 任何宽度下「»」最多一个；左右两�
     const [more, panel] = await Promise.all([chevron(page).boundingBox(), panelMenu(page).boundingBox()])
     expect(more!.x + more!.width, `宽 ${width}：» 在 ⋮ 的左边`).toBeLessThanOrEqual(panel!.x + 1)
     await chevron(page).click()
+    // evaluateAll 不等待：菜单项画出来之前读会读到空表
+    await expect(page.getByRole('menu', { name: '更多工具' }).getByRole('menuitem').first()).toBeVisible()
     const names = await page
       .getByRole('menu', { name: '更多工具' })
       .getByRole('menuitem')
