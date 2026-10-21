@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { canon, dec, ZERO, type Dec } from './num'
 import { pairFills, pnlCurrency, prepare, takeShare, type FeeBag, type FillIn, type Leg, type SpecIn } from './pairing'
 import type { CostMethod, Fee, Money, Side } from './types'

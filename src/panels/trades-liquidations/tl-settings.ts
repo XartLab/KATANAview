@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { tableAppearance, type TableAppearance } from '../kit/table-appearance'
 import type { Settings } from '../kit/types'
 import { LIQUIDATION_TIERS, scaledTiers, TRADE_TIERS, type FlowSection } from './tl-model'

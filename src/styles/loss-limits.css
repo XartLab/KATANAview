@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* 亏损限额面板（风险管理，#338）：表格、使用度条、锁标签。颜色只走 token；按需加载：打开这个面板时这份样式才进来。 */
 
 .kc-ll {

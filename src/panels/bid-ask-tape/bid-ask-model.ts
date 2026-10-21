@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Trade } from '@katanaview/chart'
 
 // Bid/Ask Tape（ATAS，KB 2025-06-24 版，2026-10-08 读自 help.atas.net）的模型：按成交前的买一卖一切段。

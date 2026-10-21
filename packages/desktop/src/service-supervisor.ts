@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 监管本机服务的子进程（决策记录 0020）：主进程只拉起和监管，服务跑在 Electron 的 utilityProcess 里。
 // 做法照 OpenChart 的 platform/desktop/src/backend-process.ts（longsurf-ai/openchart，2026-10-16 读，只照思路自己写）：
 // - 没就绪就报错：限时内没收到 ready、或者启动中就退出，杀掉子进程、等它走了再报错；

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { D, ZERO, type Dec, type OrderType, type Side } from '@katanaview/ledger'
 
 // 回放撮合的规则（纯函数，决策记录 0016）：用回放到的真实逐笔成交撮合，不按 K 线的开高低收猜。

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createLinkCore, type Link, type LinkCore } from './link.ts'
 import type { ChannelServer } from './serve.ts'
 

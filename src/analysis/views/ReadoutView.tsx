@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Formatted } from '../format'
 
 /** 读数：小字标题，下面是数（照统计面板头部的写法）；百分比按正负上色。lg 是一个组件里最要紧的那个数。 */

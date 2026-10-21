@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // pnpm test:e2e / test:e2e:update：图表包与面板两套 Playwright 配置各跑一遍，命令行参数原样交给两边
 // （--shard=2/4、--update-snapshots=changed、--grep、--workers……）。
 // 为什么不是 `a && b`：package.json 里的 && 链只会把多出来的参数交给最后一个命令，--shard 就只分到了面板；

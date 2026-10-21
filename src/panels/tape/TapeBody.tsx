@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { hotkeyText } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useState } from 'react'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { localClock, calendarMonth, type JournalStats } from '@katanaview/ledger'

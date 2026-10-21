@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Instrument } from '../instruments'
 import { quickNormal, uniform } from './noise'
 import { minuteNodes, minuteRandom, secondPath } from './path'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
 import type { LedgerAction, TradeInput } from './actions'
 import { createLedger, type ChannelLike, type Ledger } from './ledger-store'

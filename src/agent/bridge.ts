@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ConsoleController } from '../workspace/store'
 import { createGate, type ConnectedAgent } from './gate'
 

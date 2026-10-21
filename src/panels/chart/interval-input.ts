@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { canonicalFrame, FRAME_LIMITS, frameId, frameLabel, type FrameUnit } from '@katanaview/market'
 
 // 图上直接敲数字改周期时，「改周期」小框里写的那串字的文法（#225 PR 4，6.12）。

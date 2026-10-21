@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test'
 import { openViaService, startService, type Endpoint, type TestService } from './service-feed-support'
 

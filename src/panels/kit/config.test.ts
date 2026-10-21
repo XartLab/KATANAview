@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { ONE_TAP_FIELD } from './one-tap'
 import { describe, expect, it } from 'vite-plus/test'
 import {

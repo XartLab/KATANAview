@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 价格线（照 lightweight-charts 的 createPriceLine）：委托、持仓、告警这类横线。基于可画层：线画在中层，标签进价格轴跟其他标签一起让位；
 // 给了 id 的线在上下 4px 内能命中（悬停变手形，单击事件的 hovered 是这个 id）。开了 draggable 的线能上下拖着改价
 // （照 TradingView 的委托线、告警线：拖的时候线和价格标签跟着走，价格按图的精度取整；松手才算数，Esc 放回原处），

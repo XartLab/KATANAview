@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 许可证检查（`pnpm lint:license`）。整仓是 AGPL-3.0-only（决策记录见 docs/decisions.md，包规范见 docs/contributing/packages.md）：
 // 1. 根目录和每个包的 package.json 的 license 字段都是 AGPL-3.0-only；
 // 2. 每个包目录里有一份 LICENSE，跟根目录的逐字节相同（npm 只收包目录里的真实文件，符号链接会被丢掉）；

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { APP_ORIGIN } from './app-protocol.ts'
 import { allowNavigation, decideWindowOpen } from './window-policy.ts'

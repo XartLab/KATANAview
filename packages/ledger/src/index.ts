@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // @katanaview/ledger 的出口（决策记录 0029）：台账的纯核心，不碰 DOM、IndexedDB、React。
 // 浏览器里的存储（IndexedDB、BroadcastChannel）留在应用的 src/ledger 里，经 createLedger 的 open / channel 接进来。
 // test-data.ts 是测试用的样本成交，走 @katanaview/ledger/testing，产品代码不许引入。

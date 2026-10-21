@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { ADDED_SERIES_TYPES, type AddedSeriesType, type ScaleSide } from '@katanaview/chart'
 import type { Layer, LayerInput, LayerParams, PanelAction } from '../kit/types'
 

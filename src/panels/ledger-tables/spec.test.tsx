@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { CATALOG_ITEMS } from '../catalog'
 import { accountColumns, accountColumnSpecs } from '../accounts/accounts-columns'

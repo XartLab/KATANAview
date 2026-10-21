@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { OkxBookData, OkxBookLevel } from './types.ts'
 
 // 盘口维护：整本 / 增量、序号接续、校验和。纯逻辑，不碰网络。okx-api 管连接与心跳，不管盘口（它的源码里没有 checksum，seqId 也只出现在一个无关的类型里）。

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { formatCrosshairTime } from '@katanaview/chart'
 import { bucketEnd, bucketRule, frameLabel, frameMs, parseFrame } from '@katanaview/market'
 import type { Zone } from '../kit/zone-time'

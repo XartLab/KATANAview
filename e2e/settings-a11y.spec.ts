@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { lowContrast } from './contrast'
 import { SIM1, openPanel } from './support'

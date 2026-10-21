@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Level } from '@katanaview/execution'
 
 // 使用度条（设计卡 LossLimits：< 80% 系列色，80–100% 琥珀，≥ 100% 红）。文字和 role=meter 同时给，颜色之外也读得出。

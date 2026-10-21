@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 包与目录之间的依赖规则（dependency-cruiser，`pnpm lint:structure`）。违反即门禁红。
 // 依赖只往一个方向走：应用 → @katanaview/market → @katanaview/chart。图表包内部的分层规则在
 // packages/chart/.dependency-cruiser.cjs（它要能单独成仓库）。

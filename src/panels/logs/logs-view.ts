@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { PanelContext } from '../kit/types'
 import { exportText } from '../../logging/export'
 import {

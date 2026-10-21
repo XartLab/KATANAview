@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Account, AccountSource, OrderState, OrderType, Side } from '@katanaview/ledger'
 
 // Execution Gateway 与场所（venue）的公共类型（决策记录 0016）。

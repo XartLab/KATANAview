@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Lcd } from '../../ui/Lcd'
 import { ENFORCE_TEXT, ENFORCE_TIP } from '../loss-limits/loss-limits-model'
 import { LEVEL_TEXT, type RiskCell } from './risk-board-model'

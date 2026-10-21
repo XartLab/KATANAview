@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceLine, PriceLineDragEvent, PriceLineInput } from '@katanaview/chart'
 import type { LineTone, TradeLineSpec } from './trade-overlay'
 

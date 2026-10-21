@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { SquarePen } from 'lucide-react'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { PanelSpec } from '../kit/types'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Switch } from '@base-ui/react/switch'
 
 // 组件卡 Controls · 开关（交互与无障碍走 Base UI）。外观是卡上的皮肤（ui.css）。

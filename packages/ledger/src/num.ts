@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import BigNumber from 'bignumber.js'
 
 // 十进制数（决策记录 0014）：金额、价格、数量不用 JS 数字。用 bignumber.js 的独立实例，配置只写这一处、不动全局：

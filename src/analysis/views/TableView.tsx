@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { formatValue, plainText, type ValueFormat } from '../format'
 import type { TableRow } from '../table-rows'
 

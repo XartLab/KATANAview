@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { layoutColumns, type LaidColumn } from '../kit/column-layout'
 import type { Context2D } from '../kit/paint-protocol'
 import type { ColumnState } from '../kit/types'

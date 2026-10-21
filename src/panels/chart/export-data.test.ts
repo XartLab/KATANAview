@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, ChartApi, StudyData } from '@katanaview/chart'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { downloadText } from '../kit/download'

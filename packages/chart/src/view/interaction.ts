@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartModel } from '../model/chart-model'
 import { paneAt, resizePanes, separatorAt } from '../model/panes'
 import type { ChartMouseEvent } from '../model/types'

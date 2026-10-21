@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'

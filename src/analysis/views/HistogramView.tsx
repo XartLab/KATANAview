@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bin } from '../calc'
 import { formatValue, type ValueFormat } from '../format'
 

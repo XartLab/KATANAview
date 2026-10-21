@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { SecretVault } from '../../secrets/vault.ts'
 
 // OKX 模拟盘密钥（#405）：校验、存取、脱敏。密钥只在服务里：从界面经配置接口（HTTP PUT，见 server.ts）进来，加密存进保险箱，

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { CredentialAdmin } from '../../credential-admin.ts'
 import { parseCredentials } from './credentials.ts'
 import { ConfigureError, type OkxAccountManager } from './manager.ts'

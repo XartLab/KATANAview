@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Quote } from '@katanaview/chart/datafeed'
 import { SIM_EPOCH, type SimInstrument } from './minute'
 import { quickNormal, uniform } from './noise'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 /** 锁是浏览器在回调的 Promise 结束后才放的，放掉以后等一拍再让别的窗口来拿。 */

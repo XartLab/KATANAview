@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { MarginMode } from '@katanaview/ledger'
 
 // 永续合约的保证金规则（决策记录 0026）：维持保证金率的档位、最大杠杆、默认杠杆与保证金模式。

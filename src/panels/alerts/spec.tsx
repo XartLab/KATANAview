@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Plus } from 'lucide-react'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import { DropdownTool } from '../kit/MenuEntries'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
 import { localClock, filterBy, type Account, type InstrumentSpec, type Trade } from '@katanaview/ledger'

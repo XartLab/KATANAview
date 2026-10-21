@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, Liquidation, Trade } from '@katanaview/chart/datafeed'
 import type { ReplayRegistry, ServiceClock } from './clock.ts'
 import {

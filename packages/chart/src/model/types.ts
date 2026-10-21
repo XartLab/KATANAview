@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // @katanaview/chart 的公开类型。语义照 TradingView：K 线按「逻辑序号」排在时间轴上（没有空档），
 // 视图从右往左定位（右侧留白 + 每根间距），所以往左补历史时视图不跳。
 

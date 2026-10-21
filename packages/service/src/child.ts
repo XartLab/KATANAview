@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 桌面外壳里的服务进程入口（Electron 的 utilityProcess，决策记录 0020）：主进程 fork 它，经 parentPort 发第一条 init 消息
 // （token、允许的来源、版本），服务监听成功后回 ready 与端口；主进程发 shutdown 就收尾退出。
 // 做法照 OpenChart 的 platform/desktop/src/backend-entry.ts 与 host-protocol.ts（longsurf-ai/openchart，2026-10-16 读，只照思路自己写）：

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 「假 OKX」的数据夹具（#404）。**全部是自己按 OKX 官方格式构造的，不是从真实行情录的**（这个沙箱连不上 okx.com）：
 // 字段名、字符串写法、最新的在前、盘口一档 [价格, 数量, "0", 订单数] 这些照 okx-api@3.2.6 的类型和 ccxt 4.5.88 pro/okx.js 里的样例注释，
 // 2026-10-20 读；数值是编的，只求自洽。只在开发 / 测试入口出现（依赖规则 service-dev-only-via-dev-entry）。

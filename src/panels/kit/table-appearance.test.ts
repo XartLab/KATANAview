@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { tableAppearance, tableColorFields, tableNumberFields, tableTextFields, tableStyle } from './table-appearance'
 import type { Settings } from './types'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { useMemo } from 'react'
 import type { ConsoleController } from '../workspace/store'

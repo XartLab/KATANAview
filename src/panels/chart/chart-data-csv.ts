@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
 
 // 导出图表数据（CSV）的文本：纯函数，下载在 LiveChart.tsx 的 exportChartData。

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { AxisLabelMode, ChartOptions } from '@katanaview/chart'
 import type { FieldSpec } from '../kit/types'
 import { BID_ASK_COLOR_HINT } from './shared'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createElement } from 'react'
 import { chartTypeIcon } from './chart-type-icons'
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed, DepthSnapshot, DepthUpdate, Trade } from '@katanaview/chart'
 import { groundPerPixel, type HeatmapScene } from '@katanaview/chart/gpu'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/react-store'
 import { useEffect, useState } from 'react'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'

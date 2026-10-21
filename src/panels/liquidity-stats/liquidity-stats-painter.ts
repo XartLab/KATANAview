@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { OrderBook } from '@katanaview/chart'
 import { bandSides, levelsOf } from '../kit/book-band'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'

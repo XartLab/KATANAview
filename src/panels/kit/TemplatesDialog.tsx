@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Check, Download, Pencil, RotateCcw, Star, Trash2, Upload, X } from 'lucide-react'
 import { useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { Button } from '../../ui/Button'

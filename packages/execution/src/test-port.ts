@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { RawPrint, ReplayPort } from './types'
 
 // 测试用的回放来源：测试自己决定「回放到哪一刻」「这一刻放出哪几笔逐笔成交」。只给测试用：产品代码不许引入

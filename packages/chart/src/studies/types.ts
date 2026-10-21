@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '../model/types'
 
 // 指标定义照 Vela / TradingView 的做法：一个指标 = 输入参数表 + 纯函数 compute(K 线, 参数) → 线 / 柱 / 填充带 / 水平线。

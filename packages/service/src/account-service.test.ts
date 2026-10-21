@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { applyAccountEvent, emptyAccountState, type AccountEvent, type AccountState } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { generateToken } from './access.ts'

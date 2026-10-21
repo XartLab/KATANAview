@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { dayKey, daysInMonth, type Clock } from './journal-clock'
 import type { JournalRow } from './journal'
 import { canon, dec, ZERO, type Dec } from './num'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { compactSettings, emptyConfig, isLayer, resolveColumns, sameSnapshot, snapshot } from './config'
 import type { PanelAction, PanelConfig, PanelSpec, TemplateBook, TemplateSnapshot } from './types'
 

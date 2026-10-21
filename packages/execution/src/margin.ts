@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { canon, dec, ZERO, type Dec, type MarginMode, type Side } from '@katanaview/ledger'
 import type { MaintenanceBracket } from './margin-rules'
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Quote, Trade } from '@katanaview/chart'
 import { createSimFeed } from '@katanaview/market/sim'
 import { describe, expect, it } from 'vite-plus/test'

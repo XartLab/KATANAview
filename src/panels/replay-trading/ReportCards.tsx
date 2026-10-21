@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { OverviewCard } from './replay-trading-view'
 
 // 概览顶上的几张数字卡（外观沿用交易日志的统计卡，journal.css）。口径写在悬停提示里，数字来自 replay-trading-view.overviewCards。

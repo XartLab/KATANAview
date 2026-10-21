@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ReplayAccountInput } from '@katanaview/execution'
 import { D } from '@katanaview/ledger'
 import type { Settings } from '../kit/types'

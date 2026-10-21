@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { paneAt, PANE_SEPARATOR } from '../model/panes'
 import { formatBarTime } from '../model/time-ticks'
 import type { LineStyle } from '../model/types'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from 'node:fs'
 
 // 产品版本号只有一个出处：根 package.json 的 version，构建时注入成 __APP_VERSION__（src/shell/app-info.ts 读它）。

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/journal.css'
 import '../../styles/replay-trading.css'
 import { usePanelHost } from '../kit/host'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
 
 // 统计面板（成交量统计、市场统计）共用的成交额：30 分钟 K 线的 volume 与 buyVolume（#38，不另开接口），最近 24 小时一格一格地

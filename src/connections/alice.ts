@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // OpenAlice 的 Web 对话接口（决策记录 0011、#181）。照 OpenAlice 的 docs/web-conversation-surface.md 与它浏览器端的
 // api.ts 写的客户端（2233admin/OpenAlice master，2026-10-10 读；它是 AGPL-3.0，这里只照接口，不抄代码）：
 // - 新对话：POST /api/workspaces/quick-chat { prompt, surface: 'webpi' }，复用或新建它的 Chat 工作区、开一个会话。

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 分析组件的纯计算（决策记录 0011）：不碰网络、时钟、存储，输入都是参数、结果都是返回值，跟 OpenAlgo 的
 // services/risk 一样（2026-10-09 读自其源码）。算不出来（数据不够、分母为零）返回 null，不拿 0 冒充。
 // 金样例在 calc.vectors.json：以后后端算同样的东西，用同一份样例对齐。

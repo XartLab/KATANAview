@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
 import type { LedgerAction, LedgerResult, Playbook } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'

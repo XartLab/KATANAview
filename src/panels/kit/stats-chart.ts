@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { area, curveMonotoneX, line } from 'd3-shape'
 import type { Context2D } from './paint-protocol'
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { visibleExtremes, type Extreme } from '../model/maxima'
 import type { ChartOptions } from '../model/types'
 import { strokeRow } from '../render/canvas'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { px, type Ctx } from './canvas'
 import { panesOf, type Frame } from './frame'
 

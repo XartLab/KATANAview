@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, DepthLevel, DepthUpdate, PriceVolume, Trade } from '@katanaview/chart/datafeed'
 import { simDepth } from './depth'

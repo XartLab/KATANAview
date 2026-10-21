@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 面板（成交带、统计面板……）共用的时间写法。
 
 const pad = (value: number, width = 2) => String(value).padStart(width, '0')

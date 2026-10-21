@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { studyDef } from '@katanaview/chart'
 
 // 指标目录：前端一张静态表。名称与分组来自 design/katana-console/project/atas.md §2.2

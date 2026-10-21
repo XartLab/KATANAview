@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceVolume, Trade } from '@katanaview/chart'
 import { bucketEnd, bucketStart, type BucketRule } from '@katanaview/market'
 

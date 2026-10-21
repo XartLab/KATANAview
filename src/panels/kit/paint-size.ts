@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { PaintSize } from './paint-protocol'
 
 // 交给 Worker 的画布尺寸按设备像素对齐（跟图表包 view/surface.ts 一样，照 lightweight-charts 的 device-pixel-content-box）：

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { emptyConfig, moveLayer, updateLayer } from '../kit/config'
 import type { Layer } from '../kit/types'

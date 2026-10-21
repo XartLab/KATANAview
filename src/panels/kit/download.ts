@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 面板导出的文件（CSV 这类）在浏览器里下载。
 
 /** 下载一段文字；CSV 前面加 BOM，Excel 打开时中文不乱码。 */

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { catalogFor } from '../panels/catalog'

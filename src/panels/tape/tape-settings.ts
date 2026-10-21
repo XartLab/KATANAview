@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { QuantityUnits } from '../kit/quantity-format'
 import { tableAppearance, type TableAppearance } from '../kit/table-appearance'
 import type { ColumnState, Settings } from '../kit/types'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { usePaint, type PaintHandle } from './paint-client'
 import type { PaintPoint } from './paint-protocol'

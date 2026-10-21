@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed } from '@katanaview/chart'
 import type { FromFlow, ToFlow } from './flow-protocol'
 import { openTradeSeries, type SeriesEnv } from './trade-series'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { simDepth } from '../packages/market/src/sim/depth'
 import { simInstrumentByRef } from '../packages/market/src/sim/sim-market'

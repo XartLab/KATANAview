@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* OpenAlice 会话面板（#181）。版式学 Claude 网站的对话界面：用户的话是一块圆角浅底，Agent 的话平铺不进气泡，
    过程（思考、工具调用）收成一行灰字，输入框是一块圆角的框、发送是实心圆钮；颜色、字号落在我们的 token 上。 */
 

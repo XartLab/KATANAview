@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { canon, dec, parseDec, ZERO, type Dec } from './num'
 import type { SpecIn } from './pairing'
 import type { Trip } from './trips'

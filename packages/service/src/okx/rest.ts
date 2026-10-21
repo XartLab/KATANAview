@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { RestClient } from 'okx-api'
 import type { OkxCandle, OkxInstrument, OkxInstType, OkxOpenInterest, OkxTicker, OkxTrade } from './types.ts'
 

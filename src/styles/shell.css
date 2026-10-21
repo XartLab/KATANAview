@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* Topbar：照 OpenMarket 顶栏。比工作区暗一级；工作区标签 32 高 · 上圆角 8 · 当前标签亮底 + 顶部 1px 高光，贴底；其余按钮是透明的 28 高小键 */
 .kc-topbar {
   display: flex;

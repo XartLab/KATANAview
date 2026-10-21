@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { StudyMarks } from '../studies/types'
 import { px, type Ctx } from './canvas'
 import type { Frame } from './frame'

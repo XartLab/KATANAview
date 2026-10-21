@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { indexOfTime } from '../model/bars'
 import type { ChartModel, Extent } from '../model/chart-model'
 import { snapPrice } from '../model/crosshair-snap'

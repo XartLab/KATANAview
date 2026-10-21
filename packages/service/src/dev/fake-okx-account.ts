@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 「假 OKX」的私有账户部分（#405）：REST 验签（OK-ACCESS-KEY / SIGN / TIMESTAMP / PASSPHRASE 和模拟盘请求头）、WebSocket 登录验签、
 // 账户 / 持仓 / 委托 / 成交的数据与推送。**全是自己按 OKX 官方格式构造的**（这个沙箱连不上 okx.com）：字段名对照 okx-api@3.2.6 的类型，
 // 签名规则对照 okx-api 的 BaseRestClient（REST：base64(HMAC-SHA256(secret, ISO时间 + 方法 + 路径含查询))）和 websocket-client.js

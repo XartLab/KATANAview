@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { swingPoints, visibleExtremes } from '../model/maxima'
 import { wickWidth } from '../render/candle-geometry'
 import { withAlpha } from '../render/canvas'

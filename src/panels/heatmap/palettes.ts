@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { HeatStop } from '@katanaview/chart'
 
 // 热力图的色板。分类照 ATAS（冷到热、单色系、分叉），比 ATAS Web 的 11 套多几套（用户 2026-10-07 要求）。

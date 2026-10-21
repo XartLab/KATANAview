@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Dialog } from '@base-ui/react/dialog'
 import { ArrowDown, ArrowUp, RotateCcw, Trash2, X } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
