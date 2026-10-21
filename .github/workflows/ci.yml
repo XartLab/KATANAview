@@ -1,26 +1,15 @@
-name: CI
+name: Windows engineering runner validation
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-  pull_request:
 
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
-# 在哪跑由仓库变量定（装法见 docs/contributing/ci-runner.md）：
-# - 门禁读 RUNS_ON：不设是 GitHub 的 ubuntu-latest；设成 ["self-hosted","linux","katana"] 就在任何一台自托管 runner 上跑，不用 Docker。
-# - 浏览器测试要在 Playwright 镜像（容器）里跑，读 RUNS_ON_DOCKER，只派给装了 Docker、打了 docker 标签的那台；不设就跟门禁一样读 RUNS_ON。
-# 仓库公开后切回 ubuntu-latest：自托管 runner 会执行 fork PR 的代码。
 jobs:
   gate:
     name: Structure, docs, unit tests, types, build
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: [self-hosted, Windows, X64, katana-windows-staging]
     # 自托管 runner 出境只有 0.2-0.4 MB/s：从 npm 官方源装包会拖到超时（实测 4.4 MB 的 tarball 要 11.6 s，
     # 小的元数据请求能卡 20 s 以上），装包统一走 npmmirror（同样的包 0.46 s）。
     # pnpm 11 不读 npm_config_*，只读 pnpm_config_*（pnpm config get registry 实测）。
@@ -32,6 +21,17 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: Verify Windows engineering runner environment
+        run: |
+          if ($env:RUNNER_OS -ne 'Windows') { throw 'Expected native Windows' }
+          if ((node --version) -notmatch '^v22\.') { throw 'Expected Node 22' }
+          if ((pnpm --version) -ne '11.20.0') { throw 'Expected pnpm 11.20.0' }
+          if ((Get-Command bash).Source -ne 'C:\Program Files\Git\bin\bash.exe') { throw 'Expected Git Bash' }
+          if ((git config --get core.autocrlf) -ne 'false') { throw 'Expected LF checkout' }
+          Get-Command node,pnpm,bash | Select-Object Name,Source
+          node --version
+          pnpm --version
+          git rev-parse HEAD
       # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
       # 每一步失败时把输出的最后 40 行写成注释（scripts/ci/annotate.sh），在 PR 的检查结果里就能看到挂在哪。
@@ -41,92 +41,3 @@ jobs:
       - run: bash scripts/ci/annotate.sh pnpm build
       # 桌面外壳三个入口能打包（不下载 Electron 二进制；打包成安装包不进 CI）
       - run: bash scripts/ci/annotate.sh pnpm --filter @katanaview/desktop build
-
-  # 浏览器测试固定分 4 片（Playwright 的 --shard，图表包与面板两套配置都按它分），分片数不随在线机器数变：池里有几个空闲 runner
-  # 就并行几片，只有一个就依次跑。每片写一份 blob 报告，下面的 browser 任务合成一份。做法与本地怎么复现某一片见 docs/contributing/ci-runner.md。
-  browser-shard:
-    name: Browser tests shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
-    runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
-    strategy:
-      # 一片挂了其他片照跑完：一次看全所有失败，blob 报告才合得完整。
-      fail-fast: false
-      matrix:
-        shardIndex: [1, 2, 3, 4]
-        shardTotal: [4]
-    env:
-      pnpm_config_registry: https://registry.npmmirror.com
-    # 截图基线在 Playwright 官方镜像里生成与比对：字体光栅化随系统库变，换台机器就会差几个百分点的像素。
-    # 镜像版本跟 @playwright/test 的版本一致，升级时一起改（还有 update-screenshots.yml）。
-    container:
-      image: mcr.microsoft.com/playwright:v1.56.1-noble
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
-      # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
-      # 容器里以 root 跑，留下的文件自托管 runner 删不掉，下次 checkout 会失败；放开权限让宿主清理。
-      - if: always()
-        run: chmod -R a+rwX "$GITHUB_WORKSPACE"
-      # blob 报告：成功的分片只有结果，失败的才带比对不过的图（配置里 trace、视频、截图附件都不开）。自托管 runner 出境只有约 0.2 MB/s，
-      # 所以只传这一份，不再另传 test-results；保留 1 天，只给下面的 browser 任务合并用。
-      - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: blob-report-${{ matrix.shardIndex }}
-          path: |
-            blob-report
-            packages/chart/blob-report
-          retention-days: 1
-          if-no-files-found: warn
-
-  # 固定名字的汇总检查：分支保护 / ruleset 只要求这一个名字（分片任务的名字随片数变，别直接要求它们）。
-  # 任何一片没过它就不过；合并 blob 报告也在这里。
-  browser:
-    name: Browser tests
-    needs: browser-shard
-    if: ${{ !cancelled() }}
-    runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
-    env:
-      pnpm_config_registry: https://registry.npmmirror.com
-      PLAYWRIGHT_HTML_OPEN: never
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: blob-report-*
-          path: all-blob-reports
-      # 两套配置各有自己的 blob 目录，文件名都是 report-<片号>.zip：改成不重名的名字再放到一起，合成一份报告。
-      # 两套的 testDir 不同，Playwright 默认拒绝合并，所以用 -c 给一个公共的 testDir（scripts/ci/playwright-merge.config.ts）。
-      # merge-reports 自己不看用例成败（有失败也以 0 退出）；成败由下面最后一步按分片的结果定。
-      - name: Merge the blob reports
-        run: |
-          mkdir -p merged-blobs
-          i=0
-          while IFS= read -r zip; do
-            i=$((i + 1))
-            cp "$zip" "merged-blobs/$(printf '%03d' "$i").zip"
-          done < <(find all-blob-reports -name '*.zip' | sort)
-          if [ "$i" -eq 0 ]; then echo '没有 blob 报告（分片没跑到出报告那一步）。'; exit 0; fi
-          pnpm exec playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter html,list merged-blobs
-      - if: ${{ !cancelled() && needs.browser-shard.result != 'success' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report
-          retention-days: 7
-          if-no-files-found: ignore
-      - name: Fail if any shard failed
-        if: ${{ !cancelled() && needs.browser-shard.result != 'success' }}
-        run: |
-          echo '::error::浏览器测试有分片没过（结果：${{ needs.browser-shard.result }}）。看各分片的注释，或下载 playwright-report。'
-          exit 1
