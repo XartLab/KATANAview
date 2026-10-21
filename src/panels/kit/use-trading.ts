@@ -2,7 +2,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useEffect, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
 import type { PositionView } from '@katanaview/execution'
-import { dec, ZERO, type Dec, type Account } from '@katanaview/ledger'
+import { dec, type Dec, type Account } from '@katanaview/ledger'
 import type { PanelHost } from './host'
 
 // 面板读交易状态的公共钩子（#253）：现在这一段回放对应的回放账户、它的持仓与回放到的最新价。
@@ -63,13 +63,4 @@ export function useTrading(host: PanelHost): TradingState {
 export function floatingOf(position: PositionView | null, currency: string): Dec | null {
   if (!position?.unrealized || position.unrealized.currency !== currency) return null
   return dec(position.unrealized.amount)
-}
-
-export const sumFloating = (positions: readonly PositionView[], currency: string): Dec | null => {
-  let total: Dec | null = null
-  for (const position of positions) {
-    const value = floatingOf(position, currency)
-    if (value !== null) total = (total ?? ZERO).plus(value)
-  }
-  return total
 }

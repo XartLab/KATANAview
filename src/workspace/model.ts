@@ -870,12 +870,3 @@ export function loadWorkspaceState(storage: StoragePort): {
   const state = decodeWorkspaceState(raw)
   return state ? { state, status: 'restored' } : { state: initialWorkspaceState(), status: 'invalid' }
 }
-
-export function persistWorkspaceState(storage: StoragePort, state: WorkspaceState): boolean {
-  try {
-    storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(state))
-    return true
-  } catch {
-    return false
-  }
-}
