@@ -158,5 +158,3 @@ export function createRiskStore(storage: RiskStorage) {
     },
   }
 }
-
-export type RiskStore = ReturnType<typeof createRiskStore>

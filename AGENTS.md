@@ -15,8 +15,8 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 2. **浏览器。** 先确认能驱动真实浏览器：`node node_modules/agent-browser/bin/agent-browser.js --version` 能跑、有 Chrome 或 Chromium。
    界面和图表的大部分行为只有在浏览器里才能真验证；做不到时也能干活，但要先告诉用户：这次的验证弱，可能漏问题。
 3. **范围。** 只改这个仓库。读邻近的代码可以；改别的仓库要用户明确同意。
-4. **先读。** 这件事的 issue 与相关 PR（上下文都在那里）、[docs/index.md](docs/index.md) 的阅读路线、
-   [decisions.md](docs/decisions.md) 里相关的决定、要动的那层的文档。
+4. **先读。** 这件事的 issue 与相关 PR（上下文都在那里）、[docs/product/README.md](docs/product/README.md)（产品设计：要做什么、为什么，以它为准；没定的在它最后的「待定」，别当成已定去做）、
+   [docs/index.md](docs/index.md) 的阅读路线、[decisions.md](docs/decisions.md) 里相关的决定、要动的那层的文档。
 
 ## 回答风格
 
@@ -36,7 +36,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
   常驻「合成行情」标识，不建账户、不碰 Gateway 与台账；工作台里仍然没有（0009 的 2026-10-19 修订）。
 - 面板的任何修改都走 `controller.panelAction`（界面与 `window.katana` 共用），不另开旁路。
 - 下单入口将来必须经过唯一 Execution Gateway 与全局交易锁；面板不得直连券商或 mock broker。fixture、模拟、回放、实盘账户不得混为一个模式。
-- 模型 / Agent 输出只能作为带来源的建议，人工接受后才生效。
+- 模型 / Agent（AI 助手）输出只能作为带来源的建议，人工接受后才生效。下单策略（自动下单程序）不是 Agent：照 ATAS 的图表策略，在账户风控和策略额度内自动执行，见产品稿「下单策略」。
 - 不提交 TradingView 受许可限制的 vendor bundle。
 - 不保留兼容层：存档版本变了就直接换，不写迁移。
 
@@ -92,7 +92,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 改动要以下几项**一起**通过才算完成，每项拦一类问题：
 
 - `pnpm test`：格式与代码检查（`vp check`：Oxfmt + Oxlint，有一条提示就不过）、结构检查（ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向）、
-  文档链接检查、全部单测。结构检查失败是真的设计违规，不是格式小事。
+  文档链接检查、死代码检查（knip：没人用的文件、导出、依赖）、全部单测。结构检查失败是真的设计违规，不是格式小事。
 - `pnpm typecheck`：类型对得上。
 - `pnpm build`：还能打包。
 - `pnpm test:e2e`：动了图表或画布上画的面板时跑（图表包的浏览器测试 + `e2e/` 的面板截图）。
@@ -164,6 +164,8 @@ CI 跑同样的几项。少过一项都不算完成。
   effect 里要读最新值用 `useEffectEvent`，不在渲染里写 ref、不在渲染里取时间。
 - 注释写代码表达不了的约束与出处（例：「照 OpenMarket 的 …，2026-10-06 读自其源码」），不写「下一行做什么」。
 - 用成熟的轮子降低复杂度；加依赖前先查现有依赖的文档和类型定义，确认做不到再加。
+- 依赖版本：开发依赖、应用依赖写死确切版本，且发布满两周才用。例外：发布到 npm 的包（chart、market）的**运行时依赖**写 `^` 区间，
+  确切版本由 `pnpm-lock.yaml` 锁，满两周的规则照旧；原因与做法见 [包规范](docs/contributing/packages.md#依赖声明)。
 - 内部文档、注释、提交说明用中文；对外的 README、CONTRIBUTING、SECURITY、CHANGELOG、GitHub 模板用英文。
 
 ---

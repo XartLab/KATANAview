@@ -11,11 +11,13 @@ import { join } from 'node:path'
 import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { createService } from '../server.ts'
+import type { CredentialAdmin } from '../credential-admin.ts'
 import { createLiveSources } from '../okx/live.ts'
 import { createMainHub, createScope, systemClock, type SourceAdapter, type TradingFactory } from '../sources.ts'
 import { createTrading } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { createLanes } from './lanes.ts'
+import { createMemoryVault } from './memory-vault.ts'
 import { simAdapter, SIM_SOURCE_ID } from './sim-source.ts'
 import { venueSpyFromEnv } from './venue-spy.ts'
 
@@ -55,10 +57,31 @@ async function main() {
   // KATANA_OKX 装配 OKX 数据源（默认不装，免得浏览器测试的数据源清单多一项）：live = 连 OKX 官方的公开行情；fake = 连本地的假 OKX（离线看整条链路）。
   const okxMode = process.env.KATANA_OKX
   let fakeOkx: FakeOkx | null = null
+  // 浏览器测试要在测试进程里拨假 OKX 的账户（放一张外部委托、改持仓模式）：它自己起假 OKX，把地址经这两个变量交给服务，服务不再起自己的。
+  const outside = process.env.KATANA_OKX_FAKE_URL && process.env.KATANA_OKX_FAKE_WS
+  let fakeUrls: { url: string; wsUrl: string } | null = null
+  let credentials: readonly CredentialAdmin[] = []
   if (okxMode === 'live' || okxMode === 'fake') {
-    if (okxMode === 'fake') fakeOkx = await startFakeOkx()
-    const okx = createLiveSources(fakeOkx ? { rest: { baseUrl: fakeOkx.url }, stream: { wsUrl: fakeOkx.wsUrl } } : {})
+    if (okxMode === 'fake') {
+      if (outside) fakeUrls = { url: process.env.KATANA_OKX_FAKE_URL!, wsUrl: process.env.KATANA_OKX_FAKE_WS! }
+      else {
+        fakeOkx = await startFakeOkx()
+        fakeUrls = fakeOkx
+      }
+    }
+    // 账户（只读，#405）：没有系统钥匙串，开发入口的保险箱在内存里（服务一停就没了）；fake 时账户连假 OKX 的私有接口（FAKE_CREDENTIALS 是认的那一组）。
+    const okx = createLiveSources({
+      ...(fakeUrls
+        ? {
+            rest: { baseUrl: fakeUrls.url },
+            stream: { wsUrl: fakeUrls.wsUrl },
+            account: { baseUrl: fakeUrls.url, wsUrl: fakeUrls.wsUrl },
+          }
+        : {}),
+      vault: createMemoryVault(),
+    })
     adapters.push(okx.adapter)
+    credentials = okx.credentials
   } else if (okxMode !== undefined && okxMode !== '') {
     throw new Error(`KATANA_OKX 只认 live 或 fake：${okxMode}`)
   }
@@ -84,6 +107,7 @@ async function main() {
     allowedOrigins,
     version: await packageVersion(),
     hub: lanes ?? createMainHub(adapters, mainTrading),
+    credentials,
     dev: lanes ?? undefined,
   })
   const port = await service.listen(portFromArguments(process.argv.slice(2), process.env))
@@ -105,7 +129,7 @@ async function main() {
   console.log(`KATANA 本机服务已启动：http://127.0.0.1:${port}`)
   console.log(`允许的页面来源：${allowedOrigins.join('、')}`)
   console.log(
-    `数据源：${adapters.map((adapter) => adapter.info().name).join('、')}${fakeOkx ? '（OKX 是本地假服务）' : ''}`,
+    `数据源：${adapters.map((adapter) => adapter.info().name).join('、')}${fakeUrls ? '（OKX 是本地假服务）' : ''}`,
   )
   if (lanes) console.log('测试车道的控制接口已开（/__test/，要管理 token）')
   if (dataDir) console.log(`交易模块的库：${join(dataDir, 'trading.sqlite')}`)

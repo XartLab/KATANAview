@@ -13,6 +13,15 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **A read-only OKX demo-trading account.** In Connections you can enter an OKX demo-trading API key, secret and
+  passphrase (pick the read-only permission; live keys are refused). The key is stored encrypted on your computer with a
+  master key held by the system keychain, it is never shown again, and if the keychain is unavailable the key is not
+  saved at all rather than saved in plain text. Once connected you see your balances, positions, open orders and recent
+  fills, kept up to date as they change and re-synced after a dropped connection without duplicate or missing fills.
+  Three separate lights show market data, the account and whether trading is possible, so a missing key or a lost
+  account connection never takes market data down with it. Both net and long/short position modes are supported and the
+  account overview shows which one is in use (nothing is ever changed for you); an order placed from somewhere else
+  (the OKX website, another program) pops up as an "external order" notice. There is no way to place orders yet.
 - **Live OKX market data in the desktop app.** The local service now connects to OKX's public market data, with no API
   key and no account: spot and perpetual instruments with their 24-hour stats, candles (history and live), trades and
   the order book. The order book is checked on every update (sequence numbers and checksum); if a check fails or an
@@ -304,8 +313,10 @@ Nothing has been released yet. This entry describes what the application does to
   collapse and maximise. A collapsed pane shrinks to a thin strip that keeps its legend; a maximised
   pane takes the whole chart while the other panes, the main chart included, shrink to strips, and
   restoring brings each pane back to its own state. Two settings on the chart's Canvas page, "导航按钮"
-  and "窗格按钮", choose Always, Hover (the default: navigation buttons appear while the pointer is
-  over the chart, pane buttons only on the pane under it) or Hidden. Collapsed state, the maximised
+  and "窗格按钮", choose Always, Hover (the default: navigation buttons fade in while the pointer is
+  over the chart, while you touch it on a touch screen (they fade out about three seconds after you lift your
+  finger) or while the keyboard focus is on it, and stay put while the pointer is on the buttons; pane buttons
+  appear only on the pane under the pointer) or Hidden. Collapsed state, the maximised
   pane and the order of panes are saved with the chart, its templates and the workspace.
 - **Workspaces you shape yourself.** Split layouts, panel tabs, linked groups that keep panels
   on the same instrument, settings, templates and persistence across reloads. Panel tabs work from

@@ -10,10 +10,23 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { join, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, screen, session, shell, utilityProcess } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  net,
+  protocol,
+  safeStorage,
+  screen,
+  session,
+  shell,
+  utilityProcess,
+} from 'electron'
 import { generateToken } from '@katanaview/service/access'
 import { APP_ORIGIN, APP_SCHEME, APP_URL, isAppPage, resolveAppFile } from './app-protocol.ts'
 import { IPC_SERVICE, IPC_SERVICE_CHANGED } from './ipc.ts'
+import { loadVaultInit } from './master-key.ts'
 import { startService, type ServiceChild, type ServiceHandle } from './service-supervisor.ts'
 import { allowNavigation, decideWindowOpen } from './window-policy.ts'
 import {
@@ -82,7 +95,7 @@ async function launchService(): Promise<void> {
         serviceName: 'KATANA 本机服务',
         stdio: 'inherit',
       }) as unknown as ServiceChild,
-    // token 只经子进程的私有消息通道交过去，不进命令行参数。
+    // token 与密钥保险箱的主密钥（#405）只经子进程的私有消息通道交过去，不进命令行参数。
     init: {
       type: 'init',
       token,
@@ -90,6 +103,11 @@ async function launchService(): Promise<void> {
       version: app.getVersion(),
       // 交易模块的库放在用户数据目录下（决策记录 0029 第 7 节）
       dataDir: join(app.getPath('userData'), 'trading'),
+      vault: loadVaultInit({
+        directory: join(app.getPath('userData'), 'secrets'),
+        safeStorage,
+        platform: process.platform,
+      }),
     },
     onExit: (code) => void serviceExited(code),
   })

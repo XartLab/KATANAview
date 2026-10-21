@@ -150,8 +150,6 @@ export function createProposals(options: { now?: () => number; newId?: () => str
   return { store, submit, accept, reject, rejectWhere }
 }
 
-export type Proposals = ReturnType<typeof createProposals>
-
 const ORDER_SIDE = { buy: '买入', sell: '卖出' } as const
 
 /** 订单的一句话：买入 0.01 SIM1USDT.P@sim（限价 100.5，止盈 102，止损 99）。 */

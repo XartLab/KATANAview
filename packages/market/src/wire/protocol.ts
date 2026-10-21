@@ -39,6 +39,10 @@ export const CAPABILITY_IDS = [
   'depthHistory',
   'volumeAtPrice',
   'replay',
+  /** 能读这个交易所账户的余额、持仓、委托、成交（只读，#405）。 */
+  'account',
+  /** 能通过本机服务下单（#405 起声明，但只读这一版一直是 ok: false；下单要等执行网关）。 */
+  'trading',
 ] as const
 export type CapabilityId = (typeof CAPABILITY_IDS)[number]
 
@@ -183,6 +187,8 @@ export const OPS = {
       .object({ ...sourceShape, symbol: text(64), start: finite, end: finite, group: finite.positive().optional() })
       .strict(),
   },
+  // 账户（只读，#405）：先推一个 snapshot，之后推增量（形状见 account.ts）。没有回放：账户是真的，不是行情。
+  'account.watch': { kind: 'stream', capability: 'account', params: z.object({ source: text(64) }).strict() },
 } as const satisfies Record<string, OpDef>
 
 export type OpName = keyof typeof OPS
