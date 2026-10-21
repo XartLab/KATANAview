@@ -125,6 +125,10 @@ export function createLedger(deps: LedgerDeps) {
     install(loadData(loaded.records, loaded.rev))
     setStatus('ready')
     touch()
+    port.onRollback?.((reloaded) => {
+      install(loadData(reloaded.records, reloaded.rev))
+      touch()
+    })
     if (deps.channel) {
       channel = deps.channel()
       channel.onmessage = (event) => {

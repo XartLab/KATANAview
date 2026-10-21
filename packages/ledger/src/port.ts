@@ -26,6 +26,11 @@ export type LedgerPort = {
    */
   commitSync?: (changes: Changes) => { firstRev: number; lastRev: number }
   /**
+   * 外层事务回滚的通知（可选，跟 commitSync 配套）：commitSync 落盘后台账立刻并进内存，但它可能在更大的事务里，
+   * 外层事务之后回滚时库里没有这些改动；存储在回滚后用库里现在的内容调监听器，台账据此整份重装，内存不留库里没有的状态。
+   */
+  onRollback?: (listener: (loaded: PortLoad) => void) => void
+  /**
    * 整库原样读出，**不看格式版本**：库是旧格式（台账只读）时用来导出。只给活的记录（没有 deletedAt 或为 null）。
    */
   dump: () => Promise<PortLoad>

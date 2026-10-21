@@ -192,7 +192,19 @@ export function openTradingStore(options: { path: string }): TradingStore {
       } catch {
         /* 事务已经没了（COMMIT 本身失败） */
       }
+      announceRollback()
       throw error
+    }
+  }
+  const rollbackListeners = new Set<(loaded: PortLoad) => void>()
+  /** 外层事务回滚了：把库里现在的样子告诉台账，它同步落盘时已经并进内存的改动要跟着撤掉。 */
+  function announceRollback() {
+    if (rollbackListeners.size === 0) return
+    try {
+      const loaded = loadNow()
+      for (const listener of rollbackListeners) listener(loaded)
+    } catch (error) {
+      fault(`回滚后台账读不出来：${String(error)}`)
     }
   }
   function commitPoint() {
@@ -286,16 +298,19 @@ export function openTradingStore(options: { path: string }): TradingStore {
     for (const { kind, record } of rows) (records[kind] as unknown[]).push(record)
     return records
   }
+  function loadNow(): PortLoad {
+    const format = currentFormat()
+    // 格式对不上不读记录（台账进入只读，网关的写入都被拒）
+    return {
+      format,
+      records: format === LEDGER_FORMAT || format === null ? asRecords(readRecords(false)) : emptyRecords(),
+      rev: currentRev(),
+    }
+  }
   const ledgerPort: LedgerPort = {
-    load: () => {
-      const format = currentFormat()
-      // 格式对不上不读记录（台账进入只读，网关的写入都被拒）
-      const load: PortLoad = {
-        format,
-        records: format === LEDGER_FORMAT || format === null ? asRecords(readRecords(false)) : emptyRecords(),
-        rev: currentRev(),
-      }
-      return Promise.resolve(load)
+    load: () => Promise.resolve(loadNow()),
+    onRollback: (listener) => {
+      rollbackListeners.add(listener)
     },
     commit: (changes) => {
       try {
