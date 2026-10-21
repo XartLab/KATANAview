@@ -7,6 +7,8 @@ import { SIM1, openPanel } from './support'
 const gear = (page: Page) => page.locator('.kc-tool[aria-label="设置"]')
 const dock = (page: Page) => page.locator('.kc-dock')
 const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true })
+/** ⌄ 菜单里的全部页签。菜单弹出要一帧，count / allInnerTexts 不等待：先等第一项出现再读。 */
+const allTabs = (page: Page) => page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]')
 /** 栏升起的动画结束后再量位置：连续两次量到的盒子一样。 */
 async function settled(target: Locator) {
   let last = ''
@@ -79,9 +81,8 @@ test('settings-dock: 页签是中文：成交量轨迹、时间价格机会（TP
   await gear(page).click()
   // 放不下的页签收在 ⌄ 菜单里，菜单列的是全部页签。
   await page.getByRole('button', { name: '全部页签' }).click()
-  const names = (await page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]').allInnerTexts()).map(
-    (text) => text.replace(/^✓\s*/, '').trim(),
-  )
+  await expect(allTabs(page).first()).toBeVisible()
+  const names = (await allTabs(page).allInnerTexts()).map((text) => text.replace(/^✓\s*/, '').trim())
   for (const name of ['面板', '样式', '状态栏', '价格轴', '成交量轨迹', '时间价格机会（TPO）', 'Order Flow'])
     expect(names).toContain(name)
   expect(names).not.toContain('Footprint')
@@ -276,7 +277,8 @@ test('settings-dock: 页签放不下时整个收进 ⌄ 菜单：每个看得见
   const shown = await inside()
   await expect(more).toBeVisible()
   await more.click()
-  const all = await page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]').count()
+  await expect(allTabs(page).first()).toBeVisible()
+  const all = await allTabs(page).count()
   expect(all).toBeGreaterThan(shown)
   // 选排在最后的页签：它换进条里、完整可见，被选中；条里放得下的仍然都是完整的。
   await page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]').last().click()
