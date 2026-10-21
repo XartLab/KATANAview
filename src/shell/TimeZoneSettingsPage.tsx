@@ -38,7 +38,7 @@ export function TimeZoneSettingsPage({ controller, show }: SettingsPageProps) {
         onChange={(event) => setQuery(event.target.value)}
       />
       <div className="k-label kc-tm-head">
-        时区
+        显示时区
         <span>
           {shown.length} / {rows.length}
         </span>
