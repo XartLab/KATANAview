@@ -218,6 +218,24 @@ describe('所有价格的画家（Worker 里那一半）', () => {
     expect(requests).toHaveLength(2)
   })
 
+  it('显示时区变了：自定义时段按新时区重新要；日、周、月的界不跟时区，不重新要；释放后不再跟', () => {
+    const custom = { start: '2026-10-08 00:00', end: '2026-10-08 01:00' }
+    const { painter, view, requests } = setup({ period: 'custom', custom })
+    expect(requests[0].request.start).toBe(at('2026-10-08T00:00:00Z'))
+    setDisplayZone('Asia/Shanghai')
+    expect(requests).toHaveLength(2)
+    expect(requests[0].request.signal.aborted).toBe(true)
+    expect(requests[1].request.start).toBe(at('2026-10-07T16:00:00Z'))
+    painter.view({ ...view, period: 'today' })
+    expect(requests).toHaveLength(3)
+    setDisplayZone('Asia/Tokyo')
+    expect(requests).toHaveLength(3)
+    painter.view({ ...view, period: 'custom', custom })
+    painter.dispose()
+    setDisplayZone('utc')
+    expect(requests).toHaveLength(4)
+  })
+
   it('自定义时段写错了不去要，回报 invalid', () => {
     const { requests, statuses } = setup({ period: 'custom', custom: { start: '昨天', end: '' } })
     expect(requests).toEqual([])
