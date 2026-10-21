@@ -15,6 +15,7 @@ import {
   hasCapability,
   setReplay,
   sourceInfoSchema,
+  type AccountFeed,
   type CapabilityId,
   type Link,
   type RemoteOptions,
@@ -55,6 +56,8 @@ export type ServiceSources = {
   list(): readonly DataSource[]
   get(id: string): DataSource | null
   infos(): readonly SourceInfo[]
+  /** 这个数据源的账户通道（能力 account，只读，#405）；没有这个源、或账户现在不可用（没配置、被拒、断线）返回 null。 */
+  account(id: string): AccountFeed | null
   /** 这个数据源有没有回放。 */
   canReplay(id: string): boolean
   /** 第 session 段回放的数据源：同一个服务数据源，每个请求带 replay 编号，并把这段回放的时钟同步给服务。服务没有这个源或没有回放能力返回 null。 */
@@ -165,6 +168,10 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
     list: () => listed,
     get: (id) => (isServiceId(id) ? (built.get(id.slice(SERVICE_PREFIX.length))?.source ?? null) : null),
     infos: () => infos,
+    account(id) {
+      const item = isServiceId(id) ? built.get(id.slice(SERVICE_PREFIX.length)) : undefined
+      return item && hasCapability(item.info, 'account') ? (remoteFor(item.info).account ?? null) : null
+    },
     canReplay: (id) => {
       const item = isServiceId(id) ? built.get(id.slice(SERVICE_PREFIX.length)) : undefined
       return item !== undefined && hasCapability(item.info, 'replay')

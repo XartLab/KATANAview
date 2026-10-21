@@ -1,5 +1,6 @@
-import { appDefaultQty, type ExecutionGateway, type GatewayResult } from '../../execution'
-import type { OrderType, Side } from '../../ledger/types'
+import { appDefaultQty } from '../../execution/replay-port'
+import type { ExecutionGateway, GatewayResult } from '@katanaview/execution'
+import type { OrderType, Side } from '@katanaview/ledger'
 import { dragOutLeg, priceText, type TradeLineSpec, type TradeTarget } from './trade-overlay'
 
 // 图上的交易操作（#253）：买卖按钮、「+」菜单与右键菜单下单，拖线改价，✕ 与右键撤单、平仓、反手，从持仓线拖出止盈止损。

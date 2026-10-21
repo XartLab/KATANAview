@@ -13,13 +13,13 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
-| 1. Modules / widgets（模块与小组件） | 42 | 7 | 13 | 14 | 8 | 0 |
+| 1. Modules / widgets（模块与小组件） | 42 | 7 | 14 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 60 | 36 | 22 | 4 | 0 |
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
-| 7. Trading（交易） | 94 | 3 | 19 | 1 | 70 | 1 |
+| 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 12 | 21 | 7 | 3 | 0 |
 | 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **170** | **178** | **438** | **195** | **1** |
+| **合计** | **982** | **170** | **180** | **437** | **194** | **1** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -61,7 +61,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 26 | Trades | 成交表（7.0.10/8.0.12 重设计） | 部分 | 目录「表格 › 交易」：账户、品种、方向、数量、价格、时间（手续费、备注列在设置里打开），点一行联动的图换品种；补录成交、导入 CSV、Agent 补录的待确认、整库导出 / 导入 / 重置；没有券商成交 | [#172] | [CL-7010]; [CL-12] |
 | 27 | Trading Activity | 交易活动表（选择性撤单/平仓或一键全清（8.0.12）） | 等后端 | 目录里没有；撤单与平仓要下单通道 | [#172] | [CL-12] |
 | 28 | Web Pages | 网页模块（平台内看 Quick Start、博客、YouTube（8.0.12）） | 没有 | 有入口：目录「网页」是未实装卡 | [#160] | [CL-12] |
-| 29 | Learn (Learning Center) | 学习中心（Quick Start、Trading 书籍、Templates gallery；8.0.12 独立窗口） | 没有 | 有入口：菜单 › 学习 打开未实装卡（src/shell/MainMenu.tsx） | [#160] | [KB-mainwin]; [CL-12]; [CL-13] |
+| 29 | Learn (Learning Center) | 学习中心（Quick Start、Trading 书籍、Templates gallery；8.0.12 独立窗口） | 部分 | 菜单 › 学习 › 快速上手（外链到仓库的上手文档）、训练场（demo，#395，src/shell/MainMenu.tsx）；没有学习中心窗口、书籍、模板库 | [#160] | [KB-mainwin]; [CL-12]; [CL-13] |
 | 30 | Instruments Manager | 合约管理器（Favorites/All/Info 三页（第 11 节）） | 部分 | 品种搜索（src/shell/SymbolSearch.tsx）：搜索、收藏、交易所/计价货币/产品类型筛选；没有 Info 页与连续合约 | [#160] | [KB-instr] |
 | 31 | Chart Strategies | 图表策略（运行用户 C# 策略；无出厂策略） | 没有 | 没有跑策略的功能；目录「回测」是未实装卡 | [#169] | [KB-strat] |
 | 32 | Market Pressure (widget) | 市场压力（Widgets 菜单（第 3.9 节）） | 没有 | 没有（逐笔、盘口数据够）；见 3.9 | [#159] | [KB-mp] |
@@ -671,7 +671,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 22 | Transfer global objects to Smart DOM | 全局对象转盘口（Horizontal line、ray、Highlight Y、Rectangle；价上/价下放置，8.0.15） | 没有 | 没有绘图，市场深度上也没有对象层 | [#156] | [CL-15] |
 | 23 | Drawing objects in Heatmap (incl. 3D) | 热力图中绘图（Stage 2；3D 可用） | 没有 | 热力图面板没有绘图栏 | [#156] | [CL-X]; [CL-14] |
 | 24 | Horizontal price alert line (context menu) | 右键加告警线（7.0.9） | 有 | 图上右键「在 <价> 添加告警…」或 Alt+A → 琥珀色告警虚线，能拖着改价、双击编辑（`ChartBody.tsx`、`alert-lines.ts`） | — | [CL-709] |
-| 25 | Alert sound library with preview | 告警音库（8.0.12） | 部分 | 菜单 › 声音 能试听「告警」与三种「轻提醒」；音色固定，价格告警只有一种声，不能从音库里选 | [#156] | [CL-12] |
+| 25 | Alert sound library with preview | 告警音库（8.0.12） | 部分 | 菜单 › 设置 › 声音 能试听「告警」与三种「轻提醒」；音色固定，价格告警只有一种声，不能从音库里选 | [#156] | [CL-12] |
 | 26 | Quick-line delete button | 速画线删除钮（悬停/选中显示） | 没有 | 没有 | [#156] | [KB-quicklines] |
 | 27 | Drawing hotkeys | 绘图热键（打开绘图窗口等，可改键） | 没有 | 有入口：Alt+H/J/C/F/W、Alt+Shift+R 能选中工具，画不了（Alt+T、Alt+V 让给了足迹内容）；不能改键 | [#156] | [KB-domgmt]; [KB-hotkeys] |
 | 28 | Double-click opens clicked object's settings | 双击开对应设置（与指标重叠时，8.0.15） | 没有 | 没有绘图；双击告警线能打开告警编辑 | [#156] | [CL-15] |
@@ -1026,7 +1026,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 14 | Platform event sounds | 平台事件音（连/断服务器、账户、Order Placed/Filled/Stop Filled/Cancelled/Modified/Rejected） | 没有 | 连接、断线没有声音；订单类声音等后端 | [#162] | [KB-sound] |
 | 15 | Data delay notifications | 延迟告警（Warning/Critical Latency、Notification Level/Period、NTP Server） | 没有 | 没有 | [#162] | [KB-common] |
 | 16 | Channel: audio signal | 声音 | 有 | 价格告警「叮咚」、磁带提醒轻提醒；顶栏喇叭一键静音 | — | [KB-alerts] |
-| 17 | Channel: Alerts window | 告警窗口（Home → Alerts） | 有 | 告警面板：列表、状态筛选、触发记录、磁带提醒汇总 | — | [KB-alerts] |
+| 17 | Channel: Alerts window | 告警窗口（Home → Alerts） | 有 | 告警面板（菜单 › 告警，在当前格子里打开）：列表、状态筛选、触发记录、磁带提醒汇总 | — | [KB-alerts] |
 | 18 | Channel: Telegram | Telegram | 等后端 | 要服务端推送；现在只在页面开着时判断 | [#173] | [KB-alerts]; [ATAS-alerts] |
 | 19 | Channel: Webhooks | Webhook（指标信号外发；多条件合并、时间窗内合并，7.0.10） | 等后端 | 要服务端 | [#173] | [KB-webhooks]; [CL-7010] |
 | 20 | Webhook targets: Discord / personal servers / n8n | Webhook 目标 | 等后端 | 要服务端 | [#173] | [ATAS-alerts] |
@@ -1038,7 +1038,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Workspace: Load / Add / Save / Delete / Rename / Copy | 工作区操作 | 有 | 菜单 › 工作区管理：加载、添加、保存；顶栏标签右键：重命名、关闭、克隆（`MainMenu.tsx`、`App.tsx`） | — | [KB-ws] |
+| 1 | Workspace: Load / Add / Save / Delete / Rename / Copy | 工作区操作 | 有 | 菜单 › 工作区 › 直接列出工作区、点击切换、每行可在新窗口打开；后面是「工作区管理…」：加载、添加、保存；顶栏标签右键：重命名、关闭、克隆（`MainMenu.tsx`、`WorkspaceMenu.tsx`、`App.tsx`） | — | [KB-ws] |
 | 2 | Workspace: Edit (without opening) / Workspace editor | 离线编辑（X 中 Workspace Editor 在登录窗） | 没有 | 工作区管理只能看列表，不能不打开就改 | [#169] | [KB-ws]; [CL-15] |
 | 3 | Workspace: Export / Import (.ws) | 导入导出（文件夹或界面导入） | 有 | 工作区管理「导出…」「导入…」（JSON 文件） | — | [KB-ws]; [KB-wsimport] |
 | 4 | Load at launch / Save and close | 启动加载/关时保存（X 记住并预选上次工作区） | 有 | 每次改动自动存本机；重开回到上次的工作区（`router.tsx`） | — | [KB-ws]; [CL-15] |
@@ -1062,7 +1062,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 22 | Hotkeys: Screenshot category | 截图热键（Copy Image Ctrl+Shift+I、Copy Link Ctrl+K、Download Ctrl+Alt+C） | 部分 | 图表 ⌘/Ctrl+Shift+S 下载 PNG；没有复制图片、复制链接 | [#160] | [KB-hotkeys] |
 | 23 | Hotkeys: Heatmap section / Footprint modes / timeframe groups / Watchlist switching | 专区热键（8.0.13–8.0.15） | 部分 | 自选有方向键、Enter、Home/End、Delete；图表 Alt+数字切收藏周期、Alt+V/T/B/D 切足迹内容；热力图没有热键 | [#160] | [CL-15]; [CL-13] |
 | 24 | macOS Cmd key mapping | macOS 键位 | 有 | 键表里写 Mod：Mac 上是 ⌘，别处是 Ctrl——切工作区、图表截图 / 缩放 / 隐藏全部、表格复制 / 导出 / 重置列、磁带清空都一样；Ctrl+Tab 保持 Ctrl。映射有单测，没在真 Mac 上按过 | [#160] | [KB-hotkeys] |
-| 25 | Settings: Sound Settings | 声音设置（第 10 节） | 部分 | 菜单 › 声音：总开关、音量、试听，跟账户走；没有逐事件开关与选音 | [#160] | [KB-sound] |
+| 25 | Settings: Sound Settings | 声音设置（第 10 节） | 部分 | 菜单 › 设置 › 声音（设置窗口的一页，#397）：总开关、音量、试听，跟账户走；没有逐事件开关与选音 | [#160] | [KB-sound] |
 | 26 | Settings: Time Zones (By Exchange / By Symbol / Set local time) | 时区（8.0.15 小数时区；X 自动检测） | 部分 | 图表时间轴设置 本地 / UTC；没有按交易所、按品种设（见 #193）；磁带、热力图固定本地时间，所有价格的时段与回放固定 UTC，都不能改 | [#160] | [KB-tz]; [CL-15]; [CL-X] |
 | 27 | Settings: Commission | 佣金（第 7 节） | 等后端 | 要成交与 PnL | [#172] | [KB-comm] |
 | 28 | Settings: Custom Modules | 自定义模块 | 没有 | 没有 | [#160] | [KB-settings] |
@@ -1077,7 +1077,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 37 | Dialog keep-alive time | 对话框驻留（8.0.12） | 没有 | 没有 | [#160] | [CL-12] |
 | 38 | Platform language | 界面语言（Profile → Language；8.0.15 加意/日/韩/葡/印地语） | 没有 | 只有中文界面 | [#160] | [KB-lang]; [CL-15] |
 | 39 | Themes menu | 主题菜单（8.0.12 显示当前选择勾选） | 没有 | 没有换主题；市场深度有自己的 Ocean / KATANA 配色 | [#160] | [CL-12] |
-| 40 | Main window: workspace name / tabs / quick-access bar / status bar / Info menu / Topmost / version | 主窗口（Info：What's New、许可、Feature request、Contact、Help Center） | 部分 | 顶栏有菜单、工作区标签、+、固定的小部件（快捷栏）、回放徽标、喇叭；没有状态栏、版本号、置顶；「学习」是未实装 | [#160] | [KB-mainwin] |
+| 40 | Main window: workspace name / tabs / quick-access bar / status bar / Info menu / Topmost / version | 主窗口（Info：What's New、许可、Feature request、Contact、Help Center） | 部分 | 顶栏有菜单、工作区标签、+、固定的小部件（快捷栏）、回放徽标、喇叭；菜单里有版本信息块（版本号、构建类型、本机服务状态）、帮助 ›（日志、帮助文档、新功能、反馈问题）、关于窗口（#397）；没有状态栏、置顶、许可证与第三方开源软件清单（#378） | [#160] | [KB-mainwin] |
 | 41 | Connection status in status bar / Connection Status Monitor | 连接状态（服务器与数据源） | 部分 | 菜单 › 连接 每行状态灯；面板空态写「未连接」「实时盘口未连上」；没有状态栏与连接监视器 | [#160] | [KB-mainwin]; [KB-connmon] |
 | 42 | Screenshots: Copy link / Open in browser / Copy image / Download image / Share | 截图（分享 Facebook、X、Telegram、LinkedIn；My Screenshots） | 部分 | 图表工具条「截图」/ Ctrl+Shift+S 下载 PNG；没有复制、链接、分享、截图库 | [#160] | [KB-shots] |
 | 43 | Help button on window headers | 窗口帮助钮（7.0.10） | 没有 | 没有 | [#160] | [CL-7010] |
