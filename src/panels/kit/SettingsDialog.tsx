@@ -1,6 +1,7 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { ArrowDown, ArrowUp, RotateCcw, Trash2, X } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
+import type { Account } from '@katanaview/ledger'
 import { useEffect, useRef } from 'react'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
@@ -15,6 +16,7 @@ import { Led } from '../../ui/Led'
 import { orderedTools, resolveColumns } from './config'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
+import { isPositionLineAccount } from './position-accounts'
 import {
   PANEL_PAGE,
   locateSettings,
@@ -41,8 +43,8 @@ function AccountSelect({
   const host = usePanelHost()
   useSelector(host.ledger.store, (state) => state.version)
   const accounts = (
-    host.ledger.queryAll({ kind: 'accounts' }) as { id: string; name: string; archivedAt: number | null }[]
-  ).filter((account) => account.archivedAt === null)
+    host.ledger.queryAll({ kind: 'accounts' }) as Pick<Account, 'id' | 'name' | 'archivedAt' | 'source'>[]
+  ).filter(isPositionLineAccount)
   const options: (readonly [string, string])[] = [
     ...field.options,
     ...accounts.map((account) => [account.id, account.name] as const),

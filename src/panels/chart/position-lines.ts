@@ -1,4 +1,5 @@
 import { dec, positionOpenPnl, type Account, type InstrumentSpec, type PositionRow } from '@katanaview/ledger'
+import { isPositionLineAccount } from '../kit/position-accounts'
 import { NO_PNL, pnlText, type PnlText, type PnlUnit } from './position-pnl'
 import type { PositionInput } from './trade-overlay'
 
@@ -6,8 +7,6 @@ import type { PositionInput } from './trade-overlay'
 // 回放交易中（回放跟着这张图）只画回放账户的持仓：它的现价是回放到的那一刻的价，别的账户的现价是实时的，两边混着画对不上。
 // 平时画手工 / 导入这类账户的持仓（只读，只显示、不能在图上改），现价用实时价；回放账户的持仓是回放时刻的，不在平时的图上画。
 // 同一品种好几个账户都有持仓时，设置里的「持仓账户」决定画哪个：指定了就画它（它没有这个品种的持仓就不画），自动取建账最早的那个。
-
-const live = (account: Account) => account.archivedAt === null && account.source !== 'replay'
 
 export function readOnlyRows(
   accounts: readonly Account[],
@@ -17,7 +16,7 @@ export function readOnlyRows(
 ): PositionRow[] {
   const held = positions.filter((row) => row.instrument === instrument && !dec(row.qty).isZero())
   const candidates = accounts
-    .filter(live)
+    .filter(isPositionLineAccount)
     .filter((account) => held.some((row) => row.accountId === account.id))
     .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))
   const chosen = setting === 'auto' ? candidates[0] : candidates.find((account) => account.id === setting)
