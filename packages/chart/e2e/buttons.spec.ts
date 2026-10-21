@@ -85,6 +85,22 @@ test.describe('导航按钮', () => {
     await expect(nav).toHaveCSS('opacity', '0')
   })
 
+  test('悬停时指针移到按钮组上它仍可见；点过按钮后指针离开图也淡出', async ({ page }) => {
+    await open(page, { buttons: { navigation: 'hover' } })
+    const nav = page.locator(NAV)
+    const box = await plot(page)
+    await page.mouse.move(box.x + 200, box.y + 100)
+    await expect(nav).toHaveCSS('opacity', '1')
+    const frame = (await nav.boundingBox())!
+    await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2, { steps: 5 })
+    await page.waitForTimeout(400)
+    await expect(nav).toHaveCSS('opacity', '1')
+    // 点过按钮（按钮因此拿到焦点）之后指针走开，照样淡出：鼠标点出来的焦点不算「人在图上」。
+    await page.getByRole('button', { name: '放大' }).click()
+    await page.mouse.move(box.x + box.width + 100, box.y + 100)
+    await expect(nav).toHaveCSS('opacity', '0')
+  })
+
   test('显示方式「总是」一直在，「隐藏」时不在 DOM 里', async ({ page }) => {
     await open(page, { buttons: { navigation: 'always' } })
     await expect(page.locator(NAV)).toHaveCSS('opacity', '1')
@@ -267,5 +283,49 @@ test.describe('窗格按钮', () => {
     const folded = await heights()
     await drag(1)
     expect(await heights()).toEqual(folded)
+  })
+})
+
+test.describe('导航按钮：触屏与键盘焦点', () => {
+  // 触屏没有悬停：手指碰到图就显示，抬起后留 3 秒再淡出；键盘焦点落在图上也显示（见 src/view/engagement.ts）。
+  test.use({ hasTouch: true })
+
+  test('触摸图表时显示，手指抬起后过几秒淡出；碰按钮能点', async ({ page }) => {
+    await open(page, { buttons: { navigation: 'hover' } })
+    const nav = page.locator(NAV)
+    const box = await plot(page)
+    await page.mouse.move(box.x + box.width + 100, box.y + 100)
+    await expect(nav).toHaveCSS('opacity', '0')
+    await page.touchscreen.tap(box.x + 200, box.y + 100)
+    await expect(nav).toHaveCSS('opacity', '1')
+    // 抬起后 1 秒还在（不是手指一抬就消失）。
+    await page.waitForTimeout(1000)
+    await expect(nav).toHaveCSS('opacity', '1')
+    const before = await logical(page)
+    await page.getByRole('button', { name: '放大' }).tap()
+    await page.waitForTimeout(700)
+    const after = await logical(page)
+    expect(after.to - after.from).toBeLessThan((before.to - before.from) * 0.9)
+    await expect(nav).toHaveCSS('opacity', '0', { timeout: 6000 })
+  })
+
+  test('键盘焦点落在包着图的元素上时显示，焦点离开后淡出', async ({ page }) => {
+    await open(page, { buttons: { navigation: 'hover' } })
+    const nav = page.locator(NAV)
+    const box = await plot(page)
+    await page.mouse.move(box.x + box.width + 100, box.y + 100)
+    await expect(nav).toHaveCSS('opacity', '0')
+    await page.evaluate(() => {
+      document.getElementById('chart')!.tabIndex = 0
+    })
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('chart')
+    await expect(nav).toHaveCSS('opacity', '1')
+    // 再按 Tab 焦点进到按钮上（按钮显示时才进 Tab 顺序），仍显示。
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toBe('缩小')
+    await expect(nav).toHaveCSS('opacity', '1')
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    await expect(nav).toHaveCSS('opacity', '0')
   })
 })

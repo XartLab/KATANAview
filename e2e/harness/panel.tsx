@@ -6,7 +6,8 @@ import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from '../../src/agent/bridge'
 import { connectTestAgent } from '../../src/agent/test-agent'
 import { EMPTY_PERMISSIONS } from '../../src/connections/agent-permissions'
-import { createGateway, appReplayPort, appSpecFor, type ExecutionGateway } from '../../src/execution'
+import { appReplayPort, appSpecFor } from '../../src/execution/replay-port'
+import { createGateway, type ExecutionGateway } from '@katanaview/execution'
 import { createSimFeed } from '@katanaview/market/sim'
 import { createConsoleController } from '../../src/workspace/store'
 import {
@@ -26,9 +27,15 @@ import {
 import { startServiceFeeds } from '../../src/connections/service-feeds'
 import { serviceLink, serviceSources } from '../../src/connections/service-sources'
 import { decodeAgentPref } from '../../src/connections/agents'
-import type { LedgerAction, LedgerResult } from '../../src/ledger/actions'
-import { createLedger, type Ledger, type LedgerQuery } from '../../src/ledger/ledger-store'
-import { createMemoryPort } from '../../src/ledger/port'
+import {
+  type LedgerAction,
+  type LedgerResult,
+  type Account,
+  createLedger,
+  type Ledger,
+  type LedgerQuery,
+  createMemoryPort,
+} from '@katanaview/ledger'
 import type { PanelKind } from '../../src/panels/catalog'
 import { addLayer, moveLayer, resetTab, resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
@@ -57,7 +64,6 @@ import type {
 import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
 import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '../../src/panels/kit/alerts'
 import { applyTargetAction, type TargetAction, type TargetPortfolio } from '../../src/panels/kit/targets'
-import type { Account } from '../../src/ledger/types'
 import { liveCharts } from '../../src/panels/chart/live-charts'
 import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites'
 import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
@@ -308,7 +314,7 @@ const store = createStore({
 const setPrefs = (patch: Partial<(typeof store.state)['prefs']>) =>
   store.setState((state) => ({ ...state, prefs: { ...state.prefs, ...patch } }))
 // 台账在测试台里只放内存（不存），动作照应用一样走同一个入口。
-const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
+const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), log })
 // 交易（Execution Gateway）：用真的回放来源（模拟市场按回放时刻放逐笔），锁存在内存里。window.katana 是 Agent 的接口，
 // harness.execution 扮演「人」（开回放账户、接受待确认订单、开关交易锁）。
 const memoryStorage = new Map<string, string>()
@@ -316,7 +322,7 @@ const storagePort = {
   getItem: (key: string) => memoryStorage.get(key) ?? null,
   setItem: (key: string, value: string) => void memoryStorage.set(key, value),
 }
-const execution = createGateway({ ledger, storage: storagePort, replay: appReplayPort(), specFor: appSpecFor })
+const execution = createGateway({ ledger, storage: storagePort, replay: appReplayPort(), specFor: appSpecFor, log })
 const agentController = createConsoleController(storagePort, ledger, execution)
 installAgentBridge(agentController)
 // 测试里扮演 Agent 的句柄：每项资源开到最宽（订单、台账补录最高先问）。权限本身的用例在 agent-permissions.spec.ts。

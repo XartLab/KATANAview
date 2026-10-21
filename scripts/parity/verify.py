@@ -2,7 +2,7 @@
 import re, sys, collections
 root = sys.argv[1]
 STATUS = ['有', '部分', '没有', '等后端', '不做']
-files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM'}
+files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP'}
 def rows(f):
     out = []
     sec = None
@@ -50,9 +50,9 @@ for f, tag in files.items():
 pk = collections.defaultdict(collections.Counter)
 for tag, r in allrows.items():
     for sec, st, p in r: pk[p][tag] += 1
-for m in re.finditer(r'\| \[#(\d+)\]\(https[^)]*\) \| ([^|]*)\| (\d+) \| (\d+) \| (\d+) \| (\d+) \|', readme):
+for m in re.finditer(r'\| \[#(\d+)\]\(https[^)]*\) \| ([^|]*)\| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|', readme):
     p = m.group(1); got = list(map(int, m.groups()[2:]))
-    c = pk[p]; want = [sum(c.values()), c['ATAS'], c['TV'], c['OM']]
+    c = pk[p]; want = [sum(c.values()), c['ATAS'], c['TV'], c['OM'], c['TSP']]
     if p in ('154',): continue
     if got != want: bad += 1; print('PKG MISMATCH', p, got, want)
 for f in files:

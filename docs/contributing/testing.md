@@ -17,7 +17,7 @@
 
 ## 面板的截图对比
 
-画在画布上的面板（磁带、所有价格……）在 `e2e/` 里做截图对比（Playwright，`pnpm test:e2e` 跟图表包的一起跑）：
+画在画布上的面板（磁带、所有价格……）在 `e2e/` 里做截图对比（Playwright，`pnpm test:e2e` 跟图表包的一起跑，参数原样交给两套配置，见下面「分片」）：
 
 - 测试台 `e2e/harness/panel.tsx` 照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟画图 Worker 用同一张表
   （`src/painters.ts`）、同一个宿主与调度器，只是跑在页面这个线程里：`page.clock` 管得到这里的时间。
@@ -52,11 +52,27 @@
   回放 `exchanges/binance/fixtures/` 里 2026-10-17 的真实抓取（来源见那里的 README）；样本里没有的（长历史）照真实样本的形状合成，并在测试里写明。共用的夹具在 `dev/binance-test-support.ts`（快的重连参数、登记好样本响应的假交易所、合成的 K 线与逐笔）。
   订单簿对齐是纯状态机，`book-sync.test.ts` 用真实快照与差量回放，另外造缺口与过旧的快照；服务级的整条路见 `binance/service.test.ts`；浏览器里 `e2e/binance.spec.ts` 起服务进程指向假币安（环境变量 `KATANA_BINANCE`），共用的 e2e 服务设成 `off`，不碰外网。
   **真连接**测不了，由人在自己电脑上验证（步骤写在 PR 里）。
+- 要走完整界面（菜单、路由、跳到别的页面）：`playwright.config.ts` 的第三个 webServer 起整个应用的开发服务器（根目录的 vite 配置，端口 `E2E_APP_PORT`，默认页面端口加二），不连本机服务；
+  spec 里 `test.use({ baseURL: APP_ORIGIN })`（`e2e/local-service-support.ts`），只在 `dpr-1` 里跑一遍，没有截图。例子：`e2e/training.spec.ts`（菜单 › 学习 › 训练场，#395）。
 - 要测没有界面的东西（交易台账）：`e2e/harness/ledger.html` 挂真的 IndexedDB、BroadcastChannel 和 `window.katana`（`window.agent` 是测试台连好的 Agent 句柄，每项资源开到最宽；`window.ledgerHarness.controller` 扮演「人」去接受 Agent 的补录和待确认）；
   每个用例是全新的浏览器上下文，刷新页面验证真的存进了库里，开两个标签页验证互相通知。例子：`e2e/ledger.spec.ts`。
-- 基线跟图表包一样在 Playwright 官方镜像里生成：开 PR 后给它打上 `update-screenshots` 标签，工作流在镜像里重生成基线、
-  推回 PR 的分支，再用新基线把浏览器测试跑一遍，最后自己摘掉标签。合并前逐张看过新基线，在 PR 里贴新旧对比。
-  不在 PR 上的分支，在 Actions 里手动跑 Update screenshots，它把新基线推到 `ci/update-screenshots`。
+- 基线跟图表包一样在 Playwright 官方镜像里生成：开 PR 后给它打上 `update-screenshots` 标签，工作流在镜像里分 4 片并行重生成基线，
+  合到一起推回 PR 的分支（每片用自己的新基线把自己那份用例再跑一遍，合起来就是把整套再跑一遍），最后自己摘掉标签。合并前逐张看过新基线，在 PR 里贴新旧对比。
+  不在 PR 上的分支，在 Actions 里手动跑 Update screenshots，它把新基线推到 `ci/update-screenshots`。分片与合并的做法见 [CI 的自托管 runner](ci-runner.md#update-screenshots-的分片)。
+
+### 分片
+
+CI 把浏览器测试固定分成 4 片并行（图表包与面板两套配置都按 Playwright 的 `--shard` 切，每个用例只属于一片）。`pnpm test:e2e` 是 `scripts/e2e.mjs`，
+参数原样交给两套配置，所以本地复现 CI 里的某一片：
+
+```sh
+CI=1 pnpm test:e2e --shard=2/4   # 第 2 片，8 个 worker，两个 blob-report 目录里各有 report-2.zip
+pnpm test:e2e --shard=2/4 --workers=2   # 核数少的机器降并行度；不设 CI 就只在终端出报告
+```
+
+截图基线只在 Playwright 官方镜像里对得上：别处复现，截图比对会差几个百分点的像素，要排除它加 `--ignore-snapshots`。
+想只跑某一个 spec，进它所在的目录（根目录或 `packages/chart`）直接 `pnpm exec playwright test <文件>`：`pnpm test:e2e <文件>` 会把文件名交给两套配置，另一套报「没有用例」。
+CI 里怎么汇总 blob 报告、为什么并行数写死 8、必需检查该写哪个名字，见 [CI 的自托管 runner](ci-runner.md#浏览器测试固定分-4-片再汇总)。
 
 ## 浏览器里验证用什么
 
@@ -64,10 +80,12 @@
 
 **被验证的页面从哪来：`pnpm dev:all`。** 前端没有内置数据源，行情都经本机服务；浏览器只在开发服务器里（插件的 `/__katana/service`）或桌面外壳里才找得到服务
 （决策记录 0005、0020），所以 `pnpm build` + `vp preview` 的页面永远显示「未连接本机服务」，只能看打包产物的静态外观。
-开发时在自己的端口起（端口、交接文件各用各的，几个工作副本同时开发时不撞）：
+开发时在自己的端口起（端口、交接文件各用各的，几个工作副本同时开发时不撞）。交接文件里是服务的 token，目录先建好并设成 700；
+路径必须是绝对路径，相对路径会落到 `packages/service` 下面（服务进程的工作目录在那里）：
 
 ```bash
-KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=./.scratchpad/service.json \
+mkdir -p .scratchpad && chmod 700 .scratchpad
+KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=$PWD/.scratchpad/service.json \
   pnpm dev:all --port 5174 --host 127.0.0.1
 ```
 
@@ -104,7 +122,7 @@ agent-browser 0.38.2 的 `mouse wheel` 不管鼠标在哪，总在 (0, 0) 发（
 `$AB eval "document.elementFromPoint(x, y).dispatchEvent(new WheelEvent('wheel', { deltaY, clientX: x, clientY: y, bubbles: true, cancelable: true }))"`。
 
 云端没有显卡，浏览器的 WebGL2 是软件渲染（SwiftShader）：热力图画得对，但帧率只有每秒几帧，这些数字不算数；云端的无头浏览器
-也录不到逐帧的画面（截屏流几秒只出几帧）。帧率与拖分隔条时的样子要在有显卡的机器上看（au-5090）。
+也录不到逐帧的画面（截屏流几秒只出几帧）。帧率与拖分隔条时的样子要在有显卡的机器上看（测试机）。
 
 ## 画图 Worker 的延迟
 
@@ -123,7 +141,7 @@ clearInterval(jank)
 
 2026-10-07（#30）的数字：卡顿时市场深度 p95 3.7ms、磁带 p95 7ms，跟不卡时一样。
 
-2026-10-07（#32）热力图，au-5090 的 Chrome，2149×1071 @1.75，模拟行情：
+2026-10-07（#32）热力图，测试机的 Chrome，2149×1071 @1.75，模拟行情：
 
 | 同开几个 | 每个画一次 p50 / p95 | 舞台画一次 p50 / p95 | 帧间隔 p50 / p95 |
 |---:|---:|---:|---:|
@@ -133,7 +151,7 @@ clearInterval(jank)
 
 1 个时主线程每 100ms 忙 30ms，「标脏到画完」p95 是 5.1ms，跟不忙时一样。（这张表是热力画在铺底的共用画布上时量的。）
 
-改成各面板出图时的交替配对（2026-10-07，au-5090 的 Chrome，2149×1024 @1.75，12 个热力图，每 16ms 给每个面板一次滚轮，让每个面板
+改成各面板出图时的交替配对（2026-10-07，测试机的 Chrome，2149×1024 @1.75，12 个热力图，每 16ms 给每个面板一次滚轮，让每个面板
 每帧都重画）。A 是铺底的共用画布（d232867），B 是各面板出图，按 A、B、A、B 交替各 5 轮、每轮 5 秒。同一时段的机器状态差很多
 （A 自己五轮里「每帧的活」从 4.3ms 到 14.1ms），所以只比同一轮里的 A 与 B：
 
@@ -159,7 +177,7 @@ clearInterval(jank)
 - 往返：客户端发 `ping`（40 B）或请求（3 KB、64 KB 的回答）到收到回答的时间；一分钟逐笔窗口量「请求发出到 `JSON.parse` 完」。
 - 「标脏到画完」不含这一跳（它从 Worker 里数据回调触发 `invalidate` 起量），所以走服务前后要在同一台机器上各量几轮对比（下面「标脏到画完：进程内与经服务」）。
 
-云端容器（无头 Chromium 141，Node 22.22.0，`ws` 8.22.0，回环）上的数字；云端 CPU 偏慢且抖，量级可信，**绝对值要在 au-5090 复测**：
+云端容器（无头 Chromium 141，Node 22.22.0，`ws` 8.22.0，回环）上的数字；云端 CPU 偏慢且抖，量级可信，**绝对值要在测试机上复测**：
 
 | 项 | 主线程收（空闲） | Worker 收（空闲） | 主线程收，主线程每 100ms 忙 30ms | Worker 收，主线程每 100ms 忙 30ms |
 |---|---|---|---|---|
@@ -180,7 +198,7 @@ S1 柱约 0.6 KiB/s。读法：数据到 Worker 多出的延迟 p50 约 0.5–1.
 
 （历史测量。进程内的模拟行情在 PR5 已删，下面的 A 组没法再复现；留着是为了说明经服务这一跳的代价。）
 
-2026-10-16（#324 PR3），云端容器（无头 Chromium，回环，同上一节的说明：量级可信，绝对值要在 au-5090 复测）。画图 Worker 里放一个市场深度加一个磁带，
+2026-10-16（#324 PR3），云端容器（无头 Chromium，回环，同上一节的说明：量级可信，绝对值要在测试机上复测）。画图 Worker 里放一个市场深度加一个磁带，
 A 是 Worker 里直接跑模拟行情（进程内），B 是 Worker 经本机服务收同一份模拟行情（墙钟车道）；A、B 交替各 4 轮，每轮先等 3 秒再取 15 秒的样本（`window.katanaPaint.stats(true)`，
 测试台 `e2e/harness/panel.tsx` 的 `paint=worker`）；最后各量一轮主线程每 100ms 忙 30ms 的。每格 p50 / p95（毫秒）：
 

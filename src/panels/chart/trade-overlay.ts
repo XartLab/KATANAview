@@ -1,6 +1,14 @@
-import { EXIT_LEG_TEXT, exitLegOf, type ExitLegName } from '../../ledger/legs'
-import { dec, D, type Dec } from '../../ledger/num'
-import type { Order, Side, Trade } from '../../ledger/types'
+import {
+  EXIT_LEG_TEXT,
+  exitLegOf,
+  type ExitLegName,
+  dec,
+  D,
+  type Dec,
+  type Order,
+  type Side,
+  type Trade,
+} from '@katanaview/ledger'
 import { formatAmount, formatPnl } from '../journal/journal-view'
 import { typeName } from '../order-ticket/order-ticket-model'
 

@@ -5,7 +5,9 @@
 // 本包不依赖 Electron：parentPort 的形状在这里按需声明，runChild 接受任何同形状的端口，单测里用假的。
 
 import { binanceAdapter } from './exchanges/binance/index.ts'
+import { createLiveSources, type LiveSources } from './okx/live.ts'
 import { parseHostMessage, type ReadyMessage } from './protocol.ts'
+import { createVaultFromInit } from './secrets/vault.ts'
 import { createService, type Service } from './server.ts'
 import { createMainHub } from './sources.ts'
 
@@ -26,14 +28,19 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
   const exit = hooks.exit ?? ((code: number) => process.exit(code))
   const report = hooks.report ?? ((message: string) => console.error(message))
   let starting: Promise<Service> | null = null
+  let sources: LiveSources | null = null
 
   const handle = async (data: unknown) => {
     const message = parseHostMessage(data)
     if (!message) throw new Error('收到认不得的消息')
     if (message.type === 'init') {
       if (starting) throw new Error('重复收到 init')
-      // 数据源清单：内置一个免 Key 的币安公开行情（#325）。以后加 OKX、Bybit，在这里添一行。连接用到才建（没人订阅就不连交易所）。
-      const service = createService({ ...message, hub: createMainHub([binanceAdapter()]) })
+      // 正式运行的数据源：OKX 公开行情（#404）和账户（只读，#405），加内置的免 Key 币安公开行情（#325，连接用到才建，没人订阅就不连）。没有模拟市场。
+      // 保险箱按外壳交来的主密钥造（拿不到系统钥匙串就是不可用，不退回明文）；主密钥只在这一步用，不进服务的选项。
+      const { vault, ...options } = message
+      sources = createLiveSources({ vault: createVaultFromInit(vault) })
+      const hub = createMainHub([sources.adapter, binanceAdapter()])
+      const service = createService({ ...options, hub, credentials: sources.credentials })
       starting = Promise.resolve(service)
       port.postMessage({ type: 'ready', port: await service.listen() })
       return
@@ -41,6 +48,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
     // shutdown 来得早（还没 init）也照常退出；已经在启动的等它启动完再关。
     const service = await starting?.catch(() => null)
     await service?.close()
+    sources?.close()
     exit(0)
   }
 

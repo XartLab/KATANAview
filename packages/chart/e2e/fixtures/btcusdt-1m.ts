@@ -34,8 +34,6 @@ for (const event of eventsText.split(';')) {
   SAMPLES.push({ at, bar: bar(T0 + Number(minute) * MINUTE, values) })
 }
 
-export const RECORDED_AT = SAMPLES[0]?.at ?? T0
-
 // 加序列（#143）的测试用两条，都从同一份录下的行情算出来，不另造数据：
 
 /** 5 分钟柱：按整 5 分钟分组合成（开取第一根、收取最后一根、高低取最大最小、量相加）。周期粗的序列对在 1 分钟的主序列上。 */

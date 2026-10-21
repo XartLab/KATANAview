@@ -24,6 +24,30 @@ describe('主进程与服务进程的消息', () => {
     expect(parseHostMessage({ type: 'shutdown' })).toEqual({ type: 'shutdown' })
   })
 
+  it('init 可以带保险箱设置：目录加主密钥，或者「用不了」的原因；设置坏了整条作废', () => {
+    const base = { type: 'init', token: 't', allowedOrigins: [], version: '1' }
+    expect(parseHostMessage({ ...base, vault: { directory: '/d', masterKey: 'a2V5', extra: 1 } })).toEqual({
+      ...base,
+      vault: { directory: '/d', masterKey: 'a2V5' },
+    })
+    expect(parseHostMessage({ ...base, vault: { unavailable: '没有钥匙串' } })).toEqual({
+      ...base,
+      vault: { unavailable: '没有钥匙串' },
+    })
+    expect(parseHostMessage(base)).not.toHaveProperty('vault')
+    for (const bad of [
+      'x',
+      null,
+      {},
+      { directory: '/d' },
+      { masterKey: 'a2V5' },
+      { directory: '', masterKey: 'a2V5' },
+      { directory: '/d', masterKey: 1 },
+      { unavailable: 1 },
+    ])
+      expect(parseHostMessage({ ...base, vault: bad })).toBeNull()
+  })
+
   it('ready 的端口要是 1–65535 的整数', () => {
     expect(parseServiceMessage({ type: 'ready', port: 5000 })).toEqual({ type: 'ready', port: 5000 })
     for (const bad of [

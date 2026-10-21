@@ -31,6 +31,14 @@ ls:
     .dir: kebab-case
     .ts: kebab-case
     .*.ts: kebab-case
+  packages/ledger/src:
+    .dir: kebab-case
+    .ts: kebab-case
+    .*.ts: kebab-case
+  packages/execution/src:
+    .dir: kebab-case
+    .ts: kebab-case
+    .*.ts: kebab-case
   packages/service/src:
     .dir: kebab-case
     .ts: kebab-case
