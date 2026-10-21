@@ -52,11 +52,11 @@ repository rule is to read and measure them and not to copy code or assets.
 
 ## npm dependencies
 
-Production dependencies of the application and the packages (`pnpm licenses list --prod`, 2026-10-17):
+Production dependencies of the application and the packages (`pnpm licenses list --prod`, 2026-10-21):
 
 | License | Count | Packages other than MIT |
 | --- | ---: | --- |
-| MIT | 48 | |
+| MIT | 81 | |
 | BSD-3-Clause | 6 | `lit`, `lit-element`, `lit-html`, `@lit/context`, `@lit/reactive-element`, `@lit-labs/ssr-dom-shim` |
 | ISC | 5 | `d3-path`, `d3-shape`, `idb`, `lucide-react`, `zod-to-json-schema` |
 | Apache-2.0 | 3 | `@a2ui/react`, `@a2ui/web_core`, `@a2ui/markdown-it` |
