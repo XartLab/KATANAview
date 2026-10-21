@@ -9,6 +9,7 @@
 import { readFile } from 'node:fs/promises'
 import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
+import { parseHostMessage } from '../protocol.ts'
 import { createService } from '../server.ts'
 import type { CredentialAdmin } from '../credential-admin.ts'
 import { createLiveSources } from '../okx/live.ts'
@@ -107,6 +108,10 @@ async function main() {
   }
   process.on('SIGINT', () => void stop())
   process.on('SIGTERM', () => void stop())
+  // Windows 的父进程 kill 不会触发 JS 信号处理；私有 IPC 复用同一条收尾路径。
+  process.on('message', (data: unknown) => {
+    if (parseHostMessage(data)?.type === 'shutdown') void stop()
+  })
 
   console.log(`KATANA 本机服务已启动：http://127.0.0.1:${port}`)
   console.log(`允许的页面来源：${allowedOrigins.join('、')}`)
