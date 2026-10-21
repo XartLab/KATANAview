@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { AccountRiskView } from '../../execution'
-import type { Account } from '../../ledger/types'
-import type { Level, Limit, LimitKind } from '../../risk'
+import type { AccountRiskView, Level, Limit, LimitKind } from '@katanaview/execution'
+import type { Account } from '@katanaview/ledger'
 import { MAX_CELLS, riskBoard } from './risk-board-model'
 
 const account = (id: string): Account => ({ id, name: `账户${id}`, currency: 'USDT' }) as Account

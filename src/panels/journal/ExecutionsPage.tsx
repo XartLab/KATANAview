@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import type { LedgerAction, LedgerResult } from '../../ledger/actions'
-import type { Account, Trade } from '../../ledger/types'
+import type { LedgerAction, LedgerResult, Account, Trade } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { DataTable } from '../kit/DataTable'
 import { PanelState } from '../kit/PanelState'

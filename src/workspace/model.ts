@@ -612,6 +612,22 @@ export function setWidgetSymbol(state: WorkspaceState, widgetId: string, symbol:
   )
 }
 
+/** 别的窗口里同组的面板换了品种：这几个工作区里同一联动组的面板都跟着换（总是同步品种，与同步开关无关）。 */
+export function setGroupSymbol(
+  state: WorkspaceState,
+  workspaceIds: readonly string[],
+  group: LinkGroup,
+  symbol: string | null,
+): WorkspaceState {
+  return workspaceIds.reduce(
+    (current, workspaceId) =>
+      mapWidgets(current, workspaceId, (item) =>
+        item.group === group && item.symbol !== symbol ? { ...item, symbol } : item,
+      ),
+    state,
+  )
+}
+
 /** 同一工作区、同一联动组、同类面板（不含自己）。 */
 export function groupPeers(state: WorkspaceState, widgetId: string): PanelInstance[] {
   const found = findWidget(state, widgetId)
@@ -858,13 +874,4 @@ export function loadWorkspaceState(storage: StoragePort): {
   if (raw === null) return { state: initialWorkspaceState(), status: 'fresh' }
   const state = decodeWorkspaceState(raw)
   return state ? { state, status: 'restored' } : { state: initialWorkspaceState(), status: 'invalid' }
-}
-
-export function persistWorkspaceState(storage: StoragePort, state: WorkspaceState): boolean {
-  try {
-    storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(state))
-    return true
-  } catch {
-    return false
-  }
 }

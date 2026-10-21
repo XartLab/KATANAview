@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { TradeInput } from './actions'
 import {
   decodeCsvBytes,
   describeMapping,
@@ -9,9 +8,8 @@ import {
   parseLocalTime,
   previewCsv,
 } from './csv'
-import { createLedger } from './ledger-store'
-import { createMemoryPort } from './port'
-import { BTC_PERP, T0, trade, usdt } from './test-data'
+import { createLedger, createMemoryPort, type TradeInput } from '@katanaview/ledger'
+import { BTC_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
 
 // 币安导出的样子是按文档与记忆写的测试数据，待用真实导出文件核对（见 csv.ts 开头）
 const BINANCE = `Date(UTC),Symbol,Side,Price,Quantity,Amount,Fee,Fee Coin,Realized Profit,Quote Asset

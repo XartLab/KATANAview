@@ -1,0 +1,94 @@
+# gha-runner-scale-set 的 values（chart 0.14.2），装法与来由见 docs/contributing/ci-runner-arc.md。
+#
+# 为什么不写 `containerMode: dind`：chart 的 dind 模式把 dind 容器写死成 `docker:dind`（浮动标签），而这里每个组件
+# 都要钉确切版本。所以 containerMode 不设，把 chart 的 dind 展开形态（chart 自己的 values.yaml 注释里有，
+# 2026-10-18 读自 gha-runner-scale-set-0.14.2 标签）手写在 template 里。和 chart 展开形态相比只多了三处：
+# 镜像钉了版本；dind 挂了 daemon.json；dind 的 /var/lib/docker 单独挂了卷（理由见下面）。
+#
+# 镜像版本就是下面三个 image 字段；install.sh 顶上的 RUNNER_IMAGE_TAG / DIND_IMAGE_TAG 是预拉取用的同一份，
+# 升级时两处一起改。
+#
+# 不在这里放的：githubConfigUrl 和 minRunners / maxRunners（install.sh 用 --set 传），
+# 以及令牌（install.sh 先建好 Secret，这里只写它的名字，令牌不进 values，也就不进 helm 的发布记录）。
+
+# 预先建好的 Secret 的名字（chart 的 "Variation C"）。install.sh 建它，名字固定。
+githubConfigSecret: katana-arc-github
+
+template:
+  spec:
+    # 原生 sidecar（initContainers + restartPolicy: Always，Kubernetes 1.29 起）：dind 先于 runner 起来，job 结束时 pod 能正常收尾。
+    # chart 自己在 Kubernetes >= 1.29 时也是这么展开的（_helpers.tpl 的 dind-container）。
+    initContainers:
+      - name: init-dind-externals
+        image: ghcr.io/actions/actions-runner:2.337.0
+        command: ['cp', '-r', '/home/runner/externals/.', '/home/runner/tmpDir/']
+        volumeMounts:
+          - name: dind-externals
+            mountPath: /home/runner/tmpDir
+      - name: dind
+        # 与 runner 镜像里的 docker CLI 同一个版本（actions-runner 2.337.0 的 Dockerfile：DOCKER_VERSION=29.7.2）。
+        image: docker:29.7.2-dind
+        args:
+          - dockerd
+          - --host=unix:///var/run/docker.sock
+          - --group=$(DOCKER_GROUP_GID)
+        env:
+          - name: DOCKER_GROUP_GID
+            value: '123'
+        securityContext:
+          privileged: true
+        restartPolicy: Always
+        startupProbe:
+          exec:
+            command:
+              - docker
+              - info
+          initialDelaySeconds: 0
+          failureThreshold: 24
+          periodSeconds: 5
+        volumeMounts:
+          - name: work
+            mountPath: /home/runner/_work
+          - name: dind-sock
+            mountPath: /var/run
+          - name: dind-externals
+            mountPath: /home/runner/externals
+          # 镜像加速、不加密仓库这类 dockerd 设置（install.sh 按 DIND_REGISTRY_MIRRORS / DIND_INSECURE_REGISTRIES 生成）。
+          - name: dind-daemon-config
+            mountPath: /etc/docker/daemon.json
+            subPath: daemon.json
+            readOnly: true
+          # dockerd 的镜像与层放在 pod 的 emptyDir（宿主的 ext4）上，不放在容器自己的可写层上：
+          # 容器可写层本身是 overlayfs，上面再跑 overlay2 不被支持。
+          - name: dind-storage
+            mountPath: /var/lib/docker
+    containers:
+      - name: runner
+        image: ghcr.io/actions/actions-runner:2.337.0
+        command: ['/home/runner/run.sh']
+        env:
+          - name: DOCKER_HOST
+            value: unix:///var/run/docker.sock
+          - name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS
+            value: '120'
+        volumeMounts:
+          - name: work
+            mountPath: /home/runner/_work
+          - name: dind-sock
+            mountPath: /var/run
+    # 这 5 个卷要和 values-dind-hostpath-cache.yaml 里的那份保持一致（Helm 合并 values 时列表是整个替换）。
+    volumes:
+      - name: work
+        emptyDir: {}
+      - name: dind-sock
+        emptyDir: {}
+      - name: dind-externals
+        emptyDir: {}
+      - name: dind-daemon-config
+        configMap:
+          name: katana-arc-dind-daemon
+          items:
+            - key: daemon.json
+              path: daemon.json
+      - name: dind-storage
+        emptyDir: {}

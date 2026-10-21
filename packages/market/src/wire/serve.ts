@@ -108,6 +108,8 @@ const WHEN_CONGESTED: Partial<Record<OpName, 'end' | ((item: unknown) => string 
   'trades.subscribe': 'end',
   'liquidations.subscribe': 'end',
   'depth.subscribe': 'end',
+  // 账户事件是增量，丢一个状态就错了：堵着就结束通道，客户端重订拿新的快照。
+  'account.watch': 'end',
 }
 
 const unsupported = (message: string, reason?: Reason) => new WireError('unsupported', message, reason)
@@ -300,6 +302,11 @@ const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op
       ctx.source.feed,
       { symbol },
       (update) => ctx.data(update),
+      (live, message) => ctx.status(live, message),
+    ),
+  'account.watch': (ctx) =>
+    method(ctx.source.account, 'account').subscribe(
+      (event) => ctx.data(event),
       (live, message) => ctx.status(live, message),
     ),
 }

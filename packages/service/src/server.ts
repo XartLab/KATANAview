@@ -1,6 +1,7 @@
 // 本机服务的 HTTP 服务器（决策记录 0020）：只听 127.0.0.1，端口由系统挑（每次启动不同），每个请求先过 access.ts 的三关，
-// 过了才路由：GET /health 健康检查、POST /ticket 换 WebSocket 的一次性票据。行情等一切数据走 GET /ws 升级出来的那一条 WebSocket
-// （消息约定在市场包 wire，连接上的事在 connection.ts）。Key、下单后续各开票接上。
+// 过了才路由：GET /health 健康检查、POST /ticket 换 WebSocket 的一次性票据、/credentials/<名字> 交易所密钥的配置（credential-admin.ts，
+// 密钥只走这一条 HTTP，不走 WebSocket）。行情、账户等一切数据走 GET /ws 升级出来的那一条 WebSocket
+// （消息约定在市场包 wire，连接上的事在 connection.ts）。下单后续开票接上。
 // 用 node:http 加 ws（noServer：升级请求由这里先过 Host、Origin 两关再验票据，不过的在握手阶段就拒绝，不建立连接）。
 // 路由就几条，不值得引路由库；以后要加再选。
 
@@ -17,6 +18,7 @@ import {
   type TicketStore,
 } from './access.ts'
 import { serveConnection, type Connection, type ConnectionOptions } from './connection.ts'
+import { routeCredentials, type CredentialAdmin } from './credential-admin.ts'
 import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type HealthResponse } from './protocol.ts'
 import { createMainHub, type SourceHub } from './sources.ts'
 
@@ -42,6 +44,8 @@ export type ServiceOptions = {
   version: string
   /** 谁能看到哪些数据源；不给就是没有任何数据源的正式运行范围（sources.watch 回空清单）。 */
   hub?: SourceHub
+  /** 交易所密钥的配置接口（#405）：每个一个名字，挂在 /credentials/<名字>；不给就没有这一族路由。 */
+  credentials?: readonly CredentialAdmin[]
   dev?: DevExtension
   /** 可调项（测试里压小）。 */
   tuning?: {
@@ -61,7 +65,7 @@ export type Service = {
   port(): number | null
 }
 
-const CORS_METHODS = 'GET, POST, OPTIONS'
+const CORS_METHODS = 'GET, POST, PUT, DELETE, OPTIONS'
 const CORS_HEADERS = 'Authorization, Content-Type'
 
 function send(response: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
@@ -157,6 +161,8 @@ export function createService(options: ServiceOptions): Service {
         return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: 'POST, OPTIONS' })
       return send(response, 200, tickets.issue(origin ?? '', decision.principal), cors)
     }
+    const credentials = await routeCredentials(options.credentials ?? [], request, pathname)
+    if (credentials) return send(response, credentials.status, credentials.body, cors)
     if (request.method !== 'GET')
       return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: CORS_METHODS })
     if (pathname === HEALTH_PATH) return send(response, 200, health, cors)

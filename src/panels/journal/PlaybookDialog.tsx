@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import type { LedgerAction, LedgerResult } from '../../ledger/actions'
-import type { Playbook } from '../../ledger/types'
+import type { LedgerAction, LedgerResult, Playbook } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'

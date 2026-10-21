@@ -101,6 +101,7 @@ describe('op 表', () => {
     'depth.subscribe': { source: 'sim', symbol: SIM1 },
     'depth.history': { source: 'sim', symbol: SIM1, start: 0, end: 0, step: 1000 },
     'volumeAtPrice.get': { source: 'sim', symbol: SIM1, start: 0, end: 0 },
+    'account.watch': { source: 'sim' },
   }
 
   it('表里每个 op 的最小参数都过校验，服务那边每个 op 都有实现（没有实现是 internal）', async () => {

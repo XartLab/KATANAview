@@ -43,9 +43,16 @@ not connected, not selected or not built yet.
 - **`@katanaview/market`** (`packages/market/`): instrument identities, exchange
   directories, symbol search, interval buckets and the simulated market used in development
   and tests.
+- **`@katanaview/ledger`** (`packages/ledger/`): the pure core of the trade ledger
+  (records, decimal arithmetic, action validation, derived positions and journal
+  statistics). No DOM, no IndexedDB, no React.
+- **`@katanaview/execution`** (`packages/execution/`): the pure core of the Execution
+  Gateway (order entry, the global trade lock, risk limits, the replay venue). It depends
+  only on the ledger package and uses no Node or DOM APIs.
 
 Dependencies run one way: application → market → chart, and the market package only uses
-the chart's types. Inside the application the layers are, from the bottom up:
+the chart's types. The ledger and execution packages sit beside that chain
+(execution → ledger). Inside the application the layers are, from the bottom up:
 
 | Layer | What it holds |
 | --- | --- |

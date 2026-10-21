@@ -31,21 +31,33 @@ export type LinkBus = {
   publish(widgetId: string, message: LinkMessage): void
   /** widgetId 收同组别的面板发来的；返回退订的函数。 */
   subscribe(widgetId: string, listener: (message: LinkMessage) => void): () => void
+  /** 别的窗口发来的消息（link-bridge.ts）：直接投递给宿主算好的这几个面板，不再往外发。 */
+  deliver(widgetIds: readonly string[], message: LinkMessage): void
 }
 
 /**
  * peers(from, flag)：from 发一条归 flag 管的消息（flag 为 null 只看同组），该投递给哪些面板；开关关着就是空的。谁在同一组由宿主按工作区定
  * （控制器用 groupPeers 与工作区的同步开关）。同步投递，监听的人在收到的那一刻就能改自己的画面。
+ * outbound：本窗口里发出的每一条消息再交给它一次（控制器用它把消息经 BroadcastChannel 转给别的窗口，决策记录 0028），
+ * 本窗口里没有同组的面板也照交；deliver 进来的消息不再交给 outbound，所以两个窗口之间不会互相回声。
  */
-export function createLinkBus(peers: (from: string, flag: SyncFlag | null) => readonly string[]): LinkBus {
+export function createLinkBus(
+  peers: (from: string, flag: SyncFlag | null) => readonly string[],
+  outbound?: (from: string, message: LinkMessage) => void,
+): LinkBus {
   const listeners = new Map<string, Set<(message: LinkMessage) => void>>()
+  const send = (ids: readonly string[], message: LinkMessage, except?: string) => {
+    for (const id of ids) {
+      if (id === except) continue
+      for (const listener of listeners.get(id) ?? []) listener(message)
+    }
+  }
   return {
     publish(widgetId, message) {
-      for (const id of peers(widgetId, LINK_FLAG[message.type])) {
-        if (id === widgetId) continue
-        for (const listener of listeners.get(id) ?? []) listener(message)
-      }
+      send(peers(widgetId, LINK_FLAG[message.type]), message, widgetId)
+      outbound?.(widgetId, message)
     },
+    deliver: (widgetIds, message) => send(widgetIds, message),
     subscribe(widgetId, listener) {
       const set = listeners.get(widgetId) ?? new Set()
       set.add(listener)
