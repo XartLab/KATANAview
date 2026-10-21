@@ -25,10 +25,14 @@ async function openSettings(page: Page, kind: string, layers?: typeof LAYERS) {
 async function eachPage(page: Page, check: (name: string) => Promise<void>) {
   const first = page.locator('.kc-dock-tab').first()
   const more = page.getByRole('button', { name: '全部页签' })
+  // count 不等待：页签与菜单项画出来之前读会读到 0
+  await expect(first).toBeVisible()
   let total = await page.locator('.kc-dock-tab').count()
   if (await more.count()) {
     await more.click()
-    total = await page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]').count()
+    const items = page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]')
+    await expect(items.first()).toBeVisible()
+    total = await items.count()
     await page.keyboard.press('Escape')
   }
   expect(total).toBeGreaterThan(0)
@@ -42,6 +46,7 @@ async function eachPage(page: Page, check: (name: string) => Promise<void>) {
   if (!(await menu.count())) return
   await menu.click()
   const objects = page.getByRole('menu', { name: '设置对象' }).locator('[role^="menuitem"]')
+  await expect(objects.first()).toBeVisible()
   const count = await objects.count()
   await page.keyboard.press('Escape')
   for (let i = 1; i < count; i++) {
