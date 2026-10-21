@@ -31,6 +31,9 @@ jobs:
           Get-Command node,pnpm,bash | Select-Object Name,Source
           node --version
           pnpm --version
+          $store = pnpm store path
+          if ($LASTEXITCODE -ne 0 -or -not $store.StartsWith('F:\ci\KatanaConsole-gate-xart80\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Expected private pnpm store' }
+          $store
           git rev-parse HEAD
       # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
