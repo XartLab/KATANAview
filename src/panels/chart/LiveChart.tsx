@@ -59,6 +59,7 @@ import { timeFormatOptions } from './time-axis'
 import type { ChartStatus } from './trade-feed'
 import { TradeOverlay } from './TradeOverlay'
 import { TradePlus } from './TradePlus'
+import { isDaily } from './go-to-date'
 import { pinLeftEdge, rememberLeftEdge, takeLeftEdge } from './go-to'
 import { useLegendBox } from './legend-box'
 import { liveCharts } from './live-charts'
@@ -215,6 +216,8 @@ export function chartOptions(
     sessionBreaks: settings.sessionBreaks === true,
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
     intervalMs: settings.barType === 'time' ? frameMs(String(settings.timeframe)) : null,
+    // 月线、年线没有定长（intervalMs 是 null）：另外说明是日线以上，不然会被当成非时间柱按显示时区写。
+    dayBars: settings.barType === 'time' && isDaily(String(settings.timeframe)),
     // 这张图实际用的时区（chart-zone.ts）：跟随全局 / 交易所 / UTC / 本地解析出来的，由调用方给。
     timeZone: zone,
     timeFormat: timeFormatOptions(settings),

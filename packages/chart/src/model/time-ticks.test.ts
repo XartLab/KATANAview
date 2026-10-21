@@ -140,6 +140,15 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
       // 日内的同一刻按显示时区写：纽约是前一天晚上
       expect(formatBarTime(time, { timeZone: 'America/New_York', intervalMs: 3_600_000 })).toBe('周一 2026-10-05 20:00')
     })
+
+    it('月线、年线没有定长周期（intervalMs 是 null），用 dayBars 说明是日线以上：只写日期，不换时区，不带秒', () => {
+      const time = utc('2026-10-01T00:00')
+      const options = { timeZone: 'America/New_York', intervalMs: null, dayBars: true } as const
+      expect(formatBarTime(time, options)).toBe('周四 2026-10-01')
+      expect(barTimeParts(time, options)).toEqual({ date: '周四 2026-10-01', clock: null })
+      // 不说是日线以上，就是非时间柱：按显示时区写，带秒
+      expect(formatBarTime(time, { ...options, dayBars: false })).toBe('周三 2026-09-30 20:00:00')
+    })
   })
 
   describe('日期格式、星期、12 / 24 小时制', () => {

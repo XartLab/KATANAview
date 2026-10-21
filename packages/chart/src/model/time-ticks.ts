@@ -2,6 +2,7 @@
 // 从分高的开始放，离已放的太近就跳过，所以缩小时只剩月、年。挑选见 TimeMarks。
 
 import { DEFAULT_TIME_FORMAT, type DateFormat, type HourFormat, type TimeFormat } from './types'
+import { isDayBars } from './session'
 import { zonedParts, type TimeZoneMode } from './zone'
 
 export type { TimeZoneMode }
@@ -237,30 +238,33 @@ export function formatCrosshairTime(
   return joinParts(crosshairTimeParts(time, zone, daily, seconds, format))
 }
 
+/** 一根柱的时间怎么写要知道的选项：ChartOptions 里的同名几项（dayBars 见 ChartOptions）。 */
+export type BarTimeOptions = {
+  timeZone: TimeZoneMode
+  intervalMs: number | null
+  dayBars?: boolean
+  timeFormat?: TimeFormat
+}
+
 /**
  * 一根 K 线的时间拆成日期和时刻，规则跟十字线下面的时间标签一样：周期到日线及以上只有日期；没有固定周期（非时间柱，
  * 一根可能只有几秒）或周期不到一分钟时时刻带秒。宿主在图以外的地方（数据窗口）把日期和时刻分行写同一根柱的时间用它，
  * 免得两处的规则各写一份。
  */
-export function barTimeParts(
-  time: number,
-  options: { timeZone: TimeZoneMode; intervalMs: number | null; timeFormat?: TimeFormat },
-): BarTimeParts {
+export function barTimeParts(time: number, options: BarTimeOptions): BarTimeParts {
   const { timeZone, intervalMs } = options
+  const daily = isDayBars(options)
   return crosshairTimeParts(
     time,
     timeZone,
-    intervalMs !== null && intervalMs >= 86_400_000,
-    intervalMs === null || intervalMs < 60_000,
+    daily,
+    !daily && (intervalMs === null || intervalMs < 60_000),
     options.timeFormat ?? DEFAULT_TIME_FORMAT,
   )
 }
 
 /** 一根 K 线的时间写成一行，就是 barTimeParts 的两截接起来，跟十字线下面的时间标签一字不差。 */
-export function formatBarTime(
-  time: number,
-  options: { timeZone: TimeZoneMode; intervalMs: number | null; timeFormat?: TimeFormat },
-): string {
+export function formatBarTime(time: number, options: BarTimeOptions): string {
   return joinParts(barTimeParts(time, options))
 }
 
