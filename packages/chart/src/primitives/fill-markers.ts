@@ -39,7 +39,7 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
       ctx.font = scaleFont(`${ARROW.weight} ${ARROW.font}px ${options.font.replace(/^.*?\d+(?:\.\d+)?px\s*/, '')}`, dpr)
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      /** 同一根同一侧已经画了几笔（文字往外叠）。 */
+      /** 同一根同一侧上一笔文字的中心 y（下一笔接着它往外叠；躲开标签条挪过的，下一笔从挪后的位置起叠）。 */
       const stacked = new Map<string, number>()
       const blocks = obstacles(scope)
       for (const marker of markers) {
@@ -50,8 +50,6 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
         const buy = marker.side === 'buy'
         const color = buy ? options.colors.up : options.colors.down
         const key = `${index}:${marker.side}`
-        const level = stacked.get(key) ?? 0
-        stacked.set(key, level + 1)
         const x = scope.column(index)
         // 箭头尖在成交价上；买的尖朝上、身子在下面，卖的尖朝下、身子在上面。
         const tip = y * dpr + (buy ? ARROW.gap : -ARROW.gap) * dpr
@@ -67,7 +65,11 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
         const text = marker.qty === undefined ? marker.text : `${marker.qty} @ ${scope.format(marker.price)}`
         if (!text) continue
         const half = (ARROW.line / 2) * dpr
-        let textY = base + (buy ? 1 : -1) * (ARROW.line / 2 + level * ARROW.line) * dpr
+        const lastY = stacked.get(key)
+        let textY =
+          lastY === undefined
+            ? base + (buy ? 1 : -1) * (ARROW.line / 2) * dpr
+            : lastY + (buy ? 1 : -1) * ARROW.line * dpr
         const width = ctx.measureText(text).width
         // 文字不出窗格：贴着右边缘时往左挪
         const edge = 2 * dpr
@@ -85,6 +87,7 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
           if (!hit) break
           textY = buy ? hit.bottom * dpr + half + dpr : hit.top * dpr - half - dpr
         }
+        stacked.set(key, textY)
         ctx.fillStyle = withAlpha(options.colors.background, 0.7)
         ctx.fillRect(box.left, textY - half, box.right - box.left, ARROW.line * dpr)
         ctx.fillStyle = color

@@ -152,6 +152,35 @@ describe('成交箭头', () => {
     expect(yOf(above.calls, '卖文字') + 6.5).toBeLessThanOrEqual(upper.top)
   })
 
+  it('同一根同一侧的几笔都碰到标签条：避让后仍然一笔一行往外叠，不重叠', () => {
+    const fills = (side: 'buy' | 'sell', price: number) =>
+      ['一', '二', '三'].map((text, k) => ({ id: side + k, time: 5 * 60_000 + k, price, side, text }))
+    const ysOf = (calls: Call[]) =>
+      calls
+        .filter((call) => call.op === 'fillText' && ['一', '二', '三'].includes(call.args[0] as string))
+        .map((call) => call.args[2] as number)
+    for (const [side, price] of [
+      ['buy', 100],
+      ['sell', 108],
+    ] as const) {
+      const free = fillMarkersPrimitive()
+      free.set(fills(side, price))
+      const plain = recorder()
+      drawMain(plain.ctx, frame(free.primitive))
+      const [first] = ysOf(plain.calls)
+      // 标签条盖住第一行（也盖住往外叠的第二行的一部分）
+      const block = { left: 0, right: 400, top: first - 9, bottom: first + 9 }
+      const dodged = fillMarkersPrimitive(() => [block])
+      dodged.set(fills(side, price))
+      const hit = recorder()
+      drawMain(hit.ctx, frame(dodged.primitive))
+      const ys = ysOf(hit.calls)
+      expect(ys).toHaveLength(3)
+      const sorted = [...ys].sort((a, b) => a - b)
+      for (let k = 1; k < sorted.length; k++) expect(sorted[k] - sorted[k - 1]).toBeGreaterThanOrEqual(13 - 1e-9)
+    }
+  })
+
   it('给了 qty 的标记，价写成价格轴上同一个数的写法：同一个数在轴上与标记里一模一样（不带千分位也不多位数）', () => {
     const markers = fillMarkersPrimitive()
     markers.set([{ id: 'q', time: 60_000, price: 100.5, side: 'buy', text: '', qty: '1.5' }])
