@@ -302,6 +302,18 @@ describe('四条订阅', () => {
     expect(kinds).not.toContain('instruments')
   })
 
+  it('ledger.watch：带 since 且恰好等于当前 rev 重订：没有增量也以 synced(当前 rev) 收尾，之后没变化不再推', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    const first = t.ui.watch('ledger.watch')
+    await first.until(() => first.items.some((item) => (item as { type: string }).type === 'synced'))
+    const rev = (first.items.at(-1) as { rev: number }).rev
+    first.close()
+    const resumed = t.ui.watch('ledger.watch', { since: rev })
+    await resumed.until(() => resumed.items.some((item) => (item as { type: string }).type === 'synced'))
+    expect(resumed.items).toEqual([{ type: 'synced', rev }])
+  })
+
   it('risk.watch：设限额以后推这个账户的读数；account.quote.watch：回放往前走，价格跟着推', async () => {
     const { port } = await start()
     const t = await trader(port)

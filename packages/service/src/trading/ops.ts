@@ -534,29 +534,32 @@ export function createTrading(options: TradingOptions): Trading {
 
   function watchLedger(since: number | undefined, call: TradingStreamCall): () => void {
     let rev = since ?? 0
-    let first = since === undefined
-    let announced = false
+    // 没带 since 的首订阅：先 reset 清掉客户端的旧镜像，再推全量（不含墓碑）
+    const fresh = since === undefined
+    // 首次推送（含带 since 的重订）一定以 synced 收尾，哪怕没有增量；之后无变化的通知不推
+    let sent = false
     const push = () => {
+      const initial = !sent
       if (store.status().state !== 'ok') {
         // 库读不出来、没有数据可推：首订阅契约照旧（reset 后 synced），带旧镜像重连的客户端也据此清空
-        if (!announced) {
-          announced = true
-          first = false
+        if (initial) {
+          sent = true
           call.data([{ type: 'reset' }, { type: 'synced', rev: 0 }] satisfies LedgerWatchItem[])
         }
         return
       }
+      const full = fresh && initial
       const found = store.since(rev)
       const records = found.records.filter(
-        (item) => !first || item.record.deletedAt === null || item.record.deletedAt === undefined,
+        (item) => !full || item.record.deletedAt === null || item.record.deletedAt === undefined,
       )
+      if (!initial && records.length === 0) return
       const items: LedgerWatchItem[] = []
-      if (first) items.push({ type: 'reset' })
+      if (full) items.push({ type: 'reset' })
       for (const { kind, record } of records) items.push({ type: 'record', kind, record })
-      if (!first && records.length === 0) return
       rev = found.rev
       items.push({ type: 'synced', rev })
-      first = false
+      sent = true
       for (let index = 0; index < items.length; index += LEDGER_CHUNK)
         call.data(items.slice(index, index + LEDGER_CHUNK))
     }
