@@ -1,7 +1,7 @@
 import { createStore } from '@tanstack/react-store'
 import { isDataSourceId, unknownSymbol } from '../connections/data-sources'
 import { mainInstruments } from '../connections/main-instruments'
-import { sourceById } from '../connections/sources'
+import { connectedSources, sourceById } from '../connections/sources'
 import { log } from '../logging/log'
 import {
   agentKey,
@@ -904,7 +904,8 @@ export function createConsoleController(
       if (current.includes(id) === on) return
       commitPrefs({ ...prefs, connections: on ? [...current, id] : current.filter((item) => item !== id) })
       log.info('connections.data', `${on ? '连接' : '断开'}数据源：${sourceById(id)?.name ?? id}`)
-      if (on && current.length === 0) void seedEmptyWatchlist(id)
+      // 看真正连着的数据源：偏好里留着服务已不再发布的 id 时，current.length 不为 0，却一个源都没连着。
+      if (on && connectedSources(current).length === 0) void seedEmptyWatchlist(id)
     },
     togglePinned: (workspaceId: string, kind: PanelKind) =>
       update((current) => togglePinned(current, workspaceId, kind)),
