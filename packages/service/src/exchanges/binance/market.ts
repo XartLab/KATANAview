@@ -18,8 +18,10 @@ export type Market = {
 
 export type BinanceTuning = {
   backoff: BackoffOptions
-  /** 超过多久没收到任何东西就断开重连。 */
+  /** 超过多久没收到任何东西就断开重连（现货）。 */
   idleMs: number
+  /** 同上，U 本位永续；不给就用 idleMs。U 本位的心跳比现货稀得多，见 BINANCE_TUNING 的注释。 */
+  perpIdleMs?: number
   /** 连上以后撑多久才算稳定、退避归零。 */
   stableMs: number
   /** 在线改订阅的间隔。 */
@@ -36,12 +38,18 @@ export type BinanceTuning = {
  * 默认取值与理由：
  * - 重连退避 1 秒起、每次翻倍、最长 30 秒，抖动一半：币安限制每个 IP 每 5 分钟 300 次连接（web-socket-streams.md），
  *   最坏每 30 秒一次远低于限制；正常的 24 小时断线 1 秒内就回来。
- * - 45 秒没有任何帧就断开：币安每 20 秒发一个 ping，错过两个就是死了（它自己 1 分钟没收到 pong 才断，我们早一步）。
+ * - 现货 45 秒没有任何帧就断开：现货每 20 秒发一个 ping，错过两个就是死了（它自己 1 分钟没收到 pong 才断，我们早一步）。
+ *   出处：binance-spot-api-docs 的 web-socket-streams.md，2026-10-21 读自 raw.githubusercontent.com。
+ * - U 本位 7 分钟没有任何帧才断开：U 本位行情连接说明写的是服务端每 3 分钟发一次 ping，10 分钟没收到 pong 才断
+ *   （https://developers.binance.com/zh-CN/docs/products/derivatives-trading-usds-futures/websocket-market-streams/Connect ）。
+ *   低活跃合约的流上几乎没有数据帧，只剩 ping，45 秒的阈值会把健康连接反复误判成死连接。7 分钟 = 错过一个 ping 还有余量，
+ *   且早于服务端的 10 分钟。待核对：本机读不到该页面（2026-10-21 代理 403），3 分钟 / 10 分钟的数字来自 PR 评审意见与记忆。
  * - 连上撑过 30 秒才算稳定：连上就被踢的循环里不会一直用最短间隔。
  */
 export const BINANCE_TUNING: BinanceTuning = {
   backoff: { baseMs: 1000, maxMs: 30_000 },
   idleMs: 45_000,
+  perpIdleMs: 420_000,
   stableMs: 30_000,
   retryMs: 1000,
 }
@@ -60,7 +68,7 @@ export function createMarket(product: BinanceProduct, options: MarketOptions = {
     createStreamHub({
       base,
       backoff: tuning.backoff,
-      idleMs: tuning.idleMs,
+      idleMs: product === 'perp' ? (tuning.perpIdleMs ?? tuning.idleMs) : tuning.idleMs,
       stableMs: tuning.stableMs,
       syncMs: tuning.syncMs,
       log: (message) => options.log?.(`币安${product === 'spot' ? '现货' : '永续'}：${message}`),
