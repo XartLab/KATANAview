@@ -1057,3 +1057,10 @@
 - 用户定（2026-10-21）：A 股看板现在就做，「我们需要用，因为我们 A 股、crypto 都做，我们是多市场投资」。这条线和 OKX 人工下单闭环并行；
   第一批内置工具是 A 股六个。A 股第一个适配器用东方财富的公开数据（Claude 提的，免费、不用 key；非官方接口，连接上写明），收费的随后加。
 - 见[决策记录 0030](architecture/adr/0030-data-panels-are-analysis-tools.md)、[产品设计 · 数据面板做成分析工具](product/README.md#数据面板做成分析工具)。
+
+## 2026-10-22 · 原生 Windows runner 分担工程门禁（用户明确授权）
+
+- 接入 XART-80 的 `xart-80-gate`，只跑结构、文档、单测、类型与打包门禁。`RUNS_ON` 改为 `["self-hosted","katana"]`，允许 Linux 与原生 Windows runner 接单。
+- 浏览器分片、报告汇总与截图更新仍走 `RUNS_ON_DOCKER=["self-hosted","linux","katana","docker"]`；保留原 Playwright 官方镜像、截图基线、并发、时限与断言，不放宽门槛。
+- Windows runner 用当前用户登录后的隐藏启动，不装 Windows 服务；Node 22、pnpm 11.20.0、工具路径与 Git 的 LF 配置仅作用于 runner 的私有环境，不改系统工具链。准备完成不等于真实 Actions 门禁通过。
+- 不为接入中断既有任务、不取消或重跑 PR #385、不因此合并它。装法与验证边界见 [CI runner](contributing/ci-runner.md#原生-windows-工程-runner)。

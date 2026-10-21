@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 # 在哪跑由仓库变量定（装法见 docs/contributing/ci-runner.md）：
-# - 门禁读 RUNS_ON：不设是 GitHub 的 ubuntu-latest；设成 ["self-hosted","linux","katana"] 就在任何一台自托管 runner 上跑，不用 Docker。
+# - 门禁读 RUNS_ON：不设是 GitHub 的 ubuntu-latest；设成 ["self-hosted","katana"] 就可在 Linux 或原生 Windows 自托管 runner 上跑，不用 Docker。
 # - 浏览器测试要在 Playwright 镜像（容器）里跑，读 RUNS_ON_DOCKER，只派给装了 Docker、打了 docker 标签的那台；不设就跟门禁一样读 RUNS_ON。
 # 仓库公开后切回 ubuntu-latest：自托管 runner 会执行 fork PR 的代码。
 jobs:
