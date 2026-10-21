@@ -1,7 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
-import { localClock } from '../../ledger/journal-clock'
-import { calendarMonth, type JournalStats } from '../../ledger/journal-stats'
+import { localClock, calendarMonth, type JournalStats } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { formatPnl, pnlClass } from './journal-view'

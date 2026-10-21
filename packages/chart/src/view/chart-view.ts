@@ -39,6 +39,7 @@ import { drawOverlay } from '../render/overlay-layer'
 import { axisWidthFor, pillFont, studyLabelName } from '../render/price-labels'
 import { emptyOutput, type StudyInputsEvent } from '../studies/types'
 import { paneCursor } from './cursors'
+import { trackEngagement } from './engagement'
 import { attachInteraction } from './interaction'
 import { createLatestButton } from './latest-button'
 import { createNavButtons, NAV_GAP } from './nav-buttons'
@@ -216,6 +217,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     reset: resetView,
     enter: () => setCrosshair(null),
   })
+  const engagement = trackEngagement(surface.root, () => syncButtons())
   const paneButtons = createPaneButtons(surface.root, {
     move: movePane,
     collapse: (id) => changeLayout(toggleCollapsed(model.paneLayout(), id)),
@@ -689,7 +691,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     const { navigation, pane } = model.options.buttons
     nav.sync({
       mode: navigation,
-      hover: pointer !== null,
+      hover: pointer !== null || engagement.active(),
       data: model.display.length > 0,
       center: layout.leftWidth + layout.paneWidth / 2,
       bottom: AXIS_HEIGHT + NAV_GAP,
@@ -1018,6 +1020,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     },
     remove() {
       interaction.dispose()
+      engagement.dispose()
       nav.dispose()
       paneButtons.dispose()
       window.clearInterval(ticker)

@@ -1,0 +1,28 @@
+# 叠在 values.yaml 上的可选覆盖：把 dockerd 的 /var/lib/docker 从 pod 的 emptyDir 换成宿主上的固定目录，
+# 让 Playwright 镜像（约 3.7 GB）只在第一次拉，之后每个 job 的 pod 都复用它。
+#
+# 只用在 spike 阶段，而且只能 maxRunners=1：两个 dockerd 不能共用同一个 /var/lib/docker。
+# install.sh 在设了 DIND_HOSTPATH_CACHE=1 时才叠这个文件，并拒绝 ARC_MAX_RUNNERS > 1。
+# 目录固定在 WSL 发行版自己的 ext4 上；想清缓存就停掉 runner（把 maxRunners 设成 0）后删掉这个目录。
+# 正式的做法是 NetBird 上的镜像缓存（#383 第 4 步），不靠它。
+#
+# Helm 合并 values 时列表是整个替换，所以 5 个卷要全写；与 values.yaml 的 volumes 保持一致，只有 dind-storage 不同。
+template:
+  spec:
+    volumes:
+      - name: work
+        emptyDir: {}
+      - name: dind-sock
+        emptyDir: {}
+      - name: dind-externals
+        emptyDir: {}
+      - name: dind-daemon-config
+        configMap:
+          name: katana-arc-dind-daemon
+          items:
+            - key: daemon.json
+              path: daemon.json
+      - name: dind-storage
+        hostPath:
+          path: /var/lib/katana-arc/dind-docker
+          type: DirectoryOrCreate

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { defaultQtyFor } from '../../execution'
+import { defaultQtyFor } from '../../execution/replay-port'
 import { describeRequest, ticketRequest, type TicketDraft } from './order-ticket-model'
 
 const draft = (patch: Partial<TicketDraft> = {}): TicketDraft => ({

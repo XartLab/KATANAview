@@ -1,0 +1,161 @@
+import type { Bar, Trade } from '@katanaview/market/wire'
+import type { Instrument, Quote24h } from '@katanaview/market'
+import type { OkxCandle, OkxInstrument, OkxOpenInterest, OkxTicker, OkxTrade } from './types.ts'
+
+// OKX 原始数据换成我们的形状（Instrument、Quote24h、Bar、Trade）。纯函数，不碰网络。
+// 单位的规矩（OKX 文档的说法来自记忆，待核对）：现货的数量是基础币；永续的数量是「张」，一张 ctVal 个 ctValCcy。
+// 正向合约（USDT / USDC 本位，ctValCcy 是基础币）：数量 = 张数 × ctVal 个基础币。
+// 反向合约（币本位，settleCcy 是基础币，ctValCcy 是美元）：一张是 ctVal 美元，数量 = 张数 × ctVal ÷ 价格 个基础币。
+// 其他（交割、期权、ctValCcy 对不上的）本票不接，目录里不出现。
+
+export const OKX_SOURCE_ID = 'okx'
+export const OKX_VENUE = 'okx'
+
+/** 我们自己的品种身份之外，换算数量和下请求要的东西。 */
+export type OkxMeta = {
+  instId: string
+  ref: string
+  product: 'spot' | 'perp'
+  base: string
+  quote: string
+  /** 一张合约的面值（现货是 1）。 */
+  ctVal: number
+  /** 反向合约：数量按 张数 × 面值 ÷ 价格 换算。 */
+  inverse: boolean
+}
+
+/** 数量换成基础币：sz 是 OKX 给的数量（现货基础币、永续张数），price 是那一笔 / 那一档的价格。 */
+export function baseAmount(meta: OkxMeta, sz: number, price: number): number {
+  if (meta.product === 'spot') return sz
+  return meta.inverse ? (price > 0 ? (sz * meta.ctVal) / price : 0) : sz * meta.ctVal
+}
+
+const clean = (value: number) => Number(value.toPrecision(12))
+
+function decimals(step: string): number {
+  const text = step.includes('e') ? Number(step).toFixed(20) : step
+  const dot = text.indexOf('.')
+  return dot < 0 ? 0 : text.slice(dot + 1).replace(/0+$/, '').length
+}
+
+const finite = (text: string | undefined): number | null => {
+  if (text === undefined || text === '') return null
+  const value = Number(text)
+  return Number.isFinite(value) ? value : null
+}
+
+export function toInstrument(raw: OkxInstrument): { instrument: Instrument; meta: OkxMeta } | null {
+  if (raw.state !== 'live') return null
+  const swap = raw.instType === 'SWAP'
+  if (!swap && raw.instType !== 'SPOT') return null
+  const [base, quote] = swap ? raw.uly.split('-') : [raw.baseCcy, raw.quoteCcy]
+  if (!base || !quote) return null
+  const tickSize = finite(raw.tickSz)
+  const lot = finite(raw.lotSz)
+  const min = finite(raw.minSz)
+  if (tickSize === null || tickSize <= 0) return null
+  let ctVal = 1
+  let inverse = false
+  if (swap) {
+    const value = finite(raw.ctVal)
+    if (value === null || value <= 0) return null
+    ctVal = value
+    inverse = raw.settleCcy === base
+    if (!inverse && raw.ctValCcy !== base) return null
+  }
+  const product = swap ? 'perp' : 'spot'
+  const symbol = `${base}${quote}`
+  const code = swap ? `${symbol}.P` : symbol
+  const ref = `${code}@${OKX_SOURCE_ID}`
+  // 数量步长、最小量换成基础币；反向合约一张的基础币数随价格变，不填（不知道就是不知道）。
+  const toBase = (contracts: number | null) => (contracts === null || inverse ? undefined : clean(contracts * ctVal))
+  const qtyStep = toBase(lot)
+  const minQty = toBase(min)
+  const instrument: Instrument = {
+    ref,
+    code,
+    symbol,
+    venue: OKX_VENUE,
+    category: 'crypto',
+    product,
+    base,
+    quote,
+    precision: decimals(raw.tickSz),
+    tickSize,
+    ...(qtyStep === undefined ? {} : { qtyStep }),
+    ...(minQty === undefined ? {} : { minQty }),
+  }
+  return { instrument, meta: { instId: raw.instId, ref, product, base, quote, ctVal, inverse } }
+}
+
+/** 24 小时行情。成交额（计价币）：现货直接用 volCcy24h；反向合约是 张数 × 面值（美元）；正向合约只有基础币成交量，按最新价估（待核对）。 */
+export function toQuote(ticker: OkxTicker, meta: OkxMeta, openInterest?: OkxOpenInterest): Quote24h | null {
+  const last = finite(ticker.last)
+  if (last === null) return null
+  const open = finite(ticker.open24h)
+  const volCcy = finite(ticker.volCcy24h) ?? 0
+  const volume = finite(ticker.vol24h) ?? 0
+  const quoteVolume = meta.product === 'spot' ? volCcy : meta.inverse ? volume * meta.ctVal : volCcy * last
+  // 持仓量取美元计的 oiUsd 当计价币（USDT、USDC、USD 本位都近似一比一，待核对）。
+  const interest = openInterest ? finite(openInterest.oiUsd) : null
+  return {
+    last,
+    changePercent: open !== null && open > 0 ? ((last - open) / open) * 100 : 0,
+    quoteVolume,
+    ...(interest === null ? {} : { openInterest: interest }),
+  }
+}
+
+/** K 线一行 → Bar。成交量取第 7 项 volCcy（基础币数量，现货、永续都是），缺了退回第 6 项。 */
+export function toBar(row: OkxCandle): Bar | null {
+  const time = finite(row[0])
+  const open = finite(row[1])
+  const high = finite(row[2])
+  const low = finite(row[3])
+  const close = finite(row[4])
+  const volume = finite(row[6]) ?? finite(row[5])
+  if (time === null || open === null || high === null || low === null || close === null || volume === null) return null
+  return { time, open, high, low, close, volume }
+}
+
+export function toTrade(raw: OkxTrade, meta: OkxMeta): Trade | null {
+  const time = finite(raw.ts)
+  const price = finite(raw.px)
+  const size = finite(raw.sz)
+  if (time === null || price === null || size === null || !raw.tradeId) return null
+  return {
+    id: raw.tradeId,
+    time,
+    price,
+    amount: baseAmount(meta, size, price),
+    side: raw.side === 'buy' || raw.side === 'sell' ? raw.side : 'unknown',
+  }
+}
+
+// ---- 周期 ----
+
+/**
+ * 我们的周期 id → OKX 的 bar 参数。≥ 6 小时的一律用 UTC 版本（utc 后缀）：不带 utc 的日线从北京时间 0 点（UTC 16 点）起算，
+ * 跟我们的桶（每个 UTC 日 0 点起算，resample.ts）对不上；1、2、4 小时的边界在两种时区下一样，不用 utc。
+ * 周从周一 UTC 0 点、月按 UTC 日历：跟我们的桶规则一致是记忆里的说法，待核对。
+ * 没列在这里的周期（秒、D2、D3、MN3……）不原生提供，由 withResample 从更小的原生周期合成；1 秒线 OKX 有但只留近期，本票不接。
+ */
+export const NATIVE_BARS: Readonly<Record<string, string>> = {
+  M1: '1m',
+  M3: '3m',
+  M5: '5m',
+  M15: '15m',
+  M30: '30m',
+  H1: '1H',
+  H2: '2H',
+  H4: '4H',
+  H6: '6Hutc',
+  H12: '12Hutc',
+  D: '1Dutc',
+  W: '1Wutc',
+  MN: '1Mutc',
+}
+
+export const NATIVE_FRAMES: readonly string[] = Object.keys(NATIVE_BARS)
+
+export const candleChannel = (bar: string) => `candle${bar}`

@@ -34,9 +34,9 @@
 
 ## 结果
 
-2026-10-06，au-5090（KATANAview 以前的 GPU 数字也在这台机器上量），Claude 桌面版里打开测试页（Electron 44 / Chromium 152），
+2026-10-06，测试机（KATANAview 以前的 GPU 数字也在这台机器上量），Claude 桌面版里打开测试页（Electron 44 / Chromium 152），
 WebGPU 适配器 nvidia lovelace，设备像素比 1.75（舞台实际 2800×1575 像素），显示器 60Hz。原始数据：
-[`bench/gpu-heatmap/results/2026-10-06-au-5090.json`](../../bench/gpu-heatmap/results/2026-10-06-au-5090.json)。
+[`bench/gpu-heatmap/results/2026-10-06-testbox.json`](../../bench/gpu-heatmap/results/2026-10-06-testbox.json)。
 
 每帧 CPU 时间 p95（毫秒），括号里是 p50：
 
@@ -121,10 +121,10 @@ WebGPU 适配器 nvidia lovelace，设备像素比 1.75（舞台实际 2800×157
 
 ### 结果
 
-2026-10-07，au-5090，Claude 桌面版，显示器 60Hz，跟第一轮同一台机器。原始数据：
+2026-10-07，测试机，Claude 桌面版，显示器 60Hz，跟第一轮同一台机器。原始数据：
 
-- [`results/2026-10-07-au-5090-worker-v2.json`](../../bench/gpu-heatmap/results/2026-10-07-au-5090-worker-v2.json)：第二次，四种画法；
-- [`results/2026-10-07-au-5090-worker-v1.json`](../../bench/gpu-heatmap/results/2026-10-07-au-5090-worker-v1.json)：第一次，含位图贴回。
+- [`results/2026-10-07-testbox-worker-v2.json`](../../bench/gpu-heatmap/results/2026-10-07-testbox-worker-v2.json)：第二次，四种画法；
+- [`results/2026-10-07-testbox-worker-v1.json`](../../bench/gpu-heatmap/results/2026-10-07-testbox-worker-v1.json)：第一次，含位图贴回。
 
 帧间隔 p95（毫秒），每格写「主线程不忙 / 忙」：
 

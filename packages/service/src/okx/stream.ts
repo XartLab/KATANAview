@@ -1,0 +1,132 @@
+import { WebsocketClient } from 'okx-api'
+import type { OkxLinkState, OkxPush, OkxTopic } from './types.ts'
+
+// OKX 的 WebSocket 只经这里：okx-api 的 WebsocketClient 管连接、心跳（ping 10 秒 / pong 2 秒超时）、断线重连与重订、公有 / business 端点按通道分流
+// （okx-api@3.2.6 的 websocket-client.js、util/BaseWSClient.js、util/websocket-util.js，2026-10-20 读）。
+// 它不管盘口：增量、序号、校验和在 book.ts / depth.ts。这里在它上面加两件事：同一主题多个订阅者共用一次订阅（引用计数）；
+// 「重订」一个主题（退订再订，服务端会重新发整本）。没有任何登录、密钥、私有通道。
+
+export type OkxStream = {
+  /** 订阅一个主题的推送；返回取消订阅函数（最后一个订阅者走了才真退订）。 */
+  subscribe(topic: OkxTopic, on: (push: OkxPush) => void): () => void
+  /** 这个主题现在有几个订阅者（盘口后来者要靠它知道自己没赶上整本）。 */
+  subscribers(topic: OkxTopic): number
+  /** 退订再订同一个主题：服务端会重发整本（盘口校验失败 / 断档时用）。没人订的主题不动。 */
+  resubscribe(topic: OkxTopic): void
+  /** 底层连接的状态变化：连上 / 重连上是 up，断了 / 正在重连是 down。从没连过时没有事件。 */
+  onLink(listener: (state: OkxLinkState) => void): () => void
+  close(): void
+}
+
+export type OkxStreamOptions = {
+  /** 连别处（开发 / 测试里的假 OKX）；不给就是 OKX 官方端点（公有、business 由 okx-api 按通道挑）。 */
+  wsUrl?: string
+  /** 断线后多久重连，毫秒（okx-api 默认 500）。 */
+  reconnectMs?: number
+  /** 心跳间隔、等 pong 的时间，毫秒（okx-api 默认 10000、2000）。 */
+  pingMs?: number
+  pongMs?: number
+  /** okx-api 自己的日志（连接、重连）往哪写；默认只留错误。 */
+  log?: (message: string, detail?: unknown) => void
+}
+
+export const topicKey = (topic: OkxTopic) => `${topic.channel}:${topic.instId}`
+
+type DataEvent = {
+  arg?: { channel?: string; instId?: string }
+  action?: string
+  data?: unknown
+}
+
+export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
+  const log = options.log ?? ((message, detail) => console.error(`[okx] ${message}`, detail ?? ''))
+  const client = new WebsocketClient(
+    {
+      ...(options.wsUrl ? { wsUrl: options.wsUrl } : {}),
+      ...(options.reconnectMs === undefined ? {} : { reconnectTimeout: options.reconnectMs }),
+      ...(options.pingMs === undefined ? {} : { pingInterval: options.pingMs }),
+      ...(options.pongMs === undefined ? {} : { pongTimeout: options.pongMs }),
+    },
+    { trace: () => {}, info: () => {}, error: (message: unknown, detail: unknown) => log(String(message), detail) },
+  )
+
+  const handlers = new Map<string, Set<(push: OkxPush) => void>>()
+  const topics = new Map<string, OkxTopic>()
+  const linkListeners = new Set<(state: OkxLinkState) => void>()
+  let closed = false
+
+  const deliver = (key: string, push: OkxPush) => {
+    for (const handler of handlers.get(key) ?? []) handler(push)
+  }
+  const failed = (topic: OkxTopic) => (error: unknown) => {
+    // 订阅被拒（例如品种不存在）：告诉这个主题的订阅者，不吞掉。
+    const message = error instanceof Error ? error.message : typeof error === 'string' ? error : '订阅被 OKX 拒绝'
+    deliver(topicKey(topic), { kind: 'error', message })
+  }
+  const send = (action: 'subscribe' | 'unsubscribe', topic: OkxTopic) => {
+    if (closed) return
+    // okx-api 的类型按通道名收窄（几百种），我们的通道名是字符串，所以这里收一道类型。
+    const arg = { channel: topic.channel, instId: topic.instId } as Parameters<WebsocketClient['subscribe']>[0]
+    for (const pending of action === 'subscribe' ? client.subscribe(arg) : client.unsubscribe(arg))
+      Promise.resolve(pending).catch(failed(topic))
+  }
+  const link = (state: OkxLinkState) => {
+    for (const listener of linkListeners) listener(state)
+  }
+
+  client.on('update', (event: unknown) => {
+    const { arg, action, data } = event as DataEvent
+    if (!arg?.channel || !arg.instId || !Array.isArray(data)) return
+    deliver(topicKey({ channel: arg.channel, instId: arg.instId }), {
+      kind: 'data',
+      action: action === 'snapshot' || action === 'update' ? action : undefined,
+      data,
+    })
+  })
+  client.on('open', () => link('up'))
+  client.on('reconnected', () => link('up'))
+  client.on('close', () => link('down'))
+  client.on('reconnect', () => link('down'))
+
+  return {
+    subscribe(topic, on) {
+      const key = topicKey(topic)
+      let set = handlers.get(key)
+      if (!set) handlers.set(key, (set = new Set()))
+      set.add(on)
+      if (!topics.has(key)) {
+        topics.set(key, topic)
+        send('subscribe', topic)
+      }
+      return () => {
+        const current = handlers.get(key)
+        current?.delete(on)
+        if (current && current.size === 0) {
+          handlers.delete(key)
+          topics.delete(key)
+          send('unsubscribe', topic)
+        }
+      }
+    },
+    subscribers: (topic) => handlers.get(topicKey(topic))?.size ?? 0,
+    resubscribe(topic) {
+      if (!topics.has(topicKey(topic))) return
+      send('unsubscribe', topic)
+      send('subscribe', topic)
+    },
+    onLink(listener) {
+      linkListeners.add(listener)
+      return () => {
+        linkListeners.delete(listener)
+      }
+    },
+    close() {
+      if (closed) return
+      closed = true
+      handlers.clear()
+      topics.clear()
+      linkListeners.clear()
+      client.closeAll(true)
+    },
+  }
+}

@@ -17,6 +17,48 @@ Nothing has been released yet. This entry describes what the application does to
   shapes and so on) used to show only a tiny triangle in the button's corner. Point at one now and an arrow fades in
   at the button's right edge; clicking it opens the group's tools straight away instead of waiting for the hover
   menu. The arrow is also there when you Tab to the button.
+- **A read-only OKX demo-trading account.** In Connections you can enter an OKX demo-trading API key, secret and
+  passphrase (pick the read-only permission; live keys are refused). The key is stored encrypted on your computer with a
+  master key held by the system keychain, it is never shown again, and if the keychain is unavailable the key is not
+  saved at all rather than saved in plain text. Once connected you see your balances, positions, open orders and recent
+  fills, kept up to date as they change and re-synced after a dropped connection without duplicate or missing fills.
+  Three separate lights show market data, the account and whether trading is possible, so a missing key or a lost
+  account connection never takes market data down with it. Both net and long/short position modes are supported and the
+  account overview shows which one is in use (nothing is ever changed for you); an order placed from somewhere else
+  (the OKX website, another program) pops up as an "external order" notice. There is no way to place orders yet.
+- **Live OKX market data in the desktop app.** The local service now connects to OKX's public market data, with no API
+  key and no account: spot and perpetual instruments with their 24-hour stats, candles (history and live), trades and
+  the order book. The order book is checked on every update (sequence numbers and checksum); if a check fails or an
+  update is missed, the book is dropped and fetched again instead of being shown wrong. When the connection drops the
+  data sources report it as disconnected, and after it comes back the candles and trades missed in between are filled
+  in. Funding rates, liquidations and 1-second candles are not included yet. Developers can try the same thing without
+  a network against a local fake OKX.
+- **A reorganised main menu, a Settings window and an About window.** The menu now follows ATAS X: Connections,
+  Workspaces, Learn, a grey info block (version, development or production build, local service status), Alerts,
+  Settings, Help and About. **Workspaces** lists every workspace directly (the current one is ticked, click to switch),
+  and a small icon at the end of each row opens that workspace in a new window; Workspace management… is the last
+  entry. **Alerts** opens the alerts panel in the focused cell. **Settings** opens one window with pages on the left
+  and a search box on top: type a word and only the settings whose name or description match stay, with the matching
+  pages marked on the left. It has one page for now, Sounds; more pages follow. **Help** has Logs, the help
+  documents, what is new and a link to report a problem, and **Learn** has a quick-start link next to the training
+  ground. **About** shows the version, copyright, source address and a reminder that nothing here is investment
+  advice. Links open in a new tab in the browser and in your system browser in the desktop app.
+- **Open several windows, one workspace each.** "New window" in the + menu opens a window on a workspace nobody else
+  is using (or a fresh one), and each window edits its own workspace without overwriting the others: layouts made in
+  two windows are both still there after a reload. A workspace can only be open in one window at a time; a second
+  window that tries gets a notice with a way out (a button for each free workspace, plus a new one) and leaves your
+  saved workspaces untouched. In Menu › Workspaces, a workspace open in another window is marked "在其他窗口"
+  and cannot be switched to or opened in a new window. Symbol, interval, crosshair and time range changes in a link group now carry across windows.
+  The desktop app remembers every open window with the workspace it shows and where it sits, restores them all at
+  startup, and puts a window on the main display (sized to fit) when its display is no longer connected. Closing one
+  window closes only that window; the app quits when the last one is closed.
+- **Try a chart-reading practice game from Menu › Learn › Training ground.** It opens "Quick Read (demo)" in the
+  same window: ten questions a round, each one a stretch of chart where you decide whether to enter, how to manage
+  a trade you already hold, or when to get out, then watch the price play forward and see how you did against
+  computer opponents, with a rating. The prices are synthetic, generated inside the page and labelled as such on every
+  screen; it is not real money and never touches your accounts, orders or ledger, and a link takes you back to your
+  workspace. Your scores stay in this browser on this device. It is a demo that will be replaced by a proper
+  training mode later.
 - **Set risk limits per account and have the app enforce them.** The new Risk Management panel (Tables
   group) lists each account's limits: daily loss, daily profit cap, consecutive losses, maximum opening orders per
   day, total exposure and top-1 concentration, each with a usage bar, the current value (marked as an estimate) and
@@ -275,8 +317,10 @@ Nothing has been released yet. This entry describes what the application does to
   collapse and maximise. A collapsed pane shrinks to a thin strip that keeps its legend; a maximised
   pane takes the whole chart while the other panes, the main chart included, shrink to strips, and
   restoring brings each pane back to its own state. Two settings on the chart's Canvas page, "导航按钮"
-  and "窗格按钮", choose Always, Hover (the default: navigation buttons appear while the pointer is
-  over the chart, pane buttons only on the pane under it) or Hidden. Collapsed state, the maximised
+  and "窗格按钮", choose Always, Hover (the default: navigation buttons fade in while the pointer is
+  over the chart, while you touch it on a touch screen (they fade out about three seconds after you lift your
+  finger) or while the keyboard focus is on it, and stay put while the pointer is on the buttons; pane buttons
+  appear only on the pane under the pointer) or Hidden. Collapsed state, the maximised
   pane and the order of panes are saved with the chart, its templates and the workspace.
 - **Workspaces you shape yourself.** Split layouts, panel tabs, linked groups that keep panels
   on the same instrument, settings, templates and persistence across reloads. Panel tabs work from
@@ -609,7 +653,7 @@ Nothing has been released yet. This entry describes what the application does to
   the familiar two-note chime, graded by urgency: a soft single tick for frequent tape alerts and
   the rising two-note chime for price alerts. The same sound never repeats within 0.4 seconds, and
   sounds always come with something on screen. The speaker at the right of the top bar mutes all
-  sounds with one click and shows when they are off; right-click it, or open **菜单 › 声音**, to set
+  sounds with one click and shows when they are off; right-click it, or open **Menu › Settings › Sounds**, to set
   the volume and hear each sound. The setting belongs to your account and applies to every
   workspace and tab.
 - **Alerts panel.** All your price alerts in one list, as in TradingView's alert manager: each row
@@ -663,6 +707,8 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Changed
 
+- **The Sounds dialog is now a page of the Settings window.** Open it from **Menu › Settings › Sounds**, or by
+  right-clicking the speaker in the top bar. The switch, volume and test buttons work as before.
 - **Prices, quantities and amounts are written the same way everywhere.** The position book, orders, trades,
   accounts, the replay trading panel, the journal and the close confirmation all show prices with thousands
   separators and the instrument's own number of decimals (`81,703.0`), average prices with up to two more decimals,
