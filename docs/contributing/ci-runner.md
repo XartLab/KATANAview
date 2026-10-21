@@ -1,6 +1,6 @@
 # 在自托管 runner 上跑 CI
 
-CI 默认跑在 GitHub 的 `ubuntu-latest` 上。设了仓库变量 `RUNS_ON` 与 `RUNS_ON_DOCKER`（见下面「runner 路由」），工程门禁、
+未命中下述 5070X 专用路由时，CI 默认跑在 GitHub 的 `ubuntu-latest` 上。设了仓库变量 `RUNS_ON` 与 `RUNS_ON_DOCKER`（见下面「runner 路由」），工程门禁、
 浏览器测试与 Update screenshots 就改到自托管 runner 上跑：浏览器与截图任务去 Linux + Docker runner，工程门禁可由 Linux 或原生 Windows runner 承担。来由见 [#259](https://github.com/XartLab/KatanaConsole/issues/259)：
 Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮要 20～35 分钟。
 
@@ -13,6 +13,10 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 安装记录不代表当前在线；实时在线与忙闲状态以 GitHub 的 Runners 页面为准。
 
 ## runner 路由：哪种 job 去哪台
+
+下表描述 PR 与未命中专用条件时的 fallback 路由。`ci.yml` 已有 5070X 路线：`CI_5070X_ENABLED` 为 `true`、事件为 `push` 或
+`workflow_dispatch`，且 ref 是仓库默认分支时，工程门禁和浏览器报告汇总走 `ci-5070x-linux`，浏览器分片走 `ci-5070x-docker`。
+Windows 接入只补充 fallback 工程池，不改变该开关或既有路线；`Update screenshots` 仍使用下表的 Docker 路由。
 
 | job | 要不要 Docker | 读哪个仓库变量 | 派给谁 |
 |---|---|---|---|
@@ -37,7 +41,7 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 - **LF 与失败退出码。** 启动脚本通过 `GIT_CONFIG_GLOBAL` 加载 `bootstrap/gitconfig`，设 `core.autocrlf=false`、`core.eol=lf`，在首次 checkout 前生效。
   工程门禁仍逐条执行 `bash scripts/ci/annotate.sh`；脚本保留被执行命令的失败退出码。真实 Actions 接单与完整门禁结果需另行核验，不能把准备完成写成门禁通过。
 
-浏览器分片、汇总与截图更新继续走 `RUNS_ON_DOCKER`，镜像、截图基线、并发、时限与断言不变；接入时不停止现有任务。
+PR / fallback 路径的浏览器分片、汇总与截图更新继续走 `RUNS_ON_DOCKER`，默认分支的专用 5070X 路线照旧；镜像、截图基线、并发、时限与断言不变，接入时不停止现有任务。
 
 ## 第一台 Linux runner 装成什么样
 

@@ -1060,7 +1060,7 @@
 
 ## 2026-10-22 · 原生 Windows runner 分担工程门禁（用户明确授权）
 
-- 接入 XART-80 的 `xart-80-gate`，只跑结构、文档、单测、类型与打包门禁。`RUNS_ON` 改为 `["self-hosted","katana"]`，允许 Linux 与原生 Windows runner 接单。
-- 浏览器分片、报告汇总与截图更新仍走 `RUNS_ON_DOCKER=["self-hosted","linux","katana","docker"]`；保留原 Playwright 官方镜像、截图基线、并发、时限与断言，不放宽门槛。
+- 接入 XART-80 的 `xart-80-gate`，只分担 PR 与默认 fallback 路径的结构、文档、单测、类型与打包门禁。`RUNS_ON` 改为 `["self-hosted","katana"]`，允许 Linux 与原生 Windows runner 接单，不接管全部默认分支门禁。
+- 该 fallback 路径的浏览器分片、报告汇总与截图更新仍走 `RUNS_ON_DOCKER=["self-hosted","linux","katana","docker"]`。可信默认分支已有的 5070X 路线照旧，不改 `CI_5070X_ENABLED`；保留原 Playwright 官方镜像、截图基线、并发、时限与断言，不放宽门槛。
 - Windows runner 用当前用户登录后的隐藏启动，不装 Windows 服务；Node 22、pnpm 11.20.0、工具路径与 Git 的 LF 配置仅作用于 runner 的私有环境，不改系统工具链。准备完成不等于真实 Actions 门禁通过。
 - 不为接入中断既有任务、不取消或重跑 PR #385、不因此合并它。装法与验证边界见 [CI runner](contributing/ci-runner.md#原生-windows-工程-runner)。
