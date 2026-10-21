@@ -372,5 +372,3 @@ const shortNumber = (value: string): string => {
   const [whole, fraction] = value.split('.')
   return fraction ? `${whole}.${fraction.slice(0, 2)}` : whole
 }
-
-export type RiskGuard = ReturnType<typeof createRiskGuard>

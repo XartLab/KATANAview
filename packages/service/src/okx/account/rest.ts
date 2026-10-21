@@ -74,8 +74,6 @@ const AUTH_CODES = new Set([
 ])
 const RATE_CODES = new Set(['50011', '50013', '50061'])
 
-export const isAuthCode = (code: string) => AUTH_CODES.has(code)
-
 export function classifyFailure(code: string): OkxFailureKind {
   if (AUTH_CODES.has(code)) return 'auth'
   if (RATE_CODES.has(code)) return 'rate'
