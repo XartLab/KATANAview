@@ -99,6 +99,30 @@ describe('24 小时行情', () => {
     stop()
   })
 
+  it('多个订阅者共用一个持仓量轮询：同一个永续不会因为订阅者多而被重复请求；全退订后停', async () => {
+    fake = await sampleExchange()
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 100 })
+    const stops = [
+      quotes.subscribe(['BTCUSDT.P@binance'], () => {}),
+      quotes.subscribe(['BTCUSDT.P@binance'], () => {}),
+      quotes.subscribe(['BTCUSDT.P@binance', 'ETHUSDT.P@binance'], () => {}),
+    ]
+    const countOf = (symbol: string) =>
+      fake.requests.filter((request) => request.path === '/fapi/v1/openInterest' && request.query.symbol === symbol)
+        .length
+    await wait(30)
+    expect(countOf('BTCUSDT')).toBe(1)
+    expect(countOf('ETHUSDT')).toBe(1)
+    await wait(260) // 约 2 到 3 个轮询周期：每周期每个品种一次，不是每个订阅者一次
+    expect(countOf('BTCUSDT')).toBeLessThanOrEqual(5)
+    expect(countOf('BTCUSDT')).toBeGreaterThanOrEqual(3)
+    stops.forEach((stop) => stop())
+    await wait(30)
+    const settled = fake.count('perp', '/fapi/v1/openInterest')
+    await wait(250)
+    expect(fake.count('perp', '/fapi/v1/openInterest')).toBe(settled)
+  })
+
   it('持仓量轮询碰到限频就收手，不继续顶着发', async () => {
     fake = await sampleExchange()
     fake.on('perp', '/fapi/v1/openInterest', { status: 429, headers: { 'retry-after': '1' }, body: {} })

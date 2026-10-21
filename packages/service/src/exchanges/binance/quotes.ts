@@ -56,7 +56,52 @@ export function createQuotes(
   type Sub = { refs: ReadonlySet<string>; onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void }
   const subs = new Set<Sub>()
   let loadedAt = 0
+  // 持仓量轮询器：整个 createQuotes 共用一个，随第一个 / 最后一个含永续的订阅者启停；每个品种一轮只请求一次。
+  let perpSubs = 0
+  let oiTimer: ReturnType<typeof setInterval> | undefined
+  const oiInFlight = new Set<string>()
   let loading: Promise<void> | null = null
+
+  const perpOf = (refs: Iterable<string>): Set<string> => {
+    const symbols = new Set<string>()
+    for (const ref of refs) if (ref.includes('.P@')) symbols.add(ref.slice(0, ref.indexOf('.P@')))
+    return symbols
+  }
+
+  /** 当前所有订阅者里被订的永续（合起来，最多 50 个）。 */
+  const wantedPerps = (): string[] => {
+    const symbols = new Set<string>()
+    for (const each of subs) for (const symbol of perpOf(each.refs)) symbols.add(symbol)
+    return [...symbols].slice(0, OPEN_INTEREST_MAX_SYMBOLS)
+  }
+
+  async function pollOpenInterest(symbols: readonly string[]) {
+    const changed = new Set<string>()
+    for (const symbol of symbols) {
+      if (perpSubs === 0) return
+      if (oiInFlight.has(symbol)) continue
+      oiInFlight.add(symbol)
+      try {
+        const body = (await markets.perp.rest.get(REST_PATHS.perp.openInterest!, { symbol }, weights.openInterest)) as {
+          openInterest?: unknown
+        }
+        const amount = num(body.openInterest)
+        if (amount === null) continue
+        openInterestBase.set(symbol, amount)
+        if (board.has(refOf('perp', symbol))) {
+          withInterest(symbol)
+          changed.add(refOf('perp', symbol))
+        }
+      } catch (error) {
+        // 限频、封禁时别逼它：本轮到此为止，下一轮再试。
+        options.log?.('持仓量没取到', error)
+        if (error instanceof BinanceError && ['rate_limited', 'banned', 'blocked'].includes(error.kind)) break
+      } finally {
+        oiInFlight.delete(symbol)
+      }
+    }
+    if (perpSubs > 0) notify(changed)
+  }
 
   const notify = (changed: Set<string>) => {
     if (changed.size === 0) return
@@ -171,43 +216,21 @@ export function createQuotes(
         if (product === 'perp') stops.push(hub.subscribe(streamName.allMarkPrices, listener(product, 'marks')))
       }
       if (products.has('perp')) {
-        const timer = setInterval(() => void pollOpenInterest(), pollMs)
-        timer.unref()
-        stops.push(() => clearInterval(timer))
-        void pollOpenInterest()
-      }
-
-      // 当前持有的订阅者里被订的永续（所有订阅者合起来，最多 50 个）。
-      function wantedPerps(): string[] {
-        const symbols = new Set<string>()
-        for (const each of subs)
-          for (const ref of each.refs) if (ref.includes('.P@')) symbols.add(ref.slice(0, ref.indexOf('.P@')))
-        return [...symbols].slice(0, OPEN_INTEREST_MAX_SYMBOLS)
-      }
-      async function pollOpenInterest() {
-        const changed = new Set<string>()
-        for (const symbol of wantedPerps()) {
-          if (closed) return
-          try {
-            const body = (await markets.perp.rest.get(
-              REST_PATHS.perp.openInterest!,
-              { symbol },
-              weights.openInterest,
-            )) as { openInterest?: unknown }
-            const amount = num(body.openInterest)
-            if (amount === null) continue
-            openInterestBase.set(symbol, amount)
-            if (board.has(refOf('perp', symbol))) {
-              withInterest(symbol)
-              changed.add(refOf('perp', symbol))
-            }
-          } catch (error) {
-            // 限频、封禁时别逼它：本轮到此为止，下一轮再试。
-            options.log?.('持仓量没取到', error)
-            if (error instanceof BinanceError && ['rate_limited', 'banned', 'blocked'].includes(error.kind)) break
-          }
+        perpSubs++
+        if (perpSubs === 1) {
+          oiTimer = setInterval(() => void pollOpenInterest(wantedPerps()), pollMs)
+          oiTimer.unref()
         }
-        if (!closed) notify(changed)
+        // 新订阅者要的永续里还没有持仓量的先取一遍，别等下一轮；已经有的、正在取的不重复请求。
+        void pollOpenInterest(
+          wantedPerps().filter((symbol) => perpOf(refs).has(symbol) && !openInterestBase.has(symbol)),
+        )
+        stops.push(() => {
+          if (--perpSubs === 0) {
+            clearInterval(oiTimer)
+            oiTimer = undefined
+          }
+        })
       }
 
       // 先给手上有的（目录那一趟 REST 的结果），行情太旧或还没有就先取一遍再给；流上来以后有变化就推。
