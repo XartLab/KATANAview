@@ -23,7 +23,13 @@ import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
 const workspaceUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/w/${id}`
-const openWindow = (id: string) => window.open(workspaceUrl(id), '_blank', 'noopener,width=1280,height=800')
+// 不给工作区就是「新窗口」：直接开应用，落到最近用过、没被别的窗口占着的工作区，都占着就新建一个（决策记录 0028：同一工作区只在一个窗口打开）。
+const openWindow = (id?: string) =>
+  window.open(
+    id ? workspaceUrl(id) : `${window.location.origin}${window.location.pathname}`,
+    '_blank',
+    'noopener,width=1280,height=800',
+  )
 
 // 顶栏照 ATAS X：菜单 · 工作区标签（右键：重命名标签 / 关闭 / 克隆，另加我们的「市场」）· + · 固定的面板。
 export function App({ controller, workspaceId }: { controller: ConsoleController; workspaceId: string }) {
@@ -92,6 +98,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     if (id) go(id)
   }
   const focusedPane = workspace.layout.focusedPaneId
+  // 在新窗口打开某个工作区：先把存档写下去，新窗口才读得到；写不下去就在本窗口切过去。
+  const openWorkspace = (id: string, newWindow: boolean) => {
+    if (newWindow && controller.saveArchive()) openWindow(id)
+    else go(id)
+  }
 
   return (
     <div className="console-mode kc-app">
@@ -104,8 +115,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           archiveStatus={archiveStatus}
           onCreate={createTab}
           onLoad={go}
+          onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={setDialog}
-          onOpenLogs={() => controller.addWidget(workspaceId, focusedPane, 'logs')}
+          onOpenPanel={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}
         />
         <nav className="kc-workspaces" aria-label="工作区">
           {state.workspaces.map((item, index) => (
@@ -256,7 +268,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             onCreate={() => {
               createTab()
             }}
-            onNewWindow={() => openWindow(workspaceId)}
+            onNewWindow={() => openWindow()}
           />
         </nav>
         {workspace.pinned.length > 0 && (
@@ -292,7 +304,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           </nav>
         )}
         <LocalServiceStatus onOpen={() => setDialog({ type: 'connections' })} />
-        <SoundToggle controller={controller} onSettings={() => setDialog({ type: 'sound' })} />
+        <SoundToggle controller={controller} onSettings={() => setDialog({ type: 'settings', page: 'sound' })} />
         <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />
       </header>
@@ -300,10 +312,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         workspace={workspace}
         controller={controller}
         openDialog={setDialog}
-        onOpenWorkspace={(id, newWindow) => {
-          if (newWindow && controller.saveArchive()) openWindow(id)
-          else go(id)
-        }}
+        onOpenWorkspace={openWorkspace}
       />
       <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={setDialog} />
       <AlertToasts controller={controller} />

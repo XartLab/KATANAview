@@ -1,7 +1,6 @@
 import { Download } from 'lucide-react'
 import { useMemo } from 'react'
-import type { ReplayReport } from '../../ledger/replay-report'
-import type { Playbook } from '../../ledger/types'
+import type { ReplayReport, Playbook } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { DataTable } from '../kit/DataTable'
 import { downloadText } from '../kit/download'

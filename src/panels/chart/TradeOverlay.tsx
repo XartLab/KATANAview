@@ -1,6 +1,6 @@
 import type { ChartApi, PriceLine, PriceLineDragEvent } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef } from 'react'
-import type { Order, Trade } from '../../ledger/types'
+import type { Order, Trade } from '@katanaview/ledger'
 import type { PanelContext } from '../kit/types'
 import { floatingOf } from '../kit/use-trading'
 import { token } from './css-token'

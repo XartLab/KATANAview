@@ -1,7 +1,11 @@
+import { randomBytes } from 'node:crypto'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { generateToken } from './access.ts'
 import { runChild, type ParentPort } from './child.ts'
-import { goodHeaders, send } from './test-support.ts'
+import { connectLink, goodHeaders, send } from './test-support.ts'
 
 /** 假的 parentPort：测试从外面 emit 消息，看它回了什么。 */
 function fakePort() {
@@ -36,6 +40,81 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
     await until(() => exits.length === 1)
     expect(exits).toEqual([0])
     await expect(send({ port: ready.port, headers: goodHeaders(ready.port, 'katana://app', token) })).rejects.toThrow()
+  })
+
+  it('正式运行的数据源是 OKX：连上以后 sources.watch 里只有 okx，没有模拟行情（#404）', async () => {
+    const { port, sent, emit } = fakePort()
+    const exits: number[] = []
+    runChild(port, { exit: (code) => void exits.push(code) })
+    const token = generateToken()
+    emit({ type: 'init', token, allowedOrigins: ['katana://app'], version: '9' })
+    await until(() => sent.length === 1)
+    const ready = sent[0] as { port: number }
+    const { ws, core } = await connectLink(ready.port, 'katana://app', token)
+    const lists: { sources: { id: string; venue: string }[] }[] = []
+    core.link.open(
+      'sources.watch',
+      {},
+      { data: (body) => lists.push(body as (typeof lists)[number]), status: () => {}, done: () => {}, error: () => {} },
+    )
+    await until(() => lists.length === 1)
+    expect(lists[0].sources.map((source) => `${source.id}/${source.venue}`)).toEqual(['okx/okx'])
+    ws.close()
+    emit({ type: 'shutdown' })
+    await until(() => exits.length === 1)
+  })
+
+  it('init 带着主密钥：保险箱可用，密钥配置接口读得到现状（没填），状态里没有主密钥（#405）', async () => {
+    const { port, sent, emit } = fakePort()
+    const exits: number[] = []
+    runChild(port, { exit: (code) => void exits.push(code) })
+    const token = generateToken()
+    const directory = mkdtempSync(join(tmpdir(), 'katana-vault-'))
+    const masterKey = randomBytes(32).toString('base64')
+    try {
+      emit({ type: 'init', token, allowedOrigins: ['katana://app'], version: '9', vault: { directory, masterKey } })
+      await until(() => sent.length === 1)
+      const ready = sent[0] as { port: number }
+      const headers = goodHeaders(ready.port, 'katana://app', token)
+      const reply = await send({ port: ready.port, path: '/credentials/okx', headers })
+      expect(reply.status).toBe(200)
+      expect(JSON.parse(reply.body)).toMatchObject({
+        vault: { state: 'ready' },
+        configured: false,
+        link: 'not_configured',
+      })
+      expect(reply.body).not.toContain(masterKey)
+      emit({ type: 'shutdown' })
+      await until(() => exits.length === 1)
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('init 说钥匙串用不了（或根本没带保险箱）：密钥配置接口说不可用和原因，不会存明文（#405）', async () => {
+    for (const vault of [{ unavailable: '系统钥匙串没有可用的加密' }, undefined]) {
+      const { port, sent, emit } = fakePort()
+      const exits: number[] = []
+      runChild(port, { exit: (code) => void exits.push(code) })
+      const token = generateToken()
+      emit({ type: 'init', token, allowedOrigins: ['katana://app'], version: '9', ...(vault ? { vault } : {}) })
+      await until(() => sent.length === 1)
+      const ready = sent[0] as { port: number }
+      const headers = { ...goodHeaders(ready.port, 'katana://app', token), 'content-type': 'application/json' }
+      const status = await send({ port: ready.port, path: '/credentials/okx', headers })
+      expect(JSON.parse(status.body)).toMatchObject({ vault: { state: 'unavailable' }, configured: false })
+      const put = await send({
+        port: ready.port,
+        path: '/credentials/okx',
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ apiKey: 'abcd-1234', apiSecret: 'SECRETSECRET01', passphrase: 'Pass-9999' }),
+      })
+      expect(put.status).toBe(409)
+      expect(put.body).not.toContain('SECRETSECRET01')
+      emit({ type: 'shutdown' })
+      await until(() => exits.length === 1)
+    }
   })
 
   it('认不得的消息：报告并以 1 退出，报告里没有 token', async () => {

@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
 import { loadDirectory } from '../connections/data-sources'
-import { createLedger } from '../ledger/ledger-store'
-import { createMemoryPort } from '../ledger/port'
+import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import {
   decodeWorkspaceState,
   defaultLayout,

@@ -464,6 +464,6 @@ export const ARMS: readonly Arm[] = [
 ]
 
 /** 这一轮（#24：画图要不要搬出主线程）默认量的画法；其余的 0006 已经量过，要重量用 ?arms=。 */
-// 第一次量（2026-10-07，au-5090）已经看清：webgl-worker-pool 在主线程忙时帧间隔 p95 到 30–42ms，不考虑了；
+// 第一次量（2026-10-07，测试机）已经看清：webgl-worker-pool 在主线程忙时帧间隔 p95 到 30–42ms，不考虑了；
 // 这次只比主线程与 Worker（整块画布交给 Worker）。发布的测试页收不到 ?arms=，默认就是这四种。
 export const DEFAULT_ARMS = ['webgl-shared', 'webgl-worker-shared', 'ladder-main', 'ladder-worker']

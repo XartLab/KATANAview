@@ -12,15 +12,6 @@ const split = (axis: 'row' | 'column', first: SplitNode, second: SplitNode, rati
 })
 
 export type ConsoleLayoutTemplate = '1x1' | '2x1' | '1+2' | '2x2' | '3x2' | '1+3' | 'T'
-export const CONSOLE_LAYOUT_TEMPLATES: readonly ConsoleLayoutTemplate[] = [
-  '1x1',
-  '2x1',
-  '1+2',
-  '2x2',
-  '3x2',
-  '1+3',
-  'T',
-]
 const TEMPLATE_COUNT: Record<ConsoleLayoutTemplate, number> = {
   '1x1': 1,
   '2x1': 2,

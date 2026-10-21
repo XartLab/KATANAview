@@ -148,7 +148,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P75 | 6 列 | 行内容（方向箭头、交易所 Logo + Bull/Bear 角标、Price、Delta bps、Amount K/M、Time now/5s/2m） | 有 | 方向、交易所、价格、bps（<0.5 不写）、美元金额、多久以前；强平写多头 / 空头 | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
 | P76 | 行样式 | 着色与行高（买绿卖红整行；强平反转；透明度随金额；鲸鱼单更高） | 有 | 整行按方向、强平反转、四档底色、最高档行加高 | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
 | P77 | T&L Settings | 设置（一个聚合流最多 100 品种；成交 / 强平各四档默认阈值；可自定义；Multiplier） | 部分 | 四档阈值（默认值一致）、可改、倍数有；一个面板只看一个品种，没有多品种合成一条流（`spec.tsx` 注明 #131 先不做） | [#167] | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
-| P78 | Sound Alerts | 声音提醒（成交与强平分别开关，可调音量或静音） | 有 | 两段各一个提示音开关；音量与静音走全局（顶栏喇叭、菜单 › 声音） | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
+| P78 | Sound Alerts | 声音提醒（成交与强平分别开关，可调音量或静音） | 有 | 两段各一个提示音开关；音量与静音走全局（顶栏喇叭、菜单 › 设置 › 声音） | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
 
 ---
 
@@ -367,7 +367,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | X06 | Top Callers / My List | 喊单追踪（见 C69） | 等后端 | 见 C69 | [#173] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | X07 | Hub | 社区中心（网站，不在图表应用内；Overview + kScript Hub） | 没有 | 无。建议不做：社区站点不在应用范围 | [#171] | https://openmarket.xyz/learn/core/hub/overview |
 | X08 | kScript Hub | 社区脚本库（Gallery 四类、Suites、Featured、My Indicators 与 kScore） | 没有 | 无脚本 | [#160] | https://openmarket.xyz/learn/core/hub/k-script-hub |
-| X09 | Academy | 学院（订单簿、足迹、TPO、价格行为等模块；阅读时长；投稿；点赞分享） | 没有 | 有入口：菜单 › 学习 打开未实装卡 | [#160] | https://openmarket.xyz/learn/core/academy |
+| X09 | Academy | 学院（订单簿、足迹、TPO、价格行为等模块；阅读时长；投稿；点赞分享） | 没有 | 有入口：菜单 › 学习 › 训练场（demo，#395）；学院本身没有 | [#160] | https://openmarket.xyz/learn/core/academy |
 | X10 | Referrals | 推荐（Referral Badge、等级与进度；永久归属） | 没有 | 建议不做：开源无分级 | [#171] | https://openmarket.xyz/learn/referrals/overview |
 | X11 | Leaderboards | 排行榜（analytics leaderboards；Polymarket 排行） | 没有 | 建议不做：要账户与服务端 | [#171] | https://openmarket.xyz/privacy ；https://openmarket.xyz/api |
 | X12 | Mobile | 移动端（无原生 App；手机浏览器自适应；看图、指标、工作区；Appearance 与设置抽屉） | 没有 | 只有零星窄屏样式（`styles/shell.css`、`styles/panel.css` 几条 @media），没有手机布局 | [#160] | https://openmarket.xyz/learn/getting-started/faq/is-there-a-mobile-app ；https://openmarket.xyz/learn/charting/themes-and-appearance |
