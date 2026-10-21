@@ -24,13 +24,6 @@ const TWO_32 = 4294967296
 /** (0, 1) 上的均匀数。 */
 export const uniform = (seed: number, a: number, b = 0, c = 0): number => (hash(seed, a, b, c) + 0.5) / TWO_32
 
-/** 标准正态（Box–Muller），用于少量、要准的地方（分钟节点）。 */
-export function normal(seed: number, a: number, b = 0, c = 0): number {
-  const u1 = uniform(seed, a, b, c)
-  const u2 = uniform(seed ^ 0x5bd1e995, a, b, c)
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2)
-}
-
 /** 近似标准正态（四个 16 位均匀数相加，Irwin–Hall），用于大量、只要形状的地方（分钟内的秒点）。尾部偏薄。 */
 export function quickNormal(seed: number, a: number, b = 0, c = 0): number {
   const h1 = hash(seed, a, b, c)

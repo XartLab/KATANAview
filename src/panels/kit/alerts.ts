@@ -48,7 +48,6 @@ export type AlertTrigger = {
 }
 
 export type AlertBook = { alerts: PriceAlert[]; log: AlertTrigger[] }
-export const EMPTY_ALERTS: AlertBook = { alerts: [], log: [] }
 
 export type AlertDraft = {
   symbol: string

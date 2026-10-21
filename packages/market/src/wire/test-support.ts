@@ -1,4 +1,3 @@
-import type { Bar, Datafeed } from '@katanaview/chart/datafeed'
 import { createSimFeed, loadSimDirectory, subscribeSimQuotes, type SimClock } from '../sim'
 import type { AccountFeed } from './account.ts'
 import { createReplayRegistry, type ServiceClock } from './clock.ts'
@@ -142,5 +141,3 @@ export function collector<T>() {
     status: (live: boolean, message?: string) => statuses.push(message === undefined ? { live } : { live, message }),
   }
 }
-
-export type { Bar, Datafeed }
