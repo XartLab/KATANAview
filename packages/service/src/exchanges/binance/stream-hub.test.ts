@@ -66,6 +66,25 @@ describe('组合流连接', () => {
     expect([...conn.streams]).toEqual(['btcusdt@aggTrade'])
   })
 
+  it('退订的确认还没到，又订了同名流：确认到了以后重新 SUBSCRIBE，流不会永久停收', async () => {
+    const shared = await hub()
+    const keep = listener()
+    shared.subscribe('btcusdt@aggTrade', keep.on)
+    const first = listener()
+    const stopFirst = shared.subscribe('ethusdt@aggTrade', first.on)
+    await until(() => first.events.length >= 1)
+    const conn = fake.sockets('spot')[0]
+    fake.delayAcks(150)
+    stopFirst()
+    await until(() => conn.controls.some((message) => message.method === 'UNSUBSCRIBE'))
+    const again = listener()
+    shared.subscribe('ethusdt@aggTrade', again.on) // 退订确认还在路上
+    await until(() => conn.streams.has('ethusdt@aggTrade'), '没有重新订阅')
+    await until(() => again.events.length >= 2)
+    conn.push('ethusdt@aggTrade', { n: 7 })
+    await until(() => again.messages.length === 1)
+  })
+
   it('同一个流的多个订阅者共用，最后一个走了才退订；所有流都没人订了就关连接', async () => {
     const shared = await hub()
     const a = listener()

@@ -110,7 +110,11 @@ export function createStreamHub(options: HubOptions): StreamHub {
           live.add(stream)
           each(stream, (listener) => listener.up(false))
         } else scheduleSync()
-      } else live.delete(stream)
+      } else {
+        live.delete(stream)
+        // 退订确认到之前有人又订了同名流：它被当成已上线，服务器那头其实已经退了，要重新订。
+        if (listeners.has(stream)) scheduleSync()
+      }
     }
   }
 

@@ -47,6 +47,8 @@ export type FakeBinance = {
   refuseUpgrades(status: number | null, headers?: Record<string, string>): void
   /** 之后的 SUBSCRIBE 一律回错误（币安的 {code, msg, id} 形状）；null 恢复。 */
   rejectSubscribe(msg: string | null): void
+  /** 之后 SUBSCRIBE / UNSUBSCRIBE 的确认延迟这么多毫秒再回（改动本身马上生效）；0 恢复。 */
+  delayAcks(ms: number): void
   /** 所有现存的 WebSocket 断开。 */
   dropAll(code?: number): void
   close(): Promise<void>
@@ -67,6 +69,7 @@ export async function createFakeBinance(port = 0): Promise<FakeBinance> {
   const all: Internal[] = []
   let refusal: { status: number; headers: Record<string, string> } | null = null
   let rejection: string | null = null
+  let ackDelay = 0
 
   type Internal = FakeSocket & { ws: WebSocket; wanted: Set<string> }
 
@@ -144,7 +147,9 @@ export async function createFakeBinance(port = 0): Promise<FakeBinance> {
           return ws.send(JSON.stringify({ code: 2, msg: rejection, id: message.id }))
         if (message.method === 'SUBSCRIBE') for (const stream of message.params ?? []) wanted.add(stream)
         if (message.method === 'UNSUBSCRIBE') for (const stream of message.params ?? []) wanted.delete(stream)
-        ws.send(JSON.stringify({ result: null, id: message.id }))
+        const ack = JSON.stringify({ result: null, id: message.id })
+        if (ackDelay <= 0) return ws.send(ack)
+        setTimeout(() => ws.readyState === ws.OPEN && ws.send(ack), ackDelay)
       })
       ws.on('close', () => live.delete(self))
     })
@@ -174,6 +179,9 @@ export async function createFakeBinance(port = 0): Promise<FakeBinance> {
     },
     rejectSubscribe(msg) {
       rejection = msg
+    },
+    delayAcks(ms) {
+      ackDelay = ms
     },
     dropAll(code) {
       for (const item of Array.from(live)) item.drop(code)
