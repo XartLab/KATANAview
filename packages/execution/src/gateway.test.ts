@@ -766,3 +766,42 @@ describe('Agent 的待确认订单', () => {
     expect(orders(ledger)).toHaveLength(0)
   })
 })
+
+describe('decorateVenue：更新订阅走装饰后的场所', () => {
+  it('装饰器包在 onUpdate 外面的，成交时能看到更新（服务靠它推 fill 事件）；dispose 时订阅被释放', async () => {
+    const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), now: () => T0 + 24 * 3600_000 })
+    await ledger.ready
+    const fake = createFakeReplayPort()
+    const seenFills: string[] = []
+    let released = 0
+    const gateway = createGateway({
+      ledger,
+      storage: { getItem: () => null, setItem: () => {} },
+      replay: fake.port,
+      specFor: (ref) => SPECS[ref] ?? null,
+      decorateVenue: (venue) => ({
+        ...venue,
+        onUpdate: (listener) => {
+          const stop = venue.onUpdate((update) => {
+            listener(update)
+            for (const fill of update.fills) seenFills.push(fill.orderId)
+          })
+          return () => {
+            released += 1
+            stop()
+          }
+        },
+      }),
+    })
+    fake.start(1, START)
+    const opened = gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP })
+    if (!opened.ok) throw new Error(opened.message)
+    fake.feed(PERP, [rawPrint(t(1), 100, 100)])
+    const placed = gateway.place({ account: opened.id!, instrument: PERP, side: 'buy', type: 'market', qty: '1' }, 'ui')
+    expect(placed).toMatchObject({ ok: true })
+    fake.feed(PERP, [rawPrint(t(2), 100, 100)])
+    expect(seenFills).toHaveLength(1)
+    gateway.dispose()
+    expect(released).toBe(1)
+  })
+})

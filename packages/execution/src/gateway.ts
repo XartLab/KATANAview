@@ -293,7 +293,8 @@ export function createGateway(deps: GatewayDeps) {
       return blocked && !blocked.ok ? `成交前补检保证金：${blocked.message}` : null
     },
   })
-  const venues: Venue[] = [deps.decorateVenue ? deps.decorateVenue(venue) : venue]
+  const decorated = deps.decorateVenue ? deps.decorateVenue(venue) : venue
+  const venues: Venue[] = [decorated]
   const lockMode = deps.lockMode ?? 'all'
   const reduceOnlyLock = lockMode === 'reduce-only'
   const transaction = deps.transaction ?? (<T>(run: () => T): T => run())
@@ -953,7 +954,7 @@ export function createGateway(deps: GatewayDeps) {
     ...(change.price !== undefined ? { price: change.price } : {}),
     ...(change.stopPrice !== undefined ? { stopPrice: change.stopPrice } : {}),
   })
-  const stopUpdates = venue.onUpdate(persist)
+  const stopUpdates = decorated.onUpdate(persist)
 
   // ---- 下单 ----
 
