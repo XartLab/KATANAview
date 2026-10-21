@@ -59,6 +59,21 @@ test('设置里的显示方式映射到图上：总是 / 隐藏 / 悬停', async
   await expect(page.locator(pane('l1'))).toHaveCSS('opacity', '0')
 })
 
+test('悬停方式下键盘焦点落在图上（Tab 到图表区）导航按钮也显示，焦点走开后收起', async ({ page }) => {
+  await openButtons(page, { navButtons: 'hover', paneButtons: 'hover' }, [])
+  await page.mouse.move(665, 350)
+  await expect(page.locator(NAV)).toHaveCSS('opacity', '0')
+  const plot = page.locator('.kc-chart-plot')
+  // 左边的绘图工具条在 Tab 顺序里排在图前面：先聚焦图再 Shift+Tab / Tab 走一遍，焦点就是键盘引起的。
+  await plot.focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(plot).toBeFocused()
+  await expect(page.locator(NAV)).toHaveCSS('opacity', '1')
+  await plot.evaluate((element) => (element as HTMLElement).blur())
+  await expect(page.locator(NAV)).toHaveCSS('opacity', '0')
+})
+
 test('点折叠：图上收成细条、图例留在细条里，存成图层的 collapsed；点展开存回去；放回图上不把它弹回去', async ({
   page,
 }) => {

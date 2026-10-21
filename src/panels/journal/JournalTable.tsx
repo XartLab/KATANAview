@@ -1,7 +1,5 @@
 import { useMemo } from 'react'
-import type { LedgerAction, LedgerResult } from '../../ledger/actions'
-import type { JournalRow } from '../../ledger/journal'
-import type { Account, Playbook } from '../../ledger/types'
+import type { LedgerAction, LedgerResult, JournalRow, Account, Playbook } from '@katanaview/ledger'
 import { DataTable } from '../kit/DataTable'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { PanelContext } from '../kit/types'

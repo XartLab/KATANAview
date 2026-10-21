@@ -1,5 +1,6 @@
+import { log } from '../logging/log'
 import { openIdbPort } from './idb-store'
-import { createLedger, type ChannelLike, type Ledger } from './ledger-store'
+import { createLedger, type ChannelLike, type Ledger } from '@katanaview/ledger'
 
 // 浏览器里的台账接线（决策记录 0014）：存在 IndexedDB 里；开着几个标签页时用 BroadcastChannel 通知彼此读增量，
 // 没有它的浏览器在标签页重新可见时补读；请求持久存储，让浏览器不在空间紧张时自己清掉（Safari 对久不访问的站点另有上限，
@@ -11,6 +12,7 @@ export function createBrowserLedger(): {
 } {
   const ledger = createLedger({
     open: openIdbPort,
+    log,
     channel:
       typeof BroadcastChannel === 'undefined'
         ? null

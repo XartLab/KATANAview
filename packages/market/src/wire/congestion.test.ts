@@ -13,7 +13,7 @@ type Push = (value: unknown) => void
 
 function setup(limits: { maxChannels?: number; opensPerSecond?: number; now?: () => number } = {}) {
   const clock = manualClock(START)
-  const info = sourceInfo()
+  const info = sourceInfo([], true)
   const frames: ServerFrame[] = []
   let congested = false
   const pushers: Record<string, Push> = {}
@@ -39,6 +39,15 @@ function setup(limits: { maxChannels?: number; opensPerSecond?: number; now?: ()
       return () => {
         delete pushers.quotes
       }
+    },
+    account: {
+      subscribe(onEvent, onStatus) {
+        pushers.account = onEvent as Push
+        onStatus(true)
+        return () => {
+          delete pushers.account
+        }
+      },
     },
   }
   const server: ChannelServer = createChannelServer({
@@ -145,6 +154,24 @@ describe('堵着时的订阅策略', () => {
     t.setCongested(false)
     expect(t.frames).toHaveLength(count)
     expect(() => t.push('trades', [])).toThrow()
+  })
+
+  it('账户事件是增量，不能丢也不能合并：堵着时以 slow_consumer 结束，客户端重订拿新的快照', async () => {
+    const t = setup()
+    t.open('a', 'account.watch', {})
+    await settle()
+    t.push('account', { type: 'positions', positions: [] })
+    expect(t.data('a')).toHaveLength(1)
+    t.setCongested(true)
+    t.push('account', { type: 'fills', fills: [] })
+    const error = t.of('a').find((frame) => frame.type === 'error')
+    expect(error).toMatchObject({ code: 'slow_consumer' })
+    expect((error as { since?: unknown }).since).toBeUndefined()
+    // 结束了就是结束了：松下来也不再发这条通道的帧，数据源上的订阅取消了。
+    const count = t.frames.length
+    t.setCongested(false)
+    expect(t.frames).toHaveLength(count)
+    expect(() => t.push('account', {})).toThrow()
   })
 
   it('请求的回答不受堵的影响', async () => {

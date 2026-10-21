@@ -8,6 +8,7 @@ import type {
   Trade,
 } from '@katanaview/chart/datafeed'
 import type { Instrument, Quote24h } from '../instruments.ts'
+import type { AccountEvent } from './account.ts'
 import type { Channel, ChannelHandlers, Link } from './link.ts'
 import {
   hasCapability,
@@ -285,6 +286,19 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
         { onData: (maps) => maps.forEach(onQuotes) },
         (body) => [new Map(body as [string, Quote24h][])],
       )
+  }
+  if (hasCapability(info, 'account') && options.replay === undefined) {
+    source.account = {
+      // 重订（断线重连、通道被服务结束）会拿到新的快照，所以不用续传位置。
+      subscribe: (onEvent, onStatus) =>
+        subscribe<'account.watch', AccountEvent>(
+          link,
+          'account.watch',
+          { source: info.id },
+          { onData: (events) => events.forEach(onEvent), onStatus },
+          asArray,
+        ),
+    }
   }
   return source
 }

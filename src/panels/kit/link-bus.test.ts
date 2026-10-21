@@ -66,3 +66,17 @@ describe('联动组内的短暂通道', () => {
     expect(late).not.toHaveBeenCalled()
   })
 })
+
+describe('跨窗口：outbound 与 deliver', () => {
+  it('每次发都交给 outbound，本窗口没有同组的面板也交；deliver 进来的不再交出去', () => {
+    const outbound = vi.fn()
+    const bus = createLinkBus(() => [], outbound)
+    bus.publish('a', crosshair)
+    expect(outbound).toHaveBeenCalledWith('a', crosshair)
+    const got = vi.fn()
+    bus.subscribe('b', got)
+    bus.deliver(['b', 'c'], range)
+    expect(got).toHaveBeenCalledWith(range)
+    expect(outbound).toHaveBeenCalledTimes(1)
+  })
+})

@@ -2,7 +2,7 @@
 
 [决策记录 0020](adr/0020-desktop-shell-and-local-service.md)定了形态：用户下载开源版、在自己电脑上跑，浏览器连不到 A 股的数据源和券商、
 Key 也不能放进前端，所以前端与数据源之间有一层**自己的本机服务**，桌面外壳用 Electron。这一页写这两样东西现在是什么样（#323 搭的骨架）、各进程怎么分工、
-怎么鉴权、前端怎么跟它说话。行情推送的服务端（WebSocket）在 #324 搭好了；真数据源、Key、下单还没接，各开票做。
+怎么鉴权、前端怎么跟它说话。行情推送的服务端（WebSocket）在 #324 搭好了；OKX 公开行情在 #404、OKX 模拟盘账户（只读，密钥加密存盘）在 #405 接上；下单还没接，另开票做。
 
 **不变量：前端只连本机服务，不直连任何数据源或券商；Key 与下单只在本机服务里。**
 
@@ -61,10 +61,11 @@ flowchart LR
 | 消息类型、校验、版本、能力声明 | `wire/protocol.ts` | 有（#324 PR1） |
 | 服务一侧的通道多路（`createChannelServer`）与前端一侧的链路（`createLinkCore`、`createRemoteSource`） | `wire/serve.ts`、`wire/link.ts`、`wire/remote.ts`，传输无关；测试用内存传输 `wire/memory-link.ts` | 有（PR1），一致性测试保证经线路与直连逐项相等 |
 | `POST /ticket`（换一次性票据）与 `GET /ws`（升级） | 鉴权见下；`ws` 依赖，连接、背压、心跳、限流在 `packages/service/src/{server,connection,outbound}.ts` | 有（PR2），真 WebSocket 的协议测试守着 |
-| 数据源适配器与能力声明（`sources.watch`） | `packages/service/src/sources.ts`；正式入口没有任何数据源，清单是空的 | 有（PR2） |
+| 数据源适配器与能力声明（`sources.watch`） | `packages/service/src/sources.ts`；适配器的声明可以随连接状态变，变了经 `watch` 通知清单的订阅者；正式入口装配 OKX（见下「OKX 数据源」） | 有（PR2；OKX #404） |
 | 开发 / 测试入口：模拟市场数据源、测试车道 | `packages/service/src/standalone.ts` → `dev/`；正式入口（`child.ts`、`index.ts`）的依赖图里没有，打包产物也检查 | 有（PR2） |
 | 前端的 WebSocket 链路与经服务的数据源 | `src/connections/{service-link,service-sources,service-feeds}.ts`，见下「前端的行情链路」；默认不用 | 有（PR3） |
 | 浏览器测试切到经服务 | 现有面板测试改走服务 | PR4 |
+| 交易所账户（只读）与密钥配置 | `account.watch` 订阅、`/credentials/okx`（HTTP，密钥不走 WebSocket）、`account` / `trading` 能力键，见下「OKX 模拟盘账户」 | 有（#405） |
 
 ### 健康检查
 
@@ -105,7 +106,7 @@ WebSocket 不能带 `Authorization` 头，查询串仍然不行（会进日志�
 
 ### 开发 / 测试入口与测试车道
 
-`standalone.ts`（`pnpm dev:service`）装配模拟市场当数据源（`dev/sim-source.ts`），是**唯一**有模拟数据的入口；桌面外壳打包的 `child.ts` 与 `index.ts` 的依赖图里没有 `dev/` 与市场包的 `sim/`
+`standalone.ts`（`pnpm dev:service`）装配模拟市场当数据源（`dev/sim-source.ts`），是**唯一**有模拟数据的入口；设了 `KATANA_OKX=live`（连 OKX 官方的公开行情）或 `KATANA_OKX=fake`（连本地的假 OKX，离线看整条链路）会多装一个 OKX 数据源（带一个内存里的密钥保险箱，服务一停就没了；`fake` 时账户认的那一组密钥是 `dev/fake-okx-account.ts` 的 `FAKE_CREDENTIALS`），写别的值直接退出；浏览器测试要在测试进程里拨假 OKX 的账户时，自己起假 OKX、用 `KATANA_OKX_FAKE_URL` / `KATANA_OKX_FAKE_WS` 把地址交给服务，服务就不再自己起；桌面外壳打包的 `child.ts` 与 `index.ts` 的依赖图里没有 `dev/` 与市场包的 `sim/`
 （依赖规则 `no-sim-in-product`、`service-dev-only-via-dev-entry`；打包产物 `service.cjs` 由 `packages/desktop/scripts/check-service-bundle.mjs` 扫标记，`desktop:build` 时跑）。
 Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的引入不带扩展名，是给打包器写的）。固定端口用 `--port` 或 `KATANA_SERVICE_PORT`，正式入口没有这个口子。
 
@@ -173,6 +174,7 @@ Windows 的 `ChildProcess.kill('SIGTERM')` 实际是强制终止，不会执行 
 | `depth.subscribe` | 订阅 | depth | `symbol` | `DepthUpdate`（先整本，再增量） |
 | `depth.history` | 请求 | depthHistory | `symbol`、`start`、`end`、`step`、`group?`、`depth?` | `DepthSnapshot[]` |
 | `volumeAtPrice.get` | 请求 | volumeAtPrice | `symbol`、`start`、`end`、`group?` | `PriceVolume[]` |
+| `account.watch` | 订阅 | account | `source`（严格：只有这一个字段，多了是 `invalid_request`） | `AccountEvent`：先一个 `snapshot`（整个账户状态），之后是 `balances` / `positions` / `orders` / `fills` / `alert` / `config` 增量；前后端用同一个 `applyAccountEvent` 折叠（`wire/account.ts`） |
 
 JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选字段缺省即没有；schema 拒绝 `NaN`。这类差别最容易让「线上一份、进程内一份」悄悄不同，
 所以有一致性测试（`packages/market/src/wire/conformance.test.ts`）：同一组请求分别打在直连的数据源和经线路的数据源上，要求逐项相等。
@@ -190,7 +192,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 ### 能力声明
 
-服务按「数据源 × 数据集」声明能做什么（`SourceInfo.capabilities`：`directory`、`bars`、`quotes`、`trades`、`tradeQuotes`、`liquidations`、`depth`、`depthHistory`、`volumeAtPrice`、`replay`），
+服务按「数据源 × 数据集」声明能做什么（`SourceInfo.capabilities`：`directory`、`bars`、`quotes`、`trades`、`tradeQuotes`、`liquidations`、`depth`、`depthHistory`、`volumeAtPrice`、`replay`，加 #405 的 `account`（能不能读交易所账户）与 `trading`（能不能下单；这一版只有「不能」和原因）），
 每项 `{ ok, reason?, intervals? }`，缺什么写原因（`not_configured` 缺 Key 或没登录、`source_unsupported` 这个源本来就没有、`tier_insufficient` 套餐不够、`disconnected` 源现在断了、`error` 其他）。
 没写的就是没有。前端 `createRemoteSource(link, info)` 只在能力 `ok` 时给 `Datafeed` 对应的可选方法（`getTrades`、`subscribeDepth`……），所以面板沿用现在的「没有方法就显示空态」，
 并能把原因写出来。服务一侧：声明里没有、或数据源对象上没有对应方法的 op，一律回 `unsupported` 带原因，不拿别的凑。形状借自 TSP 的 `capabilities.py`（shy3130/tick-stock-panel，2026-10-16 读）。
@@ -200,6 +202,102 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 回放的状态仍在前端（`src/connections/replay.ts`），前端用 `replay.set` 把时钟参数 `{ session, rev, step, speed, playing, wall, time }` 同步给服务（`rev` 单调，服务只收更大的，所以重发、乱序都无害）。
 服务用同一个纯函数 `replayTime`（在市场包的 `wire/clock.ts`，前端的 `replay.ts` 也引它）算回放时刻，每段回放一个时钟，最多留 8 段；带 `replay` 的请求和订阅用那一段的时钟，
 定时最勤 100ms（一步一步走时 K 线要及时跟上）。`replay.end` 让服务丢掉这一段。
+
+## OKX 数据源（#404）
+
+第一个真数据源：OKX 的公开行情，现货 + 永续，**不需要密钥**。桌面外壳里的服务（`child.ts`）装配它，清单里只有 `okx` 一项（没有模拟行情）；
+代码在 `packages/service/src/okx/`。公开行情这一层（`okx/` 目录本层，不含 `account/`）没有账户、密钥、下单：`okx/no-secrets.test.ts` 读源码守着（不许出现密钥、私有接口、交易相关的名字，
+调 `okx-api` 的方法必须在公开行情的白名单里）。账户只读在 `okx/account/`（#405，见下「OKX 模拟盘账户」）；网关搬进服务、模拟盘下单各是后面的票。
+
+**分层**：
+
+| 文件 | 做什么 |
+|---|---|
+| `rest.ts`、`stream.ts` | 我们自己的 `OkxRest` / `OkxStream` 接口和它们的实现；`okx-api@3.2.6` 只在这两个文件里被引用（依赖规则 `okx-api-behind-interface`），换库只动这两个文件。`OkxStream` 在 okx-api 的 `WebsocketClient`（连接、心跳、断线重连与重订、公有 / business 端点按通道分流）上加了同一主题多订阅者共用一次订阅，和「重订」一个主题。 |
+| `book.ts` | 盘口维护：整本、增量、`prevSeqId` / `seqId` 接续、前 25 档的 CRC32 校验和。纯逻辑。okx-api 不管盘口，这部分自己写。 |
+| `depth.ts` | 一路盘口订阅：订 `books` 通道（400 档，公开），验过序号和校验和才往外推；验不过、断档、断线都是同一件事：丢掉手里的盘口，退订再订拿新的整本，到了才再推 `snapshot: true`；连续失败按指数退避。后来者订同一本盘口时让它重订一次（OKX 的整本只发给订阅那一刻的订阅）。 |
+| `mapping.ts` | OKX 原始数据换成 `Instrument` / `Quote24h` / `Bar` / `Trade`，含数量换算（永续是张：正向 × 面值，反向 × 面值 ÷ 价格）和周期对照。 |
+| `adapter.ts` | `SourceAdapter`：品种目录与 24 小时行情、K 线、逐笔、盘口、行情订阅，能力声明，断线补数。 |
+| `live.ts` | 正式运行的装配：真的 okx-api 实现，连 OKX 官方；造出来不联网，第一次有人用才连。 |
+
+**能力声明**（`info()`，随连接状态变）：`directory`、`bars`、`quotes`、`trades`、`depth` 开；`tradeQuotes`（公开逐笔不带成交前后的买一卖一）、`liquidations`（这一版没接强平推送）、
+`depthHistory`、`volumeAtPrice`（OKX 没有对应的公开接口，不拿 K 线凑）、`replay` 都是 `source_unsupported` 并写原因。底层 WebSocket 断了，`bars`、`quotes`、`trades`、`depth`
+变成 `disconnected` 并经 `sources.watch` 通知前端（`directory` 走 REST，不跟着掉），重连上自动恢复；断线期间漏掉的 K 线和逐笔重连后用 REST 补上（逐笔按成交编号去重，已发的不重发）。
+
+**K 线周期**：原生 `M1 M3 M5 M15 M30 H1 H2 H4`，以及 ≥ 6 小时的 UTC 版本（`H6 H12 D W MN` 对应 OKX 的 `6Hutc 12Hutc 1Dutc 1Wutc 1Mutc`：不带 `utc` 的日线从北京时间 0 点起算，
+对不上我们的桶）；别的周期（`D2`、`D3`、`MN3`、`MN6`、`Y`、`M10`、`M45`……）由 `withResample` 从更小的原生周期合出来。1 秒线本票不接。
+历史：近期走 `candles`（每页 300），翻到它没有了换 `history-candles`（每页 100）；一次调用最多翻 5000 根。逐笔：最近的走 `trades`（500 条），更早的按成交编号走 `history-trades`。
+
+**这一版没有的**：资金费率（`funding-rate` 要逐品种取，永续的 `Quote24h.fundingRate` 先空着）、强平、1 秒线、`books-l2-tbt` 等要登录的深档、逐品种的最早数据时刻（`firstTime` 取保守的 2019-01-01）。
+行情订阅一次最多推 200 个品种（每个品种一路 WebSocket 订阅），多的只给订阅时的那一次快照。持仓量取 OKX 的美元计 `oiUsd` 当计价币（USDT、USDC、USD 本位近似一比一）。
+
+**待核对（本次开发的网络读不到 okx.com，官方文档一页没打开）**：盘口校验和的拼接规则（取前 25 档、买卖交叉、用原字符串、有符号 CRC32，见 `book.ts` 开头；
+算错的后果是「每次都校验失败、盘口一直不出」而不是显示错的盘口）、`seqId` 小于 `prevSeqId` 的含义、每页条数与限频、各字段的单位、周 / 月 UTC 桶是否和我们的规则一致。
+这些要在本机连真实行情核一遍，步骤见[桌面外壳与本机服务（开发）](../contributing/desktop.md)。
+
+**假 OKX**（`dev/fake-okx.ts`，数据在 `dev/fake-okx-data.ts`）：本地的 REST + WebSocket 假服务，按 OKX 的格式回**自己构造的**数据（不是录的），只实现适配器用到的接口，
+能让测试推盘口增量、造坏校验和、丢包造断档、断开所有连接。适配器测试让真的 okx-api 实现连它（`okx/adapter.test.ts`、`okx/conformance.test.ts`），所以 `OkxRest` / `OkxStream` 的实现也被测到。
+它能证明「适配器按这套规则处理对了」，证明不了「OKX 真的是这套规则」。只在开发 / 测试入口出现：不在 `child.ts` 与 `index.ts` 的依赖图里，`service.cjs` 的标记检查也扫它的名字。
+
+## OKX 模拟盘账户（#405）
+
+OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成交的快照加推送。只接模拟盘（请求带 `x-simulated-trading: 1`，实盘密钥会被 OKX 拒绝）。
+代码在 `packages/service/src/okx/account/`，密钥保险箱在 `packages/service/src/secrets/`，账户的线上形状与折叠函数在 `packages/market/src/wire/account.ts`。
+**这一版没有任何下单代码**：`okx/account/no-orders.test.ts` 读源码守着（不许出现下单、撤单、改单、改持仓模式、改杠杆的名字与写方法，调 `okx-api` 的方法必须在账户读接口的白名单里），
+假 OKX 也只认 GET（写请求回 405 并记下，测试断言它从没收到过）。
+
+**三种连接状态**：界面上是三盏各自独立的灯（连接窗的「OKX 模拟盘」一节），一盏变了不连累另外两盏。
+
+| 灯 | 来自 | 绿 | 灰 / 黄 / 红 |
+|---|---|---|---|
+| 行情 | `bars`、`quotes` 能力 | 已连接 | 行情断开：黄；其余不可用：红 |
+| 账户 | `account` 能力 | 已连接 | 没填密钥、保险箱用不了、被 OKX 拒绝：灰「未配置」并写原因；断线重连中：黄；读取出错：红 |
+| 能否下单 | `trading` 能力 | 这一版不会绿 | 账户只读：灰；账户连着但读到认不得的持仓模式：黄并写原因；账户断了：黄 |
+
+没填密钥时 `account` 是 `not_configured`（原因「还没填 OKX 模拟盘密钥」），行情不受影响；本机服务没连上或服务里没装 OKX 数据源时三盏都是灰的并说明哪一种。
+
+**线路**：`account.watch`（订阅，需要 `account` 能力，参数严格只有 `source`）先推 `snapshot`，之后推增量，断线时 `status` 报 `live: false`；能力不 `ok` 时回 `unsupported` 并带原因。
+前端 `createRemoteSource` 在 `account` 能力 `ok` 时才给数据源一个 `account` 通道；`ServiceSources.account(id)` 同此。事件里没有任何凭据。
+
+**密钥怎么存**（决策记录 0020 第 3 条的落地，`docs/decisions.md` 2026-10-20）：
+- 保险箱（`secrets/vault.ts`）用 AES-256-GCM（`node:crypto`，不加原生依赖）；名字当附加认证数据，所以密文文件不能改名挪作别用；文件权限 0600、目录 0700，先写临时文件再改名。
+- 主密钥是随机的 32 字节，由桌面外壳**主进程**用 Electron `safeStorage`（系统钥匙串）加密后放在用户数据目录（`packages/desktop/src/master-key.ts`），明文只在内存里，
+  经 utilityProcess 的私有消息通道在 `init` 消息的 `vault` 字段交给服务。服务跑在 utilityProcess 里用不了 `safeStorage`，所以由主进程代管主密钥。
+- 钥匙串用不了（Linux 上没装或没解锁 libsecret / kwallet，落到 `basic_text` 也算）：保险箱「不可用」，保存密钥回 409、界面写原因，**不退回明文**。
+- 不经外壳单独起的服务（`pnpm dev:service`）没有主密钥：开发入口用内存里的保险箱，服务一停就没了。
+
+**密钥怎么交给服务**：HTTP `/credentials/okx`（`credential-admin.ts`），**不走 WebSocket**——线上帧里没有放密钥的地方。过的关同别的接口（Host、Origin、Bearer）；PUT / DELETE 有 CORS 预检。
+
+| 方法 | 做什么 | 状态码 |
+|---|---|---|
+| `GET` | 现状：保险箱可不可用、有没有存、连接状态与原因、读到的账户配置（层级、持仓模式、权限）。**不含任何密钥，连末四位也没有** | 200 |
+| `PUT` | 填 / 换。请求体 JSON `{ apiKey, apiSecret, passphrase }`：先校验格式，再用这组密钥向 OKX 读一次账户配置，通过才加密存盘、开始连接。回现状 | 400 格式不对；409 保险箱不可用；413 请求体超过 4 KiB；415 不是 JSON；422 OKX 拒绝 |
+| `DELETE` | 删掉并断开，账户回到「未配置」，行情不受影响。回现状 | 200 |
+
+任何错误回答里都没有请求体的内容。界面只在点「保存并连接」时发这一次 PUT，成功就清空输入框；界面不存密钥、不回显，也没有读回来的接口。
+
+**密钥不外露**：okx-api 的 WebSocket 登录失败时自己会把 `apiKey` 打进日志，所以服务只用我们的日志函数，它先过一道脱敏（`createRedactingLogger`）；REST 出错时 axios 的错误里带请求头，
+所以先整理成 `OkxApiError`（只留 OKX 的错误码与文案）再往外抛。`account-service.test.ts` 经真的 HTTP 与 WebSocket 填一组特别好认的密钥，扫线上所有帧（两个方向）、服务的控制台输出、HTTP 回答；
+`e2e/okx-account.spec.ts` 在浏览器里再扫页面文字、本地存储、帧、控制台、其余请求。
+
+**接入流程**（`okx/account/manager.ts`）：
+1. 私有 WebSocket 登录，订 `account`、`positions`、`orders` 三个频道（okx-api 管登录、心跳、断线重连与重订）；成交没有单独的频道，从 `orders` 推送里带的成交号与成交字段派生；
+2. 三个频道都订上之后，用 REST 读全量（配置、余额、持仓、在途与近期委托、近期成交）——**先订后读**，推送与快照之间不漏；读的这段时间里到的推送先排着，读完按「更新时间较新的覆盖」合进去；
+3. 发整体 `snapshot`，之后每条推送变成一个增量事件；
+4. WebSocket 断了：`account`、`trading` 变 `disconnected`；okx-api 重连、重订之后回到第 2 步用 REST 对账，断线期间漏掉的成交、变了的委托与持仓经快照补上，成交按 `品种:成交号` 去重，不重不漏。
+
+**持仓模式**：读 `account/config`；净持仓（`net_mode`）和双向持仓（`long_short_mode`）都支持（自己接 OKX 而不用 CCXT，就是为了原生支持双向持仓，#403），概览只显示当前是哪种，不算「不符」。
+只有读到认不得的值才在 `trading` 能力里写原因，账户本身仍然是好的；**不改**，也没有改的接口。配置只在连接 / 重连对账时重读，在 OKX 网页端改了模式，要重连后才会反映。
+
+**外部下单**：委托的 `tag` 不是 `katanaConsole`（`KATANA_ORDER_TAG`）的标为外部，发一条 `alert` 事件，界面弹「外部下单」提示并列在账户概览里；只检测，不拦截。第一次读全量只告警还在途的
+（用户历史上自己下过的不翻出来吓人），重连对账时发现的新外部委托照常告警。
+
+**假 OKX 的私有部分**（`dev/fake-okx-account.ts`）：REST 验签（密钥、时间戳、口令、签名、模拟盘请求头）、WebSocket 登录验签、账户 / 持仓 / 委托 / 成交的数据与推送，测试能放一张外部委托、改持仓模式、改认可的密钥。
+签名规则对照 `okx-api@3.2.6` 的源码，字段名对照它的类型（2026-10-20 读）；错误码与文案来自记忆，**待核对**。它能证明「我们按这套规则签名、按这套格式读」，证明不了「OKX 真的是这套」，
+后者要本机用模拟盘密钥实测，步骤见[桌面外壳与本机服务（开发）](../contributing/desktop.md)。只在开发 / 测试入口出现（`service.cjs` 的标记检查也扫它的名字）。
+
+**和决策记录 0029 的关系**：服务只拥有经网关账户（回放、模拟、实盘）的记录，OKX 账户属于这一类（用户 2026-10-20 定，`docs/decisions.md`）；这一版账户状态只在内存里折叠、不落盘、不进台账，
+落服务里的存储、台账镜像、下单一起在 OKX 场所那一票（#407）做。`account.watch` 暂时在基础 op 表里；0029 第 2 个 PR（#421）合入后它归到交易这一族的 op 表（`ui` 角色），`/credentials/okx` 同样要求 `ui` 角色。
 
 ## 监管
 
@@ -273,6 +371,7 @@ Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据
 ```
 前端：src → @katanaview/market → @katanaview/chart        （不引入 service、desktop）
 本机服务：packages/service                                  （只经出口用 market；线上约定走 @katanaview/market/wire）
+纯核心：@katanaview/execution → @katanaview/ledger           （不带 Node 与 DOM；现在前端在浏览器里用，决策记录 0029 的后续步骤搬进服务）
 桌面外壳：packages/desktop → packages/service 的出口         （只用消息约定）
 ```
 
@@ -281,7 +380,7 @@ Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据
 
 ## 这一版没做
 
-- 数据源、行情推送、Key（加密存盘、钥匙串）、下单网关：各开票。线上约定（通道、能力声明、续传）在 #324 PR1 定了并在进程内证明，PR2 搭了服务端的 WebSocket，PR3 做了前端的链路和经服务的数据源；PR4 把面板的浏览器测试切到经服务；PR5 删了前端的进程内模拟行情（`VITE_SIM_MARKET` 一并没了），开发与测试只用服务的模拟行情源。
+- 下单网关：另开票；OKX 公开行情（现货 + 永续）在 #404 接上，见上面「OKX 数据源」；OKX 模拟盘账户（只读）与密钥加密存盘在 #405 接上，见「OKX 模拟盘账户」，实盘账户和账户记录落盘还没有。线上约定（通道、能力声明、续传）在 #324 PR1 定了并在进程内证明，PR2 搭了服务端的 WebSocket，PR3 做了前端的链路和经服务的数据源；PR4 把面板的浏览器测试切到经服务；PR5 删了前端的进程内模拟行情（`VITE_SIM_MARKET` 一并没了），开发与测试只用服务的模拟行情源。
 - 代码签名与自动更新（0020「暂不定」）；Windows、macOS 的打包配置写好了，没有在这些平台上验证。
 - 窗口的内容安全策略（CSP）：打包版现在没有设，要先量一遍界面用到的来源（Worker、three.js、字体）再收紧。
 - 服务的日志落盘与诊断导出。

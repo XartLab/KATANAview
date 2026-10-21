@@ -1,9 +1,19 @@
 import { categoryName, parseSymbolRef, type AssetClass } from '@katanaview/market'
-import { canon, D, dec, parseDec, ZERO } from '../../ledger/num'
-import type { Leg } from '../../ledger/pairing'
-import type { Money } from '../../ledger/types'
-import { bookLeaves, type BookAccount, type BookInput, type BookLeaf, type SimTag } from '../../portfolio/book-leaves'
-import { sumMoney } from '../../portfolio/money'
+import {
+  canon,
+  D,
+  dec,
+  parseDec,
+  ZERO,
+  bookLeaves,
+  type BookAccount,
+  type BookInput,
+  type BookLeaf,
+  type SimTag,
+  sumMoney,
+  type Leg,
+  type Money,
+} from '@katanaview/ledger'
 import type { SortSpec } from '../kit/data-table-model'
 
 // 仓位簿（PositionBook，#333）的显示逻辑：把叶行（src/portfolio/book-leaves.ts，从台账的持仓、在途委托、行情算出）按五种视角聚合成分组行。
