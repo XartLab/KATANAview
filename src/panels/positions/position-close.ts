@@ -1,6 +1,5 @@
-import type { ExecutionGateway, GatewayResult } from '../../execution'
-import { canon, dec } from '../../ledger/num'
-import type { Account, Side } from '../../ledger/types'
+import type { ExecutionGateway, GatewayResult } from '@katanaview/execution'
+import { canon, dec, type Account, type Side } from '@katanaview/ledger'
 import type { CloseLeg } from './position-book'
 
 // 仓位簿的平仓、反手、全平（#349 第 1 个 PR）的纯逻辑：一行（或选中的几行）底下的仓位，各自能不能平、怎么平。

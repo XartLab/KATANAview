@@ -1,8 +1,7 @@
-import type { Account } from '../../ledger/types'
-import { LIMIT_INFO, limitName, type HistoryEntry } from '../../risk'
+import { type Account, formatMoneyAmount } from '@katanaview/ledger'
+import { LIMIT_INFO, limitName, type HistoryEntry } from '@katanaview/execution'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { formatMoneyAmount } from '../../ledger/format'
 import { formatDateTime } from '../ledger-tables/ledger-view'
 import { ACTION_NAMES } from './loss-limits-model'
 

@@ -123,6 +123,11 @@ textarea {
 .kc-route-message a {
   color: var(--signal-orange);
 }
+.kc-route-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
 .kc-file-button {
   position: relative;
   overflow: hidden;

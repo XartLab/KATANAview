@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { rawPrint } from '../../execution/test-port'
+import { rawPrint } from '@katanaview/execution/testing'
 import { mountRisk, PERP, START } from '../loss-limits/risk-test-env'
 import { RiskBoardBody } from './RiskBoardBody'
 import { riskBoardSpec } from './spec'

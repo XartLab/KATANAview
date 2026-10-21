@@ -1,0 +1,140 @@
+import { WebsocketClient } from 'okx-api'
+import type { OkxLinkState } from '../types.ts'
+import { redact, type OkxCredentials } from './credentials.ts'
+import { classifyFailure } from './rest.ts'
+import type { OkxPrivatePush } from './types.ts'
+
+// OKX 账户的私有 WebSocket 只经这里：okx-api 的 WebsocketClient 管连接、登录（连上就登录）、心跳、断线重连与重订
+// （okx-api@3.2.6 的 websocket-client.js、util/BaseWSClient.js，2026-10-20 读）。这里订三个私有频道：account（余额）、
+// positions（持仓）、orders（委托，里面带着每一笔成交）。只读：没有 WebSocket 下单（okx-api 的 WebsocketAPIClient 不引用）。
+//
+// 密钥只在这里的 WebsocketClient 里。它的日志会把 apiKey 打出来（认证失败时：「Account with key … could not be authenticated」），
+// 登录请求的对象里还有签名和口令，所以日志函数只收文字、先脱敏、不收它附带的细节对象。
+
+export type OkxPrivateStream = {
+  /** 开始连接并订阅；on 收三个频道的推送，以及登录 / 订阅被拒。只能调一次。 */
+  start(on: (push: OkxPrivatePush) => void): void
+  /** up = 已登录且三个频道都订上了（这时再读 REST，推送与快照之间不会漏）；down = 断了或还没连上。 */
+  onLink(listener: (state: OkxLinkState) => void): () => void
+  close(): void
+}
+
+export type OkxPrivateStreamOptions = {
+  credentials: OkxCredentials
+  /** 连别处（开发 / 测试里的假 OKX）；不给就是 OKX 官方的模拟盘私有端点（okx-api 在 demoTrading 下自己挑）。 */
+  wsUrl?: string
+  reconnectMs?: number
+  pingMs?: number
+  pongMs?: number
+  /** okx-api 的日志往哪写（已脱敏的文字）。 */
+  log?: (message: string) => void
+}
+
+const CHANNELS = ['account', 'positions', 'orders'] as const
+type Channel = (typeof CHANNELS)[number]
+
+type PrivateEvent = {
+  event?: string
+  arg?: { channel?: string }
+  data?: unknown
+  code?: string
+  msg?: string
+}
+
+/**
+ * okx-api 要的日志对象：只留 error，只收第一个参数（文字），先脱敏再写出去。
+ * 它别的参数是调试用的对象（连接标识、出错的原始对象，登录失败时那里面有请求），一概不写；trace 与 info 里有订阅内容，也不写。
+ */
+export function createRedactingLogger(log: (message: string) => void, credentials: OkxCredentials) {
+  return {
+    trace: () => {},
+    info: () => {},
+    error: (message: unknown) => log(redact(String(message), credentials)),
+  }
+}
+
+export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPrivateStream {
+  const { credentials } = options
+  const log = options.log ?? ((message) => console.error(`[okx-account] ${message}`))
+  const logger = createRedactingLogger(log, credentials)
+  const client = new WebsocketClient(
+    {
+      accounts: [{ apiKey: credentials.apiKey, apiSecret: credentials.apiSecret, apiPass: credentials.passphrase }],
+      demoTrading: true,
+      ...(options.wsUrl ? { wsUrl: options.wsUrl } : {}),
+      ...(options.reconnectMs === undefined ? {} : { reconnectTimeout: options.reconnectMs }),
+      ...(options.pingMs === undefined ? {} : { pingInterval: options.pingMs }),
+      ...(options.pongMs === undefined ? {} : { pongTimeout: options.pongMs }),
+    },
+    logger,
+  )
+
+  const linkListeners = new Set<(state: OkxLinkState) => void>()
+  const confirmed = new Set<Channel>()
+  let on: ((push: OkxPrivatePush) => void) | null = null
+  let linked: OkxLinkState = 'down'
+  let closed = false
+
+  const link = (state: OkxLinkState) => {
+    if (linked === state) return
+    linked = state
+    for (const listener of linkListeners) listener(state)
+  }
+  const refuse = (event: PrivateEvent | undefined) => {
+    const code = typeof event?.code === 'string' ? event.code : 'unknown'
+    // OKX 的话原样给出去（不含密钥：是 OKX 对错误的说明），先脱敏再说。
+    const message = redact(typeof event?.msg === 'string' ? event.msg : 'OKX 拒绝了请求', credentials)
+    on?.({ kind: classifyFailure(code) === 'auth' ? 'rejected' : 'failed', code, message })
+  }
+
+  client.on('update', (raw: unknown) => {
+    const event = raw as PrivateEvent
+    const channel = event.arg?.channel
+    if (!Array.isArray(event.data)) return
+    if (channel === 'account') on?.({ kind: 'balance', data: event.data as never })
+    else if (channel === 'positions') on?.({ kind: 'positions', data: event.data as never })
+    else if (channel === 'orders') on?.({ kind: 'orders', data: event.data as never })
+  })
+  client.on('response', (raw: unknown) => {
+    const event = raw as PrivateEvent
+    const channel = event.arg?.channel as Channel | undefined
+    if (event.event !== 'subscribe' || !channel || !CHANNELS.includes(channel)) return
+    confirmed.add(channel)
+    if (confirmed.size === CHANNELS.length) link('up')
+  })
+  client.on('exception', (raw: unknown) => refuse(raw as PrivateEvent))
+  const down = () => {
+    confirmed.clear()
+    link('down')
+  }
+  client.on('close', down)
+  client.on('reconnect', down)
+
+  return {
+    start(handler) {
+      if (on || closed) return
+      on = handler
+      for (const channel of CHANNELS) {
+        // okx-api 的类型按通道名收窄（几百种），这里收一道类型。positions、orders 要 instType：ANY = 所有产品类型。
+        const arg = (channel === 'account' ? { channel } : { channel, instType: 'ANY' }) as Parameters<
+          WebsocketClient['subscribe']
+        >[0]
+        for (const pending of client.subscribe(arg))
+          Promise.resolve(pending).catch((error: unknown) => refuse(error as PrivateEvent))
+      }
+    },
+    onLink(listener) {
+      linkListeners.add(listener)
+      return () => {
+        linkListeners.delete(listener)
+      }
+    },
+    close() {
+      if (closed) return
+      closed = true
+      on = null
+      linkListeners.clear()
+      client.closeAll(true)
+    },
+  }
+}

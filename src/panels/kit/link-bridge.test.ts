@@ -1,0 +1,93 @@
+import { describe, expect, it, vi } from 'vite-plus/test'
+import { createLinkBridge, decodeBridgeMessage, type BridgeMessage } from './link-bridge'
+
+describe('联动通道的消息校验', () => {
+  it('认得四种形状', () => {
+    const messages: BridgeMessage[] = [
+      { type: 'symbol', group: 'A', symbol: 'BTCUSDT@binance' },
+      { type: 'symbol', group: 'B', symbol: null },
+      { type: 'interval', group: 'C', kind: 'chart', key: 'timeframe', value: 'H1' },
+      {
+        type: 'link',
+        group: 'D',
+        kind: 'chart',
+        flag: 'crosshair',
+        message: { type: 'crosshair', at: { time: 1, symbol: null, price: null } },
+      },
+      { type: 'link', group: 'A', kind: 'chart', flag: 'time', message: { type: 'range', from: 1.5, to: 2 } },
+      {
+        type: 'link',
+        group: 'A',
+        kind: 'chart',
+        flag: null,
+        message: { type: 'priceRange', symbol: 'BTCUSDT@binance', low: 1, high: 2 },
+      },
+      { type: 'link', group: 'A', kind: 'chart', flag: 'crosshair', message: { type: 'crosshair', at: null } },
+    ]
+    for (const message of messages) expect(decodeBridgeMessage(structuredClone(message))).toEqual(message)
+  })
+
+  it('认不出的整条丢掉：坏的组、没有的面板、非有限数、过长的品种、不明的类型', () => {
+    const bad: unknown[] = [
+      null,
+      'x',
+      [],
+      { type: 'symbol', group: 'Z', symbol: 'x' },
+      { type: 'symbol', group: 'A', symbol: 'x'.repeat(33) },
+      { type: 'symbol', group: 'A', symbol: 5 },
+      { type: 'interval', group: 'A', kind: 'nope', key: 'timeframe', value: 'H1' },
+      { type: 'interval', group: 'A', kind: 'chart', key: 'timeframe', value: { a: 1 } },
+      { type: 'link', group: 'A', kind: 'chart', flag: 'x', message: { type: 'range', from: 1, to: 2 } },
+      { type: 'link', group: 'A', kind: 'chart', flag: 'time', message: { type: 'range', from: Infinity, to: 2 } },
+      { type: 'link', group: 'A', kind: 'chart', flag: 'time', message: { type: 'range', from: 1 } },
+      { type: 'link', group: 'A', kind: 'chart', flag: 'crosshair', message: { type: 'crosshair', at: { time: 'x' } } },
+      { type: 'other', group: 'A', kind: 'chart' },
+    ]
+    for (const raw of bad) expect(decodeBridgeMessage(raw), JSON.stringify(raw)).toBeNull()
+  })
+})
+
+describe('联动通道', () => {
+  const channel = () => {
+    const peer = {
+      onmessage: null as ((event: { data: unknown }) => void) | null,
+      postMessage: vi.fn(),
+      close: vi.fn(),
+    }
+    return peer
+  }
+
+  it('发出去走 postMessage；收到的校验后交给订阅的人，坏消息不交', () => {
+    const port = channel()
+    const bridge = createLinkBridge(port)
+    const listener = vi.fn()
+    bridge.subscribe(listener)
+    bridge.send({ type: 'symbol', group: 'A', symbol: 'x@y' })
+    expect(port.postMessage).toHaveBeenCalledWith({ type: 'symbol', group: 'A', symbol: 'x@y' })
+    port.onmessage?.({ data: { type: 'symbol', group: 'B', symbol: null } })
+    port.onmessage?.({ data: { type: 'nope' } })
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(listener).toHaveBeenCalledWith({ type: 'symbol', group: 'B', symbol: null })
+  })
+
+  it('退订后不再收；dispose 关通道；没有通道时发和收都是空操作', () => {
+    const port = channel()
+    const bridge = createLinkBridge(port)
+    const listener = vi.fn()
+    const stop = bridge.subscribe(listener)
+    stop()
+    port.onmessage?.({ data: { type: 'symbol', group: 'A', symbol: null } })
+    expect(listener).not.toHaveBeenCalled()
+    bridge.dispose()
+    expect(port.close).toHaveBeenCalled()
+    expect(() => createLinkBridge(null).send({ type: 'symbol', group: 'A', symbol: null })).not.toThrow()
+  })
+
+  it('postMessage 抛错（通道已关、消息克隆不了）不影响本窗口', () => {
+    const port = channel()
+    port.postMessage.mockImplementation(() => {
+      throw new Error('closed')
+    })
+    expect(() => createLinkBridge(port).send({ type: 'symbol', group: 'A', symbol: null })).not.toThrow()
+  })
+})
