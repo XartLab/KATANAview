@@ -56,7 +56,8 @@ export function subtract(a: string, b: string): string {
 
 export function planRows(snapshot: EngineSnapshot): PlanRow[] {
   return snapshot.strategies.map((strategy) => {
-    const mine = snapshot.orders.filter((order) => order.planId === strategy.planId)
+    // 等信号中的策略没有计划，不认领任何单（没打 plan 标签的单 planId 也是 null）。
+    const mine = strategy.planId === null ? [] : snapshot.orders.filter((order) => order.planId === strategy.planId)
     const working = mine.filter(isWorking)
     const stopOrder = working.find((order) => order.role === 'stop') ?? null
     const locked =
@@ -87,7 +88,7 @@ export function lastOrderAt(snapshot: EngineSnapshot): number | null {
   return latest
 }
 
-/** 方向：计划的 long / short，订单的 BUY / SELL，持仓的 LONG / SHORT / FLAT（Nautilus 的枚举名）；认不得的原样写。 */
+/** 方向：计划的 long / short（等信号的策略是 flat），订单的 BUY / SELL，持仓的 LONG / SHORT / FLAT（Nautilus 的枚举名）；认不得的原样写。 */
 export function sideName(side: string): string {
   switch (side) {
     case 'long':
@@ -101,6 +102,7 @@ export function sideName(side: string): string {
     case 'SELL':
       return t`卖`
     case 'FLAT':
+    case 'flat':
       return t`平`
     default:
       return side

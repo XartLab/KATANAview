@@ -79,6 +79,36 @@ describe('桥的帧', () => {
     expect(engineSnapshotSchema.safeParse({ v: 2, type: 'snapshot' }).success).toBe(false)
   })
 
+  it('等信号的策略（没有计划、空仓）也收', () => {
+    const idle = {
+      strategy_id: 'Trend-btc',
+      plan_id: null,
+      instrument_id: 'BTC-USDT-SWAP.OKX',
+      side: 'flat',
+      state: 'RUNNING',
+      done: false,
+      entry_price: null,
+      stop_price: null,
+      extreme: null,
+      errors: [],
+    }
+    const frame = {
+      v: 1,
+      type: 'snapshot',
+      engine: { node: 'katana-engine', exec: 'okx-demo', venue: 'OKX', state: 'running', ts: START },
+      account: { account_id: null, balances: [] },
+      strategies: [idle],
+      orders: [],
+      fills: [],
+      positions: [],
+    }
+    const parsed = engineSnapshotSchema.parse(frame)
+    expect(parsed.strategies[0]).toMatchObject({ planId: null, side: 'flat' })
+    expect(engineSnapshotSchema.safeParse({ ...frame, strategies: [{ ...idle, side: 'sideways' }] }).success).toBe(
+      false,
+    )
+  })
+
   it('连着、而且最近收到过一帧才算活着', () => {
     const at = 1_000_000
     expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at }, at + ENGINE_STALE_MS)).toBe(true)

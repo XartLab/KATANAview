@@ -293,6 +293,10 @@ msgstr "Language"
 msgid "空"
 msgstr "Short"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "等信号"
+msgstr "Waiting for signal"
+
 #: src/connections/engine.ts
 msgid "等引擎"
 msgstr "Waiting for engine"

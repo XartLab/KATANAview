@@ -172,6 +172,23 @@ describe('运行中心', () => {
     expect(html).toContain('引擎桥没有连上')
   })
 
+  it('等信号的策略：写「等信号」和「平」，不认领没打计划标签的单', () => {
+    const idle = {
+      ...SNAPSHOT.strategies[0]!,
+      strategyId: 'Trend-btc',
+      planId: null,
+      side: 'flat' as const,
+      entryPrice: null,
+      stopPrice: null,
+      extreme: null,
+    }
+    const snapshot = { ...SNAPSHOT, strategies: [idle], orders: [order({ planId: null, role: null })] }
+    const html = render(connected(snapshot))
+    expect(html).toContain('等信号')
+    expect(html).toContain('平')
+    expect(planRows(snapshot)[0]).toMatchObject({ working: 0, stopOrder: null, locked: null })
+  })
+
   it('策略报错：计划卡标红并列出错误', () => {
     const broken = { ...SNAPSHOT, strategies: [{ ...SNAPSHOT.strategies[0]!, errors: ['modify_order 被拒'] }] }
     const html = render(connected(broken))

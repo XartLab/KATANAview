@@ -293,6 +293,10 @@ msgstr "界面语言"
 msgid "空"
 msgstr "空"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "等信号"
+msgstr "等信号"
+
 #: src/connections/engine.ts
 msgid "等引擎"
 msgstr "等引擎"

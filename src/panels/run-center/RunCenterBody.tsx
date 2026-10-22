@@ -147,7 +147,7 @@ function SnapshotView({ snapshot }: { snapshot: EngineSnapshot }) {
             {plans.map(({ strategy, stopOrder, locked, working }) => (
               <li key={strategy.strategyId} className={`kc-run-plan${strategy.errors.length > 0 ? ' is-error' : ''}`}>
                 <div className="kc-run-plan-head">
-                  <strong>{strategy.planId}</strong>
+                  <strong>{strategy.planId ?? t`等信号`}</strong>
                   <span>{strategy.instrumentId}</span>
                   <span>{sideName(strategy.side)}</span>
                   <span>{strategy.done ? t`已了结` : stateName(strategy.state)}</span>

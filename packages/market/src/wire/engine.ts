@@ -128,9 +128,10 @@ const positionSchema = z
 const strategySchema = z
   .object({
     strategy_id: name,
-    plan_id: name,
+    // 策略在等信号、手上没有计划时 plan_id 为 null、side 为 flat（引擎的趋势策略这类常驻策略）。
+    plan_id: name.nullable(),
     instrument_id: name,
-    side: z.enum(['long', 'short']),
+    side: z.enum(['long', 'short', 'flat']),
     state: name,
     done: z.boolean(),
     entry_price: optionalNum,
