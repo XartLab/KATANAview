@@ -46,9 +46,15 @@ https://github.com/JetBrains/JetBrainsMono).
 
 ## Vendored third-party code
 
-None. The repository has no vendored third-party source, and it does not contain the TradingView Charting Library or its
-licensed vendor bundle. TradingView, ATAS and OpenMarket were used as references for behavior and layout; the
-repository rule is to read and measure them and not to copy code or assets.
+- **Drawing tools core** in [`packages/chart/src/drawings/`](packages/chart/src/drawings) is copied from
+  [lightweight-charts-drawing](https://github.com/deepentropy/lightweight-charts-drawing) 0.6.2 (commit `0291d9c`,
+  MIT License, Copyright (c) 2026 deepentropy): the drawing model, TradingView factory styles, hit tests, placement and
+  drag rules, scenes and their canvas renderer. `packages/chart/src/primitives/drawings.ts` and `drawing-coords.ts` are
+  adapted from its runtime. Each of these files names its source in its header (`SPDX-License-Identifier:
+  AGPL-3.0-only AND MIT`), and the full MIT license text is in [`packages/chart/NOTICE`](packages/chart/NOTICE).
+
+The repository does not contain the TradingView Charting Library or its licensed vendor bundle. TradingView, ATAS and
+OpenMarket are used as references for behavior and layout; their code and assets are not copied.
 
 ## npm dependencies
 

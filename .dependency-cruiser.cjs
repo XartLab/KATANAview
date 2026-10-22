@@ -417,6 +417,14 @@ module.exports = {
       to: { path: '^packages/chart/src/gpu/' },
     },
     {
+      name: 'chart-drawings-self-contained',
+      severity: 'error',
+      comment:
+        '绘图核心（drawings/，搬自 lightweight-charts-drawing 的 src/core）跟界面无关：只依赖它自己，不碰引擎的其他部分。',
+      from: { path: '^packages/chart/src/drawings/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^packages/chart/src/(?!drawings/)' },
+    },
+    {
       name: 'chart-data-uses-model-types',
       severity: 'error',
       comment: '数据源接口只依赖 model 的类型，不依赖引擎的实现。',

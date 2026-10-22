@@ -9,7 +9,8 @@
     },
     "packages/chart": {
       "entry": ["bench/*/main.ts", "bench/*/worker.ts", "bench/*/vite.config.ts", "e2e/vite.config.ts"],
-      "ignoreDependencies": ["publint", "@arethetypeswrong/cli"]
+      "ignoreDependencies": ["publint", "@arethetypeswrong/cli"],
+      "ignore": ["src/drawings/**"]
     },
     "packages/desktop": {
       "entry": ["src/main.ts", "src/preload.ts"]
