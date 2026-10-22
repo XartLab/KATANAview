@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, RotateCcw, Trash2 } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
+import type { Account } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { IconButton } from '../../ui/IconButton'
@@ -11,6 +12,7 @@ import { Toggle } from '../../ui/Toggle'
 import { orderedTools, resolveColumns } from './config'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
+import { isPositionLineAccount } from './position-accounts'
 import {
   PANEL_OBJECT,
   resetLayerParams,
@@ -23,6 +25,29 @@ import type { FieldSpec, LayerInput, LayerParams, PanelContext } from './types'
 // 设置栏的内容（#352）：一个图层的一页，或面板本体的一个页签。外壳（标题、对象菜单、页签、关闭）在 SettingsDock。
 // 字段行照 OpenMarket 设置栏：名称加一行灰字说明在左，控件在右；改动即时生效，都走 ctx.dispatch，和 Agent 同一条通道。
 // 模板不在这里：在工具条的「模板」菜单与模板管理窗。
+
+/** 选项里带台账账户的下拉（持仓账户）：固定项在前，账户跟在后面；选着的账户后来归档了就还留着它的名字，不静默改成别的。 */
+function AccountSelect({
+  field,
+  value,
+  onValue,
+}: {
+  field: Extract<FieldSpec, { type: 'enum' }>
+  value: string
+  onValue: (value: string) => void
+}) {
+  const host = usePanelHost()
+  useSelector(host.ledger.store, (state) => state.version)
+  const accounts = (
+    host.ledger.queryAll({ kind: 'accounts' }) as Pick<Account, 'id' | 'name' | 'archivedAt' | 'source'>[]
+  ).filter(isPositionLineAccount)
+  const options: (readonly [string, string])[] = [
+    ...field.options,
+    ...accounts.map((account) => [account.id, account.name] as const),
+  ]
+  if (!options.some(([id]) => id === value)) options.push([value, '已不存在的账户'])
+  return <Select label={field.label} value={value} options={options} onValue={onValue} width={220} />
+}
 
 export function SettingsContent({
   ctx,
@@ -269,7 +294,9 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       break
     case 'enum':
       stacked = isWide(field.options)
-      control = (
+      control = field.accounts ? (
+        <AccountSelect field={field} value={String(value)} onValue={set} />
+      ) : (
         <Select
           label={field.label}
           value={String(value)}

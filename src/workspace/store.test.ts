@@ -426,9 +426,10 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.customIntervals.at(-1)).toBe(`tick:${MAX_CUSTOM_INTERVALS}`)
   })
 
-  // 数据源都经本机服务（service: 开头）；服务没连上时存下来的也认。删掉的币安连接、进程内的 sim 都不再认。
+  // 数据源都经本机服务（service: 开头）；服务没连上时存下来的也认。删掉的 binance-public（前端直连币安）、进程内的 sim 都不再认。
   it('数据源连接：存进偏好，刷新后还在；不认识的来源不收', () => {
     const { storage, controller } = setup()
+    controller.setConnection('service:binance', false)
     expect(controller.store.state.prefs.connections).toEqual([])
     controller.setConnection('service:sim', true)
     controller.setConnection('sim', true)
@@ -438,6 +439,17 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['service:sim'])
     controller.setConnection('service:sim', false)
     expect(controller.store.state.prefs.connections).toEqual([])
+  })
+
+  // #325：内置的币安公开行情默认开着；用户关掉以后存下来，刷新不会再自己打开。
+  it('币安公开行情：第一次打开默认连着；关掉以后刷新还是关的，重新打开也记得', () => {
+    const { storage, controller } = setup()
+    expect(controller.store.state.prefs.connections).toEqual(['service:binance'])
+    expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['service:binance'])
+    controller.setConnection('service:binance', false)
+    expect(createConsoleController(storage).store.state.prefs.connections).toEqual([])
+    controller.setConnection('service:binance', true)
+    expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['service:binance'])
   })
 
   it('Agent 连接：存进偏好，刷新后还在；地址只留 origin，写错了不改', () => {
@@ -606,6 +618,24 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(false)
   })
 
+  it('显示时区：默认本地（用户 2026-10-17 定的）、存进个人偏好（跨标签页现读）、不认识的名字不改、存档里不认识的当本地', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.prefs.displayZone).toBe('local')
+    controller.setDisplayZone('Asia/Shanghai')
+    expect(controller.store.state.prefs.displayZone).toBe('Asia/Shanghai')
+    expect(createConsoleController(storage).store.state.prefs.displayZone).toBe('Asia/Shanghai')
+    controller.setDisplayZone('Mars/Olympus')
+    expect(controller.store.state.prefs.displayZone).toBe('Asia/Shanghai')
+    controller.setDisplayZone('Etc/UTC')
+    expect(controller.store.state.prefs.displayZone).toBe('utc')
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ displayZone: 'Mars/Olympus' }))
+    expect(createConsoleController(storage).store.state.prefs.displayZone).toBe('local')
+    // 旧存档里没有这一项：直接用默认，不写迁移
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ oneTap: true }))
+    expect(createConsoleController(storage).store.state.prefs.displayZone).toBe('local')
+  })
+
   it('设置栏「恢复本节默认」只清这一节的覆盖项', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
@@ -667,7 +697,7 @@ describe('控制台状态', () => {
   })
 
   // 交易会话、显示市场时段、盘前盘后阴影、时段色带、市场事件、时区的「交易所」已经拿掉（#200）；存档不写迁移，读的时候忽略。
-  it('旧存档里图表带着已拿掉的设置项、「交易所」时区和「交易会话」工具：工作区照常读出来，设置按默认、别的照旧', () => {
+  it('旧存档里图表带着已拿掉的设置项和「交易会话」工具：工作区照常读出来，认得的设置照旧（「交易所」时区现在是合法值）', () => {
     const { storage, controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
     const saved = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
@@ -688,7 +718,7 @@ describe('控制台状态', () => {
     const reloaded = createConsoleController(storage)
     expect(reloaded.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].id).toBe(id)
     const read = connectTestAgent(reloaded).describe().workspaces[0].panes[0].widgets[0]
-    expect(read.settings).toMatchObject({ timezone: 'local', grid: 'both' })
+    expect(read.settings).toMatchObject({ timezone: 'exchange', grid: 'both' })
     for (const key of ['session', 'marketSessions', 'extendedShading', 'sessionBands', 'showEvents', 'eventGlyphs'])
       expect(Object.keys(read.settings)).not.toContain(key)
     expect([...read.toolbar.visible, ...read.toolbar.hidden]).not.toContain('session')
@@ -698,6 +728,7 @@ describe('控制台状态', () => {
     expect(reloaded.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({
       grid: 'both',
       cursor: 'dot',
+      timezone: 'exchange',
     })
   })
 })

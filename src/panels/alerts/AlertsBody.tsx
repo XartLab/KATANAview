@@ -22,6 +22,7 @@ import {
   timeText,
   visibleAlerts,
 } from './alerts-view'
+import { useDisplayZone } from '../../time/use-display-zone'
 
 // 告警面板主体（照 TradingView 的告警管理，#40）：三页。告警（一行一条：状态、品种、条件、触发方式、到期、创建、最近触发，
 // 行尾停止 / 恢复、编辑、删除）；磁带提醒（各智能磁带的提醒，每条一个开关，#36）；触发记录（时刻、品种、条件、成交价，能清空）。
@@ -31,6 +32,7 @@ import {
 type Page = 'alerts' | 'tape' | 'log'
 
 export function AlertsBody({ ctx }: { ctx: PanelContext }) {
+  useDisplayZone()
   const host = usePanelHost()
   const book = useSelector(host.store, (state) => state.prefs.alerts)
   const connections = useSelector(host.store, (state) => state.prefs.connections)

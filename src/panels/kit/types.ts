@@ -36,6 +36,8 @@ export type FieldSpec =
       swatches?: Readonly<Record<string, string>>
       /** 选项之外还认哪些值（例：周期，options 只列预设，任意合法的「单位 + 数字」都行）；设置页的下拉会把当前值补进去。 */
       accepts?: (value: string) => boolean
+      /** 选项后面接上台账里没归档的账户（选项的 id 是账户 id）：例「持仓账户」。options 里列固定的前几项（如「自动」）。 */
+      accounts?: true
     })
   | (FieldBase & {
       type: 'multi'

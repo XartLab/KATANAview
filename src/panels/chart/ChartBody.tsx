@@ -32,7 +32,7 @@ import { ChartAccountStrip } from './ChartAccountStrip'
 import { ChartTradeBar } from './ChartTradeBar'
 import { IntervalInputDialog } from './IntervalInputDialog'
 import { useIntervalInput } from './use-interval-input'
-import { zoneOf } from './go-to-date'
+import { useChartZone } from './chart-zone'
 import { orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
@@ -1013,6 +1013,7 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
   const { settings } = ctx
   const viewNote = useViewNote(ctx.instance.id)
   const replaying = useFollowsReplay(ctx.instance.id)
+  const zone = useChartZone(ctx)
   const chartType = settings.chartType
   const timeBars = settings.barType === 'time'
   const notes: string[] = []
@@ -1031,7 +1032,7 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
   if (notes.length === 0 && !replaying) return null
   return (
     <div className="kc-chart-badges" role="status">
-      <ReplayStatus panelId={ctx.instance.id} zone={zoneOf(settings.timezone)} />
+      <ReplayStatus panelId={ctx.instance.id} zone={zone} />
       {notes.map((note) => (
         <span key={note}>{note}</span>
       ))}

@@ -10,7 +10,7 @@
 
 | `@katanaview/ledger` | `packages/ledger/` | 交易台账的纯核心（决策记录 0029）：记录格式、十进制、`LedgerAction` 与校验、台账运行时 `createLedger`（存储与多标签页通知经端口接进来）、派生（持仓、开平仓配对、「一笔交易」分笔、MAE / MFE、交易日志统计）、持仓聚合（`portfolio/`：叶行、浮动盈亏、金额合计）。不碰 DOM、IndexedDB、React，前端与以后的本机服务共用。 |
 | `@katanaview/execution` | `packages/execution/` | Execution Gateway 的纯核心（决策记录 0029）：下单网关、全局交易锁、待确认队列、风险限额引擎（`risk/`）、回放场所与撮合、保证金与强平价。只依赖台账包，不碰 Node 与 DOM；现在仍由前端在浏览器里运行，下一步搬进本机服务。 |
-| `@katanaview/service` | `packages/service/` | 本机服务（决策记录 0020）：只听 127.0.0.1，过 Host / Origin / token 三关，现在只有健康检查；Node 里跑，不进前端。见[本机服务与桌面外壳](local-service.md)。 |
+| `@katanaview/service` | `packages/service/` | 本机服务（决策记录 0020）：只听 127.0.0.1，过 Host / Origin / token 三关，有健康检查、行情通道，以及交易模块（台账 + 网关 + SQLite，决策记录 0029 PR2，界面还没调）；Node 里跑，不进前端。见[本机服务与桌面外壳](local-service.md)。 |
 | `@katanaview/desktop` | `packages/desktop/` | Electron 桌面外壳：主进程拉起并监管本机服务，用自定义协议 `katana://app` 载入打包好的界面。 |
 
 包之间：应用 → 市场包 → 图表包；市场包只用图表包的类型（`Bar`、`Datafeed`）；包外只从包的出口引入。台账包与执行包（执行包 → 台账包）在这条链之外，不依赖图表包与市场包（执行包只用市场包的线上约定）。本机服务与桌面外壳在这条链之外：前端不引入它们，只经 `connections/local-service.ts` 用 HTTP 跟服务说话。

@@ -41,6 +41,7 @@ import {
   type Selection,
 } from './data-table-model'
 import type { ColumnSpec, MenuEntry, PanelContext } from './types'
+import { useDisplayZone } from '../../time/use-display-zone'
 
 // 数据表：账户、仓位、订单、交易四张表共用的表格（#237）。列的排序、显隐、宽度、顺序交给 @tanstack/react-table（v9 的 headless 表），
 // 状态都由面板自己存（排序在面板设置 sort，列显隐 / 宽度 / 顺序在面板的列配置），所以改设置、Agent 的 panelAction 和表头上的操作是同一条路。
@@ -169,6 +170,7 @@ export function DataTable<Row extends object>({
   presorted,
   rowTree,
 }: Props<Row>) {
+  useDisplayZone()
   const id = useId()
   const { sort, resolved } = useTableConfig(ctx, columns, defaultSort, columnSpecs, sortKey)
   const byId = useMemo(() => new Map(columns.map((column) => [column.id, column])), [columns])

@@ -1,8 +1,8 @@
-import type { JournalRow } from './journal'
-import { filterRows, type JournalFilter } from './journal-filter'
-import { computeStats, type JournalStats, type StatsOptions } from './journal-stats'
-import { dec, ZERO, type Dec } from './num'
-import type { Account, ReplayMeta } from './types'
+import type { JournalRow } from './journal.ts'
+import { filterRows, type JournalFilter } from './journal-filter.ts'
+import { computeStats, type JournalStats, type StatsOptions } from './journal-stats.ts'
+import { dec, ZERO, type Dec } from './num.ts'
+import type { Account, ReplayMeta } from './types.ts'
 
 // 一次回放交易的报告（#253，照 TradingView Replay Trading 面板的五个页签：Overview、Performance、Trades analysis、
 // Risk/performance ratios、List of trades；2026-10-11 读自其帮助中心 support/solutions/43000691889，只列了页签名，

@@ -1,4 +1,11 @@
-import { emptyRecords, LEDGER_FORMAT, RECORD_KINDS, type Changes, type LedgerRecords, type RecordKind } from './types'
+import {
+  emptyRecords,
+  LEDGER_FORMAT,
+  RECORD_KINDS,
+  type Changes,
+  type LedgerRecords,
+  type RecordKind,
+} from './types.ts'
 
 // 存储接口：台账的数据怎么落盘。正式用 IndexedDB（idb-store.ts）；IndexedDB 用不了（隐私窗口等）或测试里用内存的。
 // commit 在一个事务里写一批记录，并在事务里给它们盖递增的 rev（直接写在传进来的记录对象上）；别的标签页按 rev 读增量。
@@ -13,6 +20,16 @@ export type PortLoad = {
 export type LedgerPort = {
   load: () => Promise<PortLoad>
   commit: (changes: Changes) => Promise<{ firstRev: number; lastRev: number }>
+  /**
+   * 同步落盘（可选）。有它的存储，台账的写入先落盘、成功了才在内存里生效并返回；落盘失败的写入整个被拒，内存不会比库里多。
+   * 服务里的网关靠它做到「订单先落盘，再发给场所」（决策记录 0029 第 7 节）。没有它（IndexedDB）走 commit，排队异步落盘。
+   */
+  commitSync?: (changes: Changes) => { firstRev: number; lastRev: number }
+  /**
+   * 外层事务回滚的通知（可选，跟 commitSync 配套）：commitSync 落盘后台账立刻并进内存，但它可能在更大的事务里，
+   * 外层事务之后回滚时库里没有这些改动；存储在回滚后用库里现在的内容调监听器，台账据此整份重装，内存不留库里没有的状态。
+   */
+  onRollback?: (listener: (loaded: PortLoad) => void) => void
   /**
    * 整库原样读出，**不看格式版本**：库是旧格式（台账只读）时用来导出。只给活的记录（没有 deletedAt 或为 null）。
    */

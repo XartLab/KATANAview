@@ -62,6 +62,8 @@ import type {
   SyncFlag,
 } from '../../src/panels/kit/types'
 import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
+import { setDisplayZone } from '../../src/time/current'
+import { decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../../src/time/zone'
 import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '../../src/panels/kit/alerts'
 import { applyTargetAction, type TargetAction, type TargetPortfolio } from '../../src/panels/kit/targets'
 import { liveCharts } from '../../src/panels/chart/live-charts'
@@ -118,11 +120,15 @@ const settings = {
 const columns = JSON.parse(params.get('columns') ?? '[]') as ColumnState[]
 const layers = JSON.parse(params.get('layers') ?? '[]') as Layer[]
 const connected = params.get('connect') !== 'off'
-const connections = connected ? ['service:sim'] : []
+// connections=（JSON 数组）覆盖已连接的数据源（币安的用例连 service:binance）；运行中用 panelHarness.setConnection 开关，等于连接窗里的开关。
+const connections = connected ? (JSON.parse(params.get('connections') ?? '["service:sim"]') as string[]) : []
 const group = (params.get('group') ?? null) as LinkGroup | null
 const showToolbar = params.get('toolbar') === 'on'
 const showSearch = params.get('search') === 'on'
 const showSettings = params.get('settingsDock') === 'on'
+// 显示时区固定：不给就是 UTC（不靠机器或浏览器的时区，截图里的时间才不随机器变）；displayZone=Asia/Shanghai 这样的地址参数改它，
+// 运行中用 panelHarness.setDisplayZone。
+const initialZone: DisplayZone = params.has('displayZone') ? decodeDisplayZone(params.get('displayZone')) : 'utc'
 const width = Number(params.get('width') ?? 480)
 const height = Number(params.get('height') ?? 320)
 type PanelInit = {
@@ -309,9 +315,13 @@ const store = createStore({
     targets: [] as TargetPortfolio[],
     sound: DEFAULT_SOUND,
     oneTap: false,
+    displayZone: initialZone,
   },
   workspace: { workspaces },
 })
+// 偏好里的显示时区照应用一样镜像到 src/time（应用里是 followDisplayZone；测试台的画家跑在页面线程里，用同一份镜像）。
+setDisplayZone(initialZone)
+store.subscribe(() => setDisplayZone(store.state.prefs.displayZone))
 const setPrefs = (patch: Partial<(typeof store.state)['prefs']>) =>
   store.setState((state) => ({ ...state, prefs: { ...state.prefs, ...patch } }))
 // 台账在测试台里只放内存（不存），动作照应用一样走同一个入口。
@@ -344,6 +354,10 @@ const host: PanelHost = {
   },
   toggleIndicatorFavorite: () => {},
   setOneTap: (on) => setPrefs({ oneTap: on }),
+  setDisplayZone: (zone) => {
+    const next = parseDisplayZone(zone)
+    if (next !== null) setPrefs({ displayZone: next })
+  },
   // 周期面板的偏好照应用一样改（折叠的节、自定义的周期），只在页面里，不存。
   toggleTimeframeFold: (section) => {
     const { timeframeFolds } = store.state.prefs
@@ -725,6 +739,8 @@ export type PanelHarness = {
   chart(id?: string): ChartApi | undefined
   /** 改联动组内的同步开关（跟联动组菜单的「组内同步」一样是整个工作区的开关）。 */
   setSync(patch: Partial<Record<SyncFlag, boolean>>): void
+  /** 开关一个数据源的连接（和连接窗里的开关同一个偏好）。 */
+  setConnection(id: string, on: boolean): void
   /** 现在收藏的资产（品种搜索里点过星的）。 */
   symbolFavorites(): string[]
   /** 现在的价格告警（面板改过的也在里面）。 */
@@ -759,6 +775,8 @@ export type PanelHarness = {
   execution: ExecutionGateway
   /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
   setOneTap: (on: boolean) => void
+  /** 全局显示时区（界面上在菜单 › 设置 › 时区）：测「改了时区所有面板的时间一起变」用。 */
+  setDisplayZone: (zone: string) => void
   /** 模拟市场在 [start, end] 里的逐笔成交（固定时间的纯函数）：测试据此挑限价、核对成交。 */
   simTrades(symbol: string, start: number, end: number): Promise<{ time: number; price: number; amount: number }[]>
   /** 把风控存储（内存里的那份）直接改成这段文本：测「存储读不出来」用。 */
@@ -776,6 +794,10 @@ const harness: PanelHarness = {
   chart: (id = 'harness') => liveCharts.get(id),
   ledger,
   setSync: (patch) => syncStore.setState((state) => ({ ...state, ...patch })),
+  setConnection: (id, on) => {
+    const current = store.state.prefs.connections.filter((item) => item !== id)
+    setPrefs({ connections: on ? [...current, id] : current })
+  },
   symbolFavorites: () => store.state.prefs.symbolFavorites,
   alerts: () => store.state.prefs.alerts,
   alert: (action) => host.alertAction(action),
@@ -820,6 +842,7 @@ const harness: PanelHarness = {
   corruptRiskStorage: (text) => void memoryStorage.set('katana.console.risk.v1', text),
   /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
   setOneTap: (on: boolean) => host.setOneTap(on),
+  setDisplayZone: (zone: string) => host.setDisplayZone(zone),
   simTrades: (symbol, start, end) =>
     createSimFeed({ now: () => end, every: () => () => {} }).getTrades!({
       symbol,

@@ -1,0 +1,96 @@
+// 币安的公开行情连接器（#325，决策记录 0020「内置一个免 Key 的加密公开行情连接」）：一个数据源适配器（SourceAdapter），
+// 现货与 U 本位永续两个产品合在一个数据源里（id binance，交易所 binance：前端按交易所找数据源，一个交易所只能有一个数据源）。
+// 只读：只发 GET 公开行情接口和订阅公开流，不碰账户、下单、带签名的接口，代码里没有 Key。
+// 以后加 OKX、Bybit：照这个目录再写一个适配器（exchanges/okx/ 一类），在 child.ts 的数据源清单里加一行，通用的部分（限频器、重连、退避）在 exchanges/ 下。
+//
+// 给什么、不给什么（能力声明，缺的写原因）：
+//   给：品种目录与 24 小时行情、历史与实时 K 线（周期不全的由 withResample 合成）、逐笔（归集成交）、实时盘口（快照 + 差量对齐）、
+//       永续的资金费率与持仓量（走 Quote24h，进自选的资金费率、持仓量列）。
+//   不给：成交前后的买一卖一（归集成交里没有）、强平（币安只有实时流，没有公开的强平历史接口，这一版没做）、盘口历史与按价位汇总的成交
+//       （币安没有这两类接口，要自己记录或拿逐笔凑，不凑）、回放（只给模拟市场）。
+
+import { withResample } from '@katanaview/market'
+import { CAPABILITY_IDS, type Capability, type SourceInfo } from '@katanaview/market/wire'
+import type { SourceAdapter } from '../../sources.ts'
+import { createBars } from './bars.ts'
+import { createCatalog } from './catalog.ts'
+import { createDepth } from './depth.ts'
+import { nativeIntervals } from './endpoints.ts'
+import { BINANCE_TUNING, createMarket, type MarketOptions } from './market.ts'
+import { createQuotes } from './quotes.ts'
+import { createTrades } from './trades.ts'
+import { FIRST_TIME, parseRef, VENUE } from './symbols.ts'
+
+export const BINANCE_SOURCE_ID = 'binance'
+
+export type { BinanceEndpoints } from './endpoints.ts'
+export type { BinanceTuning } from './market.ts'
+
+const unsupported = (text: string): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
+
+export function binanceInfo(): SourceInfo {
+  const capabilities: SourceInfo['capabilities'] = {}
+  for (const id of CAPABILITY_IDS) capabilities[id] = unsupported('币安连接器没有这项数据')
+  capabilities.directory = { ok: true }
+  capabilities.bars = { ok: true, intervals: 'all' }
+  capabilities.quotes = { ok: true }
+  capabilities.trades = { ok: true }
+  capabilities.depth = { ok: true }
+  capabilities.tradeQuotes = unsupported('币安的归集成交里没有成交前后的买一卖一')
+  capabilities.liquidations = unsupported('币安只有实时的强平流，没有公开的强平历史接口，这一版还没做')
+  capabilities.depthHistory = unsupported('币安不提供盘口历史，要自己长期记录')
+  capabilities.volumeAtPrice = unsupported('币安没有按价位汇总的成交接口，这一版不拿逐笔去凑')
+  capabilities.replay = unsupported('行情回放目前只给模拟市场')
+  return {
+    id: BINANCE_SOURCE_ID,
+    venue: VENUE,
+    name: '币安',
+    scope: '现货与 U 本位永续',
+    note: '免 Key 的公开行情，只读；永续没有秒级 K 线',
+    firstTime: FIRST_TIME,
+    state: 'ready',
+    capabilities,
+  }
+}
+
+export function binanceAdapter(options: MarketOptions = {}): SourceAdapter {
+  const tuning = options.tuning ?? BINANCE_TUNING
+  const markets = { spot: createMarket('spot', options), perp: createMarket('perp', options) }
+  const log = options.log
+  const catalog = createCatalog(markets)
+  const quotes = createQuotes(markets, { log })
+  const known = (ref: string) => catalog.has(ref)
+  const deps = { markets, known, retryMs: tuning.retryMs, log }
+  const bars = createBars(deps)
+  const trades = createTrades(deps)
+  const depth = createDepth(deps)
+  const info = binanceInfo()
+
+  // 整个连接器共用同一套连接与限频（限频按 IP 算，不按时钟或连接分），所以数据源对象不依赖传进来的时钟：币安没有回放能力，用的总是墙钟。
+  const source = {
+    feed: withResample(
+      {
+        getBars: bars.getBars,
+        subscribeBars: bars.subscribeBars,
+        getTrades: trades.getTrades,
+        subscribeTrades: trades.subscribeTrades,
+        subscribeDepth: depth.subscribeDepth,
+      },
+      { native: (symbol) => nativeIntervals(parseRef(symbol)?.product ?? 'spot') },
+    ),
+    async directory() {
+      const instruments = await catalog.all()
+      try {
+        await quotes.load()
+      } catch (error) {
+        // 行情没取到不挡目录：品种能搜、能选，价格和涨跌随后由实时订阅补上。
+        log?.('品种目录的 24 小时行情没取到', error)
+      }
+      const refs = new Set(instruments.map((item) => item.ref))
+      const board = new Map([...quotes.snapshot()].filter(([ref]) => refs.has(ref)))
+      return { instruments, quotes: board }
+    },
+    subscribeQuotes: quotes.subscribe,
+  }
+  return { info: () => info, open: () => source }
+}
