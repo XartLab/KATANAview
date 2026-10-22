@@ -92,10 +92,10 @@ test('服务给的数据源是卡片：状态一行、连接 / 断开、详情�
   await expect(card.locator('.kc-conn-status')).toHaveText('已连接')
   await expect(meta).toHaveText('1 个已连接')
   await expect(connectedCards(page)).toHaveCount(1)
-  // 同一件事的另一面：连接动作真的改了偏好，不只是文字变了。
-  expect(await page.evaluate(() => window.agentsHarness.controller.store.state.prefs.connections)).toEqual([
+  // 同一件事的另一面：连接动作真的改了偏好，不只是文字变了。偏好里还有默认开着的币安（main 的默认），这个服务没报它，所以不算进计数。
+  expect(await page.evaluate(() => window.agentsHarness.controller.store.state.prefs.connections)).toContain(
     'service:sim',
-  ])
+  )
 
   // 详情收在卡片里：点开才有说明、范围、来源。
   const more = card.getByRole('button', { name: '详情' })
