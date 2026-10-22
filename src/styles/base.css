@@ -95,7 +95,8 @@ textarea {
   min-height: 420px;
   background: var(--bg-100);
   color: var(--ink-100);
-  font: 13px/1.45 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1.45;
 }
 .kc-visually-hidden {
   position: absolute;

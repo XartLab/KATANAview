@@ -19,7 +19,7 @@
   gap: var(--space-4);
   max-width: 720px;
   margin: 0 auto;
-  padding: 14px 16px 8px;
+  padding: 12px 16px 8px;
 }
 
 .kc-chat-user {
@@ -33,7 +33,8 @@
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.06);
   color: var(--ink-100);
-  font: 400 13px/1.55 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -44,12 +45,15 @@
   gap: 6px;
   min-width: 0;
   color: var(--ink-200);
-  font: 400 13px/1.6 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1.6;
 }
 .kc-chat-thinking {
-  margin: 4px 0 2px 18px;
+  margin: 4px 0 2px 16px;
   color: var(--ink-300);
-  font: italic 400 12px/1.55 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-style: italic;
+  line-height: 1.55;
   white-space: pre-wrap;
 }
 .kc-chat-caret {
@@ -69,10 +73,10 @@
 .kc-chat-notice {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin: 0;
   color: var(--ink-400);
-  font: 400 11px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-chat-notice::before,
 .kc-chat-notice::after {
@@ -86,7 +90,9 @@
 .kc-chat-step {
   min-width: 0;
   color: var(--ink-300);
-  font: 400 12px/18px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 18px;
 }
 .kc-chat-step > summary {
   display: flex;
@@ -107,7 +113,7 @@
   flex: none;
   width: 5px;
   height: 5px;
-  margin: 0 3px 0 4px;
+  margin: 0 4px 0 4px;
   border-right: 1.5px solid var(--ink-400);
   border-bottom: 1.5px solid var(--ink-400);
   transform: rotate(-45deg);
@@ -137,7 +143,7 @@
 }
 .kc-chat-step code {
   color: var(--ink-200);
-  font: 400 11.5px var(--font-mono);
+  font: var(--text-caption) var(--font-mono);
 }
 .kc-chat-step-summary {
   min-width: 0;
@@ -147,20 +153,22 @@
   white-space: nowrap;
 }
 .kc-chat-step-label {
-  margin: 6px 0 2px 18px;
+  margin: 6px 0 2px 16px;
   color: var(--ink-400);
-  font: 700 9.5px/1 var(--font-sans);
-  letter-spacing: 0.07em;
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1;
+  letter-spacing: var(--text-micro-tracking);
 }
 .kc-chat-step pre {
   max-height: 220px;
-  margin: 0 0 0 18px;
-  padding: 8px 10px;
+  margin: 0 0 0 16px;
+  padding: 8px 12px;
   overflow: auto;
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.25);
   color: var(--ink-200);
-  font: 400 11.5px/1.5 var(--font-mono);
+  font: var(--text-caption) var(--font-mono);
+  line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -209,7 +217,9 @@
 .k-md h4 {
   margin: 12px 0 6px;
   color: var(--ink-100);
-  font: 600 13.5px/1.4 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  line-height: 1.4;
 }
 .k-md a {
   color: var(--signal-blue);
@@ -217,13 +227,14 @@
   text-underline-offset: 2px;
 }
 .k-md code {
-  padding: 1px 4px;
+  padding: 2px 4px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.06);
-  font: 400 12px var(--font-mono);
+  font: var(--text-data) var(--font-mono);
+  font-weight: 400;
 }
 .k-md pre {
-  padding: 8px 10px;
+  padding: 8px 12px;
   overflow-x: auto;
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.25);
@@ -233,7 +244,7 @@
   background: none;
 }
 .k-md blockquote {
-  padding-left: 10px;
+  padding-left: 12px;
   border-left: 2px solid var(--line-200);
   color: var(--ink-300);
 }
@@ -246,7 +257,7 @@
 }
 .k-md th,
 .k-md td {
-  padding: 4px 10px;
+  padding: 4px 8px;
   border-bottom: 1px solid var(--line-100);
   text-align: left;
   white-space: nowrap;
@@ -272,12 +283,12 @@
 .kc-chat-status {
   margin: 0;
   color: var(--ink-300);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-chat-error {
   margin: 0;
   color: var(--signal-red);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
   overflow-wrap: anywhere;
 }
 
@@ -285,7 +296,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 12px;
+  padding: 12px 12px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   background: var(--bg-300);
@@ -300,7 +311,9 @@
   align-items: center;
   gap: 6px;
   color: var(--ink-300);
-  font: 500 11px/1 var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
+  line-height: 1;
 }
 .kc-chat-request-head svg {
   width: 14px;
@@ -312,12 +325,15 @@
 .kc-chat-request-title {
   margin: 0;
   color: var(--ink-100);
-  font: 600 13px/1.4 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  line-height: 1.4;
 }
 .kc-chat-request-text {
   margin: 0;
   color: var(--ink-200);
-  font: 400 12px/1.5 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1.5;
 }
 .kc-chat-request-actions {
   display: flex;
@@ -360,7 +376,8 @@
   background: none;
   box-shadow: none;
   color: var(--ink-100);
-  font: 400 13px/1.55 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1.55;
 }
 .kc-chat-input::placeholder {
   color: var(--ink-400);
@@ -373,7 +390,8 @@
 }
 .kc-chat-hint {
   color: var(--ink-400);
-  font: 400 10.5px/1 var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 1;
 }
 .kc-chat-send {
   display: inline-flex;
@@ -435,14 +453,16 @@
 .kc-chat-welcome h3 {
   margin: 4px 0 0;
   color: var(--ink-100);
-  font: 600 15px/1.4 var(--font-sans);
+  font: var(--text-title) var(--font-sans);
+  line-height: 1.4;
   text-wrap: balance;
 }
 .kc-chat-welcome p {
   max-width: 360px;
   margin: 0;
   color: var(--ink-300);
-  font: 400 12px/1.5 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1.5;
   text-wrap: pretty;
 }
 .kc-chat > .kc-chat-composer {

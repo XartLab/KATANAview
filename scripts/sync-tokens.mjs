@@ -60,7 +60,13 @@ for (const group of groups) {
     }
   }
 }
-for (const [name, value] of Object.entries(tokens.type.families)) lines.push(`  --font-${name}: ${value};`)
+// 文字样式表：--text-<档> 是 font 简写的前三项（字重 字号/行高），组件写 font: var(--text-档) var(--font-角色)；
+// --text-<档>-size 给只要字号的地方（继承字重与行高的小件、画布取字号）；有字距的档另出 --text-<档>-tracking。
+for (const { name, weight, size, line, tracking } of tokens.type.scale.tokens) {
+  lines.push(`  --text-${name}: ${weight} ${size}/${line};`, `  --text-${name}-size: ${size};`)
+  if (tracking) lines.push(`  --text-${name}-tracking: ${tracking};`)
+}
+for (const [name, family] of Object.entries(tokens.type.families)) lines.push(`  --font-${name}: ${family.value};`)
 for (const name of ['snappy', 'gentle', 'settle']) {
   const { easing, ms } = springEasing(motion[name])
   lines.push(`  --ease-${name}: ${easing};`, `  --dur-${name}: ${ms}ms;`)
