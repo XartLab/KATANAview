@@ -88,12 +88,34 @@ describe('createEngineStore', () => {
     expect(failed.store.get().stop).toEqual({ status: 'failed', at: T0, message: '引擎桥没有连上' })
   })
 
-  it('本机服务断了：停止算失败，不装作停了', async () => {
+  it('服务没配引擎：停止不记成「未确认」', async () => {
+    const transport = createMemoryTransport((io) => {
+      const clock = { now: () => T0, every: () => () => {} }
+      return createChannelServer({
+        version: 'test',
+        role: 'ui',
+        clock,
+        replays: createReplayRegistry(clock),
+        sources: { list: () => [], subscribe: () => () => {} },
+        resolve: () => null,
+        ...io,
+      })
+    })
+    transport.connect()
+    const store = createEngineStore(transport.link, () => T0)
+    expect((await store.stop()).ok).toBe(false)
+    expect(store.get().stop).toEqual({ status: 'idle' })
+  })
+
+  it('见过引擎以后本机服务断了：停止算失败，不装作停了', async () => {
     const { transport, store } = setup()
+    const unsubscribe = store.subscribe(() => {})
+    await transport.flush()
     transport.drop()
     const result = await store.stop()
     expect(result.ok).toBe(false)
     expect(store.get().stop.status).toBe('failed')
+    unsubscribe()
   })
 })
 

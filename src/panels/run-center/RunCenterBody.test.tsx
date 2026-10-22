@@ -7,7 +7,7 @@ import { CATALOG_ITEMS } from '../catalog'
 import type { PanelContext } from '../kit/types'
 import { isBuilt, specFor } from '../registry'
 import { RunCenterBody } from './RunCenterBody'
-import { planRows, recentFills, workingOrders } from './run-center-model'
+import { planRows, recentFills, subtract, workingOrders } from './run-center-model'
 import { runCenterSpec } from './spec'
 
 // 运行中心（#409）的结构：没有引擎时的空态、计划卡上的止损与「已上移」、挂单只列没完结的、停止没确认时写明。
@@ -135,6 +135,13 @@ describe('运行中心', () => {
     expect(rows[0]!.stopOrder?.clientOrderId).toBe('O-2')
     expect(workingOrders(SNAPSHOT).map((item) => item.clientOrderId)).toEqual(['O-2'])
     expect(recentFills(SNAPSHOT)).toHaveLength(1)
+  })
+
+  it('价差精确相减，不经浮点', () => {
+    expect(subtract('1.0000000000000001', '1.0000000000000000')).toBe('0.0000000000000001')
+    expect(subtract('68000', '70721.2')).toBe('-2721.2')
+    expect(subtract('5', '3')).toBe('2')
+    expect(subtract('-0.5', '0.25')).toBe('-0.75')
   })
 
   it('空头的已上移按入场减止损算', () => {

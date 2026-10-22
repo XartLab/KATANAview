@@ -23,10 +23,21 @@ export type PlanRow = {
 
 const decimals = (text: string) => (text.includes('.') ? text.length - text.indexOf('.') - 1 : 0)
 
-/** 两个十进制字符串相减，按两者里更多的小数位写（价差不需要更高精度）。 */
+/** 十进制字符串按 places 位小数放大成整数（桥上的数是 Nautilus 写的十进制，形如 -12.30）。 */
+const scaled = (text: string, places: number): bigint => {
+  const [whole = '0', fraction = ''] = text.split('.')
+  const negative = whole.startsWith('-')
+  const digits = BigInt(`${negative ? whole.slice(1) : whole}${fraction.padEnd(places, '0')}`)
+  return negative ? -digits : digits
+}
+
+/** 两个十进制字符串精确相减（BigInt，不经浮点），按两者里更多的小数位写。 */
 export function subtract(a: string, b: string): string {
   const places = Math.max(decimals(a), decimals(b))
-  return (Number(a) - Number(b)).toFixed(places)
+  const diff = scaled(a, places) - scaled(b, places)
+  const sign = diff < 0n ? '-' : ''
+  const digits = (diff < 0n ? -diff : diff).toString().padStart(places + 1, '0')
+  return places === 0 ? `${sign}${digits}` : `${sign}${digits.slice(0, -places)}.${digits.slice(-places)}`
 }
 
 export function planRows(snapshot: EngineSnapshot): PlanRow[] {

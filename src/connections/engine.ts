@@ -113,6 +113,14 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         result = asStopResult(body)
       } catch (error) {
         result = { ok: false, message: error instanceof WireError ? error.message : String(error) }
+        // 确知没有引擎（服务没配），或服务没连上、也从没见过引擎：没有可停的，不记成「未确认」。
+        const noEngine =
+          error instanceof WireError &&
+          (error.code === 'unavailable' || (error.code === 'disconnected' && state.view === null))
+        if (noEngine) {
+          publish({ ...state, stop: { status: 'idle' } })
+          return result
+        }
       }
       publish({
         ...state,
