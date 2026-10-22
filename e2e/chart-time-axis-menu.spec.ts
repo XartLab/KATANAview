@@ -4,21 +4,22 @@ import { SIM1, openPanel } from './support'
 
 // 时间轴右键菜单（#294）：照 TradingView，时间轴上右键有自己的菜单——重置时间坐标、时区 ▸、交易日间隔（勾选）、更多设置…
 // （出处：#294 那条实测评论，2026-10-15）。断言用户看到的：真实右键点开的菜单里每一行的字与勾、点了以后图上的竖线真的出现 / 消失、
-// 时区真的换了、设置窗真的打开并落在「时间轴」页、图里与价格轴上右键仍是原来的菜单。
+// 时区真的换了、设置栏真的打开并落在「时间轴」页、图里与价格轴上右键仍是原来的菜单。
 // 一天按 UTC 0 点切（页面时区也是 UTC）；模拟行情，时间固定在 2026-10-08 03:00 UTC。
 
 /** 时段分隔线的颜色压在背景上的样子：主题蓝 #4fa3ff 压 50% 在 #141311 上（同 chart-settings-parity.spec.ts）。 */
 const BREAK = near('#335b88')
 
-async function openChart(page: Page, settings: Record<string, unknown> = {}) {
+async function openChart(page: Page, settings: Record<string, unknown> = {}, displayZone?: string) {
   await openPanel(page, {
+    displayZone,
     kind: 'chart',
     symbol: SIM1,
     settings: { timeframe: 'M5', ...settings },
     layers: [{ id: 'rsi', ref: 'rsi', hidden: false }],
     width: 900,
     height: 500,
-    settingsDialog: true,
+    settingsDock: true,
   })
   await page.setViewportSize({ width: 1300, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 30, undefined, {
@@ -88,28 +89,36 @@ test('chart-time-axis-menu: 交易日间隔——点了图上出现时段分隔�
   expect(await lastSets(page, 'sessionBreaks')).toEqual([true, false])
 })
 
-test('chart-time-axis-menu: 时区 ▸ 只有 UTC 与本地，勾当前那个；选了设置与时间轴的时区真的换了', async ({ page }) => {
-  await openChart(page)
+test('chart-time-axis-menu: 时区 ▸ 跟随全局、交易所、UTC、本地，勾当前那个；选了设置与时间轴的时区真的换了', async ({
+  page,
+}) => {
+  // 测试台把全局显示时区固定在 Asia/Shanghai，图表设置默认「跟随全局」
+  await openChart(page, {}, 'Asia/Shanghai')
   const zone = () => page.evaluate(() => window.panelHarness.chart()!.options().timeZone)
-  expect(await zone()).toBe('local')
+  expect(await zone()).toBe('Asia/Shanghai')
   await openTimeMenu(page)
   await entry(page, '时区').hover()
   const sub = (name: string) =>
-    page.getByRole('menu', { name: '时区' }).getByRole('menuitemcheckbox', { name, exact: true })
+    page.getByRole('menu', { name: '时区' }).getByRole('menuitemcheckbox', { name: new RegExp(`^(✓)?${name}`) })
   const menuitems = page.getByRole('menu', { name: '时区' }).getByRole('menuitemcheckbox')
-  await expect(menuitems).toHaveText([/^(✓)?UTC$/, /^(✓)?本地$/])
-  await expect(sub('本地')).toHaveAttribute('aria-checked', 'true')
+  // 「跟随全局」「交易所」后面的灰字写出现在解析成哪个时区（全局是上海；模拟市场的交易所是 UTC）
+  await expect(menuitems).toHaveText([/^(✓)?跟随全局上海 UTC\+8$/, /^(✓)?交易所UTC$/, /^(✓)?UTC$/, /^(✓)?本地$/])
+  await expect(sub('跟随全局')).toHaveAttribute('aria-checked', 'true')
   await expect(sub('UTC')).toHaveAttribute('aria-checked', 'false')
   await sub('UTC').click()
   await expect.poll(zone).toBe('utc')
   expect(await lastSets(page, 'timezone')).toEqual(['utc'])
-  // 再开：勾在 UTC 上；选「本地」，设置变成 local。
+  // 再开：勾在 UTC 上；选「交易所」（模拟市场是 UTC），再选「跟随全局」回到全局的时区。
   await openTimeMenu(page)
   await entry(page, '时区').hover()
   await expect(sub('UTC')).toHaveAttribute('aria-checked', 'true')
-  await sub('本地').click()
-  await expect.poll(zone).toBe('local')
-  expect(await lastSets(page, 'timezone')).toEqual(['utc', 'local'])
+  await sub('交易所').click()
+  await expect.poll(zone).toBe('utc')
+  await openTimeMenu(page)
+  await entry(page, '时区').hover()
+  await sub('跟随全局').click()
+  await expect.poll(zone).toBe('Asia/Shanghai')
+  expect(await lastSets(page, 'timezone')).toEqual(['utc', 'exchange', 'global'])
 })
 
 test('chart-time-axis-menu: 重置时间坐标——只复位间距与右侧留白，价格轴不回自动；Ctrl+Alt+Q 同效', async ({ page }) => {
@@ -144,13 +153,14 @@ test('chart-time-axis-menu: 重置时间坐标——只复位间距与右侧留�
   expect((await state()).auto).toBe(false)
 })
 
-test('chart-time-axis-menu: 更多设置…——打开设置窗并落在「时间轴」页', async ({ page }) => {
+test('chart-time-axis-menu: 更多设置…——打开设置栏并落在「时间轴」页', async ({ page }) => {
   await openChart(page)
   await openTimeMenu(page)
   await entry(page, '更多设置…').click()
-  await expect(page.locator('.kc-settings')).toBeVisible()
-  await expect(page.locator('.kc-settings [data-section="timeAxis"]')).toBeInViewport()
-  await expect(page.locator('.kc-settings [data-section="pane"]')).not.toBeInViewport()
+  await expect(page.locator('.kc-dock')).toBeVisible()
+  await expect(page.getByRole('tab', { name: '时间轴', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('.kc-dock [data-section="timeAxis"]')).toBeVisible()
+  await expect(page.locator('.kc-dock [data-section="pane"]')).toHaveCount(0)
 })
 
 test('chart-time-axis-menu: 图里右键仍是图表菜单，价格轴上右键仍是价格轴菜单', async ({ page }) => {

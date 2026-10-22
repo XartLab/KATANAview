@@ -1,0 +1,26 @@
+{
+  "name": "@katanaview/ledger",
+  "version": "0.0.0",
+  "private": true,
+  "description": "KATANAview 交易台账的纯核心：记录格式、十进制、动作校验、派生（持仓、配对、日志统计）与持仓聚合。不碰 DOM、IndexedDB、React（决策记录 0029）。",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "src",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/test-data.ts"
+  },
+  "scripts": {
+    "test": "vp test run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@tanstack/store": "0.11.2",
+    "bignumber.js": "11.1.5"
+  }
+}

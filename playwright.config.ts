@@ -1,6 +1,14 @@
 import { randomBytes } from 'node:crypto'
 import { defineConfig } from '@playwright/test'
-import { HANDOFF_FILE, LANES_HANDOFF, PAGE_ORIGIN, SERVICE_PORT, SERVICE_URL } from './e2e/local-service-support'
+import {
+  APP_ORIGIN,
+  APP_PORT,
+  HANDOFF_FILE,
+  LANES_HANDOFF,
+  PAGE_ORIGIN,
+  SERVICE_PORT,
+  SERVICE_URL,
+} from './e2e/local-service-support'
 
 // 端口默认 5330；同一台机器上几个工作副本同时跑时，各设一个 E2E_PORT。不复用已有的服务器：端口上要是别的副本起的服务，
 // 测到的就是别人的代码，宁可起不来报错。
@@ -18,7 +26,13 @@ process.env.KATANA_TEST_ADMIN_TOKEN ??= randomBytes(24).toString('hex')
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
-  reporter: process.env.CI ? [['list'], ['github']] : [['list']],
+  // CI 上另加 GitHub 报告器（失败直接变成注释，不用下载日志也能看到哪张图差了多少）和 blob 报告：
+  // 每个分片写一个 blob，汇总任务用 `playwright merge-reports` 合成一份 HTML 报告（做法见 docs/contributing/ci-runner.md）。
+  // blob 里比对不过的图这类附件只在失败时才有（trace、视频、截图都没开）；成功的一片两套加起来约 0.4 MB（#383 实测），自托管 runner 出境很慢，上传要小。
+  reporter: process.env.CI ? [['list'], ['github'], ['blob']] : [['list']],
+  // CI 上并行数写死：Playwright 默认按核数取一半，同一份套件在不同核数的机器上负载不一样，偶发的画面不稳（等不到画完就读像素）
+  // 也就跟着机器变。取 8：#383 调研里 8 个 worker 的机器跑得不比 16 个 worker 的慢（不同机器的旁证，没做同机对照）。本地不设，按核数。
+  workers: process.env.CI ? 8 : undefined,
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}-{projectName}-{platform}{ext}',
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: 'disabled' } },
   use: {
@@ -44,7 +58,15 @@ export default defineConfig({
         KATANA_SERVICE_PORT: String(SERVICE_PORT),
         KATANA_SERVICE_ORIGINS: PAGE_ORIGIN,
         KATANA_SERVICE_HANDOFF: LANES_HANDOFF,
+        // 共用服务不连外网的币安（#325）：币安的用例自己起服务、指向本机的假币安。
+        KATANA_BINANCE: 'off',
       },
+    },
+    // 整个应用的开发服务器（根目录的 vite 配置）：只给要走完整界面的用例用（训练场入口，e2e/training.spec.ts）。
+    {
+      command: `vp dev --host 127.0.0.1 --port ${APP_PORT} --strictPort`,
+      url: `${APP_ORIGIN}/`,
+      reuseExistingServer: false,
     },
   ],
   // 1 倍与用户屏幕的 1.75 倍：非整数缩放下画布对不齐像素会发糊，是踩过的坑。
@@ -52,6 +74,17 @@ export default defineConfig({
   projects: [1, 1.75].map((dpr) => ({
     name: `dpr-${dpr}`,
     use: { deviceScaleFactor: dpr },
-    ...(dpr === 1 ? {} : { testIgnore: ['**/local-service.spec.ts', '**/service-feed.spec.ts'] }),
+    ...(dpr === 1
+      ? {}
+      : {
+          testIgnore: [
+            '**/local-service.spec.ts',
+            '**/service-feed.spec.ts',
+            '**/okx-account.spec.ts',
+            '**/binance.spec.ts',
+            '**/training.spec.ts',
+            '**/multi-window.spec.ts',
+          ],
+        }),
   })),
 })

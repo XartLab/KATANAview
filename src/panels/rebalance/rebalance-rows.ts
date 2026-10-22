@@ -1,6 +1,5 @@
 import { parseSymbolRef } from '@katanaview/market'
-import { formatPrice, formatQty } from '../../ledger/format'
-import { D, parseDec } from '../../ledger/num'
+import { formatPrice, formatQty, D, parseDec } from '@katanaview/ledger'
 import type { SortSpec } from '../kit/data-table-model'
 import type { TargetMode } from '../kit/targets'
 import type { ActionResult } from '../kit/types'

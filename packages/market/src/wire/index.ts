@@ -1,8 +1,21 @@
 // 线上约定的出口（@katanaview/market/wire）：前端与本机服务共用，只有类型、校验与纯函数，不碰 Node 也不碰 DOM。
 export * from './protocol.ts'
+export * from './account.ts'
 export * from './clock.ts'
 export type { Directory, ServedSource } from './source.ts'
 export * from './link.ts'
 export * from './remote.ts'
 export * from './serve.ts'
+export * from './trading.ts'
 export * from './memory-link.ts'
+// 数据源接口的类型（图表包的 Datafeed）：服务里写数据源适配器时只经市场包的出口引用它们，服务不直接依赖图表包（依赖规则 service-standalone）。
+export type {
+  Bar,
+  BarsRequest,
+  Datafeed,
+  DepthLevel,
+  DepthUpdate,
+  FeedStatusListener,
+  Trade,
+  TradesRequest,
+} from '@katanaview/chart/datafeed'

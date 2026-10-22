@@ -1,5 +1,5 @@
-import type { Bar, Datafeed } from '@katanaview/chart/datafeed'
 import { createSimFeed, loadSimDirectory, subscribeSimQuotes, type SimClock } from '../sim'
+import type { AccountFeed } from './account.ts'
 import { createReplayRegistry, type ServiceClock } from './clock.ts'
 import { createMemoryTransport, type MemoryTransport } from './memory-link.ts'
 import { CAPABILITY_IDS, type CapabilityId, type SourceInfo } from './protocol.ts'
@@ -43,10 +43,20 @@ export function simSource(clock: ServiceClock): ServedSource {
   }
 }
 
-/** 所有能力都有的数据源声明；without 里的去掉（写上原因）。 */
-export function sourceInfo(without: readonly CapabilityId[] = []): SourceInfo {
+/** 账户、下单不是行情的一部分：模拟源默认没有，要测账户的用例自己声明（options.account）。 */
+const ACCOUNT_IDS: readonly CapabilityId[] = ['account', 'trading']
+
+/** 所有行情能力都有的数据源声明；without 里的去掉（写上原因）。account 为真时再加上账户（只读，没有下单）。 */
+export function sourceInfo(without: readonly CapabilityId[] = [], account = false): SourceInfo {
   const capabilities: SourceInfo['capabilities'] = {}
   for (const id of CAPABILITY_IDS) {
+    if (ACCOUNT_IDS.includes(id)) {
+      capabilities[id] =
+        account && id === 'account'
+          ? { ok: true }
+          : { ok: false, reason: { code: 'source_unsupported', text: `模拟源没有 ${id}` } }
+      continue
+    }
     capabilities[id] = without.includes(id)
       ? { ok: false, reason: { code: 'source_unsupported', text: `模拟源没有 ${id}` } }
       : { ok: true }
@@ -76,15 +86,19 @@ export type Harness = {
   logs: { message: string; error: unknown }[]
 }
 
-export function createHarness(options: { without?: readonly CapabilityId[]; keepReplays?: number } = {}): Harness {
+export function createHarness(
+  options: { without?: readonly CapabilityId[]; keepReplays?: number; account?: AccountFeed } = {},
+): Harness {
   const clock = manualClock(START)
-  const info = sourceInfo(options.without)
+  const info = sourceInfo(options.without, options.account !== undefined)
   const replays = createReplayRegistry(clock, options.keepReplays)
   const cache = new WeakMap<ServiceClock, ServedSource>()
   const logs: Harness['logs'] = []
   const transport = createMemoryTransport((io): ChannelServer =>
     createChannelServer({
       version: 'test',
+      // 这一侧是界面（ui 角色）：account.watch 只给 ui（#424）
+      role: 'ui',
       clock,
       replays,
       sources: { list: () => [info], subscribe: () => () => {} },
@@ -92,7 +106,7 @@ export function createHarness(options: { without?: readonly CapabilityId[]; keep
         if (id !== info.id) return null
         let source = cache.get(at)
         if (!source) {
-          source = simSource(at)
+          source = options.account ? { ...simSource(at), account: options.account } : simSource(at)
           cache.set(at, source)
         }
         return source
@@ -129,5 +143,3 @@ export function collector<T>() {
     status: (live: boolean, message?: string) => statuses.push(message === undefined ? { live } : { live, message }),
   }
 }
-
-export type { Bar, Datafeed }

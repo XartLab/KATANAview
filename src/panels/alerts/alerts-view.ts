@@ -3,7 +3,7 @@ import type { LedState } from '../../ui/Led'
 import { PITCHES } from '../kit/alert-sound'
 import { conditionName, type AlertStatus, type AlertTrigger, type PriceAlert } from '../kit/alerts'
 import type { HostWorkspaces } from '../kit/host'
-import { formatDayMinute } from '../kit/time-format'
+import { formatDayMinute } from '../../time/format'
 import type { PanelContext } from '../kit/types'
 import { ALERT_REF, alertLabel, alertUnit, parseAlert } from '../tape/tape-alerts'
 
@@ -17,7 +17,6 @@ export const STATUS_FILTERS = [
   ['stopped', '已停止'],
   ['expired', '已过期'],
 ] as const
-export type StatusFilter = (typeof STATUS_FILTERS)[number][0]
 
 export const STATUS_LED: Record<AlertStatus, LedState> = {
   active: 'ok',

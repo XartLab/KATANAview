@@ -4,8 +4,14 @@
 // token 走 Electron 的私有消息通道，不进命令行参数。
 // 本包不依赖 Electron：parentPort 的形状在这里按需声明，runChild 接受任何同形状的端口，单测里用假的。
 
+import { join } from 'node:path'
+import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
+import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
+import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
 import { parseHostMessage, type ReadyMessage } from './protocol.ts'
+import { createVaultFromInit } from './secrets/vault.ts'
 import { createService, type Service } from './server.ts'
+import { createTrading } from './trading/ops.ts'
 
 /** utilityProcess 里的 process.parentPort 用到的那一小部分。 */
 export type ParentPort = {
@@ -24,13 +30,31 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
   const exit = hooks.exit ?? ((code: number) => process.exit(code))
   const report = hooks.report ?? ((message: string) => console.error(message))
   let starting: Promise<Service> | null = null
+  let sources: LiveSources | null = null
 
   const handle = async (data: unknown) => {
     const message = parseHostMessage(data)
     if (!message) throw new Error('收到认不得的消息')
     if (message.type === 'init') {
       if (starting) throw new Error('重复收到 init')
-      const service = createService(message)
+      // 正式运行的数据源：OKX 公开行情（#404）和账户（只读，#405），加内置的免 Key 币安公开行情（#325，连接用到才建，没人订阅就不连）。没有模拟市场。
+      // 保险箱按外壳交来的主密钥造（拿不到系统钥匙串就是不可用，不退回明文）；主密钥只在这一步用，不进服务的选项。
+      // 交易模块：外壳给了数据目录才启用（库文件 trading.sqlite）。回放交易用币安、OKX 回放到的真实逐笔撮合（#394）。
+      const { vault, dataDir, ...options } = message
+      sources = createLiveSources({
+        vault: createVaultFromInit(vault),
+        adapters: [binanceAdapter()],
+        trading: dataDir
+          ? (scope) =>
+              createTrading({
+                scope,
+                path: join(dataDir, 'trading.sqlite'),
+                replayVenues: [BINANCE_SOURCE_ID, OKX_SOURCE_ID],
+                log: (text, error) => report(error instanceof Error ? `${text}：${error.message}` : text),
+              })
+          : undefined,
+      })
+      const service = createService({ ...options, hub: sources.hub, credentials: sources.credentials })
       starting = Promise.resolve(service)
       port.postMessage({ type: 'ready', port: await service.listen() })
       return
@@ -38,6 +62,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
     // shutdown 来得早（还没 init）也照常退出；已经在启动的等它启动完再关。
     const service = await starting?.catch(() => null)
     await service?.close()
+    sources?.close()
     exit(0)
   }
 

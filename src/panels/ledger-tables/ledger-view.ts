@@ -1,17 +1,20 @@
 import { parseSymbolRef } from '@katanaview/market'
-import type { AccountSummary, PositionRow } from '../../ledger/derive'
-import type { Ledger } from '../../ledger/ledger-store'
 import {
+  type AccountSummary,
+  type PositionRow,
+  type Ledger,
   formatAmount,
   formatMoneyAmount,
   formatPrice,
   formatQty,
   type Places,
   type PlacesOf,
-} from '../../ledger/format'
-import { dec } from '../../ledger/num'
-import { lastPriceOf, positionPnlAt, sumMoney, type OwnQuote, type Prices } from '../../portfolio/money'
-import {
+  dec,
+  lastPriceOf,
+  positionPnlAt,
+  sumMoney,
+  type OwnQuote,
+  type Prices,
   TERMINAL_ORDER_STATES,
   type Account,
   type AccountSource,
@@ -24,7 +27,7 @@ import {
   type OrderType,
   type Side,
   type Trade,
-} from '../../ledger/types'
+} from '@katanaview/ledger'
 
 // 四张表（账户、仓位、订单、交易）的行：从台账读出来、配好显示的字。纯函数，不碰界面，台账的值怎么变成屏幕上的字都在这里。
 // 列与口径的出处：ATAS X 8.0.15 Tables › Accounts / Positions / Orders / Trades，2026-10-11 实测（#232）。
@@ -48,15 +51,6 @@ export const sign = (value: string): 'up' | 'down' | undefined => {
 /** 一串金额写成「12.50 USDT；0.001 BTC」（按各自币种的位数）。 */
 export const formatMoneyList = (list: readonly Money[]): string =>
   list.map((money) => `${formatMoneyAmount(money.amount, money.currency)} ${money.currency}`).join('；')
-
-// ---- 时间 ----
-
-const pad = (value: number) => String(value).padStart(2, '0')
-/** 本地时间 年-月-日 时:分:秒（交易跨天，只写时分秒不够）。 */
-export function formatDateTime(time: number): string {
-  const date = new Date(time)
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-}
 
 // ---- 名字 ----
 

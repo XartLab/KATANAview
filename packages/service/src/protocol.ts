@@ -26,6 +26,12 @@ export type HealthResponse = {
   version: string
 }
 
+/**
+ * 密钥保险箱的设置（#405）：主进程把系统钥匙串里的主密钥（base64，32 字节）连同密文存放的目录交给服务；
+ * 钥匙串用不了就交「用不了」和原因，服务据此明说不能保存密钥，不退回明文。主密钥只走这条私有通道。
+ */
+export type VaultInit = { directory: string; masterKey: string } | { unavailable: string }
+
 /** 主进程发给服务进程的第一条消息：这一次运行的 token 与允许的来源。token 只走这条私有通道，不进命令行参数、环境变量与日志。 */
 export type InitMessage = {
   type: 'init'
@@ -33,6 +39,13 @@ export type InitMessage = {
   /** 允许的 Origin，逐个全等比较（外壳的自定义协议、开发服务器的来源）。 */
   allowedOrigins: readonly string[]
   version: string
+  /**
+   * 交易模块存数据的目录（决策记录 0029 第 7 节；外壳给用户数据目录下的 trading）。不给就不启用交易模块：
+   * 交易这一族 op 回 unavailable，不退到内存库悄悄用。
+   */
+  dataDir?: string
+  /** 没有就是没有可用的保险箱（不是桌面外壳拉起的）。 */
+  vault?: VaultInit
 }
 
 /** 请服务收尾退出。 */
@@ -47,15 +60,37 @@ export type ServiceMessage = ReadyMessage
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
+const nonEmptyString = (value: unknown): value is string => typeof value === 'string' && value.length > 0
+
+/** 认不得的保险箱设置整条消息作废（null），不退回「没有保险箱」：设置坏了是外壳的 bug，要被看见。 */
+function parseVault(value: unknown): { ok: true; vault: VaultInit | undefined } | { ok: false } {
+  if (value === undefined) return { ok: true, vault: undefined }
+  if (!isRecord(value)) return { ok: false }
+  if (typeof value.unavailable === 'string') return { ok: true, vault: { unavailable: value.unavailable } }
+  if (nonEmptyString(value.directory) && nonEmptyString(value.masterKey))
+    return { ok: true, vault: { directory: value.directory, masterKey: value.masterKey } }
+  return { ok: false }
+}
+
 /** 认不得的消息一律 null，由调用方当作出错，不猜。 */
 export function parseHostMessage(data: unknown): HostMessage | null {
   if (!isRecord(data)) return null
   if (data.type === 'shutdown') return { type: 'shutdown' }
   if (data.type !== 'init') return null
-  const { token, allowedOrigins, version } = data
+  const { token, allowedOrigins, version, dataDir } = data
   if (typeof token !== 'string' || typeof version !== 'string') return null
   if (!Array.isArray(allowedOrigins) || !allowedOrigins.every((origin) => typeof origin === 'string')) return null
-  return { type: 'init', token, allowedOrigins: [...(allowedOrigins as string[])], version }
+  if (dataDir !== undefined && (typeof dataDir !== 'string' || dataDir === '')) return null
+  const vault = parseVault(data.vault)
+  if (!vault.ok) return null
+  return {
+    type: 'init',
+    token,
+    allowedOrigins: [...(allowedOrigins as string[])],
+    version,
+    ...(dataDir === undefined ? {} : { dataDir }),
+    ...(vault.vault ? { vault: vault.vault } : {}),
+  }
 }
 
 export function parseServiceMessage(data: unknown): ServiceMessage | null {

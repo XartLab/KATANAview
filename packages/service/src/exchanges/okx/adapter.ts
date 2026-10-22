@@ -1,0 +1,578 @@
+import type {
+  AccountFeed,
+  Bar,
+  BarsRequest,
+  Datafeed,
+  DepthUpdate,
+  FeedStatusListener,
+  Trade,
+  TradesRequest,
+} from '@katanaview/market/wire'
+import { withHistoryReplay, withResample, type Instrument, type Quote24h } from '@katanaview/market'
+import {
+  CAPABILITY_IDS,
+  type Capability,
+  type CapabilityId,
+  type Directory,
+  type ServedSource,
+  type SourceInfo,
+} from '@katanaview/market/wire'
+import type { SourceAdapter } from '../../sources.ts'
+import { subscribeOkxDepth } from './depth.ts'
+import {
+  candleChannel,
+  NATIVE_BARS,
+  NATIVE_FRAMES,
+  OKX_SOURCE_ID,
+  OKX_VENUE,
+  toBar,
+  toInstrument,
+  toQuote,
+  toTrade,
+  type OkxMeta,
+} from './mapping.ts'
+import type { OkxRest } from './rest.ts'
+import type { OkxStream } from './stream.ts'
+import type { OkxLinkState, OkxOpenInterest, OkxPush, OkxTicker, OkxTrade } from './types.ts'
+
+// OKX 数据源适配器（#404）：公开行情，现货 + 永续，不需要密钥。品种目录与 24 小时行情、K 线（历史 + 实时）、逐笔、盘口。
+// 账户（#405，只读）是同一个数据源的另外两个能力 account / trading：由 okx/account/ 的管理器经 AccountPort 接进来，
+// 这个文件不认密钥（端口里只有能力声明、变化通知和账户通道），账户没配置、被拒、断线都只影响这两个能力，行情照常。
+// 能力声明如实：做不到的写原因；底层 WebSocket 断了，依赖实时推送的能力显示 disconnected，重连上就恢复。
+// 依赖 OkxRest / OkxStream 两个接口（okx-api 只在它们的实现里），所以测试里换成假 OKX 或内存实现都行。
+
+/** 账户这一路（okx/account/ 的管理器）。适配器只转发它的能力声明和账户通道，起停由装配代码（live.ts）和 close 管。 */
+export type AccountPort = {
+  capabilities(): { account: Capability; trading: Capability }
+  /** 能力变了通知（适配器据此重发数据源清单）；返回取消订阅函数。 */
+  watch(listener: () => void): () => void
+  feed: AccountFeed
+  close(): void
+}
+
+export type OkxAdapterOptions = {
+  rest: OkxRest
+  stream: OkxStream
+  /** 账户（只读）；不给就是这个数据源没有账户能力，两个能力都写「没有」。 */
+  account?: AccountPort
+  /** 品种目录（instruments）缓存多久，毫秒；默认一小时（新上市的品种一小时内出现）。 */
+  directoryTtlMs?: number
+  /** 盘口重订的退避（测试里给 0）。 */
+  depthBackoff?: (failures: number) => number
+  /** 出错信息往哪写（不会带任何密钥，这里没有密钥）。 */
+  log?: (message: string, error?: unknown) => void
+}
+
+export type OkxAdapter = SourceAdapter & { close(): void }
+
+const DEFAULT_TTL = 60 * 60_000
+const FIRST_TIME = Date.UTC(2019, 0, 1)
+/** getBars / getTrades 单次调用最多翻多少条（limit 不限时的保护；OKX 每页 100 条，限频下翻很多页要很久）。 */
+export const MAX_ROWS_PER_CALL = 5000
+/** 一次订阅最多推多少个品种的实时行情（每个品种一路 WebSocket 订阅，OKX 对订阅数有限，具体数待核对）；多出来的只给订阅时的那一次快照。 */
+export const MAX_LIVE_QUOTES = 200
+/** 预设里 OKX 不原生、由 withResample 从日 / 月线合出来的周期。 */
+const SYNTHESIZED_PRESETS = ['D2', 'D3', 'MN3', 'MN6', 'Y']
+/** 历史逐笔能往回取多久（3 个月按 90 天算，留一天余量）。 */
+const HISTORY_TRADES_WINDOW_MS = 89 * 86_400_000
+const CANDLES_PAGE = 300
+const HISTORY_CANDLES_PAGE = 100
+const TRADES_PAGE = 500
+const HISTORY_TRADES_PAGE = 100
+const BACKFILL_BARS = 300
+const BACKFILL_TRADES = 1000
+
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
+const DISCONNECTED = 'OKX 行情连接断开，正在重连'
+
+const abortError = () => new DOMException('已取消', 'AbortError')
+
+export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
+  const { rest, stream } = options
+  const log = options.log ?? ((message, error) => console.error(`[okx] ${message}`, error ?? ''))
+  const ttl = options.directoryTtlMs ?? DEFAULT_TTL
+
+  // ---- 连接状态 ----
+  let linkState: OkxLinkState | 'idle' = 'idle'
+  const linkListeners = new Set<(state: OkxLinkState) => void>()
+  const infoListeners = new Set<() => void>()
+  const stopAccount = options.account?.watch(() => {
+    for (const listener of infoListeners) listener()
+  })
+  const stopLink = stream.onLink((state) => {
+    const changed = linkState !== state
+    linkState = state
+    for (const listener of linkListeners) listener(state)
+    if (changed) for (const listener of infoListeners) listener()
+  })
+  const link = {
+    state: () => linkState,
+    subscribe(listener: (state: OkxLinkState) => void) {
+      linkListeners.add(listener)
+      return () => {
+        linkListeners.delete(listener)
+      }
+    },
+  }
+
+  // ---- 能力声明 ----
+  const unsupported = (text: string): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
+  const live = (): Capability =>
+    linkState === 'down' ? { ok: false, reason: { code: 'disconnected', text: DISCONNECTED } } : { ok: true }
+
+  function info(): SourceInfo {
+    const capabilities: Partial<Record<CapabilityId, Capability>> = {
+      directory: { ok: true },
+      bars: {
+        ...live(),
+        // 原生的 + 从原生的合出来的预设（别的自定义周期同样能合，这里只列预设）。
+        intervals: { list: [...NATIVE_FRAMES, ...SYNTHESIZED_PRESETS], synthesized: [...SYNTHESIZED_PRESETS] },
+      },
+      quotes: live(),
+      trades: live(),
+      depth: live(),
+      tradeQuotes: unsupported('OKX 的公开逐笔不带成交前后的买一卖一'),
+      liquidations: unsupported('这一版没接 OKX 的强平推送（liquidation-orders 通道的字段与历史深度待核对）'),
+      depthHistory: unsupported('OKX 没有公开的历史盘口'),
+      volumeAtPrice: unsupported('OKX 没有按价格汇总的成交接口，不拿 K 线凑'),
+      replay: { ok: true },
+      account: options.account ? options.account.capabilities().account : unsupported('这个入口没有接账户'),
+      trading: options.account ? options.account.capabilities().trading : unsupported('这个入口没有接账户'),
+    }
+    // 与模拟源一致：每项都写，缺的写原因。
+    const complete: SourceInfo['capabilities'] = {}
+    for (const id of CAPABILITY_IDS) complete[id] = capabilities[id] ?? unsupported('这一版没有')
+    return {
+      id: OKX_SOURCE_ID,
+      venue: OKX_VENUE,
+      name: 'OKX',
+      scope: '现货 + 永续',
+      note: '公开行情不需要密钥；账户只读，要在连接设置里填模拟盘密钥。K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计，资金费率这一版没接',
+      // 最早有数据的时刻：BTC-USDT 现货的最早日期没核对，保守取晚一点（逐品种的最早时刻本票不做）。
+      firstTime: FIRST_TIME,
+      state: 'ready',
+      capabilities: complete,
+    }
+  }
+
+  // ---- 品种目录 ----
+  type Catalog = {
+    loadedAt: number
+    instruments: Instrument[]
+    byRef: Map<string, OkxMeta>
+    byInstId: Map<string, OkxMeta>
+  }
+  let catalog: Promise<Catalog> | null = null
+  let catalogAt = 0
+  const interestByRef = new Map<string, number>()
+
+  function loadCatalog(now: number): Promise<Catalog> {
+    if (catalog && now - catalogAt < ttl) return catalog
+    catalogAt = now
+    const loading = (async (): Promise<Catalog> => {
+      const [spot, swap] = await Promise.all([rest.instruments('SPOT'), rest.instruments('SWAP')])
+      const instruments: Instrument[] = []
+      const byRef = new Map<string, OkxMeta>()
+      const byInstId = new Map<string, OkxMeta>()
+      for (const raw of [...spot, ...swap]) {
+        const mapped = toInstrument(raw)
+        if (!mapped || byRef.has(mapped.meta.ref)) continue
+        instruments.push(mapped.instrument)
+        byRef.set(mapped.meta.ref, mapped.meta)
+        byInstId.set(mapped.meta.instId, mapped.meta)
+      }
+      return { loadedAt: now, instruments, byRef, byInstId }
+    })()
+    catalog = loading
+    // 失败了不留着坏结果：下次再试。
+    loading.catch(() => {
+      if (catalog === loading) catalog = null
+    })
+    return loading
+  }
+
+  async function metaFor(ref: string, now: number): Promise<OkxMeta> {
+    const meta = (await loadCatalog(now)).byRef.get(ref)
+    if (!meta) throw new Error(`OKX 没有这个品种：${ref}`)
+    return meta
+  }
+
+  function quotesFrom(
+    metas: ReadonlyMap<string, OkxMeta>,
+    tickers: readonly OkxTicker[],
+    interests: readonly OkxOpenInterest[],
+  ): Map<string, Quote24h> {
+    const byInstId = new Map([...metas.values()].map((meta) => [meta.instId, meta]))
+    const interestById = new Map(interests.map((item) => [item.instId, item]))
+    const quotes = new Map<string, Quote24h>()
+    for (const ticker of tickers) {
+      const meta = byInstId.get(ticker.instId)
+      if (!meta) continue
+      const quote = toQuote(ticker, meta, interestById.get(ticker.instId))
+      if (!quote) continue
+      if (quote.openInterest !== undefined) interestByRef.set(meta.ref, quote.openInterest)
+      quotes.set(meta.ref, quote)
+    }
+    return quotes
+  }
+
+  /** 实时推来的行情不带持仓量，沿用目录里最近一次拿到的。 */
+  function withInterest(ref: string, quote: Quote24h): Quote24h {
+    const interest = interestByRef.get(ref)
+    return interest === undefined ? quote : { ...quote, openInterest: interest }
+  }
+
+  // ---- K 线 ----
+  async function fetchBars(
+    meta: OkxMeta,
+    interval: string,
+    query: { start?: number; end?: number; limit: number },
+    signal?: AbortSignal,
+  ): Promise<Bar[]> {
+    const bar = NATIVE_BARS[interval]
+    if (!bar) throw new Error(`OKX 不原生提供 ${interval} 周期`)
+    const want = Math.min(query.limit, MAX_ROWS_PER_CALL)
+    if (want <= 0) return []
+    const found: Bar[] = []
+    // OKX 的 after = 比这个时间更早的；要 ≤ end 的，所以传 end + 1。
+    let after = query.end === undefined ? undefined : query.end + 1
+    // 近期的走 candles（每页 300），翻到它没有了再换 history-candles（每页 100，更老）。
+    let history = false
+    let reachedStart = false
+    while (found.length < want && !reachedStart) {
+      if (signal?.aborted) throw abortError()
+      const page = await rest.candles({
+        instId: meta.instId,
+        bar,
+        ...(after === undefined ? {} : { after }),
+        limit: Math.min(history ? HISTORY_CANDLES_PAGE : CANDLES_PAGE, want - found.length),
+        history,
+      })
+      if (page.length === 0) {
+        if (history) break
+        history = true
+        continue
+      }
+      let oldest = Number.POSITIVE_INFINITY
+      for (const row of page) {
+        const parsed = toBar(row)
+        if (!parsed) continue
+        oldest = Math.min(oldest, parsed.time)
+        if (query.start !== undefined && parsed.time < query.start) {
+          reachedStart = true
+          continue
+        }
+        if (query.end !== undefined && parsed.time > query.end) continue
+        found.push(parsed)
+      }
+      // 翻页必须往更早走，否则就是服务端不按约定给，停下来而不是空转。
+      if (!Number.isFinite(oldest) || (after !== undefined && oldest >= after)) break
+      after = oldest
+    }
+    return found
+      .sort((a, b) => a.time - b.time)
+      .filter((bar, index, all) => index === 0 || all[index - 1].time !== bar.time)
+      .slice(-want)
+  }
+
+  // ---- 逐笔 ----
+  async function fetchTrades(
+    meta: OkxMeta,
+    query: Omit<TradesRequest, 'signal' | 'symbol'>,
+    signal?: AbortSignal,
+  ): Promise<Trade[]> {
+    const want = Math.min(query.limit, MAX_ROWS_PER_CALL)
+    if (want <= 0) return []
+    const found: Trade[] = []
+    let page: OkxTrade[]
+    // 第一页：没指定结束时间就取最近的；指定了就按时间定位（更早的，不含 end + 1）。
+    page =
+      query.end === undefined
+        ? await rest.trades({ instId: meta.instId, limit: Math.min(TRADES_PAGE, want) })
+        : await rest.historyTrades({
+            instId: meta.instId,
+            by: 'ts',
+            after: String(query.end + 1),
+            limit: Math.min(HISTORY_TRADES_PAGE, want),
+          })
+    let reachedStart = false
+    while (page.length > 0) {
+      if (signal?.aborted) throw abortError()
+      let oldestId = ''
+      for (const row of page) {
+        const parsed = toTrade(row, meta)
+        if (!parsed) continue
+        oldestId = parsed.id
+        if (query.start !== undefined && parsed.time < query.start) {
+          reachedStart = true
+          continue
+        }
+        if (query.end !== undefined && parsed.time > query.end) continue
+        found.push(parsed)
+      }
+      if (reachedStart || found.length >= want || !oldestId) break
+      // 之后按成交编号往更早翻（同一毫秒里有很多笔时按时间翻会漏）。
+      page = await rest.historyTrades({
+        instId: meta.instId,
+        by: 'id',
+        after: oldestId,
+        limit: Math.min(HISTORY_TRADES_PAGE, want - found.length),
+      })
+    }
+    // 最新的在前 → 升序；同一笔只留一次；时间相同保持 OKX 给的相对顺序（反过来）。
+    const seen = new Set<string>()
+    const ascending: Trade[] = []
+    for (const trade of found.reverse()) {
+      if (seen.has(trade.id)) continue
+      seen.add(trade.id)
+      ascending.push(trade)
+    }
+    return ascending.sort((a, b) => a.time - b.time).slice(-want)
+  }
+
+  /** 实时订阅的公共部分：连接状态上报，断开后重连上的补救。 */
+  function trackLink(onStatus: FeedStatusListener | undefined, recover: () => void): () => void {
+    let wasDown = linkState === 'down'
+    if (linkState === 'up') onStatus?.(true)
+    else if (linkState === 'down') onStatus?.(false, DISCONNECTED)
+    return link.subscribe((state) => {
+      if (state === 'down') {
+        wasDown = true
+        onStatus?.(false, DISCONNECTED)
+        return
+      }
+      onStatus?.(true)
+      if (wasDown) recover()
+      wasDown = false
+    })
+  }
+
+  function pushFailure(
+    push: OkxPush,
+    onStatus: FeedStatusListener | undefined,
+  ): push is Extract<OkxPush, { kind: 'error' }> {
+    if (push.kind !== 'error') return false
+    onStatus?.(false, `OKX 拒绝了订阅：${push.message}`)
+    return true
+  }
+
+  function feed(now: () => number): Datafeed {
+    return {
+      async getBars({ symbol, interval, start, end, limit, signal }: BarsRequest) {
+        return fetchBars(await metaFor(symbol, now()), interval, { start, end, limit }, signal)
+      },
+      subscribeBars({ symbol, interval }, onBar, onStatus) {
+        let stopped = false
+        const stops: (() => void)[] = []
+        void (async () => {
+          try {
+            const meta = await metaFor(symbol, now())
+            const bar = NATIVE_BARS[interval]
+            if (!bar) throw new Error(`OKX 不原生提供 ${interval} 周期`)
+            if (stopped) return
+            let latest = 0
+            const emit = (bars: readonly Bar[]) => {
+              for (const item of bars) {
+                latest = Math.max(latest, item.time)
+                onBar(item)
+              }
+            }
+            stops.push(
+              stream.subscribe({ channel: candleChannel(bar), instId: meta.instId }, (push) => {
+                if (pushFailure(push, onStatus) || push.kind !== 'data') return
+                emit(push.data.flatMap((row) => (Array.isArray(row) ? (toBar(row as string[]) ?? []) : [])))
+              }),
+              // 断线重连之后补上断线期间的 K 线（至少从最后一根起）。
+              trackLink(onStatus, () => {
+                if (latest === 0) return
+                fetchBars(meta, interval, { start: latest, limit: BACKFILL_BARS })
+                  .then((bars) => {
+                    if (!stopped) emit(bars)
+                  })
+                  .catch((error: unknown) => log('补 K 线失败', error))
+              }),
+            )
+          } catch (error) {
+            if (!stopped) onStatus?.(false, errorText(error))
+          }
+        })()
+        return () => {
+          stopped = true
+          for (const stop of stops) stop()
+        }
+      },
+      async getTrades({ symbol, start, end, limit, signal }: TradesRequest) {
+        return fetchTrades(await metaFor(symbol, now()), { start, end, limit }, signal)
+      },
+      subscribeTrades({ symbol }, onTrades, onStatus) {
+        let stopped = false
+        const stops: (() => void)[] = []
+        void (async () => {
+          try {
+            const meta = await metaFor(symbol, now())
+            if (stopped) return
+            // 去重：断线补上来的和实时推来的可能重叠；只留比已发出的更新的，或同一毫秒里没发过的。
+            let edge = 0
+            let edgeIds = new Set<string>()
+            const emit = (trades: readonly Trade[]) => {
+              const fresh = trades.filter(
+                (trade) => trade.time > edge || (trade.time === edge && !edgeIds.has(trade.id)),
+              )
+              if (fresh.length === 0) return
+              fresh.sort((a, b) => a.time - b.time)
+              for (const trade of fresh) {
+                if (trade.time > edge) {
+                  edge = trade.time
+                  edgeIds = new Set()
+                }
+                edgeIds.add(trade.id)
+              }
+              onTrades(fresh)
+            }
+            stops.push(
+              stream.subscribe({ channel: 'trades', instId: meta.instId }, (push) => {
+                if (pushFailure(push, onStatus) || push.kind !== 'data') return
+                emit(push.data.flatMap((row) => toTrade(row as OkxTrade, meta) ?? []))
+              }),
+              trackLink(onStatus, () => {
+                if (edge === 0) return
+                fetchTrades(meta, { start: edge, limit: BACKFILL_TRADES })
+                  .then((trades) => {
+                    if (!stopped) emit(trades)
+                  })
+                  .catch((error: unknown) => log('补逐笔失败', error))
+              }),
+            )
+          } catch (error) {
+            if (!stopped) onStatus?.(false, errorText(error))
+          }
+        })()
+        return () => {
+          stopped = true
+          for (const stop of stops) stop()
+        }
+      },
+      subscribeDepth({ symbol }, onDepth: (update: DepthUpdate) => void, onStatus) {
+        let stopped = false
+        let stop: (() => void) | null = null
+        void metaFor(symbol, now()).then(
+          (meta) => {
+            if (stopped) return
+            stop = subscribeOkxDepth({ stream, meta, link, backoff: options.depthBackoff }, onDepth, onStatus)
+          },
+          (error: unknown) => {
+            if (!stopped) onStatus?.(false, errorText(error))
+          },
+        )
+        return () => {
+          stopped = true
+          stop?.()
+        }
+      },
+    }
+  }
+
+  async function directory(now: number): Promise<Directory> {
+    const loaded = await loadCatalog(now)
+    // 持仓量拿不到不影响目录（只是少一列），所以单独兜底；其余失败照常往外抛。
+    const [spot, swap, interests] = await Promise.all([
+      rest.tickers('SPOT'),
+      rest.tickers('SWAP'),
+      rest.openInterest().catch((error: unknown) => {
+        log('取持仓量失败，目录里先不带', error)
+        return [] as OkxOpenInterest[]
+      }),
+    ])
+    return { instruments: loaded.instruments, quotes: quotesFrom(loaded.byRef, [...spot, ...swap], interests) }
+  }
+
+  function subscribeQuotes(
+    refs: readonly string[],
+    onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void,
+    now: () => number,
+  ): () => void {
+    let stopped = false
+    const stops: (() => void)[] = []
+    void (async () => {
+      try {
+        const loaded = await loadCatalog(now())
+        const metas = new Map<string, OkxMeta>()
+        for (const ref of refs) {
+          const meta = loaded.byRef.get(ref)
+          if (meta) metas.set(ref, meta)
+        }
+        if (metas.size === 0 || stopped) return
+        // 订阅时先推一次：按用到的产品类型各取一次全量行情（一次请求覆盖所有品种）。
+        const products = new Set([...metas.values()].map((meta) => meta.product))
+        const [spot, swap, interests] = await Promise.all([
+          products.has('spot') ? rest.tickers('SPOT') : [],
+          products.has('perp') ? rest.tickers('SWAP') : [],
+          products.has('perp') ? rest.openInterest().catch(() => [] as OkxOpenInterest[]) : [],
+        ])
+        if (stopped) return
+        const first = quotesFrom(metas, [...spot, ...swap], interests)
+        if (first.size > 0) onQuotes(first)
+        for (const meta of [...metas.values()].slice(0, MAX_LIVE_QUOTES)) {
+          stops.push(
+            stream.subscribe({ channel: 'tickers', instId: meta.instId }, (push) => {
+              if (push.kind !== 'data') return
+              const next = new Map<string, Quote24h>()
+              for (const row of push.data) {
+                const quote = toQuote(row as OkxTicker, meta)
+                if (quote) next.set(meta.ref, withInterest(meta.ref, quote))
+              }
+              if (next.size > 0) onQuotes(next)
+            }),
+          )
+        }
+      } catch (error) {
+        if (!stopped) log('行情订阅失败', error)
+      }
+    })()
+    return () => {
+      stopped = true
+      for (const stop of stops) stop()
+    }
+  }
+
+  return {
+    info,
+    watch(listener) {
+      infoListeners.add(listener)
+      return () => {
+        infoListeners.delete(listener)
+      }
+    },
+    open(clock): ServedSource {
+      const now = () => clock.now()
+      return {
+        feed: withResample(feed(now), { native: () => NATIVE_FRAMES }),
+        directory: () => directory(now()),
+        subscribeQuotes: (refs, onQuotes) => subscribeQuotes(refs, onQuotes, now),
+        ...(options.account ? { account: options.account.feed } : {}),
+      }
+    },
+    // 回放（#394）：按回放时钟放 REST 取到的历史（withHistoryReplay）。K 线走 history-candles；逐笔走 history-trades，
+    // OKX 文档写它只有最近 3 个月（2026-10 记忆，待核对官方文档），更早的回放里没有逐笔、明说原因。
+    replay(clock): ServedSource {
+      const now = () => Date.now()
+      return {
+        feed: withHistoryReplay(withResample(feed(now), { native: () => NATIVE_FRAMES }), clock, {
+          finest: () => 'M1',
+          tradesFrom: () => ({
+            time: Date.now() - HISTORY_TRADES_WINDOW_MS,
+            text: 'OKX 的历史逐笔只能取最近 3 个月，这一段回放没有逐笔',
+          }),
+        }),
+        // 目录照实时的，24 小时行情是现在的、不是回放那一刻的，回放里不给。
+        directory: async () => ({ instruments: (await loadCatalog(now())).instruments, quotes: new Map() }),
+      }
+    },
+    close() {
+      stopLink()
+      stopAccount?.()
+      options.account?.close()
+      stream.close()
+    },
+  }
+}

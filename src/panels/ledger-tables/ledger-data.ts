@@ -1,6 +1,7 @@
-import type { Ledger } from '../../ledger/ledger-store'
+import type { Ledger } from '@katanaview/ledger'
 import { downloadText } from '../kit/download'
 import type { usePanelHost } from '../kit/host'
+import { formatDate } from '../../time/format'
 
 // 整库的导出、导入、重置（交易表工具条的菜单进来）。#237 决定：重置要先导出，或者明确选「放弃」，确认步骤做在页面里，不用浏览器的 confirm。
 // 台账的规则在 ledger-store.ts（决策记录 0014）：旧格式锁住时也能导出；导入只进空台账；有数据而这份没导出过时，重置要明确放弃才清。
@@ -25,7 +26,7 @@ export const total = (counts: Record<string, number>) => Object.values(counts).r
 export async function exportFile(host: ReturnType<typeof usePanelHost>): Promise<{ text: string; bad: boolean }> {
   const result = await host.ledger.exportAll()
   if (!result.ok) return { text: result.message, bad: true }
-  const stamp = new Date().toISOString().slice(0, 10)
+  const stamp = formatDate(Date.now())
   downloadText(result.json, `katana-ledger-${stamp}.json`, 'application/json')
   return { text: `已导出：${countsText(result.counts)}（共 ${total(result.counts)} 条）`, bad: false }
 }

@@ -7,12 +7,26 @@
 // token 只写进交接文件，不打印。
 
 import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
+import {
+  BINANCE_SOURCE_ID,
+  binanceAdapter,
+  type BinanceEndpoints,
+  type BinanceTuning,
+} from '../exchanges/binance/index.ts'
 import { createService } from '../server.ts'
-import { createMainHub, createScope, systemClock } from '../sources.ts'
+import type { CredentialAdmin } from '../credential-admin.ts'
+import { createLiveSources } from '../exchanges/okx/live.ts'
+import { OKX_SOURCE_ID } from '../exchanges/okx/mapping.ts'
+import { createMainHub, createScope, systemClock, type SourceAdapter, type TradingFactory } from '../sources.ts'
+import { createTrading } from '../trading/ops.ts'
+import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { createLanes } from './lanes.ts'
-import { simAdapter } from './sim-source.ts'
+import { createMemoryVault } from './memory-vault.ts'
+import { simAdapter, SIM_SOURCE_ID } from './sim-source.ts'
+import { venueSpyFromEnv } from './venue-spy.ts'
 
 const DEFAULT_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
 
@@ -25,6 +39,19 @@ function originsFromArguments(argv: readonly string[], env: NodeJS.ProcessEnv): 
     .map((origin) => origin.trim())
     .filter(Boolean)
   return fromEnv && fromEnv.length > 0 ? fromEnv : DEFAULT_ORIGINS
+}
+
+/**
+ * 开发 / 测试入口里的币安：默认和正式入口一样连真币安（pnpm dev:all 在自己电脑上就能看到真行情）。
+ * KATANA_BINANCE=off 不装配（浏览器测试的共用服务用它，不碰外网）；设成 JSON {endpoints, tuning?} 则连这些地址（浏览器测试指向本机的假币安，
+ * 假币安在 dev/fake-binance.ts，只在测试进程里起）。
+ */
+function binanceFromEnv(env: NodeJS.ProcessEnv): SourceAdapter | null {
+  const value = env.KATANA_BINANCE?.trim()
+  if (value === 'off') return null
+  if (!value || value === 'real') return binanceAdapter()
+  const given = JSON.parse(value) as { endpoints: BinanceEndpoints; tuning?: BinanceTuning }
+  return binanceAdapter({ endpoints: given.endpoints, tuning: given.tuning })
 }
 
 async function packageVersion(): Promise<string> {
@@ -46,14 +73,64 @@ async function main() {
   const token = generateToken()
   const allowedOrigins = originsFromArguments(process.argv.slice(2), process.env)
   // 开发 / 测试入口才装配模拟市场；设了 KATANA_TEST_ADMIN_TOKEN 才开测试车道的控制接口。
-  const adapters = [simAdapter()]
+  const adapters: SourceAdapter[] = [simAdapter()]
+  // KATANA_OKX 装配 OKX 数据源（默认不装，免得浏览器测试的数据源清单多一项）：live = 连 OKX 官方的公开行情；fake = 连本地的假 OKX（离线看整条链路）。
+  const okxMode = process.env.KATANA_OKX
+  let fakeOkx: FakeOkx | null = null
+  // 浏览器测试要在测试进程里拨假 OKX 的账户（放一张外部委托、改持仓模式）：它自己起假 OKX，把地址经这两个变量交给服务，服务不再起自己的。
+  const outside = process.env.KATANA_OKX_FAKE_URL && process.env.KATANA_OKX_FAKE_WS
+  let fakeUrls: { url: string; wsUrl: string } | null = null
+  let credentials: readonly CredentialAdmin[] = []
+  if (okxMode === 'live' || okxMode === 'fake') {
+    if (okxMode === 'fake') {
+      if (outside) fakeUrls = { url: process.env.KATANA_OKX_FAKE_URL!, wsUrl: process.env.KATANA_OKX_FAKE_WS! }
+      else {
+        fakeOkx = await startFakeOkx()
+        fakeUrls = fakeOkx
+      }
+    }
+    // 账户（只读，#405）：没有系统钥匙串，开发入口的保险箱在内存里（服务一停就没了）；fake 时账户连假 OKX 的私有接口（FAKE_CREDENTIALS 是认的那一组）。
+    const okx = createLiveSources({
+      ...(fakeUrls
+        ? {
+            rest: { baseUrl: fakeUrls.url },
+            stream: { wsUrl: fakeUrls.wsUrl },
+            account: { baseUrl: fakeUrls.url, wsUrl: fakeUrls.wsUrl },
+          }
+        : {}),
+      vault: createMemoryVault(),
+    })
+    adapters.push(okx.adapter)
+    credentials = okx.credentials
+  } else if (okxMode !== undefined && okxMode !== '') {
+    throw new Error(`KATANA_OKX 只认 live 或 fake：${okxMode}`)
+  }
+  // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
+  const binance = binanceFromEnv(process.env)
+  if (binance) adapters.push(binance)
   const adminToken = process.env.KATANA_TEST_ADMIN_TOKEN
-  const lanes = adminToken ? createLanes({ adapters, main: createScope(adapters, systemClock), adminToken }) : null
+  // 交易模块（决策记录 0029）：开发入口允许回放交易的数据源是模拟行情、币安、OKX（#394，装配了才有）；KATANA_DATA_DIR 给了才给运行的 token 开一份落盘的库
+  // （trading.sqlite），不给就没有；测试车道各有自己的内存库。KATANA_TEST_VENUE_LOG / _HANG 装场所间谍（dev/venue-spy.ts）。
+  const decorateVenue = venueSpyFromEnv(process.env)
+  const replayVenues = [SIM_SOURCE_ID, BINANCE_SOURCE_ID, OKX_SOURCE_ID]
+  const dataDir = process.env.KATANA_DATA_DIR
+  const mainTrading: TradingFactory | undefined = dataDir
+    ? (scope) => createTrading({ scope, path: join(dataDir, 'trading.sqlite'), replayVenues, decorateVenue })
+    : undefined
+  const lanes = adminToken
+    ? createLanes({
+        adapters,
+        main: createScope(adapters, systemClock, mainTrading),
+        adminToken,
+        trading: { replayVenues, decorateVenue },
+      })
+    : null
   const service = createService({
     token,
     allowedOrigins,
     version: await packageVersion(),
-    hub: lanes ?? createMainHub(adapters),
+    hub: lanes ?? createMainHub(adapters, mainTrading),
+    credentials,
     dev: lanes ?? undefined,
   })
   const port = await service.listen(portFromArguments(process.argv.slice(2), process.env))
@@ -65,6 +142,7 @@ async function main() {
     if (stopping) return
     stopping = true
     await service.close()
+    await fakeOkx?.close()
     await removeHandoff(path, token)
     process.exit(0)
   }
@@ -73,8 +151,11 @@ async function main() {
 
   console.log(`KATANA 本机服务已启动：http://127.0.0.1:${port}`)
   console.log(`允许的页面来源：${allowedOrigins.join('、')}`)
-  console.log(`数据源：${adapters.map((adapter) => adapter.info().name).join('、')}（只有开发入口装配）`)
+  console.log(
+    `数据源：${adapters.map((adapter) => adapter.info().name).join('、')}${fakeUrls ? '（OKX 是本地假服务）' : ''}`,
+  )
   if (lanes) console.log('测试车道的控制接口已开（/__test/，要管理 token）')
+  if (dataDir) console.log(`交易模块的库：${join(dataDir, 'trading.sqlite')}`)
   console.log(`地址与 token 写在 ${path}（只有当前用户读得了，这里不打印 token）`)
 }
 

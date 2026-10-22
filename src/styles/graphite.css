@@ -149,10 +149,7 @@
 :root[data-theme='graphite'] .kc-settings-nav {
   border-right-color: var(--g-hairline-color);
 }
-/* 「外观」窗的行：标题 / 说明 / 控件靠右 */
-:root[data-theme='graphite'] .kc-appearance {
-  padding: var(--sp-1) var(--sp-6) var(--sp-2);
-}
+/* 「设置 › 外观」页的行：标题 / 说明 / 控件靠右 */
 :root[data-theme='graphite'] .kc-appearance-row {
   padding: var(--sp-5) 0;
 }

@@ -1,6 +1,7 @@
 import { decodeReplaySave, type ReplaySave } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { isLayer } from '../panels/kit/config'
+import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import type { PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import {
@@ -611,6 +612,22 @@ export function setWidgetSymbol(state: WorkspaceState, widgetId: string, symbol:
   )
 }
 
+/** 别的窗口里同组的面板换了品种：这几个工作区里同一联动组的面板都跟着换（总是同步品种，与同步开关无关）。 */
+export function setGroupSymbol(
+  state: WorkspaceState,
+  workspaceIds: readonly string[],
+  group: LinkGroup,
+  symbol: string | null,
+): WorkspaceState {
+  return workspaceIds.reduce(
+    (current, workspaceId) =>
+      mapWidgets(current, workspaceId, (item) =>
+        item.group === group && item.symbol !== symbol ? { ...item, symbol } : item,
+      ),
+    state,
+  )
+}
+
 /** 同一工作区、同一联动组、同类面板（不含自己）。 */
 export function groupPeers(state: WorkspaceState, widgetId: string): PanelInstance[] {
   const found = findWidget(state, widgetId)
@@ -732,6 +749,10 @@ function isInstance(value: unknown): value is PanelInstance {
     (widget.symbol === null ||
       (typeof widget.symbol === 'string' && widget.symbol.length >= 1 && widget.symbol.length <= 32)) &&
     (widget.group === null || LINK_GROUPS.includes(widget.group as LinkGroup)) &&
+    (widget.dockWidth === undefined ||
+      (Number.isFinite(widget.dockWidth) &&
+        (widget.dockWidth as number) >= DOCK_WIDTH_MIN &&
+        (widget.dockWidth as number) <= DOCK_WIDTH_MAX)) &&
     isConfig(widget.config)
   )
 }
@@ -853,13 +874,4 @@ export function loadWorkspaceState(storage: StoragePort): {
   if (raw === null) return { state: initialWorkspaceState(), status: 'fresh' }
   const state = decodeWorkspaceState(raw)
   return state ? { state, status: 'restored' } : { state: initialWorkspaceState(), status: 'invalid' }
-}
-
-export function persistWorkspaceState(storage: StoragePort, state: WorkspaceState): boolean {
-  try {
-    storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(state))
-    return true
-  } catch {
-    return false
-  }
 }

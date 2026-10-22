@@ -2,7 +2,7 @@
 
 KATANA 有两个主题：**Console**（默认，暖黑，一行没动）和 **Graphite**（纯中性灰的深黑，Apple 的玻璃与排版）。
 用户 2026-10-17 定的：冷灰中性暗色，结合 Apple 新设计标准（#370）；后来补充：底色往 Codex 的纯黑靠，强调色用 Claude 的橙，**不要处处圆角，他喜欢的是 Apple 的排版，不是圆角**。
-Paper（浅色）还没做。切换在「菜单 › 外观」，跟账户走（个人偏好 `appearance`，所有工作区和标签页共用）。
+Paper（浅色）还没做。切换在「设置 › 外观」，跟账户走（个人偏好 `appearance`，所有工作区和标签页共用）。
 
 ## 怎么切，切的是什么
 
@@ -119,7 +119,7 @@ link-d、order-own、trade-outside 引用 signal-amber；chart-axis、series-oth
 | `glass-shadow` | `0 18px 48px rgba(0,0,0,0.5), 0 2px 10px rgba(0,0,0,0.35)` | 同左 | 同左 |
 | `group-bg`（工具条一组的底） | `rgba(255,255,255,0.05)` | 同左 | 透明 |
 
-**减少透明度**：设置里的开关（「菜单 › 外观」）或系统的 `prefers-reduced-transparency`，任一开着，玻璃变成 `bg-400` 实色、没有模糊（`data-transparency="reduced"`）。Console 本来就没有玻璃，这个开关对它无效。
+**减少透明度**：设置里的开关（「设置 › 外观」）或系统的 `prefers-reduced-transparency`，任一开着，玻璃变成 `bg-400` 实色、没有模糊（`data-transparency="reduced"`）。Console 本来就没有玻璃，这个开关对它无效。
 
 ## 圆角（只在浮层与控件）
 

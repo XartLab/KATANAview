@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { JournalStats } from '../../ledger/journal-stats'
+import type { JournalStats } from '@katanaview/ledger'
 import { Segmented } from '../../ui/Segmented'
 import { AdvancedStats } from './AdvancedStats'
 import { ColumnBars } from './ColumnBars'

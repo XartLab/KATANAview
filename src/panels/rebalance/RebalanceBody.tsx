@@ -1,7 +1,7 @@
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
 import { useDirectory } from '../../connections/data-sources'
-import { formatMoneyAmount } from '../../ledger/format'
+import { formatMoneyAmount, accountCode } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'
 import { Segmented } from '../../ui/Segmented'
@@ -14,7 +14,6 @@ import { TARGET_MODES, type TargetMode, type TargetPortfolio } from '../kit/targ
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
-import { accountCode } from '../../portfolio/book-leaves'
 import { usePositionBookInput } from '../positions/use-book-input'
 import { buildRebalance, ledgerRules, specFromDirectory, type Rebalance, type RebalanceSummary } from './rebalance'
 import { rebalanceColumns } from './rebalance-columns'
@@ -199,7 +198,7 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
               max={50}
               step={0.5}
               unit="%"
-              width={40}
+              width={72}
               onValue={(value) => ctx.dispatch({ type: 'set', key: 'threshold', value })}
             />
             <Button size="sm" onClick={() => ctx.openPanelDialog('newTarget')}>

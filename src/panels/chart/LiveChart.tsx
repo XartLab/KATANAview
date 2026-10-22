@@ -28,6 +28,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
 import { replayFollows } from '../../connections/replay'
 import { useThemeRevision } from '../../styles/appearance'
+import type { DisplayZone } from '../../time/zone'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
@@ -37,6 +38,7 @@ import { useBidAsk } from './bid-ask'
 import { canvasOptions, colorOrNull, withOpacity } from './canvas-appearance'
 import { token } from './css-token'
 import { chartCsv } from './chart-data-csv'
+import { useChartZone } from './chart-zone'
 import type { CompareView } from './compare'
 import { paneChangeActions, storedPaneLayout } from './pane-layout'
 import { priceScaleOptions, syncAutoScale } from './price-scale'
@@ -58,11 +60,13 @@ import { timeFormatOptions } from './time-axis'
 import type { ChartStatus } from './trade-feed'
 import { TradeOverlay } from './TradeOverlay'
 import { TradePlus } from './TradePlus'
+import { isDaily } from './go-to-date'
 import { pinLeftEdge, rememberLeftEdge, takeLeftEdge } from './go-to'
 import { useLegendBox } from './legend-box'
 import { liveCharts } from './live-charts'
 import { HIT_PIXELS, hitsBar, hitsLastPriceLine } from './settings-hit'
 import { useGroupSync } from './use-group-sync'
+import { formatFileStamp } from '../../time/format'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
 // 非时间柱接订单流 Worker 建好的柱）。
@@ -119,6 +123,7 @@ const pick = (value: unknown, fallback: string) => (typeof value === 'string' &&
 /**
  * 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。title 是品种水印要写的字（品种与周期），
  * name 是价格轴上最新价那一行写的品种名（品种代码；设置 › 商品代码勾了「名称」才用；标签关着时图表包画一块只写名字的标签）。
+ * zone 是时间轴与十字线用的时区（chartZoneOf 解析出来的）。
  */
 export function chartOptions(
   settings: Record<string, unknown>,
@@ -126,6 +131,7 @@ export function chartOptions(
   replay = false,
   title = '',
   name = '',
+  zone: DisplayZone = 'local',
 ): DeepPartial<ChartOptions> {
   const up = token('--signal-green', '#5bd36b')
   const down = token('--signal-red', '#ff5a5a')
@@ -212,7 +218,10 @@ export function chartOptions(
     sessionBreaks: settings.sessionBreaks === true,
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
     intervalMs: settings.barType === 'time' ? frameMs(String(settings.timeframe)) : null,
-    timeZone: settings.timezone === 'local' ? 'local' : 'utc',
+    // 月线、年线没有定长（intervalMs 是 null）：另外说明是日线以上，不然会被当成非时间柱按显示时区写。
+    dayBars: settings.barType === 'time' && isDaily(String(settings.timeframe)),
+    // 这张图实际用的时区（chart-zone.ts）：跟随全局 / 交易所 / UTC / 本地解析出来的，由调用方给。
+    timeZone: zone,
     timeFormat: timeFormatOptions(settings),
     font: canvas.font,
     watermark: canvas.watermark,
@@ -315,9 +324,11 @@ export function LiveChart({
   // 品种水印写品种与周期（图例里的那两个）；设置里打开了才用。
   const code = parseSymbolRef(symbol).code
   const title = `${code}, ${timeframeLabel(ctx)}`
+  // 时间轴与十字线的时区：设置 › 时间轴 › 时区（默认跟随菜单 › 设置 › 时区）；全局的变了这里跟着变。
+  const zone = useChartZone(ctx, symbol)
 
   useEffect(() => {
-    const chart = createChart(host.current!, chartOptions(ctx.settings, grid, replay, title, code))
+    const chart = createChart(host.current!, chartOptions(ctx.settings, grid, replay, title, code, zone))
     liveCharts.set(id, chart)
     setApi(chart)
     return () => {
@@ -334,10 +345,10 @@ export function LiveChart({
   const themeRevision = useThemeRevision()
   useEffect(() => {
     if (!api) return
-    api.applyOptions(chartOptions(ctx.settings, grid, replay, title, code))
+    api.applyOptions(chartOptions(ctx.settings, grid, replay, title, code, zone))
     // 价格精度、时区这些设置会改读数怎么写，光标不动也要重读一遍，图例和数据窗口才不留着旧的写法。
     onLegend(readLegend(api, hovered.current, series.current))
-  }, [api, ctx.settings, grid, replay, title, code, onLegend, themeRevision])
+  }, [api, ctx.settings, grid, replay, title, code, zone, onLegend, themeRevision])
 
   // 换成足迹、Point & figure 或换回来：柱宽回到这种图型的默认（足迹 80、P&F 24、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
   // 重置视图会把价格轴改回自动，按设置再放回去。
@@ -599,7 +610,7 @@ function useAlertLines(api: ChartApi | null, symbol: string, openDialog: PanelCo
 
 /** 导出的文件名（截图、导出数据共用）：品种、周期、导出的时刻。 */
 const exportName = (ctx: PanelContext, extension: string) =>
-  `${(ctx.instance.symbol ?? 'chart').replace(/[@/]/g, '_')}-${String(ctx.settings.timeframe)}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.${extension}`
+  `${(ctx.instance.symbol ?? 'chart').replace(/[@/]/g, '_')}-${String(ctx.settings.timeframe)}-${formatFileStamp(Date.now())}.${extension}`
 
 /** 截图照 TradingView：整张图（含坐标轴与十字线层）存成 PNG。 */
 export function saveScreenshot(ctx: PanelContext) {

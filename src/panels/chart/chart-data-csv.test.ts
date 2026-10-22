@@ -1,6 +1,6 @@
 import type { Bar } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
-import { chartCsv, isoTime, type CsvStudy } from './chart-data-csv'
+import { chartCsv, type CsvStudy } from './chart-data-csv'
 
 const T0 = Date.UTC(2026, 9, 8, 3, 0, 0)
 const bar = (index: number, patch: Partial<Bar> = {}): Bar => ({
@@ -108,29 +108,9 @@ describe('chartCsv', () => {
     expect(rows(utc)[1].split(',')[0]).toBe('2026-10-08T03:00:00Z')
     expect(rows(local)[1].split(',')[0]).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/)
   })
-})
 
-describe('isoTime', () => {
-  it('UTC：Z 结尾，可带毫秒', () => {
-    expect(isoTime(Date.UTC(2026, 0, 2, 3, 4, 5), 'utc')).toBe('2026-01-02T03:04:05Z')
-    expect(isoTime(Date.UTC(2026, 0, 2, 3, 4, 5, 6), 'utc', true)).toBe('2026-01-02T03:04:05.006Z')
-  })
-
-  it('本地：解析回来是同一个时刻，墙上时间跟本地时间一致，冬夏令各按那一刻的偏移', () => {
-    for (const time of [Date.UTC(2026, 0, 15, 12, 30, 45), Date.UTC(2026, 6, 15, 12, 30, 45), 0, -86_400_000]) {
-      const text = isoTime(time, 'local')
-      const date = new Date(time)
-      const wall = [date.getFullYear(), date.getMonth() + 1, date.getDate(), date.getHours(), date.getMinutes()]
-        .map((value, index) => String(value).padStart(index === 0 ? 4 : 2, '0'))
-        .join('')
-      expect(Date.parse(text)).toBe(time)
-      expect(text.slice(0, 16).replace(/[-T:]/g, '')).toBe(wall)
-      const offset = -date.getTimezoneOffset()
-      const sign = offset < 0 ? '-' : '+'
-      const minutes = Math.abs(offset)
-      expect(text.slice(19)).toBe(
-        `${sign}${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`,
-      )
-    }
+  it('图表用交易所的 IANA 时区时，时间按那个时区写偏移（上海 +08:00），还是同一个时刻', () => {
+    const csv = chartCsv({ ...base, timeZone: 'Asia/Shanghai', bars: [bar(0)] })
+    expect(rows(csv)[1].split(',')[0]).toBe('2026-10-08T11:00:00+08:00')
   })
 })

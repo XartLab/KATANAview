@@ -11,12 +11,21 @@ import {
   type SourcesProvider,
 } from '@katanaview/market/wire'
 import { MAIN_PRINCIPAL, type Principal } from './access.ts'
+import type { Trading } from './trading/ops.ts'
+import type { ReplayScope } from './trading/venues.ts'
 
 export type SourceAdapter = {
-  /** 能力声明（缺什么写原因）；变了通知 SourcesProvider 的订阅者的接口留给真数据源，现在是静态的。 */
+  /** 能力声明（缺什么写原因）；每次调用给当前的（动态的数据源随连接状态变）。 */
   info(): SourceInfo
+  /** 能力声明变了（断线、重连上、配好了 Key……）时通知；返回取消订阅函数。静态声明的适配器（模拟市场）不用实现。 */
+  watch?(listener: () => void): () => void
   /** 在这个时钟上造数据源对象；同一个（适配器，时钟）调用方只调一次，结果自己记着。 */
   open(clock: ServiceClock): ServedSource
+  /**
+   * 回放用的数据源对象（clock 是一段回放的时钟）：交易所按时间取历史、截在回放时刻（withHistoryReplay，#394）。
+   * 不实现就用 open：模拟市场是时间的纯函数，给它回放时钟就是回放。
+   */
+  replay?(clock: ServiceClock): ServedSource
 }
 
 export type SourceScope = {
@@ -24,6 +33,8 @@ export type SourceScope = {
   replays: ReplayRegistry
   sources: SourcesProvider
   resolve(id: string, clock: ServiceClock): ServedSource | null
+  /** 这个范围的交易模块（决策记录 0029）：没配数据目录的入口没有，交易这一族 op 回 unavailable。 */
+  trading?: Trading
   /** 一条连接建起 / 断开：测试车道用它知道现在有哪些连接要等（正式运行不用）。 */
   connected?(connection: { settled(): Promise<void>; shutdown(): void }): void
   disconnected?(connection: { settled(): Promise<void>; shutdown(): void }): void
@@ -32,7 +43,12 @@ export type SourceScope = {
 export type SourceHub = {
   /** 这个人（token 对应的）看到的范围；没有（车道删了）返回 null。 */
   scope(principal: Principal): SourceScope | null
+  /** 服务关了：关掉范围里的交易模块（释放数据库的独占锁）。 */
+  close?(): void
 }
+
+/** 造一个范围的交易模块（范围的时钟、回放登记、数据源都要给它，所以范围造好以后再造它）。 */
+export type TradingFactory = (scope: ReplayScope) => Trading
 
 /** 墙钟：时间是系统时间，定时是 setInterval。 */
 export const systemClock: ServiceClock = {
@@ -44,28 +60,41 @@ export const systemClock: ServiceClock = {
 }
 
 /** 一组适配器 + 一个时钟 = 一个范围。 */
-export function createScope(adapters: readonly SourceAdapter[], clock: ServiceClock): SourceScope {
-  const infos = adapters.map((adapter) => adapter.info())
+export function createScope(
+  adapters: readonly SourceAdapter[],
+  clock: ServiceClock,
+  trading?: TradingFactory,
+): SourceScope {
   const byId = new Map(adapters.map((adapter) => [adapter.info().id, adapter]))
   const opened = new WeakMap<ServiceClock, Map<string, ServedSource>>()
-  return {
+  const scope: SourceScope = {
     clock,
     replays: createReplayRegistry(clock),
-    sources: { list: () => infos, subscribe: () => () => {} },
+    sources: {
+      list: () => adapters.map((adapter) => adapter.info()),
+      subscribe(listener) {
+        const stops = adapters.flatMap((adapter) => adapter.watch?.(listener) ?? [])
+        return () => {
+          for (const stop of stops) stop()
+        }
+      },
+    },
     resolve(id, at) {
       const adapter = byId.get(id)
       if (!adapter) return null
       let sources = opened.get(at)
       if (!sources) opened.set(at, (sources = new Map()))
       let source = sources.get(id)
-      if (!source) sources.set(id, (source = adapter.open(at)))
+      if (!source) sources.set(id, (source = at !== clock && adapter.replay ? adapter.replay(at) : adapter.open(at)))
       return source
     },
   }
+  if (trading) scope.trading = trading(scope)
+  return scope
 }
 
 /** 正式运行的数据源中心：只有 main 一个范围，用墙钟。 */
-export function createMainHub(adapters: readonly SourceAdapter[] = []): SourceHub {
-  const main = createScope(adapters, systemClock)
-  return { scope: (principal) => (principal === MAIN_PRINCIPAL ? main : null) }
+export function createMainHub(adapters: readonly SourceAdapter[] = [], trading?: TradingFactory): SourceHub {
+  const main = createScope(adapters, systemClock, trading)
+  return { scope: (principal) => (principal === MAIN_PRINCIPAL ? main : null), close: () => main.trading?.close() }
 }

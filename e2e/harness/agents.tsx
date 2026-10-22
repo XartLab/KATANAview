@@ -18,7 +18,7 @@ import '../../src/styles/graphite.css'
 
 // Agent 的浏览器测试页：真的「连接」窗（含 Agent 权限一节，加 ?connections 才打开）、顶栏的「待确认」入口、
 // 真的控制器和 window.katana。工作区存档与偏好放内存；窗口一直开着，测试直接点里面的控件。
-// 加 ?appearance 打开「外观」窗（#370 的主题与减少透明度），外观跟应用一样经 followAppearance 套到根节点。
+// 加 ?appearance 打开设置窗口的「外观」页（#370 的主题与减少透明度），外观跟应用一样经 followAppearance 套到根节点。
 const memory = new Map<string, string>()
 const { ledger } = createBrowserLedger()
 const controller = createConsoleController(
@@ -40,7 +40,12 @@ createRoot(document.getElementById('root')!).render(
       <ShellDialogs dialog={{ type: 'connections' }} controller={controller} onClose={() => {}} onOpen={() => {}} />
     )}
     {appearance && (
-      <ShellDialogs dialog={{ type: 'appearance' }} controller={controller} onClose={() => {}} onOpen={() => {}} />
+      <ShellDialogs
+        dialog={{ type: 'settings', page: 'appearance' }}
+        controller={controller}
+        onClose={() => {}}
+        onOpen={() => {}}
+      />
     )}
   </PanelHostContext>,
 )

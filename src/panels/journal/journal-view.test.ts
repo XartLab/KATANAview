@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { D } from '../../ledger/num'
+import { D } from '@katanaview/ledger'
 import {
   annualDaysOf,
   filterOf,
   formatAmount,
-  formatDateTime,
+  formatDateTimeOrDash,
   formatDuration,
   formatPnl,
   formatRatio,
@@ -70,9 +70,10 @@ describe('数字与时间的写法', () => {
     expect(formatDuration(30_000)).toBe('30 秒')
     expect(formatDuration(null)).toBe('—')
   })
-  it('本地时间写成 年-月-日 时:分:秒，没有是破折号', () => {
-    expect(formatDateTime(new Date(2026, 9, 8, 10, 30, 5).getTime())).toBe('2026-10-08 10:30:05')
-    expect(formatDateTime(null)).toBe('—')
+  it('按显示时区写成 年-月-日 时:分:秒（不传时区是全局显示时区，默认本地），没有是破折号', () => {
+    expect(formatDateTimeOrDash(new Date(2026, 9, 8, 10, 30, 5).getTime(), 'local')).toBe('2026-10-08 10:30:05')
+    expect(formatDateTimeOrDash(Date.UTC(2026, 9, 8, 10, 30, 5), 'Asia/Shanghai')).toBe('2026-10-08 18:30:05')
+    expect(formatDateTimeOrDash(null)).toBe('—')
   })
 })
 

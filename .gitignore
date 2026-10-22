@@ -7,3 +7,4 @@ playwright-report/
 .scratchpad/
 .vitest/
 release/
+blob-report/

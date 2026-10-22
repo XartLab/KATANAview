@@ -59,8 +59,8 @@ type Open = {
   toolbar?: boolean
   /** 面板请求打开品种搜索时真的挂出品种搜索对话框（默认只记下请求）。 */
   search?: boolean
-  /** 面板请求打开设置时真的挂出设置对话框（默认什么也不做）。 */
-  settingsDialog?: boolean
+  /** 面板请求打开设置时真的在面板右边停靠出设置栏（默认什么也不做）。 */
+  settingsDock?: boolean
   time?: number
   group?: string
   watchlists?: unknown
@@ -69,6 +69,8 @@ type Open = {
   workspaces?: { id: string; name: string; widgets: unknown[] }[]
   /** 第二个面板（面板 id harness2，画在 #pane2，联动组内同步用）：没给的跟第一个一样（设置是在第一个上叠加）。 */
   peer?: { kind?: string; symbol?: string | null; settings?: Record<string, unknown>; group?: string | null }
+  /** 全局显示时区（默认 UTC，固定住，不靠机器或浏览器的时区）：'Asia/Shanghai'、'local'、'utc'……运行中用 panelHarness.setDisplayZone 改。 */
+  displayZone?: string
   /** 联动组内的同步开关（工作区级）：初始值，运行中用 window.panelHarness.setSync 改。 */
   sync?: { interval?: boolean; crosshair?: boolean; time?: boolean }
 }
@@ -87,7 +89,7 @@ export async function openPanel(
     height,
     toolbar,
     search,
-    settingsDialog,
+    settingsDock,
     time = FIXED_TIME,
     group,
     watchlists,
@@ -95,6 +97,7 @@ export async function openPanel(
     workspaces,
     peer,
     sync,
+    displayZone,
   }: Open,
 ) {
   if (connect) await openLane(page, time)
@@ -108,10 +111,11 @@ export async function openPanel(
   if (height) params.set('height', String(height))
   if (toolbar) params.set('toolbar', 'on')
   if (search) params.set('search', 'on')
-  if (settingsDialog) params.set('settingsDialog', 'on')
+  if (settingsDock) params.set('settingsDock', 'on')
   if (group) params.set('group', group)
   if (peer) params.set('peer', JSON.stringify(peer))
   if (sync) params.set('sync', JSON.stringify(sync))
+  if (displayZone) params.set('displayZone', displayZone)
   // 列表可能很长（250 个品种），不放进地址：页面加载前放到 window 上。
   if (watchlists)
     await page.addInitScript((lists) => {
@@ -135,4 +139,21 @@ export async function openPanel(
 export async function expectPanel(page: Page, name: string) {
   await page.evaluate(() => window.panelHarness.settle())
   await expect(page.locator('#pane')).toHaveScreenshot(name)
+}
+
+/**
+ * 设置栏里切到某个页签。页签条放不下的页签收在「全部页签」菜单里（SettingsDock），看得见就直接点，看不见就从菜单里选。
+ */
+export async function openSettingsTab(page: Page, name: string) {
+  const tab = page.getByRole('tab', { name, exact: true })
+  if (await tab.count()) {
+    await tab.click()
+    return
+  }
+  await page.getByRole('button', { name: '全部页签' }).click()
+  await page
+    .getByRole('menu', { name: '全部页签' })
+    .locator('[role^="menuitem"]')
+    .filter({ hasText: new RegExp(`^\\s*(✓\\s*)?${name}\\s*$`) })
+    .click()
 }

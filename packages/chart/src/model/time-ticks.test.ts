@@ -115,6 +115,42 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
     expect(at(null)).toEqual({ date: '周二 2026-10-06', clock: '14:35:42' })
   })
 
+  describe('IANA 时区（图表可以单独选交易所的时区）', () => {
+    it('十字线与时间轴标签按那个时区写：东八区比 UTC 快 8 小时，跨日时日期跟着变', () => {
+      const time = utc('2026-10-06T20:35')
+      expect(formatCrosshairTime(time, 'Asia/Shanghai', false)).toBe('周三 2026-10-07 04:35')
+      expect(formatCrosshairTime(time, 'America/New_York', false)).toBe('周二 2026-10-06 16:35')
+      const marks = new TimeMarks()
+      marks.sync([{ time: utc('2026-10-06T15:00') }, { time: utc('2026-10-06T16:00') }], 'Asia/Shanghai')
+      expect(marks.ticks(0, 1, 1).map((tick) => tick.label)).toEqual(['23:00', '7日'])
+    })
+
+    it('夏令时切换日的分钟线：纽约 2026-03-08 06:59Z 是 01:59，07:00Z 直接是 03:00', () => {
+      const at = (text: string) => formatCrosshairTime(utc(text), 'America/New_York', false)
+      expect(at('2026-03-08T06:59')).toBe('周日 2026-03-08 01:59')
+      expect(at('2026-03-08T07:00')).toBe('周日 2026-03-08 03:00')
+      expect(at('2026-11-01T05:59')).toBe('周日 2026-11-01 01:59')
+      expect(at('2026-11-01T06:00')).toBe('周日 2026-11-01 01:00')
+    })
+
+    it('日线及以上柱的时间戳是交易日的 UTC 0 点，写那一天，不跟显示时区（西边的时区也不差一天）', () => {
+      const time = utc('2026-10-06T00:00')
+      expect(formatCrosshairTime(time, 'America/New_York', true)).toBe('周二 2026-10-06')
+      expect(formatBarTime(time, { timeZone: 'America/New_York', intervalMs: 86_400_000 })).toBe('周二 2026-10-06')
+      // 日内的同一刻按显示时区写：纽约是前一天晚上
+      expect(formatBarTime(time, { timeZone: 'America/New_York', intervalMs: 3_600_000 })).toBe('周一 2026-10-05 20:00')
+    })
+
+    it('月线、年线没有定长周期（intervalMs 是 null），用 dayBars 说明是日线以上：只写日期，不换时区，不带秒', () => {
+      const time = utc('2026-10-01T00:00')
+      const options = { timeZone: 'America/New_York', intervalMs: null, dayBars: true } as const
+      expect(formatBarTime(time, options)).toBe('周四 2026-10-01')
+      expect(barTimeParts(time, options)).toEqual({ date: '周四 2026-10-01', clock: null })
+      // 不说是日线以上，就是非时间柱：按显示时区写，带秒
+      expect(formatBarTime(time, { ...options, dayBars: false })).toBe('周三 2026-09-30 20:00:00')
+    })
+  })
+
   describe('日期格式、星期、12 / 24 小时制', () => {
     const time = utc('2026-10-06T14:05:09')
     const at = (timeFormat: Parameters<typeof barTimeParts>[1]['timeFormat'], intervalMs: number | null = 300_000) =>

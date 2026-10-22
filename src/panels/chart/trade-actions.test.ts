@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { dec } from '../../ledger/num'
-import { rawPrint } from '../../execution/test-port'
+import { rawPrint } from '@katanaview/execution/testing'
 import { closeLine, dropProtection, moveLine, placeAt, placeMarket, tradeQty } from './trade-actions'
 import { orderLines, planTradeLines } from './trade-overlay'
 import { ordersOf, PERP, place, t, tradeEnv, tradesOf } from './trade-test-env'
@@ -11,11 +10,7 @@ const live = (orders: ReturnType<typeof ordersOf>) =>
   orders.filter((o) => o.state === 'working' || o.state === 'partial')
 
 /** Gateway 的持仓行 → 图上持仓线要的形状。 */
-const heldOf = (row: { qty: string; avgPrice: string | null; unrealized: { amount: string } | null }) => ({
-  qty: row.qty,
-  avgPrice: row.avgPrice,
-  unrealized: row.unrealized ? dec(row.unrealized.amount) : null,
-})
+const heldOf = (row: { qty: string; avgPrice: string | null }) => ({ qty: row.qty, avgPrice: row.avgPrice, pnl: null })
 
 async function longOne() {
   const env = await tradeEnv()

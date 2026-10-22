@@ -1,15 +1,21 @@
 import { useMemo, useState } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { Download } from 'lucide-react'
-import { formatAvgPrice, formatMoneyAmount, formatPrice, formatQty, formatSignedMoney } from '../../ledger/format'
-import { localClock } from '../../ledger/journal-clock'
-import { buildReplayReport } from '../../ledger/replay-report'
-import { dec } from '../../ledger/num'
-import type { Account } from '../../ledger/types'
+import {
+  formatAvgPrice,
+  formatMoneyAmount,
+  formatPrice,
+  formatQty,
+  formatSignedMoney,
+  buildReplayReport,
+  dec,
+  type Account,
+} from '@katanaview/ledger'
+import { zonedClock } from '../../time/clock'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { ConfirmButton } from '../journal/ConfirmButton'
-import { annualDaysOf, formatDateTime, pnlClass } from '../journal/journal-view'
+import { annualDaysOf, formatDateTimeOrDash, pnlClass } from '../journal/journal-view'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
@@ -33,10 +39,10 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
   const zone = useReplayZone(account.replay?.instrument ?? null)
   const places = useInstrumentPlaces()(account.replay?.instrument ?? '')
   const report = useMemo(
-    () => buildReplayReport(account, host.ledger.journalRows(), { clock: localClock, annualDays }),
+    () => buildReplayReport(account, host.ledger.journalRows(), { clock: zonedClock(zone), annualDays }),
     // 台账变了（version）才重新读
     // oxlint-disable-next-line react/exhaustive-deps
-    [host.ledger, account, version, annualDays],
+    [host.ledger, account, version, annualDays, zone],
   )
   const page: ReplayPage = isPage(ctx.settings.page) ? ctx.settings.page : 'overview'
   const floating = floatingOf(trading.position, account.currency)
@@ -124,7 +130,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
         </p>
       )}
       <p className="kc-rt-note">
-        起点 {formatDateTime(meta.start, zone)} · 初始资金{' '}
+        起点 {formatDateTimeOrDash(meta.start, zone)} · 初始资金{' '}
         {meta.cash === null ? '未设' : `${formatMoneyAmount(meta.cash, account.currency)} ${account.currency}`}
         {trading.locked && <span className="is-down"> · 交易已锁定，不能下单</span>}
       </p>

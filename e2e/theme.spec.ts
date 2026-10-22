@@ -9,7 +9,7 @@ const root = (page: Page, name: string) =>
   page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name)
 
 async function openChart(page: Page) {
-  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 1400, height: 600, toolbar: true, settingsDialog: true })
+  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 1400, height: 600, toolbar: true })
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
     timeout: 20_000,
@@ -156,11 +156,6 @@ test('theme-glass: Graphite 的菜单、条是毛玻璃，内容层（画布）�
   expect(canvasFilters.length).toBeGreaterThan(0)
   expect(new Set(canvasFilters)).toEqual(new Set(['none']))
   await page.keyboard.press('Escape')
-
-  // 对话框（设置）也是玻璃。
-  await page.locator('.kc-tool[aria-label="设置"]').click()
-  await expect(page.locator('.kc-settings')).toBeVisible()
-  expect(await backdrop(page, '.k-dlg')).toMatch(/blur/)
 })
 
 test('theme-reduced: 减少透明度下玻璃变实色（bg-400、没有模糊），关掉又回来', async ({ page }) => {
@@ -199,9 +194,9 @@ test('theme-console-unchanged: Console 的颜色、圆角、玻璃 token 逐项�
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe('rgb(4, 5, 7)')
 })
 
-test('theme-dialog: 菜单 › 外观里点 Graphite 就换主题，减少透明度的开关管玻璃', async ({ page }) => {
+test('theme-dialog: 设置 › 外观里点 Graphite 就换主题，减少透明度的开关管玻璃', async ({ page }) => {
   await page.goto('/agents.html?appearance')
-  const dialog = page.getByRole('dialog', { name: '外观' })
+  const dialog = page.getByRole('dialog', { name: '设置' })
   await expect(dialog).toBeVisible()
   const html = page.locator('html')
   await expect(html).toHaveAttribute('data-theme', 'console')

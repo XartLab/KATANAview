@@ -1,6 +1,15 @@
-import { NO_PLAYBOOK, PERIODS, rangeLabel, SOURCE_NAMES, type JournalFilter } from '../../ledger/journal-filter'
-import { localClock } from '../../ledger/journal-clock'
-import { ACCOUNT_SOURCES, type Account, type Playbook } from '../../ledger/types'
+import {
+  NO_PLAYBOOK,
+  PERIODS,
+  rangeLabel,
+  SOURCE_NAMES,
+  type JournalFilter,
+  ACCOUNT_SOURCES,
+  type Account,
+  type Playbook,
+} from '@katanaview/ledger'
+import { zonedClock } from '../../time/clock'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import type { PanelContext } from '../kit/types'
@@ -30,7 +39,7 @@ export function JournalFilterBar({
   playbooks: readonly Playbook[]
 }) {
   const set = (key: string, value: string) => ctx.dispatch({ type: 'set', key, value })
-  const shown = rangeLabel(filter, now, localClock)
+  const shown = rangeLabel(filter, now, zonedClock(useDisplayZone()))
   const dateValue = (side: 'from' | 'to') => (filter.period === 'custom' ? filter[side] : (shown[side] ?? ''))
   const editDate = (side: 'from' | 'to', value: string) => {
     if (filter.period !== 'custom') {

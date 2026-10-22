@@ -81,3 +81,27 @@ describe('tradesRoundTheClock', () => {
     expect(tradesRoundTheClock({ category: 'forex' })).toBe(false)
   })
 })
+
+describe('按中文简称搜', () => {
+  const MAOTAI: Instrument = {
+    ref: '600519@sse',
+    code: '600519',
+    symbol: '600519',
+    venue: 'sse',
+    category: 'stocks',
+    product: 'spot',
+    base: '600519',
+    quote: 'CNY',
+    precision: 2,
+    tickSize: 0.01,
+    name: '贵州茅台',
+  }
+  const find = (text: string) =>
+    searchInstruments([...INSTRUMENTS, MAOTAI], QUOTES, parseSymbolQuery(text), emptyFilter()).map((row) => row.base)
+
+  it('简称的一部分、全名、代码都找得到', () => {
+    expect(find('茅台')).toEqual(['600519'])
+    expect(find('贵州茅台')).toEqual(['600519'])
+    expect(find('600519')).toEqual(['600519'])
+  })
+})

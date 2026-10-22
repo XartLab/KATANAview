@@ -1,6 +1,6 @@
 import { useSelector } from '@tanstack/react-store'
 import { venueById } from '@katanaview/market'
-import { loadDirectory, useDataSources, useDirectory } from '../connections/data-sources'
+import { loadDirectory, useDirectory, useServiceSources } from '../connections/data-sources'
 import { VenueLogo } from '../ui/VenueLogo'
 import { PanelState } from '../panels/kit/PanelState'
 import type { ShellDialog } from '../panels/kit/types'
@@ -15,13 +15,14 @@ import { specFor } from '../panels/registry'
 import type { AgentPref } from '../connections/agents'
 import { AgentConnections } from './AgentConnections'
 import { AgentPermissions } from './AgentPermissions'
+import { AboutDialog } from './AboutDialog'
 import { AlertDialog } from './AlertDialog'
-import { AppearanceDialog } from './AppearanceDialog'
+import { AppSettingsDialog } from './AppSettingsDialog'
 import { LocalServiceConnections } from './LocalServiceConnections'
-import { SoundDialog } from './SoundDialog'
+import { OkxAccountConnections } from './OkxAccountConnections'
 import { SymbolSearch } from './SymbolSearch'
 
-// 外壳级对话框：连接、声音、外观、品种搜索、建告警、未实装入口。只显示真实连接到的数据；没连接时如实空着。
+// 外壳级对话框：连接、设置、关于、品种搜索、建告警、未实装入口。只显示真实连接到的数据；没连接时如实空着。
 
 export function ShellDialogs({
   dialog,
@@ -96,8 +97,10 @@ export function ShellDialogs({
           onClose()
         }}
       />
-      <SoundDialog open={dialog?.type === 'sound'} onOpenChange={close} controller={controller} />
-      <AppearanceDialog open={dialog?.type === 'appearance'} onOpenChange={close} controller={controller} />
+      {dialog?.type === 'settings' && (
+        <AppSettingsDialog controller={controller} initialPage={dialog.page} onClose={onClose} />
+      )}
+      <AboutDialog open={dialog?.type === 'about'} onOpenChange={close} />
       <AlertDialog target={dialog?.type === 'alert' ? dialog : null} controller={controller} onClose={onClose} />
       <ConsoleDialog
         open={dialog?.type === 'unbuilt'}
@@ -140,8 +143,9 @@ function ConnectionsDialog({
   onAgent: (next: AgentPref) => void
   controller: ConsoleController
 }) {
-  const sources = useDataSources()
-  const count = connections.length + (agent.connected ? 1 : 0)
+  const sources = useServiceSources()
+  // 只数连接窗里列得出的：存下来的连接指向还没连上的服务（或服务里没有的数据源）时不算「已连接」。
+  const count = sources.filter((source) => connections.includes(source.id)).length + (agent.connected ? 1 : 0)
   return (
     <ConsoleDialog
       open={open}
@@ -190,10 +194,12 @@ function ConnectionsDialog({
           })}
         </div>
         <LocalServiceConnections />
+        <OkxAccountConnections />
         <AgentConnections agent={agent} open={open} onChange={onAgent} />
         <AgentPermissions controller={controller} />
         <p className="k-help">
-          Agent 的话只是建议，不能下单。交易账户还没有接：下单必须先经过唯一的 Execution Gateway 与全局交易锁。
+          Agent 的话只是建议，不能下单。OKX 模拟盘账户目前只读；交易账户还没有接：下单必须先经过唯一的 Execution Gateway
+          与全局交易锁。
         </p>
       </div>
     </ConsoleDialog>

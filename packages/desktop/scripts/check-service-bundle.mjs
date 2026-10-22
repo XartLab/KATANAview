@@ -18,6 +18,18 @@ export const SIM_MARKERS = [
   'subscribeSimQuotes',
   'SIM_EPOCH',
   'SIM_INSTRUMENTS',
+  // 币安的假交易所与开发入口的环境变量开关（#325）：连接器本体在正式产物里，假的不在。
+  'createFakeBinance',
+  'KATANA_BINANCE',
+  // 假 OKX（#404）：本地的 REST + WebSocket 假服务和它的构造数据，只给开发 / 测试。
+  'startFakeOkx',
+  'FAKE_INSTRUMENTS',
+  'fakeCandleRow',
+  'KATANA_OKX',
+  // 假 OKX 的私有账户部分与内存保险箱（#405）：验签、假账户数据、不落盘的保险箱，只给开发 / 测试；正式构建的保险箱只有加密落盘或「不可用」。
+  'FAKE_CREDENTIALS',
+  'createFakeAccount',
+  'createMemoryVault',
 ]
 
 /** 主进程不该带的东西：ws 的标记（主进程只从服务包的 access、protocol 两个小出口取东西）。 */

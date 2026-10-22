@@ -1,0 +1,346 @@
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { LIMIT_KINDS } from '@katanaview/execution'
+import { LIMIT_ACTION_NAMES, LIMIT_KIND_NAMES, TRADING_OPS } from '@katanaview/market/wire'
+import { cleanup, cid, snapshot, spy, start, T0, SIM1, total, trader } from './test-support.ts'
+
+afterEach(cleanup)
+
+// 交易模块的协议测试（决策记录 0029 第 9 节 PR2 的验收）：真 WebSocket，经测试车道；每条车道一个内存库的交易模块，用例之间互不影响。
+// 要真进程的（崩溃恢复、第二个进程）在 trading-process.test.ts，库坏了的在 trading-storage.test.ts。
+
+const LOCKED = { ok: false, code: 'locked' }
+
+describe('锁上以后直接往服务发命令也被拒（0029 验收 1）', () => {
+  it('lock.set 之后 order.place 开仓回 locked；台账行数不变，场所收到 0 次 submit', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    expect(await t.lock(true)).toEqual({ ok: true })
+    const before = total(await snapshot(t.ui))
+    const submits = spy.calls.submit.length
+    expect(await t.place(t.order('buy', '1'))).toMatchObject(LOCKED)
+    expect(await t.place(t.order('buy', '1', { type: 'limit', price: t.limitBelow() }))).toMatchObject(LOCKED)
+    expect(total(await snapshot(t.ui))).toBe(before)
+    expect(spy.calls.submit.length).toBe(submits)
+    // 解锁以后同样的单就进去了：证明上面拒的是锁，不是别的
+    expect(await t.lock(false)).toEqual({ ok: true })
+    expect(await t.place(t.order('buy', '1', { type: 'limit', price: t.limitBelow() }))).toMatchObject({ ok: true })
+    expect(spy.calls.submit.length).toBe(submits + 1)
+  })
+})
+
+describe('锁着时只许减仓：第 4 节的表，每行一条断言', () => {
+  it('开仓、加仓、反手被拒；减仓、平仓放行', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    await t.fill('buy', '1')
+    expect(await t.net()).toBeCloseTo(1)
+    await t.lock(true)
+    expect(await t.place(t.order('buy', '1'))).toMatchObject(LOCKED) // 加仓
+    expect(await t.place(t.order('sell', '2'))).toMatchObject(LOCKED) // 一张单反手
+    expect(await t.cmd('position.reverse', { account: t.account, instrument: SIM1 })).toMatchObject(LOCKED)
+    expect(await t.place(t.order('sell', '0.4'))).toMatchObject({ ok: true }) // 减仓
+    await t.advance()
+    expect(await t.net()).toBeCloseTo(0.6)
+    expect(await t.cmd('position.close', { account: t.account, instrument: SIM1 })).toMatchObject({ ok: true }) // 平仓
+    await t.advance()
+    expect(await t.net()).toBeCloseTo(0)
+    expect(await t.place(t.order('buy', '1'))).toMatchObject(LOCKED) // 从空仓开仓
+  })
+
+  it('撤止损、把止损挪远被拒；撤止盈、把止损挪近放行；保护单的新设与收紧放行，移除与放松被拒', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    await t.fill('buy', '1')
+    const stop = Math.round(t.last() * 0.9)
+    const profit = Math.round(t.last() * 1.1)
+    expect(
+      await t.cmd('protection.set', {
+        account: t.account,
+        instrument: SIM1,
+        takeProfit: String(profit),
+        stopLoss: String(stop),
+      }),
+    ).toMatchObject({ ok: true })
+    const legs = await t.working()
+    const stopOrder = legs.find((row) => row.type === 'stop')!
+    const profitOrder = legs.find((row) => row.type === 'limit')!
+    expect(stopOrder && profitOrder).toBeTruthy()
+    await t.lock(true)
+    expect(await t.cmd('order.cancel', { order: stopOrder.id })).toMatchObject(LOCKED)
+    expect(await t.cmd('order.amend', { order: stopOrder.id, patch: { stopPrice: String(stop - 100) } })).toMatchObject(
+      LOCKED,
+    ) // 挪远
+    expect(await t.cmd('protection.set', { account: t.account, instrument: SIM1, stopLoss: null })).toMatchObject(
+      LOCKED,
+    ) // 移除
+    expect(
+      await t.cmd('protection.set', { account: t.account, instrument: SIM1, stopLoss: String(stop - 100) }),
+    ).toMatchObject(LOCKED) // 放松
+    expect(
+      await t.cmd('protection.set', { account: t.account, instrument: SIM1, stopLoss: String(stop + 100) }),
+    ).toMatchObject({ ok: true }) // 收紧
+    expect(await t.cmd('order.amend', { order: stopOrder.id, patch: { stopPrice: String(stop + 200) } })).toMatchObject(
+      {
+        ok: true,
+      },
+    ) // 挪近
+    expect(await t.cmd('order.cancel', { order: profitOrder.id })).toMatchObject({ ok: true }) // 撤止盈
+  })
+
+  it('改杠杆：提高、改保证金模式被拒，降低放行', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    const change = (extra: Record<string, unknown>) => ({ account: t.account, instrument: SIM1, ...extra })
+    expect(await t.cmd('margin.set', { change: change({ kind: 'leverage', leverage: 10 }) })).toMatchObject({
+      ok: true,
+    })
+    await t.lock(true)
+    expect(await t.cmd('margin.set', { change: change({ kind: 'leverage', leverage: 15 }) })).toMatchObject(LOCKED)
+    expect(await t.cmd('margin.set', { change: change({ kind: 'mode', mode: 'isolated' }) })).toMatchObject(LOCKED)
+    expect(await t.cmd('margin.set', { change: change({ kind: 'leverage', leverage: 5 }) })).toMatchObject({ ok: true })
+  })
+
+  it('order.check 预检也按锁判：开仓回 locked，减仓通过', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    await t.fill('buy', '1')
+    await t.lock(true)
+    expect(await t.ui.request('order.check', { request: t.order('buy', '1') })).toMatchObject(LOCKED)
+    expect(await t.ui.request('order.check', { request: t.order('sell', '0.5') })).toMatchObject({ ok: true })
+  })
+})
+
+describe('agent 角色', () => {
+  const uiOnly = Object.entries(TRADING_OPS).filter(([, def]) => !(def.roles as readonly string[]).includes('agent'))
+
+  it('op 表里只有 order.check 和 pending.submit 给 agent', () => {
+    expect(
+      Object.entries(TRADING_OPS)
+        .filter(([, def]) => (def.roles as readonly string[]).includes('agent'))
+        .map(([name]) => name)
+        .sort(),
+    ).toEqual(['order.check', 'pending.submit'])
+  })
+
+  it('order.place、pending.accept、lock.set、risk.action 都回 forbidden；表里其余只给 ui 的 op 也一样', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    const submits = spy.calls.submit.length
+    const before = total(await snapshot(t.ui))
+    await expect(t.agent.request('order.place', { cid: cid(), request: t.order('buy', '1') })).rejects.toMatchObject({
+      code: 'forbidden',
+    })
+    await expect(t.agent.request('pending.accept', { cid: cid(), id: 'p-x' })).rejects.toMatchObject({
+      code: 'forbidden',
+    })
+    await expect(t.agent.request('lock.set', { cid: cid(), locked: false })).rejects.toMatchObject({
+      code: 'forbidden',
+    })
+    await expect(
+      t.agent.request('risk.action', { cid: cid(), action: { type: 'pending.cancel', id: 'x' } }),
+    ).rejects.toMatchObject({ code: 'forbidden' })
+    // 角色先于参数：连参数都不对的请求，没权限的也只知道 forbidden
+    for (const [name, def] of uiOnly) {
+      if (def.kind === 'request') await expect(t.agent.request(name, {})).rejects.toMatchObject({ code: 'forbidden' })
+      else {
+        const watch = t.agent.watch(name, {})
+        await watch.until(() => watch.error !== null)
+        expect(watch.error).toMatchObject({ code: 'forbidden' })
+      }
+    }
+    expect(spy.calls.submit.length).toBe(submits)
+    expect(total(await snapshot(t.ui))).toBe(before)
+  })
+
+  it('pending.submit 成功：减仓单入队；锁着时增加敞口的被拒绝入队；人接受以前一张单也没发出去', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    await t.fill('buy', '1')
+    const submits = spy.calls.submit.length
+    const queued = await t.agent.request('pending.submit', {
+      cid: cid(),
+      request: t.order('sell', '0.5'),
+      note: '先减一半',
+      agent: 'agent:test',
+    })
+    expect(queued).toMatchObject({ ok: true })
+    await t.lock(true)
+    expect(
+      await t.agent.request('pending.submit', {
+        cid: cid(),
+        request: t.order('buy', '1'),
+        note: '加仓',
+        agent: 'agent:test',
+      }),
+    ).toMatchObject(LOCKED)
+    expect(
+      await t.agent.request('pending.submit', {
+        cid: cid(),
+        request: t.order('sell', '0.2'),
+        note: '再减一点',
+        agent: 'agent:test',
+      }),
+    ).toMatchObject({ ok: true })
+    expect(spy.calls.submit.length).toBe(submits)
+    const trading = t.ui.watch('trading.watch')
+    await trading.until(() => trading.items.length > 0)
+    const state = (trading.items.at(-1) as { state: { pending: { state: string }[] } }).state
+    expect(state.pending.filter((item) => item.state === 'pending')).toHaveLength(2)
+    // 锁着时人接受减仓单：放行
+    expect(await t.cmd('pending.accept', { id: (queued as { id: string }).id })).toMatchObject({ ok: true })
+    expect(spy.calls.submit.length).toBe(submits + 1)
+  })
+
+  it('待确认订单 1 小时没人处理就作废，不能再接受', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    await t.fill('buy', '1')
+    const queued = (await t.agent.request('pending.submit', {
+      cid: cid(),
+      request: t.order('sell', '0.5'),
+      note: '减仓',
+      agent: 'agent:test',
+    })) as { id: string }
+    await t.setTime(T0 + 3_600_000 + 1_000)
+    expect(await t.cmd('pending.accept', { id: queued.id })).toMatchObject({ ok: false, code: 'unknown' })
+    expect(await t.net()).toBeCloseTo(1)
+  })
+})
+
+describe('cid 去重', () => {
+  it('同一个 cid 发两次，只有一张单，两次回的结果一样', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    const request = t.order('buy', '1', { type: 'limit', price: t.limitBelow() })
+    const submits = spy.calls.submit.length
+    const params = { cid: 'same-cid', request }
+    const first = await t.ui.request('order.place', params)
+    const second = await t.ui.request('order.place', params)
+    expect(first).toMatchObject({ ok: true })
+    expect(second).toEqual(first)
+    expect(spy.calls.submit.length).toBe(submits + 1)
+    expect(await t.working()).toHaveLength(1)
+  })
+
+  it('同一个 cid 配不同的参数：拒，不当作重试', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    const price = t.limitBelow()
+    await t.ui.request('order.place', { cid: 'reuse', request: t.order('buy', '1', { type: 'limit', price }) })
+    expect(
+      await t.ui.request('order.place', { cid: 'reuse', request: t.order('buy', '2', { type: 'limit', price }) }),
+    ).toMatchObject({ ok: false, code: 'invalid' })
+    expect(await t.working()).toHaveLength(1)
+  })
+
+  it('被拒的结果也记着：锁着时重试同一个 cid，解锁以后仍是第一次的拒绝，不会偷偷下单', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    await t.lock(true)
+    const params = { cid: 'rejected-once', request: t.order('buy', '1') }
+    expect(await t.ui.request('order.place', params)).toMatchObject(LOCKED)
+    await t.lock(false)
+    expect(await t.ui.request('order.place', params)).toMatchObject(LOCKED)
+    expect(await t.net()).toBe(0)
+    expect(await t.working()).toHaveLength(0)
+  })
+})
+
+describe('四条订阅', () => {
+  it('trading.watch：先推一次状态；锁的变化推新状态；待确认入队推 pending.added 事件', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    const watch = t.ui.watch('trading.watch')
+    await watch.until(() => watch.items.length > 0)
+    type State = {
+      locked: { locked: boolean; at: number | null; by: string | null }
+      storage: { state: string }
+      venues: unknown[]
+    }
+    const states = () =>
+      (watch.items as { kind: string; state: State }[])
+        .filter((item) => item.kind === 'state')
+        .map((item) => item.state)
+    expect(states()[0]).toMatchObject({ locked: { locked: false }, storage: { state: 'ok' } })
+    expect(states()[0].venues).toEqual([{ id: 'replay', source: 'replay', state: 'ready' }])
+    await t.lock(true)
+    await watch.until(() => states().at(-1)?.locked.locked === true)
+    expect(states().at(-1)?.locked).toEqual({ locked: true, at: T0, by: 'ui' })
+    await t.lock(false)
+    await t.fill('buy', '1')
+    await t.agent.request('pending.submit', {
+      cid: cid(),
+      request: t.order('sell', '0.5'),
+      note: 'x',
+      agent: 'agent:test',
+    })
+    await watch.until(() => watch.items.some((item) => (item as { event?: string }).event === 'pending.added'))
+  })
+
+  it('ledger.watch：首推全量以 synced 收尾；之后只推增量；带 since 重订不重推旧的', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    const watch = t.ui.watch('ledger.watch')
+    const synced = () => watch.items.filter((item) => (item as { type: string }).type === 'synced') as { rev: number }[]
+    await watch.until(() => synced().length > 0)
+    expect((watch.items[0] as { type: string }).type).toBe('reset')
+    const rev = synced()[0].rev
+    const known = watch.items.length
+    await t.place(t.order('buy', '1', { type: 'limit', price: t.limitBelow() }))
+    await watch.until(() => synced().length > 1)
+    const added = watch.items.slice(known) as { type: string; kind?: string }[]
+    expect(added.some((item) => item.type === 'record' && item.kind === 'orders')).toBe(true)
+    expect(added.some((item) => item.type === 'reset')).toBe(false)
+    // 断线重订：带上次的 rev，只补错过的
+    const resumed = t.ui.watch('ledger.watch', { since: rev })
+    await resumed.until(() => resumed.items.some((item) => (item as { type: string }).type === 'synced'))
+    const kinds = (resumed.items as { type: string; kind?: string }[])
+      .filter((item) => item.type === 'record')
+      .map((item) => item.kind)
+    expect(kinds).toContain('orders')
+    expect(kinds).not.toContain('accounts')
+    expect(kinds).not.toContain('instruments')
+  })
+
+  it('ledger.watch：带 since 且恰好等于当前 rev 重订：没有增量也以 synced(当前 rev) 收尾，之后没变化不再推', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    const first = t.ui.watch('ledger.watch')
+    await first.until(() => first.items.some((item) => (item as { type: string }).type === 'synced'))
+    const rev = (first.items.at(-1) as { rev: number }).rev
+    first.close()
+    const resumed = t.ui.watch('ledger.watch', { since: rev })
+    await resumed.until(() => resumed.items.some((item) => (item as { type: string }).type === 'synced'))
+    expect(resumed.items).toEqual([{ type: 'synced', rev }])
+  })
+
+  it('risk.watch：设限额以后推这个账户的读数；account.quote.watch：回放往前走，价格跟着推', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    const risk = t.ui.watch('risk.watch')
+    await risk.until(() => risk.items.length > 0)
+    expect(
+      await t.cmd('risk.action', {
+        action: {
+          type: 'limit.set',
+          limit: { kind: 'dailyLoss', accountId: t.account, value: '500', action: 'lock' },
+          confirmed: true,
+        },
+      }),
+    ).toMatchObject({ ok: true, effect: 'applied' })
+    await risk.until(() => (risk.items.at(-1) as { view: { limits: unknown[] } }).view.limits.length === 1)
+    expect((risk.items.at(-1) as { account: string }).account).toBe(t.account)
+
+    const before = t.quote.items.length
+    await t.advance(60_000)
+    await t.quote.until(() => t.quote.items.length > before)
+    expect(Number((t.quote.items.at(-1) as [string, string])[1])).toBeGreaterThan(0)
+  })
+})
+
+describe('线路上的名字对得上执行包', () => {
+  it('限额种类与动作的清单和 execution 包一致（线上一份、包里一份，不许分叉）', () => {
+    expect([...LIMIT_KIND_NAMES].sort()).toEqual([...LIMIT_KINDS].sort())
+    expect([...LIMIT_ACTION_NAMES].sort()).toEqual(['lock', 'notify', 'reduceOnly'])
+  })
+})
