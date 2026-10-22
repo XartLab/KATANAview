@@ -47,8 +47,21 @@ Nothing has been released yet. This entry describes what the application does to
   closed before that moment, so no later high or low leaks in. Trades are played up to the replay time and replay
   orders fill against them. Trade history has a reach limit set by the exchange: Binance perpetuals only keep the
   last 48 hours and OKX the last 3 months (Binance spot has no limit). Earlier than that the chart still plays, the
-  trade panels say why there are no trades, and replay orders will not fill. The order book and 24-hour quotes are
-  not available in replay.
+  trade panels say why there are no trades, and replay trading estimates fills from the bars instead (see below).
+  The order book and 24-hour quotes are not available in replay.
+- **Replay trading before the exchange's trade history estimates fills from bars, and says so.** When you start
+  replay trading at a point the exchange has no trades for (Binance perpetuals more than 48 hours back, OKX more than
+  3 months back), the setup form tells you first, and the account is marked "按 K 线估算" (estimated from bars) in the
+  replay trading panel, the results dialog, the list of trades and the paused list. Fills are estimated from bars
+  that have already closed: the price is assumed to go open → high → low → close when the open is nearer the high,
+  otherwise open → low → high → close; market orders fill at the next bar's open, stop orders at their trigger price
+  (or the open when the bar gaps past it), and when a take-profit and a stop-loss are both reached in the same bar
+  the stop-loss is taken. The bar that was in progress when you placed an order never fills it. Estimated fills
+  never show up in the tape, footprint or other trade panels. A session keeps the way it fills for its whole life.
+- **Replaying the same period a second time loads it from disk.** The history that Binance and OKX replay fetches is now
+  kept on your computer, in the app's data folder, so replaying the same stretch again does not ask the exchange for it
+  again and starts much sooner. Only time periods that have already finished are stored; the cache holds at most 2 GB
+  and drops the least recently used history when it is full, and a damaged file is thrown away and fetched again.
 - **Real Binance market data, built in and key-free.** The local service now connects to Binance's public
   market data for you: spot and USDⓈ-M perpetual symbols, historical and live candles, tick-by-tick trades, a live
   order book, 24-hour quotes, and for perpetuals the funding rate and open interest. It is read-only: no account, no

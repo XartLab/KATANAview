@@ -8,12 +8,20 @@ import type {
   Trade,
   TradesRequest,
 } from '@katanaview/market/wire'
-import { withHistoryReplay, withResample, type Instrument, type Quote24h } from '@katanaview/market'
+import {
+  withHistoryCache,
+  withHistoryReplay,
+  withResample,
+  type HistoryCache,
+  type Instrument,
+  type Quote24h,
+} from '@katanaview/market'
 import {
   CAPABILITY_IDS,
   type Capability,
   type CapabilityId,
   type Directory,
+  type ReplayHistory,
   type ServedSource,
   type SourceInfo,
 } from '@katanaview/market/wire'
@@ -55,6 +63,8 @@ export type OkxAdapterOptions = {
   stream: OkxStream
   /** 账户（只读）；不给就是这个数据源没有账户能力，两个能力都写「没有」。 */
   account?: AccountPort
+  /** 历史行情的块缓存（#394 PR 5）：给了，回放取过的历史存下来，同一段第二次不再发请求。 */
+  historyCache?: HistoryCache
   /** 品种目录（instruments）缓存多久，毫秒；默认一小时（新上市的品种一小时内出现）。 */
   directoryTtlMs?: number
   /** 盘口重订的退避（测试里给 0）。 */
@@ -75,6 +85,16 @@ export const MAX_LIVE_QUOTES = 200
 const SYNTHESIZED_PRESETS = ['D2', 'D3', 'MN3', 'MN6', 'Y']
 /** 历史逐笔能往回取多久（3 个月按 90 天算，留一天余量）。 */
 const HISTORY_TRADES_WINDOW_MS = 89 * 86_400_000
+/**
+ * 回放里的历史（#394）：现货、永续一样，逐笔只有最近 3 个月，更早的回放交易按 1 分钟线估算。
+ * 连接器截逐笔（tradesFrom）和回放场所定撮合口径（能力声明的 replayHistory）用的是这同一张表。
+ */
+const REPLAY_HISTORY: ReplayHistory[] = (['spot', 'perp'] as const).map((product) => ({
+  product,
+  finest: 'M1',
+  tradesWindowMs: HISTORY_TRADES_WINDOW_MS,
+  text: 'OKX 的历史逐笔只能取最近 3 个月，这一段回放没有逐笔',
+}))
 const CANDLES_PAGE = 300
 const HISTORY_CANDLES_PAGE = 100
 const TRADES_PAGE = 500
@@ -152,6 +172,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       firstTime: FIRST_TIME,
       state: 'ready',
       capabilities: complete,
+      replayHistory: REPLAY_HISTORY,
     }
   }
 
@@ -535,6 +556,9 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
     }
   }
 
+  const cachedHistory = (history: Datafeed) =>
+    options.historyCache ? withHistoryCache(history, options.historyCache, OKX_SOURCE_ID) : history
+
   return {
     info,
     watch(listener) {
@@ -557,12 +581,9 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
     replay(clock): ServedSource {
       const now = () => Date.now()
       return {
-        feed: withHistoryReplay(withResample(feed(now), { native: () => NATIVE_FRAMES }), clock, {
-          finest: () => 'M1',
-          tradesFrom: () => ({
-            time: Date.now() - HISTORY_TRADES_WINDOW_MS,
-            text: 'OKX 的历史逐笔只能取最近 3 个月，这一段回放没有逐笔',
-          }),
+        feed: withHistoryReplay(cachedHistory(withResample(feed(now), { native: () => NATIVE_FRAMES })), clock, {
+          finest: () => REPLAY_HISTORY[0].finest,
+          tradesFrom: () => ({ time: Date.now() - HISTORY_TRADES_WINDOW_MS, text: REPLAY_HISTORY[0].text }),
         }),
         // 目录照实时的，24 小时行情是现在的、不是回放那一刻的，回放里不给。
         directory: async () => ({ instruments: (await loadCatalog(now())).instruments, quotes: new Map() }),

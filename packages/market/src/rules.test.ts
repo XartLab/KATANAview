@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Instrument } from './instruments'
-import { badgesOf, boardOf, flagsOf, isTradingDay, limitPrices, rulesFor, sessionOf } from './rules'
+import { badgesOf, boardOf, flagsOf, isTradingDay, limitPrices, rulesFor, sellableQty, sessionOf } from './rules'
 
 // 金样例的出处见 rules-cn.ts 各表旁的条号（深交所《交易规则（2026年修订）》为主，#454 调研笔记 2026-10-21 读）。
 
@@ -152,5 +152,39 @@ describe('板块、标记与徽标', () => {
     expect(badgesOf(STAR).map((badge) => badge.label)).toEqual(['科'])
     expect(badgesOf({ board: 'chinext', flags: ['st'] }).map((badge) => badge.label)).toEqual(['创', 'ST'])
     expect(badgesOf(BSE)[0].title).toContain('北交所')
+  })
+})
+
+describe('可卖数量（#461）', () => {
+  const buys = [
+    { qty: 500, time: at('2026-10-20', '10:00') },
+    { qty: 300, time: at('2026-10-21', '09:45') },
+  ]
+
+  it('T+1：昨天持有 500、今天买 300，持仓 800 可卖 500', () => {
+    expect(sellableQty(MAOTAI, DAY, 800, buys)).toBe(500)
+  })
+
+  it('第二天今天买的那部分也能卖了', () => {
+    expect(sellableQty(MAOTAI, at('2026-10-22', '09:31'), 800, buys)).toBe(800)
+  })
+
+  it('按交易所当地日期认「今天」：UTC 前一天 17:00 是东八区当天 01:00', () => {
+    const overnight = [{ qty: 300, time: Date.parse('2026-10-20T17:00:00Z') }]
+    expect(sellableQty(MAOTAI, DAY, 800, overnight)).toBe(500)
+  })
+
+  it('T+0 的债券 ETF 全部可卖', () => {
+    const bondEtf = stock({ symbol: '511010', venue: 'sse', kind: 'fund', rules: { settlement: 'T+0' } })
+    expect(sellableQty(bondEtf, DAY, 800, buys)).toBe(800)
+  })
+
+  it('今天先买后卖，买入量比持仓多时可卖是 0，不出负数', () => {
+    expect(sellableQty(MAOTAI, DAY, 200, buys)).toBe(0)
+  })
+
+  it('交易所没有规则时是 null', () => {
+    const btc = stock({ symbol: 'BTCUSDT', venue: 'binance', category: 'crypto' })
+    expect(sellableQty(btc, DAY, 1, buys)).toBeNull()
   })
 })

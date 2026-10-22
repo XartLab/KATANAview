@@ -36,9 +36,9 @@ test.afterEach(async () => {
   fake = null
 })
 
-/** 合成的历史：从 BASE 起每分钟一根；交易所「现在」走到 latest.time 这一根。 */
-function history(now: number) {
-  const base = minuteOf(now) - 300 * MINUTE
+/** 合成的历史：从 BASE（现在往前 minutes 分钟）起每分钟一根；交易所「现在」走到 latest.time 这一根。 */
+function history(now: number, minutes = 300) {
+  const base = minuteOf(now) - minutes * MINUTE
   const state = { latest: minuteOf(now) - 5 * MINUTE }
   const closeOf = (time: number) => 80_000 + (time - base) / MINUTE
   const row = (time: number) => {
@@ -61,6 +61,18 @@ function history(now: number) {
   return { state, closeOf, base, row }
 }
 
+/** 假币安的 klines 接口：按 startTime / endTime / limit 从合成的历史里取（不给 startTime 取最近的 limit 根）。 */
+const klinesOf =
+  (synthetic: ReturnType<typeof history>) =>
+  ({ query }: { query: Record<string, string | undefined> }) => {
+    const limit = Number(query.limit ?? 500)
+    const from = query.startTime === undefined ? synthetic.base : Math.max(synthetic.base, Number(query.startTime))
+    const until = Math.min(synthetic.state.latest, query.endTime === undefined ? Infinity : Number(query.endTime))
+    const times: number[] = []
+    for (let time = from; time <= until; time += MINUTE) times.push(time)
+    return { body: (query.startTime === undefined ? times.slice(-limit) : times.slice(0, limit)).map(synthetic.row) }
+  }
+
 async function start(now = Date.now()) {
   const exchange = (fake = await createFakeBinance())
   const spot = fixture('spot-rest.json')
@@ -70,16 +82,12 @@ async function start(now = Date.now()) {
   exchange.on('spot', '/api/v3/ticker/24hr', { body: [spot.spot_ticker24hr] })
   exchange.on('perp', '/fapi/v1/ticker/24hr', { body: [futures.fut_ticker24hr] })
   const synthetic = history(now)
-  exchange.on('spot', '/api/v3/klines', ({ query }) => {
-    const limit = Number(query.limit ?? 500)
-    const from = query.startTime === undefined ? synthetic.base : Math.max(synthetic.base, Number(query.startTime))
-    const until = Math.min(synthetic.state.latest, query.endTime === undefined ? Infinity : Number(query.endTime))
-    const times: number[] = []
-    for (let time = from; time <= until; time += MINUTE) times.push(time)
-    return { body: (query.startTime === undefined ? times.slice(-limit) : times.slice(0, limit)).map(synthetic.row) }
-  })
+  exchange.on('spot', '/api/v3/klines', klinesOf(synthetic))
+  // 永续：60 小时的 1 分钟线（比逐笔能取的 48 小时更早，回放到那里只能按 K 线估算）。
+  const perp = history(now, 60 * 60)
+  exchange.on('perp', '/fapi/v1/klines', klinesOf(perp))
   service = await startService({ KATANA_BINANCE: JSON.stringify({ endpoints: exchange.endpoints, tuning: TUNING }) })
-  return { exchange, ...synthetic }
+  return { exchange, ...synthetic, perp }
 }
 
 const bars = (page: Page) =>
@@ -235,4 +243,70 @@ test('回放币安的真实历史（#394）：点一根 K 线开始，它只露�
   const stepped = await bars(page)
   expect(stepped.at(-2)).toEqual({ time: target, close: closeOf(target) })
   expect(stepped.at(-1)!.close).toBe(closeOf(target + MINUTE) - 1)
+})
+
+test('回放币安永续 48 小时以前（#394）：没有逐笔，回放交易按 K 线估算并标出来；市价单按提交以后第一根的开盘价成交', async ({
+  page,
+}) => {
+  const now = Date.now()
+  const { perp } = await start(now)
+  const PERP = 'BTCUSDT.P@binance'
+  await page.setViewportSize({ width: 1100, height: 760 })
+  await openViaService(page, () => service!.main(), {
+    kind: 'replayTrading',
+    symbol: PERP,
+    connections: ['service:binance'],
+    settings: { cash: 100_000 },
+    width: 900,
+    height: 600,
+  })
+  const pane = page.locator('#pane')
+  // 起点在 55 小时以前：币安永续的逐笔取不到这么早，开账户前先说会按 K 线估算
+  const target = minuteOf(now) - 55 * 60 * MINUTE
+  await page.evaluate((start) => window.panelHarness.replay(start, 20, 'harness', 'all'), target)
+  await expect(pane.getByRole('heading', { name: '开始回放交易' })).toBeVisible({ timeout: 20_000 })
+  const note = pane.getByRole('note')
+  await expect(note).toContainText('按 K 线估算', { timeout: 20_000 })
+  await pane.getByRole('button', { name: '开始回放交易' }).click()
+  const badge = pane.locator('.kc-rt-head .kc-rt-estimate')
+  await expect(badge).toBeVisible()
+  // 用户看得见：有面积，字是琥珀色（不是透明、不是和背景一个色）
+  const look = await badge.evaluate((node) => {
+    const box = node.getBoundingClientRect()
+    return { width: box.width, height: box.height, color: getComputedStyle(node).color, text: node.textContent }
+  })
+  expect(look.width).toBeGreaterThan(20)
+  expect(look.height).toBeGreaterThan(8)
+  expect(look.text).toBe('按 K 线估算')
+  expect(look.color).toBe('rgb(255, 192, 58)')
+  const account = (await page.evaluate(() => window.panelHarness.ledgerQuery({ kind: 'accounts' }))) as {
+    id: string
+    replay: { fidelity?: string; start: number }
+  }[]
+  expect(account[0].replay.fidelity).toBe('bar')
+
+  // 市价买 0.1：提交那一刻正在走的那一根不参与，按下一根（开盘不早于提交时刻）的开盘价成交。
+  // 假币安每根的开盘价 = 收盘价 − 1，量 1.5（四个路径点各 0.375，一个点就够）。
+  await page.evaluate((id) => {
+    const result = window.panelHarness.execution.place(
+      { account: id, instrument: 'BTCUSDT.P@binance', side: 'buy', type: 'market', qty: '0.1' },
+      'ui',
+    )
+    if (!result.ok) throw new Error(result.message)
+  }, account[0].id)
+  type Row = { side: string; qty: string; price: string; time: number }
+  const tradesOf = () =>
+    page.evaluate((id) => window.panelHarness.ledgerQuery({ kind: 'trades', account: id }), account[0].id) as Promise<
+      Row[]
+    >
+  await expect.poll(async () => (await tradesOf()).length, { timeout: 30_000 }).toBe(1)
+  const [fill] = await tradesOf()
+  const orders = (await page.evaluate(
+    (id) => window.panelHarness.ledgerQuery({ kind: 'orders', account: id }),
+    account[0].id,
+  )) as { createdAt: number }[]
+  expect(fill.time % MINUTE).toBe(0)
+  expect(fill.time).toBeGreaterThanOrEqual(orders[0].createdAt)
+  expect(Number(fill.price)).toBe(perp.closeOf(fill.time) - 1)
+  expect(fill).toMatchObject({ side: 'buy', qty: '0.1' })
 })
