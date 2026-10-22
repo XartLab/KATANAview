@@ -104,6 +104,7 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
   simInstrument('SIM3', 'spot', 3, 0.001, { price: 150, volatility: 0.9, volume: 2500, trades: 8, seed: 0x51a3 }),
   simInstrument('SIM4', 'spot', 5, 0.1, { price: 0.5, volatility: 1.1, volume: 400_000, trades: 5, seed: 0x51a4 }),
   // 模拟 A 股，接在加密品种后面（前四个的次序别动，测试按下标取）。ST 的波动比别的大，涨跌停更容易看见（2026 年约十分之一的交易日收在涨跌停价上）。
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
   ashareInstrument('sse', '605990', '模拟沪主板', {
     price: 18.6,
     volatility: 0.4,
@@ -111,6 +112,7 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
     trades: 6,
     seed: 0x51b1,
   }),
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
   ashareInstrument('szse', '004998', '模拟深主板', {
     price: 9.35,
     volatility: 0.45,
@@ -118,6 +120,7 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
     trades: 6,
     seed: 0x51b2,
   }),
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
   ashareInstrument('szse', '309790', '模拟创业板', {
     price: 42.8,
     volatility: 0.7,
@@ -125,6 +128,7 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
     trades: 6,
     seed: 0x51b3,
   }),
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
   ashareInstrument('sse', '689990', '模拟科创板', {
     price: 66.5,
     volatility: 0.75,
@@ -132,6 +136,7 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
     trades: 4,
     seed: 0x51b4,
   }),
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
   ashareInstrument('bse', '920999', '模拟北交所', {
     price: 12.4,
     volatility: 0.9,
@@ -139,6 +144,7 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
     trades: 3,
     seed: 0x51b5,
   }),
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
   ashareInstrument('szse', '004997', 'ST模拟主板', {
     price: 6.2,
     volatility: 0.55,
