@@ -12,7 +12,7 @@ import {
   type AccountState,
   type Capability,
 } from '@katanaview/market/wire'
-import { VaultError, type SecretVault, type VaultStatus } from '../../secrets/vault.ts'
+import { VaultError, type SecretVault, type VaultStatus } from '../../../secrets/vault.ts'
 import { createCredentialStore, type OkxCredentials } from './credentials.ts'
 import {
   externalOrderMessage,

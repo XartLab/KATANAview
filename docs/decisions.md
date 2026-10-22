@@ -1102,3 +1102,10 @@
 - 用户定（2026-10-21）：A 股看板现在就做，「我们需要用，因为我们 A 股、crypto 都做，我们是多市场投资」。这条线和 OKX 人工下单闭环并行；
   第一批内置工具是 A 股六个。A 股第一个适配器用东方财富的公开数据（Claude 提的，免费、不用 key；非官方接口，连接上写明），收费的随后加。
 - 见[决策记录 0030](architecture/adr/0030-data-panels-are-analysis-tools.md)、[产品设计 · 数据面板做成分析工具](product/README.md#数据面板做成分析工具)。
+
+## 2026-10-22 · OKX 挪进 exchanges/，REST 共用限频器，WebSocket 仍用 okx-api（#493，Claude 定的）
+
+- OKX 从 `packages/service/src/okx/` 挪到 `exchanges/okx/`，和币安同一层；公开 REST 原来按接口留固定间隔的自写排队换成 `exchanges/limiter.ts`（每个有限频的接口一个限频器，容量照原来的吞吐）。
+- WebSocket 不换成 `exchanges/reconnecting-socket.ts`：OKX 的私有流要登录签名，心跳是文本 `ping` / `pong`，K 线这类通道在 business 端点、其余在公有端点，断线后要重订（私有流还要重新登录），这些 `okx-api` 的 `WebsocketClient` 都管了。
+  换成通用件就是自己再写一遍 OKX 的流协议，违背「成熟的轮子优先」；通用件留给自己管流协议的交易所（币安）。
+  代价：`okx-api` 断线后按固定间隔（500 毫秒）重连，没有指数退避；真要退避，先看能不能给 `okx-api` 提，再考虑自己写。

@@ -17,7 +17,7 @@ import {
   type ServedSource,
   type SourceInfo,
 } from '@katanaview/market/wire'
-import type { SourceAdapter } from '../sources.ts'
+import type { SourceAdapter } from '../../sources.ts'
 import { subscribeOkxDepth } from './depth.ts'
 import {
   candleChannel,

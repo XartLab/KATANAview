@@ -1,10 +1,10 @@
 // OKX 账户测试共用的夹具（#405，放在 dev/ 里：它要引假 OKX）：起假 OKX、内存保险箱，用真的 okx-api 实现的私有 REST / WebSocket 连假 OKX，
 // 造账户管理器。日志（管理器的、okx-api 的）都收进 logs，测试拿它们去搜密钥。
 import { applyAccountEvent, emptyAccountState, type AccountEvent, type AccountState } from '@katanaview/market/wire'
-import { createOkxAccountManager, type OkxAccountManager } from '../okx/account/manager.ts'
-import type { OkxCredentials } from '../okx/account/credentials.ts'
-import { createOkxPrivateRest } from '../okx/account/rest.ts'
-import { createOkxPrivateStream } from '../okx/account/stream.ts'
+import { createOkxAccountManager, type OkxAccountManager } from '../exchanges/okx/account/manager.ts'
+import type { OkxCredentials } from '../exchanges/okx/account/credentials.ts'
+import { createOkxPrivateRest } from '../exchanges/okx/account/rest.ts'
+import { createOkxPrivateStream } from '../exchanges/okx/account/stream.ts'
 import { createMemoryVault } from './memory-vault.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import type { SecretVault } from '../secrets/vault.ts'
