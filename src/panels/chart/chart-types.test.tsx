@@ -25,7 +25,7 @@ function fakeCtx(settings: Record<string, string | string[]> = {}) {
 }
 
 const tool = (id: string) => chartSpec.tools!.find((item) => item.id === id)!
-const menuOf = (id: string, ctx: PanelContext) => tool(id).menu(ctx) as Extract<MenuEntry, { type: 'submenu' }>
+const menuOf = (id: string, ctx: PanelContext) => tool(id).menu!(ctx) as Extract<MenuEntry, { type: 'submenu' }>
 type Item = Extract<MenuEntry, { type: 'item' }>
 type Submenu = Extract<MenuEntry, { type: 'submenu' }>
 const rows = (entries: MenuEntry[]) => entries.filter((entry): entry is Item | Submenu => entry.type !== 'separator')
@@ -130,7 +130,7 @@ describe('图型下拉', () => {
         .filter((entry) => entry.checked)
         .map((entry) => entry.label),
     ).toEqual(['Bid × Ask'])
-    // 点子项：切到 Footprint 并改内容；点「Footprint 设置…」打开 Footprint 设置页。
+    // 点子项：切到 Footprint 并改内容；点「成交量轨迹设置…」打开成交量轨迹设置页。
     const volumeDelta = rows(sub).find((entry) => entry.label === '成交量与 Delta') as Item
     volumeDelta.onSelect()
     expect(actions).toEqual([

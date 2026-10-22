@@ -16,14 +16,12 @@ import {
   TableProperties,
 } from 'lucide-react'
 import { parseFrame, parseSymbolRef } from '@katanaview/market'
-import type { MarketScope } from '../catalog'
 import { DropdownTool } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { ToolButton } from '../kit/PanelToolbar'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { Segmented } from '../../ui/Segmented'
-import { Lcd } from '../../ui/Lcd'
 import { ChartBody } from './ChartBody'
 import { canvasFields } from './canvas-appearance'
 import { ChartTypeIcon } from './ChartTypeIcon'
@@ -55,7 +53,6 @@ import {
   hideEntries,
   labelOf,
   SCALES,
-  set,
   timeframeLabel,
   TIMEFRAMES,
   TIME_ZONES,
@@ -68,6 +65,8 @@ import { ReplayDateDialog } from './ReplayDateDialog'
 import { replayBlocker } from './replay'
 import { currentMode } from './replay-mode'
 import { enterReplay, exitReplay } from './replay-session'
+import { ChartPrice } from './ChartPrice'
+import { ChartStats } from './ChartStats'
 import { ReplayTool } from './ReplayTool'
 import { TimeframeTool } from './TimeframeTool'
 import {
@@ -694,10 +693,10 @@ const fields: FieldSpec[] = [
     default: 0,
     min: 0,
     max: 1_000_000,
-    tip: '图表头的数量框（ATAS PART_RealEditor）',
+    tip: '图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量（1，外汇 1000，照 TradingView）',
   },
   { key: 'showTradingPanel', label: '交易面板', tab: 'trading', type: 'bool', default: false },
-  { key: 'domTrader', label: 'DOM Trader', tab: 'trading', type: 'bool', default: false },
+  { key: 'domTrader', label: '盘口交易', tab: 'trading', type: 'bool', default: false },
   ONE_TAP_FIELD,
   {
     key: 'positionAccount',
@@ -846,44 +845,15 @@ const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
 ]
 
 /** 工具条上的市场统计（OpenMarket）：按市场显示，没数据一律「—」。 */
-const STATS: readonly { id: string; label: string; markets: readonly MarketScope[] | 'all' }[] = [
-  { id: 'volume24h', label: '24H 成交量', markets: 'all' },
-  { id: 'openInterest', label: '持仓量', markets: ['all', 'crypto', 'us_futures', 'commodity'] },
-  { id: 'funding', label: '资金费率', markets: ['all', 'crypto'] },
-  { id: 'nextEvent', label: '下一事件', markets: 'all' },
-]
-const statsFor = (market: MarketScope) =>
-  STATS.filter((stat) => stat.markets === 'all' || stat.markets.includes(market))
-
 const tools: ToolSpec[] = [
-  groupTool,
-  symbolTool,
-  {
-    id: 'qty',
-    label: '数量',
-    side: 'left',
-    render: (ctx) => (
-      <input
-        className={`k-in sm kc-tool-qty${ctx.settings.orderQty === 0 ? ' err' : ''}`}
-        aria-label="数量"
-        title="数量"
-        inputMode="decimal"
-        value={String(ctx.settings.orderQty)}
-        onChange={(event) => {
-          if (event.target.value !== '') set(ctx, 'orderQty', event.target.value)
-        }}
-      />
-    ),
-    menu: (ctx) => ({
-      type: 'item',
-      label: `数量：${ctx.settings.orderQty}`,
-      onSelect: () => ctx.openSettings('trading'),
-    }),
-  },
+  { ...groupTool, cluster: 'symbol' },
+  { ...symbolTool, cluster: 'symbol' },
   {
     id: 'quickTimeframes',
     label: '收藏的时间框架',
     side: 'left',
+    cluster: 'chart',
+    fold: 1,
     render: (ctx) => (
       <Segmented
         size="sm"
@@ -913,6 +883,8 @@ const tools: ToolSpec[] = [
     id: 'timeframe',
     label: '时间框架',
     side: 'left',
+    cluster: 'chart',
+    fold: 1,
     render: (ctx) => <TimeframeTool ctx={ctx} />,
     // 放不下时进 ⋮ 菜单：面板不能嵌在菜单里，打开同一块面板的对话框。
     menu: (ctx) => ({
@@ -925,6 +897,8 @@ const tools: ToolSpec[] = [
     id: 'chartType',
     label: '图表类型',
     side: 'left',
+    cluster: 'chart',
+    fold: 2,
     render: (ctx) => chartTypeButtons(ctx),
     menu: (ctx) => ({
       type: 'submenu',
@@ -937,6 +911,10 @@ const tools: ToolSpec[] = [
     id: 'footprintSettings',
     label: '成交量轨迹设置',
     side: 'left',
+    // 只有图型是 Footprint 时才有用，别的图型下不占工具条也不进 ⋮（评审：K 线图的 ⋮ 里不该有它）。
+    available: (ctx) => ctx.settings.chartType === 'footprint',
+    cluster: 'chart',
+    fold: 6,
     render: (ctx) => (
       <ToolButton label="成交量轨迹设置" onClick={() => ctx.toggleSettings('footprint')}>
         <Grid3x3 />
@@ -945,9 +923,27 @@ const tools: ToolSpec[] = [
     menu: (ctx) => ({ type: 'item', label: '成交量轨迹设置', onSelect: () => ctx.toggleSettings('footprint') }),
   },
   {
+    id: 'price',
+    label: '最新价',
+    side: 'left',
+    cluster: 'quote',
+    fold: 4,
+    render: (ctx) => <ChartPrice ctx={ctx} />,
+  },
+  {
+    id: 'marketStats',
+    label: '市场统计',
+    side: 'left',
+    cluster: 'quote',
+    fold: 8,
+    render: (ctx) => <ChartStats ctx={ctx} />,
+  },
+  {
     id: 'drawings',
     label: '绘制对象',
     side: 'left',
+    cluster: 'analyze',
+    fold: 3,
     render: (ctx) => (
       <ToolButton
         label="绘制对象"
@@ -968,6 +964,8 @@ const tools: ToolSpec[] = [
     id: 'indicators',
     label: '指标',
     side: 'left',
+    cluster: 'analyze',
+    fold: 2,
     render: (ctx) => (
       <button
         type="button"
@@ -989,6 +987,8 @@ const tools: ToolSpec[] = [
     id: 'overlays',
     label: '覆盖层',
     side: 'left',
+    cluster: 'analyze',
+    fold: 4,
     render: (ctx) => (
       <DropdownTool
         title="覆盖层"
@@ -1008,6 +1008,8 @@ const tools: ToolSpec[] = [
     id: 'replay',
     label: '回放',
     side: 'left',
+    cluster: 'analyze',
+    fold: 3,
     render: (ctx) => <ReplayTool ctx={ctx} />,
     menu: (ctx) => {
       const mode = currentMode()
@@ -1033,6 +1035,8 @@ const tools: ToolSpec[] = [
     id: 'mouse',
     label: '鼠标',
     side: 'left',
+    cluster: 'view',
+    fold: 4,
     render: (ctx) => <DropdownTool title="鼠标" label={<MousePointer2 />} entries={choice(ctx, 'cursor', CURSORS)} />,
     menu: (ctx) => ({ type: 'submenu', label: '鼠标', entries: choice(ctx, 'cursor', CURSORS) }),
   },
@@ -1040,6 +1044,8 @@ const tools: ToolSpec[] = [
     id: 'hide',
     label: '隐藏',
     side: 'left',
+    cluster: 'view',
+    fold: 5,
     render: (ctx) => <DropdownTool title="隐藏绘图 / 指标" label={<Eye />} entries={hideEntries(ctx)} />,
     menu: (ctx) => ({ type: 'submenu', label: '隐藏', entries: hideEntries(ctx) }),
   },
@@ -1047,6 +1053,8 @@ const tools: ToolSpec[] = [
     id: 'objects',
     label: '对象树',
     side: 'left',
+    cluster: 'view',
+    fold: 5,
     render: (ctx) => (
       <ToolButton
         label="对象树"
@@ -1067,6 +1075,8 @@ const tools: ToolSpec[] = [
     id: 'dataWindow',
     label: '数据窗口',
     side: 'left',
+    cluster: 'view',
+    fold: 5,
     render: (ctx) => (
       <ToolButton
         label="数据窗口"
@@ -1086,8 +1096,10 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'templates',
-    label: '模板',
+    label: '图表模板',
     side: 'left',
+    cluster: 'view',
+    fold: 6,
     render: (ctx) => (
       <DropdownTool
         label={
@@ -1098,16 +1110,18 @@ const tools: ToolSpec[] = [
             </span>
           </>
         }
-        title={`模板：${ctx.instance.config.template ?? '未命名'}`}
+        title={`图表模板：${ctx.instance.config.template ?? '未命名'}`}
         entries={templateEntries(ctx)}
       />
     ),
-    menu: (ctx) => ({ type: 'submenu', label: '模板', entries: templateEntries(ctx) }),
+    menu: (ctx) => ({ type: 'submenu', label: '图表模板', entries: templateEntries(ctx) }),
   },
   {
     id: 'tradingPanel',
     label: '交易面板',
     side: 'left',
+    cluster: 'trade',
+    fold: 6,
     render: (ctx) => (
       <ToolButton
         label="交易面板"
@@ -1126,8 +1140,10 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'domTrader',
-    label: 'DOM Trader',
+    label: '盘口交易',
     side: 'left',
+    cluster: 'trade',
+    fold: 7,
     render: (ctx) => (
       <button
         type="button"
@@ -1135,43 +1151,22 @@ const tools: ToolSpec[] = [
         aria-pressed={ctx.settings.domTrader === true}
         onClick={() => toggle(ctx, 'domTrader')}
       >
-        DOM Trader
+        盘口交易
       </button>
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: 'DOM Trader',
+      label: '盘口交易',
       checked: ctx.settings.domTrader === true,
       onSelect: () => toggle(ctx, 'domTrader'),
-    }),
-  },
-  {
-    id: 'marketStats',
-    label: '市场统计',
-    side: 'left',
-    render: (ctx) => (
-      <span className="kc-tool-stats" title="没有连接时显示「—」">
-        {statsFor(ctx.market).map((stat) => (
-          <Lcd key={stat.id} inline label={stat.label} value={null} />
-        ))}
-      </span>
-    ),
-    menu: (ctx) => ({
-      type: 'submenu',
-      label: '市场统计',
-      entries: statsFor(ctx.market).map((stat): MenuEntry => ({
-        type: 'item',
-        label: stat.label,
-        hint: '—',
-        disabled: true,
-        onSelect: () => {},
-      })),
     }),
   },
   {
     id: 'scale',
     label: '比例',
     side: 'right',
+    cluster: 'axis',
+    fold: 5,
     render: (ctx) => <DropdownTool title="比例" label={<Scaling />} entries={scaleEntries(ctx)} />,
     menu: (ctx) => ({ type: 'submenu', label: '比例', entries: scaleEntries(ctx) }),
   },
@@ -1179,6 +1174,8 @@ const tools: ToolSpec[] = [
     id: 'linkPriceAxis',
     label: '链接价格轴',
     side: 'right',
+    cluster: 'axis',
+    fold: 6,
     render: (ctx) => (
       <ToolButton
         label="链接价格轴"
@@ -1199,6 +1196,8 @@ const tools: ToolSpec[] = [
     id: 'screenshot',
     label: '截图',
     side: 'right',
+    cluster: 'capture',
+    fold: 5,
     render: (ctx) => (
       <ToolButton
         label="截图"
@@ -1222,6 +1221,8 @@ const tools: ToolSpec[] = [
     id: 'goToDate',
     label: '转到日期',
     side: 'right',
+    cluster: 'capture',
+    fold: 4,
     render: (ctx) => (
       <ToolButton
         label="转到日期"
@@ -1238,6 +1239,8 @@ const tools: ToolSpec[] = [
     id: 'settings',
     label: '设置',
     side: 'right',
+    cluster: 'settings',
+    fold: 2,
     render: (ctx) => (
       <ToolButton label="设置" title="设置（?）" onClick={() => ctx.toggleSettings()}>
         <Settings />

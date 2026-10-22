@@ -69,18 +69,18 @@ describe('日志面板的契约', () => {
 describe('日志面板的工具', () => {
   it('级别开关：点一下关掉这一级，再点开回来；其余级别不动', () => {
     const { ctx, actions } = fakeCtx()
-    entry(tool('level-warn').menu(ctx)).onSelect()
+    entry(tool('level-warn').menu!(ctx)).onSelect()
     expect(actions).toEqual([{ type: 'set', key: 'levels', value: ['error', 'info', 'debug'] }])
     const off = fakeCtx({ levels: ['error', 'debug'] })
-    entry(tool('level-info').menu(off.ctx)).onSelect()
+    entry(tool('level-info').menu!(off.ctx)).onSelect()
     expect(off.actions).toEqual([{ type: 'set', key: 'levels', value: ['error', 'info', 'debug'] }])
-    expect(entry(tool('level-error').menu(off.ctx)).checked).toBe(true)
-    expect(entry(tool('level-warn').menu(off.ctx)).checked).toBe(false)
+    expect(entry(tool('level-error').menu!(off.ctx)).checked).toBe(true)
+    expect(entry(tool('level-warn').menu!(off.ctx)).checked).toBe(false)
   })
 
   it('来源下拉：选一个来源设 source，当前的打勾', () => {
     const { ctx, actions } = fakeCtx({ source: 'connections' })
-    const menu = tool('source').menu(ctx) as Extract<MenuEntry, { type: 'submenu' }>
+    const menu = tool('source').menu!(ctx) as Extract<MenuEntry, { type: 'submenu' }>
     const items = menu.entries.map(entry)
     expect(items.find((item) => item.checked)?.label).toBe('　连接')
     items.find((item) => item.label === '　　数据源')!.onSelect()
@@ -89,10 +89,10 @@ describe('日志面板的工具', () => {
 
   it('搜索框：输入改 query；⋮ 菜单里的清空在没有搜索词时置灰', () => {
     const { ctx, actions } = fakeCtx({ query: '告警' })
-    expect(entry(tool('search').menu(ctx)).disabled).toBe(false)
-    entry(tool('search').menu(ctx)).onSelect()
+    expect(entry(tool('search').menu!(ctx)).disabled).toBe(false)
+    entry(tool('search').menu!(ctx)).onSelect()
     expect(actions).toEqual([{ type: 'set', key: 'query', value: '' }])
-    expect(entry(tool('search').menu(fakeCtx().ctx)).disabled).toBe(true)
+    expect(entry(tool('search').menu!(fakeCtx().ctx)).disabled).toBe(true)
     const html = renderToStaticMarkup(<>{tool('search').render(ctx)}</>)
     expect(html).toContain('value="告警"')
     expect(html).toContain('aria-label="搜索消息"')
@@ -100,17 +100,17 @@ describe('日志面板的工具', () => {
 
   it('自动滚动：切换 autoScroll', () => {
     const on = fakeCtx()
-    entry(tool('autoScroll').menu(on.ctx)).onSelect()
+    entry(tool('autoScroll').menu!(on.ctx)).onSelect()
     expect(on.actions).toEqual([{ type: 'set', key: 'autoScroll', value: false }])
     const off = fakeCtx({ autoScroll: false })
-    expect(entry(tool('autoScroll').menu(off.ctx)).checked).toBe(false)
-    entry(tool('autoScroll').menu(off.ctx)).onSelect()
+    expect(entry(tool('autoScroll').menu!(off.ctx)).checked).toBe(false)
+    entry(tool('autoScroll').menu!(off.ctx)).onSelect()
     expect(off.actions).toEqual([{ type: 'set', key: 'autoScroll', value: true }])
   })
 
   it('日志设置：打开面板自己的设置窗', () => {
     const { ctx, dialogs } = fakeCtx()
-    entry(tool('settings').menu(ctx)).onSelect()
+    entry(tool('settings').menu!(ctx)).onSelect()
     expect(dialogs).toEqual(['settings'])
     expect(logsSpec.dialogs).toHaveProperty('settings')
   })
