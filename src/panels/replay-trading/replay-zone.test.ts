@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { clockText } from '../chart/replay'
-import { formatDateTime } from '../journal/journal-view'
+import { formatDateTimeOrDash } from '../journal/journal-view'
 import type { HostWorkspaces } from '../kit/host'
-import { formatZoned } from '../kit/zone-time'
+import { formatDateTime } from '../../time/format'
 import { accountNameOf } from './replay-form'
 import { replayZoneOf } from './replay-zone'
 
 // 回放里时刻的时区（#253）：回放控制条的读数（chart/replay clockText）与回放交易面板里的时刻（formatDateTime、账户名）是同一个写法，
-// 时区照图表时间轴的设置（本地 / UTC）。测试的 TZ 不是 UTC 时才测得出差别：下面的本地时刻按当前机器的时区手算。
+// 时区照图表时间轴的设置（跟随全局 / 交易所 / UTC / 本地）。测试的 TZ 不是 UTC 时才测得出差别：下面的本地时刻按当前机器的时区手算。
 
 const T = Date.UTC(2026, 0, 5, 10, 30, 15)
 const localText = (time: number) => {
@@ -28,20 +28,21 @@ const workspaces = (...widgets: ReturnType<typeof chart>[]): HostWorkspaces['wor
 
 describe('时刻的写法', () => {
   it('UTC 写 UTC 的年月日时分秒；本地写本地的（当前机器的时区）', () => {
-    expect(formatZoned(T, 'utc')).toBe('2026-01-05 10:30:15')
-    expect(formatZoned(T, 'local')).toBe(localText(T))
+    expect(formatDateTime(T, 'utc')).toBe('2026-01-05 10:30:15')
+    expect(formatDateTime(T, 'local')).toBe(localText(T))
+    expect(formatDateTime(T, 'Asia/Shanghai')).toBe('2026-01-05 18:30:15')
   })
 
   it('控制条的读数、面板里的时刻、账户名：同一个时区设置下是同一段文字', () => {
     for (const zone of ['local', 'utc'] as const) {
-      expect(formatDateTime(T, zone)).toBe(clockText(T, zone))
+      expect(formatDateTimeOrDash(T, zone)).toBe(clockText(T, zone))
       expect(accountNameOf('SIM1USDT.P@sim', T, zone)).toBe(`回放 SIM1USDT.P ${clockText(T, zone)}`)
     }
   })
 
-  it('交易日志的 formatDateTime 不传时区还是本地', () => {
-    expect(formatDateTime(T)).toBe(localText(T))
-    expect(formatDateTime(null)).toBe('—')
+  it('交易日志的写法不传时区跟全局显示时区（默认本地）', () => {
+    expect(formatDateTimeOrDash(T)).toBe(localText(T))
+    expect(formatDateTimeOrDash(null)).toBe('—')
   })
 })
 
@@ -59,8 +60,11 @@ describe('回放交易面板用哪个时区', () => {
     expect(replayZoneOf(all, 'gone', 'X@sim')).toBe('utc')
   })
 
-  it('图上没改过时区设置：用图表设置的默认值（本地）；一张图都没有也是默认值', () => {
-    expect(replayZoneOf(workspaces(chart('a', 'X@sim')), 'a', 'X@sim')).toBe('local')
-    expect(replayZoneOf(workspaces(), null, null)).toBe('local')
+  it('图上没改过时区设置：默认跟随全局显示时区；一张图都没有也是；选交易所用品种所在交易所的时区（模拟市场是 UTC）', () => {
+    expect(replayZoneOf(workspaces(chart('a', 'X@sim')), 'a', 'X@sim', 'Asia/Shanghai')).toBe('Asia/Shanghai')
+    expect(replayZoneOf(workspaces(), null, null, 'America/New_York')).toBe('America/New_York')
+    expect(replayZoneOf(workspaces(chart('a', 'X@sim', { timezone: 'exchange' })), 'a', 'X@sim', 'Asia/Shanghai')).toBe(
+      'utc',
+    )
   })
 })

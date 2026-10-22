@@ -4,6 +4,7 @@ import type { AgentPref } from '../../connections/agents'
 import type { ReplaySave } from '../../connections/replay'
 import type { ExecutionGateway, RiskAction, RiskActionResult } from '@katanaview/execution'
 import type { LedgerAction, LedgerResult, Ledger } from '@katanaview/ledger'
+import type { DisplayZone } from '../../time/zone'
 import { createContext, useContext } from 'react'
 import type { SoundSettings } from './alert-sound'
 import type { AlertAction, AlertBook } from './alerts'
@@ -22,7 +23,7 @@ export const MAX_CUSTOM_INTERVALS = 60
 
 /**
  * 跨工作区、跟账户走的个人数据：指标收藏与最近使用、品种收藏、图表周期面板里折叠的节与自定义的周期、开着的数据源连接、Agent 连接、自选列表、
- * 价格告警、目标组合（#337）、提示音的总音量与静音、一键交易开关。工作区负责存取，面板只读。
+ * 价格告警、目标组合（#337）、提示音的总音量与静音、一键交易开关、显示时区。工作区负责存取，面板只读。
  */
 export type Prefs = {
   indicatorFavorites: string[]
@@ -44,6 +45,8 @@ export type Prefs = {
   sound: SoundSettings
   /** 一键交易（照 TradingView 的 One-tap trading）：开着时下单、平仓、反手点了就发，不弹确认；默认关。图、仓位簿共用这一个开关。 */
   oneTap: boolean
+  /** 显示时区（用户 2026-10-17 定的，默认本地）：所有面板、图表的时间都按它写；图表可以单独改（设置 › 时间轴 › 时区）。见 0023。 */
+  displayZone: DisplayZone
 }
 
 /** 面板看得到的工作区：每个工作区里有哪些面板、存着的回放会话（只读；会话的修改走 panelAction 的 replaySession）。 */
@@ -63,6 +66,8 @@ export type PanelHost = {
   setOneTap: (on: boolean) => void
   /** 连上 / 断开一个数据源（连接窗的开关，也是图表空态「一键连接」的入口）。 */
   setConnection: (id: string, on: boolean) => void
+  /** 改显示时区（全局唯一，只有界面能改，Agent 改不了）。 */
+  setDisplayZone: (zone: DisplayZone) => void
   /** 折叠 / 展开周期面板的一节（记在个人偏好里）。 */
   toggleTimeframeFold: (section: string) => void
   /** 加 / 删一个自定义的非时间柱周期（周期的存法）；已有的不重复加。 */

@@ -1,14 +1,8 @@
 import { formatPrice, formatQty } from '@katanaview/ledger'
+import { formatDateTime } from '../../time/format'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
-import {
-  DASH,
-  SIDE_NAMES,
-  feeText,
-  formatDateTime,
-  instrumentCode,
-  type TradeTableRow,
-} from '../ledger-tables/ledger-view'
+import { DASH, SIDE_NAMES, feeText, instrumentCode, type TradeTableRow } from '../ledger-tables/ledger-view'
 
 // 交易表的列。ATAS X 8.0.15 Tables › Trades，2026-10-11 实测（#232）：Account、Instrument、Direction（Buy 绿 / Sell 红）、Volume、
 // Price、Time（默认按时间倒序，表头箭头）。右键菜单底部灰字显示 Id 与 Exec id（见 ledger-view 的 tradeInfo）。

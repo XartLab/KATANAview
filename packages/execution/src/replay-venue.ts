@@ -1,5 +1,5 @@
 import { canon, dec, ZERO, type Dec, type Account, type OrderState, type Side } from '@katanaview/ledger'
-import { matchPrint, remaining, type EngineOrder, type MatchRules, type Print } from './matching'
+import { matchPrint, remaining, type EngineOrder, type MatchRules, type Print } from './matching.ts'
 import {
   DEFAULT_VENUE_CONFIG,
   type AccountVenueConfig,
@@ -10,7 +10,7 @@ import {
   type VenueOrderChange,
   type VenueOrderIn,
   type VenueUpdate,
-} from './types'
+} from './types.ts'
 
 // 回放场所（决策记录 0016）：一段回放里，用回放到的真实逐笔成交撮合委托。撮合规则在 matching.ts；这里管在场的委托、
 // 括号单（入场单 + 止盈 + 止损，出场单二选一）、回放结束时过期、把每一批撮合的结果交给 Gateway 写进台账。

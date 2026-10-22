@@ -100,6 +100,7 @@ describe('时段分隔线', () => {
     expect(drawn({ sessionBreaks: true, intervalMs: 86_400_000 })).toBe(0)
     expect(drawn({ sessionBreaks: true, intervalMs: 7 * 86_400_000 })).toBe(0)
     expect(drawn({ sessionBreaks: true, intervalMs: null })).toBe(1)
+    expect(drawn({ sessionBreaks: true, intervalMs: null, dayBars: true })).toBe(0)
   })
 })
 

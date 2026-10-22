@@ -272,6 +272,7 @@
   - 库文件损坏或格式不对：交易模块 `unreadable`，增加敞口的单被拒，减仓放行，没有静默放行。
   - 第二个进程占同一个数据目录：交易模块不启用。
 - 做完后，产品里界面还没人调这些 op，网关只在测试里跑；前端的网关此时仍是实际在用的那个。
+- **落地记录（#419）：** 与上面的写法有几处不同，都是按现有代码和不变量定的。①同一数据目录只许一个进程，用 SQLite 的独占锁（`locking_mode=EXCLUSIVE` + WAL）而不是锁文件：进程被强杀系统自己放锁，没有陈旧锁文件要清；第二个进程开库回 `database is locked`，状态 `disabled`。②「库文件损坏：减仓放行」只在库能开、但锁或风控的内容是乱的时成立（网关 fail-closed，增加敞口的拒、减仓放行）；整个库打不开、不是数据库、schema 或台账格式对不上、被别的进程占着时，所有写命令（包括减仓）回 `ledger`——持仓读不出来，没法判断一个单是不是减仓，不静默放行。③`unverified` 放在 `inflight` 表和 `trading.watch` 的状态里，不是台账订单的一个状态（台账格式不动）；续上回放时网关不把它们接回场所。④风控状态存成 `kv` 里的一个 JSON 块，不拆 `risk_*` 表（格式版本在块里）；没有单独的 `prices.ts`，价格总线在 `venues.ts` 里。⑤`classify` 复用风控的 `increasesPosition`，不再写一份；多了 `margin.set` 一个 op 和它的 `RiskResult`；`pending.accept` 先把待确认标 accepted 再下单。⑥网关的 `lockMode` 默认 `all`（前端的网关行为不变），服务装 `reduce-only`；这个过渡开关在 PR3 删前端网关时一起删。⑦正式入口没给 `dataDir` 就没有交易模块，且在 #407 之前不允许任何回放场所；开发入口只有设了 `KATANA_DATA_DIR` 才有交易模块。⑧场所间谍和 `restore` 的记录让「待核实的单不被接回场所」可测：网关续上回放时的 `restore` 改为经装饰后的场所。
 
 **PR3 · 前端切到服务（切换，同一个 PR 里删前端网关）。** 第 2、5、6 节：前端客户端、台账镜像、`controller.execution` 改异步、顶栏的锁和待确认队列、风险看板与亏损限额面板读 `risk.watch`、回放交易的开续结束、`window.katana.execution` 的转发；删第 8 节列的文件与守卫；`frontend-not-execution` 生效；文档与 CHANGELOG（**Breaking**：旧限额不保留）。
 - 验收：

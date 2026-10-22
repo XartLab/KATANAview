@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { canon, dec } from '@katanaview/ledger'
-import { matchPrint, remaining, type EngineOrder, type MatchRules, type Print } from './matching'
+import { matchPrint, remaining, type EngineOrder, type MatchRules, type Print } from './matching.ts'
 
 // 回放撮合规则逐条的单测（决策记录 0016）。每个用例用固定的逐笔序列，手算结果写在注释里。
 // 价格最小价位 1，数量步长 0（不取整），除非用例另说。时间只看先后：提交时刻（activeFrom）是 100。

@@ -54,6 +54,7 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'que
   watchlists: { args: [] },
   symbolFavorites: { args: [] },
   alerts: { args: [] },
+  displayZone: { args: [] },
   history: { args: [] },
   pending: { args: [] },
   permissions: { args: [] },

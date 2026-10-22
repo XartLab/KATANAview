@@ -9,6 +9,7 @@
 // 不照 TSP（CORS 全开、不设密码时本机免鉴权）：那样浏览器里任意网页都能调本机服务。
 
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import type { Role } from '@katanaview/market/wire'
 
 export const MIN_TOKEN_LENGTH = 32
 
@@ -24,7 +25,13 @@ export type Rejection = { ok: false; status: 401 | 403; reason: 'host' | 'origin
 export type Principal = string
 export const MAIN_PRINCIPAL: Principal = 'main'
 
-export type Decision = { ok: true; preflight: boolean; principal: Principal } | Rejection
+/**
+ * 一个凭据对应「谁」和「什么角色」（决策记录 0029 第 3 节）：运行的 token 是 ui（外壳或开发服务器交给界面的那个）；
+ * 另发的 Agent 凭据是 agent（只有测试车道造得出，这一票没有对外发凭据的入口）。角色由凭据定，不看请求里自称的。
+ */
+export type Credential = { principal: Principal; role: Role }
+
+export type Decision = { ok: true; preflight: boolean; principal: Principal; role: Role } | Rejection
 
 export type AccessRequest = {
   method: string | undefined
@@ -47,8 +54,8 @@ const digest = (value: string) => createHash('sha256').update(value).digest()
 export type AccessOptions = {
   token: string
   allowedOrigins: readonly string[]
-  /** 别的 token（开发 / 测试入口的车道）对应谁；不认识返回 null。运行的 token 不走这里。 */
-  resolveToken?: (presented: string) => Principal | null
+  /** 别的 token（开发 / 测试入口的车道）对应谁、什么角色；不认识返回 null。运行的 token 不走这里。 */
+  resolveToken?: (presented: string) => Credential | null
 }
 
 export function createAccess({ token, allowedOrigins, resolveToken }: AccessOptions): Access {
@@ -74,14 +81,15 @@ export function createAccess({ token, allowedOrigins, resolveToken }: AccessOpti
     check(request, port) {
       const gate = checkUpgrade(request, port)
       if (!gate.ok) return gate
-      if (request.method === 'OPTIONS') return { ok: true, preflight: true, principal: MAIN_PRINCIPAL }
+      if (request.method === 'OPTIONS') return { ok: true, preflight: true, principal: MAIN_PRINCIPAL, role: 'ui' }
       const bearer = request.authorization
       const presented = bearer?.startsWith('Bearer ') ? bearer.slice('Bearer '.length) : ''
       if (presented === '') return { ok: false, status: 401, reason: 'token' }
-      if (timingSafeEqual(digest(presented), secret)) return { ok: true, preflight: false, principal: MAIN_PRINCIPAL }
-      const principal = resolveToken?.(presented) ?? null
-      if (principal === null) return { ok: false, status: 401, reason: 'token' }
-      return { ok: true, preflight: false, principal }
+      if (timingSafeEqual(digest(presented), secret))
+        return { ok: true, preflight: false, principal: MAIN_PRINCIPAL, role: 'ui' }
+      const credential = resolveToken?.(presented) ?? null
+      if (credential === null) return { ok: false, status: 401, reason: 'token' }
+      return { ok: true, preflight: false, ...credential }
     },
   }
 }
@@ -94,10 +102,10 @@ export const TICKET_TTL_MS = 10_000
 const MAX_OUTSTANDING_TICKETS = 64
 
 export type TicketStore = {
-  /** 发一张票据，绑定这个来源与说话的人。 */
-  issue(origin: string, principal: Principal): { ticket: string; expiresIn: number }
-  /** 出示票据：只要出示过就作废（对不对来源都一样），所以猜、重放都没有第二次机会。来源与签发时一致、没过期才返回签发时的人。 */
-  redeem(ticket: string, origin: string | undefined): Principal | null
+  /** 发一张票据，绑定这个来源与说话的人、角色。 */
+  issue(origin: string, credential: Credential): { ticket: string; expiresIn: number }
+  /** 出示票据：只要出示过就作废（对不对来源都一样），所以猜、重放都没有第二次机会。来源与签发时一致、没过期才返回签发时的人与角色。 */
+  redeem(ticket: string, origin: string | undefined): Credential | null
   /** 还没用掉的票据数（测试用）。 */
   size(): number
 }
@@ -107,15 +115,15 @@ export function createTicketStore({
   ttlMs = TICKET_TTL_MS,
 }: { now?: () => number; ttlMs?: number } = {}): TicketStore {
   // 按票据的摘要存：查表的是摘要，不是出示的原文。Map 保持插入顺序，最旧的在前。
-  const tickets = new Map<string, { origin: string; principal: Principal; expires: number }>()
+  const tickets = new Map<string, { origin: string; credential: Credential; expires: number }>()
   const key = (ticket: string) => digest(ticket).toString('base64url')
   return {
-    issue(origin, principal) {
+    issue(origin, credential) {
       const ticket = randomBytes(32).toString('base64url')
       const at = now()
       for (const [stored, entry] of tickets) if (entry.expires <= at) tickets.delete(stored)
       while (tickets.size >= MAX_OUTSTANDING_TICKETS) tickets.delete(tickets.keys().next().value as string)
-      tickets.set(key(ticket), { origin, principal, expires: at + ttlMs })
+      tickets.set(key(ticket), { origin, credential: { ...credential }, expires: at + ttlMs })
       return { ticket, expiresIn: Math.round(ttlMs / 1000) }
     },
     redeem(ticket, origin) {
@@ -123,7 +131,7 @@ export function createTicketStore({
       const entry = tickets.get(id)
       if (!entry) return null
       tickets.delete(id)
-      return entry.expires > now() && entry.origin === origin ? entry.principal : null
+      return entry.expires > now() && entry.origin === origin ? entry.credential : null
     },
     size: () => tickets.size,
   }

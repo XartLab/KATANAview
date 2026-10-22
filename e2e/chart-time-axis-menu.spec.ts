@@ -10,8 +10,9 @@ import { SIM1, openPanel } from './support'
 /** 时段分隔线的颜色压在背景上的样子：主题蓝 #4fa3ff 压 50% 在 #141311 上（同 chart-settings-parity.spec.ts）。 */
 const BREAK = near('#335b88')
 
-async function openChart(page: Page, settings: Record<string, unknown> = {}) {
+async function openChart(page: Page, settings: Record<string, unknown> = {}, displayZone?: string) {
   await openPanel(page, {
+    displayZone,
     kind: 'chart',
     symbol: SIM1,
     settings: { timeframe: 'M5', ...settings },
@@ -88,28 +89,36 @@ test('chart-time-axis-menu: 交易日间隔——点了图上出现时段分隔�
   expect(await lastSets(page, 'sessionBreaks')).toEqual([true, false])
 })
 
-test('chart-time-axis-menu: 时区 ▸ 只有 UTC 与本地，勾当前那个；选了设置与时间轴的时区真的换了', async ({ page }) => {
-  await openChart(page)
+test('chart-time-axis-menu: 时区 ▸ 跟随全局、交易所、UTC、本地，勾当前那个；选了设置与时间轴的时区真的换了', async ({
+  page,
+}) => {
+  // 测试台把全局显示时区固定在 Asia/Shanghai，图表设置默认「跟随全局」
+  await openChart(page, {}, 'Asia/Shanghai')
   const zone = () => page.evaluate(() => window.panelHarness.chart()!.options().timeZone)
-  expect(await zone()).toBe('local')
+  expect(await zone()).toBe('Asia/Shanghai')
   await openTimeMenu(page)
   await entry(page, '时区').hover()
   const sub = (name: string) =>
-    page.getByRole('menu', { name: '时区' }).getByRole('menuitemcheckbox', { name, exact: true })
+    page.getByRole('menu', { name: '时区' }).getByRole('menuitemcheckbox', { name: new RegExp(`^(✓)?${name}`) })
   const menuitems = page.getByRole('menu', { name: '时区' }).getByRole('menuitemcheckbox')
-  await expect(menuitems).toHaveText([/^(✓)?UTC$/, /^(✓)?本地$/])
-  await expect(sub('本地')).toHaveAttribute('aria-checked', 'true')
+  // 「跟随全局」「交易所」后面的灰字写出现在解析成哪个时区（全局是上海；模拟市场的交易所是 UTC）
+  await expect(menuitems).toHaveText([/^(✓)?跟随全局上海 UTC\+8$/, /^(✓)?交易所UTC$/, /^(✓)?UTC$/, /^(✓)?本地$/])
+  await expect(sub('跟随全局')).toHaveAttribute('aria-checked', 'true')
   await expect(sub('UTC')).toHaveAttribute('aria-checked', 'false')
   await sub('UTC').click()
   await expect.poll(zone).toBe('utc')
   expect(await lastSets(page, 'timezone')).toEqual(['utc'])
-  // 再开：勾在 UTC 上；选「本地」，设置变成 local。
+  // 再开：勾在 UTC 上；选「交易所」（模拟市场是 UTC），再选「跟随全局」回到全局的时区。
   await openTimeMenu(page)
   await entry(page, '时区').hover()
   await expect(sub('UTC')).toHaveAttribute('aria-checked', 'true')
-  await sub('本地').click()
-  await expect.poll(zone).toBe('local')
-  expect(await lastSets(page, 'timezone')).toEqual(['utc', 'local'])
+  await sub('交易所').click()
+  await expect.poll(zone).toBe('utc')
+  await openTimeMenu(page)
+  await entry(page, '时区').hover()
+  await sub('跟随全局').click()
+  await expect.poll(zone).toBe('Asia/Shanghai')
+  expect(await lastSets(page, 'timezone')).toEqual(['utc', 'exchange', 'global'])
 })
 
 test('chart-time-axis-menu: 重置时间坐标——只复位间距与右侧留白，价格轴不回自动；Ctrl+Alt+Q 同效', async ({ page }) => {

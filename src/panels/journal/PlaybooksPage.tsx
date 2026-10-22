@@ -5,9 +5,10 @@ import {
   type LedgerResult,
   type JournalRow,
   type Playbook,
-  localClock,
   statsByPlaybook,
 } from '@katanaview/ledger'
+import { zonedClock } from '../../time/clock'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { PanelState } from '../kit/PanelState'
@@ -36,9 +37,10 @@ export function PlaybooksPage({
   // undefined：对话框关着；null：新建；Playbook：编辑
   const [editing, setEditing] = useState<Playbook | null | undefined>(undefined)
   const [message, setMessage] = useState<string | null>(null)
+  const clock = zonedClock(useDisplayZone())
   const stats = useMemo(
-    () => statsByPlaybook(rows, currency, { clock: localClock, annualDays }),
-    [rows, currency, annualDays],
+    () => statsByPlaybook(rows, currency, { clock, annualDays }),
+    [rows, currency, annualDays, clock],
   )
   const unfiled = stats.get(null)
   const remove = (playbook: Playbook) => {

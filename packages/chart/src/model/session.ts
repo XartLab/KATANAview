@@ -37,6 +37,10 @@ export function dayBreakIndices(bars: readonly Pick<Bar, 'time'>[], from: number
   return out
 }
 
+/** 柱是不是日线以上：定长的 ≥ 一天，或宿主说明了（月线、年线没有定长）。 */
+export const isDayBars = (options: { intervalMs: number | null; dayBars?: boolean }): boolean =>
+  options.dayBars === true || (options.intervalMs !== null && options.intervalMs >= DAY_MS)
+
 /**
  * 第 index 根「昨天」的收盘价：它所在 UTC 日之前最后一根的收盘价。intervalMs 是时间柱的周期（非时间柱 null）：
  * 日内周期和非时间柱取日界前最后一根（跨周末、没有成交的日子也取前面最近的一根）；日线取上一根；
@@ -46,11 +50,11 @@ export function previousDayClose(
   bars: readonly Pick<Bar, 'time' | 'close'>[],
   index: number,
   intervalMs: number | null,
+  dayBars = false,
 ): number | null {
   const bar = bars[index]
   if (!bar) return null
-  if (intervalMs !== null && intervalMs >= DAY_MS)
-    return intervalMs === DAY_MS ? (bars[index - 1]?.close ?? null) : null
+  if (isDayBars({ intervalMs, dayBars })) return intervalMs === DAY_MS ? (bars[index - 1]?.close ?? null) : null
   const before = firstAtOrAfter(bars, utcDayStart(bar.time)) - 1
   return before >= 0 && before < index ? bars[before].close : null
 }

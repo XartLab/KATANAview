@@ -8,6 +8,8 @@ test.use({ viewport: { width: 900, height: 900 } })
 
 test('agent-permissions-ui', async ({ page }) => {
   await page.goto('/agents.html?connections')
+  // 币安默认连着（#325），但这个页面没有本机服务、列表里没有它：「N 个已连接」只数列得出来的，所以还是 0。
+  await expect(page.getByText('0 个已连接')).toBeVisible()
   const section = page.getByRole('region', { name: 'Agent 权限' })
   await expect(section.getByText('还没有 Agent 连上来过')).toBeVisible()
 
