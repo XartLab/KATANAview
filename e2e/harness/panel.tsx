@@ -121,7 +121,9 @@ const connected = params.get('connect') !== 'off'
 // connections=（JSON 数组）覆盖已连接的数据源（币安的用例连 service:binance）；运行中用 panelHarness.setConnection 开关，等于连接窗里的开关。
 // linked=off：服务连着（有车道、报数据源），但一个数据源都没连（首屏的样子，测「一键连接」）。
 const connections =
-  connected && params.get('linked') !== 'off' ? (JSON.parse(params.get('connections') ?? '["service:sim"]') as string[]) : []
+  connected && params.get('linked') !== 'off'
+    ? (JSON.parse(params.get('connections') ?? '["service:sim"]') as string[])
+    : []
 const group = (params.get('group') ?? null) as LinkGroup | null
 const showToolbar = params.get('toolbar') === 'on'
 const showSearch = params.get('search') === 'on'
