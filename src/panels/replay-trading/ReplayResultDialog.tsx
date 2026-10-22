@@ -4,18 +4,18 @@ import {
   formatAvgPrice,
   formatQty,
   placesFor,
-  localClock,
   dec,
   buildReplayReport,
   type Ledger,
   type Account,
   type InstrumentSpec,
 } from '@katanaview/ledger'
+import { zonedClock } from '../../time/clock'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { ConfirmButton } from '../journal/ConfirmButton'
-import { formatDateTime } from '../journal/journal-view'
-import type { Zone } from '../kit/zone-time'
+import { formatDateTimeOrDash } from '../journal/journal-view'
+import type { DisplayZone } from '../../time/zone'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { ReportCards } from './ReportCards'
 import { resultCards } from './replay-trading-view'
@@ -36,16 +36,16 @@ export function ReplayResultDialog({
   execution: ExecutionGateway
   ledger: Ledger
   onOpenJournal: (accountId: string) => void
-  /** 这个品种的时刻写哪个时区（照图表的时区设置，replay-zone.ts）。 */
-  zoneFor: (instrument: string | null) => Zone
+  /** 这个品种的时刻写哪个时区（照这张图的时区，replay-zone.ts）。 */
+  zoneFor: (instrument: string | null) => DisplayZone
 }) {
   const ended = useSelector(execution.store, (state) => state.ended)
   useSelector(ledger.store, (state) => state.version)
   const account = ended
     ? ((ledger.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.id === ended.accountId) ?? null)
     : null
-  const report = account ? buildReplayReport(account, ledger.journalRows(), { clock: localClock }) : null
   const zone = zoneFor(account?.replay?.instrument ?? null)
+  const report = account ? buildReplayReport(account, ledger.journalRows(), { clock: zonedClock(zone) }) : null
   const close = () => execution.dismissEnded()
   const open = ended !== null && account !== null && report !== null
   const held = account ? execution.positions(account.id).filter((position) => !dec(position.qty).isZero()) : []
@@ -98,8 +98,8 @@ export function ReplayResultDialog({
               : '这次回放交易已经结束，挂单已撤。'}
           </p>
           <p>
-            {instrumentCode(report.meta.instrument)} · 起点 {formatDateTime(report.meta.start, zone)} · 回放到{' '}
-            {formatDateTime(report.meta.endedAt ?? report.meta.lastTime, zone)} · {report.stats.all.trades} 笔平仓
+            {instrumentCode(report.meta.instrument)} · 起点 {formatDateTimeOrDash(report.meta.start, zone)} · 回放到{' '}
+            {formatDateTimeOrDash(report.meta.endedAt ?? report.meta.lastTime, zone)} · {report.stats.all.trades} 笔平仓
           </p>
           <ReportCards cards={resultCards(report)} />
           {held.length > 0 && (

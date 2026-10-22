@@ -4,7 +4,7 @@ import { useSelector } from '@tanstack/react-store'
 import { BellRing, X } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { conditionName, type AlertTrigger } from '../panels/kit/alerts'
-import { formatTime } from '../panels/kit/time-format'
+import { formatTime } from '../time/format'
 import type { ConsoleController } from '../workspace/store'
 import { useOkxAccount } from './use-okx-account'
 

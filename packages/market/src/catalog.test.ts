@@ -9,6 +9,8 @@ import {
   formatSymbolRef,
   parseSymbolRef,
   productsFor,
+  SIM_VENUE,
+  symbolTimeZone,
   venueById,
   venuesFor,
 } from './catalog'
@@ -105,5 +107,22 @@ describe('搜索词', () => {
 
   it('重复词只算一次，大小写不敏感', () => {
     expect(parseSymbolQuery('OKX okx Perp')).toMatchObject({ venues: ['okx'], products: ['perp'] })
+  })
+})
+
+describe('交易所的时区（图表时区选「交易所」时用）', () => {
+  it('每个交易所都写了浏览器认的 IANA 时区名（Intl 不认会抛）', () => {
+    for (const venue of [...VENUES, SIM_VENUE])
+      expect(() => new Intl.DateTimeFormat('en-US', { timeZone: venue.timeZone }), venue.id).not.toThrow()
+  })
+
+  it('品种按它的交易所给时区：A 股北京、美股纽约、加密货币与模拟市场 UTC；不认识的交易所是 null，不猜', () => {
+    expect(symbolTimeZone('600519@sse')).toBe('Asia/Shanghai')
+    expect(symbolTimeZone('AAPL@nasdaq')).toBe('America/New_York')
+    expect(symbolTimeZone('ES@cme')).toBe('America/Chicago')
+    expect(symbolTimeZone('BTCUSDT@binance')).toBe('UTC')
+    expect(symbolTimeZone('SIM1USDT.P@sim')).toBe('UTC')
+    expect(symbolTimeZone('X@nowhere')).toBeNull()
+    expect(symbolTimeZone('BTC')).toBeNull()
   })
 })

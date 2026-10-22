@@ -1,6 +1,15 @@
-import { canon, dec, ZERO, type Dec } from './num'
-import { pairFills, pnlCurrency, prepare, takeShare, type FeeBag, type FillIn, type Leg, type SpecIn } from './pairing'
-import type { CostMethod, Fee, Money, Side } from './types'
+import { canon, dec, ZERO, type Dec } from './num.ts'
+import {
+  pairFills,
+  pnlCurrency,
+  prepare,
+  takeShare,
+  type FeeBag,
+  type FillIn,
+  type Leg,
+  type SpecIn,
+} from './pairing.ts'
+import type { CostMethod, Fee, Money, Side } from './types.ts'
 
 // 「一笔交易」（#390，决策记录 0027）：一个账户 × 品种（× 对冲账户的一条腿）的成交序列里，从空仓开始、回到空仓结束的一个来回。
 // 纯函数，字符串进、字符串出，不落盘（同 pairing.ts）：复盘笔记、错误类型是另外存的记录，按这里的 id 关联。

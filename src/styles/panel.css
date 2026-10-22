@@ -744,6 +744,12 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.12);
 }
+.kc-tm-group {
+  padding: 8px 6px 2px;
+}
+.kc-tm-check {
+  width: 12px;
+}
 .kc-tm-actions {
   display: flex;
   align-items: center;
