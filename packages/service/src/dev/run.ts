@@ -26,6 +26,7 @@ import { OKX_SOURCE_ID } from '../exchanges/okx/mapping.ts'
 import { createMainHub, createScope, systemClock, type SourceAdapter, type TradingFactory } from '../sources.ts'
 import { createTrading } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
+import { engineFromEnv } from '../engines/nautilus-bridge.ts'
 import { createLanes } from './lanes.ts'
 import { createMemoryVault } from './memory-vault.ts'
 import { simAdapter, SIM_SOURCE_ID } from './sim-source.ts'
@@ -126,19 +127,22 @@ async function main() {
   const mainTrading: TradingFactory | undefined = dataDir
     ? (scope) => createTrading({ scope, path: join(dataDir, 'trading.sqlite'), replayVenues, decorateVenue })
     : undefined
+  // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；测试车道共用这一个。
+  const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''))
   const lanes = adminToken
     ? createLanes({
         adapters,
-        main: createScope(adapters, systemClock, mainTrading),
+        main: createScope(adapters, systemClock, mainTrading, engine),
         adminToken,
         trading: { replayVenues, decorateVenue },
+        engine,
       })
     : null
   const service = createService({
     token,
     allowedOrigins,
     version: await packageVersion(),
-    hub: lanes ?? createMainHub(adapters, mainTrading),
+    hub: lanes ?? createMainHub(adapters, mainTrading, engine),
     credentials,
     historyCache: historyControl,
     dev: lanes ?? undefined,
@@ -153,6 +157,7 @@ async function main() {
     stopping = true
     await service.close()
     await fakeOkx?.close()
+    engine?.close()
     await removeHandoff(path, token)
     process.exit(0)
   }

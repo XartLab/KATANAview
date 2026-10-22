@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 外部引擎（Nautilus，#409）在界面一侧：订阅本机服务的 engine.watch，记着最近的引擎视图；发停止并记着停止的结果。
+// 不碰 React 与 DOM。引擎是它自己专用账户的网关（docs/architecture/trading/engines.md）：这里只读、只能叫它停，没有下单的入口。
+
+import { t } from '@lingui/core/macro'
+import {
+  engineFresh,
+  request,
+  WireError,
+  type EngineStopResult,
+  type EngineView,
+  type Link,
+} from '@katanaview/market/wire'
+import { serviceLink } from './service-sources'
+
+/** 停止的进度：idle 没按过；pending 等回执；ok 引擎确认停了；failed 没确认（桥不在、超时、引擎说失败）。 */
+export type EngineStopState =
+  | { status: 'idle' }
+  | { status: 'pending'; at: number }
+  | { status: 'ok'; at: number }
+  | { status: 'failed'; at: number; message: string }
+
+export type EngineState = {
+  /** 本机服务推来的引擎视图；服务没连上、还没推过是 null。 */
+  view: EngineView | null
+  /** view 为 null 或服务不提供引擎时的原因（「本机服务没有配外部引擎」「本机服务已断开」……）。 */
+  message?: string
+  stop: EngineStopState
+}
+
+export type EngineStore = {
+  get(): EngineState
+  /** 第一个订阅者进来时开通道，最后一个走了就关。 */
+  subscribe(listener: () => void): () => void
+  /** 叫引擎停。没连着引擎也发：服务回失败，结果照样记下，界面写「引擎未确认停止」。 */
+  stop(): Promise<EngineStopResult>
+}
+
+const INITIAL: EngineState = { view: null, stop: { status: 'idle' } }
+
+const asStopResult = (body: unknown): EngineStopResult => {
+  const value = body as { ok?: unknown; message?: unknown } | null
+  if (value && value.ok === true) return { ok: true }
+  const message = value && typeof value.message === 'string' ? value.message : t`引擎没有说原因`
+  return { ok: false, message }
+}
+
+export function createEngineStore(link: Link, now: () => number = Date.now): EngineStore {
+  let state: EngineState = INITIAL
+  const listeners = new Set<() => void>()
+  let channel: { close(): void } | null = null
+  let stopState: (() => void) | null = null
+
+  const publish = (next: EngineState) => {
+    state = next
+    for (const listener of listeners) listener()
+  }
+
+  const open = () => {
+    if (channel || link.state() !== 'up') return
+    const mine = link.open(
+      'engine.watch',
+      {},
+      {
+        data: (body) => {
+          const view = (Array.isArray(body) ? body.at(-1) : body) as EngineView | undefined
+          if (view) publish({ view, stop: state.stop })
+        },
+        status: () => {},
+        done: () => {
+          if (channel === mine) channel = null
+        },
+        error: (error) => {
+          if (channel !== mine) return
+          channel = null
+          // 断线：保留最后一帧（界面按新鲜度标过时），写明原因；服务不提供引擎：没有视图。
+          publish({
+            view: error.code === 'disconnected' ? state.view : null,
+            message: error.message,
+            stop: state.stop,
+          })
+        },
+      },
+    )
+    channel = mine
+  }
+
+  return {
+    get: () => state,
+    subscribe(listener) {
+      listeners.add(listener)
+      if (listeners.size === 1) {
+        link.wake?.()
+        stopState = link.onState((linkState) => {
+          if (linkState === 'up') open()
+        })
+        open()
+      }
+      return () => {
+        listeners.delete(listener)
+        if (listeners.size === 0) {
+          stopState?.()
+          stopState = null
+          channel?.close()
+          channel = null
+        }
+      }
+    },
+    async stop() {
+      publish({ ...state, stop: { status: 'pending', at: now() } })
+      let result: EngineStopResult
+      try {
+        const [body] = await request(link, 'engine.stop', {})
+        result = asStopResult(body)
+      } catch (error) {
+        result = { ok: false, message: error instanceof WireError ? error.message : String(error) }
+        // 确知没有引擎（服务没配），或服务没连上、也从没见过引擎：没有可停的，不记成「未确认」。
+        const noEngine =
+          error instanceof WireError &&
+          (error.code === 'unavailable' || (error.code === 'disconnected' && state.view === null))
+        if (noEngine) {
+          publish({ ...state, stop: { status: 'idle' } })
+          return result
+        }
+      }
+      publish({
+        ...state,
+        stop: result.ok ? { status: 'ok', at: now() } : { status: 'failed', at: now(), message: result.message },
+      })
+      return result
+    },
+  }
+}
+
+// ---- 给界面读的 ----
+
+export type EngineLight = { led: 'off' | 'ok' | 'warn' | 'danger'; text: string; detail: string }
+
+/** 引擎这盏灯：服务没有引擎 / 正在连 / 连着且新鲜 / 帧停了（过时）/ 引擎自己停了。 */
+export function describeEngine(state: EngineState, at: number): EngineLight {
+  const { view } = state
+  if (!view) return { led: 'off', text: t`未连接`, detail: state.message ?? t`本机服务没有连上` }
+  if (view.link === 'off') return { led: 'off', text: t`未配置`, detail: view.message ?? t`本机服务没有配外部引擎` }
+  if (!view.snapshot)
+    return { led: 'warn', text: t`等引擎`, detail: view.message ?? t`正在连引擎桥 ${view.url}：引擎要先在本机跑起来` }
+  const fresh = engineFresh(view, at)
+  // 引擎自己停了：桥跟着关是正常的，不算「没有回音」。
+  if (view.snapshot.engine.state !== 'running')
+    return {
+      led: 'off',
+      text: t`已停止`,
+      detail: fresh ? t`引擎节点停了` : t`引擎节点停了并已退出，下面是最后一帧`,
+    }
+  if (!fresh) return { led: 'warn', text: t`没有回音`, detail: view.message ?? t`引擎桥断了，下面是最后一帧` }
+  const errors = view.snapshot.strategies.reduce((sum, strategy) => sum + strategy.errors.length, 0)
+  const where = `${view.snapshot.engine.node} · ${view.snapshot.engine.venue}`
+  return errors > 0
+    ? { led: 'danger', text: t`运行中，有错误`, detail: t`策略报了 ${errors} 个错误` }
+    : { led: 'ok', text: t`运行中`, detail: where }
+}
+
+/** 执行端的名字：标清楚来源，回放、模拟、实盘不混（AGENTS.md 底线）。认不得的原样写。 */
+export function execName(exec: string): string {
+  switch (exec) {
+    case 'replay':
+      return t`回放（本地价格，模拟撮合）`
+    case 'sandbox':
+      return t`模拟撮合（实时行情）`
+    case 'okx-demo':
+      return t`OKX 模拟盘`
+    case 'okx-live':
+      return t`OKX 实盘（真钱）`
+    default:
+      return exec
+  }
+}
+
+// 应用里共用的那一个（主线程的服务链路）：有面板或顶栏的交易锁在看才开 engine.watch。
+export const engine: EngineStore = createEngineStore(serviceLink.link)

@@ -22,6 +22,7 @@ import {
   type SourceInfo,
 } from './protocol.ts'
 import type { ServedSource } from './source.ts'
+import { ENGINE_OPS, engineRoleAllows, isEngineOp, type EngineHost, type EngineOpName } from './engine.ts'
 import {
   isTradingOp,
   roleAllows,
@@ -69,6 +70,8 @@ export type ChannelServerOptions = {
   role?: Role
   /** 交易这一族 op 的处理（决策记录 0029）；没有就回 unavailable。 */
   trading?: TradingHost
+  /** 外部引擎这一族 op 的处理（engine.ts，#409）；没有就回 unavailable。 */
+  engine?: EngineHost
   /** 回放历史块缓存的管理（historyCache.*，决策记录 0033）；没有就回 unavailable。 */
   historyCache?: HistoryCacheControl
 }
@@ -130,7 +133,9 @@ type Result = { array: readonly unknown[] } | { one: unknown }
 type Stamped = { time: number; id: string }
 
 /** 出站堵着时各订阅怎么办：键函数 = 合并（同一个键只留最新的），'end' = 以 slow_consumer 结束、让客户端带 since 重订。 */
-const WHEN_CONGESTED: Partial<Record<OpName | TradingOpName, 'end' | ((item: unknown) => string | number)>> = {
+const WHEN_CONGESTED: Partial<
+  Record<OpName | TradingOpName | EngineOpName, 'end' | ((item: unknown) => string | number)>
+> = {
   'bars.subscribe': (bar) => (bar as Bar).time,
   'quotes.subscribe': (entry) => (entry as [string, unknown])[0],
   'trades.subscribe': 'end',
@@ -146,6 +151,8 @@ const WHEN_CONGESTED: Partial<Record<OpName | TradingOpName, 'end' | ((item: unk
   'account.quote.watch': (item) => (item as [string, unknown])[0],
   // 账户事件是增量，丢一个状态就错了：堵着就结束通道，客户端重订拿新的快照。
   'account.watch': 'end',
+  // 引擎的现状每一帧都是全量：只留最新。
+  'engine.watch': () => 'view',
 }
 
 const unsupported = (message: string, reason?: Reason) => new WireError('unsupported', message, reason)
@@ -430,13 +437,18 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     if (channels.size >= limits.maxChannels)
       return frame({ type: 'error', id, code: 'rate_limited', message: `一条连接最多 ${limits.maxChannels} 条通道` })
     const trading = isTradingOp(opName) ? opName : null
-    if (!trading && !isOpName(opName))
+    const engine = isEngineOp(opName) ? opName : null
+    if (!trading && !engine && !isOpName(opName))
       return frame({ type: 'error', id, code: 'not_found', message: `没有这个 op：${opName}` })
     const role: Role = options.role ?? 'agent'
     // 角色查表（决策记录 0029 第 3 节）：先看角色，再看参数，没权限的不知道参数对不对
-    if (trading ? !roleAllows(role, trading) : !opAllows(role, opName as OpName))
-      return frame({ type: 'error', id, code: 'forbidden', message: `${role} 角色不能调 ${opName}` })
-    const def = trading ? TRADING_OPS[trading] : OPS[opName as OpName]
+    const allowed = trading
+      ? roleAllows(role, trading)
+      : engine
+        ? engineRoleAllows(role, engine)
+        : opAllows(role, opName as OpName)
+    if (!allowed) return frame({ type: 'error', id, code: 'forbidden', message: `${role} 角色不能调 ${opName}` })
+    const def = trading ? TRADING_OPS[trading] : engine ? ENGINE_OPS[engine] : OPS[opName as OpName]
     const parsed = def.params.safeParse(rawParams)
     if (!parsed.success) return frame({ type: 'error', id, code: 'invalid_request', message: summary(parsed.error) })
     const params = parsed.data as OpParams<OpName> & { source?: string; replay?: number }
@@ -444,10 +456,10 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     const channel: Channel = { abort: new AbortController(), stop: () => {}, closed: false }
     channels.set(id, channel)
 
-    const whenCongested = WHEN_CONGESTED[opName as OpName | TradingOpName]
+    const whenCongested = WHEN_CONGESTED[opName as OpName | TradingOpName | EngineOpName]
     const held = new Map<string | number, unknown>()
     // 以 slow_consumer 结束的通道（逐笔、强平）：记着发到哪一笔了，一笔没发过就是订阅那一刻，随 error 帧带给客户端当 since。
-    let resumeAt: Since | undefined = trading ? undefined : (params as { since?: Since }).since
+    let resumeAt: Since | undefined = trading || engine ? undefined : (params as { since?: Since }).since
     let startedAt = 0
     const resumePoint = (): Since | undefined =>
       opName === 'trades.subscribe' || opName === 'liquidations.subscribe'
@@ -505,6 +517,29 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         }
         inFlight += 1
         host.request(trading as TradingRequestOp, params, { role, signal: channel.abort.signal }).then(
+          (result) => {
+            inFlight -= 1
+            if (channel.closed) return
+            data(result)
+            frame({ type: 'done', id })
+            end(id)
+          },
+          (error: unknown) => {
+            inFlight -= 1
+            if (!channel.closed) failHere(error)
+          },
+        )
+        return
+      }
+      if (engine) {
+        const host = options.engine
+        if (!host) throw new WireError('unavailable', '本机服务没有配外部引擎')
+        if (engine === 'engine.watch') {
+          channel.stop = host.watch((view) => data([view]))
+          return
+        }
+        inFlight += 1
+        host.stop().then(
           (result) => {
             inFlight -= 1
             if (channel.closed) return
