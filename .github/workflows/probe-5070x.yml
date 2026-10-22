@@ -1,0 +1,40 @@
+# 临时探针（不合并）：验证 5070X 的两个 ARC 池能不能接 PR 的任务、浏览器分片在 docker 池上会不会被杀。验完关 PR。
+name: Probe 5070X
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: ci-5070x-linux picks up a PR job
+    runs-on: ci-5070x-linux
+    timeout-minutes: 30
+    steps:
+      - run: |
+          echo "runner=${RUNNER_NAME}"; nproc; free -m
+
+  shard:
+    name: ci-5070x-docker e2e shard ${{ matrix.shardIndex }}/4
+    runs-on: ci-5070x-docker
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3, 4]
+    env:
+      pnpm_config_registry: https://registry.npmmirror.com
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:e2e --shard=${{ matrix.shardIndex }}/4
+      - if: always()
+        run: chmod -R a+rwX "$GITHUB_WORKSPACE"
