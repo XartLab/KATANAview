@@ -61,7 +61,9 @@ test('服务在跑：顶栏显示「已连接本机服务」，点开弹出层�
   await startService()
   await open(page)
   await expect(chip(page)).toHaveText('已连接本机服务')
-  await expect(page.getByRole('img', { name: '已连接本机服务' })).toHaveCount(1)
+  // 灯不单独带名字（#472 R-06）：按钮的名字只念一遍。
+  await expect(chip(page)).toHaveAccessibleName('已连接本机服务')
+  await expect(page.getByRole('img', { name: '已连接本机服务' })).toHaveCount(0)
   await chip(page).click()
   const pop = page.getByRole('dialog', { name: '本机服务' })
   await expect(pop.locator('dt', { hasText: '版本' })).toBeVisible()
