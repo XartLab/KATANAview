@@ -1,0 +1,146 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 运行中心（#409）：头上一行引擎状态与停止，下面是计划卡、持仓、挂单、成交、账户几张表。颜色只走 token；按需加载。 */
+
+.kc-run {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  line-height: 18px;
+}
+.kc-run-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-run-light {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-run-light strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-run-detail {
+  overflow: hidden;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-run-exec {
+  padding: 0 6px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-mono);
+}
+.kc-run-note {
+  flex: none;
+  margin: 0;
+  padding: 6px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-run-note.is-warn {
+  color: var(--signal-amber);
+}
+.kc-run-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 8px var(--inset-x) 12px;
+  overflow: auto;
+}
+.kc-run-title {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 4px;
+  color: var(--ink-300);
+  font-weight: 500;
+}
+.kc-run-title span {
+  font: var(--text-caption) var(--font-mono);
+}
+.kc-run-empty {
+  margin: 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-run-plans {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-run-plan {
+  padding: 8px;
+  border: 1px solid var(--line-100);
+  border-radius: 6px;
+}
+.kc-run-plan.is-error {
+  border-color: var(--signal-red);
+}
+.kc-run-plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+}
+.kc-run-plan-head strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-run-plan-nums {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 0;
+}
+.kc-run-plan-nums dt {
+  color: var(--ink-300);
+}
+.kc-run-plan-nums dd {
+  margin: 0;
+  color: var(--ink-100);
+  font-family: var(--font-mono);
+}
+.kc-run-errors {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  color: var(--signal-red);
+}
+.kc-run-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.kc-run-table th,
+.kc-run-table td {
+  padding: 2px 8px 2px 0;
+  border-bottom: 1px solid var(--line-100);
+  text-align: left;
+  white-space: nowrap;
+}
+.kc-run-table th {
+  color: var(--ink-300);
+  font-weight: 400;
+}
+.kc-run-table td {
+  font-family: var(--font-mono);
+}
+.kc-run-confirm {
+  margin: 0;
+  padding: 12px 16px;
+}
