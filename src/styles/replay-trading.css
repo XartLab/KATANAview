@@ -308,3 +308,14 @@
 .kc-trade-plus[data-popup-open] {
   border-color: rgba(255, 255, 255, 0.3);
 }
+
+/* 「按 K 线估算」标记（#394）：琥珀色描边的小字，和警示文字同一种颜色 */
+.kc-rt-estimate {
+  display: inline-block;
+  padding: 0 6px;
+  color: var(--signal-amber);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font: 500 11px/16px var(--font-sans);
+  white-space: nowrap;
+}

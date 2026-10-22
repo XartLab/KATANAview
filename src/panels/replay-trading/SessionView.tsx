@@ -21,6 +21,7 @@ import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { floatingOf, type TradingState } from '../kit/use-trading'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
+import { EstimateBadge } from './EstimateBadge'
 import { MetricTable } from './MetricTable'
 import { useReplayZone } from './replay-zone'
 import { OverviewPage } from './OverviewPage'
@@ -74,6 +75,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
     <div className="kc-rt">
       <div className="kc-rt-head">
         <strong title={account.name}>{account.name}</strong>
+        {meta.fidelity === 'bar' && <EstimateBadge />}
         <span className="kc-rt-fact">
           最新价 <b>{trading.last === null ? '—' : formatPrice(trading.last, places.price)}</b>
         </span>

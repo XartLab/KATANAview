@@ -1,4 +1,4 @@
-import type { CredentialAdmin } from '../../credential-admin.ts'
+import type { CredentialAdmin } from '../../../credential-admin.ts'
 import { parseCredentials } from './credentials.ts'
 import { ConfigureError, type OkxAccountManager } from './manager.ts'
 

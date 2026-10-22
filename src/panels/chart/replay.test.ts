@@ -37,7 +37,7 @@ describe('不支持回放的图型', () => {
     expect(replayBlocker({ barType: 'linebreak' })).toContain('Line break')
     expect(replayBlocker({ barType: 'kagi' })).toContain('Kagi')
     expect(replayBlocker({ barType: 'pnf' })).toContain('P&F')
-    expect(replayBlocker({ chartType: 'footprint' })).toContain('Footprint')
+    expect(replayBlocker({ chartType: 'footprint' })).toContain('成交量轨迹')
     expect(replayBlocker({ chartType: 'tpo' })).toContain('TPO')
     expect(replayBlocker(time('M1'))).toBeNull()
   })

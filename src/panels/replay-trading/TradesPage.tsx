@@ -9,6 +9,7 @@ import { PanelState } from '../kit/PanelState'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { PanelContext } from '../kit/types'
 import { journalColumns, journalColumnSpecs, JOURNAL_SORT } from '../journal/journal-columns'
+import { EstimateBadge } from './EstimateBadge'
 import { tradesCsv } from './replay-trading-view'
 import { useReplayZone } from './replay-zone'
 
@@ -50,6 +51,7 @@ export function TradesPage({ ctx, report }: { ctx: PanelContext; report: ReplayR
           <Download />
           导出交易列表
         </Button>
+        {report.meta.fidelity === 'bar' && <EstimateBadge />}
       </div>
       <DataTable
         ctx={ctx}

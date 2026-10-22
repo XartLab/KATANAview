@@ -5,7 +5,7 @@ import { FAKE_CREDENTIALS } from './dev/fake-okx-account.ts'
 import { startFakeOkx, type FakeOkx } from './dev/fake-okx.ts'
 import { createMemoryVault } from './dev/memory-vault.ts'
 import { until } from './dev/okx-rig.ts'
-import { createLiveSources, type LiveSources } from './okx/live.ts'
+import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { createService, type Service } from './server.ts'
 import { connectLink, goodHeaders, send } from './test-support.ts'
 
@@ -36,7 +36,7 @@ async function start() {
     vi.spyOn(console, method).mockImplementation((...args: unknown[]) => void logged.push(args.map(String).join(' ')))
   fake = await startFakeOkx()
   live = createLiveSources({
-    rest: { baseUrl: fake.url, minGapMs: { candles: 0, historyCandles: 0, other: 0 } },
+    rest: { baseUrl: fake.url, rateLimit: false },
     stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
     account: { baseUrl: fake.url, wsUrl: fake.wsUrl },
     vault: createMemoryVault(),

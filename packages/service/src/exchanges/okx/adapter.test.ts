@@ -1,8 +1,8 @@
 import type { Bar, DepthUpdate, Trade } from '@katanaview/market/wire'
 import type { Quote24h } from '@katanaview/market'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { FAKE_NOW, fakeBarTime, fakeTrade } from '../dev/fake-okx-data.ts'
-import { BTC, BTC_INVERSE_PERP, BTC_PERP, collect, createRig, signal, until, type Rig } from '../dev/okx-rig.ts'
+import { FAKE_NOW, fakeBarTime, fakeTrade } from '../../dev/fake-okx-data.ts'
+import { BTC, BTC_INVERSE_PERP, BTC_PERP, collect, createRig, signal, until, type Rig } from '../../dev/okx-rig.ts'
 
 // 用真的 okx-api（OkxRest / OkxStream）连本地的假 OKX，走适配器的每一条路径。假 OKX 的数据是构造的（见 dev/fake-okx-data.ts）。
 
@@ -21,9 +21,9 @@ describe('能力声明', () => {
   it('公开行情都开，做不到的写原因', () => {
     const info = rig.adapter.info()
     expect(info).toMatchObject({ id: 'okx', venue: 'okx', state: 'ready', scope: '现货 + 永续' })
-    for (const id of ['directory', 'bars', 'quotes', 'trades', 'depth'] as const)
+    for (const id of ['directory', 'bars', 'quotes', 'trades', 'depth', 'replay'] as const)
       expect(info.capabilities[id]?.ok).toBe(true)
-    for (const id of ['tradeQuotes', 'liquidations', 'depthHistory', 'volumeAtPrice', 'replay'] as const) {
+    for (const id of ['tradeQuotes', 'liquidations', 'depthHistory', 'volumeAtPrice'] as const) {
       expect(info.capabilities[id]).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
       expect(info.capabilities[id]?.reason?.text.length).toBeGreaterThan(0)
     }
@@ -444,5 +444,20 @@ describe('断线时的能力声明', () => {
     expect(seen).toEqual(['up', 'disconnected', 'up'])
     stopWatch()
     stop()
+  })
+})
+
+describe('回放（#394）', () => {
+  const pausedAt = (time: number) => ({ now: () => time, every: () => () => {} })
+
+  it('K 线截在回放时刻：正在走的那一分钟只露开盘价；目录照给、24 小时行情不给；盘口没有', async () => {
+    const replay = rig.adapter.replay!(pausedAt(fakeBarTime(10, MINUTE) + 30_000))
+    const bars = await replay.feed.getBars({ ...request, symbol: BTC, interval: 'M1', limit: 3 })
+    expect(bars.map((bar) => bar.time)).toEqual([12, 11, 10].map((index) => fakeBarTime(index, MINUTE)))
+    expect(bars[2]).toMatchObject({ high: bars[2].open, low: bars[2].open, close: bars[2].open, volume: 0 })
+    const directory = await replay.directory!()
+    expect(directory.instruments.length).toBeGreaterThan(0)
+    expect(directory.quotes.size).toBe(0)
+    expect(replay.feed.subscribeDepth).toBeUndefined()
   })
 })

@@ -55,6 +55,7 @@ import {
   reject,
   type GatewayResult,
   type OrderRequest,
+  type ReplayFidelity,
   type ReplayPort,
   type Venue,
   type VenueOrderChange,
@@ -1655,8 +1656,11 @@ export function createGateway(deps: GatewayDeps) {
     // 盈亏落在品种的计价币上，没有汇率换算：账户币种只能是计价币（TradingView 可选基础币种并换算：待核对）。
     if (input.currency !== spec.quote)
       return reject('invalid', `币种要和品种的计价币一致（${spec.quote}）：回放交易没有汇率换算`)
-    const start = deps.replay.current()?.time ?? Date.now()
+    const current = deps.replay.current()
+    const start = current?.time ?? Date.now()
     const limitTouchFills = input.limitTouchFills ?? DEFAULT_VENUE_CONFIG.limitTouchFills
+    // 这一段这个品种有没有逐笔：没有就按 K 线估算，开账户时定下来、记在账户上，整段不变（#394，决策记录 0032）。
+    const fidelity = current ? deps.replay.fidelity(current.session, input.instrument) : 'tick'
     const created = write({
       type: 'account.create',
       name: input.name,
@@ -1672,12 +1676,13 @@ export function createGateway(deps: GatewayDeps) {
         commissionPerUnit: perUnit,
         slippageTicks,
         limitTouchFills,
+        ...(fidelity === 'bar' ? { fidelity } : {}),
         lastTime: start,
         endedAt: null,
       },
     })
     if (!created.ok || !created.id) return reject('ledger', created.ok ? '台账没有返回账户号' : created.message)
-    venue.configure(created.id, { slippageTicks, limitTouchFills })
+    venue.configure(created.id, { slippageTicks, limitTouchFills, fidelity })
     commissions.set(created.id, { rate: dec(rate), perUnit: dec(perUnit) })
     // 没下单也要有最新价（买卖按钮、面板头上显示）：开账户就开始收这个品种的逐笔。
     const fresh = accountOf(created.id)
@@ -1709,6 +1714,10 @@ export function createGateway(deps: GatewayDeps) {
     if (current.time < meta.lastTime)
       return reject('invalid', `回放时刻比这个账户记到的最后一刻早（${new Date(meta.lastTime).toISOString()}），接不上`)
     if (!ensureSpec(meta.instrument)) return reject('unknown', `不认得品种 ${meta.instrument}`)
+    // 按逐笔撮合的回放交易接到一段没有逐笔的回放上会悄悄换成估算：不接（按 K 线估算的接到哪一段都还是估算）。
+    const fidelity = meta.fidelity ?? 'tick'
+    if (fidelity === 'tick' && deps.replay.fidelity(current.session, meta.instrument) === 'bar')
+      return reject('venue', '这次回放交易按逐笔撮合，现在这一段回放没有逐笔，只能按 K 线估算，接不上')
     if (account.external?.ref !== ref) {
       const rebound = write({
         type: 'account.update',
@@ -1717,7 +1726,11 @@ export function createGateway(deps: GatewayDeps) {
       })
       if (!rebound.ok) return reject('ledger', rebound.message)
     }
-    venue.configure(account.id, { slippageTicks: meta.slippageTicks, limitTouchFills: meta.limitTouchFills })
+    venue.configure(account.id, {
+      slippageTicks: meta.slippageTicks,
+      limitTouchFills: meta.limitTouchFills,
+      fidelity,
+    })
     commissions.set(account.id, { rate: dec(meta.commissionRate), perUnit: dec(meta.commissionPerUnit) })
     const fresh = accountOf(account.id)!
     venue.watch(fresh, meta.instrument)
@@ -1982,6 +1995,11 @@ export function createGateway(deps: GatewayDeps) {
     setMarginMode,
     /** 现在这一段回放对应的回放账户（没结束的）。 */
     replayAccount,
+    /** 现在这一段回放里这个品种开回放账户会按什么撮合（#394）：有逐笔是 tick，没有是 bar（按 K 线估算）；没在回放是 null。 */
+    replayFidelity: (instrument: string): ReplayFidelity | null => {
+      const current = deps.replay.current()
+      return current ? deps.replay.fidelity(current.session, instrument) : null
+    },
     /** 暂停着、可以接着继续的回放交易。 */
     pausedReplayAccounts,
     /** 用户关掉结果弹窗。 */

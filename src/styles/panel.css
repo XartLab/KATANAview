@@ -369,84 +369,265 @@
   color: var(--ink-200);
 }
 
-/* 设置窗：左栏分节 + 右边字段（OpenMarket 高级设置 / TradingView 设置） */
-/* 设置窗的底是 bg-400，--ink-300 的次要文字在上面只有 4.45:1，达不到 axe color-contrast 的 4.5:1（数字框里的单位只有 4.06:1）：
-   窗内把这一档取成 --ink-200（只换 token 的取值，窗外不受影响；下拉、菜单挂在窗外，有自己的底）。 */
-.kc-settings {
-  --ink-300: var(--ink-200);
-}
-.kc-settings-body {
+/* 设置栏（#352）：停靠在面板右边，替掉原来的模态设置窗。结构与尺寸照 OpenMarket 设置栏（2026-10-17 读自它的截图）：标题带下拉、一排页签、
+   分组小标题、每项「名称 + 灰字说明」在左、控件在右。栏的底是 bg-400（比图表区高一级）：
+   --ink-300 的次要文字在这个底上只有 4.45:1，达不到 axe color-contrast 的 4.5:1，栏内把这一档取成 --ink-200（只换 token 的取值，栏外不受影响；
+   下拉、菜单挂在栏外，有自己的底）。 */
+.kc-dockhost {
+  position: relative;
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
 }
-/* 左栏照 OpenMarket asd-sidebar：对象列表（主图 / Footprint / 每个指标），项 32 高 · 圆角 7，悬停 4% 白，当前 7% 白 + 600；指标前是显示状态 LED */
-.kc-settings-nav {
+/* 主体的容器跟 .kc-pane-content 一个样（竖向 flex、不撑破），主体怎么放进格子就怎么放进这里。 */
+.kc-dockhost-main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  outline: 0;
+}
+.kc-dock {
+  --ink-300: var(--ink-200);
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-400);
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+  animation: kc-dock-in var(--dur-snappy) var(--ease-snappy);
+}
+/* 图表区域放不下并排（见 DockLayout）：栏浮在图上，盖住右边一截，带阴影。 */
+.kc-dock.is-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  box-shadow: var(--lift);
+}
+@keyframes kc-dock-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+.kc-dock-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  z-index: 1;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.kc-dock-grip::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: transparent;
+  transition: background-color 0.12s;
+}
+.kc-dock-grip:hover::after,
+.kc-dock-grip:active::after,
+.kc-dock-grip:focus-visible::after {
+  background: rgba(255, 255, 255, 0.25);
+}
+.kc-dock-grip:focus-visible {
+  outline: 0;
+}
+.kc-dock-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 8px 6px 16px;
+}
+.kc-dock-heading {
   display: flex;
   flex-direction: column;
-  flex: 0 0 200px;
-  padding: 6px 0 12px;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
-  overflow-y: auto;
+  gap: 1px;
+  min-width: 0;
 }
-.kc-settings-owner {
-  padding: 10px 16px 6px;
+.kc-dock-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-100);
+  text-align: left;
+  font: 600 14px/1.35 var(--font-sans);
+  letter-spacing: -0.01em;
+}
+.kc-dock-title span {
+  min-width: 0;
   overflow: hidden;
-  color: var(--ink-300);
-  font: 700 9.5px/1.4 var(--font-sans);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kc-settings-nav button {
-  display: flex;
+.kc-dock-object {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  flex: none;
-  height: 32px;
-  margin: 1px 6px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
+  align-self: flex-start;
+  gap: 6px;
+  max-width: 100%;
   color: var(--ink-300);
+  font: 400 11.5px/1.4 var(--font-sans);
+}
+.kc-dock-object-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-dock-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.kc-dock-dot.is-hidden {
+  opacity: 0.35;
+}
+/* 对象下拉：「主图 ⌄」，有 ⌄ 和悬停底色，一眼看得出能点（照 OpenMarket 设置栏标题下的对象选择） */
+.kc-dock-object.is-menu {
+  margin-left: -6px;
+  padding: 2px 4px 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-200);
   text-align: left;
-  font: 400 12px/1 var(--font-sans);
-  letter-spacing: -0.01em;
   cursor: pointer;
   transition:
     background-color 0.1s,
     color 0.1s;
 }
-.kc-settings-nav button span {
+.kc-dock-object.is-menu:hover,
+.kc-dock-object.is-menu[data-popup-open] {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-100);
+}
+.kc-dock-object.is-menu:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 0;
+}
+.kc-dock-object svg.lucide {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+/* 页签：一排文字，当前的下面一条线；放不下的整个收进右端的 ⌄ 菜单，不画被切掉一半的页签 */
+.kc-dock-tabs {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  gap: 4px;
+  padding: 0 8px 0 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.kc-dock-tablist {
+  display: flex;
+  flex: 1;
+  gap: 16px;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+/* 量页签宽度用的影子（SettingsDock 的 Tabs）：字样跟页签一样，看不见、点不到 */
+.kc-dock-ghosts {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 16px;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.kc-dock-ghost {
+  flex: none;
+  font: 500 12.5px/1 var(--font-sans);
   white-space: nowrap;
 }
-.kc-settings-nav button:hover {
-  background: rgba(255, 255, 255, 0.04);
+.kc-dock-tab {
+  position: relative;
+  flex: none;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-300);
+  font: 500 12.5px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.1s;
 }
-.kc-settings-nav button[aria-current='true'] {
-  background: rgba(255, 255, 255, 0.07);
+.kc-dock-tab:hover,
+.kc-dock-tab[aria-selected='true'] {
   color: var(--ink-100);
-  font-weight: 600;
 }
-/* 右边照 OpenMarket asd-panel：更亮一级的底；标题栏 50 高；正文一页往下滚，小节标题 9.5px 大写 + 右侧「↻ 重置」 */
-.kc-settings-panel {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  background: var(--bg-400);
+.kc-dock-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: var(--ink-100);
 }
-.kc-settings-content {
+.kc-dock-tab:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+.kc-dock-more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-dock-more:hover,
+.kc-dock-more[data-popup-open] {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-100);
+}
+.kc-dock-more:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.kc-dock-more svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+.kc-dock-content {
   flex: 1;
   min-height: 0;
-  overflow: auto;
-  padding: 0 24px 24px;
-  scroll-padding-top: 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 16px 24px;
 }
 .kc-settings-section {
   padding-bottom: 4px;
@@ -455,7 +636,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 4px 8px;
+  min-height: 22px;
+  padding: 14px 0 4px;
 }
 .kc-settings-danger {
   padding-top: 20px;
@@ -468,6 +650,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  margin-left: auto;
   padding: 1px 3px;
   border: 0;
   border-radius: 4px;
@@ -484,48 +667,83 @@
   width: 11px;
   height: 11px;
 }
-.kc-settings .kc-panel-state {
-  padding: 16px;
+.kc-dock .kc-panel-state {
+  padding: 16px 0;
 }
-/* 字段行照 OpenMarket i-overlay-settings-row：50 高，左标签 12.5px，右控件右对齐；改过的字段末尾出现单项恢复 */
+/* 字段行：名称（加一行灰字说明）在左，控件右对齐；名称占不下控件时（多选、文本框、选项名长的下拉）换成名称在上、控件占满下一行。
+   改过的项名称后面有个小图标，一点改回默认。 */
 .kc-field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 28px;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  min-height: 50px;
-  padding: 0 4px;
+  min-height: 46px;
+  padding: 6px 0;
+}
+.kc-field.is-stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 0;
 }
 .kc-field-label {
-  color: var(--ink-200);
-  font-size: 12.5px;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 2px;
+  row-gap: 1px;
+  min-width: 0;
+  color: var(--ink-100);
+  font: 400 12.5px/1.35 var(--font-sans);
 }
 .kc-field-label small {
   margin-left: 6px;
   color: var(--ink-300);
   font-size: 10.5px;
 }
+.kc-field-hint {
+  flex-basis: 100%;
+  color: var(--ink-300);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.kc-field-reset.k-icon-btn {
+  width: 20px;
+  height: 20px;
+  opacity: 0.6;
+}
+.kc-field-reset.k-icon-btn:hover,
+.kc-field-reset.k-icon-btn:focus-visible {
+  opacity: 1;
+}
+.kc-field-reset.k-icon-btn svg.lucide {
+  width: 11px;
+  height: 11px;
+}
 .kc-field-control {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: flex-end;
   min-width: 0;
 }
-.kc-field-number {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.kc-field.is-stacked .kc-field-control {
+  justify-content: stretch;
 }
-.kc-field-number .k-sl {
-  width: 160px;
+.kc-field.is-stacked .kc-field-control > * {
+  flex: 1;
+  min-width: 0;
+}
+.kc-field.is-stacked .k-sel {
+  width: 100%;
 }
 .kc-field-multi {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 6px 12px;
-  max-width: 360px;
-  padding: 8px 0;
+  padding: 2px 0;
 }
 .kc-field-multi .k-ck {
   font-size: 11.5px;
@@ -562,11 +780,15 @@
 .kc-list-head,
 .kc-list-row {
   display: grid;
-  grid-template-columns: 40px 1fr 140px 64px;
+  grid-template-columns: 24px minmax(0, 1fr) 68px 60px;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-height: 40px;
-  padding: 0 4px;
+}
+.kc-list-row > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-list-head {
   min-height: 28px;
