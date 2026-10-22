@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vite-plus/test'
+import type { Instrument } from './instruments'
+import { badgesOf, boardOf, flagsOf, isTradingDay, limitPrices, rulesFor, sessionOf } from './rules'
+
+// 金样例的出处见 rules-cn.ts 各表旁的条号（深交所《交易规则（2026年修订）》为主，#454 调研笔记 2026-10-21 读）。
+
+const stock = (patch: Partial<Instrument> & Pick<Instrument, 'symbol' | 'venue'>): Instrument => ({
+  ref: `${patch.symbol}@${patch.venue}`,
+  code: patch.symbol,
+  category: 'stocks',
+  product: 'spot',
+  base: patch.symbol,
+  quote: 'CNY',
+  precision: 2,
+  tickSize: 0.01,
+  ...patch,
+})
+
+/** 交易所当地（东八区）的某一刻。 */
+const at = (date: string, clock: string) => Date.parse(`${date}T${clock}:00+08:00`)
+
+const MAOTAI = stock({ symbol: '600519', venue: 'sse', board: 'main', name: '贵州茅台' })
+const CHINEXT = stock({ symbol: '300750', venue: 'szse', board: 'chinext' })
+const STAR = stock({ symbol: '688981', venue: 'sse', board: 'star' })
+const BSE = stock({ symbol: '920001', venue: 'bse', board: 'bse' })
+const MAIN_ST = stock({ symbol: '000001', venue: 'szse', board: 'main', flags: ['st'] })
+
+const DAY = at('2026-10-21', '10:00')
+
+describe('涨跌停价（深 3.3.13、3.3.14）', () => {
+  it('主板 10%、创业板与科创板 20%、北交所 30%，四舍五入到 0.01', () => {
+    expect(limitPrices(rulesFor(MAOTAI, DAY)!, 10.05, 0.01)).toEqual({ up: 11.06, down: 9.05 })
+    expect(limitPrices(rulesFor(CHINEXT, DAY)!, 10.05, 0.01)).toEqual({ up: 12.06, down: 8.04 })
+    expect(limitPrices(rulesFor(STAR, DAY)!, 10.05, 0.01)).toEqual({ up: 12.06, down: 8.04 })
+    expect(limitPrices(rulesFor(BSE, DAY)!, 10.05, 0.01)).toEqual({ up: 13.07, down: 7.04 })
+  })
+
+  it('.5 恰好落在中间时向上取（10.15 × 1.1 = 11.165 → 11.17），不被浮点带偏', () => {
+    expect(limitPrices({ priceLimitPercent: 10 }, 10.15, 0.01)).toEqual({ up: 11.17, down: 9.14 })
+  })
+
+  it('离前收盘价不足一个价位时按一个价位（深 3.3.14）', () => {
+    // 0.03 × 1.1 = 0.033 → 0.03，和前收盘价一样，取 0.04；跌停同理取 0.02。
+    expect(limitPrices({ priceLimitPercent: 10 }, 0.03, 0.01)).toEqual({ up: 0.04, down: 0.02 })
+  })
+
+  it('没有涨跌幅时是 null', () => {
+    expect(limitPrices({ priceLimitPercent: null }, 10, 0.01)).toBeNull()
+  })
+})
+
+describe('按日期取规则', () => {
+  it('主板 ST：2026-07-05 是 5%，2026-07-06 起 10%（上证发〔2026〕41号）', () => {
+    expect(rulesFor(MAIN_ST, at('2026-07-05', '10:00'))!.priceLimitPercent).toBe(5)
+    expect(rulesFor(MAIN_ST, at('2026-07-06', '10:00'))!.priceLimitPercent).toBe(10)
+  })
+
+  it('创业板 ST 一直 20%', () => {
+    const st = { ...CHINEXT, flags: ['st'] as const }
+    expect(rulesFor(st, at('2026-07-05', '10:00'))!.priceLimitPercent).toBe(20)
+  })
+
+  it('新股上市前 5 个交易日不设涨跌幅，第 6 个交易日起恢复（深 3.3.15）', () => {
+    // 2026-09-14（周一）上市：14–18 是前 5 个交易日，21 是第 6 个。
+    const ipo = { ...MAOTAI, listedOn: '2026-09-14' }
+    expect(rulesFor(ipo, at('2026-09-18', '10:00'))!.priceLimitPercent).toBeNull()
+    expect(rulesFor(ipo, at('2026-09-21', '10:00'))!.priceLimitPercent).toBe(10)
+  })
+
+  it('数前 5 个交易日跳过休市日：9-22 上市，中秋 9-25 休市，第 5 个交易日是 9-28', () => {
+    // 2026 中秋休市 9-25（周五），周末不开：22、23、24、28、29 是前 5 个。
+    const ipo = { ...MAOTAI, listedOn: '2026-09-22' }
+    expect(rulesFor(ipo, at('2026-09-29', '10:00'))!.priceLimitPercent).toBeNull()
+    expect(rulesFor(ipo, at('2026-09-30', '10:00'))!.priceLimitPercent).toBe(10)
+  })
+
+  it('北交所只有上市首日不设涨跌幅', () => {
+    const ipo = { ...BSE, listedOn: '2026-10-19' }
+    expect(rulesFor(ipo, at('2026-10-19', '10:00'))!.priceLimitPercent).toBeNull()
+    expect(rulesFor(ipo, at('2026-10-20', '10:00'))!.priceLimitPercent).toBe(30)
+  })
+
+  it('科创板申报数量：200 股起、超出部分 1 股递增；主板 100 股整数倍（深 3.3.8）', () => {
+    expect(rulesFor(STAR, DAY)!.lot).toMatchObject({ min: 200, step: 1 })
+    expect(rulesFor(MAOTAI, DAY)!.lot).toMatchObject({ min: 100, step: 100 })
+  })
+
+  it('债券 ETF 由数据源标 T+0，股票型 ETF 照默认 T+1（深 3.1.4、3.1.5）', () => {
+    const equityEtf = stock({ symbol: '510300', venue: 'sse', kind: 'fund' })
+    const bondEtf = stock({ symbol: '511010', venue: 'sse', kind: 'fund', rules: { settlement: 'T+0' } })
+    expect(rulesFor(equityEtf, DAY)!.settlement).toBe('T+1')
+    expect(rulesFor(bondEtf, DAY)!.settlement).toBe('T+0')
+    expect(rulesFor(equityEtf, DAY)!.tickSize).toBe(0.001)
+  })
+
+  it('可转债 T+0、涨跌幅 20%', () => {
+    const bond = stock({ symbol: '123001', venue: 'szse', kind: 'convertible' })
+    expect(rulesFor(bond, DAY)).toMatchObject({ settlement: 'T+0', priceLimitPercent: 20 })
+  })
+
+  it('加密货币交易所没有这些规则', () => {
+    const btc = stock({ symbol: 'BTCUSDT', venue: 'binance', category: 'crypto' })
+    expect(rulesFor(btc, DAY)).toBeNull()
+    expect(sessionOf(btc, DAY)).toBeNull()
+  })
+})
+
+describe('交易时段（深 2.3.2、3.3.1、3.6.x）', () => {
+  const phase = (instrument: Instrument, date: string, clock: string) => sessionOf(instrument, at(date, clock))
+
+  it('09:22 开盘集合竞价不可撤单，11:45 午休，14:58 收盘集合竞价，15:10 盘后', () => {
+    expect(phase(MAOTAI, '2026-10-21', '09:22')).toMatchObject({ phase: 'open_auction', cancellable: false })
+    expect(phase(MAOTAI, '2026-10-21', '09:17')).toMatchObject({ phase: 'open_auction', cancellable: true })
+    expect(phase(MAOTAI, '2026-10-21', '11:45')?.phase).toBe('break')
+    expect(phase(MAOTAI, '2026-10-21', '14:58')).toMatchObject({ phase: 'close_auction', cancellable: false })
+    expect(phase(MAOTAI, '2026-10-21', '15:10')?.phase).toBe('after_hours')
+    expect(phase(MAOTAI, '2026-10-21', '15:02')?.phase).toBe('closed')
+  })
+
+  it('北交所没有盘后固定价格交易', () => {
+    expect(phase(BSE, '2026-10-21', '15:10')?.phase).toBe('closed')
+  })
+
+  it('周末、休市日整天休市', () => {
+    expect(phase(MAOTAI, '2026-10-24', '10:00')?.phase).toBe('closed')
+    expect(phase(MAOTAI, '2026-10-07', '10:00')?.phase).toBe('closed')
+    expect(isTradingDay('2026-10-08', 'cn')).toBe(true)
+    expect(isTradingDay('2026-10-07', 'cn')).toBe(false)
+  })
+})
+
+describe('板块、标记与徽标', () => {
+  it('按代码段认板块', () => {
+    expect(boardOf('sse', '600519')).toBe('main')
+    expect(boardOf('sse', '688981')).toBe('star')
+    expect(boardOf('szse', '000001')).toBe('main')
+    expect(boardOf('szse', '002594')).toBe('main')
+    expect(boardOf('szse', '300750')).toBe('chinext')
+    expect(boardOf('szse', '309800')).toBeNull()
+    expect(boardOf('bse', '920001')).toBe('bse')
+    expect(boardOf('sse', '510300')).toBeNull()
+  })
+
+  it('按简称前缀认风险警示', () => {
+    expect(flagsOf('*ST 某某')).toEqual(['delist_risk'])
+    expect(flagsOf('ST某某')).toEqual(['st'])
+    expect(flagsOf('贵州茅台')).toEqual([])
+  })
+
+  it('徽标：创、科、北、ST，主板不标', () => {
+    expect(badgesOf(MAOTAI)).toEqual([])
+    expect(badgesOf(STAR).map((badge) => badge.label)).toEqual(['科'])
+    expect(badgesOf({ board: 'chinext', flags: ['st'] }).map((badge) => badge.label)).toEqual(['创', 'ST'])
+    expect(badgesOf(BSE)[0].title).toContain('北交所')
+  })
+})

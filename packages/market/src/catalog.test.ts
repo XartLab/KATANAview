@@ -49,14 +49,14 @@ describe('交易所目录', () => {
 describe('已保存视图', () => {
   it('套用视图后它就是当前视图；再改筛选就不是了', () => {
     const filter = applyView('ashare')
-    expect(filter).toMatchObject({ category: 'stocks', venues: ['sse', 'szse'] })
+    expect(filter).toMatchObject({ category: 'stocks', venues: ['sse', 'szse', 'bse'] })
     expect(activeView(filter)).toBe('ashare')
     expect(activeView({ ...filter, quote: 'CNY' })).toBeNull()
     expect(activeView(emptyFilter())).toBe('all')
   })
 
   it('交易所顺序不影响判断', () => {
-    expect(activeView({ ...applyView('ashare'), venues: ['szse', 'sse'] })).toBe('ashare')
+    expect(activeView({ ...applyView('ashare'), venues: ['bse', 'szse', 'sse'] })).toBe('ashare')
   })
 })
 
