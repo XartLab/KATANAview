@@ -107,7 +107,7 @@ describe('指标表', () => {
     const journal = statsByCurrency(
       filterRows(
         ledger.journalRows(),
-        { period: 'all', from: '', to: '', account: account.id, source: '', instrument: '', playbook: '' },
+        { period: 'all', from: '', to: '', account: account.id, source: '', instrument: '', playbook: '', fills: '' },
         0,
         utcClock,
       ),

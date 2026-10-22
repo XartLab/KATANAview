@@ -11,7 +11,13 @@ import type {
 import type { Instrument, Quote24h } from '../instruments.ts'
 import type { AccountEvent } from './account.ts'
 import type { Channel, ChannelHandlers, Link, LinkOpInput, LinkOpName } from './link.ts'
-import { hasCapability, type ReplayClockParams, type Since, type SourceInfo } from './protocol.ts'
+import {
+  hasCapability,
+  type HistoryCacheStatus,
+  type ReplayClockParams,
+  type Since,
+  type SourceInfo,
+} from './protocol.ts'
 import type { Directory, ServedSource } from './source.ts'
 
 // 前端一侧：把线上的通道变回 Datafeed（createRemoteSource）。能力声明里没有的数据，对象上就没有对应的方法（沿用「没有就不提供」），
@@ -295,4 +301,22 @@ export async function setReplay(link: Link, params: ReplayClockParams): Promise<
 /** 这一段回放结束了，服务可以丢掉它的时钟。 */
 export async function endReplay(link: Link, session: number): Promise<void> {
   await request(link, 'replay.end', { session })
+}
+
+/** 回放历史块缓存的现状（决策记录 0033）。 */
+export async function historyCacheStatus(link: Link): Promise<HistoryCacheStatus> {
+  const [body] = (await request(link, 'historyCache.get', {})) as [HistoryCacheStatus]
+  return body
+}
+
+/** 改回放历史块缓存的上限（字节）：超了的按最近读取从旧到新淘汰。 */
+export async function setHistoryCacheCap(link: Link, capBytes: number): Promise<HistoryCacheStatus> {
+  const [body] = (await request(link, 'historyCache.setCap', { capBytes })) as [HistoryCacheStatus]
+  return body
+}
+
+/** 清空回放历史块缓存（正在读写的块留着）。 */
+export async function clearHistoryCache(link: Link): Promise<HistoryCacheStatus> {
+  const [body] = (await request(link, 'historyCache.clear', {})) as [HistoryCacheStatus]
+  return body
 }

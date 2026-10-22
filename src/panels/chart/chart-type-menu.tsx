@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { hotkeyKeys } from '../../hotkeys/match'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { ChartTypeIcon } from './ChartTypeIcon'
 import {
   CHART_TYPE_GROUPS,
-  CHART_TYPE_KEYS,
+  CHART_TYPE_HOTKEYS,
   CHART_TYPES,
   chooseChartType,
   chooseFootprint,
@@ -22,7 +23,7 @@ const footprintEntries = (ctx: PanelContext): MenuEntry[] => {
     ...FOOTPRINT_PRESETS.map((preset): MenuEntry => ({
       type: 'item',
       label: preset.label,
-      keys: preset.keys,
+      keys: preset.hotkey && hotkeyKeys(preset.hotkey),
       checked:
         footprint &&
         (preset.content
@@ -45,7 +46,7 @@ export const chartTypeEntries = (ctx: PanelContext): MenuEntry[] => {
     const common = {
       label: labelOf(CHART_TYPES, id),
       icon: <ChartTypeIcon id={id} />,
-      keys: CHART_TYPE_KEYS[id],
+      keys: CHART_TYPE_HOTKEYS[id] && hotkeyKeys(CHART_TYPE_HOTKEYS[id]),
       checked: ctx.settings.chartType === id,
       favorite: {
         on: favorites.includes(id),

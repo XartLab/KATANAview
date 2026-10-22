@@ -1,0 +1,34 @@
+# 随仓库带的 Claude Code 技能
+
+这里的技能跟仓库走：任何人 clone 下来、任何云端会话打开这个仓库，Claude Code 都会自动发现它们，不用装插件。
+只收**辅助思考**的技能，不收流程框架：不新增文档体系、不强制先走某个步骤、不往仓库里写报告。
+仓库自己的规则（`AGENTS.md`）跟技能冲突时，以 `AGENTS.md` 为准。
+
+| 技能 | 什么时候用 | 来源 |
+| --- | --- | --- |
+| `grilling` | 用户要求「拷问」一个计划或设计时，按决策树一轮一轮提问，每题附推荐答案 | mattpocock/skills `skills/productivity/grilling` |
+| `codebase-design` | 设计或调整模块接口、找接缝（seam）、让代码更好测时，用「深模块」这套词汇 | mattpocock/skills `skills/engineering/codebase-design` |
+| `diagnosing-bugs` | 难查的 bug 与性能回退：先造一个能稳定变红的反馈回路，再复现、缩小、列假设、插桩、修、清理 | mattpocock/skills `skills/engineering/diagnosing-bugs` |
+| `verification-before-completion` | 说「好了 / 过了 / 修好了」之前，先跑能证明它的命令并看输出 | obra/superpowers `skills/verification-before-completion` |
+| `receiving-code-review` | 收到评审意见时先核实再改，不客套、不盲从，错的意见给出技术理由 | obra/superpowers `skills/receiving-code-review` |
+
+## 出处与改动
+
+- mattpocock/skills，MIT，Copyright (c) 2026 Matt Pocock，取自 commit `5beb35b`（2026-10-22 读取），许可证全文
+  [LICENSE-mattpocock-skills.txt](LICENSE-mattpocock-skills.txt)。
+- obra/superpowers，MIT，Copyright (c) 2025 Jesse Vincent，取自 commit `2ce8aa1`（2026-10-22 读取），许可证全文
+  [LICENSE-superpowers.txt](LICENSE-superpowers.txt)。
+- 改动：去掉了只给 Codex 用的 `agents/openai.yaml`；`diagnosing-bugs` 去掉了 `scripts/hitl-loop.template.sh`，正文里两处引用改成一句描述。其余逐字未改。
+
+## 没收的，和为什么
+
+- superpowers 整个插件：它的 SessionStart 钩子要求每次回答前都先走技能；`brainstorming`、`writing-plans` 把设计稿和计划写进
+  `docs/superpowers/`，`test-driven-development` 要求任何实现前都先走它。这些是强制流程和新文档体系。
+- superpowers 的 `systematic-debugging`：跟 `diagnosing-bugs` 重叠，后者更短、以反馈回路为先，跟两个仓库「先复现再修」的规矩一致。
+- mattpocock 的 `to-spec`、`to-tickets`、`triage`、`wayfinder`、`implement`、`pr`、`retro` 等：流程技能，只能手动调用；需要的人在本机装插件
+  `mattpocock-skills` 自己用（装了插件的人会看到 `grilling` 等三个技能各出现两份，一份带插件前缀，内容相同）。`research`、`handoff`、`domain-modeling` 会往仓库里写文档；`tdd` 要求写测试前先跟用户确认接缝，
+  跟线程自主推进冲突；`code-review` 要开子代理，Claude Code 已自带 `/code-review`。
+
+## 更新
+
+不自动更新。要更新时重新从上游对应目录复制，照上面「改动」一节再做一遍，改掉 commit 号与读取日期。

@@ -329,7 +329,16 @@ describe('剧本统计', () => {
 describe('过滤', () => {
   // 现在 = 2026-10-11 12:00 UTC（星期日）
   const now = Date.UTC(2026, 9, 11, 12)
-  const base: JournalFilter = { period: 'all', from: '', to: '', account: '', source: '', instrument: '', playbook: '' }
+  const base: JournalFilter = {
+    period: 'all',
+    from: '',
+    to: '',
+    account: '',
+    source: '',
+    instrument: '',
+    playbook: '',
+    fills: '',
+  }
   const range = (period: JournalFilter['period'], from = '', to = '', at = now) =>
     periodRange({ period, from, to }, at, utcClock)
 
@@ -353,7 +362,7 @@ describe('过滤', () => {
     expect(range('custom', '2026-02-30', 'x')).toEqual({ from: null, to: null })
   })
 
-  it('按时段、账户、品种、剧本过滤行', async () => {
+  it('按时段、账户、来源、成交精度、品种、剧本过滤行', async () => {
     const { ledger, account } = await build()
     const rows = ledger.journalRows()
     const pass = (filter: Partial<JournalFilter>) =>
@@ -367,6 +376,15 @@ describe('过滤', () => {
     // 来源：这个账户是手工的；没有回放账户，筛回放什么也没有
     expect(pass({ source: 'manual' })).toEqual([1, 2, 3, 4, 5, 6])
     expect(pass({ source: 'replay' })).toEqual([])
+    // 成交精度：手工账户的都是真实成交；按 K 线估算的回放行只在 estimated 里，real 里没有，空是两种都算
+    expect(pass({ fills: 'real' })).toEqual([1, 2, 3, 4, 5, 6])
+    expect(pass({ fills: 'estimated' })).toEqual([])
+    const mixed = rows.map((row, index) => (index === 1 ? { ...row, estimated: true } : row))
+    const fills = (value: JournalFilter['fills']) =>
+      filterRows(mixed, { ...base, fills: value }, now, utcClock).map((r) => mixed.indexOf(r) + 1)
+    expect(fills('real')).toEqual([1, 3, 4, 5, 6])
+    expect(fills('estimated')).toEqual([2])
+    expect(fills('')).toEqual([1, 2, 3, 4, 5, 6])
     const playbook = (ledger.action({ type: 'playbook.create', name: '突破' }, 'ui') as { id: string }).id
     ledger.action({ type: 'trade.annotate', id: rows[0].closeId, playbookId: playbook }, 'ui')
     const fresh = ledger.journalRows()

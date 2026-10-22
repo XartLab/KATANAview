@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Replay up to ×1000.** The replay speed menu adds ×100, ×300 and ×1000 when replaying in 1-second steps. Larger steps keep the ×60 ceiling so no trades are skipped, and switching to a larger step drops the speed back to ×60."
+time: 2026-10-22T21:05:00Z

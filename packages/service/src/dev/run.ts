@@ -79,7 +79,7 @@ async function main() {
   // KATANA_DATA_DIR 给了：交易模块的库（trading.sqlite）和回放历史的块缓存（history/，#394 PR 5）都落在这里；不给，历史缓存只用内存。
   // 假交易所（KATANA_BINANCE 给地址、KATANA_OKX=fake）的数据是测试自己造的、各条用例会改，不能当不变的历史缓存，所以只有连真交易所的才接缓存。
   const dataDir = process.env.KATANA_DATA_DIR
-  const historyCache = createServiceHistoryCache(dataDir, (message, error) =>
+  const { cache: historyCache, control: historyControl } = createServiceHistoryCache(dataDir, (message, error) =>
     console.error(`[history] ${message}`, error ?? ''),
   )
   // 开发 / 测试入口才装配模拟市场；设了 KATANA_TEST_ADMIN_TOKEN 才开测试车道的控制接口。
@@ -144,6 +144,7 @@ async function main() {
     version: await packageVersion(),
     hub: lanes ?? createMainHub(adapters, mainTrading, engine),
     credentials,
+    historyCache: historyControl,
     dev: lanes ?? undefined,
   })
   const port = await service.listen(portFromArguments(process.argv.slice(2), process.env))

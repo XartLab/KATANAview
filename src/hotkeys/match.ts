@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { formatForDisplay, matchesKeyboardEvent, parseHotkey, type ParsedHotkey } from '@tanstack/hotkeys'
+import {
+  formatForDisplay,
+  matchesKeyboardEvent,
+  normalizeHotkeyFromParsed,
+  parseHotkey,
+  type Hotkey,
+  type ParsedHotkey,
+} from '@tanstack/hotkeys'
+import { keysOf } from './bindings'
 import { HOTKEYS, type HotkeyDef, type HotkeyId, type HotkeyScope } from './hotkey-table'
 
 // 键盘事件 ↔ 快捷键表。匹配、Mod 的解析、macOS 上 Option 组出怪字符时回退到物理键、显示用的符号，都交给 @tanstack/hotkeys 的纯函数
@@ -12,7 +20,6 @@ export type KeyEventLike = Pick<KeyboardEvent, 'key' | 'code' | 'shiftKey' | 'al
 export type HotkeyPlatform = 'mac' | 'windows' | 'linux'
 
 const DEFS: readonly HotkeyDef[] = HOTKEYS
-const BY_ID: ReadonlyMap<string, HotkeyDef> = new Map(DEFS.map((def) => [def.id, def]))
 
 const parsedCache = new Map<string, ParsedHotkey>()
 const parsed = (keys: string, platform: HotkeyPlatform): ParsedHotkey => {
@@ -22,8 +29,9 @@ const parsed = (keys: string, platform: HotkeyPlatform): ParsedHotkey => {
   return value
 }
 
-const matches = (event: KeyEventLike, def: HotkeyDef, platform: HotkeyPlatform) =>
-  def.keys.some((keys) => matchesKeyboardEvent(event as KeyboardEvent, parsed(keys, platform), platform))
+// 键一律经 keysOf 读：用户在设置里改过的（bindings.ts）优先，没改过的用表里的默认键。
+const matches = (event: KeyEventLike, id: string, platform: HotkeyPlatform) =>
+  keysOf(id).some((keys) => matchesKeyboardEvent(event as KeyboardEvent, parsed(keys, platform), platform))
 
 /** 这次按键在给定的范围里是哪个动作；不是表里的键是 null。同一范围内没有两个动作共用一个键（单测守着），所以结果唯一。 */
 export function matchHotkey(
@@ -32,18 +40,17 @@ export function matchHotkey(
   platform?: HotkeyPlatform,
 ): HotkeyId | null {
   const where = platform ?? currentPlatform()
-  for (const def of DEFS) if (scopes.includes(def.scope) && matches(event, def, where)) return def.id as HotkeyId
+  for (const def of DEFS) if (scopes.includes(def.scope) && matches(event, def.id, where)) return def.id as HotkeyId
   return null
 }
 
-/** 这次按键是不是这个动作的键（动作所在范围内的任何一个默认键）。 */
+/** 这次按键是不是这个动作的键（动作现在的任何一个键）。 */
 export function isHotkey(event: KeyEventLike, id: HotkeyId, platform?: HotkeyPlatform): boolean {
-  const def = BY_ID.get(id)
-  return def !== undefined && matches(event, def, platform ?? currentPlatform())
+  return matches(event, id, platform ?? currentPlatform())
 }
 
-/** 动作的默认键（第一个）；菜单项的 keys 和绘图工具的 hotkey 读它。没有默认键是 undefined。 */
-export const hotkeyKeys = (id: HotkeyId): string | undefined => BY_ID.get(id)?.keys[0]
+/** 动作现在的键（第一个；用户改过的优先）；菜单项的 keys 和绘图工具的提示读它。没有键是 undefined。 */
+export const hotkeyKeys = (id: HotkeyId): string | undefined => keysOf(id)[0]
 
 export function currentPlatform(): HotkeyPlatform {
   if (typeof navigator === 'undefined') return 'linux'
@@ -61,8 +68,29 @@ export const keyParts = (keys: string, platform?: HotkeyPlatform): string[] =>
 export const keysText = (keys: string, platform?: HotkeyPlatform): string =>
   formatForDisplay(keys, { ...DISPLAY, platform: platform ?? currentPlatform() })
 
-/** 动作的默认键写成提示文字；没有默认键是空串。 */
+/** 动作现在的键写成提示文字；没有键是空串。 */
 export const hotkeyText = (id: HotkeyId, platform?: HotkeyPlatform): string => {
   const keys = hotkeyKeys(id)
   return keys ? keysText(keys, platform) : ''
+}
+
+/**
+ * 录键器（@tanstack/hotkeys 的 HotkeyRecorder，按字符录）录到的键改成表里的写法，录下来的才跟表里的默认键比得上、按的时候认得出：
+ * - macOS 上 Option 组出怪字符（Option+H 是 ˙）时，回退成物理键上的字母或数字（跟匹配时的回退一致）；
+ * - 字符本身已经带着 Shift 的符号键（Shift+/ 是 ?）去掉 Shift，跟表里写 '?' 一致。
+ */
+export function recordedHotkey(
+  hotkey: string,
+  event: Pick<KeyEventLike, 'code'>,
+  platform: HotkeyPlatform = currentPlatform(),
+): string {
+  const parsed = parseHotkey(hotkey as Hotkey, platform)
+  if (parsed.code !== undefined) return hotkey
+  const physical = /^Key([A-Z])$/.exec(event.code)?.[1] ?? /^Digit(\d)$/.exec(event.code)?.[1]
+  let key = parsed.key
+  if (physical && key.length === 1 && !/^[\x20-\x7e]$/.test(key)) key = physical
+  const symbol = key.length === 1 && !/^[A-Za-z0-9]$/.test(key)
+  if (!symbol) return normalizeHotkeyFromParsed({ ...parsed, key }, platform)
+  const modifiers = parsed.modifiers.filter((modifier) => modifier !== 'Shift')
+  return normalizeHotkeyFromParsed({ ...parsed, key, shift: false, modifiers }, platform)
 }
