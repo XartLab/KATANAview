@@ -80,7 +80,11 @@ import { attachTradeBars, type ChartStatus } from './trade-feed'
 
 type Armed = { tool: string; sticky: boolean } | null
 
-/** 组按钮照 OpenMarket：悬停展开、单击用这一组上次用的工具、双击常驻；展开菜单每行显示快捷键和收藏星。 */
+/**
+ * 组按钮照 OpenMarket：悬停展开、单击用这一组上次用的工具、双击常驻；展开菜单每行显示快捷键和收藏星。
+ * 有子菜单的组平时只在右下角留一个小三角；鼠标移到这一格上，按钮右边淡入一个展开箭头（TradingView 左栏的做法，用户 2026-10-17 描述；
+ * TradingView 帮助中心「Drawing tools available on TradingView」2026-10-17 读过，没写这个细节：待核对），点它直接展开菜单，不必等悬停。
+ */
 function GroupButton({
   group,
   ctx,
@@ -99,66 +103,82 @@ function GroupButton({
   const favorites = ctx.settings.drawingFavorites as string[]
   const current = group.tools.find((tool) => tool.id === lastUsed) ?? group.tools[0]
   const active = armed !== null && group.tools.some((tool) => tool.id === armed.tool)
+  const [open, setOpen] = useState(false)
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger
-        openOnHover
-        delay={250}
-        className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`}
-        aria-label={`${group.name}：${current.name}`}
-        title={`${current.name}${current.hotkey ? `（${current.hotkey}）` : ''} · 单击使用，双击常驻，悬停展开`}
-        onClick={(event) => {
-          event.preventDefault()
-          onArm(active && !armed?.sticky ? null : { tool: current.id, sticky: false })
-        }}
-        onDoubleClick={() => onArm({ tool: current.id, sticky: true })}
-      >
-        <ToolIcon id={current.id} />
-        {group.tools.length > 1 && <span className="kc-rail-corner" aria-hidden="true" />}
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner className="kc-menu-positioner" side="right" align="start" sideOffset={4}>
-          <Menu.Popup className="k-pop" aria-label={group.name}>
-            <div className="k-pop-group">{group.name}</div>
-            {group.tools.map((tool) => {
-              const starred = favorites.includes(tool.id)
-              return (
-                <div className="kc-tool-menu-row" key={tool.id}>
-                  <Menu.Item
-                    className="k-pop-item"
-                    onClick={() => {
-                      onLastUsed(tool.id)
-                      onArm({ tool: tool.id, sticky: false })
-                    }}
-                  >
-                    <span className="k-pop-label">
-                      <ToolIcon id={tool.id} />
-                      {tool.name}
-                    </span>
-                    {tool.hotkey && <Keys combo={tool.hotkey} />}
-                  </Menu.Item>
-                  <Menu.CheckboxItem
-                    className="kc-pin-item"
-                    checked={starred}
-                    closeOnClick={false}
-                    aria-label={`${starred ? '取消收藏' : '收藏'}：${tool.name}`}
-                    onCheckedChange={() =>
-                      set(
-                        ctx,
-                        'drawingFavorites',
-                        starred ? favorites.filter((id) => id !== tool.id) : [...favorites, tool.id],
-                      )
-                    }
-                  >
-                    <Star />
-                  </Menu.CheckboxItem>
-                </div>
-              )
-            })}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+    <div className="kc-rail-group">
+      <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
+        <Menu.Trigger
+          openOnHover
+          delay={250}
+          className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`}
+          aria-label={`${group.name}：${current.name}`}
+          title={`${current.name}${current.hotkey ? `（${current.hotkey}）` : ''} · 单击使用，双击常驻，悬停展开`}
+          onClick={(event) => {
+            event.preventDefault()
+            onArm(active && !armed?.sticky ? null : { tool: current.id, sticky: false })
+          }}
+          onDoubleClick={() => onArm({ tool: current.id, sticky: true })}
+        >
+          <ToolIcon id={current.id} />
+          {group.tools.length > 1 && <span className="kc-rail-corner" aria-hidden="true" />}
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Positioner className="kc-menu-positioner" side="right" align="start" sideOffset={4}>
+            <Menu.Popup className="k-pop" aria-label={group.name}>
+              <div className="k-pop-group">{group.name}</div>
+              {group.tools.map((tool) => {
+                const starred = favorites.includes(tool.id)
+                return (
+                  <div className="kc-tool-menu-row" key={tool.id}>
+                    <Menu.Item
+                      className="k-pop-item"
+                      onClick={() => {
+                        onLastUsed(tool.id)
+                        onArm({ tool: tool.id, sticky: false })
+                      }}
+                    >
+                      <span className="k-pop-label">
+                        <ToolIcon id={tool.id} />
+                        {tool.name}
+                      </span>
+                      {tool.hotkey && <Keys combo={tool.hotkey} />}
+                    </Menu.Item>
+                    <Menu.CheckboxItem
+                      className="kc-pin-item"
+                      checked={starred}
+                      closeOnClick={false}
+                      aria-label={`${starred ? '取消收藏' : '收藏'}：${tool.name}`}
+                      onCheckedChange={() =>
+                        set(
+                          ctx,
+                          'drawingFavorites',
+                          starred ? favorites.filter((id) => id !== tool.id) : [...favorites, tool.id],
+                        )
+                      }
+                    >
+                      <Star />
+                    </Menu.CheckboxItem>
+                  </div>
+                )
+              })}
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
+      {group.tools.length > 1 && (
+        <button
+          type="button"
+          className="kc-rail-expand"
+          aria-label={`展开${group.name}`}
+          title={`展开${group.name}`}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+        >
+          <ChevronRight />
+        </button>
+      )}
+    </div>
   )
 }
 

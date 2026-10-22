@@ -21,6 +21,10 @@ Nothing has been released yet. This entry describes what the application does to
   is always fully visible), and each row has its name and a one-line grey hint on the left with the control on the
   right. Drag the dock's left edge to resize it (the width is remembered per panel); on a narrow panel the dock floats
   over the chart as a drawer instead. Only one panel's dock is open at a time.
+- **A visible expand arrow on the drawing rail's tool groups.** Groups with more than one tool (lines, Fibonacci,
+  shapes and so on) used to show only a tiny triangle in the button's corner. Point at one now and an arrow fades in
+  at the button's right edge; clicking it opens the group's tools straight away instead of waiting for the hover
+  menu. The arrow is also there when you Tab to the button.
 - **A read-only OKX demo-trading account.** In Connections you can enter an OKX demo-trading API key, secret and
   passphrase (pick the read-only permission; live keys are refused). The key is stored encrypted on your computer with a
   master key held by the system keychain, it is never shown again, and if the keychain is unavailable the key is not
