@@ -159,6 +159,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 |---|---|---|---|---|
 | `sources.watch` | 订阅 | | | 数据源清单 `{ sources }`，先推一次，变了再推 |
 | `replay.set` / `replay.end` | 请求 | | 回放时钟参数 / `session` | `{ accepted }` / 无 |
+| `historyCache.get` / `historyCache.setCap` / `historyCache.clear` | 请求 | | 无 / `capBytes`（256 MB 到 1 TB 的整数）/ 无；只给 `ui` 角色 | `HistoryCacheStatus` `{ persistent, usedBytes, capBytes }`：回放历史的块缓存（决策记录 0033），设置 › 回放用；服务没有数据目录时 `persistent` 为假 |
 | `directory.get` | 请求 | directory | | `{ instruments, quotes }`（`quotes` 是 `[ref, Quote24h][]`） |
 | `quotes.subscribe` | 订阅 | quotes | `refs` | `[ref, Quote24h][]`，订阅时先推一次 |
 | `bars.get` | 请求 | bars | `symbol`、`interval`、`start?`、`end?`、`limit` | `Bar[]` |
