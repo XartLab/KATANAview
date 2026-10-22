@@ -30,8 +30,8 @@ const barStep = (page: Page) =>
 
 test('点图例上的周期出周期面板，选 15 分钟后图例与工具条按钮一起变 M15，图换成 15 分钟柱', async ({ page }) => {
   await openChart(page, { timeframe: 'M5' }, { tall: true })
-  await expect(legendInterval(page)).toHaveText('M5')
-  await expect(toolbarInterval(page)).toHaveText(/^M5/)
+  await expect(legendInterval(page)).toHaveText('5m')
+  await expect(toolbarInterval(page)).toHaveAttribute('aria-label', '时间框架：5m')
   const step5 = await barStep(page)
   expect(step5).toBeGreaterThan(0)
 
@@ -47,8 +47,8 @@ test('点图例上的周期出周期面板，选 15 分钟后图例与工具条�
 
   await row(page, '15 分钟').click()
   await expect(panel(page)).toBeHidden()
-  await expect(legendInterval(page)).toHaveText('M15')
-  await expect(toolbarInterval(page)).toHaveText(/^M15/)
+  await expect(legendInterval(page)).toHaveText('15m')
+  await expect(toolbarInterval(page)).toHaveAttribute('aria-label', '时间框架：15m')
   await expect.poll(() => barStep(page), { timeout: 20_000 }).toBe(step5 * 3)
   await expect(legendInterval(page)).toBeFocused()
 })
@@ -60,8 +60,8 @@ test('面板里的行为跟工具条打开一样：星收藏出现在工具条�
   await star.click()
   await expect(star).toHaveAttribute('aria-pressed', 'true')
   await expect(panel(page)).toBeVisible()
-  await expect(page.getByRole('group', { name: '收藏的时间框架' }).getByRole('button')).toHaveText(['M5', 'H1', 'D'])
-  await expect(legendInterval(page)).toHaveText('M15')
+  await expect(page.getByRole('group', { name: '收藏的时间框架' }).getByRole('button')).toHaveText(['5m', '1h', 'D'])
+  await expect(legendInterval(page)).toHaveText('15m')
 })
 
 test('键盘：Tab 到图例周期，Enter 打开且焦点在当前行，Esc 关上后焦点回到图例周期', async ({ page }) => {
@@ -98,7 +98,7 @@ test('窄到周期按钮进了 ⋮：图例上的周期照样能开，选了一�
   await legendInterval(page).click()
   await expect(panel(page)).toBeVisible()
   await row(page, '15 分钟').click()
-  await expect(legendInterval(page)).toHaveText('M15')
+  await expect(legendInterval(page)).toHaveText('15m')
   expect(await page.evaluate(() => window.panelHarness.chart()?.mainSeries().bars().length)).toBeGreaterThan(0)
 })
 
@@ -107,12 +107,12 @@ test('测试台不挂工具条时，图例上的周期照样能点', async ({ pa
   await expect(toolbarInterval(page)).toHaveCount(0)
   await legendInterval(page).click()
   await row(page, '1 小时').click()
-  await expect(legendInterval(page)).toHaveText('H1')
+  await expect(legendInterval(page)).toHaveText('1h')
 })
 
 test('图例周期是有名字的按钮，悬停有底色', async ({ page }) => {
   await openChart(page, { timeframe: 'M5' })
-  await expect(legendInterval(page)).toHaveAccessibleName('M5，改时间框架')
+  await expect(legendInterval(page)).toHaveAccessibleName('5m，改时间框架')
   const background = () => legendInterval(page).evaluate((el) => getComputedStyle(el).backgroundColor)
   expect(await background()).toBe('rgba(0, 0, 0, 0)')
   await legendInterval(page).hover()

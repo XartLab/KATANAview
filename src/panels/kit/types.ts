@@ -239,10 +239,22 @@ export type ToolSpec = {
   side: 'left' | 'right'
   /** 不可隐藏（品种、联动组这类定位元素）。 */
   keep?: boolean
-  /** 工具条上的样子。 */
+  /**
+   * 用途分组（#352）：相邻两个工具都写了分组、而且不一样，中间画一道分隔线。没写分组的面板工具条不画线。
+   * 分组跟 side 无关，但分隔线只画在同一侧的相邻工具之间。
+   */
+  cluster?: string
+  /**
+   * 放不下时先收谁：数大的先收进 ⋮，同档的靠后的先收，缺省 5；keep 的不收。
+   * 这是按常用程度排的（没有使用统计，凭 TradingView 顶栏的常用顺序定，有统计后再调），不是按位置排的。
+   */
+  fold?: number
+  /** 这个工具现在要不要出现（例：Footprint 设置只在图型是 Footprint 时）；false 时工具条与 ⋮ 里都没有它。缺省总是出现。 */
+  available?: (ctx: PanelContext) => boolean
+  /** 工具条上的样子；返回 null（例：还没有数据的行情块）时这一项不占位，连它前面的分隔线也不画。 */
   render: (ctx: PanelContext) => ReactNode
-  /** 放不下时进 ⋮ 菜单的样子。 */
-  menu: (ctx: PanelContext) => MenuEntry
+  /** 放不下时进 ⋮ 菜单的样子。只读的信息块（价格、统计）不给：放不下就隐藏，⋮ 里放的是能点的东西。 */
+  menu?: (ctx: PanelContext) => MenuEntry
 }
 
 export type PanelSpec = {
