@@ -48,7 +48,8 @@ https://github.com/JetBrains/JetBrainsMono).
 
 None. The repository has no vendored third-party source, and it does not contain the TradingView Charting Library or its
 licensed vendor bundle. TradingView, ATAS and OpenMarket were used as references for behavior and layout; the
-repository rule is to read and measure them and not to copy code or assets.
+repository rule is to read and measure them and not to copy code or assets. Code ported from open-source projects under
+a license compatible with AGPL-3.0 is allowed and is listed in this section, with its source and license, when it is added.
 
 ## npm dependencies
 

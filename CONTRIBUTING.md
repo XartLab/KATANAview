@@ -27,7 +27,10 @@ that closes it, so the context stays on GitHub.
 
 - **One pull request does one thing**: one fix, one feature, one refactor, or one docs change.
 - **Research before you build.** Look at how the reference products solve the problem and say
-  so in the pull request. We take behaviour and architecture from them, never their code.
+  so in the pull request. We take behaviour and architecture from
+  commercial products, never their code. Open-source projects under a license compatible with AGPL-3.0 (MIT, ISC, BSD,
+  Apache-2.0, MPL-2.0, GPL-3.0, AGPL-3.0) may be used as libraries or ported, with the source and license named in the
+  file header and in `THIRD_PARTY_NOTICES.md`.
 - **Tests come with behaviour.** A fix or feature needs a test that fails without it.
 - **Docs move with code.** If you change the public interface, behaviour, or a rule, update
   the matching page under `docs/` in the same pull request.

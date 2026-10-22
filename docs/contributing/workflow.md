@@ -2,7 +2,8 @@
 
 ## 先定规范，再写代码
 
-1. **先查参考**：功能看 ATAS，交互与布局看 TradingView / OpenMarket，图表工程看 lightweight-charts / Vela。读、量、记出处，不抄代码。
+1. **先查参考**：功能看 ATAS，交互与布局看 TradingView / OpenMarket，图表工程看 lightweight-charts / Vela。商业产品（TradingView、ATAS、OpenMarket、Vela）只读、量、记出处，不抄代码；许可证与 AGPL-3.0 兼容的开源项目（MIT、ISC、BSD、Apache-2.0、MPL-2.0、GPL-3.0、AGPL-3.0）能直接用库就用库，能照搬实现就照搬，文件头写出处与许可证，并记进 `THIRD_PARTY_NOTICES.md`。
+   搬代码时：照搬的文件第一行仍是我们的 SPDX 头，下一行写「移植自 <项目> <提交或版本>（<许可证>），<读取日期>」；Apache-2.0 的项目还要带上它的 NOTICE 内容。从零写之前先找有没有这样的项目（决策记录 2026-10-22）。
 2. **先对齐方向**：拿不准的先说清楚再动手，不一次出几版样机。
 3. **先补测试**：改行为前先写测试，并确认功能关掉时测试会失败（见 [测试](testing.md)）。
 4. **跑门禁**：`pnpm test`（含结构检查）、`pnpm typecheck`、`pnpm build`，动了图表或画布上画的面板再跑 `pnpm test:e2e`。
