@@ -2,7 +2,8 @@
 // 许可证检查（`pnpm lint:license`）。整仓是 AGPL-3.0-only（决策记录见 docs/decisions.md，包规范见 docs/contributing/packages.md）：
 // 1. 根目录和每个包的 package.json 的 license 字段都是 AGPL-3.0-only；
 // 2. 每个包目录里有一份 LICENSE，跟根目录的逐字节相同（npm 只收包目录里的真实文件，符号链接会被丢掉）；
-// 3. 每个源码文件（ts、tsx、js、mjs、cjs、css、html、py、sh）开头有一行 SPDX-License-Identifier: AGPL-3.0-only。
+// 3. 每个源码文件（ts、tsx、js、mjs、cjs、css、html、py、sh）开头有一行 SPDX-License-Identifier: AGPL-3.0-only；
+//    原样搬进来的第三方源码（VENDORED 里的目录）写它自己的许可证，目录里放一份原许可证全文。
 //    新文件也查（git 里没提交、也没被 .gitignore 挡住的），所以加了新文件忘记写头，本地 pnpm test 就红。
 // LICENSE 全文取自 SPDX 官方的 license-list-data（spdx/license-list-data@31ba1a5，text/AGPL-3.0-only.txt，2026-10-17 读取）。
 // 用法：node scripts/check-license.mjs        检查
@@ -22,6 +23,12 @@ const HTML_EXTENSIONS = new Set(['.html'])
 // 脚本每次重写的生成文件：头会被冲掉，不要求。
 const GENERATED = new Set(['src/styles/tokens.css'])
 
+// 搬进来的第三方源码：目录 → 它的许可证（来历见目录里的 README.md）。
+export const VENDORED = [['packages/chart/src/studies/pine/vendor/', 'MIT']]
+
+/** 这个文件头上该写哪个许可证。 */
+export const licenseOf = (path) => VENDORED.find(([dir]) => path.startsWith(dir))?.[1] ?? LICENSE_ID
+
 export function headerFor(path) {
   const extension = extname(path)
   if (SLASH_EXTENSIONS.has(extension)) return `// ${TAG}`
@@ -32,11 +39,12 @@ export function headerFor(path) {
 }
 
 // 头必须在文件最前面（#! 行或 <!doctype> 行之后），只看前三行，免得正文里提到这个标识就算数。
-export function hasHeader(text) {
+export function hasHeader(text, id = LICENSE_ID) {
+  const tag = `SPDX-License-Identifier: ${id}`
   return text
     .split('\n', 3)
     .slice(0, 3)
-    .some((line) => line.includes(TAG))
+    .some((line) => line.includes(tag))
 }
 
 export function addHeader(path, text) {
@@ -90,8 +98,9 @@ function main() {
   const missing = []
   for (const file of sourceFiles()) {
     const text = readFileSync(file, 'utf8')
-    if (hasHeader(text)) continue
-    if (fix) writeFileSync(file, addHeader(file, text))
+    const id = licenseOf(file)
+    if (hasHeader(text, id)) continue
+    if (fix && id === LICENSE_ID) writeFileSync(file, addHeader(file, text))
     else missing.push(file)
   }
   if (missing.length > 0) {
