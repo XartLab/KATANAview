@@ -4,13 +4,14 @@
 //
 // 跟桌面版的区别：
 // - 端口固定（默认 7731，--port 改）：界面的来源是 http://127.0.0.1:<端口>，工作区存在这个来源的本地存储里，端口一变就像换了个浏览器。
-//   端口被占用时不换端口：多半是已经开着一个，直接把浏览器指过去。
+//   端口被占用时不换端口：多半是已经开着一个，向它要一个新的登录链接再打开（照 Jupyter 的运行文件：开着的实例把 token 写在数据目录的
+//   web-<端口>.json 里，只有本用户读得到；关掉浏览器会话 cookie 就没了，再运行一次程序就能重新登记）。
 // - token 经一次性登录链接 + 会话 cookie 交给页面（site.ts）；启动时自动打开浏览器，链接也打印出来。
 // - 没有系统钥匙串（Electron 的 safeStorage 只在桌面外壳里有）：保险箱不可用，交易所密钥存不了，不退回明文。行情、回放、交易日志照常。
 // 数据源与桌面版相同（production.ts），数据目录默认在用户目录下（--data-dir 改）。
 
 import { spawn } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -20,7 +21,7 @@ import { generateToken } from './access.ts'
 import { createProductionSources } from './production.ts'
 import { createVaultFromInit } from './secrets/vault.ts'
 import { createService } from './server.ts'
-import { createSite } from './site.ts'
+import { createSite, LAUNCH_PATH } from './site.ts'
 
 export const DEFAULT_WEB_PORT = 7731
 const APP_DIR = 'katana-console'
@@ -81,9 +82,34 @@ export function portIsFree(port: number): Promise<boolean> {
   })
 }
 
+const runtimeFile = (dataDir: string, port: number) => join(dataDir, `web-${port}.json`)
+
+/** 向已经开着的实例要一个新的登录链接：凭它写在运行文件里的 token。要不到（不是我们的实例、文件没了）回 null。 */
+export async function requestLaunchUrl(dataDir: string, port: number, fetchImpl: typeof fetch = fetch) {
+  try {
+    const { token } = JSON.parse(readFileSync(runtimeFile(dataDir, port), 'utf8')) as { token: string }
+    const origin = `http://127.0.0.1:${port}`
+    const response = await fetchImpl(`${origin}${LAUNCH_PATH}`, {
+      method: 'POST',
+      headers: { origin, authorization: `Bearer ${token}` },
+    })
+    if (!response.ok) return null
+    const { url } = (await response.json()) as { url: string }
+    return url
+  } catch {
+    return null
+  }
+}
+
 export async function runWeb(options: WebOptions): Promise<void> {
   const origin = `http://127.0.0.1:${options.port}`
   if (!(await portIsFree(options.port))) {
+    const relaunch = await requestLaunchUrl(options.dataDir, options.port)
+    if (relaunch) {
+      console.log(`KATANA Console 已经开着。在浏览器里打开（链接只能用一次，10 分钟内有效）：${relaunch}`)
+      if (options.open) openBrowser(relaunch)
+      return
+    }
     console.log(`端口 ${options.port} 已被占用，多半是已经开着一个 KATANA Console：在浏览器里打开 ${origin}/`)
     console.log('（要同时再开一个，用 --port 换端口；换了端口，浏览器里存的工作区不跟过去。）')
     if (options.open) openBrowser(`${origin}/`)
@@ -115,6 +141,8 @@ export async function runWeb(options: WebOptions): Promise<void> {
     sources.close()
     throw error
   }
+  const runtime = runtimeFile(options.dataDir, options.port)
+  writeFileSync(runtime, JSON.stringify({ port: options.port, token, pid: process.pid }), { mode: 0o600 })
   const launch = site.launchUrl(options.port)
   console.log(`KATANA Console ${packageJson.version} 已启动。`)
   console.log(`在浏览器里打开（链接只能用一次，10 分钟内有效）：${launch}`)
@@ -128,7 +156,10 @@ export async function runWeb(options: WebOptions): Promise<void> {
     stopping = true
     void service
       .close()
-      .finally(() => sources.close())
+      .finally(() => {
+        rmSync(runtime, { force: true })
+        sources.close()
+      })
       .finally(() => process.exit(0))
   }
   process.once('SIGINT', stop)

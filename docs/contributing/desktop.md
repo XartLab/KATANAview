@@ -83,7 +83,7 @@ pnpm web:dist        # 界面构建后打发布包：packages/service/release/ka
   用 Node 的 single executable application 注入一份同版本的 node，旁边放界面的 `web/`。Windows 版 node 按当前 node 的版本下载（`NODE_MIRROR` 改下载源），缓存在 `release/.cache/`。
   `--target win-x64` / `--target linux-x64` 只出一个。不出 macOS。
 - 不打包也能跑：`pnpm build && pnpm --filter @katanaview/service exec vp pack`，再 `node packages/service/dist/katana-web.cjs --web-root dist`。
-- 验证：解压发布包、运行，打开它打印的登录链接，右上角应是「已连接本机服务」；刷新仍连着；不带登录直接开 `http://127.0.0.1:7731` 是「连不上本机服务」；再运行一次应提示已经开着一个。
+- 验证：解压发布包、运行，打开它打印的登录链接，右上角应是「已连接本机服务」；刷新仍连着；不带登录直接开 `http://127.0.0.1:7731` 是「连不上本机服务」；再运行一次应打印并打开一个新的登录链接（关了浏览器的人就这样重新进）。发布包里有 `LICENSE`、`NOTICE`、`THIRD_PARTY_NOTICES.md` 与 Node 的 `LICENSE.node.txt`。
   Windows 版在 Linux 上可以用 wine 起来看能不能服务页面（`wine katana-console.exe --no-open`）。
 
 ## 发版

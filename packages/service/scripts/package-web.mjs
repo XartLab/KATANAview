@@ -4,6 +4,8 @@
 //   打好的 CommonJS 单文件 → node --experimental-sea-config 生成预备块 → 拷一份同版本的 node 可执行文件 → postject 注入。
 // 预备块与 node 必须同一个版本：目标平台的 node 按当前 node 的版本下载（NODE_MIRROR 改下载源，默认 nodejs.org）；
 // 当前就是 linux-x64 时直接拷自己。不出 macOS（注入后要重新签名，只能在 macOS 上做）。
+// AGPL 要求随发行物带上许可证正文、附加条款和第三方声明（同桌面版 electron-builder.yml 的 extraFiles）；可执行文件里是改过的 Node，
+// 再带一份 Node 的许可证（LICENSE.node.txt，跟 Electron 自带的 LICENSE.electron.txt 一个意思），从 Node 仓库同版本的标签取。
 // 产物：release/katana-console-web-<版本>-win-x64.zip、release/katana-console-web-<版本>-linux-x64.tar.gz。
 // 用法：先在仓库根目录 pnpm build（界面），再 node scripts/package-web.mjs [--target win-x64|linux-x64]...（不给就两个都出）。
 import { spawnSync } from 'node:child_process'
@@ -25,7 +27,8 @@ import { zipSync } from 'fflate'
 import { inject } from 'postject'
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
-const webBuild = join(packageRoot, '..', '..', 'dist')
+const repoRoot = join(packageRoot, '..', '..')
+const webBuild = join(repoRoot, 'dist')
 const bundle = join(packageRoot, 'dist', 'katana-web.cjs')
 const release = join(packageRoot, 'release')
 const cache = join(release, '.cache')
@@ -83,6 +86,21 @@ function nodeBinary(target) {
   return file
 }
 
+/** Node 的许可证（各平台的 node 同一个版本，同一份）。 */
+function nodeLicense() {
+  const file = join(cache, `LICENSE.node-${nodeVersion}.txt`)
+  if (!existsSync(file))
+    run('curl', [
+      '-fsSL',
+      '--retry',
+      '3',
+      '-o',
+      file,
+      `https://raw.githubusercontent.com/nodejs/node/${nodeVersion}/LICENSE`,
+    ])
+  return file
+}
+
 /** 目录里的文件，按 zip 里的路径（正斜杠）。 */
 function collect(directory, base = directory, into = {}) {
   for (const name of readdirSync(directory)) {
@@ -103,6 +121,9 @@ for (const target of targets) {
   chmodSync(exe, 0o755)
   await inject(exe, 'NODE_SEA_BLOB', blobData, { sentinelFuse: FUSE })
   cpSync(webBuild, join(staging, 'web'), { recursive: true })
+  for (const notice of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md'])
+    copyFileSync(join(repoRoot, notice), join(staging, notice))
+  copyFileSync(nodeLicense(), join(staging, 'LICENSE.node.txt'))
   if (target.startsWith('win')) {
     const files = Object.fromEntries(Object.entries(collect(staging)).map(([path, data]) => [`${name}/${path}`, data]))
     writeFileSync(join(release, `${name}.zip`), zipSync(files, { level: 6 }))

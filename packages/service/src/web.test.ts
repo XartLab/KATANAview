@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { homedir } from 'node:os'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
-import { DEFAULT_WEB_PORT, defaultDataDir, parseWebArguments, portIsFree } from './web.ts'
+import { generateToken } from './access.ts'
+import { createService } from './server.ts'
+import { createSite } from './site.ts'
+import { DEFAULT_WEB_PORT, defaultDataDir, parseWebArguments, portIsFree, requestLaunchUrl } from './web.ts'
 
 describe('网页版入口的参数', () => {
   it('默认：固定端口、数据目录在用户目录下、打开浏览器', () => {
@@ -43,5 +47,29 @@ describe('端口', () => {
     expect(await portIsFree(port)).toBe(false)
     await new Promise<void>((resolve) => holder.close(() => resolve()))
     expect(await portIsFree(port)).toBe(true)
+  })
+})
+
+describe('再运行一次：向开着的实例要登录链接', () => {
+  it('凭数据目录里运行文件的 token 要到新链接；token 不对、没有运行文件回 null', async () => {
+    const token = generateToken()
+    const probe = createService({ token, allowedOrigins: ['katana://app'], version: '0.0.0' })
+    const port = await probe.listen()
+    await probe.close()
+    const origin = `http://127.0.0.1:${port}`
+    const dataDir = mkdtempSync(join(tmpdir(), 'katana-web-'))
+    const site = createSite({ root: dataDir, token })
+    const service = createService({ token, allowedOrigins: [origin], version: '0.0.0', site })
+    await service.listen(port)
+    try {
+      expect(await requestLaunchUrl(dataDir, port)).toBeNull()
+      writeFileSync(join(dataDir, `web-${port}.json`), JSON.stringify({ port, token: 'wrong' }))
+      expect(await requestLaunchUrl(dataDir, port)).toBeNull()
+      writeFileSync(join(dataDir, `web-${port}.json`), JSON.stringify({ port, token }))
+      expect(await requestLaunchUrl(dataDir, port)).toMatch(new RegExp(`^${origin}/\\?launch=`))
+    } finally {
+      await service.close()
+      rmSync(dataDir, { recursive: true, force: true })
+    }
   })
 })

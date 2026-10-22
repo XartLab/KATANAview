@@ -26,7 +26,7 @@ import {
 import { serveConnection, type Connection, type ConnectionOptions } from './connection.ts'
 import { routeCredentials, type CredentialAdmin } from './credential-admin.ts'
 import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type HealthResponse } from './protocol.ts'
-import type { Site } from './site.ts'
+import { LAUNCH_PATH, type Site } from './site.ts'
 import { createMainHub, type SourceHub } from './sources.ts'
 
 /** 只绑回环地址，不开放配置：本机服务不给局域网用。 */
@@ -183,6 +183,11 @@ export function createService(options: ServiceOptions): Service {
         tickets.issue(origin ?? '', { principal: decision.principal, role: decision.role }),
         cors,
       )
+    }
+    if (options.site && pathname === LAUNCH_PATH) {
+      if (request.method !== 'POST')
+        return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: 'POST, OPTIONS' })
+      return send(response, 200, { url: options.site.launchUrl(port) }, cors)
     }
     const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)
