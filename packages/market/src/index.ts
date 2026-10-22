@@ -1,6 +1,7 @@
 export * from './catalog'
 export * from './query'
 export * from './instruments'
+export * from './rules'
 export * from './frames'
 export * from './resample'
 export * from './resample-feed'

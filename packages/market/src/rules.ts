@@ -1,0 +1,209 @@
+import { venueById } from './catalog'
+import type { Instrument } from './instruments'
+import { RULE_LAYERS, TRADING_CALENDARS } from './rules-cn'
+
+// 交易规则（决策记录 0019）：规则跟着品种走，写成「交易所默认值 + 板块 / 标记 / 品种类别的分层 + 数据源按品种的覆盖」，面板只读规则、不按市场写分支。
+// 形状照 TradingView 图表库的 LibrarySymbolInfo（时区、交易时段、最小价位由数据源随品种给，2026-10-15 读，见 0019）。
+// A 股的事实出处见 #454 的调研笔记（2026-10-21 读，交易所原文优先）：条号写在各张表旁边，「待核对」的照笔记标出。
+
+/** 一天里的阶段。open_auction 开盘集合竞价，close_auction 收盘集合竞价，after_hours 盘后固定价格交易，break 午休。 */
+export type SessionPhase = 'open_auction' | 'continuous' | 'break' | 'close_auction' | 'after_hours' | 'closed'
+
+/** 交易所当地时间的一段（'HH:MM'，含起点不含终点）。cancellable：这一段里能不能撤单。 */
+export type SessionSpan = { phase: SessionPhase; from: string; to: string; cancellable: boolean }
+
+export type Board = 'main' | 'chinext' | 'star' | 'bse'
+/** st：简称带 ST（其他风险警示）；delist_risk：简称带 *ST（退市风险警示）。 */
+export type InstrumentFlag = 'st' | 'delist_risk'
+/** 品种类别：股票、基金（ETF / LOF）、可转债。 */
+export type SecurityKind = 'stock' | 'fund' | 'convertible'
+
+export type TradingRules = {
+  /** IANA 时区名。 */
+  timeZone: string
+  /** 一个交易日里的各段，按时间排；没列到的时刻是 closed。 */
+  sessions: readonly SessionSpan[]
+  /** 休市日历（TRADING_CALENDARS 的键）；没有就是周一至周五都开（日历外不知道节假日）。 */
+  calendar?: string
+  /** 涨跌幅，百分数（10 = ±10%）；null 是不设涨跌幅。 */
+  priceLimitPercent: number | null
+  /** 新上市的前几个交易日不设涨跌幅（沪深 5 天，北交所只有首日）；0 或不写是没有这条。 */
+  noLimitListingDays?: number
+  /** 申报数量：最少 min，超过 min 的部分按 step 递增，单笔最多 max（不写是不限）。单位是股（份、张）。 */
+  lot: { min: number; step: number; max?: number }
+  /** 最小变动价位；不写就用品种自己的 tickSize。 */
+  tickSize?: number
+  /** 交收：T+1 当天买的当天不能卖，T+0 能。 */
+  settlement: 'T+0' | 'T+1'
+}
+
+export type RulesPatch = Partial<TradingRules>
+
+/** 一层规则：品种匹配 when 的全部条件、日期落在 [from, until) 里，就把 rules 叠上去。日期是交易所当地的 'YYYY-MM-DD'。 */
+export type RuleLayer = {
+  when: {
+    venues?: readonly string[]
+    boards?: readonly Board[]
+    flags?: readonly InstrumentFlag[]
+    kinds?: readonly SecurityKind[]
+  }
+  from?: string
+  until?: string
+  rules: RulesPatch
+  /** 出处。 */
+  source: string
+}
+
+const DAY = 86_400_000
+
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+/** 这一刻在交易所当地是哪天几点（'YYYY-MM-DD'、'HH:MM'）。市场包不引图表包的实现（依赖规则），这里用 Intl 自己换。 */
+export function localClock(time: number, timeZone: string): { date: string; clock: string; weekday: number } {
+  let formatter = formatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+    formatters.set(timeZone, formatter)
+  }
+  const parts: Record<string, string> = {}
+  for (const part of formatter.formatToParts(time)) parts[part.type] = part.value
+  const date = `${parts.year}-${parts.month}-${parts.day}`
+  return { date, clock: `${parts.hour}:${parts.minute}`, weekday: new Date(`${date}T00:00:00Z`).getUTCDay() }
+}
+
+/** 这一天开不开市。日历里没有这一年时按周一至周五算（不知道节假日）。 */
+export function isTradingDay(date: string, calendar?: string): boolean {
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay()
+  if (weekday === 0 || weekday === 6) return false
+  const closed = calendar ? TRADING_CALENDARS[calendar]?.[Number(date.slice(0, 4))] : undefined
+  return !closed?.includes(date)
+}
+
+/** 从 from 到 to（都含）一共几个交易日。 */
+function tradingDaysBetween(from: string, to: string, calendar?: string): number {
+  let count = 0
+  for (let at = Date.parse(`${from}T00:00:00Z`); at <= Date.parse(`${to}T00:00:00Z`); at += DAY)
+    if (isTradingDay(new Date(at).toISOString().slice(0, 10), calendar)) count += 1
+  return count
+}
+
+const matches = (layer: RuleLayer, instrument: Instrument, date: string): boolean => {
+  const { when } = layer
+  if (when.venues && !when.venues.includes(instrument.venue)) return false
+  if (when.boards && (!instrument.board || !when.boards.includes(instrument.board))) return false
+  if (when.flags && !when.flags.some((flag) => instrument.flags?.includes(flag))) return false
+  if (when.kinds && !when.kinds.includes(instrument.kind ?? 'stock')) return false
+  if (layer.from && date < layer.from) return false
+  if (layer.until && date >= layer.until) return false
+  return true
+}
+
+/**
+ * 这个品种在这一刻（毫秒时间戳）适用的规则：交易所默认值，叠板块 / 标记 / 类别的分层，再叠数据源给的品种覆盖；
+ * 新上市前几个交易日不设涨跌幅。交易所没有规则（加密货币交易所等）时是 null，调用方当「没有这些规则」处理。
+ */
+export function rulesFor(instrument: Instrument, time: number): TradingRules | null {
+  const base = venueById(instrument.venue)?.rules
+  if (!base) return null
+  const { date } = localClock(time, base.timeZone)
+  let rules: TradingRules = { ...base }
+  for (const layer of RULE_LAYERS) if (matches(layer, instrument, date)) rules = { ...rules, ...layer.rules }
+  rules = { ...rules, ...instrument.rules }
+  const days = rules.noLimitListingDays ?? 0
+  if (days > 0 && instrument.listedOn && instrument.listedOn <= date) {
+    if (tradingDaysBetween(instrument.listedOn, date, rules.calendar) <= days)
+      rules = { ...rules, priceLimitPercent: null }
+  }
+  return rules
+}
+
+const decimals = (step: number) => {
+  const text = String(step)
+  const dot = text.indexOf('.')
+  return dot < 0 ? 0 : text.length - dot - 1
+}
+
+/**
+ * 涨跌停价（深交所《交易规则（2026年修订）》3.3.14、3.3.19）：前收盘价 ×（1 ± 涨跌幅），四舍五入到最小变动价位；
+ * 算出来离前收盘价不足一个价位时按一个价位。整数价位上算，避免浮点在 .5 处取错。没有涨跌幅时是 null。
+ * 前收盘价由数据源给：除权除息日是除权（息）参考价、新股首日是发行价，不能从 K 线推（深 5.2.3）。
+ */
+export function limitPrices(
+  rules: Pick<TradingRules, 'priceLimitPercent'>,
+  prevClose: number,
+  tickSize: number,
+): { up: number; down: number } | null {
+  const percent = rules.priceLimitPercent
+  if (percent === null || !(prevClose > 0) || !(tickSize > 0)) return null
+  const ticks = Math.round(prevClose / tickSize)
+  // 涨跌幅可以有一位小数（可转债首日 57.3%），放大十倍做整数。
+  const scaled = Math.round(percent * 10)
+  const up = Math.max(ticks + 1, Math.floor((ticks * (1000 + scaled) + 500) / 1000))
+  const down = Math.max(0, Math.min(ticks - 1, Math.floor((ticks * (1000 - scaled) + 500) / 1000)))
+  const places = decimals(tickSize)
+  return { up: Number((up * tickSize).toFixed(places)), down: Number((down * tickSize).toFixed(places)) }
+}
+
+/** 这一刻品种在哪个阶段；交易所没有规则时是 null（不猜）。 */
+export function sessionOf(instrument: Instrument, time: number): SessionSpan | null {
+  const rules = rulesFor(instrument, time)
+  if (!rules) return null
+  const { date, clock } = localClock(time, rules.timeZone)
+  const closed: SessionSpan = { phase: 'closed', from: '00:00', to: '24:00', cancellable: false }
+  if (!isTradingDay(date, rules.calendar)) return closed
+  return rules.sessions.find((span) => clock >= span.from && clock < span.to) ?? { ...closed, from: clock, to: clock }
+}
+
+export type Badge = { id: Board | InstrumentFlag; label: string; title: string }
+
+const BOARD_BADGES: Partial<Record<Board, Badge>> = {
+  chinext: { id: 'chinext', label: '创', title: '创业板：涨跌幅 20%' },
+  star: { id: 'star', label: '科', title: '科创板：涨跌幅 20%' },
+  bse: { id: 'bse', label: '北', title: '北交所：涨跌幅 30%' },
+}
+const FLAG_BADGES: Record<InstrumentFlag, Badge> = {
+  st: { id: 'st', label: 'ST', title: '风险警示' },
+  delist_risk: { id: 'delist_risk', label: '*ST', title: '退市风险警示' },
+}
+
+/** 品种名后面的板块与风险徽标（照 TradingView 品种名后的上标小字，#305）；主板不标。 */
+export function badgesOf(instrument: Pick<Instrument, 'board' | 'flags'>): Badge[] {
+  const board = instrument.board ? BOARD_BADGES[instrument.board] : undefined
+  return [...(board ? [board] : []), ...(instrument.flags ?? []).map((flag) => FLAG_BADGES[flag])]
+}
+
+/**
+ * 按代码段认板块：沪主板 600/601/603/605、科创板 688/689（二手来源，沪市官方代码区间表待核对）；
+ * 深主板 000001–004999（深证上〔2021〕339号）、创业板 300000–309799（《证券代码区间表（2023年8月修订）》）；北交所 920 段（2025-10-09 起全部切换）。
+ * 认不出（基金、债券、指数等）是 null。
+ */
+export function boardOf(venue: string, symbol: string): Board | null {
+  if (!/^\d{6}$/.test(symbol)) return null
+  const code = Number(symbol)
+  if (venue === 'sse') {
+    if (/^(600|601|603|605)/.test(symbol)) return 'main'
+    if (/^(688|689)/.test(symbol)) return 'star'
+  }
+  if (venue === 'szse') {
+    if (code >= 1 && code <= 4999) return 'main'
+    if (code >= 300000 && code <= 309799) return 'chinext'
+  }
+  if (venue === 'bse' && symbol.startsWith('920')) return 'bse'
+  return null
+}
+
+/** 按简称前缀认风险警示：*ST 是退市风险警示，ST 是其他风险警示（前缀规则出自上市规则，条号待核对）。 */
+export function flagsOf(name: string): InstrumentFlag[] {
+  const text = name.trim().toUpperCase()
+  if (text.startsWith('*ST')) return ['delist_risk']
+  if (text.startsWith('ST')) return ['st']
+  return []
+}
