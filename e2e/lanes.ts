@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 测试车道的控制接口（只在服务的开发 / 测试入口里有，packages/service/src/dev/lanes.ts）的客户端：
 // 新建车道（自己的 token、手动拨的时钟）、拨时间、清理。在测试进程里跑（Node，没有 Origin），要管理 token。
 

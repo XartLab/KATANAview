@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 export type SplitNode =
   | { kind: 'pane'; instanceId: string }
   | { kind: 'split'; axis: 'row' | 'column'; ratio: number; defaultRatio: number; children: [SplitNode, SplitNode] }
@@ -74,6 +75,40 @@ export function swapSplitLeaves(node: SplitNode, firstId: string, secondId: stri
         }
       : { ...current, children: [swap(current.children[0]), swap(current.children[1])] }
   return swap(node)
+}
+
+/**
+ * 窗格在版面里水平方向上紧挨着的邻居（没有返回 null）：从该窗格往上找第一个横向分割（row），它在右半就往左找、在左半就往右找，
+ * 取对面那一半里紧贴分割线的窗格（再遇到横向分割取靠近的一侧，遇到纵向分割取上面那个）。「移到左 / 右」就是跟这个邻居换位。
+ */
+export function horizontalNeighbour(node: SplitNode, paneId: string, direction: 'left' | 'right'): string | null {
+  const hasPane = (current: SplitNode): boolean =>
+    current.kind === 'pane'
+      ? current.instanceId === paneId
+      : hasPane(current.children[0]) || hasPane(current.children[1])
+  const nearest = (current: SplitNode): string => {
+    if (current.kind === 'pane') return current.instanceId
+    // 横向分割：要左边的邻居就取这块里最右的一格，反之取最左的；纵向分割：取上面那个。
+    const pick = current.axis === 'row' ? (direction === 'left' ? 1 : 0) : 0
+    return nearest(current.children[pick])
+  }
+  let found: string | null = null
+  const walk = (current: SplitNode): boolean => {
+    if (current.kind === 'pane') return current.instanceId === paneId
+    const [first, second] = current.children
+    const inFirst = hasPane(first)
+    const inSecond = !inFirst && hasPane(second)
+    if (!inFirst && !inSecond) return false
+    // 先让更深的分割有机会认领：只有下面没有合适邻居时才轮到这一层。
+    walk(inFirst ? first : second)
+    if (found === null && current.axis === 'row') {
+      if (direction === 'right' && inFirst) found = nearest(second)
+      if (direction === 'left' && inSecond) found = nearest(first)
+    }
+    return true
+  }
+  walk(node)
+  return found
 }
 
 export function snapSplitRatio(ratio: number, span: number, thresholdPx: number): number {

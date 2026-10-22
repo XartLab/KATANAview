@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 要真进程的验收（0029 第 9 节 PR2）：崩溃恢复和第二个进程占同一个数据目录。照 standalone.test.ts：node 直接跑 standalone.ts（开发 / 测试入口），
 // KATANA_DATA_DIR 给运行的 token 开一份落盘的交易库；场所间谍（dev/venue-spy.ts）把每次 submit 写进日志文件，并能让 submit 卡住不回话。
 // 进程内的测试做不到：强杀（SIGKILL）没有机会收尾，库文件上的独占锁是系统在进程死掉时放的。

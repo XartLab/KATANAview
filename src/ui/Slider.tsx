@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Slider as BaseSlider } from '@base-ui/react/slider'
 
 // 组件卡 Controls · 滑块（交互与无障碍走 Base UI）。外观是卡上的皮肤（ui.css）。

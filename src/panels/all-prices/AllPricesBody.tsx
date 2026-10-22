@@ -1,9 +1,11 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { formatFileStamp, formatMonthDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { zoneLabel, zoneShort, type DisplayZone } from '../../time/zone'
 import { Button } from '../../ui/Button'
+import { canvasFont } from '../kit/canvas-font'
 import { resolveColumns } from '../kit/config'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { downloadText } from '../kit/download'
@@ -124,7 +126,7 @@ function AllPricesTable({
     columns,
     csvColumns: layout.map((column) => [column.id, label(column.id)] as const),
     palette: readAllPricesPalette(element, appearance.altRow),
-    font: `${appearance.fontSize}px ${getComputedStyle(element).getPropertyValue('--font-sans').trim() || 'sans-serif'}`,
+    font: canvasFont(element, appearance.fontSize, 'sans'),
     rowHeight: appearance.rowHeight,
     size: appearance.size,
   })

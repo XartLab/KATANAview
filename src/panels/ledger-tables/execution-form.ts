@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { zonedParts, zonedWallToTime } from '@katanaview/chart'
 import type { ProductType } from '@katanaview/market'
 import type { InstrumentKind } from '@katanaview/ledger'

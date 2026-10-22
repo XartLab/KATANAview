@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { PanelAction, PanelContext } from '../kit/types'
 import {
@@ -16,8 +17,8 @@ import {
 
 const layer = (ref: string) => ({ id: ref, ref, hidden: false })
 
-describe('价格型柱（Line break、Kagi、P&F）', () => {
-  it('设置换成建柱规则：大小是线数 / 反转量 / 格子，P&F 的反转格数住在 pnfReversal', () => {
+describe('价格型柱（新价线图表、卡吉图、点数图）', () => {
+  it('设置换成建柱规则：大小是线数 / 反转量 / 格子，点数图 的反转格数住在 pnfReversal', () => {
     expect(barRule({ barType: 'linebreak', barSize: 3, lineBreakMinutes: 15 })).toEqual({
       type: 'lineBreak',
       lines: 3,
@@ -60,7 +61,7 @@ describe('价格型柱（Line break、Kagi、P&F）', () => {
       { type: 'set', key: 'barType', value: 'time' },
       { type: 'set', key: 'chartType', value: 'line' },
     ])
-    // Renko 这类自己不带图型的非时间柱不动。
+    // 砖形图 这类自己不带图型的非时间柱不动。
     const renko: PanelAction[] = []
     chooseChartType(
       {

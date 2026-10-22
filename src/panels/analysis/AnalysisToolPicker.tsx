@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { BUILT_IN_TOOLS, builtInTool } from '../../analysis/tools'
 import { DropdownTool } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'

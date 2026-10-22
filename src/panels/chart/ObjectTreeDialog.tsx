@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Eye, EyeOff, X } from 'lucide-react'
 import { PanelState } from '../kit/PanelState'
 import type { Layer, PanelContext } from '../kit/types'

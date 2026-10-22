@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { TERRAIN_HEIGHT, groundPerPixel, groundProjector, type HeatCamera } from '@katanaview/chart/gpu'
 import { clamp, wheelFactor } from './heatmap-viewport'
 

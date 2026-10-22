@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import type { PanelInstance } from '../panels/kit/types'
@@ -14,6 +15,7 @@ const actions: PaneFrameActions = {
   onRename: noop,
   onReplace: noop,
   onClone: noop,
+  onMove: noop,
   onOpen: noop,
   onCloseOthers: noop,
   onCloseAll: noop,
@@ -31,6 +33,8 @@ function emptyPane(position: number) {
       canMaximize
       canClose
       canClone
+      canMoveLeft
+      canMoveRight
       canOpen
       hasOtherPanes
       actions={actions}
@@ -92,6 +96,8 @@ function tabbedPane(active: number) {
       canMaximize
       canClose
       canClone
+      canMoveLeft
+      canMoveRight
       canOpen
       hasOtherPanes
       actions={actions}
@@ -134,6 +140,8 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
         canMaximize
         canClose
         canClone
+        canMoveLeft
+        canMoveRight
         canOpen
         hasOtherPanes
         actions={actions}
@@ -159,6 +167,8 @@ const withPanel = (widget: PanelInstance, toolbar?: boolean) =>
       canMaximize
       canClose
       canClone
+      canMoveLeft
+      canMoveRight
       canOpen
       hasOtherPanes
       actions={actions}

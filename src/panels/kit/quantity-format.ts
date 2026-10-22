@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 表格面板（逐笔成交带、所有价格……）共用的数量写法，照 ATAS Smart Tape 的「数量缩写」与「数量小数位」（2026-10-07 读自 help.atas.net）。
 
 /** 数量的单位：币（合约）或美元金额。 */

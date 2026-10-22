@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { X } from 'lucide-react'
 import { useCloseControls } from './close-context'
 import type { BookRow } from './position-book'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { REPLAY_SIDES } from '@katanaview/ledger'
 import type { MetricRow } from './replay-trading-view'
 

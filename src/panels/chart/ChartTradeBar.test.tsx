@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { renderToStaticMarkup } from 'react-dom/server'
 import { formatAxisPrice } from '@katanaview/chart'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'

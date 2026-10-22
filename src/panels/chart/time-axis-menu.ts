@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartApi } from '@katanaview/chart'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { MenuEntry, PanelContext } from '../kit/types'

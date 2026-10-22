@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { hotkeyKeys } from '../../hotkeys/match'
 import { templateEntries } from '../kit/TemplatesDialog'
 import type { MenuEntry, PanelContext } from '../kit/types'

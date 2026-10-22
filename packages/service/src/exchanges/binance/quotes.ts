@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 24 小时行情（Quote24h）：最新价、涨跌幅、成交额；永续再加资金费率和持仓量。
 // - 启动：REST ticker/24hr 一次取全部品种（现货 type=MINI，权重 80；U 本位权重 40）。
 // - 实时：!miniTicker@arr（全市场只推有变化的，1 秒一次）；永续再订 !markPrice@arr（全市场标记价与资金费率，3 秒一次）。

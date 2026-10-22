@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from './types'
 
 // K 线序列的纯操作：整理、往左补历史、实时更新、Heikin Ashi、精度推断。序列一律按时间升序。

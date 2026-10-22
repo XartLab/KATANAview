@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // K 线几何，照 OpenMarket 的图表引擎（2026-10-06 读自其 WebGL K 线着色器与实例数据），影线粗细按用户反馈加粗：
 // 横向对齐物理像素：影线 1 个 CSS 像素取整（175% 下 2 个物理像素），实体宽的奇偶跟影线一致（照 lightweight-charts），
 // 影线正好居中、左右边都落在整像素上，锐利；

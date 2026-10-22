@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Dialog } from '@base-ui/react/dialog'
 import { useSelector } from '@tanstack/react-store'
 import { Plus, Search, Star, X, Zap } from 'lucide-react'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { bucketRule, bucketStart, frameMs, parseFrame } from '@katanaview/market'
 import type { Settings } from '../kit/types'
 import { formatDateTime } from '../../time/format'
@@ -42,11 +43,11 @@ const STEP_CHOICES = [
 export function replayBlocker(settings: Settings): string | null {
   if (settings.chartType === 'footprint') return `${FOOTPRINT_NAME}图型不支持回放`
   if (settings.chartType === 'tpo') return `${TPO_NAME}图型不支持回放`
-  if (settings.barType === 'range') return 'Range 柱不支持回放'
-  if (settings.barType === 'renko') return 'Renko 柱不支持回放'
-  if (settings.barType === 'linebreak') return 'Line break 柱不支持回放'
-  if (settings.barType === 'kagi') return 'Kagi 柱不支持回放'
-  if (settings.barType === 'pnf') return 'P&F 柱不支持回放'
+  if (settings.barType === 'range') return '范围图柱不支持回放'
+  if (settings.barType === 'renko') return '砖形图柱不支持回放'
+  if (settings.barType === 'linebreak') return '新价线图表柱不支持回放'
+  if (settings.barType === 'kagi') return '卡吉图柱不支持回放'
+  if (settings.barType === 'pnf') return '点数图柱不支持回放'
   return null
 }
 

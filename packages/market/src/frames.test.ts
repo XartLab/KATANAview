@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { canonicalFrame, compareFrames, frameId, frameLabel, frameMs, parseFrame, type Frame } from './frames'
 import { bucketEnd, bucketRule, bucketStart } from './resample'

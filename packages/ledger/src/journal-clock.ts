@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 交易日志按「一天」「一小时」「星期几」分组时用的时钟：默认是本机时区（跟现有面板一致），测试里传 UTC 的，结果不随运行机器的时区变。
 
 export type ClockParts = {

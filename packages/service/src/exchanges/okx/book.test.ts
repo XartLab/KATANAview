@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { crc32 as nodeCrc32 } from 'node:zlib'
 import { describe, expect, it } from 'vite-plus/test'
 import { bookChecksum, CHECKSUM_DEPTH, createBook, crc32, type RawLevel } from './book.ts'

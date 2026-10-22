@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 经本机服务的数据源（#324，决策记录 0020）：服务用 sources.watch 报它有哪些数据源、各自能做什么（能力声明），
 // 这里据此造前端的数据源：能力 ok 才在 Datafeed 上放对应的方法，缺的记下原因（面板的空态文案后面追加它）。
 // 每个线程一份（主线程、画图 Worker、订单流 Worker），各用自己的链路：
@@ -96,6 +97,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
       venue: info.venue,
       name: `${info.name}（本机服务）`,
       scope: info.scope,
+      state: info.state,
       note:
         info.state === 'ready'
           ? info.note

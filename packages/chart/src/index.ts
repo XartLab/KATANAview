@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 公开出口：包外只从这里引入（门禁里由 dependency-cruiser 把关）。
 
 export { createChart } from './api/create-chart'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 密钥保险箱（#405，决策记录 0020 第 3 条）：交易所的 API 密钥加密存盘，主密钥不进这个文件夹。
 // 做法照 OpenChart（longsurf-ai/openchart，2026-10-16 读，细节在 #321 的评论；只照思路自己写）：密钥用 AES-256-GCM 加密，
 // 主密钥是随机的 32 字节，由桌面外壳的主进程交给系统钥匙串（Electron 的 safeStorage，只有主进程能用，见 packages/desktop/src/master-key.ts），

@@ -1,9 +1,16 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge, type ConnectedAgent } from '../../src/agent/bridge'
+import { localService } from '../../src/connections/local-service'
+import { startServiceFeeds } from '../../src/connections/service-feeds'
+import { serviceSources } from '../../src/connections/service-sources'
 import { createBrowserLedger } from '../../src/ledger/browser'
 import { PanelHostContext } from '../../src/panels/kit/host'
+import type { ConnectionsPage } from '../../src/panels/kit/types'
+import { LocalServiceStatus } from '../../src/shell/LocalServiceStatus'
 import { PendingQueue } from '../../src/shell/PendingQueue'
 import { ShellDialogs } from '../../src/shell/ShellDialogs'
+import { followAppearance } from '../../src/workspace/follow-appearance'
 import { createConsoleController } from '../../src/workspace/store'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
@@ -13,9 +20,14 @@ import '../../src/ui/ui.css'
 import '../../src/styles/shell.css'
 import '../../src/styles/panel.css'
 import '../../src/styles/symbol.css'
+import '../../src/styles/connections.css'
+import '../../src/styles/graphite.css'
 
-// Agent 的浏览器测试页：真的「连接」窗（含 Agent 权限一节，加 ?connections 才打开）、顶栏的「待确认」入口、
-// 真的控制器和 window.katana。工作区存档与偏好放内存；窗口一直开着，测试直接点里面的控件。
+// Agent 与连接窗的浏览器测试页：真的「连接」窗（加 ?connections 才打开，&page=sources|accounts|agent 选先开哪一块）、顶栏的本机服务状态
+// 与「待确认」入口、真的控制器和 window.katana。工作区存档与偏好放内存；窗口一直开着，测试直接点里面的控件。
+// 加 ?service 才找本机服务、接行情链路（跟应用一样 startServiceFeeds；找服务的桥由测试放进 window.katanaDesktop，交出测试车道的地址），
+// 不加就是没有服务；window.agentsHarness.serviceSources 能直接塞数据源清单（多张卡、搜索用）。
+// 加 ?appearance 打开设置窗口的「外观」页（#370 的主题与减少透明度），外观跟应用一样经 followAppearance 套到根节点。
 const memory = new Map<string, string>()
 const { ledger } = createBrowserLedger()
 const controller = createConsoleController(
@@ -23,16 +35,34 @@ const controller = createConsoleController(
   ledger,
 )
 installAgentBridge(controller)
-Object.assign(window, { agentsHarness: { controller } })
+followAppearance(controller)
+Object.assign(window, { agentsHarness: { controller, serviceSources } })
+if (new URLSearchParams(location.search).has('service')) startServiceFeeds(localService)
 
 const connections = new URLSearchParams(location.search).has('connections')
+const connectionsPage = (new URLSearchParams(location.search).get('page') ?? undefined) as ConnectionsPage | undefined
+const appearance = new URLSearchParams(location.search).has('appearance')
 createRoot(document.getElementById('root')!).render(
   <PanelHostContext value={controller}>
-    <header style={{ display: 'flex', padding: 8 }}>
+    <header style={{ display: 'flex', alignItems: 'center', padding: 8 }}>
+      <LocalServiceStatus onOpen={() => {}} />
       <PendingQueue controller={controller} />
     </header>
     {connections && (
-      <ShellDialogs dialog={{ type: 'connections' }} controller={controller} onClose={() => {}} onOpen={() => {}} />
+      <ShellDialogs
+        dialog={{ type: 'connections', page: connectionsPage }}
+        controller={controller}
+        onClose={() => {}}
+        onOpen={() => {}}
+      />
+    )}
+    {appearance && (
+      <ShellDialogs
+        dialog={{ type: 'settings', page: 'appearance' }}
+        controller={controller}
+        onClose={() => {}}
+        onOpen={() => {}}
+      />
     )}
   </PanelHostContext>,
 )
@@ -40,6 +70,11 @@ createRoot(document.getElementById('root')!).render(
 declare global {
   interface Window {
     /** bot / widgetId 由测试填：扮演 Agent 的句柄，和它要改的面板。 */
-    agentsHarness: { controller: typeof controller; bot?: ConnectedAgent; widgetId?: string }
+    agentsHarness: {
+      controller: typeof controller
+      serviceSources: typeof serviceSources
+      bot?: ConnectedAgent
+      widgetId?: string
+    }
   }
 }

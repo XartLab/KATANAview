@@ -20,6 +20,24 @@ The first release you can download and install.
   once marked executable. Both start the local service on their own, so market data works as soon as the window opens.
   The installers are not signed yet, so Windows SmartScreen warns on first run; there is no macOS build and no
   automatic update yet.
+- **Switch to the Graphite theme.** Settings › Appearance now offers a second theme next to the default Console: a pure
+- **A consistent type scale, font roles and spacing across the whole app.** Every text size now comes from one
+  nine-step scale (dense tables and toolbars at 11-12 px in a slightly heavier weight, as on OpenMarket; settings,
+  forms, dialogs and menus at Apple's 13 px; LCD readouts and dot labels keep their own steps), every font has one job,
+  and padding and gaps sit on a single 4 px grid. The left edge of the top bar, tab strip, toolbars, panel headers and
+  panel content now lines up on one vertical line, and the Graphite watchlist lines up with it too. Some table cells
+  (watchlist, data tables, logs, alerts) are now medium weight instead of regular, and a few paddings moved by a pixel
+  or two to land on the grid.
+
+- **Switch to the Graphite theme.** Menu › Appearance now offers a second theme next to the default Console: a pure
+  neutral-gray, much deeper black with a terracotta accent, clearer layering between the window, panels and floating
+  layers, and frosted-glass menus, dropdowns, dialogs, the top bar and panel headers (the chart canvas, tables and
+  report cards stay solid). Panels keep their square corners; settings, menus, dialogs and the watchlist borrow Apple's
+  typography and spacing (clear type hierarchy, calmer rows, hairline dividers) while dense data such as the order
+  book, tape and tables keeps its density. Switching changes colors only, so layouts stay put and charts do not
+  reload. A Reduce transparency switch turns the glass into solid surfaces, and so does the system's own
+  reduce-transparency setting. The choice follows your account across workspaces and tabs. Console looks exactly as before.
+
 - **Time since a bar, under the crosshair's time label.** Hover a bar and the time label on the time axis gets a
   second, smaller line saying how long ago that bar opened, like "5 天 8 小时前", "3 个月 2 天前" or "4 年 11 个月前": only the two
   largest units (years, months, days, hours, minutes, seconds) are written, and anything under a minute reads "刚刚". While a chart is replaying, "now" is the replay
@@ -27,7 +45,10 @@ The first release you can download and install.
 - **The chart's top toolbar is grouped by purpose and shows a live price header.** Related buttons sit together
   with thin separators (symbol, interval and chart type, price, drawing and indicators, view and objects,
   trading). After the chart type you now see the last price with its 24-hour change, followed by compact
-  label-over-value blocks for 24H turnover (in the quote currency, e.g. USDT), open interest and funding rate. The big
+  label-over-value blocks for 24H volume, 24H turnover (in the quote currency, e.g. USDT), open interest and funding
+  rate. 24H volume is summed from the bars on the chart itself, so it needs no extra data; when less than a day is
+  loaded the label says how many hours it covers, and intervals that cannot be cut into 24 hours (weekly, monthly,
+  Renko) leave it out. The big
   price is the close of the last bar on the chart, so it always matches the price axis and the legend; the percentage
   is measured against the 24-hour open. A block only appears when the data source provides it; with no connection or
   no symbol that part of the toolbar takes no space at all. When the panel is narrow, buttons fold into one » menu
@@ -138,6 +159,7 @@ The first release you can download and install.
   screen; it is not real money and never touches your accounts, orders or ledger, and a link takes you back to your
   workspace. Your scores stay in this browser on this device. It is a demo that will be replaced by a proper
   training mode later.
+- **The whole project is licensed under AGPL-3.0-only.** The application, the chart engine and the market package share one license with the attribution requirement in `NOTICE`; fonts, icons and third-party dependencies are listed in `THIRD_PARTY_NOTICES.md`.
 - **Set risk limits per account and have the app enforce them.** The new Risk Management panel (Tables
   group) lists each account's limits: daily loss, daily profit cap, consecutive losses, maximum opening orders per
   day, total exposure and top-1 concentration, each with a usage bar, the current value (marked as an estimate) and
@@ -317,16 +339,25 @@ The first release you can download and install.
   "Agent 权限" section: one row per Agent that has connected, with a level control for each permission (levels that
   can never be offered, such as Allow for orders, are greyed out and say why), three presets (Read only, Collaborate,
   Delegate), and a workspace picker. When an Agent was just denied something, its row says what is missing and has a
-  button to turn it on.
+  button to turn it on. Turning a permission off (or removing the Agent) also rejects that Agent's requests still
+  waiting on it, orders and ledger entries included; other Agents' and your own pending items are left alone.
 - **One "Pending" entry for everything an Agent asks.** The top bar's "Pending orders" is now "待确认 N" and lists
   every Ask request in one place: orders, ledger entries, and panel / watchlist / alert changes, each with the Agent,
   the permission involved, its note, and the full input folded under "看完整输入". Accept runs it, Reject drops it;
   ledger entries open the batch preview first. Requests wait in memory, so a reload clears them (ledger batches are
   stored in the ledger and stay).
+- **Replay trading.** While a chart replays, you can now trade it. Set the starting cash and the commission in the new Replay Trading panel before you press play, then place market, limit, stop and stop-limit orders from the Order Ticket panel (take-profit and stop-loss can go in with the entry; the default size is 1, or 1000 for forex). Orders fill from the real trades being replayed and are recorded in the trade ledger under a replay account that stays apart from your manual and imported ones. The panel shows five tabs for the current run: overview with a row of six readouts (net profit, equity, max drawdown, win rate, profit factor, trade count) above an equity curve with a mirrored drawdown plane drawn in dots and an orange end point (one point per closed trade, the x-axis counts trades and the crosshair names the trade number and the replayed date and time), performance, trade analysis (with its own row of readouts: trades, win rate, profit factor, expectancy, average hold, largest loss, flagged "样本少" under 30 trades), risk ratios and the list of trades; performance and the trade list can be exported. The numbers are computed by the same code as the Trading Journal. Jumping back to real time (or ending the run) shows the result of the run with buttons to open it in the journal or delete the record; closing the replay only pauses it, and pressing Continue next time brings the account and its pending orders back. The Trading Journal can be filtered by account source to look back over past replays. You can also trade on the chart itself while it replays: Buy and Sell buttons under the legend place market orders at the size in the chart header, a "+" beside the price axis (and the chart's right-click menu) places a limit or stop order at the price under the pointer, working orders and the position are drawn as labelled lines (kind, size, floating profit and loss), you can drag a line to change its price, drag a take-profit or stop-loss out of the position line, click the ✕ or right-click a line to cancel, close or reverse, and every fill is marked with an arrow showing its size and price. Everything goes through the same trade lock as the Order Ticket. Times in the replay control strip and in the Replay Trading panel now follow the chart's time-axis time zone setting (local or UTC), so both show the same moment in the same zone, and the starting-cash field no longer cuts off long numbers in a narrow panel.
 - **Replay trading.** While a chart replays, you can now trade it. Set the starting cash and the commission in the new Replay Trading panel before you press play, then place market, limit, stop and stop-limit orders from the Order Ticket panel (take-profit and stop-loss can go in with the entry; the default size is 1, or 1000 for forex). Orders fill from the real trades being replayed and are recorded in the trade ledger under a replay account that stays apart from your manual and imported ones. The panel shows five tabs for the current run: overview with an equity curve, performance, trade analysis, risk ratios and the list of trades; performance and the trade list can be exported. The numbers are computed by the same code as the Trading Journal. Jumping back to real time (or ending the run) shows the result of the run with buttons to open it in the journal or delete the record; closing the replay only pauses it, and pressing Continue next time brings the account and its pending orders back. The Trading Journal can be filtered by account source to look back over past replays. You can also trade on the chart itself while it replays: Buy and Sell buttons under the legend place market orders at the size in the chart header, a "+" beside the price axis (and the chart's right-click menu) places a limit or stop order at the price under the pointer, working orders and the position are drawn as labelled lines (kind, size, floating profit and loss), you can drag a line to change its price, drag a take-profit or stop-loss out of the position line, click the ✕ or right-click a line to cancel, close or reverse, and every fill is marked with an arrow showing its size and price. Everything goes through the same trade lock as the Order Ticket. Times in the replay control strip and in the Replay Trading panel now follow the chart's time-axis time zone setting, so both show the same moment in the same zone, and the starting-cash field no longer cuts off long numbers in a narrow panel.
 - **Trade lock.** A lock switch with a status light sits in the top bar. While it is on, no order can be placed, changed, cancelled, flattened or reversed, and no order an Agent suggested can be accepted.
   Orders an Agent submits through `window.katana.execution` only wait in the "Pending orders" list until you accept them; the Agent can read orders and positions but cannot trade or touch the lock.
   Behind it sits a replay order engine that fills replay-account orders from the real trades being replayed (market, limit, stop, stop-limit, partial fills, take-profit/stop-loss brackets, commission and slippage).
+- **Skip to the workspace, reset a divider, and see the workspace in the tab title.** The first Tab press on the page
+  shows a "跳到主内容" link; Enter moves the keyboard focus straight to the workspace, past the top bar. A focused
+  divider between panels goes back to its default position with Enter, the same as a double-click. The browser tab
+  title shows the current workspace name, e.g. "Tab 1 · KATANA Console".
+- **Toolbars and panes from the keyboard.** A panel toolbar, the replay bar and the favorite drawing tools are each
+  one Tab stop: Left and Right move between the buttons, Home and End jump to the ends, and Tab leaves the bar. The
+  pane menu has 移到左边 / 移到右边 to swap a pane with its neighbour; a direction with no neighbour is greyed out.
 - **Keyboard shortcuts follow the Mac.** On macOS every Ctrl shortcut is ⌘ instead: chart screenshot
   (⌘⇧S), zooming with ⌘↑ and ⌘↓, hide-all (⌘⌥H), table copy, export and reset, clearing a tape, and
   switching workspaces. Menus and tooltips show the key that works on your system. Ctrl+Tab for the
@@ -819,6 +850,17 @@ The first release you can download and install.
   order-flow terms such as Delta, Bid and Ask.
 - **The Sounds dialog is now a page of the Settings window.** Open it from **Menu › Settings › Sounds**, or by
   right-clicking the speaker in the top bar. The switch, volume and test buttons work as before.
+- **A redesigned Connections window.** Menu › Connections is now a settings-style window with a side list: Market data,
+  Trading accounts and Agents. Each data source is a card with its logo, name, a one-line status and a single Connect
+  or Disconnect button, with details folded away and a search box once there are many; the "N connected" count now
+  matches the cards that actually say Connected. The Trading accounts page holds the OKX demo-trading account and says
+  that live accounts are not open yet instead of showing a disabled button. The Agents page gives you one sentence to copy to your Agent, shows "waiting for your Agent" until
+  it connects, then lists each connected Agent with its permission preset right on the row.
+
+- **Local service status moved into a popover.** The "Connected to local service" indicator at the top right now opens a
+  small panel with the status, version and quote channel; when something is wrong the indicator changes color and the
+  panel says what to do, with a Recheck button. The "Quote channel" label no longer wraps into a vertical column.
+
 - **Prices, quantities and amounts are written the same way everywhere.** The position book, orders, trades,
   accounts, the replay trading panel, the journal and the close confirmation all show prices with thousands
   separators and the instrument's own number of decimals (`81,703.0`), average prices with up to two more decimals,

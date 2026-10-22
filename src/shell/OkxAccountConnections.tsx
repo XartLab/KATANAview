@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Wallet } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { AccountState } from '@katanaview/market/wire'

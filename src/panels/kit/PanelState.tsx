@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactNode } from 'react'
 
 // states.md 五态的「空」形：点阵标签 + 一行说明 + 一个动作。不画假数据。

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useReplay } from '../../connections/data-sources'
 import { replayFollows } from '../../connections/replay'
 import { usePanelHost, type PanelHost } from '../kit/host'

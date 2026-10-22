@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
@@ -43,7 +44,7 @@ test('chart-bar-progress-tick', async ({ page }) => {
 })
 
 test('chart-bar-progress-range', async ({ page }) => {
-  // Range 50：往上到 低 + 50、往下到 高 − 50，写近的那个；没有周期也照写（时间柱的倒计时不出现）。
+  // 范围图 50：往上到 低 + 50、往下到 高 − 50，写近的那个；没有周期也照写（时间柱的倒计时不出现）。
   await openBars(page, { barType: 'range', barSize: 50 })
   const { note, high, low, close } = await state(page)
   expect(note).toBe(`还差 ${Math.min(low + 50 - close, close - (high - 50))} 跳`)

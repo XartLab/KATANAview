@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { decodeReplaySave, type ReplaySave } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { emptyConfig, isLayer } from '../panels/kit/config'
@@ -10,6 +11,7 @@ import {
   createTemplateTree,
   removeSplitLeaf,
   replaceSplitRatio,
+  horizontalNeighbour,
   swapSplitLeaves,
   type SplitNode,
 } from './split-tree'
@@ -561,6 +563,20 @@ export function dockPaneWidget(
       focusedPaneId = newPaneId
     }
     return { ...layout, panes, tree, focusedPaneId, maximizedPaneId: null }
+  })
+}
+
+/** 窗格「移到左边 / 右边」：跟水平方向紧挨着的邻居窗格换位（内容随窗格走，分割比例不动）；那一侧没有邻居就原样返回。 */
+export function movePane(
+  state: WorkspaceState,
+  workspaceId: string,
+  paneId: PaneId,
+  direction: 'left' | 'right',
+): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => {
+    const neighbour = horizontalNeighbour(layout.tree, paneId, direction)
+    if (!neighbour) return layout
+    return { ...layout, tree: swapSplitLeaves(layout.tree, paneId, neighbour), focusedPaneId: paneId }
   })
 }
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { type Account, formatMoneyAmount } from '@katanaview/ledger'
 import { LIMIT_INFO, limitName, type HistoryEntry } from '@katanaview/execution'
 import { Button } from '../../ui/Button'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 图上右键的「复制价格」（照 TradingView 图表右键的 Copy price，2026-10-10 在 tradingview.com 的图上读到这一项）。
 // 复制的是指针那一价，按品种的小数位取整并补足位数（100.50 不写成 100.5），不带千分位，粘到数字框里直接能用。
 // TradingView 复制进剪贴板的具体文本格式没法核对：待核对。

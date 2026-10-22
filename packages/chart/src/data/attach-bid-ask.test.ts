@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { attachBidAsk } from './attach-bid-ask'
 import type { Datafeed, DepthUpdate, FeedStatusListener } from './datafeed'

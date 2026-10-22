@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createChart, type Bar, type ChartApi } from '@katanaview/chart'
 import { useEffect, useRef } from 'react'
 import type { CurveMode } from './journal-view'

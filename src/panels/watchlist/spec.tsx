@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { CATEGORIES, PRODUCTS, VENUES } from '@katanaview/market'
 import { Plus, Settings } from 'lucide-react'
 import { groupTool } from '../kit/common-tools'

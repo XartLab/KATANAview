@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Button } from '../../ui/Button'
 import type { PanelContext } from '../kit/types'
 import { useTradeScope } from './use-trade-scope'
@@ -10,7 +11,7 @@ export function ChartAccountStrip({ ctx }: { ctx: PanelContext }) {
   return (
     <div className="kc-chart-account" role="status">
       <span>连接您的交易账户以进行交易</span>
-      <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
+      <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections', page: 'accounts' })}>
         连接
       </Button>
     </div>

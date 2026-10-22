@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { PaintSurface } from '../kit/PaintSurface'
@@ -9,6 +10,7 @@ import type { PanelContext } from '../kit/types'
 import { PRICE_WIDTH, readBookDeltaPalette } from './book-delta-draw'
 import { historyDepth, PERIODS, type DeltaPeriod } from './book-delta-model'
 import { BOOK_DELTA_CENTER, BOOK_DELTA_PAINTER, type BookDeltaStatus, type BookDeltaView } from './book-delta-painter'
+import { canvasFont } from '../kit/canvas-font'
 
 // 订单簿 Delta 主体（主线程这一半）：列头是 DOM；行与直方图交给画图 Worker 画，盘口与历史也在 Worker 里收（book-delta-painter.ts）。
 // 这里算画法参数（时段、单位、档位、颜色、字体）、显示状态，把滚轮、指针与「回到中间」转过去。
@@ -85,7 +87,7 @@ function DeltaLadder({
     decimals: priceDecimals(tick, precision, grouping.step),
     lastDecimals: precision,
     palette: readBookDeltaPalette(element),
-    font: `12px ${getComputedStyle(element).getPropertyValue('--font-sans').trim() || 'sans-serif'}`,
+    font: canvasFont(element, 'data', 'sans'),
   })
 
   let overlay = null

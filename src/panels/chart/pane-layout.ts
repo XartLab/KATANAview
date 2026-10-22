@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { PaneChange, PaneLayout } from '@katanaview/chart'
 import type { Layer, PanelAction, Settings } from '../kit/types'
 

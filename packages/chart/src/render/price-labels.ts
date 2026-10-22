@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { px, readableOn, scaleFont, withAlpha, type Ctx } from './canvas'
 import { formatCountdown } from '../model/format'
 import { barEndTime } from '../model/session'

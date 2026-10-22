@@ -1,10 +1,14 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { lastCloseOf, noteLastClose } from './last-close'
 
 const legend = (close: number, latest = true, precision = 1) =>
-  ({ latest, precision, bar: { time: 0, open: close, high: close, low: close, close, volume: 1 } }) as Parameters<
-    typeof noteLastClose
-  >[1]
+  ({
+    latest,
+    precision,
+    volume24h: null,
+    bar: { time: 0, open: close, high: close, low: close, close, volume: 1 },
+  }) as Parameters<typeof noteLastClose>[1]
 
 afterEach(() => noteLastClose('c1', null))
 

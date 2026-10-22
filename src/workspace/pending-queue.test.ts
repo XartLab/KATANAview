@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
 import { createGateway } from '@katanaview/execution'
@@ -165,5 +166,67 @@ describe('待确认：改杠杆、改保证金模式（决策记录 0026）', ()
     expect(controller.pendingItems().find((item) => item.id === modeId)?.summary).toBe('PERP@t 保证金模式改成逐仓')
     expect(controller.rejectPending(modeId)).toMatchObject({ ok: true })
     expect(controller.execution.margin.setting(replayId, PERP)?.mode).toBe('cross')
+  })
+})
+
+describe('待确认：收回权限时一并拒绝（决策记录 0018）', () => {
+  const other = (controller: Awaited<ReturnType<typeof setup>>['controller']) => {
+    const agent = connectTestAgent(controller, { name: 'other' })
+    controller.setAgentGrant('script:other', { levels: { ledgerWrite: 'ask', orders: 'ask' } })
+    return agent
+  }
+  const pendingIds = (controller: Awaited<ReturnType<typeof setup>>['controller']) =>
+    controller
+      .pendingItems()
+      .filter((item) => item.state === 'pending')
+      .map((item) => item.id)
+
+  it('收回 orders：这个 Agent 的待确认订单经 Gateway 标成拒绝，别的 Agent 的还在', async () => {
+    const { controller, replayId, submitAll } = await setup()
+    const ids = submitAll()
+    const o = other(controller)
+    const theirs = o.execution.submit(
+      { account: replayId, instrument: PERP, side: 'buy', type: 'limit', qty: '1', price: '99' },
+      '别家的',
+    ) as { id: string }
+
+    controller.setAgentGrant('script:q', { levels: { orders: 'deny' } })
+
+    expect(pendingIds(controller)).not.toContain(ids.order)
+    expect(pendingIds(controller)).toContain(`order:${theirs.id}`)
+    expect(pendingIds(controller)).toContain(ids.batch)
+    expect(controller.execution.store.state.pending.find((item) => `order:${item.id}` === ids.order)).toMatchObject({
+      state: 'rejected',
+      outcome: '权限被收回',
+    })
+  })
+
+  it('收回 ledgerWrite：这个 Agent 的待确认补录批次去掉，别的 Agent 和人的不动', async () => {
+    const { controller, submitAll } = await setup()
+    const ids = submitAll()
+    const o = other(controller)
+    const manual = controller.ledgerAction({ type: 'account.create', name: '手工2', currency: 'USDT' }) as {
+      id: string
+    }
+    const theirs = o.ledger.action({
+      type: 'trade.add',
+      account: manual.id,
+      trades: [trade(1, 'buy', '1', '100')] as TradeInput[],
+    }) as { batchId: string }
+
+    controller.setAgentGrant('script:q', { levels: { ledgerWrite: 'deny' } })
+
+    expect(pendingIds(controller)).not.toContain(ids.batch)
+    expect(pendingIds(controller)).toContain(`batch:${theirs.batchId}`)
+    expect(pendingIds(controller)).toContain(ids.order)
+    expect(controller.pendingItems().some((item) => item.id === ids.batch)).toBe(false)
+  })
+
+  it('删掉整个 Agent：订单、补录批次一并拒绝', async () => {
+    const { controller, submitAll } = await setup()
+    submitAll()
+    expect(pendingIds(controller)).toHaveLength(3)
+    controller.removeAgent('script:q')
+    expect(pendingIds(controller)).toEqual([])
   })
 })

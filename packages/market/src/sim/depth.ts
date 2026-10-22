@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { DepthLevel } from '@katanaview/chart/datafeed'
 import { ASK, BID, levelAmount } from './levels'
 import type { SimInstrument } from './minute'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { dedupeIndexKey, type LedgerData } from './data.ts'
 import { isMultiple, normalize, parseDec } from './num.ts'
 import {

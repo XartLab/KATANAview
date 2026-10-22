@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { validId } from './model'
 
 // 同一个工作区只在一个窗口里打开（多窗口第 1 步，决策记录 0028）：每个窗口用 Web Locks 按工作区 id 持有一把锁，

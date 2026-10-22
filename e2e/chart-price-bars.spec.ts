@@ -1,8 +1,9 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import type { Bar } from '@katanaview/chart'
 import { SIM1, expectPanel, openPanel } from './support'
 
-// 价格型柱（#212）：Line break、Kagi、Point & figure。模拟行情时间固定在 03:00 UTC，今天的柱从 0 点起建三个小时的逐笔。
+// 价格型柱（#212）：新价线图表、卡吉图、Point & figure。模拟行情时间固定在 03:00 UTC，今天的柱从 0 点起建三个小时的逐笔。
 // 断言两层：建出来的柱满足各自的规则（逐根查），以及画布上用户看到的形状——方块、粗细线、X / O 字母（读画布的像素）。
 
 async function openBars(page: Page, settings: Record<string, unknown>, height = 360) {
@@ -97,7 +98,7 @@ const visible = (page: Page, margin = 6) =>
   }, margin)
 
 test('chart-line-break-bars', async ({ page }) => {
-  // Line break 3 线、5 分钟时间柱：每根线的收盘价都越过前三根线的高（低），新线从上一根的实体边起；画成不带影线、紧挨着的方块。
+  // 新价线图表 3 线、5 分钟时间柱：每根线的收盘价都越过前三根线的高（低），新线从上一根的实体边起；画成不带影线、紧挨着的方块。
   await openBars(page, { barType: 'linebreak', barSize: 3, lineBreakMinutes: 5 })
   const { type, bars } = await shape(page)
   expect(type).toBe('lineBreak')
@@ -127,12 +128,12 @@ test('chart-line-break-bars', async ({ page }) => {
     return [0, -3, 3].map((dx) => ({ x: x + dx, y, tone }))
   })
   expect((await page.evaluate((points) => window.pixelsAt(points), spots)).every(Boolean)).toBe(true)
-  await expect(page.locator('.kc-legend').first()).toContainText('Line break 3/5m')
+  await expect(page.locator('.kc-legend').first()).toContainText('新价线图表 3/5m')
   await expectPanel(page, 'chart-line-break.png')
 })
 
 test('chart-kagi-bars', async ({ page }) => {
-  // Kagi 反转量 300（30.0）：每条线接着上一条的极值、方向交替、至少走了一个反转量；
+  // 卡吉图 反转量 300（30.0）：每条线接着上一条的极值、方向交替、至少走了一个反转量；
   // 粗（阳）细（阴）按突破前肩 / 前腰分、不按方向：往上过前肩的那个价位起变粗，往下破前腰的那个价位起变细，颜色跟阴阳；换方向处有一条水平线接过去。
   await openBars(page, { barType: 'kagi', barSize: 300 })
   const { type, bars } = await shape(page)
@@ -233,12 +234,12 @@ test('chart-kagi-bars', async ({ page }) => {
   )
   expect(joins.length).toBeGreaterThan(5)
   expect(joins.every(Boolean)).toBe(true)
-  await expect(page.locator('.kc-legend').first()).toContainText('Kagi 300')
+  await expect(page.locator('.kc-legend').first()).toContainText('卡吉图 300')
   await expectPanel(page, 'chart-kagi.png')
 })
 
 test('chart-point-figure-bars', async ({ page }) => {
-  // P&F 格子 500（50.0）、3 格反转：一列一根柱，X 列与 O 列交替，上下沿落在格线上，换列的那一列至少 3 格；
+  // 点数图 格子 500（50.0）、3 格反转：一列一根柱，X 列与 O 列交替，上下沿落在格线上，换列的那一列至少 3 格；
   // 涨的列每格画一个 X（涨色，中心是两笔交叉线的交点），跌的列每格画一个 O（跌色，中心是空的、圈在外面）。
   await openBars(page, { barType: 'pnf', barSize: 500, pnfReversal: 3 }, 520)
   const { type, bars } = await shape(page)
@@ -302,12 +303,12 @@ test('chart-point-figure-bars', async ({ page }) => {
       })),
     ),
   ).toEqual(rings.map(() => true))
-  await expect(page.locator('.kc-legend').first()).toContainText('P&F 500/3')
+  await expect(page.locator('.kc-legend').first()).toContainText('点数图 500/3')
   await expectPanel(page, 'chart-point-figure.png')
 })
 
 test('chart-price-bars-switch', async ({ page }) => {
-  // 从时间柱的蜡烛切到 Kagi（走面板设置，跟周期面板选一行是同一条路），再切回：图型跟着柱类型换，不留着上一种的画法。
+  // 从时间柱的蜡烛切到 卡吉图（走面板设置，跟周期面板选一行是同一条路），再切回：图型跟着柱类型换，不留着上一种的画法。
   await openBars(page, { barType: 'time', timeframe: 'M5' })
   expect((await shape(page)).type).toBe('candles')
   await page.evaluate(() => window.panelHarness.settings({ barType: 'kagi', barSize: 300 } as never))

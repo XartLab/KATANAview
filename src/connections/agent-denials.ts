@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { clampLevel, type AgentGrant, type DeniedReason, type Resource } from './agent-permissions'
 import type { LogEntry } from '../logging/log'
 

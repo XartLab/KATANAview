@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
@@ -15,6 +16,7 @@ import { displayZone, subscribeDisplayZone, type ZoneMessage } from './time/curr
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { playSound } from './panels/kit/alert-sound'
 import { startAlertMonitor } from './workspace/alert-monitor'
+import { followAppearance } from './workspace/follow-appearance'
 import { followDisplayZone } from './workspace/follow-display-zone'
 import { followSoundSettings } from './workspace/follow-sound'
 import { createWindowLocks } from './workspace/window-locks'
@@ -29,7 +31,9 @@ import './ui/ui.css'
 import './styles/shell.css'
 import './styles/panel.css'
 import './styles/symbol.css'
+import './styles/connections.css'
 import './styles/chat.css'
+import './styles/graphite.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Console root missing')
@@ -72,6 +76,9 @@ import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow)
 const stopGlobalLogging = installGlobalLogging()
 import.meta.hot?.dispose(stopGlobalLogging)
 installAgentBridge(controller)
+// 外观（主题、减少透明度）在第一次渲染之前套到根节点，之后跟着个人偏好走。
+const stopAppearance = followAppearance(controller)
+import.meta.hot?.dispose(stopAppearance)
 // 提示音的总音量与静音跟着个人偏好走（别的标签页改了也跟上）。
 const stopSound = followSoundSettings(controller)
 import.meta.hot?.dispose(stopSound)

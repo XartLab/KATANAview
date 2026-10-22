@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
 import { resolveColumns } from '../kit/config'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
@@ -9,6 +10,7 @@ import { SymbolState } from '../kit/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { layoutDomColumns, readPalette } from './dom-draw'
 import { DOM_CENTER, DOM_PAINTER, type DomStatus, type DomView } from './dom-painter'
+import { canvasFont } from '../kit/canvas-font'
 
 // 市场深度主体（主线程这一半）：列头是 DOM；行交给画图 Worker 画，数据也在 Worker 里收（dom-painter.ts）。
 // 这里算画法参数（档位、颜色、字体）、显示状态，把滚轮与「回到中间」转过去。
@@ -71,7 +73,7 @@ function DomLadder({
     decimals: priceDecimals(tick, precision, grouping.step),
     columns,
     palette: readPalette(element, theme),
-    font: `12px ${getComputedStyle(element).getPropertyValue('--font-sans').trim() || 'sans-serif'}`,
+    font: canvasFont(element, 'data', 'sans'),
   })
 
   const layout = layoutDomColumns(columns, 100)

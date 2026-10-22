@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import {
   type PositionRow,
@@ -8,9 +9,10 @@ import {
   D,
   dec,
 } from '@katanaview/ledger'
+import type { Instrument } from '@katanaview/market'
 import type { TargetItem, TargetPortfolio } from '../kit/targets'
 import { buildBook } from '../positions/position-book'
-import { buildRebalance, ledgerRules, specFromDirectory, splitQty, type TradeRules } from './rebalance'
+import { buildRebalance, specFromDirectory, splitQty, tradeRules, type TradeRules } from './rebalance'
 
 // 再平衡台的算法（RebalanceDesk 卡、product.md §3）：每条规则一个用例，期望值是手算的。
 
@@ -100,7 +102,12 @@ const portfolio = (mode: 'weights' | 'qty', items: [string, string][], accountId
   updatedAt: 0,
 })
 const run = (input: BookInput, target: TargetPortfolio, rules: Partial<TradeRules> = {}, threshold = 1.5) =>
-  buildRebalance({ book: input, target, rules: { ...ledgerRules(input.specs), ...rules }, threshold })
+  buildRebalance({
+    book: input,
+    target,
+    rules: { ...tradeRules(input.specs, () => undefined, 0), ...rules },
+    threshold,
+  })
 const rowOf = (result: ReturnType<typeof run>, instrument: string) =>
   result.rows.find((row) => row.instrument === instrument)!
 
@@ -207,6 +214,35 @@ describe('整手、可卖、涨跌停、费率', () => {
     const input = book({ positions: [position('a1', S3, '10')] })
     const row = rowOf(run(input, portfolio('qty', [[S3, '12.3456789012']], ['a1']), {}, 0), S3)
     expect(row.trade).toMatchObject({ side: 'buy', qty: '2.3456789', rounded: false, lot: null })
+  })
+
+  it('品种有交易规则时整手取规则：台账规格没有步长的创业板股也按 100 股取整，科创板超出部分 1 股（#461）', () => {
+    const stockOf = (ref: string, board: 'chinext' | 'star'): Instrument => ({
+      ref,
+      code: ref.split('@')[0],
+      symbol: ref.split('@')[0],
+      venue: ref.split('@')[1],
+      category: 'stocks',
+      product: 'spot',
+      base: ref.split('@')[0],
+      quote: 'CNY',
+      precision: 2,
+      tickSize: 0.01,
+      board,
+    })
+    const directory = new Map([
+      [S3, stockOf(S3, 'chinext')],
+      ['688981@sse', stockOf('688981@sse', 'star')],
+    ])
+    const rules = tradeRules(SPECS, (ref) => directory.get(ref), Date.parse('2026-10-21T10:00:00+08:00'))
+    expect(rules.lot(S3)).toBe('100')
+    expect(rules.lot('688981@sse')).toBe('1')
+    // 品种目录里没有、交易所没有规则的照旧取台账规格
+    expect(rules.lot(S1)).toBe('100')
+    expect(rules.lot(PERP)).toBeNull()
+    const input = book({ positions: [position('a1', S3, '10')] })
+    const row = rowOf(run(input, portfolio('qty', [[S3, '312']], ['a1']), { lot: rules.lot }, 0), S3)
+    expect(row.trade).toMatchObject({ side: 'buy', qty: '300', rounded: true, lot: '100' })
   })
 
   it('清仓时零头一并卖，不取整', () => {

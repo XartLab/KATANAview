@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 导航按钮「悬停」显示方式里，指针以外的两种「人在图上」：手指碰过、键盘焦点在图上。指针在不在图上由 chart-view 自己的 pointerenter / leave 管。
 //
 // 触屏没有悬停：手指按下时显示，抬起后再留 TOUCH_HOLD_MS 才淡出，给人时间找到并点一下按钮。TradingView 的帮助中心

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* 亏损限额面板（风险管理，#338）：表格、使用度条、锁标签。颜色只走 token；按需加载：打开这个面板时这份样式才进来。 */
 
 .kc-ll {
@@ -6,7 +7,9 @@
   flex-direction: column;
   min-height: 0;
   color: var(--ink-200);
-  font: 400 12px/18px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 18px;
 }
 .kc-ll-head {
   display: flex;
@@ -41,7 +44,7 @@
 .kc-ll-account {
   border: 1px solid var(--line-100);
   border-radius: 6px;
-  padding: 8px 10px;
+  padding: 8px 12px;
 }
 .kc-ll-acc-head {
   display: flex;
@@ -52,7 +55,8 @@
 .kc-ll-acc-head h3 {
   margin: 0;
   color: var(--ink-100);
-  font: 500 13px/18px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
 }
 .kc-ll-acc-head .k-btn {
   margin-left: auto;
@@ -62,7 +66,7 @@
   border: 1px solid var(--line-200);
   border-radius: 4px;
   color: var(--ink-200);
-  font: 400 11px/16px var(--font-mono);
+  font: var(--text-caption) var(--font-mono);
 }
 .kc-ll-tag.is-soft {
   border-color: var(--line-100);
@@ -98,7 +102,7 @@
 .kc-ll-table thead th {
   border-top: 0;
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .kc-ll-table tbody th {
   color: var(--ink-100);
@@ -112,7 +116,7 @@
 }
 .kc-ll-est {
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .kc-ll-ops {
   display: inline-flex;
@@ -172,17 +176,18 @@
   padding: 8px 12px;
   border-top: 1px solid var(--line-100);
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 
 /* 对话框 */
 .kc-ll-confirm {
-  padding: 12px 18px 6px;
+  padding: 12px 16px 6px;
 }
 .kc-ll-confirm h4 {
   margin: 0 0 8px;
   color: var(--ink-100);
-  font: 500 13px/18px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
 }
 .kc-ll-change {
   display: flex;
@@ -194,14 +199,15 @@
 }
 .kc-ll-change b {
   color: var(--ink-100);
-  font: 500 12px/18px var(--font-mono);
+  font: var(--text-data) var(--font-mono);
+  line-height: 18px;
 }
 .kc-ll-foot {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 8px 18px 14px;
+  padding: 8px 16px 12px;
 }
 .kc-ll-foot .kc-lt-message {
   flex: 1;
@@ -209,6 +215,6 @@
 }
 .kc-ll-history {
   max-height: 60vh;
-  padding: 8px 18px;
+  padding: 8px 16px;
   overflow: auto;
 }

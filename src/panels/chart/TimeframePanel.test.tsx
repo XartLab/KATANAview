@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/react-store'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
@@ -52,12 +53,12 @@ describe('周期面板', () => {
       'Tick',
       'Volume',
       'Delta',
-      'Range',
-      'Renko',
+      '范围图',
+      '砖形图',
       'Reversal',
-      'Line break',
-      'Kagi',
-      'P&amp;F', // 渲染成字符串时 & 被转义
+      '新价线图表',
+      '卡吉图',
+      '点数图',
     ])
   })
 
@@ -79,10 +80,10 @@ describe('周期面板', () => {
 
   it('非时间柱也能收藏，行上写「种类 大小」', () => {
     const html = render({ favoriteTimeframes: ['M5', 'range:100'] })
-    const range = sectionOf(html, 'Range')
-    expect(range).toContain('Range 100')
-    expect(range).toMatch(/aria-pressed="true" aria-label="收藏 Range 100"/)
-    expect(range).toMatch(/aria-pressed="false" aria-label="收藏 Range 10"/)
+    const range = sectionOf(html, '范围图')
+    expect(range).toContain('范围图 100')
+    expect(range).toMatch(/aria-pressed="true" aria-label="收藏 范围图 100"/)
+    expect(range).toMatch(/aria-pressed="false" aria-label="收藏 范围图 10"/)
     expect(sectionOf(html, 'Reversal')).toContain('Reversal 7/4')
   })
 

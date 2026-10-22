@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 「假 OKX」（#404）：本地的 REST + WebSocket 假服务，按 OKX v5 公开行情的格式回夹具里的数据，测试里让 OkxRest / OkxStream 连它，
 // 不碰真实的 okx.com（沙箱连不上，CI 也不该依赖外网）。只在开发 / 测试入口出现（依赖规则 service-dev-only-via-dev-entry、no-sim-in-product；
 // 打包产物另有标记检查）。数据全是自己构造的，见 fake-okx-data.ts 开头。

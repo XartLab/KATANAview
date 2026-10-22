@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
 
@@ -93,6 +94,27 @@ test('toolbar-price: 头上的最新价就是图上最后一根的收盘（跟�
   })
   const text = (await last.textContent()) ?? ''
   expect(Number(text.replaceAll(',', ''))).toBeCloseTo(close, 6)
+})
+
+test('toolbar-volume24h: 工具条上的 24H 成交量等于图上最近 24 小时的柱的成交量之和', async ({ page }) => {
+  await openChart(page)
+  const block = page.locator('.kc-stat').filter({ hasText: /成交量/ })
+  await expect(block).toBeVisible()
+  // 在页面里按柱自己加一遍：最后一根结束往前 24 小时，开盘落在里面的柱。
+  const sum = await page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const bars = chart.mainSeries().bars()
+    const step = chart.options().intervalMs!
+    const start = bars[bars.length - 1].time + step - 86_400_000
+    return bars.filter((bar) => bar.time >= start).reduce((total, bar) => total + bar.volume, 0)
+  })
+  expect(sum).toBeGreaterThan(0)
+  const text = (await block.locator('.kc-stat-value').textContent()) ?? ''
+  const unit = { K: 1e3, M: 1e6, B: 1e9 }[text.slice(-1) as 'K' | 'M' | 'B'] ?? 1
+  // 读数缩写到一位小数，所以按缩写的精度比。
+  expect(Math.abs(parseFloat(text) * unit - sum)).toBeLessThanOrEqual(unit * 0.05 + 1e-6)
+  const label = (await block.locator('.kc-stat-label').textContent()) ?? ''
+  expect(label).toMatch(/成交量$/)
 })
 
 test('toolbar-single-overflow: 任何宽度下「»」最多一个；左右两组收起的工具在同一个菜单里，按工具条顺序排', async ({

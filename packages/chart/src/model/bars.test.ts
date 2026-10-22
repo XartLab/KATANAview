@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { applyBarUpdate, heikinAshi, indexOfTime, inferPrecision, normalizeBars, prependBars } from './bars'
 import type { Bar } from './types'

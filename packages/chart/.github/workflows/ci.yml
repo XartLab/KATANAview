@@ -30,6 +30,8 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm typecheck
+      # 构建、pnpm pack，对 tarball 跑 publint --strict 与 attw（packages/chart/scripts/check-pack.mjs）。
+      - run: pnpm pack:check
       - run: pnpm e2e
       - if: failure()
         uses: actions/upload-artifact@v7

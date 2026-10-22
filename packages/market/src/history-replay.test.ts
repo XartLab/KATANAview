@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, Datafeed, Trade } from '@katanaview/chart/datafeed'
 import { closedBars, withHistoryReplay, type ClosedBar, type ReplayClock } from './history-replay'

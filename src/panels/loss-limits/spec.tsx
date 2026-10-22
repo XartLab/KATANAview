@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import type { PanelSpec } from '../kit/types'
 import { LossLimitsBody } from './LossLimitsBody'

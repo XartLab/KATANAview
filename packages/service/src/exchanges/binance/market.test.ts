@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { BINANCE_TUNING, createMarket } from './market.ts'
 import { createStreamHub, type HubOptions } from './stream-hub.ts'

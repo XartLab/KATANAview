@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, type Page } from '@playwright/test'
 import type { ConnectedAgent } from '../src/agent/bridge'
 import type { PanelHarness, ServiceHarness } from './harness/panel'

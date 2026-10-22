@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
@@ -5,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent,
@@ -24,6 +26,7 @@ import { matchHotkey } from '../../hotkeys/match'
 import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { Led } from '../../ui/Led'
+import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { usePanelHost } from '../kit/host'
 import { useFlow } from '../kit/flow-client'
 import { MenuEntries } from '../kit/MenuEntries'
@@ -350,8 +353,28 @@ function FavoritesStrip({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed
     ALL_DRAWING_TOOLS.filter((tool) => tool.id === id),
   )
   if (ctx.settings.showFavoritesStrip !== true || favorites.length === 0) return null
+  return <FavoritesBar favorites={favorites} armed={armed} onArm={onArm} />
+}
+
+function FavoritesBar({
+  favorites,
+  armed,
+  onArm,
+}: {
+  favorites: readonly (typeof ALL_DRAWING_TOOLS)[number][]
+  armed: Armed
+  onArm: (armed: Armed) => void
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const roving = useRovingToolbar(ref)
   return (
-    <div className="kc-favorites-strip" role="toolbar" aria-label="收藏的绘图工具">
+    <div
+      ref={ref}
+      className="kc-favorites-strip"
+      role="toolbar"
+      aria-label="收藏的绘图工具"
+      onKeyDown={roving.onKeyDown}
+    >
       {favorites.map((tool) => {
         return (
           <button

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { hash, quickNormal, uniform } from './noise'
 
 // 价格路径：对数价格是一条布朗运动，单位方差 / 分钟。三层，每层都只看「种子 + 位置」，所以任意一段都能单独算出来：

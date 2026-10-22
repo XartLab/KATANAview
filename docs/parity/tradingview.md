@@ -12,14 +12,14 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 19 | 242 | 81 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 20 | 241 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 21 | 18 | 4 | 21 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 18 | 7 | 4 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 41 | 20 | 24 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 13 | 4 | 8 | 0 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **764** | **141** | **85** | **421** | **116** | **1** |
+| **合计** | **764** | **141** | **86** | **420** | **116** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -191,7 +191,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 128 | 1 year active supply % | 一年内活跃供应占比（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 129 | 24-hour Volume | 24 小时成交量（加密） | 没有 | 工具条上的「24H 成交额」块：有行情时显示数据源给的 24 小时成交额（计价币种，如 USDT；TradingView 这个指标是基础币成交量，两者不是一个量），没有就不出现；画成指标用 K 线滚动 24 小时求和即可，不必等后端 | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 129 | 24-hour Volume | 24 小时成交量（加密） | 部分 | 工具条上的「24H 成交量」块：图上最近 24 小时的柱的成交量之和（基础币个数，只靠图上的柱，不等数据源；数据不够 24 小时时标签写算到几小时，月线、Renko、周线这类切不出 24 小时的没有）；窗口取法待核对 TradingView 原文。「24H 成交额」另放一块（数据源给的计价币数，两个量不混）；还没有画成指标 | [#158] [#208] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 130 | Active addresses with contracts | 与合约交互的活跃地址（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 131 | Addresses with balance ≥ X (% of supply) | 余额 ≥ X（占供应%）的地址数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 132 | Addresses with balance ≥ X (USD) | 余额 ≥ X 美元的地址数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -921,6 +921,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 [#156]: https://github.com/XartLab/KatanaConsole/issues/156
 [#157]: https://github.com/XartLab/KatanaConsole/issues/157
 [#158]: https://github.com/XartLab/KatanaConsole/issues/158
+[#208]: https://github.com/XartLab/KatanaConsole/issues/208
 [#159]: https://github.com/XartLab/KatanaConsole/issues/159
 [#160]: https://github.com/XartLab/KatanaConsole/issues/160
 [#161]: https://github.com/XartLab/KatanaConsole/issues/161

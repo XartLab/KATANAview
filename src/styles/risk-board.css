@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* 风险看板（#338）：2 列格子、点阵纹理条、三档颜色（正常常色 / 接近琥珀 / 越限红）。颜色只走 token；按需加载。 */
 
 .kc-rb {
@@ -6,7 +7,9 @@
   flex-direction: column;
   min-height: 0;
   color: var(--ink-200);
-  font: 400 12px/18px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 18px;
 }
 .kc-rb-grid {
   display: grid;
@@ -28,7 +31,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 10px;
+  padding: 8px 8px;
   border: 1px solid var(--line-100);
   border-radius: 6px;
 }
@@ -47,19 +50,19 @@
 }
 .kc-rb-name {
   color: var(--ink-300);
-  font: 500 11px/16px var(--font-dot);
-  letter-spacing: 0.08em;
+  font: var(--text-tag-md) var(--font-dot);
+  letter-spacing: var(--text-tag-md-tracking);
 }
 .kc-rb-acc {
   padding: 0 6px;
   border: 1px solid var(--line-200);
   border-radius: 4px;
   color: var(--ink-200);
-  font: 400 11px/16px var(--font-mono);
+  font: var(--text-caption) var(--font-mono);
 }
 .kc-rb-soft {
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .kc-rb-read {
   display: flex;
@@ -75,12 +78,12 @@
 }
 .kc-rb-limit {
   color: var(--ink-300);
-  font: 400 11px/16px var(--font-mono);
+  font: var(--text-caption) var(--font-mono);
 }
 .kc-rb-note {
   margin: 0;
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 
 /* 点阵纹理条：底是一排淡点，填充用同样的点罩住；预警线 1px 琥珀在 80%，硬限 2px 红在右端 */
@@ -122,7 +125,7 @@
   justify-content: space-between;
   gap: 8px;
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .kc-rb-level.is-near {
   color: var(--signal-amber);
@@ -139,7 +142,7 @@
   padding: 8px 12px;
   border-top: 1px solid var(--line-100);
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .kc-rb-lockline {
   display: inline-flex;

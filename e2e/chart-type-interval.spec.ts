@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
 
@@ -202,7 +203,7 @@ test('不合法的不让切：按 0 回车给原因，小框不关、周期不�
 
 test('非时间柱当前时，敲数字仍是改成时间柱周期', async ({ page }) => {
   await openChart(page, { barType: 'range', barSize: 100 })
-  await expect(trigger(page)).toHaveText(/^Range 100/)
+  await expect(trigger(page)).toHaveText(/^范围图 100/)
   await page.keyboard.type('7')
   await page.keyboard.press('Enter')
   await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：7m')

@@ -1,11 +1,34 @@
-// 组件卡 LCDReadout。
+// SPDX-License-Identifier: AGPL-3.0-only
+// 组件卡 LCDReadout。读数窗：点阵小标签在上，LCD 数字在中，一行 10px 灰色小字（单位、对比、口径）在下。
+// 数值颜色只有中性与涨跌（涨跌用 pnl-up / pnl-down，组件卡 PerformanceReport 里只有收益与回撤用）；没有数据显示「—」，用 ink-400。
 
-/** LCD 读数窗。没有数据时 value 传 null，显示「—」。 */
-export function Lcd({ label, value, inline }: { label: string; value: string | null; inline?: boolean }) {
+export type LcdTone = 'neutral' | 'up' | 'down'
+
+/**
+ * 没有数据时 value 传 null。note：数字下面的一行小字（不放第二个数值：需要对比就再开一个读数窗）。
+ * fill：撑满所在的格子（KPI 行里每格一个）；默认按内容收缩。
+ */
+export function Lcd({
+  label,
+  value,
+  inline,
+  fill,
+  tone = 'neutral',
+  note,
+}: {
+  label: string
+  value: string | null
+  inline?: boolean
+  fill?: boolean
+  tone?: LcdTone
+  note?: string
+}) {
+  const classes = ['k-lcd', inline ? 'inline' : '', fill ? 'fill' : '', value === null ? 'is-empty' : `tone-${tone}`]
   return (
-    <span className={`k-lcd${inline ? ' inline' : ''}`}>
+    <span className={classes.filter(Boolean).join(' ')}>
       <span className="t">{label}</span>
       <span className="v">{value ?? '—'}</span>
+      {note !== undefined && <span className="n">{note}</span>}
     </span>
   )
 }

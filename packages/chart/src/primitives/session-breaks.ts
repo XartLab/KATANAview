@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { dayBreakIndices, isDayBars } from '../model/session'
 import { strokeColumn } from '../render/canvas'
 import type { ChartPrimitive } from './primitive'

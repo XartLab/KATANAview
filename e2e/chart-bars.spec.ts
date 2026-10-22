@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, expectPanel, openPanel } from './support'
 
@@ -43,7 +44,7 @@ test('chart-tick-bars', async ({ page }) => {
 })
 
 test('chart-renko-bars', async ({ page }) => {
-  // Renko 300：砖身正好 300 个最小价位（30.0），带影线；最后一根还在形成，开收是成交价。
+  // 砖形图 300：砖身正好 300 个最小价位（30.0），带影线；最后一根还在形成，开收是成交价。
   await openBars(page, { barType: 'renko', barSize: 300 })
   const bars = await summary(page)
   expect(bars.length).toBeGreaterThan(20)

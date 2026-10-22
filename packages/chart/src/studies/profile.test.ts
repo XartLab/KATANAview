@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { footprintRows } from '../model/footprint'
 import { PRICE_VOLUME, type Bar } from '../model/types'

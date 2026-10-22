@@ -1,10 +1,12 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useThemeRevision } from '../../styles/appearance'
 import { usePaint, type PaintHandle } from './paint-client'
 import type { PaintPoint } from './paint-protocol'
 import { paintSize } from './paint-size'
 
 // 交给画图 Worker 画的一块画布：这里只建画布、把它交出去，报尺寸（按设备像素对齐，见 paint-size.ts）、可见性，转滚轮与指针；
-// 画法参数每次渲染重算，变了才发。
+// 画法参数每次渲染重算，变了才发。换主题时 CSS 变量变了（view 里读的颜色跟着变），订阅 useThemeRevision 让它重渲染一次，画布不重建。
 // 画布在副作用里现建：transferControlToOffscreen 一块画布只能调一次，重挂时换一块新的。
 
 type Props = {
@@ -35,6 +37,7 @@ type Props = {
 
 export function PaintSurface(props: Props) {
   const { kind, source, symbol, wheel = false, pointer = false, className, title, children } = props
+  useThemeRevision()
   const paint = usePaint()
   const holder = useRef<HTMLDivElement>(null)
   const handle = useRef<PaintHandle | null>(null)

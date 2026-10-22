@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Readable } from '@tanstack/react-store'
 import type { AgentPermissions } from '../../connections/agent-permissions'
 import type { AgentPref } from '../../connections/agents'
@@ -6,6 +7,7 @@ import type { ExecutionGateway, RiskAction, RiskActionResult } from '@katanaview
 import type { LedgerAction, LedgerResult, Ledger } from '@katanaview/ledger'
 import type { DisplayZone } from '../../time/zone'
 import { createContext, useContext } from 'react'
+import type { Appearance } from '../../styles/appearance'
 import type { SoundSettings } from './alert-sound'
 import type { AlertAction, AlertBook } from './alerts'
 import type { LinkBus } from './link-bus'
@@ -43,6 +45,8 @@ export type Prefs = {
   /** 目标组合（Plans 层，决策记录 0022）：再平衡台读写，Cockpit 以后也读。 */
   targets: TargetPortfolio[]
   sound: SoundSettings
+  /** 主题与减少透明度（#370）：画在画布上的面板读 CSS 变量，主题变了要重读（styles/appearance.ts 的 useThemeRevision）。 */
+  appearance: Appearance
   /** 一键交易（照 TradingView 的 One-tap trading）：开着时下单、平仓、反手点了就发，不弹确认；默认关。图、仓位簿共用这一个开关。 */
   oneTap: boolean
   /** 显示时区（用户 2026-10-17 定的，默认本地）：所有面板、图表的时间都按它写；图表可以单独改（设置 › 时间轴 › 时区）。见 0023。 */

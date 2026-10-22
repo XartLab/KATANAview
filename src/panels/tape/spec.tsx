@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Bell, LayoutGrid, Settings } from 'lucide-react'
 import { clearTool, freezeTool, groupTool, segmentTool, symbolTool } from '../kit/common-tools'
 import { DropdownTool } from '../kit/MenuEntries'

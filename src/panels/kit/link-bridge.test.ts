@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { createLinkBridge, decodeBridgeMessage, type BridgeMessage } from './link-bridge'
 

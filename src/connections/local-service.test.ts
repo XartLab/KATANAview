@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
   checkHealth,
@@ -51,7 +52,7 @@ describe('健康检查', () => {
     })
     expect(await check(async () => json({}, 401))).toMatchObject({
       ok: false,
-      message: expect.stringContaining('token'),
+      message: expect.stringContaining('凭据'),
     })
     expect(await check(async () => json({}, 403))).toMatchObject({
       ok: false,
@@ -70,7 +71,7 @@ describe('健康检查', () => {
     })
     expect(await check(async () => json({ ...HEALTHY, protocol: 2 }))).toMatchObject({
       ok: false,
-      message: expect.stringContaining('协议版本'),
+      message: expect.stringContaining('版本对不上'),
     })
   })
 })

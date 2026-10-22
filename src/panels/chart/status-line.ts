@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { productName, type Instrument } from '@katanaview/market'
 import type { FieldSpec } from '../kit/types'
 import { clamped } from './canvas-appearance'

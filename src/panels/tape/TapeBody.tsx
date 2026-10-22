@@ -1,6 +1,8 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { hotkeyText } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useState } from 'react'
+import { canvasFont } from '../kit/canvas-font'
 import { resolveColumns } from '../kit/config'
 import { playSound } from '../kit/alert-sound'
 import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
@@ -73,7 +75,7 @@ function TapeList({
   const paintView = (element: HTMLElement): TapePaintView => ({
     ...view,
     palette: readTapePalette(element, view.colors, view.altRow),
-    font: `${view.fontSize}px ${getComputedStyle(element).getPropertyValue('--font-sans').trim() || 'sans-serif'}`,
+    font: canvasFont(element, view.fontSize, 'sans'),
     decimals: precision,
     frozen,
     alerts: tapeAlerts(instance.config.layers),

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartApi } from '@katanaview/chart'
 import { useEffect, useEffectEvent } from 'react'
 import { usePanelHost } from '../kit/host'

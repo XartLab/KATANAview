@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { startFakeOkx, type FakeOkx } from '../../dev/fake-okx.ts'
 import { createOkxRest } from './rest.ts'

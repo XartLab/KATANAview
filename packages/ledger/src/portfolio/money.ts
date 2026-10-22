@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { PositionRow } from '../derive.ts'
 import { canon, dec, ZERO } from '../num.ts'
 import { unrealizedPnl } from '../pairing.ts'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // OKX 模拟盘账户（只读，#405）在界面一侧的东西：三盏状态灯怎么从数据源的能力声明算出来、填 / 查 / 删密钥的 HTTP 调用、账户数据的订阅。
 // 不碰 React 与 DOM。密钥只经 saveOkxCredentials 的一次 PUT 交给本机服务（Authorization 头里是服务的 token），
 // 不存任何地方（不进 localStorage、不进日志、不进 URL）；服务回的状态里也没有密钥。服务的包不进前端的依赖图，响应的形状在这里自己校验。

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import * as THREE from 'three/webgpu'
 
 // 画图 Worker 里唯一的 GPU 上下文（决策记录 0006）：一个 three.js 渲染器画在一块不显示的画布上，每一层（一个热力面板）

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { decodeWorkspaceState, serializeWorkspaceState, type ConsoleWorkspace, type WorkspaceState } from './model'
 
 // 多个窗口共用一份存档（localStorage 里一个键）时，两个方向的合并规则（决策记录 0028）。纯函数，不碰存储。

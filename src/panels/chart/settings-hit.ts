@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, SeriesType } from '@katanaview/chart'
 
 // 双击 K 线或现价线打开设置（照 TradingView：双击主图的系列打开 Chart settings 的 Symbol 页；对齐表 docs/parity/tradingview.md 第 4.1 行，

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { FieldSpec } from './types'
 
 // 一键交易（照 TradingView 图表设置 › Trading 的 One-tap trading，2026-10-17 TradingView Paper Trading 实测）：

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { formatAxisPrice } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market'
 import { describe, expect, it } from 'vite-plus/test'
@@ -66,7 +67,7 @@ describe('图表头的统计块', () => {
   it('永续的持仓量与资金费率有数据就跟在后面，顺序固定；费率为负标成下跌色', () => {
     const stats = headerStats(quote({ openInterest: 1_400_000_000, fundingRate: 0.0001 }), 'USDT')
     expect(stats.map((stat) => [stat.id, stat.value])).toEqual([
-      ['volume24h', '6.7B USDT'],
+      ['turnover24h', '6.7B USDT'],
       ['openInterest', '1.4B USDT'],
       ['funding', '+0.0100%'],
     ])
@@ -74,6 +75,16 @@ describe('图表头的统计块', () => {
       value: '-0.0200%',
       tone: 'down',
     })
+  })
+
+  it('图上算出的 24H 成交量排在最前，不靠行情；只算到一部分时标签写算到哪', () => {
+    const full = { total: 12_345, coveredMs: 24 * 3_600_000, complete: true }
+    expect(headerStats(null, 'USDT', full).map((stat) => [stat.id, stat.label, stat.value])).toEqual([
+      ['volume24h', '24H 成交量', '12.3K'],
+    ])
+    expect(headerStats(quote(), 'USDT', full).map((stat) => stat.label)).toEqual(['24H 成交量', '24H 成交额'])
+    const part = { total: 5, coveredMs: 5 * 3_600_000, complete: false }
+    expect(headerStats(null, null, part)[0].label).toBe('5H 成交量')
   })
 
   it('「下一事件」没有数据源，不出现', () => {

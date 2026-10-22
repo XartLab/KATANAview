@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { accountsSpec } from './accounts/spec'
 import { alertsSpec } from './alerts/spec'
 import { aliceSessionSpec } from './alice-session/spec'

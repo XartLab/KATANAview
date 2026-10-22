@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
 import { loadDirectory } from '../connections/data-sources'
@@ -224,6 +225,32 @@ describe('控制台状态', () => {
     layout = controller.store.state.workspace.workspaces[0].layout
     expect(layout.panes).toHaveLength(2)
     expect(layout.panes[0].widgets).toHaveLength(2)
+  })
+
+  it('格子：移到右边 / 左边跟邻居窗格换位，内容跟着走；那一侧没有窗格时什么都不变', () => {
+    const { controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const layout = () => controller.store.state.workspace.workspaces[0].layout
+    const order = () => {
+      const leaves: string[] = []
+      const walk = (node: (typeof layout extends () => infer L ? L : never)['tree']) => {
+        if (node.kind === 'pane') leaves.push(node.instanceId)
+        else node.children.forEach(walk)
+      }
+      walk(layout().tree)
+      return leaves
+    }
+    expect(order()).toEqual(['p1', 'p2'])
+    controller.movePane(workspaceId, 'p1', 'left')
+    expect(order()).toEqual(['p1', 'p2'])
+    controller.movePane(workspaceId, 'p1', 'right')
+    expect(order()).toEqual(['p2', 'p1'])
+    // 图表还在 p1 里，只是位置换到了右边。
+    expect(layout().panes.find((pane) => pane.id === 'p1')!.widgets[0].id).toBe(chart)
+    controller.movePane(workspaceId, 'p1', 'right')
+    expect(order()).toEqual(['p2', 'p1'])
+    controller.movePane(workspaceId, 'p1', 'left')
+    expect(order()).toEqual(['p1', 'p2'])
   })
 
   it('克隆图表（图上右键「克隆图表」）：右侧新格子里是同品种、同周期、同图层的新面板，改它不动原来的', () => {

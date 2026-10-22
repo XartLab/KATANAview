@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 逐笔成交：用币安的归集成交（aggTrade：同一张主动单、同一价位的成交合成一条），不用 trade（每笔对手方各一条，量大一个量级且权重更高）。
 // 历史：REST aggTrades。不带 fromId / startTime 时返回最近的；往左翻页用 fromId（归集成交的 id 在一个品种里是连续的，从 firstId − 1000 取 1000 条
 // 正好是前一页），比用 endTime 稳（同一毫秒的成交会被 endTime 切开）。
