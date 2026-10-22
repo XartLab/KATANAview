@@ -13,10 +13,13 @@ import {
   type Account,
 } from '@katanaview/ledger'
 import { BTC_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
+import { formatDateTime } from '../../time/format'
 import { formatPercent, formatRatio } from '../journal/journal-view'
 import { journalColumns, journalColumnSpecs } from '../journal/journal-columns'
 import {
-  equityBars,
+  analysisCards,
+  equityCurve,
+  formatHoldShort,
   isPage,
   metricTables,
   overviewCards,
@@ -124,39 +127,178 @@ describe('指标表', () => {
 
   it('这个文件自己不算统计：没有 computeStats、胜率、回撤的实现', () => {
     const source = readFileSync(new URL('./replay-trading-view.ts', import.meta.url), 'utf8')
-    expect(source).not.toMatch(/computeStats|statsByCurrency|Math\.sqrt|winRate\s*=|profitFactor\s*=/)
+    expect(source).not.toMatch(/computeStats|statsByCurrency|Math\.sqrt|winRate\s*=(?!=)|profitFactor\s*=(?!=)/)
   })
 })
 
 describe('概览', () => {
-  it('卡片：初始资金、已平净盈亏、权益；浮动盈亏加上去，没有时写 —', async () => {
+  it('一行六格（组件卡 PerformanceReport）：净盈亏、权益、最大回撤、胜率、盈亏比、笔数；币种在小字里，数字里只有数', async () => {
     const { report } = await build()
-    const byId = (floating: ReturnType<typeof dec> | null) =>
-      Object.fromEntries(overviewCards(report, floating).map((card) => [card.id, card.value.text]))
-    expect(byId(null)).toMatchObject({
-      cash: '10,000.00 USDT',
-      net: '+13.92 USDT',
-      floating: '—',
-      equity: '10,013.92 USDT',
-      'win-rate': '50.0%',
+    const cards = (floating: ReturnType<typeof dec> | null) =>
+      Object.fromEntries(overviewCards(report, floating).map((card) => [card.id, card]))
+    expect(overviewCards(report, null).map((card) => card.tag)).toEqual([
+      'NET',
+      'EQUITY',
+      'MAX DD',
+      'WIN',
+      'PF',
+      'TRADES',
+    ])
+    expect(overviewCards(report, null).every((card) => /^[A-Z ]{1,8}$/.test(card.tag))).toBe(true)
+    expect(cards(null).net).toMatchObject({ value: '+13.92', tone: 'up', note: '+0.14% · USDT' })
+    // 权益：没有持仓时浮动写 0.00；有持仓加上去（浮动 +12 → 10025.915，USDT 2 位：10,025.92）
+    expect(cards(null).equity).toMatchObject({ value: '10,013.92', tone: 'neutral', note: '浮动 0.00 USDT' })
+    expect(cards(dec('12')).equity).toMatchObject({ value: '10,025.92', note: '浮动 +12.00 USDT' })
+    expect(cards(null).drawdown).toMatchObject({ value: '−5.24', tone: 'down' })
+    expect(cards(null)['win-rate']).toMatchObject({ value: '50.0%', tone: 'neutral' })
+    // 只有净盈亏与最大回撤用涨跌色，其余中性
+    expect(
+      overviewCards(report, null)
+        .filter((card) => card.tone !== 'neutral')
+        .map((card) => card.id),
+    ).toEqual(['net', 'drawdown'])
+    // 最大回撤为 0：写 0.00，不上色
+    const flat = { ...report, stats: { ...report.stats, all: { ...report.stats.all, maxDrawdown: dec('0') } } }
+    expect(overviewCards(flat, null).find((card) => card.id === 'drawdown')).toMatchObject({
+      value: '0.00',
+      tone: 'neutral',
     })
-    // 浮动 +12 → 权益 10025.915（USDT 2 位：10,025.92）
-    expect(byId(dec('12'))).toMatchObject({ floating: '+12.00 USDT', equity: '10,025.92 USDT' })
-    expect(resultCards(report).map((card) => card.id)).not.toContain('floating')
+    // 结束弹窗：回放停了没有最新价，同样六格，权益那格的小字写初始资金
+    expect(resultCards(report).map((card) => card.id)).toEqual(overviewCards(report, null).map((card) => card.id))
+    expect(resultCards(report).find((card) => card.id === 'equity')!.note).toBe('初始 10,000.00 USDT')
   })
 
-  it('权益曲线：起点 + 每笔平仓一个点；没有平仓就没有曲线；同一毫秒只留最后一个', async () => {
+  it('没设初始资金：权益没有数（null，读数窗写「—」），净盈亏的小字说明', async () => {
     const { report } = await build()
-    expect(equityBars(report).map((bar) => [bar.time, bar.close])).toEqual([
-      [T0, 10000],
-      [T0 + 2 * 60_000, 10019.16],
-      [T0 + 4 * 60_000, 10013.915],
+    const noCash = { ...report, cash: null, finalEquity: null, returnRatio: null, drawdownRatio: null }
+    const cards = Object.fromEntries(overviewCards(noCash, null).map((card) => [card.id, card]))
+    expect(cards.equity).toMatchObject({ value: null, note: '未设初始资金' })
+    expect(cards.net.note).toBe('未设初始资金 · USDT')
+    expect(cards.drawdown.note).toBe('USDT')
+  })
+
+  it('盈亏比：没有亏损单（除数 0）不写数，小字写「无亏损单」；还没有平仓写「还没有平仓」', async () => {
+    const { report } = await build()
+    const winOnly = {
+      ...report,
+      stats: { ...report.stats, all: { ...report.stats.all, profitFactor: Number.POSITIVE_INFINITY } },
+    }
+    expect(overviewCards(winOnly, null).find((c) => c.id === 'profit-factor')).toMatchObject({
+      value: null,
+      note: '无亏损单',
+    })
+    // 有亏损单时照常写比率
+    expect(overviewCards(report, null).find((c) => c.id === 'profit-factor')!.value).toMatch(/^\d+\.\d{2}$/)
+    const none = {
+      ...report,
+      stats: { ...report.stats, all: { ...report.stats.all, trades: 0, profitFactor: null, winRate: null } },
+    }
+    const cards = Object.fromEntries(overviewCards(none, null).map((card) => [card.id, card]))
+    expect(cards['profit-factor']).toMatchObject({ value: null, note: '还没有平仓' })
+    expect(cards['win-rate']).toMatchObject({ value: null, note: '还没有平仓' })
+  })
+
+  it('权益曲线：起点 + 每笔平仓一个点，没有平仓就没有曲线；回撤是离此前高点的距离（≤ 0）', async () => {
+    const { report } = await build()
+    const points = equityCurve(report, 'utc')
+    expect(points.map((point) => [point.equity, point.drawdown])).toEqual([
+      [10000, 0],
+      [10019.16, 0],
+      [10013.915, -5.245],
     ])
-    expect(equityBars({ ...report, rows: [] })).toEqual([])
+    expect(points.map((point) => point.equityText)).toEqual(['10,000.00', '10,019.16', '10,013.92'])
+    expect(points.map((point) => point.drawdownText)).toEqual([
+      '0.00',
+      '0.00',
+      formatSignedMoney(dec('-5.245'), 'USDT'),
+    ])
+    expect(equityCurve({ ...report, rows: [] }, 'utc')).toEqual([])
+    // 创新高后回撤清零，再跌从新高算
+    const recover = {
+      ...report,
+      equity: [
+        ...report.equity,
+        { time: T0 + 5 * 60_000, equity: dec('10030') },
+        { time: T0 + 6 * 60_000, equity: dec('10020') },
+      ],
+    }
+    expect(equityCurve(recover, 'utc').map((point) => point.drawdown)).toEqual([0, 0, -5.245, 0, -10])
+  })
+
+  it('提示窗第一行写「第 n 笔 · 带日期的回放时刻」，起点写「起点 · 回放起点」；同一毫秒的几笔各占一个点，时刻读真实的那一毫秒', async () => {
+    const { report } = await build()
     const clash = { ...report, equity: [...report.equity, { time: T0 + 4 * 60_000, equity: dec('9999') }] }
-    const bars = equityBars(clash)
-    expect(bars).toHaveLength(3)
-    expect(bars[2].close).toBe(9999)
+    const points = equityCurve(clash, 'utc')
+    const at = (time: number) => formatDateTime(time, 'utc')
+    expect(points.map((point) => point.title)).toEqual([
+      `起点 · ${at(T0)}`,
+      `第 1 笔 · ${at(T0 + 2 * 60_000)}`,
+      `第 2 笔 · ${at(T0 + 4 * 60_000)}`,
+      `第 3 笔 · ${at(T0 + 4 * 60_000)}`,
+    ])
+    expect(points[2].title).toMatch(/^第 2 笔 · \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
+  })
+})
+
+describe('交易分析的读数行（组件卡 TradeStats）', () => {
+  it('六格：笔数、胜率、盈亏比、期望、平均持仓、最大单笔亏损；只有期望与最大亏损用涨跌色；样本少于 30 笔标「样本少」', async () => {
+    const { report } = await build()
+    const cards = analysisCards(report)
+    expect(cards.map((card) => card.tag)).toEqual([
+      'TRADES',
+      'WIN RATE',
+      'PROFIT FACTOR',
+      'EXPECTANCY',
+      'AVG HOLD',
+      'MAX LOSS',
+    ])
+    expect(cards.filter((card) => card.tone !== 'neutral').map((card) => card.id)).toEqual(['expectancy', 'worst'])
+    const by = Object.fromEntries(cards.map((card) => [card.id, card]))
+    expect(by.trades).toMatchObject({ value: '2', note: '多 1 / 空 1 · 样本少' })
+    // 两笔：多头净 19.16、空头净 −5.245，合计 13.915，每笔 6.9575
+    expect(by.expectancy).toMatchObject({
+      value: formatSignedMoney(dec('6.9575'), 'USDT'),
+      tone: 'up',
+      note: '每笔 · USDT',
+    })
+    expect(by.worst).toMatchObject({
+      value: formatSignedMoney(dec('-5.245'), 'USDT'),
+      tone: 'down',
+      note: '最长连亏 1 笔',
+    })
+    expect(by['win-rate'].note).toBe('多 100.0% / 空 0.0%')
+    // 满 30 笔不再标样本少
+    const many = { ...report, stats: { ...report.stats, all: { ...report.stats.all, trades: 30 } } }
+    expect(analysisCards(many)[0].note).not.toContain('样本少')
+  })
+
+  it('持仓时长在读数窗里不写汉字：3.2d、5.4h、1m40s、45s', () => {
+    expect(formatHoldShort(3.2 * 86_400_000)).toBe('3.2d')
+    expect(formatHoldShort(5.4 * 3_600_000)).toBe('5.4h')
+    expect(formatHoldShort(100_000)).toBe('1m40s')
+    expect(formatHoldShort(120_000)).toBe('2m')
+    expect(formatHoldShort(45_400)).toBe('45s')
+  })
+
+  it('没有亏损单：最大单笔亏损没有数；还没有平仓：期望、胜率、盈亏比都没有数', async () => {
+    const { report } = await build()
+    const winOnly = { ...report, stats: { ...report.stats, all: { ...report.stats.all, worst: dec('3') } } }
+    expect(analysisCards(winOnly).find((card) => card.id === 'worst')).toMatchObject({ value: null, note: '无亏损单' })
+    const none = {
+      ...report,
+      stats: {
+        ...report.stats,
+        all: { ...report.stats.all, trades: 0, winRate: null, profitFactor: null, avgHoldMs: null, worst: null },
+      },
+    }
+    const by = Object.fromEntries(analysisCards(none).map((card) => [card.id, card]))
+    expect(by.expectancy.value).toBeNull()
+    expect(by['win-rate'].value).toBeNull()
+    expect(by['avg-hold'].value).toBeNull()
+    // 读数窗里的数字不放汉字（只有小字可以）
+    expect(analysisCards(report).every((card) => !/[\u4e00-\u9fff]/.test(card.value ?? ''))).toBe(true)
+    expect(overviewCards(report, null).every((card) => !/[\u4e00-\u9fff]/.test(card.value ?? ''))).toBe(true)
+    expect(by.worst).toMatchObject({ value: null, note: '还没有平仓' })
   })
 })
 

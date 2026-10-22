@@ -1,6 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-import { D, dec, type Dec } from './num'
-import type { InstrumentSpec } from './types'
+import { D, dec, type Dec } from './num.ts'
+import type { InstrumentSpec } from './types.ts'
 
 // 价格、均价、数量、金额的写法（#336）：全应用只有这一套，各面板不各写一份（仓位簿、委托、成交、账户表、回放交易、平仓确认框都从这里取）。
 // 写法照 TradingView 的持仓表与确认框（2026-10-17 实测，`81,703.0`）：价格带千分位。

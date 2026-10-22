@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { D, ZERO, type Dec, type OrderType, type Side } from '@katanaview/ledger'
 
-// 回放撮合的规则（纯函数，决策记录 0016）：用回放到的真实逐笔成交撮合，不按 K 线的开高低收猜。
+// 回放撮合的规则（纯函数，决策记录 0016）：有逐笔的区间用回放到的真实逐笔成交撮合，不按 K 线的开高低收猜；
+// 没有逐笔的区间按 K 线估算，规则在文件后半（#394，决策记录 0032）。
 // 一笔逐笔成交（print）按提交次序依次分给在场的委托，每笔成交的量只有一份，分完就没了（部分成交就是这么来的）。
 // 规则的参照（2026-10-11 读；读不到的标「待核对」，不当成事实写）：
 // - TradingView Broker emulator 帮助页：限价单有两种成交方式，「按委托价成交」与「价格越过一个最小价位才成交」；
@@ -146,5 +147,153 @@ export function matchPrint(
     available = available.minus(qty)
     fills.push({ orderId: order.id, printId: print.id, time: print.time, price, qty, liquidity })
   }
+  return fills
+}
+
+// ---- 按 K 线估算（#394，决策记录 0032）----
+// 回放到的区间没有逐笔（币安永续 48 小时以前、OKX 3 个月以前）时，用已收盘的最细 K 线估算成交。规则的出处（#394 调研评论，2026-10-18 读）：
+// - 路径：开盘价离最高价更近 → 开→高→低→收，否则 开→低→高→收（TradingView Pine「Broker emulator」；NinjaTrader 同理；
+//   NautilusTrader 的 bar_adaptive_high_low_ordering，明说是「确定性的启发，不是真实成交序列的还原」）。
+// - 量：一根的成交量平均分给四个路径点，余数给收盘点（NautilusTrader 的做法），用于部分成交。
+// - 路径点之间当作连续运动：一段路径上价格穿过委托的价位就算成交。
+// 下面是我们自己定的（逐条有单测，matching.test.ts）：
+//  B1. 只有开盘时刻不早于提交时刻的 K 线参与（提交时正在走的那一根，它在提交以前走过哪些价我们不知道，整根不算）。
+//      回放时刻停在 K 线边界上时，提交那一刻刚开盘的这一根参与：它的开盘价提交时已经看得见。
+//  B2. 市价：从这一根的开盘价起，按路径点的价吃路径点的量；买加滑点、卖减滑点。
+//  B3. 限价：一段路径上价格穿过委托价（买 < 委托价，卖 > 委托价）才成交，按委托价，当 maker；刚好等于最高 / 最低价不算
+//      （账户设了「触价就成交」时算）。没有成交前后的买一卖一，所以不判「可立即成交」，同逐笔里没有报价的情形。
+//  B4. 止损：一段路径上价格到了触发价就触发，按**触发价**成交（加滑点），不按路径点的价——否则触发价 101、最高 105 的止损会算成 105。
+//      这一段一开始就已经越过触发价（开盘跳空，或这张单这一段才有额度）时，按这一段起点的价成交。之后剩下的量按市价走。
+//  B5. 止损限价：触发以后从触发的那个价起按限价走（同 B3）。
+//  B6. 同一根里，互斥的止盈（限价）和止损（同一张括号单的两张出场单、同一组保护单）的价位都在这一根的最低到最高之间：
+//      止盈这一根不成交，让止损先走。路径顺序本身只是启发，没有证据说止盈先到；宁可少成交也不高估（同 0016）。没找到哪家文档写了这一条。
+//  B7. 一个路径点上止损单先于别的单（同一段里互斥的两张都到价时止损先成交）；其余按提交次序。
+//  B8. 额度（room）在每个路径点开始时取一次，这个点上别的单成交了也不加：入场单在这一段成交，它的出场单从下一个路径点起才参与
+//      （同一段里价格先到哪个、后到哪个我们不知道）。
+
+/** 一根已收盘的最细 K 线：time 开盘时刻，end 收盘时刻（不含）。 */
+export type BarPrint = { time: number; end: number; open: Dec; high: Dec; low: Dec; close: Dec; volume: Dec }
+
+export type PathLeg = { leg: 'O' | 'H' | 'L' | 'C'; time: number; price: Dec; amount: Dec }
+
+/** 一根 K 线的估算路径：四个点，时刻都在这一根里、严格递增，量平分（余数给收盘点）。 */
+export function barPath(bar: BarPrint): PathLeg[] {
+  const highFirst = bar.high.minus(bar.open).lt(bar.open.minus(bar.low))
+  const span = bar.end - bar.time
+  const share = bar.volume.div(4).decimalPlaces(18, D.ROUND_DOWN)
+  const last = bar.volume.minus(share.times(3))
+  const first = highFirst ? ('H' as const) : ('L' as const)
+  const second = highFirst ? ('L' as const) : ('H' as const)
+  const priceOf = (leg: 'H' | 'L') => (leg === 'H' ? bar.high : bar.low)
+  return [
+    { leg: 'O', time: bar.time, price: bar.open, amount: share },
+    { leg: first, time: bar.time + Math.floor(span / 3), price: priceOf(first), amount: share },
+    { leg: second, time: bar.time + Math.floor((2 * span) / 3), price: priceOf(second), amount: share },
+    { leg: 'C', time: bar.end - 1, price: bar.close, amount: last },
+  ]
+}
+
+const isStop = (order: EngineOrder) => order.type === 'stop' || order.type === 'stop_limit'
+
+/** 价格在 [from, to] 这一段里有没有穿过 limit（买：低于；卖：高于），touch 时等于也算。 */
+function limitCrossed(side: Side, limit: Dec, from: Dec, to: Dec, touch: boolean): boolean {
+  if (side === 'buy') {
+    const low = D.min(from, to)
+    return touch ? low.lte(limit) : low.lt(limit)
+  }
+  const high = D.max(from, to)
+  return touch ? high.gte(limit) : high.gt(limit)
+}
+
+/**
+ * 拿一根已收盘的 K 线按估算路径撮合在场的委托（规则 B1～B8）。rivals 给出与这张委托互斥的委托（规则 B6）；
+ * room 同 matchPrint。返回这一根上的成交（时刻是路径点的时刻）。会改 order.filled 与 order.triggered。
+ */
+export function matchBar(
+  orders: readonly EngineOrder[],
+  bar: BarPrint,
+  rules: MatchRules,
+  room: (order: EngineOrder) => Dec = remaining,
+  rivals: (order: EngineOrder) => readonly EngineOrder[] = () => [],
+): EngineFill[] {
+  const fills: EngineFill[] = []
+  const legs = barPath(bar)
+  const available = legs.map((leg) => leg.amount)
+  const slip = rules.tickSize.times(rules.slippageTicks)
+  const inRange = (price: Dec) => price.gte(bar.low) && price.lte(bar.high)
+  const active = orders.filter((order) => bar.time >= order.activeFrom && remaining(order).gt(0))
+  // B6：互斥的止损这一根会到价，而止盈这一根也会到价：止盈这一根不参与。
+  const deferred = new Set(
+    active
+      .filter(
+        (order) =>
+          order.type === 'limit' &&
+          limitCrossed(order.side, order.limit!, bar.low, bar.high, rules.limitTouchFills) &&
+          rivals(order).some((rival) => isStop(rival) && !rival.triggered && inRange(rival.stop!)),
+      )
+      .map((order) => order.id),
+  )
+  const queue = active
+    .filter((order) => !deferred.has(order.id))
+    .sort((a, b) => Number(isStop(b) && !b.triggered) - Number(isStop(a) && !a.triggered) || a.seq - b.seq)
+
+  legs.forEach((leg, k) => {
+    const from = k === 0 ? leg.price : legs[k - 1].price
+    const to = leg.price
+    // B8：额度在这个路径点开始时取一次。
+    const caps = new Map(queue.map((order) => [order.id, room(order)]))
+    for (const order of queue) {
+      const left = remaining(order)
+      if (left.lte(0)) continue
+      const cap = D.min(caps.get(order.id)!, room(order))
+      if (cap.lte(0)) continue
+      const buy = order.side === 'buy'
+
+      // 这一段里从哪个价起算：止损在这一段触发时从触发的价起，否则从这一段起点。
+      let start = from
+      let triggeredHere = false
+      if (isStop(order) && !order.triggered) {
+        const stop = order.stop!
+        const hit = buy ? D.max(from, to).gte(stop) : D.min(from, to).lte(stop)
+        if (!hit) continue
+        order.triggered = true
+        triggeredHere = true
+        const beyond = buy ? from.gte(stop) : from.lte(stop)
+        start = beyond ? from : stop
+      }
+
+      // 量分完了，触发仍要判，只是这个点没有量可吃。
+      if (available[k].lte(0)) continue
+
+      let price: Dec
+      let liquidity: 'maker' | 'taker'
+      if (order.type === 'market' || order.type === 'stop') {
+        const base = triggeredHere ? start : to
+        price = buy ? base.plus(slip) : base.minus(slip)
+        liquidity = 'taker'
+      } else {
+        const limit = order.limit!
+        if (!limitCrossed(order.side, limit, start, to, rules.limitTouchFills)) continue
+        price = limit
+        liquidity = 'maker'
+      }
+
+      let qty = left
+      if (cap.lt(qty)) qty = cap
+      if (available[k].lt(qty)) qty = available[k]
+      qty = floorToStep(qty, rules.qtyStep)
+      if (qty.lte(ZERO)) continue
+      order.filled = order.filled.plus(qty)
+      available[k] = available[k].minus(qty)
+      fills.push({
+        orderId: order.id,
+        printId: `bar:${bar.time}:${leg.leg}`,
+        time: leg.time,
+        price,
+        qty,
+        liquidity,
+      })
+    }
+  })
   return fills
 }

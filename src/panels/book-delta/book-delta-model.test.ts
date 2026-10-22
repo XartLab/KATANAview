@@ -200,9 +200,10 @@ describe('订单簿 Delta 的直方图', () => {
     expect(histogram(snapshots, book([[7, 5]]), 7)).toEqual([null, null, 3])
   })
 
-  it('时刻写本地的 HH:MM，最后一格写「现在」', () => {
+  it('时刻按显示时区写 HH:MM，最后一格写「现在」', () => {
     const start = new Date(2026, 9, 8, 9, 5).getTime()
-    expect(bucketLabel(start, false)).toBe('09:05')
+    expect(bucketLabel(start, false, 'local')).toBe('09:05')
+    expect(bucketLabel(Date.UTC(2026, 9, 8, 1, 5), false, 'Asia/Shanghai')).toBe('09:05')
     expect(bucketLabel(start, true)).toBe('现在')
   })
 

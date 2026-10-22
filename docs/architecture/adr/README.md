@@ -39,9 +39,14 @@
 | [0020](./0020-desktop-shell-and-local-service.md) | 开源下载版：Electron 外壳 + 自己的本机服务 | 已采纳 |
 | [0021](./0021-risk-limits-in-the-gateway.md) | 风险限额在网关前的 risk 层；越限由 Gateway 下锁；放宽有冷却期 | 已采纳 |
 | [0022](./0022-target-portfolios-live-in-prefs.md) | 目标组合是跟账户走的 Plans 层对象，存在个人偏好里 | 已采纳 |
+| [0023](./0023-display-time-zone-has-one-entry.md) | 显示时区是一个全局偏好，所有时间的写法只经一个入口 | 已采纳 |
+| [0024](./0024-binance-public-connector.md) | 币安公开行情连接器：放在本机服务里，按交易所分模块，开关就是连接偏好 | 已采纳 |
 | [0025](./0025-packages-publish-and-sync-rules.md) | 包发布到 npm 的范围、构建与解析方式，图表包从 Console 单向同步到 KatanaViewChart | 已采纳 |
 | [0026](./0026-perpetual-margin-and-leverage-in-the-gateway.md) | 永续合约的保证金模式和杠杆在执行层：设置记在账户上，改动只经 Gateway，下单按可用保证金校验 | 已采纳 |
 | [0027](./0027-trips-are-derived-reviews-are-ledger-records.md) | 「一笔交易」从成交派生、不落盘；人写的复盘与错误类型是台账的两类新记录 | 已采纳 |
 | [0028](./0028-one-window-one-workspace.md) | 多窗口：一个窗口一个工作区，存档按工作区合并，联动跨窗口 | 已采纳 |
 | [0029](./0029-gateway-lock-and-risk-live-in-the-service.md) | 执行网关、交易锁、风控和场所都在本机服务里，前端只发下单意图 | 提议中 |
 | [0030](./0030-data-panels-are-analysis-tools.md) | 只读展示数据的面板做成分析工具：数据集契约、视图目录、联动通道 | 已采纳 |
+| [0031](./0031-replay-real-history-through-the-service.md) | 回放真实历史：交易所的历史经本机服务按回放时钟放出来 | 已采纳 |
+| [0032](./0032-replay-fills-estimated-from-bars.md) | 回放里没有逐笔的那一段，按已收盘的 K 线估算成交 | 已采纳 |
+| [0033](./0033-replay-history-disk-cache.md) | 回放历史的磁盘缓存：取过的历史按块存在本机服务的数据目录里 | 已采纳 |

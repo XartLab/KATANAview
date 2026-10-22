@@ -1,0 +1,211 @@
+{
+  "_source": "captured 2026-10-17 from the real Binance public REST API (api.binance.com) in the user's browser; permissionSets trimmed (original has ~250 TRD_GRP entries)",
+  "spot_exchangeInfo_BTCUSDT": {
+    "timezone": "UTC",
+    "serverTime": 1792233954164,
+    "rateLimits": [
+      { "rateLimitType": "REQUEST_WEIGHT", "interval": "MINUTE", "intervalNum": 1, "limit": 6000 },
+      { "rateLimitType": "ORDERS", "interval": "SECOND", "intervalNum": 10, "limit": 100 },
+      { "rateLimitType": "ORDERS", "interval": "DAY", "intervalNum": 1, "limit": 200000 },
+      { "rateLimitType": "RAW_REQUESTS", "interval": "MINUTE", "intervalNum": 5, "limit": 300000 }
+    ],
+    "exchangeFilters": [],
+    "symbols": [
+      {
+        "symbol": "BTCUSDT",
+        "status": "TRADING",
+        "baseAsset": "BTC",
+        "baseAssetPrecision": 8,
+        "quoteAsset": "USDT",
+        "quotePrecision": 8,
+        "quoteAssetPrecision": 8,
+        "baseCommissionPrecision": 8,
+        "quoteCommissionPrecision": 8,
+        "orderTypes": [
+          "LIMIT",
+          "LIMIT_MAKER",
+          "MARKET",
+          "STOP_LOSS",
+          "STOP_LOSS_LIMIT",
+          "TAKE_PROFIT",
+          "TAKE_PROFIT_LIMIT"
+        ],
+        "icebergAllowed": true,
+        "ocoAllowed": true,
+        "otoAllowed": true,
+        "opoAllowed": true,
+        "quoteOrderQtyMarketAllowed": true,
+        "allowTrailingStop": true,
+        "cancelReplaceAllowed": true,
+        "amendAllowed": true,
+        "pegInstructionsAllowed": true,
+        "isSpotTradingAllowed": true,
+        "isMarginTradingAllowed": true,
+        "filters": [
+          {
+            "filterType": "PRICE_FILTER",
+            "minPrice": "0.01000000",
+            "maxPrice": "1000000.00000000",
+            "tickSize": "0.01000000"
+          },
+          { "filterType": "LOT_SIZE", "minQty": "0.00001000", "maxQty": "9000.00000000", "stepSize": "0.00001000" },
+          { "filterType": "ICEBERG_PARTS", "limit": 100 },
+          {
+            "filterType": "MARKET_LOT_SIZE",
+            "minQty": "0.00000000",
+            "maxQty": "130.80729908",
+            "stepSize": "0.00000000"
+          },
+          {
+            "filterType": "TRAILING_DELTA",
+            "minTrailingAboveDelta": 10,
+            "maxTrailingAboveDelta": 2000,
+            "minTrailingBelowDelta": 10,
+            "maxTrailingBelowDelta": 2000
+          },
+          {
+            "filterType": "PERCENT_PRICE_BY_SIDE",
+            "bidMultiplierUp": "1.2",
+            "bidMultiplierDown": "0.5",
+            "askMultiplierUp": "2",
+            "askMultiplierDown": "0.8",
+            "avgPriceMins": 5
+          },
+          {
+            "filterType": "NOTIONAL",
+            "minNotional": "5.00000000",
+            "applyMinToMarket": true,
+            "maxNotional": "9000000.00000000",
+            "applyMaxToMarket": false,
+            "avgPriceMins": 5
+          },
+          { "filterType": "MAX_NUM_ORDERS", "maxNumOrders": 200 },
+          { "filterType": "MAX_NUM_ORDER_LISTS", "maxNumOrderLists": 20 },
+          { "filterType": "MAX_NUM_ALGO_ORDERS", "maxNumAlgoOrders": 5 },
+          { "filterType": "MAX_NUM_ORDER_AMENDS", "maxNumOrderAmends": 10 }
+        ],
+        "permissions": [],
+        "permissionSets": [["SPOT", "MARGIN", "TRD_GRP_004", "TRD_GRP_005"]],
+        "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+        "allowedSelfTradePreventionModes": ["EXPIRE_TAKER", "EXPIRE_MAKER", "EXPIRE_BOTH", "DECREMENT", "TRANSFER"]
+      }
+    ]
+  },
+  "spot_klines_1m_limit3": [
+    [
+      1792233780000,
+      "81671.96000000",
+      "81671.96000000",
+      "81658.19000000",
+      "81658.19000000",
+      "1.59179000",
+      1792233839999,
+      "129991.35481810",
+      424,
+      "0.30669000",
+      "25046.93608300",
+      "0"
+    ],
+    [
+      1792233840000,
+      "81658.20000000",
+      "81658.20000000",
+      "81650.26000000",
+      "81650.26000000",
+      "2.34908000",
+      1792233899999,
+      "191812.74910170",
+      383,
+      "0.06717000",
+      "5484.58273220",
+      "0"
+    ],
+    [
+      1792233900000,
+      "81650.27000000",
+      "81650.27000000",
+      "81650.26000000",
+      "81650.26000000",
+      "0.82010000",
+      1792233959999,
+      "66961.38536740",
+      103,
+      "0.71414000",
+      "58309.72381780",
+      "0"
+    ]
+  ],
+  "spot_aggTrades_limit3": [
+    {
+      "a": 4091835851,
+      "p": "81650.26000000",
+      "q": "0.00030000",
+      "f": 6770628011,
+      "l": 6770628011,
+      "T": 1792233951525,
+      "m": true,
+      "M": true
+    },
+    {
+      "a": 4091835852,
+      "p": "81650.27000000",
+      "q": "0.00015000",
+      "f": 6770628012,
+      "l": 6770628012,
+      "T": 1792233951550,
+      "m": false,
+      "M": true
+    },
+    {
+      "a": 4091835853,
+      "p": "81650.26000000",
+      "q": "0.00021000",
+      "f": 6770628013,
+      "l": 6770628013,
+      "T": 1792233953215,
+      "m": true,
+      "M": true
+    }
+  ],
+  "spot_depth_limit5": {
+    "lastUpdateId": 101561652453,
+    "bids": [
+      ["81650.26000000", "5.60711000"],
+      ["81650.25000000", "0.02207000"],
+      ["81650.24000000", "0.00013000"],
+      ["81650.23000000", "0.00012000"],
+      ["81650.01000000", "0.00014000"]
+    ],
+    "asks": [
+      ["81650.27000000", "2.31260000"],
+      ["81650.28000000", "0.00055000"],
+      ["81650.29000000", "0.00013000"],
+      ["81651.57000000", "0.00014000"],
+      ["81651.58000000", "0.01550000"]
+    ]
+  },
+  "spot_ticker24hr": {
+    "symbol": "BTCUSDT",
+    "priceChange": "-547.74000000",
+    "priceChangePercent": "-0.666",
+    "weightedAvgPrice": "81718.81723297",
+    "prevClosePrice": "82198.00000000",
+    "lastPrice": "81650.26000000",
+    "lastQty": "0.00021000",
+    "bidPrice": "81650.26000000",
+    "bidQty": "5.60711000",
+    "askPrice": "81650.27000000",
+    "askQty": "2.31260000",
+    "openPrice": "82198.00000000",
+    "highPrice": "82940.81000000",
+    "lowPrice": "80809.25000000",
+    "volume": "12485.31068000",
+    "quoteVolume": "1020284821.55572710",
+    "openTime": 1792147554001,
+    "closeTime": 1792233954001,
+    "firstId": 6767962006,
+    "lastId": 6770628013,
+    "count": 2666008
+  },
+  "spot_error_badSymbol": { "code": -1121, "msg": "Invalid symbol." }
+}

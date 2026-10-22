@@ -23,6 +23,7 @@ import {
   timeText,
   visibleAlerts,
 } from './alerts-view'
+import { useDisplayZone } from '../../time/use-display-zone'
 
 // 告警面板主体（照 TradingView 的告警管理，#40）：三页。告警（一行一条：状态、品种、条件、触发方式、到期、创建、最近触发，
 // 行尾停止 / 恢复、编辑、删除）；磁带提醒（各智能磁带的提醒，每条一个开关，#36）；触发记录（时刻、品种、条件、成交价，能清空）。
@@ -32,6 +33,7 @@ import {
 type Page = 'alerts' | 'tape' | 'log'
 
 export function AlertsBody({ ctx }: { ctx: PanelContext }) {
+  useDisplayZone()
   const host = usePanelHost()
   const book = useSelector(host.store, (state) => state.prefs.alerts)
   const connections = useSelector(host.store, (state) => state.prefs.connections)
@@ -67,7 +69,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   if (page === 'log') {
     content =
       book.log.length === 0 ? (
-        <PanelState tag="空" title="还没有触发记录">
+        <PanelState title="还没有触发记录">
           <p>告警触发时记在这里，留最近 200 条。</p>
         </PanelState>
       ) : (
@@ -105,7 +107,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   } else if (page === 'tape') {
     content =
       tapeRows.length === 0 ? (
-        <PanelState tag="空" title="还没有磁带提醒">
+        <PanelState title="还没有磁带提醒">
           <p>在智能磁带工具条的「提醒」里添加，这里统一开关。</p>
         </PanelState>
       ) : (
@@ -156,14 +158,13 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       )
   } else if (book.alerts.length === 0) {
     content = (
-      <PanelState tag="空" title="还没有告警" actions={<Button onClick={() => newAlert(ctx)}>新建告警…</Button>}>
+      <PanelState title="还没有告警" actions={<Button onClick={() => newAlert(ctx)}>新建告警…</Button>}>
         <p>也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。</p>
       </PanelState>
     )
   } else if (shown.length === 0) {
     content = (
       <PanelState
-        tag="空"
         title={`没有「${statusName(filter as PriceAlert['status'])}」的告警`}
         actions={<Button onClick={() => ctx.dispatch({ type: 'set', key: 'status', value: 'all' })}>看全部</Button>}
       >

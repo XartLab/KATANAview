@@ -9,7 +9,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { WebSocket, WebSocketServer } from 'ws'
-import { bookChecksum, type RawLevel } from '../okx/book.ts'
+import { bookChecksum, type RawLevel } from '../exchanges/okx/book.ts'
 import { createFakeAccount, PRIVATE_CHANNELS, type FakeAccount, type PrivateChannel } from './fake-okx-account.ts'
 import {
   FAKE_BAR_MS,

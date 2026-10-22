@@ -11,7 +11,7 @@ import type {
   Tag,
   Trade,
   TripReview,
-} from './types'
+} from './types.ts'
 
 // 台账的内存快照：启动时从存储全量读进来，所有读与派生都读它；写入先在这里提交，再异步落盘（ledger-store.ts）。
 // 只放活的记录，墓碑（deletedAt）进来就是删除。trades 另有三个索引：去重键、按（账户，品种）分组、分组的版本戳。

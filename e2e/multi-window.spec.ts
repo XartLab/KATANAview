@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
+import { emptyWorkspaceState, serializeWorkspaceState } from '../src/workspace/model'
 
 // 多窗口第 1 步（#399，决策记录 0028）：一个窗口看一个工作区，窗口之间不互相覆盖，联动跨窗口。
 // 走完整界面（playwright.config.ts 的第三个 webServer）；同一个 browser context 里开两个 page 就是同一个浏览器里的两个窗口
@@ -12,6 +13,19 @@ test.setTimeout(60_000)
 
 const ARCHIVE_KEY = 'katana.console.workspace.v1'
 const PREFS_KEY = 'katana.console.prefs.v1'
+
+// 首屏默认是五个面板的默认工作区（没有「选择一个面板」的空格；按钮原叫「选择一个小部件」，已改名）；这里的用例要从空格子加面板，所以先存一份两个空格子的存档
+// （跟控制台单测的 setup 一样）。只在还没有存档时放，别的窗口写过以后不覆盖。默认工作区自己的首屏另有用例（store.test.ts）。
+test.beforeEach(async ({ context }) => {
+  await context.addInitScript(
+    ([key, raw]) => {
+      // 「新窗口」先开出 about:blank，那一页不许读存储（会抛错，记成页面异常）；只在应用的页面上放
+      if (location.protocol !== 'http:') return
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, raw)
+    },
+    [ARCHIVE_KEY, serializeWorkspaceState(emptyWorkspaceState())] as const,
+  )
+})
 
 // 没人接住的异常：每个用例结束时断言一个也没有。
 const pageErrors: string[] = []
@@ -59,7 +73,7 @@ const workspaceOf = (page: Page) => new URL(page.url()).hash.replace('#/w/', '')
 
 async function addPanel(page: Page, name: string) {
   await page.bringToFront()
-  await page.getByRole('button', { name: '选择一个小部件' }).first().click()
+  await page.getByRole('button', { name: '选择一个面板' }).first().click()
   await page.getByRole('menuitem', { name, exact: true }).click()
 }
 
@@ -76,7 +90,7 @@ test('multi-window-layouts-survive-reload', async ({ context }) => {
   await addPanel(a, '图表')
   await addPanel(b, '市场深度')
   await a.bringToFront()
-  await a.getByRole('button', { name: '选择一个小部件' }).first().click()
+  await a.getByRole('button', { name: '选择一个面板' }).first().click()
   await a.getByRole('menuitem', { name: 'Heatmap', exact: true }).click()
   await addPanel(b, '所有价格')
 
@@ -123,7 +137,7 @@ test('multi-window-stale-write-keeps-other-edits', async ({ context }) => {
   expect(kindsIn(await archive(b), idA)).toEqual(['chart'])
   // a 听得到 b 写的：a 的内存里也有 b 的工作区的改动，a 再改自己的时不会把它盖掉。
   await a.bringToFront()
-  await a.getByRole('button', { name: '选择一个小部件' }).first().click()
+  await a.getByRole('button', { name: '选择一个面板' }).first().click()
   await a.getByRole('menuitem', { name: 'Heatmap', exact: true }).click()
   const final = await archive(a)
   expect(kindsIn(final, idA).sort()).toEqual(['chart', 'heatmap'])
@@ -135,7 +149,7 @@ test('multi-window-stale-write-keeps-other-edits', async ({ context }) => {
 // 改品种走 panelAction，跟界面上选品种是同一个入口；看的是另一个窗口里图表头部用户看得到的品种名。
 test('multi-window-linked-symbol', async ({ context }) => {
   await context.addInitScript((key) => {
-    if (localStorage.getItem(key) !== null) return
+    if (location.protocol !== 'http:' || localStorage.getItem(key) !== null) return
     const grant = { name: 'e2e', kind: 'script', levels: { panels: 'allow' }, scope: 'all', createdAt: 1 }
     localStorage.setItem(key, JSON.stringify({ agentPermissions: { version: 1, agents: { 'script:e2e': grant } } }))
   }, PREFS_KEY)

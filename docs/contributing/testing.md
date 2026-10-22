@@ -29,13 +29,13 @@
   截图基线在 PR3 换车道时没变，因为车道的数据和当时进程内的模拟行情逐项相等；进程内那套在 PR5 删了，现在车道就是唯一的来源。
 - `e2e/support.ts` 的 `openPanel(page, { kind, symbol, settings, columns, layers, connect, time })` 固定时间（默认 `FIXED_TIME`，要别的时刻传 `time`）后打开测试台；
   要让时间往前走（例：冻结后有新成交），再调一次 `setTime(page, t)`；
-  `expectPanel(page, 名字)` 等字体到齐、重画一遍再截图。时区固定 UTC，时间列才不随机器变。
+  `expectPanel(page, 名字)` 等字体到齐、重画一遍再截图。浏览器时区固定 UTC，测试台的全局显示时区也固定在 UTC（`openPanel` 的 `displayZone` 改它，页面里用 `window.panelHarness.setDisplayZone`），时间列才不随机器变；要测别的时区就传 `displayZone: 'Asia/Shanghai'`。
 - 要测联动组里两张图的配合（例：组内同步十字线与时间），`openPanel` 再给 `peer`（第二张图，id 是 `harness2`：`symbol`、`settings`、`group`，
   没给的跟第一张一样，`settings` 叠在第一张的设置上）与 `sync`（工作区的同步开关）；`window.panelHarness.chart(id)` 取各张图的引擎，`setSync(patch)` 在页面里改开关。
   两张图经测试台里的 `PanelHost.link` 通信，规则跟控制器一样（同组、开关开着）。例子：`e2e/chart-group-sync.spec.ts`。
 - 要测导出的文件（CSV 这类）：点导出前 `page.waitForEvent('download')`，用 `download.path()` 读出内容跟图上的数据比（行数、首末行、文件名）；
   测试台只挂面板的主体、没有工具条，入口在右键菜单里的，就测右键菜单。例子：`e2e/chart-export-data.spec.ts`。
-- 要测本机服务（真服务进程 + 开发服务器插件 + 页面里的找服务与健康检查）：`e2e/harness/local-service.html` 挂真的顶栏状态与连接窗一节，检查间隔缩到 300 毫秒；
+- 要测本机服务（真服务进程 + 开发服务器插件 + 页面里的找服务与健康检查）：`e2e/harness/local-service.html` 挂真的顶栏状态与它的弹出层，检查间隔缩到 300 毫秒；
   测试自己起、杀、重起服务进程（`packages/service/src/standalone.ts`），交接文件路径由 `playwright.config.ts` 统一设（`e2e/local-service-support.ts`），所以这个 spec 共用一个文件，
   只在 `dpr-1` 里串行跑一遍。例子：`e2e/local-service.spec.ts`。外壳本身（Electron）的验证见[桌面外壳与本机服务](desktop.md#验证外壳)。
 - 要测行情经本机服务（#324 PR3，真服务进程 + 真 WebSocket + 真的画图 Worker）：`e2e/service-feed-support.ts` 起服务进程（开发 / 测试入口，带测试车道的控制接口）、建车道、拨车道的时间；
@@ -48,6 +48,10 @@
 - 要测服务本身（真 WebSocket）：`packages/service/src/test-support.ts` 起真服务、换票据、连上，并把这条 ws 接成前端一侧的链路（`connectLink`，和以后浏览器里的 service-link 同一个核心）；
   握手矩阵、背压、限流、心跳、关闭码见 `ws-handshake.test.ts`、`ws-connection.test.ts`、`outbound.test.ts`；测试车道的隔离见 `dev/lanes.test.ts`（两条车道不同时钟并发互不影响）。
   这些测试在 `packages/service`，用 `vp test run` 跑，不要浏览器。
+- 要测交易所连接器（币安，#325）：沙箱和 CI 连不上交易所，一律对着本机的假交易所 `packages/service/src/dev/fake-binance.ts`（HTTP + WebSocket：按路径登记 REST 响应，往某个流推消息，断开、拒绝握手、回错误），
+  回放 `exchanges/binance/fixtures/` 里 2026-10-17 的真实抓取（来源见那里的 README）；样本里没有的（长历史）照真实样本的形状合成，并在测试里写明。共用的夹具在 `dev/binance-test-support.ts`（快的重连参数、登记好样本响应的假交易所、合成的 K 线与逐笔）。
+  订单簿对齐是纯状态机，`book-sync.test.ts` 用真实快照与差量回放，另外造缺口与过旧的快照；服务级的整条路见 `binance/service.test.ts`；浏览器里 `e2e/binance.spec.ts` 起服务进程指向假币安（环境变量 `KATANA_BINANCE`），共用的 e2e 服务设成 `off`，不碰外网。
+  **真连接**测不了，由人在自己电脑上验证（步骤写在 PR 里）。
 - 要走完整界面（菜单、路由、跳到别的页面）：`playwright.config.ts` 的第三个 webServer 起整个应用的开发服务器（根目录的 vite 配置，端口 `E2E_APP_PORT`，默认页面端口加二），不连本机服务；
   spec 里 `test.use({ baseURL: APP_ORIGIN })`（`e2e/local-service-support.ts`），只在 `dpr-1` 里跑一遍，没有截图。例子：`e2e/training.spec.ts`（菜单 › 学习 › 训练场，#395）。
 - 要测没有界面的东西（交易台账）：`e2e/harness/ledger.html` 挂真的 IndexedDB、BroadcastChannel 和 `window.katana`（`window.agent` 是测试台连好的 Agent 句柄，每项资源开到最宽；`window.ledgerHarness.controller` 扮演「人」去接受 Agent 的补录和待确认）；

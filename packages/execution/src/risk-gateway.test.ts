@@ -10,11 +10,11 @@ import {
   createMemoryPort,
 } from '@katanaview/ledger'
 import { T0 } from '@katanaview/ledger/testing'
-import { createRiskStore, RISK_KEY } from './risk/store'
-import type { Limit, LimitAction, LimitKind } from './risk/types'
-import { createGateway } from './gateway'
-import { createFakeReplayPort, rawPrint } from './test-port'
-import type { OrderRequest } from './types'
+import { createRiskStore, RISK_KEY } from './risk/store.ts'
+import type { Limit, LimitAction, LimitKind } from './risk/types.ts'
+import { createGateway } from './gateway.ts'
+import { createFakeReplayPort, rawPrint } from './test-port.ts'
+import type { OrderRequest } from './types.ts'
 
 // 风险限额在 Gateway 里的执行（决策记录 0021）：越限后拒单 / 只许减仓 / 锁定、平仓与撤单放行、事前型限额、换日解除、
 // 放宽的冷却、存储坏了不悄悄放行。回放用测试自己放的逐笔成交，价格最小价位 1；手算的结果写在用例注释里。

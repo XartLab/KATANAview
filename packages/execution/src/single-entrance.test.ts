@@ -49,19 +49,21 @@ describe('下单的唯一入口', () => {
   })
 
   it('场所只有 gateway.ts 引入（产品代码里）', () => {
-    expect(filesWith(/from '\.\/replay-venue'|from '\.\.\/execution\/replay-venue'/)).toEqual([
+    expect(filesWith(/from '\.\/replay-venue(\.ts)?'|from '\.\.\/execution\/replay-venue(\.ts)?'/)).toEqual([
       'packages/execution/src/gateway.ts',
     ])
   })
 
   it('风险限额与越限状态的写入口只有一个（决策记录 0021）：存储只有 risk-guard 引入，risk-guard 只有 gateway 引入，且只有 risk-guard 建存储', () => {
     expect(
-      filesWith(/from '\.\/risk\/store'|from '\.\/store'/).filter((file) => file.startsWith('packages/execution/src/')),
+      filesWith(/from '\.\/risk\/store(\.ts)?'|from '\.\/store(\.ts)?'/).filter((file) =>
+        file.startsWith('packages/execution/src/'),
+      ),
     ).toEqual(['packages/execution/src/risk-guard.ts'])
     expect(filesWith(/createRiskStore\(/).filter((file) => file !== 'packages/execution/src/risk/store.ts')).toEqual([
       'packages/execution/src/risk-guard.ts',
     ])
-    expect(filesWith(/from '\.\/risk-guard'/)).toEqual(['packages/execution/src/gateway.ts'])
+    expect(filesWith(/from '\.\/risk-guard(\.ts)?'/)).toEqual(['packages/execution/src/gateway.ts'])
   })
 
   it('保证金模式与杠杆（决策记录 0026）只有 Gateway 写：记设置的 account.update 的 margin 补丁只出现在 gateway.ts，Agent 的操作表里没有改杠杆、改模式的直接调用', () => {

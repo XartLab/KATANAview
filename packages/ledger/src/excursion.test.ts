@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { tripExcursion, type PricePoint } from './excursion'
-import { pairFills, type SpecIn } from './pairing'
-import { fill, INVERSE, PERP, T0 } from './test-data'
-import { buildTrips, type TripFill } from './trips'
+import { tripExcursion, type PricePoint } from './excursion.ts'
+import { pairFills, type SpecIn } from './pairing.ts'
+import { fill, INVERSE, PERP, T0 } from './test-data.ts'
+import { buildTrips, type TripFill } from './trips.ts'
 
 const scope = { accountId: 'a1', instrument: 'BTC' }
 const first = (fills: TripFill[], spec: SpecIn = PERP) => buildTrips(fills, spec, scope)[0]

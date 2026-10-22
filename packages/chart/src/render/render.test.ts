@@ -5,7 +5,7 @@ import { builtinPrimitives } from '../primitives/builtins'
 import type { ChartPrimitive } from '../primitives/primitive'
 import { readableOn, withAlpha } from './canvas'
 import { formatCountdown, formatValue } from '../model/format'
-import { lastPriceColor, panesOf, type Frame, type PaneView, type SeriesView } from './frame'
+import { lastPriceColor, panesOf, tickCandidates, type Frame, type PaneView, type SeriesView } from './frame'
 import { drawMain } from './main-layer'
 import { drawOverlay } from './overlay-layer'
 import { tickHidden } from './axes'
@@ -601,6 +601,36 @@ describe('十字线层', () => {
     expect(texts.some((text) => /^\d+\.\d{2}$/.test(String(text)))).toBe(true)
   })
 
+  it('时间标签下面一行小字写离「现在」多久（现在是 frame.now，回放时宿主给回放时刻）', () => {
+    const relative = (now: number) => {
+      const { ctx, calls } = recorder()
+      drawOverlay(ctx, frame({}, now), { index: 1, y: null })
+      const texts = calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
+      return texts.slice(texts.indexOf('周四 1970-01-01 00:01'))
+    }
+    // 柱的时间是 60 秒，现在 2 分 15 秒：1 分 15 秒前。
+    expect(relative(2 * MIN + 15_000)).toEqual(['周四 1970-01-01 00:01', '1 分钟 15 秒前'])
+    expect(relative(MIN + 30_000)).toEqual(['周四 1970-01-01 00:01', '刚刚'])
+    expect(relative(60_000 + 3 * 3_600_000)[1]).toBe('3 小时前')
+    // 现在在柱的前面（柱在未来）：写「后」。
+    expect(relative(0)[1]).toBe('1 分钟后')
+  })
+
+  it('时间标签两行都在时间轴那一块里：底板高度还是时间轴的高度，小字比第一行小、颜色淡一档', () => {
+    const { ctx, calls } = recorder()
+    drawOverlay(ctx, frame({ maxima: 'off' }), { index: 1, y: null })
+    const plate = calls.find((call) => call.op === 'fillRect' && call.args[1] === 300)!
+    expect(plate.args[3]).toBe(28)
+    const texts = calls.filter((call) => call.op === 'fillText')
+    expect(texts).toHaveLength(2)
+    const [clock, ago] = texts
+    expect(Number(clock.args[2])).toBeGreaterThan(300)
+    expect(Number(ago.args[2])).toBeGreaterThan(Number(clock.args[2]))
+    expect(Number(ago.args[2])).toBeLessThan(328)
+    expect(ago.fill).not.toBe(clock.fill)
+    expect(String(ago.font)).not.toBe(String(clock.font))
+  })
+
   it('只有竖线（宿主摆的十字线没给价格）：竖线和时间标签在，横线和价格标签没有', () => {
     const withPrice = recorder()
     drawOverlay(withPrice.ctx, frame(), { index: 1, y: 150 })
@@ -654,33 +684,48 @@ describe('十字线层', () => {
         // 价格标签的胶囊是一笔 fill，时间标签是时间轴那一行（y = 300）上的 fillRect；字都是 fillText。
         price: calls.filter((call) => call.op === 'fill' && call.args.length === 0).map((call) => call.fill),
         time: calls.filter((call) => call.op === 'fillRect' && call.args[1] === 300).map((call) => call.fill),
-        texts: calls.filter((call) => call.op === 'fillText').map((call) => call.fill),
+        // 价格标签的字、时间标签的第一行；时间标签第二行（离现在多久）是同一个字色淡到 62%，另外断言。
+        texts: calls
+          .filter((call) => call.op === 'fillText')
+          .map((call) => call.fill)
+          .slice(0, 2),
+        ago: calls.filter((call) => call.op === 'fillText').map((call) => call.fill)[2],
       }
     }
     const { crosshairLabel, crosshairLabelText } = DEFAULT_OPTIONS.colors
+    const dim = (color: string) => withAlpha(color, 0.62)
     expect(paint()).toEqual({
       price: [crosshairLabel],
       time: [crosshairLabel],
       texts: [crosshairLabelText, crosshairLabelText],
+      ago: dim(crosshairLabelText),
     })
     const custom = paint({ crosshairAxisLabel: '#336699', crosshairAxisLabelText: '#ffcc00' })
-    expect(custom).toEqual({ price: ['#336699'], time: ['#336699'], texts: ['#ffcc00', '#ffcc00'] })
+    expect(custom).toEqual({
+      price: ['#336699'],
+      time: ['#336699'],
+      texts: ['#ffcc00', '#ffcc00'],
+      ago: dim('#ffcc00'),
+    })
     // 底色与字色各管各的。
     expect(paint({ crosshairAxisLabel: '#336699' })).toEqual({
       price: ['#336699'],
       time: ['#336699'],
       texts: [crosshairLabelText, crosshairLabelText],
+      ago: dim(crosshairLabelText),
     })
     expect(paint({ crosshairAxisLabelText: '#ffcc00' })).toEqual({
       price: [crosshairLabel],
       time: [crosshairLabel],
       texts: ['#ffcc00', '#ffcc00'],
+      ago: dim('#ffcc00'),
     })
     // 老用法不变：只改 crosshairLabel / crosshairLabelText（它们没被新选项盖住）照样生效。
     expect(paint({ crosshairLabel: '#101010', crosshairLabelText: '#fefefe' })).toEqual({
       price: ['#101010'],
       time: ['#101010'],
       texts: ['#fefefe', '#fefefe'],
+      ago: dim('#fefefe'),
     })
   })
 
@@ -1273,5 +1318,16 @@ describe('可画层（照 lightweight-charts 的 primitive）', () => {
     const texts = calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
     expect(texts).toEqual(expect.arrayContaining(['委托', '99.00']))
     expect(calls.some((call) => call.op === 'fill' && call.fill === '#123456')).toBe(true)
+  })
+})
+
+describe('日线以上的时间刻度', () => {
+  it('dayBars（月线、年线没有定长周期）的刻度按 UTC 写，跟日线一样不随显示时区差一天', () => {
+    const labels = (patch: DeepPartial<ChartOptions>) =>
+      tickCandidates(frame({ timeZone: 'America/New_York', ...patch })).time.map((tick) => tick.label)
+    const daily = labels({ intervalMs: 86_400_000 })
+    expect(daily.join()).toContain('1970')
+    expect(labels({ intervalMs: null, dayBars: true })).toEqual(daily)
+    expect(labels({ intervalMs: null, dayBars: false })).not.toEqual(daily)
   })
 })

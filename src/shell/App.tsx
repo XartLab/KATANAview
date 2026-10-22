@@ -17,6 +17,7 @@ import { AlertToasts } from './AlertToasts'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
+import { SkipLink } from './SkipLink'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { MainMenu } from './MainMenu'
 import { PendingQueue } from './PendingQueue'
@@ -32,7 +33,7 @@ const openWindow = (id?: string) =>
     'noopener,width=1280,height=800',
   )
 
-// 顶栏照 ATAS X：菜单 · 工作区标签（右键：重命名标签 / 关闭 / 克隆，另加我们的「市场」）· + · 固定的小部件。
+// 顶栏照 ATAS X：菜单 · 工作区标签（右键：重命名标签 / 关闭 / 克隆，另加我们的「市场」）· + · 固定的面板。
 export function App({ controller, workspaceId }: { controller: ConsoleController; workspaceId: string }) {
   const navigate = useNavigate()
   const state = useSelector(controller.store, (current) => current.workspace)
@@ -50,6 +51,12 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     if (!workspace)
       void navigate({ to: '/w/$workspaceId', params: { workspaceId: state.activeWorkspaceId }, replace: true })
   }, [workspace, state.activeWorkspaceId, navigate])
+
+  // 页面标题带当前工作区名（WCAG 2.4.2），格式「<工作区名> · KATANA Console」，跟 TradingView 图表页标题「品种 · 产品名」同形；没有工作区时回到 index.html 的原标题。
+  const workspaceName = workspace?.name
+  useEffect(() => {
+    document.title = workspaceName ? `${workspaceName} · KATANA Console` : 'KATANA Console'
+  }, [workspaceName])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -107,6 +114,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
 
   return (
     <div className="console-mode kc-app">
+      <SkipLink />
       <header className="kc-topbar">
         <h1 className="kc-visually-hidden">KATANA Console</h1>
         <MainMenu
@@ -273,7 +281,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           />
         </nav>
         {workspace.pinned.length > 0 && (
-          <nav className="kc-pinned-tools" aria-label="固定的小部件">
+          <nav className="kc-pinned-tools" aria-label="固定的面板">
             {workspace.pinned.map((kind) => (
               <ContextMenu.Root key={kind}>
                 <ContextMenu.Trigger

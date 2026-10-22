@@ -32,6 +32,12 @@ export type Link = {
   /** 开一条通道。连接断着时通道马上以 disconnected 结束（异步，不在调用栈里回调）。 */
   open<Op extends OpName>(op: Op, params: OpInput<Op>, handlers: ChannelHandlers): Channel
   state(): LinkState
+  /**
+   * 有人想用这条链路了：惰性的链路（画图 Worker 里的，没人用就不占连接）在这时才去连。订阅看到链路是 down 时先叫醒它再等 up；
+   * 只会订阅、不发请求的面板（市场深度）要是没这一步，链路永远等不到「第一个请求」，面板就一直停在「正在等盘口」。
+   * 链路本来就连着、或不是惰性的，什么也不做；可以不实现。
+   */
+  wake?(): void
   /** 连接状态变化时通知；返回取消订阅函数。 */
   onState(listener: (state: LinkState) => void): () => void
 }

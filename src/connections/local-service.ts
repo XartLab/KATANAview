@@ -88,8 +88,8 @@ export async function checkHealth(
     // 服务没在听、或者来源 / 地址被拒（浏览器不让页面读被拒的跨源响应）：页面里分不出来。
     return { ok: false, message: '连不上本机服务' }
   }
-  if (reply.status === 401) return { ok: false, message: '本机服务不认这个 token（服务重启过）' }
-  if (reply.status === 403) return { ok: false, message: '本机服务拒绝了这个来源或地址' }
+  if (reply.status === 401) return { ok: false, message: '本机服务重启过，界面手里的凭据已失效' }
+  if (reply.status === 403) return { ok: false, message: '本机服务拒绝了这个页面的来源或地址' }
   if (!reply.ok) return { ok: false, message: `本机服务回了 ${reply.status}` }
   let body: unknown
   try {
@@ -101,7 +101,10 @@ export async function checkHealth(
   if (record.ok !== true || record.service !== SERVICE_NAME || typeof record.version !== 'string')
     return { ok: false, message: '这不是 KATANA 本机服务' }
   if (record.protocol !== SERVICE_PROTOCOL)
-    return { ok: false, message: `本机服务的协议版本是 ${String(record.protocol)}，界面要的是 ${SERVICE_PROTOCOL}` }
+    return {
+      ok: false,
+      message: `本机服务和界面的版本对不上（服务 ${String(record.protocol)}，界面 ${SERVICE_PROTOCOL}）：请把两边更新到同一个版本`,
+    }
   return { ok: true, version: record.version }
 }
 
@@ -266,7 +269,7 @@ export function describeLocalService(state: LocalServiceState): LocalServiceView
       return {
         led: 'off',
         label: '未连接本机服务',
-        detail: '没有找到本机服务：用桌面版打开，或开发时先起服务（pnpm dev:service）',
+        detail: '没有找到本机服务：请用桌面版打开 KATANA',
       }
     case 'disconnected':
       return {

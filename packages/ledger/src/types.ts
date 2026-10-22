@@ -36,6 +36,11 @@ export type ReplayMeta = {
   commissionPerUnit: string
   slippageTicks: number
   limitTouchFills: boolean
+  /**
+   * 按 K 线估算的回放交易（这一段没有逐笔，#394、决策记录 0032）：'bar'。没有这个字段就是按逐笔撮合的。
+   * 加这个字段不升格式版本（同 replay 本身）。
+   */
+  fidelity?: 'bar'
   lastTime: number
   endedAt: number | null
 }

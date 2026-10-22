@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+import { formatDateTime } from '../../time/format'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import {
@@ -6,7 +6,6 @@ import {
   ORDER_STATE_NAMES,
   ORDER_TYPE_NAMES,
   SIDE_NAMES,
-  formatDateTime,
   instrumentCode,
   orderPriceText,
   orderQtyText,

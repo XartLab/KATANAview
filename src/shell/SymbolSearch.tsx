@@ -554,7 +554,7 @@ function AssetList({
 }) {
   if (!directory)
     return (
-      <PanelState tag="未连接" title="没有可用的品种" actions={<Button onClick={onConnect}>连接…</Button>}>
+      <PanelState title="没有可用的品种" actions={<Button onClick={onConnect}>连接…</Button>}>
         <p>品种和行情来自已连接的数据源，现在一个都没连。</p>
       </PanelState>
     )
@@ -572,7 +572,7 @@ function AssetList({
     )
   if (rows.length === 0 && favoritesOnly)
     return (
-      <PanelState tag="空" title={favorites.length === 0 ? '还没有收藏的品种' : '收藏里没有匹配的品种'}>
+      <PanelState title={favorites.length === 0 ? '还没有收藏的品种' : '收藏里没有匹配的品种'}>
         <p>
           {favorites.length === 0
             ? '点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。'
@@ -582,7 +582,7 @@ function AssetList({
     )
   if (rows.length === 0)
     return (
-      <PanelState tag="空" title="没有匹配的品种">
+      <PanelState title="没有匹配的品种">
         <p>换个关键词，或者放宽左边的筛选。</p>
       </PanelState>
     )

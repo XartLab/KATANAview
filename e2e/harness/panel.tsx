@@ -63,6 +63,9 @@ import type {
   SyncFlag,
 } from '../../src/panels/kit/types'
 import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
+import { applyAppearance, DEFAULT_APPEARANCE, decodeAppearance, type Appearance } from '../../src/styles/appearance'
+import { setDisplayZone } from '../../src/time/current'
+import { decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../../src/time/zone'
 import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '../../src/panels/kit/alerts'
 import { applyTargetAction, type TargetAction, type TargetPortfolio } from '../../src/panels/kit/targets'
 import { liveCharts } from '../../src/panels/chart/live-charts'
@@ -70,9 +73,11 @@ import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites
 import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
 import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
-import { SettingsDialog } from '../../src/panels/kit/SettingsDialog'
+import { DockLayout } from '../../src/panels/kit/DockLayout'
+import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../../src/panels/kit/settings-model'
+import { settingsOpeners } from '../../src/panels/kit/settings-opener'
 import type { LinkGroup } from '../../src/ui/Led'
-import { specFor } from '../../src/panels/registry'
+import { panelName, specFor } from '../../src/panels/registry'
 import { log, type LogStore } from '../../src/logging/log'
 import { PAINTERS } from '../../src/painters'
 import { PanelBoundary } from '../../src/workspace/PanelBoundary'
@@ -86,6 +91,7 @@ import '../../src/styles/shell.css'
 import '../../src/styles/panel.css'
 import '../../src/styles/symbol.css'
 import '../../src/styles/chat.css'
+import '../../src/styles/graphite.css'
 
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
@@ -98,9 +104,9 @@ import '../../src/styles/chat.css'
 // 行情回放跟应用一样是这个线程里的模块状态（connections/replay.ts）；画家也跑在页面里，不用另外发给 Worker。
 // 自选列表、价格告警从 window.harnessWatchlists、window.harnessAlerts 读（openPanel 在页面加载前放上去），不给用默认的；
 // 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）从 window.harnessWorkspaces 读，不给就是空的。
-// search=on：面板请求打开品种搜索（ctx.openDialog）时真的挂出品种搜索对话框（收藏跟应用一样走 applySymbolFavoriteAction，只在页面里，不存），
+// linked=off：服务连着、数据源一个都没连；search=on：面板请求打开品种搜索（ctx.openDialog）时真的挂出品种搜索对话框（收藏跟应用一样走 applySymbolFavoriteAction，只在页面里，不存），
 // 选品种照应用一样换面板的品种；不开时只把请求记下来。
-// settingsDialog=on：面板请求打开设置（ctx.openSettings）时真的挂出设置对话框（跟应用里同一个组件），不开时什么也不做。
+// settingsDock=on：面板请求打开设置（ctx.openSettings / toggleSettings）时真的在面板右边停靠出设置栏（跟应用里同一个组件 DockLayout），不开时什么也不做。
 // 主体照应用一样包在错误边界里；window.harnessCrash 为真时主体渲染时抛错（测错误边界）。
 // 联动组内同步（十字线、时间）要两张图：peer 是第二个面板的覆盖项（JSON：symbol、settings、group），面板 id 是 harness2，
 // 画在 #pane2；sync 是同步开关的初始值（JSON，例：{"crosshair":true}），运行中用 panelHarness.setSync 改。
@@ -117,11 +123,19 @@ const settings = {
 const columns = JSON.parse(params.get('columns') ?? '[]') as ColumnState[]
 const layers = JSON.parse(params.get('layers') ?? '[]') as Layer[]
 const connected = params.get('connect') !== 'off'
-const connections = connected ? ['service:sim'] : []
+// connections=（JSON 数组）覆盖已连接的数据源（币安的用例连 service:binance）；运行中用 panelHarness.setConnection 开关，等于连接窗里的开关。
+// linked=off：服务连着（有车道、报数据源），但一个数据源都没连（首屏的样子，测「一键连接」）。
+const connections =
+  connected && params.get('linked') !== 'off'
+    ? (JSON.parse(params.get('connections') ?? '["service:sim"]') as string[])
+    : []
 const group = (params.get('group') ?? null) as LinkGroup | null
 const showToolbar = params.get('toolbar') === 'on'
 const showSearch = params.get('search') === 'on'
-const showSettings = params.get('settingsDialog') === 'on'
+const showSettings = params.get('settingsDock') === 'on'
+// 显示时区固定：不给就是 UTC（不靠机器或浏览器的时区，截图里的时间才不随机器变）；displayZone=Asia/Shanghai 这样的地址参数改它，
+// 运行中用 panelHarness.setDisplayZone。
+const initialZone: DisplayZone = params.has('displayZone') ? decodeDisplayZone(params.get('displayZone')) : 'utc'
 const width = Number(params.get('width') ?? 480)
 const height = Number(params.get('height') ?? 320)
 type PanelInit = {
@@ -187,7 +201,8 @@ const serviceFeeds = serviceMonitor && startServiceFeeds(serviceMonitor)
 // 所以服务的数据源清单一到就把目录拉好。
 if (connected)
   serviceSources.subscribe(() => {
-    if (serviceSources.list().length > 0) loadDirectory(connections)
+    // 按连着的数据源拉；linked=off 时面板一个都没连，目录照「连着 service:sim」拉：测试台的就绪判断与回放账户的合约规格都要目录。
+    if (serviceSources.list().length > 0) loadDirectory(connections.length > 0 ? connections : ['service:sim'])
   })
 const paintWorker =
   params.get('paint') === 'worker'
@@ -307,10 +322,15 @@ const store = createStore({
     alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts),
     targets: [] as TargetPortfolio[],
     sound: DEFAULT_SOUND,
+    appearance: DEFAULT_APPEARANCE,
     oneTap: false,
+    displayZone: initialZone,
   },
   workspace: { workspaces },
 })
+// 偏好里的显示时区照应用一样镜像到 src/time（应用里是 followDisplayZone；测试台的画家跑在页面线程里，用同一份镜像）。
+setDisplayZone(initialZone)
+store.subscribe(() => setDisplayZone(store.state.prefs.displayZone))
 const setPrefs = (patch: Partial<(typeof store.state)['prefs']>) =>
   store.setState((state) => ({ ...state, prefs: { ...state.prefs, ...patch } }))
 // 台账在测试台里只放内存（不存），动作照应用一样走同一个入口。
@@ -343,6 +363,16 @@ const host: PanelHost = {
   },
   toggleIndicatorFavorite: () => {},
   setOneTap: (on) => setPrefs({ oneTap: on }),
+  // 连接照应用一样改偏好里的连接（只在页面里，不存）。
+  setConnection: (id, on) => {
+    const { connections } = store.state.prefs
+    if (connections.includes(id) !== on)
+      setPrefs({ connections: on ? [...connections, id] : connections.filter((item) => item !== id) })
+  },
+  setDisplayZone: (zone) => {
+    const next = parseDisplayZone(zone)
+    if (next !== null) setPrefs({ displayZone: next })
+  },
   // 周期面板的偏好照应用一样改（折叠的节、自定义的周期），只在页面里，不存。
   toggleTimeframeFold: (section) => {
     const { timeframeFolds } = store.state.prefs
@@ -479,8 +509,9 @@ function Harness({ init }: { init: PanelInit }) {
   const [state, setState] = useState({ symbol: init.symbol, settings: init.settings, layers: init.layers })
   const [dialog, setDialog] = useState<{ name: string; params: unknown } | null>(null)
   const [search, setSearch] = useState<Extract<ShellDialog, { type: 'instruments' }> | null>(null)
-  /** 设置对话框要看哪一页（null 是关着）；跟应用里 WorkspaceCanvas 的 settingsTarget 一样。 */
-  const [settingsTarget, setSettingsTarget] = useState<string | null>(null)
+  /** 设置栏看哪一页（null 是关着）与拖出来的宽度；跟应用里 store 的 settingsDock、面板的 dockWidth 一样。 */
+  const [dockTarget, setDockTarget] = useState<string | null>(null)
+  const [dockWidth, setDockWidth] = useState<number | undefined>(undefined)
   const sync = useSelector(syncStore)
   const applyOwn = (action: PanelAction) => {
     if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
@@ -507,6 +538,7 @@ function Harness({ init }: { init: PanelInit }) {
     kind: init.kind,
     symbol: state.symbol,
     group: init.group,
+    ...(dockWidth === undefined ? {} : { dockWidth }),
     config: {
       settings: state.settings,
       columns,
@@ -515,6 +547,51 @@ function Harness({ init }: { init: PanelInit }) {
       template: null,
     },
   }
+  const docked = showSettings && init.id === 'harness'
+  const dispatch: PanelContext['dispatch'] = (action) => {
+    // 设置栏的开关与宽度是界面状态，不记进「面板发出的修改」（那份记录给测试断言面板改了什么）。
+    if (action.type === 'settings' || action.type === 'settingsWidth') {
+      if (!docked) return { ok: true }
+      if (action.type === 'settingsWidth') setDockWidth(clampDockWidth(action.width))
+      else {
+        const objects = settingsObjects(spec, instance.config, (layer) => spec.layerName?.(layer) ?? layer.ref)
+        setDockTarget((current) => nextSettingsTarget(objects, current, action))
+      }
+      return { ok: true }
+    }
+    actions.push(action)
+    if (action.type === 'replaySession') host.panelAction(init.id, action)
+    if (action.type === 'sync') syncStore.setState((current) => ({ ...current, [action.flag]: action.value }))
+    applyOwn(action)
+    // 清除筛选这类「这一页恢复默认」：跟应用的控制器一样走 kit 的 resetTab。
+    if (action.type === 'resetTab')
+      setState((current) => {
+        const config = resetTab(spec, { ...instance.config, settings: current.settings }, action.tab)
+        return typeof config === 'string' ? current : { ...current, settings: config.settings }
+      })
+    if (action.type === 'layer')
+      setState((current) => {
+        const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
+        return typeof config === 'string' ? current : { ...current, layers: config.layers }
+      })
+    // 指标库对话框点「添加」发的就是它；跟应用的控制器一样走 kit 的 addLayer。
+    if (action.type === 'addLayer')
+      setState((current) => {
+        const config = addLayer(
+          { ...instance.config, layers: current.layers },
+          action.ref,
+          `added-${++addedLayers}`,
+          action.params,
+        )
+        return typeof config === 'string' ? current : { ...current, layers: config.layers }
+      })
+    if (action.type === 'moveLayer')
+      setState((current) => {
+        const config = moveLayer({ ...instance.config, layers: current.layers }, action.id, action.to)
+        return typeof config === 'string' ? current : { ...current, layers: config.layers }
+      })
+    return { ok: true }
+  }
   const ctx: PanelContext = {
     instance,
     workspaceId: 'harness',
@@ -522,43 +599,9 @@ function Harness({ init }: { init: PanelInit }) {
     settings: resolveSettings(spec, state.settings),
     market: 'all',
     sync,
-    dispatch: (action) => {
-      actions.push(action)
-      if (action.type === 'replaySession') host.panelAction(init.id, action)
-      if (action.type === 'sync') syncStore.setState((current) => ({ ...current, [action.flag]: action.value }))
-      applyOwn(action)
-      // 清除筛选这类「这一页恢复默认」：跟应用的控制器一样走 kit 的 resetTab。
-      if (action.type === 'resetTab')
-        setState((current) => {
-          const config = resetTab(spec, { ...instance.config, settings: current.settings }, action.tab)
-          return typeof config === 'string' ? current : { ...current, settings: config.settings }
-        })
-      if (action.type === 'layer')
-        setState((current) => {
-          const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
-          return typeof config === 'string' ? current : { ...current, layers: config.layers }
-        })
-      // 指标库对话框点「添加」发的就是它；跟应用的控制器一样走 kit 的 addLayer。
-      if (action.type === 'addLayer')
-        setState((current) => {
-          const config = addLayer(
-            { ...instance.config, layers: current.layers },
-            action.ref,
-            `added-${++addedLayers}`,
-            action.params,
-          )
-          return typeof config === 'string' ? current : { ...current, layers: config.layers }
-        })
-      if (action.type === 'moveLayer')
-        setState((current) => {
-          const config = moveLayer({ ...instance.config, layers: current.layers }, action.id, action.to)
-          return typeof config === 'string' ? current : { ...current, layers: config.layers }
-        })
-      return { ok: true }
-    },
-    openSettings: (target) => {
-      if (showSettings && init.id === 'harness') setSettingsTarget(target ?? '')
-    },
+    dispatch,
+    ...settingsOpeners(dispatch),
+    settingsDock: docked && dockTarget !== null ? { target: dockTarget } : null,
     templates: { items: {}, defaultName: null },
     openTemplates: () => {},
     openDialog: (next) => {
@@ -577,6 +620,13 @@ function Harness({ init }: { init: PanelInit }) {
   }
   const Body = spec.Body
   const Dialog = dialog ? spec.dialogs?.[dialog.name] : undefined
+  const body = (
+    <PanelBoundary resetKey={state}>
+      <Crash>
+        <Body ctx={ctx} />
+      </Crash>
+    </PanelBoundary>
+  )
   return (
     <>
       {showToolbar && (
@@ -584,24 +634,14 @@ function Harness({ init }: { init: PanelInit }) {
           <PanelToolbar ctx={ctx} />
         </header>
       )}
-      <PanelBoundary resetKey={state}>
-        <Crash>
-          <Body ctx={ctx} />
-        </Crash>
-      </PanelBoundary>
-      {Dialog && <Dialog ctx={ctx} open params={dialog?.params} onClose={() => setDialog(null)} />}
-      {showSettings && init.id === 'harness' && (
-        <SettingsDialog
-          ctx={ctx}
-          title={spec.settingsTitle ?? spec.kind}
-          open={settingsTarget !== null}
-          target={settingsTarget ?? ''}
-          onTarget={setSettingsTarget}
-          onOpenChange={(open) => {
-            if (!open) setSettingsTarget(null)
-          }}
-        />
+      {docked ? (
+        <DockLayout ctx={ctx} panelName={panelName(init.kind)}>
+          {body}
+        </DockLayout>
+      ) : (
+        body
       )}
+      {Dialog && <Dialog ctx={ctx} open params={dialog?.params} onClose={() => setDialog(null)} />}
       {showSearch && init.id === 'harness' && (
         <Search
           dialog={search}
@@ -714,6 +754,8 @@ export type PanelHarness = {
   chart(id?: string): ChartApi | undefined
   /** 改联动组内的同步开关（跟联动组菜单的「组内同步」一样是整个工作区的开关）。 */
   setSync(patch: Partial<Record<SyncFlag, boolean>>): void
+  /** 开关一个数据源的连接（和连接窗里的开关同一个偏好）。 */
+  setConnection(id: string, on: boolean): void
   /** 现在收藏的资产（品种搜索里点过星的）。 */
   symbolFavorites(): string[]
   /** 现在的价格告警（面板改过的也在里面）。 */
@@ -746,8 +788,12 @@ export type PanelHarness = {
   shownPanels: string[]
   /** Execution Gateway（人的入口）：开回放账户、接受待确认订单、开关交易锁、下单。Agent 走 window.katana.execution。 */
   execution: ExecutionGateway
+  /** 主题与减少透明度（界面上在设置 › 外观里）：跟应用里 followAppearance 一样套到根节点，订阅了主题变化的面板重读颜色。 */
+  setAppearance(patch: Partial<Appearance>): void
   /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
   setOneTap: (on: boolean) => void
+  /** 全局显示时区（界面上在菜单 › 设置 › 时区）：测「改了时区所有面板的时间一起变」用。 */
+  setDisplayZone: (zone: string) => void
   /** 模拟市场在 [start, end] 里的逐笔成交（固定时间的纯函数）：测试据此挑限价、核对成交。 */
   simTrades(symbol: string, start: number, end: number): Promise<{ time: number; price: number; amount: number }[]>
   /** 把风控存储（内存里的那份）直接改成这段文本：测「存储读不出来」用。 */
@@ -765,6 +811,10 @@ const harness: PanelHarness = {
   chart: (id = 'harness') => liveCharts.get(id),
   ledger,
   setSync: (patch) => syncStore.setState((state) => ({ ...state, ...patch })),
+  setConnection: (id, on) => {
+    const current = store.state.prefs.connections.filter((item) => item !== id)
+    setPrefs({ connections: on ? [...current, id] : current })
+  },
   symbolFavorites: () => store.state.prefs.symbolFavorites,
   alerts: () => store.state.prefs.alerts,
   alert: (action) => host.alertAction(action),
@@ -807,8 +857,14 @@ const harness: PanelHarness = {
   shownPanels,
   execution,
   corruptRiskStorage: (text) => void memoryStorage.set('katana.console.risk.v1', text),
+  setAppearance(patch) {
+    const appearance = decodeAppearance({ ...store.state.prefs.appearance, ...patch })
+    setPrefs({ appearance })
+    applyAppearance(document.documentElement, appearance, false)
+  },
   /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
   setOneTap: (on: boolean) => host.setOneTap(on),
+  setDisplayZone: (zone: string) => host.setDisplayZone(zone),
   simTrades: (symbol, start, end) =>
     createSimFeed({ now: () => end, every: () => () => {} }).getTrades!({
       symbol,

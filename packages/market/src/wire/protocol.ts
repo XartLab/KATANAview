@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
+import type { Role } from './trading.ts'
 
 // 前端与本机服务之间的线上约定（#324，决策记录 0020；说明见 docs/architecture/local-service.md）。
 // 这个目录前端和服务都引用：只有类型、校验和纯函数，不碰 Node 也不碰 DOM（依赖规则 market-wire-pure）；
@@ -76,6 +77,20 @@ export type Capability = z.infer<typeof capabilitySchema>
 
 export const SOURCE_STATES = ['ready', 'needs_setup', 'unavailable'] as const
 
+/**
+ * 回放里一类产品（现货、永续……）的历史（#394，决策记录 0032）：逐笔最多能从现在往回取多久（毫秒，null 是全程都有）、取不到时给人看的原因，
+ * 和取不到逐笔时按 K 线估算用的最细周期。交易所的连接器按它截逐笔，回放场所按它定这一段按逐笔撮合还是按 K 线估算。
+ */
+const replayHistorySchema = z
+  .object({
+    product: z.string().min(1).max(32),
+    finest: z.string().min(1).max(32),
+    tradesWindowMs: z.number().positive().nullable(),
+    text: z.string().max(500),
+  })
+  .strict()
+export type ReplayHistory = z.infer<typeof replayHistorySchema>
+
 export const sourceInfoSchema = z.object({
   id: z.string().min(1).max(64),
   venue: z.string().min(1).max(64),
@@ -87,11 +102,28 @@ export const sourceInfoSchema = z.object({
   state: z.enum(SOURCE_STATES),
   /** 没写的能力就是没有（等同 { ok: false }）。 */
   capabilities: z.record(z.enum(CAPABILITY_IDS), capabilitySchema),
+  /** 回放里各类产品的历史；没写的产品（和没写这一项的数据源，如模拟市场）回放时逐笔全程都有。 */
+  replayHistory: z.array(replayHistorySchema).max(16).optional(),
 })
 export type SourceInfo = z.infer<typeof sourceInfoSchema>
 
 /** 数据源有没有这项能力。 */
 export const hasCapability = (info: SourceInfo, id: CapabilityId): boolean => info.capabilities[id]?.ok === true
+
+/**
+ * 这类产品回放到 at 这一刻（墙钟 wall）还有没有逐笔：没有就只能按 K 线估算，给出估算用的最细周期与原因；有是 null。
+ * 逐笔能取的区间是 [wall − tradesWindowMs, …)，随墙钟往前走。
+ */
+export function replayTradesGap(
+  history: readonly ReplayHistory[] | undefined,
+  product: string,
+  at: number,
+  wall: number,
+): { finest: string; text: string } | null {
+  const entry = history?.find((item) => item.product === product)
+  if (!entry || entry.tradesWindowMs === null || at >= wall - entry.tradesWindowMs) return null
+  return { finest: entry.finest, text: entry.text }
+}
 
 // ---- 回放时钟参数 ----
 
@@ -127,7 +159,8 @@ const sinceTrade = z.object({ time: finite, id: z.string().max(128) }).strict()
 
 export type OpKind = 'request' | 'stream'
 
-type OpDef = { kind: OpKind; capability: CapabilityId | null; params: z.ZodTypeAny }
+/** roles 不写就是两个角色都能调；写了只给这几个角色（决策记录 0029 第 3 节，跟 TRADING_OPS 同一种查表）。 */
+type OpDef = { kind: OpKind; capability: CapabilityId | null; roles?: readonly Role[]; params: z.ZodTypeAny }
 
 export const OPS = {
   'sources.watch': { kind: 'stream', capability: null, params: z.object({}).strict() },
@@ -189,11 +222,22 @@ export const OPS = {
       .strict(),
   },
   // 账户（只读，#405）：先推一个 snapshot，之后推增量（形状见 account.ts）。没有回放：账户是真的，不是行情。
-  'account.watch': { kind: 'stream', capability: 'account', params: z.object({ source: text(64) }).strict() },
+  // 只给 ui（#424）：账户的余额、持仓、委托不给 Agent 直接读。它由数据源的账户适配器供，不归交易模块，所以留在这张表里、不进 TRADING_OPS。
+  'account.watch': {
+    kind: 'stream',
+    capability: 'account',
+    roles: ['ui'],
+    params: z.object({ source: text(64) }).strict(),
+  },
 } as const satisfies Record<string, OpDef>
 
 export type OpName = keyof typeof OPS
 export const isOpName = (name: string): name is OpName => Object.hasOwn(OPS, name)
+/** 这个角色能不能调这个 op（基础表里没写 roles 的两个角色都能调）。 */
+export const opAllows = (role: Role, op: OpName): boolean => {
+  const roles = (OPS[op] as OpDef).roles
+  return roles === undefined || roles.includes(role)
+}
 
 /** 校验之后的参数（limit 已还原成 Infinity）。 */
 export type OpParams<Op extends OpName> = z.output<(typeof OPS)[Op]['params']>
@@ -215,7 +259,7 @@ export const clientFrameSchema = z.discriminatedUnion('type', [
 export type ClientFrame = z.infer<typeof clientFrameSchema>
 
 /**
- * 通道出错的代码：invalid_request 参数不对；not_found 没有这个 op、数据源、回放段；unsupported 能力声明里没有这项；
+ * 通道出错的代码：invalid_request 参数不对；not_found 没有这个 op、数据源、回放段；forbidden 这条连接的角色不能调这个 op（交易这一族，trading.ts）；unsupported 能力声明里没有这项；
  * unavailable 数据源暂时不可用；source_error 数据源拒绝了这次请求（message 是给人看的原因）；slow_consumer 客户端读得太慢，
  * 通道被结束（逐笔、强平的 error 帧带 since：从哪一笔之后重订，一笔都没收到过也有，所以不会漏）；rate_limited 开通道太快；internal 服务自己出错（原因只进服务日志）。
  * disconnected 不会出现在线上：客户端的链路在连接断开时自己造。
@@ -223,6 +267,7 @@ export type ClientFrame = z.infer<typeof clientFrameSchema>
 export const ERROR_CODES = [
   'invalid_request',
   'not_found',
+  'forbidden',
   'unsupported',
   'unavailable',
   'source_error',

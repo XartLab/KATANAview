@@ -100,9 +100,10 @@ test('chart-cluster-statistics-candles', async ({ page }) => {
   await page.mouse.move(box.x, box.y)
   await expectPanel(page, 'chart-cluster-statistics-hover.png')
   // 星期写在日期前面（#294），不是日期后面；一根 1 分钟柱的十字线标签带时刻。
-  const written = await page.evaluate(() => [...(window as unknown as { canvasTexts: Set<string> }).canvasTexts])
-  expect(written).toContain('周四 2026-10-08 02:57')
-  expect(written).not.toContain('2026-10-08 周四 02:57')
+  // 读画布写过的字不等待：十字线标签可能还没画（更新截图时不比对，截完就往下走），要等
+  const written = () => page.evaluate(() => [...(window as unknown as { canvasTexts: Set<string> }).canvasTexts])
+  await expect.poll(written).toContain('周四 2026-10-08 02:57')
+  expect(await written()).not.toContain('2026-10-08 周四 02:57')
 })
 
 test('chart-cluster-statistics-weekly', async ({ page }) => {

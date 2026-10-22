@@ -39,9 +39,8 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
   if (!client || !agent.connected) {
     return (
       <PanelState
-        tag="未连接"
         title="没有连 Agent"
-        actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}
+        actions={<Button onClick={() => ctx.openDialog({ type: 'connections', page: 'agent' })}>连接…</Button>}
       >
         <p>在「连接」里打开 OpenAlice，这里就能跟它对话。它说的只是建议，不能下单。</p>
       </PanelState>

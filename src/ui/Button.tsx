@@ -8,10 +8,10 @@ export function Button({
   size,
   className,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'danger'; size?: 'sm' }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'danger' | 'link'; size?: 'sm' }) {
   const classes = [
     'k-btn',
-    variant === 'primary' ? 'pri' : variant === 'danger' ? 'dan' : '',
+    variant === 'primary' ? 'pri' : variant === 'danger' ? 'dan' : variant === 'link' ? 'lnk' : '',
     size ?? '',
     className ?? '',
   ]

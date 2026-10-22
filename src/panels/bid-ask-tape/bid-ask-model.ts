@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Trade } from '@katanaview/chart'
+import { formatIso } from '../../time/format'
+import type { DisplayZone } from '../../time/zone'
 
 // Bid/Ask Tape（ATAS，KB 2025-06-24 版，2026-10-08 读自 help.atas.net）的模型：按成交前的买一卖一切段。
 // - 一行是一段买一卖一不变的时间（#35 决定 1，以 2025 年的 KB 为准）：同一个价差里的成交，按打在买一、价差内、卖一累加；
@@ -87,13 +89,13 @@ export function addTrades(tape: SpreadTape, trades: readonly Trade[]): boolean {
 /** 累加出来的数去掉浮点尾巴（0.30000000000000004 → 0.3）。 */
 const clean = (value: number) => String(Number(value.toPrecision(12)))
 
-/** 导出 CSV：列名照 ATAS，时间写 UTC 的 ISO，最新的在前。换行用 CRLF（RFC 4180）。 */
-export function spreadCsv(rows: readonly SpreadRow[], decimals: number): string {
+/** 导出 CSV：列名照 ATAS，时间写 ISO 8601 带偏移（按显示时区，UTC 写 Z），最新的在前。换行用 CRLF（RFC 4180）。 */
+export function spreadCsv(rows: readonly SpreadRow[], decimals: number, zone?: DisplayZone): string {
   const lines = ['Time,Bid,Ask,Delta,Bid Trades Size,Between Trades Size,Ask Trades Size']
   for (const row of rows) {
     lines.push(
       [
-        new Date(row.time).toISOString(),
+        formatIso(row.time, zone, true),
         row.bid.toFixed(decimals),
         row.ask.toFixed(decimals),
         clean(row.delta),

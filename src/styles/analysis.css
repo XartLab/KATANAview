@@ -9,9 +9,11 @@
   height: 100%;
   min-height: 0;
   overflow: auto;
-  padding: 10px 12px 12px;
+  padding: 12px 12px 12px;
   color: var(--ink-200);
-  font: 400 12px/18px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 18px;
 }
 
 /* A2UI 渲染器自带的两种提示用的是写死的行内样式：「[Loading …]」在第一帧闪一下，藏掉；
@@ -21,7 +23,7 @@
 }
 .kc-an [style^='color: red'] {
   color: var(--signal-red) !important;
-  font: 400 11px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 
 .kc-an-stack {
@@ -62,14 +64,16 @@
 }
 .kc-an-text.is-title {
   color: var(--ink-100);
-  font: 600 12.5px/18px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  line-height: 18px;
 }
 .kc-an-text.is-body {
   color: var(--ink-200);
 }
 .kc-an-text.is-note {
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
   line-height: 16px;
 }
 
@@ -81,21 +85,22 @@
 }
 .kc-an-readout-label {
   color: var(--ink-300);
-  font: 500 11.5px/16px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .kc-an-readout-value {
   color: var(--ink-100);
-  font: 400 16px/20px var(--font-sans);
+  font: var(--text-title) var(--font-sans);
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .kc-an-readout.is-lg .kc-an-readout-value {
-  font-size: 28px;
+  font-size: var(--text-display-size);
   line-height: 32px;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--text-display-tracking);
 }
 .kc-an-readout-value.is-up {
   color: var(--pnl-up);
@@ -113,11 +118,13 @@
 }
 .kc-an-chart-label {
   color: var(--ink-300);
-  font: 500 11.5px/16px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
 }
 .kc-an-chart-empty {
   color: var(--ink-400);
-  font: 400 12px/36px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 36px;
 }
 .kc-an-spark {
   display: block;
@@ -165,7 +172,8 @@
   display: flex;
   justify-content: space-between;
   color: var(--ink-400);
-  font: 400 10.5px/14px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 14px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -180,18 +188,19 @@
 }
 .kc-an-table th {
   height: 26px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-bottom: 1px solid var(--line-100);
   color: var(--ink-300);
-  font: 500 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   text-align: left;
   white-space: nowrap;
 }
 .kc-an-table td {
   height: 26px;
-  padding: 0 10px;
+  padding: 0 8px;
   color: var(--ink-100);
-  font: 400 12.5px/16px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
   white-space: nowrap;
 }
 .kc-an-table .is-num {
@@ -225,7 +234,9 @@
   border-radius: var(--radius-sm);
   color: var(--ink-200);
   background: rgba(255, 255, 255, 0.06);
-  font: 600 11px/14px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+  line-height: 14px;
 }
 .kc-an-badge.is-up {
   color: var(--pnl-up);
@@ -249,5 +260,5 @@
   padding: 0;
   list-style: none;
   color: var(--signal-red);
-  font: 400 11px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }

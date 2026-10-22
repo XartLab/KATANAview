@@ -17,14 +17,12 @@ import {
   TableProperties,
 } from 'lucide-react'
 import { parseFrame, parseSymbolRef } from '@katanaview/market'
-import type { MarketScope } from '../catalog'
 import { DropdownTool } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { ToolButton } from '../kit/PanelToolbar'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { Segmented } from '../../ui/Segmented'
-import { Lcd } from '../../ui/Lcd'
 import { ChartBody } from './ChartBody'
 import { canvasFields } from './canvas-appearance'
 import { ChartTypeIcon } from './ChartTypeIcon'
@@ -41,6 +39,7 @@ import {
   FOOTPRINT_COLORS,
   FOOTPRINT_CONTENT,
   FOOTPRINT_MODE,
+  FOOTPRINT_NAME,
   ORDER_FLOW_MINUTES,
   ORDER_FLOW_SHAPES,
   ORDER_FLOW_TRADES,
@@ -55,11 +54,11 @@ import {
   hideEntries,
   labelOf,
   SCALES,
-  set,
   timeframeLabel,
   TIMEFRAMES,
   TIME_ZONES,
   toggle,
+  TPO_NAME,
 } from './shared'
 import { CustomIntervalDialog } from './CustomIntervalDialog'
 import { TimeframeDialog } from './TimeframeDialog'
@@ -67,6 +66,8 @@ import { ReplayDateDialog } from './ReplayDateDialog'
 import { replayBlocker } from './replay'
 import { currentMode } from './replay-mode'
 import { enterReplay, exitReplay } from './replay-session'
+import { ChartPrice } from './ChartPrice'
+import { ChartStats } from './ChartStats'
 import { ReplayTool } from './ReplayTool'
 import { TimeframeTool } from './TimeframeTool'
 import {
@@ -81,12 +82,13 @@ import {
 } from './timeframes'
 import { CloseDialog } from '../positions/CloseDialog'
 import { ONE_TAP_FIELD } from '../kit/one-tap'
+import { PNL_UNITS } from './position-pnl'
 import { saveScreenshot } from './LiveChart'
 import { bidAskFields, highLowFields, studyLabelFields } from './axis-values'
 import { lastPriceFields, lineChartFields, prevCloseFields } from './style-appearance'
 import { statusLineFields } from './status-line'
 import { timeAxisFields } from './time-axis'
-import { layerInputs } from './studies'
+import { layerColor, layerInputs } from './studies'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
 import { PRICE_SIDES, scaleEntries } from './price-scale'
 
@@ -126,17 +128,19 @@ const fields: FieldSpec[] = [
   {
     key: 'barSize',
     label: '非时间柱大小',
+    hint: '单位随柱类型：笔数、成交量或最小价位数',
     tab: 'source',
     type: 'number',
     default: 500,
     min: 1,
     max: 1_000_000,
     sync: 'interval',
-    tip: 'Tick 是笔数，Volume、Delta 是成交量，Range、Renko 是最小价位数，Reversal 是 Probe（最小价位数）；Line break 是线数（另有每根时间柱的分钟数），Kagi 是反转量（最小价位数），P&F 是格子大小（最小价位数）',
+    tip: 'Tick 是笔数，Volume、Delta 是成交量，范围图、砖形图是最小价位数，Reversal 是 Probe（最小价位数）；新价线图表是线数（另有每根时间柱的分钟数），卡吉图是反转量（最小价位数），点数图是格子大小（最小价位数）',
   },
   {
     key: 'reversalValue',
-    label: 'Reversal 回撤',
+    label: '回撤',
+    hint: 'Reversal 柱：走出 Probe 后回撤多少个最小价位收柱',
     tab: 'source',
     type: 'number',
     default: 500,
@@ -147,29 +151,32 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'lineBreakMinutes',
-    label: 'Line break 时间柱（分钟）',
+    label: '时间柱（分钟）',
+    hint: '新价线图表柱：取每根几分钟的时间柱的收盘价画线',
     tab: 'source',
     type: 'number',
     default: 5,
     min: 1,
     max: 1440,
     sync: 'interval',
-    tip: 'Line break 柱：取每根几分钟的时间柱的收盘价来画线（它没有格子大小，逐笔上每动一跳就是一根线）',
+    tip: '新价线图表柱：取每根几分钟的时间柱的收盘价来画线（它没有格子大小，逐笔上每动一跳就是一根线）',
   },
   {
     key: 'pnfReversal',
-    label: 'P&F 反转格数',
+    label: '反转格数',
+    hint: '点数图柱：价格反向走几格换一列，经典是 3 格',
     tab: 'source',
     type: 'number',
     default: 3,
     min: 1,
     max: 1_000_000,
     sync: 'interval',
-    tip: 'P&F 柱：价格反向走多少格换一列（经典是 3 格反转）',
+    tip: '点数图柱：价格反向走多少格换一列（经典是 3 格反转）',
   },
   {
     key: 'loadDays',
     label: '加载天数',
+    hint: '非时间柱从逐笔建，今天从 0 点（UTC）算起',
     tab: 'source',
     type: 'number',
     default: 1,
@@ -180,7 +187,8 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'priceMerge',
-    label: '价位合并（几个最小价位并一档）',
+    label: '价位合并',
+    hint: '几个最小价位并成一档',
     tab: 'source',
     type: 'enum',
     default: '1',
@@ -196,7 +204,7 @@ const fields: FieldSpec[] = [
     pattern: INTERVAL_KEY_PATTERN,
     valid: validIntervalKey,
     max: 30,
-    tip: '时间柱写周期（M5、H1），非时间柱写 种类:大小（range:100，Reversal 写 reversal:7/4，P&F 写 pnf:格子/反转格数，Line break 写 linebreak:线数/分钟数）；工具条上按周期从小到大排，Alt+1–0 切前十个',
+    tip: '时间柱写周期（M5、H1），非时间柱写 种类:大小（range:100，Reversal 写 reversal:7/4，点数图写 pnf:格子/反转格数，新价线图表写 linebreak:线数/分钟数）；工具条上按周期从小到大排，Alt+1–0 切前十个',
   },
 
   {
@@ -218,6 +226,7 @@ const fields: FieldSpec[] = [
   {
     key: 'showDataWindow',
     label: '数据窗口',
+    hint: '图右侧停靠一栏读数：十字线那一根的开高低收与各指标的值',
     tab: 'pane',
     type: 'bool',
     default: false,
@@ -246,6 +255,7 @@ const fields: FieldSpec[] = [
   {
     key: 'countdown',
     label: 'K 线倒计时',
+    hint: '现价标签下面一行，写离收柱还有多久',
     tab: 'source',
     type: 'bool',
     default: true,
@@ -395,8 +405,9 @@ const fields: FieldSpec[] = [
     label: '时区',
     tab: 'timeAxis',
     type: 'enum',
-    default: 'local',
+    default: 'global',
     options: TIME_ZONES,
+    tip: '跟随全局：用菜单 › 设置 › 时区里选的显示时区（默认本地）。交易所：这个品种所在交易所的时区（模拟市场是 UTC）。日线及以上的柱按交易日（UTC 0 点）标日期，不随时区挪',
   },
   {
     key: 'sessionBreaks',
@@ -683,11 +694,48 @@ const fields: FieldSpec[] = [
     default: 0,
     min: 0,
     max: 1_000_000,
-    tip: '图表头的数量框（ATAS PART_RealEditor）',
+    tip: '图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量（1，外汇 1000，照 TradingView）',
   },
   { key: 'showTradingPanel', label: '交易面板', tab: 'trading', type: 'bool', default: false },
-  { key: 'domTrader', label: 'DOM Trader', tab: 'trading', type: 'bool', default: false },
+  { key: 'domTrader', label: '盘口交易', tab: 'trading', type: 'bool', default: false },
   ONE_TAP_FIELD,
+  {
+    key: 'positionAccount',
+    label: '持仓账户',
+    tab: 'trading',
+    type: 'enum',
+    default: 'auto',
+    options: [['auto', '自动']],
+    accounts: true,
+    accepts: (value) => value.length > 0 && value.length <= 80,
+    tip: '同一个品种有好几个账户持仓时，图上画哪个账户的持仓线。自动：回放交易中画回放账户，平时画有这个品种持仓的第一个账户。',
+  },
+  {
+    key: 'reverseButton',
+    label: '反手按钮',
+    tab: 'trading',
+    type: 'bool',
+    default: true,
+    tip: '持仓线左边的 ⇅，点一下反手；一键交易关着时先弹确认。',
+  },
+  {
+    key: 'positionPnl',
+    label: '持仓盈亏显示',
+    tab: 'trading',
+    type: 'enum',
+    default: 'money',
+    options: PNL_UNITS,
+    tip: '持仓线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。',
+  },
+  {
+    key: 'bracketPnl',
+    label: '止盈止损盈亏显示',
+    tab: 'trading',
+    type: 'enum',
+    default: 'money',
+    options: PNL_UNITS,
+    tip: '止盈、止损线上写的是：成交在那个价上会赚或亏多少，单位和上一项一样可以选。',
+  },
 
   { key: 'showDrawingRail', label: '显示绘图栏', tab: 'drawing', type: 'bool', default: true },
   { key: 'railCollapsed', label: '收起绘图栏', tab: 'drawing', type: 'bool', default: false },
@@ -798,44 +846,15 @@ const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
 ]
 
 /** 工具条上的市场统计（OpenMarket）：按市场显示，没数据一律「—」。 */
-const STATS: readonly { id: string; label: string; markets: readonly MarketScope[] | 'all' }[] = [
-  { id: 'volume24h', label: '24H 成交量', markets: 'all' },
-  { id: 'openInterest', label: '持仓量', markets: ['all', 'crypto', 'us_futures', 'commodity'] },
-  { id: 'funding', label: '资金费率', markets: ['all', 'crypto'] },
-  { id: 'nextEvent', label: '下一事件', markets: 'all' },
-]
-const statsFor = (market: MarketScope) =>
-  STATS.filter((stat) => stat.markets === 'all' || stat.markets.includes(market))
-
 const tools: ToolSpec[] = [
-  groupTool,
-  symbolTool,
-  {
-    id: 'qty',
-    label: '数量',
-    side: 'left',
-    render: (ctx) => (
-      <input
-        className={`k-in sm kc-tool-qty${ctx.settings.orderQty === 0 ? ' err' : ''}`}
-        aria-label="数量"
-        title="数量"
-        inputMode="decimal"
-        value={String(ctx.settings.orderQty)}
-        onChange={(event) => {
-          if (event.target.value !== '') set(ctx, 'orderQty', event.target.value)
-        }}
-      />
-    ),
-    menu: (ctx) => ({
-      type: 'item',
-      label: `数量：${ctx.settings.orderQty}`,
-      onSelect: () => ctx.openSettings('trading'),
-    }),
-  },
+  { ...groupTool, cluster: 'symbol' },
+  { ...symbolTool, cluster: 'symbol' },
   {
     id: 'quickTimeframes',
     label: '收藏的时间框架',
     side: 'left',
+    cluster: 'chart',
+    fold: 1,
     render: (ctx) => (
       <Segmented
         size="sm"
@@ -865,6 +884,8 @@ const tools: ToolSpec[] = [
     id: 'timeframe',
     label: '时间框架',
     side: 'left',
+    cluster: 'chart',
+    fold: 1,
     render: (ctx) => <TimeframeTool ctx={ctx} />,
     // 放不下时进 ⋮ 菜单：面板不能嵌在菜单里，打开同一块面板的对话框。
     menu: (ctx) => ({
@@ -877,6 +898,8 @@ const tools: ToolSpec[] = [
     id: 'chartType',
     label: '图表类型',
     side: 'left',
+    cluster: 'chart',
+    fold: 2,
     render: (ctx) => chartTypeButtons(ctx),
     menu: (ctx) => ({
       type: 'submenu',
@@ -887,19 +910,41 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'footprintSettings',
-    label: 'Footprint 设置',
+    label: '成交量轨迹设置',
     side: 'left',
+    // 只有图型是 Footprint 时才有用，别的图型下不占工具条也不进 ⋮（评审：K 线图的 ⋮ 里不该有它）。
+    available: (ctx) => ctx.settings.chartType === 'footprint',
+    cluster: 'chart',
+    fold: 6,
     render: (ctx) => (
-      <ToolButton label="Footprint 设置" onClick={() => ctx.openSettings('footprint')}>
+      <ToolButton label="成交量轨迹设置" onClick={() => ctx.toggleSettings('footprint')}>
         <Grid3x3 />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: 'Footprint 设置', onSelect: () => ctx.openSettings('footprint') }),
+    menu: (ctx) => ({ type: 'item', label: '成交量轨迹设置', onSelect: () => ctx.toggleSettings('footprint') }),
+  },
+  {
+    id: 'price',
+    label: '最新价',
+    side: 'left',
+    cluster: 'quote',
+    fold: 4,
+    render: (ctx) => <ChartPrice ctx={ctx} />,
+  },
+  {
+    id: 'marketStats',
+    label: '市场统计',
+    side: 'left',
+    cluster: 'quote',
+    fold: 8,
+    render: (ctx) => <ChartStats ctx={ctx} />,
   },
   {
     id: 'drawings',
     label: '绘制对象',
     side: 'left',
+    cluster: 'analyze',
+    fold: 3,
     render: (ctx) => (
       <ToolButton
         label="绘制对象"
@@ -920,6 +965,8 @@ const tools: ToolSpec[] = [
     id: 'indicators',
     label: '指标',
     side: 'left',
+    cluster: 'analyze',
+    fold: 2,
     render: (ctx) => (
       <button
         type="button"
@@ -941,6 +988,8 @@ const tools: ToolSpec[] = [
     id: 'overlays',
     label: '覆盖层',
     side: 'left',
+    cluster: 'analyze',
+    fold: 4,
     render: (ctx) => (
       <DropdownTool
         title="覆盖层"
@@ -960,6 +1009,8 @@ const tools: ToolSpec[] = [
     id: 'replay',
     label: '回放',
     side: 'left',
+    cluster: 'analyze',
+    fold: 3,
     render: (ctx) => <ReplayTool ctx={ctx} />,
     menu: (ctx) => {
       const mode = currentMode()
@@ -985,6 +1036,8 @@ const tools: ToolSpec[] = [
     id: 'mouse',
     label: '鼠标',
     side: 'left',
+    cluster: 'view',
+    fold: 4,
     render: (ctx) => <DropdownTool title="鼠标" label={<MousePointer2 />} entries={choice(ctx, 'cursor', CURSORS)} />,
     menu: (ctx) => ({ type: 'submenu', label: '鼠标', entries: choice(ctx, 'cursor', CURSORS) }),
   },
@@ -992,6 +1045,8 @@ const tools: ToolSpec[] = [
     id: 'hide',
     label: '隐藏',
     side: 'left',
+    cluster: 'view',
+    fold: 5,
     render: (ctx) => <DropdownTool title="隐藏绘图 / 指标" label={<Eye />} entries={hideEntries(ctx)} />,
     menu: (ctx) => ({ type: 'submenu', label: '隐藏', entries: hideEntries(ctx) }),
   },
@@ -999,6 +1054,8 @@ const tools: ToolSpec[] = [
     id: 'objects',
     label: '对象树',
     side: 'left',
+    cluster: 'view',
+    fold: 5,
     render: (ctx) => (
       <ToolButton
         label="对象树"
@@ -1019,6 +1076,8 @@ const tools: ToolSpec[] = [
     id: 'dataWindow',
     label: '数据窗口',
     side: 'left',
+    cluster: 'view',
+    fold: 5,
     render: (ctx) => (
       <ToolButton
         label="数据窗口"
@@ -1038,8 +1097,10 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'templates',
-    label: '模板',
+    label: '图表模板',
     side: 'left',
+    cluster: 'view',
+    fold: 6,
     render: (ctx) => (
       <DropdownTool
         label={
@@ -1050,16 +1111,18 @@ const tools: ToolSpec[] = [
             </span>
           </>
         }
-        title={`模板：${ctx.instance.config.template ?? '未命名'}`}
+        title={`图表模板：${ctx.instance.config.template ?? '未命名'}`}
         entries={templateEntries(ctx)}
       />
     ),
-    menu: (ctx) => ({ type: 'submenu', label: '模板', entries: templateEntries(ctx) }),
+    menu: (ctx) => ({ type: 'submenu', label: '图表模板', entries: templateEntries(ctx) }),
   },
   {
     id: 'tradingPanel',
     label: '交易面板',
     side: 'left',
+    cluster: 'trade',
+    fold: 6,
     render: (ctx) => (
       <ToolButton
         label="交易面板"
@@ -1078,8 +1141,10 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'domTrader',
-    label: 'DOM Trader',
+    label: '盘口交易',
     side: 'left',
+    cluster: 'trade',
+    fold: 7,
     render: (ctx) => (
       <button
         type="button"
@@ -1087,43 +1152,22 @@ const tools: ToolSpec[] = [
         aria-pressed={ctx.settings.domTrader === true}
         onClick={() => toggle(ctx, 'domTrader')}
       >
-        DOM Trader
+        盘口交易
       </button>
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: 'DOM Trader',
+      label: '盘口交易',
       checked: ctx.settings.domTrader === true,
       onSelect: () => toggle(ctx, 'domTrader'),
-    }),
-  },
-  {
-    id: 'marketStats',
-    label: '市场统计',
-    side: 'left',
-    render: (ctx) => (
-      <span className="kc-tool-stats" title="没有连接时显示「—」">
-        {statsFor(ctx.market).map((stat) => (
-          <Lcd key={stat.id} inline label={stat.label} value={null} />
-        ))}
-      </span>
-    ),
-    menu: (ctx) => ({
-      type: 'submenu',
-      label: '市场统计',
-      entries: statsFor(ctx.market).map((stat): MenuEntry => ({
-        type: 'item',
-        label: stat.label,
-        hint: '—',
-        disabled: true,
-        onSelect: () => {},
-      })),
     }),
   },
   {
     id: 'scale',
     label: '比例',
     side: 'right',
+    cluster: 'axis',
+    fold: 5,
     render: (ctx) => <DropdownTool title="比例" label={<Scaling />} entries={scaleEntries(ctx)} />,
     menu: (ctx) => ({ type: 'submenu', label: '比例', entries: scaleEntries(ctx) }),
   },
@@ -1131,6 +1175,8 @@ const tools: ToolSpec[] = [
     id: 'linkPriceAxis',
     label: '链接价格轴',
     side: 'right',
+    cluster: 'axis',
+    fold: 6,
     render: (ctx) => (
       <ToolButton
         label="链接价格轴"
@@ -1151,6 +1197,8 @@ const tools: ToolSpec[] = [
     id: 'screenshot',
     label: '截图',
     side: 'right',
+    cluster: 'capture',
+    fold: 5,
     render: (ctx) => (
       <ToolButton
         label="截图"
@@ -1174,6 +1222,8 @@ const tools: ToolSpec[] = [
     id: 'goToDate',
     label: '转到日期',
     side: 'right',
+    cluster: 'capture',
+    fold: 4,
     render: (ctx) => (
       <ToolButton
         label="转到日期"
@@ -1190,8 +1240,10 @@ const tools: ToolSpec[] = [
     id: 'settings',
     label: '设置',
     side: 'right',
+    cluster: 'settings',
+    fold: 2,
     render: (ctx) => (
-      <ToolButton label="设置" title="设置（?）" onClick={() => ctx.openSettings()}>
+      <ToolButton label="设置" title="设置（?）" onClick={() => ctx.toggleSettings()}>
         <Settings />
       </ToolButton>
     ),
@@ -1199,7 +1251,7 @@ const tools: ToolSpec[] = [
       type: 'item',
       label: '设置',
       keys: hotkeyKeys('chart.settings'),
-      onSelect: () => ctx.openSettings(),
+      onSelect: () => ctx.toggleSettings(),
     }),
   },
 ]
@@ -1215,19 +1267,23 @@ export const chartSpec: PanelSpec = {
     ['canvas', '画布'],
     ['priceAxis', '价格轴'],
     ['timeAxis', '时间轴'],
-    ['footprint', 'Footprint'],
-    ['tpo', 'TPO'],
+    ['footprint', FOOTPRINT_NAME],
+    ['tpo', TPO_NAME],
     ['orderFlow', 'Order Flow'],
     ['trading', '交易'],
     ['drawing', '绘图'],
   ],
   fields,
   settingsTitle: '主图',
+  // 设置栏标题只写品种与周期（不露出 @sim 这种内部 id）；没选品种写「图表设置」。
+  settingsHeading: (ctx) =>
+    ctx.instance.symbol ? `${parseSymbolRef(ctx.instance.symbol).code} · ${timeframeLabel(ctx)}` : '图表设置',
   objectTabs: ['footprint', 'tpo', 'orderFlow'],
   layerName: (layer) =>
     isCompare(layer)
       ? `比较 ${parseSymbolRef(String(layer.params?.symbol ?? '')).code}`
       : (indicatorDef(layer.ref)?.name ?? layer.ref),
+  layerColor,
   indicatorLayers: (ref) => ref !== COMPARE_REF,
   layerInputs: (ref) => (ref === COMPARE_REF ? COMPARE_INPUTS : layerInputs(ref)),
   // 颜色按这是第几个比较品种从系列色里取，取 CSS 里的值存下（设置里看到的就是图上的）。

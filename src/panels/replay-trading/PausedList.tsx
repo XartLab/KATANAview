@@ -3,9 +3,10 @@ import { useState } from 'react'
 import type { Account } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { ConfirmButton } from '../journal/ConfirmButton'
-import { formatDateTime } from '../journal/journal-view'
+import { formatDateTimeOrDash } from '../journal/journal-view'
 import { usePanelHost } from '../kit/host'
 import { instrumentCode } from '../ledger-tables/ledger-view'
+import { EstimateBadge } from './EstimateBadge'
 import { useReplayZoneFor } from './replay-zone'
 
 // 暂停着的回放交易（退出回放、刷新页面后留下的）：继续要先开始回放，回放时刻不能比它记到的最后一刻早（Gateway 校验，接不上会说原因）；
@@ -27,9 +28,15 @@ export function PausedList({ accounts, replaying }: { accounts: readonly Account
           <li key={account.id}>
             <span className="kc-rt-paused-name">
               {account.name}
+              {meta?.fidelity === 'bar' && (
+                <>
+                  {' '}
+                  <EstimateBadge />
+                </>
+              )}
               <small>
                 {meta
-                  ? `${instrumentCode(meta.instrument)} · 记到 ${formatDateTime(meta.lastTime, zoneFor(meta.instrument))} · `
+                  ? `${instrumentCode(meta.instrument)} · 记到 ${formatDateTimeOrDash(meta.lastTime, zoneFor(meta.instrument))} · `
                   : ''}
                 {trades} 笔成交
               </small>

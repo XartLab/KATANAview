@@ -53,6 +53,8 @@ function setup(limits: { maxChannels?: number; opensPerSecond?: number; now?: ()
   }
   const server: ChannelServer = createChannelServer({
     version: 'test',
+    // 这一侧是界面（ui 角色）：account.watch 只给 ui（#424）
+    role: 'ui',
     clock,
     replays: createReplayRegistry(clock),
     sources: { list: () => [info], subscribe: () => () => {} },

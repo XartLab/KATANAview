@@ -10,6 +10,7 @@ import { createPaintHost } from './panels/kit/paint-host'
 import type { FromPaint, ToPaint } from './panels/kit/paint-protocol'
 import { PaintScheduler } from './panels/kit/paint-scheduler'
 import { PAINTERS } from './painters'
+import { setDisplayZone, type ZoneMessage } from './time/current'
 
 // 画图 Worker 的入口（图表包决策记录 0006 第二轮）：DOM、磁带这类 Canvas2D 面板的画布交到这里画，行情也在这里收；
 // 主线程卡顿时，靠数据推着走的帧（新成交、盘口变化）照常出。主线程由 main.tsx 建这个 Worker，经 panels/kit/paint-client 说话。
@@ -17,7 +18,7 @@ import { PAINTERS } from './painters'
 
 type Scope = {
   postMessage(message: FromPaint): void
-  onmessage: ((event: MessageEvent<ToPaint | ReplayMessage | ServiceMessage>) => void) | null
+  onmessage: ((event: MessageEvent<ToPaint | ReplayMessage | ServiceMessage | ZoneMessage>) => void) | null
   requestAnimationFrame?: (callback: (time: number) => void) => number
   fonts: FontFaceSet
 }
@@ -62,5 +63,9 @@ for (const face of [inter, mono]) {
 scope.onmessage = ({ data }) => {
   if (data.type === 'replay') setReplay(data.replay)
   else if (data.type === 'service') applyServiceMessage(data)
-  else host.handle(data)
+  // 显示时区变了（main.tsx 发来）：这个线程里的镜像跟着改，画家里写时间的地方全部重画。
+  else if (data.type === 'zone') {
+    setDisplayZone(data.zone)
+    host.invalidateAll()
+  } else host.handle(data)
 }

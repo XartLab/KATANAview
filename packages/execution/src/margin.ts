@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { canon, dec, ZERO, type Dec, type MarginMode, type Side } from '@katanaview/ledger'
-import type { MaintenanceBracket } from './margin-rules'
+import type { MaintenanceBracket } from './margin-rules.ts'
 
 // U 本位（线性）永续合约的保证金计算（纯函数，决策记录 0026）：名义价值、所需初始保证金、维持保证金、可用保证金、预估强平价，
 // 全仓与逐仓分开。金额、价格、数量一律是十进制字符串（ledger/num.ts 的十进制实例，18 位小数），不用浮点。

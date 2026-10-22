@@ -2,7 +2,7 @@
 import { layoutColumns, type LaidColumn } from '../kit/column-layout'
 import type { Context2D } from '../kit/paint-protocol'
 import { formatQuantity, type QuantityUnits, type SizeFormat } from '../kit/quantity-format'
-import { formatTime } from '../kit/time-format'
+import { formatTime } from '../../time/format'
 import type { ColumnState } from '../kit/types'
 import { formatAverage, formatSize, formatTick, isLarge, type TapeRow } from './tape-model'
 

@@ -2,7 +2,7 @@
 import { layoutColumns, type LaidColumn } from '../kit/column-layout'
 import type { Context2D } from '../kit/paint-protocol'
 import { formatQuantity, type SizeFormat } from '../kit/quantity-format'
-import { formatTime } from '../kit/time-format'
+import { formatTime } from '../../time/format'
 import type { ColumnState } from '../kit/types'
 import type { SpreadRow } from './bid-ask-model'
 

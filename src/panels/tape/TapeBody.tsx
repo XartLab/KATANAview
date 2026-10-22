@@ -2,6 +2,7 @@
 import { hotkeyText } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useState } from 'react'
+import { canvasFont } from '../kit/canvas-font'
 import { resolveColumns } from '../kit/config'
 import { playSound } from '../kit/alert-sound'
 import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
@@ -74,7 +75,7 @@ function TapeList({
   const paintView = (element: HTMLElement): TapePaintView => ({
     ...view,
     palette: readTapePalette(element, view.colors, view.altRow),
-    font: `${view.fontSize}px ${getComputedStyle(element).getPropertyValue('--font-sans').trim() || 'sans-serif'}`,
+    font: canvasFont(element, view.fontSize, 'sans'),
     decimals: precision,
     frozen,
     alerts: tapeAlerts(instance.config.layers),
@@ -90,7 +91,7 @@ function TapeList({
     ...freezeClearEntries(instance.id, frozen),
     { type: 'item', label: '复制面板', disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'separator' },
-    { type: 'item', label: '设置…', onSelect: () => ctx.openSettings() },
+    { type: 'item', label: '设置…', onSelect: () => ctx.toggleSettings() },
   ]
 
   const layout = layoutTapeColumns(view.columns, 100)
@@ -139,7 +140,7 @@ function TapeList({
         >
           {!status.ready && <PanelState tag="等待" title="等成交…" />}
           {status.ready && status.filteredOut && (
-            <PanelState tag="空" title="最近的成交都被筛掉了">
+            <PanelState title="最近的成交都被筛掉了">
               <p>放宽方向、最小金额或过滤条件。</p>
             </PanelState>
           )}

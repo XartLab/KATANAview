@@ -89,6 +89,7 @@
 | `subscribeCrosshair(listener)` | 十字线所在那根、窗格、那格价格轴上的值；光标离开时全为 null（图例回到最新一根）。`external` 为真是宿主用 `setCrosshair` 摆的那条，不是光标。光标没动、价格轴变了（惯性滑动、自动缩放）时，那格的价格变了也再发一次。开了 `crosshair.snap` 时，光标在主图里报的 `price`、`y` 是吸附后的（横线画在哪就报哪）；最新一根的开高低收变了、吸到的价跟着变，也再发一次。 |
 | `setCrosshair({ time, price })` / `setCrosshair(null)` | 宿主摆一条十字线：`time` 是某一根的开盘时间（竖线），`price` 不为 null 时再画价格横线（在主图里才画）；null 摘掉；没有这一根就不画。摆上去就是这张图现在的十字线，光标在图上也让位；指针在这张图上一动（移动、拖、滚轮、动到坐标轴上）就摘掉它，不会等光标走了再露出来。滚动、缩放、补历史、数据更新不摘：它按时间记，仍对着原来那根柱，事件里的序号跟着变。摆一条、摘一条的用法照 lightweight-charts 的 `setCrosshairPosition` / `clearCrosshairPosition`，指针优先的规则是我们自己定的。 |
 | `subscribeClick(listener)` / `subscribeDblClick(listener)` | `{ x, y, logical, index, time, bar, pane, price, hovered }`；`hovered` 是命中的可画层给的 id。拖过 3px 的松手不算单击；坐标轴上不发。 |
+| `setNow(source)` | 这张图的「现在」：十字线时间标签下面那行小字（「5 天 8 小时前」）和最新价标签的倒计时拿它当基准。`source` 是返回毫秒 epoch 的函数（每帧调用一次，要便宜）；省略或 `null` 是墙上时间。回放时宿主给回放时刻，不然回放里写的是离真实时钟多久 |
 | `subscribePanes(listener)` / `panes()` | 各窗格的位置 `{ id, top, height, left, right, collapsed, maximized }`，给宿主摆图例。`left` 是绘图区左边离图表左边多远（左边那列价格轴的宽，左边没有价格轴是 0），`right` 是右边那列价格轴的宽（没有是 0），图例写在两者之间；`collapsed` 是这格收成了细条（高 `COLLAPSED_HEIGHT`，28px），`maximized` 是这格被最大化了。 |
 | `subscribePaneChanges(listener)` | 在图上点窗格按钮（或调 `movePane`）改了窗格时收到 `PaneChange`：`{ type: 'move', id, over }` 是副图 `id` 跟相邻的 `over` 换了位，`{ type: 'layout', layout }` 是新的折叠与最大化。宿主据此存下来；它自己 `setStudies`、`setPaneLayout` 放进来的不发。 |
 | `regionAt(x, y)` | 图表里一个点（CSS 像素，x 相对图表左边、y 相对图表顶边）落在哪：`{ kind: 'plot' \| 'time' \| 'separator' \| 'corner' }`，或价格轴 `{ kind: 'price', side, pane, secondary }`（哪一边、哪一格；`secondary` 为真是副价格轴）。收成细条的格上没有价格轴，算 `corner`。宿主按它决定价格轴上右键弹什么菜单。 |
@@ -172,7 +173,7 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 |---|---|
 | `attachPrimitive(primitive)` | 挂一个可画层，返回摘掉它的函数。见 [可画层](primitives.md)。 |
 | `createPriceLine({ price, color, lineWidth?, lineStyle?, lineVisible?, axisLabelVisible?, title?, pane?, id?, draggable?, tag?, body?, bodyColor?, closable? })` | 加一条价格线，返回 `{ applyOptions, options, subscribeDrag, remove }`。线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中；再开 `draggable` 能拖着改价，`subscribeDrag` 收拖动的每一步（`start` / `move` / `end` / `cancel`）。`tag` 在线上画标签条（`title`、`body`、`closable` 的 ✕），`draggable: 'out'` 是线不动、只报拖到的价，见 [可画层](primitives.md#价格线)。 |
-| `setFillMarkers(markers)` | 成交箭头（照 TradingView 回放交易图上的成交标记）：整份替换。每个标记 `{ id, time, price, side, text }`：买入向上的箭头在成交价下方、卖出向下的在上方，旁边写 `text`（如 `0.5 @ 579.06`）；画在开盘时间不晚于 `time` 的最后一根 K 线上，不在可见范围的不画；同一根同一侧的几笔，文字往外叠。买用涨色、卖用跌色。给空数组摘掉全部。 |
+| `setFillMarkers(markers)` | 成交箭头（照 TradingView 回放交易图上的成交标记）：整份替换。每个标记 `{ id, time, price, side, text, qty? }`：买入向上的箭头在成交价下方、卖出向下的在上方，旁边写 `text`（如 `0.5 @ 579.06`）；给了 `qty` 就写 `qty @ 价`，价按价格轴的写法（跟轴上同一个数写得一样），`text` 不用；画在开盘时间不晚于 `time` 的最后一根 K 线上，不在可见范围的不画；同一根同一侧的几笔，文字往外叠。买用涨色、卖用跌色。给空数组摘掉全部。 |
 | `hitAt(x, y)` | 图表里 (x, y)（坐标同 `regionAt`）处命中的可画层的 id（标签条的 ✕ 是 `id:close`）；不在绘图区或没命中是 `null`。宿主的右键菜单据此认出点的是哪条线。 |
 
 ## 买一、卖一
@@ -199,7 +200,7 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 
 ## 其他导出
 
-`heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`formatBarTime`（`(time, { timeZone, intervalMs })`：一根柱的时间，写法跟十字线下面的时间标签一样，日线只写日期、不到一分钟的周期与非时间柱带秒）、`barTimeParts`（同样的参数，返回 `{ date, clock }`：同一段时间拆成日期和时刻两截，日线没有时刻，想把两截分行写的宿主用）、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、
+`heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`formatBarTime`（`(time, { timeZone, intervalMs, dayBars? })`：一根柱的时间，写法跟十字线下面的时间标签一样，日线只写日期、不到一分钟的周期与非时间柱带秒）、`barTimeParts`（同样的参数，返回 `{ date, clock }`：同一段时间拆成日期和时刻两截，日线没有时刻，想把两截分行写的宿主用）、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、
 `ADDED_SERIES_TYPES`、`DEFAULT_SERIES_OPTIONS`、`SOURCES`、
 `OrderBook`（按数据源的盘口更新维护一本盘口，见 [数据源](datafeed.md#盘口)）、`tradeBars`（逐笔建柱，见
 [数据源](datafeed.md#逐笔建柱)）、`PRICE_VOLUME` 与 `priceVolumeRows`（读柱的价位明细），以及全部公开类型（`Bar`、`ChartOptions`、`ChartApi`、

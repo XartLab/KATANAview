@@ -4,6 +4,10 @@
 
 ## 连接与权限
 
+用户在 **连接 › Agent** 里复制一句话发给你的 Agent：`Read <界面地址>/llms.txt and connect yourself to KATANA`（`agentInvite`，`src/connections/connection-view.ts`）。
+怎么连写在应用自己提供的说明文件 `public/llms.txt` 里（英文，给 Agent 读）：`window.katana.connect(...)`、`kind` 与 `name`、`describe()`、权限怎么来、只能给建议不能下单。改接口时一起改它。
+文件的路径与格式照 [llms.txt 约定](https://llmstxt.org/)（根路径下的 Markdown；2026-10-18 页面没读到，凭已知约定，待核对）。连上来之后窗口里的「正在等待你的 Agent」换成「xxx 已连上」。
+
 `window.katana` 上只有 `version` 和 `connect`。先报身份，拿到句柄，之后所有调用都从句柄上调（没有不带身份的调用）：
 
 ```js
@@ -13,7 +17,7 @@ k.describe()
 ```
 
 - `kind` 是 `openalice`、`script`、`other`；`name` 是 Agent 的名字（OpenAlice 写它的工作区 id，会话 id 写进 `session`，只进日志）。
-- **新连上来的 Agent 默认只能读界面状态**，别的都被拒。用户在「连接」里设每个 Agent 的权限：6 项资源，每项允许 / 先问 / 拒绝，加一个工作区范围。
+- **新连上来的 Agent 默认只能读界面状态**，别的都被拒。用户在 **菜单 › 连接 › Agent** 里设每个 Agent 的权限：6 项资源，每项允许 / 先问 / 拒绝，加一个工作区范围。
   说明见 [Agent 权限](agent-permissions.md)。
 - 被拒的读会抛 `AgentDenied`，被拒的写返回 `{ ok: false, code: 'denied', message }`，message 写明缺哪项、在哪里开。
 - 权限是「先问」的写，不立刻执行：返回 `{ ok: true, status: 'pending', id }`，人在界面里接受后才执行；用 `pending()` 看结果。
@@ -24,12 +28,13 @@ k.describe()
 | 接口 | 返回 |
 |---|---|
 | `describe()` | 全部工作区、格子、面板实例及其状态。 |
-| `catalog(market?)` | 新小部件目录（按市场裁剪），带菜单路径。 |
+| `catalog(market?)` | 新面板目录（按市场裁剪），带菜单路径。 |
 | `schema(kind)` | 某类面板能改的东西：设置字段、列、工具条；`built` 表示是否已实装。 |
 | `widget(widgetId)` | 某个面板实例。 |
 | `watchlists()` | 自选列表（跟账户走，所有工作区共用一份）：id、名字、品种、排序。 |
 | `symbolFavorites()` | 收藏的资产（品种搜索里加星的，资产代码如 `BTC`；跟账户走，所有工作区共用一份）。 |
 | `alerts()` | 价格告警（跟账户走）与触发记录。 |
+| `displayZone()` | 界面的显示时区（菜单 › 设置 › 时区，只有界面能改）：`{ setting, zone, offsetMinutes }`。`setting` 是原始选择（`local`、`utc` 或 IANA 名），`zone` 是对上界面文字用的时区名（选了「本地」时是这台电脑的 IANA 名），`offsetMinutes` 是现在的偏移。Agent 读回的时刻一律是毫秒时间戳，不受显示时区影响。图表的 `timezone` 设置多两个值：`global`（跟随全局，默认）和 `exchange`（品种所在交易所）。 |
 | `ledger.status()` | 交易台账的状态：`loading`、`ready`、`unsaved`（落盘失败，改动只在本次会话里）、`unavailable`（浏览器不让存，只在本次会话里记）、`locked`（库是旧格式，只读）；另有 `exported`（当前这份数据导出过，之后一有改动就变回 `false`）。 |
 | `ledger.export()` | 整库导出：返回 `{ ok, json, version, counts }`，`json` 是带版本的备份文本（账户、品种规格、成交、委托、资金流水、批次、剧本、标签、交易复盘）。台账因格式对不上锁住时也能导出（版本是库里的旧版本）。导入和重置只在界面上由人做，Agent 没有。 |
 | `ledger.read(query)` | 读交易台账：`kind` 是 `accounts`、`instruments`、`trades`、`orders`、`cashflows`、`batches`、`playbooks`、`tags`（错误类型）、`tripReviews`（交易复盘）、`positions`、`matches`（开平仓配对与盈亏）、`trips`（一笔笔交易：空仓到空仓，进行中的也在）、`summary`（账户汇总）；可带 `account`、`instrument`、`from`、`to`（UTC 毫秒）、`pending`（只看待确认批次里的）、`limit`（默认 1000，最多 10000）。金额、价格、数量都是十进制字符串。 |

@@ -3,7 +3,8 @@ import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { catalogFor } from '../panels/catalog'
 import { resolveSettings } from '../panels/kit/config'
-import { SettingsDialog } from '../panels/kit/SettingsDialog'
+import { DockLayout } from '../panels/kit/DockLayout'
+import { settingsOpeners } from '../panels/kit/settings-opener'
 import { TemplatesDialog } from '../panels/kit/TemplatesDialog'
 import { emptyBook } from '../panels/kit/templates'
 import { PanelToolbar } from '../panels/kit/PanelToolbar'
@@ -13,9 +14,11 @@ import { splitterTuning } from '../styles/motion'
 import { MAX_PANES, MAX_WORKSPACES, type ConsoleWorkspace, type DockSide, type WorkspacePane } from './model'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
-import { clampSplitRatio, snapSplitRatio, type SplitNode } from './split-tree'
+import { clampSplitRatio, horizontalNeighbour, snapSplitRatio, type SplitNode } from './split-tree'
 import type { ConsoleController } from './store'
 
+/** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
+export const MAIN_ID = 'kc-main'
 const GAP = splitterTuning.gapPx
 const EMPTY_BOOK = emptyBook()
 type SplitBranchNode = Extract<SplitNode, { kind: 'split' }>
@@ -129,6 +132,13 @@ function SplitBranch({
         onPointerCancel={(event) => stop(event.currentTarget, ratio)}
         onDoubleClick={() => onResize(bound(node.defaultRatio), path)}
         onKeyDown={(event) => {
+          // Enter 恢复默认位置，等价于双击。方向键、Home、End 与 role=separator 的 aria-value* 照 WAI-ARIA APG 的 Window Splitter 模式
+          // （2026-10-22 读自 w3.org/WAI/ARIA/apg/patterns/windowsplitter/）；APG 里 Enter 是折叠 / 还原一侧，我们没有折叠，改作恢复默认。
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            onResize(bound(node.defaultRatio), path)
+            return
+          }
           const sign = row
             ? event.key === 'ArrowRight'
               ? 1
@@ -166,7 +176,7 @@ export function dockSideAt(x: number, y: number, width: number, height: number):
   return 'center'
 }
 
-/** 活动面板：组装 PanelContext（UI 与 Agent 共用的 dispatch），渲染工具条、主体和设置对话框。主体出错只坏它自己（PanelBoundary）。 */
+/** 活动面板：组装 PanelContext（UI 与 Agent 共用的 dispatch），渲染工具条、主体（右边按需停靠设置栏）和面板的对话框。主体出错只坏它自己（PanelBoundary）。 */
 function ActivePanel({
   workspace,
   widget,
@@ -181,10 +191,14 @@ function ActivePanel({
   frame: Omit<Parameters<typeof PaneFrame>[0], 'toolbar' | 'children'>
 }) {
   const book = useSelector(controller.store, (state) => state.templates[widget.kind]) ?? EMPTY_BOOK
-  const [settingsTarget, setSettingsTarget] = useState<string | null>(null)
+  // 设置栏开着、又是这个面板的：看哪一页（面板状态，走 panelAction，一次只开一个，见 store 的 settings 动作）。
+  const dockTarget = useSelector(controller.store, (state) =>
+    state.settingsDock?.widgetId === widget.id ? state.settingsDock.target : null,
+  )
   const [templatesOpen, setTemplatesOpen] = useState(false)
   const [panelDialog, setPanelDialog] = useState<{ name: string; params: unknown } | null>(null)
   const spec = specFor(widget.kind)
+  const dispatch: PanelContext['dispatch'] = (action) => controller.panelAction(widget.id, action)
   const ctx: PanelContext = {
     instance: widget,
     workspaceId: workspace.id,
@@ -192,8 +206,9 @@ function ActivePanel({
     settings: resolveSettings(spec, widget.config.settings),
     market: workspace.market,
     sync: workspace.sync,
-    dispatch: (action) => controller.panelAction(widget.id, action),
-    openSettings: (target) => setSettingsTarget(target ?? ''),
+    dispatch,
+    ...settingsOpeners(dispatch),
+    settingsDock: dockTarget === null ? null : { target: dockTarget },
     templates: book,
     openTemplates: () => setTemplatesOpen(true),
     openDialog: (dialog) =>
@@ -207,22 +222,12 @@ function ActivePanel({
   return (
     <>
       <PaneFrame {...frame} toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}>
-        <PanelBoundary resetKey={widget}>
-          <Body ctx={ctx} />
-        </PanelBoundary>
+        <DockLayout ctx={ctx} panelName={panelName(widget.kind)}>
+          <PanelBoundary resetKey={widget}>
+            <Body ctx={ctx} />
+          </PanelBoundary>
+        </DockLayout>
       </PaneFrame>
-      {isBuilt(widget.kind) && (
-        <SettingsDialog
-          ctx={ctx}
-          title={widgetLabel(widget)}
-          open={settingsTarget !== null}
-          target={settingsTarget ?? ''}
-          onTarget={setSettingsTarget}
-          onOpenChange={(open) => {
-            if (!open) setSettingsTarget(null)
-          }}
-        />
-      )}
       {isBuilt(widget.kind) && (
         <TemplatesDialog ctx={ctx} title={widgetLabel(widget)} open={templatesOpen} onOpenChange={setTemplatesOpen} />
       )}
@@ -310,6 +315,7 @@ export function WorkspaceCanvas({
       },
       onReplace: (kind) => controller.replaceWidget(workspace.id, id, kind),
       onClone: () => controller.cloneWidget(workspace.id, id),
+      onMove: (direction) => controller.movePane(workspace.id, id, direction),
       onOpen: (newWindow) => {
         const nextId = `ws-${crypto.randomUUID()}`
         if (controller.copyWidgetToWorkspace(workspace.id, id, nextId)) onOpenWorkspace(nextId, newWindow)
@@ -327,6 +333,8 @@ export function WorkspaceCanvas({
       canMaximize: layout.panes.length > 1 && !narrow,
       canClose: layout.panes.length > 1 || widget !== null,
       canClone: layout.panes.length < MAX_PANES,
+      canMoveLeft: horizontalNeighbour(layout.tree, id, 'left') !== null,
+      canMoveRight: horizontalNeighbour(layout.tree, id, 'right') !== null,
       canOpen: workspaceCount < MAX_WORKSPACES,
       hasOtherPanes: layout.panes.length > 1,
       actions,
@@ -435,7 +443,7 @@ export function WorkspaceCanvas({
   const paneLabel = (pane: WorkspacePane) =>
     pane.widgets[pane.activeWidgetIndex] ? panelName(pane.widgets[pane.activeWidgetIndex].kind) : '空白区域'
   return (
-    <main ref={mainRef} className="kc-main">
+    <main ref={mainRef} id={MAIN_ID} tabIndex={-1} className="kc-main">
       {narrow && layout.panes.length > 1 && (
         <nav className="kc-mobile-pane-tabs" aria-label="工作区区域">
           {layout.panes.map((pane) => (

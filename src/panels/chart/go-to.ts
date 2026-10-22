@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DatafeedHandle, HistoryReach } from '@katanaview/chart'
 import { useSyncExternalStore } from 'react'
+import type { DisplayZone as Zone } from '../../time/zone'
 import type { PanelContext } from '../kit/types'
+import { chartZoneOf } from './chart-zone'
 import {
   barEnds,
   centeredOn,
@@ -12,9 +14,7 @@ import {
   pinnedLeft,
   rangeStart,
   showTime,
-  zoneOf,
   type RangePreset,
-  type Zone,
 } from './go-to-date'
 import { liveCharts } from './live-charts'
 import { chooseTimeframe } from './shared'
@@ -24,11 +24,11 @@ import type { ChartStatus } from './trade-feed'
 // 纯逻辑（区间 → 周期、日期解读、落到哪根柱）在 go-to-date.ts；这里碰图表实例（liveCharts）和数据源把手。
 // 三个入口各管自己的一件事：goToTime 转到某一刻、showCustomRange 看一段、showPreset 区间快捷键（同时改周期）。
 
-/** 这张图现在怎么看：周期（非时间柱没有）与时区（按图表的时区设置，见 go-to-date.ts 的 Zone）。 */
+/** 这张图现在怎么看：周期（非时间柱没有）与时区（这张图实际用的那个，见 chart-zone.ts）。 */
 export type View = { frame: string | null; zone: Zone }
-export const viewOf = (settings: PanelContext['settings']): View => ({
+export const viewOf = (settings: PanelContext['settings'], symbol: string | null): View => ({
   frame: settings.barType === 'time' ? String(settings.timeframe) : null,
-  zone: zoneOf(settings.timezone),
+  zone: chartZoneOf(settings, symbol),
 })
 
 /** 做成了（ok），或没做成以及为什么（message，对话框里写在输入框下面）。落点的说明走 setViewNote，不算失败。 */
@@ -306,7 +306,7 @@ function clipped(visible: { from: number; to: number } | null, first: number): s
  */
 export function showPreset(ctx: PanelContext, preset: RangePreset) {
   const id = ctx.instance.id
-  const { zone } = viewOf(ctx.settings)
+  const { zone } = viewOf(ctx.settings, ctx.instance.symbol)
   const request = { preset, zone, epoch: begin(id) }
   setViewNote(id, null)
   if (ctx.settings.barType === 'time' && ctx.settings.timeframe === preset.timeframe) {

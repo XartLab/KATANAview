@@ -9,6 +9,7 @@ import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { HEATMAP_LIVE, HEATMAP_PAINTER, type HeatmapColors, type HeatmapStatus, type HeatmapView } from './heatmap-view'
+import { canvasFont } from '../kit/canvas-font'
 
 // 热力图主体（主线程这一半）：热力、线、气泡与坐标轴都画在自己的画布上，在画图 Worker 里（heatmap-painter.ts）。
 // 这里算画法参数、显示状态，把滚轮、指针、双击转过去。
@@ -114,7 +115,7 @@ function HeatmapPlot({
     bubbleFill: settings.bubbleFill === 'dominant' ? 'dominant' : 'pie',
     mode: settings.mode === '3d' ? '3d' : '2d',
     colors: readColors(element),
-    font: `11px ${getComputedStyle(element).getPropertyValue('--font-mono').trim() || 'monospace'}`,
+    font: canvasFont(element, 'caption', 'mono'),
   })
 
   useEffect(() => {

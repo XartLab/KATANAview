@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { formatAxisPrice } from './format'
 import { PriceScale } from './price-scale'
 
 const make = (overrides: Partial<ConstructorParameters<typeof PriceScale>[0]> = {}) => {
@@ -259,5 +260,20 @@ describe('价格轴：宿主给定价格范围（价格轴联动）', () => {
     scale.setPriceRange(Number.NaN, 5)
     expect(scale.priceRange()).toEqual(before)
     expect(scale.autoScale).toBe(true)
+  })
+})
+
+describe('普通坐标的价格写法', () => {
+  it('轴标签就是 formatAxisPrice：按精度、不带千分位（图外的最新价、买卖条也用这一个函数）', () => {
+    const scale = make()
+    for (const [price, precision] of [
+      [107738.5, 1],
+      [107272, 1],
+      [0.22931, 5],
+      [1234567.891, 2],
+    ] as const) {
+      expect(scale.format(price, precision)).toBe(formatAxisPrice(price, precision))
+    }
+    expect(scale.format(107272, 1)).toBe('107272.0')
   })
 })

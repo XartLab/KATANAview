@@ -26,7 +26,7 @@ export { attachBidAsk } from './data/attach-bid-ask'
 export { OrderBook } from './data/order-book'
 export { tradeBars, type BarProgress, type TradeBarRule, type TradeBars } from './data/trade-bars'
 export { heikinAshi, inferPrecision, type UpdateKind } from './model/bars'
-export { formatValue } from './model/format'
+export { formatAxisPrice, formatValue } from './model/format'
 export {
   HEAT_LUT_SIZE,
   heatColor,
@@ -40,6 +40,16 @@ export { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, HeatGrid, type HeatTile }
 export { COLLAPSED_HEIGHT, NO_PANE_LAYOUT, type PaneChange, type PaneInfo, type PaneLayout } from './model/panes'
 export { ADDED_SERIES_TYPES, DEFAULT_SERIES_OPTIONS, type AddedSeriesType, type SeriesOptions } from './model/series'
 export { DAY_MS, barEndTime, dayBreakIndices, previousDayClose, utcDayStart } from './model/session'
+export {
+  formatUtcOffset,
+  isValidTimeZone,
+  zoneOffsetMs,
+  zonedParts,
+  zonedWallToTime,
+  type TimeZoneMode,
+  type WallClock,
+  type ZonedParts,
+} from './model/zone'
 export {
   barTimeParts,
   formatBarTime,
@@ -94,7 +104,13 @@ export {
   type PriceRange,
   type VisibleRangeEvent,
 } from './model/types'
-export type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } from './primitives/price-line'
+export type {
+  PriceLine,
+  PriceLineChip,
+  PriceLineDragEvent,
+  PriceLineInput,
+  PriceLineOptions,
+} from './primitives/price-line'
 export type {
   ChartPrimitive,
   PrimitiveAxisLabel,

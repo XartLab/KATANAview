@@ -12,6 +12,8 @@ import { emptyBook, templateDirty } from '../panels/kit/templates'
 import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
 import type { WatchlistAction } from '../panels/kit/watchlists'
 import { isBuilt, panelName, specFor } from '../panels/registry'
+import { agentTime } from '../time/format'
+import { zoneOffsetMs } from '@katanaview/chart'
 import { findWidget } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 
@@ -240,7 +242,7 @@ export const OPS = {
         })),
     }
   }),
-  /** 新小部件目录（按市场裁剪后），path 是菜单路径。 */
+  /** 新面板目录（按市场裁剪后），path 是菜单路径。 */
   catalog: read('state', (_ctx, market: MarketScope = 'all') => flattenCatalog(catalogFor(market))),
   /** 某类面板可改的东西：设置字段、列、工具条。 */
   schema: read('state', (_ctx, kind: string) => {
@@ -268,6 +270,20 @@ export const OPS = {
   watchlists: read('state', ({ controller }) => structuredClone(controller.store.state.prefs.watchlists)),
   /** 收藏的资产（跟账户走，所有工作区共用一份）：资产代码，如 BTC。 */
   symbolFavorites: read('state', ({ controller }) => [...controller.store.state.prefs.symbolFavorites]),
+  /**
+   * 界面的显示时区（用户在菜单 › 设置 › 时区里选的，只有界面能改）。Agent 读回的时刻一律是毫秒时间戳，不受它影响；
+   * 要对上界面上写的字，按 zone（IANA 名，选了「本地」时是这台电脑的）和 offsetMinutes（现在的偏移）换算。
+   * setting 是原始的选择：local、utc 或 IANA 名。图表的 timezone 设置另有「跟随全局」（global）和「交易所」（exchange）。
+   */
+  displayZone: read('state', ({ controller }) => {
+    const setting = controller.store.state.prefs.displayZone
+    const now = Date.now()
+    return {
+      setting,
+      zone: agentTime(now, setting).zone,
+      offsetMinutes: Math.round(zoneOffsetMs(now, setting) / 60_000),
+    }
+  }),
   /** 价格告警（跟账户走）与触发记录。 */
   alerts: read('state', ({ controller }) => structuredClone(controller.store.state.prefs.alerts)),
 

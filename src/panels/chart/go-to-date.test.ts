@@ -14,7 +14,6 @@ import {
   parseDateTime,
   rangeStart,
   toInputs,
-  zoneOf,
 } from './go-to-date'
 import { parseFrame } from '@katanaview/market'
 
@@ -162,11 +161,29 @@ describe('日期与时刻（parseDateTime、dayBounds、toInputs）', () => {
     }
   })
 
-  it('图表的时区设置：本地按本地，UTC 与交易所（图表现在就按 UTC 画）都按 UTC', () => {
-    expect(zoneOf('local')).toBe('local')
-    expect(zoneOf('utc')).toBe('utc')
-    expect(zoneOf('exchange')).toBe('utc')
-    expect(zoneOf(undefined)).toBe('utc')
+  it('IANA 时区：上海没有夏令时，纽约冬夏差一小时；夏令时当天的钟点按规则走（2026-03-08 拨快、2026-11-01 拨回）', () => {
+    expect(parseDateTime('2026-10-08', '09:30', 'Asia/Shanghai')).toBe(utc(2026, 10, 8, 1, 30))
+    expect(parseDateTime('2026-01-15', '09:30', 'America/New_York')).toBe(utc(2026, 1, 15, 14, 30))
+    expect(parseDateTime('2026-07-15', '09:30', 'America/New_York')).toBe(utc(2026, 7, 15, 13, 30))
+    // 春天拨快：02:30 不存在，顺延到拨快之后（03:30 EDT = 07:30 UTC）
+    expect(parseDateTime('2026-03-08', '02:30', 'America/New_York')).toBe(utc(2026, 3, 8, 7, 30))
+    // 秋天拨回：01:30 出现两次，取第一次（EDT = 05:30 UTC）
+    expect(parseDateTime('2026-11-01', '01:30', 'America/New_York')).toBe(utc(2026, 11, 1, 5, 30))
+  })
+
+  it('夏令时当天的一天不是 24 小时：纽约 2026-03-08 是 23 小时，2026-11-01 是 25 小时', () => {
+    const spring = dayBounds('2026-03-08', 'America/New_York')!
+    const fall = dayBounds('2026-11-01', 'America/New_York')!
+    expect((spring.end + 1 - spring.start) / 3_600_000).toBe(23)
+    expect((fall.end + 1 - fall.start) / 3_600_000).toBe(25)
+  })
+
+  it('输入框与时刻在 IANA 时区里互逆；跨日：UTC 凌晨在纽约是前一天', () => {
+    expect(toInputs(utc(2026, 11, 1, 3, 15), 'America/New_York')).toEqual({ date: '2026-10-31', time: '23:15' })
+    expect(toInputs(utc(2026, 10, 8, 20, 0), 'Asia/Shanghai')).toEqual({ date: '2026-10-09', time: '04:00' })
+    const at = parseDateTime('2026-12-31', '23:59', 'Asia/Shanghai')!
+    expect(toInputs(at, 'Asia/Shanghai')).toEqual({ date: '2026-12-31', time: '23:59' })
+    expect(toInputs(at, 'utc')).toEqual({ date: '2026-12-31', time: '15:59' })
   })
 })
 

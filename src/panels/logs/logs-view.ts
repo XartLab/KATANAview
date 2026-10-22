@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PanelContext } from '../kit/types'
 import { exportText } from '../../logging/export'
+import { formatDate, formatTime } from '../../time/format'
+import type { DisplayZone } from '../../time/zone'
 import {
   LEVEL_NAMES,
   LOG_LEVELS,
@@ -56,15 +58,16 @@ export function addedAbove(rows: readonly LogEntry[], previousNewestId: number |
   return index < 0 ? null : index
 }
 
-const stamp = (at: number) =>
-  new Date(at)
-    .toISOString()
-    .replace(/\.\d+Z$/, '')
-    .replace(/:/g, '-')
+const stamp = (at: number, zone?: DisplayZone) =>
+  `${formatDate(at, zone)}T${formatTime(at, false, zone).replace(/:/g, '-')}`
 
 /** 导出的文件：保留着的全部日志（不受面板上的筛选影响），文件名带导出的时刻。 */
-export function exportFile(entries: readonly LogEntry[], now: number): { name: string; text: string } {
-  return { name: `katana-logs-${stamp(now)}.txt`, text: exportText(entries) }
+export function exportFile(
+  entries: readonly LogEntry[],
+  now: number,
+  zone?: DisplayZone,
+): { name: string; text: string } {
+  return { name: `katana-logs-${stamp(now, zone)}.txt`, text: exportText(entries, zone) }
 }
 
 /** 现在开着哪几级；顺序固定成由严重到不严重。 */

@@ -14,7 +14,7 @@ import {
   createAccess,
   createTicketStore,
   type Access,
-  type Principal,
+  type Credential,
   type Rejection,
   type TicketStore,
 } from './access.ts'
@@ -32,7 +32,7 @@ export const MAX_CONNECTIONS = 16
 /** 开发 / 测试入口才有的东西（测试车道，dev/lanes.ts）；正式入口不传，依赖图里也没有它们（依赖规则 no-sim-in-product）。 */
 export type DevExtension = {
   /** 车道的 token 对应哪条车道；不认识返回 null。 */
-  resolveToken(token: string): Principal | null
+  resolveToken(token: string): Credential | null
   /** 处理 /__test/ 下的请求（自己验管理 token）；返回 true 表示处理了。 */
   route(request: IncomingMessage, response: ServerResponse, port: number): Promise<boolean>
   /** 服务要关了。 */
@@ -160,9 +160,14 @@ export function createService(options: ServiceOptions): Service {
     if (pathname === TICKET_PATH) {
       if (request.method !== 'POST')
         return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: 'POST, OPTIONS' })
-      return send(response, 200, tickets.issue(origin ?? '', decision.principal), cors)
+      return send(
+        response,
+        200,
+        tickets.issue(origin ?? '', { principal: decision.principal, role: decision.role }),
+        cors,
+      )
     }
-    const credentials = await routeCredentials(options.credentials ?? [], request, pathname)
+    const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)
     if (request.method !== 'GET')
       return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: CORS_METHODS })
@@ -179,14 +184,15 @@ export function createService(options: ServiceOptions): Service {
     if (!gate.ok) return rejectUpgrade(socket, gate.status)
     if (connections.size >= maxConnections) return rejectUpgrade(socket, 503)
     const offered = parseSubprotocols(request.headers['sec-websocket-protocol'])
-    const principal = offered ? tickets.redeem(offered.ticket, request.headers.origin) : null
-    if (principal === null) return rejectUpgrade(socket, 401)
-    const scope = hub.scope(principal)
+    const credential = offered ? tickets.redeem(offered.ticket, request.headers.origin) : null
+    if (credential === null) return rejectUpgrade(socket, 401)
+    const scope = hub.scope(credential.principal)
     if (!scope) return rejectUpgrade(socket, 401)
     sockets.handleUpgrade(request, socket, head, (ws) => {
       const connection = serveConnection(ws, {
         version: options.version,
         scope,
+        role: credential.role,
         ...tuning.connection,
         log: (message, error) => console.error(message, error instanceof Error ? error.message : ''),
       })
@@ -239,6 +245,8 @@ export function createService(options: ServiceOptions): Service {
         // 保持连接的客户端不会自己走：关掉空闲连接，其余连接也不再等。
         server.closeAllConnections()
       })
+      // 连接都关了再关交易模块的库（释放独占锁），免得关库时还有命令在跑
+      hub.close?.()
     },
   }
 }

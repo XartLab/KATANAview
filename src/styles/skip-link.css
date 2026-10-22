@@ -1,0 +1,21 @@
+/* 跳到主内容（#476 O-10）：平时移出屏幕，键盘聚焦时落到左上角。 */
+.kc-skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 1000;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-400);
+  color: var(--ink-100);
+  transform: translateY(-200%);
+}
+.kc-skip-link:focus-visible {
+  transform: none;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+/* 主区域只在跳转时被程序聚焦（tabIndex=-1），不画焦点框。 */
+.kc-main:focus {
+  outline: none;
+}

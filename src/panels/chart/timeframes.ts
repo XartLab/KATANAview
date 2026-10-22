@@ -11,6 +11,7 @@ import {
   type FrameUnit,
 } from '@katanaview/market'
 import type { Layer, PanelContext, Settings } from '../kit/types'
+import { frameTag } from './frame-tag'
 import {
   BAR_SIZES,
   BAR_TYPES,
@@ -121,7 +122,7 @@ export const intervalLabel = (interval: Interval): string =>
     ? frameLabel(interval.id)
     : `${labelOf(BAR_TYPES, interval.kind)} ${interval.size}${isPair(interval.kind) ? valueText(interval.kind, (interval as { value: number }).value) : ''}`
 export const shortLabel = (interval: Interval): string =>
-  interval.kind === 'time' ? interval.id : intervalLabel(interval)
+  interval.kind === 'time' ? frameTag(interval.id) : intervalLabel(interval)
 
 /** 设置里现在的周期。 */
 export function currentInterval(settings: Settings): Interval {

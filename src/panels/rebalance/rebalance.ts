@@ -1,5 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-import type { Instrument } from '@katanaview/market'
+import { rulesFor, type Instrument } from '@katanaview/market'
 import {
   tickPlaces,
   canon,
@@ -28,7 +27,8 @@ import { buildBook } from '../positions/position-book'
 // 2026-10-16 读自其源码）正是这里要避免的重复下单。
 // 当前组合、在途、可卖都来自仓位簿的同一个聚合器（buildBook / bookLeaves），这里不再聚合一遍。
 // 整手、涨跌停、费率是注入口（TradeRules），可卖用 BookInput.sellable，跟仓位簿同一个：面板不认市场（决策记录 0019）。
-// #305 的规则落地前，整手取台账品种规格的 qtyStep，涨跌停与费率没有来源（返回 null），界面写「未接入」，不编数（决策记录 0005）。
+// 整手先取品种的交易规则（市场包 rulesFor，#461），品种没有规则再取台账品种规格的 qtyStep；
+// 涨跌停要行情带前收盘价（#454 第 2 步），费率没有来源，都返回 null，界面写「未接入」，不编数（决策记录 0005）。
 //
 // 漂移 = Projected 权重 − 目标权重（正为超配）。设计卡 preview.html 的「漂移」列用的是当前权重；这里有意改用 Projected：
 // 否则在途单已经补上缺口的行会亮 amber 却没有交易，跟「已有在途订单不重复生成交易」矛盾（主会话 2026-10-16 在 #337 确认）。
@@ -42,10 +42,21 @@ export type TradeRules = {
   fee: (trade: { instrument: string; side: Side; qty: string; price: string }) => Money | null
 }
 
-/** 台账品种规格里的数量步长（> 0 才算数）；别的规则现在没有来源。 */
-export function ledgerRules(specs: ReadonlyMap<string, InstrumentSpec>): TradeRules {
+/**
+ * 整手：品种有交易规则（A 股等）时取规则里的递增单位（主板 100 股，科创板超出 200 股的部分 1 股），
+ * 没有规则时取台账品种规格的数量步长（> 0 才算数）。instrumentOf 从品种目录取品种，time 是取规则的时刻。
+ * 起始数量（科创板 200 股起）与卖出零头不在这里：TradeRules 买卖共用一个步长，留给 #305。
+ */
+export function tradeRules(
+  specs: ReadonlyMap<string, InstrumentSpec>,
+  instrumentOf: (ref: string) => Instrument | undefined,
+  time: number,
+): TradeRules {
   return {
     lot: (instrument) => {
+      const found = instrumentOf(instrument)
+      const rules = found ? rulesFor(found, time) : null
+      if (rules) return String(rules.lot.step)
       const step = specs.get(instrument)?.qtyStep
       return step !== undefined && dec(step).gt(0) ? step : null
     },

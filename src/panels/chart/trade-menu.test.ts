@@ -82,7 +82,7 @@ describe('右键菜单里的买卖两项', () => {
     expect(labelled([orderTicketEntry(host, ctx, 105560.6)])[0]).toBe('在 105,560.6 下单…')
   })
 
-  it('数量跟图头数量框（orderQty）', async () => {
+  it('数量跟买卖条的数量框（orderQty）', async () => {
     const { ledger, host, ctx } = await menuEnv()
     const ctx5 = { ...ctx, settings: { orderQty: 5 } } as unknown as PanelContext
     expect(labelled(tradeOrderEntries(host, ctx5, 95, 100))[0]).toBe('买入 5 @ 95 限价')

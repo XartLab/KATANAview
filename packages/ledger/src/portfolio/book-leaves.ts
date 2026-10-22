@@ -1,11 +1,10 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-import type { PositionRow } from '../derive'
-import { exitLegOf } from '../legs'
-import { qtyPlaces, tickPlaces } from '../format'
-import { canon, dec, ZERO, type Dec } from '../num'
-import { pnlCurrency, type Leg } from '../pairing'
-import type { Account, AccountSource, InstrumentSpec, Money, Order } from '../types'
-import { lastPriceOf, positionPnlAt, type OwnQuote, type Prices } from './money'
+import type { PositionRow } from '../derive.ts'
+import { exitLegOf } from '../legs.ts'
+import { qtyPlaces, tickPlaces } from '../format.ts'
+import { canon, dec, ZERO, type Dec } from '../num.ts'
+import { pnlCurrency, type Leg } from '../pairing.ts'
+import type { Account, AccountSource, InstrumentSpec, Money, Order } from '../types.ts'
+import { lastPriceOf, positionPnlAt, type OwnQuote, type Prices } from './money.ts'
 
 // 叶行（#338 起从 panels/positions 下沉到这一层，行为没改）：从台账的持仓、在途委托、行情算出叶行（一个账户的一个品种）。
 // 仓位簿面板按五种视角把它聚合成分组行；风险引擎（src/risk）用同一份叶行算敞口与集中度，Gateway 也在这一层之上。

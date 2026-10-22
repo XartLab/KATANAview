@@ -1,5 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-import { DAY_MS, dayBreakIndices } from '../model/session'
+import { dayBreakIndices, isDayBars } from '../model/session'
 import { strokeColumn } from '../render/canvas'
 import type { ChartPrimitive } from './primitive'
 
@@ -14,7 +13,7 @@ export function sessionBreaksPrimitive(): ChartPrimitive {
     layer: 'bottom',
     draw(scope) {
       const { options } = scope
-      if (!options.sessionBreaks || (options.intervalMs !== null && options.intervalMs >= DAY_MS)) return
+      if (!options.sessionBreaks || isDayBars(options)) return
       for (const index of dayBreakIndices(scope.bars, scope.visible.from, scope.visible.to))
         strokeColumn(scope.ctx, scope.dpr, scope.height, scope.x(index - 0.5), options.colors.sessionBreak)
     },

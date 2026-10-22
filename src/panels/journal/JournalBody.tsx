@@ -2,7 +2,6 @@
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
 import {
-  localClock,
   filterBy,
   filterRows,
   statsByCurrency,
@@ -11,6 +10,8 @@ import {
   type Playbook,
   type Trade,
 } from '@katanaview/ledger'
+import { zonedClock } from '../../time/clock'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Segmented } from '../../ui/Segmented'
 import '../../styles/journal.css'
 import { usePanelHost } from '../kit/host'
@@ -68,12 +69,14 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
   )
   const filter = filterOf(ctx.settings)
   const annualDays = annualDaysOf(ctx.settings)
+  const clock = zonedClock(useDisplayZone())
   const filtered = useMemo(
-    () => filterRows(data.rows, filter, now, localClock),
+    () => filterRows(data.rows, filter, now, clock),
     // oxlint-disable-next-line react/exhaustive-deps
     [
       data.rows,
       now,
+      clock,
       filter.period,
       filter.from,
       filter.to,
@@ -83,13 +86,13 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
       filter.playbook,
     ],
   )
-  const groups = useMemo(() => statsByCurrency(filtered, { clock: localClock, annualDays }), [filtered, annualDays])
+  const groups = useMemo(() => statsByCurrency(filtered, { clock, annualDays }), [filtered, annualDays, clock])
   const stats = pickStats(groups, String(ctx.settings.currency ?? ''))
   // 剧本页：按剧本分开看，所以剧本过滤不管用
   const unfiled = useMemo(
-    () => filterRows(data.rows, { ...filter, playbook: '' }, now, localClock),
+    () => filterRows(data.rows, { ...filter, playbook: '' }, now, clock),
     // oxlint-disable-next-line react/exhaustive-deps
-    [data.rows, now, filter.period, filter.from, filter.to, filter.account, filter.source, filter.instrument],
+    [data.rows, now, clock, filter.period, filter.from, filter.to, filter.account, filter.source, filter.instrument],
   )
   const sources = useMemo(() => new Map(data.accounts.map((a) => [a.id, a.source])), [data.accounts])
   const shownTrades = useMemo(
@@ -105,12 +108,13 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
         }),
         filter,
         now,
-        localClock,
+        clock,
       ),
     // oxlint-disable-next-line react/exhaustive-deps
     [
       data.trades,
       now,
+      clock,
       filter.period,
       filter.from,
       filter.to,
@@ -132,10 +136,10 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
         }),
         filter,
         now,
-        localClock,
+        clock,
       ),
     // oxlint-disable-next-line react/exhaustive-deps
-    [data.orders, now, filter.period, filter.from, filter.to, filter.account, filter.source, filter.instrument],
+    [data.orders, now, clock, filter.period, filter.from, filter.to, filter.account, filter.source, filter.instrument],
   )
 
   const page: JournalPage = isPage(ctx.settings.page) ? ctx.settings.page : 'stats'
@@ -151,7 +155,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
     content = stats ? (
       <StatsPage stats={stats} now={now} annualDays={annualDays} />
     ) : (
-      <PanelState tag="空" title={data.rows.length === 0 ? '还没有平仓的成交' : '没有符合过滤条件的平仓成交'}>
+      <PanelState title={data.rows.length === 0 ? '还没有平仓的成交' : '没有符合过滤条件的平仓成交'}>
         <p>
           {data.rows.length === 0
             ? '盈亏是平仓时才落袋的：开仓以后再平掉，就有一笔。到「成交」页看台账里已有的成交。'
@@ -162,7 +166,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
   else if (page === 'journal')
     content =
       filtered.length === 0 ? (
-        <PanelState tag="空" title={data.rows.length === 0 ? '还没有平仓的成交' : '没有符合过滤条件的平仓成交'}>
+        <PanelState title={data.rows.length === 0 ? '还没有平仓的成交' : '没有符合过滤条件的平仓成交'}>
           <p>日志一行是一次开仓配一次平仓。还没有配上的开仓不在这里。</p>
         </PanelState>
       ) : (

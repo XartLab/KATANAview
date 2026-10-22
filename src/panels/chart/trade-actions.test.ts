@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { dec } from '@katanaview/ledger'
 import { rawPrint } from '@katanaview/execution/testing'
 import { closeLine, dropProtection, moveLine, placeAt, placeMarket, tradeQty } from './trade-actions'
 import { orderLines, planTradeLines } from './trade-overlay'
@@ -12,11 +11,7 @@ const live = (orders: ReturnType<typeof ordersOf>) =>
   orders.filter((o) => o.state === 'working' || o.state === 'partial')
 
 /** Gateway 的持仓行 → 图上持仓线要的形状。 */
-const heldOf = (row: { qty: string; avgPrice: string | null; unrealized: { amount: string } | null }) => ({
-  qty: row.qty,
-  avgPrice: row.avgPrice,
-  unrealized: row.unrealized ? dec(row.unrealized.amount) : null,
-})
+const heldOf = (row: { qty: string; avgPrice: string | null }) => ({ qty: row.qty, avgPrice: row.avgPrice, pnl: null })
 
 async function longOne() {
   const env = await tradeEnv()
@@ -27,7 +22,7 @@ async function longOne() {
 }
 
 describe('下单数量', () => {
-  it('图头数量框填了正数用它，没填（0）、空、非数字用品种默认（外汇 1000 的判断在 replay-port.test）', () => {
+  it('买卖条的数量框填了正数用它，没填（0）、空、非数字用品种默认（外汇 1000 的判断在 replay-port.test）', () => {
     expect(tradeQty(5, PERP)).toBe('5')
     expect(tradeQty(0, PERP)).toBe('1')
     expect(tradeQty('', PERP)).toBe('1')

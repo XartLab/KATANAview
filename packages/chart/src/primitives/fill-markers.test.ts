@@ -118,6 +118,82 @@ describe('成交箭头', () => {
     expect(ys[1] - ys[0]).toBeGreaterThanOrEqual(12)
   })
 
+  it('文字不出窗格：成交在最右一根、文字比剩下的宽度长时，往左挪，两头都留在窗格里', () => {
+    const markers = fillMarkersPrimitive()
+    const text = 'W'.repeat(40)
+    markers.set([{ id: 'edge', time: 5 * 60_000, price: 100, side: 'buy', text }])
+    const { ctx, calls } = recorder()
+    drawMain(ctx, frame(markers.primitive))
+    const written = calls.find((call) => call.op === 'fillText' && call.args[0] === text)!
+    const x = written.args[1] as number
+    expect(x + (text.length * 6) / 2).toBeLessThanOrEqual(400)
+    expect(x - (text.length * 6) / 2).toBeGreaterThanOrEqual(0)
+  })
+
+  it('躲开价格线的标签条：买的文字挪到标签条下面，卖的挪到上面，不被盖住', () => {
+    const buy = { id: 'b', time: 5 * 60_000, price: 100, side: 'buy' as const, text: '买文字' }
+    const sell = { id: 's', time: 5 * 60_000, price: 108, side: 'sell' as const, text: '卖文字' }
+    const yOf = (calls: Call[], text: string) =>
+      calls.find((call) => call.op === 'fillText' && call.args[0] === text)!.args[2] as number
+    const free = fillMarkersPrimitive()
+    free.set([buy, sell])
+    const plain = recorder()
+    drawMain(plain.ctx, frame(free.primitive))
+    const block = { left: 0, right: 400, top: yOf(plain.calls, '买文字') - 9, bottom: yOf(plain.calls, '买文字') + 9 }
+    const dodged = fillMarkersPrimitive(() => [block])
+    dodged.set([buy])
+    const below = recorder()
+    drawMain(below.ctx, frame(dodged.primitive))
+    expect(yOf(below.calls, '买文字') - 6.5).toBeGreaterThanOrEqual(block.bottom)
+    const upper = { left: 0, right: 400, top: yOf(plain.calls, '卖文字') - 9, bottom: yOf(plain.calls, '卖文字') + 9 }
+    const dodgedSell = fillMarkersPrimitive(() => [upper])
+    dodgedSell.set([sell])
+    const above = recorder()
+    drawMain(above.ctx, frame(dodgedSell.primitive))
+    expect(yOf(above.calls, '卖文字') + 6.5).toBeLessThanOrEqual(upper.top)
+  })
+
+  it('同一根同一侧的几笔都碰到标签条：避让后仍然一笔一行往外叠，不重叠', () => {
+    const fills = (side: 'buy' | 'sell', price: number) =>
+      ['一', '二', '三'].map((text, k) => ({ id: side + k, time: 5 * 60_000 + k, price, side, text }))
+    const ysOf = (calls: Call[]) =>
+      calls
+        .filter((call) => call.op === 'fillText' && ['一', '二', '三'].includes(call.args[0] as string))
+        .map((call) => call.args[2] as number)
+    for (const [side, price] of [
+      ['buy', 100],
+      ['sell', 108],
+    ] as const) {
+      const free = fillMarkersPrimitive()
+      free.set(fills(side, price))
+      const plain = recorder()
+      drawMain(plain.ctx, frame(free.primitive))
+      const [first] = ysOf(plain.calls)
+      // 标签条盖住第一行（也盖住往外叠的第二行的一部分）
+      const block = { left: 0, right: 400, top: first - 9, bottom: first + 9 }
+      const dodged = fillMarkersPrimitive(() => [block])
+      dodged.set(fills(side, price))
+      const hit = recorder()
+      drawMain(hit.ctx, frame(dodged.primitive))
+      const ys = ysOf(hit.calls)
+      expect(ys).toHaveLength(3)
+      const sorted = [...ys].sort((a, b) => a - b)
+      for (let k = 1; k < sorted.length; k++) expect(sorted[k] - sorted[k - 1]).toBeGreaterThanOrEqual(13 - 1e-9)
+    }
+  })
+
+  it('给了 qty 的标记，价写成价格轴上同一个数的写法：同一个数在轴上与标记里一模一样（不带千分位也不多位数）', () => {
+    const markers = fillMarkersPrimitive()
+    markers.set([{ id: 'q', time: 60_000, price: 100.5, side: 'buy', text: '', qty: '1.5' }])
+    const { ctx, calls } = recorder()
+    const view = frame(markers.primitive)
+    drawMain(ctx, view)
+    // 价格轴对同一个数的写法（轴上的标签就是 price.format(价, 精度)）
+    const onAxis = view.price.format(100.5, view.precision)
+    expect(texts(calls)).toContain(`1.5 @ ${onAxis}`)
+    expect(onAxis).not.toContain(',')
+  })
+
   it('整份替换：空数组摘掉全部；内容没变不重画', () => {
     const markers = fillMarkersPrimitive()
     let updates = 0

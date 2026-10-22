@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DepthLevel } from '@katanaview/chart'
+import { formatHourMinute } from '../../time/format'
+import type { DisplayZone } from '../../time/zone'
 import { groupSide } from '../kit/grouping'
 import { formatQuantity, type QuantityUnits } from '../kit/quantity-format'
 
@@ -168,11 +170,7 @@ export function histogram(snapshots: readonly (Book | null)[], now: Book | null,
 export const formatChange = (value: number, units: QuantityUnits) =>
   `${value > 0 ? '+' : ''}${formatQuantity(value, units)}`
 
-const pad = (value: number) => String(value).padStart(2, '0')
-
-/** 直方图下面的时刻：格初的本地时间 HH:MM；最后一格写「现在」（OpenMarket 写 now）。 */
-export function bucketLabel(start: number, last: boolean): string {
-  if (last) return '现在'
-  const date = new Date(start)
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
+/** 直方图下面的时刻：格初按显示时区的 HH:MM；最后一格写「现在」（OpenMarket 写 now）。 */
+export function bucketLabel(start: number, last: boolean, zone?: DisplayZone): string {
+  return last ? '现在' : formatHourMinute(start, zone)
 }

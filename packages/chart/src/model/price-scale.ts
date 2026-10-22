@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { approach, MOTION } from '../motion/motion'
 import type { PriceScaleMode } from './types'
+import { formatAxisPrice } from './format'
 
 // 价格轴照 TradingView：自动模式按可见 K 线的最高最低 + 上下边距定范围；拖价格轴拉伸、竖直拖图平移后转手动；
 // 常规 / 对数 / 百分比（以第一根可见收盘为 0%）/ 以 100 为基准（第一根可见收盘记为 100）四种坐标，可反转。范围存在变换后的坐标里。
@@ -242,7 +243,7 @@ export class PriceScale {
     if (this.mode === 'percent') return this.percentFromBase(price)
     // 以 100 为基准写成普通的数（104.32），不带符号与百分号。
     if (this.mode === 'indexed') return this.toT(price).toFixed(2)
-    return price.toFixed(precision)
+    return formatAxisPrice(price, precision)
   }
 
   ticks(minSpacing: number): { price: number; y: number }[] {

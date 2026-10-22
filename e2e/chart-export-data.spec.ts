@@ -40,16 +40,14 @@ async function exportCsv(page: Page) {
 }
 
 /**
- * 图例里最新一根（没有十字线时）的收盘价，用户看到的字。数字是逐位滚动的，滚出去的旧字（k-roll-out）还在 DOM 里，不算。
+ * 图例里最新一根（没有十字线时）的收盘价，用户看到的字。数字是逐位滚动的：滚出去的旧字由 CSS 画、不在文本里，innerText 读到的就是完整的当前数字（滚动中也是）。
  */
 const legendClose = (page: Page) =>
   page
     .locator('.kc-legend-row.is-symbol .kc-legend-kv.is-value')
     .filter({ has: page.locator('i', { hasText: '收' }) })
     .locator('.k-roll')
-    .evaluate((roll) =>
-      [...roll.querySelectorAll('.k-roll-slot')].map((slot) => slot.lastElementChild!.textContent).join(''),
-    )
+    .evaluate((roll) => (roll as HTMLElement).innerText)
 
 test('chart-export-data', async ({ page }) => {
   // 放大到只看得见一小段，导出的仍是已载入的全部柱：行数 = 柱数，首末行跟图上的数据一致。
@@ -72,7 +70,7 @@ test('chart-export-data', async ({ page }) => {
   expect(bars).toHaveLength(before.length)
 
   // 文件名照截图：品种、周期、时刻（测试台固定在 2026-10-08 03:00 UTC）。
-  expect(name).toBe('SIM1USDT.P_sim-M5-2026-10-080300.csv')
+  expect(name).toBe('SIM1USDT.P_sim-M5-20261008-0300.csv')
   // 表头：时间、开高低收、成交量，后面是看得见的指标（隐藏的 EMA 不在）。
   expect(header).toEqual(['time', 'open', 'high', 'low', 'close', 'volume', 'SMA 20 收盘', 'RSI 14 收盘'])
   expect(rows).toHaveLength(bars.length)

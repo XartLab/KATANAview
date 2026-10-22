@@ -10,9 +10,9 @@ import {
   type LedgerPort,
 } from '@katanaview/ledger'
 import { T0 } from '@katanaview/ledger/testing'
-import { createGateway, TRADE_LOCK_KEY, type ExecutionGateway } from './gateway'
-import { createFakeReplayPort, rawPrint } from './test-port'
-import type { OrderRequest } from './types'
+import { createGateway, TRADE_LOCK_KEY, type ExecutionGateway } from './gateway.ts'
+import { createFakeReplayPort, rawPrint } from './test-port.ts'
+import type { OrderRequest } from './types.ts'
 
 // Execution Gateway 的测试（决策记录 0006、0016）：交易锁、账户权威与场所、Agent 的待确认订单、下单到成交写进台账的整条线。
 // 回放用测试自己放的逐笔成交（test-port.ts），价格最小价位 1、数量步长 0；手算的结果写在用例注释里。
@@ -765,5 +765,111 @@ describe('Agent 的待确认订单', () => {
     expect(gateway.acceptPending(b.ok ? b.id! : '')).toMatchObject({ ok: false, code: 'ended' })
     expect(gateway.store.state.pending.map((x) => x.state)).toEqual(['rejected', 'rejected'])
     expect(orders(ledger)).toHaveLength(0)
+  })
+})
+
+describe('decorateVenue：更新订阅走装饰后的场所', () => {
+  it('装饰器包在 onUpdate 外面的，成交时能看到更新（服务靠它推 fill 事件）；dispose 时订阅被释放', async () => {
+    const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), now: () => T0 + 24 * 3600_000 })
+    await ledger.ready
+    const fake = createFakeReplayPort()
+    const seenFills: string[] = []
+    let released = 0
+    const gateway = createGateway({
+      ledger,
+      storage: { getItem: () => null, setItem: () => {} },
+      replay: fake.port,
+      specFor: (ref) => SPECS[ref] ?? null,
+      decorateVenue: (venue) => ({
+        ...venue,
+        onUpdate: (listener) => {
+          const stop = venue.onUpdate((update) => {
+            listener(update)
+            for (const fill of update.fills) seenFills.push(fill.orderId)
+          })
+          return () => {
+            released += 1
+            stop()
+          }
+        },
+      }),
+    })
+    fake.start(1, START)
+    const opened = gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP })
+    if (!opened.ok) throw new Error(opened.message)
+    fake.feed(PERP, [rawPrint(t(1), 100, 100)])
+    const placed = gateway.place({ account: opened.id!, instrument: PERP, side: 'buy', type: 'market', qty: '1' }, 'ui')
+    expect(placed).toMatchObject({ ok: true })
+    fake.feed(PERP, [rawPrint(t(2), 100, 100)])
+    expect(seenFills).toHaveLength(1)
+    gateway.dispose()
+    expect(released).toBe(1)
+  })
+})
+
+describe('按 K 线估算的回放交易（#394，决策记录 0032）', () => {
+  const MIN = 60_000
+  /** 回放起点之后第 n 根 1 分钟线。 */
+  const bar = (n: number, open: number, high: number, low: number, close: number, volume = 100) => ({
+    time: START + n * MIN,
+    end: START + (n + 1) * MIN,
+    open,
+    high,
+    low,
+    close,
+    volume,
+  })
+  const metaOf = (ledger: Ledger) =>
+    (ledger.query({ kind: 'accounts' }) as { replay: { fidelity?: string; lastTime: number } }[])[0].replay
+
+  it('这一段没有逐笔：账户记成按 K 线估算，撮合用已收盘的 K 线，不订逐笔', async () => {
+    const env = await setup()
+    env.fake.barsOnly(PERP)
+    env.fake.start(1, START)
+    const opened = env.gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP })
+    const account = opened.ok ? opened.id! : ''
+    expect(metaOf(env.ledger).fidelity).toBe('bar')
+    expect(env.fake.barTapeCount()).toBe(1)
+    expect(env.fake.tapeCount()).toBe(0)
+
+    // 市价买 1、括号单止盈 103 止损 98：下一根（开盘在提交时刻）开100 高104 低97 收102
+    // 入场：按开盘价 100；止盈止损都在这一根范围里 → 止盈这一根不成交（B6）；止损的额度在入场成交的那个点之后才有：
+    // 路径 O100 L97 H104 C102，100→97 这一段止损到价按触发价 98
+    env.gateway.place(
+      { account, instrument: PERP, side: 'buy', type: 'market', qty: '1', takeProfit: '103', stopLoss: '98' },
+      'ui',
+    )
+    env.fake.feedBars(PERP, [bar(0, 100, 104, 97, 102)])
+    expect(trades(env.ledger).map((x) => `${x.side} ${x.price}x${x.qty} @${x.time - START}`)).toEqual([
+      'buy 100x1 @0',
+      'sell 98x1 @20000',
+    ])
+    expect(live(env.ledger)).toEqual([])
+    expect(env.gateway.quote(account, PERP)).toBe('102')
+    expect(metaOf(env.ledger).lastTime).toBe(t(20_000))
+  })
+
+  it('有逐笔的那一段照旧按逐笔撮合，账户上不带估算标记', async () => {
+    const { ledger, fake } = await withAccount()
+    expect(metaOf(ledger).fidelity).toBeUndefined()
+    expect(fake.tapeCount()).toBe(1)
+    expect(fake.barTapeCount()).toBe(0)
+  })
+
+  it('按逐笔撮合的回放交易接不到没有逐笔的那一段上；按 K 线估算的照样接得上', async () => {
+    const tick = await withAccount()
+    tick.fake.stop()
+    tick.fake.barsOnly(PERP)
+    tick.fake.start(2, t(10))
+    expect(tick.gateway.resumeReplayAccount(tick.account)).toMatchObject({ ok: false, code: 'venue' })
+
+    const env = await setup()
+    env.fake.barsOnly(PERP)
+    env.fake.start(1, START)
+    const opened = env.gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP })
+    env.fake.stop()
+    env.fake.start(2, t(10))
+    expect(env.gateway.resumeReplayAccount(opened.ok ? opened.id! : '')).toMatchObject({ ok: true })
+    expect(env.fake.barTapeCount()).toBe(1)
   })
 })

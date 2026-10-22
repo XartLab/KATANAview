@@ -28,8 +28,8 @@ export type TestService = {
   stop(signal: NodeJS.Signals): Promise<void>
 }
 
-/** 起服务进程（允许的页面来源是测试页的来源），等它写好交接文件。 */
-export async function startService(): Promise<TestService> {
+/** 起服务进程（允许的页面来源是测试页的来源），等它写好交接文件。extraEnv 追加或覆盖环境变量。 */
+export async function startService(extraEnv: Record<string, string> = {}): Promise<TestService> {
   const admin = randomBytes(24).toString('hex')
   const spawned: ChildProcess = spawn(
     process.execPath,
@@ -40,6 +40,9 @@ export async function startService(): Promise<TestService> {
         KATANA_SERVICE_HANDOFF: HANDOFF,
         KATANA_SERVICE_ORIGINS: PAGE_ORIGIN,
         KATANA_TEST_ADMIN_TOKEN: admin,
+        // 币安不连外网：默认不装配（#325）；要测币安的用例自己给指向本机假交易所的配置。
+        KATANA_BINANCE: 'off',
+        ...extraEnv,
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     },
@@ -72,7 +75,14 @@ export type PanelRequest = {
   settings?: Record<string, unknown>
   /** 画图 Worker 里的画家（成交带这类）：画家跑在真的 Worker 里，自己连服务。 */
   paintWorker?: boolean
+  /** 已连接的数据源（默认 service:sim）。 */
+  connections?: readonly string[]
   peer?: { kind?: string; symbol?: string | null; settings?: Record<string, unknown> }
+  /** 在主体上面画面板的工具条（回放按钮在上面；工具条要宽一点才放得下，给 width）。 */
+  toolbar?: boolean
+  /** 面板大小，默认 560 × 320。 */
+  width?: number
+  height?: number
 }
 
 /**
@@ -85,12 +95,14 @@ export async function openViaService(page: Page, endpoint: () => Endpoint | null
     kind: request.kind,
     connect: 'service',
     settings: JSON.stringify(request.settings ?? {}),
-    width: '560',
-    height: '320',
+    width: String(request.width ?? 560),
+    height: String(request.height ?? 320),
   })
   params.set('symbol', request.symbol ?? 'SIM1USDT.P@sim')
+  if (request.connections) params.set('connections', JSON.stringify(request.connections))
   if (request.paintWorker) params.set('paint', 'worker')
   if (request.peer) params.set('peer', JSON.stringify(request.peer))
+  if (request.toolbar) params.set('toolbar', 'on')
   await page.goto(`/panel.html?${params}`)
   await page.waitForFunction(() => window.panelHarness !== undefined)
 }

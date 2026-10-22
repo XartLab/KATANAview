@@ -1,5 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-import type { PriceLine, PriceLineDragEvent, PriceLineInput } from '@katanaview/chart'
+import type { PriceLine, PriceLineChip, PriceLineDragEvent, PriceLineInput } from '@katanaview/chart'
 import type { LineTone, TradeLineSpec } from './trade-overlay'
 
 // 图上的交易线（#253）跟台账对上：多的摘掉、少的加上、价或标签变了的改（跟 alert-lines.ts 一个路数）。
@@ -8,6 +7,21 @@ import type { LineTone, TradeLineSpec } from './trade-overlay'
 export type TradeLineEntry = { line: PriceLine; stop: () => void; spec: TradeLineSpec; dragging: boolean }
 export type TradeLineColors = Record<LineTone, string>
 
+/** 标签条左边的小块：⇅ 用持仓线的颜色，止盈用涨色、止损用跌色（虚线框，占位）。 */
+function chipsOf(spec: TradeLineSpec, colors: TradeLineColors, up: string, down: string): PriceLineChip[] {
+  return spec.chips.map((chip) =>
+    chip.key === 'reverse'
+      ? { key: 'reverse', icon: 'reverse', color: colors.position, interactive: chip.interactive }
+      : {
+          key: chip.key === 'takeProfit' ? 'tp' : 'sl',
+          text: chip.key === 'takeProfit' ? 'TP' : 'SL',
+          color: chip.key === 'takeProfit' ? up : down,
+          dashed: true,
+          interactive: chip.interactive,
+        },
+  )
+}
+
 /** 这条线的画法：持仓线实线粗一点，委托线虚线；标签条第二段的涨跌色由调用方按图的涨跌色给。 */
 function inputOf(spec: TradeLineSpec, colors: TradeLineColors, up: string, down: string): PriceLineInput {
   return {
@@ -15,13 +29,15 @@ function inputOf(spec: TradeLineSpec, colors: TradeLineColors, up: string, down:
     color: colors[spec.tone],
     lineStyle: spec.tone === 'position' ? 'solid' : 'dashed',
     lineWidth: spec.tone === 'position' ? 2 : 1,
-    id: spec.id,
+    id: spec.interactive ? spec.id : null,
     title: spec.title,
     body: spec.body,
     bodyColor: spec.bodyTone === null ? null : spec.bodyTone === 'up' ? up : down,
     tag: true,
-    closable: true,
+    closable: spec.interactive,
     draggable: spec.draggable,
+    tagAlign: spec.align,
+    chips: chipsOf(spec, colors, up, down),
   }
 }
 
@@ -52,6 +68,8 @@ export function syncTradeLines(
       if (now.body !== next.body) patch.body = next.body
       if (now.bodyColor !== next.bodyColor) patch.bodyColor = next.bodyColor
       if (now.color !== next.color) patch.color = next.color
+      if (now.tagAlign !== next.tagAlign) patch.tagAlign = next.tagAlign
+      if (JSON.stringify(now.chips) !== JSON.stringify(next.chips)) patch.chips = next.chips
       if (Object.keys(patch).length > 0) existing.line.applyOptions(patch)
       continue
     }

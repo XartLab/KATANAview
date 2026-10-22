@@ -16,8 +16,8 @@ import {
   levelOf,
   restingSameSideQty,
   type EvalContext,
-} from './evaluate'
-import type { Limit } from './types'
+} from './evaluate.ts'
+import type { Limit } from './types.ts'
 
 // 使用度、三档、只许减仓的判定表、事前投影。期望值手算。
 

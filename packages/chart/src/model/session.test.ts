@@ -48,6 +48,11 @@ describe('一天按 UTC 0 点切', () => {
     expect(previousDayClose(tied, 3, null)).toBe(6)
   })
 
+  it('previousDayClose：dayBars（月线、年线没有定长周期）没有昨天', () => {
+    expect(previousDayClose(hourly, 3, null, true)).toBeNull()
+    expect(previousDayClose(hourly, 3, null, false)).toBe(11)
+  })
+
   it('跨周末、没有成交的日子取前面最近的一根', () => {
     const gap = [bar('2026-10-09T20:00', 100), bar('2026-10-12T08:00', 101)]
     expect(previousDayClose(gap, 1, 3_600_000)).toBe(100)

@@ -25,14 +25,19 @@ const SYMBOL = 'PERP@t'
 const START = Date.UTC(2026, 0, 5, 10)
 const STEP = 60_000
 
-const port = (): ReplayPort => ({
-  current: () => {
-    const replay = currentReplay()
-    return replay ? { session: replay.session, time: Math.floor(replayTime(replay, Date.now())) } : null
-  },
-  subscribe: subscribeReplay,
-  tape: createFakeReplayPort().port.tape,
-})
+const port = (): ReplayPort => {
+  const fake = createFakeReplayPort().port
+  return {
+    current: () => {
+      const replay = currentReplay()
+      return replay ? { session: replay.session, time: Math.floor(replayTime(replay, Date.now())) } : null
+    },
+    subscribe: subscribeReplay,
+    fidelity: fake.fidelity,
+    tape: fake.tape,
+    bars: fake.bars,
+  }
+}
 
 async function setup() {
   const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), now: () => START + 86_400_000 })

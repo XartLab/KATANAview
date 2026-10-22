@@ -8,9 +8,9 @@ import { expect, test } from '@playwright/test'
 test.use({ viewport: { width: 900, height: 900 } })
 
 test('agent-permissions-ui', async ({ page }) => {
-  await page.goto('/agents.html?connections')
-  const section = page.getByRole('region', { name: 'Agent 权限' })
-  await expect(section.getByText('还没有 Agent 连上来过')).toBeVisible()
+  await page.goto('/agents.html?connections&page=agent')
+  const section = page.getByRole('region', { name: '已连上的 Agent' })
+  await expect(section.getByText('还没有 Agent 连上来')).toBeVisible()
 
   // Agent 连上来：出现一行，默认只能读界面状态。
   await page.evaluate(() => {
@@ -18,7 +18,7 @@ test('agent-permissions-ui', async ({ page }) => {
   })
   const row = section.getByRole('group', { name: 'my-bot 的权限' })
   await expect(row).toBeVisible()
-  await expect(row.getByText('本地脚本 · 自定义 · 全部工作区')).toBeVisible()
+  await expect(row.getByText('本地脚本 · 全部工作区 · 默认只能读界面')).toBeVisible()
 
   // 改面板被拒：行里写缺哪项，并有一键开启。
   const denied = await page.evaluate(() => {
@@ -51,7 +51,11 @@ test('agent-permissions-ui', async ({ page }) => {
   // 预设「协作」一次填好六项；改成「委托」以后改面板直接生效。
   await row.getByRole('group', { name: 'my-bot 的预设' }).getByRole('button', { name: '协作' }).click()
   await expect(orders.getByRole('button', { name: '拒绝' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(row.getByText('本地脚本 · 协作 · 全部工作区')).toBeVisible()
+  await expect(row.getByText('本地脚本 · 全部工作区')).toBeVisible()
+  await expect(row.getByRole('group', { name: 'my-bot 的预设' }).getByRole('button', { name: '协作' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await row.getByRole('group', { name: 'my-bot 的预设' }).getByRole('button', { name: '委托' }).click()
   await expect(orders.getByRole('button', { name: '先问' })).toHaveAttribute('aria-pressed', 'true')
   const ran = await page.evaluate(() => {

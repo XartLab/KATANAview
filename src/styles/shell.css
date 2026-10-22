@@ -6,7 +6,7 @@
   gap: 4px;
   flex: 0 0 var(--rail-compact-h);
   min-width: 0;
-  padding: 0 8px;
+  padding: 0 var(--inset-x);
   background: var(--bg-100);
 }
 .kc-topbar > * {
@@ -26,7 +26,7 @@
   gap: 4px;
   padding: 6px 8px;
   color: var(--ink-300);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
   cursor: default;
   user-select: none;
 }
@@ -58,7 +58,7 @@
   margin: 0;
   padding: 6px 12px;
   color: var(--ink-300);
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 .kc-workspace-new-window {
   opacity: 0;
@@ -79,7 +79,76 @@
   cursor: default;
 }
 
-/* 设置窗口（#397）：顶部一行搜索，下面左栏分页 + 右边这一页（左栏与面板设置窗同一套 kc-settings-nav）。 */
+/* 设置窗口（#397）：左栏分页（顶上搜索）+ 右边这一页。面板设置原来也是这样的窗，#352 起改成停靠的设置栏，窗的版式只剩这里用。 */
+/* 窗的底是 bg-400，--ink-300 的次要文字在上面只有 4.45:1，达不到 axe color-contrast 的 4.5:1：窗内把这一档取成 --ink-200。 */
+.kc-settings {
+  --ink-300: var(--ink-200);
+}
+.kc-settings-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+/* 左栏照 OpenMarket asd-sidebar：项 32 高 · 圆角 7，悬停 4% 白，当前 7% 白 + 600 */
+.kc-settings-nav {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 200px;
+  padding: 6px 0 12px;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  overflow-y: auto;
+}
+.kc-settings-nav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 32px;
+  margin: 2px 6px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-300);
+  text-align: left;
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition:
+    background-color 0.1s,
+    color 0.1s;
+}
+.kc-settings-nav button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-settings-nav button:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.kc-settings-nav button[aria-current='true'] {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink-100);
+  font-weight: 600;
+}
+/* 右边照 OpenMarket asd-panel：更亮一级的底，正文一页往下滚 */
+.kc-settings-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-400);
+}
+.kc-settings-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 24px 24px;
+  scroll-padding-top: 8px;
+}
 /* 搜索框在左栏顶上（照 macOS 系统设置），和下面的页按钮左右对齐 */
 .kc-app-settings-search {
   flex: none;
@@ -94,12 +163,14 @@
 }
 .kc-settings-page-head {
   flex: none;
-  padding: 14px 24px 4px;
+  padding: 12px 24px 4px;
 }
 .kc-settings-page-head h3 {
   margin: 0;
   color: var(--ink-100);
-  font: 600 14px/20px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  line-height: 20px;
 }
 .kc-settings-rows {
   display: flex;
@@ -111,7 +182,7 @@
   margin: 0;
   padding: 24px;
   color: var(--ink-300);
-  font: 400 12.5px/18px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
 }
 
 /* 关于窗口（#397）。 */
@@ -131,17 +202,20 @@
   border: 1px solid var(--signal-orange);
   border-radius: 10px;
   color: var(--signal-orange);
-  font: 700 26px/1 var(--font-display);
+  font: var(--text-display) var(--font-display);
+  font-weight: 700;
+  line-height: 1;
 }
 .kc-about-name {
   margin: 0;
   color: var(--ink-100);
-  font: 600 16px/22px var(--font-sans);
+  font: var(--text-title) var(--font-sans);
+  line-height: 22px;
 }
 .kc-about-facts {
   margin-top: 8px;
   text-align: left;
-  font-size: 12.5px;
+  font-size: var(--text-body-size);
 }
 .kc-about-facts a {
   color: var(--signal-orange);
@@ -162,7 +236,8 @@
   border-radius: 7px;
   background: transparent;
   color: var(--ink-200);
-  font: 500 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   transition:
     background-color 0.12s,
     color 0.12s;
@@ -180,7 +255,9 @@
   border: 1px solid var(--signal-orange);
   border-radius: 5px;
   color: var(--signal-orange);
-  font: 700 13px/1 var(--font-display);
+  font: var(--text-body) var(--font-display);
+  font-weight: 700;
+  line-height: 1;
 }
 .kc-menu-alert-dot {
   position: absolute;
@@ -208,7 +285,7 @@
   width: 180px;
   height: 32px;
   min-width: 0;
-  padding: 0 4px 0 10px;
+  padding: 0 4px 0 8px;
   border-radius: 8px 8px 0 0;
   color: var(--ink-300);
   background: transparent;
@@ -241,18 +318,22 @@
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 500 11.5px/32px var(--font-sans);
-  letter-spacing: 0.1px;
+  font: var(--text-data) var(--font-sans);
+  line-height: 32px;
 }
 .kc-tab-market {
   color: var(--ink-300);
-  font: 500 10px/1 var(--font-sans);
+  font: var(--text-micro) var(--font-sans);
+  font-weight: 500;
+  line-height: 1;
 }
 /* 快捷键提示用 ink-300：在标签底色上对比度 4.9，过 WCAG AA 的 4.5（ink-400 只有 1.8，axe 报 color-contrast，#5）。 */
 .kc-tab-hotkey {
   margin-left: auto;
   color: var(--ink-300);
-  font: 500 10px/1 var(--font-sans);
+  font: var(--text-micro) var(--font-sans);
+  font-weight: 500;
+  line-height: 1;
 }
 .kc-tab-close {
   display: grid;
@@ -288,7 +369,8 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 5px;
   background: rgba(255, 255, 255, 0.04);
-  font: 500 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
 }
 .kc-tab-add {
   display: grid;
@@ -333,7 +415,8 @@
   border-radius: 12px;
   background: transparent;
   color: var(--ink-300);
-  font: 500 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -365,7 +448,9 @@
   border-radius: 12px;
   background: transparent;
   color: var(--ink-300);
-  font: 600 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -416,12 +501,13 @@
   gap: 2px;
   min-width: 0;
   color: var(--ink-100);
-  font: 400 12.5px/16px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
 .kc-pending-list li small {
   color: var(--ink-300);
-  font-size: 11.5px;
+  font-size: var(--text-caption-size);
 }
 .kc-pending-list li > span {
   display: inline-flex;
@@ -441,11 +527,12 @@
 }
 .kc-pending-kind {
   flex: none;
-  padding: 1px 6px;
+  padding: 2px 6px;
   border: 1px solid var(--line-200);
   border-radius: 4px;
   color: var(--ink-200);
-  font: 600 10.5px/1.4 var(--font-sans);
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1.4;
 }
 .kc-pending-kind.is-order {
   border-color: var(--signal-amber);
@@ -453,7 +540,7 @@
 }
 .kc-pending-list details {
   color: var(--ink-300);
-  font-size: 11.5px;
+  font-size: var(--text-caption-size);
 }
 .kc-pending-list summary {
   cursor: pointer;
@@ -466,12 +553,13 @@
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.04);
   color: var(--ink-200);
-  font: 400 11px/1.45 var(--font-mono);
+  font: var(--text-caption) var(--font-mono);
+  line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .kc-pending-list ul.is-done {
-  margin-top: 10px;
+  margin-top: 12px;
   opacity: 0.7;
 }
 /* 顶栏右端的提示音开关：关着时图标换成静音、带一点琥珀色，一眼看得出。 */
@@ -511,12 +599,13 @@
 .kc-pinned-tool {
   flex-shrink: 0;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 0;
   border-radius: 7px;
   background: transparent;
   color: var(--ink-200);
-  font: 500 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   transition:
     background-color 0.12s,
     color 0.12s;
@@ -674,7 +763,7 @@
 .kc-dock-preview span {
   padding: var(--space-1) var(--space-2);
   background: var(--bg-300);
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 .kc-dock-left {
   right: 50%;
@@ -691,7 +780,7 @@
 .kc-mobile-pane-tabs {
   display: flex;
   flex: 0 0 32px;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
   margin-bottom: var(--space-2);
   border-bottom: 1px solid var(--line-200);
@@ -724,6 +813,7 @@
   min-width: 0;
   min-height: 0;
   border: var(--hairline);
+  border-radius: var(--radius-panel);
   background: var(--bg-300);
   box-shadow: var(--plate);
 }
@@ -735,7 +825,7 @@
   flex: 0 0 40px;
   min-width: 0;
   height: 40px;
-  padding: 0 6px;
+  padding: 0 var(--inset-x);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   background: var(--bg-300);
   cursor: default;
@@ -748,7 +838,9 @@
   color: var(--ink-300);
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 600 12.5px/1.3 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  line-height: 1.3;
 }
 .kc-panel-header.has-toolbar .kc-pane-title {
   flex: 0 1 120px;
@@ -782,12 +874,13 @@
 }
 .kc-pane-empty h2 {
   margin: 0;
-  font: 600 15px/1.3 var(--font-sans);
+  font: var(--text-title) var(--font-sans);
+  line-height: 1.3;
 }
 .kc-pane-empty p {
   margin: var(--space-1) 0 var(--space-3);
   color: var(--ink-300);
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 .kc-empty-choose {
   min-width: 150px;
@@ -796,7 +889,7 @@
   display: flex;
   flex: 0 0 24px;
   min-width: 0;
-  gap: 1px;
+  gap: 2px;
   overflow-x: auto;
   border-top: 1px solid var(--line-200);
   background: var(--bg-300);
@@ -824,7 +917,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--text-caption-size);
   user-select: none;
 }
 .kc-widget-tab-close {
@@ -835,7 +928,7 @@
   width: 20px;
   height: 20px;
   color: var(--ink-300);
-  font-size: 13px;
+  font-size: var(--text-body-size);
   line-height: 1;
   cursor: pointer;
 }
@@ -885,19 +978,18 @@
 /* Shell dialogs（外观见 ui.css 的 .k-dlg）. */
 .kc-manager-message {
   color: var(--ink-200);
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 .kc-warn-text {
   font-style: normal;
   color: var(--signal-amber);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
-.kc-manager-table,
-.kc-table {
+.kc-manager-table {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  margin: 10px 12px;
+  gap: 2px;
+  margin: 8px 12px;
   padding: 4px;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 10px;
@@ -905,29 +997,25 @@
   min-height: 200px;
   overflow: auto;
 }
-.kc-manager-row,
-.kc-table-row {
+.kc-manager-row {
   display: grid;
   grid-template-columns: 2fr 1fr 0.6fr 1fr 0.9fr;
   align-items: center;
   gap: 8px;
   min-height: 32px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-radius: 6px;
-  font: 400 12.5px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
   font-variant-numeric: tabular-nums;
   outline: 0;
   cursor: default;
 }
-.kc-table-row {
-  grid-template-columns: 48px 2fr 1fr 1.4fr;
-}
-.kc-manager-row.is-head,
-.kc-table-row.is-head {
+.kc-manager-row.is-head {
   min-height: 26px;
   color: var(--ink-300);
-  font: 700 9.5px/1 var(--font-sans);
-  letter-spacing: 0.07em;
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1;
+  letter-spacing: var(--text-micro-tracking);
   text-transform: uppercase;
 }
 .kc-manager-row:not(.is-head):hover {
@@ -958,11 +1046,11 @@
   outline: 0;
 }
 .kc-toast {
-  padding: 10px 10px 10px 12px;
+  padding: 12px 12px 12px 12px;
   background: var(--bg-400);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-left: 2px solid var(--signal-orange);
-  border-radius: 10px;
+  border-radius: var(--radius-overlay);
   box-shadow:
     0 16px 48px rgba(0, 0, 0, 0.55),
     0 2px 8px rgba(0, 0, 0, 0.3);
@@ -979,32 +1067,35 @@
 .kc-toast-content {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
 }
 .kc-toast-icon {
   flex: none;
   width: 16px;
   height: 16px;
-  margin-top: 1px;
+  margin-top: 2px;
   color: var(--signal-orange);
 }
 .kc-toast-text {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 .kc-toast-title {
   margin: 0;
   color: var(--ink-100);
-  font: 600 12.5px/16px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
 .kc-toast-description {
   margin: 0;
   color: var(--ink-300);
-  font: 400 11.5px/15px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 15px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -1017,7 +1108,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 12px 18px 6px;
+  padding: 12px 16px 6px;
 }
 .kc-alert-row {
   display: flex;
@@ -1035,11 +1126,42 @@
   flex-direction: column;
   gap: 2px;
   color: var(--ink-200);
-  font: 400 12.5px/16px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 16px;
 }
 .kc-alert-label small {
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
+}
+/* 「设置 › 外观」页的行：照设置行（OpenMarket i-overlay-settings-row）——标题一行、灰色说明一行、控件靠右，行与行之间留白、画一条细线。 */
+.kc-appearance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 0;
+}
+.kc-appearance-row + .kc-appearance-row {
+  border-top: 1px solid var(--line-100);
+}
+.kc-appearance-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-appearance-title {
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+}
+.kc-appearance-hint {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 17px;
+}
+.kc-appearance-row > :last-child {
+  flex: none;
 }
 .kc-sound-volume {
   display: flex;
@@ -1054,7 +1176,8 @@
 .kc-sound-value {
   min-width: 4ch;
   color: var(--ink-100);
-  font: 500 12px/1 var(--font-mono);
+  font: var(--text-data) var(--font-mono);
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -1068,7 +1191,8 @@
 .kc-sound-group {
   margin-left: 6px;
   color: var(--ink-300);
-  font: 400 11px/1 var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 1;
 }
 .kc-alert-symbol {
   display: inline-flex;
@@ -1076,7 +1200,8 @@
   gap: 8px;
   min-width: 0;
   color: var(--ink-100);
-  font: 400 12.5px/16px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
 .kc-alert-symbol b {
@@ -1084,13 +1209,13 @@
 }
 .kc-alert-symbol small {
   color: var(--ink-300);
-  font-size: 11.5px;
+  font-size: var(--text-caption-size);
 }
 .kc-alert-message {
   min-height: 16px;
   margin: 4px 0 0;
   color: var(--ink-300);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-alert-message.is-bad {
   color: var(--signal-amber);

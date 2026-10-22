@@ -58,7 +58,6 @@ export function TradesBody({ ctx }: { ctx: PanelContext }) {
         <NoAccounts ctx={ctx} />
       ) : rows.length === 0 ? (
         <PanelState
-          tag="空"
           title="还没有成交"
           actions={
             <>

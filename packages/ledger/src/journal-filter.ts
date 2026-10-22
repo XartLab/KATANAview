@@ -1,7 +1,6 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-import { dayKey, daysInMonth, parseDayKey, type Clock } from './journal-clock'
-import type { JournalRow } from './journal'
-import { ACCOUNT_SOURCES, type AccountSource } from './types'
+import { dayKey, daysInMonth, parseDayKey, type Clock } from './journal-clock.ts'
+import type { JournalRow } from './journal.ts'
+import { ACCOUNT_SOURCES, type AccountSource } from './types.ts'
 
 // 交易日志顶上那一行过滤（#232 实测 ATAS X）：时段（全部 / 今天 / 近 7 天 / 近 30 天 / 近 3 月 / 近一年 / 自定义）、起止日期、
 // 账户、品种、剧本。时段按平仓时间算（盈亏是平仓时才落袋的），按本地日历的天切。

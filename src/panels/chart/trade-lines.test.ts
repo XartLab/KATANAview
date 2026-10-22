@@ -52,6 +52,9 @@ const spec = (orderId: string, patch: Partial<TradeLineSpec> = {}): TradeLineSpe
   protection: false,
   leg: null,
   draggable: true,
+  align: 'left',
+  chips: [],
+  interactive: true,
   ...patch,
 })
 
@@ -67,10 +70,16 @@ describe('图上的交易线', () => {
           id: 'trade:position',
           target: { kind: 'position' },
           tone: 'position',
-          title: '多',
-          body: '1  +3',
+          title: '多 1',
+          body: '+3.00 USDT',
           bodyTone: 'up',
           draggable: 'out',
+          align: 'right',
+          chips: [
+            { key: 'reverse', interactive: true },
+            { key: 'takeProfit', interactive: false },
+            { key: 'stopLoss', interactive: false },
+          ],
         }),
       ],
       chart,
@@ -83,6 +92,47 @@ describe('图上的交易线', () => {
       { id: 'trade:position', color: '#08f', lineStyle: 'solid', lineWidth: 2, draggable: 'out', bodyColor: '#0f0' },
     ])
     expect(created.every((input) => input.tag === true && input.closable === true)).toBe(true)
+    // 持仓线：标签靠右；左边 ⇅（持仓线的颜色、能点）、TP（涨色）、SL（跌色）两个虚线占位块
+    expect(created[1]).toMatchObject({
+      tagAlign: 'right',
+      chips: [
+        { key: 'reverse', icon: 'reverse', color: '#08f', interactive: true },
+        { key: 'tp', text: 'TP', color: '#0f0', dashed: true, interactive: false },
+        { key: 'sl', text: 'SL', color: '#f00', dashed: true, interactive: false },
+      ],
+    })
+    expect(created[0]).toMatchObject({ tagAlign: 'left', chips: [] })
+  })
+
+  it('只读的线（手工 / 导入账户的持仓）：没有 id、不能拖、没有 ✕，只画', () => {
+    const { chart, created } = fakeChart()
+    syncTradeLines(
+      new Map(),
+      [spec('ro', { id: 'trade:ro:a1', interactive: false, draggable: false, align: 'right', tone: 'position' })],
+      chart,
+      COLORS,
+      LOOK,
+      () => {},
+    )
+    expect(created[0]).toMatchObject({ id: null, closable: false, draggable: false, tagAlign: 'right' })
+  })
+
+  it('左边的小块变了（有了止盈委托，TP 占位块没了）才改线', () => {
+    const { chart, applied } = fakeChart()
+    const entries = new Map<string, TradeLineEntry>()
+    const held = (keys: ('reverse' | 'takeProfit' | 'stopLoss')[]) =>
+      spec('p', {
+        id: 'trade:position',
+        align: 'right',
+        chips: keys.map((key) => ({ key, interactive: key === 'reverse' })),
+      })
+    syncTradeLines(entries, [held(['reverse', 'takeProfit', 'stopLoss'])], chart, COLORS, LOOK, () => {})
+    syncTradeLines(entries, [held(['reverse', 'stopLoss'])], chart, COLORS, LOOK, () => {})
+    expect(applied).toHaveLength(1)
+    expect(applied[0].chips).toEqual([
+      { key: 'reverse', icon: 'reverse', color: '#08f', interactive: true },
+      { key: 'sl', text: 'SL', color: '#f00', dashed: true, interactive: false },
+    ])
   })
 
   it('台账里没了的线摘掉并退订；新出现的加上；没变的不动', () => {

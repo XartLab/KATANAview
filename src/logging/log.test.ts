@@ -124,12 +124,15 @@ describe('日志', () => {
 })
 
 describe('导出', () => {
-  it('一行一条，最新的在前，时间是 ISO，换行压成空格', () => {
+  it('一行一条，最新的在前，时间是 ISO（带偏移，按显示时区），换行压成空格', () => {
     const log = createLog({ now: () => Date.UTC(2026, 9, 11, 3, 4, 5, 6) })
     log.info('workspace', '新建')
     log.warn('connections.data', '第一行\n第二行')
-    expect(exportText(log.entries())).toBe(
+    expect(exportText(log.entries(), 'utc')).toBe(
       '2026-10-11T03:04:05.006Z\t警告\t数据源\t第一行 第二行\n2026-10-11T03:04:05.006Z\t信息\t工作区\t新建',
+    )
+    expect(exportText(log.entries(), 'Asia/Shanghai').split('\n')[1]).toBe(
+      '2026-10-11T11:04:05.006+08:00\t信息\t工作区\t新建',
     )
   })
 })

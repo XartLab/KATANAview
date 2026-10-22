@@ -1,7 +1,6 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-import { canon, dec, parseDec, ZERO, type Dec } from './num'
-import type { SpecIn } from './pairing'
-import type { Trip } from './trips'
+import { canon, dec, parseDec, ZERO, type Dec } from './num.ts'
+import type { SpecIn } from './pairing.ts'
+import type { Trip } from './trips.ts'
 
 // MAE / MFE：一笔交易持仓期间的最大浮亏、最大浮盈（#390，决策记录 0027）。纯函数，行情由调用方给，这一层不拿行情。
 //

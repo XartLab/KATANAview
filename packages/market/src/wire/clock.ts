@@ -28,6 +28,13 @@ export type ReplayRegistry = {
   end(session: number): void
   /** 这一段回放的时钟（读的总是最新参数）；没有这一段返回 null。 */
   clockFor(session: number): ServiceClock | null
+  /**
+   * 现在的这一段回放：最近一次收下参数的那一段（界面同一时刻只有一段回放在放），连同它回放到的时刻；它结束了、被挤掉了是 null。
+   * 服务里的回放场所（交易，决策记录 0029）据此知道「现在在回放哪一段」。
+   */
+  current(): { session: number; time: number } | null
+  /** 回放开始、换段、结束、参数变了（播放、暂停、前进、改速度）时通知；返回取消订阅函数。 */
+  subscribe(listener: () => void): () => void
 }
 
 /**
@@ -38,6 +45,11 @@ export type ReplayRegistry = {
 export function createReplayRegistry(base: ServiceClock, keep = 8): ReplayRegistry {
   type Entry = { params: ReplayClockParams; clock: ServiceClock; ticks: Set<() => void> }
   const sessions = new Map<number, Entry>()
+  const listeners = new Set<() => void>()
+  let latest: number | null = null
+  const notify = () => {
+    for (const listener of listeners) listener()
+  }
   const touch = (session: number) => {
     const entry = sessions.get(session)
     if (!entry) return null
@@ -52,6 +64,8 @@ export function createReplayRegistry(base: ServiceClock, keep = 8): ReplayRegist
       if (known) {
         known.params = params
         touch(params.session)
+        latest = params.session
+        notify()
         for (const tick of new Set(known.ticks)) tick()
         return true
       }
@@ -74,9 +88,23 @@ export function createReplayRegistry(base: ServiceClock, keep = 8): ReplayRegist
       }
       sessions.set(params.session, entry)
       while (sessions.size > keep) sessions.delete(sessions.keys().next().value as number)
+      latest = params.session
+      notify()
       return true
     },
-    end: (session) => void sessions.delete(session),
+    end(session) {
+      if (!sessions.delete(session)) return
+      if (latest === session) latest = null
+      notify()
+    },
     clockFor: (session) => touch(session)?.clock ?? null,
+    current() {
+      const entry = latest === null ? undefined : sessions.get(latest)
+      return entry && latest !== null ? { session: latest, time: Math.floor(entry.clock.now()) } : null
+    },
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
   }
 }

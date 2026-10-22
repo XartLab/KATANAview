@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { Bot } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { agentClient, SIM_AGENT_AVAILABLE, type AgentId, type AgentPref } from '../connections/agents'
+import type { AliceClient } from '../connections/alice'
+import type { Tone } from '../connections/connection-view'
+import { Button } from '../ui/Button'
+import { Led } from '../ui/Led'
+import { TextInput } from '../ui/TextInput'
+
+// 「对话面板的 Agent」（#181）：对话面板里跟你聊天的 Agent 接本机的 OpenAlice；开发构建里多一个演示用的模拟 Agent。同一时间只连一个。
+// 连着 OpenAlice 时探一次它的 /api/version，状态照实说：连上了（带版本）、连不上（带原因和怎么办）。
+
+type Probe = { state: 'checking' } | { state: 'ok'; version: string } | { state: 'down'; message: string }
+
+function useProbe(agent: AgentPref, open: boolean): Probe | null {
+  const client = open && agent.connected === 'openalice' ? agentClient(agent) : null
+  // 结果记着是探哪个客户端的：换了地址先算「正在连接」；关了窗就清掉，下次打开重新探。
+  const [result, setResult] = useState<{ client: AliceClient; probe: Probe } | null>(null)
+  if (client === null && result !== null) setResult(null)
+  useEffect(() => {
+    if (!client) return
+    const controller = new AbortController()
+    // probe 自己接住错误、不会 reject。
+    void client.probe(controller.signal).then((answer) => {
+      if (!controller.signal.aborted)
+        setResult({
+          client,
+          probe: answer.ok ? { state: 'ok', version: answer.version } : { state: 'down', message: answer.message },
+        })
+    })
+    return () => controller.abort()
+  }, [client])
+  if (client === null) return null
+  return result?.client === client ? result.probe : { state: 'checking' }
+}
+
+function Row({
+  name,
+  note,
+  tone,
+  status,
+  on,
+  onToggle,
+  children,
+}: {
+  name: string
+  note: string
+  tone: Tone
+  status: string
+  on: boolean
+  onToggle: () => void
+  children?: React.ReactNode
+}) {
+  return (
+    <li className="kc-chat-agent">
+      <div className="kc-chat-agent-head">
+        <Bot aria-hidden="true" />
+        <span className="kc-chat-agent-name">
+          <b>{name}</b>
+          <small>{note}</small>
+          <span className="kc-conn-status" data-tone={tone}>
+            <Led state={tone} label={status} />
+            <span>{status}</span>
+          </span>
+        </span>
+        <Button size="sm" aria-label={`${on ? '断开' : '连接'} ${name}`} onClick={onToggle}>
+          {on ? '断开' : '连接'}
+        </Button>
+      </div>
+      {children}
+    </li>
+  )
+}
+
+export function ChatAgents({
+  agent,
+  open,
+  onChange,
+}: {
+  agent: AgentPref
+  open: boolean
+  onChange: (next: AgentPref) => void
+}) {
+  const probe = useProbe(agent, open)
+  const [draft, setDraft] = useState(agent.url)
+  // 地址在别处改了（存的时候被规整过），输入框跟着换：跟上一次的地址比，在渲染时调整。
+  const [shownUrl, setShownUrl] = useState(agent.url)
+  if (agent.url !== shownUrl) {
+    setShownUrl(agent.url)
+    setDraft(agent.url)
+  }
+  const toggle = (id: AgentId, on: boolean) =>
+    onChange({ ...agent, connected: on ? id : agent.connected === id ? null : agent.connected })
+  const commitUrl = () => {
+    if (draft.trim() !== agent.url) onChange({ ...agent, url: draft })
+  }
+
+  const aliceOn = agent.connected === 'openalice'
+  const alice: { tone: Tone; status: string } = !aliceOn
+    ? { tone: 'off', status: '未连接' }
+    : probe?.state === 'ok'
+      ? { tone: 'ok', status: `已连接，OpenAlice 版本 ${probe.version || '未知'}` }
+      : probe?.state === 'down'
+        ? { tone: 'warn', status: `连不上（${probe.message}）：确认 OpenAlice 在本机运行、地址没写错` }
+        : { tone: 'on', status: '正在连接…' }
+
+  return (
+    <ul className="kc-chat-agents" aria-label="对话面板的 Agent">
+      <Row
+        name="OpenAlice"
+        note="本机的 OpenAlice，在对话面板里跟你聊天"
+        {...alice}
+        on={aliceOn}
+        onToggle={() => toggle('openalice', !aliceOn)}
+      >
+        <label className="kc-chat-agent-url">
+          <span>地址</span>
+          <TextInput
+            size="sm"
+            aria-label="OpenAlice 地址"
+            value={draft}
+            spellCheck={false}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={commitUrl}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') commitUrl()
+              if (event.key === 'Escape') setDraft(agent.url)
+            }}
+          />
+        </label>
+      </Row>
+      {SIM_AGENT_AVAILABLE && (
+        <Row
+          name="模拟 Agent"
+          note="开发版里的演示：按脚本回话，不是真的模型"
+          tone={agent.connected === 'sim' ? 'ok' : 'off'}
+          status={agent.connected === 'sim' ? '已连接' : '未连接'}
+          on={agent.connected === 'sim'}
+          onToggle={() => toggle('sim', agent.connected !== 'sim')}
+        />
+      )}
+    </ul>
+  )
+}

@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar } from '@katanaview/chart'
 import {
   type JournalStats,
   type Dec,
@@ -12,8 +10,12 @@ import {
   formatMoneyAmount,
   formatSignedMoney,
 } from '@katanaview/ledger'
+import { formatDateTime } from '../../time/format'
+import type { DisplayZone } from '../../time/zone'
+import type { LcdTone } from '../../ui/Lcd'
 import { formatDuration, formatPercent, formatRatio, pnlClass } from '../journal/journal-view'
 import { tableCsv } from '../kit/data-table-model'
+import type { EquityCurvePoint } from '../kit/EquityCurve'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec } from '../kit/types'
 
@@ -191,69 +193,185 @@ export function metricTables(report: ReplayReport): MetricTables {
   }
 }
 
-/** 概览顶上的几个数。 */
-export type OverviewCard = { id: string; label: string; hint: string; value: Cell; foot?: string }
+/**
+ * 概览顶上的一行读数（组件卡 PerformanceReport 的 KPI 行：最多 6 格，每格点阵标签、LCD 大数、一行小字）。
+ * tag：点阵小标签（≤ 8 个大写拉丁字母，照组件卡 LCDReadout）；hint：悬停提示，写中文名与口径；value：已格式化的数字，没有是 null；
+ * note：数字下面的小字（币种、对比、口径）。数字颜色只有收益与回撤用涨跌色（PerformanceReport 的规则），其余中性。
+ */
+export type OverviewCard = {
+  id: string
+  tag: string
+  hint: string
+  value: string | null
+  tone: LcdTone
+  note: string
+}
 
-/** floating：持仓的浮动盈亏合计（读 Gateway 的持仓，回放到的最新价算的；没有持仓或没有最新价是 null）。 */
-export function overviewCards(report: ReplayReport, floating: Dec | null): OverviewCard[] {
+const toneOf = (tone: Tone): LcdTone => (tone === 'is-up' ? 'up' : tone === 'is-down' ? 'down' : 'neutral')
+const signedPercent = (ratio: number | null, digits = 2): string =>
+  ratio === null ? '—' : `${ratio > 0 ? '+' : ''}${formatPercent(ratio, digits)}`
+
+/**
+ * floating：持仓的浮动盈亏合计（读 Gateway 的持仓，回放到的最新价算的；没有持仓或没有最新价是 null，权益那格的小字写 0）。
+ * withFloating 是 false 时（结束弹窗：回放停了，没有最新价可算）权益那格的小字写初始资金。
+ * 六格：净盈亏、权益、最大回撤、胜率、盈亏比、笔数；原来的初始资金并进权益与头部的起点一行。
+ */
+export function overviewCards(report: ReplayReport, floating: Dec | null, withFloating = true): OverviewCard[] {
   const all = report.stats.all
   const unit = report.currency
+  const net = pnl(all.netPnl, unit)
+  const noTrades = all.trades === 0
+  const equity =
+    report.finalEquity === null
+      ? null
+      : formatMoneyAmount(
+          (withFloating && floating ? report.finalEquity.plus(floating) : report.finalEquity).toFixed(),
+          unit,
+        )
+  const floatingText = floating === null ? formatMoneyAmount('0', unit) : formatSignedMoney(floating, unit)
+  const drawdownTone: Tone = all.maxDrawdown.isZero() ? '' : 'is-down'
   return [
     {
-      id: 'cash',
-      label: '初始资金',
-      hint: '开回放交易时设的资金',
-      value: plain(report.cash === null ? '未设' : `${formatMoneyAmount(report.cash.toFixed(), unit)} ${unit}`),
-    },
-    {
       id: 'net',
-      label: '已平净盈亏',
-      hint: '已平仓的盈亏合计，已扣同币种手续费',
-      value: { text: `${formatSignedMoney(all.netPnl, unit)} ${unit}`, tone: pnlClass(all.netPnl) as Tone },
-      foot: `${formatPercent(report.returnRatio, 2)} · ${all.trades} 笔`,
-    },
-    {
-      id: 'floating',
-      label: '浮动盈亏',
-      hint: '持仓按回放到的最新价算的盈亏，还没落袋',
-      value:
-        floating === null
-          ? plain('—')
-          : { text: `${formatSignedMoney(floating, unit)} ${unit}`, tone: pnlClass(floating) as Tone },
+      tag: 'NET',
+      hint: '已平净盈亏：已平仓的盈亏合计，已扣同币种手续费；小字是占初始资金的比例',
+      value: net.text,
+      tone: toneOf(net.tone),
+      note: `${report.returnRatio === null ? '未设初始资金' : signedPercent(report.returnRatio)} · ${unit}`,
     },
     {
       id: 'equity',
-      label: '权益',
-      hint: floating === null ? '初始资金 + 已平净盈亏（没有浮动盈亏可加）' : '初始资金 + 已平净盈亏 + 浮动盈亏',
-      value:
-        report.finalEquity === null
-          ? plain('—')
-          : plain(
-              `${formatMoneyAmount((floating === null ? report.finalEquity : report.finalEquity.plus(floating)).toFixed(), unit)} ${unit}`,
-            ),
-    },
-    {
-      id: 'win-rate',
-      label: '胜率',
-      hint: '盈利笔数 ÷ 总笔数',
-      value: plain(formatPercent(all.winRate)),
-      foot: `${all.wins} 盈 / ${all.losses} 亏${all.breakeven ? ` / ${all.breakeven} 平` : ''}`,
-    },
-    {
-      id: 'profit-factor',
-      label: '盈亏比',
-      hint: '盈利笔合计 ÷ 亏损笔合计的绝对值',
-      value: plain(formatRatio(all.profitFactor)),
+      tag: 'EQUITY',
+      hint:
+        withFloating && floating !== null
+          ? '权益：初始资金 + 已平净盈亏 + 浮动盈亏'
+          : '权益：初始资金 + 已平净盈亏；浮动盈亏是持仓按回放到的最新价算的盈亏，还没落袋，没有持仓时写 0',
+      value: equity,
+      tone: 'neutral',
+      note:
+        report.cash === null
+          ? '未设初始资金'
+          : withFloating
+            ? `浮动 ${floatingText} ${unit}`
+            : `初始 ${formatMoneyAmount(report.cash.toFixed(), unit)} ${unit}`,
     },
     {
       id: 'drawdown',
-      label: '最大回撤',
-      hint: '已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）',
-      value: {
-        text: all.maxDrawdown.isZero() ? '0' : `${formatSignedMoney(all.maxDrawdown.negated(), unit)} ${unit}`,
-        tone: all.maxDrawdown.isZero() ? '' : 'is-down',
-      },
-      foot: formatPercent(report.drawdownRatio, 2),
+      tag: 'MAX DD',
+      hint: '最大回撤：已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例',
+      value: all.maxDrawdown.isZero()
+        ? formatMoneyAmount('0', unit)
+        : formatSignedMoney(all.maxDrawdown.negated(), unit),
+      tone: toneOf(drawdownTone),
+      note: `${report.drawdownRatio === null ? '' : `${formatPercent(report.drawdownRatio, 2)} · `}${unit}`,
+    },
+    {
+      id: 'win-rate',
+      tag: 'WIN',
+      hint: '胜率：盈利笔数 ÷ 总笔数',
+      value: all.winRate === null ? null : formatPercent(all.winRate),
+      tone: 'neutral',
+      note: noTrades
+        ? '还没有平仓'
+        : `${all.wins} 盈 / ${all.losses} 亏${all.breakeven ? ` / ${all.breakeven} 平` : ''}`,
+    },
+    {
+      id: 'profit-factor',
+      tag: 'PF',
+      hint: '盈亏比：盈利笔合计 ÷ 亏损笔合计的绝对值；没有亏损单时除数是 0，不写数',
+      value: all.profitFactor === null || !Number.isFinite(all.profitFactor) ? null : formatRatio(all.profitFactor),
+      tone: 'neutral',
+      note: noTrades ? '还没有平仓' : all.profitFactor === Number.POSITIVE_INFINITY ? '无亏损单' : '盈利 ÷ 亏损',
+    },
+    {
+      id: 'trades',
+      tag: 'TRADES',
+      hint: '笔数：一次平仓对一次开仓算一笔',
+      value: String(all.trades),
+      tone: 'neutral',
+      note: `多 ${report.stats.long.trades} / 空 ${report.stats.short.trades}`,
+    },
+  ]
+}
+
+/** 持仓时长的 LCD 写法：读数窗里不放汉字（typography.md），写 3.2d、5.4h、1m40s、45s（组件卡 TradeStats 写 3.2d）。 */
+export function formatHoldShort(ms: number): string {
+  const seconds = Math.max(0, Math.round(ms / 1000))
+  if (seconds >= 86_400) return `${(seconds / 86_400).toFixed(1)}d`
+  if (seconds >= 3600) return `${(seconds / 3600).toFixed(1)}h`
+  if (seconds >= 60) return seconds % 60 === 0 ? `${seconds / 60}m` : `${Math.floor(seconds / 60)}m${seconds % 60}s`
+  return `${seconds}s`
+}
+
+/** 样本少于这么多笔，KPI 旁标「样本少」（组件卡 TradeStats 的规则：不隐藏，只标出来）。 */
+export const FEW_TRADES = 30
+
+/**
+ * 交易分析页顶上的一行读数（组件卡 TradeStats 的 KPI 行，6 格）：笔数、胜率、盈亏比、期望（费后）、平均持仓、最大单笔亏损。
+ * 标签照组件卡 TradeStats 的预览页写（比 LCDReadout 写的 8 个字母长，卡里就是这么写的）。只有期望与最大单笔亏损用涨跌色（组件卡的规则）。组件卡写的「平均持仓含中位」「胜率多空拆」里，中位数统计里没有：待补，先写平均。
+ */
+export function analysisCards(report: ReplayReport): OverviewCard[] {
+  const { all, long, short } = report.stats
+  const unit = report.currency
+  const none = all.trades === 0
+  const expectancy = none ? null : all.netPnl.div(all.trades)
+  const expectancyCell = pnl(expectancy, unit)
+  const loss = all.worst !== null && all.worst.lt(0) ? all.worst : null
+  return [
+    {
+      id: 'trades',
+      tag: 'TRADES',
+      hint: '交易数：一次平仓对一次开仓算一笔（先进先出配对）',
+      value: String(all.trades),
+      tone: 'neutral',
+      note:
+        all.trades < FEW_TRADES
+          ? `多 ${long.trades} / 空 ${short.trades} · 样本少`
+          : `多 ${long.trades} / 空 ${short.trades}`,
+    },
+    {
+      id: 'win-rate',
+      tag: 'WIN RATE',
+      hint: '胜率：盈利笔数 ÷ 总笔数；小字是多头、空头各自的胜率',
+      value: all.winRate === null ? null : formatPercent(all.winRate),
+      tone: 'neutral',
+      note: none ? '还没有平仓' : `多 ${formatPercent(long.winRate)} / 空 ${formatPercent(short.winRate)}`,
+    },
+    {
+      id: 'profit-factor',
+      tag: 'PROFIT FACTOR',
+      hint: '盈亏比：盈利笔合计 ÷ 亏损笔合计的绝对值；没有亏损单时除数是 0，不写数',
+      value: all.profitFactor === null || !Number.isFinite(all.profitFactor) ? null : formatRatio(all.profitFactor),
+      tone: 'neutral',
+      note: none
+        ? '还没有平仓'
+        : all.profitFactor === Number.POSITIVE_INFINITY
+          ? '无亏损单'
+          : `平均盈亏比 ${formatRatio(all.payoffRatio)}`,
+    },
+    {
+      id: 'expectancy',
+      tag: 'EXPECTANCY',
+      hint: '期望：每笔平仓的平均净盈亏（费后）',
+      value: expectancy === null ? null : expectancyCell.text,
+      tone: toneOf(expectancyCell.tone),
+      note: `每笔 · ${unit}`,
+    },
+    {
+      id: 'avg-hold',
+      tag: 'AVG HOLD',
+      hint: '平均持仓时长：平仓时间 − 开仓时间的平均',
+      value: all.avgHoldMs === null ? null : formatHoldShort(all.avgHoldMs),
+      tone: 'neutral',
+      note: '平均',
+    },
+    {
+      id: 'worst',
+      tag: 'MAX LOSS',
+      hint: '最大单笔亏损：净盈亏最小的一笔；小字是最长连亏',
+      value: loss === null ? null : formatSignedMoney(loss, unit),
+      tone: loss === null ? 'neutral' : 'down',
+      note: none ? '还没有平仓' : loss === null ? '无亏损单' : `最长连亏 ${all.maxConsecLosses} 笔`,
     },
   ]
 }
@@ -270,19 +388,27 @@ export function performanceCsv(report: ReplayReport): string {
 export const SIDE_NAMES: Readonly<Record<ReplaySide, string>> = { all: '全部', long: '多头', short: '空头' }
 
 /**
- * 概览的权益曲线：起点（回放起点，初始资金）加每笔平仓后的权益，一点一根「柱」喂给绩效曲线的图（journal/PerformanceChart）。
- * 同一毫秒的几笔平仓只留最后一个点（图的时间轴不收同一时刻的两个点）；只有起点没有平仓时没有曲线。
+ * 概览的权益曲线（组件卡 EquityCurve）：起点（回放起点，初始资金）加每笔平仓后的权益，一笔一个点、等间隔排；回撤是权益离此前高点的距离。
+ * 横轴是第几笔，不是几点几分（主会话定的，照 TradingView 策略测试器的权益曲线：「每个点是一笔平仓」，悬停写 Trade #；横轴本身写什么
+ * 帮助中心没写：待核对）：一笔市价单常被连着几笔逐笔吃掉，几笔平仓只隔几百毫秒，按时间写的轴上成了「07:05:00、07:05:00、07:05:01」，
+ * 看着像真实时钟。提示窗写「第 n 笔 · 带日期的回放时刻」，时刻是这笔平仓的真实回放时刻。只有起点没有平仓时没有曲线。
  */
-export function equityBars(report: ReplayReport): Bar[] {
+export function equityCurve(report: ReplayReport, zone: DisplayZone): EquityCurvePoint[] {
   if (report.rows.length === 0) return []
-  const bars: Bar[] = []
-  for (const point of report.equity) {
-    const value = point.equity.toNumber()
-    const bar: Bar = { time: point.time, open: value, high: value, low: value, close: value, volume: 0 }
-    if (bars.length > 0 && bars[bars.length - 1].time === point.time) bars[bars.length - 1] = bar
-    else bars.push(bar)
-  }
-  return bars
+  const currency = report.currency
+  let peak = report.equity[0].equity
+  return report.equity.map((point, index) => {
+    if (point.equity.gt(peak)) peak = point.equity
+    const drawdown = point.equity.minus(peak)
+    const when = formatDateTime(point.time, zone)
+    return {
+      equity: point.equity.toNumber(),
+      drawdown: drawdown.toNumber(),
+      title: index === 0 ? `起点 · ${when}` : `第 ${index} 笔 · ${when}`,
+      equityText: formatMoneyAmount(point.equity.toFixed(), currency),
+      drawdownText: drawdown.isZero() ? formatMoneyAmount('0', currency) : formatSignedMoney(drawdown, currency),
+    }
+  })
 }
 
 /** 交易列表导出的 CSV：列和顺序跟交易日志的日志页一样，行按平仓时间从早到晚。 */
@@ -299,6 +425,5 @@ export function tradesCsv(
   )
 }
 
-/** 结束弹窗里的数字：概览的那几张，去掉浮动盈亏（回放停了，没有最新价可算）。 */
-export const resultCards = (report: ReplayReport): OverviewCard[] =>
-  overviewCards(report, null).filter((card) => card.id !== 'floating')
+/** 结束弹窗里的数字：概览的那一行；回放停了，没有最新价可算浮动盈亏，权益不含它。 */
+export const resultCards = (report: ReplayReport): OverviewCard[] => overviewCards(report, null, false)

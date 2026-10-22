@@ -48,7 +48,7 @@ describe('所有价格的面板契约', () => {
         opened.push(target)
       },
     } as unknown as PanelContext
-    const menu = allPricesSpec.tools!.find((tool) => tool.id === 'period')!.menu(ctx) as Extract<
+    const menu = allPricesSpec.tools!.find((tool) => tool.id === 'period')!.menu!(ctx) as Extract<
       MenuEntry,
       { type: 'submenu' }
     >

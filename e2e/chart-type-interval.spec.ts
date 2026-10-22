@@ -45,7 +45,7 @@ const barStep = (page: Page) =>
 
 test('图上按 7：开「改周期」小框，7 预填、光标在末尾；回车后按钮写 M7，图换成 7 分钟柱，小框关', async ({ page }) => {
   await openChart(page)
-  await expect(trigger(page)).toHaveText(/^M5/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：5m')
   await page.keyboard.press('7')
   await expect(dialog(page)).toBeVisible()
   await expect(input(page)).toHaveValue('7')
@@ -54,10 +54,10 @@ test('图上按 7：开「改周期」小框，7 预填、光标在末尾；回�
   const caret = await input(page).evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd])
   expect(caret).toEqual([1, 1])
   // 还没回车，周期不变。
-  await expect(trigger(page)).toHaveText(/^M5/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：5m')
   await page.keyboard.press('Enter')
   await expect(dialog(page)).toBeHidden()
-  await expect(trigger(page)).toHaveText(/^M7/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：7m')
   await page.waitForFunction(
     () => {
       const bars = window.panelHarness.chart()?.mainSeries().bars() ?? []
@@ -83,7 +83,7 @@ test('接着敲：4、5、s 回车 → S45；说明跟着输入变', async ({ pa
   await expect(message(page)).toHaveText('回车切到 45 秒')
   await page.keyboard.press('Enter')
   await expect(dialog(page)).toBeHidden()
-  await expect(trigger(page)).toHaveText(/^S45/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：45s')
 })
 
 test('快速连敲 4、5、s、回车：键不丢，不会在小框里重开一个', async ({ page }) => {
@@ -91,7 +91,7 @@ test('快速连敲 4、5、s、回车：键不丢，不会在小框里重开一�
   await page.keyboard.type('45s')
   await page.keyboard.press('Enter')
   await expect(dialog(page)).toBeHidden()
-  await expect(trigger(page)).toHaveText(/^S45/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：45s')
 })
 
 test('框刚开、焦点还在图上时到的键接在框里的字后面：同一刻敲 4、5、s、回车，不会再开一个新框，也不丢字', async ({
@@ -118,7 +118,7 @@ test('框刚开、焦点还在图上时到的键接在框里的字后面：同�
       .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }))
   })
   await expect(dialog(page)).toBeHidden()
-  await expect(trigger(page)).toHaveText(/^S45/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：45s')
 })
 
 test('逗号开空框；输入 3h 回车 → H3，60 折成 H1，1440 折成 D', async ({ page }) => {
@@ -129,18 +129,18 @@ test('逗号开空框；输入 3h 回车 → H3，60 折成 H1，1440 折成 D',
   await expect(message(page)).toContainText('先输入周期')
   await page.keyboard.type('3H')
   await page.keyboard.press('Enter')
-  await expect(trigger(page)).toHaveText(/^H3/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：3h')
   await page.locator('.kc-chart-plot').focus()
   await page.keyboard.press('6')
   await page.keyboard.type('0')
   await expect(message(page)).toHaveText('回车切到 1 小时')
   await page.keyboard.press('Enter')
-  await expect(trigger(page)).toHaveText(/^H1/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：1h')
   await page.locator('.kc-chart-plot').focus()
   await page.keyboard.type('1440')
   await expect(message(page)).toHaveText('回车切到 1 日')
   await page.keyboard.press('Enter')
-  await expect(trigger(page)).toHaveText(/^D/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：D')
 })
 
 test('月要大写 M：6M 是 6 个月，6m 是 6 分钟', async ({ page }) => {
@@ -148,12 +148,12 @@ test('月要大写 M：6M 是 6 个月，6m 是 6 分钟', async ({ page }) => {
   await page.keyboard.type('6M')
   await expect(message(page)).toHaveText('回车切到 6 月')
   await page.keyboard.press('Enter')
-  await expect(trigger(page)).toHaveText(/^MN6/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：6M')
   await page.locator('.kc-chart-plot').focus()
   await page.keyboard.type('6m')
   await expect(message(page)).toHaveText('回车切到 6 分钟')
   await page.keyboard.press('Enter')
-  await expect(trigger(page)).toHaveText(/^M6/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：6m')
 })
 
 test('字母开头仍是搜品种：按 B 开品种搜索，不开「改周期」小框', async ({ page }) => {
@@ -161,7 +161,7 @@ test('字母开头仍是搜品种：按 B 开品种搜索，不开「改周期�
   await page.keyboard.press('B')
   await expect(page.locator('.kc-ss')).toBeVisible()
   await expect(dialog(page)).toHaveCount(0)
-  await expect(trigger(page)).toHaveText(/^M5/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：5m')
 })
 
 test('按 7 后 Esc：小框关，周期不变', async ({ page }) => {
@@ -170,7 +170,7 @@ test('按 7 后 Esc：小框关，周期不变', async ({ page }) => {
   await expect(dialog(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toBeHidden()
-  await expect(trigger(page)).toHaveText(/^M5/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：5m')
   const sets = await page.evaluate(() => window.panelHarness.actions.filter((action) => action.type === 'set'))
   expect(sets).toEqual([])
 })
@@ -183,7 +183,7 @@ test('不合法的不让切：按 0 回车给原因，小框不关、周期不�
   await expect(input(page)).toHaveAttribute('aria-invalid', 'true')
   await page.keyboard.press('Enter')
   await expect(dialog(page)).toBeVisible()
-  await expect(trigger(page)).toHaveText(/^M5/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：5m')
   // 超上限、认不得的单位。
   await input(page).fill('1441')
   await expect(message(page)).toHaveText('不带单位的数字是分钟，最大 1440')
@@ -198,15 +198,15 @@ test('不合法的不让切：按 0 回车给原因，小框不关、周期不�
   await expect(input(page)).toHaveAttribute('aria-invalid', 'false')
   await page.keyboard.press('Enter')
   await expect(dialog(page)).toBeHidden()
-  await expect(trigger(page)).toHaveText(/^M15/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：15m')
 })
 
 test('非时间柱当前时，敲数字仍是改成时间柱周期', async ({ page }) => {
   await openChart(page, { barType: 'range', barSize: 100 })
-  await expect(trigger(page)).toHaveText(/^Range 100/)
+  await expect(trigger(page)).toHaveText(/^范围图 100/)
   await page.keyboard.type('7')
   await page.keyboard.press('Enter')
-  await expect(trigger(page)).toHaveText(/^M7/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：7m')
   expect(await page.evaluate(() => window.panelHarness.actions.filter((action) => action.type === 'set'))).toEqual([
     { type: 'set', key: 'barType', value: 'time' },
     { type: 'set', key: 'timeframe', value: 'M7' },
@@ -216,15 +216,15 @@ test('非时间柱当前时，敲数字仍是改成时间柱周期', async ({ pa
 test('收藏周期的键是 Alt+1…0：Alt+1 切第 1 个收藏，Alt+2 切第 2 个；裸数字 1 开小框而不切收藏', async ({ page }) => {
   await openChart(page)
   await page.keyboard.press('Alt+1')
-  await expect(trigger(page)).toHaveText(/^H1/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：1h')
   await page.keyboard.press('Alt+2')
-  await expect(trigger(page)).toHaveText(/^D/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：D')
   await expect(dialog(page)).toHaveCount(0)
   await page.keyboard.press('1')
   await expect(dialog(page)).toBeVisible()
   await expect(input(page)).toHaveValue('1')
   await page.keyboard.press('Escape')
-  await expect(trigger(page)).toHaveText(/^D/)
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：D')
   // 周期按钮的提示写着新键。
   await expect(trigger(page)).toHaveAttribute('title', /Alt\+1–0/)
 })

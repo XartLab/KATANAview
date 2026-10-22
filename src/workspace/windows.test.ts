@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { decodeWorkspaceState, WORKSPACE_STORAGE_KEY } from './model'
+import { decodeWorkspaceState, emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY } from './model'
 import { createWindowsEnv } from './windows-test-env'
 
 /** 锁是浏览器在回调的 Promise 结束后才放的：放掉以后等一拍，别的窗口才拿得到。 */
@@ -17,6 +17,8 @@ const widgetsOf = (window: { controller: { store: { state: { workspace: ReturnTy
 /** 两个窗口各开一个工作区：a 窗口看 ws-a（原来的那个），b 窗口看新建的 ws-b。 */
 async function twoWindows() {
   const env = createWindowsEnv()
+  // 从空工作区起步：第一次打开给的默认版面里已有面板，会混进下面按格子数的断言。
+  env.data.set(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
   const a = env.openWindow()
   const first = a.controller.store.state.workspace.activeWorkspaceId
   await a.controller.claimWorkspace(first)

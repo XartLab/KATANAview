@@ -7,6 +7,7 @@ import {
   CHART_TYPES,
   chooseChartType,
   chooseFootprint,
+  FOOTPRINT_NAME,
   FOOTPRINT_PRESETS,
   labelOf,
   set,
@@ -14,7 +15,7 @@ import {
 
 // 图型的菜单项：工具条的图型下拉与图上右键的「图型 ▸」是同一份（右键菜单在 ChartBody，工具条在 spec，所以放在这里）。
 
-/** 图型下拉里 Footprint ▸ 的子菜单：内容与显示方式几项（带快捷键）、分隔线、Footprint 设置…。 */
+/** 图型下拉里「成交量轨迹 ▸」（Footprint）的子菜单：内容与显示方式几项（带快捷键）、分隔线、成交量轨迹设置…。 */
 const footprintEntries = (ctx: PanelContext): MenuEntry[] => {
   const footprint = ctx.settings.chartType === 'footprint'
   return [
@@ -30,7 +31,7 @@ const footprintEntries = (ctx: PanelContext): MenuEntry[] => {
       onSelect: () => chooseFootprint(ctx, preset),
     })),
     { type: 'separator' },
-    { type: 'item', label: 'Footprint 设置…', onSelect: () => ctx.openSettings('footprint') },
+    { type: 'item', label: `${FOOTPRINT_NAME}设置…`, onSelect: () => ctx.openSettings('footprint') },
   ]
 }
 

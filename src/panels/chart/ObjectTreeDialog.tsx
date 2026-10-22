@@ -64,7 +64,7 @@ export function ObjectTreeDialog({ ctx, open, onClose }: { ctx: PanelContext; op
           />
         ))}
         <div className="k-label">绘图 · 0</div>
-        <PanelState tag="空" title="没有绘图">
+        <PanelState title="没有绘图">
           <p>有图表数据后，画在图上的对象会列在这里（周期掩码 · 全局 · 锁定 · 隐藏）。</p>
         </PanelState>
       </div>

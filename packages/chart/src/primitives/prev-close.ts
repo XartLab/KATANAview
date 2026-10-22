@@ -9,7 +9,7 @@ import type { ChartPrimitive, PrimitiveScope } from './primitive'
 // 取最新一根「昨天」的收盘价；没有昨天（第一天、3 日以上周期）不画。
 
 const PREV_CLOSE = (scope: PrimitiveScope) =>
-  previousDayClose(scope.bars, scope.bars.length - 1, scope.options.intervalMs)
+  previousDayClose(scope.bars, scope.bars.length - 1, scope.options.intervalMs, scope.options.dayBars)
 
 export function prevClosePrimitive(): ChartPrimitive {
   return {

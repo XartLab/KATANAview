@@ -12,6 +12,7 @@ import { LimitDialog, type LimitDialogTarget } from './LimitDialog'
 import { ResetDialog } from './ResetDialog'
 import { limitRows, summarize } from './loss-limits-model'
 import { useRiskViews } from './use-risk-views'
+import { useDisplayZone } from '../../time/use-display-zone'
 
 // 亏损限额面板（目录「表格」组的「风险管理」，设计卡 LossLimits，#338，决策记录 0021）：
 // 每个账户的日亏 / 日盈 / 连亏 / 笔数 / 敞口 / 集中度限额、使用度、越限时的动作和状态；限额在这里设，经确认才生效，放宽有 24 小时冷却。
@@ -28,6 +29,7 @@ export function LossLimitsBody({ ctx }: { ctx: PanelContext }) {
 }
 
 function LossLimitsContent({ ctx }: { ctx: PanelContext }) {
+  useDisplayZone()
   const host = usePanelHost()
   const { accounts, views, now, prices } = useRiskViews()
   // 版本变了（限额、锁、存储状态）才重读存储状态

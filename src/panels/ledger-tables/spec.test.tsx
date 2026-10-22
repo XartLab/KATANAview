@@ -93,11 +93,11 @@ describe('交易表的工具条', () => {
       ['settings', 'right'],
     ])
     const off = fakeCtx(accountsSpec)
-    entry(tool(accountsSpec, 'privacy').menu(off.ctx)).onSelect()
+    entry(tool(accountsSpec, 'privacy').menu!(off.ctx)).onSelect()
     expect(off.actions).toEqual([{ type: 'set', key: 'privacy', value: true }])
     const on = fakeCtx(accountsSpec, { privacy: true })
-    expect(entry(tool(accountsSpec, 'privacy').menu(on.ctx)).checked).toBe(true)
-    entry(tool(accountsSpec, 'privacy').menu(on.ctx)).onSelect()
+    expect(entry(tool(accountsSpec, 'privacy').menu!(on.ctx)).checked).toBe(true)
+    entry(tool(accountsSpec, 'privacy').menu!(on.ctx)).onSelect()
     expect(on.actions).toEqual([{ type: 'set', key: 'privacy', value: false }])
   })
 
@@ -113,7 +113,7 @@ describe('交易表的工具条', () => {
     for (const spec of [accountsSpec, positionsSpec, ordersSpec])
       expect(spec.tools!.some((item) => item.id === 'data')).toBe(false)
     const { ctx, dialogs } = fakeCtx(tradesSpec)
-    const menu = tool(tradesSpec, 'data').menu(ctx) as Extract<MenuEntry, { type: 'submenu' }>
+    const menu = tool(tradesSpec, 'data').menu!(ctx) as Extract<MenuEntry, { type: 'submenu' }>
     const items = menu.entries.filter((item) => item.type === 'item') as Extract<MenuEntry, { type: 'item' }>[]
     expect(items.map((item) => item.label)).toEqual(['补录成交…', '导入 CSV…', '整库导出…', '整库导入…', '重置台账…'])
     for (const item of items) item.onSelect()
@@ -122,8 +122,8 @@ describe('交易表的工具条', () => {
 
   it('补录成交、导入 CSV 打开各自的对话框', () => {
     const { ctx, dialogs } = fakeCtx(accountsSpec)
-    entry(tool(accountsSpec, 'execution').menu(ctx)).onSelect()
-    entry(tool(accountsSpec, 'import').menu(ctx)).onSelect()
+    entry(tool(accountsSpec, 'execution').menu!(ctx)).onSelect()
+    entry(tool(accountsSpec, 'import').menu!(ctx)).onSelect()
     expect(dialogs).toEqual(['execution', 'import'])
   })
 })

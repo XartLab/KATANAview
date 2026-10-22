@@ -2,8 +2,8 @@
 import type { ReplayAccountInput } from '@katanaview/execution'
 import { D } from '@katanaview/ledger'
 import type { Settings } from '../kit/types'
-import { formatDateTime } from '../journal/journal-view'
-import type { Zone } from '../kit/zone-time'
+import { formatDateTimeOrDash } from '../journal/journal-view'
+import type { DisplayZone } from '../../time/zone'
 
 // 回放交易开账户的表单（#253）：设置里的数字 → Gateway 要的十进制字符串。
 // 字段照 TradingView 帮助中心 Replay Trading（2026-10-11 读自 support/solutions/43000691889）：开始回放前先设初始资金、币种、佣金。
@@ -16,16 +16,16 @@ const numberOf = (settings: Settings, key: string, fallback: number): number => 
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback
 }
 
-/** 账户名：回放品种 + 回放起点（按图表的时区设置写，开账户那一刻的），台账里一眼分得出是哪一次。 */
-export const accountNameOf = (instrument: string, start: number, zone: Zone = 'local'): string =>
-  `回放 ${instrument.includes('@') ? instrument.slice(0, instrument.lastIndexOf('@')) : instrument} ${formatDateTime(start, zone)}`
+/** 账户名：回放品种 + 回放起点（按这张图的时区写，开账户那一刻的），台账里一眼分得出是哪一次。 */
+export const accountNameOf = (instrument: string, start: number, zone?: DisplayZone): string =>
+  `回放 ${instrument.includes('@') ? instrument.slice(0, instrument.lastIndexOf('@')) : instrument} ${formatDateTimeOrDash(start, zone)}`
 
 /**
  * 设置 → 开账户的输入。初始资金 0 是「不设」（报告里就没有权益和收益率）；佣金比例在设置里按百分数填（0.04 就是万四），这里除以 100。
  */
 export function accountInput(
   settings: Settings,
-  context: { instrument: string; currency: string; start: number; zone?: Zone },
+  context: { instrument: string; currency: string; start: number; zone?: DisplayZone },
 ): ReplayAccountInput {
   const cash = numberOf(settings, 'cash', 100_000)
   return {

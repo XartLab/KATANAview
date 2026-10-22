@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Quote, Trade } from '@katanaview/chart'
-import { formatTime } from '../kit/time-format'
+import { formatTime } from '../../time/format'
 import {
   LARGE_MULTIPLE,
   MAX_TRADES,

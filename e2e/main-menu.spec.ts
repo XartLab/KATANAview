@@ -88,6 +88,11 @@ test('settings: 设置 › 声音 打开设置窗口、左栏选中「声音」�
   await expect(dialog).toBeVisible()
   const nav = dialog.getByRole('navigation', { name: '设置页' })
   await expect(nav.getByRole('button', { name: '声音' })).toHaveAttribute('aria-current', 'true')
+  // 版式：左栏 200 宽在左，这一页在它右边（面板设置改成停靠栏后，窗的版式只剩设置窗口在用，样式丢了会叠成一列）。
+  const navBox = (await nav.boundingBox())!
+  const pageBox = (await dialog.getByRole('region', { name: '声音' }).boundingBox())!
+  expect(navBox.width).toBeCloseTo(200, 0)
+  expect(pageBox.x).toBeGreaterThanOrEqual(navBox.x + navBox.width - 0.5)
   // 声音页的三项都在：提示音开关、音量、试听。
   await expect(dialog.getByRole('switch', { name: '提示音' })).toBeVisible()
   await expect(dialog.getByRole('slider', { name: '音量' })).toBeVisible()
@@ -107,6 +112,27 @@ test('settings: 设置 › 声音 打开设置窗口、左栏选中「声音」�
   // 清掉搜索，回到全部。
   await dialog.getByRole('textbox', { name: '搜索设置' }).fill('')
   await expect(dialog.getByRole('switch', { name: '提示音' })).toBeVisible()
+})
+
+test('settings-timezone: 设置 › 时区 打开设置窗口的时区页；搜「上海」点它打勾，存进偏好', async ({ page }) => {
+  await openMenu(page)
+  await page.getByRole('menuitem', { name: '设置' }).click()
+  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '时区' }).click()
+
+  const dialog = page.getByRole('dialog', { name: '设置' })
+  await expect(
+    dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '时区' }),
+  ).toHaveAttribute('aria-current', 'true')
+  const list = dialog.getByRole('listbox', { name: '时区' })
+  await expect(list).toBeVisible()
+  expect((await list.boundingBox())!.height).toBeGreaterThan(100)
+  await dialog.getByRole('textbox', { name: '搜索时区' }).fill('上海')
+  const shanghai = list.getByRole('option', { name: /上海/ }).first()
+  await shanghai.click()
+  await expect(shanghai).toHaveAttribute('aria-selected', 'true')
+  await expect(list.getByRole('option', { selected: true })).toHaveCount(1)
+  // 选择存进个人偏好（跨标签页、刷新都还在）。
+  await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage))).toContain('Asia/Shanghai')
 })
 
 test('settings-sound-toggle: 顶栏喇叭右键打开的是设置窗口的声音页，改音量写进偏好', async ({ page }) => {

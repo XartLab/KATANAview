@@ -19,7 +19,9 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   const quote = bidAskPrimitive()
   view.attachPrimitive(quote.primitive)
   // 成交箭头同理：创建时挂上，标记从 setFillMarkers 来。
-  const fills = fillMarkersPrimitive()
+  // 价格线的标签条是成交箭头文字要躲开的地方：箭头问当前挂着的线要这一帧的位置。
+  const lines = new Set<ReturnType<typeof priceLine>>()
+  const fills = fillMarkersPrimitive((scope) => [...lines].flatMap((line) => line.tagRect(scope) ?? []))
   view.attachPrimitive(fills.primitive)
   const main: SeriesDataApi = {
     setData(bars) {
@@ -124,6 +126,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     subscribePaneChanges: view.subscribePaneChanges,
     studyReadout: (index) => model.studyReadout(index),
     studyData: () => model.studyData(),
+    setNow: view.setNow,
     screenshot: view.screenshot,
     priceToCoordinate(value, id) {
       const pane = model.paneById(id)
@@ -175,11 +178,16 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     subscribeDblClick: view.subscribeDblClick,
     createPriceLine(input) {
       const line = priceLine(input)
+      lines.add(line)
+      const detach = view.attachPrimitive(line.primitive)
       return {
         applyOptions: line.applyOptions,
         options: line.options,
         subscribeDrag: line.subscribeDrag,
-        remove: view.attachPrimitive(line.primitive),
+        remove: () => {
+          lines.delete(line)
+          detach()
+        },
       }
     },
     attachPrimitive: view.attachPrimitive,

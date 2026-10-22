@@ -49,7 +49,7 @@ describe('导出图表数据（右键菜单的那一项调用的 exportChartData
     exportChartData(context)
     expect(downloadText).toHaveBeenCalledTimes(1)
     const [text, name] = vi.mocked(downloadText).mock.calls[0]
-    expect(name).toMatch(/^SIM1USDT\.P_sim-M5-\d{4}-\d{2}-\d{6}\.csv$/)
+    expect(name).toMatch(/^SIM1USDT\.P_sim-M5-\d{8}-\d{4}\.csv$/)
     expect(text.split('\r\n')).toEqual([
       'time,open,high,low,close,volume,SMA 20 收盘',
       '2026-10-08T03:00:00Z,100.00,102.00,99.00,101.00,5,',

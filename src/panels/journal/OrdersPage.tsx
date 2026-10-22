@@ -24,7 +24,7 @@ export function OrdersPage({
   const rows = useMemo(() => orderRows(orders, accounts, places), [orders, accounts, places])
   if (rows.length === 0)
     return (
-      <PanelState tag="空" title="没有委托记录">
+      <PanelState title="没有委托记录">
         <p>
           台账里还没有符合过滤条件的委托。补录成交和 CSV 导入不带委托；委托由 Agent 补录，或将来接了 API 的账户写进来。
         </p>

@@ -3,9 +3,9 @@
 import type { ServedSource, ServiceClock } from '@katanaview/market/wire'
 import { FAKE_NOW } from './fake-okx-data.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
-import { createOkxAdapter, type OkxAdapter } from '../okx/adapter.ts'
-import { createOkxRest } from '../okx/rest.ts'
-import { createOkxStream } from '../okx/stream.ts'
+import { createOkxAdapter, type OkxAdapter } from '../exchanges/okx/adapter.ts'
+import { createOkxRest } from '../exchanges/okx/rest.ts'
+import { createOkxStream } from '../exchanges/okx/stream.ts'
 
 export const clock: ServiceClock = { now: () => FAKE_NOW, every: () => () => {} }
 
@@ -25,7 +25,7 @@ export async function createRig(options: { reconnectMs?: number } = {}): Promise
   const fake = await startFakeOkx()
   const logs: Rig['logs'] = []
   const adapter = createOkxAdapter({
-    rest: createOkxRest({ baseUrl: fake.url, minGapMs: { candles: 0, historyCandles: 0, other: 0 } }),
+    rest: createOkxRest({ baseUrl: fake.url, rateLimit: false }),
     stream: createOkxStream({ wsUrl: fake.wsUrl, reconnectMs: options.reconnectMs ?? 20, log: () => {} }),
     depthBackoff: () => 0,
     log: (message, error) => logs.push({ message, error }),

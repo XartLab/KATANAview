@@ -12,6 +12,22 @@ Nothing has been released yet. This entry describes what the engine does today.
 ### Added
 
 - **A prebuilt ESM package.** The package ships built ESM with type declarations (`dist/`) next to the source, and `three` is now an optional peer dependency that only the `@katanaview/chart/gpu` entry needs.
+- **A relative time under the crosshair's time label, and `setNow`.** The time label the crosshair puts on the time
+  axis now has a second, smaller line saying how long ago that bar was (or how far ahead), like "5 天 8 小时前",
+  "3 个月 2 天前" or "刚刚": the two largest units of years, months, days, hours, minutes and seconds only (a year
+  is 365 days, a month 30), and "刚刚" under a minute. `setNow(() => time)` replaces the clock it is measured from (default: the wall clock), so a host that
+  replays history can make "now" the replayed moment; `setNow(null)` goes back to the wall clock.
+- **`dayBars` option.** Monthly and yearly bars have no fixed length, so `intervalMs: null` could not tell them
+  apart from non-time bars, and with a time zone west of UTC their UTC-midnight timestamps were shown as the day
+  before with a time of day. `dayBars: true` says the bars are daily or longer: the time axis and crosshair write
+  the date only, in UTC, and session breaks and the previous-day close are left out. `formatBarTime` and
+  `barTimeParts` take it too. Fixed-length daily and weekly bars need nothing new.
+- **Price-line tags can sit against the price axis and carry small blocks.** `tagAlign: 'right'` puts the tag next to
+  the right price axis instead of near the left edge, and `chips` adds small blocks to its left: an icon block
+  (`icon: 'reverse'`, the up-and-down arrows) or a text block, solid or dashed. A block with `interactive: true` can be
+  clicked (the click's `hovered` id is `line id:block key`); a block without it only holds its place and neither
+  clicks nor drags the line. The tag leaves room for the chart's "+" button, and fill-marker labels stay inside the
+  pane and move out from under a price-line tag instead of being covered by it.
 - **`studyLabels` and `colors.highLow`.** `studyLabels: { name, value }` decides what the price axis writes for an
   indicator: `value` (on by default, as before) is each line's latest value, `name` is the indicator's short name,
   to the left of the value when both are on and as a label of its own when only `name` is on (the axis widens to

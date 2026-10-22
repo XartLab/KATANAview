@@ -62,7 +62,7 @@ const windowStamp = async (page: Page) => {
   return `${rows['日期']} ${rows['时间']}`
 }
 
-/** 图例品种行里的读数：标签（开、高、低、收、涨跌、量）→ 字（滚动的数字只取新的那一份）。 */
+/** 图例品种行里的读数：标签（开、高、低、收、涨跌、量）→ 字（滚动中也只有当前的完整数字：滚出去的旧字不在文本里）。 */
 const legendRows = (page: Page) =>
   page.evaluate(() => {
     const rows: Record<string, string> = {}
@@ -70,7 +70,6 @@ const legendRows = (page: Page) =>
       const copy = kv.cloneNode(true) as HTMLElement
       const label = copy.querySelector('i')!.textContent!
       copy.querySelector('i')!.remove()
-      copy.querySelectorAll('.k-roll-out').forEach((node) => node.remove())
       rows[label] = copy.textContent!
     }
     return rows

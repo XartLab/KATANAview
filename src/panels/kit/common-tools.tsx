@@ -46,18 +46,18 @@ const groupEntries = (ctx: PanelContext): MenuEntry[] => [
 
 export const groupTool: ToolSpec = {
   id: 'group',
-  label: 'Group',
+  label: '联动组',
   side: 'left',
   keep: true,
   render: (ctx) => (
     <DropdownTool
       className="kc-tool-group"
-      title={ctx.instance.group ? `联动组 ${ctx.instance.group}` : 'Group：不联动'}
+      title={ctx.instance.group ? `联动组 ${ctx.instance.group}` : '联动组：不联动'}
       label={<Led group={ctx.instance.group} label={ctx.instance.group ? `联动组 ${ctx.instance.group}` : '不联动'} />}
       entries={groupEntries(ctx)}
     />
   ),
-  menu: (ctx) => ({ type: 'submenu', label: 'Group', entries: groupEntries(ctx) }),
+  menu: (ctx) => ({ type: 'submenu', label: '联动组', entries: groupEntries(ctx) }),
 }
 
 export const symbolTool: ToolSpec = {

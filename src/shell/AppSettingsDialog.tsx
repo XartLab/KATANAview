@@ -7,7 +7,7 @@ import { SETTINGS_PAGES } from './settings-pages'
 import { searchPages } from './settings-search'
 
 // 「菜单 › 设置」：一个大窗口，左栏分页、左栏顶上搜索（#397、#398）。结构照 macOS 系统设置（搜索框在侧栏顶上，搜的是所有页）：菜单点哪一项就直达哪一页。
-// 左栏的样式与面板设置窗同一套（kc-settings-nav）。页登记在 settings-pages.ts；搜索按设置项的标题与说明过滤，
+// 页登记在 settings-pages.ts；搜索按设置项的标题与说明过滤，
 // 命中的页在左栏标出，右边只留命中的项；当前页没有命中就跳到第一个有命中的页。窗口每次打开都从头来（父组件关了就卸载）。
 export function AppSettingsDialog({
   controller,

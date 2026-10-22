@@ -30,7 +30,7 @@ export function tradeScopeNow(host: PanelHost, ctx: PanelContext): TradeScope | 
 /**
  * 在 price 这一价能挂的两张单，随价在现价的哪一边变（照 TradingView 图表右键的两项：指针在现价下方是「买入限价 / 卖出止损」，
  * 2026-10-10 在 tradingview.com 的图上读到；在现价上方反过来是「卖出限价 / 买入止损」，是推断，没在上方点过）。
- * last：现价（最新一根的收盘价，读不到按下方算）。数量是图头数量框的（没填用品种的默认）。
+ * last：现价（最新一根的收盘价，读不到按下方算）。数量是买卖条数量框的（没填用品种的默认）。
  * 没有回放账户时灰着，写「没有账户」；指针不在价格上也灰着。
  */
 export function tradeOrderEntries(

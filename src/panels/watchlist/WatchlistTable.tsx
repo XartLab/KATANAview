@@ -339,7 +339,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   const panelEntries: MenuEntry[] = [
     { type: 'item', label: '添加品种…', onSelect: onAdd },
     { type: 'item', label: '管理列表…', onSelect: () => ctx.openPanelDialog('lists') },
-    { type: 'item', label: '设置…', onSelect: () => ctx.openSettings() },
+    { type: 'item', label: '设置…', onSelect: () => ctx.toggleSettings() },
   ]
   // 列宽按设置的比例分；窄到放不下最小宽度时表横着滚（OpenMarket 是把放不下的列收进 +N，第二版再说）。
   const template = columns

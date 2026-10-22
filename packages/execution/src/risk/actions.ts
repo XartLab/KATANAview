@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { normalize, parseDec } from '@katanaview/ledger'
-import { sameLimit, isLoosening } from './relax'
+import { sameLimit, isLoosening } from './relax.ts'
 import {
   COOLDOWN_MS,
   keyOf,
@@ -13,7 +13,7 @@ import {
   type LimitKind,
   type PendingChange,
   type RiskData,
-} from './types'
+} from './types.ts'
 
 // 限额的改动（决策记录 0021，照 0010 的 applyWatchlistAction：校验只写在这一处的纯函数里）。
 // 设限额要确认（confirmed: true，界面在确认对话框里点了才带上）；收紧与新增确认后立即生效，

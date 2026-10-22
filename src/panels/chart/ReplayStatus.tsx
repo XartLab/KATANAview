@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
 import { caughtUp, replayFollows, replayTime } from '../../connections/replay'
-import { ZONE_NAME, type Zone } from '../kit/zone-time'
+import { zoneShort, type DisplayZone } from '../../time/zone'
 import { clockText, speedText } from './replay'
 
 // 图表状态区里的「回放中」标识（#251，取代原来顶栏的琥珀色徽标；照 TradingView 在图表上标出回放中）：
@@ -13,7 +13,7 @@ export function useFollowsReplay(panelId: string): boolean {
   return replayFollows(useReplay(), panelId)
 }
 
-export function ReplayStatus({ panelId, zone }: { panelId: string; zone: Zone }) {
+export function ReplayStatus({ panelId, zone }: { panelId: string; zone: DisplayZone }) {
   const replay = useReplay()
   const [now, setNow] = useState(() => Date.now())
   const following = replayFollows(replay, panelId)
@@ -27,7 +27,7 @@ export function ReplayStatus({ panelId, zone }: { panelId: string; zone: Zone })
   return (
     <span
       className="kc-chart-replay"
-      title={`这张图在回放：K 线按回放时刻（${clockText(replayTime(replay, now), zone)} ${ZONE_NAME[zone]}）走，不是实时行情`}
+      title={`这张图在回放：K 线按回放时刻（${clockText(replayTime(replay, now), zone)} ${zoneShort(zone)}）走，不是实时行情`}
     >
       回放 · {state}
     </span>

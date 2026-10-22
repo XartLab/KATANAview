@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
+import { useSelector } from '@tanstack/react-store'
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'
 import { Toggle } from '../../ui/Toggle'
@@ -9,7 +10,9 @@ import type { TradingState } from '../kit/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
 import { FormRow } from '../ledger-tables/FormRow'
 import { instrumentCode } from '../ledger-tables/ledger-view'
+import { useDirectory } from '../../connections/data-sources'
 import { currentReplay } from '../../connections/replay'
+import { ESTIMATE_TITLE } from './EstimateBadge'
 import { accountInput } from './replay-form'
 import { useReplayZone } from './replay-zone'
 
@@ -24,11 +27,15 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
   const [message, setMessage] = useState<string | null>(null)
   const instrument = trading.instrument
   const zone = useReplayZone(instrument)
+  // 品种规格从品种目录来：目录到了要重画（不然一直说不认得品种）
+  useDirectory(useSelector(host.store, (state) => state.prefs.connections))
   const spec = instrument ? host.execution.specOf(instrument) : null
   const set = (key: string, value: number | boolean) => ctx.dispatch({ type: 'set', key, value })
   const num = (key: string, fallback: number) =>
     typeof ctx.settings[key] === 'number' ? (ctx.settings[key] as number) : fallback
   const currency = spec?.quote ?? ''
+  // 这一段这个品种有没有逐笔：没有就按 K 线估算，开始前先说清楚（#394）
+  const estimate = instrument && spec ? host.execution.replayFidelity(instrument) === 'bar' : false
   const open = () => {
     const replay = currentReplay()
     if (!instrument || !spec || !replay) return setMessage('没有可交易的品种：发起回放的那张图要有品种')
@@ -102,6 +109,11 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
           />
         </FormRow>
       </div>
+      {estimate && (
+        <p className="kc-rt-note is-warn" role="note" title={ESTIMATE_TITLE}>
+          这一段回放没有逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。
+        </p>
+      )}
       <div className="kc-rt-setup-actions">
         <Button variant="primary" disabled={!instrument || !spec} onClick={open}>
           开始回放交易

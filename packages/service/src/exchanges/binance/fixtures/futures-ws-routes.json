@@ -1,0 +1,82 @@
+{
+  "_source": "captured 2026-10-17 from real Binance USD-M futures WebSockets in the user's browser.",
+  "_finding": "USD-M futures WebSocket streams are split by path. wss://fstream.binance.com/market/stream?streams=... delivers kline / aggTrade / markPrice; wss://fstream.binance.com/public/stream?streams=... delivers depth / bookTicker. The legacy wss://fstream.binance.com/ws/btcusdt@kline_1m opened but delivered nothing in 4 s, and the legacy /stream combined URL delivered only depth. Confirm against the current Binance USD-M WebSocket docs and cite them.",
+  "market_url": "wss://fstream.binance.com/market/stream?streams=btcusdt@kline_1m/btcusdt@aggTrade/btcusdt@markPrice@1s",
+  "public_url": "wss://fstream.binance.com/public/stream?streams=btcusdt@depth@100ms/btcusdt@bookTicker",
+  "kline": {
+    "stream": "btcusdt@kline_1m",
+    "data": {
+      "e": "kline",
+      "E": 1792234078833,
+      "s": "BTCUSDT",
+      "k": {
+        "t": 1792234020000,
+        "T": 1792234079999,
+        "s": "BTCUSDT",
+        "i": "1m",
+        "f": 8181406958,
+        "L": 8181407526,
+        "o": "81617.10",
+        "c": "81624.80",
+        "h": "81624.80",
+        "l": "81617.10",
+        "v": "4.735",
+        "n": 568,
+        "x": false,
+        "q": "386473.31060",
+        "V": "3.801",
+        "Q": "310240.80360",
+        "B": "0"
+      }
+    }
+  },
+  "aggTrade": {
+    "stream": "btcusdt@aggTrade",
+    "data": {
+      "e": "aggTrade",
+      "E": 1792234078983,
+      "a": 3488431820,
+      "s": "BTCUSDT",
+      "p": "81624.80",
+      "q": "0.481",
+      "nq": "0.481",
+      "f": 8181407526,
+      "l": 8181407528,
+      "T": 1792234078833,
+      "m": false,
+      "st": 1
+    }
+  },
+  "markPrice": {
+    "stream": "btcusdt@markPrice@1s",
+    "data": {
+      "e": "markPriceUpdate",
+      "E": 1792234079003,
+      "s": "BTCUSDT",
+      "p": "81624.72649275",
+      "ap": "81624.72649275",
+      "P": "81638.74022790",
+      "i": "81658.47847826",
+      "r": "0.00003350",
+      "T": 1792252800000,
+      "st": 1
+    }
+  },
+  "bookTicker": {
+    "stream": "btcusdt@bookTicker",
+    "data": {
+      "e": "bookTicker",
+      "u": 11844390903214,
+      "s": "BTCUSDT",
+      "ps": "BTCUSDT",
+      "b": "81624.70",
+      "B": "8.882",
+      "a": "81624.80",
+      "A": "7.139",
+      "T": 1792234084758,
+      "E": 1792234084758,
+      "st": 1
+    }
+  },
+  "depth_note": "depth messages on /public look the same as ws-messages.json fut_ws (fields e,E,T,s,ps,U,u,pu,b,a,st)."
+}

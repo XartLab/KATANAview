@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useRef, useState, type KeyboardEvent } from 'react'
+import { formatFileStamp, formatMonthDayMinute } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
+import { zoneLabel, zoneShort, type DisplayZone } from '../../time/zone'
 import { Button } from '../../ui/Button'
+import { canvasFont } from '../kit/canvas-font'
 import { resolveColumns } from '../kit/config'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { downloadText } from '../kit/download'
@@ -66,13 +70,10 @@ export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
   )
 }
 
-/** UTC 的「10-08 00:00」。 */
-const minute = (time: number) => new Date(time).toISOString().slice(5, 16).replace('T', ' ')
-
-function statusText(label: string, status: AllPricesStatus): string {
+function statusText(label: string, status: AllPricesStatus, zone: DisplayZone): string {
   if (status.state === 'invalid') return `${label} · 起止写错了`
   if (status.start === null || status.end === null) return label
-  const span = `${minute(status.start)} – ${status.live ? '现在' : minute(status.end + 1)}（UTC）`
+  const span = `${formatMonthDayMinute(status.start, zone)} – ${status.live ? '现在' : formatMonthDayMinute(status.end + 1, zone)}（${zoneShort(zone)}）`
   const tail = { loading: '汇总中…', ready: `${status.rows} 档`, empty: '没有成交', error: '没取到' }[status.state]
   return `${label} · ${span} · ${tail}`
 }
@@ -93,6 +94,7 @@ function AllPricesTable({
   price: number | null
 }) {
   const { settings, instance } = ctx
+  const zone = useDisplayZone()
   const [status, setStatus] = useState<AllPricesStatus>({
     type: 'status',
     state: 'loading',
@@ -124,15 +126,14 @@ function AllPricesTable({
     columns,
     csvColumns: layout.map((column) => [column.id, label(column.id)] as const),
     palette: readAllPricesPalette(element, appearance.altRow),
-    font: `${appearance.fontSize}px ${getComputedStyle(element).getPropertyValue('--font-sans').trim() || 'sans-serif'}`,
+    font: canvasFont(element, appearance.fontSize, 'sans'),
     rowHeight: appearance.rowHeight,
     size: appearance.size,
   })
   const onReport = (report: unknown) => {
     const message = report as AllPricesStatus | AllPricesExport
     if (message.type === 'status') return setStatus(message)
-    const from =
-      status.start === null ? '' : `-${new Date(status.start).toISOString().slice(0, 16).replace(/[-:T]/g, '')}`
+    const from = status.start === null ? '' : `-${formatFileStamp(status.start, zone)}`
     downloadText(message.text, `${symbol.replace(/[@/]/g, '_')}-all-prices-${period}${from}.csv`)
   }
   const sortBy = (key: SortKey) => {
@@ -164,7 +165,7 @@ function AllPricesTable({
     { type: 'item', label: '复制面板', disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'separator' },
     { type: 'item', label: '换品种…', onSelect: () => ctx.openDialog({ type: 'instruments' }) },
-    { type: 'item', label: '设置…', onSelect: () => ctx.openSettings() },
+    { type: 'item', label: '设置…', onSelect: () => ctx.toggleSettings() },
   ]
 
   return (
@@ -176,7 +177,7 @@ function AllPricesTable({
         onKeyDown={onKeyDown}
       >
         <div className="kc-canvas-table-status" role="status">
-          {statusText(periodLabel, status)}
+          {statusText(periodLabel, status, zone)}
         </div>
         <div className="kc-canvas-table-head">
           {layout.map((column) => {
@@ -218,7 +219,7 @@ function AllPricesTable({
         >
           {status.state === 'loading' && <PanelState tag="加载中" title="正在汇总这段时间的成交" />}
           {status.state === 'empty' && (
-            <PanelState tag="空" title="这段时间没有成交">
+            <PanelState title="这段时间没有成交">
               <p>换个时段试试。</p>
             </PanelState>
           )}
@@ -228,7 +229,9 @@ function AllPricesTable({
               title={String(settings.customStart ?? '').trim() ? '自定义时段写错了' : '还没填自定义时段'}
               actions={<Button onClick={() => ctx.openSettings('data')}>填写起止…</Button>}
             >
-              <p>起止按 UTC 写成 2026-10-08 或 2026-10-08 13:05，起要早于止；止留空是到现在。</p>
+              <p>
+                起止按显示时区（{zoneLabel(zone)}）写成 2026-10-08 或 2026-10-08 13:05，起要早于止；止留空是到现在。
+              </p>
             </PanelState>
           )}
           {status.state === 'error' && (

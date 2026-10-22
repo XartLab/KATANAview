@@ -70,7 +70,7 @@ describe('自选的面板契约', () => {
 
   it('「添加品种」打开品种搜索的加入模式，带上这个面板的列表', () => {
     const { ctx, dialogs } = fakeCtx({ list: 'w-main' })
-    const entry = watchlistSpec.tools!.find((tool) => tool.id === 'add')!.menu(ctx) as Extract<
+    const entry = watchlistSpec.tools!.find((tool) => tool.id === 'add')!.menu!(ctx) as Extract<
       MenuEntry,
       { type: 'item' }
     >

@@ -14,7 +14,7 @@ test('tape', async ({ page }) => {
 
 test('tape-disconnected', async ({ page }) => {
   await openPanel(page, { kind: 'smartTape', connect: false })
-  await expect(page.getByText('未连接')).toBeVisible()
+  await expect(page.getByText('没有行情')).toBeVisible()
   await expectPanel(page, 'tape-disconnected.png')
 })
 

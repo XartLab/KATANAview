@@ -7,6 +7,7 @@ export type { Directory, ServedSource } from './source.ts'
 export * from './link.ts'
 export * from './remote.ts'
 export * from './serve.ts'
+export * from './trading.ts'
 export * from './memory-link.ts'
 // 数据源接口的类型（图表包的 Datafeed）：服务里写数据源适配器时只经市场包的出口引用它们，服务不直接依赖图表包（依赖规则 service-standalone）。
 export type {

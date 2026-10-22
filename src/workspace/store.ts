@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/react-store'
 import { isDataSourceId, unknownSymbol } from '../connections/data-sources'
-import { sourceById } from '../connections/sources'
+import { mainInstruments } from '../connections/main-instruments'
+import { connectedSources, sourceById } from '../connections/sources'
 import { log } from '../logging/log'
 import {
   agentKey,
@@ -32,6 +33,7 @@ import {
   updateColumn,
   updateLayer,
 } from '../panels/kit/config'
+import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings-model'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
 import { MAX_CUSTOM_INTERVALS, type Prefs } from '../panels/kit/host'
 import { appReplayPort, appSpecFor } from '../execution/replay-port'
@@ -49,6 +51,9 @@ import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { collectPending, createProposals, type PendingItem } from './proposals'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
+import { decodeAppearance, sameAppearance, type Appearance } from '../styles/appearance'
+import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
+import { displayClock } from '../time/clock'
 import { applyAlertAction, conditionName, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
 import {
   applySymbolFavoriteAction,
@@ -76,6 +81,7 @@ import {
   groupPeers,
   importWorkspace,
   isolatePane,
+  movePane,
   loadWorkspaceState,
   renameWorkspace,
   reorderWorkspaces,
@@ -115,7 +121,12 @@ export type ConsoleState = {
   templates: TemplateLibrary
   prefs: Prefs
   archiveStatus: ArchiveStatus
+  /** 开着设置栏的面板与它看的那一页（一次只有一个，不存档）。 */
+  settingsDock: { widgetId: string; target: string } | null
 }
+
+/** 第一次打开（偏好里还没有 connections）默认连上内置的币安公开行情（#325）；用户在连接窗关掉以后存成 []，之后不再自动打开。 */
+const DEFAULT_CONNECTIONS = ['service:binance']
 
 /** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、品种收藏、已连接的数据源、自选列表、价格告警、目标组合、提示音。 */
 function loadPrefs(storage: StoragePort): Prefs {
@@ -125,14 +136,16 @@ function loadPrefs(storage: StoragePort): Prefs {
     indicatorRecents: [],
     timeframeFolds: [],
     customIntervals: [],
-    connections: [],
+    connections: DEFAULT_CONNECTIONS,
     agent: DEFAULT_AGENT,
     agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists(null),
     alerts: decodeAlerts(null),
     targets: [],
     sound: decodeSoundSettings(null),
+    appearance: decodeAppearance(null),
     oneTap: false,
+    displayZone: DEFAULT_DISPLAY_ZONE,
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -144,14 +157,17 @@ function loadPrefs(storage: StoragePort): Prefs {
       indicatorRecents: list(value.indicatorRecents).slice(0, 20),
       timeframeFolds: list(value.timeframeFolds),
       customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
-      connections: list(value.connections).filter(isDataSourceId),
+      connections:
+        value.connections === undefined ? DEFAULT_CONNECTIONS : list(value.connections).filter(isDataSourceId),
       agent: decodeAgentPref(value.agent),
       agentPermissions: decodeAgentPermissions(value.agentPermissions),
       watchlists: decodeWatchlists(value.watchlists),
       alerts: decodeAlerts(value.alerts),
       targets: decodeTargets(value.targets),
       sound: decodeSoundSettings(value.sound),
+      appearance: decodeAppearance(value.appearance),
       oneTap: value.oneTap === true,
+      displayZone: decodeDisplayZone(value.displayZone),
     }
   } catch {
     return empty
@@ -197,6 +213,8 @@ export function createConsoleController(
     storage,
     replay: appReplayPort(),
     specFor: appSpecFor,
+    // 风控按显示时区切「今天」（决策记录 0023）；网关的包不知道显示时区，时钟由这里给。
+    clock: displayClock,
     log,
   }),
   { locks = createWindowLocks({ manager: null, channel: null }), bridge = createLinkBridge(null) }: WindowPorts = {},
@@ -207,6 +225,7 @@ export function createConsoleController(
     templates: loadTemplates(storage),
     prefs: loadPrefs(storage),
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
+    settingsDock: null,
   })
 
   /**
@@ -318,6 +337,37 @@ export function createConsoleController(
       /* 存储不可用时仍在本次会话内生效 */
     }
     store.setState((current) => ({ ...current, prefs }))
+  }
+
+  const watchlistAction = (action: WatchlistAction): ActionResult => {
+    const prefs = freshPrefs()
+    const { lists, result } = applyWatchlistAction(
+      prefs.watchlists,
+      action,
+      () => `w-${crypto.randomUUID().slice(0, 8)}`,
+    )
+    if (lists !== prefs.watchlists) commitPrefs({ ...prefs, watchlists: lists })
+    return result
+  }
+
+  /**
+   * 从没有数据源到连上第一个：自选一个品种都没有，就用这个数据源自己的主要品种填第一张列表（首屏不留空列）。
+   * 目录取回来时再看一遍：这段时间里用户自己加了品种、或已经断开，就不动。只在这一刻做，用户清空自选后不会被反复填回来
+   * （清空后再从零连一次会填，这是接受的）。
+   */
+  const seedEmptyWatchlist = async (sourceId: string) => {
+    const source = sourceById(sourceId)
+    const empty = (prefs: Prefs) => prefs.watchlists.every((list) => list.items.length === 0)
+    if (!source || !empty(freshPrefs())) return
+    try {
+      const { instruments, quotes } = await source.directory()
+      const prefs = freshPrefs()
+      if (!prefs.connections.includes(sourceId) || !empty(prefs) || prefs.watchlists.length === 0) return
+      const symbols = mainInstruments(instruments, quotes)
+      if (symbols.length > 0) watchlistAction({ type: 'add', list: prefs.watchlists[0].id, symbols })
+    } catch {
+      /* 目录取不到就不填；面板自己会显示取失败的空态 */
+    }
   }
 
   const proposals = createProposals()
@@ -438,6 +488,24 @@ export function createConsoleController(
       case 'replaySession':
         update((current) => setWorkspaceReplay(current, found.workspace.id, action.session))
         return ok()
+      case 'settings': {
+        const open = store.state.settingsDock
+        const objects = settingsObjects(spec, widget.config, (layer) => spec.layerName?.(layer) ?? layer.ref)
+        const target = nextSettingsTarget(objects, open?.widgetId === widgetId ? open.target : null, action)
+        if (target === null) {
+          if (open?.widgetId === widgetId) store.setState((current) => ({ ...current, settingsDock: null }))
+        } else if (open?.widgetId !== widgetId || open.target !== target)
+          store.setState((current) => ({ ...current, settingsDock: { widgetId, target } }))
+        return ok()
+      }
+      case 'settingsWidth': {
+        if (!Number.isFinite(action.width)) return fail('宽度要是数')
+        const width = clampDockWidth(action.width)
+        update((current) =>
+          updateWidget(current, widgetId, (item) => (item.dockWidth === width ? item : { ...item, dockWidth: width })),
+        )
+        return ok()
+      }
       case 'clearLayers':
         return withConfig(widget.config.layers.length ? { ...widget.config, layers: [] } : widget.config)
       case 'column':
@@ -702,16 +770,7 @@ export function createConsoleController(
         commitPrefs({ ...prefs, customIntervals: prefs.customIntervals.filter((item) => item !== key) })
     },
     /** UI 与 Agent 共用：自选列表的任何修改都只走这里。 */
-    watchlistAction: (action: WatchlistAction): ActionResult => {
-      const prefs = freshPrefs()
-      const { lists, result } = applyWatchlistAction(
-        prefs.watchlists,
-        action,
-        () => `w-${crypto.randomUUID().slice(0, 8)}`,
-      )
-      if (lists !== prefs.watchlists) commitPrefs({ ...prefs, watchlists: lists })
-      return result
-    },
+    watchlistAction,
     /** 目标组合（决策记录 0022）的任何修改都只走这里；账户的币种与来源读台账，Agent 这一版不开口子。 */
     targetAction: (action: TargetAction): ActionResult => {
       const prefs = freshPrefs()
@@ -787,11 +846,24 @@ export function createConsoleController(
       const prefs = freshPrefs()
       if (prefs.oneTap !== on) commitPrefs({ ...prefs, oneTap: on })
     },
+    /** 显示时区（全局一个，所有面板与图表共用，图表可单独改）：从存储现读再改；不认识的名字不改。 */
+    setDisplayZone: (zone: DisplayZone) => {
+      const next = parseDisplayZone(zone)
+      if (next === null) return
+      const prefs = freshPrefs()
+      if (prefs.displayZone !== next) commitPrefs({ ...prefs, displayZone: next })
+    },
     /** 提示音的总音量与静音：从存储现读再改（别的标签页可能刚改过）。 */
     setSound: (patch: Partial<SoundSettings>) => {
       const prefs = freshPrefs()
       const sound = decodeSoundSettings({ ...prefs.sound, ...patch })
       if (sound.muted !== prefs.sound.muted || sound.volume !== prefs.sound.volume) commitPrefs({ ...prefs, sound })
+    },
+    /** 外观（主题、减少透明度）：从存储现读再改。 */
+    setAppearance: (patch: Partial<Appearance>) => {
+      const prefs = freshPrefs()
+      const appearance = decodeAppearance({ ...prefs.appearance, ...patch })
+      if (!sameAppearance(appearance, prefs.appearance)) commitPrefs({ ...prefs, appearance })
     },
     /** Agent 连接：连哪一个（同一时间只连一个）、OpenAlice 的地址。地址写错了不改。 */
     setAgent: (next: AgentPref) => {
@@ -882,6 +954,8 @@ export function createConsoleController(
       if (current.includes(id) === on) return
       commitPrefs({ ...prefs, connections: on ? [...current, id] : current.filter((item) => item !== id) })
       log.info('connections.data', `${on ? '连接' : '断开'}数据源：${sourceById(id)?.name ?? id}`)
+      // 看真正连着的数据源：偏好里留着服务已不再发布的 id 时，current.length 不为 0，却一个源都没连着。
+      if (on && connectedSources(current).length === 0) void seedEmptyWatchlist(id)
     },
     togglePinned: (workspaceId: string, kind: PanelKind) =>
       update((current) => togglePinned(current, workspaceId, kind)),
@@ -947,6 +1021,8 @@ export function createConsoleController(
       update((current) =>
         dockPaneWidget(current, workspaceId, sourceId, index, targetId, side, `p-${crypto.randomUUID()}`, targetIndex),
       ),
+    movePane: (workspaceId: string, paneId: PaneId, direction: 'left' | 'right') =>
+      update((current) => movePane(current, workspaceId, paneId, direction)),
     maximizePane: (workspaceId: string, paneId: PaneId) =>
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
     saveArchive: (): boolean => {

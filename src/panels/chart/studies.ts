@@ -1,6 +1,14 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-import { resolveInputs, SOURCES, studyDef, type StudyDef, type StudySpec } from '@katanaview/chart'
+import {
+  computeStudy,
+  resolveInputs,
+  SOURCES,
+  studyDef,
+  type Bar,
+  type StudyDef,
+  type StudySpec,
+} from '@katanaview/chart'
 import type { Layer, LayerInput, LayerParams } from '../kit/types'
+import { compareViews, isCompare } from './compare'
 import { indicatorDef, requirementOf } from './indicators'
 
 // 图表面板的图层（指标实例）与 @katanaview/chart 指标引擎之间的映射：哪些能算、参数表、图例上的名字。
@@ -10,6 +18,21 @@ export function studySpecs(layers: readonly Layer[]): StudySpec[] {
   return layers
     .filter((layer) => studyDef(layer.ref))
     .map((layer) => ({ id: layer.id, type: layer.ref, inputs: layer.params, visible: !layer.hidden }))
+}
+
+// 取色用的一根柱：要主动买卖的指标柱上一点都没有时不出线，带上主动买入量它才出。
+const COLOR_PROBE: readonly Bar[] = [{ time: 0, open: 1, high: 1, low: 1, close: 1, volume: 1, buyVolume: 1 }]
+
+/**
+ * 图层在设置栏对象菜单里的色点：指标取第一条线（没有线时第一个图形）的颜色，跟图上画的是同一个值（取自指标定义本身）；
+ * 比较品种取它的线色；算不出图形的（还没实现的、画成表格的）没有颜色，不放点。
+ */
+export function layerColor(layer: Layer): string | undefined {
+  if (isCompare(layer)) return compareViews([layer])[0]?.color
+  const def = studyDef(layer.ref)
+  if (!def) return undefined
+  const plots = computeStudy(def, COLOR_PROBE, layer.params).plots
+  return (plots.find((plot) => plot.kind === 'line') ?? plots[0])?.color
 }
 
 /** 还不能算的指标差什么数据。 */

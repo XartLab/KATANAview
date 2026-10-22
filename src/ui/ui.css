@@ -12,9 +12,10 @@
   padding: 0 12px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   color: var(--ink-200);
-  font: 500 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -48,15 +49,30 @@
   background: rgba(255, 90, 90, 0.08);
   color: var(--signal-red);
 }
+.k-btn.lnk {
+  height: auto;
+  padding: 2px 4px;
+  background: none;
+  border-color: transparent;
+  color: var(--ink-300);
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.24);
+  text-underline-offset: 3px;
+}
+.k-btn.lnk:hover:not(:disabled) {
+  background: none;
+  color: var(--ink-100);
+}
 .k-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 .k-btn.sm {
   height: 26px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-radius: 8px;
-  font-size: 11px;
+  font-size: var(--text-caption-size);
   font-weight: 600;
 }
 .k-btn svg.lucide {
@@ -74,7 +90,7 @@
   padding: 0;
   background: transparent;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   color: var(--ink-300);
   cursor: pointer;
   transition:
@@ -107,7 +123,7 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 6px;
   color: var(--ink-100);
-  font: 400 13px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
   font-variant-numeric: tabular-nums;
   transition: border-color 0.12s;
 }
@@ -125,21 +141,35 @@
   height: 26px;
   padding: 0 6px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
-/* 数字框：照 OpenMarket custom-number-input。30 高 · 圆角 7 · 3% 白底 12% 白边；值 12.5px 500；右侧 − / + 各 38 宽、10% 白分隔线，悬停 6% 白 */
+/* 数字框：外形照 OpenMarket custom-number-input（30 高 · 圆角 7 · 3% 白底 12% 白边；值 12.5px 500），去掉右侧 − / + 两个按钮（#352：
+   设置栏里数值只留一个框，改法是打字、方向键、按住左右拖）。没有焦点时指针是左右箭头（提示能拖），有焦点是打字的 I 形；拖动中整页不选字 */
 .k-num {
   display: inline-flex;
   align-items: stretch;
   height: 30px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   overflow: hidden;
-  transition: border-color 0.12s;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  transition:
+    border-color 0.12s,
+    background-color 0.12s;
+}
+.k-num:hover {
+  background: rgba(255, 255, 255, 0.05);
 }
 .k-num:focus-within {
   border-color: rgba(255, 255, 255, 0.22);
+  cursor: text;
+}
+.k-num.scrubbing {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.07);
+  user-select: none;
 }
 .k-num.err {
   border-color: rgba(255, 90, 90, 0.55);
@@ -147,15 +177,28 @@
 .k-num input {
   flex: 1;
   min-width: 0;
-  padding: 0 2px 0 11px;
+  padding: 0 2px 0 12px;
   background: transparent;
   border: 0;
   outline: 0;
   color: var(--ink-100);
-  font: 500 12.5px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
+  cursor: inherit;
+}
+.k-num.scrubbing input {
+  pointer-events: none;
 }
 .k-num .k-unit {
+  align-self: center;
+  padding-right: 8px;
+  user-select: none;
+}
+.k-num.sm {
+  height: 26px;
+}
+.k-unit {
   align-self: center;
   padding-right: 8px;
 }
@@ -191,7 +234,7 @@
   height: 26px;
 }
 .k-unit {
-  font: 400 11px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
   color: var(--ink-300);
 }
 
@@ -204,12 +247,13 @@
   gap: 6px;
   min-width: 120px;
   height: 30px;
-  padding: 0 8px 0 10px;
+  padding: 0 8px 0 8px;
   background: rgba(255, 255, 255, 0.024);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   color: var(--ink-100);
-  font: 500 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   cursor: pointer;
   transition: background-color 0.12s;
 }
@@ -233,7 +277,7 @@
   min-width: var(--anchor-width);
   max-height: min(var(--available-height, 100dvh), calc(100dvh - 16px));
   overflow: auto;
-  padding: 3px;
+  padding: 4px;
   background: var(--bg-400);
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 7px;
@@ -256,10 +300,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
-  border-radius: 5px;
+  padding: 6px 8px;
+  border-radius: var(--radius-inner);
   color: var(--ink-300);
-  font: 400 11px/1.4 var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 1.4;
   white-space: nowrap;
   cursor: pointer;
   outline: 0;
@@ -285,7 +330,7 @@
   flex: none;
   width: 10px;
   color: var(--signal-orange);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .k-sel-swatch {
   flex: none;
@@ -300,10 +345,10 @@
 .k-seg {
   display: inline-flex;
   gap: 2px;
-  padding: 3px;
+  padding: 4px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
 }
 .k-seg button {
   position: relative;
@@ -312,10 +357,11 @@
   height: 24px;
   padding: 0 12px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--ink-300);
-  font: 500 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -339,7 +385,7 @@
   outline-offset: -2px;
 }
 .k-seg.sm {
-  gap: 1px;
+  gap: 2px;
   padding: 2px;
   border: 0;
   border-radius: 8px;
@@ -347,7 +393,7 @@
 }
 .k-seg.sm button {
   height: 28px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-radius: 6px;
   transition:
     color 0.2s,
@@ -412,7 +458,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--text-data-size);
   cursor: pointer;
 }
 .k-ck-box {
@@ -448,48 +494,64 @@
   cursor: not-allowed;
 }
 
-/* Toggle：照 OpenMarket on-off 胶囊（实测 68×26 · 圆角 13 · 关 4% 白底 7% 白边 / 开 10% 白底 18% 白边 · 字 10px 700 · 0.22s 渐变），圆点换成 StatusLED */
+/* Toggle：标准拨动开关（#352）。命中区 40 × 28（--target-min），可见的轨道 34 × 18 · 圆钮 14；
+   开时轨道用 --signal-orange-dim（tokens.json 里它的用途写的就是「拨杆开态的槽」，不是警示色），圆钮换成亮色并滑到右边 */
 .k-sw {
+  position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
-  justify-content: space-between;
-  gap: 7px;
-  width: 68px;
-  height: 26px;
-  flex-shrink: 0;
-  padding: 0 9px 0 11px;
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  width: 40px;
+  height: var(--target-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
+}
+.k-sw::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 3px;
+  bottom: 5px;
+  left: 3px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   transition:
-    background-color 0.22s,
-    border-color 0.22s,
-    opacity 0.22s;
+    background-color 0.18s,
+    box-shadow 0.18s;
 }
-.k-sw[data-checked] {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.18);
+.k-sw[data-checked]::before {
+  background: var(--signal-orange-dim);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
-.k-sw-text {
-  font: 700 10px/1 var(--font-sans);
-  letter-spacing: 0.07em;
-  color: var(--ink-300);
-  transition: color 0.22s;
+.k-sw:hover:not([data-disabled])::before {
+  background: rgba(255, 255, 255, 0.18);
 }
-.k-sw[data-checked] .k-sw-text {
-  color: var(--ink-200);
+.k-sw[data-checked]:hover:not([data-disabled])::before {
+  background: color-mix(in srgb, var(--signal-orange-dim) 85%, white);
 }
-.k-sw > .k-led {
-  width: 6px;
-  height: 6px;
+.k-sw-thumb {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: var(--ink-300);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   transition:
-    background-color 0.22s,
-    box-shadow 0.22s;
+    transform 0.2s var(--ease-snappy),
+    background-color 0.18s;
+}
+.k-sw-thumb[data-checked] {
+  transform: translateX(16px);
+  background: var(--ink-100);
 }
 .k-sw:focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: 0;
+  border-radius: var(--radius-pill);
 }
 .k-sw[data-disabled] {
   opacity: 0.45;
@@ -556,21 +618,48 @@
   border: var(--hairline);
   box-shadow: var(--recess);
   padding: 6px 12px;
-  letter-spacing: 0.1em;
+  letter-spacing: var(--text-lcd-tracking);
   font-family: var(--font-lcd);
   font-variant-numeric: tabular-nums;
 }
 .k-lcd .t {
   font-family: var(--font-dot);
-  font-size: 9px;
-  letter-spacing: 0.12em;
+  font-size: var(--text-tag-size);
+  /* 点阵字不加字距（readability.md §3），也不继承 .k-lcd 给数字的字距 */
+  letter-spacing: 0;
   color: var(--ink-300);
 }
 .k-lcd .v {
-  font-size: 16px;
+  font-size: var(--text-lcd-size);
   line-height: 20px;
   font-weight: 500;
   color: var(--ink-100);
+}
+.k-lcd .n {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro-size);
+  line-height: 14px;
+  letter-spacing: 0;
+  color: var(--ink-300);
+  white-space: nowrap;
+}
+.k-lcd .v {
+  white-space: nowrap;
+}
+.k-lcd.tone-up .v {
+  color: var(--pnl-up);
+}
+.k-lcd.tone-down .v {
+  color: var(--pnl-down);
+}
+.k-lcd.is-empty .v {
+  color: var(--ink-400);
+}
+.k-lcd.fill {
+  display: flex;
+  min-width: 0;
+  padding: 6px 8px;
+  letter-spacing: 0.06em;
 }
 .k-lcd.inline {
   flex-direction: row;
@@ -579,7 +668,7 @@
   padding: 2px 6px;
 }
 .k-lcd.inline .v {
-  font-size: 12px;
+  font-size: var(--text-data-size);
   line-height: 16px;
 }
 
@@ -592,12 +681,13 @@
   padding: 6px;
   background: var(--bg-400);
   border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 10px;
+  border-radius: var(--radius-overlay);
   box-shadow:
     0 16px 48px rgba(0, 0, 0, 0.55),
     0 2px 8px rgba(0, 0, 0, 0.3);
   color: var(--ink-200);
-  font: 400 12.5px/1 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1;
   outline: 0;
   transform-origin: var(--transform-origin);
   transition:
@@ -657,11 +747,11 @@
 }
 .k-pop-item small {
   color: var(--ink-400);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .k-pop-hint {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
   color: var(--ink-300);
 }
 .k-pop-more,
@@ -671,7 +761,7 @@
 }
 .k-keys {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
 }
 .k-pop-more svg.lucide {
   width: 13px;
@@ -681,7 +771,7 @@
   flex: none;
   width: var(--k-pop-check-w);
   color: var(--signal-orange);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .k-pop-sep {
   height: 1px;
@@ -689,10 +779,11 @@
   background: rgba(255, 255, 255, 0.07);
 }
 .k-pop-group {
-  padding: 8px 10px 4px;
+  padding: 8px 12px 4px;
   color: var(--ink-300);
-  font: 700 10px/1.5 var(--font-sans);
-  letter-spacing: 0.08em;
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1.5;
+  letter-spacing: var(--text-micro-tracking);
   text-transform: uppercase;
 }
 /* 快捷键方块：照 OpenMarket tb-panels__key。20 高 · 圆角 4 · 6% 白底 12% 白边 · 10.5px 500 */
@@ -707,7 +798,9 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 4px;
   color: var(--ink-200);
-  font: 500 10.5px/1 var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
+  line-height: 1;
 }
 
 /* Overlays · Dialog：照 OpenMarket 高级设置。圆角 14 · 9% 白边 · 0 2 4 阴影；标题栏 50 高、14.5px 700；正文 16 24 24；KATANA 保留标题前的状态 LED */
@@ -740,7 +833,8 @@
     0 24px 70px rgba(0, 0, 0, 0.45);
   overflow: hidden;
   color: var(--ink-100);
-  font: 400 13px/1.45 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1.45;
   outline: 0;
   transition:
     transform var(--dur-gentle) var(--ease-gentle),
@@ -760,10 +854,10 @@
 .k-dlg-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex: 0 0 50px;
   height: 50px;
-  padding: 0 12px 0 18px;
+  padding: 0 12px 0 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 .k-dlg-head h2 {
@@ -774,12 +868,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ink-100);
-  font: 700 14.5px/1 var(--font-sans);
-  letter-spacing: -0.02em;
+  font: var(--text-title) var(--font-sans);
+  line-height: 1;
 }
 .k-dlg-head .k-dlg-meta {
   color: var(--ink-300);
-  font: 400 12px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
 }
 .k-dlg-body {
   flex: 1;
@@ -808,13 +903,15 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 6px 8px;
   background: var(--bg-000);
   border: 1px solid var(--line-100);
   border-radius: 6px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
   color: var(--ink-200);
-  font: 400 12px/1.3 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 1.3;
 }
 .k-tip .k-kbd {
   background: var(--ink-100);
@@ -826,18 +923,21 @@
 /* 分节小标题：照 OpenMarket asd-section-title。9.5px 700 · 字距 .07em · 大写 · 暗字 */
 .k-label {
   color: var(--ink-300);
-  font: 700 9.5px/1.4 var(--font-sans);
-  letter-spacing: 0.07em;
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1.4;
+  letter-spacing: var(--text-micro-tracking);
   text-transform: uppercase;
 }
 .k-help {
   color: var(--ink-300);
-  font: 400 11px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 
 /* 数字逐位滚动（RollingText）：照 OpenMarket，120ms ease-out；整串数字同时闪 150ms 涨色 / 跌色。 */
 .k-roll {
-  display: inline-flex;
+  /* inline-block 而不是 inline-flex：flex 容器里每一位是一个块，innerText 与复制会在每位之间插换行 */
+  display: inline-block;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .k-roll[data-direction='up'] {
@@ -852,13 +952,14 @@
   overflow: hidden;
   vertical-align: bottom;
 }
-.k-roll-out {
+.k-roll-slot[data-from]::before {
+  content: attr(data-from);
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 .k-roll-in,
-.k-roll-out {
+.k-roll-slot[data-from]::before {
   display: inline-block;
   animation-duration: 0.12s;
   animation-timing-function: ease-out;
@@ -867,13 +968,13 @@
 .k-roll[data-direction='up'] .k-roll-in {
   animation-name: k-roll-in-up;
 }
-.k-roll[data-direction='up'] .k-roll-out {
+.k-roll[data-direction='up'] .k-roll-slot[data-from]::before {
   animation-name: k-roll-out-up;
 }
 .k-roll[data-direction='down'] .k-roll-in {
   animation-name: k-roll-in-down;
 }
-.k-roll[data-direction='down'] .k-roll-out {
+.k-roll[data-direction='down'] .k-roll-slot[data-from]::before {
   animation-name: k-roll-out-down;
 }
 @keyframes k-flash-up {

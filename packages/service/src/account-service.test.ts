@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { applyAccountEvent, emptyAccountState, type AccountEvent, type AccountState } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { generateToken } from './access.ts'
+import { generateToken, MAIN_PRINCIPAL } from './access.ts'
 import { FAKE_CREDENTIALS } from './dev/fake-okx-account.ts'
 import { startFakeOkx, type FakeOkx } from './dev/fake-okx.ts'
 import { createMemoryVault } from './dev/memory-vault.ts'
 import { until } from './dev/okx-rig.ts'
-import { createLiveSources, type LiveSources } from './okx/live.ts'
+import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { createService, type Service } from './server.ts'
 import { connectLink, goodHeaders, send } from './test-support.ts'
 
@@ -15,6 +15,8 @@ import { connectLink, goodHeaders, send } from './test-support.ts'
 
 const ORIGIN = 'katana://app'
 const TOKEN = generateToken()
+/** agent 角色的 token（#424）：正式入口里 agent 的 token 由宿主发，这里经开发扩展的 resolveToken 认出来。 */
+const AGENT_TOKEN = generateToken()
 const SECRETS = Object.values(FAKE_CREDENTIALS)
 
 let fake: FakeOkx | null = null
@@ -35,7 +37,7 @@ async function start() {
     vi.spyOn(console, method).mockImplementation((...args: unknown[]) => void logged.push(args.map(String).join(' ')))
   fake = await startFakeOkx()
   live = createLiveSources({
-    rest: { baseUrl: fake.url, minGapMs: { candles: 0, historyCandles: 0, other: 0 } },
+    rest: { baseUrl: fake.url, rateLimit: false },
     stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
     account: { baseUrl: fake.url, wsUrl: fake.wsUrl },
     vault: createMemoryVault(),
@@ -46,6 +48,10 @@ async function start() {
     version: '1',
     hub: live.hub,
     credentials: live.credentials,
+    dev: {
+      resolveToken: (token) => (token === AGENT_TOKEN ? { principal: MAIN_PRINCIPAL, role: 'agent' } : null),
+      route: async () => false,
+    },
   })
   const port = await service.listen()
   const { ws, core } = await connectLink(port, ORIGIN, TOKEN)
@@ -57,13 +63,13 @@ async function start() {
     raw.push(String(data))
     return (originalSend as (...args: unknown[]) => void)(data, ...rest)
   }) as typeof ws.send
-  const http = (method: string, body?: unknown) =>
+  const http = (method: string, body?: unknown, token = TOKEN) =>
     send({
       port,
       path: '/credentials/okx',
       method,
       headers: {
-        ...goodHeaders(port, ORIGIN, TOKEN),
+        ...goodHeaders(port, ORIGIN, token),
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -173,5 +179,49 @@ describe('账户通道整条线', () => {
     const cleared = await http('DELETE')
     expect(cleared.status).toBe(200)
     await until(() => watch.statuses.some((item) => !item.live), '收到掉线')
+  })
+})
+
+describe('只给 ui 角色（#424）', () => {
+  it('agent 角色订 account.watch 回 forbidden，先于参数；ui 角色照常拿到快照', async () => {
+    const { port, core, http } = await start()
+    expect((await http('PUT', FAKE_CREDENTIALS)).status).toBe(200)
+    const agent = await connectLink(port, ORIGIN, AGENT_TOKEN)
+    const denied = watchAccount(agent.core)
+    await until(() => denied.errors.length === 1, 'agent 被拒')
+    expect(denied.errors[0]).toMatchObject({ code: 'forbidden' })
+    // 参数不对也只知道 forbidden
+    const malformed = watchAccount(agent.core, { source: 'okx', extra: 1 })
+    await until(() => malformed.errors.length === 1, 'agent 被拒')
+    expect(malformed.errors[0]).toMatchObject({ code: 'forbidden' })
+    expect(denied.events).toEqual([])
+    agent.ws.close()
+
+    // ui 照常：等账户连上（清单里 account 变 ok）再订，拿到快照
+    let accountOk = false
+    core.link.open('sources.watch', {}, {
+      data: (body: unknown) => {
+        const list = body as { sources: { id: string; capabilities: Record<string, { ok: boolean }> }[] }
+        accountOk = list.sources.find((item) => item.id === 'okx')?.capabilities.account?.ok === true
+      },
+      status: () => {},
+      done: () => {},
+      error: () => {},
+    } as never)
+    await until(() => accountOk, '账户能力 ok')
+    const watch = watchAccount(core)
+    await until(() => watch.state().syncedAt !== null, 'ui 拿到快照')
+  })
+
+  it('agent 角色读、填、删 /credentials/okx 都回 403 forbidden，密钥不变；ui 角色照常', async () => {
+    const { http } = await start()
+    for (const method of ['GET', 'PUT', 'DELETE']) {
+      const reply = await http(method, method === 'PUT' ? FAKE_CREDENTIALS : undefined, AGENT_TOKEN)
+      expect(reply.status, method).toBe(403)
+      expect(JSON.parse(reply.body)).toEqual({ error: 'forbidden' })
+    }
+    expect((await http('PUT', FAKE_CREDENTIALS)).status).toBe(200)
+    expect((await http('DELETE', undefined, AGENT_TOKEN)).status).toBe(403)
+    expect((JSON.parse((await http('GET')).body) as { link: string }).link).not.toBe('not_configured')
   })
 })

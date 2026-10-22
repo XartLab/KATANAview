@@ -81,8 +81,11 @@ describe('自动滚动关着时稳住视线', () => {
 
 describe('导出', () => {
   it('文件名带导出时刻，内容是全部日志（最新的在前）', () => {
-    const file = exportFile(sample(), Date.UTC(2026, 9, 11, 3, 4, 5, 678))
+    const file = exportFile(sample(), Date.UTC(2026, 9, 11, 3, 4, 5, 678), 'utc')
     expect(file.name).toBe('katana-logs-2026-10-11T03-04-05.txt')
+    expect(exportFile(sample(), Date.UTC(2026, 9, 11, 3, 4, 5, 678), 'Asia/Shanghai').name).toBe(
+      'katana-logs-2026-10-11T11-04-05.txt',
+    )
     expect(file.text.split('\n')).toHaveLength(5)
     expect(file.text.split('\n')[0]).toContain('\t信息\t告警\t告警触发：SIM1USDT.P@sim 上穿 100')
   })

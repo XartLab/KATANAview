@@ -16,7 +16,7 @@ import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import { usePositionBookInput } from '../positions/use-book-input'
-import { buildRebalance, ledgerRules, specFromDirectory, type Rebalance, type RebalanceSummary } from './rebalance'
+import { buildRebalance, specFromDirectory, tradeRules, type Rebalance, type RebalanceSummary } from './rebalance'
 import { rebalanceColumns } from './rebalance-columns'
 import { barScale, deskRows, pct, driftText, type DeskRow, type DeskView } from './rebalance-rows'
 
@@ -98,10 +98,16 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
     return { ...input, specs }
   }, [input, directory, extra])
 
+  // 取交易规则的时刻：整手不随时段变，打开面板时取一次就够
+  const [openedAt] = useState(() => Date.now())
+  const rules = useMemo(
+    () => tradeRules(book.specs, (ref) => directory?.byRef.get(ref), openedAt),
+    [book.specs, directory, openedAt],
+  )
   const threshold = typeof ctx.settings.threshold === 'number' ? ctx.settings.threshold : 1.5
   const result: Rebalance | null = useMemo(
-    () => (target ? buildRebalance({ book, target, rules: ledgerRules(book.specs), threshold }) : null),
-    [book, target, threshold],
+    () => (target ? buildRebalance({ book, target, rules, threshold }) : null),
+    [book, target, rules, threshold],
   )
   const [foldOpen, setFoldOpen] = useState(false)
   const sort = parseSort(ctx.settings.sort, columnIds)
@@ -147,7 +153,6 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
         <NoAccounts ctx={ctx} />
       ) : !target || !result || !view ? (
         <PanelState
-          tag="空"
           title="还没有目标组合"
           actions={
             <Button variant="primary" onClick={() => ctx.openPanelDialog('newTarget')}>
@@ -199,7 +204,7 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
               max={50}
               step={0.5}
               unit="%"
-              width={40}
+              width={72}
               onValue={(value) => ctx.dispatch({ type: 'set', key: 'threshold', value })}
             />
             <Button size="sm" onClick={() => ctx.openPanelDialog('newTarget')}>
@@ -243,7 +248,7 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
             </span>
           </div>
           {rows.length === 1 && rows[0].kind === 'cash' ? (
-            <PanelState tag="空" title="目标组合和范围内的账户都是空的">
+            <PanelState title="目标组合和范围内的账户都是空的">
               <p>
                 在联动的自选或图表里选一个品种，点「+ 当前品种」把它加进目标；范围内有持仓的品种会自动出现在表里，在
                 Target 里敲目标。

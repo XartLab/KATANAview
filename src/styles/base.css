@@ -18,6 +18,17 @@
   font-weight: 400;
   font-display: swap;
 }
+/* 点阵标签（LCD 读数窗的小标签、tag）。Doto ExtraBold（800）的拉丁子集（含数字与常用符号，取自 @fontsource/doto 5.3.0，OFL 见 design/fonts/doto-OFL.txt）；
+   点阵标签只写英文和数字，所以没有中文字形，汉字走点阵字体变量后面的回退。
+   用 800 不用 Medium：9px 下 Medium 的点不到 1px，被抗锯齿冲淡。 */
+@font-face {
+  font-family: 'Doto';
+  src: url('../../design/fonts/doto-extrabold-latin.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215;
+}
 @font-face {
   font-family: 'Maple Mono NF CN';
   src: url('../../design/fonts/maple-medium-latin.woff2') format('woff2');
@@ -85,7 +96,8 @@ textarea {
   min-height: 420px;
   background: var(--bg-100);
   color: var(--ink-100);
-  font: 13px/1.45 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1.45;
 }
 .kc-visually-hidden {
   position: absolute;

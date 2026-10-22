@@ -109,19 +109,19 @@ export const HOTKEYS = [
 
   // 图表：图型（照 ATAS X 图表右键菜单的 Mode 子菜单）
   { id: 'chart.type.candles', name: '图型：蜡烛', category: 'chart', scope: 'chart', keys: ['Shift+C'] },
-  { id: 'chart.type.footprint', name: '图型：Footprint', category: 'chart', scope: 'chart', keys: ['Shift+K'] },
+  { id: 'chart.type.footprint', name: '图型：成交量轨迹', category: 'chart', scope: 'chart', keys: ['Shift+K'] },
   { id: 'chart.type.hollow', name: '图型：空心蜡烛', category: 'chart', scope: 'chart', keys: ['Shift+T'] },
   { id: 'chart.type.line', name: '图型：线', category: 'chart', scope: 'chart', keys: ['Shift+L'] },
   { id: 'chart.type.bars', name: '图型：美国线', category: 'chart', scope: 'chart', keys: ['Shift+B'] },
   { id: 'chart.type.hidden', name: '图型：隐藏', category: 'chart', scope: 'chart', keys: ['Shift+H'] },
   { id: 'chart.type.area', name: '图型：面积', category: 'chart', scope: 'chart', keys: ['Shift+M'] },
   // 图表：Footprint 内容与显示方式
-  { id: 'chart.footprint.volume', name: '足迹内容：Volume', category: 'chart', scope: 'chart', keys: ['Alt+V'] },
-  { id: 'chart.footprint.trades', name: '足迹内容：Trades', category: 'chart', scope: 'chart', keys: ['Alt+T'] },
+  { id: 'chart.footprint.volume', name: '足迹内容：成交量', category: 'chart', scope: 'chart', keys: ['Alt+V'] },
+  { id: 'chart.footprint.trades', name: '足迹内容：成交笔数', category: 'chart', scope: 'chart', keys: ['Alt+T'] },
   { id: 'chart.footprint.bidAsk', name: '足迹内容：Bid × Ask', category: 'chart', scope: 'chart', keys: ['Alt+B'] },
   {
     id: 'chart.footprint.deltaProfile',
-    name: '足迹显示：Delta Profile',
+    name: '足迹显示：Delta 分布',
     category: 'chart',
     scope: 'chart',
     keys: ['Alt+D'],

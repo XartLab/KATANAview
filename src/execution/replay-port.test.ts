@@ -28,7 +28,7 @@ describe('品种规格与默认数量来自拉到的品种目录', () => {
     expect(appDefaultQty('NOPE@nowhere')).toBe('1')
   })
 
-  it('目录到了：模拟永续按 U 本位线性合约；外汇品种默认 1000；别的交易所的品种不认', async () => {
+  it('目录到了：永续按 U 本位线性合约（不认交易所，#394）；外汇品种默认 1000；目录里没有的品种不认', async () => {
     const directory = loadSimDirectory({ now: () => Date.UTC(2026, 9, 8, 3) })
     const sim1 = directory.instruments.find((item) => item.ref === SIM1)!
     const forex = { ...sim1, ref: 'EURUSD@sim', category: 'forex' as const }
@@ -43,6 +43,7 @@ describe('品种规格与默认数量来自拉到的品种目录', () => {
     expect(appSpecFor(SIM1)).toMatchObject({ ref: SIM1, kind: 'linear', base: sim1.base, quote: sim1.quote })
     expect(appDefaultQty('EURUSD@sim')).toBe('1000')
     expect(appDefaultQty(SIM1)).toBe('1')
-    expect(appSpecFor('BTCUSDT@other')).toBeNull()
+    expect(appSpecFor('BTCUSDT@other')).toMatchObject({ ref: 'BTCUSDT@other', kind: 'linear' })
+    expect(appSpecFor('ETHUSDT@other')).toBeNull()
   })
 })

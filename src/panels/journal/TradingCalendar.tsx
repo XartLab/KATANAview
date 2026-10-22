@@ -1,19 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
-import { localClock, calendarMonth, type JournalStats } from '@katanaview/ledger'
+import { calendarMonth, type JournalStats } from '@katanaview/ledger'
+import { zonedClock } from '../../time/clock'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { formatPnl, pnlClass } from './journal-view'
 
 // 交易日历（照 ATAS X Trading Calendar，#232 实测）：月历，每周一行，左侧是周汇总（第 N 周、净盈亏、N 天），日格子写净盈亏和笔数；
 // 上一月 / 下一月 / 回到本月。星期一在前。盈利日格子底色偏绿，亏损日偏红，深浅不跟金额走（金额差几个数量级，深浅没有意义）。
-// 日期、周都按本地时区（跟别的面板一致）。
+// 日期、周都按全局显示时区（决策记录 0023）。
 
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
 
 export function TradingCalendar({ stats, now }: { stats: JournalStats; now: number }) {
-  const current = localClock.parts(now)
+  const clock = zonedClock(useDisplayZone())
+  const current = clock.parts(now)
   const lastDay = stats.lastTradeDay
   // 默认看最后一个有交易的月份（过滤出来的数据里），没有成交就是本月；用户翻过月以后以用户的为准
   const [picked, setPicked] = useState<{ year: number; month: number } | null>(null)
@@ -21,7 +24,7 @@ export function TradingCalendar({ stats, now }: { stats: JournalStats; now: numb
     ? { year: Number(lastDay.slice(0, 4)), month: Number(lastDay.slice(5, 7)) }
     : { year: current.year, month: current.month }
   const { year, month } = picked ?? fallback
-  const weeks = calendarMonth(stats, year, month, localClock)
+  const weeks = calendarMonth(stats, year, month, clock)
   const go = (delta: number) => {
     const total = year * 12 + (month - 1) + delta
     setPicked({ year: Math.floor(total / 12), month: (total % 12) + 1 })

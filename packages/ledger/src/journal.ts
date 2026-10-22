@@ -1,8 +1,7 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-import { canon, dec, ZERO } from './num'
-import type { MatchRow } from './derive'
-import type { MatchFlag } from './pairing'
-import type { AccountSource, InstrumentSpec, Money } from './types'
+import { canon, dec, ZERO } from './num.ts'
+import type { MatchRow } from './derive.ts'
+import type { MatchFlag } from './pairing.ts'
+import type { AccountSource, InstrumentSpec, Money } from './types.ts'
 
 // 交易日志的一行（#238）：一次平仓对一次开仓的一段（配对 Match），加上账户、挂在平仓那笔成交上的备注与剧本、成交额。
 // 照 ATAS X Trading Journal 的 Journal 页（#232 实测）：每笔开平仓一行。FIFO 下一笔平仓吃掉几个开仓批次就是几行，

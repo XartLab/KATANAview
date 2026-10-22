@@ -2,7 +2,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import type { PanelInstance } from '../panels/kit/types'
-import { PaneFrame, type PaneFrameActions } from './PaneFrame'
+import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 
 const noop = () => {}
 const actions: PaneFrameActions = {
@@ -15,6 +15,7 @@ const actions: PaneFrameActions = {
   onRename: noop,
   onReplace: noop,
   onClone: noop,
+  onMove: noop,
   onOpen: noop,
   onCloseOthers: noop,
   onCloseAll: noop,
@@ -32,12 +33,29 @@ function emptyPane(position: number) {
       canMaximize
       canClose
       canClone
+      canMoveLeft
+      canMoveRight
       canOpen
       hasOtherPanes
       actions={actions}
     />,
   )
 }
+
+describe('面板标签', () => {
+  const widget = (kind: string, symbol: string | null): PanelInstance => ({ ...panel('w'), kind, symbol })
+  it('看品种的面板写上品种；账户级的表（仓位、订单……）不写：它们的数据不按品种分', () => {
+    expect(widgetLabel(widget('chart', 'SIM1USDT.P@sim'))).toBe('SIM1USDT.P')
+    expect(widgetLabel(widget('dom', 'SIM1USDT.P@sim'))).toBe('市场深度 SIM1USDT.P')
+    expect(widgetLabel(widget('chart', null))).toBe('图表')
+    expect(widgetLabel(widget('positions', 'SIM1USDT.P@sim'))).toBe('仓位')
+    expect(widgetLabel(widget('orders', 'SIM1USDT.P@sim'))).toBe('订单')
+    expect(widgetLabel(widget('watchlist', 'SIM1USDT.P@sim'))).toBe('自选')
+  })
+  it('自己改过名的照改的名字', () => {
+    expect(widgetLabel({ ...widget('positions', null), title: '我的仓位' })).toBe('我的仓位')
+  })
+})
 
 describe('PaneFrame 的无障碍名字', () => {
   // axe landmark-unique：两个空格子都叫「空白区域」时读屏分不出（#5）。
@@ -78,6 +96,8 @@ function tabbedPane(active: number) {
       canMaximize
       canClose
       canClone
+      canMoveLeft
+      canMoveRight
       canOpen
       hasOtherPanes
       actions={actions}
@@ -120,6 +140,8 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
         canMaximize
         canClose
         canClone
+        canMoveLeft
+        canMoveRight
         canOpen
         hasOtherPanes
         actions={actions}
@@ -145,6 +167,8 @@ const withPanel = (widget: PanelInstance, toolbar?: boolean) =>
       canMaximize
       canClose
       canClone
+      canMoveLeft
+      canMoveRight
       canOpen
       hasOtherPanes
       actions={actions}

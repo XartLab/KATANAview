@@ -9,6 +9,7 @@
 | `app-styles-is-base` | `styles/` 不依赖应用里的其他目录。 |
 | `app-ui-is-base` | `ui/` 只依赖 `styles/` 与最底层的 `hotkeys/`（快捷键方块按平台显示键）；不知道面板、工作区、外壳。 |
 | `app-hotkeys-is-base` | `hotkeys/`（快捷键表：动作、默认键、作用范围，加按键匹配与显示，决策记录 0015）跟 `styles/`、`logging/` 并列在最底层，不依赖应用里的其他目录；各层都能读它。 |
+| `app-time-is-base` | `time/`（显示时区与唯一的时间格式化入口，决策记录 0023）跟 `styles/`、`logging/` 并列在最底层，只依赖图表包的出口与 React，不依赖应用里的其他目录；谁都能用它写时间。 |
 | `app-logging-is-base` | `logging/`（日志的写入接口与存放处，决策记录 0013）跟 `styles/` 并列在最底层，不依赖应用里的其他目录；谁都能往里写。 |
 | `app-connections-standalone` | `connections/` 只依赖市场包与图表包的接口，和最底层的 `logging/`。 |
 | `app-ledger-below-analysis` | `ledger/`（台账在浏览器里的部分：IndexedDB 存储、BroadcastChannel 多标签页同步、CSV 导入导出，决策记录 0014）只依赖最底层的 `logging/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。台账的纯核心在 `@katanaview/ledger`。 |
@@ -30,7 +31,8 @@
 | `frontend-not-service` | 前端（应用、图表包、市场包、台账包、执行包）不引入 `packages/service`（本机服务）与 `packages/desktop`（桌面外壳，决策记录 0020）：服务的代码带着 `node:http` 与 Electron；前端只经 `src/connections/local-service.ts` 用 HTTP 跟服务说话。 |
 | `service-standalone` / `desktop-standalone` | 服务不依赖应用、图表包与外壳（只经市场包的出口用市场包，线上约定走 `@katanaview/market/wire`）；外壳只经服务包的出口用服务的消息约定，不依赖应用与前端的包。 |
 | `app-uses-package-entry` / `package-uses-package-entry` | 包外只从包的出口引入（市场包有三个：根出口、`wire`、模拟市场的 `sim`；台账包与执行包各有根出口和只给测试用的 `testing`；服务包的 `access`、`protocol` 两个子出口只含不带 `ws` 的东西，桌面主进程只从这两处取）。 |
-| `okx-api-behind-interface` | 第三方 SDK `okx-api` 只在 `packages/service/src/okx/rest.ts`、`stream.ts` 和账户的 `okx/account/rest.ts`、`okx/account/stream.ts` 里引用，别处认我们自己的 `OkxRest` / `OkxStream` / `OkxPrivateRest` / `OkxPrivateStream` 接口（#404、#405）。账户目录没有下单代码由 `okx/account/no-orders.test.ts` 读源码守着。 |
+| `service-trading-only-via-ops` / `service-sqlite-only-in-store` | 服务里只有 `trading/ops.ts`（和 `trading/test-support.ts`、`dev/` 这类测试与开发入口）引入 `@katanaview/execution` 与 `@katanaview/ledger`，只有 `trading/store.ts` 引入 `node:sqlite`：交易的一切写入经 `ops.ts` 里的网关，存储的细节不外漏（决策记录 0029 PR2）。 |
+| `okx-api-behind-interface` | 第三方 SDK `okx-api` 只在 `packages/service/src/exchanges/okx/rest.ts`、`stream.ts` 和账户的 `exchanges/okx/account/rest.ts`、`exchanges/okx/account/stream.ts` 里引用，别处认我们自己的 `OkxRest` / `OkxStream` / `OkxPrivateRest` / `OkxPrivateStream` 接口（#404、#405）。账户目录没有下单代码由 `exchanges/okx/account/no-orders.test.ts` 读源码守着。 |
 | `no-circular` | 不许运行时的循环依赖（只经过 `import type` 的环不算）。 |
 | `no-test-in-product` / `no-dev-deps-in-product` / `no-unresolvable` | 产品代码不引入测试文件与开发依赖（外壳的 `electron` 是唯一的例外：electron-builder 要求它装成开发依赖）；引入的东西必须解析得到。 |
 

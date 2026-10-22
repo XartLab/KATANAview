@@ -86,6 +86,7 @@ function subscribe<Op extends OpName, T>(
   const start = () => {
     if (stopped || channel) return
     if (link.state() === 'down') {
+      link.wake?.()
       handlers.onStatus?.(false, DISCONNECTED)
       return
     }

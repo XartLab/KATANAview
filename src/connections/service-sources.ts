@@ -97,6 +97,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
       venue: info.venue,
       name: `${info.name}（本机服务）`,
       scope: info.scope,
+      state: info.state,
       note:
         info.state === 'ready'
           ? info.note
@@ -108,6 +109,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
       directory: remote.directory ?? (() => Promise.reject(new Error(missingOf(info).directory ?? NO_DIRECTORY))),
       subscribeQuotes: remote.subscribeQuotes ?? (() => () => {}),
       missing: missingOf(info),
+      ...(info.replayHistory ? { replayHistory: info.replayHistory } : {}),
       ...extra,
     }
   }

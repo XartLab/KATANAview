@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { CalendarDays, Dices, FastForward, Pause, Play, Scissors, SkipForward, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
 import { caughtUp, replayFollows, replayStep, replayTime, setReplay } from '../../connections/replay'
 import { hotkeyText } from '../../hotkeys/match'
@@ -11,10 +11,11 @@ import { Lcd } from '../../ui/Lcd'
 import { Led } from '../../ui/Led'
 import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
+import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { ZONE_NAME } from '../kit/zone-time'
-import { zoneOf } from './go-to-date'
+import { zoneShort } from '../../time/zone'
+import { useChartZone } from './chart-zone'
 import { clockText, speedText, stepLabel } from './replay'
 import { patchMode, useReplayMode, type ReplayMode } from './replay-mode'
 import {
@@ -54,10 +55,12 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
   const host = usePanelHost()
   const replay = useReplay()
   const mine = replayFollows(replay, ctx.instance.id) ? replay : null
-  // 读数的时区照这张图时间轴的设置（本地 / UTC），回放交易面板里的时刻也是（replay-trading/replay-zone.ts）
-  const zone = zoneOf(ctx.settings.timezone)
+  // 读数的时区照这张图时间轴实际用的那个（跟随全局 / 交易所 / UTC / 本地），回放交易面板里的时刻也是（replay-trading/replay-zone.ts）
+  const zone = useChartZone(ctx)
   // 回放时刻每秒走好几步，读数每 250ms 刷一次。
   const [now, setNow] = useState(() => Date.now())
+  const barRef = useRef<HTMLDivElement>(null)
+  const roving = useRovingToolbar(barRef)
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 250)
     return () => clearInterval(timer)
@@ -96,7 +99,7 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
   const picking = mode.pick
 
   return (
-    <div className="kc-replay-bar" role="toolbar" aria-label="回放">
+    <div ref={barRef} className="kc-replay-bar" role="toolbar" aria-label="回放" onKeyDown={roving.onKeyDown}>
       <span className="kc-replay-state">
         <Led state={!mine ? 'off' : done ? 'ok' : mine.playing ? 'warn' : 'off'} label={state} />
         <span role="status">{state}</span>
@@ -142,7 +145,7 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
             onValue={(value) => chooseStep(value === 'auto' ? 'auto' : Number(value), ctx, host)}
             width={150}
           />
-          <Lcd label={`回放时刻（${ZONE_NAME[zone]}）`} value={time === null ? null : clockText(time, zone)} inline />
+          <Lcd label={`回放时刻（${zoneShort(zone)}）`} value={time === null ? null : clockText(time, zone)} inline />
         </>
       )}
       {!mine && (

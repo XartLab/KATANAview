@@ -16,7 +16,7 @@ test('bid-ask-tape', async ({ page }) => {
 
 test('bid-ask-tape-disconnected', async ({ page }) => {
   await openPanel(page, { kind: 'bidAskTape', connect: false })
-  await expect(page.getByText('未连接')).toBeVisible()
+  await expect(page.getByText('没有行情')).toBeVisible()
   await expectPanel(page, 'bid-ask-tape-disconnected.png')
 })
 

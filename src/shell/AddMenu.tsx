@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
 import { CatalogItems } from '../panels/CatalogItems'
 
-/** 顶栏「+」照 ATAS X：新小部件 › 目录 · 新标签 · 新窗口。目录项右侧图钉可固定到顶栏。 */
+/** 顶栏「+」照 ATAS X：新面板 › 目录 · 新标签 · 新窗口。目录项右侧图钉可固定到顶栏。 */
 export function AddMenu({
   catalog,
   canCreate,
@@ -32,11 +32,11 @@ export function AddMenu({
           <Menu.Popup className="k-pop" aria-label="新建">
             <Menu.SubmenuRoot>
               <Menu.SubmenuTrigger className="k-pop-item">
-                新小部件<span aria-hidden="true">›</span>
+                新面板<span aria-hidden="true">›</span>
               </Menu.SubmenuTrigger>
               <Menu.Portal>
                 <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                  <Menu.Popup className="k-pop" aria-label="新小部件">
+                  <Menu.Popup className="k-pop" aria-label="新面板">
                     <CatalogItems entries={catalog} onPick={onWidget} pinned={pinned} onPin={onPin} />
                   </Menu.Popup>
                 </Menu.Positioner>

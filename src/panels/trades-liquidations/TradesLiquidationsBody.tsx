@@ -218,7 +218,7 @@ function FlowPane({
       >
         {!status.ready && <PanelState tag="等待" title={`等${name}…`} />}
         {status.ready && status.empty && (
-          <PanelState tag="空" title={`最近没有 ≥ ${floor} 的${name}`}>
+          <PanelState title={`最近没有 ≥ ${floor} 的${name}`}>
             <p>调低门槛或倍数。</p>
           </PanelState>
         )}

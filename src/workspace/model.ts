@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { decodeReplaySave, type ReplaySave } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
-import { isLayer } from '../panels/kit/config'
+import { emptyConfig, isLayer } from '../panels/kit/config'
+import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import type { PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import {
   addSplitLeaf,
+  createDefaultTree,
   createTemplateTree,
   removeSplitLeaf,
   replaceSplitRatio,
+  horizontalNeighbour,
   swapSplitLeaves,
   type SplitNode,
 } from './split-tree'
@@ -64,7 +67,33 @@ export function emptyLayout(): WorkspaceLayout {
   }
 }
 
-export const initialWorkspaceState = (): WorkspaceState => ({
+/**
+ * 首屏默认工作区（新用户第一次打开、存档坏了重来时用）：图表为主，右侧自选与盘口，下方一条放仓位与订单（同一格里两个页签，
+ * 照 TradingView 底部交易面板的页签式）。五个面板同在联动组 A，在自选里点一个品种，图表、盘口、仓位、订单都跟着看它。
+ * 品种都是空的：没有连接时不放样本品种（决策记录 0009），连接后图表空态的一键按钮会选好第一个品种。
+ */
+export function defaultLayout(): WorkspaceLayout {
+  const widget = (kind: PanelKind): PanelInstance => ({
+    id: crypto.randomUUID(),
+    kind,
+    symbol: null,
+    group: 'A',
+    config: emptyConfig(),
+  })
+  return {
+    panes: [
+      { id: 'p1', widgets: [widget('chart')], activeWidgetIndex: 0 },
+      { id: 'p2', widgets: [widget('watchlist')], activeWidgetIndex: 0 },
+      { id: 'p3', widgets: [widget('dom')], activeWidgetIndex: 0 },
+      { id: 'p4', widgets: [widget('positions'), widget('orders')], activeWidgetIndex: 0 },
+    ],
+    tree: createDefaultTree(['p1', 'p2', 'p3', 'p4']),
+    focusedPaneId: 'p1',
+    maximizedPaneId: null,
+  }
+}
+
+const initialWorkspace = (layout: WorkspaceLayout): WorkspaceState => ({
   version: 1,
   activeWorkspaceId: 'tab-1',
   workspaces: [
@@ -72,13 +101,17 @@ export const initialWorkspaceState = (): WorkspaceState => ({
       id: 'tab-1',
       name: 'Tab 1',
       market: 'all',
-      layout: emptyLayout(),
+      layout,
       pinned: [],
       sync: { ...DEFAULT_SYNC },
       openedAt: Date.now(),
     },
   ],
 })
+
+export const initialWorkspaceState = (): WorkspaceState => initialWorkspace(defaultLayout())
+/** 两个空格子的工作区：测试和「新标签」用，不是首屏。 */
+export const emptyWorkspaceState = (): WorkspaceState => initialWorkspace(emptyLayout())
 
 export function activeWorkspace(state: WorkspaceState): ConsoleWorkspace {
   return state.workspaces.find((item) => item.id === state.activeWorkspaceId) ?? state.workspaces[0]
@@ -533,6 +566,20 @@ export function dockPaneWidget(
   })
 }
 
+/** 窗格「移到左边 / 右边」：跟水平方向紧挨着的邻居窗格换位（内容随窗格走，分割比例不动）；那一侧没有邻居就原样返回。 */
+export function movePane(
+  state: WorkspaceState,
+  workspaceId: string,
+  paneId: PaneId,
+  direction: 'left' | 'right',
+): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => {
+    const neighbour = horizontalNeighbour(layout.tree, paneId, direction)
+    if (!neighbour) return layout
+    return { ...layout, tree: swapSplitLeaves(layout.tree, paneId, neighbour), focusedPaneId: paneId }
+  })
+}
+
 export function togglePaneMaximize(state: WorkspaceState, workspaceId: string, paneId: PaneId): WorkspaceState {
   return updateLayout(state, workspaceId, (layout) =>
     layout.panes.some((pane) => pane.id === paneId)
@@ -749,6 +796,10 @@ function isInstance(value: unknown): value is PanelInstance {
     (widget.symbol === null ||
       (typeof widget.symbol === 'string' && widget.symbol.length >= 1 && widget.symbol.length <= 32)) &&
     (widget.group === null || LINK_GROUPS.includes(widget.group as LinkGroup)) &&
+    (widget.dockWidth === undefined ||
+      (Number.isFinite(widget.dockWidth) &&
+        (widget.dockWidth as number) >= DOCK_WIDTH_MIN &&
+        (widget.dockWidth as number) <= DOCK_WIDTH_MAX)) &&
     isConfig(widget.config)
   )
 }

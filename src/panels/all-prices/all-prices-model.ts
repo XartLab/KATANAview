@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceVolume, Trade } from '@katanaview/chart'
+import { zonedWallToTime } from '@katanaview/chart'
 import { bucketEnd, bucketStart, type BucketRule } from '@katanaview/market'
+import { displayZone } from '../../time/current'
+import type { DisplayZone } from '../../time/zone'
 
 // 所有价格（ATAS All Prices，2026-10-08 读自 help.atas.net 与 atas.net/blog/all-prices-module）的模型：
 // 一段时间里每个价位（按档位合并）成交了多少、几笔、主动卖（Bid）与主动买（Ask）各多少、Delta = Ask − Bid。
@@ -35,32 +38,33 @@ const RULES: Record<Exclude<PricePeriod, 'custom'>, { rule: BucketRule; back: bo
   lastMonth: { rule: { kind: 'months', size: 1 }, back: true },
 }
 
-const UTC_MINUTE = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?$/
+const MINUTE_TEXT = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?$/
 
-/** 「2026-10-08」或「2026-10-08 13:05」（UTC）换成毫秒；写错、日期不存在返回 null。 */
-export function parseUtcMinute(text: string): number | null {
-  const match = UTC_MINUTE.exec(text.trim())
+/** 「2026-10-08」或「2026-10-08 13:05」按 zone（默认全局显示时区）换成毫秒；写错、日期不存在返回 null。 */
+export function parseMinute(text: string, zone: DisplayZone = displayZone()): number | null {
+  const match = MINUTE_TEXT.exec(text.trim())
   if (!match) return null
   const [year, month, day, hour, minute] = match.slice(1).map((part) => Number(part ?? 0))
-  const time = Date.UTC(year, month - 1, day, hour, minute)
-  const date = new Date(time)
-  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day || hour > 23 || minute > 59) return null
-  return time
+  const probe = new Date(Date.UTC(year, month - 1, day))
+  if (probe.getUTCMonth() !== month - 1 || probe.getUTCDate() !== day || hour > 23 || minute > 59) return null
+  return zonedWallToTime({ year, month: month - 1, day, hour, minute }, zone)
 }
 
 /**
- * 时段换成时间范围。自定义：起止都按 UTC 到分钟，止那一刻不含；止留空是到现在（实时加）；写错或起不早于止返回 null。
+ * 时段换成时间范围。自定义：起止按显示时区写到分钟，止那一刻不含；止留空是到现在（实时加）；写错或起不早于止返回 null。
+ * 日、周、月的界仍跟 K 线日线一样落在 UTC（按交易所日历切日是 #193 的下一步）。
  */
 export function periodRange(
   period: PricePeriod,
   now: number,
   custom: { start: string; end: string },
+  zone: DisplayZone = displayZone(),
 ): PeriodRange | null {
   if (period === 'custom') {
-    const start = parseUtcMinute(custom.start)
+    const start = parseMinute(custom.start, zone)
     if (start === null) return null
     if (custom.end.trim() === '') return { start, end: Infinity, live: true }
-    const stop = parseUtcMinute(custom.end)
+    const stop = parseMinute(custom.end, zone)
     if (stop === null || stop <= start) return null
     return { start, end: stop - 1, live: stop > now }
   }

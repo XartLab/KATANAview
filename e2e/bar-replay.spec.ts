@@ -89,15 +89,49 @@ async function enter(page: Page) {
   await expect(bar(page)).toBeVisible()
 }
 
-/** 进回放模式、点倒数第 n 根柱当起点，返回起点（那根柱的开盘时间）。 */
-async function startByClick(page: Page, back = 30) {
+/**
+ * 逐帧盯着图上最后一根（#440）：控制条一显示回放开始（不再是「选择起点」），之后每一帧图上最后一根都不许晚于 limit，晚了的记下来。
+ * 点起点、选回放周期、前进一根都会换数据，数据换到位之前的那几帧最容易露出实时的完整历史，读一次最终状态看不出来。
+ * 控制条和图在同一次渲染里换，所以「控制条已开始」的那一帧起，图上就不该再有未来的柱；开始以前图还是实时的，不算。
+ */
+const watchFuture = (page: Page, limit: number) =>
+  page.evaluate((limit) => {
+    const watch = window as unknown as { __future?: { stop: boolean; seen: number[] } }
+    if (watch.__future) watch.__future.stop = true
+    const state = { stop: false, seen: [] as number[] }
+    watch.__future = state
+    const tick = () => {
+      const status = document.querySelector('[role="toolbar"][aria-label="回放"] .kc-replay-state [role="status"]')
+      const started = status !== null && status.textContent !== '选择起点'
+      const last = window.panelHarness.chart()?.mainSeries().bars().at(-1)?.time
+      if (started && last !== undefined && last > limit) state.seen.push(last)
+      if (!state.stop) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }, limit)
+
+/** 停止盯帧，返回盯到的、晚于 limit 的最后一根的时间（正常是空的）。 */
+const futureSeen = (page: Page) =>
+  page.evaluate(() => {
+    const watch = (window as unknown as { __future: { stop: boolean; seen: number[] } }).__future
+    watch.stop = true
+    return [...new Set(watch.seen)]
+  })
+
+/**
+ * 进回放模式、点倒数第 n 根柱当起点，返回起点（那根柱的开盘时间）。点下去以后等图上最后一根就是起点那一根再返回
+ * （控制条先显示「已暂停」，图的数据随后才换成回放的）。leak 给了就从点击前开始逐帧盯，最后一根晚于 start + leak 的记下来（futureSeen 读）。
+ */
+async function startByClick(page: Page, back = 30, leak?: number) {
   await enter(page)
   const all = await times(page)
   const start = all[all.length - 1 - back]
   const point = await settledPointOf(page, start)
   await page.mouse.move(point.x, point.y)
+  if (leak !== undefined) await watchFuture(page, start + leak)
   await page.mouse.click(point.x, point.y)
   await expect(state(page)).toHaveText('已暂停')
+  await expect.poll(() => lastTime(page), { timeout: 20_000 }).toBe(start)
   return start
 }
 
@@ -180,6 +214,50 @@ test('播放：K 线随时间一根根长出来；暂停就停；前进一根正
   await expect(readout(page)).toHaveText(new Date(start + 14 * MINUTE).toISOString().slice(0, 19).replace('T', ' '))
 })
 
+/** 在那根柱上放一条十字线，读时间标签下面那行「离现在多久」的字（画布上的字截 fillText 得到：用户看到的就是画出来的）。 */
+async function agoAt(page: Page, time: number) {
+  return page.evaluate(async (time) => {
+    const proto = CanvasRenderingContext2D.prototype
+    const original = proto.fillText
+    let drawn: string[] = []
+    proto.fillText = function (text: string, ...rest: [number, number, number?]) {
+      drawn.push(text)
+      return original.call(this, text, ...rest)
+    }
+    drawn = []
+    window.panelHarness.chart()!.setCrosshair({ time, price: null })
+    // 机器忙时十字线不一定在下一两帧就画出来（整套并行跑时实测拿到 null）：最多等 60 帧，等到时间标签和它下面那行字都画了。
+    let ago: string | null = null
+    for (let frame = 0; frame < 60 && ago === null; frame++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      const at = drawn.findIndex((text) => text.startsWith('周'))
+      if (at >= 0 && at + 1 < drawn.length) ago = drawn[at + 1]
+    }
+    proto.fillText = original
+    return ago
+  }, time)
+}
+
+test('十字线时间标签下面写离「现在」多久：实时按墙上时间，回放里按回放时刻（不是真实时钟）', async ({ page }) => {
+  await openChart(page)
+  // 实时：夹具时刻 FIXED_TIME，倒数第 31 根开盘在 30 分钟前。
+  const live = (await times(page)).at(-31)!
+  expect(FIXED_TIME - live).toBe(30 * MINUTE)
+  expect(await agoAt(page, live)).toBe('30 分钟前')
+
+  // 回放：从这一根开始。回放时刻 = 起点，起点那一根离「现在」是 0，写「刚刚」；真实时钟还是 30 分钟前。
+  const start = await startByClick(page, 30)
+  expect(start).toBe(live)
+  expect(await agoAt(page, start)).toBe('刚刚')
+  // 前进两根：回放时刻往前走 2 分钟，起点那根写 2 分钟前（回放里不会写成按真实时钟的 32 分钟）。
+  await bar(page).getByRole('button', { name: '前进一根' }).click()
+  await expect.poll(() => lastTime(page), { timeout: 5_000 }).toBe(start + MINUTE)
+  await bar(page).getByRole('button', { name: '前进一根' }).click()
+  await expect.poll(() => lastTime(page), { timeout: 5_000 }).toBe(start + 2 * MINUTE)
+  expect(await agoAt(page, start)).toBe('2 分钟前')
+  expect(await agoAt(page, start + MINUTE)).toBe('1 分钟前')
+})
+
 test('快捷键：Shift+↓ 播放 / 暂停，Shift+→ 前进一根；没开回放时不拦', async ({ page }) => {
   await openChart(page)
   const free = await lastTime(page)
@@ -201,7 +279,8 @@ test('快捷键：Shift+↓ 播放 / 暂停，Shift+→ 前进一根；没开回
 
 test('回放周期：自动选择用图表周期，也能手选更小的；手选的每一步按它走', async ({ page }) => {
   await openChart(page, { settings: { timeframe: 'M5' } })
-  const start = await startByClick(page)
+  // 5 分钟的图，回放周期最小 1 分钟、最多走 5 步：回放时刻不会越过起点后的第一根 5 分钟柱，图上最后一根不该晚于 start + 5 分钟。
+  const start = await startByClick(page, 30, 5 * MINUTE)
   await expect(bar(page).getByRole('combobox', { name: '回放周期' })).toContainText('自动选择（5 分钟）')
   const base = await count(page)
 
@@ -216,6 +295,8 @@ test('回放周期：自动选择用图表周期，也能手选更小的；手�
   for (let i = 0; i < 4; i++) await step.click()
   await expect.poll(() => lastTime(page), { timeout: 5_000 }).toBe(start + 5 * MINUTE)
   expect(await count(page)).toBe(base + 1)
+  // 从点起点到走满 5 步，没有哪一帧露出回放时刻之后的柱。
+  expect(await futureSeen(page)).toEqual([])
 
   // 比图表周期大的选项没有；回到自动选择。
   await bar(page).getByRole('combobox', { name: '回放周期' }).click()
@@ -265,6 +346,9 @@ test('选择日期：落在哪根柱就从哪根开始', async ({ page }) => {
   await enter(page)
   await bar(page).getByRole('button', { name: '选择日期…' }).click()
   const dialog = page.getByRole('dialog', { name: '选择回放起点' })
+  // 时区名只在输入框旁写一次，标题栏右上角不再重复
+  await expect(dialog).toContainText('UTC')
+  await expect(dialog.locator('.k-dlg-meta')).toHaveCount(0)
   await dialog.getByLabel('回放起点的日期').fill('2026-10-07')
   await dialog.getByLabel('回放起点的时刻').fill('12:34')
   await dialog.getByRole('button', { name: '从这里开始' }).click()
@@ -386,10 +470,10 @@ test('再按一次回放按钮就是退出；别的图在回放时按钮置灰�
 
   await page.evaluate(() => window.panelHarness.settings({ chartType: 'footprint' }))
   await expect(replayButton(page)).toBeDisabled()
-  await expect(replayButton(page)).toHaveAttribute('title', '回放（Footprint 图型不支持回放）')
+  await expect(replayButton(page)).toHaveAttribute('title', '回放（成交量轨迹图型不支持回放）')
   await page.evaluate(() => window.panelHarness.settings({ chartType: 'candles', barType: 'renko' }))
   await expect(replayButton(page)).toBeDisabled()
-  await expect(replayButton(page)).toHaveAttribute('title', '回放（Renko 柱不支持回放）')
+  await expect(replayButton(page)).toHaveAttribute('title', '回放（砖形图柱不支持回放）')
 })
 
 test('全部图表时磁带也跟着回放时刻走', async ({ page }) => {

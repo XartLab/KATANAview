@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { TradeInput } from './actions'
-import { createLedger } from './ledger-store'
-import { createMemoryPort } from './port'
-import { BTC_PERP, T0, trade } from './test-data'
+import type { TradeInput } from './actions.ts'
+import { createLedger } from './ledger-store.ts'
+import { createMemoryPort } from './port.ts'
+import { BTC_PERP, T0, trade } from './test-data.ts'
 
 // 剧本（交易日志的分类，#238）：建、改、删，成交上挂剧本，删剧本时清掉成交上的引用。
 

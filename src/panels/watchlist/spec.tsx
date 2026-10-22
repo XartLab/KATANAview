@@ -103,11 +103,11 @@ const tools: ToolSpec[] = [
     label: '设置',
     side: 'right',
     render: (ctx) => (
-      <ToolButton label="设置" title="表格设置：列、行距" onClick={() => ctx.openSettings()}>
+      <ToolButton label="设置" title="表格设置：列、行距" onClick={() => ctx.toggleSettings()}>
         <Settings />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: '设置', onSelect: () => ctx.openSettings() }),
+    menu: (ctx) => ({ type: 'item', label: '设置', onSelect: () => ctx.toggleSettings() }),
   },
 ]
 

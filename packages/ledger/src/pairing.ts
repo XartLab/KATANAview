@@ -1,6 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-import { canon, D, dec, type Dec, ZERO } from './num'
-import type { CostMethod, Fee, InstrumentKind, Money, Side } from './types'
+import { canon, D, dec, type Dec, ZERO } from './num.ts'
+import type { CostMethod, Fee, InstrumentKind, Money, Side } from './types.ts'
 
 // 开平仓配对与盈亏（纯函数，字符串进、字符串出；决策记录 0014）。以后慢了只把这一个函数换成别的实现（Rust / WASM），调用方不动。
 // 规则的参照（2026-10-11，凭文档记忆，待核对）：Beancount 的 booking 方法（FIFO、AVERAGE；一笔分录不能同时减仓又加仓，要拆成两段）、

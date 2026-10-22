@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useDirectory } from '../../connections/data-sources'
 import type { Ledger, BookInput } from '@katanaview/ledger'
 import { usePanelHost } from '../kit/host'
+import { readRecentBuys, sellableOf } from './book-sellable'
 import { readAccounts, readLiveOrders, readPositions, readSpecs } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead, useOwnQuote, usePrices } from '../ledger-tables/use-ledger'
 
@@ -22,7 +23,14 @@ const SEP = '\u0000'
 /** extra：除了持仓与在途之外还要行情的品种（再平衡台的目标里还没持有的品种）。 */
 export function usePositionBookInput(extra: readonly string[] = []): BookInput {
   const host = usePanelHost()
+  // 「今天」每分钟换一次（可卖量跟着日期变；跟交易日志的「现在」同样的刷新）
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000)
+    return () => clearInterval(timer)
+  }, [])
   const bundle = useLedgerRead(readBundle)
+  const buys = useLedgerRead(useCallback((ledger: Ledger) => readRecentBuys(ledger, now), [now]))
   const extraKey = extra.join(SEP)
   const instruments = useMemo(
     () => [
@@ -48,7 +56,9 @@ export function usePositionBookInput(extra: readonly string[] = []): BookInput {
       classOf: (instrument) => directory?.byRef.get(instrument)?.category ?? null,
       // 价格位数：品种目录的精度优先，没有取台账里最小价位
       pricePlaces: (instrument) => places(instrument).price,
+      // 可卖（T+1）：规则跟着品种目录里的品种走，目录没连上就等于持仓
+      sellable: sellableOf(buys, (ref) => directory?.byRef.get(ref), now),
     }),
-    [bundle, prices, ownQuote, directory, places],
+    [bundle, prices, ownQuote, directory, places, buys, now],
   )
 }

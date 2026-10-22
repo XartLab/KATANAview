@@ -71,6 +71,8 @@ const stop = alert.subscribeDrag(({ phase, price }) => { if (phase === 'end') sa
 
 委托线、持仓线在线上带一块标签条（照 TradingView）：`tag: true` 画，`title` 是名字（线的颜色做底），`body` 是第二段字（数量、浮动盈亏，字色 `bodyColor`），
 `closable: true` 在末尾加一个 ✕。点 ✕ 时命中的 id 是 `线的 id:close`，单击事件的 `hovered` 带着它，宿主据此撤单或平仓；标签条的其余部分按线算（能拖就能拖）。
+`tagAlign: 'right'` 让标签条贴着右侧价格轴（离窗格右边 36px（给价格轴边上的「+」留位置），默认 `'left'` 离左边 44px，持仓线用）；`chips` 在标签条左边加小块：`{ key, text 或 icon: 'reverse', color, dashed?, interactive? }`，
+`interactive` 的块点中时命中的 id 是 `线的 id:块的 key`，不 interactive 的只占位，点不中也拖不动线。
 `chart.hitAt(x, y)` 返回某个点下命中的 id，宿主自己的右键菜单用它认出点的是哪条线。
 
 `draggable: 'out'` 是线自己不动、只把拖到的价报出来（`start` 带线的价，`move` / `end` 带拖到的价，`cancel` 带线的价），

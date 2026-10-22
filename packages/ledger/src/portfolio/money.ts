@@ -1,8 +1,7 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-import type { PositionRow } from '../derive'
-import { canon, dec, ZERO } from '../num'
-import { unrealizedPnl } from '../pairing'
-import type { InstrumentSpec, Money } from '../types'
+import type { PositionRow } from '../derive.ts'
+import { canon, dec, ZERO } from '../num.ts'
+import { unrealizedPnl } from '../pairing.ts'
+import type { InstrumentSpec, Money } from '../types.ts'
 
 // 持仓的浮动盈亏与金额合计（#338 起从 panels/ledger-tables/ledger-view.ts 下沉到这一层，行为没改）。
 

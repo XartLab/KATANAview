@@ -213,7 +213,8 @@ export function collectPending(
       detail: item.kind === 'margin' ? item.change : item.request,
       note: item.note,
       submittedAt: item.submittedAt,
-      state: item.state,
+      // expired 只有服务里的网关会产生（前端的网关不设时限）；PR3 前端切到服务时在队列里单独显示
+      state: item.state === 'expired' ? 'rejected' : item.state,
       outcome: item.outcome,
       decidedAt: null,
     })),

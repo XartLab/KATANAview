@@ -23,6 +23,17 @@ const TEMPLATE_COUNT: Record<ConsoleLayoutTemplate, number> = {
   T: 3,
 }
 
+/**
+ * 首屏默认工作区的分割：图表占左上大块，右侧一列（自选在上、盘口在下），整排下面一条通栏放交易表。
+ * 版面结构照 TradingView 的默认版面（图表居中、右侧面板列、底部交易面板），OpenMarket 的默认是单图表所以只参考它的面板停靠。
+ * 比例（图表约占宽 78%、占高 70%，右列等分）是我们按 1600×900 窗口摊出来的，不是从 TradingView 量的；待用户验收后调。
+ * ids 依次是：图表、右上、右下、底部。
+ */
+export function createDefaultTree(ids: readonly [string, string, string, string]): SplitNode {
+  const [chart, side, depth, bottom] = ids.map(pane) as [SplitNode, SplitNode, SplitNode, SplitNode]
+  return split('column', split('row', chart, split('column', side, depth, 0.5), 0.78), bottom, 0.7)
+}
+
 /** Reflow existing identities only when every leaf has a matching pane. */
 export function createTemplateTree(template: ConsoleLayoutTemplate, ids: readonly string[]): SplitNode | null {
   if (ids.length !== TEMPLATE_COUNT[template] || new Set(ids).size !== ids.length) return null
@@ -64,6 +75,40 @@ export function swapSplitLeaves(node: SplitNode, firstId: string, secondId: stri
         }
       : { ...current, children: [swap(current.children[0]), swap(current.children[1])] }
   return swap(node)
+}
+
+/**
+ * 窗格在版面里水平方向上紧挨着的邻居（没有返回 null）：从该窗格往上找第一个横向分割（row），它在右半就往左找、在左半就往右找，
+ * 取对面那一半里紧贴分割线的窗格（再遇到横向分割取靠近的一侧，遇到纵向分割取上面那个）。「移到左 / 右」就是跟这个邻居换位。
+ */
+export function horizontalNeighbour(node: SplitNode, paneId: string, direction: 'left' | 'right'): string | null {
+  const hasPane = (current: SplitNode): boolean =>
+    current.kind === 'pane'
+      ? current.instanceId === paneId
+      : hasPane(current.children[0]) || hasPane(current.children[1])
+  const nearest = (current: SplitNode): string => {
+    if (current.kind === 'pane') return current.instanceId
+    // 横向分割：要左边的邻居就取这块里最右的一格，反之取最左的；纵向分割：取上面那个。
+    const pick = current.axis === 'row' ? (direction === 'left' ? 1 : 0) : 0
+    return nearest(current.children[pick])
+  }
+  let found: string | null = null
+  const walk = (current: SplitNode): boolean => {
+    if (current.kind === 'pane') return current.instanceId === paneId
+    const [first, second] = current.children
+    const inFirst = hasPane(first)
+    const inSecond = !inFirst && hasPane(second)
+    if (!inFirst && !inSecond) return false
+    // 先让更深的分割有机会认领：只有下面没有合适邻居时才轮到这一层。
+    walk(inFirst ? first : second)
+    if (found === null && current.axis === 'row') {
+      if (direction === 'right' && inFirst) found = nearest(second)
+      if (direction === 'left' && inSecond) found = nearest(first)
+    }
+    return true
+  }
+  walk(node)
+  return found
 }
 
 export function snapSplitRatio(ratio: number, span: number, thresholdPx: number): number {

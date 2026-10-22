@@ -2,6 +2,19 @@
 export * from './catalog'
 export * from './query'
 export * from './instruments'
+export * from './rules'
 export * from './frames'
 export * from './resample'
 export * from './resample-feed'
+export * from './history-replay'
+export * from './history-cache'
+// 数据源实现（本机服务里的交易所连接器）要用的行情类型：从图表包的 Datafeed 约定转出，服务不直接依赖图表包（依赖规则 service-standalone）。
+export type {
+  Bar,
+  BarsRequest,
+  DepthLevel,
+  DepthUpdate,
+  FeedStatusListener,
+  Trade,
+  TradesRequest,
+} from '@katanaview/chart/datafeed'

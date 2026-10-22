@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { applyRiskAction, checkLimit, livePending, previewChange, type RiskAction } from './actions'
-import { COOLDOWN_MS, emptyRiskData, PENDING_TTL_MS, type Limit, type RiskData } from './types'
+import { applyRiskAction, checkLimit, livePending, previewChange, type RiskAction } from './actions.ts'
+import { COOLDOWN_MS, emptyRiskData, PENDING_TTL_MS, type Limit, type RiskData } from './types.ts'
 
 // 限额改动的校验与冷却状态机（决策记录 0021）。时钟是传进去的数字，不等真的 24 小时。
 

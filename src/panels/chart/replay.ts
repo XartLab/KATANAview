@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { bucketRule, bucketStart, frameMs, parseFrame } from '@katanaview/market'
 import type { Settings } from '../kit/types'
-import { formatZoned, type Zone } from '../kit/zone-time'
-import { TIMEFRAMES } from './shared'
+import { formatDateTime } from '../../time/format'
+import type { DisplayZone } from '../../time/zone'
+import { FOOTPRINT_NAME, TIMEFRAMES, TPO_NAME } from './shared'
 
 // 行情回放里图表这一侧的纯逻辑（#251）：哪些图型不能回放、回放周期（每一步推进多少市场时间）能选哪些、自动选择选哪个、
 // 起点怎么对到柱上、读数怎么写。回放时钟本身在 connections/replay.ts，怎么用到图上在 replay-session.ts。
@@ -40,13 +41,13 @@ const STEP_CHOICES = [
 
 /** 这张图不能回放的原因（照 TradingView 的不支持清单，我们有的：Range、Renko、Line break、Kagi、P&F、足迹、TPO）；能回放是 null。 */
 export function replayBlocker(settings: Settings): string | null {
-  if (settings.chartType === 'footprint') return 'Footprint 图型不支持回放'
-  if (settings.chartType === 'tpo') return 'TPO 图型不支持回放'
-  if (settings.barType === 'range') return 'Range 柱不支持回放'
-  if (settings.barType === 'renko') return 'Renko 柱不支持回放'
-  if (settings.barType === 'linebreak') return 'Line break 柱不支持回放'
-  if (settings.barType === 'kagi') return 'Kagi 柱不支持回放'
-  if (settings.barType === 'pnf') return 'P&F 柱不支持回放'
+  if (settings.chartType === 'footprint') return `${FOOTPRINT_NAME}图型不支持回放`
+  if (settings.chartType === 'tpo') return `${TPO_NAME}图型不支持回放`
+  if (settings.barType === 'range') return '范围图柱不支持回放'
+  if (settings.barType === 'renko') return '砖形图柱不支持回放'
+  if (settings.barType === 'linebreak') return '新价线图表柱不支持回放'
+  if (settings.barType === 'kagi') return '卡吉图柱不支持回放'
+  if (settings.barType === 'pnf') return '点数图柱不支持回放'
   return null
 }
 
@@ -92,8 +93,8 @@ export function stepLabel(step: number): string {
   return `${step / SECOND} 秒`
 }
 
-/** 回放时刻读数：YYYY-MM-DD HH:mm:ss，按图表的时区设置（本地 / UTC）写；回放交易面板里的时刻也走同一个写法（kit/zone-time）。 */
-export const clockText = (time: number, zone: Zone) => formatZoned(time, zone)
+/** 回放时刻读数：YYYY-MM-DD HH:mm:ss，按这张图实际用的时区写；回放交易面板里的时刻也走同一个写法（time/format 的 formatDateTime）。 */
+export const clockText = (time: number, zone: DisplayZone) => formatDateTime(time, zone)
 
 /** 时刻所在那根柱的开盘时间（数据源的桶规则，见 @katanaview/market 的 resample.ts）。非时间柱按分钟取整。 */
 export function barOpenAt(settings: Settings, time: number): number {

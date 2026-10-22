@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed, PriceVolume, Trade, VolumeAtPriceRequest } from '@katanaview/chart'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { setDisplayZone } from '../../time/current'
 import { AUTO_SIZE } from '../kit/quantity-format'
 import type { PainterEnv } from '../kit/paint-protocol'
 import { ALL_PRICES_COLUMN_IDS } from './all-prices-draw'
@@ -117,9 +118,12 @@ describe('所有价格的画家（Worker 里那一半）', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
+    // 自定义起止按显示时区读：固定成 UTC，测试不随运行机器的时区变
+    setDisplayZone('utc')
   })
   afterEach(() => {
     vi.useRealTimers()
+    setDisplayZone('local')
   })
 
   it('要今天 0 点到现在的汇总，档位折成价格；先订再拉：汇总之前到的成交只加汇总之后的那些', async () => {
@@ -213,6 +217,24 @@ describe('所有价格的画家（Worker 里那一半）', () => {
     expect(requests).toHaveLength(1)
     painter.view({ ...view, period: 'custom', custom: { start: '2026-10-08', end: '' } })
     expect(requests).toHaveLength(2)
+  })
+
+  it('显示时区变了：自定义时段按新时区重新要；日、周、月的界不跟时区，不重新要；释放后不再跟', () => {
+    const custom = { start: '2026-10-08 00:00', end: '2026-10-08 01:00' }
+    const { painter, view, requests } = setup({ period: 'custom', custom })
+    expect(requests[0].request.start).toBe(at('2026-10-08T00:00:00Z'))
+    setDisplayZone('Asia/Shanghai')
+    expect(requests).toHaveLength(2)
+    expect(requests[0].request.signal.aborted).toBe(true)
+    expect(requests[1].request.start).toBe(at('2026-10-07T16:00:00Z'))
+    painter.view({ ...view, period: 'today' })
+    expect(requests).toHaveLength(3)
+    setDisplayZone('Asia/Tokyo')
+    expect(requests).toHaveLength(3)
+    painter.view({ ...view, period: 'custom', custom })
+    painter.dispose()
+    setDisplayZone('utc')
+    expect(requests).toHaveLength(4)
   })
 
   it('自定义时段写错了不去要，回报 invalid', () => {

@@ -29,8 +29,8 @@ import {
   type DailyPnl,
   type DayWindow,
   type Exposure,
-} from './metrics'
-import { LIMIT_INFO, NEAR_RATIO, type Level, type Limit } from './types'
+} from './metrics.ts'
+import { LIMIT_INFO, NEAR_RATIO, type Level, type Limit } from './types.ts'
 
 // 限额的使用度、三档（正常 / 接近 / 越限）和事前投影（决策记录 0021）。纯函数；价格与时钟由调用方给：
 // 回放账户的价格必须是回放场所的最新价，不是实时行情，所以引擎自己不取价。

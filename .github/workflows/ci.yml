@@ -16,11 +16,14 @@ concurrency:
 # 在哪跑由仓库变量定（装法见 docs/contributing/ci-runner.md）：
 # - 门禁读 RUNS_ON：不设是 GitHub 的 ubuntu-latest；设成 ["self-hosted","linux","katana"] 就在任何一台自托管 runner 上跑，不用 Docker。
 # - 浏览器测试要在 Playwright 镜像（容器）里跑，读 RUNS_ON_DOCKER，只派给装了 Docker、打了 docker 标签的那台；不设就跟门禁一样读 RUNS_ON。
+# - CI_5070X_ENABLED=true 时全部发给 5070X 的 ARC 池（ARC 池只认池名当标签）：门禁、汇总浏览器报告走 ci-5070x-linux，浏览器分片走 ci-5070x-docker。
+#   PR 也发：2026-10-22 修好 runner 组后，探针 PR #505 的 ci-5070x-linux 任务十几秒就接，ci-5070x-docker 的 4 片全过、没再失联。
+#   只发本仓库分支开的 PR：fork 来的 PR 落回 RUNS_ON / RUNS_ON_DOCKER，不让外部代码上 5070X。
 # 仓库公开后切回 ubuntu-latest：自托管 runner 会执行 fork PR 的代码。
 jobs:
   gate:
     name: Structure, docs, unit tests, types, build
-    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'ci-5070x-linux' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     # 自托管 runner 出境只有 0.2-0.4 MB/s：从 npm 官方源装包会拖到超时（实测 4.4 MB 的 tarball 要 11.6 s，
     # 小的元数据请求能卡 20 s 以上），装包统一走 npmmirror（同样的包 0.46 s）。
     # pnpm 11 不读 npm_config_*，只读 pnpm_config_*（pnpm config get registry 实测）。
@@ -46,7 +49,7 @@ jobs:
   # 就并行几片，只有一个就依次跑。每片写一份 blob 报告，下面的 browser 任务合成一份。做法与本地怎么复现某一片见 docs/contributing/ci-runner.md。
   browser-shard:
     name: Browser tests shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
-    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-docker' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'ci-5070x-docker' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
     strategy:
       # 一片挂了其他片照跑完：一次看全所有失败，blob 报告才合得完整。
       fail-fast: false
@@ -90,7 +93,7 @@ jobs:
     name: Browser tests
     needs: browser-shard
     if: ${{ !cancelled() }}
-    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'ci-5070x-linux' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
     env:
       pnpm_config_registry: https://registry.npmmirror.com
       PLAYWRIGHT_HTML_OPEN: never

@@ -28,7 +28,7 @@ describe('设置窗口的页表', () => {
     }
   })
 
-  it('每一页按登记的设置项 id 画：全部显示时每项的标题都在，只显示一项时比全部显示短', () => {
+  it('每一页按登记的设置项 id 画：全部显示时每项的标题都在，有几项的页只显示一项时比全部显示短', () => {
     const controller = createConsoleController(memory())
     for (const page of SETTINGS_PAGES) {
       const all = renderToStaticMarkup(<page.Page controller={controller} show={() => true} />)
@@ -36,7 +36,8 @@ describe('设置窗口的页表', () => {
       for (const item of page.items) {
         const one = renderToStaticMarkup(<page.Page controller={controller} show={(id) => id === item.id} />)
         expect(one).toContain(item.title)
-        expect(one.length).toBeLessThan(all.length)
+        // 只有一项的页（时区）只显示这一项就是全部
+        if (page.items.length > 1) expect(one.length).toBeLessThan(all.length)
       }
     }
   })

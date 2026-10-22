@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { MAGENTA, change, count, frames, near, openChart, scan } from './chart-pixels'
-import { FIXED_TIME, SIM1, openPanel } from './support'
+import { FIXED_TIME, SIM1, openPanel, openSettingsTab } from './support'
 
 // 图表设置补齐（#294）：状态栏（图例）、价格轴的昨收与最新价、时间轴的星期与日期格式与小时制、时段分隔线、双击开设置、换周期靠左。
-// 断言的都是用户看得到的：图例里的字、画布上画出来的字（把 fillText 记下来）与像素、双击后设置窗真的打开并落在「样式」。
+// 断言的都是用户看得到的：图例里的字、画布上画出来的字（把 fillText 记下来）与像素、双击后设置栏真的打开并落在「样式」。
 // 一天按 UTC 0 点切（页面时区也是 UTC）；模拟行情，时间固定在 2026-10-08 03:00 UTC（周四）。
 // 期望值（昨天的收盘、涨跌）从引擎读出来的柱里用另一套写法算，不拿被测的函数当答案。
 
@@ -256,22 +256,23 @@ test('chart-status-line-indicator-background', async ({ page }) => {
 })
 
 test('chart-status-line-settings-page', async ({ page }) => {
-  // 走真实的设置窗：状态栏一页里关掉「交易所 logo」，图例上的 logo 就没了。
+  // 走真实的设置栏：状态栏一页里关掉「交易所 logo」，图例上的 logo 就没了。
   await openPanel(page, {
     kind: 'chart',
     symbol: SIM1,
     width: 1400,
     height: 700,
     toolbar: true,
-    settingsDialog: true,
+    settingsDock: true,
   })
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
   await expect(page.locator('.kc-legend-venue')).toHaveCount(1)
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  const section = page.locator('.kc-settings [data-section="statusLine"]')
+  await openSettingsTab(page, '状态栏')
+  const section = page.locator('.kc-dock [data-section="statusLine"]')
   await expect(section).toBeVisible()
-  await expect(section.locator('.k-label').first()).toContainText('状态栏')
+  await expect(page.getByRole('tab', { name: '状态栏', exact: true })).toHaveAttribute('aria-selected', 'true')
   await section.getByRole('switch', { name: '交易所 logo' }).click()
   await expect(page.locator('.kc-legend-venue')).toHaveCount(0)
   await section.getByRole('switch', { name: '交易所 logo' }).click()
@@ -285,7 +286,7 @@ test('chart-status-line-settings-page', async ({ page }) => {
 })
 
 test('chart-symbol-label-dropdown', async ({ page }) => {
-  // 走真实的设置窗：价格轴页里「商品代码」是多选下拉，触发器写已选项（默认「值、线形图」），点一项只切这一项、列表不收，
+  // 走真实的设置栏：价格轴页里「商品代码」是多选下拉，触发器写已选项（默认「值、线形图」），点一项只切这一项、列表不收，
   // 一个都没选写「隐藏」；图上的最新价标签和横线跟着变，「名称」让标签前面多一行品种名。
   await spyText(page)
   await openPanel(page, {
@@ -294,12 +295,13 @@ test('chart-symbol-label-dropdown', async ({ page }) => {
     width: 1400,
     height: 700,
     toolbar: true,
-    settingsDialog: true,
+    settingsDock: true,
   })
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  const section = page.locator('.kc-settings [data-section="priceAxis"]')
+  await openSettingsTab(page, '价格轴')
+  const section = page.locator('.kc-dock [data-section="priceAxis"]')
   const trigger = section.getByRole('combobox', { name: '商品代码' })
   await trigger.scrollIntoViewIfNeeded()
   await expect(trigger).toHaveText('值、线形图')
@@ -330,7 +332,7 @@ test('chart-symbol-label-dropdown', async ({ page }) => {
 })
 
 test('chart-prev-close-dropdown', async ({ page }) => {
-  // 走真实的设置窗：价格轴页里「前一天收盘」是「值 / 线形图」多选下拉，默认「隐藏」；勾「值」图上才有昨收标签，勾「线形图」才有横线；
+  // 走真实的设置栏：价格轴页里「前一天收盘」是「值 / 线形图」多选下拉，默认「隐藏」；勾「值」图上才有昨收标签，勾「线形图」才有横线；
   // 「最新价数字」下拉的两项叫「根据坐标值」「价格和百分比值」，选后者现价标签多一行百分比。
   await spyText(page)
   await openPanel(page, {
@@ -339,12 +341,13 @@ test('chart-prev-close-dropdown', async ({ page }) => {
     width: 1400,
     height: 700,
     toolbar: true,
-    settingsDialog: true,
+    settingsDock: true,
   })
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  const section = page.locator('.kc-settings [data-section="priceAxis"]')
+  await openSettingsTab(page, '价格轴')
+  const section = page.locator('.kc-dock [data-section="priceAxis"]')
   const trigger = section.getByRole('combobox', { name: '前一天收盘' })
   await trigger.scrollIntoViewIfNeeded()
   await expect(section.getByText('昨收', { exact: true })).toHaveCount(0)
@@ -386,7 +389,7 @@ test('chart-prev-close-dropdown', async ({ page }) => {
 })
 
 test('chart-axis-values-dropdowns', async ({ page }) => {
-  // 走真实的设置窗：价格轴页里「指标和财务数据」「高点和低点」「Bid 和 Ask」都是多选下拉。指标和财务数据默认「值」，
+  // 走真实的设置栏：价格轴页里「指标和财务数据」「高点和低点」「Bid 和 Ask」都是多选下拉。指标和财务数据默认「值」，
   // 勾「名称」价格轴上的指标标签前多写指标名、只留名称是一块只写名字的标签、都不选没有指标标签；
   // 高点和低点、Bid 和 Ask 默认「隐藏」，「值」是价格轴标签、「线形图」是横线；旧的「最高 / 最低」「买一 / 卖一」下拉不在了。
   await spyText(page)
@@ -396,13 +399,14 @@ test('chart-axis-values-dropdowns', async ({ page }) => {
     width: 1400,
     height: 700,
     toolbar: true,
-    settingsDialog: true,
+    settingsDock: true,
     layers: [{ id: 'rsi', ref: 'rsi', hidden: false }],
   })
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  const section = page.locator('.kc-settings [data-section="priceAxis"]')
+  await openSettingsTab(page, '价格轴')
+  const section = page.locator('.kc-dock [data-section="priceAxis"]')
   await expect(section.getByText('最高 / 最低', { exact: true })).toHaveCount(0)
   await expect(section.getByText('买一 / 卖一', { exact: true })).toHaveCount(0)
   const item = (name: string) => page.getByRole('option', { name, exact: true })
@@ -767,8 +771,8 @@ test('chart-session-breaks', async ({ page }) => {
 
 // —— 双击开设置 ——
 
-async function openWithSettingsDialog(page: Page) {
-  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 900, height: 500, settingsDialog: true })
+async function openWithSettingsDock(page: Page) {
+  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 900, height: 500, settingsDock: true })
   await page.setViewportSize({ width: 1300, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 30, undefined, {
     timeout: 20_000,
@@ -796,10 +800,10 @@ const spots = (page: Page, back: number) =>
   }, back)
 
 test('chart-double-click-opens-settings', async ({ page }) => {
-  // 双击 K 线或现价线：设置窗打开，落在「样式」一节（它滚到最上面，第一节「面板」滚出去了）；双击空白处、副图以外的地方不开。
-  await openWithSettingsDialog(page)
-  const dialog = page.locator('.kc-settings')
-  const style = page.locator('.kc-settings [data-section="style"]')
+  // 双击 K 线或现价线：设置栏打开，落在「样式」页签；双击空白处、副图以外的地方不开。
+  await openWithSettingsDock(page)
+  const dialog = page.locator('.kc-dock')
+  const style = page.locator('.kc-dock [data-section="style"]')
   // 空白处（图顶上没有 K 线的地方）双击：不开。
   const spot = await spots(page, 10)
   await page.mouse.dblclick(spot.bodyX, spot.emptyY)
@@ -807,15 +811,16 @@ test('chart-double-click-opens-settings', async ({ page }) => {
   // 双击 K 线：开。
   await page.mouse.dblclick(spot.bodyX, spot.bodyY)
   await expect(dialog).toBeVisible()
-  await expect(style).toBeInViewport()
-  await expect(page.locator('.kc-settings [data-section="pane"]')).not.toBeInViewport()
+  await expect(style).toBeVisible()
+  await expect(page.getByRole('tab', { name: '样式', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('.kc-dock [data-section="pane"]')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   // 双击现价线（最新一根右边的留白里，线贯穿整张图）：开。
   const now = await spots(page, 0)
   await page.mouse.dblclick(now.lastLineX, now.lastLineY)
   await expect(dialog).toBeVisible()
-  await expect(style).toBeInViewport()
+  await expect(style).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   // 现价线关掉后，同一个位置双击不再开（线没画出来，那里是空白）。

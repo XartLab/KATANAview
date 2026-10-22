@@ -102,6 +102,8 @@ async function launchService(): Promise<void> {
       token,
       allowedOrigins: [appOrigin],
       version: app.getVersion(),
+      // 交易模块的库放在用户数据目录下（决策记录 0029 第 7 节）
+      dataDir: join(app.getPath('userData'), 'trading'),
       vault: loadVaultInit({
         directory: join(app.getPath('userData'), 'secrets'),
         safeStorage,

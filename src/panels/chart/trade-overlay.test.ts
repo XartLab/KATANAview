@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
-import { dec, type Order } from '@katanaview/ledger'
+import type { Order } from '@katanaview/ledger'
 import {
   dragOutLeg,
   orderLineId,
@@ -79,48 +79,78 @@ describe('委托线', () => {
 })
 
 describe('持仓线', () => {
-  it('画在开仓均价上，标签条写多 / 空、数量与浮动盈亏；没有最新价写「—」；平了没有线', () => {
-    const long = positionLine({ qty: '3', avgPrice: '100', unrealized: dec('-4.5') })!
+  const pnl = (text: string, tone: 'up' | 'down' | null) => ({ text, tone })
+
+  it('画在开仓均价上，标签条贴右侧价格轴，写多 / 空与数量、盈亏文字；没有盈亏写「—」；平了没有线', () => {
+    const long = positionLine({ qty: '3', avgPrice: '100', pnl: pnl('−4.50 USDT', 'down') })!
     expect(long).toMatchObject({
       id: POSITION_LINE,
       price: 100,
-      title: '多',
-      body: '3  −4.5',
+      title: '多 3',
+      body: '−4.50 USDT',
       bodyTone: 'down',
       draggable: 'out',
+      align: 'right',
+      interactive: true,
     })
-    const short = positionLine({ qty: '-2', avgPrice: '100', unrealized: dec('3') })!
-    expect(short).toMatchObject({ title: '空', body: '2  +3', bodyTone: 'up' })
-    expect(positionLine({ qty: '1', avgPrice: '100', unrealized: null })).toMatchObject({
-      body: '1  —',
-      bodyTone: null,
-    })
-    expect(positionLine({ qty: '0', avgPrice: null, unrealized: null })).toBeNull()
+    const short = positionLine({ qty: '-2', avgPrice: '100', pnl: pnl('+3.00 USDT', 'up') })!
+    expect(short).toMatchObject({ title: '空 2', body: '+3.00 USDT', bodyTone: 'up' })
+    expect(positionLine({ qty: '1', avgPrice: '100', pnl: null })).toMatchObject({ body: '—', bodyTone: null })
+    expect(positionLine({ qty: '0', avgPrice: null, pnl: null })).toBeNull()
     expect(positionLine(null)).toBeNull()
   })
 
-  it('真实成交出来的持仓：均价与浮动盈亏对上手算（100 买 3 手，最新价 104 → +12）', async () => {
+  it('左边的小块：反手钮（能点，设置里能关）、止盈、止损占位（不能点）；已经有止盈 / 止损委托的不再占位；只读的一个都没有', () => {
+    const held = { qty: '3', avgPrice: '100', pnl: null }
+    expect(positionLine(held)!.chips).toEqual([
+      { key: 'reverse', interactive: true },
+      { key: 'takeProfit', interactive: false },
+      { key: 'stopLoss', interactive: false },
+    ])
+    expect(positionLine(held, { reverseButton: false, hasTakeProfit: true })!.chips).toEqual([
+      { key: 'stopLoss', interactive: false },
+    ])
+    expect(positionLine(held, { editable: false, id: 'trade:ro:a1' })).toMatchObject({
+      id: 'trade:ro:a1',
+      chips: [],
+      draggable: false,
+      interactive: false,
+      title: '多 3',
+    })
+  })
+
+  it('真实成交出来的持仓：均价对上手算（100 买 3 手），委托线的标签写数量', async () => {
     const { gateway, fake, account } = await env()
     place(gateway, account, { side: 'buy', type: 'market', qty: '3' })
     fake.feed(PERP, [rawPrint(t(10), 100, 9)])
     fake.feed(PERP, [rawPrint(t(20), 104, 9)])
     const row = gateway.positions(account)[0]
-    const line = positionLine({
-      qty: row.qty,
-      avgPrice: row.avgPrice,
-      unrealized: row.unrealized ? dec(row.unrealized.amount) : null,
-    })!
-    expect(line).toMatchObject({ price: 100, title: '多', body: '3  +12', bodyTone: 'up' })
+    const line = positionLine({ qty: row.qty, avgPrice: row.avgPrice, pnl: null })!
+    expect(line).toMatchObject({ price: 100, title: '多 3', body: '—' })
   })
 
-  it('持仓线排在委托线前面（先画在下面）', async () => {
+  it('持仓线排在委托线前面（先画在下面）；止盈委托在时不再画止盈占位', async () => {
     const { ledger, gateway, fake, account } = await env()
     place(gateway, account, { side: 'buy', type: 'market', qty: '1' })
     fake.feed(PERP, [rawPrint(t(10), 100, 9)])
     place(gateway, account, { side: 'sell', type: 'limit', qty: '1', price: '120' })
     const row = gateway.positions(account)[0]
-    const lines = planTradeLines(ordersOf(ledger), { qty: row.qty, avgPrice: row.avgPrice, unrealized: null }, PERP)
-    expect(lines.map((line) => line.title)).toEqual(['多', '卖 限价'])
+    const lines = planTradeLines(ordersOf(ledger), { qty: row.qty, avgPrice: row.avgPrice, pnl: null }, PERP)
+    expect(lines.map((line) => line.title)).toEqual(['多 1', '卖 限价'])
+    gateway.setProtection(account, PERP, { takeProfit: '110' }, 'ui')
+    const withExit = planTradeLines(ordersOf(ledger), { qty: row.qty, avgPrice: row.avgPrice, pnl: null }, PERP)
+    expect(withExit[0].chips.map((chip) => chip.key)).toEqual(['reverse', 'stopLoss'])
+  })
+
+  it('止盈止损线的标签写按设置的单位算的、成交在那个价上的盈亏；算不出还写数量', async () => {
+    const { ledger, gateway, fake, account } = await env()
+    place(gateway, account, { side: 'buy', type: 'market', qty: '2' })
+    fake.feed(PERP, [rawPrint(t(10), 100, 9)])
+    gateway.setProtection(account, PERP, { takeProfit: '110' }, 'ui')
+    const project = (price: number) => ({ text: `+${(price - 100) * 2}`, tone: 'up' as const })
+    expect(orderLines(ordersOf(ledger), PERP, project)[0]).toMatchObject({ title: '止盈', body: '+20', bodyTone: 'up' })
+    expect(orderLines(ordersOf(ledger), PERP, () => ({ text: '—', tone: null }))[0]).toMatchObject({ body: '2' })
+    expect(orderLines(ordersOf(ledger), PERP)[0]).toMatchObject({ body: '2' })
   })
 })
 
@@ -136,15 +166,26 @@ describe('从持仓线拖出止盈止损', () => {
 
 describe('命中的 id', () => {
   it('线的 id 与 ✕ 的 id 能解析回目标；不是交易线是 null', () => {
-    expect(parseTradeLine(POSITION_LINE)).toEqual({ target: { kind: 'position' }, close: false })
-    expect(parseTradeLine(`${POSITION_LINE}:close`)).toEqual({ target: { kind: 'position' }, close: true })
+    expect(parseTradeLine(POSITION_LINE)).toEqual({ target: { kind: 'position' }, close: false, reverse: false })
+    expect(parseTradeLine(`${POSITION_LINE}:close`)).toEqual({
+      target: { kind: 'position' },
+      close: true,
+      reverse: false,
+    })
+    expect(parseTradeLine(`${POSITION_LINE}:reverse`)).toEqual({
+      target: { kind: 'position' },
+      close: false,
+      reverse: true,
+    })
     expect(parseTradeLine(orderLineId('o-1', 'stopPrice'))).toEqual({
       target: { kind: 'order', orderId: 'o-1', field: 'stopPrice' },
       close: false,
+      reverse: false,
     })
     expect(parseTradeLine(`${orderLineId('o-1', 'price')}:close`)).toEqual({
       target: { kind: 'order', orderId: 'o-1', field: 'price' },
       close: true,
+      reverse: false,
     })
     expect(parseTradeLine('alert:a1')).toBeNull()
     expect(parseTradeLine(null)).toBeNull()
@@ -159,9 +200,9 @@ describe('成交箭头', () => {
     gateway.close(account, PERP, 'ui')
     fake.feed(PERP, [rawPrint(t(20), 103, 9)])
     const markers = planFillMarkers(tradesOf(ledger), PERP)
-    expect(markers.map((marker) => [marker.side, marker.price, marker.text])).toEqual([
-      ['buy', 100, '2 @ 100'],
-      ['sell', 103, '2 @ 103'],
+    expect(markers.map((marker) => [marker.side, marker.price, marker.qty])).toEqual([
+      ['buy', 100, '2'],
+      ['sell', 103, '2'],
     ])
     expect(planFillMarkers(tradesOf(ledger), 'OTHER@t')).toEqual([])
   })
@@ -174,6 +215,17 @@ describe('成交箭头', () => {
     expect(tradesOf(ledger).length).toBe(3)
     const markers = planFillMarkers(tradesOf(ledger), PERP)
     expect(markers).toHaveLength(1)
-    expect(markers[0]).toMatchObject({ side: 'buy', price: 101, text: '3 @ 101', time: t(10) })
+    expect(markers[0]).toMatchObject({ side: 'buy', price: 101, qty: '3', time: t(10) })
+  })
+
+  it('数量按品种的步长写（ledger/format.ts，同仓位簿）；价不在这里写，由图按价格轴的写法接在后面', async () => {
+    const { ledger, gateway, fake, account } = await env()
+    fake.feed(PERP, [rawPrint(t(1), 100, 9)])
+    place(gateway, account, { side: 'buy', type: 'market', qty: '3' })
+    fake.feed(PERP, [rawPrint(t(10), 100, 1), rawPrint(t(11), 101, 2)])
+    const [marker] = planFillMarkers(tradesOf(ledger), PERP, 3)
+    expect(marker.qty).toBe('3.000')
+    expect(positionLine({ qty: '0.15306608', avgPrice: '100', pnl: null }, { qtyPlaces: 3 })!.title).toBe('多 0.153')
+    expect(positionLine({ qty: '-2000', avgPrice: '100', pnl: null }, { qtyPlaces: 0 })!.title).toBe('空 2,000')
   })
 })

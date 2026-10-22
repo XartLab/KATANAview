@@ -1,7 +1,6 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-import { formatCrosshairTime } from '@katanaview/chart'
+import { formatCrosshairTime, zonedParts, zonedWallToTime } from '@katanaview/chart'
 import { bucketEnd, bucketRule, frameLabel, frameMs, parseFrame } from '@katanaview/market'
-import type { Zone } from '../kit/zone-time'
+import type { DisplayZone } from '../../time/zone'
 
 // 「转到日期」「自定义区间」和底部区间快捷键的纯逻辑（#194）：区间 → 周期的对应、日期与时刻的解读、落不到柱上时的取舍。
 // 不碰图表和 DOM，单测在 go-to-date.test.ts；怎么把结果用到图上在 go-to.ts。
@@ -13,10 +12,6 @@ import type { Zone } from '../kit/zone-time'
 //   3M「3 months in 1 hour intervals」、6M「6 months in 2 hours intervals」、YTD「Year to day in 1 day intervals」、
 //   1Y「1 year in 1 day intervals」、5Y「5 years in 1 week intervals」、All「All data in 1 month intervals」。
 //   对应表只有下面的 RANGE_PRESETS 一张。
-
-/** 图表的时区设置（settings.timezone）：「本地」按浏览器的本地时间，「UTC」和「交易所」按 UTC（图表现在就是这样画的）。 */
-export type { Zone }
-export const zoneOf = (timezone: unknown): Zone => (timezone === 'local' ? 'local' : 'utc')
 
 const DAY = 86_400_000
 
@@ -45,40 +40,34 @@ export const intervalName = (timeframe: string): string =>
 type Parts = { year: number; month: number; day: number; hour: number; minute: number; second: number; ms: number }
 
 /** 某个时刻在 zone 里的年月日时分秒（month 从 0 起）。 */
-function partsOf(time: number, zone: Zone): Parts {
-  const date = new Date(time)
-  return zone === 'local'
-    ? {
-        year: date.getFullYear(),
-        month: date.getMonth(),
-        day: date.getDate(),
-        hour: date.getHours(),
-        minute: date.getMinutes(),
-        second: date.getSeconds(),
-        ms: date.getMilliseconds(),
-      }
-    : {
-        year: date.getUTCFullYear(),
-        month: date.getUTCMonth(),
-        day: date.getUTCDate(),
-        hour: date.getUTCHours(),
-        minute: date.getUTCMinutes(),
-        second: date.getUTCSeconds(),
-        ms: date.getUTCMilliseconds(),
-      }
+function partsOf(time: number, zone: DisplayZone): Parts {
+  const p = zonedParts(time, zone)
+  return {
+    year: p.year,
+    month: p.month,
+    day: p.day,
+    hour: p.hour,
+    minute: p.minute,
+    second: p.second,
+    ms: p.millisecond,
+  }
 }
 
-/** zone 里的年月日时分秒 → 时刻；日、时这些超出范围的会自动进位（Date 的规矩）。 */
-function timeOf(p: Parts, zone: Zone): number {
-  return zone === 'local'
-    ? new Date(p.year, p.month, p.day, p.hour, p.minute, p.second, p.ms).getTime()
-    : Date.UTC(p.year, p.month, p.day, p.hour, p.minute, p.second, p.ms)
+/**
+ * zone 里的年月日时分秒 → 时刻；日、时这些超出范围的会自动进位（Date 的规矩）。
+ * 夏令时：秋天出现两次的钟点取第一次；春天被跳过的钟点（02:30）顺延到拨快之后（03:30）。换算在图表包的 zonedWallToTime。
+ */
+function timeOf(p: Parts, zone: DisplayZone): number {
+  return zonedWallToTime(
+    { year: p.year, month: p.month, day: p.day, hour: p.hour, minute: p.minute, second: p.second, millisecond: p.ms },
+    zone,
+  )
 }
 
 const daysInMonth = (year: number, month: number) => new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
 
 /** time 往回数几天、几个月（按 zone 的日历，月末对不上的取那个月最后一天：3 月 31 日往回 1 个月是 2 月 28 日）。 */
-function back(time: number, zone: Zone, by: { days?: number; months?: number }): number {
+function back(time: number, zone: DisplayZone, by: { days?: number; months?: number }): number {
   const p = partsOf(time, zone)
   const total = p.year * 12 + p.month - (by.months ?? 0)
   const year = Math.floor(total / 12)
@@ -91,7 +80,7 @@ function back(time: number, zone: Zone, by: { days?: number; months?: number }):
  * 区间快捷键要看的这一段的起点：以最新一根（last，开盘时间）为终点往回算；All 没有起点（null，要补到数据源没有为止）。
  * 1D、5D 往回数整天，1M 到 5Y 数日历月，YTD 是 last 所在年份 1 月 1 日 0 点；都按 zone 的日历算。
  */
-export function rangeStart(preset: RangePreset, last: number, zone: Zone): number | null {
+export function rangeStart(preset: RangePreset, last: number, zone: DisplayZone): number | null {
   const by = preset.back
   if (by === 'all') return null
   if (by === 'ytd')
@@ -120,16 +109,16 @@ function parseClock(time: string): { hour: number; minute: number; second: numbe
 
 /**
  * 「日期 + 时刻」按 zone 解读成时刻（毫秒）。时刻可以空（当天 0 点）。不合法返回 null。
- * 本地时区里夏令时跳过去的那个钟点（例 02:30）按 Date 的规矩进到下一个钟点，不报错。
+ * 夏令时跳过去的那个钟点（例 02:30）顺延到拨快之后，不报错（见 timeOf）。
  */
-export function parseDateTime(date: string, time: string, zone: Zone): number | null {
+export function parseDateTime(date: string, time: string, zone: DisplayZone): number | null {
   const day = parseDate(date)
   const clock = parseClock(time)
   return day && clock ? timeOf({ ...day, ...clock, ms: 0 }, zone) : null
 }
 
 /** 某一天（YYYY-MM-DD）按 zone 的起点与最后一毫秒；自定义区间的「止」是当天结束。不合法返回 null。 */
-export function dayBounds(date: string, zone: Zone): { start: number; end: number } | null {
+export function dayBounds(date: string, zone: DisplayZone): { start: number; end: number } | null {
   const day = parseDate(date)
   if (!day) return null
   const midnight = { ...day, hour: 0, minute: 0, second: 0, ms: 0 }
@@ -137,7 +126,7 @@ export function dayBounds(date: string, zone: Zone): { start: number; end: numbe
 }
 
 /** 时刻 → 输入框的日期（YYYY-MM-DD）与时刻（HH:mm），按 zone。 */
-export function toInputs(time: number, zone: Zone): { date: string; time: string } {
+export function toInputs(time: number, zone: DisplayZone): { date: string; time: string } {
   const p = partsOf(time, zone)
   return {
     date: `${String(p.year).padStart(4, '0')}-${pad(p.month + 1)}-${pad(p.day)}`,
@@ -227,7 +216,7 @@ export function pinnedLeft(
 }
 
 /** 时刻怎么写给人看：同十字线的写法（周几 日期 时:分），按图表的时区。 */
-export const showTime = (time: number, zone: Zone, frame: string | null) =>
+export const showTime = (time: number, zone: DisplayZone, frame: string | null) =>
   formatCrosshairTime(time, zone, isDaily(frame))
 
 /** 落到的那一根不是正好的，说明为什么、落在哪；正好落在一根里（inside）不说。 */
@@ -235,7 +224,7 @@ export function landingNote(
   landing: Landing,
   target: number,
   landed: number,
-  zone: Zone,
+  zone: DisplayZone,
   frame: string | null,
 ): string | null {
   const at = showTime(target, zone, frame)

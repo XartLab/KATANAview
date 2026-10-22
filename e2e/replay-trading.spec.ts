@@ -1,5 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
 // 回放交易（#253）：真页面里在回放交易面板设好初始资金与佣金、开始回放交易，在下单面板下限价单，回放播放到成交，平仓，
@@ -157,13 +156,102 @@ test.describe('回放交易面板与下单面板', () => {
     expect(quantity('sell')).toBeCloseTo(0.01, 10)
 
     // 概览的数字对上手算
-    await expect(pane.locator('[data-card="net"]')).toContainText('笔')
-    expectCents(numberOf(await pane.locator('[data-card="net"] strong').innerText()), net)
-    expectCents(numberOf(await pane.locator('[data-card="equity"] strong').innerText()), CASH + net)
-    // 位数是看得见的：金额照计价币种（USDT）2 位、带千分位（#336）
-    expect(await pane.locator('[data-card="cash"] strong').innerText()).toBe('10,000.00 USDT')
-    expect(await pane.locator('[data-card="net"] strong').innerText()).toMatch(/^[+−]?[\d,]+\.\d{2} USDT$/)
-    await expect(pane.locator('[data-card="win-rate"] strong')).toHaveText(net > 0 ? '100.0%' : '0.0%')
+    const value = (scope: Locator, id: string) => scope.locator(`[data-card="${id}"] .v`)
+    expectCents(numberOf(await value(pane, 'net').innerText()), net)
+    expectCents(numberOf(await value(pane, 'equity').innerText()), CASH + net)
+    // 位数是看得见的：金额照计价币种（USDT 2 位）、带千分位（#336）；币种在数字下面的小字里
+    expect(await value(pane, 'net').innerText()).toMatch(/^[+−]?[\d,]+\.\d{2}$/)
+    await expect(pane.locator('[data-card="net"] .n')).toContainText('USDT')
+    await expect(pane.locator('[data-card="trades"] .v')).toHaveText('1')
+    // 照组件卡 PerformanceReport：一行六格，每格是 LCD 读数窗（DM Mono 的数字、点阵标签）
+    const cells = pane.locator('.kc-rt-kpi-row .k-lcd')
+    await expect(cells).toHaveCount(6)
+    expect(await cells.locator('.t').allInnerTexts()).toEqual(['NET', 'EQUITY', 'MAX DD', 'WIN', 'PF', 'TRADES'])
+    for (const font of await cells.locator('.v').evaluateAll((els) => els.map((el) => getComputedStyle(el).fontFamily)))
+      expect(font).toMatch(/DM Mono/)
+    for (const font of await cells.locator('.t').evaluateAll((els) => els.map((el) => getComputedStyle(el).fontFamily)))
+      expect(font).toMatch(/Doto/)
+    // 点阵字体真的加载了（Doto 自托管在 design/fonts），标签不是回退字体
+    expect(await page.evaluate(async () => (await document.fonts.load('9px Doto', 'NET')).length)).toBeGreaterThan(0)
+    // 点阵字不加字距（readability.md §3），标签是 9px
+    for (const look of await cells
+      .locator('.t')
+      .evaluateAll((els) => els.map((el) => [getComputedStyle(el).letterSpacing, getComputedStyle(el).fontSize]))) {
+      expect(look[0]).toMatch(/^(normal|0px)$/)
+      expect(look[1]).toBe('9px')
+    }
+    // 曲线标题一行：只写名字加图例，口径在悬停提示里
+    const head = pane.locator('.k-eq-legend')
+    await expect(head.locator('.k-eq-title')).toHaveText('权益曲线')
+    await expect(head.locator('.k-eq-title')).toHaveAttribute('title', /初始资金 \+ 已平净盈亏.*横轴是第几笔/)
+    expect(await head.innerText()).not.toMatch(/初始资金|横轴/)
+    const rowHeight = await head.evaluate((el) => el.getBoundingClientRect().height)
+    expect(rowHeight).toBeLessThan(24)
+    // 标签是 ink-300（辅助层，readability.md §2：对 bg-300 约 5:1），不是装饰色 ink-400；对格子底色的对比度 ≥ 4.5:1
+    const contrasts = await cells.evaluateAll((els) => {
+      const channels = (color: string) =>
+        color
+          .match(/[\d.]+/g)!
+          .slice(0, 3)
+          .map(Number)
+      const luminance = (color: string) => {
+        const [r, g, b] = channels(color).map((v) => {
+          const c = v / 255
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const ratio = (a: string, b: string) => {
+        const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+        return (hi + 0.05) / (lo + 0.05)
+      }
+      const root = getComputedStyle(document.documentElement)
+      return els.map((el) => {
+        const tag = getComputedStyle(el.querySelector('.t')!).color
+        const note = getComputedStyle(el.querySelector('.n')!).color
+        const bg = getComputedStyle(el).backgroundColor
+        return {
+          tag,
+          note,
+          bg,
+          tagRatio: ratio(tag, bg),
+          noteRatio: ratio(note, bg),
+          ink300: root.getPropertyValue('--ink-300').trim(),
+        }
+      })
+    })
+    for (const item of contrasts) {
+      expect(item.tag).toBe(item.note) // 同是 ink-300
+      expect(item.tagRatio).toBeGreaterThanOrEqual(4.5)
+      expect(item.noteRatio).toBeGreaterThanOrEqual(4.5)
+    }
+    console.log('KPI 标签对比度', contrasts[0].tag, 'on', contrasts[0].bg, contrasts[0].tagRatio.toFixed(2))
+    // 六格同一行：顶边相同，数字一行写完（不折行、不被挤断）
+    const boxes = await cells.evaluateAll((els) =>
+      els.map((el) => {
+        const value = el.querySelector('.v')!
+        return { top: Math.round(el.getBoundingClientRect().top), clipped: value.scrollWidth > value.clientWidth }
+      }),
+    )
+    expect(new Set(boxes.map((box) => box.top)).size).toBe(1)
+    expect(boxes.some((box) => box.clipped)).toBe(false)
+    // 涨跌色只给净盈亏与最大回撤（PerformanceReport 的规则）：其余格的数字是中性色
+    const colors = await pane
+      .locator('.kc-rt-kpi-row .k-lcd')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el.querySelector('.v')!).color))
+    const neutral = colors[1]
+    expect([colors[1], colors[3], colors[5]].every((color) => color === neutral)).toBe(true)
+    if (net > 0) {
+      // 只有盈利笔、没有亏损单：盈亏比没有数，写「—」（暗色）和「无亏损单」，不写 ∞
+      await expect(value(pane, 'profit-factor')).toHaveText('—')
+      await expect(pane.locator('[data-card="profit-factor"] .n')).toHaveText('无亏损单')
+      expect(colors[4]).not.toBe(neutral)
+      expect(colors[0]).not.toBe(neutral)
+      // 最大回撤为 0 也写成金额：「0.00」，中性色
+      await expect(value(pane, 'drawdown')).toHaveText('0.00')
+      expect(colors[2]).toBe(neutral)
+    }
+    await expect(value(pane, 'win-rate')).toHaveText(net > 0 ? '100.0%' : '0.0%')
 
     // 绩效页：净盈亏三列（全部 / 多头 / 空头），这一笔是多头
     await pane.getByRole('button', { name: '绩效', exact: true }).click()
@@ -171,6 +259,49 @@ test.describe('回放交易面板与下单面板', () => {
     expectCents(numberOf(await netRow.nth(0).innerText()), net)
     expectCents(numberOf(await netRow.nth(1).innerText()), net)
     expect(numberOf(await netRow.nth(2).innerText())).toBe(0)
+    // 表格行照组件卡（PerformanceReport 的月度表、TradeStats）：数字等宽靠右、首列 ink-300 靠左、行间 hairline；
+    // 涨跌色只给带正负的金额，胜率这类数字是 ink-100；表格里的数字不是 LCD
+    const look = await pane.locator('table.kc-rt-table').evaluate((table) => {
+      const css = (el: Element) => getComputedStyle(el)
+      const cell = (metric: string, column: number) =>
+        table.querySelector(`tr[data-metric="${metric}"] td:nth-of-type(${column})`)!
+      return {
+        numberFont: css(cell('net', 1)).fontFamily,
+        numberAlign: css(cell('net', 1)).textAlign,
+        labelAlign: css(table.querySelector('tr[data-metric="net"] th')!).textAlign,
+        labelColor: css(table.querySelector('tr[data-metric="net"] th')!).color,
+        rowBorder: css(cell('net', 1)).borderBottomWidth,
+        plain: css(cell('profit-factor', 1)).color,
+        signed: css(cell('net', 1)).color,
+        lcd: table.querySelectorAll('.k-lcd').length,
+      }
+    })
+    expect(look.numberFont).toMatch(/mono|Mono/)
+    expect(look.numberAlign).toBe('right')
+    expect(look.labelAlign).toBe('left')
+    expect(look.rowBorder).toBe('1px')
+    expect(look.lcd).toBe(0)
+    if (net > 0) expect(look.signed).not.toBe(look.plain)
+    // 交易分析页：顶上一行 TradeStats 的六格读数（LCD），只有期望与最大亏损用涨跌色，笔数不足 30 标「样本少」
+    await pane.getByRole('button', { name: '交易分析', exact: true }).click()
+    const analysis = pane.locator('.kc-rt-kpi-row .k-lcd')
+    await expect(analysis).toHaveCount(6)
+    expect(await analysis.locator('.t').allInnerTexts()).toEqual([
+      'TRADES',
+      'WIN RATE',
+      'PROFIT FACTOR',
+      'EXPECTANCY',
+      'AVG HOLD',
+      'MAX LOSS',
+    ])
+    await expect(pane.locator('[data-card="trades"] .n')).toContainText('样本少')
+    // 读数窗的数字里不放汉字（typography.md：LCD 不放汉字），汉字只在小字里
+    for (const text of await analysis.locator('.v').allInnerTexts()) expect(text).not.toMatch(/[\u4e00-\u9fff]/)
+    for (const font of await analysis
+      .locator('.v')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).fontFamily)))
+      expect(font).toMatch(/DM Mono/)
+    await pane.getByRole('button', { name: '绩效', exact: true }).click()
     const performance = page.waitForEvent('download')
     await pane.getByRole('button', { name: '导出绩效' }).click()
     expect((await performance).suggestedFilename()).toBe('replay-performance.csv')
@@ -189,8 +320,8 @@ test.describe('回放交易面板与下单面板', () => {
     await expect(dialog).toBeVisible()
     await expect(dialog).toContainText('这次回放交易已经结束')
     await expect(dialog).toContainText('笔平仓')
-    expectCents(numberOf(await dialog.locator('[data-card="net"] strong').innerText()), net)
-    expectCents(numberOf(await dialog.locator('[data-card="equity"] strong').innerText()), CASH + net)
+    expectCents(numberOf(await dialog.locator('[data-card="net"] .v').innerText()), net)
+    expectCents(numberOf(await dialog.locator('[data-card="equity"] .v').innerText()), CASH + net)
     expect((await accountsOf(page))[0].replay.endedAt).not.toBeNull()
 
     // 在交易日志里打开：把账户号交给外壳（应用里是控制器的 openInJournal），弹窗关掉，记录还在
@@ -198,6 +329,99 @@ test.describe('回放交易面板与下单面板', () => {
     await expect(dialog).toBeHidden()
     expect(await page.evaluate(() => window.panelHarness.openedJournal)).toEqual([account])
     expect(await tradesOf(page, account)).toHaveLength(fills.length)
+  })
+
+  test('replay-trading-curve: 权益曲线照组件卡 EquityCurve——回撤面是点阵纹理不是实色，末点橙色发光只标最终值，横轴是第几笔，提示窗写「第 n 笔 · 回放时刻」', async ({
+    page,
+  }) => {
+    await openPanel(page, { kind: 'replayTrading', width: 900, height: 700, settings: { cash: CASH } })
+    const pane = page.locator('#pane')
+    await startReplay(page)
+    const id = await page.evaluate(() => {
+      const result = window.panelHarness.execution.openReplayAccount({
+        name: '看曲线',
+        instrument: 'SIM1USDT.P@sim',
+        currency: 'USDT',
+        initialCash: '10000',
+        commissionRate: '0.0004',
+      })
+      if (!result.ok) throw new Error(result.message)
+      return result.id!
+    })
+    // 四次开平：多、空交替，各占一个回放时间窗，累计出几笔有涨有跌的平仓
+    const sides = ['buy', 'sell', 'buy', 'sell'] as const
+    for (const [index, side] of sides.entries()) {
+      const at = FIXED_TIME + index * 40_000
+      await setTime(page, at + 20_000)
+      await page.evaluate(
+        ([account, direction]) =>
+          window.panelHarness.execution.place(
+            { account, instrument: 'SIM1USDT.P@sim', side: direction, type: 'market', qty: '0.01' },
+            'ui',
+          ),
+        [id, side] as const,
+      )
+      await setTime(page, at + 24_000)
+      await expect.poll(() => netQty(page, id), { timeout: 30_000 }).not.toBe('0')
+      await page.evaluate((account) => window.panelHarness.execution.close(account, 'SIM1USDT.P@sim', 'ui'), id)
+      await setTime(page, at + 30_000)
+      await expect.poll(() => netQty(page, id), { timeout: 30_000 }).toBe('0')
+    }
+    const curve = pane.locator('.k-eq')
+    await expect(curve).toBeVisible()
+    const shape = await curve.evaluate((root) => {
+      const style = (selector: string) => getComputedStyle(root.querySelector(selector)!)
+      const dd = root.querySelector('.k-eq-dd')
+      const fill = dd?.getAttribute('fill') ?? ''
+      const pattern = root.querySelector(fill.replace(/^url\(#(.*)\)$/, '#$1') || 'none')
+      return {
+        ends: root.querySelectorAll('.k-eq-end').length,
+        endFill: style('.k-eq-end').fill,
+        endGlow: style('.k-eq-end').filter,
+        endLabels: [...root.querySelectorAll('.k-eq-end-label')].map((el) => el.textContent),
+        line: { stroke: style('.k-eq-line').stroke, width: style('.k-eq-line').strokeWidth },
+        ddFill: fill,
+        patternTile: pattern?.querySelector('rect') ? getComputedStyle(pattern.querySelector('rect')!).fill : null,
+        tile: pattern ? [pattern.getAttribute('width'), pattern.querySelector('rect')?.getAttribute('width')] : null,
+        ddBox: dd ? (dd as SVGGraphicsElement).getBBox().height : 0,
+        ticks: [...root.querySelectorAll('.k-eq-axis text')].map((el) => el.textContent),
+      }
+    })
+    // 末点：signal-orange（#ff6a1f）+ 发光，旁边只标最终值，这是图上唯一的数值标签
+    expect(shape.ends).toBe(1)
+    expect(shape.endFill).toBe('rgb(255, 106, 31)')
+    expect(shape.endGlow).toContain('drop-shadow')
+    expect(shape.endLabels).toHaveLength(1)
+    expect(shape.endLabels[0]).toBe(await pane.locator('[data-card="equity"] .v').innerText())
+    expect(shape.line.width).toBe('2px')
+    expect(shape.line.stroke).not.toBe(shape.endFill)
+    // 回撤面：点阵纹理（4px 实 2px 空），填充是 pattern 不是实色
+    expect(shape.ddFill).toMatch(/^url\(#.+\)$/)
+    expect(shape.tile).toEqual(['6', '4'])
+    expect(shape.patternTile).not.toBe('none')
+    expect(shape.ddBox).toBeGreaterThan(2)
+    // 横轴刻度是序号（起点 0），不是 07:05:00 这样的钟点
+    expect(shape.ticks).toContain('0')
+    expect(shape.ticks.filter((text) => /^\d{2}:\d{2}(:\d{2})?$/.test(text ?? ''))).toEqual([])
+    // 指针在曲线上走一遍：提示窗写第几笔与带日期的回放时刻、权益、回撤
+    const hit = curve.locator('.k-eq-hit')
+    const box = (await hit.boundingBox())!
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2)
+    const tip = curve.locator('.k-eq-tip')
+    await expect(tip).toBeVisible()
+    await expect(tip.locator('.k-eq-tip-title')).toHaveText(/^(起点|第 \d+ 笔) · \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
+    await expect(tip).toContainText('权益')
+    await expect(tip).toContainText('回撤')
+    expect(
+      await tip
+        .locator('b')
+        .first()
+        .evaluate((el) => getComputedStyle(el).fontFamily),
+    ).toMatch(/DM Mono/)
+    await page.mouse.move(box.x + box.width * 0.95, box.y + box.height / 2)
+    await expect(tip.locator('.k-eq-tip-title')).toContainText(`第 ${sides.length} 笔`)
+    await page.mouse.move(box.x - 40, box.y - 40)
+    await expect(tip).toHaveCount(0)
   })
 
   test('replay-trading-delete: 结果弹窗里「删除这次记录」要点两下，账户连同成交一起删掉', async ({ page }) => {
@@ -313,6 +537,35 @@ test.describe('回放交易面板与下单面板', () => {
     await expect(rows.filter({ hasText: '手工' })).toHaveCount(0)
     await expect(rows.first()).toContainText('回放一')
     await expect(rows.first()).toContainText('SIM1USDT.P')
+  })
+
+  test('replay-trading-kpi-narrow: 最窄的面板里 KPI 格不重叠，数字与小字都在自己的格子里', async ({ page }) => {
+    await openPanel(page, { kind: 'replayTrading', width: 320, height: 640, settings: { cash: CASH } })
+    await startReplay(page)
+    const pane = page.locator('#pane')
+    await pane.getByRole('button', { name: '开始回放交易' }).click()
+    const cells = pane.locator('.kc-rt-kpi-row .k-lcd')
+    await expect(cells).toHaveCount(6)
+    const look = await cells.evaluateAll((els) =>
+      els.map((el) => {
+        const box = el.getBoundingClientRect()
+        const texts = [...el.querySelectorAll<HTMLElement>('.v, .n')]
+        return {
+          rect: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+          clipped: texts.filter((text) => text.scrollWidth > text.clientWidth).map((text) => text.textContent),
+        }
+      }),
+    )
+    for (const cell of look) expect(cell.clipped, `${cell.clipped}`).toEqual([])
+    for (const [i, a] of look.entries())
+      for (const b of look.slice(i + 1)) {
+        const apart =
+          a.rect.right <= b.rect.left + 0.5 ||
+          b.rect.right <= a.rect.left + 0.5 ||
+          a.rect.bottom <= b.rect.top + 0.5 ||
+          b.rect.bottom <= a.rect.top + 0.5
+        expect(apart).toBe(true)
+      }
   })
 
   for (const width of [300, 340]) {

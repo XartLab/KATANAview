@@ -8,26 +8,27 @@ import {
   formatPrice,
   formatQty,
   formatSignedMoney,
-  localClock,
   buildReplayReport,
   dec,
   type Account,
 } from '@katanaview/ledger'
+import { zonedClock } from '../../time/clock'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { ConfirmButton } from '../journal/ConfirmButton'
-import { annualDaysOf, formatDateTime, pnlClass } from '../journal/journal-view'
+import { annualDaysOf, formatDateTimeOrDash, pnlClass } from '../journal/journal-view'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { floatingOf, type TradingState } from '../kit/use-trading'
-import { instrumentCode } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
+import { EstimateBadge } from './EstimateBadge'
 import { MetricTable } from './MetricTable'
 import { useReplayZone } from './replay-zone'
 import { OverviewPage } from './OverviewPage'
+import { ReportCards } from './ReportCards'
 import { TradesPage } from './TradesPage'
-import { isPage, metricTables, PAGES, performanceCsv, type ReplayPage } from './replay-trading-view'
+import { analysisCards, isPage, metricTables, PAGES, performanceCsv, type ReplayPage } from './replay-trading-view'
 
 // 一次进行中的回放交易：顶上账户与持仓的一行，下面五个页签（概览、绩效、交易分析、风险比率、交易列表，照 TradingView 的 Replay Trading 面板）。
 // 报告在 ledger/replay-report.ts 里用交易日志的统计算；这里订阅台账版本，成交一发生就重算。
@@ -40,10 +41,10 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
   const zone = useReplayZone(account.replay?.instrument ?? null)
   const places = useInstrumentPlaces()(account.replay?.instrument ?? '')
   const report = useMemo(
-    () => buildReplayReport(account, host.ledger.journalRows(), { clock: localClock, annualDays }),
+    () => buildReplayReport(account, host.ledger.journalRows(), { clock: zonedClock(zone), annualDays }),
     // 台账变了（version）才重新读
     // oxlint-disable-next-line react/exhaustive-deps
-    [host.ledger, account, version, annualDays],
+    [host.ledger, account, version, annualDays, zone],
   )
   const page: ReplayPage = isPage(ctx.settings.page) ? ctx.settings.page : 'overview'
   const floating = floatingOf(trading.position, account.currency)
@@ -75,9 +76,9 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
     <div className="kc-rt">
       <div className="kc-rt-head">
         <strong title={account.name}>{account.name}</strong>
+        {meta.fidelity === 'bar' && <EstimateBadge />}
         <span className="kc-rt-fact">
-          {instrumentCode(meta.instrument)} 最新价{' '}
-          <b>{trading.last === null ? '—' : formatPrice(trading.last, places.price)}</b>
+          最新价 <b>{trading.last === null ? '—' : formatPrice(trading.last, places.price)}</b>
         </span>
         <span className="kc-rt-fact">
           持仓{' '}
@@ -131,7 +132,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
         </p>
       )}
       <p className="kc-rt-note">
-        起点 {formatDateTime(meta.start, zone)} · 初始资金{' '}
+        起点 {formatDateTimeOrDash(meta.start, zone)} · 初始资金{' '}
         {meta.cash === null ? '未设' : `${formatMoneyAmount(meta.cash, account.currency)} ${account.currency}`}
         {trading.locked && <span className="is-down"> · 交易已锁定，不能下单</span>}
       </p>
@@ -156,7 +157,12 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
       <div className={`kc-rt-page is-${page}`}>
         {page === 'overview' && <OverviewPage report={report} floating={floating} />}
         {page === 'performance' && <MetricTable rows={tables.performance} label="绩效" currency={report.currency} />}
-        {page === 'analysis' && <MetricTable rows={tables.analysis} label="交易分析" currency={report.currency} />}
+        {page === 'analysis' && (
+          <>
+            <ReportCards cards={analysisCards(report)} label="交易分析读数" />
+            <MetricTable rows={tables.analysis} label="交易分析" currency={report.currency} />
+          </>
+        )}
         {page === 'ratios' && <MetricTable rows={tables.ratios} label="风险比率" currency={report.currency} />}
         {page === 'trades' && <TradesPage ctx={ctx} report={report} />}
       </div>

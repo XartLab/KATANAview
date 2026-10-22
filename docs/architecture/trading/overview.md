@@ -60,7 +60,7 @@ flowchart TB
 | 唯一入口的结构检查 | 已落地 | `packages/execution/src/single-entrance.test.ts`；依赖规则 `execution-venues-only-via-gateway`、`risk-store-only-via-gateway`、`risk-guard-only-via-gateway`（`.dependency-cruiser.cjs`） |
 | 搬进本机服务，前端只发意图 | 已定（方向）；细则提议 | #406；[0029](../adr/0029-gateway-lock-and-risk-live-in-the-service.md) 状态「提议中」；`packages/service/src/` 下现在还没有 `trading/` |
 | 待确认队列与 Agent 提交 | 已落地，在前端 | `src/workspace/proposals.ts`、`src/agent/gate.ts`、`src/agent/ops.ts`（0016、0018） |
-| OKX 公开行情 | 已落地 | `packages/service/src/okx/`（#404 / #408），代码守着「没有密钥、私有接口、交易」，`okx/no-secrets.test.ts` |
+| OKX 公开行情 | 已落地 | `packages/service/src/exchanges/okx/`（#404 / #408），代码守着「没有密钥、私有接口、交易」，`exchanges/okx/no-secrets.test.ts` |
 | OKX 账户只读 | 计划 | #405（密钥存储、三种连接状态：行情 / 账户 / 能否下单） |
 | OKX 场所（模拟盘下单） | 计划 | #407，依赖 #405 与 #406 |
 | A 股券商适配器 | 已定（方向）；没有票 | #412 的「已定」；见[接入通道](channels.md) |

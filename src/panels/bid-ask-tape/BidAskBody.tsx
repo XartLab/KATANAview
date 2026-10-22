@@ -2,6 +2,7 @@
 import { hotkeyText } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useRef, useState } from 'react'
+import { canvasFont } from '../kit/canvas-font'
 import { resolveColumns } from '../kit/config'
 import { downloadText } from '../kit/download'
 import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
@@ -23,6 +24,7 @@ import {
   type BidAskStatus,
 } from './bid-ask-painter'
 import { bidAskView } from './bid-ask-settings'
+import { formatFileStamp } from '../../time/format'
 
 // Bid/Ask Tape 主体（主线程这一半）：段数一行、列头是 DOM；行交给画图 Worker 画，成交也在 Worker 里收（bid-ask-painter.ts）。
 // 冻结与清空是成交带类面板共用的（kit/freeze-clear.ts）。
@@ -72,7 +74,7 @@ function SpreadList({
   const paintView = (element: HTMLElement): BidAskPaintView => ({
     columns: view.columns,
     palette: readSpreadPalette(element, view.colors, view.altRow),
-    font: `${view.fontSize}px ${getComputedStyle(element).getPropertyValue('--font-sans').trim() || 'sans-serif'}`,
+    font: canvasFont(element, view.fontSize, 'sans'),
     rowHeight: view.rowHeight,
     decimals: view.priceDigits ?? precision,
     size: view.size,
@@ -82,10 +84,7 @@ function SpreadList({
   const onReport = (report: unknown) => {
     const message = report as BidAskStatus | BidAskExport
     if (message.type === 'status') return setStatus(message)
-    downloadText(
-      message.text,
-      `${symbol.replace(/[@/]/g, '_')}-bid-ask-tape-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.csv`,
-    )
+    downloadText(message.text, `${symbol.replace(/[@/]/g, '_')}-bid-ask-tape-${formatFileStamp(Date.now())}.csv`)
   }
   // 右键菜单照 ATAS 的 Bid/Ask Tape：Freeze、Save to file、Settings、Clone window、Reset。
   const [freeze, clear] = freezeClearEntries(instance.id, frozen)
@@ -100,7 +99,7 @@ function SpreadList({
     clear,
     { type: 'item', label: '复制面板', disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'separator' },
-    { type: 'item', label: '设置…', onSelect: () => ctx.openSettings() },
+    { type: 'item', label: '设置…', onSelect: () => ctx.toggleSettings() },
   ]
 
   const layout = layoutSpreadColumns(view.columns, 100)

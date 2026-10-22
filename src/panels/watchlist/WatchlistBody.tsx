@@ -24,6 +24,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const refs = watchlistSymbols(list)
   const directory = useDirectory(connections)
   const live = useLiveQuotes(refs, connections)
+  const anyOn = anyConnected(connections)
   const [text, setText] = useState('')
   // 提示记着是哪个列表的：换了列表，上一句就不显示了。
   const [said, setSaid] = useState<{ list: string; text: string; bad: boolean } | null>(null)
@@ -66,19 +67,18 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   }
 
   let content
-  if (refs.length === 0) {
+  if (refs.length === 0 && !anyOn) {
+    // 没连数据源也就没处搜品种：写一句状态，不放按钮。连上第一个数据源时会用它的主要品种填上（store 的 seedEmptyWatchlist）。
+    content = <PanelState title="连上行情后放入主要品种" />
+  } else if (refs.length === 0) {
     content = (
-      <PanelState
-        tag="空"
-        title={`「${list.name}」还没有品种`}
-        actions={<Button onClick={addSymbols}>添加品种…</Button>}
-      >
+      <PanelState title={`「${list.name}」还没有品种`} actions={<Button onClick={addSymbols}>添加品种…</Button>}>
         <p>在品种搜索里点一下加一个，可以连着加几个。</p>
       </PanelState>
     )
   } else if (shown.length === 0) {
     content = (
-      <PanelState tag="空" title="没有匹配的品种" actions={<Button onClick={clearFilters}>清除筛选</Button>}>
+      <PanelState title="没有匹配的品种" actions={<Button onClick={clearFilters}>清除筛选</Button>}>
         <p>列表里有 {refs.length} 个品种，都被搜索或筛选挡住了。</p>
       </PanelState>
     )
@@ -99,7 +99,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
 
   return (
     <div className="kc-wl">
-      {!anyConnected(connections) && (
+      {!anyOn && refs.length > 0 && (
         <div className="kc-wl-note" role="status">
           <span>没连数据源，价格都不显示。</span>
           <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
