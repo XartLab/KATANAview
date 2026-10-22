@@ -378,7 +378,11 @@ export function SymbolSearch({
                   ))
                 ) : (
                   <p>
-                    <Led label={directory ? '已连接' : '未连接'} state={directory?.status === 'ready' ? 'ok' : 'off'} />
+                    <Led
+                      bare
+                      label={directory ? '已连接' : '未连接'}
+                      state={directory?.status === 'ready' ? 'ok' : 'off'}
+                    />
                     选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。
                   </p>
                 )}
@@ -471,7 +475,7 @@ function VenueFilter({
                   >
                     <VenueLogo venue={venue} />
                     <span className="kc-venue-name">{venue.name}</span>
-                    <Led label={`${venue.name} 未连接`} />
+                    <Led bare label={`${venue.name} 未连接`} />
                     <span className="kc-venue-check">{checked && <Check />}</span>
                   </button>
                 )

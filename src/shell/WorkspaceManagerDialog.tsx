@@ -180,7 +180,7 @@ export function WorkspaceManagerDialog({
               <span role="gridcell">{groups.length ? groups.join(' ') : '—'}</span>
               <span role="gridcell">{item.openedAt ? relativeTime(item.openedAt) : '—'}</span>
               <span role="gridcell">
-                {unbuilt ? <em className="kc-warn-text">{unbuilt} 个未实装</em> : <Led label="无异常" />}
+                {unbuilt ? <em className="kc-warn-text">{unbuilt} 个未实装</em> : <Led bare label="无异常" />}
               </span>
             </div>
           )
