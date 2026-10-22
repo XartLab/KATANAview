@@ -26,7 +26,7 @@ flowchart LR
 - **本机服务**（`packages/service`）：TypeScript，只用 `node:http`。两个入口：`child.ts`（外壳里的 utilityProcess）、`standalone.ts`（开发时 Node 直接跑，`pnpm dev:service`）。
 - **开发**：开发服务器（`pnpm dev`）里的界面连独立起的服务：服务监听后写一个只有当前用户读得了的交接文件，开发服务器的插件（`scripts/service-handoff-plugin.ts`）
   在同源的 `/__katana/service` 上把地址与 token 交给页面。也可以让外壳的窗口载入开发服务器（`pnpm desktop:dev`），那时服务仍由外壳拉起。
-- **只开浏览器（正式构建）**：现在没有办法找到服务，界面显示「未连接本机服务」。以后由服务自己托管前端（Chrome 的 Local Network Access 不许公网网页连本机地址），另开票。
+- **网页版**（[0035](adr/0035-web-edition-served-by-the-local-service.md)）：服务自己托管界面（`web.ts` 入口，`site.ts` 托管静态文件），固定端口 7731，界面与服务同源；启动时的一次性登录链接换会话 cookie，页面凭它向同源的 `/__katana/service` 要地址与 token（与开发服务器的插件同一条路径）。别处托管的页面（静态托管、`vp preview`）仍是「未连接」。
 
 ## 鉴权
 

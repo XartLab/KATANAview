@@ -1,12 +1,29 @@
 # 上手
 
-## 需要
+## 直接用网页版
+
+不用装 Node：到 [GitHub Releases](https://github.com/XartLab/KatanaConsole/releases) 下载网页版的压缩包，解压后运行里面的程序。
+
+- Windows：`katana-console-web-<版本>-win-x64.zip`，解压后双击 `katana-console.exe`。程序没有签名，SmartScreen 拦下时点「更多信息 › 仍要运行」。
+- Linux：`katana-console-web-<版本>-linux-x64.tar.gz`，`tar -xzf` 解压后运行 `./katana-console`。
+
+它会启动本机服务并用默认浏览器打开一个登录链接（终端里也打印了，只能用一次、10 分钟内有效）。打开后界面在 `http://127.0.0.1:7731`，右上角是「已连接本机服务」。
+之后在同一个浏览器里直接开 `http://127.0.0.1:7731` 就行；关掉浏览器或重启程序后，用程序新打印的链接再进一次。关掉程序的窗口（或按 Ctrl+C）就退出。
+
+- 工作区存在浏览器里，跟着 `127.0.0.1:7731` 这个地址走：换端口（`--port`）就像换了个浏览器。再运行一次程序时如果已经开着一个，它只把浏览器指过去。
+- 交易台账、回放历史缓存在数据目录里（Windows 的 `%LOCALAPPDATA%\katana-console`，Linux 的 `~/.local/share/katana-console`，`--data-dir` 改）。
+- 网页版存不了交易所密钥（没有系统钥匙串），OKX 模拟盘账户要用桌面版；行情、回放、交易日志都照常。
+- 参数：`--port <端口>`、`--data-dir <目录>`、`--no-open`（不自动打开浏览器）。
+
+## 从源码跑
+
+### 需要
 
 - Node.js 22.13 或更高（LTS）。
 - pnpm 11.20.0（`package.json` 固定了版本）。
 - 本机服务内置免 Key 的币安公开行情（真实行情，见[币安公开行情](binance-public-data.md)）和开发用的模拟行情（确定的模拟市场，不是真实行情，只在开发入口里）；开发时用 `pnpm dev:all` 一起启动。其他数据源后面再接。
 
-## 跑起来
+### 跑起来
 
 ```bash
 git clone https://github.com/XartLab/KatanaConsole.git

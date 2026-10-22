@@ -51,3 +51,4 @@
 | [0032](./0032-replay-fills-estimated-from-bars.md) | 回放里没有逐笔的那一段，按已收盘的 K 线估算成交 | 已采纳 |
 | [0033](./0033-replay-history-disk-cache.md) | 回放历史的磁盘缓存：取过的历史按块存在本机服务的数据目录里 | 已采纳 |
 | [0034](./0034-i18n-with-lingui.md) | 界面语言用 Lingui：中文是源语言，文案留在代码里 | 已采纳 |
+| [0035](./0035-web-edition-served-by-the-local-service.md) | 网页版：本机服务自己托管界面，固定端口，一次性登录链接换会话 | 已采纳 |
