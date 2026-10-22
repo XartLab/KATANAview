@@ -8,6 +8,7 @@
 import { join } from 'node:path'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
+import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
 import { createServiceHistoryCache } from './history-store.ts'
 import { parseHostMessage, type ReadyMessage } from './protocol.ts'
@@ -50,6 +51,8 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
         vault: createVaultFromInit(vault),
         historyCache,
         adapters: [binanceAdapter({ historyCache })],
+        // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
+        ...engineFromEnv(process.env, log),
         trading: dataDir
           ? (scope) =>
               createTrading({

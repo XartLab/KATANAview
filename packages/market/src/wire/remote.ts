@@ -10,15 +10,8 @@ import type {
 } from '@katanaview/chart/datafeed'
 import type { Instrument, Quote24h } from '../instruments.ts'
 import type { AccountEvent } from './account.ts'
-import type { Channel, ChannelHandlers, Link } from './link.ts'
-import {
-  hasCapability,
-  type OpInput,
-  type OpName,
-  type ReplayClockParams,
-  type Since,
-  type SourceInfo,
-} from './protocol.ts'
+import type { Channel, ChannelHandlers, Link, LinkOpInput, LinkOpName } from './link.ts'
+import { hasCapability, type ReplayClockParams, type Since, type SourceInfo } from './protocol.ts'
 import type { Directory, ServedSource } from './source.ts'
 
 // 前端一侧：把线上的通道变回 Datafeed（createRemoteSource）。能力声明里没有的数据，对象上就没有对应的方法（沿用「没有就不提供」），
@@ -33,7 +26,12 @@ export const SLOW_CONSUMER_RETRY_MS = 250
 const abortReason = (signal: AbortSignal) => signal.reason ?? new DOMException('Aborted', 'AbortError')
 
 /** 一次请求：收 data 帧（数组的拼起来，别的原样放进去），收到 done 才算完。 */
-function request<Op extends OpName>(link: Link, op: Op, params: OpInput<Op>, signal?: AbortSignal): Promise<unknown[]> {
+export function request<Op extends LinkOpName>(
+  link: Link,
+  op: Op,
+  params: LinkOpInput<Op>,
+  signal?: AbortSignal,
+): Promise<unknown[]> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(abortReason(signal))
     const received: unknown[] = []
@@ -72,10 +70,10 @@ type StreamHandlers<T> = {
 }
 
 /** 一条订阅：连接断了等它回来再订，通道被服务结束（slow_consumer）立刻再订，别的错误报给消费方就停。返回取消订阅函数。 */
-function subscribe<Op extends OpName, T>(
+function subscribe<Op extends LinkOpName, T>(
   link: Link,
   op: Op,
-  base: OpInput<Op>,
+  base: LinkOpInput<Op>,
   handlers: StreamHandlers<T>,
   normalize: (body: unknown) => T[],
 ): () => void {
@@ -115,7 +113,7 @@ function subscribe<Op extends OpName, T>(
         // disconnected 等连接回来（onState）；别的错误是这条订阅本身不行，重订也一样，不重试。
       },
     }
-    const handle: Channel = link.open(op, params as OpInput<Op>, mine)
+    const handle: Channel = link.open(op, params as LinkOpInput<Op>, mine)
     channel = handle
   }
 
