@@ -1219,6 +1219,16 @@
   `CHANGELOG.md` 不再手改。图表与市场包原来「Unreleased」下的 50 条、4 条搬成了片段，`pnpm changelog:preview` 能看到与原来一致的全文。
 - 包的版本号与 npm 发布要不要用 Changesets，仍留给包规范第 4 项。
 
+## 2026-10-22 · 前端各模块优先用或照搬开源实现，不从零写（Curry）
+
+- Curry 原话：「前端都是有现成开源的项目可以直接抄的 而不是从零搓」，并要求按功能模块分开推进。
+- 改掉 2026-10-06 起的「参照项目只读、量，不抄代码」：商业产品（TradingView、ATAS、OpenMarket、Vela）仍然只参照；许可证与 AGPL-3.0 兼容的开源项目
+  （MIT、ISC、BSD、Apache-2.0、MPL-2.0、GPL-3.0、AGPL-3.0）能直接用库就用库，能照搬实现就照搬，文件头写出处与许可证、记进 `THIRD_PARTY_NOTICES.md`。
+  GPL-2.0-only、无许可证、非商用（CC-BY-NC）、BUSL 与商业库不能搬。
+- 不变的：交易所连接仍然自己写（2026-10-20，为了原生支持双向持仓，#403）。
+- 模块与候选项目的清单（绘图 → lightweight-charts-drawing，指标与形态 → lightweight-charts-indicators，订单流与热力 → flowsurface，
+  对话面板 → assistant-ui）在各模块的 issue 里跟踪。
+
 ## 2026-10-22 · 回放接上币安、OKX 的真实历史（#394）
 
 - 用户 2026-10-22：项目推进太慢，回放要能放真实历史，用来日常复盘练手；先做币安和 OKX；数据只能经本机服务拿，不直接连 QuestDB。

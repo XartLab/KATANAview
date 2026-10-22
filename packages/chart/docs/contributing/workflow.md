@@ -11,7 +11,7 @@
 
 ## 先定规范，再写代码
 
-1. 先查参考项目（TradingView / lightweight-charts / Vela / OpenMarket / ATAS）怎么做，读、量、记出处，不抄代码。
+1. 先查参考项目（TradingView / lightweight-charts / Vela / OpenMarket / ATAS）怎么做：商业产品只读、量、记出处，不抄代码；许可证兼容的开源项目（如 lightweight-charts，Apache-2.0）可以照搬实现，文件头写出处，做法见 Console 的 [工作流程](../../../../docs/contributing/workflow.md)。
 2. 改行为前先补测试，并确认测试在功能关掉时会失败（见 [测试](testing.md)）。
 3. 改完跑门禁：`pnpm test`、`pnpm typecheck`、`pnpm e2e`（在 Console 根目录还有 `pnpm build`）。
 4. 同步文档：改了公开接口、选项、默认值、画法或手感参数，同一个提交里改 `docs/` 对应的页；改了架构决定，加一条决策记录。
