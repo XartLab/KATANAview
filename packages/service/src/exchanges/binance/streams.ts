@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 流名（币安要求全小写）。深度流用 100ms 一档：币安给的可选更新频率是 100ms 与 1000ms（现货）、100ms / 250ms / 500ms（U 本位，文档在 250ms 上前后不一，不用它），
 // 选 100ms 是因为 DOM 的规格就是 100ms（跟模拟市场的盘口一样勤），逐笔也是实时推；订单簿流本身不占 REST 权重，快照只在建立和断了重取时花一次。
 export const DEPTH_SPEED = '100ms'

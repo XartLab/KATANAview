@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { zonedParts, zonedWallToTime } from '@katanaview/chart'
 import type { Clock } from '@katanaview/ledger'
 import { displayZone } from './current'

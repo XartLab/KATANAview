@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { CAPABILITY_IDS, emptyAccountState, type SourceInfo } from '@katanaview/market/wire'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vite-plus/test'

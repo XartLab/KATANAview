@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 交易模块的存储（决策记录 0029 第 7 节）：SQLite，Node 内置的 node:sqlite（无原生依赖，不用为 Electron 重编；
 // Electron 44.5.1 内置的 Node 24.21.0 里 DatabaseSync 能载入，主进程和 utilityProcess 里都冒烟过，见 0029 的落地记录）。
 // 只有这个文件引入 node:sqlite（依赖规则 service-sqlite-only-in-store）。

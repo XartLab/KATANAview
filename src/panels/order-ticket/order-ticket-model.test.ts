@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { defaultQtyFor } from '../../execution/replay-port'
 import { describeRequest, ticketRequest, type TicketDraft } from './order-ticket-model'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { CapabilityId } from '@katanaview/market/wire'
 import type { DataSource } from '../../connections/source-types'
 

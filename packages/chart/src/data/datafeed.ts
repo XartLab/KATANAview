@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, PriceVolume } from '../model/types'
 
 // 出口 @katanaview/chart/datafeed：只有数据源接口的类型（不碰 DOM），本机服务的 Node 代码也能引用，类型检查不会拖进整个图表引擎。

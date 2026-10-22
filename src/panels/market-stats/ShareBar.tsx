@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { formatCompact as compact } from '../kit/quantity-format'
 import { share } from './market-stats-model'
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { FeedStatusListener } from '@katanaview/chart/datafeed'
 
 // 交易所账户的线上形状（#405，只读）：余额、持仓、委托、成交的快照与增量，以及一个纯函数 applyAccountEvent 把事件折成状态。

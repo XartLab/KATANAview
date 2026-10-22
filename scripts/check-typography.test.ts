@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 // @ts-expect-error 纯 .mjs 脚本，没有类型声明
 import {

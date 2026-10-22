@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartColors } from '../model/types'
 
 // 回到最新（照 TradingView 的「滚动到最新的 K 线」）：最新一根滚出视野时在主图右下角淡入，点了平滑滚回去。

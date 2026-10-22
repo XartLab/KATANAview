@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '../model/types'
 import { barDelta, sessionInputs, sessionKey, sides, tradeCount } from './order-flow'
 import {

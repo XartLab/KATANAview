@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { ArrowUp, Square } from 'lucide-react'
 import { useState, type FormEvent, type KeyboardEvent } from 'react'
 

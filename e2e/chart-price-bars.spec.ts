@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import type { Bar } from '@katanaview/chart'
 import { SIM1, expectPanel, openPanel } from './support'

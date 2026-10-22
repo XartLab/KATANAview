@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { PRICE_VOLUME, type Bar } from '../model/types'
 import type { Trade } from './datafeed'
 

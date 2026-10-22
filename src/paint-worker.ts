@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import monoLatin from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url'
 import { GpuStage } from '@katanaview/chart/gpu'

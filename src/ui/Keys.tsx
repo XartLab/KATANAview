@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 组件卡 Controls · 快捷键方块。外观是卡上的皮肤（ui.css）。
 import { keyParts, keysText } from '../hotkeys/match'
 

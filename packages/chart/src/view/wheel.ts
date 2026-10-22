@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 滚轮与触控板，照 OpenMarket 的 onMouseScroll（2026-10-06 读自其源码）：
 // - 有横向增量、竖向不到 5px：触控板双指横滑（或 Shift + 滚轮），平移；
 // - 带 ctrlKey 但并没按着 Ctrl：触控板捏合（浏览器把捏合报成 Ctrl + 滚轮），缩放更灵敏、每次不封顶；

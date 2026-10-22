@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { applyView, type AssetClass, type ProductType, type SymbolFilter } from './catalog'
 import type { ParsedQuery } from './query'
 import type { Board, InstrumentFlag, RulesPatch, SecurityKind } from './rules'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { motion } from 'motion/react'
 import { useId } from 'react'
 import { snappy } from '../styles/motion'

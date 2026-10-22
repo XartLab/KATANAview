@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Bot } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { agentClient, SIM_AGENT_AVAILABLE, type AgentId, type AgentPref } from '../connections/agents'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ActionResult, PanelAction, PanelContext } from './types'
 
 // 设置栏的入口与焦点（#352）：打开时记下是谁点的，关闭时把焦点还给它（键盘用户不会被丢到页面开头）。

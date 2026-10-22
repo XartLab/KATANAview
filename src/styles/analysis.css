@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* 分析组件（决策记录 0011）。KATANA 自有的件：字号、颜色跟统计面板（kc-stats-*）与自选表（kc-wl-*）对齐，
    颜色只走 token。按需加载：只有打开分析组件时这份样式才进来。 */
 

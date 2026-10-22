@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, BarsRequest, Datafeed, FeedStatusListener } from '@katanaview/chart/datafeed'
 import { frameMs, parseFrame, type Frame } from './frames'
 import { bucketEnd, bucketRule, bucketStart, combineBars, type BucketRule } from './resample'

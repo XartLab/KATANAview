@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { AliceContentPart, AliceMessage } from '../../connections/alice'
 
 // 对话的画法前一步：把 OpenAlice 的中性消息（决策记录 0011、#181）排成要画的条目。纯函数。

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { DepthLevel, DepthUpdate } from './datafeed'
 
 // 按 Datafeed 的盘口约定维护一本盘口：整本即重置，增量给绝对量，0 删掉这一价位（照 Tardis 的 book_change）。

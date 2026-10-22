@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartColors, LineStyle } from '../model/types'
 
 // 画布上的基本件：设备像素取整、字体按缩放放大、颜色加透明度、横贯窗格的线。

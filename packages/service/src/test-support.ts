@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 服务测试共用的小工具：发一个字段全由测试决定的 HTTP 请求（fetch 不让随便改 Host，这里用 node:http）。
 import { request } from 'node:http'
 import { createLinkCore, type LinkCore } from '@katanaview/market/wire'

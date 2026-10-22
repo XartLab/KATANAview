@@ -1,0 +1,82 @@
+name: Release desktop
+
+# 手动触发：在自托管 runner 上打桌面安装包（Linux AppImage、Windows NSIS），发一个 GitHub Release，标签 v<版本>。
+# 版本取 packages/desktop/package.json；同名标签已存在就失败，不覆盖已发的版本（先改版本号再发）。
+# 只出未签名的包、不做自动更新（决策记录 0020「暂不定」）。macOS 的 dmg 只能在 macOS 上打，没有 macOS 的 runner，这里不出。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  desktop:
+    name: Build installers and publish
+    runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 120
+    # 用浏览器测试同一个镜像（runner 上已有，不用再拉）。在 Linux 上打 Windows 安装包，electron-builder 要用 wine 跑 32 位的 NSIS 安装程序
+    # 生成卸载程序，所以要装 wine32（只装 64 位的会报 syswow64\ntdll.dll 找不到）。
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    env:
+      pnpm_config_registry: https://registry.npmmirror.com
+      # 自托管 runner 出境慢（见 ci.yml）：Electron 与 electron-builder 的工具（NSIS、AppImage）都从 npmmirror 的镜像下，apt 走清华镜像。
+      ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
+      ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install wine
+        run: |
+          sed -i 's#http://archive.ubuntu.com/ubuntu#https://mirrors.tuna.tsinghua.edu.cn/ubuntu#; s#http://security.ubuntu.com/ubuntu#https://mirrors.tuna.tsinghua.edu.cn/ubuntu#' /etc/apt/sources.list.d/ubuntu.sources
+          dpkg --add-architecture i386
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends curl wine wine64 wine32:i386
+      - name: Read the version
+        id: version
+        run: |
+          version=$(node -p "require('./packages/desktop/package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/git/ref/tags/v$version")
+          if [ "$status" = 200 ]; then echo "::error::标签 v$version 已存在：先改 packages/desktop/package.json 的版本号。"; exit 1; fi
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm desktop:build
+      - name: Build the installers
+        working-directory: packages/desktop
+        run: pnpm exec electron-builder --config electron-builder.yml --linux --win --x64 --publish never
+      # 说明只放下载提示与 CHANGELOG 的链接：0.1.0 那一节有七百多行，不整段搬过来。
+      - name: Publish the release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cat > notes.md <<EOF
+          改了什么见 [CHANGELOG](https://github.com/$GITHUB_REPOSITORY/blob/v$VERSION/CHANGELOG.md)。
+
+          - Windows：下载 \`KATANA-Console-Setup-$VERSION.exe\` 安装。安装包没有签名，SmartScreen 拦下时点「更多信息 › 仍要运行」。
+          - Linux：下载 \`KATANA-Console-$VERSION.AppImage\`，\`chmod +x\` 后直接运行。
+          - macOS 暂时没有安装包。
+          EOF
+          body=$(node -e "process.stdout.write(JSON.stringify({tag_name:'v'+process.env.VERSION,target_commitish:process.env.GITHUB_SHA,name:'KATANA Console '+process.env.VERSION,body:require('fs').readFileSync('notes.md','utf8'),prerelease:true}))")
+          upload=$(curl -sSf -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/releases" -d "$body" | node -p "JSON.parse(require('fs').readFileSync(0)).upload_url.split('{')[0]")
+          for file in packages/desktop/release/*.AppImage packages/desktop/release/*.exe; do
+            name=$(basename "$file" | tr ' ' '-')
+            echo "上传 $name"
+            curl -sSf -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Content-Type: application/octet-stream' \
+              --data-binary @"$file" "$upload?name=$name" > /dev/null
+          done
+      # 容器里以 root 跑，留下的文件自托管 runner 删不掉，下次 checkout 会失败；放开权限让宿主清理。
+      - if: always()
+        run: chmod -R a+rwX "$GITHUB_WORKSPACE"

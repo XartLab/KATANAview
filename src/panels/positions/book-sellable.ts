@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { BookInput, Ledger, Trade } from '@katanaview/ledger'
 import { sellableQty, type Instrument } from '@katanaview/market'
 

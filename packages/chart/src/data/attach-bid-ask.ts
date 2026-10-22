@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { BidAsk } from '../model/types'
 import type { Datafeed } from './datafeed'
 import { OrderBook } from './order-book'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // @katanaview/execution 的出口（决策记录 0029）：下单网关、全局交易锁、风险限额、保证金。
 // 场所（replay-venue.ts）、撮合（matching.ts）、风控模块（risk-guard.ts）与风控存储（risk/store.ts）不在出口里：只有 gateway.ts 能引入场所与风控模块，
 // 只有 risk-guard.ts 能引入风控存储（决策记录 0016、0021）。

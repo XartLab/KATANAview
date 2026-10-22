@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 本机服务里的交易模块（决策记录 0029 第 2、3、7 节）：把存储（store.ts）、台账、网关（@katanaview/execution）装起来，
 // 并实现线路协议里交易这一族 op 的处理（TradingHost，op 表在 @katanaview/market/wire 的 trading.ts）。
 // 这是服务里唯一引入网关的文件（依赖规则 service-trading-only-via-ops）：别处最多拿网关的类型。线上没有任何可调用的场所对象，

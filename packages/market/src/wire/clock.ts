@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ReplayClockParams } from './protocol.ts'
 
 // 服务里的时钟（形状同模拟市场的 SimClock，结构兼容）：数据源的「现在」和定时都从这里来，测试可以注入。

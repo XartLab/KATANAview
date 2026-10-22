@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed } from '@katanaview/chart'
 
 // 画图 Worker 的消息与接口（图表包决策记录 0006 第二轮）。照 Perspective 的 viewer-charts：画布整块交给 Worker

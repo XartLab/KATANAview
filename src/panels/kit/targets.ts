@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { canon, D, dec, normalize, parseDec, ZERO, type AccountSource } from '@katanaview/ledger'
 import type { ActionResult } from './types'
 

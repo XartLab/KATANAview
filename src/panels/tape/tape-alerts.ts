@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { PITCHES, type Pitch } from '../kit/alert-sound'
 import type { QuantityUnits } from '../kit/quantity-format'
 import type { Layer, LayerInput } from '../kit/types'

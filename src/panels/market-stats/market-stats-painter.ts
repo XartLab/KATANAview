@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { OrderBook, type Bar, type Trade } from '@katanaview/chart'
 import { INTERVAL, WINDOW, bucketsAt, hasBuyVolume, mergeBar } from '../kit/bar-flow'
 import { bandSides, levelsOf, type BandSides } from '../kit/book-band'

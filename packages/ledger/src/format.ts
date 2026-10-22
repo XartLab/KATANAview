@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { D, dec, type Dec } from './num.ts'
 import type { InstrumentSpec } from './types.ts'
 

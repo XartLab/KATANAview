@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ComponentType, ReactNode } from 'react'
 import type { ReplaySave } from '../../connections/replay'
 import type { LinkGroup } from '../../ui/Led'

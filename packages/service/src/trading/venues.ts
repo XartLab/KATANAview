@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 交易模块的场所一侧的接线（决策记录 0029 第 2、5 节）：这一票只有回放场所（和测试用的间谍场所，间谍在 dev/ 里装配），OKX 场所是 #407。
 // 三样东西，都从服务这条连接的范围（SourceScope：时钟、回放登记、数据源）来，不碰网关：
 // - 回放来源（ReplayPort）：现在回放到哪一段哪一刻、回放变了通知、某品种回放到的逐笔成交。前端的同名接线在 src/execution/replay-port.ts，

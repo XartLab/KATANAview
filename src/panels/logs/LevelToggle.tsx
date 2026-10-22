@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSyncExternalStore } from 'react'
 import { LEVEL_NAMES, log, type LogLevel } from '../../logging/log'
 import type { PanelContext } from '../kit/types'

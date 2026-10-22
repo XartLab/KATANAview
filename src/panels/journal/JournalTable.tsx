@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useMemo } from 'react'
 import type { LedgerAction, LedgerResult, JournalRow, Account, Playbook } from '@katanaview/ledger'
 import { DataTable } from '../kit/DataTable'

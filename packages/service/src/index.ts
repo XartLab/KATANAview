@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // @katanaview/service 的出口：服务本体与约定。外壳（packages/desktop）经这里和 ./protocol 用它；前端不引入这个包。
 export { createAccess, generateToken, MIN_TOKEN_LENGTH, type Access, type Decision } from './access.ts'
 export {

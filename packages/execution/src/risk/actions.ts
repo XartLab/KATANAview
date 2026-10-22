@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { normalize, parseDec } from '@katanaview/ledger'
 import { sameLimit, isLoosening } from './relax.ts'
 import {

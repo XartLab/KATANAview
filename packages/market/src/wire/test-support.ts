@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Quote24h } from '../instruments'
 import { createSimFeed, loadSimDirectory, subscribeSimQuotes, type SimClock } from '../sim'
 import type { AccountFeed } from './account.ts'

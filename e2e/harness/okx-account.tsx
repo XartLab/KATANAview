@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createRoot } from 'react-dom/client'
 import { createLocalServiceMonitor, type ServiceEndpoint } from '../../src/connections/local-service'
 import { startServiceFeeds } from '../../src/connections/service-feeds'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 密钥保险箱的主密钥（#405，决策记录 0020 第 3 条）：随机的 32 字节，用 Electron 的 safeStorage（macOS 钥匙串、Windows DPAPI、
 // Linux 的 libsecret / kwallet）加密后存在用户数据目录里；明文只在内存里，经 utilityProcess 的私有消息通道交给服务。
 // 服务（跑在 utilityProcess 里）用不了 safeStorage——它只在主进程里——所以由主进程代管主密钥。

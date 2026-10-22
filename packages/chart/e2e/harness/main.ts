@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import '@fontsource-variable/inter'
 import { createChart, type Bar, type ChartApi, type ChartOptions, type DeepPartial } from '../../src'
 import { CVD, FIVE_MINUTE, HISTORY, SAMPLES } from '../fixtures/btcusdt-1m'

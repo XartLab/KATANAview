@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import ExchangeBinance from '@web3icons/react/icons/exchanges/ExchangeBinance'
 import ExchangeBitstamp from '@web3icons/react/icons/exchanges/ExchangeBitstamp'
 import ExchangeBybit from '@web3icons/react/icons/exchanges/ExchangeBybit'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { RawBar, RawPrint, ReplayFidelity, ReplayPort, Venue, VenueOrderIn, VenueRestoreIn } from './types.ts'
 
 // 测试用的回放来源：测试自己决定「回放到哪一刻」「这一刻放出哪几笔逐笔成交 / 哪几根已收盘的 K 线」「有没有逐笔」。只给测试用：产品代码不许引入

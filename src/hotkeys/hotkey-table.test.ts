@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { areHotkeysEqual, validateHotkey, type Hotkey } from '@tanstack/hotkeys'
 import { describe, expect, it } from 'vite-plus/test'
 import { HOTKEY_CATEGORIES, HOTKEY_SCOPES, HOTKEYS, type HotkeyDef } from './hotkey-table'

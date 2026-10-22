@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { type Account, accountCode } from '@katanaview/ledger'
 
 /** 账户选项：短码 + 名字 + 币种（短码按台账里账户的先后，同仓位簿）；归档的不给选。 */

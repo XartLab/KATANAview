@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Instrument } from './instruments'
 import { badgesOf, boardOf, flagsOf, isTradingDay, limitPrices, rulesFor, sellableQty, sessionOf } from './rules'

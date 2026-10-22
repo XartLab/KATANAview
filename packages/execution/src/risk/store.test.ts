@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { createRiskStore, parseRiskData, RISK_KEY } from './store.ts'
 import { emptyRiskData, HISTORY_MAX, type HistoryEntry, type RiskData } from './types.ts'

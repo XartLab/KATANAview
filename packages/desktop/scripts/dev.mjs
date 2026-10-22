@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 开发外壳：窗口载入开发服务器（pnpm dev，有热更新），本机服务照常由外壳拉起（utilityProcess）。
 // 先在另一个终端跑 pnpm dev；这里只打主进程、预加载脚本、服务进程三个入口（不拷界面），再起 Electron。
 // 开发服务器不在默认地址时：KATANA_DESKTOP_DEV_URL=http://localhost:5174 pnpm desktop:dev。外壳只认回环地址的 http。

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { dec, exitLegOf, type Dec, type Order, type Side } from '@katanaview/ledger'
 import { increasesPosition } from './risk/evaluate.ts'
 

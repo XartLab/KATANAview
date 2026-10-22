@@ -67,7 +67,17 @@ CI 和云端沙箱连不上 okx.com，假 OKX 只能证明「我们按这套规�
 - 应用包里只有 `dist/`（三个打好的文件加 `web/` 界面）和 `package.json`，依赖都打进了文件，不带 `node_modules`。`electron-builder.yml` 里 `!**/node_modules/**` 不能删：
   工作区根目录有前端的 `node_modules`，electron-builder 会顺着往上找依赖打进来（实测 `app.asar` 从 18 MB 变 200 MB）。
 - 服务入口 `service.cjs` 用 `asarUnpack` 放在 `app.asar.unpacked`，主进程从真实路径启动它。
-- 现在只出未签名的包，没有自动更新。Linux 在这里验证过（`--dir` 打出的包能跑，冒烟全过）；Windows、macOS 的目标写好了，没有验证。
+- 现在只出未签名的包，没有自动更新。Linux 验证过（打出的包冒烟全过）；Windows 安装包能在 Linux 上打出来（要 wine，见下），没在 Windows 上装过；macOS 的目标写好了，没有验证。
+- 在 Linux 上打 Windows 安装包：`electron-builder --win` 要用 wine 跑 32 位的 NSIS 安装程序来生成卸载程序，所以要装 `wine32`（Ubuntu 上 `dpkg --add-architecture i386` 后装
+  `wine wine64 wine32:i386`）；只装 64 位的会报 `syswow64\ntdll.dll` 找不到。`signAndEditExecutable: false` 绕不过这一步。
+
+## 发版
+
+在 GitHub 的 Actions 里手动触发「Release desktop」（`.github/workflows/release.yml`）：在自托管 runner 的 Playwright 镜像里装 wine，打 Linux AppImage 与 Windows 安装包，
+发一个标签为 `v<版本>` 的预发布版本（标签指向触发时的提交），两个安装包作为附件。版本取 `packages/desktop/package.json`；标签已存在就失败，不覆盖已发的版本。
+
+发新版：把 `packages/desktop/package.json`（和根目录 `package.json`）的版本号改掉，CHANGELOG 的「Unreleased」改成版本号与日期，合进 `main` 后触发。
+macOS 没有 runner，不出 dmg。
 
 ## 验证外壳
 

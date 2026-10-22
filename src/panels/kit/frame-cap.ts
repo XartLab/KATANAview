@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { FrameSource } from './paint-scheduler'
 
 /** 画图 Worker 的最高帧率（用户 2026-10-07 定：不锁 60，最高 240）。 */

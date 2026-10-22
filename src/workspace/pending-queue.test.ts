@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
 import { createGateway } from '@katanaview/execution'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { Bar, DepthUpdate, Trade } from '@katanaview/market'
 import { createRemoteSource, setReplay } from '@katanaview/market/wire'

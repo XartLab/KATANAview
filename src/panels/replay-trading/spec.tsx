@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { FieldSpec, PanelSpec } from '../kit/types'
 import { journalColumnSpecs, JOURNAL_SORT } from '../journal/journal-columns'
 import { CloseDialog } from '../positions/CloseDialog'

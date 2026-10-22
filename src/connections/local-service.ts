@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 前端到本机服务的连接（决策记录 0020）：找到服务的地址与 token、定时做健康检查、把「连上了 / 没连上」报给界面。
 // 前端只经这个文件跟服务说话（服务的包不进前端的依赖图，.dependency-cruiser.cjs 的 frontend-not-service）：
 // 响应的形状在这里自己校验，跟 packages/service/src/protocol.ts 靠 PROTOCOL_VERSION 对齐。

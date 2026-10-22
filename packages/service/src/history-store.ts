@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 历史行情块的磁盘存储（#394 的 PR 5）：packages/market 的 withHistoryCache 的持久化一侧。只在服务进程里，数据只来自交易所公开 REST，
 // 不连任何数据库。做法：
 // - 一块一个文件：<目录>/<数据源>/<品种>/<bars-周期 | trades>/<段起点 UTC>.bin。路径只用校验过的数据源 id、编码过的品种和数字时间拼，

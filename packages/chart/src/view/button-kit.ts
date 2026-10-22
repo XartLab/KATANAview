@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { withAlpha } from '../render/canvas'
 import type { ChartColors } from '../model/types'
 

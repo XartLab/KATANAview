@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { HistoryCache } from '@katanaview/market'
 import type { CredentialAdmin } from '../../credential-admin.ts'
 import type { SecretVault } from '../../secrets/vault.ts'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Trade } from '@katanaview/chart'
 import { closedBars, type Instrument } from '@katanaview/market'
 import { replayTradesGap } from '@katanaview/market/wire'

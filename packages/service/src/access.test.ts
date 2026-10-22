@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { createAccess, createTicketStore, generateToken, MIN_TOKEN_LENGTH, type AccessRequest } from './access.ts'
 

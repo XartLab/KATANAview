@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Lock, LockOpen } from 'lucide-react'
 import type { ActionResult } from '../kit/types'
 
