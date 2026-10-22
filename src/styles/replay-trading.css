@@ -7,7 +7,9 @@
   flex-direction: column;
   min-height: 0;
   color: var(--ink-200);
-  font: 400 12px/18px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 18px;
 }
 .kc-rt-head {
   display: flex;
@@ -102,7 +104,9 @@
 .kc-rt-setup h3 {
   margin: 0;
   color: var(--ink-100);
-  font: 500 13px/20px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+  line-height: 20px;
 }
 .kc-rt-setup .kc-lt-form {
   padding: 0;
@@ -138,14 +142,15 @@
 .kc-rt-paused h4 {
   margin: 8px 0 0;
   color: var(--ink-300);
-  font: 500 11px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
 }
 .kc-rt-paused li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  padding: 6px 10px;
+  padding: 6px 12px;
   background: var(--bg-200);
   border: 1px solid var(--line-100);
   border-radius: var(--radius-md);
@@ -158,7 +163,7 @@
 .kc-rt-paused small {
   display: block;
   color: var(--ink-300);
-  font: 400 11px/16px var(--font-mono);
+  font: var(--text-caption) var(--font-mono);
 }
 
 /* 指标表：指标 | 全部 | 多头 | 空头。表格行照组件卡 PerformanceReport 的月度表与 TradeStats：行间 hairline、
@@ -205,7 +210,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: 12px 18px;
+  padding: 12px 16px;
   overflow-y: auto;
 }
 .kc-rt-result p {
@@ -231,7 +236,9 @@
   padding: 8px 12px;
   overflow: auto;
   color: var(--ink-200);
-  font: 400 12px/18px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 18px;
 }
 .kc-ot .kc-rt-note {
   padding: 0;
@@ -256,7 +263,9 @@
   border-radius: 6px;
   background: var(--bg-400);
   /* 界面字体加 tabular-nums（数字等宽对齐），不换等宽字体族：跟图例、头上的价是同一种字（#352 评审） */
-  font: 600 11px/18px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -288,7 +297,9 @@
   background: rgba(255, 255, 255, 0.04);
   color: var(--ink-100);
   /* 跟两边的买卖按钮同一个字（界面字体加 tabular-nums，#352 评审） */
-  font: 600 11px/18px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -306,7 +317,8 @@
   text-overflow: ellipsis;
   margin-left: 4px;
   color: var(--signal-red);
-  font: 400 11px/18px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 18px;
 }
 .kc-trade-plus {
   position: absolute;
@@ -320,7 +332,9 @@
   border-radius: 4px;
   background: var(--bg-400);
   color: var(--ink-100);
-  font: 500 14px/1 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+  line-height: 1;
   cursor: pointer;
 }
 .kc-trade-plus:hover,
@@ -335,6 +349,7 @@
   color: var(--signal-amber);
   border: 1px solid currentColor;
   border-radius: var(--radius-sm);
-  font: 500 11px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
   white-space: nowrap;
 }

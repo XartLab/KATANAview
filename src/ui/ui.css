@@ -13,7 +13,8 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-control);
   color: var(--ink-200);
-  font: 500 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -68,9 +69,9 @@
 }
 .k-btn.sm {
   height: 26px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-radius: 8px;
-  font-size: 11px;
+  font-size: var(--text-caption-size);
   font-weight: 600;
 }
 .k-btn svg.lucide {
@@ -121,7 +122,7 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 6px;
   color: var(--ink-100);
-  font: 400 13px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
   font-variant-numeric: tabular-nums;
   transition: border-color 0.12s;
 }
@@ -139,7 +140,7 @@
   height: 26px;
   padding: 0 6px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 /* 数字框：外形照 OpenMarket custom-number-input（30 高 · 圆角 7 · 3% 白底 12% 白边；值 12.5px 500），去掉右侧 − / + 两个按钮（#352：
    设置栏里数值只留一个框，改法是打字、方向键、按住左右拖）。没有焦点时指针是左右箭头（提示能拖），有焦点是打字的 I 形；拖动中整页不选字 */
@@ -175,12 +176,13 @@
 .k-num input {
   flex: 1;
   min-width: 0;
-  padding: 0 2px 0 11px;
+  padding: 0 2px 0 12px;
   background: transparent;
   border: 0;
   outline: 0;
   color: var(--ink-100);
-  font: 500 12.5px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   cursor: inherit;
 }
@@ -189,7 +191,7 @@
 }
 .k-num .k-unit {
   align-self: center;
-  padding-right: 10px;
+  padding-right: 8px;
   user-select: none;
 }
 .k-num.sm {
@@ -231,7 +233,7 @@
   height: 26px;
 }
 .k-unit {
-  font: 400 11px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
   color: var(--ink-300);
 }
 
@@ -244,12 +246,13 @@
   gap: 6px;
   min-width: 120px;
   height: 30px;
-  padding: 0 8px 0 10px;
+  padding: 0 8px 0 8px;
   background: rgba(255, 255, 255, 0.024);
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: var(--radius-control);
   color: var(--ink-100);
-  font: 500 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   cursor: pointer;
   transition: background-color 0.12s;
 }
@@ -273,7 +276,7 @@
   min-width: var(--anchor-width);
   max-height: min(var(--available-height, 100dvh), calc(100dvh - 16px));
   overflow: auto;
-  padding: 3px;
+  padding: 4px;
   background: var(--bg-400);
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 7px;
@@ -296,10 +299,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  padding: 6px 8px;
   border-radius: var(--radius-inner);
   color: var(--ink-300);
-  font: 400 11px/1.4 var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 1.4;
   white-space: nowrap;
   cursor: pointer;
   outline: 0;
@@ -325,7 +329,7 @@
   flex: none;
   width: 10px;
   color: var(--signal-orange);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .k-sel-swatch {
   flex: none;
@@ -340,7 +344,7 @@
 .k-seg {
   display: inline-flex;
   gap: 2px;
-  padding: 3px;
+  padding: 4px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: var(--radius-control);
@@ -355,7 +359,8 @@
   border-radius: var(--radius-inner);
   background: transparent;
   color: var(--ink-300);
-  font: 500 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -379,7 +384,7 @@
   outline-offset: -2px;
 }
 .k-seg.sm {
-  gap: 1px;
+  gap: 2px;
   padding: 2px;
   border: 0;
   border-radius: 8px;
@@ -387,7 +392,7 @@
 }
 .k-seg.sm button {
   height: 28px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-radius: 6px;
   transition:
     color 0.2s,
@@ -452,7 +457,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--text-data-size);
   cursor: pointer;
 }
 .k-ck-box {
@@ -612,26 +617,26 @@
   border: var(--hairline);
   box-shadow: var(--recess);
   padding: 6px 12px;
-  letter-spacing: 0.1em;
+  letter-spacing: var(--text-lcd-tracking);
   font-family: var(--font-lcd);
   font-variant-numeric: tabular-nums;
 }
 .k-lcd .t {
   font-family: var(--font-dot);
-  font-size: 9px;
+  font-size: var(--text-tag-size);
   /* 点阵字不加字距（readability.md §3），也不继承 .k-lcd 给数字的字距 */
   letter-spacing: 0;
   color: var(--ink-300);
 }
 .k-lcd .v {
-  font-size: 16px;
+  font-size: var(--text-lcd-size);
   line-height: 20px;
   font-weight: 500;
   color: var(--ink-100);
 }
 .k-lcd .n {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--text-micro-size);
   line-height: 14px;
   letter-spacing: 0;
   color: var(--ink-300);
@@ -662,7 +667,7 @@
   padding: 2px 6px;
 }
 .k-lcd.inline .v {
-  font-size: 12px;
+  font-size: var(--text-data-size);
   line-height: 16px;
 }
 
@@ -680,7 +685,8 @@
     0 16px 48px rgba(0, 0, 0, 0.55),
     0 2px 8px rgba(0, 0, 0, 0.3);
   color: var(--ink-200);
-  font: 400 12.5px/1 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1;
   outline: 0;
   transform-origin: var(--transform-origin);
   transition:
@@ -740,11 +746,11 @@
 }
 .k-pop-item small {
   color: var(--ink-400);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .k-pop-hint {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
   color: var(--ink-300);
 }
 .k-pop-more,
@@ -754,7 +760,7 @@
 }
 .k-keys {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
 }
 .k-pop-more svg.lucide {
   width: 13px;
@@ -764,7 +770,7 @@
   flex: none;
   width: var(--k-pop-check-w);
   color: var(--signal-orange);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .k-pop-sep {
   height: 1px;
@@ -772,10 +778,11 @@
   background: rgba(255, 255, 255, 0.07);
 }
 .k-pop-group {
-  padding: 8px 10px 4px;
+  padding: 8px 12px 4px;
   color: var(--ink-300);
-  font: 700 10px/1.5 var(--font-sans);
-  letter-spacing: 0.08em;
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1.5;
+  letter-spacing: var(--text-micro-tracking);
   text-transform: uppercase;
 }
 /* 快捷键方块：照 OpenMarket tb-panels__key。20 高 · 圆角 4 · 6% 白底 12% 白边 · 10.5px 500 */
@@ -790,7 +797,9 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 4px;
   color: var(--ink-200);
-  font: 500 10.5px/1 var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
+  line-height: 1;
 }
 
 /* Overlays · Dialog：照 OpenMarket 高级设置。圆角 14 · 9% 白边 · 0 2 4 阴影；标题栏 50 高、14.5px 700；正文 16 24 24；KATANA 保留标题前的状态 LED */
@@ -823,7 +832,8 @@
     0 24px 70px rgba(0, 0, 0, 0.45);
   overflow: hidden;
   color: var(--ink-100);
-  font: 400 13px/1.45 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1.45;
   outline: 0;
   transition:
     transform var(--dur-gentle) var(--ease-gentle),
@@ -843,10 +853,10 @@
 .k-dlg-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex: 0 0 50px;
   height: 50px;
-  padding: 0 12px 0 18px;
+  padding: 0 12px 0 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 .k-dlg-head h2 {
@@ -857,12 +867,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ink-100);
-  font: 700 14.5px/1 var(--font-sans);
-  letter-spacing: -0.02em;
+  font: var(--text-title) var(--font-sans);
+  line-height: 1;
 }
 .k-dlg-head .k-dlg-meta {
   color: var(--ink-300);
-  font: 400 12px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
 }
 .k-dlg-body {
   flex: 1;
@@ -891,13 +902,15 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 6px 8px;
   background: var(--bg-000);
   border: 1px solid var(--line-100);
   border-radius: 6px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
   color: var(--ink-200);
-  font: 400 12px/1.3 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 1.3;
 }
 .k-tip .k-kbd {
   background: var(--ink-100);
@@ -909,13 +922,14 @@
 /* 分节小标题：照 OpenMarket asd-section-title。9.5px 700 · 字距 .07em · 大写 · 暗字 */
 .k-label {
   color: var(--ink-300);
-  font: 700 9.5px/1.4 var(--font-sans);
-  letter-spacing: 0.07em;
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1.4;
+  letter-spacing: var(--text-micro-tracking);
   text-transform: uppercase;
 }
 .k-help {
   color: var(--ink-300);
-  font: 400 11px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
 }
 
 /* 数字逐位滚动（RollingText）：照 OpenMarket，120ms ease-out；整串数字同时闪 150ms 涨色 / 跌色。 */

@@ -7,7 +7,9 @@
   flex-direction: column;
   min-height: 0;
   color: var(--ink-200);
-  font: 400 12px/18px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 18px;
 }
 .kc-jr-top {
   padding: 8px 12px 0;
@@ -98,11 +100,12 @@
 .kc-jr-card h4 {
   margin: 0;
   color: var(--ink-300);
-  font: 500 11px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
 }
 .kc-jr-card-main {
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: var(--text-title-size);
   line-height: 26px;
   font-variant-numeric: tabular-nums;
   color: var(--ink-100);
@@ -112,7 +115,7 @@
 }
 .kc-jr-card-foot {
   color: var(--ink-300);
-  font: 400 11px/16px var(--font-mono);
+  font: var(--text-caption) var(--font-mono);
 }
 .kc-jr-panel {
   display: flex;
@@ -132,7 +135,8 @@
 .kc-jr-panel h4 {
   margin: 0;
   color: var(--ink-100);
-  font: 500 12px/18px var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 18px;
 }
 .kc-jr-two {
   display: grid;
@@ -170,9 +174,9 @@
 .kc-jr-cal-day {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-height: 52px;
-  padding: 3px 6px;
+  padding: 4px 6px;
   background: var(--bg-100);
   border: 1px solid var(--line-100);
   border-radius: var(--radius-sm);
@@ -180,12 +184,14 @@
 }
 .kc-jr-cal-week strong,
 .kc-jr-cal-day strong {
-  font: 500 12px/16px var(--font-mono);
+  font: var(--text-data) var(--font-mono);
 }
 .kc-jr-cal-week small,
 .kc-jr-cal-day small {
   color: var(--ink-300);
-  font: 400 10px/14px var(--font-mono);
+  font: var(--text-micro) var(--font-mono);
+  font-weight: 400;
+  line-height: 14px;
 }
 .kc-jr-cal-day.is-out {
   opacity: 0.4;
@@ -268,7 +274,9 @@
 .kc-jr-columns-axis {
   display: grid;
   color: var(--ink-300);
-  font: 400 10px/14px var(--font-mono);
+  font: var(--text-micro) var(--font-mono);
+  font-weight: 400;
+  line-height: 14px;
   text-align: center;
 }
 
@@ -281,7 +289,8 @@
 .kc-jr-adv-group h5 {
   margin: 0 0 4px;
   color: var(--ink-300);
-  font: 500 11px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
 }
 .kc-jr-adv-group dl {
   margin: 0;
@@ -375,7 +384,7 @@
   width: 22px;
   flex: none;
   text-align: center;
-  font-size: 16px;
+  font-size: var(--text-title-size);
   font-weight: 400;
 }
 .kc-jr-pb-name > span {
@@ -392,7 +401,7 @@
   color: var(--ink-300);
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .kc-jr-pb-actions {
   display: flex;
@@ -411,7 +420,7 @@
 }
 .kc-jr-form label > span {
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .kc-jr-form-note {
   margin: 0;
