@@ -9,8 +9,7 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { chatItems, type ChatItem } from './chat-items'
-import { ChatComposer } from './ChatComposer'
-import { ChatTranscript } from './ChatTranscript'
+import { ChatThread } from './ChatThread'
 import { RequestCard } from './RequestCard'
 import { readSession, writeSession } from './session-setting'
 import { useAliceSession } from './use-alice-session'
@@ -55,14 +54,20 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
       ctx.dispatch({ type: 'set', key: 'session', value: stored })
     }
     return (
-      <div className="kc-chat">
-        <div className="kc-chat-welcome">
-          <MessagesSquare aria-hidden="true" />
-          <h3>问 {name} 点什么</h3>
-          <p>比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。</p>
-        </div>
-        <ChatComposer busy={false} placeholder={`给 ${name} 写点什么`} onSend={start} onStop={async () => {}} />
-      </div>
+      <ChatThread
+        items={[]}
+        busy={false}
+        placeholder={`给 ${name} 写点什么`}
+        welcome={
+          <div className="kc-chat-welcome">
+            <MessagesSquare aria-hidden="true" />
+            <h3>问 {name} 点什么</h3>
+            <p>比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。</p>
+          </div>
+        }
+        onSend={start}
+        onStop={async () => {}}
+      />
     )
   }
   const key = String(ctx.settings.session)
@@ -112,30 +117,30 @@ function LiveChat({
   const request: AliceRequest | undefined = snapshot?.requests[0]
   const note = snapshot ? PHASE_NOTES[snapshot.phase] : '正在打开会话…'
   return (
-    <div className="kc-chat">
-      <ChatTranscript items={items} working={live.busy} />
-      <div className="kc-chat-dock">
-        {note && (
-          <p className="kc-chat-status" role="status">
-            {note}
-          </p>
-        )}
-        {live.error && (
-          <p className="kc-chat-error" role="alert">
-            {live.error}
-          </p>
-        )}
-        {request && (
-          <RequestCard request={request} queued={(snapshot?.requests.length ?? 1) - 1} onRespond={live.respond} />
-        )}
-        <ChatComposer
-          busy={live.busy}
-          disabled={!snapshot}
-          placeholder={live.busy ? `${name} 在回话…` : `接着问 ${name}`}
-          onSend={live.send}
-          onStop={live.stop}
-        />
-      </div>
-    </div>
+    <ChatThread
+      items={items}
+      busy={live.busy}
+      disabled={!snapshot}
+      placeholder={live.busy ? `${name} 在回话…` : `接着问 ${name}`}
+      dock={
+        <>
+          {note && (
+            <p className="kc-chat-status" role="status">
+              {note}
+            </p>
+          )}
+          {live.error && (
+            <p className="kc-chat-error" role="alert">
+              {live.error}
+            </p>
+          )}
+          {request && (
+            <RequestCard request={request} queued={(snapshot?.requests.length ?? 1) - 1} onRespond={live.respond} />
+          )}
+        </>
+      }
+      onSend={live.send}
+      onStop={live.stop}
+    />
   )
 }

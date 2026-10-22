@@ -52,12 +52,12 @@ repository rule is to read and measure them and not to copy code or assets.
 
 ## npm dependencies
 
-Production dependencies of the application and the packages (`pnpm licenses list --prod`, 2026-10-21):
+Production dependencies of the application and the packages (`pnpm licenses list --prod`, 2026-10-22):
 
 | License | Count | Packages other than MIT |
 | --- | ---: | --- |
-| MIT | 81 | |
-| BSD-3-Clause | 6 | `lit`, `lit-element`, `lit-html`, `@lit/context`, `@lit/reactive-element`, `@lit-labs/ssr-dom-shim` |
+| MIT | 166 | |
+| BSD-3-Clause | 7 | `lit`, `lit-element`, `lit-html`, `@lit/context`, `@lit/reactive-element`, `@lit-labs/ssr-dom-shim`, `secure-json-parse` |
 | ISC | 5 | `d3-path`, `d3-shape`, `idb`, `lucide-react`, `zod-to-json-schema` |
 | Apache-2.0 | 3 | `@a2ui/react`, `@a2ui/web_core`, `@a2ui/markdown-it` |
 | OFL-1.1 | 2 | `@fontsource-variable/inter`, `@fontsource/jetbrains-mono` |
@@ -68,7 +68,9 @@ Production dependencies of the application and the packages (`pnpm licenses list
 | Unlicense | 1 | `isbot` |
 
 The chart package depends on `three` (MIT, Copyright 2010-2026 three.js authors) and `@ixjb94/indicators` (MIT,
-Copyright 2022 IX JB; named in [`packages/chart/NOTICE`](packages/chart/NOTICE)).
+Copyright 2022 IX JB; named in [`packages/chart/NOTICE`](packages/chart/NOTICE)). The chat panel is drawn with
+`@assistant-ui/react` (MIT, Copyright 2026 AgentbaseAI Inc.), which brings most of the extra MIT packages (Radix UI,
+zustand and others).
 
 The built application bundles these dependencies, so a distributed build has to carry their copyright and license
 notices. Generating that file at build time is not done yet.
