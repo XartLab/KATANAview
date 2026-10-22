@@ -109,9 +109,30 @@ module.exports = {
     {
       name: 'service-dev-only-via-dev-entry',
       severity: 'error',
-      comment: '服务包里 dev/ 之外的文件不引入 dev/（standalone.ts 的动态载入除外，它就是开发入口）；测试文件可以。',
-      from: { path: '^packages/service/src/', pathNot: '^packages/service/src/dev/|/standalone\\.ts$|\\.test\\.ts$' },
+      comment:
+        '服务包里 dev/ 之外的文件不引入 dev/（standalone.ts 的动态载入除外，它就是开发入口）；测试文件和测试共用的工具（test-support.ts）可以。',
+      from: {
+        path: '^packages/service/src/',
+        pathNot: '^packages/service/src/dev/|/standalone\\.ts$|\\.test\\.ts$|/test-support\\.ts$',
+      },
       to: { path: '^packages/service/src/dev/' },
+    },
+    {
+      name: 'service-trading-only-via-ops',
+      severity: 'error',
+      comment:
+        '服务里只有 trading/ops.ts 引入网关与风控（@katanaview/execution 的出口）：下单、改单、撤单只有这一个文件对网关说话，别处（连接、数据源、车道、外壳入口）最多拿网关的类型（import type）。' +
+        '线路上没有任何可调用的场所对象，agent 角色的 op 也只能走 ops.ts 里查表执行的那一处（决策记录 0029 第 5 节）。测试文件可以引入（读限额种类这类常量）。',
+      from: { path: '^packages/service/src/', pathNot: '^packages/service/src/trading/ops\\.ts$|\\.test\\.ts$' },
+      to: { path: '^packages/execution/src/index\\.ts$', dependencyTypesNot: ['type-only'] },
+    },
+    {
+      name: 'service-sqlite-only-in-store',
+      severity: 'error',
+      comment:
+        'node:sqlite 只有 trading/store.ts 引入：库的打开、独占锁、事务、表结构都在那一个文件里，别处经 TradingStore 的接口读写（决策记录 0029 第 7 节）。测试文件可以直接改库文件（模拟库坏了）。',
+      from: { path: '^packages/service/src/', pathNot: '^packages/service/src/trading/store\\.ts$|\\.test\\.ts$' },
+      to: { dependencyTypes: ['core'], path: 'sqlite' },
     },
     {
       name: 'okx-api-behind-interface',
@@ -151,8 +172,9 @@ module.exports = {
         path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$|data/datafeed\\.ts$)',
         // 服务包除根出口外还有两个只含小东西的出口：access（token 生成，不带 ws）、protocol（外壳与服务之间的消息约定）。
         // 台账包与执行包各有一个只给测试用的出口（./testing）：样本成交（test-data.ts）、测试用的回放来源（test-port.ts）。
+        // 执行包的 ./venues 只出场所接口的类型（venues.ts，纯类型）：服务里的回放来源、场所间谍要按它实现；场所对象本身不出（execution-venues-only-via-gateway）。
         pathNot:
-          '^packages/$1/|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$',
+          '^packages/$1/|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues)\\.ts$',
       },
     },
     {
@@ -225,9 +247,11 @@ module.exports = {
       comment:
         '台账的样本成交（packages/ledger/src/test-data.ts）、回放场所的测试来源（packages/execution/src/test-port.ts）测试用的 Agent 连接（src/agent/test-agent.ts）与测试用的本机服务夹具（src/connections/test-service.ts，内存里的服务 + 模拟市场）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
       // trade-test-env.ts 是图上交易几份单测共用的测试环境（真台账 + 真 Gateway + 测试来源），不是产品代码，只被 .test.ts 引入；loss-limits/risk-test-env.tsx 同理，给亏损限额与风险看板的单测用。
+      // 服务包的 dev/（开发 / 测试入口：场所间谍 venue-spy.ts 包 test-port.ts 的间谍）和 trading/test-support.ts（协议测试的共用工具）是测试一侧的代码；
+      // dev/ 本身进不了正式入口（no-sim-in-product）。
       from: {
         pathNot:
-          '\\.(test|spec)\\.tsx?$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$|^src/panels/chart/trade-test-env\\.ts$|^src/panels/loss-limits/risk-test-env\\.tsx$',
+          '\\.(test|spec)\\.tsx?$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$|^src/panels/chart/trade-test-env\\.ts$|^src/panels/loss-limits/risk-test-env\\.tsx$|^packages/service/src/dev/|^packages/service/src/trading/test-support\\.ts$',
       },
       to: {
         path: '^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$',

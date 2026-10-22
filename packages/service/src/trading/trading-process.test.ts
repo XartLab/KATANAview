@@ -1,0 +1,238 @@
+// 要真进程的验收（0029 第 9 节 PR2）：崩溃恢复和第二个进程占同一个数据目录。照 standalone.test.ts：node 直接跑 standalone.ts（开发 / 测试入口），
+// KATANA_DATA_DIR 给运行的 token 开一份落盘的交易库；场所间谍（dev/venue-spy.ts）把每次 submit 写进日志文件，并能让 submit 卡住不回话。
+// 进程内的测试做不到：强杀（SIGKILL）没有机会收尾，库文件上的独占锁是系统在进程死掉时放的。
+
+import { spawn, type ChildProcess } from 'node:child_process'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { readHandoff } from '../handoff.ts'
+import { connectTrading, tradingState, type TradingClient } from './test-support.ts'
+
+const ENTRY = join(dirname(fileURLToPath(import.meta.url)), '..', 'standalone.ts')
+const ORIGIN = 'http://localhost:5340'
+const SIM1 = 'SIM1USDT.P@sim'
+
+let root = ''
+let children: ChildProcess[] = []
+let clients: TradingClient[] = []
+let counter = 0
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), 'katana-trading-process-'))
+})
+afterEach(async () => {
+  for (const client of clients.splice(0)) client.close()
+  for (const child of children.splice(0)) child.kill('SIGKILL')
+  await rm(root, { recursive: true, force: true })
+})
+
+const files = () => ({
+  data: join(root, 'data'),
+  log: join(root, 'venue.log'),
+  hang: join(root, 'hang'),
+})
+
+type Running = { child: ChildProcess; client: TradingClient; output: () => string; exited: Promise<number | null> }
+
+/** 起一个服务进程（运行的 token 开一份落盘的交易库），连上，返回交易客户端。 */
+async function launch(): Promise<Running> {
+  const { data, log, hang } = files()
+  counter += 1
+  const handoffFile = join(root, `run-${counter}`, 'service.json')
+  let output = ''
+  const child = spawn(process.execPath, ['--no-warnings', '--experimental-strip-types', ENTRY], {
+    env: {
+      ...process.env,
+      KATANA_SERVICE_HANDOFF: handoffFile,
+      KATANA_SERVICE_ORIGINS: ORIGIN,
+      KATANA_DATA_DIR: data,
+      KATANA_TEST_VENUE_LOG: log,
+      KATANA_TEST_VENUE_HANG: hang,
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  children.push(child)
+  const exited = new Promise<number | null>((resolve) => child.once('exit', resolve))
+  await new Promise<void>((resolve, reject) => {
+    const collect = (chunk: Buffer) => {
+      output += chunk.toString('utf8')
+      if (output.includes('地址与 token 写在')) resolve()
+    }
+    child.stdout?.on('data', collect)
+    child.stderr?.on('data', collect)
+    child.once('exit', (code) => reject(new Error(`服务进程提前退出（${code}）：${output}`)))
+  })
+  const handoff = await readHandoff(handoffFile)
+  if (!handoff) throw new Error('没有交接文件')
+  const client = await connectTrading(Number(new URL(handoff.url).port), ORIGIN, handoff.token)
+  clients.push(client)
+  return { child, client, output: () => output, exited }
+}
+
+type VenueCall = { kind: 'submit' | 'restore'; id: string; side?: string }
+/** 场所间谍的日志：每次 submit、restore 一行（dev/venue-spy.ts）。 */
+const venueLog = async (): Promise<VenueCall[]> => {
+  try {
+    return (await readFile(files().log, 'utf8'))
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as VenueCall)
+  } catch {
+    return []
+  }
+}
+const submitLog = async () => (await venueLog()).filter((call) => call.kind === 'submit')
+
+async function eventually<T>(read: () => Promise<T>, done: (value: T) => boolean, timeoutMs = 15_000): Promise<T> {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    const value = await read()
+    if (done(value)) return value
+    if (Date.now() > deadline) throw new Error(`等不到：${JSON.stringify(value).slice(0, 400)}`)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+}
+
+let ids = 0
+const cid = () => `proc-${(ids += 1)}`
+
+/** 系统时钟上的回放：从 10 分钟前起，10 倍速往前走，追上现在就停在现在。 */
+const startReplay = (client: TradingClient, rev: number) =>
+  client.request('replay.set', {
+    session: 1,
+    rev,
+    step: 1000,
+    speed: 10,
+    playing: true,
+    wall: Date.now(),
+    time: Date.now() - 600_000,
+  })
+
+const tradesOf = async (client: TradingClient) => {
+  const watch = client.watch('ledger.watch')
+  await watch.until(() => watch.items.some((item) => (item as { type: string }).type === 'synced'))
+  watch.close()
+  return (watch.items as { type: string; kind?: string; record?: Record<string, unknown> }[])
+    .filter((item) => item.type === 'record')
+    .map((item) => ({ ...item.record, table: item.kind }))
+}
+
+describe('崩溃恢复（0029 第 7 节）', () => {
+  it('设锁、设限额、下单后强杀；同一个库再起：锁和限额还在，在途订单标待核实，场所收到 0 次重发，放宽的冷却时间没被重置', async () => {
+    // ---- 第一个进程 ----
+    const first = await launch()
+    await startReplay(first.client, 1)
+    const opened = (await first.client.request('account.replay.open', {
+      cid: cid(),
+      input: { name: '崩溃测试', currency: 'USDT', instrument: SIM1, initialCash: '100000' },
+    })) as { ok: true; id: string }
+    expect(opened).toMatchObject({ ok: true })
+    const account = opened.id
+    // 先建一个多仓（锁着时只有减仓单能走到场所，所以仓位要在锁之前有）
+    await first.client.request('order.place', {
+      cid: cid(),
+      request: { account, instrument: SIM1, side: 'buy', type: 'market', qty: '1' },
+    })
+    await eventually(
+      () => tradesOf(first.client),
+      (rows) => rows.some((row) => row.table === 'trades'),
+    )
+    const limit = (value: string) => ({
+      type: 'limit.set',
+      limit: { kind: 'dailyLoss', accountId: account, value, action: 'lock' },
+      confirmed: true,
+    })
+    expect(await first.client.request('risk.action', { cid: cid(), action: limit('500') })).toMatchObject({
+      ok: true,
+      effect: 'applied',
+    })
+    expect(await first.client.request('risk.action', { cid: cid(), action: limit('1000') })).toMatchObject({
+      ok: true,
+      effect: 'pending',
+    })
+    const riskBefore = first.client.watch('risk.watch')
+    await riskBefore.until(() => riskBefore.items.length > 0)
+    const confirmableAt = (riskBefore.items.at(-1) as { view: { pending: { confirmableAt: number }[] } }).view
+      .pending[0].confirmableAt
+    expect(await first.client.request('lock.set', { cid: cid(), locked: true })).toEqual({ ok: true })
+
+    // 平仓（锁着时放行的减仓单）：场所收到 submit 就卡住，模拟「发出去了，没收到回话」
+    await writeFile(files().hang, '')
+    const closeCid = cid()
+    first.client.request('position.close', { cid: closeCid, account, instrument: SIM1 }).catch(() => {})
+    const submits = await eventually(submitLog, (lines) => lines.length >= 2)
+    expect(submits.map((line) => line.side)).toEqual(['buy', 'sell'])
+    first.child.kill('SIGKILL')
+    await first.exited
+    await rm(files().hang)
+
+    // ---- 同一个库再起一个进程 ----
+    const second = await launch()
+    const state = await tradingState(second.client)
+    expect(state.locked.locked).toBe(true)
+    expect(state.storage.state).toBe('ok')
+    expect(state.unverified.map((item) => item.orderId)).toEqual([submits[1].id])
+    const risk = second.client.watch('risk.watch')
+    await risk.until(() => risk.items.length > 0)
+    const view = (risk.items.at(-1) as { view: { limits: { value: string }[]; pending: { confirmableAt: number }[] } })
+      .view
+    expect(view.limits.map((item) => item.value)).toEqual(['500'])
+    expect(view.pending.map((item) => item.confirmableAt)).toEqual([confirmableAt])
+
+    // 接着回放、续上账户：挂单接回场所时，待核实的那张不能被再发一遍
+    await startReplay(second.client, 1)
+    expect(await second.client.request('account.replay.resume', { cid: cid(), account })).toMatchObject({ ok: true })
+    // 重试同一个 cid：结果未知，不重跑
+    expect(await second.client.request('position.close', { cid: closeCid, account, instrument: SIM1 })).toMatchObject({
+      ok: false,
+      code: 'unknown',
+    })
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    expect(await submitLog()).toEqual(submits)
+    // 待核实的那张单没有被接回场所（接回去就等于再发一遍）
+    expect((await venueLog()).filter((call) => call.kind === 'restore').map((call) => call.id)).not.toContain(
+      submits[1].id,
+    )
+    // 锁还锁着：增加敞口的单仍被拒（崩溃没有把锁松开）
+    expect(
+      await second.client.request('order.place', {
+        cid: cid(),
+        request: { account, instrument: SIM1, side: 'buy', type: 'market', qty: '1' },
+      }),
+    ).toMatchObject({ ok: false, code: 'locked' })
+    expect(await submitLog()).toEqual(submits)
+  }, 60_000)
+})
+
+describe('第二个进程占同一个数据目录', () => {
+  it('第二个进程的交易模块不启用，写命令被拒；第一个进程不受影响', async () => {
+    const first = await launch()
+    const second = await launch()
+    const state = await tradingState(second.client)
+    expect(state.storage.state).toBe('disabled')
+    expect(state.storage.reasons.join()).toContain('另一个服务进程')
+    expect(await second.client.request('lock.set', { cid: cid(), locked: false })).toMatchObject({
+      ok: false,
+      code: 'ledger',
+    })
+    expect(
+      await second.client.request('order.place', {
+        cid: cid(),
+        request: { account: 'a', instrument: SIM1, side: 'buy', type: 'market', qty: '1' },
+      }),
+    ).toMatchObject({ ok: false, code: 'ledger' })
+    // 第一个进程照常
+    expect((await tradingState(first.client)).storage.state).toBe('ok')
+    expect(await first.client.request('lock.set', { cid: cid(), locked: true })).toEqual({ ok: true })
+    // 第一个进程死掉（系统放锁），再起的进程就启用了，并读到第一个进程设的锁
+    first.child.kill('SIGKILL')
+    await first.exited
+    const third = await launch()
+    const afterState = await tradingState(third.client)
+    expect(afterState.storage.state).toBe('ok')
+    expect(afterState.locked.locked).toBe(true)
+  }, 60_000)
+})

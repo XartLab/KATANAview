@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
-import type { LedgerAction, TradeInput } from './actions'
-import { createLedger, type ChannelLike, type Ledger } from './ledger-store'
-import { createMemoryPort, type LedgerPort } from './port'
-import { BTC_PERP, ETH_PERP, T0, trade, usdt } from './test-data'
+import type { LedgerAction, TradeInput } from './actions.ts'
+import { createLedger, type ChannelLike, type Ledger } from './ledger-store.ts'
+import { createMemoryPort, type LedgerPort } from './port.ts'
+import { BTC_PERP, ETH_PERP, T0, trade, usdt } from './test-data.ts'
 
 let counter = 0
 const make = async (port: LedgerPort = createMemoryPort(), extra: Partial<Parameters<typeof createLedger>[0]> = {}) => {
