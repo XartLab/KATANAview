@@ -66,6 +66,7 @@ import { useLegendBox } from './legend-box'
 import { liveCharts } from './live-charts'
 import { HIT_PIXELS, hitsBar, hitsLastPriceLine } from './settings-hit'
 import { useGroupSync } from './use-group-sync'
+import { volume24h, type Volume24h } from './volume-24h'
 import { formatFileStamp } from '../../time/format'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
@@ -245,6 +246,8 @@ export type LegendValues = {
   studies: StudyReadout[]
   compares: Record<string, { close: number | null; precision: number }>
   latest: boolean
+  /** 图上最近 24 小时的成交量（只在跟着最新一根时算；十字线停在历史上时是 null）。 */
+  volume24h?: Volume24h | null
 }
 
 function readLegend(
@@ -268,6 +271,7 @@ function readLegend(
     studies: api.studyReadout(at),
     compares: values,
     latest: index === null,
+    volume24h: index === null ? volume24h(bars, api.options().intervalMs) : null,
   }
 }
 

@@ -16,6 +16,7 @@ import { AlertToasts } from './AlertToasts'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
+import { SkipLink } from './SkipLink'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { MainMenu } from './MainMenu'
 import { PendingQueue } from './PendingQueue'
@@ -49,6 +50,12 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     if (!workspace)
       void navigate({ to: '/w/$workspaceId', params: { workspaceId: state.activeWorkspaceId }, replace: true })
   }, [workspace, state.activeWorkspaceId, navigate])
+
+  // 页面标题带当前工作区名（WCAG 2.4.2），格式「<工作区名> · KATANA Console」，跟 TradingView 图表页标题「品种 · 产品名」同形；没有工作区时回到 index.html 的原标题。
+  const workspaceName = workspace?.name
+  useEffect(() => {
+    document.title = workspaceName ? `${workspaceName} · KATANA Console` : 'KATANA Console'
+  }, [workspaceName])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -106,6 +113,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
 
   return (
     <div className="console-mode kc-app">
+      <SkipLink />
       <header className="kc-topbar">
         <h1 className="kc-visually-hidden">KATANA Console</h1>
         <MainMenu

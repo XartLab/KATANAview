@@ -43,7 +43,7 @@ test('chart-tick-bars', async ({ page }) => {
 })
 
 test('chart-renko-bars', async ({ page }) => {
-  // Renko 300：砖身正好 300 个最小价位（30.0），带影线；最后一根还在形成，开收是成交价。
+  // 砖形图 300：砖身正好 300 个最小价位（30.0），带影线；最后一根还在形成，开收是成交价。
   await openBars(page, { barType: 'renko', barSize: 300 })
   const bars = await summary(page)
   expect(bars.length).toBeGreaterThan(20)

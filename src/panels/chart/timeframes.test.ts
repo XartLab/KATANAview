@@ -37,7 +37,7 @@ const keysOf = (id: string, settings: Settings = {}, customs: string[] = []) =>
   )
 
 describe('周期面板的节与预设', () => {
-  it('节的先后：秒、分钟、小时、日以上，再是 Tick、Volume、Delta、Range、Renko、Reversal、Line break、Kagi、P&F', () => {
+  it('节的先后：秒、分钟、小时、日以上，再是 Tick、Volume、Delta、范围图、砖形图、Reversal、新价线图表、卡吉图、点数图', () => {
     expect(SECTIONS.map((item) => item.name)).toEqual([
       '秒',
       '分钟',
@@ -46,12 +46,12 @@ describe('周期面板的节与预设', () => {
       'Tick',
       'Volume',
       'Delta',
-      'Range',
-      'Renko',
+      '范围图',
+      '砖形图',
       'Reversal',
-      'Line break',
-      'Kagi',
-      'P&F',
+      '新价线图表',
+      '卡吉图',
+      '点数图',
     ])
   })
 
@@ -82,7 +82,7 @@ describe('周期面板的节与预设', () => {
     expect(keysOf('range')).toEqual(['range:1', 'range:10', 'range:100', 'range:1000'])
     expect(keysOf('renko')).toEqual(['renko:2', 'renko:4', 'renko:6', 'renko:1000'])
     expect(keysOf('reversal')).toEqual(['reversal:7/4', 'reversal:10/5', 'reversal:1000/500'])
-    // 价格型柱 TradingView 没列预设，Claude 定的；P&F 是 格子/反转格数。
+    // 价格型柱 TradingView 没列预设，Claude 定的；点数图 是 格子/反转格数。
     expect(keysOf('linebreak')).toEqual(['linebreak:3/1', 'linebreak:3/5', 'linebreak:3/15', 'linebreak:3/60'])
     expect(keysOf('kagi')).toEqual(['kagi:100', 'kagi:500', 'kagi:1000', 'kagi:5000'])
     expect(keysOf('pnf')).toEqual(['pnf:100/3', 'pnf:500/3', 'pnf:1000/1', 'pnf:1000/3'])
@@ -100,13 +100,13 @@ describe('周期面板的节与预设', () => {
   it('行上写全称，工具条上写简称', () => {
     const rows = sectionRows(section('minutes'), { settings: { timeframe: 'M5' }, customs: [] })
     expect(rows.find((row) => row.key === 'M5')!.label).toBe('5 分钟')
-    expect(intervalLabel({ kind: 'range', size: 100 })).toBe('Range 100')
+    expect(intervalLabel({ kind: 'range', size: 100 })).toBe('范围图 100')
     expect(intervalLabel({ kind: 'reversal', size: 7, value: 4 })).toBe('Reversal 7/4')
-    expect(intervalLabel({ kind: 'linebreak', size: 3, value: 5 })).toBe('Line break 3/5m')
-    expect(intervalLabel({ kind: 'kagi', size: 1000 })).toBe('Kagi 1000')
-    expect(intervalLabel({ kind: 'pnf', size: 1000, value: 3 })).toBe('P&F 1000/3')
+    expect(intervalLabel({ kind: 'linebreak', size: 3, value: 5 })).toBe('新价线图表 3/5m')
+    expect(intervalLabel({ kind: 'kagi', size: 1000 })).toBe('卡吉图 1000')
+    expect(intervalLabel({ kind: 'pnf', size: 1000, value: 3 })).toBe('点数图 1000/3')
     expect(shortLabel({ kind: 'time', id: 'M5' })).toBe('5m')
-    expect(shortLabel({ kind: 'range', size: 100 })).toBe('Range 100')
+    expect(shortLabel({ kind: 'range', size: 100 })).toBe('范围图 100')
   })
 
   it('周期按钮上的字跟工具条上的简称一致', () => {
@@ -163,7 +163,7 @@ describe('当前的那一行', () => {
     expect(rows.find((row) => row.current)).toMatchObject({ key: 'reversal:7/9', custom: false })
   })
 
-  it('P&F 要格子和反转格数都对上（第二个数住在 pnfReversal，不是 reversalValue）', () => {
+  it('点数图 要格子和反转格数都对上（第二个数住在 pnfReversal，不是 reversalValue）', () => {
     const settings = { barType: 'pnf', barSize: 500, pnfReversal: 3, reversalValue: 99 }
     expect(
       rowsOf('pnf', settings)
@@ -292,7 +292,7 @@ describe('自定义的周期', () => {
     expect(timeSectionOf('tick:5')).toBeUndefined()
   })
 
-  it('大小的范围：Tick、Range、Renko、Reversal 是 1–1,000,000 的整数，Volume、Delta 可以有小数', () => {
+  it('大小的范围：Tick、范围图、砖形图、Reversal 是 1–1,000,000 的整数，Volume、Delta 可以有小数', () => {
     expect(barInterval('tick', 37)).toEqual({ kind: 'tick', size: 37 })
     expect(barInterval('tick', 0)).toBeNull()
     expect(barInterval('tick', 2.5)).toBeNull()
@@ -352,7 +352,7 @@ describe('自定义的周期', () => {
 })
 
 describe('收藏', () => {
-  it('读出来去重、丢掉不合法的，按时间柱在前、再 Tick、Volume、Delta、Range、Renko、Reversal，同一种按大小排', () => {
+  it('读出来去重、丢掉不合法的，按时间柱在前、再 Tick、Volume、Delta、范围图、砖形图、Reversal，同一种按大小排', () => {
     const stored = [
       'reversal:7/4',
       'range:100',

@@ -6,8 +6,8 @@ import { useHeaderQuote } from './use-header-quote'
 // 数据源没给的块不画，一个都没有时整个工具不占宽度。
 
 export function ChartStats({ ctx }: { ctx: PanelContext }) {
-  const { quote, quoteCurrency } = useHeaderQuote(ctx)
-  const stats = headerStats(quote, quoteCurrency)
+  const { quote, quoteCurrency, close } = useHeaderQuote(ctx)
+  const stats = headerStats(quote, quoteCurrency, close?.volume24h ?? null)
   if (stats.length === 0) return null
   return (
     <span className="kc-stats-blocks" role="group" aria-label="市场统计">
