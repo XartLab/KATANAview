@@ -210,7 +210,7 @@ test('logs-settings', async ({ page }) => {
   // 通用页：保留行数默认 1000；输完离开输入框才生效（输 150 的过程中不会先裁到 15 行）。
   await page.getByRole('button', { name: '日志设置' }).click()
   await dialog.getByRole('button', { name: '通用' }).click()
-  const count = dialog.getByRole('textbox', { name: '保留行数' })
+  const count = dialog.getByRole('spinbutton', { name: '保留行数' })
   await expect(count).toHaveValue('1000')
   await page.evaluate(() => {
     for (let index = 1; index <= 300; index++) window.panelHarness.log.info('workspace', `行 ${index}`)

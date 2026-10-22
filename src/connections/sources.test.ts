@@ -106,19 +106,20 @@ describe('回放换成经服务的那份', () => {
     expect(activeSources(['service:sim']).map((source) => source.id)).toEqual(['service:sim'])
   })
 
-  it('回放只接管回放的交易所，别的交易所的实时数据源照旧', () => {
-    serviceSources.set([info('sim', 'sim'), info('other', 'other')])
+  it('能回放的交易所各接管各的（#394），不能回放的实时数据源照旧', () => {
+    serviceSources.set([info('sim', 'sim'), info('binance', 'binance'), info('bare', 'bare', ['replay'])])
     open()
-    expect(activeSources(['service:sim', 'service:other']).map((source) => source.id)).toEqual([
-      'service:other',
+    expect(activeSources(['service:sim', 'service:binance', 'service:bare']).map((source) => source.id)).toEqual([
       'replay-11@service:sim',
+      'replay-11@service:binance',
+      'service:bare',
     ])
   })
 
-  it('canReplaySource：经服务的、交易所是模拟的、服务声明了回放能力', () => {
-    serviceSources.set([info('sim', 'sim'), info('other', 'other'), info('bare', 'sim', ['replay'])])
+  it('canReplaySource：经服务的、服务声明了回放能力（不认交易所）', () => {
+    serviceSources.set([info('sim', 'sim'), info('binance', 'binance'), info('bare', 'sim', ['replay'])])
     expect(canReplaySource(serviceSources.get('service:sim')!)).toBe(true)
-    expect(canReplaySource(serviceSources.get('service:other')!)).toBe(false)
+    expect(canReplaySource(serviceSources.get('service:binance')!)).toBe(true)
     expect(canReplaySource(serviceSources.get('service:bare')!)).toBe(false)
   })
 })

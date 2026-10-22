@@ -166,7 +166,7 @@ export function createService(options: ServiceOptions): Service {
         cors,
       )
     }
-    const credentials = await routeCredentials(options.credentials ?? [], request, pathname)
+    const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)
     if (request.method !== 'GET')
       return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: CORS_METHODS })

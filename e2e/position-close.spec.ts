@@ -94,7 +94,7 @@ const dialog = (page: Page, name: string | RegExp) => page.getByRole('dialog', {
 const pickView = (page: Page, view: string) =>
   page.getByRole('group', { name: '视角' }).getByRole('button', { name: view, exact: true }).click()
 
-async function open(page: Page, settings: Record<string, unknown> = {}, settingsDialog = false) {
+async function open(page: Page, settings: Record<string, unknown> = {}, settingsDock = false) {
   await openPanel(page, {
     kind: 'positions',
     symbol: null,
@@ -102,7 +102,7 @@ async function open(page: Page, settings: Record<string, unknown> = {}, settings
     width: 1300,
     height: 380,
     settings,
-    settingsDialog,
+    settingsDock,
   })
   const account = await seed(page)
   await expect(page.getByRole('group', { name: '视角' })).toBeVisible()
@@ -119,7 +119,7 @@ test.describe('仓位簿的平仓', () => {
     const account = await open(page, {}, true)
     await rows(page).nth(2).click({ button: 'right' })
     await page.getByRole('menuitem', { name: '交易设置…' }).click()
-    const toggle = page.getByRole('dialog').getByRole('switch', { name: '一键交易' })
+    const toggle = page.locator('.kc-dock').getByRole('switch', { name: '一键交易' })
     await expect(toggle).toBeVisible()
     await expect(toggle).not.toBeChecked()
     await toggle.click()

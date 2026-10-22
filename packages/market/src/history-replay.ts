@@ -1,0 +1,289 @@
+import type { Bar, BarsRequest, Datafeed, Trade, TradesRequest } from '@katanaview/chart/datafeed'
+import { frameMs, parseFrame, type Frame } from './frames'
+import { bucketRule, bucketStart, combineBars } from './resample'
+
+// 真实历史的回放（#394）：把一个能按时间取历史的数据源（交易所的 REST：getBars / getTrades 带 start、end）按回放时钟放出来。
+// 模拟市场是时间的纯函数，给它回放时钟就是回放；交易所不是，所以由这个包装把「现在」截在回放时刻：
+// - K 线只给已经收盘的；正在走的那一根由回放时刻之前已经收盘的更细的柱合成（日 → 时 → 最细），不会提前露出这一根后来的最高最低价；
+//   还没有更细的柱收盘时只露开盘价。
+//   照 TradingView Bar Replay 的做法（一根一根放，不拆一根里面）与 NautilusTrader 的「柱在形成之前不可见」（bar-execution 文档，2026-10-18 读，见 #394 调研）。
+// - 逐笔只给成交时间不晚于回放时刻的；实时订阅按时间窗向前读（窗口按每窗的笔数自己伸缩），每次推 (上次推到的时刻, 回放时刻]。
+// - 盘口、强平、盘口历史、按价位汇总的成交：交易所没有这些的历史，回放里不给（数据源没有这个方法，面板显示不支持，不画假的）。
+// 只依赖 Datafeed 的历史语义，不认任何交易所；交易所特有的限制（币安永续的逐笔只能取最近 48 小时）由数据源经 tradesFrom 告诉它。
+
+export type ReplayClock = {
+  now(): number
+  /** 每 ms 毫秒调一次 tick，返回停止函数。 */
+  every(ms: number, tick: () => void): () => void
+}
+
+export type HistoryReplayOptions = {
+  /** 这个品种最细的原生周期（正在走的那根最后由它补到回放时刻）。 */
+  finest: (symbol: string) => string
+  /** 这个品种的逐笔最早能取到哪一刻，和取不到时给人看的原因；没有限制返回 null。 */
+  tradesFrom?: (symbol: string) => { time: number; text: string } | null
+  /** 墙钟（测试注入）：回放追到现在时，还没定下来的那几秒不读。 */
+  wall?: () => number
+}
+
+/** 订阅多久看一次回放时钟：同服务回放时最勤的定时（clock.ts 的 REPLAY_TICK_MS）。 */
+const TICK_MS = 100
+/** 一次最多补推多少根（回放一下跳得很远时，只推最近的这些）。同模拟市场。 */
+const BAR_CATCHUP = 2000
+/** 逐笔一次最多补推多久的（同模拟市场与线上续传的上限）。 */
+const STREAM_CATCHUP_MS = 10 * 60_000
+/** 逐笔每个时间窗最多要多少笔：到了上限说明这一窗可能被截（数据源给的是窗里最近的 limit 笔），窗减半重取。 */
+const WINDOW_LIMIT = 5000
+/** 每窗大约想要多少笔：少于一半就把窗放大一倍，多于两倍就缩小一半（交易所每页 100～1000 笔，一窗几页）。 */
+const WINDOW_TARGET = 1000
+const WINDOW_MIN_MS = 1000
+const WINDOW_MAX_MS = 60 * 60_000
+const WINDOW_START_MS = 60_000
+/** 回放追到现在时，最近这么久的逐笔可能还没落库，先不读。 */
+const SETTLE_MS = 2000
+/** 合正在走的那一根时，从大到小用的周期（都整除一天、互相嵌套）。 */
+const LADDER = ['D', 'H1', 'M1', 'S1']
+
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+const sameBar = (a: Bar, b: Bar) =>
+  a.time === b.time &&
+  a.open === b.open &&
+  a.high === b.high &&
+  a.low === b.low &&
+  a.close === b.close &&
+  a.volume === b.volume
+
+/** 周期的长度（月这类不定长的按 bucketEnd 算，这里只给比较大小用）。 */
+const spanOf = (frame: Frame) => frameMs(frame) ?? 31 * 86_400_000
+
+export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: HistoryReplayOptions): Datafeed {
+  const wall = options.wall ?? (() => Date.now())
+  const now = () => Math.floor(clock.now())
+
+  /**
+   * 正在走的那一根（开盘 open，还没收盘）到 at 为止的样子：从大到小用 LADDER 里比它小、不比最细周期细的周期，
+   * 每级只取完整收盘在 at 之前的柱，剩下的交给下一级。一根都没有（刚开盘、最细周期还没收第一根）返回 null。
+   */
+  async function forming(symbol: string, frame: Frame, open: number, at: number, signal: AbortSignal) {
+    const finest = parseFrame(options.finest(symbol))
+    if (!finest) return null
+    const span = spanOf(frame)
+    const finestMs = frameMs(finest) ?? Infinity
+    const parts: Bar[] = []
+    let cursor = open
+    for (const id of LADDER) {
+      const level = parseFrame(id)!
+      const ms = frameMs(level)!
+      if (ms >= span || ms < finestMs) continue
+      // 这一级到哪为止是完整收盘的：at 所在那一格的开头。
+      const upto = Math.floor(at / ms) * ms
+      if (upto - ms < cursor) continue
+      const bars = await feed.getBars({
+        symbol,
+        interval: id,
+        start: cursor,
+        end: upto - ms,
+        limit: Math.ceil((upto - cursor) / ms),
+        signal,
+      })
+      signal.throwIfAborted()
+      parts.push(...bars.filter((bar) => bar.time >= cursor && bar.time + ms <= upto))
+      cursor = upto
+    }
+    return parts.length ? combineBars(open, parts) : null
+  }
+
+  async function getBars(request: BarsRequest): Promise<Bar[]> {
+    const at = now()
+    const frame = parseFrame(request.interval)
+    if (!frame) throw new Error(`不认得这个周期：${request.interval}`)
+    const end = Math.min(request.end ?? at, at)
+    if (request.start !== undefined && request.start > end) return []
+    const bars = await feed.getBars({ ...request, end })
+    request.signal.throwIfAborted()
+    // 回放时刻所在的那一根（开盘不晚于回放时刻、还没收盘）：数据源给的是整根，换成截到回放时刻合出来的；
+    // 刚开盘、还没有更细的柱收盘时只露开盘价（开盘那一刻就知道的，同模拟市场在开盘那一刻的样子）。
+    const open = bucketStart(at, bucketRule(frame))
+    const last = bars[bars.length - 1]
+    if (!last || last.time < open) return bars
+    bars.pop()
+    const partial = await forming(request.symbol, frame, open, at, request.signal)
+    bars.push(
+      partial ?? {
+        time: last.time,
+        open: last.open,
+        high: last.open,
+        low: last.open,
+        close: last.open,
+        volume: 0,
+        ...(last.buyVolume === undefined ? {} : { buyVolume: 0 }),
+      },
+    )
+    return bars
+  }
+
+  async function getTrades(request: TradesRequest): Promise<Trade[]> {
+    const at = now()
+    const end = Math.min(request.end ?? at, at)
+    const from = options.tradesFrom?.(request.symbol)
+    if (from && end < from.time) throw new Error(from.text)
+    const start = from ? Math.max(request.start ?? from.time, from.time) : request.start
+    if (start !== undefined && start > end) return []
+    return feed.getTrades!({ ...request, ...(start === undefined ? {} : { start }), end })
+  }
+
+  const replay: Datafeed = {
+    getBars,
+    subscribeBars({ symbol, interval }, onBar, onStatus) {
+      const abort = new AbortController()
+      let last: Bar | null = null
+      let seen = NaN
+      let busy = false
+      let again = false
+      let live: boolean | null = null
+      const report = (up: boolean, message?: string) => {
+        if (live === up && up) return
+        live = up
+        onStatus?.(up, message)
+      }
+      const tick = async () => {
+        if (busy) {
+          again = true
+          return
+        }
+        busy = true
+        try {
+          do {
+            again = false
+            const at = now()
+            if (at === seen) continue
+            const bars = await getBars({
+              symbol,
+              interval,
+              ...(last ? { start: last.time } : {}),
+              end: at,
+              limit: last ? BAR_CATCHUP : 1,
+              signal: abort.signal,
+            })
+            if (abort.signal.aborted) return
+            seen = at
+            report(true)
+            for (const bar of bars) {
+              if (last && (bar.time < last.time || sameBar(last, bar))) continue
+              last = bar
+              onBar(bar)
+            }
+          } while (again && !abort.signal.aborted)
+        } catch (error) {
+          if (!abort.signal.aborted) report(false, `回放取 K 线失败：${errorText(error)}`)
+        } finally {
+          busy = false
+        }
+      }
+      void tick()
+      const stop = clock.every(TICK_MS, () => void tick())
+      return () => {
+        abort.abort()
+        stop()
+      }
+    },
+  }
+
+  if (!feed.getTrades) return replay
+
+  return {
+    ...replay,
+    getTrades,
+    subscribeTrades({ symbol }, onTrades, onStatus) {
+      const abort = new AbortController()
+      /** 已经推到哪一刻（含）。 */
+      let sent = now()
+      /** 已经从数据源读到哪一刻（含）；buffer 是读到了、还没推的（升序）。 */
+      let covered = sent
+      let buffer: Trade[] = []
+      let window = WINDOW_START_MS
+      let busy = false
+      let again = false
+      let state: string | null = null
+      const report = (up: boolean, message?: string) => {
+        const key = `${up}|${message ?? ''}`
+        if (state === key) return
+        state = key
+        onStatus?.(up, message)
+      }
+
+      /** 读到 at 为止（读一窗、多读一点也行：读到的只放在这里，过了回放时刻才推）。 */
+      async function fill(at: number) {
+        while (covered < at) {
+          // 往前多读一窗省请求，但不读到还没定下来的最近几秒（回放时刻本身总要读到）。
+          const end = Math.min(covered + window, Math.max(at, Math.floor(wall()) - SETTLE_MS))
+          const trades = await feed.getTrades!({
+            symbol,
+            start: covered + 1,
+            end,
+            limit: WINDOW_LIMIT,
+            signal: abort.signal,
+          })
+          abort.signal.throwIfAborted()
+          if (trades.length >= WINDOW_LIMIT && window > WINDOW_MIN_MS) {
+            window = Math.max(WINDOW_MIN_MS, Math.floor(window / 2))
+            continue
+          }
+          buffer.push(...trades)
+          covered = end
+          if (trades.length < WINDOW_TARGET / 2) window = Math.min(WINDOW_MAX_MS, window * 2)
+          else if (trades.length > WINDOW_TARGET * 2) window = Math.max(WINDOW_MIN_MS, Math.floor(window / 2))
+        }
+      }
+
+      const tick = async () => {
+        if (busy) {
+          again = true
+          return
+        }
+        busy = true
+        try {
+          do {
+            again = false
+            const at = now()
+            if (at <= sent) continue
+            // 一下跳得很远：只推最近这一段，中间的不读。
+            if (at - sent > STREAM_CATCHUP_MS) {
+              sent = at - STREAM_CATCHUP_MS
+              buffer = buffer.filter((trade) => trade.time > sent)
+              covered = Math.max(covered, sent)
+            }
+            const from = options.tradesFrom?.(symbol)
+            if (from && at < from.time) {
+              // 这一刻数据源给不了逐笔：明说，不推，回放走进能取的区间后再接着推。
+              sent = at
+              covered = Math.max(covered, at)
+              buffer = []
+              report(false, from.text)
+              continue
+            }
+            // 能取的区间从中间开始：之前的不读（数据源会拒）。
+            if (from && covered < from.time - 1) covered = from.time - 1
+            await fill(at)
+            const ready = buffer.filter((trade) => trade.time <= at)
+            buffer = buffer.slice(ready.length)
+            sent = at
+            report(true)
+            if (ready.length) onTrades(ready)
+          } while (again && !abort.signal.aborted)
+        } catch (error) {
+          if (!abort.signal.aborted) report(false, `回放取逐笔失败：${errorText(error)}`)
+        } finally {
+          busy = false
+        }
+      }
+      void tick()
+      const stop = clock.every(TICK_MS, () => void tick())
+      return () => {
+        abort.abort()
+        stop()
+      }
+    },
+  }
+}

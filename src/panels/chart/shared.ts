@@ -142,38 +142,42 @@ export function chartRule(settings: Settings, layers: readonly Layer[]): TradeBa
   return ms && ms <= DAY ? { type: 'time', ms } : null
 }
 
-/** 足迹的内容、显示方式、配色（照 ATAS 的 Footprint 设置，名字照它的英文；第二足迹用同一份）。 */
+/**
+ * 足迹的内容、显示方式、配色（选项与顺序照 ATAS 的 Footprint 设置；第二足迹用同一份）。名字：普通词用中文，
+ * Delta、Bid、Ask 这类订单流术语保留（跟图例、指标里的叫法一致）；Profile 译成「分布」，跟 TradingView 中文版的「成交量分布」同一个词
+ * （cn.tradingview.com/support/solutions/43000703407/，2026-10-17 读）。
+ */
 export const FOOTPRINT_CONTENT = [
-  ['volume', 'Volume'],
-  ['trades', 'Trades'],
-  ['volumeTrades', 'Volume and Trades'],
-  ['volumeDelta', 'Volume and Delta'],
+  ['volume', '成交量'],
+  ['trades', '成交笔数'],
+  ['volumeTrades', '成交量与笔数'],
+  ['volumeDelta', '成交量与 Delta'],
   ['delta', 'Delta'],
-  ['centeredDelta', 'Centered Delta'],
+  ['centeredDelta', '居中 Delta'],
   ['bidAsk', 'Bid × Ask'],
-  ['centeredBidAsk', 'Centered Bid × Ask'],
+  ['centeredBidAsk', '居中 Bid × Ask'],
   ['bidAskSlash', 'Bid/Ask'],
-  ['none', 'None'],
+  ['none', '无'],
 ] as const satisfies readonly (readonly [FootprintContent, string])[]
 export const FOOTPRINT_MODE = [
-  ['fullRow', 'Full Row'],
-  ['bidAskProfile', 'Bid/Ask Profile'],
-  ['volumeProfile', 'Volume Profile'],
-  ['tradesProfile', 'Trades Profile'],
-  ['deltaProfile', 'Delta Profile'],
-  ['bidAskLadder', 'Bid/Ask Ladder'],
-  ['posNegDelta', 'Positive/Negative Delta Profile'],
+  ['fullRow', '整行'],
+  ['bidAskProfile', 'Bid/Ask 分布'],
+  ['volumeProfile', '成交量分布'],
+  ['tradesProfile', '笔数分布'],
+  ['deltaProfile', 'Delta 分布'],
+  ['bidAskLadder', 'Bid/Ask 阶梯'],
+  ['posNegDelta', '正负 Delta 分布'],
 ] as const satisfies readonly (readonly [FootprintMode, string])[]
 export const FOOTPRINT_COLORS = [
   ['delta', 'Delta'],
-  ['solid', 'Solid'],
-  ['volumeProportion', 'Volume Proportion'],
-  ['tradesProportion', 'Trades Proportion'],
-  ['bidAskProportion', 'Bid/Ask Volume Proportion'],
-  ['heatVolume', 'Heatmap by Volume'],
-  ['heatTrades', 'Heatmap by Trades'],
-  ['heatDelta', 'Heatmap by Delta'],
-  ['none', 'None'],
+  ['solid', '纯色'],
+  ['volumeProportion', '成交量占比'],
+  ['tradesProportion', '笔数占比'],
+  ['bidAskProportion', 'Bid/Ask 量占比'],
+  ['heatVolume', '成交量热力'],
+  ['heatTrades', '笔数热力'],
+  ['heatDelta', 'Delta 热力'],
+  ['none', '无'],
 ] as const satisfies readonly (readonly [FootprintColors, string])[]
 const oneOf = <T extends string>(options: readonly (readonly [T, string])[], value: unknown, fallback: T): T =>
   options.find(([id]) => id === value)?.[0] ?? fallback
@@ -337,6 +341,14 @@ export function barRule(settings: Settings): TradeBarRule | null {
 // 美国线 · 蜡烛 · 空心蜡烛 · 成交量柱 ｜ 线 · 带标记的线 · 阶梯线 ｜ 面积 · HLC 面积 · 基线 ｜ 柱状 · 高低 ｜ 足迹 · TPO ｜ Heikin Ashi。
 // TradingView 没有的 Order Flow（ATAS）放进最贴近的订单流一组，隐藏（ATAS 的 Hidden）单列一组放最后。
 // 收藏的图型在工具条上也照这个顺序排（多选字段存的就是选项的顺序）。
+/**
+ * 图型的中文名（#352）：照 TradingView 中文版。Footprint 是「成交量轨迹」（TradingView 中文博客《新图表类型 — 成交量轨迹》，
+ * 英文名 Volume footprint）、TPO 是「时间价格机会（TPO）」（《时间价格机会（TPO） — 现在是一种图表类型》），都读自
+ * tradingview.com/blog/cn/，2026-10-17。Order Flow 没查到 TradingView 里的同名图型，按主会话定的规则保留英文专有名词。
+ * 图型菜单与设置栏的页签用同一份写法。
+ */
+export const FOOTPRINT_NAME = '成交量轨迹'
+export const TPO_NAME = '时间价格机会（TPO）'
 export const CHART_TYPES = [
   ['bars', '美国线'],
   ['candles', '蜡烛'],
@@ -350,8 +362,8 @@ export const CHART_TYPES = [
   ['baseline', '基线'],
   ['columns', '柱状'],
   ['highLow', '高低'],
-  ['footprint', 'Footprint'],
-  ['tpo', 'TPO'],
+  ['footprint', FOOTPRINT_NAME],
+  ['tpo', TPO_NAME],
   ['orderFlow', 'Order Flow'],
   ['heikinAshi', 'Heikin Ashi'],
   ['hidden', '隐藏'],
@@ -391,8 +403,13 @@ export const FOOTPRINT_PRESETS: readonly {
   content?: FootprintContent
   mode?: FootprintMode
 }[] = [
-  { label: 'Volume', hotkey: 'chart.footprint.volume', keys: hotkeyKeys('chart.footprint.volume'), content: 'volume' },
-  { label: 'Trades', hotkey: 'chart.footprint.trades', keys: hotkeyKeys('chart.footprint.trades'), content: 'trades' },
+  { label: '成交量', hotkey: 'chart.footprint.volume', keys: hotkeyKeys('chart.footprint.volume'), content: 'volume' },
+  {
+    label: '成交笔数',
+    hotkey: 'chart.footprint.trades',
+    keys: hotkeyKeys('chart.footprint.trades'),
+    content: 'trades',
+  },
   {
     label: 'Bid × Ask',
     hotkey: 'chart.footprint.bidAsk',
@@ -400,12 +417,12 @@ export const FOOTPRINT_PRESETS: readonly {
     content: 'bidAsk',
   },
   {
-    label: 'Delta Profile',
+    label: 'Delta 分布',
     hotkey: 'chart.footprint.deltaProfile',
     keys: hotkeyKeys('chart.footprint.deltaProfile'),
     mode: 'deltaProfile',
   },
-  { label: 'Volume and Delta', content: 'volumeDelta' },
+  { label: '成交量与 Delta', content: 'volumeDelta' },
 ]
 
 export const SCALES = [

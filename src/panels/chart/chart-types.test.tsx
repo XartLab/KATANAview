@@ -54,7 +54,7 @@ describe('图型下拉', () => {
       ['线', '带标记的线', '阶梯线'],
       ['面积', 'HLC 面积', '基线'],
       ['柱状', '高低'],
-      ['Footprint', 'TPO', 'Order Flow'],
+      ['成交量轨迹', '时间价格机会（TPO）', 'Order Flow'],
       ['Heikin Ashi'],
       ['隐藏'],
     ])
@@ -66,7 +66,7 @@ describe('图型下拉', () => {
     expect(Object.fromEntries(entries.filter((entry) => entry.keys).map((entry) => [entry.label, entry.keys]))).toEqual(
       {
         蜡烛: 'Shift+C',
-        Footprint: 'Shift+K',
+        成交量轨迹: 'Shift+K',
         空心蜡烛: 'Shift+T',
         线: 'Shift+L',
         美国线: 'Shift+B',
@@ -95,7 +95,7 @@ describe('图型下拉', () => {
     const { ctx, actions } = fakeCtx()
     const entries = rows(menuOf('chartType', ctx).entries)
     entries.find((entry) => entry.label === '隐藏')!.onSelect!()
-    entries.find((entry) => entry.label === 'TPO')!.onSelect!()
+    entries.find((entry) => entry.label === '时间价格机会（TPO）')!.onSelect!()
     expect(actions).toEqual([
       { type: 'set', key: 'chartType', value: 'hidden' },
       { type: 'set', key: 'chartType', value: 'tpo' },
@@ -103,9 +103,9 @@ describe('图型下拉', () => {
     ])
   })
 
-  it('Footprint 一行带子菜单：Volume · Trades · Bid × Ask · Delta Profile · Volume and Delta · 分隔线 · Footprint 设置…', () => {
+  it('成交量轨迹（Footprint）一行带子菜单：成交量 · 成交笔数 · Bid × Ask · Delta 分布 · 成交量与 Delta · 分隔线 · 成交量轨迹设置…', () => {
     const { ctx, actions, dialogs } = fakeCtx({ chartType: 'footprint' })
-    const footprint = rows(menuOf('chartType', ctx).entries).find((entry) => entry.label === 'Footprint')!
+    const footprint = rows(menuOf('chartType', ctx).entries).find((entry) => entry.label === '成交量轨迹')!
     expect(footprint.type).toBe('submenu')
     expect(footprint.keys).toBe('Shift+K')
     expect(footprint.checked).toBe(true)
@@ -115,29 +115,29 @@ describe('图型下拉', () => {
         entry.type === 'separator' ? '——' : `${entry.label}${'keys' in entry && entry.keys ? ` ${entry.keys}` : ''}`,
       ),
     ).toEqual([
-      'Volume Alt+V',
-      'Trades Alt+T',
+      '成交量 Alt+V',
+      '成交笔数 Alt+T',
       'Bid × Ask Alt+B',
-      'Delta Profile Alt+D',
-      'Volume and Delta',
+      'Delta 分布 Alt+D',
+      '成交量与 Delta',
       '——',
-      'Footprint 设置…',
+      '成交量轨迹设置…',
     ])
     expect(sub.length - 2).toBe(FOOTPRINT_PRESETS.length)
-    // 当前内容是 Bid × Ask（默认），显示方式是 Full Row：只有 Bid × Ask 打勾。
+    // 当前内容是 Bid × Ask（默认），显示方式是整行：只有 Bid × Ask 打勾。
     expect(
       rows(sub)
         .filter((entry) => entry.checked)
         .map((entry) => entry.label),
     ).toEqual(['Bid × Ask'])
     // 点子项：切到 Footprint 并改内容；点「Footprint 设置…」打开 Footprint 设置页。
-    const volumeDelta = rows(sub).find((entry) => entry.label === 'Volume and Delta') as Item
+    const volumeDelta = rows(sub).find((entry) => entry.label === '成交量与 Delta') as Item
     volumeDelta.onSelect()
     expect(actions).toEqual([
       { type: 'set', key: 'chartType', value: 'footprint' },
       { type: 'set', key: 'footprintContent', value: 'volumeDelta' },
     ])
-    ;(rows(sub).find((entry) => entry.label === 'Footprint 设置…') as Item).onSelect()
+    ;(rows(sub).find((entry) => entry.label === '成交量轨迹设置…') as Item).onSelect()
     expect(dialogs).toEqual(['settings:footprint'])
     // 点 Footprint 这一行本身：切到 Footprint，内容不动。
     actions.length = 0
@@ -147,7 +147,7 @@ describe('图型下拉', () => {
 
   it('不在 Footprint 上时，子菜单里没有项打勾', () => {
     const footprint = rows(menuOf('chartType', fakeCtx({ chartType: 'candles' }).ctx).entries).find(
-      (entry) => entry.label === 'Footprint',
+      (entry) => entry.label === '成交量轨迹',
     ) as Submenu
     expect(footprint.checked).toBe(false)
     expect(rows(footprint.entries).filter((entry) => entry.checked)).toEqual([])

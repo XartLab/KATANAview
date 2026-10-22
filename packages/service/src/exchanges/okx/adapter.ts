@@ -8,7 +8,7 @@ import type {
   Trade,
   TradesRequest,
 } from '@katanaview/market/wire'
-import { withResample, type Instrument, type Quote24h } from '@katanaview/market'
+import { withHistoryReplay, withResample, type Instrument, type Quote24h } from '@katanaview/market'
 import {
   CAPABILITY_IDS,
   type Capability,
@@ -17,7 +17,7 @@ import {
   type ServedSource,
   type SourceInfo,
 } from '@katanaview/market/wire'
-import type { SourceAdapter } from '../sources.ts'
+import type { SourceAdapter } from '../../sources.ts'
 import { subscribeOkxDepth } from './depth.ts'
 import {
   candleChannel,
@@ -73,6 +73,8 @@ export const MAX_ROWS_PER_CALL = 5000
 export const MAX_LIVE_QUOTES = 200
 /** 预设里 OKX 不原生、由 withResample 从日 / 月线合出来的周期。 */
 const SYNTHESIZED_PRESETS = ['D2', 'D3', 'MN3', 'MN6', 'Y']
+/** 历史逐笔能往回取多久（3 个月按 90 天算，留一天余量）。 */
+const HISTORY_TRADES_WINDOW_MS = 89 * 86_400_000
 const CANDLES_PAGE = 300
 const HISTORY_CANDLES_PAGE = 100
 const TRADES_PAGE = 500
@@ -133,7 +135,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       liquidations: unsupported('这一版没接 OKX 的强平推送（liquidation-orders 通道的字段与历史深度待核对）'),
       depthHistory: unsupported('OKX 没有公开的历史盘口'),
       volumeAtPrice: unsupported('OKX 没有按价格汇总的成交接口，不拿 K 线凑'),
-      replay: unsupported('回放这一版只有模拟行情支持'),
+      replay: { ok: true },
       account: options.account ? options.account.capabilities().account : unsupported('这个入口没有接账户'),
       trading: options.account ? options.account.capabilities().trading : unsupported('这个入口没有接账户'),
     }
@@ -548,6 +550,22 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
         directory: () => directory(now()),
         subscribeQuotes: (refs, onQuotes) => subscribeQuotes(refs, onQuotes, now),
         ...(options.account ? { account: options.account.feed } : {}),
+      }
+    },
+    // 回放（#394）：按回放时钟放 REST 取到的历史（withHistoryReplay）。K 线走 history-candles；逐笔走 history-trades，
+    // OKX 文档写它只有最近 3 个月（2026-10 记忆，待核对官方文档），更早的回放里没有逐笔、明说原因。
+    replay(clock): ServedSource {
+      const now = () => Date.now()
+      return {
+        feed: withHistoryReplay(withResample(feed(now), { native: () => NATIVE_FRAMES }), clock, {
+          finest: () => 'M1',
+          tradesFrom: () => ({
+            time: Date.now() - HISTORY_TRADES_WINDOW_MS,
+            text: 'OKX 的历史逐笔只能取最近 3 个月，这一段回放没有逐笔',
+          }),
+        }),
+        // 目录照实时的，24 小时行情是现在的、不是回放那一刻的，回放里不给。
+        directory: async () => ({ instruments: (await loadCatalog(now())).instruments, quotes: new Map() }),
       }
     },
     close() {

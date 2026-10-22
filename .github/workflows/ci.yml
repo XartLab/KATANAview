@@ -16,6 +16,9 @@ concurrency:
 # 在哪跑由仓库变量定（装法见 docs/contributing/ci-runner.md）：
 # - 门禁读 RUNS_ON：不设是 GitHub 的 ubuntu-latest；设成 ["self-hosted","linux","katana"] 就在任何一台自托管 runner 上跑，不用 Docker。
 # - 浏览器测试要在 Playwright 镜像（容器）里跑，读 RUNS_ON_DOCKER，只派给装了 Docker、打了 docker 标签的那台；不设就跟门禁一样读 RUNS_ON。
+# - CI_5070X_ENABLED=true 时，main 的 push 与手动触发的门禁、汇总浏览器报告发给 5070X 的 ARC 池 ci-5070x-linux（ARC 池只认池名当标签）。
+#   PR 不发过去：2026-10-22 试过，PR 的任务在 ci-5070x-linux 上排了两个多小时没人接，main 的照常接。
+#   浏览器分片一律走 RUNS_ON_DOCKER：ci-5070x-docker 上的分片跑到一半就「runner 与服务器失联」（同日 main 上连续两轮 4 片全断），修好前不往那派。
 # 仓库公开后切回 ubuntu-latest：自托管 runner 会执行 fork PR 的代码。
 jobs:
   gate:

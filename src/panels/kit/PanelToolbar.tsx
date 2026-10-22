@@ -135,7 +135,7 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
 
 /** 面板自己的 ⋮ 菜单：设置与自定义工具条（原来跟「收起的工具」混在一个 ⋮ 里）。 */
 const panelEntries = (ctx: PanelContext): MenuEntry[] => [
-  { type: 'item', label: '设置…', onSelect: () => ctx.openSettings() },
+  { type: 'item', label: '设置…', onSelect: () => ctx.toggleSettings() },
   { type: 'item', label: '自定义工具条…', onSelect: () => ctx.openSettings('toolbar') },
 ]
 

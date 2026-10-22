@@ -138,9 +138,9 @@ module.exports = {
       name: 'okx-api-behind-interface',
       severity: 'error',
       comment:
-        'okx-api（第三方 SDK，#404）只在 packages/service/src/okx/rest.ts 与 stream.ts（公开行情，免密钥）和 okx/account/rest.ts 与 stream.ts（账户只读，#405，密钥只在这两个文件里）里引用，别处认我们自己的 OkxRest / OkxStream / OkxPrivateRest / OkxPrivateStream 接口：换库、换版本只动这四个文件，测试里也能换成假实现。' +
-        '公开行情那两个文件调用的方法另有测试守着（okx/no-secrets.test.ts：只许公开行情的方法，没有密钥、账户、下单）；账户那两个文件由 okx/account/no-orders.test.ts 守着（只有读，没有任何下单、撤单、改单的调用）。',
-      from: { pathNot: '^packages/service/src/okx/(account/)?(rest|stream)\\.ts$' },
+        'okx-api（第三方 SDK，#404）只在 packages/service/src/exchanges/okx/rest.ts 与 stream.ts（公开行情，免密钥）和 exchanges/okx/account/rest.ts 与 stream.ts（账户只读，#405，密钥只在这两个文件里）里引用，别处认我们自己的 OkxRest / OkxStream / OkxPrivateRest / OkxPrivateStream 接口：换库、换版本只动这四个文件，测试里也能换成假实现。' +
+        '公开行情那两个文件调用的方法另有测试守着（exchanges/okx/no-secrets.test.ts：只许公开行情的方法，没有密钥、账户、下单）；账户那两个文件由 exchanges/okx/account/no-orders.test.ts 守着（只有读，没有任何下单、撤单、改单的调用）。',
+      from: { pathNot: '^packages/service/src/exchanges/okx/(account/)?(rest|stream)\\.ts$' },
       to: { path: 'node_modules/okx-api/' },
     },
     {
