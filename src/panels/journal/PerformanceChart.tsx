@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createChart, type Bar, type ChartApi } from '@katanaview/chart'
+import { formatMoneyAmount } from '@katanaview/ledger'
 import { useEffect, useRef } from 'react'
 import type { CurveMode } from './journal-view'
 import { readStatsPalette } from '../kit/stats-chart'
@@ -12,11 +13,14 @@ import { readStatsPalette } from '../kit/stats-chart'
 export function PerformanceChart({
   bars,
   mode,
+  currency,
   label,
 }: {
   /** 曲线上的点（每点一根「柱」，见 journal-view 的 performanceBars）。 */
   bars: readonly Bar[]
   mode: CurveMode
+  /** 统计的币种：纵轴刻度、十字线的价格标签按它的位数加千分位写，跟旁边卡片是同一种写法（#365）。 */
+  currency: string
   label: string
 }) {
   const host = useRef<HTMLDivElement>(null)
@@ -52,6 +56,10 @@ export function PerformanceChart({
       api.remove()
     }
   }, [])
+
+  useEffect(() => {
+    chart.current?.applyOptions({ priceFormatter: (value) => formatMoneyAmount(String(value), currency) })
+  }, [currency])
 
   useEffect(() => {
     const api = chart.current

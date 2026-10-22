@@ -377,6 +377,13 @@ export type ChartOptions = {
   colors: ChartColors
   /** 价格小数位；null = 从数据推断。 */
   precision: number | null
+  /**
+   * 价格轴上价格的写法（刻度、十字线的价格标签、现价标签、主价格轴上的最新值标签、可画层经 scope.format 写的价格都走它）；
+   * null 按 precision 写，不带千分位。入口形状照 lightweight-charts 的 localization.priceFormatter（2026-10-22 读自其公开文档，
+   * 只参考接口形状，不抄代码）：宿主给一个 (price) => string，币种位数、千分位、股票手数等都由宿主决定，引擎不知道品种。
+   * 只管主图价格轴的常规与对数坐标（百分比、以 100 为基准是相对坐标）；副图指标的轴按指标精度写，副价格轴按序列精度写。
+   */
+  priceFormatter: ((price: number) => string) | null
   priceScale: {
     mode: PriceScaleMode
     inverted: boolean
@@ -522,6 +529,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   seriesType: 'candles',
   colors: DEFAULT_COLORS,
   precision: null,
+  priceFormatter: null,
   priceScale: {
     mode: 'normal',
     inverted: false,

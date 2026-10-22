@@ -510,3 +510,18 @@ describe('样式补齐选项', () => {
     })
   })
 })
+
+describe('priceFormatter 选项', () => {
+  it('建图与改选项都落到主价格轴上；给 null 退回按精度写；百分比坐标不用它', () => {
+    const format = (price: number) => `<${price.toFixed(1)}>`
+    const model = new ChartModel({ priceFormatter: format })
+    expect(model.price.format(1234.5, 2)).toBe('<1234.5>')
+    expect(model.paneFormat(model.mainPane)(2)).toBe('<2.0>')
+    model.applyOptions({ priceFormatter: null })
+    expect(model.price.format(1234.5, 2)).toBe('1234.50')
+    model.applyOptions({ priceFormatter: format, priceScale: { mode: 'percent' } })
+    expect(model.price.format(1234.5, 2).startsWith('<')).toBe(false)
+    model.applyOptions({ priceScale: { mode: 'normal' } })
+    expect(model.price.format(7, 2)).toBe('<7.0>')
+  })
+})

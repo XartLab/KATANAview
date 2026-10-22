@@ -111,6 +111,7 @@ export class ChartModel {
     this.options = mergeOptions(DEFAULT_OPTIONS, initial)
     this.time = new TimeScale(this.options.timeScale)
     this.price = new PriceScale(this.options.priceScale)
+    this.price.formatter = this.options.priceFormatter
     this.mainPane = {
       id: 'main',
       price: this.price,
@@ -128,6 +129,7 @@ export class ChartModel {
     this.options = mergeOptions(previous, patch)
     if (patch.timeScale) this.time.setOptions(patch.timeScale)
     if (patch.priceScale) this.price.setOptions(patch.priceScale)
+    this.price.formatter = this.options.priceFormatter
     const scale = this.options.priceScale
     // 主价格轴换了边：序列的价格轴 id 指的是哪一边没变，谁是主价格轴、谁是副价格轴跟着换。
     if (scale.side !== previous.priceScale.side) this.syncOverlays()
@@ -311,7 +313,11 @@ export class ChartModel {
     if (id === this.secondarySide()) return { price: value, text: value.toFixed(series.precision), axis: 'secondary' }
     return {
       price: value,
-      text: this.price.relative ? this.price.format(value, this.precision) : value.toFixed(series.precision),
+      text: this.price.relative
+        ? this.price.format(value, this.precision)
+        : this.price.formatter
+          ? this.price.formatter(value)
+          : value.toFixed(series.precision),
       axis: 'primary',
     }
   }

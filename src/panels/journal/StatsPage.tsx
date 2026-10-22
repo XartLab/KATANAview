@@ -73,7 +73,12 @@ export function StatsPage({ stats, now, annualDays }: { stats: JournalStats; now
             onValue={(value) => setMode(value === 'daily' ? 'daily' : 'cumulative')}
           />
         </header>
-        <PerformanceChart bars={bars} mode={mode} label={`绩效曲线（${mode === 'daily' ? '每日' : '累计'}净盈亏）`} />
+        <PerformanceChart
+          bars={bars}
+          mode={mode}
+          currency={unit}
+          label={`绩效曲线（${mode === 'daily' ? '每日' : '累计'}净盈亏）`}
+        />
       </section>
       <TradingCalendar stats={stats} now={now} />
       <div className="kc-jr-two">
