@@ -1,12 +1,15 @@
-import type { RawPrint, ReplayPort, Venue, VenueOrderIn, VenueRestoreIn } from './types.ts'
+import type { RawBar, RawPrint, ReplayFidelity, ReplayPort, Venue, VenueOrderIn, VenueRestoreIn } from './types.ts'
 
-// 测试用的回放来源：测试自己决定「回放到哪一刻」「这一刻放出哪几笔逐笔成交」。只给测试用：产品代码不许引入
+// 测试用的回放来源：测试自己决定「回放到哪一刻」「这一刻放出哪几笔逐笔成交 / 哪几根已收盘的 K 线」「有没有逐笔」。只给测试用：产品代码不许引入
 // （依赖规则 no-test-data-in-product）；浏览器测试用本机服务的模拟市场回放，不用它。
 
 export function createFakeReplayPort() {
   let current: { session: number; time: number } | null = null
   const listeners = new Set<() => void>()
   const tapes = new Map<string, Set<(prints: RawPrint[]) => void>>()
+  const barTapes = new Map<string, Set<(bars: RawBar[]) => void>>()
+  /** 没有逐笔（按 K 线估算）的品种。 */
+  const barOnly = new Set<string>()
   const key = (session: number, instrument: string) => `${session}|${instrument}`
   const notify = () => {
     for (const listener of listeners) listener()
@@ -17,11 +20,18 @@ export function createFakeReplayPort() {
       listeners.add(listener)
       return () => void listeners.delete(listener)
     },
+    fidelity: (_session, instrument): ReplayFidelity => (barOnly.has(instrument) ? 'bar' : 'tick'),
     tape: (session, instrument, onPrints) => {
       const set = tapes.get(key(session, instrument)) ?? new Set()
       set.add(onPrints)
       tapes.set(key(session, instrument), set)
       return () => void set.delete(onPrints)
+    },
+    bars: (session, instrument, onBars) => {
+      const set = barTapes.get(key(session, instrument)) ?? new Set()
+      set.add(onBars)
+      barTapes.set(key(session, instrument), set)
+      return () => void set.delete(onBars)
     },
   }
   return {
@@ -45,8 +55,22 @@ export function createFakeReplayPort() {
       if (last) current = { ...current, time: Math.max(current.time, last.time) }
       for (const listener of tapes.get(key(current.session, instrument)) ?? []) listener(prints)
     },
+    /** 这个品种没有逐笔（之后开的回放账户按 K 线估算）；only 为 false 改回有。 */
+    barsOnly(instrument: string, only = true) {
+      if (only) barOnly.add(instrument)
+      else barOnly.delete(instrument)
+    },
+    /** 放出这几根已收盘的 K 线；回放时刻跟到最后一根的收盘。 */
+    feedBars(instrument: string, bars: RawBar[]) {
+      if (!current) throw new Error('没有在回放')
+      const last = bars[bars.length - 1]
+      if (last) current = { ...current, time: Math.max(current.time, last.end) }
+      for (const listener of barTapes.get(key(current.session, instrument)) ?? []) listener(bars)
+    },
     /** 订阅着的逐笔数（看订阅有没有撤掉）。 */
     tapeCount: () => [...tapes.values()].reduce((sum, set) => sum + set.size, 0),
+    /** 订阅着的 K 线数。 */
+    barTapeCount: () => [...barTapes.values()].reduce((sum, set) => sum + set.size, 0),
   }
 }
 

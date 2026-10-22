@@ -12,7 +12,7 @@
 // （币安 USDⓈ-M 的 aggTrades 文档写明只能查最近 48 小时，#394 调研 2026-10-18 读，待在真接口上核对），更早的回放里没有逐笔、明说原因。
 
 import { withHistoryReplay, withResample } from '@katanaview/market'
-import { CAPABILITY_IDS, type Capability, type SourceInfo } from '@katanaview/market/wire'
+import { CAPABILITY_IDS, type Capability, type ReplayHistory, type SourceInfo } from '@katanaview/market/wire'
 import type { SourceAdapter } from '../../sources.ts'
 import { createBars } from './bars.ts'
 import { createCatalog } from './catalog.ts'
@@ -27,6 +27,24 @@ export const BINANCE_SOURCE_ID = 'binance'
 
 export type { BinanceEndpoints } from './endpoints.ts'
 export type { BinanceTuning } from './market.ts'
+
+/** 永续逐笔能往回取多久：文档写 48 小时，留几分钟余量（请求在路上时窗口还在往前走）。 */
+const PERP_TRADES_WINDOW_MS = 48 * 3_600_000 - 5 * 60_000
+
+/**
+ * 回放里的历史（#394）：永续没有秒级 K 线，逐笔只有最近 48 小时，更早的回放交易按 1 分钟线估算；现货逐笔全程都有。
+ * 连接器截逐笔（tradesFrom）和回放场所定撮合口径（能力声明的 replayHistory）用的是这同一张表。
+ */
+const REPLAY_HISTORY: ReplayHistory[] = [
+  {
+    product: 'perp',
+    finest: 'M1',
+    tradesWindowMs: PERP_TRADES_WINDOW_MS,
+    text: '币安永续的逐笔只能取最近 48 小时，这一段回放没有逐笔',
+  },
+  { product: 'spot', finest: 'S1', tradesWindowMs: null, text: '' },
+]
+const historyOf = (symbol: string) => REPLAY_HISTORY.find((item) => item.product === parseRef(symbol)?.product)
 
 const unsupported = (text: string): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
 
@@ -52,6 +70,7 @@ export function binanceInfo(): SourceInfo {
     firstTime: FIRST_TIME,
     state: 'ready',
     capabilities,
+    replayHistory: REPLAY_HISTORY,
   }
 }
 
@@ -99,11 +118,11 @@ export function binanceAdapter(options: MarketOptions = {}): SourceAdapter {
     open: () => source,
     replay: (clock) => ({
       feed: withHistoryReplay(source.feed, clock, {
-        finest: (symbol) => (parseRef(symbol)?.product === 'perp' ? 'M1' : 'S1'),
-        tradesFrom: (symbol) =>
-          parseRef(symbol)?.product === 'perp'
-            ? { time: Date.now() - PERP_TRADES_WINDOW_MS, text: '币安永续的逐笔只能取最近 48 小时，这一段回放没有逐笔' }
-            : null,
+        finest: (symbol) => historyOf(symbol)?.finest ?? 'S1',
+        tradesFrom: (symbol) => {
+          const history = historyOf(symbol)
+          return history?.tradesWindowMs ? { time: Date.now() - history.tradesWindowMs, text: history.text } : null
+        },
       }),
       // 目录照实时的，24 小时行情是现在的、不是回放那一刻的，回放里不给。
       async directory() {
@@ -112,6 +131,3 @@ export function binanceAdapter(options: MarketOptions = {}): SourceAdapter {
     }),
   }
 }
-
-/** 永续逐笔能往回取多久：文档写 48 小时，留几分钟余量（请求在路上时窗口还在往前走）。 */
-const PERP_TRADES_WINDOW_MS = 48 * 3_600_000 - 5 * 60_000

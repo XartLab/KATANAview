@@ -6,14 +6,23 @@
 // - 账户行情的价格总线：account.quote.watch 订阅的品种，回放到的逐笔一来就通知。
 
 import { D, type InstrumentInput } from '@katanaview/ledger'
-import type { RawPrint, ReplayPort } from '@katanaview/execution/venues'
-import type { ReplayRegistry, ServedSource, ServiceClock } from '@katanaview/market/wire'
+import type { RawPrint, ReplayFidelity, ReplayPort } from '@katanaview/execution/venues'
+import { closedBars } from '@katanaview/market'
+import {
+  replayTradesGap,
+  type ReplayRegistry,
+  type ServedSource,
+  type ServiceClock,
+  type SourceInfo,
+} from '@katanaview/market/wire'
 
 /** 交易模块需要范围里的哪几样（SourceScope 的子集；这里不引 sources.ts，免得循环）。 */
 export type ReplayScope = {
   clock: ServiceClock
   replays: ReplayRegistry
   resolve(id: string, clock: ServiceClock): ServedSource | null
+  /** 数据源的能力声明（回放里各类产品的逐笔能取多久，#394）。 */
+  sources: { list(): readonly SourceInfo[] }
 }
 
 /** 品种号是「代码@数据源」；数据源号是最后一个 @ 后面的。 */
@@ -37,17 +46,46 @@ const toRaw = (trade: TradeLike): RawPrint => ({
   ...(trade.before ? { bid: trade.before.bid, ask: trade.before.ask } : {}),
 })
 
-/** 回放来源：数据源按回放段建（这一段回放自己的时钟），撮合用的逐笔就是那个时钟上的数据源给的（决策记录 0016）。 */
-export function createReplayPort(scope: ReplayScope, allowed: readonly string[]): ReplayPort {
+/** 品种规格里的种类对回产品类型（同 loadSpecs 的映射：只认永续与现货）。 */
+const productOfKind = (kind: string) => (kind === 'linear' ? 'perp' : kind === 'spot' ? 'spot' : null)
+
+/**
+ * 回放来源：数据源按回放段建（这一段回放自己的时钟），撮合用的逐笔就是那个时钟上的数据源给的（决策记录 0016）。
+ * 回放到的这一刻数据源取不到逐笔（能力声明的 replayHistory，#394）的品种按 K 线估算：给已收盘的最细 K 线。specOf 用来认品种的产品类型。
+ */
+export function createReplayPort(
+  scope: ReplayScope,
+  allowed: readonly string[],
+  specOf: (instrument: string) => { kind: string } | null = () => null,
+): ReplayPort {
+  const feedOf = (session: number, instrument: string) => {
+    const sourceId = sourceOf(instrument)
+    const clock = scope.replays.clockFor(session)
+    if (!clock || !allowed.includes(sourceId)) return null
+    return scope.resolve(sourceId, clock)?.feed ?? null
+  }
+  const historyOf = (instrument: string) => {
+    const product = productOfKind(specOf(instrument)?.kind ?? '')
+    const info = scope.sources.list().find((item) => item.id === sourceOf(instrument))
+    return product ? info?.replayHistory?.find((item) => item.product === product) : undefined
+  }
   return {
     current: () => scope.replays.current(),
     subscribe: (listener) => scope.replays.subscribe(listener),
-    tape: (session, instrument, onPrints) => {
-      const sourceId = sourceOf(instrument)
-      const clock = scope.replays.clockFor(session)
-      if (!clock || !allowed.includes(sourceId)) return () => {}
-      const feed = scope.resolve(sourceId, clock)?.feed
-      return feed?.subscribeTrades?.({ symbol: instrument }, (trades) => onPrints(trades.map(toRaw))) ?? (() => {})
+    fidelity: (session, instrument): ReplayFidelity => {
+      const at = scope.replays.clockFor(session)?.now()
+      const history = historyOf(instrument)
+      if (at === undefined || !history) return 'tick'
+      return replayTradesGap([history], history.product, at, scope.clock.now()) ? 'bar' : 'tick'
+    },
+    tape: (session, instrument, onPrints) =>
+      feedOf(session, instrument)?.subscribeTrades?.({ symbol: instrument }, (trades) => onPrints(trades.map(toRaw))) ??
+      (() => {}),
+    bars: (session, instrument, onBars) => {
+      const finest = historyOf(instrument)?.finest
+      const feed = feedOf(session, instrument)
+      if (!finest || !feed) return () => {}
+      return feed.subscribeBars({ symbol: instrument, interval: finest }, closedBars(finest, onBars))
     },
   }
 }

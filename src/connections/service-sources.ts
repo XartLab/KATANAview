@@ -107,6 +107,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
       directory: remote.directory ?? (() => Promise.reject(new Error(missingOf(info).directory ?? NO_DIRECTORY))),
       subscribeQuotes: remote.subscribeQuotes ?? (() => () => {}),
       missing: missingOf(info),
+      ...(info.replayHistory ? { replayHistory: info.replayHistory } : {}),
       ...extra,
     }
   }
