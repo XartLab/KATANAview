@@ -33,8 +33,8 @@ describe('行情数据源一块', () => {
     const html = render([card('binance', true), card('okx')])
     expect(html.match(/kc-conn-card"|kc-conn-card /g)).toHaveLength(2)
     expect(html).toContain('<svg') // 币安 logo
-    expect(html).toContain('aria-label="断开 binance"')
-    expect(html).toContain('aria-label="连接 okx"')
+    expect(html).toMatch(/role="switch"[^>]*aria-checked="true"[^>]*aria-label="binance"/)
+    expect(html).toMatch(/role="switch"[^>]*aria-checked="false"[^>]*aria-label="okx"/)
     expect(html).toContain('>已连接<')
     expect(html).toContain('>未连接<')
   })

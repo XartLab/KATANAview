@@ -46,7 +46,9 @@ export function ConnectionCard({ view, onToggle }: { view: SourceCardView; onTog
           详情
           <ChevronDown className={open ? 'is-open' : undefined} aria-hidden="true" />
         </button>
-        <Button size="sm" aria-label={`${view.action} ${view.name}`} onClick={onToggle}>
+        {/* 开关：名字固定成数据源名，开 / 关只在 aria-checked 上（原来名字在「连接 / 断开」之间变，读成「断开，已选中」）。
+            照 WAI-ARIA APG 的 Switch 模式，2026-10-22 读。 */}
+        <Button size="sm" role="switch" aria-checked={view.on} aria-label={view.name} onClick={onToggle}>
           {view.action}
         </Button>
       </div>
