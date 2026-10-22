@@ -830,6 +830,13 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Changed
 
+- **Screen readers read the app more accurately.** The tape and Bid/Ask Tape no longer announce their speed and buy
+  share every second; the figures are read as the panel's description when you focus it. The symbol picker's asset
+  list is a grid so the favourite star is no longer nested inside an option, connection switches keep one name (for
+  example "OKX demo account") and only change their on/off state, the local-service button and the menu's service line
+  no longer read the status twice, the split bars say which side holds how much ("left pane 50%"), and a zero alert
+  price is marked invalid with a message instead of only a red border.
+
 - **Number fields are a single box you can drag.** The slider and the − / + buttons are gone from every number
   setting: type a value, press ↑ / ↓ to step, or press and drag left and right on the field to change it (Shift for
   coarse steps of ten, Alt for fine ones). Values outside the allowed range are clamped, and screen readers announce
