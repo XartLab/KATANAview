@@ -179,6 +179,60 @@ describe('withHistoryReplay：逐笔', () => {
     expect(got.map((trade) => trade.id)).toEqual(expected.map((trade) => trade.id))
   })
 
+  it('订阅：推完以后在后台往前预取 5 分钟的逐笔（回放还没走到那里就已经读了），推出来的照样截在回放时刻', async () => {
+    const start = at('2026-10-10T10:00:00')
+    const replay = manualClock(start)
+    let furthest = 0
+    const counted: Datafeed = {
+      ...history,
+      getTrades: (request) => {
+        furthest = Math.max(furthest, request.end ?? 0)
+        return history.getTrades!(request)
+      },
+    }
+    const feed = withHistoryReplay(counted, replay.clock, { finest: () => 'M1', wall: () => WALL })
+    const got: Trade[] = []
+    const stop = feed.subscribeTrades!({ symbol: SIM1 }, (trades) => got.push(...trades))
+    replay.set(start + 1000)
+    await settle()
+    for (let index = 0; index < 20 && furthest < start + 1000 + 5 * MIN; index += 1) await settle()
+    stop()
+    // 预取到回放时刻之后 5 分钟（时间窗会多读一点）；回放时钟一步都没动
+    expect(furthest).toBeGreaterThanOrEqual(start + 1000 + 5 * MIN)
+    expect(got.length).toBeGreaterThan(0)
+    expect(got.every((trade) => trade.time > start && trade.time <= start + 1000)).toBe(true)
+  })
+
+  it('订阅：回放一下跳过 10 分钟换代时，上一代还在路上的预取一并取消，请求不跨代堆起来', async () => {
+    const start = at('2026-10-10T10:00:00')
+    const replay = manualClock(start)
+    let now = start
+    // 回放时刻以内的照常给；之后的（预取）一直挂着，直到被取消。
+    const pending: AbortSignal[] = []
+    const slow: Datafeed = {
+      ...history,
+      getTrades: (request) => {
+        if ((request.start ?? 0) <= now) return history.getTrades!(request)
+        pending.push(request.signal!)
+        return new Promise((_resolve, reject) =>
+          request.signal!.addEventListener('abort', () => reject(request.signal!.reason), { once: true }),
+        )
+      },
+    }
+    const feed = withHistoryReplay(slow, replay.clock, { finest: () => 'M1', wall: () => WALL })
+    const stop = feed.subscribeTrades!({ symbol: SIM1 }, () => {})
+    for (const step of [1000, 30 * MIN, 60 * MIN, 90 * MIN]) {
+      now = start + step
+      replay.set(now)
+      await settle()
+    }
+    expect(pending.length).toBeGreaterThanOrEqual(3)
+    // 功能在不在：不取消的话前几代的预取都还挂着。
+    expect(pending.filter((item) => !item.aborted)).toHaveLength(1)
+    stop()
+    expect(pending.every((item) => item.aborted)).toBe(true)
+  })
+
   it('订阅：回放走进数据源能取的区间之前报原因，走进去以后接着推', async () => {
     const start = at('2026-10-10T10:00:00')
     const replay = manualClock(start)

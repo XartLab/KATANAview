@@ -13,6 +13,7 @@ import {
   isOpName,
   opAllows,
   type ErrorCode,
+  type HistoryCacheStatus,
   type OpName,
   type OpParams,
   type Reason,
@@ -68,6 +69,15 @@ export type ChannelServerOptions = {
   role?: Role
   /** 交易这一族 op 的处理（决策记录 0029）；没有就回 unavailable。 */
   trading?: TradingHost
+  /** 回放历史块缓存的管理（historyCache.*，决策记录 0033）；没有就回 unavailable。 */
+  historyCache?: HistoryCacheControl
+}
+
+/** 回放历史块缓存的管理：占用、改上限（写完按新上限淘汰）、清空（正在读写的块留着）。 */
+export type HistoryCacheControl = {
+  status(): Promise<HistoryCacheStatus>
+  setCap(capBytes: number): Promise<HistoryCacheStatus>
+  clear(): Promise<HistoryCacheStatus>
 }
 
 export type ChannelLimits = {
@@ -508,6 +518,31 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         data({ accepted })
         frame({ type: 'done', id })
         end(id)
+        return
+      }
+      if (opName === 'historyCache.get' || opName === 'historyCache.setCap' || opName === 'historyCache.clear') {
+        const cache = options.historyCache
+        if (!cache) throw new WireError('unavailable', '本机服务没有回放历史缓存')
+        const run =
+          opName === 'historyCache.setCap'
+            ? cache.setCap((params as OpParams<'historyCache.setCap'>).capBytes)
+            : opName === 'historyCache.clear'
+              ? cache.clear()
+              : cache.status()
+        inFlight += 1
+        run.then(
+          (result) => {
+            inFlight -= 1
+            if (channel.closed) return
+            data(result)
+            frame({ type: 'done', id })
+            end(id)
+          },
+          (error: unknown) => {
+            inFlight -= 1
+            if (!channel.closed) failHere(error)
+          },
+        )
         return
       }
       if (opName === 'replay.end') {

@@ -23,12 +23,13 @@ import {
   type TicketDraft,
 } from './order-ticket-model'
 import '../../styles/replay-trading.css'
+import { EstimateBadge } from '../kit/EstimateBadge'
 
 // 下单面板（#253，照 TradingView 的下单面板，2026-10-11 读自帮助中心 support/solutions/43000691889）：
 // 订单类型 市价 / 限价 / 止损 / 止损限价，数量默认 1（外汇 1000），可以随入场单设止盈止损；买、卖两个按钮。
 // 只在回放交易里能下单：账户是回放账户，所有订单经 Execution Gateway（host.execution.place，唯一入口，决策记录 0016），
 // 面板不写台账的订单和成交。类型和数量存成面板设置（下次打开还在）；价格、止盈止损只在这次表单里。
-// 买卖按钮上的价是回放到的最新价（只读参考，成交价由撮合定）。TradingView 下单面板的其余细节（保证金、手数换算）：待核对。
+// 买卖按钮上的价是回放到的最新价（只读参考，成交价由撮合定）。按 K 线估算的回放账户在买卖按钮上面那行标「按 K 线估算」（决策记录 0032）。TradingView 下单面板的其余细节（保证金、手数换算）：待核对。
 
 type Prices = Pick<TicketDraft, 'price' | 'stopPrice' | 'takeProfit' | 'stopLoss'>
 const BLANK: Prices = { price: '', stopPrice: '', takeProfit: '', stopLoss: '' }
@@ -85,6 +86,12 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
     <div className="kc-ot">
       <p className="kc-rt-note">
         {instrumentCode(instrument)} · 最新价 <b>{last}</b> · {account.name}
+        {account.replay?.fidelity === 'bar' && (
+          <>
+            {' '}
+            <EstimateBadge />
+          </>
+        )}
         {trading.locked && <span className="is-down"> · 交易已锁定，不能下单</span>}
       </p>
       <div className="kc-ot-type">

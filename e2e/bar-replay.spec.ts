@@ -534,3 +534,92 @@ test('全部图表时继续：每张参与的图都换回当时的品种与周�
     .toBe(3 * MINUTE)
   await expect(bar(page).getByRole('combobox', { name: '回放周期' })).toContainText('自动选择（1 分钟）')
 })
+
+test('速度档：秒级图能选 ×100 到 ×1000；图换成分钟线时没有这几档，选着的退到 ×60', async ({ page }) => {
+  await openChart(page, { settings: { timeframe: 'S1' } })
+  await startByClick(page, 30)
+  const speed = bar(page).getByRole('combobox', { name: '回放速度' })
+  await pick(page, '回放速度', '×1000')
+  await expect(speed).toHaveText('×1000')
+  // 起点在 30 秒以前：×1000 每秒走 1000 步（1 秒一步），墙上过 0.1 秒就追上现在（×60 只走 6 秒）
+  await bar(page).getByRole('button', { name: '播放' }).click()
+  await wall(page, 100)
+  await expect(state(page)).toHaveText('已追上现在', { timeout: 10_000 })
+  // 图换成 1 分钟线：自动选择的回放周期跟着变成 1 分钟，×100 以上用不了，速度退到 ×60
+  await page.evaluate(() => window.panelHarness.settings({ timeframe: 'M1' }))
+  await expect(bar(page).getByRole('combobox', { name: '回放周期' })).toContainText('自动选择（1 分钟）')
+  await expect(speed).toHaveText('×60')
+})
+
+test('速度档：分钟图没有 ×100 以上', async ({ page }) => {
+  await openChart(page)
+  await startByClick(page, 30)
+  await bar(page).getByRole('combobox', { name: '回放速度' }).click()
+  await expect(page.getByRole('option', { name: '×60', exact: true })).toBeVisible()
+  await expect(page.getByRole('option', { name: '×100', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('option', { name: '×1000', exact: true })).toHaveCount(0)
+})
+
+test('回放模板：回放中存下这一段，之后从模板从头开始，品种、周期、速度回到模板的；删了列表就空', async ({ page }) => {
+  await openChart(page)
+  const start = await startByClick(page)
+  await pick(page, '回放速度', '×10')
+  await bar(page).getByRole('button', { name: '前进一根' }).click()
+  await expect.poll(() => lastTime(page), { timeout: 5_000 }).toBe(start + MINUTE)
+
+  await bar(page).getByRole('button', { name: '回放模板' }).click()
+  const dialog = page.getByRole('dialog', { name: '回放模板' })
+  await expect(dialog.getByTestId('replay-templates-empty')).toBeVisible()
+  const name = dialog.getByRole('textbox', { name: '模板名字' })
+  await expect(name).toHaveValue(/^SIM1USDT\.P 1m /)
+  await name.fill('急跌练习')
+  await dialog.getByRole('button', { name: '存成模板' }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('已存为「急跌练习」')
+  const list = dialog.getByRole('list', { name: '存过的回放模板' })
+  await expect(list.getByRole('listitem')).toHaveCount(1)
+  await expect(list).toContainText('急跌练习')
+  await expect(list).toContainText('×10')
+  await dialog.getByRole('button', { name: '关闭' }).last().click()
+  await expect(dialog).toHaveCount(0)
+
+  // 跳回实时、图表周期也改了：从模板开始时换回模板的，从起点开始（不是看到的那一根），暂停着。
+  await bar(page).getByRole('button', { name: '跳回实时' }).click()
+  await expect(bar(page)).toHaveCount(0)
+  await page.evaluate(() => window.panelHarness.settings({ timeframe: 'M5' }))
+  await enter(page)
+  await bar(page).getByRole('button', { name: '模板…' }).click()
+  await dialog.getByRole('button', { name: '从头开始「急跌练习」' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(state(page)).toHaveText('已暂停')
+  await expect.poll(() => lastTime(page), { timeout: 20_000 }).toBe(start)
+  await expect(bar(page).getByRole('combobox', { name: '回放速度' })).toHaveText('×10')
+  expect(
+    await page.evaluate(() =>
+      window.panelHarness.actions.filter((action) => action.type === 'set' && action.key === 'timeframe').at(-1),
+    ),
+  ).toMatchObject({ value: 'M1' })
+
+  await bar(page).getByRole('button', { name: '回放模板' }).click()
+  await dialog.getByRole('button', { name: '删除「急跌练习」' }).click()
+  await expect(dialog.getByTestId('replay-templates-empty')).toBeVisible()
+})
+
+test('图上右键「存成回放模板…」：右键的那根柱当起点，存下以后从模板开始就从那根开始', async ({ page }) => {
+  await openChart(page)
+  const all = await times(page)
+  const start = all[all.length - 1 - 40]
+  const point = await settledPointOf(page, start)
+  await page.mouse.click(point.x, point.y, { button: 'right' })
+  await page.getByRole('menu', { name: '图表菜单' }).getByRole('menuitem', { name: '存成回放模板…' }).click()
+  const dialog = page.getByRole('dialog', { name: '回放模板' })
+  await dialog.getByRole('textbox', { name: '模板名字' }).fill('右键起点')
+  await dialog.getByRole('button', { name: '存成模板' }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('已存为「右键起点」')
+  expect(await page.evaluate(() => window.panelHarness.replayTemplates())).toEqual([
+    { name: '右键起点', scope: 'single', symbol: SIM1, timeframe: 'M1', start, step: null, speed: 1, peers: [] },
+  ])
+  await dialog.getByRole('button', { name: '从头开始「右键起点」' }).click()
+  await expect(bar(page)).toBeVisible()
+  await expect(state(page)).toHaveText('已暂停')
+  await expect.poll(() => lastTime(page), { timeout: 20_000 }).toBe(start)
+})

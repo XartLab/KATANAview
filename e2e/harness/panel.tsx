@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { I18nProvider } from '@lingui/react'
 import { createStore, useSelector } from '@tanstack/react-store'
 import type { ChartApi } from '@katanaview/chart'
 import { GpuStage } from '@katanaview/chart/gpu'
 import { useEffect, useState, type ReactNode } from 'react'
+import { I18nProvider } from '@lingui/react'
 import { createRoot } from 'react-dom/client'
 import { i18n } from '../../src/i18n/i18n'
 import { installAgentBridge } from '../../src/agent/bridge'
@@ -18,8 +18,10 @@ import {
   nextSession,
   setReplay,
   startReplay,
+  upsertReplayTemplate,
   type Replay,
   type ReplaySave,
+  type ReplayTemplate,
 } from '../../src/connections/replay'
 import { sourceById } from '../../src/connections/sources'
 import {
@@ -328,6 +330,7 @@ const store = createStore({
     oneTap: false,
     displayZone: initialZone,
     language: 'zh-CN' as const,
+    replayTemplates: [] as ReplayTemplate[],
   },
   workspace: { workspaces },
 })
@@ -365,6 +368,15 @@ const host: PanelHost = {
     return { ok: true }
   },
   toggleIndicatorFavorite: () => {},
+  // 回放模板照应用一样走同一个纯函数改偏好（只在页面里，不存）。
+  saveReplayTemplate: (template) => {
+    const next = upsertReplayTemplate(store.state.prefs.replayTemplates, template)
+    if (!next) return { ok: false, message: 'full' }
+    setPrefs({ replayTemplates: next })
+    return { ok: true }
+  },
+  removeReplayTemplate: (name) =>
+    setPrefs({ replayTemplates: store.state.prefs.replayTemplates.filter((item) => item.name !== name) }),
   setOneTap: (on) => setPrefs({ oneTap: on }),
   // 连接照应用一样改偏好里的连接（只在页面里，不存）。
   setConnection: (id, on) => {
@@ -698,6 +710,7 @@ function Crash({ children }: { children: ReactNode }) {
   return children
 }
 
+// 跟应用一样套 I18nProvider（main.tsx）：搬到 Lingui 的组件（useLingui）在测试台里也要有它。
 createRoot(document.getElementById('root')!).render(
   <I18nProvider i18n={i18n}>
     <PaintContext value={paintClient}>
@@ -729,7 +742,6 @@ createRoot(document.getElementById('root')!).render(
         </PanelHostContext>
       </FlowContext>
     </PaintContext>
-    ,{' '}
   </I18nProvider>,
 )
 
@@ -808,6 +820,8 @@ export type PanelHarness = {
   replay(start: number | null, speed?: number, owner?: string, scope?: 'single' | 'all'): Replay | null
   /** 工作区里存着的回放会话（退出回放时存下的）；没有是 null。 */
   savedReplay(): ReplaySave | null
+  /** 偏好里存着的回放模板。 */
+  replayTemplates(): ReplayTemplate[]
 }
 
 const harness: PanelHarness = {
@@ -888,6 +902,7 @@ const harness: PanelHarness = {
     return currentReplay()
   },
   savedReplay: () => store.state.workspace.workspaces.find((item) => item.id === 'harness')?.replay ?? null,
+  replayTemplates: () => store.state.prefs.replayTemplates,
   async settle() {
     await document.fonts.ready
     paintHost.invalidateAll()

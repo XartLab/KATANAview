@@ -1274,3 +1274,12 @@
 - 待办：Graphite 下连接窗的截图基线需要在 Playwright 官方镜像里跑 Update screenshots 生成。
 - 待用户定：七段 DSEG7、LED Sixtyfour 的字体文件现在没有随应用打包，要不要打包另开票（点阵字体 Doto 已由 #484 打包）；`font-seg` / `font-led` 两个预留角色是否保留，等对应组件定。
 - 用户定的（2026-10-22，经前端模块计划「第二批」第 5 项）：国际化用 Lingui，先只搭底座、不搬文案（#382，决策记录 0034）。语言入口放在设置 › 外观，选项「跟随系统 / 简体中文 / English」，语言名用自称；日志与错误文字不翻（主会话按 #382 调研定的）。
+- 用户定的（2026-10-22）：先出网页版，桌面端以后用 Flutter；Electron 外壳冻结，不加新功能，先不删。网页版由本机服务自己托管界面（决策记录 0035，方案由 Claude 照 Jupyter 定：固定端口 7731、一次性登录链接换会话 cookie、单个可执行文件发布）。
+
+## 2026-10-22 · 随仓库带五个辅助思考的技能（用户要求，选哪些按 Claude 的推荐）
+
+- 用户问为什么不用 mattpocock/skills 和 superpowers 辅助思考。只收辅助思考的技能，不收流程框架（项目以前被 Spec-Kit、BMAD、OpenSpec 等拖垮过，
+  流程只留 Issues、看板与 ADR）。
+- 收：`grilling`、`codebase-design`、`diagnosing-bugs`（mattpocock/skills）与 `verification-before-completion`、`receiving-code-review`
+  （obra/superpowers），都是 MIT，复制进 `.claude/skills/`，k-atana 同一套。没收的与理由见 [.claude/skills/README.md](../.claude/skills/README.md)。
+- 插件 `mattpocock-skills` 照 2026-10-08 的决定继续可选，给要手动走 `/to-spec` 等流程的人用。

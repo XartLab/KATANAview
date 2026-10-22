@@ -26,7 +26,7 @@ flowchart LR
 - **本机服务**（`packages/service`）：TypeScript，只用 `node:http`。两个入口：`child.ts`（外壳里的 utilityProcess）、`standalone.ts`（开发时 Node 直接跑，`pnpm dev:service`）。
 - **开发**：开发服务器（`pnpm dev`）里的界面连独立起的服务：服务监听后写一个只有当前用户读得了的交接文件，开发服务器的插件（`scripts/service-handoff-plugin.ts`）
   在同源的 `/__katana/service` 上把地址与 token 交给页面。也可以让外壳的窗口载入开发服务器（`pnpm desktop:dev`），那时服务仍由外壳拉起。
-- **只开浏览器（正式构建）**：现在没有办法找到服务，界面显示「未连接本机服务」。以后由服务自己托管前端（Chrome 的 Local Network Access 不许公网网页连本机地址），另开票。
+- **网页版**（[0035](adr/0035-web-edition-served-by-the-local-service.md)）：服务自己托管界面（`web.ts` 入口，`site.ts` 托管静态文件），固定端口 7731，界面与服务同源；启动时的一次性登录链接换会话 cookie，页面凭它向同源的 `/__katana/service` 要地址与 token（与开发服务器的插件同一条路径）。别处托管的页面（静态托管、`vp preview`）仍是「未连接」。
 
 ## 鉴权
 
@@ -159,6 +159,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 |---|---|---|---|---|
 | `sources.watch` | 订阅 | | | 数据源清单 `{ sources }`，先推一次，变了再推 |
 | `replay.set` / `replay.end` | 请求 | | 回放时钟参数 / `session` | `{ accepted }` / 无 |
+| `historyCache.get` / `historyCache.setCap` / `historyCache.clear` | 请求 | | 无 / `capBytes`（256 MB 到 1 TB 的整数）/ 无；只给 `ui` 角色 | `HistoryCacheStatus` `{ persistent, usedBytes, capBytes }`：回放历史的块缓存（决策记录 0033），设置 › 回放用；服务没有数据目录时 `persistent` 为假 |
 | `directory.get` | 请求 | directory | | `{ instruments, quotes }`（`quotes` 是 `[ref, Quote24h][]`） |
 | `quotes.subscribe` | 订阅 | quotes | `refs` | `[ref, Quote24h][]`，订阅时先推一次 |
 | `bars.get` | 请求 | bars | `symbol`、`interval`、`start?`、`end?`、`limit` | `Bar[]` |

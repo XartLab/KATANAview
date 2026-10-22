@@ -5,6 +5,7 @@ import { ACCOUNT_SOURCES, type AccountSource } from './types.ts'
 
 // 交易日志顶上那一行过滤（#232 实测 ATAS X）：时段（全部 / 今天 / 近 7 天 / 近 30 天 / 近 3 月 / 近一年 / 自定义）、起止日期、
 // 账户、品种、剧本。时段按平仓时间算（盈亏是平仓时才落袋的），按本地日历的天切。
+// 另有成交精度（#394、决策记录 0032）：按 K 线估算的回放交易和真实成交分开统计，面板默认只看真实成交，不混算。
 
 export type Period = 'all' | 'today' | '7d' | '30d' | '3m' | '1y' | 'custom'
 export const PERIODS: readonly (readonly [Period, string])[] = [
@@ -31,7 +32,16 @@ export type JournalFilter = {
   source: '' | AccountSource
   instrument: string
   playbook: string
+  /** 成交精度：real 只看交易所的真实成交（含按逐笔撮合的回放），estimated 只看按 K 线估算的回放，空是两种都算。 */
+  fills: '' | Fills
 }
+
+export type Fills = 'real' | 'estimated'
+export const FILLS: readonly (readonly [Fills, string])[] = [
+  ['real', '真实成交'],
+  ['estimated', '按 K 线估算'],
+]
+export const isFills = (value: unknown): value is Fills => FILLS.some(([id]) => id === value)
 
 export const SOURCE_NAMES: Readonly<Record<AccountSource, string>> = {
   manual: '手工',
@@ -87,6 +97,8 @@ export type FilterKey = {
   accountSource?: AccountSource
   instrument: string
   playbookId?: string | null
+  /** 是不是按 K 线估算的回放交易；不给当真实成交。 */
+  estimated?: boolean
 }
 
 /** 通用的过滤：日志行、成交、委托都用它。委托没有剧本（playbookId 不给），剧本过滤对它不起作用。 */
@@ -106,6 +118,7 @@ export function filterBy<T>(
       (!filter.account || key.accountId === filter.account) &&
       (!filter.source || key.accountSource === filter.source) &&
       (!filter.instrument || key.instrument === filter.instrument) &&
+      (!filter.fills || (key.estimated ?? false) === (filter.fills === 'estimated')) &&
       (!filter.playbook ||
         key.playbookId === undefined ||
         (filter.playbook === NO_PLAYBOOK ? key.playbookId === null : key.playbookId === filter.playbook))
@@ -128,6 +141,7 @@ export const filterRows = (
       accountSource: row.accountSource,
       instrument: row.instrument,
       playbookId: row.playbookId,
+      estimated: row.estimated,
     }),
     filter,
     now,

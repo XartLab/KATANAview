@@ -22,6 +22,7 @@ import {
 } from '../connections/agent-permissions'
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
+import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import {
   addLayer,
@@ -149,6 +150,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     oneTap: false,
     displayZone: DEFAULT_DISPLAY_ZONE,
     language: DEFAULT_LANGUAGE,
+    replayTemplates: [],
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -172,6 +174,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       oneTap: value.oneTap === true,
       displayZone: decodeDisplayZone(value.displayZone),
       language: decodeLanguage(value.language),
+      replayTemplates: decodeReplayTemplates(value.replayTemplates),
     }
   } catch {
     return empty
@@ -776,6 +779,17 @@ export function createConsoleController(
         ...prefs,
         indicatorFavorites: favorites.includes(ref) ? favorites.filter((item) => item !== ref) : [...favorites, ref],
       })
+    },
+    saveReplayTemplate: (template: ReplayTemplate): ActionResult => {
+      const prefs = freshPrefs()
+      const next = upsertReplayTemplate(prefs.replayTemplates, template)
+      if (!next) return fail(`回放模板满了（最多 ${prefs.replayTemplates.length} 个），先删几个`)
+      commitPrefs({ ...prefs, replayTemplates: next })
+      return ok()
+    },
+    removeReplayTemplate: (name: string) => {
+      const prefs = freshPrefs()
+      commitPrefs({ ...prefs, replayTemplates: prefs.replayTemplates.filter((item) => item.name !== name) })
     },
     toggleTimeframeFold: (section: string) => {
       const prefs = freshPrefs()

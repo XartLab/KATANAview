@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**History cache management over the wire.** The `historyCache.get`, `historyCache.setCap` and `historyCache.clear` requests (UI role only) report and change the local service's replay history cache, with `historyCacheStatus`, `setHistoryCacheCap` and `clearHistoryCache` helpers on the client side."
+time: 2026-10-22T20:40:00Z

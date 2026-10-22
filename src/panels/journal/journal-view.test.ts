@@ -15,7 +15,7 @@ import {
 } from './journal-view'
 
 describe('设置 → 过滤', () => {
-  it('缺省是全部时间、没有任何过滤', () => {
+  it('缺省是全部时间、只看真实成交、没有别的过滤', () => {
     expect(filterOf({})).toEqual({
       period: 'all',
       from: '',
@@ -24,7 +24,13 @@ describe('设置 → 过滤', () => {
       source: '',
       instrument: '',
       playbook: '',
+      fills: 'real',
     })
+  })
+  it('成交精度：默认只看真实成交；选「两种都算」才混算', () => {
+    expect(filterOf({ fills: 'estimated' }).fills).toBe('estimated')
+    expect(filterOf({ fills: 'all' }).fills).toBe('')
+    expect(filterOf({ fills: 'nope' }).fills).toBe('real')
   })
   it('来源：认得的留着，不认得的当没过滤', () => {
     expect(filterOf({ source: 'replay' }).source).toBe('replay')
