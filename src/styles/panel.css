@@ -3906,3 +3906,15 @@
 .kc-tool-overflow {
   color: var(--ink-200);
 }
+
+/* 「按 K 线估算」标记（#394，panels/kit/EstimateBadge；回放交易面板、下单面板、回放控制条共用）：琥珀色描边的小字，和警示文字同一种颜色 */
+.kc-rt-estimate {
+  display: inline-block;
+  padding: 0 6px;
+  color: var(--signal-amber);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
+  white-space: nowrap;
+}

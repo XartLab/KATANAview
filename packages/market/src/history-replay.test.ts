@@ -179,6 +179,30 @@ describe('withHistoryReplay：逐笔', () => {
     expect(got.map((trade) => trade.id)).toEqual(expected.map((trade) => trade.id))
   })
 
+  it('订阅：推完以后在后台往前预取 5 分钟的逐笔（回放还没走到那里就已经读了），推出来的照样截在回放时刻', async () => {
+    const start = at('2026-10-10T10:00:00')
+    const replay = manualClock(start)
+    let furthest = 0
+    const counted: Datafeed = {
+      ...history,
+      getTrades: (request) => {
+        furthest = Math.max(furthest, request.end ?? 0)
+        return history.getTrades!(request)
+      },
+    }
+    const feed = withHistoryReplay(counted, replay.clock, { finest: () => 'M1', wall: () => WALL })
+    const got: Trade[] = []
+    const stop = feed.subscribeTrades!({ symbol: SIM1 }, (trades) => got.push(...trades))
+    replay.set(start + 1000)
+    await settle()
+    for (let index = 0; index < 20 && furthest < start + 1000 + 5 * MIN; index += 1) await settle()
+    stop()
+    // 预取到回放时刻之后 5 分钟（时间窗会多读一点）；回放时钟一步都没动
+    expect(furthest).toBeGreaterThanOrEqual(start + 1000 + 5 * MIN)
+    expect(got.length).toBeGreaterThan(0)
+    expect(got.every((trade) => trade.time > start && trade.time <= start + 1000)).toBe(true)
+  })
+
   it('订阅：回放走进数据源能取的区间之前报原因，走进去以后接着推', async () => {
     const start = at('2026-10-10T10:00:00')
     const replay = manualClock(start)

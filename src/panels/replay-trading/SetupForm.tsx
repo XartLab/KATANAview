@@ -12,7 +12,7 @@ import { FormRow } from '../ledger-tables/FormRow'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { useDirectory } from '../../connections/data-sources'
 import { currentReplay } from '../../connections/replay'
-import { ESTIMATE_TITLE } from './EstimateBadge'
+import { estimateTitle } from '../kit/EstimateBadge'
 import { accountInput } from './replay-form'
 import { useReplayZone } from './replay-zone'
 
@@ -110,7 +110,7 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
         </FormRow>
       </div>
       {estimate && (
-        <p className="kc-rt-note is-warn" role="note" title={ESTIMATE_TITLE}>
+        <p className="kc-rt-note is-warn" role="note" title={estimateTitle()}>
           这一段回放没有逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。
         </p>
       )}

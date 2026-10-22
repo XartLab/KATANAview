@@ -5,6 +5,7 @@
 // 历史行情的块缓存（#394 PR 5）：数据目录下的 history/，没有数据目录就只用内存；币安与 OKX 回放共用。
 
 import { join } from 'node:path'
+import type { HistoryCacheControl } from '@katanaview/market/wire'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
@@ -18,9 +19,12 @@ export type ProductionOptions = {
   log: (text: string, error?: unknown) => void
 }
 
-export function createProductionSources({ vault, dataDir, log }: ProductionOptions): LiveSources {
-  const historyCache = createServiceHistoryCache(dataDir, log)
-  return createLiveSources({
+/** 数据源，加上历史缓存的管理口（交给 createService 的 historyCache）。 */
+export type ProductionSources = { sources: LiveSources; historyControl: HistoryCacheControl }
+
+export function createProductionSources({ vault, dataDir, log }: ProductionOptions): ProductionSources {
+  const { cache: historyCache, control: historyControl } = createServiceHistoryCache(dataDir, log)
+  const sources = createLiveSources({
     vault,
     historyCache,
     adapters: [binanceAdapter({ historyCache })],
@@ -34,4 +38,5 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
           })
       : undefined,
   })
+  return { sources, historyControl }
 }

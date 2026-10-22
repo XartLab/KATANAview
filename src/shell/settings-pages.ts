@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { AppearanceSettingsPage } from './AppearanceSettingsPage'
+import { ReplaySettingsPage } from './ReplaySettingsPage'
 import { SoundSettingsPage } from './SoundSettingsPage'
 import { TimeZoneSettingsPage } from './TimeZoneSettingsPage'
 import type { SettingsPage } from './settings-types'
 
 // 设置窗口的页表（#397、#398）：一行一页，加页只加一行（再给页组件按 id 画各项）。窗口左栏按这里的顺序列，菜单「设置 ›」的入口也按它列。
-// 现在有「声音」「外观」「时区」。快捷键（#239）、通用设置做好后各加一行；没有内容的页不放入口（#155）。
+// 现在有「声音」「外观」「时区」「回放」。快捷键（#239）、通用设置做好后各加一行；没有内容的页不放入口（#155）。
 export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'sound',
@@ -50,5 +51,17 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: TimeZoneSettingsPage,
+  },
+  {
+    id: 'replay',
+    title: '回放',
+    items: [
+      {
+        id: 'cache',
+        title: '历史缓存',
+        description: '回放取过的交易所历史存在本机：看占用、改上限、清空历史缓存',
+      },
+    ],
+    Page: ReplaySettingsPage,
   },
 ]

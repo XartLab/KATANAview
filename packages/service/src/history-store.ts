@@ -8,12 +8,14 @@
 // - 写：先写临时文件（0600，wx）再 rename，读的一边看不到写了一半的块。目录 0700。
 // - 上限（默认 2 GB）：写完超了，按最近读取从旧到新淘汰到上限的 90%；正在读的块与刚写的块不淘汰。启动时扫一遍：删临时文件、头坏了或长度不对的块。
 //   （启动只查头与长度，不算 sha256：几个 GB 的校验放到启动里太慢；正文的校验在每次读的时候做。）
+// - 设置里能改上限（改小了当场淘汰）、能清空（正在读写的块留着），上限存在数据目录的 history-cache.json（决策记录 0033 的后续）。
 // 记录的二进制格式（版本 1，小端）：
 //   K 线每行 time open high low close volume 六个 float64 + 1 字节标志（1 = 有 buyVolume）+ 可选的 buyVolume float64；
 //   逐笔每行 time price amount 三个 float64 + side（0 买 1 卖 2 不明）+ 标志（1 = 有 before，2 = 有 after）+ id 的 UTF-8 字节数（≤ 255）+ id + 可选的 before、after
 //   （各 bid bidSize ask askSize 四个 float64）。id 保持字符串：币安是数字、OKX 的成交编号也按字符串存，不假设是数字。
 
 import { createHash, randomBytes } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { chmod, mkdir, open, readdir, readFile, rename, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
@@ -26,6 +28,12 @@ import {
   type HistoryStore,
   type Trade,
 } from '@katanaview/market'
+import {
+  HISTORY_CACHE_MAX_BYTES,
+  HISTORY_CACHE_MIN_BYTES,
+  type HistoryCacheControl,
+  type HistoryCacheStatus,
+} from '@katanaview/market/wire'
 
 const gzipAsync = promisify(gzip)
 const gunzipAsync = promisify(gunzip)
@@ -64,6 +72,11 @@ export type DiskHistoryStore = HistoryStore & {
   ready: Promise<void>
   /** 现在占多少字节（块文件的总和）。 */
   usedBytes(): number
+  capBytes(): number
+  /** 改上限：比现在占的小就当场按最近读取从旧到新淘汰到新上限的 90%。 */
+  setCap(capBytes: number): Promise<void>
+  /** 删掉所有块（正在读写的留着）。 */
+  clear(): Promise<void>
 }
 
 const SOURCE_SHAPE = /^[a-z0-9-]{1,32}$/
@@ -236,7 +249,7 @@ const sameChunk = (header: Header, id: HistoryChunkId) =>
 
 export function createDiskHistoryStore(options: DiskHistoryStoreOptions): DiskHistoryStore {
   const { dir, log } = options
-  const cap = options.capBytes ?? DEFAULT_HISTORY_CAP_BYTES
+  let cap = options.capBytes ?? DEFAULT_HISTORY_CAP_BYTES
   const readChunk = options.readFile ?? ((path: string) => readFile(path))
   /** 块文件 → 大小与最近读取时间。 */
   const entries = new Map<string, { size: number; used: number }>()
@@ -319,6 +332,18 @@ export function createDiskHistoryStore(options: DiskHistoryStoreOptions): DiskHi
   return {
     ready,
     usedBytes: () => total,
+    capBytes: () => cap,
+
+    async setCap(capBytes) {
+      cap = capBytes
+      await ready
+      await evict('')
+    },
+
+    async clear() {
+      await ready
+      for (const path of entries.keys()) if (!pinned.has(path)) await drop(path)
+    },
 
     async read(id) {
       await ready
@@ -411,16 +436,69 @@ export function createDiskHistoryStore(options: DiskHistoryStoreOptions): DiskHi
   }
 }
 
+/** 上限存在数据目录的这个文件里（{ capBytes }），没有或读不懂就用默认值。 */
+const SETTINGS_FILE = 'history-cache.json'
+
+function savedCap(dataDir: string): number {
+  try {
+    const value = (JSON.parse(readFileSync(join(dataDir, SETTINGS_FILE), 'utf8')) as { capBytes?: unknown }).capBytes
+    return typeof value === 'number' &&
+      Number.isInteger(value) &&
+      value >= HISTORY_CACHE_MIN_BYTES &&
+      value <= HISTORY_CACHE_MAX_BYTES
+      ? value
+      : DEFAULT_HISTORY_CAP_BYTES
+  } catch {
+    return DEFAULT_HISTORY_CAP_BYTES
+  }
+}
+
+async function saveCap(dataDir: string, capBytes: number): Promise<void> {
+  const path = join(dataDir, SETTINGS_FILE)
+  const temporary = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
+  try {
+    await writeFile(temporary, `${JSON.stringify({ capBytes })}\n`, { mode: 0o600, flag: 'wx' })
+    await rename(temporary, path)
+  } catch (error) {
+    await rm(temporary, { force: true }).catch(() => {})
+    throw error
+  }
+}
+
 /**
  * 服务进程里的历史缓存：给了数据目录就把块存在 <数据目录>/history/（和交易模块共用同一个数据目录，不另开一个），
- * 没给就只用内存（行为同样正确，只是重启后重取）。外壳的 child.ts 与开发入口 dev/run.ts 各造一份，交给两个交易所的适配器共用。
+ * 没给就只用内存（行为同样正确，只是重启后重取）。外壳的 child.ts 与开发入口 dev/run.ts 各造一份，交给两个交易所的适配器共用；
+ * control 给设置里的「历史缓存」（historyCache.* 这几个 op）。
  */
 export function createServiceHistoryCache(
   dataDir: string | undefined,
   log?: (message: string, error?: unknown) => void,
-): HistoryCache {
-  return createHistoryCache({
-    ...(dataDir ? { store: createDiskHistoryStore({ dir: join(dataDir, 'history'), log }) } : {}),
-    log,
-  })
+): { cache: HistoryCache; control: HistoryCacheControl } {
+  const store = dataDir
+    ? createDiskHistoryStore({ dir: join(dataDir, 'history'), capBytes: savedCap(dataDir), log })
+    : undefined
+  const cache = createHistoryCache({ ...(store ? { store } : {}), log })
+  const status = async (): Promise<HistoryCacheStatus> => {
+    if (!store) return { persistent: false, usedBytes: 0, capBytes: 0 }
+    await store.ready
+    return { persistent: true, usedBytes: store.usedBytes(), capBytes: store.capBytes() }
+  }
+  return {
+    cache,
+    control: {
+      status,
+      async setCap(capBytes) {
+        if (dataDir && store) {
+          await saveCap(dataDir, capBytes)
+          await store.setCap(capBytes)
+        }
+        return status()
+      },
+      async clear() {
+        cache.clearMemory()
+        await store?.clear()
+        return status()
+      },
+    },
+  }
 }

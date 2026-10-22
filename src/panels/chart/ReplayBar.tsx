@@ -12,6 +12,7 @@ import { Led } from '../../ui/Led'
 import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
 import { useRovingToolbar } from '../../ui/use-roving-toolbar'
+import { EstimateBadge } from '../kit/EstimateBadge'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { zoneShort } from '../../time/zone'
@@ -39,6 +40,7 @@ import { REPLAY_SPEEDS } from '../../connections/replay'
 // 回放控制条（#251，照 TradingView 图表底部的回放控制条，2026-10-11 读自帮助中心 support/solutions/43000712747）：
 // 选起点（点一根 K 线、选日期、随机 K 线）；回放中有播放 / 暂停、前进一根、速度、回放周期、跳回实时、关闭。
 // 另有 TradingView 在多图布局里的「单图 / 全部图表」范围选择。只在发起回放的那张图上出现。
+// 这一段的回放交易按 K 线估算时，回放时刻旁标「按 K 线估算」（#394，决策记录 0032）。
 
 const SCOPES = [
   ['single', '单图'],
@@ -97,6 +99,15 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
     ...choiceList.map((step) => [String(step), stepLabel(step)] as const),
   ]
   const picking = mode.pick
+  // 这一段回放的成交口径（决策记录 0032）：开了回放账户看账户定下的；还没开看这张图的品种在回放到的这一刻有没有逐笔。
+  // 读数每 250ms 重画一次，回放走进有逐笔的区间后标记跟着消失（还没开账户时）。
+  const account = mine ? host.execution.replayAccount() : undefined
+  const symbol = ctx.instance.symbol
+  const estimate = !mine
+    ? false
+    : account
+      ? account.replay?.fidelity === 'bar'
+      : symbol !== null && host.execution.replayFidelity(symbol) === 'bar'
 
   return (
     <div ref={barRef} className="kc-replay-bar" role="toolbar" aria-label="回放" onKeyDown={roving.onKeyDown}>
@@ -146,6 +157,7 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
             width={150}
           />
           <Lcd label={`回放时刻（${zoneShort(zone)}）`} value={time === null ? null : clockText(time, zone)} inline />
+          {estimate && <EstimateBadge prefix={account ? undefined : '这一刻没有逐笔：现在开回放交易会按 K 线估算。'} />}
         </>
       )}
       {!mine && (

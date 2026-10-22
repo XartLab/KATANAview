@@ -38,8 +38,14 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
       // 数据源见 production.ts。保险箱按外壳交来的主密钥造（拿不到系统钥匙串就是不可用，不退回明文）；主密钥只在这一步用，不进服务的选项。
       const { vault, dataDir, ...options } = message
       const log = (text: string, error?: unknown) => report(error instanceof Error ? `${text}：${error.message}` : text)
-      sources = createProductionSources({ vault: createVaultFromInit(vault), dataDir, log })
-      const service = createService({ ...options, hub: sources.hub, credentials: sources.credentials })
+      const production = createProductionSources({ vault: createVaultFromInit(vault), dataDir, log })
+      sources = production.sources
+      const service = createService({
+        ...options,
+        hub: sources.hub,
+        credentials: sources.credentials,
+        historyCache: production.historyControl,
+      })
       starting = Promise.resolve(service)
       port.postMessage({ type: 'ready', port: await service.listen() })
       return

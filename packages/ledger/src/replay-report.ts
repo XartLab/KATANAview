@@ -50,6 +50,7 @@ const ACCOUNT_ONLY: Omit<JournalFilter, 'account'> = {
   instrument: '',
   playbook: '',
   source: '',
+  fills: '',
 }
 
 /** 这个账户的日志行：交易日志的过滤（filterRows）按账户筛，时段不限。 */

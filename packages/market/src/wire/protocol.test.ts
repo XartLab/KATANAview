@@ -4,6 +4,7 @@ import { parseServerFrame } from './link.ts'
 import {
   CAPABILITY_IDS,
   OPS,
+  opAllows,
   PROTOCOL_VERSION,
   SUBPROTOCOL,
   clientFrameSchema,
@@ -103,6 +104,9 @@ describe('op 表', () => {
     'depth.history': { source: 'sim', symbol: SIM1, start: 0, end: 0, step: 1000 },
     'volumeAtPrice.get': { source: 'sim', symbol: SIM1, start: 0, end: 0 },
     'account.watch': { source: 'sim' },
+    'historyCache.get': {},
+    'historyCache.setCap': { capBytes: 1024 ** 3 },
+    'historyCache.clear': {},
   }
 
   it('表里每个 op 的最小参数都过校验，服务那边每个 op 都有实现（没有实现是 internal）', async () => {
@@ -124,6 +128,13 @@ describe('op 表', () => {
       ).toEqual([])
     }
     await h.transport.flush()
+  })
+
+  it('回放历史缓存的管理只给界面，Agent 调不了', () => {
+    for (const op of ['historyCache.get', 'historyCache.setCap', 'historyCache.clear'] as const) {
+      expect(opAllows('ui', op), op).toBe(true)
+      expect(opAllows('agent', op), op).toBe(false)
+    }
   })
 
   it('每个带能力的 op，能力 id 都在能力表里', () => {
