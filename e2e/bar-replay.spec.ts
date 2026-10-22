@@ -191,10 +191,15 @@ async function agoAt(page: Page, time: number) {
     }
     drawn = []
     window.panelHarness.chart()!.setCrosshair({ time, price: null })
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    // 机器忙时十字线不一定在下一两帧就画出来（整套并行跑时实测拿到 null）：最多等 60 帧，等到时间标签和它下面那行字都画了。
+    let ago: string | null = null
+    for (let frame = 0; frame < 60 && ago === null; frame++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      const at = drawn.findIndex((text) => text.startsWith('周'))
+      if (at >= 0 && at + 1 < drawn.length) ago = drawn[at + 1]
+    }
     proto.fillText = original
-    const at = drawn.findIndex((text) => text.startsWith('周'))
-    return drawn[at + 1] ?? null
+    return ago
   }, time)
 }
 
