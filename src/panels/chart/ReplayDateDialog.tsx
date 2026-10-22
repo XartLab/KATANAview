@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { useId, useState, type FormEvent } from 'react'
-import { useServiceSources } from '../../connections/data-sources'
+import { knownInstrument, useDirectory, useServiceSources } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { zoneLabel } from '../../time/zone'
 import { Button } from '../../ui/Button'
@@ -9,12 +9,17 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
+import { EstimateBadge } from '../kit/EstimateBadge'
 import { useChartZone } from './chart-zone'
 import { parseDateTime, toInputs } from './go-to-date'
+import { coverageText, estimatedFrom, replayCoverage } from './replay-coverage'
 import { startFromDate } from './replay-session'
 
 // 回放的「选择日期…」（#251，照 TradingView：选一个日期当起点，含「选第一个可用日」；选的日期没有数据时从第一根可用的开始）。
 // 日期与时刻按这张图的时区解读（输入框下面写明是哪个），跟「转到日期」一样；时刻留空是当天 0 点。
+// 日期只能选数据源有数据的那一段（最早有数据的那天到今天）；逐笔只覆盖最近一段的数据源（币安永续 48 小时……）写明逐笔从哪一刻起，
+// 日期框的 min / max 只管日历弹层能翻到哪；表单不走浏览器的校验（noValidate），手打早于最早数据的照 TradingView 从第一根开始、晚于现在的写我们自己的原因。
+// 选的起点早于它时当场说「回放交易会按 K 线估算」，并给「选最早有逐笔的时刻」（#394，决策记录 0032，replay-coverage.ts）。
 
 export function ReplayDateDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
   // 每次打开都从头来（换 key 重建表单）。
@@ -36,10 +41,25 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
   // 偏移（夏令时）按打开这一刻算，不在渲染里取时间。
   const [openedAt] = useState(() => Date.now())
   const symbol = ctx.instance.symbol
-  const first = symbol ? (sourceFor(symbol, connections, ctx.instance.id)?.firstTime ?? null) : null
+  // 产品类型从品种目录来：目录到了要重画（不然认不出是永续还是现货）
+  useDirectory(connections)
+  const source = symbol ? sourceFor(symbol, connections, ctx.instance.id) : undefined
+  const first = source?.firstTime ?? null
+  const coverage =
+    source && symbol
+      ? replayCoverage(source.firstTime, source.replayHistory, knownInstrument(symbol)?.product, openedAt)
+      : null
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const chosen = parseDateTime(date, time === '' ? '00:00' : time, zone)
+  const estimate = coverage !== null && chosen !== null && estimatedFrom(coverage, chosen)
+  const fill = (at: number) => {
+    const inputs = toInputs(at, zone)
+    setDate(inputs.date)
+    setTime(inputs.time)
+    setError(null)
+  }
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -68,7 +88,7 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
         </>
       }
     >
-      <form id={formId} className="k-dlg-body kc-goto-form" onSubmit={submit}>
+      <form id={formId} className="k-dlg-body kc-goto-form" noValidate onSubmit={submit}>
         <div className="kc-goto-row">
           <span className="kc-goto-label">日期</span>
           <span className="kc-goto-inputs">
@@ -77,6 +97,8 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
               aria-label="回放起点的日期"
               autoFocus
               className="kc-goto-date"
+              min={first === null ? undefined : toInputs(first, zone).date}
+              max={toInputs(openedAt, zone).date}
               value={date}
               onChange={(event) => setDate(event.target.value)}
             />
@@ -89,21 +111,26 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
             />
           </span>
         </div>
-        <div>
-          <Button
-            size="sm"
-            disabled={first === null}
-            onClick={() => {
-              if (first === null) return
-              const inputs = toInputs(first, zone)
-              setDate(inputs.date)
-              setTime(inputs.time)
-              setError(null)
-            }}
-          >
+        <div className="kc-goto-actions">
+          <Button size="sm" disabled={first === null} onClick={() => first !== null && fill(first)}>
             选第一个可用日
           </Button>
+          {coverage?.tradesFrom != null && (
+            <Button size="sm" onClick={() => fill(Math.ceil(coverage.tradesFrom! / 60_000) * 60_000)}>
+              选最早有逐笔的时刻
+            </Button>
+          )}
         </div>
+        {coverage && (
+          <p className="kc-goto-help" data-testid="replay-coverage">
+            {coverageText(coverage, zone)}
+          </p>
+        )}
+        {estimate && (
+          <p className="kc-goto-help" role="note">
+            <EstimateBadge /> 这个起点没有逐笔：回放交易会按 {coverage!.finest} K 线估算。
+          </p>
+        )}
         <p className="kc-goto-help" data-testid="replay-zone">
           日期和时刻按 {zoneLabel(zone, openedAt)} 解读。
         </p>
