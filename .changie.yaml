@@ -1,0 +1,37 @@
+# CHANGELOG 由 changie 从片段生成（docs/contributing/workflow.md#changelog）。每个 PR 在 .changes/unreleased 放一个小文件，
+# 发版时 changie batch 把它们合成一节、changie merge 重写 CHANGELOG.md，PR 之间不再抢同一个文件。
+changesDir: .changes
+unreleasedDir: unreleased
+headerPath: header.tpl.md
+changelogPath: CHANGELOG.md
+versionExt: md
+versionFormat: '## [{{.Version}}] - {{.Time.Format "2006-01-02"}}'
+kindFormat: '### {{.Kind}}'
+changeFormat: '- {{ replace "\n" "\n  " .Body }}'
+body:
+  block: true
+kinds:
+  - label: Added
+    auto: minor
+  - label: Changed
+    auto: minor
+  - label: Removed
+    auto: minor
+  - label: Fixed
+    auto: patch
+newlines:
+  beforeKind: 1
+  afterKind: 1
+  afterChangelogHeader: 0
+  beforeChangelogVersion: 1
+  endOfVersion: 1
+projects:
+  - label: App
+    key: app
+    changelog: CHANGELOG.md
+  - label: Chart
+    key: chart
+    changelog: packages/chart/CHANGELOG.md
+  - label: Market
+    key: market
+    changelog: packages/market/CHANGELOG.md

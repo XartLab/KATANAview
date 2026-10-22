@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Loading history up to a moment.** `attachDatafeed` now also returns `loadUntil(time)`, which pages\nback until the earliest bar is at or before that time, the datafeed has nothing older, or a bar\nlimit is reached, and puts everything it fetched in at once without moving the view."
+time: 2026-10-22T00:00:47Z

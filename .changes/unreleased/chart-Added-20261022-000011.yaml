@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Fill arrows.** `chart.setFillMarkers(markers)` draws TradingView-style execution marks: an upward arrow\nbelow the fill price for a buy and a downward arrow above it for a sell, with a short text beside it such as\nthe quantity and price. A mark sits on the bar the fill time falls in and is left out when that bar is not\nvisible; several fills on one bar and side stack their text instead of overlapping. Buys use the chart's up\ncolour and sells its down colour."
+time: 2026-10-22T00:00:11Z

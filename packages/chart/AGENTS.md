@@ -55,7 +55,7 @@
 ## 文档与 CHANGELOG
 
 - 改了公开接口、选项、默认值、画法或手感参数，同一个提交里改 `docs/` 对应的页；架构上的决定加一条决策记录。
-- 用户能感觉到的改动在 [CHANGELOG.md](CHANGELOG.md) 的 `[Unreleased]` 下记一条：英文、粗体开头先说功能、只写高层、不写内部名字。
+- 用户能感觉到的改动在 KatanaConsole 根目录用 `pnpm changelog:new` 记一条片段（项目选 `chart`；[CHANGELOG.md](CHANGELOG.md) 发版时由 changie 生成，不手改）：英文、粗体开头先说功能、只写高层、不写内部名字。
 
 ## 提交纪律
 
