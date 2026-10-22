@@ -12,7 +12,8 @@ import {
   type Account,
 } from '@katanaview/ledger'
 import { BTC_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
-import { formatDateTime, formatPercent, formatRatio } from '../journal/journal-view'
+import { formatDateTime } from '../../time/format'
+import { formatPercent, formatRatio } from '../journal/journal-view'
 import { journalColumns, journalColumnSpecs } from '../journal/journal-columns'
 import {
   analysisCards,

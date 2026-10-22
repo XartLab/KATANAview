@@ -10,13 +10,14 @@ import {
   formatMoneyAmount,
   formatSignedMoney,
 } from '@katanaview/ledger'
+import { formatDateTime } from '../../time/format'
+import type { DisplayZone } from '../../time/zone'
 import type { LcdTone } from '../../ui/Lcd'
-import { formatDateTime, formatDuration, formatPercent, formatRatio, pnlClass } from '../journal/journal-view'
+import { formatDuration, formatPercent, formatRatio, pnlClass } from '../journal/journal-view'
 import { tableCsv } from '../kit/data-table-model'
 import type { EquityCurvePoint } from '../kit/EquityCurve'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec } from '../kit/types'
-import type { Zone } from '../kit/zone-time'
 
 // 「回放交易」面板的纯函数（#253）：报告 → 四页指标表（绩效、交易分析、风险与绩效比率各三列：全部 / 多头 / 空头）、概览的数字、导出。
 // 页签名与"Performance 和 List of trades 能导出"照 TradingView 帮助中心 support/solutions/43000691889（2026-10-11 读）；
@@ -392,7 +393,7 @@ export const SIDE_NAMES: Readonly<Record<ReplaySide, string>> = { all: '全部',
  * 帮助中心没写：待核对）：一笔市价单常被连着几笔逐笔吃掉，几笔平仓只隔几百毫秒，按时间写的轴上成了「07:05:00、07:05:00、07:05:01」，
  * 看着像真实时钟。提示窗写「第 n 笔 · 带日期的回放时刻」，时刻是这笔平仓的真实回放时刻。只有起点没有平仓时没有曲线。
  */
-export function equityCurve(report: ReplayReport, zone: Zone): EquityCurvePoint[] {
+export function equityCurve(report: ReplayReport, zone: DisplayZone): EquityCurvePoint[] {
   if (report.rows.length === 0) return []
   const currency = report.currency
   let peak = report.equity[0].equity
