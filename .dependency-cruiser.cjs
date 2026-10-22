@@ -402,9 +402,13 @@ module.exports = {
       name: 'no-dev-deps-in-product',
       severity: 'error',
       comment:
-        '产品代码不引入开发依赖（测试框架、构建工具只给测试与配置用）。例外：外壳的 electron——electron-builder 要求 electron 装成开发依赖，外壳代码本来就跑在它里面。',
+        '产品代码不引入开发依赖（测试框架、构建工具只给测试与配置用）。例外：外壳的 electron——electron-builder 要求 electron 装成开发依赖，外壳代码本来就跑在它里面；同时声明为对等依赖的（图表包的 three：使用者自己装，仓库里为了能测试和构建才装成开发依赖）。',
       from: { path: '^(src|packages/[^/]+/src)/', pathNot: '\\.(test|spec)\\.tsx?$' },
-      to: { dependencyTypes: ['npm-dev'], dependencyTypesNot: ['type-only'], pathNot: '/node_modules/electron/' },
+      to: {
+        dependencyTypes: ['npm-dev'],
+        dependencyTypesNot: ['type-only', 'npm-peer'],
+        pathNot: '/node_modules/electron/',
+      },
     },
     {
       name: 'no-unresolvable',
