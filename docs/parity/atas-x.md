@@ -21,13 +21,13 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
 | 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 13 | 21 | 6 | 3 | 0 |
-| 9. Heatmap module（热力图模块） | 34 | 9 | 9 | 12 | 4 | 0 |
+| 9. Heatmap module（热力图模块） | 34 | 15 | 5 | 10 | 4 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
 | 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 10 | 17 | 22 | 4 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **189** | **176** | **425** | **191** | **1** |
+| **合计** | **982** | **195** | **172** | **423** | **191** | **1** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -972,13 +972,13 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 1 | Heatmap background (resting limit orders) | 挂单热力背景（饱和度=挂单密度） | 有 | Heatmap › 热力；上 / 下截断百分位决定显示哪些挂单、哪些取最热色 | — | [KB-heatmap] |
 | 2 | GPU rendering 600+ FPS | GPU 渲染（X "2.5x improved responsiveness"） | 有 | WebGL2 画、在画图 Worker 里画，最高 240 帧（浏览器不支持 WebGL2 时如实报错） | — | [KB-heatmap]; [ATAS-heatmap] |
 | 3 | 3D mode | 3D 模式（8.0.14 绘图可用于 3D） | 有 | 工具条「2D / 3D」：挂单立成地形，拖动环绕、滚轮推拉、右拖平移、双击复位；3D 里没有绘图 | — | [KB-heatmap]; [CL-X]; [CL-14] |
-| 4 | Color palettes (20+) | 配色方案 | 部分 | 15 套色板（冷到热、单色系、分叉三组，含 ATAS 原色），不到 20 | [#166] | [KB-heatmap]; [ATAS-heatmap] |
+| 4 | Color palettes (20+) | 配色方案 | 有 | 21 套色板（冷到热、单色系、分叉三组，含 ATAS 原色；后加 Inferno、Cividis、Turbo、Thermal、Haline、Ice） | — | [KB-heatmap]; [ATAS-heatmap] |
 | 5 | Volume bubbles | 成交气泡（大小=量，颜色=主动方向） | 有 | 气泡页：显示、大小、聚合、大小按成交量或 Delta、扇形或只用多的一边 | — | [KB-heatmap] |
 | 6 | Stop bubbles | 止损触发气泡（需 MBO + Stops Tracker，8.0.15） | 等后端 | 要逐单（MBO） | [#172] | [KB-heatmap]; [CL-15] |
 | 7 | DOM bars (right of price axis) | 盘口横条 | 有 | 叠加页「盘口条」 | — | [KB-heatmap] |
-| 8 | Current price line | 现价线 | 部分 | 画买一 / 卖一线（叠加页「买一卖一」）和价格轴上的红绿标签；没有单独的最新成交价线 | [#166] | [KB-heatmap] |
-| 9 | Volume indicator (Total / Asks / Bids / ticks) | 量柱（按 delta 着色） | 部分 | 叠加页「成交量」：底部量条分买卖两半；没有总量 / 只看 Asks / Bids / 笔数的模式，不按 delta 着色 | [#166] | [KB-heatmap] |
-| 10 | CVD indicator | CVD | 没有 | 有入口：图表指标库「热力」分类有 CVD 热力层（`heat-cvd`），只有目录；热力图面板里没有指标 | [#166] | [KB-heatmap]; [CL-X] |
+| 8 | Current price line | 现价线 | 有 | 叠加页「最新成交价线」（默认开）：横贯热力区的虚线加价格轴上同价的标签；买一 / 卖一线与红绿标签仍在「买一卖一」 | — | [KB-heatmap] |
+| 9 | Volume indicator (Total / Asks / Bids / ticks) | 量柱（按 delta 着色） | 有 | 叠加页「成交量显示」：总量 / 买卖分开 / 只看主动买 / 只看主动卖 / 笔数；「按 Delta 着色」让总量与笔数那一根柱按买卖之差的正负着色 | — | [KB-heatmap] |
+| 10 | CVD indicator | CVD | 有 | 叠加页「CVD」（默认关）：成交量条上面一条阶梯折线，累计主动买减主动卖，从面板拿到的第一笔成交起算，左上角标最新读数；图表指标库里的 `heat-cvd` 仍只有目录 | — | [KB-heatmap]; [CL-X] |
 | 11 | Indicators catalog (standalone Indicators window) | 指标目录（CVD、Market Pressure、Price Change、OHLC Plus、Value Area） | 没有 | 有入口：图表指标库「热力」分类六个（`heat-*`）只有目录；热力图面板没有指标窗 | [#166] | [CL-X]; [CL-14] |
 | 12 | MBO Bundle in Heatmap | MBO 叠加（Icebergs/Stops/Sweeps；Display Mode Chart/Panel） | 等后端 | 要逐单（MBO） | [#173] | [CL-15]; [KB-heatmap] |
 | 13 | Crypto overlays (Aggregated Liquidations, Coinglass OI) | 加密叠加 | 没有 | 热力图没有叠加；强平数据模拟市场有（成交与强平面板在用），OI 历史等后端 | [#166] | [KB-heatmap] |
@@ -995,8 +995,8 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 24 | 1-nanosecond data precision | 纳秒精度 | 没有 | 时间到毫秒；建议不做：精度由数据源决定，加密交易所给的是毫秒 | [#171] | [CL-X] |
 | 25 | RAM optimization / long-session optimization | 长时运行优化 | 部分 | 成交与历史格子有容量上限、画图在 Worker 里；没做过长时跑的专门优化与验证 | [#166] | [CL-X] |
 | 26 | Fullscreen (screenshot / help / settings kept) | 全屏（8.0.15） | 部分 | 格子头「最大化」/ 双击头部占满工作区，工具条保留；不是浏览器全屏 | [#166] | [CL-15] |
-| 27 | Hotkey section (toggle Heatmap, Best Price) | 热力图热键区（8.0.15） | 没有 | 热力图没有热键 | [#166] | [CL-15] |
-| 28 | Mouse scrolling | 鼠标滚动（8.0.15） | 部分 | 滚轮缩放时间、拖动平移；没有滚轮平移 | [#166] | [CL-15] |
+| 27 | Hotkey section (toggle Heatmap, Best Price) | 热力图热键区（8.0.15） | 有 | 热力图面板有焦点时 Alt+H 开关热力、Alt+B 开关买一卖一（快捷键表的「热力图」分类，设置里可改键） | — | [CL-15] |
+| 28 | Mouse scrolling | 鼠标滚动（8.0.15） | 有 | 滚轮缩放时间，Shift+滚轮平移时间（往下滚看更新的，滚回「现在」就重新跟随），拖动平移 | — | [CL-15] |
 | 29 | Automatic current-price tracking | 自动跟踪现价（8.0.15） | 有 | 跟随实时时中间价走出中间一半就平滑带回（`heatmap-viewport.ts`）；「回到实时」/ 双击回到实时 | — | [CL-15] |
 | 30 | Trading from Heatmap (unified trading panel, volume hotkeys) | 热力图交易（8.0.15） | 等后端 | 要下单通道 | [#172] | [CL-15] |
 | 31 | Heatmap rendering settings | 渲染设置（Video adapter、FPS cap mode、Manual FPS cap、Startup levels） | 没有 | 帧率内部固定最高 240，不可设；建议不做显卡选择 | [#171] | [KB-common] |

@@ -5,6 +5,10 @@ export const HEATMAP_PAINTER = 'heatmap'
 /** 命令：回到实时（工具条按钮）。 */
 export const HEATMAP_LIVE = 'live'
 
+/** 底部量柱的模式：总量 / 买卖分开 / 只看主动买 / 只看主动卖 / 笔数。 */
+export const VOLUME_MODES = ['total', 'split', 'buys', 'sells', 'ticks'] as const
+export type VolumeMode = (typeof VOLUME_MODES)[number]
+
 /** 从 CSS 变量读出的颜色（主线程读，Worker 读不到 CSS）。 */
 export type HeatmapColors = {
   background: string
@@ -42,6 +46,13 @@ export type HeatmapView = {
   bestPrices: boolean
   depth: boolean
   volume: boolean
+  volumeMode: VolumeMode
+  /** 单根的量柱（总量、笔数）按买卖之差的正负着色。 */
+  volumeByDelta: boolean
+  /** 最新成交价线与价格轴标签。 */
+  lastPrice: boolean
+  /** 底部 CVD 条。 */
+  cvd: boolean
   /** 气泡最大半径（像素）。 */
   bubbleSize: number
   /** 气泡聚合（Clustering）：一个聚合窗多少个 10 像素。 */

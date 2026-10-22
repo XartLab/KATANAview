@@ -6,11 +6,11 @@
 
 | 文件 | 参照 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|---|
-| [ATAS X 对齐表](atas-x.md) | ATAS X 8.0.15（模块、图表、指标逐个、绘图、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器） | 982 | 189 | 176 | 425 | 191 | 1 |
+| [ATAS X 对齐表](atas-x.md) | ATAS X 8.0.15（模块、图表、指标逐个、绘图、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器） | 982 | 195 | 172 | 423 | 191 | 1 |
 | [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互） | 764 | 141 | 86 | 420 | 116 | 1 |
 | [OpenMarket 对齐表](openmarket.md) | OpenMarket（面板、图表、工作区、告警、交易、数据、方案、wrun 脚本、期权） | 314 | 52 | 76 | 131 | 55 | 0 |
 | [TSP 对齐表](tsp.md) | TSP（tick-stock-panel，A 股本地工作台：看板、自选、选股、回测、因子、监控推送、异动、梯队与板块、财务、复盘、模拟盘、数据源、开放接口） | 239 | 9 | 47 | 123 | 60 | 0 |
-| **合计** | | **2299** | **391** | **385** | **1099** | **422** | **2** |
+| **合计** | | **2299** | **397** | **381** | **1097** | **422** | **2** |
 
 跟踪单：[#154](https://github.com/XartLab/KatanaConsole/issues/154)。
 
@@ -46,7 +46,7 @@
 | [#163](https://github.com/XartLab/KatanaConsole/issues/163) | 市场回放补齐 | 12 | 11 | 1 | 0 | 0 | 第 6 |
 | [#164](https://github.com/XartLab/KatanaConsole/issues/164) | 市场深度补齐 | 42 | 40 | 0 | 2 | 0 | 第 6 |
 | [#165](https://github.com/XartLab/KatanaConsole/issues/165) | 磁带、Bid/Ask Tape、所有价格补齐 | 7 | 7 | 0 | 0 | 0 | 第 6 |
-| [#166](https://github.com/XartLab/KatanaConsole/issues/166) | 热力图补齐 | 27 | 18 | 0 | 9 | 0 | 第 6 |
+| [#166](https://github.com/XartLab/KatanaConsole/issues/166) | 热力图补齐 | 21 | 12 | 0 | 9 | 0 | 第 6 |
 | [#167](https://github.com/XartLab/KatanaConsole/issues/167) | 自选与 OpenMarket 面板补齐 | 31 | 1 | 0 | 22 | 8 | 第 6 |
 | [#168](https://github.com/XartLab/KatanaConsole/issues/168) | K 线形态与图表形态识别 | 65 | 0 | 65 | 0 | 0 | 往后 |
 | [#169](https://github.com/XartLab/KatanaConsole/issues/169) | 脚本、策略与回测 | 77 | 4 | 23 | 28 | 22 | 并进 #176 |

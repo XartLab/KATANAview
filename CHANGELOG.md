@@ -31,6 +31,11 @@ Changes to the chart engine are recorded in its own [changelog](packages/chart/C
 - **Level 1 filter is split into bid and ask.** The tape's single Level 1 threshold becomes two: "Level 1 filter: bid"
   hides sells that hit a thin best bid, "Level 1 filter: ask" hides buys that hit a thin best ask. **Breaking:** the old
   single threshold is dropped, so set the two new ones again if you used it.
+- **More in the Heatmap panel.** The Overlays tab now has a last-trade price line (dashed, with a label on the price
+  axis), a volume mode (total, buys and sells side by side, buys only, sells only, or trade count, optionally colored
+  by buy-minus-sell) and a CVD strip showing cumulative buy-minus-sell volume. Six more color palettes bring the total
+  to 21. Alt+H and Alt+B toggle the heatmap and the best bid/ask lines while the panel has focus, and Shift+wheel
+  scrolls through time.
 
 ## [0.1.0] - 2026-10-22
 

@@ -8,6 +8,8 @@ import {
   lineWidth,
   priceAxisWidth,
   priceTickEvery,
+  volumeParts,
+  formatCvd,
   snapTo,
   timeTickEvery,
   type OverlayInput,
@@ -107,6 +109,10 @@ const base: OverlayInput = {
   labels: null,
   depth: null,
   volume: null,
+  volumeMode: 'split',
+  volumeByDelta: false,
+  lastPrice: null,
+  cvd: null,
   crosshair: null,
 }
 
@@ -168,7 +174,7 @@ describe('热力图的文字层', () => {
         { level: 105, amount: 8, side: 'ask' },
         { level: 103, amount: 5, side: 'bid' },
       ],
-      volume: [{ x: 10, width: 4, buy: 2, sell: 1 }],
+      volume: [{ x: 10, width: 4, buy: 2, sell: 1, count: 3 }],
     })
     expect(rects.find((rect) => rect.fill === colors.now)!.x).toBe(340)
     const [high, low] = rects.filter((rect) => rect.fill === colors.ask && rect.y < 200)
@@ -414,5 +420,87 @@ describe('热力图 3D 的刻度', () => {
     drawTicks3d(g, ticks)
     expect(halos.length).toBeGreaterThan(0)
     expect(halos.every((halo) => halo.stroke === colors.background && halo.width === 3)).toBe(true)
+  })
+})
+
+describe('热力图：最新成交价线、量柱模式、CVD', () => {
+  it('最新成交价线：横贯热力区的虚线，价格轴上有同价的标签（用文字色底）；不开就没有', () => {
+    // 52.2 元 / 0.5 = 第 104.4 档，在 [99.5, 109.5) 里每档 20 像素：y = 200 − 4.9 × 20 = 102。
+    const on = recorder()
+    drawOverlay(on.g, { ...base, lastPrice: 52.2 })
+    const line = on.strokes.find((stroke) => stroke.color === colors.text && stroke.dashed)!
+    expect(line.points).toEqual([
+      [0, 102.5],
+      [400, 102.5],
+    ])
+    expect(on.rects.some((rect) => rect.fill === colors.text && rect.x >= 400)).toBe(true)
+    expect(on.texts.some((text) => text.text === '52.2' && text.fill === colors.labelText)).toBe(true)
+    const off = recorder()
+    drawOverlay(off.g, base)
+    expect(off.strokes.some((stroke) => stroke.color === colors.text)).toBe(false)
+    expect(off.texts.some((text) => text.text === '52.2')).toBe(false)
+  })
+
+  it('量柱模式：总量一根、只看买 / 卖一根一色、笔数看笔数、分开仍是买卖各半', () => {
+    const bar = { buy: 6, sell: 2, count: 5 }
+    expect(volumeParts(bar, 'total', false, colors)).toEqual([{ span: 'full', value: 8, color: colors.muted }])
+    expect(volumeParts(bar, 'buys', false, colors)).toEqual([{ span: 'full', value: 6, color: colors.buy }])
+    expect(volumeParts(bar, 'sells', false, colors)).toEqual([{ span: 'full', value: 2, color: colors.sell }])
+    expect(volumeParts(bar, 'ticks', false, colors)).toEqual([{ span: 'full', value: 5, color: colors.muted }])
+    expect(volumeParts(bar, 'split', false, colors).map((part) => [part.span, part.value])).toEqual([
+      ['left', 6],
+      ['right', 2],
+    ])
+  })
+
+  it('按 delta 着色：单根的柱按买卖之差的正负着色，相等仍是灰色；分开和只看一边不受影响', () => {
+    expect(volumeParts({ buy: 3, sell: 1, count: 4 }, 'total', true, colors)[0].color).toBe(colors.buy)
+    expect(volumeParts({ buy: 1, sell: 3, count: 4 }, 'ticks', true, colors)[0].color).toBe(colors.sell)
+    expect(volumeParts({ buy: 2, sell: 2, count: 4 }, 'total', true, colors)[0].color).toBe(colors.muted)
+    expect(volumeParts({ buy: 1, sell: 3, count: 4 }, 'buys', true, colors)[0].color).toBe(colors.buy)
+    expect(volumeParts({ buy: 1, sell: 3, count: 4 }, 'split', true, colors).map((part) => part.color)).toEqual([
+      colors.buy,
+      colors.sell,
+    ])
+  })
+
+  it('画出来的量柱跟着模式走：总量是一根灰柱，高度是买卖之和；笔数的高度是笔数', () => {
+    const volume = [{ x: 10, width: 8, buy: 2, sell: 1, count: 6 }]
+    const total = recorder()
+    drawOverlay(total.g, { ...base, volume, volumeMode: 'total' })
+    const bars = total.rects.filter((rect) => rect.fill === colors.muted)
+    expect(bars).toHaveLength(1)
+    expect(total.rects.some((rect) => rect.fill === colors.buy || rect.fill === colors.sell)).toBe(false)
+    const ticks = recorder()
+    drawOverlay(ticks.g, { ...base, volume, volumeMode: 'ticks', volumeByDelta: true })
+    // 只有一根柱时它就是最高的；按 delta 着色：买多于卖是买色。
+    expect(ticks.rects.filter((rect) => rect.fill === colors.buy)).toHaveLength(1)
+    expect(ticks.rects.some((rect) => rect.fill === colors.muted && rect.y < 200)).toBe(false)
+  })
+
+  it('CVD 条：画一条阶梯折线、左上角标最新读数；不开就没有', () => {
+    const cvd = {
+      base: 0,
+      points: [
+        { time: 2_000, value: 5 },
+        { time: 4_000, value: 3 },
+      ],
+    }
+    const on = recorder()
+    drawOverlay(on.g, { ...base, cvd })
+    const line = on.strokes.find((stroke) => stroke.color === colors.text)!
+    // 起点、两桶各两个拐点、最后拉到右边：共 6 个点。
+    expect(line.points).toHaveLength(6)
+    expect(line.points[1][0]).toBe(80)
+    expect(on.texts.some((text) => text.text === 'CVD +3')).toBe(true)
+    const off = recorder()
+    drawOverlay(off.g, base)
+    expect(off.texts.some((text) => text.text.startsWith('CVD'))).toBe(false)
+  })
+
+  it('CVD 读数缩写大数、带符号', () => {
+    expect(formatCvd(12)).toBe('+12')
+    expect(formatCvd(-1_500)).toBe('-1.5K')
+    expect(formatCvd(0)).toBe('0')
   })
 })

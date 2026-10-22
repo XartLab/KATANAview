@@ -18,6 +18,7 @@ export const HOTKEY_CATEGORIES = {
   watchlist: '自选',
   tape: '磁带',
   dom: '市场深度',
+  heatmap: '热力图',
   table: '表格',
 } as const
 export type HotkeyCategory = keyof typeof HOTKEY_CATEGORIES
@@ -30,6 +31,7 @@ export const HOTKEY_SCOPES = {
   watchlist: '自选面板',
   tape: '磁带面板',
   dom: '市场深度面板',
+  heatmap: '热力图面板',
 } as const
 export type HotkeyScope = keyof typeof HOTKEY_SCOPES
 
@@ -168,6 +170,16 @@ export const HOTKEYS = [
   { id: 'dom.autoScale', name: '价位合并：自动', category: 'dom', scope: 'dom', keys: ['Mod+A'] },
   { id: 'dom.scaleUp', name: '价位合并：加大一档', category: 'dom', scope: 'dom', keys: ['='] },
   { id: 'dom.scaleDown', name: '价位合并：减小一档', category: 'dom', scope: 'dom', keys: ['-'] },
+
+  // 热力图（照 ATAS 8.0.15 热力图的热键区：开关热力、开关买一卖一）
+  { id: 'heatmap.toggleHeatmap', name: '显示 / 隐藏热力', category: 'heatmap', scope: 'heatmap', keys: ['Alt+H'] },
+  {
+    id: 'heatmap.toggleBestPrices',
+    name: '显示 / 隐藏买一卖一',
+    category: 'heatmap',
+    scope: 'heatmap',
+    keys: ['Alt+B'],
+  },
 
   // 表格（账户、仓位、订单、交易、日志等用 DataTable 的面板）
   { id: 'table.copy', name: '复制所选行', category: 'table', scope: 'table', keys: ['Mod+C'] },
