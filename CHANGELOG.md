@@ -29,7 +29,10 @@ Nothing has been released yet. This entry describes what the application does to
 - **The chart's top toolbar is grouped by purpose and shows a live price header.** Related buttons sit together
   with thin separators (symbol, interval and chart type, price, drawing and indicators, view and objects,
   trading). After the chart type you now see the last price with its 24-hour change, followed by compact
-  label-over-value blocks for 24H turnover (in the quote currency, e.g. USDT), open interest and funding rate. The big
+  label-over-value blocks for 24H volume, 24H turnover (in the quote currency, e.g. USDT), open interest and funding
+  rate. 24H volume is summed from the bars on the chart itself, so it needs no extra data; when less than a day is
+  loaded the label says how many hours it covers, and intervals that cannot be cut into 24 hours (weekly, monthly,
+  Renko) leave it out. The big
   price is the close of the last bar on the chart, so it always matches the price axis and the legend; the percentage
   is measured against the 24-hour open. A block only appears when the data source provides it; with no connection or
   no symbol that part of the toolbar takes no space at all. When the panel is narrow, buttons fold into one » menu
