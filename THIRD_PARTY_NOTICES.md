@@ -46,7 +46,15 @@ https://github.com/JetBrains/JetBrainsMono).
 
 ## Vendored third-party code
 
-None. The repository has no vendored third-party source, and it does not contain the TradingView Charting Library or its
+The only vendored third-party material is a set of Claude Code skills (agent instructions in Markdown, not shipped in the
+built application) in [`.claude/skills/`](.claude/skills/README.md):
+
+| Skills | Source | Copyright | License text |
+| --- | --- | --- | --- |
+| `grilling`, `codebase-design`, `diagnosing-bugs` | https://github.com/mattpocock/skills | Copyright (c) 2026 Matt Pocock | MIT, [`LICENSE-mattpocock-skills.txt`](.claude/skills/LICENSE-mattpocock-skills.txt) |
+| `verification-before-completion`, `receiving-code-review` | https://github.com/obra/superpowers | Copyright (c) 2025 Jesse Vincent | MIT, [`LICENSE-superpowers.txt`](.claude/skills/LICENSE-superpowers.txt) |
+
+There is no other vendored third-party source. The repository does not contain the TradingView Charting Library or its
 licensed vendor bundle. TradingView, ATAS and OpenMarket were used as references for behavior and layout; the
 repository rule is to read and measure them and not to copy code or assets. Code ported from open-source projects under
 a license compatible with AGPL-3.0 is allowed and is listed in this section, with its source and license, when it is added.
