@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**`formatBarTime()` writes a bar's time the way the crosshair label does.** Given a bar's time and\nthe chart's `timeZone` and `intervalMs` options, it returns the date alone on daily charts and\nabove, date and minutes on intraday charts, and seconds too when the interval is under a minute or\nthe bars are not time-based. Hosts that show the crosshair bar's time outside the chart, such as a\ndata window, use it so the two never disagree. `barTimeParts()` returns the same text split into\n`date` and `clock` (no clock on daily charts and above), for hosts that put the two on separate rows."
+time: 2026-10-22T00:00:20Z

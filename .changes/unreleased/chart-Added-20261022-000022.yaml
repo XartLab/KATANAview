@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Canvas appearance options.** After TradingView's Chart settings → Canvas: `crosshair.width` (1–4\nCSS pixels) and `crosshair.style` (solid, dashed or dotted) restyle the crosshair, whose colour and\nopacity are `colors.crosshair`; `colors.paneSeparator` colours the lines between panes and\n`colors.axisText` the price and time axis labels, each following `colors.axisLine` or `colors.text`\nuntil set; and `watermark` writes a line of text, such as the symbol and interval, in the middle of\nthe main pane behind the grid and candles (`colors.watermark` sets its colour and opacity). The\nengine does not know the symbol, so the host supplies the text. With none of them set the chart\nis drawn exactly as before."
+time: 2026-10-22T00:00:22Z

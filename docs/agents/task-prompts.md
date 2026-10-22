@@ -95,7 +95,7 @@
 - 在 PR 里写「怎么验」：从哪进、点什么、应该看到什么（给用户验收用）。
 
 ## 文档与提交
-- 用户文档（docs/user/，中文）、对齐表（`pnpm parity:fix` 后 `pnpm parity:check`）、CHANGELOG `[Unreleased]`（英文）。
+- 用户文档（docs/user/，中文）、对齐表（`pnpm parity:fix` 后 `pnpm parity:check`）、CHANGELOG 片段（`pnpm changelog:new`，英文）。
 - 一次提交一件事；`feat:` / `fix:` / `test:` / `docs:` / `refactor:` 前缀 + 中文主题，主题和正文之间空一行；带 AI 署名行。
 - 推送不许 force push；PR 正文中文，写做了什么、取舍、测了什么、没测什么；做完整单写 `Closes #<N>`，只做一部分写 `Refs #<N>`。
 - 不合并、不碰 main、不动别的工作副本。

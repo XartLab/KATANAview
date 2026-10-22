@@ -1,23 +1,11 @@
 # Changelog
 
-All notable changes to KatanaConsole, newest first. The format follows
+All notable changes, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
-[Semantic Versioning](https://semver.org/). Until 1.0, behaviour and saved-workspace formats may
-still change; breaking changes are marked **Breaking** under *Changed*.
+[Semantic Versioning](https://semver.org/). Until 1.0, behaviour, saved formats and the public interface may still
+change; breaking changes are marked **Breaking** under *Changed*.
 
-Changes to the chart engine are recorded in its own [changelog](packages/chart/CHANGELOG.md).
-
-## [Unreleased]
-
-### Added
-
-- **About 80 more TradingView built-in indicators and 44 candlestick patterns.** The indicator library now lists
-  TradingView's built-in indicators such as Supertrend, Keltner Channels, Donchian Channels, ATR, Aroon, Vortex,
-  Williams %R, Stochastic RSI, TRIX, Chaikin Money Flow, anchored VWAP, Hull and other moving averages, with the same
-  inputs and defaults as on TradingView. A new *K 线形态* group finds candlestick patterns (Doji, Engulfing, Hammer,
-  Morning Star, Three White Soldiers and more, or all of them at once) and labels them above or below the candles,
-  shading the candles that form the pattern. Indicators that only draw lines and labels (ZigZag, Auto key levels) are
-  not included yet.
+Changes that are merged but not released yet wait as files in [`.changes/unreleased`](https://github.com/XartLab/KatanaConsole/tree/main/.changes/unreleased).
 
 ## [0.1.0] - 2026-10-22
 

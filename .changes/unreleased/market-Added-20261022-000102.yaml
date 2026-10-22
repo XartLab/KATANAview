@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Wire protocol.** Message schemas, a datafeed client and a channel server for talking to a local market-data\nservice, at `@katanaview/market/wire`."
+time: 2026-10-22T00:01:02Z

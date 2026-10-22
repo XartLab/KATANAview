@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Previous close, session breaks, time formats and a named last-price label.** New options `prevClose` (a dashed\nline and an axis tag titled \"昨收\", cut at UTC midnight), `sessionBreaks` (vertical lines at each UTC day boundary\non intraday charts, in every pane), `timeFormat` (date format, weekday, 12 or 24 hours, used by the crosshair,\nthe data window and the axis ticks), and `lastPrice.format` and `lastPrice.name` for the last-price label.\n`previousDayClose` and `dayBreakIndices` are exported for hosts that want the same numbers."
+time: 2026-10-22T00:00:09Z

@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Price scales and panes.** Normal, logarithmic and percentage price scales, inverted scales,\nand resizable indicator panes, each with its own price scale."
+time: 2026-10-22T00:00:39Z

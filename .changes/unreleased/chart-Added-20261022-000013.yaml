@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Reading and setting the visible price range.** `visiblePriceRange()` returns the low and high the\nmain price axis shows, `setVisiblePriceRange({ low, high })` puts a range on it and switches the axis\nto manual, and `subscribeVisiblePriceRange` reports each change. A change caused by\n`setVisiblePriceRange` is not reported back, so two charts can mirror each other's price axis without\nechoing."
+time: 2026-10-22T00:00:13Z

@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Order Flow chart type.** `seriesType: 'orderFlow'` draws one bar per trade after ATAS's Order\nFlow indicator: a dot at the trade's first price coloured by side, a line joining the trades, and\na circle (or square) labelled with the size for trades at `orderFlow.minVolume` or above (by\ndefault five times the average size on screen). `tradeBars` builds one bar per trade with\n`{ type: 'trades', merge }`, merging trades of the same millisecond and side when asked, and\n`trim(keep)` drops the oldest bars."
+time: 2026-10-22T00:00:26Z

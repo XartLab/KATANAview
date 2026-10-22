@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Primitives.** One extension point for anything drawn on the chart, with bottom, normal and\ntop layers, price-axis labels, autoscale and hit testing. Maxima labels, high/low lines,\nmomentum arrows and the line pulse are built-in primitives; price lines are ready-made ones.\nLabels on the price scale take priority: a tick label they would cover is not drawn."
+time: 2026-10-22T00:00:44Z

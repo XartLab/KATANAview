@@ -1,0 +1,4 @@
+project: chart
+kind: Changed
+body: "**Breaking.** The old `dateFormat` values `ymd`, `dmy`, `mdy`, `cn` and `dMonY` are gone; use `yyyy-mm-dd`,\n`dd/mm/yyyy`, `mm/dd/yyyy` and `d-mon-yy` (`cn` has no replacement)."
+time: 2026-10-22T00:00:48Z

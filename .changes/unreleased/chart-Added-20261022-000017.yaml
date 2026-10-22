@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Navigation and pane buttons.** The new `buttons.navigation` and `buttons.pane` options (`always`\n/ `hover` / `hidden`, `hover` by default) show TradingView's chart buttons inside the chart:\nzoom out, zoom in, scroll left, scroll right and reset at the bottom, and move up, move down,\ncollapse and maximise in the corner of every indicator pane (on hover, only the pane under the\npointer shows them; the navigation buttons also appear while you touch the chart, fading out about three\nseconds after you lift your finger, and while the keyboard focus is on it). They are real DOM buttons, so keyboards and screen readers reach them, and\nthey take the chart's colours."
+time: 2026-10-22T00:00:17Z
