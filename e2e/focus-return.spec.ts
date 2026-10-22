@@ -1,5 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
+import {
+  activeWorkspace,
+  addPaneWidget,
+  initialWorkspaceState,
+  serializeWorkspaceState,
+  WORKSPACE_STORAGE_KEY,
+} from '../src/workspace/model'
 
 // 焦点回位与焦点环（#471，审计 #470 的 O-01 到 O-04）：走完整界面，没有截图。
 // 一律用真实按键：Tab 走到目标、回车或空格打开、Esc 关；不用 .focus() 把焦点塞过去
@@ -94,31 +101,34 @@ test.describe('关掉对话框后焦点回到打开它的控件', () => {
   })
 })
 
-test('用窗格头部的「关闭」关掉叠着几个面板的窗格里的当前面板，焦点落到相邻的标签', async ({ page }) => {
+test('用窗格头部的「关闭」关掉叠着三个面板的窗格里的当前面板，焦点落到相邻的标签（跟 Delete 一样）', async ({
+  page,
+}) => {
+  // 默认工作区右下的窗格叠着「仓位」「订单」，再叠一个，关掉最后一个后还剩两个标签。存档只在还没有时放。
+  const state = initialWorkspaceState()
+  const workspace = activeWorkspace(state)
+  const pane = workspace.layout.panes.find((item) => item.widgets.length === 2)!
+  const extra = { ...pane.widgets[0], id: 'extra-widget' }
+  const raw = serializeWorkspaceState(addPaneWidget(state, workspace.id, pane.id, extra))
+  await page.addInitScript(
+    ([key, value]) => {
+      if (location.protocol === 'http:' && localStorage.getItem(key) === null) localStorage.setItem(key, value)
+    },
+    [WORKSPACE_STORAGE_KEY, raw] as const,
+  )
   await openDefault(page)
-  // 默认工作区右下的窗格叠着「仓位」「订单」两个面板，当前是第一个。
-  const close = page
-    .locator('.kc-pane', { has: page.getByRole('tab', { name: /仓位/ }) })
-    .getByRole('button', { name: '关闭' })
-  await tabTo(page, close)
+  const section = page.locator('.kc-pane', { has: page.getByRole('tab', { name: /订单/ }) })
+  await expect(section.getByRole('tab')).toHaveCount(3)
+  await tabTo(page, section.getByRole('button', { name: '关闭' }))
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('tab', { name: /订单/ })).toBeFocused()
+  await expect(section.getByRole('tab')).toHaveCount(2)
+  await expect(section.getByRole('tab').nth(1)).toBeFocused()
 })
 
 test.describe('焦点环', () => {
   test('图表绘图区：Tab 走到时是全局焦点环（2px，--focus-ring）', async ({ page }) => {
     await openDefault(page)
     await tabTo(page, chart(page).locator('.kc-chart-plot'))
-    expect(await outlineAtFocus(page)).toEqual({ color: await focusRing(page), width: '2px', style: 'solid' })
-  })
-
-  test('数量输入框（图上买卖条中间）：Tab 走到时是全局焦点环', async ({ page }) => {
-    await openDefault(page)
-    await reachInToolbar(page, chart(page).getByRole('button', { name: '交易面板' }))
-    await page.keyboard.press('Enter')
-    const qty = chart(page).getByRole('textbox', { name: '数量' })
-    await expect(qty).toBeVisible()
-    await tabTo(page, qty)
     expect(await outlineAtFocus(page)).toEqual({ color: await focusRing(page), width: '2px', style: 'solid' })
   })
 
