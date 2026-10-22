@@ -130,7 +130,7 @@ describe('图型下拉', () => {
         .filter((entry) => entry.checked)
         .map((entry) => entry.label),
     ).toEqual(['Bid × Ask'])
-    // 点子项：切到 Footprint 并改内容；点「Footprint 设置…」打开 Footprint 设置页。
+    // 点子项：切到 Footprint 并改内容；点「成交量轨迹设置…」打开成交量轨迹设置页。
     const volumeDelta = rows(sub).find((entry) => entry.label === '成交量与 Delta') as Item
     volumeDelta.onSelect()
     expect(actions).toEqual([

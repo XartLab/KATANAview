@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
 
-// 图表顶部工具条（#352）：收起的「»」与面板的「⋮」分开、Footprint 设置只在 Footprint 图型出现、周期下拉不重复写周期、
+// 图表顶部工具条（#352）：收起的「»」与面板的「⋮」分开、成交量轨迹设置只在 Footprint 图型出现、周期下拉不重复写周期、
 // 头上的最新价就是图上最后一根的收盘。测试台挂上工具条，模拟行情；断言的都是用户看到的：按钮、菜单项、字、真实的点击与右键。
 
 async function openChart(page: Page, settings: Record<string, unknown> = {}, width = 1500) {
@@ -59,15 +59,15 @@ test('toolbar-context-menu: 在工具条上右键打开「自定义工具条…�
   ).toBeVisible()
 })
 
-test('toolbar-footprint-tool: Footprint 设置只在图型是 Footprint 时出现，工具条与「»」里都一样', async ({ page }) => {
+test('toolbar-footprint-tool: 成交量轨迹设置只在图型是 Footprint 时出现，工具条与「»」里都一样', async ({ page }) => {
   await openChart(page, {}, 420)
-  await expect(toolbar(page).getByRole('button', { name: 'Footprint 设置' })).toHaveCount(0)
+  await expect(toolbar(page).getByRole('button', { name: '成交量轨迹设置' })).toHaveCount(0)
   await chevron(page).click()
-  await expect(page.getByRole('menuitem', { name: 'Footprint 设置' })).toHaveCount(0)
+  await expect(page.getByRole('menuitem', { name: '成交量轨迹设置' })).toHaveCount(0)
   await page.keyboard.press('Escape')
 
   await openChart(page, { chartType: 'footprint' })
-  await expect(toolbar(page).getByRole('button', { name: 'Footprint 设置' })).toBeVisible()
+  await expect(toolbar(page).getByRole('button', { name: '成交量轨迹设置' })).toBeVisible()
 })
 
 test('toolbar-interval: 当前周期在收藏里时下拉只画 ▾，不在收藏里才写周期名；名字照 TradingView 写 5m', async ({
