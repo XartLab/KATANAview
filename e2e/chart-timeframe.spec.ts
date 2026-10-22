@@ -155,7 +155,7 @@ test('添加自定义周期：Tick 37 出现在 Tick 节里并能选中，删掉
   await expect(dialog).toBeVisible()
   await expect(panel(page)).toBeHidden()
   await pickKind(page, 'Tick')
-  await dialog.getByRole('textbox', { name: '大小' }).fill('37')
+  await dialog.getByRole('spinbutton', { name: '大小' }).fill('37')
   await dialog.getByRole('button', { name: '添加', exact: true }).click()
   await expect(dialog).toBeHidden()
 
@@ -183,8 +183,8 @@ test('添加自定义周期：Tick 37 出现在 Tick 节里并能选中，删掉
   await panel(page).getByRole('button', { name: '添加自定义…' }).click()
   await dialog.getByRole('combobox', { name: '类型' }).click()
   await page.getByRole('option', { name: 'Reversal', exact: true }).click()
-  await dialog.getByRole('textbox', { name: 'Probe' }).fill('20')
-  await dialog.getByRole('textbox', { name: '回撤 Value' }).fill('8')
+  await dialog.getByRole('spinbutton', { name: 'Probe' }).fill('20')
+  await dialog.getByRole('spinbutton', { name: '回撤 Value' }).fill('8')
   await dialog.getByRole('button', { name: '添加', exact: true }).click()
   await openPanelFor(page)
   await expect(section(page, 'Reversal').getByRole('button', { name: 'Reversal 20/8', exact: true })).toBeVisible()
@@ -197,7 +197,7 @@ test('添加自定义周期：不合法的、列表里已有的不能添加，�
   const dialog = page.getByRole('dialog', { name: '添加自定义周期' })
   await pickKind(page, 'Tick')
   const add = dialog.getByRole('button', { name: '添加', exact: true })
-  const size = dialog.getByRole('textbox', { name: '大小' })
+  const size = dialog.getByRole('spinbutton', { name: '大小' })
   // 刚打开：默认是 Tick 500，预设里已经有，所以不能添加；但还没改数字，不报错，只提示。
   await expect(dialog.getByRole('status')).toHaveText('填一个大小，加进「Tick」一节')
   await expect(add).toBeDisabled()
@@ -245,7 +245,7 @@ test('添加自定义周期：7 分钟出现在「分钟」一节并能选中，
   const dialog = page.getByRole('dialog', { name: '添加自定义周期' })
   // 类型下拉先列时间柱的单位，默认是分钟。
   await expect(dialog.getByRole('combobox', { name: '类型' })).toHaveText('分钟')
-  await dialog.getByRole('textbox', { name: '数字' }).fill('7')
+  await dialog.getByRole('spinbutton', { name: '数字' }).fill('7')
   await expect(dialog.getByRole('status')).toHaveText('会加进「分钟」一节：7 分钟')
   await dialog.getByRole('button', { name: '添加', exact: true }).click()
   await expect(dialog).toBeHidden()
@@ -282,7 +282,7 @@ test('添加自定义周期：3 小时（预设）已经有；5 日、2 周、5 
     await panel(page).getByRole('button', { name: '添加自定义…' }).click()
     const dialog = page.getByRole('dialog', { name: '添加自定义周期' })
     await pickKind(page, unit)
-    await dialog.getByRole('textbox', { name: '数字' }).fill(n)
+    await dialog.getByRole('spinbutton', { name: '数字' }).fill(n)
     return dialog
   }
   const dialog = await add('小时', '3')
@@ -324,7 +324,7 @@ test('添加自定义周期：等价写法并成同一个（60 分钟就是 1 �
   const dialog = page.getByRole('dialog', { name: '添加自定义周期' })
   const status = dialog.getByRole('status')
   const add = dialog.getByRole('button', { name: '添加', exact: true })
-  const number = dialog.getByRole('textbox', { name: '数字' })
+  const number = dialog.getByRole('spinbutton', { name: '数字' })
   // 刚打开：默认 1 分钟，列表里有，但还没改数字，不报错只提示。
   await expect(status).toHaveText('填一个数字，加进「对应」一节')
   await expect(add).toBeDisabled()
@@ -435,24 +435,25 @@ test('键盘：打开时焦点在当前行，↑ ↓ 在行间走，Enter 选中
 test('加载天数：从逐笔建柱时出现，改了立刻生效；接数据源 K 线的时间柱上不出现', async ({ page }) => {
   await openChart(page)
   await openPanelFor(page)
-  await expect(panel(page).getByRole('textbox', { name: '加载天数' })).toHaveCount(0)
+  await expect(panel(page).getByRole('spinbutton', { name: '加载天数' })).toHaveCount(0)
   await panel(page).getByRole('button', { name: 'Range 1000', exact: true }).click()
   await openPanelFor(page)
-  const days = panel(page).getByRole('textbox', { name: '加载天数' })
+  const days = panel(page).getByRole('spinbutton', { name: '加载天数' })
   await expect(days).toHaveValue('1')
-  await panel(page).getByRole('button', { name: '加载天数加' }).click()
+  await days.focus()
+  await page.keyboard.press('ArrowUp')
   await expect(days).toHaveValue('2')
   expect(await settingsNow(page)).toMatchObject({ loadDays: 2 })
   // 回到 5 分钟（接 K 线）：不出现。
   await panel(page).getByRole('button', { name: '5 分钟', exact: true }).click()
   await openPanelFor(page)
-  await expect(panel(page).getByRole('textbox', { name: '加载天数' })).toHaveCount(0)
+  await expect(panel(page).getByRole('spinbutton', { name: '加载天数' })).toHaveCount(0)
 })
 
 test('足迹图型让时间柱也从逐笔建：加载天数在 5 分钟上也出现', async ({ page }) => {
   await openChart(page, { chartType: 'footprint' })
   await openPanelFor(page)
-  await expect(panel(page).getByRole('textbox', { name: '加载天数' })).toBeVisible()
+  await expect(panel(page).getByRole('spinbutton', { name: '加载天数' })).toBeVisible()
 })
 
 test('窄到周期按钮进了 ⋮：同一块面板在对话框里，照样能选', async ({ page }) => {

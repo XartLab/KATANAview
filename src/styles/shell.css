@@ -78,7 +78,74 @@
   cursor: default;
 }
 
-/* 设置窗口（#397）：顶部一行搜索，下面左栏分页 + 右边这一页（左栏与面板设置窗同一套 kc-settings-nav）。 */
+/* 设置窗口（#397）：左栏分页（顶上搜索）+ 右边这一页。面板设置原来也是这样的窗，#352 起改成停靠的设置栏，窗的版式只剩这里用。 */
+/* 窗的底是 bg-400，--ink-300 的次要文字在上面只有 4.45:1，达不到 axe color-contrast 的 4.5:1：窗内把这一档取成 --ink-200。 */
+.kc-settings {
+  --ink-300: var(--ink-200);
+}
+.kc-settings-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+/* 左栏照 OpenMarket asd-sidebar：项 32 高 · 圆角 7，悬停 4% 白，当前 7% 白 + 600 */
+.kc-settings-nav {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 200px;
+  padding: 6px 0 12px;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  overflow-y: auto;
+}
+.kc-settings-nav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 32px;
+  margin: 1px 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-300);
+  text-align: left;
+  font: 400 12px/1 var(--font-sans);
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition:
+    background-color 0.1s,
+    color 0.1s;
+}
+.kc-settings-nav button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-settings-nav button:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.kc-settings-nav button[aria-current='true'] {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink-100);
+  font-weight: 600;
+}
+/* 右边照 OpenMarket asd-panel：更亮一级的底，正文一页往下滚 */
+.kc-settings-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-400);
+}
+.kc-settings-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 24px 24px;
+  scroll-padding-top: 8px;
+}
 /* 搜索框在左栏顶上（照 macOS 系统设置），和下面的页按钮左右对齐 */
 .kc-app-settings-search {
   flex: none;

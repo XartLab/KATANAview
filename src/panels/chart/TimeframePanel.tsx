@@ -149,7 +149,7 @@ export function TimeframePanel({
           <NumberInput
             label="加载天数"
             size="sm"
-            width={40}
+            width={72}
             min={1}
             max={30}
             value={Number(settings.loadDays)}

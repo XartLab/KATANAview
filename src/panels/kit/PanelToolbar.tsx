@@ -63,7 +63,7 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
     const extra: MenuEntry[] =
       side === 'left'
         ? [{ type: 'item', label: '自定义工具条…', onSelect: () => ctx.openSettings('toolbar') }]
-        : [{ type: 'item', label: '设置…', onSelect: () => ctx.openSettings() }]
+        : [{ type: 'item', label: '设置…', onSelect: () => ctx.toggleSettings() }]
     const entries: MenuEntry[] = [
       ...overflow.map((tool) => tool.menu(ctx)),
       ...(overflow.length ? [{ type: 'separator' } as const] : []),

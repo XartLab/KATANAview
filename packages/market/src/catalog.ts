@@ -2,6 +2,9 @@
 // 这里只有目录（交易所与它们开的市场），没有任何品种与行情——品种列表来自已连接的数据源。
 // 品种身份照 ATAS：代码@数据源，同一个代码在不同交易所是不同的品种。
 
+import { BSE_RULES, SH_SZ_RULES } from './rules-cn'
+import type { TradingRules } from './rules'
+
 export const CATEGORIES = [
   ['all', '全部'],
   ['crypto', '加密货币'],
@@ -42,6 +45,8 @@ export type Venue = {
    * 交易时段与按交易所日历切日线是 #193 的第二步，不在这里。
    */
   timeZone: string
+  /** 交易规则的默认值（决策记录 0019）：品种按板块、标记、类别再叠（rules.ts 的 rulesFor）。没有就是没有这些规则（加密货币交易所等）。 */
+  rules?: TradingRules
 }
 
 export const VENUES: readonly Venue[] = [
@@ -151,6 +156,7 @@ export const VENUES: readonly Venue[] = [
     classes: ['stocks', 'indices'],
     products: ['spot'],
     aliases: ['sh', '上海'],
+    rules: SH_SZ_RULES,
   },
   {
     id: 'szse',
@@ -160,6 +166,17 @@ export const VENUES: readonly Venue[] = [
     classes: ['stocks', 'indices'],
     products: ['spot'],
     aliases: ['sz', '深圳'],
+    rules: SH_SZ_RULES,
+  },
+  {
+    id: 'bse',
+    timeZone: 'Asia/Shanghai',
+    name: '北交所',
+    mark: '北',
+    classes: ['stocks'],
+    products: ['spot'],
+    aliases: ['bj', '北京'],
+    rules: BSE_RULES,
   },
   {
     id: 'hkex',
@@ -220,7 +237,7 @@ export const SAVED_VIEWS: readonly SavedView[] = [
   { id: 'cme', name: '芝商所 CME', category: 'futures', venues: ['cme'] },
   { id: 'us', name: '美股', category: 'stocks', venues: ['nasdaq', 'nyse', 'cboe'] },
   { id: 'hk', name: '港股', category: 'stocks', venues: ['hkex'] },
-  { id: 'ashare', name: 'A 股', category: 'stocks', venues: ['sse', 'szse'] },
+  { id: 'ashare', name: 'A 股', category: 'stocks', venues: ['sse', 'szse', 'bse'] },
 ]
 
 export function applyView(id: string): SymbolFilter {
