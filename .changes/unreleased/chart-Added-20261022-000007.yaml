@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**18 date formats.** `timeFormat.dateFormat` takes the 18 formats of TradingView's Date format list (`DATE_FORMAT_IDS`,\nfor example `q-yy` for Q3 '97, `d-mon-yy` for 29 9月 '97, `dd/mm/yyyy`) and `formatDate` writes them. The default is\n`yyyy-mm-dd`."
+time: 2026-10-22T00:00:07Z

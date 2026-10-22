@@ -1,24 +1,11 @@
 # Changelog
 
-All notable changes to KatanaConsole, newest first. The format follows
+All notable changes, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
-[Semantic Versioning](https://semver.org/). Until 1.0, behaviour and saved-workspace formats may
-still change; breaking changes are marked **Breaking** under *Changed*.
+[Semantic Versioning](https://semver.org/). Until 1.0, behaviour, saved formats and the public interface may still
+change; breaking changes are marked **Breaking** under *Changed*.
 
-Changes to the chart engine are recorded in its own [changelog](packages/chart/CHANGELOG.md).
-
-## [Unreleased]
-
-### Added
-
-- **Drawing tools draw on the chart.** Pick a tool from the drawing toolbar, the favorites strip or its hotkey and click
-  on the chart to place it, with a live preview between clicks: trend line, trend angle, horizontal line and ray,
-  vertical line, cross line, parallel channel, Fibonacci retracement, extension and fan, Elliott impulse wave, long and
-  short position, anchored VWAP, rectangle, ellipse, triangle, text and the date and price range measure. A new
-  drawing is selected; drag its handles to reshape it or drag the selected drawing to move it, press Delete to remove
-  it and Esc to cancel. Keep drawing mode, Lock all drawings and Hide drawings work on them. Drawings use TradingView's
-  default styles and stay with the chart and symbol until the app is closed; saving them in the workspace, style
-  settings and the magnet come next.
+Changes that are merged but not released yet wait as files in [`.changes/unreleased`](https://github.com/XartLab/KatanaConsole/tree/main/.changes/unreleased).
 
 ## [0.1.0] - 2026-10-22
 

@@ -1,0 +1,4 @@
+project: chart
+kind: Changed
+body: "**Weekday before the date (Breaking).** The crosshair time label and `formatBarTime` / `barTimeParts` write the weekday in front of\nthe date (周一 1997-09-29 14:30), as TradingView does; `timeFormat.weekday` still switches it."
+time: 2026-10-22T00:00:49Z

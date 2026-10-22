@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**`studyLabels` and `colors.highLow`.** `studyLabels: { name, value }` decides what the price axis writes for an\nindicator: `value` (on by default, as before) is each line's latest value, `name` is the indicator's short name,\nto the left of the value when both are on and as a label of its own when only `name` is on (the axis widens to\nfit it; an indicator with several lines adds the line's title, \"MACD 柱\"). With both off no indicator label is\ndrawn. `colors.highLow` colours the high and low lines and labels with one colour; `null` (default) keeps the up\ncolour for the high and the down colour for the low."
+time: 2026-10-22T00:00:04Z

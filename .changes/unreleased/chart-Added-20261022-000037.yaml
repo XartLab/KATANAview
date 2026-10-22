@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**A headless chart you drive from code.** `createChart` mounts the chart on a container and\nreturns the public API: options, viewport, coordinate conversion, events, studies and\nprimitives. Data goes into the main series from `chart.mainSeries()` (`setData`, `prependData`,\n`update`, `bars`), as with a series in lightweight-charts; the time scale follows the main\nseries. The host application owns toolbars, legends, settings and instrument search."
+time: 2026-10-22T00:00:37Z

@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Coordinates, ranges and events.** Price, time and logical-index conversion, visible logical\nand time ranges, and click, double-click, crosshair and pane events."
+time: 2026-10-22T00:00:45Z

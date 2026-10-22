@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import {
+  AssistantRuntimeProvider,
+  MessagePrimitive,
+  ThreadPrimitive,
+  useAuiState,
+  useExternalStoreRuntime,
+  type AppendMessage,
+} from '@assistant-ui/react'
+import type { ReactNode } from 'react'
+import type { ChatItem } from './chat-items'
+import { toThreadMessage, type SystemKind } from './chat-messages'
+import { ChatComposer } from './ChatComposer'
+import { ChatTurn } from './ChatTurn'
+
+// 对话（#181）：用 assistant-ui（MIT）的外部存储运行时与原件画对话、管输入框和滚动；会话的状态在我们这边，这里只把它接上去。
+// 用户的话原样写、保留换行（不当 Markdown，照 OpenAlice）。滚动交给 assistant-ui 的视口：人在底部才跟着滚，往上翻着看的不打断。
+// 底部从上到下：状态、错误、回答卡（由 dock 传进来）、输入框。还没有话、给了 welcome 的，先画欢迎页。
+
+const textOf = (message: AppendMessage): string =>
+  message.content
+    .flatMap((part) => (part.type === 'text' ? [part.text] : []))
+    .join('\n')
+    .trim()
+
+export function ChatThread({
+  items,
+  busy,
+  disabled = false,
+  placeholder,
+  welcome,
+  dock,
+  onSend,
+  onStop,
+}: {
+  items: readonly ChatItem[]
+  busy: boolean
+  disabled?: boolean
+  placeholder: string
+  welcome?: ReactNode
+  dock?: ReactNode
+  onSend: (text: string) => Promise<void>
+  onStop: () => Promise<void>
+}) {
+  const runtime = useExternalStoreRuntime({
+    messages: items,
+    convertMessage: toThreadMessage,
+    isRunning: busy,
+    isDisabled: disabled,
+    onNew: async (message) => {
+      const text = textOf(message)
+      // 原因由上面的错误条写。
+      if (text) await onSend(text).catch(() => {})
+    },
+    onCancel: () => onStop().catch(() => {}),
+  })
+  return (
+    <AssistantRuntimeProvider runtime={runtime}>
+      <ThreadPrimitive.Root className="kc-chat">
+        {welcome && items.length === 0 ? (
+          welcome
+        ) : (
+          <ThreadPrimitive.Viewport className="kc-chat-scroll">
+            <div className="kc-chat-log" role="log" aria-live="polite" aria-busy={busy}>
+              <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage: ChatTurn, SystemMessage }} />
+            </div>
+          </ThreadPrimitive.Viewport>
+        )}
+        <div className="kc-chat-dock">
+          {dock}
+          <ChatComposer placeholder={placeholder} />
+        </div>
+      </ThreadPrimitive.Root>
+    </AssistantRuntimeProvider>
+  )
+}
+
+function UserMessage() {
+  return (
+    <MessagePrimitive.Root className="kc-chat-user">
+      <p>
+        <MessagePrimitive.Parts components={{ Text: ({ text }) => text }} />
+      </p>
+    </MessagePrimitive.Root>
+  )
+}
+
+function SystemMessage() {
+  const kind = useAuiState((state) => state.message.metadata.custom.kind as SystemKind)
+  const text = useAuiState((state) =>
+    state.message.content.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n'),
+  )
+  if (kind === 'notice') return <p className="kc-chat-notice">{text}</p>
+  return (
+    <details className="kc-chat-step">
+      <summary>
+        <span>认不出的记录</span>
+      </summary>
+      <pre>{text}</pre>
+    </details>
+  )
+}

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Drawing tools draw on the chart.** Pick a tool from the drawing toolbar, the favorites strip or its hotkey and click on the chart to place it, with a live preview between clicks: trend line, trend angle, horizontal line and ray, vertical line, cross line, parallel channel, Fibonacci retracement, extension and fan, Elliott impulse wave, long and short position, anchored VWAP, rectangle, ellipse, triangle, text and the date and price range measure. A new drawing is selected; drag its handles to reshape it or drag the selected drawing to move it, press Delete to remove it and Esc to cancel. Keep drawing mode, Lock all drawings and Hide drawings work on them. Drawings use TradingView's default styles and stay with the chart and symbol until the app is closed; saving them in the workspace, style settings and the magnet come next."
+time: 2026-10-22T20:00:00Z

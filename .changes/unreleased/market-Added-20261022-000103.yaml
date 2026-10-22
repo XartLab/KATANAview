@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Simulated market for development and tests.** Price paths, order books, trades, liquidations and volume at price,\nat `@katanaview/market/sim`. It is not market data and must not appear in a production build."
+time: 2026-10-22T00:01:03Z

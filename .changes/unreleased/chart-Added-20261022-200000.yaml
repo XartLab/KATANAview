@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Drawing tools: `drawingLayer`.** A primitive that draws TradingView-style drawings (86 tools, with TradingView's default styles) and handles placing, previewing, selecting, dragging, deleting, hiding and locking them. Attach it with `attachPrimitive`, forward main-pane clicks to `click`, and arm a tool with `setTool`; `drawings()` and `setDrawings` read and restore the drawing list, `parseDrawings` checks saved JSON. The drawing model, hit tests and scenes come from lightweight-charts-drawing (MIT)."
+time: 2026-10-22T20:00:00Z

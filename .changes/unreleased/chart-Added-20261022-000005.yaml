@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**`lastPrice.format: 'priceAndPercent'`.** The last-price label can now write the price and, on a second line, the\nchange from the first visible bar's close to the last price (`PriceScale.percentFromBase`), whatever the price\naxis mode; the axis widens to fit it. It replaces the old `'price'` value (always the price), so `format` is now\n`'scale' | 'priceAndPercent'`."
+time: 2026-10-22T00:00:05Z
