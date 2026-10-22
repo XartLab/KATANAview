@@ -3,7 +3,7 @@ import { parseSymbolRef } from '@katanaview/market'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { Maximize2, Minimize2, X } from 'lucide-react'
-import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
 import type { PanelInstance } from '../panels/kit/types'
 import { panelName } from '../panels/registry'
@@ -32,6 +32,15 @@ export function widgetLabel(widget: PanelInstance): string {
   if (!widget.symbol || ACCOUNT_TABLES.includes(widget.kind)) return name
   const code = parseSymbolRef(widget.symbol).code
   return widget.kind === 'chart' ? code : `${name} ${code}`
+}
+
+/**
+ * 切换、关闭都会换掉当前面板，整个格子（连同这条 Tab 条）按新面板重建，焦点得在重建后交给新的当前标签。
+ * 格子外面的容器不跟着重建，从它往下找。
+ */
+function focusTabAfter(from: HTMLElement, next: number) {
+  const host = from.closest('section')?.parentElement
+  requestAnimationFrame(() => host?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus())
 }
 
 export type PaneFrameActions = {
@@ -100,13 +109,16 @@ export function PaneFrame({
     const action = tabKeyAction(event.key, index, widgets.length)
     if (!action) return
     event.preventDefault()
-    // 切换、关闭都会换掉当前面板，整个格子（连同这条 Tab 条）按新面板重建，焦点得在重建后交给新的当前标签。
-    // 格子外面的容器不跟着重建，从它往下找。
-    const host = event.currentTarget.closest('section')?.parentElement
     const next = action.type === 'select' ? action.index : Math.min(action.index, widgets.length - 2)
     if (action.type === 'select') actions.onSelectTab(action.index)
     else actions.onCloseTab(action.index)
-    requestAnimationFrame(() => host?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus())
+    focusTabAfter(event.currentTarget, next)
+  }
+  // 头部的「关闭」：格子里有几个标签时关掉当前这个，焦点跟 Delete 一样落到相邻的标签；只剩一个面板时整格关掉，没有标签可落。
+  const onHeaderClose = (event: MouseEvent<HTMLButtonElement>) => {
+    const next = Math.min(activeWidgetIndex, widgets.length - 2)
+    actions.onClose()
+    if (widgets.length > 1) focusTabAfter(event.currentTarget, next)
   }
   const tabbed = widgets.length > 1
 
@@ -132,7 +144,7 @@ export function PaneFrame({
             <IconButton label={maximized ? '还原' : '最大化'} onClick={actions.onMaximize} disabled={!canMaximize}>
               {maximized ? <Minimize2 /> : <Maximize2 />}
             </IconButton>
-            <IconButton label="关闭" onClick={actions.onClose} disabled={!canClose}>
+            <IconButton label="关闭" onClick={onHeaderClose} disabled={!canClose}>
               <X />
             </IconButton>
           </div>

@@ -28,6 +28,8 @@ export const connectedSources = (connections: readonly string[]): DataSource[] =
 
 const REPLAY_PREFIX = 'replay-'
 const venueOf = (ref: string) => parseSymbolRef(ref).venue?.id
+const serves = (source: DataSource, venue: string | undefined): boolean =>
+  venue !== undefined && source.venues.includes(venue)
 /** 回放的时钟：现在是回放的哪一刻（这个线程里的回放；没在回放时是现在）。 */
 const replayClock = {
   now: () => {
@@ -50,7 +52,7 @@ export const replaySource = (session: number, via: string): DataSource | null =>
 /** 第 session 段回放里这个品种的数据源（回放场所取逐笔用）：品种所在交易所的、能回放的服务数据源的回放那一份。 */
 export function replaySourceFor(session: number, ref: string): DataSource | null {
   const venue = venueOf(ref)
-  const via = listDataSources().find((source) => source.venue === venue && canReplaySource(source))
+  const via = listDataSources().find((source) => serves(source, venue) && canReplaySource(source))
   return via ? replaySource(session, via.id) : null
 }
 
@@ -65,16 +67,19 @@ export function activeSources(connections: readonly string[], panelId?: string):
   return live.map((source) => (canReplaySource(source) ? replaySource(replay.session, source.id) : null) ?? source)
 }
 
-/** 品种现在由哪个数据源供数（回放开着且这个面板跟着走时是回放）；没连接返回 null。面板认品种、取数据用它。 */
+/**
+ * 品种现在由哪个数据源供数（回放开着且这个面板跟着走时是回放）；没连接返回 null。面板认品种、取数据用它。
+ * 找的是「品种的交易所在不在源声明的 venues 里」；同一个交易所被两个已连接的源同时声明时取先连的那个（按数据源列表的顺序，不另做选择）。
+ */
 export function sourceFor(ref: string, connections: readonly string[], panelId?: string): DataSource | null {
   const venue = venueOf(ref)
-  return activeSources(connections, panelId).find((source) => source.venue === venue) ?? null
+  return activeSources(connections, panelId).find((source) => serves(source, venue)) ?? null
 }
 
 /** 品种的实时数据源，回放开着也是实时的：价格告警只按实时行情判断，回放的价格不该触发真告警。 */
 export function liveSourceFor(ref: string, connections: readonly string[]): DataSource | null {
   const venue = venueOf(ref)
-  return connectedSources(connections).find((source) => source.venue === venue) ?? null
+  return connectedSources(connections).find((source) => serves(source, venue)) ?? null
 }
 
 /** 按 id 取数据源（画图 Worker 用：主线程告诉它用哪个数据源，它在自己的线程里建一份）。 */

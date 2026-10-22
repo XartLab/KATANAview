@@ -50,6 +50,7 @@ import { PanelState } from '../panels/kit/PanelState'
 import { MenuEntries } from '../panels/kit/MenuEntries'
 import type { ShellDialog } from '../panels/kit/types'
 import { Button } from '../ui/Button'
+import { useFinalFocus } from '../ui/focus-return'
 import { Led } from '../ui/Led'
 
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
@@ -110,6 +111,7 @@ export function SymbolSearch({
   onPick: (ref: string, compare: 'percent' | 'scale' | null) => string | void
   onRetry: () => void
 }) {
+  const returnFocus = useFinalFocus()
   const [query, setQuery] = useState('')
   const [current, setCurrent] = useState<string | null>(null)
   const [filter, setFilter] = useState<SymbolFilter>(emptyFilter)
@@ -175,7 +177,7 @@ export function SymbolSearch({
     <Dialog.Root open={dialog !== null} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Backdrop className="k-dlg-backdrop" />
-        <Dialog.Popup className="kc-ss">
+        <Dialog.Popup className="kc-ss" finalFocus={returnFocus}>
           <Dialog.Title className="kc-visually-hidden">
             {dialog?.mode === 'compare' ? '叠加品种' : adding ? '加入自选' : '品种搜索'}
           </Dialog.Title>

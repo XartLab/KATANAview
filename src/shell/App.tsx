@@ -3,7 +3,7 @@ import { ContextMenu } from '@base-ui/react/context-menu'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
 import { catalogFor, MARKET_SCOPES } from '../panels/catalog'
@@ -12,6 +12,7 @@ import { panelName } from '../panels/registry'
 import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { MAX_WORKSPACES } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
+import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './AddMenu'
 import { AlertToasts } from './AlertToasts'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
@@ -42,6 +43,12 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
+  // 对话框关上以后焦点回到打开它的控件（#471）：从没有对话框到有的那一刻记下是谁点的；对话框之间互相跳（品种搜索里点「连接」）不改记录。
+  const dialogOpener = useRef<HTMLElement | null>(null)
+  const showDialog = (next: ShellDialog) => {
+    if (dialog === null) dialogOpener.current = activeOpener()
+    setDialog(next)
+  }
   const workspace = state.workspaces.find((item) => item.id === workspaceId)
   const go = (id: string) => {
     void navigate({ to: '/w/$workspaceId', params: { workspaceId: id } })
@@ -125,7 +132,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onCreate={createTab}
           onLoad={go}
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
-          openDialog={setDialog}
+          openDialog={showDialog}
           onOpenPanel={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}
         />
         <nav className="kc-workspaces" aria-label="工作区">
@@ -312,18 +319,20 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             ))}
           </nav>
         )}
-        <LocalServiceStatus onOpen={() => setDialog({ type: 'connections' })} />
-        <SoundToggle controller={controller} onSettings={() => setDialog({ type: 'settings', page: 'sound' })} />
+        <LocalServiceStatus onOpen={() => showDialog({ type: 'connections' })} />
+        <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
         <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />
       </header>
       <WorkspaceCanvas
         workspace={workspace}
         controller={controller}
-        openDialog={setDialog}
+        openDialog={showDialog}
         onOpenWorkspace={openWorkspace}
       />
-      <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={setDialog} />
+      <FocusReturnContext.Provider value={() => dialogOpener.current}>
+        <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={showDialog} />
+      </FocusReturnContext.Provider>
       <AlertToasts controller={controller} />
       <ReplayResultDialog
         execution={controller.execution}

@@ -80,3 +80,27 @@ test('chart-trade-bar-focus: 鼠标点了「买」以后按钮没有描边；Tab
   await expect(buy).toBeFocused()
   expect((await outline()).style).not.toBe('none')
 })
+
+test('chart-trade-bar-qty-ring: Tab 到数量框是全局焦点环（2px，--focus-ring），不是只调边框（#471）', async ({
+  page,
+}) => {
+  await openTradeBar(page)
+  const qty = page.getByRole('textbox', { name: '数量' })
+  for (let i = 0; i < 80 && !(await qty.evaluate((element) => element === document.activeElement)); i += 1)
+    await page.keyboard.press('Tab')
+  await expect(qty).toBeFocused()
+  const ring = await page.evaluate(() => {
+    const probe = document.createElement('i')
+    probe.style.color = 'var(--focus-ring)'
+    document.body.append(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  })
+  expect(
+    await qty.evaluate((element) => {
+      const css = getComputedStyle(element)
+      return { color: css.outlineColor, width: css.outlineWidth, style: css.outlineStyle }
+    }),
+  ).toEqual({ color: ring, width: '2px', style: 'solid' })
+})

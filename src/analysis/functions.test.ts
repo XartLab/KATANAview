@@ -39,7 +39,7 @@ function simEnv(clock: SimClock, link: (symbol: string) => void = () => {}): Ana
   const feed = createSimFeed(clock)
   const source = {
     id: 'sim',
-    venue: 'sim',
+    venues: ['sim'],
     name: '模拟行情',
     scope: '测试',
     note: '',

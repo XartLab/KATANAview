@@ -9,7 +9,8 @@ export type SourceState = SourceInfo['state']
 
 export type DataSource = {
   id: string
-  venue: string
+  /** 这个数据源供数的交易所（一个连接可以供好几个）。 */
+  venues: readonly string[]
   name: string
   scope: string
   note: string

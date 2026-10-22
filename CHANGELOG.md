@@ -844,7 +844,10 @@ The first release you can download and install.
   example "OKX demo account") and only change their on/off state, the local-service button and the menu's service line
   no longer read the status twice, the split bars say which side holds how much ("left pane 50%"), and a zero alert
   price is marked invalid with a message instead of only a red border.
-
+- **Keyboard focus stays visible and returns where you were.** Closing the symbol search, the indicator library or a
+  panel's own dialogs puts focus back on the control that opened it, and closing a pane with its header Close button
+  moves focus to the neighbouring tab, as Delete does. The chart plot, text and quantity fields and keyboard-highlighted
+  menu items now show the same 2 px orange focus ring as every other control.
 - **Number fields are a single box you can drag.** The slider and the − / + buttons are gone from every number
   setting: type a value, press ↑ / ↓ to step, or press and drag left and right on the field to change it (Shift for
   coarse steps of ten, Alt for fine ones). Values outside the allowed range are clamped, and screen readers announce

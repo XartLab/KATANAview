@@ -165,7 +165,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
     for (const id of CAPABILITY_IDS) complete[id] = capabilities[id] ?? unsupported('这一版没有')
     return {
       id: OKX_SOURCE_ID,
-      venue: OKX_VENUE,
+      venues: [OKX_VENUE],
       name: 'OKX',
       scope: '现货 + 永续',
       note: '公开行情不需要密钥；账户只读，要在连接设置里填模拟盘密钥。K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计，资金费率这一版没接',
