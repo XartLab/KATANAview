@@ -14,6 +14,7 @@ import {
   todayText,
   type LimitRow,
 } from './loss-limits-model'
+import { useDisplayZone } from '../../time/use-display-zone'
 
 // 一个账户的限额：标题行（账户、是否经网关、被锁的话写锁）、今日盈亏、限额表、待生效的放宽。
 // 列照设计卡 LossLimits：限额 · 使用度条 · 当前 · 触发动作 · 状态。
@@ -35,6 +36,7 @@ export function AccountSection({
   onDelete: (row: LimitRow) => void
   onPending: (type: 'pending.confirm' | 'pending.cancel', id: string) => void
 }) {
+  useDisplayZone()
   const rows = limitRows(view, account)
   const lock = lockText(view, account)
   return (

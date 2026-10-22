@@ -13,10 +13,12 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./venues": "./src/venues.ts",
     "./testing": "./src/test-port.ts"
   },
   "scripts": {
-    "test": "vp test run"
+    "test": "vp test run",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@katanaview/ledger": "workspace:*",

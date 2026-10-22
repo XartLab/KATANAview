@@ -40,6 +40,16 @@ export { COLLAPSED_HEIGHT, NO_PANE_LAYOUT, type PaneChange, type PaneInfo, type 
 export { ADDED_SERIES_TYPES, DEFAULT_SERIES_OPTIONS, type AddedSeriesType, type SeriesOptions } from './model/series'
 export { DAY_MS, barEndTime, dayBreakIndices, previousDayClose, utcDayStart } from './model/session'
 export {
+  formatUtcOffset,
+  isValidTimeZone,
+  zoneOffsetMs,
+  zonedParts,
+  zonedWallToTime,
+  type TimeZoneMode,
+  type WallClock,
+  type ZonedParts,
+} from './model/zone'
+export {
   barTimeParts,
   formatBarTime,
   formatCrosshairTime,
@@ -93,7 +103,13 @@ export {
   type PriceRange,
   type VisibleRangeEvent,
 } from './model/types'
-export type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } from './primitives/price-line'
+export type {
+  PriceLine,
+  PriceLineChip,
+  PriceLineDragEvent,
+  PriceLineInput,
+  PriceLineOptions,
+} from './primitives/price-line'
 export type {
   ChartPrimitive,
   PrimitiveAxisLabel,

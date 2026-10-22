@@ -2,10 +2,11 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { LEVEL_NAMES, log, sourceLabel, type LogEntry, type LogLevel } from '../../logging/log'
 import { Button } from '../../ui/Button'
-import { formatTime } from '../kit/time-format'
+import { formatTime } from '../../time/format'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { ROW_HEIGHT, addedAbove, visibleRows } from './logs-view'
+import { useDisplayZone } from '../../time/use-display-zone'
 
 // 日志面板主体：Time（最新的在前）、Source、Message 三列，一行一条，按级别着色（照 ATAS X 8.0.15 Menu › Help › Logs，
 // 2026-10-11 实测，#232）。行多时只画看得见的那一段（@tanstack/react-virtual，行高固定）。
@@ -44,6 +45,7 @@ export function LogsBody({ ctx }: { ctx: PanelContext }) {
 }
 
 function LogList({ rows, autoScroll }: { rows: readonly LogEntry[]; autoScroll: boolean }) {
+  useDisplayZone()
   const scroller = useRef<HTMLDivElement>(null)
   const newest = useRef<number | null>(null)
   // initialRect：没量到滚动区之前（第一帧、服务端渲染）按 20 行高估，量到以后以真实高度为准。

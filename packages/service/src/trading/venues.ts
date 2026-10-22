@@ -1,0 +1,116 @@
+// 交易模块的场所一侧的接线（决策记录 0029 第 2、5 节）：这一票只有回放场所（和测试用的间谍场所，间谍在 dev/ 里装配），OKX 场所是 #407。
+// 三样东西，都从服务这条连接的范围（SourceScope：时钟、回放登记、数据源）来，不碰网关：
+// - 回放来源（ReplayPort）：现在回放到哪一段哪一刻、回放变了通知、某品种回放到的逐笔成交。前端的同名接线在 src/execution/replay-port.ts，
+//   那边读的是前端的回放状态，这里读服务里的回放登记（ReplayRegistry）和这一段回放自己的时钟。
+// - 品种规格：从数据源的品种目录来，只认允许做回放交易的数据源（replayVenues，开发入口给 sim，正式入口现在是空）、永续和现货。
+// - 账户行情的价格总线：account.quote.watch 订阅的品种，回放到的逐笔一来就通知。
+
+import { D, type InstrumentInput } from '@katanaview/ledger'
+import type { RawPrint, ReplayPort } from '@katanaview/execution/venues'
+import type { ReplayRegistry, ServedSource, ServiceClock } from '@katanaview/market/wire'
+
+/** 交易模块需要范围里的哪几样（SourceScope 的子集；这里不引 sources.ts，免得循环）。 */
+export type ReplayScope = {
+  clock: ServiceClock
+  replays: ReplayRegistry
+  resolve(id: string, clock: ServiceClock): ServedSource | null
+}
+
+/** 品种号是「代码@数据源」；数据源号是最后一个 @ 后面的。 */
+export const sourceOf = (ref: string): string => ref.slice(ref.lastIndexOf('@') + 1)
+
+type TradeLike = {
+  id: string
+  time: number
+  price: number
+  amount: number
+  side: 'buy' | 'sell' | 'unknown'
+  before?: { bid: number; ask: number }
+}
+
+const toRaw = (trade: TradeLike): RawPrint => ({
+  id: trade.id,
+  time: trade.time,
+  price: trade.price,
+  amount: trade.amount,
+  side: trade.side,
+  ...(trade.before ? { bid: trade.before.bid, ask: trade.before.ask } : {}),
+})
+
+/** 回放来源：数据源按回放段建（这一段回放自己的时钟），撮合用的逐笔就是那个时钟上的数据源给的（决策记录 0016）。 */
+export function createReplayPort(scope: ReplayScope, allowed: readonly string[]): ReplayPort {
+  return {
+    current: () => scope.replays.current(),
+    subscribe: (listener) => scope.replays.subscribe(listener),
+    tape: (session, instrument, onPrints) => {
+      const sourceId = sourceOf(instrument)
+      const clock = scope.replays.clockFor(session)
+      if (!clock || !allowed.includes(sourceId)) return () => {}
+      const feed = scope.resolve(sourceId, clock)?.feed
+      return feed?.subscribeTrades?.({ symbol: instrument }, (trades) => onPrints(trades.map(toRaw))) ?? (() => {})
+    },
+  }
+}
+
+const decimal = (value: number) => new D(value).toFixed()
+
+/**
+ * 品种规格：永续按 U 本位线性合约，现货不能做空（同前端 appSpecFor 的做法）。目录是异步拿的，所以启动时一次读进来，
+ * 下单时同步查；目录没到、数据源不在允许的清单里，认不得就是认不得（不猜）。
+ */
+export async function loadSpecs(scope: ReplayScope, allowed: readonly string[]): Promise<Map<string, InstrumentInput>> {
+  const specs = new Map<string, InstrumentInput>()
+  for (const id of allowed) {
+    const directory = await scope.resolve(id, scope.clock)?.directory?.()
+    if (!directory) continue
+    for (const found of directory.instruments) {
+      if (sourceOf(found.ref) !== id || (found.product !== 'perp' && found.product !== 'spot')) continue
+      specs.set(found.ref, {
+        ref: found.ref,
+        kind: found.product === 'perp' ? 'linear' : 'spot',
+        base: found.base,
+        quote: found.quote,
+        tickSize: decimal(found.tickSize),
+        contractSize: '1',
+        qtyStep: '0',
+      })
+    }
+  }
+  return specs
+}
+
+/**
+ * 价格总线：盯着一组品种，回放到的逐笔一来（或者回放换了一段）就通知一次。通知发在微任务里：
+ * 同一拍里别的订阅者（回放场所收逐笔）先跑完，通知的人再去读最新价，读到的是这一拍之后的。
+ */
+export function watchPrices(port: ReplayPort, instruments: readonly string[], onChange: () => void): () => void {
+  let session: number | null = null
+  let stops: (() => void)[] = []
+  let queued = false
+  let stopped = false
+  const poke = () => {
+    if (queued || stopped) return
+    queued = true
+    queueMicrotask(() => {
+      queued = false
+      if (!stopped) onChange()
+    })
+  }
+  const attach = () => {
+    const now = port.current()?.session ?? null
+    if (now === session) return
+    for (const stop of stops) stop()
+    stops = []
+    session = now
+    if (now !== null) stops = instruments.map((instrument) => port.tape(now, instrument, poke))
+    poke()
+  }
+  const unsubscribe = port.subscribe(attach)
+  attach()
+  return () => {
+    stopped = true
+    unsubscribe()
+    for (const stop of stops) stop()
+    stops = []
+  }
+}

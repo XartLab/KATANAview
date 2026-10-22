@@ -1,0 +1,284 @@
+import { z } from 'zod'
+
+// 线路协议里交易这一族的 op 与流（决策记录 0029 第 3 节）：参数的校验、谁能调（角色）、结果的形状。
+// 同 protocol.ts 的规矩：前端与本机服务共用，只有类型、校验和纯函数，不碰 Node 与 DOM，导入一律带 .ts。
+// 网关、风控、场所都在服务里（@katanaview/execution，前端的依赖图里没有它），这里只有「意图」和「数据」：
+// 线上没有任何可调用的场所对象。价格、数量、金额一律是十进制字符串（同台账，决策记录 0014），时间是 UTC 毫秒。
+//
+// 角色由服务按凭据判断（连接建起时就定了，不看请求里自称的身份）：
+// - ui：外壳或开发服务器交给界面的运行 token，下面表里的全部 op。
+// - agent：服务另发的 Agent 凭据（这一票没有对外发凭据的入口，只有测试车道造得出），只能 order.check 与 pending.submit。
+// 一个 op 只有一个角色集合，查表执行（TRADING_OPS），不在处理函数里临场判断；agent 角色没有任何会直接让场所发单的 op。
+
+export const ROLES = ['ui', 'agent'] as const
+export type Role = (typeof ROLES)[number]
+
+const UI: readonly Role[] = ['ui']
+const BOTH: readonly Role[] = ['ui', 'agent']
+
+/** 请求被拒是业务结果（作为 data 里的 { ok: false, code, message } 返回），代码沿用台账 / 网关的 RejectCode。 */
+export const REJECT_CODES = [
+  'locked',
+  'actor',
+  'account',
+  'venue',
+  'ended',
+  'invalid',
+  'position',
+  'unknown',
+  'ledger',
+  'risk',
+  'margin',
+] as const
+export type RejectCode = (typeof REJECT_CODES)[number]
+
+export type TradingResult =
+  | { ok: true; message?: string; id?: string; ids?: string[] }
+  | { ok: false; code: RejectCode; message: string }
+
+/** 风险限额命令的结果：生效方式（立即 / 放宽进待生效 / 待生效被取消）或被拒的原因（比 RejectCode 多了确认、冷却、过期、没变化这几种）。 */
+export type RiskResult =
+  | { ok: true; effect: 'applied' | 'pending' | 'removed'; message: string; pending?: unknown }
+  | { ok: false; code: RejectCode | 'confirm' | 'cooldown' | 'expired' | 'nochange'; message: string }
+
+// ---- 参数 ----
+
+const text = (max: number) => z.string().min(1).max(max)
+const decimal = text(40)
+const optionalDecimal = decimal.nullable().optional()
+/** 客户端生成的意图 id（uuid）：服务按它去重，重试得到的是第一次的结果。 */
+const cid = text(64)
+const account = text(128)
+const instrument = text(64)
+
+export const orderRequestSchema = z
+  .object({
+    account,
+    venue: text(64).optional(),
+    instrument,
+    side: z.enum(['buy', 'sell']),
+    type: z.enum(['market', 'limit', 'stop', 'stop_limit']),
+    qty: decimal,
+    price: optionalDecimal,
+    stopPrice: optionalDecimal,
+    takeProfit: optionalDecimal,
+    stopLoss: optionalDecimal,
+    comment: z.string().max(400).optional(),
+  })
+  .strict()
+export type OrderRequestInput = z.infer<typeof orderRequestSchema>
+
+export const LIMIT_KIND_NAMES = [
+  'dailyLoss',
+  'dailyProfit',
+  'consecutiveLosses',
+  'maxTrades',
+  'grossExposure',
+  'topConcentration',
+] as const
+export const LIMIT_ACTION_NAMES = ['notify', 'reduceOnly', 'lock'] as const
+
+export const limitSchema = z
+  .object({
+    kind: z.enum(LIMIT_KIND_NAMES),
+    accountId: account,
+    value: decimal,
+    action: z.enum(LIMIT_ACTION_NAMES),
+    lossThreshold: decimal.nullable().optional(),
+  })
+  .strict()
+
+/** 0021 的 RiskAction：设、改、放宽、确认、删限额；放宽进待生效，冷却后再确认。 */
+export const riskActionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('limit.set'), limit: limitSchema, confirmed: z.boolean() }).strict(),
+  z
+    .object({
+      type: z.literal('limit.delete'),
+      accountId: account,
+      kind: z.enum(LIMIT_KIND_NAMES),
+      confirmed: z.boolean(),
+    })
+    .strict(),
+  z.object({ type: z.literal('pending.confirm'), id: text(128) }).strict(),
+  z.object({ type: z.literal('pending.cancel'), id: text(128) }).strict(),
+])
+
+export const replayAccountInputSchema = z
+  .object({
+    name: text(100),
+    currency: text(16),
+    instrument,
+    initialCash: decimal.optional(),
+    commissionRate: decimal.optional(),
+    commissionPerUnit: decimal.optional(),
+    slippageTicks: z.number().int().min(0).max(100).optional(),
+    limitTouchFills: z.boolean().optional(),
+  })
+  .strict()
+
+const amendPatch = z
+  .object({ qty: decimal.optional(), price: decimal.optional(), stopPrice: decimal.optional() })
+  .strict()
+const target = z.object({ accountId: account, instrument }).strict()
+const marginChange = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('leverage'), account, instrument, leverage: z.number().int().min(1).max(1000) }).strict(),
+  z.object({ kind: z.literal('mode'), account, instrument, mode: z.enum(['cross', 'isolated']) }).strict(),
+])
+export type MarginChangeInput = z.infer<typeof marginChange>
+
+export type TradingOpKind = 'request' | 'stream'
+type TradingOpDef = { kind: TradingOpKind; roles: readonly Role[]; params: z.ZodTypeAny }
+
+export const TRADING_OPS = {
+  // ---- 命令（请求型，一个回答加 done）----
+  'order.check': { kind: 'request', roles: BOTH, params: z.object({ request: orderRequestSchema }).strict() },
+  'order.place': { kind: 'request', roles: UI, params: z.object({ cid, request: orderRequestSchema }).strict() },
+  'order.amend': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, order: text(128), patch: amendPatch }).strict(),
+  },
+  'order.cancel': { kind: 'request', roles: UI, params: z.object({ cid, order: text(128) }).strict() },
+  'order.cancelAll': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, account, instrument: instrument.optional() }).strict(),
+  },
+  'position.close': { kind: 'request', roles: UI, params: z.object({ cid, account, instrument }).strict() },
+  'position.reverse': { kind: 'request', roles: UI, params: z.object({ cid, account, instrument }).strict() },
+  'position.flatten': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, targets: z.array(target).min(1).max(100) }).strict(),
+  },
+  'protection.set': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, account, instrument, takeProfit: optionalDecimal, stopLoss: optionalDecimal }).strict(),
+  },
+  'margin.set': { kind: 'request', roles: UI, params: z.object({ cid, change: marginChange }).strict() },
+  'account.replay.open': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, input: replayAccountInputSchema }).strict(),
+  },
+  'account.replay.resume': { kind: 'request', roles: UI, params: z.object({ cid, account }).strict() },
+  'account.replay.finish': { kind: 'request', roles: UI, params: z.object({ cid, account }).strict() },
+  'account.replay.delete': { kind: 'request', roles: UI, params: z.object({ cid, account }).strict() },
+  // 提一张待确认订单（订单或改杠杆 / 保证金模式二选一）：只入队，不碰场所；入队前先做 order.check 同样的检查。
+  'pending.submit': {
+    kind: 'request',
+    roles: BOTH,
+    params: z
+      .object({
+        cid,
+        request: orderRequestSchema.optional(),
+        margin: marginChange.optional(),
+        note: z.string().max(400),
+        agent: text(64),
+      })
+      .strict()
+      .refine((value) => (value.request === undefined) !== (value.margin === undefined), '订单和杠杆调整二选一'),
+  },
+  'pending.accept': { kind: 'request', roles: UI, params: z.object({ cid, id: text(128) }).strict() },
+  'pending.reject': { kind: 'request', roles: UI, params: z.object({ cid, id: text(128) }).strict() },
+  'lock.set': { kind: 'request', roles: UI, params: z.object({ cid, locked: z.boolean() }).strict() },
+  'risk.action': { kind: 'request', roles: UI, params: z.object({ cid, action: riskActionSchema }).strict() },
+  'risk.reset': { kind: 'request', roles: UI, params: z.object({ cid }).strict() },
+  'risk.probe': { kind: 'request', roles: UI, params: z.object({ account, limit: limitSchema }).strict() },
+  'ledger.annotate': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        cid,
+        trade: text(128),
+        note: z.string().max(500).optional(),
+        playbookId: text(64).nullable().optional(),
+      })
+      .strict(),
+  },
+  // ---- 流（订阅型，先推一次现状再推变化；都是只读）----
+  'ledger.watch': {
+    kind: 'stream',
+    roles: UI,
+    params: z.object({ since: z.number().int().min(0).optional() }).strict(),
+  },
+  'trading.watch': { kind: 'stream', roles: UI, params: z.object({}).strict() },
+  'risk.watch': { kind: 'stream', roles: UI, params: z.object({}).strict() },
+  'account.quote.watch': {
+    kind: 'stream',
+    roles: UI,
+    params: z.object({ account, instruments: z.array(instrument).min(1).max(50) }).strict(),
+  },
+} as const satisfies Record<string, TradingOpDef>
+
+export type TradingOpName = keyof typeof TRADING_OPS
+export const isTradingOp = (name: string): name is TradingOpName => Object.hasOwn(TRADING_OPS, name)
+
+export type TradingRequestOp = {
+  [Op in TradingOpName]: (typeof TRADING_OPS)[Op]['kind'] extends 'request' ? Op : never
+}[TradingOpName]
+export type TradingStreamOp = {
+  [Op in TradingOpName]: (typeof TRADING_OPS)[Op]['kind'] extends 'stream' ? Op : never
+}[TradingOpName]
+
+export type TradingOpParams<Op extends TradingOpName> = z.output<(typeof TRADING_OPS)[Op]['params']>
+
+/** 这个角色能不能调这个 op（查表）。 */
+export const roleAllows = (role: Role, op: TradingOpName): boolean =>
+  (TRADING_OPS[op].roles as readonly Role[]).includes(role)
+
+// ---- 流里推的数据 ----
+
+/** ledger.watch：服务拥有的记录（账户、品种规格、委托、成交、资金流水、批次）。首次先推全量（分块），之后按 rev 推增量；断线重订带 since。 */
+export type LedgerWatchItem =
+  | { type: 'reset' }
+  | { type: 'record'; kind: string; record: Record<string, unknown> }
+  /** 到这里，rev 及以前的都推完了（首推的全量、重订补的增量各以一个 synced 收尾）。 */
+  | { type: 'synced'; rev: number }
+
+/** trading.watch 里「待核实」的订单：发出去以后没收到场所的回话，不自动重发。 */
+export type UnverifiedOrder = { orderId: string; accountId: string; venue: string; since: number }
+
+export type TradingEventName = 'fill' | 'reject' | 'risk.locked' | 'replay.ended' | 'pending.added'
+
+export type TradingState = {
+  /** 服务进程的标识：重启后 seq 从头数。 */
+  epoch: string
+  locked: { locked: boolean; at: number | null; by: Role | null }
+  pending: unknown[]
+  ended: { accountId: string; resumable: boolean } | null
+  unverified: UnverifiedOrder[]
+  venues: { id: string; source: string; state: 'ready' }[]
+  /** ok：读得出来；unreadable：锁或限额或台账读不出来，按锁着处理，原因在 reasons。disabled：别的服务进程占着数据目录，这个进程不启用交易。 */
+  storage: { state: 'ok' | 'unreadable' | 'disabled'; reasons: string[] }
+  version: number
+}
+
+/** trading.watch 推的元素：状态（合并时只留最新）和事件（带递增 seq，给提示音、气泡通知用，不进状态里重复读）。 */
+export type TradingWatchItem =
+  | { kind: 'state'; state: TradingState }
+  | { kind: 'event'; seq: number; at: number; event: TradingEventName; data: Record<string, unknown> }
+
+/** risk.watch 推的元素：一个账户的风控读数（限额、使用度、越限锁、待生效的放宽、触发历史），由服务算好。 */
+export type RiskWatchItem = { account: string; view: unknown }
+
+/** account.quote.watch 推的元素：[品种, 账户自己的最新价]；回放账户只给回放到的最新价，没有是 null。 */
+export type QuoteWatchItem = [instrument: string, price: string | null]
+
+// ---- 服务一侧的接口（ChannelServer 调它；服务里的实现在 packages/service/src/trading/ops.ts）----
+
+export type TradingCall = { role: Role; signal: AbortSignal }
+
+export type TradingStreamCall = TradingCall & {
+  /** 推一批元素（数组）。 */
+  data(body: unknown): void
+  /** 流出错了（之后不再推）。 */
+  fail(error: unknown): void
+}
+
+export type TradingHost = {
+  request(op: TradingRequestOp, params: unknown, call: TradingCall): Promise<unknown>
+  stream(op: TradingStreamOp, params: unknown, call: TradingStreamCall): () => void
+}
