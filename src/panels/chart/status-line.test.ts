@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { emptyConfig } from '../kit/config'
-import { settingsPages } from '../kit/settings-model'
+import { settingsObjects } from '../kit/settings-model'
 import { chartSpec } from './spec'
 import {
   indicatorBackground,
@@ -105,9 +105,11 @@ describe('设置 › 状态栏', () => {
   })
 
   it('设置窗里有「状态栏」一页，每一项都在（页名、分组、项的名字）', () => {
-    const page = settingsPages(chartSpec, emptyConfig(), () => '')[0]
-    const section = page.sections.find((item) => item.id === 'statusLine')
+    const page = settingsObjects(chartSpec, emptyConfig(), () => '')[0]
+    const section = page.tabs.find((item) => item.id === 'statusLine')
     expect(section?.name).toBe('状态栏')
-    expect(section?.fields.map((field) => field.key)).toEqual(statusLineFields.map((field) => field.key))
+    expect(section?.groups.flatMap((group) => group.fields).map((field) => field.key)).toEqual(
+      statusLineFields.map((field) => field.key),
+    )
   })
 })

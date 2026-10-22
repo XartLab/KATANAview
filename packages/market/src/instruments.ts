@@ -1,5 +1,6 @@
 import { applyView, type AssetClass, type ProductType, type SymbolFilter } from './catalog'
 import type { ParsedQuery } from './query'
+import type { Board, InstrumentFlag, RulesPatch, SecurityKind } from './rules'
 
 // 品种目录与搜索：数据源给出交易对（Instrument）与 24 小时行情，搜索按资产分组（照 OpenMarket：中栏资产、右栏各交易所合约）。
 
@@ -26,6 +27,16 @@ export type Instrument = {
   qtyStep?: number
   /** 最小下单量（币安 LOT_SIZE.minQty 那一类的数据，基础币数量）；同样是数据源给得了才填。 */
   minQty?: number
+  /** 中文简称（A 股的「贵州茅台」）；搜索也按它找。 */
+  name?: string
+  /** 板块、风险警示标记、品种类别（不写是股票）：交易规则按它们分层（rules.ts）。数据源可以用 boardOf / flagsOf 按代码和简称认。 */
+  board?: Board
+  flags?: readonly InstrumentFlag[]
+  kind?: SecurityKind
+  /** 上市日期（交易所当地 'YYYY-MM-DD'）：新股前几个交易日不设涨跌幅要用。 */
+  listedOn?: string
+  /** 数据源按品种覆盖的规则（跟踪 20% 品种的 ETF、T+0 的基金、可转债首日等），叠在最后。 */
+  rules?: RulesPatch
 }
 
 /**
@@ -62,10 +73,11 @@ const usdVolume = (row: InstrumentRow) => (row.quote && STABLE.has(row.instrumen
 
 function rank(instrument: Instrument, text: string): number | null {
   if (!text) return 4
-  if (instrument.base === text) return 0
-  if (instrument.base.startsWith(text)) return 1
+  const name = instrument.name?.toUpperCase() ?? ''
+  if (instrument.base === text || name === text) return 0
+  if (instrument.base.startsWith(text) || name.startsWith(text)) return 1
   if (instrument.code.startsWith(text)) return 2
-  if (instrument.base.includes(text) || instrument.code.includes(text)) return 3
+  if (instrument.base.includes(text) || instrument.code.includes(text) || name.includes(text)) return 3
   return null
 }
 

@@ -17,6 +17,7 @@ import { ConfirmButton } from '../journal/ConfirmButton'
 import { formatDateTimeOrDash } from '../journal/journal-view'
 import type { DisplayZone } from '../../time/zone'
 import { instrumentCode } from '../ledger-tables/ledger-view'
+import { EstimateBadge } from './EstimateBadge'
 import { ReportCards } from './ReportCards'
 import { resultCards } from './replay-trading-view'
 import '../../styles/journal.css'
@@ -100,6 +101,12 @@ export function ReplayResultDialog({
           <p>
             {instrumentCode(report.meta.instrument)} · 起点 {formatDateTimeOrDash(report.meta.start, zone)} · 回放到{' '}
             {formatDateTimeOrDash(report.meta.endedAt ?? report.meta.lastTime, zone)} · {report.stats.all.trades} 笔平仓
+            {report.meta.fidelity === 'bar' && (
+              <>
+                {' '}
+                <EstimateBadge />
+              </>
+            )}
           </p>
           <ReportCards cards={resultCards(report)} />
           {held.length > 0 && (

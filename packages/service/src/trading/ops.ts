@@ -158,11 +158,9 @@ export function createTrading(options: TradingOptions): Trading {
   let stopGateway: (() => void) | null = null
 
   const ready = (async () => {
-    try {
-      specs = await loadSpecs(scope, options.replayVenues)
-    } catch (error) {
-      log('品种目录读不出来，回放账户暂时开不了', error)
-    }
+    specs = await loadSpecs(scope, options.replayVenues, (source, error) =>
+      log(`${source} 的品种目录读不出来，它的品种暂时开不了回放账户`, error),
+    )
     await ledger.ready
     if (closed) return
     // 崩溃恢复（第 7 节）：上次发出去还没回话的订单标「待核实」，不自动重发
@@ -178,7 +176,7 @@ export function createTrading(options: TradingOptions): Trading {
     const built = createGateway({
       ledger,
       storage: store.kv,
-      replay: createReplayPort(scope, options.replayVenues),
+      replay: createReplayPort(scope, options.replayVenues, (instrument) => specs.get(instrument) ?? null),
       specFor: (instrument) => specs.get(instrument) ?? null,
       wallNow: now,
       riskPollMs: 0,

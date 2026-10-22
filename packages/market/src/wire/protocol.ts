@@ -76,6 +76,20 @@ export type Capability = z.infer<typeof capabilitySchema>
 
 export const SOURCE_STATES = ['ready', 'needs_setup', 'unavailable'] as const
 
+/**
+ * 回放里一类产品（现货、永续……）的历史（#394，决策记录 0032）：逐笔最多能从现在往回取多久（毫秒，null 是全程都有）、取不到时给人看的原因，
+ * 和取不到逐笔时按 K 线估算用的最细周期。交易所的连接器按它截逐笔，回放场所按它定这一段按逐笔撮合还是按 K 线估算。
+ */
+const replayHistorySchema = z
+  .object({
+    product: z.string().min(1).max(32),
+    finest: z.string().min(1).max(32),
+    tradesWindowMs: z.number().positive().nullable(),
+    text: z.string().max(500),
+  })
+  .strict()
+export type ReplayHistory = z.infer<typeof replayHistorySchema>
+
 export const sourceInfoSchema = z.object({
   id: z.string().min(1).max(64),
   venue: z.string().min(1).max(64),
@@ -87,11 +101,28 @@ export const sourceInfoSchema = z.object({
   state: z.enum(SOURCE_STATES),
   /** 没写的能力就是没有（等同 { ok: false }）。 */
   capabilities: z.record(z.enum(CAPABILITY_IDS), capabilitySchema),
+  /** 回放里各类产品的历史；没写的产品（和没写这一项的数据源，如模拟市场）回放时逐笔全程都有。 */
+  replayHistory: z.array(replayHistorySchema).max(16).optional(),
 })
 export type SourceInfo = z.infer<typeof sourceInfoSchema>
 
 /** 数据源有没有这项能力。 */
 export const hasCapability = (info: SourceInfo, id: CapabilityId): boolean => info.capabilities[id]?.ok === true
+
+/**
+ * 这类产品回放到 at 这一刻（墙钟 wall）还有没有逐笔：没有就只能按 K 线估算，给出估算用的最细周期与原因；有是 null。
+ * 逐笔能取的区间是 [wall − tradesWindowMs, …)，随墙钟往前走。
+ */
+export function replayTradesGap(
+  history: readonly ReplayHistory[] | undefined,
+  product: string,
+  at: number,
+  wall: number,
+): { finest: string; text: string } | null {
+  const entry = history?.find((item) => item.product === product)
+  if (!entry || entry.tradesWindowMs === null || at >= wall - entry.tradesWindowMs) return null
+  return { finest: entry.finest, text: entry.text }
+}
 
 // ---- 回放时钟参数 ----
 

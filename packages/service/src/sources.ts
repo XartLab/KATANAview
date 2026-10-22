@@ -21,6 +21,11 @@ export type SourceAdapter = {
   watch?(listener: () => void): () => void
   /** 在这个时钟上造数据源对象；同一个（适配器，时钟）调用方只调一次，结果自己记着。 */
   open(clock: ServiceClock): ServedSource
+  /**
+   * 回放用的数据源对象（clock 是一段回放的时钟）：交易所按时间取历史、截在回放时刻（withHistoryReplay，#394）。
+   * 不实现就用 open：模拟市场是时间的纯函数，给它回放时钟就是回放。
+   */
+  replay?(clock: ServiceClock): ServedSource
 }
 
 export type SourceScope = {
@@ -80,7 +85,7 @@ export function createScope(
       let sources = opened.get(at)
       if (!sources) opened.set(at, (sources = new Map()))
       let source = sources.get(id)
-      if (!source) sources.set(id, (source = adapter.open(at)))
+      if (!source) sources.set(id, (source = at !== clock && adapter.replay ? adapter.replay(at) : adapter.open(at)))
       return source
     },
   }

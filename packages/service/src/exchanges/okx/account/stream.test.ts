@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { FAKE_CREDENTIALS } from '../../dev/fake-okx-account.ts'
-import { startFakeOkx, type FakeOkx } from '../../dev/fake-okx.ts'
-import { until } from '../../dev/okx-rig.ts'
+import { FAKE_CREDENTIALS } from '../../../dev/fake-okx-account.ts'
+import { startFakeOkx, type FakeOkx } from '../../../dev/fake-okx.ts'
+import { until } from '../../../dev/okx-rig.ts'
 import { createOkxPrivateStream, createRedactingLogger, type OkxPrivateStream } from './stream.ts'
 import type { OkxPrivatePush } from './types.ts'
 

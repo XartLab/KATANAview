@@ -89,7 +89,7 @@ function TapeList({
     ...freezeClearEntries(instance.id, frozen),
     { type: 'item', label: '复制面板', disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'separator' },
-    { type: 'item', label: '设置…', onSelect: () => ctx.openSettings() },
+    { type: 'item', label: '设置…', onSelect: () => ctx.toggleSettings() },
   ]
 
   const layout = layoutTapeColumns(view.columns, 100)

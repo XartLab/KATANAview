@@ -1,6 +1,6 @@
 import type { Datafeed } from '@katanaview/chart'
 import type { Instrument, Quote24h } from '@katanaview/market'
-import type { CapabilityId } from '@katanaview/market/wire'
+import type { CapabilityId, ReplayHistory } from '@katanaview/market/wire'
 
 // 数据源的形状（sources.ts 的静态数据源、service-sources.ts 经本机服务的数据源共用，分开放免得两个文件互相引）。
 
@@ -22,4 +22,6 @@ export type DataSource = {
   subscribeQuotes: (refs: readonly string[], onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void) => () => void
   /** 缺哪项数据、为什么（经本机服务的数据源按服务的能力声明填；没写的没有这个说法）。面板的空态文案后面追加它。 */
   missing?: Partial<Record<CapabilityId, string>>
+  /** 回放里各类产品的逐笔能取多久、取不到时按 K 线估算用的最细周期（#394）；没写就是逐笔全程都有。 */
+  replayHistory?: readonly ReplayHistory[]
 }

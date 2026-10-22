@@ -1,4 +1,4 @@
-import type { SecretVault } from '../../secrets/vault.ts'
+import type { SecretVault } from '../../../secrets/vault.ts'
 
 // OKX 模拟盘密钥（#405）：校验、存取、脱敏。密钥只在服务里：从界面经配置接口（HTTP PUT，见 server.ts）进来，加密存进保险箱，
 // 之后只在内存里交给 REST / WebSocket 客户端；不进 WebSocket 帧、不进日志、不回给界面（连末四位也不回）。
