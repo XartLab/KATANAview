@@ -78,7 +78,7 @@
   原来 Agent 直接生效、不进批次。「先问」档下它们改走通用待确认；接受时仍按 Agent 的来源执行，0014 里「Agent 不能改记账方法、
   持仓模式、已有品种规格」等限制照旧。
 - 调用立刻返回 `{ ok: true, status: 'pending', id }`；Agent 用句柄上的 `pending()` 看结果。这取代原来的 `execution.pending()`。
-- 把某项资源收回成拒绝时，这个 Agent 在这项资源上还在等的待确认一并标成拒绝（「权限被收回」）。
+- 把某项资源收回成拒绝时，这个 Agent 在这项资源上还在等的待确认一并标成拒绝（「权限被收回」），删掉整个 Agent 时它所有资源上的同样处理。三处各走各的通路：动作 `proposals.rejectWhere`；订单经 Gateway 的 `rejectPending(id, reason)`（订单上记的 `agent` 筛出来）；补录批次经 `ledgerAction` 的 `batch.reject`（批次上记的 `agent` 筛出来，批次没有拒绝理由字段，只是去掉）。只动这个 Agent 提交的，别的 Agent 和人自己的不动。
 
 三处各自存，对外读成同一种 `PendingItem`（`controller.pendingItems()`，最新的在前）。界面的待确认入口和 #267 的建议卡片都只画它：
 
