@@ -1209,6 +1209,26 @@
   换成通用件就是自己再写一遍 OKX 的流协议，违背「成熟的轮子优先」；通用件留给自己管流协议的交易所（币安）。
   代价：`okx-api` 断线后按固定间隔（500 毫秒）重连，没有指数退避；真要退避，先看能不能给 `okx-api` 提，再考虑自己写。
 
+## 2026-10-22 · CHANGELOG 改由片段在发版时生成（协调会话按 Curry 的要求提出）
+
+- 起因：并行的 PR 都改 `CHANGELOG.md` 的「Unreleased」一节，合并时总在这里冲突。协调会话转述：改成发版时自动生成。
+- 工具选 changie（MIT，npm 包自带各平台二进制，没有安装脚本）。它按 Keep a Changelog 的类型（Added / Changed / Removed / Fixed）出节，
+  写法与原来的 CHANGELOG 一致；一份配置管应用、图表、市场包三个项目。Changesets 按包与版本级别分节、管不到不在工作区里的根包，
+  release-please 从提交说明生成，而我们的提交说明是中文、CHANGELOG 要写给用户的英文，都不合适。
+- 做法：每个 PR 用 `pnpm changelog:new` 在 `.changes/unreleased/` 加一个片段；发版时 `changie batch` + `changie merge` 重写两个 CHANGELOG。
+  `CHANGELOG.md` 不再手改。图表与市场包原来「Unreleased」下的 50 条、4 条搬成了片段，`pnpm changelog:preview` 能看到与原来一致的全文。
+- 包的版本号与 npm 发布要不要用 Changesets，仍留给包规范第 4 项。
+
+## 2026-10-22 · 前端各模块优先用或照搬开源实现，不从零写（Curry）
+
+- Curry 原话：「前端都是有现成开源的项目可以直接抄的 而不是从零搓」，并要求按功能模块分开推进。
+- 改掉 2026-10-06 起的「参照项目只读、量，不抄代码」：商业产品（TradingView、ATAS、OpenMarket、Vela）仍然只参照；许可证与 AGPL-3.0 兼容的开源项目
+  （MIT、ISC、BSD、Apache-2.0、MPL-2.0、GPL-3.0、AGPL-3.0）能直接用库就用库，能照搬实现就照搬，文件头写出处与许可证、记进 `THIRD_PARTY_NOTICES.md`。
+  GPL-2.0-only、无许可证、非商用（CC-BY-NC）、BUSL 与商业库不能搬。
+- 不变的：交易所连接仍然自己写（2026-10-20，为了原生支持双向持仓，#403）。
+- 模块与候选项目的清单（绘图 → lightweight-charts-drawing，指标与形态 → lightweight-charts-indicators，订单流与热力 → flowsurface，
+  对话面板 → assistant-ui）在各模块的 issue 里跟踪。
+
 ## 2026-10-22 · 回放接上币安、OKX 的真实历史（#394）
 
 - 用户 2026-10-22：项目推进太慢，回放要能放真实历史，用来日常复盘练手；先做币安和 OKX；数据只能经本机服务拿，不直接连 QuestDB。

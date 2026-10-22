@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Countdown on a shortened last bar.** The last-price countdown now counts to when the bar really closes: an\nintraday interval that does not divide a day (7 minutes) has a shorter last bar before UTC midnight, and the\ncountdown stops at midnight instead of running a full interval. `barEndTime(start, intervalMs)` is exported for\nhosts that want the same time."
+time: 2026-10-22T00:00:10Z

@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**13 chart styles.** Candles, hollow candles, Heikin-Ashi, OHLC bars, volume-width candles,\ncolumns, high-low bars, line, line with markers, step line, HLC area, area and baseline.\nSwitching style cross-fades the old picture out."
+time: 2026-10-22T00:00:38Z

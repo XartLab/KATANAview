@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Volume profiles.** `volume-profile-visible` (after TradingView's Visible Range Volume Profile)\nsums the bars on screen into one profile drawn at the right edge, recomputed as the visible range\nchanges; `volume-profile-tpo` (after ATAS's Volume profile in Profile mode) draws one profile per\nUTC day, minute-to-hour period, week or month from the period's first bar. Both default to 24 rows\n(or a set number of ticks per row) of buy and sell volume (or total, delta or trades), a 70% value\narea computed as in ATAS and a red point-of-control line; value area lines and lines extended to the\nright edge are optional. Profiles are drawn under the price bars. Studies can ask to be computed on\nthe visible bars (`range: 'visible'`, `env.visible`) and draw profiles (`marks.profiles`)."
+time: 2026-10-22T00:00:28Z

@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Left price scale.** A series added with `priceScaleId: 'left'` gets its own price scale on the\nleft of the chart, as when a series is moved to the left scale in TradingView. It scales itself,\nshows ticks and the series' latest value, can be dragged or scrolled to stretch and double-clicked\nto fit again, and shows the crosshair price too. The scale appears only while a series is on it.\nCoordinates (`x` in events and conversions) are measured from the left edge of the plotting area,\nas in lightweight-charts, and `panes()` reports that edge as `left`."
+time: 2026-10-22T00:00:36Z
