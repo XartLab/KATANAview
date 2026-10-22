@@ -194,6 +194,8 @@ export const engineSnapshotSchema = z
         exec: name,
         venue: name,
         state: name,
+        // 引擎为什么停着（面板停止过、要人在本机 engine --resume 才解）；没停为 null，旧引擎不带。
+        halted: z.string().max(2000).nullable().optional(),
         ts: ms.nullable(),
       })
       .passthrough(),
@@ -215,6 +217,7 @@ export const engineSnapshotSchema = z
       venue: s.engine.venue,
       /** running / stopped。 */
       state: s.engine.state,
+      halted: s.engine.halted ?? null,
       ts: s.engine.ts,
     },
     account: { accountId: s.account.account_id, balances: s.account.balances },

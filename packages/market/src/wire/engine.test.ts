@@ -109,6 +109,22 @@ describe('桥的帧', () => {
     )
   })
 
+  it('常驻节点停着时带停止原因；老引擎不带这个字段时当作没停', () => {
+    const frame = {
+      v: 1,
+      type: 'snapshot',
+      engine: { node: 'katana-engine', exec: 'okx-demo', venue: 'OKX', state: 'stopped', ts: START },
+      account: { account_id: null, balances: [] },
+      strategies: [],
+      orders: [],
+      fills: [],
+      positions: [],
+    }
+    expect(engineSnapshotSchema.parse(frame).engine.halted).toBeNull()
+    const halted = { ...frame, engine: { ...frame.engine, halted: '面板发来停止 (2026-10-22T23:00:00+00:00)' } }
+    expect(engineSnapshotSchema.parse(halted).engine.halted).toBe('面板发来停止 (2026-10-22T23:00:00+00:00)')
+  })
+
   it('策略库（k-atana #197）：收整个库，运行中的策略带编号和版本；老引擎不带这两样也收', () => {
     const base = {
       v: 1,

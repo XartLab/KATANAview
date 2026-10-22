@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Run Center says why the engine is stopped.** When a resident engine node was stopped from the panel, the Run Center now shows the reason and tells you to run `engine --resume` on the engine machine before restarting it; the node keeps reporting while stopped, so the strategy library stays visible."
+time: 2026-10-22T23:15:00Z
