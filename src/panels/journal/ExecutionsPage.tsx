@@ -36,7 +36,6 @@ export function ExecutionsPage({
   if (rows.length === 0)
     return (
       <PanelState
-        tag="空"
         title="没有成交记录"
         actions={
           <>

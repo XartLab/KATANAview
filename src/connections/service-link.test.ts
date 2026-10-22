@@ -1,4 +1,12 @@
-import { PROTOCOL_VERSION, SUBPROTOCOL, WireError, type ChannelHandlers } from '@katanaview/market/wire'
+import {
+  CAPABILITY_IDS,
+  createRemoteSource,
+  PROTOCOL_VERSION,
+  SUBPROTOCOL,
+  WireError,
+  type ChannelHandlers,
+  type SourceInfo,
+} from '@katanaview/market/wire'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { ServiceEndpoint } from './local-service'
 import {
@@ -161,6 +169,38 @@ describe('连上：换票据、建连接、等 hello', () => {
     expect(t.fetchImpl).toHaveBeenCalledTimes(1)
     t.socket().receive(hello())
     expect(JSON.parse(t.socket().sent[0]).params.session).toBe(7)
+  })
+
+  it('惰性链路：只订阅、不发请求的面板（市场深度）也要把链路叫醒，连上后订阅自己开出去', async () => {
+    const t = setup({ lazy: true })
+    t.service.setEndpoint(ENDPOINT)
+    await flush()
+    expect(t.service.state()).toEqual({ status: 'waiting' })
+    const info: SourceInfo = {
+      id: 'sim',
+      venue: 'sim',
+      name: 'sim',
+      scope: '开发与测试',
+      note: '说明',
+      firstTime: 0,
+      state: 'ready',
+      capabilities: Object.fromEntries(CAPABILITY_IDS.map((capability) => [capability, { ok: true }])),
+    }
+    const feed = createRemoteSource(t.service.link, info).feed
+    const seen: string[] = []
+    feed.subscribeDepth!(
+      { symbol: 'SIM1USDT.P@sim' },
+      (update) => seen.push(`depth:${update.snapshot}`),
+      (live) => seen.push(`live:${live}`),
+    )
+    await flush()
+    expect(t.fetchImpl).toHaveBeenCalledTimes(1)
+    t.socket().receive(hello())
+    await flush()
+    expect(JSON.parse(t.socket().sent[0])).toMatchObject({
+      op: 'depth.subscribe',
+      params: { symbol: 'SIM1USDT.P@sim' },
+    })
   })
 })
 

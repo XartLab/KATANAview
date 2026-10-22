@@ -184,14 +184,14 @@ test('币安上不去（地区限制）：面板说真实原因，不放样本�
   expect(await bars(page)).toEqual([])
 })
 
-test('连接开关：关掉就断开币安、面板回到未连接；再打开重新连上', async ({ page }) => {
+test('连接开关：关掉就断开币安、面板回到「没有行情」的空态；再打开重新连上', async ({ page }) => {
   const { exchange, state } = await start()
   await openViaService(page, () => service!.main(), OPEN)
   await loaded(page)
   await expect.poll(() => exchange.sockets('spot').length).toBe(1)
 
   await page.evaluate(() => window.panelHarness.setConnection('service:binance', false))
-  await expect(page.getByText('未连接')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByRole('heading', { name: 'BTCUSDT@binance · 没有行情' })).toBeVisible({ timeout: 10_000 })
   await expect.poll(() => exchange.sockets('spot').length, { timeout: 10_000 }).toBe(0)
 
   await page.evaluate(() => window.panelHarness.setConnection('service:binance', true))

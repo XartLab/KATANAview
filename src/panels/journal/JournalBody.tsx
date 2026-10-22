@@ -154,7 +154,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
     content = stats ? (
       <StatsPage stats={stats} now={now} annualDays={annualDays} />
     ) : (
-      <PanelState tag="空" title={data.rows.length === 0 ? '还没有平仓的成交' : '没有符合过滤条件的平仓成交'}>
+      <PanelState title={data.rows.length === 0 ? '还没有平仓的成交' : '没有符合过滤条件的平仓成交'}>
         <p>
           {data.rows.length === 0
             ? '盈亏是平仓时才落袋的：开仓以后再平掉，就有一笔。到「成交」页看台账里已有的成交。'
@@ -165,7 +165,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
   else if (page === 'journal')
     content =
       filtered.length === 0 ? (
-        <PanelState tag="空" title={data.rows.length === 0 ? '还没有平仓的成交' : '没有符合过滤条件的平仓成交'}>
+        <PanelState title={data.rows.length === 0 ? '还没有平仓的成交' : '没有符合过滤条件的平仓成交'}>
           <p>日志一行是一次开仓配一次平仓。还没有配上的开仓不在这里。</p>
         </PanelState>
       ) : (

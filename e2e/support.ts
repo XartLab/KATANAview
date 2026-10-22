@@ -53,6 +53,8 @@ type Open = {
   columns?: { id: string; visible: boolean; width: number }[]
   layers?: { id: string; ref: string; hidden: boolean; collapsed?: boolean; params?: Record<string, unknown> }[]
   connect?: boolean
+  /** 服务连着、数据源一个都没连（默认连着 service:sim）；首屏「一键连接」的样子。 */
+  linked?: boolean
   width?: number
   height?: number
   /** 在主体上面画面板的工具条（默认不画）。 */
@@ -85,6 +87,7 @@ export async function openPanel(
     columns,
     layers,
     connect = true,
+    linked = true,
     width,
     height,
     toolbar,
@@ -107,6 +110,7 @@ export async function openPanel(
   if (columns) params.set('columns', JSON.stringify(columns))
   if (layers) params.set('layers', JSON.stringify(layers))
   if (!connect) params.set('connect', 'off')
+  if (!linked) params.set('linked', 'off')
   if (width) params.set('width', String(width))
   if (height) params.set('height', String(height))
   if (toolbar) params.set('toolbar', 'on')

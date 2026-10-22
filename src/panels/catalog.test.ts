@@ -10,7 +10,7 @@ const names = (entries: readonly CatalogEntry[]): string[] =>
         : ['—'],
   )
 
-describe('新小部件目录', () => {
+describe('新面板目录', () => {
   it('第一段逐字照抄 ATAS X 的目录与顺序', () => {
     const atas = CATALOG.slice(
       0,

@@ -38,7 +38,6 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
   if (!client || !agent.connected) {
     return (
       <PanelState
-        tag="未连接"
         title="没有连 Agent"
         actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}
       >

@@ -217,7 +217,7 @@ function AllPricesTable({
         >
           {status.state === 'loading' && <PanelState tag="加载中" title="正在汇总这段时间的成交" />}
           {status.state === 'empty' && (
-            <PanelState tag="空" title="这段时间没有成交">
+            <PanelState title="这段时间没有成交">
               <p>换个时段试试。</p>
             </PanelState>
           )}
