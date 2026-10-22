@@ -138,9 +138,14 @@ const strategySchema = z
     stop_price: optionalNum,
     extreme: optionalNum,
     errors: z.array(z.string().max(2000)).max(100),
+    // 来自策略库的哪个策略、哪个版本（k-atana #197）；人写的开盘计划、或还不带这两个字段的引擎是 null。
+    catalog_id: name.nullable().default(null),
+    catalog_version: name.nullable().default(null),
   })
   .transform((s) => ({
     strategyId: s.strategy_id,
+    catalogId: s.catalog_id,
+    catalogVersion: s.catalog_version,
     planId: s.plan_id,
     instrumentId: s.instrument_id,
     side: s.side,
@@ -150,6 +155,32 @@ const strategySchema = z
     stopPrice: s.stop_price,
     extreme: s.extreme,
     errors: s.errors,
+  }))
+
+// 策略库（k-atana #197，docs/adr/2026-10-22-strategy-library.md）：引擎把整个库连同版本和状态随每帧发来。
+// 状态 research / paper / live / retired 是引擎一侧的词，这里不收窄成枚举：多一档也照原样显示。
+const catalogEntrySchema = z
+  .object({
+    id: name,
+    name: z.string().max(200),
+    version: name,
+    status: name,
+    markets: z.array(name).max(20),
+    summary: z.string().max(2000),
+    sources: z.array(z.string().max(500)).max(50),
+    params: z.record(z.string().max(128), z.unknown()),
+    path: z.string().max(500),
+  })
+  .transform((c) => ({
+    id: c.id,
+    name: c.name,
+    version: c.version,
+    status: c.status,
+    markets: c.markets,
+    summary: c.summary,
+    sources: c.sources,
+    params: c.params,
+    path: c.path,
   }))
 
 /** 引擎桥的一帧快照（校验过、换成驼峰）。 */
@@ -171,6 +202,7 @@ export const engineSnapshotSchema = z
       balances: z.array(z.object({ currency: name, total: num, free: num, locked: num })).max(100),
     }),
     strategies: z.array(strategySchema).max(100),
+    catalog: z.array(catalogEntrySchema).max(500).default([]),
     orders: z.array(orderSchema).max(5000),
     fills: z.array(fillSchema).max(5000),
     positions: z.array(positionSchema).max(1000),
@@ -187,6 +219,7 @@ export const engineSnapshotSchema = z
     },
     account: { accountId: s.account.account_id, balances: s.account.balances },
     strategies: s.strategies,
+    catalog: s.catalog,
     orders: s.orders,
     fills: s.fills,
     positions: s.positions,
@@ -197,6 +230,7 @@ export type EngineOrder = EngineSnapshot['orders'][number]
 export type EngineFill = EngineSnapshot['fills'][number]
 export type EnginePosition = EngineSnapshot['positions'][number]
 export type EngineStrategy = EngineSnapshot['strategies'][number]
+export type EngineCatalogEntry = EngineSnapshot['catalog'][number]
 
 /** 桥对停止的回执。 */
 export const engineAckSchema = z.object({

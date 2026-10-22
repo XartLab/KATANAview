@@ -148,3 +148,67 @@
   margin: 0;
   padding: 12px 16px;
 }
+/* 策略库（k-atana #197）：一行一个策略，点开看参数、出处、代码目录。状态色：模拟盘蓝、实盘红（真钱）、退役划掉。 */
+.kc-run-catalog {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-run-strategy {
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-run-strategy summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.kc-run-strategy summary strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-run-strategy[data-status='retired'] summary strong {
+  color: var(--ink-300);
+  text-decoration: line-through;
+}
+.kc-run-strategy-id {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-mono);
+}
+.kc-run-status {
+  padding: 0 6px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  color: var(--ink-200);
+  font-size: var(--text-caption-size);
+}
+.kc-run-status[data-status='paper'] {
+  border-color: var(--signal-blue);
+  color: var(--signal-blue);
+}
+.kc-run-status[data-status='live'] {
+  border-color: var(--signal-red);
+  color: var(--signal-red);
+}
+.kc-run-strategy-run {
+  margin-left: auto;
+  color: var(--ink-300);
+}
+.kc-run-strategy-summary,
+.kc-run-strategy-meta {
+  margin: 0 0 4px;
+}
+.kc-run-strategy-meta {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-run-strategy .kc-run-plan-nums {
+  margin-bottom: 4px;
+}
+.kc-run-param {
+  display: contents;
+}

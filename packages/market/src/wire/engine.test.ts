@@ -109,6 +109,65 @@ describe('桥的帧', () => {
     )
   })
 
+  it('策略库（k-atana #197）：收整个库，运行中的策略带编号和版本；老引擎不带这两样也收', () => {
+    const base = {
+      v: 1,
+      type: 'snapshot',
+      engine: { node: 'katana-engine', exec: 'sandbox', venue: 'OKX', state: 'running', ts: START },
+      account: { account_id: null, balances: [] },
+      orders: [],
+      fills: [],
+      positions: [],
+    }
+    const strategy = {
+      strategy_id: 'Trend-trend_donchian',
+      plan_id: null,
+      instrument_id: 'BTC-USDT-SWAP.OKX',
+      side: 'flat',
+      state: 'RUNNING',
+      done: false,
+      entry_price: null,
+      stop_price: null,
+      extreme: null,
+      errors: [],
+    }
+    const entry = {
+      id: 'trend_donchian',
+      name: '唐奇安突破趋势跟随',
+      version: '1.0.0',
+      status: 'research',
+      markets: ['crypto'],
+      entry: 'strategy:TrendStrategy',
+      config: 'strategy:TrendConfig',
+      summary: '收盘突破前 N 根通道入场',
+      sources: ['Way of the Turtle'],
+      params: { risk: '30', entry_period: 20 },
+      path: 'backend/app/execution/strategies/trend_donchian',
+    }
+    const parsed = engineSnapshotSchema.parse({
+      ...base,
+      strategies: [{ ...strategy, catalog_id: 'trend_donchian', catalog_version: '1.0.0' }],
+      catalog: [entry],
+    })
+    expect(parsed.strategies[0]).toMatchObject({ catalogId: 'trend_donchian', catalogVersion: '1.0.0' })
+    expect(parsed.catalog).toEqual([
+      {
+        id: 'trend_donchian',
+        name: '唐奇安突破趋势跟随',
+        version: '1.0.0',
+        status: 'research',
+        markets: ['crypto'],
+        summary: '收盘突破前 N 根通道入场',
+        sources: ['Way of the Turtle'],
+        params: { risk: '30', entry_period: 20 },
+        path: 'backend/app/execution/strategies/trend_donchian',
+      },
+    ])
+    const old = engineSnapshotSchema.parse({ ...base, strategies: [strategy] })
+    expect(old.catalog).toEqual([])
+    expect(old.strategies[0]).toMatchObject({ catalogId: null, catalogVersion: null })
+  })
+
   it('连着、而且最近收到过一帧才算活着', () => {
     const at = 1_000_000
     expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at }, at + ENGINE_STALE_MS)).toBe(true)

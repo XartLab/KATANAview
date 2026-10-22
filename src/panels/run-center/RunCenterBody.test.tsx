@@ -9,7 +9,7 @@ import { CATALOG_ITEMS } from '../catalog'
 import type { PanelContext } from '../kit/types'
 import { isBuilt, specFor } from '../registry'
 import { RunCenterBody } from './RunCenterBody'
-import { planRows, recentFills, subtract, workingOrders } from './run-center-model'
+import { catalogRows, planRows, recentFills, subtract, workingOrders } from './run-center-model'
 import { runCenterSpec } from './spec'
 
 // 运行中心（#409）的结构：没有引擎时的空态、计划卡上的止损与「已上移」、挂单只列没完结的、停止没确认时写明。
@@ -32,8 +32,11 @@ const SNAPSHOT: EngineSnapshot = {
       stopPrice: '70721.2',
       extreme: '71321.2',
       errors: [],
+      catalogId: null,
+      catalogVersion: null,
     },
   ],
+  catalog: [],
   orders: [
     order({ clientOrderId: 'O-1', role: 'entry', orderType: 'MARKET', orderStatus: 'FILLED', tsLast: NOW - 5000 }),
     order({
@@ -187,6 +190,52 @@ describe('运行中心', () => {
     expect(html).toContain('等信号')
     expect(html).toContain('平')
     expect(planRows(snapshot)[0]).toMatchObject({ working: 0, stopOrder: null, locked: null })
+  })
+
+  it('策略库：一行一个策略，写版本、状态、市场，标出正在跑的实例，点开有参数、出处和代码目录', () => {
+    const trend = {
+      ...SNAPSHOT.strategies[0]!,
+      strategyId: 'Trend-trend_donchian',
+      planId: null,
+      side: 'flat' as const,
+      catalogId: 'trend_donchian',
+      catalogVersion: '1.0.0',
+    }
+    const entry = (id: string, status: string) => ({
+      id,
+      name: id === 'trend_donchian' ? '唐奇安突破趋势跟随' : '资金费套利',
+      version: '1.0.0',
+      status,
+      markets: ['crypto'],
+      summary: '收盘突破前 N 根通道入场',
+      sources: ['Curtis Faith, Way of the Turtle'],
+      params: { risk: '30', entry_period: 20 },
+      path: `backend/app/execution/strategies/${id}`,
+    })
+    const snapshot = {
+      ...SNAPSHOT,
+      strategies: [SNAPSHOT.strategies[0]!, trend],
+      catalog: [entry('funding_arb', 'retired'), entry('trend_donchian', 'live')],
+    }
+    const html = render(connected(snapshot))
+    expect(html).toContain('2 个策略')
+    expect(html).toContain('唐奇安突破趋势跟随')
+    expect(html).toContain('trend_donchian · 1.0.0')
+    expect(html).toMatch(/data-status="live"[^>]*>实盘/)
+    expect(html).toMatch(/data-status="retired"[^>]*>退役/)
+    expect(html).toContain('运行中 · BTC-USDT-SWAP.OKX')
+    expect(html).toContain('未运行')
+    expect(html).toContain('entry_period')
+    expect(html).toContain('Curtis Faith, Way of the Turtle')
+    expect(html).toContain('backend/app/execution/strategies/trend_donchian')
+    const rows = catalogRows(snapshot)
+    expect(rows.map((row) => row.running.map((s) => s.strategyId))).toEqual([[], ['Trend-trend_donchian']])
+  })
+
+  it('引擎没发策略库：写明要新版引擎，不画假的', () => {
+    const html = render(connected())
+    expect(html).toContain('引擎没有发来策略库')
+    expect(html).not.toContain('kc-run-strategy')
   })
 
   it('策略报错：计划卡标红并列出错误', () => {

@@ -39,6 +39,24 @@ export function bridgeFrame(overrides: Frame = {}): Frame {
         stop_price: '68931',
         extreme: '69531',
         errors: [],
+        catalog_id: null,
+        catalog_version: null,
+      },
+    ],
+    // 策略库（k-atana #197 起每帧都带）；人写的计划不在库里，上面 catalog_id 为 null。
+    catalog: [
+      {
+        id: 'trend_donchian',
+        name: 'Donchian breakout trend',
+        version: '1.0.0',
+        status: 'research',
+        markets: ['crypto'],
+        entry: 'strategy:TrendStrategy',
+        config: 'strategy:TrendConfig',
+        summary: 'Close breaks the prior N-bar channel; initial stop 2 ATR, trailing stop 3 ATR',
+        sources: ['Curtis Faith, Way of the Turtle, 2007, ch. 5-6'],
+        params: { instrument_id: 'BTC-USDT-SWAP.OKX', risk: '30', entry_period: 20, atr_period: 20 },
+        path: 'backend/app/execution/strategies/trend_donchian',
       },
     ],
     orders: [

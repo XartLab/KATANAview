@@ -12,6 +12,11 @@ msgctxt "列举"
 msgid "、"
 msgstr ", "
 
+#. placeholder {0}: rows.length
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "{0} 个策略"
+msgstr "{0} strategies"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "{code} · {timeframe} · 从 {start} · {speed}"
 msgstr "{code} · {timeframe} · from {start} · {speed}"
@@ -53,6 +58,11 @@ msgstr "Start from the beginning"
 msgid "从头开始「{0}」"
 msgstr "Start “{0}” from the beginning"
 
+#. placeholder {0}: entry.path
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "代码：<0>{0}</0>"
+msgstr "Code: <0>{0}</0>"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "价格"
 msgstr "Price"
@@ -93,6 +103,11 @@ msgstr "Last order {lastText}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最高"
 msgstr "High"
+
+#. placeholder {0}: entry.sources.join(' | ')
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "出处：{0}"
+msgstr "Sources: {0}"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "出错"
@@ -164,6 +179,10 @@ msgstr "Save as template"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存过的回放模板"
 msgstr "Saved replay templates"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "实盘"
+msgstr "Live"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "就绪"
@@ -238,6 +257,10 @@ msgstr "The engine did not confirm the stop ({at}): {message}. It may still be r
 #: src/connections/engine.ts
 msgid "引擎桥断了，下面是最后一帧"
 msgstr "The engine bridge is down; showing the last update"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎没有发来策略库（要 k-atana #197 以后的引擎）"
+msgstr "The engine sent no strategy library (needs an engine from k-atana #197 on)"
 
 #: src/connections/engine.ts
 msgid "引擎没有说原因"
@@ -346,6 +369,10 @@ msgstr "None"
 msgid "时间"
 msgstr "Time"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "未运行"
+msgstr "Not running"
+
 #: src/connections/engine.ts
 msgid "未连接"
 msgstr "Not connected"
@@ -378,6 +405,10 @@ msgstr "The local service isn't connected. Connect it to see and change the hist
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "Simulated fills (live data)"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "模拟盘"
+msgstr "Paper"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "模板名字"
@@ -475,6 +506,10 @@ msgid "界面语言"
 msgstr "Language"
 
 #: src/panels/run-center/run-center-model.ts
+msgid "研究"
+msgstr "Research"
+
+#: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "Short"
 
@@ -485,6 +520,10 @@ msgstr "Waiting for signal"
 #: src/connections/engine.ts
 msgid "等引擎"
 msgstr "Waiting for engine"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "策略库"
+msgstr "Strategy library"
 
 #: src/connections/engine.ts
 msgid "策略报了 {errors} 个错误"
@@ -554,6 +593,10 @@ msgstr "This part of the replay has no trades, so fills are estimated from close
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "This bar can't be saved as a template: the start must be before the latest bar, and the data source must be connected."
+
+#: src/panels/run-center/run-center-model.ts
+msgid "退役"
+msgstr "Retired"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"
