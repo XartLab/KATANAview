@@ -67,6 +67,7 @@ export type SeriesType =
   | 'bars'
   | 'volumeBars'
   | 'columns'
+  | 'histogram'
   | 'highLow'
   | 'line'
   | 'lineMarkers'
@@ -89,6 +90,7 @@ export const SERIES_TYPES: readonly SeriesType[] = [
   'bars',
   'volumeBars',
   'columns',
+  'histogram',
   'highLow',
   'line',
   'lineMarkers',
@@ -384,6 +386,14 @@ export type ChartOptions = {
    * 只管主图价格轴的常规与对数坐标（百分比、以 100 为基准是相对坐标）；副图指标的轴按指标精度写，副价格轴按序列精度写。
    */
   priceFormatter: ((price: number) => string) | null
+  /**
+   * 时间轴上时间的写法（时间刻度文字、十字线的时间标签都走它）；null 按时间写（日期、时刻）。给了它就是非时间的横轴（类目轴）：
+   * 宿主把类目按次序编号当 `Bar.time`（0、1、2……，间隔是 1），再用它把编号写成类目名；十字线时间标签下面那行「多久之前」不画。
+   * 入口形状照 lightweight-charts 的 localization.timeFormatter 与 timeScale.tickMarkFormatter（2026-10-22 读自其公开文档，
+   * 只参考接口形状，不抄代码）；类目轴用等距编号配自定义刻度写法，是 lightweight-charts 文档里非时间横轴的做法
+   * （其 v5 的 createChartEx 与自定义横轴行为这次没读到，待核对）。图型用 `histogram`（从零线起的柱）。
+   */
+  timeFormatter: ((time: number) => string) | null
   priceScale: {
     mode: PriceScaleMode
     inverted: boolean
@@ -530,6 +540,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   colors: DEFAULT_COLORS,
   precision: null,
   priceFormatter: null,
+  timeFormatter: null,
   priceScale: {
     mode: 'normal',
     inverted: false,
