@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { TradeInput } from './actions'
-import { utcClock } from './journal-clock'
-import { filterRows, NO_PLAYBOOK, periodRange, type JournalFilter } from './journal-filter'
-import { calendarMonth, computeStats, statsByCurrency, statsByPlaybook } from './journal-stats'
-import { createLedger } from './ledger-store'
-import { createMemoryPort } from './port'
-import { BTC_PERP, ETH_PERP, T0, usdt } from './test-data'
+import type { TradeInput } from './actions.ts'
+import { utcClock } from './journal-clock.ts'
+import { filterRows, NO_PLAYBOOK, periodRange, type JournalFilter } from './journal-filter.ts'
+import { calendarMonth, computeStats, statsByCurrency, statsByPlaybook } from './journal-stats.ts'
+import { createLedger } from './ledger-store.ts'
+import { createMemoryPort } from './port.ts'
+import { BTC_PERP, ETH_PERP, T0, usdt } from './test-data.ts'
 
 // 日志统计用一组固定的成交算，下面每个数都是手算的（时间都是 UTC，T0 = 2026-10-01 星期四 00:00）。
 //

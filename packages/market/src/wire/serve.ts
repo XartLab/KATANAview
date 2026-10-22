@@ -19,6 +19,16 @@ import {
   type SourceInfo,
 } from './protocol.ts'
 import type { ServedSource } from './source.ts'
+import {
+  isTradingOp,
+  roleAllows,
+  TRADING_OPS,
+  type Role,
+  type TradingHost,
+  type TradingOpName,
+  type TradingRequestOp,
+  type TradingStreamOp,
+} from './trading.ts'
 
 // 服务一侧：一条连接上的通道多路复用（ChannelServer）。把线上的 open / close 帧翻成对 ServedSource 的调用，把结果切成帧发回去。
 // 不碰传输（WebSocket 在服务包里，PR2）：收文本帧、发文本帧、协议错误交给传输层按关闭码关连接。
@@ -52,6 +62,10 @@ export type ChannelServerOptions = {
   protocolError(code: number, reason: string): void
   /** 数据源出错的原因（带堆栈的细节不外露给客户端，只进这里）。 */
   log?(message: string, error: unknown): void
+  /** 这条连接的角色（服务按凭据定，不看请求里自称的）；不给按最小权限的 agent 算。 */
+  role?: Role
+  /** 交易这一族 op 的处理（决策记录 0029）；没有就回 unavailable。 */
+  trading?: TradingHost
 }
 
 export type ChannelLimits = {
@@ -102,12 +116,20 @@ type Result = { array: readonly unknown[] } | { one: unknown }
 type Stamped = { time: number; id: string }
 
 /** 出站堵着时各订阅怎么办：键函数 = 合并（同一个键只留最新的），'end' = 以 slow_consumer 结束、让客户端带 since 重订。 */
-const WHEN_CONGESTED: Partial<Record<OpName, 'end' | ((item: unknown) => string | number)>> = {
+const WHEN_CONGESTED: Partial<Record<OpName | TradingOpName, 'end' | ((item: unknown) => string | number)>> = {
   'bars.subscribe': (bar) => (bar as Bar).time,
   'quotes.subscribe': (entry) => (entry as [string, unknown])[0],
   'trades.subscribe': 'end',
   'liquidations.subscribe': 'end',
   'depth.subscribe': 'end',
+  // 交易的流：台账记录一条不能丢，堵着就结束，客户端带 since 重订；状态只留最新的，事件按 seq 各留各的；风控读数按账户、账户行情按品种留最新的。
+  'ledger.watch': 'end',
+  'trading.watch': (item) => {
+    const entry = item as { kind: string; seq?: number }
+    return entry.kind === 'state' ? 'state' : `event:${entry.seq}`
+  },
+  'risk.watch': (item) => (item as { account: string }).account,
+  'account.quote.watch': (item) => (item as [string, unknown])[0],
   // 账户事件是增量，丢一个状态就错了：堵着就结束通道，客户端重订拿新的快照。
   'account.watch': 'end',
 }
@@ -386,8 +408,14 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       return frame({ type: 'error', id, code: 'rate_limited', message: '通道开得太快了，稍后再试' })
     if (channels.size >= limits.maxChannels)
       return frame({ type: 'error', id, code: 'rate_limited', message: `一条连接最多 ${limits.maxChannels} 条通道` })
-    if (!isOpName(opName)) return frame({ type: 'error', id, code: 'not_found', message: `没有这个 op：${opName}` })
-    const def = OPS[opName]
+    const trading = isTradingOp(opName) ? opName : null
+    if (!trading && !isOpName(opName))
+      return frame({ type: 'error', id, code: 'not_found', message: `没有这个 op：${opName}` })
+    const role: Role = options.role ?? 'agent'
+    // 角色查表（决策记录 0029 第 3 节）：先看角色，再看参数，没权限的不知道参数对不对
+    if (trading && !roleAllows(role, trading))
+      return frame({ type: 'error', id, code: 'forbidden', message: `${role} 角色不能调 ${trading}` })
+    const def = trading ? TRADING_OPS[trading] : OPS[opName as OpName]
     const parsed = def.params.safeParse(rawParams)
     if (!parsed.success) return frame({ type: 'error', id, code: 'invalid_request', message: summary(parsed.error) })
     const params = parsed.data as OpParams<OpName> & { source?: string; replay?: number }
@@ -395,10 +423,10 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     const channel: Channel = { abort: new AbortController(), stop: () => {}, closed: false }
     channels.set(id, channel)
 
-    const whenCongested = WHEN_CONGESTED[opName]
+    const whenCongested = WHEN_CONGESTED[opName as OpName | TradingOpName]
     const held = new Map<string | number, unknown>()
     // 以 slow_consumer 结束的通道（逐笔、强平）：记着发到哪一笔了，一笔没发过就是订阅那一刻，随 error 帧带给客户端当 since。
-    let resumeAt: Since | undefined = (params as { since?: Since }).since
+    let resumeAt: Since | undefined = trading ? undefined : (params as { since?: Since }).since
     let startedAt = 0
     const resumePoint = (): Since | undefined =>
       opName === 'trades.subscribe' || opName === 'liquidations.subscribe'
@@ -439,6 +467,34 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     const failHere = (error: unknown) => fail(id, error)
 
     try {
+      if (trading) {
+        const host = options.trading
+        if (!host) throw new WireError('unavailable', '本机服务没有启用交易')
+        if (TRADING_OPS[trading].kind === 'stream') {
+          channel.stop = host.stream(trading as TradingStreamOp, params, {
+            role,
+            signal: channel.abort.signal,
+            data,
+            fail: failHere,
+          })
+          return
+        }
+        inFlight += 1
+        host.request(trading as TradingRequestOp, params, { role, signal: channel.abort.signal }).then(
+          (result) => {
+            inFlight -= 1
+            if (channel.closed) return
+            data(result)
+            frame({ type: 'done', id })
+            end(id)
+          },
+          (error: unknown) => {
+            inFlight -= 1
+            if (!channel.closed) failHere(error)
+          },
+        )
+        return
+      }
       if (opName === 'sources.watch') {
         const send = () => data({ sources: options.sources.list() })
         send()
@@ -462,7 +518,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       // 以下的 op 都带 source（和可选的 replay）。
       const info = options.sources.list().find((item) => item.id === params.source)
       if (!info) throw new WireError('not_found', `没有这个数据源：${String(params.source)}`)
-      const capability = def.capability
+      const capability = (def as (typeof OPS)[OpName]).capability
       if (capability !== null && !hasCapability(info, capability))
         throw unsupported(`数据源 ${info.name} 没有这项数据`, info.capabilities[capability]?.reason)
       let clock = options.clock

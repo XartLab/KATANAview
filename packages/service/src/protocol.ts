@@ -39,6 +39,11 @@ export type InitMessage = {
   /** 允许的 Origin，逐个全等比较（外壳的自定义协议、开发服务器的来源）。 */
   allowedOrigins: readonly string[]
   version: string
+  /**
+   * 交易模块存数据的目录（决策记录 0029 第 7 节；外壳给用户数据目录下的 trading）。不给就不启用交易模块：
+   * 交易这一族 op 回 unavailable，不退到内存库悄悄用。
+   */
+  dataDir?: string
   /** 没有就是没有可用的保险箱（不是桌面外壳拉起的）。 */
   vault?: VaultInit
 }
@@ -72,9 +77,10 @@ export function parseHostMessage(data: unknown): HostMessage | null {
   if (!isRecord(data)) return null
   if (data.type === 'shutdown') return { type: 'shutdown' }
   if (data.type !== 'init') return null
-  const { token, allowedOrigins, version } = data
+  const { token, allowedOrigins, version, dataDir } = data
   if (typeof token !== 'string' || typeof version !== 'string') return null
   if (!Array.isArray(allowedOrigins) || !allowedOrigins.every((origin) => typeof origin === 'string')) return null
+  if (dataDir !== undefined && (typeof dataDir !== 'string' || dataDir === '')) return null
   const vault = parseVault(data.vault)
   if (!vault.ok) return null
   return {
@@ -82,6 +88,7 @@ export function parseHostMessage(data: unknown): HostMessage | null {
     token,
     allowedOrigins: [...(allowedOrigins as string[])],
     version,
+    ...(dataDir === undefined ? {} : { dataDir }),
     ...(vault.vault ? { vault: vault.vault } : {}),
   }
 }

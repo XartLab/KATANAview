@@ -1,7 +1,7 @@
-import { dayKey, daysInMonth, type Clock } from './journal-clock'
-import type { JournalRow } from './journal'
-import { canon, dec, ZERO, type Dec } from './num'
-import type { Money } from './types'
+import { dayKey, daysInMonth, type Clock } from './journal-clock.ts'
+import type { JournalRow } from './journal.ts'
+import { canon, dec, ZERO, type Dec } from './num.ts'
+import type { Money } from './types.ts'
 
 // 交易日志的统计（#238）。输入是已经过滤好的 JournalRow（每笔开平仓一行），输出的金额是十进制字符串、比率是 JS 数字
 // （决策记录 0014：记账用十进制，统计比率才转数字）。不同币种的盈亏分开算、不换算：先 byCurrency 分组，再对每组算。

@@ -7,16 +7,19 @@
 // token 只写进交接文件，不打印。
 
 import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { createService } from '../server.ts'
 import type { CredentialAdmin } from '../credential-admin.ts'
 import { createLiveSources } from '../okx/live.ts'
-import { createMainHub, createScope, systemClock, type SourceAdapter } from '../sources.ts'
+import { createMainHub, createScope, systemClock, type SourceAdapter, type TradingFactory } from '../sources.ts'
+import { createTrading } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { createLanes } from './lanes.ts'
 import { createMemoryVault } from './memory-vault.ts'
-import { simAdapter } from './sim-source.ts'
+import { simAdapter, SIM_SOURCE_ID } from './sim-source.ts'
+import { venueSpyFromEnv } from './venue-spy.ts'
 
 const DEFAULT_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
 
@@ -83,12 +86,27 @@ async function main() {
     throw new Error(`KATANA_OKX 只认 live 或 fake：${okxMode}`)
   }
   const adminToken = process.env.KATANA_TEST_ADMIN_TOKEN
-  const lanes = adminToken ? createLanes({ adapters, main: createScope(adapters, systemClock), adminToken }) : null
+  // 交易模块（决策记录 0029）：开发入口允许回放交易的数据源只有模拟行情；KATANA_DATA_DIR 给了才给运行的 token 开一份落盘的库
+  // （trading.sqlite），不给就没有；测试车道各有自己的内存库。KATANA_TEST_VENUE_LOG / _HANG 装场所间谍（dev/venue-spy.ts）。
+  const decorateVenue = venueSpyFromEnv(process.env)
+  const dataDir = process.env.KATANA_DATA_DIR
+  const mainTrading: TradingFactory | undefined = dataDir
+    ? (scope) =>
+        createTrading({ scope, path: join(dataDir, 'trading.sqlite'), replayVenues: [SIM_SOURCE_ID], decorateVenue })
+    : undefined
+  const lanes = adminToken
+    ? createLanes({
+        adapters,
+        main: createScope(adapters, systemClock, mainTrading),
+        adminToken,
+        trading: { replayVenues: [SIM_SOURCE_ID], decorateVenue },
+      })
+    : null
   const service = createService({
     token,
     allowedOrigins,
     version: await packageVersion(),
-    hub: lanes ?? createMainHub(adapters),
+    hub: lanes ?? createMainHub(adapters, mainTrading),
     credentials,
     dev: lanes ?? undefined,
   })
@@ -114,6 +132,7 @@ async function main() {
     `数据源：${adapters.map((adapter) => adapter.info().name).join('、')}${fakeUrls ? '（OKX 是本地假服务）' : ''}`,
   )
   if (lanes) console.log('测试车道的控制接口已开（/__test/，要管理 token）')
+  if (dataDir) console.log(`交易模块的库：${join(dataDir, 'trading.sqlite')}`)
   console.log(`地址与 token 写在 ${path}（只有当前用户读得了，这里不打印 token）`)
 }
 
