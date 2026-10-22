@@ -20,6 +20,17 @@ Changes to the chart engine are recorded in its own [changelog](packages/chart/C
   A centre line, automatic re-centring after you scroll away, double-click to centre and hotkeys (centre, centre all,
   clear trades, clear depth changes, auto scale, = / − to change the price grouping, Ctrl/Cmd+wheel to change it) round
   it out.
+- **Best bid and ask pinned on the tape.** The tape now keeps the current best ask and best bid at the top, each with
+  its price and resting size, coloured like buys and sells. It holds still while the tape is frozen and stays hidden when
+  the data source has no order book. Turn it off with "Show current best bid / ask" in the indicator settings.
+- **Tape speed turns orange, then red.** The trades-per-second readout changes colour once it reaches the new "speed
+  colour threshold" setting, and again at twice that value; set it to 0 to keep it plain.
+
+### Changed
+
+- **Level 1 filter is split into bid and ask.** The tape's single Level 1 threshold becomes two: "Level 1 filter: bid"
+  hides sells that hit a thin best bid, "Level 1 filter: ask" hides buys that hit a thin best ask. **Breaking:** the old
+  single threshold is dropped, so set the two new ones again if you used it.
 
 ## [0.1.0] - 2026-10-22
 

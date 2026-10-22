@@ -62,7 +62,10 @@ describe('磁带设置 → 显示参数', () => {
       cumulativeMax: 0,
       separatedMin: 0,
       separatedMax: 0,
-      level1Min: 0,
+      level1BidMin: 0,
+      level1AskMin: 0,
+      showBest: true,
+      speedThreshold: 5,
     })
     expect(
       tapeView(
@@ -73,7 +76,10 @@ describe('磁带设置 → 显示参数', () => {
           cumulative: true,
           cumulativeMin: 2,
           separatedMax: 9,
-          level1Min: 3,
+          level1BidMin: 3,
+          level1AskMin: 4,
+          showBest: false,
+          speedThreshold: 8,
         },
         [],
       ),
@@ -83,7 +89,10 @@ describe('磁带设置 → 显示参数', () => {
       cumulative: true,
       cumulativeMin: 2,
       separatedMax: 9,
-      level1Min: 3,
+      level1BidMin: 3,
+      level1AskMin: 4,
+      showBest: false,
+      speedThreshold: 8,
     })
   })
 

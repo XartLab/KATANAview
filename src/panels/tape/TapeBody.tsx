@@ -18,6 +18,7 @@ import { layoutTapeColumns, readTapePalette } from './tape-draw'
 import { StrengthBar } from './StrengthBar'
 import { tapeAlerts } from './tape-alerts'
 import { TAPE_PAINTER, type TapeAlertEvent, type TapePaintView, type TapeStatus } from './tape-painter'
+import { speedLevel } from './tape-model'
 import { tapeView } from './tape-settings'
 
 // 逐笔成交带主体（主线程这一半）：速率与列头是 DOM；行交给画图 Worker 画，成交也在 Worker 里收（tape-painter.ts）。
@@ -110,7 +111,7 @@ function TapeList({
         onKeyDown={onKeyDown}
       >
         <div className="kc-canvas-table-status kc-tape-status" role="status">
-          <span>
+          <span className={`kc-tape-speed is-${speedLevel(status.rate, view.speedThreshold)}`}>
             {status.rate === null ? '等成交…' : `${status.rate.toFixed(1)} 笔/秒`}
             {frozen ? ' · 已冻结' : ''}
           </span>

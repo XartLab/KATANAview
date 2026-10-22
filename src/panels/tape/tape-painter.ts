@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Trade } from '@katanaview/chart'
+import { OrderBook, type Trade } from '@katanaview/chart'
 import { CLEAR_COMMAND } from '../kit/freeze-clear'
 import type { PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { alertMatches, firstAlert, type TapeAlert } from './tape-alerts'
-import { drawTape, layoutTapeColumns, type TapePalette } from './tape-draw'
+import { drawTape, layoutTapeColumns, type BestLevel, type TapePalette } from './tape-draw'
 import {
   RECENT,
   emptyMeter,
@@ -90,7 +90,8 @@ export function createTapePainter(env: PainterEnv, initial: unknown, initialSize
     const visible = filterRows(rows, {
       side: view.side,
       minNotional: view.minNotional,
-      level1Min: view.level1Min,
+      level1BidMin: view.level1BidMin,
+      level1AskMin: view.level1AskMin,
       units: view.units,
       range,
     })
@@ -135,6 +136,35 @@ export function createTapePainter(env: PainterEnv, initial: unknown, initialSize
     take([...(discardHistory ? [] : past), ...queued])
   }
   history.then(settle, () => settle([]))
+
+  // 当前买一卖一：显示打开且数据源有盘口才订（关着不占带宽），关了就退订；冻结时停在冻结那一刻。
+  const book = new OrderBook()
+  let stopDepth: (() => void) | null = null
+  let frozenBest: { ask: BestLevel | null; bid: BestLevel | null } | null = null
+  const bestNow = () => {
+    const ask = book.bestAsk()
+    const bid = book.bestBid()
+    return {
+      ask: ask === null ? null : { price: ask, size: book.asks.get(ask) ?? 0 },
+      bid: bid === null ? null : { price: bid, size: book.bids.get(bid) ?? 0 },
+    }
+  }
+  const syncDepth = () => {
+    const want = view.showBest && env.feed.subscribeDepth !== undefined
+    if (want && !stopDepth) {
+      stopDepth = env.feed.subscribeDepth!({ symbol: env.symbol }, (update) => {
+        book.apply(update)
+        if (!frozen) env.invalidate()
+      })
+    } else if (!want && stopDepth) {
+      stopDepth()
+      stopDepth = null
+      book.bids.clear()
+      book.asks.clear()
+      book.time = null
+    }
+  }
+  syncDepth()
   const timer = setInterval(() => {
     const now = env.now()
     const strength = view.showStrength ? meterStrength(meter, now, view.strengthHalfLifeMs) : null
@@ -162,8 +192,15 @@ export function createTapePainter(env: PainterEnv, initial: unknown, initialSize
         meter.stamps = stamps.stamps
         meter.head = stamps.head
       }
-      if (view.frozen && !frozen) frozen = trades
-      if (!view.frozen) frozen = null
+      syncDepth()
+      if (view.frozen && !frozen) {
+        frozen = trades
+        frozenBest = bestNow()
+      }
+      if (!view.frozen) {
+        frozen = null
+        frozenBest = null
+      }
       env.invalidate()
     },
     resize(next) {
@@ -207,11 +244,13 @@ export function createTapePainter(env: PainterEnv, initial: unknown, initialSize
         font: view.font,
         marked,
         alertOf,
+        best: stopDepth ? (frozenBest ?? bestNow()) : undefined,
       })
     },
     dispose() {
       abort.abort()
       stop()
+      stopDepth?.()
       clearInterval(timer)
     },
   }

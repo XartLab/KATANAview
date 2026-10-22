@@ -18,7 +18,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
-| 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
+| 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
 | 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 13 | 21 | 6 | 3 | 0 |
 | 9. Heatmap module（热力图模块） | 34 | 9 | 9 | 12 | 4 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **186** | **178** | **426** | **191** | **1** |
+| **合计** | **982** | **189** | **176** | **425** | **191** | **1** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -780,12 +780,12 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 14 | Above Ask and Below Bid | 穿价成交色 | 有 | 配色「价差外」 | — | [KB-tape] |
 | 15 | Font Size / Row Height / Minimize Volume Values / decimal digits | 字号行高与量缩写 | 有 | 设置 › 文字（字号、行高）、数字格式（数量缩写、小数位） | — | [KB-tape] |
 | 16 | Show Previous Level 1 Data | 成交前 L1（显示成交前最优价量） | 有 | 数字格式「显示成交前的买一卖一」 | — | [KB-tape] |
-| 17 | Tape Speed Filter / speed indicator color | 成交速度过滤 | 部分 | 顶行笔/秒，「速率的统计窗口」可设；没有速率指示的颜色 | [#165] | [KB-tape] |
-| 18 | Current Best Bid / Best Ask (Show, Color) | 当前最优价行 | 没有 | 磁带上没有当前买一卖一那一行 | [#165] | [KB-tape] |
+| 17 | Tape Speed Filter / speed indicator color | 成交速度过滤 | 有 | 顶行笔/秒，「速率的统计窗口」可设；「速率变色的阈值」：达到变橙、两倍变跌色，0 不上色 | — | [KB-tape] |
+| 18 | Current Best Bid / Best Ask (Show, Color) | 当前最优价行 | 有 | 成交带最上面钉两行：当前卖一、买一的价格与挂单量（设置「显示当前买一卖一」，默认开，颜色跟买卖色；冻结时停住；数据源没有盘口则不显示） | — | [KB-tape] |
 | 19 | Show Cumulative Ticks (Tape Mode) | 聚合成交（唯一列出的模式） | 有 | 筛选「累计成交」（同一毫秒同方向连续几笔合一） | — | [KB-tape] |
 | 20 | Cumulative Trades Filter (Max / Min Volume) | 聚合量过滤 | 有 | 筛选「累计成交：最小量 / 最大量」 | — | [KB-tape] |
 | 21 | Separated Prints Filter | 单笔量区间高亮（仅非聚合时） | 有 | 筛选「单笔高亮：最小量 / 最大量」+ 配色「单笔高亮」 | — | [KB-tape] |
-| 22 | Level 1 Filters (Best Bid/Ask) | L1 量过滤 | 部分 | 筛选「Level 1 过滤」只有一个阈值（被吃那一边的挂单量，按币），没有买一、卖一分开设 | [#165] | [KB-tape] |
+| 22 | Level 1 Filters (Best Bid/Ask) | L1 量过滤 | 有 | 筛选「Level 1 过滤：买一 / 卖一」分开设（主动卖看买一的挂单量，主动买看卖一的；按币，0 不过滤） | — | [KB-tape] |
 | 23 | Alerts: Filtration Mode | 告警过滤模式（Cumulative Trade / Bid / Ask / Best Bid / Best Ask / Best Bid/Ask） | 有 | 工具条「提醒」：六种都在，可建多条（`tape-alerts.ts`） | — | [KB-tapealert] |
 | 24 | Alerts: Maximum / Minimum Volume | 告警量区间 | 有 | 每条提醒的最小量、最大量 | — | [KB-tapealert] |
 | 25 | Alerts: Selection Background Color / Highlight full row | 告警高亮 | 有 | 每条的底色、整行高亮开关 | — | [KB-tapealert] |
