@@ -7,7 +7,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vite-plus/test'
 import { generateToken } from './access.ts'
 import { SERVICE_NAME } from './protocol.ts'
 import { createService, type Service } from './server.ts'
-import { createSite, LAUNCH_TTL_MS, SESSION_COOKIE, SITE_ENDPOINT_PATH, type Site } from './site.ts'
+import { createSite, LAUNCH_PATH, LAUNCH_TTL_MS, sessionCookie, SITE_ENDPOINT_PATH, type Site } from './site.ts'
 import { getTicket, send, upgrade } from './test-support.ts'
 
 const TOKEN = generateToken()
@@ -94,7 +94,7 @@ describe('网页版：服务托管界面', () => {
     const { port, site, origin } = await start()
     const launch = await send({ port, path: pathOf(site.launchUrl(port)), headers: { host: host(port) } })
     const setCookie = String(launch.headers['set-cookie'])
-    expect(setCookie).toContain(`${SESSION_COOKIE}=`)
+    expect(setCookie).toContain(`${sessionCookie(port)}=`)
     expect(setCookie).toContain('HttpOnly')
     expect(setCookie).toContain('SameSite=Strict')
     expect(setCookie).not.toContain(TOKEN)
@@ -106,7 +106,7 @@ describe('网页版：服务托管界面', () => {
 
   it('没有会话、会话是编的：401，不给 token', async () => {
     const { port } = await start()
-    for (const cookie of [null, `${SESSION_COOKIE}=made-up`]) {
+    for (const cookie of [null, `${sessionCookie(port)}=made-up`]) {
       const reply = await askEndpoint(port, cookie)
       expect(reply.status).toBe(401)
       expect(reply.body).not.toContain(TOKEN)
@@ -144,6 +144,32 @@ describe('网页版：服务托管界面', () => {
     // 不是浏览器（没有 Sec-Fetch-Site）、也没有 Origin：照旧 403。
     const bare = await send({ port, path: '/health', headers: { host: host(port), authorization: `Bearer ${TOKEN}` } })
     expect(bare.status).toBe(403)
+  })
+
+  it('会话 cookie 的名字带端口：另一个端口的实例的 cookie 不算', async () => {
+    const { port, site } = await start()
+    const cookie = await login(port, site)
+    expect(cookie.startsWith(`${sessionCookie(port)}=`)).toBe(true)
+    const value = cookie.split('=')[1]
+    expect((await askEndpoint(port, `${sessionCookie(port + 1)}=${value}`)).status).toBe(401)
+  })
+
+  it('开着的实例凭 token 发新的登录链接（再运行一次程序时用）；没有 token 401', async () => {
+    const { port, origin } = await start()
+    const headers = { host: host(port), origin }
+    const denied = await send({ port, path: LAUNCH_PATH, method: 'POST', headers })
+    expect(denied.status).toBe(401)
+    const reply = await send({
+      port,
+      path: LAUNCH_PATH,
+      method: 'POST',
+      headers: { ...headers, authorization: `Bearer ${TOKEN}` },
+    })
+    expect(reply.status).toBe(200)
+    const { url } = JSON.parse(reply.body) as { url: string }
+    const launch = await send({ port, path: pathOf(url), headers: { host: host(port) } })
+    expect(launch.headers['set-cookie']).toBeDefined()
+    expect((await askEndpoint(port, sessionFrom(launch.headers['set-cookie']))).status).toBe(200)
   })
 
   it('同源页面换票据、升级 WebSocket', async () => {

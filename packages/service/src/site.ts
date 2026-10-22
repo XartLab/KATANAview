@@ -20,7 +20,10 @@ import { HEALTH_PATH, TICKET_PATH, WS_PATH } from './protocol.ts'
 /** 页面向这里要服务的地址与 token；跟开发服务器的插件（scripts/service-handoff-plugin.ts）同一条路径。 */
 export const SITE_ENDPOINT_PATH = '/__katana/service'
 export const LAUNCH_PARAM = 'launch'
-export const SESSION_COOKIE = 'katana_session'
+/** 会话 cookie 的名字带端口：cookie 不按端口分，同一个浏览器登记两个实例（--port 换端口）时不互相顶掉。 */
+export const sessionCookie = (port: number) => `katana_session_${port}`
+/** 已经开着的实例给新的一次性登录链接（POST，凭 token；web.ts 再启动一次时经数据目录里的运行文件来要）。 */
+export const LAUNCH_PATH = '/__katana/launch'
 /** 登录码多久过期：启动时自动打开浏览器，十分钟足够用户手动复制链接。 */
 export const LAUNCH_TTL_MS = 10 * 60_000
 /** 同时记住多少个会话（几个浏览器都登记过）：超了丢最旧的。 */
@@ -31,7 +34,7 @@ export type Site = {
   claims(request: IncomingMessage, pathname: string): boolean
   /** 处理一个 claims 过的请求。port 是服务实际监听的端口。 */
   route(request: IncomingMessage, response: ServerResponse, port: number): void
-  /** 新发一个一次性登录链接（每次调用一个新码）。 */
+  /** 新发一个一次性登录链接（每次调用一个新码）。服务在 LAUNCH_PATH 上也发（过了 access.ts 的三关之后）。 */
   launchUrl(port: number): string
 }
 
@@ -43,7 +46,7 @@ export type SiteOptions = {
 }
 
 /** 服务的接口：这些路径不归网页版管，照常过 access.ts 的三关。 */
-const API_PATHS = [HEALTH_PATH, TICKET_PATH, WS_PATH]
+const API_PATHS = [HEALTH_PATH, TICKET_PATH, WS_PATH, LAUNCH_PATH]
 const API_PREFIXES = [CREDENTIALS_PATH, '/__test/']
 
 const digest = (value: string) => createHash('sha256').update(value).digest('base64url')
@@ -87,8 +90,8 @@ export function createSite({ root, token, now = Date.now }: SiteOptions): Site {
     return session
   }
 
-  const hasSession = (request: IncomingMessage) => {
-    const session = readCookie(request.headers.cookie, SESSION_COOKIE)
+  const hasSession = (request: IncomingMessage, port: number) => {
+    const session = readCookie(request.headers.cookie, sessionCookie(port))
     return session !== null && session !== '' && sessions.has(digest(session))
   }
 
@@ -113,7 +116,7 @@ export function createSite({ root, token, now = Date.now }: SiteOptions): Site {
         if (site !== undefined && site !== 'same-origin') return send(response, 403, { error: 'forbidden' })
         if (request.headers.origin !== undefined && request.headers.origin !== origin)
           return send(response, 403, { error: 'forbidden' })
-        if (!hasSession(request)) return send(response, 401, { error: 'no_session' })
+        if (!hasSession(request, port)) return send(response, 401, { error: 'no_session' })
         return send(response, 200, { url: origin, token })
       }
 
@@ -122,7 +125,7 @@ export function createSite({ root, token, now = Date.now }: SiteOptions): Site {
         // 用过、过期、伪造的码：照样跳回去（不种 cookie），页面会说「用启动时给的链接打开」。
         const headers: Record<string, string> = { location: '/', 'cache-control': 'no-store' }
         if (redeemLaunch(code))
-          headers['set-cookie'] = `${SESSION_COOKIE}=${openSession()}; Path=/; HttpOnly; SameSite=Strict`
+          headers['set-cookie'] = `${sessionCookie(port)}=${openSession()}; Path=/; HttpOnly; SameSite=Strict`
         response.writeHead(303, headers)
         return response.end()
       }
