@@ -122,11 +122,14 @@
 }
 .kc-quote-last {
   color: var(--ink-100);
-  font: 600 15px/1 var(--font-sans);
+  font: var(--text-title) var(--font-sans);
+  line-height: 1;
 }
 .kc-quote-change {
   color: var(--ink-300);
-  font: 500 11px/1 var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
+  line-height: 1;
 }
 .kc-quote-change.is-up,
 .kc-stat-value.is-up {
@@ -145,16 +148,20 @@
   display: inline-flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   white-space: nowrap;
 }
 .kc-stat-label {
   color: var(--ink-300);
-  font: 500 9.5px/1 var(--font-sans);
+  font: var(--text-micro) var(--font-sans);
+  font-weight: 500;
+  line-height: 1;
 }
 .kc-stat-value {
   color: var(--ink-100);
-  font: 600 11.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .kc-tool-favorites {
@@ -516,12 +523,12 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 8px 6px 16px;
+  padding: 8px 8px 6px 16px;
 }
 .kc-dock-heading {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
 }
 .kc-dock-title {
@@ -535,7 +542,9 @@
   background: transparent;
   color: var(--ink-100);
   text-align: left;
-  font: 600 14px/1.35 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  line-height: 1.35;
   letter-spacing: -0.01em;
 }
 .kc-dock-title span {
@@ -551,7 +560,8 @@
   gap: 6px;
   max-width: 100%;
   color: var(--ink-300);
-  font: 400 11.5px/1.4 var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 1.4;
 }
 .kc-dock-object-name {
   min-width: 0;
@@ -627,7 +637,8 @@
 }
 .kc-dock-ghost {
   flex: none;
-  font: 500 12.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   white-space: nowrap;
 }
 .kc-dock-tab {
@@ -638,7 +649,8 @@
   border: 0;
   background: transparent;
   color: var(--ink-300);
-  font: 500 12.5px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition: color 0.1s;
@@ -704,7 +716,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 22px;
-  padding: 14px 0 4px;
+  padding: 12px 0 4px;
 }
 .kc-settings-danger {
   padding-top: 20px;
@@ -716,9 +728,9 @@
 .kc-section-reset {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   margin-left: auto;
-  padding: 1px 3px;
+  padding: 2px 4px;
   border: 0;
   border-radius: 4px;
   background: transparent;
@@ -753,7 +765,7 @@
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
-  padding: 10px 0;
+  padding: 8px 0;
 }
 .kc-field-label {
   display: flex;
@@ -761,10 +773,11 @@
   flex-wrap: wrap;
   align-items: center;
   column-gap: 2px;
-  row-gap: 1px;
+  row-gap: 2px;
   min-width: 0;
   color: var(--ink-100);
-  font: 400 12.5px/1.35 var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1.35;
 }
 .kc-field-label small {
   margin-left: 6px;
@@ -774,7 +787,7 @@
 .kc-field-hint {
   flex-basis: 100%;
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
   line-height: 1.4;
 }
 .kc-field-reset.k-icon-btn {

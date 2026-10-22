@@ -25,7 +25,7 @@
   gap: 4px;
   padding: 6px 8px;
   color: var(--ink-300);
-  font: 400 11.5px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
   cursor: default;
   user-select: none;
 }
@@ -57,7 +57,7 @@
   margin: 0;
   padding: 6px 12px;
   color: var(--ink-300);
-  font-size: 12px;
+  font-size: var(--text-data-size);
 }
 .kc-workspace-new-window {
   opacity: 0;
@@ -103,14 +103,16 @@
   gap: 8px;
   flex: none;
   height: 32px;
-  margin: 1px 6px;
-  padding: 0 10px;
+  margin: 2px 6px;
+  padding: 0 8px;
   border: 0;
   border-radius: 7px;
   background: transparent;
   color: var(--ink-300);
   text-align: left;
-  font: 400 12px/1 var(--font-sans);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 1;
   letter-spacing: -0.01em;
   cursor: pointer;
   transition:
@@ -160,12 +162,14 @@
 }
 .kc-settings-page-head {
   flex: none;
-  padding: 14px 24px 4px;
+  padding: 12px 24px 4px;
 }
 .kc-settings-page-head h3 {
   margin: 0;
   color: var(--ink-100);
-  font: 600 14px/20px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  line-height: 20px;
 }
 .kc-settings-rows {
   display: flex;
@@ -177,7 +181,7 @@
   margin: 0;
   padding: 24px;
   color: var(--ink-300);
-  font: 400 12.5px/18px var(--font-sans);
+  font: var(--text-body) var(--font-sans);
 }
 
 /* 关于窗口（#397）。 */
@@ -197,17 +201,20 @@
   border: 1px solid var(--signal-orange);
   border-radius: 10px;
   color: var(--signal-orange);
-  font: 700 26px/1 var(--font-display);
+  font: var(--text-display) var(--font-display);
+  font-weight: 700;
+  line-height: 1;
 }
 .kc-about-name {
   margin: 0;
   color: var(--ink-100);
-  font: 600 16px/22px var(--font-sans);
+  font: var(--text-title) var(--font-sans);
+  line-height: 22px;
 }
 .kc-about-facts {
   margin-top: 8px;
   text-align: left;
-  font-size: 12.5px;
+  font-size: var(--text-body-size);
 }
 .kc-about-facts a {
   color: var(--signal-orange);

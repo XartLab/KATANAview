@@ -263,7 +263,9 @@
   border-radius: 6px;
   background: var(--bg-400);
   /* 界面字体加 tabular-nums（数字等宽对齐），不换等宽字体族：跟图例、头上的价是同一种字（#352 评审） */
-  font: 600 11px/18px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -295,7 +297,9 @@
   background: rgba(255, 255, 255, 0.04);
   color: var(--ink-100);
   /* 跟两边的买卖按钮同一个字（界面字体加 tabular-nums，#352 评审） */
-  font: 600 11px/18px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -345,6 +349,7 @@
   color: var(--signal-amber);
   border: 1px solid currentColor;
   border-radius: var(--radius-sm);
-  font: 500 11px/16px var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
   white-space: nowrap;
 }

@@ -191,7 +191,7 @@
 }
 .k-num .k-unit {
   align-self: center;
-  padding-right: 10px;
+  padding-right: 8px;
   user-select: none;
 }
 .k-num.sm {
@@ -535,7 +535,7 @@
   position: relative;
   width: 14px;
   height: 14px;
-  margin-left: 5px;
+  margin-left: 6px;
   border-radius: 50%;
   background: var(--ink-300);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
@@ -544,7 +544,7 @@
     background-color 0.18s;
 }
 .k-sw-thumb[data-checked] {
-  transform: translateX(16px);
+  transform: translateX(14px);
   background: var(--ink-100);
 }
 .k-sw:focus-visible {
@@ -636,7 +636,7 @@
 }
 .k-lcd .n {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--text-micro-size);
   line-height: 14px;
   letter-spacing: 0;
   color: var(--ink-300);
