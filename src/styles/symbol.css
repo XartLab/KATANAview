@@ -1510,6 +1510,11 @@
 .kc-goto-inputs .kc-goto-time {
   width: 104px;
 }
+/* 回放选日期里的「选第一个可用日」「选最早有逐笔的时刻」 */
+.kc-goto-actions {
+  display: flex;
+  gap: var(--space-2);
+}
 .kc-goto-help {
   margin: 4px 0 0;
   color: var(--ink-300);

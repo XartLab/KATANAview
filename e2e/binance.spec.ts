@@ -311,3 +311,84 @@ test('回放币安永续 48 小时以前（#394）：没有逐笔，回放交易
   expect(Number(fill.price)).toBe(perp.closeOf(fill.time) - 1)
   expect(fill).toMatchObject({ side: 'buy', qty: '0.1' })
 })
+
+test('回放币安永续选日期（#394）：写明逐笔从哪一刻起，早于它的起点先说按 K 线估算，控制条上也标出来', async ({
+  page,
+}) => {
+  const now = Date.now()
+  await start(now)
+  await page.setViewportSize({ width: 1100, height: 760 })
+  await openViaService(page, () => service!.main(), {
+    kind: 'chart',
+    symbol: 'BTCUSDT.P@binance',
+    connections: ['service:binance'],
+    settings: { timeframe: 'M1' },
+    toolbar: true,
+    width: 1000,
+    height: 380,
+  })
+  await loaded(page)
+  await page.locator('#pane').getByRole('button', { name: '回放', exact: true }).click()
+  const bar = page.getByRole('toolbar', { name: '回放' })
+  await bar.getByRole('button', { name: '选择日期…' }).click()
+  const dialog = page.getByRole('dialog', { name: '选择回放起点' })
+  const day = (time: number) => new Date(time).toISOString().slice(0, 10)
+  const clock = (time: number) => new Date(time).toISOString().slice(11, 16)
+  // 日期只能选到今天；逐笔从 48 小时以前起
+  await expect(dialog.getByLabel('回放起点的日期')).toHaveAttribute('max', day(now))
+  await expect(dialog.getByTestId('replay-coverage')).toContainText('逐笔从')
+  await expect(dialog.getByTestId('replay-coverage')).toContainText('回放交易按 1 分钟 K 线估算')
+
+  // 55 小时以前：当场说会按 K 线估算
+  const target = minuteOf(now) - 55 * 60 * MINUTE
+  await dialog.getByLabel('回放起点的日期').fill(day(target))
+  await dialog.getByLabel('回放起点的时刻').fill(clock(target))
+  const note = dialog.getByRole('note')
+  await expect(note).toContainText('这个起点没有逐笔')
+  await expect(note.locator('.kc-rt-estimate')).toBeVisible()
+  // 「选最早有逐笔的时刻」：换到 48 小时以内，说明消失
+  await dialog.getByRole('button', { name: '选最早有逐笔的时刻' }).click()
+  await expect(note).toHaveCount(0)
+  // 再换回 55 小时以前开始回放：控制条的回放时刻旁标「按 K 线估算」，用户看得见（有面积、琥珀色）
+  await dialog.getByLabel('回放起点的日期').fill(day(target))
+  await dialog.getByLabel('回放起点的时刻').fill(clock(target))
+  await dialog.getByRole('button', { name: '从这里开始' }).click()
+  await expect(dialog).toHaveCount(0)
+  const badge = bar.locator('.kc-rt-estimate')
+  await expect(badge).toBeVisible({ timeout: 20_000 })
+  const look = await badge.evaluate((node) => {
+    const box = node.getBoundingClientRect()
+    return { width: box.width, height: box.height, color: getComputedStyle(node).color }
+  })
+  expect(look.width).toBeGreaterThan(20)
+  expect(look.height).toBeGreaterThan(8)
+  expect(look.color).toBe('rgb(255, 192, 58)')
+})
+
+test('下单面板（#394）：按 K 线估算的回放账户在买卖按钮上面那行标出来', async ({ page }) => {
+  const now = Date.now()
+  await start(now)
+  const PERP = 'BTCUSDT.P@binance'
+  await page.setViewportSize({ width: 1100, height: 760 })
+  await openViaService(page, () => service!.main(), {
+    kind: 'orderTicket',
+    symbol: PERP,
+    connections: ['service:binance'],
+    width: 420,
+    height: 480,
+  })
+  const pane = page.locator('#pane')
+  const target = minuteOf(now) - 55 * 60 * MINUTE
+  await page.evaluate((start) => window.panelHarness.replay(start, 20, 'harness', 'all'), target)
+  await expect
+    .poll(() => page.evaluate((ref) => window.panelHarness.execution.replayFidelity(ref), PERP), { timeout: 20_000 })
+    .toBe('bar')
+  await page.evaluate((ref) => {
+    const result = window.panelHarness.execution.openReplayAccount({ name: '回放', currency: 'USDT', instrument: ref })
+    if (!result.ok) throw new Error(result.message)
+  }, PERP)
+  const badge = pane.locator('.kc-ot .kc-rt-estimate')
+  await expect(badge).toBeVisible({ timeout: 20_000 })
+  await expect(badge).toHaveText('按 K 线估算')
+  expect((await badge.boundingBox())!.width).toBeGreaterThan(20)
+})

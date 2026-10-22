@@ -66,4 +66,24 @@ describe('设置窗口的页表', () => {
     }
     expect(render()).toContain('跟随系统')
   })
+
+  it('回放页：没连上本机服务时不假装有数，写明原因，清空按钮不能点', () => {
+    const page = SETTINGS_PAGES.find((item) => item.id === 'replay')!
+    const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
+    expect(html).toContain('本机服务没连上')
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>清空历史缓存<\/button>/)
+  })
+
+  it('回放页切到英文：没有一个汉字', async () => {
+    const page = SETTINGS_PAGES.find((item) => item.id === 'replay')!
+    try {
+      await activateLocale('en')
+      const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
+      expect(html).toContain('The local service isn&#x27;t connected')
+      expect(html).toContain('Clear history cache')
+      expect(html).not.toMatch(/[\u4e00-\u9fff]/)
+    } finally {
+      await activateLocale('zh-CN')
+    }
+  })
 })

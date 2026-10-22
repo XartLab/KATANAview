@@ -393,6 +393,7 @@ export function createLedger(deps: LedgerDeps) {
       tradeOf: (id) => data.trades.get(id),
       specOf: (instrument) => data.instruments.get(instrument),
       sourceOf: (id) => data.accounts.get(id)?.source ?? 'manual',
+      estimatedOf: (id) => data.accounts.get(id)?.replay?.fidelity === 'bar',
       skipAccount: (id) => (data.accounts.get(id)?.archivedAt ?? null) !== null,
     })
     journalMemo = { version, rows }

@@ -8,7 +8,12 @@
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
-import { MAX_CLIENT_FRAME_BYTES, SUBPROTOCOL, TICKET_SUBPROTOCOL_PREFIX } from '@katanaview/market/wire'
+import {
+  MAX_CLIENT_FRAME_BYTES,
+  SUBPROTOCOL,
+  TICKET_SUBPROTOCOL_PREFIX,
+  type HistoryCacheControl,
+} from '@katanaview/market/wire'
 import { WebSocketServer } from 'ws'
 import {
   createAccess,
@@ -47,6 +52,8 @@ export type ServiceOptions = {
   hub?: SourceHub
   /** 交易所密钥的配置接口（#405）：每个一个名字，挂在 /credentials/<名字>；不给就没有这一族路由。 */
   credentials?: readonly CredentialAdmin[]
+  /** 回放历史块缓存的管理（设置里的上限、清空，决策记录 0033）；不给就回 unavailable。 */
+  historyCache?: HistoryCacheControl
   dev?: DevExtension
   /** 可调项（测试里压小）。 */
   tuning?: {
@@ -193,6 +200,7 @@ export function createService(options: ServiceOptions): Service {
         version: options.version,
         scope,
         role: credential.role,
+        ...(options.historyCache ? { historyCache: options.historyCache } : {}),
         ...tuning.connection,
         log: (message, error) => console.error(message, error instanceof Error ? error.message : ''),
       })
