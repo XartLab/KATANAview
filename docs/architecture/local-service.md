@@ -340,6 +340,25 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 **和决策记录 0029 的关系**：服务只拥有经网关账户（回放、模拟、实盘）的记录，OKX 账户属于这一类（用户 2026-10-20 定，`docs/decisions.md`）；这一版账户状态只在内存里折叠、不落盘、不进台账，
 落服务里的存储、台账镜像、下单一起在 OKX 场所那一票（#407）做。`account.watch` 暂时在基础 op 表里；0029 第 2 个 PR（#421）合入后它归到交易这一族的 op 表（`ui` 角色），`/credentials/okx` 同样要求 `ui` 角色。
 
+## 交易所连接器
+
+内置的免 Key 公开行情（#325，[0024](adr/0024-binance-public-connector.md)）：`packages/service/src/exchanges/`，每个交易所一个目录（现在只有 `binance/`），通用件在 `exchanges/` 下不认识任何交易所：
+
+| 文件 | 管什么 |
+| --- | --- |
+| `backoff.ts` | 指数退避加半抖动，有上限 |
+| `limiter.ts` | 滑动窗口里按权重计数，不够就先进先出排队；可用响应头校正已用权重；429 / 418 后整体暂停到 Retry-After |
+| `reconnecting-socket.ts` | 断了按退避重连，稳定后归零；半开连接的看门狗；握手被拒的 HTTP 状态单独处理 |
+| `binance/*` | 端点与权重表、REST 客户端、组合流连接、品种目录、K 线、逐笔、订单簿对齐、24 小时行情；`index.ts` 出 `SourceAdapter` |
+
+- **一个交易所一个数据源**：`binance` 里现货与 U 本位永续合在一起（ref `BTCUSDT@binance`、`BTCUSDT.P@binance`）。能力声明静态；连接的实时状态走每个订阅的 `onStatus`。
+- **惰性**：没有订阅者就不连交易所，开关（前端的 `prefs.connections`）关了，前端不订阅，连接随最后一个订阅者走而关。
+- **用到的接口**：现货 `exchangeInfo`、`klines`、`aggTrades`、`depth`、`ticker/24hr`，永续 `exchangeInfo`、`klines`、`aggTrades`、`depth`、`ticker/24hr`、`openInterest`；
+  流 `kline_<周期>`、`aggTrade`、`depth@100ms`、`!miniTicker@arr`、永续的 `!markPrice@arr`。U 本位流按路径分两条连接（`/market`、`/public`）。
+- **补缺口**：K 线重连后从最后一根（没收到过则从订阅时刻所在的那根）起用 REST 补；逐笔按归集 id 补；盘口重取快照再推一次整本（`snapshot: true`）。
+- **开发 / 测试**：`dev/fake-binance.ts` 是本机的假交易所（HTTP + WebSocket），单元、服务级、浏览器测试都对着它，回放 `exchanges/binance/fixtures/` 里 2026-10-17 的真实抓取；
+  开发入口 `KATANA_BINANCE`：不设 = 连真币安，`off` = 不装配，JSON `{endpoints, tuning?}` = 指向假币安。打包检查扫 `createFakeBinance`、`KATANA_BINANCE`，假的不进 `service.cjs`。
+
 ## 监管
 
 主进程（`packages/desktop/src/service-supervisor.ts`，不碰 Electron，注入 fork，单测用假子进程）：
@@ -422,7 +441,7 @@ Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据
 
 ## 这一版没做
 
-- 交易模块（网关、台账、SQLite）在 0029 PR2 进了服务，界面还不调它（PR3），OKX 场所是 #407；OKX 公开行情（现货 + 永续）在 #404 接上，见上面「OKX 数据源」；OKX 模拟盘账户（只读）与密钥加密存盘在 #405 接上，见「OKX 模拟盘账户」，实盘账户和账户记录落盘还没有。线上约定（通道、能力声明、续传）在 #324 PR1 定了并在进程内证明，PR2 搭了服务端的 WebSocket，PR3 做了前端的链路和经服务的数据源；PR4 把面板的浏览器测试切到经服务；PR5 删了前端的进程内模拟行情（`VITE_SIM_MARKET` 一并没了），开发与测试只用服务的模拟行情源。
+- 交易模块（网关、台账、SQLite）在 0029 PR2 进了服务，界面还不调它（PR3），OKX 场所是 #407；币安公开行情（现货 + U 本位永续）在 #325 接上，见上面「交易所连接器」；OKX 公开行情（现货 + 永续）在 #404 接上，见上面「OKX 数据源」；OKX 模拟盘账户（只读）与密钥加密存盘在 #405 接上，见「OKX 模拟盘账户」，实盘账户和账户记录落盘还没有。线上约定（通道、能力声明、续传）在 #324 PR1 定了并在进程内证明，PR2 搭了服务端的 WebSocket，PR3 做了前端的链路和经服务的数据源；PR4 把面板的浏览器测试切到经服务；PR5 删了前端的进程内模拟行情（`VITE_SIM_MARKET` 一并没了），开发与测试只用服务的模拟行情源。
 - 代码签名与自动更新（0020「暂不定」）；Windows、macOS 的打包配置写好了，没有在这些平台上验证。
 - 窗口的内容安全策略（CSP）：打包版现在没有设，要先量一遍界面用到的来源（Worker、three.js、字体）再收紧。
 - 服务的日志落盘与诊断导出。

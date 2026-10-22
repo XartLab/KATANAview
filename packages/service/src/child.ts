@@ -5,6 +5,7 @@
 // 本包不依赖 Electron：parentPort 的形状在这里按需声明，runChild 接受任何同形状的端口，单测里用假的。
 
 import { join } from 'node:path'
+import { binanceAdapter } from './exchanges/binance/index.ts'
 import { createLiveSources, type LiveSources } from './okx/live.ts'
 import { parseHostMessage, type ReadyMessage } from './protocol.ts'
 import { createVaultFromInit } from './secrets/vault.ts'
@@ -35,12 +36,13 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
     if (!message) throw new Error('收到认不得的消息')
     if (message.type === 'init') {
       if (starting) throw new Error('重复收到 init')
-      // 正式运行的数据源：OKX 公开行情（#404）和账户（只读，#405）。没有模拟市场。
+      // 正式运行的数据源：OKX 公开行情（#404）和账户（只读，#405），加内置的免 Key 币安公开行情（#325，连接用到才建，没人订阅就不连）。没有模拟市场。
       // 保险箱按外壳交来的主密钥造（拿不到系统钥匙串就是不可用，不退回明文）；主密钥只在这一步用，不进服务的选项。
       // 交易模块：外壳给了数据目录才启用（库文件 trading.sqlite）。没有 OKX 场所以前（#407）正式入口不开放任何回放交易的数据源。
       const { vault, dataDir, ...options } = message
       sources = createLiveSources({
         vault: createVaultFromInit(vault),
+        adapters: [binanceAdapter()],
         trading: dataDir
           ? (scope) =>
               createTrading({

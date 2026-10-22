@@ -99,8 +99,8 @@ async function eventually<T>(read: () => Promise<T>, done: (value: T) => boolean
 let ids = 0
 const cid = () => `proc-${(ids += 1)}`
 
-/** 系统时钟上的回放：从 10 分钟前起，10 倍速往前走，追上现在就停在现在。 */
-const startReplay = (client: TradingClient, rev: number) =>
+/** 系统时钟上的回放：默认从 10 分钟前起，10 倍速往前走，追上现在就停在现在。 */
+const startReplay = (client: TradingClient, rev: number, time = Date.now() - 600_000) =>
   client.request('replay.set', {
     session: 1,
     rev,
@@ -108,7 +108,7 @@ const startReplay = (client: TradingClient, rev: number) =>
     speed: 10,
     playing: true,
     wall: Date.now(),
-    time: Date.now() - 600_000,
+    time,
   })
 
 const tradesOf = async (client: TradingClient) => {
@@ -183,7 +183,8 @@ describe('崩溃恢复（0029 第 7 节）', () => {
     expect(view.pending.map((item) => item.confirmableAt)).toEqual([confirmableAt])
 
     // 接着回放、续上账户：挂单接回场所时，待核实的那张不能被再发一遍
-    await startReplay(second.client, 1)
+    // 第一个进程按 10 倍速已经把账户记到了「10 分钟前 + 10 × 运行秒数」；从 10 分钟前再起就接不上，所以从现在起
+    await startReplay(second.client, 1, Date.now())
     expect(await second.client.request('account.replay.resume', { cid: cid(), account })).toMatchObject({ ok: true })
     // 重试同一个 cid：结果未知，不重跑
     expect(await second.client.request('position.close', { cid: closeCid, account, instrument: SIM1 })).toMatchObject({

@@ -13,6 +13,15 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Real Binance market data, built in and key-free.** The local service now connects to Binance's public
+  market data for you: spot and USDⓈ-M perpetual symbols, historical and live candles, tick-by-tick trades, a live
+  order book, 24-hour quotes, and for perpetuals the funding rate and open interest. It is read-only: no account, no
+  API key, no orders. It is on by default and has a switch in Menu › Connections ("币安"); the app only talks to
+  Binance while a panel is actually using it. If the connection drops, the app reconnects on its own with a growing
+  delay, fills in the candles and trades you missed, and refetches the order book; the chart's status badge says
+  why when Binance cannot be reached (for example a region restriction or a rate limit) and never shows sample
+  data. Not available yet, and said so in the panels: bid/ask at the time of each trade, liquidations, order-book
+  history, volume by price level and replay.
 - **Choose the time zone every time is shown in.** Menu › Settings › Time zone sets one display zone for the whole app:
   your local time (the default), UTC, or any IANA zone such as Asia/Shanghai or America/New_York, listed as "(UTC+8) Shanghai"
   (offset plus city) with a Common group on top and the rest ordered by offset, searchable by city (including the Chinese

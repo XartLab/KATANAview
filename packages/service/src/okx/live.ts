@@ -1,6 +1,6 @@
 import type { CredentialAdmin } from '../credential-admin.ts'
 import type { SecretVault } from '../secrets/vault.ts'
-import { createMainHub, type SourceHub, type TradingFactory } from '../sources.ts'
+import { createMainHub, type SourceAdapter, type SourceHub, type TradingFactory } from '../sources.ts'
 import { createOkxCredentialAdmin } from './account/admin.ts'
 import { createOkxAccountManager, type OkxAccountManager } from './account/manager.ts'
 import { createOkxPrivateRest } from './account/rest.ts'
@@ -32,6 +32,8 @@ export type LiveSourcesOptions = {
   account?: { baseUrl?: string; wsUrl?: string }
   /** 交易模块（决策记录 0029 PR2）：外壳给了数据目录才有。 */
   trading?: TradingFactory
+  /** 跟 OKX 挂在同一个主 hub 上的别的数据源（正式入口的免 Key 币安公开行情，#325）。 */
+  adapters?: readonly SourceAdapter[]
 }
 
 export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources {
@@ -50,7 +52,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
   account?.start()
   return {
     adapter,
-    hub: createMainHub([adapter], options.trading),
+    hub: createMainHub([adapter, ...(options.adapters ?? [])], options.trading),
     account,
     credentials: account ? [createOkxCredentialAdmin(account)] : [],
     close: () => adapter.close(),

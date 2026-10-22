@@ -21,13 +21,13 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
 | 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 13 | 21 | 6 | 3 | 0 |
-| 9. Heatmap module（热力图模块） | 34 | 9 | 8 | 12 | 5 | 0 |
+| 9. Heatmap module（热力图模块） | 34 | 9 | 9 | 12 | 4 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
 | 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 10 | 17 | 22 | 4 | 0 |
-| 12. Connectors & data（连接器与数据） | 30 | 0 | 1 | 2 | 27 | 0 |
+| 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **171** | **180** | **436** | **194** | **1** |
+| **合计** | **982** | **171** | **183** | **436** | **191** | **1** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -987,7 +987,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 16 | Automatic history recording | 自动历史录制（Stage 2） | 部分 | 打开时从数据源补最近 15 分钟盘口，开着时持续记；关掉面板就没了，不跨会话 | [#166] | [CL-X] |
 | 17 | History depth by plan | 历史天数（Start 1 / Plus 2 / Pro 7 天 / Ultra 1 月） | 部分 | 固定回填 15 分钟（`HISTORY_MS`）+ 打开后的；建议不做资费分档 | [#171] | [ATAS-tariff] |
 | 18 | Stocks and dxFeed (incl. delay) support | 股票/dxFeed（Stage 2） | 等后端 | 要股票行情与 dxFeed 连接 | [#172] | [CL-X] |
-| 19 | Futures & crypto support | 期货/加密（Binance/Bybit/OKX 自动 L2） | 等后端 | 现在只有模拟市场的 L2；真实交易所 L2 等后端 | [#172] | [CL-X]; [ATAS-heatmap] |
+| 19 | Futures & crypto support | 期货/加密（Binance/Bybit/OKX 自动 L2） | 部分 | 币安现货与永续的真实 L2 有（快照加差量，#325）；Bybit、OKX 没有 | [#172] | [CL-X]; [ATAS-heatmap] |
 | 20 | Drawing tools (global, draggable toolbar) | 绘图工具（可在部分关联窗显示，8.0.14） | 没有 | 热力图面板没有绘图栏 | [#166] | [CL-X]; [CL-14] |
 | 21 | Settings templates | 设置模板 | 有 | 工具条模板（九个动作） | — | [CL-X] |
 | 22 | Price scale zoom | 价格轴缩放（Zoom/depth 调节） | 有 | 价格轴上滚轮或拖动缩放价格（每档像素） | — | [CL-X]; [KB-heatmap] |
@@ -1094,7 +1094,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 ## 12. Connectors & data（连接器与数据）
 
-我们只有「菜单 › 连接」里的模拟行情（`src/connections/`，开发与测试构建才有，确定的模拟市场，不能下单）。
+「菜单 › 连接」里的数据源都经本机服务：内置免 Key 的币安公开行情（现货与 U 本位永续，只读，#325），以及开发与测试构建才有的模拟行情（确定的模拟市场，不能下单）。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
@@ -1102,7 +1102,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 2 | CQG / Continuum | CQG（WebAPI 2.297；缺失合约搜索） | 等后端 | 要后端 | [#173] | [KB-conn]; [CL-15] |
 | 3 | dxFeed (real-time / 15-min delayed / prop) | dxFeed（Graal API；limited order book；DPrimeVU、DataFeed Prime） | 等后端 | 要后端 | [#172] | [KB-conn]; [CL-709]; [CL-14] |
 | 4 | Interactive Brokers | 盈透（股票期权与 OI 8.0.15；期权模块所需） | 等后端 | 要后端 | [#172] | [KB-conn]; [CL-15] |
-| 5 | Binance (Futures) | 币安（需 one-way 持仓；GTD；BNFCR） | 等后端 | 要后端 | [#173] | [KB-conn]; [CL-709] |
+| 5 | Binance (Futures) | 币安（需 one-way 持仓；GTD；BNFCR） | 部分 | 行情有：本机服务内置免 Key 的币安公开行情（现货与 U 本位永续，菜单 › 连接里有开关，#325）；账户、下单、GTD 没有，要 Execution Gateway 接交易所 | [#173] | [KB-conn]; [CL-709] |
 | 6 | Bybit | Bybit（Unified Trading Account v2） | 等后端 | 要后端 | [#172] | [KB-conn]; [CL-709] |
 | 7 | Bitget | Bitget | 等后端 | 要后端 | [#173] | [KB-conn] |
 | 8 | MetaTrader 5 | MT5（Ava Futures；自动 FillingMode） | 等后端 | 要后端 | [#173] | [KB-conn]; [CL-14] |
@@ -1121,7 +1121,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 21 | Transaq / Quik | Transaq/Quik（X 页列为数据连接） | 等后端 | 要后端 | [#172] | [ATAS-X]; [CL-15] |
 | 22 | Hong Kong Exchange instruments | 港交所合约（7.0.10） | 等后端 | 品种搜索有港股视图入口，行情要后端 | [#173] | [CL-7010] |
 | 23 | ATAS SIM | ATAS 模拟（15 分钟延迟） | 等后端 | 我们的「模拟行情」是合成的模拟市场，不是延迟的真实行情，也没有模拟账户 | [#172] | [KB-atassim] |
-| 24 | Crypto Sim / Crypto Data | 加密模拟/数据（免 API key 收行情，7.0.9） | 等后端 | 要后端接交易所公开行情；模拟账户要 Execution Gateway | [#172] | [KB-cryptosim]; [KB-cryptodata]; [CL-709] |
+| 24 | Crypto Sim / Crypto Data | 加密模拟/数据（免 API key 收行情，7.0.9） | 部分 | 币安公开行情已内置（免 Key，现货与永续，#325）；Bybit、OKX 等还没有；模拟账户要 Execution Gateway | [#172] | [KB-cryptosim]; [KB-cryptodata]; [CL-709] |
 | 25 | Demo feeds (CTS, IQFeed, Rithmic demo) | 演示行情 | 等后端 | 要后端接这些厂商的演示源 | [#173] | [KB-root] |
 | 26 | Prop-firm connection guides (~30) | 自营公司连接（TheTradingPit、BluSky、FunderPro 等） | 等后端 | 要后端接券商；建议不做：属于 ATAS 生态的接入指南 | [#172] | [KB-conn] |
 | 27 | Connection Settings Window | 连接设置窗（可取消连接中状态 8.0.12；同凭证重复阻止 8.0.13） | 部分 | 菜单 › 连接：每个数据源一行，状态灯 + 开关；没有「连接中」可取消、没有凭证（只有模拟行情）；「添加交易账户…」置灰 | [#173] | [KB-connwin]; [CL-12]; [CL-13] |
