@@ -901,7 +901,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
           <ContextMenu.Root>
             <ContextMenu.Trigger
-              render={<div tabIndex={0} aria-label="图表：敲数字改周期，直接打字搜品种，右键打开菜单" />}
+              render={<div tabIndex={0} role="group" aria-label="图表：敲数字改周期，直接打字搜品种，右键打开菜单" />}
               className="kc-chart-plot"
               data-cursor={String(settings.cursor)}
               onContextMenu={(event) => {
