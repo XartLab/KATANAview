@@ -7,10 +7,10 @@ import type { DataSource } from './source-types'
 // Worker 按数据源 id 自己建一份数据源，直接收行情（图表包决策记录 0006）。
 // - 前端没有自带的数据源：行情都经本机服务（service-sources.ts，#324），服务连上后它报的数据源在连接窗里列出来（id 是 service:<服务里的 id>），默认不开。
 //   服务没连上或没报数据源时一个都没有，面板显示空态。开发与测试用的模拟行情是服务的开发 / 测试入口装配的（pnpm dev:all），前端里没有。
-// - 行情回放（replay.ts）是单独的数据源，不在连接窗里开关：回放开着时，它接管回放的交易所（不管实时的连没连），
+// - 行情回放（replay.ts）是单独的数据源，不在连接窗里开关：回放开着时，它接管已连接的、能回放的交易所，
 //   跟着回放走的面板认品种、取数据都走它；关了回到实时。全部图表时所有面板都跟，单图时只有发起的那张图（传面板 id 才跟）。
-//   回放由服务做：已连接的、有回放能力的经服务数据源，回放数据源就是它的另一份（id 是 replay-<段>@service:<id>）。先只回放模拟市场（交易所 sim）：
-//   它是时间的纯函数，给一个虚拟时钟就是回放。
+//   回放由服务做：已连接的、有回放能力的经服务数据源，回放数据源就是它的另一份（id 是 replay-<段>@service:<id>）。
+//   每个能回放的交易所各接管各的（模拟市场、币安、OKX……，#394）：模拟市场给虚拟时钟就是回放，交易所由服务按回放时钟放真实历史。
 
 export type { DataSource }
 
@@ -26,8 +26,7 @@ export const connectedSources = (connections: readonly string[]): DataSource[] =
   listDataSources().filter((source) => connections.includes(source.id))
 
 const REPLAY_PREFIX = 'replay-'
-/** 回放的交易所：先只回放模拟市场。 */
-const REPLAY_VENUE = 'sim'
+const venueOf = (ref: string) => parseSymbolRef(ref).venue?.id
 /** 回放的时钟：现在是回放的哪一刻（这个线程里的回放；没在回放时是现在）。 */
 const replayClock = {
   now: () => {
@@ -35,41 +34,35 @@ const replayClock = {
     return replay ? replayTime(replay, Date.now()) : Date.now()
   },
 }
-/** 每段回放是由哪个服务数据源做的（activeSources 选定、sourceById 认出来时记下，回放场所取逐笔用）。 */
-const backings = new Map<number, string>()
 
-/** 这个数据源能不能做回放：经服务的、交易所是回放的那个、服务声明了回放能力。 */
+/** 这个数据源能不能做回放：经服务的、服务声明了回放能力。 */
 export const canReplaySource = (source: DataSource): boolean =>
-  isServiceId(source.id) && source.venue === REPLAY_VENUE && serviceSources.canReplay(source.id)
-
-/** 回放的交易所有经服务的、带回放能力的已连接数据源：有就用它做这段回放。 */
-const serviceReplayBacking = (live: readonly DataSource[]): string | undefined => live.find(canReplaySource)?.id
+  isServiceId(source.id) && serviceSources.canReplay(source.id)
 
 /**
- * 第 session 段回放的数据源：由它的服务数据源（viaService，不给就用这段登记过的，再没有就用任一个能回放的）做，回放时钟同步给服务，
- * 数据由服务出，id 里带着它（replay-3@service:sim）。同一段总是同一个对象；服务没有能回放的数据源时是 null。
+ * 第 session 段回放里经服务数据源 via 的那一份：回放时钟同步给服务，数据由服务出，id 里带着它（replay-3@service:binance）。
+ * 同一段同一个源总是同一个对象；服务没有这个源或它不能回放时是 null。
  */
-export function replaySource(session: number, viaService?: string): DataSource | null {
-  const via = viaService ?? backings.get(session) ?? serviceReplayBacking(listDataSources())
-  const source = via ? serviceSources.replaySource(via, session, replayClock) : null
-  if (source && via) backings.set(session, via)
-  return source
+export const replaySource = (session: number, via: string): DataSource | null =>
+  serviceSources.replaySource(via, session, replayClock)
+
+/** 第 session 段回放里这个品种的数据源（回放场所取逐笔用）：品种所在交易所的、能回放的服务数据源的回放那一份。 */
+export function replaySourceFor(session: number, ref: string): DataSource | null {
+  const venue = venueOf(ref)
+  const via = listDataSources().find((source) => source.venue === venue && canReplaySource(source))
+  return via ? replaySource(session, via.id) : null
 }
 
 /**
- * 现在供数的数据源：已连接的实时数据源；回放开着且这个面板跟着走时，回放的交易所换成回放数据源（实时的没连也算）。
- * panelId 是看数据的面板（图表）；不给的只在全部图表的回放里跟。没有能做回放的数据源时回放接管不了，照旧是实时的。
+ * 现在供数的数据源：已连接的实时数据源；回放开着且这个面板跟着走时，每个能回放的换成它的回放那一份。
+ * panelId 是看数据的面板（图表）；不给的只在全部图表的回放里跟。不能回放的数据源照旧是实时的。
  */
 export function activeSources(connections: readonly string[], panelId?: string): DataSource[] {
   const live = connectedSources(connections)
   const replay = currentReplay()
   if (!replayFollows(replay, panelId)) return live
-  const backing = serviceReplayBacking(live)
-  const source = backing ? replaySource(replay.session, backing) : null
-  return source ? [...live.filter((item) => item.venue !== source.venue), source] : live
+  return live.map((source) => (canReplaySource(source) ? replaySource(replay.session, source.id) : null) ?? source)
 }
-
-const venueOf = (ref: string) => parseSymbolRef(ref).venue?.id
 
 /** 品种现在由哪个数据源供数（回放开着且这个面板跟着走时是回放）；没连接返回 null。面板认品种、取数据用它。 */
 export function sourceFor(ref: string, connections: readonly string[], panelId?: string): DataSource | null {

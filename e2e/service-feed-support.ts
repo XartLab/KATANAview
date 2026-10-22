@@ -77,6 +77,11 @@ export type PanelRequest = {
   /** 已连接的数据源（默认 service:sim）。 */
   connections?: readonly string[]
   peer?: { kind?: string; symbol?: string | null; settings?: Record<string, unknown> }
+  /** 在主体上面画面板的工具条（回放按钮在上面；工具条要宽一点才放得下，给 width）。 */
+  toolbar?: boolean
+  /** 面板大小，默认 560 × 320。 */
+  width?: number
+  height?: number
 }
 
 /**
@@ -89,13 +94,14 @@ export async function openViaService(page: Page, endpoint: () => Endpoint | null
     kind: request.kind,
     connect: 'service',
     settings: JSON.stringify(request.settings ?? {}),
-    width: '560',
-    height: '320',
+    width: String(request.width ?? 560),
+    height: String(request.height ?? 320),
   })
   params.set('symbol', request.symbol ?? 'SIM1USDT.P@sim')
   if (request.connections) params.set('connections', JSON.stringify(request.connections))
   if (request.paintWorker) params.set('paint', 'worker')
   if (request.peer) params.set('peer', JSON.stringify(request.peer))
+  if (request.toolbar) params.set('toolbar', 'on')
   await page.goto(`/panel.html?${params}`)
   await page.waitForFunction(() => window.panelHarness !== undefined)
 }

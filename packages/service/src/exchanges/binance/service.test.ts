@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { Bar, DepthUpdate, Trade } from '@katanaview/market'
-import { createRemoteSource } from '@katanaview/market/wire'
+import { createRemoteSource, setReplay } from '@katanaview/market/wire'
 import { generateToken } from '../../access.ts'
 import { createService, type Service } from '../../server.ts'
 import { createMainHub } from '../../sources.ts'
@@ -33,6 +33,10 @@ afterEach(async () => {
 })
 
 async function start() {
+  return (await startWithLink()).source
+}
+
+async function startWithLink() {
   fake = await sampleExchange()
   const token = generateToken()
   service = createService({
@@ -43,16 +47,16 @@ async function start() {
   })
   const port = await service.listen()
   const link = await connectLink(port, ORIGIN, token)
-  return createRemoteSource(link.core.link, binanceInfo())
+  return { link: link.core.link, source: createRemoteSource(link.core.link, binanceInfo()) }
 }
 const signal = () => new AbortController().signal
 
 describe('能力声明', () => {
   it('给的与不给的都写在声明里，不给的有原因', () => {
     const { capabilities } = binanceInfo()
-    for (const id of ['directory', 'bars', 'quotes', 'trades', 'depth'] as const)
+    for (const id of ['directory', 'bars', 'quotes', 'trades', 'depth', 'replay'] as const)
       expect(capabilities[id]).toMatchObject({ ok: true })
-    for (const id of ['tradeQuotes', 'liquidations', 'depthHistory', 'volumeAtPrice', 'replay'] as const) {
+    for (const id of ['tradeQuotes', 'liquidations', 'depthHistory', 'volumeAtPrice'] as const) {
       expect(capabilities[id]).toMatchObject({
         ok: false,
         reason: { code: 'source_unsupported', text: expect.stringMatching(/.{8,}/) },
@@ -167,5 +171,46 @@ describe('经本机服务取币安的数据', () => {
     await new Promise((resolve) => setTimeout(resolve, 150))
     expect(fake.history('spot')).toHaveLength(0)
     expect(fake.requests).toHaveLength(0)
+  })
+})
+
+describe('回放币安的真实历史（#394）', () => {
+  /** 暂停在 time 的一段回放：经线路同步给服务，返回这一段回放的数据源。 */
+  async function replayAt(time: number) {
+    const { link } = await startWithLink()
+    const wall = Date.now()
+    await setReplay(link, { session: 1, rev: 1, step: MINUTE, speed: 1, playing: false, wall, time })
+    return createRemoteSource(link, binanceInfo(), { replay: 1 })
+  }
+
+  it('K 线截在回放时刻：后面的一根都不露（永续最细是 1 分钟，正在走的那一分钟只露开盘价）', async () => {
+    const replay = await replayAt(T0 + 30 * MINUTE + 15_000)
+    serveKlines(fake, 'perp', () => 120)
+    const bars = await replay.feed.getBars({ symbol: 'BTCUSDT.P@binance', interval: 'M1', limit: 5, signal: signal() })
+    expect(bars.map((bar) => (bar.time - T0) / MINUTE)).toEqual([26, 27, 28, 29, 30])
+    expect(bars[3].close).toBe(100_029)
+    // 30 分那一根：样本的开盘价是 100030 − 1，最高最低收盘都还是它，量为 0。
+    expect(bars[4]).toMatchObject({ open: 100_029, high: 100_029, low: 100_029, close: 100_029, volume: 0 })
+  })
+
+  it('逐笔截在回放时刻；盘口回放里没有，明说', async () => {
+    const replay = await replayAt(T0 + 1000)
+    serveAggTrades(fake, 'spot', () => 500)
+    const trades = await replay.feed.getTrades!({ symbol: 'BTCUSDT@binance', limit: 1000, signal: signal() })
+    expect(trades.at(-1)!.id).toBe('100')
+    await expect(
+      new Promise((resolve, reject) =>
+        replay.feed.subscribeDepth!({ symbol: 'BTCUSDT@binance' }, resolve, (ok, message) =>
+          ok ? null : reject(new Error(message)),
+        ),
+      ),
+    ).rejects.toThrow('数据源没有 subscribeDepth')
+  })
+
+  it('永续早于最近 48 小时：逐笔取不到，原因写明', async () => {
+    const replay = await replayAt(Date.now() - 72 * 3_600_000)
+    await expect(replay.feed.getTrades!({ symbol: 'BTCUSDT.P@binance', limit: 10, signal: signal() })).rejects.toThrow(
+      '48 小时',
+    )
   })
 })

@@ -2,7 +2,7 @@
 // 三样东西，都从服务这条连接的范围（SourceScope：时钟、回放登记、数据源）来，不碰网关：
 // - 回放来源（ReplayPort）：现在回放到哪一段哪一刻、回放变了通知、某品种回放到的逐笔成交。前端的同名接线在 src/execution/replay-port.ts，
 //   那边读的是前端的回放状态，这里读服务里的回放登记（ReplayRegistry）和这一段回放自己的时钟。
-// - 品种规格：从数据源的品种目录来，只认允许做回放交易的数据源（replayVenues，开发入口给 sim，正式入口现在是空）、永续和现货。
+// - 品种规格：从数据源的品种目录来，只认允许做回放交易的数据源（replayVenues，开发入口给 sim，正式入口给币安与 OKX）、永续和现货。
 // - 账户行情的价格总线：account.quote.watch 订阅的品种，回放到的逐笔一来就通知。
 
 import { D, type InstrumentInput } from '@katanaview/ledger'
@@ -56,14 +56,20 @@ const decimal = (value: number) => new D(value).toFixed()
 
 /**
  * 品种规格：永续按 U 本位线性合约，现货不能做空（同前端 appSpecFor 的做法）。目录是异步拿的，所以启动时一次读进来，
- * 下单时同步查；目录没到、数据源不在允许的清单里，认不得就是认不得（不猜）。
+ * 下单时同步查；目录没到、数据源不在允许的清单里，认不得就是认不得（不猜）。各数据源一起读、互不连累：
+ * 交易所断网读不到目录，只是它的品种认不得，别的照常（读不到的交给 onError）。
  */
-export async function loadSpecs(scope: ReplayScope, allowed: readonly string[]): Promise<Map<string, InstrumentInput>> {
+export async function loadSpecs(
+  scope: ReplayScope,
+  allowed: readonly string[],
+  onError?: (source: string, error: unknown) => void,
+): Promise<Map<string, InstrumentInput>> {
   const specs = new Map<string, InstrumentInput>()
-  for (const id of allowed) {
-    const directory = await scope.resolve(id, scope.clock)?.directory?.()
-    if (!directory) continue
-    for (const found of directory.instruments) {
+  const loaded = await Promise.allSettled(allowed.map(async (id) => scope.resolve(id, scope.clock)?.directory?.()))
+  loaded.forEach((result, index) => {
+    const id = allowed[index]
+    if (result.status === 'rejected') return onError?.(id, result.reason)
+    for (const found of result.value?.instruments ?? []) {
       if (sourceOf(found.ref) !== id || (found.product !== 'perp' && found.product !== 'spot')) continue
       specs.set(found.ref, {
         ref: found.ref,
@@ -75,7 +81,7 @@ export async function loadSpecs(scope: ReplayScope, allowed: readonly string[]):
         qtyStep: '0',
       })
     }
-  }
+  })
   return specs
 }
 

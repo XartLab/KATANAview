@@ -191,3 +191,48 @@ test('连接开关：关掉就断开币安、面板回到未连接；再打开�
   await expect.poll(() => exchange.sockets('spot').length, { timeout: 10_000 }).toBe(1)
   expect((await bars(page)).at(-1)?.time).toBe(state.latest)
 })
+
+test('回放币安的真实历史（#394）：点一根 K 线开始，它只露开盘价，之后的都不露；前进一根它才收盘', async ({ page }) => {
+  const { closeOf } = await start()
+  await page.setViewportSize({ width: 1100, height: 760 })
+  await openViaService(page, () => service!.main(), { ...OPEN, toolbar: true, width: 1000, height: 380 })
+  await loaded(page)
+  const all = await bars(page)
+  const target = all[all.length - 31].time
+  const toolbar = page.getByRole('toolbar', { name: '回放' })
+  await page.locator('#pane').getByRole('button', { name: '回放', exact: true }).click()
+  await expect(toolbar).toBeVisible()
+  // 控制条出来后图会重排：等坐标稳下来再点。
+  let point = { x: 0, y: 0 }
+  await expect
+    .poll(async () => {
+      const next = await page.evaluate((time) => {
+        const chart = window.panelHarness.chart()!
+        const box = chart.element.getBoundingClientRect()
+        return { x: box.left + chart.timeToCoordinate(time)!, y: box.top + 80 }
+      }, target)
+      const same = next.x === point.x && next.y === point.y
+      point = next
+      await page.waitForTimeout(150)
+      return same
+    })
+    .toBe(true)
+  await page.mouse.move(point.x, point.y)
+  await page.mouse.click(point.x, point.y)
+  await expect(toolbar.locator('.kc-replay-state [role="status"]')).toHaveText('已暂停')
+
+  // 回放到 target 那一刻：之后的柱都没有；之前的每一根都是假币安历史里的那一根；target 这根只露开盘价（假币安的开盘价是收盘价 − 1）。
+  await expect.poll(async () => (await bars(page)).at(-1)?.time, { timeout: 20_000 }).toBe(target)
+  const replayed = await bars(page)
+  expect(replayed.every((bar) => bar.time <= target)).toBe(true)
+  expect(replayed.slice(0, -1).every((bar) => bar.close === closeOf(bar.time))).toBe(true)
+  expect(replayed.at(-1)!.close).toBe(closeOf(target) - 1)
+  await expect(page.locator('.kc-chart-badges .kc-chart-replay')).toContainText('回放 · 暂停')
+
+  // 前进一根：target 收盘了（收盘价是历史里的），下一根只露开盘价。
+  await toolbar.getByRole('button', { name: '前进一根' }).click()
+  await expect.poll(async () => (await bars(page)).at(-1)?.time, { timeout: 10_000 }).toBe(target + MINUTE)
+  const stepped = await bars(page)
+  expect(stepped.at(-2)).toEqual({ time: target, close: closeOf(target) })
+  expect(stepped.at(-1)!.close).toBe(closeOf(target + MINUTE) - 1)
+})
