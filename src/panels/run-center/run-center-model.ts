@@ -2,7 +2,13 @@
 // 运行中心（#409）的纯逻辑：把引擎桥的一帧快照拆成界面要的几张表。不碰 React。
 
 import { t } from '@lingui/core/macro'
-import type { EngineFill, EngineOrder, EngineSnapshot, EngineStrategy } from '@katanaview/market/wire'
+import type {
+  EngineCatalogEntry,
+  EngineFill,
+  EngineOrder,
+  EngineSnapshot,
+  EngineStrategy,
+} from '@katanaview/market/wire'
 
 /** Nautilus 的终态订单状态（OrderStatus）：这些不再是「挂着的单」。 */
 const FINISHED = new Set(['FILLED', 'CANCELED', 'REJECTED', 'EXPIRED', 'DENIED'])
@@ -131,4 +137,39 @@ export function stateName(state: string): string {
     default:
       return state
   }
+}
+
+export type CatalogRow = {
+  entry: EngineCatalogEntry
+  /** 引擎里正在跑这个策略的实例（经 catalogId 对上）；没在跑是空。 */
+  running: EngineStrategy[]
+}
+
+/** 策略库（k-atana #197）：每个策略一行，标出引擎里正在跑的实例。顺序照引擎发来的（按编号排好的）。 */
+export function catalogRows(snapshot: EngineSnapshot): CatalogRow[] {
+  return snapshot.catalog.map((entry) => ({
+    entry,
+    running: snapshot.strategies.filter((strategy) => strategy.catalogId === entry.id),
+  }))
+}
+
+/** 策略在哪一档（strategy.toml 的 status）；认不得的原样写。 */
+export function catalogStatusName(status: string): string {
+  switch (status) {
+    case 'research':
+      return t`研究`
+    case 'paper':
+      return t`模拟盘`
+    case 'live':
+      return t`实盘`
+    case 'retired':
+      return t`退役`
+    default:
+      return status
+  }
+}
+
+/** 默认参数照「键 = 值」写，值是字符串就原样写，其余按 JSON 写。 */
+export function paramText(value: unknown): string {
+  return typeof value === 'string' ? value : JSON.stringify(value)
 }

@@ -12,6 +12,11 @@ msgctxt "列举"
 msgid "、"
 msgstr "、"
 
+#. placeholder {0}: rows.length
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "{0} 个策略"
+msgstr "{0} 个策略"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "{code} · {timeframe} · 从 {start} · {speed}"
 msgstr "{code} · {timeframe} · 从 {start} · {speed}"
@@ -53,6 +58,11 @@ msgstr "从头开始"
 msgid "从头开始「{0}」"
 msgstr "从头开始「{0}」"
 
+#. placeholder {0}: entry.path
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "代码：<0>{0}</0>"
+msgstr "代码：<0>{0}</0>"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "价格"
 msgstr "价格"
@@ -93,6 +103,11 @@ msgstr "最近下单 {lastText}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最高"
 msgstr "最高"
+
+#. placeholder {0}: entry.sources.join(' | ')
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "出处：{0}"
+msgstr "出处：{0}"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "出错"
@@ -164,6 +179,10 @@ msgstr "存成模板"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存过的回放模板"
 msgstr "存过的回放模板"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "实盘"
+msgstr "实盘"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "就绪"
@@ -238,6 +257,10 @@ msgstr "引擎未确认停止（{at}）：{message}。它可能还在跑，到�
 #: src/connections/engine.ts
 msgid "引擎桥断了，下面是最后一帧"
 msgstr "引擎桥断了，下面是最后一帧"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎没有发来策略库（要 k-atana #197 以后的引擎）"
+msgstr "引擎没有发来策略库（要 k-atana #197 以后的引擎）"
 
 #: src/connections/engine.ts
 msgid "引擎没有说原因"
@@ -346,6 +369,10 @@ msgstr "无"
 msgid "时间"
 msgstr "时间"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "未运行"
+msgstr "未运行"
+
 #: src/connections/engine.ts
 msgid "未连接"
 msgstr "未连接"
@@ -378,6 +405,10 @@ msgstr "本机服务没连上：连上以后才能看和改历史缓存。"
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "模拟撮合（实时行情）"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "模拟盘"
+msgstr "模拟盘"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "模板名字"
@@ -475,6 +506,10 @@ msgid "界面语言"
 msgstr "界面语言"
 
 #: src/panels/run-center/run-center-model.ts
+msgid "研究"
+msgstr "研究"
+
+#: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "空"
 
@@ -485,6 +520,10 @@ msgstr "等信号"
 #: src/connections/engine.ts
 msgid "等引擎"
 msgstr "等引擎"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "策略库"
+msgstr "策略库"
 
 #: src/connections/engine.ts
 msgid "策略报了 {errors} 个错误"
@@ -554,6 +593,10 @@ msgstr "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "退役"
+msgstr "退役"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"

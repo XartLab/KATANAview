@@ -11,7 +11,18 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import { lastOrderAt, planRows, recentFills, roleName, sideName, stateName, workingOrders } from './run-center-model'
+import {
+  catalogRows,
+  catalogStatusName,
+  lastOrderAt,
+  paramText,
+  planRows,
+  recentFills,
+  roleName,
+  sideName,
+  stateName,
+  workingOrders,
+} from './run-center-model'
 
 // 运行中心（目录「量化」组，#409）：看外部引擎（Nautilus）的自动运行在不在干活、做了什么、做得怎么样，能叫它停。
 // 引擎在自己的专用账户上跑、自己当网关（docs/architecture/trading/engines.md）：这里只读，唯一的动作是「停止」。
@@ -136,6 +147,8 @@ function SnapshotView({ snapshot }: { snapshot: EngineSnapshot }) {
   const lastText = last === null ? DASH : formatTime(last)
   return (
     <div className="kc-run-body">
+      <CatalogView snapshot={snapshot} />
+
       <section aria-label={t`计划`}>
         <h4 className="kc-run-title">
           {t`计划`} <span>{t`最近下单 ${lastText}`}</span>
@@ -306,5 +319,61 @@ function SnapshotView({ snapshot }: { snapshot: EngineSnapshot }) {
         )}
       </section>
     </div>
+  )
+}
+
+// 策略库（k-atana #197）：引擎把整个库随每帧发来；一行一个策略，点开看默认参数、出处和代码在哪个目录。
+// 代码本身在仓库里看，这里不复制一份。
+function CatalogView({ snapshot }: { snapshot: EngineSnapshot }) {
+  const { t } = useLingui()
+  const rows = catalogRows(snapshot)
+  return (
+    <section aria-label={t`策略库`}>
+      <h4 className="kc-run-title">
+        {t`策略库`} <span>{t`${rows.length} 个策略`}</span>
+      </h4>
+      {rows.length === 0 ? (
+        <p className="kc-run-empty">{t`引擎没有发来策略库（要 k-atana #197 以后的引擎）`}</p>
+      ) : (
+        <ul className="kc-run-catalog">
+          {rows.map(({ entry, running }) => (
+            <li key={entry.id}>
+              <details className="kc-run-strategy" data-status={entry.status}>
+                <summary>
+                  <strong>{entry.name}</strong>
+                  <span className="kc-run-strategy-id">{`${entry.id} · ${entry.version}`}</span>
+                  <span className="kc-run-status" data-status={entry.status}>
+                    {catalogStatusName(entry.status)}
+                  </span>
+                  <span>{entry.markets.join(' / ')}</span>
+                  <span className="kc-run-strategy-run">
+                    {running.length === 0
+                      ? t`未运行`
+                      : running
+                          .map((strategy) => `${stateName(strategy.state)} · ${strategy.instrumentId}`)
+                          .join(' | ')}
+                  </span>
+                </summary>
+                <p className="kc-run-strategy-summary">{entry.summary}</p>
+                <dl className="kc-run-plan-nums">
+                  {Object.entries(entry.params).map(([key, value]) => (
+                    <div key={key} className="kc-run-param">
+                      <dt>{key}</dt>
+                      <dd>{paramText(value)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="kc-run-strategy-meta">{t`出处：${entry.sources.join(' | ')}`}</p>
+                <p className="kc-run-strategy-meta">
+                  <Trans>
+                    代码：<code>{entry.path}</code>
+                  </Trans>
+                </p>
+              </details>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
