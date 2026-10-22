@@ -17,6 +17,10 @@ Nothing has been released yet. This entry describes what the application does to
   second, smaller line saying how long ago that bar opened, like "5 天 8 小时前", "3 个月 2 天前" or "4 年 11 个月前": only the two
   largest units (years, months, days, hours, minutes, seconds) are written, and anything under a minute reads "刚刚". While a chart is replaying, "now" is the replay
   moment, not the real clock, so a bar from the replay's start never reads as years ago.
+- **A visible expand arrow on the drawing rail's tool groups.** Groups with more than one tool (lines, Fibonacci,
+  shapes and so on) used to show only a tiny triangle in the button's corner. Point at one now and an arrow fades in
+  at the button's right edge; clicking it opens the group's tools straight away instead of waiting for the hover
+  menu. The arrow is also there when you Tab to the button.
 - **A read-only OKX demo-trading account.** In Connections you can enter an OKX demo-trading API key, secret and
   passphrase (pick the read-only permission; live keys are refused). The key is stored encrypted on your computer with a
   master key held by the system keychain, it is never shown again, and if the keychain is unavailable the key is not
