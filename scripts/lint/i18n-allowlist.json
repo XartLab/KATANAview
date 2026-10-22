@@ -276,7 +276,6 @@
   "src/panels/rebalance/rebalance-columns.tsx",
   "src/panels/rebalance/rebalance-rows.ts",
   "src/panels/rebalance/spec.tsx",
-  "src/panels/replay-trading/EstimateBadge.tsx",
   "src/panels/replay-trading/MetricTable.tsx",
   "src/panels/replay-trading/OverviewPage.tsx",
   "src/panels/replay-trading/PausedList.tsx",

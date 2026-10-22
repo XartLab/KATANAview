@@ -7,6 +7,54 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/shell/ReplaySettingsPage.tsx
+msgid "占用"
+msgstr "占用"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "历史缓存上限"
+msgstr "历史缓存上限"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
+msgstr "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "已用 {used} / {cap}"
+msgstr "已用 {used} / {cap}"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "按 K 线估算"
+msgstr "按 K 线估算"
+
+#: src/panels/chart/replay-coverage.ts
+msgid "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
+msgstr "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
+
+#: src/panels/chart/replay-coverage.ts
+msgid "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
+msgstr "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "本机服务没有回应"
+msgstr "本机服务没有回应"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "本机服务没有数据目录，历史只缓存在内存里，重启就没了；上限与清空不适用。"
+msgstr "本机服务没有数据目录，历史只缓存在内存里，重启就没了；上限与清空不适用。"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "本机服务没连上：连上以后才能看和改历史缓存。"
+msgstr "本机服务没连上：连上以后才能看和改历史缓存。"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "正在读…"
+msgstr "正在读…"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "清空历史缓存"
+msgstr "清空历史缓存"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "界面语言"
 msgstr "界面语言"
@@ -18,3 +66,7 @@ msgstr "跟随系统"
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
+msgstr "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"

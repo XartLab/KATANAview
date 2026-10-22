@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { frameMs } from '@katanaview/market'
 import type { ReplayHistory } from '@katanaview/market/wire'
 import type { DisplayZone } from '../../time/zone'
@@ -41,10 +42,9 @@ export const estimatedFrom = (coverage: ReplayCoverage, start: number): boolean 
 
 /** 对话框里那行覆盖范围的说明。 */
 export function coverageText(coverage: ReplayCoverage, zone: DisplayZone): string {
-  const from = `数据从 ${clockText(coverage.first, zone)} 起。`
-  if (coverage.tradesFrom === null) return `${from}全程有逐笔，回放交易按逐笔撮合。`
-  return (
-    `${from}逐笔从 ${clockText(coverage.tradesFrom, zone)} 起；更早的起点只有 K 线：` +
-    `图照常回放，回放交易按 ${coverage.finest} K 线估算。`
-  )
+  const first = clockText(coverage.first, zone)
+  if (coverage.tradesFrom === null) return t`数据从 ${first} 起。全程有逐笔，回放交易按逐笔撮合。`
+  const trades = clockText(coverage.tradesFrom, zone)
+  const finest = coverage.finest ?? ''
+  return t`数据从 ${first} 起。逐笔从 ${trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 ${finest} K 线估算。`
 }

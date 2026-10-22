@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useEffect, useRef, useState } from 'react'
 import {
   clearHistoryCache,
@@ -21,6 +22,7 @@ import type { SettingsPageProps } from './settings-types'
 const SAVE_DELAY_MS = 600
 
 export function ReplaySettingsPage({ show }: SettingsPageProps) {
+  const { t } = useLingui()
   const link = useServiceLink()
   const up = link.status === 'up'
   const [status, setStatus] = useState<HistoryCacheStatus | null>(null)
@@ -33,7 +35,7 @@ export function ReplaySettingsPage({ show }: SettingsPageProps) {
     let live = true
     historyCacheStatus(serviceLink.link).then(
       (next) => live && setStatus(next),
-      (failure: unknown) => live && setError(failure instanceof Error ? failure.message : '读不到历史缓存'),
+      (failure: unknown) => live && setError(failure instanceof Error ? failure.message : ''),
     )
     return () => {
       live = false
@@ -47,7 +49,7 @@ export function ReplaySettingsPage({ show }: SettingsPageProps) {
         setStatus(next)
         setError(null)
       },
-      (failure: unknown) => setError(failure instanceof Error ? failure.message : '本机服务没有回应'),
+      (failure: unknown) => setError(failure instanceof Error ? failure.message : ''),
     )
   const changeCap = (gb: number) => {
     setDraft(gb)
@@ -60,24 +62,26 @@ export function ReplaySettingsPage({ show }: SettingsPageProps) {
 
   if (!show('cache')) return null
   const persistent = status?.persistent ?? false
+  const used = bytesText(status?.usedBytes ?? 0)
+  const cap = bytesText(status?.capBytes ?? 0)
   const note = !up
-    ? '本机服务没连上：连上以后才能看和改历史缓存。'
-    : error
-      ? error
+    ? t`本机服务没连上：连上以后才能看和改历史缓存。`
+    : error !== null
+      ? error || t`本机服务没有回应`
       : !status
-        ? '正在读…'
+        ? t`正在读…`
         : !persistent
-          ? '本机服务没有数据目录，历史只缓存在内存里，重启就没了；上限与清空不适用。'
-          : `已用 ${bytesText(status.usedBytes)} / ${bytesText(status.capBytes)}`
+          ? t`本机服务没有数据目录，历史只缓存在内存里，重启就没了；上限与清空不适用。`
+          : t`已用 ${used} / ${cap}`
   return (
     <div className="kc-settings-rows">
       <div className="kc-alert-row">
         <span className="kc-alert-label">
-          历史缓存上限
-          <small>回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的</small>
+          {t`历史缓存上限`}
+          <small>{t`回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的`}</small>
         </span>
         <NumberInput
-          label="历史缓存上限"
+          label={t`历史缓存上限`}
           value={draft ?? (status && persistent ? capToGb(status.capBytes) : 2)}
           min={CAP_MIN_GB}
           max={CAP_MAX_GB}
@@ -89,10 +93,11 @@ export function ReplaySettingsPage({ show }: SettingsPageProps) {
       </div>
       <div className="kc-alert-row">
         <span className="kc-alert-label">
-          占用<small role="status">{note}</small>
+          {t`占用`}
+          <small role="status">{note}</small>
         </span>
         <Button size="sm" disabled={!up || !persistent} onClick={() => void run(clearHistoryCache(serviceLink.link))}>
-          清空历史缓存
+          {t`清空历史缓存`}
         </Button>
       </div>
     </div>
