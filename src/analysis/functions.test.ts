@@ -42,6 +42,7 @@ function simEnv(clock: SimClock, link: (symbol: string) => void = () => {}): Ana
     name: '模拟行情',
     scope: '测试',
     note: '',
+    state: 'ready',
     replay: false,
     firstTime: 0,
     feed: () => feed,

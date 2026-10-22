@@ -831,6 +831,17 @@ Nothing has been released yet. This entry describes what the application does to
   order-flow terms such as Delta, Bid and Ask.
 - **The Sounds dialog is now a page of the Settings window.** Open it from **Menu › Settings › Sounds**, or by
   right-clicking the speaker in the top bar. The switch, volume and test buttons work as before.
+- **A redesigned Connections window.** Menu › Connections is now a settings-style window with a side list: Market data,
+  Trading accounts and Agents. Each data source is a card with its logo, name, a one-line status and a single Connect
+  or Disconnect button, with details folded away and a search box once there are many; the "N connected" count now
+  matches the cards that actually say Connected. The Trading accounts page holds the OKX demo-trading account and says
+  that live accounts are not open yet instead of showing a disabled button. The Agents page gives you one sentence to copy to your Agent, shows "waiting for your Agent" until
+  it connects, then lists each connected Agent with its permission preset right on the row.
+
+- **Local service status moved into a popover.** The "Connected to local service" indicator at the top right now opens a
+  small panel with the status, version and quote channel; when something is wrong the indicator changes color and the
+  panel says what to do, with a Recheck button. The "Quote channel" label no longer wraps into a vertical column.
+
 - **Prices, quantities and amounts are written the same way everywhere.** The position book, orders, trades,
   accounts, the replay trading panel, the journal and the close confirmation all show prices with thousands
   separators and the instrument's own number of decimals (`81,703.0`), average prices with up to two more decimals,
