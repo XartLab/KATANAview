@@ -13,6 +13,10 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Time since a bar, under the crosshair's time label.** Hover a bar and the time label on the time axis gets a
+  second, smaller line saying how long ago that bar opened, like "5 天 8 小时前", "3 个月 2 天前" or "4 年 11 个月前": only the two
+  largest units (years, months, days, hours, minutes, seconds) are written, and anything under a minute reads "刚刚". While a chart is replaying, "now" is the replay
+  moment, not the real clock, so a bar from the replay's start never reads as years ago.
 - **The chart's top toolbar is grouped by purpose and shows a live price header.** Related buttons sit together
   with thin separators (symbol, interval and chart type, price, drawing and indicators, view and objects,
   trading). After the chart type you now see the last price with its 24-hour change, followed by compact
