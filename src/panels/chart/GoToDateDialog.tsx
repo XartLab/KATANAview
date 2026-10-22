@@ -4,7 +4,7 @@ import { zoneLabel, type DisplayZone as Zone } from '../../time/zone'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Segmented } from '../../ui/Segmented'
-import { TextInput } from '../../ui/TextInput'
+import { DateTimeInput } from '../../ui/DateTimeInput'
 import type { PanelContext } from '../kit/types'
 import { goToTime, showCustomRange, viewOf, type GoResult } from './go-to'
 import { dayBounds, parseDateTime, RANGE_PRESETS, rangeStart, toInputs } from './go-to-date'
@@ -155,23 +155,7 @@ function Row({
   return (
     <div className="kc-goto-row">
       <span className="kc-goto-label">{label}</span>
-      <span className="kc-goto-inputs">
-        <TextInput
-          type="date"
-          aria-label={`${name}的日期`}
-          autoFocus={first}
-          className="kc-goto-date"
-          value={date}
-          onChange={(event) => onDate(event.target.value)}
-        />
-        <TextInput
-          type="time"
-          aria-label={`${name}的时刻`}
-          className="kc-goto-time"
-          value={time}
-          onChange={(event) => onTime(event.target.value)}
-        />
-      </span>
+      <DateTimeInput label={name} autoFocus={first} date={date} onDate={onDate} time={time} onTime={onTime} />
     </div>
   )
 }

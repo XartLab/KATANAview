@@ -19,6 +19,7 @@ import { zoneLabel } from '../../time/zone'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Segmented } from '../../ui/Segmented'
+import { DateTimeInput } from '../../ui/DateTimeInput'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
@@ -116,6 +117,8 @@ function ExecutionForm({
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const patch = (next: Partial<Draft>) => setDraft((current) => ({ ...current, ...next }))
+  // 时间存成「年-月-日T时:分:秒」（parseZonedInput 认的写法），日期时间输入里日期、时刻分两段改。
+  const [draftDate = '', draftTime = ''] = draft.time.split('T')
   const patchSpec = (next: SpecDraft) => setDraft((current) => ({ ...current, spec: { ...current.spec, ...next } }))
 
   const instrument = draft.instrument.trim()
@@ -258,12 +261,13 @@ function ExecutionForm({
           </datalist>
         </FormRow>
         <FormRow label="时间" hint={`按 ${zoneLabel(zone, openedAt)}`}>
-          <TextInput
-            aria-label="时间"
-            type="datetime-local"
-            step={1}
-            value={draft.time}
-            onChange={(event) => patch({ time: event.target.value })}
+          <DateTimeInput
+            label="成交"
+            seconds
+            date={draftDate}
+            onDate={(date) => patch({ time: `${date}T${draftTime}` })}
+            time={draftTime}
+            onTime={(time) => patch({ time: `${draftDate}T${time}` })}
           />
         </FormRow>
         <FormRow label="方向">

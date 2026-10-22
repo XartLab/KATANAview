@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { expectPanel, openPanel } from './support'
+import { fillDateTime } from './date-time-input'
 
 // 交易日志（#238）：往测试台的内存台账里补三笔已平仓的交易，看统计页、日历、日志页、剧本页、成交页对得上。
 // 时间固定在 2026-10-08 03:00 UTC，测试台时区 UTC；三笔（都是 BTCUSDT@binance，计价币 USDT，手续费只记在平仓那笔）：
@@ -290,11 +291,13 @@ test('journal-execution', async ({ page }) => {
   await dialog.getByRole('button', { name: '补录', exact: true }).click()
   await expect(dialog.getByRole('status')).toContainText('新账户要有名字')
   await dialog.getByLabel('账户名').fill('手工')
-  await dialog.getByLabel('时间', { exact: true }).fill('2026-10-07T09:00:01')
+  await fillDateTime(dialog, '成交的日期', '2026-10-07')
+  await fillDateTime(dialog, '成交的时刻', '09:00:01')
   await dialog.getByRole('button', { name: '补录并继续' }).click()
   await expect(dialog.getByRole('status')).toContainText('已记一笔')
   await dialog.getByRole('button', { name: '卖出' }).click()
-  await dialog.getByLabel('时间', { exact: true }).fill('2026-10-07T10:00:02')
+  await fillDateTime(dialog, '成交的日期', '2026-10-07')
+  await fillDateTime(dialog, '成交的时刻', '10:00:02')
   await dialog.getByLabel('价格', { exact: true }).fill('110')
   await dialog.getByLabel('数量', { exact: true }).fill('1')
   await dialog.getByRole('button', { name: '补录', exact: true }).click()

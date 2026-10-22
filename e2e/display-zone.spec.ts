@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { FIXED_TIME, SIM1, openPanel } from './support'
+import { fillDateTime } from './date-time-input'
 
 // 全局显示时区（#193）：测试台把显示时区固定住（不给是 UTC，这里给 Asia/Shanghai 与 America/New_York），浏览器自己的时区是 UTC，
 // 所以「跟着机器时区走」和「跟着显示时区走」在这里分得开。断言的都是用户看得到的字：数据窗口里的日期与时刻（跟十字线标签同一个写法）、
@@ -79,8 +80,8 @@ test('display-zone: 转到日期的输入按显示时区解读，对话框写明
     window.panelHarness.chart()!.subscribeCrosshair((event) => seen.push(event.bar?.time ?? null))
   })
   // 上海 2026-08-15 20:30 = UTC 12:30，落在 12:00 UTC 那根小时线上
-  await dialog.getByLabel('转到的日期').fill('2026-08-15')
-  await dialog.getByLabel('转到的时刻').fill('20:30')
+  await fillDateTime(dialog, '转到的日期', '2026-08-15')
+  await fillDateTime(dialog, '转到的时刻', '20:30')
   await dialog.getByRole('button', { name: '转到', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   expect(await page.evaluate(() => (window as unknown as { seen: number[] }).seen.at(-1))).toBe(
