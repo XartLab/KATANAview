@@ -10,11 +10,10 @@ import type {
 } from '@katanaview/chart/datafeed'
 import type { Instrument, Quote24h } from '../instruments.ts'
 import type { AccountEvent } from './account.ts'
-import type { Channel, ChannelHandlers, Link } from './link.ts'
+import type { Channel, ChannelHandlers, Link, LinkOpInput, LinkOpName } from './link.ts'
 import {
   hasCapability,
-  type OpInput,
-  type OpName,
+  type HistoryCacheStatus,
   type ReplayClockParams,
   type Since,
   type SourceInfo,
@@ -33,7 +32,12 @@ export const SLOW_CONSUMER_RETRY_MS = 250
 const abortReason = (signal: AbortSignal) => signal.reason ?? new DOMException('Aborted', 'AbortError')
 
 /** 一次请求：收 data 帧（数组的拼起来，别的原样放进去），收到 done 才算完。 */
-function request<Op extends OpName>(link: Link, op: Op, params: OpInput<Op>, signal?: AbortSignal): Promise<unknown[]> {
+export function request<Op extends LinkOpName>(
+  link: Link,
+  op: Op,
+  params: LinkOpInput<Op>,
+  signal?: AbortSignal,
+): Promise<unknown[]> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(abortReason(signal))
     const received: unknown[] = []
@@ -65,6 +69,8 @@ function request<Op extends OpName>(link: Link, op: Op, params: OpInput<Op>, sig
 type StreamHandlers<T> = {
   onData(items: T[]): void
   onStatus?(live: boolean, message?: string): void
+  /** 服务说续传补不全，要整张重取。 */
+  onReset?(): void
   /** 重订时带给服务的续传位置（没有就不带）。 */
   since?(): unknown
   /** 服务结束通道时给的续传位置（一笔都没收到过时靠它，免得重订以后漏掉中间的）；自己已经有位置就用自己的。 */
@@ -72,10 +78,10 @@ type StreamHandlers<T> = {
 }
 
 /** 一条订阅：连接断了等它回来再订，通道被服务结束（slow_consumer）立刻再订，别的错误报给消费方就停。返回取消订阅函数。 */
-function subscribe<Op extends OpName, T>(
+function subscribe<Op extends LinkOpName, T>(
   link: Link,
   op: Op,
-  base: OpInput<Op>,
+  base: LinkOpInput<Op>,
   handlers: StreamHandlers<T>,
   normalize: (body: unknown) => T[],
 ): () => void {
@@ -99,6 +105,9 @@ function subscribe<Op extends OpName, T>(
       status: (live, message) => {
         if (channel === handle) handlers.onStatus?.(live, message)
       },
+      reset: () => {
+        if (channel === handle) handlers.onReset?.()
+      },
       done: () => {
         if (channel === handle) channel = null
       },
@@ -115,7 +124,7 @@ function subscribe<Op extends OpName, T>(
         // disconnected 等连接回来（onState）；别的错误是这条订阅本身不行，重订也一样，不重试。
       },
     }
-    const handle: Channel = link.open(op, params as OpInput<Op>, mine)
+    const handle: Channel = link.open(op, params as LinkOpInput<Op>, mine)
     channel = handle
   }
 
@@ -159,7 +168,7 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
         { ...base, symbol, interval, start, end, limit: wireLimit(limit) },
         signal,
       )) as Bar[],
-    subscribeBars({ symbol, interval }, onBar, onStatus) {
+    subscribeBars({ symbol, interval }, onBar, onStatus, onResetCacheNeeded) {
       let since: number | undefined
       return subscribe<'bars.subscribe', Bar>(
         link,
@@ -173,6 +182,7 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
             }
           },
           onStatus,
+          onReset: onResetCacheNeeded,
           since: () => since,
         },
         asArray,
@@ -297,4 +307,22 @@ export async function setReplay(link: Link, params: ReplayClockParams): Promise<
 /** 这一段回放结束了，服务可以丢掉它的时钟。 */
 export async function endReplay(link: Link, session: number): Promise<void> {
   await request(link, 'replay.end', { session })
+}
+
+/** 回放历史块缓存的现状（决策记录 0033）。 */
+export async function historyCacheStatus(link: Link): Promise<HistoryCacheStatus> {
+  const [body] = (await request(link, 'historyCache.get', {})) as [HistoryCacheStatus]
+  return body
+}
+
+/** 改回放历史块缓存的上限（字节）：超了的按最近读取从旧到新淘汰。 */
+export async function setHistoryCacheCap(link: Link, capBytes: number): Promise<HistoryCacheStatus> {
+  const [body] = (await request(link, 'historyCache.setCap', { capBytes })) as [HistoryCacheStatus]
+  return body
+}
+
+/** 清空回放历史块缓存（正在读写的块留着）。 */
+export async function clearHistoryCache(link: Link): Promise<HistoryCacheStatus> {
+  const [body] = (await request(link, 'historyCache.clear', {})) as [HistoryCacheStatus]
+  return body
 }

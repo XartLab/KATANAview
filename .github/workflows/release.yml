@@ -1,6 +1,7 @@
-name: Release desktop
+name: Release
 
-# 手动触发：在自托管 runner 上打桌面安装包（Linux AppImage、Windows NSIS），发一个 GitHub Release，标签 v<版本>。
+# 手动触发：在自托管 runner 上打网页版的发布包（单个可执行文件 + 界面，Windows zip、Linux tar.gz，决策记录 0035）
+# 和桌面安装包（Linux AppImage、Windows NSIS），发一个 GitHub Release，标签 v<版本>。
 # 版本取 packages/desktop/package.json；同名标签已存在就失败，不覆盖已发的版本（先改版本号再发）。
 # 只出未签名的包、不做自动更新（决策记录 0020「暂不定」）。macOS 的 dmg 只能在 macOS 上打，没有 macOS 的 runner，这里不出。
 on:
@@ -24,7 +25,8 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
     env:
       pnpm_config_registry: https://registry.npmmirror.com
-      # 自托管 runner 出境慢（见 ci.yml）：Electron 与 electron-builder 的工具（NSIS、AppImage）都从 npmmirror 的镜像下，apt 走清华镜像。
+      # 自托管 runner 出境慢（见 ci.yml）：Electron、electron-builder 的工具（NSIS、AppImage）与网页版要的 Windows 版 node 都从 npmmirror 的镜像下，apt 走清华镜像。
+      NODE_MIRROR: https://npmmirror.com/mirrors/node
       ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
       ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
       DEBIAN_FRONTEND: noninteractive
@@ -58,7 +60,10 @@ jobs:
         env:
           WINEPREFIX: /tmp/wine
         run: pnpm exec electron-builder --config electron-builder.yml --linux --win --x64 --publish never
-      # 说明只放下载提示与 CHANGELOG 的链接：0.1.0 那一节有七百多行，不整段搬过来。
+      # 界面已由上面的 desktop:build 构建（仓库根目录的 dist/）。
+      - name: Package the web edition
+        run: pnpm --filter @katanaview/service run package:web
+      # 说明只放下载提示与 CHANGELOG 的链接：CHANGELOG 的一节可能很长，不整段搬过来。
       - name: Publish the release
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -67,14 +72,22 @@ jobs:
           cat > notes.md <<EOF
           改了什么见 [CHANGELOG](https://github.com/$GITHUB_REPOSITORY/blob/v$VERSION/CHANGELOG.md)。
 
-          - Windows：下载 \`KATANA-Console-Setup-$VERSION.exe\` 安装。安装包没有签名，SmartScreen 拦下时点「更多信息 › 仍要运行」。
-          - Linux：下载 \`KATANA-Console-$VERSION.AppImage\`，\`chmod +x\` 后直接运行。
-          - macOS 暂时没有安装包。
+          **网页版**（推荐）：解压后运行，自动用浏览器打开界面，用法见[上手](https://github.com/$GITHUB_REPOSITORY/blob/v$VERSION/docs/user/getting-started.md)。
+
+          - Windows：\`katana-console-web-$VERSION-win-x64.zip\`，解压后双击 \`katana-console.exe\`。
+          - Linux：\`katana-console-web-$VERSION-linux-x64.tar.gz\`，解压后运行 \`./katana-console\`。
+
+          **桌面版**（Electron，已冻结，不再加新功能）：
+
+          - Windows：\`KATANA-Console-Setup-$VERSION.exe\`。
+          - Linux：\`KATANA-Console-$VERSION.AppImage\`，\`chmod +x\` 后直接运行。
+
+          都没有签名，Windows 的 SmartScreen 拦下时点「更多信息 › 仍要运行」。macOS 暂时没有。
           EOF
           body=$(node -e "process.stdout.write(JSON.stringify({tag_name:'v'+process.env.VERSION,target_commitish:process.env.GITHUB_SHA,name:'KATANA Console '+process.env.VERSION,body:require('fs').readFileSync('notes.md','utf8'),prerelease:true}))")
           upload=$(curl -sSf -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' \
             "https://api.github.com/repos/$GITHUB_REPOSITORY/releases" -d "$body" | node -p "JSON.parse(require('fs').readFileSync(0)).upload_url.split('{')[0]")
-          for file in packages/desktop/release/*.AppImage packages/desktop/release/*.exe; do
+          for file in packages/service/release/*.zip packages/service/release/*.tar.gz packages/desktop/release/*.AppImage packages/desktop/release/*.exe; do
             name=$(basename "$file" | tr ' ' '-')
             echo "上传 $name"
             curl -sSf -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Content-Type: application/octet-stream' \

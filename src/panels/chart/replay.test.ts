@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Settings } from '../kit/types'
-import { autoStep, autoStepAll, barOpenAt, randomStart, replayBlocker, startAt, stepChoices, stepLabel } from './replay'
+import {
+  autoStep,
+  autoStepAll,
+  barOpenAt,
+  fitSpeed,
+  randomStart,
+  replayBlocker,
+  speedChoices,
+  startAt,
+  stepChoices,
+  stepLabel,
+} from './replay'
+import { REPLAY_SPEEDS } from '../../connections/replay'
 
 const MINUTE = 60_000
 const DAY = 86_400_000
@@ -64,5 +76,20 @@ describe('起点', () => {
     expect(low).toBe(first)
     expect(high!).toBeLessThan(barOpenAt(time('M1'), now))
     expect(high!).toBeGreaterThan(low!)
+  })
+})
+
+describe('速度档', () => {
+  it('×60 及以下的档都给；×100、×300、×1000 只给秒级的回放周期（每秒不超过 1 小时市场时间）', () => {
+    expect(speedChoices(1000, REPLAY_SPEEDS)).toEqual([1, 2, 5, 10, 30, 60, 100, 300, 1000])
+    expect(speedChoices(5000, REPLAY_SPEEDS)).toEqual([1, 2, 5, 10, 30, 60, 100, 300])
+    expect(speedChoices(60_000, REPLAY_SPEEDS)).toEqual([1, 2, 5, 10, 30, 60])
+    expect(speedChoices(86_400_000, REPLAY_SPEEDS)).toEqual([1, 2, 5, 10, 30, 60])
+  })
+  it('换大了回放周期：用不了的速度退到能选的最快一档，能用的不动', () => {
+    expect(fitSpeed(1000, 60_000, REPLAY_SPEEDS)).toBe(60)
+    expect(fitSpeed(1000, 5000, REPLAY_SPEEDS)).toBe(300)
+    expect(fitSpeed(30, 60_000, REPLAY_SPEEDS)).toBe(30)
+    expect(fitSpeed(1000, 1000, REPLAY_SPEEDS)).toBe(1000)
   })
 })

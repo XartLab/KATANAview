@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { resolveSettings } from '../kit/config'
 import type { PanelAction, PanelContext } from '../kit/types'
-import type { KeyEventLike } from '../../hotkeys/match'
+import { hotkeyKeys, type KeyEventLike } from '../../hotkeys/match'
 import { chartModeKey, runChartModeKey } from './chart-keys'
 import { ALL_DRAWING_TOOLS } from './drawings'
-import { CHART_TYPE_KEYS, FOOTPRINT_PRESETS } from './shared'
+import { CHART_TYPE_HOTKEYS, FOOTPRINT_PRESETS } from './shared'
 import { chartSpec } from './spec'
 
 // 图型与足迹内容的快捷键（#222，照 ATAS X）。按键的判断是纯函数；"按下去真的改了设置"这一步在浏览器测试里再走一遍（e2e/chart-types.spec.ts）。
@@ -122,8 +122,8 @@ describe('不是这些键的，不当图型键处理', () => {
 describe('键的表自己对得上', () => {
   it('图型的键、足迹的键各不相同，也不和绘图工具的键重复', () => {
     const combos = [
-      ...Object.values(CHART_TYPE_KEYS),
-      ...FOOTPRINT_PRESETS.flatMap((preset) => (preset.keys ? [preset.keys] : [])),
+      ...Object.values(CHART_TYPE_HOTKEYS).map((id) => hotkeyKeys(id)!),
+      ...FOOTPRINT_PRESETS.flatMap((preset) => (preset.hotkey ? [hotkeyKeys(preset.hotkey)!] : [])),
     ]
     expect(new Set(combos).size).toBe(combos.length)
     const drawing = ALL_DRAWING_TOOLS.flatMap((tool) => (tool.hotkey ? [tool.hotkey] : []))

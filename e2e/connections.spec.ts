@@ -89,7 +89,11 @@ test('服务给的数据源是卡片：状态一行、连接 / 断开、详情�
   await expect(meta).toHaveText('0 个已连接')
   await expect(connectedCards(page)).toHaveCount(0)
 
-  await card.getByRole('button', { name: '连接 模拟行情' }).click()
+  // 开关的名字固定，开 / 关只在 aria-checked 上（#472 U-04）。
+  const toggle = card.getByRole('switch', { name: '模拟行情', exact: true })
+  await expect(toggle).toHaveAttribute('aria-checked', 'false')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-checked', 'true')
   await expect(card.locator('.kc-conn-status')).toHaveText('已连接')
   await expect(meta).toHaveText('1 个已连接')
   await expect(connectedCards(page)).toHaveCount(1)
@@ -107,7 +111,8 @@ test('服务给的数据源是卡片：状态一行、连接 / 断开、详情�
   await expect(card.locator('.kc-conn-facts')).toContainText('开发与测试')
   await expect(card.locator('.kc-conn-facts')).toContainText('本机服务')
 
-  await card.getByRole('button', { name: '断开 模拟行情' }).click()
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-checked', 'false')
   await expect(card.locator('.kc-conn-status')).toHaveText('未连接')
   await expect(meta).toHaveText('0 个已连接')
 })

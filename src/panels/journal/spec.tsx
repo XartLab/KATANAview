@@ -21,7 +21,7 @@ import {
   ORDERS_SORT,
   ordersColumnSpecs,
 } from './journal-columns'
-import { PAGES } from './journal-view'
+import { FILLS_OPTIONS, PAGES } from './journal-view'
 import { PERIODS } from '@katanaview/ledger'
 
 // 交易日志：目录「表格」组的「交易日志」（照 ATAS X 新小部件 › 表格 › Trading Journal，#232 实测，#238）。
@@ -38,6 +38,7 @@ const fields: FieldSpec[] = [
   { key: 'source', label: '来源', tab: 'view', type: 'text', default: '', maxLength: 16 },
   { key: 'instrument', label: '品种', tab: 'view', type: 'text', default: '', maxLength: 80 },
   { key: 'playbook', label: '剧本', tab: 'view', type: 'text', default: '', maxLength: 80 },
+  { key: 'fills', label: '成交精度', tab: 'view', type: 'enum', default: 'real', options: FILLS_OPTIONS },
   { key: 'currency', label: '统计的币种', tab: 'view', type: 'text', default: '', maxLength: 16 },
   { key: 'sortJournal', label: '日志表排序', tab: 'view', type: 'text', default: JOURNAL_SORT, maxLength: 40 },
   { key: 'sortOrders', label: '委托表排序', tab: 'view', type: 'text', default: ORDERS_SORT, maxLength: 40 },

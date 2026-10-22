@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: "**Fast history replay no longer piles up trade requests.** When replay jumps more than ten minutes at a time (large steps at high speed), trade reads still in flight from before the jump are now cancelled instead of running alongside the new ones, so the exchange's rate limit isn't exhausted."
+time: 2026-10-22T21:35:00Z

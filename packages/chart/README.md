@@ -90,8 +90,9 @@ A `Datafeed` implements two methods:
 
 - `getBars(request)` returns historical bars in ascending time order and honours the
   requested limit, end time and abort signal.
-- `subscribeBars(request, onBar, onStatus?)` streams live bars and returns an
-  unsubscribe function.
+- `subscribeBars(request, onBar, onStatus?, onResetCacheNeeded?)` streams live bars and returns an
+  unsubscribe function. A source that cannot fill a gap (for example after a reconnect longer than it can
+  resume) calls `onResetCacheNeeded`; the chart then drops its cache and refetches with `getBars`.
 
 It may also provide tick trades (each with the best bid and ask before and after it), a live
 order book, order book history and volume at price. See [Datafeed](docs/user/datafeed.md).

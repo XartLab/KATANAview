@@ -84,6 +84,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
       filter.source,
       filter.instrument,
       filter.playbook,
+      filter.fills,
     ],
   )
   const groups = useMemo(() => statsByCurrency(filtered, { clock, annualDays }), [filtered, annualDays, clock])
@@ -92,9 +93,43 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
   const unfiled = useMemo(
     () => filterRows(data.rows, { ...filter, playbook: '' }, now, clock),
     // oxlint-disable-next-line react/exhaustive-deps
-    [data.rows, now, clock, filter.period, filter.from, filter.to, filter.account, filter.source, filter.instrument],
+    [
+      data.rows,
+      now,
+      clock,
+      filter.period,
+      filter.from,
+      filter.to,
+      filter.account,
+      filter.source,
+      filter.instrument,
+      filter.fills,
+    ],
   )
   const sources = useMemo(() => new Map(data.accounts.map((a) => [a.id, a.source])), [data.accounts])
+  // 按 K 线估算的回放账户（决策记录 0032）：它们的成交默认不和真实成交混算
+  const estimated = useMemo(
+    () => new Set(data.accounts.filter((a) => a.replay?.fidelity === 'bar').map((a) => a.id)),
+    [data.accounts],
+  )
+  // 被「成交精度」筛掉的估算平仓数：默认只看真实成交时，在页签旁说一声，免得以为回放交易丢了
+  const hiddenEstimated = useMemo(
+    () => (filter.fills === 'real' ? filterRows(data.rows, { ...filter, fills: 'estimated' }, now, clock).length : 0),
+    // oxlint-disable-next-line react/exhaustive-deps
+    [
+      data.rows,
+      now,
+      clock,
+      filter.period,
+      filter.from,
+      filter.to,
+      filter.account,
+      filter.source,
+      filter.instrument,
+      filter.playbook,
+      filter.fills,
+    ],
+  )
   const shownTrades = useMemo(
     () =>
       filterBy(
@@ -103,6 +138,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
           time: t.time,
           accountId: t.accountId,
           accountSource: sources.get(t.accountId),
+          estimated: estimated.has(t.accountId),
           instrument: t.instrument,
           playbookId: t.playbookId,
         }),
@@ -122,6 +158,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
       filter.source,
       filter.instrument,
       filter.playbook,
+      filter.fills,
     ],
   )
   const shownOrders = useMemo(
@@ -132,6 +169,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
           time: o.createdAt,
           accountId: o.accountId,
           accountSource: sources.get(o.accountId),
+          estimated: estimated.has(o.accountId),
           instrument: o.instrument,
         }),
         filter,
@@ -139,7 +177,18 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
         clock,
       ),
     // oxlint-disable-next-line react/exhaustive-deps
-    [data.orders, now, clock, filter.period, filter.from, filter.to, filter.account, filter.source, filter.instrument],
+    [
+      data.orders,
+      now,
+      clock,
+      filter.period,
+      filter.from,
+      filter.to,
+      filter.account,
+      filter.source,
+      filter.instrument,
+      filter.fills,
+    ],
   )
 
   const page: JournalPage = isPage(ctx.settings.page) ? ctx.settings.page : 'stats'
@@ -196,6 +245,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
           accounts={data.accounts}
           instruments={data.instruments}
           playbooks={data.playbooks}
+          hasEstimated={estimated.size > 0}
         />
       </div>
       <nav className="kc-jr-tabs" aria-label="页">
@@ -220,6 +270,14 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
         {stats && stats.incomplete > 0 && (page === 'stats' || page === 'journal') && (
           <span className="kc-jr-incomplete" title="平仓的数量比持仓多，多出来的那段没有对应的开仓记录，不算盈亏">
             {stats.incomplete} 笔缺开仓数据，没进统计
+          </span>
+        )}
+        {hiddenEstimated > 0 && (
+          <span
+            className="kc-jr-incomplete"
+            title="按 K 线估算的回放交易不是交易所的真实成交，默认不和真实成交一起统计；在「成交精度」里选「按 K 线估算」单独看"
+          >
+            {hiddenEstimated} 笔按 K 线估算的回放平仓没进统计
           </span>
         )}
       </nav>

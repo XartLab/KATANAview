@@ -178,6 +178,55 @@
   gap: 2px;
   padding-top: 8px;
 }
+/* 设置 › 快捷键（#239）：一行一个动作——名字与范围、现在的键、行尾按钮（悬停或聚焦时出现，录键时常亮）。 */
+.kc-hk .kc-tm-list {
+  margin: 0 -6px;
+}
+.kc-tm-row.kc-hk-row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto;
+}
+.kc-hk-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 4px;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-hk-name b {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-hk-name small {
+  flex: none;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-hk-name .kc-hk-changed {
+  color: var(--signal-amber);
+}
+.kc-hk-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-hk-none {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-hk-prompt {
+  color: var(--signal-orange);
+  font-size: var(--text-caption-size);
+}
+.kc-hk-prompt.is-bad {
+  color: var(--signal-red);
+}
 .kc-settings-empty {
   margin: 0;
   padding: 24px;
@@ -423,6 +472,9 @@
     background-color 0.12s,
     color 0.12s;
 }
+.kc-service-led {
+  display: inline-flex;
+}
 .kc-service-status + .kc-sound-toggle {
   margin-left: 4px;
 }
@@ -465,6 +517,9 @@
 .kc-trade-lock.is-locked {
   border-color: var(--signal-red);
   color: var(--signal-red);
+}
+.kc-trade-lock-engine {
+  color: var(--signal-amber);
 }
 .kc-pending-queue {
   border-color: var(--signal-amber);

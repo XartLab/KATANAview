@@ -14,6 +14,8 @@ export type JournalRow = {
   accountId: string
   /** 账户的来源（手工 / 导入 / 模拟 / 回放 / 实盘）：日志按来源筛出历次回放。 */
   accountSource: AccountSource
+  /** 按 K 线估算的回放交易（决策记录 0032）：成交不是交易所的真实成交，统计默认和真实成交分开算。 */
+  estimated: boolean
   instrument: string
   /** 平仓那笔成交的 id：备注与剧本改在它上面（trade.annotate）。 */
   closeId: string
@@ -44,6 +46,7 @@ export type JournalSource = {
   tradeOf: (id: string) => { note: string; playbookId: string | null } | undefined
   specOf: (instrument: string) => Pick<InstrumentSpec, 'contractSize' | 'quote'> | undefined
   sourceOf: (accountId: string) => AccountSource
+  estimatedOf: (accountId: string) => boolean
   /** 不进日志的账户（归档的）。 */
   skipAccount: (accountId: string) => boolean
 }
@@ -66,6 +69,7 @@ export function buildJournalRows(source: JournalSource): JournalRow[] {
       key: `${base}|${ordinal}`,
       accountId: match.accountId,
       accountSource: source.sourceOf(match.accountId),
+      estimated: source.estimatedOf(match.accountId),
       instrument: match.instrument,
       closeId: match.closeId,
       openId: match.openId,

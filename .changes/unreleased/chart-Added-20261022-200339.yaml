@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: '**`priceFormatter` option.** The price axis can now write prices the way the host wants (thousands separators, currency decimals, lot sizes) instead of only a number of decimals: pass `priceFormatter: (price) => string` and the axis ticks, the crosshair''s price label, the last-price label and the prices drawn by primitives all use it. Left unset, every chart reads exactly as before. Percent and indexed-to-100 axes and study panes keep their own writing.'
+time: 2026-10-22T20:03:39.913397898Z

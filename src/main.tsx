@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { I18nProvider } from '@lingui/react'
 import { RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
@@ -18,7 +19,10 @@ import { playSound } from './panels/kit/alert-sound'
 import { startAlertMonitor } from './workspace/alert-monitor'
 import { followAppearance } from './workspace/follow-appearance'
 import { followDisplayZone } from './workspace/follow-display-zone'
+import { followHotkeys } from './workspace/follow-hotkeys'
 import { followSoundSettings } from './workspace/follow-sound'
+import { i18n } from './i18n/i18n'
+import { followLanguage } from './workspace/follow-language'
 import { createWindowLocks } from './workspace/window-locks'
 import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from './workspace/store'
 // 字体照 OpenMarket：界面与数字用 Inter，等宽用 JetBrains Mono（均为 OFL，随应用打包）；中文落到系统字体。
@@ -82,9 +86,15 @@ import.meta.hot?.dispose(stopAppearance)
 // 提示音的总音量与静音跟着个人偏好走（别的标签页改了也跟上）。
 const stopSound = followSoundSettings(controller)
 import.meta.hot?.dispose(stopSound)
+// 界面语言（#382）：跟着个人偏好（或系统语言）切，不重载页面；第一次的语言目录加载完再渲染，免得先闪一下中文。
+const language = followLanguage(controller)
+import.meta.hot?.dispose(language.stop)
 // 显示时区同理：偏好变了，这个线程里的镜像（src/time/current.ts）跟着改；画图 Worker 另有一份，下面发给它。
 const stopZone = followDisplayZone(controller)
 import.meta.hot?.dispose(stopZone)
+// 改过的快捷键同理：按键匹配和菜单上标的键读 src/hotkeys/bindings.ts 的镜像。
+const stopHotkeys = followHotkeys(controller)
+import.meta.hot?.dispose(stopHotkeys)
 // 告警判定：开着几个标签页时只让一个判断（Web Locks 选出来，那一个关了下一个接上）；没有 Web Locks 的浏览器每个标签页各判各的。
 // 提示音由判断的那个标签页响（在后台也响），弹出提示每个标签页都有（AlertToasts）。
 let stopAlerts = () => {}
@@ -136,10 +146,13 @@ const stopReplay = subscribeReplay(() => {
   flowWorker?.postMessage(message)
 })
 import.meta.hot?.dispose(stopReplay)
+await language.ready
 createRoot(root).render(
-  <PaintContext value={paint}>
-    <FlowContext value={flow}>
-      <RouterProvider router={createConsoleRouter(controller)} />
-    </FlowContext>
-  </PaintContext>,
+  <I18nProvider i18n={i18n}>
+    <PaintContext value={paint}>
+      <FlowContext value={flow}>
+        <RouterProvider router={createConsoleRouter(controller)} />
+      </FlowContext>
+    </PaintContext>
+  </I18nProvider>,
 )

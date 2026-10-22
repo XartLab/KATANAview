@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
   caughtUp,
   decodeReplaySave,
+  decodeReplayTemplates,
+  MAX_REPLAY_TEMPLATES,
+  upsertReplayTemplate,
   nextSession,
   playReplay,
   replayFollows,
@@ -161,6 +164,46 @@ describe('回放会话的存档', () => {
       { ...save, peers: ['x'] },
     ])
       expect(decodeReplaySave(bad)).toBeNull()
+  })
+})
+
+describe('回放模板', () => {
+  const template = {
+    name: '早盘急跌',
+    scope: 'single' as const,
+    symbol: SIM1,
+    timeframe: 'M1',
+    start: WALL - HOUR,
+    step: null,
+    speed: 10,
+    peers: [],
+  }
+
+  it('偏好里读回来：形状对的原样，不对的、同名的那一个丢掉', () => {
+    expect(decodeReplayTemplates([template])).toEqual([template])
+    expect(
+      decodeReplayTemplates([
+        template,
+        { ...template, speed: 2 },
+        { ...template, name: '' },
+        { ...template, name: ' ' },
+        { ...template, name: 'x'.repeat(61) },
+        { ...template, name: '坏', scope: 'both' },
+        'x',
+        null,
+      ]),
+    ).toEqual([template])
+    expect(decodeReplayTemplates(undefined)).toEqual([])
+  })
+
+  it('存：同名原地替换，新名字加在最后，满了不加', () => {
+    const other = { ...template, name: '午后反弹' }
+    const list = upsertReplayTemplate([template], other)!
+    expect(list.map((item) => item.name)).toEqual(['早盘急跌', '午后反弹'])
+    expect(upsertReplayTemplate(list, { ...template, speed: 60 })).toEqual([{ ...template, speed: 60 }, other])
+    const full = Array.from({ length: MAX_REPLAY_TEMPLATES }, (_, index) => ({ ...template, name: `t${index}` }))
+    expect(upsertReplayTemplate(full, other)).toBeNull()
+    expect(upsertReplayTemplate(full, { ...template, name: 't3', speed: 2 })?.[3].speed).toBe(2)
   })
 })
 

@@ -16,7 +16,7 @@ import { resolveSettings } from '../kit/config'
 import type { PanelContext } from '../kit/types'
 import { chartSpec } from './spec'
 import { setMode } from './replay-mode'
-import { continueReplay, exitReplay, jumpToRealtime } from './replay-session'
+import { continueReplay, exitReplay, jumpToRealtime, startTemplate, templateOf } from './replay-session'
 
 // 回放交易跟回放控制条的接线：退出回放只是暂停（账户留着、之后能继续），跳回实时结束这次回放交易；继续回放时顺带接上同一个起点的暂停账户。
 // 回放时钟用真的 connections/replay.ts（控制条用的就是它），撮合的来源不放逐笔（这里只看账户的状态）。
@@ -141,5 +141,31 @@ describe('回放交易与回放控制条', () => {
     const row = (ledger.query({ kind: 'accounts' }) as { replay: { endedAt: number | null } }[])[0]
     expect(row.replay.endedAt).not.toBeNull()
     expect((ledger.query({ kind: 'orders' }) as { state: string }[]).map((o) => o.state)).toEqual(['canceled'])
+  })
+
+  it('回放模板：存的是起点不是看到哪；从模板开是新的一段，从起点开始、暂停着，原来的回放账户变成暂停着的', async () => {
+    const { execution, ctx, host, dispatched, begin } = await setup()
+    begin(START, START + STEP * 30)
+    execution.openReplayAccount({ name: '回放', currency: 'USDT', instrument: SYMBOL })
+    const template = templateOf(ctx, '急跌')
+    expect(template).toMatchObject({ name: '急跌', symbol: SYMBOL, start: START, step: STEP, speed: 1 })
+    expect(template).not.toHaveProperty('time')
+    const before = currentReplay()!.session
+
+    startTemplate(ctx, host, { ...template!, speed: 10 })
+    const replay = currentReplay()!
+    expect(replay.session).not.toBe(before)
+    expect(replay.start).toBe(START)
+    expect(replayTime(replay, Date.now())).toBe(START)
+    expect(replay.playing).toBe(false)
+    expect(replay.speed).toBe(10)
+    expect(execution.replayAccount()).toBeUndefined()
+    expect(execution.pausedReplayAccounts()).toHaveLength(1)
+    expect(dispatched).toContainEqual({ type: 'replaySession', session: null })
+  })
+
+  it('没在回放（或回放不是这张图发起的）存不了模板', async () => {
+    const { ctx } = await setup()
+    expect(templateOf(ctx, '空')).toBeNull()
   })
 })

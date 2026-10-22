@@ -26,6 +26,7 @@ import { OKX_SOURCE_ID } from '../exchanges/okx/mapping.ts'
 import { createMainHub, createScope, systemClock, type SourceAdapter, type TradingFactory } from '../sources.ts'
 import { createTrading } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
+import { engineFromEnv } from '../engines/nautilus-bridge.ts'
 import { createLanes } from './lanes.ts'
 import { createMemoryVault } from './memory-vault.ts'
 import { simAdapter, SIM_SOURCE_ID } from './sim-source.ts'
@@ -78,7 +79,7 @@ async function main() {
   // KATANA_DATA_DIR 给了：交易模块的库（trading.sqlite）和回放历史的块缓存（history/，#394 PR 5）都落在这里；不给，历史缓存只用内存。
   // 假交易所（KATANA_BINANCE 给地址、KATANA_OKX=fake）的数据是测试自己造的、各条用例会改，不能当不变的历史缓存，所以只有连真交易所的才接缓存。
   const dataDir = process.env.KATANA_DATA_DIR
-  const historyCache = createServiceHistoryCache(dataDir, (message, error) =>
+  const { cache: historyCache, control: historyControl } = createServiceHistoryCache(dataDir, (message, error) =>
     console.error(`[history] ${message}`, error ?? ''),
   )
   // 开发 / 测试入口才装配模拟市场；设了 KATANA_TEST_ADMIN_TOKEN 才开测试车道的控制接口。
@@ -126,20 +127,24 @@ async function main() {
   const mainTrading: TradingFactory | undefined = dataDir
     ? (scope) => createTrading({ scope, path: join(dataDir, 'trading.sqlite'), replayVenues, decorateVenue })
     : undefined
+  // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；测试车道共用这一个。
+  const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''))
   const lanes = adminToken
     ? createLanes({
         adapters,
-        main: createScope(adapters, systemClock, mainTrading),
+        main: createScope(adapters, systemClock, mainTrading, engine),
         adminToken,
         trading: { replayVenues, decorateVenue },
+        engine,
       })
     : null
   const service = createService({
     token,
     allowedOrigins,
     version: await packageVersion(),
-    hub: lanes ?? createMainHub(adapters, mainTrading),
+    hub: lanes ?? createMainHub(adapters, mainTrading, engine),
     credentials,
+    historyCache: historyControl,
     dev: lanes ?? undefined,
   })
   const port = await service.listen(portFromArguments(process.argv.slice(2), process.env))
@@ -152,6 +157,7 @@ async function main() {
     stopping = true
     await service.close()
     await fakeOkx?.close()
+    engine?.close()
     await removeHandoff(path, token)
     process.exit(0)
   }

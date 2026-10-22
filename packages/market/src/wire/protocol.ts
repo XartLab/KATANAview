@@ -126,6 +126,15 @@ export function replayTradesGap(
   return { finest: entry.finest, text: entry.text }
 }
 
+// ---- 回放历史的块缓存 ----
+
+/** 缓存上限能设的范围：最少 256 MB（一个块就可能几 MB），最多 1 TB。 */
+export const HISTORY_CACHE_MIN_BYTES = 256 * 1024 ** 2
+export const HISTORY_CACHE_MAX_BYTES = 1024 ** 4
+
+/** 缓存的现状：persistent 为假是服务没有数据目录、只用内存（重启就没了，上限与占用都不适用，是 0）。 */
+export type HistoryCacheStatus = { persistent: boolean; usedBytes: number; capBytes: number }
+
 // ---- 回放时钟参数 ----
 
 /** 回放时钟的参数（前端的 Replay 是它的超集）：服务用同一个纯函数 replayTime 算回放时刻。rev 单调，服务只收更大的。 */
@@ -167,6 +176,15 @@ export const OPS = {
   'sources.watch': { kind: 'stream', capability: null, params: z.object({}).strict() },
   'replay.set': { kind: 'request', capability: null, params: replayClockSchema },
   'replay.end': { kind: 'request', capability: null, params: z.object({ session: z.number().int().min(1) }).strict() },
+  // 回放历史的块缓存（决策记录 0033）：看占用、改上限、清空。只给 ui：这是用户在设置里做的事，Agent 不碰。回 HistoryCacheStatus。
+  'historyCache.get': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
+  'historyCache.setCap': {
+    kind: 'request',
+    capability: null,
+    roles: ['ui'],
+    params: z.object({ capBytes: z.number().int().min(HISTORY_CACHE_MIN_BYTES).max(HISTORY_CACHE_MAX_BYTES) }).strict(),
+  },
+  'historyCache.clear': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
   'directory.get': { kind: 'request', capability: 'directory', params: z.object(sourceShape).strict() },
   'quotes.subscribe': {
     kind: 'stream',
@@ -282,6 +300,8 @@ export type ServerFrame =
   | { type: 'hello'; protocol: number; version: string }
   | { type: 'data'; id: string; body: unknown }
   | { type: 'status'; id: string; live: boolean; message?: string }
+  /** 订阅的续传补不全（断得比 BARS_SINCE_MAX 根还久）：请前端丢掉缓存重取。只有 bars.subscribe 会发。 */
+  | { type: 'reset'; id: string }
   | { type: 'done'; id: string }
   | { type: 'error'; id: string; code: ErrorCode; message: string; reason?: Reason; since?: Since }
   | { type: 'pong' }
