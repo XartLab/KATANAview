@@ -1,4 +1,0 @@
-project: app
-kind: Added
-body: '**A web edition you run without installing anything.** Each release now carries a web edition for Windows (zip) and Linux (tar.gz): unpack it and run the program inside. It starts the local service and opens the interface in your own browser at http://127.0.0.1:7731 through a one-time sign-in link, also printed in its window. Market data, replay and the trading journal work as in the desktop app; exchange API keys cannot be saved in the web edition yet, so the OKX demo account still needs the desktop app. Running the program again while it is already open just points your browser at the open one.'
-time: 2026-10-22T20:39:17.167575775Z

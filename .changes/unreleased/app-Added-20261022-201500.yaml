@@ -1,4 +1,0 @@
-project: app
-kind: Added
-body: "**Estimated replay fills are flagged everywhere you trade.** The order ticket and the replay control strip now carry the amber “按 K 线估算” badge when the replay has no trades and fills are estimated from bars, so you can tell at a glance how much to trust a replay trade."
-time: 2026-10-22T20:15:00Z

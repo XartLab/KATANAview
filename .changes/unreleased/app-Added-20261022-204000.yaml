@@ -1,4 +1,0 @@
-project: app
-kind: Added
-body: "**Settings › Replay manages the replay history cache.** See how much disk the downloaded exchange history takes, change the cap (default 2 GB; lowering it evicts the least recently read history right away) and clear the cache. Without the local service the page says so instead of showing numbers."
-time: 2026-10-22T20:40:00Z
