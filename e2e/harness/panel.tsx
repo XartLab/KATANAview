@@ -329,6 +329,7 @@ const store = createStore({
     appearance: DEFAULT_APPEARANCE,
     oneTap: false,
     displayZone: initialZone,
+    hotkeys: {},
     language: 'zh-CN' as const,
     replayTemplates: [] as ReplayTemplate[],
   },

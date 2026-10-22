@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Change keyboard shortcuts in Settings.** Menu › Settings › Shortcuts lists every shortcut by category (global, chart, drawing, screenshot, watchlist, tape, table) and can search by action name or key. Click Change on a row and press the new keys to save them (Esc cancels, Backspace clears); a key already used by another action in the same place, or by a global shortcut, is not saved and the row says which action has it. Each row can also be cleared or reset, and Reset all puts every key back. Changed keys work at once, menus and tooltips show the new keys, and they follow your account across workspaces."
+time: 2026-10-22T20:00:00Z

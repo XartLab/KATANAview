@@ -57,6 +57,8 @@ import { decodeAppearance, sameAppearance, type Appearance } from '../styles/app
 import { DEFAULT_LANGUAGE, decodeLanguage, type Language } from '../i18n/locale'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
 import { displayClock } from '../time/clock'
+import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
+import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { applyAlertAction, conditionName, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
 import {
   applySymbolFavoriteAction,
@@ -149,6 +151,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     appearance: decodeAppearance(null),
     oneTap: false,
     displayZone: DEFAULT_DISPLAY_ZONE,
+    hotkeys: {},
     language: DEFAULT_LANGUAGE,
     replayTemplates: [],
   }
@@ -173,6 +176,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       appearance: decodeAppearance(value.appearance),
       oneTap: value.oneTap === true,
       displayZone: decodeDisplayZone(value.displayZone),
+      hotkeys: decodeHotkeyBindings(value.hotkeys),
       language: decodeLanguage(value.language),
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
     }
@@ -892,6 +896,17 @@ export function createConsoleController(
       if (next === null) return
       const prefs = freshPrefs()
       if (prefs.displayZone !== next) commitPrefs({ ...prefs, displayZone: next })
+    },
+    /** 改一个快捷键（设置 › 快捷键）：keys 是新的键（空数组 = 清除），null 是恢复默认。撞车由设置页先查，这里不拦。 */
+    setHotkey: (id: HotkeyId, keys: readonly string[] | null) => {
+      const prefs = freshPrefs()
+      const hotkeys = bindHotkey(prefs.hotkeys, id, keys)
+      if (hotkeys !== prefs.hotkeys) commitPrefs({ ...prefs, hotkeys })
+    },
+    /** 全部快捷键恢复默认。 */
+    resetHotkeys: () => {
+      const prefs = freshPrefs()
+      if (Object.keys(prefs.hotkeys).length > 0) commitPrefs({ ...prefs, hotkeys: {} })
     },
     /** 界面语言（跟随系统或固定一种）：从存储现读再改；不认识的值不改。 */
     setLanguage: (language: Language) => {

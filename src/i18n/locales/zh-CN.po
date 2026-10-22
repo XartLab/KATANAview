@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/shell/hotkey-settings-model.ts
+msgctxt "列举"
+msgid "、"
+msgstr "、"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "{code} · {timeframe} · 从 {start} · {speed}"
 msgstr "{code} · {timeframe} · 从 {start} · {speed}"
@@ -14,6 +19,14 @@ msgstr "{code} · {timeframe} · 从 {start} · {speed}"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
 msgstr "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
+
+#: src/shell/hotkey-settings-model.ts
+msgid "{shown} 已经给了{names}，没有存"
+msgstr "{shown} 已经给了{names}，没有存"
+
+#: src/shell/hotkey-settings-model.ts
+msgid "「{name}」（{scope}）"
+msgstr "「{name}」（{scope}）"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "从头开始"
@@ -23,6 +36,14 @@ msgstr "从头开始"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "从头开始「{0}」"
 msgstr "从头开始「{0}」"
+
+#: src/shell/hotkey-settings-model.ts
+msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
+msgstr "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "全部恢复默认"
+msgstr "全部恢复默认"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "关闭"
@@ -44,6 +65,10 @@ msgstr "占用"
 #: src/shell/ReplaySettingsPage.tsx
 msgid "历史缓存上限"
 msgstr "历史缓存上限"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "取消"
+msgstr "取消"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
@@ -69,6 +94,10 @@ msgstr "存过的回放模板"
 msgid "已存为「{trimmed}」"
 msgstr "已存为「{trimmed}」"
 
+#: src/shell/HotkeySettingsPage.tsx
+msgid "已改"
+msgstr "已改"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "已替换「{trimmed}」"
 msgstr "已替换「{trimmed}」"
@@ -77,9 +106,43 @@ msgstr "已替换「{trimmed}」"
 msgid "已用 {used} / {cap}"
 msgstr "已用 {used} / {cap}"
 
+#: src/shell/HotkeySettingsPage.tsx
+msgid "快捷键"
+msgstr "快捷键"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "恢复默认"
+msgstr "恢复默认"
+
+#. placeholder {0}: def.name
+#: src/shell/HotkeySettingsPage.tsx
+msgid "恢复默认：{0}"
+msgstr "恢复默认：{0}"
+
 #: src/panels/kit/EstimateBadge.tsx
 msgid "按 K 线估算"
 msgstr "按 K 线估算"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "按下新的组合键（Esc 取消，Backspace 清除）"
+msgstr "按下新的组合键（Esc 取消，Backspace 清除）"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "搜索：动作名或键，如 截图、Alt+R"
+msgstr "搜索：动作名或键，如 截图、Alt+R"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "搜索快捷键"
+msgstr "搜索快捷键"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "改键"
+msgstr "改键"
+
+#. placeholder {0}: def.name
+#: src/shell/HotkeySettingsPage.tsx
+msgid "改键：{0}"
+msgstr "改键：{0}"
 
 #: src/panels/chart/replay-coverage.ts
 msgid "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
@@ -88,6 +151,11 @@ msgstr "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。
 #: src/panels/chart/replay-coverage.ts
 msgid "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
 msgstr "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgctxt "没有快捷键"
+msgid "无"
+msgstr "无"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "本机服务没有回应"
@@ -113,9 +181,22 @@ msgstr "正在读…"
 msgid "没存上"
 msgstr "没存上"
 
+#: src/shell/HotkeySettingsPage.tsx
+msgid "没有对得上的快捷键。"
+msgstr "没有对得上的快捷键。"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "清空历史缓存"
 msgstr "清空历史缓存"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "清除"
+msgstr "清除"
+
+#. placeholder {0}: def.name
+#: src/shell/HotkeySettingsPage.tsx
+msgid "清除：{0}"
+msgstr "清除：{0}"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "界面语言"

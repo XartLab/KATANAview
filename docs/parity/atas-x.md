@@ -108,7 +108,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 26 | Daily / Weekly | 日/周线（SDK `CandleSeriesPeriodType` 枚举） | 有 | 周期面板「日以上」一节：1 日、3 日、1 周、1 月、3 月、1 年 | — | [DOCS-enum] |
 | 27 | Timeframe settings (Configure) | 周期设置窗（Timeframe、Label、Default loaded days count；增/改/排序/删） | 部分 | 周期面板「添加自定义…」能新增、删除自定义的非时间柱周期（记在个人偏好里）；时间周期是固定列表，不能新增、改名、排序，没有每个周期自己的默认加载天数 | [#161] | [KB-periods] |
 | 28 | Favorite timeframes | 收藏周期（顶栏快捷组（8.0.13；X 8.0.14.602）） | 有 | 周期面板每行一颗星（非时间柱也能收藏）；工具条「收藏的时间框架」分段按钮 | — | [CL-13]; [CL-X] |
-| 29 | Timeframe hotkey groups | 周期热键组（自定义周期切换热键（8.0.13）） | 部分 | 图上按 Alt+1–0 切第 1–10 个收藏周期（快捷键表 `hotkey-table.ts`）；热键还不能在界面里改 | [#161] | [CL-13] |
+| 29 | Timeframe hotkey groups | 周期热键组（自定义周期切换热键（8.0.13）） | 部分 | 图上按 Alt+1–0 切第 1–10 个收藏周期（快捷键表 `hotkey-table.ts`），键能在菜单 › 设置 › 快捷键里改；没有 ATAS 的热键组 | [#161] | [CL-13] |
 | 30 | Chart time settings (Auto / Days / date range) | 历史加载范围（关 Auto 后设天数或自定义区间 → Apply） | 部分 | 时间柱往左滚自动补历史；周期面板底下一行「加载天数」1–30（跟设置 › 来源是同一项，只在图从逐笔建柱时出现）；没有自定日期区间 | [#161] | [KB-charting] |
 | 31 | Continuous contract | 连续合约（按日成交量自动换月；Instruments Manager 可选 "Continuous"） | 等后端 | 要期货交割月合约数据 | [#173] | [KB-charting]; [KB-instr] |
 | 32 | Footprint Content: Volume | 足迹内容：成交量（`FootprintContentModes`） | 有 | Footprint 设置 › 显示 › 内容（render/footprint.ts） | — | [KB-fp] |
@@ -1055,10 +1055,10 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 15 | Search ranking / wrong-layout tolerance / dynamic category filter | 搜索优化（8.0.14） | 部分 | 有按匹配度再按 24h 成交额排序、分类与交易所筛选（`searchInstruments`）；没有错键盘布局容错 | [#160] | [CL-14] |
 | 16 | Symbol Info panel | 合约信息（8.0.13） | 没有 | 没有 | [#160] | [CL-13] |
 | 17 | Single Stock Futures (SSF) | 个股期货（8.0.15） | 等后端 | 要期货行情 | [#173] | [CL-15] |
-| 18 | Hotkeys: Global category | 全局热键（模块/布局/回放/告警/工作区；X 8.0.14.602 加 Global 与 Screenshot 类） | 部分 | 有 ⌘/Ctrl+1–9、Ctrl+Tab 切工作区；全应用的键已收进一张表（动作、中文名、分类、范围、默认键），还没有热键设置页，不能改键 | [#160] | [KB-hotkeys]; [CL-X] |
+| 18 | Hotkeys: Global category | 全局热键（模块/布局/回放/告警/工作区；X 8.0.14.602 加 Global 与 Screenshot 类） | 部分 | 有 ⌘/Ctrl+1–9、Ctrl+Tab 切工作区；全应用的键收在一张表里（动作、中文名、分类、范围、默认键）；菜单 › 设置 › 快捷键按分类列出全部，能改键、清除、恢复默认，撞键时提示并不存，改过的跟账户走；没有模块、布局、回放、告警的全局热键 | [#160] | [KB-hotkeys]; [CL-X] |
 | 19 | Hotkeys: Trading category | 交易热键（第 7 节） | 等后端 | 要下单通道 | [#172] | [KB-hotkeys] |
 | 20 | Hotkeys: Smart DOM category | 盘口热键（第 5 节） | 没有 | 市场深度没有热键 | [#160] | [KB-hotkeys] |
-| 21 | Hotkeys: Charting category | 图表热键（导航、指标、绘图、属性、周期、Chart Trader；8.0.13 刷新全部图表、显隐面板等） | 部分 | 图表有 ←→ / Alt+←→ 滚动、⌘/Ctrl+↑↓ 缩放、Alt+R 重置、Alt+数字收藏周期、Alt+P/L/I 价格轴、/ 指标、? 设置、Shift+C/K/T/L/B/H/M 切图型、Alt+V/T/B/D 切足迹内容、Alt+Shift+O 对象树、⌘/Ctrl+Alt+H 隐藏；不能改键，绘图热键画不了 | [#156] | [KB-hotkeys]; [CL-13] |
+| 21 | Hotkeys: Charting category | 图表热键（导航、指标、绘图、属性、周期、Chart Trader；8.0.13 刷新全部图表、显隐面板等） | 部分 | 图表有 ←→ / Alt+←→ 滚动、⌘/Ctrl+↑↓ 缩放、Alt+R 重置、Alt+数字收藏周期、Alt+P/L/I 价格轴、/ 指标、? 设置、Shift+C/K/T/L/B/H/M 切图型、Alt+V/T/B/D 切足迹内容、Alt+Shift+O 对象树、⌘/Ctrl+Alt+H 隐藏，都能在菜单 › 设置 › 快捷键里改；绘图热键画不了 | [#156] | [KB-hotkeys]; [CL-13] |
 | 22 | Hotkeys: Screenshot category | 截图热键（Copy Image Ctrl+Shift+I、Copy Link Ctrl+K、Download Ctrl+Alt+C） | 部分 | 图表 ⌘/Ctrl+Shift+S 下载 PNG；没有复制图片、复制链接 | [#160] | [KB-hotkeys] |
 | 23 | Hotkeys: Heatmap section / Footprint modes / timeframe groups / Watchlist switching | 专区热键（8.0.13–8.0.15） | 部分 | 自选有方向键、Enter、Home/End、Delete；图表 Alt+数字切收藏周期、Alt+V/T/B/D 切足迹内容；热力图没有热键 | [#160] | [CL-15]; [CL-13] |
 | 24 | macOS Cmd key mapping | macOS 键位 | 有 | 键表里写 Mod：Mac 上是 ⌘，别处是 Ctrl——切工作区、图表截图 / 缩放 / 隐藏全部、表格复制 / 导出 / 重置列、磁带清空都一样；Ctrl+Tab 保持 Ctrl。映射有单测，没在真 Mac 上按过 | [#160] | [KB-hotkeys] |

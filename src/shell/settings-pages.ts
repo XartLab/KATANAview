@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { AppearanceSettingsPage } from './AppearanceSettingsPage'
+import { HotkeySettingsPage } from './HotkeySettingsPage'
 import { ReplaySettingsPage } from './ReplaySettingsPage'
 import { SoundSettingsPage } from './SoundSettingsPage'
 import { TimeZoneSettingsPage } from './TimeZoneSettingsPage'
 import type { SettingsPage } from './settings-types'
 
 // 设置窗口的页表（#397、#398）：一行一页，加页只加一行（再给页组件按 id 画各项）。窗口左栏按这里的顺序列，菜单「设置 ›」的入口也按它列。
-// 现在有「声音」「外观」「时区」「回放」。快捷键（#239）、通用设置做好后各加一行；没有内容的页不放入口（#155）。
+// 现在有「声音」「外观」「时区」「回放」「快捷键」。通用设置做好后加一行；没有内容的页不放入口（#155）。
 export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'sound',
@@ -63,5 +64,17 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: ReplaySettingsPage,
+  },
+  {
+    id: 'hotkeys',
+    title: '快捷键',
+    items: [
+      {
+        id: 'list',
+        title: '快捷键',
+        description: '按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用',
+      },
+    ],
+    Page: HotkeySettingsPage,
   },
 ]
