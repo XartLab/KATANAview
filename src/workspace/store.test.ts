@@ -782,7 +782,8 @@ describe('连上第一个数据源时填自选', () => {
   it('偏好里留着服务已不再发布的数据源：连上新的仍然填自选（按真正连着的数据源判断，不看存下的 id 个数）', async () => {
     const { controller } = setup()
     controller.setConnection('service:old', true)
-    expect(controller.store.state.prefs.connections).toEqual(['service:old'])
+    // 默认偏好里还有币安（#325 起首次打开默认连着），测试的服务不发布它，跟 service:old 一样是存着却没真连上的
+    expect(controller.store.state.prefs.connections).toEqual(['service:binance', 'service:old'])
     controller.setConnection('service:sim', true)
     await vi.waitFor(() => expect(watchlistRefs(controller).length).toBeGreaterThan(0))
   })
