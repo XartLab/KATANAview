@@ -9,6 +9,16 @@ Changes to the chart engine are recorded in its own [changelog](packages/chart/C
 
 ## [Unreleased]
 
+### Added
+
+- **About 80 more TradingView built-in indicators and 44 candlestick patterns.** The indicator library now lists
+  TradingView's built-in indicators such as Supertrend, Keltner Channels, Donchian Channels, ATR, Aroon, Vortex,
+  Williams %R, Stochastic RSI, TRIX, Chaikin Money Flow, anchored VWAP, Hull and other moving averages, with the same
+  inputs and defaults as on TradingView. A new *K 线形态* group finds candlestick patterns (Doji, Engulfing, Hammer,
+  Morning Star, Three White Soldiers and more, or all of them at once) and labels them above or below the candles,
+  shading the candles that form the pattern. Indicators that only draw lines and labels (ZigZag, Auto key levels) are
+  not included yet.
+
 ## [0.1.0] - 2026-10-22
 
 The first release you can download and install.

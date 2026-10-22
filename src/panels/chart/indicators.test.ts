@@ -73,8 +73,13 @@ describe('搜索', () => {
   })
 
   it('英文全名也能搜到中文名的指标', () => {
-    expect(searchIndicators('bollinger').map((hit) => hit.item.ref)).toEqual(['bollinger'])
-    expect(searchIndicators('布林').map((hit) => hit.item.ref)).toEqual(['bollinger'])
+    // 布林带宽度、%B、布林 K 线（TradingView 的）也叫 Bollinger，排在后面。
+    expect(searchIndicators('bollinger')[0].item.ref).toBe('bollinger')
+    expect(searchIndicators('布林')[0].item.ref).toBe('bollinger')
+    expect(searchIndicators('engulfing').map((hit) => hit.item.ref)).toEqual([
+      'pattern-engulfing-bearish',
+      'pattern-engulfing-bullish',
+    ])
   })
 
   it('空查询返回整个池子', () => {

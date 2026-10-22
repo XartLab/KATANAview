@@ -11,6 +11,10 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **TradingView built-in indicators and candlestick patterns.** The study registry gains about 80 of TradingView's
+  built-in indicators and 44 candlestick patterns plus an all-patterns study, ported from lightweight-charts-indicators
+  (MIT). `PINE_CATALOG` lists them with Chinese names and English aliases. Studies can now draw shapes and labels
+  above or below bars (`marks.shapes`), shade bars (`backgrounds`) and fill against hidden series (`anchors`).
 - **A prebuilt ESM package.** The package ships built ESM with type declarations (`dist/`) next to the source, and `three` is now an optional peer dependency that only the `@katanaview/chart/gpu` entry needs.
 - **A relative time under the crosshair's time label, and `setNow`.** The time label the crosshair puts on the time
   axis now has a second, smaller line saying how long ago that bar was (or how far ahead), like "5 天 8 小时前",

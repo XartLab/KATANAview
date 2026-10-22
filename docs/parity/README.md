@@ -7,10 +7,10 @@
 | 文件 | 参照 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|---|
 | [ATAS X 对齐表](atas-x.md) | ATAS X 8.0.15（模块、图表、指标逐个、绘图、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器） | 982 | 171 | 183 | 436 | 191 | 1 |
-| [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互） | 764 | 141 | 86 | 420 | 116 | 1 |
+| [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互） | 764 | 261 | 84 | 302 | 116 | 1 |
 | [OpenMarket 对齐表](openmarket.md) | OpenMarket（面板、图表、工作区、告警、交易、数据、方案、wrun 脚本、期权） | 314 | 52 | 76 | 131 | 55 | 0 |
 | [TSP 对齐表](tsp.md) | TSP（tick-stock-panel，A 股本地工作台：看板、自选、选股、回测、因子、监控推送、异动、梯队与板块、财务、复盘、模拟盘、数据源、开放接口） | 239 | 9 | 47 | 123 | 60 | 0 |
-| **合计** | | **2299** | **373** | **392** | **1110** | **422** | **2** |
+| **合计** | | **2299** | **493** | **390** | **992** | **422** | **2** |
 
 跟踪单：[#154](https://github.com/XartLab/KatanaConsole/issues/154)。
 
@@ -38,7 +38,7 @@
 | [#155](https://github.com/XartLab/KatanaConsole/issues/155) | 只有入口的设置与按钮：补上或删掉 | 6 | 3 | 0 | 1 | 2 | 第 1 |
 | [#156](https://github.com/XartLab/KatanaConsole/issues/156) | 绘图工具 | 229 | 72 | 139 | 17 | 1 | 往后 |
 | [#157](https://github.com/XartLab/KatanaConsole/issues/157) | 指标通用能力（样式、移格、模板、告警、管理器） | 36 | 15 | 18 | 3 | 0 | 第 3 |
-| [#158](https://github.com/XartLab/KatanaConsole/issues/158) | 经典技术指标 | 362 | 207 | 140 | 4 | 11 | 往后，分批 |
+| [#158](https://github.com/XartLab/KatanaConsole/issues/158) | 经典技术指标 | 287 | 207 | 65 | 4 | 11 | 往后，分批 |
 | [#159](https://github.com/XartLab/KatanaConsole/issues/159) | 订单流、盘口与热力类指标 | 63 | 54 | 9 | 0 | 0 | 第 4 |
 | [#160](https://github.com/XartLab/KatanaConsole/issues/160) | 联动、工作区与外壳 | 83 | 36 | 9 | 33 | 5 | 第 5 |
 | [#161](https://github.com/XartLab/KatanaConsole/issues/161) | 图表补齐（图型、价格轴、时间轴、设置、交互） | 127 | 45 | 56 | 25 | 1 | 第 5 |
@@ -48,7 +48,7 @@
 | [#165](https://github.com/XartLab/KatanaConsole/issues/165) | 磁带、Bid/Ask Tape、所有价格补齐 | 10 | 10 | 0 | 0 | 0 | 第 6 |
 | [#166](https://github.com/XartLab/KatanaConsole/issues/166) | 热力图补齐 | 27 | 18 | 0 | 9 | 0 | 第 6 |
 | [#167](https://github.com/XartLab/KatanaConsole/issues/167) | 自选与 OpenMarket 面板补齐 | 31 | 1 | 0 | 22 | 8 | 第 6 |
-| [#168](https://github.com/XartLab/KatanaConsole/issues/168) | K 线形态与图表形态识别 | 65 | 0 | 65 | 0 | 0 | 往后 |
+| [#168](https://github.com/XartLab/KatanaConsole/issues/168) | K 线形态与图表形态识别 | 20 | 0 | 20 | 0 | 0 | 往后 |
 | [#169](https://github.com/XartLab/KatanaConsole/issues/169) | 脚本、策略与回测 | 77 | 4 | 23 | 28 | 22 | 并进 #176 |
 | [#170](https://github.com/XartLab/KatanaConsole/issues/170) | 参照未核实的项：先核实再定 | 46 | 14 | 17 | 15 | 0 | 做到时核实 |
 | [#171](https://github.com/XartLab/KatanaConsole/issues/171) | 建议不做（待定） | 119 | 32 | 10 | 33 | 44 | 等用户定 |

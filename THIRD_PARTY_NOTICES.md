@@ -46,9 +46,14 @@ https://github.com/JetBrains/JetBrainsMono).
 
 ## Vendored third-party code
 
-None. The repository has no vendored third-party source, and it does not contain the TradingView Charting Library or its
-licensed vendor bundle. TradingView, ATAS and OpenMarket were used as references for behavior and layout; the
-repository rule is to read and measure them and not to copy code or assets.
+- **`packages/chart/src/studies/pine/vendor/`** holds the TradingView built-in indicators and candlestick patterns of
+  [lightweight-charts-indicators](https://github.com/deepentropy/lightweight-charts-indicators) v0.10.0 (commit
+  `6d6e7ec`), MIT License, Copyright (c) 2025 Odyssée. Each file keeps an `SPDX-License-Identifier: MIT` header and
+  names its upstream path; the license text is in [`LICENSE`](packages/chart/src/studies/pine/vendor/LICENSE) in that
+  directory, and what was changed is listed in its [README](packages/chart/src/studies/pine/vendor/README.md).
+
+The repository does not contain the TradingView Charting Library or its licensed vendor bundle. TradingView, ATAS and
+OpenMarket were used as references for behavior and layout.
 
 ## npm dependencies
 
@@ -67,8 +72,9 @@ Production dependencies of the application and the packages (`pnpm licenses list
 | Python-2.0 | 1 | `argparse` |
 | Unlicense | 1 | `isbot` |
 
-The chart package depends on `three` (MIT, Copyright 2010-2026 three.js authors) and `@ixjb94/indicators` (MIT,
-Copyright 2022 IX JB; named in [`packages/chart/NOTICE`](packages/chart/NOTICE)).
+The chart package depends on `three` (MIT, Copyright 2010-2026 three.js authors), `@ixjb94/indicators` (MIT,
+Copyright 2022 IX JB) and `oakscriptjs` (MIT, Copyright (c) 2025-2026 Odyssée; the runtime of the vendored indicators), all
+named in [`packages/chart/NOTICE`](packages/chart/NOTICE).
 
 The built application bundles these dependencies, so a distributed build has to carry their copyright and license
 notices. Generating that file at build time is not done yet.
