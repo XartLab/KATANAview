@@ -13,7 +13,7 @@ import { splitterTuning } from '../styles/motion'
 import { MAX_PANES, MAX_WORKSPACES, type ConsoleWorkspace, type DockSide, type WorkspacePane } from './model'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
-import { clampSplitRatio, snapSplitRatio, type SplitNode } from './split-tree'
+import { clampSplitRatio, horizontalNeighbour, snapSplitRatio, type SplitNode } from './split-tree'
 import type { ConsoleController } from './store'
 
 /** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
@@ -314,6 +314,7 @@ export function WorkspaceCanvas({
       },
       onReplace: (kind) => controller.replaceWidget(workspace.id, id, kind),
       onClone: () => controller.cloneWidget(workspace.id, id),
+      onMove: (direction) => controller.movePane(workspace.id, id, direction),
       onOpen: (newWindow) => {
         const nextId = `ws-${crypto.randomUUID()}`
         if (controller.copyWidgetToWorkspace(workspace.id, id, nextId)) onOpenWorkspace(nextId, newWindow)
@@ -331,6 +332,8 @@ export function WorkspaceCanvas({
       canMaximize: layout.panes.length > 1 && !narrow,
       canClose: layout.panes.length > 1 || widget !== null,
       canClone: layout.panes.length < MAX_PANES,
+      canMoveLeft: horizontalNeighbour(layout.tree, id, 'left') !== null,
+      canMoveRight: horizontalNeighbour(layout.tree, id, 'right') !== null,
       canOpen: workspaceCount < MAX_WORKSPACES,
       hasOtherPanes: layout.panes.length > 1,
       actions,

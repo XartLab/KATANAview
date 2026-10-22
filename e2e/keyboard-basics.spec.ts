@@ -78,6 +78,27 @@ test('页面标题带当前工作区名，切工作区和改名后跟着变', as
   await expect(page).toHaveTitle('夜盘 · KATANA Console')
 })
 
+test('窗格菜单「移到右边 / 左边」：窗格真的换了位置，到头的方向置灰', async ({ page }) => {
+  await page.goto('/')
+  const first = page.getByRole('region', { name: /窗格 1/ })
+  const second = page.getByRole('region', { name: /窗格 2/ })
+  await expect(first).toBeVisible()
+  const xOf = async (pane: typeof first) => (await pane.boundingBox())!.x
+  expect(await xOf(first)).toBeLessThan(await xOf(second))
+
+  await first.locator('.kc-panel-header').click({ button: 'right' })
+  const menu = page.getByRole('menu', { name: '窗口菜单' })
+  await expect(menu.getByRole('menuitem', { name: '移到左边' })).toBeDisabled()
+  await menu.getByRole('menuitem', { name: '移到右边' }).click()
+  // 窗格 1 跑到了窗格 2 的右边。
+  await expect.poll(async () => (await xOf(first)) > (await xOf(second))).toBe(true)
+
+  await first.locator('.kc-panel-header').click({ button: 'right' })
+  await expect(menu.getByRole('menuitem', { name: '移到右边' })).toBeDisabled()
+  await menu.getByRole('menuitem', { name: '移到左边' }).click()
+  await expect.poll(async () => (await xOf(first)) < (await xOf(second))).toBe(true)
+})
+
 test('没聚焦时「跳到主内容」在屏外', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('main')).toBeVisible()
