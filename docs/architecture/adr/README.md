@@ -50,3 +50,4 @@
 | [0031](./0031-replay-real-history-through-the-service.md) | 回放真实历史：交易所的历史经本机服务按回放时钟放出来 | 已采纳 |
 | [0032](./0032-replay-fills-estimated-from-bars.md) | 回放里没有逐笔的那一段，按已收盘的 K 线估算成交 | 已采纳 |
 | [0033](./0033-replay-history-disk-cache.md) | 回放历史的磁盘缓存：取过的历史按块存在本机服务的数据目录里 | 已采纳 |
+| [0034](./0034-i18n-with-lingui.md) | 界面语言用 Lingui：中文是源语言，文案留在代码里 | 已采纳 |

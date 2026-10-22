@@ -53,6 +53,7 @@ import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { collectPending, createProposals, type PendingItem } from './proposals'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
 import { decodeAppearance, sameAppearance, type Appearance } from '../styles/appearance'
+import { DEFAULT_LANGUAGE, decodeLanguage, type Language } from '../i18n/locale'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
 import { displayClock } from '../time/clock'
 import { applyAlertAction, conditionName, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
@@ -147,6 +148,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     appearance: decodeAppearance(null),
     oneTap: false,
     displayZone: DEFAULT_DISPLAY_ZONE,
+    language: DEFAULT_LANGUAGE,
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -169,6 +171,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       appearance: decodeAppearance(value.appearance),
       oneTap: value.oneTap === true,
       displayZone: decodeDisplayZone(value.displayZone),
+      language: decodeLanguage(value.language),
     }
   } catch {
     return empty
@@ -875,6 +878,12 @@ export function createConsoleController(
       if (next === null) return
       const prefs = freshPrefs()
       if (prefs.displayZone !== next) commitPrefs({ ...prefs, displayZone: next })
+    },
+    /** 界面语言（跟随系统或固定一种）：从存储现读再改；不认识的值不改。 */
+    setLanguage: (language: Language) => {
+      if (decodeLanguage(language) !== language) return
+      const prefs = freshPrefs()
+      if (prefs.language !== language) commitPrefs({ ...prefs, language })
     },
     /** 提示音的总音量与静音：从存储现读再改（别的标签页可能刚改过）。 */
     setSound: (patch: Partial<SoundSettings>) => {

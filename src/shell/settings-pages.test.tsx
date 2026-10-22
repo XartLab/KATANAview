@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { renderToStaticMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
+import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vite-plus/test'
 import type { StoragePort } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
+import { activateLocale, i18n } from '../i18n/i18n'
 import { SETTINGS_PAGES } from './settings-pages'
+
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 const memory = (): StoragePort => {
   const data = new Map<string, string>()
@@ -40,5 +45,25 @@ describe('设置窗口的页表', () => {
         if (page.items.length > 1) expect(one.length).toBeLessThan(all.length)
       }
     }
+  })
+
+  it('外观页的界面语言一项切到英文就写英文，切回中文写回中文，不用重建页面', async () => {
+    const controller = createConsoleController(memory())
+    const page = SETTINGS_PAGES.find((item) => item.id === 'appearance')
+    if (!page) throw new Error('外观页不在页表里')
+    const render = () => renderToStaticMarkup(<page.Page controller={controller} show={(id) => id === 'language'} />)
+    try {
+      expect(render()).toContain('界面语言')
+      await activateLocale('en')
+      const english = render()
+      expect(english).toContain('Language')
+      expect(english).toContain('System')
+      expect(english).toContain('English')
+      // 除了语言的自称「简体中文」，没有一个汉字
+      expect(english.replace('简体中文', '')).not.toMatch(/[\u4e00-\u9fff]/)
+    } finally {
+      await activateLocale('zh-CN')
+    }
+    expect(render()).toContain('跟随系统')
   })
 })
