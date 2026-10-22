@@ -15,7 +15,7 @@ import { TARGET_MODES, type TargetMode, type TargetPortfolio } from '../kit/targ
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
-import { usePositionBookInput } from '../positions/use-book-input'
+import { usePositionBookInput } from '../ledger-tables/use-book-input'
 import { buildRebalance, specFromDirectory, tradeRules, type Rebalance, type RebalanceSummary } from './rebalance'
 import { rebalanceColumns } from './rebalance-columns'
 import { barScale, deskRows, pct, driftText, type DeskRow, type DeskView } from './rebalance-rows'

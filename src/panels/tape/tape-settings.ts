@@ -3,7 +3,7 @@ import type { QuantityUnits } from '../kit/quantity-format'
 import { tableAppearance, type TableAppearance } from '../kit/table-appearance'
 import type { ColumnState, Settings } from '../kit/types'
 import type { TapeColors } from './tape-draw'
-import type { TapeSide } from './tape-model'
+import type { TapeSide } from '../kit/tape-model'
 
 // 面板设置 → 磁带的显示参数。设置项定义在 spec.tsx（外观是表格面板共用的那一套加 ATAS Smart Tape 的配色，筛选照 OpenMarket 的 Tape
 // 与 ATAS 的 Filters），这里只取值：设置窗已按字段类型校验过，取不到时按默认算。

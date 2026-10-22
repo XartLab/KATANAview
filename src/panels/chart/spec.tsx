@@ -55,11 +55,11 @@ import {
   labelOf,
   SCALES,
   timeframeLabel,
-  TIMEFRAMES,
   TIME_ZONES,
   toggle,
   TPO_NAME,
 } from './shared'
+import { TIMEFRAMES } from '../kit/timeframe-presets'
 import { CustomIntervalDialog } from './CustomIntervalDialog'
 import { TimeframeDialog } from './TimeframeDialog'
 import { ReplayDateDialog } from './ReplayDateDialog'
@@ -80,7 +80,7 @@ import {
   shortLabel,
   validIntervalKey,
 } from './timeframes'
-import { CloseDialog } from '../positions/CloseDialog'
+import { CloseDialog } from '../ledger-tables/CloseDialog'
 import { ONE_TAP_FIELD } from '../kit/one-tap'
 import { PNL_UNITS } from './position-pnl'
 import { saveScreenshot } from './LiveChart'

@@ -3,7 +3,7 @@ import { groupTool } from '../kit/common-tools'
 import type { PanelSpec } from '../kit/types'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import { addExecutionTool, importCsvTool, tableSettingsTool } from '../ledger-tables/ledger-tools'
-import { CloseDialog } from './CloseDialog'
+import { CloseDialog } from '../ledger-tables/CloseDialog'
 import { positionColumnSpecs, positionFields } from './positions-columns'
 import { PositionsBody } from './PositionsBody'
 

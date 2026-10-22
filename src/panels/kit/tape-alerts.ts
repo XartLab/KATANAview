@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { PITCHES, type Pitch } from '../kit/alert-sound'
-import type { QuantityUnits } from '../kit/quantity-format'
-import type { Layer, LayerInput } from '../kit/types'
+import { PITCHES, type Pitch } from './alert-sound'
+import type { QuantityUnits } from './quantity-format'
+import type { Layer, LayerInput } from './types'
 import { inRange, quantityOf, type TapeRow } from './tape-model'
 
 // 磁带的提醒（ATAS Smart Tape 的 Alerts，2026-10-08 读自 help.atas.net 的「Alerts in Smart Tape」）：可以建多条，每条看一种量

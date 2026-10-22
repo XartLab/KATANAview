@@ -8,9 +8,9 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import type { PanelDialogProps } from '../kit/types'
-import { FormMessage } from '../ledger-tables/FormMessage'
-import { instrumentCode, readAccounts, readLiveOrders } from '../ledger-tables/ledger-view'
-import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
+import { FormMessage } from './FormMessage'
+import { instrumentCode, readAccounts, readLiveOrders } from './ledger-view'
+import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
 import {
   asCloseRequest,
   partialError,

@@ -13,8 +13,8 @@ import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { PanelState } from '../kit/PanelState'
-import { ConfirmButton } from './ConfirmButton'
-import { formatAmount, formatPercent, formatPnl, formatRatio, pnlClass } from './journal-view'
+import { ConfirmButton } from '../ledger-tables/ConfirmButton'
+import { formatAmount, formatPercent, formatPnl, formatRatio, pnlClass } from '../ledger-tables/journal-view'
 import { PlaybookDialog } from './PlaybookDialog'
 
 // 剧本页（照 ATAS X Playbooks，#232 实测：标题「Create and track performance of your trading strategies」、Add Playbook、

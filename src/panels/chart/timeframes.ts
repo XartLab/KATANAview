@@ -20,13 +20,13 @@ import {
   PNF_REVERSAL,
   REVERSAL_VALUE,
   TIMEFRAME_GROUPS,
-  TIMEFRAMES,
   chartRule,
   labelOf,
   orderFlowWindow,
   set,
   valueText,
 } from './shared'
+import { TIMEFRAMES } from '../kit/timeframe-presets'
 
 // 周期面板的模型：一个周期是一根时间柱（M5）、或一种非时间柱加大小（Range 100、Reversal 7/4、P&F 1000/3）。
 // 面板分节、每节的预设、收藏、自定义、哪一行是当前，都是这里的纯函数；界面（TimeframePanel）和数字键、工具条共用。

@@ -12,8 +12,8 @@ const SRC = fileURLToPath(new URL('../src/', import.meta.url))
 
 // 不自己订阅的文件和理由。
 const EXEMPT: Record<string, string> = {
-  'panels/trades/trades-columns.tsx': '列定义，只被 DataTable 渲染，DataTable 订阅',
-  'panels/orders/orders-columns.tsx': '列定义，只被 DataTable 渲染，DataTable 订阅',
+  'panels/ledger-tables/trades-columns.tsx': '列定义，只被 DataTable 渲染，DataTable 订阅',
+  'panels/ledger-tables/orders-columns.tsx': '列定义，只被 DataTable 渲染，DataTable 订阅',
   'shell/AlertToasts.tsx': '提示条的文字在告警触发那一刻定下，之后不改',
   'panels/bid-ask-tape/BidAskBody.tsx': '只在导出时取文件名里的时刻',
   'panels/chart/LiveChart.tsx': '只在导出时取文件名里的时刻',

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef, type AssetClass, type Instrument, type ProductType, type Quote24h } from '@katanaview/market'
-import { formatCompact } from '../kit/quantity-format'
-import type { WatchlistSort } from '../kit/watchlists'
+import { formatCompact } from './quantity-format'
+import type { WatchlistSort } from './watchlists'
 
 // 自选面板的纯逻辑（照 OpenMarket Watchlist，2026-10-08 读自其用户指南）：一行的数据、筛选、排序、多选与键盘移动、价格闪烁。
 // 列表本身（增删改、存哪）在 kit/watchlists.ts，这里只管怎么显示。

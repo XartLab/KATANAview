@@ -14,7 +14,7 @@ import {
 import { formatDateTime } from '../../time/format'
 import type { DisplayZone } from '../../time/zone'
 import type { LcdTone } from '../../ui/Lcd'
-import { formatDuration, formatPercent, formatRatio, pnlClass } from '../journal/journal-view'
+import { formatDuration, formatPercent, formatRatio, pnlClass } from '../ledger-tables/journal-view'
 import { tableCsv } from '../kit/data-table-model'
 import type { EquityCurvePoint } from '../kit/EquityCurve'
 import type { DataColumn } from '../kit/DataTable'

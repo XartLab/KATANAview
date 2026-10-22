@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { FieldSpec, PanelSpec } from '../kit/types'
-import { journalColumnSpecs, JOURNAL_SORT } from '../journal/journal-columns'
-import { CloseDialog } from '../positions/CloseDialog'
+import { journalColumnSpecs, JOURNAL_SORT } from '../ledger-tables/journal-columns'
+import { CloseDialog } from '../ledger-tables/CloseDialog'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import { ReplayTradingBody } from './ReplayTradingBody'
 import { PAGES } from './replay-trading-view'

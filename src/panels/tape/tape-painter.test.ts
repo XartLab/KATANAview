@@ -6,7 +6,7 @@ import type { PainterEnv } from '../kit/paint-protocol'
 import { tapeSpec } from './spec'
 import { TAPE_COLUMN_IDS } from './tape-draw'
 import { CLEAR_COMMAND } from '../kit/freeze-clear'
-import type { TapeAlert } from './tape-alerts'
+import type { TapeAlert } from '../kit/tape-alerts'
 import { createTapePainter, type TapeAlertEvent, type TapePaintView, type TapeStatus } from './tape-painter'
 import { tapeView } from './tape-settings'
 

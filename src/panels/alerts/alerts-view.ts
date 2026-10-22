@@ -6,7 +6,7 @@ import { conditionName, type AlertStatus, type AlertTrigger, type PriceAlert } f
 import type { HostWorkspaces } from '../kit/host'
 import { formatDayMinute } from '../../time/format'
 import type { PanelContext } from '../kit/types'
-import { ALERT_REF, alertLabel, alertUnit, parseAlert } from '../tape/tape-alerts'
+import { ALERT_REF, alertLabel, alertUnit, parseAlert } from '../kit/tape-alerts'
 
 // 告警面板的纯逻辑：筛选、排序、每一格写什么。告警本身（增删改、判定）在 kit/alerts.ts；磁带提醒存成各磁带面板的图层（tape/tape-alerts.ts）。
 // 状态的颜色照 TradingView 的告警管理：生效绿、已触发停止橙、手动停止灰、已过期红。

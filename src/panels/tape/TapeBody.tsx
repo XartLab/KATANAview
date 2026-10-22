@@ -16,7 +16,7 @@ import { tableStyle } from '../kit/table-appearance'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { layoutTapeColumns, readTapePalette } from './tape-draw'
 import { StrengthBar } from './StrengthBar'
-import { tapeAlerts } from './tape-alerts'
+import { tapeAlerts } from '../kit/tape-alerts'
 import { TAPE_PAINTER, type TapeAlertEvent, type TapePaintView, type TapeStatus } from './tape-painter'
 import { tapeView } from './tape-settings'
 

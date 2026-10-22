@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { boundKeys } from '../../analysis/definition'
 import { BUILT_IN_TOOLS, builtInTool } from '../../analysis/tools'
-import { TIMEFRAMES } from '../chart/shared'
+import { TIMEFRAMES } from '../kit/timeframe-presets'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { PanelSpec } from '../kit/types'
 import { AnalysisBody } from './AnalysisBody'
