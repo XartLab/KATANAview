@@ -7,6 +7,7 @@ const row = (over: Partial<JournalRow>): JournalRow => ({
   key: 'k',
   accountId: 'a',
   accountSource: 'live',
+  estimated: false,
   instrument: 'BTCUSDT.P@binance',
   closeId: 't',
   openId: null,

@@ -22,6 +22,7 @@ import {
 } from '../connections/agent-permissions'
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
+import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import {
   addLayer,
@@ -53,6 +54,7 @@ import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { collectPending, createProposals, type PendingItem } from './proposals'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
 import { decodeAppearance, sameAppearance, type Appearance } from '../styles/appearance'
+import { DEFAULT_LANGUAGE, decodeLanguage, type Language } from '../i18n/locale'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
 import { displayClock } from '../time/clock'
 import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
@@ -150,6 +152,8 @@ function loadPrefs(storage: StoragePort): Prefs {
     oneTap: false,
     displayZone: DEFAULT_DISPLAY_ZONE,
     hotkeys: {},
+    language: DEFAULT_LANGUAGE,
+    replayTemplates: [],
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -173,6 +177,8 @@ function loadPrefs(storage: StoragePort): Prefs {
       oneTap: value.oneTap === true,
       displayZone: decodeDisplayZone(value.displayZone),
       hotkeys: decodeHotkeyBindings(value.hotkeys),
+      language: decodeLanguage(value.language),
+      replayTemplates: decodeReplayTemplates(value.replayTemplates),
     }
   } catch {
     return empty
@@ -778,6 +784,17 @@ export function createConsoleController(
         indicatorFavorites: favorites.includes(ref) ? favorites.filter((item) => item !== ref) : [...favorites, ref],
       })
     },
+    saveReplayTemplate: (template: ReplayTemplate): ActionResult => {
+      const prefs = freshPrefs()
+      const next = upsertReplayTemplate(prefs.replayTemplates, template)
+      if (!next) return fail(`回放模板满了（最多 ${prefs.replayTemplates.length} 个），先删几个`)
+      commitPrefs({ ...prefs, replayTemplates: next })
+      return ok()
+    },
+    removeReplayTemplate: (name: string) => {
+      const prefs = freshPrefs()
+      commitPrefs({ ...prefs, replayTemplates: prefs.replayTemplates.filter((item) => item.name !== name) })
+    },
     toggleTimeframeFold: (section: string) => {
       const prefs = freshPrefs()
       const folds = prefs.timeframeFolds
@@ -890,6 +907,12 @@ export function createConsoleController(
     resetHotkeys: () => {
       const prefs = freshPrefs()
       if (Object.keys(prefs.hotkeys).length > 0) commitPrefs({ ...prefs, hotkeys: {} })
+    },
+    /** 界面语言（跟随系统或固定一种）：从存储现读再改；不认识的值不改。 */
+    setLanguage: (language: Language) => {
+      if (decodeLanguage(language) !== language) return
+      const prefs = freshPrefs()
+      if (prefs.language !== language) commitPrefs({ ...prefs, language })
     },
     /** 提示音的总音量与静音：从存储现读再改（别的标签页可能刚改过）。 */
     setSound: (patch: Partial<SoundSettings>) => {

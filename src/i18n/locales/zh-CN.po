@@ -1,0 +1,231 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-10-22 20:02+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#: src/shell/hotkey-settings-model.ts
+msgctxt "列举"
+msgid "、"
+msgstr "、"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "{code} · {timeframe} · 从 {start} · {speed}"
+msgstr "{code} · {timeframe} · 从 {start} · {speed}"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
+msgstr "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
+
+#: src/shell/hotkey-settings-model.ts
+msgid "{shown} 已经给了{names}，没有存"
+msgstr "{shown} 已经给了{names}，没有存"
+
+#: src/shell/hotkey-settings-model.ts
+msgid "「{name}」（{scope}）"
+msgstr "「{name}」（{scope}）"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "从头开始"
+msgstr "从头开始"
+
+#. placeholder {0}: template.name
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "从头开始「{0}」"
+msgstr "从头开始「{0}」"
+
+#: src/shell/hotkey-settings-model.ts
+msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
+msgstr "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "全部恢复默认"
+msgstr "全部恢复默认"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "关闭"
+msgstr "关闭"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "删除"
+msgstr "删除"
+
+#. placeholder {0}: template.name
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "删除「{0}」"
+msgstr "删除「{0}」"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "占用"
+msgstr "占用"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "历史缓存上限"
+msgstr "历史缓存上限"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "取消"
+msgstr "取消"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
+msgstr "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "回放模板"
+msgstr "回放模板"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
+msgstr "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "存成模板"
+msgstr "存成模板"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "存过的回放模板"
+msgstr "存过的回放模板"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "已存为「{trimmed}」"
+msgstr "已存为「{trimmed}」"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "已改"
+msgstr "已改"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "已替换「{trimmed}」"
+msgstr "已替换「{trimmed}」"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "已用 {used} / {cap}"
+msgstr "已用 {used} / {cap}"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "快捷键"
+msgstr "快捷键"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "恢复默认"
+msgstr "恢复默认"
+
+#. placeholder {0}: def.name
+#: src/shell/HotkeySettingsPage.tsx
+msgid "恢复默认：{0}"
+msgstr "恢复默认：{0}"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "按 K 线估算"
+msgstr "按 K 线估算"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "按下新的组合键（Esc 取消，Backspace 清除）"
+msgstr "按下新的组合键（Esc 取消，Backspace 清除）"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "搜索：动作名或键，如 截图、Alt+R"
+msgstr "搜索：动作名或键，如 截图、Alt+R"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "搜索快捷键"
+msgstr "搜索快捷键"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "改键"
+msgstr "改键"
+
+#. placeholder {0}: def.name
+#: src/shell/HotkeySettingsPage.tsx
+msgid "改键：{0}"
+msgstr "改键：{0}"
+
+#: src/panels/chart/replay-coverage.ts
+msgid "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
+msgstr "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
+
+#: src/panels/chart/replay-coverage.ts
+msgid "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
+msgstr "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgctxt "没有快捷键"
+msgid "无"
+msgstr "无"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "本机服务没有回应"
+msgstr "本机服务没有回应"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "本机服务没有数据目录，历史只缓存在内存里，重启就没了；上限与清空不适用。"
+msgstr "本机服务没有数据目录，历史只缓存在内存里，重启就没了；上限与清空不适用。"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "本机服务没连上：连上以后才能看和改历史缓存。"
+msgstr "本机服务没连上：连上以后才能看和改历史缓存。"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "模板名字"
+msgstr "模板名字"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "正在读…"
+msgstr "正在读…"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "没存上"
+msgstr "没存上"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "没有对得上的快捷键。"
+msgstr "没有对得上的快捷键。"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "清空历史缓存"
+msgstr "清空历史缓存"
+
+#: src/shell/HotkeySettingsPage.tsx
+msgid "清除"
+msgstr "清除"
+
+#. placeholder {0}: def.name
+#: src/shell/HotkeySettingsPage.tsx
+msgid "清除：{0}"
+msgstr "清除：{0}"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "界面语言"
+msgstr "界面语言"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "给模板起个名字"
+msgstr "给模板起个名字"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "跟随系统"
+msgstr "跟随系统"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
+msgstr "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "还没有模板：开始一段回放后在这里存。"
+msgstr "还没有模板：开始一段回放后在这里存。"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "还没有模板：给现在这段回放起个名字存下来。"
+msgstr "还没有模板：给现在这段回放起个名字存下来。"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
+msgstr "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
+msgstr "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"

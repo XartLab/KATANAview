@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { renderToStaticMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
+import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vite-plus/test'
+import { activateLocale, i18n } from '../i18n/i18n'
 import type { StoragePort } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
 import { HotkeySettingsPage } from './HotkeySettingsPage'
+import { rejectHotkey } from './hotkey-settings-model'
 
 const memory = (): StoragePort => {
   const data = new Map<string, string>()
@@ -14,6 +18,8 @@ const memory = (): StoragePort => {
     },
   }
 }
+
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 const row = (html: string, id: string) => {
   const start = html.indexOf(`data-hotkey="${id}"`)
@@ -43,5 +49,21 @@ describe('设置 › 快捷键', () => {
     expect(reset).not.toContain('aria-label="Alt+R"')
     expect(row(html, 'chart.goToDate')).toContain('>无<')
     expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>全部恢复默认/)
+  })
+
+  it('切到英文：按钮、提示与撞键原因都是英文（动作名还在快捷键表里，没搬）', async () => {
+    try {
+      await activateLocale('en')
+      const html = renderToStaticMarkup(
+        <HotkeySettingsPage controller={createConsoleController(memory())} show={() => true} />,
+      )
+      expect(html).toContain('Reset all')
+      expect(html).toContain('aria-label="Change: 重置图表视图"')
+      expect(rejectHotkey('chart.resetView', 'Alt+G', {}, 'windows')).toBe(
+        'Alt+G is already used by "转到日期" (图表面板); not saved',
+      )
+    } finally {
+      await activateLocale('zh-CN')
+    }
   })
 })

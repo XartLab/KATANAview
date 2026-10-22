@@ -208,3 +208,18 @@ test('alerts: 告警在当前格子里打开告警面板', async ({ page }) => {
   await page.getByRole('menuitem', { name: '告警' }).click()
   await expect(page.getByRole('region', { name: /^告警（窗格/ })).toBeVisible()
 })
+
+test('settings-replay: 设置 › 回放 有历史缓存的上限与清空；没连本机服务时写明原因，清空按钮不能点', async ({
+  page,
+}) => {
+  await openMenu(page)
+  await page.getByRole('menuitem', { name: '设置' }).click()
+  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '回放' }).click()
+  const dialog = page.getByRole('dialog', { name: '设置' })
+  await expect(
+    dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '回放' }),
+  ).toHaveAttribute('aria-current', 'true')
+  await expect(dialog.getByRole('spinbutton', { name: '历史缓存上限' })).toBeVisible()
+  await expect(dialog.getByRole('status')).toHaveText('本机服务没连上：连上以后才能看和改历史缓存。')
+  await expect(dialog.getByRole('button', { name: '清空历史缓存' })).toBeDisabled()
+})

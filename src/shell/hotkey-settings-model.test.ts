@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../i18n/i18n'
 import { HOTKEY_CATEGORIES, HOTKEYS } from '../hotkeys/hotkey-table'
 import { hotkeyGroups, rejectHotkey } from './hotkey-settings-model'
 
 // 设置 › 快捷键的纯逻辑（#239）：分组、搜索、录到的键能不能存。
+
+beforeAll(() => activateLocale('zh-CN'))
 
 describe('分组与搜索', () => {
   it('不搜时按分类列出表里的全部动作，分类的顺序即表里的顺序', () => {

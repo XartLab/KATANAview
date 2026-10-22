@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { parseHotkey, type Hotkey } from '@tanstack/hotkeys'
 import { hotkeyConflicts, keysOf, type HotkeyBindings } from '../hotkeys/bindings'
 import {
@@ -46,6 +47,9 @@ export function hotkeyGroups(query: string, bindings: HotkeyBindings, platform?:
     .filter((group) => group.defs.length > 0)
 }
 
+/** 「动作名」（范围）：动作名与范围名在快捷键表里，还没搬进 Lingui。 */
+const quoted = (name: string, scope: string) => t`「${name}」（${scope}）`
+
 /**
  * 录到的键能不能给这个动作：能存是 null，不能存是写给用户看的原因（录键器把它当拒绝，继续等下一个键）。
  * 撞车不存（照 ATAS X Hot keys 改键时的冲突提示，待核对）；全局的键要带 Ctrl / ⌘ / Alt，不然在输入框里打字也会被它拦走。
@@ -60,11 +64,14 @@ export function rejectHotkey(
   if (!def) return null
   if (def.scope === 'global') {
     const parsed = parseHotkey(keys as Hotkey, platform)
-    if (!parsed.ctrl && !parsed.meta && !parsed.alt)
-      return `全局快捷键要带 Ctrl、⌘ 或 Alt：${keysText(keys, platform)} 没有存`
+    const shown = keysText(keys, platform)
+    if (!parsed.ctrl && !parsed.meta && !parsed.alt) return t`全局快捷键要带 Ctrl、⌘ 或 Alt：${shown} 没有存`
   }
   const clash = hotkeyConflicts(id, [keys], bindings)
   if (clash.length === 0) return null
-  const names = clash.map((other) => `「${other.name}」（${HOTKEY_SCOPES[other.scope]}）`).join('、')
-  return `${keysText(keys, platform)} 已经给了${names}，没有存`
+  const names = clash
+    .map((other) => quoted(other.name, HOTKEY_SCOPES[other.scope]))
+    .join(t({ message: '、', context: '列举' }))
+  const shown = keysText(keys, platform)
+  return t`${shown} 已经给了${names}，没有存`
 }

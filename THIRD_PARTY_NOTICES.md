@@ -46,9 +46,18 @@ https://github.com/JetBrains/JetBrainsMono).
 
 ## Vendored third-party code
 
-None. The repository has no vendored third-party source, and it does not contain the TradingView Charting Library or its
+The only vendored third-party material is a set of Claude Code skills (agent instructions in Markdown, not shipped in the
+built application) in [`.claude/skills/`](.claude/skills/README.md):
+
+| Skills | Source | Copyright | License text |
+| --- | --- | --- | --- |
+| `grilling`, `codebase-design`, `diagnosing-bugs` | https://github.com/mattpocock/skills | Copyright (c) 2026 Matt Pocock | MIT, [`LICENSE-mattpocock-skills.txt`](.claude/skills/LICENSE-mattpocock-skills.txt) |
+| `verification-before-completion`, `receiving-code-review` | https://github.com/obra/superpowers | Copyright (c) 2025 Jesse Vincent | MIT, [`LICENSE-superpowers.txt`](.claude/skills/LICENSE-superpowers.txt) |
+
+There is no other vendored third-party source. The repository does not contain the TradingView Charting Library or its
 licensed vendor bundle. TradingView, ATAS and OpenMarket were used as references for behavior and layout; the
-repository rule is to read and measure them and not to copy code or assets.
+repository rule is to read and measure them and not to copy code or assets. Code ported from open-source projects under
+a license compatible with AGPL-3.0 is allowed and is listed in this section, with its source and license, when it is added.
 
 ## npm dependencies
 
@@ -71,6 +80,10 @@ The chart package depends on `three` (MIT, Copyright 2010-2026 three.js authors)
 Copyright 2022 IX JB; named in [`packages/chart/NOTICE`](packages/chart/NOTICE)). The chat panel is drawn with
 `@assistant-ui/react` (MIT, Copyright 2026 AgentbaseAI Inc.), which brings most of the extra MIT packages (Radix UI,
 zustand and others).
+
+The web edition's program is a Node.js single executable: it carries the Node.js runtime (MIT, with the licenses of
+the libraries Node.js bundles), whose license text ships next to it as `LICENSE.node.txt`, and the local service's
+dependencies, among them `sirv` (MIT) for serving the interface.
 
 The built application bundles these dependencies, so a distributed build has to carry their copyright and license
 notices. Generating that file at build time is not done yet.

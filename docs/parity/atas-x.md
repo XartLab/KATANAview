@@ -13,21 +13,21 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
-| 1. Modules / widgets（模块与小组件） | 42 | 7 | 14 | 13 | 8 | 0 |
+| 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 60 | 36 | 22 | 4 | 0 |
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
 | 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
-| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 13 | 21 | 6 | 3 | 0 |
+| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 15 | 20 | 4 | 3 | 1 |
 | 9. Heatmap module（热力图模块） | 34 | 9 | 9 | 12 | 4 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
 | 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 10 | 17 | 22 | 4 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **171** | **183** | **436** | **191** | **1** |
+| **合计** | **982** | **174** | **181** | **434** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -43,7 +43,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 8 | Options Strategy Analyzer (Beta) | 期权策略分析（从 Option Board 打开；P&L 曲线、情景价） | 等后端 | 没有期权数据 | [#173] | [KB-optstrat]; [CL-MBO] |
 | 9 | Alerts | 告警窗口（Home → Alerts，显示全部已触发告警） | 有 | 告警面板（alerts）「触发记录」页列出全部已触发告警，另有告警列表与磁带提醒页 | — | [KB-alerts] |
 | 10 | Following Manager | 跟单管理（Provider → Followers；Positions/Orders 模式） | 等后端 | 有入口：目录「复制交易」是未实装卡；要账户与下单 | [#172] | [KB-follow] |
-| 11 | Replay (Market Replay) | 行情回放（历史数据模拟器（第 8 节）） | 部分 | 图表回放（照 TradingView 的 Bar Replay，#251）：图表工具条的回放按钮、底部控制条；单图或全部图表；只能回放模拟市场，回放里不能模拟下单 | [#163] | [KB-home]; [ATAS-replay] |
+| 11 | Replay (Market Replay) | 行情回放（历史数据模拟器（第 8 节）） | 有 | 图表回放（照 TradingView 的 Bar Replay，#251）：图表工具条的回放按钮、底部控制条；单图或全部图表；回放模拟市场和币安、OKX 的真实历史（经本机服务，#394），取过的历史缓存在本机（设置 › 回放）；回放交易：回放账户、下单面板、图上下单，按逐笔撮合，没有逐笔的那段按 K 线估算并永久标出来 | [#163] | [KB-home]; [ATAS-replay] |
 | 12 | Connection | 连接管理（配置交易账户与行情源） | 部分 | 菜单 › 连接：只有行情源（模拟行情）开关；交易账户等后端 | [#172] | [KB-home]; [KB-connwin] |
 | 13 | Workspaces | 工作区窗口（保存工作层与窗口集合） | 有 | 工作区：分格、标签、联动组；菜单 › 工作区 › 工作区管理（添加、加载、导入、导出） | — | [KB-home]; [KB-ws] |
 | 14 | Logs | 日志（用户与系统操作日志；8.0.12 加 "Open logs folder"） | 部分 | 日志面板（logs，目录「工具」组，菜单 › 帮助 › 日志）：时间（倒序）、来源、消息，按级别着色；错误 / 警告 / 信息 / 调试四个开关、自动滚动、日志设置（按来源树设级别、子来源继承、保留行数 1000）；「打开日志目录」换成导出文本；另加按来源筛选与搜索。记数据源与 Agent 的连接 / 断开 / 出错、告警触发与过期、工作区操作、Agent 动作、面板出错、全局异常。缺：Keep days（写文件，浏览器里不做，日志只存内存）、Log keyboard（记按键，建议不做：隐私）；画图 Worker 里的错误还没转进来 | [#160] | [KB-home]; [CL-12] |
@@ -201,7 +201,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 119 | Max Candles per Chart | 单图最大 K 数（Common Settings） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#161] | [KB-common] |
 | 120 | Orders at same price separate/grouped | 同价订单分组（7.0.9） | 等后端 | 要订单 | [#172] | [CL-709] |
 | 121 | Indicators list on chart | 图上指标列表（折叠/展开；打开设置、隐藏、移除、最小化面板） | 部分 | 主图例、副图图例每个指标一行，悬停出设置/显示隐藏/移除；副图可折叠成细条、最大化（窗格按钮）；缺折叠列表 | [#161] | [KB-indnav] |
-| 122 | Chart context menu (Buy Limit / Set alert / Chart Trader / Go to date / Change Instrument / Mode / Mouse / Templates / Indicators / Drawing objects / Clone / Trading session / Refresh / Reload / Reset / Export / Settings) | 图表右键菜单（2026-10-10 在 ATAS X 里读，记在 #221） | 部分 | 图上右键照 TradingView 的结构排（#224），ATAS 的几项补进来：Go to date → 「转到日期…」Alt+G，Mode → 「图型 ▸」（Shift 键同 ATAS），Mouse → 「鼠标 ▸」（指针三项、同步十字线、滚轮缩放），Templates → 「模板 ▸」，Clone → 「克隆图表」（在整个布局右侧开一个配置相同的新格子），Reset → 「重置图表视图」Alt+R，Export → 「导出图表数据」（CSV），Settings → 「设置…」，Set alert → 「在 <价> 添加告警…」；下单项（Buy Limit / Sell Stop）平铺在告警后面，回放交易时可用，别的时候置灰写「没有账户」；没有 Chart Trader / Lock trading、Change Instrument（工具条与打字搜品种）、Indicators 与 Drawing objects 子菜单（指标在工具条与 / 键，绘图在左侧绘图栏）、Trading session、Refresh、Reload all historical data、Add replay template | [#161] | [KB-chartwin] |
+| 122 | Chart context menu (Buy Limit / Set alert / Chart Trader / Go to date / Change Instrument / Mode / Mouse / Templates / Indicators / Drawing objects / Clone / Trading session / Refresh / Reload / Reset / Export / Settings) | 图表右键菜单（2026-10-10 在 ATAS X 里读，记在 #221） | 部分 | 图上右键照 TradingView 的结构排（#224），ATAS 的几项补进来：Go to date → 「转到日期…」Alt+G，Mode → 「图型 ▸」（Shift 键同 ATAS），Mouse → 「鼠标 ▸」（指针三项、同步十字线、滚轮缩放），Templates → 「模板 ▸」，Clone → 「克隆图表」（在整个布局右侧开一个配置相同的新格子），Reset → 「重置图表视图」Alt+R，Export → 「导出图表数据」（CSV），Settings → 「设置…」，Set alert → 「在 <价> 添加告警…」；下单项（Buy Limit / Sell Stop）平铺在告警后面，回放交易时可用，别的时候置灰写「没有账户」；没有 Chart Trader / Lock trading、Change Instrument（工具条与打字搜品种）、Indicators 与 Drawing objects 子菜单（指标在工具条与 / 键，绘图在左侧绘图栏）、Trading session、Refresh、Reload all historical data；Add replay template 对到「存成回放模板…」 | [#161] | [KB-chartwin] |
 
 ## 3. Indicators（指标，逐个列出）
 
@@ -919,10 +919,10 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Data mode: Generated ticks and the DOM | 全生成数据（最快，深度不限） | 没有 | 没有从 K 线生成逐笔与盘口的模式；我们回放的是模拟市场自己的数据 | [#163] | [ATAS-replay] |
+| 1 | Data mode: Generated ticks and the DOM | 全生成数据（最快，深度不限） | 不做 | 生成的逐笔与盘口会让磁带、足迹显示假成交（决策记录 0005）；没有逐笔的那段只在撮合里按 K 线估算成交，面板不显示合成数据，界面标「按 K 线估算」（0032） | [#163] | [ATAS-replay] |
 | 2 | Data mode: Ticks + generated DOM | 真实逐笔+生成盘口 | 等后端 | 要真实历史逐笔 | [#173] | [ATAS-replay] |
-| 3 | Data mode: Ticks + DOM | 真实逐笔+L2（最精确） | 部分 | 回放模拟市场的逐笔 + 盘口；真实行情的历史逐笔与盘口等后端（面板里写明） | [#163] | [ATAS-replay] |
-| 4 | Playback speed x1–x1000 | 回放倍速 | 部分 | ×1、×2、×5、×10、×30、×60（`REPLAY_SPEEDS`），最高 60 倍 | [#163] | [ATAS-replay] |
+| 3 | Data mode: Ticks + DOM | 真实逐笔+L2（最精确） | 部分 | 回放模拟市场的逐笔 + 盘口，币安、OKX 的真实历史逐笔（逐笔能取多久看交易所，选日期时写明）；交易所不提供盘口历史，回放里盘口显示不支持 | [#163] | [ATAS-replay] |
+| 4 | Playback speed x1–x1000 | 回放倍速 | 有 | ×1、×2、×5、×10、×30、×60、×100、×300、×1000（`REPLAY_SPEEDS`）；×100 以上只给秒级的回放周期（每秒最多走 1 小时市场时间，再快逐笔会被跳过、回放撮合漏单），周期换大了速度自动退到 ×60 | [#163] | [ATAS-replay] |
 | 5 | Pause / fast-forward / slow down | 暂停与快慢 | 有 | 回放控制条：播放 / 暂停、前进一根、随时换速度与回放周期 | — | [ATAS-replay] |
 | 6 | Up to 20 instruments simultaneously | 多品种同步 | 有 | 回放整个模拟市场，所有品种同一时钟走，不限个数；范围选「全部图表」时各图同步 | — | [ATAS-replay] |
 | 7 | Any footprint / non-standard timeframes / indicators / heatmaps in replay | 全分析工具可用 | 部分 | 图表（含非时间柱里能回放的、指标）；范围「全部图表」时市场深度、磁带、热力图也跟回放时刻走；足迹、TPO、Renko、Range、Line break、Kagi、P&F 图型不支持回放（照 TradingView）；回放时图表不显示 K 线倒计时 | [#163] | [ATAS-replay] |
@@ -938,7 +938,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 17 | Connection settings locked during replay | 回放锁连接（8.0.15；8.0.14 回放中禁换品种） | 没有 | 建议不做：回放源独立于实时连接，回放中换品种、开关连接都不影响回放 | [#171] | [CL-15]; [CL-14] |
 | 18 | Loop playback | 循环播放（8.0.12） | 没有 | 放到追上现在就停 | [#172] | [CL-12] |
 | 19 | Replay time zone selection | 回放时区（8.0.12） | 有 | 回放起点的输入与读数都按这张图的时区（跟随全局显示时区 / 交易所 / UTC / 本地），输入框旁写明时区名；回放交易面板里的时刻同一个时区（#193） | [#163] | [CL-12] |
-| 20 | Replay templates | 回放模板（7.0.10 回放中用模板；8.0.13 图表段存为回放模板） | 没有 | 没有 | [#163] | [CL-7010]; [CL-13] |
+| 20 | Replay templates | 回放模板（7.0.10 回放中用模板；8.0.13 图表段存为回放模板） | 有 | 回放控制条「模板」存下这一段（品种、周期、起点、回放周期、速度、单图 / 全部图表），图上右键「存成回放模板…」把那根柱当起点存；从模板「从头开始」换回模板的设置、暂停在起点。模板跟账户走，不属于工作区；回放中照常能用图表模板（右键「模板 ▸」）。ATAS 模板里具体存哪些项没读到原文，待核对 | [#163] | [CL-7010]; [CL-13] |
 | 21 | Drawing tools during replay | 回放中绘图（7.0.9） | 没有 | 没有绘图 | [#163] | [CL-709] |
 | 22 | Alerts routed via AlertManager in fast replay | 快放告警限流（8.0.14） | 部分 | 价格告警回放时不判断（只看实时）；磁带提醒在回放成交上照常高亮，同一音高 0.4 秒内只响一次 | [#163] | [CL-14] |
 | 23 | Trading statistics: RealTime / History modes | 实时/历史模式（History：时间/账户/品种 + Load） | 部分 | 交易日志面板的过滤行：时段（全部、今天、7 天、30 天、3 月、1 年、自定义起止日）、账户、品种、剧本，选好立即算；没有实时 / 历史两种模式与 Load 按钮（台账里的成交一直在） | [#172] | [KB-stats] |

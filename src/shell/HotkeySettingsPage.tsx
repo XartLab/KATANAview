@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { HotkeyRecorder } from '@tanstack/hotkeys'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useState } from 'react'
@@ -18,6 +19,7 @@ import type { SettingsPageProps } from './settings-types'
 // 改过的键存进个人偏好，所有工作区共用，立刻生效（跟声音、时区一样）。设置项的 id 在 settings-pages.ts 的登记表里。
 
 export function HotkeySettingsPage({ controller, show }: SettingsPageProps) {
+  const { t } = useLingui()
   const bindings = useSelector(controller.store, (state) => state.prefs.hotkeys)
   const [query, setQuery] = useState('')
   const [recording, setRecording] = useState<HotkeyId | null>(null)
@@ -69,18 +71,18 @@ export function HotkeySettingsPage({ controller, show }: SettingsPageProps) {
     <div className="kc-tm kc-settings-rows kc-hk">
       <div className="kc-tm-new">
         <TextInput
-          aria-label="搜索快捷键"
-          placeholder="搜索：动作名或键，如 截图、Alt+R"
+          aria-label={t`搜索快捷键`}
+          placeholder={t`搜索：动作名或键，如 截图、Alt+R`}
           value={query}
           autoComplete="off"
           onChange={(event) => setQuery(event.target.value)}
         />
         <Button size="sm" disabled={customized === 0} onClick={() => controller.resetHotkeys()}>
-          全部恢复默认
+          {t`全部恢复默认`}
         </Button>
       </div>
-      <div className="kc-tm-list" role="table" aria-label="快捷键">
-        {groups.length === 0 && <p className="kc-tm-empty">没有对得上的快捷键。</p>}
+      <div className="kc-tm-list" role="table" aria-label={t`快捷键`}>
+        {groups.length === 0 && <p className="kc-tm-empty">{t`没有对得上的快捷键。`}</p>}
         {groups.map((group) => (
           <div key={group.category} role="rowgroup">
             <div className="k-label kc-tm-group" role="row">
@@ -101,47 +103,47 @@ export function HotkeySettingsPage({ controller, show }: SettingsPageProps) {
                   <span role="rowheader" className="kc-hk-name">
                     <b>{def.name}</b>
                     <small>{HOTKEY_SCOPES[def.scope]}</small>
-                    {changed && <small className="kc-hk-changed">已改</small>}
+                    {changed && <small className="kc-hk-changed">{t`已改`}</small>}
                   </span>
                   <span role="cell" className="kc-hk-keys">
                     {active ? (
                       <span className={`kc-hk-prompt${message ? ' is-bad' : ''}`} role="alert">
-                        {message ?? '按下新的组合键（Esc 取消，Backspace 清除）'}
+                        {message ?? t`按下新的组合键（Esc 取消，Backspace 清除）`}
                       </span>
                     ) : keys.length > 0 ? (
                       keys.map((combo) => <Keys key={combo} combo={combo} />)
                     ) : (
-                      <span className="kc-hk-none">无</span>
+                      <span className="kc-hk-none">{t({ message: '无', context: '没有快捷键' })}</span>
                     )}
                   </span>
                   <span role="cell" className="kc-tm-actions kc-hk-actions">
                     {active ? (
                       <Button size="sm" onClick={() => setRecording(null)}>
-                        取消
+                        {t`取消`}
                       </Button>
                     ) : (
-                      <Button size="sm" aria-label={`改键：${def.name}`} onClick={() => startRecording(id)}>
-                        改键
+                      <Button size="sm" aria-label={t`改键：${def.name}`} onClick={() => startRecording(id)}>
+                        {t`改键`}
                       </Button>
                     )}
                     <Button
                       size="sm"
-                      aria-label={`清除：${def.name}`}
+                      aria-label={t`清除：${def.name}`}
                       disabled={keys.length === 0}
                       onClick={() => {
                         controller.setHotkey(id, [])
                         setRecording(null)
                       }}
                     >
-                      清除
+                      {t`清除`}
                     </Button>
                     <Button
                       size="sm"
-                      aria-label={`恢复默认：${def.name}`}
+                      aria-label={t`恢复默认：${def.name}`}
                       disabled={!changed}
                       onClick={() => controller.setHotkey(id, null)}
                     >
-                      恢复默认
+                      {t`恢复默认`}
                     </Button>
                   </span>
                 </div>

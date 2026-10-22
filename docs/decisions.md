@@ -1219,6 +1219,16 @@
   `CHANGELOG.md` 不再手改。图表与市场包原来「Unreleased」下的 50 条、4 条搬成了片段，`pnpm changelog:preview` 能看到与原来一致的全文。
 - 包的版本号与 npm 发布要不要用 Changesets，仍留给包规范第 4 项。
 
+## 2026-10-22 · 前端各模块优先用或照搬开源实现，不从零写（Curry）
+
+- Curry 原话：「前端都是有现成开源的项目可以直接抄的 而不是从零搓」，并要求按功能模块分开推进。
+- 改掉 2026-10-06 起的「参照项目只读、量，不抄代码」：商业产品（TradingView、ATAS、OpenMarket、Vela）仍然只参照；许可证与 AGPL-3.0 兼容的开源项目
+  （MIT、ISC、BSD、Apache-2.0、MPL-2.0、GPL-3.0、AGPL-3.0）能直接用库就用库，能照搬实现就照搬，文件头写出处与许可证、记进 `THIRD_PARTY_NOTICES.md`。
+  GPL-2.0-only、无许可证、非商用（CC-BY-NC）、BUSL 与商业库不能搬。
+- 不变的：交易所连接仍然自己写（2026-10-20，为了原生支持双向持仓，#403）。
+- 模块与候选项目的清单（绘图 → lightweight-charts-drawing，指标与形态 → lightweight-charts-indicators，订单流与热力 → flowsurface，
+  对话面板 → assistant-ui）在各模块的 issue 里跟踪。
+
 ## 2026-10-22 · 回放接上币安、OKX 的真实历史（#394）
 
 - 用户 2026-10-22：项目推进太慢，回放要能放真实历史，用来日常复盘练手；先做币安和 OKX；数据只能经本机服务拿，不直接连 QuestDB。
@@ -1263,3 +1273,13 @@
 - 合并 main 时的取舍（主会话定的，2026-10-22）：#405 的 OKX 模拟盘（三盏灯、密钥表单、账户概览）放进「交易账户」一块，组件本身不动；那一块下面仍写「实盘账户还没开放」。OKX 的行情数据源跟别的数据源一样是「行情数据源」里的一张卡。
 - 待办：Graphite 下连接窗的截图基线需要在 Playwright 官方镜像里跑 Update screenshots 生成。
 - 待用户定：七段 DSEG7、LED Sixtyfour 的字体文件现在没有随应用打包，要不要打包另开票（点阵字体 Doto 已由 #484 打包）；`font-seg` / `font-led` 两个预留角色是否保留，等对应组件定。
+- 用户定的（2026-10-22，经前端模块计划「第二批」第 5 项）：国际化用 Lingui，先只搭底座、不搬文案（#382，决策记录 0034）。语言入口放在设置 › 外观，选项「跟随系统 / 简体中文 / English」，语言名用自称；日志与错误文字不翻（主会话按 #382 调研定的）。
+- 用户定的（2026-10-22）：先出网页版，桌面端以后用 Flutter；Electron 外壳冻结，不加新功能，先不删。网页版由本机服务自己托管界面（决策记录 0035，方案由 Claude 照 Jupyter 定：固定端口 7731、一次性登录链接换会话 cookie、单个可执行文件发布）。
+
+## 2026-10-22 · 随仓库带五个辅助思考的技能（用户要求，选哪些按 Claude 的推荐）
+
+- 用户问为什么不用 mattpocock/skills 和 superpowers 辅助思考。只收辅助思考的技能，不收流程框架（项目以前被 Spec-Kit、BMAD、OpenSpec 等拖垮过，
+  流程只留 Issues、看板与 ADR）。
+- 收：`grilling`、`codebase-design`、`diagnosing-bugs`（mattpocock/skills）与 `verification-before-completion`、`receiving-code-review`
+  （obra/superpowers），都是 MIT，复制进 `.claude/skills/`，k-atana 同一套。没收的与理由见 [.claude/skills/README.md](../.claude/skills/README.md)。
+- 插件 `mattpocock-skills` 照 2026-10-08 的决定继续可选，给要手动走 `/to-spec` 等流程的人用。

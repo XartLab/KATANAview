@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { renderToStaticMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
+import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vite-plus/test'
 import type { StoragePort } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
+import { activateLocale, i18n } from '../i18n/i18n'
 import { SETTINGS_PAGES } from './settings-pages'
+
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 const memory = (): StoragePort => {
   const data = new Map<string, string>()
@@ -39,6 +44,46 @@ describe('设置窗口的页表', () => {
         // 只有一项的页（时区）只显示这一项就是全部
         if (page.items.length > 1) expect(one.length).toBeLessThan(all.length)
       }
+    }
+  })
+
+  it('外观页的界面语言一项切到英文就写英文，切回中文写回中文，不用重建页面', async () => {
+    const controller = createConsoleController(memory())
+    const page = SETTINGS_PAGES.find((item) => item.id === 'appearance')
+    if (!page) throw new Error('外观页不在页表里')
+    const render = () => renderToStaticMarkup(<page.Page controller={controller} show={(id) => id === 'language'} />)
+    try {
+      expect(render()).toContain('界面语言')
+      await activateLocale('en')
+      const english = render()
+      expect(english).toContain('Language')
+      expect(english).toContain('System')
+      expect(english).toContain('English')
+      // 除了语言的自称「简体中文」，没有一个汉字
+      expect(english.replace('简体中文', '')).not.toMatch(/[\u4e00-\u9fff]/)
+    } finally {
+      await activateLocale('zh-CN')
+    }
+    expect(render()).toContain('跟随系统')
+  })
+
+  it('回放页：没连上本机服务时不假装有数，写明原因，清空按钮不能点', () => {
+    const page = SETTINGS_PAGES.find((item) => item.id === 'replay')!
+    const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
+    expect(html).toContain('本机服务没连上')
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>清空历史缓存<\/button>/)
+  })
+
+  it('回放页切到英文：没有一个汉字', async () => {
+    const page = SETTINGS_PAGES.find((item) => item.id === 'replay')!
+    try {
+      await activateLocale('en')
+      const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
+      expect(html).toContain('The local service isn&#x27;t connected')
+      expect(html).toContain('Clear history cache')
+      expect(html).not.toMatch(/[\u4e00-\u9fff]/)
+    } finally {
+      await activateLocale('zh-CN')
     }
   })
 })
