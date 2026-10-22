@@ -16,6 +16,8 @@ import { PanelBoundary } from './PanelBoundary'
 import { clampSplitRatio, snapSplitRatio, type SplitNode } from './split-tree'
 import type { ConsoleController } from './store'
 
+/** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
+export const MAIN_ID = 'kc-main'
 const GAP = splitterTuning.gapPx
 const EMPTY_BOOK = emptyBook()
 type SplitBranchNode = Extract<SplitNode, { kind: 'split' }>
@@ -430,7 +432,7 @@ export function WorkspaceCanvas({
   const paneLabel = (pane: WorkspacePane) =>
     pane.widgets[pane.activeWidgetIndex] ? panelName(pane.widgets[pane.activeWidgetIndex].kind) : '空白区域'
   return (
-    <main ref={mainRef} className="kc-main">
+    <main ref={mainRef} id={MAIN_ID} tabIndex={-1} className="kc-main">
       {narrow && layout.panes.length > 1 && (
         <nav className="kc-mobile-pane-tabs" aria-label="工作区区域">
           {layout.panes.map((pane) => (

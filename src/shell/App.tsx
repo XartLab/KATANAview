@@ -16,6 +16,7 @@ import { AlertToasts } from './AlertToasts'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
+import { SkipLink } from './SkipLink'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { MainMenu } from './MainMenu'
 import { PendingQueue } from './PendingQueue'
@@ -106,6 +107,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
 
   return (
     <div className="console-mode kc-app">
+      <SkipLink />
       <header className="kc-topbar">
         <h1 className="kc-visually-hidden">KATANA Console</h1>
         <MainMenu
