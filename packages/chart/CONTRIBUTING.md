@@ -27,7 +27,8 @@ and keep discussion focused on making the project better.
 - **Tests come with behaviour.** A fix or feature needs a test that fails without it.
 - **Docs move with code.** If you change the public interface, behaviour, or a rule, update
   the matching page under `docs/` in the same pull request.
-- **Changelog.** User-visible changes get an entry under `[Unreleased]` in `CHANGELOG.md`.
+- **Changelog.** User-visible changes get a changelog fragment: run `pnpm changelog:new` at the KatanaConsole root and pick
+  the `chart` project. `CHANGELOG.md` is generated from the fragments at release time, so do not edit it by hand.
 
 ## The gate
 

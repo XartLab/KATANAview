@@ -76,7 +76,7 @@ CI 和云端沙箱连不上 okx.com，假 OKX 只能证明「我们按这套规�
 在 GitHub 的 Actions 里手动触发「Release desktop」（`.github/workflows/release.yml`）：在自托管 runner 的 Playwright 镜像里装 wine，打 Linux AppImage 与 Windows 安装包，
 发一个标签为 `v<版本>` 的预发布版本（标签指向触发时的提交），两个安装包作为附件。版本取 `packages/desktop/package.json`；标签已存在就失败，不覆盖已发的版本。
 
-发新版：把 `packages/desktop/package.json`（和根目录 `package.json`）的版本号改掉，CHANGELOG 的「Unreleased」改成版本号与日期，合进 `main` 后触发。
+发新版：把 `packages/desktop/package.json`（和根目录 `package.json`）的版本号改掉，跑 `pnpm exec changie batch <版本> -j app` 和 `pnpm exec changie merge` 生成这一版的 CHANGELOG（见 [工作流程 · CHANGELOG](workflow.md#changelog)），合进 `main` 后触发。
 macOS 没有 runner，不出 dmg。
 
 ## 验证外壳

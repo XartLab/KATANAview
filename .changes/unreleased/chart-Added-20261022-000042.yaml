@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**19 built-in studies.** SMA, EMA, Bollinger Bands, VWAP, Ichimoku, Parabolic SAR, RSI, MACD,\nstochastic, CCI, MFI, OBV, ADL, ADX, volume, Delta, CVD, bid/ask volume and balance of power.\nStudies that need `buyVolume` report it as missing instead of drawing a guess."
+time: 2026-10-22T00:00:42Z

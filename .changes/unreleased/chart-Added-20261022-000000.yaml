@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**A prebuilt ESM package.** The package ships built ESM with type declarations (`dist/`) next to the source, and `three` is now an optional peer dependency that only the `@katanaview/chart/gpu` entry needs."
+time: 2026-10-22T00:00:00Z

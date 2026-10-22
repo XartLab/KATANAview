@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**A name-only last-price label.** When `lastPrice.label` is `off` or `line` but `lastPrice.name` is set, the engine\ndraws a label that carries only the name on the last-price row, in the colour and place of the last-price label with\nno price and no countdown, and the price axis widens to fit it. With the label on, the name still sits on the label\nas before."
+time: 2026-10-22T00:00:06Z
