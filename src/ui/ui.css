@@ -535,7 +535,7 @@
   position: relative;
   width: 14px;
   height: 14px;
-  margin-left: 6px;
+  margin-left: 5px;
   border-radius: 50%;
   background: var(--ink-300);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
@@ -544,7 +544,7 @@
     background-color 0.18s;
 }
 .k-sw-thumb[data-checked] {
-  transform: translateX(14px);
+  transform: translateX(16px);
   background: var(--ink-100);
 }
 .k-sw:focus-visible {
