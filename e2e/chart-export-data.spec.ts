@@ -39,16 +39,14 @@ async function exportCsv(page: Page) {
 }
 
 /**
- * 图例里最新一根（没有十字线时）的收盘价，用户看到的字。数字是逐位滚动的，滚出去的旧字（k-roll-out）还在 DOM 里，不算。
+ * 图例里最新一根（没有十字线时）的收盘价，用户看到的字。数字是逐位滚动的：滚出去的旧字由 CSS 画、不在文本里，innerText 读到的就是完整的当前数字（滚动中也是）。
  */
 const legendClose = (page: Page) =>
   page
     .locator('.kc-legend-row.is-symbol .kc-legend-kv.is-value')
     .filter({ has: page.locator('i', { hasText: '收' }) })
     .locator('.k-roll')
-    .evaluate((roll) =>
-      [...roll.querySelectorAll('.k-roll-slot')].map((slot) => slot.lastElementChild!.textContent).join(''),
-    )
+    .evaluate((roll) => (roll as HTMLElement).innerText)
 
 test('chart-export-data', async ({ page }) => {
   // 放大到只看得见一小段，导出的仍是已载入的全部柱：行数 = 柱数，首末行跟图上的数据一致。

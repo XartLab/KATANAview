@@ -14,12 +14,12 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 19 | 242 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 21 | 16 | 4 | 23 | 0 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 21 | 18 | 4 | 21 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 18 | 7 | 4 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 41 | 20 | 24 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 13 | 4 | 8 | 0 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **764** | **141** | **83** | **421** | **118** | **1** |
+| **合计** | **764** | **141** | **85** | **421** | **116** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -704,8 +704,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 40 | Trading → Instant order placement | 一键下单（需已连接券商） | 等后端 | 要券商连接 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 41 | Trading → Play sound for executions | 成交提示音 | 等后端 | 要成交回报 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 42 | Trading → Notifications | 交易通知（只拒单 / 全部事件） | 等后端 | 要账户事件 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 43 | Trading → Positions | 持仓线（盈亏显示为金额 / ticks / 百分比） | 等后端 | 要持仓 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 44 | Trading → Reverse button | 悬停显示反手按钮 | 等后端 | 要持仓 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 43 | Trading → Positions | 持仓线（盈亏显示为金额 / ticks / 百分比） | 部分 | 持仓线贴右侧价格轴，持仓、括号单（止盈止损线）的盈亏各有一个「金额 / 跳数 / 百分比」选项；回放账户与手工、导入账户（只读）都画；百分比的口径（按开仓均价）、跳数的小数位待核对；没有券商账户 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 44 | Trading → Reverse button | 悬停显示反手按钮 | 部分 | 设置 › 交易的「反手按钮」，持仓线左边的 ⇅（常显，TradingView 的悬停才显示待核对），受一键交易管；只对回放账户 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 45 | Trading → Orders | 挂单线 | 等后端 | 要订单 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 46 | Trading → Brackets profit & loss | 止盈止损盈亏显示（金额 / ticks / 百分比） | 等后端 | 要订单 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 47 | Trading → Executions | 成交标记（卖红、买蓝箭头） | 等后端 | 要成交回报 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |

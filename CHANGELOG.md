@@ -23,6 +23,10 @@ Nothing has been released yet. This entry describes what the application does to
   a trade by hand) reads it in the display zone and names that zone next to the input; daylight-saving days are
   handled by the browser's time-zone data. Daily and longer bars are still labelled by trading day, so they do not
   shift with the zone. Session hours and cutting days by exchange calendar come in a following update.
+- **A visible expand arrow on the drawing rail's tool groups.** Groups with more than one tool (lines, Fibonacci,
+  shapes and so on) used to show only a tiny triangle in the button's corner. Point at one now and an arrow fades in
+  at the button's right edge; clicking it opens the group's tools straight away instead of waiting for the hover
+  menu. The arrow is also there when you Tab to the button.
 - **A read-only OKX demo-trading account.** In Connections you can enter an OKX demo-trading API key, secret and
   passphrase (pick the read-only permission; live keys are refused). The key is stored encrypted on your computer with a
   master key held by the system keychain, it is never shown again, and if the keychain is unavailable the key is not
@@ -84,6 +88,16 @@ Nothing has been released yet. This entry describes what the application does to
   and a plain-text state: normal, near or breached. Breached cells sort first and get a red border, near ones an amber
   one. The bottom row tells the manual trade lock apart from account locks set by a breached limit, counts what is
   near or breached, and links to Risk Management, where limits are set.
+- **The position line on the chart is laid out like TradingView's.** Its label sits against the price axis and reads
+  the side and size, the profit and a cross; to its left are a reverse button (⇅) and dashed TP / SL blocks that only
+  hold their place for now. Chart settings › 交易 choose how profit is written, separately for the position and for
+  take-profit / stop-loss lines: money, ticks or percent. Take-profit and stop-loss lines show what you would make or
+  lose if they fill. The reverse button can be switched off, and the cross and the reverse button follow the
+  one-tap switch like everywhere else. Manual and imported accounts now get a position line too, read-only (no cross,
+  no reverse button), priced with the live quote; during a replay only the replay account is drawn, because its price
+  is the replayed one. "持仓账户" picks which account is drawn when several hold the instrument (automatic: the oldest
+  account that holds it). Quantities on the lines and fill labels follow the instrument's lot size, like the position
+  book, and a fill label that would sit under the position tag moves out of its way.
 - **Close, reverse and flatten positions from the position book.** Every row ends with a cross, laid out
   like TradingView's Positions page. The cross closes the position at market and cancels that instrument's resting
   orders; on a group row it closes everything in the group in one go and says plainly what it could not close.

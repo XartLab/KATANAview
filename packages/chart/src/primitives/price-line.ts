@@ -13,8 +13,20 @@ import type { LineStyle } from '../model/types'
 /**
  * title：写在价格前面的名字；pane：画在哪一格（默认主图）；draggable：能拖着改价（要给 id），'out' 是线不动、只报拖到的价；
  * tag：画标签条（title、body、✕）；body：标签条里的第二段字（数量、浮动盈亏），空就不画这一段；bodyColor 是它的字色（null 用图的文字色）；
- * closable：标签条末尾带 ✕。
+ * closable：标签条末尾带 ✕。tagAlign：标签条靠哪边（'left' 离窗格左边 44px，'right' 靠着右侧价格轴、离窗格右边 36px，给宿主在价格轴边上的「+」按钮留出位置（按钮约占右边 4 到 22px，再空 14px），持仓线用，照 TradingView）；
+ * chips：标签条左边的小块（⇅ 反手钮、虚线的 TP / SL 占位）：interactive 的能点（命中 id 是「线 id:块 key」），不 interactive 的只占位、
+ * 不能点也不能拖。
  */
+export type PriceLineChip = {
+  key: string
+  /** 块里的字（TP、SL）；icon 给了画图标。 */
+  text?: string
+  icon?: 'reverse'
+  color: string
+  /** 边框画成虚线（占位的块）。 */
+  dashed?: boolean
+  interactive?: boolean
+}
 export type PriceLineOptions = {
   price: number
   color: string
@@ -30,6 +42,8 @@ export type PriceLineOptions = {
   body: string
   bodyColor: string | null
   closable: boolean
+  tagAlign: 'left' | 'right'
+  chips: readonly PriceLineChip[]
 }
 export type PriceLineInput = Partial<PriceLineOptions> & Pick<PriceLineOptions, 'price' | 'color'>
 /** 拖动的一步：start 按住挪动的第一下，move 每一步，end 松手（price 是新价），cancel 放回原处（price 是原来的价）。 */
@@ -55,33 +69,133 @@ const DEFAULTS = {
   body: '',
   bodyColor: null,
   closable: false,
+  tagAlign: 'left',
+  chips: [],
 } as const
 const HIT_PX = 4
 /** 标签条（CSS 像素）：离窗格左边、高、两段文字左右留白、✕ 那一格的宽。 */
-const TAG = { left: 44, height: 18, pad: 6, close: 18, radius: 4, font: 11, weight: 600 }
-/** 标签条的命中范围（窗格内 CSS 像素）；closeFrom 是 ✕ 那一格的左边，没有 ✕ 是 null。 */
-type TagBox = { left: number; right: number; top: number; bottom: number; closeFrom: number | null }
+const TAG = {
+  left: 44,
+  height: 18,
+  pad: 6,
+  close: 18,
+  radius: 4,
+  font: 11,
+  weight: 600,
+  rightGap: 36,
+  chipGap: 4,
+  icon: 22,
+}
+/** 标签条的命中范围（窗格内 CSS 像素）；closeFrom 是 ✕ 那一格的左边，没有 ✕ 是 null；chips 是左边小块的范围（含不能点的，命中时要挡住线）。 */
+type TagBox = {
+  left: number
+  right: number
+  top: number
+  bottom: number
+  closeFrom: number | null
+  chips: { key: string; left: number; right: number; interactive: boolean }[]
+}
+
+/** ⇅：左边向上、右边向下两支箭头。 */
+function drawReverseIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number, dpr: number, color: string) {
+  const half = 4.5 * dpr
+  const head = 2.5 * dpr
+  const gap = 3 * dpr
+  ctx.strokeStyle = color
+  ctx.lineWidth = Math.max(1, dpr)
+  ctx.beginPath()
+  ctx.moveTo(cx - gap, cy + half)
+  ctx.lineTo(cx - gap, cy - half)
+  ctx.moveTo(cx - gap - head, cy - half + head)
+  ctx.lineTo(cx - gap, cy - half)
+  ctx.lineTo(cx - gap + head, cy - half + head)
+  ctx.moveTo(cx + gap, cy - half)
+  ctx.lineTo(cx + gap, cy + half)
+  ctx.moveTo(cx + gap - head, cy + half - head)
+  ctx.lineTo(cx + gap, cy + half)
+  ctx.lineTo(cx + gap + head, cy + half - head)
+  ctx.stroke()
+}
+
+/** 标签条的版面（设备像素）：只量不画，成交箭头的文字要躲开标签条时也用它。 */
+function layoutTag(scope: PrimitiveScope, options: PriceLineOptions, y: number) {
+  const { ctx, dpr } = scope
+  if (y < -TAG.height || y > scope.height + TAG.height) return null
+  ctx.font = scaleFont(`${TAG.weight} ${TAG.font}px ${scope.options.font.replace(/^.*?\d+(?:\.\d+)?px\s*/, '')}`, dpr)
+  const pad = TAG.pad * dpr
+  const titleWidth = options.title ? ctx.measureText(options.title).width + 2 * pad : 0
+  const bodyWidth = options.body ? ctx.measureText(options.body).width + 2 * pad : 0
+  const closeWidth = options.closable ? TAG.close * dpr : 0
+  const width = titleWidth + bodyWidth + closeWidth
+  if (width === 0) return null
+  const chipGap = TAG.chipGap * dpr
+  const chipWidths = options.chips.map((chip) =>
+    chip.icon ? TAG.icon * dpr : ctx.measureText(chip.text ?? '').width + 2 * pad,
+  )
+  const chipsWidth = chipWidths.reduce((total, w) => total + w + chipGap, 0)
+  const origin =
+    options.tagAlign === 'right'
+      ? Math.round(scope.width * dpr - TAG.rightGap * dpr - chipsWidth - width)
+      : Math.round(TAG.left * dpr)
+  const height = TAG.height * dpr
+  const top = Math.round(y * dpr - height / 2)
+  return {
+    origin,
+    left: origin + chipsWidth,
+    top,
+    height,
+    width,
+    titleWidth,
+    bodyWidth,
+    closeWidth,
+    chipWidths,
+    chipGap,
+  }
+}
 
 /** 标签条：名字（线的颜色做底）、第二段字、✕；圆角边框是线的颜色。返回命中范围。 */
 function drawTag(scope: PrimitiveScope, options: PriceLineOptions, y: number): TagBox | null {
   const { ctx, dpr } = scope
-  if (y < -TAG.height || y > scope.height + TAG.height) return null
+  const layout = layoutTag(scope, options, y)
+  if (!layout) return null
   const colors = scope.options.colors
-  ctx.font = scaleFont(`${TAG.weight} ${TAG.font}px ${scope.options.font.replace(/^.*?\d+(?:\.\d+)?px\s*/, '')}`, dpr)
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
   const pad = TAG.pad * dpr
+  const { origin, left, top, height, width, titleWidth, bodyWidth, closeWidth, chipWidths, chipGap } = layout
   const title = options.title
   const body = options.body
-  const titleWidth = title ? ctx.measureText(title).width + 2 * pad : 0
-  const bodyWidth = body ? ctx.measureText(body).width + 2 * pad : 0
-  const closeWidth = options.closable ? TAG.close * dpr : 0
-  const width = titleWidth + bodyWidth + closeWidth
-  if (width === 0) return null
-  const left = Math.round(TAG.left * dpr)
-  const height = TAG.height * dpr
-  const top = Math.round(y * dpr - height / 2)
   const radius = TAG.radius * dpr
+  const chipBoxes: TagBox['chips'] = []
+  let chipX = origin
+  options.chips.forEach((chip, index) => {
+    const w = chipWidths[index]
+    ctx.fillStyle = colors.background
+    ctx.beginPath()
+    ctx.roundRect(chipX, top, w, height, radius)
+    ctx.fill()
+    ctx.strokeStyle = chip.color
+    ctx.lineWidth = Math.max(1, dpr)
+    ctx.setLineDash(chip.dashed ? [2 * dpr, 2 * dpr] : [])
+    ctx.beginPath()
+    ctx.roundRect(chipX + 0.5, top + 0.5, w - 1, height - 1, radius)
+    ctx.stroke()
+    ctx.setLineDash([])
+    if (chip.icon === 'reverse') drawReverseIcon(ctx, chipX + w / 2, top + height / 2, dpr, chip.color)
+    else {
+      ctx.fillStyle = chip.color
+      ctx.textAlign = 'center'
+      ctx.fillText(chip.text ?? '', chipX + w / 2, top + height / 2 + dpr * 0.5)
+      ctx.textAlign = 'left'
+    }
+    chipBoxes.push({
+      key: chip.key,
+      left: chipX / dpr,
+      right: (chipX + w) / dpr,
+      interactive: chip.interactive === true,
+    })
+    chipX += w + chipGap
+  })
   ctx.fillStyle = colors.background
   ctx.beginPath()
   ctx.roundRect(left, top, width, height, radius)
@@ -126,11 +240,12 @@ function drawTag(scope: PrimitiveScope, options: PriceLineOptions, y: number): T
   ctx.roundRect(left + 0.5, top + 0.5, width - 1, height - 1, radius)
   ctx.stroke()
   return {
-    left: left / dpr,
+    left: origin / dpr,
     right: (left + width) / dpr,
     top: top / dpr,
     bottom: (top + height) / dpr,
     closeFrom: closeWidth > 0 ? closeFrom / dpr : null,
+    chips: chipBoxes,
   }
 }
 
@@ -205,7 +320,8 @@ export function priceLine(input: PriceLineInput) {
             {
               price: options.price,
               text: scope.format(options.price),
-              title: options.title || undefined,
+              // 标签条贴右时名字已经在标签条里，轴上只写价（轴标签的名字会向左伸出来盖住 ✕）
+              title: options.tagAlign === 'right' && options.tag ? undefined : options.title || undefined,
               background: options.color,
             },
           ]
@@ -214,10 +330,13 @@ export function priceLine(input: PriceLineInput) {
       if (options.id === null || !options.lineVisible || drawnAt === null) return null
       const line = () =>
         options.draggable ? { id: options.id!, cursor: 'ns-resize', drag } : { id: options.id!, cursor: 'pointer' }
-      if (tagBox && y >= tagBox.top && y <= tagBox.bottom && x >= tagBox.left && x <= tagBox.right)
+      if (tagBox && y >= tagBox.top && y <= tagBox.bottom && x >= tagBox.left && x <= tagBox.right) {
+        const chip = tagBox.chips.find((item) => x >= item.left && x <= item.right)
+        if (chip) return chip.interactive ? { id: `${options.id}:${chip.key}`, cursor: 'pointer' } : null
         return tagBox.closeFrom !== null && x >= tagBox.closeFrom
           ? { id: `${options.id}:close`, cursor: 'pointer' }
           : line()
+      }
       return Math.abs(y - drawnAt) > HIT_PX ? null : line()
     },
     attached(next) {
@@ -229,6 +348,20 @@ export function priceLine(input: PriceLineInput) {
   }
   return {
     primitive,
+    /** 标签条在这一帧里的位置（窗格内 CSS 像素）；没有标签条、在别的窗格、画在窗格外是 null。成交箭头的文字据此躲开。 */
+    tagRect(scope: PrimitiveScope): { left: number; right: number; top: number; bottom: number } | null {
+      if (!options.tag || !options.lineVisible || options.pane !== 'main') return null
+      const y = scope.y(options.price)
+      const layout = layoutTag(scope, options, y)
+      if (!layout) return null
+      const dpr = scope.dpr
+      return {
+        left: layout.origin / dpr,
+        right: (layout.left + layout.width) / dpr,
+        top: layout.top / dpr,
+        bottom: (layout.top + layout.height) / dpr,
+      }
+    },
     options: () => ({ ...options }),
     applyOptions(patch: Partial<PriceLineOptions>) {
       options = { ...options, ...patch }
