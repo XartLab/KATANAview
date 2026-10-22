@@ -67,6 +67,7 @@ function setup(
 const env = (over: Partial<ContextEnv> = {}): ContextEnv => ({
   price: 100.5,
   precision: 2,
+  time: 1_700_000_000_000,
   loaded: true,
   trade,
   chart: { resetView: () => {} },
@@ -108,6 +109,7 @@ describe('菜单的顺序与分组', () => {
       '图型',
       '鼠标',
       '转到日期…',
+      '存成回放模板…',
       '——',
       '对象树…',
       '模板',

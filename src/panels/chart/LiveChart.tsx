@@ -87,6 +87,13 @@ export function chartPriceAt(id: string, clientY: number): number | null {
   return rounded > 0 ? rounded : null
 }
 
+/** 图上 clientX 那里那根柱的开盘时间（右键菜单「存成回放模板」的起点）；不在柱上、还没有引擎时 null。 */
+export function chartTimeAt(id: string, clientX: number): number | null {
+  const chart = liveCharts.get(id)
+  if (!chart) return null
+  return chart.coordinateToTime(clientX - chart.element.getBoundingClientRect().left)
+}
+
 /** 图上价格的小数位（设置里的精度；没有就按已载入的柱推）。图还没建出来按 2 位。 */
 export const chartPrecision = (id: string): number => {
   const chart = liveCharts.get(id)

@@ -1,4 +1,0 @@
-project: app
-kind: Added
-body: "**The replay date picker knows what history exists.** Choosing a replay start by date now limits the calendar to the range the data source has, says from when real trades are available (for example the last 48 hours on Binance perpetuals), warns on the spot when an earlier start means estimated fills, and offers a button to jump to the earliest moment with trades."
-time: 2026-10-22T20:25:00Z

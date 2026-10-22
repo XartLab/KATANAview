@@ -226,7 +226,10 @@ export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: H
       let epoch = 0
       let target = covered
       let reading: Promise<void> = Promise.resolve()
+      // 每一代自己的取消：换代时上一代还在路上的请求一并取消，高速回放连着换代时请求不会跨代堆起来、把交易所限频打满。
+      let generation = new AbortController()
       async function fill(at: number, mine: number) {
+        const signal = generation.signal
         while (covered < at) {
           // 往前多读一窗省请求，但不读到还没定下来的最近几秒（回放时刻本身总要读到）。
           const end = Math.min(covered + window, Math.max(at, Math.floor(wall()) - SETTLE_MS))
@@ -235,9 +238,9 @@ export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: H
             start: covered + 1,
             end,
             limit: WINDOW_LIMIT,
-            signal: abort.signal,
+            signal,
           })
-          abort.signal.throwIfAborted()
+          signal.throwIfAborted()
           if (epoch !== mine) return
           if (trades.length >= WINDOW_LIMIT && window > WINDOW_MIN_MS) {
             window = Math.max(WINDOW_MIN_MS, Math.floor(window / 2))
@@ -265,6 +268,8 @@ export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: H
       }
       /** 回放跳了：换一代，从 covered 重新排队读。 */
       function restart() {
+        generation.abort()
+        generation = new AbortController()
         epoch += 1
         target = covered
         reading = Promise.resolve()
@@ -323,6 +328,7 @@ export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: H
       const stop = clock.every(TICK_MS, () => void tick())
       return () => {
         abort.abort()
+        generation.abort()
         stop()
       }
     },

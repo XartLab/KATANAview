@@ -1520,6 +1520,36 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
+/* 回放模板：名字框加「存成模板」，下面一行一个存过的模板 */
+.kc-replay-templates .kc-replay-template-name {
+  flex: 1;
+}
+.kc-replay-template-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-replay-template {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-replay-template-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-replay-template-title {
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .kc-goto-message {
   min-height: 16px;
   margin: 2px 0 0;

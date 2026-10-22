@@ -26,6 +26,7 @@ import {
 import { serveConnection, type Connection, type ConnectionOptions } from './connection.ts'
 import { routeCredentials, type CredentialAdmin } from './credential-admin.ts'
 import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type HealthResponse } from './protocol.ts'
+import { LAUNCH_PATH, type Site } from './site.ts'
 import { createMainHub, type SourceHub } from './sources.ts'
 
 /** 只绑回环地址，不开放配置：本机服务不给局域网用。 */
@@ -55,6 +56,8 @@ export type ServiceOptions = {
   /** 回放历史块缓存的管理（设置里的上限、清空，决策记录 0033）；不给就回 unavailable。 */
   historyCache?: HistoryCacheControl
   dev?: DevExtension
+  /** 网页版（web.ts）：服务自己托管界面，接 GET / HEAD 的非接口路径（site.ts）。给了它，同源页面不带 Origin 的 GET 也按这个来源算。 */
+  site?: Site
   /** 可调项（测试里压小）。 */
   tuning?: {
     now?: () => number
@@ -139,7 +142,15 @@ export function createService(options: ServiceOptions): Service {
 
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
     const port = (listening?.address() as AddressInfo | null)?.port ?? 0
-    const origin = request.headers.origin
+    const { pathname } = new URL(request.url ?? '/', `http://${LISTEN_HOST}`)
+    if (options.site?.claims(request, pathname)) return options.site.route(request, response, port)
+    // 同源的 GET 浏览器不带 Origin（只有跨源请求和 POST 等才带）：网页版里界面与服务同源，凭 Sec-Fetch-Site 认出来，按本来源算；
+    // 不是浏览器发的请求（没有 Sec-Fetch-Site）照旧算没有 Origin、被拒。
+    const origin =
+      request.headers.origin ??
+      (options.site && request.headers['sec-fetch-site'] === 'same-origin'
+        ? `http://${LISTEN_HOST}:${port}`
+        : undefined)
     // 测试车道的控制接口：只在开发 / 测试入口里有，自己验管理 token（浏览器的页面够不到：它要的是 Host 对、没有 Origin）。
     if (options.dev && (request.url ?? '').startsWith('/__test/') && (await options.dev.route(request, response, port)))
       return
@@ -163,7 +174,6 @@ export function createService(options: ServiceOptions): Service {
       response.writeHead(204, { ...cors, 'cache-control': 'no-store' })
       return response.end()
     }
-    const { pathname } = new URL(request.url ?? '/', `http://${LISTEN_HOST}`)
     if (pathname === TICKET_PATH) {
       if (request.method !== 'POST')
         return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: 'POST, OPTIONS' })
@@ -173,6 +183,11 @@ export function createService(options: ServiceOptions): Service {
         tickets.issue(origin ?? '', { principal: decision.principal, role: decision.role }),
         cors,
       )
+    }
+    if (options.site && pathname === LAUNCH_PATH) {
+      if (request.method !== 'POST')
+        return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: 'POST, OPTIONS' })
+      return send(response, 200, { url: options.site.launchUrl(port) }, cors)
     }
     const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)

@@ -14,6 +14,9 @@
     "packages/desktop": {
       "entry": ["src/main.ts", "src/preload.ts"]
     },
+    "packages/service": {
+      "entry": ["src/web-main.ts"]
+    },
     "packages/market": {
       "ignoreDependencies": ["publint", "@arethetypeswrong/cli"]
     }

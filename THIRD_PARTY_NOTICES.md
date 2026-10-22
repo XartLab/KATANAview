@@ -81,5 +81,9 @@ Copyright 2022 IX JB; named in [`packages/chart/NOTICE`](packages/chart/NOTICE))
 `@assistant-ui/react` (MIT, Copyright 2026 AgentbaseAI Inc.), which brings most of the extra MIT packages (Radix UI,
 zustand and others).
 
+The web edition's program is a Node.js single executable: it carries the Node.js runtime (MIT, with the licenses of
+the libraries Node.js bundles), whose license text ships next to it as `LICENSE.node.txt`, and the local service's
+dependencies, among them `sirv` (MIT) for serving the interface.
+
 The built application bundles these dependencies, so a distributed build has to carry their copyright and license
 notices. Generating that file at build time is not done yet.
