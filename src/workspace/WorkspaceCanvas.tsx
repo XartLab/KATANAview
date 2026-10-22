@@ -131,6 +131,13 @@ function SplitBranch({
         onPointerCancel={(event) => stop(event.currentTarget, ratio)}
         onDoubleClick={() => onResize(bound(node.defaultRatio), path)}
         onKeyDown={(event) => {
+          // Enter 恢复默认位置，等价于双击。方向键、Home、End 与 role=separator 的 aria-value* 照 WAI-ARIA APG 的 Window Splitter 模式
+          // （2026-10-22 读自 w3.org/WAI/ARIA/apg/patterns/windowsplitter/）；APG 里 Enter 是折叠 / 还原一侧，我们没有折叠，改作恢复默认。
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            onResize(bound(node.defaultRatio), path)
+            return
+          }
           const sign = row
             ? event.key === 'ArrowRight'
               ? 1

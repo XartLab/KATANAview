@@ -36,6 +36,22 @@ test('Tab 第一下出现「跳到主内容」，回车后焦点到主区域', a
   expect(page.url()).not.toContain('#kc-main')
 })
 
+test('分割条拖动后，聚焦按 Enter 恢复默认位置（等价于双击）', async ({ page }) => {
+  await page.goto('/')
+  const splitter = page.getByRole('separator').first()
+  await expect(splitter).toBeVisible()
+  const start = (await splitter.boundingBox())!
+  const centerY = start.y + start.height / 2
+  await page.mouse.move(start.x + start.width / 2, centerY)
+  await page.mouse.down()
+  await page.mouse.move(start.x + 200, centerY, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(async () => Math.abs((await splitter.boundingBox())!.x - start.x)).toBeGreaterThan(100)
+  await splitter.focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(async () => Math.abs((await splitter.boundingBox())!.x - start.x)).toBeLessThan(2)
+})
+
 test('没聚焦时「跳到主内容」在屏外', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('main')).toBeVisible()
