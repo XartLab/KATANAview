@@ -1,6 +1,6 @@
 import { useSelector } from '@tanstack/react-store'
 import { CalendarDays, Dices, FastForward, Pause, Play, Scissors, SkipForward, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
 import { caughtUp, replayFollows, replayStep, replayTime, setReplay } from '../../connections/replay'
 import { hotkeyText } from '../../hotkeys/match'
@@ -10,6 +10,7 @@ import { Lcd } from '../../ui/Lcd'
 import { Led } from '../../ui/Led'
 import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
+import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { zoneShort } from '../../time/zone'
@@ -57,6 +58,8 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
   const zone = useChartZone(ctx)
   // 回放时刻每秒走好几步，读数每 250ms 刷一次。
   const [now, setNow] = useState(() => Date.now())
+  const barRef = useRef<HTMLDivElement>(null)
+  const roving = useRovingToolbar(barRef)
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 250)
     return () => clearInterval(timer)
@@ -95,7 +98,7 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
   const picking = mode.pick
 
   return (
-    <div className="kc-replay-bar" role="toolbar" aria-label="回放">
+    <div ref={barRef} className="kc-replay-bar" role="toolbar" aria-label="回放" onKeyDown={roving.onKeyDown}>
       <span className="kc-replay-state">
         <Led state={!mine ? 'off' : done ? 'ok' : mine.playing ? 'warn' : 'off'} label={state} />
         <span role="status">{state}</span>

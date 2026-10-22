@@ -93,7 +93,7 @@
 }
 .k-eq-tip b {
   color: var(--ink-100);
-  font: var(--text-caption) var(--font-mono);
+  font: var(--text-caption) var(--font-lcd);
 }
 .k-eq-tip b.k-eq-tip-dd {
   color: var(--signal-amber);

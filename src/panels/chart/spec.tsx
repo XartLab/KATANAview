@@ -134,7 +134,7 @@ const fields: FieldSpec[] = [
     min: 1,
     max: 1_000_000,
     sync: 'interval',
-    tip: 'Tick 是笔数，Volume、Delta 是成交量，Range、Renko 是最小价位数，Reversal 是 Probe（最小价位数）；Line break 是线数（另有每根时间柱的分钟数），Kagi 是反转量（最小价位数），P&F 是格子大小（最小价位数）',
+    tip: 'Tick 是笔数，Volume、Delta 是成交量，范围图、砖形图是最小价位数，Reversal 是 Probe（最小价位数）；新价线图表是线数（另有每根时间柱的分钟数），卡吉图是反转量（最小价位数），点数图是格子大小（最小价位数）',
   },
   {
     key: 'reversalValue',
@@ -151,26 +151,26 @@ const fields: FieldSpec[] = [
   {
     key: 'lineBreakMinutes',
     label: '时间柱（分钟）',
-    hint: 'Line break 柱：取每根几分钟的时间柱的收盘价画线',
+    hint: '新价线图表柱：取每根几分钟的时间柱的收盘价画线',
     tab: 'source',
     type: 'number',
     default: 5,
     min: 1,
     max: 1440,
     sync: 'interval',
-    tip: 'Line break 柱：取每根几分钟的时间柱的收盘价来画线（它没有格子大小，逐笔上每动一跳就是一根线）',
+    tip: '新价线图表柱：取每根几分钟的时间柱的收盘价来画线（它没有格子大小，逐笔上每动一跳就是一根线）',
   },
   {
     key: 'pnfReversal',
     label: '反转格数',
-    hint: 'P&F 柱：价格反向走几格换一列，经典是 3 格',
+    hint: '点数图柱：价格反向走几格换一列，经典是 3 格',
     tab: 'source',
     type: 'number',
     default: 3,
     min: 1,
     max: 1_000_000,
     sync: 'interval',
-    tip: 'P&F 柱：价格反向走多少格换一列（经典是 3 格反转）',
+    tip: '点数图柱：价格反向走多少格换一列（经典是 3 格反转）',
   },
   {
     key: 'loadDays',
@@ -203,7 +203,7 @@ const fields: FieldSpec[] = [
     pattern: INTERVAL_KEY_PATTERN,
     valid: validIntervalKey,
     max: 30,
-    tip: '时间柱写周期（M5、H1），非时间柱写 种类:大小（range:100，Reversal 写 reversal:7/4，P&F 写 pnf:格子/反转格数，Line break 写 linebreak:线数/分钟数）；工具条上按周期从小到大排，Alt+1–0 切前十个',
+    tip: '时间柱写周期（M5、H1），非时间柱写 种类:大小（range:100，Reversal 写 reversal:7/4，点数图写 pnf:格子/反转格数，新价线图表写 linebreak:线数/分钟数）；工具条上按周期从小到大排，Alt+1–0 切前十个',
   },
 
   {

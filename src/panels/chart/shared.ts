@@ -62,17 +62,22 @@ export const TIMEFRAME_GROUPS: readonly (readonly [string, string, (id: string) 
   ['hours', '小时', (id) => id.startsWith('H')],
   ['days', '日以上', (id) => /^(D|W|MN|Y)/.test(id)],
 ]
+/**
+ * 柱类型的显示名（设置下拉、周期面板、图例、周期按钮共用）。中文名照 TradingView 中文版「图表类型」帮助页
+ * （https://cn.tradingview.com/support/solutions/43000703407/ ，2026-10-17 读）：范围图、砖形图、新价线图表、卡吉图、点数图。
+ * Tick、Volume、Delta、Reversal 该页没有对应的中文名（待核对），留英文。只改显示名，id 与存档键不变。
+ */
 export const BAR_TYPES = [
   ['time', '时间'],
   ['tick', 'Tick'],
   ['volume', 'Volume'],
-  ['range', 'Range'],
-  ['renko', 'Renko'],
+  ['range', '范围图'],
+  ['renko', '砖形图'],
   ['delta', 'Delta'],
   ['reversal', 'Reversal'],
-  ['linebreak', 'Line break'],
-  ['kagi', 'Kagi'],
-  ['pnf', 'P&F'],
+  ['linebreak', '新价线图表'],
+  ['kagi', '卡吉图'],
+  ['pnf', '点数图'],
 ] as const
 /**
  * 非时间柱的默认大小（ATAS 的文档没写，Claude 定）：Tick 是笔数，Volume、Delta 是成交量（基础币），Range、Renko、Reversal 是最小价位数。

@@ -31,12 +31,12 @@ describe('回放周期', () => {
 })
 
 describe('不支持回放的图型', () => {
-  it('Renko、Range、足迹、TPO 给原因，普通图表没有', () => {
-    expect(replayBlocker({ barType: 'renko' })).toContain('Renko')
-    expect(replayBlocker({ barType: 'range' })).toContain('Range')
-    expect(replayBlocker({ barType: 'linebreak' })).toContain('Line break')
-    expect(replayBlocker({ barType: 'kagi' })).toContain('Kagi')
-    expect(replayBlocker({ barType: 'pnf' })).toContain('P&F')
+  it('砖形图、范围图、足迹、TPO 给原因，普通图表没有', () => {
+    expect(replayBlocker({ barType: 'renko' })).toContain('砖形图')
+    expect(replayBlocker({ barType: 'range' })).toContain('范围图')
+    expect(replayBlocker({ barType: 'linebreak' })).toContain('新价线图表')
+    expect(replayBlocker({ barType: 'kagi' })).toContain('卡吉图')
+    expect(replayBlocker({ barType: 'pnf' })).toContain('点数图')
     expect(replayBlocker({ chartType: 'footprint' })).toContain('成交量轨迹')
     expect(replayBlocker({ chartType: 'tpo' })).toContain('TPO')
     expect(replayBlocker(time('M1'))).toBeNull()
