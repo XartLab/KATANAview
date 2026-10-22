@@ -1,4 +1,0 @@
-project: app
-kind: Changed
-body: "**The trading journal keeps estimated replay fills apart.** Replay trades whose fills were estimated from bars no longer count in the journal by default: a new fill-precision filter switches between real fills, estimated fills and both, and a note next to the tabs says how many estimated round trips are left out. Exporting trades now also honours the source filter."
-time: 2026-10-22T20:05:00Z
