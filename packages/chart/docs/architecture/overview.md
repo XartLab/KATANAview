@@ -18,8 +18,9 @@
 | `src/motion/` | 动效常数与基本件：指数逼近、甩动、补间、淡入淡出、动量箭头状态机。 |
 | `src/model/` | 数据与计算：公开类型与默认选项（`types.ts`）、数据规整与平均 K（`bars.ts`）、加上的序列与它们对到主序列上（`series.ts`）、时间轴、时间刻度、价格轴、窗格布局、极值算法、数字格式，以及把它们组起来的 `chart-model.ts`（数据、指标、窗格、加上的序列、自动缩放、读数）。 |
 | `src/studies/` | 指标注册表与计算。 |
+| `src/drawings/` | 绘图工具的图形核心（搬自 lightweight-charts-drawing，MIT）：图形模型与 TradingView 出厂样式、命中测试、落点与拖动规则、画面（scene）与它的画布画法；跟界面无关，只依赖自己。 |
 | `src/render/` | 画法：帧（`frame.ts`）、画布基本件、K 线几何（`candle-geometry.ts`）、蜡烛、其他图型与成交量、加上的序列（`added-series.ts`）、指标画法、价格标签、坐标轴、可画层调度、主层、上层。 |
-| `src/primitives/` | 可画层接口（`primitive.ts`）、价格线、内置可画层（极值标注、价格轴最高 / 最低、买一卖一、动量箭头、脉冲，各一个文件），表格副图的拖行排序（`table-rows.ts`，引擎按表格副图挂）。 |
+| `src/primitives/` | 可画层接口（`primitive.ts`）、价格线、内置可画层（极值标注、价格轴最高 / 最低、买一卖一、动量箭头、脉冲，各一个文件），表格副图的拖行排序（`table-rows.ts`，引擎按表格副图挂），绘图层（`drawings.ts`，坐标桥在 `drawing-coords.ts`）。 |
 | `src/view/` | DOM 与两层画布（`surface.ts`）、回到最新按钮、导航按钮与窗格按钮（`nav-buttons.ts`、`pane-buttons.ts`、`button-kit.ts`）、指针与滚轮（`interaction.ts`，换算在 `wheel.ts`）、逐帧绘制与动效（`chart-view.ts`）。 |
 | `src/data/` | 数据源接口（照 TradingView Datafeed）与向左翻页；盘口维护（含接成图上的买一卖一）与逐笔建柱（纯计算，Worker 也能用）。 |
 | `src/api/` | 公开接口类型（`chart-api.ts`）与 `createChart`（把公开接口接到模型与视图上）。 |

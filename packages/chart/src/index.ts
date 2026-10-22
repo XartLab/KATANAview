@@ -104,6 +104,10 @@ export {
   type PriceRange,
   type VisibleRangeEvent,
 } from './model/types'
+export { parseDrawings } from './drawings/serialize'
+export { findOverlaySpec } from './drawings/specs'
+export type { Drawing, DrawingKind } from './drawings/types'
+export { DRAWING_HIT, drawingLayer, type DrawingLayer, type DrawingLayerOptions } from './primitives/drawings'
 export type {
   PriceLine,
   PriceLineChip,

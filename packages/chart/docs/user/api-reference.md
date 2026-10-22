@@ -174,6 +174,7 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 | `attachPrimitive(primitive)` | 挂一个可画层，返回摘掉它的函数。见 [可画层](primitives.md)。 |
 | `createPriceLine({ price, color, lineWidth?, lineStyle?, lineVisible?, axisLabelVisible?, title?, pane?, id?, draggable?, tag?, body?, bodyColor?, closable? })` | 加一条价格线，返回 `{ applyOptions, options, subscribeDrag, remove }`。线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中；再开 `draggable` 能拖着改价，`subscribeDrag` 收拖动的每一步（`start` / `move` / `end` / `cancel`）。`tag` 在线上画标签条（`title`、`body`、`closable` 的 ✕），`draggable: 'out'` 是线不动、只报拖到的价，见 [可画层](primitives.md#价格线)。 |
 | `setFillMarkers(markers)` | 成交箭头（照 TradingView 回放交易图上的成交标记）：整份替换。每个标记 `{ id, time, price, side, text, qty? }`：买入向上的箭头在成交价下方、卖出向下的在上方，旁边写 `text`（如 `0.5 @ 579.06`）；给了 `qty` 就写 `qty @ 价`，价按价格轴的写法（跟轴上同一个数写得一样），`text` 不用；画在开盘时间不晚于 `time` 的最后一根 K 线上，不在可见范围的不画；同一根同一侧的几笔，文字往外叠。买用涨色、卖用跌色。给空数组摘掉全部。 |
+| `drawingLayer({ onChange, onToolDone, timeZone })` | 绘图层（照 TradingView 的画图工具，86 种，出厂样式）：用 `attachPrimitive` 挂上，把主图上的单击（窗格内坐标）交给 `click`，`setTool(kind, sticky?)` 拿起工具。落点时有预览；锚点一按就能拖，选中后能整体拖。`cancel()` 是 Esc（先撤落了一半的点，再放下工具，再取消选中），`removeSelected()` 是 Delete，`setHidden` / `setLocked` 是隐藏 / 锁定全部。`drawings()` / `setDrawings()` 读出和放回全部图形，`parseDrawings(json)` 检查存档。命中测试的 id 以 `DRAWING_HIT`（`drawing:`）开头。 |
 | `hitAt(x, y)` | 图表里 (x, y)（坐标同 `regionAt`）处命中的可画层的 id（标签条的 ✕ 是 `id:close`）；不在绘图区或没命中是 `null`。宿主的右键菜单据此认出点的是哪条线。 |
 
 ## 买一、卖一

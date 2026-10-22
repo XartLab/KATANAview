@@ -11,6 +11,11 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **Drawing tools: `drawingLayer`.** A primitive that draws TradingView-style drawings (86 tools, with TradingView's
+  default styles) and handles placing, previewing, selecting, dragging, deleting, hiding and locking them. Attach it
+  with `attachPrimitive`, forward main-pane clicks to `click`, and arm a tool with `setTool`; `drawings()` and
+  `setDrawings` read and restore the drawing list, `parseDrawings` checks saved JSON. The drawing model, hit tests and
+  scenes come from lightweight-charts-drawing (MIT).
 - **A prebuilt ESM package.** The package ships built ESM with type declarations (`dist/`) next to the source, and `three` is now an optional peer dependency that only the `@katanaview/chart/gpu` entry needs.
 - **A relative time under the crosshair's time label, and `setNow`.** The time label the crosshair puts on the time
   axis now has a second, smaller line saying how long ago that bar was (or how far ahead), like "5 天 8 小时前",
