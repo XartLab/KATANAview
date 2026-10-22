@@ -9,10 +9,17 @@ Changes to the chart engine are recorded in its own [changelog](packages/chart/C
 
 ## [Unreleased]
 
-Nothing has been released yet. This entry describes what the application does today.
+## [0.1.0] - 2026-10-22
+
+The first release you can download and install.
 
 ### Added
 
+- **Installers for Windows and Linux.** Each release on GitHub carries a Windows installer and a Linux AppImage. The
+  Windows installer lets you choose where to install and installs for your account only; the AppImage runs directly
+  once marked executable. Both start the local service on their own, so market data works as soon as the window opens.
+  The installers are not signed yet, so Windows SmartScreen warns on first run; there is no macOS build and no
+  automatic update yet.
 - **Switch to the Graphite theme.** Settings › Appearance now offers a second theme next to the default Console: a pure
 - **A consistent type scale, font roles and spacing across the whole app.** Every text size now comes from one
   nine-step scale (dense tables and toolbars at 11-12 px in a slightly heavier weight, as on OpenMarket; settings,
@@ -152,6 +159,7 @@ Nothing has been released yet. This entry describes what the application does to
   screen; it is not real money and never touches your accounts, orders or ledger, and a link takes you back to your
   workspace. Your scores stay in this browser on this device. It is a demo that will be replaced by a proper
   training mode later.
+- **The whole project is licensed under AGPL-3.0-only.** The application, the chart engine and the market package share one license with the attribution requirement in `NOTICE`; fonts, icons and third-party dependencies are listed in `THIRD_PARTY_NOTICES.md`.
 - **Set risk limits per account and have the app enforce them.** The new Risk Management panel (Tables
   group) lists each account's limits: daily loss, daily profit cap, consecutive losses, maximum opening orders per
   day, total exposure and top-1 concentration, each with a usage bar, the current value (marked as an estimate) and

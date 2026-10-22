@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, CrosshairSnap, SeriesType } from './types'
 
 // 十字线吸附：横线吸到十字线所在那根柱的开高低收之一。

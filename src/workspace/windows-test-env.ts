@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createLinkBridge } from '../panels/kit/link-bridge'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './model'
 import { createConsoleController, type ConsoleController } from './store'

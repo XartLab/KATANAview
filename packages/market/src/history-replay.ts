@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, BarsRequest, Datafeed, Trade, TradesRequest } from '@katanaview/chart/datafeed'
 import { frameMs, parseFrame, type Frame } from './frames'
 import { bucketRule, bucketStart, combineBars } from './resample'

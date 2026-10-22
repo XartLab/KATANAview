@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { loadSimDirectory } from '@katanaview/market/sim'
 import { describe, expect, it } from 'vite-plus/test'
 import type { DirectoryState } from '../../connections/data-sources'

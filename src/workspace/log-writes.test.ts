@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
 import { loadDirectory } from '../connections/data-sources'

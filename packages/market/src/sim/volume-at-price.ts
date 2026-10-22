@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceVolume } from '@katanaview/chart/datafeed'
 import { MINUTE, SIM_EPOCH, minuteDetail, minuteIndex, priceAt, type MinuteDetail, type SimInstrument } from './minute'
 import { secondPrints } from './trades'

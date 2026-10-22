@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Rect } from './workload'
 
 // 主线程与画图 Worker 之间的消息。结构照 Perspective viewer-charts 的做法（2026-10-07 读自其源码）：

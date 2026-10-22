@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { Check, Copy, Eraser, Pencil, Trash2, X } from 'lucide-react'
 import { useState, type KeyboardEvent } from 'react'

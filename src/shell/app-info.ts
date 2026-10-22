@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 产品自己的信息：版本号、构建类型、仓库地址与文档外链。主菜单的版本块与关于窗口共用。
 
 /** 根 package.json 的 version，构建时注入（vite.config.ts 的 define）。 */

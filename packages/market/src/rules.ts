@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { venueById } from './catalog'
 import type { Instrument } from './instruments'
 import { RULE_LAYERS, TRADING_CALENDARS } from './rules-cn'

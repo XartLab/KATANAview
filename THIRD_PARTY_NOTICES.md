@@ -1,0 +1,74 @@
+# Third-party notices
+
+KatanaConsole itself is licensed under AGPL-3.0-only (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). This file lists the
+third-party material that ships in this repository or in the built application, and the licenses it comes under.
+It was compiled on 2026-10-17 from the files in this repository and from `pnpm licenses list --prod` (production
+dependencies only); regenerate the dependency part when dependencies change.
+
+All licenses below are permissive and can be combined with AGPL-3.0-only. (Apache-2.0 and the MIT, ISC, BSD and OFL
+licenses are on the Free Software Foundation's list of free licenses. The list was not re-read from gnu.org when this
+file was compiled, so treat the compatibility statement as the maintainers' reading, not legal advice.)
+
+## Fonts in this repository
+
+The font files in [`design/fonts/`](design/fonts) are licensed under the SIL Open Font License 1.1. The full license
+text sits next to each font, as the license requires. The copyright lines name no Reserved Font Name.
+
+| Font | Files | Copyright | License text |
+| --- | --- | --- | --- |
+| Barlow Condensed (SemiBold, Bold) | `barlow-semibold-full.woff2`, `barlow-bold-full.woff2` | Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | [`barlow-OFL.txt`](design/fonts/barlow-OFL.txt) |
+| DM Mono (Regular) | `dm-regular-full.woff2` | Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono) | [`dm-OFL.txt`](design/fonts/dm-OFL.txt) |
+| Maple Mono NF CN (Medium, Latin subset) | `maple-medium-latin.woff2` | Copyright 2022 The Maple Mono Project Authors (https://github.com/subframe7536/maple-font) | [`maple-OFL.txt`](design/fonts/maple-OFL.txt) |
+
+The files are converted to WOFF2 and subset. The Maple Mono subset has 1,427 glyphs and none of them is in the Unicode
+private use area, so it carries none of the icon glyphs that Nerd Fonts patches add (and their separate licenses).
+
+`design/tokens.json` also lists fonts that are **not** in this repository (Ark Pixel, Doto, further Maple Mono and DM Mono
+weights). Add each one's OFL text next to the file when the file is added.
+
+Two font families come in through npm and are bundled into the build, under the OFL 1.1 with the license text in the
+package: `@fontsource-variable/inter` 5.3.0 (Copyright 2016 The Inter Project Authors, https://github.com/rsms/inter) and
+`@fontsource/jetbrains-mono` 5.3.0 (Copyright 2020 The JetBrains Mono Project Authors,
+https://github.com/JetBrains/JetBrainsMono).
+
+## Icons and images
+
+- **Application icons** come from `lucide-react` 1.52.0 (ISC, Copyright 2026 Lucide Icons and Contributors). Some Lucide
+  icons derive from Feather and are under the MIT License, Copyright 2013-present Cole Bemis; both notices are in the
+  package's `LICENSE`.
+- **Coin, token and exchange logos** come from `@web3icons/common` and `@web3icons/react` (MIT). The logos depict
+  trademarks of their owners (Binance, Coinbase, OKX, Bybit and others). They are used only to name the venue or asset in
+  the interface, and the MIT license of the package does not grant any trademark rights. Venues without a logo in the
+  package get a letter block.
+- **`public/favicon.svg`** is drawn for this project (the K/ mark).
+- There are no other image, audio or video files. The 186 PNG files under `__screenshots__` are test baselines rendered
+  from this application with simulated data.
+
+## Vendored third-party code
+
+None. The repository has no vendored third-party source, and it does not contain the TradingView Charting Library or its
+licensed vendor bundle. TradingView, ATAS and OpenMarket were used as references for behavior and layout; the
+repository rule is to read and measure them and not to copy code or assets.
+
+## npm dependencies
+
+Production dependencies of the application and the packages (`pnpm licenses list --prod`, 2026-10-21):
+
+| License | Count | Packages other than MIT |
+| --- | ---: | --- |
+| MIT | 81 | |
+| BSD-3-Clause | 6 | `lit`, `lit-element`, `lit-html`, `@lit/context`, `@lit/reactive-element`, `@lit-labs/ssr-dom-shim` |
+| ISC | 5 | `d3-path`, `d3-shape`, `idb`, `lucide-react`, `zod-to-json-schema` |
+| Apache-2.0 | 3 | `@a2ui/react`, `@a2ui/web_core`, `@a2ui/markdown-it` |
+| OFL-1.1 | 2 | `@fontsource-variable/inter`, `@fontsource/jetbrains-mono` |
+| 0BSD | 1 | `tslib` |
+| BSD-2-Clause | 1 | `entities` |
+| MPL-2.0 OR Apache-2.0 | 1 | `dompurify` (dual-licensed; either license may be chosen) |
+| Python-2.0 | 1 | `argparse` |
+| Unlicense | 1 | `isbot` |
+
+The chart package depends on `three` (MIT, Copyright 2010-2026 three.js authors) and `@ixjb94/indicators` (MIT,
+Copyright 2022 IX JB; named in [`packages/chart/NOTICE`](packages/chart/NOTICE)).
+
+The built application bundles these dependencies, so a distributed build has to carry their copyright and license
+notices. Generating that file at build time is not done yet.

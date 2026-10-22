@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed } from '@katanaview/chart'
 import type { PaintScheduler } from './paint-scheduler'
 import type { Context2D, FromPaint, PaintGpu, PaintSize, Painter, PainterFactory, ToPaint } from './paint-protocol'

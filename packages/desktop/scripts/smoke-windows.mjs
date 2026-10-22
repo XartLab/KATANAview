@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 多窗口的外壳验证（手动跑，不进 CI：要 Electron 二进制和显示；无头环境用 xvfb-run -a pnpm --filter @katanaview/desktop smoke:windows）。
 // 用 Playwright 的 Electron 支持起真的外壳，验证 issue #399 桌面版的验收：
 //   1. 开两个窗口、挪到不同位置和大小，窗口记录（userData/windows.json）里是两条，各带工作区 id、位置、大小、所在屏幕；

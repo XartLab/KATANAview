@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Resource } from '../connections/agent-permissions'
 import type { DeniedFields } from '../connections/agent-denials'
 import type { GatewayResult, OrderRequest } from '@katanaview/execution'

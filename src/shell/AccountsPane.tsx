@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Wallet } from 'lucide-react'
 import { ACCOUNTS_UNAVAILABLE } from '../connections/connection-view'
 import { OkxAccountConnections } from './OkxAccountConnections'

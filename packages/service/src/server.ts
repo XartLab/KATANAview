@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 本机服务的 HTTP 服务器（决策记录 0020）：只听 127.0.0.1，端口由系统挑（每次启动不同），每个请求先过 access.ts 的三关，
 // 过了才路由：GET /health 健康检查、POST /ticket 换 WebSocket 的一次性票据、/credentials/<名字> 交易所密钥的配置（credential-admin.ts，
 // 密钥只走这一条 HTTP，不走 WebSocket）。行情、账户等一切数据走 GET /ws 升级出来的那一条 WebSocket

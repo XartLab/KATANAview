@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/store'
 import { silentLogger, type Logger } from './logger.ts'
 import { parseBackup, serializeBackup } from './backup.ts'

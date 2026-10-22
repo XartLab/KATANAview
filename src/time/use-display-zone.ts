@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSyncExternalStore } from 'react'
 import { displayZone, subscribeDisplayZone } from './current'
 import type { DisplayZone } from './zone'

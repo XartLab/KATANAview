@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { PaneInfo } from '../model/panes'
 import type { ButtonsMode, ChartColors } from '../model/types'
 import { BUTTON, createButton, createGroup, ICONS, paintGroup, setLabel, showGroup } from './button-kit'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef, type Instrument } from '@katanaview/market'
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { playSound } from '../kit/alert-sound'

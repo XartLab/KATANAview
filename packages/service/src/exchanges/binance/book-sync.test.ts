@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { createBookSync, type DepthEvent, type RawLevel } from './book-sync.ts'
 import { eventFromStream, snapshotFromRest } from './depth.ts'

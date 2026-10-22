@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { motion } from 'motion/react'
 import { useRef, useState, type PointerEvent } from 'react'
 import { gentle } from '../../styles/motion'

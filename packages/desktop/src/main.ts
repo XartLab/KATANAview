@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // KATANA Console 的 Electron 主进程（决策记录 0020）：单实例；拉起并监管本机服务（跑在 utilityProcess 里）；
 // 服务就绪后开窗口，用自定义协议 katana://app 载入打包好的界面；退出时先请服务收尾。
 // 整体结构照 OpenChart 的 platform/desktop（main.ts、backend-process.ts，longsurf-ai/openchart，2026-10-16 读，

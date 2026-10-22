@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* Latin faces ship with the app; CJK falls back through the KATANA font stack in tokens.json. */
 @font-face {
   font-family: 'Barlow Condensed';

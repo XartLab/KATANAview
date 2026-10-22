@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { priceDecimals, resolveGrouping } from './grouping'
 import { DropdownTool } from './MenuEntries'
 import { useResolvedSymbol } from './resolve-symbol'

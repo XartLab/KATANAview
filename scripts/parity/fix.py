@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """按表里的实际行重写 docs/parity 的各项计数（各文件统计表、README 的文件行与合计、工作包行）。口径同 verify.py。"""
 import collections
 import re

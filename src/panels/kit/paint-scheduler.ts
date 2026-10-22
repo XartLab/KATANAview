@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 画图 Worker 里的调度器：全局只挂一个帧回调，同一帧里的重画请求合并，只画标了脏、看得见的面板（照 Perspective 的
 // viewer-charts：一个合并的 rAF，图表包决策记录 0006）。没有脏的面板就不挂帧，空闲时不占 CPU。
 // 帧来源可注入：Worker 里用 requestAnimationFrame（专用 Worker 有），测试用手动推进的假帧。

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 品种目录：币安 exchangeInfo → Instrument。放哪些：现货里状态是 TRADING 且允许现货交易的全部交易对，U 本位里状态是 TRADING 的全部加密货币永续
 // （交割合约、股票 / 商品类永续这一版不收）。选「全部」而不是「成交额前 N 个」的理由：搜索框本来就按成交额排序、按输入过滤（searchInstruments），
 // 前 N 个会把用户要找的小币种藏起来；全部大约两千个，一次拉下来的 JSON 不到 1 MB，目录缓存 30 分钟（交易对上下架没那么快）。

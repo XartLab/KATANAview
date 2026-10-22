@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { formatForDisplay, matchesKeyboardEvent, parseHotkey, type ParsedHotkey } from '@tanstack/hotkeys'
 import { HOTKEYS, type HotkeyDef, type HotkeyId, type HotkeyScope } from './hotkey-table'
 

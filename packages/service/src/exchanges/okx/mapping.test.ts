@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { parseFrame, pickBase } from '@katanaview/market'
 import { describe, expect, it } from 'vite-plus/test'
 import { baseAmount, NATIVE_BARS, NATIVE_FRAMES, toBar, toInstrument, toQuote, toTrade } from './mapping.ts'

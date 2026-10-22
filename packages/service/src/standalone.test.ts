@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 起真的服务进程（node 直接跑 standalone.ts，不是进程内），从外面打请求：这是「没有 token、Host 不对、Origin 不对的请求被拒」
 // 的进程级测试（issue #323 的验收）。CI 里跑，不依赖 Electron。
 

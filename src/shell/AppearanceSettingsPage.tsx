@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { THEMES, isTheme } from '../styles/appearance'
 import { Segmented } from '../ui/Segmented'

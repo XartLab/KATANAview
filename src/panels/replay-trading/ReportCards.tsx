@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Lcd } from '../../ui/Lcd'
 import type { OverviewCard } from './replay-trading-view'
 

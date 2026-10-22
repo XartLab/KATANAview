@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 币安连接器测试共用：读真实样本、造一个登记好样本响应的假交易所、快的重连参数。
 import { readFileSync } from 'node:fs'
 import { createFakeBinance, type FakeBinance } from './fake-binance.ts'

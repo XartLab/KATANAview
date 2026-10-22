@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createContext, useContext } from 'react'
 import type { FlowOpen, FromFlow, ToFlow } from './flow-protocol'
 import type { SeriesEvent } from './trade-series'

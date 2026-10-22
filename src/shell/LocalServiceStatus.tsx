@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Popover } from '@base-ui/react/popover'
 import { RefreshCw } from 'lucide-react'
 import { useSyncExternalStore } from 'react'

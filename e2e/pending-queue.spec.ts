@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test } from '@playwright/test'
 
 // 顶栏的「待确认 N」（#266，决策记录 0018）在真页面里：权限为「先问」的 Agent 调用不立刻执行，进这里；

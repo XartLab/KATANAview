@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 币安公开 REST 的客户端：只发 GET，不带任何认证头（公开行情接口不要 Key，代码里也没有签名）。
 // 管：按权重限频（排队）、响应头校正已用权重、429 / 418 / 451 / 403 / 5xx / 币安的错误体统一成 BinanceError，让上层给人看得懂的原因。
 // 用 Node 自带的 fetch，不加依赖。

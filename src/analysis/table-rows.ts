@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 分析组件里表格的行：从函数给的一列对象里挑、排、截。纯函数。
 
 export type TableRow = Record<string, unknown>

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { FRAME_UNIT_NAMES, type FrameUnit } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
 import { useId, useState } from 'react'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { snapPrice, snapPrices, WEAK_SNAP_PX } from './crosshair-snap'
 import { SERIES_TYPES, type Bar } from './types'

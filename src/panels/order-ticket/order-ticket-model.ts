@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { OrderRequest } from '@katanaview/execution'
 import type { OrderType, Side } from '@katanaview/ledger'
 

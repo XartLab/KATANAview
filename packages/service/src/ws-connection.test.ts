@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { SIM_EPOCH } from '@katanaview/market/sim'
 import { createRemoteSource, type ChannelHandlers, type ServedSource, type SourceInfo } from '@katanaview/market/wire'

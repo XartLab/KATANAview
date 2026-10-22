@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 打包好的界面怎么给窗口：自定义协议 katana://app/<路径>，从应用包里的 web 目录读文件（决策记录 0020）。
 // 为什么不用 file://、也不用服务来托管：自定义协议是固定的来源（katana://app），localStorage / IndexedDB 跨启动稳定
 // （服务的端口每次随机，要是用 http://127.0.0.1:端口 托管，每次启动来源都变，工作区存档就丢了）；

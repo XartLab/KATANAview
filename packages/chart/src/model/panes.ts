@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 窗格布局照 lightweight-charts / TradingView：主图和每个副图按「伸缩系数」分高度，窗格之间 1px 分隔线；
 // 每格至少 30px（放不下时按比例压缩）；拖分隔线只在相邻两格之间挪高度，总高不变。
 // 折叠与最大化照 TradingView 的窗格按钮（2026-10-10 读自帮助中心「How to collapse separate panes?」「How to configure your

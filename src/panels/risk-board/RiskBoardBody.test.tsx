@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
 import { mountRisk, PERP, START } from '../loss-limits/risk-test-env'

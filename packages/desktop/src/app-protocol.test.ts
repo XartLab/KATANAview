@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { APP_ORIGIN, APP_URL, isAppPage, resolveAppFile } from './app-protocol.ts'

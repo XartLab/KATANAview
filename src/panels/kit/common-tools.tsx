@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { hotkeyText } from '../../hotkeys/match'
 import { Eraser } from 'lucide-react'
 import { LINK_GROUPS, Led } from '../../ui/Led'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { emptyLayout, DEFAULT_SYNC, type ConsoleWorkspace, type WorkspaceState } from './model'

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """核对 docs/parity 的各项计数与表里的实际行是否一致：各文件统计表、README 的文件行与工作包行、每行合计。有不符时退出码 1。用法：verify.py <仓库根目录>"""
 import re, sys, collections
 root = sys.argv[1]

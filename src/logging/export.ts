@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { formatIso } from '../time/format'
 import type { DisplayZone } from '../time/zone'
 import { LEVEL_NAMES, sourceLabel, type LogEntry } from './log'

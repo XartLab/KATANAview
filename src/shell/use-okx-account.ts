@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSyncExternalStore } from 'react'
 import type { SourceInfo } from '@katanaview/market/wire'
 import { createOkxAccountStore, type OkxAccountStore, type OkxAccountView } from '../connections/okx-account'

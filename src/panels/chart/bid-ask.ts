@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { attachBidAsk, type ChartApi } from '@katanaview/chart'
 import { useEffect } from 'react'
 import { useResolvedSymbol } from '../kit/resolve-symbol'

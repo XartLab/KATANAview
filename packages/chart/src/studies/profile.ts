@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { PRICE_VOLUME, type Bar } from '../model/types'
 
 // 成交量分布（Volume Profile）的共用计算：一段柱的价位明细并成行、POC、价值区。足迹每根柱的价值区也用这里的价值区算法，

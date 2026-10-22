@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // OKX 账户测试共用的夹具（#405，放在 dev/ 里：它要引假 OKX）：起假 OKX、内存保险箱，用真的 okx-api 实现的私有 REST / WebSocket 连假 OKX，
 // 造账户管理器。日志（管理器的、okx-api 的）都收进 logs，测试拿它们去搜密钥。
 import { applyAccountEvent, emptyAccountState, type AccountEvent, type AccountState } from '@katanaview/market/wire'

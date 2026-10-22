@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useLayoutEffect, useRef } from 'react'
 import type { ChatItem } from './chat-items'
 import { ChatTurn } from './ChatTurn'

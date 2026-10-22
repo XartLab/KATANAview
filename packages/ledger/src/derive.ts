@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { groupKey, isEffective, type LedgerData } from './data.ts'
 import { canon, dec, ZERO } from './num.ts'
 import {

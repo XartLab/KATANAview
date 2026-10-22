@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
 import { appDefaultQty } from '../../execution/replay-port'
 import type { OrderType } from '@katanaview/ledger'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Info, TrendingDown, TrendingUp } from 'lucide-react'
 import { compactParts, formatCompact } from './quantity-format'
 

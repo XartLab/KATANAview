@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { X } from 'lucide-react'
 import type { PanelContext } from '../kit/types'
 import { IconButton } from '../../ui/IconButton'

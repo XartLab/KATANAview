@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import * as THREE from 'three/webgpu'
 import { float, texture, uniform, uv, vec2 } from 'three/tsl'
 import {

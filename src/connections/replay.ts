@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 行情回放（#251，照 TradingView 的 Bar Replay，2026-10-11 读自其帮助中心 support/solutions/43000712747）：选一个过去的起点，
 // 行情从那一刻起一步一步重放，每一步推进「回放周期」那么多市场时间，每秒走几步由速度定。
 // 不碰 React 与 DOM：主线程、画图 Worker、订单流 Worker 各有一份这里的模块状态，主线程改了经消息发给两个 Worker（main.tsx），
