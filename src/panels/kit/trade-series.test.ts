@@ -168,6 +168,51 @@ describe('逐笔建柱的数据服务', () => {
     expect(calls.some((call) => call.end - call.start + 1 < 60_000 && call.start === TODAY)).toBe(true)
   })
 
+  it('成交稀的时候窗越放越宽，请求数远少于一分钟一窗，建出的柱不变（#347）', async () => {
+    const trades = tape(TODAY, NOW, 5_000)
+    const { feed, calls } = fakeFeed(trades)
+    const events = await run(feed, 1, { type: 'tick', trades: 7 })
+    const direct = tradeBars({ type: 'tick', trades: 7 }, 0.5)
+    direct.push(trades)
+    const bars = events.find((event) => event.type === 'bars')!.bars
+    expect(bars).toEqual(direct.bars)
+    // 3 小时，一分钟一窗要 180 个请求。
+    expect(calls.length).toBeLessThan(40)
+    expect(Math.max(...calls.map((call) => call.end - call.start + 1))).toBeGreaterThan(5 * 60_000)
+  })
+
+  it('等上一窗的时候下一窗已经发出去了；上一窗撞上限就撤掉已经发出的下一窗再重取（#347）', async () => {
+    const pending: { start: number; end: number; signal: AbortSignal; resolve(trades: Trade[]): void }[] = []
+    const feed: Datafeed = {
+      getBars: async () => [],
+      subscribeBars: () => () => {},
+      getTrades: ({ start = 0, end = 0, signal }) =>
+        new Promise<Trade[]>((resolve) => pending.push({ start, end, signal, resolve })),
+      subscribeTrades: () => () => {},
+    }
+    const events: SeriesEvent[] = []
+    openTradeSeries(
+      feed,
+      { symbol: 'X', rule: RULE, tickSize: 0.5, days: 1, since: null },
+      (event) => events.push(event),
+      {
+        now: () => NOW,
+        clock: () => 0,
+        pause: async () => {},
+      },
+    )
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    // 第一窗还没回来，第二窗已经在路上，两窗首尾相接。
+    expect(pending).toHaveLength(2)
+    expect(pending[1].start).toBe(pending[0].end + 1)
+    // 第一窗撞上限：第二窗被撤，第一窗的起点重取、窗减半。
+    pending[0].resolve(tape(pending[0].start, pending[0].start + 49_999, 1))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(pending[1].signal.aborted).toBe(true)
+    expect(pending[2].start).toBe(pending[0].start)
+    expect(pending[2].end - pending[2].start + 1).toBe((pending[0].end - pending[0].start + 1) / 2)
+  })
+
   it('柱太密就停下来说清楚，退订实时，之后来的成交不再排着', async () => {
     const { feed, push, unsubscribed } = fakeFeed(tape(TODAY, NOW, 200))
     const events = await run(feed, 1, { type: 'tick', trades: 1 })

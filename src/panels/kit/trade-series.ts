@@ -15,8 +15,13 @@ import {
 // 先订实时再取历史：取历史期间到的实时成交先排着，今天建完再接上，按「历史取到的最后一毫秒 + 那一毫秒的成交 id」去重。
 
 export const DAY = 86_400_000
-/** 取逐笔的时间窗：一次一分钟；一个窗里的成交撞上上限（可能被截掉了一段）就把窗减半重取，取到了再慢慢放回一分钟。 */
-const WINDOW = 60_000
+/**
+ * 取逐笔的时间窗（#347）：先取一分钟，之后按取到的笔数调整，目标每窗约 WINDOW_TARGET 笔，最宽一小时、一次最多放宽到四倍；
+ * 一个窗里的成交撞上上限（可能被截掉了一段）就把窗减半重取。上一窗还在等的时候下一窗已经发出去（流水线）。
+ */
+const WINDOW_START = 60_000
+const WINDOW_MAX = 60 * 60_000
+const WINDOW_TARGET = 10_000
 const LIMIT = 50_000
 /** 一天最多建多少根：再多是柱子设得太小，图也看不清，还会把内存吃满。 */
 export const MAX_BARS_PER_DAY = 20_000
@@ -123,25 +128,56 @@ export function openTradeSeries(
     to: number,
     onTrades?: (trades: readonly Trade[]) => void,
   ) => {
-    let at = from
-    let span = WINDOW
-    let slice = env.clock()
-    while (at <= to) {
+    type Window = { at: number; until: number; span: number; cancel: AbortController; trades: Promise<Trade[]> }
+    /** 发一个窗的请求；窗各有自己的取消，被推翻（撞上限要重取）的窗不留在线上。 */
+    const open = (at: number, span: number): Window => {
       const until = Math.min(at + span - 1, to)
-      const trades = await getTrades({ symbol, start: at, end: until, limit: LIMIT, signal })
-      if (signal.aborted) return
+      const cancel = new AbortController()
+      const link = () => cancel.abort(signal.reason)
+      signal.addEventListener('abort', link, { once: true })
+      const trades = getTrades({ symbol, start: at, end: until, limit: LIMIT, signal: cancel.signal }).finally(() =>
+        signal.removeEventListener('abort', link),
+      )
+      // 被推翻的窗没人再等它的结果：吞掉取消带来的拒绝，免得成未处理的拒绝。
+      trades.catch(() => {})
+      return { at, until, span, cancel, trades }
+    }
+    let width = WINDOW_START
+    let current: Window | null = open(from, width)
+    let slice = env.clock()
+    while (current) {
+      // 流水线：等这一窗的时候下一窗已经在路上（服务生成、编码，和这边解码、建柱各占一头，不再轮流等）。
+      const next: Window | null = current.until < to ? open(current.until + 1, width) : null
+      let trades: Trade[]
+      try {
+        trades = await current.trades
+      } catch (error) {
+        next?.cancel.abort()
+        throw error
+      }
+      if (signal.aborted) {
+        next?.cancel.abort()
+        return
+      }
       if (trades.length >= LIMIT) {
-        if (until === at) throw new Error(`成交太密：同一毫秒超过 ${LIMIT} 笔，取不全。`)
-        span = Math.max(1, Math.floor(span / 2))
+        next?.cancel.abort()
+        if (current.until === current.at) throw new Error(`成交太密：同一毫秒超过 ${LIMIT} 笔，取不全。`)
+        width = Math.max(1, Math.floor(current.span / 2))
+        current = open(current.at, width)
         continue
       }
       builder.push(trades)
-      if (builder.bars.length > limit) throw new TooDense()
+      if (builder.bars.length > limit) {
+        next?.cancel.abort()
+        throw new TooDense()
+      }
       onTrades?.(trades)
-      at = until + 1
-      span = Math.min(WINDOW, span * 2)
+      // 下一窗起的宽度按这一窗的密度定，目标每窗约 WINDOW_TARGET 笔，一次最多放宽到四倍。
+      const fitted = trades.length === 0 ? Infinity : Math.floor((current.span * WINDOW_TARGET) / trades.length)
+      width = Math.max(1, Math.min(fitted, current.span * 4, WINDOW_MAX))
+      current = next
       if (env.clock() - slice >= SLICE_MS) {
-        emit({ type: 'building', day, done: (at - from) / (to - from + 1) })
+        emit({ type: 'building', day, done: ((current?.at ?? to + 1) - from) / (to - from + 1) })
         await env.pause()
         if (signal.aborted) return
         slice = env.clock()
