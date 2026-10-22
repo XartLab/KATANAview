@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**The trade lock also stops the engine.** Locking trading from the top bar now sends the same stop to a connected engine. If the engine does not confirm, the lock badge says \"引擎未确认停止\" so you never assume everything stopped."
+time: 2026-10-22T20:00:01Z

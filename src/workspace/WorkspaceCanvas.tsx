@@ -33,6 +33,9 @@ function minimumSpan(node: SplitNode, axis: 'row' | 'column'): number {
   return node.axis === axis ? first + second + GAP : Math.max(first, second)
 }
 
+/** 读屏读的值：只念数字「50」不知道是哪一边，所以说明第一格占几成（WAI-ARIA 1.2 aria-valuetext，2026-10-22 读）。 */
+const splitText = (row: boolean, value: number) => `${row ? '左侧' : '上方'}窗格占 ${Math.round(value * 100)}%`
+
 function SplitBranch({
   node,
   path,
@@ -70,6 +73,7 @@ function SplitBranch({
     if (row) ref.current.style.gridTemplateColumns = tracks(value)
     else ref.current.style.gridTemplateRows = tracks(value)
     divider.setAttribute('aria-valuenow', String(Math.round(value * 100)))
+    divider.setAttribute('aria-valuetext', splitText(row, value))
   }
   const fromPointer = (clientX: number, clientY: number) => {
     const rect = ref.current?.getBoundingClientRect()
@@ -107,6 +111,7 @@ function SplitBranch({
         aria-valuemin={Math.round(bound(0) * 100)}
         aria-valuemax={Math.round(bound(1) * 100)}
         aria-valuenow={Math.round(ratio * 100)}
+        aria-valuetext={splitText(row, ratio)}
         onPointerDown={(event) => {
           if (event.button !== 0) return
           event.preventDefault()

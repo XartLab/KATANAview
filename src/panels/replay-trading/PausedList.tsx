@@ -6,7 +6,7 @@ import { ConfirmButton } from '../journal/ConfirmButton'
 import { formatDateTimeOrDash } from '../journal/journal-view'
 import { usePanelHost } from '../kit/host'
 import { instrumentCode } from '../ledger-tables/ledger-view'
-import { EstimateBadge } from './EstimateBadge'
+import { EstimateBadge } from '../kit/EstimateBadge'
 import { useReplayZoneFor } from './replay-zone'
 
 // 暂停着的回放交易（退出回放、刷新页面后留下的）：继续要先开始回放，回放时刻不能比它记到的最后一刻早（Gateway 校验，接不上会说原因）；

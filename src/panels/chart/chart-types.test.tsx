@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
-import { CHART_TYPE_GROUPS, CHART_TYPE_KEYS, CHART_TYPES, FOOTPRINT_PRESETS } from './shared'
+import { CHART_TYPE_GROUPS, CHART_TYPE_HOTKEYS, CHART_TYPES, FOOTPRINT_PRESETS } from './shared'
 import { chartSpec } from './spec'
 import { CHART_TYPE_ICONS, chartTypeIcon } from './chart-type-icons'
 
@@ -38,7 +38,7 @@ describe('图型表', () => {
 
   it('新增「隐藏」图型；快捷键表里的图型都是真的图型', () => {
     expect(CHART_TYPES).toContainEqual(['hidden', '隐藏'])
-    for (const id of Object.keys(CHART_TYPE_KEYS)) expect(CHART_TYPES.map(([item]) => item)).toContain(id)
+    for (const id of Object.keys(CHART_TYPE_HOTKEYS)) expect(CHART_TYPES.map(([item]) => item)).toContain(id)
   })
 })
 

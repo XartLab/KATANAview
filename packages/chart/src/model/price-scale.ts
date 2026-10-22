@@ -43,6 +43,11 @@ export class PriceScale {
   autoScale: boolean
   marginTop: number
   marginBottom: number
+  /**
+   * 宿主给的价格写法（ChartOptions.priceFormatter）：常规与对数坐标下，刻度、十字线价格标签、现价标签都用它写；
+   * null 按品种精度写。百分比与以 100 为基准是相对坐标，不用它。
+   */
+  formatter: ((price: number) => string) | null = null
   private min = 0
   private max = 1
   private base = 1
@@ -239,11 +244,16 @@ export class PriceScale {
     return `${shown > 0 ? '+' : ''}${shown.toFixed(2)}%`
   }
 
+  /** 价格本身的写法（不论坐标模式）：宿主给了函数就用它，否则按精度。 */
+  formatPrice(price: number, precision: number): string {
+    return this.formatter ? this.formatter(price) : formatAxisPrice(price, precision)
+  }
+
   format(price: number, precision: number): string {
     if (this.mode === 'percent') return this.percentFromBase(price)
     // 以 100 为基准写成普通的数（104.32），不带符号与百分号。
     if (this.mode === 'indexed') return this.toT(price).toFixed(2)
-    return formatAxisPrice(price, precision)
+    return this.formatPrice(price, precision)
   }
 
   ticks(minSpacing: number): { price: number; y: number }[] {

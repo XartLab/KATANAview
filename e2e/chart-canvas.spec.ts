@@ -15,6 +15,7 @@ import {
   options,
   remember,
   scan,
+  steady,
 } from './chart-pixels'
 
 // 设置 › 画布（#198）：十字线样式、窗格分隔线、品种水印、坐标轴文字。每一项都断言用户看得到的：画布上的像素（线的粗细、虚实、
@@ -46,6 +47,20 @@ async function probeCrosshair(page: Page): Promise<Probe> {
     return { x: chart.timeToCoordinate(bar.time)!, y: chart.priceToCoordinate(bar.close)! }
   })
   await frames(page)
+  // 十字线在图表的下一帧才画到上层画布；按帧数等会在负载高时读到还没画的画面（#291：竖线正中读到 alpha 0）。
+  // 等到用户看得到的状态：竖线所在那一段上有笔画（虚线、点线在某一点上可能是空隙，所以看整段），再等画面稳下来。
+  await page.waitForFunction(
+    ({ x, y }) => {
+      const el = document.querySelectorAll<HTMLCanvasElement>('.kc-live-chart canvas')[1]
+      const dpr = el.width / el.getBoundingClientRect().width
+      const start = Math.round((y > 100 ? 20 : y + 20) * dpr)
+      const block = el.getContext('2d')!.getImageData(Math.round(x * dpr) - 8, start, 17, Math.round(60 * dpr)).data
+      return block.some((value, index) => index % 4 === 3 && value > 8)
+    },
+    at,
+    { timeout: 10_000 },
+  )
+  await steady(page)
   return page.evaluate(({ x, y }) => {
     const el = document.querySelectorAll<HTMLCanvasElement>('.kc-live-chart canvas')[1]
     const ctx = el.getContext('2d')!

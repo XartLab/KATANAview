@@ -1202,6 +1202,13 @@
   第一批内置工具是 A 股六个。A 股第一个适配器用东方财富的公开数据（Claude 提的，免费、不用 key；非官方接口，连接上写明），收费的随后加。
 - 见[决策记录 0030](architecture/adr/0030-data-panels-are-analysis-tools.md)、[产品设计 · 数据面板做成分析工具](product/README.md#数据面板做成分析工具)。
 
+## 2026-10-22 · 自动运行先接 k-atana 的引擎：引擎开桥、服务去连，运行中心只读加停止（#409，Claude 定的）
+
+- 用户 2026-10-22：关键是完整的前端和自动化交易；开盘计划设了止损、价格先涨上去时要能自动上移止损，不能靠 AI 会话盯盘；交易所不需要验证。
+- 引擎是 k-atana 的 Nautilus V2 节点：止损挂在场所上由引擎往有利方向改价（照 freqtrade 的 `stoploss_on_exchange`），不用 Nautilus 的 `TrailingStopMarket`（场所不支持时靠进程内模拟，进程一停就没有止损）。
+- 桥由引擎进程开，本机服务去连，不拉起引擎（[外部引擎](architecture/trading/engines.md)「桥 v1」）；引擎 op 单独一族（`engine.watch` / `engine.stop`，只给界面），不进交易模块：引擎是它自己账户的网关。
+- 运行中心先只接实时运行；台账的引擎来源、图上的止损线、回测导入是后续。
+
 ## 2026-10-22 · OKX 挪进 exchanges/，REST 共用限频器，WebSocket 仍用 okx-api（#493，Claude 定的）
 
 - OKX 从 `packages/service/src/okx/` 挪到 `exchanges/okx/`，和币安同一层；公开 REST 原来按接口留固定间隔的自写排队换成 `exchanges/limiter.ts`（每个有限频的接口一个限频器，容量照原来的吞吐）。
@@ -1274,11 +1281,12 @@
 - 待办：Graphite 下连接窗的截图基线需要在 Playwright 官方镜像里跑 Update screenshots 生成。
 - 待用户定：七段 DSEG7、LED Sixtyfour 的字体文件现在没有随应用打包，要不要打包另开票（点阵字体 Doto 已由 #484 打包）；`font-seg` / `font-led` 两个预留角色是否保留，等对应组件定。
 - 用户定的（2026-10-22，经前端模块计划「第二批」第 5 项）：国际化用 Lingui，先只搭底座、不搬文案（#382，决策记录 0034）。语言入口放在设置 › 外观，选项「跟随系统 / 简体中文 / English」，语言名用自称；日志与错误文字不翻（主会话按 #382 调研定的）。
+- 用户定的（2026-10-22）：先出网页版，桌面端以后用 Flutter；Electron 外壳冻结，不加新功能，先不删。网页版由本机服务自己托管界面（决策记录 0035，方案由 Claude 照 Jupyter 定：固定端口 7731、一次性登录链接换会话 cookie、单个可执行文件发布）。
 
-## 2026-10-21 · 控件边框不动，状态做到 3:1（#477，来自 #470 的 P-05、P-11）
+## 2026-10-22 · 随仓库带五个辅助思考的技能（用户要求，选哪些按 Claude 的推荐）
 
-- 用户定（2026-10-21）：输入框、数字框、下拉的静止边框，以及分段容器、分割条抓手静止态，照 OpenMarket 实测的白色透明度层级不动（1.1–1.6:1），控件靠文字和位置辨认；
-  **状态和焦点**做到对相邻颜色 ≥ 3:1（WCAG 1.4.11）。焦点环由 #471 的全局 2px 橙色环负责。
-- 做法：开关「开」的轨道用 `signal-orange`，圆钮用 `bg-000`；分段「选中」项的底用新 token `seg-on-bg`（= `ink-300`），字用 `seg-on-ink`（= `bg-000`）；
-  单独表示状态、旁边没有文字的 LED（`Led` 的 `bare`）熄灭态画一圈 `ink-300` 的环，旁边写着状态文字的 LED 不改。分割条抓手悬停与聚焦本来就是 `ink-200`，已够 3:1，只加测试守住。
-- 测试：`e2e/state-contrast.spec.ts` 按 WCAG 公式在真实渲染的颜色上量（Console 与 Graphite）。
+- 用户问为什么不用 mattpocock/skills 和 superpowers 辅助思考。只收辅助思考的技能，不收流程框架（项目以前被 Spec-Kit、BMAD、OpenSpec 等拖垮过，
+  流程只留 Issues、看板与 ADR）。
+- 收：`grilling`、`codebase-design`、`diagnosing-bugs`（mattpocock/skills）与 `verification-before-completion`、`receiving-code-review`
+  （obra/superpowers），都是 MIT，复制进 `.claude/skills/`，k-atana 同一套。没收的与理由见 [.claude/skills/README.md](../.claude/skills/README.md)。
+- 插件 `mattpocock-skills` 照 2026-10-08 的决定继续可选，给要手动走 `/to-spec` 等流程的人用。

@@ -96,11 +96,17 @@ export type FeedStatusListener = (live: boolean, message?: string) => void
 export type Datafeed = {
   /** 升序返回，时间在 [start, end] 里最近的最多 limit 根。 */
   getBars(request: BarsRequest): Promise<Bar[]>
-  /** 返回取消订阅函数。 */
+  /**
+   * 返回取消订阅函数。onResetCacheNeeded：数据源发现补不全（例如断线太久、超过它能续传的根数，图上会缺一段），
+   * 叫图表丢掉缓存、整张重取（图表按已加载的根数重新 getBars，重取期间到的实时柱排着）。
+   * 形状与语义照 TradingView Charting Library 的 subscribeBars 的 onResetCacheNeededCallback（触发图表重新 getBars，
+   * 即它的 chart.resetData()），2026-10-22 参照图表包 0007 当时读到的形状，其文档本次未重读，待核对。
+   */
   subscribeBars(
     request: { symbol: string; interval: string },
     onBar: (bar: Bar) => void,
     onStatus?: FeedStatusListener,
+    onResetCacheNeeded?: () => void,
   ): () => void
   /** 逐笔历史：升序返回，时间在 [start, end] 里最近的最多 limit 笔。数据源没有逐笔就不提供。 */
   getTrades?(request: TradesRequest): Promise<Trade[]>
@@ -251,6 +257,7 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
       else series.update(bar)
     },
     (live, message) => report({ live, message }),
+    () => void resetData(),
   )
 
   /** 主序列：看到左边快到头时往左翻一页。 */
@@ -319,6 +326,39 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
     .catch((error: unknown) => {
       if (!detached) report({ state: 'error', message: errorText(error) })
     })
+
+  /**
+   * 数据源说补不全：丢掉缓存，按图上已有的根数（至少 initial）重新取最新的一段放进去，取的期间到的实时柱排着，取完补上。
+   * 连着来几次只认最后一次；初次加载还没完时它自己取的就是最新的，不用再取。
+   */
+  let resetting = 0
+  const resetData = async () => {
+    // 同步先排上：通知到取数开始之间到的实时柱不能直接放进图（马上要被整张换掉）。
+    pending ??= []
+    await initialLoad
+    if (detached || status.state !== 'ready') return
+    const mine = ++resetting
+    pending ??= []
+    try {
+      const bars = await feed.getBars({ ...request, limit: Math.max(initial, count) })
+      if (detached || mine !== resetting) return
+      const queued = pending ?? []
+      pending = null
+      if (bars.length > 0) {
+        series.setData(bars)
+        count = bars.length
+        firstTime = bars[0].time
+        reached = Infinity
+      }
+      for (const bar of queued) series.update(bar)
+      if (options.series) follow()
+    } catch (error: unknown) {
+      if (detached || mine !== resetting) return
+      for (const bar of pending ?? []) series.update(bar)
+      pending = null
+      report({ message: errorText(error) })
+    }
+  }
 
   /** 一页一页往左拉到 time 之前（不带 start：休市的空档里要看到空档前的最后一根），拉到的攒着，最后一次放进去。 */
   const loadBack = async (time: number, maxBars: number): Promise<HistoryReach> => {

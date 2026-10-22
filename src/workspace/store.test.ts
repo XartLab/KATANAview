@@ -672,6 +672,24 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.displayZone).toBe('local')
   })
 
+  it('快捷键：改过的存进个人偏好（跨标签页现读）、恢复默认不留这一项、全部恢复清空、存档里认不出的丢掉', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.prefs.hotkeys).toEqual({})
+    controller.setHotkey('chart.resetView', ['Alt+Y'])
+    controller.setHotkey('tape.clear', [])
+    expect(createConsoleController(storage).store.state.prefs.hotkeys).toEqual({
+      'chart.resetView': ['Alt+Y'],
+      'tape.clear': [],
+    })
+    controller.setHotkey('chart.resetView', null)
+    expect(createConsoleController(storage).store.state.prefs.hotkeys).toEqual({ 'tape.clear': [] })
+    controller.resetHotkeys()
+    expect(createConsoleController(storage).store.state.prefs.hotkeys).toEqual({})
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ hotkeys: { 'no.such': ['Alt+Q'], 'chart.goToDate': 'Alt+G' } }))
+    expect(createConsoleController(storage).store.state.prefs.hotkeys).toEqual({})
+  })
+
   it('设置栏「恢复本节默认」只清这一节的覆盖项', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!

@@ -908,13 +908,20 @@
 }
 .kc-ss-asset {
   display: grid;
-  grid-template-columns: 22px 28px minmax(0, 1fr) auto;
+  grid-template-columns: 22px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   min-height: 50px;
   padding: 0 8px;
   border-radius: 8px;
   cursor: pointer;
+}
+.kc-ss-asset-cell {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 .kc-ss-star {
   display: grid;
@@ -1028,8 +1035,8 @@
   cursor: pointer;
 }
 /* 往自选里加：行尾多一格勾，已在列表里的打勾。 */
-.kc-ss-asset:has(.kc-ss-picked) {
-  grid-template-columns: 22px 28px minmax(0, 1fr) auto 14px;
+.kc-ss-asset-cell:has(.kc-ss-picked) {
+  grid-template-columns: 28px minmax(0, 1fr) auto 14px;
 }
 .kc-ss-venue-row:has(.kc-ss-picked) {
   grid-template-columns: 24px minmax(0, 1fr) auto 14px;
@@ -1510,10 +1517,45 @@
 .kc-goto-inputs .kc-goto-time {
   width: 104px;
 }
+/* 回放选日期里的「选第一个可用日」「选最早有逐笔的时刻」 */
+.kc-goto-actions {
+  display: flex;
+  gap: var(--space-2);
+}
 .kc-goto-help {
   margin: 4px 0 0;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
+}
+/* 回放模板：名字框加「存成模板」，下面一行一个存过的模板 */
+.kc-replay-templates .kc-replay-template-name {
+  flex: 1;
+}
+.kc-replay-template-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-replay-template {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-replay-template-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-replay-template-title {
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-goto-message {
   min-height: 16px;

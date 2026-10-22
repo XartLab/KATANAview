@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, Liquidation, Trade } from '@katanaview/chart/datafeed'
+import { tradeColumnChunks } from './trade-columns.ts'
 import type { ReplayRegistry, ServiceClock } from './clock.ts'
 import {
   BARS_SINCE_MAX,
@@ -13,6 +14,7 @@ import {
   isOpName,
   opAllows,
   type ErrorCode,
+  type HistoryCacheStatus,
   type OpName,
   type OpParams,
   type Reason,
@@ -21,6 +23,7 @@ import {
   type SourceInfo,
 } from './protocol.ts'
 import type { ServedSource } from './source.ts'
+import { ENGINE_OPS, engineRoleAllows, isEngineOp, type EngineHost, type EngineOpName } from './engine.ts'
 import {
   isTradingOp,
   roleAllows,
@@ -68,6 +71,17 @@ export type ChannelServerOptions = {
   role?: Role
   /** 交易这一族 op 的处理（决策记录 0029）；没有就回 unavailable。 */
   trading?: TradingHost
+  /** 外部引擎这一族 op 的处理（engine.ts，#409）；没有就回 unavailable。 */
+  engine?: EngineHost
+  /** 回放历史块缓存的管理（historyCache.*，决策记录 0033）；没有就回 unavailable。 */
+  historyCache?: HistoryCacheControl
+}
+
+/** 回放历史块缓存的管理：占用、改上限（写完按新上限淘汰）、清空（正在读写的块留着）。 */
+export type HistoryCacheControl = {
+  status(): Promise<HistoryCacheStatus>
+  setCap(capBytes: number): Promise<HistoryCacheStatus>
+  clear(): Promise<HistoryCacheStatus>
 }
 
 export type ChannelLimits = {
@@ -109,16 +123,21 @@ type Context = {
   info: SourceInfo
   data(body: unknown): void
   status(live: boolean, message?: string): void
+  /** 续传补不全，叫前端丢掉缓存整张重取。 */
+  reset(): void
   /** 通道在跑起来之后出错（例如续传补数失败）。 */
   fail(error: unknown): void
 }
 
-type Result = { array: readonly unknown[] } | { one: unknown }
+/** array 切块发；trades 是历史逐笔，按列式编码分块发（trade-columns.ts）；one 整个作为一帧。 */
+type Result = { array: readonly unknown[] } | { trades: readonly Trade[] } | { one: unknown }
 
 type Stamped = { time: number; id: string }
 
 /** 出站堵着时各订阅怎么办：键函数 = 合并（同一个键只留最新的），'end' = 以 slow_consumer 结束、让客户端带 since 重订。 */
-const WHEN_CONGESTED: Partial<Record<OpName | TradingOpName, 'end' | ((item: unknown) => string | number)>> = {
+const WHEN_CONGESTED: Partial<
+  Record<OpName | TradingOpName | EngineOpName, 'end' | ((item: unknown) => string | number)>
+> = {
   'bars.subscribe': (bar) => (bar as Bar).time,
   'quotes.subscribe': (entry) => (entry as [string, unknown])[0],
   'trades.subscribe': 'end',
@@ -134,6 +153,8 @@ const WHEN_CONGESTED: Partial<Record<OpName | TradingOpName, 'end' | ((item: unk
   'account.quote.watch': (item) => (item as [string, unknown])[0],
   // 账户事件是增量，丢一个状态就错了：堵着就结束通道，客户端重订拿新的快照。
   'account.watch': 'end',
+  // 引擎的现状每一帧都是全量：只留最新。
+  'engine.watch': () => 'view',
 }
 
 const unsupported = (message: string, reason?: Reason) => new WireError('unsupported', message, reason)
@@ -206,10 +227,17 @@ function resumableBars(
     load().then(
       (history) => {
         if (closed) return
-        emit(history)
-        const edge = history.length > 0 ? history[history.length - 1].time : since
         const queued = backlog ?? []
         backlog = null
+        // 取满上限说明 since 之后还有更早的没取到，中间会缺一段：不发残缺的尾巴，叫前端整张重取（reset 帧）。
+        // 之后到的实时柱照发，前端重取期间把它们排着。
+        if (history.length >= BARS_SINCE_MAX) {
+          ctx.reset()
+          emit(queued)
+          return
+        }
+        emit(history)
+        const edge = history.length > 0 ? history[history.length - 1].time : since
         emit(queued.filter((bar) => bar.time >= edge))
       },
       (error: unknown) => {
@@ -235,7 +263,7 @@ const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? 
     array: await source.feed.getBars({ symbol, interval, start, end, limit, signal }),
   }),
   'trades.get': async ({ source, signal }, { symbol, start, end, limit }) => ({
-    array: await method(source.feed.getTrades, 'getTrades').call(source.feed, { symbol, start, end, limit, signal }),
+    trades: await method(source.feed.getTrades, 'getTrades').call(source.feed, { symbol, start, end, limit, signal }),
   }),
   'liquidations.get': async ({ source, signal }, { symbol, start, end, limit }) => ({
     array: await method(source.feed.getLiquidations, 'getLiquidations').call(source.feed, {
@@ -411,13 +439,18 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     if (channels.size >= limits.maxChannels)
       return frame({ type: 'error', id, code: 'rate_limited', message: `一条连接最多 ${limits.maxChannels} 条通道` })
     const trading = isTradingOp(opName) ? opName : null
-    if (!trading && !isOpName(opName))
+    const engine = isEngineOp(opName) ? opName : null
+    if (!trading && !engine && !isOpName(opName))
       return frame({ type: 'error', id, code: 'not_found', message: `没有这个 op：${opName}` })
     const role: Role = options.role ?? 'agent'
     // 角色查表（决策记录 0029 第 3 节）：先看角色，再看参数，没权限的不知道参数对不对
-    if (trading ? !roleAllows(role, trading) : !opAllows(role, opName as OpName))
-      return frame({ type: 'error', id, code: 'forbidden', message: `${role} 角色不能调 ${opName}` })
-    const def = trading ? TRADING_OPS[trading] : OPS[opName as OpName]
+    const allowed = trading
+      ? roleAllows(role, trading)
+      : engine
+        ? engineRoleAllows(role, engine)
+        : opAllows(role, opName as OpName)
+    if (!allowed) return frame({ type: 'error', id, code: 'forbidden', message: `${role} 角色不能调 ${opName}` })
+    const def = trading ? TRADING_OPS[trading] : engine ? ENGINE_OPS[engine] : OPS[opName as OpName]
     const parsed = def.params.safeParse(rawParams)
     if (!parsed.success) return frame({ type: 'error', id, code: 'invalid_request', message: summary(parsed.error) })
     const params = parsed.data as OpParams<OpName> & { source?: string; replay?: number }
@@ -425,10 +458,10 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     const channel: Channel = { abort: new AbortController(), stop: () => {}, closed: false }
     channels.set(id, channel)
 
-    const whenCongested = WHEN_CONGESTED[opName as OpName | TradingOpName]
+    const whenCongested = WHEN_CONGESTED[opName as OpName | TradingOpName | EngineOpName]
     const held = new Map<string | number, unknown>()
     // 以 slow_consumer 结束的通道（逐笔、强平）：记着发到哪一笔了，一笔没发过就是订阅那一刻，随 error 帧带给客户端当 since。
-    let resumeAt: Since | undefined = trading ? undefined : (params as { since?: Since }).since
+    let resumeAt: Since | undefined = trading || engine ? undefined : (params as { since?: Since }).since
     let startedAt = 0
     const resumePoint = (): Since | undefined =>
       opName === 'trades.subscribe' || opName === 'liquidations.subscribe'
@@ -466,6 +499,9 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     const status = (live: boolean, message?: string) => {
       if (!channel.closed) frame({ type: 'status', id, live, ...(message === undefined ? {} : { message }) })
     }
+    const reset = () => {
+      if (!channel.closed) frame({ type: 'reset', id })
+    }
     const failHere = (error: unknown) => fail(id, error)
 
     try {
@@ -497,6 +533,29 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         )
         return
       }
+      if (engine) {
+        const host = options.engine
+        if (!host) throw new WireError('unavailable', '本机服务没有配外部引擎')
+        if (engine === 'engine.watch') {
+          channel.stop = host.watch((view) => data([view]))
+          return
+        }
+        inFlight += 1
+        host.stop().then(
+          (result) => {
+            inFlight -= 1
+            if (channel.closed) return
+            data(result)
+            frame({ type: 'done', id })
+            end(id)
+          },
+          (error: unknown) => {
+            inFlight -= 1
+            if (!channel.closed) failHere(error)
+          },
+        )
+        return
+      }
       if (opName === 'sources.watch') {
         const send = () => data({ sources: options.sources.list() })
         send()
@@ -508,6 +567,31 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         data({ accepted })
         frame({ type: 'done', id })
         end(id)
+        return
+      }
+      if (opName === 'historyCache.get' || opName === 'historyCache.setCap' || opName === 'historyCache.clear') {
+        const cache = options.historyCache
+        if (!cache) throw new WireError('unavailable', '本机服务没有回放历史缓存')
+        const run =
+          opName === 'historyCache.setCap'
+            ? cache.setCap((params as OpParams<'historyCache.setCap'>).capBytes)
+            : opName === 'historyCache.clear'
+              ? cache.clear()
+              : cache.status()
+        inFlight += 1
+        run.then(
+          (result) => {
+            inFlight -= 1
+            if (channel.closed) return
+            data(result)
+            frame({ type: 'done', id })
+            end(id)
+          },
+          (error: unknown) => {
+            inFlight -= 1
+            if (!channel.closed) failHere(error)
+          },
+        )
         return
       }
       if (opName === 'replay.end') {
@@ -534,7 +618,17 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       const source = options.resolve(info.id, clock)
       if (!source) throw new WireError('unavailable', `数据源 ${info.name} 现在不可用`)
       startedAt = Math.floor(clock.now())
-      const ctx: Context = { id, signal: channel.abort.signal, clock, source, info, data, status, fail: failHere }
+      const ctx: Context = {
+        id,
+        signal: channel.abort.signal,
+        clock,
+        source,
+        info,
+        data,
+        status,
+        reset,
+        fail: failHere,
+      }
 
       if (def.kind === 'stream') {
         const handler = STREAMS[opName as keyof typeof STREAMS] as StreamHandler<OpName> | undefined
@@ -550,6 +644,8 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
           inFlight -= 1
           if (channel.closed) return
           if ('array' in result) sendArray(id, result.array)
+          else if ('trades' in result)
+            for (const body of tradeColumnChunks(result.trades)) frame({ type: 'data', id, body })
           else data(result.one)
           frame({ type: 'done', id })
           end(id)

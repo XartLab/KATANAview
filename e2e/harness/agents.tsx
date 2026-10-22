@@ -30,6 +30,7 @@ import '../../src/styles/graphite.css'
 // 与「待确认」入口、真的控制器和 window.katana。工作区存档与偏好放内存；窗口一直开着，测试直接点里面的控件。
 // 加 ?service 才找本机服务、接行情链路（跟应用一样 startServiceFeeds；找服务的桥由测试放进 window.katanaDesktop，交出测试车道的地址），
 // 不加就是没有服务；window.agentsHarness.serviceSources 能直接塞数据源清单（多张卡、搜索用）。
+// 加 ?alert=<品种> 打开该品种的建告警窗（#472：价格填 0 的读屏提示）。
 // 加 ?appearance 打开设置窗口的「外观」页（#370 的主题与减少透明度、#382 的界面语言），外观跟应用一样经 followAppearance 套到根节点。
 const memory = new Map<string, string>()
 const { ledger } = createBrowserLedger()
@@ -47,6 +48,7 @@ if (new URLSearchParams(location.search).has('service')) startServiceFeeds(local
 const connections = new URLSearchParams(location.search).has('connections')
 const connectionsPage = (new URLSearchParams(location.search).get('page') ?? undefined) as ConnectionsPage | undefined
 const appearance = new URLSearchParams(location.search).has('appearance')
+const alertSymbol = new URLSearchParams(location.search).get('alert')
 createRoot(document.getElementById('root')!).render(
   <I18nProvider i18n={i18n}>
     <PanelHostContext value={controller}>
@@ -57,6 +59,14 @@ createRoot(document.getElementById('root')!).render(
       {connections && (
         <ShellDialogs
           dialog={{ type: 'connections', page: connectionsPage }}
+          controller={controller}
+          onClose={() => {}}
+          onOpen={() => {}}
+        />
+      )}
+      {alertSymbol && (
+        <ShellDialogs
+          dialog={{ type: 'alert', symbol: alertSymbol }}
           controller={controller}
           onClose={() => {}}
           onOpen={() => {}}

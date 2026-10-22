@@ -2,9 +2,10 @@
 import type { Readable } from '@tanstack/react-store'
 import type { AgentPermissions } from '../../connections/agent-permissions'
 import type { AgentPref } from '../../connections/agents'
-import type { ReplaySave } from '../../connections/replay'
+import type { ReplaySave, ReplayTemplate } from '../../connections/replay'
 import type { ExecutionGateway, RiskAction, RiskActionResult } from '@katanaview/execution'
 import type { LedgerAction, LedgerResult, Ledger } from '@katanaview/ledger'
+import type { HotkeyBindings } from '../../hotkeys/bindings'
 import type { DisplayZone } from '../../time/zone'
 import { createContext, useContext } from 'react'
 import type { Language } from '../../i18n/locale'
@@ -52,8 +53,12 @@ export type Prefs = {
   oneTap: boolean
   /** 显示时区（用户 2026-10-17 定的，默认本地）：所有面板、图表的时间都按它写；图表可以单独改（设置 › 时间轴 › 时区）。见 0023。 */
   displayZone: DisplayZone
+  /** 用户改过的快捷键（#239，设置 › 快捷键）：只记改过的动作，没改过的用快捷键表里的默认键。见 0015。 */
+  hotkeys: HotkeyBindings
   /** 界面语言（#382，决策记录 0034）：跟随系统（默认）或固定一种；实际用哪种由 i18n/locale.ts 的 resolveLocale 定。 */
   language: Language
+  /** 回放模板（#163）：存下的回放设置，从回放控制条的「模板」里从头再开。 */
+  replayTemplates: ReplayTemplate[]
 }
 
 /** 面板看得到的工作区：每个工作区里有哪些面板、存着的回放会话（只读；会话的修改走 panelAction 的 replaySession）。 */
@@ -69,6 +74,9 @@ export type HostWorkspaces = {
 export type PanelHost = {
   store: Readable<{ prefs: Prefs; workspace: HostWorkspaces }>
   toggleIndicatorFavorite: (ref: string) => void
+  /** 存一个回放模板（同名替换）；满了回失败。删按名字。 */
+  saveReplayTemplate: (template: ReplayTemplate) => ActionResult
+  removeReplayTemplate: (name: string) => void
   /** 开关一键交易（全局唯一，只有界面能改，Agent 改不了）。 */
   setOneTap: (on: boolean) => void
   /** 连上 / 断开一个数据源（连接窗的开关，也是图表空态「一键连接」的入口）。 */

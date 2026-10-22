@@ -10,7 +10,7 @@ import { PanelState } from '../kit/PanelState'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { PanelContext } from '../kit/types'
 import { journalColumns, journalColumnSpecs, JOURNAL_SORT } from '../journal/journal-columns'
-import { EstimateBadge } from './EstimateBadge'
+import { EstimateBadge } from '../kit/EstimateBadge'
 import { tradesCsv } from './replay-trading-view'
 import { useReplayZone } from './replay-zone'
 

@@ -29,7 +29,10 @@ export function LocalServiceStatus({ monitor, onOpen }: { monitor?: LocalService
   return (
     <Popover.Root>
       <Popover.Trigger className="kc-service-status" title={view.hint}>
-        <Led state={view.tone} label={view.label} />
+        {/* 灯和旁边的字是同一句话；灯留给眼睛，不再单独带名字，否则按钮读成「已连接本机服务 已连接本机服务」。 */}
+        <span aria-hidden="true" className="kc-service-led">
+          <Led state={view.tone} label={view.label} />
+        </span>
         <span>{view.label}</span>
       </Popover.Trigger>
       <Popover.Portal>

@@ -13,6 +13,7 @@ import {
   type ReplayPeer,
   type ReplaySave,
   type ReplayScope,
+  type ReplayTemplate,
 } from '../../connections/replay'
 import { canReplaySource, sourceFor } from '../../connections/sources'
 import { resolveSettings } from '../kit/config'
@@ -210,8 +211,67 @@ export function chooseScope(scope: ReplayScope, ctx: PanelContext, host: PanelHo
   }
 }
 
-/** 继续存下的会话：品种与周期换回当时的，回放时刻回到当时看到的最后一根，暂停着。 */
+/** 继续存下的会话：品种与周期换回当时的，回放时刻回到当时看到的最后一根，暂停着；接上上次的回放交易。 */
 export function continueReplay(ctx: PanelContext, host: PanelHost, save: ReplaySave): void {
+  restoreReplay(ctx, host, save)
+  resumeTrading(host, save)
+}
+
+/** 现在这段回放存成模板（名字由用户起）：记范围、品种、周期、起点、回放周期与速度，不记看到哪一根。 */
+export function templateOf(ctx: PanelContext, name: string): ReplayTemplate | null {
+  const replay = currentReplay()
+  const mode = currentMode()
+  if (!replay || !mode || replay.owner !== ctx.instance.id) return null
+  const save = saveOf(ctx, replay, mode)
+  if (!save) return null
+  return {
+    name,
+    scope: save.scope,
+    symbol: save.symbol,
+    timeframe: save.timeframe,
+    start: save.start,
+    step: save.step,
+    speed: save.speed,
+    peers: save.peers,
+  }
+}
+
+/**
+ * 图上一根柱存成模板（右键「存成回放模板…」，照 ATAS 的 Add replay template）：单图、这张图的品种与周期、自动选择的回放周期、
+ * 速度 ×1，起点是那根柱（早于最早数据的从第一根开始）。起点不早于最新一根、数据源没连接时回 null。
+ */
+export function templateAt(
+  ctx: PanelContext,
+  host: PanelHost,
+  name: string,
+  time: number,
+  now = Date.now(),
+): ReplayTemplate | null {
+  const symbol = ctx.instance.symbol
+  const source = symbol ? sourceFor(symbol, host.store.get().prefs.connections, ctx.instance.id) : null
+  if (!symbol || !source) return null
+  const start = startAt(ctx.settings, time, source.firstTime, now)
+  if (start === null) return null
+  return {
+    name,
+    scope: 'single',
+    symbol,
+    timeframe: intervalKey(currentInterval(ctx.settings)),
+    start,
+    step: null,
+    speed: DEFAULT_SPEED,
+    peers: [],
+  }
+}
+
+/**
+ * 从模板开一段新回放：品种、周期、范围、回放周期与速度换成模板的，从起点开始，暂停着。
+ * 不接旧的回放交易（是新的一段）；正在回放时开模板，原来那段的回放账户照「重选起点」一样变成暂停着的。
+ */
+export const startTemplate = (ctx: PanelContext, host: PanelHost, template: ReplayTemplate): void =>
+  restoreReplay(ctx, host, { ...template, time: template.start })
+
+function restoreReplay(ctx: PanelContext, host: PanelHost, save: ReplaySave): void {
   if (ctx.instance.symbol !== save.symbol) ctx.dispatch({ type: 'symbol', symbol: save.symbol })
   const interval = parseInterval(save.timeframe)
   if (interval && intervalKey(currentInterval(ctx.settings)) !== save.timeframe) chooseInterval(ctx, interval)
@@ -250,7 +310,6 @@ export function continueReplay(ctx: PanelContext, host: PanelHost, save: ReplayS
     ),
   )
   ctx.dispatch({ type: 'replaySession', session: null })
-  resumeTrading(host, save)
 }
 
 /**

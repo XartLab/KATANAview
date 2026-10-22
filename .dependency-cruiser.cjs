@@ -357,6 +357,28 @@ module.exports = {
       from: { path: '^src/shell/', pathNot: '\\.test\\.tsx?$' },
       to: { path: '^src/(router|main)\\.tsx$' },
     },
+    {
+      name: 'app-dir-has-layer',
+      severity: 'error',
+      comment:
+        'src 下每个顶层目录都要在上面的分层里有位置，否则它不受任何分层规则约束。新开顶层目录先在这里登记，并给它写一条分层规则。',
+      from: {
+        path: '^src/',
+        pathNot:
+          '^src/(styles|logging|time|hotkeys|i18n|ui|connections|ledger|execution|analysis|panels|workspace|agent|shell)/' +
+          '|^src/(main|router)\\.tsx$|^src/(flow-worker|paint-worker|painters)\\.ts$',
+      },
+      to: {},
+    },
+    {
+      name: 'panels-not-sibling',
+      severity: 'error',
+      comment:
+        '面板之间不互相引入（照 VS Code 的 contrib 互不引用）：所有面板共用的放 panels/kit，台账类面板共用的放 panels/ledger-tables。' +
+        '现有的跨面板引用记在 .dependency-cruiser-known-violations.json，只许减不许增。',
+      from: { path: '^src/panels/([^/]+)/', pathNot: '^src/panels/(kit|ledger-tables)/|\\.test\\.tsx?$' },
+      to: { path: '^src/panels/[^/]+/', pathNot: '^src/panels/($1|kit|ledger-tables)/' },
+    },
     // 图表包内部分层（照 lightweight-charts 的 model / renderers / gui / api），从下到上：
     // motion → model（数据、坐标轴、窗格、格式；studies 是它用的指标计算）→ render（画法）→ primitives（可画层）→ view（DOM、动效、输入）→ api。
     // data（数据源接口）只依赖 model 的类型。源头在 Console 时由这里把关，图表包要单独维护时把这几条一起搬过去。

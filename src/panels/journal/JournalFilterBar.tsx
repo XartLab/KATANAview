@@ -15,11 +15,13 @@ import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import type { PanelContext } from '../kit/types'
 import { instrumentCode } from '../ledger-tables/ledger-view'
+import { FILLS_OPTIONS } from './journal-view'
 import { playbookLabel } from './PlaybookCell'
 
 // 交易日志顶上那一行过滤（照 ATAS X Trading Journal，#232 实测）：时段、起止日期、账户、来源（手工 / 导入 / 模拟 / 回放 / 实盘，#253）、品种、剧本。
 // 改的都是面板自己的设置，经 ctx.dispatch。时段不是「自定义」时，起止日期显示这个时段对应的日子；
 // 手动改日期就切到「自定义」，从当前显示的这两天起。
+// 成交精度（真实成交 / 按 K 线估算 / 两种都算，决策记录 0032）只在台账里有按 K 线估算的回放账户、或者已经选了别的时才出现。
 
 // 下拉的选项 id 不用空串（Base UI 里空串容易跟「没选」混），「全部」在下拉里是 ALL，存进设置时还是空串。
 const ALL = '__all'
@@ -31,6 +33,7 @@ export function JournalFilterBar({
   accounts,
   instruments,
   playbooks,
+  hasEstimated,
 }: {
   ctx: PanelContext
   filter: JournalFilter
@@ -38,6 +41,7 @@ export function JournalFilterBar({
   accounts: readonly Account[]
   instruments: readonly string[]
   playbooks: readonly Playbook[]
+  hasEstimated: boolean
 }) {
   const set = (key: string, value: string) => ctx.dispatch({ type: 'set', key, value })
   const shown = rangeLabel(filter, now, zonedClock(useDisplayZone()))
@@ -114,6 +118,15 @@ export function JournalFilterBar({
         options={sourceOptions}
         onValue={(value) => set('source', value === ALL ? '' : value)}
       />
+      {(hasEstimated || filter.fills !== 'real') && (
+        <Select
+          label="成交精度"
+          width={120}
+          value={filter.fills || 'all'}
+          options={FILLS_OPTIONS}
+          onValue={(value) => set('fills', value)}
+        />
+      )}
       <Select
         label="品种"
         width={148}

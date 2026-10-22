@@ -1,0 +1,5 @@
+project: app
+kind: Changed
+body: |-
+  **Screen readers read the app more accurately.** The tape and Bid/Ask Tape no longer announce their speed and buy share every second; the figures are read as the panel's description when you focus it. The symbol picker's asset list is a grid so the favourite star is no longer nested inside an option, connection switches keep one name (for example "OKX demo account") and only change their on/off state, the local-service button and the menu's service line no longer read the status twice, the split bars say which side holds how much ("left pane 50%"), and a zero alert price is marked invalid with a message instead of only a red border.
+time: 2026-10-22T21:00:00Z

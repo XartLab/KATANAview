@@ -13,13 +13,23 @@ import {
   Waves,
   type LucideIcon,
 } from 'lucide-react'
+import type { HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../../hotkeys/match'
 
 // 绘图工具：清单用 ATAS 的绘图对象（atas.md §2.3），分组按 OpenMarket 左轨的组；OpenMarket 多出来的工具以后补。
 // 快捷键在快捷键表里（src/hotkeys），沿用 TradingView 的 Alt 组合（直接打字留给品种搜索）。趋势线（Alt+T）、垂直线（Alt+V）的键让给了足迹内容
 // （Trades、Volume，照 ATAS X，见 shared.ts 的 FOOTPRINT_PRESETS）：两个工具还在绘图栏里，只是没有键。
 
-export type DrawingTool = { id: string; name: string; hotkey?: string }
+export type DrawingTool = { id: string; name: string; readonly hotkey?: string }
+
+/** 有快捷键的工具：键每次现读（用户可以在设置 › 快捷键里改，#239），不在载入时抄一份。 */
+const keyed = (id: string, name: string, action: HotkeyId): DrawingTool => ({
+  id,
+  name,
+  get hotkey() {
+    return hotkeyKeys(action)
+  },
+})
 export type DrawingGroup = { id: string; name: string; icon: LucideIcon; tools: readonly DrawingTool[] }
 
 export const CURSOR_GROUP: DrawingGroup = {
@@ -41,10 +51,10 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
     tools: [
       { id: 'trend-line', name: '趋势线' },
       { id: 'trend-angle', name: '趋势角' },
-      { id: 'horizontal-line', name: '水平线', hotkey: hotkeyKeys('chart.draw.horizontal-line') },
-      { id: 'horizontal-ray', name: '水平射线', hotkey: hotkeyKeys('chart.draw.horizontal-ray') },
+      keyed('horizontal-line', '水平线', 'chart.draw.horizontal-line'),
+      keyed('horizontal-ray', '水平射线', 'chart.draw.horizontal-ray'),
       { id: 'vertical-line', name: '垂直线' },
-      { id: 'cross-line', name: '十字线', hotkey: hotkeyKeys('chart.draw.cross-line') },
+      keyed('cross-line', '十字线', 'chart.draw.cross-line'),
       { id: 'channel', name: '通道' },
     ],
   },
@@ -53,7 +63,7 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
     name: '斐波那契',
     icon: ChartNoAxesGantt,
     tools: [
-      { id: 'fib-retracement', name: '斐波那契回撤', hotkey: hotkeyKeys('chart.draw.fib-retracement') },
+      keyed('fib-retracement', '斐波那契回撤', 'chart.draw.fib-retracement'),
       { id: 'fib-extension', name: '斐波那契扩展' },
       { id: 'fib-fan', name: '斐波那契扇形' },
     ],
@@ -66,7 +76,7 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
     tools: [
       { id: 'long-position', name: '多头仓位' },
       { id: 'short-position', name: '空头仓位' },
-      { id: 'anchored-vwap', name: '锚定 VWAP', hotkey: hotkeyKeys('chart.draw.anchored-vwap') },
+      keyed('anchored-vwap', '锚定 VWAP', 'chart.draw.anchored-vwap'),
       { id: 'market-profile', name: '区间轮廓与 TPO' },
       { id: 'dynamic-poc', name: '动态 POC' },
       { id: 'cvd-correlation', name: 'CVD 相关性' },
@@ -79,7 +89,7 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
     name: '形状',
     icon: Shapes,
     tools: [
-      { id: 'rectangle', name: '矩形', hotkey: hotkeyKeys('chart.draw.rectangle') },
+      keyed('rectangle', '矩形', 'chart.draw.rectangle'),
       { id: 'ellipse', name: '椭圆' },
       { id: 'triangle', name: '三角形' },
     ],

@@ -54,7 +54,7 @@ const STUDY_SCALE: PriceScaleOptions = {
 /** 叠加轴（加上的序列给了别的 priceScaleId）：常规坐标、一直自动缩放，上下各留 10%（跟副图一样）。 */
 const OVERLAY_SCALE: PriceScaleOptions = STUDY_SCALE
 const BAR_PLOTS = new Set(['histogram', 'columns'])
-const CLOSE_ONLY = new Set(['line', 'lineMarkers', 'step', 'area', 'baseline', 'columns'])
+const CLOSE_ONLY = new Set(['line', 'lineMarkers', 'step', 'area', 'baseline', 'columns', 'histogram'])
 
 /** 序列在可见范围里的最低最高（线、面积只看收盘），并进它那个价格轴。 */
 function seriesExtent(series: AddedSeries, from: number, to: number, range: Extent) {
@@ -111,6 +111,7 @@ export class ChartModel {
     this.options = mergeOptions(DEFAULT_OPTIONS, initial)
     this.time = new TimeScale(this.options.timeScale)
     this.price = new PriceScale(this.options.priceScale)
+    this.price.formatter = this.options.priceFormatter
     this.mainPane = {
       id: 'main',
       price: this.price,
@@ -128,6 +129,7 @@ export class ChartModel {
     this.options = mergeOptions(previous, patch)
     if (patch.timeScale) this.time.setOptions(patch.timeScale)
     if (patch.priceScale) this.price.setOptions(patch.priceScale)
+    this.price.formatter = this.options.priceFormatter
     const scale = this.options.priceScale
     // 主价格轴换了边：序列的价格轴 id 指的是哪一边没变，谁是主价格轴、谁是副价格轴跟着换。
     if (scale.side !== previous.priceScale.side) this.syncOverlays()
@@ -311,7 +313,11 @@ export class ChartModel {
     if (id === this.secondarySide()) return { price: value, text: value.toFixed(series.precision), axis: 'secondary' }
     return {
       price: value,
-      text: this.price.relative ? this.price.format(value, this.precision) : value.toFixed(series.precision),
+      text: this.price.relative
+        ? this.price.format(value, this.precision)
+        : this.price.formatter
+          ? this.price.formatter(value)
+          : value.toFixed(series.precision),
       axis: 'primary',
     }
   }
@@ -505,6 +511,11 @@ export class ChartModel {
       const bar = bars[index]
       range.high = Math.max(range.high, closeOnly ? bar.close : bar.high)
       range.low = Math.min(range.low, closeOnly ? bar.close : bar.low)
+    }
+    // 从零线起的柱：零线一定在范围里（全是正的也从 0 画起）。
+    if (this.options.seriesType === 'histogram') {
+      range.high = Math.max(range.high, 0)
+      range.low = Math.min(range.low, 0)
     }
     if (!mainOnly)
       for (const state of this.studies)
