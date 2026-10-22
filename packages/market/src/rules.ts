@@ -162,6 +162,26 @@ export function sessionOf(instrument: Instrument, time: number): SessionSpan | n
   return rules.sessions.find((span) => clock >= span.from && clock < span.to) ?? { ...closed, from: clock, to: clock }
 }
 
+/**
+ * 可卖数量（#461，决策记录 0019：T+1 只在显示上体现，不碰执行）：T+1 时交易所当地今天买入的那部分不能卖，T+0 全都能卖。
+ * held 是持仓数量，buys 是这个品种的买入成交（数量、时间戳），只看落在今天的。结果夹在 [0, held]；空仓、卖空不扣。
+ * 交易所没有规则时是 null，调用方当「可卖等于持仓」。
+ */
+export function sellableQty(
+  instrument: Instrument,
+  time: number,
+  held: number,
+  buys: readonly { qty: number; time: number }[],
+): number | null {
+  const rules = rulesFor(instrument, time)
+  if (!rules) return null
+  if (rules.settlement === 'T+0' || held <= 0) return held
+  const { date } = localClock(time, rules.timeZone)
+  let today = 0
+  for (const buy of buys) if (localClock(buy.time, rules.timeZone).date === date) today += buy.qty
+  return Math.min(held, Math.max(0, held - today))
+}
+
 export type Badge = { id: Board | InstrumentFlag; label: string; title: string }
 
 const BOARD_BADGES: Partial<Record<Board, Badge>> = {
