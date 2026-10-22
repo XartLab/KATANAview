@@ -43,16 +43,25 @@ const row = (index: number, patch: Partial<DomRow>): DomRow => ({
   ask: null,
   buys: null,
   sells: null,
+  volume: null,
   delta: null,
+  last: null,
+  change: null,
   best: false,
   ...patch,
 })
 
 describe('DOM 画法', () => {
+  // 默认显示的六列（OpenMarket 那六列）；ATAS 多出来的三列默认隐藏，下面单独测。
   const columns = layoutDomColumns(
-    DOM_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })),
+    DOM_COLUMN_IDS.slice(0, 6).map((id) => ({ id, visible: true, width: 100 })),
     600,
   )
+  const extra = layoutDomColumns(
+    (['price', 'volume', 'last', 'changes'] as const).map((id) => ({ id, visible: true, width: 100 })),
+    400,
+  )
+  const base = { height: 40, rowHeight: 20, palette, sensitivity: 50, decimals: 0, font: '12px sans-serif' }
 
   it('六列按宽度比例铺满；隐藏的列不占地方', () => {
     expect(columns.map((column) => [column.id, column.x, column.width])).toEqual([
@@ -137,6 +146,61 @@ describe('DOM 画法', () => {
       [20, 600, 1],
       [39, 600, 1],
     ])
+  })
+
+  it('成交量列是主动买 + 主动卖，条按成交量列最大的那档；最新成交按方向着色加粗；挂单增减带正负号、撤单是卖色', () => {
+    const { g, rects, texts } = recorder()
+    drawDom(
+      g,
+      [
+        row(1, { volume: 6, last: { amount: 0.5, side: 'sell' }, change: -3 }),
+        row(0, { volume: 3, change: 2, best: true }),
+      ],
+      extra,
+      { ...base, width: 400 },
+    )
+    const volume = rects.filter((rect) => rect.x === 100 && rect.alpha === 0.2)
+    expect(volume.map((rect) => rect.w)).toEqual([100, 50])
+    const last = texts.find((item) => item.text === '0.50')!
+    expect([last.fill, last.font]).toEqual([palette.sells, '600 12px sans-serif'])
+    expect(texts.find((item) => item.text === '−3.00')!.fill).toBe(palette.sells)
+    expect(texts.find((item) => item.text === '+2.00')!.fill).toBe(palette.buys)
+  })
+
+  it('成交列只画直方时不写数字，只写数字时不画条；笔数不带小数', () => {
+    const bar = recorder()
+    drawDom(bar.g, [row(0, { buys: 4, best: true })], columns, { ...base, width: 600, flowDisplay: 'bar' })
+    expect(bar.rects.some((rect) => rect.fill === palette.buys)).toBe(true)
+    expect(bar.texts.some((item) => item.text === '4.00')).toBe(false)
+    const number = recorder()
+    drawDom(number.g, [row(0, { buys: 4, best: true })], columns, {
+      ...base,
+      width: 600,
+      flowDisplay: 'number',
+      flow: 'count',
+    })
+    expect(number.rects.some((rect) => rect.fill === palette.buys)).toBe(false)
+    expect(number.texts.some((item) => item.text === '4')).toBe(true)
+  })
+
+  it('中心线画在中间那一行的上沿；不开不画', () => {
+    const on = recorder()
+    drawDom(on.g, [row(1, {}), row(0, { best: true })], columns, {
+      ...base,
+      width: 600,
+      center: { row: 1, width: 1, color: '' },
+    })
+    expect(on.rects.filter((rect) => rect.fill === palette.muted).map((rect) => [rect.y, rect.h])).toEqual([[20, 1]])
+    const thick = recorder()
+    drawDom(thick.g, [row(1, {}), row(0, { best: true })], columns, {
+      ...base,
+      width: 600,
+      center: { row: 1, width: 3, color: '#123456' },
+    })
+    expect(thick.rects.filter((rect) => rect.fill === '#123456').map((rect) => [rect.y, rect.h])).toEqual([[19, 3]])
+    const off = recorder()
+    drawDom(off.g, [row(1, {}), row(0, { best: true })], columns, { ...base, width: 600 })
+    expect(off.rects.some((rect) => rect.fill === palette.muted)).toBe(false)
   })
 
   it('色阶插值', () => {

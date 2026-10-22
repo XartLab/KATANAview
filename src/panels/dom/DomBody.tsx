@@ -1,22 +1,41 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from 'react'
+import { ContextMenu } from '@base-ui/react/context-menu'
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react'
+import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { resolveColumns } from '../kit/config'
+import { MenuEntries } from '../kit/MenuEntries'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { PaintSurface } from '../kit/PaintSurface'
 import { missingReason } from '../kit/missing-reason'
 import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
-import type { PanelContext } from '../kit/types'
+import type { MenuEntry, PanelContext } from '../kit/types'
 import { layoutDomColumns, readPalette } from './dom-draw'
-import { DOM_CENTER, DOM_PAINTER, type DomStatus, type DomView } from './dom-painter'
+import {
+  DOM_CENTER,
+  DOM_CLEAR_CHANGES,
+  DOM_CLEAR_TRADES,
+  DOM_PAINTER,
+  type DomStatus,
+  type DomView,
+} from './dom-painter'
 import { canvasFont } from '../kit/canvas-font'
 
 // 市场深度主体（主线程这一半）：列头是 DOM；行交给画图 Worker 画，数据也在 Worker 里收（dom-painter.ts）。
 // 这里算画法参数（档位、颜色、字体）、显示状态，把滚轮与「回到中间」转过去。
+// 热键与右键菜单照 ATAS Smart DOM（Center / Center All / Clear Current Trades / Clear Depth Changes / Apply Auto Scale /
+// Change Scale / Increase、Decrease Scale）；档距是设置，Ctrl（Cmd）+滚轮在这里换档，不转给 Worker。
+
+type DomCommands = { center(): void; clearTrades(): void; clearChanges(): void }
 
 /** 工具条的「回到中间」够不着主体的状态，经这张表找到它（跟图表的 liveCharts 一样）。 */
-export const domViews = new Map<string, { center(): void }>()
+export const domViews = new Map<string, DomCommands>()
+
+/** 全部市场深度回到中间（ATAS 的 Center All Smart DOM Windows）。 */
+export const centerAllDoms = () => {
+  for (const view of domViews.values()) view.center()
+}
 
 export function DomBody({ ctx }: { ctx: PanelContext }) {
   const resolved = useResolvedSymbol(ctx.instance.symbol)
@@ -74,36 +93,135 @@ function DomLadder({
     columns,
     palette: readPalette(element, theme),
     font: canvasFont(element, 'data', 'sans'),
+    retention: Math.max(0, Number(settings.retention)) * 1000,
+    flow: settings.flow === 'count' ? 'count' : 'volume',
+    flowDisplay: settings.flowDisplay === 'bar' || settings.flowDisplay === 'number' ? settings.flowDisplay : 'both',
+    changeMode: settings.changeMode === 'stacking' || settings.changeMode === 'pulling' ? settings.changeMode : 'both',
+    format: { abbreviate: settings.abbreviate !== false, digits: Number(settings.digits) },
+    centerLine:
+      settings.centerLine === true
+        ? { width: Math.max(1, Number(settings.centerLineWidth)), color: String(settings.centerLineColor ?? '') }
+        : null,
+    autoCenter: Math.max(0, Number(settings.autoCenter)),
   })
+  const commands = useRef<DomCommands | null>(null)
+  // 换档：step 在可选档位里挪 by 档；0 是自动。
+  const setGrouping = (value: number) => ctx.dispatch({ type: 'set', key: 'grouping', value })
+  const shiftScale = (by: number) => {
+    const at = grouping.options.indexOf(grouping.step)
+    const next = grouping.options[Math.min(grouping.options.length - 1, Math.max(0, at + by))]
+    if (next !== undefined && next !== grouping.step) setGrouping(next)
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const action = matchHotkey(event, ['dom'])
+    if (action === null) return
+    event.preventDefault()
+    if (action === 'dom.center') commands.current?.center()
+    else if (action === 'dom.centerAll') centerAllDoms()
+    else if (action === 'dom.clearTrades') commands.current?.clearTrades()
+    else if (action === 'dom.clearChanges') commands.current?.clearChanges()
+    else if (action === 'dom.autoScale') setGrouping(0)
+    else if (action === 'dom.scaleUp') shiftScale(1)
+    else if (action === 'dom.scaleDown') shiftScale(-1)
+  }
+  // Ctrl（Cmd）+滚轮换档、再加 Shift 一次挪三档（ATAS 的 Change Scale / Large Scale Change）。在外框的捕获阶段拦下，
+  // 不让它落到画布上翻档位，也不让浏览器缩放页面；React 的 onWheel 是被动监听，拦不住浏览器缩放，这里用原生监听。
+  const frame = useRef<HTMLDivElement>(null)
+  const onScaleWheel = useEffectEvent((by: number) => shiftScale(by))
+  useEffect(() => {
+    const element = frame.current
+    if (!element) return
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.deltaY !== 0) onScaleWheel((event.deltaY < 0 ? 1 : -1) * (event.shiftKey ? 3 : 1))
+    }
+    element.addEventListener('wheel', onWheel, { capture: true, passive: false })
+    return () => element.removeEventListener('wheel', onWheel, { capture: true })
+  }, [])
+  const entries: MenuEntry[] = [
+    { type: 'item', label: '回到中间', keys: hotkeyKeys('dom.center'), onSelect: () => commands.current?.center() },
+    { type: 'item', label: '全部回到中间', keys: hotkeyKeys('dom.centerAll'), onSelect: centerAllDoms },
+    { type: 'separator' },
+    {
+      type: 'item',
+      label: '清空主动买卖',
+      keys: hotkeyKeys('dom.clearTrades'),
+      onSelect: () => commands.current?.clearTrades(),
+    },
+    {
+      type: 'item',
+      label: '清空挂单增减',
+      keys: hotkeyKeys('dom.clearChanges'),
+      onSelect: () => commands.current?.clearChanges(),
+    },
+    { type: 'separator' },
+    { type: 'item', label: '复制面板', disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
+    { type: 'item', label: '设置…', onSelect: () => ctx.toggleSettings() },
+  ]
 
   const layout = layoutDomColumns(columns, 100)
   return (
-    <div className="kc-dom" data-dom-theme={theme}>
-      <div className="kc-dom-head">
-        {layout.map((column) => (
-          <span key={column.id} className={`kc-dom-col is-${column.id}`} style={{ width: `${column.width}%` }}>
-            {ctx.spec.columns?.find((spec) => spec.id === column.id)?.label}
-          </span>
-        ))}
-      </div>
-      <PaintSurface
-        kind={DOM_PAINTER}
-        source={source}
-        symbol={symbol}
-        view={view}
-        wheel
-        onStatus={(next) => setStatus(next as DomStatus)}
-        onHandle={(handle) => {
-          if (handle) domViews.set(instance.id, { center: () => handle.input({ type: 'command', name: DOM_CENTER }) })
-          else domViews.delete(instance.id)
-        }}
-        className="kc-dom-rows"
-        canvasClassName="kc-dom-canvas"
-        label={`${symbol} 市场深度：滚轮看远处的档位`}
-        title={status.live ? undefined : '实时盘口未连上'}
+    <ContextMenu.Root>
+      <ContextMenu.Trigger
+        render={
+          <div
+            ref={frame}
+            tabIndex={0}
+            role="group"
+            aria-label={`${symbol} 市场深度：${hotkeyText('dom.center')} 回到中间，${hotkeyText('dom.clearTrades')} 清空主动买卖，右键打开菜单`}
+          />
+        }
+        className="kc-dom"
+        data-dom-theme={theme}
+        onKeyDown={onKeyDown}
       >
-        {!status.ready && <PanelState tag="加载中" title="正在等盘口" />}
-      </PaintSurface>
-    </div>
+        <div className="kc-dom-head">
+          {layout.map((column) => (
+            <span key={column.id} className={`kc-dom-col is-${column.id}`} style={{ width: `${column.width}%` }}>
+              {ctx.spec.columns?.find((spec) => spec.id === column.id)?.label}
+            </span>
+          ))}
+        </div>
+        <PaintSurface
+          kind={DOM_PAINTER}
+          source={source}
+          symbol={symbol}
+          view={view}
+          wheel
+          pointer
+          onStatus={(next) => setStatus(next as DomStatus)}
+          onHandle={(handle) => {
+            if (handle) {
+              const send = (name: string) => handle.input({ type: 'command', name })
+              commands.current = {
+                center: () => send(DOM_CENTER),
+                clearTrades: () => send(DOM_CLEAR_TRADES),
+                clearChanges: () => send(DOM_CLEAR_CHANGES),
+              }
+              domViews.set(instance.id, commands.current)
+            } else {
+              commands.current = null
+              domViews.delete(instance.id)
+            }
+          }}
+          className="kc-dom-rows"
+          canvasClassName="kc-dom-canvas"
+          label={`${symbol} 市场深度：滚轮看远处的档位，双击回到中间`}
+          title={status.live ? undefined : '实时盘口未连上'}
+        >
+          {!status.ready && <PanelState tag="加载中" title="正在等盘口" />}
+        </PaintSurface>
+      </ContextMenu.Trigger>
+      {/* 菜单开着时焦点在菜单里（它挂在面板外面），菜单上标着的键也在这里拦下。 */}
+      <ContextMenu.Portal>
+        <ContextMenu.Positioner className="kc-menu-positioner">
+          <ContextMenu.Popup className="k-pop" aria-label="市场深度菜单" onKeyDown={onKeyDown}>
+            <MenuEntries entries={entries} />
+          </ContextMenu.Popup>
+        </ContextMenu.Positioner>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
   )
 }

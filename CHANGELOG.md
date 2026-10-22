@@ -9,6 +9,18 @@ Changes to the chart engine are recorded in its own [changelog](packages/chart/C
 
 ## [Unreleased]
 
+### Added
+
+- **Market depth catches up with ATAS Smart DOM.** Bought and sold volume can now clear itself: set *Trade retention*
+  to a number of seconds and only that recent window is counted, or clear it at any time from the toolbar, the new
+  right-click menu or Ctrl/Cmd+R. Three new columns can be switched on in settings: total volume, the latest trade
+  (size at its price, coloured by side) and depth changes (orders added or pulled at each price since you opened or
+  cleared it, with stacking-only and pulling-only modes). The trade columns can count trades instead of volume and can
+  show bars only or numbers only; numbers can be shown without K / M abbreviation and with a chosen number of decimals.
+  A centre line, automatic re-centring after you scroll away, double-click to centre and hotkeys (centre, centre all,
+  clear trades, clear depth changes, auto scale, = / − to change the price grouping, Ctrl/Cmd+wheel to change it) round
+  it out.
+
 ## [0.1.0] - 2026-10-22
 
 The first release you can download and install.

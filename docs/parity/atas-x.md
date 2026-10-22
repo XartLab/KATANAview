@@ -17,7 +17,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 2. Chart（图表） | 122 | 60 | 36 | 22 | 4 | 0 |
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 36 | 244 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 1 | 67 | 0 | 0 |
-| 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
+| 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
 | 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 13 | 21 | 6 | 3 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **171** | **183** | **436** | **191** | **1** |
+| **合计** | **982** | **186** | **178** | **426** | **191** | **1** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -693,13 +693,13 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 7 | My sell orders | 我的卖单（X 钮撤卖单） | 等后端 | 要账户与订单 | [#172] | [KB-cols]; [KB-tfdom] |
 | 8 | Queue | 排队量（模拟估算，不保证成交顺序；加密缩写 8.0.12） | 等后端 | 要自己的订单；估算排队位置要逐单（MBO） | [#172] | [KB-cols]; [CL-12] |
 | 9 | PNL & Orders | 盈亏与订单（默认 Price and Money） | 等后端 | 要账户与持仓 | [#172] | [KB-cols]; [ATAS-domupd] |
-| 10 | Latest trade quantity | 最新成交量 | 没有 | 没有这一列；逐笔数据有，前端能做 | [#164] | [KB-cols] |
+| 10 | Latest trade quantity | 最新成交量 | 有 | 「最新成交」列（默认隐藏，设置 › 列打开）：最后一笔成交的量写在它按方向归到的那一档，按买卖着色加粗 | [#164] | [KB-cols] |
 | 11 | DOM trader (column) | 盘口下单列（快速下单与管理） | 等后端 | 要下单通道 | [#172] | [KB-cols] |
-| 12 | Histogram profile | 直方轮廓（量/笔数/买卖；直方或数字；X 清空、R 恢复） | 部分 | 主动买 / 主动卖两列按价位累计，底条加数字；没有笔数模式、没有只看直方或只看数字、没有清空与恢复 | [#164] | [KB-cols]; [ATAS-domupd] |
-| 13 | Trades | 成交统计列（OI、Volume、Purchases、Sales、Intraspread、Above ask、Below bid；周期可配） | 部分 | 只有主动买、主动卖与 Delta 比例三列，从面板打开起累计；没有合计量、价差内、穿价、OI，周期不可设 | [#164] | [KB-cols] |
-| 14 | Buy Current Trades | 当前买成交（Self-cleaning，2.5s 例外；7.0.9 直方显示） | 部分 | 主动买列有直方，但一直累计、不自清（换品种才清零） | [#164] | [KB-cols]; [CL-709] |
-| 15 | Sell Current Sales | 当前卖成交（同上） | 部分 | 主动卖列，同上 | [#164] | [KB-cols] |
-| 16 | Depth changes | 挂单增减（Pulling And Stacking / Stacking / Pulling，7.0.10） | 部分 | 市场深度里没有这列；单独的「订单簿 Delta」面板按时段（1h / 4h / 12h / 1d）画每档挂单增减，没有三种模式切换 | [#164] | [KB-cols]; [CL-7010] |
+| 12 | Histogram profile | 直方轮廓（量/笔数/买卖；直方或数字；X 清空、R 恢复） | 部分 | 主动买 / 主动卖两列按价位累计；可按量或笔数，可只画直方或只写数字；清空用热键或右键菜单；没有「恢复」（R） | [#164] | [KB-cols]; [ATAS-domupd] |
+| 13 | Trades | 成交统计列（OI、Volume、Purchases、Sales、Intraspread、Above ask、Below bid；周期可配） | 部分 | 主动买、主动卖、成交量、Delta 比例四列；统计窗口用「成交保留」（秒，0 = 从打开起）；没有价差内、穿价、OI | [#164] | [KB-cols] |
+| 14 | Buy Current Trades | 当前买成交（Self-cleaning，2.5s 例外；7.0.9 直方显示） | 有 | 主动买列：设「成交保留」后只算最近那么多秒，旧的按交易所时间自清（照 flowsurface 的 TradeStore 自清算法）；也可随时清空（热键 / 右键 / 工具条） | [#164] | [KB-cols]; [CL-709] |
+| 15 | Sell Current Sales | 当前卖成交（同上） | 有 | 主动卖列，同上 | [#164] | [KB-cols] |
+| 16 | Depth changes | 挂单增减（Pulling And Stacking / Stacking / Pulling，7.0.10） | 有 | 「挂单增减」列（默认隐藏）：每档从打开或清空起加了多少、撤了多少，三种模式（增减都算 / 只看加单 / 只看撤单）；整本不算，被成交吃掉的也算撤 | [#164] | [KB-cols]; [CL-7010] |
 | 17 | Combined Changes + Trades | 变化+成交合并（每价位盘口变化与成交并列，7.0.10） | 没有 | 没有 | [#164] | [CL-7010] |
 | 18 | Notes | 笔记列 | 没有 | 没有 | [#164] | [KB-cols] |
 | 19 | Liquidity map | 流动性地图（最近挂单、价差、成交历史） | 没有 | DOM 里没有；热力图是单独面板 | [#164] | [KB-cols]; [ATAS-domupd] |
@@ -720,16 +720,16 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 34 | Toolbar: Fast volume input | 快速数量 | 等后端 | 要下单通道 | [#172] | [KB-domov] |
 | 35 | Toolbar: Flatten | 全平（撤全部单并市价平仓） | 等后端 | 要下单通道 | [#172] | [KB-domov]; [KB-tfdom] |
 | 36 | Toolbar: Lock trading | 锁定交易（防误点） | 等后端 | 要下单通道与全局交易锁 | [#172] | [KB-domov] |
-| 37 | Toolbar: Center | 居中（单个或全部 DOM；双击价格列居中） | 部分 | 工具条「回到中间」只管本面板；没有全部居中、没有双击价格列居中 | [#164] | [KB-domov] |
-| 38 | Context menu (Lock trading / Trading Panel / Settings / Clone window / Layouts / Working layers / Module information) | 右键菜单 | 部分 | DOM 表上没有右键菜单；格子头右键有重命名、替换、克隆、新窗口、关闭；交易项等后端，没有布局、工作层、模块信息 | [#164] | [KB-domov]; [KB-domtp] |
+| 37 | Toolbar: Center | 居中（单个或全部 DOM；双击价格列居中） | 有 | 工具条「回到中间」、右键「回到中间」「全部回到中间」、双击表格回到中间、热键 | [#164] | [KB-domov] |
+| 38 | Context menu (Lock trading / Trading Panel / Settings / Clone window / Layouts / Working layers / Module information) | 右键菜单 | 部分 | DOM 表上右键：回到中间、全部回到中间、清空主动买卖、清空挂单增减、复制面板、设置；交易项等后端，没有布局、工作层、模块信息 | [#164] | [KB-domov]; [KB-domtp] |
 | 39 | One-Click Mode | 一键下单（关闭时弹确认） | 等后端 | 要下单通道 | [#172] | [KB-domset] |
 | 40 | Close Outstanding Orders when position is closed | 平仓撤余单 | 等后端 | 要下单通道 | [#172] | [KB-domset] |
 | 41 | Stop Limit Slippage | 止损限价滑点 | 等后端 | 要下单通道 | [#172] | [KB-domset] |
 | 42 | Stop as StopLimit | 止损转止损限价 | 等后端 | 要下单通道 | [#172] | [KB-domset] |
 | 43 | Visual: Rows Height / Background / Active Orders Border / Header / Button | 外观设置 | 没有 | 设置只有主题（Ocean / KATANA）与热力灵敏度；行高固定 20px，背景、表头不可调；订单边框、按钮等后端 | [#164] | [KB-domset] |
-| 44 | Volume Display (Minimize volume values, digits) | 量值缩写 | 部分 | 自动缩写 K / M / B，可切币或美元；不能关缩写、不能设小数位 | [#164] | [KB-domset] |
-| 45 | Auto-Center (interval ≤10h, speed) | 自动居中（偏离 10 tick 自动居中） | 部分 | 没滚过时买一一直停在中间行；滚过后不再自动回中；没有间隔与速度参数 | [#164] | [KB-domset]; [ATAS-domupd] |
-| 46 | Center Line (Show / Width / Color) | 中心线 | 没有 | 没有 | [#164] | [KB-domset] |
+| 44 | Volume Display (Minimize volume values, digits) | 量值缩写 | 有 | 「数字缩写」开关（K / M / B）与「数量小数位」；可切币或美元 | [#164] | [KB-domset] |
+| 45 | Auto-Center (interval ≤10h, speed) | 自动居中（偏离 10 tick 自动居中） | 部分 | 没滚过时买一一直停在中间行；滚过之后，买一离中间超过「自动回中」设的行数就自动回中；没有间隔与速度参数 | [#164] | [KB-domset]; [ATAS-domupd] |
+| 46 | Center Line (Show / Width / Color) | 中心线 | 有 | 「中心线」开关、粗细（1–5 px）、颜色（留空用主题色），画在中间那一行上沿 | [#164] | [KB-domset] |
 | 47 | Update Intervals | 刷新间隔 | 没有 | 跟屏幕刷新画（最高 240 帧，`frame-cap.ts`），不可设 | [#164] | [KB-domset] |
 | 48 | Depth Count / Price Digits / Flash Settings / fonts / hover highlight | 其他显示参数 | 没有 | 档数、价格小数位自动；没有闪烁、字体、悬停高亮设置 | [#164] | [ATAS-domupd] |
 | 49 | Tooltips toggle | 提示开关（7.0.10） | 没有 | 没有 | [#164] | [CL-7010] |
@@ -746,15 +746,15 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 60 | Exit Strategy (SL/TP) in DOM | 盘口出场策略（见第 7 节） | 等后端 | 要下单通道 | [#172] | [KB-aes]; [KB-sltp] |
 | 61 | Smart DOM Trading panel | 盘口交易面板（Account、Volume、TIF、Route、Order Type、Stop/Limit Price、Order Flags、Cross-Trading Instrument） | 等后端 | 要账户与下单通道 | [#172] | [KB-domtp] |
 | 62 | Close All (emergency) | 紧急全平（底栏） | 等后端 | 要下单通道 | [#172] | [KB-domtp] |
-| 63 | Hotkey: Center Smart DOM | 热键：居中 | 没有 | 只能点「回到中间」，没有热键 | [#164] | [KB-hotkeys] |
-| 64 | Hotkey: Center All Smart DOM Windows | 热键：全部居中 | 没有 | 没有 | [#164] | [KB-hotkeys] |
-| 65 | Hotkey: Clear Current Trades | 热键：清当前成交 | 没有 | 主动买卖从打开起累计，没有清空 | [#164] | [KB-hotkeys] |
-| 66 | Hotkey: Clear Bid/Ask Current Trades | 热键：清买卖成交 | 没有 | 没有 | [#164] | [KB-hotkeys] |
-| 67 | Hotkey: Clear Depth Changes | 热键：清挂单变化 | 没有 | DOM 里没有挂单变化列 | [#164] | [KB-hotkeys] |
+| 63 | Hotkey: Center Smart DOM | 热键：居中 | 有 | 热键 C（表有焦点时），也在右键菜单里标着 | [#164] | [KB-hotkeys] |
+| 64 | Hotkey: Center All Smart DOM Windows | 热键：全部居中 | 有 | 热键 Shift+C，右键「全部回到中间」 | [#164] | [KB-hotkeys] |
+| 65 | Hotkey: Clear Current Trades | 热键：清当前成交 | 有 | 热键 Ctrl/Cmd+R 清空主动买卖与最新成交 | [#164] | [KB-hotkeys] |
+| 66 | Hotkey: Clear Bid/Ask Current Trades | 热键：清买卖成交 | 有 | 同 65：我们的「当前成交」就是主动买 / 主动卖两列，一个动作清 | [#164] | [KB-hotkeys] |
+| 67 | Hotkey: Clear Depth Changes | 热键：清挂单变化 | 有 | 热键 Ctrl/Cmd+Shift+R 清空挂单增减 | [#164] | [KB-hotkeys] |
 | 68 | Hotkey: Reset Volume Profile | 热键：重置轮廓 | 没有 | 没有 | [#164] | [KB-hotkeys] |
-| 69 | Hotkey: Apply Auto Scale | 热键：自动档距（Ctrl/Cmd+A） | 没有 | 价位合并填 0 = 自动，但没有热键 | [#164] | [KB-hotkeys] |
-| 70 | Hotkey: Change Scale / Large Scale Change | 热键：改档距（Ctrl；Shift+Ctrl） | 没有 | 没有 | [#164] | [KB-hotkeys] |
-| 71 | Hotkey: Increase / Decrease Scale | 热键：档距 ±（+ / −） | 没有 | 没有 | [#164] | [KB-hotkeys] |
+| 69 | Hotkey: Apply Auto Scale | 热键：自动档距（Ctrl/Cmd+A） | 有 | 热键 Ctrl/Cmd+A：价位合并回到自动 | [#164] | [KB-hotkeys] |
+| 70 | Hotkey: Change Scale / Large Scale Change | 热键：改档距（Ctrl；Shift+Ctrl） | 有 | Ctrl/Cmd+滚轮换一档，再按 Shift 一次换三档 | [#164] | [KB-hotkeys] |
+| 71 | Hotkey: Increase / Decrease Scale | 热键：档距 ±（+ / −） | 有 | 热键 = / −：价位合并加大 / 减小一档 | [#164] | [KB-hotkeys] |
 | 72 | Global drawing objects in DOM | 全局对象入盘口（H line、ray、Highlight Y、Rectangle，8.0.15） | 没有 | 没有绘图 | [#164] | [CL-15] |
 | 73 | Right-click Bid/Ask stop-order guard | 防右键误下止损（8.0.15） | 等后端 | 要下单通道 | [#172] | [CL-15] |
 

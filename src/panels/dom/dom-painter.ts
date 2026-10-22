@@ -3,11 +3,22 @@ import { OrderBook } from '@katanaview/chart'
 import { groupSide } from '../kit/grouping'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import type { ColumnState } from '../kit/types'
-import { ROW_HEIGHT, drawDom, layoutDomColumns, type DomPalette } from './dom-draw'
-import { TradeTally, bestBidIndex, domRows, topForCenter, type Units } from './dom-model'
+import { ROW_HEIGHT, drawDom, layoutDomColumns, type CenterLine, type DomPalette, type FlowDisplay } from './dom-draw'
+import {
+  DepthChanges,
+  TradeTally,
+  bestBidIndex,
+  domRows,
+  topForCenter,
+  type AmountFormat,
+  type ChangeMode,
+  type FlowMode,
+  type Units,
+} from './dom-model'
 
 // 市场深度在画图 Worker 里的那一半：订阅盘口与逐笔、记住翻到哪、按调度器的节奏画（主线程只留列头与输入转发）。
 // 照 OpenMarket：上下滚动看远处的档位，「回到中间」让买一回到中间那一行；没滚过时一直跟着买一走。
+// 照 ATAS 的 Auto-Center：滚过之后买一离中间那一行超过设定的行数，自动回到中间；双击也回到中间（双击价格列居中）。
 
 export const DOM_PAINTER = 'dom'
 
@@ -21,18 +32,35 @@ export type DomView = {
   columns: readonly ColumnState[]
   palette: DomPalette
   font: string
+  /** 主动买卖只算最近多久（毫秒）；0 是从打开起一直累计。 */
+  retention: number
+  flow: FlowMode
+  flowDisplay: FlowDisplay
+  changeMode: ChangeMode
+  format: AmountFormat
+  /** 中心线的粗细与颜色（空串用主题色）；null 不画。 */
+  centerLine: CenterLine | null
+  /** 滚过之后买一离中间超过几行就自动回中；0 不自动。 */
+  autoCenter: number
 }
 
 /** 回报给主线程：盘口到没到、实时订阅连没连着。 */
 export type DomStatus = { ready: boolean; live: boolean }
 
 export const DOM_CENTER = 'center'
+/** 清空主动买卖与最新成交（ATAS 的 Clear Current Trades）。 */
+export const DOM_CLEAR_TRADES = 'clear-trades'
+/** 清空挂单增减（ATAS 的 Clear Depth Changes）。 */
+export const DOM_CLEAR_CHANGES = 'clear-changes'
 
 export function createDomPainter(env: PainterEnv, initial: unknown, initialSize: PaintSize): Painter {
   let view = initial as DomView
   let size = initialSize
   const book = new OrderBook()
-  const tally = new TradeTally(view.tick)
+  let tally = new TradeTally(view.tick, view.retention)
+  const changes = new DepthChanges(view.tick)
+  /** 最近一条盘口或成交的交易所时间：自清按它算，不按本机时钟（回放、测试车道拨时间时也对）。 */
+  let now = 0
   /** 用户滚过之后最上面一行的档位；null 表示跟着买一。 */
   let anchor: number | null = null
   let wheel = 0
@@ -47,7 +75,9 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   const stopDepth = env.feed.subscribeDepth!(
     { symbol: env.symbol },
     (update) => {
+      changes.record(book, update)
       book.apply(update)
+      now = Math.max(now, update.time)
       if (book.time !== null) report({ ready: true })
       env.invalidate()
     },
@@ -55,23 +85,35 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   )
   const stopTrades = env.feed.subscribeTrades!({ symbol: env.symbol }, (trades) => {
     tally.add(trades)
+    for (const trade of trades) now = Math.max(now, trade.time)
     env.invalidate()
   })
+
+  const recenter = () => {
+    anchor = null
+    wheel = 0
+  }
 
   return {
     view(next) {
       view = next as DomView
+      // 改了保留时长就从现在重新算：一直累计时没记逐笔，补不回保留窗口里的那些。
+      if (view.retention !== tally.retention) tally = new TradeTally(view.tick, view.retention)
     },
     resize(next) {
       size = next
     },
     input(input: PaintInput) {
       if (input.type === 'command') {
-        if (input.name === DOM_CENTER) {
-          anchor = null
-          wheel = 0
-          env.invalidate()
-        }
+        if (input.name === DOM_CENTER) recenter()
+        else if (input.name === DOM_CLEAR_TRADES) tally.clear()
+        else if (input.name === DOM_CLEAR_CHANGES) changes.clear()
+        env.invalidate()
+        return
+      }
+      if (input.type === 'dblclick') {
+        recenter()
+        env.invalidate()
         return
       }
       if (input.type !== 'wheel') return
@@ -86,16 +128,23 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     draw() {
       if (size.width === 0 || size.height === 0) return
       const count = Math.ceil(size.height / ROW_HEIGHT)
+      const middle = Math.floor(count / 2)
       const best = bestBidIndex(groupSide(book.bids, view.tick, view.step, 'bid'))
-      if (anchor === null && best !== null) top = topForCenter(best, Math.floor(count / 2))
+      if (anchor !== null && best !== null && view.autoCenter > 0 && Math.abs(anchor - middle - best) > view.autoCenter)
+        recenter()
+      tally.prune(now)
+      if (anchor === null && best !== null) top = topForCenter(best, middle)
       else if (anchor !== null) top = anchor
       const rows = domRows({
         bids: book.bids,
         asks: book.asks,
         tally,
+        changes,
         tick: view.tick,
         step: view.step,
         units: view.units,
+        flow: view.flow,
+        changeMode: view.changeMode,
         top,
         count,
       })
@@ -109,6 +158,10 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         sensitivity: view.sensitivity,
         decimals: view.decimals,
         font: view.font,
+        flow: view.flow,
+        flowDisplay: view.flowDisplay,
+        format: view.format,
+        center: view.centerLine && { row: middle, ...view.centerLine },
       })
     },
     dispose() {

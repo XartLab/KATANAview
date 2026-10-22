@@ -17,6 +17,7 @@ export const HOTKEY_CATEGORIES = {
   screenshot: '截图',
   watchlist: '自选',
   tape: '磁带',
+  dom: '市场深度',
   table: '表格',
 } as const
 export type HotkeyCategory = keyof typeof HOTKEY_CATEGORIES
@@ -28,6 +29,7 @@ export const HOTKEY_SCOPES = {
   table: '表格面板',
   watchlist: '自选面板',
   tape: '磁带面板',
+  dom: '市场深度面板',
 } as const
 export type HotkeyScope = keyof typeof HOTKEY_SCOPES
 
@@ -157,6 +159,15 @@ export const HOTKEYS = [
 
   // 磁带（智能磁带、Bid/Ask Tape）
   { id: 'tape.clear', name: '清空成交', category: 'tape', scope: 'tape', keys: ['Mod+R'] },
+
+  // 市场深度（照 ATAS X Smart DOM 的 Hot keys 动作，2026-10-22 读自其知识库；默认键只有 Ctrl/Cmd+A 是 ATAS 写明的，其余待在 ATAS X 里核对）
+  { id: 'dom.center', name: '回到中间', category: 'dom', scope: 'dom', keys: ['C'] },
+  { id: 'dom.centerAll', name: '全部市场深度回到中间', category: 'dom', scope: 'dom', keys: ['Shift+C'] },
+  { id: 'dom.clearTrades', name: '清空主动买卖', category: 'dom', scope: 'dom', keys: ['Mod+R'] },
+  { id: 'dom.clearChanges', name: '清空挂单增减', category: 'dom', scope: 'dom', keys: ['Mod+Shift+R'] },
+  { id: 'dom.autoScale', name: '价位合并：自动', category: 'dom', scope: 'dom', keys: ['Mod+A'] },
+  { id: 'dom.scaleUp', name: '价位合并：加大一档', category: 'dom', scope: 'dom', keys: ['='] },
+  { id: 'dom.scaleDown', name: '价位合并：减小一档', category: 'dom', scope: 'dom', keys: ['-'] },
 
   // 表格（账户、仓位、订单、交易、日志等用 DataTable 的面板）
   { id: 'table.copy', name: '复制所选行', category: 'table', scope: 'table', keys: ['Mod+C'] },
