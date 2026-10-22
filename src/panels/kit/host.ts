@@ -8,6 +8,7 @@ import type { LedgerAction, LedgerResult, Ledger } from '@katanaview/ledger'
 import type { DisplayZone } from '../../time/zone'
 import { createContext, useContext } from 'react'
 import type { Appearance } from '../../styles/appearance'
+import type { AlertPrefs } from './alert-prefs'
 import type { SoundSettings } from './alert-sound'
 import type { AlertAction, AlertBook } from './alerts'
 import type { LinkBus } from './link-bus'
@@ -42,6 +43,8 @@ export type Prefs = {
   agentPermissions: AgentPermissions
   watchlists: Watchlist[]
   alerts: AlertBook
+  /** 告警线的颜色、只画生效的、弹出提示与系统通知（设置 › 告警）。 */
+  alertPrefs: AlertPrefs
   /** 目标组合（Plans 层，决策记录 0022）：再平衡台读写，Cockpit 以后也读。 */
   targets: TargetPortfolio[]
   sound: SoundSettings

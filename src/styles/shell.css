@@ -1102,6 +1102,19 @@
 .kc-toast-close {
   flex: none;
 }
+.kc-toasts-clear {
+  align-self: flex-end;
+  padding: 4px 12px;
+  background: var(--bg-400);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-overlay);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-toasts-clear:hover {
+  color: var(--ink-100);
+}
 
 /* 建 / 改告警窗：一行一项，名字在左、控件在右（跟设置窗的行一样高）。 */
 .kc-alert-form {
@@ -1120,6 +1133,12 @@
 .kc-alert-row .k-in {
   flex: 1;
   max-width: 260px;
+}
+/* 上涨下跌：幅度、单位、窗口排一行。 */
+.kc-alert-move {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .kc-alert-label {
   display: flex;

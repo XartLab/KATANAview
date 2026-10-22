@@ -2824,6 +2824,10 @@
   gap: 8px;
   padding: 8px var(--inset-x);
 }
+.kc-alerts-bar-end {
+  display: flex;
+  gap: 6px;
+}
 .kc-alerts-body {
   position: relative;
   flex: 1;

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { AlertSettingsPage } from './AlertSettingsPage'
 import { AppearanceSettingsPage } from './AppearanceSettingsPage'
 import { SoundSettingsPage } from './SoundSettingsPage'
 import { TimeZoneSettingsPage } from './TimeZoneSettingsPage'
 import type { SettingsPage } from './settings-types'
 
 // 设置窗口的页表（#397、#398）：一行一页，加页只加一行（再给页组件按 id 画各项）。窗口左栏按这里的顺序列，菜单「设置 ›」的入口也按它列。
-// 现在有「声音」「外观」「时区」。快捷键（#239）、通用设置做好后各加一行；没有内容的页不放入口（#155）。
+// 现在有「声音」「告警」「外观」「时区」。快捷键（#239）、通用设置做好后各加一行；没有内容的页不放入口（#155）。
 export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'sound',
@@ -16,6 +17,21 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       { id: 'preview', title: '试听', description: '试听告警与各档轻提醒' },
     ],
     Page: SoundSettingsPage,
+  },
+  {
+    id: 'alerts',
+    title: '告警',
+    items: [
+      { id: 'lineColor', title: '告警线颜色', description: '图上告警线的颜色，默认跟主题的琥珀色' },
+      {
+        id: 'onlyActive',
+        title: '只画生效的告警',
+        description: '关了以后停止、已触发、已过期的告警也画在图上，颜色淡一些',
+      },
+      { id: 'autoHide', title: '提示自动收起', description: '告警触发的弹出提示 10 秒后自己收起；关了一直留着' },
+      { id: 'desktop', title: '系统通知', description: '告警触发时也发一条操作系统的通知，页面在后台也看得到' },
+    ],
+    Page: AlertSettingsPage,
   },
   {
     id: 'appearance',

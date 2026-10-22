@@ -16,6 +16,7 @@ import { displayZone, subscribeDisplayZone, type ZoneMessage } from './time/curr
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { playSound } from './panels/kit/alert-sound'
 import { startAlertMonitor } from './workspace/alert-monitor'
+import { notifyDesktop } from './shell/alert-notify'
 import { followAppearance } from './workspace/follow-appearance'
 import { followDisplayZone } from './workspace/follow-display-zone'
 import { followSoundSettings } from './workspace/follow-sound'
@@ -86,10 +87,16 @@ import.meta.hot?.dispose(stopSound)
 const stopZone = followDisplayZone(controller)
 import.meta.hot?.dispose(stopZone)
 // 告警判定：开着几个标签页时只让一个判断（Web Locks 选出来，那一个关了下一个接上）；没有 Web Locks 的浏览器每个标签页各判各的。
-// 提示音由判断的那个标签页响（在后台也响），弹出提示每个标签页都有（AlertToasts）。
+// 提示音与系统通知由判断的那个标签页发（在后台也发），弹出提示每个标签页都有（AlertToasts）。
 let stopAlerts = () => {}
 const releaseAlerts = new AbortController()
-const watchAlerts = () => startAlertMonitor(controller, { onFire: () => playSound('alert') })
+const watchAlerts = () =>
+  startAlertMonitor(controller, {
+    onFire: (fired) => {
+      playSound('alert')
+      notifyDesktop(controller, fired)
+    },
+  })
 if ('locks' in navigator) {
   const released = new Promise<void>((resolve) => releaseAlerts.signal.addEventListener('abort', () => resolve()))
   navigator.locks

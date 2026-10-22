@@ -8,6 +8,9 @@ import {
   CONDITIONS,
   MAX_ALERT_NOTE,
   REPEATS,
+  WINDOWS,
+  conditionKind,
+  isPercent,
   type AlertCondition,
   type AlertRepeat,
   type PriceAlert,
@@ -23,6 +26,8 @@ import { VenueLogo } from '../ui/VenueLogo'
 import type { ConsoleController } from '../workspace/store'
 import {
   EXPIRIES,
+  chooseCondition,
+  draftRule,
   effectiveDraft,
   expiryAt,
   initialDraft,
@@ -33,7 +38,8 @@ import {
 import { useDisplayZone } from '../time/use-display-zone'
 
 // 建 / 改价格告警（#40）。照 OpenMarket（图上右键任意价位：高于 / 低于、一次或重复、可设到期）与 TradingView 的建告警窗：
-// 品种、条件、价格、触发、到期、备注。从图上右键、Alt+A、自选的行菜单、告警面板打开；改的时候带上告警的 id。
+// 品种、条件、价格、触发、到期、备注。条件照 TradingView 的价格与技术告警（#535）：选了通道类多一个上沿，
+// 选了上涨下跌是幅度与窗口。从图上右键、Alt+A、自选的行菜单、告警面板打开；改的时候带上告警的 id。
 // 价格、条件没给定也没改过时跟着现价走（alert-form.ts）。改动走 controller.alertAction。
 
 export function AlertDialog({
@@ -81,16 +87,16 @@ export function AlertDialog({
   const editing = editingId !== null
   const ref = parseSymbolRef(symbol)
   const { price, condition } = effectiveDraft(draft, last, precision)
+  const kind = conditionKind(condition)
+  const step = priceStep(instrument?.tickSize ?? null, price || (last ?? 0))
   const keep = shown.editing?.expiresAt
   const expiries = keep != null ? [['keep', `不变（${formatDayMinute(keep)} 到期）`] as const, ...EXPIRIES] : EXPIRIES
   const save = () => {
     if (gone) return
-    // save 是提交时的事件处理，在那一刻取时间；规则把它当成渲染里的调用了。
-    // oxlint-disable-next-line react/purity
+    // save 是提交时的事件处理，在那一刻取时间。
     const expiresAt = expiryAt(draft.expiry, Date.now())
     const fields = {
-      condition,
-      price,
+      ...draftRule(draft, last, precision),
       repeat: draft.repeat,
       note: draft.note,
       ...(expiresAt !== undefined ? { expiresAt } : {}),
@@ -107,6 +113,22 @@ export function AlertDialog({
     if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) save()
   }
   const side = last === null ? null : price > last ? '在现价上面' : price < last ? '在现价下面' : '等于现价'
+  const event =
+    condition === 'cross' ||
+    condition === 'above' ||
+    condition === 'below' ||
+    condition === 'enter' ||
+    condition === 'exit'
+  const repeatHint =
+    draft.repeat === 'once'
+      ? '触发一次就停'
+      : draft.repeat === 'minute'
+        ? event
+          ? '每次都触发，最多每分钟一次'
+          : '成立期间每分钟一次'
+        : event
+          ? '每次都触发'
+          : '每次由不成立变成立时触发'
 
   return (
     <ConsoleDialog
@@ -116,7 +138,7 @@ export function AlertDialog({
       }}
       title={editing ? '编辑告警' : '新建告警'}
       width={460}
-      description="价格告警：价格上穿或下穿这个价时提醒；只在页面开着时判断。"
+      description="价格告警：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；只在页面开着时判断。"
       footer={
         <>
           <Button onClick={onClose}>取消</Button>
@@ -143,29 +165,90 @@ export function AlertDialog({
         </div>
         <div className="kc-alert-row">
           <span className="kc-alert-label">条件{!draft.conditionSet && <small>按价格在现价哪一边自动选</small>}</span>
-          <Segmented
-            size="sm"
+          <Select
             label="条件"
             value={condition}
             options={CONDITIONS}
-            onValue={(value) => setDraft({ ...draft, condition: value as AlertCondition, conditionSet: true })}
+            width={200}
+            onValue={(value) => setDraft(chooseCondition(draft, value as AlertCondition, price, precision))}
           />
         </div>
-        <div className="kc-alert-row">
-          <span className="kc-alert-label">价格{side && <small>{side}</small>}</span>
-          <NumberInput
-            label="价格"
-            value={price}
-            min={0}
-            step={priceStep(instrument?.tickSize ?? null, price)}
-            width={120}
-            invalid={!(price > 0)}
-            onValue={(next) => setDraft({ ...draft, price: next, priceSet: true })}
-          />
-        </div>
+        {kind === 'level' && (
+          <div className="kc-alert-row">
+            <span className="kc-alert-label">价格{side && <small>{side}</small>}</span>
+            <NumberInput
+              label="价格"
+              value={price}
+              min={0}
+              step={step}
+              width={120}
+              invalid={!(price > 0)}
+              onValue={(next) => setDraft({ ...draft, price: next, priceSet: true })}
+            />
+          </div>
+        )}
+        {kind === 'channel' && (
+          <>
+            <div className="kc-alert-row">
+              <span className="kc-alert-label">上沿</span>
+              <NumberInput
+                label="上沿"
+                value={draft.upper ?? 0}
+                min={0}
+                step={step}
+                width={120}
+                invalid={!(draft.upper !== null && draft.upper > draft.price)}
+                onValue={(next) => setDraft({ ...draft, upper: next })}
+              />
+            </div>
+            <div className="kc-alert-row">
+              <span className="kc-alert-label">
+                下沿<small>{draft.upper !== null && draft.upper <= draft.price ? '上沿要高过下沿' : ''}</small>
+              </span>
+              <NumberInput
+                label="下沿"
+                value={draft.price}
+                min={0}
+                step={step}
+                width={120}
+                invalid={!(draft.price > 0)}
+                onValue={(next) => setDraft({ ...draft, price: next, priceSet: true })}
+              />
+            </div>
+          </>
+        )}
+        {kind === 'move' && (
+          <div className="kc-alert-row">
+            <span className="kc-alert-label">
+              幅度
+              <small>
+                {condition === 'up' || condition === 'upPct' ? '窗口内比最低涨了这么多' : '窗口内比最高跌了这么多'}
+              </small>
+            </span>
+            <span className="kc-alert-move">
+              <NumberInput
+                label={isPercent(condition) ? '幅度（%）' : '幅度'}
+                value={draft.amount ?? 0}
+                min={0}
+                step={isPercent(condition) ? 0.1 : step}
+                width={96}
+                invalid={!((draft.amount ?? 0) > 0) || (isPercent(condition) && (draft.amount ?? 0) >= 100)}
+                onValue={(next) => setDraft({ ...draft, amount: next })}
+              />
+              <span className="k-help">{isPercent(condition) ? '%' : ''}</span>
+              <Select
+                label="窗口"
+                value={String(draft.window)}
+                options={WINDOWS.map(([ms, name]) => [String(ms), name] as const)}
+                width={104}
+                onValue={(value) => setDraft({ ...draft, window: Number(value) })}
+              />
+            </span>
+          </div>
+        )}
         <div className="kc-alert-row">
           <span className="kc-alert-label">
-            触发<small>{draft.repeat === 'once' ? '触发一次就停' : '每穿过一次触发一次'}</small>
+            触发<small>{repeatHint}</small>
           </span>
           <Segmented
             size="sm"

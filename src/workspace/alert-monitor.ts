@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { serviceSources } from '../connections/service-sources'
 import { liveSourceFor } from '../connections/sources'
-import { dueAlerts, findTriggers, type Tick } from '../panels/kit/alerts'
+import { createWatch, dueAlerts, findTriggers, type AlertTrigger, type Tick, type Watch } from '../panels/kit/alerts'
 import type { ConsoleController } from './store'
 
 // 价格告警的判定（#40 决定 1：这一轮只在前端、页面开着时判断，ATAS 也是关了就不触发）：盯着生效告警的品种，
 // 数据源有逐笔就按逐笔（每一笔都看，影线也不漏，跟 TradingView 的价格告警按每个 tick 判断一样），没有就按 24 小时行情的推送。
 // 每秒查一次到期。触发与到期经 controller.recordAlerts 记进个人偏好；弹出提示在外壳（AlertToasts，每个标签页都弹），
-// 提示音由这里的 onFire 响：开着几个标签页时只有一个在判断（main.tsx 用 Web Locks 选出来），声音也就只响一遍，
-// 那个标签页在后台也响。数据源认不得的品种（例：代码写错了）那一个不盯，别的照常。
+// 提示音与系统通知由这里的 onFire 发（带这一下新记的触发记录）：开着几个标签页时只有一个在判断（main.tsx 用 Web Locks 选出来），
+// 声音与通知也就只有一遍，那个标签页在后台也发。上涨下跌要的窗口最值跟着盯的品种走，从开始盯起算。数据源认不得的品种（例：代码写错了）那一个不盯，别的照常。
 
 export type MonitorClock = { now(): number; every(ms: number, tick: () => void): () => void }
 
@@ -20,22 +20,25 @@ const realClock: MonitorClock = {
   },
 }
 
-type Watch = { source: string; stop: () => void; last: number | null }
+type Subscription = { source: string; stop: () => void; watch: Watch }
 
 export function startAlertMonitor(
   controller: Pick<ConsoleController, 'store' | 'recordAlerts'>,
-  { clock = realClock, onFire = () => {} }: { clock?: MonitorClock; onFire?: () => void } = {},
+  {
+    clock = realClock,
+    onFire = () => {},
+  }: { clock?: MonitorClock; onFire?: (fired: readonly AlertTrigger[]) => void } = {},
 ): () => void {
-  const watches = new Map<string, Watch>()
+  const watches = new Map<string, Subscription>()
 
   const take = (symbol: string, watch: Watch, ticks: readonly Tick[]) => {
     if (ticks.length === 0) return
-    const fired = findTriggers(controller.store.state.prefs.alerts.alerts, symbol, watch.last, ticks)
-    watch.last = ticks[ticks.length - 1].price
-    if (fired.length) {
-      controller.recordAlerts(fired, [])
-      onFire()
-    }
+    const fired = findTriggers(controller.store.state.prefs.alerts.alerts, symbol, watch, ticks)
+    if (fired.length === 0) return
+    const seen = new Set(controller.store.state.prefs.alerts.log.map((item) => item.id))
+    controller.recordAlerts(fired, [])
+    const fresh = controller.store.state.prefs.alerts.log.filter((item) => !seen.has(item.id))
+    if (fresh.length) onFire(fresh)
   }
 
   /** 要盯的品种跟着生效告警、连接与本机服务报的数据源走：新出现的订上，不要了的、数据源换了的退掉。 */
@@ -52,7 +55,7 @@ export function startAlertMonitor(
       if (watches.has(symbol)) continue
       const source = liveSourceFor(symbol, connections)
       if (!source) continue
-      const watch: Watch = { source: source.id, stop: () => {}, last: null }
+      const watch: Subscription = { source: source.id, stop: () => {}, watch: createWatch() }
       watches.set(symbol, watch)
       const feed = source.feed()
       try {
@@ -60,13 +63,13 @@ export function startAlertMonitor(
           ? feed.subscribeTrades({ symbol }, (trades) =>
               take(
                 symbol,
-                watch,
+                watch.watch,
                 trades.map((trade) => ({ time: trade.time, price: trade.price })),
               ),
             )
           : source.subscribeQuotes([symbol], (quotes) => {
               const quote = quotes.get(symbol)
-              if (quote) take(symbol, watch, [{ time: clock.now(), price: quote.last }])
+              if (quote) take(symbol, watch.watch, [{ time: clock.now(), price: quote.last }])
             })
       } catch {
         // 数据源认不得这个品种：不盯它（watch 留着，免得每次变动都再试一遍），别的告警照常判断。

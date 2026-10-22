@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
 
 // 图表上的告警（#40）：右键菜单在指针那个价建告警、Alt+A 在现价建；生效的告警画成能拖的线，拖了改价、双击打开编辑。
+// 通道告警（#535）上下沿各一条线。
 // 建告警窗是外壳的，测试台只记下面板要打开它（panelHarness.dialogs）；告警走跟应用同一个告警纯函数（panelHarness.alert / alerts）。
 
 type Harness = Window['panelHarness']
@@ -105,4 +106,44 @@ test('chart-alert-line', async ({ page }) => {
   const now = await pagePoint(page, price)
   await page.mouse.dblclick(now.x, now.y)
   await expect.poll(() => dialogs(page)).toEqual([{ type: 'alert', id: ids[0] }])
+})
+
+test('chart-alert-channel', async ({ page }) => {
+  // 通道告警（#535）上下沿各一条能拖的线：拖上沿改的是上沿（下沿不动）；双击上沿打开的是这条告警的编辑窗。
+  await openChart(page)
+  const [lower, upper] = await page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const round = (y: number) => Number(chart.coordinateToPrice(y)!.toFixed(chart.options().precision ?? 1))
+    return [round(240), round(140)]
+  })
+  const id = await page.evaluate(
+    ([low, high]) =>
+      (
+        window.panelHarness.alert({
+          type: 'create',
+          symbol: 'SIM1USDT.P@sim',
+          condition: 'inside',
+          price: low,
+          upper: high,
+        }) as { id?: string }
+      ).id!,
+    [lower, upper],
+  )
+  await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
+  })
+  const overlay = page.locator('.kc-live-chart canvas').nth(1)
+  const start = await pagePoint(page, upper)
+  await page.mouse.move(start.x, start.y)
+  await expect(overlay).toHaveCSS('cursor', 'ns-resize')
+  await page.mouse.down()
+  await page.mouse.move(start.x, start.y - 15, { steps: 4 })
+  await page.mouse.move(start.x, start.y - 30, { steps: 4 })
+  await page.mouse.up()
+  const alert = await page.evaluate((key) => window.panelHarness.alerts().alerts.find((item) => item.id === key)!, id)
+  expect(alert.upper).toBeGreaterThan(upper)
+  expect(alert.price).toBe(lower)
+  const now = await pagePoint(page, alert.upper!)
+  await page.mouse.dblclick(now.x, now.y)
+  await expect.poll(() => dialogs(page)).toEqual([{ type: 'alert', id }])
 })
