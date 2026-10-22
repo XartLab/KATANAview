@@ -30,6 +30,7 @@ k.describe()
 | `watchlists()` | 自选列表（跟账户走，所有工作区共用一份）：id、名字、品种、排序。 |
 | `symbolFavorites()` | 收藏的资产（品种搜索里加星的，资产代码如 `BTC`；跟账户走，所有工作区共用一份）。 |
 | `alerts()` | 价格告警（跟账户走）与触发记录。 |
+| `displayZone()` | 界面的显示时区（菜单 › 设置 › 时区，只有界面能改）：`{ setting, zone, offsetMinutes }`。`setting` 是原始选择（`local`、`utc` 或 IANA 名），`zone` 是对上界面文字用的时区名（选了「本地」时是这台电脑的 IANA 名），`offsetMinutes` 是现在的偏移。Agent 读回的时刻一律是毫秒时间戳，不受显示时区影响。图表的 `timezone` 设置多两个值：`global`（跟随全局，默认）和 `exchange`（品种所在交易所）。 |
 | `ledger.status()` | 交易台账的状态：`loading`、`ready`、`unsaved`（落盘失败，改动只在本次会话里）、`unavailable`（浏览器不让存，只在本次会话里记）、`locked`（库是旧格式，只读）；另有 `exported`（当前这份数据导出过，之后一有改动就变回 `false`）。 |
 | `ledger.export()` | 整库导出：返回 `{ ok, json, version, counts }`，`json` 是带版本的备份文本（账户、品种规格、成交、委托、资金流水、批次、剧本、标签、交易复盘）。台账因格式对不上锁住时也能导出（版本是库里的旧版本）。导入和重置只在界面上由人做，Agent 没有。 |
 | `ledger.read(query)` | 读交易台账：`kind` 是 `accounts`、`instruments`、`trades`、`orders`、`cashflows`、`batches`、`playbooks`、`tags`（错误类型）、`tripReviews`（交易复盘）、`positions`、`matches`（开平仓配对与盈亏）、`trips`（一笔笔交易：空仓到空仓，进行中的也在）、`summary`（账户汇总）；可带 `account`、`instrument`、`from`、`to`（UTC 毫秒）、`pending`（只看待确认批次里的）、`limit`（默认 1000，最多 10000）。金额、价格、数量都是十进制字符串。 |

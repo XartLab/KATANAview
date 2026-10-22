@@ -10,6 +10,7 @@ import {
   type TpoOptions,
   type TradeBarRule,
 } from '@katanaview/chart'
+import { CHART_ZONE_SETTINGS } from '../../time/zone'
 import { frameLabel, frameMs, type Instrument } from '@katanaview/market'
 import { HOTKEYS, type HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../../hotkeys/match'
@@ -413,14 +414,11 @@ export const SCALES = [
   ['indexed', '以 100 为基准'],
 ] as const
 /**
- * 时区清单（设置 › 时间轴的「时区」下拉与时间轴右键菜单的「时区」子菜单共用一份）。顺序照 TradingView：世界统一时间在最前
- * （#294 那条实测评论，2026-10-15）。交易所与城市（#193）加在这里，设置页和菜单一起有。放在 shared 不放 spec：菜单在 spec 的依赖链下面，
- * 从 spec 引入会成环。
+ * 时区清单（设置 › 时间轴的「时区」下拉与时间轴右键菜单的「时区」子菜单共用一份）：跟随全局（默认）、交易所、UTC、本地。
+ * 全局的显示时区（含任意 IANA 时区）在菜单 › 设置 › 时区（决策记录 0023）；图上单独要某个具体城市的钟，先在那里选。
+ * 放在 shared 不放 spec：菜单在 spec 的依赖链下面，从 spec 引入会成环。
  */
-export const TIME_ZONES = [
-  ['utc', 'UTC'],
-  ['local', '本地'],
-] as const satisfies readonly (readonly [string, string])[]
+export const TIME_ZONES = CHART_ZONE_SETTINGS
 export const CURSORS = [
   ['crosshair', '十字线'],
   ['dot', '圆点'],

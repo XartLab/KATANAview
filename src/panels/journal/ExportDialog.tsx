@@ -1,7 +1,9 @@
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
-import { localClock, filterBy, type Account, type InstrumentSpec, type Trade } from '@katanaview/ledger'
 import { exportTradesCsv } from '../../ledger/csv'
+import { filterBy, type Account, type InstrumentSpec, type Trade } from '@katanaview/ledger'
+import { zonedClock } from '../../time/clock'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { downloadText } from '../kit/download'
@@ -17,6 +19,7 @@ export function ExportDialog({ ctx, open, onClose }: { ctx: PanelContext; open: 
   const version = useSelector(host.ledger.store, (state) => state.version)
   const [now] = useState(() => Date.now())
   const filter = filterOf(ctx.settings)
+  const clock = zonedClock(useDisplayZone())
   const trades = useMemo(
     () =>
       filterBy(
@@ -24,7 +27,7 @@ export function ExportDialog({ ctx, open, onClose }: { ctx: PanelContext; open: 
         (t) => ({ time: t.time, accountId: t.accountId, instrument: t.instrument, playbookId: t.playbookId }),
         filter,
         now,
-        localClock,
+        clock,
       ),
     // 台账变了（version）或过滤条件变了才重新算
     // oxlint-disable-next-line react/exhaustive-deps
@@ -32,6 +35,7 @@ export function ExportDialog({ ctx, open, onClose }: { ctx: PanelContext; open: 
       host.ledger,
       version,
       now,
+      clock,
       filter.period,
       filter.from,
       filter.to,

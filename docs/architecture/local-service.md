@@ -168,12 +168,59 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | `depth.subscribe` | 订阅 | depth | `symbol` | `DepthUpdate`（先整本，再增量） |
 | `depth.history` | 请求 | depthHistory | `symbol`、`start`、`end`、`step`、`group?`、`depth?` | `DepthSnapshot[]` |
 | `volumeAtPrice.get` | 请求 | volumeAtPrice | `symbol`、`start`、`end`、`group?` | `PriceVolume[]` |
-| `account.watch` | 订阅 | account | `source`（严格：只有这一个字段，多了是 `invalid_request`） | `AccountEvent`：先一个 `snapshot`（整个账户状态），之后是 `balances` / `positions` / `orders` / `fills` / `alert` / `config` 增量；前后端用同一个 `applyAccountEvent` 折叠（`wire/account.ts`） |
+| `account.watch` | 订阅 | account | `source`（严格：只有这一个字段，多了是 `invalid_request`）；只给 `ui` 角色 | `AccountEvent`：先一个 `snapshot`（整个账户状态），之后是 `balances` / `positions` / `orders` / `fills` / `alert` / `config` 增量；前后端用同一个 `applyAccountEvent` 折叠（`wire/account.ts`） |
 
 JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选字段缺省即没有；schema 拒绝 `NaN`。这类差别最容易让「线上一份、进程内一份」悄悄不同，
 所以有一致性测试（`packages/market/src/wire/conformance.test.ts`）：同一组请求分别打在直连的数据源和经线路的数据源上，要求逐项相等。
 
 大回答分块：一帧里的数组大约不超过 256 KiB（`CHUNK_BYTES`），免得一块大历史把别的通道挡在后面；客户端一帧最多 64 KiB（`MAX_CLIENT_FRAME_BYTES`，超了传输层按 1009 关）。
+
+### 交易模块（决策记录 0029 PR2，界面还没调）
+
+`packages/service/src/trading/`：台账 + 网关住在服务里，线路 op 的定义在 `packages/market/src/wire/trading.ts`（`TRADING_OPS`：每个 op 的种类、能调的角色、zod 参数）。
+服务里只有 `trading/ops.ts` 引入网关（`service-trading-only-via-ops`），只有 `trading/store.ts` 引入 `node:sqlite`（`service-sqlite-only-in-store`）。
+这一步的场所只有回放场所（服务里的回放登记 + 这一段回放自己的时钟）和测试用的间谍场所；OKX 场所是 #407。服务只拥有网关账户（回放、模拟、实盘），前端旧的本机账户不迁。
+
+**op（20 个命令、4 条订阅）。** 写命令都带 `cid`。
+
+| 类 | op | 角色 |
+|---|---|---|
+| 下单 | `order.place`、`order.amend`、`order.cancel`、`order.cancelAll`、`position.close`、`position.reverse`、`position.flatten`、`protection.set`、`margin.set` | ui |
+| 预检 | `order.check` | ui、agent |
+| 回放账户 | `account.replay.open` / `resume` / `finish` / `delete` | ui |
+| 待确认 | `pending.submit` | ui、agent |
+| 待确认 | `pending.accept`、`pending.reject` | ui |
+| 锁与风控 | `lock.set`、`risk.action`、`risk.reset`、`risk.probe` | ui |
+| 台账 | `ledger.annotate` | ui |
+| 订阅 | `ledger.watch`（`since` 续传）、`trading.watch`（状态 + fill / reject / `risk.locked` / `replay.ended` / `pending.added` 事件，带 `seq`）、`risk.watch`、`account.quote.watch` | ui |
+
+**角色按凭据定。** 运行的 token 是 `ui`；测试车道另发的 `agentToken` 是 `agent`（只有测试车道造得出）；票据绑定角色。角色表在 `serve.ts` 里先于参数校验查一次（没权限的回 `forbidden`，不泄露参数对不对），`ops.ts` 里再查一次。
+`agent` 只有 `order.check` 和 `pending.submit`，没有任何会让场所直接发单的 op。
+
+**锁与分类。** 网关的 `lockMode` 在服务里是 `reduce-only`：锁着时按 `classify`（决策记录 0029 第 4 节）只拦增加敞口的动作，减仓、撤止盈、收紧保护单放行。锁或风控存储读不出来（内容是乱的、读取抛错）一律按锁着处理。
+待确认订单 1 小时没人处理标 `expired`。前端现在的浏览器网关仍是 `all`（锁着全拦）；这个开关在 PR3 删前端网关时一起删。
+
+**`cid` 去重。** 每个写命令先在 `intents` 表登记（保留 24 小时）：同 `cid`、同 op、同参数回第一次的结果；参数不同回 `invalid`；上次走到一半（登记了没有结果）回 `unknown`，不重跑。
+
+**存储。** 数据目录由外壳经 `init` 消息给（`dataDir`），开发入口用 `KATANA_DATA_DIR`；没给就没有交易模块（交易 op 回 `unavailable`）。测试车道每条一个内存库（可给 `dataDir` 落盘，进程内重启测试用）。
+库文件 `<dataDir>/trading.sqlite`（测试车道落盘时 `<车道号>.sqlite`）：WAL，`synchronous=FULL`，`locking_mode=EXCLUSIVE`。表：
+
+| 表 | 内容 |
+|---|---|
+| `meta` | schema 版本、台账格式版本 |
+| `kv` | 交易锁及其元数据、风控状态（一个 JSON 块） |
+| `ledger_<种类>` | 台账七类记录，带 `rev` 与墓碑，同 0014 的形状 |
+| `pending` | 待确认订单 |
+| `inflight` | 在途订单：已落盘、已发给场所、还没收到回话 |
+| `intents` | `cid` 登记与结果 |
+
+**先落盘，再发出。** 一个写命令分两个事务：事务 1（`cid` 登记、台账委托、`inflight` 的 `sending`、风控状态）在网关的 `inflight.before` 里 `commitPoint()` 提交，之后才调场所；事务 2（结果、删 `inflight`、`cid` 结果）在命令结束时提交。台账写入走 `LedgerPort.commitSync`：先写库、成功了才并进内存。
+
+**恢复规则（第 7 节）。**
+- 启动时 `inflight` 里还有的订单标 `unverified`（`trading.watch` 的状态里列出）：不自动重发，续上回放时也不接回场所（`resumeReplayAccount` 跳过它们）；同一个 `cid` 重试回 `unknown`。
+- 同一数据目录只许一个服务进程启用交易模块：第二个进程开库回 `database is locked`，状态 `disabled`，写命令回 `ledger`；进程死了（包括强杀）系统自己放锁，没有锁文件。
+- 库打不开、不是数据库、schema 或台账格式对不上、其它进程占着：状态 `unreadable` / `disabled`，换内存库占位，原文件不动，所有写命令（包括减仓）回 `ledger`，不静默放行。
+- 库能开、但锁或风控的内容是乱的：网关 fail-closed，按锁着处理，增加敞口的拒、减仓放行；人明确 `lock.set false` 才覆盖。
 
 ### 断线续传（`since`）
 
@@ -200,8 +247,8 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 ## OKX 数据源（#404）
 
 第一个真数据源：OKX 的公开行情，现货 + 永续，**不需要密钥**。桌面外壳里的服务（`child.ts`）装配它，清单里只有 `okx` 一项（没有模拟行情）；
-代码在 `packages/service/src/okx/`。公开行情这一层（`okx/` 目录本层，不含 `account/`）没有账户、密钥、下单：`okx/no-secrets.test.ts` 读源码守着（不许出现密钥、私有接口、交易相关的名字，
-调 `okx-api` 的方法必须在公开行情的白名单里）。账户只读在 `okx/account/`（#405，见下「OKX 模拟盘账户」）；网关搬进服务、模拟盘下单各是后面的票。
+代码在 `packages/service/src/exchanges/okx/`。公开行情这一层（`exchanges/okx/` 目录本层，不含 `account/`）没有账户、密钥、下单：`exchanges/okx/no-secrets.test.ts` 读源码守着（不许出现密钥、私有接口、交易相关的名字，
+调 `okx-api` 的方法必须在公开行情的白名单里）。账户只读在 `exchanges/okx/account/`（#405，见下「OKX 模拟盘账户」）；网关搬进服务、模拟盘下单各是后面的票。
 
 **分层**：
 
@@ -230,14 +277,14 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 这些要在本机连真实行情核一遍，步骤见[桌面外壳与本机服务（开发）](../contributing/desktop.md)。
 
 **假 OKX**（`dev/fake-okx.ts`，数据在 `dev/fake-okx-data.ts`）：本地的 REST + WebSocket 假服务，按 OKX 的格式回**自己构造的**数据（不是录的），只实现适配器用到的接口，
-能让测试推盘口增量、造坏校验和、丢包造断档、断开所有连接。适配器测试让真的 okx-api 实现连它（`okx/adapter.test.ts`、`okx/conformance.test.ts`），所以 `OkxRest` / `OkxStream` 的实现也被测到。
+能让测试推盘口增量、造坏校验和、丢包造断档、断开所有连接。适配器测试让真的 okx-api 实现连它（`exchanges/okx/adapter.test.ts`、`exchanges/okx/conformance.test.ts`），所以 `OkxRest` / `OkxStream` 的实现也被测到。
 它能证明「适配器按这套规则处理对了」，证明不了「OKX 真的是这套规则」。只在开发 / 测试入口出现：不在 `child.ts` 与 `index.ts` 的依赖图里，`service.cjs` 的标记检查也扫它的名字。
 
 ## OKX 模拟盘账户（#405）
 
 OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成交的快照加推送。只接模拟盘（请求带 `x-simulated-trading: 1`，实盘密钥会被 OKX 拒绝）。
-代码在 `packages/service/src/okx/account/`，密钥保险箱在 `packages/service/src/secrets/`，账户的线上形状与折叠函数在 `packages/market/src/wire/account.ts`。
-**这一版没有任何下单代码**：`okx/account/no-orders.test.ts` 读源码守着（不许出现下单、撤单、改单、改持仓模式、改杠杆的名字与写方法，调 `okx-api` 的方法必须在账户读接口的白名单里），
+代码在 `packages/service/src/exchanges/okx/account/`，密钥保险箱在 `packages/service/src/secrets/`，账户的线上形状与折叠函数在 `packages/market/src/wire/account.ts`。
+**这一版没有任何下单代码**：`exchanges/okx/account/no-orders.test.ts` 读源码守着（不许出现下单、撤单、改单、改持仓模式、改杠杆的名字与写方法，调 `okx-api` 的方法必须在账户读接口的白名单里），
 假 OKX 也只认 GET（写请求回 405 并记下，测试断言它从没收到过）。
 
 **三种连接状态**：界面上是三盏各自独立的灯（连接窗的「OKX 模拟盘」一节），一盏变了不连累另外两盏。
@@ -260,7 +307,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 - 钥匙串用不了（Linux 上没装或没解锁 libsecret / kwallet，落到 `basic_text` 也算）：保险箱「不可用」，保存密钥回 409、界面写原因，**不退回明文**。
 - 不经外壳单独起的服务（`pnpm dev:service`）没有主密钥：开发入口用内存里的保险箱，服务一停就没了。
 
-**密钥怎么交给服务**：HTTP `/credentials/okx`（`credential-admin.ts`），**不走 WebSocket**——线上帧里没有放密钥的地方。过的关同别的接口（Host、Origin、Bearer）；PUT / DELETE 有 CORS 预检。
+**密钥怎么交给服务**：HTTP `/credentials/okx`（`credential-admin.ts`），**不走 WebSocket**——线上帧里没有放密钥的地方。过的关同别的接口（Host、Origin、Bearer），另外只给 `ui` 角色，`agent` 角色一律 403；PUT / DELETE 有 CORS 预检。
 
 | 方法 | 做什么 | 状态码 |
 |---|---|---|
@@ -274,7 +321,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 所以先整理成 `OkxApiError`（只留 OKX 的错误码与文案）再往外抛。`account-service.test.ts` 经真的 HTTP 与 WebSocket 填一组特别好认的密钥，扫线上所有帧（两个方向）、服务的控制台输出、HTTP 回答；
 `e2e/okx-account.spec.ts` 在浏览器里再扫页面文字、本地存储、帧、控制台、其余请求。
 
-**接入流程**（`okx/account/manager.ts`）：
+**接入流程**（`exchanges/okx/account/manager.ts`）：
 1. 私有 WebSocket 登录，订 `account`、`positions`、`orders` 三个频道（okx-api 管登录、心跳、断线重连与重订）；成交没有单独的频道，从 `orders` 推送里带的成交号与成交字段派生；
 2. 三个频道都订上之后，用 REST 读全量（配置、余额、持仓、在途与近期委托、近期成交）——**先订后读**，推送与快照之间不漏；读的这段时间里到的推送先排着，读完按「更新时间较新的覆盖」合进去；
 3. 发整体 `snapshot`，之后每条推送变成一个增量事件；
@@ -291,7 +338,29 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 后者要本机用模拟盘密钥实测，步骤见[桌面外壳与本机服务（开发）](../contributing/desktop.md)。只在开发 / 测试入口出现（`service.cjs` 的标记检查也扫它的名字）。
 
 **和决策记录 0029 的关系**：服务只拥有经网关账户（回放、模拟、实盘）的记录，OKX 账户属于这一类（用户 2026-10-20 定，`docs/decisions.md`）；这一版账户状态只在内存里折叠、不落盘、不进台账，
-落服务里的存储、台账镜像、下单一起在 OKX 场所那一票（#407）做。`account.watch` 暂时在基础 op 表里；0029 第 2 个 PR（#421）合入后它归到交易这一族的 op 表（`ui` 角色），`/credentials/okx` 同样要求 `ui` 角色。
+落服务里的存储、台账镜像、下单一起在 OKX 场所那一票（#407）做。`account.watch` 和 `/credentials/okx` 只给 `ui` 角色（#424）：`agent` 角色订 `account.watch` 回 `forbidden`（先于参数校验），调 `/credentials/okx` 回 403 `{ error: 'forbidden' }`。`account.watch` 由数据源的账户适配器供、不归交易模块，所以留在基础 op 表里，用表里的 `roles` 一栏限定角色（`opAllows`，和 `TRADING_OPS` 同一种查表）。
+
+## 交易所连接器
+
+内置的免 Key 公开行情（#325，[0024](adr/0024-binance-public-connector.md)）：`packages/service/src/exchanges/`，每个交易所一个目录（`binance/`、`okx/`），通用件在 `exchanges/` 下不认识任何交易所：
+
+| 文件 | 管什么 |
+| --- | --- |
+| `backoff.ts` | 指数退避加半抖动，有上限 |
+| `limiter.ts` | 滑动窗口里按权重计数，不够就先进先出排队；可用响应头校正已用权重；429 / 418 后整体暂停到 Retry-After |
+| `reconnecting-socket.ts` | 断了按退避重连，稳定后归零；半开连接的看门狗；握手被拒的 HTTP 状态单独处理 |
+| `binance/*` | 端点与权重表、REST 客户端、组合流连接、品种目录、K 线、逐笔、订单簿对齐、24 小时行情；`index.ts` 出 `SourceAdapter` |
+| `okx/*` | OKX 公开行情与模拟盘账户只读（见上「OKX」两节）；`adapter.ts` 出 `SourceAdapter` |
+
+OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 不用 `reconnecting-socket.ts`：OKX 的连接、登录签名、文本心跳、断线重订、公有 / business 端点分流都由 `okx-api` 的 `WebsocketClient` 管，换成通用件等于自己重写一遍 OKX 的流协议（#493，`docs/decisions.md`）。
+
+- **一个交易所一个数据源**：`binance` 里现货与 U 本位永续合在一起（ref `BTCUSDT@binance`、`BTCUSDT.P@binance`）。能力声明静态；连接的实时状态走每个订阅的 `onStatus`。
+- **惰性**：没有订阅者就不连交易所，开关（前端的 `prefs.connections`）关了，前端不订阅，连接随最后一个订阅者走而关。
+- **用到的接口**：现货 `exchangeInfo`、`klines`、`aggTrades`、`depth`、`ticker/24hr`，永续 `exchangeInfo`、`klines`、`aggTrades`、`depth`、`ticker/24hr`、`openInterest`；
+  流 `kline_<周期>`、`aggTrade`、`depth@100ms`、`!miniTicker@arr`、永续的 `!markPrice@arr`。U 本位流按路径分两条连接（`/market`、`/public`）。
+- **补缺口**：K 线重连后从最后一根（没收到过则从订阅时刻所在的那根）起用 REST 补；逐笔按归集 id 补；盘口重取快照再推一次整本（`snapshot: true`）。
+- **开发 / 测试**：`dev/fake-binance.ts` 是本机的假交易所（HTTP + WebSocket），单元、服务级、浏览器测试都对着它，回放 `exchanges/binance/fixtures/` 里 2026-10-17 的真实抓取；
+  开发入口 `KATANA_BINANCE`：不设 = 连真币安，`off` = 不装配，JSON `{endpoints, tuning?}` = 指向假币安。打包检查扫 `createFakeBinance`、`KATANA_BINANCE`，假的不进 `service.cjs`。
 
 ## 监管
 
@@ -364,7 +433,8 @@ Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据
 
 ```
 前端：src → @katanaview/market → @katanaview/chart        （不引入 service、desktop）
-本机服务：packages/service                                  （只经出口用 market；线上约定走 @katanaview/market/wire）
+本机服务：packages/service                                  （只经出口用 market；线上约定走 @katanaview/market/wire；
+                                                              trading/ops.ts 是唯一引入 execution 的文件，trading/store.ts 是唯一引入 node:sqlite 的文件）
 纯核心：@katanaview/execution → @katanaview/ledger           （不带 Node 与 DOM；现在前端在浏览器里用，决策记录 0029 的后续步骤搬进服务）
 桌面外壳：packages/desktop → packages/service 的出口         （只用消息约定）
 ```
@@ -374,7 +444,7 @@ Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据
 
 ## 这一版没做
 
-- 下单网关：另开票；OKX 公开行情（现货 + 永续）在 #404 接上，见上面「OKX 数据源」；OKX 模拟盘账户（只读）与密钥加密存盘在 #405 接上，见「OKX 模拟盘账户」，实盘账户和账户记录落盘还没有。线上约定（通道、能力声明、续传）在 #324 PR1 定了并在进程内证明，PR2 搭了服务端的 WebSocket，PR3 做了前端的链路和经服务的数据源；PR4 把面板的浏览器测试切到经服务；PR5 删了前端的进程内模拟行情（`VITE_SIM_MARKET` 一并没了），开发与测试只用服务的模拟行情源。
+- 交易模块（网关、台账、SQLite）在 0029 PR2 进了服务，界面还不调它（PR3），OKX 场所是 #407；币安公开行情（现货 + U 本位永续）在 #325 接上，见上面「交易所连接器」；OKX 公开行情（现货 + 永续）在 #404 接上，见上面「OKX 数据源」；OKX 模拟盘账户（只读）与密钥加密存盘在 #405 接上，见「OKX 模拟盘账户」，实盘账户和账户记录落盘还没有。线上约定（通道、能力声明、续传）在 #324 PR1 定了并在进程内证明，PR2 搭了服务端的 WebSocket，PR3 做了前端的链路和经服务的数据源；PR4 把面板的浏览器测试切到经服务；PR5 删了前端的进程内模拟行情（`VITE_SIM_MARKET` 一并没了），开发与测试只用服务的模拟行情源。
 - 代码签名与自动更新（0020「暂不定」）；Windows、macOS 的打包配置写好了，没有在这些平台上验证。
 - 窗口的内容安全策略（CSP）：打包版现在没有设，要先量一遍界面用到的来源（Worker、three.js、字体）再收紧。
 - 服务的日志落盘与诊断导出。

@@ -1,0 +1,60 @@
+import type { CredentialAdmin } from '../../credential-admin.ts'
+import type { SecretVault } from '../../secrets/vault.ts'
+import { createMainHub, type SourceAdapter, type SourceHub, type TradingFactory } from '../../sources.ts'
+import { createOkxCredentialAdmin } from './account/admin.ts'
+import { createOkxAccountManager, type OkxAccountManager } from './account/manager.ts'
+import { createOkxPrivateRest } from './account/rest.ts'
+import { createOkxPrivateStream } from './account/stream.ts'
+import { createOkxAdapter, type OkxAdapter } from './adapter.ts'
+import { createOkxRest, type OkxRestOptions } from './rest.ts'
+import { createOkxStream, type OkxStreamOptions } from './stream.ts'
+
+// 正式运行用的 OKX 数据源：真的 okx-api 实现的 OkxRest / OkxStream 连 OKX 官方（不给地址就是 www.okx.com），公开行情，不需要密钥。
+// 适配器是惰性的：造出来不联网，第一次有人用才连。外壳里的服务进程（child.ts）装配它；开发入口 dev/run.ts 按环境变量选真的还是假 OKX。
+// 账户（只读，#405）：给了保险箱才有这一路——保险箱里有密钥就连（模拟盘），没有就是「还没配置」，行情不受影响；密钥的填、删走 credentials 的 HTTP 接口。
+
+export type LiveSources = {
+  adapter: OkxAdapter
+  hub: SourceHub
+  /** 账户管理器；没给保险箱是 null。 */
+  account: OkxAccountManager | null
+  /** 给 createService 的密钥配置接口；没有账户这一路是空的。 */
+  credentials: readonly CredentialAdmin[]
+  close(): void
+}
+
+export type LiveSourcesOptions = {
+  rest?: OkxRestOptions
+  stream?: OkxStreamOptions
+  /** 保险箱（桌面外壳经 init 交来的主密钥造的；开发入口是内存保险箱）。给了才有账户这一路，造出来就按已存的密钥连。 */
+  vault?: SecretVault
+  /** 账户的私有 REST / WebSocket 连哪里：开发入口连假 OKX；不给就是 OKX 官方的模拟盘。 */
+  account?: { baseUrl?: string; wsUrl?: string }
+  /** 交易模块（决策记录 0029 PR2）：外壳给了数据目录才有。 */
+  trading?: TradingFactory
+  /** 跟 OKX 挂在同一个主 hub 上的别的数据源（正式入口的免 Key 币安公开行情，#325）。 */
+  adapters?: readonly SourceAdapter[]
+}
+
+export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources {
+  const account = options.vault
+    ? createOkxAccountManager({
+        vault: options.vault,
+        makeRest: (credentials) => createOkxPrivateRest({ credentials, baseUrl: options.account?.baseUrl }),
+        makeStream: (credentials) => createOkxPrivateStream({ credentials, wsUrl: options.account?.wsUrl }),
+      })
+    : null
+  const adapter = createOkxAdapter({
+    rest: createOkxRest(options.rest),
+    stream: createOkxStream(options.stream),
+    ...(account ? { account } : {}),
+  })
+  account?.start()
+  return {
+    adapter,
+    hub: createMainHub([adapter, ...(options.adapters ?? [])], options.trading),
+    account,
+    credentials: account ? [createOkxCredentialAdmin(account)] : [],
+    close: () => adapter.close(),
+  }
+}

@@ -33,7 +33,7 @@ flowchart TB
 ## 文档怎么组织
 
 - **产品**：[产品设计](product/README.md)，已对齐的规格：要做什么、为什么、先做哪一段；没定的在它最后的「待定」。
-- **使用**：[上手](user/getting-started.md) · [交易表](user/trade-tables.md) · [再平衡台](user/rebalance-desk.md) · [交易日志](user/trading-journal.md) · [回放交易](user/replay-trading.md) · [风险限额](user/risk-limits.md) · [多窗口](user/multi-window.md) · [Agent 接口](user/agent-interface.md) · [Agent 权限](user/agent-permissions.md) · [分析组件](user/analysis-components.md)
+- **使用**：[上手](user/getting-started.md) · [交易表](user/trade-tables.md) · [再平衡台](user/rebalance-desk.md) · [交易日志](user/trading-journal.md) · [币安公开行情](user/binance-public-data.md) · [回放交易](user/replay-trading.md) · [风险限额](user/risk-limits.md) · [多窗口](user/multi-window.md) · [Agent 接口](user/agent-interface.md) · [Agent 权限](user/agent-permissions.md) · [分析组件](user/analysis-components.md)
 - **架构**：[总览](architecture/overview.md) · [本机服务与桌面外壳](architecture/local-service.md) · [交易账户与网关](architecture/trading/README.md) · [边界与不变量](architecture/boundaries.md) · [架构决策记录](architecture/adr/README.md)
 - **设计**：[提示音](design/sound.md)（一套四级的声音、规则与参数）
 - **贡献**：[环境](contributing/setup.md) · [工作流程](contributing/workflow.md) · [测试](contributing/testing.md) · [在自托管 runner 上跑 CI](contributing/ci-runner.md) · [用 k3s 和 ARC 跑 runner（验证）](contributing/ci-runner-arc.md) ·
@@ -47,6 +47,7 @@ flowchart TB
 ## 阅读路线
 
 - 「我要跑起来看看」→ [上手](user/getting-started.md)
+- 「我要看真实的币安行情」→ [币安公开行情](user/binance-public-data.md)
 - 「我要让 Agent 读状态、改面板」→ [Agent 接口](user/agent-interface.md)
 - 「我要写或看懂一个分析组件」→ [分析组件](user/analysis-components.md)
 - 「我要加一个面板」→ [加一个面板](contributing/adding-a-panel.md)

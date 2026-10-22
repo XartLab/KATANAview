@@ -1,21 +1,41 @@
 // 测试车道（#324，只在开发 / 测试入口里有）：一个服务进程跑完整个浏览器测试，用例并行互不干扰——每个用例一条车道，
 // 有自己的 token、自己手动拨的时钟、自己的回放登记；用车道的 token 换的票据、开的连接，数据源都用这条车道的时钟。
 // 控制接口只有一个管理 token 的人够得着（由 playwright.config.ts 随机生成，经环境变量交给服务与测试进程），不是运行的 token：
-//   POST   /__test/lanes              {now?}   新建车道，回 { lane, token }
+//   POST   /__test/lanes              {now?}   新建车道，回 { lane, token, agentToken }；agentToken 是 agent 角色的凭据（0029 第 3 节，只有这里造得出）
 //   POST   /__test/lanes/<lane>/clock {now}    设车道时间；等这条车道上所有连接的出站帧都写出去才回
 //   DELETE /__test/lanes/<lane>                清理：关掉这条车道上的连接
 // 管理接口要求 Host 是 127.0.0.1:端口、没有 Origin（页面里的脚本带着 Origin，够不着），再验管理 token。
 
 import { createHash, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { join } from 'node:path'
+import type { Venue } from '@katanaview/execution/venues'
 import { generateToken, MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import type { DevExtension } from '../server.ts'
 import { createScope, type SourceAdapter, type SourceHub, type SourceScope } from '../sources.ts'
+import { createTrading } from '../trading/ops.ts'
 import { createManualClock, type ManualClock } from './manual-clock.ts'
 
 type TrackedConnection = { settled(): Promise<void>; shutdown(): void }
 
-type Lane = { id: string; token: string; clock: ManualClock; scope: SourceScope; connections: Set<TrackedConnection> }
+type Lane = {
+  id: string
+  token: string
+  agentToken: string
+  clock: ManualClock
+  scope: SourceScope
+  connections: Set<TrackedConnection>
+}
+
+/**
+ * 车道里的交易模块：每条车道一个内存库实例（用例之间互不影响）；decorateVenue 给测试装间谍。
+ * 给了 dataDir，车道的库落在这个目录下（<车道号>.sqlite）：进程内的测试用它验证「关掉再起，状态还在」「库坏了」；车道号从 lane-1 数起，所以同一个目录里第二轮的 lane-1 接着第一轮的库。
+ */
+export type LaneTrading = {
+  dataDir?: string
+  replayVenues: readonly string[]
+  decorateVenue?: (venue: Venue) => Venue
+}
 
 export type Lanes = DevExtension & SourceHub & { count(): number }
 
@@ -50,8 +70,11 @@ export function createLanes({
   adapters,
   main,
   adminToken,
+  trading,
 }: {
   adapters: readonly SourceAdapter[]
+  /** 不给车道就没有交易模块。 */
+  trading?: LaneTrading
   /** 不带车道的 token（运行的 token）看到的范围：开发时手动用服务，用墙钟。 */
   main: SourceScope
   adminToken: string
@@ -59,7 +82,7 @@ export function createLanes({
   if (adminToken.length < 32) throw new Error('管理 token 太短（至少 32 个字符）')
   const admin = digest(adminToken)
   const lanes = new Map<string, Lane>()
-  const byToken = new Map<string, Lane>()
+  const byToken = new Map<string, { lane: Lane; role: 'ui' | 'agent' }>()
   let counter = 0
 
   function create(now: number): Lane {
@@ -67,29 +90,48 @@ export function createLanes({
     const clock = createManualClock(now)
     const connections = new Set<TrackedConnection>()
     const scope: SourceScope = {
-      ...createScope(adapters, clock),
+      ...createScope(
+        adapters,
+        clock,
+        trading
+          ? (scope) =>
+              createTrading({
+                scope,
+                path: trading.dataDir ? join(trading.dataDir, `${id}.sqlite`) : ':memory:',
+                replayVenues: trading.replayVenues,
+                decorateVenue: trading.decorateVenue,
+              })
+          : undefined,
+      ),
       connected: (connection) => void connections.add(connection),
       disconnected: (connection) => void connections.delete(connection),
     }
-    const lane: Lane = { id, token: generateToken(), clock, scope, connections }
+    const lane: Lane = { id, token: generateToken(), agentToken: generateToken(), clock, scope, connections }
     lanes.set(id, lane)
-    byToken.set(digest(lane.token).toString('base64url'), lane)
+    byToken.set(digest(lane.token).toString('base64url'), { lane, role: 'ui' })
+    byToken.set(digest(lane.agentToken).toString('base64url'), { lane, role: 'agent' })
     return lane
   }
 
   function remove(lane: Lane) {
     lanes.delete(lane.id)
     byToken.delete(digest(lane.token).toString('base64url'))
+    byToken.delete(digest(lane.agentToken).toString('base64url'))
     for (const connection of lane.connections) connection.shutdown()
+    lane.scope.trading?.close()
   }
 
   return {
     count: () => lanes.size,
     scope: (principal: Principal) => (principal === MAIN_PRINCIPAL ? main : (lanes.get(principal)?.scope ?? null)),
-    resolveToken: (token) => byToken.get(digest(token).toString('base64url'))?.id ?? null,
+    resolveToken(token) {
+      const found = byToken.get(digest(token).toString('base64url'))
+      return found ? { principal: found.lane.id, role: found.role } : null
+    },
     closing() {
       for (const lane of lanes.values()) remove(lane)
     },
+    close: () => main.trading?.close(),
     async route(request, response, port) {
       if (request.headers.host !== `127.0.0.1:${port}` || request.headers.origin !== undefined) {
         reply(response, 403, { error: 'forbidden' })
@@ -112,7 +154,7 @@ export function createLanes({
           return true
         }
         const created = create(typeof now === 'number' ? now : Date.now())
-        reply(response, 200, { lane: created.id, token: created.token })
+        reply(response, 200, { lane: created.id, token: created.token, agentToken: created.agentToken })
         return true
       }
       if (parts[1] === 'lanes' && parts.length >= 3 && !lane) {

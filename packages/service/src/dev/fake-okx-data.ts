@@ -2,7 +2,7 @@
 // 字段名、字符串写法、最新的在前、盘口一档 [价格, 数量, "0", 订单数] 这些照 okx-api@3.2.6 的类型和 ccxt 4.5.88 pro/okx.js 里的样例注释，
 // 2026-10-20 读；数值是编的，只求自洽。只在开发 / 测试入口出现（依赖规则 service-dev-only-via-dev-entry）。
 
-import type { OkxInstrument, OkxOpenInterest, OkxTicker } from '../okx/types.ts'
+import type { OkxInstrument, OkxOpenInterest, OkxTicker } from '../exchanges/okx/types.ts'
 
 /** 假 OKX 的「现在」。 */
 export const FAKE_NOW = Date.UTC(2026, 9, 20, 12, 0, 0)

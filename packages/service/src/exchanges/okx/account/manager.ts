@@ -1,0 +1,545 @@
+import {
+  applyAccountEvent,
+  emptyAccountState,
+  isLiveOrder,
+  type AccountAlert,
+  type AccountBalance,
+  type AccountEvent,
+  type AccountFeed,
+  type AccountFill,
+  type AccountOrder,
+  type AccountPosition,
+  type AccountState,
+  type Capability,
+} from '@katanaview/market/wire'
+import { VaultError, type SecretVault, type VaultStatus } from '../../../secrets/vault.ts'
+import { createCredentialStore, type OkxCredentials } from './credentials.ts'
+import {
+  externalOrderMessage,
+  positionModeProblem,
+  toBalances,
+  toConfig,
+  toFill,
+  toFillFromOrder,
+  toOrder,
+  toPosition,
+} from './mapping.ts'
+import { OkxApiError, type OkxPrivateRest } from './rest.ts'
+import type { OkxPrivateStream } from './stream.ts'
+import type { OkxPrivatePush } from './types.ts'
+
+// OKX 账户的接入管理（#405，只读）：把保险箱里的模拟盘密钥、REST、私有 WebSocket 接成一个「账户数据源」。
+//
+// 一次会话 = 一组密钥 + 一个 REST 客户端 + 一个私有 WebSocket。流程：
+//   1. WebSocket 登录并订上 account / positions / orders 三个频道（okx-api 管登录、心跳、断线重连与重订）；
+//   2. 三个频道都订上之后，用 REST 读全量（配置、余额、持仓、在途与近期委托、近期成交）——先订后读，推送与快照之间不会漏；
+//      读的这段时间里到的推送先排着，读完按「更新时间较新的覆盖」合进去；
+//   3. 发整体快照给所有订阅者，之后每条推送变成增量事件；
+//   4. WebSocket 断了：状态变成 disconnected，订阅者收到掉线状态；okx-api 重连、重订上之后回到第 2 步用 REST 对账，
+//      断线期间漏掉的成交、变了的委托与持仓经快照补上（成交按 品种:成交号 去重，不重不漏）。
+// 密钥被拒（无效、环境不符、口令错、签名错……）：状态是 rejected（对外是 not_configured 加原因），停掉会话不再重试；行情不受影响。
+// 外部下单：委托的 tag 不是我们的（wire/account.ts 的 KATANA_ORDER_TAG）就标 external，并发一条告警；只检测，不拦截。
+// 持仓模式：读 account/config；净持仓和双向持仓都支持，只显示当前是哪种；读到认不得的值才在 trading 能力里写原因，**不改**。
+// 没有任何写：REST 客户端只暴露读（rest.ts），这里也没有别的出口。
+
+export type AccountLink =
+  /** 没有密钥、保险箱用不了、已存的读不出来。 */
+  | 'not_configured'
+  /** 有密钥，正在连接 / 首次读全量。 */
+  | 'connecting'
+  | 'live'
+  /** WebSocket 断了，等重连和对账。 */
+  | 'down'
+  /** OKX 拒绝了这把密钥。 */
+  | 'rejected'
+  /** 连上了但读全量或订阅失败（OKX 的错误、限频、网络），在重试。 */
+  | 'failed'
+
+export type AccountStatus = {
+  vault: VaultStatus
+  /** 保险箱里有没有一份密钥（不论连得上连不上）。 */
+  configured: boolean
+  link: AccountLink
+  /** 给人看的原因（连不上、被拒、没配置）。不含密钥。 */
+  reason?: string
+  /** 读到的账户配置；还没读到是 null。 */
+  config: AccountState['config']
+}
+
+/** 配置密钥失败：vault_unavailable 保险箱用不了；rejected OKX 明确拒绝了这把密钥（没有保存）。 */
+export class ConfigureError extends Error {
+  readonly code: 'vault_unavailable' | 'rejected'
+  constructor(code: 'vault_unavailable' | 'rejected', message: string) {
+    super(message)
+    this.name = 'ConfigureError'
+    this.code = code
+  }
+}
+
+export type OkxAccountManager = {
+  /** account / trading 两个能力的现状，适配器放进数据源声明。 */
+  capabilities(): { account: Capability; trading: Capability }
+  /** 能力或状态变了通知（适配器据此重发数据源清单）；返回取消订阅函数。 */
+  watch(listener: () => void): () => void
+  feed: AccountFeed
+  status(): AccountStatus
+  /** 开始：有已存的密钥就连。只调一次。 */
+  start(): void
+  /** 校验并保存密钥，然后（重新）连接。OKX 明确拒绝时抛 ConfigureError 且不保存；网络等原因验不了先保存，连上后再说。 */
+  configure(credentials: OkxCredentials): Promise<AccountStatus>
+  /** 删掉已存的密钥并断开。 */
+  clear(): Promise<AccountStatus>
+  close(): void
+}
+
+export type OkxAccountManagerOptions = {
+  vault: SecretVault
+  makeRest(credentials: OkxCredentials): OkxPrivateRest
+  makeStream(credentials: OkxCredentials): OkxPrivateStream
+  now?: () => number
+  /** 读全量失败后第几次重试等多久，毫秒。 */
+  retryMs?: (failures: number) => number
+  log?: (message: string) => void
+}
+
+const FILL_PAGE = 100
+const FILL_PAGES = 5
+/** 读全量期间排着的推送最多留多少条（正常远用不到；卡住了不让它无限涨）。 */
+const BUFFER_LIMIT = 2000
+const REASON_LIMIT = 300
+
+const clip = (text: string) => (text.length > REASON_LIMIT ? `${text.slice(0, REASON_LIMIT)}…` : text)
+
+const NOT_CONFIGURED = '还没填 OKX 模拟盘密钥'
+const TRADING_READ_ONLY = '这一版账户只读，下单要等执行网关接上'
+
+export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxAccountManager {
+  const { vault } = options
+  const now = options.now ?? (() => Date.now())
+  const retryMs = options.retryMs ?? ((failures) => Math.min(1000 * 2 ** failures, 30_000))
+  const log = options.log ?? ((message) => console.error(`[okx-account] ${message}`))
+  const store = createCredentialStore(vault)
+
+  let link: AccountLink = 'not_configured'
+  let reason: string | undefined = NOT_CONFIGURED
+  let configured = false
+  let state: AccountState = emptyAccountState()
+  let started = false
+  let closed = false
+
+  const capabilityListeners = new Set<() => void>()
+  const watchers = new Set<{
+    onEvent: (event: AccountEvent) => void
+    onStatus: (live: boolean, message?: string) => void
+  }>()
+
+  let stopSession: (() => void) | null = null
+  let generation = 0
+  let queue: Promise<unknown> = Promise.resolve()
+
+  const statusText = () => (link === 'live' ? undefined : (reason ?? '账户没连上'))
+  const broadcastStatus = () => {
+    for (const watcher of watchers) watcher.onStatus(link === 'live', statusText())
+  }
+  const emit = (event: AccountEvent) => {
+    for (const watcher of watchers) watcher.onEvent(event)
+  }
+  const notify = () => {
+    for (const listener of capabilityListeners) listener()
+  }
+  function setLink(next: AccountLink, why?: string) {
+    const text = next === 'live' ? undefined : why
+    const changed = link !== next || reason !== text
+    link = next
+    reason = text
+    if (!changed) return
+    if (next !== 'live') broadcastStatus()
+    notify()
+  }
+
+  // ---- 能力声明 ----
+
+  function capabilities(): { account: Capability; trading: Capability } {
+    const off = (code: 'not_configured' | 'disconnected' | 'error', text: string): Capability => ({
+      ok: false,
+      reason: { code, text: clip(text) },
+    })
+    switch (link) {
+      case 'not_configured':
+        return {
+          account: off('not_configured', reason ?? NOT_CONFIGURED),
+          trading: off('not_configured', '账户没连上，不能下单'),
+        }
+      case 'rejected':
+        return {
+          account: off('not_configured', reason ?? 'OKX 拒绝了这把密钥'),
+          trading: off('not_configured', '账户没连上，不能下单'),
+        }
+      case 'connecting':
+        return {
+          account: off('disconnected', reason ?? '正在连接 OKX 账户'),
+          trading: off('disconnected', '账户还没连上，不能下单'),
+        }
+      case 'down':
+        return {
+          account: off('disconnected', reason ?? 'OKX 账户连接断开，正在重连'),
+          trading: off('disconnected', '账户连接断开，不能下单'),
+        }
+      case 'failed':
+        return {
+          account: off('error', reason ?? 'OKX 账户读取失败，正在重试'),
+          trading: off('error', '账户读取失败，不能下单'),
+        }
+      case 'live': {
+        // 持仓模式认不得（不是净持仓也不是双向持仓）：说原因，不替用户改。
+        const problem = state.config ? positionModeProblem(state.config) : null
+        return {
+          account: { ok: true },
+          trading: problem
+            ? off('error', problem)
+            : { ok: false, reason: { code: 'source_unsupported', text: TRADING_READ_ONLY } },
+        }
+      }
+    }
+  }
+
+  // ---- 把推送折进状态 ----
+
+  type Applied = { next: AccountState; events: AccountEvent[] }
+
+  /** 一条推送 → 事件和新状态。更新时间不比现有的新的条目丢掉（读全量期间排着的旧推送、重复推送）。 */
+  function applyPush(current: AccountState, push: OkxPrivatePush): Applied {
+    let next = current
+    const events: AccountEvent[] = []
+    const take = (event: AccountEvent) => {
+      events.push(event)
+      next = applyAccountEvent(next, event)
+    }
+    if (push.kind === 'balance') {
+      for (const row of push.data) {
+        const mapped = toBalances(row)
+        const known = new Map(next.balances.map((item) => [item.ccy, item]))
+        const fresh: AccountBalance[] = mapped.balances.filter(
+          (item) => item.updatedAt >= (known.get(item.ccy)?.updatedAt ?? 0),
+        )
+        if (fresh.length > 0 || mapped.equityUsd !== null)
+          take({ type: 'balances', equityUsd: mapped.equityUsd, balances: fresh })
+      }
+    } else if (push.kind === 'positions') {
+      const known = new Map(next.positions.map((item) => [item.id, item]))
+      const fresh: AccountPosition[] = []
+      for (const row of push.data) {
+        const mapped = toPosition(row)
+        if (mapped && mapped.updatedAt >= (known.get(mapped.id)?.updatedAt ?? 0)) fresh.push(mapped)
+      }
+      if (fresh.length > 0) take({ type: 'positions', positions: fresh })
+    } else if (push.kind === 'orders') {
+      const known = new Map(next.orders.map((item) => [item.id, item]))
+      const fresh: AccountOrder[] = []
+      const seenFills = new Set(next.fills.map((item) => item.id))
+      const fills: AccountFill[] = []
+      for (const row of push.data) {
+        const mapped = toOrder(row)
+        if (mapped && mapped.updatedAt >= (known.get(mapped.id)?.updatedAt ?? 0)) fresh.push(mapped)
+        // 成交按 品种:成交号 去重：推送里的和对账补上来的是同一笔就只留一次。
+        const fill = toFillFromOrder(row)
+        if (fill && !seenFills.has(fill.id)) {
+          seenFills.add(fill.id)
+          fills.push(fill)
+        }
+      }
+      const created = fresh.filter((item) => !known.has(item.id))
+      if (fresh.length > 0) take({ type: 'orders', orders: fresh })
+      if (fills.length > 0) take({ type: 'fills', fills })
+      for (const order of created) {
+        if (!order.external) continue
+        const alert = externalAlert(order)
+        if (!next.alerts.some((item) => item.id === alert.id)) take({ type: 'alert', alert })
+      }
+    }
+    return { next, events }
+  }
+
+  const externalAlert = (order: AccountOrder): AccountAlert => ({
+    id: `external:${order.id}`,
+    kind: 'external_order',
+    message: externalOrderMessage(order),
+    instId: order.instId,
+    orderId: order.id,
+    time: now(),
+  })
+
+  // ---- 读全量（对账） ----
+
+  async function loadFills(rest: OkxPrivateRest, known: ReadonlySet<string>): Promise<AccountFill[]> {
+    const found: AccountFill[] = []
+    let after: string | undefined
+    for (let page = 0; page < FILL_PAGES; page += 1) {
+      const rows = await rest.fills({ limit: FILL_PAGE, ...(after === undefined ? {} : { after }) })
+      if (rows.length === 0) break
+      let fresh = 0
+      for (const row of rows) {
+        const fill = toFill(row)
+        if (!fill) continue
+        found.push(fill)
+        if (!known.has(fill.id)) fresh += 1
+      }
+      // 这一页全是已经有的：再往前翻也都有了。
+      if (fresh === 0 || rows.length < FILL_PAGE) break
+      after = rows[rows.length - 1]?.billId
+      if (!after) break
+    }
+    return found
+  }
+
+  async function loadSnapshot(rest: OkxPrivateRest, previous: AccountState): Promise<AccountState> {
+    const [configRows, balanceRows, positionRows, pending, spot, swap] = await Promise.all([
+      rest.config(),
+      rest.balance(),
+      rest.positions(),
+      rest.pendingOrders(),
+      rest.recentOrders('SPOT'),
+      rest.recentOrders('SWAP'),
+    ])
+    const config = configRows[0] ? toConfig(configRows[0]) : null
+    if (!config) throw new OkxApiError('no_config', 'OKX 没有返回账户配置', 'other')
+    const balance = toBalances(balanceRows[0] ?? { totalEq: '', uTime: '', details: [] })
+    const knownFills = new Set(previous.fills.map((item) => item.id))
+    const fills = await loadFills(rest, knownFills)
+
+    // 在途的以 orders-pending 为准（同一张委托在 history 里不会是在途）；其余近期委托来自 history。
+    const orderRows = new Map<string, AccountOrder>()
+    for (const row of [...swap, ...spot, ...pending]) {
+      const mapped = toOrder(row)
+      if (mapped) orderRows.set(mapped.id, mapped)
+    }
+    const orders = [...orderRows.values()].sort((a, b) => a.createdAt - b.createdAt)
+    const positions = positionRows.map(toPosition).filter((item): item is AccountPosition => item !== null)
+
+    let next: AccountState = {
+      ...emptyAccountState(),
+      config,
+      equityUsd: balance.equityUsd,
+      balances: balance.balances.filter((item) => item.equity !== 0 || item.cash !== 0),
+      fills: previous.fills,
+      alerts: previous.alerts,
+    }
+    next = applyAccountEvent(next, { type: 'positions', positions })
+    next = applyAccountEvent(next, { type: 'orders', orders })
+    next = applyAccountEvent(next, { type: 'fills', fills })
+
+    // 外部下单的告警：第一次读全量只告警还在途的（历史上用户自己下过的不翻出来吓人）；重连之后的对账，断线期间新出现的外部委托都告警。
+    const firstLoad = previous.syncedAt === null
+    const before = new Set(previous.orders.map((item) => item.id))
+    const alerts = [...next.alerts]
+    for (const order of next.orders) {
+      if (!order.external || alerts.some((item) => item.id === `external:${order.id}`)) continue
+      if (firstLoad ? isLiveOrder(order) : !before.has(order.id)) alerts.push(externalAlert(order))
+    }
+    return { ...next, alerts, syncedAt: now() }
+  }
+
+  // ---- 会话 ----
+
+  function startSession(credentials: OkxCredentials) {
+    const id = ++generation
+    const alive = () => id === generation && !closed
+    const rest = options.makeRest(credentials)
+    const stream = options.makeStream(credentials)
+    let loading = false
+    let again = false
+    let streamUp = false
+    let failures = 0
+    let retry: ReturnType<typeof setTimeout> | undefined
+    let buffered: OkxPrivatePush[] = []
+
+    setLink('connecting', '正在连接 OKX 账户')
+
+    const reject = (message: string) => {
+      if (!alive()) return
+      clearTimeout(retry)
+      // 被拒就别再重连了（okx-api 会一直试，每次都登录失败）：停掉这一路。
+      stopSession?.()
+      stopSession = null
+      state = emptyAccountState()
+      setLink('rejected', `OKX 拒绝了这把密钥：${message}`)
+    }
+
+    const fail = (error: unknown) => {
+      if (!alive()) return
+      if (error instanceof OkxApiError && error.kind === 'auth') return reject(error.message)
+      const message = error instanceof OkxApiError ? error.message : '读取 OKX 账户失败'
+      log(message)
+      setLink('failed', `${message}，正在重试`)
+      clearTimeout(retry)
+      if (streamUp) retry = setTimeout(() => void reconcile(), retryMs(failures++))
+    }
+
+    async function reconcile() {
+      if (!alive()) return
+      if (loading) {
+        again = true
+        return
+      }
+      loading = true
+      try {
+        do {
+          again = false
+          const snapshot = await loadSnapshot(rest, state)
+          if (!alive()) return
+          // 读的这段时间里到的推送，按更新时间合进去（旧的丢掉）。
+          let next = snapshot
+          for (const push of buffered) next = applyPush(next, push).next
+          buffered = []
+          state = next
+          failures = 0
+          setLink('live')
+          emit({ type: 'snapshot', state })
+          broadcastStatus()
+          notify()
+        } while (again && alive())
+      } catch (error) {
+        fail(error)
+      } finally {
+        loading = false
+      }
+    }
+
+    stream.onLink((linkState) => {
+      if (!alive()) return
+      if (linkState === 'up') {
+        streamUp = true
+        void reconcile()
+        return
+      }
+      streamUp = false
+      clearTimeout(retry)
+      if (link !== 'rejected') setLink('down', 'OKX 账户连接断开，正在重连；恢复后会用 REST 对账')
+    })
+    stream.start((push) => {
+      if (!alive()) return
+      if (push.kind === 'rejected') return reject(push.message)
+      if (push.kind === 'failed') {
+        log(`订阅出错 ${push.code}：${push.message}`)
+        return setLink('failed', `OKX 订阅出错 ${push.code}：${push.message}`)
+      }
+      // 还没读完全量（或断着）：先排着，读完按更新时间合进去。
+      if (link !== 'live' || loading) {
+        buffered.push(push)
+        if (buffered.length > BUFFER_LIMIT) buffered.splice(0, buffered.length - BUFFER_LIMIT)
+        return
+      }
+      const { next, events } = applyPush(state, push)
+      state = next
+      for (const event of events) emit(event)
+    })
+
+    stopSession = () => {
+      clearTimeout(retry)
+      stream.close()
+    }
+  }
+
+  function endSession() {
+    generation += 1
+    stopSession?.()
+    stopSession = null
+    state = emptyAccountState()
+  }
+
+  // ---- 对外 ----
+
+  function initialize() {
+    const loaded = store.load()
+    configured = loaded.state === 'ok'
+    if (loaded.state === 'ok') return startSession(loaded.credentials)
+    const why =
+      loaded.state === 'none'
+        ? NOT_CONFIGURED
+        : loaded.state === 'unreadable'
+          ? loaded.message
+          : `密钥保险箱用不了：${loaded.message}`
+    setLink('not_configured', why)
+  }
+
+  const status = (): AccountStatus => ({
+    vault: vault.status(),
+    configured,
+    link,
+    ...(link === 'live' ? {} : { reason: reason ?? NOT_CONFIGURED }),
+    config: state.config,
+  })
+
+  /** 一次只做一件配置（填、删），免得两个请求交叉。 */
+  const serial = <T>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.then(task, task)
+    queue = run.catch(() => {})
+    return run
+  }
+
+  return {
+    capabilities,
+    watch(listener) {
+      capabilityListeners.add(listener)
+      return () => {
+        capabilityListeners.delete(listener)
+      }
+    },
+    feed: {
+      subscribe(onEvent, onStatus) {
+        const watcher = { onEvent, onStatus }
+        watchers.add(watcher)
+        if (link === 'live') {
+          onEvent({ type: 'snapshot', state })
+          onStatus(true)
+        } else onStatus(false, statusText())
+        return () => {
+          watchers.delete(watcher)
+        }
+      },
+    },
+    status,
+    start() {
+      if (started || closed) return
+      started = true
+      initialize()
+    },
+    configure: (credentials) =>
+      serial(async () => {
+        if (closed) throw new Error('服务正在关闭')
+        const health = vault.status()
+        if (health.state !== 'ready') throw new ConfigureError('vault_unavailable', health.reason)
+        // 先用这把密钥读一次账户配置：OKX 明确拒绝（无效、环境不符、口令错……）就别存；网络等原因验不了，先存，连上后自动再试。
+        try {
+          const rows = await options.makeRest(credentials).config()
+          if (!rows[0] || !toConfig(rows[0])) throw new OkxApiError('no_config', 'OKX 没有返回账户配置', 'other')
+        } catch (error) {
+          if (error instanceof OkxApiError && error.kind === 'auth') throw new ConfigureError('rejected', error.message)
+        }
+        try {
+          store.save(credentials)
+        } catch (error) {
+          throw new ConfigureError('vault_unavailable', error instanceof VaultError ? error.message : '保险箱写入失败')
+        }
+        configured = true
+        endSession()
+        startSession(credentials)
+        return status()
+      }),
+    clear: () =>
+      serial(async () => {
+        endSession()
+        store.remove()
+        configured = false
+        setLink('not_configured', NOT_CONFIGURED)
+        return status()
+      }),
+    close() {
+      if (closed) return
+      closed = true
+      endSession()
+      capabilityListeners.clear()
+      watchers.clear()
+    },
+  }
+}

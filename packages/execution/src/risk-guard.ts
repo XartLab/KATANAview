@@ -13,7 +13,7 @@ import {
   type Prices,
   type Logger,
 } from '@katanaview/ledger'
-import { applyRiskAction, type RiskAction, type RiskActionResult } from './risk/actions'
+import { applyRiskAction, type RiskAction, type RiskActionResult } from './risk/actions.ts'
 import {
   checkPretrade,
   evaluateAccount,
@@ -23,8 +23,8 @@ import {
   type EvalContext,
   type LimitStatus,
   type OrderIntent,
-} from './risk/evaluate'
-import { createRiskStore, type RiskStatus, type RiskStorage } from './risk/store'
+} from './risk/evaluate.ts'
+import { createRiskStore, type RiskStatus, type RiskStorage } from './risk/store.ts'
 import {
   HISTORY_MAX,
   LIMIT_INFO,
@@ -35,8 +35,8 @@ import {
   type LimitAction,
   type PendingChange,
   type RiskData,
-} from './risk/types'
-import { reject, type GatewayResult, type Venue } from './types'
+} from './risk/types.ts'
+import { reject, type GatewayResult, type Venue } from './types.ts'
 
 // 风险限额在 Gateway 里的执行（决策记录 0021）：检查与越限状态的写入口都在这里，只有 gateway.ts 引入它。
 // - 事前型限额（最大笔数、总名义敞口、Top-1 集中度）：每张会加仓的单按「成交后」的值判，超了就拒，不下锁。

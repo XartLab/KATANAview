@@ -127,13 +127,13 @@ describe('Bid/Ask Tape：按买一卖一切段', () => {
 })
 
 describe('导出 CSV', () => {
-  it('时间写 UTC 的 ISO，最新的在前；价格按小数位，量去掉浮点尾巴', () => {
+  it('时间写 ISO（带偏移，按显示时区），最新的在前；价格按小数位，量去掉浮点尾巴', () => {
     const tape = emptyTape()
     addTrades(tape, [
       trade(101, 0.1, 'buy', quote(100, 101), Date.UTC(2026, 9, 8, 3, 0, 0, 5)),
       trade(101, 0.2, 'buy', quote(100, 101), Date.UTC(2026, 9, 8, 3, 0, 1)),
     ])
-    expect(spreadCsv(tape.rows, 1)).toBe(
+    expect(spreadCsv(tape.rows, 1, 'utc')).toBe(
       'Time,Bid,Ask,Delta,Bid Trades Size,Between Trades Size,Ask Trades Size\r\n2026-10-08T03:00:00.005Z,100.0,101.0,0.3,0,0,0.3\r\n',
     )
   })

@@ -4,7 +4,7 @@ import { builtinPrimitives } from '../primitives/builtins'
 import type { ChartPrimitive } from '../primitives/primitive'
 import { readableOn, withAlpha } from './canvas'
 import { formatCountdown, formatValue } from '../model/format'
-import { lastPriceColor, panesOf, type Frame, type PaneView, type SeriesView } from './frame'
+import { lastPriceColor, panesOf, tickCandidates, type Frame, type PaneView, type SeriesView } from './frame'
 import { drawMain } from './main-layer'
 import { drawOverlay } from './overlay-layer'
 import { tickHidden } from './axes'
@@ -1272,5 +1272,16 @@ describe('可画层（照 lightweight-charts 的 primitive）', () => {
     const texts = calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
     expect(texts).toEqual(expect.arrayContaining(['委托', '99.00']))
     expect(calls.some((call) => call.op === 'fill' && call.fill === '#123456')).toBe(true)
+  })
+})
+
+describe('日线以上的时间刻度', () => {
+  it('dayBars（月线、年线没有定长周期）的刻度按 UTC 写，跟日线一样不随显示时区差一天', () => {
+    const labels = (patch: DeepPartial<ChartOptions>) =>
+      tickCandidates(frame({ timeZone: 'America/New_York', ...patch })).time.map((tick) => tick.label)
+    const daily = labels({ intervalMs: 86_400_000 })
+    expect(daily.join()).toContain('1970')
+    expect(labels({ intervalMs: null, dayBars: true })).toEqual(daily)
+    expect(labels({ intervalMs: null, dayBars: false })).not.toEqual(daily)
   })
 })

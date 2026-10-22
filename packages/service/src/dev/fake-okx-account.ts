@@ -9,14 +9,14 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { IncomingHttpHeaders } from 'node:http'
-import type { OkxCredentials } from '../okx/account/credentials.ts'
+import type { OkxCredentials } from '../exchanges/okx/account/credentials.ts'
 import type {
   OkxAccountConfigRaw,
   OkxBalanceDetailRaw,
   OkxFillRaw,
   OkxOrderRaw,
   OkxPositionRaw,
-} from '../okx/account/types.ts'
+} from '../exchanges/okx/account/types.ts'
 
 /** 假 OKX 认可的那组模拟盘密钥。字符串特意写得好认：测试会在日志、帧、页面存储里搜它们。 */
 export const FAKE_CREDENTIALS: OkxCredentials = {

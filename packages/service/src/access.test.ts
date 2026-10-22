@@ -18,11 +18,12 @@ const good = (patch: Partial<AccessRequest> = {}): AccessRequest => ({
 
 describe('本机服务的访问控制', () => {
   it('Host、Origin、token 都对才放行', () => {
-    expect(access.check(good(), PORT)).toEqual({ ok: true, preflight: false, principal: 'main' })
+    expect(access.check(good(), PORT)).toEqual({ ok: true, preflight: false, principal: 'main', role: 'ui' })
     expect(access.check(good({ origin: 'http://localhost:5173' }), PORT)).toEqual({
       ok: true,
       preflight: false,
       principal: 'main',
+      role: 'ui',
     })
   })
 
@@ -77,6 +78,7 @@ describe('本机服务的访问控制', () => {
       ok: true,
       preflight: true,
       principal: 'main',
+      role: 'ui',
     })
     expect(access.check(good({ method: 'OPTIONS', origin: 'http://evil.example' }), PORT)).toMatchObject({ ok: false })
     expect(access.check(good({ method: 'OPTIONS', host: 'evil.example' }), PORT)).toMatchObject({ ok: false })
@@ -125,26 +127,31 @@ describe('升级请求只过 Host 与 Origin 两关', () => {
     const lanes = createAccess({
       token: TOKEN,
       allowedOrigins: [ORIGIN],
-      resolveToken: (presented) => (presented === 'lane-token-lane-token-lane-token-xx' ? 'lane-1' : null),
+      resolveToken: (presented) =>
+        presented === 'lane-token-lane-token-lane-token-xx' ? { principal: 'lane-1', role: 'agent' } : null,
     })
     const headers = (token: string) => ({ ...good(), authorization: `Bearer ${token}` })
     expect(lanes.check(headers('lane-token-lane-token-lane-token-xx'), PORT)).toMatchObject({
       ok: true,
       principal: 'lane-1',
+      role: 'agent',
     })
-    expect(lanes.check(headers(TOKEN), PORT)).toMatchObject({ ok: true, principal: 'main' })
+    // 运行的 token 是 ui 角色（0029 第 3 节）
+    expect(lanes.check(headers(TOKEN), PORT)).toMatchObject({ ok: true, principal: 'main', role: 'ui' })
     expect(lanes.check(headers('nope'), PORT)).toMatchObject({ ok: false, status: 401 })
     expect(access.check(headers('lane-token-lane-token-lane-token-xx'), PORT)).toMatchObject({ ok: false })
   })
 })
 
+const MAIN = { principal: 'main', role: 'ui' } as const
+
 describe('一次性票据', () => {
   it('发出的票据是随机串；出示一次就作废，重放失败', () => {
     const tickets = createTicketStore()
-    const first = tickets.issue(ORIGIN, 'main')
+    const first = tickets.issue(ORIGIN, MAIN)
     expect(first.expiresIn).toBe(10)
-    expect(tickets.issue(ORIGIN, 'main').ticket).not.toBe(first.ticket)
-    expect(tickets.redeem(first.ticket, ORIGIN)).toBe('main')
+    expect(tickets.issue(ORIGIN, MAIN).ticket).not.toBe(first.ticket)
+    expect(tickets.redeem(first.ticket, ORIGIN)).toEqual(MAIN)
     expect(tickets.redeem(first.ticket, ORIGIN)).toBeNull()
     expect(tickets.redeem('forged', ORIGIN)).toBeNull()
   })
@@ -152,27 +159,27 @@ describe('一次性票据', () => {
   it('10 秒过期；来源对不上也作废（猜、换来源都没有第二次机会）；记着是谁换的', () => {
     let now = 0
     const tickets = createTicketStore({ now: () => now })
-    const fresh = tickets.issue(ORIGIN, 'lane-7').ticket
+    const fresh = tickets.issue(ORIGIN, { principal: 'lane-7', role: 'agent' }).ticket
     now = 9_999
-    expect(tickets.redeem(fresh, ORIGIN)).toBe('lane-7')
-    const stale = tickets.issue(ORIGIN, 'main').ticket
+    expect(tickets.redeem(fresh, ORIGIN)).toEqual({ principal: 'lane-7', role: 'agent' })
+    const stale = tickets.issue(ORIGIN, MAIN).ticket
     now += 10_000
     expect(tickets.redeem(stale, ORIGIN)).toBeNull()
-    const bound = tickets.issue(ORIGIN, 'main').ticket
+    const bound = tickets.issue(ORIGIN, MAIN).ticket
     expect(tickets.redeem(bound, 'http://localhost:5173')).toBeNull()
     expect(tickets.redeem(bound, ORIGIN)).toBeNull()
-    expect(tickets.redeem(tickets.issue(ORIGIN, 'main').ticket, undefined)).toBeNull()
+    expect(tickets.redeem(tickets.issue(ORIGIN, MAIN).ticket, undefined)).toBeNull()
   })
 
   it('没用掉的票据有上限，超了丢最旧的；过期的发新票据时顺手清掉', () => {
     let now = 0
     const tickets = createTicketStore({ now: () => now })
-    const oldest = tickets.issue(ORIGIN, 'main').ticket
-    for (let index = 0; index < 70; index += 1) tickets.issue(ORIGIN, 'main')
+    const oldest = tickets.issue(ORIGIN, MAIN).ticket
+    for (let index = 0; index < 70; index += 1) tickets.issue(ORIGIN, MAIN)
     expect(tickets.size()).toBeLessThanOrEqual(64)
     expect(tickets.redeem(oldest, ORIGIN)).toBeNull()
     now += 11_000
-    tickets.issue(ORIGIN, 'main')
+    tickets.issue(ORIGIN, MAIN)
     expect(tickets.size()).toBe(1)
   })
 })
