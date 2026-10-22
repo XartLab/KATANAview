@@ -1,4 +1,4 @@
-# 桌面外壳与本机服务
+# 桌面外壳、网页版与本机服务
 
 形态与鉴权见[本机服务与桌面外壳](../architecture/local-service.md)。这一页是怎么开发、怎么打包、怎么验证。
 
@@ -71,13 +71,28 @@ CI 和云端沙箱连不上 okx.com，假 OKX 只能证明「我们按这套规�
 - 在 Linux 上打 Windows 安装包：`electron-builder --win` 要用 wine 跑 32 位的 NSIS 安装程序来生成卸载程序，所以要装 `wine32`（Ubuntu 上 `dpkg --add-architecture i386` 后装
   `wine wine64 wine32:i386`）；只装 64 位的会报 `syswow64\ntdll.dll` 找不到。`signAndEditExecutable: false` 绕不过这一步。
 
+## 网页版
+
+网页版（[0035](../architecture/adr/0035-web-edition-served-by-the-local-service.md)）不用外壳：本机服务自己托管界面。入口 `packages/service/src/web.ts`（可执行文件的入口 `web-main.ts`），托管与会话在 `site.ts`。
+
+```bash
+pnpm web:dist        # 界面构建后打发布包：packages/service/release/katana-console-web-<版本>-{win-x64.zip,linux-x64.tar.gz}
+```
+
+- `packages/service/scripts/package-web.mjs`：`vp pack` 把入口打成一个 CommonJS 文件（`dist/katana-web.cjs`，依赖全打进去，查过没有模拟市场与测试车道），
+  用 Node 的 single executable application 注入一份同版本的 node，旁边放界面的 `web/`。Windows 版 node 按当前 node 的版本下载（`NODE_MIRROR` 改下载源），缓存在 `release/.cache/`。
+  `--target win-x64` / `--target linux-x64` 只出一个。不出 macOS。
+- 不打包也能跑：`pnpm build && pnpm --filter @katanaview/service exec vp pack`，再 `node packages/service/dist/katana-web.cjs --web-root dist`。
+- 验证：解压发布包、运行，打开它打印的登录链接，右上角应是「已连接本机服务」；刷新仍连着；不带登录直接开 `http://127.0.0.1:7731` 是「连不上本机服务」；再运行一次应提示已经开着一个。
+  Windows 版在 Linux 上可以用 wine 起来看能不能服务页面（`wine katana-console.exe --no-open`）。
+
 ## 发版
 
-在 GitHub 的 Actions 里手动触发「Release desktop」（`.github/workflows/release.yml`）：在自托管 runner 的 Playwright 镜像里装 wine，打 Linux AppImage 与 Windows 安装包，
-发一个标签为 `v<版本>` 的预发布版本（标签指向触发时的提交），两个安装包作为附件。版本取 `packages/desktop/package.json`；标签已存在就失败，不覆盖已发的版本。
+在 GitHub 的 Actions 里手动触发「Release」（`.github/workflows/release.yml`）：在自托管 runner 的 Playwright 镜像里装 wine，打网页版的两个发布包、Linux AppImage 与 Windows 安装包，
+发一个标签为 `v<版本>` 的预发布版本（标签指向触发时的提交），四个包作为附件。版本取 `packages/desktop/package.json`；标签已存在就失败，不覆盖已发的版本。
 
-发新版：把 `packages/desktop/package.json`（和根目录 `package.json`）的版本号改掉，跑 `pnpm exec changie batch <版本> -j app` 和 `pnpm exec changie merge` 生成这一版的 CHANGELOG（见 [工作流程 · CHANGELOG](workflow.md#changelog)），合进 `main` 后触发。
-macOS 没有 runner，不出 dmg。
+发新版：把根目录、`packages/desktop`、`packages/service` 三个 `package.json` 的版本号一起改掉，CHANGELOG 照[工作流程 · CHANGELOG](workflow.md#changelog) 的发版步骤合成，合进 `main` 后触发。
+macOS 没有 runner，不出。
 
 ## 验证外壳
 

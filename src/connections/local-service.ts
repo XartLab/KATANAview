@@ -5,9 +5,9 @@
 //
 // 怎么找到服务（token 从不放进 URL）：
 // - 桌面外壳里：预加载脚本暴露的 window.katanaDesktop.service()，外壳主进程把这一次启动的地址与 token 交过来；
-// - 开发时（pnpm dev）：开发服务器的插件在同源的 /__katana/service 上交出独立起的服务写下的交接文件
-//   （scripts/service-handoff-plugin.ts）；
-// - 正式构建的浏览器里：没有办法找到，状态是「未连接」，不画假数据（决策记录 0005）。
+// - 浏览器里向同源的 /__katana/service 要：开发时（pnpm dev）是开发服务器的插件交出独立起的服务写下的交接文件
+//   （scripts/service-handoff-plugin.ts）；网页版里界面就是本机服务托管的，服务凭登录时种的会话 cookie 交出来
+//   （packages/service/src/site.ts，决策记录 0035）；别处托管的页面上没有这条路径，状态是「未连接」，不画假数据（决策记录 0005）。
 // 地址只认 http://127.0.0.1:<端口>：交接来的地址指到别处也不去连，免得 token 发给不该收的人。
 // 不碰 React 与 DOM（除了 window 上的桥）；界面用 useLocalService（shell/LocalServiceStatus.tsx）。
 
@@ -17,8 +17,8 @@ import { log } from '../logging/log'
 export const SERVICE_PROTOCOL = 2
 const SERVICE_NAME = 'katana-service'
 const HEALTH_PATH = '/health'
-/** 开发服务器上交出服务地址与 token 的路径（同源，scripts/service-handoff-plugin.ts）。 */
-export const DEV_ENDPOINT_PATH = '/__katana/service'
+/** 同源交出服务地址与 token 的路径：开发服务器的插件（scripts/service-handoff-plugin.ts）与网页版的服务（packages/service/src/site.ts）。 */
+export const ENDPOINT_PATH = '/__katana/service'
 
 export type ServiceEndpoint = { url: string; token: string }
 
@@ -56,16 +56,17 @@ export function validateEndpoint(value: unknown): ServiceEndpoint | null {
 
 const bridge = (): DesktopBridge | undefined => (typeof window === 'undefined' ? undefined : window.katanaDesktop)
 
-/** 有没有办法找到服务：外壳里有桥，开发时有开发服务器的插件；正式构建的浏览器里都没有。 */
-export const canDiscover = (): boolean => bridge() !== undefined || import.meta.env.DEV
+/** 有没有办法找到服务：外壳里有桥，浏览器里问同源的 /__katana/service（没有这条路径就是「未连接」）。 */
+const canDiscover = (): boolean => typeof window !== 'undefined'
 
-export async function discoverEndpoint(): Promise<ServiceEndpoint | null> {
+export async function discoverEndpoint(fetchImpl: typeof fetch = (input, init) => fetch(input, init)) {
   const desktop = bridge()
   if (desktop) return validateEndpoint(await desktop.service())
-  if (!import.meta.env.DEV) return null
-  const reply = await fetch(DEV_ENDPOINT_PATH, { cache: 'no-store' })
-  if (reply.status === 404) return null
-  if (!reply.ok) throw new Error(`开发服务器没有交出本机服务的地址（${reply.status}）`)
+  const reply = await fetchImpl(ENDPOINT_PATH, { cache: 'no-store' })
+  // 别处托管的页面（静态托管、vp preview）：没有这条路径，或者单页回退回了 index.html。
+  if (reply.status === 404 || !(reply.headers.get('content-type') ?? '').includes('application/json')) return null
+  if (reply.status === 401) throw new Error('这个浏览器还没登记：用本机服务启动时打开的链接（终端里也打印了）再开一次')
+  if (!reply.ok) throw new Error(`没有拿到本机服务的地址（${reply.status}）`)
   return validateEndpoint(await reply.json())
 }
 
