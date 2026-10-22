@@ -21,7 +21,7 @@ test('chart-quick-connect: 一键连接并打开第一个品种', async ({ page 
 test('chart-quick-connect: 数据源已连着时没有这个按钮', async ({ page }) => {
   await openPanel(page, { kind: 'chart', symbol: null, width: 640, height: 400 })
   const state = page.locator('#pane .kc-panel-state')
-  await expect(state).toContainText('选择一个期货合约')
+  await expect(state).toContainText('选择一个品种开始看图')
   await expect(state.getByRole('button', { name: /^连接/ })).toHaveCount(0)
 })
 
