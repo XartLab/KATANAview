@@ -4,6 +4,10 @@
 
 ## 连接与权限
 
+用户在 **连接 › Agent** 里复制一句话发给你的 Agent：`Read <界面地址>/llms.txt and connect yourself to KATANA`（`agentInvite`，`src/connections/connection-view.ts`）。
+怎么连写在应用自己提供的说明文件 `public/llms.txt` 里（英文，给 Agent 读）：`window.katana.connect(...)`、`kind` 与 `name`、`describe()`、权限怎么来、只能给建议不能下单。改接口时一起改它。
+文件的路径与格式照 [llms.txt 约定](https://llmstxt.org/)（根路径下的 Markdown；2026-10-18 页面没读到，凭已知约定，待核对）。连上来之后窗口里的「正在等待你的 Agent」换成「xxx 已连上」。
+
 `window.katana` 上只有 `version` 和 `connect`。先报身份，拿到句柄，之后所有调用都从句柄上调（没有不带身份的调用）：
 
 ```js
@@ -13,7 +17,7 @@ k.describe()
 ```
 
 - `kind` 是 `openalice`、`script`、`other`；`name` 是 Agent 的名字（OpenAlice 写它的工作区 id，会话 id 写进 `session`，只进日志）。
-- **新连上来的 Agent 默认只能读界面状态**，别的都被拒。用户在「连接」里设每个 Agent 的权限：6 项资源，每项允许 / 先问 / 拒绝，加一个工作区范围。
+- **新连上来的 Agent 默认只能读界面状态**，别的都被拒。用户在 **菜单 › 连接 › Agent** 里设每个 Agent 的权限：6 项资源，每项允许 / 先问 / 拒绝，加一个工作区范围。
   说明见 [Agent 权限](agent-permissions.md)。
 - 被拒的读会抛 `AgentDenied`，被拒的写返回 `{ ok: false, code: 'denied', message }`，message 写明缺哪项、在哪里开。
 - 权限是「先问」的写，不立刻执行：返回 `{ ok: true, status: 'pending', id }`，人在界面里接受后才执行；用 `pending()` 看结果。
