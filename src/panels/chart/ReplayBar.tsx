@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { CalendarDays, Dices, FastForward, Pause, Play, Scissors, SkipForward, X } from 'lucide-react'
+import { Bookmark, CalendarDays, Dices, FastForward, Pause, Play, Scissors, SkipForward, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
 import { caughtUp, replayFollows, replayStep, replayTime, setReplay } from '../../connections/replay'
@@ -40,6 +40,7 @@ import { REPLAY_SPEEDS } from '../../connections/replay'
 // 回放控制条（#251，照 TradingView 图表底部的回放控制条，2026-10-11 读自帮助中心 support/solutions/43000712747）：
 // 选起点（点一根 K 线、选日期、随机 K 线）；回放中有播放 / 暂停、前进一根、速度、回放周期、跳回实时、关闭。
 // 另有 TradingView 在多图布局里的「单图 / 全部图表」范围选择。只在发起回放的那张图上出现。
+// 「模板」存下这段回放、或从存过的模板从头开始（ReplayTemplatesDialog）。
 // 这一段的回放交易按 K 线估算时，回放时刻旁标「按 K 线估算」（#394，决策记录 0032）。
 
 const SCOPES = [
@@ -164,6 +165,13 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
             width={150}
           />
           <Lcd label={`回放时刻（${zoneShort(zone)}）`} value={time === null ? null : clockText(time, zone)} inline />
+          <IconButton
+            label="回放模板"
+            title="回放模板：把这段回放存下来，或从存过的模板从头开始"
+            onClick={() => ctx.openPanelDialog('replayTemplates')}
+          >
+            <Bookmark />
+          </IconButton>
           {estimate && <EstimateBadge prefix={account ? undefined : '这一刻没有逐笔：现在开回放交易会按 K 线估算。'} />}
         </>
       )}
@@ -177,6 +185,10 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
           <Button size="sm" onClick={() => startRandom(ctx, host)}>
             <Dices />
             随机 K 线
+          </Button>
+          <Button size="sm" onClick={() => ctx.openPanelDialog('replayTemplates')}>
+            <Bookmark />
+            模板…
           </Button>
           {saved && (
             <Button size="sm" variant="primary" onClick={() => continueReplay(ctx, host, saved)}>

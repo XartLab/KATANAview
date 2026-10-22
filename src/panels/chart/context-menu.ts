@@ -21,6 +21,8 @@ export type ContextEnv = {
   price: number | null
   /** 图上的价格精度（几位小数）。 */
   precision: number
+  /** 右键那一刻指针下那根柱的开盘时间（「存成回放模板」的起点）；不在柱上、还没有引擎时 null。 */
+  time: number | null
   /** 右键那一刻图上有没有载入的柱（导出图表数据要有）。 */
   loaded: boolean
   /** 买卖两项与「下单…」（trade-menu.ts，右键那一刻读台账现状）。 */
@@ -123,6 +125,14 @@ export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] 
       { type: 'submenu', label: '图型', entries: chartTypeEntries(ctx) },
       { type: 'submenu', label: '鼠标', entries: mouseEntries(ctx) },
       goToDateEntry(ctx, '转到日期…'),
+      // 照 ATAS 8.0.13 的 Add replay template：图上一段存成回放模板，起点是右键的那根柱（回放模板对话框里起名字）。
+      {
+        type: 'item',
+        label: '存成回放模板…',
+        hint: env.time === null ? NO_DATA : undefined,
+        disabled: env.time === null || ctx.instance.symbol === null,
+        onSelect: () => ctx.openPanelDialog('replayTemplates', { start: env.time }),
+      },
     ],
     [
       {

@@ -7,6 +7,36 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "{code} · {timeframe} · 从 {start} · {speed}"
+msgstr "{code} · {timeframe} · 从 {start} · {speed}"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
+msgstr "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "从头开始"
+msgstr "从头开始"
+
+#. placeholder {0}: template.name
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "从头开始「{0}」"
+msgstr "从头开始「{0}」"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "关闭"
+msgstr "关闭"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "删除"
+msgstr "删除"
+
+#. placeholder {0}: template.name
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "删除「{0}」"
+msgstr "删除「{0}」"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "占用"
 msgstr "占用"
@@ -18,6 +48,30 @@ msgstr "历史缓存上限"
 #: src/shell/ReplaySettingsPage.tsx
 msgid "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
 msgstr "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "回放模板"
+msgstr "回放模板"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
+msgstr "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "存成模板"
+msgstr "存成模板"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "存过的回放模板"
+msgstr "存过的回放模板"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "已存为「{trimmed}」"
+msgstr "已存为「{trimmed}」"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "已替换「{trimmed}」"
+msgstr "已替换「{trimmed}」"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "已用 {used} / {cap}"
@@ -47,9 +101,17 @@ msgstr "本机服务没有数据目录，历史只缓存在内存里，重启就
 msgid "本机服务没连上：连上以后才能看和改历史缓存。"
 msgstr "本机服务没连上：连上以后才能看和改历史缓存。"
 
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "模板名字"
+msgstr "模板名字"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "正在读…"
 msgstr "正在读…"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "没存上"
+msgstr "没存上"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "清空历史缓存"
@@ -59,6 +121,10 @@ msgstr "清空历史缓存"
 msgid "界面语言"
 msgstr "界面语言"
 
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "给模板起个名字"
+msgstr "给模板起个名字"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统"
 msgstr "跟随系统"
@@ -67,6 +133,18 @@ msgstr "跟随系统"
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "还没有模板：开始一段回放后在这里存。"
+msgstr "还没有模板：开始一段回放后在这里存。"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "还没有模板：给现在这段回放起个名字存下来。"
+msgstr "还没有模板：给现在这段回放起个名字存下来。"
+
 #: src/panels/kit/EstimateBadge.tsx
 msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
 msgstr "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
+msgstr "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
