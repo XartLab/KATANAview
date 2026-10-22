@@ -181,8 +181,9 @@ CI 跑同样的几项。少过一项都不算完成。
 `CHANGELOG.md`（图表在 `packages/chart/CHANGELOG.md`）写给**用产品的人**，不写给读 diff 的开发者。用户能感觉到的改动，
 在同一个改动里记一条：
 
-- **结构。** 最新的在前；`## [版本]` 一节；节下按 `### Added` / `### Changed` / `### Fixed` 排，空的不写。
-- **记在哪。** 已发布的版本节不再改；新的改动记在 `## [Unreleased]` 下，发版时把它改成版本号。拿不准就记在 `[Unreleased]`。
+- **结构。** 最新的在前；`## [版本]` 一节；节下按 `### Added` / `### Changed` / `### Removed` / `### Fixed` 排，空的不写（changie 按这个顺序生成）。
+- **记在哪。** 不直接改 `CHANGELOG.md`：每条改动用 `pnpm changelog:new` 在 `.changes/unreleased/` 写一个片段（项目 `app` 或 `chart`），发版时由 changie 合成版本节，
+  PR 之间就不会在 CHANGELOG 上冲突。做法见 [工作流程 · CHANGELOG](docs/contributing/workflow.md#changelog)。
 - **写法。** 英文；`- **粗体开头，先说功能。**` 后面跟几句完整、具体、平实的话，说清用户现在能做什么、它怎么表现。
   相关的小功能合成一条。
 - **只写高层。** 不写内部名字、模块路径、事件名、架构词汇；用户会敲的公开名字（选项名、接口名）可以写。

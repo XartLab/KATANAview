@@ -15,4 +15,4 @@
 7. **测试**：`src/render/render.test.ts` 用记录型画布断言画了什么；`e2e/visual.spec.ts` 加一个截图场景，用 Update screenshots 工作流
    在 Playwright 官方镜像里生成基线，逐张看过再提交。
 8. **宿主**：KatanaConsole 的图型菜单在 `src/panels/chart/shared.ts` 的 `CHART_TYPES` 与 `CHART_TYPE_GROUPS`。
-9. 更新 [选项](../user/options.md) 的图型清单，在 CHANGELOG 的「未发布」下记一条。
+9. 更新 [选项](../user/options.md) 的图型清单，在 KatanaConsole 根目录用 `pnpm changelog:new` 记一条 CHANGELOG 片段（项目选 `chart`）。

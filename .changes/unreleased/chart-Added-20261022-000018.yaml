@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Collapsing, maximising and reordering panes.** `setPaneLayout({ collapsed, maximized })` shrinks\nindicator panes to a thin strip (`COLLAPSED_HEIGHT`) or maximises one while the others, the main\npane included, become strips; `movePane(id, delta)` swaps a pane with its neighbour; `panes()`\nreports `collapsed` and `maximized` for each pane. Clicking a button changes the chart at once and\n`subscribePaneChanges` tells the host what to save; the host puts the saved state back with\n`setStudies` and `setPaneLayout`, which change nothing when it already matches."
+time: 2026-10-22T00:00:18Z
