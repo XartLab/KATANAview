@@ -11,6 +11,11 @@ Nothing has been released yet. This entry describes what the engine does today.
 
 ### Added
 
+- **A relative time under the crosshair's time label, and `setNow`.** The time label the crosshair puts on the time
+  axis now has a second, smaller line saying how long ago that bar was (or how far ahead), like "5 天 8 小时前",
+  "3 个月 2 天前" or "刚刚": the two largest units of years, months, days, hours, minutes and seconds only (a year
+  is 365 days, a month 30), and "刚刚" under a minute. `setNow(() => time)` replaces the clock it is measured from (default: the wall clock), so a host that
+  replays history can make "now" the replayed moment; `setNow(null)` goes back to the wall clock.
 - **`dayBars` option.** Monthly and yearly bars have no fixed length, so `intervalMs: null` could not tell them
   apart from non-time bars, and with a time zone west of UTC their UTC-midnight timestamps were shown as the day
   before with a time of day. `dayBars: true` says the bars are daily or longer: the time axis and crosshair write

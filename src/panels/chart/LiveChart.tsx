@@ -26,7 +26,7 @@ import { frameMs, parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
-import { replayFollows } from '../../connections/replay'
+import { replayFollows, replayTime } from '../../connections/replay'
 import { useThemeRevision } from '../../styles/appearance'
 import type { DisplayZone } from '../../time/zone'
 import { downloadText } from '../kit/download'
@@ -491,6 +491,7 @@ export function LiveChart({
   useAlertLines(api, symbol, ctx.openDialog)
   useSettingsOnDoubleClick(api, ctx)
   useReplayLine(api, ctx)
+  useReplayClock(api, ctx.instance.id)
   useBidAsk(api, bidAskShown(ctx.settings), symbol)
   useGroupSync(api, ctx)
 
@@ -501,6 +502,18 @@ export function LiveChart({
       <TradePlus api={api} ctx={ctx} />
     </>
   )
+}
+
+/**
+ * 回放时这张图的「现在」是回放时刻，不是真实时钟：十字线时间标签下面的「5 天 8 小时前」以它为基准（回放里写「3 年前」就错了）。
+ * 回放时刻随墙上时间一步步走（replayTime），所以交给引擎一个函数，每帧现算，不在这里按秒刷新。没在回放（或不跟这段回放）时还给墙上时间。
+ */
+function useReplayClock(api: ChartApi | null, id: string) {
+  const replay = useReplay()
+  const mine = replayFollows(replay, id) ? replay : null
+  useEffect(() => {
+    api?.setNow(mine ? () => replayTime(mine, Date.now()) : null)
+  }, [api, mine])
 }
 
 /**
