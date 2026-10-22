@@ -707,7 +707,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 21 | Footprint (column) | 临时足迹 | 没有 | DOM 里没有；图表有足迹图型 | [#164] | [KB-cols] |
 | 22 | Rolling Footprint | 滚动足迹（最近 N 秒） | 没有 | 没有 | [#164] | [KB-cols] |
 | 23 | Sessions (column) | 时段列（显示自定义交易时段，8.0.14） | 没有 | 没有 | [#164] | [CL-14] |
-| 24 | Column management (Add / Move Up / Move Down / Remove) | 列管理（双击加列） | 有 | 设置 › 列：显隐、上移下移、列宽（`SettingsDialog.tsx`）；可选的只有固定六列 | — | [KB-cols] |
+| 24 | Column management (Add / Move Up / Move Down / Remove) | 列管理（双击加列） | 有 | 设置 › 列：显隐、上移下移、列宽（`SettingsContent.tsx`）；可选的只有固定六列 | — | [KB-cols] |
 | 25 | Toolbar: Instrument ticker | 品种 | 有 | 工具条品种块 | — | [KB-domov] |
 | 26 | Toolbar: Scale function | 价格档合并 | 有 | 工具条「价位合并」（`GroupingTool`） | — | [KB-domov]; [KB-scale] |
 | 27 | Toolbar: Clone window | 克隆窗口 | 有 | 格子头右键「克隆」（`PaneFrame.tsx`）；不在 DOM 工具条上 | — | [KB-domov] |

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { emptyConfig, resolveSettings, setSetting } from '../kit/config'
-import { settingsPages } from '../kit/settings-model'
+import { settingsObjects } from '../kit/settings-model'
 import { chartSpec } from './spec'
 import {
   lastPriceFields,
@@ -53,13 +53,14 @@ describe('线类图与最新价设置 → 引擎选项', () => {
 })
 
 describe('线类图与最新价设置页', () => {
-  const sections = () => settingsPages(chartSpec, emptyConfig(), () => '')[0].sections
+  const sections = () => settingsObjects(chartSpec, emptyConfig(), () => '')[0].tabs
 
   it('线类图的颜色与线宽在「样式」里、涨跌色后面；最新价的颜色与线型在「价格轴」里、紧挨着「商品代码」', () => {
     const keys = (id: string) =>
       sections()
         .find((section) => section.id === id)!
-        .fields.map((field) => field.key)
+        .groups.flatMap((group) => group.fields)
+        .map((field) => field.key)
     const style = keys('style')
     expect(style.slice(style.indexOf('downWick') + 1, style.indexOf('downWick') + 3)).toEqual([
       'lineChartColor',

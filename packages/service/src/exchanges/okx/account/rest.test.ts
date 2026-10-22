@@ -1,8 +1,8 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { FAKE_CREDENTIALS } from '../../dev/fake-okx-account.ts'
-import { startFakeOkx, type FakeOkx } from '../../dev/fake-okx.ts'
+import { FAKE_CREDENTIALS } from '../../../dev/fake-okx-account.ts'
+import { startFakeOkx, type FakeOkx } from '../../../dev/fake-okx.ts'
 import { OkxApiError, classifyFailure, createOkxPrivateRest, sanitizeFailure } from './rest.ts'
 
 // 私有 REST 对着带验签的假 OKX：签名对了读得到，密钥各段错一段就被拒，失败时抛出来的东西里没有密钥。
