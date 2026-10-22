@@ -206,6 +206,10 @@ CI 跑同样的几项。少过一项都不算完成。
 `/to-spec` 写规格、`/to-tickets` 拆小票、`/implement`（内含 `/tdd`、`/code-review`）、`/pr`、`/retro`。技能是英文的，产出照本仓库的规矩用中文；
 技能跟这份指南冲突时，以这份指南为准。
 
+另有五个辅助思考的技能随仓库带在 `.claude/skills/`（不用装插件，云端会话也能用）：`grilling`、`codebase-design`、`diagnosing-bugs`
+（取自 mattpocock/skills）与 `verification-before-completion`、`receiving-code-review`（取自 obra/superpowers）。
+收了哪些、没收哪些和为什么，见 [.claude/skills/README.md](.claude/skills/README.md)。只收辅助思考的，不收流程框架。
+
 ### Issue tracker
 
 GitHub Issues（XartLab/KatanaConsole），图表包的事也开在这里；会话里只走 REST。见 [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md)。
