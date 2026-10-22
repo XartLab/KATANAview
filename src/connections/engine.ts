@@ -145,12 +145,17 @@ export function describeEngine(state: EngineState, at: number): EngineLight {
     return { led: 'warn', text: t`等引擎`, detail: view.message ?? t`正在连引擎桥 ${view.url}：引擎要先在本机跑起来` }
   const fresh = engineFresh(view, at)
   // 引擎自己停了：桥跟着关是正常的，不算「没有回音」。
-  if (view.snapshot.engine.state !== 'running')
+  if (view.snapshot.engine.state !== 'running') {
+    const { halted } = view.snapshot.engine
+    // 常驻节点停的是策略、桥接着报；停止记号在，重启也不交易，要人在本机解除（k-atana engine --resume）。
+    if (fresh && halted)
+      return { led: 'off', text: t`已停止`, detail: t`${halted}；确认后在本机跑 engine --resume 再重启节点` }
     return {
       led: 'off',
       text: t`已停止`,
       detail: fresh ? t`引擎节点停了` : t`引擎节点停了并已退出，下面是最后一帧`,
     }
+  }
   if (!fresh) return { led: 'warn', text: t`没有回音`, detail: view.message ?? t`引擎桥断了，下面是最后一帧` }
   const errors = view.snapshot.strategies.reduce((sum, strategy) => sum + strategy.errors.length, 0)
   const where = `${view.snapshot.engine.node} · ${view.snapshot.engine.venue}`

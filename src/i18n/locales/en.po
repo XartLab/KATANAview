@@ -25,6 +25,10 @@ msgstr "{code} · {timeframe} · from {start} · {speed}"
 msgid "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
 msgstr "{code} · {timeframe} · from {start} · {speed} · all charts"
 
+#: src/connections/engine.ts
+msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
+msgstr "{halted}. Once you have checked, run engine --resume on this machine and restart the node."
+
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} is already used by {names}; not saved"

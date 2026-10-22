@@ -18,7 +18,7 @@ import { runCenterSpec } from './spec'
 const NOW = Date.now()
 
 const SNAPSHOT: EngineSnapshot = {
-  engine: { node: 'katana-engine', exec: 'replay', venue: 'OKX', state: 'running', ts: NOW },
+  engine: { node: 'katana-engine', exec: 'replay', venue: 'OKX', state: 'running', halted: null, ts: NOW },
   account: { accountId: 'OKX-001', balances: [{ currency: 'USDT', total: '10034.1', free: '10034.1', locked: '0' }] },
   strategies: [
     {

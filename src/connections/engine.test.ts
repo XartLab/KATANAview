@@ -17,7 +17,7 @@ import { createEngineStore, describeEngine } from './engine'
 const T0 = 1_760_000_000_000
 
 const SNAPSHOT: EngineSnapshot = {
-  engine: { node: 'katana-engine', exec: 'replay', venue: 'OKX', state: 'running', ts: T0 },
+  engine: { node: 'katana-engine', exec: 'replay', venue: 'OKX', state: 'running', halted: null, ts: T0 },
   account: { accountId: 'OKX-001', balances: [{ currency: 'USDT', total: '10000', free: '9900', locked: '100' }] },
   strategies: [
     {
@@ -143,6 +143,12 @@ describe('describeEngine', () => {
     expect(at(view({ snapshot: stopped })).text).toBe('已停止')
     // 引擎停了以后桥跟着关：仍说「已停止」，不说「没有回音」。
     expect(at(view({ snapshot: stopped, link: 'connecting' }), T0 + 10_000).text).toBe('已停止')
+    // 常驻节点被面板停下：桥还在报，写出原因和怎么解除。
+    const halted = { ...SNAPSHOT, engine: { ...SNAPSHOT.engine, state: 'stopped', halted: '面板发来停止' } }
+    expect(at(view({ snapshot: halted }))).toMatchObject({
+      text: '已停止',
+      detail: '面板发来停止；确认后在本机跑 engine --resume 再重启节点',
+    })
     const broken = { ...SNAPSHOT, strategies: [{ ...SNAPSHOT.strategies[0]!, errors: ['boom'] }] }
     expect(at(view({ snapshot: broken }))).toMatchObject({ led: 'danger' })
   })
