@@ -15,7 +15,7 @@ import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import { usePositionBookInput } from '../positions/use-book-input'
-import { buildRebalance, ledgerRules, specFromDirectory, type Rebalance, type RebalanceSummary } from './rebalance'
+import { buildRebalance, specFromDirectory, tradeRules, type Rebalance, type RebalanceSummary } from './rebalance'
 import { rebalanceColumns } from './rebalance-columns'
 import { barScale, deskRows, pct, driftText, type DeskRow, type DeskView } from './rebalance-rows'
 
@@ -97,10 +97,16 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
     return { ...input, specs }
   }, [input, directory, extra])
 
+  // 取交易规则的时刻：整手不随时段变，打开面板时取一次就够
+  const [openedAt] = useState(() => Date.now())
+  const rules = useMemo(
+    () => tradeRules(book.specs, (ref) => directory?.byRef.get(ref), openedAt),
+    [book.specs, directory, openedAt],
+  )
   const threshold = typeof ctx.settings.threshold === 'number' ? ctx.settings.threshold : 1.5
   const result: Rebalance | null = useMemo(
-    () => (target ? buildRebalance({ book, target, rules: ledgerRules(book.specs), threshold }) : null),
-    [book, target, threshold],
+    () => (target ? buildRebalance({ book, target, rules, threshold }) : null),
+    [book, target, rules, threshold],
   )
   const [foldOpen, setFoldOpen] = useState(false)
   const sort = parseSort(ctx.settings.sort, columnIds)
