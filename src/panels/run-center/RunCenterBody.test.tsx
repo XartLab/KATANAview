@@ -145,6 +145,13 @@ describe('运行中心', () => {
     expect(planRows(short)[0]!.locked).toBe('499.5')
   })
 
+  it('实盘：执行端标签写「OKX 实盘（真钱）」并标红', () => {
+    const live = { ...SNAPSHOT, engine: { ...SNAPSHOT.engine, exec: 'okx-live' } }
+    const html = render(connected(live))
+    expect(html).toContain('OKX 实盘（真钱）')
+    expect(html).toContain('kc-run-exec is-live')
+  })
+
   it('停止没确认：写「引擎未确认停止」和原因', () => {
     const html = render({ ...connected(), stop: { status: 'failed', at: NOW, message: '引擎桥没有连上' } })
     expect(html).toContain('引擎未确认停止')

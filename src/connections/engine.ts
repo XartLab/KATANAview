@@ -151,6 +151,7 @@ export const EXEC_NAMES: Record<string, string> = {
   replay: '回放（本地价格，模拟撮合）',
   sandbox: '模拟撮合（实时行情）',
   'okx-demo': 'OKX 模拟盘',
+  'okx-live': 'OKX 实盘（真钱）',
 }
 
 // 应用里共用的那一个（主线程的服务链路）：有面板或顶栏的交易锁在看才开 engine.watch。

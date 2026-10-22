@@ -55,7 +55,10 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
           <span className="kc-run-detail">{light.detail}</span>
         </span>
         {snapshot && (
-          <span className="kc-run-exec" title="执行端：回放、模拟、实盘不混">
+          <span
+            className={`kc-run-exec${snapshot.engine.exec === 'okx-live' ? ' is-live' : ''}`}
+            title="执行端：回放、模拟、实盘不混"
+          >
             {EXEC_NAMES[snapshot.engine.exec] ?? snapshot.engine.exec}
           </span>
         )}

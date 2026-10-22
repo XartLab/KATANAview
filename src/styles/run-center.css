@@ -44,6 +44,10 @@
   color: var(--ink-200);
   font: var(--text-caption) var(--font-mono);
 }
+.kc-run-exec.is-live {
+  border-color: var(--signal-red);
+  color: var(--signal-red);
+}
 .kc-run-note {
   flex: none;
   margin: 0;
