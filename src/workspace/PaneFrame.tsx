@@ -43,6 +43,7 @@ export type PaneFrameActions = {
   onRename: (name: string) => void
   onReplace: (kind: PanelKind) => void
   onClone: () => void
+  onMove: (direction: 'left' | 'right') => void
   onOpen: (newWindow: boolean) => void
   onCloseOthers: () => void
   onCloseAll: () => void
@@ -59,6 +60,8 @@ export function PaneFrame({
   canMaximize,
   canClose,
   canClone,
+  canMoveLeft,
+  canMoveRight,
   canOpen,
   hasOtherPanes,
   actions,
@@ -75,6 +78,9 @@ export function PaneFrame({
   canMaximize: boolean
   canClose: boolean
   canClone: boolean
+  /** 水平方向上左 / 右边有没有窗格可以换位（置灰：没有）。 */
+  canMoveLeft: boolean
+  canMoveRight: boolean
   canOpen: boolean
   hasOtherPanes: boolean
   actions: PaneFrameActions
@@ -157,6 +163,12 @@ export function PaneFrame({
               </ContextMenu.SubmenuRoot>
               <ContextMenu.Item className="k-pop-item" onClick={actions.onClone} disabled={!canClone}>
                 克隆
+              </ContextMenu.Item>
+              <ContextMenu.Item className="k-pop-item" onClick={() => actions.onMove('left')} disabled={!canMoveLeft}>
+                移到左边
+              </ContextMenu.Item>
+              <ContextMenu.Item className="k-pop-item" onClick={() => actions.onMove('right')} disabled={!canMoveRight}>
+                移到右边
               </ContextMenu.Item>
               <ContextMenu.Separator className="k-pop-sep" />
               <ContextMenu.Item className="k-pop-item" onClick={() => actions.onOpen(true)} disabled={!canOpen}>
