@@ -8,7 +8,7 @@ import {
   type PendingChange,
 } from '@katanaview/execution'
 import { dec, formatAmount, formatMoneyAmount, type Account } from '@katanaview/ledger'
-import { formatDateTime } from '../ledger-tables/ledger-view'
+import { formatHourMinute } from '../../time/format'
 
 // 亏损限额面板的行（决策记录 0021，#338）：把 Gateway 给的一个账户的风险视图变成屏幕上的字。纯函数，不碰界面。
 // 设计卡 LossLimits 的列：限额 · 使用度条 · 当前 · 触发动作 · 状态。我们只有账户级、按日的限额，所以没有周期切换、策略 / 全局两种对象。
@@ -60,7 +60,7 @@ export type LimitRow = {
   note: string | null
 }
 
-const hhmm = (time: number): string => formatDateTime(time).slice(11, 16)
+const hhmm = (time: number): string => formatHourMinute(time)
 
 export function limitRows(view: AccountRiskView, account: Account): LimitRow[] {
   return view.limits

@@ -3,7 +3,7 @@ import type { LedState } from '../../ui/Led'
 import { PITCHES } from '../kit/alert-sound'
 import { conditionName, type AlertStatus, type AlertTrigger, type PriceAlert } from '../kit/alerts'
 import type { HostWorkspaces } from '../kit/host'
-import { formatDayMinute } from '../kit/time-format'
+import { formatDayMinute } from '../../time/format'
 import type { PanelContext } from '../kit/types'
 import { ALERT_REF, alertLabel, alertUnit, parseAlert } from '../tape/tape-alerts'
 

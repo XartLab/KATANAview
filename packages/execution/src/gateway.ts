@@ -27,8 +27,8 @@ import {
   silentLogger,
   type Logger,
 } from '@katanaview/ledger'
-import type { LimitStatus } from './risk/evaluate'
-import type { Limit } from './risk/types'
+import { restingSameSideQty, type LimitStatus } from './risk/evaluate.ts'
+import type { Limit } from './risk/types.ts'
 import {
   accountMargin,
   afterFill,
@@ -38,10 +38,18 @@ import {
   type MarginInstrumentIn,
   type MarginOrderIn,
   type PositionMarginOut,
-} from './margin'
-import { defaultMarginRules, type MaintenanceBracket, type MarginRules } from './margin-rules'
-import { createReplayVenue } from './replay-venue'
-import { createRiskGuard, type AccountRiskView } from './risk-guard'
+} from './margin.ts'
+import { defaultMarginRules, type MaintenanceBracket, type MarginRules } from './margin-rules.ts'
+import {
+  classifyAmend,
+  classifyCancel,
+  classifyMargin,
+  classifyPlace,
+  classifyProtection,
+  type RiskChange,
+} from './classify.ts'
+import { createReplayVenue } from './replay-venue.ts'
+import { createRiskGuard, type AccountRiskView } from './risk-guard.ts'
 import {
   DEFAULT_VENUE_CONFIG,
   reject,
@@ -52,7 +60,7 @@ import {
   type VenueOrderChange,
   type VenueRestoreIn,
   type VenueUpdate,
-} from './types'
+} from './types.ts'
 
 // Execution Gateway（决策记录 0006、0016）：仓库里唯一能下单、改单、撤单的地方。界面和 Agent 都只经它：
 // - 全局交易锁：锁上时一切下单、改单、撤单、平仓、反手都拒（已经挂在场所里的单照常撮合：锁拦的是进口，不冻结市场）。
@@ -82,6 +90,9 @@ const MAX_WORKING = 200
 const MAX_PENDING = 50
 const MAX_COMMENT = 400
 
+/** 待确认的订单入队后多久没人处理就作废（决策记录 0029：1 小时，Agent 的单过夜价格早就变了）。 */
+export const PENDING_ORDER_TTL_MS = 3600_000
+
 /** 改杠杆 / 改保证金模式的请求（一次改一样）。 */
 export type MarginChange = { account: string; instrument: string } & (
   | { kind: 'leverage'; leverage: number }
@@ -95,7 +106,7 @@ type PendingBase = {
   /** 谁提交的（Agent 的授权键 kind:name，决策记录 0018）。 */
   agent: string
   submittedAt: number
-  state: 'pending' | 'accepted' | 'rejected'
+  state: 'pending' | 'accepted' | 'rejected' | 'expired'
   /** 接受后下单的结果，或拒绝的原因。 */
   outcome: string
 }
@@ -208,6 +219,33 @@ export type GatewayDeps = {
   riskPollMs?: number
   /** 日志的写入口（网关不认识应用的日志模块）；不给就不记。 */
   log?: Logger
+  /**
+   * 交易锁的语义（决策记录 0029 第 4 节）。all（默认，前端现在的网关）：锁上就拦下一切用户发起的交易操作；
+   * reduce-only（服务里的网关）：按动作对敞口的影响放行，减少敞口的放行，增加敞口的拒；锁的状态读不出来、风控存储读不出来都按「锁着」处理。
+   * 前端的网关在 PR3 删除，到时候这个开关一起删，只剩 reduce-only。
+   */
+  lockMode?: 'all' | 'reduce-only'
+  /** 包一层场所（测试里换成间谍，服务的装配里以后接别的场所）；Gateway 只调用包出来的这个。 */
+  decorateVenue?: (venue: Venue) => Venue
+  /**
+   * 把一组写入放进一个事务（服务里是 SQLite 的 BEGIN IMMEDIATE）；已经在事务里就直接跑。场所的一批动静写进台账、
+   * 一次命令的所有写入都经它，要么全有要么全无。不给就直接跑。
+   */
+  transaction?: <T>(run: () => T) => T
+  /**
+   * 订单先落盘，再发给场所（决策记录 0029 第 7 节）：before 在场所 submit 之前调，实现里把「在途」记下来并提交事务；
+   * after 在场所回话以后调（成功、被拒都调），清掉在途记录。发出去以后没有回话的（崩溃、断线）留在库里，重启后标「待核实」，不自动重发。
+   */
+  inflight?: {
+    before: (orders: { id: string; accountId: string; venue: string }[]) => void
+    after: (ids: string[]) => void
+  }
+  /** 重启前留下的待确认订单（服务把它们存在库里）。 */
+  initialPending?: PendingExecution[]
+  /** 待确认订单作废的时长，默认 PENDING_ORDER_TTL_MS。 */
+  pendingTtlMs?: number
+  /** 这张委托是不是「待核实」（发出后没收到场所的回话）：接着继续回放时不把它接回场所，不自动重发。 */
+  isUnverified?: (orderId: string) => boolean
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -255,7 +293,14 @@ export function createGateway(deps: GatewayDeps) {
       return blocked && !blocked.ok ? `成交前补检保证金：${blocked.message}` : null
     },
   })
-  const venues: Venue[] = [venue]
+  const decorated = deps.decorateVenue ? deps.decorateVenue(venue) : venue
+  const venues: Venue[] = [decorated]
+  const lockMode = deps.lockMode ?? 'all'
+  const reduceOnlyLock = lockMode === 'reduce-only'
+  const transaction = deps.transaction ?? (<T>(run: () => T): T => run())
+  const wallNow = deps.wallNow ?? Date.now
+  // 待确认订单的时限是服务里的网关的语义（队列持久化、浏览器关着也在）；前端的网关不设时限，行为跟以前一样
+  const pendingTtl = deps.pendingTtlMs ?? (reduceOnlyLock ? PENDING_ORDER_TTL_MS : Number.POSITIVE_INFINITY)
 
   // ---- 锁 ----
 
@@ -263,12 +308,21 @@ export function createGateway(deps: GatewayDeps) {
   const readLock = (): boolean => {
     try {
       const stored = storage.getItem(TRADE_LOCK_KEY)
-      return stored === null ? memoryLock : stored === '1'
+      if (stored === null) return memoryLock
+      if (stored === '1') return true
+      if (stored === '0') return false
+      // 读到的既不是 0 也不是 1：服务里的网关当作锁着（不静默放行）
+      return reduceOnlyLock
     } catch {
-      return memoryLock
+      return reduceOnlyLock ? true : memoryLock
     }
   }
-  const store = createStore<GatewayState>({ locked: readLock(), pending: [], ended: null, version: 0 })
+  const store = createStore<GatewayState>({
+    locked: readLock(),
+    pending: deps.initialPending ? structuredClone(deps.initialPending) : [],
+    ended: null,
+    version: 0,
+  })
   const bump = (patch: Partial<GatewayState> = {}) =>
     store.setState((current) => ({ ...current, ...patch, version: current.version + 1 }))
   /** 每次要用锁都现读存储（别的标签页刚改的也算数），并让界面跟上。 */
@@ -278,6 +332,36 @@ export function createGateway(deps: GatewayDeps) {
     return locked
   }
   const lockedResult = () => reject('locked', '交易已锁定：先在顶栏解锁')
+  /** all 模式：锁上就拒一切用户发起的交易操作（前端现在的网关）；reduce-only 模式不在这里拦，按动作分类（lockGate）。 */
+  const blockAll = (): GatewayResult | null => (!reduceOnlyLock && isLocked() ? lockedResult() : null)
+  /** reduce-only 模式下锁或风控存储读不出来的原因；读得出来是 null。 */
+  const unreadableReason = (): string | null => {
+    if (!reduceOnlyLock) return null
+    try {
+      const stored = storage.getItem(TRADE_LOCK_KEY)
+      if (stored !== null && stored !== '0' && stored !== '1') return '交易锁的存储内容读不出来'
+    } catch {
+      return '交易锁的存储读不出来'
+    }
+    return guard.status() === 'unreadable' ? '风险限额的存储读不出来' : null
+  }
+  /**
+   * reduce-only 模式下按动作对敞口的影响放行（决策记录 0029 第 4 节）：锁着（或锁、风控的存储读不出来）时，
+   * 减少敞口和不增加敞口的放行；增加敞口的、分类算不出的（null）一律拒。没锁就全放行。
+   */
+  function lockGate(exposure: RiskChange | null): GatewayResult | null {
+    if (!reduceOnlyLock) return null
+    const unreadable = unreadableReason()
+    if (unreadable === null && !isLocked()) return null
+    if (exposure === 'reduce' || exposure === 'neutral') return null
+    return reject(
+      'locked',
+      unreadable !== null
+        ? `${unreadable}，按锁着处理：只许减仓，这个动作会增加敞口`
+        : '交易已锁定，只许减仓：这个动作会增加敞口',
+    )
+  }
+  const lockEngaged = (): boolean => reduceOnlyLock && (isLocked() || unreadableReason() !== null)
 
   // ---- 读台账 ----
 
@@ -620,15 +704,36 @@ export function createGateway(deps: GatewayDeps) {
   /** 改杠杆。by 是 'ui'（人在界面上点的）或 'accepted'（Agent 提交、人接受了的）。 */
   function setLeverage(accountId: string, instrument: string, leverage: number, by: By): GatewayResult {
     if (!allowedBy(by)) return actorResult()
-    if (isLocked()) return lockedResult()
-    return changeMargin({ kind: 'leverage', account: accountId, instrument, leverage }, true)
+    const all = blockAll()
+    if (all) return all
+    const change: MarginChange = { kind: 'leverage', account: accountId, instrument, leverage }
+    const gated = lockGate(marginExposure(change))
+    if (gated) return gated
+    return changeMargin(change, true)
   }
 
   /** 改保证金模式（全仓 / 逐仓）：有持仓或挂单时拒。 */
   function setMarginMode(accountId: string, instrument: string, mode: MarginMode, by: By): GatewayResult {
     if (!allowedBy(by)) return actorResult()
-    if (isLocked()) return lockedResult()
-    return changeMargin({ kind: 'mode', account: accountId, instrument, mode }, true)
+    const all = blockAll()
+    if (all) return all
+    const change: MarginChange = { kind: 'mode', account: accountId, instrument, mode }
+    const gated = lockGate(marginExposure(change))
+    if (gated) return gated
+    return changeMargin(change, true)
+  }
+
+  /** 改杠杆 / 保证金模式对敞口的影响（锁着时放不放行）：账户、品种认不得算不出，返回 null（按增加处理）。 */
+  function marginExposure(change: MarginChange): RiskChange | null {
+    if (!isRecord(change)) return null
+    const account = accountOf(change.account)
+    if (!account || typeof change.instrument !== 'string') return null
+    const current = settingOf(account, change.instrument)
+    return change.kind === 'leverage'
+      ? classifyMargin(current, { kind: 'leverage', leverage: change.leverage })
+      : change.kind === 'mode'
+        ? classifyMargin(current, { kind: 'mode', mode: change.mode })
+        : null
   }
 
   // ---- 校验 ----
@@ -756,8 +861,12 @@ export function createGateway(deps: GatewayDeps) {
     return amount.gt(0) ? [{ kind: 'commission' as const, amount: canon(amount), currency: account.currency }] : []
   }
 
-  /** 把场所的一批动静写进台账：成交 → trade.add，委托状态 → order.update。 */
+  /** 把场所的一批动静写进台账：成交 → trade.add，委托状态 → order.update；成交、委托状态、风控状态在一个事务里。 */
   function persist(update: VenueUpdate) {
+    transaction(() => persistNow(update))
+  }
+
+  function persistNow(update: VenueUpdate) {
     const byAccount = new Map<string, VenueUpdate['fills']>()
     for (const fill of update.fills) byAccount.set(fill.accountId, [...(byAccount.get(fill.accountId) ?? []), fill])
     for (const [accountId, fills] of byAccount) {
@@ -845,7 +954,7 @@ export function createGateway(deps: GatewayDeps) {
     ...(change.price !== undefined ? { price: change.price } : {}),
     ...(change.stopPrice !== undefined ? { stopPrice: change.stopPrice } : {}),
   })
-  const stopUpdates = venue.onUpdate(persist)
+  const stopUpdates = decorated.onUpdate(persist)
 
   // ---- 下单 ----
 
@@ -905,6 +1014,8 @@ export function createGateway(deps: GatewayDeps) {
         type: 'order.update',
         updates: ids.slice(1).map((id) => ({ id, patch: { exchangeOrderId: `bracket:${ids[0]}` } })),
       })
+    // 订单先落盘，再发给场所：在途记录和事务提交都在 before 里；回话之后 after 清掉
+    deps.inflight?.before(ids.map((id) => ({ id, accountId: account.id, venue: target.id })))
     for (let index = 0; index < inputs.length; index += 1) {
       const input = inputs[index]
       const sent = target.submit(
@@ -933,9 +1044,11 @@ export function createGateway(deps: GatewayDeps) {
             patch: { state: 'rejected' as const, endedAt: now, comment: `场所拒绝：${sent.message}` },
           })),
         })
+        deps.inflight?.after(ids)
         return reject(sent.code, sent.message)
       }
     }
+    deps.inflight?.after(ids)
     log.info(
       'execution',
       `${account.name} ${entry.side === 'buy' ? '买' : '卖'} ${entry.qty} ${instrument}（${entry.type}${entry.price ? ` @${entry.price}` : ''}${entry.stopPrice ? ` 触发 ${entry.stopPrice}` : ''}）已提交${inputs.length > 1 ? '，带括号单' : ''}`,
@@ -947,11 +1060,27 @@ export function createGateway(deps: GatewayDeps) {
   const allowedBy = (by: unknown): by is By => by === 'ui' || by === 'accepted'
   const actorResult = () => reject('actor', 'Agent 不能直接下单：提交待确认的订单，由人接受后才进 Gateway')
 
+  /** 这张单成交后对敞口的影响（锁着时放不放行）：括号单按增加算，见 classify.ts。 */
+  function placeExposure(prepared: Prepared, side: Side, qty = prepared.qty): RiskChange {
+    const { account, spec } = prepared
+    return classifyPlace(
+      { side, qty: dec(qty), withExits: prepared.takeProfit !== null || prepared.stopLoss !== null },
+      dec(netQty(account.id, spec.ref)),
+      restingSameSideQty(ordersOf(account.id), account.id, spec.ref, side),
+    )
+  }
+
   /** 下单。by 是 'ui'（人在界面上点的）或 'accepted'（Agent 提交、人接受了的）。 */
   function place(request: OrderRequest, by: By): GatewayResult {
     if (!allowedBy(by)) return actorResult()
-    if (isLocked()) return lockedResult()
+    const all = blockAll()
+    if (all) return all
     const prepared = prepare(request)
+    if (lockEngaged()) {
+      // 请求本身都校验不过，分类算不出：按增加处理
+      const gated = lockGate('account' in prepared ? placeExposure(prepared, request.side) : null)
+      if (gated) return gated
+    }
     if (!('account' in prepared)) return prepared
     const deferred = marginDeferred(prepared, request.side)
     const blocked = riskBlock(prepared, request.side) ?? (deferred ? null : marginBlockFor(prepared, request.side))
@@ -974,9 +1103,11 @@ export function createGateway(deps: GatewayDeps) {
 
   function amend(orderId: string, patch: { qty?: string; price?: string; stopPrice?: string }, by: By): GatewayResult {
     if (!allowedBy(by)) return actorResult()
-    if (isLocked()) return lockedResult()
+    const all = blockAll()
+    if (all) return all
     const order = orderOf(orderId)
-    if (!order) return reject('unknown', '没有这张委托')
+    if (!order)
+      return reject(lockEngaged() ? 'locked' : 'unknown', lockEngaged() ? '交易已锁定，只许减仓' : '没有这张委托')
     const account = accountOf(order.accountId)
     if (!account) return reject('account', '没有这个账户')
     const target = venueFor(account)
@@ -1001,6 +1132,21 @@ export function createGateway(deps: GatewayDeps) {
       clean[field] = checked
     }
     if (Object.keys(clean).length === 0) return reject('invalid', '没有要改的')
+    if (lockEngaged()) {
+      const gated = lockGate(
+        classifyAmend(
+          order,
+          {
+            qty: clean.qty === undefined ? undefined : dec(clean.qty),
+            price: clean.price === undefined ? undefined : dec(clean.price),
+            stopPrice: clean.stopPrice === undefined ? undefined : dec(clean.stopPrice),
+          },
+          dec(netQty(account.id, order.instrument)),
+          restingSameSideQty(ordersOf(account.id), account.id, order.instrument, order.side, order.id),
+        ),
+      )
+      if (gated) return gated
+    }
     const delta = clean.qty === undefined ? null : dec(clean.qty).minus(dec(order.qty))
     const blocked = guard.checkAmend(account, order, delta, {
       instrument: order.instrument,
@@ -1033,9 +1179,13 @@ export function createGateway(deps: GatewayDeps) {
 
   function cancel(orderId: string, by: By): GatewayResult {
     if (!allowedBy(by)) return actorResult()
-    if (isLocked()) return lockedResult()
+    const all = blockAll()
+    if (all) return all
     const order = orderOf(orderId)
     if (!order) return reject('unknown', '没有这张委托')
+    // 撤止损是把保护拿掉，锁着时拒；撤入场单、止盈单放行
+    const gated = lockGate(classifyCancel(order))
+    if (gated) return gated
     return cancelOrder(order)
   }
 
@@ -1071,19 +1221,31 @@ export function createGateway(deps: GatewayDeps) {
 
   function cancelAll(accountId: string, instrument: string | undefined, by: By): GatewayResult {
     if (!allowedBy(by)) return actorResult()
-    if (isLocked()) return lockedResult()
+    const all = blockAll()
+    if (all) return all
     const live = ordersOf(accountId).filter(
       (order) => isLiveOrder(order) && (!instrument || order.instrument === instrument),
     )
     let canceled = 0
-    for (const order of live) if (cancel(order.id, by).ok) canceled += 1
-    return { ok: true, message: `撤了 ${canceled} 张` }
+    let kept = 0
+    for (const order of live) {
+      const result = cancel(order.id, by)
+      if (result.ok) canceled += 1
+      else if (result.code === 'locked') kept += 1
+    }
+    return { ok: true, message: `撤了 ${canceled} 张${kept > 0 ? `，${kept} 张止损因交易锁定没撤` : ''}` }
   }
 
   /** 平仓（TradingView 的叉号、ATAS 的 Flatten）：撤掉这个品种的挂单，再用市价单平掉持仓；反手是平掉再反向开同样多。 */
   function close(accountId: string, instrument: string, by: By, reverse = false): GatewayResult {
     if (!allowedBy(by)) return actorResult()
-    if (isLocked()) return lockedResult()
+    const all = blockAll()
+    if (all) return all
+    // 平仓永远是减少；反手平掉再反向开，反向开的那一半是增加
+    if (reverse) {
+      const gated = lockGate('increase')
+      if (gated) return gated
+    }
     const account = accountOf(accountId)
     if (!account) return reject('account', '没有这个账户')
     const held = dec(netQty(accountId, instrument))
@@ -1127,7 +1289,7 @@ export function createGateway(deps: GatewayDeps) {
     }
     // 先撤单：挂着的卖单会占掉不能做空的品种的额度；撤单时锁、场所也都过一遍。
     for (const order of ordersOf(accountId).filter((item) => isLiveOrder(item) && item.instrument === instrument))
-      cancel(order.id, by)
+      cancelOrder(order)
     const prepared = prepare(request)
     if (!('account' in prepared)) return prepared
     return submitAll(prepared, [{ side, type: 'market', qty: prepared.qty, price: null, stopPrice: null }], false)
@@ -1140,7 +1302,7 @@ export function createGateway(deps: GatewayDeps) {
    */
   function flatten(targets: readonly { accountId: string; instrument: string }[], by: By): FlattenResult {
     if (!allowedBy(by)) return { ...actorResult(), legs: [] }
-    if (isLocked()) return { ...lockedResult(), legs: [] }
+    if (!reduceOnlyLock && isLocked()) return { ...lockedResult(), legs: [] }
     const seen = new Set<string>()
     const unique = targets.filter((target) => {
       const key = `${target.accountId}\u0000${target.instrument}`
@@ -1169,9 +1331,16 @@ export function createGateway(deps: GatewayDeps) {
   // ---- Agent 的待确认订单 ----
 
   function submitPending(request: OrderRequest, note: string, agent: string): GatewayResult {
-    if (isLocked()) return lockedResult()
+    const all = blockAll()
+    if (all) return all
     const prepared = prepare(request)
+    // 锁着时增加敞口的单直接拒绝入队，减仓单可以入队；接受时全部重来一遍（决策记录 0029 第 6 节）
+    if (lockEngaged()) {
+      const gated = lockGate('account' in prepared ? placeExposure(prepared, request.side) : null)
+      if (gated) return gated
+    }
     if (!('account' in prepared)) return prepared
+    sweepPending()
     const blocked =
       riskBlock(prepared, request.side) ??
       (marginDeferred(prepared, request.side) ? null : marginBlockFor(prepared, request.side))
@@ -1185,7 +1354,7 @@ export function createGateway(deps: GatewayDeps) {
       request: structuredClone(request),
       note,
       agent,
-      submittedAt: Date.now(),
+      submittedAt: wallNow(),
       state: 'pending',
       outcome: '',
     }
@@ -1201,7 +1370,11 @@ export function createGateway(deps: GatewayDeps) {
 
   /** Agent 提交一次改杠杆 / 改保证金模式：先校验一遍（不写），放进待确认队列，人接受了才真改（决策记录 0026）。 */
   function submitPendingMargin(change: MarginChange, note: string, agent: string): GatewayResult {
-    if (isLocked()) return lockedResult()
+    const all = blockAll()
+    if (all) return all
+    const gated = lockGate(marginExposure(change))
+    if (gated) return gated
+    sweepPending()
     const checked = changeMargin(change, false)
     if (!checked.ok) return checked
     if (typeof note !== 'string' || note.length > MAX_COMMENT) return reject('invalid', `理由不超过 ${MAX_COMMENT} 字`)
@@ -1214,7 +1387,7 @@ export function createGateway(deps: GatewayDeps) {
       change: structuredClone(change),
       note,
       agent,
-      submittedAt: Date.now(),
+      submittedAt: wallNow(),
       state: 'pending',
       outcome: '',
     }
@@ -1228,11 +1401,17 @@ export function createGateway(deps: GatewayDeps) {
 
   /** 人接受一张待确认的订单：现在才进 Gateway，锁、场所、校验都在这时重新过一遍。 */
   function acceptPending(id: string): GatewayResult {
+    sweepPending()
     const item = store.state.pending.find((entry) => entry.id === id)
-    if (!item || item.state !== 'pending') return reject('unknown', '没有这张待确认的订单')
-    if (isLocked()) return lockedResult()
+    if (!item) return reject('unknown', '没有这张待确认的订单')
+    if (item.state === 'expired') return reject('unknown', '这张待确认的订单已经过期，不能再接受')
+    if (item.state !== 'pending') return reject('unknown', '没有这张待确认的订单')
+    const all = blockAll()
+    if (all) return all
     if (item.kind === 'margin') {
       // 锁、账户、仓位和保证金都在接受这一刻重新过一遍
+      const gated = lockGate(marginExposure(item.change))
+      if (gated) return gated
       const applied = changeMargin(item.change, true)
       resolvePending(
         id,
@@ -1246,19 +1425,40 @@ export function createGateway(deps: GatewayDeps) {
       ...item.request,
       comment: `Agent 提交，人工确认${item.note ? `：${item.note}` : ''}`.slice(0, MAX_COMMENT),
     }
+    // 下单之前先把这张单记成已接受：订单一落盘就可能被发出去，崩溃时队列里不能还留着一张能再接受一次的单（不会下两张）
+    resolvePending(id, { state: 'accepted', outcome: '正在下单' })
     const result = place(request, 'accepted')
     resolvePending(
       id,
-      result.ok ? { state: 'accepted', outcome: '已下单' } : { state: 'rejected', outcome: result.message },
+      result.ok
+        ? { state: 'accepted', outcome: '已下单' }
+        : // 锁着拒的单留在队列里，解锁以后还能接受（同全局锁拦下时的样子）
+          result.code === 'locked'
+          ? { state: 'pending', outcome: '' }
+          : { state: 'rejected', outcome: result.message },
     )
     return result
   }
 
   function rejectPending(id: string): GatewayResult {
+    sweepPending()
     const item = store.state.pending.find((entry) => entry.id === id)
     if (!item || item.state !== 'pending') return reject('unknown', '没有这张待确认的订单')
     resolvePending(id, { state: 'rejected', outcome: '人拒绝了' })
     return { ok: true }
+  }
+
+  /** 入队后超过时限没人处理的待确认订单标 expired，不能再接受（决策记录 0029 第 6 节）。 */
+  function sweepPending() {
+    const cutoff = wallNow() - pendingTtl
+    if (!store.state.pending.some((item) => item.state === 'pending' && item.submittedAt <= cutoff)) return
+    bump({
+      pending: store.state.pending.map((item): PendingExecution =>
+        item.state === 'pending' && item.submittedAt <= cutoff
+          ? { ...item, state: 'expired', outcome: '超过 1 小时没人处理，已作废' }
+          : item,
+      ),
+    })
   }
 
   // ---- 保护单（持仓上的止盈止损） ----
@@ -1272,7 +1472,8 @@ export function createGateway(deps: GatewayDeps) {
    */
   function setProtection(accountId: string, instrument: string, input: ProtectionInput, by: By): GatewayResult {
     if (!allowedBy(by)) return actorResult()
-    if (isLocked()) return lockedResult()
+    const all = blockAll()
+    if (all) return all
     const account = accountOf(accountId)
     if (!account) return reject('account', '没有这个账户')
     const target = venueFor(account)
@@ -1311,6 +1512,21 @@ export function createGateway(deps: GatewayDeps) {
     }
     if (checked.size === 0 && legs.every((leg) => input[leg.key] !== null || !existing(leg.type)))
       return reject('invalid', '没有要设置的止盈止损')
+    if (lockEngaged()) {
+      // 新设或收紧止损是减少；移除、放松止损是增加；止盈不影响敞口（classify.ts）
+      const oldStop = existing('stop')
+      const newStop = checked.get('stopLoss')
+      const gated = lockGate(
+        classifyProtection(
+          {
+            current: oldStop?.stopPrice ? dec(oldStop.stopPrice) : null,
+            next: input.stopLoss === undefined ? undefined : input.stopLoss === null ? null : dec(newStop!),
+          },
+          long,
+        ),
+      )
+      if (gated) return gated
+    }
     for (const leg of legs) {
       const value = input[leg.key]
       const old = existing(leg.type)
@@ -1360,6 +1576,7 @@ export function createGateway(deps: GatewayDeps) {
       if (!added.ok || !added.ids) return reject('ledger', added.ok ? '台账没有返回委托号' : added.message)
       const id = added.ids[0]
       if (root) write({ type: 'order.update', updates: [{ id, patch: { exchangeOrderId: `oco:${root}` } }] })
+      deps.inflight?.before([{ id, accountId, venue: target.id }])
       const sent = target.submit(
         {
           id,
@@ -1375,6 +1592,7 @@ export function createGateway(deps: GatewayDeps) {
         },
         account,
       )
+      deps.inflight?.after([id])
       if (!sent.ok) {
         write({
           type: 'order.update',
@@ -1529,7 +1747,8 @@ export function createGateway(deps: GatewayDeps) {
         fills: trades.filter((trade) => trade.orderId === order.id).length,
       }
     }
-    const live = all.filter(isLiveOrder)
+    // 发出去以后没收到场所回话的（待核实）不接回场所：不自动重发
+    const live = all.filter((order) => isLiveOrder(order) && !deps.isUnverified?.(order.id))
     const entries = new Map<string, VenueRestoreIn>()
     for (const order of live) {
       const entry = restoreOf(order)
@@ -1540,7 +1759,7 @@ export function createGateway(deps: GatewayDeps) {
       }
       entries.set(order.id, entry)
     }
-    const restored = venue.restore([...entries.values()], fresh)
+    const restored = (venueFor(fresh) ?? venue).restore([...entries.values()], fresh)
     if (!restored.ok) return reject(restored.code, restored.message)
     bump({ ended: store.state.ended?.accountId === account.id ? null : store.state.ended })
     log.info('execution', `接着继续回放账户「${account.name}」，接回 ${live.length} 张挂单`)
@@ -1729,6 +1948,19 @@ export function createGateway(deps: GatewayDeps) {
     },
     /** 别的标签页改了锁（storage 事件）时让界面跟上。 */
     refreshLock: () => void isLocked(),
+    /** 锁或风险限额的存储读不出来的原因（reduce-only 模式下按锁着处理）；读得出来是 null。 */
+    unreadable: unreadableReason,
+    /** 装配了哪些场所（trading.watch 推给界面）。 */
+    venues: (): { id: string; source: string }[] => venues.map((item) => ({ id: item.id, source: item.source })),
+    /** 每秒一次（服务的时钟驱动）：风控评估、待确认订单过期。 */
+    tick() {
+      transaction(() => {
+        guard.syncAll()
+        sweepPending()
+      })
+    },
+    /** 待确认订单过期的清理（服务在读队列之前调）。 */
+    sweepPending,
     place,
     amend,
     cancel,
@@ -1788,6 +2020,11 @@ export function createGateway(deps: GatewayDeps) {
     /** 把请求校验一遍但不下单（界面做预检用）。 */
     check: (request: OrderRequest): GatewayResult => {
       const prepared = prepare(request)
+      // 预检也按锁判（服务里的网关）：锁着时增加敞口的单预检就回 locked，不写任何东西
+      if (lockEngaged()) {
+        const gated = lockGate('account' in prepared ? placeExposure(prepared, request.side) : null)
+        if (gated) return gated
+      }
       if (!('account' in prepared)) return prepared
       return (
         riskBlock(prepared, request.side, prepared.qty, false) ??

@@ -11,9 +11,9 @@ import {
   qtyPlaces,
   signedQty,
   tickPlaces,
-} from './format'
-import { BTC_PERP } from './test-data'
-import type { InstrumentSpec } from './types'
+} from './format.ts'
+import { BTC_PERP } from './test-data.ts'
+import type { InstrumentSpec } from './types.ts'
 
 // 数字的写法（#336）：价格、均价、数量、金额、手续费各一条规则，期望值是手算的。
 

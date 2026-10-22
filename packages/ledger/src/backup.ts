@@ -1,4 +1,4 @@
-import { normalize } from './num'
+import { normalize } from './num.ts'
 import {
   ACCOUNT_SOURCES,
   emptyRecords,
@@ -7,7 +7,7 @@ import {
   RECORD_KINDS,
   TAG_GROUPS,
   type LedgerRecords,
-} from './types'
+} from './types.ts'
 
 // 整库导出与导入（决策记录 0014，#236 决定 1：格式对不上时不清库，只读，先导出）。
 // 一个 JSON 文件：{ kind, version, exportedAt, counts, records }。选 JSON 而不是一包 CSV：成交里的手续费是嵌套数组、

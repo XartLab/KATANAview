@@ -35,11 +35,19 @@ export type Venue = {
   classes: readonly AssetClass[]
   products: readonly ProductType[]
   aliases?: readonly string[]
+  /**
+   * 交易所所在的时区（IANA 名）：图表时区选「交易所」时按它画。照 TradingView 的 LibrarySymbolInfo.timezone（品种带交易所时区，
+   * 2026-10-17 读自 issue #193 的转述，原页待核对）。加密货币交易所 7×24、没有本地的「一天」，一律 UTC（币安等日线就是 UTC 0 点切）；
+   * 传统交易所写所在地：CME 芝加哥、CBOE 芝加哥（指数与期权的时段按芝加哥时间，待核对）、纳斯达克与纽交所纽约、沪深上海、港交所香港。
+   * 交易时段与按交易所日历切日线是 #193 的第二步，不在这里。
+   */
+  timeZone: string
 }
 
 export const VENUES: readonly Venue[] = [
   {
     id: 'hyperliquid',
+    timeZone: 'UTC',
     name: 'Hyperliquid',
     mark: 'HL',
     classes: ['crypto', 'stocks', 'commodities', 'indices'],
@@ -48,15 +56,24 @@ export const VENUES: readonly Venue[] = [
   },
   {
     id: 'binance',
+    timeZone: 'UTC',
     name: 'Binance',
     mark: 'BN',
     classes: ['crypto', 'stocks', 'options'],
     products: ['spot', 'perp', 'future', 'option'],
     aliases: ['币安'],
   },
-  { id: 'coinbase', name: 'Coinbase', mark: 'CB', classes: ['crypto'], products: ['spot', 'perp', 'future'] },
+  {
+    id: 'coinbase',
+    timeZone: 'UTC',
+    name: 'Coinbase',
+    mark: 'CB',
+    classes: ['crypto'],
+    products: ['spot', 'perp', 'future'],
+  },
   {
     id: 'bybit',
+    timeZone: 'UTC',
     name: 'Bybit',
     mark: 'BY',
     classes: ['crypto', 'stocks', 'options'],
@@ -64,6 +81,7 @@ export const VENUES: readonly Venue[] = [
   },
   {
     id: 'okx',
+    timeZone: 'UTC',
     name: 'OKX',
     mark: 'OK',
     classes: ['crypto', 'stocks', 'options'],
@@ -72,18 +90,27 @@ export const VENUES: readonly Venue[] = [
   },
   {
     id: 'deribit',
+    timeZone: 'UTC',
     name: 'Deribit',
     mark: 'DR',
     classes: ['crypto', 'options'],
     products: ['perp', 'future', 'option'],
   },
-  { id: 'gate', name: 'Gate', mark: 'GT', classes: ['crypto', 'stocks'], products: ['spot', 'perp', 'future'] },
-  { id: 'bitfinex', name: 'Bitfinex', mark: 'BF', classes: ['crypto'], products: ['spot', 'perp'] },
-  { id: 'bitmex', name: 'BitMEX', mark: 'BX', classes: ['crypto'], products: ['perp', 'future'] },
-  { id: 'bitstamp', name: 'Bitstamp', mark: 'BS', classes: ['crypto'], products: ['spot'] },
-  { id: 'upbit', name: 'Upbit', mark: 'UP', classes: ['crypto'], products: ['spot'] },
+  {
+    id: 'gate',
+    timeZone: 'UTC',
+    name: 'Gate',
+    mark: 'GT',
+    classes: ['crypto', 'stocks'],
+    products: ['spot', 'perp', 'future'],
+  },
+  { id: 'bitfinex', timeZone: 'UTC', name: 'Bitfinex', mark: 'BF', classes: ['crypto'], products: ['spot', 'perp'] },
+  { id: 'bitmex', timeZone: 'UTC', name: 'BitMEX', mark: 'BX', classes: ['crypto'], products: ['perp', 'future'] },
+  { id: 'bitstamp', timeZone: 'UTC', name: 'Bitstamp', mark: 'BS', classes: ['crypto'], products: ['spot'] },
+  { id: 'upbit', timeZone: 'UTC', name: 'Upbit', mark: 'UP', classes: ['crypto'], products: ['spot'] },
   {
     id: 'cme',
+    timeZone: 'America/Chicago',
     name: 'CME',
     mark: 'CM',
     classes: ['futures', 'commodities', 'indices', 'forex', 'options'],
@@ -92,16 +119,33 @@ export const VENUES: readonly Venue[] = [
   },
   {
     id: 'nasdaq',
+    timeZone: 'America/New_York',
     name: 'NASDAQ',
     mark: 'NQ',
     classes: ['stocks', 'indices'],
     products: ['spot'],
     aliases: ['纳斯达克'],
   },
-  { id: 'nyse', name: 'NYSE', mark: 'NY', classes: ['stocks'], products: ['spot'], aliases: ['纽交所'] },
-  { id: 'cboe', name: 'CBOE', mark: 'CE', classes: ['stocks', 'indices', 'options'], products: ['spot', 'option'] },
+  {
+    id: 'nyse',
+    timeZone: 'America/New_York',
+    name: 'NYSE',
+    mark: 'NY',
+    classes: ['stocks'],
+    products: ['spot'],
+    aliases: ['纽交所'],
+  },
+  {
+    id: 'cboe',
+    timeZone: 'America/Chicago',
+    name: 'CBOE',
+    mark: 'CE',
+    classes: ['stocks', 'indices', 'options'],
+    products: ['spot', 'option'],
+  },
   {
     id: 'sse',
+    timeZone: 'Asia/Shanghai',
     name: '上交所',
     mark: '沪',
     classes: ['stocks', 'indices'],
@@ -110,6 +154,7 @@ export const VENUES: readonly Venue[] = [
   },
   {
     id: 'szse',
+    timeZone: 'Asia/Shanghai',
     name: '深交所',
     mark: '深',
     classes: ['stocks', 'indices'],
@@ -118,6 +163,7 @@ export const VENUES: readonly Venue[] = [
   },
   {
     id: 'hkex',
+    timeZone: 'Asia/Hong_Kong',
     name: '港交所',
     mark: '港',
     classes: ['stocks', 'indices', 'futures', 'options'],
@@ -127,7 +173,14 @@ export const VENUES: readonly Venue[] = [
 ]
 
 /** 模拟市场（决策记录 0009）：只在开发与测试里有数据。能按代码解析出来，但不进交易所列表。 */
-export const SIM_VENUE: Venue = { id: 'sim', name: '模拟', mark: '模', classes: ['crypto'], products: ['spot', 'perp'] }
+export const SIM_VENUE: Venue = {
+  id: 'sim',
+  timeZone: 'UTC',
+  name: '模拟',
+  mark: '模',
+  classes: ['crypto'],
+  products: ['spot', 'perp'],
+}
 
 const VENUE_INDEX = new Map([...VENUES, SIM_VENUE].map((venue) => [venue.id, venue]))
 export const venueById = (id: string): Venue | undefined => VENUE_INDEX.get(id)
@@ -201,5 +254,8 @@ export function parseSymbolRef(ref: string): SymbolRef {
   if (at <= 0) return { code: ref, venue: null }
   return { code: ref.slice(0, at), venue: venueById(ref.slice(at + 1)) ?? null }
 }
+
+/** 品种（代码@数据源）所在交易所的时区；交易所不认识或没写 @ 时是 null（不猜）。 */
+export const symbolTimeZone = (ref: string): string | null => parseSymbolRef(ref).venue?.timeZone ?? null
 
 export const formatSymbolRef = (code: string, venue: string) => `${code}@${venue}`

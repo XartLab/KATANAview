@@ -1,0 +1,193 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, test, type Page } from '@playwright/test'
+import { createFakeBinance, type FakeBinance } from '../packages/service/src/dev/fake-binance.ts'
+import { openViaService, startService, type TestService } from './service-feed-support'
+
+// 币安公开行情经本机服务的浏览器测试（#325）：真的服务进程（开发 / 测试入口，币安连接器指向本机的假币安）、真的 WebSocket、真的图。
+// 假币安（dev/fake-binance.ts）回放 2026-10-17 真实抓取的 exchangeInfo / ticker 样本（fixtures/），K 线历史是照真实样本的形状合成的
+// （数值是合成的，一分钟一根，收盘价 = 80000 + 第几根，所以断言能认出每一根是不是对的）。沙箱连不上币安，真连接由用户在自己电脑上验证（PR 里写了步骤）。
+// 每个用例自己起服务与假币安，在 dpr-1 里串行跑一遍。
+
+test.describe.configure({ mode: 'serial' })
+
+const MINUTE = 60_000
+const minuteOf = (time: number) => Math.floor(time / MINUTE) * MINUTE
+const FIXTURES = join(process.cwd(), 'packages/service/src/exchanges/binance/fixtures')
+const fixture = (name: string) => JSON.parse(readFileSync(join(FIXTURES, name), 'utf8')) as Record<string, any>
+
+/** 重连、补历史都用很短的间隔，测试不用干等（正式值见 BINANCE_TUNING）。 */
+const TUNING = {
+  backoff: { baseMs: 50, maxMs: 300 },
+  idleMs: 8000,
+  stableMs: 500,
+  syncMs: 20,
+  timeoutMs: 3000,
+  defaultPauseMs: 500,
+  retryMs: 50,
+}
+
+let service: TestService | null = null
+let fake: FakeBinance | null = null
+test.afterEach(async () => {
+  await service?.stop('SIGKILL')
+  service = null
+  await fake?.close()
+  fake = null
+})
+
+/** 合成的历史：从 BASE 起每分钟一根；交易所「现在」走到 latest.time 这一根。 */
+function history(now: number) {
+  const base = minuteOf(now) - 300 * MINUTE
+  const state = { latest: minuteOf(now) - 5 * MINUTE }
+  const closeOf = (time: number) => 80_000 + (time - base) / MINUTE
+  const row = (time: number) => {
+    const close = closeOf(time)
+    return [
+      time,
+      String(close - 1),
+      String(close + 2),
+      String(close - 2),
+      String(close),
+      '1.5',
+      time + MINUTE - 1,
+      '1000',
+      10,
+      '0.7',
+      '500',
+      '0',
+    ]
+  }
+  return { state, closeOf, base, row }
+}
+
+async function start(now = Date.now()) {
+  const exchange = (fake = await createFakeBinance())
+  const spot = fixture('spot-rest.json')
+  const futures = fixture('futures-rest.json')
+  exchange.on('spot', '/api/v3/exchangeInfo', { body: spot.spot_exchangeInfo_BTCUSDT })
+  exchange.on('perp', '/fapi/v1/exchangeInfo', { body: futures.fut_exchangeInfo_BTCUSDT })
+  exchange.on('spot', '/api/v3/ticker/24hr', { body: [spot.spot_ticker24hr] })
+  exchange.on('perp', '/fapi/v1/ticker/24hr', { body: [futures.fut_ticker24hr] })
+  const synthetic = history(now)
+  exchange.on('spot', '/api/v3/klines', ({ query }) => {
+    const limit = Number(query.limit ?? 500)
+    const from = query.startTime === undefined ? synthetic.base : Math.max(synthetic.base, Number(query.startTime))
+    const until = Math.min(synthetic.state.latest, query.endTime === undefined ? Infinity : Number(query.endTime))
+    const times: number[] = []
+    for (let time = from; time <= until; time += MINUTE) times.push(time)
+    return { body: (query.startTime === undefined ? times.slice(-limit) : times.slice(0, limit)).map(synthetic.row) }
+  })
+  service = await startService({ KATANA_BINANCE: JSON.stringify({ endpoints: exchange.endpoints, tuning: TUNING }) })
+  return { exchange, ...synthetic }
+}
+
+const bars = (page: Page) =>
+  page.evaluate(
+    () =>
+      window.panelHarness
+        .chart()
+        ?.mainSeries()
+        .bars()
+        .map((bar) => ({ time: bar.time, close: bar.close })) ?? [],
+  )
+const loaded = (page: Page) =>
+  page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
+    timeout: 20_000,
+  })
+/** 流里 kline 消息的负载（形状同 2026-10-17 抓到的真实消息；数值是合成的）。 */
+const klineEvent = (time: number, close: number) => ({
+  e: 'kline',
+  E: time + 1000,
+  s: 'BTCUSDT',
+  k: {
+    t: time,
+    T: time + MINUTE - 1,
+    s: 'BTCUSDT',
+    i: '1m',
+    o: String(close - 1),
+    c: String(close),
+    h: String(close + 2),
+    l: String(close - 2),
+    v: '2.5',
+    n: 20,
+    x: false,
+    q: '1',
+    V: '1',
+    Q: '1',
+  },
+})
+const OPEN = {
+  kind: 'chart',
+  symbol: 'BTCUSDT@binance',
+  settings: { timeframe: 'M1' },
+  connections: ['service:binance'],
+} as const
+
+test('币安现货的图：历史柱来自币安的 K 线接口，实时柱来自 kline 流，没有假数据', async ({ page }) => {
+  const { exchange, state, closeOf } = await start()
+  await openViaService(page, () => service!.main(), OPEN)
+  await loaded(page)
+  const first = await bars(page)
+  expect(first.at(-1)).toEqual({ time: state.latest, close: closeOf(state.latest) })
+  // 每一根都是假币安历史里的那一根（不是模拟市场出的）。
+  expect(first.every((bar) => bar.close === closeOf(bar.time))).toBe(true)
+  expect(first.length).toBeGreaterThan(100)
+
+  await expect.poll(() => exchange.sockets('spot')[0]?.streams.has('btcusdt@kline_1m')).toBe(true)
+  expect([...exchange.sockets('spot')[0].streams]).toContain('btcusdt@kline_1m')
+  const next = state.latest + MINUTE
+  exchange.sockets('spot')[0].push('btcusdt@kline_1m', klineEvent(next, 90_123.5))
+  await expect.poll(async () => (await bars(page)).at(-1), { timeout: 10_000 }).toEqual({ time: next, close: 90_123.5 })
+})
+
+test('网断了又恢复：面板写明币安行情断开的真实原因，恢复后错过的柱从 REST 补上，没有断档', async ({ page }) => {
+  const { exchange, state, closeOf } = await start()
+  await openViaService(page, () => service!.main(), OPEN)
+  await loaded(page)
+  await expect.poll(() => exchange.sockets('spot')[0]?.streams.has('btcusdt@kline_1m')).toBe(true)
+  const before = (await bars(page)).at(-1)!
+  expect(before.time).toBe(state.latest)
+  // 实时流在走（正常时每 2 秒推一次正在走的那根）：补缺口的起点就是最后收到的这根。
+  exchange.sockets('spot')[0].push('btcusdt@kline_1m', klineEvent(state.latest, closeOf(state.latest)))
+
+  exchange.refuseUpgrades(503)
+  exchange.dropAll()
+  await expect(page.locator('#pane .kc-chart-badges')).toContainText('币安', { timeout: 10_000 })
+  // 断开时图上已有的柱留着，不清空、不画假数据。
+  expect((await bars(page)).length).toBeGreaterThan(100)
+
+  // 断着的时候交易所那头走了 3 分钟。
+  state.latest += 3 * MINUTE
+  exchange.refuseUpgrades(null)
+  await expect.poll(async () => (await bars(page)).at(-1)?.time, { timeout: 20_000 }).toBe(state.latest)
+  await expect(page.locator('#pane .kc-chart-badges', { hasText: '币安' })).toHaveCount(0, { timeout: 10_000 })
+  const tail = (await bars(page)).filter((bar) => bar.time >= before.time)
+  expect(tail.map((bar) => bar.time)).toEqual([0, 1, 2, 3].map((step) => before.time + step * MINUTE))
+  expect(tail.every((bar) => bar.close === closeOf(bar.time))).toBe(true)
+})
+
+test('币安上不去（地区限制）：面板说真实原因，不放样本数据', async ({ page }) => {
+  const { exchange } = await start()
+  exchange.on('spot', '/api/v3/klines', { status: 451, body: {} })
+  exchange.refuseUpgrades(451)
+  await openViaService(page, () => service!.main(), OPEN)
+  await expect(page.locator('#pane')).toContainText('地区', { timeout: 20_000 })
+  expect(await bars(page)).toEqual([])
+})
+
+test('连接开关：关掉就断开币安、面板回到未连接；再打开重新连上', async ({ page }) => {
+  const { exchange, state } = await start()
+  await openViaService(page, () => service!.main(), OPEN)
+  await loaded(page)
+  await expect.poll(() => exchange.sockets('spot').length).toBe(1)
+
+  await page.evaluate(() => window.panelHarness.setConnection('service:binance', false))
+  await expect(page.getByText('未连接')).toBeVisible({ timeout: 10_000 })
+  await expect.poll(() => exchange.sockets('spot').length, { timeout: 10_000 }).toBe(0)
+
+  await page.evaluate(() => window.panelHarness.setConnection('service:binance', true))
+  await loaded(page)
+  await expect.poll(() => exchange.sockets('spot').length, { timeout: 10_000 }).toBe(1)
+  expect((await bars(page)).at(-1)?.time).toBe(state.latest)
+})

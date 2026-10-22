@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { formatTime } from '../kit/time-format'
+import { formatTime } from '../../time/format'
 import {
   TIME_AXIS_HEIGHT,
   drawOverlay,

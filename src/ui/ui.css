@@ -863,7 +863,9 @@
 
 /* 数字逐位滚动（RollingText）：照 OpenMarket，120ms ease-out；整串数字同时闪 150ms 涨色 / 跌色。 */
 .k-roll {
-  display: inline-flex;
+  /* inline-block 而不是 inline-flex：flex 容器里每一位是一个块，innerText 与复制会在每位之间插换行 */
+  display: inline-block;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .k-roll[data-direction='up'] {
@@ -878,13 +880,14 @@
   overflow: hidden;
   vertical-align: bottom;
 }
-.k-roll-out {
+.k-roll-slot[data-from]::before {
+  content: attr(data-from);
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 .k-roll-in,
-.k-roll-out {
+.k-roll-slot[data-from]::before {
   display: inline-block;
   animation-duration: 0.12s;
   animation-timing-function: ease-out;
@@ -893,13 +896,13 @@
 .k-roll[data-direction='up'] .k-roll-in {
   animation-name: k-roll-in-up;
 }
-.k-roll[data-direction='up'] .k-roll-out {
+.k-roll[data-direction='up'] .k-roll-slot[data-from]::before {
   animation-name: k-roll-out-up;
 }
 .k-roll[data-direction='down'] .k-roll-in {
   animation-name: k-roll-in-down;
 }
-.k-roll[data-direction='down'] .k-roll-out {
+.k-roll[data-direction='down'] .k-roll-slot[data-from]::before {
   animation-name: k-roll-out-down;
 }
 @keyframes k-flash-up {

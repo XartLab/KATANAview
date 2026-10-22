@@ -1,5 +1,5 @@
-import { groupKey, isEffective, type LedgerData } from './data'
-import { canon, dec, ZERO } from './num'
+import { groupKey, isEffective, type LedgerData } from './data.ts'
+import { canon, dec, ZERO } from './num.ts'
 import {
   pairFills,
   unrealizedPnl,
@@ -9,9 +9,9 @@ import {
   type Match,
   type PairResult,
   type SpecIn,
-} from './pairing'
-import { buildTrips, type Trip, type TripFill } from './trips'
-import type { Account, Money, Trade } from './types'
+} from './pairing.ts'
+import { buildTrips, type Trip, type TripFill } from './trips.ts'
+import type { Account, Money, Trade } from './types.ts'
 
 // 派生：持仓、开平仓配对、账户汇总。按（账户，品种）缓存配对结果，缓存键是分组的版本戳加账户的记账方法 / 持仓模式：
 // 补录、导入一批成交只重算受影响的那几个分组（决策记录 0014）。

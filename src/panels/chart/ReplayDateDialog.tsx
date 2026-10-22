@@ -2,16 +2,18 @@ import { useSelector } from '@tanstack/react-store'
 import { useId, useState, type FormEvent } from 'react'
 import { useServiceSources } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
+import { zoneLabel } from '../../time/zone'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { parseDateTime, toInputs, zoneOf } from './go-to-date'
+import { useChartZone } from './chart-zone'
+import { parseDateTime, toInputs } from './go-to-date'
 import { startFromDate } from './replay-session'
 
 // 回放的「选择日期…」（#251，照 TradingView：选一个日期当起点，含「选第一个可用日」；选的日期没有数据时从第一根可用的开始）。
-// 日期与时刻按图表的时区设置解读，跟「转到日期」一样；时刻留空是当天 0 点。
+// 日期与时刻按这张图的时区解读（输入框下面写明是哪个），跟「转到日期」一样；时刻留空是当天 0 点。
 
 export function ReplayDateDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
   // 每次打开都从头来（换 key 重建表单）。
@@ -28,8 +30,10 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
   useServiceSources()
-  const zone = zoneOf(ctx.settings.timezone)
+  const zone = useChartZone(ctx)
   const formId = useId()
+  // 偏移（夏令时）按打开这一刻算，不在渲染里取时间。
+  const [openedAt] = useState(() => Date.now())
   const symbol = ctx.instance.symbol
   const first = symbol ? (sourceFor(symbol, connections, ctx.instance.id)?.firstTime ?? null) : null
   const [date, setDate] = useState('')
@@ -52,8 +56,7 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
         if (!next) onClose()
       }}
       title="选择回放起点"
-      meta={zone === 'local' ? '本地时间' : 'UTC'}
-      description="选一个日期和时刻当回放的起点；起点落在哪根 K 线就从哪根开始，早于最早有数据的时刻就从第一根可用的开始。"
+      description="选一个日期和时刻当回放的起点（按这张图的时区解读）；起点落在哪根 K 线就从哪根开始，早于最早有数据的时刻就从第一根可用的开始。"
       width={460}
       footer={
         <>
@@ -100,6 +103,9 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
             选第一个可用日
           </Button>
         </div>
+        <p className="kc-goto-help" data-testid="replay-zone">
+          日期和时刻按 {zoneLabel(zone, openedAt)} 解读。
+        </p>
         <p className="kc-goto-help">时刻留空是当天 0 点。选的日期没有数据时，从第一根可用的开始。</p>
         <p className={`kc-goto-message${error ? ' is-bad' : ''}`} role="alert">
           {error ?? ''}
