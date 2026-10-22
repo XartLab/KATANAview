@@ -9,6 +9,7 @@ import {
   type EngineView,
 } from '@katanaview/market/wire'
 import { describe, expect, it } from 'vite-plus/test'
+import '../i18n/i18n'
 import { createEngineStore, describeEngine } from './engine'
 
 // 界面一侧的引擎订阅（#409）：经真的通道服务（内存传输）拿视图、发停止，结果记在 stop 里；以及引擎那盏灯怎么算。

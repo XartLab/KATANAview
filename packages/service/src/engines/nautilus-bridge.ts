@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// 给界面的消息写英文（决策记录 0034：服务的消息是稳定的英文，界面按需翻）。
 // 外部引擎（Nautilus）的桥的客户端（#409，docs/architecture/trading/engines.md「桥：只读 + 停止」）：
 // 引擎进程（k-atana 的 engine_node）自己在本机开 WebSocket，服务去连它；连不上就按退避一直试，引擎什么时候起来都能接上。
 // 服务不拉起引擎：引擎闭源、面板开源，两边只认线上的帧（形状与校验在 @katanaview/market/wire 的 engine.ts）。
@@ -83,29 +84,36 @@ export function createEngineBridge(options: EngineBridgeOptions = {}): EngineBri
         try {
           frame = JSON.parse(text)
         } catch {
-          return publish({ ...view, message: '引擎桥发来的不是 JSON' })
+          return publish({ ...view, message: 'engine bridge sent a frame that is not JSON' })
         }
         const type = (frame as { type?: unknown } | null)?.type
         if (type === 'ack') {
           const ack = engineAckSchema.safeParse(frame)
           if (ack.success)
-            settleStops(ack.data.ok ? { ok: true } : { ok: false, message: ack.data.message ?? '引擎没说原因' })
+            settleStops(
+              ack.data.ok ? { ok: true } : { ok: false, message: ack.data.message ?? 'the engine gave no reason' },
+            )
           return
         }
-        if (type === 'error') return options.log?.(`引擎桥回了错误：${text.slice(0, 200)}`)
+        if (type === 'error') return options.log?.(`engine bridge replied with an error: ${text.slice(0, 200)}`)
         const snapshot = engineSnapshotSchema.safeParse(frame)
         if (!snapshot.success) {
-          options.log?.('引擎桥的快照形状不对', snapshot.error)
-          return publish({ ...view, message: '引擎桥的快照形状不对（协议版本对不上？）' })
+          options.log?.('engine bridge snapshot has the wrong shape', snapshot.error)
+          return publish({
+            ...view,
+            message: 'engine bridge snapshot has the wrong shape (protocol version mismatch?)',
+          })
         }
         publish({ link: 'connected', url, snapshot: snapshot.data, receivedAt: now() })
       },
       close: (info) => {
-        settleStops({ ok: false, message: '和引擎的连接断了，没收到停止回执' })
+        settleStops({ ok: false, message: 'lost the connection to the engine before the stop was acknowledged' })
         publish({
           ...view,
           link: 'connecting',
-          message: info.error ? `连不上引擎：${info.error}` : '引擎没有在运行（或桥断了），正在重连',
+          message: info.error
+            ? `cannot reach the engine: ${info.error}`
+            : 'the engine is not running (or the bridge closed); reconnecting',
         })
       },
     },
@@ -120,11 +128,14 @@ export function createEngineBridge(options: EngineBridgeOptions = {}): EngineBri
     },
     stop() {
       if (!socket.isOpen() || !socket.send(JSON.stringify({ type: 'stop' })))
-        return Promise.resolve({ ok: false, message: '引擎没有连上，停止指令没有发出去' })
+        return Promise.resolve({ ok: false, message: 'not connected to the engine; the stop was not sent' })
       return new Promise<EngineStopResult>((resolve) => {
         const timer = setTimeout(() => {
           waiting = waiting.filter((item) => item !== done)
-          resolve({ ok: false, message: `${Math.round(stopTimeoutMs / 1000)} 秒内没收到引擎的停止回执` })
+          resolve({
+            ok: false,
+            message: `no stop acknowledgement from the engine within ${Math.round(stopTimeoutMs / 1000)} s`,
+          })
         }, stopTimeoutMs)
         const done = (result: EngineStopResult) => {
           clearTimeout(timer)
@@ -135,7 +146,7 @@ export function createEngineBridge(options: EngineBridgeOptions = {}): EngineBri
     },
     close() {
       socket.stop()
-      settleStops({ ok: false, message: '本机服务关了' })
+      settleStops({ ok: false, message: 'the local service is shutting down' })
       listeners.clear()
     },
   }

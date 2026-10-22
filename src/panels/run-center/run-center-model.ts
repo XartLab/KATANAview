@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 运行中心（#409）的纯逻辑：把引擎桥的一帧快照拆成界面要的几张表。不碰 React。
 
+import { t } from '@lingui/core/macro'
 import type { EngineFill, EngineOrder, EngineSnapshot, EngineStrategy } from '@katanaview/market/wire'
 
 /** Nautilus 的终态订单状态（OrderStatus）：这些不再是「挂着的单」。 */
@@ -8,8 +9,21 @@ const FINISHED = new Set(['FILLED', 'CANCELED', 'REJECTED', 'EXPIRED', 'DENIED']
 
 export const isWorking = (order: EngineOrder) => !FINISHED.has(order.orderStatus)
 
-/** 订单在计划里是哪一腿（引擎给单打的 role 标签）。 */
-export const ROLE_NAMES: Record<string, string> = { entry: '入场', stop: '止损', tp: '止盈', exit: '平仓' }
+/** 订单在计划里是哪一腿（引擎给单打的 role 标签）；认不得的原样写。 */
+export function roleName(role: string): string {
+  switch (role) {
+    case 'entry':
+      return t`入场`
+    case 'stop':
+      return t`止损`
+    case 'tp':
+      return t`止盈`
+    case 'exit':
+      return t`平仓`
+    default:
+      return role
+  }
+}
 
 export type PlanRow = {
   strategy: EngineStrategy
@@ -73,24 +87,46 @@ export function lastOrderAt(snapshot: EngineSnapshot): number | null {
   return latest
 }
 
-export const SIDE_NAMES: Record<string, string> = {
-  long: '多',
-  short: '空',
-  BUY: '买',
-  SELL: '卖',
-  LONG: '多',
-  SHORT: '空',
-  FLAT: '平',
+/** 方向：计划的 long / short，订单的 BUY / SELL，持仓的 LONG / SHORT / FLAT（Nautilus 的枚举名）；认不得的原样写。 */
+export function sideName(side: string): string {
+  switch (side) {
+    case 'long':
+    case 'LONG':
+      return t`多`
+    case 'short':
+    case 'SHORT':
+      return t`空`
+    case 'BUY':
+      return t`买`
+    case 'SELL':
+      return t`卖`
+    case 'FLAT':
+      return t`平`
+    default:
+      return side
+  }
 }
 
-/** 策略状态（Nautilus ComponentState）→ 中文。 */
-export const STATE_NAMES: Record<string, string> = {
-  RUNNING: '运行中',
-  STOPPED: '已停止',
-  STOPPING: '正在停',
-  STARTING: '正在启动',
-  READY: '就绪',
-  DEGRADED: '降级',
-  FAULTED: '出错',
-  DISPOSED: '已释放',
+/** 策略状态（Nautilus ComponentState）；认不得的原样写。 */
+export function stateName(state: string): string {
+  switch (state) {
+    case 'RUNNING':
+      return t`运行中`
+    case 'STOPPED':
+      return t`已停止`
+    case 'STOPPING':
+      return t`正在停`
+    case 'STARTING':
+      return t`正在启动`
+    case 'READY':
+      return t`就绪`
+    case 'DEGRADED':
+      return t`降级`
+    case 'FAULTED':
+      return t`出错`
+    case 'DISPOSED':
+      return t`已释放`
+    default:
+      return state
+  }
 }

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EngineSnapshot } from '@katanaview/market/wire'
+import { I18nProvider } from '@lingui/react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import type { EngineState, EngineStore } from '../../connections/engine'
+import { activateLocale, i18n } from '../../i18n/i18n'
 import { CATALOG_ITEMS } from '../catalog'
 import type { PanelContext } from '../kit/types'
 import { isBuilt, specFor } from '../registry'
@@ -99,7 +101,12 @@ const fixed = (state: EngineState): EngineStore => ({
   stop: async () => ({ ok: true }),
 })
 
-const render = (state: EngineState) => renderToString(<RunCenterBody ctx={{} as PanelContext} store={fixed(state)} />)
+const render = (state: EngineState) =>
+  renderToString(
+    <I18nProvider i18n={i18n}>
+      <RunCenterBody ctx={{} as PanelContext} store={fixed(state)} />
+    </I18nProvider>,
+  )
 
 const connected = (snapshot: EngineSnapshot = SNAPSHOT): EngineState => ({
   view: { link: 'connected', url: 'ws://127.0.0.1:47710', snapshot, receivedAt: NOW },
@@ -170,5 +177,18 @@ describe('运行中心', () => {
     const html = render(connected(broken))
     expect(html).toContain('is-error')
     expect(html).toContain('modify_order 被拒')
+  })
+
+  it('切到英文：标题、执行端、停止按钮都是英文', async () => {
+    await activateLocale('en')
+    try {
+      const html = render(connected())
+      expect(html).toContain('Replay (local prices, simulated fills)')
+      expect(html).toContain('Stop engine')
+      expect(html).toContain('Stop trailed by')
+      expect(html).not.toContain('停止引擎')
+    } finally {
+      await activateLocale('zh-CN')
+    }
   })
 })

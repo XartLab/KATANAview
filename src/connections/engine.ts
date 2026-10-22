@@ -2,6 +2,7 @@
 // 外部引擎（Nautilus，#409）在界面一侧：订阅本机服务的 engine.watch，记着最近的引擎视图；发停止并记着停止的结果。
 // 不碰 React 与 DOM。引擎是它自己专用账户的网关（docs/architecture/trading/engines.md）：这里只读、只能叫它停，没有下单的入口。
 
+import { t } from '@lingui/core/macro'
 import {
   engineFresh,
   request,
@@ -40,7 +41,7 @@ const INITIAL: EngineState = { view: null, stop: { status: 'idle' } }
 const asStopResult = (body: unknown): EngineStopResult => {
   const value = body as { ok?: unknown; message?: unknown } | null
   if (value && value.ok === true) return { ok: true }
-  const message = value && typeof value.message === 'string' ? value.message : '引擎没有说原因'
+  const message = value && typeof value.message === 'string' ? value.message : t`引擎没有说原因`
   return { ok: false, message }
 }
 
@@ -138,28 +139,40 @@ export type EngineLight = { led: 'off' | 'ok' | 'warn' | 'danger'; text: string;
 /** 引擎这盏灯：服务没有引擎 / 正在连 / 连着且新鲜 / 帧停了（过时）/ 引擎自己停了。 */
 export function describeEngine(state: EngineState, at: number): EngineLight {
   const { view } = state
-  if (!view) return { led: 'off', text: '未连接', detail: state.message ?? '本机服务没有连上' }
-  if (view.link === 'off') return { led: 'off', text: '未配置', detail: view.message ?? '本机服务没有配外部引擎' }
+  if (!view) return { led: 'off', text: t`未连接`, detail: state.message ?? t`本机服务没有连上` }
+  if (view.link === 'off') return { led: 'off', text: t`未配置`, detail: view.message ?? t`本机服务没有配外部引擎` }
   if (!view.snapshot)
-    return { led: 'warn', text: '等引擎', detail: view.message ?? `正在连引擎桥 ${view.url}：引擎要先在本机跑起来` }
+    return { led: 'warn', text: t`等引擎`, detail: view.message ?? t`正在连引擎桥 ${view.url}：引擎要先在本机跑起来` }
   const fresh = engineFresh(view, at)
   // 引擎自己停了：桥跟着关是正常的，不算「没有回音」。
   if (view.snapshot.engine.state !== 'running')
-    return { led: 'off', text: '已停止', detail: fresh ? '引擎节点停了' : '引擎节点停了并已退出，下面是最后一帧' }
-  if (!fresh) return { led: 'warn', text: '没有回音', detail: view.message ?? '引擎桥断了，下面是最后一帧' }
+    return {
+      led: 'off',
+      text: t`已停止`,
+      detail: fresh ? t`引擎节点停了` : t`引擎节点停了并已退出，下面是最后一帧`,
+    }
+  if (!fresh) return { led: 'warn', text: t`没有回音`, detail: view.message ?? t`引擎桥断了，下面是最后一帧` }
   const errors = view.snapshot.strategies.reduce((sum, strategy) => sum + strategy.errors.length, 0)
   const where = `${view.snapshot.engine.node} · ${view.snapshot.engine.venue}`
   return errors > 0
-    ? { led: 'danger', text: '运行中，有错误', detail: `策略报了 ${errors} 个错误` }
-    : { led: 'ok', text: '运行中', detail: where }
+    ? { led: 'danger', text: t`运行中，有错误`, detail: t`策略报了 ${errors} 个错误` }
+    : { led: 'ok', text: t`运行中`, detail: where }
 }
 
-/** 执行端的名字：标清楚来源，回放、模拟、实盘不混（AGENTS.md 底线）。 */
-export const EXEC_NAMES: Record<string, string> = {
-  replay: '回放（本地价格，模拟撮合）',
-  sandbox: '模拟撮合（实时行情）',
-  'okx-demo': 'OKX 模拟盘',
-  'okx-live': 'OKX 实盘（真钱）',
+/** 执行端的名字：标清楚来源，回放、模拟、实盘不混（AGENTS.md 底线）。认不得的原样写。 */
+export function execName(exec: string): string {
+  switch (exec) {
+    case 'replay':
+      return t`回放（本地价格，模拟撮合）`
+    case 'sandbox':
+      return t`模拟撮合（实时行情）`
+    case 'okx-demo':
+      return t`OKX 模拟盘`
+    case 'okx-live':
+      return t`OKX 实盘（真钱）`
+    default:
+      return exec
+  }
 }
 
 // 应用里共用的那一个（主线程的服务链路）：有面板或顶栏的交易锁在看才开 engine.watch。

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/run-center.css'
+import { Trans, useLingui } from '@lingui/react/macro'
 import type { EngineSnapshot } from '@katanaview/market/wire'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { describeEngine, engine as sharedEngine, EXEC_NAMES, type EngineStore } from '../../connections/engine'
+import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/engine'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
@@ -10,15 +11,7 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import {
-  lastOrderAt,
-  planRows,
-  recentFills,
-  ROLE_NAMES,
-  SIDE_NAMES,
-  STATE_NAMES,
-  workingOrders,
-} from './run-center-model'
+import { lastOrderAt, planRows, recentFills, roleName, sideName, stateName, workingOrders } from './run-center-model'
 
 // 运行中心（目录「量化」组，#409）：看外部引擎（Nautilus）的自动运行在不在干活、做了什么、做得怎么样，能叫它停。
 // 引擎在自己的专用账户上跑、自己当网关（docs/architecture/trading/engines.md）：这里只读，唯一的动作是「停止」。
@@ -37,6 +30,7 @@ function useNow(): number {
 }
 
 export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelContext; store?: EngineStore }) {
+  const { t } = useLingui()
   const state = useSyncExternalStore(store.subscribe, store.get, store.get)
   const now = useNow()
   // 时间按显示时区写：时区变了要重画（子组件跟着这一层重画）。
@@ -50,16 +44,16 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
     <div className="kc-run">
       <header className="kc-run-head">
         <span className="kc-run-light">
-          <Led state={light.led} label={`引擎：${light.text}`} />
+          <Led state={light.led} label={t`引擎：${light.text}`} />
           <strong>{light.text}</strong>
           <span className="kc-run-detail">{light.detail}</span>
         </span>
         {snapshot && (
           <span
             className={`kc-run-exec${snapshot.engine.exec === 'okx-live' ? ' is-live' : ''}`}
-            title="执行端：回放、模拟、实盘不混"
+            title={t`执行端：回放、模拟、实盘不混`}
           >
-            {EXEC_NAMES[snapshot.engine.exec] ?? snapshot.engine.exec}
+            {execName(snapshot.engine.exec)}
           </span>
         )}
         <Button
@@ -68,30 +62,32 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
           disabled={!running || state.stop.status === 'pending'}
           onClick={() => setConfirming(true)}
         >
-          {state.stop.status === 'pending' ? '正在停…' : '停止引擎'}
+          {state.stop.status === 'pending' ? t`正在停…` : t`停止引擎`}
         </Button>
       </header>
       <StopLine state={state.stop} />
       {snapshot ? (
         <SnapshotView snapshot={snapshot} />
       ) : (
-        <PanelState tag="ENGINE" title={light.text === '未配置' ? '本机服务没有配外部引擎' : '没有引擎的数据'}>
+        <PanelState tag="ENGINE" title={state.view?.link === 'off' ? t`本机服务没有配外部引擎` : t`没有引擎的数据`}>
           <p>
-            自动运行由 k-atana 的引擎节点执行：在本机跑 <code>python scripts/katana.py engine --plan plan.json</code>（
-            <code>--exec replay</code> 回放一段价格，不连交易所），本机服务会自己连上它的桥。
+            <Trans>
+              自动运行由 k-atana 的引擎节点执行：在本机跑 <code>python scripts/katana.py engine --plan plan.json</code>
+              （<code>--exec replay</code> 回放一段价格，不连交易所），本机服务会自己连上它的桥。
+            </Trans>
           </p>
         </PanelState>
       )}
       <ConsoleDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title="停止引擎"
-        description="叫引擎节点停下"
+        title={t`停止引擎`}
+        description={t`叫引擎节点停下`}
         led="warn"
         width={420}
         footer={
           <>
-            <Button onClick={() => setConfirming(false)}>取消</Button>
+            <Button onClick={() => setConfirming(false)}>{t`取消`}</Button>
             <Button
               variant="danger"
               onClick={() => {
@@ -99,13 +95,13 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
                 void store.stop()
               }}
             >
-              停止
+              {t`停止`}
             </Button>
           </>
         }
       >
         <p className="kc-run-confirm">
-          引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，持仓不会被平掉。
+          <Trans>引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，持仓不会被平掉。</Trans>
         </p>
       </ConsoleDialog>
     </div>
@@ -114,30 +110,38 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
 
 function StopLine({ state }: { state: ReturnType<EngineStore['get']>['stop'] }) {
   if (state.status === 'idle' || state.status === 'pending') return null
-  return state.status === 'ok' ? (
-    <p className="kc-run-note" role="status">
-      引擎已确认停止（{formatTime(state.at)}）。交易所上的止损仍在。
-    </p>
-  ) : (
+  const at = formatTime(state.at)
+  if (state.status === 'ok')
+    return (
+      <p className="kc-run-note" role="status">
+        <Trans>引擎已确认停止（{at}）。交易所上的止损仍在。</Trans>
+      </p>
+    )
+  const message = state.message
+  return (
     <p className="kc-run-note is-warn" role="alert">
-      引擎未确认停止（{formatTime(state.at)}）：{state.message}。它可能还在跑，到运行引擎的那台机器上看一眼。
+      <Trans>
+        引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。
+      </Trans>
     </p>
   )
 }
 
 function SnapshotView({ snapshot }: { snapshot: EngineSnapshot }) {
+  const { t } = useLingui()
   const plans = planRows(snapshot)
   const orders = workingOrders(snapshot)
   const fills = recentFills(snapshot)
   const last = lastOrderAt(snapshot)
+  const lastText = last === null ? DASH : formatTime(last)
   return (
     <div className="kc-run-body">
-      <section aria-label="计划">
+      <section aria-label={t`计划`}>
         <h4 className="kc-run-title">
-          计划 <span>最近下单 {last === null ? DASH : formatTime(last)}</span>
+          {t`计划`} <span>{t`最近下单 ${lastText}`}</span>
         </h4>
         {plans.length === 0 ? (
-          <p className="kc-run-empty">引擎里没有计划</p>
+          <p className="kc-run-empty">{t`引擎里没有计划`}</p>
         ) : (
           <ul className="kc-run-plans">
             {plans.map(({ strategy, stopOrder, locked, working }) => (
@@ -145,24 +149,24 @@ function SnapshotView({ snapshot }: { snapshot: EngineSnapshot }) {
                 <div className="kc-run-plan-head">
                   <strong>{strategy.planId}</strong>
                   <span>{strategy.instrumentId}</span>
-                  <span>{SIDE_NAMES[strategy.side]}</span>
-                  <span>{strategy.done ? '已了结' : (STATE_NAMES[strategy.state] ?? strategy.state)}</span>
-                  <span>挂单 {working}</span>
+                  <span>{sideName(strategy.side)}</span>
+                  <span>{strategy.done ? t`已了结` : stateName(strategy.state)}</span>
+                  <span>{t`挂单 ${working}`}</span>
                 </div>
                 <dl className="kc-run-plan-nums">
-                  <dt>入场</dt>
+                  <dt>{t`入场`}</dt>
                   <dd>{strategy.entryPrice ?? DASH}</dd>
-                  <dt>止损</dt>
+                  <dt>{t`止损`}</dt>
                   <dd data-testid="run-stop">{strategy.stopPrice ?? DASH}</dd>
-                  <dt>{strategy.side === 'long' ? '最高' : '最低'}</dt>
+                  <dt>{strategy.side === 'long' ? t`最高` : t`最低`}</dt>
                   <dd>{strategy.extreme ?? DASH}</dd>
-                  <dt>止损已上移</dt>
+                  <dt>{t`止损已上移`}</dt>
                   <dd>{locked ?? DASH}</dd>
-                  <dt>交易所止损单</dt>
+                  <dt>{t`交易所止损单`}</dt>
                   <dd>{stopOrder ? `${stopOrder.triggerPrice ?? DASH} · ${stopOrder.orderStatus}` : DASH}</dd>
                 </dl>
                 {strategy.errors.length > 0 && (
-                  <ul className="kc-run-errors" role="alert" aria-label="策略错误">
+                  <ul className="kc-run-errors" role="alert" aria-label={t`策略错误`}>
                     {strategy.errors.map((error, index) => (
                       <li key={index}>{error}</li>
                     ))}
@@ -174,27 +178,27 @@ function SnapshotView({ snapshot }: { snapshot: EngineSnapshot }) {
         )}
       </section>
 
-      <section aria-label="持仓">
-        <h4 className="kc-run-title">持仓</h4>
+      <section aria-label={t`持仓`}>
+        <h4 className="kc-run-title">{t`持仓`}</h4>
         {snapshot.positions.length === 0 ? (
-          <p className="kc-run-empty">没有持仓</p>
+          <p className="kc-run-empty">{t`没有持仓`}</p>
         ) : (
           <table className="kc-run-table">
             <thead>
               <tr>
-                <th>品种</th>
-                <th>方向</th>
-                <th>数量</th>
-                <th>开仓均价</th>
-                <th>浮动盈亏</th>
-                <th>已实现</th>
+                <th>{t`品种`}</th>
+                <th>{t`方向`}</th>
+                <th>{t`数量`}</th>
+                <th>{t`开仓均价`}</th>
+                <th>{t`浮动盈亏`}</th>
+                <th>{t`已实现`}</th>
               </tr>
             </thead>
             <tbody>
               {snapshot.positions.map((position) => (
                 <tr key={`${position.instrumentId}|${position.strategyId}`}>
                   <td>{position.instrumentId}</td>
-                  <td>{SIDE_NAMES[position.positionSide] ?? position.positionSide}</td>
+                  <td>{sideName(position.positionSide)}</td>
                   <td>{position.quantity}</td>
                   <td>{position.avgPxOpen ?? DASH}</td>
                   <td>{position.unrealizedPnl ?? DASH}</td>
@@ -206,28 +210,28 @@ function SnapshotView({ snapshot }: { snapshot: EngineSnapshot }) {
         )}
       </section>
 
-      <section aria-label="挂单">
-        <h4 className="kc-run-title">挂单</h4>
+      <section aria-label={t`挂单`}>
+        <h4 className="kc-run-title">{t`挂单`}</h4>
         {orders.length === 0 ? (
-          <p className="kc-run-empty">没有挂单</p>
+          <p className="kc-run-empty">{t`没有挂单`}</p>
         ) : (
           <table className="kc-run-table">
             <thead>
               <tr>
-                <th>用途</th>
-                <th>方向</th>
-                <th>类型</th>
-                <th>数量</th>
-                <th>价格</th>
-                <th>触发价</th>
-                <th>状态</th>
+                <th>{t`用途`}</th>
+                <th>{t`方向`}</th>
+                <th>{t`类型`}</th>
+                <th>{t`数量`}</th>
+                <th>{t`价格`}</th>
+                <th>{t`触发价`}</th>
+                <th>{t`状态`}</th>
               </tr>
             </thead>
             <tbody>
               {orders.map((order) => (
                 <tr key={order.clientOrderId}>
-                  <td>{(order.role && ROLE_NAMES[order.role]) ?? order.role ?? DASH}</td>
-                  <td>{SIDE_NAMES[order.orderSide] ?? order.orderSide}</td>
+                  <td>{order.role ? roleName(order.role) : DASH}</td>
+                  <td>{sideName(order.orderSide)}</td>
                   <td>{order.orderType}</td>
                   <td>{order.quantity}</td>
                   <td>{order.price ?? DASH}</td>
@@ -240,20 +244,20 @@ function SnapshotView({ snapshot }: { snapshot: EngineSnapshot }) {
         )}
       </section>
 
-      <section aria-label="成交">
-        <h4 className="kc-run-title">成交</h4>
+      <section aria-label={t`成交`}>
+        <h4 className="kc-run-title">{t`成交`}</h4>
         {fills.length === 0 ? (
-          <p className="kc-run-empty">还没有成交</p>
+          <p className="kc-run-empty">{t`还没有成交`}</p>
         ) : (
           <table className="kc-run-table">
             <thead>
               <tr>
-                <th>时间</th>
-                <th>品种</th>
-                <th>方向</th>
-                <th>数量</th>
-                <th>价格</th>
-                <th>手续费</th>
+                <th>{t`时间`}</th>
+                <th>{t`品种`}</th>
+                <th>{t`方向`}</th>
+                <th>{t`数量`}</th>
+                <th>{t`价格`}</th>
+                <th>{t`手续费`}</th>
               </tr>
             </thead>
             <tbody>
@@ -261,7 +265,7 @@ function SnapshotView({ snapshot }: { snapshot: EngineSnapshot }) {
                 <tr key={fill.tradeId}>
                   <td>{fill.tsEvent === null ? DASH : formatTime(fill.tsEvent)}</td>
                   <td>{fill.instrumentId}</td>
-                  <td>{SIDE_NAMES[fill.orderSide] ?? fill.orderSide}</td>
+                  <td>{sideName(fill.orderSide)}</td>
                   <td>{fill.lastQty}</td>
                   <td>{fill.lastPx}</td>
                   <td>{fill.commission === null ? DASH : `${fill.commission} ${fill.commissionCurrency ?? ''}`}</td>
@@ -272,20 +276,20 @@ function SnapshotView({ snapshot }: { snapshot: EngineSnapshot }) {
         )}
       </section>
 
-      <section aria-label="账户">
+      <section aria-label={t`账户`}>
         <h4 className="kc-run-title">
-          账户 <span>{snapshot.account.accountId ?? DASH}</span>
+          {t`账户`} <span>{snapshot.account.accountId ?? DASH}</span>
         </h4>
         {snapshot.account.balances.length === 0 ? (
-          <p className="kc-run-empty">没有余额</p>
+          <p className="kc-run-empty">{t`没有余额`}</p>
         ) : (
           <table className="kc-run-table">
             <thead>
               <tr>
-                <th>币种</th>
-                <th>总额</th>
-                <th>可用</th>
-                <th>占用</th>
+                <th>{t`币种`}</th>
+                <th>{t`总额`}</th>
+                <th>{t`可用`}</th>
+                <th>{t`占用`}</th>
               </tr>
             </thead>
             <tbody>

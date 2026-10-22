@@ -44,7 +44,7 @@ describe('引擎桥的客户端', () => {
     fake.push({ v: 2, type: 'snapshot' })
     await until(() => views.at(-1)?.message !== undefined)
     expect(views.at(-1)?.snapshot?.strategies[0]?.planId).toBe('demo')
-    expect(views.at(-1)?.message).toContain('形状不对')
+    expect(views.at(-1)?.message).toContain('wrong shape')
   })
 
   it('桥断了标成正在重连、保留最后一帧，桥回来自己接上', async () => {
@@ -76,7 +76,7 @@ describe('引擎桥的客户端', () => {
     await fake.close()
     await until(() => views.at(-1)?.link === 'connecting')
     const gone = await bridge!.stop()
-    expect(gone).toEqual({ ok: false, message: '引擎没有连上，停止指令没有发出去' })
+    expect(gone).toEqual({ ok: false, message: 'not connected to the engine; the stop was not sent' })
     fake = await startFakeEngine() // afterEach 要关一个
   })
 

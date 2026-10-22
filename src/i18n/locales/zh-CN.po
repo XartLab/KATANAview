@@ -7,9 +7,323 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/connections/engine.ts
+msgid "OKX 实盘（真钱）"
+msgstr "OKX 实盘（真钱）"
+
+#: src/connections/engine.ts
+msgid "OKX 模拟盘"
+msgstr "OKX 模拟盘"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "买"
+msgstr "买"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "交易所止损单"
+msgstr "交易所止损单"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "价格"
+msgstr "价格"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "停止"
+msgstr "停止"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "停止引擎"
+msgstr "停止引擎"
+
+#: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "入场"
+msgstr "入场"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "最低"
+msgstr "最低"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "最近下单 {lastText}"
+msgstr "最近下单 {lastText}"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "最高"
+msgstr "最高"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "出错"
+msgstr "出错"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "卖"
+msgstr "卖"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "占用"
+msgstr "占用"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "取消"
+msgstr "取消"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "叫引擎节点停下"
+msgstr "叫引擎节点停下"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "可用"
+msgstr "可用"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "品种"
+msgstr "品种"
+
+#: src/connections/engine.ts
+msgid "回放（本地价格，模拟撮合）"
+msgstr "回放（本地价格，模拟撮合）"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "多"
+msgstr "多"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "就绪"
+msgstr "就绪"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "已了结"
+msgstr "已了结"
+
+#: src/connections/engine.ts
+#: src/panels/run-center/run-center-model.ts
+msgid "已停止"
+msgstr "已停止"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "已实现"
+msgstr "已实现"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "已释放"
+msgstr "已释放"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "币种"
+msgstr "币种"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "平"
+msgstr "平"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "平仓"
+msgstr "平仓"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "开仓均价"
+msgstr "开仓均价"
+
+#. placeholder {0}: light.text
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎：{0}"
+msgstr "引擎：{0}"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，持仓不会被平掉。"
+msgstr "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，持仓不会被平掉。"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎已确认停止（{at}）。交易所上的止损仍在。"
+msgstr "引擎已确认停止（{at}）。交易所上的止损仍在。"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。"
+msgstr "引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。"
+
+#: src/connections/engine.ts
+msgid "引擎桥断了，下面是最后一帧"
+msgstr "引擎桥断了，下面是最后一帧"
+
+#: src/connections/engine.ts
+msgid "引擎没有说原因"
+msgstr "引擎没有说原因"
+
+#: src/connections/engine.ts
+msgid "引擎节点停了"
+msgstr "引擎节点停了"
+
+#: src/connections/engine.ts
+msgid "引擎节点停了并已退出，下面是最后一帧"
+msgstr "引擎节点停了并已退出，下面是最后一帧"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎里没有计划"
+msgstr "引擎里没有计划"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "总额"
+msgstr "总额"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "成交"
+msgstr "成交"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "手续费"
+msgstr "手续费"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "执行端：回放、模拟、实盘不混"
+msgstr "执行端：回放、模拟、实盘不混"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "持仓"
+msgstr "持仓"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "挂单"
+msgstr "挂单"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "挂单 {working}"
+msgstr "挂单 {working}"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "数量"
+msgstr "数量"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "方向"
+msgstr "方向"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "时间"
+msgstr "时间"
+
+#: src/connections/engine.ts
+msgid "未连接"
+msgstr "未连接"
+
+#: src/connections/engine.ts
+msgid "未配置"
+msgstr "未配置"
+
+#: src/connections/engine.ts
+msgid "本机服务没有连上"
+msgstr "本机服务没有连上"
+
+#: src/connections/engine.ts
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "本机服务没有配外部引擎"
+msgstr "本机服务没有配外部引擎"
+
+#: src/connections/engine.ts
+msgid "模拟撮合（实时行情）"
+msgstr "模拟撮合（实时行情）"
+
+#: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "止损"
+msgstr "止损"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "止损已上移"
+msgstr "止损已上移"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "止盈"
+msgstr "止盈"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "正在停"
+msgstr "正在停"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "正在停…"
+msgstr "正在停…"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "正在启动"
+msgstr "正在启动"
+
+#. placeholder {0}: view.url
+#: src/connections/engine.ts
+msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
+msgstr "正在连引擎桥 {0}：引擎要先在本机跑起来"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "没有余额"
+msgstr "没有余额"
+
+#: src/connections/engine.ts
+msgid "没有回音"
+msgstr "没有回音"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "没有引擎的数据"
+msgstr "没有引擎的数据"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "没有持仓"
+msgstr "没有持仓"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "没有挂单"
+msgstr "没有挂单"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "浮动盈亏"
+msgstr "浮动盈亏"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "状态"
+msgstr "状态"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "用途"
+msgstr "用途"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "界面语言"
 msgstr "界面语言"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "空"
+msgstr "空"
+
+#: src/connections/engine.ts
+msgid "等引擎"
+msgstr "等引擎"
+
+#: src/connections/engine.ts
+msgid "策略报了 {errors} 个错误"
+msgstr "策略报了 {errors} 个错误"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "策略错误"
+msgstr "策略错误"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "类型"
+msgstr "类型"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
+msgstr "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "触发价"
+msgstr "触发价"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "计划"
+msgstr "计划"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "账户"
+msgstr "账户"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统"
@@ -18,3 +332,20 @@ msgstr "跟随系统"
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
+
+#: src/connections/engine.ts
+#: src/panels/run-center/run-center-model.ts
+msgid "运行中"
+msgstr "运行中"
+
+#: src/connections/engine.ts
+msgid "运行中，有错误"
+msgstr "运行中，有错误"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "还没有成交"
+msgstr "还没有成交"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "降级"
+msgstr "降级"
