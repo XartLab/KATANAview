@@ -1,9 +1,9 @@
 import type { DepthUpdate } from '@katanaview/market/wire'
 import { createChannelServer, createMemoryTransport, createRemoteSource, WireError } from '@katanaview/market/wire'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { fakeBarTime } from '../dev/fake-okx-data.ts'
-import { BTC, BTC_PERP, clock, collect, createRig, signal, until, type Rig } from '../dev/okx-rig.ts'
-import { createScope } from '../sources.ts'
+import { fakeBarTime } from '../../dev/fake-okx-data.ts'
+import { BTC, BTC_PERP, clock, collect, createRig, signal, until, type Rig } from '../../dev/okx-rig.ts'
+import { createScope } from '../../sources.ts'
 
 // 一致性（线上约定 #324 的测试套路，换成 OKX 数据源）：同一组请求分别打在直连的 OKX 数据源和经线路（服务 → 文本帧 → 前端一侧）的数据源上，
 // 要求逐项相等；能力声明里没有的东西，前端一侧的对象上就没有对应方法，服务一侧回 unsupported 并带原因。

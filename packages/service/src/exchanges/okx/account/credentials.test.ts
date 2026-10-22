@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { createMemoryVault } from '../../dev/memory-vault.ts'
-import { createUnavailableVault } from '../../secrets/vault.ts'
+import { createMemoryVault } from '../../../dev/memory-vault.ts'
+import { createUnavailableVault } from '../../../secrets/vault.ts'
 import { createCredentialStore, OKX_VAULT_NAME, parseCredentials, redact } from './credentials.ts'
 
 const good = { apiKey: 'abcd-1234-efgh', apiSecret: 'SECRETSECRET0123456789', passphrase: 'Pass phrase 9' }
