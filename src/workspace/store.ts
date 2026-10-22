@@ -75,6 +75,7 @@ import { specFor } from '../panels/registry'
 import {
   activeWorkspace,
   addPaneWidget,
+  placeWidgetBeside,
   addWorkspace,
   closePane,
   closePaneWidget,
@@ -1023,8 +1024,8 @@ export function createConsoleController(
       return focusOrAddWidget(kind) === null ? fail('放不下：这个窗格的标签满了') : ok()
     },
     /**
-     * 在一个面板旁边开一个新面板（对话里「放到工作区」用，#182）：新面板先进那个面板的格子，再切出来放在它右边；
-     * 格子已经太多切不开时就留在同一格当一个新标签。设置先过新面板自己的校验，有一项不合法就不开。结果的 id 是新面板。
+     * 在一个面板旁边开一个新面板（对话里「放到工作区」用，#182）：切开那个面板的格子放在它右边；
+     * 格子已经太多切不开时放进同一格当一个新标签。设置先过新面板自己的校验，有一项不合法就不开。结果的 id 是新面板。
      */
     placePanel: (besideId: string, kind: PanelKind, settings: Settings = {}): ActionResult => {
       const found = findWidget(store.state.workspace, besideId)
@@ -1040,20 +1041,10 @@ export function createConsoleController(
       const workspaceId = found.workspace.id
       const pane = found.workspace.layout.panes.find((item) => item.widgets.some((widget) => widget.id === besideId))
       if (!pane) return fail('面板不存在')
-      const placed = update((current) => {
-        const added = addPaneWidget(current, workspaceId, pane.id, instance)
-        if (added === current) return current
-        return dockPaneWidget(
-          added,
-          workspaceId,
-          pane.id,
-          pane.widgets.length,
-          pane.id,
-          'right',
-          `p-${crypto.randomUUID()}`,
-        )
-      })
-      return placed ? { ok: true, id: instance.id } : fail('放不下：这个窗格的标签满了')
+      const placed = update((current) =>
+        placeWidgetBeside(current, workspaceId, pane.id, instance, `p-${crypto.randomUUID()}`),
+      )
+      return placed ? { ok: true, id: instance.id } : fail('放不下：格子与这个格子的标签都满了')
     },
     replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind) =>
       isPanelKind(kind) && update((current) => replacePaneWidget(current, workspaceId, paneId, newInstance(kind))),

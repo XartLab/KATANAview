@@ -92,7 +92,13 @@ describe('控制台状态', () => {
     const saved = decodeWorkspaceState(storage.data.get(WORKSPACE_STORAGE_KEY)!)!
     expect(JSON.stringify(saved)).toContain('"definition"')
 
-    const panes = layout.panes.length
+    // 对话那一格标签满了也照样切开放在右边。
+    for (let i = 0; i < 7; i++) controller.addWidget(workspaceId, 'p1', 'logs')
+    const full = controller.placePanel(chat, 'analysis')
+    expect(full.ok).toBe(true)
+    expect(controller.activeWorkspace().layout.focusedPaneId).not.toBe('p1')
+
+    const panes = controller.activeWorkspace().layout.panes.length
     expect(controller.placePanel(chat, 'analysis', { tool: 'nope' })).toEqual({ ok: false, message: '工具：值不合法' })
     expect(controller.placePanel('nope', 'analysis')).toEqual({ ok: false, message: '面板不存在' })
     expect(controller.placePanel(chat, 'nope')).toEqual({ ok: false, message: '没有这种面板' })
