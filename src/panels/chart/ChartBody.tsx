@@ -68,6 +68,7 @@ import {
 } from './LiveChart'
 import { compareViews, isCompare } from './compare'
 import { connectChart, setViewNote, useViewNote } from './go-to'
+import { drawingLayers } from './chart-drawings'
 import { liveCharts } from './live-charts'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
@@ -889,12 +890,26 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         return run(() => ctx.openPanelDialog('indicators'))
       case 'chart.settings':
         return run(() => ctx.toggleSettings())
-      case 'chart.cancelTool':
+      case 'chart.cancelTool': {
+        // 绘图层先接（照 TradingView 的次序：落了一半的点、工具、选中）；没有图时只放下工具。
+        const layer = drawingLayers.get(instance.id)
+        if (layer?.cancel()) return event.preventDefault()
         if (armed) run(() => setArmed(null))
+        return
+      }
+      case 'chart.deleteDrawing':
+        if (drawingLayers.get(instance.id)?.removeSelected()) event.preventDefault()
+        return
     }
   }
 
-  const armedName = armed ? ALL_DRAWING_TOOLS.find((tool) => tool.id === armed.tool)?.name : null
+  const armedTool = armed ? ALL_DRAWING_TOOLS.find((tool) => tool.id === armed.tool) : undefined
+  const armedName = armedTool?.name ?? null
+  const armedDrawing = useMemo(
+    () => (armed && armedTool?.kind ? { kind: armedTool.kind, sticky: armed.sticky } : null),
+    [armed, armedTool],
+  )
+  const toolDone = useCallback(() => setArmed(null), [])
   return (
     <>
       <div className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`} onKeyDown={onKeyDown}>
@@ -947,6 +962,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   onStatus={onStatus}
                   onCompareStatus={onCompareStatus}
                   onPanes={onPanes}
+                  armed={armedDrawing}
+                  onToolDone={toolDone}
                 />
               )}
               <Legend
@@ -997,7 +1014,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               {armedName && (
                 <div className="kc-chart-armed" role="status">
                   {armedName}
-                  {armed?.sticky ? ' · 常驻' : ''} · 有图表数据后可绘制 · Esc 取消
+                  {armed?.sticky ? ' · 常驻' : ''} ·{' '}
+                  {!armedTool?.kind ? '还画不了' : live ? '单击图表落点' : '有图表数据后可绘制'} · Esc 取消
                 </div>
               )}
               {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}

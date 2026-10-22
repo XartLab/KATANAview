@@ -134,7 +134,14 @@ export const HOTKEYS = [
   { id: 'chart.draw.fib-retracement', name: '斐波那契回撤', category: 'drawing', scope: 'chart', keys: ['Alt+F'] },
   { id: 'chart.draw.anchored-vwap', name: '锚定 VWAP', category: 'drawing', scope: 'chart', keys: ['Alt+W'] },
   { id: 'chart.draw.rectangle', name: '矩形', category: 'drawing', scope: 'chart', keys: ['Alt+Shift+R'] },
-  { id: 'chart.cancelTool', name: '取消正在用的绘图工具', category: 'drawing', scope: 'chart', keys: ['Escape'] },
+  { id: 'chart.cancelTool', name: '取消绘图工具或选中', category: 'drawing', scope: 'chart', keys: ['Escape'] },
+  {
+    id: 'chart.deleteDrawing',
+    name: '删除选中的绘图',
+    category: 'drawing',
+    scope: 'chart',
+    keys: ['Delete', 'Backspace'],
+  },
 
   // 截图
   { id: 'chart.screenshot', name: '图表截图', category: 'screenshot', scope: 'chart', keys: ['Mod+Shift+S'] },

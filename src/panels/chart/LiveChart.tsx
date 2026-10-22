@@ -66,6 +66,7 @@ import { pinLeftEdge, rememberLeftEdge, takeLeftEdge } from './go-to'
 import { useLegendBox } from './legend-box'
 import { liveCharts } from './live-charts'
 import { HIT_PIXELS, hitsBar, hitsLastPriceLine } from './settings-hit'
+import { useDrawings, type ArmedDrawing } from './use-drawings'
 import { useGroupSync } from './use-group-sync'
 import { volume24h, type Volume24h } from './volume-24h'
 import { formatFileStamp } from '../../time/format'
@@ -301,6 +302,8 @@ export function LiveChart({
   onStatus,
   onCompareStatus,
   onPanes,
+  armed,
+  onToolDone,
 }: {
   ctx: PanelContext
   connect: ChartConnect
@@ -319,6 +322,10 @@ export function LiveChart({
   /** 比较的品种各自的数据源状态（按比较图层的 id）。 */
   onCompareStatus: (id: string, status: FeedStatus) => void
   onPanes: (panes: readonly PaneInfo[]) => void
+  /** 绘图栏拿着的工具（null 是没拿）。 */
+  armed: ArmedDrawing | null
+  /** 画完一个，工具自己放下了。 */
+  onToolDone: () => void
 }) {
   const host = useRef<HTMLDivElement>(null)
   const hovered = useRef<number | null>(null)
@@ -505,6 +512,7 @@ export function LiveChart({
   }, [api])
 
   useAlertLines(api, symbol, ctx.openDialog)
+  useDrawings(api, ctx, symbol, zone, armed, onToolDone)
   useSettingsOnDoubleClick(api, ctx)
   useReplayLine(api, ctx)
   useReplayClock(api, ctx.instance.id)
