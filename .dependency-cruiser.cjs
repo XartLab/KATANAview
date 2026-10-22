@@ -186,7 +186,7 @@ module.exports = {
       from: { path: '^src/main\\.tsx$' },
       to: { path: '^packages/chart/src/gpu/', reachable: true },
     },
-    // 应用内部分层，从下到上：styles → ui、connections → analysis → panels（kit 在 chart 之下）→ workspace → agent → shell → router、main。
+    // 应用内部分层，从下到上：styles（与 logging、time、hotkeys、i18n 并列最底层）→ ui、connections → analysis → panels（kit 在 chart 之下）→ workspace → agent → shell → router、main。
     // 只许往下依赖；测试文件可以跨层拿夹具。
     {
       name: 'app-styles-is-base',
@@ -201,7 +201,7 @@ module.exports = {
       comment:
         'ui 是组件卡的实现，只依赖 styles 与最底层的 hotkeys（快捷键方块按平台显示键）；不知道面板、工作区、外壳。',
       from: { path: '^src/ui/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!ui/|styles/|hotkeys/|time/)' },
+      to: { path: '^src/(?!ui/|styles/|hotkeys/|time/|i18n/)' },
     },
     {
       name: 'app-hotkeys-is-base',
@@ -220,6 +220,14 @@ module.exports = {
       to: { path: '^src/(?!time/)' },
     },
     {
+      name: 'app-i18n-is-base',
+      severity: 'error',
+      comment:
+        'i18n（界面语言：Lingui 的实例、文案目录、语言解析，决策记录 0034）是跟 styles、logging、time 并列的最底层：谁都能用它翻文案，它自己不依赖应用里的其他目录。',
+      from: { path: '^src/i18n/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!i18n/)' },
+    },
+    {
       name: 'app-logging-is-base',
       severity: 'error',
       comment:
@@ -232,7 +240,7 @@ module.exports = {
       severity: 'error',
       comment: 'connections（数据源与品种目录）只依赖市场包与图表包的接口和最底层的 logging，不依赖应用里的其他目录。',
       from: { path: '^src/connections/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!connections/|logging/|time/)' },
+      to: { path: '^src/(?!connections/|logging/|time/|i18n/)' },
     },
     {
       name: 'app-ledger-below-analysis',
@@ -240,7 +248,7 @@ module.exports = {
       comment:
         'ledger（台账在浏览器里的部分：IndexedDB 存储、BroadcastChannel 接线、CSV 导入导出，决策记录 0014）只依赖 logging 与包（台账的纯核心在 @katanaview/ledger，决策记录 0029）；面板、工作区、Agent、外壳用它，它不知道他们。适配器（OpenAlice 账户、交易所 API）将来放在 ledger 里用 connections 的客户端。',
       from: { path: '^src/ledger/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!ledger/|connections/|logging/|time/)' },
+      to: { path: '^src/(?!ledger/|connections/|logging/|time/|i18n/)' },
     },
     {
       name: 'no-test-data-in-product',
@@ -264,7 +272,7 @@ module.exports = {
       comment:
         'execution（前端这一侧：回放来源的接线 replay-port.ts，把数据源和回放时钟接给网关，决策记录 0016）只依赖 connections、logging 与包（网关的纯核心在 @katanaview/execution，决策记录 0029）；面板、工作区、Agent、外壳用它，它不知道他们。',
       from: { path: '^src/execution/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!execution/|connections/|logging/)' },
+      to: { path: '^src/(?!execution/|connections/|logging/|i18n/)' },
     },
     {
       name: 'risk-store-only-via-gateway',
@@ -312,7 +320,7 @@ module.exports = {
       comment:
         'analysis（分析组件的目录、平台函数与渲染，决策记录 0011）只依赖 ui、styles、connections 与包；面板用它，它不知道面板、工作区、Agent、外壳。',
       from: { path: '^src/analysis/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!analysis/|ui/|styles/|connections/|time/)' },
+      to: { path: '^src/(?!analysis/|ui/|styles/|connections/|time/|i18n/)' },
     },
     {
       name: 'app-panels-below-workspace',
