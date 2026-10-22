@@ -196,8 +196,8 @@ const serviceFeeds = serviceMonitor && startServiceFeeds(serviceMonitor)
 // 所以服务的数据源清单一到就把目录拉好。
 if (connected)
   serviceSources.subscribe(() => {
-    // 目录按「连着 service:sim」拉：linked=off 时面板没连，但测试台的就绪判断与回放账户的合约规格都要目录。
-    if (serviceSources.list().length > 0) loadDirectory(['service:sim'])
+    // 按连着的数据源拉；linked=off 时面板一个都没连，目录照「连着 service:sim」拉：测试台的就绪判断与回放账户的合约规格都要目录。
+    if (serviceSources.list().length > 0) loadDirectory(connections.length > 0 ? connections : ['service:sim'])
   })
 const paintWorker =
   params.get('paint') === 'worker'
