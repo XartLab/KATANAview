@@ -20,14 +20,14 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 5. Smart DOM（智能盘口） | 73 | 7 | 12 | 27 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 37 | 8 | 2 | 0 | 0 |
 | 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
-| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 13 | 21 | 5 | 3 | 1 |
+| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 14 | 20 | 5 | 3 | 1 |
 | 9. Heatmap module（热力图模块） | 34 | 9 | 9 | 12 | 4 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
 | 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 10 | 17 | 22 | 4 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **172** | **182** | **435** | **191** | **2** |
+| **合计** | **982** | **173** | **181** | **435** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -922,7 +922,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 1 | Data mode: Generated ticks and the DOM | 全生成数据（最快，深度不限） | 不做 | 生成的逐笔与盘口会让磁带、足迹显示假成交（决策记录 0005）；没有逐笔的那段只在撮合里按 K 线估算成交，面板不显示合成数据，界面标「按 K 线估算」（0032） | [#163] | [ATAS-replay] |
 | 2 | Data mode: Ticks + generated DOM | 真实逐笔+生成盘口 | 等后端 | 要真实历史逐笔 | [#173] | [ATAS-replay] |
 | 3 | Data mode: Ticks + DOM | 真实逐笔+L2（最精确） | 部分 | 回放模拟市场的逐笔 + 盘口，币安、OKX 的真实历史逐笔（逐笔能取多久看交易所，选日期时写明）；交易所不提供盘口历史，回放里盘口显示不支持 | [#163] | [ATAS-replay] |
-| 4 | Playback speed x1–x1000 | 回放倍速 | 部分 | ×1、×2、×5、×10、×30、×60（`REPLAY_SPEEDS`），最高 60 倍 | [#163] | [ATAS-replay] |
+| 4 | Playback speed x1–x1000 | 回放倍速 | 有 | ×1、×2、×5、×10、×30、×60、×100、×300、×1000（`REPLAY_SPEEDS`）；×100 以上只给秒级的回放周期（每秒最多走 1 小时市场时间，再快逐笔会被跳过、回放撮合漏单），周期换大了速度自动退到 ×60 | [#163] | [ATAS-replay] |
 | 5 | Pause / fast-forward / slow down | 暂停与快慢 | 有 | 回放控制条：播放 / 暂停、前进一根、随时换速度与回放周期 | — | [ATAS-replay] |
 | 6 | Up to 20 instruments simultaneously | 多品种同步 | 有 | 回放整个模拟市场，所有品种同一时钟走，不限个数；范围选「全部图表」时各图同步 | — | [ATAS-replay] |
 | 7 | Any footprint / non-standard timeframes / indicators / heatmaps in replay | 全分析工具可用 | 部分 | 图表（含非时间柱里能回放的、指标）；范围「全部图表」时市场深度、磁带、热力图也跟回放时刻走；足迹、TPO、Renko、Range、Line break、Kagi、P&F 图型不支持回放（照 TradingView）；回放时图表不显示 K 线倒计时 | [#163] | [ATAS-replay] |

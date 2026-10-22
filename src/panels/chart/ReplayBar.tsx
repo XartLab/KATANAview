@@ -17,7 +17,7 @@ import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { zoneShort } from '../../time/zone'
 import { useChartZone } from './chart-zone'
-import { clockText, speedText, stepLabel } from './replay'
+import { clockText, fitSpeed, speedChoices, speedText, stepLabel } from './replay'
 import { patchMode, useReplayMode, type ReplayMode } from './replay-mode'
 import {
   autoStepFor,
@@ -46,7 +46,6 @@ const SCOPES = [
   ['single', '单图'],
   ['all', '全部图表'],
 ] as const
-const SPEEDS = REPLAY_SPEEDS.map((speed) => [String(speed), speedText(speed)] as const)
 
 export function ReplayBar({ ctx }: { ctx: PanelContext }) {
   const mode = useReplayMode()
@@ -90,6 +89,14 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
     else if (replay && mode.step === 'auto' && replay.step !== auto) setReplay(replayStep(replay, auto, Date.now()))
   }, [invalid, replay, mode.step, auto, ctx, host])
 
+  // ×100 以上只给秒级的回放周期：周期换大了，速度退到还能选的最快一档（replay.ts 的 speedChoices）。
+  const fitted = mine ? fitSpeed(mine.speed, mine.step, REPLAY_SPEEDS) : null
+  useEffect(() => {
+    if (mine && fitted !== null && fitted !== mine.speed) chooseSpeed(fitted)
+  }, [mine, fitted])
+  const speeds = (mine ? speedChoices(mine.step, REPLAY_SPEEDS) : []).map(
+    (speed) => [String(speed), speedText(speed)] as const,
+  )
   const time = mine ? replayTime(mine, now) : null
   const done = mine ? caughtUp(mine, now) : false
   const state = !mine ? '选择起点' : done ? '已追上现在' : mine.playing ? `回放中 ${speedText(mine.speed)}` : '已暂停'
@@ -145,9 +152,9 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
           <Select
             label="回放速度"
             value={String(mine.speed)}
-            options={SPEEDS}
+            options={speeds}
             onValue={(value) => chooseSpeed(Number(value))}
-            width={64}
+            width={76}
           />
           <Select
             label="回放周期"

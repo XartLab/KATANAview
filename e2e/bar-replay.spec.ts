@@ -534,3 +534,28 @@ test('全部图表时继续：每张参与的图都换回当时的品种与周�
     .toBe(3 * MINUTE)
   await expect(bar(page).getByRole('combobox', { name: '回放周期' })).toContainText('自动选择（1 分钟）')
 })
+
+test('速度档：秒级图能选 ×100 到 ×1000；图换成分钟线时没有这几档，选着的退到 ×60', async ({ page }) => {
+  await openChart(page, { settings: { timeframe: 'S1' } })
+  await startByClick(page, 30)
+  const speed = bar(page).getByRole('combobox', { name: '回放速度' })
+  await pick(page, '回放速度', '×1000')
+  await expect(speed).toHaveText('×1000')
+  // 起点在 30 秒以前：×1000 每秒走 1000 步（1 秒一步），墙上过 0.1 秒就追上现在（×60 只走 6 秒）
+  await bar(page).getByRole('button', { name: '播放' }).click()
+  await wall(page, 100)
+  await expect(state(page)).toHaveText('已追上现在', { timeout: 10_000 })
+  // 图换成 1 分钟线：自动选择的回放周期跟着变成 1 分钟，×100 以上用不了，速度退到 ×60
+  await page.evaluate(() => window.panelHarness.settings({ timeframe: 'M1' }))
+  await expect(bar(page).getByRole('combobox', { name: '回放周期' })).toContainText('自动选择（1 分钟）')
+  await expect(speed).toHaveText('×60')
+})
+
+test('速度档：分钟图没有 ×100 以上', async ({ page }) => {
+  await openChart(page)
+  await startByClick(page, 30)
+  await bar(page).getByRole('combobox', { name: '回放速度' }).click()
+  await expect(page.getByRole('option', { name: '×60', exact: true })).toBeVisible()
+  await expect(page.getByRole('option', { name: '×100', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('option', { name: '×1000', exact: true })).toHaveCount(0)
+})
