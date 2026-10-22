@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 正式运行的数据源装配，桌面外壳的服务进程（child.ts）与网页版入口（web.ts）共用：
+// OKX 公开行情（#404）和账户（只读，#405），加内置的免 Key 币安公开行情（#325，连接用到才建，没人订阅就不连）。没有模拟市场。
+// 交易模块：给了数据目录才启用（库文件 trading.sqlite）。回放交易用币安、OKX 回放到的真实逐笔撮合（#394）。
+// 历史行情的块缓存（#394 PR 5）：数据目录下的 history/，没有数据目录就只用内存；币安与 OKX 回放共用。
+
+import { join } from 'node:path'
+import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
+import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
+import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
+import { createServiceHistoryCache } from './history-store.ts'
+import type { SecretVault } from './secrets/vault.ts'
+import { createTrading } from './trading/ops.ts'
+
+export type ProductionOptions = {
+  vault: SecretVault
+  dataDir: string | undefined
+  log: (text: string, error?: unknown) => void
+}
+
+export function createProductionSources({ vault, dataDir, log }: ProductionOptions): LiveSources {
+  const historyCache = createServiceHistoryCache(dataDir, log)
+  return createLiveSources({
+    vault,
+    historyCache,
+    adapters: [binanceAdapter({ historyCache })],
+    trading: dataDir
+      ? (scope) =>
+          createTrading({
+            scope,
+            path: join(dataDir, 'trading.sqlite'),
+            replayVenues: [BINANCE_SOURCE_ID, OKX_SOURCE_ID],
+            log,
+          })
+      : undefined,
+  })
+}
