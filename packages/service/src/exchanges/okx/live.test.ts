@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { MAIN_PRINCIPAL } from '../access.ts'
+import { MAIN_PRINCIPAL } from '../../access.ts'
 import { createLiveSources } from './live.ts'
 
 // 正式运行的数据源只有 OKX（没有模拟行情），造出来不联网。

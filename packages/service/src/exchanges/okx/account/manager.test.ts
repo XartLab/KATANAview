@@ -1,10 +1,10 @@
 import type { AccountState } from '@katanaview/market/wire'
 import { KATANA_ORDER_TAG } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { createAccountRig, type AccountRig } from '../../dev/account-rig.ts'
-import { FAKE_CREDENTIALS } from '../../dev/fake-okx-account.ts'
-import { until } from '../../dev/okx-rig.ts'
-import { createUnavailableVault, type SecretVault } from '../../secrets/vault.ts'
+import { createAccountRig, type AccountRig } from '../../../dev/account-rig.ts'
+import { FAKE_CREDENTIALS } from '../../../dev/fake-okx-account.ts'
+import { until } from '../../../dev/okx-rig.ts'
+import { createUnavailableVault, type SecretVault } from '../../../secrets/vault.ts'
 import { ConfigureError } from './manager.ts'
 
 // 账户管理器对着假 OKX（带验签和私有推送）的行为：没有密钥、密钥被拒、对账补漏、外部下单、持仓模式、只读。

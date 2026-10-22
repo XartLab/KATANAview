@@ -1,8 +1,8 @@
 import type { Bar, DepthUpdate, Trade } from '@katanaview/market/wire'
 import type { Quote24h } from '@katanaview/market'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { FAKE_NOW, fakeBarTime, fakeTrade } from '../dev/fake-okx-data.ts'
-import { BTC, BTC_INVERSE_PERP, BTC_PERP, collect, createRig, signal, until, type Rig } from '../dev/okx-rig.ts'
+import { FAKE_NOW, fakeBarTime, fakeTrade } from '../../dev/fake-okx-data.ts'
+import { BTC, BTC_INVERSE_PERP, BTC_PERP, collect, createRig, signal, until, type Rig } from '../../dev/okx-rig.ts'
 
 // 用真的 okx-api（OkxRest / OkxStream）连本地的假 OKX，走适配器的每一条路径。假 OKX 的数据是构造的（见 dev/fake-okx-data.ts）。
 

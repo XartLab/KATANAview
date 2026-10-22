@@ -6,7 +6,7 @@
 
 import { join } from 'node:path'
 import { binanceAdapter } from './exchanges/binance/index.ts'
-import { createLiveSources, type LiveSources } from './okx/live.ts'
+import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { parseHostMessage, type ReadyMessage } from './protocol.ts'
 import { createVaultFromInit } from './secrets/vault.ts'
 import { createService, type Service } from './server.ts'
