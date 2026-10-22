@@ -56,7 +56,8 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
           openSearch()
         }}
       >
-        <span className="kc-symbol-block-venue">{ref?.venue?.name ?? (symbol ? '—' : '未连接')}</span>
+        {/* 没选品种只写「选择品种」一行：小字写「未连接」会跟右上角的「已连接本机服务」打架（#352 评审）；交易所不知道时也不放「—」。 */}
+        {ref?.venue?.name && <span className="kc-symbol-block-venue">{ref.venue.name}</span>}
         <span className="kc-symbol-block-code">{ref?.code ?? '选择品种'}</span>
       </Popover.Trigger>
       <Popover.Portal>

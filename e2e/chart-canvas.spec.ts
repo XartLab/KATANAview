@@ -181,7 +181,7 @@ test('chart-canvas-watermark', async ({ page }) => {
   await remember(page, 'off')
   await change(page, { watermark: true, watermarkColor: '#00ccff', watermarkOpacity: 100 })
   const on = await options(page)
-  expect(on.watermark).toBe('SIM1USDT.P, M5')
+  expect(on.watermark).toBe('SIM1USDT.P, 5m')
   expect(on.colors.watermark).toBe('rgba(0,204,255,1)')
   const cyan = near('#00ccff')
   expect(await count(page, 0, null, cyan)).toBeGreaterThan(300)
@@ -208,7 +208,7 @@ test('chart-canvas-watermark', async ({ page }) => {
   expect(faint).toBeGreaterThan(300)
   // 换周期：文字跟着变。
   await change(page, { timeframe: 'M15' })
-  expect((await options(page)).watermark).toBe('SIM1USDT.P, M15')
+  expect((await options(page)).watermark).toBe('SIM1USDT.P, 15m')
   await change(page, { timeframe: 'M5', watermark: false })
   expect((await options(page)).watermark).toBeNull()
   await expectSame(page, 'off')

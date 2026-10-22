@@ -67,7 +67,7 @@ test('settings-dock: 标题只写品种与周期，不带 @ 的内部名；没�
   await openChart(page)
   await gear(page).click()
   const title = page.locator('.kc-dock-title')
-  await expect(title).toHaveText('SIM1USDT.P · M5')
+  await expect(title).toHaveText('SIM1USDT.P · 5m')
   expect(await title.innerText()).not.toContain('@')
   await expect(page.locator('.kc-dock-object')).toHaveText('主图')
 
@@ -206,10 +206,12 @@ test('settings-dock: Esc 与 × 关栏，焦点回到打开它的入口；开栏
 test('settings-dock: 面板窄到栏放不下时变成浮在图上的抽屉：图不再变窄，Esc 照样关', async ({ page }) => {
   await openChart(page, { width: 560, height: 500 }, 900)
   const before = await chartBox(page)
-  // 面板窄，工具条放不下的按钮收进「更多视图工具」，设置在那里面。
-  await expect(gear(page)).toBeHidden()
-  await page.getByRole('button', { name: '更多视图工具' }).click()
-  await page.getByRole('menuitem', { name: /^设置(?!…)/ }).click()
+  // 入口走面板自己的 ⋮ 菜单（任何宽度下都在最右）里的「设置…」。
+  const panelMenu = page
+    .getByRole('toolbar', { name: '面板工具条' })
+    .getByRole('button', { name: '面板菜单', exact: true })
+  await panelMenu.click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
   await expect(dock(page)).toHaveAttribute('data-dock-mode', 'drawer')
   const side = (await dock(page).boundingBox())!
   const chart = await chartBox(page)
@@ -218,7 +220,7 @@ test('settings-dock: 面板窄到栏放不下时变成浮在图上的抽屉：�
   expect(side.x).toBeLessThan(chart.x + chart.width - 100)
   await page.keyboard.press('Escape')
   await expect(dock(page)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '更多视图工具' })).toBeFocused()
+  await expect(panelMenu).toBeFocused()
 })
 
 test('settings-dock: 拖左边缘调宽，宽度存进面板：关掉再开还是这个宽度', async ({ page }) => {

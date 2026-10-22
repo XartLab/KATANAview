@@ -22,6 +22,7 @@ async function pagePoint(page: Page, price: number, x = 200) {
 }
 
 const close = (page: Page) => page.evaluate(() => window.panelHarness.chart()!.mainSeries().bars().at(-1)!.close)
+// 读一次不等待：按键、点击之后面板记下要开的窗在下一轮事件里，读要轮询
 const dialogs = (page: Page) => page.evaluate(() => (window.panelHarness as Harness).dialogs)
 
 test('chart-alert-menu', async ({ page }) => {
@@ -39,7 +40,7 @@ test('chart-alert-menu', async ({ page }) => {
   })
   await expect(item).toBeVisible()
   await item.click()
-  expect(await dialogs(page)).toEqual([{ type: 'alert', symbol: SIM1, price: expected }])
+  await expect.poll(() => dialogs(page)).toEqual([{ type: 'alert', symbol: SIM1, price: expected }])
 })
 
 test('chart-alert-hotkey', async ({ page }) => {
@@ -47,7 +48,8 @@ test('chart-alert-hotkey', async ({ page }) => {
   await openChart(page)
   await page.locator('.kc-chart-plot').focus()
   await page.keyboard.press('Alt+KeyA')
-  expect(await dialogs(page)).toEqual([{ type: 'alert', symbol: SIM1, price: await close(page) }])
+  const price = await close(page)
+  await expect.poll(() => dialogs(page)).toEqual([{ type: 'alert', symbol: SIM1, price }])
 })
 
 test('chart-alert-line', async ({ page }) => {
@@ -101,5 +103,5 @@ test('chart-alert-line', async ({ page }) => {
   expect(moved.find((item) => item.id === ids[1])!.price).toBe(stopped)
   const now = await pagePoint(page, price)
   await page.mouse.dblclick(now.x, now.y)
-  expect(await dialogs(page)).toEqual([{ type: 'alert', id: ids[0] }])
+  await expect.poll(() => dialogs(page)).toEqual([{ type: 'alert', id: ids[0] }])
 })

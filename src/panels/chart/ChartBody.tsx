@@ -1,7 +1,15 @@
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
-import { useCallback, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 import {
   attachDatafeed,
   studyDef,
@@ -30,6 +38,7 @@ import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './ChartAccountStrip'
 import { ChartTradeBar } from './ChartTradeBar'
+import { noteLastClose } from './last-close'
 import { IntervalInputDialog } from './IntervalInputDialog'
 import { useIntervalInput } from './use-interval-input'
 import { useChartZone } from './chart-zone'
@@ -613,30 +622,33 @@ function Legend({
         <LegendSymbol ctx={ctx} instrument={instrument} />
         <LegendInterval ctx={ctx} />
         {items.marketStatus && <LegendMarketStatus open={marketOpen} />}
-        <LegendValues>
-          {items.ohlc &&
-            ohlc.map(([key, { value, text }]) => (
-              <span key={key} className="kc-legend-kv is-value">
-                <i>{key}</i>
-                {value === undefined ? text : rolling(value, text)}
-              </span>
-            ))}
-          {changes.map(
-            ({ shown, label, change }) =>
-              shown && (
-                <span key={label} className={`kc-legend-kv${change.tone === null ? '' : ` is-${change.tone}`}`}>
-                  <i>{label}</i>
-                  {change.value === null ? change.text : rolling(change.value, change.text)}
+        {/* 没选品种就只有「未选品种 · 5m」：没有数可读，不摆一排「开— 高— 低— 收—」（#352 评审）。 */}
+        {instance.symbol !== null && (
+          <LegendValues>
+            {items.ohlc &&
+              ohlc.map(([key, { value, text }]) => (
+                <span key={key} className="kc-legend-kv is-value">
+                  <i>{key}</i>
+                  {value === undefined ? text : rolling(value, text)}
                 </span>
-              ),
-          )}
-          {items.volume && (
-            <span className="kc-legend-kv">
-              <i>量</i>
-              {bar.volume}
-            </span>
-          )}
-        </LegendValues>
+              ))}
+            {changes.map(
+              ({ shown, label, change }) =>
+                shown && (
+                  <span key={label} className={`kc-legend-kv${change.tone === null ? '' : ` is-${change.tone}`}`}>
+                    <i>{label}</i>
+                    {change.value === null ? change.text : rolling(change.value, change.text)}
+                  </span>
+                ),
+            )}
+            {items.volume && (
+              <span className="kc-legend-kv">
+                <i>量</i>
+                {bar.volume}
+              </span>
+            )}
+          </LegendValues>
+        )}
       </div>
       {!folded && items.tradeButtons && <ChartTradeBar ctx={ctx} />}
       {!folded &&
@@ -725,7 +737,15 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const [status, setStatus] = useState<ChartStatus | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [panes, setPanes] = useState<readonly PaneInfo[]>([])
-  const onLegend = useCallback((values: LegendValues | null) => setLegend(values), [])
+  const onLegend = useCallback(
+    (values: LegendValues | null) => {
+      setLegend(values)
+      noteLastClose(instance.id, values)
+    },
+    [instance.id],
+  )
+  // 图卸掉时清掉它的最后收盘价（工具条上的最新价读它）。
+  useEffect(() => () => noteLastClose(instance.id, null), [instance.id])
   const onStatus = useCallback((next: ChartStatus) => setStatus(next), [])
   const onPanes = useCallback((next: readonly PaneInfo[]) => setPanes(next), [])
   const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
@@ -924,8 +944,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 <SymbolState
                   ctx={ctx}
                   resolved={resolved}
-                  idle="选择一个期货合约、加密货币对或股票以激活"
-                  hint="也可以在图上直接打字搜索品种。"
+                  idleTag={null}
+                  idle="选择一个品种开始看图"
+                  hint="也可以直接在图上打字搜索。"
                   offline="图表不显示任何价格"
                   quickConnect
                 />
