@@ -332,7 +332,8 @@ Nothing has been released yet. This entry describes what the application does to
   "Agent 权限" section: one row per Agent that has connected, with a level control for each permission (levels that
   can never be offered, such as Allow for orders, are greyed out and say why), three presets (Read only, Collaborate,
   Delegate), and a workspace picker. When an Agent was just denied something, its row says what is missing and has a
-  button to turn it on.
+  button to turn it on. Turning a permission off (or removing the Agent) also rejects that Agent's requests still
+  waiting on it, orders and ledger entries included; other Agents' and your own pending items are left alone.
 - **One "Pending" entry for everything an Agent asks.** The top bar's "Pending orders" is now "待确认 N" and lists
   every Ask request in one place: orders, ledger entries, and panel / watchlist / alert changes, each with the Agent,
   the permission involved, its note, and the full input folded under "看完整输入". Accept runs it, Reject drops it;

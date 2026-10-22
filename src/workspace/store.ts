@@ -18,6 +18,7 @@ import {
   type AgentIdentity,
   type Levels,
   type AgentScope,
+  type Resource,
 } from '../connections/agent-permissions'
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
@@ -386,6 +387,28 @@ export function createConsoleController(
       return result.ok ? ok(result.message) : fail(result.message)
     }
     return fail('没有这条待确认')
+  }
+
+  /**
+   * 权限收回 / Agent 被删时：这个 Agent 在这些资源上还在等的待确认，三处一并拒绝（决策记录 0018）。
+   * 只按 Agent 的授权键筛（订单的 agent、批次的 agent），别的 Agent 和人自己的不动；订单走 Gateway 的 rejectPending，
+   * 批次走 ledger 的 batch.reject，不直接改状态。
+   */
+  const rejectRevoked = (key: string, resources: readonly Resource[], reason: string) => {
+    proposals.rejectWhere(key, resources, reason)
+    if (resources.includes('orders')) {
+      for (const item of execution.store.state.pending) {
+        if (item.state === 'pending' && item.agent === key) execution.rejectPending(item.id, reason)
+      }
+    }
+    if (resources.includes('ledgerWrite')) {
+      for (const batch of ledger.queryAll({ kind: 'batches' }) as Batch[]) {
+        if (batch.origin === 'agent' && batch.state === 'pending' && batch.agent === key) {
+          const result = ledger.action({ type: 'batch.reject', batch: batch.id }, 'ui')
+          if (!result.ok) log.warn('agent', `权限被收回，但待确认的补录批次没能拒绝：${result.message}`)
+        }
+      }
+    }
   }
 
   const hasWorkspace = (id: string) => store.state.workspace.workspaces.some((item) => item.id === id)
@@ -932,7 +955,7 @@ export function createConsoleController(
       const revoked = RESOURCES.filter(
         (resource) => clampLevel(resource, levels[resource]) === 'deny' && grant.levels[resource] !== 'deny',
       )
-      if (revoked.length > 0) proposals.rejectWhere(key, revoked, '权限被收回')
+      if (revoked.length > 0) rejectRevoked(key, revoked, '权限被收回')
       log.info('connections.agent', `改了 Agent ${grant.name} 的权限`)
       return ok()
     },
@@ -943,7 +966,7 @@ export function createConsoleController(
       if (!grant) return fail('没有这个 Agent')
       const rest = Object.fromEntries(Object.entries(prefs.agentPermissions.agents).filter(([id]) => id !== key))
       commitPrefs({ ...prefs, agentPermissions: { ...prefs.agentPermissions, agents: rest } })
-      proposals.rejectWhere(key, RESOURCES, '权限被收回')
+      rejectRevoked(key, RESOURCES, '权限被收回')
       log.info('connections.agent', `删掉了 Agent ${grant.name} 的登记`)
       return ok()
     },
