@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Hidden chart style.** `seriesType: 'hidden'` draws no price for the main series, after ATAS's\nHidden: indicators, the last-price line and label and the volume bars stay, the maximum and\nminimum labels are left out, and the price axis still fits the bars' highs and lows rather than only\ntheir closes."
+time: 2026-10-22T00:00:14Z

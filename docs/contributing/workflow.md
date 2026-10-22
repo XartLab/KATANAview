@@ -7,7 +7,7 @@
 3. **先补测试**：改行为前先写测试，并确认功能关掉时测试会失败（见 [测试](testing.md)）。
 4. **跑门禁**：`pnpm test`（含结构检查）、`pnpm typecheck`、`pnpm build`，动了图表或画布上画的面板再跑 `pnpm test:e2e`。
 5. **同步文档**：改了行为、接口、规则，同一个提交里改 `docs/` 对应的页；架构上的决定加一条决策记录；用户确认的决定记进 `decisions.md`。
-6. **记 CHANGELOG**：用户能感觉到的改动，在「Unreleased」下面记一条。
+6. **记 CHANGELOG**：用户能感觉到的改动，跑 `pnpm changelog:new` 在 `.changes/unreleased/` 加一个片段（见下面 [CHANGELOG](#changelog)），不直接改 `CHANGELOG.md`。
 
 ## 用 issue 和 PR 干活
 
@@ -69,7 +69,20 @@
 
 ## 版本
 
-语义化版本。1.0 之前公开接口还会变；破坏性的改动在 CHANGELOG 的 Changed 里标 **Breaking**。打版本时把「Unreleased」改成版本号与日期。
+语义化版本。1.0 之前公开接口还会变；破坏性的改动在 CHANGELOG 的 Changed 里标 **Breaking**。
+
+## CHANGELOG
+
+`CHANGELOG.md`（应用）、`packages/chart/CHANGELOG.md`（图表）与 `packages/market/CHANGELOG.md`（市场包）由 [changie](https://changie.dev)（MIT）从片段生成，配置在根目录 `.changie.yaml`。
+以前每个 PR 都改 CHANGELOG 的「Unreleased」一节，并行的 PR 总在这里冲突；现在每条改动是一个独立的小文件，PR 之间不碰同一个文件。
+
+- **记一条：** `pnpm changelog:new`，按提示选项目（`app`、`chart` 或 `market`）、类型（Added / Changed / Removed / Fixed），写正文。
+  不想走提示就直接写：`pnpm changelog:new -i=false -j app -k Fixed -b "**粗体开头。** 后面的句子"`。
+  片段落在 `.changes/unreleased/`，随 PR 一起提交。正文的写法照 [AGENTS.md](../../AGENTS.md) 的 CHANGELOG 一节（英文、粗体开头、只写高层）。
+- **看还没发的：** `pnpm changelog:preview` 打印带「Unreleased」一节的完整 CHANGELOG，不写文件。
+- **发版：** `pnpm exec changie batch <版本> -j app`（图表用 `-j chart`）把片段合成 `.changes/<项目>/<版本>.md` 并删掉片段，
+  需要时在这个文件里补一段导语；再 `pnpm exec changie merge` 重写三个 CHANGELOG。版本号的改法见 [桌面外壳 · 发版](desktop.md#发版)。
+- **不要手改 `CHANGELOG.md`**：下次 merge 会覆盖。已发版本的内容改在 `.changes/<项目>/<版本>.md`，开头的说明改在 `.changes/header.tpl.md`。
 
 ## 推送
 

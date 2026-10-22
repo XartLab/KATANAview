@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Pan, zoom and motion tuned against OpenMarket.** Inertial drag, eased zoom anchored to the\nlatest bar, eased autoscale, a price scale that holds still during gestures, trackpad swipes\nand pinches told apart from mouse wheels, time ticks that stay put while panning, a\nback-to-latest button, and fades for ticks, newly loaded history and price-label colour."
+time: 2026-10-22T00:00:41Z

@@ -20,12 +20,13 @@ export default defineConfig({
   },
   // 格式化（Oxfmt，#188）。不格式化的：Markdown（表格会被补空格对齐，改一格动整张表）；脚本生成的 tokens.css
   // （sync-tokens 每次按自己的写法重写）；design/（从 KATANAview 同步来的设计源文件）；
-  // public/training/（训练场 demo，#395：原型原样放进来、正式实现时整页删掉重写，不按产品代码维护，格式化会改动原型的每一行）。
+  // public/training/（训练场 demo，#395：原型原样放进来、正式实现时整页删掉重写，不按产品代码维护，格式化会改动原型的每一行）、
+  // .changes/（CHANGELOG 片段与版本节，changie 写、changie 读，格式归它管）。
   fmt: {
     semi: false,
     singleQuote: true,
     printWidth: 120,
-    ignorePatterns: ['**/*.md', 'src/styles/tokens.css', 'design/**', 'public/training/**'],
+    ignorePatterns: ['**/*.md', 'src/styles/tokens.css', 'design/**', 'public/training/**', '.changes/**'],
   },
   // 代码检查（Oxlint，带类型信息，#188）。默认规则加 React 插件；关掉的写明为什么。
   lint: {

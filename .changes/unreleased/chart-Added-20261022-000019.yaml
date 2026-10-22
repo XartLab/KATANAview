@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Indicator values for export.** `chart.studyData()` returns, for every visible indicator, the raw value of each of its\nlines on every bar the chart holds, aligned to the main series and `null` where there is none. Lines that an\nindicator shifts (Ichimoku's lagging span and leading spans) line up with the bar they are drawn on, exactly as the\nlegend reads them, and large numbers are not abbreviated the way the legend abbreviates them in a sub-pane. A host\nuses it, with `mainSeries().bars()`, to write the chart's data to a file."
+time: 2026-10-22T00:00:19Z
