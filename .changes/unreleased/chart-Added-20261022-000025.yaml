@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Order-flow marks on the price chart.** Stacked Imbalance, Unfinished Auction and Exhaustion\nfollow ATAS's open-source indicators and draw on the main chart: lines from the bar that\nproduced them, running a set number of bars or until price returns, and highlighted price cells\nthat line up with footprint rows. Delta can also put divergence dots above or below the price\nbars. Studies can draw such marks on the main chart from any pane (`marks`: lines, cells, dots\nand bar colours), and `compute` receives the chart's tick size (`env.tick`). Highlighted cells\nappear on footprint rows only, as ATAS draws its price selections on clusters."
+time: 2026-10-22T00:00:25Z

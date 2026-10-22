@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { I18nProvider } from '@lingui/react'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge, type ConnectedAgent } from '../../src/agent/bridge'
 import { localService } from '../../src/connections/local-service'
 import { startServiceFeeds } from '../../src/connections/service-feeds'
 import { serviceSources } from '../../src/connections/service-sources'
+import { i18n } from '../../src/i18n/i18n'
 import { createBrowserLedger } from '../../src/ledger/browser'
 import { PanelHostContext } from '../../src/panels/kit/host'
 import type { ConnectionsPage } from '../../src/panels/kit/types'
@@ -11,6 +13,7 @@ import { LocalServiceStatus } from '../../src/shell/LocalServiceStatus'
 import { PendingQueue } from '../../src/shell/PendingQueue'
 import { ShellDialogs } from '../../src/shell/ShellDialogs'
 import { followAppearance } from '../../src/workspace/follow-appearance'
+import { followLanguage } from '../../src/workspace/follow-language'
 import { createConsoleController } from '../../src/workspace/store'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
@@ -28,7 +31,7 @@ import '../../src/styles/graphite.css'
 // 加 ?service 才找本机服务、接行情链路（跟应用一样 startServiceFeeds；找服务的桥由测试放进 window.katanaDesktop，交出测试车道的地址），
 // 不加就是没有服务；window.agentsHarness.serviceSources 能直接塞数据源清单（多张卡、搜索用）。
 // 加 ?alert=<品种> 打开该品种的建告警窗（#472：价格填 0 的读屏提示）。
-// 加 ?appearance 打开设置窗口的「外观」页（#370 的主题与减少透明度），外观跟应用一样经 followAppearance 套到根节点。
+// 加 ?appearance 打开设置窗口的「外观」页（#370 的主题与减少透明度、#382 的界面语言），外观跟应用一样经 followAppearance 套到根节点。
 const memory = new Map<string, string>()
 const { ledger } = createBrowserLedger()
 const controller = createConsoleController(
@@ -37,6 +40,8 @@ const controller = createConsoleController(
 )
 installAgentBridge(controller)
 followAppearance(controller)
+// 界面语言跟应用一样经 followLanguage 切（#382）；浏览器语言由 Playwright 固定成 zh-CN。
+await followLanguage(controller).ready
 Object.assign(window, { agentsHarness: { controller, serviceSources } })
 if (new URLSearchParams(location.search).has('service')) startServiceFeeds(localService)
 
@@ -45,36 +50,38 @@ const connectionsPage = (new URLSearchParams(location.search).get('page') ?? und
 const appearance = new URLSearchParams(location.search).has('appearance')
 const alertSymbol = new URLSearchParams(location.search).get('alert')
 createRoot(document.getElementById('root')!).render(
-  <PanelHostContext value={controller}>
-    <header style={{ display: 'flex', alignItems: 'center', padding: 8 }}>
-      <LocalServiceStatus onOpen={() => {}} />
-      <PendingQueue controller={controller} />
-    </header>
-    {connections && (
-      <ShellDialogs
-        dialog={{ type: 'connections', page: connectionsPage }}
-        controller={controller}
-        onClose={() => {}}
-        onOpen={() => {}}
-      />
-    )}
-    {alertSymbol && (
-      <ShellDialogs
-        dialog={{ type: 'alert', symbol: alertSymbol }}
-        controller={controller}
-        onClose={() => {}}
-        onOpen={() => {}}
-      />
-    )}
-    {appearance && (
-      <ShellDialogs
-        dialog={{ type: 'settings', page: 'appearance' }}
-        controller={controller}
-        onClose={() => {}}
-        onOpen={() => {}}
-      />
-    )}
-  </PanelHostContext>,
+  <I18nProvider i18n={i18n}>
+    <PanelHostContext value={controller}>
+      <header style={{ display: 'flex', alignItems: 'center', padding: 8 }}>
+        <LocalServiceStatus onOpen={() => {}} />
+        <PendingQueue controller={controller} />
+      </header>
+      {connections && (
+        <ShellDialogs
+          dialog={{ type: 'connections', page: connectionsPage }}
+          controller={controller}
+          onClose={() => {}}
+          onOpen={() => {}}
+        />
+      )}
+      {alertSymbol && (
+        <ShellDialogs
+          dialog={{ type: 'alert', symbol: alertSymbol }}
+          controller={controller}
+          onClose={() => {}}
+          onOpen={() => {}}
+        />
+      )}
+      {appearance && (
+        <ShellDialogs
+          dialog={{ type: 'settings', page: 'appearance' }}
+          controller={controller}
+          onClose={() => {}}
+          onOpen={() => {}}
+        />
+      )}
+    </PanelHostContext>
+  </I18nProvider>,
 )
 
 declare global {

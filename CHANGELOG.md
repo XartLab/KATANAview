@@ -1,13 +1,11 @@
 # Changelog
 
-All notable changes to KatanaConsole, newest first. The format follows
+All notable changes, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
-[Semantic Versioning](https://semver.org/). Until 1.0, behaviour and saved-workspace formats may
-still change; breaking changes are marked **Breaking** under *Changed*.
+[Semantic Versioning](https://semver.org/). Until 1.0, behaviour, saved formats and the public interface may still
+change; breaking changes are marked **Breaking** under *Changed*.
 
-Changes to the chart engine are recorded in its own [changelog](packages/chart/CHANGELOG.md).
-
-## [Unreleased]
+Changes that are merged but not released yet wait as files in [`.changes/unreleased`](https://github.com/XartLab/KatanaConsole/tree/main/.changes/unreleased).
 
 ## [0.1.0] - 2026-10-22
 
@@ -838,12 +836,6 @@ The first release you can download and install.
 
 ### Changed
 
-- **Screen readers read the app more accurately.** The tape and Bid/Ask Tape no longer announce their speed and buy
-  share every second; the figures are read as the panel's description when you focus it. The symbol picker's asset
-  list is a grid so the favourite star is no longer nested inside an option, connection switches keep one name (for
-  example "OKX demo account") and only change their on/off state, the local-service button and the menu's service line
-  no longer read the status twice, the split bars say which side holds how much ("left pane 50%"), and a zero alert
-  price is marked invalid with a message instead of only a red border.
 - **Keyboard focus stays visible and returns where you were.** Closing the symbol search, the indicator library or a
   panel's own dialogs puts focus back on the control that opened it, and closing a pane with its header Close button
   moves focus to the neighbouring tab, as Delete does. The chart plot, text and quantity fields and keyboard-highlighted

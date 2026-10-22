@@ -27,6 +27,11 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         description: 'Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑',
       },
       {
+        id: 'language',
+        title: '界面语言',
+        description: '跟随系统、简体中文或 English；跟随系统时按浏览器的语言，认不出的用中文',
+      },
+      {
         id: 'transparency',
         title: '减少透明度',
         description: '毛玻璃变成实色；系统开了降低透明度时一直是实色，Console 本来就没有玻璃',

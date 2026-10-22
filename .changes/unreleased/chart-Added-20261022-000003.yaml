@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Price-line tags can sit against the price axis and carry small blocks.** `tagAlign: 'right'` puts the tag next to\nthe right price axis instead of near the left edge, and `chips` adds small blocks to its left: an icon block\n(`icon: 'reverse'`, the up-and-down arrows) or a text block, solid or dashed. A block with `interactive: true` can be\nclicked (the click's `hovered` id is `line id:block key`); a block without it only holds its place and neither\nclicks nor drags the line. The tag leaves room for the chart's \"+\" button, and fill-marker labels stay inside the\npane and move out from under a price-line tag instead of being covered by it."
+time: 2026-10-22T00:00:03Z
