@@ -3,9 +3,11 @@
 //   PUT    /credentials/<名字>   填 / 换：请求体 JSON，服务校验、验一次、加密存盘、连接。回现状；被拒 422，保险箱用不了 409，格式不对 400。
 //   DELETE /credentials/<名字>   删掉并断开。回现状。
 // 过的关同别的接口：Host、Origin、Bearer token（access.ts），跨域的页面只有被允许的来源能读到回答；PUT / DELETE 有预检。
+// 只给 ui 角色（#424，决策记录 0029 第 3 节）：agent 角色的 token 连现状也读不到，一律 403 forbidden，先于找名字。
 // 请求体读到上限就断，不回显：任何错误回答里都没有请求体的内容。
 
 import type { IncomingMessage } from 'node:http'
+import type { Role } from '@katanaview/market/wire'
 
 export const CREDENTIALS_PATH = '/credentials/'
 /** 请求体上限：三段密钥加起来远不到 1 KiB，留 4 KiB。 */
@@ -56,8 +58,10 @@ export async function routeCredentials(
   admins: readonly CredentialAdmin[],
   request: IncomingMessage,
   pathname: string,
+  role: Role,
 ): Promise<AdminReply | null> {
   if (!pathname.startsWith(CREDENTIALS_PATH)) return null
+  if (role !== 'ui') return { status: 403, body: { error: 'forbidden' } }
   const admin = admins.find((item) => `${CREDENTIALS_PATH}${item.name}` === pathname)
   if (!admin) return { status: 404, body: { error: 'not_found' } }
   switch (request.method) {
