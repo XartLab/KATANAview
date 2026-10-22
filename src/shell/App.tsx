@@ -51,6 +51,12 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       void navigate({ to: '/w/$workspaceId', params: { workspaceId: state.activeWorkspaceId }, replace: true })
   }, [workspace, state.activeWorkspaceId, navigate])
 
+  // 页面标题带当前工作区名（WCAG 2.4.2），格式「<工作区名> · KATANA Console」，跟 TradingView 图表页标题「品种 · 产品名」同形；没有工作区时回到 index.html 的原标题。
+  const workspaceName = workspace?.name
+  useEffect(() => {
+    document.title = workspaceName ? `${workspaceName} · KATANA Console` : 'KATANA Console'
+  }, [workspaceName])
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       // WorkspaceTabs 卡：Mod+1–9 直达，Ctrl+Tab / Ctrl+Shift+Tab 循环（键在快捷键表里）。

@@ -52,6 +52,32 @@ test('分割条拖动后，聚焦按 Enter 恢复默认位置（等价于双击�
   await expect.poll(async () => Math.abs((await splitter.boundingBox())!.x - start.x)).toBeLessThan(2)
 })
 
+test('页面标题带当前工作区名，切工作区和改名后跟着变', async ({ page }) => {
+  await page.goto('/')
+  const tabs = page.getByRole('navigation', { name: '工作区' })
+  const firstTab = tabs.locator('a.kc-tab').first()
+  await expect(firstTab).toBeVisible()
+  const firstName = (await firstTab.getAttribute('title'))!
+  await expect(page).toHaveTitle(`${firstName} · KATANA Console`)
+
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: '新标签' }).click()
+  const second = tabs.locator('a.kc-tab[aria-current="page"]')
+  await expect(second).not.toHaveAttribute('title', firstName)
+  const secondName = (await second.getAttribute('title'))!
+  await expect(page).toHaveTitle(`${secondName} · KATANA Console`)
+
+  await firstTab.click()
+  await expect(page).toHaveTitle(`${firstName} · KATANA Console`)
+
+  // 重命名标签（右键 → 重命名）
+  await firstTab.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: /重命名/ }).click()
+  await page.getByRole('textbox', { name: '标签名称' }).fill('夜盘')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveTitle('夜盘 · KATANA Console')
+})
+
 test('没聚焦时「跳到主内容」在屏外', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('main')).toBeVisible()
