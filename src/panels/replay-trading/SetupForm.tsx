@@ -12,7 +12,7 @@ import { FormRow } from '../ledger-tables/FormRow'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { useDirectory } from '../../connections/data-sources'
 import { currentReplay } from '../../connections/replay'
-import { ESTIMATE_TITLE } from './EstimateBadge'
+import { ESTIMATE_TITLE } from '../kit/EstimateBadge'
 import { accountInput } from './replay-form'
 import { useReplayZone } from './replay-zone'
 
