@@ -333,6 +333,10 @@ Nothing has been released yet. This entry describes what the application does to
 - **Trade lock.** A lock switch with a status light sits in the top bar. While it is on, no order can be placed, changed, cancelled, flattened or reversed, and no order an Agent suggested can be accepted.
   Orders an Agent submits through `window.katana.execution` only wait in the "Pending orders" list until you accept them; the Agent can read orders and positions but cannot trade or touch the lock.
   Behind it sits a replay order engine that fills replay-account orders from the real trades being replayed (market, limit, stop, stop-limit, partial fills, take-profit/stop-loss brackets, commission and slippage).
+- **Skip to the workspace, reset a divider, and see the workspace in the tab title.** The first Tab press on the page
+  shows a "跳到主内容" link; Enter moves the keyboard focus straight to the workspace, past the top bar. A focused
+  divider between panels goes back to its default position with Enter, the same as a double-click. The browser tab
+  title shows the current workspace name, e.g. "Tab 1 · KATANA Console".
 - **Keyboard shortcuts follow the Mac.** On macOS every Ctrl shortcut is ⌘ instead: chart screenshot
   (⌘⇧S), zooming with ⌘↑ and ⌘↓, hide-all (⌘⌥H), table copy, export and reset, clearing a tape, and
   switching workspaces. Menus and tooltips show the key that works on your system. Ctrl+Tab for the
