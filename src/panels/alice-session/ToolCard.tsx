@@ -11,17 +11,19 @@ import { PlaceToolContext } from './place-tool'
 // Agent 在回复里交的分析工具（#182、决策记录 0011）：先校验，合规的写清它用了哪些平台函数、哪些参数是 Agent 给的，
 // 人点「放到工作区」才生效（模型输出只是建议）；不合规的列出原因，不给按钮。定义原文收在可以点开的一行里。
 // 放进去的是一个分析组件面板，数在那里由平台函数现算；卡片本身不取数、不画数。
-// 「已放到工作区」看的是工作区里有没有存着这份定义的分析组件面板：放进去以后对话面板的格子被切开、卡片会重画，不能只靠自己记着。
+// 「已放到工作区」看的是对话所在的工作区里有没有存着这份定义的分析组件面板：放进去以后对话面板的格子被切开、卡片会重画，不能只靠自己记着。
 
 export function ToolCard({ source, check }: { source: string; check: DefinitionCheck }) {
-  const place = useContext(PlaceToolContext)
+  const target = useContext(PlaceToolContext)
   const host = usePanelHost()
   const json = useMemo(() => (check.ok ? JSON.stringify(check.definition) : ''), [check])
   const inWorkspace = useSelector(host.store, (state) =>
-    state.workspace.workspaces.some((workspace) =>
-      workspace.layout.panes.some((pane) =>
-        pane.widgets.some((widget) => widget.kind === 'analysis' && widget.config.settings.definition === json),
-      ),
+    state.workspace.workspaces.some(
+      (workspace) =>
+        workspace.id === target?.workspaceId &&
+        workspace.layout.panes.some((pane) =>
+          pane.widgets.some((widget) => widget.kind === 'analysis' && widget.config.settings.definition === json),
+        ),
     ),
   )
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
@@ -55,14 +57,14 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
         </summary>
         <pre>{source}</pre>
       </details>
-      {check.ok && place && (
+      {check.ok && target && (
         <div className="kc-chat-request-actions">
           <Button
             variant="primary"
             size="sm"
             disabled={placed}
             onClick={() => {
-              const outcome = place(json)
+              const outcome = target.place(json)
               setResult(outcome.ok ? { ok: true, text: '已放到工作区' } : { ok: false, text: outcome.message })
             }}
           >

@@ -75,7 +75,10 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
     )
   }
   const key = String(ctx.settings.session)
-  const placeTool = (definition: string) => host.placePanel(ctx.instance.id, 'analysis', { definition })
+  const placeTool = {
+    place: (definition: string) => host.placePanel(ctx.instance.id, 'analysis', { definition }),
+    workspaceId: ctx.workspaceId,
+  }
   return (
     <PlaceToolContext value={placeTool}>
       <LiveChat

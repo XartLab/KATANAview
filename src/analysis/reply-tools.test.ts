@@ -39,6 +39,15 @@ describe('回复里的分析工具', () => {
     expect(
       problems('{"title":"x","components":[{"id":"root","component":"Text","text":"https://example.com"}]}'),
     ).toEqual(['定义里有网址：分析组件不取外部地址，数据只走平台函数'])
+    // 显示的数写死、或绑到 Agent 写的数据模型：都不算平台函数给的。
+    expect(
+      problems('{"title":"x","components":[{"id":"root","component":"Readout","label":"价","value":123}]}'),
+    ).toEqual(['组件 root 的 value 要来自平台函数（{ "call": … }），不能写死或绑到数据模型'])
+    expect(
+      problems(
+        '{"title":"x","dataModel":{"px":[1,2]},"components":[{"id":"root","component":"Sparkline","values":{"path":"/px"}}]}',
+      ),
+    ).toEqual(['组件 root 的 values 要来自平台函数（{ "call": … }），不能写死或绑到数据模型'])
   })
 
   it('列出 Agent 写进函数参数的字面量与用到的函数', () => {

@@ -51,6 +51,17 @@ function strings(value: unknown, out: string[] = []): string[] {
   return out
 }
 
+/**
+ * 显示数据的属性：只许是平台函数调用（{ call, args }），不许写字面量，也不许绑到数据模型（数据模型由 Agent 写）。
+ * 函数的参数可以是字面量或路径：那是品种、周期这类参数，不是显示的数。
+ */
+const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
+  Readout: ['value'],
+  Table: ['rows'],
+  Sparkline: ['values'],
+  Histogram: ['values'],
+}
+
 /** 定义里用到的子组件 id：Column、Row 的 children（静态写的 id 清单）。 */
 const childIds = (component: AnalysisComponent): string[] =>
   Array.isArray(component.children) ? component.children.filter((id): id is string => typeof id === 'string') : []
@@ -76,6 +87,11 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     ids.add(item.id)
     if (typeof item.component !== 'string' || !names.includes(item.component))
       problems.push(`组件 ${item.id} 的类型不在目录里：${String(item.component)}`)
+    for (const prop of DATA_PROPS[String(item.component)] ?? []) {
+      const given = item[prop]
+      if (!isObject(given) || typeof given.call !== 'string')
+        problems.push(`组件 ${item.id} 的 ${prop} 要来自平台函数（{ "call": … }），不能写死或绑到数据模型`)
+    }
   }
   if (components?.length && !ids.has('root')) problems.push('没有根组件（id 为 root 的那个）')
   for (const item of components ?? []) {
