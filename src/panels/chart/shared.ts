@@ -12,6 +12,7 @@ import {
 } from '@katanaview/chart'
 import { CHART_ZONE_SETTINGS } from '../../time/zone'
 import { frameLabel, frameMs, type Instrument } from '@katanaview/market'
+import { frameTag } from './frame-tag'
 import { HOTKEYS, type HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { Layer, MenuEntry, PanelContext, Settings } from '../kit/types'
@@ -497,7 +498,7 @@ export const timeframeLabel = (ctx: PanelContext) => {
   const { barType, barSize, reversalValue, pnfReversal, lineBreakMinutes, timeframe, chartType } = ctx.settings
   // Order Flow 一笔一根，不管周期（照 ATAS，它是一种周期）。
   if (chartType === 'orderFlow') return 'Order Flow'
-  if (barType === 'time') return String(timeframe)
+  if (barType === 'time') return frameTag(String(timeframe))
   const value =
     barType === 'reversal'
       ? reversalValue

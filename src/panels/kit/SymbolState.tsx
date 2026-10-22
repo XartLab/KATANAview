@@ -15,6 +15,7 @@ export function SymbolState({
   idle,
   hint,
   offline,
+  idleTag = '未激活',
 }: {
   ctx: PanelContext
   resolved: Exclude<ResolvedSymbol, { state: 'ready' }>
@@ -22,6 +23,8 @@ export function SymbolState({
   idle: string
   /** 没选品种时标题下的一句说明。 */
   hint?: string
+  /** 没选品种时的眉标，缺省「未激活」；给 null 不画（图表的空态不要这个开发者语气的标签，#352）。 */
+  idleTag?: string | null
   /** 没连接时这个面板不显示什么，例：「逐笔成交带不显示任何成交」。 */
   offline: string
 }) {
@@ -31,7 +34,7 @@ export function SymbolState({
   switch (resolved.state) {
     case 'idle':
       return (
-        <PanelState tag="未激活" title={idle} actions={choose}>
+        <PanelState tag={idleTag ?? undefined} title={idle} actions={choose}>
           {hint && <p>{hint}</p>}
         </PanelState>
       )

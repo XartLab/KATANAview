@@ -59,6 +59,14 @@ export function formatRelativeTime(deltaMs: number): string {
   return `${text}${future ? '后' : '前'}`
 }
 
+/**
+ * 主图价格的写法：按品种精度，不带千分位（价格轴标签、图例、现价标签都用它）。
+ * 图外面要写价格的地方（面板头上的最新价、买卖条）也用这一个函数，同一个面板里的价格就只有一种写法（#352 评审）。
+ */
+export function formatAxisPrice(price: number, precision: number): string {
+  return price.toFixed(precision)
+}
+
 /** 副图数值：大数用 K / M / B，其余按精度。 */
 export function formatValue(value: number, precision: number): string {
   const abs = Math.abs(value)
