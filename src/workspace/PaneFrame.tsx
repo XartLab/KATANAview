@@ -1,3 +1,4 @@
+import { parseSymbolRef } from '@katanaview/market'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { Maximize2, Minimize2, X } from 'lucide-react'
@@ -17,8 +18,19 @@ import { tabKeyAction } from './pane-tabs'
 // Tab 条照 WAI-ARIA APG 的 Tabs 模式：tablist 里只有 tab，焦点只停在当前标签上（其余 tabindex -1），箭头切换、Delete 关闭；
 // 面板内容是对应的 tabpanel。鼠标点标签切换与拖动标签在 WorkspaceCanvas 里处理。
 
+/** 数据不按品种分的面板（账户级的表、自选）：联动组给它的品种只是「点一行在图上打开」用的，标签上不写。 */
+const ACCOUNT_TABLES: readonly PanelKind[] = ['accounts', 'positions', 'orders', 'trades', 'journal', 'watchlist']
+
+/**
+ * 标签上写品种的显示代码，不带 `@交易所`（内部引用，不是给人看的）。图表的标签就是品种名（照 TradingView 的标签页），
+ * 别的看品种的面板是「面板名 品种」（同一个格子里叠着几个面板时要认得出谁是谁）；账户级的表只写面板名。
+ */
 export function widgetLabel(widget: PanelInstance): string {
-  return widget.title ?? `${panelName(widget.kind)}${widget.symbol ? ` ${widget.symbol}` : ''}`
+  if (widget.title) return widget.title
+  const name = panelName(widget.kind)
+  if (!widget.symbol || ACCOUNT_TABLES.includes(widget.kind)) return name
+  const code = parseSymbolRef(widget.symbol).code
+  return widget.kind === 'chart' ? code : `${name} ${code}`
 }
 
 export type PaneFrameActions = {
@@ -133,11 +145,11 @@ export function PaneFrame({
               </ContextMenu.Item>
               <ContextMenu.SubmenuRoot>
                 <ContextMenu.SubmenuTrigger className="k-pop-item">
-                  替换小部件<span aria-hidden="true">›</span>
+                  替换面板<span aria-hidden="true">›</span>
                 </ContextMenu.SubmenuTrigger>
                 <ContextMenu.Portal>
                   <ContextMenu.Positioner className="kc-menu-positioner" sideOffset={2}>
-                    <ContextMenu.Popup className="k-pop" aria-label="替换小部件">
+                    <ContextMenu.Popup className="k-pop" aria-label="替换面板">
                       <CatalogItems entries={catalog} onPick={actions.onReplace} />
                     </ContextMenu.Popup>
                   </ContextMenu.Positioner>
@@ -182,12 +194,12 @@ export function PaneFrame({
       ) : (
         <div className="kc-pane-empty">
           <h2>设置您的工作区</h2>
-          <p>将图表、订单簿、时间和销售或任何其他小部件添加到此区域。</p>
+          <p>将图表、订单簿、时间和销售或任何其他面板添加到此区域。</p>
           <Menu.Root modal={false}>
-            <Menu.Trigger className="k-btn kc-empty-choose">选择一个小部件</Menu.Trigger>
+            <Menu.Trigger className="k-btn kc-empty-choose">选择一个面板</Menu.Trigger>
             <Menu.Portal>
               <Menu.Positioner side="bottom" align="center" sideOffset={4} className="kc-menu-positioner">
-                <Menu.Popup className="k-pop" aria-label="选择一个小部件">
+                <Menu.Popup className="k-pop" aria-label="选择一个面板">
                   <CatalogItems entries={catalog} onPick={actions.onChoose} />
                 </Menu.Popup>
               </Menu.Positioner>

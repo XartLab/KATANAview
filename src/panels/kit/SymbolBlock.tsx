@@ -195,7 +195,6 @@ function QuickSymbolSearch({
       <div className="kc-qs-results">
         {!directory ? (
           <PanelState
-            tag="未连接"
             title="没有可用的品种"
             actions={
               <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
@@ -212,7 +211,7 @@ function QuickSymbolSearch({
         ) : directory.status !== 'ready' ? (
           <PanelState tag="加载中" title="正在取品种目录" />
         ) : rows.length === 0 ? (
-          <PanelState tag="空" title="没有匹配的品种" />
+          <PanelState title="没有匹配的品种" />
         ) : (
           <QuickRows
             rows={rows}

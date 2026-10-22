@@ -211,7 +211,6 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         <NoAccounts ctx={ctx} />
       ) : tree.totals.rows === 0 ? (
         <PanelState
-          tag="空"
           title="现在没有持仓"
           actions={
             <Button variant="primary" onClick={() => ctx.openPanelDialog('execution')}>

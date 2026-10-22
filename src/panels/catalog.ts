@@ -1,5 +1,5 @@
-// 「+ → 新小部件」目录。纯数据：菜单、替换小部件、空格子选择、Agent describe 都读这一份。
-// 第一段逐字照抄 ATAS X 的新小部件目录（顺序与名称不改）；分隔线以下是 OpenMarket 独有功能
+// 「+ → 新面板」目录。纯数据：菜单、替换面板、空格子选择、Agent describe 都读这一份。
+// 第一段逐字照抄 ATAS X 的新面板目录（顺序与名称不改）；分隔线以下是 OpenMarket 独有功能
 // （按它自己 Panels ▾ 的 工具 / 面板 / 终端 分组）和我们自己的功能。分隔线以下挂在哪一级仍待用户裁定。
 
 export type MarketScope = 'all' | 'cn' | 'crypto' | 'us_futures' | 'etf' | 'forex' | 'commodity' | 'global'
@@ -42,7 +42,7 @@ const item = (
 const group = (name: string, entries: CatalogEntry[]): CatalogEntry => ({ type: 'group', name, entries })
 const separator: CatalogEntry = { type: 'separator' }
 
-const atas = (kind: string, name: string) => item(kind, name, 'ATAS X', `ATAS X 新小部件 › ${name}`)
+const atas = (kind: string, name: string) => item(kind, name, 'ATAS X', `ATAS X New widget › ${name}`)
 // ATAS 把它放在菜单 › 帮助里；我们没有浮动窗口，做成普通面板，目录里挂在「工具」组，菜单 › 帮助 › 日志 也打开它（#235）。
 const atasHelp = (kind: string, name: string, reference: string) => item(kind, name, 'ATAS X', reference)
 const om = (kind: string, name: string, reference: string, markets?: MarketScope[]) =>

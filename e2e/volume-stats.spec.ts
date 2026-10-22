@@ -27,6 +27,6 @@ test('volume-stats-hover', async ({ page }) => {
 
 test('volume-stats-disconnected', async ({ page }) => {
   await openPanel(page, { kind: 'volumeStats', connect: false })
-  await expect(page.getByText('未连接')).toBeVisible()
+  await expect(page.getByText('没有行情')).toBeVisible()
   await expectPanel(page, 'volume-stats-disconnected.png')
 })

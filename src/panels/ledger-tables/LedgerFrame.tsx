@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Button } from '../../ui/Button'
 import { PanelState } from '../kit/PanelState'
+import { useAnyConnected } from '../kit/use-connected'
 import type { PanelContext } from '../kit/types'
 import { useLedgerState } from './use-ledger'
 
@@ -41,25 +42,28 @@ export function LedgerFrame({ ctx, children }: { ctx: PanelContext; children: Re
   )
 }
 
-/** 没有账户时：写「还没有账户」，给补录成交、导入 CSV 两个入口。 */
+/**
+ * 没有账户时：写「还没有账户」和一句话，给补录成交、导入 CSV 两个入口。
+ * 没有数据源连着时（首屏）这两个入口降成文字链接，让图表里的「连接」成为唯一的主按钮；连上以后再给回按钮。
+ * 账户是什么、为什么只记不下单这些细节在帮助里（docs/user/trade-tables.md），空态里不讲。
+ */
 export function NoAccounts({ ctx }: { ctx: PanelContext }) {
+  const connected = useAnyConnected()
   return (
     <PanelState
-      tag="空"
       title="还没有账户"
       actions={
         <>
-          <Button variant="primary" onClick={() => ctx.openPanelDialog('execution')}>
+          <Button variant={connected ? 'primary' : 'link'} onClick={() => ctx.openPanelDialog('execution')}>
             补录成交…
           </Button>
-          <Button onClick={() => ctx.openPanelDialog('import')}>导入 CSV…</Button>
+          <Button variant={connected ? undefined : 'link'} onClick={() => ctx.openPanelDialog('import')}>
+            导入 CSV…
+          </Button>
         </>
       }
     >
-      <p>
-        绑不了 API 的账户，成交由你补录或从 CSV
-        导入，记在这台电脑的浏览器里。账户可以在补录时新建；这里只记已经发生的成交，不下单。
-      </p>
+      <p>可以手动记一笔成交，或从 CSV 导入。</p>
     </PanelState>
   )
 }
