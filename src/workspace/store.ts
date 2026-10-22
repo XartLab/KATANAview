@@ -401,7 +401,7 @@ export function createConsoleController(
       }
     }
     if (resources.includes('ledgerWrite')) {
-      for (const batch of ledger.query({ kind: 'batches', limit: 10_000 }) as Batch[]) {
+      for (const batch of ledger.queryAll({ kind: 'batches' }) as Batch[]) {
         if (batch.origin === 'agent' && batch.state === 'pending' && batch.agent === key) {
           const result = ledger.action({ type: 'batch.reject', batch: batch.id }, 'ui')
           if (!result.ok) log.warn('agent', `权限被收回，但待确认的补录批次没能拒绝：${result.message}`)
