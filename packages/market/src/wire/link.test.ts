@@ -61,8 +61,8 @@ describe('链路核心', () => {
     const states: string[] = []
     core.link.onState((state) => states.push(state))
     core.up()
-    core.receive('{"type":"hello","protocol":1,"version":"0.0.1"}')
-    expect(core.hello()).toEqual({ protocol: 1, version: '0.0.1' })
+    core.receive('{"type":"hello","protocol":2,"version":"0.0.1"}')
+    expect(core.hello()).toEqual({ protocol: 2, version: '0.0.1' })
     core.link.open('sources.watch', {}, handlers)
     core.link.open('sources.watch', {}, handlers)
     core.down()

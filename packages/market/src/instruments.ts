@@ -62,6 +62,8 @@ export type Quote24h = {
   openInterest?: number
   fundingRate?: number
   markPrice?: number
+  /** 交易所口径的昨收（除权除息日是除权（息）参考价、新股首日是发行价）：涨跌停的基准，由数据源给，不从 K 线推。 */
+  prevClose?: number
 }
 
 export type InstrumentRow = { instrument: Instrument; quote: Quote24h | null }

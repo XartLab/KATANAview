@@ -117,7 +117,7 @@ test('卡片多了顶部出搜索，按名字找；找不到写一句；少了�
   await page.goto('/agents.html?connections&page=sources')
   const infos = ['binance', 'okx', 'bybit', 'coinbase', 'gate', 'bitstamp', 'upbit', 'hyperliquid'].map((venue) => ({
     id: venue,
-    venue,
+    venues: [venue],
     name: venue.toUpperCase(),
     scope: '加密货币',
     note: `${venue} 的公开行情`,

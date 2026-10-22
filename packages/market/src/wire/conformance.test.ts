@@ -97,6 +97,22 @@ describe('一致性：请求', () => {
     expect(got.quotes).toEqual(want.quotes)
   })
 
+  it('交易所口径的昨收 prevClose 经线路往返不丢：目录里的和订阅推来的都带着', async () => {
+    const h = createHarness({ prevClose: 12.34 })
+    const remote = h.remote()
+    const { quotes } = await remote.directory!()
+    expect(quotes.size).toBeGreaterThan(0)
+    expect([...quotes.values()].every((quote) => quote.prevClose === 12.34)).toBe(true)
+    const pushed = collector<ReadonlyMap<string, Quote24h>>()
+    const stop = remote.subscribeQuotes!([SIM1], pushed.push)
+    await h.transport.flush()
+    h.clock.advance(1000)
+    await h.transport.flush()
+    stop()
+    expect(pushed.items.length).toBeGreaterThan(0)
+    expect(pushed.items[0].get(SIM1)?.prevClose).toBe(12.34)
+  })
+
   it('大历史切成多块发，每块不超过上限；拼起来仍和直连相等', async () => {
     const h = createHarness()
     const request = { symbol: SIM1, start: START - 240_000, end: START, limit: Infinity, signal: signal() }

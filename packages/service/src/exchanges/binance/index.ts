@@ -64,7 +64,7 @@ export function binanceInfo(): SourceInfo {
   capabilities.replay = { ok: true }
   return {
     id: BINANCE_SOURCE_ID,
-    venue: VENUE,
+    venues: [VENUE],
     name: '币安',
     scope: '现货与 U 本位永续',
     note: '免 Key 的公开行情，只读；永续没有秒级 K 线，回放里永续的逐笔只有最近 48 小时',

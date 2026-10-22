@@ -18,7 +18,7 @@ import type { DataSource, SourceState } from './source-types'
 const source = (id: string, patch: Partial<DataSource> = {}): DataSource =>
   ({
     id: `service:${id}`,
-    venue: id === 'sim' ? 'sim' : id,
+    venues: [id],
     name: `${id}（本机服务）`,
     scope: '开发与测试',
     note: `${id} 的说明`,
@@ -30,6 +30,15 @@ const UP: LocalServiceState = { status: 'connected', version: '0.1.0' }
 const LINK_UP: ServiceLinkState = { status: 'up', version: '0.1.0' }
 
 describe('数据源卡片的状态', () => {
+  it('一个源声明几个交易所：详情里「交易所」一行用「、」连着写，搜任何一个都找得到', () => {
+    const view = describeSourceCard(source('cn', { venues: ['sse', 'szse', 'bse'] }), false, UP, LINK_UP)
+    expect(view.venues).toEqual(['sse', 'szse', 'bse'])
+    expect(view.facts[0]).toEqual({ label: '交易所', value: '上交所、深交所、北交所' })
+    expect(matchCards([view], '北交所')).toHaveLength(1)
+    expect(matchCards([view], 'szse')).toHaveLength(1)
+    expect(matchCards([view], 'binance')).toHaveLength(0)
+  })
+
   it('没连：未连接，主操作是「连接」；名字去掉服务拼上的「（本机服务）」，来源写进详情', () => {
     const view = describeSourceCard(source('sim'), false, UP, LINK_UP)
     expect(view).toMatchObject({ name: 'sim', tone: 'off', status: '未连接', action: '连接', on: false })

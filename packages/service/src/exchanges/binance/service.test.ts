@@ -63,7 +63,7 @@ describe('能力声明', () => {
         reason: { code: 'source_unsupported', text: expect.stringMatching(/.{8,}/) },
       })
     }
-    expect(binanceInfo()).toMatchObject({ id: 'binance', venue: 'binance', state: 'ready' })
+    expect(binanceInfo()).toMatchObject({ id: 'binance', venues: ['binance'], state: 'ready' })
   })
 })
 

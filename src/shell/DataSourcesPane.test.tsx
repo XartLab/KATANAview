@@ -13,7 +13,7 @@ const card = (id: string, on = false): SourceCardView =>
   describeSourceCard(
     {
       id: `service:${id}`,
-      venue: id,
+      venues: [id] as readonly string[],
       name: `${id}（本机服务）`,
       scope: '范围',
       note: '说明',
