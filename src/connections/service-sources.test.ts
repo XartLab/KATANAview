@@ -34,7 +34,7 @@ function info(without: readonly CapabilityId[] = [], patch: Partial<SourceInfo> 
       : { ok: true }
   return {
     id: 'sim',
-    venue: 'sim',
+    venues: ['sim'],
     name: '模拟行情',
     scope: '开发与测试',
     note: '确定性的模拟市场',
@@ -100,7 +100,7 @@ describe('能力声明变成数据源', () => {
     const source = sources.get(`${SERVICE_PREFIX}sim`)!
     expect(source).toMatchObject({
       id: 'service:sim',
-      venue: 'sim',
+      venues: ['sim'],
       name: '模拟行情（本机服务）',
       scope: '开发与测试',
       firstTime: 1_672_531_200_000,
@@ -212,7 +212,7 @@ describe('回放同步', () => {
     sources.set([info()])
     setReplay(replayOf())
     const replay = sources.replaySource('service:sim', 3, clockOf)!
-    expect(replay).toMatchObject({ id: 'replay-3@service:sim', venue: 'sim', replay: true, name: '回放' })
+    expect(replay).toMatchObject({ id: 'replay-3@service:sim', venues: ['sim'], replay: true, name: '回放' })
     expect(sources.replaySource('service:sim', 3, clockOf)).toBe(replay)
     // 同步的参数是服务端校验严格的那几项。
     const sent = r.transport.frames.up.map((text) => JSON.parse(text)).find((frame) => frame.op === 'replay.set')

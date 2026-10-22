@@ -20,7 +20,7 @@ const request = { signal: signal() }
 describe('能力声明', () => {
   it('公开行情都开，做不到的写原因', () => {
     const info = rig.adapter.info()
-    expect(info).toMatchObject({ id: 'okx', venue: 'okx', state: 'ready', scope: '现货 + 永续' })
+    expect(info).toMatchObject({ id: 'okx', venues: ['okx'], state: 'ready', scope: '现货 + 永续' })
     for (const id of ['directory', 'bars', 'quotes', 'trades', 'depth', 'replay'] as const)
       expect(info.capabilities[id]?.ok).toBe(true)
     for (const id of ['tradeQuotes', 'liquidations', 'depthHistory', 'volumeAtPrice'] as const) {

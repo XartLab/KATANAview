@@ -13,7 +13,7 @@ const B: ServiceEndpoint = { url: 'http://127.0.0.1:5352', token: 'token-b' }
 function info(id = 'sim'): SourceInfo {
   return {
     id,
-    venue: id,
+    venues: [id],
     name: id,
     scope: '开发与测试',
     note: '说明',

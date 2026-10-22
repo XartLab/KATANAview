@@ -63,12 +63,12 @@ describe('健康检查', () => {
       message: expect.stringContaining('JSON'),
     })
     expect(
-      await check(async () => json({ ok: true, service: 'something-else', protocol: 1, version: '1' })),
+      await check(async () => json({ ok: true, service: 'something-else', protocol: SERVICE_PROTOCOL, version: '1' })),
     ).toMatchObject({
       ok: false,
       message: expect.stringContaining('不是 KATANA'),
     })
-    expect(await check(async () => json({ ...HEALTHY, protocol: 2 }))).toMatchObject({
+    expect(await check(async () => json({ ...HEALTHY, protocol: SERVICE_PROTOCOL + 1 }))).toMatchObject({
       ok: false,
       message: expect.stringContaining('版本对不上'),
     })

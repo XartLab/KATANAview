@@ -13,7 +13,7 @@ import type { Role } from './trading.ts'
 // 线上用 JSON 文本帧：JSON 表示不了 Infinity、NaN、undefined，所以「不限条数」的 limit 写成 null，可选字段缺省即没有。
 
 /** 线上约定的版本：不兼容的改动才加一（加 op、加可选字段、加能力键、加错误码不算），同时改子协议名。 */
-export const PROTOCOL_VERSION = 1
+export const PROTOCOL_VERSION = 2
 
 /** WebSocket 的子协议名（带版本）；一次性票据以 `ticket.<票据>` 作为第二个子协议出示（PR2 起，见 local-service.md）。 */
 export const SUBPROTOCOL = `katana.v${PROTOCOL_VERSION}`
@@ -92,7 +92,8 @@ export type ReplayHistory = z.infer<typeof replayHistorySchema>
 
 export const sourceInfoSchema = z.object({
   id: z.string().min(1).max(64),
-  venue: z.string().min(1).max(64),
+  /** 这个数据源供数的交易所（一个连接可以供好几个，如 A 股的沪、深、北）；至少一个。 */
+  venues: z.array(z.string().min(1).max(64)).min(1).max(16),
   name: z.string().max(100),
   scope: z.string().max(100),
   note: z.string().max(500),

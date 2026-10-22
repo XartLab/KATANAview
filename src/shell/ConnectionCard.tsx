@@ -12,7 +12,8 @@ import { VenueLogo } from '../ui/VenueLogo'
 export function ConnectionCard({ view, onToggle }: { view: SourceCardView; onToggle: () => void }) {
   const [open, setOpen] = useState(false)
   const detailId = useId()
-  const venue = venueById(view.venue)
+  // 卡片上的标识取这一组里的第一个交易所；整组的名字在「详情」的「交易所」一行。
+  const venue = venueById(view.venues[0] ?? '')
   return (
     <li className={`kc-conn-card${view.on ? ' is-on' : ''}`} aria-label={view.name}>
       <div className="kc-conn-card-main">

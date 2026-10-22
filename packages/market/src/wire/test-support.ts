@@ -1,3 +1,4 @@
+import type { Quote24h } from '../instruments'
 import { createSimFeed, loadSimDirectory, subscribeSimQuotes, type SimClock } from '../sim'
 import type { AccountFeed } from './account.ts'
 import { createReplayRegistry, type ServiceClock } from './clock.ts'
@@ -43,6 +44,20 @@ export function simSource(clock: ServiceClock): ServedSource {
   }
 }
 
+/** 给每条行情填上交易所口径的昨收（模拟市场自己不给；测 prevClose 经线路往返用）。 */
+export function withPrevClose(source: ServedSource, prevClose: number): ServedSource {
+  const add = (quotes: ReadonlyMap<string, Quote24h>) =>
+    new Map([...quotes].map(([ref, quote]) => [ref, { ...quote, prevClose }] as const))
+  return {
+    ...source,
+    directory: async () => {
+      const { instruments, quotes } = await source.directory!()
+      return { instruments, quotes: add(quotes) }
+    },
+    subscribeQuotes: (refs, on) => source.subscribeQuotes!(refs, (quotes) => on(add(quotes))),
+  }
+}
+
 /** 账户、下单不是行情的一部分：模拟源默认没有，要测账户的用例自己声明（options.account）。 */
 const ACCOUNT_IDS: readonly CapabilityId[] = ['account', 'trading']
 
@@ -63,7 +78,7 @@ export function sourceInfo(without: readonly CapabilityId[] = [], account = fals
   }
   return {
     id: 'sim',
-    venue: 'sim',
+    venues: ['sim'],
     name: '模拟行情',
     scope: '测试',
     note: '',
@@ -87,11 +102,13 @@ export type Harness = {
 }
 
 export function createHarness(
-  options: { without?: readonly CapabilityId[]; keepReplays?: number; account?: AccountFeed } = {},
+  options: { without?: readonly CapabilityId[]; keepReplays?: number; account?: AccountFeed; prevClose?: number } = {},
 ): Harness {
   const clock = manualClock(START)
   const info = sourceInfo(options.without, options.account !== undefined)
   const replays = createReplayRegistry(clock, options.keepReplays)
+  const sim = (at: ServiceClock): ServedSource =>
+    options.prevClose === undefined ? simSource(at) : withPrevClose(simSource(at), options.prevClose)
   const cache = new WeakMap<ServiceClock, ServedSource>()
   const logs: Harness['logs'] = []
   const transport = createMemoryTransport((io): ChannelServer =>
@@ -106,7 +123,7 @@ export function createHarness(
         if (id !== info.id) return null
         let source = cache.get(at)
         if (!source) {
-          source = options.account ? { ...simSource(at), account: options.account } : simSource(at)
+          source = options.account ? { ...sim(at), account: options.account } : sim(at)
           cache.set(at, source)
         }
         return source
@@ -121,8 +138,8 @@ export function createHarness(
     info,
     transport,
     remote: (remoteOptions) => createRemoteSource(transport.link, info, remoteOptions),
-    direct: simSource(clock),
-    directAt: simSource,
+    direct: sim(clock),
+    directAt: sim,
     logs,
   }
 }

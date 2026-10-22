@@ -51,14 +51,17 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
     await until(() => sent.length === 1)
     const ready = sent[0] as { port: number }
     const { ws, core } = await connectLink(ready.port, 'katana://app', token)
-    const lists: { sources: { id: string; venue: string }[] }[] = []
+    const lists: { sources: { id: string; venues: string[] }[] }[] = []
     core.link.open(
       'sources.watch',
       {},
       { data: (body) => lists.push(body as (typeof lists)[number]), status: () => {}, done: () => {}, error: () => {} },
     )
     await until(() => lists.length === 1)
-    expect(lists[0].sources.map((source) => `${source.id}/${source.venue}`)).toEqual(['okx/okx', 'binance/binance'])
+    expect(lists[0].sources.map((source) => `${source.id}/${source.venues.join()}`)).toEqual([
+      'okx/okx',
+      'binance/binance',
+    ])
     ws.close()
     emit({ type: 'shutdown' })
     await until(() => exits.length === 1)

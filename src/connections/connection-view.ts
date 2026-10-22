@@ -19,7 +19,8 @@ export type SourceCardView = {
   id: string
   /** 卡片上的名字：去掉服务拼上的「（本机服务）」，数据源都是经本机服务来的，写在详情里。 */
   name: string
-  venue: string
+  /** 供数的交易所（id；一个连接可以供好几个）。 */
+  venues: string[]
   tone: Tone
   /** 一行状态：已连接 / 未连接 / 出错原因。 */
   status: string
@@ -41,8 +42,8 @@ export function describeSourceCard(
   service: LocalServiceState,
   link: ServiceLinkState,
 ): SourceCardView {
-  const venue = venueById(source.venue)
   const facts: CardFact[] = [
+    { label: '交易所', value: source.venues.map((id) => venueById(id)?.name ?? id).join('、') },
     { label: '说明', value: source.note },
     { label: '范围', value: source.scope },
     { label: '来源', value: '本机服务' },
@@ -50,7 +51,7 @@ export function describeSourceCard(
   const base = {
     id: source.id,
     name: source.name.replace(SERVICE_SUFFIX, ''),
-    venue: venue?.id ?? source.venue,
+    venues: source.venues.map((id) => venueById(id)?.id ?? id),
     on,
     action: on ? ('断开' as const) : ('连接' as const),
     facts,
@@ -84,7 +85,12 @@ export function matchCards(cards: readonly SourceCardView[], query: string): Sou
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   if (words.length === 0) return [...cards]
   return cards.filter((card) => {
-    const text = [card.name, card.venue, venueById(card.venue)?.name ?? '', ...card.facts.map((fact) => fact.value)]
+    const text = [
+      card.name,
+      ...card.venues,
+      ...card.venues.map((id) => venueById(id)?.name ?? id),
+      ...card.facts.map((fact) => fact.value),
+    ]
       .join(' ')
       .toLowerCase()
     return words.every((word) => text.includes(word))

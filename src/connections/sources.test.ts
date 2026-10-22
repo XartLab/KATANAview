@@ -8,7 +8,9 @@ import {
   connectedSources,
   isDataSourceId,
   listDataSources,
+  liveSourceFor,
   sourceById,
+  sourceFor,
 } from './sources'
 
 // 经本机服务的数据源怎么成为应用的数据源清单：id、已连接的过滤、回放换成经服务的那份、Worker 按 id 认得。
@@ -18,7 +20,7 @@ const WALL = Date.UTC(2026, 9, 8, 3)
 function info(id: string, venue: string, without: readonly CapabilityId[] = []): SourceInfo {
   return {
     id,
-    venue,
+    venues: [venue],
     name: id,
     scope: '开发与测试',
     note: '说明',
@@ -67,6 +69,25 @@ describe('已连接的数据源', () => {
     expect(connectedSources(['sim', 'nowhere'])).toEqual([])
     serviceSources.set([])
     expect(connectedSources(['service:sim'])).toEqual([])
+  })
+})
+
+describe('一个数据源声明一组交易所', () => {
+  const multi = (): SourceInfo => ({ ...info('cn', 'sse'), venues: ['sse', 'szse', 'bse'] })
+
+  it('组里每个交易所的品种都找到它；组外的找不到', () => {
+    serviceSources.set([multi()])
+    for (const venue of ['sse', 'szse', 'bse']) {
+      expect(sourceFor(`600000@${venue}`, ['service:cn'])?.id).toBe('service:cn')
+      expect(liveSourceFor(`600000@${venue}`, ['service:cn'])?.id).toBe('service:cn')
+    }
+    expect(sourceFor('BTCUSDT@binance', ['service:cn'])).toBeNull()
+    expect(sourceFor('600000@sse', [])).toBeNull()
+  })
+
+  it('同一个交易所被两个已连接的源声明时取先连的那个（按数据源列表的顺序）', () => {
+    serviceSources.set([multi(), info('other', 'szse')])
+    expect(sourceFor('000001@szse', ['service:other', 'service:cn'])?.id).toBe('service:cn')
   })
 })
 

@@ -93,7 +93,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
     const remote = remoteFor(info, options)
     return {
       id: `${SERVICE_PREFIX}${info.id}`,
-      venue: info.venue,
+      venues: info.venues,
       name: `${info.name}（本机服务）`,
       scope: info.scope,
       state: info.state,

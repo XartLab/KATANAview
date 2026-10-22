@@ -17,7 +17,7 @@ export function simSourceInfo(): SourceInfo {
     capabilities[id] = { ok: false, reason: { code: 'source_unsupported', text: '模拟行情没有账户' } }
   return {
     id: SIM_SOURCE_ID,
-    venue: 'sim',
+    venues: ['sim'],
     name: '模拟行情',
     scope: '开发与测试',
     note: '确定性的模拟市场，不是真实行情',

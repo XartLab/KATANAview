@@ -23,7 +23,7 @@ const ready = (patch: Capabilities = {}): SourceInfo => {
   for (const id of CAPABILITY_IDS) capabilities[id] = { ok: true }
   return {
     id: 'okx',
-    venue: 'okx',
+    venues: ['okx'],
     name: 'OKX',
     scope: '现货 + 永续',
     note: '',

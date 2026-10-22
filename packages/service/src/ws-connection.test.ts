@@ -91,7 +91,7 @@ describe('关闭码', () => {
     const { ws, received } = await connect(port)
     ws.send('{"type":"ping"}')
     await until(() => received.some((frame) => frame.type === 'pong'))
-    expect(received[0]).toEqual({ type: 'hello', protocol: 1, version: '1.2.3' })
+    expect(received[0]).toEqual({ type: 'hello', protocol: 2, version: '1.2.3' })
   })
 })
 
@@ -196,7 +196,7 @@ describe('背压', () => {
 
   it('升级失败的连接没有残留：服务关闭时没有未收尾的连接', async () => {
     const { port, service } = await start()
-    expect(await upgrade({ port, protocols: ['katana.v1', 'ticket.nope'] })).toMatchObject({ opened: false })
+    expect(await upgrade({ port, protocols: ['katana.v2', 'ticket.nope'] })).toMatchObject({ opened: false })
     await service.close()
     running.length = 0
   })

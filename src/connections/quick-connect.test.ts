@@ -8,7 +8,7 @@ import type { DataSource } from './source-types'
 function info(id: string, venue: string): SourceInfo {
   return {
     id,
-    venue,
+    venues: [venue],
     name: id,
     scope: '开发与测试',
     note: '说明',

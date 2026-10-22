@@ -13,7 +13,7 @@
 import { log } from '../logging/log'
 
 /** 跟 packages/service/src/protocol.ts 的 PROTOCOL_VERSION 对齐：服务的响应形状有不兼容改动时两边一起加一。 */
-export const SERVICE_PROTOCOL = 1
+export const SERVICE_PROTOCOL = 2
 const SERVICE_NAME = 'katana-service'
 const HEALTH_PATH = '/health'
 /** 开发服务器上交出服务地址与 token 的路径（同源，scripts/service-handoff-plugin.ts）。 */
