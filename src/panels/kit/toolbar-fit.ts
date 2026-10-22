@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { MenuEntry, PanelContext, ToolSpec } from './types'
 
 // 工具条放不下时的算法（纯函数，PanelToolbar 量完宽度后调用）：收哪些进 ⋮、哪里画分隔线、⋮ 里怎么排。

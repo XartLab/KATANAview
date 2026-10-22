@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { PanelContext } from '../kit/types'
 import { headerPrice } from './header-quote'
 import { useHeaderQuote } from './use-header-quote'

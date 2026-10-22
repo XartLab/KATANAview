@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { describeServiceStatus, matchCards, SEARCH_FROM, type SourceCardView } from '../connections/connection-view'

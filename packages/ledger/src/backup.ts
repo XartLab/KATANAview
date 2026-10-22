@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { normalize } from './num.ts'
 import {
   ACCOUNT_SOURCES,

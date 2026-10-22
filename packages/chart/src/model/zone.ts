@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 时区换算：时刻（毫秒时间戳，UTC）⇄ 某个时区里的年月日时分秒。
 // 不手写偏移表：IANA 时区名交给浏览器的 Intl（夏令时、历史规则都是它的），这里只做缓存和「墙上时间 → 时刻」的歧义处理。
 // 照 TradingView Charting Library 的 Time and sessions（2026-10-17 读自 issue #193 的转述；原页待核对）：数据源只给 UTC 时间戳，

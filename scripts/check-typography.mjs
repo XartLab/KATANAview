@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 排版检查（`pnpm lint:structure`，#372）：字号、字体、间距只许走 design/tokens.json 里的表。
 //   1. 字号：CSS 里不许写数字的 font-size，也不许 font 简写里夹数字字号 / 字面字体族；组件（.tsx）里不许写数字的 fontSize。
 //      要字号就引用档位：font: var(--text-档) var(--font-角色)，只要字号用 font-size: var(--text-档-size)。

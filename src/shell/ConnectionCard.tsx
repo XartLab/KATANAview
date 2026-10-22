@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { venueById } from '@katanaview/market'
 import { ChevronDown, FlaskConical } from 'lucide-react'
 import { useId, useState } from 'react'

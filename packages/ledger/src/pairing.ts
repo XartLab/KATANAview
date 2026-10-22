@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { canon, D, dec, type Dec, ZERO } from './num.ts'
 import type { CostMethod, Fee, InstrumentKind, Money, Side } from './types.ts'
 

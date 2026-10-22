@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // K 线：历史（REST klines，分页往左取）和实时（kline 流）。
 // 历史：币安 klines 带 endTime 不带 startTime 时返回「不晚于 endTime 的最近 limit 根」，正是 Datafeed.getBars 要的语义；
 // 同时给 startTime 和 endTime 却是「从 startTime 往后取」，所以这里只用 endTime 一页一页往左翻（每页最多 1000 根），翻过 start 就停。

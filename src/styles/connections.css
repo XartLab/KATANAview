@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* 「连接」窗与顶栏的本机服务弹出层（#380）。版式沿用设置窗（panel.css 的 .kc-settings-*：左栏 + 右面板），这里只写连接窗自己的东西：
    卡片网格、Agent 一块、弹出层。颜色、字号、间距都取 token 与字号表（docs/design/typography.md），Console 与 Graphite 共用一份，
    Graphite 只在 graphite.css 里改玻璃与圆角。参照见 connections/connection-view.ts（读取日期 2026-10-18）。 */

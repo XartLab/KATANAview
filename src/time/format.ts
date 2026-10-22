@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { zoneOffsetMs, zonedParts } from '@katanaview/chart'
 import { displayZone } from './current'
 import type { DisplayZone } from './zone'

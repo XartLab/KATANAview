@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { D, dec, formatSignedMoney, parseDec, ZERO, type Dec } from '@katanaview/ledger'
 
 // 图上持仓线与止盈止损线上的盈亏文字（#349）：金额 / 跳数 / 百分比三选一，照 TradingView 图表设置 › Trading › Profit and loss value

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { DEFAULT_DISPLAY_ZONE, type DisplayZone } from './zone'
 
 // 现在生效的全局显示时区。真身是个人偏好 Prefs.displayZone（工作区控制器存取、跨标签页同步）；这里是它在本线程里的一份镜像，

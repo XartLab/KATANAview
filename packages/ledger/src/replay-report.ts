@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { JournalRow } from './journal.ts'
 import { filterRows, type JournalFilter } from './journal-filter.ts'
 import { computeStats, type JournalStats, type StatsOptions } from './journal-stats.ts'

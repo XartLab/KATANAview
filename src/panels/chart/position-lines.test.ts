@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Account, AccountSource, InstrumentSpec, PositionRow } from '@katanaview/ledger'
 import { pnlAt, readOnlyLineId, readOnlyRows } from './position-lines'

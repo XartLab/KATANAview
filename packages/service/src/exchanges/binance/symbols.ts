@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 币安的品种：交易所代码与我们的 ref 互转，exchangeInfo 的一行换成品种目录的一项（Instrument）。
 // ref 规则照模拟市场与 TradingView：现货 BTCUSDT@binance，U 本位永续加 .P（BTCUSDT.P@binance）。
 

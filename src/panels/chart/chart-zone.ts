@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { symbolTimeZone } from '@katanaview/market'
 import { displayZone } from '../../time/current'
 import { useDisplayZone } from '../../time/use-display-zone'

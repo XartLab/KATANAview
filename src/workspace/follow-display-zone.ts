@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { setDisplayZone } from '../time/current'
 import type { DisplayZone } from '../time/zone'
 import type { ConsoleController } from './store'

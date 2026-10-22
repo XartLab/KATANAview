@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
 
 // 工具条的方向键：照 WAI-ARIA APG 的 Toolbar 模式做 roving tabindex。
