@@ -1,0 +1,491 @@
+/* 「连接」窗与顶栏的本机服务弹出层（#380）。版式沿用设置窗（panel.css 的 .kc-settings-*：左栏 + 右面板），这里只写连接窗自己的东西：
+   卡片网格、Agent 一块、弹出层。颜色、字号、间距都取 token 与字号表（docs/design/typography.md），Console 与 Graphite 共用一份，
+   Graphite 只在 graphite.css 里改玻璃与圆角。参照见 connections/connection-view.ts（读取日期 2026-10-18）。 */
+
+.kc-conn .kc-settings-nav button svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.kc-conn-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-conn-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  overflow: auto;
+}
+.kc-conn-lead {
+  margin: 0;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
+
+/* 状态：灯加一行字；有问题的字取警示色。 */
+.kc-conn-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-conn-status[data-tone='warn'] > span:last-child {
+  color: var(--signal-amber);
+}
+.kc-conn-status[data-tone='danger'] > span:last-child {
+  color: var(--signal-red);
+}
+
+/* 卡片网格：两列左右（窗口 800 宽时），窄了自动变一列。卡片高度各自的，展开详情不撑高同一行的别的卡。 */
+.kc-conn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-conn-card,
+.kc-agent-row,
+.kc-chat-agent {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-overlay);
+  background: rgba(255, 255, 255, 0.03);
+}
+.kc-conn-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  transition: border-color 0.14s;
+}
+.kc-conn-card.is-on {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.kc-conn-card-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.kc-conn-mark {
+  width: 32px;
+  height: 32px;
+}
+.kc-conn-mark svg {
+  width: 18px;
+  height: 18px;
+}
+.kc-conn-card-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--space-1);
+}
+.kc-conn-card-name b {
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-conn-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.kc-conn-more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--control-h);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  cursor: pointer;
+}
+.kc-conn-more:hover {
+  color: var(--ink-100);
+}
+.kc-conn-more:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.kc-conn-more svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.14s;
+}
+.kc-conn-more svg.is-open {
+  transform: rotate(180deg);
+}
+.kc-conn-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.kc-conn-facts > div {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.kc-conn-facts dt {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-conn-facts dd {
+  margin: 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+
+.kc-conn-search {
+  position: relative;
+  display: block;
+}
+.kc-conn-search svg {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  width: 14px;
+  height: 14px;
+  color: var(--ink-300);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.kc-conn-search .k-in {
+  padding-left: var(--space-8);
+}
+.kc-conn-none {
+  margin: 0;
+  padding: var(--space-6) 0;
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+  text-align: center;
+}
+
+/* 没有内容时：一小段说明，不放灰着的按钮。 */
+.kc-conn-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-6);
+  text-align: center;
+}
+.kc-conn-empty.is-note {
+  flex: none;
+  padding: var(--space-4) var(--space-6);
+}
+.kc-conn-empty svg {
+  width: 24px;
+  height: 24px;
+  color: var(--ink-300);
+}
+.kc-conn-empty b {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+}
+.kc-conn-empty p {
+  max-width: 460px;
+  margin: 0;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
+
+/* ── Agent 一块 ── */
+.kc-conn-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-conn-section > h3 {
+  margin: 0;
+}
+.kc-invite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-invite-lead,
+.kc-invite-wait,
+.kc-invite .k-help {
+  margin: 0;
+}
+.kc-invite-lead {
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-invite-box {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-overlay);
+  background: var(--bg-100);
+}
+.kc-invite-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+  font-weight: 400;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.kc-invite-wait {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-invite-wait svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.kc-invite-wait svg.lucide-check {
+  color: var(--signal-green);
+}
+.kc-invite-warn {
+  margin-left: var(--space-2);
+  color: var(--signal-amber);
+}
+.kc-spin {
+  animation: kc-conn-spin 1s linear infinite;
+}
+@keyframes kc-conn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.kc-agent-rows,
+.kc-chat-agents {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-agent-row-head,
+.kc-chat-agent-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+}
+.kc-agent-row-head > svg,
+.kc-chat-agent-head > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ink-300);
+}
+.kc-agent-row-name,
+.kc-chat-agent-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--space-hair);
+}
+.kc-agent-row-name b,
+.kc-chat-agent-name b {
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-agent-row-name small,
+.kc-chat-agent-name small {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-chat-agent-name .kc-conn-status {
+  margin-top: var(--space-1);
+}
+.kc-agent-row-denied {
+  flex: none;
+  padding: var(--space-hair) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 192, 58, 0.14);
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+}
+.kc-agent-row-head .is-open {
+  transform: rotate(180deg);
+}
+.kc-agent-hints {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--space-2) var(--space-2);
+}
+.kc-agent-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border-radius: var(--radius-inner);
+  background: rgba(255, 192, 58, 0.08);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+}
+.kc-agent-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+  padding: var(--space-1) var(--space-3) var(--space-3);
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.kc-agent-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 40px;
+}
+.kc-agent-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--space-hair);
+}
+.kc-agent-label b {
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+}
+.kc-agent-label small {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-agent-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-dense) var(--space-4);
+  padding: var(--space-hair) 0 var(--space-1);
+}
+.kc-agent-scope small {
+  flex-basis: 100%;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-chat-agent-url {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-chat-agent-url span {
+  flex: none;
+}
+
+/* ── 顶栏的本机服务弹出层：状态、版本、行情通道；出问题时写怎么办 ── */
+.kc-service-status[data-popup-open] {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink-100);
+}
+.kc-service-pop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 296px;
+  padding: var(--space-3);
+}
+.kc-service-pop-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+}
+.kc-service-pop-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+.kc-service-pop-rows > div {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: baseline;
+}
+.kc-service-pop-rows dt {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-service-pop-rows dd {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-service-pop-rows dd[data-tone='warn'] {
+  color: var(--signal-amber);
+}
+.kc-service-pop-rows dd[data-tone='danger'] {
+  color: var(--signal-red);
+}
+.kc-service-pop-advice {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-inner);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 400;
+  line-height: 18px;
+}
+.kc-service-pop-advice[data-tone='warn'] {
+  background: rgba(255, 192, 58, 0.1);
+}
+.kc-service-pop-advice[data-tone='danger'] {
+  background: rgba(255, 90, 90, 0.12);
+}
+.kc-service-pop-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

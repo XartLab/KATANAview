@@ -81,7 +81,7 @@
   --hairline: 1px solid var(--g-hairline-color);
 }
 /* 分组标题：标题式（说明档、半粗），不全大写，不拉字距 */
-:root[data-theme='graphite'] :is(.k-label, .k-pop-group, .kc-settings-owner, .kc-list-head, .kc-table-row.is-head) {
+:root[data-theme='graphite'] :is(.k-label, .k-pop-group, .kc-settings-owner, .kc-list-head) {
   font: var(--text-caption) var(--font-sans);
   font-weight: 600;
   letter-spacing: 0;
