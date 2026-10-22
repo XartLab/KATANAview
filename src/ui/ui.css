@@ -129,8 +129,8 @@
 .k-in::placeholder {
   color: var(--ink-400);
 }
+/* 聚焦：边框提亮，轮廓用 base.css 的全局焦点环（#471；原来 outline: 0，只靠边框约 2:1，过不了 WCAG 1.4.11） */
 .k-in:focus {
-  outline: 0;
   border-color: rgba(255, 255, 255, 0.22);
 }
 .k-in.err {
@@ -723,6 +723,13 @@
 .k-pop-item[data-highlighted] {
   background: rgba(255, 255, 255, 0.04);
   color: var(--ink-100);
+}
+/* 键盘走到的那一项加全局焦点环（#471）；鼠标悬停也会让菜单项高亮并拿焦点，但那时不是 :focus-visible，不画环，悬停外观不变。
+   选「只在键盘焦点时画环」而不是提亮底色：4% 白底提到够 3:1 就会和悬停、打开子菜单（7%）的底色分不开。
+   参照产品（TradingView / OpenMarket）菜单的键盘高亮样式没有实测记录，待核对。 */
+.k-pop-item:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
 }
 .k-pop-item[data-popup-open] {
   background: rgba(255, 255, 255, 0.07);

@@ -6,6 +6,7 @@ import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { PanelState } from '../kit/PanelState'
 import { Button } from '../../ui/Button'
+import { useFinalFocus } from '../../ui/focus-return'
 import { Led } from '../../ui/Led'
 import {
   INDICATOR_CATEGORIES,
@@ -29,6 +30,7 @@ type Tab = 'discover' | 'all'
 
 export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
   const host = usePanelHost()
+  const returnFocus = useFinalFocus()
   const prefs = useSelector(host.store, (state) => state.prefs)
   const [source, setSource] = useState<Source>('builtin')
   const [category, setCategory] = useState<'all' | IndicatorCategory>('all')
@@ -102,7 +104,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
     >
       <Dialog.Portal>
         <Dialog.Backdrop className="k-dlg-backdrop kc-ib-backdrop" />
-        <Dialog.Popup className="kc-ib">
+        <Dialog.Popup className="kc-ib" finalFocus={returnFocus}>
           <Dialog.Title className="kc-visually-hidden">指标</Dialog.Title>
           <Dialog.Description className="kc-visually-hidden">
             搜索内置指标或脚本，一点就添加到当前图表。

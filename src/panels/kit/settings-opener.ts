@@ -1,3 +1,4 @@
+import { activeOpener } from '../../ui/focus-return'
 import type { ActionResult, PanelAction, PanelContext } from './types'
 
 // 设置栏的入口与焦点（#352）：打开时记下是谁点的，关闭时把焦点还给它（键盘用户不会被丢到页面开头）。
@@ -10,19 +11,7 @@ let opener: HTMLElement | null = null
  * 右键菜单、图例双击这类找不到入口按钮的，不记（关闭时焦点落回面板本身）。
  */
 export function rememberOpener(): void {
-  const active = document.activeElement
-  if (!(active instanceof HTMLElement) || active === document.body) {
-    opener = null
-    return
-  }
-  const menu = active.closest('[role="menu"]')
-  if (menu) {
-    const owner = menu.getAttribute('aria-labelledby')
-    const trigger = owner ? document.getElementById(owner) : null
-    opener = trigger instanceof HTMLElement ? trigger : null
-    return
-  }
-  opener = active
+  opener = activeOpener()
 }
 
 /** 关闭设置栏后：入口还在页面上就把焦点还给它，不在了（菜单、被换掉的按钮）落到 fallback。 */

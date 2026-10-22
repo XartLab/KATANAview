@@ -10,6 +10,7 @@ import { PanelToolbar } from '../panels/kit/PanelToolbar'
 import type { PanelContext, PanelInstance, ShellDialog } from '../panels/kit/types'
 import { isBuilt, panelName, specFor } from '../panels/registry'
 import { splitterTuning } from '../styles/motion'
+import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { MAX_PANES, MAX_WORKSPACES, type ConsoleWorkspace, type DockSide, type WorkspacePane } from './model'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
@@ -196,6 +197,8 @@ function ActivePanel({
   )
   const [templatesOpen, setTemplatesOpen] = useState(false)
   const [panelDialog, setPanelDialog] = useState<{ name: string; params: unknown } | null>(null)
+  // 面板自己的对话框关上以后焦点回到打开它的控件（#471）。
+  const dialogOpener = useRef<HTMLElement | null>(null)
   const spec = specFor(widget.kind)
   const dispatch: PanelContext['dispatch'] = (action) => controller.panelAction(widget.id, action)
   const ctx: PanelContext = {
@@ -213,7 +216,10 @@ function ActivePanel({
     openDialog: (dialog) =>
       openDialog(dialog.type === 'instruments' ? { ...dialog, widgetId: widget.id, symbol: widget.symbol } : dialog),
     openPanelDialog: (name, params) => {
-      if (spec.dialogs?.[name]) setPanelDialog({ name, params })
+      if (!spec.dialogs?.[name]) return
+      // 从一个面板对话框里再开另一个（平仓确认里点别的）不改记录。
+      if (panelDialog === null) dialogOpener.current = activeOpener()
+      setPanelDialog({ name, params })
     },
     clone: frame.canClone ? frame.actions.onClone : null,
   }
@@ -230,15 +236,17 @@ function ActivePanel({
       {isBuilt(widget.kind) && (
         <TemplatesDialog ctx={ctx} title={widgetLabel(widget)} open={templatesOpen} onOpenChange={setTemplatesOpen} />
       )}
-      {Object.entries(spec.dialogs ?? {}).map(([name, Dialog]) => (
-        <Dialog
-          key={name}
-          ctx={ctx}
-          open={panelDialog?.name === name}
-          params={panelDialog?.name === name ? panelDialog.params : undefined}
-          onClose={() => setPanelDialog(null)}
-        />
-      ))}
+      <FocusReturnContext.Provider value={() => dialogOpener.current}>
+        {Object.entries(spec.dialogs ?? {}).map(([name, Dialog]) => (
+          <Dialog
+            key={name}
+            ctx={ctx}
+            open={panelDialog?.name === name}
+            params={panelDialog?.name === name ? panelDialog.params : undefined}
+            onClose={() => setPanelDialog(null)}
+          />
+        ))}
+      </FocusReturnContext.Provider>
     </>
   )
 }
