@@ -89,6 +89,11 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     env.invalidate()
   })
 
+  // 没有新行情时成交也要按时自清：保留时长不是 0 就每 250 毫秒按本机时钟（和最近一条行情的时间取大的）清一次，清了才重画。
+  const sweep = setInterval(() => {
+    if (tally.retention > 0 && tally.prune(Math.max(now, env.now()))) env.invalidate()
+  }, 250)
+
   const recenter = () => {
     anchor = null
     wheel = 0
@@ -96,7 +101,10 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
 
   return {
     view(next) {
+      const previous = view
       view = next as DomView
+      // 换了档距：滚到的那一行按价格换算到新档位上，不然同一个序号在新档距下是另一个价，一屏都是空的。
+      if (anchor !== null && previous.step !== view.step) anchor = Math.round((anchor * previous.step) / view.step)
       // 改了保留时长就从现在重新算：一直累计时没记逐笔，补不回保留窗口里的那些。
       if (view.retention !== tally.retention) tally = new TradeTally(view.tick, view.retention)
     },
@@ -165,6 +173,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       })
     },
     dispose() {
+      clearInterval(sweep)
       stopDepth()
       stopTrades()
     },

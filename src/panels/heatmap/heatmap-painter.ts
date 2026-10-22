@@ -230,13 +230,15 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
     input(input: PaintInput) {
       if (input.type === 'command') {
         if (input.name === HEATMAP_LIVE) viewport = goLive(viewport)
+      } else if (input.type === 'wheel' && input.shift) {
+        // Shift+滚轮平移时间，2D、3D 一样（3D 里不按 Shift 的滚轮推拉镜头）。
+        viewport = scrollTime(viewport, input.deltaY, now(), plot.width)
       } else if (view.mode === '3d') {
         input3d(input)
       } else if (input.type === 'wheel') {
         if (input.x === undefined) return
-        viewport = input.shift
-          ? scrollTime(viewport, input.deltaY, now(), plot.width)
-          : input.x > plot.width
+        viewport =
+          input.x > plot.width
             ? zoomPrice(viewport, input.deltaY)
             : zoomTime(viewport, input.deltaY, input.x, now(), plot.width)
       } else if (input.type === 'dblclick') {

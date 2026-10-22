@@ -140,7 +140,9 @@ export function drawDom(
   const amountFormat = options.format
   // 笔数是整数，不写小数。
   const flowFormat =
-    options.flow === 'count' ? { abbreviate: amountFormat?.abbreviate ?? true, digits: 0 } : amountFormat
+    options.flow === 'count' && (amountFormat?.digits ?? -1) < 0
+      ? { abbreviate: amountFormat?.abbreviate ?? true, digits: 0 }
+      : amountFormat
   g.clearRect(0, 0, width, height)
   let depth = 0
   let flow = 0

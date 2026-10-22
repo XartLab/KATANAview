@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed, DepthUpdate, Trade } from '@katanaview/chart'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import type { PainterEnv } from '../kit/paint-protocol'
 import { DOM_COLUMN_IDS, type DomPalette } from './dom-draw'
 import {
@@ -86,7 +86,7 @@ const view: DomView = {
   flow: 'volume',
   flowDisplay: 'both',
   changeMode: 'both',
-  format: { abbreviate: true, digits: 2 },
+  format: { abbreviate: true, digits: -1 },
   centerLine: null,
   autoCenter: 0,
 }
@@ -100,6 +100,8 @@ const book: DepthUpdate = {
   asks: [{ price: 101, amount: 2 }],
 }
 
+let clock = 0
+
 function setup(patch: Partial<DomView> = {}) {
   const { canvas, texts } = fakeCanvas()
   const source = fakeFeed()
@@ -108,7 +110,7 @@ function setup(patch: Partial<DomView> = {}) {
   const env: PainterEnv = {
     canvas,
     feed: source.feed,
-    now: () => Date.now(),
+    now: () => clock,
     symbol: 'X',
     invalidate: () => {
       dirty += 1
@@ -225,6 +227,48 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     painter.input({ type: 'command', name: DOM_CLEAR_CHANGES })
     painter.draw()
     expect(texts.some((text) => text.startsWith('+') || text.startsWith('−'))).toBe(false)
+  })
+
+  it('换档距时滚到的位置按价格换算，不跳到一屏空白', () => {
+    const { painter, source, texts } = setup()
+    source.depth(book)
+    painter.draw()
+    painter.input({ type: 'wheel', deltaY: 40 })
+    painter.draw()
+    const before = texts.filter((text) => /^\d+$/.test(text)).map(Number)
+    painter.view({ ...view, step: 2 })
+    painter.draw()
+    const after = texts.filter((text) => /^\d+$/.test(text)).map(Number)
+    // 同一个价位附近：最上面一行的价差不超过一档。
+    expect(Math.abs(after[0] - before[0])).toBeLessThanOrEqual(2)
+  })
+
+  it('没有新行情时也按本机时钟自清', () => {
+    vi.useFakeTimers()
+    try {
+      clock = 1000
+      const { painter, source, texts, dirty } = setup({
+        retention: 1000,
+        columns: [
+          { id: 'price', visible: true, width: 100 },
+          { id: 'buys', visible: true, width: 100 },
+        ],
+      })
+      source.depth({ ...book, time: 1000 })
+      source.trades([{ id: 'a', time: 1000, price: 101, amount: 7, side: 'buy' }])
+      painter.draw()
+      expect(texts).toContain('7.00')
+      const marked = dirty()
+      clock = 2500
+      vi.advanceTimersByTime(250)
+      expect(dirty()).toBe(marked + 1)
+      painter.draw()
+      expect(texts).not.toContain('7.00')
+      painter.dispose()
+    } finally {
+      vi.useRealTimers()
+      clock = 0
+    }
   })
 
   it('释放时退订盘口与逐笔', () => {

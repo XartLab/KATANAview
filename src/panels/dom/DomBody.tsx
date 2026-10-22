@@ -135,7 +135,9 @@ function DomLadder({
       if (!event.ctrlKey && !event.metaKey) return
       event.preventDefault()
       event.stopPropagation()
-      if (event.deltaY !== 0) onScaleWheel((event.deltaY < 0 ? 1 : -1) * (event.shiftKey ? 3 : 1))
+      // 按着 Shift 时 Chrome 在 Windows、Linux 上把竖向位移报成 deltaX（deltaY 为 0），跟 PaintSurface 一样换回来。
+      const delta = event.shiftKey && event.deltaY === 0 ? event.deltaX : event.deltaY
+      if (delta !== 0) onScaleWheel((delta < 0 ? 1 : -1) * (event.shiftKey ? 3 : 1))
     }
     element.addEventListener('wheel', onWheel, { capture: true, passive: false })
     return () => element.removeEventListener('wheel', onWheel, { capture: true })

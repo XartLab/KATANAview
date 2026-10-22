@@ -120,10 +120,11 @@ const fields: FieldSpec[] = [
     label: '数量小数位',
     tab: 'display',
     type: 'number',
-    default: 2,
-    min: 0,
+    default: -1,
+    min: -1,
     max: 8,
     step: 1,
+    tip: '-1 = 自动（小数留两位、大数取整，K 留一位）；设了就每个数都用这么多位',
   },
   { key: 'centerLine', label: '中心线', tab: 'display', type: 'bool', default: false, tip: '在中间那一行上沿画一条线' },
   {

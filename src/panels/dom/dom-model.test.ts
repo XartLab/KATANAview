@@ -191,7 +191,11 @@ describe('DOM 模型', () => {
   it('数字的显示', () => {
     expect(formatAmount(13.168)).toBe('13.17')
     expect(formatAmount(26_140, { abbreviate: false, digits: 1 })).toBe('26140.0')
+    expect(formatAmount(26_140, { abbreviate: false, digits: -1 })).toBe('26140')
     expect(formatAmount(13.168, { abbreviate: true, digits: 0 })).toBe('13')
+    // 设了小数位，缩写的那几档也照它。
+    expect(formatAmount(26_140, { abbreviate: true, digits: 0 })).toBe('26K')
+    expect(formatAmount(1234, { abbreviate: true, digits: 3 })).toBe('1234.000')
     expect(formatAmount(-2.5)).toBe('−2.50')
     expect(formatAmount(1234)).toBe('1234')
     expect(formatAmount(26_140)).toBe('26.1K')

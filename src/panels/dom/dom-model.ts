@@ -297,20 +297,24 @@ export function heat(value: number, max: number, sensitivity: number): number {
   return Math.min(1, (value / max) ** gamma)
 }
 
-/** 数字怎么写：abbreviate 是大数缩写成 K / M / B（ATAS 的 Minimize volume values）；digits 是小数位。 */
+/** 数字怎么写：abbreviate 是大数缩写成 K / M / B（ATAS 的 Minimize volume values）；digits 是小数位，负数是自动。 */
 export type AmountFormat = { abbreviate: boolean; digits: number }
 
-export const DEFAULT_AMOUNT_FORMAT: AmountFormat = { abbreviate: true, digits: 2 }
+export const DEFAULT_AMOUNT_FORMAT: AmountFormat = { abbreviate: true, digits: -1 }
 
-/** 数量的显示：缩写时小于 100 留 digits 位小数，再大用 K / M / B；不缩写一律 digits 位。负数（撤单）前面写「−」。 */
+/**
+ * 数量的显示。小数位自动时：缩写的话小于 100 留两位、到 1 万取整、再大用 K（一位）/ M / B（两位）；不缩写的话小于 100 留两位、再大取整。
+ * 设了小数位就每一档都用它。负数（撤单）前面写「−」。
+ */
 export function formatAmount(value: number, format: AmountFormat = DEFAULT_AMOUNT_FORMAT): string {
   if (value < 0) return `−${formatAmount(-value, format)}`
-  if (!format.abbreviate) return value.toFixed(format.digits)
-  if (value >= 1e9) return `${(value / 1e9).toFixed(2)}B`
-  if (value >= 1e6) return `${(value / 1e6).toFixed(2)}M`
-  if (value >= 1e4) return `${(value / 1e3).toFixed(1)}K`
-  if (value >= 100) return value.toFixed(0)
-  return value.toFixed(format.digits)
+  const fixed = (shown: number, auto: number) => shown.toFixed(format.digits >= 0 ? format.digits : auto)
+  if (format.abbreviate) {
+    if (value >= 1e9) return `${fixed(value / 1e9, 2)}B`
+    if (value >= 1e6) return `${fixed(value / 1e6, 2)}M`
+    if (value >= 1e4) return `${fixed(value / 1e3, 1)}K`
+  }
+  return fixed(value, value >= 100 ? 0 : 2)
 }
 
 export function formatDelta(delta: number): string {
