@@ -193,7 +193,6 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
             {source === 'scripts' ? (
               <div className="kc-ib-scroll">
                 <PanelState
-                  tag="空"
                   title="还没有脚本"
                   actions={
                     <Button size="sm" onClick={openBuilder}>

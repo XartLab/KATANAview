@@ -46,7 +46,7 @@ const WITH_TAPE = { ...CHART, paintWorker: true, peer: { kind: 'smartTape' } } a
 test('没有服务：连着本机服务数据源的面板是「未连接」空态，页面没有报错', async ({ page }) => {
   const errors = watchErrors(page)
   await openViaService(page, () => null, CHART)
-  await expect(page.getByText('未连接')).toBeVisible()
+  await expect(page.getByText('没有行情')).toBeVisible()
   expect(await linkStatus(page)).toBe('idle')
   expect(await bars(page)).toEqual([])
   expect(await errors.all()).toEqual([])

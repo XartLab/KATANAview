@@ -60,7 +60,6 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   if (!anyConnected(connections)) {
     return (
       <PanelState
-        tag="未连接"
         title="没有行情"
         actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}
       >
@@ -71,7 +70,6 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   if (keys.has('symbol') && ctx.instance.symbol === null) {
     return (
       <PanelState
-        tag="未激活"
         title={`选择一个品种看「${tool.name}」`}
         actions={<Button onClick={() => ctx.openDialog({ type: 'instruments' })}>选择品种</Button>}
       >
@@ -81,7 +79,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   }
   if (keys.has('watchlist') && symbols.length === 0) {
     return (
-      <PanelState tag="空" title={`自选列表「${list.name}」里还没有品种`}>
+      <PanelState title={`自选列表「${list.name}」里还没有品种`}>
         <p>在自选面板里往这个列表加品种，这里就按它们现算。</p>
       </PanelState>
     )

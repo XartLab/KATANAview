@@ -27,7 +27,6 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
         <NoAccounts ctx={ctx} />
       ) : rows.length === 0 ? (
         <PanelState
-          tag="空"
           title="还没有订单"
           actions={<Button onClick={() => ctx.openPanelDialog('import')}>导入 CSV…</Button>}
         >

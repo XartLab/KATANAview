@@ -29,7 +29,7 @@ export const RESOURCE_INFO: Record<Resource, ResourceInfo> = {
     name: '读界面状态',
     levels: ['deny', 'allow'],
     scoped: true,
-    note: '工作区、面板、新小部件目录、自选、收藏、告警',
+    note: '工作区、面板、新面板目录、自选、收藏、告警',
   },
   tradeRead: {
     name: '读交易数据',

@@ -68,7 +68,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   if (page === 'log') {
     content =
       book.log.length === 0 ? (
-        <PanelState tag="空" title="还没有触发记录">
+        <PanelState title="还没有触发记录">
           <p>告警触发时记在这里，留最近 200 条。</p>
         </PanelState>
       ) : (
@@ -106,7 +106,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   } else if (page === 'tape') {
     content =
       tapeRows.length === 0 ? (
-        <PanelState tag="空" title="还没有磁带提醒">
+        <PanelState title="还没有磁带提醒">
           <p>在智能磁带工具条的「提醒」里添加，这里统一开关。</p>
         </PanelState>
       ) : (
@@ -157,14 +157,13 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       )
   } else if (book.alerts.length === 0) {
     content = (
-      <PanelState tag="空" title="还没有告警" actions={<Button onClick={() => newAlert(ctx)}>新建告警…</Button>}>
+      <PanelState title="还没有告警" actions={<Button onClick={() => newAlert(ctx)}>新建告警…</Button>}>
         <p>也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。</p>
       </PanelState>
     )
   } else if (shown.length === 0) {
     content = (
       <PanelState
-        tag="空"
         title={`没有「${statusName(filter as PriceAlert['status'])}」的告警`}
         actions={<Button onClick={() => ctx.dispatch({ type: 'set', key: 'status', value: 'all' })}>看全部</Button>}
       >
