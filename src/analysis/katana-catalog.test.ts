@@ -2,8 +2,8 @@
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { checkDefinition } from './definition'
-import { CATALOG_ID, COMPONENT_NAMES, createKatanaCatalog } from './katana-catalog'
+import { checkDefinition, COMPONENT_NAMES } from './definition'
+import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { BUILT_IN_TOOLS } from './tools'
 
 const env = { source: () => null, link: () => {} }

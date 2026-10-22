@@ -81,3 +81,25 @@ test('alice-session-deny-and-stop', async ({ page }) => {
   await expect(page.getByRole('button', { name: '发送' })).toBeVisible()
   await expect(page.locator('.kc-chat-user')).toHaveCount(2)
 })
+
+test('alice-session-tool', async ({ page }) => {
+  // 回复里的 a2ui 代码块画成工具卡（#182）：写清数从哪些平台函数来，点「放到工作区」才请求开面板，定义原样带过去。
+  await openChat(page)
+  await input(page).fill('做一个看涨跌的工具')
+  await page.keyboard.press('Enter')
+  const card = page.getByRole('group', { name: '涨跌与成交额' })
+  await expect(card).toBeVisible({ timeout: 10_000 })
+  // 第一句话后面附的格式说明不画出来。
+  await expect(page.locator('.kc-chat-user')).toHaveText('做一个看涨跌的工具')
+  await expect(card).toContainText('数来自平台函数 quote、change、closes')
+  await expect(card).toContainText('quote.field = change24h')
+  // JSON 原文收着，不摊在对话里。
+  await expect(card.locator('pre')).not.toBeVisible()
+  const placed = () => page.evaluate(() => window.panelHarness.placedPanels)
+  expect(await placed()).toEqual([])
+  await card.getByRole('button', { name: '放到工作区' }).click()
+  await expect(card.getByRole('button', { name: '已放到工作区' })).toBeDisabled()
+  const [request] = await placed()
+  expect(request).toMatchObject({ beside: expect.any(String), kind: 'analysis' })
+  expect(JSON.parse(String(request.settings.definition)).title).toBe('涨跌与成交额')
+})

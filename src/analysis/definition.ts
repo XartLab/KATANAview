@@ -17,6 +17,22 @@ export type DefinitionCheck = { ok: true; definition: AnalysisDefinition } | { o
 export const MAX_DEFINITION_CHARS = 64_000
 export const MAX_COMPONENTS = 200
 
+/**
+ * 目录里的组件名：定义校验用（目录外的组件不进渲染）。跟 katana-catalog.tsx 登记的组件一一对应（测试钉住）；
+ * 写在这里不写在目录里，是因为对话里的工具卡也要校验，不该为了一张名单把 A2UI 那一摊拉进首屏。
+ */
+export const COMPONENT_NAMES: readonly string[] = [
+  'Column',
+  'Row',
+  'Text',
+  'Readout',
+  'Table',
+  'Sparkline',
+  'Histogram',
+  'Badge',
+  'Button',
+]
+
 // 能取到东西的地址：http(s):// 或协议相对的 //host.tld（照 OpenAlgo 的 render_ui，2026-10-09 读自其源码）。
 // 分析组件不取任何外部地址，数据只走平台函数。
 const URL = /https?:\/\/|\/\/[^\s/]*\.[a-z]/i
@@ -40,7 +56,7 @@ const childIds = (component: AnalysisComponent): string[] =>
   Array.isArray(component.children) ? component.children.filter((id): id is string => typeof id === 'string') : []
 
 /** names：目录里的组件名。 */
-export function checkDefinition(value: unknown, names: readonly string[]): DefinitionCheck {
+export function checkDefinition(value: unknown, names: readonly string[] = COMPONENT_NAMES): DefinitionCheck {
   if (!isObject(value)) return { ok: false, problems: ['定义要是一个对象：{ title, components, dataModel }'] }
   const problems: string[] = []
   if (JSON.stringify(value).length > MAX_DEFINITION_CHARS)
@@ -86,4 +102,15 @@ export function boundKeys(definition: AnalysisDefinition): Set<string> {
   }
   walk(definition.components)
   return keys
+}
+
+/** 从 JSON 文字读一份定义再校验：对话里 Agent 交的、面板设置里存的都是文字。 */
+export function parseDefinition(json: string): DefinitionCheck {
+  let value: unknown
+  try {
+    value = JSON.parse(json)
+  } catch (error) {
+    return { ok: false, problems: [`不是合法的 JSON：${error instanceof Error ? error.message : String(error)}`] }
+  }
+  return checkDefinition(value)
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AliceContentPart, AliceMessage } from '../../connections/alice'
+import { withoutBrief, type AliceContentPart, type AliceMessage } from '../../connections/alice'
 
 // 对话的画法前一步：把 OpenAlice 的中性消息（决策记录 0011、#181）排成要画的条目。纯函数。
 // 照 OpenAlice 的做法（2026-10-10 读自其 web-presentation.ts，只照行为）：两句用户的话之间，Agent 的几次发言与工具结果算一轮，
@@ -108,7 +108,7 @@ export function chatItems(messages: readonly AliceMessage[], streaming: AliceMes
       return
     }
     turn = null
-    if (message.role === 'user') items.push({ kind: 'user', key, text: plain(message.content) })
+    if (message.role === 'user') items.push({ kind: 'user', key, text: withoutBrief(plain(message.content)) })
     else if (message.role === 'notice') items.push({ kind: 'notice', key, text: message.text })
     else items.push({ kind: 'unknown', key, json: json(message.value) })
   })
