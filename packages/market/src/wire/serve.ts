@@ -10,6 +10,7 @@ import {
   clientFrameSchema,
   hasCapability,
   isOpName,
+  opAllows,
   type ErrorCode,
   type OpName,
   type OpParams,
@@ -413,8 +414,8 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       return frame({ type: 'error', id, code: 'not_found', message: `没有这个 op：${opName}` })
     const role: Role = options.role ?? 'agent'
     // 角色查表（决策记录 0029 第 3 节）：先看角色，再看参数，没权限的不知道参数对不对
-    if (trading && !roleAllows(role, trading))
-      return frame({ type: 'error', id, code: 'forbidden', message: `${role} 角色不能调 ${trading}` })
+    if (trading ? !roleAllows(role, trading) : !opAllows(role, opName as OpName))
+      return frame({ type: 'error', id, code: 'forbidden', message: `${role} 角色不能调 ${opName}` })
     const def = trading ? TRADING_OPS[trading] : OPS[opName as OpName]
     const parsed = def.params.safeParse(rawParams)
     if (!parsed.success) return frame({ type: 'error', id, code: 'invalid_request', message: summary(parsed.error) })
