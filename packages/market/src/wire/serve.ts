@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, Liquidation, Trade } from '@katanaview/chart/datafeed'
+import { tradeColumnChunks } from './trade-columns.ts'
 import type { ReplayRegistry, ServiceClock } from './clock.ts'
 import {
   BARS_SINCE_MAX,
@@ -128,7 +129,8 @@ type Context = {
   fail(error: unknown): void
 }
 
-type Result = { array: readonly unknown[] } | { one: unknown }
+/** array 切块发；trades 是历史逐笔，按列式编码分块发（trade-columns.ts）；one 整个作为一帧。 */
+type Result = { array: readonly unknown[] } | { trades: readonly Trade[] } | { one: unknown }
 
 type Stamped = { time: number; id: string }
 
@@ -261,7 +263,7 @@ const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? 
     array: await source.feed.getBars({ symbol, interval, start, end, limit, signal }),
   }),
   'trades.get': async ({ source, signal }, { symbol, start, end, limit }) => ({
-    array: await method(source.feed.getTrades, 'getTrades').call(source.feed, { symbol, start, end, limit, signal }),
+    trades: await method(source.feed.getTrades, 'getTrades').call(source.feed, { symbol, start, end, limit, signal }),
   }),
   'liquidations.get': async ({ source, signal }, { symbol, start, end, limit }) => ({
     array: await method(source.feed.getLiquidations, 'getLiquidations').call(source.feed, {
@@ -642,6 +644,8 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
           inFlight -= 1
           if (channel.closed) return
           if ('array' in result) sendArray(id, result.array)
+          else if ('trades' in result)
+            for (const body of tradeColumnChunks(result.trades)) frame({ type: 'data', id, body })
           else data(result.one)
           frame({ type: 'done', id })
           end(id)

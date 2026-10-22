@@ -16,7 +16,7 @@ import { PROTOCOL_VERSION } from '@katanaview/market/wire'
 export const HEALTH_PATH = '/health'
 /** POST：用 Bearer 换一张 WebSocket 的一次性票据（10 秒、只能用一次、绑定来源）。 */
 export const TICKET_PATH = '/ticket'
-/** GET 升级成 WebSocket；票据在 Sec-WebSocket-Protocol 里（katana.v2, ticket.<票据>）。 */
+/** GET 升级成 WebSocket；票据在 Sec-WebSocket-Protocol 里（katana.v3, ticket.<票据>）。 */
 export const WS_PATH = '/ws'
 
 /** 健康检查的响应（GET /health，要过 Host / Origin / token 三关）。 */

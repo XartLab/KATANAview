@@ -19,6 +19,7 @@ import {
   type SourceInfo,
 } from './protocol.ts'
 import type { Directory, ServedSource } from './source.ts'
+import { decodeTradeColumns } from './trade-columns.ts'
 
 // 前端一侧：把线上的通道变回 Datafeed（createRemoteSource）。能力声明里没有的数据，对象上就没有对应的方法（沿用「没有就不提供」），
 // 面板据此显示空态；有的，请求变成 request 通道、订阅变成 stream 通道。
@@ -192,7 +193,9 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
 
   if (hasCapability(info, 'trades')) {
     feed.getTrades = async ({ symbol, start, end, limit, signal }) =>
-      (await request(link, 'trades.get', { ...base, symbol, start, end, limit: wireLimit(limit) }, signal)) as Trade[]
+      (await request(link, 'trades.get', { ...base, symbol, start, end, limit: wireLimit(limit) }, signal)).flatMap(
+        decodeTradeColumns,
+      )
     feed.subscribeTrades = ({ symbol }, onTrades, onStatus) => {
       let since: Stamp | undefined
       return subscribe<'trades.subscribe', Trade>(

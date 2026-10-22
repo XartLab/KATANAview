@@ -13,8 +13,11 @@ import type { Role } from './trading.ts'
 // - 能力声明（数据源 × 数据集，缺什么写原因）：TSP 的 backend/app/data_providers/capabilities.py（shy3130/tick-stock-panel）。
 // 线上用 JSON 文本帧：JSON 表示不了 Infinity、NaN、undefined，所以「不限条数」的 limit 写成 null，可选字段缺省即没有。
 
-/** 线上约定的版本：不兼容的改动才加一（加 op、加可选字段、加能力键、加错误码不算），同时改子协议名。 */
-export const PROTOCOL_VERSION = 2
+/**
+ * 线上约定的版本：不兼容的改动才加一（加 op、加可选字段、加能力键、加错误码不算），同时改子协议名。
+ * 3：trades.get 的回答改成列式的 TradeColumns（#347）；2：数据源声明一组交易所。
+ */
+export const PROTOCOL_VERSION = 3
 
 /** WebSocket 的子协议名（带版本）；一次性票据以 `ticket.<票据>` 作为第二个子协议出示（PR2 起，见 local-service.md）。 */
 export const SUBPROTOCOL = `katana.v${PROTOCOL_VERSION}`
