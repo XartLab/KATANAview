@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { canon, dec } from '@katanaview/ledger'
-import { matchPrint, remaining, type EngineOrder, type MatchRules, type Print } from './matching.ts'
+import { canon, dec, type Dec } from '@katanaview/ledger'
+import {
+  barPath,
+  matchBar,
+  matchPrint,
+  remaining,
+  type BarPrint,
+  type EngineOrder,
+  type MatchRules,
+  type Print,
+} from './matching.ts'
 
 // 回放撮合规则逐条的单测（决策记录 0016）。每个用例用固定的逐笔序列，手算结果写在注释里。
 // 价格最小价位 1，数量步长 0（不取整），除非用例另说。时间只看先后：提交时刻（activeFrom）是 100。
@@ -182,5 +191,141 @@ describe('回放撮合：room（括号单的出场额度）', () => {
     const fills = hit(print(102, 94, 9))
     expect(fills.map((f) => `${canon(f.price)}x${canon(f.qty)}`)).toEqual(['94x1'])
     expect(exit.triggered).toBe(true)
+  })
+})
+
+describe('按 K 线估算（规则 B1～B8，决策记录 0032）', () => {
+  // 一根 1 分钟线：开盘 1000，收盘 61000。路径点的时刻：开 1000，第一个极值 21000，第二个极值 41000，收 60999。
+  const bar = (open: number, high: number, low: number, close: number, volume = 100): BarPrint => ({
+    time: 1000,
+    end: 61000,
+    open: dec(String(open)),
+    high: dec(String(high)),
+    low: dec(String(low)),
+    close: dec(String(close)),
+    volume: dec(String(volume)),
+  })
+  const at = (fields: Parameters<typeof order>[0]) => order({ activeFrom: 1000, ...fields })
+  const runBar = (
+    orders: EngineOrder[],
+    one: BarPrint,
+    rules: MatchRules = RULES,
+    room?: (order: EngineOrder) => Dec,
+    rivals?: (order: EngineOrder) => EngineOrder[],
+  ) =>
+    matchBar(orders, one, rules, room, rivals).map(
+      (fill) =>
+        `${fill.orderId}:${canon(fill.price)}x${canon(fill.qty)}${fill.liquidity === 'maker' ? 'm' : 't'}@${fill.time}`,
+    )
+
+  it('路径顺序：开盘价离最高价更近走 开→高→低→收，否则 开→低→高→收（相等也走低先）', () => {
+    // 开100 高102 低95：离高 2 < 离低 5 → O H L C
+    expect(barPath(bar(100, 102, 95, 99)).map((leg) => `${leg.leg}${canon(leg.price)}@${leg.time}`)).toEqual([
+      'O100@1000',
+      'H102@21000',
+      'L95@41000',
+      'C99@60999',
+    ])
+    // 开100 高104 低97：离高 4 > 离低 3 → O L H C；开100 高103 低97：相等 → 低先
+    expect(barPath(bar(100, 104, 97, 102)).map((leg) => leg.leg)).toEqual(['O', 'L', 'H', 'C'])
+    expect(barPath(bar(100, 103, 97, 102)).map((leg) => leg.leg)).toEqual(['O', 'L', 'H', 'C'])
+  })
+
+  it('量平分给四个点，余数给收盘点', () => {
+    // 10 / 4 = 2.5；1 / 3 这类除不尽的：前三个向下取到 18 位，收盘点拿剩下的，四个加起来正好是总量
+    expect(barPath(bar(100, 104, 97, 102, 10)).map((leg) => canon(leg.amount))).toEqual(['2.5', '2.5', '2.5', '2.5'])
+    const odd = barPath(bar(100, 104, 97, 102, 1))
+    expect(canon(odd.reduce((sum, leg) => sum.plus(leg.amount), dec('0')))).toBe('1')
+    expect(canon(odd[0].amount)).toBe('0.25')
+  })
+
+  it('B1：提交时正在走的那一根整根不算；刚开盘那一刻提交的，这一根算（市价按开盘价）', () => {
+    expect(runBar([at({ id: 'M', qty: 1, activeFrom: 1001 })], bar(100, 104, 97, 102))).toEqual([])
+    expect(runBar([at({ id: 'M', qty: 1 })], bar(100, 104, 97, 102))).toEqual(['M:100x1t@1000'])
+  })
+
+  it('B2：市价按路径点的价吃路径点的量，滑点买加卖减', () => {
+    // 量 10，每点 2.5。路径 O100 L97 H104 C102。买 6：2.5@100、2.5@97、1@104
+    expect(runBar([at({ id: 'M', qty: 6 })], bar(100, 104, 97, 102, 10))).toEqual([
+      'M:100x2.5t@1000',
+      'M:97x2.5t@21000',
+      'M:104x1t@41000',
+    ])
+    // 最小价位 1，滑点 2 跳：卖 1 → 100 − 2 = 98
+    expect(
+      runBar([at({ id: 'S', side: 'sell', qty: 1 })], bar(100, 104, 97, 102), { ...RULES, slippageTicks: 2 }),
+    ).toEqual(['S:98x1t@1000'])
+  })
+
+  it('B3：限价穿过才成交，按委托价（maker）；刚好等于最低价不成交，设了触价就成交才成交', () => {
+    // 买限价 98：路径 100→97 穿过 → 98，在第一个极值点（21000）
+    expect(runBar([at({ id: 'B', type: 'limit', qty: 1, limit: 98 })], bar(100, 104, 97, 102))).toEqual([
+      'B:98x1m@21000',
+    ])
+    // 买限价 97 = 最低价：不成交；触价就成交：成交
+    expect(runBar([at({ id: 'B', type: 'limit', qty: 1, limit: 97 })], bar(100, 104, 97, 102))).toEqual([])
+    expect(
+      runBar([at({ id: 'B', type: 'limit', qty: 1, limit: 97 })], bar(100, 104, 97, 102), {
+        ...RULES,
+        limitTouchFills: true,
+      }),
+    ).toEqual(['B:97x1m@21000'])
+  })
+
+  it('B4：止损按触发价成交，不按极值；开盘就跳过触发价的按开盘价', () => {
+    // 买止损 103，路径 O100 L97 H104：97→104 这一段到了 103 → 按 103（不是 104），在第二个极值点
+    expect(runBar([at({ id: 'S', type: 'stop', qty: 1, stop: 103 })], bar(100, 104, 97, 102))).toEqual([
+      'S:103x1t@41000',
+    ])
+    // 买止损 98，开盘 100 已经越过 → 按开盘价 100
+    expect(runBar([at({ id: 'S', type: 'stop', qty: 1, stop: 98 })], bar(100, 104, 97, 102))).toEqual(['S:100x1t@1000'])
+    // 卖止损 98，滑点 1 跳：100→97 这一段到了 98 → 98 − 1 = 97
+    expect(
+      runBar([at({ id: 'S', side: 'sell', type: 'stop', qty: 1, stop: 98 })], bar(100, 104, 97, 102), {
+        ...RULES,
+        slippageTicks: 1,
+      }),
+    ).toEqual(['S:97x1t@21000'])
+  })
+
+  it('B5：止损限价从触发的价起按限价走', () => {
+    // 买，触发 103、限价 103.5：97→104 这一段在 103 触发，从 103 起到 104，低于 103.5 → 按 103.5（maker）
+    expect(
+      runBar([at({ id: 'S', type: 'stop_limit', qty: 1, stop: 103, limit: 103.5 })], bar(100, 104, 97, 102)),
+    ).toEqual(['S:103.5x1m@41000'])
+    // 买，触发 103、限价 102：从 103 起往上走，一直不低于 102 → 这一根不成交
+    expect(
+      runBar([at({ id: 'S', type: 'stop_limit', qty: 1, stop: 103, limit: 102 })], bar(100, 104, 97, 102)),
+    ).toEqual([])
+  })
+
+  it('B6：互斥的止盈与止损同在这一根的范围里，止盈这一根不成交，止损先走', () => {
+    // 多头的两张出场单：止盈卖限价 103、止损卖止损 98。开100 高104 低97：两张都在范围里。
+    // 路径 O L H：100→97 先到止损 98 → 98；止盈不参与（哪怕它的价位在路径上也到过）
+    const tp = at({ id: 'TP', side: 'sell', type: 'limit', qty: 1, limit: 103 })
+    const sl = at({ id: 'SL', side: 'sell', type: 'stop', qty: 1, stop: 98 })
+    const rivals = (one: EngineOrder) => (one === tp ? [sl] : one === sl ? [tp] : [])
+    expect(runBar([tp, sl], bar(100, 104, 97, 102), RULES, undefined, rivals)).toEqual(['SL:98x1t@21000'])
+    // 路径先到止盈的一根（开100 高104 低98.5，离高 4 > 离低 1.5 → O L H，但止损 98 不在范围里）：止盈照常成交
+    const tp2 = at({ id: 'TP', side: 'sell', type: 'limit', qty: 1, limit: 103 })
+    const sl2 = at({ id: 'SL', side: 'sell', type: 'stop', qty: 1, stop: 98 })
+    const rivals2 = (one: EngineOrder) => (one === tp2 ? [sl2] : one === sl2 ? [tp2] : [])
+    expect(runBar([tp2, sl2], bar(100, 104, 98.5, 102), RULES, undefined, rivals2)).toEqual(['TP:103x1m@41000'])
+  })
+
+  it('B7、B8：入场单在这一段成交，它的出场单从下一个路径点起才有额度', () => {
+    // 入场买限价 99，出场卖止损 98（额度 = 入场已成交 − 出场已成交）。路径 O100 L97 H104 C102。
+    // 100→97：入场按 99 成交；止损这一点开始时额度 0，不触发。97→104：止损额度 1，这一段起点 97 已经在 98 以下 → 按起点 97
+    const entry = at({ id: 'E', type: 'limit', qty: 1, limit: 99, seq: 1 })
+    const exit = at({ id: 'X', side: 'sell', type: 'stop', qty: 1, stop: 98, seq: 2 })
+    const room = (one: EngineOrder) => (one === exit ? entry.filled.minus(exit.filled) : remaining(one))
+    expect(runBar([entry, exit], bar(100, 104, 97, 102), RULES, room)).toEqual(['E:99x1m@21000', 'X:97x1t@41000'])
+  })
+
+  it('一个点的量只有一份：止损先吃，其余按提交次序', () => {
+    // 量 4，每点 1。买限价 101（seq 1）与买止损 100（seq 2）都在开盘点到价：止损先吃开盘点的 1；限价在下一个点吃
+    const limit = at({ id: 'L', type: 'limit', qty: 1, limit: 101, seq: 1 })
+    const stop = at({ id: 'S', type: 'stop', qty: 1, stop: 100, seq: 2 })
+    expect(runBar([limit, stop], bar(100, 104, 97, 102, 4))).toEqual(['S:100x1t@1000', 'L:101x1m@21000'])
   })
 })

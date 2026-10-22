@@ -263,6 +263,7 @@ function replayMetaFrom(value: unknown): ReplayMeta | string {
     commissionPerUnit: perUnit,
     slippageTicks: slippage,
     limitTouchFills: value.limitTouchFills === true,
+    ...(value.fidelity === 'bar' ? { fidelity: 'bar' as const } : {}),
     lastTime: value.lastTime,
     endedAt: value.endedAt === null ? null : (value.endedAt as number),
   }
