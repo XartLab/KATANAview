@@ -80,6 +80,7 @@ import {
   groupPeers,
   importWorkspace,
   isolatePane,
+  movePane,
   loadWorkspaceState,
   renameWorkspace,
   reorderWorkspaces,
@@ -1019,6 +1020,8 @@ export function createConsoleController(
       update((current) =>
         dockPaneWidget(current, workspaceId, sourceId, index, targetId, side, `p-${crypto.randomUUID()}`, targetIndex),
       ),
+    movePane: (workspaceId: string, paneId: PaneId, direction: 'left' | 'right') =>
+      update((current) => movePane(current, workspaceId, paneId, direction)),
     maximizePane: (workspaceId: string, paneId: PaneId) =>
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
     saveArchive: (): boolean => {

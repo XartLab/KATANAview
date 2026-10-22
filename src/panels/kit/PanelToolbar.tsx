@@ -2,6 +2,7 @@ import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronsRight } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { orderedTools } from './config'
 import { MenuEntries } from './MenuEntries'
 import { SEP_WIDTH, foldTools, overflowEntries, separatorIds } from './toolbar-fit'
@@ -23,6 +24,7 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const left = visible.filter((tool) => tool.side === 'left')
   const right = visible.filter((tool) => tool.side === 'right')
   const ref = useRef<HTMLDivElement>(null)
+  const roving = useRovingToolbar(ref)
   const widths = useRef(new Map<string, number>())
   // 收起来的工具 id（逗号连起来，好比较）。
   const [foldedKey, setFoldedKey] = useState('')
@@ -116,6 +118,7 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
         aria-label="面板工具条"
         // 头部整条有自己的窗口菜单（重命名、克隆……）；在工具条上右键是工具条的菜单，不再往上冒。
         onContextMenu={(event) => event.stopPropagation()}
+        onKeyDown={roving.onKeyDown}
       >
         {group(left, 'left')}
         {group(right, 'right')}
