@@ -802,6 +802,62 @@
   overflow-y: auto;
   scrollbar-width: none;
 }
+/* 组按钮外面套一格整栏宽的容器：展开箭头贴在容器右缘（按钮右边的 13px 条，盖住按钮右侧 9px，几乎不碰图标：图标 16px 居中，占 12–28px） */
+.kc-rail-group {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-self: stretch;
+  flex: none;
+}
+.kc-rail-expand {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 13px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 8px 8px 0;
+  background: var(--bg-400);
+  color: var(--ink-100);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateX(-4px);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-snappy) var(--ease-snappy),
+    transform var(--dur-snappy) var(--ease-snappy),
+    background-color 0.12s;
+}
+.kc-rail-group:hover .kc-rail-expand,
+.kc-rail-group:has(:focus-visible) .kc-rail-expand,
+.kc-rail-expand[aria-expanded='true'] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+/* 指针在箭头上时按钮也亮着，箭头和按钮是一个整体 */
+.kc-rail-group:hover .kc-rail-tool:not(.is-on) {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-100);
+}
+/* 箭头出来时小三角让位 */
+.kc-rail-group:hover .kc-rail-corner,
+.kc-rail-group:has(:focus-visible) .kc-rail-corner,
+.kc-rail-group:has(.kc-rail-expand[aria-expanded='true']) .kc-rail-corner {
+  opacity: 0;
+}
+.kc-rail-expand:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.kc-rail-expand svg.lucide {
+  width: 11px;
+  height: 11px;
+}
 .kc-rail-tool {
   position: relative;
   display: grid;

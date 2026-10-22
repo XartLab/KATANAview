@@ -33,6 +33,10 @@ Nothing has been released yet. This entry describes what the application does to
 - **The quantity box sits between the Buy and Sell buttons.** In replay trading the legend's order bar reads
   "Sell · quantity · Buy" with the prices on the buttons when there is one, and only "Sell" / "Buy" when there is not.
   The buttons and the box use the interface font with aligned digits, and only keyboard focus draws an outline.
+- **A visible expand arrow on the drawing rail's tool groups.** Groups with more than one tool (lines, Fibonacci,
+  shapes and so on) used to show only a tiny triangle in the button's corner. Point at one now and an arrow fades in
+  at the button's right edge; clicking it opens the group's tools straight away instead of waiting for the hover
+  menu. The arrow is also there when you Tab to the button.
 - **A read-only OKX demo-trading account.** In Connections you can enter an OKX demo-trading API key, secret and
   passphrase (pick the read-only permission; live keys are refused). The key is stored encrypted on your computer with a
   master key held by the system keychain, it is never shown again, and if the keychain is unavailable the key is not
