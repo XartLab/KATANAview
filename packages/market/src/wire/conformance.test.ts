@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, DepthUpdate, Liquidation, Trade } from '@katanaview/chart/datafeed'
 import type { Quote24h } from '../instruments'
-import { CHUNK_BYTES, WireError, type OpInput, type OpName } from './protocol.ts'
+import { BARS_SINCE_MAX, CHUNK_BYTES, WireError, type OpInput, type OpName } from './protocol.ts'
 import { endReplay, setReplay } from './remote.ts'
 import { collector, createHarness, signal, SIM1, SIM2, START, type Harness } from './test-support.ts'
 
@@ -304,6 +304,30 @@ describe('一致性：断线续传', () => {
     for (const bar of direct.items) expect(times.has(bar.time)).toBe(true)
     for (let index = 1; index < wire.items.length; index += 1)
       expect(wire.items[index].time).toBeGreaterThanOrEqual(wire.items[index - 1].time)
+  })
+
+  it('K 线：断得比续传上限（BARS_SINCE_MAX 根）还久，通知前端整张重取，不发残缺的尾巴；没超上限不通知', async () => {
+    const h = createHarness()
+    const got = collector<Bar>()
+    let resets = 0
+    h.remote().feed.subscribeBars({ symbol: SIM1, interval: 'M1' }, got.push, got.status, () => (resets += 1))
+    await h.transport.flush()
+    h.clock.advance(1000)
+    await h.transport.flush()
+    h.transport.drop()
+    h.clock.advance(3 * 60_000)
+    h.transport.connect()
+    await h.transport.flush()
+    expect(resets).toBe(0)
+
+    const last = got.items.at(-1)!.time
+    h.transport.drop()
+    h.clock.advance((BARS_SINCE_MAX + 100) * 60_000)
+    h.transport.connect()
+    await h.transport.flush()
+    expect(resets).toBe(1)
+    // 残缺的尾巴（上限那一段）没有发下来：到的柱里没有断线前最后一根之后紧跟的那些。
+    expect(got.items.some((bar) => bar.time > last && bar.time < last + 60 * 60_000)).toBe(false)
   })
 
   it('断线时进行中的请求以 disconnected 拒绝；断着时新请求同样；取消订阅后重连不再订回来', async () => {

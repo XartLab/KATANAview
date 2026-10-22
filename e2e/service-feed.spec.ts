@@ -132,6 +132,43 @@ test('连接断了（服务还在、token 没变）：按退避重连，断开�
   expect(await errors.all()).toEqual([])
 })
 
+test('断得比续传上限（2000 根）还久：服务通知整张重取，图上的柱时间连续，中间没有缺口', async ({ page }) => {
+  service = await startService()
+  const start = Date.now() - 3 * 24 * 60 * MINUTE
+  const lane = await service.lane(start)
+  const sockets: WebSocketRoute[] = []
+  let blocked = false
+  await page.routeWebSocket(/\/ws$/, (route) => {
+    if (blocked) return void route.close({ code: 1013 })
+    route.connectToServer()
+    sockets.push(route)
+  })
+  const errors = watchErrors(page)
+  await openViaService(page, () => lane.endpoint, CHART)
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
+    timeout: 20_000,
+  })
+  const before = (await bars(page)).at(-1)!
+  expect(before.time).toBe(minuteOf(start))
+
+  blocked = true
+  await sockets[0].close({ code: 1006 })
+  await expect(page.locator('#pane .kc-chart-badges')).toContainText('本机服务已断开', { timeout: 10_000 })
+  // 断着的时候服务那头走了 2500 分钟，比续传上限多出 500 根；只靠按 since 补推，中间会缺 500 根。
+  const later = start + 2500 * MINUTE + 10_000
+  await service.setTime(lane, later)
+  blocked = false
+  await expect.poll(async () => (await bars(page)).at(-1)?.time, { timeout: 30_000 }).toBe(minuteOf(later))
+  await expect(page.locator('#pane .kc-chart-badges', { hasText: '本机服务已断开' })).toHaveCount(0)
+  const times = (await bars(page)).map((bar) => bar.time)
+  // 整张重取：图上是服务现在的最新一段，不是断线前那段再接上补推的尾巴。
+  expect(times.length).toBeGreaterThanOrEqual(500)
+  expect(times[0]).toBeGreaterThan(before.time)
+  const gaps = times.filter((time, index) => index > 0 && time - times[index - 1] !== MINUTE)
+  expect(gaps).toEqual([])
+  expect(await errors.all()).toEqual([])
+})
+
 test('服务被杀掉：面板说明断开、页面没有报错；服务回来（端口与 token 都变）订阅自己续上', async ({ page }) => {
   service = await startService()
   let current: Endpoint | null = service.main()

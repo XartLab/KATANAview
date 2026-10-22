@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Let a data source ask for a full reload.** `subscribeBars` takes an optional `onResetCacheNeeded` callback; calling it makes the chart drop its cached bars and fetch the latest ones again, for sources that cannot fill a gap after a long disconnect."
+time: 2026-10-22T09:00:00Z
