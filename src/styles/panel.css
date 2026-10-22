@@ -2,6 +2,7 @@
 
 /* 工具条：ATAS X 图表头一行，左组 + 右组，各带 ⋮ */
 .kc-toolbar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -23,6 +24,25 @@
   align-items: center;
   flex: none;
   height: 100%;
+}
+/* 工具没有内容（行情块还没有数据）：不占位，连前面的分隔线也不画 */
+.kc-tool-slot:empty {
+  display: none;
+}
+/* 放不下收进 ⋮ 的：藏起来但还在，宽度才量得到（脱离排版，不占位） */
+.kc-tool-slot.is-folded {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+/* 用途分组之间的分隔线：1 像素线 + 两侧留白共 11 像素（toolbar-fit.ts 的 SEP_WIDTH 要同步） */
+.kc-tool-slot[data-sep]::before {
+  content: '';
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 6px 0 4px;
+  background: rgba(255, 255, 255, 0.1);
 }
 /* 工具按钮照 OpenMarket tb-rung：28 高 · 圆角 6 · 透明，悬停 5% 白，展开 8% 白，按下缩 .96；品种照 tb-symbol 胶囊 */
 .kc-tool {
@@ -80,10 +100,6 @@
 .kc-tool-group {
   min-width: 28px;
 }
-.kc-tool-qty {
-  width: 48px;
-  text-align: center;
-}
 .kc-tool-count {
   min-width: 16px;
   height: 16px;
@@ -93,12 +109,51 @@
   color: var(--ink-300);
   font: 500 10.5px/16px var(--font-sans);
 }
-.kc-tool-stats {
+/* 行情块（价格与涨跌、统计）：照 OpenMarket 图表头，大字最新价 + 带色的涨跌幅，统计是「小标签在上、读数在下」；没有数据时组件什么都不画 */
+.kc-quote {
   display: inline-flex;
-  gap: 4px;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.kc-tool-stats .k-lcd .t {
-  font-family: var(--font-mono);
+.kc-quote-last {
+  color: var(--ink-100);
+  font: 600 15px/1 var(--font-sans);
+}
+.kc-quote-change {
+  color: var(--ink-300);
+  font: 500 11px/1 var(--font-sans);
+}
+.kc-quote-change.is-up,
+.kc-stat-value.is-up {
+  color: var(--pnl-up);
+}
+.kc-quote-change.is-down,
+.kc-stat-value.is-down {
+  color: var(--pnl-down);
+}
+.kc-stats-blocks {
+  display: inline-flex;
+  gap: 12px;
+  padding: 0 6px;
+}
+.kc-stat {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.kc-stat-label {
+  color: var(--ink-300);
+  font: 500 9.5px/1 var(--font-sans);
+}
+.kc-stat-value {
+  color: var(--ink-100);
+  font: 600 11.5px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 .kc-tool-favorites {
   display: flex;
@@ -3745,4 +3800,9 @@
 .kc-lt-batch header small {
   color: var(--ink-300);
   font-size: 11px;
+}
+
+/* 收起的工具的「»」：只在真有东西收起时才有，跟最右的面板 ⋮ 分开 */
+.kc-tool-overflow {
+  color: var(--ink-200);
 }
