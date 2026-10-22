@@ -241,7 +241,7 @@ export const OPS = {
         })),
     }
   }),
-  /** 新小部件目录（按市场裁剪后），path 是菜单路径。 */
+  /** 新面板目录（按市场裁剪后），path 是菜单路径。 */
   catalog: read('state', (_ctx, market: MarketScope = 'all') => flattenCatalog(catalogFor(market))),
   /** 某类面板可改的东西：设置字段、列、工具条。 */
   schema: read('state', (_ctx, kind: string) => {

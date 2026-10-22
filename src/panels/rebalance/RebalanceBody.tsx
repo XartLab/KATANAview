@@ -146,7 +146,6 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
         <NoAccounts ctx={ctx} />
       ) : !target || !result || !view ? (
         <PanelState
-          tag="空"
           title="还没有目标组合"
           actions={
             <Button variant="primary" onClick={() => ctx.openPanelDialog('newTarget')}>
@@ -242,7 +241,7 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
             </span>
           </div>
           {rows.length === 1 && rows[0].kind === 'cash' ? (
-            <PanelState tag="空" title="目标组合和范围内的账户都是空的">
+            <PanelState title="目标组合和范围内的账户都是空的">
               <p>
                 在联动的自选或图表里选一个品种，点「+ 当前品种」把它加进目标；范围内有持仓的品种会自动出现在表里，在
                 Target 里敲目标。

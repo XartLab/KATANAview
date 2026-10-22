@@ -125,6 +125,7 @@ export type ChartView = {
   subscribePaneChanges(listener: (change: PaneChange) => void): () => void
   subscribeClick(listener: (event: ChartMouseEvent) => void): () => void
   subscribeDblClick(listener: (event: ChartMouseEvent) => void): () => void
+  setNow(source: (() => number) | null): void
   screenshot(): HTMLCanvasElement
   remove(): void
 }
@@ -409,6 +410,9 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const ticksMoving = (now: number) =>
     timeFader.active(now) || secondaryFader.active(now) || [...priceFaders.values()].some((fader) => fader.active(now))
 
+  /** 宿主给的「现在」（回放时刻）；null 是墙上时间。 */
+  let nowSource: (() => number) | null = null
+
   function frame(now = performance.now(), withTicks = false): Frame {
     const base: Frame = {
       bars: shown,
@@ -417,7 +421,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       options: model.options,
       precision: model.precision,
       layout,
-      now: Date.now(),
+      now: nowSource ? nowSource() : Date.now(),
       clock: now,
       panes: paneViews(),
       series: seriesViews(),
@@ -903,6 +907,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   paneButtons.paint(model.options.colors)
   const ticker = window.setInterval(() => {
     if (model.options.lastPrice.countdown && model.options.intervalMs !== null && model.display.length > 0) invalidate()
+    // 十字线时间标签下的「离现在多久」跟着 frame.now 走：十字线停着不动时也要每秒重画上层，不依赖倒计时开没开
+    else if (shownCrosshair().crosshair) invalidate(false)
   }, 1000)
   relayout()
 
@@ -1008,6 +1014,10 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     subscribePaneChanges: (listener) => subscribe(paneChangeListeners, listener),
     subscribeClick: (listener) => subscribe(clickListeners, listener),
     subscribeDblClick: (listener) => subscribe(dblClickListeners, listener),
+    setNow(source) {
+      nowSource = source
+      invalidate()
+    },
     screenshot() {
       render()
       const canvas = document.createElement('canvas')

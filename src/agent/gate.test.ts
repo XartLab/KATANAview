@@ -3,7 +3,12 @@ import { agentKey, RESOURCE_INFO, RESOURCES, type Level, type Levels } from '../
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import { summarizeDenials } from '../connections/agent-denials'
 import { log } from '../logging/log'
-import type { StoragePort } from '../workspace/model'
+import {
+  emptyWorkspaceState,
+  serializeWorkspaceState,
+  WORKSPACE_STORAGE_KEY,
+  type StoragePort,
+} from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
 import { createAgentApi } from './bridge'
 import { AgentDenied } from './gate'
@@ -13,7 +18,8 @@ import { OPS, type Spec, type SpecTree } from './ops'
 // 「功能不在就会失败」：把 guard 里的判权限去掉，矩阵里的拒绝、先问两类断言立刻红。
 
 const memory = (): StoragePort => {
-  const data = new Map<string, string>()
+  // 从两个空格子的工作区起步（用例往当前格里加图表），不是首屏的默认工作区。
+  const data = new Map<string, string>([[WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState())]])
   return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => void data.set(key, value) }
 }
 

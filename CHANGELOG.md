@@ -20,6 +20,30 @@ The first release you can download and install.
   once marked executable. Both start the local service on their own, so market data works as soon as the window opens.
   The installers are not signed yet, so Windows SmartScreen warns on first run; there is no macOS build and no
   automatic update yet.
+- **Time since a bar, under the crosshair's time label.** Hover a bar and the time label on the time axis gets a
+  second, smaller line saying how long ago that bar opened, like "5 天 8 小时前", "3 个月 2 天前" or "4 年 11 个月前": only the two
+  largest units (years, months, days, hours, minutes, seconds) are written, and anything under a minute reads "刚刚". While a chart is replaying, "now" is the replay
+  moment, not the real clock, so a bar from the replay's start never reads as years ago.
+- **The chart's top toolbar is grouped by purpose and shows a live price header.** Related buttons sit together
+  with thin separators (symbol, interval and chart type, price, drawing and indicators, view and objects,
+  trading). After the chart type you now see the last price with its 24-hour change, followed by compact
+  label-over-value blocks for 24H turnover (in the quote currency, e.g. USDT), open interest and funding rate. The big
+  price is the close of the last bar on the chart, so it always matches the price axis and the legend; the percentage
+  is measured against the 24-hour open. A block only appears when the data source provides it; with no connection or
+  no symbol that part of the toolbar takes no space at all. When the panel is narrow, buttons fold into one » menu
+  (left of the ⋮, entries in toolbar order with a divider between groups) in order of how often they are used: the price header goes first, then rarely used buttons such as Footprint settings,
+  templates and DOM trading, and the interval, chart type, indicators and settings buttons stay longest. The » only
+  appears when something is actually folded; the ⋮ menu is the panel menu (Settings, Customise toolbar), which you can
+  also open by right-clicking the toolbar.
+- **Prices are written one way inside a chart panel.** The header price, the legend, the Buy / Sell buttons and the
+  price axis all use the chart's own format (the symbol's decimals, no thousands separator, so 107272.0 everywhere).
+  Amounts such as 24H turnover and open interest keep their K / M / B abbreviations with a unit.
+- **Intervals are written the TradingView way.** The toolbar, legend and menus now say 5m, 1h, D (and 1M for a month)
+  instead of M5, H1, D. The interval button shows just a ▾ when the current interval is already one of your favourites
+  and the interval name otherwise, so it is never listed twice.
+- **The quantity box sits between the Buy and Sell buttons.** In replay trading the legend's order bar reads
+  "Sell · quantity · Buy" with the prices on the buttons when there is one, and only "Sell" / "Buy" when there is not.
+  The buttons and the box use the interface font with aligned digits, and only keyboard focus draws an outline.
 - **Panel settings now open in a side panel next to the chart instead of a pop-up window.** Click the gear (or
   right-click › Settings…) and the settings dock appears on the right edge of the panel; the chart narrows to make
   room, so you can see every change as you make it. Click the gear again, press Esc or press × to close it, and focus
@@ -34,8 +58,21 @@ The first release you can download and install.
   closed before that moment, so no later high or low leaks in. Trades are played up to the replay time and replay
   orders fill against them. Trade history has a reach limit set by the exchange: Binance perpetuals only keep the
   last 48 hours and OKX the last 3 months (Binance spot has no limit). Earlier than that the chart still plays, the
-  trade panels say why there are no trades, and replay orders will not fill. The order book and 24-hour quotes are
-  not available in replay.
+  trade panels say why there are no trades, and replay trading estimates fills from the bars instead (see below).
+  The order book and 24-hour quotes are not available in replay.
+- **Replay trading before the exchange's trade history estimates fills from bars, and says so.** When you start
+  replay trading at a point the exchange has no trades for (Binance perpetuals more than 48 hours back, OKX more than
+  3 months back), the setup form tells you first, and the account is marked "按 K 线估算" (estimated from bars) in the
+  replay trading panel, the results dialog, the list of trades and the paused list. Fills are estimated from bars
+  that have already closed: the price is assumed to go open → high → low → close when the open is nearer the high,
+  otherwise open → low → high → close; market orders fill at the next bar's open, stop orders at their trigger price
+  (or the open when the bar gaps past it), and when a take-profit and a stop-loss are both reached in the same bar
+  the stop-loss is taken. The bar that was in progress when you placed an order never fills it. Estimated fills
+  never show up in the tape, footprint or other trade panels. A session keeps the way it fills for its whole life.
+- **Replaying the same period a second time loads it from disk.** The history that Binance and OKX replay fetches is now
+  kept on your computer, in the app's data folder, so replaying the same stretch again does not ask the exchange for it
+  again and starts much sooner. Only time periods that have already finished are stored; the cache holds at most 2 GB
+  and drops the least recently used history when it is full, and a damaged file is thrown away and fetched again.
 - **Real Binance market data, built in and key-free.** The local service now connects to Binance's public
   market data for you: spot and USDⓈ-M perpetual symbols, historical and live candles, tick-by-tick trades, a live
   order book, 24-hour quotes, and for perpetuals the funding rate and open interest. It is read-only: no account, no
@@ -148,6 +185,17 @@ The first release you can download and install.
   "n 项阈值内". In weights mode you can also drag a row's hollow target bar: it snaps to 0.5%, the other rows scale
   proportionally to keep the total, and a row you lock stays put. Target portfolios are plans you type yourself and are kept on this device. The desk has no execute
   button, and fees, price limits and sellable quantity are marked as not connected rather than guessed.
+- **The first screen is a working layout instead of two empty panes.** A new user now opens to a chart with the
+  watchlist and market depth in a column on the right and the 仓位 and 订单 tables in a strip below. All five panels
+  are in link group A, so picking a symbol in the watchlist opens it in the chart and the depth, and clicking a row in
+  仓位 opens that symbol in the chart. While no data source is connected the chart says so and offers a one-click
+  "连接模拟行情" button (whichever source the local service offers first when there is no simulated market); one click
+  connects it and opens its first symbol, and if the watchlist has nothing in it yet it is filled with that source's
+  most-traded symbols (up to eight, taken from its own symbol list). Nothing is drawn until then, and until then the
+  other panels just say so in one line instead of each offering their own button; the 仓位 and 订单 entries ("补录成交…",
+  "导入 CSV…") are quiet links until a source is connected. Tab titles show the symbol without its exchange suffix
+  (图表 shows just the symbol), and the small status label above empty-state titles ("空", "未连接", "未激活") is gone
+  because the title already says it. New tabs still start empty, and your saved workspaces are untouched.
 - **The 仓位 table is now a position book with five views.** Switch between Instrument, Account, Strategy, Asset class
   and Instrument × Account; the columns stay the same (code and name, held / sellable, in-flight, average price, last,
   unrealised P&L, market value, weight) and group rows sum the rows below them. In-flight is the net quantity of orders
@@ -781,6 +829,14 @@ The first release you can download and install.
   the replay panel, the book and the close confirmation. They now all agree. When the accounts in a group are priced
   differently, the group row leaves its price blank instead of showing one of them.
 - **The "estimate" badge is grey.** Orange is kept for things that need attention, such as positions missing a price.
+- **"小部件" is now called "面板" everywhere.** The New menu, the empty-pane prompt ("选择一个面板") and the pane
+  context menu ("替换面板") all use the same word. Panel tabs for the account tables (仓位, 订单 and the like) no longer
+  repeat the linked symbol, since their data is not per symbol.
+- **The order quantity box moved next to the Buy and Sell buttons.** It used to sit beside the symbol in the
+  toolbar with a red border while empty. It is now the box between Sell and Buy under the chart legend (as on
+  TradingView); leave it empty to use the instrument's default size, which it shows as a grey hint.
+- **Toolbar labels are in Chinese.** "DOM Trader" is now "盘口交易" and "Group" is "联动组"; names of chart types such
+  as Footprint stay as they are.
 - **Breaking: `window.katana` now starts with `connect`.** The page has only `version` and
   `connect({ kind, name, session? })`; connect first and call everything on the handle it returns
   (`const k = window.katana.connect({ kind: 'script', name: 'my-bot' })`, then `k.describe()`). There are no

@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vite-plus/test'
+import type { RawBar } from '@katanaview/execution/venues'
+import {
+  createReplayRegistry,
+  type Bar,
+  type Datafeed,
+  type ServiceClock,
+  type SourceInfo,
+} from '@katanaview/market/wire'
+import { createReplayPort } from './venues.ts'
+
+// 服务里的回放来源（#394）：这一段回放到的时刻数据源取不到逐笔的品种按 K 线估算，给已收盘的最细 K 线。
+
+const WALL = Date.UTC(2026, 9, 20, 12)
+const HOUR = 3_600_000
+const MIN = 60_000
+const PERP = 'BTC.P@x'
+const SPOT = 'BTC@x'
+
+function setup() {
+  const clock: ServiceClock = { now: () => WALL, every: () => () => {} }
+  const replays = createReplayRegistry(clock)
+  const pushes: ((bar: Bar) => void)[] = []
+  const intervals: string[] = []
+  const feed: Datafeed = {
+    getBars: async () => [],
+    subscribeBars: ({ interval }, onBar) => {
+      intervals.push(interval)
+      pushes.push(onBar)
+      return () => {}
+    },
+  }
+  const info = {
+    id: 'x',
+    replayHistory: [
+      { product: 'perp', finest: 'M1', tradesWindowMs: 48 * HOUR, text: '永续逐笔只有最近 48 小时' },
+      { product: 'spot', finest: 'S1', tradesWindowMs: null, text: '' },
+    ],
+  } as unknown as SourceInfo
+  const port = createReplayPort(
+    { clock, replays, resolve: () => ({ feed }), sources: { list: () => [info] } },
+    ['x'],
+    (instrument) => (instrument === PERP ? { kind: 'linear' } : instrument === SPOT ? { kind: 'spot' } : null),
+  )
+  const start = (session: number, time: number) =>
+    replays.set({ session, rev: 1, step: 1000, speed: 1, playing: false, wall: WALL, time })
+  return { port, start, pushes, intervals }
+}
+
+const bar = (time: number, close: number): Bar => ({ time, open: 1, high: 3, low: 0.5, close, volume: 2 })
+
+describe('服务的回放来源：按 K 线估算', () => {
+  it('回放到 48 小时以前的永续是 bar；48 小时以内、现货、不认得的品种是 tick', () => {
+    const { port, start } = setup()
+    start(1, WALL - 50 * HOUR)
+    expect(port.fidelity(1, PERP)).toBe('bar')
+    expect(port.fidelity(1, SPOT)).toBe('tick')
+    expect(port.fidelity(1, 'NOPE@x')).toBe('tick')
+    start(2, WALL - HOUR)
+    expect(port.fidelity(2, PERP)).toBe('tick')
+  })
+
+  it('K 线按最细周期订，只交已经收盘的：后一根出现了才交前一根的最后样子', () => {
+    const { port, start, pushes, intervals } = setup()
+    const t0 = WALL - 50 * HOUR
+    start(1, t0)
+    const out: RawBar[] = []
+    port.bars(1, PERP, (bars) => out.push(...bars))
+    expect(intervals).toEqual(['M1'])
+    pushes[0](bar(t0, 1))
+    pushes[0](bar(t0, 2))
+    expect(out).toEqual([])
+    pushes[0](bar(t0 + MIN, 1))
+    expect(out).toEqual([{ time: t0, end: t0 + MIN, open: 1, high: 3, low: 0.5, close: 2, volume: 2 }])
+  })
+})

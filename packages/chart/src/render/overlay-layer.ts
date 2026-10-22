@@ -1,3 +1,4 @@
+import { formatRelativeTime } from '../model/format'
 import { paneAt, PANE_SEPARATOR } from '../model/panes'
 import { formatBarTime } from '../model/time-ticks'
 import type { LineStyle } from '../model/types'
@@ -153,14 +154,42 @@ function drawShifted(
     )
     ctx.restore()
   }
-  const text = formatBarTime(bar.time, options)
+  drawTimeLabel(ctx, frame, x, formatBarTime(bar.time, options), formatRelativeTime(frame.now - bar.time), tag)
+}
+
+/**
+ * 时间轴上十字线的时间标签：第一行完整时间，第二行小字写这根柱离「现在」多久（frame.now：实时是墙上时间，回放是回放时刻，宿主经 setNow 给）。
+ * 照 OpenMarket（2026-10-17 实测：时间下面一行淡色小字「5d 8h ago」），两行都放在时间轴那一块的高度里；小字比正文小两成（取整，不小于 8px）、字色淡到六成多（都是我们定的）。
+ */
+function drawTimeLabel(
+  ctx: Ctx,
+  frame: Frame,
+  x: number,
+  text: string,
+  ago: string,
+  tag: { background: string; text: string },
+) {
+  const { layout, options } = frame
+  const { dpr } = layout
+  const small = options.font.replace(
+    /(\d+(?:\.\d+)?)px/,
+    (_, size) => `${Math.max(8, Math.round(Number(size) * 0.82))}px`,
+  )
   ctx.font = scaleFont(options.font, dpr)
-  const width = ctx.measureText(text).width / dpr + 16
+  const first = ctx.measureText(text).width / dpr
+  ctx.font = scaleFont(small, dpr)
+  const second = ctx.measureText(ago).width / dpr
+  const width = Math.max(first, second) + 16
   const left = Math.min(Math.max(0, x - width / 2), layout.paneWidth - width)
   ctx.fillStyle = tag.background
   ctx.fillRect(px(left, dpr), px(layout.paneHeight, dpr), px(width, dpr), px(layout.axisHeight, dpr))
-  ctx.fillStyle = tag.text
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(text, px(left + width / 2, dpr), px(layout.paneHeight + layout.axisHeight / 2, dpr))
+  const centre = px(left + width / 2, dpr)
+  ctx.font = scaleFont(options.font, dpr)
+  ctx.fillStyle = tag.text
+  ctx.fillText(text, centre, px(layout.paneHeight + layout.axisHeight * 0.36, dpr))
+  ctx.font = scaleFont(small, dpr)
+  ctx.fillStyle = withAlpha(tag.text, 0.62)
+  ctx.fillText(ago, centre, px(layout.paneHeight + layout.axisHeight * 0.76, dpr))
 }

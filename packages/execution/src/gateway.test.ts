@@ -805,3 +805,70 @@ describe('decorateVenue：更新订阅走装饰后的场所', () => {
     expect(released).toBe(1)
   })
 })
+
+describe('按 K 线估算的回放交易（#394，决策记录 0032）', () => {
+  const MIN = 60_000
+  /** 回放起点之后第 n 根 1 分钟线。 */
+  const bar = (n: number, open: number, high: number, low: number, close: number, volume = 100) => ({
+    time: START + n * MIN,
+    end: START + (n + 1) * MIN,
+    open,
+    high,
+    low,
+    close,
+    volume,
+  })
+  const metaOf = (ledger: Ledger) =>
+    (ledger.query({ kind: 'accounts' }) as { replay: { fidelity?: string; lastTime: number } }[])[0].replay
+
+  it('这一段没有逐笔：账户记成按 K 线估算，撮合用已收盘的 K 线，不订逐笔', async () => {
+    const env = await setup()
+    env.fake.barsOnly(PERP)
+    env.fake.start(1, START)
+    const opened = env.gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP })
+    const account = opened.ok ? opened.id! : ''
+    expect(metaOf(env.ledger).fidelity).toBe('bar')
+    expect(env.fake.barTapeCount()).toBe(1)
+    expect(env.fake.tapeCount()).toBe(0)
+
+    // 市价买 1、括号单止盈 103 止损 98：下一根（开盘在提交时刻）开100 高104 低97 收102
+    // 入场：按开盘价 100；止盈止损都在这一根范围里 → 止盈这一根不成交（B6）；止损的额度在入场成交的那个点之后才有：
+    // 路径 O100 L97 H104 C102，100→97 这一段止损到价按触发价 98
+    env.gateway.place(
+      { account, instrument: PERP, side: 'buy', type: 'market', qty: '1', takeProfit: '103', stopLoss: '98' },
+      'ui',
+    )
+    env.fake.feedBars(PERP, [bar(0, 100, 104, 97, 102)])
+    expect(trades(env.ledger).map((x) => `${x.side} ${x.price}x${x.qty} @${x.time - START}`)).toEqual([
+      'buy 100x1 @0',
+      'sell 98x1 @20000',
+    ])
+    expect(live(env.ledger)).toEqual([])
+    expect(env.gateway.quote(account, PERP)).toBe('102')
+    expect(metaOf(env.ledger).lastTime).toBe(t(20_000))
+  })
+
+  it('有逐笔的那一段照旧按逐笔撮合，账户上不带估算标记', async () => {
+    const { ledger, fake } = await withAccount()
+    expect(metaOf(ledger).fidelity).toBeUndefined()
+    expect(fake.tapeCount()).toBe(1)
+    expect(fake.barTapeCount()).toBe(0)
+  })
+
+  it('按逐笔撮合的回放交易接不到没有逐笔的那一段上；按 K 线估算的照样接得上', async () => {
+    const tick = await withAccount()
+    tick.fake.stop()
+    tick.fake.barsOnly(PERP)
+    tick.fake.start(2, t(10))
+    expect(tick.gateway.resumeReplayAccount(tick.account)).toMatchObject({ ok: false, code: 'venue' })
+
+    const env = await setup()
+    env.fake.barsOnly(PERP)
+    env.fake.start(1, START)
+    const opened = env.gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP })
+    env.fake.stop()
+    env.fake.start(2, t(10))
+    expect(env.gateway.resumeReplayAccount(opened.ok ? opened.id! : '')).toMatchObject({ ok: true })
+    expect(env.fake.barTapeCount()).toBe(1)
+  })
+})

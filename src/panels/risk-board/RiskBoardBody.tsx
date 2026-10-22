@@ -37,7 +37,7 @@ function RiskBoardContent({ ctx }: { ctx: PanelContext }) {
         </p>
       )}
       {board.cells.length === 0 ? (
-        <PanelState tag="空" title="还没有限额">
+        <PanelState title="还没有限额">
           <p>到「表格 › 风险管理」里给账户设日亏、日盈、连亏、笔数、敞口或集中度限额，这里就会出现对应的格子。</p>
         </PanelState>
       ) : (

@@ -4,7 +4,7 @@ import { askBucket, bidBucket, groupSide } from '../kit/grouping'
 // 市场深度（DOM）的模型：把盘口与逐笔按价位合并成一行一行，纯函数，画法只管把行画出来。
 // 照 OpenMarket 的 Order Book DOM（2026-10-06 读自其用户指南与文档截图）：
 // - 六列：Bids、Buys、Price、Sells、Asks、Delta；Delta = (Buys − Sells) / (Buys + Sells)。
-// - Buys / Sells 是主动买卖的累计量，从小部件打开起一直累加。
+// - Buys / Sells 是主动买卖的累计量，从面板打开起一直累加。
 // - 买单与卖单的条长、热力都按「相对最大深度」：这里取看得见的那些行里最大的一档。
 // 价格一律换成「第几个最小变动价位」的整数来算，免得浮点数在合并时对不齐。
 

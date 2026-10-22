@@ -82,12 +82,12 @@ describe('数据窗口的设置与入口', () => {
     const tool = chartSpec.tools!.find((item) => item.id === 'dataWindow')!
     expect(tool.label).toBe('数据窗口')
     const off = context({ showDataWindow: false })
-    const entry = tool.menu(off.ctx) as Extract<MenuEntry, { type: 'item' }>
+    const entry = tool.menu!(off.ctx) as Extract<MenuEntry, { type: 'item' }>
     expect(entry).toMatchObject({ label: '数据窗口', checked: false })
     entry.onSelect()
     expect(off.actions).toEqual([{ type: 'set', key: 'showDataWindow', value: true }])
     const on = context({ showDataWindow: true })
-    const checked = tool.menu(on.ctx) as Extract<MenuEntry, { type: 'item' }>
+    const checked = tool.menu!(on.ctx) as Extract<MenuEntry, { type: 'item' }>
     expect(checked.checked).toBe(true)
     checked.onSelect()
     expect(on.actions).toEqual([{ type: 'set', key: 'showDataWindow', value: false }])

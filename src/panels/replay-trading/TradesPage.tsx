@@ -9,6 +9,7 @@ import { PanelState } from '../kit/PanelState'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { PanelContext } from '../kit/types'
 import { journalColumns, journalColumnSpecs, JOURNAL_SORT } from '../journal/journal-columns'
+import { EstimateBadge } from './EstimateBadge'
 import { tradesCsv } from './replay-trading-view'
 import { useReplayZone } from './replay-zone'
 
@@ -35,7 +36,7 @@ export function TradesPage({ ctx, report }: { ctx: PanelContext; report: ReplayR
   )
   if (report.rows.length === 0)
     return (
-      <PanelState tag="空" title="还没有平仓的成交">
+      <PanelState title="还没有平仓的成交">
         <p>开仓以后再平掉，就有一笔。开着的仓位在上面的概览里看浮动盈亏。</p>
       </PanelState>
     )
@@ -50,6 +51,7 @@ export function TradesPage({ ctx, report }: { ctx: PanelContext; report: ReplayR
           <Download />
           导出交易列表
         </Button>
+        {report.meta.fidelity === 'bar' && <EstimateBadge />}
       </div>
       <DataTable
         ctx={ctx}
