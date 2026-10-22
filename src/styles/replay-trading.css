@@ -308,7 +308,6 @@
   color: var(--ink-400);
 }
 .kc-trade-qty:focus {
-  outline: 0;
   border-color: rgba(255, 255, 255, 0.22);
 }
 .kc-legend-row > .kc-trade-note {
