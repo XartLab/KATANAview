@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**The trading journal''s performance curve writes amounts like the cards.** The curve''s vertical axis and crosshair label now use thousands separators and the currency''s decimals (100,150.03), the same as the net P&L card beside it.'
+time: 2026-10-22T20:03:41.324633553Z
