@@ -52,8 +52,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm desktop:build
+      # 容器里以 root 跑，HOME 是宿主挂进来的 /github/home（不归 root 所有），wine 拒绝在那建配置目录：前缀放到容器自己的 /tmp 下。
       - name: Build the installers
         working-directory: packages/desktop
+        env:
+          WINEPREFIX: /tmp/wine
         run: pnpm exec electron-builder --config electron-builder.yml --linux --win --x64 --publish never
       # 说明只放下载提示与 CHANGELOG 的链接：0.1.0 那一节有七百多行，不整段搬过来。
       - name: Publish the release
