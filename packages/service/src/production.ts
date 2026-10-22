@@ -7,6 +7,7 @@
 import { join } from 'node:path'
 import type { HistoryCacheControl } from '@katanaview/market/wire'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
+import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
 import { createServiceHistoryCache } from './history-store.ts'
@@ -28,6 +29,8 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
     vault,
     historyCache,
     adapters: [binanceAdapter({ historyCache })],
+    // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
+    ...engineFromEnv(process.env, log),
     trading: dataDir
       ? (scope) =>
           createTrading({

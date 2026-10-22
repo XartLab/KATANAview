@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Watch and stop an automated run from the Run Center.** Catalog › Quant › Run Center now shows a trading engine running on this machine (the k-atana engine node): whether it is running, whether it runs on replayed prices, local simulated fills or the OKX demo account, each plan's entry, current stop and how far the stop has trailed up, plus positions, working orders, fills and balances. A **Stop engine** button asks the engine to stop after a confirmation; stop orders already at the exchange stay in place. If the engine goes quiet for three seconds the panel says so and keeps showing the last update."
+time: 2026-10-22T20:00:02Z

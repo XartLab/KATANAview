@@ -12,6 +12,7 @@ import {
   type ServerFrame,
   type Since,
 } from './protocol.ts'
+import type { EngineOpInput, EngineOpName } from './engine.ts'
 
 // 前端一侧的链路：把「开一条通道」变成线上的帧。这里只有传输无关的核心（帧的编解码与通道的登记）；
 // 真正的 WebSocket、换票据、退避重连在前端的 service-link（PR3），测试用内存通道（memory-link.ts）。
@@ -28,11 +29,19 @@ export type ChannelHandlers = {
 
 export type Channel = { close(): void }
 
+/** 链路上能开的 op：基础表加外部引擎这一族（engine.ts）。交易这一族界面还没接（决策记录 0029 PR3）。 */
+export type LinkOpName = OpName | EngineOpName
+export type LinkOpInput<Op extends LinkOpName> = Op extends OpName
+  ? OpInput<Op>
+  : Op extends EngineOpName
+    ? EngineOpInput<Op>
+    : never
+
 export type LinkState = 'up' | 'down'
 
 export type Link = {
   /** 开一条通道。连接断着时通道马上以 disconnected 结束（异步，不在调用栈里回调）。 */
-  open<Op extends OpName>(op: Op, params: OpInput<Op>, handlers: ChannelHandlers): Channel
+  open<Op extends LinkOpName>(op: Op, params: LinkOpInput<Op>, handlers: ChannelHandlers): Channel
   state(): LinkState
   /**
    * 有人想用这条链路了：惰性的链路（画图 Worker 里的，没人用就不占连接）在这时才去连。订阅看到链路是 down 时先叫醒它再等 up；

@@ -518,6 +518,9 @@
   border-color: var(--signal-red);
   color: var(--signal-red);
 }
+.kc-trade-lock-engine {
+  color: var(--signal-amber);
+}
 .kc-pending-queue {
   border-color: var(--signal-amber);
   color: var(--signal-amber);

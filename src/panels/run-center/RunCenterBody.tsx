@@ -1,0 +1,379 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import '../../styles/run-center.css'
+import { Trans, useLingui } from '@lingui/react/macro'
+import type { EngineSnapshot } from '@katanaview/market/wire'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/engine'
+import { formatTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
+import { Button } from '../../ui/Button'
+import { ConsoleDialog } from '../../ui/ConsoleDialog'
+import { Led } from '../../ui/Led'
+import { PanelState } from '../kit/PanelState'
+import type { PanelContext } from '../kit/types'
+import {
+  catalogRows,
+  catalogStatusName,
+  lastOrderAt,
+  paramText,
+  planRows,
+  recentFills,
+  roleName,
+  sideName,
+  stateName,
+  workingOrders,
+} from './run-center-model'
+
+// 运行中心（目录「量化」组，#409）：看外部引擎（Nautilus）的自动运行在不在干活、做了什么、做得怎么样，能叫它停。
+// 引擎在自己的专用账户上跑、自己当网关（docs/architecture/trading/engines.md）：这里只读，唯一的动作是「停止」。
+// 停止只撤引擎没成交的入场单，止损留在交易所；引擎没回执就写明「引擎未确认停止」，不让人以为全停了。
+
+const DASH = '—'
+
+/** 每秒重画一次：桥不推帧时也要把「没有回音」显示出来。 */
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return now
+}
+
+export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelContext; store?: EngineStore }) {
+  const { t } = useLingui()
+  const state = useSyncExternalStore(store.subscribe, store.get, store.get)
+  const now = useNow()
+  // 时间按显示时区写：时区变了要重画（子组件跟着这一层重画）。
+  useDisplayZone()
+  const light = describeEngine(state, now)
+  const snapshot = state.view?.snapshot ?? null
+  const [confirming, setConfirming] = useState(false)
+  const running = snapshot?.engine.state === 'running'
+
+  return (
+    <div className="kc-run">
+      <header className="kc-run-head">
+        <span className="kc-run-light">
+          <Led state={light.led} label={t`引擎：${light.text}`} />
+          <strong>{light.text}</strong>
+          <span className="kc-run-detail">{light.detail}</span>
+        </span>
+        {snapshot && (
+          <span
+            className={`kc-run-exec${snapshot.engine.exec === 'okx-live' ? ' is-live' : ''}`}
+            title={t`执行端：回放、模拟、实盘不混`}
+          >
+            {execName(snapshot.engine.exec)}
+          </span>
+        )}
+        <Button
+          variant="danger"
+          size="sm"
+          disabled={!running || state.stop.status === 'pending'}
+          onClick={() => setConfirming(true)}
+        >
+          {state.stop.status === 'pending' ? t`正在停…` : t`停止引擎`}
+        </Button>
+      </header>
+      <StopLine state={state.stop} />
+      {snapshot ? (
+        <SnapshotView snapshot={snapshot} />
+      ) : (
+        <PanelState tag="ENGINE" title={state.view?.link === 'off' ? t`本机服务没有配外部引擎` : t`没有引擎的数据`}>
+          <p>
+            <Trans>
+              自动运行由 k-atana 的引擎节点执行：在本机跑 <code>python scripts/katana.py engine --plan plan.json</code>
+              （<code>--exec replay</code> 回放一段价格，不连交易所），本机服务会自己连上它的桥。
+            </Trans>
+          </p>
+        </PanelState>
+      )}
+      <ConsoleDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={t`停止引擎`}
+        description={t`叫引擎节点停下`}
+        led="warn"
+        width={420}
+        footer={
+          <>
+            <Button onClick={() => setConfirming(false)}>{t`取消`}</Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setConfirming(false)
+                void store.stop()
+              }}
+            >
+              {t`停止`}
+            </Button>
+          </>
+        }
+      >
+        <p className="kc-run-confirm">
+          <Trans>引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，持仓不会被平掉。</Trans>
+        </p>
+      </ConsoleDialog>
+    </div>
+  )
+}
+
+function StopLine({ state }: { state: ReturnType<EngineStore['get']>['stop'] }) {
+  if (state.status === 'idle' || state.status === 'pending') return null
+  const at = formatTime(state.at)
+  if (state.status === 'ok')
+    return (
+      <p className="kc-run-note" role="status">
+        <Trans>引擎已确认停止（{at}）。交易所上的止损仍在。</Trans>
+      </p>
+    )
+  const message = state.message
+  return (
+    <p className="kc-run-note is-warn" role="alert">
+      <Trans>
+        引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。
+      </Trans>
+    </p>
+  )
+}
+
+function SnapshotView({ snapshot }: { snapshot: EngineSnapshot }) {
+  const { t } = useLingui()
+  const plans = planRows(snapshot)
+  const orders = workingOrders(snapshot)
+  const fills = recentFills(snapshot)
+  const last = lastOrderAt(snapshot)
+  const lastText = last === null ? DASH : formatTime(last)
+  return (
+    <div className="kc-run-body">
+      <CatalogView snapshot={snapshot} />
+
+      <section aria-label={t`计划`}>
+        <h4 className="kc-run-title">
+          {t`计划`} <span>{t`最近下单 ${lastText}`}</span>
+        </h4>
+        {plans.length === 0 ? (
+          <p className="kc-run-empty">{t`引擎里没有计划`}</p>
+        ) : (
+          <ul className="kc-run-plans">
+            {plans.map(({ strategy, stopOrder, locked, working }) => (
+              <li key={strategy.strategyId} className={`kc-run-plan${strategy.errors.length > 0 ? ' is-error' : ''}`}>
+                <div className="kc-run-plan-head">
+                  <strong>{strategy.planId ?? t`等信号`}</strong>
+                  <span>{strategy.instrumentId}</span>
+                  <span>{sideName(strategy.side)}</span>
+                  <span>{strategy.done ? t`已了结` : stateName(strategy.state)}</span>
+                  <span>{t`挂单 ${working}`}</span>
+                </div>
+                <dl className="kc-run-plan-nums">
+                  <dt>{t`入场`}</dt>
+                  <dd>{strategy.entryPrice ?? DASH}</dd>
+                  <dt>{t`止损`}</dt>
+                  <dd data-testid="run-stop">{strategy.stopPrice ?? DASH}</dd>
+                  <dt>{strategy.side === 'long' ? t`最高` : t`最低`}</dt>
+                  <dd>{strategy.extreme ?? DASH}</dd>
+                  <dt>{t`止损已上移`}</dt>
+                  <dd>{locked ?? DASH}</dd>
+                  <dt>{t`交易所止损单`}</dt>
+                  <dd>{stopOrder ? `${stopOrder.triggerPrice ?? DASH} · ${stopOrder.orderStatus}` : DASH}</dd>
+                </dl>
+                {strategy.errors.length > 0 && (
+                  <ul className="kc-run-errors" role="alert" aria-label={t`策略错误`}>
+                    {strategy.errors.map((error, index) => (
+                      <li key={index}>{error}</li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-label={t`持仓`}>
+        <h4 className="kc-run-title">{t`持仓`}</h4>
+        {snapshot.positions.length === 0 ? (
+          <p className="kc-run-empty">{t`没有持仓`}</p>
+        ) : (
+          <table className="kc-run-table">
+            <thead>
+              <tr>
+                <th>{t`品种`}</th>
+                <th>{t`方向`}</th>
+                <th>{t`数量`}</th>
+                <th>{t`开仓均价`}</th>
+                <th>{t`浮动盈亏`}</th>
+                <th>{t`已实现`}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {snapshot.positions.map((position) => (
+                <tr key={`${position.instrumentId}|${position.strategyId}`}>
+                  <td>{position.instrumentId}</td>
+                  <td>{sideName(position.positionSide)}</td>
+                  <td>{position.quantity}</td>
+                  <td>{position.avgPxOpen ?? DASH}</td>
+                  <td>{position.unrealizedPnl ?? DASH}</td>
+                  <td>{position.realizedPnl ?? DASH}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      <section aria-label={t`挂单`}>
+        <h4 className="kc-run-title">{t`挂单`}</h4>
+        {orders.length === 0 ? (
+          <p className="kc-run-empty">{t`没有挂单`}</p>
+        ) : (
+          <table className="kc-run-table">
+            <thead>
+              <tr>
+                <th>{t`用途`}</th>
+                <th>{t`方向`}</th>
+                <th>{t`类型`}</th>
+                <th>{t`数量`}</th>
+                <th>{t`价格`}</th>
+                <th>{t`触发价`}</th>
+                <th>{t`状态`}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((order) => (
+                <tr key={order.clientOrderId}>
+                  <td>{order.role ? roleName(order.role) : DASH}</td>
+                  <td>{sideName(order.orderSide)}</td>
+                  <td>{order.orderType}</td>
+                  <td>{order.quantity}</td>
+                  <td>{order.price ?? DASH}</td>
+                  <td>{order.triggerPrice ?? DASH}</td>
+                  <td>{order.orderStatus}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      <section aria-label={t`成交`}>
+        <h4 className="kc-run-title">{t`成交`}</h4>
+        {fills.length === 0 ? (
+          <p className="kc-run-empty">{t`还没有成交`}</p>
+        ) : (
+          <table className="kc-run-table">
+            <thead>
+              <tr>
+                <th>{t`时间`}</th>
+                <th>{t`品种`}</th>
+                <th>{t`方向`}</th>
+                <th>{t`数量`}</th>
+                <th>{t`价格`}</th>
+                <th>{t`手续费`}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fills.map((fill) => (
+                <tr key={fill.tradeId}>
+                  <td>{fill.tsEvent === null ? DASH : formatTime(fill.tsEvent)}</td>
+                  <td>{fill.instrumentId}</td>
+                  <td>{sideName(fill.orderSide)}</td>
+                  <td>{fill.lastQty}</td>
+                  <td>{fill.lastPx}</td>
+                  <td>{fill.commission === null ? DASH : `${fill.commission} ${fill.commissionCurrency ?? ''}`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      <section aria-label={t`账户`}>
+        <h4 className="kc-run-title">
+          {t`账户`} <span>{snapshot.account.accountId ?? DASH}</span>
+        </h4>
+        {snapshot.account.balances.length === 0 ? (
+          <p className="kc-run-empty">{t`没有余额`}</p>
+        ) : (
+          <table className="kc-run-table">
+            <thead>
+              <tr>
+                <th>{t`币种`}</th>
+                <th>{t`总额`}</th>
+                <th>{t`可用`}</th>
+                <th>{t`占用`}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {snapshot.account.balances.map((balance) => (
+                <tr key={balance.currency}>
+                  <td>{balance.currency}</td>
+                  <td>{balance.total}</td>
+                  <td>{balance.free}</td>
+                  <td>{balance.locked}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </div>
+  )
+}
+
+// 策略库（k-atana #197）：引擎把整个库随每帧发来；一行一个策略，点开看默认参数、出处和代码在哪个目录。
+// 代码本身在仓库里看，这里不复制一份。
+function CatalogView({ snapshot }: { snapshot: EngineSnapshot }) {
+  const { t } = useLingui()
+  const rows = catalogRows(snapshot)
+  return (
+    <section aria-label={t`策略库`}>
+      <h4 className="kc-run-title">
+        {t`策略库`} <span>{t`${rows.length} 个策略`}</span>
+      </h4>
+      {rows.length === 0 ? (
+        <p className="kc-run-empty">{t`引擎没有发来策略库（要 k-atana #197 以后的引擎）`}</p>
+      ) : (
+        <ul className="kc-run-catalog">
+          {rows.map(({ entry, running }) => (
+            <li key={entry.id}>
+              <details className="kc-run-strategy" data-status={entry.status}>
+                <summary>
+                  <strong>{entry.name}</strong>
+                  <span className="kc-run-strategy-id">{`${entry.id} · ${entry.version}`}</span>
+                  <span className="kc-run-status" data-status={entry.status}>
+                    {catalogStatusName(entry.status)}
+                  </span>
+                  <span>{entry.markets.join(' / ')}</span>
+                  <span className="kc-run-strategy-run">
+                    {running.length === 0
+                      ? t`未运行`
+                      : running
+                          .map((strategy) => `${stateName(strategy.state)} · ${strategy.instrumentId}`)
+                          .join(' | ')}
+                  </span>
+                </summary>
+                <p className="kc-run-strategy-summary">{entry.summary}</p>
+                <dl className="kc-run-plan-nums">
+                  {Object.entries(entry.params).map(([key, value]) => (
+                    <div key={key} className="kc-run-param">
+                      <dt>{key}</dt>
+                      <dd>{paramText(value)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="kc-run-strategy-meta">{t`出处：${entry.sources.join(' | ')}`}</p>
+                <p className="kc-run-strategy-meta">
+                  <Trans>
+                    代码：<code>{entry.path}</code>
+                  </Trans>
+                </p>
+              </details>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
