@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceLine, PriceLineInput } from '@katanaview/chart'
 import type { PriceAlert } from '../kit/alerts'
 

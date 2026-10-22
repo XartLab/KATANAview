@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { studyDef, type StudyReadout } from '@katanaview/chart'
 import type { Layer } from '../kit/types'
 import { indicatorDef } from './indicators'

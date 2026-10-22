@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, ChartPrimitive, PrimitiveHost } from '@katanaview/chart'
 
 // 回放的蓝色竖线与剪刀（#251，照 TradingView 的 Bar Replay，2026-10-11 读自帮助中心 support/solutions/43000712747）：

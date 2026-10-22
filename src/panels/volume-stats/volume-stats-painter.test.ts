@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, BarsRequest, Datafeed } from '@katanaview/chart'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { BUCKET_MS, WINDOW } from '../kit/bar-flow'

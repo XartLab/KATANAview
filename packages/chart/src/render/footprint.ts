@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { autoGroup, barFootprint, BUY_IMBALANCE, SELL_IMBALANCE, type BarFootprint } from '../model/footprint'
 import { formatVolume } from '../model/format'
 import type { Bar, FootprintColors, FootprintContent, FootprintMode } from '../model/types'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Quote, Trade } from '@katanaview/chart'
 import { AUTO_SIZE, formatQuantity, type QuantityUnits, type SizeFormat } from '../kit/quantity-format'
 

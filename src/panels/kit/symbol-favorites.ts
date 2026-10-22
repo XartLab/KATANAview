@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ActionResult } from './types'
 
 // 品种收藏（#234）：跟账户走，所有工作区共用一份，存在个人偏好里（决策记录 0010）。

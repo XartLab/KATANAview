@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { PRICE_VOLUME, type Bar } from '../model/types'
 import { CLUSTER_ROWS, CLUSTER_STATISTICS } from './cluster-statistics'

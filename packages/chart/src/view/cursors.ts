@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartColors, CrosshairMode } from '../model/types'
 
 // 绘图区里的鼠标指针（照 TradingView 的 Cursors，2026-10-10 读自帮助中心 "Drawing tools available on TradingView"）：

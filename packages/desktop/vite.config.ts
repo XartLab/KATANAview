@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { defineConfig } from 'vite-plus'
 
 // 外壳的三个入口打成三个独立的 CommonJS 文件（vp pack，rolldown）：主进程、预加载脚本（沙箱里只能 CommonJS）、

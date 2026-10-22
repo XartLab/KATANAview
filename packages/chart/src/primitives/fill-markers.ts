@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { FillMarker } from '../model/types'
 import { scaleFont, withAlpha } from '../render/canvas'
 import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'

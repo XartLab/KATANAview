@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { PriceAlert } from '../kit/alerts'
 import type { Layer, LayerParams, PanelInstance } from '../kit/types'

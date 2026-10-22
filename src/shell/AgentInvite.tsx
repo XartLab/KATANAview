@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Check, Copy, LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { agentInvite } from '../connections/connection-view'

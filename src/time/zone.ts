@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { formatUtcOffset, isValidTimeZone, zoneOffsetMs, type TimeZoneMode } from '@katanaview/chart'
 
 // 显示时区：时间写成什么字。只管显示，不管交易所的日历（日周月柱怎么切、交易时段，决策记录 0023 与 #193 第二步）。

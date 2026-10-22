@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { wickWidth } from './candle-geometry'
 import { px, type Ctx } from './canvas'
 import { barLeft, barWidth, type Frame } from './frame'

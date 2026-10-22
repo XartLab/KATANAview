@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { applyBarUpdate, inferPrecision, normalizeBars, prependBars, type UpdateKind } from './bars'
 import type { Bar, SeriesType } from './types'
 

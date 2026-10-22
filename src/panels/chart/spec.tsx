@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { hotkeyKeys, hotkeyText } from '../../hotkeys/match'
 import {
   CalendarDays,

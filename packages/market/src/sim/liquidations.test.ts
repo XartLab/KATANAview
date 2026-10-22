@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Liquidation } from '@katanaview/chart/datafeed'
 import { describe, expect, it } from 'vite-plus/test'
 import { simLiquidations } from './liquidations'

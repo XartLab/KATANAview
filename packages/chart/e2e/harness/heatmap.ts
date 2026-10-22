@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { PerspectiveCamera, Vector3 } from 'three/webgpu'
 import { heatLut } from '../../src'
 import { GpuStage, HeatmapLayer, placeCamera, type HeatCamera, type HeatmapScene } from '../../src/gpu'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createGateway, type ExecutionGateway } from '@katanaview/execution'
 import { createFakeReplayPort } from '@katanaview/execution/testing'
 import {

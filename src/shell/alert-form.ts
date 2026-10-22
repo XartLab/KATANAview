@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { AlertCondition, AlertRepeat, PriceAlert } from '../panels/kit/alerts'
 import type { ShellDialog } from '../panels/kit/types'
 

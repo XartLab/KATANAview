@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useId, useState, type FormEvent } from 'react'
 import { zoneLabel, type DisplayZone as Zone } from '../../time/zone'
 import { Button } from '../../ui/Button'

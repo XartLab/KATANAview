@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 时间轴刻度照 TradingView：每根 K 线按它跨过的时间边界打分（年 > 月 > 日 > 整点 > 分钟 > 秒），
 // 从分高的开始放，离已放的太近就跳过，所以缩小时只剩月、年。挑选见 TimeMarks。
 

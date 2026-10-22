@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { RestClient } from 'okx-api'
 import { redact, type OkxCredentials } from './credentials.ts'
 import type { OkxAccountConfigRaw, OkxBalanceRaw, OkxFillRaw, OkxOrderRaw, OkxPositionRaw } from './types.ts'

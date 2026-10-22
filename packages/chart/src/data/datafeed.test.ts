@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { applyBarUpdate, normalizeBars, prependBars } from '../model/bars'
 import { attachDatafeed, type Datafeed, type FeedStatus } from './datafeed'

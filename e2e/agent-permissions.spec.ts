@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test } from '@playwright/test'
 
 // Agent 的权限（#266，决策记录 0018）在真页面里：window.katana 上只有 connect；新连上来的 Agent 默认只能读界面状态，

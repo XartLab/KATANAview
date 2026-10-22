@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { dec, legComment, PROTECTION_TAG } from '@katanaview/ledger'
 import { describe, expect, it } from 'vite-plus/test'
 import { classifyAmend, classifyCancel, classifyMargin, classifyPlace, classifyProtection } from './classify.ts'

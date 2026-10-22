@@ -2,6 +2,7 @@
   "name": "katana-console",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "node scripts/sync-tokens.mjs && vp dev",
@@ -18,9 +19,11 @@
     "lint:structure": "ls-lint && depcruise src packages --config .dependency-cruiser.cjs && node scripts/check-components.mjs src && node scripts/check-typography.mjs",
     "lint:docs": "node scripts/check-docs.mjs",
     "lint:dead": "knip --no-progress",
+    "lint:license": "node scripts/check-license.mjs",
+    "lint:packs": "pnpm --workspace-concurrency=1 --filter @katanaview/chart --filter @katanaview/market run pack:check",
     "parity:fix": "python3 scripts/parity/fix.py .",
     "parity:check": "python3 scripts/parity/verify.py .",
-    "test": "vp check && pnpm lint:structure && pnpm lint:docs && pnpm lint:dead && vp test run",
+    "test": "vp check && pnpm lint:structure && pnpm lint:docs && pnpm lint:dead && pnpm lint:license && vp test run && pnpm lint:packs",
     "test:e2e": "node scripts/e2e.mjs",
     "test:e2e:update": "node scripts/e2e.mjs --update-snapshots=changed"
   },
@@ -49,6 +52,7 @@
     "papaparse": "5.7.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "three": "0.186.1",
     "zod": "3.25.76"
   },
   "devDependencies": {

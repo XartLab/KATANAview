@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { autoGroup } from '../model/footprint'
 import { tpoLetter, tpoProfiles, type TpoProfile } from '../model/tpo'
 import type { Bar } from '../model/types'

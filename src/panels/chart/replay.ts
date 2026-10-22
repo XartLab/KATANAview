@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { bucketRule, bucketStart, frameMs, parseFrame } from '@katanaview/market'
 import type { Settings } from '../kit/types'
 import { formatDateTime } from '../../time/format'

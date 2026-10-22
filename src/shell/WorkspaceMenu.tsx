@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Menu } from '@base-ui/react/menu'
 import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'

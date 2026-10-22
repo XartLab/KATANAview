@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ColumnState } from './types'
 
 // 画在 canvas 上的表格（市场深度、逐笔成交带……）怎么分列：列的宽度设置当比例，铺满给定宽度；隐藏的、不认识的列不占地方。

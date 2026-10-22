@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 可画层（照 lightweight-charts 的 series / pane primitive，只参考设计不抄代码）：往图上加东西的唯一入口。
 // 内置的极值标注、最高最低、动量箭头、脉冲，以后的绘图工具、委托 / 持仓线、告警线、订单流叠加都走这里，引擎里不再硬写。
 //

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 
 // 交易台账（#236，决策记录 0014）没有界面：在真页面里验证 window.katana.ledger 能补录、刷新后还在、

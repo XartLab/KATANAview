@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { formatTableValue } from '../model/format'
 import type { StudyTable, TableRow } from '../studies/types'
 import { px, scaleFont, type Ctx } from './canvas'

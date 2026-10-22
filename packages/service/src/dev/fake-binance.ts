@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 假的币安（HTTP + WebSocket，本地起）：给币安连接器的测试和浏览器测试用，回放录下的消息，不连真币安。
 // 只在 dev/ 里（依赖规则 no-sim-in-product：正式入口摸不到这里）。它只模仿连接器用到的那一小部分：
 // - REST：按「产品 + 路径」登记响应（状态、头、体），记录收到的每个请求；

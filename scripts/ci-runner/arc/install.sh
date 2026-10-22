@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
 # 在 WSL2 里装 k3s + GitHub 官方 ARC（Actions Runner Controller，runner scale set 模式），给 KatanaConsole 跑自托管 runner。
 # #383 的 spike；做法、前提、验证、回退见 docs/contributing/ci-runner-arc.md。
 #

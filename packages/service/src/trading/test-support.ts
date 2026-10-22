@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 交易协议测试共用的工具（算测试文件，文件名 test-support.ts 见依赖规则 no-test-in-product）：
 // - 最薄的一层交易客户端：真 WebSocket 上按线路约定发 open 帧、收 data / done / error 帧。前端的链路核心（createLinkCore）只认市场包的 op，
 //   交易这一族 op 的前端接线是 PR3，这里先只为测试；

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useMemo } from 'react'
 import { formatMoneyAmount, type Dec, type ReplayReport } from '@katanaview/ledger'
 import { EquityCurve } from '../kit/EquityCurve'

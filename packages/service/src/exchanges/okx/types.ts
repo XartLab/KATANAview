@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // OKX 公开行情用到的原始形状：只写我们读的字段，数字一律保持 OKX 给的字符串（盘口校验和要原样的价格、数量字符串）。
 // 字段名与含义的出处：OKX v5 文档 https://www.okx.com/docs-v5/en/ ，本次开发的网络读不到官方文档，
 // 字段名对照的是 okx-api@3.2.6 的类型（dist/mjs/types/rest/response/public-data.d.ts）和 ccxt 4.5.88 pro/okx.js 里的注释样例，

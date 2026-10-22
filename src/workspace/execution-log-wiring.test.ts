@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, it } from 'vite-plus/test'
 import { log } from '../logging/log'
 import { createConsoleController } from './store'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import '../styles/skip-link.css'
 import { MAIN_ID } from '../workspace/WorkspaceCanvas'
 

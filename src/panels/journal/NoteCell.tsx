@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
 
 // 日志里备注那一格：直接在格子里改，回车或离开时存（trade.annotate），Esc 放弃。备注挂在平仓那笔成交上。

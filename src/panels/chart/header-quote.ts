@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { formatAxisPrice } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market'
 import { formatAmount, formatChange, formatFunding } from '../watchlist/watchlist-model'

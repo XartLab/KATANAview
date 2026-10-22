@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { FieldSpec, PanelSpec } from '../kit/types'
 import { OrderTicketBody } from './OrderTicketBody'
 import { ORDER_TYPES } from './order-ticket-model'

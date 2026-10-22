@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* 跳到主内容（#476 O-10）：平时移出屏幕，键盘聚焦时落到左上角。 */
 .kc-skip-link {
   position: fixed;

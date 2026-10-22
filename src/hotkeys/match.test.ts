@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { HOTKEYS } from './hotkey-table'
 import { hotkeyKeys, hotkeyText, isHotkey, keyParts, keysText, matchHotkey, type KeyEventLike } from './match'

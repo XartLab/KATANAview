@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { UpdateKind } from '../model/bars'
 import type { PaneChange, PaneInfo, PaneLayout } from '../model/panes'
 import type { AddedSeriesType, SeriesOptions } from '../model/series'

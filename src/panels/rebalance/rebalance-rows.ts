@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef } from '@katanaview/market'
 import { formatPrice, formatQty, D, parseDec } from '@katanaview/ledger'
 import type { SortSpec } from '../kit/data-table-model'

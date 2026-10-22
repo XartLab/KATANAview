@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 双条（RebalanceDesk 卡）：上条当前实心，下条目标空心，同一刻度；在途部分用虚线段叠在实心之后（= Projected）。
 // 不做饼图 / 环图对比，双条是唯一形态。目标是 Plans 层，所以空心（product.md §3）。
 

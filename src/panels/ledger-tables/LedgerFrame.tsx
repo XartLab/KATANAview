@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactNode } from 'react'
 import { Button } from '../../ui/Button'
 import { PanelState } from '../kit/PanelState'

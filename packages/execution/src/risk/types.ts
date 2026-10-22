@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 风险限额的数据（决策记录 0021，#338）。限额按账户设；金额是账户币种的十进制字符串（同台账，决策记录 0014）。
 // 规格：KATANAview 设计系统 components/LossLimits、RiskBoard 的 README（读自该仓库，2026-10-16）；
 // 限额类型与动作照 ATAS Risk Management（help.atas.net/…/72000661102-risk-management，2026-10-16 读）。

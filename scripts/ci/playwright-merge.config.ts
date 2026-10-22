@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { defineConfig } from '@playwright/test'
 
 // 汇总浏览器测试的 blob 报告用（ci.yml 的 browser 任务：playwright merge-reports -c 这个文件）。

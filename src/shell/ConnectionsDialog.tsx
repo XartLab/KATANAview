@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Dialog } from '@base-ui/react/dialog'
 import { ChartCandlestick, Bot, Wallet, X } from 'lucide-react'
 import { useState, type ComponentType } from 'react'

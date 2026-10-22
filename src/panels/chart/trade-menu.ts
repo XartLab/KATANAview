@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { currentReplay, replayFollows } from '../../connections/replay'
 import { exitLegOf, EXIT_LEG_TEXT, type Order } from '@katanaview/ledger'
 import type { PanelHost } from '../kit/host'

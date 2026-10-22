@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Liquidation, Trade } from '@katanaview/chart'
 import { tapeRows } from '../tape/tape-model'
 

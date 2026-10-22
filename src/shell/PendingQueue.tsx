@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { ClipboardCheck } from 'lucide-react'
 import { useState } from 'react'
 import { PendingDialog } from '../panels/ledger-tables/PendingDialog'

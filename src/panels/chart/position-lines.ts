@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { dec, positionOpenPnl, type Account, type InstrumentSpec, type PositionRow } from '@katanaview/ledger'
 import { isPositionLineAccount } from '../kit/position-accounts'
 import { NO_PNL, pnlText, type PnlText, type PnlUnit } from './position-pnl'
