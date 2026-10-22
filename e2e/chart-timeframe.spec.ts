@@ -71,15 +71,15 @@ const settingsNow = (page: Page) =>
     return sets
   })
 
-test('点一行就切过去：Range 100，按钮写 Range 100，图换成 Range 柱，面板关上', async ({ page }) => {
+test('点一行就切过去：范围图 100，按钮写 范围图 100，图换成 范围图柱，面板关上', async ({ page }) => {
   await openChart(page)
   await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：5m')
   await openPanelFor(page)
-  await panel(page).getByRole('button', { name: 'Range 100', exact: true }).click()
+  await panel(page).getByRole('button', { name: '范围图 100', exact: true }).click()
   await expect(panel(page)).toBeHidden()
-  await expect(trigger(page)).toHaveText(/^Range 100/)
-  await expect(page.locator('.kc-chart').getByText('Range 100', { exact: true })).toBeVisible()
-  // 图真的换成了 Range 柱：每根柱的高低差不超过 100 个最小价位（模拟行情最小价位 0.1），而且是从逐笔建的（带价位明细）。
+  await expect(trigger(page)).toHaveText(/^范围图 100/)
+  await expect(page.locator('.kc-chart').getByText('范围图 100', { exact: true })).toBeVisible()
+  // 图真的换成了 范围图柱：每根柱的高低差不超过 100 个最小价位（模拟行情最小价位 0.1），而且是从逐笔建的（带价位明细）。
   await page.waitForFunction(
     () => {
       const bars = window.panelHarness.chart()?.mainSeries().bars() ?? []
@@ -120,25 +120,25 @@ test('点「5 分钟」行的星：工具条上出现 5m，面板不关，周期
   await expect(favorites(page).getByRole('button')).toHaveText(['1h', 'D'])
 })
 
-test('非时间柱也能收藏：Range 100 的星点下去，工具条上出现「Range 100」，点它切到 Range 柱', async ({ page }) => {
+test('非时间柱也能收藏：范围图 100 的星点下去，工具条上出现「范围图 100」，点它切到 范围图柱', async ({ page }) => {
   await openChart(page)
   await openPanelFor(page)
-  await panel(page).getByRole('button', { name: '收藏 Range 100', exact: true }).click()
-  await expect(favorites(page).getByRole('button')).toHaveText(['1h', 'D', 'Range 100'])
+  await panel(page).getByRole('button', { name: '收藏 范围图 100', exact: true }).click()
+  await expect(favorites(page).getByRole('button')).toHaveText(['1h', 'D', '范围图 100'])
   await page.keyboard.press('Escape')
   await expect(panel(page)).toBeHidden()
-  await favorites(page).getByRole('button', { name: 'Range 100' }).click()
-  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：Range 100')
-  await expect(favorites(page).getByRole('button', { name: 'Range 100' })).toHaveAttribute('aria-pressed', 'true')
+  await favorites(page).getByRole('button', { name: '范围图 100' }).click()
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：范围图 100')
+  await expect(favorites(page).getByRole('button', { name: '范围图 100' })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('Alt+数字键切收藏：收藏里有非时间柱时，第 N 个仍切对', async ({ page }) => {
   await openChart(page, { favoriteTimeframes: ['range:100', 'H1', 'D'] })
-  // 排好的先后：H1、D、Range 100。
-  await expect(favorites(page).getByRole('button')).toHaveText(['1h', 'D', 'Range 100'])
+  // 排好的先后：H1、D、范围图 100。
+  await expect(favorites(page).getByRole('button')).toHaveText(['1h', 'D', '范围图 100'])
   await page.locator('.kc-chart-plot').focus()
   await page.keyboard.press('Alt+3')
-  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：Range 100')
+  await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：范围图 100')
   await page.keyboard.press('Alt+2')
   await expect(trigger(page)).toHaveAttribute('aria-label', '时间框架：D')
   await page.keyboard.press('Alt+1')
@@ -429,14 +429,14 @@ test('键盘：打开时焦点在当前行，↑ ↓ 在行间走，Enter 选中
   await page.keyboard.press('ArrowDown')
   await expect(panel(page).getByRole('button', { name: '秒', exact: true })).toBeFocused()
   await page.keyboard.press('End')
-  await expect(panel(page).getByRole('button', { name: 'P&F 1000/3', exact: true })).toBeFocused()
+  await expect(panel(page).getByRole('button', { name: '点数图 1000/3', exact: true })).toBeFocused()
 })
 
 test('加载天数：从逐笔建柱时出现，改了立刻生效；接数据源 K 线的时间柱上不出现', async ({ page }) => {
   await openChart(page)
   await openPanelFor(page)
   await expect(panel(page).getByRole('spinbutton', { name: '加载天数' })).toHaveCount(0)
-  await panel(page).getByRole('button', { name: 'Range 1000', exact: true }).click()
+  await panel(page).getByRole('button', { name: '范围图 1000', exact: true }).click()
   await openPanelFor(page)
   const days = panel(page).getByRole('spinbutton', { name: '加载天数' })
   await expect(days).toHaveValue('1')
