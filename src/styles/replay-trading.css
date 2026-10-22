@@ -22,7 +22,6 @@
 }
 .kc-rt-fact {
   color: var(--ink-300);
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 .kc-rt-fact b {
@@ -45,6 +44,42 @@
   min-height: 0;
   padding: 0 12px 12px;
   overflow: auto;
+}
+/* 概览的 KPI 行（组件卡 PerformanceReport）：6 格一行，格间 6px；窄了折成 3 + 3，最窄折成 2 × 3，不把数字挤断。 */
+.kc-rt-kpi {
+  container-type: inline-size;
+}
+.kc-rt-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.kc-rt-kpi-cell {
+  display: flex;
+  min-width: 0;
+}
+.kc-rt-kpi-cell .k-lcd {
+  flex: 1;
+}
+@container (max-width: 640px) {
+  .kc-rt-kpi-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* 最窄（320px 布局，面板内宽约 300px）：3 列每格只剩 90px 上下，LCD 数字与小字写不下；折成 2 列，每格约 145px。
+   格子再窄时（比如面板更窄）文字被格子收住、尾部省略，不盖到隔壁格。 */
+@container (max-width: 380px) {
+  .kc-rt-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.kc-rt-kpi-cell .k-lcd {
+  overflow: hidden;
+}
+.kc-rt-kpi-cell .k-lcd .v,
+.kc-rt-kpi-cell .k-lcd .n {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .kc-rt-page.is-trades {
   overflow: hidden;
@@ -126,16 +161,18 @@
   font: 400 11px/16px var(--font-mono);
 }
 
-/* 指标表：指标 | 全部 | 多头 | 空头 */
+/* 指标表：指标 | 全部 | 多头 | 空头。表格行照组件卡 PerformanceReport 的月度表与 TradeStats：行间 hairline、
+   表头 ink-300 加字距、首列 ink-300 靠左、数字等宽靠右；涨跌色只给带正负的金额，别的数字 ink-100。表格里的数字不是 LCD（LCDReadout 的规则）。 */
 .kc-rt-table {
   width: 100%;
+  max-width: 640px;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
 .kc-rt-table th,
 .kc-rt-table td {
-  padding: 4px 10px;
-  border-bottom: 1px solid var(--line-100);
+  padding: 4px 8px;
+  border-bottom: var(--hairline);
   text-align: right;
   white-space: nowrap;
 }
@@ -145,14 +182,22 @@
 }
 .kc-rt-table thead th {
   color: var(--ink-300);
-  font-weight: 500;
+  font-weight: 400;
+  letter-spacing: 0.06em;
 }
 .kc-rt-table tbody th {
-  color: var(--ink-200);
+  color: var(--ink-300);
   font-weight: 400;
 }
 .kc-rt-table td {
+  color: var(--ink-100);
   font-family: var(--font-mono);
+}
+.kc-rt-table td.is-up {
+  color: var(--pnl-up);
+}
+.kc-rt-table td.is-down {
+  color: var(--pnl-down);
 }
 
 /* 结果弹窗 */
