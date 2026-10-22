@@ -10,7 +10,8 @@ import {
   type JournalStats,
 } from '@katanaview/ledger'
 import type { Settings } from '../kit/types'
-import { formatZoned, type Zone } from '../kit/zone-time'
+import { formatDate, formatDateTime as formatZonedDateTime } from '../../time/format'
+import type { DisplayZone } from '../../time/zone'
 
 // 交易日志面板的纯函数：设置 → 过滤、数字与时间的写法、日志表的排序、补录表单 → 台账动作。
 // 参照 ATAS X Trading Journal（2026-10-11 实测，#232）：Journal 页的列与默认排序、New execution 的字段；
@@ -47,14 +48,12 @@ export const annualDaysOf = (settings: Settings): number => {
 
 // ---- 数字与时间 ----
 
-/** 导出成交的文件名：katana-trades-20261011.csv（本地日期）。 */
+/** 导出成交的文件名：katana-trades-20261011.csv（显示时区里的日期）。 */
 export function exportFileName(time: number): string {
-  const date = new Date(time)
-  return `katana-trades-${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}.csv`
+  return `katana-trades-${formatDate(time).replaceAll('-', '')}.csv`
 }
 
 const MINUS = '−'
-const pad = (value: number) => String(value).padStart(2, '0')
 
 /** 十进制字符串 → 带千分位的显示，最多 maxDp 位小数，末尾的零去掉；负号用真正的减号。 */
 export function formatAmount(value: string | Dec | null, maxDp = 8): string {
@@ -103,9 +102,9 @@ export function formatDuration(ms: number | null): string {
   return `${seconds} 秒`
 }
 
-/** YYYY-MM-DD HH:MM:SS，默认本地时间；回放交易面板按图表的时区设置传 zone。 */
-export function formatDateTime(time: number | null, zone: Zone = 'local'): string {
-  return time === null ? '—' : formatZoned(time, zone)
+/** YYYY-MM-DD HH:MM:SS，没有时间是「—」；默认按全局显示时区，回放交易面板按这张图的时区传 zone。写法在 time/format。 */
+export function formatDateTimeOrDash(time: number | null, zone?: DisplayZone): string {
+  return time === null ? '—' : formatZonedDateTime(time, zone)
 }
 
 // ---- 统计页 ----

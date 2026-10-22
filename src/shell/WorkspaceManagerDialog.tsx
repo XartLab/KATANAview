@@ -12,6 +12,8 @@ import { isBuilt } from '../panels/registry'
 import { Button } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { Led, LINK_GROUPS } from '../ui/Led'
+import { formatHourMinute, formatMonthDayMinute, sameDay } from '../time/format'
+import { useDisplayZone } from '../time/use-display-zone'
 
 // 「菜单 › 工作区 › 工作区管理」：五个按钮：导入 · 导出 · 添加 · 加载 · 保存。每次打开由父组件换 key 重新挂载，选中行与提示从头来。
 export function WorkspaceManagerDialog({
@@ -33,6 +35,7 @@ export function WorkspaceManagerDialog({
   onCreate: () => string | null
   onLoad: (id: string) => void
 }) {
+  useDisplayZone()
   const [selectedId, setSelectedId] = useState(workspaceId)
   const [message, setMessage] = useState('')
   const selected = workspaces.find((item) => item.id === selectedId) ?? workspaces[0]
@@ -190,9 +193,6 @@ function relativeTime(at: number): string {
   const seconds = Math.max(0, Math.round((Date.now() - at) / 1000))
   if (seconds < 60) return '刚才'
   if (seconds < 3600) return `${Math.floor(seconds / 60)} 分钟前`
-  const date = new Date(at)
-  const today = new Date()
-  const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
-  if (date.toDateString() === today.toDateString()) return time
-  return `${date.getMonth() + 1}-${String(date.getDate()).padStart(2, '0')} ${time}`
+  if (sameDay(at, Date.now())) return formatHourMinute(at)
+  return formatMonthDayMinute(at)
 }

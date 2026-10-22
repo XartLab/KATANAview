@@ -200,7 +200,7 @@ module.exports = {
       comment:
         'ui 是组件卡的实现，只依赖 styles 与最底层的 hotkeys（快捷键方块按平台显示键）；不知道面板、工作区、外壳。',
       from: { path: '^src/ui/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!ui/|styles/|hotkeys/)' },
+      to: { path: '^src/(?!ui/|styles/|hotkeys/|time/)' },
     },
     {
       name: 'app-hotkeys-is-base',
@@ -211,19 +211,27 @@ module.exports = {
       to: { path: '^src/(?!hotkeys/)' },
     },
     {
+      name: 'app-time-is-base',
+      severity: 'error',
+      comment:
+        'time（显示时区与唯一的时间格式化入口，决策记录 0023）是跟 styles、logging 并列的最底层：谁都能用它写时间，它自己只依赖图表包的时区换算（出口）与 React，不依赖应用里的任何目录。',
+      from: { path: '^src/time/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!time/)' },
+    },
+    {
       name: 'app-logging-is-base',
       severity: 'error',
       comment:
-        'logging（日志的写入接口与存放处，决策记录 0013）是跟 styles 并列的最底层：谁都能往里写，它自己不依赖应用里的任何目录。',
+        'logging（日志的写入接口与存放处，决策记录 0013）是跟 styles 并列的最底层：谁都能往里写，它自己只依赖同为最底层的 time（导出日志的时刻按显示时区写），不依赖应用里的其他目录。',
       from: { path: '^src/logging/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!logging/)' },
+      to: { path: '^src/(?!logging/|time/)' },
     },
     {
       name: 'app-connections-standalone',
       severity: 'error',
       comment: 'connections（数据源与品种目录）只依赖市场包与图表包的接口和最底层的 logging，不依赖应用里的其他目录。',
       from: { path: '^src/connections/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!connections/|logging/)' },
+      to: { path: '^src/(?!connections/|logging/|time/)' },
     },
     {
       name: 'app-ledger-below-analysis',
@@ -231,7 +239,7 @@ module.exports = {
       comment:
         'ledger（台账在浏览器里的部分：IndexedDB 存储、BroadcastChannel 接线、CSV 导入导出，决策记录 0014）只依赖 logging 与包（台账的纯核心在 @katanaview/ledger，决策记录 0029）；面板、工作区、Agent、外壳用它，它不知道他们。适配器（OpenAlice 账户、交易所 API）将来放在 ledger 里用 connections 的客户端。',
       from: { path: '^src/ledger/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!ledger/|connections/|logging/)' },
+      to: { path: '^src/(?!ledger/|connections/|logging/|time/)' },
     },
     {
       name: 'no-test-data-in-product',
@@ -303,7 +311,7 @@ module.exports = {
       comment:
         'analysis（分析组件的目录、平台函数与渲染，决策记录 0011）只依赖 ui、styles、connections 与包；面板用它，它不知道面板、工作区、Agent、外壳。',
       from: { path: '^src/analysis/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!analysis/|ui/|styles/|connections/)' },
+      to: { path: '^src/(?!analysis/|ui/|styles/|connections/|time/)' },
     },
     {
       name: 'app-panels-below-workspace',

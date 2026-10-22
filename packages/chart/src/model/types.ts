@@ -1,6 +1,8 @@
 // @katanaview/chart 的公开类型。语义照 TradingView：K 线按「逻辑序号」排在时间轴上（没有空档），
 // 视图从右往左定位（右侧留白 + 每根间距），所以往左补历史时视图不跳。
 
+import type { TimeZoneMode } from './zone'
+
 /**
  * 一个价位（或价格桶）上的成交：价位明细的一行，照 ATAS 的 PriceVolumeInfo。price 是价位（桶的下沿）；
  * volume = buyVolume + sellVolume + 方向不明的量（方向不明的成交算进 volume 与 trades，不进两边）。
@@ -467,7 +469,14 @@ export type ChartOptions = {
   sessionBreaks: boolean
   /** 周期毫秒，用来算倒计时；null = 不显示倒计时。 */
   intervalMs: number | null
-  timeZone: 'local' | 'utc'
+  /**
+   * 柱是日线以上的周期（日、周、月、年）。日、周这些定长周期给了 intervalMs 就知道；月线、年线没有定长，intervalMs 是 null，
+   * 单靠它分不出是「日线以上」还是「非时间柱」，宿主在这里说明。true 时：时间轴与十字线只写日期、不跟显示时区（柱的时间戳是交易日的
+   * UTC 0 点），不画时段分隔线，没有昨收。默认 false；intervalMs ≥ 一天时不用再给。
+   */
+  dayBars: boolean
+  /** 时间轴与十字线按哪个时区写：'local'、'utc' 或 IANA 时区名（model/zone.ts）。日线及以上的柱按 UTC 写，不跟这个（见 crosshairTimeParts）。 */
+  timeZone: TimeZoneMode
   /** 时间轴与十字线的时间怎么写：日期格式、要不要带星期、12 / 24 小时制（照 TradingView 的 Scales and lines › Time scale）。 */
   timeFormat: TimeFormat
   font: string
@@ -548,6 +557,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   prevClose: 'off',
   sessionBreaks: false,
   intervalMs: null,
+  dayBars: false,
   timeZone: 'local',
   timeFormat: DEFAULT_TIME_FORMAT,
   font: '11px "Inter Variable", Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',

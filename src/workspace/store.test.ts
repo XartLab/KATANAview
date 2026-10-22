@@ -605,6 +605,24 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(false)
   })
 
+  it('显示时区：默认本地（用户 2026-10-17 定的）、存进个人偏好（跨标签页现读）、不认识的名字不改、存档里不认识的当本地', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.prefs.displayZone).toBe('local')
+    controller.setDisplayZone('Asia/Shanghai')
+    expect(controller.store.state.prefs.displayZone).toBe('Asia/Shanghai')
+    expect(createConsoleController(storage).store.state.prefs.displayZone).toBe('Asia/Shanghai')
+    controller.setDisplayZone('Mars/Olympus')
+    expect(controller.store.state.prefs.displayZone).toBe('Asia/Shanghai')
+    controller.setDisplayZone('Etc/UTC')
+    expect(controller.store.state.prefs.displayZone).toBe('utc')
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ displayZone: 'Mars/Olympus' }))
+    expect(createConsoleController(storage).store.state.prefs.displayZone).toBe('local')
+    // 旧存档里没有这一项：直接用默认，不写迁移
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ oneTap: true }))
+    expect(createConsoleController(storage).store.state.prefs.displayZone).toBe('local')
+  })
+
   it('设置窗「恢复本节默认」只清这一节的覆盖项', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
@@ -617,7 +635,7 @@ describe('控制台状态', () => {
   })
 
   // 交易会话、显示市场时段、盘前盘后阴影、时段色带、市场事件、时区的「交易所」已经拿掉（#200）；存档不写迁移，读的时候忽略。
-  it('旧存档里图表带着已拿掉的设置项、「交易所」时区和「交易会话」工具：工作区照常读出来，设置按默认、别的照旧', () => {
+  it('旧存档里图表带着已拿掉的设置项和「交易会话」工具：工作区照常读出来，认得的设置照旧（「交易所」时区现在是合法值）', () => {
     const { storage, controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
     const saved = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
@@ -638,7 +656,7 @@ describe('控制台状态', () => {
     const reloaded = createConsoleController(storage)
     expect(reloaded.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].id).toBe(id)
     const read = connectTestAgent(reloaded).describe().workspaces[0].panes[0].widgets[0]
-    expect(read.settings).toMatchObject({ timezone: 'local', grid: 'both' })
+    expect(read.settings).toMatchObject({ timezone: 'exchange', grid: 'both' })
     for (const key of ['session', 'marketSessions', 'extendedShading', 'sessionBands', 'showEvents', 'eventGlyphs'])
       expect(Object.keys(read.settings)).not.toContain(key)
     expect([...read.toolbar.visible, ...read.toolbar.hidden]).not.toContain('session')
@@ -648,6 +666,7 @@ describe('控制台状态', () => {
     expect(reloaded.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({
       grid: 'both',
       cursor: 'dot',
+      timezone: 'exchange',
     })
   })
 })
