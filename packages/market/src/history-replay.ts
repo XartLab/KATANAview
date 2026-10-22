@@ -9,6 +9,8 @@ import { bucketRule, bucketStart, combineBars } from './resample'
 //   还没有更细的柱收盘时只露开盘价。
 //   照 TradingView Bar Replay 的做法（一根一根放，不拆一根里面）与 NautilusTrader 的「柱在形成之前不可见」（bar-execution 文档，2026-10-18 读，见 #394 调研）。
 // - 逐笔只给成交时间不晚于回放时刻的；实时订阅按时间窗向前读（窗口按每窗的笔数自己伸缩），每次推 (上次推到的时刻, 回放时刻]。
+//   推完以后在后台往前预取回放时刻之后 PREFETCH_MS 的逐笔（读进缓冲，过了回放时刻才推）：底下的块缓存（history-cache.ts）
+//   第一次取一块要连发几十个请求，回放走到块边界时不在那里卡住（#394 方案第 6 节的「回放时往前预取」）。
 // - 盘口、强平、盘口历史、按价位汇总的成交：交易所没有这些的历史，回放里不给（数据源没有这个方法，面板显示不支持，不画假的）。
 // 只依赖 Datafeed 的历史语义，不认任何交易所；交易所特有的限制（币安永续的逐笔只能取最近 48 小时）由数据源经 tradesFrom 告诉它。
 
@@ -40,6 +42,8 @@ const WINDOW_TARGET = 1000
 const WINDOW_MIN_MS = 1000
 const WINDOW_MAX_MS = 60 * 60_000
 const WINDOW_START_MS = 60_000
+/** 逐笔往回放时刻之后预取多久：一个逐笔块（history-cache.ts 的 TRADES_SPAN）。 */
+const PREFETCH_MS = 5 * 60_000
 /** 回放追到现在时，最近这么久的逐笔可能还没落库，先不读。 */
 const SETTLE_MS = 2000
 /** 合正在走的那一根时，从大到小用的周期（都整除一天、互相嵌套）。 */
@@ -214,8 +218,15 @@ export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: H
         onStatus?.(up, message)
       }
 
-      /** 读到 at 为止（读一窗、多读一点也行：读到的只放在这里，过了回放时刻才推）。 */
-      async function fill(at: number) {
+      /**
+       * 读到 at 为止（读一窗、多读一点也行：读到的只放在这里，过了回放时刻才推）。
+       * 读是排队的（reading）：推送要的和后台预取要的接在同一条链上，不会两路同时改 covered 与 buffer。
+       * 回放跳了（跳得太远、走进取不到逐笔的区间）就换一代（epoch），上一代还在路上的读回来以后丢掉，不碰新状态。
+       */
+      let epoch = 0
+      let target = covered
+      let reading: Promise<void> = Promise.resolve()
+      async function fill(at: number, mine: number) {
         while (covered < at) {
           // 往前多读一窗省请求，但不读到还没定下来的最近几秒（回放时刻本身总要读到）。
           const end = Math.min(covered + window, Math.max(at, Math.floor(wall()) - SETTLE_MS))
@@ -227,6 +238,7 @@ export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: H
             signal: abort.signal,
           })
           abort.signal.throwIfAborted()
+          if (epoch !== mine) return
           if (trades.length >= WINDOW_LIMIT && window > WINDOW_MIN_MS) {
             window = Math.max(WINDOW_MIN_MS, Math.floor(window / 2))
             continue
@@ -236,6 +248,26 @@ export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: H
           if (trades.length < WINDOW_TARGET / 2) window = Math.min(WINDOW_MAX_MS, window * 2)
           else if (trades.length > WINDOW_TARGET * 2) window = Math.max(WINDOW_MIN_MS, Math.floor(window / 2))
         }
+      }
+      function readTo(to: number): Promise<void> {
+        if (to <= target) return reading
+        target = to
+        const mine = epoch
+        reading = reading
+          .catch(() => {})
+          .then(() => (epoch === mine ? fill(target, mine) : undefined))
+          .catch((error: unknown) => {
+            // 读失败：下次从读到的地方重来，不让失败的那一路把后面的请求一直挡着。
+            if (epoch === mine) target = covered
+            throw error
+          })
+        return reading
+      }
+      /** 回放跳了：换一代，从 covered 重新排队读。 */
+      function restart() {
+        epoch += 1
+        target = covered
+        reading = Promise.resolve()
       }
 
       const tick = async () => {
@@ -254,6 +286,7 @@ export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: H
               sent = at - STREAM_CATCHUP_MS
               buffer = buffer.filter((trade) => trade.time > sent)
               covered = Math.max(covered, sent)
+              restart()
             }
             const from = options.tradesFrom?.(symbol)
             if (from && at < from.time) {
@@ -261,17 +294,24 @@ export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: H
               sent = at
               covered = Math.max(covered, at)
               buffer = []
+              restart()
               report(false, from.text)
               continue
             }
             // 能取的区间从中间开始：之前的不读（数据源会拒）。
-            if (from && covered < from.time - 1) covered = from.time - 1
-            await fill(at)
+            if (from && covered < from.time - 1) {
+              covered = from.time - 1
+              restart()
+            }
+            if (covered < at) await readTo(at)
             const ready = buffer.filter((trade) => trade.time <= at)
             buffer = buffer.slice(ready.length)
             sent = at
             report(true)
             if (ready.length) onTrades(ready)
+            // 后台往前预取（不等它；失败了下一次推送时会重读并报出来）。
+            const ahead = Math.min(at + PREFETCH_MS, Math.floor(wall()) - SETTLE_MS)
+            if (ahead > covered) readTo(ahead).catch(() => {})
           } while (again && !abort.signal.aborted)
         } catch (error) {
           if (!abort.signal.aborted) report(false, `回放取逐笔失败：${errorText(error)}`)

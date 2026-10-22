@@ -1,0 +1,4 @@
+project: market
+kind: Changed
+body: "**Replay prefetches trades ahead of the replay clock.** While a replay trade stream runs, `withHistoryReplay` reads the next five minutes of trades in the background, so playback no longer stalls when it crosses into history that has not been fetched yet. Trades are still only delivered once the replay clock reaches them."
+time: 2026-10-22T20:50:00Z
