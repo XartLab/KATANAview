@@ -93,7 +93,13 @@ export {
   type PriceRange,
   type VisibleRangeEvent,
 } from './model/types'
-export type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } from './primitives/price-line'
+export type {
+  PriceLine,
+  PriceLineChip,
+  PriceLineDragEvent,
+  PriceLineInput,
+  PriceLineOptions,
+} from './primitives/price-line'
 export type {
   ChartPrimitive,
   PrimitiveAxisLabel,

@@ -252,9 +252,9 @@ export type BidAsk = { bid: number | null; ask: number | null }
 
 /**
  * 成交箭头（见 primitives/fill-markers.ts）：time 是成交时间（毫秒），画在开盘时间不晚于它的最后一根 K 线上；price 是成交价；
- * side 买（向上的箭头）还是卖（向下）；text 写在箭头旁（如「0.5 @ 579.06」），空就只画箭头。
+ * side 买（向上的箭头）还是卖（向下）；text 写在箭头旁（如「0.5 @ 579.06」），空就只画箭头；给了 qty 就写「qty @ 价」，价按价格轴的写法写（跟轴上同一个数写得一样），不用 text。
  */
-export type FillMarker = { id: string; time: number; price: number; side: 'buy' | 'sell'; text: string }
+export type FillMarker = { id: string; time: number; price: number; side: 'buy' | 'sell'; text: string; qty?: string }
 
 /**
  * 价格轴的坐标：常规、对数、百分比（以可见的第一根收盘为 0%）、以 100 为基准（indexed，照 TradingView 的 Indexed to 100：
