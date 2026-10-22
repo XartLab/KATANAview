@@ -1,0 +1,34 @@
+# 0034 — 界面语言用 Lingui：中文是源语言，文案留在代码里
+
+**状态：** 已采纳 · **来源：** #382（用户 2026-10-18：「做双语，做一个双语模板支持就行」；库选型按 #382 的调研，2026-10-22 定）
+
+## 背景
+
+界面文案全是组件里直接写的中文（约 360 个文件）。要支持英文，又不能一次搬完：文案散在各处，一口气改会和所有在途 PR 冲突。
+
+## 决定
+
+- **库用 Lingui 6**（`@lingui/core`、`@lingui/react`，MIT）。比较过 react-i18next、FormatJS、Paraglide（#382 的调研评论）：Lingui 的文案就留在原处，
+  id 由源文生成，不用给几千条文案起键名；中文是源语言，包上宏以后中文输出不变，现有单测断言与截图基线不用改；运行时最小；插值是 TS 表达式，类型检查靠 TS 本身。
+  Paraglide 切语言默认整页重载，不行（回放、实时连接、交易锁这些内存状态重建不了）。
+- **宏转换用 `@lingui/vite-plugin` 的原生转换**（`macroTransform: true`，不经 Babel）；PO 目录在导入时编译，没有单独的 compile 步骤。两个 Worker 的构建也挂这个插件。
+- **语言是个人偏好 `Prefs.language`**：`'system'`（默认）、`'zh-CN'`、`'en'`。跟随系统时取 `navigator.languages` 里第一个认得的，认不出的用中文（繁体暂归简体）。
+  入口在设置 › 外观。切换走控制器、跨标签页同步（同 0010），`followLanguage` 按偏好加载目录并 `i18n.activate`，`<html lang>` 跟着改；不重载页面。
+  中文目录随主包，英文目录第一次用到时动态加载；入口等第一次的目录加载完再渲染，英文用户不会先看到中文。
+- **`src/i18n` 是最底层**（跟 `styles`、`logging`、`time` 并列，依赖规则 `app-i18n-is-base`），谁都能用。
+- **数字不随语言变**：价格、数量、金额的千分位与小数点保持现状（同 TradingView，也不破坏复制和 CSV）。时间仍只经 `src/time/format.ts`（0023）。
+- **门禁**：自写的 Oxlint 规则 `katana-i18n/no-cjk-literal` 报字符串、模板串、JSX 文本里的中文（现成的 `eslint-plugin-lingui` 放行 DOM 的 `title`，
+  `eslint-plugin-i18next` 漏掉模板串）；未搬的文件进文件级允许清单，清单只减不增。`lingui check sync` / `check missing` 保证目录与源码同步、英文不缺译。
+
+## 不在这一版
+
+- 搬现有文案：按面板分批，每批删掉对应的清单条目。
+- 图表包（`packages/chart`）不依赖 Lingui：照 Lingui 的 monorepo 指南与 ECharts 的做法，以后给 `ChartOptions` 加 `locale` 与 `labels`，由应用传进去。
+- 服务端（`packages/service`、`market`）给界面的消息改成稳定的 code + 英文，由应用按 code 翻。
+- 日志面板内容、`window.katana` 给 Agent 的文字、CSV 列名不翻。
+
+## 后果与取舍
+
+- 中文源文就是 id：改中文措辞会让英文译文失效（`lingui check missing` 会红，要重填）。措辞还在改的长句可以给显式 id。
+- 用到 `useLingui` 的组件在单测里要包 `I18nProvider`。
+- 原生宏转换（`@lingui/native-tools`）还是 0.x；出问题时退回 `@rolldown/plugin-babel` + Lingui 的 Babel 预设，写法不变。

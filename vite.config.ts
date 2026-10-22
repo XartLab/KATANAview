@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { lingui } from '@lingui/vite-plugin'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
@@ -10,7 +11,10 @@ export default defineConfig({
   // Relative asset URLs: the build runs from any static host or file path.
   base: './',
   // 开发服务器把独立起的本机服务（pnpm dev:service）的地址与 token 交给同源页面（决策记录 0020）；正式构建里没有。
-  plugins: [react(), serviceHandoffPlugin()],
+  // 国际化（#382）：lingui 插件在导入时编译 PO 目录，并用原生的宏转换展开 t / <Trans>（不经 Babel）。
+  // 两个 Worker 是单独打的包，插件要另给一份（不给会在 Worker 引到文案时报 .po 解析失败）。
+  plugins: [react(), lingui({ macroTransform: true }), serviceHandoffPlugin()],
+  worker: { plugins: () => [lingui({ macroTransform: true })] },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts'],
@@ -33,6 +37,8 @@ export default defineConfig({
     plugins: ['eslint', 'typescript', 'unicorn', 'oxc', 'react'],
     // 有提示就算没过；用不上的豁免注释（oxlint-disable）也报，免得旧豁免留着。
     options: { typeAware: true, denyWarnings: true, reportUnusedDisableDirectives: 'deny' },
+    // 国际化门禁（#382）：界面文案不许把中文直接写在代码里，见 scripts/lint/i18n-plugin.mjs。
+    jsPlugins: ['./scripts/lint/i18n-plugin.mjs'],
     rules: {
       // 我们的对象多是工厂函数返回的闭包（createChartView 之类），接口里用方法写法但方法不读 this；这条规则分不出来，报的全是这种。
       'typescript/unbound-method': 'off',
@@ -42,6 +48,25 @@ export default defineConfig({
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_', ignoreRestSiblings: true }],
       // 断言的说明里直接把数组写进字符串，看得懂就够。
       'typescript/restrict-template-expressions': ['warn', { allowArray: true }],
+      'katana-i18n/no-cjk-literal': 'error',
     },
+    // 测试与测试夹具、e2e、脚本、配置不是界面文案。
+    overrides: [
+      {
+        files: [
+          '**/*.test.*',
+          '**/test-*.ts',
+          '**/*-test-*.ts',
+          '**/*-test-env.ts*',
+          '**/scripts/**',
+          'e2e/**',
+          'packages/*/e2e/**',
+          'packages/*/bench/**',
+          '*.config.ts',
+          '*.cjs',
+        ],
+        rules: { 'katana-i18n/no-cjk-literal': 'off' },
+      },
+    ],
   },
 })

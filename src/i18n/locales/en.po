@@ -1,0 +1,20 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-10-22 20:02+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "界面语言"
+msgstr "Language"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "跟随系统"
+msgstr "System"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
+msgstr "System uses your browser's language and falls back to Chinese when it isn't supported. Switching doesn't reload the page."

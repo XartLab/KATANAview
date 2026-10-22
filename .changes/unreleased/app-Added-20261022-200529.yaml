@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Choose the interface language.** Settings › Appearance has a new Language option: System (the default), 简体中文 or English. System follows your browser''s language and falls back to Chinese when the browser''s language isn''t supported. Switching takes effect right away without reloading the page, and every open tab follows. Only a few labels are translated so far; the rest of the interface will follow in later releases.'
+time: 2026-10-22T20:05:29.211692775Z
