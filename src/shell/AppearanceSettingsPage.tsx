@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
+import { LOCALES, LOCALE_NAMES, decodeLanguage } from '../i18n/locale'
 import { THEMES, isTheme } from '../styles/appearance'
 import { Segmented } from '../ui/Segmented'
 import { Toggle } from '../ui/Toggle'
 import type { SettingsPageProps } from './settings-types'
 
-// 「设置 › 外观」（#370、#371）：主题与减少透明度。TradingView 的网页版把 Light / Dark 开关放在左上角按钮的下拉菜单里
+// 「设置 › 外观」（#370、#371、#382）：主题、界面语言与减少透明度。TradingView 的网页版把 Light / Dark 开关放在左上角按钮的下拉菜单里
 // （2026-10-17 读自 https://in.tradingview.com/support/solutions/43000478062 ）；OpenMarket 的界面里没有主题入口（2026-10-17 实测）。
 // 我们多一个「减少透明度」，所以和声音、时区一样是设置窗口的一页（原来是「菜单 › 外观」一个小对话框，内容与行为不变）。
 // 跟账户走，所有工作区和标签页共用；切换只换根节点上的 data-theme，不重排、不重建画布。设置项的 id 在 settings-pages.ts 的登记表里。
 export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) {
+  const { t } = useLingui()
   const appearance = useSelector(controller.store, (state) => state.prefs.appearance)
+  const language = useSelector(controller.store, (state) => state.prefs.language)
   return (
     <div className="kc-settings-rows">
       {show('theme') && (
@@ -28,6 +32,20 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
             onValue={(theme) => {
               if (isTheme(theme)) controller.setAppearance({ theme })
             }}
+          />
+        </div>
+      )}
+      {show('language') && (
+        <div className="kc-appearance-row">
+          <div className="kc-appearance-text">
+            <span className="kc-appearance-title">{t`界面语言`}</span>
+            <span className="kc-appearance-hint">{t`跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。`}</span>
+          </div>
+          <Segmented
+            label={t`界面语言`}
+            value={language}
+            options={[['system', t`跟随系统`], ...LOCALES.map((locale) => [locale, LOCALE_NAMES[locale]] as const)]}
+            onValue={(value) => controller.setLanguage(decodeLanguage(value))}
           />
         </div>
       )}

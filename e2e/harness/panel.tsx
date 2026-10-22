@@ -325,6 +325,7 @@ const store = createStore({
     appearance: DEFAULT_APPEARANCE,
     oneTap: false,
     displayZone: initialZone,
+    language: 'zh-CN' as const,
   },
   workspace: { workspaces },
 })
