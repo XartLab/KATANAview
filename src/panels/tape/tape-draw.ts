@@ -85,6 +85,8 @@ export type TapeDrawOptions = {
   font: string
   /** 钉在最上面的当前卖一、买一（价格、量；盘口还没到是 null）；不传不画这两行。 */
   best?: { ask: BestLevel | null; bid: BestLevel | null }
+  /** 这两行时间列写的字（主线程按界面语言翻好传进来，画线程里没有语言）。 */
+  bestLabels?: { ask: string; bid: string }
   /** 这一行要不要加单笔高亮的底色。 */
   marked?: (row: TapeRow) => boolean
   /** 这一行合的提醒：底色，与铺满整行还是只铺数量那一格。 */
@@ -119,6 +121,7 @@ export function drawTape(
     marked,
     alertOf,
     best,
+    bestLabels,
   } = options
   const sizeColumn = columns.find((column) => column.id === 'size')
   g.clearRect(0, 0, width, height)
@@ -126,8 +129,21 @@ export function drawTape(
   // 当前卖一在上、买一在下，钉在最上面，成交从它们下面开始。
   const pinned = best ? 2 : 0
   if (best) {
-    drawBest(g, columns, width, 0, rowHeight, 'ask', best.ask, palette, decimals, size, font)
-    drawBest(g, columns, width, rowHeight, rowHeight, 'bid', best.bid, palette, decimals, size, font)
+    drawBest(g, columns, width, 0, rowHeight, 'ask', best.ask, bestLabels?.ask ?? '', palette, decimals, size, font)
+    drawBest(
+      g,
+      columns,
+      width,
+      rowHeight,
+      rowHeight,
+      'bid',
+      best.bid,
+      bestLabels?.bid ?? '',
+      palette,
+      decimals,
+      size,
+      font,
+    )
   }
   const count = Math.min(rows.length, Math.max(0, Math.ceil(height / rowHeight) - pinned))
   for (let index = 0; index < count; index += 1) {
@@ -207,6 +223,7 @@ function drawBest(
   rowHeight: number,
   side: 'ask' | 'bid',
   level: BestLevel | null,
+  label: string,
   palette: TapePalette,
   decimals: number,
   size: SizeFormat,
@@ -221,8 +238,7 @@ function drawBest(
       text(g, level ? level.price.toFixed(decimals) : '—', x + PAD, mid, 'left', color, `600 ${font}`)
     else if (column.id === 'size' && level)
       text(g, formatQuantity(level.size, 'base', size), x + span - PAD, mid, 'right', palette.text, font)
-    else if (column.id === 'time')
-      text(g, side === 'ask' ? '卖一' : '买一', x + span - PAD, mid, 'right', palette.muted, font)
+    else if (column.id === 'time') text(g, label, x + span - PAD, mid, 'right', palette.muted, font)
   }
 }
 

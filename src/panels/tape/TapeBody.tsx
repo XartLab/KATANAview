@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { hotkeyText } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
+import { t } from '@lingui/core/macro'
 import { useState } from 'react'
 import { canvasFont } from '../kit/canvas-font'
 import { resolveColumns } from '../kit/config'
@@ -80,6 +81,7 @@ function TapeList({
     decimals: precision,
     frozen,
     alerts: tapeAlerts(instance.config.layers),
+    bestLabels: { ask: t`卖一`, bid: t`买一` },
   })
   const onReport = (report: unknown) => {
     const message = report as TapeStatus | TapeAlertEvent

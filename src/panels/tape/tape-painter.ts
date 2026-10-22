@@ -35,6 +35,8 @@ export type TapePaintView = TapeView & {
   decimals: number
   frozen: boolean
   alerts: readonly TapeAlert[]
+  /** 钉住的卖一、买一两行写的字（画线程里没有界面语言，主线程翻好传来）。 */
+  bestLabels: { ask: string; bid: string }
 }
 
 /** 回报给主线程：有没有成交、是不是全被筛掉了、每秒几笔与买的占比（还没有成交时是 null）。 */
@@ -245,6 +247,7 @@ export function createTapePainter(env: PainterEnv, initial: unknown, initialSize
         marked,
         alertOf,
         best: stopDepth ? (frozenBest ?? bestNow()) : undefined,
+        bestLabels: view.bestLabels,
       })
     },
     dispose() {

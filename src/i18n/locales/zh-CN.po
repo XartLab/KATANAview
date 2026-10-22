@@ -7,6 +7,14 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/tape/TapeBody.tsx
+msgid "买一"
+msgstr "买一"
+
+#: src/panels/tape/TapeBody.tsx
+msgid "卖一"
+msgstr "卖一"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "界面语言"
 msgstr "界面语言"

@@ -103,7 +103,15 @@ function setup(history: Promise<Trade[]>, settings = {}, alerts: TapeAlert[] = [
     { ...resolveSettings(tapeSpec, {}), ...settings },
     TAPE_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })),
   )
-  const view: TapePaintView = { ...base, palette: PALETTE, font: '12px sans-serif', decimals: 1, frozen: false, alerts }
+  const view: TapePaintView = {
+    ...base,
+    palette: PALETTE,
+    font: '12px sans-serif',
+    decimals: 1,
+    frozen: false,
+    alerts,
+    bestLabels: { ask: '卖一', bid: '买一' },
+  }
   const painter = createTapePainter(env, view, { width: 400, height: 100, ratio: 1 })
   return {
     painter,
