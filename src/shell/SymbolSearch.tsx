@@ -589,56 +589,62 @@ function AssetList({
       </PanelState>
     )
   return (
-    <div className="kc-ss-assets-list" role="listbox" aria-label="资产">
+    // 行里有收藏按钮，不能用 listbox / option（option 里不许套可交互元素，axe nested-interactive）：
+    // 照 WAI-ARIA APG 的 Grid 模式，每行是 row，星一格、其余一格（2026-10-22 读）。
+    <div className="kc-ss-assets-list" role="grid" aria-label="资产">
       {rows.map((row, index) => {
         const lead = row.instruments[0]
         const starred = favorites.includes(row.base)
         return (
           <div
             key={row.base}
-            role="option"
+            role="row"
             aria-selected={index === active}
             className="kc-ss-asset"
             onMouseEnter={() => onActive(index)}
             onClick={() => onPick(lead.instrument.ref)}
           >
-            <button
-              type="button"
-              className={`kc-ss-star${starred ? ' is-on' : ''}`}
-              aria-label={starred ? `取消收藏：${row.base}` : `收藏：${row.base}`}
-              aria-pressed={starred}
-              onClick={(event) => {
-                event.stopPropagation()
-                onFavorite(row.base)
-              }}
-            >
-              <Star />
-            </button>
-            <AssetIcon base={row.base} />
-            <span className="kc-ss-asset-main">
-              <b>{row.base}</b>
-              <span>
-                {assetName(row.base) ?? row.base} · {categoryName(row.category)}
-              </span>
+            <span role="gridcell" className="kc-ss-star-cell">
+              <button
+                type="button"
+                className={`kc-ss-star${starred ? ' is-on' : ''}`}
+                aria-label={starred ? `取消收藏：${row.base}` : `收藏：${row.base}`}
+                aria-pressed={starred}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onFavorite(row.base)
+                }}
+              >
+                <Star />
+              </button>
             </span>
-            {lead.quote && (
-              <span className="kc-ss-asset-price">
-                <b>{priceText(lead.quote.last, lead.instrument.precision)}</b>
-                <span className={lead.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>
-                  {signed(lead.quote.changePercent)}
+            <span role="gridcell" className="kc-ss-asset-cell">
+              <AssetIcon base={row.base} />
+              <span className="kc-ss-asset-main">
+                <b>{row.base}</b>
+                <span>
+                  {assetName(row.base) ?? row.base} · {categoryName(row.category)}
                 </span>
               </span>
-            )}
-            {picked && (
-              <span className="kc-ss-picked">
-                {picked.has(lead.instrument.ref) && (
-                  <>
-                    <Check aria-hidden="true" />
-                    <span className="kc-visually-hidden">已在列表里</span>
-                  </>
-                )}
-              </span>
-            )}
+              {lead.quote && (
+                <span className="kc-ss-asset-price">
+                  <b>{priceText(lead.quote.last, lead.instrument.precision)}</b>
+                  <span className={lead.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>
+                    {signed(lead.quote.changePercent)}
+                  </span>
+                </span>
+              )}
+              {picked && (
+                <span className="kc-ss-picked">
+                  {picked.has(lead.instrument.ref) && (
+                    <>
+                      <Check aria-hidden="true" />
+                      <span className="kc-visually-hidden">已在列表里</span>
+                    </>
+                  )}
+                </span>
+              )}
+            </span>
           </div>
         )
       })}
