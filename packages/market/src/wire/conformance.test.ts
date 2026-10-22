@@ -4,6 +4,7 @@ import type { Bar, DepthUpdate, Liquidation, Trade } from '@katanaview/chart/dat
 import type { Quote24h } from '../instruments'
 import { BARS_SINCE_MAX, CHUNK_BYTES, WireError, type OpInput, type OpName } from './protocol.ts'
 import { endReplay, setReplay } from './remote.ts'
+import { TRADE_COLUMN_ROWS, type TradeColumns } from './trade-columns.ts'
 import { collector, createHarness, signal, SIM1, SIM2, START, type Harness } from './test-support.ts'
 
 // 一致性测试：同一组请求分别打在「直连的数据源」和「经线路的数据源」（服务 → 文本帧 → 前端一侧）上，要求逐项相等。
@@ -120,9 +121,21 @@ describe('一致性：请求', () => {
     expect(got).toEqual(await h.direct.feed.getTrades!(request))
     const chunks = h.transport.frames.down.filter((text) => text.startsWith('{"type":"data"'))
     expect(chunks.length).toBeGreaterThan(2)
-    // 每块在超出上限的那一个元素处收尾，所以最多比上限多一个元素。
-    for (const chunk of chunks) expect(chunk.length).toBeLessThan(CHUNK_BYTES + 2000)
-    expect(chunks.reduce((sum, chunk) => sum + (JSON.parse(chunk).body as unknown[]).length, 0)).toBe(got.length)
+    for (const chunk of chunks) expect(chunk.length).toBeLessThan(CHUNK_BYTES)
+    const rows = (chunk: string) => (JSON.parse(chunk).body as TradeColumns).id.length
+    for (const chunk of chunks) expect(rows(chunk)).toBeLessThanOrEqual(TRADE_COLUMN_ROWS)
+    expect(chunks.reduce((sum, chunk) => sum + rows(chunk), 0)).toBe(got.length)
+  })
+
+  it('逐笔在线上是列式的：没有逐笔对象的键名，帧比对象式小得多', async () => {
+    const h = createHarness()
+    const request = { symbol: SIM1, ...WINDOW, limit: Infinity, signal: signal() }
+    const got = await h.remote().feed.getTrades!(request)
+    expect(got.length).toBeGreaterThan(100)
+    const down = h.transport.frames.down.filter((text) => text.startsWith('{"type":"data"')).join('')
+    expect(down).not.toContain('"bidSize"')
+    expect(down).toContain('"book":[')
+    expect(down.length).toBeLessThan(JSON.stringify(got).length / 2)
   })
 
   it('数据源报错：消息原样到前端，错误代码是 source_error；不认识的品种也一样', async () => {

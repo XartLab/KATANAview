@@ -78,17 +78,17 @@ flowchart LR
 `protocol` 是线上约定的版本：响应形状或鉴权方式有不兼容改动时加一，两边（`packages/service/src/protocol.ts` 的 `PROTOCOL_VERSION`、
 `src/connections/local-service.ts` 的 `SERVICE_PROTOCOL`）一起改；界面见到不认识的版本显示「协议版本不符」。认证之后没有的路径回 404，GET 以外的方法回 405。
 不兼容才加一：加 op、加可选字段、加能力键、加错误码都不算，旧界面照常工作（前端读服务发来的帧是宽松的：认不得的帧类型、字段、错误码一律忽略或当 `internal`）。
-WebSocket 的子协议名带版本（`katana.v2`），WebSocket 连上后服务先发 `hello`（协议版本与服务版本）。
+WebSocket 的子协议名带版本（`katana.v3`），WebSocket 连上后服务先发 `hello`（协议版本与服务版本）。
 
 ### WebSocket 的鉴权
 
 WebSocket 不能带 `Authorization` 头，查询串仍然不行（会进日志与历史）。做法：先用 Bearer 走 HTTP `POST /ticket` 换一张**一次性票据**
-（10 秒内有效、只能用一次、绑定来源），再用 `new WebSocket(url, ['katana.v2', 'ticket.<票据>'])` 升级——票据在 `Sec-WebSocket-Protocol` 头里，不在 URL 里。
-升级请求先过 Host、Origin 两关（与 HTTP 同一个判断函数 `access.ts`），再验票据；不过的在握手阶段拒绝，不建立连接，所以没有「半认证」连接。服务回的子协议只有 `katana.v2`，不回票据。
+（10 秒内有效、只能用一次、绑定来源），再用 `new WebSocket(url, ['katana.v3', 'ticket.<票据>'])` 升级——票据在 `Sec-WebSocket-Protocol` 头里，不在 URL 里。
+升级请求先过 Host、Origin 两关（与 HTTP 同一个判断函数 `access.ts`），再验票据；不过的在握手阶段拒绝，不建立连接，所以没有「半认证」连接。服务回的子协议只有 `katana.v3`，不回票据。
 断线重连要重新换票据（Bearer 仍在内存里）。
 
 握手阶段依次检查，哪一关不过就回对应的 HTTP 状态、不建立连接：路径不是 `/ws`（404）→ Host、Origin（403，与 HTTP 同一个 `access.checkUpgrade`）→ 连接数到上限（503，同时最多 16 条）→
-子协议必须是 `katana.v2` 加恰好一个 `ticket.<票据>`（缺失、多个：401）→ 票据（401）。票据存的是摘要（`sha256`），**出示即作废**（不管后面验得过不过），10 秒过期，绑定换票时的 Origin，
+子协议必须是 `katana.v3` 加恰好一个 `ticket.<票据>`（缺失、多个：401）→ 票据（401）。票据存的是摘要（`sha256`），**出示即作废**（不管后面验得过不过），10 秒过期，绑定换票时的 Origin，
 所以缺失、重复使用、过期、伪造、别的来源换的票据，都在握手阶段被拒。换票据时用的是哪个身份（桌面版与开发入口的主身份，或测试车道，见下）记在票据上，升级后这条连接只看得到那个身份的数据。
 
 ### 连接：背压、限流、心跳、关闭码
@@ -165,7 +165,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | `quotes.subscribe` | 订阅 | quotes | `refs` | `[ref, Quote24h][]`，订阅时先推一次 |
 | `bars.get` | 请求 | bars | `symbol`、`interval`、`start?`、`end?`、`limit` | `Bar[]` |
 | `bars.subscribe` | 订阅 | bars | `symbol`、`interval`、`since?` | `Bar[]`（每次一根；跨根时先推上一根最后的样子） |
-| `trades.get` / `liquidations.get` | 请求 | trades / liquidations | `symbol`、`start?`、`end?`、`limit` | `Trade[]` / `Liquidation[]` |
+| `trades.get` / `liquidations.get` | 请求 | trades / liquidations | `symbol`、`start?`、`end?`、`limit` | `trades.get` 是若干块 `TradeColumns`（列式，见下）；`liquidations.get` 是 `Liquidation[]` |
 | `trades.subscribe` / `liquidations.subscribe` | 订阅 | 同上 | `symbol`、`since?: { time, id }` | 每次一批 |
 | `depth.subscribe` | 订阅 | depth | `symbol` | `DepthUpdate`（先整本，再增量） |
 | `depth.history` | 请求 | depthHistory | `symbol`、`start`、`end`、`step`、`group?`、`depth?` | `DepthSnapshot[]` |
@@ -174,6 +174,13 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 
 JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选字段缺省即没有；schema 拒绝 `NaN`。这类差别最容易让「线上一份、进程内一份」悄悄不同，
 所以有一致性测试（`packages/market/src/wire/conformance.test.ts`）：同一组请求分别打在直连的数据源和经线路的数据源上，要求逐项相等。
+
+**历史逐笔是列式的**（#347，协议版本 3）：`trades.get` 的每个 data 帧是一个 `TradeColumns`（`wire/trade-columns.ts`，一块最多 2000 笔），不再是一笔一个对象：
+`id`、`time`（第一笔是毫秒 epoch，之后是跟前一笔的差）、`price`、`amount` 各一个数组，`side` 一个字符一笔（b / s / u），`quote` 一个位标志字符一笔（1 有成交前盘口、2 有成交后盘口、
+4 成交前盘口与前一笔的成交后盘口相同、不再写），`book` 是要写的盘口数字（每个盘口 bid、bidSize、ask、askSize）。前端 `createRemoteSource` 的 `getTrades` 把每块还原成 `Trade[]`，形状不对就抛错，不猜。
+动机：对象式的每笔都带键名，两天的模拟逐笔（约 300 万笔，一分钟一窗要 1621 个请求）实测约 0.9 GB 的 JSON 帧，改成列式后约 0.32 GB（约 280 个请求），解析也只是数字数组。实时订阅（`trades.subscribe`）一次只有几笔，仍是对象数组。
+前端取大段逐笔（`src/panels/kit/trade-series.ts`）按密度调窗宽（目标每窗约 1 万笔，最宽一小时）并在等上一窗时就发出下一窗，所以服务生成、编码和前端解码、建柱同时在干，请求数也少得多。
+没有走二进制帧：JSON 列式加流水线已经达到验收（经服务的耗时不超过进程内），二进制帧要另做链路与分块，等 JSON 不够再说。
 
 大回答分块：一帧里的数组大约不超过 256 KiB（`CHUNK_BYTES`），免得一块大历史把别的通道挡在后面；客户端一帧最多 64 KiB（`MAX_CLIENT_FRAME_BYTES`，超了传输层按 1009 关）。
 
