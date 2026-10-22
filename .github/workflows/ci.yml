@@ -20,7 +20,7 @@ concurrency:
 jobs:
   gate:
     name: Structure, docs, unit tests, types, build
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     # 自托管 runner 出境只有 0.2-0.4 MB/s：从 npm 官方源装包会拖到超时（实测 4.4 MB 的 tarball 要 11.6 s，
     # 小的元数据请求能卡 20 s 以上），装包统一走 npmmirror（同样的包 0.46 s）。
     # pnpm 11 不读 npm_config_*，只读 pnpm_config_*（pnpm config get registry 实测）。
@@ -46,7 +46,7 @@ jobs:
   # 就并行几片，只有一个就依次跑。每片写一份 blob 报告，下面的 browser 任务合成一份。做法与本地怎么复现某一片见 docs/contributing/ci-runner.md。
   browser-shard:
     name: Browser tests shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
-    runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-docker' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
     strategy:
       # 一片挂了其他片照跑完：一次看全所有失败，blob 报告才合得完整。
       fail-fast: false
@@ -90,7 +90,7 @@ jobs:
     name: Browser tests
     needs: browser-shard
     if: ${{ !cancelled() }}
-    runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
     env:
       pnpm_config_registry: https://registry.npmmirror.com
       PLAYWRIGHT_HTML_OPEN: never
