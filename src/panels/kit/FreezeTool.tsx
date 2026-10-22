@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { Snowflake } from 'lucide-react'
 import { frozenPanels, toggleFreeze } from './freeze-clear'

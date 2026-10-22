@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { defineConfig } from '@playwright/test'
 
 // 浏览器测试（照 lightweight-charts 的 e2e 分层）：

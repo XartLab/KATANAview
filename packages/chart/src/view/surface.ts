@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 图表的 DOM：一个根元素、两张叠着的画布（主层 + 上层）。
 // 画布尺寸按设备像素对齐（照 lightweight-charts 的 device-pixel-content-box）：浏览器告诉我们这块区域正好占多少个物理像素，
 // 画布就开多大，不再被拉伸重采样。175%、125% 这类非整数缩放下文字和 1px 线才清楚。

@@ -70,4 +70,4 @@ Chinese; the body says what changed and why.
 
 ## License
 
-The chart and market packages are licensed under AGPL-3.0-only with an attribution requirement (see their `LICENSE` and `NOTICE`). By contributing, you agree that your contribution to them is licensed the same way. The application does not declare a separate license yet.
+This repository is licensed under AGPL-3.0-only with an attribution requirement under Section 7(b) (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). By contributing, you agree that your contribution is licensed the same way. New source files start with the line `SPDX-License-Identifier: AGPL-3.0-only` (`node scripts/check-license.mjs --fix` adds it; `pnpm lint:license` checks it).

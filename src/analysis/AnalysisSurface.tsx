@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { A2uiSurface, type ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import type { A2uiErrorPayload, SurfaceModel } from '@a2ui/web_core/v0_9'

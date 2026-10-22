@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 测试数据：固定的几笔成交、品种规格，只给测试用，不进正式构建（依赖规则 no-test-data-in-product 拦产品代码引入它）。
 // 台账和 AGENTS.md 一样不画假数据：产品里没有任何样本账户、样本成交。
 import type { Fee, InstrumentSpec, Side } from './types.ts'

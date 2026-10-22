@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, DepthUpdate, Trade } from '@katanaview/market/wire'
 import type { Quote24h } from '@katanaview/market'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'

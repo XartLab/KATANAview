@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { FieldSpec, Layer, LayerInput, LayerParams, PanelConfig, PanelSpec } from './types'
 
 // 设置栏的结构（照 OpenMarket 设置栏，#352）：顶上是对象（面板本体 / 图上每个图层），对象下面一排页签，一次看一页；

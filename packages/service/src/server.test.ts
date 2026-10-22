@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { networkInterfaces } from 'node:os'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { generateToken } from './access.ts'

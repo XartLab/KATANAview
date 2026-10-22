@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { AliceGone, AliceMissing, aliceBusy, createAliceClient, normalizeAliceUrl, type AliceSnapshot } from './alice'
 import { createSimAlice, type SimSchedule } from './alice-sim'

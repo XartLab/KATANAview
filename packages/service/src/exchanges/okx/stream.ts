@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { WebsocketClient } from 'okx-api'
 import type { OkxLinkState, OkxPush, OkxTopic } from './types.ts'
 

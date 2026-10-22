@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import {
   emptyRecords,
   LEDGER_FORMAT,

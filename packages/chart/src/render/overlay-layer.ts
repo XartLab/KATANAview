@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { formatRelativeTime } from '../model/format'
 import { paneAt, PANE_SEPARATOR } from '../model/panes'
 import { formatBarTime } from '../model/time-ticks'

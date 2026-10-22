@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import * as THREE from 'three/webgpu'
 import { LadderData, drawLadder } from './ladder'
 import { POOL_SIZE, wallClock, type FromWorker, type Samples, type ToWorker } from './protocol'

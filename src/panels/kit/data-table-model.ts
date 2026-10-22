@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 数据表（DataTable）的纯逻辑：排序设置的写法、行选择、复制与导出的文字。账户、仓位、订单、交易四张表共用（#237）。
 // 键位与右键菜单的出处：ATAS X 8.0.15 Tables 四张表，2026-10-11 实测（#232）：Copy (Ctrl+C)、Save to file… (Ctrl+S)、Reset (Ctrl+R)。
 

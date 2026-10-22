@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { log } from '../logging/log'
 import { openIdbPort } from './idb-store'
 import { createLedger, type ChannelLike, type Ledger } from '@katanaview/ledger'

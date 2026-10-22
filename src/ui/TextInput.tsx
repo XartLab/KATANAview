@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { InputHTMLAttributes } from 'react'
 
 // 组件卡 Controls · 文本框。外观是卡上的皮肤（ui.css）。

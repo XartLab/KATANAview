@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { frameLabel } from '@katanaview/market'
 import { describe, expect, it } from 'vite-plus/test'
 import { coerce } from '../kit/config'

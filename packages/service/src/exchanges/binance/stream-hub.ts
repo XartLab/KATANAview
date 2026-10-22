@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 币安的组合流连接，多个订阅者共用一条（refcount）：按流名订阅，流的消息路由给各自的监听者；
 // 要订的流变了就用 SUBSCRIBE / UNSUBSCRIBE 在线改，不重连；最后一个监听者走了就关连接。
 // 连接断了由 reconnecting-socket.ts 按退避重连，重连上以后把流重新订上，并告诉监听者「这是重连」（reconnected），

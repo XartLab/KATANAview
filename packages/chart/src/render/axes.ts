@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { PANE_SEPARATOR } from '../model/panes'
 import { fontSize, px, scaleFont, type Ctx } from './canvas'
 import type { FadedPriceTick, FadedTimeTick, Frame, Layout, PaneView } from './frame'

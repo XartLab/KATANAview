@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createSimFeed, simBars, SIM_INSTRUMENTS, subscribeSimQuotes, type SimClock } from '@katanaview/market/sim'
 import type { FunctionImplementation } from '@a2ui/web_core/catalog'
 import { peekValue, type Signal } from '@a2ui/web_core/reactivity'

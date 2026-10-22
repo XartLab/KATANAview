@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { ALL_PRICES_PAINTER, createAllPricesPainter } from './panels/all-prices/all-prices-painter'
 import { BID_ASK_PAINTER, createBidAskPainter } from './panels/bid-ask-tape/bid-ask-painter'
 import { BOOK_DELTA_PAINTER, createBookDeltaPainter } from './panels/book-delta/book-delta-painter'

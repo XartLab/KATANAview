@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, BarProgress, FeedStatus, UpdateKind } from '@katanaview/chart'
 import { formatQuantity } from '../kit/quantity-format'
 import type { FlowClient } from '../kit/flow-client'

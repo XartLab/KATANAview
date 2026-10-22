@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from './types'
 
 // 「一天」怎么算：交易所日历（#193）做出来之前，一律按 UTC 0 点切（加密货币本来就是这样）。

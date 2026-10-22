@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { formatPrice, formatQty } from '@katanaview/ledger'
 import { formatDateTime } from '../../time/format'
 import type { DataColumn } from '../kit/DataTable'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartOptions } from '../model/types'
 import { easeOutCubic, MOTION } from '../motion/motion'
 import { lineSeriesColor, withAlpha } from '../render/canvas'

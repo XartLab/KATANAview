@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Context2D } from '../kit/paint-protocol'
 import { statsX } from '../kit/stats-chart'
 

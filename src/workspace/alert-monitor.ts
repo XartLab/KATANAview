@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { serviceSources } from '../connections/service-sources'
 import { liveSourceFor } from '../connections/sources'
 import { dueAlerts, findTriggers, type Tick } from '../panels/kit/alerts'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 盘口热力的数据：时间 × 价位的挂单量，切成一块块瓦片（GPU 那边一块瓦片一张纹理，追加一列只重传改了的那几块，
 // 见 gpu/heatmap-layer.ts）。纯数据，不碰画法。
 // - 列号是绝对的：第 n 列是 [n·columnMs, (n+1)·columnMs) 这段时间，历史与实时落在同一张格子上。

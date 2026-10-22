@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Button } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { APP_BUILD, APP_COPYRIGHT, APP_VERSION, SOURCE_URL } from './app-info'

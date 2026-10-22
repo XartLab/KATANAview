@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { CircleHelp, ShieldQuestion } from 'lucide-react'
 import { useState } from 'react'
 import type { AliceRequest } from '../../connections/alice'

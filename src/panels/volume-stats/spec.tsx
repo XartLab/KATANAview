@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { PanelSpec } from '../kit/types'
 import { VolumeStatsBody } from './VolumeStatsBody'

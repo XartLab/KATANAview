@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { RuleLayer, SessionSpan, TradingRules } from './rules'
 
 // A 股（沪、深、北）的交易规则数据：交易所默认值、板块 / 标记 / 类别的分层、休市日历。事实与出处见 #454 的调研笔记（2026-10-21 读）；

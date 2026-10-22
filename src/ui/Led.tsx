@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 组件卡 StatusLED。LED 默认 off；只表达真实状态，必须配文字或 aria-label。
 
 export type LedState = 'off' | 'on' | 'ok' | 'warn' | 'danger'

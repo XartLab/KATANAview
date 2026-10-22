@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { PRICE_VOLUME, tradeBars, type Datafeed, type Trade, type TradeBarRule } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
 import { DAY, MAX_BARS_PER_DAY, MAX_TRADE_BARS, openTradeSeries, type SeriesEvent } from './trade-series'

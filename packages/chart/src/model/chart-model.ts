@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { computeStudy, hasSides, studyDef } from '../studies/registry'
 import type { StudyData, StudyDef, StudyOutput, StudyReadout, StudySpec } from '../studies/types'
 import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars, type UpdateKind } from './bars'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
 import { createPaintHost, type PaintStage } from './paint-host'

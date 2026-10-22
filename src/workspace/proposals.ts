@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/react-store'
 import { parseAgentKey, type AgentKind, type Resource } from '../connections/agent-permissions'
 import type { MarginChange, PendingExecution, PendingOrder } from '@katanaview/execution'

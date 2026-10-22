@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { ARMS, DEFAULT_ARMS, type Arm } from './arms'
 import { wallClock, type Samples } from './protocol'
 import { APPEND_MS, PanelData, STAGE, layout } from './workload'

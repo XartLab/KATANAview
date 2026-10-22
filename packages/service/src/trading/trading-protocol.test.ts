@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { LIMIT_KINDS } from '@katanaview/execution'
 import { LIMIT_ACTION_NAMES, LIMIT_KIND_NAMES, TRADING_OPS } from '@katanaview/market/wire'

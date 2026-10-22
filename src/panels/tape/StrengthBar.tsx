@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 买方强弱（ATAS 的 Buy/Sell Strength）：一条两色的短条，买的那一段用涨色、卖的用跌色，旁边写买占几成。
 
 export function StrengthBar({ buy }: { buy: number }) {

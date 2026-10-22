@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createSimFeed } from '@katanaview/market/sim'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { startAlertMonitor } from './alert-monitor'

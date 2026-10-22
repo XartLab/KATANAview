@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { installAgentBridge, type ConnectedAgent } from '../../src/agent/bridge'
 import { connectTestAgent } from '../../src/agent/test-agent'
 import { createBrowserLedger } from '../../src/ledger/browser'

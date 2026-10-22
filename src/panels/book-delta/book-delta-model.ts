@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { DepthLevel } from '@katanaview/chart'
 import { formatHourMinute } from '../../time/format'
 import type { DisplayZone } from '../../time/zone'

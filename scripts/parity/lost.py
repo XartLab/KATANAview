@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """合并后查对齐表里分支改过的行有没有丢：分支相对 merge-base 加的行（表格行），合并结果里没有原样的列出来（统计表除外）。用法：lost.py <分支>"""
 import re, subprocess, sys
 b = sys.argv[1]

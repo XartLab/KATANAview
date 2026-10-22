@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { valueArea } from '../studies/profile'
 import { PRICE_VOLUME, type PriceVolumes } from './types'
 

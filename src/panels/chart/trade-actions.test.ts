@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
 import { closeLine, dropProtection, moveLine, placeAt, placeMarket, tradeQty } from './trade-actions'

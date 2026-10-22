@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { usePanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/MenuEntries'

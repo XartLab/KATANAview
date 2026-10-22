@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 组件文件命名检查（`pnpm lint:structure`）。ls-lint 只管大小写，管不到「这是不是组件文件」，这里补上：
 // - 首字母大写的 .tsx 是组件文件，必须导出同名组件（ChartBody.tsx 导出 ChartBody），按组件名就能找到文件；
 // - 短横线小写的 .tsx 不许导出组件（首字母大写、后面跟小写的函数或常量），组件放进自己的同名文件。

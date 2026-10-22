@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // OKX 账户（只读，#405）用到的原始形状：只写我们读的字段，数字保持 OKX 给的字符串，换成数字在 mapping.ts。
 // 字段名对照 okx-api@3.2.6 的类型（dist/mjs/types/rest/response/private-account.d.ts、private-trade.d.ts）：
 // AccountConfiguration、AccountBalance / AccountBalanceDetail、AccountPosition、OrderListItem、OrderFill，2026-10-20 读；

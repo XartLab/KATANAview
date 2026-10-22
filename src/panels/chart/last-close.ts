@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSyncExternalStore } from 'react'
 import type { LegendValues } from './LiveChart'
 import type { Volume24h } from './volume-24h'

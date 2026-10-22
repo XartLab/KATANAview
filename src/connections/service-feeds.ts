@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 把本机服务的地址和数据源清单交到各个线程（#324）：主线程的链路连服务、watch 清单，同时把「地址加清单」用 {type:'service'} 发给
 // 画图 Worker 与订单流 Worker（跟 {type:'replay'} 一个机制）；Worker 收到后自己换票据、建连接、断了自己重连，
 // 用到才连（链路是惰性的）。地址变了（服务重启，端口与 token 都变）主线程的 LocalServiceMonitor 重新找到，再发一遍，Worker 的链路重建。

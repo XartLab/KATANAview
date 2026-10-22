@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Trade } from '@katanaview/chart'
 import { subscribeDisplayZone } from '../../time/current'
 import type { PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'

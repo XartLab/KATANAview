@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { MAGENTA, change, count, frames, near, openChart, scan } from './chart-pixels'
 import { FIXED_TIME, SIM1, openPanel, openSettingsTab } from './support'

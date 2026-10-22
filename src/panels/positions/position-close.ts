@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ExecutionGateway, GatewayResult } from '@katanaview/execution'
 import { canon, dec, type Account, type Side } from '@katanaview/ledger'
 import type { CloseLeg } from './position-book'

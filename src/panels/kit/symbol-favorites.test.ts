@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { MAX_SYMBOL_FAVORITES, applySymbolFavoriteAction, decodeSymbolFavorites } from './symbol-favorites'
 

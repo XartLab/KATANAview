@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { DepthLevel } from '@katanaview/chart'
 
 // 统计面板（流动性统计、市场统计）共用的盘口深度：离中间价 ±2.5% 以内的买、卖挂单额（美元）。

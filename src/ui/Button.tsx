@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ButtonHTMLAttributes } from 'react'
 
 // 组件卡 Controls · 按钮。外观是卡上的皮肤（ui.css）。

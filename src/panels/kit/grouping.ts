@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 价位合并：DOM、热力图这些按价位排的面板共用。价格一律换成「第几个最小变动价位」的整数来算，免得浮点数在合并时对不齐。
 // 档位与默认档照 OpenMarket 的 Order Book DOM（2026-10-06 读自其用户指南与文档截图）。
 

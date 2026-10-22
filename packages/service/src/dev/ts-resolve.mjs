@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // Node 解析钩子（只给开发 / 测试入口）：相对引入不带扩展名时补 .ts 或 /index.ts。
 // 市场包的模拟市场与目录代码是给打包器写的（引入不带扩展名），Node 的 --experimental-strip-types 直接跑它们需要这一步；
 // 线上约定（market/wire）不需要，它的引入都带 .ts，服务的正式入口也不经过这里。

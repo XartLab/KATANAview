@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, Datafeed, DepthLevel, DepthSnapshot } from '@katanaview/chart/datafeed'
 import type { Instrument, Quote24h } from '../instruments'
 import { simDepth } from './depth'

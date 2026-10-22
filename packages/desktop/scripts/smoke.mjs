@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 外壳的冒烟验证（手动跑，不进 CI：要 Electron 二进制和显示；无头环境用 xvfb-run -a pnpm desktop:smoke）。
 // 用 Playwright 的 Electron 支持起真的外壳，验证 issue #323 的验收：
 //   1. 界面显示「已连接本机服务」，来源是 katana://app，页面拿得到地址与 token；

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { periodKey, periodStart } from '../studies/profile'
 import type { Bar, TpoOptions } from './types'
 

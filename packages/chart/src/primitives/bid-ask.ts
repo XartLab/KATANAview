@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { BidAsk, ChartColors } from '../model/types'
 import { strokeRow } from '../render/canvas'
 import { hasLabel, hasLine } from '../render/frame'

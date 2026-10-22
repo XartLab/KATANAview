@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Context2D } from '../kit/paint-protocol'
 import { formatQuantity, type SizeFormat } from '../kit/quantity-format'
 import { agoText, bpsText, type FlowRow, type FlowSection } from './tl-model'

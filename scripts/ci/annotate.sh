@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
 # CI 的一步：照常跑命令、照常打日志；失败时把输出的最后 40 行写成一条 GitHub 注释（::error::）。
 # 注释能用 checks 接口读到，不用下载整份日志；会话里读不到 Actions 日志时，靠它知道挂在哪一行。
 # 用法：bash scripts/ci/annotate.sh <命令> [参数…]

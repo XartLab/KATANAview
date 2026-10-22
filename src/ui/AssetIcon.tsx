@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { tokens } from '@web3icons/common'
 import { TokenIcon } from '@web3icons/react/dynamic'
 

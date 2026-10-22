@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 窗口的导航与新窗口策略（纯函数，不碰 Electron，单测直接测）：界面只能待在自己的来源里；
 // 同源的新窗口（工作区「在新窗口打开」，window.open 同一个来源）放行；https 链接交给系统浏览器；其余一律拒绝。
 

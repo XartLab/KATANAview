@@ -10,6 +10,14 @@ files:
   - package.json
   # 依赖全打进了 dist 里的文件。工作区根目录有前端的 node_modules，electron-builder 会顺着往上找依赖打进来（实测 200 MB），明确不要。
   - '!**/node_modules/**'
+# AGPL 要求随发行物带上许可证正文、附加条款和第三方声明：放在安装目录的根上，跟 Electron 自带的 LICENSE.electron.txt 并排。
+extraFiles:
+  - from: LICENSE
+    to: LICENSE
+  - from: ../../NOTICE
+    to: NOTICE
+  - from: ../../THIRD_PARTY_NOTICES.md
+    to: THIRD_PARTY_NOTICES.md
 asar: true
 # 本机服务以 utilityProcess 跑 service.cjs：放在 asar 里 fork 能读，但不赌这一点，解出来放在 app.asar.unpacked。
 asarUnpack:

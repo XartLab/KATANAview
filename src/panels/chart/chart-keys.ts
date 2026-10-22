@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { HotkeyId } from '../../hotkeys/hotkey-table'
 import { matchHotkey, type HotkeyPlatform, type KeyEventLike } from '../../hotkeys/match'
 import type { PanelContext } from '../kit/types'

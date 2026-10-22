@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, Datafeed, Trade } from '@katanaview/chart/datafeed'
 import { createHistoryCache, TRADES_SPAN, type HistoryChunkId, type HistoryStore } from './history-cache'

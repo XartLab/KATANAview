@@ -152,6 +152,7 @@ Nothing has been released yet. This entry describes what the application does to
   screen; it is not real money and never touches your accounts, orders or ledger, and a link takes you back to your
   workspace. Your scores stay in this browser on this device. It is a demo that will be replaced by a proper
   training mode later.
+- **The whole project is licensed under AGPL-3.0-only.** The application, the chart engine and the market package share one license with the attribution requirement in `NOTICE`; fonts, icons and third-party dependencies are listed in `THIRD_PARTY_NOTICES.md`.
 - **Set risk limits per account and have the app enforce them.** The new Risk Management panel (Tables
   group) lists each account's limits: daily loss, daily profit cap, consecutive losses, maximum opening orders per
   day, total exposure and top-1 concentration, each with a usage bar, the current value (marked as an estimate) and

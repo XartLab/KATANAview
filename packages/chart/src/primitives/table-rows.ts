@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { px, scaleFont, withAlpha } from '../render/canvas'
 import { headerFill, headerWidth, tableEdges } from '../render/study-table'
 import type { StudyTable } from '../studies/types'

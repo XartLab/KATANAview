@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Context2D } from '../kit/paint-protocol'
 import type { QuantityUnits } from '../kit/quantity-format'
 import { BUCKETS, bucketLabel, formatChange, type DeltaRow } from './book-delta-model'

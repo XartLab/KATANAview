@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { LinkMessage } from '../panels/kit/link-bus'
 import { createWindowsEnv, type TestWindow } from './windows-test-env'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // Agent 的权限（#266，决策记录 0018）：资源 × 档位，加一个工作区范围。纯数据与纯函数，不碰存储、不碰界面。
 // 参照（2026-10-14 读）：
 // - Claude Code 权限（code.claude.com/docs/en/permissions）：allow / ask / deny 三档，deny 优先，规则由程序执行而不是模型，

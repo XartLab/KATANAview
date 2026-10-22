@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { createStore, useSelector } from '@tanstack/react-store'
 import type { GatewayResult } from '@katanaview/execution'
 

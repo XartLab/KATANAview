@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { log, type LogStore } from './log'
 
 // 没人接住的异常：脚本抛出来的（error）和没人处理的 Promise 拒绝（unhandledrejection）。

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { editIntervalText, MAX_BARE_MINUTES, parseIntervalInput } from './interval-input'
 

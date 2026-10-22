@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { ArrowUpToLine, Download, Settings } from 'lucide-react'
 import { LEVEL_NAMES, LOG_LEVELS, log, type LogLevel } from '../../logging/log'
 import { downloadText } from '../kit/download'
