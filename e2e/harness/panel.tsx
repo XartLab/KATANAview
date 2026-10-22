@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { I18nProvider } from '@lingui/react'
 import { createStore, useSelector } from '@tanstack/react-store'
 import type { ChartApi } from '@katanaview/chart'
 import { GpuStage } from '@katanaview/chart/gpu'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { i18n } from '../../src/i18n/i18n'
 import { installAgentBridge } from '../../src/agent/bridge'
 import { connectTestAgent } from '../../src/agent/test-agent'
 import { EMPTY_PERMISSIONS } from '../../src/connections/agent-permissions'
@@ -697,35 +699,38 @@ function Crash({ children }: { children: ReactNode }) {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <PaintContext value={paintClient}>
-    <FlowContext value={createFlowClient(() => flowPort)}>
-      <PanelHostContext value={host}>
-        <ReplayResultDialog
-          execution={execution}
-          ledger={ledger}
-          onOpenJournal={(accountId) => openedJournal.push(accountId)}
-          zoneFor={(instrument) =>
-            replayZoneOf(store.state.workspace.workspaces, currentReplay()?.owner ?? null, instrument)
-          }
-        />
-        {/* 应用的字体与行高设在 .kc-app 上（base.css），面板里没自己设字体的文字跟着它；测试台也套一层，跟应用里看到的一样。 */}
-        <div className="kc-app">
-          <div style={{ display: 'flex', flex: 'none', gap: 8 }}>
-            {panels.map((init, index) => (
-              <div
-                key={init.id}
-                id={index === 0 ? 'pane' : `pane${index + 1}`}
-                className="kc-pane-content"
-                style={{ flex: 'none', width: init.width, height: init.height }}
-              >
-                <Harness init={init} />
-              </div>
-            ))}
+  <I18nProvider i18n={i18n}>
+    <PaintContext value={paintClient}>
+      <FlowContext value={createFlowClient(() => flowPort)}>
+        <PanelHostContext value={host}>
+          <ReplayResultDialog
+            execution={execution}
+            ledger={ledger}
+            onOpenJournal={(accountId) => openedJournal.push(accountId)}
+            zoneFor={(instrument) =>
+              replayZoneOf(store.state.workspace.workspaces, currentReplay()?.owner ?? null, instrument)
+            }
+          />
+          {/* 应用的字体与行高设在 .kc-app 上（base.css），面板里没自己设字体的文字跟着它；测试台也套一层，跟应用里看到的一样。 */}
+          <div className="kc-app">
+            <div style={{ display: 'flex', flex: 'none', gap: 8 }}>
+              {panels.map((init, index) => (
+                <div
+                  key={init.id}
+                  id={index === 0 ? 'pane' : `pane${index + 1}`}
+                  className="kc-pane-content"
+                  style={{ flex: 'none', width: init.width, height: init.height }}
+                >
+                  <Harness init={init} />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </PanelHostContext>
-    </FlowContext>
-  </PaintContext>,
+        </PanelHostContext>
+      </FlowContext>
+    </PaintContext>
+    ,{' '}
+  </I18nProvider>,
 )
 
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
