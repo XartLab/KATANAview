@@ -5,6 +5,7 @@
 
 import {
   createReplayRegistry,
+  type EngineHost,
   type ReplayRegistry,
   type ServedSource,
   type ServiceClock,
@@ -36,6 +37,8 @@ export type SourceScope = {
   resolve(id: string, clock: ServiceClock): ServedSource | null
   /** 这个范围的交易模块（决策记录 0029）：没配数据目录的入口没有，交易这一族 op 回 unavailable。 */
   trading?: Trading
+  /** 外部引擎的桥（#409，engines/nautilus-bridge.ts）：没配的入口没有，引擎这一族 op 回 unavailable。 */
+  engine?: EngineHost
   /** 一条连接建起 / 断开：测试车道用它知道现在有哪些连接要等（正式运行不用）。 */
   connected?(connection: { settled(): Promise<void>; shutdown(): void }): void
   disconnected?(connection: { settled(): Promise<void>; shutdown(): void }): void
@@ -65,6 +68,7 @@ export function createScope(
   adapters: readonly SourceAdapter[],
   clock: ServiceClock,
   trading?: TradingFactory,
+  engine?: EngineHost,
 ): SourceScope {
   const byId = new Map(adapters.map((adapter) => [adapter.info().id, adapter]))
   const opened = new WeakMap<ServiceClock, Map<string, ServedSource>>()
@@ -91,11 +95,22 @@ export function createScope(
     },
   }
   if (trading) scope.trading = trading(scope)
+  if (engine) scope.engine = engine
   return scope
 }
 
 /** 正式运行的数据源中心：只有 main 一个范围，用墙钟。 */
-export function createMainHub(adapters: readonly SourceAdapter[] = [], trading?: TradingFactory): SourceHub {
-  const main = createScope(adapters, systemClock, trading)
-  return { scope: (principal) => (principal === MAIN_PRINCIPAL ? main : null), close: () => main.trading?.close() }
+export function createMainHub(
+  adapters: readonly SourceAdapter[] = [],
+  trading?: TradingFactory,
+  engine?: EngineHost & { close(): void },
+): SourceHub {
+  const main = createScope(adapters, systemClock, trading, engine)
+  return {
+    scope: (principal) => (principal === MAIN_PRINCIPAL ? main : null),
+    close: () => {
+      main.trading?.close()
+      engine?.close()
+    },
+  }
 }

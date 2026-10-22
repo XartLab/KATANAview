@@ -28,6 +28,22 @@ msgstr "{shown} is already used by {names}; not saved"
 msgid "「{name}」（{scope}）"
 msgstr "\"{name}\" ({scope})"
 
+#: src/connections/engine.ts
+msgid "OKX 实盘（真钱）"
+msgstr "OKX live (real money)"
+
+#: src/connections/engine.ts
+msgid "OKX 模拟盘"
+msgstr "OKX demo"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "买"
+msgstr "Buy"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "交易所止损单"
+msgstr "Stop at exchange"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "从头开始"
 msgstr "Start from the beginning"
@@ -36,6 +52,23 @@ msgstr "Start from the beginning"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "从头开始「{0}」"
 msgstr "Start “{0}” from the beginning"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "价格"
+msgstr "Price"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "停止"
+msgstr "Stop"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "停止引擎"
+msgstr "Stop engine"
+
+#: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "入场"
+msgstr "Entry"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
@@ -49,6 +82,22 @@ msgstr "Reset all"
 msgid "关闭"
 msgstr "Close"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "最低"
+msgstr "Low"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "最近下单 {lastText}"
+msgstr "Last order {lastText}"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "最高"
+msgstr "High"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "出错"
+msgstr "Faulted"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除"
 msgstr "Delete"
@@ -58,6 +107,11 @@ msgstr "Delete"
 msgid "删除「{0}」"
 msgstr "Delete “{0}”"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "卖"
+msgstr "Sell"
+
+#: src/panels/run-center/RunCenterBody.tsx
 #: src/shell/ReplaySettingsPage.tsx
 msgid "占用"
 msgstr "Usage"
@@ -66,9 +120,26 @@ msgstr "Usage"
 msgid "历史缓存上限"
 msgstr "History cache limit"
 
+#: src/panels/run-center/RunCenterBody.tsx
 #: src/shell/HotkeySettingsPage.tsx
 msgid "取消"
 msgstr "Cancel"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "叫引擎节点停下"
+msgstr "Ask the engine node to stop"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "可用"
+msgstr "Free"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "品种"
+msgstr "Symbol"
+
+#: src/connections/engine.ts
+msgid "回放（本地价格，模拟撮合）"
+msgstr "Replay (local prices, simulated fills)"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
@@ -77,6 +148,10 @@ msgstr "Exchange history fetched for replay is kept on this computer, so replayi
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "回放模板"
 msgstr "Replay templates"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "多"
+msgstr "Long"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
@@ -90,9 +165,26 @@ msgstr "Save as template"
 msgid "存过的回放模板"
 msgstr "Saved replay templates"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "就绪"
+msgstr "Ready"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "已了结"
+msgstr "Closed"
+
+#: src/connections/engine.ts
+#: src/panels/run-center/run-center-model.ts
+msgid "已停止"
+msgstr "Stopped"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "已存为「{trimmed}」"
 msgstr "Saved as “{trimmed}”"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "已实现"
+msgstr "Realized"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
@@ -106,9 +198,70 @@ msgstr "Replaced “{trimmed}”"
 msgid "已用 {used} / {cap}"
 msgstr "{used} of {cap} used"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "已释放"
+msgstr "Disposed"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "币种"
+msgstr "Currency"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "平"
+msgstr "Flat"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "平仓"
+msgstr "Exit"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "开仓均价"
+msgstr "Avg open price"
+
+#. placeholder {0}: light.text
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎：{0}"
+msgstr "Engine: {0}"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，持仓不会被平掉。"
+msgstr "The engine cancels unfilled entry orders and then stops. Stop-loss and take-profit orders already at the exchange stay in place, and positions are not closed."
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎已确认停止（{at}）。交易所上的止损仍在。"
+msgstr "The engine confirmed the stop ({at}). The stop-loss at the exchange is still in place."
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。"
+msgstr "The engine did not confirm the stop ({at}): {message}. It may still be running; check the machine that runs it."
+
+#: src/connections/engine.ts
+msgid "引擎桥断了，下面是最后一帧"
+msgstr "The engine bridge is down; showing the last update"
+
+#: src/connections/engine.ts
+msgid "引擎没有说原因"
+msgstr "The engine gave no reason"
+
+#: src/connections/engine.ts
+msgid "引擎节点停了"
+msgstr "The engine node stopped"
+
+#: src/connections/engine.ts
+msgid "引擎节点停了并已退出，下面是最后一帧"
+msgstr "The engine node stopped and exited; showing the last update"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎里没有计划"
+msgstr "No plans in the engine"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "快捷键"
 msgstr "Shortcuts"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "总额"
+msgstr "Total"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "恢复默认"
@@ -118,6 +271,30 @@ msgstr "Reset"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "恢复默认：{0}"
 msgstr "Reset: {0}"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "成交"
+msgstr "Fills"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "手续费"
+msgstr "Fee"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "执行端：回放、模拟、实盘不混"
+msgstr "Execution: replay, simulated and live are never mixed"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "持仓"
+msgstr "Positions"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "挂单"
+msgstr "Working orders"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "挂单 {working}"
+msgstr "{working} working"
 
 #: src/panels/kit/EstimateBadge.tsx
 msgid "按 K 线估算"
@@ -152,10 +329,30 @@ msgstr "Data starts at {first}. Trades are available throughout, so replay tradi
 msgid "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
 msgstr "Data starts at {first}. Trades start at {trades}; earlier starts only have bars: the chart replays as usual and replay trading estimates fills from {finest} bars."
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "数量"
+msgstr "Qty"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "方向"
+msgstr "Side"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgctxt "没有快捷键"
 msgid "无"
 msgstr "None"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "时间"
+msgstr "Time"
+
+#: src/connections/engine.ts
+msgid "未连接"
+msgstr "Not connected"
+
+#: src/connections/engine.ts
+msgid "未配置"
+msgstr "Not configured"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "本机服务没有回应"
@@ -165,25 +362,92 @@ msgstr "The local service didn't respond"
 msgid "本机服务没有数据目录，历史只缓存在内存里，重启就没了；上限与清空不适用。"
 msgstr "The local service has no data folder, so history is only cached in memory and is lost on restart; the limit and clearing don't apply."
 
+#: src/connections/engine.ts
+msgid "本机服务没有连上"
+msgstr "The local service is not connected"
+
+#: src/connections/engine.ts
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "本机服务没有配外部引擎"
+msgstr "The local service has no external engine configured"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和改历史缓存。"
 msgstr "The local service isn't connected. Connect it to see and change the history cache."
+
+#: src/connections/engine.ts
+msgid "模拟撮合（实时行情）"
+msgstr "Simulated fills (live data)"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "模板名字"
 msgstr "Template name"
 
+#: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "止损"
+msgstr "Stop"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "止损已上移"
+msgstr "Stop trailed by"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "止盈"
+msgstr "Take profit"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "正在停"
+msgstr "Stopping"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "正在停…"
+msgstr "Stopping…"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "正在启动"
+msgstr "Starting"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "正在读…"
 msgstr "Loading…"
+
+#. placeholder {0}: view.url
+#: src/connections/engine.ts
+msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
+msgstr "Connecting to the engine bridge {0}: start the engine on this machine first"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "没存上"
 msgstr "Couldn't save"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "没有余额"
+msgstr "No balances"
+
+#: src/connections/engine.ts
+msgid "没有回音"
+msgstr "No response"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "没有对得上的快捷键。"
 msgstr "No matching shortcuts."
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "没有引擎的数据"
+msgstr "No engine data"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "没有持仓"
+msgstr "No positions"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "没有挂单"
+msgstr "No working orders"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "浮动盈亏"
+msgstr "Unrealized P&L"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "清空历史缓存"
@@ -198,13 +462,61 @@ msgstr "Clear"
 msgid "清除：{0}"
 msgstr "Clear: {0}"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "状态"
+msgstr "Status"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "用途"
+msgstr "Role"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "界面语言"
 msgstr "Language"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "空"
+msgstr "Short"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "等信号"
+msgstr "Waiting for signal"
+
+#: src/connections/engine.ts
+msgid "等引擎"
+msgstr "Waiting for engine"
+
+#: src/connections/engine.ts
+msgid "策略报了 {errors} 个错误"
+msgstr "The strategy reported {errors} errors"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "策略错误"
+msgstr "Strategy errors"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "类型"
+msgstr "Type"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "Give the template a name"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
+msgstr "Automated runs are executed by the k-atana engine node: run <0>python scripts/katana.py engine --plan plan.json</0> on this machine (<1>--exec replay</1> replays a price path without connecting to an exchange), and the local service connects to its bridge on its own."
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "触发价"
+msgstr "Trigger"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "计划"
+msgstr "Plans"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "账户"
+msgstr "Account"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统"
@@ -213,6 +525,19 @@ msgstr "System"
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "System uses your browser's language and falls back to Chinese when it isn't supported. Switching doesn't reload the page."
+
+#: src/connections/engine.ts
+#: src/panels/run-center/run-center-model.ts
+msgid "运行中"
+msgstr "Running"
+
+#: src/connections/engine.ts
+msgid "运行中，有错误"
+msgstr "Running with errors"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "还没有成交"
+msgstr "No fills yet"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "还没有模板：开始一段回放后在这里存。"
@@ -229,3 +554,7 @@ msgstr "This part of the replay has no trades, so fills are estimated from close
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "This bar can't be saved as a template: the start must be before the latest bar, and the data source must be connected."
+
+#: src/panels/run-center/run-center-model.ts
+msgid "降级"
+msgstr "Degraded"

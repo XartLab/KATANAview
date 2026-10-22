@@ -11,6 +11,7 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import type { Venue } from '@katanaview/execution/venues'
+import type { EngineHost } from '@katanaview/market/wire'
 import { generateToken, MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import type { DevExtension } from '../server.ts'
 import { createScope, type SourceAdapter, type SourceHub, type SourceScope } from '../sources.ts'
@@ -72,8 +73,11 @@ export function createLanes({
   main,
   adminToken,
   trading,
+  engine,
 }: {
   adapters: readonly SourceAdapter[]
+  /** 外部引擎的桥：车道共用服务的那一个（引擎在服务外面，不按车道分）。 */
+  engine?: EngineHost
   /** 不给车道就没有交易模块。 */
   trading?: LaneTrading
   /** 不带车道的 token（运行的 token）看到的范围：开发时手动用服务，用墙钟。 */
@@ -103,6 +107,7 @@ export function createLanes({
                 decorateVenue: trading.decorateVenue,
               })
           : undefined,
+        engine,
       ),
       connected: (connection) => void connections.add(connection),
       disconnected: (connection) => void connections.delete(connection),

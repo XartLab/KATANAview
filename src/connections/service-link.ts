@@ -19,8 +19,8 @@ import {
   type Channel,
   type ChannelHandlers,
   type Link,
-  type OpInput,
-  type OpName,
+  type LinkOpInput,
+  type LinkOpName,
 } from '@katanaview/market/wire'
 import type { ServiceEndpoint } from './local-service'
 
@@ -78,7 +78,7 @@ const NOT_CONNECTED = '未连接本机服务'
 const DISCONNECTED = '本机服务已断开'
 
 type Parked = {
-  op: OpName
+  op: LinkOpName
   params: unknown
   handlers: ChannelHandlers
   channel: Channel | null
@@ -130,7 +130,7 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
   const flush = () => {
     for (const item of parked.splice(0)) {
       if (item.closed) continue
-      item.channel = core.link.open(item.op, item.params as OpInput<typeof item.op>, item.handlers)
+      item.channel = core.link.open(item.op, item.params as LinkOpInput<typeof item.op>, item.handlers)
     }
   }
   const failParked = (message: string) => {
