@@ -56,8 +56,25 @@ export type RawPrint = {
   ask?: number
 }
 
+/** 回放到的一根已收盘的最细 K 线（按 K 线估算时撮合用，#394）：time 开盘时刻，end 收盘时刻（不含）。 */
+export type RawBar = {
+  time: number
+  end: number
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+}
+
 /**
- * 回放场所向外要的东西，只有这三样：现在回放到哪一刻、回放变了通知我、某品种回放到的逐笔成交。
+ * 回放撮合的保真度（#394，决策记录 0032）：tick 按真实逐笔撮合；bar 这一段没有逐笔，按已收盘的最细 K 线估算。
+ * 一次回放交易开账户时定下来，整段不变（中途切换会让同一个账户的成交口径不一致）。
+ */
+export type ReplayFidelity = 'tick' | 'bar'
+
+/**
+ * 回放场所向外要的东西：现在回放到哪一刻、回放变了通知我、某品种这一段回放能按什么撮合、回放到的逐笔成交或已收盘的 K 线。
  * 不认回放的界面与时钟的实现（#251 会改它们）；应用里的接法在 replay-port.ts。
  */
 export type ReplayPort = {
@@ -65,8 +82,15 @@ export type ReplayPort = {
   current: () => { session: number; time: number } | null
   /** 回放开始、停止、换段、放完时通知；返回取消订阅函数。 */
   subscribe: (listener: () => void) => () => void
+  /** 第 session 段回放里某品种在回放到的这一刻有没有逐笔：有是 tick，没有（数据源取不到这么早的）是 bar。 */
+  fidelity: (session: number, instrument: string) => ReplayFidelity
   /** 第 session 段回放里某品种回放到的逐笔成交：按批推，批内升序，从订阅那一刻起不重不漏。返回取消订阅函数。 */
   tape: (session: number, instrument: string, onPrints: (prints: RawPrint[]) => void) => () => void
+  /**
+   * 第 session 段回放里某品种回放到的已收盘的最细 K 线（按 K 线估算用）：只推收盘不晚于回放时刻的，按批推，批内升序，
+   * 从订阅那一刻起不重不漏。返回取消订阅函数。
+   */
+  bars: (session: number, instrument: string, onBars: (bars: RawBar[]) => void) => () => void
 }
 
 // ---- 场所 ----
@@ -137,9 +161,11 @@ export type AccountVenueConfig = {
   slippageTicks: number
   /** 成交价刚好在限价上算不算成交，默认不算（要穿过）。 */
   limitTouchFills: boolean
+  /** 按逐笔撮合还是按 K 线估算（#394）。 */
+  fidelity: ReplayFidelity
 }
 
-export const DEFAULT_VENUE_CONFIG: AccountVenueConfig = { slippageTicks: 0, limitTouchFills: false }
+export const DEFAULT_VENUE_CONFIG: AccountVenueConfig = { slippageTicks: 0, limitTouchFills: false, fidelity: 'tick' }
 
 export type VenueResult = { ok: true } | { ok: false; code: RejectCode; message: string }
 

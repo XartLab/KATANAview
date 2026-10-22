@@ -176,7 +176,7 @@ export function createTrading(options: TradingOptions): Trading {
     const built = createGateway({
       ledger,
       storage: store.kv,
-      replay: createReplayPort(scope, options.replayVenues),
+      replay: createReplayPort(scope, options.replayVenues, (instrument) => specs.get(instrument) ?? null),
       specFor: (instrument) => specs.get(instrument) ?? null,
       wallNow: now,
       riskPollMs: 0,
