@@ -71,9 +71,11 @@ import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites
 import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
 import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
-import { SettingsDialog } from '../../src/panels/kit/SettingsDialog'
+import { DockLayout } from '../../src/panels/kit/DockLayout'
+import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../../src/panels/kit/settings-model'
+import { settingsOpeners } from '../../src/panels/kit/settings-opener'
 import type { LinkGroup } from '../../src/ui/Led'
-import { specFor } from '../../src/panels/registry'
+import { panelName, specFor } from '../../src/panels/registry'
 import { log, type LogStore } from '../../src/logging/log'
 import { PAINTERS } from '../../src/painters'
 import { PanelBoundary } from '../../src/workspace/PanelBoundary'
@@ -101,7 +103,7 @@ import '../../src/styles/chat.css'
 // 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）从 window.harnessWorkspaces 读，不给就是空的。
 // search=on：面板请求打开品种搜索（ctx.openDialog）时真的挂出品种搜索对话框（收藏跟应用一样走 applySymbolFavoriteAction，只在页面里，不存），
 // 选品种照应用一样换面板的品种；不开时只把请求记下来。
-// settingsDialog=on：面板请求打开设置（ctx.openSettings）时真的挂出设置对话框（跟应用里同一个组件），不开时什么也不做。
+// settingsDock=on：面板请求打开设置（ctx.openSettings / toggleSettings）时真的在面板右边停靠出设置栏（跟应用里同一个组件 DockLayout），不开时什么也不做。
 // 主体照应用一样包在错误边界里；window.harnessCrash 为真时主体渲染时抛错（测错误边界）。
 // 联动组内同步（十字线、时间）要两张图：peer 是第二个面板的覆盖项（JSON：symbol、settings、group），面板 id 是 harness2，
 // 画在 #pane2；sync 是同步开关的初始值（JSON，例：{"crosshair":true}），运行中用 panelHarness.setSync 改。
@@ -123,7 +125,7 @@ const connections = connected ? (JSON.parse(params.get('connections') ?? '["serv
 const group = (params.get('group') ?? null) as LinkGroup | null
 const showToolbar = params.get('toolbar') === 'on'
 const showSearch = params.get('search') === 'on'
-const showSettings = params.get('settingsDialog') === 'on'
+const showSettings = params.get('settingsDock') === 'on'
 // 显示时区固定：不给就是 UTC（不靠机器或浏览器的时区，截图里的时间才不随机器变）；displayZone=Asia/Shanghai 这样的地址参数改它，
 // 运行中用 panelHarness.setDisplayZone。
 const initialZone: DisplayZone = params.has('displayZone') ? decodeDisplayZone(params.get('displayZone')) : 'utc'
@@ -492,8 +494,9 @@ function Harness({ init }: { init: PanelInit }) {
   const [state, setState] = useState({ symbol: init.symbol, settings: init.settings, layers: init.layers })
   const [dialog, setDialog] = useState<{ name: string; params: unknown } | null>(null)
   const [search, setSearch] = useState<Extract<ShellDialog, { type: 'instruments' }> | null>(null)
-  /** 设置对话框要看哪一页（null 是关着）；跟应用里 WorkspaceCanvas 的 settingsTarget 一样。 */
-  const [settingsTarget, setSettingsTarget] = useState<string | null>(null)
+  /** 设置栏看哪一页（null 是关着）与拖出来的宽度；跟应用里 store 的 settingsDock、面板的 dockWidth 一样。 */
+  const [dockTarget, setDockTarget] = useState<string | null>(null)
+  const [dockWidth, setDockWidth] = useState<number | undefined>(undefined)
   const sync = useSelector(syncStore)
   const applyOwn = (action: PanelAction) => {
     if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
@@ -520,6 +523,7 @@ function Harness({ init }: { init: PanelInit }) {
     kind: init.kind,
     symbol: state.symbol,
     group: init.group,
+    ...(dockWidth === undefined ? {} : { dockWidth }),
     config: {
       settings: state.settings,
       columns,
@@ -528,6 +532,51 @@ function Harness({ init }: { init: PanelInit }) {
       template: null,
     },
   }
+  const docked = showSettings && init.id === 'harness'
+  const dispatch: PanelContext['dispatch'] = (action) => {
+    // 设置栏的开关与宽度是界面状态，不记进「面板发出的修改」（那份记录给测试断言面板改了什么）。
+    if (action.type === 'settings' || action.type === 'settingsWidth') {
+      if (!docked) return { ok: true }
+      if (action.type === 'settingsWidth') setDockWidth(clampDockWidth(action.width))
+      else {
+        const objects = settingsObjects(spec, instance.config, (layer) => spec.layerName?.(layer) ?? layer.ref)
+        setDockTarget((current) => nextSettingsTarget(objects, current, action))
+      }
+      return { ok: true }
+    }
+    actions.push(action)
+    if (action.type === 'replaySession') host.panelAction(init.id, action)
+    if (action.type === 'sync') syncStore.setState((current) => ({ ...current, [action.flag]: action.value }))
+    applyOwn(action)
+    // 清除筛选这类「这一页恢复默认」：跟应用的控制器一样走 kit 的 resetTab。
+    if (action.type === 'resetTab')
+      setState((current) => {
+        const config = resetTab(spec, { ...instance.config, settings: current.settings }, action.tab)
+        return typeof config === 'string' ? current : { ...current, settings: config.settings }
+      })
+    if (action.type === 'layer')
+      setState((current) => {
+        const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
+        return typeof config === 'string' ? current : { ...current, layers: config.layers }
+      })
+    // 指标库对话框点「添加」发的就是它；跟应用的控制器一样走 kit 的 addLayer。
+    if (action.type === 'addLayer')
+      setState((current) => {
+        const config = addLayer(
+          { ...instance.config, layers: current.layers },
+          action.ref,
+          `added-${++addedLayers}`,
+          action.params,
+        )
+        return typeof config === 'string' ? current : { ...current, layers: config.layers }
+      })
+    if (action.type === 'moveLayer')
+      setState((current) => {
+        const config = moveLayer({ ...instance.config, layers: current.layers }, action.id, action.to)
+        return typeof config === 'string' ? current : { ...current, layers: config.layers }
+      })
+    return { ok: true }
+  }
   const ctx: PanelContext = {
     instance,
     workspaceId: 'harness',
@@ -535,43 +584,9 @@ function Harness({ init }: { init: PanelInit }) {
     settings: resolveSettings(spec, state.settings),
     market: 'all',
     sync,
-    dispatch: (action) => {
-      actions.push(action)
-      if (action.type === 'replaySession') host.panelAction(init.id, action)
-      if (action.type === 'sync') syncStore.setState((current) => ({ ...current, [action.flag]: action.value }))
-      applyOwn(action)
-      // 清除筛选这类「这一页恢复默认」：跟应用的控制器一样走 kit 的 resetTab。
-      if (action.type === 'resetTab')
-        setState((current) => {
-          const config = resetTab(spec, { ...instance.config, settings: current.settings }, action.tab)
-          return typeof config === 'string' ? current : { ...current, settings: config.settings }
-        })
-      if (action.type === 'layer')
-        setState((current) => {
-          const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
-          return typeof config === 'string' ? current : { ...current, layers: config.layers }
-        })
-      // 指标库对话框点「添加」发的就是它；跟应用的控制器一样走 kit 的 addLayer。
-      if (action.type === 'addLayer')
-        setState((current) => {
-          const config = addLayer(
-            { ...instance.config, layers: current.layers },
-            action.ref,
-            `added-${++addedLayers}`,
-            action.params,
-          )
-          return typeof config === 'string' ? current : { ...current, layers: config.layers }
-        })
-      if (action.type === 'moveLayer')
-        setState((current) => {
-          const config = moveLayer({ ...instance.config, layers: current.layers }, action.id, action.to)
-          return typeof config === 'string' ? current : { ...current, layers: config.layers }
-        })
-      return { ok: true }
-    },
-    openSettings: (target) => {
-      if (showSettings && init.id === 'harness') setSettingsTarget(target ?? '')
-    },
+    dispatch,
+    ...settingsOpeners(dispatch),
+    settingsDock: docked && dockTarget !== null ? { target: dockTarget } : null,
     templates: { items: {}, defaultName: null },
     openTemplates: () => {},
     openDialog: (next) => {
@@ -590,6 +605,13 @@ function Harness({ init }: { init: PanelInit }) {
   }
   const Body = spec.Body
   const Dialog = dialog ? spec.dialogs?.[dialog.name] : undefined
+  const body = (
+    <PanelBoundary resetKey={state}>
+      <Crash>
+        <Body ctx={ctx} />
+      </Crash>
+    </PanelBoundary>
+  )
   return (
     <>
       {showToolbar && (
@@ -597,24 +619,14 @@ function Harness({ init }: { init: PanelInit }) {
           <PanelToolbar ctx={ctx} />
         </header>
       )}
-      <PanelBoundary resetKey={state}>
-        <Crash>
-          <Body ctx={ctx} />
-        </Crash>
-      </PanelBoundary>
-      {Dialog && <Dialog ctx={ctx} open params={dialog?.params} onClose={() => setDialog(null)} />}
-      {showSettings && init.id === 'harness' && (
-        <SettingsDialog
-          ctx={ctx}
-          title={spec.settingsTitle ?? spec.kind}
-          open={settingsTarget !== null}
-          target={settingsTarget ?? ''}
-          onTarget={setSettingsTarget}
-          onOpenChange={(open) => {
-            if (!open) setSettingsTarget(null)
-          }}
-        />
+      {docked ? (
+        <DockLayout ctx={ctx} panelName={panelName(init.kind)}>
+          {body}
+        </DockLayout>
+      ) : (
+        body
       )}
+      {Dialog && <Dialog ctx={ctx} open params={dialog?.params} onClose={() => setDialog(null)} />}
       {showSearch && init.id === 'harness' && (
         <Search
           dialog={search}

@@ -388,7 +388,7 @@ test('再按一次回放按钮就是退出；别的图在回放时按钮置灰�
 
   await page.evaluate(() => window.panelHarness.settings({ chartType: 'footprint' }))
   await expect(replayButton(page)).toBeDisabled()
-  await expect(replayButton(page)).toHaveAttribute('title', '回放（Footprint 图型不支持回放）')
+  await expect(replayButton(page)).toHaveAttribute('title', '回放（成交量轨迹图型不支持回放）')
   await page.evaluate(() => window.panelHarness.settings({ chartType: 'candles', barType: 'renko' }))
   await expect(replayButton(page)).toBeDisabled()
   await expect(replayButton(page)).toHaveAttribute('title', '回放（Renko 柱不支持回放）')

@@ -13,6 +13,14 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Panel settings now open in a side panel next to the chart instead of a pop-up window.** Click the gear (or
+  right-click › Settings…) and the settings dock appears on the right edge of the panel; the chart narrows to make
+  room, so you can see every change as you make it. Click the gear again, press Esc or press × to close it, and focus
+  goes back to where you were. The title shows just the symbol and interval (`SIM1USDT.P · M5`); below it a drop-down
+  switches between the chart and each indicator on it. Tabs that do not fit move whole into a ⌄ menu (the current tab
+  is always fully visible), and each row has its name and a one-line grey hint on the left with the control on the
+  right. Drag the dock's left edge to resize it (the width is remembered per panel); on a narrow panel the dock floats
+  over the chart as a drawer instead. Only one panel's dock is open at a time.
 - **Replay real Binance and OKX history.** Bar replay and replay trading now work on Binance and OKX symbols, not
   only on the simulated market: pick a start bar and the chart plays the exchange's real history from there. Only
   bars that had already closed at the replay time are shown; the bar in progress is built from the finer bars that
@@ -744,6 +752,16 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Changed
 
+- **Number fields are a single box you can drag.** The slider and the − / + buttons are gone from every number
+  setting: type a value, press ↑ / ↓ to step, or press and drag left and right on the field to change it (Shift for
+  coarse steps of ten, Alt for fine ones). Values outside the allowed range are clamped, and screen readers announce
+  the field as a spin button with its value, range and unit.
+- **Switches are real toggles.** On/off settings use a track and a sliding knob instead of a text label.
+- **Footprint and TPO use TradingView's Chinese names.** The chart type menu, the settings tabs and the hotkey list
+  call them 成交量轨迹 and 时间价格机会（TPO）; Order Flow keeps its English name. Some labels that mixed English into
+  Chinese (回撤, 时间柱（分钟）, 反转格数, 价位合并) now read in Chinese, with the bar type explained in a hint line,
+  and the footprint content, display mode and colour drop-downs use Chinese names (e.g. 整行, 成交量分布, 纯色), keeping
+  order-flow terms such as Delta, Bid and Ask.
 - **The Sounds dialog is now a page of the Settings window.** Open it from **Menu › Settings › Sounds**, or by
   right-clicking the speaker in the top bar. The switch, volume and test buttons work as before.
 - **Prices, quantities and amounts are written the same way everywhere.** The position book, orders, trades,

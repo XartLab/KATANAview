@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { Layer } from '../kit/types'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, compareViews } from './compare'
 import { chartSpec } from './spec'
+import { layerColor } from './studies'
 
 const SIM2 = 'SIM2USDT.P@sim'
 const layer = (id: string, params: Layer['params'], hidden = false): Layer => ({ id, ref: COMPARE_REF, hidden, params })
@@ -65,5 +66,27 @@ describe('比较的品种', () => {
     expect(chartSpec.indicatorLayers?.('rsi')).toBe(true)
     expect(chartSpec.layerInputs?.(COMPARE_REF)).toBe(COMPARE_INPUTS)
     expect(COMPARE_INPUTS.map((input) => input.key)).toEqual(['axis', 'style', 'color'])
+  })
+})
+
+describe('设置栏对象菜单的色点', () => {
+  it('指标取第一条线的颜色（RSI 是紫线，不是橙色），比较品种取它的线色，主图不经过这里', () => {
+    expect(layerColor({ id: 'a', ref: 'rsi', hidden: false })).toBe('#9a6fe0')
+    expect(layerColor({ id: 'b', ref: 'ema', hidden: false })).toBe('#3c86d8')
+    // MACD 的第一个图形是柱，第一条线才是 MACD 线。
+    expect(layerColor({ id: 'c', ref: 'macd', hidden: false })).not.toBe('#26a69a')
+    expect(layerColor({ id: 'd', ref: COMPARE_REF, hidden: false, params: { symbol: SIM2, color: '#3fa652' } })).toBe(
+      '#3fa652',
+    )
+  })
+
+  it('要主动买卖的指标也取得到色；没实现的、画成表格的没有色', () => {
+    expect(layerColor({ id: 'e', ref: 'cvd', hidden: false })).toMatch(/^#/)
+    expect(layerColor({ id: 'f', ref: 'cluster-statistics', hidden: false })).toBeUndefined()
+    expect(layerColor({ id: 'g', ref: 'no-such-indicator', hidden: false })).toBeUndefined()
+  })
+
+  it('图表面板把它接给设置栏', () => {
+    expect(chartSpec.layerColor).toBe(layerColor)
   })
 })

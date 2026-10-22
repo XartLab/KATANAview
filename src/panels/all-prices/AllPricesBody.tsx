@@ -163,7 +163,7 @@ function AllPricesTable({
     { type: 'item', label: '复制面板', disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'separator' },
     { type: 'item', label: '换品种…', onSelect: () => ctx.openDialog({ type: 'instruments' }) },
-    { type: 'item', label: '设置…', onSelect: () => ctx.openSettings() },
+    { type: 'item', label: '设置…', onSelect: () => ctx.toggleSettings() },
   ]
 
   return (

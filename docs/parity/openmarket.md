@@ -217,7 +217,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C59 | 画线快捷键 | 画线热键（Alt+字母选工具；Shift+拖 Measure；删除、复制粘贴、撤销重做；Ctrl/Cmd+Alt+H 隐藏；方向键微移；可改键） | 没有 | 有入口：Alt+H/J/C/F/W、Alt+Shift+R 能选中工具但画不了（Alt+T、Alt+V 让给了足迹内容）；Ctrl+Alt+H 能隐藏指标；其余没有，不能改键 | [#156] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C60 | Dark / Light | 明暗模式（日月按钮、Profile、移动端 Appearance、super search；浅色需账号） | 没有 | 只有深色 | [#161] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | C61 | Color themes（8） | 配色主题（8 套；按浏览器语言选起始；改背景、K 线、指标色板、盘口色；实时重绘） | 没有 | 无全局主题；Heatmap 有 15 套色板、市场深度有 2 个主题，只作用于各自面板 | [#166] | https://openmarket.xyz/learn/charting/themes-and-appearance |
-| C62 | Advanced Settings → Main → Style | 单图配色覆盖（右键 Settings 或图例齿轮；背景、K 线、量色、网格 4 种；重置） | 部分 | 设置「样式」页：背景、上涨 / 下跌实体边框影线、网格 4 种，每节「重置」（`chart/spec.tsx`、`kit/SettingsDialog.tsx`）；网格颜色与透明度在设置 › 画布；缺成交量颜色；品种图例行没有齿轮 | [#161] | https://openmarket.xyz/learn/charting/themes-and-appearance |
+| C62 | Advanced Settings → Main → Style | 单图配色覆盖（右键 Settings 或图例齿轮；背景、K 线、量色、网格 4 种；重置） | 部分 | 设置「样式」页：背景、上涨 / 下跌实体边框影线、网格 4 种，每节「重置」（`chart/spec.tsx`、`kit/SettingsContent.tsx`）；网格颜色与透明度在设置 › 画布；缺成交量颜色；品种图例行没有齿轮 | [#161] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | C63 | 保存位置 | 设置存哪里（明暗与主题存账号；单图覆盖存工作区；无保存按钮） | 部分 | 单图设置随工作区自动存在本机，无需保存；没有主题，也没有账号同步 | [#161] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | C64 | Hyperzoom | 平移缩放（改进的平移缩放；右键拖动平移） | 部分 | 惯性拖动、缓动缩放、触控板与滚轮区分（`packages/chart` 交互）；没有右键拖动平移 | [#161] | https://openmarket.xyz/blog/qol-updates |
 | C65 | Economic series on chart | 宏观数据上图（5,600+ 序列 / 40 家发布方） | 等后端 | 差经济数据源 | [#173] | https://openmarket.xyz/learn/getting-started/first-chart ；https://openmarket.xyz/ |
@@ -394,7 +394,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | S09 | TA library | 技术函数库（`./sdk/ta` 52 类；`ta-plus`） | 没有 | 引擎内有 SMA、EMA、RSI、MACD、Stochastic、CCI、MFI、OBV、ADX、PSAR、Ichimoku、BB、VWAP 等算法，但不对用户开放成库 | [#169] | https://openmarket.xyz/wrun/functions/ta-library |
 | S10 | Kits | 领域工具包（Order flow、Options、Levels、Market structure、Sessions 等） | 没有 | 无 | [#169] | https://openmarket.xyz/wrun/llms.txt |
 | S11 | Presentation | 图上输出（线、形状、方框、卡片 HUD、图例、标签；叠图或停靠价格轴） | 没有 | 无脚本；引擎有给开发者的可画层与 marks（`packages/chart` primitives），用户用不到 | [#169] | https://openmarket.xyz/wrun ；https://openmarket.xyz/wrun/llms.txt |
-| S12 | Settings dialog | 脚本设置对话框（设置种类、分页、预设、样式页等） | 没有 | 无脚本；内置指标有统一设置页（`kit/SettingsDialog.tsx`） | [#169] | https://openmarket.xyz/wrun/llms.txt |
+| S12 | Settings dialog | 脚本设置对话框（设置种类、分页、预设、样式页等） | 没有 | 无脚本；内置指标有统一设置页（`kit/SettingsContent.tsx`） | [#169] | https://openmarket.xyz/wrun/llms.txt |
 | S13 | Core concepts | 语言概念（执行模型、命名流、重绘、多周期、多来源、类型、集合等） | 没有 | 无 | [#169] | https://openmarket.xyz/wrun/llms.txt |
 | S14 | Strategies | 策略（`strategy({...})` 资金、数量、佣金、滑点、成交模型、资金费；下单、平仓；N+1 开盘成交） | 没有 | 无 | [#169] | https://openmarket.xyz/wrun/strategies/overview |
 | S15 | 成本与永续 | 回测成本模型（佣金、滑点、maker/taker；逐仓、强平、资金费） | 没有 | 无 | [#169] | https://openmarket.xyz/wrun/strategies/overview |

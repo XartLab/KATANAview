@@ -87,6 +87,11 @@ test('settings: 设置 › 声音 打开设置窗口、左栏选中「声音」�
   await expect(dialog).toBeVisible()
   const nav = dialog.getByRole('navigation', { name: '设置页' })
   await expect(nav.getByRole('button', { name: '声音' })).toHaveAttribute('aria-current', 'true')
+  // 版式：左栏 200 宽在左，这一页在它右边（面板设置改成停靠栏后，窗的版式只剩设置窗口在用，样式丢了会叠成一列）。
+  const navBox = (await nav.boundingBox())!
+  const pageBox = (await dialog.getByRole('region', { name: '声音' }).boundingBox())!
+  expect(navBox.width).toBeCloseTo(200, 0)
+  expect(pageBox.x).toBeGreaterThanOrEqual(navBox.x + navBox.width - 0.5)
   // 声音页的三项都在：提示音开关、音量、试听。
   await expect(dialog.getByRole('switch', { name: '提示音' })).toBeVisible()
   await expect(dialog.getByRole('slider', { name: '音量' })).toBeVisible()
