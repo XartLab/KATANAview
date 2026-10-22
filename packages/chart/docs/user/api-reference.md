@@ -173,7 +173,7 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 |---|---|
 | `attachPrimitive(primitive)` | 挂一个可画层，返回摘掉它的函数。见 [可画层](primitives.md)。 |
 | `createPriceLine({ price, color, lineWidth?, lineStyle?, lineVisible?, axisLabelVisible?, title?, pane?, id?, draggable?, tag?, body?, bodyColor?, closable? })` | 加一条价格线，返回 `{ applyOptions, options, subscribeDrag, remove }`。线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中；再开 `draggable` 能拖着改价，`subscribeDrag` 收拖动的每一步（`start` / `move` / `end` / `cancel`）。`tag` 在线上画标签条（`title`、`body`、`closable` 的 ✕），`draggable: 'out'` 是线不动、只报拖到的价，见 [可画层](primitives.md#价格线)。 |
-| `setFillMarkers(markers)` | 成交箭头（照 TradingView 回放交易图上的成交标记）：整份替换。每个标记 `{ id, time, price, side, text }`：买入向上的箭头在成交价下方、卖出向下的在上方，旁边写 `text`（如 `0.5 @ 579.06`）；画在开盘时间不晚于 `time` 的最后一根 K 线上，不在可见范围的不画；同一根同一侧的几笔，文字往外叠。买用涨色、卖用跌色。给空数组摘掉全部。 |
+| `setFillMarkers(markers)` | 成交箭头（照 TradingView 回放交易图上的成交标记）：整份替换。每个标记 `{ id, time, price, side, text, qty? }`：买入向上的箭头在成交价下方、卖出向下的在上方，旁边写 `text`（如 `0.5 @ 579.06`）；给了 `qty` 就写 `qty @ 价`，价按价格轴的写法（跟轴上同一个数写得一样），`text` 不用；画在开盘时间不晚于 `time` 的最后一根 K 线上，不在可见范围的不画；同一根同一侧的几笔，文字往外叠。买用涨色、卖用跌色。给空数组摘掉全部。 |
 | `hitAt(x, y)` | 图表里 (x, y)（坐标同 `regionAt`）处命中的可画层的 id（标签条的 ✕ 是 `id:close`）；不在绘图区或没命中是 `null`。宿主的右键菜单据此认出点的是哪条线。 |
 
 ## 买一、卖一
@@ -200,7 +200,7 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 
 ## 其他导出
 
-`heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`formatBarTime`（`(time, { timeZone, intervalMs })`：一根柱的时间，写法跟十字线下面的时间标签一样，日线只写日期、不到一分钟的周期与非时间柱带秒）、`barTimeParts`（同样的参数，返回 `{ date, clock }`：同一段时间拆成日期和时刻两截，日线没有时刻，想把两截分行写的宿主用）、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、
+`heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`formatBarTime`（`(time, { timeZone, intervalMs, dayBars? })`：一根柱的时间，写法跟十字线下面的时间标签一样，日线只写日期、不到一分钟的周期与非时间柱带秒）、`barTimeParts`（同样的参数，返回 `{ date, clock }`：同一段时间拆成日期和时刻两截，日线没有时刻，想把两截分行写的宿主用）、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、
 `ADDED_SERIES_TYPES`、`DEFAULT_SERIES_OPTIONS`、`SOURCES`、
 `OrderBook`（按数据源的盘口更新维护一本盘口，见 [数据源](datafeed.md#盘口)）、`tradeBars`（逐笔建柱，见
 [数据源](datafeed.md#逐笔建柱)）、`PRICE_VOLUME` 与 `priceVolumeRows`（读柱的价位明细），以及全部公开类型（`Bar`、`ChartOptions`、`ChartApi`、

@@ -9,7 +9,7 @@ import {
   utcClock,
   dec,
 } from '@katanaview/ledger'
-import { consecutiveLosses, dailyPnl, dayWindow, exposureOf, openingOrderIds, topShare } from './metrics'
+import { consecutiveLosses, dailyPnl, dayWindow, exposureOf, openingOrderIds, topShare } from './metrics.ts'
 
 // 各项当前值，期望值都是手算的。时钟用 UTC，日界线 2026-10-01 00:00 到 2026-10-02 00:00。
 

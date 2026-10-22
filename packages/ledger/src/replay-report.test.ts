@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { readFileSync } from 'node:fs'
-import { utcClock } from './journal-clock'
-import { filterRows } from './journal-filter'
-import { statsByCurrency, type JournalStats } from './journal-stats'
-import { createLedger } from './ledger-store'
-import { createMemoryPort } from './port'
-import { buildReplayReport } from './replay-report'
-import { BTC_PERP, T0, trade, usdt } from './test-data'
-import type { Account } from './types'
+import { utcClock } from './journal-clock.ts'
+import { filterRows } from './journal-filter.ts'
+import { statsByCurrency, type JournalStats } from './journal-stats.ts'
+import { createLedger } from './ledger-store.ts'
+import { createMemoryPort } from './port.ts'
+import { buildReplayReport } from './replay-report.ts'
+import { BTC_PERP, T0, trade, usdt } from './test-data.ts'
+import type { Account } from './types.ts'
 
 // 回放交易的报告（#253）：与交易日志同一套算法——报告里的数字不是自己算的，是交易日志的行、交易日志的过滤和统计。
 // 这里手算一遍对上，并断言「同一个账户，交易日志统计出来的和报告里的是同一份」。
@@ -124,8 +124,8 @@ describe('回放交易报告', () => {
 
   it('报告不自己算盈亏：源码里只用交易日志的 computeStats 与 filterRows', () => {
     const source = readFileSync(new URL('./replay-report.ts', import.meta.url), 'utf8')
-    expect(source).toContain("from './journal-stats'")
-    expect(source).toContain("from './journal-filter'")
+    expect(source).toContain("from './journal-stats.ts'")
+    expect(source).toContain("from './journal-filter.ts'")
     expect(source).toMatch(/computeStats\(/)
     // 没有自己的胜率、盈亏比、回撤、夏普实现
     expect(source).not.toMatch(/winRate\s*[:=]|profitFactor\s*[:=]|sharpe\s*[:=]|Math\.sqrt/)

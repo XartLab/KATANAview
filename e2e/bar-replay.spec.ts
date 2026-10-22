@@ -303,6 +303,9 @@ test('选择日期：落在哪根柱就从哪根开始', async ({ page }) => {
   await enter(page)
   await bar(page).getByRole('button', { name: '选择日期…' }).click()
   const dialog = page.getByRole('dialog', { name: '选择回放起点' })
+  // 时区名只在输入框旁写一次，标题栏右上角不再重复
+  await expect(dialog).toContainText('UTC')
+  await expect(dialog.locator('.k-dlg-meta')).toHaveCount(0)
   await dialog.getByLabel('回放起点的日期').fill('2026-10-07')
   await dialog.getByLabel('回放起点的时刻').fill('12:34')
   await dialog.getByRole('button', { name: '从这里开始' }).click()

@@ -17,6 +17,25 @@ Nothing has been released yet. This entry describes what the application does to
   second, smaller line saying how long ago that bar opened, like "5 天 8 小时前", "3 个月 2 天前" or "4 年 11 个月前": only the two
   largest units (years, months, days, hours, minutes, seconds) are written, and anything under a minute reads "刚刚". While a chart is replaying, "now" is the replay
   moment, not the real clock, so a bar from the replay's start never reads as years ago.
+- **Real Binance market data, built in and key-free.** The local service now connects to Binance's public
+  market data for you: spot and USDⓈ-M perpetual symbols, historical and live candles, tick-by-tick trades, a live
+  order book, 24-hour quotes, and for perpetuals the funding rate and open interest. It is read-only: no account, no
+  API key, no orders. It is on by default and has a switch in Menu › Connections ("币安"); the app only talks to
+  Binance while a panel is actually using it. If the connection drops, the app reconnects on its own with a growing
+  delay, fills in the candles and trades you missed, and refetches the order book; the chart's status badge says
+  why when Binance cannot be reached (for example a region restriction or a rate limit) and never shows sample
+  data. Not available yet, and said so in the panels: bid/ask at the time of each trade, liquidations, order-book
+  history, volume by price level and replay.
+- **Choose the time zone every time is shown in.** Menu › Settings › Time zone sets one display zone for the whole app:
+  your local time (the default), UTC, or any IANA zone such as Asia/Shanghai or America/New_York, listed as "(UTC+8) Shanghai"
+  (offset plus city) with a Common group on top and the rest ordered by offset, searchable by city (including the Chinese
+  name, such as 纽约), zone name, Chinese zone name or UTC offset. The chart time axis and crosshair, data window, replay readout, logs, the ledger and
+  journal tables and the file names of exports all follow it, and a change applies immediately. Each chart can
+  override it under Settings › Time axis › Time zone: follow the global zone (the default), the symbol's exchange
+  zone, UTC or local. Every place where you type a time (replay start, Go to date, custom ranges, All Prices, adding
+  a trade by hand) reads it in the display zone and names that zone next to the input; daylight-saving days are
+  handled by the browser's time-zone data. Daily and longer bars are still labelled by trading day, so they do not
+  shift with the zone. Session hours and cutting days by exchange calendar come in a following update.
 - **A visible expand arrow on the drawing rail's tool groups.** Groups with more than one tool (lines, Fibonacci,
   shapes and so on) used to show only a tiny triangle in the button's corner. Point at one now and an arrow fades in
   at the button's right edge; clicking it opens the group's tools straight away instead of waiting for the hover
@@ -82,6 +101,16 @@ Nothing has been released yet. This entry describes what the application does to
   and a plain-text state: normal, near or breached. Breached cells sort first and get a red border, near ones an amber
   one. The bottom row tells the manual trade lock apart from account locks set by a breached limit, counts what is
   near or breached, and links to Risk Management, where limits are set.
+- **The position line on the chart is laid out like TradingView's.** Its label sits against the price axis and reads
+  the side and size, the profit and a cross; to its left are a reverse button (⇅) and dashed TP / SL blocks that only
+  hold their place for now. Chart settings › 交易 choose how profit is written, separately for the position and for
+  take-profit / stop-loss lines: money, ticks or percent. Take-profit and stop-loss lines show what you would make or
+  lose if they fill. The reverse button can be switched off, and the cross and the reverse button follow the
+  one-tap switch like everywhere else. Manual and imported accounts now get a position line too, read-only (no cross,
+  no reverse button), priced with the live quote; during a replay only the replay account is drawn, because its price
+  is the replayed one. "持仓账户" picks which account is drawn when several hold the instrument (automatic: the oldest
+  account that holds it). Quantities on the lines and fill labels follow the instrument's lot size, like the position
+  book, and a fill label that would sit under the position tag moves out of its way.
 - **Close, reverse and flatten positions from the position book.** Every row ends with a cross, laid out
   like TradingView's Positions page. The cross closes the position at market and cancels that instrument's resting
   orders; on a group row it closes everything in the group in one go and says plainly what it could not close.
@@ -154,8 +183,8 @@ Nothing has been released yet. This entry describes what the application does to
   yesterday's close" switch is now called "Last day change values", as in TradingView.
 - **Time axis context menu.** Right-clicking the time axis now opens its own menu, as in TradingView: Reset time scale
   (Ctrl+Alt+Q, or ⌘⌥Q on a Mac; it resets the bar spacing and the right margin and leaves the price axis alone, like
-  a double-click on the time axis), Time zone with UTC and Local (the current one is ticked; exchange time zones come
-  later), Session breaks as a tick item that shows or hides the day-boundary lines, and More settings… which opens the
+  a double-click on the time axis), Time zone with Follow global, Exchange, UTC and Local (the current one is ticked, and Follow global and Exchange show in grey which zone they currently mean; other cities are chosen
+  in Menu › Settings › Time zone), Session breaks as a tick item that shows or hides the day-boundary lines, and More settings… which opens the
   settings dialog on the Time axis page. Right-clicking inside the chart or on the price axis opens the same menus as before.
 - **Date format list matches TradingView.** Chart settings › Time scale › Date format now offers 18 formats in
   TradingView's order, shown with 1997-09-29 as the example: quarter (Q3 '97, Q3 1997), month names (29 9月 '97,
@@ -198,7 +227,7 @@ Nothing has been released yet. This entry describes what the application does to
   breaks (off by default) now really draw when switched on, as blue vertical lines at each day boundary on intraday
   charts, in the main pane and the indicator panes. "Pin chart to the left when changing the interval" keeps the left edge of the chart at the same
   moment when you change the timeframe. Double-clicking a candle or the last-price line opens the chart settings.
-  Until exchange time zones arrive, "yesterday" and the session breaks are cut at UTC midnight.
+  Until the exchange calendar arrives, "yesterday" and the session breaks are cut at UTC midnight.
 - **Chart right-click menu, rearranged like TradingView's.** Right-clicking the chart now follows TradingView's menu
   from top to bottom: reset chart view, copy price, add alert, buy and sell at the pointer price, lock vertical
   cursor, object tree, templates, remove indicators, settings. Four things ATAS has and TradingView does not are
@@ -227,7 +256,7 @@ Nothing has been released yet. This entry describes what the application does to
   the permission involved, its note, and the full input folded under "看完整输入". Accept runs it, Reject drops it;
   ledger entries open the batch preview first. Requests wait in memory, so a reload clears them (ledger batches are
   stored in the ledger and stay).
-- **Replay trading.** While a chart replays, you can now trade it. Set the starting cash and the commission in the new Replay Trading panel before you press play, then place market, limit, stop and stop-limit orders from the Order Ticket panel (take-profit and stop-loss can go in with the entry; the default size is 1, or 1000 for forex). Orders fill from the real trades being replayed and are recorded in the trade ledger under a replay account that stays apart from your manual and imported ones. The panel shows five tabs for the current run: overview with an equity curve, performance, trade analysis, risk ratios and the list of trades; performance and the trade list can be exported. The numbers are computed by the same code as the Trading Journal. Jumping back to real time (or ending the run) shows the result of the run with buttons to open it in the journal or delete the record; closing the replay only pauses it, and pressing Continue next time brings the account and its pending orders back. The Trading Journal can be filtered by account source to look back over past replays. You can also trade on the chart itself while it replays: Buy and Sell buttons under the legend place market orders at the size in the chart header, a "+" beside the price axis (and the chart's right-click menu) places a limit or stop order at the price under the pointer, working orders and the position are drawn as labelled lines (kind, size, floating profit and loss), you can drag a line to change its price, drag a take-profit or stop-loss out of the position line, click the ✕ or right-click a line to cancel, close or reverse, and every fill is marked with an arrow showing its size and price. Everything goes through the same trade lock as the Order Ticket. Times in the replay control strip and in the Replay Trading panel now follow the chart's time-axis time zone setting (local or UTC), so both show the same moment in the same zone, and the starting-cash field no longer cuts off long numbers in a narrow panel.
+- **Replay trading.** While a chart replays, you can now trade it. Set the starting cash and the commission in the new Replay Trading panel before you press play, then place market, limit, stop and stop-limit orders from the Order Ticket panel (take-profit and stop-loss can go in with the entry; the default size is 1, or 1000 for forex). Orders fill from the real trades being replayed and are recorded in the trade ledger under a replay account that stays apart from your manual and imported ones. The panel shows five tabs for the current run: overview with an equity curve, performance, trade analysis, risk ratios and the list of trades; performance and the trade list can be exported. The numbers are computed by the same code as the Trading Journal. Jumping back to real time (or ending the run) shows the result of the run with buttons to open it in the journal or delete the record; closing the replay only pauses it, and pressing Continue next time brings the account and its pending orders back. The Trading Journal can be filtered by account source to look back over past replays. You can also trade on the chart itself while it replays: Buy and Sell buttons under the legend place market orders at the size in the chart header, a "+" beside the price axis (and the chart's right-click menu) places a limit or stop order at the price under the pointer, working orders and the position are drawn as labelled lines (kind, size, floating profit and loss), you can drag a line to change its price, drag a take-profit or stop-loss out of the position line, click the ✕ or right-click a line to cancel, close or reverse, and every fill is marked with an arrow showing its size and price. Everything goes through the same trade lock as the Order Ticket. Times in the replay control strip and in the Replay Trading panel now follow the chart's time-axis time zone setting, so both show the same moment in the same zone, and the starting-cash field no longer cuts off long numbers in a narrow panel.
 - **Trade lock.** A lock switch with a status light sits in the top bar. While it is on, no order can be placed, changed, cancelled, flattened or reversed, and no order an Agent suggested can be accepted.
   Orders an Agent submits through `window.katana.execution` only wait in the "Pending orders" list until you accept them; the Agent can read orders and positions but cannot trade or touch the lock.
   Behind it sits a replay order engine that fills replay-account orders from the real trades being replayed (market, limit, stop, stop-limit, partial fills, take-profit/stop-loss brackets, commission and slippage).
@@ -742,10 +771,8 @@ Nothing has been released yet. This entry describes what the application does to
 
 - **Chart settings that had nothing behind them.** The chart's "交易会话" (trading session: 24/7,
   regular, extended) button and setting, the "市场时段" (market sessions) page with "显示市场时段",
-  the time axis's "盘前盘后阴影" (pre- and post-market shading) and "时段色带" (session bands), the
-  "事件" (events) page with "显示市场事件" and "时间轴事件标记", and the "交易所" (exchange) choice
-  of the time zone are gone. Choosing them changed nothing on the chart: trading hours, pre-market
-  hours and market events have to come from the data source and no data source provides them, and
-  "交易所" simply drew times in UTC. The time zone is now local or UTC. Saved workspaces that still
-  carry these settings open as before and ignore them; a chart saved with the "交易所" time zone
-  shows local time. They can return once a data source supplies the information.
+  the time axis's "盘前盘后阴影" (pre- and post-market shading) and "时段色带" (session bands), and the
+  "事件" (events) page with "显示市场事件" and "时间轴事件标记" are gone. Choosing them changed nothing on the chart: trading hours, pre-market
+  hours and market events have to come from the data source and no data source provides them. Saved
+  workspaces that still carry these settings open as before and ignore them. They can return once a
+  data source supplies the information.

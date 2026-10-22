@@ -6,6 +6,8 @@ import { Button } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import type { ConsoleController } from '../workspace/store'
 import { usePendingItems } from './use-pending-items'
+import { formatTime } from '../time/format'
+import { useDisplayZone } from '../time/use-display-zone'
 
 // 待确认（决策记录 0018）：Agent 权限为「先问」的东西都在这里，人接受后才会做。每条先给一句话，完整输入折叠着随时能看
 // （MCP 的规矩：确认前先让用户看到输入）。订单接受时锁、账户、场所重新校验（0016）；台账补录要先看一批里有什么，
@@ -19,8 +21,7 @@ const detailText = (detail: unknown): string => {
   return text.length > SHOWN_DETAIL ? `${text.slice(0, SHOWN_DETAIL)}\n…（太长，后面没列出）` : text
 }
 
-const timeText = (at: number): string =>
-  new Date(at).toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const timeText = (at: number): string => formatTime(at)
 
 export function PendingQueueDialog({
   open,
@@ -33,6 +34,7 @@ export function PendingQueueDialog({
   controller: ConsoleController
   onOpenBatches: () => void
 }) {
+  useDisplayZone()
   const items = usePendingItems(controller)
   const locked = useSelector(controller.execution.store, (state) => state.locked)
   const [message, setMessage] = useState('')
