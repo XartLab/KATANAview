@@ -57,7 +57,8 @@ export default defineConfig({
       reuseExistingServer: false,
       env: {
         KATANA_SERVICE_PORT: String(SERVICE_PORT),
-        KATANA_SERVICE_ORIGINS: PAGE_ORIGIN,
+        // 整个应用（APP_ORIGIN）也连这个服务：无障碍回归（e2e/a11y-regression.spec.ts）要在默认工作区里看到行情。
+        KATANA_SERVICE_ORIGINS: `${PAGE_ORIGIN},${APP_ORIGIN}`,
         KATANA_SERVICE_HANDOFF: LANES_HANDOFF,
         // 共用服务不连外网的币安（#325）：币安的用例自己起服务、指向本机的假币安。
         KATANA_BINANCE: 'off',
@@ -85,6 +86,7 @@ export default defineConfig({
             '**/binance.spec.ts',
             '**/training.spec.ts',
             '**/multi-window.spec.ts',
+            '**/a11y-regression.spec.ts',
           ],
         }),
   })),

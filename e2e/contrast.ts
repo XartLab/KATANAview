@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
 
-// 浏览器测试共用的对比度检查（设置窗 e2e/settings-a11y.spec.ts、OKX 一节 e2e/okx-account.spec.ts）。axe 不是项目的依赖，按 WCAG 公式自己量。
+// 浏览器测试共用的对比度检查（设置窗 e2e/settings-a11y.spec.ts、OKX 一节 e2e/okx-account.spec.ts）。整页的场景检查走 axe（e2e/a11y.ts，#475）；这里按 WCAG 公式自己量，用在要逐页、逐图层量的地方。
 
 /**
  * 一个区域里每一段文字的对比度：文字色对着往上叠好的底色（半透明的底一层层叠到不透明的）。
