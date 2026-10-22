@@ -44,6 +44,8 @@ export type HistoryCacheOptions = {
 export type HistoryCache = {
   /** 包一个数据源：source 是数据源 id（块的身份之一，存储拿它分目录）。 */
   wrap(feed: Datafeed, source: string): Datafeed
+  /** 丢掉内存里的热缓存（设置里清空历史缓存时，和存储一起清）。 */
+  clearMemory(): void
 }
 
 const DAY = 86_400_000
@@ -345,7 +347,13 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
     }
   }
 
-  return { wrap }
+  return {
+    wrap,
+    clearMemory() {
+      hot.clear()
+      hotRows = 0
+    },
+  }
 }
 
 /** 给数据源包上块缓存。 */

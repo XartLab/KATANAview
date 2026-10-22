@@ -45,7 +45,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
       // 历史行情的块缓存（#394 PR 5）：数据目录下的 history/，没有数据目录就只用内存；币安与 OKX 回放共用。
       const { vault, dataDir, ...options } = message
       const log = (text: string, error?: unknown) => report(error instanceof Error ? `${text}：${error.message}` : text)
-      const historyCache = createServiceHistoryCache(dataDir, log)
+      const { cache: historyCache, control: historyControl } = createServiceHistoryCache(dataDir, log)
       sources = createLiveSources({
         vault: createVaultFromInit(vault),
         historyCache,
@@ -60,7 +60,12 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
               })
           : undefined,
       })
-      const service = createService({ ...options, hub: sources.hub, credentials: sources.credentials })
+      const service = createService({
+        ...options,
+        hub: sources.hub,
+        credentials: sources.credentials,
+        historyCache: historyControl,
+      })
       starting = Promise.resolve(service)
       port.postMessage({ type: 'ready', port: await service.listen() })
       return

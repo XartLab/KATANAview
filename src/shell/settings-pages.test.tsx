@@ -66,4 +66,11 @@ describe('设置窗口的页表', () => {
     }
     expect(render()).toContain('跟随系统')
   })
+
+  it('回放页：没连上本机服务时不假装有数，写明原因，清空按钮不能点', () => {
+    const page = SETTINGS_PAGES.find((item) => item.id === 'replay')!
+    const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
+    expect(html).toContain('本机服务没连上')
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>清空历史缓存<\/button>/)
+  })
 })

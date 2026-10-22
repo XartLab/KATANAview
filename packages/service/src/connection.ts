@@ -4,7 +4,7 @@
 // 出站堵死按 1013 关、服务关闭按 1001 关。通道的开关、能力判断、续传都在 wire 里（前端与服务共用，一致性测试守着）。
 // 关闭码的选法照 OpenChart 的 Hose（common/hose/README.md，2026-10-16 读）：1002 协议错误、1009 帧太大、1013 过载。
 
-import { createChannelServer, type ChannelLimits, type Role } from '@katanaview/market/wire'
+import { createChannelServer, type ChannelLimits, type HistoryCacheControl, type Role } from '@katanaview/market/wire'
 import type { RawData, WebSocket } from 'ws'
 import { createWriter, type WriterOptions } from './outbound.ts'
 import type { SourceScope } from './sources.ts'
@@ -24,6 +24,7 @@ export type ConnectionOptions = {
   closeGraceMs?: number
   writer?: Partial<WriterOptions>
   channels?: Partial<ChannelLimits>
+  historyCache?: HistoryCacheControl
   log?: (message: string, error?: unknown) => void
 }
 
@@ -56,6 +57,7 @@ export function serveConnection(ws: WebSocket, options: ConnectionOptions): Conn
     resolve: options.scope.resolve,
     role: options.role,
     trading: options.scope.trading?.host,
+    historyCache: options.historyCache,
     send: (text, channel) => writer.push(text, channel),
     congested: () => writer.congested(),
     limits: options.channels,
