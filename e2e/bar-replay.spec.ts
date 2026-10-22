@@ -88,15 +88,49 @@ async function enter(page: Page) {
   await expect(bar(page)).toBeVisible()
 }
 
-/** 进回放模式、点倒数第 n 根柱当起点，返回起点（那根柱的开盘时间）。 */
-async function startByClick(page: Page, back = 30) {
+/**
+ * 逐帧盯着图上最后一根（#440）：控制条一显示回放开始（不再是「选择起点」），之后每一帧图上最后一根都不许晚于 limit，晚了的记下来。
+ * 点起点、选回放周期、前进一根都会换数据，数据换到位之前的那几帧最容易露出实时的完整历史，读一次最终状态看不出来。
+ * 控制条和图在同一次渲染里换，所以「控制条已开始」的那一帧起，图上就不该再有未来的柱；开始以前图还是实时的，不算。
+ */
+const watchFuture = (page: Page, limit: number) =>
+  page.evaluate((limit) => {
+    const watch = window as unknown as { __future?: { stop: boolean; seen: number[] } }
+    if (watch.__future) watch.__future.stop = true
+    const state = { stop: false, seen: [] as number[] }
+    watch.__future = state
+    const tick = () => {
+      const status = document.querySelector('[role="toolbar"][aria-label="回放"] .kc-replay-state [role="status"]')
+      const started = status !== null && status.textContent !== '选择起点'
+      const last = window.panelHarness.chart()?.mainSeries().bars().at(-1)?.time
+      if (started && last !== undefined && last > limit) state.seen.push(last)
+      if (!state.stop) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }, limit)
+
+/** 停止盯帧，返回盯到的、晚于 limit 的最后一根的时间（正常是空的）。 */
+const futureSeen = (page: Page) =>
+  page.evaluate(() => {
+    const watch = (window as unknown as { __future: { stop: boolean; seen: number[] } }).__future
+    watch.stop = true
+    return [...new Set(watch.seen)]
+  })
+
+/**
+ * 进回放模式、点倒数第 n 根柱当起点，返回起点（那根柱的开盘时间）。点下去以后等图上最后一根就是起点那一根再返回
+ * （控制条先显示「已暂停」，图的数据随后才换成回放的）。leak 给了就从点击前开始逐帧盯，最后一根晚于 start + leak 的记下来（futureSeen 读）。
+ */
+async function startByClick(page: Page, back = 30, leak?: number) {
   await enter(page)
   const all = await times(page)
   const start = all[all.length - 1 - back]
   const point = await settledPointOf(page, start)
   await page.mouse.move(point.x, point.y)
+  if (leak !== undefined) await watchFuture(page, start + leak)
   await page.mouse.click(point.x, point.y)
   await expect(state(page)).toHaveText('已暂停')
+  await expect.poll(() => lastTime(page), { timeout: 20_000 }).toBe(start)
   return start
 }
 
@@ -244,7 +278,8 @@ test('快捷键：Shift+↓ 播放 / 暂停，Shift+→ 前进一根；没开回
 
 test('回放周期：自动选择用图表周期，也能手选更小的；手选的每一步按它走', async ({ page }) => {
   await openChart(page, { settings: { timeframe: 'M5' } })
-  const start = await startByClick(page)
+  // 5 分钟的图，回放周期最小 1 分钟、最多走 5 步：回放时刻不会越过起点后的第一根 5 分钟柱，图上最后一根不该晚于 start + 5 分钟。
+  const start = await startByClick(page, 30, 5 * MINUTE)
   await expect(bar(page).getByRole('combobox', { name: '回放周期' })).toContainText('自动选择（5 分钟）')
   const base = await count(page)
 
@@ -259,6 +294,8 @@ test('回放周期：自动选择用图表周期，也能手选更小的；手�
   for (let i = 0; i < 4; i++) await step.click()
   await expect.poll(() => lastTime(page), { timeout: 5_000 }).toBe(start + 5 * MINUTE)
   expect(await count(page)).toBe(base + 1)
+  // 从点起点到走满 5 步，没有哪一帧露出回放时刻之后的柱。
+  expect(await futureSeen(page)).toEqual([])
 
   // 比图表周期大的选项没有；回到自动选择。
   await bar(page).getByRole('combobox', { name: '回放周期' }).click()

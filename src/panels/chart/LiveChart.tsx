@@ -24,9 +24,9 @@ import {
 } from '@katanaview/chart'
 import { frameMs, parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
-import { replayFollows, replayTime } from '../../connections/replay'
+import { currentReplay, replayFollows, replayTime } from '../../connections/replay'
 import { useThemeRevision } from '../../styles/appearance'
 import type { DisplayZone } from '../../time/zone'
 import { downloadText } from '../kit/download'
@@ -368,6 +368,17 @@ export function LiveChart({
     // 只在换图型时跑；设置的其余变化走上面的 applyOptions。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, spacingKind])
+
+  // 换到一段回放（开始、重选起点）时先清掉图上的柱：新数据到之前图上还是上一份（实时的完整历史，或上一段回放走到的位置），
+  // 里面有回放时刻之后的柱，回放里不许看到「未来」（#440）。用 layout effect 是为了不让那份旧数据画出哪怕一帧；
+  // 同一段回放里换周期不清（旧周期的柱最晚也只到回放时刻）。
+  const shownSession = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    if (!api) return
+    const session = replay ? (currentReplay()?.session ?? null) : null
+    if (session !== null && session !== shownSession.current) api.mainSeries().setData([])
+    shownSession.current = session
+  }, [api, connect, replay])
 
   // 设置「换周期时图表靠左」开着：连接换掉（换了周期）时记下图的左边缘，新连接的数据到了（第一次 ready）把左边缘放回去。
   // 区间快捷键、转到日期自己定可见范围，在它们之后用（见 go-to.ts 的 connectChart），所以它们优先。
