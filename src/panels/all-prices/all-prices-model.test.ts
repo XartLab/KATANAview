@@ -6,7 +6,7 @@ import {
   deltaOf,
   highlights,
   nextSort,
-  parseUtcMinute,
+  parseMinute,
   periodRange,
   priceRows,
   pricesCsv,
@@ -79,30 +79,38 @@ describe('所有价格的时段', () => {
     expect(periodRange('today', at('2026-10-08T23:59:59.999Z'), NO_CUSTOM)?.start).toBe(at('2026-10-08T00:00:00Z'))
   })
 
-  it('自定义：起止按 UTC 到分钟，止那一刻不含；止留空是到现在、实时加；写错或起不早于止是 null', () => {
-    expect(periodRange('custom', now, { start: '2026-10-06 08:00', end: '2026-10-07' })).toEqual({
+  it('自定义：起止按显示时区（这里传 UTC）到分钟，止那一刻不含；止留空是到现在、实时加；写错或起不早于止是 null', () => {
+    expect(periodRange('custom', now, { start: '2026-10-06 08:00', end: '2026-10-07' }, 'utc')).toEqual({
       start: at('2026-10-06T08:00:00Z'),
       end: at('2026-10-07T00:00:00Z') - 1,
       live: false,
     })
-    expect(periodRange('custom', now, { start: '2026-10-08', end: '' })).toEqual({
+    expect(periodRange('custom', now, { start: '2026-10-08', end: '' }, 'utc')).toEqual({
       start: at('2026-10-08T00:00:00Z'),
       end: Infinity,
       live: true,
     })
-    expect(periodRange('custom', now, { start: '2026-10-08', end: '2026-10-09' })).toMatchObject({ live: true })
-    expect(periodRange('custom', now, { start: '2026-10-08', end: '2026-10-08' })).toBeNull()
-    expect(periodRange('custom', now, { start: '昨天', end: '' })).toBeNull()
-    expect(periodRange('custom', now, { start: '', end: '' })).toBeNull()
+    expect(periodRange('custom', now, { start: '2026-10-08', end: '2026-10-09' }, 'utc')).toMatchObject({ live: true })
+    expect(periodRange('custom', now, { start: '2026-10-08', end: '2026-10-08' }, 'utc')).toBeNull()
+    expect(periodRange('custom', now, { start: '昨天', end: '' }, 'utc')).toBeNull()
+    expect(periodRange('custom', now, { start: '', end: '' }, 'utc')).toBeNull()
   })
 
-  it('UTC 时刻的写法：日期，或日期加时分（空格或 T 隔开）；月日不存在的不认', () => {
-    expect(parseUtcMinute('2026-10-08')).toBe(at('2026-10-08T00:00:00Z'))
-    expect(parseUtcMinute(' 2026-10-08 13:05 ')).toBe(at('2026-10-08T13:05:00Z'))
-    expect(parseUtcMinute('2026-10-08T13:05')).toBe(at('2026-10-08T13:05:00Z'))
-    expect(parseUtcMinute('2026-02-30')).toBeNull()
-    expect(parseUtcMinute('2026-10-08 24:00')).toBeNull()
-    expect(parseUtcMinute('10/08/2026')).toBeNull()
+  it('时刻的写法（按 UTC）：日期，或日期加时分（空格或 T 隔开）；月日不存在的不认', () => {
+    expect(parseMinute('2026-10-08', 'utc')).toBe(at('2026-10-08T00:00:00Z'))
+    expect(parseMinute(' 2026-10-08 13:05 ', 'utc')).toBe(at('2026-10-08T13:05:00Z'))
+    expect(parseMinute('2026-10-08T13:05', 'utc')).toBe(at('2026-10-08T13:05:00Z'))
+    expect(parseMinute('2026-02-30', 'utc')).toBeNull()
+    expect(parseMinute('2026-10-08 24:00', 'utc')).toBeNull()
+    expect(parseMinute('10/08/2026', 'utc')).toBeNull()
+  })
+
+  it('按显示时区解读：上海 13:05 是 UTC 05:05，纽约夏令时 13:05 是 UTC 17:05', () => {
+    expect(parseMinute('2026-10-08 13:05', 'Asia/Shanghai')).toBe(at('2026-10-08T05:05:00Z'))
+    expect(parseMinute('2026-07-08 13:05', 'America/New_York')).toBe(at('2026-07-08T17:05:00Z'))
+    expect(periodRange('custom', now, { start: '2026-10-08', end: '2026-10-09' }, 'Asia/Shanghai')).toMatchObject({
+      start: at('2026-10-07T16:00:00Z'),
+    })
   })
 })
 

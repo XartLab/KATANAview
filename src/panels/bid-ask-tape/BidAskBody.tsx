@@ -22,6 +22,7 @@ import {
   type BidAskStatus,
 } from './bid-ask-painter'
 import { bidAskView } from './bid-ask-settings'
+import { formatFileStamp } from '../../time/format'
 
 // Bid/Ask Tape 主体（主线程这一半）：段数一行、列头是 DOM；行交给画图 Worker 画，成交也在 Worker 里收（bid-ask-painter.ts）。
 // 冻结与清空是成交带类面板共用的（kit/freeze-clear.ts）。
@@ -81,10 +82,7 @@ function SpreadList({
   const onReport = (report: unknown) => {
     const message = report as BidAskStatus | BidAskExport
     if (message.type === 'status') return setStatus(message)
-    downloadText(
-      message.text,
-      `${symbol.replace(/[@/]/g, '_')}-bid-ask-tape-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.csv`,
-    )
+    downloadText(message.text, `${symbol.replace(/[@/]/g, '_')}-bid-ask-tape-${formatFileStamp(Date.now())}.csv`)
   }
   // 右键菜单照 ATAS 的 Bid/Ask Tape：Freeze、Save to file、Settings、Clone window、Reset。
   const [freeze, clear] = freezeClearEntries(instance.id, frozen)

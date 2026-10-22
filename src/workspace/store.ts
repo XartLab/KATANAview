@@ -48,6 +48,8 @@ import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { collectPending, createProposals, type PendingItem } from './proposals'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
+import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
+import { displayClock } from '../time/clock'
 import { applyAlertAction, conditionName, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
 import {
   applySymbolFavoriteAction,
@@ -116,6 +118,9 @@ export type ConsoleState = {
   archiveStatus: ArchiveStatus
 }
 
+/** 第一次打开（偏好里还没有 connections）默认连上内置的币安公开行情（#325）；用户在连接窗关掉以后存成 []，之后不再自动打开。 */
+const DEFAULT_CONNECTIONS = ['service:binance']
+
 /** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、品种收藏、已连接的数据源、自选列表、价格告警、目标组合、提示音。 */
 function loadPrefs(storage: StoragePort): Prefs {
   const empty: Prefs = {
@@ -124,7 +129,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     indicatorRecents: [],
     timeframeFolds: [],
     customIntervals: [],
-    connections: [],
+    connections: DEFAULT_CONNECTIONS,
     agent: DEFAULT_AGENT,
     agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists(null),
@@ -132,6 +137,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     targets: [],
     sound: decodeSoundSettings(null),
     oneTap: false,
+    displayZone: DEFAULT_DISPLAY_ZONE,
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -143,7 +149,8 @@ function loadPrefs(storage: StoragePort): Prefs {
       indicatorRecents: list(value.indicatorRecents).slice(0, 20),
       timeframeFolds: list(value.timeframeFolds),
       customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
-      connections: list(value.connections).filter(isDataSourceId),
+      connections:
+        value.connections === undefined ? DEFAULT_CONNECTIONS : list(value.connections).filter(isDataSourceId),
       agent: decodeAgentPref(value.agent),
       agentPermissions: decodeAgentPermissions(value.agentPermissions),
       watchlists: decodeWatchlists(value.watchlists),
@@ -151,6 +158,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       targets: decodeTargets(value.targets),
       sound: decodeSoundSettings(value.sound),
       oneTap: value.oneTap === true,
+      displayZone: decodeDisplayZone(value.displayZone),
     }
   } catch {
     return empty
@@ -196,6 +204,8 @@ export function createConsoleController(
     storage,
     replay: appReplayPort(),
     specFor: appSpecFor,
+    // 风控按显示时区切「今天」（决策记录 0023）；网关的包不知道显示时区，时钟由这里给。
+    clock: displayClock,
     log,
   }),
   { locks = createWindowLocks({ manager: null, channel: null }), bridge = createLinkBridge(null) }: WindowPorts = {},
@@ -785,6 +795,13 @@ export function createConsoleController(
     setOneTap: (on: boolean) => {
       const prefs = freshPrefs()
       if (prefs.oneTap !== on) commitPrefs({ ...prefs, oneTap: on })
+    },
+    /** 显示时区（全局一个，所有面板与图表共用，图表可单独改）：从存储现读再改；不认识的名字不改。 */
+    setDisplayZone: (zone: DisplayZone) => {
+      const next = parseDisplayZone(zone)
+      if (next === null) return
+      const prefs = freshPrefs()
+      if (prefs.displayZone !== next) commitPrefs({ ...prefs, displayZone: next })
     },
     /** 提示音的总音量与静音：从存储现读再改（别的标签页可能刚改过）。 */
     setSound: (patch: Partial<SoundSettings>) => {

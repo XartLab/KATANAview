@@ -1,5 +1,5 @@
 import { dec } from '@katanaview/ledger'
-import type { Limit, LimitAction } from './types'
+import type { Limit, LimitAction } from './types.ts'
 
 // 什么算「放宽」（决策记录 0021）：让交易更自由的任何改动。放宽要冷却，收紧和新增立即生效（照 RTS 12D：降低立即实施，调高要冷却）。
 // 每个字段定好方向，只有「更大 = 更宽」一种：判不出方向的字段不存在，所以不会漏判。

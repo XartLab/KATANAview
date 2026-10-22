@@ -1,4 +1,5 @@
 import type { Trade } from '@katanaview/chart'
+import { subscribeDisplayZone } from '../../time/current'
 import type { PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import type { SizeFormat } from '../kit/quantity-format'
 import type { ColumnState } from '../kit/types'
@@ -176,6 +177,10 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
       report({ live: false })
     }
   }, ROLL_CHECK_MS)
+  // 显示时区变了：自定义起止按显示时区读，同样的字对应另一段时间，要重新要；日、周、月的界落在 UTC，不跟时区。
+  const stopZone = subscribeDisplayZone(() => {
+    if (view.period === 'custom') load()
+  })
   load()
 
   /** 按现在的排序取行，排序或数据变了才重排。 */
@@ -237,6 +242,7 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
     dispose() {
       request?.abort()
       stop()
+      stopZone()
       clearInterval(roll)
     },
   }

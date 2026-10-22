@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { createRiskStore, parseRiskData, RISK_KEY } from './store'
-import { emptyRiskData, HISTORY_MAX, type HistoryEntry, type RiskData } from './types'
+import { createRiskStore, parseRiskData, RISK_KEY } from './store.ts'
+import { emptyRiskData, HISTORY_MAX, type HistoryEntry, type RiskData } from './types.ts'
 
 // 存储（决策记录 0021）：读坏了不悄悄当作没有限额；存储用不了只在本次会话里有；历史有上限。
 

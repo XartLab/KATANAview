@@ -35,7 +35,14 @@ async function startProcess(extraEnv: Record<string, string> = {}): Promise<{ po
   // 每次起进程都从空的输出开始：上一个进程已经打过「地址与 token 写在」，不清空的话这次会立刻返回，读不到这次的输出。
   output = ''
   const spawned = spawn(process.execPath, ['--no-warnings', '--experimental-strip-types', ENTRY], {
-    env: { ...process.env, KATANA_SERVICE_HANDOFF: handoffFile, KATANA_SERVICE_ORIGINS: ORIGIN, ...extraEnv },
+    // KATANA_BINANCE=off：测试不装配币安连接器（它默认连真币安，只在有订阅时才连，这里用不到）。
+    env: {
+      ...process.env,
+      KATANA_SERVICE_HANDOFF: handoffFile,
+      KATANA_SERVICE_ORIGINS: ORIGIN,
+      KATANA_BINANCE: 'off',
+      ...extraEnv,
+    },
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
   })
   child = spawned

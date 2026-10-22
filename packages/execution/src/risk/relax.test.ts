@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { isLoosening } from './relax'
-import { LIMIT_KINDS, type Limit } from './types'
+import { isLoosening } from './relax.ts'
+import { LIMIT_KINDS, type Limit } from './types.ts'
 
 // 什么算放宽（决策记录 0021）：每个字段更大 = 更宽（日盈上限调高也是放宽：更晚才锁住自己），动作变弱、删除是放宽，新增不是。
 

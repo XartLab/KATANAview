@@ -10,8 +10,8 @@ import {
   notionalOf,
   orderReserveOf,
   type MarginInstrumentIn,
-} from './margin'
-import type { MaintenanceBracket } from './margin-rules'
+} from './margin.ts'
+import type { MaintenanceBracket } from './margin-rules.ts'
 
 // 永续合约保证金计算的单测（决策记录 0026）。每个数都是手算的，算式写在用例里；强平价另有一条用币安帮助中心的官方算例核对
 // （两个仓位都对上到 0.01），默认档位与挂单冻结规则仍是待核对项，见 margin-rules.ts。

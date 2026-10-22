@@ -1,0 +1,135 @@
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import type { Quote24h } from '@katanaview/market'
+import type { FakeBinance } from '../../dev/fake-binance.ts'
+import { createQuotes } from './quotes.ts'
+import { futuresRest, marketsOn, sampleExchange, spotRest, until, wait } from '../../dev/binance-test-support.ts'
+
+let fake: FakeBinance
+afterEach(async () => {
+  await (fake as FakeBinance | undefined)?.close()
+  fake = undefined as unknown as FakeBinance
+})
+
+const mini = (symbol: string, close: number, open: number, quote: number) => ({
+  e: '24hrMiniTicker',
+  s: symbol,
+  c: String(close),
+  o: String(open),
+  h: '0',
+  l: '0',
+  v: '1',
+  q: String(quote),
+})
+const mark = (symbol: string, price: number, rate: number) => ({
+  e: 'markPriceUpdate',
+  s: symbol,
+  p: String(price),
+  r: String(rate),
+})
+
+describe('24 小时行情', () => {
+  it('REST 一次取全部：现货发 type=MINI；最新价、涨跌幅（%）、成交额来自真实样本', async () => {
+    fake = await sampleExchange()
+    const quotes = createQuotes(marketsOn(fake))
+    await quotes.load()
+    expect(fake.requests.find((request) => request.path === '/api/v3/ticker/24hr')!.query).toEqual({ type: 'MINI' })
+    const spot = quotes.snapshot().get('BTCUSDT@binance')!
+    expect(spot.last).toBe(Number(spotRest.spot_ticker24hr.lastPrice))
+    const open = Number(spotRest.spot_ticker24hr.openPrice)
+    expect(spot.changePercent).toBeCloseTo(((spot.last - open) / open) * 100, 9)
+    expect(spot.quoteVolume).toBe(Number(spotRest.spot_ticker24hr.quoteVolume))
+    const perp = quotes.snapshot().get('BTCUSDT.P@binance')!
+    expect(perp.last).toBe(Number(futuresRest.fut_ticker24hr.lastPrice))
+    expect(perp.fundingRate).toBeUndefined() // 资金费率要等标记价流
+  })
+
+  it('一个产品取不到（永续被地区限制）：另一个照给；都取不到才报错', async () => {
+    fake = await sampleExchange()
+    fake.on('perp', '/fapi/v1/ticker/24hr', { status: 451, body: {} })
+    const quotes = createQuotes(marketsOn(fake))
+    await quotes.load()
+    expect([...quotes.snapshot().keys()]).toEqual(['BTCUSDT@binance'])
+    fake.on('spot', '/api/v3/ticker/24hr', { status: 451, body: {} })
+    await expect(createQuotes(marketsOn(fake)).load()).rejects.toMatchObject({ kind: 'blocked' })
+  })
+
+  it('订阅：先给 REST 的当前值；!miniTicker@arr 来了更新就推（只推订阅者要的 ref）', async () => {
+    fake = await sampleExchange()
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000 })
+    const got: ReadonlyMap<string, Quote24h>[] = []
+    const stop = quotes.subscribe(['BTCUSDT@binance'], (batch) => got.push(batch))
+    await until(() => got.length === 1)
+    expect(got[0].get('BTCUSDT@binance')!.last).toBe(81650.26)
+    await until(() => fake.sockets('spot').length === 1 && fake.sockets('spot')[0].streams.has('!miniTicker@arr'))
+    fake.sockets('spot')[0].push('!miniTicker@arr', [mini('BTCUSDT', 82000, 80000, 123456), mini('ETHUSDT', 1, 1, 1)])
+    await until(() => got.length === 2)
+    expect(got[1].size).toBe(1)
+    expect(got[1].get('BTCUSDT@binance')).toMatchObject({ last: 82000, changePercent: 2.5, quoteVolume: 123456 })
+    expect(got[1].get('BTCUSDT@binance')!.markPrice).toBeUndefined() // 现货没有标记价
+    stop()
+    await until(() => fake.sockets('spot').length === 0)
+  })
+
+  it('永续：标记价流给资金费率，持仓量 = REST 的基础币数量 × 标记价（计价货币口径）', async () => {
+    fake = await sampleExchange()
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000 })
+    const got: ReadonlyMap<string, Quote24h>[] = []
+    const stop = quotes.subscribe(['BTCUSDT.P@binance'], (batch) => got.push(batch))
+    await until(() => got.length >= 1)
+    await until(() => fake.sockets('market').length === 1 && fake.sockets('market')[0].streams.has('!markPrice@arr'))
+    // 持仓量先到（REST），再来标记价。
+    await until(() => fake.count('perp', '/fapi/v1/openInterest') >= 1)
+    fake.sockets('market')[0].push('!markPrice@arr', [mark('BTCUSDT', 80000, 0.0001)])
+    await until(() => got.some((batch) => batch.get('BTCUSDT.P@binance')?.fundingRate === 0.0001))
+    const latest = got
+      .findLast((batch) => batch.get('BTCUSDT.P@binance')?.fundingRate !== undefined)!
+      .get('BTCUSDT.P@binance')!
+    expect(latest.openInterest).toBeCloseTo(Number(futuresRest.fut_openInterest.openInterest) * 80000, 3)
+    expect(latest.markPrice).toBe(80000)
+    stop()
+  })
+
+  it('持仓量只对订阅了的永续轮询；现货订阅者不会引来 fapi 请求', async () => {
+    fake = await sampleExchange()
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000 })
+    const stop = quotes.subscribe(['BTCUSDT@binance'], () => {})
+    await wait(100)
+    expect(fake.count('perp', '/fapi/v1/openInterest')).toBe(0)
+    expect(fake.sockets('market')).toHaveLength(0)
+    stop()
+  })
+
+  it('多个订阅者共用一个持仓量轮询：同一个永续不会因为订阅者多而被重复请求；全退订后停', async () => {
+    fake = await sampleExchange()
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 100 })
+    const stops = [
+      quotes.subscribe(['BTCUSDT.P@binance'], () => {}),
+      quotes.subscribe(['BTCUSDT.P@binance'], () => {}),
+      quotes.subscribe(['BTCUSDT.P@binance', 'ETHUSDT.P@binance'], () => {}),
+    ]
+    const countOf = (symbol: string) =>
+      fake.requests.filter((request) => request.path === '/fapi/v1/openInterest' && request.query.symbol === symbol)
+        .length
+    await wait(30)
+    expect(countOf('BTCUSDT')).toBe(1)
+    expect(countOf('ETHUSDT')).toBe(1)
+    await wait(260) // 约 2 到 3 个轮询周期：每周期每个品种一次，不是每个订阅者一次
+    expect(countOf('BTCUSDT')).toBeLessThanOrEqual(5)
+    expect(countOf('BTCUSDT')).toBeGreaterThanOrEqual(3)
+    stops.forEach((stop) => stop())
+    await wait(30)
+    const settled = fake.count('perp', '/fapi/v1/openInterest')
+    await wait(250)
+    expect(fake.count('perp', '/fapi/v1/openInterest')).toBe(settled)
+  })
+
+  it('持仓量轮询碰到限频就收手，不继续顶着发', async () => {
+    fake = await sampleExchange()
+    fake.on('perp', '/fapi/v1/openInterest', { status: 429, headers: { 'retry-after': '1' }, body: {} })
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000 })
+    const stop = quotes.subscribe(['BTCUSDT.P@binance', 'ETHUSDT.P@binance'], () => {})
+    await wait(150)
+    expect(fake.count('perp', '/fapi/v1/openInterest')).toBe(1)
+    stop()
+  })
+})

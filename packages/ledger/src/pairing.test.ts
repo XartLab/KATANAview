@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { D } from './num'
-import { pairFills, unrealizedPnl } from './pairing'
-import { fill, INDEX_FUTURE, INVERSE, PERP, SPOT, STOCK, usdt } from './test-data'
+import { D } from './num.ts'
+import { pairFills, unrealizedPnl } from './pairing.ts'
+import { fill, INDEX_FUTURE, INVERSE, PERP, SPOT, STOCK, usdt } from './test-data.ts'
 
 describe('配对：FIFO', () => {
   it('一开一平：盈亏、跳数、手续费分摊', () => {

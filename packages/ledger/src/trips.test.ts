@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { createLedger } from './ledger-store'
-import { dec } from './num'
-import { pairFills, type FillIn, type Leg, type SpecIn } from './pairing'
-import { createMemoryPort } from './port'
-import { BTC_PERP, ETH_PERP, fill, PERP, SPOT, T0, trade, usdt } from './test-data'
-import { buildTrips, type TripFill } from './trips'
-import type { CostMethod, Money } from './types'
+import { createLedger } from './ledger-store.ts'
+import { dec } from './num.ts'
+import { pairFills, type FillIn, type Leg, type SpecIn } from './pairing.ts'
+import { createMemoryPort } from './port.ts'
+import { BTC_PERP, ETH_PERP, fill, PERP, SPOT, T0, trade, usdt } from './test-data.ts'
+import { buildTrips, type TripFill } from './trips.ts'
+import type { CostMethod, Money } from './types.ts'
 
 const sum = (lists: readonly Money[][]): Record<string, string> => {
   const total: Record<string, ReturnType<typeof dec>> = {}

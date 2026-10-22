@@ -1,9 +1,11 @@
 import type { Bar } from '@katanaview/chart'
+import { formatIso } from '../../time/format'
+import type { DisplayZone } from '../../time/zone'
 
 // 导出图表数据（CSV）的文本：纯函数，下载在 LiveChart.tsx 的 exportChartData。
 // 照 TradingView 的 Export chart data，2026-10-10 读自 tradingview.com 帮助中心的布局指南页（功能在 Manage layouts 菜单里、下载 CSV）、
 // quantnomad.com 与 blog.traderspost.io 的实测文章：文件含时间、开高低收、成交量与图上各指标的值，范围是图上已加载的数据，
-// 时间可选 UNIX 时间戳或 ISO（例 2020-07-21T06:00:00Z）。我们只出 ISO 8601，带时区：按图表的时区设置，UTC 写 Z，本地写 ±hh:mm。
+// 时间可选 UNIX 时间戳或 ISO（例 2020-07-21T06:00:00Z）。我们只出 ISO 8601，带时区：按图表实际用的时区（formatIso），UTC 写 Z，其余写 ±hh:mm。
 // 列名用英文（time、open、high、low、close、volume），分析软件直接认；指标列的名字就是图例上的名字。
 
 export type CsvPlot = { title: string; values: readonly (number | null)[] }
@@ -14,23 +16,9 @@ export type ChartCsvInput = {
   bars: readonly Bar[]
   /** 价格的小数位（图上用的那个）。 */
   precision: number
-  timeZone: 'local' | 'utc'
+  /** 时间写成哪个时区：图表实际用的那个（UTC 写 Z，其余写那一刻的偏移）。 */
+  timeZone: DisplayZone
   studies: readonly CsvStudy[]
-}
-
-const two = (value: number) => String(value).padStart(2, '0')
-
-/**
- * 毫秒时间戳 → ISO 8601。UTC 写 Z，本地写那一刻的偏移（夏令时、半点偏移都按那一刻算）。
- * milliseconds：带不带毫秒（非时间柱几根可以同一秒开，整份文件统一）。
- */
-export function isoTime(time: number, zone: 'local' | 'utc', milliseconds = false): string {
-  const offset = zone === 'utc' ? 0 : -Math.round(new Date(time).getTimezoneOffset())
-  // 把时间挪上偏移再按 UTC 读，读出来的就是那个时区的墙上时间。
-  const wall = new Date(time + offset * 60_000).toISOString().slice(0, milliseconds ? 23 : 19)
-  if (zone === 'utc') return `${wall}Z`
-  const abs = Math.abs(offset)
-  return `${wall}${offset < 0 ? '-' : '+'}${two(Math.floor(abs / 60))}:${two(abs % 60)}`
 }
 
 /** 按小数位写；没有值、不是有限数留空。 */
@@ -60,7 +48,7 @@ export function chartCsv({ bars, precision, timeZone, studies }: ChartCsvInput):
   const lines = [['time', 'open', 'high', 'low', 'close', 'volume', ...columns.map((column) => column.name)].map(field)]
   bars.forEach((bar, index) => {
     lines.push([
-      isoTime(bar.time, timeZone, milliseconds),
+      formatIso(bar.time, timeZone, milliseconds),
       fixed(bar.open, precision),
       fixed(bar.high, precision),
       fixed(bar.low, precision),

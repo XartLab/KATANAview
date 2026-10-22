@@ -8,10 +8,10 @@ import {
   createMemoryPort,
 } from '@katanaview/ledger'
 import { T0 } from '@katanaview/ledger/testing'
-import { createGateway } from './gateway'
-import type { MarginRules } from './margin-rules'
-import { createFakeReplayPort, rawPrint } from './test-port'
-import type { OrderRequest } from './types'
+import { createGateway } from './gateway.ts'
+import type { MarginRules } from './margin-rules.ts'
+import { createFakeReplayPort, rawPrint } from './test-port.ts'
+import type { OrderRequest } from './types.ts'
 
 // 永续合约的保证金模式与杠杆在 Execution Gateway 里的行为（决策记录 0026）：改杠杆、改保证金模式的规则，下单按可用保证金校验，
 // 持仓带杠杆与保证金，现货不受影响。回放用测试自己放的逐笔成交，最小价位 1；手算的结果写在用例注释里。

@@ -35,15 +35,21 @@ describe('图表设置里没有数据源给不了的入口', () => {
     expect(toolIds).toEqual(expect.arrayContaining(['screenshot', 'goToDate', 'settings']))
   })
 
-  it('时区只剩本地和 UTC', () => {
+  it('时区四项：跟随全局（默认）、交易所、UTC、本地', () => {
     const timezone = chartSpec.fields.find((field) => field.key === 'timezone')
-    expect(timezone?.type === 'enum' && timezone.options.map(([id]) => id)).toEqual(['utc', 'local'])
+    expect(timezone?.type === 'enum' && timezone.options.map(([id]) => id)).toEqual([
+      'global',
+      'exchange',
+      'utc',
+      'local',
+    ])
   })
 
-  it('旧存档里这些键被忽略，存成「交易所」的时区按默认（本地）读，别的设置照常生效', () => {
+  it('旧存档里这些键被忽略，别的设置照常生效；时区存的是什么读什么，没存是跟随全局', () => {
     const settings = resolveSettings(chartSpec, oldSave as never)
     for (const key of REMOVED) expect(Object.keys(settings)).not.toContain(key)
-    expect(settings.timezone).toBe('local')
+    expect(settings.timezone).toBe('exchange')
+    expect(resolveSettings(chartSpec, {}).timezone).toBe('global')
     expect(settings.grid).toBe('both')
     // 存的是 UTC 的照常读。
     expect(resolveSettings(chartSpec, { timezone: 'utc' }).timezone).toBe('utc')
@@ -53,7 +59,7 @@ describe('图表设置里没有数据源给不了的入口', () => {
     const config = { ...emptyConfig(), settings: oldSave } as never
     const next = setSetting(chartSpec, config, 'cursor', 'dot')
     if (typeof next === 'string') throw new Error(next)
-    expect(next.settings).toEqual({ grid: 'both', cursor: 'dot' })
+    expect(next.settings).toEqual({ grid: 'both', cursor: 'dot', timezone: 'exchange' })
   })
 
   it('旧存档的工具条里留着「交易会话」：排序与隐藏都不认它，别的工具照旧', () => {
