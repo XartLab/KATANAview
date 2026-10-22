@@ -220,12 +220,16 @@ describe('实时 K 线 subscribeBars', () => {
       body: Number(query.startTime) <= now ? [klineRow(Math.floor(now / MINUTE) * MINUTE, 7)] : [],
     }))
     const { got, status, conn, stop } = await subscribe()
+    // 订阅时刻由 subscribeBars 自己取，比上面的 now 晚几毫秒：只断言它落在 now 与订阅返回之间。
+    const subscribed = Date.now()
     await until(() => status.some(([ok]) => ok))
     const first = conn()
     first.drop()
     await until(() => fake.sockets('spot').length === 1 && fake.sockets('spot')[0] !== first)
     await until(() => got.length === 1, '没有补上')
-    expect(Number(fake.requests.at(-1)!.query.startTime)).toBe(now - MINUTE)
+    const startTime = Number(fake.requests.at(-1)!.query.startTime)
+    expect(startTime).toBeGreaterThanOrEqual(now - MINUTE)
+    expect(startTime).toBeLessThanOrEqual(subscribed - MINUTE)
     stop()
   })
 
