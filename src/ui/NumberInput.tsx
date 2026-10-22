@@ -127,6 +127,7 @@ export function NumberInput({
         role="spinbutton"
         inputMode="decimal"
         aria-label={label}
+        aria-invalid={invalid ? true : undefined}
         aria-valuenow={value}
         aria-valuemin={min}
         aria-valuemax={max}

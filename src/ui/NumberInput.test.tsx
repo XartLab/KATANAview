@@ -17,4 +17,12 @@ describe('NumberInput 的结构', () => {
     expect(html).not.toContain('<button')
     expect(html).not.toContain('role="slider"')
   })
+
+  it('invalid 时输入框带 aria-invalid（不只靠红框），合法时没有这个属性（#472 U-03）', () => {
+    const bad = renderToStaticMarkup(<NumberInput value={0} label="价格" invalid onValue={() => {}} />)
+    expect(bad).toContain('aria-invalid="true"')
+    expect(bad).toContain('k-num err')
+    const ok = renderToStaticMarkup(<NumberInput value={1} label="价格" onValue={() => {}} />)
+    expect(ok).not.toContain('aria-invalid')
+  })
 })

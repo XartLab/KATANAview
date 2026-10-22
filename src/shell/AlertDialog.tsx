@@ -105,6 +105,8 @@ export function AlertDialog({
   const onNoteKey = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) save()
   }
+  // 价格填 0（或更小）只有红框读屏读不到：红框之外给一句话，输入框同时带 aria-invalid（NumberInput 的 invalid）。
+  const priceProblem = price > 0 ? null : '价格要大于 0'
   const side = last === null ? null : price > last ? '在现价上面' : price < last ? '在现价下面' : '等于现价'
 
   return (
@@ -195,8 +197,8 @@ export function AlertDialog({
             onKeyDown={onNoteKey}
           />
         </label>
-        <p className={`kc-alert-message${message || gone ? ' is-bad' : ''}`} role="status">
-          {gone ? '这条告警已经删了' : (message ?? '')}
+        <p className={`kc-alert-message${message || gone || priceProblem ? ' is-bad' : ''}`} role="status">
+          {gone ? '这条告警已经删了' : (message ?? priceProblem ?? '')}
         </p>
       </div>
     </ConsoleDialog>
