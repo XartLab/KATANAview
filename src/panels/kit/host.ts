@@ -5,6 +5,7 @@ import type { AgentPref } from '../../connections/agents'
 import type { ReplaySave } from '../../connections/replay'
 import type { ExecutionGateway, RiskAction, RiskActionResult } from '@katanaview/execution'
 import type { LedgerAction, LedgerResult, Ledger } from '@katanaview/ledger'
+import type { HotkeyBindings } from '../../hotkeys/bindings'
 import type { DisplayZone } from '../../time/zone'
 import { createContext, useContext } from 'react'
 import type { Appearance } from '../../styles/appearance'
@@ -51,6 +52,8 @@ export type Prefs = {
   oneTap: boolean
   /** 显示时区（用户 2026-10-17 定的，默认本地）：所有面板、图表的时间都按它写；图表可以单独改（设置 › 时间轴 › 时区）。见 0023。 */
   displayZone: DisplayZone
+  /** 用户改过的快捷键（#239，设置 › 快捷键）：只记改过的动作，没改过的用快捷键表里的默认键。见 0015。 */
+  hotkeys: HotkeyBindings
 }
 
 /** 面板看得到的工作区：每个工作区里有哪些面板、存着的回放会话（只读；会话的修改走 panelAction 的 replaySession）。 */

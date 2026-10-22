@@ -55,6 +55,8 @@ import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sou
 import { decodeAppearance, sameAppearance, type Appearance } from '../styles/appearance'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
 import { displayClock } from '../time/clock'
+import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
+import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { applyAlertAction, conditionName, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
 import {
   applySymbolFavoriteAction,
@@ -147,6 +149,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     appearance: decodeAppearance(null),
     oneTap: false,
     displayZone: DEFAULT_DISPLAY_ZONE,
+    hotkeys: {},
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -169,6 +172,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       appearance: decodeAppearance(value.appearance),
       oneTap: value.oneTap === true,
       displayZone: decodeDisplayZone(value.displayZone),
+      hotkeys: decodeHotkeyBindings(value.hotkeys),
     }
   } catch {
     return empty
@@ -875,6 +879,17 @@ export function createConsoleController(
       if (next === null) return
       const prefs = freshPrefs()
       if (prefs.displayZone !== next) commitPrefs({ ...prefs, displayZone: next })
+    },
+    /** 改一个快捷键（设置 › 快捷键）：keys 是新的键（空数组 = 清除），null 是恢复默认。撞车由设置页先查，这里不拦。 */
+    setHotkey: (id: HotkeyId, keys: readonly string[] | null) => {
+      const prefs = freshPrefs()
+      const hotkeys = bindHotkey(prefs.hotkeys, id, keys)
+      if (hotkeys !== prefs.hotkeys) commitPrefs({ ...prefs, hotkeys })
+    },
+    /** 全部快捷键恢复默认。 */
+    resetHotkeys: () => {
+      const prefs = freshPrefs()
+      if (Object.keys(prefs.hotkeys).length > 0) commitPrefs({ ...prefs, hotkeys: {} })
     },
     /** 提示音的总音量与静音：从存储现读再改（别的标签页可能刚改过）。 */
     setSound: (patch: Partial<SoundSettings>) => {

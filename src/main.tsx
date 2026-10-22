@@ -18,6 +18,7 @@ import { playSound } from './panels/kit/alert-sound'
 import { startAlertMonitor } from './workspace/alert-monitor'
 import { followAppearance } from './workspace/follow-appearance'
 import { followDisplayZone } from './workspace/follow-display-zone'
+import { followHotkeys } from './workspace/follow-hotkeys'
 import { followSoundSettings } from './workspace/follow-sound'
 import { createWindowLocks } from './workspace/window-locks'
 import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from './workspace/store'
@@ -85,6 +86,9 @@ import.meta.hot?.dispose(stopSound)
 // 显示时区同理：偏好变了，这个线程里的镜像（src/time/current.ts）跟着改；画图 Worker 另有一份，下面发给它。
 const stopZone = followDisplayZone(controller)
 import.meta.hot?.dispose(stopZone)
+// 改过的快捷键同理：按键匹配和菜单上标的键读 src/hotkeys/bindings.ts 的镜像。
+const stopHotkeys = followHotkeys(controller)
+import.meta.hot?.dispose(stopHotkeys)
 // 告警判定：开着几个标签页时只让一个判断（Web Locks 选出来，那一个关了下一个接上）；没有 Web Locks 的浏览器每个标签页各判各的。
 // 提示音由判断的那个标签页响（在后台也响），弹出提示每个标签页都有（AlertToasts）。
 let stopAlerts = () => {}
