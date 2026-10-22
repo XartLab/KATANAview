@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 整个连接器打在本机的假上游上（dev/fake-ashare.ts）：目录、K 线的路由与分段、备源、实时行情、盘后包找最近一天与落盘。不连外网。
+import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import type { Quote24h } from '@katanaview/market'
+import type { ServedSource } from '@katanaview/market/wire'
+import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
+import type { ServiceClock } from '@katanaview/market/wire'
+import { candidateDays } from './directory.ts'
+import { ashareAdapter, ashareInfo, type AshareOptions } from './index.ts'
+
+let fake: FakeAshare | undefined
+let folder: string | undefined
+afterEach(async () => {
+  await fake?.close()
+  fake = undefined
+  if (folder) await rm(folder, { recursive: true, force: true })
+  folder = undefined
+})
+
+const utc = (text: string) => Date.parse(`${text}Z`)
+/** 2026-10-22（周四）北京时间 20:00：当天的盘后包已经发布。 */
+const EVENING = utc('2026-10-22T12:00:00')
+const signal = new AbortController().signal
+const clock: ServiceClock = { now: () => EVENING, every: () => () => {} }
+
+async function connect(options: Omit<AshareOptions, 'endpoints'> = {}, at = EVENING): Promise<ServedSource> {
+  fake = await startFakeAshare({ now: () => at })
+  return ashareAdapter({ endpoints: fake.endpoints, now: () => at, ...options }).open(clock)
+}
+
+const paths = (prefix: string) => fake!.requests.filter((path) => path.startsWith(prefix))
+
+describe('能力声明', () => {
+  it('一个连接供沪、深、北三个交易所；K 线只列原生周期（不合成）；逐笔、盘口、回放写明还没有', () => {
+    const info = ashareInfo()
+    expect(info.venues).toEqual(['sse', 'szse', 'bse'])
+    expect(info.capabilities.bars).toEqual({
+      ok: true,
+      intervals: { list: ['M1', 'M5', 'M15', 'M30', 'H1', 'D', 'W', 'MN'], synthesized: [] },
+    })
+    expect(info.capabilities.quotes?.ok).toBe(true)
+    expect(info.capabilities.trades?.ok).toBe(false)
+    expect(info.capabilities.replay?.reason?.text).toContain('回放')
+  })
+})
+
+describe('品种目录', () => {
+  it('来自最近一天的盘后包：股票、ETF、指数进目录，回购与通达信板块不进；行情是那天的收盘', async () => {
+    const source = await connect()
+    const { instruments, quotes } = await source.directory!()
+    expect(instruments.map((item) => item.ref).sort()).toEqual(
+      [
+        '000001@sse',
+        '000001@szse',
+        '000004@szse',
+        '300750@szse',
+        '399001@szse',
+        '510300@sse',
+        '600519@sse',
+        '688981@sse',
+        '920992@bse',
+      ].sort(),
+    )
+    expect(paths('/tdx/')).toEqual(['/tdx/20261022.zip'])
+    const moutai = quotes.get('600519@sse')!
+    expect(moutai.last).toBeGreaterThan(0)
+    expect(moutai).not.toHaveProperty('prevClose')
+  })
+
+  it('17:30 之前不找当天的；当天找不到（404）往前找上一个交易日', async () => {
+    expect(candidateDays(utc('2026-10-22T08:00:00'))[0]).toBe('2026-10-21')
+    expect(candidateDays(EVENING)[0]).toBe('2026-10-22')
+    // 国庆后第一个交易日早上：上一个交易日是节前的 09-30。
+    expect(candidateDays(utc('2026-10-08T01:00:00')).slice(0, 2)).toEqual(['2026-09-30', '2026-09-29'])
+    // 假上游 18:00 才发布当天的包：17:40 时当天的 404，往前找到前一天。
+    fake = await startFakeAshare({ now: () => utc('2026-10-22T09:40:00'), publishAt: 18 * 60 })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => utc('2026-10-22T09:40:00') }).open(clock)
+    await source.directory!()
+    expect(paths('/tdx/')).toEqual(['/tdx/20261022.zip', '/tdx/20261021.zip'])
+  })
+
+  it('给了数据目录：包存一份，再开一个连接器不再下载；只留最新的一个', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'ashare-'))
+    const source = await connect({ dataDir: folder })
+    await source.directory!()
+    expect(await readdir(join(folder, 'ashare', 'tdx'))).toEqual(['20261022.zip'])
+    const again = ashareAdapter({ endpoints: fake!.endpoints, now: () => EVENING, dataDir: folder }).open(clock)
+    await again.directory!()
+    expect(paths('/tdx/')).toHaveLength(1)
+  })
+
+  it('上游拒绝时目录报原因，不给空目录冒充', async () => {
+    const source = await connect()
+    fake!.fail('tdx', 403)
+    await expect(source.directory!()).rejects.toThrow('通达信盘后包：上游拒绝（403）')
+  })
+})
+
+describe('K 线', () => {
+  it('沪深走腾讯不复权：没给区间时一次取最近的；量是股', async () => {
+    const source = await connect()
+    const bars = await source.feed.getBars({ symbol: '600519@sse', interval: 'D', limit: 5, signal })
+    expect(bars).toHaveLength(5)
+    expect(bars.at(-1)!.time).toBe(utc('2026-10-22T00:00:00'))
+    expect(paths('/tencent/')).toEqual(['/tencent/appstock/app/fqkline/get?param=sh600519,day,,,5,'])
+    expect(bars.every((bar) => bar.volume % 100 === 0)).toBe(true)
+  })
+
+  it('要得多就从 end 往回一段一段拉（每段不超过 640 根），拼起来不重不漏', async () => {
+    const source = await connect()
+    const bars = await source.feed.getBars({ symbol: '600519@sse', interval: 'D', limit: 1000, signal })
+    expect(bars).toHaveLength(1000)
+    expect(new Set(bars.map((bar) => bar.time)).size).toBe(1000)
+    expect(bars.every((bar, index) => index === 0 || bar.time > bars[index - 1].time)).toBe(true)
+    expect(paths('/tencent/').length).toBeGreaterThan(1)
+    expect(paths('/tencent/').every((path) => path.endsWith(',640,'))).toBe(true)
+  })
+
+  it('给了 end：只要 end 之前的', async () => {
+    const source = await connect()
+    const end = utc('2026-09-30T00:00:00')
+    const bars = await source.feed.getBars({ symbol: '600519@sse', interval: 'D', end, limit: 10, signal })
+    expect(bars).toHaveLength(10)
+    expect(bars.at(-1)!.time).toBe(end)
+  })
+
+  it('分钟线只有最近 320 根，更早的返回空（图表当到头了），不补假柱', async () => {
+    const source = await connect()
+    const bars = await source.feed.getBars({ symbol: '300750@szse', interval: 'M5', limit: 10, signal })
+    expect(bars).toHaveLength(10)
+    expect(bars.at(-1)!.time).toBe(utc('2026-10-22T06:55:00'))
+    const older = await source.feed.getBars({
+      symbol: '300750@szse',
+      interval: 'M5',
+      end: utc('2026-09-01T00:00:00'),
+      limit: 10,
+      signal,
+    })
+    expect(older).toEqual([])
+  })
+
+  it('北交所走东方财富', async () => {
+    const source = await connect()
+    const bars = await source.feed.getBars({ symbol: '920992@bse', interval: 'D', limit: 3, signal })
+    expect(bars).toHaveLength(3)
+    expect(paths('/tencent/')).toEqual([])
+    expect(paths('/eastmoney/')[0]).toContain('secid=0.920992&klt=101&fqt=0')
+  })
+
+  it('腾讯失败时用东方财富补；两家都失败时报两家的原因', async () => {
+    const source = await connect()
+    fake!.fail('tencent', 500)
+    const bars = await source.feed.getBars({ symbol: '600519@sse', interval: 'D', limit: 3, signal })
+    expect(bars).toHaveLength(3)
+    expect(paths('/eastmoney/')[0]).toContain('secid=1.600519')
+    fake!.fail('eastmoney', 403)
+    await expect(source.feed.getBars({ symbol: '000001@szse', interval: 'D', limit: 3, signal })).rejects.toThrow(
+      /腾讯.*备源也没取到：东方财富：上游拒绝（403）/,
+    )
+  })
+
+  it('不提供的周期、不是 A 股的品种直接说', async () => {
+    const source = await connect()
+    await expect(source.feed.getBars({ symbol: '600519@sse', interval: 'H4', limit: 3, signal })).rejects.toThrow(
+      '不提供这个周期',
+    )
+    await expect(source.feed.getBars({ symbol: 'BTCUSDT@binance', interval: 'D', limit: 3, signal })).rejects.toThrow(
+      '不是 A 股的品种',
+    )
+  })
+
+  it('实时：轮询最近两根，先推一次；拉取失败报状态、不推假柱', async () => {
+    const source = await connect()
+    const bars: number[] = []
+    const statuses: [boolean, string | undefined][] = []
+    const stop = source.feed.subscribeBars(
+      { symbol: '600519@sse', interval: 'D' },
+      (bar) => bars.push(bar.time),
+      (live, message) => statuses.push([live, message]),
+    )
+    await expect.poll(() => bars.length).toBe(2)
+    expect(statuses).toEqual([[true, undefined]])
+    stop()
+    fake!.fail('tencent', 500)
+    fake!.fail('eastmoney', 500)
+    const failed: [boolean, string | undefined][] = []
+    const stopFailed = source.feed.subscribeBars(
+      { symbol: '000001@szse', interval: 'D' },
+      () => {},
+      (live, message) => failed.push([live, message]),
+    )
+    await expect.poll(() => failed.length).toBe(1)
+    expect(failed[0][0]).toBe(false)
+    expect(failed[0][1]).toContain('腾讯行情')
+    stopFailed()
+  })
+})
+
+describe('实时行情', () => {
+  it('订阅时先推一次，带交易所口径的昨收；不认识的代码没有条目', async () => {
+    const source = await connect()
+    const pushes: Map<string, Quote24h>[] = []
+    const stop = source.subscribeQuotes!(['600519@sse', '920992@bse', '999999@sse'], (quotes) =>
+      pushes.push(new Map(quotes)),
+    )
+    await expect.poll(() => pushes.length).toBe(1)
+    stop()
+    expect([...pushes[0].keys()].sort()).toEqual(['600519@sse', '920992@bse'])
+    const moutai = pushes[0].get('600519@sse')!
+    expect(moutai.prevClose).toBeGreaterThan(0)
+    expect(moutai.quoteVolume).toBeGreaterThan(0)
+    expect(paths('/qt/')).toEqual(['/qt/q=sh600519,bj920992,sh999999'])
+  })
+})

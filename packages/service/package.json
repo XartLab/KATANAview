@@ -20,6 +20,7 @@
     "@katanaview/execution": "workspace:*",
     "@katanaview/ledger": "workspace:*",
     "@katanaview/market": "workspace:*",
+    "fflate": "0.8.3",
     "okx-api": "3.2.6",
     "ws": "8.22.0"
   },

@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// A 股公开数据连接（#462，决策记录 0030）：一个数据源适配器，供沪、深、北三个交易所（SourceInfo.venues），免 Key、只读。
+// 上游都是公开网页接口，不是官方 API，随时会变，只做本机使用（#462 调研笔记第 0 节第 6 条）：
+//   品种目录：通达信盘后包（directory.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
+// 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）。
+// 这一版不给：逐笔、盘口、回放（以后各自一票）；复权因子、全市场快照、指数与涨停池这些数据集，等数据集契约（#441）合了再接。
+// 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
+
+import { CAPABILITY_IDS, type Capability, type SourceInfo } from '@katanaview/market/wire'
+import type { SourceAdapter } from '../../sources.ts'
+import { createBars } from './bars.ts'
+import { createPackageSource, directoryOf } from './directory.ts'
+import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
+import { createProvider } from './http.ts'
+import { NATIVE_INTERVALS } from './periods.ts'
+import { createQuotes } from './quotes.ts'
+import { ASHARE_VENUES, FIRST_TIME } from './symbols.ts'
+import { TDX_PACKAGE_URL } from './tdx-package.ts'
+import { createTencent, TENCENT_KLINE_HOSTS, TENCENT_QUOTE_URL } from './tencent.ts'
+
+export const ASHARE_SOURCE_ID = 'ashare'
+
+/** 上游地址（开发入口与测试指向本机的假上游）。 */
+export type AshareEndpoints = {
+  tencentKline: readonly string[]
+  tencentQuote: string
+  eastmoneyKline: string
+  tdxPackage: string
+}
+
+export const ASHARE_ENDPOINTS: AshareEndpoints = {
+  tencentKline: TENCENT_KLINE_HOSTS,
+  tencentQuote: TENCENT_QUOTE_URL,
+  eastmoneyKline: EASTMONEY_KLINE_URL,
+  tdxPackage: TDX_PACKAGE_URL,
+}
+
+export type AshareOptions = {
+  endpoints?: AshareEndpoints
+  /** 服务的数据目录：盘后包存在 ashare/tdx/ 下；不给就每次启动重新下载。 */
+  dataDir?: string
+  fetch?: typeof fetch
+  now?: () => number
+  log?: (message: string, error?: unknown) => void
+}
+
+const unsupported = (text: string): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
+
+export function ashareInfo(): SourceInfo {
+  const capabilities: SourceInfo['capabilities'] = {}
+  for (const id of CAPABILITY_IDS) capabilities[id] = unsupported('A 股公开数据没有这项数据')
+  capabilities.directory = { ok: true }
+  capabilities.bars = { ok: true, intervals: { list: NATIVE_INTERVALS, synthesized: [] } }
+  capabilities.quotes = { ok: true }
+  capabilities.trades = unsupported('A 股公开数据这一版还没接逐笔')
+  capabilities.depth = unsupported('A 股公开数据这一版还没接盘口（腾讯快照只有五档）')
+  capabilities.replay = unsupported('A 股公开数据这一版还没接回放')
+  capabilities.account = unsupported('A 股公开数据只有行情，没有账户')
+  capabilities.trading = unsupported('A 股公开数据只有行情，不能下单')
+  return {
+    id: ASHARE_SOURCE_ID,
+    venues: [...ASHARE_VENUES],
+    name: 'A 股公开数据',
+    scope: '沪深京股票、ETF、指数',
+    note: '腾讯、东方财富、通达信官网的公开网页数据，不是官方接口，随时可能变；仅供个人研究',
+    firstTime: FIRST_TIME,
+    state: 'ready',
+    capabilities,
+  }
+}
+
+export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
+  const endpoints = options.endpoints ?? ASHARE_ENDPOINTS
+  const common = { fetch: options.fetch, now: options.now }
+  const tencent = createTencent(
+    createProvider({ ...common, name: '腾讯行情', gapMs: 150 }),
+    { kline: endpoints.tencentKline, quote: endpoints.tencentQuote },
+    options.now,
+  )
+  const eastmoney = createEastmoney(
+    createProvider({ ...common, name: '东方财富', gapMs: 1200, jitterMs: 400 }),
+    endpoints.eastmoneyKline,
+  )
+  const packages = createPackageSource({
+    tdx: createProvider({ ...common, name: '通达信盘后包', gapMs: 1000, timeoutMs: 90_000 }),
+    dataDir: options.dataDir,
+    url: endpoints.tdxPackage,
+    now: options.now,
+    log: options.log,
+  })
+  const bars = createBars({ tencent, eastmoney, now: options.now })
+  const quotes = createQuotes({ tencent, now: options.now, log: options.log })
+  const info = ashareInfo()
+  // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
+  const source = {
+    feed: { getBars: bars.getBars, subscribeBars: bars.subscribeBars },
+    directory: async () => directoryOf((await packages.latest()).rows),
+    subscribeQuotes: quotes.subscribe,
+  }
+  return { info: () => info, open: () => source }
+}

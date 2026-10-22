@@ -43,7 +43,7 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
     await expect(send({ port: ready.port, headers: goodHeaders(ready.port, 'katana://app', token) })).rejects.toThrow()
   })
 
-  it('正式运行的数据源是 OKX 与内置的币安：sources.watch 里只有这两个，没有模拟行情（#404、#325）', async () => {
+  it('正式运行的数据源是 OKX、内置的币安与 A 股公开数据：sources.watch 里只有这三个，没有模拟行情（#404、#325、#462）', async () => {
     const { port, sent, emit } = fakePort()
     const exits: number[] = []
     runChild(port, { exit: (code) => void exits.push(code) })
@@ -62,6 +62,7 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
     expect(lists[0].sources.map((source) => `${source.id}/${source.venues.join()}`)).toEqual([
       'okx/okx',
       'binance/binance',
+      'ashare/sse,szse,bse',
     ])
     ws.close()
     emit({ type: 'shutdown' })

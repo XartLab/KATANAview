@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// A 股的 K 线（Datafeed 的 getBars / subscribeBars）：沪深走腾讯，腾讯失败时用东方财富补；北交所只有东方财富。
+// - 日、周、月线：没给区间、要的不超过 640 根时一次取最近的；否则从 end 往回一段一段拉（每段不超过 640 根），拉够 limit 根、过了 start、
+//   或者已经拉到过数据之后碰到一段空的（上市之前）就停。
+// - 分钟线：腾讯只有最近 320 根，按 [start, end] 截；更早的没有就是没有（返回空，图表当到头了）。
+// - 实时：A 股公开接口没有推送，按周期轮询最近两根（盘中 10 秒、收盘后 5 分钟一次），有变化才推。
+// 单位已在解析时统一：量是股，时间是柱的开盘时间（periods.ts）。
+
+import type { Bar, BarsRequest, FeedStatusListener } from '@katanaview/market'
+import type { Eastmoney } from './eastmoney.ts'
+import { UpstreamError } from './http.ts'
+import { beijingDate, isoDate, marketHours, periodOf, type Period } from './periods.ts'
+import { parseRef, type AshareSymbol } from './symbols.ts'
+import { DAILY_MAX, DAILY_SPAN_DAYS, MINUTE_MAX, type Tencent } from './tencent.ts'
+
+const DAY = 86_400_000
+/** 往回拉日线时，连续几段空的就当到头（还没拉到任何数据时：end 落在上市之前、长期停牌）。 */
+const EMPTY_WINDOWS = 3
+/** 东方财富一次最多要几根。 */
+const EASTMONEY_MAX = 5000
+/** 往回最早拉到上交所开业那天。 */
+const FIRST_DATE = '1990-12-19'
+
+export type BarsOptions = {
+  tencent: Tencent
+  eastmoney: Eastmoney
+  now?: () => number
+  /** 盘中、盘后的轮询间隔。 */
+  liveMs?: number
+  idleMs?: number
+}
+
+export type AshareBars = {
+  getBars(request: BarsRequest): Promise<Bar[]>
+  subscribeBars(
+    request: { symbol: string; interval: string },
+    onBar: (bar: Bar) => void,
+    onStatus?: FeedStatusListener,
+  ): () => void
+}
+
+const ymd = (date: string) => date.replaceAll('-', '')
+const shift = (date: string, days: number) => isoDate(Date.parse(`${date}T00:00:00Z`) + days * DAY)
+
+/** 按时间去重、升序，截到 [start, end] 里最近的 limit 根。 */
+function clip(bars: readonly Bar[], request: Pick<BarsRequest, 'start' | 'end' | 'limit'>): Bar[] {
+  const byTime = new Map<number, Bar>()
+  for (const bar of bars) {
+    if (request.start !== undefined && bar.time < request.start) continue
+    if (request.end !== undefined && bar.time > request.end) continue
+    byTime.set(bar.time, bar)
+  }
+  return [...byTime.values()].sort((a, b) => a.time - b.time).slice(-request.limit)
+}
+
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+export function createBars(options: BarsOptions): AshareBars {
+  const { tencent, eastmoney } = options
+  const now = options.now ?? Date.now
+  const liveMs = options.liveMs ?? 10_000
+  const idleMs = options.idleMs ?? 300_000
+
+  async function tencentDaily(symbol: AshareSymbol, unit: 'day' | 'week' | 'month', request: BarsRequest) {
+    if (request.start === undefined && request.end === undefined && request.limit <= DAILY_MAX)
+      return tencent.daily(symbol, unit, { from: '', to: '', count: request.limit }, request.signal)
+    // 周、月线上游的日期是那根柱的最后一个交易日，比柱的开盘时间晚：止点往后放一段，再按开盘时间截。
+    const pad = unit === 'day' ? 0 : unit === 'week' ? 6 : 31
+    const stop = request.start === undefined ? FIRST_DATE : isoDate(request.start)
+    let to = request.end === undefined ? beijingDate(now()) : shift(isoDate(request.end), pad)
+    const collected: Bar[] = []
+    let empty = 0
+    while (to >= stop && to >= FIRST_DATE) {
+      const from = [shift(to, -(DAILY_SPAN_DAYS[unit] - 1)), stop, FIRST_DATE].sort().at(-1)!
+      const bars = await tencent.daily(symbol, unit, { from, to, count: DAILY_MAX }, request.signal)
+      collected.push(...bars)
+      if (bars.length === 0 && (collected.length > 0 || ++empty >= EMPTY_WINDOWS)) break
+      if (clip(collected, request).length >= request.limit) break
+      to = shift(from, -1)
+    }
+    return collected
+  }
+
+  async function fromTencent(symbol: AshareSymbol, period: Period, request: BarsRequest) {
+    if (period.kind === 'daily') return tencentDaily(symbol, period.unit, request)
+    const latest = request.start === undefined && request.end === undefined
+    return tencent.minutes(symbol, period.minutes, latest ? request.limit : MINUTE_MAX, request.signal)
+  }
+
+  function fromEastmoney(symbol: AshareSymbol, period: Period, request: BarsRequest) {
+    const date = period.kind === 'daily' ? isoDate : beijingDate
+    const begin = request.start === undefined ? '0' : ymd(date(request.start))
+    const end = request.end === undefined ? '20500101' : ymd(shift(date(request.end), period.kind === 'daily' ? 31 : 0))
+    return eastmoney.klines(symbol, period, begin, end, Math.min(request.limit + 31, EASTMONEY_MAX), request.signal)
+  }
+
+  async function getBars(request: BarsRequest): Promise<Bar[]> {
+    const symbol = parseRef(request.symbol)
+    if (!symbol) throw new Error(`不是 A 股的品种：${request.symbol}`)
+    const period = periodOf(request.interval)
+    if (!period) throw new Error(`A 股公开数据不提供这个周期：${request.interval}`)
+    if (symbol.venue === 'bse') return clip(await fromEastmoney(symbol, period, request), request)
+    try {
+      return clip(await fromTencent(symbol, period, request), request)
+    } catch (first) {
+      if (request.signal.aborted || !(first instanceof UpstreamError)) throw first
+      try {
+        return clip(await fromEastmoney(symbol, period, request), request)
+      } catch (second) {
+        if (request.signal.aborted) throw second
+        throw new UpstreamError(`${message(first)}；备源也没取到：${message(second)}`)
+      }
+    }
+  }
+
+  function subscribeBars(
+    request: { symbol: string; interval: string },
+    onBar: (bar: Bar) => void,
+    onStatus?: FeedStatusListener,
+  ): () => void {
+    const abort = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let last: Bar | null = null
+    const same = (a: Bar, b: Bar) =>
+      a.time === b.time &&
+      a.open === b.open &&
+      a.high === b.high &&
+      a.low === b.low &&
+      a.close === b.close &&
+      a.volume === b.volume
+    const poll = async () => {
+      try {
+        const bars = await getBars({ ...request, limit: 2, signal: abort.signal })
+        if (abort.signal.aborted) return
+        onStatus?.(true)
+        for (const bar of bars) {
+          if (last && (bar.time < last.time || same(bar, last))) continue
+          last = bar
+          onBar(bar)
+        }
+      } catch (error) {
+        if (abort.signal.aborted) return
+        onStatus?.(false, message(error))
+      }
+      timer = setTimeout(poll, marketHours(now()) ? liveMs : idleMs)
+    }
+    void poll()
+    return () => {
+      abort.abort()
+      clearTimeout(timer)
+    }
+  }
+
+  return { getBars, subscribeBars }
+}

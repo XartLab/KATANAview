@@ -6,6 +6,7 @@
 // 本包不依赖 Electron：parentPort 的形状在这里按需声明，runChild 接受任何同形状的端口，单测里用假的。
 
 import { join } from 'node:path'
+import { ashareAdapter } from './exchanges/ashare/index.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
@@ -39,7 +40,8 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
     if (!message) throw new Error('收到认不得的消息')
     if (message.type === 'init') {
       if (starting) throw new Error('重复收到 init')
-      // 正式运行的数据源：OKX 公开行情（#404）和账户（只读，#405），加内置的免 Key 币安公开行情（#325，连接用到才建，没人订阅就不连）。没有模拟市场。
+      // 正式运行的数据源：OKX 公开行情（#404）和账户（只读，#405），加内置的免 Key 币安公开行情（#325，连接用到才建，没人订阅就不连）
+      // 和 A 股公开数据（#462，盘后包存在数据目录下）。没有模拟市场。
       // 保险箱按外壳交来的主密钥造（拿不到系统钥匙串就是不可用，不退回明文）；主密钥只在这一步用，不进服务的选项。
       // 交易模块：外壳给了数据目录才启用（库文件 trading.sqlite）。回放交易用币安、OKX 回放到的真实逐笔撮合（#394）。
       // 历史行情的块缓存（#394 PR 5）：数据目录下的 history/，没有数据目录就只用内存；币安与 OKX 回放共用。
@@ -49,7 +51,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
       sources = createLiveSources({
         vault: createVaultFromInit(vault),
         historyCache,
-        adapters: [binanceAdapter({ historyCache })],
+        adapters: [binanceAdapter({ historyCache }), ashareAdapter({ dataDir, log })],
         trading: dataDir
           ? (scope) =>
               createTrading({
