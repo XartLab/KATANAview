@@ -247,8 +247,8 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 ## OKX 数据源（#404）
 
 第一个真数据源：OKX 的公开行情，现货 + 永续，**不需要密钥**。桌面外壳里的服务（`child.ts`）装配它，清单里只有 `okx` 一项（没有模拟行情）；
-代码在 `packages/service/src/okx/`。公开行情这一层（`okx/` 目录本层，不含 `account/`）没有账户、密钥、下单：`okx/no-secrets.test.ts` 读源码守着（不许出现密钥、私有接口、交易相关的名字，
-调 `okx-api` 的方法必须在公开行情的白名单里）。账户只读在 `okx/account/`（#405，见下「OKX 模拟盘账户」）；网关搬进服务、模拟盘下单各是后面的票。
+代码在 `packages/service/src/exchanges/okx/`。公开行情这一层（`exchanges/okx/` 目录本层，不含 `account/`）没有账户、密钥、下单：`exchanges/okx/no-secrets.test.ts` 读源码守着（不许出现密钥、私有接口、交易相关的名字，
+调 `okx-api` 的方法必须在公开行情的白名单里）。账户只读在 `exchanges/okx/account/`（#405，见下「OKX 模拟盘账户」）；网关搬进服务、模拟盘下单各是后面的票。
 
 **分层**：
 
@@ -277,14 +277,14 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 这些要在本机连真实行情核一遍，步骤见[桌面外壳与本机服务（开发）](../contributing/desktop.md)。
 
 **假 OKX**（`dev/fake-okx.ts`，数据在 `dev/fake-okx-data.ts`）：本地的 REST + WebSocket 假服务，按 OKX 的格式回**自己构造的**数据（不是录的），只实现适配器用到的接口，
-能让测试推盘口增量、造坏校验和、丢包造断档、断开所有连接。适配器测试让真的 okx-api 实现连它（`okx/adapter.test.ts`、`okx/conformance.test.ts`），所以 `OkxRest` / `OkxStream` 的实现也被测到。
+能让测试推盘口增量、造坏校验和、丢包造断档、断开所有连接。适配器测试让真的 okx-api 实现连它（`exchanges/okx/adapter.test.ts`、`exchanges/okx/conformance.test.ts`），所以 `OkxRest` / `OkxStream` 的实现也被测到。
 它能证明「适配器按这套规则处理对了」，证明不了「OKX 真的是这套规则」。只在开发 / 测试入口出现：不在 `child.ts` 与 `index.ts` 的依赖图里，`service.cjs` 的标记检查也扫它的名字。
 
 ## OKX 模拟盘账户（#405）
 
 OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成交的快照加推送。只接模拟盘（请求带 `x-simulated-trading: 1`，实盘密钥会被 OKX 拒绝）。
-代码在 `packages/service/src/okx/account/`，密钥保险箱在 `packages/service/src/secrets/`，账户的线上形状与折叠函数在 `packages/market/src/wire/account.ts`。
-**这一版没有任何下单代码**：`okx/account/no-orders.test.ts` 读源码守着（不许出现下单、撤单、改单、改持仓模式、改杠杆的名字与写方法，调 `okx-api` 的方法必须在账户读接口的白名单里），
+代码在 `packages/service/src/exchanges/okx/account/`，密钥保险箱在 `packages/service/src/secrets/`，账户的线上形状与折叠函数在 `packages/market/src/wire/account.ts`。
+**这一版没有任何下单代码**：`exchanges/okx/account/no-orders.test.ts` 读源码守着（不许出现下单、撤单、改单、改持仓模式、改杠杆的名字与写方法，调 `okx-api` 的方法必须在账户读接口的白名单里），
 假 OKX 也只认 GET（写请求回 405 并记下，测试断言它从没收到过）。
 
 **三种连接状态**：界面上是三盏各自独立的灯（连接窗的「OKX 模拟盘」一节），一盏变了不连累另外两盏。
@@ -321,7 +321,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 所以先整理成 `OkxApiError`（只留 OKX 的错误码与文案）再往外抛。`account-service.test.ts` 经真的 HTTP 与 WebSocket 填一组特别好认的密钥，扫线上所有帧（两个方向）、服务的控制台输出、HTTP 回答；
 `e2e/okx-account.spec.ts` 在浏览器里再扫页面文字、本地存储、帧、控制台、其余请求。
 
-**接入流程**（`okx/account/manager.ts`）：
+**接入流程**（`exchanges/okx/account/manager.ts`）：
 1. 私有 WebSocket 登录，订 `account`、`positions`、`orders` 三个频道（okx-api 管登录、心跳、断线重连与重订）；成交没有单独的频道，从 `orders` 推送里带的成交号与成交字段派生；
 2. 三个频道都订上之后，用 REST 读全量（配置、余额、持仓、在途与近期委托、近期成交）——**先订后读**，推送与快照之间不漏；读的这段时间里到的推送先排着，读完按「更新时间较新的覆盖」合进去；
 3. 发整体 `snapshot`，之后每条推送变成一个增量事件；
@@ -342,7 +342,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 
 ## 交易所连接器
 
-内置的免 Key 公开行情（#325，[0024](adr/0024-binance-public-connector.md)）：`packages/service/src/exchanges/`，每个交易所一个目录（现在只有 `binance/`），通用件在 `exchanges/` 下不认识任何交易所：
+内置的免 Key 公开行情（#325，[0024](adr/0024-binance-public-connector.md)）：`packages/service/src/exchanges/`，每个交易所一个目录（`binance/`、`okx/`），通用件在 `exchanges/` 下不认识任何交易所：
 
 | 文件 | 管什么 |
 | --- | --- |
@@ -350,6 +350,9 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 | `limiter.ts` | 滑动窗口里按权重计数，不够就先进先出排队；可用响应头校正已用权重；429 / 418 后整体暂停到 Retry-After |
 | `reconnecting-socket.ts` | 断了按退避重连，稳定后归零；半开连接的看门狗；握手被拒的 HTTP 状态单独处理 |
 | `binance/*` | 端点与权重表、REST 客户端、组合流连接、品种目录、K 线、逐笔、订单簿对齐、24 小时行情；`index.ts` 出 `SourceAdapter` |
+| `okx/*` | OKX 公开行情与模拟盘账户只读（见上「OKX」两节）；`adapter.ts` 出 `SourceAdapter` |
+
+OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 不用 `reconnecting-socket.ts`：OKX 的连接、登录签名、文本心跳、断线重订、公有 / business 端点分流都由 `okx-api` 的 `WebsocketClient` 管，换成通用件等于自己重写一遍 OKX 的流协议（#493，`docs/decisions.md`）。
 
 - **一个交易所一个数据源**：`binance` 里现货与 U 本位永续合在一起（ref `BTCUSDT@binance`、`BTCUSDT.P@binance`）。能力声明静态；连接的实时状态走每个订阅的 `onStatus`。
 - **惰性**：没有订阅者就不连交易所，开关（前端的 `prefs.connections`）关了，前端不订阅，连接随最后一个订阅者走而关。

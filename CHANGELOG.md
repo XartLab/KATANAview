@@ -21,6 +21,14 @@ Nothing has been released yet. This entry describes what the application does to
   is always fully visible), and each row has its name and a one-line grey hint on the left with the control on the
   right. Drag the dock's left edge to resize it (the width is remembered per panel); on a narrow panel the dock floats
   over the chart as a drawer instead. Only one panel's dock is open at a time.
+- **Replay real Binance and OKX history.** Bar replay and replay trading now work on Binance and OKX symbols, not
+  only on the simulated market: pick a start bar and the chart plays the exchange's real history from there. Only
+  bars that had already closed at the replay time are shown; the bar in progress is built from the finer bars that
+  closed before that moment, so no later high or low leaks in. Trades are played up to the replay time and replay
+  orders fill against them. Trade history has a reach limit set by the exchange: Binance perpetuals only keep the
+  last 48 hours and OKX the last 3 months (Binance spot has no limit). Earlier than that the chart still plays, the
+  trade panels say why there are no trades, and replay orders will not fill. The order book and 24-hour quotes are
+  not available in replay.
 - **Real Binance market data, built in and key-free.** The local service now connects to Binance's public
   market data for you: spot and USDⓈ-M perpetual symbols, historical and live candles, tick-by-tick trades, a live
   order book, 24-hour quotes, and for perpetuals the funding rate and open interest. It is read-only: no account, no
@@ -29,7 +37,7 @@ Nothing has been released yet. This entry describes what the application does to
   delay, fills in the candles and trades you missed, and refetches the order book; the chart's status badge says
   why when Binance cannot be reached (for example a region restriction or a rate limit) and never shows sample
   data. Not available yet, and said so in the panels: bid/ask at the time of each trade, liquidations, order-book
-  history, volume by price level and replay.
+  history and volume by price level.
 - **Choose the time zone every time is shown in.** Menu › Settings › Time zone sets one display zone for the whole app:
   your local time (the default), UTC, or any IANA zone such as Asia/Shanghai or America/New_York, listed as "(UTC+8) Shanghai"
   (offset plus city) with a Common group on top and the rest ordered by offset, searchable by city (including the Chinese

@@ -10,10 +10,16 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
-import { binanceAdapter, type BinanceEndpoints, type BinanceTuning } from '../exchanges/binance/index.ts'
+import {
+  BINANCE_SOURCE_ID,
+  binanceAdapter,
+  type BinanceEndpoints,
+  type BinanceTuning,
+} from '../exchanges/binance/index.ts'
 import { createService } from '../server.ts'
 import type { CredentialAdmin } from '../credential-admin.ts'
-import { createLiveSources } from '../okx/live.ts'
+import { createLiveSources } from '../exchanges/okx/live.ts'
+import { OKX_SOURCE_ID } from '../exchanges/okx/mapping.ts'
 import { createMainHub, createScope, systemClock, type SourceAdapter, type TradingFactory } from '../sources.ts'
 import { createTrading } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
@@ -103,20 +109,20 @@ async function main() {
   const binance = binanceFromEnv(process.env)
   if (binance) adapters.push(binance)
   const adminToken = process.env.KATANA_TEST_ADMIN_TOKEN
-  // 交易模块（决策记录 0029）：开发入口允许回放交易的数据源只有模拟行情；KATANA_DATA_DIR 给了才给运行的 token 开一份落盘的库
+  // 交易模块（决策记录 0029）：开发入口允许回放交易的数据源是模拟行情、币安、OKX（#394，装配了才有）；KATANA_DATA_DIR 给了才给运行的 token 开一份落盘的库
   // （trading.sqlite），不给就没有；测试车道各有自己的内存库。KATANA_TEST_VENUE_LOG / _HANG 装场所间谍（dev/venue-spy.ts）。
   const decorateVenue = venueSpyFromEnv(process.env)
+  const replayVenues = [SIM_SOURCE_ID, BINANCE_SOURCE_ID, OKX_SOURCE_ID]
   const dataDir = process.env.KATANA_DATA_DIR
   const mainTrading: TradingFactory | undefined = dataDir
-    ? (scope) =>
-        createTrading({ scope, path: join(dataDir, 'trading.sqlite'), replayVenues: [SIM_SOURCE_ID], decorateVenue })
+    ? (scope) => createTrading({ scope, path: join(dataDir, 'trading.sqlite'), replayVenues, decorateVenue })
     : undefined
   const lanes = adminToken
     ? createLanes({
         adapters,
         main: createScope(adapters, systemClock, mainTrading),
         adminToken,
-        trading: { replayVenues: [SIM_SOURCE_ID], decorateVenue },
+        trading: { replayVenues, decorateVenue },
       })
     : null
   const service = createService({

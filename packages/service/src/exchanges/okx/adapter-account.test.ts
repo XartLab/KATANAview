@@ -1,11 +1,11 @@
 import { applyAccountEvent, emptyAccountState, hasCapability, type AccountState } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { MAIN_PRINCIPAL } from '../access.ts'
-import { FAKE_CREDENTIALS } from '../dev/fake-okx-account.ts'
-import { startFakeOkx, type FakeOkx } from '../dev/fake-okx.ts'
-import { createMemoryVault } from '../dev/memory-vault.ts'
-import { clock, until } from '../dev/okx-rig.ts'
-import { createUnavailableVault } from '../secrets/vault.ts'
+import { MAIN_PRINCIPAL } from '../../access.ts'
+import { FAKE_CREDENTIALS } from '../../dev/fake-okx-account.ts'
+import { startFakeOkx, type FakeOkx } from '../../dev/fake-okx.ts'
+import { createMemoryVault } from '../../dev/memory-vault.ts'
+import { clock, until } from '../../dev/okx-rig.ts'
+import { createUnavailableVault } from '../../secrets/vault.ts'
 import { createLiveSources, type LiveSources } from './live.ts'
 
 // 账户接进 OKX 数据源：能力键 account / trading 随账户状态变，行情能力不受影响；账户通道在数据源上。
@@ -22,7 +22,7 @@ afterEach(async () => {
 async function start(vault = createMemoryVault()) {
   fake = await startFakeOkx()
   live = createLiveSources({
-    rest: { baseUrl: fake.url, minGapMs: { candles: 0, historyCandles: 0, other: 0 } },
+    rest: { baseUrl: fake.url, rateLimit: false },
     stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
     account: { baseUrl: fake.url, wsUrl: fake.wsUrl },
     vault,
