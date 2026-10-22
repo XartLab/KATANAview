@@ -7,8 +7,8 @@ import { readStatsPalette } from '../kit/stats-chart'
 
 // 绩效曲线（照 ATAS X Trading Journal 的 Performance 图，#232 实测：「Your trading performance over time」，右上切换 PnL）。
 // 用图表包画：每个交易日一根「柱」，累计净盈亏用面积图（收盘价就是累计值），每日净盈亏用柱状。数据只有真的成交，没有成交不挂图。
-// 图表包的引擎只认「柱」（OHLC），这里把盈亏曲线当成一条价格线喂进去，价格轴就是金额轴；类目柱图图表包做不了（只有时间轴），
-// 按品种、按小时、按星期那几张不在这里画（见 ColumnBars、RowBars）。
+// 图表包的引擎只认「柱」（OHLC），这里把盈亏曲线当成一条价格线喂进去，价格轴就是金额轴；
+// 按品种、按小时、按星期那几张是类目横轴，不在这里画（见 CategoryChart）。
 
 export function PerformanceChart({
   bars,
