@@ -1202,6 +1202,13 @@
   第一批内置工具是 A 股六个。A 股第一个适配器用东方财富的公开数据（Claude 提的，免费、不用 key；非官方接口，连接上写明），收费的随后加。
 - 见[决策记录 0030](architecture/adr/0030-data-panels-are-analysis-tools.md)、[产品设计 · 数据面板做成分析工具](product/README.md#数据面板做成分析工具)。
 
+## 2026-10-22 · 自动运行先接 k-atana 的引擎：引擎开桥、服务去连，运行中心只读加停止（#409，Claude 定的）
+
+- 用户 2026-10-22：关键是完整的前端和自动化交易；开盘计划设了止损、价格先涨上去时要能自动上移止损，不能靠 AI 会话盯盘；交易所不需要验证。
+- 引擎是 k-atana 的 Nautilus V2 节点：止损挂在场所上由引擎往有利方向改价（照 freqtrade 的 `stoploss_on_exchange`），不用 Nautilus 的 `TrailingStopMarket`（场所不支持时靠进程内模拟，进程一停就没有止损）。
+- 桥由引擎进程开，本机服务去连，不拉起引擎（[外部引擎](architecture/trading/engines.md)「桥 v1」）；引擎 op 单独一族（`engine.watch` / `engine.stop`，只给界面），不进交易模块：引擎是它自己账户的网关。
+- 运行中心先只接实时运行；台账的引擎来源、图上的止损线、回测导入是后续。
+
 ## 2026-10-22 · OKX 挪进 exchanges/，REST 共用限频器，WebSocket 仍用 okx-api（#493，Claude 定的）
 
 - OKX 从 `packages/service/src/okx/` 挪到 `exchanges/okx/`，和币安同一层；公开 REST 原来按接口留固定间隔的自写排队换成 `exchanges/limiter.ts`（每个有限频的接口一个限频器，容量照原来的吞吐）。
