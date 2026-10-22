@@ -49,3 +49,4 @@
 | [0030](./0030-data-panels-are-analysis-tools.md) | 只读展示数据的面板做成分析工具：数据集契约、视图目录、联动通道 | 已采纳 |
 | [0031](./0031-replay-real-history-through-the-service.md) | 回放真实历史：交易所的历史经本机服务按回放时钟放出来 | 已采纳 |
 | [0032](./0032-replay-fills-estimated-from-bars.md) | 回放里没有逐笔的那一段，按已收盘的 K 线估算成交 | 已采纳 |
+| [0033](./0033-replay-history-disk-cache.md) | 回放历史的磁盘缓存：取过的历史按块存在本机服务的数据目录里 | 已采纳 |

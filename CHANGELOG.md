@@ -38,6 +38,10 @@ Nothing has been released yet. This entry describes what the application does to
   (or the open when the bar gaps past it), and when a take-profit and a stop-loss are both reached in the same bar
   the stop-loss is taken. The bar that was in progress when you placed an order never fills it. Estimated fills
   never show up in the tape, footprint or other trade panels. A session keeps the way it fills for its whole life.
+- **Replaying the same period a second time loads it from disk.** The history that Binance and OKX replay fetches is now
+  kept on your computer, in the app's data folder, so replaying the same stretch again does not ask the exchange for it
+  again and starts much sooner. Only time periods that have already finished are stored; the cache holds at most 2 GB
+  and drops the least recently used history when it is full, and a damaged file is thrown away and fetched again.
 - **Real Binance market data, built in and key-free.** The local service now connects to Binance's public
   market data for you: spot and USDⓈ-M perpetual symbols, historical and live candles, tick-by-tick trades, a live
   order book, 24-hour quotes, and for perpetuals the funding rate and open interest. It is read-only: no account, no

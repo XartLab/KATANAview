@@ -16,7 +16,9 @@ import {
   type BinanceEndpoints,
   type BinanceTuning,
 } from '../exchanges/binance/index.ts'
+import { createServiceHistoryCache } from '../history-store.ts'
 import { createService } from '../server.ts'
+import type { HistoryCache } from '@katanaview/market'
 import type { CredentialAdmin } from '../credential-admin.ts'
 import { createLiveSources } from '../exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from '../exchanges/okx/mapping.ts'
@@ -46,10 +48,10 @@ function originsFromArguments(argv: readonly string[], env: NodeJS.ProcessEnv): 
  * KATANA_BINANCE=off 不装配（浏览器测试的共用服务用它，不碰外网）；设成 JSON {endpoints, tuning?} 则连这些地址（浏览器测试指向本机的假币安，
  * 假币安在 dev/fake-binance.ts，只在测试进程里起）。
  */
-function binanceFromEnv(env: NodeJS.ProcessEnv): SourceAdapter | null {
+function binanceFromEnv(env: NodeJS.ProcessEnv, historyCache: HistoryCache): SourceAdapter | null {
   const value = env.KATANA_BINANCE?.trim()
   if (value === 'off') return null
-  if (!value || value === 'real') return binanceAdapter()
+  if (!value || value === 'real') return binanceAdapter({ historyCache })
   const given = JSON.parse(value) as { endpoints: BinanceEndpoints; tuning?: BinanceTuning }
   return binanceAdapter({ endpoints: given.endpoints, tuning: given.tuning })
 }
@@ -72,6 +74,12 @@ function portFromArguments(argv: readonly string[], env: NodeJS.ProcessEnv): num
 async function main() {
   const token = generateToken()
   const allowedOrigins = originsFromArguments(process.argv.slice(2), process.env)
+  // KATANA_DATA_DIR 给了：交易模块的库（trading.sqlite）和回放历史的块缓存（history/，#394 PR 5）都落在这里；不给，历史缓存只用内存。
+  // 假交易所（KATANA_BINANCE 给地址、KATANA_OKX=fake）的数据是测试自己造的、各条用例会改，不能当不变的历史缓存，所以只有连真交易所的才接缓存。
+  const dataDir = process.env.KATANA_DATA_DIR
+  const historyCache = createServiceHistoryCache(dataDir, (message, error) =>
+    console.error(`[history] ${message}`, error ?? ''),
+  )
   // 开发 / 测试入口才装配模拟市场；设了 KATANA_TEST_ADMIN_TOKEN 才开测试车道的控制接口。
   const adapters: SourceAdapter[] = [simAdapter()]
   // KATANA_OKX 装配 OKX 数据源（默认不装，免得浏览器测试的数据源清单多一项）：live = 连 OKX 官方的公开行情；fake = 连本地的假 OKX（离线看整条链路）。
@@ -91,6 +99,7 @@ async function main() {
     }
     // 账户（只读，#405）：没有系统钥匙串，开发入口的保险箱在内存里（服务一停就没了）；fake 时账户连假 OKX 的私有接口（FAKE_CREDENTIALS 是认的那一组）。
     const okx = createLiveSources({
+      ...(fakeUrls ? {} : { historyCache }),
       ...(fakeUrls
         ? {
             rest: { baseUrl: fakeUrls.url },
@@ -106,14 +115,13 @@ async function main() {
     throw new Error(`KATANA_OKX 只认 live 或 fake：${okxMode}`)
   }
   // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
-  const binance = binanceFromEnv(process.env)
+  const binance = binanceFromEnv(process.env, historyCache)
   if (binance) adapters.push(binance)
   const adminToken = process.env.KATANA_TEST_ADMIN_TOKEN
   // 交易模块（决策记录 0029）：开发入口允许回放交易的数据源是模拟行情、币安、OKX（#394，装配了才有）；KATANA_DATA_DIR 给了才给运行的 token 开一份落盘的库
   // （trading.sqlite），不给就没有；测试车道各有自己的内存库。KATANA_TEST_VENUE_LOG / _HANG 装场所间谍（dev/venue-spy.ts）。
   const decorateVenue = venueSpyFromEnv(process.env)
   const replayVenues = [SIM_SOURCE_ID, BINANCE_SOURCE_ID, OKX_SOURCE_ID]
-  const dataDir = process.env.KATANA_DATA_DIR
   const mainTrading: TradingFactory | undefined = dataDir
     ? (scope) => createTrading({ scope, path: join(dataDir, 'trading.sqlite'), replayVenues, decorateVenue })
     : undefined

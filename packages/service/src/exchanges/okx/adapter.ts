@@ -8,7 +8,14 @@ import type {
   Trade,
   TradesRequest,
 } from '@katanaview/market/wire'
-import { withHistoryReplay, withResample, type Instrument, type Quote24h } from '@katanaview/market'
+import {
+  withHistoryCache,
+  withHistoryReplay,
+  withResample,
+  type HistoryCache,
+  type Instrument,
+  type Quote24h,
+} from '@katanaview/market'
 import {
   CAPABILITY_IDS,
   type Capability,
@@ -56,6 +63,8 @@ export type OkxAdapterOptions = {
   stream: OkxStream
   /** 账户（只读）；不给就是这个数据源没有账户能力，两个能力都写「没有」。 */
   account?: AccountPort
+  /** 历史行情的块缓存（#394 PR 5）：给了，回放取过的历史存下来，同一段第二次不再发请求。 */
+  historyCache?: HistoryCache
   /** 品种目录（instruments）缓存多久，毫秒；默认一小时（新上市的品种一小时内出现）。 */
   directoryTtlMs?: number
   /** 盘口重订的退避（测试里给 0）。 */
@@ -547,6 +556,9 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
     }
   }
 
+  const cachedHistory = (history: Datafeed) =>
+    options.historyCache ? withHistoryCache(history, options.historyCache, OKX_SOURCE_ID) : history
+
   return {
     info,
     watch(listener) {
@@ -569,7 +581,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
     replay(clock): ServedSource {
       const now = () => Date.now()
       return {
-        feed: withHistoryReplay(withResample(feed(now), { native: () => NATIVE_FRAMES }), clock, {
+        feed: withHistoryReplay(cachedHistory(withResample(feed(now), { native: () => NATIVE_FRAMES })), clock, {
           finest: () => REPLAY_HISTORY[0].finest,
           tradesFrom: () => ({ time: Date.now() - HISTORY_TRADES_WINDOW_MS, text: REPLAY_HISTORY[0].text }),
         }),
