@@ -27,6 +27,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
 import { replayFollows, replayTime } from '../../connections/replay'
+import { useThemeRevision } from '../../styles/appearance'
 import type { DisplayZone } from '../../time/zone'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
@@ -168,8 +169,9 @@ export function chartOptions(
       upWick: pick(settings.upWick, upBody),
       downWick: pick(settings.downWick, downBody),
       line: token('--signal-orange', '#ff6a1f'),
-      volumeUp: 'rgba(91,211,107,0.28)',
-      volumeDown: 'rgba(255,90,90,0.28)',
+      // 成交量柱：主题的涨跌色压 28% 透明（Console 下就是 rgba(91,211,107,0.28)、rgba(255,90,90,0.28)，换主题跟着变）。
+      volumeUp: withOpacity(up, 28),
+      volumeDown: withOpacity(down, 28),
       // 买一卖一用订单流里的买方、卖方色，跟涨跌色脱钩；留空用主题色。
       bid: pick(settings.bidColor, token('--bid', '#3c86d8')),
       ask: pick(settings.askColor, token('--ask', '#e85a12')),
@@ -339,12 +341,14 @@ export function LiveChart({
 
   useLegendBox(api, legend, legendShift)
 
+  // 换主题（#370）：颜色是从 CSS 变量读出来交给引擎的，变量变了重读一遍、applyOptions；引擎与画布元素不重建。
+  const themeRevision = useThemeRevision()
   useEffect(() => {
     if (!api) return
     api.applyOptions(chartOptions(ctx.settings, grid, replay, title, code, zone))
     // 价格精度、时区这些设置会改读数怎么写，光标不动也要重读一遍，图例和数据窗口才不留着旧的写法。
     onLegend(readLegend(api, hovered.current, series.current))
-  }, [api, ctx.settings, grid, replay, title, code, zone, onLegend])
+  }, [api, ctx.settings, grid, replay, title, code, zone, onLegend, themeRevision])
 
   // 换成足迹、Point & figure 或换回来：柱宽回到这种图型的默认（足迹 80、P&F 24、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
   // 重置视图会把价格轴改回自动，按设置再放回去。

@@ -35,7 +35,7 @@ flowchart TB
 - **产品**：[产品设计](product/README.md)，已对齐的规格：要做什么、为什么、先做哪一段；没定的在它最后的「待定」。
 - **使用**：[上手](user/getting-started.md) · [交易表](user/trade-tables.md) · [再平衡台](user/rebalance-desk.md) · [交易日志](user/trading-journal.md) · [币安公开行情](user/binance-public-data.md) · [回放交易](user/replay-trading.md) · [风险限额](user/risk-limits.md) · [多窗口](user/multi-window.md) · [Agent 接口](user/agent-interface.md) · [Agent 权限](user/agent-permissions.md) · [分析组件](user/analysis-components.md)
 - **架构**：[总览](architecture/overview.md) · [本机服务与桌面外壳](architecture/local-service.md) · [交易账户与网关](architecture/trading/README.md) · [边界与不变量](architecture/boundaries.md) · [架构决策记录](architecture/adr/README.md)
-- **设计**：[提示音](design/sound.md)（一套四级的声音、规则与参数）
+- **设计**：[提示音](design/sound.md)（一套四级的声音、规则与参数） · [主题、玻璃与排版](design/themes.md)（Console / Graphite 两个主题、色板、玻璃、圆角与 Apple 排版的参数）
 - **贡献**：[环境](contributing/setup.md) · [工作流程](contributing/workflow.md) · [测试](contributing/testing.md) · [在自托管 runner 上跑 CI](contributing/ci-runner.md) · [用 k3s 和 ARC 跑 runner（验证）](contributing/ci-runner-arc.md) ·
   [代码规范](contributing/code-style.md) · [包规范](contributing/packages.md) · [加一个面板](contributing/adding-a-panel.md) · [桌面外壳与本机服务](contributing/desktop.md)
 - **给 Agent**：[问题跟踪](agents/issue-tracker.md) · [分流标签](agents/triage-labels.md) · [领域文档](agents/domain.md)，mattpocock/skills 的技能照这几页办事（见 `AGENTS.md` 的 Agent skills 一节）。

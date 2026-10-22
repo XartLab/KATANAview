@@ -50,6 +50,7 @@ import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { collectPending, createProposals, type PendingItem } from './proposals'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
+import { decodeAppearance, sameAppearance, type Appearance } from '../styles/appearance'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
 import { displayClock } from '../time/clock'
 import { applyAlertAction, conditionName, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
@@ -140,6 +141,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     alerts: decodeAlerts(null),
     targets: [],
     sound: decodeSoundSettings(null),
+    appearance: decodeAppearance(null),
     oneTap: false,
     displayZone: DEFAULT_DISPLAY_ZONE,
   }
@@ -161,6 +163,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       alerts: decodeAlerts(value.alerts),
       targets: decodeTargets(value.targets),
       sound: decodeSoundSettings(value.sound),
+      appearance: decodeAppearance(value.appearance),
       oneTap: value.oneTap === true,
       displayZone: decodeDisplayZone(value.displayZone),
     }
@@ -853,6 +856,12 @@ export function createConsoleController(
       const prefs = freshPrefs()
       const sound = decodeSoundSettings({ ...prefs.sound, ...patch })
       if (sound.muted !== prefs.sound.muted || sound.volume !== prefs.sound.volume) commitPrefs({ ...prefs, sound })
+    },
+    /** 外观（主题、减少透明度）：从存储现读再改。 */
+    setAppearance: (patch: Partial<Appearance>) => {
+      const prefs = freshPrefs()
+      const appearance = decodeAppearance({ ...prefs.appearance, ...patch })
+      if (!sameAppearance(appearance, prefs.appearance)) commitPrefs({ ...prefs, appearance })
     },
     /** Agent 连接：连哪一个（同一时间只连一个）、OpenAlice 的地址。地址写错了不改。 */
     setAgent: (next: AgentPref) => {

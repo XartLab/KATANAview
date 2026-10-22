@@ -13,6 +13,15 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Switch to the Graphite theme.** Settings › Appearance now offers a second theme next to the default Console: a pure
+  neutral-gray, much deeper black with a terracotta accent, clearer layering between the window, panels and floating
+  layers, and frosted-glass menus, dropdowns, dialogs, the top bar and panel headers (the chart canvas, tables and
+  report cards stay solid). Panels keep their square corners; settings, menus, dialogs and the watchlist borrow Apple's
+  typography and spacing (clear type hierarchy, calmer rows, hairline dividers) while dense data such as the order
+  book, tape and tables keeps its density. Switching changes colors only, so layouts stay put and charts do not
+  reload. A Reduce transparency switch turns the glass into solid surfaces, and so does the system's own
+  reduce-transparency setting. The choice follows your account across workspaces and tabs. Console looks exactly as before.
+
 - **Time since a bar, under the crosshair's time label.** Hover a bar and the time label on the time axis gets a
   second, smaller line saying how long ago that bar opened, like "5 天 8 小时前", "3 个月 2 天前" or "4 年 11 个月前": only the two
   largest units (years, months, days, hours, minutes, seconds) are written, and anything under a minute reads "刚刚". While a chart is replaying, "now" is the replay

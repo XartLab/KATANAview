@@ -1,9 +1,10 @@
+import { AppearanceSettingsPage } from './AppearanceSettingsPage'
 import { SoundSettingsPage } from './SoundSettingsPage'
 import { TimeZoneSettingsPage } from './TimeZoneSettingsPage'
 import type { SettingsPage } from './settings-types'
 
 // 设置窗口的页表（#397、#398）：一行一页，加页只加一行（再给页组件按 id 画各项）。窗口左栏按这里的顺序列，菜单「设置 ›」的入口也按它列。
-// 现在有「声音」「时区」。外观（#371）、快捷键（#239）、通用设置做好后各加一行；没有内容的页不放入口（#155）。
+// 现在有「声音」「外观」「时区」。快捷键（#239）、通用设置做好后各加一行；没有内容的页不放入口（#155）。
 export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'sound',
@@ -14,6 +15,23 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       { id: 'preview', title: '试听', description: '试听告警与各档轻提醒' },
     ],
     Page: SoundSettingsPage,
+  },
+  {
+    id: 'appearance',
+    title: '外观',
+    items: [
+      {
+        id: 'theme',
+        title: '主题',
+        description: 'Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑',
+      },
+      {
+        id: 'transparency',
+        title: '减少透明度',
+        description: '毛玻璃变成实色；系统开了降低透明度时一直是实色，Console 本来就没有玻璃',
+      },
+    ],
+    Page: AppearanceSettingsPage,
   },
   {
     id: 'timezone',
