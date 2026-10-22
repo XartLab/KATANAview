@@ -18,6 +18,8 @@ const PREFS_KEY = 'katana.console.prefs.v1'
 test.beforeEach(async ({ context }) => {
   await context.addInitScript(
     ([key, raw]) => {
+      // 「新窗口」先开出 about:blank，那一页不许读存储（会抛错，记成页面异常）；只在应用的页面上放
+      if (location.protocol !== 'http:') return
       if (localStorage.getItem(key) === null) localStorage.setItem(key, raw)
     },
     [ARCHIVE_KEY, serializeWorkspaceState(emptyWorkspaceState())] as const,
@@ -146,7 +148,7 @@ test('multi-window-stale-write-keeps-other-edits', async ({ context }) => {
 // 改品种走 panelAction，跟界面上选品种是同一个入口；看的是另一个窗口里图表头部用户看得到的品种名。
 test('multi-window-linked-symbol', async ({ context }) => {
   await context.addInitScript((key) => {
-    if (localStorage.getItem(key) !== null) return
+    if (location.protocol !== 'http:' || localStorage.getItem(key) !== null) return
     const grant = { name: 'e2e', kind: 'script', levels: { panels: 'allow' }, scope: 'all', createdAt: 1 }
     localStorage.setItem(key, JSON.stringify({ agentPermissions: { version: 1, agents: { 'script:e2e': grant } } }))
   }, PREFS_KEY)
