@@ -18,6 +18,7 @@ import { FOOTPRINT_NAME, TIMEFRAMES, TPO_NAME } from './shared'
 const SECOND = 1000
 const MINUTE = 60 * SECOND
 const DAY = 86_400_000
+const HOUR = 60 * MINUTE
 
 /** 能选的回放周期（毫秒，从小到大）：秒级图的 1 秒，1 分钟到 1 日。 */
 const STEP_CHOICES = [
@@ -125,3 +126,20 @@ export function randomStart(settings: Settings, first: number, now: number, rand
 
 /** 速度写在按钮上：×10。 */
 export const speedText = (speed: number) => `×${speed}`
+
+/**
+ * ×60 以上的档每秒最多走多少市场时间：1 小时（原来最快的 ×60 走 1 分钟步）。再快的话，回放的逐笔订阅一次补推（最多 10 分钟，
+ * history-replay.ts 的 STREAM_CATCHUP_MS）会跳过成交，回放撮合就会漏单。所以 ×100、×300、×1000 只给秒级的回放周期（照 ATAS 的逐笔回放到 ×1000）。
+ * ×60 及以下的档照旧全给（大周期的回放本来就是一根一根放，不靠逐笔）。
+ */
+const FAST_LIMIT_MS = HOUR
+
+/** 这个回放周期能选的速度档。 */
+export const speedChoices = (step: number, speeds: readonly number[]): number[] =>
+  speeds.filter((speed) => speed <= 60 || speed * step <= FAST_LIMIT_MS)
+
+/** 换了回放周期以后速度还能不能用：不能用就退到能选的最快一档。 */
+export const fitSpeed = (speed: number, step: number, speeds: readonly number[]): number => {
+  const choices = speedChoices(step, speeds)
+  return choices.includes(speed) ? speed : Math.max(...choices.filter((choice) => choice <= speed))
+}

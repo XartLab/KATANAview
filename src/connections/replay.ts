@@ -33,10 +33,10 @@ export type Replay = {
 }
 
 /**
- * 速度档（每秒走几步）。TradingView 界面上的速度档帮助中心没写（2026-10-11 读），没法核对，先沿用我们原来的六档：待核对。
- * 最快 60 步每秒：数据源每 100ms 取一次回放时刻，一次可以走过好几步。
+ * 速度档（每秒走几步）。TradingView 界面上的速度档帮助中心没写（2026-10-11 读），没法核对；ATAS 的回放是 ×1 到 ×1000（帮助中心 Replay 页）。
+ * 数据源每 100ms 取一次回放时刻，一次可以走过好几步。×100 以上只给步子很小的回放（见 panels/chart/replay.ts 的 speedChoices）。
  */
-export const REPLAY_SPEEDS = [1, 2, 5, 10, 30, 60] as const
+export const REPLAY_SPEEDS = [1, 2, 5, 10, 30, 60, 100, 300, 1000] as const
 
 /** 主线程发给 Worker 的消息：回放变了（null 是停了）。 */
 export type ReplayMessage = { type: 'replay'; replay: Replay | null }
@@ -177,4 +177,51 @@ export function decodeReplaySave(value: unknown): ReplaySave | null {
     speed: save.speed,
     peers,
   }
+}
+
+/** 偏好里最多存多少个回放模板。 */
+export const MAX_REPLAY_TEMPLATES = 50
+export const MAX_TEMPLATE_NAME = 60
+
+/**
+ * 回放模板（照 ATAS Market Replay 的模板：把一段回放的设置存下来，以后点一下从头再练；ATAS 的原文未读到，待核对）：
+ * 名字加一段回放的范围、品种、图表周期、起点、回放周期与速度。跟会话（ReplaySave）不同的是不记看到哪一根，每次都从起点开始，
+ * 跟账户走（存在个人偏好里），不属于哪个工作区。
+ */
+export type ReplayTemplate = Omit<ReplaySave, 'time'> & { name: string }
+
+/** 偏好里读回来的模板：形状不对的那一个丢掉，名字重复的留第一个。 */
+export function decodeReplayTemplates(value: unknown): ReplayTemplate[] {
+  if (!Array.isArray(value)) return []
+  const out: ReplayTemplate[] = []
+  for (const item of value.slice(0, MAX_REPLAY_TEMPLATES)) {
+    if (!item || typeof item !== 'object') continue
+    const { name } = item as { name?: unknown }
+    if (typeof name !== 'string' || name.trim() === '' || name.length > MAX_TEMPLATE_NAME) continue
+    if (out.some((template) => template.name === name)) continue
+    const save = decodeReplaySave({ ...item, time: (item as { start?: unknown }).start })
+    if (!save) continue
+    out.push({
+      name,
+      scope: save.scope,
+      symbol: save.symbol,
+      timeframe: save.timeframe,
+      start: save.start,
+      step: save.step,
+      speed: save.speed,
+      peers: save.peers,
+    })
+  }
+  return out
+}
+
+/** 存一个模板：同名的原地替换，新名字加在最后；满了（又是新名字）回 null。 */
+export function upsertReplayTemplate(
+  list: readonly ReplayTemplate[],
+  template: ReplayTemplate,
+): ReplayTemplate[] | null {
+  const index = list.findIndex((item) => item.name === template.name)
+  if (index >= 0) return list.map((item, at) => (at === index ? template : item))
+  if (list.length >= MAX_REPLAY_TEMPLATES) return null
+  return [...list, template]
 }

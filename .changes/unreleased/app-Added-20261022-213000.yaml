@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Replay templates.** Save a replay as a named template from the replay bar, or right-click a bar and choose \"存成回放模板…\" to save a template that starts there. A template keeps the symbol, timeframe, start, replay step, speed and single-chart or all-charts scope; \"从头开始\" brings all of it back and pauses at the start. Templates belong to your account, not to a workspace."
+time: 2026-10-22T21:30:00Z
