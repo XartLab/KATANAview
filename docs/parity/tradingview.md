@@ -18,8 +18,9 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 18 | 7 | 4 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 41 | 20 | 24 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 13 | 4 | 8 | 0 | 0 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 12 | 12 | 30 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **764** | **141** | **86** | **420** | **116** | **1** |
+| **合计** | **826** | **153** | **98** | **450** | **123** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -891,6 +892,107 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 23 | Mobile touch / multi-touch | 移动端触控（库：支持触摸和多点触控；手机上长按进跟踪模式才显示 OHLC 和指标值） | 部分 | 指针事件支持单指拖动（view/interaction.ts）、窄屏单格显示；没有双指缩放、长按跟踪 | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 24 | Drag-to-export | 拖出导出（库：需开启 `chart_drag_export`） | 没有 | — | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
 | 25 | Lightweight Charts feature set | 开源轻量库能力边界（主题、区间切换、图例、多系列对比、浮动/跟踪 tooltip、价格线、多价格轴、实时更新、无限历史、Series markers、插件（Bands、Price alerts 等）；没有内置指标） | 部分 | 引擎有图例接口、多系列比较、价格线、左价格轴、实时更新、往左无限补历史、可画层插件；缺浮动 tooltip、series markers，只有深色 | [#162] | https://www.tradingview.com/lightweight-charts/ |
+
+## 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件）
+
+第 1-7 节只覆盖图表。本节补 TradingView 图表之外的平台功能，2026-10-22 读帮助中心与 Charting Library 文档（WebFetch），小组件清单读自 TradingView 官方小组件的 React 封装；状态按当天的 main 读代码判定。
+
+### 8.1 Screeners（筛选器）
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| 1 | Crypto coins / CEX screener | 加密币与中心化交易所筛选器 | 没有 | 没有筛选器；交易所的全市场行情本机服务已经拉得到，能先做加密的 | #167 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 2 | Stock / ETF / Bond screener | 股票、ETF、债券筛选器（含基本面字段） | 等后端 | 要基本面与全市场快照（A 股见 #462） | #173 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 3 | DEX screener | 链上交易所筛选器 | 等后端 | 要链上数据 | #173 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 4 | Pine Screener | 用自定义脚本指标筛选 | 没有 | 没有脚本运行时 | #169 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 5 | Screens menu | 筛选方案：保存、复制、重命名、最近 5 个、预设方案 | 没有 | — | #167 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 6 | Filter panel | 顶部筛选条：常用方案、加筛选条件、手动阈值、重置 | 没有 | — | #167 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 7 | Column sets | 列组合、加列、移列、按列排序 | 没有 | — | #167 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 8 | Chart view | 结果切成小图网格（可选图型、周期、网格） | 没有 | — | #167 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 9 | Auto refresh | 自动刷新（10 秒 / 1 分钟 / 不刷新） | 没有 | — | #167 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 10 | Export screen results | 结果导出 CSV | 没有 | — | #167 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 11 | Send to watchlist | 结果送进自选 | 没有 | — | #167 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+
+### 8.2 Watchlist & sidebar（自选与右侧栏）
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| 1 | Multiple watchlists | 多个自选列表、新建、复制、改名、清空 | 有 | 自选 › 列表菜单「新建列表」「管理列表」 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 2 | Sortable metric columns | 可排序的指标列（现价、涨跌、涨跌幅、成交量） | 有 | 自选表点列头排序 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 3 | Drag-and-drop sorting | 拖动排序 | 部分 | 管理列表窗里能拖；表格行里不能拖 | #167 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 4 | Sections | 分组（分隔行，可改名、移动、删除） | 没有 | — | #468 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 5 | Columns and display options | 选列、显示 logo / 代码 / 名称、表格与标准行切换 | 部分 | 有列与 logo；没有表格 / 标准行切换 | #167 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 6 | Favorites | 收藏列表 | 没有 | — | #167 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 7 | Flagged symbols | 彩色旗标 | 没有 | — | #167 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 8 | Import / export watchlist | 导入 .txt（带交易所前缀、逗号分隔）、导出 | 没有 | — | #167 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 9 | Hotlists | 热门榜（成交量、涨跌幅、振幅、跳空） | 没有 | — | #464 | https://www.tradingview.com/support/solutions/43000762029-discover-market-movers-with-tradingview-hotlists/ |
+| 10 | Symbol details panel | 品种详情（行情摘要、快讯、基本面、技术统计、公司简介） | 部分 | 「市场统计」面板有行情统计；没有基本面、新闻、公司简介 | #173 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 11 | Symbol notes | 品种私人笔记 | 没有 | — | #167 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 12 | Advanced view | 自选高级视图（概览、财报、分红、新闻，汇总行、按板块分组） | 等后端 | 要基本面、财报与新闻数据 | #173 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 13 | Watchlist alerts | 一个告警盯整张自选 | 没有 | — | #162 | https://www.tradingview.com/support/solutions/43000739708-watchlist-alerts-your-trading-edge/ |
+
+### 8.3 Alerts（告警）
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| 1 | Price alert | 价格告警 | 有 | 告警窗：价格、上穿 / 下穿、重复、到期、备注 | — | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 2 | Technical alert | 指标、策略、画线上的告警 | 没有 | 只有价格告警；画线告警等绘图（#156） | #162 | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 3 | Operators | 13 种条件（穿越、大于小于、进出通道、上涨下跌、按百分比） | 部分 | 只有上穿、下穿 | #162 | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 4 | Custom alert interval | 告警用的周期可与图表不同 | 没有 | — | #162 | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 5 | Trigger frequency | 只一次、每次、收盘一次、每分钟一次 | 部分 | 只有「一次」和「每次」 | #162 | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 6 | Expiration | 指定到期时刻、不过期 | 部分 | 预设 1 小时 / 1 天 / 1 周 / 30 天 / 不过期，不能选具体时刻 | #162 | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 7 | Alert name and message placeholders | 告警名与带占位符的消息 | 部分 | 有备注；没有名字和占位符 | #162 | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 8 | Multi-condition alerts | 多条件组合告警 | 没有 | — | #162 | https://www.tradingview.com/support/solutions/43000761492-multi-condition-alerts/ |
+| 9 | Alert manager and log | 告警管理与触发日志 | 有 | 「告警」面板：生效、已触发、已停止、已过期 | — | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+
+### 8.4 Layouts（布局）
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| 1 | Layout setup | 一个布局放多张图 | 有 | 工作区分屏任意格数 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 2 | Sync symbol, interval, crosshair, time, date range | 图之间同步品种、周期、十字线、时间、范围 | 有 | 联动组：品种、周期、十字线、可见范围 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 3 | Sync drawings in layout / globally | 画线在布局内或全局同步 | 没有 | 还没有画线 | #156 | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 4 | Save, autosave, make a copy, open layout | 保存、自动保存、复制、打开布局 | 有 | 工作区自动保存，工作区管理里新建、复制、改名、导入导出 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 5 | Copy link | 分享只读链接 | 没有 | 建议不做：要服务器托管布局 | #171 | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 6 | Export chart data | 导出图表数据 CSV | 有 | 图表菜单「导出数据」 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 7 | Drawing templates | 画线模板 | 没有 | 还没有画线 | #156 | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+
+### 8.5 Trading（交易面板）
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| 1 | Account manager | 账户管理：订单、持仓、余额页 | 部分 | 「账户」「持仓」「订单」面板；OKX 模拟盘能用，实盘未开 | #172 | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 2 | Order ticket | 下单票：市价、限价、止损、止损限价 | 有 | 「下单」面板四种单型 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 3 | Trailing stop | 移动止损单 | 没有 | — | #172 | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 4 | Order brackets | 止盈止损括号单 | 没有 | 下单面板重做（#387）里做 | #387 | https://www.tradingview.com/support/solutions/43000754951-order-brackets/ |
+| 5 | Buy/Sell buttons beside the legend | 图例旁的买卖按钮 | 有 | 图表交易条 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 6 | Orders and positions on chart | 图上订单线、持仓线、盈亏 | 有 | 图上订单线、持仓线、成交箭头 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 7 | Bid/ask price lines | 买一卖一价线 | 有 | 图表买卖价线 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 8 | DOM order placement | 在深度表里下单 | 没有 | 「市场深度」面板只看不下单 | #172 | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 9 | Broker integrations | 券商接入 | 部分 | OKX 模拟盘；A 股与期货券商排在后面（产品稿「待定」第 5 条） | #172 | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 10 | Paper Trading | 本地纸面交易 | 不做 | 产品稿「待定」第 6 条建议不做本地撮合，模拟用交易所模拟盘；回放里有回放账户 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+
+### 8.6 Strategy Tester（策略测试）
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| 1 | Strategy report: metrics and list of trades | 策略报告：指标页与交易列表 | 部分 | 回放交易面板有概览、绩效、交易分析、风险比率、交易列表；没有从策略自动生成 | #169 | https://www.tradingview.com/support/solutions/43000562362-what-are-strategies-backtesting-and-forward-testing/ |
+| 2 | Deep backtesting | 长历史深度回测 | 没有 | — | #169 | https://www.tradingview.com/blog/en/deep-backtesting-is-out-of-beta-41158/ |
+| 3 | On-chart strategy order markers | 图上策略成交箭头 | 部分 | 回放成交有箭头；策略没有 | #169 | https://www.tradingview.com/support/solutions/43000562362-what-are-strategies-backtesting-and-forward-testing/ |
+
+### 8.7 Widgets（官方小组件）
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| 1 | Ticker tape / Ticker / Single ticker | 跑马灯、行情条 | 没有 | — | #167 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 2 | Stock heatmap / Crypto coins heatmap | 股票、加密市场热力图 | 没有 | A 股市场热图见 #466；加密的同一个组件 | #466 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 3 | Forex cross rates / Forex heatmap | 外汇交叉汇率表与热力图 | 等后端 | 没有外汇数据源 | #173 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 4 | Market overview / Market data / Crypto currency market | 市场概览、行情表、加密货币市场表 | 部分 | 「所有价格」与自选能看全市场；没有分 tab 的市场概览 | #167 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 5 | Mini chart / Symbol overview | 迷你走势图 | 没有 | 自选没有迷你图列 | #167 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 6 | Symbol info / Company profile / Fundamental data | 品种信息、公司简介、基本面 | 等后端 | 要基本面数据 | #173 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 7 | Economic calendar | 经济日历 | 等后端 | 要日历数据源 | #173 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 8 | Technical analysis | 技术评级仪表 | 没有 | 同第 7 节「Technical indicators rating」 | #158 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 9 | Timeline | 新闻时间线 | 等后端 | 要新闻数据源 | #173 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 
 ## 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对）
 
