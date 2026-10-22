@@ -337,6 +337,9 @@ Nothing has been released yet. This entry describes what the application does to
   shows a "跳到主内容" link; Enter moves the keyboard focus straight to the workspace, past the top bar. A focused
   divider between panels goes back to its default position with Enter, the same as a double-click. The browser tab
   title shows the current workspace name, e.g. "Tab 1 · KATANA Console".
+- **Toolbars and panes from the keyboard.** A panel toolbar, the replay bar and the favorite drawing tools are each
+  one Tab stop: Left and Right move between the buttons, Home and End jump to the ends, and Tab leaves the bar. The
+  pane menu has 移到左边 / 移到右边 to swap a pane with its neighbour; a direction with no neighbour is greyed out.
 - **Keyboard shortcuts follow the Mac.** On macOS every Ctrl shortcut is ⌘ instead: chart screenshot
   (⌘⇧S), zooming with ⌘↑ and ⌘↓, hide-all (⌘⌥H), table copy, export and reset, clearing a tape, and
   switching workspaces. Menus and tooltips show the key that works on your system. Ctrl+Tab for the
