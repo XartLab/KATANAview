@@ -11,7 +11,7 @@
 // 回放（#394）：按回放时钟放 REST 取到的真实历史（withHistoryReplay）：K 线全程；逐笔现货全程，永续只有最近 48 小时
 // （币安 USDⓈ-M 的 aggTrades 文档写明只能查最近 48 小时，#394 调研 2026-10-18 读，待在真接口上核对），更早的回放里没有逐笔、明说原因。
 
-import { withHistoryReplay, withResample } from '@katanaview/market'
+import { withHistoryCache, withHistoryReplay, withResample, type HistoryCache } from '@katanaview/market'
 import { CAPABILITY_IDS, type Capability, type ReplayHistory, type SourceInfo } from '@katanaview/market/wire'
 import type { SourceAdapter } from '../../sources.ts'
 import { createBars } from './bars.ts'
@@ -74,7 +74,7 @@ export function binanceInfo(): SourceInfo {
   }
 }
 
-export function binanceAdapter(options: MarketOptions = {}): SourceAdapter {
+export function binanceAdapter(options: MarketOptions & { historyCache?: HistoryCache } = {}): SourceAdapter {
   const tuning = options.tuning ?? BINANCE_TUNING
   const markets = { spot: createMarket('spot', options), perp: createMarket('perp', options) }
   const log = options.log
@@ -113,15 +113,19 @@ export function binanceAdapter(options: MarketOptions = {}): SourceAdapter {
     },
     subscribeQuotes: quotes.subscribe,
   }
+  // 回放取过的历史存在块缓存里（给了才有，#394 PR 5）：同一段第二次回放不再发请求；缓存在回放截断之内、数据源之外。
+  const history = options.historyCache
+    ? withHistoryCache(source.feed, options.historyCache, BINANCE_SOURCE_ID)
+    : source.feed
   return {
     info: () => info,
     open: () => source,
     replay: (clock) => ({
-      feed: withHistoryReplay(source.feed, clock, {
+      feed: withHistoryReplay(history, clock, {
         finest: (symbol) => historyOf(symbol)?.finest ?? 'S1',
         tradesFrom: (symbol) => {
-          const history = historyOf(symbol)
-          return history?.tradesWindowMs ? { time: Date.now() - history.tradesWindowMs, text: history.text } : null
+          const entry = historyOf(symbol)
+          return entry?.tradesWindowMs ? { time: Date.now() - entry.tradesWindowMs, text: entry.text } : null
         },
       }),
       // 目录照实时的，24 小时行情是现在的、不是回放那一刻的，回放里不给。
