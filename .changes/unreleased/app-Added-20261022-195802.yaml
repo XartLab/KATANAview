@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Tape speed turns orange, then red.** The trades-per-second readout changes colour once it reaches the new \"speed colour threshold\" setting, and again at twice that value; set it to 0 to keep it plain."
+time: 2026-10-22T19:58:02Z

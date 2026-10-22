@@ -7,34 +7,6 @@ change; breaking changes are marked **Breaking** under *Changed*.
 
 Changes that are merged but not released yet wait as files in [`.changes/unreleased`](https://github.com/XartLab/KatanaConsole/tree/main/.changes/unreleased).
 
-### Added
-
-- **Market depth catches up with ATAS Smart DOM.** Bought and sold volume can now clear itself: set *Trade retention*
-  to a number of seconds and only that recent window is counted, or clear it at any time from the toolbar, the new
-  right-click menu or Ctrl/Cmd+R. Three new columns can be switched on in settings: total volume, the latest trade
-  (size at its price, coloured by side) and depth changes (orders added or pulled at each price since you opened or
-  cleared it, with stacking-only and pulling-only modes). The trade columns can count trades instead of volume and can
-  show bars only or numbers only; numbers can be shown without K / M abbreviation and with a chosen number of decimals.
-  A centre line, automatic re-centring after you scroll away, double-click to centre and hotkeys (centre, centre all,
-  clear trades, clear depth changes, auto scale, = / − to change the price grouping, Ctrl/Cmd+wheel to change it) round
-  it out.
-- **Best bid and ask pinned on the tape.** The tape now keeps the current best ask and best bid at the top, each with
-  its price and resting size, coloured like buys and sells. It holds still while the tape is frozen and stays hidden when
-  the data source has no order book. Turn it off with "Show current best bid / ask" in the indicator settings.
-- **Tape speed turns orange, then red.** The trades-per-second readout changes colour once it reaches the new "speed
-  colour threshold" setting, and again at twice that value; set it to 0 to keep it plain.
-
-### Changed
-
-- **Level 1 filter is split into bid and ask.** The tape's single Level 1 threshold becomes two: "Level 1 filter: bid"
-  hides sells that hit a thin best bid, "Level 1 filter: ask" hides buys that hit a thin best ask. **Breaking:** the old
-  single threshold is dropped, so set the two new ones again if you used it.
-- **More in the Heatmap panel.** The Overlays tab now has a last-trade price line (dashed, with a label on the price
-  axis), a volume mode (total, buys and sells side by side, buys only, sells only, or trade count, optionally colored
-  by buy-minus-sell) and a CVD strip showing cumulative buy-minus-sell volume. Six more color palettes bring the total
-  to 21. Alt+H and Alt+B toggle the heatmap and the best bid/ask lines while the panel has focus, and Shift+wheel
-  scrolls through time.
-
 ## [0.1.0] - 2026-10-22
 
 The first release you can download and install.
