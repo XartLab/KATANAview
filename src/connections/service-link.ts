@@ -195,8 +195,8 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
         cache: 'no-store',
       })
       if (mine !== generation) return
-      if (reply.status === 401) return terminal({ status: 'rejected', message: '本机服务不认这个 token（服务重启过）' })
-      if (reply.status === 403) return terminal({ status: 'rejected', message: '本机服务拒绝了这个来源或地址' })
+      if (reply.status === 401) return terminal({ status: 'rejected', message: '本机服务重启过，界面手里的凭据已失效' })
+      if (reply.status === 403) return terminal({ status: 'rejected', message: '本机服务拒绝了这个页面的来源或地址' })
       if (!reply.ok) return retry(`本机服务换票据回了 ${reply.status}`)
       const body = (await reply.json()) as { ticket?: unknown }
       if (mine !== generation) return
@@ -233,7 +233,7 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
       if (frame.protocol !== PROTOCOL_VERSION) {
         return terminal({
           status: 'incompatible',
-          message: `本机服务的协议版本是 ${frame.protocol}，界面要的是 ${PROTOCOL_VERSION}：请把界面和本机服务更新到同一个版本`,
+          message: `本机服务和界面的版本对不上（服务 ${frame.protocol}，界面 ${PROTOCOL_VERSION}）：请把两边更新到同一个版本`,
         })
       }
       if (opened.protocol !== SUBPROTOCOL) {
@@ -330,7 +330,7 @@ export type ServiceLinkView = {
   detail: string
 }
 
-/** 行情通道在连接窗里怎么说（idle 是没有服务，连接窗不列这一行）。 */
+/** 行情通道怎么说（本机服务的状态弹出层用；idle 是没有服务，不列这一行）。 */
 export function describeServiceLink(state: ServiceLinkState): ServiceLinkView | null {
   switch (state.status) {
     case 'idle':
@@ -340,11 +340,11 @@ export function describeServiceLink(state: ServiceLinkState): ServiceLinkView | 
     case 'connecting':
       return { led: 'on', label: '行情通道连接中', detail: '正在连接本机服务的行情通道…' }
     case 'up':
-      return { led: 'ok', label: '行情通道已连上', detail: `协议版本 ${PROTOCOL_VERSION}，服务版本 ${state.version}` }
+      return { led: 'ok', label: '行情通道已连上', detail: `服务版本 ${state.version}` }
     case 'retrying':
       return { led: 'warn', label: '行情通道已断开', detail: `${state.message}，稍后自动重连` }
     case 'incompatible':
-      return { led: 'danger', label: '行情通道协议版本不符', detail: state.message }
+      return { led: 'danger', label: '行情通道版本不符', detail: state.message }
     case 'rejected':
       return { led: 'danger', label: '行情通道被本机服务拒绝', detail: state.message }
   }

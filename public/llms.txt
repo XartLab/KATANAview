@@ -1,0 +1,42 @@
+# KATANA
+
+> KATANA is a trading chart workbench that runs in the browser. This page tells an AI agent how to connect to it, what it can read and change, and what it can never do. The same instructions apply to every deployment: replace the origin with the address you were given.
+
+## Connect
+
+You need a browser you can run scripts in (for example through Playwright, a Chrome DevTools session or a browser extension). Open the KATANA page you were given, then run this in the page:
+
+```js
+const k = window.katana.connect({ kind: 'other', name: 'your-agent-name' })
+k.describe()
+```
+
+- `window.katana` has only `version` and `connect`. Every other call goes through the handle that `connect` returns; there are no anonymous calls.
+- `kind` is `openalice`, `script` or `other`. Use `other` unless you were told otherwise. `name` is how the user will see you in the Connections window.
+- `describe()` returns every workspace, pane and panel instance with its state. Start there.
+- The user sees a "waiting for your Agent" message until you connect, then your name appears in Settings > Connections > Agent.
+
+## Permissions
+
+- A newly connected agent can only read interface state. Everything else is refused until the user grants it.
+- Six permission areas, each set to allow / ask / deny by the user, plus a workspace scope (all workspaces or a chosen list). `k.permissions()` shows yours.
+- A refused read throws `AgentDenied`. A refused write returns `{ ok: false, code: 'denied', message }`, and the message says which permission is missing and where the user can turn it on. Tell the user; do not retry in a loop.
+- A write you have "ask" permission for does not run at once. It returns `{ ok: true, status: 'pending', id }` and runs only after the user accepts it in the interface. Check the outcome with `k.pending()`.
+
+## What you can do
+
+Read: `describe()`, `catalog()`, `schema(kind)`, `widget(id)`, `watchlists()`, `alerts()`, `ledger.status()`, `ledger.read(query)`, `execution.status()`, `execution.orders()`, `execution.positions()`, `history()`, `pending()`, `permissions()`.
+
+Change (every change goes through the same controller as the user's own clicks and is written to the agent log): `addPanel(kind)`, `exec(widgetId, action)`, `watchlist(action)`, `alert(action)`, `symbolFavorite(action)`, `ledger.action(action)` (append-only bookkeeping of things that already happened), `execution.submit(request)`.
+
+Symbols are written `CODE@venue`, perpetuals as `CODE.P@venue`, for example `BTCUSDT.P@binance`. Money, price and quantity values are decimal strings (`'0.001'`), never numbers; times are UTC milliseconds.
+
+## What you can never do
+
+- You cannot place, amend or cancel an order. `execution.submit` only creates a pending order that a human accepts in the top bar; the lock, account, venue and checks are all re-run when they accept. You cannot touch the trading lock.
+- You cannot import, reset or delete ledger data, edit or delete existing ledger records, or change risk limits. Those are done by the user in the interface only.
+- What you produce is a suggestion with its source, not a decision. Do not present it to the user as a confirmed fact or a commitment.
+
+## Full reference
+
+The complete list of calls with their arguments and the permission each one needs is in the project documentation: `docs/user/agent-interface.md` and `docs/user/agent-permissions.md` in the KatanaConsole repository (https://github.com/XartLab/KatanaConsole).

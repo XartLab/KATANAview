@@ -1441,11 +1441,11 @@ export function createGateway(deps: GatewayDeps) {
     return result
   }
 
-  function rejectPending(id: string): GatewayResult {
+  function rejectPending(id: string, reason = '人拒绝了'): GatewayResult {
     sweepPending()
     const item = store.state.pending.find((entry) => entry.id === id)
     if (!item || item.state !== 'pending') return reject('unknown', '没有这张待确认的订单')
-    resolvePending(id, { state: 'rejected', outcome: '人拒绝了' })
+    resolvePending(id, { state: 'rejected', outcome: reason })
     return { ok: true }
   }
 
