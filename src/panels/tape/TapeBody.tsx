@@ -1,6 +1,6 @@
 import { hotkeyText } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { canvasFont } from '../kit/canvas-font'
 import { resolveColumns } from '../kit/config'
 import { playSound } from '../kit/alert-sound'
@@ -62,6 +62,8 @@ function TapeList({
   precision: number
 }) {
   const { settings, instance } = ctx
+  // 速率、买入占比每秒变几次，不能当 role=status 播报；读屏用户聚焦成交带时才作为描述读一遍（2026-10-22，WAI-ARIA 1.2 aria-live 的用法）。
+  const statusId = useId()
   const [status, setStatus] = useState<TapeStatus>({
     type: 'status',
     ready: false,
@@ -101,6 +103,7 @@ function TapeList({
           <div
             tabIndex={0}
             role="group"
+            aria-describedby={statusId}
             aria-label={`${symbol} 逐笔成交：${hotkeyText('tape.clear')} 清空，右键打开菜单`}
           />
         }
@@ -108,7 +111,7 @@ function TapeList({
         style={tableStyle(view)}
         onKeyDown={onKeyDown}
       >
-        <div className="kc-canvas-table-status kc-tape-status" role="status">
+        <div className="kc-canvas-table-status kc-tape-status" id={statusId}>
           <span>
             {status.rate === null ? '等成交…' : `${status.rate.toFixed(1)} 笔/秒`}
             {frozen ? ' · 已冻结' : ''}

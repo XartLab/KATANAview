@@ -1,6 +1,6 @@
 import { hotkeyText } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { canvasFont } from '../kit/canvas-font'
 import { resolveColumns } from '../kit/config'
 import { downloadText } from '../kit/download'
@@ -66,6 +66,8 @@ function SpreadList({
   precision: number
 }) {
   const { settings, instance } = ctx
+  // 速率、买入占比每秒变几次，不能当 role=status 播报；读屏用户聚焦成交带时才作为描述读一遍（2026-10-22，WAI-ARIA 1.2 aria-live 的用法）。
+  const statusId = useId()
   const [status, setStatus] = useState<BidAskStatus>({ type: 'status', ready: false, rows: 0, unquoted: false })
   const { frozen, register, onKeyDown } = useFreezeClear(instance.id)
   const handle = useRef<PaintHandle | null>(null)
@@ -109,6 +111,7 @@ function SpreadList({
           <div
             tabIndex={0}
             role="group"
+            aria-describedby={statusId}
             aria-label={`${symbol} Bid/Ask Tape：${hotkeyText('tape.clear')} 清空，右键打开菜单`}
           />
         }
@@ -116,7 +119,7 @@ function SpreadList({
         style={tableStyle(view)}
         onKeyDown={onKeyDown}
       >
-        <div className="kc-canvas-table-status" role="status">
+        <div className="kc-canvas-table-status" id={statusId}>
           {status.ready ? `${status.rows} 段` : '等成交…'}
           {frozen ? ' · 已冻结' : ''}
         </div>
