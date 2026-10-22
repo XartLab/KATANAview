@@ -32,3 +32,6 @@ projects:
   - label: Chart
     key: chart
     changelog: packages/chart/CHANGELOG.md
+  - label: Market
+    key: market
+    changelog: packages/market/CHANGELOG.md

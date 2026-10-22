@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Interval buckets and resampling.** Bar intervals and a resampler that builds coarser bars (and a resampling\ndatafeed) from finer ones."
+time: 2026-10-22T00:01:01Z

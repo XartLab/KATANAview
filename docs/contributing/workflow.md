@@ -73,15 +73,15 @@
 
 ## CHANGELOG
 
-`CHANGELOG.md`（应用）与 `packages/chart/CHANGELOG.md`（图表）由 [changie](https://changie.dev)（MIT）从片段生成，配置在根目录 `.changie.yaml`。
+`CHANGELOG.md`（应用）、`packages/chart/CHANGELOG.md`（图表）与 `packages/market/CHANGELOG.md`（市场包）由 [changie](https://changie.dev)（MIT）从片段生成，配置在根目录 `.changie.yaml`。
 以前每个 PR 都改 CHANGELOG 的「Unreleased」一节，并行的 PR 总在这里冲突；现在每条改动是一个独立的小文件，PR 之间不碰同一个文件。
 
-- **记一条：** `pnpm changelog:new`，按提示选项目（`app` 或 `chart`）、类型（Added / Changed / Removed / Fixed），写正文。
+- **记一条：** `pnpm changelog:new`，按提示选项目（`app`、`chart` 或 `market`）、类型（Added / Changed / Removed / Fixed），写正文。
   不想走提示就直接写：`pnpm changelog:new -i=false -j app -k Fixed -b "**粗体开头。** 后面的句子"`。
   片段落在 `.changes/unreleased/`，随 PR 一起提交。正文的写法照 [AGENTS.md](../../AGENTS.md) 的 CHANGELOG 一节（英文、粗体开头、只写高层）。
 - **看还没发的：** `pnpm changelog:preview` 打印带「Unreleased」一节的完整 CHANGELOG，不写文件。
 - **发版：** `pnpm exec changie batch <版本> -j app`（图表用 `-j chart`）把片段合成 `.changes/<项目>/<版本>.md` 并删掉片段，
-  需要时在这个文件里补一段导语；再 `pnpm exec changie merge` 重写两个 CHANGELOG。版本号的改法见 [桌面外壳 · 发版](desktop.md#发版)。
+  需要时在这个文件里补一段导语；再 `pnpm exec changie merge` 重写三个 CHANGELOG。版本号的改法见 [桌面外壳 · 发版](desktop.md#发版)。
 - **不要手改 `CHANGELOG.md`**：下次 merge 会覆盖。已发版本的内容改在 `.changes/<项目>/<版本>.md`，开头的说明改在 `.changes/header.tpl.md`。
 
 ## 推送

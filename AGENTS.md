@@ -182,7 +182,7 @@ CI 跑同样的几项。少过一项都不算完成。
 在同一个改动里记一条：
 
 - **结构。** 最新的在前；`## [版本]` 一节；节下按 `### Added` / `### Changed` / `### Removed` / `### Fixed` 排，空的不写（changie 按这个顺序生成）。
-- **记在哪。** 不直接改 `CHANGELOG.md`：每条改动用 `pnpm changelog:new` 在 `.changes/unreleased/` 写一个片段（项目 `app` 或 `chart`），发版时由 changie 合成版本节，
+- **记在哪。** 不直接改 `CHANGELOG.md`：每条改动用 `pnpm changelog:new` 在 `.changes/unreleased/` 写一个片段（项目 `app`、`chart` 或 `market`），发版时由 changie 合成版本节，
   PR 之间就不会在 CHANGELOG 上冲突。做法见 [工作流程 · CHANGELOG](docs/contributing/workflow.md#changelog)。
 - **写法。** 英文；`- **粗体开头，先说功能。**` 后面跟几句完整、具体、平实的话，说清用户现在能做什么、它怎么表现。
   相关的小功能合成一条。
