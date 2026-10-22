@@ -1,0 +1,5 @@
+project: chart
+kind: Added
+body: |-
+  **Charts can use a category axis for bar charts that are not over time.** Set `timeFormatter` to write each bar's name on the horizontal axis and in the crosshair's label, and use the new `histogram` series type for bars that grow from the zero line (up colour above, down colour below, the price axis always includes 0). With the crosshair snapped to bar tops, the price-axis label reads the hovered bar's value.
+time: 2026-10-22T22:00:00Z

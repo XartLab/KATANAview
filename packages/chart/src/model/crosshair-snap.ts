@@ -29,6 +29,7 @@ const SNAP_FIELDS: Record<SeriesType, readonly (keyof Pick<Bar, 'open' | 'high' 
   pointFigure: ['high', 'low'],
   hlcArea: ['high', 'low', 'close'],
   columns: ['close'],
+  histogram: ['close'],
   line: ['close'],
   lineMarkers: ['close'],
   step: ['close'],

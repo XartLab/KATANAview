@@ -62,6 +62,44 @@ async function seed(page: Page) {
   )
 }
 
+/**
+ * 把鼠标从左到右扫过一张类目柱图，每一步读出十字线画出的字：[横轴上的类目名, 价格轴上的值]。
+ * （画布上的字截 fillText 得到：用户看到的就是画出来的。）
+ */
+async function hoverReadouts(page: Page, name: string): Promise<[string, string][]> {
+  const chart = page.getByRole('img', { name })
+  await chart.scrollIntoViewIfNeeded()
+  const box = (await chart.boundingBox())!
+  await page.evaluate(() => {
+    const drawn: { text: string; y: number; canvas: number }[] = []
+    Object.assign(window, { drawnText: drawn })
+    const original = CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText = function (text: string, x: number, y: number, ...rest: [number?]) {
+      const scale = this.canvas.width / this.canvas.getBoundingClientRect().width
+      drawn.push({ text: String(text), y: y / scale, canvas: this.canvas.getBoundingClientRect().top })
+      return original.call(this, text, x, y, ...rest)
+    }
+  })
+  const out: [string, string][] = []
+  const STEPS = 80
+  for (let step = 0; step < STEPS; step++) {
+    await page.mouse.move(box.x + 4 + ((box.width - 70) * step) / STEPS, box.y + box.height / 2)
+    const texts = await page.evaluate(async () => {
+      const drawn = (window as unknown as { drawnText: { text: string; y: number }[] }).drawnText
+      drawn.length = 0
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      return drawn.map((item) => ({ text: item.text, y: item.y }))
+    })
+    // 横轴那一行在最下面，价格轴上十字线的值标签跟着指针的高度（吸到柱顶）。
+    const bottom = Math.max(...texts.map((item) => item.y), 0)
+    const label = texts.filter((item) => item.y === bottom).map((item) => item.text)
+    const rest = texts.filter((item) => item.y !== bottom).map((item) => item.text)
+    for (const category of label) for (const value of rest) out.push([category, value])
+  }
+  await page.evaluate(() => Reflect.deleteProperty(window, 'drawnText'))
+  return out
+}
+
 const cards = (page: Page) => page.locator('.kc-jr-card')
 const cardText = (page: Page, title: string) =>
   page.locator('.kc-jr-card', { has: page.getByRole('heading', { name: title }) })
@@ -99,14 +137,20 @@ test('journal-stats', async ({ page }) => {
   await expect(page.locator('.kc-jr-cal-day strong')).toHaveCount(0)
   await page.getByRole('button', { name: '本月' }).click()
   await expect(page.locator('.kc-jr-month')).toHaveText('2026 年 10 月')
-  // 按品种：BTC 净 +8.5；成交额 100 + 110 + 100 + 90 + 200 + 190 = 790
-  await expect(page.getByRole('list', { name: '按品种盈亏' })).toContainText('+8.5')
-  const share = page.getByRole('list', { name: '按品种成交额占比' }).locator('li').first()
-  await expect(share).toHaveAttribute('title', 'BTCUSDT@binance：成交额 790 USDT')
-  await expect(share).toContainText('100.0%')
-  // 按星期：周一 +9.5、周二 −10、周三 +9
-  const weekday = page.getByRole('img', { name: '按星期' })
-  await expect(weekday).toBeVisible()
+  // 按品种、按小时、按星期是图表包的类目柱图：悬停时横轴标签写类目名，价格轴标签写这根柱的值
+  // 按品种：BTC 净 +8.5；成交额 100 + 110 + 100 + 90 + 200 + 190 = 790，占比 100%
+  await expect(page.getByRole('img', { name: '按品种盈亏' })).toBeVisible()
+  expect(await hoverReadouts(page, '按品种盈亏')).toContainEqual(['BTCUSDT', '8.50'])
+  expect(await hoverReadouts(page, '按品种成交额占比')).toContainEqual(['BTCUSDT', '100.0%'])
+  // 按星期：周一 +9.5、周二 −10、周三 +9（本地时区 UTC）；按小时：11 点 +9.5、12 点 +9、15 点 −10
+  const weekday = await hoverReadouts(page, '按星期')
+  expect(weekday).toContainEqual(['周一', '9.50'])
+  expect(weekday).toContainEqual(['周二', '-10.00'])
+  expect(weekday).toContainEqual(['周三', '9.00'])
+  const hours = await hoverReadouts(page, '按小时')
+  expect(hours).toContainEqual(['11', '9.50'])
+  expect(hours).toContainEqual(['12', '9.00'])
+  expect(hours).toContainEqual(['15', '-10.00'])
   // 高级统计
   const adv = page.getByRole('region', { name: '高级统计' })
   await expect(adv).toContainText('最多连赢')

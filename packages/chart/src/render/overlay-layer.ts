@@ -155,7 +155,16 @@ function drawShifted(
     )
     ctx.restore()
   }
-  drawTimeLabel(ctx, frame, x, formatBarTime(bar.time, options), formatRelativeTime(frame.now - bar.time), tag)
+  // 宿主给了时间写法（类目轴）：标签写类目名，没有「多久之前」。
+  const { timeFormatter } = options
+  drawTimeLabel(
+    ctx,
+    frame,
+    x,
+    timeFormatter ? timeFormatter(bar.time) : formatBarTime(bar.time, options),
+    timeFormatter ? '' : formatRelativeTime(frame.now - bar.time),
+    tag,
+  )
 }
 
 /**
@@ -179,7 +188,7 @@ function drawTimeLabel(
   ctx.font = scaleFont(options.font, dpr)
   const first = ctx.measureText(text).width / dpr
   ctx.font = scaleFont(small, dpr)
-  const second = ctx.measureText(ago).width / dpr
+  const second = ago ? ctx.measureText(ago).width / dpr : 0
   const width = Math.max(first, second) + 16
   const left = Math.min(Math.max(0, x - width / 2), layout.paneWidth - width)
   ctx.fillStyle = tag.background
@@ -189,7 +198,8 @@ function drawTimeLabel(
   const centre = px(left + width / 2, dpr)
   ctx.font = scaleFont(options.font, dpr)
   ctx.fillStyle = tag.text
-  ctx.fillText(text, centre, px(layout.paneHeight + layout.axisHeight * 0.36, dpr))
+  ctx.fillText(text, centre, px(layout.paneHeight + layout.axisHeight * (ago ? 0.36 : 0.5), dpr))
+  if (!ago) return
   ctx.font = scaleFont(small, dpr)
   ctx.fillStyle = withAlpha(tag.text, 0.62)
   ctx.fillText(ago, centre, px(layout.paneHeight + layout.axisHeight * 0.76, dpr))

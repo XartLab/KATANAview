@@ -54,7 +54,7 @@ const STUDY_SCALE: PriceScaleOptions = {
 /** 叠加轴（加上的序列给了别的 priceScaleId）：常规坐标、一直自动缩放，上下各留 10%（跟副图一样）。 */
 const OVERLAY_SCALE: PriceScaleOptions = STUDY_SCALE
 const BAR_PLOTS = new Set(['histogram', 'columns'])
-const CLOSE_ONLY = new Set(['line', 'lineMarkers', 'step', 'area', 'baseline', 'columns'])
+const CLOSE_ONLY = new Set(['line', 'lineMarkers', 'step', 'area', 'baseline', 'columns', 'histogram'])
 
 /** 序列在可见范围里的最低最高（线、面积只看收盘），并进它那个价格轴。 */
 function seriesExtent(series: AddedSeries, from: number, to: number, range: Extent) {
@@ -511,6 +511,11 @@ export class ChartModel {
       const bar = bars[index]
       range.high = Math.max(range.high, closeOnly ? bar.close : bar.high)
       range.low = Math.min(range.low, closeOnly ? bar.close : bar.low)
+    }
+    // 从零线起的柱：零线一定在范围里（全是正的也从 0 画起）。
+    if (this.options.seriesType === 'histogram') {
+      range.high = Math.max(range.high, 0)
+      range.low = Math.min(range.low, 0)
     }
     if (!mainOnly)
       for (const state of this.studies)
