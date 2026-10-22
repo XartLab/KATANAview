@@ -35,7 +35,7 @@ type VolumeAtPriceRequest = { symbol: string; start: number; end: number; group?
 
 type Datafeed = {
   getBars(request: BarsRequest): Promise<Bar[]>
-  subscribeBars(request: { symbol: string; interval: string }, onBar: (bar: Bar) => void, onStatus?: FeedStatusListener): () => void
+  subscribeBars(request: { symbol: string; interval: string }, onBar: (bar: Bar) => void, onStatus?: FeedStatusListener, onResetCacheNeeded?: () => void): () => void
   // 下面几个可选：数据源没有逐笔、盘口或汇总就不提供
   getTrades?(request: TradesRequest): Promise<Trade[]>
   subscribeTrades?(request: { symbol: string }, onTrades: (trades: Trade[]) => void, onStatus?: FeedStatusListener): () => void
@@ -54,6 +54,9 @@ type FeedStatusListener = (live: boolean, message?: string) => void
 - `getBars` 按时间升序返回开盘时间在 [`start`, `end`] 里最近的最多 `limit` 根；要听 `signal`，摘掉数据源时进行中的请求会被取消。
   返回空数组表示再往前没有了。按时间段取（回测）就同时给 `start` 和 `end`。
 - `subscribeBars` 推实时 K 线（同一根的更新与新开的一根都走 `onBar`），返回取消订阅的函数；`onStatus` 报连接状态（断线、重连）。
+  `onResetCacheNeeded` 是数据源补不全时叫图表整张重取的钩子（例：断线太久，超过数据源能续传的根数，图上会缺一段）：
+  图表丢掉缓存，按已加载的根数（至少 `initial`）重新 `getBars` 最新的一段放进去，重取期间到的实时柱排着，取完补上；
+  重取失败时图上原来的数据留着，状态里报错误文字。形状与语义照 TradingView 的 `onResetCacheNeededCallback`（触发 `resetData`）。
 - `Bar`：`{ time, open, high, low, close, volume, buyVolume?, priceVolumes?, maxDelta?, minDelta?, lastTime? }`，`time` 是开盘时间。
   `buyVolume` 是主动买入量，没有价位明细时 Delta、CVD 等指标用它算。后四项是逐笔建的柱才有的（见 [逐笔建柱](#逐笔建柱)）；
   `lastTime` 是最后一笔成交的时间（集群统计的 Duration、Volume/sec 用）。

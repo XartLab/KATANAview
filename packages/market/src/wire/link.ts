@@ -19,6 +19,8 @@ import {
 export type ChannelHandlers = {
   data(body: unknown): void
   status(live: boolean, message?: string): void
+  /** 服务说续传补不全，要整张重取（bars.subscribe）。不关心的通道可以不实现。 */
+  reset?(): void
   done(): void
   /** 通道出错：服务发来的 error 帧，或者连接断了（code 为 disconnected）。出错就是通道的结束。 */
   error(error: WireError): void
@@ -93,6 +95,8 @@ export function parseServerFrame(text: string): ServerFrame | null {
             ...(typeof value.message === 'string' ? { message: value.message } : {}),
           }
         : null
+    case 'reset':
+      return id === null ? null : { type: 'reset', id }
     case 'done':
       return id === null ? null : { type: 'done', id }
     case 'error': {
@@ -177,6 +181,9 @@ export function createLinkCore(send: (text: string) => void): LinkCore {
           break
         case 'status':
           handlers.status(message.live, message.message)
+          break
+        case 'reset':
+          handlers.reset?.()
           break
         case 'done':
           channels.delete(message.id)

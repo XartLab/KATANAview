@@ -65,6 +65,8 @@ function request<Op extends OpName>(link: Link, op: Op, params: OpInput<Op>, sig
 type StreamHandlers<T> = {
   onData(items: T[]): void
   onStatus?(live: boolean, message?: string): void
+  /** 服务说续传补不全，要整张重取。 */
+  onReset?(): void
   /** 重订时带给服务的续传位置（没有就不带）。 */
   since?(): unknown
   /** 服务结束通道时给的续传位置（一笔都没收到过时靠它，免得重订以后漏掉中间的）；自己已经有位置就用自己的。 */
@@ -98,6 +100,9 @@ function subscribe<Op extends OpName, T>(
       },
       status: (live, message) => {
         if (channel === handle) handlers.onStatus?.(live, message)
+      },
+      reset: () => {
+        if (channel === handle) handlers.onReset?.()
       },
       done: () => {
         if (channel === handle) channel = null
@@ -159,7 +164,7 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
         { ...base, symbol, interval, start, end, limit: wireLimit(limit) },
         signal,
       )) as Bar[],
-    subscribeBars({ symbol, interval }, onBar, onStatus) {
+    subscribeBars({ symbol, interval }, onBar, onStatus, onResetCacheNeeded) {
       let since: number | undefined
       return subscribe<'bars.subscribe', Bar>(
         link,
@@ -173,6 +178,7 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
             }
           },
           onStatus,
+          onReset: onResetCacheNeeded,
           since: () => since,
         },
         asArray,

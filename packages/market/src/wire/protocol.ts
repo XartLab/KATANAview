@@ -282,6 +282,8 @@ export type ServerFrame =
   | { type: 'hello'; protocol: number; version: string }
   | { type: 'data'; id: string; body: unknown }
   | { type: 'status'; id: string; live: boolean; message?: string }
+  /** 订阅的续传补不全（断得比 BARS_SINCE_MAX 根还久）：请前端丢掉缓存重取。只有 bars.subscribe 会发。 */
+  | { type: 'reset'; id: string }
   | { type: 'done'; id: string }
   | { type: 'error'; id: string; code: ErrorCode; message: string; reason?: Reason; since?: Since }
   | { type: 'pong' }

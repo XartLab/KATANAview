@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**No gap in the chart after a very long disconnect.** If the connection to the local service is down for longer than it can resume (more than 2000 bars), the chart now reloads the latest bars in full once it reconnects instead of leaving a hole in the middle."
+time: 2026-10-22T09:00:00Z

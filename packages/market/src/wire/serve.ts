@@ -109,6 +109,8 @@ type Context = {
   info: SourceInfo
   data(body: unknown): void
   status(live: boolean, message?: string): void
+  /** 续传补不全，叫前端丢掉缓存整张重取。 */
+  reset(): void
   /** 通道在跑起来之后出错（例如续传补数失败）。 */
   fail(error: unknown): void
 }
@@ -206,10 +208,17 @@ function resumableBars(
     load().then(
       (history) => {
         if (closed) return
-        emit(history)
-        const edge = history.length > 0 ? history[history.length - 1].time : since
         const queued = backlog ?? []
         backlog = null
+        // 取满上限说明 since 之后还有更早的没取到，中间会缺一段：不发残缺的尾巴，叫前端整张重取（reset 帧）。
+        // 之后到的实时柱照发，前端重取期间把它们排着。
+        if (history.length >= BARS_SINCE_MAX) {
+          ctx.reset()
+          emit(queued)
+          return
+        }
+        emit(history)
+        const edge = history.length > 0 ? history[history.length - 1].time : since
         emit(queued.filter((bar) => bar.time >= edge))
       },
       (error: unknown) => {
@@ -466,6 +475,9 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     const status = (live: boolean, message?: string) => {
       if (!channel.closed) frame({ type: 'status', id, live, ...(message === undefined ? {} : { message }) })
     }
+    const reset = () => {
+      if (!channel.closed) frame({ type: 'reset', id })
+    }
     const failHere = (error: unknown) => fail(id, error)
 
     try {
@@ -534,7 +546,17 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       const source = options.resolve(info.id, clock)
       if (!source) throw new WireError('unavailable', `数据源 ${info.name} 现在不可用`)
       startedAt = Math.floor(clock.now())
-      const ctx: Context = { id, signal: channel.abort.signal, clock, source, info, data, status, fail: failHere }
+      const ctx: Context = {
+        id,
+        signal: channel.abort.signal,
+        clock,
+        source,
+        info,
+        data,
+        status,
+        reset,
+        fail: failHere,
+      }
 
       if (def.kind === 'stream') {
         const handler = STREAMS[opName as keyof typeof STREAMS] as StreamHandler<OpName> | undefined

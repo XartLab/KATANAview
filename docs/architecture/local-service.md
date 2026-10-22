@@ -132,6 +132,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | `hello` | `protocol`、`version` | 连上后发一次 |
 | `data` | `id`、`body` | 请求：`body` 是数组时一次回答可能分好几块发，每块的数组接在前面的后面；订阅：每次推送一帧 |
 | `status` | `id`、`live`、`message?` | 订阅的实时状态（对应 `Datafeed` 的 `onStatus`） |
+| `reset` | `id` | 只有 `bars.subscribe` 会发：断线重订时 `since` 之后的历史取满了 2000 根，中间补不全。前端对应 `subscribeBars` 的 `onResetCacheNeeded`，图表整张重取 |
 | `done` | `id` | 请求答完。订阅不会 `done`，只有客户端 `close` 或出错才结束 |
 | `error` | `id`、`code`、`message`、`reason?` | 这条通道结束了。出错就是通道的结束，不影响连接和别的通道 |
 | `pong` | | |
@@ -227,6 +228,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 前端对 `attachDatafeed` 这些消费方是透明的：连接断了，订阅报 `onStatus(false, '本机服务已断开')`；连上以后自动重订并带 `since`，`onStatus(true)`。
 
 - 柱：`since` 是最后一根的开盘时间。服务先订实时，再取 `since` 起最多 2000 根历史（含那一根最新的样子），历史发完按序放出订阅期间排着的，不重不漏。
+  取满 2000 根说明中间还有没取到的：服务不发这段残缺的尾巴，改发 `reset` 帧（之后到的实时柱照发），前端经 `onResetCacheNeeded` 叫图表整张重取，图上不留缺口。
 - 逐笔、强平：`since` 是最后一笔的 `{ time, id }`，补推最多 10 分钟；比这更久，服务在 `status` 里写「断线太久，中间的成交没补上」，只推 10 分钟内的。
 - 盘口：重订就是新的整本。
 - 断得比补推上限还久时，K 线会缺中间一段（图表包没有「整张重取」的钩子），另开票，不在 #324。
