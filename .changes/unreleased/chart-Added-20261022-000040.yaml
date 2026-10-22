@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Sharp rendering at any display scaling.** The canvases are sized in device pixels, so text\nand 1px lines stay crisp at 125% or 175%. Candles follow OpenMarket's geometry: pixel-aligned\nbodies and wicks, soft vertical edges, rounded corners on wide bodies."
+time: 2026-10-22T00:00:40Z

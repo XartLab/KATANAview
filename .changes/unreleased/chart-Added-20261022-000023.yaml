@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Bid and ask lines and labels.** The new `bidAsk` option (`off` / `label` / `line` / `both`, off by\ndefault) draws the best bid and best ask as two dashed lines with named labels on the price axis,\nas TradingView's Bid and Ask lines and labels do; lines and labels switch on separately, and the\n`colors.bid` and `colors.ask` options set their colours. Prices come from `chart.setBidAsk()`, or\n`attachBidAsk()` follows a data source's live order book for you: the lines move with every quote,\ndisappear while the book is disconnected and come back when its full snapshot arrives. A side with\nno price is simply not drawn — the last price never stands in for it."
+time: 2026-10-22T00:00:23Z

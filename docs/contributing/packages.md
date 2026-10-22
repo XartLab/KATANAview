@@ -167,7 +167,7 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
   pnpm 的 `provenance` 设置写在 `pnpm-workspace.yaml`，我们的 pnpm 是 11.20.0，pnpm.io 文档是最新版，第 4 项落地时要在 11.20.0 上验证 [VT] [SK] [CS] [TT] [PN]。
 - **发布工作流的安全做法**（照 Vite、SvelteKit、Changesets 的工作流）：发布任务单独成 job，权限最小（`contents: write`、`id-token: write`），
   `persist-credentials: false`，发布时不开 pnpm 缓存（防缓存投毒），限定 `github.repository` 防止 fork 里跑，发布前跑完整测试（TanStack）[VT] [SK] [CS] [TT]。
-- **CHANGELOG：** 包的 CHANGELOG 由 Changesets 生成并合并进现有的 Keep a Changelog 格式；`## [Unreleased]` 的约定见 [工作流程](workflow.md#版本)，第 4 项统一。
+- **CHANGELOG：** 已改由 changie 从片段生成（2026-10-22，见 [工作流程 · CHANGELOG](workflow.md#changelog)），Keep a Changelog 格式不变；Changesets 只剩版本号与发布，第 4 项再定要不要用。
 - **应用本体的版本与 CHANGELOG 规则**：第 4 项写。
 
 ## 许可证与源码头

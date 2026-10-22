@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**TPO chart type.** `seriesType: 'tpo'` draws one TPO profile per UTC day, week or month after\nTradingView's TPO chart: one letter per bar (A–Z, then a–z, counted by time from the period start)\non every row between the bar's low and high, packed from the period's first bar or, with\n`tpo.split`, written on its own bar. The point of control and the 70% value area follow ATAS's TPO\nrules; letters outside the value area are faded, a line marks the point of control and a bar at\nthe left the initial balance. Rows follow the footprint's tick size and automatic row height;\nletters turn into blocks when there is no room. Options live under `tpo`."
+time: 2026-10-22T00:00:27Z

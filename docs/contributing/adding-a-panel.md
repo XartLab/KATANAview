@@ -31,7 +31,7 @@
      主线程的文件不引画家文件，共用的常量与类型放 `<kind>-view.ts`，three.js 才不进主线程的包。
 8. **测试**：设置、列、工具条、模板、画家的行为写单测（画家用假数据源和记录型画布）；画在画布上的，在 `e2e/` 里加截图对比
    （见 [测试 · 面板的截图对比](testing.md#面板的截图对比)）；界面在浏览器里跑一遍再说做完。
-9. 在 CHANGELOG 的「Unreleased」下记一条。
+9. 用 `pnpm changelog:new` 记一条 CHANGELOG 片段（见 [工作流程 · CHANGELOG](workflow.md#changelog)）。
 
 ## 不许做的
 

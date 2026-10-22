@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**A crosshair the host can place.** `setCrosshair({ time, price })` draws a crosshair at a bar's\ntime, as a vertical line or with a price line when a price is given, and `setCrosshair(null)`\nremoves it. A placed crosshair is the chart's crosshair at once, even with the pointer over the\nchart, and it goes away as soon as the pointer moves over the chart (moving, dragging, the wheel,\nor moving onto an axis): it never waits to reappear when the pointer leaves. Scrolling, zooming,\nloading older history and live updates leave it alone, and it stays on the same bar. Crosshair\nevents carry `external` to tell a placed crosshair from the pointer's, and fire again when the\nprice under a still pointer changes because the price scale moved. `subscribeVisibleRange` now also fires for movements smaller than a bar, so a host can\nfollow a pan or zoom frame by frame."
+time: 2026-10-22T00:00:46Z

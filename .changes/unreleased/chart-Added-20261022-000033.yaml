@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Draggable price lines.** Price lines created with `draggable: true` can be dragged up and down\nto change their price, as with order and alert lines in TradingView: the line and its price label\nfollow the pointer and snap to the chart's price precision, the chart does not pan while you drag,\nand Escape puts the line back. `subscribeDrag` reports each step, with the new price when you\nlet go. Primitives can be made draggable the same way by returning a `drag` handler from\n`hitTest`."
+time: 2026-10-22T00:00:33Z

@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**A relative time under the crosshair's time label, and `setNow`.** The time label the crosshair puts on the time\naxis now has a second, smaller line saying how long ago that bar was (or how far ahead), like \"5 天 8 小时前\",\n\"3 个月 2 天前\" or \"刚刚\": the two largest units of years, months, days, hours, minutes and seconds only (a year\nis 365 days, a month 30), and \"刚刚\" under a minute. `setNow(() => time)` replaces the clock it is measured from (default: the wall clock), so a host that\nreplays history can make \"now\" the replayed moment; `setNow(null)` goes back to the wall clock."
+time: 2026-10-22T00:00:01Z
