@@ -270,13 +270,16 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
     void connect()
   }
 
+  const wake = () => {
+    if (wanted) return
+    wanted = true
+    if (endpoint && state.status === 'waiting') connectIfWanted()
+  }
+
   const link: Link = {
     open(op, params, handlers) {
       if (core.link.state() === 'up') return core.link.open(op, params, handlers)
-      if (!wanted) {
-        wanted = true
-        if (endpoint && state.status === 'waiting') connectIfWanted()
-      }
+      wake()
       if (state.status === 'connecting' || state.status === 'waiting') {
         const item: Parked = { op, params, handlers, channel: null, closed: false }
         parked.push(item)
@@ -292,6 +295,7 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
       return { close() {} }
     },
     state: () => core.link.state(),
+    wake,
     onState: (listener) => core.link.onState(listener),
   }
 

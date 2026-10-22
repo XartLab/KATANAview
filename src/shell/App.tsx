@@ -31,7 +31,7 @@ const openWindow = (id?: string) =>
     'noopener,width=1280,height=800',
   )
 
-// 顶栏照 ATAS X：菜单 · 工作区标签（右键：重命名标签 / 关闭 / 克隆，另加我们的「市场」）· + · 固定的小部件。
+// 顶栏照 ATAS X：菜单 · 工作区标签（右键：重命名标签 / 关闭 / 克隆，另加我们的「市场」）· + · 固定的面板。
 export function App({ controller, workspaceId }: { controller: ConsoleController; workspaceId: string }) {
   const navigate = useNavigate()
   const state = useSelector(controller.store, (current) => current.workspace)
@@ -272,7 +272,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           />
         </nav>
         {workspace.pinned.length > 0 && (
-          <nav className="kc-pinned-tools" aria-label="固定的小部件">
+          <nav className="kc-pinned-tools" aria-label="固定的面板">
             {workspace.pinned.map((kind) => (
               <ContextMenu.Root key={kind}>
                 <ContextMenu.Trigger
