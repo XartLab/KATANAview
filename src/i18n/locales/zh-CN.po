@@ -25,6 +25,10 @@ msgstr "{code} · {timeframe} · 从 {start} · {speed}"
 msgid "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
 msgstr "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
 
+#: src/connections/engine.ts
+msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
+msgstr "{halted}；确认后在本机跑 engine --resume 再重启节点"
+
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} 已经给了{names}，没有存"
