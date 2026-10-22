@@ -7,9 +7,11 @@
 //   给：品种目录与 24 小时行情、历史与实时 K 线（周期不全的由 withResample 合成）、逐笔（归集成交）、实时盘口（快照 + 差量对齐）、
 //       永续的资金费率与持仓量（走 Quote24h，进自选的资金费率、持仓量列）。
 //   不给：成交前后的买一卖一（归集成交里没有）、强平（币安只有实时流，没有公开的强平历史接口，这一版没做）、盘口历史与按价位汇总的成交
-//       （币安没有这两类接口，要自己记录或拿逐笔凑，不凑）、回放（只给模拟市场）。
+//       （币安没有这两类接口，要自己记录或拿逐笔凑，不凑）。
+// 回放（#394）：按回放时钟放 REST 取到的真实历史（withHistoryReplay）：K 线全程；逐笔现货全程，永续只有最近 48 小时
+// （币安 USDⓈ-M 的 aggTrades 文档写明只能查最近 48 小时，#394 调研 2026-10-18 读，待在真接口上核对），更早的回放里没有逐笔、明说原因。
 
-import { withResample } from '@katanaview/market'
+import { withHistoryReplay, withResample } from '@katanaview/market'
 import { CAPABILITY_IDS, type Capability, type SourceInfo } from '@katanaview/market/wire'
 import type { SourceAdapter } from '../../sources.ts'
 import { createBars } from './bars.ts'
@@ -40,13 +42,13 @@ export function binanceInfo(): SourceInfo {
   capabilities.liquidations = unsupported('币安只有实时的强平流，没有公开的强平历史接口，这一版还没做')
   capabilities.depthHistory = unsupported('币安不提供盘口历史，要自己长期记录')
   capabilities.volumeAtPrice = unsupported('币安没有按价位汇总的成交接口，这一版不拿逐笔去凑')
-  capabilities.replay = unsupported('行情回放目前只给模拟市场')
+  capabilities.replay = { ok: true }
   return {
     id: BINANCE_SOURCE_ID,
     venue: VENUE,
     name: '币安',
     scope: '现货与 U 本位永续',
-    note: '免 Key 的公开行情，只读；永续没有秒级 K 线',
+    note: '免 Key 的公开行情，只读；永续没有秒级 K 线，回放里永续的逐笔只有最近 48 小时',
     firstTime: FIRST_TIME,
     state: 'ready',
     capabilities,
@@ -92,5 +94,24 @@ export function binanceAdapter(options: MarketOptions = {}): SourceAdapter {
     },
     subscribeQuotes: quotes.subscribe,
   }
-  return { info: () => info, open: () => source }
+  return {
+    info: () => info,
+    open: () => source,
+    replay: (clock) => ({
+      feed: withHistoryReplay(source.feed, clock, {
+        finest: (symbol) => (parseRef(symbol)?.product === 'perp' ? 'M1' : 'S1'),
+        tradesFrom: (symbol) =>
+          parseRef(symbol)?.product === 'perp'
+            ? { time: Date.now() - PERP_TRADES_WINDOW_MS, text: '币安永续的逐笔只能取最近 48 小时，这一段回放没有逐笔' }
+            : null,
+      }),
+      // 目录照实时的，24 小时行情是现在的、不是回放那一刻的，回放里不给。
+      async directory() {
+        return { instruments: await catalog.all(), quotes: new Map() }
+      },
+    }),
+  }
 }
+
+/** 永续逐笔能往回取多久：文档写 48 小时，留几分钟余量（请求在路上时窗口还在往前走）。 */
+const PERP_TRADES_WINDOW_MS = 48 * 3_600_000 - 5 * 60_000

@@ -2,11 +2,11 @@ import type { Trade } from '@katanaview/chart'
 import { type Instrument } from '@katanaview/market'
 import { currentReplay, replayTime, subscribeReplay } from '../connections/replay'
 import { knownInstrument } from '../connections/data-sources'
-import { replaySource } from '../connections/sources'
+import { replaySourceFor } from '../connections/sources'
 import { D, type InstrumentInput } from '@katanaview/ledger'
 import type { RawPrint, ReplayPort } from '@katanaview/execution'
 
-// 应用里回放场所的数据来源：现在回放到哪一刻（connections/replay.ts，离散的步）、这一段回放自己的数据源（经本机服务做的回放，connections/sources.ts 的 replaySource(session)）的逐笔成交。
+// 应用里回放场所的数据来源：现在回放到哪一刻（connections/replay.ts，离散的步）、这一段回放里品种所在交易所的回放数据源（经本机服务做的回放，connections/sources.ts 的 replaySourceFor）的逐笔成交。
 // 数据源按回放段建、与回放范围（单图 / 全部图表）无关：撮合用的就是发起的那张图看到的那一路，不用实时成交（决策记录 0016）。
 // 回放场所只认 types.ts 的 ReplayPort；回放的界面、时钟怎么改，只要这里还能给出「回放的一段、到了哪一刻、回放到的逐笔」就行。
 
@@ -27,7 +27,7 @@ export function appReplayPort(): ReplayPort {
     },
     subscribe: subscribeReplay,
     tape: (session, instrument, onPrints) => {
-      const feed = replaySource(session)?.feed()
+      const feed = replaySourceFor(session, instrument)?.feed()
       return feed?.subscribeTrades?.({ symbol: instrument }, (trades) => onPrints(trades.map(toRaw))) ?? (() => {})
     },
   }
@@ -35,10 +35,10 @@ export function appReplayPort(): ReplayPort {
 
 const decimal = (value: number) => new D(value).toFixed()
 
-/** 品种规格从拉到的品种目录来：现在回放只回放模拟市场，所以只认模拟品种（永续按 U 本位线性合约，现货不能做空）；目录还没到时认不得。 */
+/** 品种规格从拉到的品种目录来：只认永续与现货（永续按 U 本位线性合约，现货不能做空）；目录还没到时认不得。 */
 export function appSpecFor(ref: string): InstrumentInput | null {
   const found: Instrument | undefined = knownInstrument(ref)
-  if (!found || found.venue !== 'sim' || (found.product !== 'perp' && found.product !== 'spot')) return null
+  if (!found || (found.product !== 'perp' && found.product !== 'spot')) return null
   return {
     ref: found.ref,
     kind: found.product === 'perp' ? 'linear' : 'spot',
