@@ -109,6 +109,8 @@ jobs:
           path: baseline-packs
       - name: Merge the shards' baselines
         if: needs.regenerate.result == 'success'
+        # 用到 shopt 与数组，要 bash。没写 shell 时这一步在容器里退出码 127（sh 下 shopt 找不到就是这个码），#384 分片后一次没合成过（2026-10-22）。
+        shell: bash
         run: |
           shopt -s nullglob
           packs=(baseline-packs/*/*.tgz)

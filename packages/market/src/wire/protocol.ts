@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { Role } from './trading.ts'
 
 // 前端与本机服务之间的线上约定（#324，决策记录 0020；说明见 docs/architecture/local-service.md）。
 // 这个目录前端和服务都引用：只有类型、校验和纯函数，不碰 Node 也不碰 DOM（依赖规则 market-wire-pure）；
@@ -126,7 +127,8 @@ const sinceTrade = z.object({ time: finite, id: z.string().max(128) }).strict()
 
 export type OpKind = 'request' | 'stream'
 
-type OpDef = { kind: OpKind; capability: CapabilityId | null; params: z.ZodTypeAny }
+/** roles 不写就是两个角色都能调；写了只给这几个角色（决策记录 0029 第 3 节，跟 TRADING_OPS 同一种查表）。 */
+type OpDef = { kind: OpKind; capability: CapabilityId | null; roles?: readonly Role[]; params: z.ZodTypeAny }
 
 export const OPS = {
   'sources.watch': { kind: 'stream', capability: null, params: z.object({}).strict() },
@@ -188,11 +190,22 @@ export const OPS = {
       .strict(),
   },
   // 账户（只读，#405）：先推一个 snapshot，之后推增量（形状见 account.ts）。没有回放：账户是真的，不是行情。
-  'account.watch': { kind: 'stream', capability: 'account', params: z.object({ source: text(64) }).strict() },
+  // 只给 ui（#424）：账户的余额、持仓、委托不给 Agent 直接读。它由数据源的账户适配器供，不归交易模块，所以留在这张表里、不进 TRADING_OPS。
+  'account.watch': {
+    kind: 'stream',
+    capability: 'account',
+    roles: ['ui'],
+    params: z.object({ source: text(64) }).strict(),
+  },
 } as const satisfies Record<string, OpDef>
 
 export type OpName = keyof typeof OPS
 export const isOpName = (name: string): name is OpName => Object.hasOwn(OPS, name)
+/** 这个角色能不能调这个 op（基础表里没写 roles 的两个角色都能调）。 */
+export const opAllows = (role: Role, op: OpName): boolean => {
+  const roles = (OPS[op] as OpDef).roles
+  return roles === undefined || roles.includes(role)
+}
 
 /** 校验之后的参数（limit 已还原成 Infinity）。 */
 export type OpParams<Op extends OpName> = z.output<(typeof OPS)[Op]['params']>
