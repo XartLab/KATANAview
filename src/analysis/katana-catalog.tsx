@@ -11,6 +11,8 @@ import {
 } from '@a2ui/web_core/v1_0'
 import type { ReactNode } from 'react'
 import { z } from 'zod'
+import { formatDate, formatDateTime } from '../time/format'
+import { useDisplayZone } from '../time/use-display-zone'
 import { histogram } from './calc'
 import { formatValue, isUnavailable, plainText, VALUE_FORMATS } from './format'
 import { createFunctions, type AnalysisEnv } from './functions'
@@ -25,6 +27,13 @@ import {
   type TableRow,
 } from './table-rows'
 import { BadgeView } from './views/BadgeView'
+import { BarListView } from './views/BarListView'
+import { BucketsView } from './views/BucketsView'
+import { FeedView } from './views/FeedView'
+import { SeriesView } from './views/SeriesView'
+import { TreemapView } from './views/TreemapView'
+import { WaterfallView } from './views/WaterfallView'
+import { waterfallBars } from './waterfall'
 import { FilterPillsView } from './views/FilterPillsView'
 import { GaugeView } from './views/GaugeView'
 import { GroupedListView } from './views/GroupedListView'
@@ -235,11 +244,128 @@ const HistogramApi = {
   name: 'Histogram',
   schema: z
     .object({
-      values: DynamicValueSchema.describe('一列数（如 returns 的结果），按等宽分组画'),
+      values: DynamicValueSchema.optional().describe('一列数（如 returns 的结果），按等宽分组画；和 rows 二选一'),
       bins: z.number().int().min(2).max(100).optional().describe('分几格，默认 30'),
       signed: z.boolean().optional().describe('按正负上色并标出 0（看收益分布用）'),
       format: format.optional().describe('两头最小、最大值的写法'),
       label: DynamicStringSchema.optional().describe('标题'),
+      rows: DynamicValueSchema.optional().describe(
+        '分好档的分布（如 query 取的涨跌分布）：取第一行，每档一个字段，配 buckets；和 values 二选一',
+      ),
+      buckets: z
+        .array(
+          z
+            .object({
+              label: z.string().describe('档名（如「>7%」）'),
+              field: z.string().describe('第一行的哪个字段是这一档的家数'),
+              tone: z.enum(BADGE_TONES).optional(),
+            })
+            .strict(),
+        )
+        .min(1)
+        .max(20)
+        .optional()
+        .describe('从左到右的档；柱顶标家数，下面一行按颜色汇总'),
+      summary: z
+        .array(z.object({ label: z.string(), tone: z.enum(BADGE_TONES) }).strict())
+        .optional()
+        .describe('汇总那一行，按颜色加起来；默认「下跌 · 平 · 上涨」'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const BarListApi = {
+  name: 'BarList',
+  schema: z
+    .object({
+      rows: DynamicValueSchema.describe('一列对象或 query 的结果（如板块行情）'),
+      nameField: z.string().describe('名称的字段'),
+      valueField: z.string().describe('涨跌幅的字段（小数），画以 0 为中线的正负条'),
+      detailed: z.boolean().optional().describe('列表模式：再画涨跌家数比例条与前几只成分股（照长桥「热门板块」）'),
+      upField: z.string().optional().describe('列表模式：上涨家数的字段'),
+      downField: z.string().optional().describe('列表模式：下跌家数的字段'),
+      membersField: z
+        .string()
+        .optional()
+        .describe('列表模式：成分股的字段，一列 { name, changePercent }（小数），按给的顺序取前几只'),
+      members: z.number().int().min(1).max(8).optional().describe('列表模式：写几只成分股，默认 4'),
+      link: z.string().optional().describe('点一行联动的字段（品种或板块）'),
+      sortBy: z.string().optional().describe('按哪个字段排；默认按 valueField 从大到小'),
+      descending: z.boolean().optional(),
+      limit: z.number().int().min(1).max(200).optional().describe('只留前几行'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const FeedApi = {
+  name: 'Feed',
+  schema: z
+    .object({
+      rows: DynamicValueSchema.describe('一列对象或 query 的结果（如盘口异动）；新的在上面'),
+      timeField: z.string().describe('时刻的字段（毫秒时间戳）'),
+      nameField: z.string().describe('名字的字段'),
+      typeField: z.string().describe('异动类型的字段'),
+      valueField: z.string().optional().describe('数值的字段'),
+      format: format.optional().describe('数值的写法，默认 auto'),
+      keyField: z.string().optional().describe('认一条的字段；不给按时刻加名字认（新来的短暂高亮）'),
+      link: z.string().optional().describe('点一行联动的字段'),
+      limit: z.number().int().min(1).max(200).optional().describe('只留最新的几条'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const SeriesApi = {
+  name: 'Series',
+  schema: z
+    .object({
+      label: z.string().optional().describe('标题'),
+      rows: DynamicValueSchema.describe('一列对象或 query 的结果，一行一个时点，旧在前'),
+      xField: z.string().describe('横轴的字段：日子（文字）或时刻（毫秒时间戳）'),
+      series: z
+        .array(
+          z
+            .object({
+              field: z.string(),
+              label: z.string(),
+              kind: z.enum(['line', 'bar']).optional().describe('默认 line'),
+            })
+            .strict(),
+        )
+        .min(1)
+        .max(6)
+        .describe('同一个单位的几条；不同单位分开画，没有第二纵轴'),
+      format: format.optional().describe('纵轴数的写法'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const choice = z.object({ label: z.string(), field: z.string() }).strict()
+
+const TreemapApi = {
+  name: 'Treemap',
+  schema: z
+    .object({
+      rows: DynamicValueSchema.describe('一列对象或 query 的结果（如全市场快照），一行一只票'),
+      nameField: z.string().describe('格子里写的名字'),
+      sizes: z.array(choice).min(1).max(6).describe('「大小来自」的选项（市值、成交额…），第一项默认；另有「一样大」'),
+      colors: z.array(choice).min(1).max(6).describe('「颜色来自」的选项（涨跌幅这类小数），第一项默认'),
+      groups: z.array(choice).max(4).optional().describe('「分组」的选项（板块、行业），第一项默认；另有「不分组」'),
+      limit: z.number().positive().optional().describe('色例两端是多少（小数），默认 0.03（±3%）'),
+      link: z.string().optional().describe('点一格联动的字段'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const WaterfallApi = {
+  name: 'Waterfall',
+  schema: z
+    .object({
+      label: z.string().optional().describe('标题'),
+      rows: DynamicValueSchema.describe('一列对象或 query 的结果；取第一行'),
+      start: choice.describe('起点：名字与第一行的字段'),
+      steps: z.array(choice).min(1).max(12).describe('中间的加减，按顺序；正的加、负的减'),
+      end: z.string().describe('终点的名字（数是起点加各项）'),
+      format: format.optional().describe('数的写法，默认 auto'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -314,8 +440,43 @@ function pillsFrom(rows: readonly TableRow[], field: string) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([value]) => ({ label: value, value }))
 }
 
+/** 市场热图工具条上的字。 */
+const TREEMAP_LABELS = {
+  size: '大小来自',
+  color: '颜色来自',
+  group: '分组',
+  sameSize: '一样大',
+  noGroup: '不分组',
+  back: '返回全部',
+}
+
+/** 分布柱汇总那一行的默认：按颜色加起来。 */
+const DEFAULT_SUMMARY = [
+  { label: '下跌', tone: 'down' },
+  { label: '平', tone: 'neutral' },
+  { label: '上涨', tone: 'up' },
+] as const
+
+/** 板块的成分股：一列 { name, changePercent }，取前 count 只。 */
+function membersOf(value: unknown, count: number) {
+  if (!Array.isArray(value)) return []
+  return value.slice(0, count).flatMap((item: unknown) => {
+    if (typeof item !== 'object' || item === null) return []
+    const { name, changePercent } = item as { name?: unknown; changePercent?: unknown }
+    return typeof name === 'string' ? [{ name, change: changePercent }] : []
+  })
+}
+
 /** 一个分析组件用一份目录：平台函数接到这个面板的数据源与联动组上。 */
 export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImplementation> {
+  /** 给了 link 字段的行能点：同一联动组的面板换到那一行的这个字段。 */
+  const linkTo = (field: string | undefined) =>
+    field
+      ? (row: TableRow) => {
+          const symbol = row[field]
+          if (typeof symbol === 'string' && symbol) env.link(symbol)
+        }
+      : undefined
   const components: ReactComponentImplementation[] = [
     createComponentImplementation(ColumnApi, ({ props, buildChild }) => (
       <StackView direction="column" gap={props.gap}>
@@ -345,14 +506,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           columns={props.columns ?? autoColumns(data.fields ?? [])}
           rows={data.rows}
           reason={data.reason}
-          onRow={
-            link
-              ? (row) => {
-                  const symbol = row[link]
-                  if (typeof symbol === 'string' && symbol) env.link(symbol)
-                }
-              : undefined
-          }
+          onRow={linkTo(link)}
           rowLabel={link ? (row) => `在联动组里换到 ${plainText(row[link])}` : undefined}
         />
       )
@@ -372,14 +526,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           progress={props.progress}
           mutedLabel={props.mutedLabel}
           reason={data.reason}
-          onRow={
-            link
-              ? (row) => {
-                  const symbol = row[link]
-                  if (typeof symbol === 'string' && symbol) env.link(symbol)
-                }
-              : undefined
-          }
+          onRow={linkTo(link)}
           rowLabel={link ? (row) => `在联动组里换到 ${plainText(row[link])}` : undefined}
         />
       )
@@ -436,14 +583,149 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         label={props.label === undefined ? undefined : plainText(props.label)}
       />
     )),
-    createComponentImplementation(HistogramApi, ({ props }) => (
-      <HistogramView
-        bins={histogram(numbers(props.values), props.bins ?? 30)}
-        signed={props.signed}
-        format={props.format}
-        label={props.label === undefined ? undefined : plainText(props.label)}
-      />
-    )),
+    createComponentImplementation(HistogramApi, ({ props }) => {
+      // 右上角的数据时间按显示时区写，时区变了要重画（决策记录 0023）。
+      const zone = useDisplayZone()
+      const label = props.label === undefined ? undefined : plainText(props.label)
+      if (props.buckets && props.rows !== undefined) {
+        const data = tableData(props.rows)
+        const first = data.rows[0]
+        const asOf = (props.rows as { asOf?: unknown } | null)?.asOf
+        return (
+          <BucketsView
+            label={label}
+            buckets={props.buckets.map((bucket) => {
+              const count = first?.[bucket.field]
+              return {
+                label: bucket.label,
+                count: typeof count === 'number' && Number.isFinite(count) ? count : 0,
+                tone: bucket.tone ?? 'neutral',
+              }
+            })}
+            summary={props.summary ?? DEFAULT_SUMMARY}
+            asOf={typeof asOf === 'number' ? formatDateTime(asOf, zone) : undefined}
+            reason={data.reason}
+          />
+        )
+      }
+      return (
+        <HistogramView
+          bins={histogram(numbers(props.values), props.bins ?? 30)}
+          signed={props.signed}
+          format={props.format}
+          label={label}
+        />
+      )
+    }),
+    createComponentImplementation(BarListApi, ({ props }) => {
+      const data = tableData(props.rows, {
+        sortBy: props.sortBy ?? props.valueField,
+        descending: props.sortBy ? props.descending : true,
+      })
+      const rows = props.limit === undefined ? data.rows : data.rows.slice(0, props.limit)
+      const link = props.link
+      const count = (row: TableRow, field?: string) => {
+        const value = field ? row[field] : undefined
+        return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+      }
+      return (
+        <BarListView
+          items={rows.map((row) => ({
+            row,
+            name: plainText(row[props.nameField]) || '—',
+            value: row[props.valueField],
+            up: count(row, props.upField),
+            down: count(row, props.downField),
+            members: props.membersField ? membersOf(row[props.membersField], props.members ?? 4) : undefined,
+          }))}
+          detailed={props.detailed}
+          reason={data.reason}
+          onRow={linkTo(link)}
+          rowLabel={link ? (row) => `在联动组里换到 ${plainText(row[link])}` : undefined}
+        />
+      )
+    }),
+    createComponentImplementation(FeedApi, ({ props }) => {
+      const data = tableData(props.rows, { sortBy: props.timeField, descending: true })
+      const link = props.link
+      return (
+        <FeedView
+          rows={props.limit === undefined ? data.rows : data.rows.slice(0, props.limit)}
+          fields={{
+            time: props.timeField,
+            name: props.nameField,
+            type: props.typeField,
+            value: props.valueField,
+            key: props.keyField,
+          }}
+          format={props.format}
+          reason={data.reason}
+          onRow={linkTo(link)}
+          rowLabel={link ? (row) => `在联动组里换到 ${plainText(row[link])}` : undefined}
+        />
+      )
+    }),
+    createComponentImplementation(SeriesApi, ({ props }) => {
+      const zone = useDisplayZone()
+      const data = tableData(props.rows)
+      const value = (cell: unknown) => (typeof cell === 'number' && Number.isFinite(cell) ? cell : null)
+      return (
+        <SeriesView
+          label={props.label}
+          labels={data.rows.map((row) => {
+            const x = row[props.xField]
+            return typeof x === 'number' ? formatDate(x, zone) : plainText(x)
+          })}
+          series={props.series.map((line) => ({
+            label: line.label,
+            kind: line.kind ?? 'line',
+            values: data.rows.map((row) => value(row[line.field])),
+          }))}
+          format={props.format}
+          reason={data.reason}
+        />
+      )
+    }),
+    createComponentImplementation(TreemapApi, ({ props }) => {
+      const data = tableData(props.rows)
+      return (
+        <TreemapView
+          rows={data.rows}
+          nameField={props.nameField}
+          sizes={props.sizes}
+          colors={props.colors}
+          groups={props.groups ?? []}
+          labels={TREEMAP_LABELS}
+          limit={props.limit}
+          reason={data.reason}
+          onRow={linkTo(props.link)}
+        />
+      )
+    }),
+    createComponentImplementation(WaterfallApi, ({ props }) => {
+      const data = tableData(props.rows)
+      const first = data.rows[0]
+      const number = (field: string) => {
+        const value = first?.[field]
+        return typeof value === 'number' && Number.isFinite(value) ? value : 0
+      }
+      return (
+        <WaterfallView
+          label={props.label}
+          bars={
+            first
+              ? waterfallBars(
+                  { label: props.start.label, value: number(props.start.field) },
+                  props.steps.map((step) => ({ label: step.label, value: number(step.field) })),
+                  props.end,
+                )
+              : []
+          }
+          format={props.format}
+          reason={data.reason}
+        />
+      )
+    }),
     createComponentImplementation(BadgeApi, ({ props }) => (
       <BadgeView text={plainText(props.text)} tone={props.tone} />
     )),

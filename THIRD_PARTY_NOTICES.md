@@ -90,7 +90,7 @@ Production dependencies of the application and the packages (`pnpm licenses list
 | --- | ---: | --- |
 | MIT | 167 | |
 | BSD-3-Clause | 7 | `lit`, `lit-element`, `lit-html`, `@lit/context`, `@lit/reactive-element`, `@lit-labs/ssr-dom-shim`, `secure-json-parse` |
-| ISC | 5 | `d3-path`, `d3-shape`, `idb`, `lucide-react`, `zod-to-json-schema` |
+| ISC | 6 | `d3-hierarchy`, `d3-path`, `d3-shape`, `idb`, `lucide-react`, `zod-to-json-schema` |
 | Apache-2.0 | 11 | `@a2ui/react`, `@a2ui/web_core`, `@a2ui/markdown-it`, `react-aria-components`, `react-aria`, `react-stately`, `@internationalized/date`, `@internationalized/number`, `@internationalized/string`, `@react-types/shared`, `@swc/helpers` |
 | OFL-1.1 | 2 | `@fontsource-variable/inter`, `@fontsource/jetbrains-mono` |
 | 0BSD | 1 | `tslib` |

@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useEffect, useRef, useState } from 'react'
+import { formatValue, plainText, type ValueFormat } from '../format'
+import type { TableRow } from '../table-rows'
+import { formatTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
+
+export type FeedFields = { time: string; name: string; type: string; value?: string; key?: string }
+
+/** 新来的一条高亮多久（毫秒）。 */
+const FRESH_MS = 1500
+
+/**
+ * 时间流（#443）：照长桥「市场异动」，一行一条：时间、名字、异动类型、数值；新的在上面。
+ * 第一次画出来的不算新的；之后新出现的（按 key 字段，没给按时间加名字认）短暂高亮。形式接近成交流面板。
+ */
+export function FeedView({
+  rows,
+  fields,
+  format = 'auto',
+  reason,
+  onRow,
+  rowLabel,
+}: {
+  rows: readonly TableRow[]
+  fields: FeedFields
+  format?: ValueFormat
+  reason?: string | null
+  onRow?: (row: TableRow) => void
+  rowLabel?: (row: TableRow) => string
+}) {
+  // 显示时区变了要重画时间（决策记录 0023）。
+  const zone = useDisplayZone()
+  const keyOf = (row: TableRow) =>
+    fields.key ? plainText(row[fields.key]) : `${plainText(row[fields.time])}|${plainText(row[fields.name])}`
+  const seen = useRef<Set<string> | null>(null)
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set())
+  const keys = rows.map(keyOf).join('\n')
+  // 认哪些是新来的要比上一次画的；行是外部数据，变了才比（effect 里记，不在渲染里写 ref）。
+  useEffect(() => {
+    const now = keys ? keys.split('\n') : []
+    // 第一次有数时记下，不算新的（取数之前是空的，那一次不算）。
+    if (seen.current === null) {
+      if (now.length > 0) seen.current = new Set(now)
+      return
+    }
+    const added = now.filter((key) => !seen.current!.has(key))
+    for (const key of added) seen.current.add(key)
+    if (added.length === 0) return
+    setFresh(new Set(added))
+    const timer = setTimeout(() => setFresh(new Set()), FRESH_MS)
+    return () => clearTimeout(timer)
+  }, [keys])
+  if (rows.length === 0) return <p className="kc-an-table-reason">{reason ?? '—'}</p>
+  const sorted = [...rows].sort((a, b) => Number(b[fields.time] ?? 0) - Number(a[fields.time] ?? 0))
+  return (
+    <ol className="kc-an-feed">
+      {sorted.map((row) => {
+        const key = keyOf(row)
+        const time = row[fields.time]
+        const value = fields.value ? formatValue(row[fields.value], format) : null
+        return (
+          <li
+            key={key}
+            className={[fresh.has(key) ? 'is-new' : '', onRow ? 'is-link' : ''].filter(Boolean).join(' ') || undefined}
+            tabIndex={onRow ? 0 : undefined}
+            aria-label={onRow && rowLabel ? rowLabel(row) : undefined}
+            onClick={onRow ? () => onRow(row) : undefined}
+            onKeyDown={
+              onRow
+                ? (event) => {
+                    if (event.key === 'Enter') onRow(row)
+                  }
+                : undefined
+            }
+          >
+            <span className="kc-an-feed-time">
+              {typeof time === 'number' && Number.isFinite(time) ? formatTime(time, false, zone) : '—'}
+            </span>
+            <span className="kc-an-feed-name">{plainText(row[fields.name]) || '—'}</span>
+            <span className="kc-an-feed-type">{plainText(row[fields.type])}</span>
+            {value && <span className={`kc-an-feed-value${value.tone ? ` is-${value.tone}` : ''}`}>{value.text}</span>}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}

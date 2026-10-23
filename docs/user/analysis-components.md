@@ -79,7 +79,12 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `SegmentBar` | `label`、`rows`、`segments`（`label`、`field`、`tone`） | 分段条，见下 |
 | `Gauge` | `label`、`value`、`min`（默认 0）、`max`（默认 1）、`format`、`digits`、`level`、`note` | 进度条加一句解释，见下 |
 | `Sparkline` | `values`、`label` | 一列数从旧到新，按头尾涨跌上色 |
-| `Histogram` | `values`、`bins`（默认 30）、`signed`、`format`、`label` | 等宽分组；`signed` 时按正负上色并标出 0 |
+| `Histogram` | `values`、`bins`（默认 30）、`signed`、`format`、`label`；或 `rows`、`buckets`（`label`、`field`、`tone`）、`summary` | 等宽分组，`signed` 时按正负上色并标出 0；给 `rows` 与 `buckets` 时画分好档的分布柱，见下 |
+| `BarList` | `rows`、`nameField`、`valueField`、`detailed`、`upField`、`downField`、`membersField`、`members`、`link`、`sortBy`、`descending`、`limit` | 居中条列表，见下 |
+| `Feed` | `rows`、`timeField`、`nameField`、`typeField`、`valueField`、`format`、`keyField`、`link`、`limit` | 时间流，见下 |
+| `Series` | `label`、`rows`、`xField`、`series`（`field`、`label`、`kind`）、`format` | 序列图，见下 |
+| `Treemap` | `rows`、`nameField`、`sizes`、`colors`、`groups`（各是 `label`、`field`）、`limit`、`link` | 市场热图，见下 |
+| `Waterfall` | `label`、`rows`、`start`（`label`、`field`）、`steps`、`end`、`format` | 瀑布，见下 |
 | `Badge` | `text`、`tone`（`neutral` / `up` / `down` / `warn`） | 小牌子；意思写在字里，颜色只是辅助 |
 | `Button` | `label`、`action` | `functionCall` 调本地函数（如 `link`），`event` 把一句话交给 Agent |
 
@@ -104,6 +109,24 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 
 **进度条（`Gauge`）。** 照 TradingView 的进度条和长桥的「情绪」：名字、数、档位词（`level`），一条从 `min` 到 `max` 的进度条，
 下面一句 `note` 说明这个数怎么来的。取表里的一个数用平台函数 `field`。
+
+**分好档的分布柱（`Histogram` 的 `rows` 写法）。** 照长桥「涨跌分布」：取 `rows` 的第一行，每档一个字段，柱顶标家数、柱下写档名；
+下面一行按颜色把各档加起来（`summary`，默认「下跌 · 平 · 上涨」）；`rows` 是 `query` 的结果时右上角写数据时间（`asOf`）。
+
+**居中条列表（`BarList`）。** 照 TradingView「板块表现」：每行名称、以中线为零的正负条、涨跌幅，默认按涨跌幅从大到小。
+`detailed` 是长桥「热门板块」的列表模式：再画一条涨跌家数比例条（`upField`、`downField`）和前几只成分股（`membersField`，一列 `{ name, changePercent }`）。
+
+**时间流（`Feed`）。** 照长桥「市场异动」：一行时间、名字、异动类型、数值，新的在上面；之后新来的一条短暂高亮（按 `keyField` 认，不给按时刻加名字认）。
+
+**序列图（`Series`）。** 按 `xField`（日子或毫秒时刻）画一条或几条同单位的线（`kind: "line"`）或柱（`"bar"`），只有一个纵轴；
+不同单位分开画，不做双纵轴。最多 6 条，颜色用系列色。
+
+**市场热图（`Treemap`）。** 照 TradingView 股票市场热图：工具条上「大小来自」「颜色来自」「分组」三个下拉（选项由 `sizes`、`colors`、`groups` 给，
+另有「一样大」「不分组」）；一格一只票，颜色按涨跌分七档，`limit` 是色例两端（默认 ±3%）；点板块名下钻到那个板块，「返回全部」回来；底部色例。
+排布用 d3-hierarchy 的 squarify。跟订单簿的热力图不是一个东西。
+
+**瀑布（`Waterfall`）。** 从起点（`start`）经若干加减（`steps`，正的加、负的减）到终点（`end`，数是起点加各项），取 `rows` 的第一行；
+加的用涨色、减的用跌色，柱顶写数，柱下写名字。
 
 **表格自动出列。** `Table` 不写 `columns`、`rows` 绑 `query` 的结果时，按数据集的字段说明出列：表头是字段的名字，有单位的带在括号里
 （`Price (CNY)`）；百分比按 `percent` 写，名字里带 change 的（涨跌幅）带正负号并上色，换手、振幅这类不带；时间按 `time` 写；其余数按 `auto` 写。

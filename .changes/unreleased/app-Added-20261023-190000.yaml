@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Sector bars, bucketed distributions, event feeds, series charts, market heatmaps and waterfalls in analysis components.** Tools can list sectors with a bar centred on zero (and, in list mode, the up/down count ratio and leading members), show a distribution already split into buckets with counts on top and a down / flat / up summary, show a newest-first feed of market events where new entries briefly highlight, draw one or more same-unit lines or bars over time on a single axis, show a market heatmap with size, colour and grouping pickers and drill-down into a group, and show a waterfall from a starting value through additions and subtractions to the end value."
+time: 2026-10-23T19:00:00Z
