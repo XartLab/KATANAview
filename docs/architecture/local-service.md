@@ -78,17 +78,17 @@ flowchart LR
 `protocol` 是线上约定的版本：响应形状或鉴权方式有不兼容改动时加一，两边（`packages/service/src/protocol.ts` 的 `PROTOCOL_VERSION`、
 `src/connections/local-service.ts` 的 `SERVICE_PROTOCOL`）一起改；界面见到不认识的版本显示「协议版本不符」。认证之后没有的路径回 404，GET 以外的方法回 405。
 不兼容才加一：加 op、加可选字段、加能力键、加错误码都不算，旧界面照常工作（前端读服务发来的帧是宽松的：认不得的帧类型、字段、错误码一律忽略或当 `internal`）。
-WebSocket 的子协议名带版本（`katana.v3`），WebSocket 连上后服务先发 `hello`（协议版本与服务版本）。
+WebSocket 的子协议名带版本（`katana.v4`），WebSocket 连上后服务先发 `hello`（协议版本与服务版本）。
 
 ### WebSocket 的鉴权
 
 WebSocket 不能带 `Authorization` 头，查询串仍然不行（会进日志与历史）。做法：先用 Bearer 走 HTTP `POST /ticket` 换一张**一次性票据**
-（10 秒内有效、只能用一次、绑定来源），再用 `new WebSocket(url, ['katana.v3', 'ticket.<票据>'])` 升级——票据在 `Sec-WebSocket-Protocol` 头里，不在 URL 里。
-升级请求先过 Host、Origin 两关（与 HTTP 同一个判断函数 `access.ts`），再验票据；不过的在握手阶段拒绝，不建立连接，所以没有「半认证」连接。服务回的子协议只有 `katana.v3`，不回票据。
+（10 秒内有效、只能用一次、绑定来源），再用 `new WebSocket(url, ['katana.v4', 'ticket.<票据>'])` 升级——票据在 `Sec-WebSocket-Protocol` 头里，不在 URL 里。
+升级请求先过 Host、Origin 两关（与 HTTP 同一个判断函数 `access.ts`），再验票据；不过的在握手阶段拒绝，不建立连接，所以没有「半认证」连接。服务回的子协议只有 `katana.v4`，不回票据。
 断线重连要重新换票据（Bearer 仍在内存里）。
 
 握手阶段依次检查，哪一关不过就回对应的 HTTP 状态、不建立连接：路径不是 `/ws`（404）→ Host、Origin（403，与 HTTP 同一个 `access.checkUpgrade`）→ 连接数到上限（503，同时最多 16 条）→
-子协议必须是 `katana.v3` 加恰好一个 `ticket.<票据>`（缺失、多个：401）→ 票据（401）。票据存的是摘要（`sha256`），**出示即作废**（不管后面验得过不过），10 秒过期，绑定换票时的 Origin，
+子协议必须是 `katana.v4` 加恰好一个 `ticket.<票据>`（缺失、多个：401）→ 票据（401）。票据存的是摘要（`sha256`），**出示即作废**（不管后面验得过不过），10 秒过期，绑定换票时的 Origin，
 所以缺失、重复使用、过期、伪造、别的来源换的票据，都在握手阶段被拒。换票据时用的是哪个身份（桌面版与开发入口的主身份，或测试车道，见下）记在票据上，升级后这条连接只看得到那个身份的数据。
 
 ### 连接：背压、限流、心跳、关闭码
