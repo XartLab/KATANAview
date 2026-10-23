@@ -209,6 +209,44 @@ test('journal-table', async ({ page }) => {
   await expectPanel(page, 'journal-table.png')
 })
 
+test('journal-stats-by-mistake', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, width: 1000, height: 1300 })
+  await seed(page)
+  // 三笔：10-05 +9.5、10-06 −10、10-07 +9。10-05 带「追高」和「没设止损」，10-06 只带「追高」，10-07 没打类型
+  await page.evaluate(async () => {
+    const act = window.panelHarness.ledgerAction
+    const accounts = window.panelHarness.ledger.queryAll({ kind: 'accounts' }) as { id: string }[]
+    const chase = (await act({ type: 'tag.create', name: '追高' })) as { id: string }
+    const noStop = (await act({ type: 'tag.create', name: '没设止损' })) as { id: string }
+    const trips = (window.panelHarness.ledger.queryAll({ kind: 'trips' }) as { id: string; openTime: number }[]).sort(
+      (a, b) => a.openTime - b.openTime,
+    )
+    const review = (index: number, tagIds: string[]) =>
+      act({ type: 'review.set', id: trips[index].id, account: accounts[0].id, patch: { tagIds } })
+    await review(0, [chase.id, noStop.id])
+    await review(1, [chase.id])
+  })
+  const table = page.getByRole('region', { name: '按错误类型' })
+  await expect(table).toContainText('一笔带多个类型时各计一次，合计会重复')
+  const cells = async (name: string) =>
+    (await table.getByRole('row').filter({ hasText: name }).getByRole('cell').allInnerTexts()).map((text) =>
+      text.replace(/\s+/g, ' ').trim(),
+    )
+  // 一笔带两个类型：「追高」「没设止损」各计一次
+  expect(await cells('追高')).toEqual(['追高', '2', '50.0%', '−0.5', '−0.25'])
+  expect(await cells('没设止损')).toEqual(['没设止损', '1', '100.0%', '+9.5', '+9.5'])
+  expect(await cells('没有错误类型')).toEqual(['没有错误类型', '1', '100.0%', '+9', '+9'])
+  await expect(table.getByRole('columnheader', { name: '净盈亏（USDT）' })).toBeVisible()
+  // 过滤行管这张表：只看 10-06..10-07 开仓的，「追高」只剩 10-06 那一笔
+  await page.evaluate(() => window.panelHarness.settings({ period: 'custom', from: '2026-10-06', to: '2026-10-07' }))
+  await expect.poll(() => cells('追高')).toEqual(['追高', '1', '0.0%', '−10', '−10'])
+  expect(await cells('没设止损')).toEqual(['没设止损', '0', '—', '—', '—'])
+  // 统计页别处（图表、日历）的无障碍违规是已有的；这张表自己不新增
+  expect(
+    (await a11yProblems(page, 'journal-stats-by-mistake')).filter((line) => /kc-jr-pb|错误类型/.test(line)),
+  ).toEqual([])
+})
+
 test('journal-trips', async ({ page }) => {
   await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'trips' }, width: 1500, height: 360 })
   // 空台账：没有账户，停在「还没有账户」；补录之后才有表
