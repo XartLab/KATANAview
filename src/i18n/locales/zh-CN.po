@@ -31,10 +31,20 @@ msgstr "。"
 msgid "{0} / {1} 字"
 msgstr "{0} / {1} 字"
 
+#. placeholder {0}: check.definition.inputs.length
+#: src/panels/chart/MyScripts.tsx
+msgid "{0} 个参数"
+msgstr "{0} 个参数"
+
 #. placeholder {0}: rows.length
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "{0} 个策略"
 msgstr "{0} 个策略"
+
+#. placeholder {0}: check.definition.outputs.length
+#: src/panels/chart/MyScripts.tsx
+msgid "{0} 个输出"
+msgstr "{0} 个输出"
 
 #. placeholder {0}: output.title
 #: src/analysis/script/study.ts
@@ -249,6 +259,10 @@ msgstr "价格"
 msgid "保存"
 msgstr "保存"
 
+#: src/panels/chart/MyScripts.tsx
+msgid "保存名字"
+msgstr "保存名字"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止"
 msgstr "停止"
@@ -352,7 +366,9 @@ msgstr "创业板"
 msgid "删除"
 msgstr "删除"
 
+#. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
+#: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "删除：{0}"
 msgstr "删除：{0}"
@@ -365,6 +381,10 @@ msgstr "删除「{0}」"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "剧本"
 msgstr "剧本"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "副图"
+msgstr "副图"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "加一张图表，对象树就列出它上面的指标和绘图。"
@@ -455,6 +475,14 @@ msgstr "参数（加到图上后在图层设置里调）："
 msgid "取消"
 msgstr "取消"
 
+#: src/panels/chart/MyScripts.tsx
+msgid "取消改名"
+msgstr "取消改名"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "叠主图"
+msgstr "叠主图"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "叠在主图上，画："
 msgstr "叠在主图上，画："
@@ -483,6 +511,10 @@ msgstr "同组没有图表"
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
 msgstr "名字不超过 {MAX_TAG_NAME} 个字"
 
+#: src/analysis/script/library.ts
+msgid "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
+msgstr "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "告警线颜色"
 msgstr "告警线颜色"
@@ -503,6 +535,10 @@ msgstr "回放取过的交易所历史存在本机，同一段第二次回放不
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "回放模板"
 msgstr "回放模板"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "图上 {count}"
+msgstr "图上 {count}"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有指标。"
@@ -542,6 +578,10 @@ msgstr "多"
 msgid "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
 msgstr "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
 
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "存为我的脚本"
+msgstr "存为我的脚本"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存成模板"
 msgstr "存成模板"
@@ -566,6 +606,10 @@ msgstr "定义"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "定义不合规，加不到图上："
 msgstr "定义不合规，加不到图上："
+
+#: src/panels/chart/MyScripts.tsx
+msgid "定义不合规，加到图上后图例写原因"
+msgstr "定义不合规，加到图上后图例写原因"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义不合规，放不进工作区："
@@ -617,9 +661,17 @@ msgstr "已停止"
 msgid "已加到图上"
 msgstr "已加到图上"
 
+#: src/panels/chart/MyScripts.tsx
+msgid "已在图上"
+msgstr "已在图上"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "已存为「{trimmed}」"
 msgstr "已存为「{trimmed}」"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "已存进我的脚本"
+msgstr "已存进我的脚本"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已实现"
@@ -764,6 +816,14 @@ msgstr "恢复默认：{0}"
 msgid "成交"
 msgstr "成交"
 
+#: src/panels/chart/MyScripts.tsx
+msgid "我的脚本"
+msgstr "我的脚本"
+
+#: src/analysis/script/library.ts
+msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
+msgstr "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
+
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "手续费"
@@ -833,7 +893,9 @@ msgstr "搜索：动作名或键，如 截图、Alt+R"
 msgid "搜索快捷键"
 msgstr "搜索快捷键"
 
+#. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
+#: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "改名：{0}"
 msgstr "改名：{0}"
@@ -874,6 +936,10 @@ msgstr "敲数字改周期，直接打字搜品种，右键打开菜单"
 #: src/panels/chart/object-rows.ts
 msgid "新价格坐标轴"
 msgstr "新价格坐标轴"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "新名字"
+msgstr "新名字"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "新错误类型，如：追高"
@@ -1061,6 +1127,10 @@ msgstr "没有挂单"
 msgid "没有符合过滤条件的交易"
 msgstr "没有符合过滤条件的交易"
 
+#: src/analysis/script/library.ts
+msgid "没有这个脚本"
+msgstr "没有这个脚本"
+
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "没有错误类型"
 msgstr "没有错误类型"
@@ -1073,6 +1143,7 @@ msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再
 msgid "浮动盈亏"
 msgstr "浮动盈亏"
 
+#: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "添加"
 msgstr "添加"
@@ -1128,6 +1199,10 @@ msgstr "盈亏减同币种手续费（{0}）"
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
 msgstr "研究"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "确认删除"
+msgstr "确认删除"
 
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx

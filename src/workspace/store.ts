@@ -124,6 +124,7 @@ import {
 } from './model'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
+import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
 
 export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
 export const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
@@ -164,6 +165,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     hotkeys: {},
     language: DEFAULT_LANGUAGE,
     replayTemplates: [],
+    scripts: [],
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -190,6 +192,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       hotkeys: decodeHotkeyBindings(value.hotkeys),
       language: decodeLanguage(value.language),
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
+      scripts: decodeSavedScripts(value.scripts),
     }
   } catch {
     return empty
@@ -805,6 +808,13 @@ export function createConsoleController(
     removeReplayTemplate: (name: string) => {
       const prefs = freshPrefs()
       commitPrefs({ ...prefs, replayTemplates: prefs.replayTemplates.filter((item) => item.name !== name) })
+    },
+    scriptLibraryAction: (action: ScriptLibraryAction): ActionResult => {
+      const prefs = freshPrefs()
+      const result = applyScriptLibraryAction(prefs.scripts, action, () => `s-${crypto.randomUUID().slice(0, 8)}`)
+      if (!result.ok) return fail(result.message)
+      commitPrefs({ ...prefs, scripts: result.list })
+      return result.id ? { ok: true, id: result.id } : ok()
     },
     toggleTimeframeFold: (section: string) => {
       const prefs = freshPrefs()

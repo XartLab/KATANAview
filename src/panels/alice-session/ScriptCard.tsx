@@ -16,6 +16,7 @@ import { PlaceToolContext } from './place-tool'
 // 加到的是对话所在工作区里的一张图表：只有一张就是它，几张时让人挑。加进去的是一个脚本图层（同图层菜单的 addLayer，走 panelAction），
 // 编译和运行在图表那边（脚本 Worker），卡片本身不编译、不跑。
 // 「已加到图上」看的是选中的那张图上有没有存着同一份脚本的图层，不靠卡片自己记着。
+// 「存为我的脚本」存进个人偏好（#182），以后在指标库的「我的脚本」里加到别的图上；「已存」同样看偏好里有没有这一份。
 
 export function ScriptCard({ source, check }: { source: string; check: ScriptCheck }) {
   const { t } = useLingui()
@@ -30,6 +31,7 @@ export function ScriptCard({ source, check }: { source: string; check: ScriptChe
   const chart = charts.find((item) => item.id === picked) ?? charts[0] ?? null
   const added = chart?.config.layers.some((layer) => layer.ref === SCRIPT_REF && layer.script === source) ?? false
   const [error, setError] = useState<string | null>(null)
+  const saved = useSelector(host.store, (state) => state.prefs.scripts.some((item) => item.script === source))
   const title = check.ok ? check.definition.title : t`指标脚本（不合规）`
   const titleId = useId()
   const label = (widget: PanelInstance) =>
@@ -127,6 +129,16 @@ export function ScriptCard({ source, check }: { source: string; check: ScriptChe
               </Button>
             </>
           )}
+          <Button
+            size="sm"
+            disabled={saved}
+            onClick={() => {
+              const outcome = host.scriptLibraryAction({ type: 'save', name: check.definition.title, script: source })
+              setError(outcome.ok ? null : outcome.message)
+            }}
+          >
+            {saved ? t`已存进我的脚本` : t`存为我的脚本`}
+          </Button>
           {error && (
             <span className="kc-chat-tool-error" role="alert">
               {error}
