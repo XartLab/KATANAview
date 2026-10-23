@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
   buildTrips,
+  statsByCurrency,
   utcClock,
   type Account,
   type JournalFilter,
@@ -113,6 +114,61 @@ describe('交易页的行', () => {
     expect(rows().find((row) => row.id === first.id)!.reviewed).toBe(false)
     expect(tripMistakeNames(reviewed, tags)).toBe('追高')
     expect(rows({ ...all, playbook: 'p1' }, [review]).map((r) => r.id)).toEqual([first.id])
+  })
+})
+
+describe('给统计用的行（forStats，#579）', () => {
+  const stat = (filter = all, reviews: TripReview[] = [], closePlaybook?: (id: string) => string | null) =>
+    tripRows({
+      trips,
+      reviews,
+      accounts: [account('a1'), account('a2')],
+      filter,
+      now: T(8, 0),
+      clock: utcClock,
+      forStats: true,
+      closePlaybook,
+    })
+  it('时段按平仓时间算（交易页按开仓时间）：10-04 夜里开仓、10-05 凌晨平仓的一笔在 10-05 里', () => {
+    const overnight = buildTrips(
+      [fill('h1', 'buy', '1', '100', T(4, 23)), fill('h2', 'sell', '1', '101', T(5, 1))],
+      spec,
+      scope('a3'),
+    )
+    const input = (filter: JournalFilter, forStats: boolean) =>
+      tripRows({
+        trips: overnight,
+        reviews: [],
+        accounts: [account('a3')],
+        filter,
+        now: T(8, 0),
+        clock: utcClock,
+        forStats,
+      })
+    const day = (d: number) => ({ ...all, period: 'custom' as const, from: `2026-10-0${d}`, to: `2026-10-0${d}` })
+    expect(input(day(5), true)).toHaveLength(1)
+    expect(input(day(4), true)).toHaveLength(0)
+    // 交易页仍按开仓时间
+    expect(input(day(5), false)).toHaveLength(0)
+    expect(input(day(4), false)).toHaveLength(1)
+    // 进行中的那笔 10-07 开仓、没有平仓时间：退回按开仓时间，不凭空消失
+    const day7 = { ...all, period: 'custom' as const, from: '2026-10-07', to: '2026-10-07' }
+    expect(stat(day7).map((r) => r.status)).toEqual(['open'])
+  })
+  it('剧本：复盘里挂的优先，没挂用最后一次平仓成交上挂的；交易页只看复盘', () => {
+    const first = trips[0]
+    const review = { id: first.id, accountId: 'a1', note: '', playbookId: 'p1', tagIds: [] } as unknown as TripReview
+    const onClose = (fillId: string) => (fillId === 'f3' ? 'p2' : null)
+    expect(stat(all, [], onClose).find((r) => r.id === first.id)!.playbookId).toBe('p2')
+    expect(stat(all, [review], onClose).find((r) => r.id === first.id)!.playbookId).toBe('p1')
+    expect(rows(all, []).find((r) => r.id === first.id)!.playbookId).toBeNull()
+    expect(stat({ ...all, playbook: 'p2' }, [], onClose).map((r) => r.id)).toEqual([first.id])
+  })
+  it('行直接喂统计：已平的笔进，进行中的不进；分批平的一笔只算一笔', () => {
+    const [stats] = statsByCurrency(stat(), { clock: utcClock })
+    // a1 的多头：买 1@100、买 1@110、卖 2@120（费 0.5）一笔，净 29.5；a2 缺开仓的那笔：毛 (10−9)×1 = 1
+    expect(stats).toMatchObject({ currency: 'USDT', trades: 2, wins: 2, incomplete: 1 })
+    expect(stats.netPnl.toFixed()).toBe('30.5')
   })
 })
 

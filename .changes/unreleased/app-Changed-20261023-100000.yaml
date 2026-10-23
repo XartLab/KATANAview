@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Journal statistics and replay reports now count whole trades.** A trade is everything from flat back to flat: adding to a position, trimming it or closing it in several fills is one trade, and only closed trades are counted, so a position that is still open stays out of the numbers until it is flat. The Journal's Stats and Playbooks pages and the replay report use the same count, so trades, win rate, profit factor, drawdown and the equity curve match between them. Before, every close matched against an open counted as its own trade, so a position closed in parts was counted several times. Numbers in existing replay reports and journal statistics will differ for positions that were scaled in or out; the Journal page and the replay Trade list still show one row per close."
+time: 2026-10-23T10:00:00Z

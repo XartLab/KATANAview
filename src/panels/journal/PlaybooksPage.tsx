@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import {
-  type LedgerAction,
-  type LedgerResult,
-  type JournalRow,
-  type Playbook,
-  statsByPlaybook,
-} from '@katanaview/ledger'
+import { type LedgerAction, type LedgerResult, type Playbook, statsByPlaybook } from '@katanaview/ledger'
 import { zonedClock } from '../../time/clock'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
@@ -16,6 +10,7 @@ import { PanelState } from '../kit/PanelState'
 import { ConfirmButton } from './ConfirmButton'
 import { formatAmount, formatPercent, formatPnl, formatRatio, pnlClass } from './journal-view'
 import { PlaybookDialog } from './PlaybookDialog'
+import type { TripRow } from './trips-view'
 
 // 剧本页（照 ATAS X Playbooks，#232 实测：标题「Create and track performance of your trading strategies」、Add Playbook、
 // 空态「No playbooks yet」）：增删改剧本，每个剧本的净盈亏、胜率、笔数、盈亏比、平均盈亏。
@@ -29,8 +24,8 @@ export function PlaybooksPage({
   act,
 }: {
   playbooks: readonly Playbook[]
-  /** 已按时段、账户、品种过滤、没按剧本过滤的行。 */
-  rows: readonly JournalRow[]
+  /** 已按时段、账户、品种过滤、没按剧本过滤的交易（按一笔算）。 */
+  rows: readonly TripRow[]
   currency: string
   annualDays: number
   act: (action: LedgerAction) => LedgerResult

@@ -247,6 +247,49 @@ test('journal-stats-by-mistake', async ({ page }) => {
   ).toEqual([])
 })
 
+test('journal-stats-per-trip：统计按一笔交易数，分批平的一笔只算一笔，还没平完的不算（#579）', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, width: 1000, height: 1100 })
+  await seed(page)
+  await expect(cardText(page, '净盈亏')).toContainText('3 笔')
+  // 10-08 买 2 @100，分两次平：卖 1 @110（+10）、卖 1 @120（+20）——日志页是两行，但只是一笔交易；再开一笔买 1 @100 不平
+  await page.evaluate(
+    async ({ btc, times }) => {
+      const act = window.panelHarness.ledgerAction
+      const accounts = window.panelHarness.ledger.queryAll({ kind: 'accounts' }) as { id: string }[]
+      const trade = (side: 'buy' | 'sell', qty: string, price: string, time: number) => ({
+        instrument: btc,
+        side,
+        qty,
+        price,
+        time,
+        fees: [],
+      })
+      await act({
+        type: 'trade.add',
+        account: accounts[0].id,
+        trades: [
+          trade('buy', '2', '100', times[0]),
+          trade('sell', '1', '110', times[1]),
+          trade('sell', '1', '120', times[2]),
+          trade('buy', '1', '100', times[3]),
+        ],
+      })
+    },
+    {
+      btc: BTC,
+      times: [Date.UTC(2026, 9, 8, 0), Date.UTC(2026, 9, 8, 1), Date.UTC(2026, 9, 8, 2), Date.UTC(2026, 9, 8, 2, 30)],
+    },
+  )
+  // 4 笔（以前按平仓配对是 5 笔），净盈亏 8.5 + 30；进行中的那笔不进胜率、笔数
+  await expect(cardText(page, '净盈亏')).toContainText('+38.5')
+  await expect(cardText(page, '净盈亏')).toContainText('4 笔')
+  await expect(cardText(page, '胜率')).toContainText('75.0%')
+  await expect(cardText(page, '胜率')).toContainText('3 盈 / 1 亏')
+  // 日志页仍是一次平仓一行：原来 3 行 + 分批平的 2 行
+  await page.evaluate(() => window.panelHarness.settings({ page: 'journal' }))
+  await expect(page.locator('.kc-dt-row')).toHaveCount(5)
+})
+
 test('journal-trips', async ({ page }) => {
   await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'trips' }, width: 1500, height: 360 })
   // 空台账：没有账户，停在「还没有账户」；补录之后才有表

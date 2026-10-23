@@ -86,6 +86,12 @@ export type Trip = {
   fees: Money[]
   /** 净盈亏 = 毛盈亏 − 同币种的手续费（同 journal-stats 的 resultOf；别的币种的手续费单列，不折算）。 */
   net: string
+  /**
+   * 成交额：本笔每一步的 数量 × 合约乘数 × 价格 加起来（开仓价、平仓价各算一次，同日志行的口径），币种是品种的计价币。
+   * 统计页按品种看资金分布时用（统计按一笔算，#579）。
+   */
+  notional: string
+  notionalCurrency: string
   flags: TripFlag[]
 }
 
@@ -228,9 +234,11 @@ function finish(trip: Building, spec: SpecIn, scope: TripScope, method: CostMeth
   let entryCost = ZERO
   let exitQty = ZERO
   let exitCost = ZERO
+  let notional = ZERO
   for (const step of trip.steps) {
     const q = dec(step.qty)
     const cost = q.times(dec(step.price))
+    notional = notional.plus(cost.times(dec(spec.contractSize)))
     if (step.effect === 'open') {
       entryQty = entryQty.plus(q)
       entryCost = entryCost.plus(cost)
@@ -259,6 +267,8 @@ function finish(trip: Building, spec: SpecIn, scope: TripScope, method: CostMeth
     pnlCurrency: currency,
     fees: paired.fees,
     net: canon(pnl.minus(feeInPnlCurrency)),
+    notional: canon(notional),
+    notionalCurrency: spec.quote,
     flags: [...trip.flags],
   }
 }
