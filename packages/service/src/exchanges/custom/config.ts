@@ -103,6 +103,8 @@ export type ConfigProblem = {
     | 'missing_format'
     | 'bad_format'
     | 'unknown_param'
+    /** id 被内置的数据源占了（sources.ts 存的时候查）。 */
+    | 'reserved_id'
   detail?: string
 }
 

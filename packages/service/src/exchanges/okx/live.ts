@@ -3,7 +3,14 @@ import type { HistoryCache } from '@katanaview/market'
 import type { CredentialAdmin } from '../../credential-admin.ts'
 import type { SecretVault } from '../../secrets/vault.ts'
 import type { EngineBridge } from '../../engines/nautilus-bridge.ts'
-import { createMainHub, type SourceAdapter, type SourceHub, type TradingFactory } from '../../sources.ts'
+import {
+  adapterSet,
+  createMainHub,
+  type AdapterSet,
+  type SourceAdapter,
+  type SourceHub,
+  type TradingFactory,
+} from '../../sources.ts'
 import { createOkxCredentialAdmin } from './account/admin.ts'
 import { createOkxAccountManager, type OkxAccountManager } from './account/manager.ts'
 import { createOkxPrivateRest } from './account/rest.ts'
@@ -39,6 +46,8 @@ export type LiveSourcesOptions = {
   trading?: TradingFactory
   /** 跟 OKX 挂在同一个主 hub 上的别的数据源（正式入口的免 Key 币安公开行情，#325）。 */
   adapters?: readonly SourceAdapter[]
+  /** 按配置接的数据源（#450）：会加会减的那一组。 */
+  custom?: AdapterSet
   /** 外部引擎的桥（#409）；不给就没有。 */
   engine?: EngineBridge
 }
@@ -60,7 +69,11 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
   account?.start()
   return {
     adapter,
-    hub: createMainHub([adapter, ...(options.adapters ?? [])], options.trading, options.engine),
+    hub: createMainHub(
+      adapterSet([adapter, ...(options.adapters ?? [])], options.custom),
+      options.trading,
+      options.engine,
+    ),
     account,
     credentials: account ? [createOkxCredentialAdmin(account)] : [],
     close: () => adapter.close(),

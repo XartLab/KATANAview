@@ -7,9 +7,10 @@
 
 import { join } from 'node:path'
 import type { HistoryCacheControl } from '@katanaview/market/wire'
-import { ashareAdapter } from './exchanges/ashare/index.ts'
+import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
+import { createCustomSources, type CustomSources } from './exchanges/custom/sources.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
 import { createServiceHistoryCache } from './history-store.ts'
@@ -23,12 +24,16 @@ export type ProductionOptions = {
   log: (text: string, error?: unknown) => void
 }
 
-/** 数据源，加上历史缓存的管理口（交给 createService 的 historyCache）。 */
-export type ProductionSources = { sources: LiveSources; historyControl: HistoryCacheControl }
+/** 数据源，加上历史缓存的管理口（交给 createService 的 historyCache）和按配置接的数据源（#450）。 */
+export type ProductionSources = { sources: LiveSources; historyControl: HistoryCacheControl; custom: CustomSources }
 
 export function createProductionSources({ vault, dataDir, log }: ProductionOptions): ProductionSources {
   const { cache: historyCache, control: historyControl } = createServiceHistoryCache(dataDir, log)
+  // 按配置接的数据源（#450）：配置在数据目录的 data-sources/ 下，读完再进清单（sources.watch 推一次新的）。
+  const custom = createCustomSources({ dataDir, reserved: [OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID], log })
+  custom.load().catch((error: unknown) => log('data-sources could not be read', error))
   const sources = createLiveSources({
+    custom,
     vault,
     historyCache,
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
@@ -48,5 +53,5 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
           })
       : undefined,
   })
-  return { sources, historyControl }
+  return { sources, historyControl, custom }
 }
