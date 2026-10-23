@@ -76,7 +76,7 @@
   align-items: center;
   gap: 12px;
   margin: 0;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
 .kc-chat-notice::before,
@@ -149,13 +149,13 @@
 .kc-chat-step-summary {
   min-width: 0;
   overflow: hidden;
-  color: var(--ink-400);
+  color: var(--ink-300);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .kc-chat-step-label {
   margin: 6px 0 2px 16px;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
   letter-spacing: var(--text-micro-tracking);
@@ -268,7 +268,7 @@
   font-weight: 500;
 }
 .k-md-image {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 
 /* 底部：状态、错误、回答卡、输入框。 */
@@ -381,7 +381,7 @@
   line-height: 1.55;
 }
 .kc-chat-input::placeholder {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-chat-composer-row {
   display: flex;
@@ -390,7 +390,7 @@
   gap: 8px;
 }
 .kc-chat-hint {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   line-height: 1;
 }

@@ -25,7 +25,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 6px 8px;
-  color: var(--ink-300);
+  color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
   cursor: default;
   user-select: none;
