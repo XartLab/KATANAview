@@ -227,8 +227,11 @@ export const emptyOutput = (): StudyOutput => ({ plots: [], bands: [], levels: [
 /** 在图上直接改了指标的参数（拖表格的行名排序）：宿主把 inputs 并进 id 那个指标的参数，再 setStudies。 */
 export type StudyInputsEvent = { id: string; inputs: StudyInputs }
 
-/** 图上的一个指标实例：type 是注册表 id，inputs 只需给与默认值不同的项。 */
-export type StudySpec = { id: string; type: string; inputs?: StudyInputs; visible?: boolean }
+/**
+ * 图上的一个指标实例：type 是注册表 id，inputs 只需给与默认值不同的项。
+ * def 是宿主自己给的指标（不在注册表里，如用户的指标脚本）：给了就用它，type 只当名字；它的 id 变了就重算。
+ */
+export type StudySpec = { id: string; type: string; inputs?: StudyInputs; visible?: boolean; def?: StudyDef }
 
 /** 某一根上指标各条线的读数（图例用）：text 已按这格的格式排好。 */
 export type StudyReadout = {

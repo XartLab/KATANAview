@@ -99,8 +99,10 @@ export type ChartApi = {
   fitContent(): void
   /** 主图价格轴开 / 关自动缩放；开的时候锁着价格与 K 线比例的，重新贴合一次再按新的比例锁上（锁不会被解开）。 */
   setAutoScale(on: boolean): void
-  /** 整份替换图上的指标；参数没变的不重算。注册表里没有的 type 忽略。 */
+  /** 整份替换图上的指标；参数没变的不重算。注册表里没有的 type 忽略（宿主给了 def 的除外）。 */
   setStudies(specs: readonly StudySpec[]): void
+  /** 宿主给的指标（StudySpec.def）有了新结果（在别处异步算完的）：让它们重算一次、重画。 */
+  refreshStudies(): void
   panes(): readonly PaneInfo[]
   subscribePanes(listener: (panes: readonly PaneInfo[]) => void): () => void
   /**

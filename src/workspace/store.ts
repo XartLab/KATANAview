@@ -513,7 +513,7 @@ export function createConsoleController(
         return withConfig(resetTab(spec, widget.config, action.tab))
       case 'addLayer': {
         const id = `l-${crypto.randomUUID().slice(0, 8)}`
-        const result = withConfig(addLayer(widget.config, action.ref, id, action.params))
+        const result = withConfig(addLayer(widget.config, action.ref, id, action.params, action.script))
         if (!result.ok) return result
         if (spec.indicatorLayers?.(action.ref)) {
           const prefs = freshPrefs()

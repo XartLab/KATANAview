@@ -139,6 +139,22 @@ msgstr "OKX live (real money)"
 msgid "OKX 模拟盘"
 msgstr "OKX demo"
 
+#: src/analysis/script/definition.ts
+msgid "outputs 要有 1 到 {MAX_OUTPUTS} 个输出"
+msgstr "outputs must have 1 to {MAX_OUTPUTS} entries"
+
+#: src/analysis/script/definition.ts
+msgid "overlay 要是 true 或 false"
+msgstr "overlay must be true or false"
+
+#: src/analysis/script/definition.ts
+msgid "source 要是脚本的源码"
+msgstr "source must be the script source code"
+
+#: src/analysis/script/definition.ts
+msgid "title 要是 1 到 {MAX_TITLE} 个字的名字"
+msgstr "title must be a name of 1 to {MAX_TITLE} characters"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "一直留着，点 × 或「全部关掉」才收"
 msgstr "Stays until you click × or Close all"
@@ -154,6 +170,11 @@ msgstr "Previous month"
 #: src/ui/DateTimeInput.tsx
 msgid "下个月"
 msgstr "Next month"
+
+#. placeholder {0}: error instanceof Error ? error.message : String(error)
+#: src/analysis/script/definition.ts
+msgid "不是合法的 JSON：{0}"
+msgstr "Not valid JSON: {0}"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "不生效的也画，颜色淡、不能拖"
@@ -471,6 +492,14 @@ msgstr "Definition"
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义不合规，放不进工作区："
 msgstr "The definition is invalid and can't be placed on the workspace:"
+
+#: src/analysis/script/definition.ts
+msgid "定义太长（最多 {MAX_SCRIPT_CHARS} 个字）"
+msgstr "Definition is too long (at most {MAX_SCRIPT_CHARS} characters)"
+
+#: src/analysis/script/definition.ts
+msgid "定义要是一个对象"
+msgstr "The definition must be an object"
 
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
@@ -1139,6 +1168,19 @@ msgstr "System"
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "System uses your browser's language and falls back to Chinese when it isn't supported. Switching doesn't reload the page."
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 color 要是十六进制颜色（如 #e85a12）"
+msgstr "Output {index}: color must be a hex color (like #e85a12)"
+
+#. placeholder {0}: OUTPUT_KINDS.join(', ')
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 kind 只能是 {0}"
+msgstr "Output {index}: kind must be one of {0}"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
+msgstr "Output {index}: title must be a name of 1 to {MAX_TITLE} characters"
 
 #: src/connections/engine.ts
 #: src/panels/run-center/run-center-model.ts
