@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createSimFeed, loadSimDirectory, SIM_EPOCH, subscribeSimQuotes } from '@katanaview/market/sim'
+import { createSimFeed, loadSimDirectory, SIM_EPOCH, SIM_VENUES, subscribeSimQuotes } from '@katanaview/market/sim'
 import {
   CAPABILITY_IDS,
   createChannelServer,
@@ -36,7 +36,7 @@ export function simInfo(without: readonly CapabilityId[] = []): SourceInfo {
         : { ok: true }
   return {
     id: 'sim',
-    venues: ['sim'],
+    venues: [...SIM_VENUES],
     name: '模拟行情',
     scope: '开发与测试',
     note: '确定性的模拟市场',

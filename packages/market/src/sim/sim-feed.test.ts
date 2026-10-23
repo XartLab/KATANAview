@@ -191,13 +191,19 @@ describe('模拟数据源', () => {
     expect(active()).toBe(0)
   })
 
-  it('目录：4 个模拟品种，每个都有 24 小时行情；品种里不带模型参数', () => {
+  it('目录：4 个加密模拟品种加 6 个模拟 A 股，每个都有行情；品种里不带模型参数', () => {
     const { instruments, quotes } = loadSimDirectory({ now: () => START })
     expect(instruments.map((item) => item.ref)).toEqual([
       'SIM1USDT.P@sim',
       'SIM2USDT.P@sim',
       'SIM3USDT@sim',
       'SIM4USDT@sim',
+      '605990@sim',
+      '004998@sim',
+      '309790@sim',
+      '689990@sim',
+      '920999@sim',
+      '004997@sim',
     ])
     expect(instruments.every((item) => !('sim' in item))).toBe(true)
     expect([...quotes.keys()]).toEqual(instruments.map((item) => item.ref))

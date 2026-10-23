@@ -2,6 +2,7 @@
 import type { Bar } from '@katanaview/chart/datafeed'
 import type { Quote24h } from '../instruments'
 import { parseFrame, type Frame } from '../frames'
+import { boardOf, flagsOf } from '../rules'
 import { bucketEnd, bucketRule, bucketStart, combineBars } from '../resample'
 import {
   MINUTE,
@@ -16,6 +17,7 @@ import {
   type SimInstrument,
   type SimSpec,
 } from './minute'
+import { clampBar, dayReference, hasBarsIn, hasSessions, isBarMinute, latestOpenedDay } from './ashare'
 import { minuteExtremes, minuteNodes } from './path'
 import { secondTrades } from './trades'
 
@@ -64,13 +66,96 @@ const simInstrument = (
   }
 }
 
+/**
+ * 模拟 A 股（#455）：venue 是真实的交易所代号（sse / szse / bse），交易时段、涨跌幅、板块规则才会照 rules.ts 走；
+ * 数据源仍是 sim，所以 ref 是「代码@sim」，不会跟以后真实数据源的同代码品种混。板块与 ST 标记用 boardOf / flagsOf 按代码和简称认，
+ * 跟真实数据源一个认法。名字明写「模拟」。
+ * 代码选在各板块代码区间（boardOf 注释里的出处）的最末端，避开已发行的号：沪主板 605 段、深主板 004 段（2021 年起不发新码）、
+ * 创业板 309 段、科创板 689 段（只有存托凭证用过 689009）、北交所 920 段末尾。没有逐个核对是否已被使用，真实数据源接进来时
+ * 同代码的品种不会冲突（ref 带数据源），撞了号也只是显示上同代码，待核对。
+ * 价格单位元、最小价位 0.01；volume 是每分钟平均成交股数。
+ */
+const ashareInstrument = (
+  venue: 'sse' | 'szse' | 'bse',
+  symbol: string,
+  name: string,
+  sim: SimSpec,
+): SimInstrument => ({
+  ref: `${symbol}@sim`,
+  code: symbol,
+  symbol,
+  venue,
+  category: 'stocks',
+  product: 'spot',
+  base: symbol,
+  quote: 'CNY',
+  precision: 2,
+  tickSize: 0.01,
+  name,
+  ...(boardOf(venue, symbol) ? { board: boardOf(venue, symbol)! } : {}),
+  ...(flagsOf(name).length ? { flags: flagsOf(name) } : {}),
+  sim,
+})
+
 /** 代码写明是模拟的；价位与精度各不相同，用来看不同量级下的显示。最小价位是精度的最后一位（0.1、0.01…）。 */
 export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
   simInstrument('SIM1', 'perp', 1, 0.00001, { price: 60000, volatility: 0.55, volume: 100, trades: 30, seed: 0x51a1 }),
   simInstrument('SIM2', 'perp', 2, 0.0001, { price: 3000, volatility: 0.7, volume: 1200, trades: 20, seed: 0x51a2 }),
   simInstrument('SIM3', 'spot', 3, 0.001, { price: 150, volatility: 0.9, volume: 2500, trades: 8, seed: 0x51a3 }),
   simInstrument('SIM4', 'spot', 5, 0.1, { price: 0.5, volatility: 1.1, volume: 400_000, trades: 5, seed: 0x51a4 }),
+  // 模拟 A 股，接在加密品种后面（前四个的次序别动，测试按下标取）。ST 的波动比别的大，涨跌停更容易看见（2026 年约十分之一的交易日收在涨跌停价上）。
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
+  ashareInstrument('sse', '605990', '模拟沪主板', {
+    price: 18.6,
+    volatility: 0.4,
+    volume: 30_000,
+    trades: 6,
+    seed: 0x51b1,
+  }),
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
+  ashareInstrument('szse', '004998', '模拟深主板', {
+    price: 9.35,
+    volatility: 0.45,
+    volume: 50_000,
+    trades: 6,
+    seed: 0x51b2,
+  }),
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
+  ashareInstrument('szse', '309790', '模拟创业板', {
+    price: 42.8,
+    volatility: 0.7,
+    volume: 20_000,
+    trades: 6,
+    seed: 0x51b3,
+  }),
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
+  ashareInstrument('sse', '689990', '模拟科创板', {
+    price: 66.5,
+    volatility: 0.75,
+    volume: 10_000,
+    trades: 4,
+    seed: 0x51b4,
+  }),
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
+  ashareInstrument('bse', '920999', '模拟北交所', {
+    price: 12.4,
+    volatility: 0.9,
+    volume: 8_000,
+    trades: 3,
+    seed: 0x51b5,
+  }),
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
+  ashareInstrument('szse', '004997', 'ST模拟主板', {
+    price: 6.2,
+    volatility: 0.55,
+    volume: 60_000,
+    trades: 5,
+    seed: 0x51b6,
+  }),
 ]
+
+/** 模拟数据源声明的交易所：自己的 sim，加上模拟 A 股用的沪、深、北（按交易所找数据源时，这些品种找到的是模拟源）。 */
+export const SIM_VENUES: readonly string[] = ['sim', 'sse', 'szse', 'bse']
 
 export const simInstrumentByRef = (ref: string): SimInstrument | undefined =>
   SIM_INSTRUMENTS.find((item) => item.ref === ref)
@@ -137,9 +222,12 @@ function minuteBars(instrument: SimInstrument, from: number, to: number, now: nu
   if (last < first) return []
   const nodes = minuteNodes(spec.seed, first, last + 1)
   const price = (value: number) => round(priceAt(spec, value), precision)
+  const sessions = hasSessions(instrument)
   const out: Bar[] = []
   for (let minute = first; minute <= last; minute += 1) {
     const time = SIM_EPOCH + minute * MINUTE
+    // 午休、盘前、收盘后、休市日：A 股不出柱。
+    if (sessions && !isBarMinute(instrument, time)) continue
     const v0 = nodes[minute - first]
     const v1 = nodes[minute - first + 1]
     // 到 now 为止走完了几秒；整分钟走完就是 60。整分钟不用走秒点：首尾是节点，高低直接抽。
@@ -180,18 +268,21 @@ function minuteBars(instrument: SimInstrument, from: number, to: number, now: nu
     }
     out.push(combineBars(time, [settled, liveSecond(instrument, detail, upto, now)]))
   }
-  return out
+  return sessions ? out.map((bar) => clampBar(instrument, bar)) : out
 }
 
 /** 已经走完的整天合成一根，缓存起来：日线以上的周期一次要几百天，每天只算一次。 */
 const dayCache = new Map<string, Bar>()
 const DAY_CACHE_LIMIT = 20_000
 
-function dayBar(instrument: SimInstrument, dayStart: number): Bar {
+function dayBar(instrument: SimInstrument, dayStart: number): Bar | null {
   const key = `${instrument.ref}:${dayStart}`
   let bar = dayCache.get(key)
   if (!bar) {
-    bar = combineBars(dayStart, minuteBars(instrument, dayStart, dayStart + DAY, Infinity))
+    // A 股休市日一根柱也没有。
+    const minutes = minuteBars(instrument, dayStart, dayStart + DAY, Infinity)
+    if (minutes.length === 0) return null
+    bar = combineBars(dayStart, minutes)
     if (dayCache.size >= DAY_CACHE_LIMIT) dayCache.delete(dayCache.keys().next().value!)
     dayCache.set(key, bar)
   }
@@ -206,7 +297,8 @@ function rangeBar(instrument: SimInstrument, from: number, to: number, now: numb
     const dayStart = Math.floor(time / DAY) * DAY
     const dayEnd = dayStart + DAY
     if (time === dayStart && dayEnd <= to && dayEnd <= now) {
-      parts.push(dayBar(instrument, dayStart))
+      const day = dayBar(instrument, dayStart)
+      if (day) parts.push(day)
       time = dayEnd
       continue
     }
@@ -220,14 +312,16 @@ function rangeBar(instrument: SimInstrument, from: number, to: number, now: numb
 /** [from, to) 里每一秒的 K 线（秒开始时间 ≤ now 的才有）。正在走的那一秒按到 now 为止的成交算。 */
 function secondBars(instrument: SimInstrument, from: number, to: number, now: number): Bar[] {
   const { sim: spec, precision } = instrument
+  const sessions = hasSessions(instrument)
   const out: Bar[] = []
   const firstMinute = minuteIndex(Math.max(from, SIM_EPOCH))
   const lastMinute = minuteIndex(Math.min(to - 1, now))
   if (lastMinute < firstMinute) return out
   const nodes = minuteNodes(spec.seed, firstMinute, lastMinute + 1)
   for (let minute = firstMinute; minute <= lastMinute; minute += 1) {
-    const detail = minuteDetail(spec, minute, { v0: nodes[minute - firstMinute], v1: nodes[minute - firstMinute + 1] })
     const minuteTime = SIM_EPOCH + minute * MINUTE
+    if (sessions && !isBarMinute(instrument, minuteTime)) continue
+    const detail = minuteDetail(spec, minute, { v0: nodes[minute - firstMinute], v1: nodes[minute - firstMinute + 1] })
     for (let i = 0; i < SECONDS; i += 1) {
       const time = minuteTime + i * 1000
       if (time < from || time >= to || time > now) continue
@@ -248,7 +342,7 @@ function secondBars(instrument: SimInstrument, from: number, to: number, now: nu
       })
     }
   }
-  return out
+  return sessions ? out.map((bar) => clampBar(instrument, bar)) : out
 }
 
 /** [from, to) 的秒线合成一根，时间记为 from。没有数据返回 null。 */
@@ -281,8 +375,16 @@ export function simBars(
     return secondBars(instrument, Math.max(Math.ceil(lower / 1000) * 1000, last - (limit - 1) * 1000), last + 1000, now)
   }
   const starts: number[] = []
-  for (let time = bucketStart(upper, rule); starts.length < limit && time >= lower; time = bucketStart(time - 1, rule))
+  const sessions = hasSessions(instrument)
+  for (
+    let time = bucketStart(upper, rule);
+    starts.length < limit && time >= lower;
+    time = bucketStart(time - 1, rule)
+  ) {
+    // A 股没开过市的桶（午休、夜里、周末）不算一根，也不占 limit。
+    if (sessions && !hasBarsIn(instrument, time, bucketEnd(time, rule))) continue
     starts.push(time)
+  }
   starts.reverse()
   const out: Bar[] = []
   for (const time of starts) {
@@ -301,11 +403,29 @@ export function simLiveBar(instrument: SimInstrument, timeframe: string, now: nu
 
 /** 24 小时行情：最新价、24 小时涨跌、24 小时成交额。 */
 export function simQuote(instrument: SimInstrument, now: number): Quote24h | null {
+  if (hasSessions(instrument)) return sessionQuote(instrument, now)
   const day = rangeBar(instrument, Math.floor((now - DAY) / MINUTE) * MINUTE, now + 1, now)
   if (!day) return null
   return {
     last: day.close,
     changePercent: ((day.close - day.open) / day.open) * 100,
     quoteVolume: (day.volume * (day.open + day.close)) / 2,
+  }
+}
+
+/**
+ * A 股的行情：以最近一个已经开盘的交易日为准（盘前、周末看到的是上一个交易日收盘时的样子），
+ * 涨跌幅按交易所口径的昨收算（不是 24 小时前的价格），昨收随行情带出去。
+ */
+function sessionQuote(instrument: SimInstrument, now: number): Quote24h | null {
+  const dayStart = latestOpenedDay(instrument, now)
+  const reference = dayStart === null ? null : dayReference(instrument, dayStart)
+  const day = dayStart === null ? null : rangeBar(instrument, dayStart, dayStart + DAY, now)
+  if (!reference || !day) return null
+  return {
+    last: day.close,
+    changePercent: ((day.close - reference.prevClose) / reference.prevClose) * 100,
+    quoteVolume: (day.volume * (day.open + day.close)) / 2,
+    prevClose: reference.prevClose,
   }
 }
