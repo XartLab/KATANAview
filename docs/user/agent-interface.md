@@ -74,8 +74,21 @@ k.watchlist({ type: 'sort', list, sort: { column: 'change', descending: true } }
 k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100000, repeat: 'once', note: '突破' })
 ```
 
-告警的条件是 `above`（上穿）或 `below`（下穿），`repeat` 是 `once`（触发一次就停）或 `every`（每穿过一次触发一次），
-`expiresAt` 是到期的毫秒时间戳。同时生效最多 50 条。判断只在页面开着时做（开着几个标签页时只有一个在判断）。
+```js
+k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'inside', price: 95000, upper: 96000, repeat: 'every' })
+k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'upPct', price: 2, window: 3600000, repeat: 'minute' })
+```
+
+告警的条件（`condition`）：
+
+- 价位：`cross`（穿越，哪个方向都算）、`above`（上穿）、`below`（下穿）、`greater`（高于）、`less`（低于）；`price` 是那个价。
+- 通道：`enter`（进入）、`exit`（离开）、`inside`（在通道内）、`outside`（在通道外）；`price` 是下沿，`upper` 是上沿（要高过下沿）。
+- 涨跌：`up` / `down`（窗口内比最低涨了、比最高跌了 `price` 这么多）、`upPct` / `downPct`（按百分比，小于 100）；
+  `window` 是窗口的毫秒数，只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时、1 天（60000 … 86400000）。
+
+`repeat` 是 `once`（触发一次就停）、`every`（每次发生都触发；高于、通道内、涨跌这类状态是每次由不成立变成立）
+或 `minute`（最多每分钟一次）。高于、通道内、涨跌这类状态在建好时已经成立就会触发。`expiresAt` 是到期的毫秒时间戳。
+同时生效最多 50 条。判断只在页面开着时做（开着几个标签页时只有一个在判断）；涨跌的窗口从开始盯这个品种起算。
 
 品种写成 `代码@交易所`，永续代码加 `.P`。开发服务器里的模拟品种：`SIM1USDT.P@sim`、`SIM2USDT.P@sim`、`SIM3USDT@sim`、`SIM4USDT@sim`；模拟 A 股（只在交易时段出柱）：`605990@sim`（沪主板）、`004998@sim`（深主板）、`309790@sim`（创业板）、`689990@sim`（科创板）、`920999@sim`（北交所）、`004997@sim`（ST）。
 换品种（`symbol`）时认不得的代码返回 `ok: false` 和原因：不是 `代码@交易所`，或者品种目录已经从它的数据源拉到、却没有这个代码。

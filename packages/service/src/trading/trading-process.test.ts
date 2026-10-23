@@ -17,7 +17,7 @@ const ORIGIN = 'http://localhost:5340'
 const SIM1 = 'SIM1USDT.P@sim'
 
 let root = ''
-let children: ChildProcess[] = []
+let children: Pick<Running, 'child' | 'exited'>[] = []
 let clients: TradingClient[] = []
 let counter = 0
 
@@ -26,7 +26,10 @@ beforeEach(async () => {
 })
 afterEach(async () => {
   for (const client of clients.splice(0)) client.close()
-  for (const child of children.splice(0)) child.kill('SIGKILL')
+  const running = children.splice(0)
+  for (const { child } of running) child.kill('SIGKILL')
+  // kill 只发出强杀请求；等进程退出释放 SQLite 文件，Windows 才能删除目录。
+  await Promise.all(running.map(({ exited }) => exited))
   await rm(root, { recursive: true, force: true })
 })
 
@@ -55,8 +58,8 @@ async function launch(): Promise<Running> {
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
-  children.push(child)
   const exited = new Promise<number | null>((resolve) => child.once('exit', resolve))
+  children.push({ child, exited })
   await new Promise<void>((resolve, reject) => {
     const collect = (chunk: Buffer) => {
       output += chunk.toString('utf8')

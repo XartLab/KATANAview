@@ -22,7 +22,7 @@ import {
   visibleRows,
   type BookRow,
   type BookTotals,
-} from './position-book'
+} from '../ledger-tables/position-book'
 import { CloseControlsContext, type CloseControls } from './close-context'
 import {
   ACTION_NAME,
@@ -32,9 +32,9 @@ import {
   sentText,
   uniqueLegs,
   type CloseAction,
-} from './position-close'
+} from '../ledger-tables/position-close'
 import { moneyText, positionColumns } from './positions-columns'
-import { usePositionBookInput } from './use-book-input'
+import { usePositionBookInput } from '../ledger-tables/use-book-input'
 
 // 仓位簿（目录「表格」组的「仓位」，#237 起，#333 对齐 PositionBook 卡）：持了什么、分布在哪、赚亏多少。
 // 五种视角、聚合规则、列的固定顺序见 position-book.ts 与 positions-columns.tsx。

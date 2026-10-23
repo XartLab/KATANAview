@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { PriceAlert } from '../panels/kit/alerts'
-import { autoCondition, effectiveDraft, expiryAt, initialDraft, priceStep } from './alert-form'
+import {
+  autoCondition,
+  chooseCondition,
+  draftRule,
+  effectiveDraft,
+  expiryAt,
+  initialDraft,
+  priceStep,
+} from './alert-form'
 
 const NOW = Date.UTC(2026, 9, 8, 3)
 const alert: PriceAlert = {
@@ -9,6 +17,8 @@ const alert: PriceAlert = {
   symbol: 'X@sim',
   condition: 'below',
   price: 90,
+  upper: null,
+  window: null,
   repeat: 'every',
   expiresAt: NOW + 1000,
   note: 'n',
@@ -52,6 +62,9 @@ describe('建告警窗的表单', () => {
       conditionSet: true,
       price: 90,
       priceSet: true,
+      upper: null,
+      amount: null,
+      window: 3_600_000,
       repeat: 'every',
       expiry: 'keep',
       note: 'n',
@@ -73,5 +86,29 @@ describe('建告警窗的表单', () => {
     expect(priceStep(null, 96_512)).toBe(1)
     expect(priceStep(null, 0.00001234)).toBeCloseTo(1e-9, 15)
     expect(priceStep(null, 0)).toBe(1)
+  })
+
+  it('换到通道：按现价上下各 1% 填好下沿上沿；换到上涨下跌：价差是现价的 1%，百分比是 1，百分比与否变了重填', () => {
+    const draft = initialDraft({ type: 'alert', symbol: 'X@sim' }, null)
+    const channel = chooseCondition(draft, 'inside', 200, 1)
+    expect(draftRule(channel, 200, 1)).toEqual({ condition: 'inside', price: 198, upper: 202, window: null })
+    // 已经有上沿了就不再填。
+    expect(chooseCondition({ ...channel, upper: 250 }, 'exit', 200, 1).upper).toBe(250)
+    const up = chooseCondition(draft, 'up', 200, 1)
+    expect(draftRule(up, 200, 1)).toEqual({ condition: 'up', price: 2, upper: null, window: 3_600_000 })
+    expect(chooseCondition({ ...up, amount: 7 }, 'down', 200, 1).amount).toBe(7)
+    expect(chooseCondition({ ...up, amount: 7 }, 'upPct', 200, 1).amount).toBe(1)
+    // 换回价位类：价格还跟着现价。
+    expect(draftRule(chooseCondition(up, 'cross', 200, 1), 201, 1)).toEqual({
+      condition: 'cross',
+      price: 201,
+      upper: null,
+      window: null,
+    })
+  })
+
+  it('改上涨下跌的告警：幅度是告警的价，价位不跟着它', () => {
+    const draft = initialDraft({ type: 'alert', id: 'a' }, { ...alert, condition: 'down', price: 3, window: 60_000 })
+    expect(draft).toMatchObject({ amount: 3, price: 0, priceSet: false, window: 60_000 })
   })
 })

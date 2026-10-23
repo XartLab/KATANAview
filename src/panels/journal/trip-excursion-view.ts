@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { frameLabel } from '@katanaview/market'
 import { formatSignedMoney, tripExcursion, type Excursion, type InstrumentSpec, type Trip } from '@katanaview/ledger'
-import { pnlClass } from './journal-view'
+import { pnlClass } from '../ledger-tables/journal-view'
 import type { TripPrices } from './trip-prices'
 
 // 最大浮亏 / 最大浮盈（#578）：行情 → ledger 的 tripExcursion（不另算一套）→ 页面上写什么。纯函数。「交易」表的两列和单笔页的两格共用。

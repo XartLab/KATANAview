@@ -171,6 +171,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | `depth.subscribe` | 订阅 | depth | `symbol` | `DepthUpdate`（先整本，再增量） |
 | `depth.history` | 请求 | depthHistory | `symbol`、`start`、`end`、`step`、`group?`、`depth?` | `DepthSnapshot[]` |
 | `volumeAtPrice.get` | 请求 | volumeAtPrice | `symbol`、`start`、`end`、`group?` | `PriceVolume[]` |
+| `query.get` | 请求 | query | `dataset`（能力声明 `datasets` 里有的编号）、`params`（对象，数据源按数据集的定义校验） | `DatasetTable` `{ dataset, asOf, availableAt, source, rows }`，见下「数据集」 |
 | `account.watch` | 订阅 | account | `source`（严格：只有这一个字段，多了是 `invalid_request`）；只给 `ui` 角色 | `AccountEvent`：先一个 `snapshot`（整个账户状态），之后是 `balances` / `positions` / `orders` / `fills` / `alert` / `config` 增量；前后端用同一个 `applyAccountEvent` 折叠（`wire/account.ts`） |
 
 JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选字段缺省即没有；schema 拒绝 `NaN`。这类差别最容易让「线上一份、进程内一份」悄悄不同，
@@ -246,10 +247,26 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 一个数据源供哪些交易所由 `SourceInfo.venues` 声明（至少一个，A 股一个连接供沪、深、北三个）；前端按品种的交易所在不在这组里找数据源。行情 `Quote24h` 可带交易所口径的昨收 `prevClose`（数据源给，原样透传）。
 
-服务按「数据源 × 数据集」声明能做什么（`SourceInfo.capabilities`：`directory`、`bars`、`quotes`、`trades`、`tradeQuotes`、`liquidations`、`depth`、`depthHistory`、`volumeAtPrice`、`replay`，加 #405 的 `account`（能不能读交易所账户）与 `trading`（能不能下单；这一版只有「不能」和原因）），
-每项 `{ ok, reason?, intervals? }`，缺什么写原因（`not_configured` 缺 Key 或没登录、`source_unsupported` 这个源本来就没有、`tier_insufficient` 套餐不够、`disconnected` 源现在断了、`error` 其他）。
+服务按「数据源 × 数据集」声明能做什么（`SourceInfo.capabilities`：`directory`、`bars`、`quotes`、`trades`、`tradeQuotes`、`liquidations`、`depth`、`depthHistory`、`volumeAtPrice`、`replay`，加 #405 的 `account`（能不能读交易所账户）与 `trading`（能不能下单；这一版只有「不能」和原因），
+加 #441 的 `query`（能按数据集取表）），
+每项 `{ ok, reason?, intervals? }`，缺什么写原因（`not_configured` 缺 Key 或没登录、`source_unsupported` 这个源本来就没有、`tier_insufficient` 套餐不够、`disconnected` 源现在断了、`error` 其他；
+取数据集时另有 `timeout` 上游超时、`format_changed` 上游格式变了、`non_trading_day` 非交易日、`not_ready` 数据还没出）。
 没写的就是没有。前端 `createRemoteSource(link, info)` 只在能力 `ok` 时给 `Datafeed` 对应的可选方法（`getTrades`、`subscribeDepth`……），所以面板沿用现在的「没有方法就显示空态」，
 并能把原因写出来。服务一侧：声明里没有、或数据源对象上没有对应方法的 op，一律回 `unsupported` 带原因，不拿别的凑。形状借自 TSP 的 `capabilities.py`（shy3130/tick-stock-panel，2026-10-16 读）。
+
+### 数据集（#441，决策记录 0030）
+
+数据集是数据源提供的一张能查的表（`wire/dataset.ts`）。编号（如 `cn.limitUp`，点分小驼峰）是标准契约：参数（zod）、字段（名字、给人看的标签、类型 `text` / `number` / `time` / `boolean`、单位、
+角色 `key` / `label` / `time` / `value` / `percent` / `category`）在 `wire/` 里定义一处（`DatasetDefinition`），不属于某一家。数据源在能力声明里列出自己能提供的（`SourceInfo.datasets`，
+`describeDataset` 把标准定义加上这个源的刷新方式 `push` / `interval` / `once` 与来源 `{ provider, official, note }`，参数转成 JSON Schema 给界面和 Agent 看），并负责把上游的字段、单位、日期、
+代码格式换成标准的。单位必须写明，不猜：百分比写 `%`（3.66 表示 3.66%），比例写 `ratio`。照 TSP 的能力路由矩阵（`CONTRIBUTING.md`，2026-10-21 读）。
+
+`query.get` 回一张 `DatasetTable`：`asOf` 是数据描述的是哪一刻，`availableAt` 是什么时候拿得到（复盘时不把收盘后才有的数当成盘前就有），`source` 写实际用了哪个来源（备源要写口径差 `difference`），
+`rows` 是一行一个对象。取不到不回空表：数据源抛 `source_error`，`reason` 的代码写清是哪一种（见上「能力声明」）。表现在整张作为一帧发；推送型的数据集以后再加订阅。
+
+只提供表格、没有 K 线的数据源（`ServedSource.feed` 可选；`servesBars(info)` 为假：没写 `bars`、或写明本来就没有）照样登记、出现在 `sources.watch` 里；它的 K 线这一类请求回 `unsupported`。
+前端不把它当行情源：不进 `ServiceSources.list()`，品种路由和「有没有连上」都不看它，表经 `ServiceSources.query(id)` 取。K 线暂时断开（`disconnected`）的仍是行情源。
+开发与测试的模拟行情有一张确定性的 `sim.movers`（模拟涨跌排行，`@katanaview/market/sim`），正式构建里没有。
 
 ### 回放的时钟
 
@@ -364,6 +381,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 | `reconnecting-socket.ts` | 断了按退避重连，稳定后归零；半开连接的看门狗；握手被拒的 HTTP 状态单独处理 |
 | `binance/*` | 端点与权重表、REST 客户端、组合流连接、品种目录、K 线、逐笔、订单簿对齐、24 小时行情；`index.ts` 出 `SourceAdapter` |
 | `okx/*` | OKX 公开行情与模拟盘账户只读（见上「OKX」两节）；`adapter.ts` 出 `SourceAdapter` |
+| `ashare/*` | A 股公开数据（#462）：每家上游的请求口（限频、熔断）、通达信盘后包、腾讯与东方财富的 K 线、腾讯行情；`index.ts` 出 `SourceAdapter`（见下「A 股公开数据」） |
 
 OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 不用 `reconnecting-socket.ts`：OKX 的连接、登录签名、文本心跳、断线重订、公有 / business 端点分流都由 `okx-api` 的 `WebsocketClient` 管，换成通用件等于自己重写一遍 OKX 的流协议（#493，`docs/decisions.md`）。
 
@@ -374,6 +392,23 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 - **补缺口**：K 线重连后从最后一根（没收到过则从订阅时刻所在的那根）起用 REST 补；逐笔按归集 id 补；盘口重取快照再推一次整本（`snapshot: true`）。
 - **开发 / 测试**：`dev/fake-binance.ts` 是本机的假交易所（HTTP + WebSocket），单元、服务级、浏览器测试都对着它，回放 `exchanges/binance/fixtures/` 里 2026-10-17 的真实抓取；
   开发入口 `KATANA_BINANCE`：不设 = 连真币安，`off` = 不装配，JSON `{endpoints, tuning?}` = 指向假币安。打包检查扫 `createFakeBinance`、`KATANA_BINANCE`，假的不进 `service.cjs`。
+
+## A 股公开数据
+
+免 Key 的 A 股连接（#462，决策记录 0030）：`exchanges/ashare/`，数据源 id `ashare`，一个连接供沪、深、北三个交易所（`venues: ['sse', 'szse', 'bse']`），ref 是 `代码@交易所`（`600519@sse`、`000001@szse`、`920992@bse`）。
+上游都是公开网页接口、不是官方 API，随时会变；事实与出处在 #447、#462 的调研笔记和各文件开头的注释里。
+
+| 能力 | 上游 | 说明 |
+| --- | --- | --- |
+| `directory` | 通达信盘后包 `g4day/YYYYMMDD.zip` | 最近一个已发布的包（北京时间 17:30 前从上一个交易日找起，404 往前找）；股票（板块按代码段、ST 按简称）、ETF、指数进目录。给了数据目录就存一份 `ashare/tdx/`，只留最新的 |
+| `bars` | 腾讯 `fqkline`、`mkline`；北交所与腾讯失败时东方财富 `push2his` | 原生 `M1 M5 M15 M30 H1 D W MN`，不合成（A 股 60 分钟不按整点切）；只取不复权；日周月分段拉（每段 ≤ 640 根）；分钟只有最近 320 根。量换成股；日线时间是交易日 UTC 0 点，分钟线是开盘时刻 |
+| `quotes` | 腾讯 `qt.gtimg.cn` | 所有订阅共用一个轮询（盘中 5 秒、盘后 5 分钟），每批 50 个；带交易所口径的昨收 `prevClose` |
+
+- **限频与熔断**（`http.ts`）：每家一个请求口，串行发；腾讯间隔 150 毫秒、东方财富 1.2 秒加 0–0.4 秒抖动、通达信 1 秒；403 不重试；连续 3 次失败停 1 分钟，期间直接报原因。腾讯 K 线的三个入口各自冷却 2 分钟。
+- **实时 K 线**：没有推送，盘中每 10 秒取最近两根，有变化才推；失败经 `onStatus` 报原因。
+- **还没有**：逐笔、盘口、回放、复权因子、全市场快照与涨停池等数据集（等数据集契约 #441）。
+- **交易日历**：市场包 `rules-cn.ts` 的 `TRADING_CALENDARS.cn`，2015–2025 照搬 exchange_calendars 的 XSHG 预置休市日，2026 手写。
+- **开发 / 测试**：`dev/fake-ashare.ts` 是本机的假上游（确定性算出来的数据，不是真行情）；开发入口 `KATANA_ASHARE`：不设 = 连真上游，`off` = 不装配，JSON `{endpoints}` = 指向假上游。打包检查扫 `startFakeAshare`、`KATANA_ASHARE`。
 
 ## 监管
 

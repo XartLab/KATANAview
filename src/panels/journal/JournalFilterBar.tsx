@@ -15,8 +15,8 @@ import { Select } from '../../ui/Select'
 import { DateTimeInput } from '../../ui/DateTimeInput'
 import type { PanelContext } from '../kit/types'
 import { instrumentCode } from '../ledger-tables/ledger-view'
-import { FILLS_OPTIONS } from './journal-view'
-import { playbookLabel } from './PlaybookCell'
+import { FILLS_OPTIONS } from '../ledger-tables/journal-view'
+import { playbookLabel } from '../ledger-tables/PlaybookCell'
 
 // 交易日志顶上那一行过滤（照 ATAS X Trading Journal，#232 实测）：时段、起止日期、账户、来源（手工 / 导入 / 模拟 / 回放 / 实盘，#253）、品种、剧本。
 // 改的都是面板自己的设置，经 ctx.dispatch。时段不是「自定义」时，起止日期显示这个时段对应的日子；

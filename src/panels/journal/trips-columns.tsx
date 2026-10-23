@@ -12,9 +12,9 @@ import {
 import type { DataColumn, Tone } from '../kit/DataTable'
 import { t } from '@lingui/core/macro'
 import { instrumentCode } from '../ledger-tables/ledger-view'
-import { formatDateTimeOrDash, formatDuration, pnlClass } from './journal-view'
+import { formatDateTimeOrDash, formatDuration, pnlClass } from '../ledger-tables/journal-view'
 import { ExcursionCell } from './ExcursionCell'
-import { playbookLabel } from './PlaybookCell'
+import { playbookLabel } from '../ledger-tables/PlaybookCell'
 import { excursionPlain, type ExcursionKind, type ExcursionState } from './trip-excursion-view'
 import { tripMistakeNames, tripStatusText, type TripRow } from './trips-view'
 

@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 服务测试共用的小工具：发一个字段全由测试决定的 HTTP 请求（fetch 不让随便改 Host，这里用 node:http）。
+// 服务测试共用的小工具：进程关闭、HTTP 请求与 WebSocket（fetch 不让随便改 Host，这里用 node:http）。
+import type { ChildProcess } from 'node:child_process'
 import { request } from 'node:http'
 import { createLinkCore, type LinkCore } from '@katanaview/market/wire'
 import { WebSocket } from 'ws'
 
 export type Reply = { status: number; headers: Record<string, string | string[] | undefined>; body: string }
+
+/** Windows 的 kill('SIGTERM') 是强杀；私有 IPC 才能让服务执行收尾。POSIX 仍验证真实信号。 */
+export function requestShutdown(child: ChildProcess): void {
+  if (process.platform === 'win32') child.send({ type: 'shutdown' })
+  else child.kill('SIGTERM')
+}
 
 export function send(options: {
   port: number

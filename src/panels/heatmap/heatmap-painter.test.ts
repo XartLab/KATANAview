@@ -10,6 +10,8 @@ import { HEATMAP_LIVE, type HeatmapStatus, type HeatmapView } from './heatmap-vi
 
 // GPU 层换成记录型的假层：只看画家交给它画什么（热力与气泡本身的像素在图表包的浏览器测试里验）。
 const scenes: HeatmapScene[] = []
+/** 文字层写过的字。 */
+const texts: string[] = []
 /** 假层的 update 回报「还在动」（当前盘口的墙在升降）。 */
 const layerState = { moving: false }
 vi.mock('@katanaview/chart/gpu', async (importOriginal) => ({
@@ -41,7 +43,10 @@ function fakeContext(calls: string[]) {
     fillStyle: '',
     stroke: noop,
     setLineDash: noop,
-    fillText: () => calls.push('text'),
+    fillText: (text: string) => {
+      calls.push('text')
+      texts.push(text)
+    },
     strokeText: noop,
     measureText: (text: string) => ({ width: text.length * 6 }),
     fillRect(this: { fillStyle: string }) {
@@ -76,6 +81,10 @@ const VIEW: HeatmapView = {
   bestPrices: true,
   depth: true,
   volume: true,
+  volumeMode: 'split',
+  volumeByDelta: false,
+  lastPrice: true,
+  cvd: false,
   bubbleSize: 25,
   clustering: 3,
   bubbleCalc: 'delta',
@@ -148,6 +157,7 @@ describe('热力图的画家（Worker 里那一半）', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: NOW })
     scenes.length = 0
+    texts.length = 0
     layerState.moving = false
   })
   afterEach(() => {
@@ -229,6 +239,55 @@ describe('热力图的画家（Worker 里那一半）', () => {
     expect(scenes.at(-1)!.grids).toEqual([])
     expect(scenes.at(-1)!.extend).toBeNull()
     expect(scenes.at(-1)!.bubbles).toEqual([])
+  })
+
+  it('最新成交价线：有成交且开着时，价格轴上多一块文字色底的标签；关掉就没有', async () => {
+    const mark = (view: HeatmapView) => {
+      const run = setup(view)
+      run.book(100, 101)
+      run.trade({ id: 'x', time: NOW + 50, price: 100.4, amount: 1, side: 'buy' })
+      return run
+    }
+    const on = mark(VIEW)
+    await vi.advanceTimersByTimeAsync(200)
+    on.painter.draw()
+    expect(on.calls).toContain(`rect ${colors.text}`)
+    const off = mark({ ...VIEW, lastPrice: false })
+    await vi.advanceTimersByTimeAsync(200)
+    off.painter.draw()
+    expect(off.calls).not.toContain(`rect ${colors.text}`)
+  })
+
+  it('CVD 条：累计主动买减主动卖，读数写在文字层；关掉没有', async () => {
+    const run = (view: HeatmapView) => {
+      const r = setup(view)
+      r.book(100, 101)
+      r.trade({ id: 'a', time: NOW + 20, price: 100, amount: 5, side: 'buy' })
+      r.trade({ id: 'b', time: NOW + 40, price: 100, amount: 2, side: 'sell' })
+      return r
+    }
+    const on = run({ ...VIEW, cvd: true })
+    await vi.advanceTimersByTimeAsync(200)
+    on.painter.draw()
+    expect(texts).toContain('CVD +3')
+    texts.length = 0
+    const off = run(VIEW)
+    await vi.advanceTimersByTimeAsync(200)
+    off.painter.draw()
+    expect(texts.some((text) => text.startsWith('CVD'))).toBe(false)
+  })
+
+  it('Shift+滚轮平移时间：往上滚退出跟随、窗口宽度不变；不按 Shift 仍是缩放', async () => {
+    const { painter, statuses, book } = setup()
+    book(100, 101)
+    await vi.advanceTimersByTimeAsync(200)
+    painter.draw()
+    painter.input({ type: 'wheel', deltaY: -100, shift: true, x: 100, y: 100 })
+    expect(statuses.at(-1)).toMatchObject({ following: false, span: 120_000 })
+    painter.input({ type: 'wheel', deltaY: 100_000, shift: true, x: 100, y: 100 })
+    expect(statuses.at(-1)).toMatchObject({ following: true, span: 120_000 })
+    painter.input({ type: 'wheel', deltaY: -300, x: 100, y: 100 })
+    expect(statuses.at(-1)!.span).toBeCloseTo(120_000 / 1.15)
   })
 
   it('横向拖过 4 像素退出跟随（回报 following: false）；回到实时的命令恢复', async () => {

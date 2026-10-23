@@ -6,7 +6,7 @@ import { zonedClock } from '../../time/clock'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
-import { formatPnl, pnlClass } from './journal-view'
+import { formatPnl, pnlClass } from '../ledger-tables/journal-view'
 
 // 交易日历（照 ATAS X Trading Calendar，#232 实测）：月历，每周一行，左侧是周汇总（第 N 周、净盈亏、N 天），日格子写净盈亏和笔数；
 // 上一月 / 下一月 / 回到本月。星期一在前。盈利日格子底色偏绿，亏损日偏红，深浅不跟金额走（金额差几个数量级，深浅没有意义）。

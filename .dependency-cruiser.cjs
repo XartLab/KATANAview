@@ -42,7 +42,7 @@ module.exports = {
       name: 'market-wire-pure',
       severity: 'error',
       comment:
-        '线上约定（packages/market/src/wire，前端与本机服务共用，#324）不带 Node 也不带 DOM：只依赖自己、品种的类型（instruments）、图表包的类型和 zod。' +
+        '线上约定（packages/market/src/wire，前端与本机服务共用，#324）不带 Node 也不带 DOM：只依赖自己、品种的类型（instruments）、图表包的类型、zod 和 zod-to-json-schema（数据集参数转 JSON Schema）。' +
         'Node 内置模块（node:*）与市场包别的目录（模拟市场、目录、K 线合成）都不许引入，服务的 Node 入口和浏览器才能加载同一份。' +
         '（DOM / Node 的全局变量依赖规则看不见，由 scripts/market-wire-purity.test.ts 扫描。）测试文件与 test-support.ts 可以拿模拟市场当夹具。',
       from: { path: '^packages/market/src/wire/', pathNot: '\\.test\\.ts$|/test-support\\.ts$' },
@@ -445,6 +445,14 @@ module.exports = {
       comment: 'gpu 只经它自己的出口（@katanaview/chart/gpu）给出去；包里别的地方不引入它，主出口才不带 three.js。',
       from: { path: '^packages/chart/src/(?!gpu/)' },
       to: { path: '^packages/chart/src/gpu/' },
+    },
+    {
+      name: 'chart-drawings-self-contained',
+      severity: 'error',
+      comment:
+        '绘图核心（drawings/，搬自 lightweight-charts-drawing 的 src/core）跟界面无关：只依赖它自己，不碰引擎的其他部分。',
+      from: { path: '^packages/chart/src/drawings/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^packages/chart/src/(?!drawings/)' },
     },
     {
       name: 'chart-data-uses-model-types',

@@ -79,9 +79,14 @@ describe('经本机服务取币安的数据', () => {
   it('历史 K 线；币安没有的周期（2 分钟）由 1 分钟线合成', async () => {
     const source = await start()
     serveKlines(fake, 'spot', () => 40)
-    const native = await source.feed.getBars({ symbol: 'BTCUSDT@binance', interval: 'M1', limit: 10, signal: signal() })
+    const native = await source.feed!.getBars({
+      symbol: 'BTCUSDT@binance',
+      interval: 'M1',
+      limit: 10,
+      signal: signal(),
+    })
     expect(native).toHaveLength(10)
-    const merged = await source.feed.getBars({ symbol: 'BTCUSDT@binance', interval: 'M2', limit: 5, signal: signal() })
+    const merged = await source.feed!.getBars({ symbol: 'BTCUSDT@binance', interval: 'M2', limit: 5, signal: signal() })
     expect(merged).toHaveLength(5)
     expect(merged[1].time - merged[0].time).toBe(2 * MINUTE)
     expect(
@@ -97,7 +102,7 @@ describe('经本机服务取币安的数据', () => {
     serveKlines(fake, 'spot', () => count)
     const got: Bar[] = []
     const status: [boolean, string | undefined][] = []
-    source.feed.subscribeBars(
+    source.feed!.subscribeBars(
       { symbol: 'BTCUSDT@binance', interval: 'M1' },
       (bar) => got.push(bar),
       (ok, message) => status.push([ok, message]),
@@ -120,10 +125,10 @@ describe('经本机服务取币安的数据', () => {
     const source = await start()
     let count = 20
     serveAggTrades(fake, 'spot', () => count)
-    const history = await source.feed.getTrades!({ symbol: 'BTCUSDT@binance', limit: 5, signal: signal() })
+    const history = await source.feed!.getTrades!({ symbol: 'BTCUSDT@binance', limit: 5, signal: signal() })
     expect(history.map((trade) => trade.id)).toEqual(['16', '17', '18', '19', '20'])
     const got: Trade[] = []
-    source.feed.subscribeTrades!({ symbol: 'BTCUSDT@binance' }, (batch) => got.push(...batch))
+    source.feed!.subscribeTrades!({ symbol: 'BTCUSDT@binance' }, (batch) => got.push(...batch))
     await until(() => fake.sockets('spot').length === 1 && fake.sockets('spot')[0].streams.has('btcusdt@aggTrade'))
     fake.sockets('spot')[0].push('btcusdt@aggTrade', { e: 'aggTrade', ...aggTradeRaw(21) })
     await until(() => got.length === 1)
@@ -137,7 +142,7 @@ describe('经本机服务取币安的数据', () => {
     const source = await start()
     fake.on('perp', '/fapi/v1/depth', { body: { lastUpdateId: 100, bids: [['10', '1']], asks: [['11', '1']] } })
     const updates: DepthUpdate[] = []
-    source.feed.subscribeDepth!({ symbol: 'BTCUSDT.P@binance' }, (update) => updates.push(update))
+    source.feed!.subscribeDepth!({ symbol: 'BTCUSDT.P@binance' }, (update) => updates.push(update))
     await until(() => updates.length === 1)
     expect(updates[0]).toMatchObject({ snapshot: true, bids: [{ price: 10, amount: 1 }] })
     fake.sockets('public')[0].push('btcusdt@depth@100ms', {
@@ -161,7 +166,7 @@ describe('经本机服务取币安的数据', () => {
     fake.on('spot', '/api/v3/klines', { status: 451, body: {} })
     await expect(source.directory!()).rejects.toMatchObject({ message: expect.stringContaining('地区') })
     await expect(
-      source.feed.getBars({ symbol: 'BTCUSDT@binance', interval: 'M1', limit: 5, signal: signal() }),
+      source.feed!.getBars({ symbol: 'BTCUSDT@binance', interval: 'M1', limit: 5, signal: signal() }),
     ).rejects.toMatchObject({
       message: expect.stringContaining('地区'),
     })
@@ -187,7 +192,7 @@ describe('回放币安的真实历史（#394）', () => {
   it('K 线截在回放时刻：后面的一根都不露（永续最细是 1 分钟，正在走的那一分钟只露开盘价）', async () => {
     const replay = await replayAt(T0 + 30 * MINUTE + 15_000)
     serveKlines(fake, 'perp', () => 120)
-    const bars = await replay.feed.getBars({ symbol: 'BTCUSDT.P@binance', interval: 'M1', limit: 5, signal: signal() })
+    const bars = await replay.feed!.getBars({ symbol: 'BTCUSDT.P@binance', interval: 'M1', limit: 5, signal: signal() })
     expect(bars.map((bar) => (bar.time - T0) / MINUTE)).toEqual([26, 27, 28, 29, 30])
     expect(bars[3].close).toBe(100_029)
     // 30 分那一根：样本的开盘价是 100030 − 1，最高最低收盘都还是它，量为 0。
@@ -197,11 +202,11 @@ describe('回放币安的真实历史（#394）', () => {
   it('逐笔截在回放时刻；盘口回放里没有，明说', async () => {
     const replay = await replayAt(T0 + 1000)
     serveAggTrades(fake, 'spot', () => 500)
-    const trades = await replay.feed.getTrades!({ symbol: 'BTCUSDT@binance', limit: 1000, signal: signal() })
+    const trades = await replay.feed!.getTrades!({ symbol: 'BTCUSDT@binance', limit: 1000, signal: signal() })
     expect(trades.at(-1)!.id).toBe('100')
     await expect(
       new Promise((resolve, reject) =>
-        replay.feed.subscribeDepth!({ symbol: 'BTCUSDT@binance' }, resolve, (ok, message) =>
+        replay.feed!.subscribeDepth!({ symbol: 'BTCUSDT@binance' }, resolve, (ok, message) =>
           ok ? null : reject(new Error(message)),
         ),
       ),
@@ -210,7 +215,7 @@ describe('回放币安的真实历史（#394）', () => {
 
   it('永续早于最近 48 小时：逐笔取不到，原因写明', async () => {
     const replay = await replayAt(Date.now() - 72 * 3_600_000)
-    await expect(replay.feed.getTrades!({ symbol: 'BTCUSDT.P@binance', limit: 10, signal: signal() })).rejects.toThrow(
+    await expect(replay.feed!.getTrades!({ symbol: 'BTCUSDT.P@binance', limit: 10, signal: signal() })).rejects.toThrow(
       '48 小时',
     )
   })

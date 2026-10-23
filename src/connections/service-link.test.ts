@@ -187,7 +187,7 @@ describe('连上：换票据、建连接、等 hello', () => {
       state: 'ready',
       capabilities: Object.fromEntries(CAPABILITY_IDS.map((capability) => [capability, { ok: true }])),
     }
-    const feed = createRemoteSource(t.service.link, info).feed
+    const feed = createRemoteSource(t.service.link, info).feed!
     const seen: string[] = []
     feed.subscribeDepth!(
       { symbol: 'SIM1USDT.P@sim' },

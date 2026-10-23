@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { InstrumentSpec, Trip } from '@katanaview/ledger'
-import { pnlClass } from './journal-view'
+import { pnlClass } from '../ledger-tables/journal-view'
 import { excursionLines, excursionTitle, type ExcursionKind } from './trip-excursion-view'
 import { useTripExcursion } from './use-trip-prices'
 

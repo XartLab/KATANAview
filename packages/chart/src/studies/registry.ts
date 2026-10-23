@@ -4,6 +4,7 @@ import type { Bar } from '../model/types'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
 import { DELTA_STUDIES } from './delta'
+import { PINE_STUDIES } from './pine'
 import { SPEED_OF_TAPE } from './speed-of-tape'
 import { VOLUME_PROFILE_STUDIES } from './volume-profile'
 import {
@@ -579,6 +580,7 @@ export const STUDIES: readonly StudyDef[] = [
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
   ...VOLUME_PROFILE_STUDIES,
+  ...PINE_STUDIES,
 ]
 
 const INDEX = new Map(STUDIES.map((study) => [study.id, study]))

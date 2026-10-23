@@ -1,6 +1,6 @@
 # OpenMarket 对齐表
 
-OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 KatanaConsole：面板、图表、工作区、告警、交易、数据、方案门槛、其他、wrun 脚本、期权套件。
+OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 KatanaConsole：面板、图表、工作区、告警、交易、数据、方案门槛、其他、wrun 脚本、期权套件，以及 wrun 示例库的 89 个图上输出（第 11 节，2026-10-23 加）。
 
 - 来源：openmarket.xyz 的 /learn、/wrun、/docs、博客与条款，约 90 页，调研于 2026-10-09；本机直连被出网策略拒绝，全部经 WebFetch 读取，是转述不是原文，UI 名称按转述里的引文保留。
 - 应用本体是 JS 外壳读不到，所以「Panels」菜单的分组与完整面板名单没能从页面证实；末尾「未证实 / 旧版条目」一节不计入主表，状态照样标了。
@@ -16,14 +16,15 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 2. Charting（图表） | 70 | 4 | 31 | 22 | 13 | 0 |
 | 3. Workspace（工作区、布局、同步、快捷键） | 21 | 5 | 9 | 7 | 0 | 0 |
 | 4. Alerts and notifications（告警与通知） | 16 | 5 | 2 | 9 | 0 | 0 |
-| 5. Trading（交易） | 9 | 0 | 0 | 2 | 7 | 0 |
+| 5. Trading（交易） | 9 | 0 | 1 | 1 | 7 | 0 |
 | 6. Data（数据与 API） | 22 | 0 | 2 | 11 | 9 | 0 |
 | 7. Pricing tiers / plan gating（方案与功能门槛） | 21 | 3 | 0 | 16 | 2 | 0 |
 | 8. Other（AI、社交、社区、移动端、账号） | 17 | 0 | 3 | 13 | 1 | 0 |
 | 9. Scripting：wrun（编辑器、语言、策略回测） | 25 | 0 | 0 | 25 | 0 | 0 |
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
+| 11. wrun 示例库（Cookbook）与图上输出 | 100 | 4 | 12 | 29 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 4 | 9 | 4 | 0 |
-| **合计** | **314** | **52** | **76** | **131** | **55** | **0** |
+| **合计** | **414** | **56** | **89** | **159** | **107** | **3** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -291,7 +292,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | T05 | 券商余额与持仓 | 连接期间显示余额与持仓 | 等后端 | 有入口：账户、仓位面板未实装 | [#172] | https://openmarket.xyz/privacy |
 | T06 | Linked Polymarket markets and positions | 预测市场持仓关联 | 等后端 | 差预测市场数据与账户 | [#172] | https://openmarket.xyz/privacy |
 | T07 | Hyperliquid address overlay | 地址成交叠加（见 C68，Plus） | 等后端 | 见 C68 | [#172] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| T08 | Long Position / Short Position | 仓位风险工具（画线里的多空仓位，设账户规模与风险） | 没有 | 有入口：绘图栏多头仓位、空头仓位按钮，画不了 | [#156] | https://openmarket.xyz/learn/charting/drawing-tools |
+| T08 | Long Position / Short Position | 仓位风险工具（画线里的多空仓位，设账户规模与风险） | 部分 | 绘图栏「多头仓位」「空头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；账户管理、一键反转要等后端；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://openmarket.xyz/learn/charting/drawing-tools |
 | T09 | 回测模拟成交 | 策略回测的成交模型（见 S15–S18，不是实盘） | 没有 | 有入口：目录「回测」未实装 | [#169] | https://openmarket.xyz/wrun/strategies/overview |
 
 （订单类型、下单面板字段、图上拖单、止盈止损编辑等当前版本文档里没有，见文末「未证实」。）
@@ -406,7 +407,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | S21 | Publishing | 发布（可见范围；Protected/Compiled/Open source；版本号；What changed；Cover） | 没有 | 无 | [#169] | https://openmarket.xyz/wrun/functions/publishing |
 | S22 | 发布元数据 / kScore / Fork | 发布信息与评分（缩略图、分类、富文本；kScore；开源才可 fork） | 没有 | 无 | [#169] | https://openmarket.xyz/learn/core/k-script ；https://openmarket.xyz/wrun/functions/publishing |
 | S23 | Write it with AI | 用 AI 写 wrun（Copy for LLM → 贴给助手 → 贴回 Run 循环） | 没有 | 无 | [#169] | https://openmarket.xyz/wrun/getting-started/write-with-ai |
-| S24 | Cookbook | 示例库（约 50 个示例） | 没有 | 无 | [#169] | https://openmarket.xyz/wrun/llms.txt |
+| S24 | Cookbook | 示例库（约 50 个示例；2026-10-23 首页列 89 个） | 没有 | 没有示例库；89 个示例逐个对照见第 11 节 | [#169] | https://openmarket.xyz/wrun/llms.txt |
 | S25 | 参考与 FAQ | 参考文档（Quick reference、Limits、版本；FAQ；wrun vs Pine） | 没有 | 无 | [#169] | https://openmarket.xyz/wrun/llms.txt |
 
 ---
@@ -429,6 +430,151 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | O12 | Options Vol Matrix | 波动率表（每到期一行：ATM、RR25、RR15、FLY25、OI） | 等后端 | 差 IV 数据 | [#173] | https://openmarket.xyz/learn/options/vol-matrix |
 | O13 | Options Implied Move | 隐含波动幅度（每到期一柱，IV_ATM × √(DTE/365)；Percent/USD） | 等后端 | 差 IV 数据 | [#173] | https://openmarket.xyz/learn/options/implied-move |
 | O14 | 计算口径 | 期权数学（greeks；GEX/DEX/VEX；Dealer flow 与 OI 两种基准；Call/Put wall、Gamma flip、Max pain；ATM IV、RR25、FLY25；BS 补算） | 等后端 | 公式可在前端算，但输入要期权链与成交 | [#173] | https://openmarket.xyz/learn/options/concepts |
+
+---
+
+## 11. wrun 示例库（Cookbook）与图上输出
+
+wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 个现成的图上输出（页面写 88，表里数出 89）。2026-10-23 经 WebFetch 读 https://openmarket.xyz/wrun/cookbook/overview 与 https://openmarket.xyz/wrun/llms-full.txt（本机 curl 仍被出网策略拒绝），是转述。
+
+- **许可证**：wrun 文档、示例与 SDK 都没有写任何许可证，OpenMarket 条款第 7 条禁止「Reverse engineer, scrape, or exploit the Platform's code」，所以按商业产品处理：只照功能与交互，不搬代码（`decisions.md`、#537）。它点名的开源件只有 AssemblyScript（Apache-2.0，wrun 是 AssemblyScript 方言编译成 WASM），#319 定脚本运行时时可以评估直接用它。
+- 11.1 是示例要用到的图上输出原语，对的是图表引擎（`packages/chart` 的 `StudyOutput` / `StudyMarks`）；缺的原语是内置指标与以后 Agent 搭指标（#350）共同的底座，先做。11.2 逐个对示例。
+- 期权、美股期权逐笔、ETF、宏观、预测市场的示例都等后端（#173）；清算地图类按用户 2026-10-17 的决定不内置（#350）。
+
+### 11.1 图上输出原语
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| R01 | output: line / histogram | 每根一个值的线与柱（叠主图或副图） | 有 | 指标 Plot 的 line、step、histogram、columns、circles、candles、bars（`packages/chart/src/studies/types.ts`） | — | https://openmarket.xyz/wrun/llms-full.txt |
+| R02 | render.shape | 按条件在某根上画形状标记 | 部分 | 只有圆点、方块（`MarkDot`）；没有箭头、三角、文字，位置要调用方给价格 | [#587] | https://openmarket.xyz/wrun/llms-full.txt |
+| R03 | box() | 区间框（时间 × 价格的矩形，可填色、写字） | 没有 | `MarkBox` 只是一根上的一格，不能跨根 | [#586] | https://openmarket.xyz/wrun/llms-full.txt |
+| R04 | segment() / handles.line | 线段与可更新的画线对象（两点直线、延伸） | 部分 | 只有水平线（`MarkLine`）与贴边线（`MarkEdge`），没有斜线段 | [#586] | https://openmarket.xyz/wrun/llms-full.txt |
+| R05 | 背景色（示例库多处用） | 按根给主图涂底色 | 没有 | 只能给 K 线涂色（`barColors`） | [#588] | https://openmarket.xyz/wrun/cookbook/overview |
+| R06 | render.hud / tile.value | 贴角的 HUD 读数卡（几格名称 + 值） | 没有 | 无；指标只有线、柱、表格副图 | [#589] | https://openmarket.xyz/wrun/llms-full.txt |
+| R07 | Legend（每根着色的文字） | 图例写每个输出的名字、值与按根着色的字 | 部分 | 图例有每条线的值与颜色（`ChartBody.tsx` Legend）；没有按根变化的文字 | [#157] | https://openmarket.xyz/wrun/llms-full.txt |
+| R08 | Hover card | 指针停在线、图例或 HUD 格上弹出说明卡 | 没有 | 无 | [#157] | https://openmarket.xyz/wrun/llms-full.txt |
+| R09 | 价格轴上停靠的剖面 | 剖面贴着价格轴（成交量分布、gamma 分布） | 有 | `MarkProfile` 画到图的右边、placement right（可见范围成交量分布在用） | — | https://openmarket.xyz/wrun/llms-full.txt |
+| R10 | panel.pie / scatter / curve / heatmap / tile | 图下方不随时间轴的面板（饼图、散点、曲线、热力格、读数格） | 没有 | 指标只能画在时间轴上；分析工具（`src/analysis/views/`）有表格、柱、迷你图、读数，没有饼图、散点、热力格，也不能由指标输出 | [#169] | https://openmarket.xyz/wrun/llms-full.txt |
+| R11 | param 设置种类 | 脚本设置（数字、整数、开关、菜单、颜色、品种；双柄区间、多选、可编辑列表、单位、预设、分页） | 部分 | 指标参数有 int、float、source、bool、enum（`StudyInput`）；没有颜色、品种、区间、多选、预设、分页 | [#157] | https://openmarket.xyz/wrun/llms-full.txt |
+
+### 11.2 On price（叠在价格上）
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| W01 | Volume spike detector | 成交量异动（量对滚动均值的 z-score，标出放量根） | 没有 | 无 | [#591] | https://openmarket.xyz/wrun/cookbook/overview |
+| W02 | Typed inputs tour | 设置种类演示（预设、悬停卡、HUD、图例项） | 部分 | 演示性质；所需能力见 R06、R08、R11 | [#157] | https://openmarket.xyz/wrun/cookbook/overview |
+| W03 | Anchored VWAP | 按 UTC 日、周重置的 VWAP 加阴影带 | 部分 | `vwap-twap` 只按日重置、没有带 | [#592] | https://openmarket.xyz/wrun/cookbook/overview |
+| W04 | Regime filter | 4h 趋势闸：按状态给线着色，高周期同意时标入场 | 没有 | 指标不能读别的周期；也没有背景色（R05） | [#158] | https://openmarket.xyz/wrun/cookbook/overview |
+| W05 | Key levels | 关键价位（前日、前周高低与当日开盘） | 没有 | 有入口：指标库「日线价位」（`daily-lines`，没有算法） | [#590] | https://openmarket.xyz/wrun/cookbook/overview |
+| W06 | Zone tracker | 供需框，价格回补后熄灭 | 没有 | 缺区间框（R03） | [#158] | https://openmarket.xyz/wrun/cookbook/overview |
+| W07 | Session map | 亚洲、伦敦、纽约三段各一个框住高低的框，带标签 | 没有 | 有入口：指标库「时段着色」（`session-color`，没有算法） | [#593] | https://openmarket.xyz/wrun/cookbook/overview |
+| W08 | Volume heat hours | 每个整点一个框，按该小时量对平均小时量着色 | 没有 | 缺区间框（R03） | [#158] | https://openmarket.xyz/wrun/cookbook/overview |
+| W09 | Supply and demand zones | 确认的摆动点画框，延伸到被收盘突破，标突破 | 没有 | 缺区间框（R03）与形状标记（R02） | [#158] | https://openmarket.xyz/wrun/cookbook/overview |
+| W10 | Trend alignment | 1h、4h EMA 阶梯，三周期一致时涂底，三格状态条 | 没有 | 指标不能读别的周期；缺背景色（R05） | [#158] | https://openmarket.xyz/wrun/cookbook/overview |
+| W11 | Trend candles | 按收盘对两条均线给 K 线着色，翻转点打点，状态持续计数 | 没有 | `barColors` 能涂 K 线，但没有这个指标 | [#158] | https://openmarket.xyz/wrun/cookbook/overview |
+| W12 | Strike matrix | 四个到期的期权链按行权价停靠价格轴（gamma flip、max pain、put wall） | 等后端 | 差期权链 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W13 | Session OI levels | 每天一个持仓量剖面，锚在各自时段 | 等后端 | 差持仓量历史 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+
+### 11.3 Order flow（订单流）
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| W14 | Aggregated CVD | 累积主动买减主动卖，带波动带与正负着色 | 部分 | `cvd` 有，单数据源；没有波动带；跨交易所聚合等后端 | [#159] | https://openmarket.xyz/wrun/cookbook/overview |
+| W15 | CVD divergence | CVD 副图加价格摆动点，背离处画证据 | 部分 | Delta 背离点有（`studies/delta.ts`）；没有摆动点连线 | [#159] | https://openmarket.xyz/wrun/cookbook/overview |
+| W16 | Positioning regimes | 每根持仓量变化按谁动着色、状态卡、主导方切换点 | 等后端 | 差持仓量历史 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W17 | Absorption | 大量单边成交没推动价格的 K 线：框起来，被吸收那边打点 | 部分 | 足迹上的吸收标记有（`studies/clusters.ts`）；独立「吸收」指标只有入口；不能画框（R03） | [#159] | https://openmarket.xyz/wrun/cookbook/overview |
+| W18 | Liquidation bursts | 多空强平按 USD 每根堆叠，爆发处按大小画气泡 | 没有 | 模拟市场有强平流，但没进 K 线，指标读不到 | [#159] | https://openmarket.xyz/wrun/cookbook/overview |
+| W19 | Book heat | 订单簿热力画在 K 线后面 | 没有 | 独立热力图面板有；图表上的热力层只有入口（P09） | [#166] | https://openmarket.xyz/wrun/cookbook/overview |
+| W20 | Liquidation heat | 围绕收盘 64 行网格的估算强平位热力 | 不做 | 用户 2026-10-17 定清算地图类不内置，由 Agent 按需搭（#350） | [#171] | https://openmarket.xyz/wrun/cookbook/overview |
+| W21 | OI liquidation heat | 用持仓量推估仓位，128 行网格，被价格扫过后熄灭 | 不做 | 同上（#350）；且差持仓量历史 | [#171] | https://openmarket.xyz/wrun/cookbook/overview |
+| W22 | Volume footprint | 每根一列足迹，标失衡与 POC | 有 | 图型 Footprint（`render/footprint.ts`），失衡与 POC 描框 | — | https://openmarket.xyz/wrun/cookbook/overview |
+| W23 | TPO letters | 每天 30 分钟字母轮廓，初始平衡加括号，单印点亮 | 部分 | 图型 TPO 有字母与初始平衡竖线；没有 Single prints（见 C18） | [#161] | https://openmarket.xyz/wrun/cookbook/overview |
+| W24 | Session volume profile | 每时段一个成交量分布，价值区涂色、时段加框 | 有 | 「按时段成交量分布」（`studies/volume-profile.ts`）：每段一个剖面、价值区另色、框 | — | https://openmarket.xyz/wrun/cookbook/overview |
+| W25 | Option prints | 美股大额期权成交（表与图上标记） | 等后端 | 差美股期权逐笔 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W26 | Flow tape | 期权成交合并成订单（sweep、split、block）的表 | 等后端 | 差美股期权逐笔 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W27 | Flow marks | 大额期权成交按权利金大小标在价格上，配净多空柱 | 等后端 | 差美股期权逐笔 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W28 | Contract sides | 按报价边的期权合约，看涨看跌并列，每根净多空柱 | 等后端 | 差美股期权逐笔 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W29 | Strike footprint | 按行权价 × 根的期权流热力，画在 K 线后 | 等后端 | 差美股期权逐笔 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W30 | Premium tide | 美股全市场净看涨、看跌权利金（从纽约 09:30 累加） | 等后端 | 差美股期权逐笔 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W31 | Options market stats | 全市场看跌看涨比按日、每个标的一张表、主导方卡 | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W32 | Net flow | 每时段净看涨、看跌权利金两条线，时段倾向卡 | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W33 | Options volume | 每根期权合约数堆叠柱（看涨在上、看跌在下），PCR 卡 | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W34 | Greek flow | 每时段成交的 delta、vega 合计（两个副图） | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W35 | NOPE | 期权 delta 占股票成交量的百分比 | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W36 | Interval flow | 一根内成交的合约排名表与直方图 | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W37 | Premium by strike | 按行权价的净权利金热力，时段净值停靠价格轴 | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+
+### 11.4 Prediction markets（预测市场）
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| W38 | Odds vs price | Polymarket 赔率对标的价格：滚动相关、背离柱、结论卡 | 等后端 | 差预测市场数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+
+### 11.5 HUDs（读数卡）
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| W39 | Market HUD | 市场 HUD（趋势词、RSI、主买占比、量环、ATR%、持仓量变化迷你图） | 没有 | 缺 HUD 卡（R06）；持仓量那格等后端 | [#594] | https://openmarket.xyz/wrun/cookbook/overview |
+| W40 | Decision board | 六个因子写出一句结论、净分线、每个因子一行 | 没有 | 无；属于用户自建的看板（#350） | [#169] | https://openmarket.xyz/wrun/cookbook/overview |
+| W41 | Order flow HUD | 谁在推价格、主买占比柱、窗口主买占比、净主动差、强平 | 没有 | 缺 HUD 卡（R06）；强平进不了 K 线（见 W18） | [#159] | https://openmarket.xyz/wrun/cookbook/overview |
+| W42 | Order book HUD | 盘口哪边重、中间价 1% 内买盘占比、按距离的金额、大单墙打点 | 没有 | 指标只读 K 线，读不到盘口 | [#164] | https://openmarket.xyz/wrun/cookbook/overview |
+| W43 | Session HUD | 当前时段、已过时间、下一时段、区间已用、距 VWAP、前日高低 | 没有 | 缺 HUD 卡（R06） | [#594] | https://openmarket.xyz/wrun/cookbook/overview |
+| W44 | Gamma map | 按行权价的 gamma 敞口停靠价格轴，墙、flip、热区、状态卡、六个到期的 max pain | 等后端 | 差期权链 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W45 | 0DTE levels | 最近到期的做市商价位与到收盘的预期波动边界 | 等后端 | 差期权链 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W46 | Greek exposure | 一次一个希腊值的做市商敞口（按行权价停靠、按到期在图下） | 等后端 | 差期权链 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W47 | Risk reversal skew | 一个到期九个 delta 的风险逆转柱，25、10 delta 读数 | 等后端 | 差 IV 数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W48 | Expected move | 从昨收画预期波动轨道，常数期限 ATM IV 与后几个到期的隐含波动 | 等后端 | 差 IV 数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W49 | Volatility context | 期限结构、skew、IV 对已实现波动、隐含波动一行汇总 | 等后端 | 差 IV 数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W50 | Contract odds | 选定合约的盈利概率、盈亏平衡、最大盈亏、Kelly | 等后端 | 差期权链 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W51 | Options stats | 今日看涨对看跌（PCR、权利金、净权利金、看多占比、持仓量） | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W52 | Option stance | IV rank、gamma 对 flip、墙、比值、skew、适合的期权策略药丸 | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W53 | Options sentiment gauge | 0–100 恐惧贪婪分（分段线与表盘） | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W54 | Day type | 时段状态（钉住、趋势、波动、未定）、前瞻概率、最新根前方的区间框 | 没有 | 缺区间框（R03）与 HUD（R06）；判定规则要先有出处 | [#158] | https://openmarket.xyz/wrun/cookbook/overview |
+| W55 | Estimated dealer positioning | 做市商 gamma 状态、每 1% 对冲量、charm、vanna、delta | 等后端 | 差期权链 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W56 | Spot exposures | 做市商敞口线、零 gamma 行权价与墙画成价格阶梯，行权价热力 | 等后端 | 差期权链 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W57 | OI changes | 按行权价 × 到期的持仓量变化表，增减最大的列表 | 等后端 | 差期权持仓量 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W58 | Top contracts | 最活跃合约表，成交与持仓最多的行权价画横线 | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W59 | Options sentiment | 成交量加权行权价偏移与 25 delta IV 差合成一分（表与线） | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+
+### 11.6 Beyond the time axis（时间轴之外）
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| W60 | Volume profile and value area | 价格轴上的滚动成交量分布（POC、价值区），下方按小时的量热力 | 部分 | 剖面有（R09、可见范围成交量分布）；没有图下的小时热力条（R10） | [#158] | https://openmarket.xyz/wrun/cookbook/overview |
+| W61 | Open Interest Profile | 本期持仓量按价格的变化，两边柱停靠右侧 | 等后端 | 差持仓量历史 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W62 | Volatility term structure | 三个期限的 IV 副图、倒挂着色、价格上的翻转点、状态卡 | 等后端 | 差 IV 数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W63 | Options Dashboard | 八格读数 + 假设现价的 gamma 曲线 + 滚动 CVD 副图 | 等后端 | 差期权链（期权仪表盘见 O02） | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W64 | Spot ETF flow | 现货 ETF 每日净流入柱、主图累计条、每天 K 线后的底色 | 等后端 | 差 ETF 资金流数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W65 | Liquidation map | 估算强平位的两边剖面停靠价格轴，标最大几行 | 不做 | 用户 2026-10-17 定清算地图不内置，由 Agent 按需搭（#350） | [#171] | https://openmarket.xyz/wrun/cookbook/overview |
+| W66 | Options odds cloud | 期权隐含的到期分布画成价格轴上的峰，68%、95% 带横贯图 | 等后端 | 差期权链 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W67 | Who is trading | 按单笔大小分档的成交额环形图，加每档买卖柱 | 没有 | 逐笔有；没有按单笔大小的分档统计与环形图（R10） | [#167] | https://openmarket.xyz/wrun/cookbook/overview |
+| W68 | Rotation map | 八个币在四象限强弱图上的轨迹与领先者 | 没有 | 指标只读一个品种；没有散点（R10） | [#167] | https://openmarket.xyz/wrun/cookbook/overview |
+| W69 | Volatility smile | 三个到期的 IV 按行权价曲线，现价标记 | 等后端 | 差 IV 数据（期权 IV Smile 见 O09） | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W70 | Correlation matrix | 品种两两相关热力格，平均行与信号卡 | 没有 | 指标只读一个品种；没有热力格（R10） | [#167] | https://openmarket.xyz/wrun/cookbook/overview |
+| W71 | Venue share | 各交易所 24h BTC 成交额占比（环形图与表） | 等后端 | 差多交易所成交额 | [#172] | https://openmarket.xyz/wrun/cookbook/overview |
+| W72 | Volatility surface | 六个到期 × 九档价值度的 IV 热力与期限结构格 | 等后端 | 差 IV 数据（见 O11） | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W73 | Volatility character | 已实现波动副图（历史波动、波动锥、收益结构、季节性）与特征卡 | 部分 | 分析工具「收益与波动」（`returns-volatility`）有历史波动；没有波动锥、季节性，不在图上 | [#158] | https://openmarket.xyz/wrun/cookbook/overview |
+| W74 | IV term structure | 每个到期的 ATM IV 一条曲线，倒挂段橙色，30、90 天点钉住 | 等后端 | 差 IV 数据（见 O10） | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W75 | Strike breakdown | 每个到期按行权价的期权（看涨上、看跌下：持仓、合约数、权利金） | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W76 | Market share | 美股各期权交易所合约份额（环形图、表、领先卡） | 等后端 | 差美股期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W77 | Premium by expiry | 每个到期的看多减看空权利金柱 | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W78 | Options at price | 1–30 个时段内按成交价分组的期权成交，停靠价格轴 | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W79 | IV rank | 30 天 IV rank 与分位的阶梯线，按区间着色 | 等后端 | 差 IV 历史 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W80 | Variance risk premium | 30 天 IV 对已实现波动，21 个时段后补全的溢价，按区着色 | 等后端 | 差 IV 历史 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W81 | Skew history | 每时段 30 天风险逆转（分位、z-score），当前期限结构对中位与四分位 | 等后端 | 差 IV 历史 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W82 | Volatility regime | 30 天 IV 的 z-score 柱，K 线按平静、过渡、紧张着色 | 等后端 | 差 IV 历史 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W83 | Exposure history | 每时段做市商净 gamma、delta、vega、charm、vanna 柱，墙、flip、max pain 阶梯 | 等后端 | 差期权链历史 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W84 | Options history | 每时段期权成交量、持仓、权利金对 30 时段均值，最新几期的表 | 等后端 | 差期权历史 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+| W85 | Seasonality grid | 年 × 月收益格，或星期 × 小时波动格，点名最好的格 | 没有 | 无；没有热力格（R10） | [#167] | https://openmarket.xyz/wrun/cookbook/overview |
+| W86 | Depth curve | 累计盘口阶梯在中间价相会，标出最大的墙 | 没有 | 市场深度只有单档深度，没有累计（P54）；指标读不到盘口 | [#164] | https://openmarket.xyz/wrun/cookbook/overview |
+| W87 | Yield curve | 美债收益率曲线今日对一周前、一月前，2Y、10Y 与 2s10s | 等后端 | 差宏观数据 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
+
+### 11.7 Strategies（策略）
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| W88 | Moving-average cross | 均线交叉策略：快线上穿慢线做多，带彩带与交叉标记 | 没有 | 无策略与回测（S14） | [#169] | https://openmarket.xyz/wrun/cookbook/overview |
+| W89 | Risk-sized reversion | RSI 离开超卖时买入，ATR 定止损止盈，每笔画轨道 | 没有 | 无策略与回测（S14） | [#169] | https://openmarket.xyz/wrun/cookbook/overview |
 
 ---
 
@@ -593,3 +739,12 @@ API 文档：
 [#171]: https://github.com/XartLab/KatanaConsole/issues/171
 [#172]: https://github.com/XartLab/KatanaConsole/issues/172
 [#173]: https://github.com/XartLab/KatanaConsole/issues/173
+[#586]: https://github.com/XartLab/KatanaConsole/issues/586
+[#587]: https://github.com/XartLab/KatanaConsole/issues/587
+[#588]: https://github.com/XartLab/KatanaConsole/issues/588
+[#589]: https://github.com/XartLab/KatanaConsole/issues/589
+[#590]: https://github.com/XartLab/KatanaConsole/issues/590
+[#591]: https://github.com/XartLab/KatanaConsole/issues/591
+[#592]: https://github.com/XartLab/KatanaConsole/issues/592
+[#593]: https://github.com/XartLab/KatanaConsole/issues/593
+[#594]: https://github.com/XartLab/KatanaConsole/issues/594

@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import { createProvider, UpstreamError } from './http.ts'
+
+/** 假时钟：sleep 直接把时间拨过去，记下每次请求发出的时刻。 */
+function rig(statuses: number[] = []) {
+  let clock = 1_000_000
+  const sent: number[] = []
+  const provider = createProvider({
+    name: '东方财富',
+    gapMs: 1000,
+    jitterMs: 400,
+    coolMs: 60_000,
+    now: () => clock,
+    random: () => 0.5,
+    sleep: async (ms) => {
+      clock += ms
+    },
+    fetch: async () => {
+      sent.push(clock)
+      clock += 50
+      const status = statuses.shift() ?? 200
+      return new Response(status === 200 ? '{"ok":1}' : 'no', { status })
+    },
+  })
+  return { provider, sent, advance: (ms: number) => (clock += ms) }
+}
+
+const json = (body: Uint8Array) => JSON.parse(new TextDecoder().decode(body)) as unknown
+
+describe('一家上游的请求口', () => {
+  it('串行发，两次请求之间至少间隔 gap + 抖动（从上一次回来算）', async () => {
+    const { provider, sent } = rig()
+    await Promise.all([provider.request('a', json), provider.request('b', json), provider.request('c', json)])
+    expect(sent).toHaveLength(3)
+    expect(sent[1] - sent[0]).toBeGreaterThanOrEqual(1000 + 200)
+    expect(sent[2] - sent[1]).toBeGreaterThanOrEqual(1000 + 200)
+  })
+
+  it('403 不重试；连续 3 次失败熔断，冷却期内的请求直接失败、带原因，不发出去', async () => {
+    const { provider, sent, advance } = rig([403, 500, 403])
+    await expect(provider.request('a', json)).rejects.toThrow('东方财富：上游拒绝（403）')
+    expect(sent).toHaveLength(1)
+    await expect(provider.request('b', json)).rejects.toThrow('上游回了 500')
+    await expect(provider.request('c', json)).rejects.toThrow(UpstreamError)
+    expect(provider.health()).toMatchObject({ state: 'cooling', failures: 3 })
+    await expect(provider.request('d', json)).rejects.toThrow('东方财富连续 3 次失败，暂停到')
+    expect(sent).toHaveLength(3)
+    advance(60_000)
+    await expect(provider.request('e', json)).resolves.toEqual({ ok: 1 })
+    expect(provider.health()).toMatchObject({ state: 'ok', failures: 0 })
+  })
+
+  it('格式认不出也算失败（参与熔断），原因写清楚', async () => {
+    const { provider } = rig()
+    await expect(
+      provider.request('a', () => {
+        throw new Error('x')
+      }),
+    ).rejects.toThrow('东方财富：返回的不是认得的格式')
+    expect(provider.health().failures).toBe(1)
+  })
+
+  it('optional：404 是「还没有」，返回 null、不算失败', async () => {
+    const { provider } = rig([404])
+    await expect(provider.optional('a', json)).resolves.toBeNull()
+    expect(provider.health().failures).toBe(0)
+  })
+})

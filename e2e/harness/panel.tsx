@@ -67,6 +67,7 @@ import type {
   ShellDialog,
   SyncFlag,
 } from '../../src/panels/kit/types'
+import { decodeAlertPrefs } from '../../src/panels/kit/alert-prefs'
 import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
 import { applyAppearance, DEFAULT_APPEARANCE, decodeAppearance, type Appearance } from '../../src/styles/appearance'
 import { setDisplayZone } from '../../src/time/current'
@@ -325,6 +326,7 @@ const store = createStore({
     agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists),
     alerts: decodeAlerts((window as { harnessAlerts?: unknown }).harnessAlerts),
+    alertPrefs: decodeAlertPrefs((window as { harnessAlertPrefs?: unknown }).harnessAlertPrefs),
     targets: [] as TargetPortfolio[],
     sound: DEFAULT_SOUND,
     appearance: DEFAULT_APPEARANCE,

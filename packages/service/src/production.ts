@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 正式运行的数据源装配，桌面外壳的服务进程（child.ts）与网页版入口（web.ts）共用：
-// OKX 公开行情（#404）和账户（只读，#405），加内置的免 Key 币安公开行情（#325，连接用到才建，没人订阅就不连）。没有模拟市场。
+// OKX 公开行情（#404）和账户（只读，#405），加内置的免 Key 币安公开行情（#325，连接用到才建，没人订阅就不连）
+// 和 A 股公开数据（#462，盘后包存在数据目录下）。没有模拟市场。
 // 交易模块：给了数据目录才启用（库文件 trading.sqlite）。回放交易用币安、OKX 回放到的真实逐笔撮合（#394）。
 // 历史行情的块缓存（#394 PR 5）：数据目录下的 history/，没有数据目录就只用内存；币安与 OKX 回放共用。
 
 import { join } from 'node:path'
 import type { HistoryCacheControl } from '@katanaview/market/wire'
+import { ashareAdapter } from './exchanges/ashare/index.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
@@ -28,7 +30,7 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
   const sources = createLiveSources({
     vault,
     historyCache,
-    adapters: [binanceAdapter({ historyCache })],
+    adapters: [binanceAdapter({ historyCache }), ashareAdapter({ dataDir, log })],
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
     ...engineFromEnv(process.env, log),
     trading: dataDir

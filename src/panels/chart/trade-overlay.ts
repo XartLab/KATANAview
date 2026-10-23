@@ -11,7 +11,7 @@ import {
   type Trade,
   formatQty,
 } from '@katanaview/ledger'
-import { typeName } from '../order-ticket/order-ticket-model'
+import { typeName } from '../kit/order-ticket-model'
 import type { PnlText } from './position-pnl'
 
 // 回放交易在图上的样子（#253，照 TradingView Replay Trading 的图上交易：委托线、持仓线、止盈止损、成交箭头）。

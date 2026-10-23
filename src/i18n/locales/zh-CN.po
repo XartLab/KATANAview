@@ -103,6 +103,14 @@ msgstr "{percent} 偏宽"
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} 已经给了{names}，没有存"
 
+#: src/shell/alert-notify.ts
+msgid "{time} 成交 {last}"
+msgstr "{time} 成交 {last}"
+
+#: src/shell/alert-notify.ts
+msgid "{time} 成交 {last} · {note}"
+msgstr "{time} 成交 {last} · {note}"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "{used} 笔复盘在用"
 msgstr "{used} 笔复盘在用"
@@ -120,6 +128,10 @@ msgstr "「{0}」的新名字"
 msgid "「{name}」（{scope}）"
 msgstr "「{name}」（{scope}）"
 
+#: src/shell/AlertSettingsPage.tsx
+msgid "10 秒后收起"
+msgstr "10 秒后收起"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
 msgstr "Agent 给的分析工具"
@@ -136,6 +148,10 @@ msgstr "OKX 实盘（真钱）"
 msgid "OKX 模拟盘"
 msgstr "OKX 模拟盘"
 
+#: src/shell/AlertSettingsPage.tsx
+msgid "一直留着，点 × 或「全部关掉」才收"
+msgstr "一直留着，点 × 或「全部关掉」才收"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "一笔交易是从空仓开仓、到回到空仓的一个来回（加仓减仓都算在这一笔里）。台账里有了成交就会列在这里；到「成交」页看已有的成交。"
 msgstr "一笔交易是从空仓开仓、到回到空仓的一个来回（加仓减仓都算在这一笔里）。台账里有了成交就会列在这里；到「成交」页看已有的成交。"
@@ -148,10 +164,18 @@ msgstr "上个月"
 msgid "下个月"
 msgstr "下个月"
 
+#: src/shell/AlertSettingsPage.tsx
+msgid "不生效的也画，颜色淡、不能拖"
+msgstr "不生效的也画，颜色淡、不能拖"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
 msgid "买"
 msgstr "买"
+
+#: src/panels/tape/TapeBody.tsx
+msgid "买一"
+msgstr "买一"
 
 #: src/panels/dom/dom-summary.ts
 msgid "买一 {price}，量 {amount}"
@@ -203,6 +227,10 @@ msgstr "偏宽"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止"
 msgstr "停止"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "停止、已触发、已过期的不画"
+msgstr "停止、已触发、已过期的不画"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止引擎"
@@ -334,6 +362,10 @@ msgstr "北交所"
 msgid "卖"
 msgstr "卖"
 
+#: src/panels/tape/TapeBody.tsx
+msgid "卖一"
+msgstr "卖一"
+
 #: src/panels/dom/dom-summary.ts
 msgid "卖一 {price}，量 {amount}"
 msgstr "卖一 {price}，量 {amount}"
@@ -352,6 +384,10 @@ msgstr "历史缓存上限"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "取消"
 msgstr "取消"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "只画生效的告警"
+msgstr "只画生效的告警"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
@@ -372,6 +408,10 @@ msgstr "台账里没有这个品种的合约规格，算不了"
 #: src/panels/journal/trip-review-view.ts
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
 msgstr "名字不超过 {MAX_TAG_NAME} 个字"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "告警线颜色"
+msgstr "告警线颜色"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -611,6 +651,10 @@ msgstr "成交"
 msgid "手续费"
 msgstr "手续费"
 
+#: src/shell/AlertSettingsPage.tsx
+msgid "打开时浏览器会问一次能不能发通知"
+msgstr "打开时浏览器会问一次能不能发通知"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
 msgstr "执行端：回放、模拟、实盘不混"
@@ -655,6 +699,10 @@ msgstr "按逐笔算"
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "按错误类型"
 msgstr "按错误类型"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "提示自动收起"
+msgstr "提示自动收起"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索：动作名或键，如 截图、Alt+R"
@@ -872,6 +920,10 @@ msgstr "没有符合过滤条件的交易"
 msgid "没有错误类型"
 msgstr "没有错误类型"
 
+#: src/shell/AlertSettingsPage.tsx
+msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
+msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
 msgstr "浮动盈亏"
@@ -987,6 +1039,10 @@ msgstr "管理错误类型…"
 msgid "类型"
 msgstr "类型"
 
+#: src/shell/AlertSettingsPage.tsx
+msgid "系统通知"
+msgstr "系统通知"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "给模板起个名字"
@@ -1020,6 +1076,10 @@ msgstr "行情源没有这一笔持仓期间的数据（超出回溯范围）。
 msgid "触发价"
 msgstr "触发价"
 
+#: src/shell/AlertSettingsPage.tsx
+msgid "触发时也弹一条系统通知，页面在后台也看得到"
+msgstr "触发时也弹一条系统通知，页面在后台也看得到"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "计划"
@@ -1038,6 +1098,14 @@ msgstr "账户"
 #: src/panels/journal/trip-review-view.ts
 msgid "超出 {0} 字，不会保存；删到 {1} 字以内才存得下"
 msgstr "超出 {0} 字，不会保存；删到 {1} 字以内才存得下"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "跟主题"
+msgstr "跟主题"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "跟主题（琥珀色）"
+msgstr "跟主题（琥珀色）"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统"
@@ -1097,6 +1165,10 @@ msgstr "这一笔的剧本"
 #: src/panels/journal/trip-excursion-view.ts
 msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
 msgstr "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "这个浏览器不支持系统通知"
+msgstr "这个浏览器不支持系统通知"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "这是盘口挂单的热度，不是成交"

@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// A 股的品种：ref 是「代码@交易所」（600519@sse、000001@szse、920992@bse），沪的 000001 是上证指数、深的 000001 是平安银行，靠交易所分开。
+// 上游各家的写法：腾讯 sh600519 / sz000001 / bj920992，东方财富 secid 1.600519（沪）/ 0.000001（深、京）。
+// 品种类别按代码段认（下面的 KIND_RULES）：股票交给市场包的 boardOf（板块），ETF 与指数这里认；别的（债券、回购、B 股……）这一版不进目录。
+
+import { boardOf, flagsOf, type Instrument, type SecurityKind } from '@katanaview/market'
+
+export type AshareVenue = 'sse' | 'szse' | 'bse'
+
+export const ASHARE_VENUES: readonly AshareVenue[] = ['sse', 'szse', 'bse']
+
+/** 上交所开业（1990-12-19）：回放、选日期的下限。 */
+export const FIRST_TIME = Date.UTC(1990, 11, 19)
+
+const PREFIX: Record<AshareVenue, 'sh' | 'sz' | 'bj'> = { sse: 'sh', szse: 'sz', bse: 'bj' }
+
+export type AshareSymbol = { venue: AshareVenue; code: string }
+
+export const refOf = ({ venue, code }: AshareSymbol): string => `${code}@${venue}`
+
+/** ref 拆回（交易所，6 位代码）；不是 A 股的 ref 返回 null。 */
+export function parseRef(ref: string): AshareSymbol | null {
+  const at = ref.lastIndexOf('@')
+  const venue = ref.slice(at + 1)
+  const code = ref.slice(0, at)
+  if (at <= 0 || !(ASHARE_VENUES as readonly string[]).includes(venue) || !/^\d{6}$/.test(code)) return null
+  return { venue: venue as AshareVenue, code }
+}
+
+/** 腾讯的代码写法（sh600519）。 */
+export const tencentSymbol = ({ venue, code }: AshareSymbol): string => `${PREFIX[venue]}${code}`
+
+/** 东方财富的 secid：沪 1.，深与京 0.（#462 调研笔记第 1 节）。 */
+export const eastmoneySecid = ({ venue, code }: AshareSymbol): string => `${venue === 'sse' ? 1 : 0}.${code}`
+
+export type KindOf = { category: 'stocks' | 'indices'; kind: SecurityKind | 'index' }
+
+/**
+ * 代码段 → 类别（股票由 boardOf 认，不在这里）。出处：上交所《证券代码分配规则》（指数 000、ETF 51x / 56x / 58x）、
+ * 深交所证券代码区间（指数 399、ETF 159）、北交所指数 899（北证 50 是 899050）；#462 调研笔记第 3 节。LOF 与别的基金这一版不收。
+ */
+const KIND_RULES: readonly { venue: AshareVenue; pattern: RegExp; kind: KindOf }[] = [
+  { venue: 'sse', pattern: /^000/, kind: { category: 'indices', kind: 'index' } },
+  { venue: 'sse', pattern: /^(51|56|58)/, kind: { category: 'stocks', kind: 'fund' } },
+  { venue: 'szse', pattern: /^399/, kind: { category: 'indices', kind: 'index' } },
+  { venue: 'szse', pattern: /^159/, kind: { category: 'stocks', kind: 'fund' } },
+  { venue: 'bse', pattern: /^899/, kind: { category: 'indices', kind: 'index' } },
+]
+
+/** 这个代码进不进目录、是哪一类；不收的返回 null。 */
+export function kindOf({ venue, code }: AshareSymbol): KindOf | null {
+  if (boardOf(venue, code)) return { category: 'stocks', kind: 'stock' }
+  return KIND_RULES.find((rule) => rule.venue === venue && rule.pattern.test(code))?.kind ?? null
+}
+
+/**
+ * 成交量的单位：腾讯与东方财富的 K 线给的是手（100 股），科创板（688、689）给的是股（#462 调研笔记第 1 节，腾讯一节；东方财富待核对）。
+ * 换成股：手 × 100。
+ */
+export const volumeScale = ({ venue, code }: AshareSymbol): number =>
+  venue === 'sse' && /^68[89]/.test(code) ? 1 : 100
+
+/** 一行代码表 → 品种目录的一项；不收的返回 null。 */
+export function toInstrument(symbol: AshareSymbol, name: string): Instrument | null {
+  const kind = kindOf(symbol)
+  if (!kind) return null
+  const board = kind.kind === 'stock' ? boardOf(symbol.venue, symbol.code) : null
+  const flags = kind.kind === 'stock' ? flagsOf(name) : []
+  return {
+    ref: refOf(symbol),
+    code: symbol.code,
+    symbol: symbol.code,
+    venue: symbol.venue,
+    category: kind.category,
+    product: 'spot',
+    base: symbol.code,
+    quote: 'CNY',
+    precision: kind.kind === 'fund' ? 3 : 2,
+    tickSize: kind.kind === 'fund' ? 0.001 : 0.01,
+    name,
+    ...(board ? { board } : {}),
+    ...(flags.length > 0 ? { flags } : {}),
+    ...(kind.kind === 'fund' ? { kind: 'fund' as const } : {}),
+  }
+}

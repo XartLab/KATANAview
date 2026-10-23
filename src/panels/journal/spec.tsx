@@ -23,8 +23,8 @@ import {
   TRIP_FILLS_SORT,
   TRIPS_SORT,
   tripsColumnSpecs,
-} from './journal-columns'
-import { FILLS_OPTIONS, PAGES } from './journal-view'
+} from '../ledger-tables/journal-columns'
+import { FILLS_OPTIONS, PAGES } from '../ledger-tables/journal-view'
 import { PERIODS } from '@katanaview/ledger'
 
 // 交易日志：目录「表格」组的「交易日志」（照 ATAS X 新小部件 › 表格 › Trading Journal，#232 实测，#238）。

@@ -151,8 +151,8 @@ describe('背压', () => {
     const direct = simAdapter().open(scope.clock)
     const wire: Trade[] = []
     const want: Trade[] = []
-    remote.feed.subscribeTrades!({ symbol: SIM1 }, (trades) => wire.push(...trades))
-    direct.feed.subscribeTrades!({ symbol: SIM1 }, (trades) => want.push(...trades))
+    remote.feed!.subscribeTrades!({ symbol: SIM1 }, (trades) => wire.push(...trades))
+    direct.feed!.subscribeTrades!({ symbol: SIM1 }, (trades) => want.push(...trades))
     await wait(100)
 
     // 客户端不读；再要一大块历史（约 28 MB，别的通道的数据）把出站队列堵住。

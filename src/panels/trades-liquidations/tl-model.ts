@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Liquidation, Trade } from '@katanaview/chart'
-import { tapeRows } from '../tape/tape-model'
+import { tapeRows } from '../kit/tape-model'
 
 // 成交与强平的模型，照 OpenMarket 的 Trade & Liquidations（2026-10-09 读自其用户指南 Terminal › Trade and Liquidations）：
 // - 成交按主动单合成一行（同一毫秒、同一方向、连续的几笔，跟磁带的累计成交同一个算法），强平一笔一行。

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { FieldSpec, PanelSpec } from '../kit/types'
 import { OrderTicketBody } from './OrderTicketBody'
-import { ORDER_TYPES } from './order-ticket-model'
+import { ORDER_TYPES } from '../kit/order-ticket-model'
 
 // 下单面板：目录「终端」组的「下单面板」（OpenMarket Trade 面板；订单类型与默认数量照 TradingView Replay Trading，#253）。
 // 类型和数量是面板设置（下次打开还在）；数量空着是用品种的默认（1，外汇 1000）。

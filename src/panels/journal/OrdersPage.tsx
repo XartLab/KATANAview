@@ -6,7 +6,7 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { orderRows } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
-import { ORDERS_SORT, ordersColumns, ordersColumnSpecs } from './journal-columns'
+import { ORDERS_SORT, ordersColumns, ordersColumnSpecs } from '../ledger-tables/journal-columns'
 
 // 委托页（照 ATAS X Trading Journal 的 Orders 页，#232 实测）：台账里的原始委托记录，用来核对。列和「订单」表同一套
 // （orders/orders-columns.tsx）。委托没有剧本，剧本过滤对这一页不起作用。

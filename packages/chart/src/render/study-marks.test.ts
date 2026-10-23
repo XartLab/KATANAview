@@ -191,4 +191,26 @@ describe('主图标注（指标的 marks）', () => {
     expect(text.args[2]).toBeLessThan(line.args[1])
     expect(edgeLabels([{ edges }, { dots: [] }])).toEqual([{ price: 102, color: 'blue' }])
   })
+
+  it('形状：标签画在高点之上、尖角朝下，字写在框里；同一根同一边第二个往外排；低点之下的往下', () => {
+    const { ctx, calls } = recorder()
+    const f = frame()
+    const shapes = [
+      { index: 1, position: 'above' as const, shape: 'label' as const, color: 'red', text: 'BE' },
+      { index: 1, position: 'above' as const, shape: 'triangle-down' as const, color: 'blue' },
+      { index: 2, position: 'below' as const, shape: 'label' as const, color: 'green', text: 'D' },
+    ]
+    drawMarks(ctx, f, [{ shapes }], extent)
+    const texts = calls.filter((call) => call.op === 'fillText')
+    const high = f.price.yOf(104)
+    const low = f.price.yOf(96)
+    const be = texts.find((call) => call.args[0] === ('BE' as unknown as number))!
+    const d = texts.find((call) => call.args[0] === ('D' as unknown as number))!
+    expect(be.args[1]).toBe(f.time.xOf(1))
+    expect(be.args[2]).toBeLessThan(high)
+    expect(d.args[2]).toBeGreaterThan(low)
+    // 三角在标签外面（更高）。
+    const moves = calls.filter((call) => call.op === 'moveTo' && call.fill === 'blue')
+    expect(Math.max(...moves.map((call) => call.args[1]))).toBeLessThan(be.args[2])
+  })
 })

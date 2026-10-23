@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createSimFeed, loadSimDirectory, subscribeSimQuotes } from '@katanaview/market/sim'
+import {
+  createSimFeed,
+  loadSimDirectory,
+  querySimDataset,
+  simDatasetSpecs,
+  subscribeSimQuotes,
+} from '@katanaview/market/sim'
 import {
   CAPABILITY_IDS,
   createChannelServer,
@@ -60,6 +66,7 @@ function rig(initial: SourceInfo[]): Rig {
     feed: createSimFeed(at),
     directory: async () => loadSimDirectory(at),
     subscribeQuotes: (refs, on) => subscribeSimQuotes(refs, on, at),
+    query: (dataset, params) => querySimDataset(at, dataset, params),
   })
   const transport = createMemoryTransport((io) =>
     createChannelServer({
@@ -118,6 +125,22 @@ describe('能力声明变成数据源', () => {
       liquidations: '模拟源没有 liquidations',
       directory: '模拟源没有 directory',
     })
+  })
+
+  it('只提供表格、没有 K 线的数据源不算行情源：不进 list()，在 infos() 里，表经 query(id) 取', async () => {
+    const tables = info(['bars', 'directory', 'quotes'], { id: 'tables', datasets: simDatasetSpecs() })
+    const r = rig([info(), tables])
+    const sources = createServiceSources({ link: r.transport.link })
+    sources.set([info(), tables])
+    expect(sources.list().map((source) => source.id)).toEqual(['service:sim'])
+    expect(sources.get('service:tables')).toBeNull()
+    expect(sources.infos().map((item) => item.id)).toEqual(['sim', 'tables'])
+    const table = await sources.query('service:tables')!('sim.movers', { count: 1 }, signal())
+    expect(table).toMatchObject({ dataset: 'sim.movers', source: { fallback: false } })
+    expect(table.rows).toHaveLength(1)
+    // 没有 query 能力的源没有这个方法。
+    sources.set([info(['query']), tables])
+    expect(sources.query('service:sim')).toBeNull()
   })
 
   it('没有品种目录时取目录失败并写原因；没有报价时订阅什么也不做', async () => {

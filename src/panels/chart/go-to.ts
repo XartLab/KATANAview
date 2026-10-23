@@ -3,7 +3,7 @@ import type { DatafeedHandle, HistoryReach } from '@katanaview/chart'
 import { useSyncExternalStore } from 'react'
 import type { DisplayZone as Zone } from '../../time/zone'
 import type { PanelContext } from '../kit/types'
-import { chartZoneOf } from './chart-zone'
+import { chartZoneOf } from '../kit/chart-zone'
 import {
   barEnds,
   centeredOn,

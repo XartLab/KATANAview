@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useSelector } from '@tanstack/react-store'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useDirectory } from '../../connections/data-sources'
+import type { Ledger, BookInput } from '@katanaview/ledger'
+import { usePanelHost } from '../kit/host'
+import { readRecentBuys, sellableOf } from './book-sellable'
+import { readAccounts, readLiveOrders, readPositions, readSpecs } from './ledger-view'
+import { useInstrumentPlaces, useLedgerRead, useOwnQuote, usePrices } from './use-ledger'
+
+// 仓位簿的输入（台账里的持仓、在途委托、账户、品种规格，加行情与品种目录）。仓位簿与再平衡台（#337）都从这里取，
+// 两张面板的聚合才吃同一份输入，页面上的数不会因为输入不同而分叉。
+
+const readBundle = (ledger: Ledger) => ({
+  accounts: readAccounts(ledger),
+  positions: readPositions(ledger),
+  specs: readSpecs(ledger),
+  liveOrders: readLiveOrders(ledger),
+})
+
+const SEP = '\u0000'
+
+/** extra：除了持仓与在途之外还要行情的品种（再平衡台的目标里还没持有的品种）。 */
+export function usePositionBookInput(extra: readonly string[] = []): BookInput {
+  const host = usePanelHost()
+  // 「今天」每分钟换一次（可卖量跟着日期变；跟交易日志的「现在」同样的刷新）
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000)
+    return () => clearInterval(timer)
+  }, [])
+  const bundle = useLedgerRead(readBundle)
+  const buys = useLedgerRead(useCallback((ledger: Ledger) => readRecentBuys(ledger, now), [now]))
+  const extraKey = extra.join(SEP)
+  const instruments = useMemo(
+    () => [
+      ...new Set([
+        ...[...bundle.positions, ...bundle.liveOrders].map((entry) => entry.instrument),
+        ...(extraKey === '' ? [] : extraKey.split(SEP)),
+      ]),
+    ],
+    [bundle.positions, bundle.liveOrders, extraKey],
+  )
+  const prices = usePrices(instruments)
+  const ownQuote = useOwnQuote()
+  const places = useInstrumentPlaces()
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const directory = useDirectory(connections)
+  return useMemo(
+    () => ({
+      ...bundle,
+      prices,
+      // 回放账户只用回放那一刻的价，跟平仓确认框、回放交易面板同一个价（#336）
+      ownQuote,
+      // 资产类别从品种目录取；目录没连上、查不到的归「其他」
+      classOf: (instrument) => directory?.byRef.get(instrument)?.category ?? null,
+      // 价格位数：品种目录的精度优先，没有取台账里最小价位
+      pricePlaces: (instrument) => places(instrument).price,
+      // 可卖（T+1）：规则跟着品种目录里的品种走，目录没连上就等于持仓
+      sellable: sellableOf(buys, (ref) => directory?.byRef.get(ref), now),
+    }),
+    [bundle, prices, ownQuote, directory, places, buys, now],
+  )
+}

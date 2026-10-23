@@ -15,7 +15,7 @@ import {
 } from './trip-excursion-view'
 import { loadTripPrices, pickFrame, TICK_PAGE, type TripPrices } from './trip-prices'
 import { tripsColumns } from './trips-columns'
-import { tripsColumnSpecs } from './journal-columns'
+import { tripsColumnSpecs } from '../ledger-tables/journal-columns'
 import type { TripRow } from './trips-view'
 
 beforeAll(() => activateLocale('zh-CN'))

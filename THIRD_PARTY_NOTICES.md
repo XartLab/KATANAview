@@ -46,13 +46,25 @@ https://github.com/JetBrains/JetBrainsMono).
 
 ## Vendored third-party code
 
-The only vendored third-party material is a set of Claude Code skills (agent instructions in Markdown, not shipped in the
+Vendored third-party material: a set of Claude Code skills (agent instructions in Markdown, not shipped in the
 built application) in [`.claude/skills/`](.claude/skills/README.md):
 
 | Skills | Source | Copyright | License text |
 | --- | --- | --- | --- |
 | `grilling`, `codebase-design`, `diagnosing-bugs` | https://github.com/mattpocock/skills | Copyright (c) 2026 Matt Pocock | MIT, [`LICENSE-mattpocock-skills.txt`](.claude/skills/LICENSE-mattpocock-skills.txt) |
 | `verification-before-completion`, `receiving-code-review` | https://github.com/obra/superpowers | Copyright (c) 2025 Jesse Vincent | MIT, [`LICENSE-superpowers.txt`](.claude/skills/LICENSE-superpowers.txt) |
+
+- **`packages/chart/src/studies/pine/vendor/`** holds the TradingView built-in indicators and candlestick patterns of
+  [lightweight-charts-indicators](https://github.com/deepentropy/lightweight-charts-indicators) v0.10.0 (commit
+  `6d6e7ec`), MIT License, Copyright (c) 2025 Odyssée. Each file keeps an `SPDX-License-Identifier: MIT` header and
+  names its upstream path; the license text is in [`LICENSE`](packages/chart/src/studies/pine/vendor/LICENSE) in that
+  directory, and what was changed is listed in its [README](packages/chart/src/studies/pine/vendor/README.md).
+- **Drawing tools core** in [`packages/chart/src/drawings/`](packages/chart/src/drawings) is copied from
+  [lightweight-charts-drawing](https://github.com/deepentropy/lightweight-charts-drawing) 0.6.2 (commit `0291d9c`,
+  MIT License, Copyright (c) 2026 deepentropy): the drawing model, TradingView factory styles, hit tests, placement and
+  drag rules, scenes and their canvas renderer. `packages/chart/src/primitives/drawings.ts` and `drawing-coords.ts` are
+  adapted from its runtime. Each of these files names its source in its header (`SPDX-License-Identifier:
+  AGPL-3.0-only AND MIT`), and the full MIT license text is in [`packages/chart/NOTICE`](packages/chart/NOTICE).
 
 There is no other vendored third-party source. The repository does not contain the TradingView Charting Library or its
 licensed vendor bundle. TradingView, ATAS and OpenMarket were used as references for behavior and layout; the
@@ -76,8 +88,9 @@ Production dependencies of the application and the packages (`pnpm licenses list
 | Python-2.0 | 1 | `argparse` |
 | Unlicense | 1 | `isbot` |
 
-The chart package depends on `three` (MIT, Copyright 2010-2026 three.js authors) and `@ixjb94/indicators` (MIT,
-Copyright 2022 IX JB; named in [`packages/chart/NOTICE`](packages/chart/NOTICE)). The chat panel is drawn with
+The chart package depends on `three` (MIT, Copyright 2010-2026 three.js authors) `@ixjb94/indicators` (MIT,
+Copyright 2022 IX JB) and `oakscriptjs` (MIT, Copyright (c) 2025-2026 Odyssée; the runtime of the vendored indicators), all
+named in [`packages/chart/NOTICE`](packages/chart/NOTICE). The chat panel is drawn with
 `@assistant-ui/react` (MIT, Copyright 2026 AgentbaseAI Inc.), which brings most of the extra MIT packages (Radix UI,
 zustand and others). The date and time inputs use `react-aria-components` and `@internationalized/date` (Apache-2.0,
 Copyright Adobe), which bring `react-aria`, `react-stately`, `@react-types/shared`, the other `@internationalized` packages and `@swc/helpers`.

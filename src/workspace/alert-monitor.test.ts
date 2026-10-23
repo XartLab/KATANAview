@@ -130,15 +130,17 @@ describe('告警的判定', () => {
     stop()
   })
 
-  it('数据源认不得的品种：那一条不盯，别的照常触发并响一声', async () => {
+  it('数据源认不得的品种：那一条不盯，别的照常触发并响一声（带这一下新记的触发记录，系统通知用）', async () => {
     const trades = await nextTrades()
     const high = Math.max(...prices(trades))
     const controller = createConsoleController(memory())
     controller.setConnection('service:sim', true)
     let fires = 0
+    const announced: string[] = []
     const stop = startAlertMonitor(controller, {
-      onFire: () => {
+      onFire: (fired) => {
         fires += 1
+        announced.push(...fired.map((item) => item.id))
       },
     })
     expect(controller.alertAction({ type: 'create', symbol: 'SIM1USDT@sim', condition: 'above', price: 1 }).ok).toBe(
@@ -148,6 +150,22 @@ describe('告警的判定', () => {
     await vi.advanceTimersByTimeAsync(20_000)
     expect(controller.store.state.prefs.alerts.alerts.map((alert) => alert.status)).toEqual(['active', 'triggered'])
     expect(fires).toBe(1)
+    expect(announced).toEqual(controller.store.state.prefs.alerts.log.map((item) => item.id))
+    stop()
+  })
+
+  it('上涨：窗口最值跟着盯的品种一批批往前走，涨够了触发（跨批也算）', async () => {
+    const trades = await nextTrades()
+    const low = Math.min(...prices(trades.slice(0, 50)))
+    const later = trades.slice(50)
+    const rise = Math.max(...prices(later)) - low
+    expect(rise).toBeGreaterThan(0)
+    const controller = createConsoleController(memory())
+    controller.setConnection('service:sim', true)
+    const stop = startAlertMonitor(controller)
+    controller.alertAction({ type: 'create', symbol: SIM1, condition: 'up', price: rise, window: 60_000 })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(controller.store.state.prefs.alerts.alerts[0].status).toBe('triggered')
     stop()
   })
 })

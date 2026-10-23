@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Lcd } from '../../ui/Lcd'
-import { ENFORCE_TEXT, ENFORCE_TIP } from '../loss-limits/loss-limits-model'
+import { ENFORCE_TEXT, ENFORCE_TIP } from '../ledger-tables/loss-limits-model'
 import { LEVEL_TEXT, type RiskCell } from './risk-board-model'
 
 // 一格：点阵标签（限额名 + 账户短码）· LCD 当前值 + 小字限额 · 点阵纹理条（预警线 80% 琥珀 1px，硬限在右端红 2px）· 档位文字。

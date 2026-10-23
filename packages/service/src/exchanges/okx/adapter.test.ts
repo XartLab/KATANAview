@@ -94,15 +94,15 @@ describe('品种目录与 24 小时行情', () => {
   })
 
   it('不认识的品种：getBars 报没有这个品种', async () => {
-    await expect(rig.source.feed.getBars({ ...request, symbol: 'NOPE@okx', interval: 'M1', limit: 5 })).rejects.toThrow(
-      /没有这个品种/,
-    )
+    await expect(
+      rig.source.feed!.getBars({ ...request, symbol: 'NOPE@okx', interval: 'M1', limit: 5 }),
+    ).rejects.toThrow(/没有这个品种/)
   })
 })
 
 describe('K 线', () => {
   it('最近 50 根：升序、最新一根是现在的那根、成交量取基础币数量', async () => {
-    const bars = await rig.source.feed.getBars({ ...request, symbol: BTC, interval: 'M1', limit: 50 })
+    const bars = await rig.source.feed!.getBars({ ...request, symbol: BTC, interval: 'M1', limit: 50 })
     expect(bars).toHaveLength(50)
     expect(bars.at(-1)!.time).toBe(fakeBarTime(0, MINUTE))
     expect(bars[0].time).toBe(fakeBarTime(49, MINUTE))
@@ -115,7 +115,7 @@ describe('K 线', () => {
   })
 
   it('翻过近期窗口：近期接口翻完换 history-candles，不重不漏', async () => {
-    const bars = await rig.source.feed.getBars({ ...request, symbol: BTC, interval: 'M1', limit: 600 })
+    const bars = await rig.source.feed!.getBars({ ...request, symbol: BTC, interval: 'M1', limit: 600 })
     expect(bars).toHaveLength(600)
     for (let i = 1; i < bars.length; i++) expect(bars[i].time - bars[i - 1].time).toBe(MINUTE)
     expect(bars[0].time).toBe(fakeBarTime(599, MINUTE))
@@ -127,19 +127,26 @@ describe('K 线', () => {
   it('按时间段：start、end 都含', async () => {
     const end = fakeBarTime(10, MINUTE)
     const start = fakeBarTime(20, MINUTE)
-    const bars = await rig.source.feed.getBars({ ...request, symbol: BTC, interval: 'M1', start, end, limit: Infinity })
+    const bars = await rig.source.feed!.getBars({
+      ...request,
+      symbol: BTC,
+      interval: 'M1',
+      start,
+      end,
+      limit: Infinity,
+    })
     expect(bars.map((bar) => bar.time)).toEqual(Array.from({ length: 11 }, (_, i) => start + i * MINUTE))
   })
 
   it('周期换成 OKX 的 bar：日线用 UTC 版，1 小时用 1H', async () => {
-    await rig.source.feed.getBars({ ...request, symbol: BTC, interval: 'D', limit: 3 })
-    await rig.source.feed.getBars({ ...request, symbol: BTC, interval: 'H1', limit: 3 })
+    await rig.source.feed!.getBars({ ...request, symbol: BTC, interval: 'D', limit: 3 })
+    await rig.source.feed!.getBars({ ...request, symbol: BTC, interval: 'H1', limit: 3 })
     const bars = rig.fake.requests.filter((item) => item.path.endsWith('/candles')).map((item) => item.query.bar)
     expect(bars).toEqual(['1Dutc', '1H'])
   })
 
   it('OKX 不原生的周期从更小的原生周期合成（10 分钟从 5 分钟合）', async () => {
-    const bars = await rig.source.feed.getBars({ ...request, symbol: BTC, interval: 'M10', limit: 5 })
+    const bars = await rig.source.feed!.getBars({ ...request, symbol: BTC, interval: 'M10', limit: 5 })
     expect(bars).toHaveLength(5)
     for (const bar of bars) expect(bar.time % (10 * MINUTE)).toBe(0)
     expect(
@@ -149,7 +156,7 @@ describe('K 线', () => {
 
   it('实时：推来的 K 线逐根发出，连上以后状态是在线', async () => {
     const got = collect<Bar>()
-    const stop = rig.source.feed.subscribeBars({ symbol: BTC, interval: 'M1' }, got.push, got.status)
+    const stop = rig.source.feed!.subscribeBars({ symbol: BTC, interval: 'M1' }, got.push, got.status)
     await until(() => rig.fake.subscriptions.some((item) => item.channel === 'candle1m'), '订阅 candle1m')
     await until(() => got.last()?.live === true, '状态在线')
     const time = fakeBarTime(0, MINUTE)
@@ -165,7 +172,7 @@ describe('K 线', () => {
 
   it('断线重连：状态先掉线再恢复，并补上断线期间的 K 线', async () => {
     const got = collect<Bar>()
-    const stop = rig.source.feed.subscribeBars({ symbol: BTC, interval: 'M1' }, got.push, got.status)
+    const stop = rig.source.feed!.subscribeBars({ symbol: BTC, interval: 'M1' }, got.push, got.status)
     // 假 OKX 收到订阅之后再推：先推的话，订阅还没登记，这根会丢（机器忙时偶发）
     await until(() => rig.fake.subscriptions.some((item) => item.channel === 'candle1m'), '订阅 candle1m')
     await until(() => got.last()?.live === true, '状态在线')
@@ -186,7 +193,7 @@ describe('K 线', () => {
 
 describe('逐笔', () => {
   it('最近 150 笔：升序、编号连续；同一毫秒的两笔都在；现货数量是基础币', async () => {
-    const trades = await rig.source.feed.getTrades!({ ...request, symbol: BTC, limit: 150 })
+    const trades = await rig.source.feed!.getTrades!({ ...request, symbol: BTC, limit: 150 })
     expect(trades).toHaveLength(150)
     const ids = trades.map((trade) => Number(trade.id))
     expect(ids[0]).toBe(1_000_000 + 1200 - 149)
@@ -198,7 +205,7 @@ describe('逐笔', () => {
   })
 
   it('翻过第一页：用成交编号往更早翻，不重不漏', async () => {
-    const trades = await rig.source.feed.getTrades!({ ...request, symbol: BTC, limit: 720 })
+    const trades = await rig.source.feed!.getTrades!({ ...request, symbol: BTC, limit: 720 })
     expect(trades).toHaveLength(720)
     const ids = trades.map((trade) => Number(trade.id))
     for (let i = 1; i < ids.length; i++) expect(ids[i]).toBe(ids[i - 1] + 1)
@@ -210,7 +217,7 @@ describe('逐笔', () => {
   it('指定结束时间：按时间定位，只给 [start, end] 里的', async () => {
     const end = Number(fakeTrade('', 50).ts)
     const start = Number(fakeTrade('', 80).ts)
-    const trades = await rig.source.feed.getTrades!({ ...request, symbol: BTC, start, end, limit: Infinity })
+    const trades = await rig.source.feed!.getTrades!({ ...request, symbol: BTC, start, end, limit: Infinity })
     expect(trades.length).toBeGreaterThan(0)
     expect(trades.every((trade) => trade.time >= start && trade.time <= end)).toBe(true)
     expect(rig.fake.requests.some((item) => item.path.endsWith('/history-trades') && item.query.type === '2')).toBe(
@@ -219,15 +226,15 @@ describe('逐笔', () => {
   })
 
   it('永续的数量按张数 × 面值换成基础币（一张 0.01 个 BTC）；反向合约按 张数 × 面值 ÷ 价格', async () => {
-    const [perp] = await rig.source.feed.getTrades!({ ...request, symbol: BTC_PERP, limit: 1 })
+    const [perp] = await rig.source.feed!.getTrades!({ ...request, symbol: BTC_PERP, limit: 1 })
     expect(perp.amount).toBeCloseTo(0.5 * 0.01, 12)
-    const [inverse] = await rig.source.feed.getTrades!({ ...request, symbol: BTC_INVERSE_PERP, limit: 1 })
+    const [inverse] = await rig.source.feed!.getTrades!({ ...request, symbol: BTC_INVERSE_PERP, limit: 1 })
     expect(inverse.amount).toBeCloseTo((0.5 * 100) / inverse.price, 12)
   })
 
   it('实时：推来的逐笔按批发出；重复的不重发', async () => {
     const got = collect<Trade>()
-    const stop = rig.source.feed.subscribeTrades!({ symbol: BTC }, got.push, got.status)
+    const stop = rig.source.feed!.subscribeTrades!({ symbol: BTC }, got.push, got.status)
     // 「在线」是连接开了，假服务登记订阅还要一个来回：先等订阅到了再推，否则推送会落空。
     await until(() => rig.fake.subscriptions.some((item) => item.channel === 'trades'), '订阅 trades')
     await until(() => got.last()?.live === true, '状态在线')
@@ -250,7 +257,7 @@ describe('逐笔', () => {
 
   it('断线重连：补上断线期间的成交，已发的不重发', async () => {
     const got = collect<Trade>()
-    const stop = rig.source.feed.subscribeTrades!({ symbol: BTC }, got.push, got.status)
+    const stop = rig.source.feed!.subscribeTrades!({ symbol: BTC }, got.push, got.status)
     // 「在线」是连接开了，假服务登记订阅还要一个来回：先等订阅到了再推，否则推送会落空。
     await until(() => rig.fake.subscriptions.some((item) => item.channel === 'trades'), '订阅 trades')
     await until(() => got.last()?.live === true, '状态在线')
@@ -312,7 +319,7 @@ describe('盘口', () => {
   async function subscribe(symbol = BTC, instId = 'BTC-USDT') {
     rig.fake.setBook(instId, bids, asks)
     const got = collect<DepthUpdate>()
-    const stop = rig.source.feed.subscribeDepth!({ symbol }, got.push, got.status)
+    const stop = rig.source.feed!.subscribeDepth!({ symbol }, got.push, got.status)
     await until(() => got.items.length === 1, '第一本整本')
     return { got, stop }
   }
@@ -395,7 +402,7 @@ describe('盘口', () => {
   it('后来者订同一本盘口：重订一次，两边都拿到新的整本（OKX 的整本只发给订阅那一刻的订阅）', async () => {
     const first = await subscribe()
     const second = collect<DepthUpdate>()
-    const stop = rig.source.feed.subscribeDepth!({ symbol: BTC }, second.push, second.status)
+    const stop = rig.source.feed!.subscribeDepth!({ symbol: BTC }, second.push, second.status)
     await until(() => second.items.length === 1, '后来者拿到整本')
     expect(second.items[0].snapshot).toBe(true)
     await until(() => first.got.items.length === 2, '先来的也拿到新的整本')
@@ -428,7 +435,7 @@ describe('断线时的能力声明', () => {
       seen.push(caps.trades?.ok ? 'up' : (caps.trades?.reason?.code ?? '?'))
     })
     const got = collect<Bar>()
-    const stop = rig.source.feed.subscribeBars({ symbol: BTC, interval: 'M1' }, got.push, got.status)
+    const stop = rig.source.feed!.subscribeBars({ symbol: BTC, interval: 'M1' }, got.push, got.status)
     await until(() => got.last()?.live === true, '连上')
     expect(rig.adapter.info().capabilities.trades?.ok).toBe(true)
 
@@ -453,12 +460,12 @@ describe('回放（#394）', () => {
 
   it('K 线截在回放时刻：正在走的那一分钟只露开盘价；目录照给、24 小时行情不给；盘口没有', async () => {
     const replay = rig.adapter.replay!(pausedAt(fakeBarTime(10, MINUTE) + 30_000))
-    const bars = await replay.feed.getBars({ ...request, symbol: BTC, interval: 'M1', limit: 3 })
+    const bars = await replay.feed!.getBars({ ...request, symbol: BTC, interval: 'M1', limit: 3 })
     expect(bars.map((bar) => bar.time)).toEqual([12, 11, 10].map((index) => fakeBarTime(index, MINUTE)))
     expect(bars[2]).toMatchObject({ high: bars[2].open, low: bars[2].open, close: bars[2].open, volume: 0 })
     const directory = await replay.directory!()
     expect(directory.instruments.length).toBeGreaterThan(0)
     expect(directory.quotes.size).toBe(0)
-    expect(replay.feed.subscribeDepth).toBeUndefined()
+    expect(replay.feed!.subscribeDepth).toBeUndefined()
   })
 })
