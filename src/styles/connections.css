@@ -692,7 +692,26 @@
   font-family: var(--font-sans);
   font-weight: 400;
 }
+/* 数据集来源：一行一个数据集，名字 · 选来源 · 现在用的是谁。 */
+.kc-dataset-sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.kc-dataset-source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px minmax(0, 160px);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+}
+.kc-custom-token.is-error {
+  color: var(--signal-red);
+}
 @media (max-width: 640px) {
+  .kc-dataset-source {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .kc-custom-list li {
     grid-template-columns: 16px minmax(0, 1fr);
   }

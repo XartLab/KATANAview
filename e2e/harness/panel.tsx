@@ -325,6 +325,7 @@ const store = createStore({
     timeframeFolds: [] as string[],
     customIntervals: [] as string[],
     connections,
+    datasetSources: {} as Record<string, string>,
     agent: decodeAgentPref((window as { harnessAgent?: unknown }).harnessAgent),
     agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists),

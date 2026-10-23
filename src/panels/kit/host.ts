@@ -41,6 +41,8 @@ export type Prefs = {
   /** 用户自定义的非时间柱周期（周期的存法，见 chart/timeframes.ts）。 */
   customIntervals: string[]
   connections: string[]
+  /** 每个数据集选定的来源（#450）：数据集 id → 数据源 id；没有的数据集是「自动」。连接窗「数据集来源」里改。 */
+  datasetSources: Record<string, string>
   agent: AgentPref
   /** 各个 Agent 的权限（决策记录 0018）：只有界面能改。 */
   agentPermissions: AgentPermissions

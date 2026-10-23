@@ -56,6 +56,16 @@ msgstr "{0} 的颜色"
 msgid "{0} 项"
 msgstr "{0} 项"
 
+#. placeholder {0}: chosen.slice('service:'.length)
+#: src/shell/DatasetSourcesPane.tsx
+msgid "{0}（不在了）"
+msgstr "{0}（不在了）"
+
+#. placeholder {0}: item.name
+#: src/shell/DatasetSourcesPane.tsx
+msgid "{0}（没连上）"
+msgstr "{0}（没连上）"
+
 #: src/panels/tape/tape-summary.ts
 msgid "{at} {side} {cost}，量 {amount}"
 msgstr "{at} {side} {cost}，量 {amount}"
@@ -92,6 +102,10 @@ msgstr "{halted}；确认后在本机跑 engine --resume 再重启节点"
 #: src/shell/CustomSourceEditor.tsx
 msgid "{head}：{0}"
 msgstr "{head}：{0}"
+
+#: src/shell/DatasetSourcesPane.tsx
+msgid "{id} 的来源"
+msgstr "{id} 的来源"
 
 #: src/ui/DateTimeInput.tsx
 msgid "{label}的日历"
@@ -624,6 +638,10 @@ msgstr "台账里一共有 {total} 笔交易，被时段、账户、品种、来
 msgid "台账里没有这个品种的合约规格，算不了"
 msgstr "台账里没有这个品种的合约规格，算不了"
 
+#: src/shell/DatasetSourcesPane.tsx
+msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
+msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "同组没有图表"
 msgstr "同组没有图表"
@@ -1089,6 +1107,10 @@ msgstr "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K
 msgid "数据源"
 msgstr "数据源"
 
+#: src/shell/DatasetSourcesPane.tsx
+msgid "数据集来源"
+msgstr "数据集来源"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "数量"
 msgstr "数量"
@@ -1328,6 +1350,10 @@ msgstr "没有符合过滤条件的交易"
 msgid "没有这个脚本"
 msgstr "没有这个脚本"
 
+#: src/shell/DatasetSourcesPane.tsx
+msgid "没有连上的来源"
+msgstr "没有连上的来源"
+
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "没有错误类型"
 msgstr "没有错误类型"
@@ -1388,6 +1414,11 @@ msgstr "现价 {now}"
 #: src/panels/tape/tape-summary.ts
 msgid "现价 {price}"
 msgstr "现价 {price}"
+
+#. placeholder {0}: usedName ?? used.source
+#: src/shell/DatasetSourcesPane.tsx
+msgid "现在用：{0}"
+msgstr "现在用：{0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "用途"
@@ -1510,6 +1541,10 @@ msgstr "胜率"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "脚本"
 msgstr "脚本"
+
+#: src/shell/DatasetSourcesPane.tsx
+msgid "自动"
+msgstr "自动"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
@@ -1722,6 +1757,10 @@ msgstr "退役"
 #: src/ui/DateTimeInput.tsx
 msgid "选{label}的日期"
 msgstr "选{label}的日期"
+
+#: src/shell/DatasetSourcesPane.tsx
+msgid "选定的来源取不到"
+msgstr "选定的来源取不到"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "配置（YAML）"

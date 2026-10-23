@@ -4,7 +4,7 @@ import { lazy, Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import type { AnalysisEnv } from '../../analysis/functions'
 import { activeTool } from '../../analysis/tools'
 import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
-import { datasetProvider, knownDataset, sourceFor } from '../../connections/sources'
+import { datasetCandidates, datasetProvider, knownDataset, sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
@@ -23,6 +23,7 @@ const AnalysisSurface = lazy(() =>
 export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const replay = useReplay()
   const service = useServiceSources()
@@ -47,10 +48,10 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
       link: (symbol) => {
         dispatch.current({ type: 'symbol', symbol })
       },
-      dataset: (id) => datasetProvider(id, connections),
+      dataset: (id) => datasetProvider(id, connections, choices),
     }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
-    [connections, service],
+    [connections, choices, service],
   )
   const data = useMemo(
     () => ({
@@ -73,7 +74,23 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
       </PanelState>
     )
   }
-  const missing = [...tool.datasets].find((id) => !datasetProvider(id, connections))
+  const missing = [...tool.datasets].find((id) => !datasetProvider(id, connections, choices))
+  const chosen = missing ? choices[missing] : undefined
+  if (missing && chosen) {
+    // 选定了来源、它现在取不到：照实说，不换成别的来源（#450）。
+    const known = knownDataset(missing)
+    const name =
+      datasetCandidates(missing, connections).find((item) => item.source === chosen)?.name ??
+      chosen.slice('service:'.length)
+    return (
+      <PanelState
+        title={`选定的来源取不到「${known?.spec.name ?? missing}」`}
+        actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}
+      >
+        <p>{`数据集 ${missing} 选定由「${name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。`}</p>
+      </PanelState>
+    )
+  }
   if (missing) {
     const known = knownDataset(missing)
     return (
