@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Limit-up and limit-down prices in the Rebalance Desk.** For A-share stocks whose quote carries the previous close, each trade line now shows the limit-up and limit-down price (10% for main board, 20% for ChiNext and STAR, 30% for BSE, 5% or 10% for ST by date), and a buy at limit-up or a sell at limit-down is still marked as unlikely to fill. Without a previous close nothing is shown."
+time: 2026-10-23T09:00:00Z
