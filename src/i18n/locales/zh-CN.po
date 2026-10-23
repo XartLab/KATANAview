@@ -247,6 +247,10 @@ msgstr "最高"
 msgid "净盈亏"
 msgstr "净盈亏"
 
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "净盈亏（{currency}）"
+msgstr "净盈亏（{currency}）"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "出场"
 msgstr "出场"
@@ -432,6 +436,10 @@ msgstr "已平"
 msgid "已平（缺开仓）"
 msgstr "已平（缺开仓）"
 
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "已平的交易，一笔带多个类型时各计一次，合计会重复"
+msgstr "已平的交易，一笔带多个类型时各计一次，合计会重复"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
 msgstr "已改"
@@ -479,6 +487,10 @@ msgstr "平"
 #: src/panels/run-center/run-center-model.ts
 msgid "平仓"
 msgstr "平仓"
+
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "平均每笔"
+msgstr "平均每笔"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "建、改名、删除你自己的错误类型。"
@@ -587,6 +599,10 @@ msgstr "按 K 线估算"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "按下新的组合键（Esc 取消，Backspace 清除）"
+
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "按错误类型"
+msgstr "按错误类型"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索：动作名或键，如 截图、Alt+R"
@@ -776,6 +792,10 @@ msgstr "没有回音"
 msgid "没有对得上的快捷键。"
 msgstr "没有对得上的快捷键。"
 
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "没有已平的交易"
+msgstr "没有已平的交易"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有引擎的数据"
 msgstr "没有引擎的数据"
@@ -791,6 +811,10 @@ msgstr "没有挂单"
 #: src/panels/journal/TripsPage.tsx
 msgid "没有符合过滤条件的交易"
 msgstr "没有符合过滤条件的交易"
+
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "没有错误类型"
+msgstr "没有错误类型"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
@@ -871,6 +895,10 @@ msgstr "科创板"
 msgid "空"
 msgstr "空"
 
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "笔数"
+msgstr "笔数"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "笔记"
 msgstr "笔记"
@@ -914,6 +942,10 @@ msgstr "缺开仓数据：平的比持仓多，多出来的这一段没有对应
 #: src/panels/journal/trips-columns.tsx
 msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
 msgstr "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
+
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "胜率"
+msgstr "胜率"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
@@ -1036,6 +1068,7 @@ msgstr "退役"
 msgid "选{label}的日期"
 msgstr "选{label}的日期"
 
+#: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "错误类型"

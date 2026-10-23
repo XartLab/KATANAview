@@ -285,6 +285,9 @@
   padding: 2px 8px;
   border-bottom: 1px solid var(--line-100);
 }
+.kc-jr-pb-row.is-mistake {
+  grid-template-columns: minmax(140px, 2fr) repeat(4, minmax(72px, 1fr));
+}
 .kc-jr-pb-row.is-head {
   color: var(--ink-300);
   background: var(--bg-300);
