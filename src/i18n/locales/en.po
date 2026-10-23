@@ -29,6 +29,11 @@ msgstr "{code} · {timeframe} · from {start} · {speed} · all charts"
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
 msgstr "{halted}. Once you have checked, run engine --resume on this machine and restart the node."
 
+#. placeholder {0}: badge.limitPercent
+#: src/ui/use-badge-names.ts
+msgid "{name}：涨跌幅 {0}%"
+msgstr "{name}: price limit {0}%"
+
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} is already used by {names}; not saved"
@@ -117,6 +122,10 @@ msgstr "Sources: {0}"
 msgid "出错"
 msgstr "Faulted"
 
+#: src/ui/use-badge-names.ts
+msgid "创业板"
+msgstr "ChiNext"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除"
 msgstr "Delete"
@@ -125,6 +134,10 @@ msgstr "Delete"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除「{0}」"
 msgstr "Delete “{0}”"
+
+#: src/ui/use-badge-names.ts
+msgid "北交所"
+msgstr "Beijing Stock Exchange"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "卖"
@@ -513,6 +526,10 @@ msgstr "Language"
 msgid "研究"
 msgstr "Research"
 
+#: src/ui/use-badge-names.ts
+msgid "科创板"
+msgstr "STAR Market"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "Short"
@@ -598,6 +615,10 @@ msgstr "This part of the replay has no trades, so fills are estimated from close
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "This bar can't be saved as a template: the start must be before the latest bar, and the data source must be connected."
 
+#: src/ui/use-badge-names.ts
+msgid "退市风险警示"
+msgstr "Delisting risk warning"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "退役"
 msgstr "Retired"
@@ -605,3 +626,7 @@ msgstr "Retired"
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"
 msgstr "Degraded"
+
+#: src/ui/use-badge-names.ts
+msgid "风险警示"
+msgstr "Risk warning (ST)"

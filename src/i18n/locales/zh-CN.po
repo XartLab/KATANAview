@@ -29,6 +29,11 @@ msgstr "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
 msgstr "{halted}；确认后在本机跑 engine --resume 再重启节点"
 
+#. placeholder {0}: badge.limitPercent
+#: src/ui/use-badge-names.ts
+msgid "{name}：涨跌幅 {0}%"
+msgstr "{name}：涨跌幅 {0}%"
+
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} 已经给了{names}，没有存"
@@ -117,6 +122,10 @@ msgstr "出处：{0}"
 msgid "出错"
 msgstr "出错"
 
+#: src/ui/use-badge-names.ts
+msgid "创业板"
+msgstr "创业板"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除"
 msgstr "删除"
@@ -125,6 +134,10 @@ msgstr "删除"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除「{0}」"
 msgstr "删除「{0}」"
+
+#: src/ui/use-badge-names.ts
+msgid "北交所"
+msgstr "北交所"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "卖"
@@ -513,6 +526,10 @@ msgstr "界面语言"
 msgid "研究"
 msgstr "研究"
 
+#: src/ui/use-badge-names.ts
+msgid "科创板"
+msgstr "科创板"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "空"
@@ -598,6 +615,10 @@ msgstr "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 
+#: src/ui/use-badge-names.ts
+msgid "退市风险警示"
+msgstr "退市风险警示"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "退役"
 msgstr "退役"
@@ -605,3 +626,7 @@ msgstr "退役"
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"
 msgstr "降级"
+
+#: src/ui/use-badge-names.ts
+msgid "风险警示"
+msgstr "风险警示"

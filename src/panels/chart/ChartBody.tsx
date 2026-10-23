@@ -25,6 +25,7 @@ import { useSelector } from '@tanstack/react-store'
 import { matchHotkey } from '../../hotkeys/match'
 import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
+import { Badges } from '../../ui/Badges'
 import { Led } from '../../ui/Led'
 import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { usePanelHost } from '../kit/host'
@@ -406,6 +407,7 @@ function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Inst
   return (
     <>
       <b>{legendTitle(items.title, ref.code, instrument)}</b>
+      <Badges instrument={instrument} />
       {ref.venue && items.logo && (
         <button
           type="button"
