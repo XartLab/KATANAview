@@ -552,6 +552,11 @@ describe('数据集（query.get，#441）', () => {
       message: '2099-01-01 的数据还没出',
       reason: { code: 'not_ready', text: '2099-01-01 的数据还没出' },
     })
+    // 今天之前的日子：模拟没有，不拿今天的排行冒充。
+    await expect(h.remote().query!('sim.movers', { date: '2020-01-01' }, signal())).rejects.toMatchObject({
+      code: 'source_error',
+      reason: { code: 'source_unsupported' },
+    })
   })
 
   it('能力声明里没写的数据集：服务拒绝（unsupported），不去问数据源', async () => {

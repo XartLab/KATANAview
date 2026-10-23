@@ -74,6 +74,7 @@ import {
 import { compareViews, isCompare } from './compare'
 import { connectChart, setViewNote, useViewNote } from './go-to'
 import { drawingLayers } from './chart-drawings'
+import { usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
@@ -764,6 +765,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const [armed, setArmed] = useState<Armed>(null)
   /** 「改周期」小框：敲数字或逗号时打开。 */
   const typing = useIntervalInput(ctx)
+  usePublishObjects(ctx)
   const [menuPrice, setMenuPrice] = useState<number | null>(null)
   const [menuTime, setMenuTime] = useState<number | null>(null)
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴），落在时间轴上是 time；都不是时 null，弹图表菜单。 */

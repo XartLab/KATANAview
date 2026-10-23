@@ -9,10 +9,10 @@ describe('给 Agent 看的分析工具说明', () => {
   const guide = analysisGuide()
 
   it('由目录生成：每个组件、每个函数都在，带我们写的中文说明与取值', () => {
-    const catalog = createKatanaCatalog({ source: () => null, link: () => {} })
+    const catalog = createKatanaCatalog({ source: () => null, link: () => {}, dataset: () => null })
     for (const name of COMPONENT_NAMES) expect(guide).toContain(`- ${name}：`)
     for (const name of catalog.functions.keys()) expect(guide).toContain(`- ${name}(`)
-    expect(guide).toContain('format?（price|percent|number|compact；')
+    expect(guide).toContain('format?（price|percent|number|compact|auto|time；')
     expect(guide).toContain('value（数；数，必须来自平台函数，不许写死）')
     expect(guide).toContain('children（子组件 id 清单；')
     // 协议的英文样板不进来。

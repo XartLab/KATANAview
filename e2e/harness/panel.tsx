@@ -449,7 +449,7 @@ const host: PanelHost = {
     store.setState((state) => ({ ...state, prefs: { ...state.prefs, alerts: book } }))
     return result
   },
-  // 测试台只认图层的开关与删除（告警面板只发这个）。
+  // 测试台只认图层的开关与删除（告警面板、对象树面板发这个）。
   panelAction: (widgetId, action) => {
     if (action.type === 'replaySession') {
       store.setState((state) => ({
@@ -503,6 +503,8 @@ const host: PanelHost = {
     if (!widget) return { ok: false, message: '面板不存在' }
     const config = updateLayer(widget.config, action.id, action)
     if (typeof config === 'string') return { ok: false, message: config }
+    // 台上的面板（对象树改图表的图层）照应用一样跟着变。
+    appliers.get(widgetId)?.(action)
     store.setState((state) => ({
       ...state,
       workspace: {
@@ -545,6 +547,11 @@ function Harness({ init }: { init: PanelInit }) {
     if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
     if (action.type === 'set')
       setState((current) => ({ ...current, settings: { ...current.settings, [action.key]: action.value } }))
+    if (action.type === 'layer')
+      setState((current) => {
+        const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
+        return typeof config === 'string' ? current : { ...current, layers: config.layers }
+      })
   }
   useEffect(() => {
     appliers.set(init.id, applyOwn)
@@ -612,11 +619,6 @@ function Harness({ init }: { init: PanelInit }) {
       setState((current) => {
         const config = resetTab(spec, { ...instance.config, settings: current.settings }, action.tab)
         return typeof config === 'string' ? current : { ...current, settings: config.settings }
-      })
-    if (action.type === 'layer')
-      setState((current) => {
-        const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
-        return typeof config === 'string' ? current : { ...current, layers: config.layers }
       })
     // 指标库对话框点「添加」发的就是它；跟应用的控制器一样走 kit 的 addLayer。
     if (action.type === 'addLayer')

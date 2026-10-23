@@ -13,7 +13,7 @@ const WIRE = fileURLToPath(new URL('../packages/market/src/wire/', import.meta.u
 const FORBIDDEN_GLOBALS =
   /(?<![.\w'"])(window|document|localStorage|sessionStorage|indexedDB|navigator|location|self|Worker|WebSocket|fetch|process|Buffer|__dirname|__filename|require|global|globalThis)\b/
 
-const sources = readdirSync(WIRE)
+const sources = readdirSync(WIRE, { recursive: true, encoding: 'utf8' })
   .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts') && name !== 'test-support.ts')
   .map((name) => ({ name, text: readFileSync(join(WIRE, name), 'utf8') }))
 
@@ -48,7 +48,7 @@ describe('线上约定（market/wire）不带 Node 与 DOM', () => {
     expect(
       run.stderr.replace(/\(node:\d+\) ExperimentalWarning[^\n]*\n|\(Use `node --trace-warnings[^\n]*\n/g, ''),
     ).toBe('')
-    expect(JSON.parse(run.stdout)).toEqual([3, 'function', 'function', 'function'])
+    expect(JSON.parse(run.stdout)).toEqual([4, 'function', 'function', 'function'])
   })
 
   it('扫描本身能报出问题（正面证明）', () => {

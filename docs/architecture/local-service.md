@@ -78,17 +78,17 @@ flowchart LR
 `protocol` 是线上约定的版本：响应形状或鉴权方式有不兼容改动时加一，两边（`packages/service/src/protocol.ts` 的 `PROTOCOL_VERSION`、
 `src/connections/local-service.ts` 的 `SERVICE_PROTOCOL`）一起改；界面见到不认识的版本显示「协议版本不符」。认证之后没有的路径回 404，GET 以外的方法回 405。
 不兼容才加一：加 op、加可选字段、加能力键、加错误码都不算，旧界面照常工作（前端读服务发来的帧是宽松的：认不得的帧类型、字段、错误码一律忽略或当 `internal`）。
-WebSocket 的子协议名带版本（`katana.v3`），WebSocket 连上后服务先发 `hello`（协议版本与服务版本）。
+WebSocket 的子协议名带版本（`katana.v4`），WebSocket 连上后服务先发 `hello`（协议版本与服务版本）。
 
 ### WebSocket 的鉴权
 
 WebSocket 不能带 `Authorization` 头，查询串仍然不行（会进日志与历史）。做法：先用 Bearer 走 HTTP `POST /ticket` 换一张**一次性票据**
-（10 秒内有效、只能用一次、绑定来源），再用 `new WebSocket(url, ['katana.v3', 'ticket.<票据>'])` 升级——票据在 `Sec-WebSocket-Protocol` 头里，不在 URL 里。
-升级请求先过 Host、Origin 两关（与 HTTP 同一个判断函数 `access.ts`），再验票据；不过的在握手阶段拒绝，不建立连接，所以没有「半认证」连接。服务回的子协议只有 `katana.v3`，不回票据。
+（10 秒内有效、只能用一次、绑定来源），再用 `new WebSocket(url, ['katana.v4', 'ticket.<票据>'])` 升级——票据在 `Sec-WebSocket-Protocol` 头里，不在 URL 里。
+升级请求先过 Host、Origin 两关（与 HTTP 同一个判断函数 `access.ts`），再验票据；不过的在握手阶段拒绝，不建立连接，所以没有「半认证」连接。服务回的子协议只有 `katana.v4`，不回票据。
 断线重连要重新换票据（Bearer 仍在内存里）。
 
 握手阶段依次检查，哪一关不过就回对应的 HTTP 状态、不建立连接：路径不是 `/ws`（404）→ Host、Origin（403，与 HTTP 同一个 `access.checkUpgrade`）→ 连接数到上限（503，同时最多 16 条）→
-子协议必须是 `katana.v3` 加恰好一个 `ticket.<票据>`（缺失、多个：401）→ 票据（401）。票据存的是摘要（`sha256`），**出示即作废**（不管后面验得过不过），10 秒过期，绑定换票时的 Origin，
+子协议必须是 `katana.v4` 加恰好一个 `ticket.<票据>`（缺失、多个：401）→ 票据（401）。票据存的是摘要（`sha256`），**出示即作废**（不管后面验得过不过），10 秒过期，绑定换票时的 Origin，
 所以缺失、重复使用、过期、伪造、别的来源换的票据，都在握手阶段被拒。换票据时用的是哪个身份（桌面版与开发入口的主身份，或测试车道，见下）记在票据上，升级后这条连接只看得到那个身份的数据。
 
 ### 连接：背压、限流、心跳、关闭码
@@ -171,7 +171,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | `depth.subscribe` | 订阅 | depth | `symbol` | `DepthUpdate`（先整本，再增量） |
 | `depth.history` | 请求 | depthHistory | `symbol`、`start`、`end`、`step`、`group?`、`depth?` | `DepthSnapshot[]` |
 | `volumeAtPrice.get` | 请求 | volumeAtPrice | `symbol`、`start`、`end`、`group?` | `PriceVolume[]` |
-| `query.get` | 请求 | query | `dataset`（能力声明 `datasets` 里有的编号）、`params`（对象，数据源按数据集的定义校验） | `DatasetTable` `{ dataset, asOf, availableAt, source, rows }`，见下「数据集」 |
+| `query.get` | 请求 | query | `dataset`（能力声明 `datasets` 里有的编号）、`params`（对象，数据源按数据集的定义校验） | `DatasetTable`：先一帧表头 `{ dataset, asOf, availableAt, source }`，之后是一块块的行（数组），见下「数据集」 |
 | `account.watch` | 订阅 | account | `source`（严格：只有这一个字段，多了是 `invalid_request`）；只给 `ui` 角色 | `AccountEvent`：先一个 `snapshot`（整个账户状态），之后是 `balances` / `positions` / `orders` / `fills` / `alert` / `config` 增量；前后端用同一个 `applyAccountEvent` 折叠（`wire/account.ts`） |
 
 JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选字段缺省即没有；schema 拒绝 `NaN`。这类差别最容易让「线上一份、进程内一份」悄悄不同，
@@ -262,7 +262,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 代码格式换成标准的。单位必须写明，不猜：百分比写 `%`（3.66 表示 3.66%），比例写 `ratio`。照 TSP 的能力路由矩阵（`CONTRIBUTING.md`，2026-10-21 读）。
 
 `query.get` 回一张 `DatasetTable`：`asOf` 是数据描述的是哪一刻，`availableAt` 是什么时候拿得到（复盘时不把收盘后才有的数当成盘前就有），`source` 写实际用了哪个来源（备源要写口径差 `difference`），
-`rows` 是一行一个对象。取不到不回空表：数据源抛 `source_error`，`reason` 的代码写清是哪一种（见上「能力声明」）。表现在整张作为一帧发；推送型的数据集以后再加订阅。
+`rows` 是一行一个对象（线上先发表头、再把行切块发，全市场快照几千行也不挡别的通道）。取不到不回空表：数据源抛 `source_error`，`reason` 的代码写清是哪一种（见上「能力声明」）。推送型的数据集以后再加订阅。
 
 只提供表格、没有 K 线的数据源（`ServedSource.feed` 可选；`servesBars(info)` 为假：没写 `bars`、或写明本来就没有）照样登记、出现在 `sources.watch` 里；它的 K 线这一类请求回 `unsupported`。
 前端不把它当行情源：不进 `ServiceSources.list()`，品种路由和「有没有连上」都不看它，表经 `ServiceSources.query(id)` 取。K 线暂时断开（`disconnected`）的仍是行情源。
@@ -403,10 +403,14 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 | `directory` | 通达信盘后包 `g4day/YYYYMMDD.zip` | 最近一个已发布的包（北京时间 17:30 前从上一个交易日找起，404 往前找）；股票（板块按代码段、ST 按简称）、ETF、指数进目录。给了数据目录就存一份 `ashare/tdx/`，只留最新的 |
 | `bars` | 腾讯 `fqkline`、`mkline`；北交所与腾讯失败时东方财富 `push2his` | 原生 `M1 M5 M15 M30 H1 D W MN`，不合成（A 股 60 分钟不按整点切）；只取不复权；日周月分段拉（每段 ≤ 640 根）；分钟只有最近 320 根。量换成股；日线时间是交易日 UTC 0 点，分钟线是开盘时刻 |
 | `quotes` | 腾讯 `qt.gtimg.cn` | 所有订阅共用一个轮询（盘中 5 秒、盘后 5 分钟），每批 50 个；带交易所口径的昨收 `prevClose` |
+| `query` | 东方财富 `push2ex`（`getTopicZTPool` 等四个） | 涨停四池 `cn.limitUp`、`cn.broken`、`cn.limitDown`、`cn.prevLimitUp`（#627，标准定义在市场包 `wire/cn/pools.ts`），参数是交易日。由四池算出来的连板梯队 `cn.ladder` 与市场情绪 `cn.sentiment`（#631，定义在 `wire/cn/derived.ts`，算法是市场包的纯函数 `cn-pools-derived.ts`，情绪分照搬 TSP 的 `emotion_score.py`；只有四池时只给「投机」分，总分为空），四个池都取到才算。和东方财富 K 线共用一个请求口。上游回的 `qdate` 不是请求的那天（上游拿最近一个交易日顶上，或超出约 30 天的保留期）回 `non_trading_day`；周末、还没到的日子、当天 09:25 前不发请求，直接回原因；`rc` 不是 0 回 `error`、形状不对回 `format_changed`，都不回空表。解析照搬 stock-sdk（ISC），没装它：它把这些失败吞成空数组 |
+| `query`（续） | 腾讯 `qt.gtimg.cn` + 盘后包的代码表 | 标准定义在市场包 `wire/cn/market.ts`：`cn.snapshot` 全市场 A 股快照（价、涨跌幅、成交额与量、换手、量比、总 / 流通市值、板块；参数 `venue?`），整张缓存盘中 60 秒、盘后 10 分钟，五千多只一轮约二十秒；`cn.indices` 九个主要指数。行业、地域还没有（只有东方财富给）；有一批取不到整张失败并写原因 |
 
+- **真接口核对**（2026-10-23，AU-5090）：分钟线标的是柱的结束时刻；腾讯 K 线的量主板是手、科创板是股，东方财富北交所是手。腾讯分钟线 `web.ifzq` 会 301 到解析不了的域名，所以 proxy 入口排第一；东方财富在 `beg=0` 时不管 `lmt`、回全部历史，所以没给起点时按根数估一个起点。
 - **限频与熔断**（`http.ts`）：每家一个请求口，串行发；腾讯间隔 150 毫秒、东方财富 1.2 秒加 0–0.4 秒抖动、通达信 1 秒；403 不重试；连续 3 次失败停 1 分钟，期间直接报原因。腾讯 K 线的三个入口各自冷却 2 分钟。
 - **实时 K 线**：没有推送，盘中每 10 秒取最近两根，有变化才推；失败经 `onStatus` 报原因。
-- **还没有**：逐笔、盘口、回放、复权因子、全市场快照与涨停池等数据集（等数据集契约 #441）。
+- **还没有**：逐笔、盘口、回放、复权因子、龙虎榜、板块、异动等数据集（跟踪票 #626 与 #462）。东方财富从部分网络（2026-10-23 的 AU-5090）经常被对端断开，这时涨停四池取不到，原因照常传到前端。
+- **测试车道**：模拟行情（`dev/sim-source.ts`）带同编号的四个池和连板梯队、市场情绪（市场包 `sim/cn-pools.ts`，模拟 A 股品种，确定性），给前端的 A 股看板与浏览器测试用。
 - **交易日历**：市场包 `rules-cn.ts` 的 `TRADING_CALENDARS.cn`，2015–2025 照搬 exchange_calendars 的 XSHG 预置休市日，2026 手写。
 - **开发 / 测试**：`dev/fake-ashare.ts` 是本机的假上游（确定性算出来的数据，不是真行情）；开发入口 `KATANA_ASHARE`：不设 = 连真上游，`off` = 不装配，JSON `{endpoints}` = 指向假上游。打包检查扫 `startFakeAshare`、`KATANA_ASHARE`。
 

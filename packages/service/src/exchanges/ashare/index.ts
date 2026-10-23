@@ -3,16 +3,28 @@
 // 上游都是公开网页接口，不是官方 API，随时会变，只做本机使用（#462 调研笔记第 0 节第 6 条）：
 //   品种目录：通达信盘后包（directory.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
 // 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）。
-// 这一版不给：逐笔、盘口、回放（以后各自一票）；复权因子、全市场快照、指数与涨停池这些数据集，等数据集契约（#441）合了再接。
+//   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）。
+// 这一版不给：逐笔、盘口、回放（以后各自一票）；复权因子、龙虎榜、板块、异动这些数据集各自一票（#626）。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
 
-import { CAPABILITY_IDS, type Capability, type SourceInfo } from '@katanaview/market/wire'
+import {
+  CAPABILITY_IDS,
+  CN_DERIVED,
+  CN_POOLS,
+  describeDataset,
+  WireError,
+  type Capability,
+  type DatasetTable,
+  type SourceInfo,
+} from '@katanaview/market/wire'
 import type { SourceAdapter } from '../../sources.ts'
 import { createBars } from './bars.ts'
+import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.ts'
 import { createPackageSource, directoryOf } from './directory.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
-import { createProvider } from './http.ts'
+import { createProvider, UpstreamError } from './http.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
+import { createPools, EASTMONEY_TOPIC_URL, isDerivedId, isPoolId } from './pools.ts'
 import { createQuotes } from './quotes.ts'
 import { ASHARE_VENUES, FIRST_TIME } from './symbols.ts'
 import { TDX_PACKAGE_URL } from './tdx-package.ts'
@@ -25,6 +37,8 @@ export type AshareEndpoints = {
   tencentKline: readonly string[]
   tencentQuote: string
   eastmoneyKline: string
+  /** 东方财富 push2ex（涨停四池）的根地址。 */
+  eastmoneyTopic: string
   tdxPackage: string
 }
 
@@ -32,6 +46,7 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   tencentKline: TENCENT_KLINE_HOSTS,
   tencentQuote: TENCENT_QUOTE_URL,
   eastmoneyKline: EASTMONEY_KLINE_URL,
+  eastmoneyTopic: EASTMONEY_TOPIC_URL,
   tdxPackage: TDX_PACKAGE_URL,
 }
 
@@ -52,6 +67,7 @@ export function ashareInfo(): SourceInfo {
   capabilities.directory = { ok: true }
   capabilities.bars = { ok: true, intervals: { list: NATIVE_INTERVALS, synthesized: [] } }
   capabilities.quotes = { ok: true }
+  capabilities.query = { ok: true }
   capabilities.trades = unsupported('A 股公开数据这一版还没接逐笔')
   capabilities.depth = unsupported('A 股公开数据这一版还没接盘口（腾讯快照只有五档）')
   capabilities.replay = unsupported('A 股公开数据这一版还没接回放')
@@ -66,6 +82,29 @@ export function ashareInfo(): SourceInfo {
     firstTime: FIRST_TIME,
     state: 'ready',
     capabilities,
+    datasets: [...CN_POOLS, ...CN_DERIVED]
+      .map((definition) =>
+        describeDataset(definition, {
+          refresh: { kind: 'interval', seconds: 60 },
+          origin: {
+            provider: 'eastmoney',
+            official: false,
+            note: '东方财富公开网页接口，不是官方接口，随时可能变；上游只留约 30 天',
+          },
+        }),
+      )
+      .concat(ashareDatasetSpecs()),
+  }
+}
+
+/** 上游的失败换成线上的原因（#441）：前端照原样显示原因，不当成空表。 */
+async function withReason(run: () => Promise<DatasetTable>): Promise<DatasetTable> {
+  try {
+    return await run()
+  } catch (error) {
+    if (error instanceof UpstreamError)
+      throw new WireError('source_error', error.message, { code: error.failure, text: error.message })
+    throw error
   }
 }
 
@@ -77,10 +116,10 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
     { kline: endpoints.tencentKline, quote: endpoints.tencentQuote },
     options.now,
   )
-  const eastmoney = createEastmoney(
-    createProvider({ ...common, name: '东方财富', gapMs: 1200, jitterMs: 400 }),
-    endpoints.eastmoneyKline,
-  )
+  // 东方财富的 K 线与涨停池共用一个请求口：限频按 IP 算，一队串行（#447 调研笔记第 2 节）。
+  const eastmoneyProvider = createProvider({ ...common, name: '东方财富', gapMs: 1200, jitterMs: 400 })
+  const eastmoney = createEastmoney(eastmoneyProvider, endpoints.eastmoneyKline)
+  const pools = createPools(eastmoneyProvider, { url: endpoints.eastmoneyTopic, now: options.now })
   const packages = createPackageSource({
     tdx: createProvider({ ...common, name: '通达信盘后包', gapMs: 1000, timeoutMs: 90_000 }),
     dataDir: options.dataDir,
@@ -90,12 +129,24 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   })
   const bars = createBars({ tencent, eastmoney, now: options.now })
   const quotes = createQuotes({ tencent, now: options.now, log: options.log })
+  const datasets = createDatasets({ tencent, latestPackage: packages.latest, now: options.now })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
   const source = {
     feed: { getBars: bars.getBars, subscribeBars: bars.subscribeBars },
     directory: async () => directoryOf((await packages.latest()).rows),
     subscribeQuotes: quotes.subscribe,
+    query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
+      if (isMarketDataset(dataset)) return datasets.query(dataset, params)
+      const definition = [...CN_POOLS, ...CN_DERIVED].find((item) => item.id === dataset)
+      if (!definition) throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
+      const parsed = definition.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      const { date } = parsed.data as { date?: string }
+      if (isDerivedId(dataset)) return withReason(() => pools.derived(dataset, date, signal))
+      if (isPoolId(dataset)) return withReason(() => pools.query(dataset, date, signal))
+      throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
+    },
   }
   return { info: () => info, open: () => source }
 }

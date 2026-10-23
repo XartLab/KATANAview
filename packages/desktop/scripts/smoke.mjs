@@ -151,7 +151,7 @@ const screenshotScreen = (name) => {
           self.onmessage = async ({ data: { url, token } }) => {
             const reply = await fetch(url + '/ticket', { method: 'POST', headers: { authorization: 'Bearer ' + token } })
             const { ticket } = await reply.json()
-            const connect = () => new WebSocket(url.replace('http', 'ws') + '/ws', ['katana.v3', 'ticket.' + ticket])
+            const connect = () => new WebSocket(url.replace('http', 'ws') + '/ws', ['katana.v4', 'ticket.' + ticket])
             const first = connect()
             const connected = await wait(first)
             first.close(1000)
@@ -169,8 +169,8 @@ const screenshotScreen = (name) => {
   check(
     worker.connected?.opened === true &&
       worker.connected.frame?.type === 'hello' &&
-      worker.connected.protocol === 'katana.v3',
-    'Worker 换到票据、连上 WebSocket（Origin katana://app），收到 hello，子协议是 katana.v3',
+      worker.connected.protocol === 'katana.v4',
+    'Worker 换到票据、连上 WebSocket（Origin katana://app），收到 hello，子协议是 katana.v4',
   )
   check(worker.reusedOpened === false, '同一张票据第二次用被拒（一次性）')
 

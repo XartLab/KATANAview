@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { SimClock } from './sim-feed'
+import { SIM_INSTRUMENTS } from './sim-market'
+import { isTradingDay } from '../rules'
+import { cnLadderRows, cnSentimentRow } from '../cn-pools-derived'
+import { CN_DERIVED } from '../wire/cn/derived'
+import { CN_POOLS } from '../wire/cn/pools'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
+import { WireError } from '../wire/protocol'
+
+// 模拟 A 股的涨停四池（#627）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
+// 和真实源同样的编号与字段（market wire/cn/pools.ts），前端的 A 股看板与浏览器测试拿它当夹具：模拟 A 股品种各放进一个池，
+// 价格是品种的基准价，涨跌幅是它那一板的涨跌停幅度，连板数随交易日变（1 到 3 循环），同一天取两次逐项相等。
+// 连板梯队与市场情绪（#631）用同一组纯函数从这四个模拟池算，不另造数。
+// 取不到的情形照真实源：日子还没到、09:25 之前的今天回 not_ready，不是交易日回 non_trading_day。
+
+const DAY = 86_400_000
+const BEIJING = 8 * 3_600_000
+const PROVIDER = 'sim'
+
+/** 能力声明里的四项。 */
+export const simCnPoolSpecs = (): DatasetSpec[] =>
+  [...CN_POOLS, ...CN_DERIVED].map((definition) =>
+    describeDataset(definition, {
+      refresh: { kind: 'interval', seconds: 60 },
+      origin: { provider: PROVIDER, official: false, note: 'Deterministic simulated data, not a real market' },
+    }),
+  )
+
+export const isSimCnPool = (dataset: string): boolean =>
+  [...CN_POOLS, ...CN_DERIVED].some((definition) => definition.id === dataset)
+
+const byCode = (code: string) => SIM_INSTRUMENTS.find((instrument) => instrument.code === code)!
+
+/** 那天北京时间 hh:mm 的毫秒 epoch。 */
+const at = (date: string, hh: number, mm: number) => Date.parse(`${date}T00:00:00Z`) - BEIJING + (hh * 60 + mm) * 60_000
+
+/** 上一个交易日。 */
+function previousDay(date: string): string {
+  let time = Date.parse(`${date}T00:00:00Z`)
+  do time -= DAY
+  while (!isTradingDay(new Date(time).toISOString().slice(0, 10), 'cn'))
+  return new Date(time).toISOString().slice(0, 10)
+}
+
+function common(code: string, changePercent: number): DatasetRow {
+  const instrument = byCode(code)
+  const price = instrument.sim.price
+  return {
+    symbol: instrument.ref,
+    name: instrument.name ?? instrument.code,
+    price,
+    changePercent,
+    amount: Math.round(price * instrument.sim.volume * 240),
+    floatMarketCap: Math.round(price * 1e9),
+    marketCap: Math.round(price * 2e9),
+    turnoverRate: 3.5,
+    industry: null,
+  }
+}
+
+function rows(dataset: string, date: string): DatasetRow[] {
+  const streak = 1 + (Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY) % 3)
+  switch (dataset) {
+    case 'cn.limitUp':
+      return [
+        {
+          ...common('605990', 10),
+          streak,
+          firstSealedAt: at(date, 9, 30),
+          lastSealedAt: at(date, 10, 15),
+          sealAmount: 3e8,
+          breaks: 1,
+          statDays: streak,
+          statCount: streak,
+        },
+        {
+          ...common('309790', 20),
+          streak: 1,
+          firstSealedAt: at(date, 9, 25),
+          lastSealedAt: at(date, 9, 25),
+          sealAmount: 8e7,
+          breaks: 0,
+          statDays: 1,
+          statCount: 1,
+        },
+      ]
+    case 'cn.broken':
+      return [
+        {
+          ...common('689990', 12.5),
+          limitPrice: Math.round(byCode('689990').sim.price * 1.2 * 100) / 100,
+          firstSealedAt: at(date, 10, 0),
+          breaks: 3,
+          amplitude: 15.2,
+          speed: -0.8,
+        },
+      ]
+    case 'cn.limitDown':
+      return [{ ...common('004997', -5), streak: 2, lastSealedAt: at(date, 14, 5), sealAmount: 3e6, opens: 0 }]
+    case 'cn.prevLimitUp': {
+      // 昨天涨停的：沪主板（连板数大于 1 时，今天接着封）、科创板（今天炸板）、北交所（今天没涨停）。
+      const prev = (code: string, changePercent: number, prevStreak: number, limit: number): DatasetRow => ({
+        ...common(code, changePercent),
+        limitPrice: Math.round(byCode(code).sim.price * limit * 100) / 100,
+        prevStreak,
+        prevSealedAt: at(previousDay(date), 14, 30),
+        amplitude: 8,
+        speed: 0.2,
+        statDays: prevStreak,
+        statCount: prevStreak,
+      })
+      return [
+        ...(streak > 1 ? [prev('605990', 10, streak - 1, 1.1)] : []),
+        prev('689990', 12.5, 1, 1.2),
+        prev('920999', 8, 1, 1.3),
+      ]
+    }
+    default:
+      return []
+  }
+}
+
+/** 取一个模拟池；参数不对抛 invalid_request。 */
+export async function querySimCnPool(
+  clock: Pick<SimClock, 'now'>,
+  dataset: string,
+  params: Record<string, unknown>,
+): Promise<DatasetTable> {
+  const definition = [...CN_POOLS, ...CN_DERIVED].find((item) => item.id === dataset)
+  if (!definition) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
+  const parsed = definition.params.safeParse(params)
+  if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+  const now = clock.now()
+  const local = new Date(now + BEIJING)
+  const today = local.toISOString().slice(0, 10)
+  const date = (parsed.data as { date?: string }).date ?? today
+  if (date > today || (date === today && local.getUTCHours() * 60 + local.getUTCMinutes() < 9 * 60 + 25))
+    throw new WireError('source_error', `${date} 的数据还没出`, { code: 'not_ready', text: `${date} 的数据还没出` })
+  if (!isTradingDay(date, 'cn'))
+    throw new WireError('source_error', `${date} 不是交易日`, { code: 'non_trading_day', text: `${date} 不是交易日` })
+  const asOf = Math.min(now, at(date, 15, 0))
+  const pools = {
+    limitUp: rows('cn.limitUp', date),
+    broken: rows('cn.broken', date),
+    limitDown: rows('cn.limitDown', date),
+    prevLimitUp: rows('cn.prevLimitUp', date),
+  }
+  const table =
+    dataset === 'cn.ladder'
+      ? cnLadderRows(pools)
+      : dataset === 'cn.sentiment'
+        ? [cnSentimentRow(date, pools)]
+        : rows(dataset, date)
+  return { dataset, asOf, availableAt: asOf, source: { provider: PROVIDER, fallback: false }, rows: table }
+}
