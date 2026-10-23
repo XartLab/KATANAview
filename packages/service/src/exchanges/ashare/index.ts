@@ -3,12 +3,14 @@
 // 上游都是公开网页接口，不是官方 API，随时会变，只做本机使用（#462 调研笔记第 0 节第 6 条）：
 //   品种目录：通达信盘后包（directory.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
 // 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）。
-// 这一版不给：逐笔、盘口、回放（以后各自一票）；复权因子、全市场快照、指数与涨停池这些数据集，等数据集契约（#441）合了再接。
+// 数据集（能力 query，datasets.ts）：全市场快照 cn.snapshot、主要指数 cn.indices。
+// 这一版不给：逐笔、盘口、回放（以后各自一票）；复权因子、涨停池这些数据集各自一票。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
 
 import { CAPABILITY_IDS, type Capability, type SourceInfo } from '@katanaview/market/wire'
 import type { SourceAdapter } from '../../sources.ts'
 import { createBars } from './bars.ts'
+import { ashareDatasetSpecs, createDatasets } from './datasets.ts'
 import { createPackageSource, directoryOf } from './directory.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createProvider } from './http.ts'
@@ -52,6 +54,7 @@ export function ashareInfo(): SourceInfo {
   capabilities.directory = { ok: true }
   capabilities.bars = { ok: true, intervals: { list: NATIVE_INTERVALS, synthesized: [] } }
   capabilities.quotes = { ok: true }
+  capabilities.query = { ok: true }
   capabilities.trades = unsupported('A 股公开数据这一版还没接逐笔')
   capabilities.depth = unsupported('A 股公开数据这一版还没接盘口（腾讯快照只有五档）')
   capabilities.replay = unsupported('A 股公开数据这一版还没接回放')
@@ -66,6 +69,7 @@ export function ashareInfo(): SourceInfo {
     firstTime: FIRST_TIME,
     state: 'ready',
     capabilities,
+    datasets: ashareDatasetSpecs(),
   }
 }
 
@@ -90,12 +94,14 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   })
   const bars = createBars({ tencent, eastmoney, now: options.now })
   const quotes = createQuotes({ tencent, now: options.now, log: options.log })
+  const datasets = createDatasets({ tencent, latestPackage: packages.latest, now: options.now })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
   const source = {
     feed: { getBars: bars.getBars, subscribeBars: bars.subscribeBars },
     directory: async () => directoryOf((await packages.latest()).rows),
     subscribeQuotes: quotes.subscribe,
+    query: datasets.query,
   }
   return { info: () => info, open: () => source }
 }

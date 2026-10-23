@@ -260,7 +260,13 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       fields[32] = String(round((day.close / day.prevClose - 1) * 100))
       fields[33] = String(day.high)
       fields[34] = String(day.low)
+      fields[35] = `${day.close}/${day.volume}/${day.amount}`
+      fields[36] = String(day.volume)
       fields[37] = String(round(day.amount / 10_000, 4))
+      fields[38] = '0.5'
+      fields[44] = String(round((security.base * 1_000_000) / 100_000_000))
+      fields[45] = String(round((security.base * 2_000_000) / 100_000_000))
+      fields[49] = '1.2'
       fields[47] = String(round(day.prevClose * 1.1))
       fields[48] = String(round(day.prevClose * 0.9))
       parts.push(
