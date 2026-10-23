@@ -4,6 +4,7 @@ import { RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
 import { installGlobalLogging } from './logging/global'
+import { installTruncationTitles } from './ui/truncation-title'
 import { localService } from './connections/local-service'
 import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
 import { startServiceFeeds } from './connections/service-feeds'
@@ -79,6 +80,8 @@ import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow)
 // 没人接住的异常（error、unhandledrejection）记进日志面板。
 const stopGlobalLogging = installGlobalLogging()
 import.meta.hot?.dispose(stopGlobalLogging)
+const stopTruncationTitles = installTruncationTitles()
+import.meta.hot?.dispose(stopTruncationTitles)
 installAgentBridge(controller)
 // 外观（主题、减少透明度）在第一次渲染之前套到根节点，之后跟着个人偏好走。
 const stopAppearance = followAppearance(controller)
