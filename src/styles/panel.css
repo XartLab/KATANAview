@@ -1320,6 +1320,21 @@
   width: 12px;
   height: 12px;
 }
+/* 窄屏（#476 P-09，WCAG 1.4.10 回流：320 像素宽不丢内容）：视口窄到 480 以下，图例的值那一段折到下一行，不再在行尾截成省略号。
+   宽屏照 TradingView 保持单行（折行要用户开「Wrap Text」）；这里是窄屏的回流，按视口宽（放大到 400% 时 1280 像素的屏就是 320）。 */
+@media (max-width: 480px) {
+  .kc-legend-row {
+    flex-wrap: wrap;
+    overflow: visible;
+    row-gap: 0;
+  }
+  .kc-legend-row > .kc-legend-vals {
+    flex: 1 1 auto;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+}
 /* 数据窗口开着时，图例一行写不下就在绘图区的边上截断，不盖到旁边的数据窗口上；关着时不动绘图区，默认外观跟没有这一栏之前一样。 */
 .kc-chart.has-data-window .kc-chart-plot {
   overflow: hidden;

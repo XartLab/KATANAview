@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { laneClient, type Lane } from './lanes'
-import { SERVICE_URL } from './local-service-support'
+import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
+import { FIXED_TIME } from './support'
 
-// 窄屏（#476，来自 #470 的 P-08）：320 像素宽（WCAG 1.4.10 回流，放大到 400% 时 1280 像素的屏就是这个宽）下，
+// 窄屏（#476，来自 #470 的 P-08、P-09）：320 像素宽（WCAG 1.4.10 回流，放大到 400% 时 1280 像素的屏就是这个宽）下，
 // 「连接」窗口不横向滚动，表格改上下堆叠，没有一个字一行的单元格。走完整界面，没有截图，只断言用户看到的版式。
 test.use({ viewport: { width: 320, height: 640 } })
 
@@ -92,4 +93,48 @@ test('narrow-connections: 表格行上下堆叠：灯、名字在上，说明在
   // 说明在名字下面，不在它右边；说明的宽度够排字（不是被挤成一条）。
   expect(detail!.y).toBeGreaterThanOrEqual(name!.y + name!.height - 1)
   expect(detail!.width).toBeGreaterThan(150)
+})
+
+// P-09：整个应用在 320 宽下，图表的图例不在行尾截成省略号（值折到下一行），图例与绘图栏都在视口里。
+test.describe('narrow-chart', () => {
+  test.use({ baseURL: APP_ORIGIN })
+
+  test('narrow-chart: 320 像素宽，图例的值折行不截断，图例与绘图栏的外框在视口内', async ({ page }) => {
+    const lane = await lanes.create(FIXED_TIME)
+    made.set(page, lane)
+    await page.addInitScript((endpoint) => {
+      Object.assign(window, {
+        katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+      })
+    }, lane.endpoint)
+    await page.clock.setFixedTime(FIXED_TIME)
+    await page.goto('/')
+    await page.getByRole('button', { name: '连接模拟行情' }).click()
+    const legend = page.locator('.kc-legend').first()
+    const values = legend.locator('.kc-legend-vals').first()
+    await expect(values).toContainText('开')
+    await expect(values).toContainText('量')
+
+    // 值那一段没有被截：内容宽不超过它自己的框，也没有被行的 overflow 剪掉。
+    expect(await values.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    const viewport = page.viewportSize()!
+    for (const [name, box] of [
+      ['图例', await legend.boundingBox()],
+      ['绘图栏', await page.locator('.kc-drawing-rail').boundingBox()],
+    ] as const) {
+      expect(box, name).not.toBeNull()
+      expect(box!.x, name).toBeGreaterThanOrEqual(0)
+      expect(box!.y, name).toBeGreaterThanOrEqual(0)
+      expect(box!.x + box!.width, name).toBeLessThanOrEqual(viewport.width)
+      expect(box!.y + box!.height, name).toBeLessThanOrEqual(viewport.height)
+    }
+    // 绘图栏的工具多于一屏放得下的：栏自己能滚，键盘聚焦到最后一个工具它会滚进来（不是被剪掉）。
+    const rail = page.locator('.kc-drawing-rail')
+    const last = rail.locator('.kc-rail-tool').last()
+    await last.focus()
+    const lastBox = (await last.boundingBox())!
+    const railBox = (await rail.boundingBox())!
+    expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(railBox.y + railBox.height + 1)
+    expect(lastBox.y).toBeGreaterThanOrEqual(railBox.y - 1)
+  })
 })
