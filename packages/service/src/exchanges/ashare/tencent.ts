@@ -9,6 +9,8 @@
 // - 行情快照 qt.gtimg.cn/q=sh600519,sz000001,…（GBK，`~` 分隔，一批不超过 50 个）：3 现价、4 昨收（交易所口径）、5 开、30 时间、32 涨跌幅%、
 //   33 高、34 低、35「价/量/额（元）」、37 成交额（万元，取了整）、47 涨停价、48 跌停价。不认识的代码回 v_pv_none_match。
 //   成交额取 35 的第三段（精确到元）；没有才用 37 × 1 万（2026-10-23 实测 600519：35 是 5576216948，37 是 557622）。
+//   全市场快照另用：1 名称、36 成交量（手，科创板是股，与 K 线同）、38 换手率 %、44 流通市值（亿元）、45 总市值（亿元）、49 量比
+//   （2026-10-23 实测 600519：36 是 42491、38 是 0.34、44 与 45 是 16482.20、49 是 1.04）。
 // - 北交所：K 线只回最新 1 根、分钟线为空（2026-09-20 实测），北交所的 K 线不走这里（东方财富，见 eastmoney.ts）。
 // - 量：K 线是手，科创板是股（symbols.ts 的 volumeScale）。K 线没有成交额。
 
@@ -89,7 +91,19 @@ export type TencentQuote = Quote24h & {
   limitDown: number | null
   /** 行情时间（北京时间 YYYYMMDDHHMMSS）。 */
   stamp: string
+  name: string
+  /** 成交量（股）。 */
+  volume: number | null
+  /** 换手率（%）、量比；没有的是 null。 */
+  turnoverRate: number | null
+  volumeRatio: number | null
+  /** 总市值、流通市值（元）；指数、基金没有是 null。 */
+  marketCap: number | null
+  floatMarketCap: number | null
 }
+
+const YI = 100_000_000
+const scaled = (value: number | null, by: number) => (value === null ? null : value * by)
 
 const optional = (value: string | undefined): number | null => {
   if (value === undefined || value.trim() === '') return null
@@ -109,6 +123,8 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
     const prevClose = optional(fields[4])
     if (last === null || prevClose === null || !/^\d{14}$/.test(fields[30])) throw malformed('腾讯行情')
     const amount = optional(fields[35].split('/')[2]) ?? (optional(fields[37]) ?? 0) * 10_000
+    // 科创板（sh688、sh689）的量是股，别的是手（symbols.ts 的 volumeScale）。
+    const lots = /^sh68[89]/.test(match[1]) ? 1 : 100
     quotes.set(match[1], {
       last,
       prevClose,
@@ -117,6 +133,12 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
       limitUp: optional(fields[47]) || null,
       limitDown: optional(fields[48]) || null,
       stamp: fields[30],
+      name: fields[1],
+      volume: scaled(optional(fields[36]), lots),
+      turnoverRate: optional(fields[38]),
+      volumeRatio: optional(fields[49]),
+      marketCap: scaled(optional(fields[45]), YI),
+      floatMarketCap: scaled(optional(fields[44]), YI),
     })
   }
   return quotes

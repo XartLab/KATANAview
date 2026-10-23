@@ -159,14 +159,9 @@ describe('连接器', () => {
   it('能力声明列出四个池和由它算的连板梯队、市场情绪，能力 query 打开', () => {
     const info = ashareInfo()
     expect(info.capabilities.query?.ok).toBe(true)
-    expect(info.datasets?.map((spec) => spec.id)).toEqual([
-      'cn.limitUp',
-      'cn.broken',
-      'cn.limitDown',
-      'cn.prevLimitUp',
-      'cn.ladder',
-      'cn.sentiment',
-    ])
+    expect(info.datasets?.map((spec) => spec.id)).toEqual(
+      expect.arrayContaining(['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp', 'cn.ladder', 'cn.sentiment']),
+    )
     expect(info.datasets?.[0].origin.official).toBe(false)
   })
 

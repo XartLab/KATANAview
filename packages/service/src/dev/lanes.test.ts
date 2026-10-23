@@ -177,7 +177,7 @@ describe('车道隔离', () => {
     const lane = await newLane(port, T1)
     const ticket = await getTicket(port, ORIGIN, lane.token)
     await control(port, 'DELETE', `/__test/lanes/${lane.lane}`)
-    expect(await upgrade({ port, protocols: ['katana.v3', `ticket.${ticket}`] })).toMatchObject({
+    expect(await upgrade({ port, protocols: ['katana.v4', `ticket.${ticket}`] })).toMatchObject({
       opened: false,
       status: 401,
     })

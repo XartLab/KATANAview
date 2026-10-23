@@ -219,3 +219,94 @@ describe('实时行情', () => {
     expect(paths('/qt/')).toEqual(['/qt/q=sh600519,bj920992,sh999999'])
   })
 })
+
+describe('数据集', () => {
+  it('能力声明里有 cn.snapshot 与 cn.indices', () => {
+    const info = ashareInfo()
+    expect(info.capabilities.query?.ok).toBe(true)
+    expect(info.datasets?.map((spec) => spec.id)).toEqual([
+      'cn.limitUp',
+      'cn.broken',
+      'cn.limitDown',
+      'cn.prevLimitUp',
+      'cn.ladder',
+      'cn.sentiment',
+      'cn.snapshot',
+      'cn.indices',
+    ])
+  })
+
+  it('全市场快照：只有股票（ETF、指数不进），单位换成元与股，带板块；asOf 是行情时间', async () => {
+    const source = await connect()
+    const table = await source.query!('cn.snapshot', {}, signal)
+    expect(table.rows.map((row) => String(row.symbol)).sort((a, b) => a.localeCompare(b))).toEqual([
+      '000001@szse',
+      '000004@szse',
+      '300750@szse',
+      '600519@sse',
+      '688981@sse',
+      '920992@bse',
+    ])
+    const moutai = table.rows.find((row) => row.symbol === '600519@sse')!
+    const star = table.rows.find((row) => row.symbol === '688981@sse')!
+    expect(moutai).toMatchObject({ name: '贵州茅台', board: 'main', turnoverRate: 0.5, volumeRatio: 1.2 })
+    // 主板的量是手 × 100，科创板本来就是股；成交额是第 35 位的元；市值是亿元 × 1 亿。
+    expect(moutai.volume).toBe(Number(moutai.amount) / Number(moutai.last))
+    expect(star.volume).toBe(Number(star.amount) / Number(star.last))
+    expect(moutai.marketCap).toBe(1500 * 2_000_000)
+    expect(moutai.floatMarketCap).toBe(1500 * 1_000_000)
+    expect(table.asOf).toBe(utc('2026-10-22T07:00:03'))
+    expect(table.availableAt).toBe(EVENING)
+    expect(table.source).toEqual({ provider: 'tencent', fallback: false })
+
+    const bse = await source.query!('cn.snapshot', { venue: 'bse' }, signal)
+    expect(bse.rows.map((row) => row.symbol)).toEqual(['920992@bse'])
+    // 盘后 10 分钟内给缓存的那张，不再问一遍全市场。
+    expect(paths('/qt/')).toHaveLength(1)
+  })
+
+  it('主要指数：九个一行一个；上游漏掉的照样占一行、各列空着', async () => {
+    const source = await connect()
+    const table = await source.query!('cn.indices', {}, signal)
+    expect(table.rows).toHaveLength(9)
+    expect(table.rows.slice(0, 3)).toEqual([
+      expect.objectContaining({ symbol: '000001@sse', name: '上证指数' }),
+      expect.objectContaining({ symbol: '399001@szse', name: '深证成指' }),
+      { symbol: '399006@szse', name: null, last: null, changePercent: null, amount: null },
+    ])
+  })
+
+  it('全市场快照：快照里漏掉的股票不悄悄少行，行情各列是空', async () => {
+    fake = await startFakeAshare({ now: () => EVENING, missingQuotes: ['600519'] })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
+    const table = await source.query!('cn.snapshot', {}, signal)
+    expect(table.rows).toHaveLength(6)
+    expect(table.rows.find((row) => row.symbol === '600519@sse')).toEqual({
+      symbol: '600519@sse',
+      name: '贵州茅台',
+      board: 'main',
+      last: null,
+      changePercent: null,
+      amount: null,
+      volume: null,
+      turnoverRate: null,
+      volumeRatio: null,
+      marketCap: null,
+      floatMarketCap: null,
+    })
+  })
+
+  it('取不到：原因写清楚，不回空表也不拼残缺的表；参数不对、没有的数据集各自报错', async () => {
+    const source = await connect()
+    fake!.fail('qt', 403)
+    await expect(source.query!('cn.snapshot', {}, signal)).rejects.toMatchObject({
+      code: 'source_error',
+      reason: { code: 'error' },
+      message: expect.stringContaining('403'),
+    })
+    await expect(source.query!('cn.snapshot', { venue: 'nyse' }, signal)).rejects.toMatchObject({
+      code: 'invalid_request',
+    })
+    await expect(source.query!('cn.unknown', {}, signal)).rejects.toMatchObject({ code: 'not_found' })
+  })
+})

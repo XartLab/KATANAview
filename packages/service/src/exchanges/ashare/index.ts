@@ -3,8 +3,8 @@
 // 上游都是公开网页接口，不是官方 API，随时会变，只做本机使用（#462 调研笔记第 0 节第 6 条）：
 //   品种目录：通达信盘后包（directory.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
 // 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）。
-//   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）。
-// 这一版不给：逐笔、盘口、回放（以后各自一票）；复权因子、全市场快照、指数、龙虎榜、板块、异动这些数据集各自一票（#626）。
+//   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）。
+// 这一版不给：逐笔、盘口、回放（以后各自一票）；复权因子、龙虎榜、板块、异动这些数据集各自一票（#626）。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
 
 import {
@@ -19,6 +19,7 @@ import {
 } from '@katanaview/market/wire'
 import type { SourceAdapter } from '../../sources.ts'
 import { createBars } from './bars.ts'
+import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.ts'
 import { createPackageSource, directoryOf } from './directory.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createProvider, UpstreamError } from './http.ts'
@@ -90,7 +91,7 @@ export function ashareInfo(): SourceInfo {
           note: '东方财富公开网页接口，不是官方接口，随时可能变；上游只留约 30 天',
         },
       }),
-    ),
+    ).concat(ashareDatasetSpecs()),
   }
 }
 
@@ -126,6 +127,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   })
   const bars = createBars({ tencent, eastmoney, now: options.now })
   const quotes = createQuotes({ tencent, now: options.now, log: options.log })
+  const datasets = createDatasets({ tencent, latestPackage: packages.latest, now: options.now })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
   const source = {
@@ -133,6 +135,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
     directory: async () => directoryOf((await packages.latest()).rows),
     subscribeQuotes: quotes.subscribe,
     query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
+      if (isMarketDataset(dataset)) return datasets.query(dataset, params)
       const definition = [...CN_POOLS, ...CN_DERIVED].find((item) => item.id === dataset)
       if (!definition) throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
       const parsed = definition.params.safeParse(params)
