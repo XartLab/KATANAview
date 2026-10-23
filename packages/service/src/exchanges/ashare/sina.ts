@@ -7,7 +7,7 @@
 // - 限频很严：akshare 文档说多次获取容易封 IP，社区实测 1 秒间隔 200 次被封、5 秒可行（#462 调研笔记）。
 //   所以请求口串行、至少隔 5 秒，按需逐只取、结果缓存（factors.ts），不轮询全市场。
 
-import { UpstreamError, type Provider } from './http.ts'
+import { UpstreamError, type Provider } from '../http.ts'
 import { dailyBarTime } from './periods.ts'
 import { tencentSymbol, type AshareSymbol } from './symbols.ts'
 

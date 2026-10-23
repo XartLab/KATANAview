@@ -31,7 +31,7 @@ import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.
 import { createPackageSource, directoryOf } from './directory.ts'
 import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
-import { createProvider, UpstreamError } from './http.ts'
+import { createProvider, UpstreamError } from '../http.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
 import { createPools, EASTMONEY_TOPIC_URL, isDerivedId, isPoolId, type PoolId } from './pools.ts'
 import { createQuotes } from './quotes.ts'

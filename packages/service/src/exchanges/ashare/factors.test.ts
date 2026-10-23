@@ -2,7 +2,7 @@
 // 复权因子：新浪 hfq.js 的解析（假响应照 #462 调研笔记的形状自己写），以及数据集的缓存与报错。
 import { describe, expect, it } from 'vite-plus/test'
 import { createFactors } from './factors.ts'
-import { UpstreamError } from './http.ts'
+import { UpstreamError } from '../http.ts'
 import { parseFactors, type Factor, type Sina } from './sina.ts'
 
 const utc = (text: string) => Date.parse(`${text}Z`)

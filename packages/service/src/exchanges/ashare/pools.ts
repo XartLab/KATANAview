@@ -23,7 +23,7 @@
 import { boardOf, cnLadderRows, cnSentimentRow, isTradingDay, type CnPools } from '@katanaview/market'
 import { WireError, type DatasetRow, type DatasetTable } from '@katanaview/market/wire'
 import { createArchive, type Archive } from './archive.ts'
-import { decodeJson, UpstreamError, type Provider } from './http.ts'
+import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { beijingDate } from './periods.ts'
 import { ASHARE_VENUES, refOf } from './symbols.ts'
 

@@ -11,7 +11,7 @@
 // 请求里的日期不可信（笔记第 3 节）：data.date 对不上、或者有一行的首封时间不在那天，都当作上游拿别的日子顶上，不拿来冒充。
 
 import type { DatasetRow } from '@katanaview/market/wire'
-import { decodeJson, UpstreamError, type Provider } from './http.ts'
+import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { beijingDate } from './periods.ts'
 import { stockRef } from './pools.ts'
 
