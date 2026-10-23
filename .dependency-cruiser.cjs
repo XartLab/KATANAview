@@ -366,7 +366,7 @@ module.exports = {
         path: '^src/',
         pathNot:
           '^src/(styles|logging|time|hotkeys|i18n|ui|connections|ledger|execution|analysis|panels|workspace|agent|shell)/' +
-          '|^src/(main|router)\\.tsx$|^src/(flow-worker|paint-worker|painters)\\.ts$',
+          '|^src/(main|router)\\.tsx$|^src/(flow-worker|paint-worker|script-worker|painters)\\.ts$',
       },
       to: {},
     },

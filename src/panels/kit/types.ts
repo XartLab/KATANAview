@@ -83,7 +83,15 @@ export type LayerInput =
  * 面板上叠加的对象（图表上的指标实例等）：ref 指向注册表条目。
  * collapsed：副图收成细条（只存 true；没有副图的图层上没有意义）。
  */
-export type Layer = { id: string; ref: string; hidden: boolean; collapsed?: boolean; params?: LayerParams }
+/** script：指标脚本图层（ref 为 `script`）的定义文本（声明 + 源码的 JSON，决策记录 0036）。 */
+export type Layer = {
+  id: string
+  ref: string
+  hidden: boolean
+  collapsed?: boolean
+  params?: LayerParams
+  script?: string
+}
 
 /** 存进工作区的面板配置：设置只存与默认值不同的项。 */
 export type PanelConfig = {
@@ -125,7 +133,7 @@ export type PanelAction =
   | { type: 'showAllTools' }
   | { type: 'resetTab'; tab: string }
   /** params：只存与默认值不同的项（例：比较图层的品种）。 */
-  | { type: 'addLayer'; ref: string; params?: LayerParams }
+  | { type: 'addLayer'; ref: string; params?: LayerParams; script?: string }
   | { type: 'layer'; id: string; hidden?: boolean; collapsed?: boolean; remove?: boolean; params?: LayerParams }
   /** 图层挪到第 to 位（从 0 数；超出夹到头 / 尾）：副图的先后就是图层的先后。 */
   | { type: 'moveLayer'; id: string; to: number }

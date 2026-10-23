@@ -6,7 +6,6 @@ import {
   inferPrecision,
   previousDayClose,
   SERIES_TYPES,
-  studyDef,
   type Bar,
   type BarTimeParts,
   type ButtonsMode,
@@ -55,7 +54,8 @@ import {
   tpoOptions,
   type PriceGrid,
 } from './shared'
-import { studyLabel } from './studies'
+import { subscribeScriptOutputs } from '../../analysis/script/study'
+import { layerDef, studyLabel } from './studies'
 import { lastPriceShown, prevCloseShown, styleOptions, symbolLabelParts } from './style-appearance'
 import { timeFormatOptions } from './time-axis'
 import type { ChartStatus } from './trade-feed'
@@ -418,6 +418,15 @@ export function LiveChart({
     onLegend(readLegend(api, hovered.current, series.current))
   }, [api, studies, onLegend])
 
+  // 指标脚本在 Worker 里算（决策记录 0036）：算完让图重算一次、图例跟着刷新。
+  useEffect(() => {
+    if (!api || !studies.some((spec) => spec.def)) return
+    return subscribeScriptOutputs(() => {
+      api.refreshStudies()
+      onLegend(readLegend(api, hovered.current, series.current))
+    })
+  }, [api, studies, onLegend])
+
   // 比较的品种（#146）：每个一条加上的序列，接它自己的数据源（往左补到主序列最早那一根）。数据到了刷新一次图例。
   const compareStatus = useRef(onCompareStatus)
   compareStatus.current = onCompareStatus
@@ -669,7 +678,7 @@ export function exportChartData(ctx: PanelContext) {
   const layers = ctx.instance.config.layers
   const studies = chart.studyData().flatMap((data) => {
     const layer = layers.find((item) => item.id === data.id)
-    const def = layer && studyDef(layer.ref)
+    const def = layer && layerDef(layer)
     return def ? [{ label: studyLabel(def, layer.params), precision: data.precision, plots: data.plots }] : []
   })
   const { precision, timeZone } = chart.options()

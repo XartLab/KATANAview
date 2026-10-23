@@ -140,6 +140,15 @@ describe('设置模型', () => {
     expect(isLayer({ id: 'l1', ref: 'rsi', hidden: false })).toBe(true)
   })
 
+  it('指标脚本图层：定义文本存在 script 上，太长的拒绝', () => {
+    const added = addLayer(emptyConfig(), 'script', 'l1', undefined, '{"title":"x"}')
+    if (typeof added === 'string') throw new Error(added)
+    expect(added.layers[0]).toEqual({ id: 'l1', ref: 'script', hidden: false, script: '{"title":"x"}' })
+    expect(isLayer(added.layers[0])).toBe(true)
+    expect(typeof addLayer(emptyConfig(), 'script', 'l1', undefined, 'x'.repeat(40_000))).toBe('string')
+    expect(isLayer({ id: 'l1', ref: 'script', hidden: false, script: 1 })).toBe(false)
+  })
+
   it('图层折叠只存 true（展开就去掉）；折叠的类型不对不收；moveLayer 按下标挪、超出夹到头尾、没有的 id 报错', () => {
     const base = ['a', 'b', 'c'].reduce((config, id) => {
       const next = addLayer(config, 'rsi', id)

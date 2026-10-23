@@ -14,7 +14,7 @@ export default defineConfig({
   // 国际化（#382）：lingui 插件在导入时编译 PO 目录，并用原生的宏转换展开 t / <Trans>（不经 Babel）。
   // 两个 Worker 是单独打的包，插件要另给一份（不给会在 Worker 引到文案时报 .po 解析失败）。
   plugins: [react(), lingui({ macroTransform: true }), serviceHandoffPlugin()],
-  worker: { plugins: () => [lingui({ macroTransform: true })] },
+  worker: { format: 'es', plugins: () => [lingui({ macroTransform: true })] },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts'],

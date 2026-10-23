@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Indicator scripts on the chart.** A chart can now carry a script indicator: a short AssemblyScript program that runs once per bar and writes values into declared outputs, drawn as lines, steps, histograms, columns, circles or markers in the colours you declare. Scripts are compiled to WebAssembly in the background the first time you use one, can only see the chart's bars, and are stopped after two seconds or 4 MB of memory; when a script fails to compile, asks for something it may not use, or runs too long, the legend says why and nothing is drawn."
+time: 2026-10-23T15:30:00Z

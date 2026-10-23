@@ -52,7 +52,14 @@ type Open = {
   symbol?: string | null
   settings?: Record<string, unknown>
   columns?: { id: string; visible: boolean; width: number }[]
-  layers?: { id: string; ref: string; hidden: boolean; collapsed?: boolean; params?: Record<string, unknown> }[]
+  layers?: {
+    id: string
+    ref: string
+    hidden: boolean
+    collapsed?: boolean
+    params?: Record<string, unknown>
+    script?: string
+  }[]
   connect?: boolean
   /** 服务连着、数据源一个都没连（默认连着 service:sim）；首屏「一键连接」的样子。 */
   linked?: boolean

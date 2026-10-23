@@ -122,6 +122,22 @@ msgstr "OKX 实盘（真钱）"
 msgid "OKX 模拟盘"
 msgstr "OKX 模拟盘"
 
+#: src/analysis/script/definition.ts
+msgid "outputs 要有 1 到 {MAX_OUTPUTS} 个输出"
+msgstr "outputs 要有 1 到 {MAX_OUTPUTS} 个输出"
+
+#: src/analysis/script/definition.ts
+msgid "overlay 要是 true 或 false"
+msgstr "overlay 要是 true 或 false"
+
+#: src/analysis/script/definition.ts
+msgid "source 要是脚本的源码"
+msgstr "source 要是脚本的源码"
+
+#: src/analysis/script/definition.ts
+msgid "title 要是 1 到 {MAX_TITLE} 个字的名字"
+msgstr "title 要是 1 到 {MAX_TITLE} 个字的名字"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "一笔交易是从空仓开仓、到回到空仓的一个来回（加仓减仓都算在这一笔里）。台账里有了成交就会列在这里；到「成交」页看已有的成交。"
 msgstr "一笔交易是从空仓开仓、到回到空仓的一个来回（加仓减仓都算在这一笔里）。台账里有了成交就会列在这里；到「成交」页看已有的成交。"
@@ -133,6 +149,11 @@ msgstr "上个月"
 #: src/ui/DateTimeInput.tsx
 msgid "下个月"
 msgstr "下个月"
+
+#. placeholder {0}: error instanceof Error ? error.message : String(error)
+#: src/analysis/script/definition.ts
+msgid "不是合法的 JSON：{0}"
+msgstr "不是合法的 JSON：{0}"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
@@ -393,6 +414,14 @@ msgstr "定义"
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义不合规，放不进工作区："
 msgstr "定义不合规，放不进工作区："
+
+#: src/analysis/script/definition.ts
+msgid "定义太长（最多 {MAX_SCRIPT_CHARS} 个字）"
+msgstr "定义太长（最多 {MAX_SCRIPT_CHARS} 个字）"
+
+#: src/analysis/script/definition.ts
+msgid "定义要是一个对象"
+msgstr "定义要是一个对象"
 
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
@@ -981,6 +1010,19 @@ msgstr "跟随系统"
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 color 要是十六进制颜色（如 #e85a12）"
+msgstr "输出 {index} 的 color 要是十六进制颜色（如 #e85a12）"
+
+#. placeholder {0}: OUTPUT_KINDS.join(', ')
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 kind 只能是 {0}"
+msgstr "输出 {index} 的 kind 只能是 {0}"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
+msgstr "输出 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
 
 #: src/connections/engine.ts
 #: src/panels/run-center/run-center-model.ts
