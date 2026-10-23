@@ -57,6 +57,8 @@ export const tripsColumnSpecs: ColumnSpec[] = [
 export const JOURNAL_SORT = 'journal-open:desc'
 export const ORDERS_SORT = 'orders-time:desc'
 export const EXECUTIONS_SORT = 'executions-time:desc'
+/** 单笔页里这一笔的成交：从开仓到平仓按时间顺着看。 */
+export const TRIP_FILLS_SORT = 'executions-time:asc'
 
 export const journalColumnSpecs: ColumnSpec[] = [
   { id: 'journal-account', label: '账户', width: 110, fixed: true },

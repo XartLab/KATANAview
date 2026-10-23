@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Review a single trade in the Trading Journal.** Click a row on the Trades page (or pick it with the arrow keys and press Enter) to open that trade: a summary, its fills, a note of up to 4000 characters, a playbook, and mistake types you tick. Create, rename and delete your own mistake types from the Manage button; deleting one removes it from every review. Going back returns focus to the row you opened."
+time: 2026-10-23T15:00:00Z

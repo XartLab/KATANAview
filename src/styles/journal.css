@@ -47,7 +47,8 @@
   flex-direction: column;
   padding: 0 12px 12px;
 }
-.kc-jr-page.is-stats {
+.kc-jr-page.is-stats,
+.kc-jr-page.is-trip {
   overflow: auto;
 }
 
@@ -362,4 +363,142 @@
 .kc-dt-cell .k-sel {
   height: 20px;
   min-height: 0;
+}
+
+/* 单笔复盘页（#576）：概要、本笔成交、复盘（笔记、剧本、错误类型） */
+.kc-jr-trip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.kc-jr-trip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.kc-jr-trip-head h3 {
+  margin: 0;
+  color: var(--ink-100);
+  font-size: var(--text-data-size);
+  font-weight: 600;
+}
+.kc-jr-trip-head h3:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.kc-jr-trip-sum {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md);
+  background: var(--bg-200);
+}
+.kc-jr-trip-sum dt {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-jr-trip-sum dd {
+  margin: 0;
+  color: var(--ink-100);
+  overflow-wrap: anywhere;
+}
+.kc-jr-trip-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-jr-trip-block h4 {
+  margin: 0;
+  color: var(--ink-200);
+  font-size: var(--text-data-size);
+  font-weight: 600;
+}
+.kc-jr-trip-block h4 small {
+  color: var(--ink-300);
+  font-weight: 400;
+}
+/* 表头 26px，每行 24px（DataTable 的 ROW_HEIGHT），最多露 8 行，再多滚 */
+.kc-jr-trip-fills {
+  display: flex;
+  height: calc(var(--rows, 1) * 24px + 28px);
+  min-height: 52px;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.kc-jr-trip-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.kc-jr-trip-field > span,
+.kc-jr-trip-field > legend {
+  padding: 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-jr-trip-note {
+  width: 100%;
+  max-width: 720px;
+}
+.kc-jr-trip-hint {
+  margin: 0;
+  color: var(--ink-300);
+}
+.kc-jr-trip-tag-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* 错误类型管理对话框 */
+.kc-jr-tag-new,
+.kc-jr-tag-edit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-jr-tag-new .k-in,
+.kc-jr-tag-edit .k-in {
+  flex: 1;
+  min-width: 0;
+}
+.kc-jr-tag-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md);
+}
+.kc-jr-tag-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 2px var(--space-2);
+}
+.kc-jr-tag-row + .kc-jr-tag-row {
+  border-top: 1px solid var(--line-100);
+}
+.kc-jr-tag-row .kc-jr-tag-edit {
+  flex: 1;
+}
+.kc-jr-tag-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kc-jr-tag-used {
+  color: var(--ink-300);
 }
