@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 正式运行的数据源装配，桌面外壳的服务进程（child.ts）与网页版入口（web.ts）共用：
 // OKX 公开行情（#404）和账户（只读，#405），加内置的免 Key 币安公开行情（#325，连接用到才建，没人订阅就不连）
-// 和 A 股公开数据（#462，盘后包存在数据目录下）。没有模拟市场。
+// 和 A 股公开数据（#462，盘后包与每日存档存在数据目录下）。没有模拟市场。
 // 交易模块：给了数据目录才启用（库文件 trading.sqlite）。回放交易用币安、OKX 回放到的真实逐笔撮合（#394）。
 // 历史行情的块缓存（#394 PR 5）：数据目录下的 history/，没有数据目录就只用内存；币安与 OKX 回放共用。
 
@@ -14,6 +14,7 @@ import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
 import { createServiceHistoryCache } from './history-store.ts'
 import type { SecretVault } from './secrets/vault.ts'
+import { systemClock } from './sources.ts'
 import { createTrading } from './trading/ops.ts'
 
 export type ProductionOptions = {
@@ -30,7 +31,11 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
   const sources = createLiveSources({
     vault,
     historyCache,
-    adapters: [binanceAdapter({ historyCache }), ashareAdapter({ dataDir, historyCache, log })],
+    // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
+    adapters: [
+      binanceAdapter({ historyCache }),
+      ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }),
+    ],
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
     ...engineFromEnv(process.env, log),
     trading: dataDir

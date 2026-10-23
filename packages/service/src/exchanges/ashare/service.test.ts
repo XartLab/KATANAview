@@ -249,6 +249,7 @@ describe('数据集', () => {
       'cn.prevLimitUp',
       'cn.ladder',
       'cn.sentiment',
+      'cn.limitUpReasons',
       'cn.snapshot',
       'cn.indices',
       'cn.adjustFactors',
