@@ -273,7 +273,8 @@ const MAIN = {
   colors: {
     background: '#141311',
     text: '#8f887a',
-    textMuted: '#4a453c',
+    // 足迹、TPO、订单流里的次要文字：跟 text 同一档（ink-300）；原来的 ink-400 只有 1.8:1，#473 换掉。
+    textMuted: '#8f887a',
     grid: 'rgba(255,255,255,0.045)',
     axisLine: 'rgba(255,255,255,0.08)',
     crosshair: 'rgba(237,230,214,0.4)',
