@@ -34,6 +34,26 @@ export const ordersColumns = prefixColumns('orders', orderColumns)
 export const executionsColumnSpecs = prefixSpecs('executions', tradeColumnSpecs)
 export const executionsColumns = prefixColumns('executions', tradeColumns)
 
+// 「交易」页的列配置在这里（和另三张表的一起，整个面板的文案还没搬进 Lingui，搬时一起搬）；列的取值在 trips-columns.tsx。
+export const TRIPS_SORT = 'trips-open:desc'
+
+export const tripsColumnSpecs: ColumnSpec[] = [
+  { id: 'trips-account', label: '账户', width: 110, fixed: true },
+  { id: 'trips-instrument', label: '品种', width: 120 },
+  { id: 'trips-direction', label: '方向', width: 60 },
+  { id: 'trips-open', label: '进场时间', width: 160 },
+  { id: 'trips-entry', label: '进场均价', width: 100, align: 'right' },
+  { id: 'trips-close', label: '出场时间', width: 160 },
+  { id: 'trips-exit', label: '出场均价', width: 100, align: 'right' },
+  { id: 'trips-hold', label: '持仓时长', width: 110, align: 'right' },
+  { id: 'trips-net', label: '净盈亏', width: 120, align: 'right' },
+  { id: 'trips-fees', label: '手续费', width: 110, align: 'right' },
+  { id: 'trips-status', label: '状态', width: 110 },
+  { id: 'trips-reviewed', label: '复盘', width: 70 },
+  { id: 'trips-playbook', label: '剧本', width: 130 },
+  { id: 'trips-mistakes', label: '错误类型', width: 160 },
+]
+
 export const JOURNAL_SORT = 'journal-open:desc'
 export const ORDERS_SORT = 'orders-time:desc'
 export const EXECUTIONS_SORT = 'executions-time:desc'

@@ -107,6 +107,10 @@ msgstr "OKX live (real money)"
 msgid "OKX 模拟盘"
 msgstr "OKX demo"
 
+#: src/panels/journal/TripsPage.tsx
+msgid "一笔交易是从空仓开仓、到回到空仓的一个来回（加仓减仓都算在这一笔里）。台账里有了成交就会列在这里；到「成交」页看已有的成交。"
+msgstr "A trade is one round trip from flat back to flat; adding to or reducing the position stays inside the same trade. Trades appear here once the ledger has fills. Open the Executions page to see the fills already there."
+
 #: src/ui/DateTimeInput.tsx
 msgid "上个月"
 msgstr "Previous month"
@@ -128,6 +132,10 @@ msgstr "Best bid {price}, size {amount}"
 msgid "交易所止损单"
 msgstr "Stop at exchange"
 
+#: src/panels/journal/TripsPage.tsx
+msgid "交易表"
+msgstr "Trades table"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "从头开始"
 msgstr "Start from the beginning"
@@ -136,6 +144,10 @@ msgstr "Start from the beginning"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "从头开始「{0}」"
 msgstr "Start “{0}” from the beginning"
+
+#: src/panels/journal/trips-columns.tsx
+msgid "从期初持仓开始：开仓价是对账单给的，不是真实成交。"
+msgstr "Started from an opening position: the entry price comes from the statement, not from a real fill."
 
 #. placeholder {0}: entry.path
 #: src/panels/run-center/RunCenterBody.tsx
@@ -166,6 +178,14 @@ msgstr "Entry"
 #: src/shell/hotkey-settings-model.ts
 msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 msgstr "Global shortcuts need Ctrl, ⌘ or Alt: {shown} not saved"
+
+#: src/panels/journal/trips-columns.tsx
+msgid "全部减仓、平仓的加权均价"
+msgstr "Weighted average price of all reducing and closing fills"
+
+#: src/panels/journal/trips-columns.tsx
+msgid "全部开仓、加仓的加权均价"
+msgstr "Weighted average price of all opening and adding fills"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "全部恢复默认"
@@ -260,6 +280,10 @@ msgstr "Ask the engine node to stop"
 msgid "可用"
 msgstr "Free"
 
+#: src/panels/journal/TripsPage.tsx
+msgid "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
+msgstr "The ledger has {total} trades in total; the period, account, instrument, source or playbook filter hides them."
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "品种"
 msgstr "Symbol"
@@ -276,6 +300,7 @@ msgstr "Exchange history fetched for replay is kept on this computer, so replayi
 msgid "回放模板"
 msgstr "Replay templates"
 
+#: src/panels/journal/trips-columns.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "多"
 msgstr "Long"
@@ -329,6 +354,14 @@ msgstr "Saved as “{trimmed}”"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已实现"
 msgstr "Realized"
+
+#: src/panels/journal/trips-view.ts
+msgid "已平"
+msgstr "Closed"
+
+#: src/panels/journal/trips-view.ts
+msgid "已平（缺开仓）"
+msgstr "Closed (entry missing)"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
@@ -519,6 +552,10 @@ msgstr "None"
 msgid "时间"
 msgstr "Time"
 
+#: src/panels/journal/trips-columns.tsx
+msgid "有"
+msgstr "Yes"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "未运行"
 msgstr "Not running"
@@ -639,6 +676,10 @@ msgstr "No positions"
 msgid "没有挂单"
 msgstr "No working orders"
 
+#: src/panels/journal/TripsPage.tsx
+msgid "没有符合过滤条件的交易"
+msgstr "No trades match the filters"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
@@ -685,6 +726,11 @@ msgstr "Role"
 msgid "界面语言"
 msgstr "Language"
 
+#. placeholder {0}: row.pnlCurrency
+#: src/panels/journal/trips-columns.tsx
+msgid "盈亏减同币种手续费（{0}）"
+msgstr "P&L minus fees in the same currency ({0})"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
 msgstr "Research"
@@ -693,6 +739,7 @@ msgstr "Research"
 msgid "科创板"
 msgstr "STAR Market"
 
+#: src/panels/journal/trips-columns.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "Short"
@@ -724,6 +771,10 @@ msgstr "Type"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "Give the template a name"
+
+#: src/panels/journal/trips-columns.tsx
+msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
+msgstr "Entry missing: more was closed than was held, and the excess has no matching entry fill, so it carries no P&L. Add the missing entry fill and it will pair up."
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
@@ -762,6 +813,10 @@ msgstr "Running"
 msgid "运行中，有错误"
 msgstr "Running with errors"
 
+#: src/panels/journal/TripsPage.tsx
+msgid "还没有交易"
+msgstr "No trades yet"
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/tape/tape-summary.ts
 msgid "还没有成交"
@@ -786,6 +841,16 @@ msgstr "This shows how heavily orders rest in the book, not trades"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "This bar can't be saved as a template: the start must be before the latest bar, and the data source must be connected."
+
+#: src/panels/journal/trips-columns.tsx
+#: src/panels/journal/trips-view.ts
+msgid "进行中"
+msgstr "Open"
+
+#. placeholder {0}: row.pnlCurrency
+#: src/panels/journal/trips-columns.tsx
+msgid "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
+msgstr "Open: only the part already closed counts ({0}, P&L minus fees in the same currency)"
 
 #: src/ui/use-badge-names.ts
 msgid "退市风险警示"

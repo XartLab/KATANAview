@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import {
+  formatAmount,
+  formatAvgPrice,
+  formatSignedMoney,
+  type PlacesOf,
+  type Playbook,
+  type Tag,
+} from '@katanaview/ledger'
+import type { DataColumn, Tone } from '../kit/DataTable'
+import { t } from '@lingui/core/macro'
+import { instrumentCode } from '../ledger-tables/ledger-view'
+import { formatDateTimeOrDash, formatDuration, pnlClass } from './journal-view'
+import { playbookLabel } from './PlaybookCell'
+import { tripMistakeNames, tripStatusText, type TripRow } from './trips-view'
+
+// 「交易」页的列（#575）：一笔一行。列 id 加 trips- 前缀（同一个面板里几张表的列 id 不能重）。
+// 列的取舍照 ATAS X Trading Journal 的 Journal 页（2026-10-11 实测，#232）再加复盘的三列（是否复盘、剧本、错误类型，#390）。
+
+const toneOf = (value: string): Tone | undefined => {
+  const cls = pnlClass(value)
+  return cls === 'is-up' ? 'up' : cls === 'is-down' ? 'down' : undefined
+}
+
+/** 「交易」表的列。账户名、剧本、错误类型的名字、品种的小数位变了才重新建。 */
+export function tripsColumns(input: {
+  accountName: (id: string) => string
+  playbooks: readonly Playbook[]
+  tags: readonly Tag[]
+  places: PlacesOf
+}): DataColumn<TripRow>[] {
+  const { accountName, playbooks, tags, places } = input
+  return [
+    {
+      id: 'trips-account',
+      text: (row) => accountName(row.accountId),
+      title: (row) =>
+        row.missingOpen
+          ? t`缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。`
+          : row.fromOpening
+            ? t`从期初持仓开始：开仓价是对账单给的，不是真实成交。`
+            : undefined,
+    },
+    { id: 'trips-instrument', text: (row) => instrumentCode(row.instrument), title: (row) => row.instrument },
+    {
+      id: 'trips-direction',
+      text: (row) => (row.direction === 'long' ? t`多` : t`空`),
+      tone: (row) => (row.direction === 'long' ? 'up' : 'down'),
+    },
+    {
+      id: 'trips-open',
+      kind: 'time',
+      text: (row) => formatDateTimeOrDash(row.openTime),
+      sort: (row) => row.openTime,
+    },
+    {
+      id: 'trips-entry',
+      kind: 'number',
+      text: (row) => formatAvgPrice(row.avgEntry, places(row.instrument).price),
+      sort: (row) => row.avgEntry,
+      title: () => t`全部开仓、加仓的加权均价`,
+    },
+    {
+      id: 'trips-close',
+      kind: 'time',
+      text: (row) => (row.status === 'open' ? t`进行中` : formatDateTimeOrDash(row.closeTime)),
+      // 进行中的还没有出场时间，排在最后
+      sort: (row) => row.closeTime ?? undefined,
+    },
+    {
+      id: 'trips-exit',
+      kind: 'number',
+      text: (row) => (row.avgExit === null ? '—' : formatAvgPrice(row.avgExit, places(row.instrument).price)),
+      sort: (row) => row.avgExit ?? undefined,
+      title: () => t`全部减仓、平仓的加权均价`,
+    },
+    {
+      id: 'trips-hold',
+      kind: 'number',
+      text: (row) => formatDuration(row.holdMs),
+      sort: (row) => row.holdMs?.toString(),
+    },
+    {
+      id: 'trips-net',
+      kind: 'number',
+      text: (row) => formatSignedMoney(row.net, row.pnlCurrency),
+      sort: (row) => row.net,
+      tone: (row) => toneOf(row.net),
+      title: (row) =>
+        row.status === 'open'
+          ? t`进行中：只含已经平掉的部分（${row.pnlCurrency}，盈亏减同币种手续费）`
+          : t`盈亏减同币种手续费（${row.pnlCurrency}）`,
+    },
+    {
+      id: 'trips-fees',
+      text: (row) =>
+        row.fees.length ? row.fees.map((fee) => `${formatAmount(fee.amount)} ${fee.currency}`).join(', ') : '—',
+    },
+    { id: 'trips-status', text: tripStatusText, tone: (row) => (row.status === 'open' ? 'muted' : undefined) },
+    {
+      id: 'trips-reviewed',
+      text: (row) => (row.reviewed ? t`有` : '—'),
+      tone: (row) => (row.reviewed ? undefined : 'muted'),
+    },
+    {
+      id: 'trips-playbook',
+      text: (row) => {
+        const playbook = playbooks.find((p) => p.id === row.playbookId)
+        return playbook ? playbookLabel(playbook) : ''
+      },
+    },
+    { id: 'trips-mistakes', text: (row) => tripMistakeNames(row, tags) },
+  ]
+}

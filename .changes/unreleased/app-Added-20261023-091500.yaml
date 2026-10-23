@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Trades page in the Trading Journal.** A new Trades page lists one row per trade, a round trip from flat back to flat, so adding to or reducing a position stays inside the same trade. Each row shows entry and exit time and average price, holding time, net P&L, fees, whether the trade is still open, and its review, playbook and mistake types. It follows the filter row at the top."
+time: 2026-10-23T09:15:00Z
