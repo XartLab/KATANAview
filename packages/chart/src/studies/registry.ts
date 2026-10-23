@@ -6,6 +6,7 @@ import { CLUSTER_STUDIES } from './clusters'
 import { DELTA_STUDIES } from './delta'
 import { PINE_STUDIES } from './pine'
 import { SPEED_OF_TAPE } from './speed-of-tape'
+import { VOLUME_BAR_RANGE_RATIO } from './volume-bar-range-ratio'
 import { VOLUME_PROFILE_STUDIES } from './volume-profile'
 import {
   emptyOutput,
@@ -579,6 +580,7 @@ export const STUDIES: readonly StudyDef[] = [
   ...CLUSTER_STUDIES,
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
+  VOLUME_BAR_RANGE_RATIO,
   ...VOLUME_PROFILE_STUDIES,
   ...PINE_STUDIES,
 ]

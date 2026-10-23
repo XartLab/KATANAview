@@ -1,0 +1,7 @@
+project: chart
+kind: Added
+body: "**Volume Bar Range Ratio.** The indicator library gains ATAS's Volume Bar Range Ratio: it
+draws a line in its own pane under the chart, with each bar's volume divided by that bar's
+price range (high minus low). The first bar starts at zero. A bar whose high equals its low
+keeps the previous bar's value."
+time: 2026-10-23T16:12:43Z
