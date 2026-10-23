@@ -7,7 +7,7 @@ import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { IconButton } from '../../ui/IconButton'
 import { TextInput } from '../../ui/TextInput'
-import { ConfirmButton } from './ConfirmButton'
+import { ConfirmButton } from '../ledger-tables/ConfirmButton'
 import { mistakeTags, tagNameError, tagUsage } from './trip-review-view'
 
 // 错误类型管理（#576，决策记录 0027）：建、改名、删。错误类型是用户自己建的清单（追高、没止损……），复盘里多选；

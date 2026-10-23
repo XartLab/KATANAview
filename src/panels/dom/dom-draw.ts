@@ -3,20 +3,35 @@ import { layoutColumns, type LaidColumn } from '../kit/column-layout'
 import { blend, legibleInk, opposite, parseColor, type Rgb } from '../kit/legible-ink'
 import type { Context2D } from '../kit/paint-protocol'
 import type { ColumnState } from '../kit/types'
-import { formatAmount, formatDelta, heat, type DomRow } from './dom-model'
+import { formatAmount, formatDelta, heat, type AmountFormat, type DomRow, type FlowMode } from './dom-model'
 
 // 市场深度的画法：Canvas2D，一次把看得见的行画完。版式照 OpenMarket 的 Order Book DOM 截图（2026-10-06 读自其用户指南）：
 // - 六列等宽；卖单在买一上方、条贴着 Asks 列左边往右长；买单在下方、条贴着 Bids 列右边往左长；数字压在条上、右对齐到列宽 60% 处。
 // - Buys 的底条从左往右、Sells 从右往左，20% 不透明度；Buys / Sells / Delta 没数时写「-」，Bids / Asks 没数时空着。
 // - 买一那一行价格加粗放大，上下各一条亮线。
+// ATAS Smart DOM 多出来的列（2026-10-22 照其知识库的列清单补）：成交量（主动买 + 主动卖）、最新成交、挂单增减；
+// 成交列可以只画直方或只写数字，中间那一行上沿可以画一条中心线。
 // 颜色全部来自 CSS 变量（design/tokens.json），换主题、换外观不用改这里。
 // 数字和「-」按它压着的底色选字色，对比度 ≥ 4.5:1（#473，WCAG 1.4.3）：色条的底色是随热度算出来的，没法在 CSS 里定死，见 barredText。
 
 /** 行高（CSS 像素）。 */
 export const ROW_HEIGHT = 20
 
-export type DomColumnId = 'bids' | 'buys' | 'price' | 'sells' | 'asks' | 'delta'
-export const DOM_COLUMN_IDS: readonly DomColumnId[] = ['bids', 'buys', 'price', 'sells', 'asks', 'delta']
+export type DomColumnId = 'bids' | 'buys' | 'price' | 'sells' | 'asks' | 'delta' | 'volume' | 'last' | 'changes'
+export const DOM_COLUMN_IDS: readonly DomColumnId[] = [
+  'bids',
+  'buys',
+  'price',
+  'sells',
+  'asks',
+  'delta',
+  'volume',
+  'last',
+  'changes',
+]
+
+/** 成交列（主动买、主动卖、成交量）画什么：直方加数字、只画直方、只写数字（ATAS 直方轮廓的 histogram / numbers）。 */
+export type FlowDisplay = 'both' | 'bar' | 'number'
 
 export type DomColumn = LaidColumn<DomColumnId>
 
@@ -100,7 +115,15 @@ export type DrawOptions = {
   sensitivity: number
   decimals: number
   font: string
+  flow?: FlowMode
+  flowDisplay?: FlowDisplay
+  format?: AmountFormat
+  /** 中心线：画在第 row 行的上沿；不给不画。 */
+  center?: (CenterLine & { row: number }) | null
 }
+
+/** 中心线（ATAS 的 Center Line：Show / Width / Color）；颜色空串用主题的次要文字色。 */
+export type CenterLine = { width: number; color: string }
 
 /** 画一屏。坐标是 CSS 像素，调用方先按设备像素比缩放好。 */
 export function drawDom(
@@ -110,12 +133,21 @@ export function drawDom(
   options: DrawOptions,
 ): void {
   const { width, height, rowHeight, palette, sensitivity, decimals, font } = options
+  const display = options.flowDisplay ?? 'both'
+  const amountFormat = options.format
+  // 笔数是整数，不写小数。
+  const flowFormat =
+    options.flow === 'count' && (amountFormat?.digits ?? -1) < 0
+      ? { abbreviate: amountFormat?.abbreviate ?? true, digits: 0 }
+      : amountFormat
   g.clearRect(0, 0, width, height)
   let depth = 0
   let flow = 0
+  let volume = 0
   for (const row of rows) {
     depth = Math.max(depth, row.bid ?? 0, row.ask ?? 0)
     flow = Math.max(flow, row.buys ?? 0, row.sells ?? 0)
+    volume = Math.max(volume, row.volume ?? 0)
   }
   g.textBaseline = 'middle'
   const below: Rgb = parseColor(palette.background) ?? [0, 0, 0]
@@ -137,7 +169,7 @@ export function drawDom(
           const left = column.id === 'bids' ? x + span - bar : x
           g.fillRect(left, y + 1, bar, rowHeight - 2)
           // 色条叠在画布后面的底色上：字压着的是叠好之后的颜色（below）。
-          barredText(g, formatAmount(value), textAt, mid, 'right', palette.text, font, below, {
+          barredText(g, formatAmount(value, amountFormat), textAt, mid, 'right', palette.text, font, below, {
             left,
             right: left + bar,
             color: blend(rampRgb(ramp, heated), palette.barAlpha, below),
@@ -145,26 +177,59 @@ export function drawDom(
           break
         }
         case 'buys':
-        case 'sells': {
-          const value = column.id === 'buys' ? row.buys : row.sells
-          const color = column.id === 'buys' ? palette.buys : palette.sells
+        case 'sells':
+        case 'volume': {
+          const value = column.id === 'buys' ? row.buys : column.id === 'sells' ? row.sells : row.volume
+          const color = column.id === 'buys' ? palette.buys : column.id === 'sells' ? palette.sells : palette.text
           if (value === null) {
-            barredText(g, '-', x + span / 2, mid, 'center', palette.muted, font, below, null)
+            if (display !== 'bar') barredText(g, '-', x + span / 2, mid, 'center', palette.muted, font, below, null)
             break
           }
-          const bar = flow > 0 ? (value / flow) * span : 0
-          g.globalAlpha = 0.2
-          g.fillStyle = color
-          const left = column.id === 'buys' ? x : x + span - bar
-          g.fillRect(left, y + 1, bar, rowHeight - 2)
-          g.globalAlpha = 1
-          barredText(g, formatAmount(value), x + span / 2, mid, 'center', color, font, below, {
-            left,
-            right: left + bar,
-            color: blend(parseColor(color) ?? below, 0.2, below),
-          })
+          const max = column.id === 'volume' ? volume : flow
+          const bar = display !== 'number' && max > 0 ? (value / max) * span : 0
+          const left = column.id === 'sells' ? x + span - bar : x
+          if (bar > 0) {
+            g.globalAlpha = 0.2
+            g.fillStyle = color
+            g.fillRect(left, y + 1, bar, rowHeight - 2)
+            g.globalAlpha = 1
+          }
+          if (display !== 'bar')
+            barredText(g, formatAmount(value, flowFormat), x + span / 2, mid, 'center', color, font, below, {
+              left,
+              right: left + bar,
+              color: blend(parseColor(color) ?? below, 0.2, below),
+            })
           break
         }
+        case 'last':
+          if (row.last)
+            barredText(
+              g,
+              formatAmount(row.last.amount, amountFormat),
+              x + span / 2,
+              mid,
+              'center',
+              row.last.side === 'buy' ? palette.buys : palette.sells,
+              `600 ${font}`,
+              below,
+              null,
+            )
+          break
+        case 'changes':
+          if (row.change !== null)
+            barredText(
+              g,
+              `${row.change > 0 ? '+' : ''}${formatAmount(row.change, amountFormat)}`,
+              x + span / 2,
+              mid,
+              'center',
+              row.change > 0 ? palette.buys : palette.sells,
+              font,
+              below,
+              null,
+            )
+          break
         case 'price':
           text(
             g,
@@ -200,6 +265,11 @@ export function drawDom(
       g.fillRect(0, y + rowHeight - 1, width, 1)
     }
   })
+  const center = options.center
+  if (center) {
+    g.fillStyle = center.color || palette.muted
+    g.fillRect(0, center.row * rowHeight - Math.floor(center.width / 2), width, center.width)
+  }
 }
 
 type Bar = { left: number; right: number; color: Rgb }

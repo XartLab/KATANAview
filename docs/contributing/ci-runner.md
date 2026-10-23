@@ -1,28 +1,49 @@
 # 在自托管 runner 上跑 CI
 
-CI 默认跑在 GitHub 的 `ubuntu-latest` 上。设了仓库变量 `RUNS_ON` 与 `RUNS_ON_DOCKER`（见下面「两台 runner」），三个 job（门禁、
-浏览器测试、Update screenshots）就改到自托管 runner 上跑：要 Docker 的去带 `docker` 标签的 runner，门禁哪台空闲去哪台。来由见 [#259](https://github.com/XartLab/KatanaConsole/issues/259)：
+未命中下述 5070X 专用路由时，CI 默认跑在 GitHub 的 `ubuntu-latest` 上。设了仓库变量 `RUNS_ON` 与 `RUNS_ON_DOCKER`（见下面「runner 路由」），工程门禁、
+浏览器测试与 Update screenshots 就改到自托管 runner 上跑：浏览器与截图任务去 Linux + Docker runner，工程门禁可由 Linux 或原生 Windows runner 承担。来由见 [#259](https://github.com/XartLab/KatanaConsole/issues/259)：
 Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮要 20～35 分钟。
 
 下文的 `<runner-name>` 是装 runner 时自己起的名字（`config.sh --name`），不写进仓库。
 
-runner 装在 WSL2 里，不装在 Windows 上：浏览器测试要在 Playwright 官方镜像里跑（截图基线跟着它），GitHub 只有 Linux runner
-能跑容器里的 job。
+浏览器测试与截图更新要在 Playwright 官方镜像里跑（截图基线跟着它），GitHub 的容器 job 只支持 Linux runner。原生 Windows runner
+只分担不使用容器的工程门禁，不接浏览器分片、报告汇总或截图更新。
 
-现在有两台：第一台（下面几节写的都是它）和一台笔记本（见文末「第二台」）。两台都装了 Docker，都能接浏览器测试；门禁谁空着谁接。
+下文保留两台 Linux runner 的安装记录：第一台和一台笔记本（见文末「第二台」），另见「原生 Windows 工程 runner」的本机配置。
+安装记录不代表当前在线；实时在线与忙闲状态以 GitHub 的 Runners 页面为准。
 
-## 两台 runner：哪种 job 去哪台
+## runner 路由：哪种 job 去哪台
+
+下表描述 PR 与未命中专用条件时的 fallback 路由。`ci.yml` 已有 5070X 路线：`CI_5070X_ENABLED` 为 `true`、事件为 `push` 或
+`workflow_dispatch`，且 ref 是仓库默认分支时，工程门禁和浏览器报告汇总走 `ci-5070x-linux`，浏览器分片走 `ci-5070x-docker`。
+Windows 接入只补充 fallback 工程池，不改变该开关或既有路线；`Update screenshots` 仍使用下表的 Docker 路由。
 
 | job | 要不要 Docker | 读哪个仓库变量 | 派给谁 |
 |---|---|---|---|
-| 门禁（结构、文档、单测、类型、打包） | 不要，直接在机器上跑 | `RUNS_ON` = `["self-hosted","linux","katana"]` | 任何一台打了 `katana` 标签的 runner |
-| 浏览器测试、Update screenshots | 要，在 Playwright 官方镜像里跑（截图基线跟着它） | `RUNS_ON_DOCKER` = `["self-hosted","linux","katana","docker"]` | 只派给打了 `docker` 标签的 runner |
+| 门禁（结构、文档、单测、类型、打包） | 不要，直接在机器上跑 | `RUNS_ON` = `["self-hosted","katana"]` | 打了 `katana` 标签的 Linux 或 Windows runner |
+| 浏览器测试、报告汇总、Update screenshots | 分片与截图更新在 Playwright 官方镜像里跑；汇总沿用同一路由 | `RUNS_ON_DOCKER` = `["self-hosted","linux","katana","docker"]` | 只派给同时带 Linux、`katana`、`docker` 标签的 runner |
 
-- 不装 Docker 的机器（只帮着跑门禁）：标签只打 `katana`，要有 Node 22、pnpm（`pnpm/action-setup` 会装）、能连上 npm 源。
+- 不装 Docker 的机器（只帮着跑门禁）：自定义标签只打 `katana`，要有 Node 22、npm、pnpm（`pnpm/action-setup` 按项目版本安装）、能连上 npm 源；Windows 还要有 Git for Windows 的 Bash。
 - 装了 Docker 的机器：标签加一个 `docker`。在 Runners 页点进这台 runner，在 Labels 里加；或者重新注册时 `--labels katana,docker`。
 - `RUNS_ON_DOCKER` 不设，浏览器测试就跟门禁一样读 `RUNS_ON`；那时没有 Docker 的机器也可能被派到浏览器测试，起容器那一步就会挂。
 
-## 装成什么样
+## 原生 Windows 工程 runner
+
+2026-10-22 按用户要求接入 XART-80，runner 名为 `xart-80-gate`，只分担工程门禁。本机专属目录为
+`F:/ci/KatanaConsole-gate-xart80`，官方 runner 在其中的 `runner/`；以下相对路径以该专属目录为准。保留默认的 `self-hosted`、`Windows`、`X64` 标签，正式接工程门禁时自定义标签只用 `katana`，不加 `linux`、`docker` 或 `katana-arc`。
+
+- **用户级常驻。** 当前用户 Startup 中的 `KatanaConsole Gate XART80.lnk` 在登录时以隐藏 PowerShell 调用 `bootstrap/start-runner.ps1`，
+  再运行官方 `run.cmd`；本机互斥量防止重复实例。这不是 Windows 服务，未登录或退出登录时不保证在线。
+  启动入口已手动运行，快捷方式的目标与参数已读回；尚未以重启或注销后重新登录验证自动启动。
+- **工具与环境独立。** 私有 Node 为 `runtime/node-v22.23.3-win-x64`，pnpm 11.20.0 的 JS 入口为 `tools/pnpm/bin/pnpm.mjs`，
+  `tools/bin` 提供启动器；Bash 使用 Git for Windows。启动脚本只给 runner 进程及子进程设置 PATH、私有 HOME / USERPROFILE、npm 配置与缓存、PNPM_HOME，不改用户或系统的工具链。
+  workflow 仍由 `pnpm/action-setup` 与 `setup-node` 设置 job 内的工具，不能用预装版本代替实际 job 的验证。
+- **LF 与失败退出码。** 启动脚本通过 `GIT_CONFIG_GLOBAL` 加载 `bootstrap/gitconfig`，设 `core.autocrlf=false`、`core.eol=lf`，在首次 checkout 前生效。
+  工程门禁仍逐条执行 `bash scripts/ci/annotate.sh`；脚本保留被执行命令的失败退出码。真实 Actions 接单与完整门禁结果需另行核验，不能把准备完成写成门禁通过。
+
+PR / fallback 路径的浏览器分片、汇总与截图更新继续走 `RUNS_ON_DOCKER`，默认分支的专用 5070X 路线照旧；镜像、截图基线、并发、时限与断言不变，接入时不停止现有任务。
+
+## 第一台 Linux runner 装成什么样
 
 | 项 | 值 |
 |---|---|
@@ -150,7 +171,7 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
    ```
 
 8. **切过去。** 仓库 Settings › Secrets and variables › Actions › Variables，新建两个变量：`RUNS_ON`，值
-   `["self-hosted","linux","katana"]`；`RUNS_ON_DOCKER`，值 `["self-hosted","linux","katana","docker"]`。两个都删掉就回到 `ubuntu-latest`。
+   `["self-hosted","katana"]`；`RUNS_ON_DOCKER`，值 `["self-hosted","linux","katana","docker"]`。后者保留 Linux 与 Docker 要求，不能跟着门禁变量删掉；两个都删掉就回到 `ubuntu-latest`。
 
 装好后在 Runners 页面看到 `<runner-name>` 是 Idle，随便推一次 PR 看 CI 是否在它上面跑。
 
@@ -224,7 +245,7 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 - **仓库公开后切回 `ubuntu-latest`。** 自托管 runner 会执行 PR 里的代码，公开仓库谁都能提 PR。公开仓库用 GitHub 的
   标准机器不收费。`runner` 在 `docker` 组里，等于在 archlinux 里有 root 权限。
 - **容器里以 root 跑。** 浏览器测试与 Update screenshots 的最后一步放开工作目录的权限，免得 runner 下次清理时删不掉
-  （门禁直接跑在 archlinux 上，以 `runner` 身份）。
+  （Linux 门禁直接以 `runner` 身份运行；Windows 门禁使用独立工作目录）。
 - **archlinux 停过之后 Docker Desktop 会弹框：**「WSL integration with distro 'archlinux' unexpectedly stopped」。点
   「Restart the WSL integration」恢复 archlinux 里默认 `docker` 连 Docker Desktop；不要点「Skip WSL distro integration」，那会改
   Docker Desktop 的设置。不点也不影响 runner。

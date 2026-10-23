@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Best bid and ask pinned on the tape.** The tape now keeps the current best ask and best bid at the top, each with its price and resting size, coloured like buys and sells. It holds still while the tape is frozen and stays hidden when the data source has no order book. Turn it off with \"Show current best bid / ask\" in the indicator settings."
+time: 2026-10-22T19:58:01Z

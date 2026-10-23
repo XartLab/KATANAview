@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**TradingView built-in indicators and candlestick patterns.** The study registry gains about 80 of TradingView's built-in indicators and 44 candlestick patterns plus an all-patterns study, ported from lightweight-charts-indicators (MIT). `PINE_CATALOG` lists them with Chinese names and English aliases. Studies can now draw shapes and labels above or below bars (`marks.shapes`), shade bars (`backgrounds`) and fill against hidden series (`anchors`)."
+time: 2026-10-22T20:05:00Z

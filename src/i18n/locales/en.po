@@ -89,6 +89,14 @@ msgstr "{name}: price limit {0}%"
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} is already used by {names}; not saved"
 
+#: src/shell/alert-notify.ts
+msgid "{time} 成交 {last}"
+msgstr "{time} filled at {last}"
+
+#: src/shell/alert-notify.ts
+msgid "{time} 成交 {last} · {note}"
+msgstr "{time} filled at {last} · {note}"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "{used} 笔复盘在用"
 msgstr "Used by {used} reviews"
@@ -105,6 +113,10 @@ msgstr "New name for “{0}”"
 #: src/shell/hotkey-settings-model.ts
 msgid "「{name}」（{scope}）"
 msgstr "\"{name}\" ({scope})"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "10 秒后收起"
+msgstr "Closes after 10 seconds"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
@@ -138,6 +150,10 @@ msgstr "source must be the script source code"
 msgid "title 要是 1 到 {MAX_TITLE} 个字的名字"
 msgstr "title must be a name of 1 to {MAX_TITLE} characters"
 
+#: src/shell/AlertSettingsPage.tsx
+msgid "一直留着，点 × 或「全部关掉」才收"
+msgstr "Stays until you click × or Close all"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "一笔交易是从空仓开仓、到回到空仓的一个来回（加仓减仓都算在这一笔里）。台账里有了成交就会列在这里；到「成交」页看已有的成交。"
 msgstr "A trade is one round trip from flat back to flat; adding to or reducing the position stays inside the same trade. Trades appear here once the ledger has fills. Open the Executions page to see the fills already there."
@@ -155,10 +171,18 @@ msgstr "Next month"
 msgid "不是合法的 JSON：{0}"
 msgstr "Not valid JSON: {0}"
 
+#: src/shell/AlertSettingsPage.tsx
+msgid "不生效的也画，颜色淡、不能拖"
+msgstr "Inactive alerts are drawn too, faded and not draggable"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
 msgid "买"
 msgstr "Buy"
+
+#: src/panels/tape/TapeBody.tsx
+msgid "买一"
+msgstr "Bid"
 
 #: src/panels/dom/dom-summary.ts
 msgid "买一 {price}，量 {amount}"
@@ -206,6 +230,10 @@ msgstr "Save"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止"
 msgstr "Stop"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "停止、已触发、已过期的不画"
+msgstr "Stopped, triggered and expired alerts are not drawn"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止引擎"
@@ -321,6 +349,10 @@ msgstr "Beijing Stock Exchange"
 msgid "卖"
 msgstr "Sell"
 
+#: src/panels/tape/TapeBody.tsx
+msgid "卖一"
+msgstr "Ask"
+
 #: src/panels/dom/dom-summary.ts
 msgid "卖一 {price}，量 {amount}"
 msgstr "Best ask {price}, size {amount}"
@@ -340,6 +372,10 @@ msgstr "History cache limit"
 msgid "取消"
 msgstr "Cancel"
 
+#: src/shell/AlertSettingsPage.tsx
+msgid "只画生效的告警"
+msgstr "Show only active alerts"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
 msgstr "Ask the engine node to stop"
@@ -355,6 +391,10 @@ msgstr "The ledger has {total} trades in total; the period, account, instrument,
 #: src/panels/journal/trip-review-view.ts
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
 msgstr "Names can be up to {MAX_TAG_NAME} characters"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "告警线颜色"
+msgstr "Alert line color"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -597,6 +637,10 @@ msgstr "Fills"
 msgid "手续费"
 msgstr "Fee"
 
+#: src/shell/AlertSettingsPage.tsx
+msgid "打开时浏览器会问一次能不能发通知"
+msgstr "The browser asks once for permission when you turn this on"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
 msgstr "Execution: replay, simulated and live are never mixed"
@@ -632,6 +676,10 @@ msgstr "Press the new keys (Esc cancels, Backspace clears)"
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "按错误类型"
 msgstr "By mistake type"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "提示自动收起"
+msgstr "Auto-close alert pop-ups"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索：动作名或键，如 截图、Alt+R"
@@ -845,6 +893,10 @@ msgstr "No trades match the filters"
 msgid "没有错误类型"
 msgstr "No mistake type"
 
+#: src/shell/AlertSettingsPage.tsx
+msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
+msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
@@ -960,6 +1012,10 @@ msgstr "Manage mistake types…"
 msgid "类型"
 msgstr "Type"
 
+#: src/shell/AlertSettingsPage.tsx
+msgid "系统通知"
+msgstr "Desktop notifications"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "Give the template a name"
@@ -984,6 +1040,10 @@ msgstr "Automated runs are executed by the k-atana engine node: run <0>python sc
 msgid "触发价"
 msgstr "Trigger"
 
+#: src/shell/AlertSettingsPage.tsx
+msgid "触发时也弹一条系统通知，页面在后台也看得到"
+msgstr "Also show a system notification when an alert fires, even when the page is in the background"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "Plans"
@@ -1002,6 +1062,14 @@ msgstr "Account"
 #: src/panels/journal/trip-review-view.ts
 msgid "超出 {0} 字，不会保存；删到 {1} 字以内才存得下"
 msgstr "{0} characters over the limit and not saved; cut it to {1} characters or fewer to save"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "跟主题"
+msgstr "Use theme color"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "跟主题（琥珀色）"
+msgstr "Theme color (amber)"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统"
@@ -1070,6 +1138,10 @@ msgstr "This part of the replay has no trades, so fills are estimated from close
 #: src/panels/journal/TripReviewPage.tsx
 msgid "这一笔的剧本"
 msgstr "Playbook for this trade"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "这个浏览器不支持系统通知"
+msgstr "This browser does not support system notifications"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "这是盘口挂单的热度，不是成交"

@@ -79,6 +79,45 @@ export const PALETTES: readonly HeatPalette[] = [
     group: 'cold-hot',
     stops: even('#16120e', '#3a2114', '#7a3a18', '#ff6a1f', '#ffc03a', '#fff1d6'),
   },
+  // 以下六套是知名的感知均匀色图，色标是原表上等距取的几点（中间线性插值，跟原表有微小差别）：
+  // inferno、cividis、turbo 取自 matplotlib 3.11.2 的 _cm_listed.py（inferno、cividis 为 CC0，turbo 为 Google 的 Apache-2.0），
+  // thermal、haline、ice 取自 cmocean 4.0.3 的 rgb/*.txt（MIT）。2026-10-22 从这两个包的源码表里按 i/(n−1) 取的。
+  {
+    id: 'inferno',
+    name: 'Inferno',
+    group: 'cold-hot',
+    stops: even('#000004', '#420a68', '#932667', '#dd513a', '#fca50a', '#fcffa4'),
+  },
+  {
+    id: 'cividis',
+    name: 'Cividis',
+    group: 'cold-hot',
+    stops: even('#00224e', '#434e6c', '#7d7c78', '#bbad6d', '#fee838'),
+  },
+  {
+    id: 'turbo',
+    name: 'Turbo',
+    group: 'cold-hot',
+    stops: even('#30123b', '#4685fa', '#1ae4b6', '#a4fc3c', '#faba39', '#e5470b', '#7a0403'),
+  },
+  {
+    id: 'thermal',
+    name: 'Thermal',
+    group: 'cold-hot',
+    stops: even('#042333', '#2c3395', '#744992', '#b15f82', '#eb7958', '#fbb23d', '#e8fa5b'),
+  },
+  {
+    id: 'haline',
+    name: 'Haline',
+    group: 'cold-hot',
+    stops: even('#2a186c', '#0d4e96', '#2d7c89', '#4aaa81', '#94d35d', '#fdef9a'),
+  },
+  {
+    id: 'ice',
+    name: 'Ice',
+    group: 'single',
+    stops: even('#040613', '#302f5f', '#3e5ea9', '#5296c1', '#8ccbd6', '#eafdfd'),
+  },
   { id: 'blue', name: '蓝', group: 'single', stops: even('#0b1622', '#0e3a5c', '#1767a3', '#4aa3e0', '#cfe9ff') },
   { id: 'teal', name: '青', group: 'single', stops: even('#08181a', '#0b3f43', '#12737a', '#2fb5b5', '#c8f4ef') },
   { id: 'green', name: '绿', group: 'single', stops: even('#0b1a12', '#0f3d25', '#1d7a45', '#45c07a', '#d3f5df') },

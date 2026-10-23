@@ -10,7 +10,7 @@ import {
   type TapeDrawOptions,
   type TapePalette,
 } from './tape-draw'
-import { mergeTrades, tapeRows } from './tape-model'
+import { mergeTrades, tapeRows } from '../kit/tape-model'
 
 function recorder() {
   const rects: { x: number; y: number; w: number; fill: string; alpha: number }[] = []

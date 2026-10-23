@@ -6,7 +6,7 @@ import { ToolButton } from '../kit/PanelToolbar'
 import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table-appearance'
 import { templateEntries } from '../kit/TemplatesDialog'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
-import { ALERT_INPUTS, ALERT_REF, alertLabel } from './tape-alerts'
+import { ALERT_INPUTS, ALERT_REF, alertLabel } from '../kit/tape-alerts'
 import { TapeBody } from './TapeBody'
 
 // 逐笔成交带：目录里的「智能磁带」（ATAS Smart Tape）。功能照 OpenMarket 的 Tape：
@@ -172,6 +172,26 @@ const fields: FieldSpec[] = [
     tip: '顶上那一行的笔/秒按最近几秒算（ATAS 的 Tape Speed Filter）',
   },
   {
+    key: 'speedThreshold',
+    label: '速率变色的阈值',
+    tab: 'indicators',
+    type: 'number',
+    default: 5,
+    min: 0,
+    max: 100_000,
+    step: 1,
+    unit: '笔/秒',
+    tip: '顶上的笔/秒达到它变橙色，达到两倍变跌色；0 不上色（ATAS 的 Tape Speed Filter 速率指示）',
+  },
+  {
+    key: 'showBest',
+    label: '显示当前买一卖一',
+    tab: 'indicators',
+    type: 'bool',
+    default: true,
+    tip: '成交带最上面钉两行：当前卖一、买一的价格与挂单量，颜色跟买卖色（ATAS 的 Current Best Bid / Best Ask）；数据源没有盘口时不显示',
+  },
+  {
     key: 'showStrength',
     label: '显示买方强弱',
     tab: 'indicators',
@@ -192,14 +212,24 @@ const fields: FieldSpec[] = [
     tip: '主动买量、主动卖量按这个半衰期衰减（ATAS 的 Strength Filter；照 ATAS Market Pressure 公开的做法）',
   },
   {
-    key: 'level1Min',
-    label: 'Level 1 过滤',
+    key: 'level1BidMin',
+    label: 'Level 1 过滤：买一',
     tab: 'filters',
     type: 'number',
     default: 0,
     min: 0,
     max: 1_000_000_000,
-    tip: '成交时被吃那一边（买一或卖一）的挂单量低于它的不显示；按币；0 不过滤（ATAS 的 Level 1 Filter）',
+    tip: '主动卖吃的是买一：成交时买一的挂单量低于它的不显示；按币；0 不过滤（ATAS 的 Level 1 Filters）',
+  },
+  {
+    key: 'level1AskMin',
+    label: 'Level 1 过滤：卖一',
+    tab: 'filters',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 1_000_000_000,
+    tip: '主动买吃的是卖一：成交时卖一的挂单量低于它的不显示；按币；0 不过滤（ATAS 的 Level 1 Filters）',
   },
 ]
 

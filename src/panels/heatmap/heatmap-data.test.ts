@@ -6,6 +6,7 @@ import {
   TradeLog,
   bookColumn,
   clusterTrades,
+  cvdPoints,
   ladderWindow,
   tradeLevel,
   volumeBins,
@@ -111,8 +112,52 @@ describe('热力图的数据整理', () => {
     expect(
       volumeBins([trade('1', 100, 1, 2, 'buy'), trade('2', 900, 1, 1, 'sell'), trade('3', 1200, 1, 4, 'buy')], 1000),
     ).toEqual([
-      { time: 0, buy: 2, sell: 1 },
-      { time: 1000, buy: 4, sell: 0 },
+      { time: 0, buy: 2, sell: 1, count: 2 },
+      { time: 1000, buy: 4, sell: 0, count: 1 },
     ])
+  })
+})
+
+describe('热力图：最新成交、CVD 与量柱笔数', () => {
+  it('最新一笔取时间最大的，乱序到达也一样；清空后没有', () => {
+    const log = new TradeLog(10)
+    expect(log.last).toBeUndefined()
+    log.add([trade('b', 200, 101, 1, 'sell'), trade('a', 100, 100, 1, 'buy')])
+    expect(log.last?.price).toBe(101)
+    log.clear()
+    expect(log.last).toBeUndefined()
+  })
+
+  it('起点之前的累计 delta：买加卖减，方向不明的不算', () => {
+    const log = new TradeLog(10)
+    log.add([
+      trade('a', 100, 100, 5, 'buy'),
+      trade('b', 150, 100, 2, 'sell'),
+      trade('c', 160, 100, 9, 'unknown'),
+      trade('d', 300, 100, 4, 'buy'),
+    ])
+    expect(log.deltaBefore(200)).toBe(3)
+    expect(log.deltaBefore(100)).toBe(0)
+    expect(log.deltaBefore(1_000)).toBe(7)
+  })
+
+  it('CVD 每桶往上累加 buy − sell，从起点值起算；桶的点落在桶末', () => {
+    const points = cvdPoints(
+      [trade('a', 10, 1, 5, 'buy'), trade('b', 20, 1, 2, 'sell'), trade('c', 1_050, 1, 6, 'sell')],
+      1_000,
+      10,
+    )
+    expect(points).toEqual([
+      { time: 1_000, value: 13 },
+      { time: 2_000, value: 7 },
+    ])
+  })
+
+  it('量柱按桶记笔数（买卖两边加起来，方向不明的不记）', () => {
+    const bins = volumeBins(
+      [trade('a', 10, 1, 5, 'buy'), trade('b', 20, 1, 2, 'sell'), trade('c', 30, 1, 2, 'unknown')],
+      1_000,
+    )
+    expect(bins).toEqual([{ time: 0, buy: 5, sell: 2, count: 2 }])
   })
 })

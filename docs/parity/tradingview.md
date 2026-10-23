@@ -12,15 +12,15 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 20 | 241 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 21 | 18 | 4 | 21 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 365 | 143 | 18 | 123 | 81 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 6 | 25 | 106 | 2 | 0 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 24 | 16 | 3 | 21 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 18 | 7 | 4 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 41 | 20 | 24 | 5 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 12 | 12 | 30 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **154** | **97** | **450** | **123** | **2** |
+| **合计** | **826** | **280** | **111** | **310** | **123** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -63,89 +63,89 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 2 | Advance/Decline Line | 涨跌线（市场宽度） | 等后端 | 要全市场涨跌家数（市场宽度数据） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 3 | Advance/Decline Ratio | 涨跌比（市场宽度） | 等后端 | 要全市场涨跌家数（市场宽度数据） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 4 | Advance/Decline Ratio (Bars) | 涨跌比（按K线）（市场宽度） | 等后端 | 要全市场涨跌家数（市场宽度数据） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 5 | Arnaud Legoux Moving Average | ALMA 均线（均线） | 没有 | 库有 alma | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 6 | Aroon Indicator | 阿隆指标（趋势） | 没有 | 库有 aroon | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 7 | Aroon Oscillator | 阿隆振荡（趋势） | 没有 | 库有 aroonosc | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 5 | Arnaud Legoux Moving Average | ALMA 均线（均线） | 有 | 搬自 lightweight-charts-indicators（id `alma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 6 | Aroon Indicator | 阿隆指标（趋势） | 有 | 搬自 lightweight-charts-indicators（id `aroon`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 7 | Aroon Oscillator | 阿隆振荡（趋势） | 有 | 搬自 lightweight-charts-indicators（id `aroon-oscillator`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 8 | Auto Fib Extension | 自动斐波那契扩展（自动画线类） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 9 | Auto Fib Retracement | 自动斐波那契回撤（自动画线类） | 没有 | — | [#158] | https://www.tradingview.com/support/solutions/43000585089-auto-fib-retracement/ |
 | 10 | Auto key levels | 自动关键价位（自动画线类） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 11 | Auto Pitchfork | 自动叉子线（自动画线类） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 12 | Auto trendlines | 自动趋势线（自动画线类） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 13 | Average Daily Range (ADR) | 平均日波幅（波动） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 13 | Average Daily Range (ADR) | 平均日波幅（波动） | 有 | 搬自 lightweight-charts-indicators（id `adr`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 14 | Average Directional Index (ADX) | 平均趋向指数（趋势强度） | 有 | 图表 › 指标库「ADX 趋向指标」：DI 长度、ADX 平滑，同时画 ±DI | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 15 | Average True Range (ATR) | 平均真实波幅（波动） | 没有 | 库有 atr | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 16 | Awesome Oscillator (AO) | 动量震荡（AO）（比尔·威廉姆斯） | 没有 | 库有 ao | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 15 | Average True Range (ATR) | 平均真实波幅（波动） | 有 | 搬自 lightweight-charts-indicators（id `atr`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 16 | Awesome Oscillator (AO) | 动量震荡（AO）（比尔·威廉姆斯） | 有 | 搬自 lightweight-charts-indicators（id `awesome-oscillator`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 17 | Balance of Power (BOP) | 多空力量平衡（动量） | 有 | 图表 › 指标库「多空力量平衡」（balance-of-power） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 18 | BBTrend | 布林趋势（基于布林带的趋势指标） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 18 | BBTrend | 布林趋势（基于布林带的趋势指标） | 有 | 搬自 lightweight-charts-indicators（id `bbtrend`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 19 | Bollinger Bands (BB) | 布林带（通道/波动） | 部分 | 图表 › 指标库「布林带」：长度、倍数、来源；缺 Basis 均线类型、Offset | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 20 | Bollinger Bands %b | 布林 %b（价格在带内的位置） | 没有 | 可从布林带推出 | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 21 | Bollinger BandWidth (BBW) | 布林带宽（波动） | 没有 | 可从布林带推出 | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 22 | Bollinger Bars | 布林柱（基于布林带的K线显示） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 23 | Bull Bear Power | 牛熊力量（动量） | 没有 | — | [#158] | https://www.tradingview.com/support/solutions/43000717955-bull-bear-power/ |
-| 24 | Chaikin Money Flow (CMF) | 蔡金资金流（量价） | 没有 | 库有 cmf | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 25 | Chaikin Oscillator | 蔡金振荡（量价） | 没有 | 库有 adosc | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 26 | Chande Kroll Stop | 钱德-克罗尔止损（止损线） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 27 | Chande Momentum Oscillator (CMO) | 钱德动量振荡（动量） | 没有 | 库有 cmo | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 20 | Bollinger Bands %b | 布林 %b（价格在带内的位置） | 有 | 搬自 lightweight-charts-indicators（id `bb-percent-b`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 21 | Bollinger BandWidth (BBW) | 布林带宽（波动） | 有 | 搬自 lightweight-charts-indicators（id `bb-bandwidth`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 22 | Bollinger Bars | 布林柱（基于布林带的K线显示） | 有 | 搬自 lightweight-charts-indicators（id `bb-bars`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 23 | Bull Bear Power | 牛熊力量（动量） | 有 | 搬自 lightweight-charts-indicators（id `bull-bear-power`） | — | https://www.tradingview.com/support/solutions/43000717955-bull-bear-power/ |
+| 24 | Chaikin Money Flow (CMF) | 蔡金资金流（量价） | 有 | 搬自 lightweight-charts-indicators（id `chaikin-mf`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 25 | Chaikin Oscillator | 蔡金振荡（量价） | 有 | 搬自 lightweight-charts-indicators（id `chaikin-osc`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 26 | Chande Kroll Stop | 钱德-克罗尔止损（止损线） | 有 | 搬自 lightweight-charts-indicators（id `chande-kroll-stop`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 27 | Chande Momentum Oscillator (CMO) | 钱德动量振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `chande-mo`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 28 | Chandelier Exit | 吊灯止损（基于 ATR 的离场线） | 没有 | 库有 ce | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 29 | Chop Zone | 震荡区着色（趋势/震荡） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 30 | Choppiness Index (CHOP) | 震荡指数（趋势/震荡） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 29 | Chop Zone | 震荡区着色（趋势/震荡） | 有 | 搬自 lightweight-charts-indicators（id `chop-zone`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 30 | Choppiness Index (CHOP) | 震荡指数（趋势/震荡） | 有 | 搬自 lightweight-charts-indicators（id `choppiness`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 31 | Commodity Channel Index (CCI) | 顺势指标 CCI（动量） | 部分 | 图表 › 指标库「CCI 顺势指标」：只有长度；缺来源、平滑均线 | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 32 | Connors RSI (CRSI) | 康纳斯 RSI（动量） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 33 | Coppock Curve | 估波曲线（动量） | 没有 | 库有 copp | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 32 | Connors RSI (CRSI) | 康纳斯 RSI（动量） | 有 | 搬自 lightweight-charts-indicators（id `connors-rsi`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 33 | Coppock Curve | 估波曲线（动量） | 有 | 搬自 lightweight-charts-indicators（id `coppock-curve`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 34 | Correlation Coefficient (CC) | 相关系数（与另一品种的相关性） | 没有 | 要第二个品种的序列（比较品种已能接） | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 35 | Cumulative Volume Delta | 累计成交量差（CVD）（订单流） | 有 | 图表 › 指标库「CVD 累计成交量差」：蜡烛/柱/线，按会话（UTC 日、某点、不清零）清零；从逐笔算 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 36 | Cumulative Volume Index (CVI) | 累计成交量指数（市场宽度） | 等后端 | 要全市场涨跌成交量（市场宽度数据） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 37 | Detrended Price Oscillator (DPO) | 去趋势价格振荡（周期） | 没有 | 库有 dpo | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 37 | Detrended Price Oscillator (DPO) | 去趋势价格振荡（周期） | 有 | 搬自 lightweight-charts-indicators（id `dpo`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 38 | Directional Movement (DMI) | 趋向指标 DMI（趋势） | 有 | 图表 › 指标库「ADX 趋向指标」同时画 +DI、−DI、ADX | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 39 | Donchian Channels (DC) | 唐奇安通道（通道） | 没有 | 库有 dc | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 40 | Double Exponential Moving Average | 双指数均线 DEMA（均线（帮助中心标题误写为 "(EMA)"）） | 没有 | 库有 dema | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 41 | Ease of Movement (EOM) | 简易波动指标（量价） | 没有 | 库有 emv | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 42 | Elder's Force Index (EFI) | 埃尔德强力指数（量价） | 没有 | 库有 fi | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 43 | Envelope (ENV) | 包络线（通道） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 39 | Donchian Channels (DC) | 唐奇安通道（通道） | 有 | 搬自 lightweight-charts-indicators（id `donchian`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 40 | Double Exponential Moving Average | 双指数均线 DEMA（均线（帮助中心标题误写为 "(EMA)"）） | 有 | 搬自 lightweight-charts-indicators（id `dema`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 41 | Ease of Movement (EOM) | 简易波动指标（量价） | 有 | 搬自 lightweight-charts-indicators（id `eom`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 42 | Elder's Force Index (EFI) | 埃尔德强力指数（量价） | 有 | 搬自 lightweight-charts-indicators（id `elder-force`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 43 | Envelope (ENV) | 包络线（通道） | 有 | 搬自 lightweight-charts-indicators（id `envelope`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 44 | Exponential Moving Average | 指数均线 EMA（均线） | 部分 | 图表 › 指标库「EMA 指数均线」：长度、来源；缺 Offset、Smoothing | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 45 | Fisher Transform | 费舍尔变换（振荡） | 没有 | 库有 fisher | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 46 | Historical Volatility | 历史波动率（波动） | 没有 | 库有 volatility | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 47 | Hull Moving Average | 赫尔均线 HMA（均线） | 没有 | 库有 hma | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 45 | Fisher Transform | 费舍尔变换（振荡） | 有 | 搬自 lightweight-charts-indicators（id `fisher-transform`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 46 | Historical Volatility | 历史波动率（波动） | 有 | 搬自 lightweight-charts-indicators（id `hist-volatility`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 47 | Hull Moving Average | 赫尔均线 HMA（均线） | 有 | 搬自 lightweight-charts-indicators（id `hma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 48 | Ichimoku Cloud | 一目均衡表（趋势） | 有 | 图表 › 指标库「一目均衡表」：转换线、基准线、先行带 B、位移（默认 9/26/52/26） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 49 | Kaufman's Adaptive Moving Average (KAMA) | 考夫曼自适应均线（均线） | 没有 | 库有 kama | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 50 | Keltner Channels (KC) | 肯特纳通道（通道） | 没有 | 库有 kc | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 51 | Klinger Oscillator | 克林格成交量振荡（量价） | 没有 | 库有 kvo | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 52 | Know Sure Thing (KST) | 确然指标 KST（动量） | 没有 | 库有 kst | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 53 | Least Squares Moving Average | 最小二乘均线 LSMA（均线） | 没有 | 库有 linreg | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 50 | Keltner Channels (KC) | 肯特纳通道（通道） | 有 | 搬自 lightweight-charts-indicators（id `keltner`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 51 | Klinger Oscillator | 克林格成交量振荡（量价） | 有 | 搬自 lightweight-charts-indicators（id `klinger`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 52 | Know Sure Thing (KST) | 确然指标 KST（动量） | 有 | 搬自 lightweight-charts-indicators（id `kst`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 53 | Least Squares Moving Average | 最小二乘均线 LSMA（均线） | 有 | 搬自 lightweight-charts-indicators（id `lsma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 54 | Linear Regression | 线性回归（回归） | 没有 | 库有 linreg | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 55 | MA Cross | 均线交叉（两条均线加交叉标记） | 没有 | 能加两条均线，没有交叉标记 | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 56 | Mass Index | 梅斯线（波动/反转） | 没有 | 库有 mass | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 57 | McGinley Dynamic | 麦金利动态均线（均线） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 58 | Median | 中位数（统计） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 59 | Momentum | 动量（动量） | 没有 | 库有 mom | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 55 | MA Cross | 均线交叉（两条均线加交叉标记） | 有 | 搬自 lightweight-charts-indicators（id `ma-cross`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 56 | Mass Index | 梅斯线（波动/反转） | 有 | 搬自 lightweight-charts-indicators（id `mass-index`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 57 | McGinley Dynamic | 麦金利动态均线（均线） | 有 | 搬自 lightweight-charts-indicators（id `mc-ginley-dynamic`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 58 | Median | 中位数（统计） | 有 | 搬自 lightweight-charts-indicators（id `median`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 59 | Momentum | 动量（动量） | 有 | 搬自 lightweight-charts-indicators（id `momentum`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 60 | Money Flow (MFI) | 资金流量指数（量价） | 有 | 图表 › 指标库「MFI 资金流量」（长度） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 61 | Moon Phases | 月相（在图上标新月/满月） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 61 | Moon Phases | 月相（在图上标新月/满月） | 有 | 搬自 lightweight-charts-indicators（id `moon-phases`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 62 | Moving average convergence divergence (MACD) | MACD（动量） | 部分 | 图表 › 指标库「MACD」：快/慢/信号、来源；缺振荡线与信号线的均线类型（固定 EMA） | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 63 | Moving Average Ribbon | 均线带（多条均线） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 63 | Moving Average Ribbon | 均线带（多条均线） | 有 | 搬自 lightweight-charts-indicators（id `ma-ribbon`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 64 | Moving Averages | 均线（总述）（均线家族说明） | 部分 | 只有 SMA、EMA 两种均线（WMA、HMA、SMMA 等没有） | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 65 | MovingAvg Cross | 价格与均线交叉（均线） | 没有 | 能加均线，没有交叉标记 | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 66 | MovingAvg2Line Cross | 双均线交叉（均线） | 没有 | 能加两条均线，没有交叉标记 | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 67 | Multi-Time Period Charts | 多周期K线叠加（在当前图上画更高周期的K线框） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 68 | Negative Volume Index (NVI) | 负量指标（量价） | 没有 | 库有 nvi | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 69 | Net Volume | 净成交量（量价） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 68 | Negative Volume Index (NVI) | 负量指标（量价） | 有 | 搬自 lightweight-charts-indicators（id `nvi`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 69 | Net Volume | 净成交量（量价） | 有 | 搬自 lightweight-charts-indicators（id `net-volume`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 70 | On Balance Volume (OBV) | 能量潮（量价） | 有 | 图表 › 指标库「OBV 能量潮」 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 71 | Parabolic SAR (SAR) | 抛物线转向（趋势/止损） | 部分 | 图表 › 指标库「抛物线 SAR」：加速因子、最大值；Start 与 Increment 合成一个 | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 72 | Percentage Price Oscillator (PPO) | 价格百分比振荡（动量） | 没有 | 库有 ppo | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 72 | Percentage Price Oscillator (PPO) | 价格百分比振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `price-oscillator`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 73 | Percentage Volume Oscillator (PVO) | 成交量百分比振荡（成交量） | 没有 | 库有 vosc | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 74 | Performance | 绩效（涨跌幅表现） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 75 | Pivot Points High Low | 高低点枢轴（摆动高低点标注） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 76 | Pivot Points Standard | 标准枢轴点（有多种算法（Traditional、Fibonacci、Woodie、Classic、DM、Camarilla 等，算法名见 未核实）） | 没有 | 有入口：指标库「枢轴点」（pivots，CATALOG_ONLY） | [#156] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 77 | Positive Volume Index (PVI) | 正量指标（量价） | 没有 | 库有 pvi | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 77 | Positive Volume Index (PVI) | 正量指标（量价） | 有 | 搬自 lightweight-charts-indicators（id `pvi`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 78 | Price Momentum Oscillator (PMO) | 价格动量振荡（动量） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 79 | Price Volume Trend (PVT) | 量价趋势（量价） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 80 | Pring's Special K | 普林格特殊K（动量） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 81 | Rank Correlation Index (RCI) | 等级相关指数（动量） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 82 | Rate of Change (ROC) | 变动率（动量） | 没有 | 库有 roc | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 83 | RCI Ribbon | RCI 带（多条 RCI） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 79 | Price Volume Trend (PVT) | 量价趋势（量价） | 有 | 搬自 lightweight-charts-indicators（id `pvt`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 80 | Pring's Special K | 普林格特殊K（动量） | 有 | 搬自 lightweight-charts-indicators（id `prings-special-k`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 81 | Rank Correlation Index (RCI) | 等级相关指数（动量） | 有 | 搬自 lightweight-charts-indicators（id `rci`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 82 | Rate of Change (ROC) | 变动率（动量） | 有 | 搬自 lightweight-charts-indicators（id `roc`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 83 | RCI Ribbon | RCI 带（多条 RCI） | 有 | 搬自 lightweight-charts-indicators（id `rci-ribbon`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 84 | Relative Strength Index (RSI) | 相对强弱指数（动量） | 部分 | 图表 › 指标库「RSI 相对强弱」：长度、来源；缺均线平滑（Smoothing）、背离 | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 85 | Relative Vigor Index | 相对活力指数（动量） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 86 | Relative Volatility Index | 相对波动指数（波动） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 87 | Relative Volume at Time | 同时段相对成交量（成交量） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 85 | Relative Vigor Index | 相对活力指数（动量） | 有 | 搬自 lightweight-charts-indicators（id `rvi`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 86 | Relative Volatility Index | 相对波动指数（波动） | 有 | 搬自 lightweight-charts-indicators（id `rvol`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 87 | Relative Volume at Time | 同时段相对成交量（成交量） | 有 | 搬自 lightweight-charts-indicators（id `relative-volume-at-time`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 88 | Rob Booker - ADX Breakout | Rob Booker ADX 突破（作者系列） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 89 | Rob Booker - Knoxville Divergence | Rob Booker 诺克斯维尔背离（作者系列） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 90 | Rob Booker Intraday Pivot Points | Rob Booker 日内枢轴（作者系列） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -155,36 +155,36 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 94 | RSI divergence indicator | RSI 背离（自动标背离） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 95 | Seasonality | 季节性（按年叠加的走势（另见数据类型切换器里的 Seasonals）） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 96 | Simple Moving Average | 简单均线 SMA（均线） | 部分 | 图表 › 指标库「SMA 均线」：长度、来源；缺 Offset、Smoothing | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 97 | SMI Ergodic Indicator | SMI 遍历指标（动量） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 98 | SMI Ergodic Oscillator | SMI 遍历振荡（动量） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 99 | Smoothed Moving Average | 平滑均线 SMMA（均线） | 没有 | 库有 wilders | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 97 | SMI Ergodic Indicator | SMI 遍历指标（动量） | 有 | 搬自 lightweight-charts-indicators（id `smi-ergodic`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 98 | SMI Ergodic Oscillator | SMI 遍历振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `smi-ergodic-osc`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 99 | Smoothed Moving Average | 平滑均线 SMMA（均线） | 有 | 搬自 lightweight-charts-indicators（id `smma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 100 | Stochastic (STOCH) | 随机指标 KD（动量） | 有 | 图表 › 指标库「随机指标 KD」：%K 长度、%K 平滑、%D 平滑 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 101 | Stochastic Momentum Index (SMI) | 随机动量指数（动量） | 没有 | 库有 smi | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 102 | Stochastic RSI (STOCH RSI) | 随机 RSI（动量） | 没有 | 库有 stochrsi | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 103 | Supertrend | 超级趋势（趋势/止损） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 102 | Stochastic RSI (STOCH RSI) | 随机 RSI（动量） | 有 | 搬自 lightweight-charts-indicators（id `stoch-rsi`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 103 | Supertrend | 超级趋势（趋势/止损） | 有 | 搬自 lightweight-charts-indicators（id `supertrend`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 104 | Technical Ratings | 技术评级（汇总多个均线和振荡指标的买卖评级） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 105 | Time Weighted Average Price | 时间加权均价 TWAP（均价） | 没有 | 有入口：指标库「VWAP / TWAP」只算 VWAP | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 105 | Time Weighted Average Price | 时间加权均价 TWAP（均价） | 有 | 搬自 lightweight-charts-indicators（id `twap`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 106 | Trading Sessions | 交易时段（在图上标出交易时段） | 没有 | 有入口：指标库「时段着色」（session-color，CATALOG_ONLY） | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 107 | Trend Strength Index | 趋势强度指数（趋势） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 108 | Triple EMA | 三重指数均线 TEMA（均线） | 没有 | 库有 tema | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 109 | TRIX | 三重指数平滑振荡（动量） | 没有 | 库有 trix | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 110 | True Strength Index | 真实强度指数 TSI（动量） | 没有 | 库有 tsi | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 111 | Ulcer Index | 溃疡指数（回撤风险） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 112 | Ultimate Oscillator (UO) | 终极振荡（动量） | 没有 | 库有 ultosc | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 113 | Up/Down Volume | 上涨/下跌成交量（订单流） | 部分 | 图表 › 指标库「主买主卖量」（bid-ask）：主动买、主动卖两组柱；缺 Delta 线 | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 107 | Trend Strength Index | 趋势强度指数（趋势） | 有 | 搬自 lightweight-charts-indicators（id `trend-strength`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 108 | Triple EMA | 三重指数均线 TEMA（均线） | 有 | 搬自 lightweight-charts-indicators（id `tema`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 109 | TRIX | 三重指数平滑振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `trix`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 110 | True Strength Index | 真实强度指数 TSI（动量） | 有 | 搬自 lightweight-charts-indicators（id `tsi`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 111 | Ulcer Index | 溃疡指数（回撤风险） | 有 | 搬自 lightweight-charts-indicators（id `ulcer-index`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 112 | Ultimate Oscillator (UO) | 终极振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `ultimate-osc`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 113 | Up/Down Volume | 上涨/下跌成交量（订单流） | 有 | 搬自 lightweight-charts-indicators（id `up-down-volume`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 114 | Visible Average Price | 可见区均价（当前可见范围的均价线） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 115 | Volatility Stop | 波动止损（止损线） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 115 | Volatility Stop | 波动止损（止损线） | 有 | 搬自 lightweight-charts-indicators（id `volatility-stop`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 116 | Volume | 成交量（有成交量数据的品种默认添加（库）） | 有 | 图表 › 指标库「成交量」（带均量线）；主图另有默认叠加的成交量 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 117 | Volume Delta | 成交量差（逐根）（订单流） | 有 | 图表 › 指标库「Delta 成交量差」：蜡烛（影线是柱内 Delta 极值）/ 高低柱 / 柱状 / 美国线，从逐笔算 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 118 | Volume Weighted Average Price (VWAP) | 成交量加权均价（均价） | 部分 | 图表 › 指标库「VWAP / TWAP」：只按 UTC 日重置、可选来源；缺 Anchor Period（周/月/季/年…）与标准差带 | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 119 | Volume-Weighted Moving Average (VWMA) | 成交量加权均线（均线） | 没有 | 库有 vwma | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 120 | Vortex Indicator | 涡旋指标（趋势） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 118 | Volume Weighted Average Price (VWAP) | 成交量加权均价（均价） | 有 | 搬自 lightweight-charts-indicators（id `vwap`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 119 | Volume-Weighted Moving Average (VWMA) | 成交量加权均线（均线） | 有 | 搬自 lightweight-charts-indicators（id `vwma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 120 | Vortex Indicator | 涡旋指标（趋势） | 有 | 搬自 lightweight-charts-indicators（id `vortex`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 121 | VWAP Auto Anchored | 自动锚定 VWAP（自动选锚点） | 没有 | 有入口：绘图「锚定 VWAP」画不了；没有自动锚定 | [#156] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 122 | Weighted Moving Average | 加权均线 WMA（均线） | 没有 | 库有 wma | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 123 | Williams %R (%R) | 威廉指标（动量） | 没有 | 库有 willr | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 124 | Williams Alligator | 鳄鱼线（比尔·威廉姆斯） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 125 | Williams fractal indicator | 分形（比尔·威廉姆斯） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 126 | Woodies CCI | 伍迪 CCI（动量） | 没有 | — | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 122 | Weighted Moving Average | 加权均线 WMA（均线） | 有 | 搬自 lightweight-charts-indicators（id `wma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 123 | Williams %R (%R) | 威廉指标（动量） | 有 | 搬自 lightweight-charts-indicators（id `williams-r`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 124 | Williams Alligator | 鳄鱼线（比尔·威廉姆斯） | 有 | 搬自 lightweight-charts-indicators（id `williams-alligator`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 125 | Williams fractal indicator | 分形（比尔·威廉姆斯） | 有 | 搬自 lightweight-charts-indicators（id `williams-fractals`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 126 | Woodies CCI | 伍迪 CCI（动量） | 有 | 搬自 lightweight-charts-indicators（id `woodies-cci`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 127 | Zigzag indicator | 之字转向（摆动） | 没有 | 有入口：指标库「ZigZag pro」（zigzag-pro，CATALOG_ONLY） | [#158] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 
 ### 2.2 数据类内置指标（加密链上、衍生品、ETF、基本面、分析师数据，依赖 TradingView 数据源）
@@ -299,51 +299,51 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 224 | Automatic candlestick pattern detection | K线形态自动识别（总述）（标签颜色：看涨蓝、看跌红、双向灰；悬停显示说明；可作为警报条件） | 没有 | 指标库的「K 线形态」（ATAS Bars Pattern，CATALOG_ONLY）是按条件筛柱，不是形态识别 | [#168] | https://www.tradingview.com/support/solutions/43000584462-automatic-candlestick-pattern-detection/ |
-| 225 | Abandoned Baby - Bearish | 看跌弃婴（3 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583765-abandoned-baby-bearish/ |
-| 226 | Abandoned Baby - Bullish | 看涨弃婴（3 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583766-abandoned-baby-bullish/ |
-| 227 | Dark Cloud Cover - Bearish | 乌云盖顶（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592563-dark-cloud-cover-bearish/ |
-| 228 | Doji | 十字星（1 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583767-doji/ |
-| 229 | Doji Star - Bearish | 看跌十字星（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592727-doji-star-bearish/ |
-| 230 | Doji Star - Bullish | 看涨十字星（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592726-doji-star-bullish/ |
-| 231 | Downside Tasuki Gap - Bearish | 下跌跳空并列（3 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592723-downside-tasuki-gap-bearish/ |
-| 232 | Dragonfly Doji - Bullish | 蜻蜓十字（1 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583768-dragonfly-doji-bullish/ |
-| 233 | Engulfing - Bearish | 看跌吞没（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583769-engulfing-bearish/ |
-| 234 | Engulfing - Bullish | 看涨吞没（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583771-engulfing-bullish/ |
-| 235 | Evening Doji Star - Bearish | 黄昏十字星（3 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592705-evening-doji-star-bearish/ |
-| 236 | Evening Star - Bearish | 黄昏之星（3 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583772-evening-star-bearish/ |
-| 237 | Falling Three Methods - Bearish | 下降三法（5 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592712-falling-three-methods-bearish/ |
-| 238 | Falling Window - Bearish | 向下跳空窗口（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592713-falling-window-bearish/ |
-| 239 | Gravestone Doji - Bearish | 墓碑十字（1 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583773-gravestone-doji-bearish/ |
-| 240 | Hammer - Bullish | 锤子线（1 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583775-hammer-bullish/ |
-| 241 | Hanging Man - Bearish | 上吊线（1 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583776-hanging-man-bearish/ |
-| 242 | Harami - Bearish | 看跌孕线（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583777-harami-bearish/ |
-| 243 | Harami - Bullish | 看涨孕线（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583778-harami-bullish/ |
-| 244 | Harami Cross - Bearish | 看跌十字孕线（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592707-harami-cross-bearish/ |
-| 245 | Harami Cross - Bullish | 看涨十字孕线（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592708-harami-cross-bullish/ |
-| 246 | Inverted Hammer - Bullish | 倒锤子（1 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583780-inverted-hammer-bullish/ |
-| 247 | Kicking - Bearish | 看跌反冲（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583781-kicking-bearish/ |
-| 248 | Kicking - Bullish | 看涨反冲（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583782-kicking-bullish/ |
-| 249 | Long Lower Shadow - Bullish | 长下影（1 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583783-long-lower-shadow-bullish/ |
-| 250 | Long Upper Shadow - Bearish | 长上影（1 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583784-long-upper-shadow-bearish/ |
-| 251 | Marubozu Black - Bearish | 黑色光头光脚（1 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583785-marubozu-black-bearish/ |
-| 252 | Marubozu White - Bullish | 白色光头光脚（1 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583786-marubozu-white-bullish/ |
-| 253 | Morning Doji Star - Bullish | 早晨十字星（3 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592704-morning-doji-star-bullish/ |
-| 254 | Morning Star - Bullish | 早晨之星（3 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583787-morning-star-bullish/ |
-| 255 | On Neck - Bearish | 颈上线（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592722-on-neck-bearish/ |
-| 256 | Piercing - Bullish | 刺透形态（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592558-piercing-bullish/ |
-| 257 | Rising Three Methods - Bullish | 上升三法（5 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592711-rising-three-methods-bullish/ |
-| 258 | Rising Window - Bullish | 向上跳空窗口（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592721-rising-window-bullish/ |
-| 259 | Shooting Star - Bearish | 射击之星（1 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583789-shooting-star-bearish/ |
-| 260 | Spinning Top Black | 黑色纺锤（1 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583791-spinning-top-black/ |
-| 261 | Spinning Top White | 白色纺锤（1 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583790-spinning-top-white/ |
-| 262 | Three Black Crows - Bearish | 三只乌鸦（3 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583792-three-black-crows-bearish/ |
-| 263 | Three White Soldiers - Bullish | 红三兵（3 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583793-three-white-soldiers-bullish/ |
-| 264 | Tri Star - Bearish | 看跌三星（3 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583794-tri-star-bearish/ |
-| 265 | Tri Star - Bullish | 看涨三星（3 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000583796-tri-star-bullish/ |
-| 266 | Tweezer Bottom - Bullish | 镊子底（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592709-tweezer-bottom-bullish/ |
-| 267 | Tweezer Top - Bearish | 镊子顶（2 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592710-tweezer-top-bearish/ |
-| 268 | Upside Tasuki Gap - Bullish | 上涨跳空并列（3 根） | 没有 | — | [#168] | https://www.tradingview.com/support/solutions/43000592725-upside-tasuki-gap-bullish/ |
+| 224 | Automatic candlestick pattern detection | K线形态自动识别（总述）（标签颜色：看涨蓝、看跌红、双向灰；悬停显示说明；可作为警报条件） | 有 | 搬自 lightweight-charts-indicators（id `pattern-all-patterns`） | — | https://www.tradingview.com/support/solutions/43000584462-automatic-candlestick-pattern-detection/ |
+| 225 | Abandoned Baby - Bearish | 看跌弃婴（3 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-abandoned-baby-bearish`） | — | https://www.tradingview.com/support/solutions/43000583765-abandoned-baby-bearish/ |
+| 226 | Abandoned Baby - Bullish | 看涨弃婴（3 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-abandoned-baby-bullish`） | — | https://www.tradingview.com/support/solutions/43000583766-abandoned-baby-bullish/ |
+| 227 | Dark Cloud Cover - Bearish | 乌云盖顶（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-dark-cloud-cover`） | — | https://www.tradingview.com/support/solutions/43000592563-dark-cloud-cover-bearish/ |
+| 228 | Doji | 十字星（1 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-doji`） | — | https://www.tradingview.com/support/solutions/43000583767-doji/ |
+| 229 | Doji Star - Bearish | 看跌十字星（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-doji-star-bearish`） | — | https://www.tradingview.com/support/solutions/43000592727-doji-star-bearish/ |
+| 230 | Doji Star - Bullish | 看涨十字星（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-doji-star-bullish`） | — | https://www.tradingview.com/support/solutions/43000592726-doji-star-bullish/ |
+| 231 | Downside Tasuki Gap - Bearish | 下跌跳空并列（3 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-downside-tasuki-gap`） | — | https://www.tradingview.com/support/solutions/43000592723-downside-tasuki-gap-bearish/ |
+| 232 | Dragonfly Doji - Bullish | 蜻蜓十字（1 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-dragonfly-doji`） | — | https://www.tradingview.com/support/solutions/43000583768-dragonfly-doji-bullish/ |
+| 233 | Engulfing - Bearish | 看跌吞没（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-engulfing-bearish`） | — | https://www.tradingview.com/support/solutions/43000583769-engulfing-bearish/ |
+| 234 | Engulfing - Bullish | 看涨吞没（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-engulfing-bullish`） | — | https://www.tradingview.com/support/solutions/43000583771-engulfing-bullish/ |
+| 235 | Evening Doji Star - Bearish | 黄昏十字星（3 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-evening-doji-star`） | — | https://www.tradingview.com/support/solutions/43000592705-evening-doji-star-bearish/ |
+| 236 | Evening Star - Bearish | 黄昏之星（3 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-evening-star`） | — | https://www.tradingview.com/support/solutions/43000583772-evening-star-bearish/ |
+| 237 | Falling Three Methods - Bearish | 下降三法（5 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-falling-three-methods`） | — | https://www.tradingview.com/support/solutions/43000592712-falling-three-methods-bearish/ |
+| 238 | Falling Window - Bearish | 向下跳空窗口（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-falling-window`） | — | https://www.tradingview.com/support/solutions/43000592713-falling-window-bearish/ |
+| 239 | Gravestone Doji - Bearish | 墓碑十字（1 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-gravestone-doji`） | — | https://www.tradingview.com/support/solutions/43000583773-gravestone-doji-bearish/ |
+| 240 | Hammer - Bullish | 锤子线（1 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-hammer`） | — | https://www.tradingview.com/support/solutions/43000583775-hammer-bullish/ |
+| 241 | Hanging Man - Bearish | 上吊线（1 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-hanging-man`） | — | https://www.tradingview.com/support/solutions/43000583776-hanging-man-bearish/ |
+| 242 | Harami - Bearish | 看跌孕线（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-harami-bearish`） | — | https://www.tradingview.com/support/solutions/43000583777-harami-bearish/ |
+| 243 | Harami - Bullish | 看涨孕线（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-harami-bullish`） | — | https://www.tradingview.com/support/solutions/43000583778-harami-bullish/ |
+| 244 | Harami Cross - Bearish | 看跌十字孕线（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-harami-cross-bearish`） | — | https://www.tradingview.com/support/solutions/43000592707-harami-cross-bearish/ |
+| 245 | Harami Cross - Bullish | 看涨十字孕线（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-harami-cross-bullish`） | — | https://www.tradingview.com/support/solutions/43000592708-harami-cross-bullish/ |
+| 246 | Inverted Hammer - Bullish | 倒锤子（1 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-inverted-hammer`） | — | https://www.tradingview.com/support/solutions/43000583780-inverted-hammer-bullish/ |
+| 247 | Kicking - Bearish | 看跌反冲（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-kicking-bearish`） | — | https://www.tradingview.com/support/solutions/43000583781-kicking-bearish/ |
+| 248 | Kicking - Bullish | 看涨反冲（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-kicking-bullish`） | — | https://www.tradingview.com/support/solutions/43000583782-kicking-bullish/ |
+| 249 | Long Lower Shadow - Bullish | 长下影（1 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-long-lower-shadow`） | — | https://www.tradingview.com/support/solutions/43000583783-long-lower-shadow-bullish/ |
+| 250 | Long Upper Shadow - Bearish | 长上影（1 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-long-upper-shadow`） | — | https://www.tradingview.com/support/solutions/43000583784-long-upper-shadow-bearish/ |
+| 251 | Marubozu Black - Bearish | 黑色光头光脚（1 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-marubozu-black`） | — | https://www.tradingview.com/support/solutions/43000583785-marubozu-black-bearish/ |
+| 252 | Marubozu White - Bullish | 白色光头光脚（1 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-marubozu-white`） | — | https://www.tradingview.com/support/solutions/43000583786-marubozu-white-bullish/ |
+| 253 | Morning Doji Star - Bullish | 早晨十字星（3 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-morning-doji-star`） | — | https://www.tradingview.com/support/solutions/43000592704-morning-doji-star-bullish/ |
+| 254 | Morning Star - Bullish | 早晨之星（3 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-morning-star`） | — | https://www.tradingview.com/support/solutions/43000583787-morning-star-bullish/ |
+| 255 | On Neck - Bearish | 颈上线（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-on-neck`） | — | https://www.tradingview.com/support/solutions/43000592722-on-neck-bearish/ |
+| 256 | Piercing - Bullish | 刺透形态（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-piercing`） | — | https://www.tradingview.com/support/solutions/43000592558-piercing-bullish/ |
+| 257 | Rising Three Methods - Bullish | 上升三法（5 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-rising-three-methods`） | — | https://www.tradingview.com/support/solutions/43000592711-rising-three-methods-bullish/ |
+| 258 | Rising Window - Bullish | 向上跳空窗口（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-rising-window`） | — | https://www.tradingview.com/support/solutions/43000592721-rising-window-bullish/ |
+| 259 | Shooting Star - Bearish | 射击之星（1 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-shooting-star`） | — | https://www.tradingview.com/support/solutions/43000583789-shooting-star-bearish/ |
+| 260 | Spinning Top Black | 黑色纺锤（1 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-spinning-top-black`） | — | https://www.tradingview.com/support/solutions/43000583791-spinning-top-black/ |
+| 261 | Spinning Top White | 白色纺锤（1 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-spinning-top-white`） | — | https://www.tradingview.com/support/solutions/43000583790-spinning-top-white/ |
+| 262 | Three Black Crows - Bearish | 三只乌鸦（3 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-three-black-crows`） | — | https://www.tradingview.com/support/solutions/43000583792-three-black-crows-bearish/ |
+| 263 | Three White Soldiers - Bullish | 红三兵（3 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-three-white-soldiers`） | — | https://www.tradingview.com/support/solutions/43000583793-three-white-soldiers-bullish/ |
+| 264 | Tri Star - Bearish | 看跌三星（3 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-tri-star-bearish`） | — | https://www.tradingview.com/support/solutions/43000583794-tri-star-bearish/ |
+| 265 | Tri Star - Bullish | 看涨三星（3 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-tri-star-bullish`） | — | https://www.tradingview.com/support/solutions/43000583796-tri-star-bullish/ |
+| 266 | Tweezer Bottom - Bullish | 镊子底（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-tweezer-bottom`） | — | https://www.tradingview.com/support/solutions/43000592709-tweezer-bottom-bullish/ |
+| 267 | Tweezer Top - Bearish | 镊子顶（2 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-tweezer-top`） | — | https://www.tradingview.com/support/solutions/43000592710-tweezer-top-bearish/ |
+| 268 | Upside Tasuki Gap - Bullish | 上涨跳空并列（3 根） | 有 | 搬自 lightweight-charts-indicators（id `pattern-upside-tasuki-gap`） | — | https://www.tradingview.com/support/solutions/43000592725-upside-tasuki-gap-bullish/ |
 
 ### 2.5 Chart patterns（图表形态，自动识别）
 
@@ -420,7 +420,7 @@ Advanced Charts 内置 107 个指标（库），大部分与 2.1 重复。下表
 | 325 | Price Channel | 价格通道（库） | 没有 | 库有 dc（唐奇安） | [#158] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 326 | Ratio | 比值（两品种）（库） | 没有 | 要第二个品种的序列（比较品种已能接） | [#158] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 327 | Spread | 价差（两品种）（库） | 没有 | 要第二个品种的序列（比较品种已能接） | [#158] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
-| 328 | Standard Deviation | 标准差（库） | 没有 | 库有 stddev | [#158] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
+| 328 | Standard Deviation | 标准差（库） | 有 | 搬自 lightweight-charts-indicators（id `stdev`） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 329 | Standard Error | 标准误差（库） | 没有 | 库有 stderr | [#158] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 330 | Standard Error Bands | 标准误差带（库） | 没有 | — | [#158] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 331 | Typical Price | 典型价 (H+L+C)/3（库） | 没有 | 库有 typprice | [#158] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
@@ -428,7 +428,7 @@ Advanced Charts 内置 107 个指标（库），大部分与 2.1 重复。下表
 | 333 | Volatility Zero Trend Close-to-Close | 零趋势收盘波动率（库） | 没有 | — | [#158] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 334 | Volatility O-H-L-C | OHLC 波动率（库） | 没有 | — | [#158] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 335 | Volatility Index | 波动指数（库） | 没有 | — | [#158] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
-| 336 | Volume Oscillator | 成交量振荡（库（2.1 里最接近的是 PVO）） | 没有 | 库有 vosc | [#158] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
+| 336 | Volume Oscillator | 成交量振荡（库（2.1 里最接近的是 PVO）） | 有 | 搬自 lightweight-charts-indicators（id `volume-osc`） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 
 ### 2.8 指标的界面功能
 
@@ -484,16 +484,16 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 8 | Trend line | 趋势线（Alt+T；可显示统计（价差、%、K线数、角度等，具体项见 未核实）） | 没有 | 有入口：绘图栏「趋势线」，选中只提示「有图表数据后可绘制」；没有 Alt+T（让给了足迹 Trades） | [#156] | https://www.tradingview.com/support/solutions/43000518095/ |
+| 8 | Trend line | 趋势线（Alt+T；可显示统计（价差、%、K线数、角度等，具体项见 未核实）） | 部分 | 绘图栏「趋势线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；没有 Alt+T（让给了足迹 Trades）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000518095/ |
 | 9 | Ray | 射线 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000518113/ |
 | 10 | Info line | 信息线（自带测量信息的线段） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000791601-info-line-drawing-tool/ |
 | 11 | Extended line | 延长线（两端无限延长） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000518131-extended-line-drawing-tool/ |
-| 12 | Trend angle | 趋势角度线（显示角度） | 没有 | 有入口：绘图栏「趋势角」，选中只提示「有图表数据后可绘制」 | [#156] | https://www.tradingview.com/support/solutions/43000791602-trend-angle-drawing-tool/ |
-| 13 | Horizontal line | 水平线（Alt+H） | 没有 | 有入口：绘图栏「水平线」，选中只提示「有图表数据后可绘制」；Alt+H 同 | [#156] | https://www.tradingview.com/support/solutions/43000518124-horizontal-line-drawing-tool/ |
-| 14 | Horizontal ray | 水平射线 | 没有 | 有入口：绘图栏「水平射线」，选中只提示「有图表数据后可绘制」（我们给了 Alt+J） | [#156] | https://www.tradingview.com/support/solutions/43000518121-horizontal-ray-drawing-tool/ |
-| 15 | Vertical line | 垂直线（Alt+V） | 没有 | 有入口：绘图栏「垂直线」，选中只提示「有图表数据后可绘制」；没有 Alt+V（让给了足迹 Volume） | [#156] | https://www.tradingview.com/support/solutions/43000518093-vertical-line-drawing-tool/ |
-| 16 | Cross line | 十字线（Alt+C） | 没有 | 有入口：绘图栏「十字线」，选中只提示「有图表数据后可绘制」；Alt+C 同 | [#156] | https://www.tradingview.com/support/solutions/43000477747-crossline-drawing-tool/ |
-| 17 | Parallel channel | 平行通道（可加文字；可设警报） | 没有 | 有入口：绘图栏「通道」，选中只提示「有图表数据后可绘制」 | [#156] | https://www.tradingview.com/support/solutions/43000518117-parallel-channel-drawing-tool/ |
+| 12 | Trend angle | 趋势角度线（显示角度） | 部分 | 绘图栏「趋势角」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000791602-trend-angle-drawing-tool/ |
+| 13 | Horizontal line | 水平线（Alt+H） | 部分 | 绘图栏「水平线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+H 同；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000518124-horizontal-line-drawing-tool/ |
+| 14 | Horizontal ray | 水平射线 | 部分 | 绘图栏「水平射线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；我们给了 Alt+J；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000518121-horizontal-ray-drawing-tool/ |
+| 15 | Vertical line | 垂直线（Alt+V） | 部分 | 绘图栏「垂直线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；没有 Alt+V（让给了足迹 Volume）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000518093-vertical-line-drawing-tool/ |
+| 16 | Cross line | 十字线（Alt+C） | 部分 | 绘图栏「十字线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+C 同；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000477747-crossline-drawing-tool/ |
+| 17 | Parallel channel | 平行通道（可加文字；可设警报） | 部分 | 绘图栏「通道」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000518117-parallel-channel-drawing-tool/ |
 | 18 | Regression trend | 回归趋势通道（回放模式下不可用） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000518108-regression-trend-drawing-tool/ |
 | 19 | Flat top/bottom | 平顶/平底通道 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000791603-flat-top-bottom-drawing-tool/ |
 | 20 | Disjoint channel | 不平行通道 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000791604-disjoint-channel-drawing-tool/ |
@@ -506,11 +506,11 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 25 | Fib retracement | 斐波那契回撤（Alt+F；Style：趋势线、Levels line、Extend left/right、自定义层级与颜色、Use one color、Background、Reverse、Prices、Levels（数值/百分比）、Labels 位置、Text、Font size、Fib levels based on log scale；Coordinates 有 Price 1/2；有 Visibility；可设警报） | 没有 | 有入口：绘图栏「斐波那契回撤」，选中只提示「有图表数据后可绘制」；Alt+F 同 | [#156] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
-| 26 | Trend-based fib extension | 趋势斐波那契扩展（三点；可设警报） | 没有 | 有入口：绘图栏「斐波那契扩展」，选中只提示「有图表数据后可绘制」 | [#156] | https://www.tradingview.com/support/solutions/43000518137-trend-based-fib-extension-drawing-tool/ |
+| 25 | Fib retracement | 斐波那契回撤（Alt+F；Style：趋势线、Levels line、Extend left/right、自定义层级与颜色、Use one color、Background、Reverse、Prices、Levels（数值/百分比）、Labels 位置、Text、Font size、Fib levels based on log scale；Coordinates 有 Price 1/2；有 Visibility；可设警报） | 部分 | 绘图栏「斐波那契回撤」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+F 同；Style 与层级设置没有；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
+| 26 | Trend-based fib extension | 趋势斐波那契扩展（三点；可设警报） | 部分 | 绘图栏「斐波那契扩展」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000518137-trend-based-fib-extension-drawing-tool/ |
 | 27 | Fib channel | 斐波那契通道 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000791610-fibonacci-channel-drawing-tool/ |
 | 28 | Fib time zone | 斐波那契时间周期 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000518155-fib-time-zone-drawing-tool/ |
-| 29 | Fib speed resistance fan | 斐波那契速度阻力扇 | 没有 | 有入口：绘图栏「斐波那契扇形」，选中只提示「有图表数据后可绘制」 | [#156] | https://www.tradingview.com/support/solutions/43000518156-fib-speed-resistance-fan-drawing-tool/ |
+| 29 | Fib speed resistance fan | 斐波那契速度阻力扇 | 部分 | 绘图栏「斐波那契扇形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000518156-fib-speed-resistance-fan-drawing-tool/ |
 | 30 | Trend-based fib time | 趋势斐波那契时间 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000518136-trend-based-fib-time-drawing-tool/ |
 | 31 | Fib circles | 斐波那契圆 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000518159-fib-circles-drawing-tool/ |
 | 32 | Fib spiral | 斐波那契螺旋 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000791611-fibonacci-spiral-drawing-tool/ |
@@ -532,7 +532,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 43 | ABCD pattern | ABCD 形态 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000570202-abcd-pattern-drawing-tool/ |
 | 44 | Triangle pattern | 三角形态 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000570208-triangle-pattern-drawing-tool/ |
 | 45 | Three drives pattern | 三驱形态 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000570172-three-drives-pattern-drawing-tool/ |
-| 46 | Elliott impulse wave (12345) | 艾略特推动浪（库列表单列；帮助中心合并为 "Elliott waves patterns"） | 没有 | 有入口：只有一个「艾略特波浪」工具，画不了 | [#156] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
+| 46 | Elliott impulse wave (12345) | 艾略特推动浪（库列表单列；帮助中心合并为 "Elliott waves patterns"） | 部分 | 绘图栏「艾略特波浪」只画推动浪（12345），其余四种没分；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 | 47 | Elliott correction wave (ABC) | 艾略特调整浪（同上） | 没有 | 有入口：只有一个「艾略特波浪」工具，画不了 | [#156] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 | 48 | Elliott triangle wave (ABCDE) | 艾略特三角浪（同上） | 没有 | 有入口：只有一个「艾略特波浪」工具，画不了 | [#156] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 | 49 | Elliott double combo wave (WXY) | 艾略特双重组合浪（同上） | 没有 | 有入口：只有一个「艾略特波浪」工具，画不了 | [#156] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
@@ -545,18 +545,18 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 54 | Long position | 多头仓位（Account size、Risk（金额或%）、Lot size、Leverage、Entry、Profit level、Stop level、Quantity precision；标签显示数量、平仓后余额、目标/止损（价格、%、ticks）、盈亏、盈亏比；Compact stats mode） | 没有 | 有入口：绘图栏「多头仓位」，选中只提示「有图表数据后可绘制」 | [#156] | https://www.tradingview.com/support/solutions/43000517002-long-position-drawing-tool/ |
-| 55 | Short position | 空头仓位（同上） | 没有 | 有入口：绘图栏「空头仓位」，选中只提示「有图表数据后可绘制」 | [#156] | https://www.tradingview.com/support/solutions/43000516992-short-position-drawing-tool/ |
+| 54 | Long position | 多头仓位（Account size、Risk（金额或%）、Lot size、Leverage、Entry、Profit level、Stop level、Quantity precision；标签显示数量、平仓后余额、目标/止损（价格、%、ticks）、盈亏、盈亏比；Compact stats mode） | 部分 | 绘图栏「多头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000517002-long-position-drawing-tool/ |
+| 55 | Short position | 空头仓位（同上） | 部分 | 绘图栏「空头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000516992-short-position-drawing-tool/ |
 | 56 | Position forecast | 仓位预测（库旧名 Forecast） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000517004-position-forecast-drawing-tool/ |
 | 57 | Bars pattern | K线复制（把一段K线复制到其他位置） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000517006-bar-pattern-drawing-tool/ |
 | 58 | Ghost feed | 幽灵行情（手画假设的未来K线） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000748168-ghost-feed/ |
 | 59 | Sector | 扇区 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000516995-sector-drawing-tool/ |
-| 60 | Anchored VWAP | 锚定 VWAP（点一下K线作锚；可设警报） | 没有 | 有入口：绘图栏「锚定 VWAP」，选中只提示「有图表数据后可绘制」；Alt+W 同 | [#156] | https://www.tradingview.com/support/solutions/43000669764-anchored-vwap-drawing-tool/ |
+| 60 | Anchored VWAP | 锚定 VWAP（点一下K线作锚；可设警报） | 部分 | 绘图栏「锚定 VWAP」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+W 同；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000669764-anchored-vwap-drawing-tool/ |
 | 61 | Fixed range volume profile | 固定区间成交量分布（两个锚点；回放模式下不可用） | 没有 | 有入口：绘图栏「区间轮廓与 TPO」，选中只提示「有图表数据后可绘制」 | [#156] | https://www.tradingview.com/support/solutions/43000707985-fixed-range-volume-profile-drawing-tool/ |
 | 62 | Anchored volume profile | 锚定成交量分布（从锚点到最新K线） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000707989-anchored-volume-profile-drawing-tool/ |
 | 63 | Price range | 价格区间测量（可加文字） | 没有 | 有入口：测量组「标尺」「测量」，画不了 | [#156] | https://www.tradingview.com/support/solutions/43000692906-how-to-add-text-to-range-tools/ |
 | 64 | Date range | 时间区间测量（可加文字） | 没有 | 有入口：测量组「标尺」「测量」，画不了 | [#156] | https://www.tradingview.com/support/solutions/43000692906-how-to-add-text-to-range-tools/ |
-| 65 | Date and price range | 时间与价格区间测量 | 没有 | 有入口：测量组「标尺」「测量」，画不了 | [#156] | https://www.tradingview.com/support/solutions/43000516996-date-and-price-range-drawing-tools/ |
+| 65 | Date and price range | 时间与价格区间测量 | 部分 | 绘图栏「测量 › 测量」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；时间与价格区间；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000516996-date-and-price-range-drawing-tools/ |
 
 ### 3.6 Geometric shapes（几何图形与箭头）
 
@@ -570,13 +570,13 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 71 | Arrow mark down | 下箭头标（同上） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000518087-arrow-marks-drawing-tools/ |
 | 72 | Arrow mark left | 左箭头标（同上） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000518087-arrow-marks-drawing-tools/ |
 | 73 | Arrow mark right | 右箭头标（同上） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000518087-arrow-marks-drawing-tools/ |
-| 74 | Rectangle | 矩形（Alt+Shift+R；可设警报（进入/离开/在内/在外）） | 没有 | 有入口：绘图栏「矩形」，选中只提示「有图表数据后可绘制」；Alt+Shift+R 同 | [#156] | https://www.tradingview.com/support/solutions/43000516984-rectangle-drawing-tool/ |
+| 74 | Rectangle | 矩形（Alt+Shift+R；可设警报（进入/离开/在内/在外）） | 部分 | 绘图栏「矩形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+Shift+R 同；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000516984-rectangle-drawing-tool/ |
 | 75 | Rotated rectangle | 旋转矩形 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000791738-rotated-rectangle-drawing-tool/ |
 | 76 | Path | 路径（多段折线加箭头） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000791739-path-drawing-tool/ |
 | 77 | Circle | 圆（可在里面写字） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000662172-circle-drawing-tool/ |
-| 78 | Ellipse | 椭圆（可在里面写字） | 没有 | 有入口：绘图栏「椭圆」，选中只提示「有图表数据后可绘制」 | [#156] | https://www.tradingview.com/support/solutions/43000516988-ellipse-drawing-tool/ |
+| 78 | Ellipse | 椭圆（可在里面写字） | 部分 | 绘图栏「椭圆」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000516988-ellipse-drawing-tool/ |
 | 79 | Polyline | 多边形 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000516986-polyline-drawing-tool/ |
-| 80 | Triangle | 三角形 | 没有 | 有入口：绘图栏「三角形」，选中只提示「有图表数据后可绘制」 | [#156] | https://www.tradingview.com/support/solutions/43000516814-triangle-drawing-tool/ |
+| 80 | Triangle | 三角形 | 部分 | 绘图栏「三角形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000516814-triangle-drawing-tool/ |
 | 81 | Arc | 弧 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000516989-arc-drawing-tool/ |
 | 82 | Curve | 曲线 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000791740-curve-and-double-curve-drawing-tools/ |
 | 83 | Double curve | 双曲线 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000791740-curve-and-double-curve-drawing-tools/ |
@@ -585,7 +585,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 84 | Text | 文字 | 没有 | 有入口：绘图栏「文本」，选中只提示「有图表数据后可绘制」 | [#156] | https://www.tradingview.com/support/solutions/43000516983-text-drawing-tool/ |
+| 84 | Text | 文字 | 部分 | 绘图栏「文本」能放默认文字（还没有文字编辑器）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/support/solutions/43000516983-text-drawing-tool/ |
 | 85 | Anchored text | 锚定文字（固定在屏幕位置）（只在库 v27 列表出现） | 没有 | — | [#156] | https://www.tradingview.com/charting-library-docs/v27/ui_elements/drawings/Drawings-List/ |
 | 86 | Note | 便签 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000737571-note-drawing-tool/ |
 | 87 | Anchored note | 锚定便签（库） | 没有 | — | [#156] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
@@ -612,7 +612,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 101 | Measure | 测量（测价差、%、K线数、天数；按住 Shift 点图表也能测） | 没有 | 有入口：测量组「测量」；没有 Shift+点击测量 | [#156] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
+| 101 | Measure | 测量（测价差、%、K线数、天数；按住 Shift 点图表也能测） | 部分 | 绘图栏「测量」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；没有按住 Shift 点图表测量；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 102 | Zoom in | 框选放大 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
 | 103 | Strong magnet | 强磁吸（无论多远，点都吸到K线 OHLC） | 部分 | 十字线已吸：绘图栏「磁吸 › 强」、设置 › 绘图「磁吸」让十字线横线一律吸到指着那根柱最近的开高低收；绘图的点还没有绘图可吸 | [#156] | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
 | 104 | Weak magnet | 弱磁吸（只在靠近 OHLC 时吸附） | 部分 | 十字线已吸：绘图栏「磁吸 › 弱」让十字线横线在离开高低收不到 10px 时才吸（TradingView 没公布距离，这个数是我们定的）；绘图的点还没有绘图可吸 | [#156] | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
@@ -714,10 +714,10 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 49 | Trading → Extended price line | 持仓/挂单线横贯全图 | 等后端 | 要订单与持仓 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 50 | Trading → Orders and positions alignment | 订单标签位置（右 / 左 / 中） | 等后端 | 要订单与持仓 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 51 | Trading → Show on screenshots | 截图包含订单/成交/持仓 | 等后端 | 要订单与持仓 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 52 | Alerts → Alert lines color | 警报线颜色 | 没有 | 告警线颜色固定琥珀色（LiveChart.tsx --signal-amber） | [#162] | https://www.tradingview.com/support/solutions/43000707656-how-can-i-change-the-color-of-the-alert-price-line/ |
-| 53 | Alerts → Only active alerts | 只显示生效的警报 | 部分 | 图上固定只画生效的告警，没有开关 | [#162] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 52 | Alerts → Alert lines color | 警报线颜色 | 有 | 设置 › 告警 › 告警线颜色（取色框，默认跟主题的琥珀色）（#535） | [#162] | https://www.tradingview.com/support/solutions/43000707656-how-can-i-change-the-color-of-the-alert-price-line/ |
+| 53 | Alerts → Only active alerts | 只显示生效的警报 | 有 | 设置 › 告警 › 只画生效的告警，关了不生效的也画，颜色淡、不能拖（#535） | [#162] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 54 | Alerts → Alert volume | 警报音量 | 有 | 菜单 › 设置 › 声音：音量与试听（所有提示音共用） | — | https://www.tradingview.com/support/solutions/43000740625-how-to-adjust-alert-volume/ |
-| 55 | Alerts → Automatically hide toasts | 弹窗 20 秒后自动隐藏 | 部分 | 告警弹窗 10 秒后自动收起（AlertToasts.tsx），没有开关 | [#162] | https://www.tradingview.com/support/solutions/43000737982-i-want-my-toasts-to-stay-visible-what-should-i-do/ |
+| 55 | Alerts → Automatically hide toasts | 弹窗 20 秒后自动隐藏 | 有 | 设置 › 告警 › 提示自动收起（开着 10 秒后收起，关了一直留着）；两条以上有「全部关掉」（#535） | [#162] | https://www.tradingview.com/support/solutions/43000737982-i-want-my-toasts-to-stay-visible-what-should-i-do/ |
 | 56 | Events → Ideas | 观点标记（按看多/看空/中性分绿/红/橙） | 没有 | 建议不做：TradingView 社区观点 | [#171] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 57 | Events → Dividends | 分红标记 | 等后端 | 要分红数据 | [#173] | https://www.tradingview.com/support/solutions/43000699500-dividend-summary/ |
 | 58 | Events → Stock splits | 拆股标记 | 等后端 | 要拆股数据 | [#173] | https://www.tradingview.com/support/solutions/43000629794-splits/ |
@@ -843,18 +843,18 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 70 | Watchlist (linked to chart) | 自选列表联动（点自选里的品种切换图表；有自选警报） | 有 | 自选面板跟图表选同一联动组：点行 / Enter / 上下键换图上品种；行上铃铛显示告警数 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 71 | Chart trading | 图上交易（在图上建单、管理止盈止损、预览订单、拖动改单） | 部分 | 只对回放账户（经 Execution Gateway）：图上买卖条、「+」菜单与右键菜单里的买卖两项挂限价 / 止损单，委托线与持仓线带标签条（方向、类型、数量、浮动盈亏）和 ✕，拖线改价，从持仓线往外拖出止盈止损，右键线取消 / 平仓 / 反手，成交画箭头；没有券商账户与实盘；订单预览、标签条颜色字号没有逐项核对：待核对 | [#172] | https://www.tradingview.com/features/ |
 | 72 | Paper Trading | 模拟交易 | 等后端 | 要账户与下单（经 Execution Gateway） | [#172] | https://www.tradingview.com/support/solutions/43000516466-paper-trading-main-functionality/ |
-| 73 | Price alerts | 价格警报（Crossing、Crossing up、Crossing down、Greater than、Less than） | 部分 | 告警只有上穿 / 下穿（kit/alerts.ts CONDITIONS）；缺 Crossing、Greater than、Less than | [#162] | https://www.tradingview.com/support/solutions/43000763313-how-to-use-price-alerts/ |
-| 74 | Technical alerts | 技术警报（再加 Entering / Exiting / Inside / Outside channel、Moving up / down、Moving up % / down %） | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
+| 73 | Price alerts | 价格警报（Crossing、Crossing up、Crossing down、Greater than、Less than） | 有 | 穿越、上穿、下穿、高于、低于（kit/alerts.ts CONDITIONS，#535）；高于、低于建好时已成立就触发，照 TradingView | [#162] | https://www.tradingview.com/support/solutions/43000763313-how-to-use-price-alerts/ |
+| 74 | Technical alerts | 技术警报（再加 Entering / Exiting / Inside / Outside channel、Moving up / down、Moving up % / down %） | 有 | 进入、离开、在通道内、在通道外；上涨、下跌、上涨 %、下跌 %（#535）。窗口按时间（1 分钟到 1 天）不按根数：告警跟账户走、不挂在某张图的周期上；窗口从开始盯这个品种起算 | [#162] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
 | 75 | Watchlist alerts | 自选警报（一个条件作用于自选里所有品种） | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000739708-watchlist-alerts-your-trading-edge/ |
 | 76 | Multi-condition alerts | 多条件警报 | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000761492-multi-condition-alerts/ |
-| 77 | Alert frequency | 触发频率（Once only / Once per bar / Once per bar close / Once per minute or every time） | 部分 | 一次 / 每次（kit/alerts.ts REPEATS）；缺每根一次、收线一次、每分钟一次 | [#162] | https://www.tradingview.com/support/solutions/43000474415-differences-between-alert-frequencies/ |
+| 77 | Alert frequency | 触发频率（Once only / Once per bar / Once per bar close / Once per minute or every time） | 部分 | 一次、每次、每分钟最多一次（#535）；缺每根一次、收线一次：要按交易所日历切 K 线，等 #193 | [#162] | https://www.tradingview.com/support/solutions/43000474415-differences-between-alert-frequencies/ |
 | 78 | Alert expiration | 有效期（普通最长 2 个月；Premium/Ultimate 可永久） | 有 | 建告警可选到期时间，也可不设 | — | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
-| 79 | Alert notifications | 通知渠道（App、Toast、Email、Webhook URL、Sound、Plain text） | 部分 | 页面内弹窗 + 提示音（所有标签页）；缺 App 推送、邮件、Webhook（要后端） | [#162] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
+| 79 | Alert notifications | 通知渠道（App、Toast、Email、Webhook URL、Sound、Plain text） | 部分 | 页面内弹窗 + 提示音（所有标签页）+ 系统通知（设置 › 告警，#535）；缺 App 推送、邮件、Webhook（要后端） | [#162] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
 | 80 | Alert presets | 警报预设 | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000774194-alert-presets/ |
 | 81 | Strategy alerts | 策略警报（Order fills / alert() / 两者都要） | 没有 | 没有策略 | [#162] | https://www.tradingview.com/support/solutions/43000481368-strategy-alerts/ |
 | 82 | Alerts on fundamentals | 基本面警报 | 等后端 | 要基本面数据 | [#173] | https://www.tradingview.com/support/solutions/43000786831-alerts-on-fundamentals/ |
 | 83 | Alert at preset time | 定时警报 | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000698959-how-do-i-set-an-alert-at-a-preset-time/ |
-| 84 | Alert lines on chart | 图上的警报线（颜色可设；可只显示生效中的） | 部分 | 生效告警画成琥珀虚线，可拖改价、双击编辑（alert-lines.ts）；颜色固定，只画生效的 | [#162] | https://www.tradingview.com/support/solutions/43000707656-how-can-i-change-the-color-of-the-alert-price-line/ |
+| 84 | Alert lines on chart | 图上的警报线（颜色可设；可只显示生效中的） | 有 | 告警画成虚线，通道上下沿各一条，可拖改价、双击编辑（alert-lines.ts）；颜色、只画生效的在设置 › 告警（#535） | [#162] | https://www.tradingview.com/support/solutions/43000707656-how-can-i-change-the-color-of-the-alert-price-line/ |
 | 85 | Manage alerts | 警报管理器（右侧面板，含触发日志） | 有 | 告警面板：状态筛选、停止 / 恢复 / 编辑 / 删除、触发记录页 | — | https://www.tradingview.com/support/solutions/43000595311-manage-alerts/ |
 | 86 | Chart events | 图表事件（观点、分红、拆股、财报、新闻，见第 4 节 Events） | 等后端 | 没有；要事件数据 | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 87 | Symbol info dialog | 品种信息（库 action `showSymbolInfoDialog`） | 没有 | — | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |

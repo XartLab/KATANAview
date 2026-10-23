@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { Pause, Pencil, Play, Trash2 } from 'lucide-react'
+import { Download, Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
 import { useDirectory } from '../../connections/data-sources'
 import { Button } from '../../ui/Button'
@@ -9,6 +9,7 @@ import { Led } from '../../ui/Led'
 import { Segmented } from '../../ui/Segmented'
 import { Toggle } from '../../ui/Toggle'
 import { statusName, type PriceAlert } from '../kit/alerts'
+import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { ActionResult, PanelContext } from '../kit/types'
@@ -17,7 +18,10 @@ import {
   conditionText,
   expiryText,
   formatLevel,
+  logCsv,
+  logFileName,
   newAlert,
+  repeatText,
   symbolCode,
   tapeAlertRows,
   timeText,
@@ -26,7 +30,7 @@ import {
 import { useDisplayZone } from '../../time/use-display-zone'
 
 // 告警面板主体（照 TradingView 的告警管理，#40）：三页。告警（一行一条：状态、品种、条件、触发方式、到期、创建、最近触发，
-// 行尾停止 / 恢复、编辑、删除）；磁带提醒（各智能磁带的提醒，每条一个开关，#36）；触发记录（时刻、品种、条件、成交价，能清空）。
+// 行尾停止 / 恢复、编辑、删除）；磁带提醒（各智能磁带的提醒，每条一个开关，#36）；触发记录（时刻、品种、条件、成交价，能导出 CSV、能清空）。
 // 点一行在联动的图上打开那个品种，双击编辑。价格告警的改动走 PanelHost.alertAction，磁带提醒的开关走 PanelHost.panelAction
 // （跟在磁带里开关是同一个入口）；判定只在页面开着时做，最下面一行说明。
 
@@ -208,7 +212,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
               </span>
               <span role="cell" className="kc-alerts-condition">
                 <span className="kc-alerts-num">{conditionText(alert, precision(alert.symbol))}</span>
-                <small>{alert.repeat === 'once' ? '触发一次' : '每次都触发'}</small>
+                <small>{repeatText(alert)}</small>
               </span>
               <span role="cell" className="kc-alerts-time">
                 {expiryText(alert)}
@@ -288,9 +292,15 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
           onValue={(next) => setPage(next as Page)}
         />
         {page === 'log' && book.log.length > 0 && (
-          <Button size="sm" onClick={() => host.alertAction({ type: 'clearLog' })}>
-            清空记录
-          </Button>
+          <span className="kc-alerts-bar-end">
+            <Button size="sm" onClick={() => downloadText(logCsv(book.log), logFileName(Date.now()))}>
+              <Download aria-hidden="true" />
+              导出 CSV
+            </Button>
+            <Button size="sm" onClick={() => host.alertAction({ type: 'clearLog' })}>
+              清空记录
+            </Button>
+          </span>
         )}
       </div>
       <div className="kc-alerts-body">{content}</div>

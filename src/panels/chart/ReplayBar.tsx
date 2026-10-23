@@ -16,7 +16,7 @@ import { EstimateBadge } from '../kit/EstimateBadge'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { zoneShort } from '../../time/zone'
-import { useChartZone } from './chart-zone'
+import { useChartZone } from '../kit/chart-zone'
 import { clockText, fitSpeed, speedChoices, speedText, stepLabel } from './replay'
 import { patchMode, useReplayMode, type ReplayMode } from './replay-mode'
 import {

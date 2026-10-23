@@ -16,6 +16,7 @@
 | `chart-primitives-below-view` | `primitives/` 只经 `PrimitiveScope` 画，不碰 `view/`、`api/`、`data/`。 |
 | `chart-view-below-api` | `view/` 不依赖 `api/` 与 `data/`。 |
 | `chart-data-uses-model-types` | `data/` 只依赖 `model/types.ts`。 |
+| `chart-drawings-self-contained` | `drawings/`（绘图工具的图形核心，搬自 lightweight-charts-drawing，MIT）只依赖它自己；引擎经 `primitives/drawings.ts` 用它。为了跟上游对得上，它里面暂时没用到的导出不删，死代码检查（knip）不查这个目录。 |
 | `chart-gpu-beside-render` | `gpu/`（three.js 的舞台与层）跟 `render/` 同一级：只用 `model/` 的数据与计算，不碰 `render/`、`primitives/`、`view/`、`api/`、`data/`、`studies/`。 |
 | `chart-gpu-own-entry` | `gpu/` 只经它自己的出口 `@katanaview/chart/gpu` 给出去，包里别处不引入它，主出口才不带 three.js。 |
 | `app-gpu-in-paint-worker-only` | 应用的主线程入口经任何一条引用链都摸不到 `gpu/`：three.js 只进画图 Worker 的包。 |

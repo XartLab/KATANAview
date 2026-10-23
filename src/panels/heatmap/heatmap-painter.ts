@@ -9,7 +9,7 @@ import {
   type HeatRect,
 } from '@katanaview/chart/gpu'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
-import { TradeLog, bookColumn, clusterTrades, ladderWindow, volumeBins } from './heatmap-data'
+import { TradeLog, bookColumn, clusterTrades, cvdPoints, ladderWindow, volumeBins } from './heatmap-data'
 import {
   TIME_AXIS_HEIGHT,
   drawOverlay,
@@ -37,6 +37,7 @@ import {
   initialViewport,
   panPrice,
   panTime,
+  scrollTime,
   stretchPrice,
   visibleWindow,
   zoomPrice,
@@ -254,6 +255,9 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
     input(input: PaintInput) {
       if (input.type === 'command') {
         if (input.name === HEATMAP_LIVE) viewport = goLive(viewport)
+      } else if (input.type === 'wheel' && input.shift) {
+        // Shift+滚轮平移时间，2D、3D 一样（3D 里不按 Shift 的滚轮推拉镜头）。
+        viewport = scrollTime(viewport, input.deltaY, now(), plot.width)
       } else if (view.mode === '3d') {
         input3d(input)
       } else if (input.type === 'wheel') {
@@ -429,6 +433,10 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
         labels: last ? { bid: last.bid, ask: last.ask } : null,
         depth: view.depth && latest ? depthBars(latest, window) : null,
         volume: view.volume ? volumeBars(visibleTrades, msPerPx, xOf) : null,
+        volumeMode: view.volumeMode,
+        volumeByDelta: view.volumeByDelta,
+        lastPrice: view.lastPrice ? (trades.last?.price ?? null) : null,
+        cvd: view.cvd ? cvdOf(trades, window.left, window.right, msPerPx) : null,
         crosshair: drag?.timing ? null : crosshair,
       })
     },
@@ -704,5 +712,19 @@ function depthBars(
 function volumeBars(visible: readonly Trade[], msPerPx: number, xOf: (at: number) => number): VolumeBar[] {
   const binMs = ladderWindow(VOLUME_BIN_PX * msPerPx)
   const width = binMs / msPerPx
-  return volumeBins(visible, binMs).map((bin) => ({ x: xOf(bin.time), width, buy: bin.buy, sell: bin.sell }))
+  return volumeBins(visible, binMs).map((bin) => ({
+    x: xOf(bin.time),
+    width,
+    buy: bin.buy,
+    sell: bin.sell,
+    count: bin.count,
+  }))
+}
+
+/** CVD 条：窗口左边那个桶的起点之前的累计买减卖是起点，之后每桶往上加（桶宽跟成交量条一样）。 */
+function cvdOf(log: TradeLog, left: number, right: number, msPerPx: number) {
+  const binMs = ladderWindow(VOLUME_BIN_PX * msPerPx)
+  const from = Math.floor(left / binMs) * binMs
+  const base = log.deltaBefore(from)
+  return { base, points: cvdPoints(log.between(from, right), binMs, base) }
 }

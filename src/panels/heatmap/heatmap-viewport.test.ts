@@ -10,6 +10,7 @@ import {
   panPrice,
   panTime,
   rightEdge,
+  scrollTime,
   stretchPrice,
   visibleWindow,
   wheelFactor,
@@ -94,5 +95,18 @@ describe('热力图的视图', () => {
     expect(moved.center!).toBeLessThan(110)
     expect(followPrice({ ...view, priceFollow: false }, 110, 400, 150)).toEqual({ ...view, priceFollow: false })
     expect(followPrice({ ...view, following: false }, 110, 400, 150).center).toBe(100)
+  })
+})
+
+describe('Shift+滚轮平移时间', () => {
+  it('往上滚看更早的并退出跟随，窗口宽度不变；往下滚回到「现在」的位置就重新跟随', () => {
+    const back = scrollTime(live(), -100, NOW, 1000)
+    expect(back.following).toBe(false)
+    expect(back.span).toBe(DEFAULT_SPAN)
+    // 100 像素 / 1000 像素宽 × 120 秒 = 12 秒。
+    expect(rightEdge(back, NOW)).toBeCloseTo(NOW + DEFAULT_SPAN * (1 - NOW_AT) - 12_000)
+    const forward = scrollTime(back, 400, NOW, 1000)
+    expect(forward.following).toBe(true)
+    expect(scrollTime(back, 50, NOW, 1000).following).toBe(false)
   })
 })

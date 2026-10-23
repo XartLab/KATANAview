@@ -10,7 +10,7 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { exportFileName, filterOf } from './journal-view'
+import { exportFileName, filterOf } from '../ledger-tables/journal-view'
 
 // 导出 CSV：用台账已有的成交导出（ledger/csv.ts 的 exportTradesCsv，KATANA 自家格式，时间是 UTC，能原样导回台账），
 // 导出的是当前过滤条件下的成交（时段、账户、来源、成交精度、品种、剧本）。ATAS 的统计页能导出 Excel（对齐表 8.30）；这里是 CSV，Excel 能直接打开。

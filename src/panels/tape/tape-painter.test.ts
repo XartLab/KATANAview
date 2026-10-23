@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Datafeed, Trade } from '@katanaview/chart'
+import type { Datafeed, DepthUpdate, Trade } from '@katanaview/chart'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { resolveSettings } from '../kit/config'
 import type { PainterEnv } from '../kit/paint-protocol'
 import { tapeSpec } from './spec'
 import { TAPE_COLUMN_IDS } from './tape-draw'
 import { CLEAR_COMMAND } from '../kit/freeze-clear'
-import type { TapeAlert } from './tape-alerts'
+import type { TapeAlert } from '../kit/tape-alerts'
 import { createTapePainter, type TapeAlertEvent, type TapePaintView, type TapeStatus } from './tape-painter'
 import { tapeView } from './tape-settings'
 
@@ -58,11 +58,25 @@ const PALETTE = {
   altRow: null,
 }
 
-function setup(history: Promise<Trade[]>, settings = {}, alerts: TapeAlert[] = []) {
+function setup(history: Promise<Trade[]>, settings = {}, alerts: TapeAlert[] = [], withDepth = false) {
   const { canvas, texts, fills, tints } = fakeCanvas()
   let push: ((batch: Trade[]) => void) | null = null
   let stopped = false
+  let depth: ((update: DepthUpdate) => void) | null = null
+  let depthStops = 0
+  let depthSubs = 0
   const feed = {
+    ...(withDepth
+      ? {
+          subscribeDepth: (_request: unknown, onDepth: (update: DepthUpdate) => void) => {
+            depth = onDepth
+            depthSubs += 1
+            return () => {
+              depthStops += 1
+            }
+          },
+        }
+      : {}),
     subscribeTrades: (_request: unknown, onTrades: (batch: Trade[]) => void) => {
       push = onTrades
       return () => {
@@ -89,12 +103,23 @@ function setup(history: Promise<Trade[]>, settings = {}, alerts: TapeAlert[] = [
     { ...resolveSettings(tapeSpec, {}), ...settings },
     TAPE_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })),
   )
-  const view: TapePaintView = { ...base, palette: PALETTE, font: '12px sans-serif', decimals: 1, frozen: false, alerts }
+  const view: TapePaintView = {
+    ...base,
+    palette: PALETTE,
+    font: '12px sans-serif',
+    decimals: 1,
+    frozen: false,
+    alerts,
+    bestLabels: { ask: '卖一', bid: '买一' },
+  }
   const painter = createTapePainter(env, view, { width: 400, height: 100, ratio: 1 })
   return {
     painter,
     view,
     push: (batch: Trade[]) => push!(batch),
+    depth: (update: DepthUpdate) => depth!(update),
+    depthSubs: () => depthSubs,
+    depthStops: () => depthStops,
     texts,
     fills,
     tints,
@@ -340,5 +365,62 @@ describe('逐笔成交带的画家（Worker 里那一半）', () => {
     await Promise.resolve()
     vi.advanceTimersByTime(500)
     expect(off.statuses.at(-1)).toMatchObject({ strength: null })
+  })
+
+  it('当前买一卖一：钉在最上面两行（卖一在上），成交从下面开始；盘口更新跟着变', async () => {
+    const t = setup(Promise.resolve([trade('a', 100.5, 1, 'buy')]), {}, [], true)
+    await Promise.resolve()
+    await Promise.resolve()
+    t.depth({
+      time: 1,
+      snapshot: true,
+      bids: [
+        { price: 100, amount: 7 },
+        { price: 99, amount: 1 },
+      ],
+      asks: [{ price: 101, amount: 3 }],
+    })
+    t.painter.draw()
+    expect(t.texts).toEqual(expect.arrayContaining(['101.0', '3.00', '卖一', '100.0', '7.00', '买一', '100.5']))
+    expect(t.texts.indexOf('101.0')).toBeLessThan(t.texts.indexOf('100.0'))
+    expect(t.texts.indexOf('100.0')).toBeLessThan(t.texts.indexOf('100.5'))
+    t.depth({ time: 2, snapshot: false, bids: [{ price: 100, amount: 0 }], asks: [] })
+    t.painter.draw()
+    expect(t.texts).toContain('99.0')
+    expect(t.texts).not.toContain('100.0')
+  })
+
+  it('当前买一卖一：设置里关掉不订盘口、不画；数据源没有盘口也不画；盘口没到画「—」', async () => {
+    const off = setup(Promise.resolve([trade('a', 100.5, 1, 'buy')]), { showBest: false }, [], true)
+    await Promise.resolve()
+    await Promise.resolve()
+    off.painter.draw()
+    expect(off.depthSubs()).toBe(0)
+    expect(off.texts).not.toContain('买一')
+    const none = setup(Promise.resolve([trade('a', 100.5, 1, 'buy')]))
+    await Promise.resolve()
+    await Promise.resolve()
+    none.painter.draw()
+    expect(none.texts).not.toContain('买一')
+    const wait = setup(Promise.resolve([trade('a', 100.5, 1, 'buy')]), {}, [], true)
+    await Promise.resolve()
+    await Promise.resolve()
+    wait.painter.draw()
+    expect(wait.texts).toEqual(expect.arrayContaining(['—', '卖一', '买一']))
+    // 运行中关掉就退订。
+    wait.painter.view({ ...wait.view, showBest: false })
+    expect(wait.depthStops()).toBe(1)
+  })
+
+  it('当前买一卖一：冻结时停在冻结那一刻', async () => {
+    const t = setup(Promise.resolve([trade('a', 100.5, 1, 'buy')]), {}, [], true)
+    await Promise.resolve()
+    await Promise.resolve()
+    t.depth({ time: 1, snapshot: true, bids: [{ price: 100, amount: 7 }], asks: [{ price: 101, amount: 3 }] })
+    t.painter.view({ ...t.view, frozen: true })
+    t.depth({ time: 2, snapshot: true, bids: [{ price: 98, amount: 7 }], asks: [{ price: 103, amount: 3 }] })
+    t.painter.draw()
+    expect(t.texts).toContain('101.0')
+    expect(t.texts).not.toContain('103.0')
   })
 })

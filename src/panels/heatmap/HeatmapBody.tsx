@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/react-store'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import { parseSymbolRef } from '@katanaview/market'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { PaintSurface } from '../kit/PaintSurface'
@@ -14,10 +14,13 @@ import {
   HEATMAP_LIVE,
   HEATMAP_PAINTER,
   HEATMAP_SUMMARY_MS,
+  VOLUME_MODES,
   type HeatmapColors,
   type HeatmapStatus,
   type HeatmapView,
+  type VolumeMode,
 } from './heatmap-view'
+import { matchHotkey } from '../../hotkeys/match'
 import { canvasFont } from '../kit/canvas-font'
 
 // 热力图主体（主线程这一半）：热力、线、气泡与坐标轴都画在自己的画布上，在画图 Worker 里（heatmap-painter.ts）。
@@ -119,6 +122,12 @@ function HeatmapPlot({
     bestPrices: settings.bestPrices === true,
     depth: settings.depth === true,
     volume: settings.volume === true,
+    volumeMode: VOLUME_MODES.includes(settings.volumeMode as VolumeMode)
+      ? (settings.volumeMode as VolumeMode)
+      : 'split',
+    volumeByDelta: settings.volumeByDelta === true,
+    lastPrice: settings.lastPrice === true,
+    cvd: settings.cvd === true,
     bubbleSize: Number(settings.bubbleSize),
     clustering: Number(settings.clustering),
     bubbleCalc: settings.bubbleCalc === 'volume' ? 'volume' : 'delta',
@@ -133,9 +142,20 @@ function HeatmapPlot({
   }, [instance.id, status.following])
   useEffect(() => () => heatmapFollowing.setState(({ [instance.id]: _gone, ...rest }) => rest), [instance.id])
 
+  // 面板有焦点时的热键（键在快捷键表里）；改设置走 dispatch，跟工具条、设置窗口同一条路。
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const action = matchHotkey(event, ['heatmap'])
+    if (action === null) return
+    event.preventDefault()
+    const key = action === 'heatmap.toggleHeatmap' ? 'heatmap' : 'bestPrices'
+    ctx.dispatch({ type: 'set', key, value: settings[key] !== true })
+  }
+
   return (
     <div
       className="kc-heatmap"
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
       data-following={status.following}
       data-span={status.span}
       data-px-per-level={status.pxPerLevel.toFixed(2)}

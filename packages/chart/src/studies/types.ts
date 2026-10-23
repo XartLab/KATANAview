@@ -141,7 +141,31 @@ export type MarkProfile = {
   valueArea: { low: number; high: number; color: string | null; extendHigh: boolean; extendLow: boolean } | null
 }
 /**
- * 指标在主图上的标注：水平线、贴着右边的水平线、价位格子、数框、点、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
+ * 形状标注（照 Pine 的 plotshape / plotchar / plotarrow，TradingView 的 K 线形态标签）：画在第 index 根的高点之上（above）、
+ * 低点之下（below）或 price 处（price）。label 是带尖角的文字框，尖角指向 K 线；别的形状有 text 时字写在形状外侧。
+ * 同一根同一边的几个依次往外排。
+ */
+export type MarkShape = {
+  index: number
+  position: 'above' | 'below' | 'price'
+  price?: number
+  shape:
+    | 'label'
+    | 'triangle-up'
+    | 'triangle-down'
+    | 'arrow-up'
+    | 'arrow-down'
+    | 'circle'
+    | 'square'
+    | 'diamond'
+    | 'cross'
+    | 'xcross'
+  color: string
+  text?: string
+  textColor?: string
+}
+/**
+ * 指标在主图上的标注：水平线、贴着右边的水平线、价位格子、数框、点、形状、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
  * 按序号，null 不涂）。不管指标自己画在哪一格，标注都画在主图上（价格就是主图的价格），不参与价格轴的自动缩放。
  */
 export type StudyMarks = {
@@ -150,16 +174,23 @@ export type StudyMarks = {
   cells?: MarkCell[]
   boxes?: MarkBox[]
   dots?: MarkDot[]
+  shapes?: MarkShape[]
   profiles?: MarkProfile[]
   barColors?: (string | null)[]
 }
 
-/** table 给了时这一格画成表格，不画线、不要价格轴的刻度。marks 是画在主图上的标注。 */
+/**
+ * table 给了时这一格画成表格，不画线、不要价格轴的刻度。marks 是画在主图上的标注。
+ * backgrounds：按 K 线涂这一格的竖条底色（照 Pine 的 bgcolor），null 不涂。
+ * anchors：不画、不进图例的线，只作 bands 的边（Pine 里 display = none 的 plot 拿来 fill）。
+ */
 export type StudyOutput = {
   plots: Plot[]
   bands: Band[]
   levels: Level[]
   levelBands: LevelBand[]
+  backgrounds?: (string | null)[]
+  anchors?: Plot[]
   table?: StudyTable
   marks?: StudyMarks
 }

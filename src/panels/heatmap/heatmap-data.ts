@@ -68,6 +68,22 @@ export class TradeLog {
     return this.trades.slice(lowerBound(this.trades, from), lowerBound(this.trades, to + 1))
   }
 
+  /** 最新的一笔（时间最大的）；还没有成交是 undefined。最新成交价线用。 */
+  get last(): Trade | undefined {
+    return this.trades.at(-1)
+  }
+
+  /** 时间早于 time 的成交里主动买减主动卖的累计量（CVD 的起点；方向不明的不算）。从仍留着的最老一笔起算。 */
+  deltaBefore(time: number): number {
+    let sum = 0
+    for (let i = 0, end = lowerBound(this.trades, time); i < end; i += 1) {
+      const trade = this.trades[i]
+      if (trade.side === 'buy') sum += trade.amount
+      else if (trade.side === 'sell') sum -= trade.amount
+    }
+    return sum
+  }
+
   clear(): void {
     this.trades = []
     this.ids.clear()
@@ -145,7 +161,7 @@ export function clusterTrades(trades: readonly Trade[], options: BubbleOptions):
   return out
 }
 
-export type VolumeBin = { time: number; buy: number; sell: number }
+export type VolumeBin = { time: number; buy: number; sell: number; /** 笔数（买卖两边加起来）。 */ count: number }
 
 /** 成交量按 binMs 一桶：主动买、主动卖分开记（底部的成交量细条，红绿分开）。 */
 export function volumeBins(trades: readonly Trade[], binMs: number): VolumeBin[] {
@@ -154,9 +170,21 @@ export function volumeBins(trades: readonly Trade[], binMs: number): VolumeBin[]
     if (trade.side === 'unknown') continue
     const index = Math.floor(trade.time / binMs)
     let bin = bins.get(index)
-    if (!bin) bins.set(index, (bin = { time: index * binMs, buy: 0, sell: 0 }))
+    if (!bin) bins.set(index, (bin = { time: index * binMs, buy: 0, sell: 0, count: 0 }))
+    bin.count += 1
     if (trade.side === 'buy') bin.buy += trade.amount
     else bin.sell += trade.amount
   }
   return [...bins.values()].sort((a, b) => a.time - b.time)
+}
+
+export type CvdPoint = { time: number; value: number }
+
+/**
+ * CVD（累计 Delta）：从 base 起，每桶末尾的累计买减卖。只给有成交的桶出点；折线在没成交的桶之间保持原值，画的时候直接连线即可。
+ * flowsurface 的热力图只有 Volume / Spread / Depth / Volume Profile 四个指标，没有 CVD（2026-10-22 读自其 data/src/chart/heatmap/indicators.rs），所以这里自己按定义累加。
+ */
+export function cvdPoints(trades: readonly Trade[], binMs: number, base: number): CvdPoint[] {
+  let sum = base
+  return volumeBins(trades, binMs).map((bin) => ({ time: bin.time + binMs, value: (sum += bin.buy - bin.sell) }))
 }

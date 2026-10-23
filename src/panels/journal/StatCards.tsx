@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactNode } from 'react'
 import type { JournalStats } from '@katanaview/ledger'
-import { formatAmount, formatPercent, formatPnl, formatRatio, pnlClass } from './journal-view'
+import { formatAmount, formatPercent, formatPnl, formatRatio, pnlClass } from '../ledger-tables/journal-view'
 
 // 统计页顶上五张卡（照 ATAS X，#232 实测）：净盈亏（笔数）、胜率（盈 / 亏笔数）、盈亏比（盈 / 亏合计）、平均盈 / 亏、最大回撤。
 // 每个数的口径写在 ledger/journal-stats.ts 开头与用户文档《交易日志》里，悬停看一句话。

@@ -32,11 +32,16 @@ for (const theme of ['console', 'graphite'] as const) {
             ask: amount,
             buys: null,
             sells: null,
+            volume: null,
             delta: null,
+            last: null,
+            change: null,
             best: false,
           }))
+          // 只摆原来的六列，每列正好 100 像素：列边落在整像素上，下面按下标读像素才读得到（九列时列宽带小数，读出 NaN）。
+          const ids = ['bids', 'buys', 'price', 'sells', 'asks', 'delta'] as const
           const columns = draw.layoutDomColumns(
-            draw.DOM_COLUMN_IDS.map((id) => ({ id, visible: true, width: 100 })),
+            ids.map((id) => ({ id, visible: true, width: 100 })),
             600,
           )
           const canvas = document.createElement('canvas')

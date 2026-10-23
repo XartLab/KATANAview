@@ -2,7 +2,7 @@
 import type { ReplayAccountInput } from '@katanaview/execution'
 import { D } from '@katanaview/ledger'
 import type { Settings } from '../kit/types'
-import { formatDateTimeOrDash } from '../journal/journal-view'
+import { formatDateTimeOrDash } from '../ledger-tables/journal-view'
 import type { DisplayZone } from '../../time/zone'
 
 // 回放交易开账户的表单（#253）：设置里的数字 → Gateway 要的十进制字符串。

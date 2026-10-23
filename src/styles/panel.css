@@ -2426,6 +2426,12 @@
   justify-content: space-between;
   gap: 8px;
 }
+.kc-tape-speed.is-fast {
+  color: var(--signal-orange);
+}
+.kc-tape-speed.is-hot {
+  color: var(--pnl-down);
+}
 .kc-strength {
   display: inline-flex;
   align-items: center;
@@ -2838,6 +2844,10 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px var(--inset-x);
+}
+.kc-alerts-bar-end {
+  display: flex;
+  gap: 6px;
 }
 .kc-alerts-body {
   position: relative;

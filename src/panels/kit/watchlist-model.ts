@@ -1,0 +1,194 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import {
+  parseSymbolRef,
+  type AssetClass,
+  type Board,
+  type InstrumentFlag,
+  type Instrument,
+  type ProductType,
+  type Quote24h,
+} from '@katanaview/market'
+import { formatCompact } from './quantity-format'
+import type { WatchlistSort } from './watchlists'
+
+// 自选面板的纯逻辑（照 OpenMarket Watchlist，2026-10-08 读自其用户指南）：一行的数据、筛选、排序、多选与键盘移动、价格闪烁。
+// 列表本身（增删改、存哪）在 kit/watchlists.ts，这里只管怎么显示。
+
+export const COLUMN_IDS = ['symbol', 'price', 'change', 'volume', 'oi', 'funding'] as const
+export type ColumnId = (typeof COLUMN_IDS)[number]
+
+/** 一行。品种目录里没有的（数据源没连、品种下架）只有代码与交易所，其余是 null，数字显示「—」。 */
+export type WatchRow = {
+  ref: string
+  code: string
+  base: string | null
+  quote: string | null
+  venue: string | null
+  product: ProductType | null
+  category: AssetClass | null
+  precision: number | null
+  data: Quote24h | null
+  /** 板块与风险标记：品种名后的徽标要用（badgesOf）。 */
+  board?: Board
+  flags?: readonly InstrumentFlag[]
+}
+
+export function watchRow(ref: string, instrument: Instrument | undefined, data: Quote24h | null): WatchRow {
+  const parsed = parseSymbolRef(ref)
+  return {
+    ref,
+    code: instrument?.code ?? parsed.code,
+    base: instrument?.base ?? null,
+    quote: instrument?.quote ?? null,
+    venue: instrument?.venue ?? parsed.venue?.id ?? null,
+    product: instrument?.product ?? null,
+    category: instrument?.category ?? null,
+    precision: instrument?.precision ?? null,
+    data,
+    board: instrument?.board,
+    flags: instrument?.flags,
+  }
+}
+
+/** 市场类型的字母（照 OpenMarket）：P 永续、S 现货、D 交割、O 期权。 */
+export const MARKET_LETTER: Record<ProductType, string> = { perp: 'P', spot: 'S', future: 'D', option: 'O' }
+
+/** 筛选：名字里含的字（不分大小写），与资产类、交易所、市场类型（'all' 是不限）。 */
+export type RowFilter = { text: string; assetClass: string; venue: string; product: string }
+
+export function filterRows(rows: readonly WatchRow[], filter: RowFilter): WatchRow[] {
+  const text = filter.text.trim().toUpperCase()
+  return rows.filter(
+    (row) =>
+      (!text || row.code.toUpperCase().includes(text) || (row.base?.toUpperCase().includes(text) ?? false)) &&
+      (filter.assetClass === 'all' || row.category === filter.assetClass) &&
+      (filter.venue === 'all' || row.venue === filter.venue) &&
+      (filter.product === 'all' || row.product === filter.product),
+  )
+}
+
+/** 排序用的值；没有的是 null。资金费率只有永续有。 */
+function sortValue(row: WatchRow, column: string): number | string | null {
+  const data = row.data
+  switch (column) {
+    case 'symbol':
+      return row.code
+    case 'price':
+      return data?.last ?? null
+    case 'change':
+      return data?.changePercent ?? null
+    case 'volume':
+      return data?.quoteVolume ?? null
+    case 'oi':
+      return data?.openInterest ?? null
+    case 'funding':
+      return data?.fundingRate ?? null
+    default:
+      return null
+  }
+}
+
+/** 按列排序；没有值的总排在最后（正着反着都是），值一样的保持列表里的顺序。不认识的列不排。 */
+export function sortRows(rows: readonly WatchRow[], sort: WatchlistSort | null): WatchRow[] {
+  if (!sort || !(COLUMN_IDS as readonly string[]).includes(sort.column)) return [...rows]
+  const sign = sort.descending ? -1 : 1
+  return rows
+    .map((row, index) => ({ row, index, value: sortValue(row, sort.column) }))
+    .sort((a, b) => {
+      if (a.value === null || b.value === null)
+        return a.value === b.value ? a.index - b.index : a.value === null ? 1 : -1
+      const order =
+        typeof a.value === 'string' ? a.value.localeCompare(b.value as string) : a.value - (b.value as number)
+      return order === 0 ? a.index - b.index : order * sign
+    })
+    .map(({ row }) => row)
+}
+
+/** 点列头：先按这一列排（名字从 A 到 Z，数字从大到小），再点反过来，第三下回到加进来的顺序。 */
+export function nextSort(current: WatchlistSort | null, column: ColumnId): WatchlistSort | null {
+  const first = column !== 'symbol'
+  if (current?.column !== column) return { column, descending: first }
+  return current.descending === first ? { column, descending: !first } : null
+}
+
+/** 多选（照 OpenMarket：Shift 点选一段、Ctrl / Cmd 点选加减一行）。cursor 是键盘所在的那一行，anchor 是 Shift 选段的起点。 */
+export type Selection = { selected: ReadonlySet<string>; anchor: string | null; cursor: string | null }
+export const EMPTY_SELECTION: Selection = { selected: new Set(), anchor: null, cursor: null }
+
+/** order 是现在显示的顺序（排序、筛选之后）。Shift 选段的起点没有时从键盘所在的那一行起。 */
+export function clickSelection(
+  order: readonly string[],
+  current: Selection,
+  ref: string,
+  { range, toggle }: { range: boolean; toggle: boolean },
+): Selection {
+  const anchor = current.anchor ?? current.cursor
+  if (range && anchor !== null && order.includes(anchor)) {
+    const [from, to] = [order.indexOf(anchor), order.indexOf(ref)].sort((a, b) => a - b)
+    return { selected: new Set(order.slice(from, to + 1)), anchor, cursor: ref }
+  }
+  if (toggle) {
+    const selected = new Set(current.selected)
+    if (selected.has(ref)) selected.delete(ref)
+    else selected.add(ref)
+    return { selected, anchor: ref, cursor: ref }
+  }
+  return { selected: new Set([ref]), anchor: ref, cursor: ref }
+}
+
+/** 键盘移动：上下一行、到头到尾。没有所在行时从第一行（往上是最后一行）开始。 */
+export function moveCursor(
+  order: readonly string[],
+  cursor: string | null,
+  to: 'up' | 'down' | 'first' | 'last',
+): string | null {
+  if (order.length === 0) return null
+  if (to === 'first') return order[0]
+  if (to === 'last') return order[order.length - 1]
+  const index = cursor === null ? -1 : order.indexOf(cursor)
+  if (index < 0) return to === 'down' ? order[0] : order[order.length - 1]
+  return order[Math.max(0, Math.min(order.length - 1, index + (to === 'down' ? 1 : -1)))]
+}
+
+/** 去掉几行之后键盘落在哪：去掉的那几行后面的第一行，没有就是前面的最后一行。 */
+export function cursorAfterRemove(order: readonly string[], removed: ReadonlySet<string>): string | null {
+  const last = order.reduce((at, ref, index) => (removed.has(ref) ? index : at), -1)
+  return (
+    order.slice(last + 1).find((ref) => !removed.has(ref)) ??
+    [...order].reverse().find((ref) => !removed.has(ref)) ??
+    null
+  )
+}
+
+/** 价格变了的行：true 是涨、false 是跌。第一次见到的不算（打开面板时不闪）。 */
+export function priceMoves(previous: ReadonlyMap<string, number>, rows: readonly WatchRow[]): Map<string, boolean> {
+  const moves = new Map<string, boolean>()
+  for (const row of rows) {
+    const last = row.data?.last
+    const before = previous.get(row.ref)
+    if (last !== undefined && before !== undefined && last !== before) moves.set(row.ref, last > before)
+  }
+  return moves
+}
+
+const DASH = '—'
+
+export const formatPrice = (value: number | undefined, precision: number | null) =>
+  value === undefined
+    ? DASH
+    : value.toLocaleString(
+        'en-US',
+        precision === null
+          ? { maximumSignificantDigits: 6 }
+          : { minimumFractionDigits: precision, maximumFractionDigits: precision },
+      )
+
+export const formatChange = (value: number | undefined) =>
+  value === undefined ? DASH : `${value > 0 ? '+' : ''}${value.toFixed(2)}%`
+
+/** 成交额、持仓量：一位小数加 K / M / B，不带货币符号（计价货币不一定是美元）。 */
+export const formatAmount = (value: number | undefined) => (value === undefined ? DASH : formatCompact(value, 'base'))
+
+/** 资金费率写成百分数，四位小数（0.0001 → +0.0100%）。 */
+export const formatFunding = (value: number | undefined) =>
+  value === undefined ? DASH : `${value > 0 ? '+' : ''}${(value * 100).toFixed(4)}%`

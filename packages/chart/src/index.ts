@@ -104,6 +104,10 @@ export {
   type PriceRange,
   type VisibleRangeEvent,
 } from './model/types'
+export { parseDrawings } from './drawings/serialize'
+export { findOverlaySpec } from './drawings/specs'
+export type { Drawing, DrawingKind } from './drawings/types'
+export { DRAWING_HIT, drawingLayer, type DrawingLayer, type DrawingLayerOptions } from './primitives/drawings'
 export type {
   PriceLine,
   PriceLineChip,
@@ -120,6 +124,7 @@ export type {
   PrimitiveLayer,
   PrimitiveScope,
 } from './primitives/primitive'
+export { PINE_CATALOG, type PineInfo } from './studies/pine'
 export { computeStudy, resolveInputs, STUDIES, studyDef } from './studies/registry'
 export {
   SOURCES,

@@ -11,7 +11,7 @@ import {
   type TripReview,
 } from '@katanaview/ledger'
 import { activateLocale } from '../../i18n/i18n'
-import { TRIPS_SORT, tripsColumnSpecs } from './journal-columns'
+import { TRIPS_SORT, tripsColumnSpecs } from '../ledger-tables/journal-columns'
 import { tripsColumns } from './trips-columns'
 import { tripMistakeNames, tripRows, tripStatusText } from './trips-view'
 

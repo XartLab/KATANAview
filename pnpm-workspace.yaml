@@ -9,6 +9,14 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - '@tanstack/react-table@9.2.6'
   - '@tanstack/table-core@9.2.6'
+  # tsrs（#532）：Oxc 团队发的 Rust 版 TypeScript 类型检查器，最早的版本 2026-10-10 才发、不满两周；只在 CI 里当不拦合并的影子检查，
+  # 发布者与 oxlint/oxfmt 同一人（boshen），npm 包带 SLSA 来源证明。满两周后删掉这几行。
+  - 'tsrs@0.18.0-ts7.1.0-dev.20260929'
+  - '@tsrs/darwin-arm64@0.18.0-ts7.1.0-dev.20260929'
+  - '@tsrs/linux-x64-gnu@0.18.0-ts7.1.0-dev.20260929'
+  - '@tsrs/linux-x64-musl@0.18.0-ts7.1.0-dev.20260929'
+  - '@tsrs/linux-arm64-gnu@0.18.0-ts7.1.0-dev.20260929'
+  - '@tsrs/linux-arm64-musl@0.18.0-ts7.1.0-dev.20260929'
 
 # Vite+（#188）：vite 换成 Vite+ 自带的那份，插件（@vitejs/plugin-react 等）的 vite 对等依赖也指向它。升级用 vp upgrade 改这里；
 # packages/chart 要能单独成仓库，它的 package.json 里写的是明版本，升级时一起改。

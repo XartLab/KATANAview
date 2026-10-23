@@ -669,6 +669,17 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 70 })
   })
 
+  it('告警设置：存进个人偏好，改一项不盖掉别的标签页刚改的另一项', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    createConsoleController(storage).setAlertPrefs({ autoHide: false })
+    controller.setAlertPrefs({ lineColor: '#123456' })
+    expect(createConsoleController(storage).store.state.prefs.alertPrefs).toMatchObject({
+      autoHide: false,
+      lineColor: '#123456',
+    })
+  })
+
   it('一键交易开关：默认关、存进个人偏好（跨标签页现读）、存档里不是 true 的一律当关', () => {
     const storage = memory()
     const controller = createConsoleController(storage)
