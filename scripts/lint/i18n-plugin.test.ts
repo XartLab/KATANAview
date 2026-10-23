@@ -21,6 +21,7 @@ tester.run('katana-i18n/no-cjk-literal', rule, {
     { filename: fresh, code: 'const a = msg`界面语言`; const b = t({ message: `跟随${x}` })' },
     { filename: fresh, code: 'const a = <Trans>界面语言 <b>粗</b></Trans>' },
     { filename: fresh, code: "log.warn('alerts', '告警过期'); console.error('没切过去', e)" },
+    { filename: fresh, code: "log('存档写不进去', e); log?.(`存下了 ${day}`)" },
     { filename: fresh, code: "throw new TypeError('不认识的语言')" },
     { filename: listed, code: "const a = '清单里的文件不查'" },
   ],

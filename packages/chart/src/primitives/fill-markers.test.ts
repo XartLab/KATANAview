@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { fillMarkersPrimitive } from './fill-markers'
+import { withAlpha } from '../render/canvas'
 import type { ChartPrimitive } from './primitive'
 import { PriceScale } from '../model/price-scale'
 import type { Frame } from '../render/frame'
@@ -8,7 +9,7 @@ import { drawMain } from '../render/main-layer'
 import { TimeScale } from '../model/time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar } from '../model/types'
 
-type Call = { op: string; args: unknown[]; fill?: unknown }
+type Call = { op: string; args: unknown[]; fill?: unknown; stroke?: unknown }
 function recorder() {
   const calls: Call[] = []
   const state: Record<string, unknown> = {}
@@ -16,7 +17,7 @@ function recorder() {
     get(target, key: string) {
       if (key in target) return target[key]
       if (key === 'measureText') return (text: string) => ({ width: text.length * 6 })
-      return (...args: unknown[]) => calls.push({ op: key, args, fill: target.fillStyle })
+      return (...args: unknown[]) => calls.push({ op: key, args, fill: target.fillStyle, stroke: target.strokeStyle })
     },
     set(target, key: string, value) {
       target[key] = value
@@ -71,7 +72,7 @@ const texts = (calls: Call[]) => calls.filter((call) => call.op === 'fillText').
 const triangles = (calls: Call[]) => calls.filter((call) => call.op === 'closePath').length
 
 describe('成交箭头', () => {
-  it('每笔成交一个箭头，旁边写文字；买用涨色、卖用跌色', () => {
+  it('每笔成交一个箭头，旁边写文字；买用成交买色、卖用成交卖色（与涨跌色脱钩）', () => {
     const markers = fillMarkersPrimitive()
     markers.set([
       { id: 'a', time: 60_000 + 5_000, price: 100, side: 'buy', text: '0.5 @ 100.00' },
@@ -82,7 +83,7 @@ describe('成交箭头', () => {
     drawMain(ctx, view)
     expect(texts(calls)).toEqual(expect.arrayContaining(['0.5 @ 100.00', '0.5 @ 108.00']))
     const fills = calls.filter((call) => call.op === 'fill').map((call) => call.fill)
-    expect(fills).toEqual(expect.arrayContaining([view.options.colors.up, view.options.colors.down]))
+    expect(fills).toEqual(expect.arrayContaining([view.options.colors.fillBuy, view.options.colors.fillSell]))
     expect(triangles(calls)).toBe(2)
   })
 
@@ -115,7 +116,7 @@ describe('成交箭头', () => {
     const ys = calls
       .filter((call) => call.op === 'fillText' && own.includes(call.args[0] as string))
       .map((call) => call.args[2] as number)
-    expect(ys[1] - ys[0]).toBeGreaterThanOrEqual(12)
+    expect(ys[1] - ys[0]).toBeGreaterThanOrEqual(14)
   })
 
   it('文字不出窗格：成交在最右一根、文字比剩下的宽度长时，往左挪，两头都留在窗格里', () => {
@@ -144,13 +145,13 @@ describe('成交箭头', () => {
     dodged.set([buy])
     const below = recorder()
     drawMain(below.ctx, frame(dodged.primitive))
-    expect(yOf(below.calls, '买文字') - 6.5).toBeGreaterThanOrEqual(block.bottom)
+    expect(yOf(below.calls, '买文字') - 7).toBeGreaterThanOrEqual(block.bottom)
     const upper = { left: 0, right: 400, top: yOf(plain.calls, '卖文字') - 9, bottom: yOf(plain.calls, '卖文字') + 9 }
     const dodgedSell = fillMarkersPrimitive(() => [upper])
     dodgedSell.set([sell])
     const above = recorder()
     drawMain(above.ctx, frame(dodgedSell.primitive))
-    expect(yOf(above.calls, '卖文字') + 6.5).toBeLessThanOrEqual(upper.top)
+    expect(yOf(above.calls, '卖文字') + 7).toBeLessThanOrEqual(upper.top)
   })
 
   it('同一根同一侧的几笔都碰到标签条：避让后仍然一笔一行往外叠，不重叠', () => {
@@ -178,20 +179,164 @@ describe('成交箭头', () => {
       const ys = ysOf(hit.calls)
       expect(ys).toHaveLength(3)
       const sorted = [...ys].sort((a, b) => a - b)
-      for (let k = 1; k < sorted.length; k++) expect(sorted[k] - sorted[k - 1]).toBeGreaterThanOrEqual(13 - 1e-9)
+      for (let k = 1; k < sorted.length; k++) expect(sorted[k] - sorted[k - 1]).toBeGreaterThanOrEqual(14 - 1e-9)
     }
   })
 
-  it('给了 qty 的标记，价写成价格轴上同一个数的写法：同一个数在轴上与标记里一模一样（不带千分位也不多位数）', () => {
+  // 手算（frame()：窗格高 300，价格 90–110 自动适配，每根 K 线 low 95 / high 110）：箭头画在影线之外，不压在 K 线上
+  it('买入箭头在这根 K 线最低价下方、卖出箭头在最高价上方，不压在 K 线上；文字在箭头外侧', () => {
     const markers = fillMarkersPrimitive()
-    markers.set([{ id: 'q', time: 60_000, price: 100.5, side: 'buy', text: '', qty: '1.5' }])
+    // 成交价（100、108）都在 K 线中间：旧写法会把箭头画在这两个价上，压进 K 线里
+    markers.set([
+      { id: 'b', time: 60_000, price: 100, side: 'buy', text: '开多 1' },
+      { id: 's', time: 3 * 60_000, price: 108, side: 'sell', text: '平多 1' },
+    ])
     const { ctx, calls } = recorder()
     const view = frame(markers.primitive)
     drawMain(ctx, view)
-    // 价格轴对同一个数的写法（轴上的标签就是 price.format(价, 精度)）
-    const onAxis = view.price.format(100.5, view.precision)
-    expect(texts(calls)).toContain(`1.5 @ ${onAxis}`)
-    expect(onAxis).not.toContain(',')
+    const low = view.price.yOf(95)
+    const high = view.price.yOf(110)
+    const moves = calls.filter((call) => call.op === 'moveTo').map((call) => call.args as [number, number])
+    const tips = moves.slice(-2)
+    // 买：尖在最低价下方（y 更大），整个箭头与文字都在 low 之下
+    expect(tips[0][1]).toBeGreaterThan(low)
+    // 卖：尖在最高价上方（y 更小）
+    expect(tips[1][1]).toBeLessThan(high)
+    const lines = calls.filter((call) => call.op === 'lineTo').map((call) => call.args as [number, number])
+    expect(Math.min(...lines.slice(0, 2).map((p) => p[1]))).toBeGreaterThan(low)
+    expect(Math.max(...lines.slice(2, 4).map((p) => p[1]))).toBeLessThan(high)
+    const textY = (text: string) =>
+      calls.find((call) => call.op === 'fillText' && call.args[0] === text)!.args[2] as number
+    expect(textY('开多 1')).toBeGreaterThan(Math.max(...lines.slice(0, 2).map((p) => p[1])))
+    expect(textY('平多 1')).toBeLessThan(Math.min(...lines.slice(2, 4).map((p) => p[1])))
+  })
+
+  it('同一根同一侧的几笔，箭头一层一层往外叠，不画在同一处', () => {
+    const markers = fillMarkersPrimitive()
+    markers.set([
+      { id: 'a', time: 60_000, price: 100, side: 'buy', text: '' },
+      { id: 'b', time: 60_000 + 1, price: 100, side: 'buy', text: '' },
+    ])
+    const { ctx, calls } = recorder()
+    drawMain(ctx, frame(markers.primitive))
+    const tips = calls.filter((call) => call.op === 'moveTo').map((call) => call.args[1] as number)
+    expect(tips).toHaveLength(2)
+    expect(tips[1] - tips[0]).toBeGreaterThanOrEqual(11)
+  })
+
+  it('连线：进场到出场一条虚线，端点在进场价、出场价上；赚用涨色、亏用跌色；空数组摘掉', () => {
+    const markers = fillMarkersPrimitive()
+    markers.setLinks([
+      { id: 'win', fromTime: 60_000, fromPrice: 100, toTime: 3 * 60_000, toPrice: 108, profit: true },
+      { id: 'loss', fromTime: 60_000, fromPrice: 100, toTime: 4 * 60_000, toPrice: 92, profit: false },
+    ])
+    const { ctx, calls } = recorder()
+    const view = frame(markers.primitive)
+    drawMain(ctx, view)
+    const pairs = calls
+      .map((call, k) => ({ call, k }))
+      .filter(({ call }) => call.op === 'lineTo' || call.op === 'moveTo')
+      .map(({ call }) => call.args as [number, number])
+    const near = (a: number, b: number) => Math.abs(a - b) < 1e-6
+    expect(near(pairs[0][1], view.price.yOf(100))).toBe(true)
+    expect(near(pairs[1][1], view.price.yOf(108))).toBe(true)
+    expect(near(pairs[3][1], view.price.yOf(92))).toBe(true)
+    expect(pairs[1][0]).toBeGreaterThan(pairs[0][0])
+    expect(calls.some((call) => call.op === 'setLineDash')).toBe(true)
+    expect(calls.filter((call) => call.op === 'stroke').map((call) => call.stroke)).toEqual([
+      view.options.colors.up,
+      view.options.colors.down,
+    ])
+    markers.setLinks([])
+    const empty = recorder()
+    drawMain(empty.ctx, frame(markers.primitive))
+    expect(empty.calls.some((call) => call.op === 'stroke')).toBe(false)
+  })
+
+  describe('聚焦的一笔', () => {
+    const focus = { title: '平空 1.000', body: '+166.30 USDT（+0.17%）', exit: 'buy' as const }
+    const win = { id: 'win', fromTime: 60_000, fromPrice: 100, toTime: 3 * 60_000, toPrice: 108, profit: true }
+    const tints = [withAlpha(DEFAULT_OPTIONS.colors.up, 0.14), withAlpha(DEFAULT_OPTIONS.colors.down, 0.14)]
+    const rects = (calls: Call[]) => calls.filter((call) => call.op === 'fillRect' && tints.includes(String(call.fill)))
+    const near = (a: number, b: number) => Math.abs(a - b) < 1e-6
+    /** 去掉坐标轴上的刻度字，只剩标签条的字。 */
+    const labels = (calls: Call[]) => texts(calls).filter((text) => !/^[\d.]+$/.test(String(text)))
+
+    it('进出场之间一个淡色矩形：横向进场到出场所在的柱（两头各多半根柱宽），纵向进场价到出场价，赚淡涨色', () => {
+      const markers = fillMarkersPrimitive()
+      markers.setLinks([{ ...win, focus }])
+      const { ctx, calls } = recorder()
+      const view = frame(markers.primitive)
+      drawMain(ctx, view)
+      const box = rects(calls).find((call) => call.fill === withAlpha(view.options.colors.up, 0.14))
+      expect(box).toBeDefined()
+      const [x, y, width, height] = box!.args as [number, number, number, number]
+      const half = view.time.barSpacing / 2
+      // 柱的中线取整到像素列（±1 像素）
+      expect(Math.abs(x - (view.time.xOf(1) - half))).toBeLessThanOrEqual(1)
+      expect(Math.abs(x + width - (view.time.xOf(3) + half))).toBeLessThanOrEqual(1)
+      expect(near(y, view.price.yOf(108))).toBe(true)
+      expect(near(y + height, view.price.yOf(100))).toBe(true)
+    })
+
+    it('亏了淡跌色；标签条写作用数量与盈亏，字色随赚亏', () => {
+      const markers = fillMarkersPrimitive()
+      markers.setLinks([
+        { ...win, toTime: 4 * 60_000, toPrice: 92, profit: false, focus: { ...focus, body: '−90.00 USDT（−0.90%）' } },
+      ])
+      const { ctx, calls } = recorder()
+      const view = frame(markers.primitive)
+      drawMain(ctx, view)
+      expect(rects(calls).map((call) => call.fill)).toEqual([withAlpha(view.options.colors.down, 0.14)])
+      expect(labels(calls)).toEqual(['平空 1.000', '−90.00 USDT（−0.90%）'])
+      const body = calls.find((call) => call.op === 'fillText' && String(call.args[0]).startsWith('−90'))
+      expect(body?.fill).toBe(view.options.colors.down)
+    })
+
+    it('没聚焦：只有虚线，没有矩形、没有标签条文字', () => {
+      const markers = fillMarkersPrimitive()
+      markers.setLinks([win])
+      const { ctx, calls } = recorder()
+      drawMain(ctx, frame(markers.primitive))
+      expect(rects(calls)).toHaveLength(0)
+      expect(labels(calls)).toEqual([])
+      expect(calls.some((call) => call.op === 'setLineDash')).toBe(true)
+    })
+
+    it('聚焦的标签条放在出场点外侧，不压在盈亏框里；框保留虚线', () => {
+      const markers = fillMarkersPrimitive()
+      markers.setLinks([{ ...win, focus }])
+      const { ctx, calls } = recorder()
+      const view = frame(markers.primitive)
+      drawMain(ctx, view)
+      const title = calls.find((call) => call.op === 'fillText' && call.args[0] === '平空 1.000')!
+      // 赚了，出场价在上：标签条的文字在出场价的上方（y 更小）
+      expect(title.args[2] as number).toBeLessThan(view.price.yOf(108))
+      expect(calls.some((call) => call.op === 'setLineDash' && (call.args[0] as number[]).length > 0)).toBe(true)
+    })
+
+    it('出场是卖（平多）时标签条在出场价下方，躲开上方的箭头文字', () => {
+      const markers = fillMarkersPrimitive()
+      markers.setLinks([{ ...win, toPrice: 92, profit: false, focus: { ...focus, exit: 'sell' } }])
+      const { ctx, calls } = recorder()
+      const view = frame(markers.primitive)
+      drawMain(ctx, view)
+      const title = calls.find((call) => call.op === 'fillText' && call.args[0] === '平空 1.000')!
+      expect(title.args[2] as number).toBeGreaterThan(view.price.yOf(92))
+    })
+
+    it('换聚焦（标签文字变）要重画', () => {
+      const markers = fillMarkersPrimitive()
+      let updates = 0
+      markers.primitive.attached!({ requestUpdate: () => updates++ })
+      markers.setLinks([{ ...win, focus }])
+      markers.setLinks([{ ...win, focus: { ...focus } }])
+      expect(updates).toBe(1)
+      markers.setLinks([{ ...win, focus: { ...focus, body: 'x' } }])
+      expect(updates).toBe(2)
+      markers.setLinks([win])
+      expect(updates).toBe(3)
+    })
   })
 
   it('整份替换：空数组摘掉全部；内容没变不重画', () => {

@@ -106,7 +106,7 @@ async function connected(lazy = false) {
 }
 
 describe('连上：换票据、建连接、等 hello', () => {
-  it('票据走 POST /ticket 的 Bearer，不在 URL 里；WebSocket 的子协议是 katana.v3 加 ticket.<票据>；收到 hello 才算连上', async () => {
+  it('票据走 POST /ticket 的 Bearer，不在 URL 里；WebSocket 的子协议是 katana.v4 加 ticket.<票据>；收到 hello 才算连上', async () => {
     const t = setup()
     t.service.setEndpoint(ENDPOINT)
     expect(t.service.state()).toEqual({ status: 'connecting' })
@@ -187,7 +187,7 @@ describe('连上：换票据、建连接、等 hello', () => {
       state: 'ready',
       capabilities: Object.fromEntries(CAPABILITY_IDS.map((capability) => [capability, { ok: true }])),
     }
-    const feed = createRemoteSource(t.service.link, info).feed
+    const feed = createRemoteSource(t.service.link, info).feed!
     const seen: string[] = []
     feed.subscribeDepth!(
       { symbol: 'SIM1USDT.P@sim' },

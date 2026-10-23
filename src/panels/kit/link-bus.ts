@@ -16,6 +16,11 @@ export type LinkMessage =
   | { type: 'crosshair'; at: { time: number; symbol: string | null; price: number | null } | null }
   | { type: 'range'; from: number; to: number }
   | { type: 'priceRange'; symbol: string | null; low: number; high: number }
+  /**
+   * 把组里的图表摆到某品种的某一段（面板动作 showRange，照 TradingView 点交易列表的一笔、图滚到那一笔）：from、to 是要看的这一段的起止时刻（毫秒），
+   * 图要先是这个品种（symbol）；换品种由 symbol 动作做，图换好、数据到了再摆，所以收的图自己等。trip 给了是要聚焦的那一笔交易的 id（图在它的进出场之间画矩形与盈亏标签条），不给就清掉原来的聚焦。不归同步开关管（是一次明确的「看这里」，不是视图状态的同步）。
+   */
+  | { type: 'show'; symbol: string; from: number; to: number; trip?: string }
 
 /**
  * 一种消息归哪个工作区同步开关管；null 是不归工作区开关管，只看同组（价格范围：开关是每张图自己的设置「链接价格轴」，
@@ -25,6 +30,7 @@ export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag | null> = {
   crosshair: 'crosshair',
   range: 'time',
   priceRange: null,
+  show: null,
 }
 
 export type LinkBus = {

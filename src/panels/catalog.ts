@@ -113,11 +113,6 @@ export const CATALOG: readonly CatalogEntry[] = [
     ours('factorResearch', '因子研究', 'KATANA 量化'),
     ours('runCenter', '运行中心', 'KATANA 量化'),
   ]),
-  group('模型', [
-    ours('datasets', '数据集', 'KATANA 模型'),
-    ours('modelTraining', '模型训练', 'KATANA 模型'),
-    ours('modelCard', '模型卡', 'KATANA 模型'),
-  ]),
   group('OpenAlice', [
     ours('aliceSession', '会话', 'OpenAlice'),
     ours('decisionQueue', '决策队列', 'OpenAlice · 人工接受后才生效'),

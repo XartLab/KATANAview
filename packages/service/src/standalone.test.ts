@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { readHandoff, type Handoff } from './handoff.ts'
-import { goodHeaders, send } from './test-support.ts'
+import { goodHeaders, requestShutdown, send } from './test-support.ts'
 
 const ENTRY = join(dirname(fileURLToPath(import.meta.url)), 'standalone.ts')
 const ORIGIN = 'http://localhost:5340'
@@ -45,7 +45,7 @@ async function startProcess(extraEnv: Record<string, string> = {}): Promise<{ po
       KATANA_ASHARE: 'off',
       ...extraEnv,
     },
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
   })
   child = spawned
   const started = new Promise<void>((resolve, reject) => {
@@ -53,8 +53,8 @@ async function startProcess(extraEnv: Record<string, string> = {}): Promise<{ po
       output += chunk.toString('utf8')
       if (output.includes('地址与 token 写在')) resolve()
     }
-    spawned.stdout.on('data', collect)
-    spawned.stderr.on('data', collect)
+    spawned.stdout!.on('data', collect)
+    spawned.stderr!.on('data', collect)
     spawned.once('exit', (code) => reject(new Error(`服务进程提前退出（${code}）：${output}`)))
   })
   await started
@@ -96,7 +96,7 @@ describe('独立起的本机服务进程', () => {
   it('每次启动端口和 token 都不同；token 不出现在输出里', async () => {
     const first = await startProcess()
     const firstOutput = output
-    child?.kill('SIGTERM')
+    requestShutdown(child!)
     await exited(child!)
     const second = await startProcess()
     expect(second.handoff.token).not.toBe(first.handoff.token)
@@ -107,7 +107,7 @@ describe('独立起的本机服务进程', () => {
   it('默认只有模拟行情；KATANA_OKX=fake 多装一个连本地假 OKX 的 OKX 数据源（#404）', async () => {
     await startProcess()
     expect(output).toContain('数据源：模拟行情\n')
-    child?.kill('SIGTERM')
+    requestShutdown(child!)
     await exited(child!)
     await startProcess({ KATANA_OKX: 'fake' })
     expect(output).toContain('数据源：模拟行情、OKX（OKX 是本地假服务）')
@@ -123,10 +123,19 @@ describe('独立起的本机服务进程', () => {
     expect((await stat(join(root, 'run'))).mode & 0o777).toBe(0o700)
   })
 
-  it('收到 SIGTERM：关掉监听、删掉交接文件、以 0 退出', async () => {
+  it('正常关闭（POSIX SIGTERM／Windows shutdown IPC）：关掉监听、删掉交接文件、以 0 退出', async () => {
     const { port, handoff } = await startProcess()
     const running = child!
-    running.kill('SIGTERM')
+    requestShutdown(running)
+    expect(await exited(running)).toBe(0)
+    expect(await readHandoff(handoffFile)).toBeNull()
+    await expect(send({ port, headers: goodHeaders(port, ORIGIN, handoff.token) })).rejects.toThrow()
+  })
+
+  it('私有 IPC shutdown 在所有平台都执行完整收尾', async () => {
+    const { port, handoff } = await startProcess()
+    const running = child!
+    running.send({ type: 'shutdown' })
     expect(await exited(running)).toBe(0)
     expect(await readHandoff(handoffFile)).toBeNull()
     await expect(send({ port, headers: goodHeaders(port, ORIGIN, handoff.token) })).rejects.toThrow()

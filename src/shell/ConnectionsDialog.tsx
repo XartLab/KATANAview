@@ -9,7 +9,9 @@ import type { ConnectionsPage } from '../panels/kit/types'
 import type { ConsoleController } from '../workspace/store'
 import { AccountsPane } from './AccountsPane'
 import { AgentsPane } from './AgentsPane'
+import { CustomSourcesPane } from './CustomSourcesPane'
 import { DataSourcesPane } from './DataSourcesPane'
+import { DatasetSourcesPane } from './DatasetSourcesPane'
 import { useLocalService, useServiceLink } from './LocalServiceStatus'
 
 // 「连接」窗（#380）：左边三块导航（行情数据源 · 交易账户 · Agent），右边是那一块。
@@ -127,6 +129,8 @@ function ConnectionsBody({
             <>
               <p className="kc-conn-lead">选择要连接的行情来源。连上以后，图表、自选和盘口才有数据。</p>
               <DataSourcesPane cards={cards} service={service} link={link} onToggle={onToggle} />
+              <CustomSourcesPane />
+              <DatasetSourcesPane controller={controller} connections={connections} />
             </>
           )}
           {current === 'accounts' && <AccountsPane />}

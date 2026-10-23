@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { boundKeys, parseDefinition, type AnalysisDefinition } from './definition'
+import { boundDatasets, boundKeys, parseDefinition, type AnalysisDefinition } from './definition'
 
 // 内置的分析工具：分析组件面板里直接能选的几份定义。跟 Agent 给的一样只用目录里的组件与函数，数都由平台函数现算。
 // 参数从数据模型里取，由面板写（AnalysisSurface 的 data）：
@@ -138,6 +138,8 @@ export type ActiveTool = {
   problems: readonly string[]
   /** 定义绑到哪些顶层数据（要不要品种、自选列表）。 */
   keys: ReadonlySet<string>
+  /** 定义里 query 取的数据集（#442）：面板按它看有没有连接提供。 */
+  datasets: ReadonlySet<string>
 }
 
 export function activeTool(tool: unknown, definition: unknown): ActiveTool {
@@ -151,6 +153,7 @@ export function activeTool(tool: unknown, definition: unknown): ActiveTool {
         definition: null,
         problems: check.problems,
         keys: new Set(),
+        datasets: new Set(),
       }
     const { definition: parsed } = check
     return {
@@ -160,6 +163,7 @@ export function activeTool(tool: unknown, definition: unknown): ActiveTool {
       definition: parsed,
       problems: [],
       keys: boundKeys(parsed),
+      datasets: boundDatasets(parsed),
     }
   }
   const builtIn = builtInTool(tool)
@@ -170,5 +174,6 @@ export function activeTool(tool: unknown, definition: unknown): ActiveTool {
     definition: builtIn.definition,
     problems: [],
     keys: boundKeys(builtIn.definition),
+    datasets: boundDatasets(builtIn.definition),
   }
 }

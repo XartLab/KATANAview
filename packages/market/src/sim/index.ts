@@ -3,3 +3,5 @@
 export { SIM_EPOCH, type SimInstrument } from './minute'
 export { SIM_INSTRUMENTS, SIM_VENUES, simBars, simTimeframes } from './sim-market'
 export { createSimFeed, loadSimDirectory, subscribeSimQuotes, type SimClock } from './sim-feed'
+export { SIM_MOVERS, querySimDataset, simDatasetSpecs } from './dataset'
+export { isSimCnPool, querySimCnPool, simCnPoolSpecs } from './cn-pools'

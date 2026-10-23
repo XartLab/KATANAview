@@ -53,8 +53,8 @@ describe('OKX 数据源的一致性', () => {
       { symbol: BTC, interval: 'M10', limit: 8 },
     ]) {
       const [got, want] = await Promise.all([
-        remote.feed.getBars({ ...request, signal: signal() }),
-        rig.source.feed.getBars({ ...request, signal: signal() }),
+        remote.feed!.getBars({ ...request, signal: signal() }),
+        rig.source.feed!.getBars({ ...request, signal: signal() }),
       ])
       expect(want.length).toBeGreaterThan(0)
       expect(got).toEqual(want)
@@ -63,9 +63,9 @@ describe('OKX 数据源的一致性', () => {
 
   it('逐笔（含翻页的）和直连相等', async () => {
     const request = { symbol: BTC_PERP, limit: 720, signal: signal() }
-    const want = await rig.source.feed.getTrades!(request)
+    const want = await rig.source.feed!.getTrades!(request)
     expect(want).toHaveLength(720)
-    expect(await remote.feed.getTrades!(request)).toEqual(want)
+    expect(await remote.feed!.getTrades!(request)).toEqual(want)
   })
 
   it('盘口：先整本再增量，经线路收到的和直连逐条相等', async () => {
@@ -79,10 +79,10 @@ describe('OKX 数据源的一致性', () => {
     )
     const direct = collect<DepthUpdate>()
     const wire = collect<DepthUpdate>()
-    const stopDirect = rig.source.feed.subscribeDepth!({ symbol: BTC }, direct.push, direct.status)
+    const stopDirect = rig.source.feed!.subscribeDepth!({ symbol: BTC }, direct.push, direct.status)
     await until(() => direct.items.length === 1, '直连收到整本')
     // 后来的一路订上以后，两路一起重订拿新的整本（OKX 的整本只发给订阅那一刻的订阅）。
-    const stopWire = remote.feed.subscribeDepth!({ symbol: BTC }, wire.push, wire.status)
+    const stopWire = remote.feed!.subscribeDepth!({ symbol: BTC }, wire.push, wire.status)
     await until(() => wire.items.length === 1 && direct.items.length === 2, '两边都拿到新的整本')
     rig.fake.updateBook('BTC-USDT', { bids: [['60000.0', '0']], asks: [['60000.2', '4']] })
     await until(() => direct.items.length === 3 && wire.items.length === 2, '两边都收到增量')
@@ -94,17 +94,17 @@ describe('OKX 数据源的一致性', () => {
   })
 
   it('没有的能力：前端一侧的对象上没有对应方法', () => {
-    expect(remote.feed.getLiquidations).toBeUndefined()
-    expect(remote.feed.getDepthHistory).toBeUndefined()
-    expect(remote.feed.getVolumeAtPrice).toBeUndefined()
-    expect(remote.feed.getTrades).toBeDefined()
-    expect(remote.feed.subscribeDepth).toBeDefined()
+    expect(remote.feed!.getLiquidations).toBeUndefined()
+    expect(remote.feed!.getDepthHistory).toBeUndefined()
+    expect(remote.feed!.getVolumeAtPrice).toBeUndefined()
+    expect(remote.feed!.getTrades).toBeDefined()
+    expect(remote.feed!.subscribeDepth).toBeDefined()
     expect(remote.directory).toBeDefined()
   })
 
   it('数据源报错（不认识的品种）：消息原样到前端，错误代码是 source_error', async () => {
-    const failure = await remote.feed
-      .getBars({ symbol: 'NOPE@okx', interval: 'M1', limit: 10, signal: signal() })
+    const failure = await remote
+      .feed!.getBars({ symbol: 'NOPE@okx', interval: 'M1', limit: 10, signal: signal() })
       .catch((error: unknown) => error)
     expect(failure).toBeInstanceOf(WireError)
     expect(failure).toMatchObject({ code: 'source_error' })
@@ -127,7 +127,7 @@ describe('OKX 数据源的一致性', () => {
     expect(lists[0].sources[0].capabilities.trades?.ok).toBe(true)
 
     const got = collect<DepthUpdate>()
-    const stop = rig.source.feed.subscribeDepth!({ symbol: BTC }, got.push, got.status)
+    const stop = rig.source.feed!.subscribeDepth!({ symbol: BTC }, got.push, got.status)
     await until(() => got.items.length === 1, '连上')
     rig.fake.dropSockets()
     await until(
@@ -141,7 +141,7 @@ describe('OKX 数据源的一致性', () => {
 
   it('断线时服务把对应的请求回 unsupported，原因是 disconnected', async () => {
     const got = collect<DepthUpdate>()
-    const stop = rig.source.feed.subscribeDepth!({ symbol: BTC }, got.push, got.status)
+    const stop = rig.source.feed!.subscribeDepth!({ symbol: BTC }, got.push, got.status)
     await until(() => got.items.length === 1, '连上')
     rig.fake.dropSockets()
     await until(() => !rig.adapter.info().capabilities.trades?.ok, '能力掉线')

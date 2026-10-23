@@ -43,7 +43,8 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
       const service = createService({
         ...options,
         hub: sources.hub,
-        credentials: sources.credentials,
+        credentials: production.credentials,
+        dataSources: production.dataSources,
         historyCache: production.historyControl,
       })
       starting = Promise.resolve(service)

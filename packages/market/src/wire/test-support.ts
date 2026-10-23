@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Quote24h } from '../instruments'
-import { createSimFeed, loadSimDirectory, subscribeSimQuotes, type SimClock } from '../sim'
+import type { Datafeed } from '@katanaview/chart/datafeed'
+import {
+  createSimFeed,
+  loadSimDirectory,
+  querySimDataset,
+  simDatasetSpecs,
+  subscribeSimQuotes,
+  type SimClock,
+} from '../sim'
 import type { AccountFeed } from './account.ts'
 import { createReplayRegistry, type ServiceClock } from './clock.ts'
 import { createMemoryTransport, type MemoryTransport } from './memory-link.ts'
@@ -36,17 +44,21 @@ export function manualClock(start: number): ManualClock {
   }
 }
 
-/** 模拟市场当数据源：目录、报价、Datafeed 都在这个时钟上。 */
-export function simSource(clock: ServiceClock): ServedSource {
+/** 有 K 线的数据源（夹具里的模拟市场都是）。 */
+export type MarketSource = ServedSource & { feed: Datafeed }
+
+/** 模拟市场当数据源：目录、报价、Datafeed、数据集都在这个时钟上。 */
+export function simSource(clock: ServiceClock): MarketSource {
   return {
     feed: createSimFeed(clock),
     directory: async () => loadSimDirectory(clock),
     subscribeQuotes: (refs, on) => subscribeSimQuotes(refs, on, clock),
+    query: (dataset, params) => querySimDataset(clock, dataset, params),
   }
 }
 
 /** 给每条行情填上交易所口径的昨收（模拟市场自己不给；测 prevClose 经线路往返用）。 */
-export function withPrevClose(source: ServedSource, prevClose: number): ServedSource {
+export function withPrevClose(source: MarketSource, prevClose: number): MarketSource {
   const add = (quotes: ReadonlyMap<string, Quote24h>) =>
     new Map([...quotes].map(([ref, quote]) => [ref, { ...quote, prevClose }] as const))
   return {
@@ -86,6 +98,7 @@ export function sourceInfo(without: readonly CapabilityId[] = [], account = fals
     firstTime: 0,
     state: 'ready',
     capabilities,
+    ...(without.includes('query') ? {} : { datasets: simDatasetSpecs() }),
   }
 }
 
@@ -94,11 +107,11 @@ export type Harness = {
   info: SourceInfo
   transport: MemoryTransport
   /** 经线路的数据源（前端一侧）。 */
-  remote(options?: RemoteOptions): ServedSource
+  remote(options?: RemoteOptions): MarketSource
   /** 直连的数据源：同一个时钟，不经线路，一致性测试拿它当标准答案。 */
-  direct: ServedSource
+  direct: MarketSource
   /** 直连某一段回放的数据源。 */
-  directAt(clock: ServiceClock): ServedSource
+  directAt(clock: ServiceClock): MarketSource
   logs: { message: string; error: unknown }[]
 }
 
@@ -108,7 +121,7 @@ export function createHarness(
   const clock = manualClock(START)
   const info = sourceInfo(options.without, options.account !== undefined)
   const replays = createReplayRegistry(clock, options.keepReplays)
-  const sim = (at: ServiceClock): ServedSource =>
+  const sim = (at: ServiceClock): MarketSource =>
     options.prevClose === undefined ? simSource(at) : withPrevClose(simSource(at), options.prevClose)
   const cache = new WeakMap<ServiceClock, ServedSource>()
   const logs: Harness['logs'] = []
@@ -138,7 +151,11 @@ export function createHarness(
     clock,
     info,
     transport,
-    remote: (remoteOptions) => createRemoteSource(transport.link, info, remoteOptions),
+    remote: (remoteOptions) => {
+      const remote = createRemoteSource(transport.link, info, remoteOptions)
+      if (!remote.feed) throw new Error('夹具的数据源都有 K 线')
+      return remote as MarketSource
+    },
     direct: sim(clock),
     directAt: sim,
     logs,

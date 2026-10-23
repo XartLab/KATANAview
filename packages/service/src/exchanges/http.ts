@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 一家上游（腾讯、东方财富、通达信……）的请求口：每家单独排队限频、单独熔断（#462「稳定性」）。
+// 一家 HTTP 上游（A 股的腾讯、东方财富、通达信……，以后的自定义数据源 #450）的请求口：每家单独排队限频、单独熔断（#462「稳定性」）。
 // - 限频：两次请求之间至少 gapMs，再加 0 到 jitterMs 的随机抖动；串行发（前一个回来才发下一个），不并发。
 // - 熔断：连续 failLimit 次失败就停 coolMs，这段时间的请求直接失败、带上最后一次的原因（界面上显示原因，不拿样本冒充）；冷却过后放一个试探，成功就恢复。
 // - 403 不重试：上游的风控拒绝，接着发只会被封得更久（#447 调研笔记第 2 节）。熔断照样计数。
 // 这些都是公开网页接口，不是官方 API，随时会变；格式不对一律当失败报原因（UpstreamError），不猜。
 
+/** 失败是哪一种（数据集取不到时原样变成线上的原因码，#441）：超时、格式变了、别的。 */
+export type UpstreamFailure = 'timeout' | 'format_changed' | 'error'
+
 export class UpstreamError extends Error {
-  constructor(message: string) {
+  readonly failure: UpstreamFailure
+  constructor(message: string, failure: UpstreamFailure = 'error') {
     super(message)
     this.name = 'UpstreamError'
+    this.failure = failure
   }
 }
 
@@ -29,7 +34,13 @@ export type ProviderOptions = {
 
 export type ProviderHealth = { state: 'ok' | 'cooling'; failures: number; reason: string | null; until: number }
 
-export type RequestInit = { signal?: AbortSignal; headers?: Record<string, string> }
+export type RequestInit = {
+  signal?: AbortSignal
+  headers?: Record<string, string>
+  /** 不写是 GET；POST 时 body 是正文（自定义数据源，#450）。 */
+  method?: 'GET' | 'POST'
+  body?: string
+}
 
 export type Provider = {
   /**
@@ -76,11 +87,11 @@ export function createProvider(options: ProviderOptions): Provider {
   let reason: string | null = null
   let until = 0
 
-  const fail = (text: string): never => {
+  const fail = (text: string, failure: UpstreamFailure = 'error'): never => {
     failures += 1
     reason = text
     if (failures >= failLimit) until = now() + coolMs
-    throw new UpstreamError(`${options.name}：${text}`)
+    throw new UpstreamError(`${options.name}：${text}`, failure)
   }
 
   async function send(url: string, init: RequestInit, allowMissing: boolean): Promise<Uint8Array | null> {
@@ -96,10 +107,17 @@ export function createProvider(options: ProviderOptions): Provider {
     const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout
     let response: Response
     try {
-      response = await fetcher(url, { headers: { ...options.headers, ...init.headers }, signal })
+      response = await fetcher(url, {
+        method: init.method ?? 'GET',
+        headers: { ...options.headers, ...init.headers },
+        ...(init.body === undefined ? {} : { body: init.body }),
+        signal,
+      })
     } catch (error) {
       if (init.signal?.aborted) throw error
-      return fail(timeout.aborted ? '请求超时' : `连不上（${error instanceof Error ? error.message : String(error)}）`)
+      return timeout.aborted
+        ? fail('请求超时', 'timeout')
+        : fail(`连不上（${error instanceof Error ? error.message : String(error)}）`)
     } finally {
       last = now()
     }
@@ -122,7 +140,9 @@ export function createProvider(options: ProviderOptions): Provider {
     try {
       if (body) value = parse(body)
     } catch (error) {
-      return fail(error instanceof UpstreamError ? error.message : '返回的不是认得的格式，接口可能变了')
+      return error instanceof UpstreamError
+        ? fail(error.message, error.failure)
+        : fail('返回的不是认得的格式，接口可能变了', 'format_changed')
     }
     failures = 0
     reason = null
@@ -138,4 +158,5 @@ export function createProvider(options: ProviderOptions): Provider {
 }
 
 /** 上游回的东西形状不对：报原因，参与熔断由调用方的 provider 记（这里只造错误）。 */
-export const malformed = (what: string): UpstreamError => new UpstreamError(`${what}的格式不对，接口可能变了`)
+export const malformed = (what: string): UpstreamError =>
+  new UpstreamError(`${what}的格式不对，接口可能变了`, 'format_changed')

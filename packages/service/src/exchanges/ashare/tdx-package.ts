@@ -9,7 +9,7 @@
 // 北交所文件从 2022-05-06 的包起才有。通达信自编的板块指数（880、881）当日无价、整块是 0，不是证券，跳过。
 
 import { unzipSync } from 'fflate'
-import { UpstreamError } from './http.ts'
+import { UpstreamError } from '../http.ts'
 import { ASHARE_VENUES, type AshareVenue } from './symbols.ts'
 
 export const TDX_PACKAGE_URL = 'https://www.tdx.com.cn/products/data/data/g4day/'

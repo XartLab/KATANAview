@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Object tree panel.** Open *Object tree* from the new-panel menu to keep a list of everything on a chart beside it, like the TradingView object tree: the data source, compared symbols, indicators and drawings. Put it in the same link group as a chart (or leave it ungrouped to pick any chart in the workspace from a drop-down). Indicators and compared symbols can be hidden or removed; drawings can be hidden, locked or removed, and clicking a drawing's name selects it on the chart. The chart's own *Object tree* dialog now lists drawings too."
+time: 2026-10-23T16:30:00Z

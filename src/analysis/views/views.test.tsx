@@ -2,7 +2,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { histogram } from '../calc'
-import { formatValue } from '../format'
+import { formatValue, unavailable } from '../format'
+import { autoColumns, tableData } from '../table-rows'
 import { HistogramView } from './HistogramView'
 import { ReadoutView } from './ReadoutView'
 import { SparklineView } from './SparklineView'
@@ -50,5 +51,57 @@ describe('分析组件的画法', () => {
     expect(html).toContain('is-num is-up">+1.20%')
     expect(renderToStaticMarkup(<TableView columns={columns} rows={rows} />)).not.toContain('is-link')
     expect(renderToStaticMarkup(<TableView columns={columns} rows={[]} />)).toContain('class="is-empty"')
+  })
+
+  it('取不到时读数与表格写原因，不写「—」（#442）', () => {
+    const reason = unavailable('上游超时，60 秒后重试')
+    const readout = renderToStaticMarkup(<ReadoutView label="涨停数" value={formatValue(reason, 'number')} />)
+    expect(readout).toContain('kc-an-readout-value is-unavailable">上游超时，60 秒后重试')
+    const fields = [{ name: 'symbol', label: 'Symbol', type: 'text' as const, role: 'key' as const }]
+    const data = tableData(unavailable('非交易日', fields))
+    const table = renderToStaticMarkup(
+      <TableView columns={autoColumns(data.fields ?? [])} rows={data.rows} reason={data.reason} />,
+    )
+    expect(table).toContain('<th scope="col">Symbol</th>')
+    expect(table).toContain('非交易日')
+    expect(table).not.toContain('>—<')
+    // 连字段说明都没有：只写原因。
+    expect(renderToStaticMarkup(<TableView columns={[]} rows={[]} reason="没有连接" />)).toContain(
+      'kc-an-table-reason">没有连接',
+    )
+  })
+
+  it('不写列：按字段说明出列（标签、单位、百分比、时间）', () => {
+    const fields = [
+      { name: 'symbol', label: 'Symbol', type: 'text' as const, role: 'key' as const },
+      { name: 'price', label: 'Price', type: 'number' as const, role: 'value' as const, unit: 'CNY' },
+      { name: 'changePercent', label: 'Change', type: 'number' as const, role: 'percent' as const, unit: 'ratio' },
+      {
+        name: 'turnoverRate',
+        label: 'Turnover rate',
+        type: 'number' as const,
+        role: 'percent' as const,
+        unit: 'ratio',
+      },
+      { name: 'firstSealedAt', label: 'First sealed', type: 'time' as const, role: 'time' as const },
+    ]
+    const columns = autoColumns(fields)
+    expect(columns.map((column) => column.label)).toEqual([
+      'Symbol',
+      'Price (CNY)',
+      'Change',
+      'Turnover rate',
+      'First sealed',
+    ])
+    const data = tableData({
+      fields,
+      rows: [{ symbol: '600519@sse', price: 1500.5, changePercent: 0.1, turnoverRate: 0.035, firstSealedAt: 0 }],
+    })
+    const html = renderToStaticMarkup(<TableView columns={columns} rows={data.rows} />)
+    expect(html).toContain('<td>600519@sse</td>')
+    expect(html).toContain('is-num">1,500.50')
+    expect(html).toContain('is-num is-up">+10.00%')
+    expect(html).toContain('is-num">3.50%')
+    expect(html).toMatch(/is-num">\d\d:\d\d:\d\d</)
   })
 })

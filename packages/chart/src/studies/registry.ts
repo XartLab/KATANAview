@@ -4,6 +4,7 @@ import type { Bar } from '../model/types'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
 import { DELTA_STUDIES } from './delta'
+import { DELTA_TURNAROUND } from './delta-turnaround'
 import { INITIAL_BALANCE } from './initial-balance'
 import { PINE_STUDIES } from './pine'
 import { SPEED_OF_TAPE } from './speed-of-tape'
@@ -577,6 +578,7 @@ export const STUDIES: readonly StudyDef[] = [
     },
   },
   ...DELTA_STUDIES,
+  DELTA_TURNAROUND,
   ...CLUSTER_STUDIES,
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
@@ -589,6 +591,8 @@ const INDEX = new Map(STUDIES.map((study) => [study.id, study]))
 export const studyDef = (id: string): StudyDef | undefined => INDEX.get(id)
 
 /** 用默认值补齐、夹到范围内。 */
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i
+
 export function resolveInputs(def: StudyDef, given: StudyInputs = {}): StudyInputs {
   const result: StudyInputs = {}
   for (const input of def.inputs) {
@@ -605,6 +609,8 @@ export function resolveInputs(def: StudyDef, given: StudyInputs = {}): StudyInpu
     else if (input.type === 'enum')
       result[input.key] = input.options.some(([id]) => id === value) ? (value as string) : input.default
     else if (input.type === 'order') result[input.key] = typeof value === 'string' ? value : input.default
+    else if (input.type === 'color')
+      result[input.key] = typeof value === 'string' && HEX.test(value) ? value : input.default
     else result[input.key] = typeof value === 'boolean' ? value : input.default
   }
   return result

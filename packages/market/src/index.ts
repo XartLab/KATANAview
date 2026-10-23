@@ -18,3 +18,5 @@ export type {
   Trade,
   TradesRequest,
 } from '@katanaview/chart/datafeed'
+export * from './emotion-score'
+export * from './cn-pools-derived'

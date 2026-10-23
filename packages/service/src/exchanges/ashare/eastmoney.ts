@@ -8,7 +8,7 @@
 // 请求头带 Referer: https://quote.eastmoney.com/；全部请求排一队串行，两次之间至少 1.2 秒加抖动（provider 里做）。
 
 import type { Bar } from '@katanaview/market'
-import { decodeJson, malformed, UpstreamError, type Provider } from './http.ts'
+import { decodeJson, malformed, UpstreamError, type Provider } from '../http.ts'
 import { dailyBarTime, minuteBarTime, type Period } from './periods.ts'
 import { eastmoneySecid, volumeScale, type AshareSymbol } from './symbols.ts'
 

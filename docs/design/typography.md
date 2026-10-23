@@ -10,7 +10,7 @@
 
 - OpenMarket：线上实测（Claude 从其样式表与计算样式读出）。
 - Apple：Human Interface Guidelines · Typography <https://developer.apple.com/design/human-interface-guidelines/typography>（macOS 的内置字号表）与 Layout <https://developer.apple.com/design/human-interface-guidelines/layout>（视图边距）。
-- KATANAview 设计稿：`design/katana-console/project/` 里的 `typography.md`、`pixel.md`、`layout.md`、`readability.md` 与组件卡（LCD 与点阵标签的尺寸、字体）。
+- 设计稿：[`design/katana-console/project/`](../../design/katana-console/project) 里的 `typography.md`、`pixel.md`、`layout.md`、`readability.md` 与组件卡（LCD 与点阵标签的尺寸、字体）。
 - TradingView：只对照过表格与工具条的疏密，没有字号数值可引（待核对）。
 
 ## 字号表

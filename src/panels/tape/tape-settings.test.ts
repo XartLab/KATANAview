@@ -123,8 +123,8 @@ describe('磁带设置 → 显示参数', () => {
   it('提醒存成图层：一条一页，开关与删除的说法是提醒的', () => {
     expect(tapeSpec.layerName?.({ id: 'l-1', ref: 'alert', hidden: false })).toBe('提醒')
     expect(tapeSpec.layerCopy).toEqual({ show: '启用这条提醒', remove: '删掉这条提醒' })
-    expect(tapeSpec.layerInputs?.('alert')).not.toBeTypeOf('string')
-    expect(tapeSpec.layerInputs?.('rsi')).toBeTypeOf('string')
+    expect(tapeSpec.layerInputs?.({ id: 'l', ref: 'alert', hidden: false })).not.toBeTypeOf('string')
+    expect(tapeSpec.layerInputs?.({ id: 'l', ref: 'rsi', hidden: false })).toBeTypeOf('string')
     expect(tapeSpec.indicatorLayers).toBeUndefined()
   })
 })

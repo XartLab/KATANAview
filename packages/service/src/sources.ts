@@ -63,34 +63,57 @@ export const systemClock: ServiceClock = {
   },
 }
 
+/** 一组会变的适配器（按配置接的数据源，#450）：清单随时会加会减，变了就通知。 */
+export type AdapterSet = {
+  list(): readonly SourceAdapter[]
+  watch(listener: () => void): () => void
+}
+
+/** 固定的几个适配器，加上（可选的）会变的一组。 */
+export function adapterSet(fixed: readonly SourceAdapter[], dynamic?: AdapterSet): AdapterSet {
+  return {
+    list: () => (dynamic ? [...fixed, ...dynamic.list()] : fixed),
+    watch: (listener) => dynamic?.watch(listener) ?? (() => {}),
+  }
+}
+
 /** 一组适配器 + 一个时钟 = 一个范围。 */
 export function createScope(
-  adapters: readonly SourceAdapter[],
+  adapters: readonly SourceAdapter[] | AdapterSet,
   clock: ServiceClock,
   trading?: TradingFactory,
   engine?: EngineHost,
 ): SourceScope {
-  const byId = new Map(adapters.map((adapter) => [adapter.info().id, adapter]))
-  const opened = new WeakMap<ServiceClock, Map<string, ServedSource>>()
+  const set = 'list' in adapters ? adapters : adapterSet(adapters)
+  // 按适配器对象记：会变的那组换掉一个连接（同一个 id 的新配置）时，旧的数据源对象跟着旧适配器作废。
+  const opened = new WeakMap<ServiceClock, WeakMap<SourceAdapter, ServedSource>>()
   const scope: SourceScope = {
     clock,
     replays: createReplayRegistry(clock),
     sources: {
-      list: () => adapters.map((adapter) => adapter.info()),
+      list: () => set.list().map((adapter) => adapter.info()),
       subscribe(listener) {
-        const stops = adapters.flatMap((adapter) => adapter.watch?.(listener) ?? [])
+        const watchAll = () => set.list().flatMap((adapter) => adapter.watch?.(listener) ?? [])
+        let stops = watchAll()
+        const stopSet = set.watch(() => {
+          for (const stop of stops) stop()
+          stops = watchAll()
+          listener()
+        })
         return () => {
+          stopSet()
           for (const stop of stops) stop()
         }
       },
     },
     resolve(id, at) {
-      const adapter = byId.get(id)
+      const adapter = set.list().find((candidate) => candidate.info().id === id)
       if (!adapter) return null
       let sources = opened.get(at)
-      if (!sources) opened.set(at, (sources = new Map()))
-      let source = sources.get(id)
-      if (!source) sources.set(id, (source = at !== clock && adapter.replay ? adapter.replay(at) : adapter.open(at)))
+      if (!sources) opened.set(at, (sources = new WeakMap()))
+      let source = sources.get(adapter)
+      if (!source)
+        sources.set(adapter, (source = at !== clock && adapter.replay ? adapter.replay(at) : adapter.open(at)))
       return source
     },
   }
@@ -101,7 +124,7 @@ export function createScope(
 
 /** 正式运行的数据源中心：只有 main 一个范围，用墙钟。 */
 export function createMainHub(
-  adapters: readonly SourceAdapter[] = [],
+  adapters: readonly SourceAdapter[] | AdapterSet = [],
   trading?: TradingFactory,
   engine?: EngineHost & { close(): void },
 ): SourceHub {

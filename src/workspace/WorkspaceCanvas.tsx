@@ -22,6 +22,7 @@ import type { ConsoleController } from './store'
 export const MAIN_ID = 'kc-main'
 const GAP = splitterTuning.gapPx
 const EMPTY_BOOK = emptyBook()
+const NO_MARKS: readonly string[] = []
 type SplitBranchNode = Extract<SplitNode, { kind: 'split' }>
 type DragSource = { paneId: string; index: number }
 type PointerDrag = { source: DragSource; pointerId: number; x: number; y: number; moved: boolean }
@@ -274,6 +275,8 @@ export function WorkspaceCanvas({
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768)
   const mainRef = useRef<HTMLElement>(null)
   const workspaceCount = useSelector(controller.store, (state) => state.workspace.workspaces.length)
+  // 试穿中 Agent 新加或改过的面板（决策记录 0037）：所在的格子带标记。
+  const marked = useSelector(controller.store, (state) => state.trial?.marked ?? NO_MARKS)
   const { layout } = workspace
   const catalog = catalogFor(workspace.market)
 
@@ -350,6 +353,7 @@ export function WorkspaceCanvas({
       canMoveRight: horizontalNeighbour(layout.tree, id, 'right') !== null,
       canOpen: workspaceCount < MAX_WORKSPACES,
       hasOtherPanes: layout.panes.length > 1,
+      trial: pane.widgets.some((item) => marked.includes(item.id)),
       actions,
     }
     return (

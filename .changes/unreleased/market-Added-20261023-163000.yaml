@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**A-share market snapshot and major indices.** The A-share public data source now answers `cn.snapshot` (every listed stock with last price, change, amount, volume, turnover, volume ratio and market caps, optionally one exchange) and `cn.indices` (nine major indices such as the SSE Composite and CSI 300). Large tables arrive in chunks so they do not hold up other traffic."
+time: 2026-10-23T16:30:00Z

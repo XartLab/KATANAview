@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 分析组件里表格的行：从函数给的一列对象里挑、排、截。纯函数。
+import type { DatasetField } from '@katanaview/market/wire'
+import { isUnavailable, type ValueFormat } from './format'
+
+// 分析组件里表格的行：从函数给的一列对象里挑、排、截；没写列时按数据集的字段说明出列（#442）。纯函数。
 
 export type TableRow = Record<string, unknown>
+export type TableColumn = {
+  key: string
+  label: string
+  format?: ValueFormat | 'text'
+  digits?: number
+  signed?: boolean
+}
 export type TableOrder = { sortBy?: string; descending?: boolean; absolute?: boolean; limit?: number }
 
 const isRow = (value: unknown): value is TableRow =>
@@ -28,4 +38,38 @@ export function tableRows(rows: unknown, { sortBy, descending, absolute, limit }
     })
   }
   return limit !== undefined && limit >= 0 ? list.slice(0, Math.floor(limit)) : list
+}
+
+/** 表格要画的：行、字段说明（取表的函数给的，没有是 null）、取不到的原因（取到了是 null）。 */
+export type TableData = { rows: TableRow[]; fields: readonly DatasetField[] | null; reason: string | null }
+
+const fieldsOf = (value: unknown): readonly DatasetField[] | null =>
+  Array.isArray(value) ? (value as DatasetField[]) : null
+
+/**
+ * rows 绑的值：一列对象（stats 这类），query 的结果（带 fields 与 rows），或者取不到（带原因，取表的还带字段说明）。
+ */
+export function tableData(value: unknown, order: TableOrder = {}): TableData {
+  if (isUnavailable(value)) return { rows: [], fields: value.fields ?? null, reason: value.unavailable }
+  if (typeof value === 'object' && value !== null && !Array.isArray(value) && 'rows' in value)
+    return {
+      rows: tableRows(value.rows, order),
+      fields: 'fields' in value ? fieldsOf(value.fields) : null,
+      reason: null,
+    }
+  return { rows: tableRows(value, order), fields: null, reason: null }
+}
+
+/**
+ * 没写列时按字段说明出列：文本原样写；时间按显示时区；比例（单位 ratio，query 已把「%」换成小数）按百分比，
+ * 名字里带 change 的带正负号、按涨跌上色，别的（换手、振幅）不带；其余数值按大小写，表头带单位。
+ */
+export function autoColumns(fields: readonly DatasetField[]): TableColumn[] {
+  return fields.map((field): TableColumn => {
+    if (field.type === 'time') return { key: field.name, label: field.label, format: 'time' }
+    if (field.type !== 'number') return { key: field.name, label: field.label, format: 'text' }
+    if (field.unit === 'ratio' || field.role === 'percent')
+      return { key: field.name, label: field.label, format: 'percent', signed: /change/i.test(field.name) }
+    return { key: field.name, label: field.unit ? `${field.label} (${field.unit})` : field.label, format: 'auto' }
+  })
 }

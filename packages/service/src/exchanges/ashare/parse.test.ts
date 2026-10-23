@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { fakePackage, FAKE_SECURITIES, fakeDay } from '../../dev/fake-ashare.ts'
 import { parseKlines } from './eastmoney.ts'
-import { UpstreamError } from './http.ts'
+import { UpstreamError } from '../http.ts'
 import { dailyBarTime, marketHours, minuteBarTime, periodOf } from './periods.ts'
 import { kindOf, parseRef, toInstrument, volumeScale } from './symbols.ts'
 import { parsePackage } from './tdx-package.ts'
@@ -138,7 +138,13 @@ describe('腾讯', () => {
       32: '-0.34',
       33: '1470.00',
       34: '1450.00',
+      35: '1455.00/20000/2910004321',
+      36: '20000',
       37: '291000.5',
+      38: '0.16',
+      44: '18278.03',
+      45: '18278.03',
+      49: '0.92',
       47: '1606.00',
       48: '1314.00',
     })
@@ -151,14 +157,23 @@ describe('腾讯', () => {
             last: 1455,
             prevClose: 1460,
             changePercent: -0.34,
-            quoteVolume: 2_910_005_000,
+            quoteVolume: 2_910_004_321,
             limitUp: 1606,
             limitDown: 1314,
             stamp: '20261022150003',
+            name: '贵州茅台',
+            volume: 2_000_000,
+            turnoverRate: 0.16,
+            volumeRatio: 0.92,
+            marketCap: 1_827_803_000_000,
+            floatMarketCap: 1_827_803_000_000,
           },
         ],
       ]),
     )
+    // 35 缺了额那一段：退回 37 的万元。
+    fields[35] = ''
+    expect(parseQuotes(`v_sh600519="${fields.join('~')}";`).get('sh600519')?.quoteVolume).toBe(2_910_005_000)
     expect(() => parseQuotes('v_sh600519="1~贵州茅台~600519";')).toThrow(UpstreamError)
   })
 })

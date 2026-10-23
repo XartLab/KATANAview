@@ -92,7 +92,7 @@ describe('关闭码', () => {
     const { ws, received } = await connect(port)
     ws.send('{"type":"ping"}')
     await until(() => received.some((frame) => frame.type === 'pong'))
-    expect(received[0]).toEqual({ type: 'hello', protocol: 3, version: '1.2.3' })
+    expect(received[0]).toEqual({ type: 'hello', protocol: 4, version: '1.2.3' })
   })
 })
 
@@ -151,8 +151,8 @@ describe('背压', () => {
     const direct = simAdapter().open(scope.clock)
     const wire: Trade[] = []
     const want: Trade[] = []
-    remote.feed.subscribeTrades!({ symbol: SIM1 }, (trades) => wire.push(...trades))
-    direct.feed.subscribeTrades!({ symbol: SIM1 }, (trades) => want.push(...trades))
+    remote.feed!.subscribeTrades!({ symbol: SIM1 }, (trades) => wire.push(...trades))
+    direct.feed!.subscribeTrades!({ symbol: SIM1 }, (trades) => want.push(...trades))
     await wait(100)
 
     // 客户端不读；再要一大块历史（约 28 MB，别的通道的数据）把出站队列堵住。
@@ -197,7 +197,7 @@ describe('背压', () => {
 
   it('升级失败的连接没有残留：服务关闭时没有未收尾的连接', async () => {
     const { port, service } = await start()
-    expect(await upgrade({ port, protocols: ['katana.v3', 'ticket.nope'] })).toMatchObject({ opened: false })
+    expect(await upgrade({ port, protocols: ['katana.v4', 'ticket.nope'] })).toMatchObject({ opened: false })
     await service.close()
     running.length = 0
   })

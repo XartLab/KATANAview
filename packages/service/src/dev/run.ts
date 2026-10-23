@@ -11,7 +11,8 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
-import { ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
+import { parseHostMessage } from '../protocol.ts'
+import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
 import {
   BINANCE_SOURCE_ID,
   binanceAdapter,
@@ -24,7 +25,16 @@ import type { HistoryCache } from '@katanaview/market'
 import type { CredentialAdmin } from '../credential-admin.ts'
 import { createLiveSources } from '../exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from '../exchanges/okx/mapping.ts'
-import { createMainHub, createScope, systemClock, type SourceAdapter, type TradingFactory } from '../sources.ts'
+import {
+  adapterSet,
+  createMainHub,
+  createScope,
+  systemClock,
+  type SourceAdapter,
+  type TradingFactory,
+} from '../sources.ts'
+import { createDataSourceAdmin, createSourceTokens } from '../exchanges/custom/admin.ts'
+import { createCustomSources } from '../exchanges/custom/sources.ts'
 import { createTrading } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
@@ -63,10 +73,15 @@ function binanceFromEnv(env: NodeJS.ProcessEnv, historyCache: HistoryCache): Sou
  * 开发 / 测试入口里的 A 股公开数据（#462）：默认和正式入口一样连真上游；KATANA_ASHARE=off 不装配（共用的浏览器测试服务用它，不碰外网），
  * 设成 JSON {endpoints} 则连这些地址（本机的假上游，dev/fake-ashare.ts，只在测试进程里起）。
  */
-function ashareFromEnv(env: NodeJS.ProcessEnv, dataDir: string | undefined): SourceAdapter | null {
+function ashareFromEnv(
+  env: NodeJS.ProcessEnv,
+  dataDir: string | undefined,
+  historyCache: HistoryCache,
+): SourceAdapter | null {
   const value = env.KATANA_ASHARE?.trim()
   if (value === 'off') return null
-  if (!value || value === 'real') return ashareAdapter({ dataDir })
+  if (!value || value === 'real')
+    return ashareAdapter({ dataDir, historyCache, schedule: dataDir ? systemClock : undefined })
   const given = JSON.parse(value) as { endpoints: AshareEndpoints }
   return ashareAdapter({ endpoints: given.endpoints })
 }
@@ -132,8 +147,18 @@ async function main() {
   // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
   const binance = binanceFromEnv(process.env, historyCache)
   if (binance) adapters.push(binance)
-  const ashare = ashareFromEnv(process.env, dataDir)
+  const ashare = ashareFromEnv(process.env, dataDir, historyCache)
   if (ashare) adapters.push(ashare)
+  // 按配置接的数据源（#450）：只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
+  const tokens = createSourceTokens(createMemoryVault())
+  const custom = createCustomSources({
+    dataDir,
+    reserved: [SIM_SOURCE_ID, OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID],
+    tokenOf: tokens.tokenOf,
+    log: (message, error) => console.error(`[data-sources] ${message}`, error ?? ''),
+  })
+  await custom.load()
+  const mainAdapters = adapterSet(adapters, custom)
   const adminToken = process.env.KATANA_TEST_ADMIN_TOKEN
   // 交易模块（决策记录 0029）：开发入口允许回放交易的数据源是模拟行情、币安、OKX（#394，装配了才有）；KATANA_DATA_DIR 给了才给运行的 token 开一份落盘的库
   // （trading.sqlite），不给就没有；测试车道各有自己的内存库。KATANA_TEST_VENUE_LOG / _HANG 装场所间谍（dev/venue-spy.ts）。
@@ -147,7 +172,7 @@ async function main() {
   const lanes = adminToken
     ? createLanes({
         adapters,
-        main: createScope(adapters, systemClock, mainTrading, engine),
+        main: createScope(mainAdapters, systemClock, mainTrading, engine),
         adminToken,
         trading: { replayVenues, decorateVenue },
         engine,
@@ -157,8 +182,9 @@ async function main() {
     token,
     allowedOrigins,
     version: await packageVersion(),
-    hub: lanes ?? createMainHub(adapters, mainTrading, engine),
-    credentials,
+    hub: lanes ?? createMainHub(mainAdapters, mainTrading, engine),
+    credentials: () => [...credentials, ...tokens.admins(custom)],
+    dataSources: createDataSourceAdmin(custom, tokens),
     historyCache: historyControl,
     dev: lanes ?? undefined,
   })
@@ -178,6 +204,10 @@ async function main() {
   }
   process.on('SIGINT', () => void stop())
   process.on('SIGTERM', () => void stop())
+  // Windows 的父进程 kill 不会触发 JS 信号处理；私有 IPC 复用同一条收尾路径。
+  process.on('message', (data: unknown) => {
+    if (parseHostMessage(data)?.type === 'shutdown') void stop()
+  })
 
   console.log(`KATANA 本机服务已启动：http://127.0.0.1:${port}`)
   console.log(`允许的页面来源：${allowedOrigins.join('、')}`)

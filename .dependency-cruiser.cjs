@@ -42,7 +42,7 @@ module.exports = {
       name: 'market-wire-pure',
       severity: 'error',
       comment:
-        '线上约定（packages/market/src/wire，前端与本机服务共用，#324）不带 Node 也不带 DOM：只依赖自己、品种的类型（instruments）、图表包的类型和 zod。' +
+        '线上约定（packages/market/src/wire，前端与本机服务共用，#324）不带 Node 也不带 DOM：只依赖自己、品种的类型（instruments）、图表包的类型、zod 和 zod-to-json-schema（数据集参数转 JSON Schema）。' +
         'Node 内置模块（node:*）与市场包别的目录（模拟市场、目录、K 线合成）都不许引入，服务的 Node 入口和浏览器才能加载同一份。' +
         '（DOM / Node 的全局变量依赖规则看不见，由 scripts/market-wire-purity.test.ts 扫描。）测试文件与 test-support.ts 可以拿模拟市场当夹具。',
       from: { path: '^packages/market/src/wire/', pathNot: '\\.test\\.ts$|/test-support\\.ts$' },
@@ -185,6 +185,15 @@ module.exports = {
         'GPU 出口（three.js）只给画图 Worker 用：主线程的入口不许经任何一条引用链摸到它，主线程的包里才不带 three.js（决策记录 0006）。',
       from: { path: '^src/main\\.tsx$' },
       to: { path: '^packages/chart/src/gpu/', reachable: true },
+    },
+    {
+      name: 'app-script-compiler-in-worker-only',
+      severity: 'error',
+      comment:
+        '指标脚本的编译器（AssemblyScript，约 15 MB）只给脚本 Worker 用：主线程的入口不许经任何一条引用链摸到它（决策记录 0036）。' +
+        '摸到了，每次开页面都要先下载并求值编译器，页面首开慢几秒。',
+      from: { path: '^src/main\\.tsx$' },
+      to: { path: '^src/analysis/script/engine\\.ts$', reachable: true },
     },
     // 应用内部分层，从下到上：styles（与 logging、time、hotkeys、i18n 并列最底层）→ ui、connections → analysis → panels（kit 在 chart 之下）→ workspace → agent → shell → router、main。
     // 只许往下依赖；测试文件可以跨层拿夹具。
@@ -366,7 +375,7 @@ module.exports = {
         path: '^src/',
         pathNot:
           '^src/(styles|logging|time|hotkeys|i18n|ui|connections|ledger|execution|analysis|panels|workspace|agent|shell)/' +
-          '|^src/(main|router)\\.tsx$|^src/(flow-worker|paint-worker|painters)\\.ts$',
+          '|^src/(main|router)\\.tsx$|^src/(flow-worker|paint-worker|script-worker|painters)\\.ts$',
       },
       to: {},
     },

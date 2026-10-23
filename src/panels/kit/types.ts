@@ -83,7 +83,15 @@ export type LayerInput =
  * 面板上叠加的对象（图表上的指标实例等）：ref 指向注册表条目。
  * collapsed：副图收成细条（只存 true；没有副图的图层上没有意义）。
  */
-export type Layer = { id: string; ref: string; hidden: boolean; collapsed?: boolean; params?: LayerParams }
+/** script：指标脚本图层（ref 为 `script`）的定义文本（声明 + 源码的 JSON，决策记录 0036）。 */
+export type Layer = {
+  id: string
+  ref: string
+  hidden: boolean
+  collapsed?: boolean
+  params?: LayerParams
+  script?: string
+}
 
 /** 存进工作区的面板配置：设置只存与默认值不同的项。 */
 export type PanelConfig = {
@@ -118,6 +126,12 @@ export type PanelAction =
   | { type: 'rename'; title: string }
   | { type: 'symbol'; symbol: string | null }
   | { type: 'group'; group: LinkGroup | null }
+  /**
+   * 把这个面板所在联动组里的图表摆到 symbol 的 [from, to] 这一段（毫秒，含头尾；照 TradingView 点交易列表的一笔，主图滚到那一笔）。
+   * 图表本身调就是它自己和同组的图；别的面板（日志）调就是同组的图。先用 symbol 动作换品种，这个动作等图换好、数据到了再摆；
+   * 没进联动组的非图表面板没有对象，会失败。可见范围是视图状态，不存档。
+   */
+  | { type: 'showRange'; symbol: string; from: number; to: number; trip?: string }
   | { type: 'column'; id: string; visible?: boolean; width?: number }
   | { type: 'moveColumn'; id: string; to: number }
   | { type: 'tool'; id: string; hidden: boolean }
@@ -125,7 +139,7 @@ export type PanelAction =
   | { type: 'showAllTools' }
   | { type: 'resetTab'; tab: string }
   /** params：只存与默认值不同的项（例：比较图层的品种）。 */
-  | { type: 'addLayer'; ref: string; params?: LayerParams }
+  | { type: 'addLayer'; ref: string; params?: LayerParams; script?: string }
   | { type: 'layer'; id: string; hidden?: boolean; collapsed?: boolean; remove?: boolean; params?: LayerParams }
   /** 图层挪到第 to 位（从 0 数；超出夹到头 / 尾）：副图的先后就是图层的先后。 */
   | { type: 'moveLayer'; id: string; to: number }
@@ -282,7 +296,7 @@ export type PanelSpec = {
   /** 这个图层是不是指标：是的加的时候记进跨工作区的「最近使用的指标」（只有图表有指标）。 */
   indicatorLayers?: (ref: string) => boolean
   /** 图层的参数表；返回字符串表示这个图层没有可调参数的原因。 */
-  layerInputs?: (ref: string) => readonly LayerInput[] | string
+  layerInputs?: (layer: Layer) => readonly LayerInput[] | string
   /**
    * 品种搜索里选了「图表对比」的一项（相同百分比坐标轴 / 新价格坐标轴）后怎么加到这个面板上，返回要执行的动作。
    * 没有的面板不能对比，品种搜索里不出那一栏。

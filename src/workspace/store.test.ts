@@ -408,6 +408,61 @@ describe('控制台状态', () => {
     })
   })
 
+  describe('showRange：把联动组里的图摆到某品种的一段（日志的「在图上看」）', () => {
+    const show = { type: 'showRange', symbol: 'A@x', from: 1, to: 2 } as const
+    /** a 是图表（组 A）、b 是图表（组 A）、c 是另一组的图表、d 是同组 A 的日志、e 是没联动的日志。 */
+    const setupShow = () => {
+      const { controller, workspaceId } = setup()
+      const ids = Object.fromEntries(
+        (
+          [
+            ['a', 'chart', 'A'],
+            ['b', 'chart', 'A'],
+            ['c', 'chart', 'B'],
+            ['d', 'journal', 'A'],
+            ['e', 'journal', null],
+          ] as const
+        ).map(([name, kind, group]) => {
+          const id = controller.addWidget(workspaceId, 'p1', kind)!
+          controller.panelAction(id, { type: 'group', group })
+          return [name, id]
+        }),
+      )
+      const got: Record<string, unknown[]> = Object.fromEntries(Object.keys(ids).map((name) => [name, []]))
+      for (const [name, id] of Object.entries(ids)) controller.link.subscribe(id, (message) => got[name].push(message))
+      return { controller, ids, got }
+    }
+
+    it('日志发：同组的图表都收到，别的组的图、日志自己收不到；不管同步开关', () => {
+      const { controller, ids, got } = setupShow()
+      expect(controller.panelAction(ids.d, show)).toEqual({ ok: true })
+      expect(got.a).toEqual([{ type: 'show', symbol: 'A@x', from: 1, to: 2 }])
+      expect(got.b).toEqual(got.a)
+      expect([got.c, got.d, got.e]).toEqual([[], [], []])
+    })
+
+    it('图表自己发：自己和同组的图收到', () => {
+      const { controller, ids, got } = setupShow()
+      expect(controller.panelAction(ids.a, show).ok).toBe(true)
+      expect([got.a.length, got.b.length, got.c.length]).toEqual([1, 1, 0])
+    })
+
+    it('没联动的日志发：失败并说清先联动，谁也没收到', () => {
+      const { controller, ids, got } = setupShow()
+      const result = controller.panelAction(ids.e, show)
+      expect(result.ok).toBe(false)
+      if (!result.ok) expect(result.message).toContain('先联动')
+      expect(Object.values(got).flat()).toEqual([])
+    })
+
+    it('起止不是数、起晚于止：拒绝', () => {
+      const { controller, ids, got } = setupShow()
+      expect(controller.panelAction(ids.d, { ...show, from: Number.NaN }).ok).toBe(false)
+      expect(controller.panelAction(ids.d, { ...show, from: 3, to: 2 }).ok).toBe(false)
+      expect(Object.values(got).flat()).toEqual([])
+    })
+  })
+
   it('指标实例：添加、隐藏、移除、清空；添加进「最近使用」，收藏跨工作区', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!

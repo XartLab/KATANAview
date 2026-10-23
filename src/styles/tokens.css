@@ -59,6 +59,8 @@
   --order-own: var(--signal-amber);
   --bid: #3c86d8;
   --ask: #e85a12;
+  --fill-buy: var(--bid);
+  --fill-sell: var(--signal-red);
   --bid-200: #28507e;
   --bid-100: #1c2f45;
   --ask-200: #7a3a18;
