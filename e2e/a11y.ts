@@ -24,20 +24,6 @@ export type KnownViolation = {
 export const KNOWN: readonly KnownViolation[] = [
   {
     scenes: ['main-menu', 'new-widget'],
-    rule: 'color-contrast',
-    target: /\.kc-menu-info-row|\.k-pop-hint/,
-    issue: '#473',
-    note: '#470 P-03 / P-04：ink-300 压在菜单底上 4.45:1（菜单信息行、「未实装」提示），#473 改颜色令牌。',
-  },
-  {
-    scenes: ['analysis'],
-    rule: 'color-contrast',
-    target: /\.kc-an-hist-axis/,
-    issue: '#473',
-    note: '#470 P-01：直方图坐标轴文字用了 ink-400（1.95:1），#473 改成 ink-300。',
-  },
-  {
-    scenes: ['main-menu', 'new-widget'],
     rule: 'aria-hidden-focus',
     target: /data-base-ui-focus-guard/,
     issue: '#470 R-04',

@@ -128,7 +128,7 @@
   transition: border-color 0.12s;
 }
 .k-in::placeholder {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 /* 聚焦：边框提亮，轮廓用 base.css 的全局焦点环（#471；原来 outline: 0，只靠边框约 2:1，过不了 WCAG 1.4.11） */
 .k-in:focus {
@@ -342,7 +342,8 @@
 
 /* Controls · Segmented：照 OpenMarket。默认（设置页 segmented-control）：3px 内边 · 圆角 7 · 5% 白底 10% 白边，按钮 24 高 · 圆角 5，选中 700；
    sm（工具条 pill-container）：2px 内边 · 圆角 8 · 4% 白底，选中块圆角 6，跟着选中项滑动；按下缩到 .96。
-   选中项的底与字用 --seg-on-bg / --seg-on-ink（对容器底 ≥ 3:1，#477）；容器和未选中项的白色透明度层级不动 */
+   选中项的底与字用 --seg-on-bg / --seg-on-ink（对容器底 ≥ 3:1，#477）；容器的白色透明度层级不动，未选中项的字用 ink-200
+   （ink-300 压在 4–5% 白的容器底上只有 4.4:1，#473）。 */
 .k-seg {
   display: inline-flex;
   gap: 2px;
@@ -360,7 +361,7 @@
   border: 0;
   border-radius: var(--radius-inner);
   background: transparent;
-  color: var(--ink-300);
+  color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   line-height: 1;
   white-space: nowrap;
@@ -370,7 +371,7 @@
     color 0.12s;
 }
 .k-seg button:hover:not([aria-pressed='true']) {
-  color: var(--ink-200);
+  color: var(--ink-100);
 }
 .k-seg button[aria-pressed='true'] {
   background: var(--seg-on-bg);
@@ -659,7 +660,7 @@
   color: var(--pnl-down);
 }
 .k-lcd.is-empty .v {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .k-lcd.fill {
   display: flex;
@@ -759,13 +760,13 @@
   gap: 8px;
 }
 .k-pop-item small {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
 .k-pop-hint {
   display: inline-flex;
   gap: 4px;
-  color: var(--ink-300);
+  color: var(--ink-200);
 }
 .k-pop-more,
 .k-pop-item > span[aria-hidden='true']:last-child {
@@ -1100,7 +1101,7 @@
   outline: 0;
 }
 .k-dt-seg[data-placeholder] {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .k-dt-seg[data-focused] {
   background: color-mix(in srgb, var(--signal-orange) 28%, transparent);

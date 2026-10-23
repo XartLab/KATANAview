@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Small text is easier to read.** Chart legend labels (open, high, low, close), chart axis labels, histogram axes, placeholders and other dim text are now brighter, and unselected options in segmented controls and the info lines in menus are a notch lighter, so all text meets the 4.5:1 contrast of WCAG AA in both the Console and Graphite themes. Numbers on the coloured bars in Market Depth switch between dark and light ink depending on the bar, so they stay legible on the bright yellow and green bars."
+time: 2026-10-23T00:04:00Z

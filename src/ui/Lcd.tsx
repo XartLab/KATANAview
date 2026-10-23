@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 组件卡 LCDReadout。读数窗：点阵小标签在上，LCD 数字在中，一行 10px 灰色小字（单位、对比、口径）在下。
-// 数值颜色只有中性与涨跌（涨跌用 pnl-up / pnl-down，组件卡 PerformanceReport 里只有收益与回撤用）；没有数据显示「—」，用 ink-400。
+// 数值颜色只有中性与涨跌（涨跌用 pnl-up / pnl-down，组件卡 PerformanceReport 里只有收益与回撤用）；没有数据显示「—」，用 ink-300（ink-400 不当文字色，#473）。
 
 export type LcdTone = 'neutral' | 'up' | 'down'
 

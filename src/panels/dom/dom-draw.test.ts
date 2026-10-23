@@ -9,6 +9,9 @@ function recorder() {
   const texts: { text: string; x: number; y: number; align: string; fill: string; font: string }[] = []
   const g = {
     fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    lineJoin: 'miter',
     globalAlpha: 1,
     font: '',
     textAlign: 'left',
@@ -17,6 +20,11 @@ function recorder() {
     fillRect(x: number, y: number, w: number, h: number) {
       rects.push({ x, y, w, h, fill: String(this.fillStyle), alpha: this.globalAlpha })
     },
+    // 每个字 7 像素宽。
+    measureText(text: string) {
+      return { width: text.length * 7 }
+    },
+    strokeText() {},
     fillText(text: string, x: number, y: number) {
       texts.push({ text, x, y, align: this.textAlign, fill: String(this.fillStyle), font: this.font })
     },
@@ -27,10 +35,11 @@ function recorder() {
 const palette: DomPalette = {
   text: '#ffffff',
   price: '#cccccc',
-  muted: '#444444',
+  muted: '#8f887a',
+  background: '#141311',
   bestLine: '#bbbbbb',
-  buys: '#0000ff',
-  sells: '#ff8000',
+  buys: '#5bd36b',
+  sells: '#ff5a5a',
   bidRamp: ['#000010', '#0000ff'],
   askRamp: ['#100000', '#ff0000'],
   barAlpha: 1,

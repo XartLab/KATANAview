@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { layoutColumns, type LaidColumn } from '../kit/column-layout'
+import { blend, legibleInk, opposite, parseColor, type Rgb } from '../kit/legible-ink'
 import type { Context2D } from '../kit/paint-protocol'
 import type { ColumnState } from '../kit/types'
 import { formatAmount, formatDelta, heat, type DomRow } from './dom-model'
@@ -9,6 +10,7 @@ import { formatAmount, formatDelta, heat, type DomRow } from './dom-model'
 // - Buys 的底条从左往右、Sells 从右往左，20% 不透明度；Buys / Sells / Delta 没数时写「-」，Bids / Asks 没数时空着。
 // - 买一那一行价格加粗放大，上下各一条亮线。
 // 颜色全部来自 CSS 变量（design/tokens.json），换主题、换外观不用改这里。
+// 数字和「-」按它压着的底色选字色，对比度 ≥ 4.5:1（#473，WCAG 1.4.3）：色条的底色是随热度算出来的，没法在 CSS 里定死，见 barredText。
 
 /** 行高（CSS 像素）。 */
 export const ROW_HEIGHT = 20
@@ -28,6 +30,8 @@ export type DomPalette = {
   text: string
   price: string
   muted: string
+  /** 画布后面的底色（算色条上、色条外的字对比度用）。 */
+  background: string
   bestLine: string
   buys: string
   sells: string
@@ -45,7 +49,8 @@ export function readPalette(element: Element, theme: DomTheme): DomPalette {
   const base = {
     text: css(style, '--ink-100'),
     price: css(style, '--ink-200'),
-    muted: css(style, '--ink-400'),
+    muted: css(style, '--ink-300'),
+    background: css(style, '--bg-100'),
     bestLine: css(style, '--ink-200'),
   }
   if (theme === 'ocean') {
@@ -69,30 +74,22 @@ export function readPalette(element: Element, theme: DomTheme): DomPalette {
   }
 }
 
-function parseHex(color: string): [number, number, number] {
-  const hex = color.replace('#', '')
-  const full =
-    hex.length === 3
-      ? hex
-          .split('')
-          .map((c) => c + c)
-          .join('')
-      : hex
-  const value = Number.parseInt(full.slice(0, 6), 16)
-  return Number.isNaN(value) ? [128, 128, 128] : [(value >> 16) & 255, (value >> 8) & 255, value & 255]
+/** 色阶上取 t（0–1）处的颜色（相邻两档之间线性插值）。 */
+function rampRgb(ramp: readonly string[], t: number): Rgb {
+  const at = Math.min(1, Math.max(0, t)) * (ramp.length - 1)
+  const low = Math.floor(at)
+  const high = Math.min(ramp.length - 1, low + 1)
+  const f = at - low
+  const a = parseColor(ramp[low]!) ?? [128, 128, 128]
+  const b = parseColor(ramp[high]!) ?? [128, 128, 128]
+  return [0, 1, 2].map((i) => Math.round(a[i]! + (b[i]! - a[i]!) * f)) as unknown as Rgb
 }
 
 /** 色阶上取 t（0–1）处的颜色，相邻两档之间线性插值。 */
 export function rampColor(ramp: readonly string[], t: number, alpha = 1): string {
   if (ramp.length === 0) return 'transparent'
-  const at = Math.min(1, Math.max(0, t)) * (ramp.length - 1)
-  const low = Math.floor(at)
-  const high = Math.min(ramp.length - 1, low + 1)
-  const f = at - low
-  const a = parseHex(ramp[low])
-  const b = parseHex(ramp[high])
-  const mix = (i: number) => Math.round(a[i] + (b[i] - a[i]) * f)
-  return `rgba(${mix(0)}, ${mix(1)}, ${mix(2)}, ${alpha})`
+  const [r, g, b] = rampRgb(ramp, t)
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
 export type DrawOptions = {
@@ -121,6 +118,7 @@ export function drawDom(
     flow = Math.max(flow, row.buys ?? 0, row.sells ?? 0)
   }
   g.textBaseline = 'middle'
+  const below: Rgb = parseColor(palette.background) ?? [0, 0, 0]
   rows.forEach((row, index) => {
     const y = index * rowHeight
     const mid = y + rowHeight / 2
@@ -133,13 +131,17 @@ export function drawDom(
           const value = column.id === 'bids' ? row.bid : row.ask
           if (value === null) break
           const bar = depth > 0 ? (value / depth) * span : 0
-          g.fillStyle = rampColor(
-            column.id === 'bids' ? palette.bidRamp : palette.askRamp,
-            heat(value, depth, sensitivity),
-            palette.barAlpha,
-          )
-          g.fillRect(column.id === 'bids' ? x + span - bar : x, y + 1, bar, rowHeight - 2)
-          text(g, formatAmount(value), textAt, mid, 'right', palette.text, font)
+          const ramp = column.id === 'bids' ? palette.bidRamp : palette.askRamp
+          const heated = heat(value, depth, sensitivity)
+          g.fillStyle = rampColor(ramp, heated, palette.barAlpha)
+          const left = column.id === 'bids' ? x + span - bar : x
+          g.fillRect(left, y + 1, bar, rowHeight - 2)
+          // 色条叠在画布后面的底色上：字压着的是叠好之后的颜色（below）。
+          barredText(g, formatAmount(value), textAt, mid, 'right', palette.text, font, below, {
+            left,
+            right: left + bar,
+            color: blend(rampRgb(ramp, heated), palette.barAlpha, below),
+          })
           break
         }
         case 'buys':
@@ -147,15 +149,20 @@ export function drawDom(
           const value = column.id === 'buys' ? row.buys : row.sells
           const color = column.id === 'buys' ? palette.buys : palette.sells
           if (value === null) {
-            text(g, '-', x + span / 2, mid, 'center', palette.muted, font)
+            barredText(g, '-', x + span / 2, mid, 'center', palette.muted, font, below, null)
             break
           }
           const bar = flow > 0 ? (value / flow) * span : 0
           g.globalAlpha = 0.2
           g.fillStyle = color
-          g.fillRect(column.id === 'buys' ? x : x + span - bar, y + 1, bar, rowHeight - 2)
+          const left = column.id === 'buys' ? x : x + span - bar
+          g.fillRect(left, y + 1, bar, rowHeight - 2)
           g.globalAlpha = 1
-          text(g, formatAmount(value), x + span / 2, mid, 'center', color, font)
+          barredText(g, formatAmount(value), x + span / 2, mid, 'center', color, font, below, {
+            left,
+            right: left + bar,
+            color: blend(parseColor(color) ?? below, 0.2, below),
+          })
           break
         }
         case 'price':
@@ -169,10 +176,10 @@ export function drawDom(
             row.best ? `600 ${scaleFont(font, 1.17)}` : font,
           )
           break
-        case 'delta':
-          if (row.delta === null) text(g, '-', x + span / 2, mid, 'center', palette.muted, font)
+        case 'delta': {
+          if (row.delta === null) barredText(g, '-', x + span / 2, mid, 'center', palette.muted, font, below, null)
           else
-            text(
+            barredText(
               g,
               formatDelta(row.delta),
               x + span / 2,
@@ -180,8 +187,11 @@ export function drawDom(
               'center',
               row.delta > 0 ? palette.buys : row.delta < 0 ? palette.sells : palette.muted,
               font,
+              below,
+              null,
             )
           break
+        }
       }
     }
     if (row.best) {
@@ -190,6 +200,50 @@ export function drawDom(
       g.fillRect(0, y + rowHeight - 1, width, 1)
     }
   })
+}
+
+type Bar = { left: number; right: number; color: Rgb }
+
+/**
+ * 画一段字，颜色按它压着的底色选（对比度 ≥ 4.5:1）：整段在色条上取对色条够的，完全在条外取对底色够的；
+ * 色条的边正好切过这段字时，字对条和对底色都得够，调不出来（一亮一暗）就按条选色、再描一圈相反色的边。
+ * 首选色 preferred 够就原样用，不够再往白或黑的方向调到刚好够（涨跌、买卖的色相尽量保留）。
+ */
+function barredText(
+  g: Context2D,
+  value: string,
+  x: number,
+  y: number,
+  align: CanvasTextAlign,
+  preferred: string,
+  font: string,
+  below: Rgb,
+  bar: Bar | null,
+) {
+  g.font = font
+  const width = g.measureText(value).width
+  const start = align === 'right' ? x - width : align === 'center' ? x - width / 2 : x
+  const end = start + width
+  const covers = bar !== null && bar.right - bar.left > 0 && bar.left < end && bar.right > start
+  const whole = covers && bar.left <= start && bar.right >= end
+  if (!covers || whole) {
+    text(g, value, x, y, align, legibleInk(preferred, [whole ? bar.color : below]) ?? preferred, font)
+    return
+  }
+  const both = legibleInk(preferred, [bar.color, below])
+  if (both !== null) {
+    text(g, value, x, y, align, both, font)
+    return
+  }
+  const ink = legibleInk(preferred, [bar.color]) ?? preferred
+  g.textAlign = align
+  g.lineWidth = 3
+  g.lineJoin = 'round'
+  const parsed = parseColor(ink) ?? bar.color
+  const [r, gr, b] = opposite(parsed)
+  g.strokeStyle = `rgb(${r}, ${gr}, ${b})`
+  g.strokeText(value, x, y)
+  text(g, value, x, y, align, ink, font)
 }
 
 function text(g: Context2D, value: string, x: number, y: number, align: CanvasTextAlign, color: string, font: string) {

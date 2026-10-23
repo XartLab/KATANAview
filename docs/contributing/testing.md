@@ -92,6 +92,10 @@ pnpm exec playwright test e2e/a11y-regression.spec.ts --workers=2   # 在仓库�
 包是开发依赖，写死确切版本（发布满两周才用，AGENTS.md）；升级时看一眼新版本的规则变动，新规则报出来的老问题按下面的办法处理。
 axe 看不到的（画布里画的内容、读屏的真实播报、键盘走查、非文字对比度）不在这道检查里，见 #470 与 #474 的调研。
 
+**文字对比度（#473）。** `e2e/text-contrast.spec.ts` 用 `lowContrast` 在默认工作区、菜单、品种选择器、下单面板、分析组件、图表图例里量每一段文字（禁用态豁免），Console 与 Graphite 各量一遍，断言没有低于 4.5:1 的；
+画在画布上的文字 axe 与 `lowContrast` 都量不到，市场深度另有 `e2e/dom-contrast.spec.ts`（真画布的像素）和 `src/panels/dom/dom-contrast.test.ts`（三个主题的真颜色逐档量）。
+`ink-400` 是装饰层，不当文字色：`src/styles/ink-400-not-text.test.ts` 扫样式表，非禁用态的规则里出现 `color: var(--ink-400)` 就失败。
+
 **白名单（`e2e/a11y.ts` 的 `KNOWN`）。** #470 里还没修的已知项列在这里，一条 = 若干场景 + axe 规则 + 节点选择器的正则 + 票号 + 说明。
 - 命中白名单的违规不让用例失败；其余一律失败。
 - 修好一条，就在修它的那个 PR 里把这条删掉：条目在自己列的场景里一个节点都没匹配上，用例就失败（「白名单过期」），不会留着过期的条目。
