@@ -83,6 +83,10 @@ msgstr "{name}: price limit {0}%"
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} is already used by {names}; not saved"
 
+#: src/panels/chart/chart-summary.ts
+msgid "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}"
+msgstr "{when}, open {open}, high {high}, low {low}, close {close}, change {delta}"
+
 #: src/shell/hotkey-settings-model.ts
 msgid "「{name}」（{scope}）"
 msgstr "\"{name}\" ({scope})"
@@ -334,6 +338,14 @@ msgstr "Changed"
 msgid "已放到工作区"
 msgstr "Added to workspace"
 
+#: src/panels/chart/chart-summary.ts
+msgid "已是最新一根"
+msgstr "Already at the latest bar"
+
+#: src/panels/chart/chart-summary.ts
+msgid "已是最早一根"
+msgstr "Already at the earliest bar"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "已替换「{trimmed}」"
 msgstr "Replaced “{trimmed}”"
@@ -341,6 +353,10 @@ msgstr "Replaced “{trimmed}”"
 #: src/shell/ReplaySettingsPage.tsx
 msgid "已用 {used} / {cap}"
 msgstr "{used} of {cap} used"
+
+#: src/panels/chart/chart-summary.ts
+msgid "已退出读数模式"
+msgstr "Left readout mode"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "已释放"
@@ -720,6 +736,10 @@ msgstr "Trigger"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "Plans"
+
+#: src/panels/chart/chart-summary.ts
+msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
+msgstr "Readout mode. Left and right arrows step one bar at a time; Home, End, Page Up and Page Down jump; Escape leaves"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "账户"
