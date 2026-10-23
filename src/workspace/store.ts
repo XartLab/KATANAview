@@ -275,6 +275,15 @@ export function createConsoleController(
   })
   /** 试穿前那个工作区的样子：存档里一直是它，还原就换回它。 */
   let trialBase: ConsoleWorkspace | null = null
+  /**
+   * 试穿中这个工作区要发给别的窗口的联动（换品种、同步周期）：别的窗口收到就改自己的存档，试穿还没接受就不能发出去。
+   * 接受时照原样发出，还原时丢掉。十字线这类只在当下有用的联动照常发。
+   */
+  let heldBroadcasts: BridgeMessage[] = []
+  const broadcast = (workspaceId: string, message: BridgeMessage) => {
+    if (store.state.trial?.workspaceId === workspaceId) heldBroadcasts.push(message)
+    else bridge.send(message)
+  }
 
   /** 写进存档的样子：试穿中的工作区换回试穿前的。 */
   const archived = (state: WorkspaceState): WorkspaceState => {
@@ -370,11 +379,14 @@ export function createConsoleController(
     return true
   }
 
-  const endTrial = (verb: string) => {
+  const endTrial = (verb: string, accepted = false) => {
     const trial = store.state.trial
     if (!trial) return
     trialBase = null
     store.setState((current) => ({ ...current, trial: null }))
+    const held = heldBroadcasts
+    heldBroadcasts = []
+    if (accepted) for (const message of held) bridge.send(message)
     log.info('agent', `${verb} Agent ${trial.agentName} 的试穿（${trial.changes} 处）`)
   }
 
@@ -431,7 +443,9 @@ export function createConsoleController(
   const acceptTrial = (): ActionResult => {
     if (!store.state.trial) return fail('没有在试穿的改动')
     const previous = archived(store.state.workspace)
-    endTrial('接受了')
+    endTrial('接受了', true)
+    // 存档读不出来时不写（跟 commit 一样）：原来那份要留到人在设置里明确重置。
+    if (store.state.archiveStatus === 'invalid') return ok()
     const written = persist(previous, store.state.workspace)
     store.setState((current) => ({ ...current, archiveStatus: written ? 'saved' : 'unsaved' }))
     return ok()
@@ -627,7 +641,7 @@ export function createConsoleController(
         })
         // 同一联动组在别的窗口里的同类面板也跟着换周期（要两边的工作区都开了「同步周期」）。
         if (field?.sync === 'interval' && found.workspace.sync.interval && widget.group !== null)
-          bridge.send({
+          broadcast(found.workspace.id, {
             type: 'interval',
             group: widget.group,
             kind: widget.kind,
@@ -709,7 +723,7 @@ export function createConsoleController(
         if (unknown) return fail(unknown)
         update((current) => setWidgetSymbol(current, widgetId, symbol))
         // 同一联动组在别的窗口里的面板也跟着换品种。
-        if (widget.group !== null) bridge.send({ type: 'symbol', group: widget.group, symbol })
+        if (widget.group !== null) broadcast(found.workspace.id, { type: 'symbol', group: widget.group, symbol })
         return ok()
       }
       case 'group':
