@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+/* oxlint-disable katana-i18n/no-cjk-literal -- 这是发给 Agent 的格式说明、不是界面文案：跟目录里的中文说明（同样只给 Agent 看）一起，不随界面语言变 */
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { TOOL_FENCE } from './reply-tools'
 import { BUILT_IN_TOOLS } from './tools'

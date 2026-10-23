@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Blocks } from 'lucide-react'
 import { useContext, useId, useMemo, useState } from 'react'
@@ -14,6 +15,7 @@ import { PlaceToolContext } from './place-tool'
 // 「已放到工作区」看的是对话所在的工作区里有没有存着这份定义的分析组件面板：放进去以后对话面板的格子被切开、卡片会重画，不能只靠自己记着。
 
 export function ToolCard({ source, check }: { source: string; check: DefinitionCheck }) {
+  const { t } = useLingui()
   const target = useContext(PlaceToolContext)
   const host = usePanelHost()
   const json = useMemo(() => (check.ok ? JSON.stringify(check.definition) : ''), [check])
@@ -28,13 +30,15 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
   )
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
   const placed = inWorkspace || result?.ok === true
-  const title = check.ok ? check.definition.title : '分析工具（不合规）'
+  const title = check.ok ? check.definition.title : t`分析工具（不合规）`
   const titleId = useId()
   return (
     <section className={`kc-chat-tool${check.ok ? '' : ' is-invalid'}`} role="group" aria-labelledby={titleId}>
       <header className="kc-chat-request-head">
         <Blocks aria-hidden="true" />
-        <span className="kc-chat-request-kicker">Agent 给的分析工具</span>
+        <span className="kc-chat-request-kicker">
+          <Trans>Agent 给的分析工具</Trans>
+        </span>
       </header>
       <h3 id={titleId} className="kc-chat-request-title">
         {title}
@@ -43,7 +47,9 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
         <Summary definition={check.definition} />
       ) : (
         <>
-          <p className="kc-chat-request-text">定义不合规，放不进工作区：</p>
+          <p className="kc-chat-request-text">
+            <Trans>定义不合规，放不进工作区：</Trans>
+          </p>
           <ul className="kc-chat-tool-problems">
             {check.problems.map((text) => (
               <li key={text}>{text}</li>
@@ -53,7 +59,9 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
       )}
       <details className="kc-chat-step">
         <summary>
-          <span>定义</span>
+          <span>
+            <Trans>定义</Trans>
+          </span>
         </summary>
         <pre>{source}</pre>
       </details>
@@ -65,10 +73,10 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
             disabled={placed}
             onClick={() => {
               const outcome = target.place(json)
-              setResult(outcome.ok ? { ok: true, text: '已放到工作区' } : { ok: false, text: outcome.message })
+              setResult(outcome.ok ? { ok: true, text: t`已放到工作区` } : { ok: false, text: outcome.message })
             }}
           >
-            {placed ? '已放到工作区' : '放到工作区'}
+            {placed ? t`已放到工作区` : t`放到工作区`}
           </Button>
           {result && !result.ok && (
             <span className="kc-chat-tool-error" role="alert">
@@ -82,17 +90,21 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
 }
 
 function Summary({ definition }: { definition: Extract<DefinitionCheck, { ok: true }>['definition'] }) {
+  const { t } = useLingui()
   const functions = usedFunctions(definition)
   const params = agentParams(definition)
+  const count = definition.components.length
+  const names = functions.join(t({ message: '、', context: '清单分隔符' }))
   return (
     <>
       <p className="kc-chat-request-text">
-        {definition.components.length} 个组件
-        {functions.length > 0 ? `，数来自平台函数 ${functions.join('、')}` : '，没有用平台函数'}
+        {functions.length > 0 ? t`${count} 个组件，数来自平台函数 ${names}` : t`${count} 个组件，没有用平台函数`}
       </p>
       {params.length > 0 && (
         <>
-          <p className="kc-chat-request-text">Agent 给的参数：</p>
+          <p className="kc-chat-request-text">
+            <Trans>Agent 给的参数：</Trans>
+          </p>
           <ul className="kc-chat-tool-params">
             {params.map((param) => (
               <li key={`${param.call}.${param.arg}=${param.value}`}>
