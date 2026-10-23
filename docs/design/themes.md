@@ -72,7 +72,7 @@ Paper（浅色）还没做。切换在「设置 › 外观」，跟账户走（�
 | chart-grid | #221f1b | #181818 | — | — |
 | lcd-bg · lcd-fg | #0b0b09 · #ede6d6 | #000000 · #ffffff | 1.15 · 13.82 | 1.14 · 18.42 |
 
-link-d、order-own、trade-outside 引用 signal-amber；chart-axis、series-other 引用 ink-400，chart-crosshair 引用 ink-200，chart-bench 引用 ink-300，都跟着变。
+link-d、order-own、trade-outside 引用 signal-amber；series-other 引用 ink-400，chart-axis 引用 ink-300（#473），chart-crosshair 引用 ink-200，chart-bench 引用 ink-300，都跟着变。
 
 ### 数据可视化校验
 
