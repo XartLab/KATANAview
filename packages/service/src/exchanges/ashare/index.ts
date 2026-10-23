@@ -82,16 +82,18 @@ export function ashareInfo(): SourceInfo {
     firstTime: FIRST_TIME,
     state: 'ready',
     capabilities,
-    datasets: [...CN_POOLS, ...CN_DERIVED].map((definition) =>
-      describeDataset(definition, {
-        refresh: { kind: 'interval', seconds: 60 },
-        origin: {
-          provider: 'eastmoney',
-          official: false,
-          note: '东方财富公开网页接口，不是官方接口，随时可能变；上游只留约 30 天',
-        },
-      }),
-    ).concat(ashareDatasetSpecs()),
+    datasets: [...CN_POOLS, ...CN_DERIVED]
+      .map((definition) =>
+        describeDataset(definition, {
+          refresh: { kind: 'interval', seconds: 60 },
+          origin: {
+            provider: 'eastmoney',
+            official: false,
+            note: '东方财富公开网页接口，不是官方接口，随时可能变；上游只留约 30 天',
+          },
+        }),
+      )
+      .concat(ashareDatasetSpecs()),
   }
 }
 
