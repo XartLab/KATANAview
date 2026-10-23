@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { expectPanel, openPanel } from './support'
+import { a11yProblems } from './a11y'
 import { fillDateTime } from './date-time-input'
 
 // 交易日志（#238）：往测试台的内存台账里补三笔已平仓的交易，看统计页、日历、日志页、剧本页、成交页对得上。
@@ -271,6 +272,133 @@ test('journal-trips', async ({ page }) => {
   await expect(page.getByText('没有符合过滤条件的交易')).toBeVisible()
   await page.evaluate(() => window.panelHarness.settings({ account: '' }))
   await expectPanel(page, 'journal-trips.png')
+})
+
+test('journal-trip-review', async ({ page }) => {
+  // 台账放真的 IndexedDB：写完刷新页面，复盘还在
+  await openPanel(page, {
+    kind: 'journal',
+    symbol: null,
+    settings: { page: 'trips' },
+    width: 1500,
+    height: 760,
+    persistLedger: true,
+  })
+  await seed(page)
+  await page.evaluate(() => window.panelHarness.ledgerAction({ type: 'playbook.create', name: '突破' }))
+  const rows = page.locator('.kc-dt-row')
+  await expect(rows).toHaveCount(3)
+  // 默认进场新的在前：空头（10-07）、多头亏（10-06）、多头盈（10-05）
+  const target = rows.filter({ hasText: '2026-10-05' })
+  const listNet = (await target.locator('[data-col="trips-net"]').innerText()).trim()
+  expect(listNet).toBe('+9.50')
+
+  // 键盘进：焦点在表上，↓ 三下挑到第三行，Enter 打开
+  await page.getByRole('grid', { name: /^交易表/ }).focus()
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  const heading = page.getByRole('heading', { level: 3, name: /BTCUSDT/ })
+  await expect(heading).toBeVisible()
+  await expect(heading).toBeFocused()
+  await expect(rows).toHaveCount(2) // 现在看到的是本笔的两笔成交
+  // 单笔页的净盈亏就是「交易」页那一行
+  await expect(page.locator('.kc-jr-trip-sum').getByText(listNet, { exact: true })).toBeVisible()
+  const summary = page.locator('dl.kc-jr-trip-sum')
+  await expect(summary).toContainText('2026-10-05 10:00:00 @ 100.00')
+  await expect(summary).toContainText('2026-10-05 11:00:00 @ 110.00')
+  await expect(summary).toContainText('1 小时')
+  await expect(summary).toContainText('0.5 USDT')
+
+  // 笔记：超过 4000 字提示且不存
+  const note = page.getByRole('textbox', { name: '复盘笔记' })
+  await note.fill('长'.repeat(4001))
+  await expect(page.getByText('超出 1 字，不会保存')).toBeVisible()
+  await note.blur()
+  expect(await page.evaluate(() => window.panelHarness.ledger.queryAll({ kind: 'tripReviews' }))).toEqual([])
+  // 4000 字正好存得下
+  await note.fill('长'.repeat(4000))
+  await expect(page.getByText('4000 / 4000 字')).toBeVisible()
+  await note.blur()
+  await expect
+    .poll(() => page.evaluate(() => window.panelHarness.ledger.queryAll({ kind: 'tripReviews' }).length))
+    .toBe(1)
+  await note.fill('没等回踩就追进去了')
+  await note.blur()
+  await expect(page.getByText('已保存')).toBeVisible()
+
+  // 错误类型：建两个、给一个改名
+  await page.getByRole('button', { name: '管理错误类型…' }).click()
+  const dialog = page.getByRole('dialog', { name: '错误类型' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('textbox', { name: '新错误类型的名字' }).fill('追高')
+  await dialog.getByRole('button', { name: '添加' }).click()
+  await dialog.getByRole('textbox', { name: '新错误类型的名字' }).fill('没止损')
+  await dialog.getByRole('button', { name: '添加' }).click()
+  await expect(dialog.getByRole('listitem')).toHaveCount(2)
+  expect(await a11yProblems(page, 'journal-tags')).toEqual([])
+  // 重名（不分大小写）：写明原因，不建
+  await dialog.getByRole('textbox', { name: '新错误类型的名字' }).fill(' 追高 ')
+  await dialog.getByRole('button', { name: '添加' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('已经有叫')
+  await dialog.getByRole('textbox', { name: '新错误类型的名字' }).fill('')
+  await dialog.getByRole('button', { name: '改名：没止损' }).click()
+  const renaming = dialog.getByRole('textbox', { name: '「没止损」的新名字' })
+  await renaming.fill('没设止损')
+  await renaming.press('Enter')
+  await expect(dialog.getByText('没设止损')).toBeVisible()
+  await dialog.getByRole('button', { name: '完成' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('button', { name: '管理错误类型…' })).toBeFocused()
+
+  // 选剧本、勾两个错误类型
+  await page.getByRole('combobox', { name: '这一笔的剧本' }).click()
+  await page.getByRole('option', { name: '突破' }).click()
+  await page.getByRole('checkbox', { name: '追高' }).click()
+  await page.getByRole('checkbox', { name: '没设止损' }).click()
+  await expect(page.getByRole('checkbox', { name: '追高' })).toBeChecked()
+  expect(await a11yProblems(page, 'journal-trip-review')).toEqual([])
+  const review = () =>
+    page.evaluate(
+      () =>
+        window.panelHarness.ledger.queryAll({ kind: 'tripReviews' }) as {
+          note: string
+          playbookId: string
+          tagIds: string[]
+        }[],
+    )
+  await expect.poll(async () => (await review())[0]?.tagIds.length).toBe(2)
+
+  // 返回：焦点回到刚才那一行，列表里复盘、剧本、错误类型跟着变
+  await page.getByRole('button', { name: '返回交易列表' }).press('Enter')
+  await expect(rows).toHaveCount(3)
+  await expect(page.getByRole('grid', { name: /^交易表/ })).toBeFocused()
+  await expect(target).toHaveClass(/is-cursor/)
+  await expect(target).toContainText('有')
+  await expect(target).toContainText('突破')
+  await expect(target).toContainText('追高, 没设止损')
+  await expect(rows.filter({ hasText: '2026-10-06' })).not.toContainText('突破')
+
+  // 刷新页面：复盘还在
+  await page.reload()
+  await page.waitForFunction(() => window.panelHarness.ledger.store.state.status === 'ready')
+  await expect(rows).toHaveCount(3)
+  await expect(rows.filter({ hasText: '2026-10-05' })).toContainText('追高, 没设止损')
+  await rows.filter({ hasText: '2026-10-05' }).click()
+  await expect(page.getByRole('textbox', { name: '复盘笔记' })).toHaveValue('没等回踩就追进去了')
+  await expect(page.getByRole('checkbox', { name: '没设止损' })).toBeChecked()
+
+  // 删错误类型：确认后清单里没了，复盘里不再带它，列表那一行的错误类型列跟着变
+  await page.getByRole('button', { name: '管理错误类型…' }).click()
+  await dialog.getByRole('button', { name: '删除：追高' }).click()
+  await dialog.getByRole('button', { name: '确认删除「追高」？' }).click()
+  await expect(dialog.getByRole('listitem')).toHaveCount(1)
+  await dialog.getByRole('button', { name: '完成' }).click()
+  await expect(page.getByRole('checkbox', { name: '追高' })).toHaveCount(0)
+  expect((await review())[0].tagIds).toHaveLength(1)
+  await page.getByRole('button', { name: '返回交易列表' }).click()
+  const row = rows.filter({ hasText: '2026-10-05' })
+  await expect(row).toContainText('没设止损')
+  await expect(row).not.toContainText('追高')
 })
 
 test('journal-missing-open', async ({ page }) => {

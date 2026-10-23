@@ -32,6 +32,7 @@ import {
 import { startServiceFeeds } from '../../src/connections/service-feeds'
 import { serviceLink, serviceSources } from '../../src/connections/service-sources'
 import { decodeAgentPref } from '../../src/connections/agents'
+import { createBrowserLedger } from '../../src/ledger/browser'
 import {
   type LedgerAction,
   type LedgerResult,
@@ -341,7 +342,11 @@ store.subscribe(() => setDisplayZone(store.state.prefs.displayZone))
 const setPrefs = (patch: Partial<(typeof store.state)['prefs']>) =>
   store.setState((state) => ({ ...state, prefs: { ...state.prefs, ...patch } }))
 // 台账在测试台里只放内存（不存），动作照应用一样走同一个入口。
-const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), log })
+// ledger=idb：用应用里那套真的 IndexedDB 台账（测「刷新后还在」；每个用例是全新的浏览器上下文，库是空的）。
+const ledger =
+  params.get('ledger') === 'idb'
+    ? createBrowserLedger().ledger
+    : createLedger({ open: () => Promise.resolve(createMemoryPort()), log })
 // 交易（Execution Gateway）：用真的回放来源（模拟市场按回放时刻放逐笔），锁存在内存里。window.katana 是 Agent 的接口，
 // harness.execution 扮演「人」（开回放账户、接受待确认订单、开关交易锁）。
 const memoryStorage = new Map<string, string>()

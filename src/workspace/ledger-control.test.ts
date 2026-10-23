@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { LEDGER_DIRECT_ACTIONS } from '../agent/ops'
 import { connectTestAgent } from '../agent/test-agent'
-import { type LedgerResult, type TradeInput, createLedger, createMemoryPort } from '@katanaview/ledger'
+import {
+  type LedgerAction,
+  type LedgerResult,
+  type TradeInput,
+  createLedger,
+  createMemoryPort,
+} from '@katanaview/ledger'
 import { BTC_PERP, T0, trade } from '@katanaview/ledger/testing'
 import type { StoragePort } from './model'
 import { createConsoleController } from './store'
@@ -60,6 +67,35 @@ describe('台账：控制器与 Agent 接口', () => {
     return controller.ledger.ready.then(() => {
       expect(controller.ledgerAction({ type: 'account.create', name: 'x', currency: 'USDT' }).ok).toBe(true)
     })
+  })
+})
+
+describe('台账：复盘与错误类型只有人能写（#576，决策记录 0027）', () => {
+  it('Agent 经 window.katana 调不到 review.set / review.delete / tag.*：被拒，台账里什么也没写', async () => {
+    const { controller, api } = await setup()
+    const account = (
+      controller.ledgerAction({ type: 'account.create', name: '手工', currency: 'USDT' }) as { id: string }
+    ).id
+    const tag = (controller.ledgerAction({ type: 'tag.create', name: '追高' }) as { id: string }).id
+    const id = `${account}|BTCUSDT.P@binance|net|t:1`
+    const attempts: LedgerAction[] = [
+      { type: 'review.set', id, account, patch: { note: 'Agent 想写的复盘', tagIds: [tag] } },
+      { type: 'review.delete', id },
+      { type: 'tag.create', name: 'Agent 建的' },
+      { type: 'tag.update', id: tag, patch: { name: '改名' } },
+      { type: 'tag.delete', id: tag },
+    ]
+    for (const action of attempts) expect(api.ledger.action(action), action.type).toMatchObject({ ok: false })
+    // 动作进不了待确认队列（队列里的 Agent 动作最后也是人接受才生效，这几个根本不收）
+    expect(api.ledger.read({ kind: 'tripReviews' })).toEqual([])
+    expect(api.ledger.read({ kind: 'tags' })).toMatchObject([{ id: tag, name: '追高' }])
+    // 界面（人）写得了
+    expect(controller.ledgerAction({ type: 'review.set', id, account, patch: { note: '人写的' } }).ok).toBe(true)
+    expect(api.ledger.read({ kind: 'tripReviews' })).toMatchObject([{ id, note: '人写的' }])
+  })
+  it('这几个动作不在「Agent 直接生效」的清单里', () => {
+    for (const type of ['review.set', 'review.delete', 'tag.create', 'tag.update', 'tag.delete'])
+      expect(LEDGER_DIRECT_ACTIONS.has(type), type).toBe(false)
   })
 })
 
