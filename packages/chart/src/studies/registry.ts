@@ -4,6 +4,7 @@ import type { Bar } from '../model/types'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
 import { DELTA_STUDIES } from './delta'
+import { DELTA_TURNAROUND } from './delta-turnaround'
 import { PINE_STUDIES } from './pine'
 import { SPEED_OF_TAPE } from './speed-of-tape'
 import { VOLUME_PROFILE_STUDIES } from './volume-profile'
@@ -576,6 +577,7 @@ export const STUDIES: readonly StudyDef[] = [
     },
   },
   ...DELTA_STUDIES,
+  DELTA_TURNAROUND,
   ...CLUSTER_STUDIES,
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,

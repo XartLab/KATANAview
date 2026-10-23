@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Delta Turnaround indicator.** Adding *Delta Turnaround* from the indicator library now marks reversal bars on the main chart, following ATAS: a down arrow above a bearish bar that follows two bullish bars, makes a high at or above the previous bar and closes with negative delta, and an up arrow below the mirror-image bullish bar. Up and down signals can be switched off separately."
+time: 2026-10-23T15:30:01Z
