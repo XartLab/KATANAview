@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { near, scan } from './chart-pixels'
 import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
+import { dateTimeField, fillDateTime } from './date-time-input'
 
 // 行情回放（#251，照 TradingView 的 Bar Replay）：固定时刻 2026-10-08 03:00 UTC，模拟行情是时间的纯函数。
 // 回放时钟按墙上时间走，setTime 往前拨墙上时间（服务的车道时钟和浏览器的一起）就是让回放往前走。
@@ -349,8 +350,8 @@ test('选择日期：落在哪根柱就从哪根开始', async ({ page }) => {
   // 时区名只在输入框旁写一次，标题栏右上角不再重复
   await expect(dialog).toContainText('UTC')
   await expect(dialog.locator('.k-dlg-meta')).toHaveCount(0)
-  await dialog.getByLabel('回放起点的日期').fill('2026-10-07')
-  await dialog.getByLabel('回放起点的时刻').fill('12:34')
+  await fillDateTime(dialog, '回放起点的日期', '2026-10-07')
+  await fillDateTime(dialog, '回放起点的时刻', '12:34')
   await dialog.getByRole('button', { name: '从这里开始' }).click()
   await expect(state(page)).toHaveText('已暂停')
   await expect.poll(() => lastTime(page), { timeout: 20_000 }).toBe(Date.UTC(2026, 9, 7, 12, 34))
@@ -362,10 +363,10 @@ test('选日期：选第一个可用日，和早于最早数据的日期，都�
   await bar(page).getByRole('button', { name: '选择日期…' }).click()
   const dialog = page.getByRole('dialog', { name: '选择回放起点' })
   await dialog.getByRole('button', { name: '选第一个可用日' }).click()
-  await expect(dialog.getByLabel('回放起点的日期')).toHaveValue('2024-01-01')
-  await expect(dialog.getByLabel('回放起点的时刻')).toHaveValue('00:00')
-  await dialog.getByLabel('回放起点的日期').fill('2020-05-05')
-  await dialog.getByLabel('回放起点的时刻').fill('')
+  await expect(dateTimeField(dialog, '回放起点的日期')).toHaveText('2024-01-01')
+  await expect(dateTimeField(dialog, '回放起点的时刻')).toHaveText('00:00')
+  await fillDateTime(dialog, '回放起点的日期', '2020-05-05')
+  await fillDateTime(dialog, '回放起点的时刻', '')
   await dialog.getByRole('button', { name: '从这里开始' }).click()
   await expect(state(page)).toHaveText('已暂停')
   await expect.poll(() => lastTime(page), { timeout: 20_000 }).toBe(SIM_EPOCH)
@@ -376,7 +377,7 @@ test('选日期：晚于现在的日期给出原因，不开始', async ({ page 
   await enter(page)
   await bar(page).getByRole('button', { name: '选择日期…' }).click()
   const dialog = page.getByRole('dialog', { name: '选择回放起点' })
-  await dialog.getByLabel('回放起点的日期').fill('2026-10-09')
+  await fillDateTime(dialog, '回放起点的日期', '2026-10-09')
   await dialog.getByRole('button', { name: '从这里开始' }).click()
   await expect(dialog.getByRole('alert')).toHaveText('要早于最新一根 K 线')
   await page.keyboard.press('Escape')
@@ -385,10 +386,11 @@ test('选日期：晚于现在的日期给出原因，不开始', async ({ page 
 })
 
 test('随机 K 线：最早数据到最新一根之间随机一根', async ({ page }) => {
-  await page.addInitScript(() => {
+  await openChart(page)
+  // 页面载入后再固定随机数：载入时有依赖靠 Math.random 生成不重复的键（react-stately 的表格集合会循环到两次取值不同），从头固定会卡死在载入里。
+  await page.evaluate(() => {
     Math.random = () => 0.5
   })
-  await openChart(page)
   await enter(page)
   await bar(page).getByRole('button', { name: '随机 K 线' }).click()
   await expect(state(page)).toHaveText('已暂停')

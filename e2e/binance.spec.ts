@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { createFakeBinance, type FakeBinance } from '../packages/service/src/dev/fake-binance.ts'
 import { openViaService, startService, type TestService } from './service-feed-support'
+import { dateTimeField, fillDateTime } from './date-time-input'
 
 // 币安公开行情经本机服务的浏览器测试（#325）：真的服务进程（开发 / 测试入口，币安连接器指向本机的假币安）、真的 WebSocket、真的图。
 // 假币安（dev/fake-binance.ts）回放 2026-10-17 真实抓取的 exchangeInfo / ticker 样本（fixtures/），K 线历史是照真实样本的形状合成的
@@ -335,14 +336,17 @@ test('回放币安永续选日期（#394）：写明逐笔从哪一刻起，早�
   const day = (time: number) => new Date(time).toISOString().slice(0, 10)
   const clock = (time: number) => new Date(time).toISOString().slice(11, 16)
   // 日期只能选到今天；逐笔从 48 小时以前起
-  await expect(dialog.getByLabel('回放起点的日期')).toHaveAttribute('max', day(now))
+  await fillDateTime(dialog, '回放起点的日期', day(now + 24 * 60 * MINUTE))
+  await expect(dateTimeField(dialog, '回放起点的日期')).toHaveAttribute('data-invalid', 'true')
+  await fillDateTime(dialog, '回放起点的日期', day(now))
+  await expect(dateTimeField(dialog, '回放起点的日期')).not.toHaveAttribute('data-invalid', 'true')
   await expect(dialog.getByTestId('replay-coverage')).toContainText('逐笔从')
   await expect(dialog.getByTestId('replay-coverage')).toContainText('回放交易按 1 分钟 K 线估算')
 
   // 55 小时以前：当场说会按 K 线估算
   const target = minuteOf(now) - 55 * 60 * MINUTE
-  await dialog.getByLabel('回放起点的日期').fill(day(target))
-  await dialog.getByLabel('回放起点的时刻').fill(clock(target))
+  await fillDateTime(dialog, '回放起点的日期', day(target))
+  await fillDateTime(dialog, '回放起点的时刻', clock(target))
   const note = dialog.getByRole('note')
   await expect(note).toContainText('这个起点没有逐笔')
   await expect(note.locator('.kc-rt-estimate')).toBeVisible()
@@ -350,8 +354,8 @@ test('回放币安永续选日期（#394）：写明逐笔从哪一刻起，早�
   await dialog.getByRole('button', { name: '选最早有逐笔的时刻' }).click()
   await expect(note).toHaveCount(0)
   // 再换回 55 小时以前开始回放：控制条的回放时刻旁标「按 K 线估算」，用户看得见（有面积、琥珀色）
-  await dialog.getByLabel('回放起点的日期').fill(day(target))
-  await dialog.getByLabel('回放起点的时刻').fill(clock(target))
+  await fillDateTime(dialog, '回放起点的日期', day(target))
+  await fillDateTime(dialog, '回放起点的时刻', clock(target))
   await dialog.getByRole('button', { name: '从这里开始' }).click()
   await expect(dialog).toHaveCount(0)
   const badge = bar.locator('.kc-rt-estimate')

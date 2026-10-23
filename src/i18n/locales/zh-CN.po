@@ -29,6 +29,18 @@ msgstr "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
 msgstr "{halted}；确认后在本机跑 engine --resume 再重启节点"
 
+#: src/ui/DateTimeInput.tsx
+msgid "{label}的日历"
+msgstr "{label}的日历"
+
+#: src/ui/DateTimeInput.tsx
+msgid "{label}的日期"
+msgstr "{label}的日期"
+
+#: src/ui/DateTimeInput.tsx
+msgid "{label}的时刻"
+msgstr "{label}的时刻"
+
 #. placeholder {0}: badge.limitPercent
 #: src/ui/use-badge-names.ts
 msgid "{name}：涨跌幅 {0}%"
@@ -49,6 +61,14 @@ msgstr "OKX 实盘（真钱）"
 #: src/connections/engine.ts
 msgid "OKX 模拟盘"
 msgstr "OKX 模拟盘"
+
+#: src/ui/DateTimeInput.tsx
+msgid "上个月"
+msgstr "上个月"
+
+#: src/ui/DateTimeInput.tsx
+msgid "下个月"
+msgstr "下个月"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "买"
@@ -622,6 +642,10 @@ msgstr "退市风险警示"
 #: src/panels/run-center/run-center-model.ts
 msgid "退役"
 msgstr "退役"
+
+#: src/ui/DateTimeInput.tsx
+msgid "选{label}的日期"
+msgstr "选{label}的日期"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"

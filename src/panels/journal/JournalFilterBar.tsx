@@ -12,7 +12,7 @@ import {
 import { zonedClock } from '../../time/clock'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Select } from '../../ui/Select'
-import { TextInput } from '../../ui/TextInput'
+import { DateTimeInput } from '../../ui/DateTimeInput'
 import type { PanelContext } from '../kit/types'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { FILLS_OPTIONS } from './journal-view'
@@ -85,25 +85,11 @@ export function JournalFilterBar({
         options={PERIODS}
         onValue={(value) => set('period', value)}
       />
-      <TextInput
-        type="date"
-        size="sm"
-        aria-label="起始日期"
-        className="kc-jr-date"
-        value={dateValue('from')}
-        onChange={(event) => editDate('from', event.target.value)}
-      />
+      <DateTimeInput label="起始" size="sm" date={dateValue('from')} onDate={(value) => editDate('from', value)} />
       <span className="kc-jr-dash" aria-hidden="true">
         –
       </span>
-      <TextInput
-        type="date"
-        size="sm"
-        aria-label="截止日期"
-        className="kc-jr-date"
-        value={dateValue('to')}
-        onChange={(event) => editDate('to', event.target.value)}
-      />
+      <DateTimeInput label="截止" size="sm" date={dateValue('to')} onDate={(value) => editDate('to', value)} />
       <Select
         label="账户"
         width={136}

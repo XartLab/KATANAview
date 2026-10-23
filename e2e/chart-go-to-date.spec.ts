@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
+import { dateTimeField, fillDateTime } from './date-time-input'
 
 // 转到日期、自定义区间、区间快捷键（#194）：模拟行情下，时间固定在 2026-10-08 03:00 UTC，时区设置默认 UTC。
 // 工具条不在测试台里，对话框从 Alt+G 和图下方的「转到」打开。模拟行情的历史从 2024-01-01 起。
@@ -104,8 +105,11 @@ test('go-to-date：Alt+G 打开，补历史到那一刻，放进视野，十字�
   await recordCrosshair(page)
 
   const dialog = await openDialog(page)
-  await dialog.getByLabel('转到的日期').fill('2026-08-15')
-  await dialog.getByLabel('转到的时刻').fill('12:30')
+  await fillDateTime(dialog, '转到的日期', '2026-08-15')
+  await fillDateTime(dialog, '转到的时刻', '12:30')
+  // 浏览器语言是 en-US，框里照样是 年-月-日 与 24 小时制（#368），不是 mm/dd/yyyy
+  await expect(dateTimeField(dialog, '转到的日期')).toHaveText('2026-08-15')
+  await expect(dateTimeField(dialog, '转到的时刻')).toHaveText('12:30')
   await dialog.getByRole('button', { name: '转到', exact: true }).click()
   await expect(dialog).toHaveCount(0)
 
@@ -147,7 +151,7 @@ test('go-to-date：早于第一根落到最早的一根，晚于最后一根落�
   // 图下方的「转到」也能打开；2023 年模拟行情还没有，补到头也到不了，落到最早的一根。
   await page.getByRole('button', { name: '转到' }).click()
   let dialog = page.getByRole('dialog', { name: '转到日期' })
-  await dialog.getByLabel('转到的日期').fill('2023-05-01')
+  await fillDateTime(dialog, '转到的日期', '2023-05-01')
   await dialog.getByRole('button', { name: '转到', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   const first = (await bars(page))[0]
@@ -159,7 +163,7 @@ test('go-to-date：早于第一根落到最早的一根，晚于最后一根落�
 
   // 2026-12-01 还没有柱：落到最新的一根（今天）。
   dialog = await openDialog(page)
-  await dialog.getByLabel('转到的日期').fill('2026-12-01')
+  await fillDateTime(dialog, '转到的日期', '2026-12-01')
   await dialog.getByRole('button', { name: '转到', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   expect(await lastCrosshair(page)).toBe(Date.UTC(2026, 9, 8))
@@ -168,11 +172,24 @@ test('go-to-date：早于第一根落到最早的一根，晚于最后一根落�
   )
 })
 
+test('go-to-date：日期框右边的日历：打开在框里的那个月，点一天填进去、日历关上，对话框还开着', async ({ page }) => {
+  await openChart(page, { timeframe: 'D' })
+  const dialog = await openDialog(page)
+  await fillDateTime(dialog, '转到的日期', '2026-08-15')
+  await dialog.getByRole('button', { name: '选转到的日期' }).click()
+  const calendar = page.getByRole('dialog', { name: '转到的日历' })
+  await expect(calendar.getByRole('heading')).toHaveText('2026年8月')
+  await calendar.getByRole('button', { name: /2026年8月20日/ }).click()
+  await expect(calendar).toHaveCount(0)
+  await expect(dialog).toBeVisible()
+  await expect(dateTimeField(dialog, '转到的日期')).toHaveText('2026-08-20')
+})
+
 test('go-to-date：日期不合法留在对话框里写原因，不动图', async ({ page }) => {
   await openChart(page, { timeframe: 'D' })
   const before = await visible(page)
   const dialog = await openDialog(page)
-  await dialog.getByLabel('转到的日期').fill('')
+  await fillDateTime(dialog, '转到的日期', '')
   await dialog.getByRole('button', { name: '转到', exact: true }).click()
   await expect(dialog.getByRole('alert')).toHaveText('请选一个日期')
   await expect(dialog).toBeVisible()
@@ -184,9 +201,9 @@ test('go-to-date：自定义区间把可见范围设成起、止（止不写时�
   await page.getByRole('button', { name: '转到' }).click()
   const dialog = page.getByRole('dialog', { name: '转到日期' })
   await dialog.getByRole('button', { name: '自定义区间' }).click()
-  await dialog.getByLabel('起的日期').fill('2026-08-10')
-  await dialog.getByLabel('起的时刻').fill('06:00')
-  await dialog.getByLabel('止的日期').fill('2026-08-12')
+  await fillDateTime(dialog, '起的日期', '2026-08-10')
+  await fillDateTime(dialog, '起的时刻', '06:00')
+  await fillDateTime(dialog, '止的日期', '2026-08-12')
   await dialog.getByRole('button', { name: '显示这一段' }).click()
   await expect(dialog).toHaveCount(0)
 
@@ -199,8 +216,8 @@ test('go-to-date：自定义区间起在止之后不接受', async ({ page }) =>
   await page.getByRole('button', { name: '转到' }).click()
   const dialog = page.getByRole('dialog', { name: '转到日期' })
   await dialog.getByRole('button', { name: '自定义区间' }).click()
-  await dialog.getByLabel('起的日期').fill('2026-09-20')
-  await dialog.getByLabel('止的日期').fill('2026-09-10')
+  await fillDateTime(dialog, '起的日期', '2026-09-20')
+  await fillDateTime(dialog, '止的日期', '2026-09-10')
   await dialog.getByRole('button', { name: '显示这一段' }).click()
   await expect(dialog.getByRole('alert')).toHaveText('起要在止之前')
 })
