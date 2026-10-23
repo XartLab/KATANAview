@@ -26,6 +26,8 @@ export function parseFactors(text: string): Factor[] {
   const data = /\bdata\s*:\s*\[([^\]]*)\]/.exec(text.replaceAll('"data"', 'data'))
   if (!data) throw changed()
   const body = data[1].replaceAll('"d"', 'd').replaceAll('"f"', 'f')
+  // 带 s、u 两列的是 ETF 的口径（factors.ts），不是比例因子，不能只读 f。
+  if (/"[su]"\s*:/.test(body)) throw changed()
   const factors = [...body.matchAll(PAIR)].map(([, date, factor]) => ({
     time: dailyBarTime('day', date),
     factor: Number(factor),

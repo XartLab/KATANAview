@@ -48,8 +48,8 @@ export const CN_INDICES = {
 } as const satisfies DatasetDefinition
 
 /**
- * 一只股票（或 ETF）的后复权因子，按生效日从早到晚：从 date 那个交易日起，不复权价 × factor = 后复权价，直到下一行的 date。
- * 比例口径（#460）：前复权价 = 不复权价 × factor ÷ 最新一行的 factor。没有过除权的、指数，表是空的。
+ * 一只股票的后复权因子，按生效日从早到晚：从 date 那个交易日起，不复权价 × factor = 后复权价，直到下一行的 date。
+ * 比例口径（#460）：前复权价 = 不复权价 × factor ÷ 最新一行的 factor。没有过除权的、指数，表是空的；ETF 的口径不同（份额拆分与现金分红分开记），这一版不支持。
  */
 export const CN_ADJUST_FACTORS = {
   id: 'cn.adjustFactors',
