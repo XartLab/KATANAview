@@ -2,7 +2,7 @@
 import type { Bar, StudyDef, StudyOutput } from '@katanaview/chart'
 import { runInWorker } from './client'
 import { parseScript, type ScriptDefinition } from './definition'
-import { BAR_FIELDS } from './engine'
+import { BAR_FIELDS } from './protocol'
 
 // 指标脚本 → 图表引擎的指标（决策记录 0036）。引擎的 compute 是同步的，脚本在 Worker 里算：
 // compute 先交上一次算好的（同一段 K 线就是最终结果），K 线变了就往 Worker 发一次，算完通知订阅方（图表面板）让图重算，

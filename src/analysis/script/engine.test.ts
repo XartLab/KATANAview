@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { BAR_FIELDS, compileScript, runScript } from './engine'
+import { compileScript, runScript } from './engine'
+import { BAR_FIELDS } from './protocol'
 
 const EMA = `
 let ema: f64 = NaN

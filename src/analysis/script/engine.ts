@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import asc from 'assemblyscript/asc'
+import { BAR_FIELDS } from './protocol'
 
 // 指标脚本的编译与运行（决策记录 0036），跑在专用 Worker 里（单测在 Node 里直接调）。
 // - 编译：AssemblyScript（Apache-2.0，https://github.com/AssemblyScript/assemblyscript ）编译成 WASM。
@@ -26,9 +27,6 @@ const FLAGS = [
   '--maximumMemory',
   '64',
 ]
-
-/** 一根 K 线在传进来的数组里占几格：time、open、high、low、close、volume。 */
-export const BAR_FIELDS = 6
 
 export type CompileResult = { ok: true; module: WebAssembly.Module } | { ok: false; error: string }
 
