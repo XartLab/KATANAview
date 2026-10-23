@@ -92,6 +92,10 @@ pnpm exec playwright test e2e/a11y-regression.spec.ts --workers=2   # 在仓库�
 包是开发依赖，写死确切版本（发布满两周才用，AGENTS.md）；升级时看一眼新版本的规则变动，新规则报出来的老问题按下面的办法处理。
 axe 看不到的（画布里画的内容、读屏的真实播报、键盘走查、非文字对比度）不在这道检查里，见 #470 与 #474 的调研。
 
+**文字间距（#572）。** `e2e/text-spacing.spec.ts` 注入 WCAG 1.4.12 的四项间距（`e2e/text-spacing.ts`，行高 1.5、段距 2、字距 0.12em、词距 0.16em，出处写在文件头），
+在默认工作区、主菜单、连接窗口、设置窗口、品种选择器里找出被省略号或行数截掉的文字，逐个悬停，断言自己或祖先有含全文的 `title` / `aria-label`。
+全文提示由 `src/ui/truncation-title.ts` 全应用共用一处写（鼠标进入时才写，被截才有）；弹层打开时只扫弹层，背后的页面是惰性的。
+
 **文字对比度（#473）。** `e2e/text-contrast.spec.ts` 用 `lowContrast` 在默认工作区、菜单、品种选择器、下单面板、分析组件、图表图例里量每一段文字（禁用态豁免），Console 与 Graphite 各量一遍，断言没有低于 4.5:1 的；
 画在画布上的文字 axe 与 `lowContrast` 都量不到，市场深度另有 `e2e/dom-contrast.spec.ts`（真画布的像素）和 `src/panels/dom/dom-contrast.test.ts`（三个主题的真颜色逐档量）。
 `ink-400` 是装饰层，不当文字色：`src/styles/ink-400-not-text.test.ts` 扫样式表，非禁用态的规则里出现 `color: var(--ink-400)` 就失败。
