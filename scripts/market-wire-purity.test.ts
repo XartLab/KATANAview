@@ -13,7 +13,7 @@ const WIRE = fileURLToPath(new URL('../packages/market/src/wire/', import.meta.u
 const FORBIDDEN_GLOBALS =
   /(?<![.\w'"])(window|document|localStorage|sessionStorage|indexedDB|navigator|location|self|Worker|WebSocket|fetch|process|Buffer|__dirname|__filename|require|global|globalThis)\b/
 
-const sources = readdirSync(WIRE)
+const sources = readdirSync(WIRE, { recursive: true, encoding: 'utf8' })
   .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts') && name !== 'test-support.ts')
   .map((name) => ({ name, text: readFileSync(join(WIRE, name), 'utf8') }))
 
