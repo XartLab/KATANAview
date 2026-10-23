@@ -71,7 +71,7 @@ const texts = (calls: Call[]) => calls.filter((call) => call.op === 'fillText').
 const triangles = (calls: Call[]) => calls.filter((call) => call.op === 'closePath').length
 
 describe('成交箭头', () => {
-  it('每笔成交一个箭头，旁边写文字；买用涨色、卖用跌色', () => {
+  it('每笔成交一个箭头，旁边写文字；买用成交买色、卖用成交卖色（与涨跌色脱钩）', () => {
     const markers = fillMarkersPrimitive()
     markers.set([
       { id: 'a', time: 60_000 + 5_000, price: 100, side: 'buy', text: '0.5 @ 100.00' },
@@ -82,7 +82,7 @@ describe('成交箭头', () => {
     drawMain(ctx, view)
     expect(texts(calls)).toEqual(expect.arrayContaining(['0.5 @ 100.00', '0.5 @ 108.00']))
     const fills = calls.filter((call) => call.op === 'fill').map((call) => call.fill)
-    expect(fills).toEqual(expect.arrayContaining([view.options.colors.up, view.options.colors.down]))
+    expect(fills).toEqual(expect.arrayContaining([view.options.colors.fillBuy, view.options.colors.fillSell]))
     expect(triangles(calls)).toBe(2)
   })
 

@@ -208,9 +208,15 @@ export function dragOutLeg(heldQty: string, entry: number, price: number): ExitL
 /**
  * 成交箭头：这个账户这个品种的成交，同一张委托的几笔成交并成一个箭头（一张市价单常常吃好几笔逐笔，一笔一个箭头会叠成一摞字）：
  * 画在第一笔成交的那根柱上，数量是几笔之和，价是按量加权的均价（小数位不超过几笔成交价里最长的那个，不凭空多出精度）。
- * 没有委托号的成交各自一个箭头。
+ * 没有委托号的成交各自一个箭头。多个账户的成交一起给也行（委托号按账户分开并）。
  */
-export function planFillMarkers(trades: readonly Trade[], instrument: string, qtyPlaces: number | null = null) {
+export function planFillMarkers(
+  trades: readonly Trade[],
+  instrument: string,
+  qtyPlaces: number | null = null,
+  /** 成交标签（TradingView 的 Execution labels）：false 只画箭头，不写「数量 @ 价」。 */
+  labels = true,
+) {
   type Group = { id: string; time: number; side: Side; qty: Dec; cost: Dec; places: number }
   const groups = new Map<string, Group>()
   for (const trade of trades) {
@@ -218,7 +224,7 @@ export function planFillMarkers(trades: readonly Trade[], instrument: string, qt
     const price = dec(trade.price)
     if (!price.isFinite() || !price.gt(0)) continue
     const qty = dec(trade.qty)
-    const key = trade.orderId === null ? `trade:${trade.id}` : `order:${trade.orderId}:${trade.side}`
+    const key = trade.orderId === null ? `trade:${trade.id}` : `order:${trade.accountId}:${trade.orderId}:${trade.side}`
     const group = groups.get(key)
     const places = price.decimalPlaces() ?? 0
     if (group) {
@@ -236,9 +242,9 @@ export function planFillMarkers(trades: readonly Trade[], instrument: string, qt
         time: group.time,
         price: average.toNumber(),
         side: group.side,
-        // 只给数量：价由图按价格轴的写法写在后面（图上不出现两种写法）
+        // 只给数量：价由图按价格轴的写法写在后面（图上不出现两种写法）；不要标签就不给数量
         text: '',
-        qty: formatQty(group.qty.toFixed(), qtyPlaces),
+        qty: labels ? formatQty(group.qty.toFixed(), qtyPlaces) : undefined,
       },
     ]
   })

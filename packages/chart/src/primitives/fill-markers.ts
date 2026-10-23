@@ -6,7 +6,7 @@ import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
 // 内置可画层：成交箭头（照 TradingView 回放交易图上的成交标记：买入向上的箭头在成交价下方、卖出向下的箭头在成交价上方，
 // 旁边写数量与成交价）。宿主经 chart.setFillMarkers 给整份标记；时间落在哪根 K 线里（该根开盘时间 ≤ 成交时间的最后一根）就画在哪根，
 // 在可见范围之外的不画。文字不出窗格，也躲开价格线的标签条（持仓线的标签条靠右，成交在最新几根时文字正好落在它下面）：
-// 买的文字在箭头下面，碰到标签条就挪到标签条下面；卖的在上面，就挪到标签条上面。同一根里同一侧的几笔，文字一笔一行往外叠，不盖在一起。颜色取图的涨跌色（买用涨色、卖用跌色）。
+// 买的文字在箭头下面，碰到标签条就挪到标签条下面；卖的在上面，就挪到标签条上面。同一根里同一侧的几笔，文字一笔一行往外叠，不盖在一起。颜色取图的成交色 colors.fillBuy / fillSell（照 TradingView 的 Executions：买蓝、卖红，2026-10-23 读自 docs/parity/tradingview.md 设置第 47 行；与涨跌色脱钩，不随红涨绿涨的习惯翻）。
 
 const ARROW = { half: 5, height: 8, gap: 2, line: 13, font: 11, weight: 600 }
 
@@ -49,7 +49,7 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
         const y = scope.y(marker.price)
         if (y < -40 || y > scope.height + 40) continue
         const buy = marker.side === 'buy'
-        const color = buy ? options.colors.up : options.colors.down
+        const color = buy ? options.colors.fillBuy : options.colors.fillSell
         const key = `${index}:${marker.side}`
         const x = scope.column(index)
         // 箭头尖在成交价上；买的尖朝上、身子在下面，卖的尖朝下、身子在上面。

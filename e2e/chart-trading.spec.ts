@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { frames, matches, remember } from './chart-pixels'
+import { frames, matches, near, remember, scan } from './chart-pixels'
 import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
 // 图上的回放交易（#253）：回放跟着这张图走、开一个回放账户后，图上画委托线与持仓线（标签条、✕）、成交箭头；拖线改价、
@@ -196,6 +196,27 @@ test.describe('图上的回放交易', () => {
     const box = await chartBox(page)
     const y = await yOf(page, entry)
     await expect.poll(async () => await hitAt(page, PLOT_X, y)).toBe('trade:position')
+
+    // 成交箭头是买蓝（照 TradingView 的 Executions，不是涨色绿）：回放账户的买入在成交价下方有蓝色的像素
+    const fillBlue = near('#3c86d8', true)
+    const buyAt = await page.evaluate(async (id) => {
+      const chart = window.panelHarness.chart()!
+      const fills = (await window.panelHarness.ledgerQuery({ kind: 'trades', account: id })) as {
+        time: number
+        price: string
+        side: string
+      }[]
+      const trade = fills.find((item) => item.side === 'buy')
+      const bar = trade ? [...chart.mainSeries().bars()].reverse().find((item) => item.time <= trade.time) : undefined
+      return trade && bar
+        ? { x: chart.timeToCoordinate(bar.time)!, y: chart.priceToCoordinate(Number(trade.price))! }
+        : null
+    }, account)
+    expect(buyAt).not.toBeNull()
+    const arrowBox = { x0: buyAt!.x - 9, x1: buyAt!.x + 9, y0: buyAt!.y, y1: buyAt!.y + 16 }
+    await expect
+      .poll(async () => (await scan(page, 0, arrowBox, fillBlue)).hits + (await scan(page, 1, arrowBox, fillBlue)).hits)
+      .toBeGreaterThan(10)
 
     // 成交箭头：把它清掉画布就不一样（清之前记下画布）
     await expect

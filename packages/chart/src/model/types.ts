@@ -312,6 +312,9 @@ export type ChartColors = {
   /** 买一、卖一的线与价格轴标签（订单流里买方、卖方的颜色，跟涨跌色脱钩）。 */
   bid: string
   ask: string
+  /** 成交箭头（setFillMarkers）：买入、卖出的颜色（照 TradingView 的 Executions：买蓝、卖红），跟涨跌色脱钩。 */
+  fillBuy: string
+  fillSell: string
   /** 价格轴、时间轴刻度文字的颜色（照 TradingView 的 Scales text）；null 跟 `text`，只管坐标轴，足迹等图上的字不受它管。 */
   axisText: string | null
   /**
@@ -523,6 +526,8 @@ export const DEFAULT_COLORS: ChartColors = {
   volumeDown: 'rgba(255,90,90,0.35)',
   bid: '#3c86d8',
   ask: '#e85a12',
+  fillBuy: '#3c86d8',
+  fillSell: '#ff5a5a',
   axisText: null,
   crosshairAxisLabel: null,
   crosshairAxisLabelText: null,

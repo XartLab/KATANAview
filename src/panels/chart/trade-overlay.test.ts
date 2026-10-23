@@ -218,6 +218,33 @@ describe('成交箭头', () => {
     expect(markers[0]).toMatchObject({ side: 'buy', price: 101, qty: '3', time: t(10) })
   })
 
+  it('成交标签关掉：只剩箭头，不给数量（TradingView 的 Execution labels）', async () => {
+    const { ledger, gateway, fake, account } = await env()
+    fake.feed(PERP, [rawPrint(t(1), 100, 9)])
+    place(gateway, account, { side: 'buy', type: 'market', qty: '2' })
+    fake.feed(PERP, [rawPrint(t(10), 100, 9)])
+    const [marker] = planFillMarkers(tradesOf(ledger), PERP, null, false)
+    expect(marker).toMatchObject({ side: 'buy', price: 100, text: '' })
+    expect(marker.qty).toBeUndefined()
+  })
+
+  it('几个账户的成交一起给：同一个委托号在不同账户里不并成一个箭头', () => {
+    const fill = (accountId: string, id: string) =>
+      ({
+        id,
+        accountId,
+        instrument: PERP,
+        kind: 'fill',
+        side: 'buy',
+        qty: '1',
+        price: '100',
+        time: t(10),
+        orderId: 'o1',
+      }) as never
+    const markers = planFillMarkers([fill('a1', 'x1'), fill('a2', 'x2')], PERP)
+    expect(markers.map((marker) => marker.id)).toEqual(['x1', 'x2'])
+  })
+
   it('数量按品种的步长写（ledger/format.ts，同仓位簿）；价不在这里写，由图按价格轴的写法接在后面', async () => {
     const { ledger, gateway, fake, account } = await env()
     fake.feed(PERP, [rawPrint(t(1), 100, 9)])
