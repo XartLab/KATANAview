@@ -128,7 +128,8 @@ test('卡片多了顶部出搜索，按名字找；找不到写一句；少了�
     note: `${venue} 的公开行情`,
     firstTime: 0,
     state: 'ready',
-    capabilities: {},
+    // 要声明 K 线：只提供表格的数据源不算行情源，不出卡片（#441）。
+    capabilities: { bars: { ok: true } },
   }))
   await page.evaluate((list) => window.agentsHarness.serviceSources.set(list as never), infos.slice(0, 4))
   await expect(dialog(page).locator('.kc-conn-card')).toHaveCount(4)
