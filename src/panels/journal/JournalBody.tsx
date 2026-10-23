@@ -246,7 +246,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
   let content
   if (page === 'stats')
     content = stats ? (
-      <StatsPage stats={stats} now={now} annualDays={annualDays} />
+      <StatsPage stats={stats} now={now} annualDays={annualDays} trips={shownTrips} tags={data.tags} />
     ) : (
       <PanelState title={data.rows.length === 0 ? '还没有平仓的成交' : '没有符合过滤条件的平仓成交'}>
         <p>

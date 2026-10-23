@@ -247,6 +247,10 @@ msgstr "High"
 msgid "净盈亏"
 msgstr "Net P&L"
 
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "净盈亏（{currency}）"
+msgstr "Net P&L ({currency})"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "出场"
 msgstr "Exit"
@@ -432,6 +436,10 @@ msgstr "Closed"
 msgid "已平（缺开仓）"
 msgstr "Closed (entry missing)"
 
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "已平的交易，一笔带多个类型时各计一次，合计会重复"
+msgstr "Closed trades; a trade with several types counts once in each, so totals overlap"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
 msgstr "Changed"
@@ -479,6 +487,10 @@ msgstr "Flat"
 #: src/panels/run-center/run-center-model.ts
 msgid "平仓"
 msgstr "Exit"
+
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "平均每笔"
+msgstr "Average per trade"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "建、改名、删除你自己的错误类型。"
@@ -587,6 +599,10 @@ msgstr "Estimated from bars"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "Press the new keys (Esc cancels, Backspace clears)"
+
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "按错误类型"
+msgstr "By mistake type"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索：动作名或键，如 截图、Alt+R"
@@ -776,6 +792,10 @@ msgstr "No response"
 msgid "没有对得上的快捷键。"
 msgstr "No matching shortcuts."
 
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "没有已平的交易"
+msgstr "No closed trades"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有引擎的数据"
 msgstr "No engine data"
@@ -791,6 +811,10 @@ msgstr "No working orders"
 #: src/panels/journal/TripsPage.tsx
 msgid "没有符合过滤条件的交易"
 msgstr "No trades match the filters"
+
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "没有错误类型"
+msgstr "No mistake type"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
@@ -871,6 +895,10 @@ msgstr "STAR Market"
 msgid "空"
 msgstr "Short"
 
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "笔数"
+msgstr "Trades"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "笔记"
 msgstr "Note"
@@ -914,6 +942,10 @@ msgstr "Entry missing: more was closed than was held, and the excess has no matc
 #: src/panels/journal/trips-columns.tsx
 msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
 msgstr "Entry missing: more was closed than was held, and the excess has no matching entry fill, so it carries no P&L. Add the missing entry fill and it will pair up."
+
+#: src/panels/journal/MistakeStatsTable.tsx
+msgid "胜率"
+msgstr "Win rate"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
@@ -1036,6 +1068,7 @@ msgstr "Retired"
 msgid "选{label}的日期"
 msgstr "Pick {label} date"
 
+#: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "错误类型"

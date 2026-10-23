@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useMemo, useState } from 'react'
-import { formatMoneyAmount, type JournalStats } from '@katanaview/ledger'
+import { formatMoneyAmount, type JournalStats, type Tag } from '@katanaview/ledger'
 import { Segmented } from '../../ui/Segmented'
 import { AdvancedStats } from './AdvancedStats'
 import { CategoryChart } from './CategoryChart'
+import { MistakeStatsTable } from './MistakeStatsTable'
 import { performanceBars, type CurveMode } from './journal-view'
 import { PerformanceChart } from './PerformanceChart'
 import { StatCards } from './StatCards'
 import { TradingCalendar } from './TradingCalendar'
+import type { TripRow } from './trips-view'
 
 // 统计页（照 ATAS X Trading Journal 的 Statistics，#232 实测）：卡片、绩效曲线、交易日历、按品种盈亏、按品种成交额占比、
-// 按小时、按星期、高级统计。数据来自已经过滤好的行（ledger/journal-stats.ts 算），这里只摆。
+// 按小时、按星期、按错误类型（#577，按「一笔」算，数据是 trips）、高级统计。数据来自已经过滤好的行（ledger/journal-stats.ts 算），这里只摆。
 
 const percent = (value: number) => `${value.toFixed(1)}%`
 const WEEKDAY_NAMES = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
@@ -19,7 +21,20 @@ const CURVE_MODES = [
   ['daily', '每日'],
 ] as const
 
-export function StatsPage({ stats, now, annualDays }: { stats: JournalStats; now: number; annualDays: number }) {
+export function StatsPage({
+  stats,
+  now,
+  annualDays,
+  trips,
+  tags,
+}: {
+  stats: JournalStats
+  now: number
+  annualDays: number
+  /** 「交易」页同一条过滤行过滤后的笔（按错误类型那张表用）。 */
+  trips: readonly TripRow[]
+  tags: readonly Tag[]
+}) {
   const [mode, setMode] = useState<CurveMode>('cumulative')
   const bars = useMemo(() => performanceBars(stats.dailyCurve, mode), [stats.dailyCurve, mode])
   const unit = stats.currency
@@ -120,6 +135,7 @@ export function StatsPage({ stats, now, annualDays }: { stats: JournalStats; now
           <CategoryChart items={weekdays} format={money} signed label="按星期的净盈亏" empty="没有成交" />
         </section>
       </div>
+      <MistakeStatsTable trips={trips} tags={tags} currency={unit} />
       <AdvancedStats stats={stats} annualDays={annualDays} />
     </div>
   )
