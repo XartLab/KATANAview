@@ -34,7 +34,13 @@ export type ProviderOptions = {
 
 export type ProviderHealth = { state: 'ok' | 'cooling'; failures: number; reason: string | null; until: number }
 
-export type RequestInit = { signal?: AbortSignal; headers?: Record<string, string> }
+export type RequestInit = {
+  signal?: AbortSignal
+  headers?: Record<string, string>
+  /** 不写是 GET；POST 时 body 是正文（自定义数据源，#450）。 */
+  method?: 'GET' | 'POST'
+  body?: string
+}
 
 export type Provider = {
   /**
@@ -101,7 +107,12 @@ export function createProvider(options: ProviderOptions): Provider {
     const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout
     let response: Response
     try {
-      response = await fetcher(url, { headers: { ...options.headers, ...init.headers }, signal })
+      response = await fetcher(url, {
+        method: init.method ?? 'GET',
+        headers: { ...options.headers, ...init.headers },
+        ...(init.body === undefined ? {} : { body: init.body }),
+        signal,
+      })
     } catch (error) {
       if (init.signal?.aborted) throw error
       return timeout.aborted

@@ -419,6 +419,32 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 - **交易日历**：市场包 `rules-cn.ts` 的 `TRADING_CALENDARS.cn`，2015–2025 照搬 exchange_calendars 的 XSHG 预置休市日，2026 手写。
 - **开发 / 测试**：`dev/fake-ashare.ts` 是本机的假上游（确定性算出来的数据，不是真行情）；开发入口 `KATANA_ASHARE`：不设 = 连真上游，`off` = 不装配，JSON `{endpoints}` = 指向假上游。打包检查扫 `startFakeAshare`、`KATANA_ASHARE`。
 
+## 按配置接的数据源（#450，进行中）
+
+`exchanges/custom/`：一份 YAML 描述一个连接，把上游的 HTTP 接口映射到标准数据集（市场包 `wire/cn/datasets.ts` 的 `CN_DATASETS`）。照 TSP 的自定义数据源（`docs/custom-data-source.md`，MIT）：键名沿用 `response_path`、`field_map`（上游字段 → 标准字段）、`rpm`、`timeout`。这一步只有配置格式、校验、映射和取一次（`config.ts`、`mapping.ts`、`query.ts`），还没接进 hub，界面也还没有（步骤见 #450）。
+
+```yaml
+id: my-quotes            # 小写字母开头，字母、数字、短横线
+name: My quotes
+auth: { type: bearer }   # none | bearer | header（header: X-Token）| query（param: token）；token 存保险箱，不写在这里
+datasets:
+  cn.limitUpReasons:
+    url: https://api.example.com/limit-up
+    method: GET          # GET 参数放查询串，POST 放 JSON 正文
+    params:
+      date: { name: trade_date, format: compact_date }   # 标准参数 → 上游参数名；date 可写成 YYYYMMDD，symbol 可选代码写法
+    query: { market: a } # 每次都带的固定参数
+    response_path: data.list
+    field_map: { ts_code: symbol, pct: changePercent, first_time: firstSealedAt, quote.close: price }
+    formats: { symbol: suffix, changePercent: fraction, firstSealedAt: beijing_datetime, price: CNY }
+    rpm: 30
+    timeout: 10
+```
+
+- **写法必须声明，不猜**：代码（`ref`、`code`、`suffix` 600519.SH、`prefix` sh600519）、时间（`epoch_ms`、`epoch_s`、`iso` 要带时区、`beijing_datetime`、`date`、`compact_date`）、百分比（`percent` 3.66 或 `fraction` 0.0366）、金额（`CNY`、`10kCNY`、`100mCNY`）、量（`shares`、`lots`）。
+- **校验**（问题清单带路径和代码，界面按代码翻文字）：标准定义里 `key`、`time` 角色的字段必须映射；带单位的字段必须写写法；两个上游字段不能对同一个标准字段；没有的数据集、字段、参数都拒；YAML 的重复键在解析时就报。
+- **映射**：空值（null、空串、`-`）是 null，没映射的列是 null；认不出的值整张报 `format_changed`，不丢行、不填 0。通用上游说不清数据描述的是哪一刻，`asOf`、`availableAt` 都记成取到的时刻。缺 token 回 `not_configured`、不发请求。
+
 ## 监管
 
 主进程（`packages/desktop/src/service-supervisor.ts`，不碰 Electron，注入 fork，单测用假子进程）：
