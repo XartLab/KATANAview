@@ -290,7 +290,7 @@ export type PanelSpec = {
   /** 这个图层是不是指标：是的加的时候记进跨工作区的「最近使用的指标」（只有图表有指标）。 */
   indicatorLayers?: (ref: string) => boolean
   /** 图层的参数表；返回字符串表示这个图层没有可调参数的原因。 */
-  layerInputs?: (ref: string) => readonly LayerInput[] | string
+  layerInputs?: (layer: Layer) => readonly LayerInput[] | string
   /**
    * 品种搜索里选了「图表对比」的一项（相同百分比坐标轴 / 新价格坐标轴）后怎么加到这个面板上，返回要执行的动作。
    * 没有的面板不能对比，品种搜索里不出那一栏。

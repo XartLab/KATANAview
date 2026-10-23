@@ -8,7 +8,7 @@ import {
   type StudyDef,
   type StudySpec,
 } from '@katanaview/chart'
-import { parseScript, SCRIPT_REF } from '../../analysis/script/definition'
+import { outputColorKey, parseScript, SCRIPT_REF } from '../../analysis/script/definition'
 import { scriptError, scriptStudy } from '../../analysis/script/study'
 import type { Layer, LayerInput, LayerParams } from '../kit/types'
 import { compareViews, isCompare } from './compare'
@@ -57,7 +57,13 @@ const COLOR_PROBE: readonly Bar[] = [{ time: 0, open: 1, high: 1, low: 1, close:
  */
 export function layerColor(layer: Layer): string | undefined {
   if (isCompare(layer)) return compareViews([layer])[0]?.color
-  if (layer.ref === SCRIPT_REF) return undefined
+  if (layer.ref === SCRIPT_REF) {
+    // 指标脚本取第一个输出的颜色（改过的按改过的），不用跑脚本。
+    const check = parseScript(layer.script ?? '')
+    if (!check.ok) return undefined
+    const color = layer.params?.[outputColorKey(0)]
+    return typeof color === 'string' ? color : check.definition.outputs[0]?.color
+  }
   const def = studyDef(layer.ref)
   if (!def) return undefined
   const plots = computeStudy(def, COLOR_PROBE, layer.params).plots
@@ -77,22 +83,21 @@ export function pendingNote(ref: string): string {
         : '还没有计算实现'
 }
 
-/** 设置窗的参数表，照指标定义生成。 */
-export function layerInputs(ref: string): readonly LayerInput[] | string {
-  // 指标脚本的参数还没有（声明里以后加）。
-  if (ref === SCRIPT_REF) return []
-  const def = studyDef(ref)
-  if (!def) return pendingNote(ref)
+/** 设置窗的参数表，照指标定义生成（指标脚本按它声明的参数，外加每条线的颜色）。 */
+export function layerInputs(layer: Layer): readonly LayerInput[] | string {
+  const def = layerDef(layer)
+  if (!def) return layer.ref === SCRIPT_REF ? (scriptNote(layer) ?? '') : pendingNote(layer.ref)
   // 表格行的先后在图上拖行名改，参数窗里不出现。
-  return def.inputs
-    .filter((input) => input.type !== 'order')
-    .map((input): LayerInput => {
-      if (input.type === 'source')
-        return { key: input.key, label: input.label, type: 'enum', default: input.default, options: SOURCES }
-      if (input.type === 'enum')
-        return { key: input.key, label: input.label, type: 'enum', default: input.default, options: input.options }
-      if (input.type === 'bool') return { key: input.key, label: input.label, type: 'bool', default: input.default }
-      return {
+  return def.inputs.flatMap((input): LayerInput[] => {
+    if (input.type === 'order') return []
+    if (input.type === 'source')
+      return [{ key: input.key, label: input.label, type: 'enum', default: input.default, options: SOURCES }]
+    if (input.type === 'enum')
+      return [{ key: input.key, label: input.label, type: 'enum', default: input.default, options: input.options }]
+    if (input.type === 'bool') return [{ key: input.key, label: input.label, type: 'bool', default: input.default }]
+    if (input.type === 'color') return [{ key: input.key, label: input.label, type: 'color', default: input.default }]
+    return [
+      {
         key: input.key,
         label: input.label,
         type: 'number',
@@ -100,8 +105,9 @@ export function layerInputs(ref: string): readonly LayerInput[] | string {
         min: input.min,
         max: input.max,
         step: input.step ?? 1,
-      }
-    })
+      },
+    ]
+  })
 }
 
 /** 图例上的名字照 TradingView：短名 + 参数值（「RSI 14 收盘」）。开关类、先后、标了不进图例的（样式、过滤一类）不列。 */
@@ -114,7 +120,9 @@ export function studyLabel(def: StudyDef, params: LayerParams | undefined): stri
 export function studyLabelParts(def: StudyDef, params: LayerParams | undefined): { name: string; args: string[] } {
   const values = resolveInputs(def, params)
   const args = def.inputs
-    .filter((input) => input.type !== 'bool' && input.type !== 'order' && input.legend !== false)
+    .filter(
+      (input) => input.type !== 'bool' && input.type !== 'order' && input.type !== 'color' && input.legend !== false,
+    )
     .map((input) => {
       const value = values[input.key]
       const options = input.type === 'source' ? SOURCES : input.type === 'enum' ? input.options : null
