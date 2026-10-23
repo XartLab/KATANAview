@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market'
+import type { DatasetField, DatasetRow, DatasetTable } from '@katanaview/market/wire'
 import { createFunctionImplementation, type FunctionImplementation } from '@a2ui/web_core/catalog'
 import { setValue, signal, type Signal } from '@a2ui/web_core/reactivity'
 import {
@@ -10,13 +11,15 @@ import {
   DynamicValueSchema,
 } from '@a2ui/web_core/v1_0'
 import { z } from 'zod'
-import type { DataSource } from '../connections/sources'
+import type { DatasetProvider, DataSource } from '../connections/sources'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
+import { isUnavailable, unavailable, type Unavailable } from './format'
 
 // 分析组件的平台函数（决策记录 0011）：组件里显示的数只从这里来。
 // - 取数的函数返回 signal，跟着行情更新；用传进来的 abortSignal 退订（参数变了、组件删了都会中止）。
 //   组件建起来时同一个函数会先被求值一次再被中止（A2UI 校验那一遍），所以开头只建订阅，不做别的事。
-// - 没连接、取不到时值是 undefined，组件显示「—」；不拿样本数据填（决策记录 0005）。
+// - 还没到时值是 undefined，组件显示「—」；没连接、取不到时值里带原因（format.ts 的 Unavailable，#442），读数与表格照原样写原因。
+//   不拿样本数据填（决策记录 0005）。计算函数的输入里有原因就原样往下传，读数写的是源头的原因。
 // - 比例一律是小数（0.025 是 2.5%），读数按「百分比」格式显示时再乘 100。
 // - 参数用 A2UI 的动态类型：可以写字面量、数据路径（{ path: '/symbol' }）或别的函数调用。计算函数的输入都是可选的：
 //   上游取数的函数还没到时传进来的是 undefined，A2UI 会拿解析后的参数再校验一遍，必填的会报错。
@@ -27,7 +30,12 @@ export type AnalysisEnv = {
   source: (symbol: string) => DataSource | null
   /** 联动：同组的面板换到这个品种。只在用户点了之后调（requiresUserActivation）。 */
   link: (symbol: string) => void
+  /** 现在由哪个连接提供这个数据集（#442）；没有是 null。 */
+  dataset: (id: string) => DatasetProvider | null
 }
+
+/** query 的结果：数据集的字段说明加上取到的表（百分数已换成小数）。 */
+export type QueryResult = DatasetTable & { name: string; fields: readonly DatasetField[] }
 
 /** 取 K 线时最多要几根：再多就是拿分析组件当数据导出了。 */
 export const MAX_BARS = 2000
@@ -38,6 +46,19 @@ export const MAX_STATS_SYMBOLS = 100
 // 它的返回类型表里没有这一档，所以在这两处统一放宽，不在每个函数里各转一次。
 const pending = <T>(): Signal<T> => signal<T | undefined>(undefined) as Signal<T>
 const absent = <T>(value: T | null | undefined): T => (value ?? undefined) as T
+/** 输入里有取不到的原因就原样传下去（返回类型照样放宽）；没有返回 undefined。 */
+const reasonIn = <T>(...values: unknown[]): T | undefined => values.find(isUnavailable) as T | undefined
+
+/** 取数失败的原因：线上的错带了原因就用它的话，别的用错误本身的话。 */
+function reasonText(error: unknown): string {
+  if (typeof error === 'object' && error !== null) {
+    const reason = (error as { reason?: { text?: unknown } }).reason
+    if (typeof reason?.text === 'string' && reason.text) return reason.text
+    if (error instanceof Error && error.message) return error.message
+  }
+  return '取数失败，服务没有说原因'
+}
+const noFeed = (symbol: string) => unavailable(`没有连接提供 ${symbol} 的行情`)
 
 const numbers = (value: unknown): number[] =>
   Array.isArray(value) ? value.filter((item): item is number => typeof item === 'number' && Number.isFinite(item)) : []
@@ -52,6 +73,7 @@ function watchBars(
   count: number,
   abort: AbortSignal | undefined,
   onBars: (bars: readonly Bar[]) => void,
+  onError: (reason: string) => void,
 ): void {
   const feed = source.feed()
   const controller = new AbortController()
@@ -71,8 +93,8 @@ function watchBars(
       })
       controller.signal.addEventListener('abort', stop, { once: true })
     })
-    .catch(() => {
-      /* 中止或取不到：值留空，组件显示「—」 */
+    .catch((error: unknown) => {
+      if (!controller.signal.aborted) onError(reasonText(error))
     })
 }
 
@@ -91,6 +113,18 @@ const statsRow = (symbol: string, bars: readonly Bar[], periodsPerYear: number |
     volatility: volatility(simpleReturns(closes), periodsPerYear),
     maxDrawdown: maxDrawdown(closes),
   }
+}
+
+/** 单位是 % 的字段（3.66 是 3.66%）换成小数，跟分析组件的约定一致；字段说明的单位跟着改成 ratio。 */
+const ratioFields = (fields: readonly DatasetField[]): DatasetField[] =>
+  fields.map((field) => (field.unit === '%' ? { ...field, unit: 'ratio' } : field))
+function ratioRow(row: DatasetRow, fields: readonly DatasetField[]): DatasetRow {
+  const out = { ...row }
+  for (const field of fields) {
+    const value = out[field.name]
+    if (field.unit === '%' && typeof value === 'number') out[field.name] = value / 100
+  }
+  return out
 }
 
 export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
@@ -113,7 +147,7 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
           if (value !== undefined) setValue(out, value)
         })
         abort?.addEventListener('abort', stop, { once: true })
-      }
+      } else if (symbol) setValue(out, noFeed(symbol) as unknown as number)
       return out
     },
   )
@@ -129,13 +163,22 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       const out = pending<number[]>()
       const symbol = text(args.symbol)
       const source = symbol ? env.source(symbol) : null
+      const fail = (reason: string) => setValue(out, unavailable(reason) as unknown as number[])
       if (source)
-        watchBars(source, symbol, text(args.interval), clampCount(args.count), abort, (bars) =>
-          setValue(
-            out,
-            bars.map((bar) => bar.close),
-          ),
+        watchBars(
+          source,
+          symbol,
+          text(args.interval),
+          clampCount(args.count),
+          abort,
+          (bars) =>
+            setValue(
+              out,
+              bars.map((bar) => bar.close),
+            ),
+          fail,
         )
+      else if (symbol) fail(noFeed(symbol).unavailable)
       return out
     },
   )
@@ -160,19 +203,38 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       )
       const periods = typeof args.periodsPerYear === 'number' ? args.periodsPerYear : undefined
       const rows = new Map<string, ReturnType<typeof statsRow>>()
-      const publish = () =>
-        setValue(
-          out,
-          symbols.flatMap((symbol) => rows.get(symbol) ?? []),
-        )
+      // 取不到的品种不进表；一个都没取到时，值是第一个原因。
+      const failed = new Map<string, string>()
+      const publish = () => {
+        if (rows.size > 0)
+          setValue(
+            out,
+            symbols.flatMap((symbol) => rows.get(symbol) ?? []),
+          )
+        else if (failed.size === symbols.length)
+          setValue(out, unavailable(failed.values().next().value!) as unknown as ReturnType<typeof statsRow>[])
+      }
       for (const symbol of symbols) {
         const source = env.source(symbol)
-        if (source)
-          watchBars(source, symbol, text(args.interval), clampCount(args.count), abort, (bars) => {
-            rows.set(symbol, statsRow(symbol, bars, periods))
-            publish()
-          })
+        if (!source) failed.set(symbol, noFeed(symbol).unavailable)
+        else
+          watchBars(
+            source,
+            symbol,
+            text(args.interval),
+            clampCount(args.count),
+            abort,
+            (bars) => {
+              rows.set(symbol, statsRow(symbol, bars, periods))
+              publish()
+            },
+            (reason) => {
+              failed.set(symbol, reason)
+              publish()
+            },
+          )
       }
+      if (symbols.length > 0) publish()
       return out
     },
   )
@@ -184,7 +246,8 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       description: '价格序列的逐期收益（小数）。kind：simple 简单收益（默认）、log 对数收益。',
       schema: z.object({ values: DynamicValueSchema.optional(), kind: z.enum(['simple', 'log']).optional() }),
     },
-    (args) => (args.kind === 'log' ? logReturns : simpleReturns)(numbers(args.values)),
+    (args) =>
+      reasonIn<number[]>(args.values) ?? (args.kind === 'log' ? logReturns : simpleReturns)(numbers(args.values)),
   )
 
   const vol = createFunctionImplementation(
@@ -195,6 +258,7 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       schema: z.object({ values: DynamicValueSchema.optional(), periodsPerYear: DynamicNumberSchema.optional() }),
     },
     (args) =>
+      reasonIn<number>(args.values) ??
       absent(
         volatility(numbers(args.values), typeof args.periodsPerYear === 'number' ? args.periodsPerYear : undefined),
       ),
@@ -207,7 +271,7 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       description: '价格序列的最大回撤（负的小数，−0.2 是从高点跌了 20%）。',
       schema: z.object({ values: DynamicValueSchema.optional() }),
     },
-    (args) => absent(maxDrawdown(numbers(args.values))),
+    (args) => reasonIn<number>(args.values) ?? absent(maxDrawdown(numbers(args.values))),
   )
 
   const corr = createFunctionImplementation(
@@ -217,7 +281,7 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       description: '两列数的皮尔逊相关（按末尾对齐）。比较两个品种时传它们的收益，不传价格。',
       schema: z.object({ a: DynamicValueSchema.optional(), b: DynamicValueSchema.optional() }),
     },
-    (args) => absent(correlation(numbers(args.a), numbers(args.b))),
+    (args) => reasonIn<number>(args.a, args.b) ?? absent(correlation(numbers(args.a), numbers(args.b))),
   )
 
   const last = createFunctionImplementation(
@@ -227,7 +291,7 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       description: '序列的最后一个数。',
       schema: z.object({ values: DynamicValueSchema.optional() }),
     },
-    (args) => absent(numbers(args.values).at(-1)),
+    (args) => reasonIn<number>(args.values) ?? absent(numbers(args.values).at(-1)),
   )
 
   const change = createFunctionImplementation(
@@ -238,8 +302,73 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       schema: z.object({ values: DynamicValueSchema.optional() }),
     },
     (args) => {
+      const reason = reasonIn<number>(args.values)
+      if (reason !== undefined) return reason
       const values = numbers(args.values)
       return absent(values.length > 1 && values[0] > 0 ? values[values.length - 1] / values[0] - 1 : null)
+    },
+  )
+
+  const query = createFunctionImplementation(
+    {
+      name: 'query',
+      returnType: 'object',
+      description:
+        '按数据集取一张表（本机服务登记的，如 cn.limitUp 涨停池），给 Table 的 rows 用：带字段说明 fields、数据描述的时刻 asOf、拿得到的时刻 availableAt、实际来源 source 和行 rows。params 照数据集的参数写（如 { "date": "2026-10-22" }），不写是默认的。定时刷新的数据集按它声明的秒数重取。单位是 % 的列换成小数（3.66% 是 0.0366）。',
+      schema: z.object({ dataset: DynamicStringSchema, params: DynamicValueSchema.optional() }),
+    },
+    (args, _context, abort) => {
+      const out = pending<QueryResult | Unavailable>()
+      const dataset = text(args.dataset)
+      const provider = dataset ? env.dataset(dataset) : null
+      if (!provider) {
+        if (dataset) setValue(out, unavailable(`没有连接提供数据集 ${dataset}`))
+        return out
+      }
+      const params = (
+        typeof args.params === 'object' && args.params !== null && !Array.isArray(args.params) ? args.params : {}
+      ) as Record<string, unknown>
+      const { spec } = provider
+      const fields = ratioFields(spec.fields)
+      const seconds = spec.refresh.kind === 'interval' ? spec.refresh.seconds : null
+      const controller = new AbortController()
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const again = () => {
+        if (seconds !== null && !controller.signal.aborted) timer = setTimeout(load, seconds * 1000)
+      }
+      function load() {
+        provider!
+          .query(dataset, params, controller.signal)
+          .then((table) => {
+            if (controller.signal.aborted) return
+            setValue(out, {
+              ...table,
+              name: spec.name,
+              fields,
+              rows: table.rows.map((row) => ratioRow(row, spec.fields)),
+            })
+            again()
+          })
+          .catch((error: unknown) => {
+            if (controller.signal.aborted) return
+            const reason = reasonText(error)
+            setValue(out, unavailable(seconds === null ? reason : `${reason}，${seconds} 秒后重试`, fields))
+            again()
+          })
+      }
+      abort?.addEventListener(
+        'abort',
+        () => {
+          clearTimeout(timer)
+          controller.abort()
+        },
+        { once: true },
+      )
+      // 建组件时 A2UI 先求值一遍再中止（见文件头）：等到下一个微任务还没中止才发请求，免得白占上游的限频。
+      queueMicrotask(() => {
+        if (!abort?.aborted) load()
+      })
+      return out
     },
   )
 
@@ -258,5 +387,5 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
     },
   )
 
-  return [quote, closes, stats, returns, vol, drawdown, corr, last, change, link]
+  return [quote, closes, stats, query, returns, vol, drawdown, corr, last, change, link]
 }
