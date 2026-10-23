@@ -2,7 +2,7 @@
 import { createStore } from '@tanstack/react-store'
 import { isDataSourceId, unknownSymbol } from '../connections/data-sources'
 import { mainInstruments } from '../connections/main-instruments'
-import { connectedSources, sourceById } from '../connections/sources'
+import { connectedSources, decodeDatasetChoices, sourceById } from '../connections/sources'
 import { log } from '../logging/log'
 import {
   agentKey,
@@ -169,6 +169,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     timeframeFolds: [],
     customIntervals: [],
     connections: DEFAULT_CONNECTIONS,
+    datasetSources: {},
     agent: DEFAULT_AGENT,
     agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists(null),
@@ -196,6 +197,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
       connections:
         value.connections === undefined ? DEFAULT_CONNECTIONS : list(value.connections).filter(isDataSourceId),
+      datasetSources: decodeDatasetChoices(value.datasetSources),
       agent: decodeAgentPref(value.agent),
       agentPermissions: decodeAgentPermissions(value.agentPermissions),
       watchlists: decodeWatchlists(value.watchlists),
@@ -1196,6 +1198,19 @@ export function createConsoleController(
       log.info('connections.data', `${on ? '连接' : '断开'}数据源：${sourceById(id)?.name ?? id}`)
       // 看真正连着的数据源：偏好里留着服务已不再发布的 id 时，current.length 不为 0，却一个源都没连着。
       if (on && connectedSources(current).length === 0) void seedEmptyWatchlist(id)
+    },
+    /** 选一个数据集的来源（#450）；null 是回到自动。 */
+    setDatasetSource: (dataset: string, source: string | null) => {
+      const prefs = freshPrefs()
+      const { [dataset]: _previous, ...rest } = prefs.datasetSources
+      const next = source === null ? rest : { ...rest, [dataset]: source }
+      const decoded = decodeDatasetChoices(next)
+      if (JSON.stringify(decoded) === JSON.stringify(prefs.datasetSources)) return
+      commitPrefs({ ...prefs, datasetSources: decoded })
+      log.info(
+        'connections.data',
+        source === null ? `数据集 ${dataset} 的来源改回自动` : `数据集 ${dataset} 的来源选定 ${source}`,
+      )
     },
     togglePinned: (workspaceId: string, kind: PanelKind) =>
       update((current) => togglePinned(current, workspaceId, kind)),
