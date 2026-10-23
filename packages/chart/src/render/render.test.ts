@@ -204,6 +204,40 @@ describe('主层', () => {
     expect(text({})).not.toContain('SIM1USDT.P')
   })
 
+  it('priceFormatter：宿主给了函数，价格轴刻度、十字线价格标签、现价标签都用它写；不给就按精度写', () => {
+    const thousands = (price: number) => `¥${price.toLocaleString('en-US', { minimumFractionDigits: 2 })}`
+    const texts = (use: boolean, draw: 'main' | 'cross') => {
+      const { ctx, calls } = recorder()
+      const view = frame({ maxima: 'off' })
+      if (use) view.price.formatter = thousands
+      if (draw === 'main') drawMain(ctx, view)
+      else drawOverlay(ctx, view, { index: 1, y: 150 })
+      return calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
+    }
+    const priced = (items: string[]) => items.filter((item) => /\d\.\d\d$/.test(item))
+    // 不给：跟之前一样，纯数字。
+    expect(priced(texts(false, 'main')).every((item) => /^\d+\.\d\d$/.test(item))).toBe(true)
+    // 给了：刻度与现价标签（99）都带 ¥ 与千分位，没有一个裸数字。
+    const main = texts(true, 'main')
+    expect(main).toContain('¥99.00')
+    expect(priced(main).length).toBeGreaterThan(2)
+    expect(priced(main).every((item) => item.startsWith('¥'))).toBe(true)
+    expect(priced(texts(true, 'cross')).every((item) => item.startsWith('¥'))).toBe(true)
+    expect(priced(texts(true, 'cross')).length).toBeGreaterThan(0)
+    // 价格和百分比值的第一行也走它。
+    const { ctx, calls } = recorder()
+    const both = frame({ lastPrice: { ...DEFAULT_OPTIONS.lastPrice, format: 'priceAndPercent' as const } })
+    both.price.formatter = thousands
+    drawMain(ctx, both)
+    expect(calls.map((call) => call.args[0])).toContain('¥99.00')
+    // 百分比坐标不用它。
+    const percent = frame({ priceScale: { ...DEFAULT_OPTIONS.priceScale, mode: 'percent' as const } })
+    percent.price.formatter = thousands
+    const out = recorder()
+    drawMain(out.ctx, percent)
+    expect(out.calls.map((call) => String(call.args[0])).some((item) => item.startsWith('¥'))).toBe(false)
+  })
+
   it('关掉倒计时就只有价格', () => {
     const { ctx, calls } = recorder()
     drawMain(ctx, frame({ lastPrice: { ...DEFAULT_OPTIONS.lastPrice, countdown: false } }))

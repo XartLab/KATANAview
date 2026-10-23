@@ -89,15 +89,17 @@ export function withResample(feed: Datafeed, { native, page = DEFAULT_PAGE }: Re
     request: { symbol: string; interval: string },
     onBar: (bar: Bar) => void,
     onStatus?: FeedStatusListener,
+    onResetCacheNeeded?: () => void,
   ): () => void {
     const natives = native(request.symbol)
-    if (natives === 'all' || natives.includes(request.interval)) return feed.subscribeBars(request, onBar, onStatus)
+    if (natives === 'all' || natives.includes(request.interval))
+      return feed.subscribeBars(request, onBar, onStatus, onResetCacheNeeded)
     const plan = planFor(request.interval, natives)
     if (!plan) {
       onStatus?.(false, unsupported(request.interval).message)
       return () => {}
     }
-    return liveBars(feed, plan, request.symbol, onBar, onStatus)
+    return liveBars(feed, plan, request.symbol, onBar, onStatus, onResetCacheNeeded)
   }
 
   return { ...feed, getBars, subscribeBars }
@@ -198,6 +200,7 @@ function liveBars(
   symbol: string,
   onBar: (bar: Bar) => void,
   onStatus?: FeedStatusListener,
+  onResetCacheNeeded?: () => void,
 ): () => void {
   const { rule, base, ratio } = plan
   const abort = new AbortController()
@@ -259,6 +262,7 @@ function liveBars(
       else fill(bar)
     },
     onStatus,
+    onResetCacheNeeded,
   )
   return () => {
     stopped = true

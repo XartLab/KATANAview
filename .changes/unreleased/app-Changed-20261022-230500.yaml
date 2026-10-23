@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Charts that build from tick data load much faster through the local service.** Volume profiles, footprints and other order-flow charts now pull days of trades in far fewer, much smaller transfers and keep the next request in flight while the previous one is processed; loading two days of dense trades takes about half as long as before. The app and the local service must be updated together."
+time: 2026-10-22T23:05:00Z

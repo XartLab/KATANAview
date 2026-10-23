@@ -123,7 +123,10 @@ export function tickCandidates(frame: Frame): {
   // 日线及以上柱的时间戳是交易日的 UTC 0 点，刻度写那一天的日期，不跟显示时区（同十字线，见 crosshairTimeParts）。
   const { timeZone } = frame.options
   marks.sync(frame.bars, isDayBars(frame.options) ? 'utc' : timeZone, frame.options.timeFormat.hours)
-  const time = marks.ticks(extent.from, extent.to, TIME_LABEL_DISTANCE / frame.time.barSpacing)
+  const { timeFormatter } = frame.options
+  const time = marks
+    .ticks(extent.from, extent.to, TIME_LABEL_DISTANCE / frame.time.barSpacing)
+    .map((tick) => (timeFormatter ? { ...tick, label: timeFormatter(tick.time) } : tick))
   return {
     price: panesOf(frame).map((pane) =>
       paneTable(pane) || pane.collapsed ? [] : pane.price.ticks(PRICE_TICK_SPACING).map((tick) => tick.price),

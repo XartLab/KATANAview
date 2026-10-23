@@ -42,7 +42,7 @@
   `openViaService(page, endpoint, { kind, paintWorker, peer })` 打开测试台的 `connect=service`：连接是 `service:sim`，服务的地址与 token 经 `window.katanaDiscover` 交给页面的找服务
   （不走开发服务器的交接文件，那个文件本机服务的另一组用例在用），其余——健康检查、换票据、WebSocket、断线重连——都是真的；`paintWorker` 让成交带这类画家跑在真的画图 Worker 里，自己连服务。
   **不装 `page.clock`**：假时钟管不到 Worker 里的时间，车道的时钟（`lane(now)`、`setTime`）才是数据的时间，`Date.now()` 只当「现在」。
-  断线用 `page.routeWebSocket` 在浏览器一侧掐（服务还在、token 没变，同一个 token 重新换票据就能连回来），掐了以后先不放新连接过去，断着时拨车道的时间，放开以后看按 `since` 补的柱有没有断档。
+  断线用 `page.routeWebSocket` 在浏览器一侧掐（服务还在、token 没变，同一个 token 重新换票据就能连回来），掐了以后先不放新连接过去，断着时拨车道的时间，放开以后看按 `since` 补的柱有没有断档。断得比续传上限（2000 根）还久的那条，车道时间拨 2500 分钟，看服务的 `reset` 帧让图整张重取（柱时间连续、最早一根晚于断线前最后一根）。
   `window.serviceHarness` 给出链路状态、找服务的监视器和画图 Worker 里没接住的错。`window.katanaPaint.stats()` 在测试台里也有（量「标脏到画完」用）。
   这个 spec 各自起服务进程，只在 `dpr-1` 里串行跑一遍。例子：`e2e/service-feed.spec.ts`。
 - 要测服务本身（真 WebSocket）：`packages/service/src/test-support.ts` 起真服务、换票据、连上，并把这条 ws 接成前端一侧的链路（`connectLink`，和以后浏览器里的 service-link 同一个核心）；
@@ -73,6 +73,33 @@ pnpm test:e2e --shard=2/4 --workers=2   # 核数少的机器降并行度；不�
 截图基线只在 Playwright 官方镜像里对得上：别处复现，截图比对会差几个百分点的像素，要排除它加 `--ignore-snapshots`。
 想只跑某一个 spec，进它所在的目录（根目录或 `packages/chart`）直接 `pnpm exec playwright test <文件>`：`pnpm test:e2e <文件>` 会把文件名交给两套配置，另一套报「没有用例」。
 CI 里怎么汇总 blob 报告、为什么并行数写死 8、必需检查该写哪个名字，见 [CI 的自托管 runner](ci-runner.md#浏览器测试固定分-4-片再汇总)。
+
+## 无障碍回归（axe）
+
+`e2e/a11y-regression.spec.ts` 在主要场景里对整页跑 axe-core（`@axe-core/playwright`，WCAG 2.0 / 2.1 的 A 与 AA 规则，覆盖名字、角色、嵌套、ARIA 合法性、颜色对比度），
+新出现的违规让用例失败（#475，审计 #470）。场景：默认工作区（连上测试车道的模拟行情）、主菜单、「新建 › 新面板」目录、连接窗口、设置窗口、图表设置栏、品种选择器、下单面板（有回放账户的表单）、分析组件。
+前七个走完整界面（`APP_ORIGIN`，桥交出测试车道的地址；配置里把它加进了服务的来源白名单），后两个在面板测试台里（完整界面里下单面板只有「没有在回放」的空态，分析组件要先联动品种）。没有截图，只在 `dpr-1` 里跑。
+
+```sh
+pnpm exec playwright test e2e/a11y-regression.spec.ts --workers=2   # 在仓库根目录；端口被占就设 E2E_PORT
+```
+
+失败信息每条一行：场景、规则、影响程度、axe 给的节点选择器和原因。
+
+**为什么用 axe，而不是接着扩 `e2e/contrast.ts`。** axe 是 Deque 官方维护的规则引擎，官方的 Playwright 集成很薄（只负责在页面里注入并跑、取回结果）；它的规则比我们自己量的两样（名字、对比度）多得多，
+规则随它升级。`contrast.ts` 当初没用 axe，只是不想为两项检查加依赖（注释里没有别的理由）；现在要覆盖的场景和规则多了，自己写不如用现成的。
+`contrast.ts` 的 `lowContrast` 保留：设置栏（`e2e/settings-a11y.spec.ts`）与 OKX 一节要把每一页、每个图层都量一遍，量法按 WCAG 公式，跟 axe 一致，不必改。
+包是开发依赖，写死确切版本（发布满两周才用，AGENTS.md）；升级时看一眼新版本的规则变动，新规则报出来的老问题按下面的办法处理。
+axe 看不到的（画布里画的内容、读屏的真实播报、键盘走查、非文字对比度）不在这道检查里，见 #470 与 #474 的调研。
+
+**白名单（`e2e/a11y.ts` 的 `KNOWN`）。** #470 里还没修的已知项列在这里，一条 = 若干场景 + axe 规则 + 节点选择器的正则 + 票号 + 说明。
+- 命中白名单的违规不让用例失败；其余一律失败。
+- 修好一条，就在修它的那个 PR 里把这条删掉：条目在自己列的场景里一个节点都没匹配上，用例就失败（「白名单过期」），不会留着过期的条目。
+- 新发现的老问题要先开票（票号写进条目），不许不写票号就加；不许为了让用例变绿放宽已有条目的正则。
+- 排除某类节点（比如确认是误报的第三方元素）是另一回事：要有出处和结论，写在 `a11y.ts` 里，不放进 `KNOWN`。
+
+**加一个场景。** 在 `a11y-regression.spec.ts` 里加一个用例：摆出场景、等内容出来，再 `expectNoProblems(page, '<场景名>')`；场景名用在 `KNOWN` 的 `scenes` 里。
+动了某个控件的名字或结构，要证明这道检查有牙：临时把按钮的名字去掉，对应场景应该变红（`button-name`）。
 
 ## 浏览器里验证用什么
 

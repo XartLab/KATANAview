@@ -4,6 +4,8 @@ import {
   checkHealth,
   createLocalServiceMonitor,
   describeLocalService,
+  discoverEndpoint,
+  ENDPOINT_PATH,
   SERVICE_PROTOCOL,
   validateEndpoint,
   type LocalServiceState,
@@ -31,6 +33,28 @@ describe('找到本机服务时的校验', () => {
     expect(validateEndpoint({ url: ENDPOINT.url })).toBeNull()
     expect(validateEndpoint(null)).toBeNull()
     expect(validateEndpoint('http://127.0.0.1:1')).toBeNull()
+  })
+})
+
+describe('浏览器里向同源要服务的地址', () => {
+  const reply = (body: string, status: number, type: string) =>
+    new Response(body, { status, headers: { 'content-type': type } })
+
+  it('开发服务器的插件或网页版的服务交出来的：校验后用', async () => {
+    const fetchImpl = vi.fn(async () => reply(JSON.stringify(ENDPOINT), 200, 'application/json; charset=utf-8'))
+    expect(await discoverEndpoint(fetchImpl)).toEqual(ENDPOINT)
+    expect(fetchImpl).toHaveBeenCalledWith(ENDPOINT_PATH, { cache: 'no-store' })
+  })
+
+  it('没有这条路径（静态托管，或单页回退回了 index.html）：没有服务，不是错误', async () => {
+    expect(await discoverEndpoint(async () => reply('{"error":"no_service"}', 404, 'application/json'))).toBeNull()
+    expect(await discoverEndpoint(async () => reply('<!doctype html>', 200, 'text/html'))).toBeNull()
+  })
+
+  it('网页版还没登记这个浏览器（401）：报原因，叫用户用启动时的链接再开一次', async () => {
+    await expect(
+      discoverEndpoint(async () => reply('{"error":"no_session"}', 401, 'application/json')),
+    ).rejects.toThrow('启动时')
   })
 })
 
@@ -198,7 +222,7 @@ describe('状态监视器', () => {
     stop()
   })
 
-  it('没有办法找到服务（正式构建的浏览器）：absent，不开定时器、不发请求', async () => {
+  it('没有办法找到服务（不在浏览器里）：absent，不开定时器、不发请求', async () => {
     const discover = vi.fn(async () => ENDPOINT)
     const monitor = createLocalServiceMonitor({ discover, available: () => false, watch: () => () => {} })
     const stop = monitor.subscribe(() => {})

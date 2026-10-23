@@ -44,6 +44,7 @@ const history = Array.from({ length: 1200 }, (_, index) => bar(index * 60_000))
 
 function memoryFeed(source: Bar[] = history) {
   let push: ((bar: Bar) => void) | null = null
+  let reset: (() => void) | null = null
   const feed: Datafeed = {
     getBars: vi.fn(async ({ start, end, limit }) => {
       const older = source.filter(
@@ -51,14 +52,16 @@ function memoryFeed(source: Bar[] = history) {
       )
       return older.slice(Math.max(0, older.length - limit))
     }),
-    subscribeBars: vi.fn((_request, onBar) => {
+    subscribeBars: vi.fn((_request, onBar, _onStatus, onReset) => {
       push = onBar
+      reset = onReset ?? null
       return () => {
         push = null
+        reset = null
       }
     }),
   }
-  return { feed, push: (item: Bar) => push?.(item) }
+  return { feed, push: (item: Bar) => push?.(item), reset: () => reset?.() }
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -390,5 +393,56 @@ describe('数据控制器', () => {
     handle.detach()
     push(bar(1200 * 60_000))
     expect(chart.bars).toHaveLength(10)
+  })
+
+  describe('数据源要求整张重取（onResetCacheNeeded）', () => {
+    it('丢掉缓存按已有的根数重新取：数据源在断线期间多出的柱补齐，没有缺口', async () => {
+      const source = history.slice(0, 1000)
+      const chart = memoryChart()
+      const { feed, reset } = memoryFeed(source)
+      attachDatafeed(chart, feed, { symbol: 'BTCUSDT', interval: '1m', initial: 500 })
+      await settle()
+      expect(chart.bars.at(-1)!.time).toBe(999 * 60_000)
+      // 「断线期间」数据源里多出 150 根，图只靠订阅补会缺这一段。
+      source.push(...history.slice(1000, 1150))
+      reset()
+      await settle()
+      const times = chart.bars.map((item) => item.time)
+      expect(times.at(-1)).toBe(1149 * 60_000)
+      expect(times).toHaveLength(500)
+      expect(times.every((time, index) => index === 0 || time - times[index - 1] === 60_000)).toBe(true)
+    })
+
+    it('重取期间到的实时柱排着，取完补上', async () => {
+      const source = history.slice(0, 1000)
+      const chart = memoryChart()
+      const { feed, push, reset } = memoryFeed(source)
+      attachDatafeed(chart, feed, { symbol: 'BTCUSDT', interval: '1m', initial: 500 })
+      await settle()
+      reset()
+      push(bar(1000 * 60_000))
+      await settle()
+      expect(chart.bars.at(-1)!.time).toBe(1000 * 60_000)
+      expect(chart.bars).toHaveLength(501)
+    })
+
+    it('重取失败：图上原来的数据留着，状态报错误文字，排着的实时柱照放', async () => {
+      const chart = memoryChart()
+      const { feed, push, reset } = memoryFeed()
+      const statuses: FeedStatus[] = []
+      attachDatafeed(chart, feed, {
+        symbol: 'BTCUSDT',
+        interval: '1m',
+        initial: 500,
+        onStatus: (status) => statuses.push(status),
+      })
+      await settle()
+      vi.mocked(feed.getBars).mockRejectedValueOnce(new Error('HTTP 500'))
+      reset()
+      push(bar(1200 * 60_000))
+      await settle()
+      expect(chart.bars).toHaveLength(501)
+      expect(statuses.at(-1)).toMatchObject({ state: 'ready', message: 'HTTP 500' })
+    })
   })
 })

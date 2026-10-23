@@ -13,7 +13,7 @@ import type { PanelContext } from '../kit/types'
 import { exportFileName, filterOf } from './journal-view'
 
 // 导出 CSV：用台账已有的成交导出（ledger/csv.ts 的 exportTradesCsv，KATANA 自家格式，时间是 UTC，能原样导回台账），
-// 导出的是当前过滤条件下的成交（时段、账户、品种、剧本）。ATAS 的统计页能导出 Excel（对齐表 8.30）；这里是 CSV，Excel 能直接打开。
+// 导出的是当前过滤条件下的成交（时段、账户、来源、成交精度、品种、剧本）。ATAS 的统计页能导出 Excel（对齐表 8.30）；这里是 CSV，Excel 能直接打开。
 
 export function ExportDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
   const host = usePanelHost()
@@ -22,14 +22,23 @@ export function ExportDialog({ ctx, open, onClose }: { ctx: PanelContext; open: 
   const filter = filterOf(ctx.settings)
   const clock = zonedClock(useDisplayZone())
   const trades = useMemo(
-    () =>
-      filterBy(
+    () => {
+      const accounts = new Map((host.ledger.queryAll({ kind: 'accounts' }) as Account[]).map((a) => [a.id, a]))
+      return filterBy(
         host.ledger.queryAll({ kind: 'trades' }) as Trade[],
-        (t) => ({ time: t.time, accountId: t.accountId, instrument: t.instrument, playbookId: t.playbookId }),
+        (t) => ({
+          time: t.time,
+          accountId: t.accountId,
+          accountSource: accounts.get(t.accountId)?.source,
+          estimated: accounts.get(t.accountId)?.replay?.fidelity === 'bar',
+          instrument: t.instrument,
+          playbookId: t.playbookId,
+        }),
         filter,
         now,
         clock,
-      ),
+      )
+    },
     // 台账变了（version）或过滤条件变了才重新算
     // oxlint-disable-next-line react/exhaustive-deps
     [
@@ -41,8 +50,10 @@ export function ExportDialog({ ctx, open, onClose }: { ctx: PanelContext; open: 
       filter.from,
       filter.to,
       filter.account,
+      filter.source,
       filter.instrument,
       filter.playbook,
+      filter.fills,
     ],
   )
   const download = () => {

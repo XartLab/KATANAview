@@ -47,6 +47,8 @@ export function drawSeries(
       return drawOhlcBars(ctx, frame, extent, paint)
     case 'columns':
       return drawColumns(ctx, frame, extent)
+    case 'histogram':
+      return drawHistogram(ctx, frame, extent)
     case 'highLow':
       return drawHighLow(ctx, frame, extent)
     case 'line':
@@ -118,6 +120,20 @@ function drawColumns(ctx: Ctx, frame: Frame, extent: { from: number; to: number 
         ? withAlpha(frame.options.colors.up, 0.6)
         : withAlpha(frame.options.colors.down, 0.6)
     ctx.fillRect(barLeft(frame, index, width), y, width, Math.max(1, bottom - y))
+  }
+}
+
+/** 从零线起的柱（类目轴用）：收盘价是柱的值，正的涨色往上，负的跌色往下；零线上的值画 1 像素高。 */
+function drawHistogram(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
+  const { dpr } = frame.layout
+  const width = barWidth(frame)
+  const zero = px(frame.price.yOf(0), dpr)
+  for (let index = extent.from; index <= extent.to; index++) {
+    const bar = frame.bars[index]
+    if (!bar) continue
+    const y = px(frame.price.yOf(bar.close), dpr)
+    ctx.fillStyle = bar.close < 0 ? frame.options.colors.down : frame.options.colors.up
+    ctx.fillRect(barLeft(frame, index, width), Math.min(y, zero), width, Math.max(1, Math.abs(y - zero)))
   }
 }
 

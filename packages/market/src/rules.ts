@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { venueById } from './catalog'
 import type { Instrument } from './instruments'
-import { RULE_LAYERS, TRADING_CALENDARS } from './rules-cn'
+import { BSE_RULES, RULE_LAYERS, TRADING_CALENDARS } from './rules-cn'
 
 // 交易规则（决策记录 0019）：规则跟着品种走，写成「交易所默认值 + 板块 / 标记 / 品种类别的分层 + 数据源按品种的覆盖」，面板只读规则、不按市场写分支。
 // 形状照 TradingView 图表库的 LibrarySymbolInfo（时区、交易时段、最小价位由数据源随品种给，2026-10-15 读，见 0019）。
@@ -183,22 +183,37 @@ export function sellableQty(
   return Math.min(held, Math.max(0, held - today))
 }
 
-export type Badge = { id: Board | InstrumentFlag; label: string; title: string }
+/**
+ * 徽标：label 是上标小字，name 是全称（简体中文，界面按 id 翻译），limitPercent 是板块的涨跌幅（百分数，取自规则表；风险警示的幅度
+ * 随日期变，不在这里给）。
+ */
+export type Badge = { id: Board | InstrumentFlag; label: string; name: string; limitPercent?: number }
 
-const BOARD_BADGES: Partial<Record<Board, Badge>> = {
-  chinext: { id: 'chinext', label: '创', title: '创业板：涨跌幅 20%' },
-  star: { id: 'star', label: '科', title: '科创板：涨跌幅 20%' },
-  bse: { id: 'bse', label: '北', title: '北交所：涨跌幅 30%' },
+/** 板块自己的涨跌幅：取该板块的分层（北交所取交易所默认值），不含 ST 等叠加的层。 */
+function boardLimitPercent(board: Board): number | undefined {
+  if (board === 'bse') return BSE_RULES.priceLimitPercent ?? undefined
+  const layer = RULE_LAYERS.find((item) => item.when.boards?.includes(board) && !item.when.flags && !item.when.kinds)
+  return layer?.rules.priceLimitPercent ?? undefined
+}
+
+const BOARD_BADGES: Partial<Record<Board, { label: string; name: string }>> = {
+  chinext: { label: '创', name: '创业板' },
+  star: { label: '科', name: '科创板' },
+  bse: { label: '北', name: '北交所' },
 }
 const FLAG_BADGES: Record<InstrumentFlag, Badge> = {
-  st: { id: 'st', label: 'ST', title: '风险警示' },
-  delist_risk: { id: 'delist_risk', label: '*ST', title: '退市风险警示' },
+  st: { id: 'st', label: 'ST', name: '风险警示' },
+  delist_risk: { id: 'delist_risk', label: '*ST', name: '退市风险警示' },
 }
 
 /** 品种名后面的板块与风险徽标（照 TradingView 品种名后的上标小字，#305）；主板不标。 */
 export function badgesOf(instrument: Pick<Instrument, 'board' | 'flags'>): Badge[] {
-  const board = instrument.board ? BOARD_BADGES[instrument.board] : undefined
-  return [...(board ? [board] : []), ...(instrument.flags ?? []).map((flag) => FLAG_BADGES[flag])]
+  const board = instrument.board
+  const boardBadge = board && BOARD_BADGES[board]
+  return [
+    ...(board && boardBadge ? [{ id: board, ...boardBadge, limitPercent: boardLimitPercent(board) }] : []),
+    ...(instrument.flags ?? []).map((flag) => FLAG_BADGES[flag]),
+  ]
 }
 
 /**

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createHistoryCache, type Bar, type HistoryChunkId, type Trade } from '@katanaview/market'
-import { createDiskHistoryStore, safeSegment } from './history-store.ts'
+import { createDiskHistoryStore, createServiceHistoryCache, safeSegment } from './history-store.ts'
 
 // 磁盘存储（#394 PR 5）：块的编码、校验、淘汰、权限，以及它接在 withHistoryCache 后面「第二次不发请求」。
 
@@ -226,6 +226,62 @@ describe('上限与淘汰', () => {
     expect(await reading).toEqual(bars(200))
     expect(await store.read(barId(2 * DAY))).toBeNull()
     expect(await store.read(barId(3 * DAY))).not.toBeNull()
+  })
+})
+
+describe('设置里改上限、清空（historyCache.*）', () => {
+  it('改小上限当场淘汰最久没读的；清空删掉所有块', async () => {
+    const one = await (async () => {
+      const probe = createDiskHistoryStore({ dir: join(root, 'probe') })
+      await probe.write(barId(0), bars(200))
+      return probe.usedBytes()
+    })()
+    const store = createDiskHistoryStore({ dir: join(root, 'real') })
+    for (const day of [1, 2, 3, 4]) await store.write(barId(day * DAY), bars(200))
+    await store.read(barId(1 * DAY))
+    await store.setCap(Math.floor(one * 2.5))
+    expect(store.capBytes()).toBe(Math.floor(one * 2.5))
+    expect(store.usedBytes()).toBeLessThanOrEqual(Math.floor(one * 2.5 * 0.9))
+    expect(await store.read(barId(2 * DAY))).toBeNull()
+    expect(await store.read(barId(1 * DAY))).not.toBeNull()
+    await store.clear()
+    expect(store.usedBytes()).toBe(0)
+    expect(await files(join(root, 'real'))).toEqual([])
+  })
+
+  it('上限存在数据目录里，重启还在；清空连内存里的热缓存一起清，之后的读重新向数据源取', async () => {
+    const first = createServiceHistoryCache(root)
+    expect(await first.control.status()).toMatchObject({ persistent: true, usedBytes: 0, capBytes: 2 * 1024 ** 3 })
+    await first.control.setCap(5 * 1024 ** 3)
+    if (posix) expect((await stat(join(root, 'history-cache.json'))).mode & 0o777).toBe(0o600)
+    expect((await createServiceHistoryCache(root).control.status()).capBytes).toBe(5 * 1024 ** 3)
+
+    let calls = 0
+    const feed = createServiceHistoryCache(root)
+    const wrapped = feed.cache.wrap(
+      {
+        getBars: async ({ start = 0, end = 0 }) => {
+          calls += 1
+          return bars(1440, DAY).filter((bar) => bar.time >= start && bar.time <= end)
+        },
+        subscribeBars: () => () => {},
+      },
+      'binance',
+    )
+    const request = { symbol: 'BTCUSDT@binance', interval: 'M1', start: DAY, end: 2 * DAY - 1, limit: 1440 }
+    await wrapped.getBars({ ...request, signal: new AbortController().signal })
+    const fetched = calls
+    await wrapped.getBars({ ...request, signal: new AbortController().signal })
+    expect(calls).toBe(fetched)
+    expect((await feed.control.status()).usedBytes).toBeGreaterThan(0)
+    expect(await feed.control.clear()).toMatchObject({ usedBytes: 0 })
+    await wrapped.getBars({ ...request, signal: new AbortController().signal })
+    expect(calls).toBeGreaterThan(fetched)
+  })
+
+  it('没有数据目录：只用内存，状态说不落盘，改上限不报错也不生效', async () => {
+    const memory = createServiceHistoryCache(undefined)
+    expect(await memory.control.setCap(1024 ** 3)).toEqual({ persistent: false, usedBytes: 0, capBytes: 0 })
   })
 })
 

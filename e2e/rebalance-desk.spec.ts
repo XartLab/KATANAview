@@ -149,7 +149,7 @@ test.describe('再平衡台', () => {
     await expect(foot).toContainText('换手')
     await expect(foot).toContainText('费用估 —')
     await expect(foot).toContainText('再平衡后最大漂移')
-    await expect(foot).toContainText('规则未接入')
+    await expect(foot).toContainText('费率未接入')
     await expect(page.getByRole('button', { name: /生成篓子/ })).toBeDisabled()
     // 这里没有执行按钮
     for (const name of [/下单/, /提交/, /执行/, /确认/])

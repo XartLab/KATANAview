@@ -173,14 +173,15 @@ describe('模拟市场', () => {
 })
 
 describe('模拟品种的数量步长', () => {
-  it('每个模拟品种都有数量步长和最小下单量（正数），再平衡、下单表单才有整手可取整', () => {
-    for (const item of SIM_INSTRUMENTS) {
+  it('每个模拟加密品种都有数量步长和最小下单量（正数），再平衡、下单表单才有整手可取整（A 股的手数由交易规则给）', () => {
+    const crypto = SIM_INSTRUMENTS.filter((item) => item.category === 'crypto')
+    for (const item of crypto) {
       expect(item.qtyStep).toBeGreaterThan(0)
       expect(item.minQty).toBeGreaterThan(0)
       // 步长是 10 的幂的 1 倍或 5 倍…这里只要求：最小下单量不比步长小
       expect(item.minQty!).toBeGreaterThanOrEqual(item.qtyStep!)
     }
-    expect(SIM_INSTRUMENTS.map((item) => [item.base, item.qtyStep])).toEqual([
+    expect(crypto.map((item) => [item.base, item.qtyStep])).toEqual([
       ['SIM1', 0.00001],
       ['SIM2', 0.0001],
       ['SIM3', 0.001],

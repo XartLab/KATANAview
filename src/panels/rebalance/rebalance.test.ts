@@ -245,6 +245,44 @@ describe('整手、可卖、涨跌停、费率', () => {
     expect(row.trade).toMatchObject({ side: 'buy', qty: '300', rounded: true, lot: '100' })
   })
 
+  it('涨跌停价按昨收与板块幅度算：主板 10%、创业板 / 科创板 20%、北交所 30%、ST 在 2026-07-06 前 5%；没有昨收不算（#461）', () => {
+    const stockOf = (ref: string, board: Instrument['board'], flags?: Instrument['flags']): Instrument => ({
+      ref,
+      code: ref.split('@')[0],
+      symbol: ref.split('@')[0],
+      venue: ref.split('@')[1],
+      category: 'stocks',
+      product: 'spot',
+      base: ref.split('@')[0],
+      quote: 'CNY',
+      precision: 2,
+      tickSize: 0.01,
+      board,
+      flags,
+    })
+    const all = [
+      stockOf('600519@sse', 'main'),
+      stockOf('300750@szse', 'chinext'),
+      stockOf('688981@sse', 'star'),
+      stockOf('830799@bse', 'bse'),
+      stockOf('000001@szse', 'main', ['st']),
+    ]
+    const directory = new Map(all.map((item) => [item.ref, item]))
+    const close = (ref: string) => (ref === '600519@sse' ? undefined : 10.05)
+    const at = (day: string) =>
+      tradeRules(SPECS, (ref) => directory.get(ref), Date.parse(`${day}T10:00:00+08:00`), close)
+    const rules = at('2026-10-21')
+    expect(rules.priceLimit('300750@szse')).toEqual({ up: '12.06', down: '8.04' })
+    expect(rules.priceLimit('688981@sse')).toEqual({ up: '12.06', down: '8.04' })
+    expect(rules.priceLimit('830799@bse')).toEqual({ up: '13.07', down: '7.04' })
+    expect(rules.priceLimit('000001@szse')).toEqual({ up: '11.06', down: '9.05' })
+    expect(at('2026-07-03').priceLimit('000001@szse')).toEqual({ up: '10.55', down: '9.55' })
+    // 主板没有昨收：不编；品种目录里没有的、交易所没有规则的也是 null
+    expect(rules.priceLimit('600519@sse')).toBeNull()
+    expect(rules.priceLimit(S1)).toBeNull()
+    expect(tradeRules(SPECS, (ref) => directory.get(ref), Date.now()).priceLimit('300750@szse')).toBeNull()
+  })
+
   it('清仓时零头一并卖，不取整', () => {
     const input = book({ positions: [position('a1', S1, '250'), position('a1', S2, '1000')] })
     const row = rowOf(run(input, portfolio('weights', [[S1, '0']], ['a1']), {}, 0), S1)

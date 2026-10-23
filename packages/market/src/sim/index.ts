@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 模拟市场的出口（@katanaview/market/sim）：只给开发与测试（决策记录 0009）。
 export { SIM_EPOCH, type SimInstrument } from './minute'
-export { SIM_INSTRUMENTS, simBars, simTimeframes } from './sim-market'
+export { SIM_INSTRUMENTS, SIM_VENUES, simBars, simTimeframes } from './sim-market'
 export { createSimFeed, loadSimDirectory, subscribeSimQuotes, type SimClock } from './sim-feed'

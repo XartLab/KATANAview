@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Strategy library in the run center.** When the engine is connected, the run center lists every strategy in its library with its version, stage (research, paper, live or retired), markets and whether it is running right now. Open a row to see its default parameters, its sources and which folder its code lives in."
+time: 2026-10-22T23:00:00Z

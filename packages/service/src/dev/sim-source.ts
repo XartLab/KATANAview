@@ -4,7 +4,7 @@
 // 周期合成（withResample）从前端搬到这里：模拟市场能算任意周期的桶，所以声明全都原生（intervals: 'all'），包装透传、行为不变。
 
 import { withResample } from '@katanaview/market'
-import { createSimFeed, loadSimDirectory, SIM_EPOCH, subscribeSimQuotes } from '@katanaview/market/sim'
+import { createSimFeed, loadSimDirectory, SIM_EPOCH, SIM_VENUES, subscribeSimQuotes } from '@katanaview/market/sim'
 import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire'
 import type { SourceAdapter } from '../sources.ts'
 
@@ -18,7 +18,7 @@ export function simSourceInfo(): SourceInfo {
     capabilities[id] = { ok: false, reason: { code: 'source_unsupported', text: '模拟行情没有账户' } }
   return {
     id: SIM_SOURCE_ID,
-    venues: ['sim'],
+    venues: [...SIM_VENUES],
     name: '模拟行情',
     scope: '开发与测试',
     note: '确定性的模拟市场，不是真实行情',

@@ -148,6 +148,9 @@ CI 跑同样的几项。少过一项都不算完成。
 - 应用内从下到上：`styles`、`logging`（日志的写入接口，谁都能写）→ `ui`、`connections` → `ledger`（交易台账，决策记录 0014）→ `analysis` → `panels`（`kit` 在具体面板之下）→ `workspace` → `agent` → `shell` →
   `router` / `main`，只许往下依赖。
 - 面板跟宿主只经 `panels/kit/host.ts` 的 `PanelHost` 与 `ctx.dispatch` 打交道。
+- `src/` 下每个顶层目录都要在上面的分层里有位置；新开顶层目录先在 `.dependency-cruiser.cjs` 的 `app-dir-has-layer` 里登记它在哪一层。
+- 一个面板一个目录（`src/panels/<面板>/`），面板之间不互相引入（照 VS Code 的 contrib 互不引用）：所有面板共用的放 `panels/kit/`，
+  台账类面板共用的表格与对话框放 `panels/ledger-tables/`。现有的跨面板引用记在 `.dependency-cruiser-known-violations.json`，只许减不许增。
 - 图表包内部：`motion` → `model`（`studies` 只依赖 model 的类型）→ `render` → `primitives` → `view` → `api`；往图上加东西只走可画层。
   见 [图表的边界与不变量](packages/chart/docs/architecture/boundaries.md)。
 - 放宽一条规则要改规则文件，并说明理由；不绕开它。
@@ -205,6 +208,10 @@ CI 跑同样的几项。少过一项都不算完成。
 用 [mattpocock/skills](https://github.com/mattpocock/skills)（Claude Code 插件 `mattpocock-skills`）：`/grill-with-docs` 拷问对齐、
 `/to-spec` 写规格、`/to-tickets` 拆小票、`/implement`（内含 `/tdd`、`/code-review`）、`/pr`、`/retro`。技能是英文的，产出照本仓库的规矩用中文；
 技能跟这份指南冲突时，以这份指南为准。
+
+另有五个辅助思考的技能随仓库带在 `.claude/skills/`（不用装插件，云端会话也能用）：`grilling`、`codebase-design`、`diagnosing-bugs`
+（取自 mattpocock/skills）与 `verification-before-completion`、`receiving-code-review`（取自 obra/superpowers）。
+收了哪些、没收哪些和为什么，见 [.claude/skills/README.md](.claude/skills/README.md)。只收辅助思考的，不收流程框架。
 
 ### Issue tracker
 

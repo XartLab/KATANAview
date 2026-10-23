@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, DepthUpdate, Liquidation, Trade } from '@katanaview/chart/datafeed'
 import type { Quote24h } from '../instruments'
-import { CHUNK_BYTES, WireError, type OpInput, type OpName } from './protocol.ts'
+import { BARS_SINCE_MAX, CHUNK_BYTES, WireError, type OpInput, type OpName } from './protocol.ts'
 import { endReplay, setReplay } from './remote.ts'
+import { TRADE_COLUMN_ROWS, type TradeColumns } from './trade-columns.ts'
 import { collector, createHarness, signal, SIM1, SIM2, START, type Harness } from './test-support.ts'
 
 // 一致性测试：同一组请求分别打在「直连的数据源」和「经线路的数据源」（服务 → 文本帧 → 前端一侧）上，要求逐项相等。
@@ -120,9 +121,21 @@ describe('一致性：请求', () => {
     expect(got).toEqual(await h.direct.feed.getTrades!(request))
     const chunks = h.transport.frames.down.filter((text) => text.startsWith('{"type":"data"'))
     expect(chunks.length).toBeGreaterThan(2)
-    // 每块在超出上限的那一个元素处收尾，所以最多比上限多一个元素。
-    for (const chunk of chunks) expect(chunk.length).toBeLessThan(CHUNK_BYTES + 2000)
-    expect(chunks.reduce((sum, chunk) => sum + (JSON.parse(chunk).body as unknown[]).length, 0)).toBe(got.length)
+    for (const chunk of chunks) expect(chunk.length).toBeLessThan(CHUNK_BYTES)
+    const rows = (chunk: string) => (JSON.parse(chunk).body as TradeColumns).id.length
+    for (const chunk of chunks) expect(rows(chunk)).toBeLessThanOrEqual(TRADE_COLUMN_ROWS)
+    expect(chunks.reduce((sum, chunk) => sum + rows(chunk), 0)).toBe(got.length)
+  })
+
+  it('逐笔在线上是列式的：没有逐笔对象的键名，帧比对象式小得多', async () => {
+    const h = createHarness()
+    const request = { symbol: SIM1, ...WINDOW, limit: Infinity, signal: signal() }
+    const got = await h.remote().feed.getTrades!(request)
+    expect(got.length).toBeGreaterThan(100)
+    const down = h.transport.frames.down.filter((text) => text.startsWith('{"type":"data"')).join('')
+    expect(down).not.toContain('"bidSize"')
+    expect(down).toContain('"book":[')
+    expect(down.length).toBeLessThan(JSON.stringify(got).length / 2)
   })
 
   it('数据源报错：消息原样到前端，错误代码是 source_error；不认识的品种也一样', async () => {
@@ -304,6 +317,30 @@ describe('一致性：断线续传', () => {
     for (const bar of direct.items) expect(times.has(bar.time)).toBe(true)
     for (let index = 1; index < wire.items.length; index += 1)
       expect(wire.items[index].time).toBeGreaterThanOrEqual(wire.items[index - 1].time)
+  })
+
+  it('K 线：断得比续传上限（BARS_SINCE_MAX 根）还久，通知前端整张重取，不发残缺的尾巴；没超上限不通知', async () => {
+    const h = createHarness()
+    const got = collector<Bar>()
+    let resets = 0
+    h.remote().feed.subscribeBars({ symbol: SIM1, interval: 'M1' }, got.push, got.status, () => (resets += 1))
+    await h.transport.flush()
+    h.clock.advance(1000)
+    await h.transport.flush()
+    h.transport.drop()
+    h.clock.advance(3 * 60_000)
+    h.transport.connect()
+    await h.transport.flush()
+    expect(resets).toBe(0)
+
+    const last = got.items.at(-1)!.time
+    h.transport.drop()
+    h.clock.advance((BARS_SINCE_MAX + 100) * 60_000)
+    h.transport.connect()
+    await h.transport.flush()
+    expect(resets).toBe(1)
+    // 残缺的尾巴（上限那一段）没有发下来：到的柱里没有断线前最后一根之后紧跟的那些。
+    expect(got.items.some((bar) => bar.time > last && bar.time < last + 60 * 60_000)).toBe(false)
   })
 
   it('断线时进行中的请求以 disconnected 拒绝；断着时新请求同样；取消订阅后重连不再订回来', async () => {

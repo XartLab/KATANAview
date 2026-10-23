@@ -17,10 +17,10 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 4. Chart settings dialog（图表设置对话框） | 64 | 21 | 18 | 4 | 21 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 18 | 7 | 4 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 41 | 20 | 24 | 5 | 1 |
-| 7. Other chart experience（其他） | 25 | 13 | 4 | 8 | 0 | 0 |
+| 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 12 | 12 | 30 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **153** | **98** | **450** | **123** | **2** |
+| **合计** | **826** | **154** | **97** | **450** | **123** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -873,7 +873,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 4 | Bar Replay: Random bar | 随机起点 | 有 | 控制条「随机 K 线」：最早数据到最新一根之间随机一根 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 5 | Bar Replay: Play / Pause | 播放/暂停（Shift+↓） | 有 | 控制条「播放 / 暂停」与 Shift+↓；选好起点后先是暂停的 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 6 | Bar Replay: Forward | 前进一根（Shift+→） | 有 | 控制条「前进一根」与 Shift+→：推进一个回放周期 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 7 | Bar Replay: speed | 回放速度（9 档） | 部分 | ×1 / 2 / 5 / 10 / 30 / 60 六档（connections/replay.ts REPLAY_SPEEDS），每秒走几步；TradingView 的具体档位帮助中心没写，待核对 | [#163] | https://www.tradingview.com/features/ |
+| 7 | Bar Replay: speed | 回放速度（9 档） | 有 | ×1 / 2 / 5 / 10 / 30 / 60 / 100 / 300 / 1000 九档（connections/replay.ts REPLAY_SPEEDS），每秒走几步；×100 以上只给秒级回放周期；TradingView 的具体档位帮助中心没写，待核对 | [#163] | https://www.tradingview.com/features/ |
 | 8 | Bar Replay: update interval | 更新粒度（可选更新间隔；有分钟级和秒级历史） | 有 | 控制条「回放周期」：自动选择（单图用图表周期，全部图表取各图能整除的最大周期）或手选；秒级图最小 1 秒，分钟和日线最小 1 分钟，周线、月线只有 1 天 | — | https://www.tradingview.com/features/ |
 | 9 | Bar Replay: Jump to real-time | 回到实时 | 有 | 控制条「跳回实时」，不留会话；追上现在自动停 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 10 | Bar Replay: Continue / session memory | 续播（保存品种、周期、最后一根、回放状态；不保存图表类型和样式） | 有 | 退出（X）时会话存进工作区（随工作区存档），再按回放按钮时控制条有「继续」：品种、周期、回放时刻、速度回到当时（全部图表时每张参与的图的品种与周期也都回到当时），暂停着 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |

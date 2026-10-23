@@ -388,12 +388,12 @@ export const CHART_TYPE_GROUPS: readonly (readonly string[])[] = [
 export const CHART_TYPE_PREFIX = 'chart.type.'
 /**
  * 图型的快捷键，照 ATAS X 图表右键菜单的 Mode 子菜单（2026-10-10 在 ATAS X 里读，记在 #221）：Shift + 字母，图表获得焦点时生效。
- * 键本身在快捷键表（src/hotkeys）里；这里按图型 id 取出来，菜单上标的键读它，按键处理走 chart-keys.ts。ATAS 的 Clusters 是我们的 Footprint，Transparent candles 对到空心蜡烛（对齐表 ATAS 3）。
+ * 键本身在快捷键表（src/hotkeys）里；这里按图型 id 对到动作 ID，菜单上标的键按它现读，按键处理走 chart-keys.ts。ATAS 的 Clusters 是我们的 Footprint，Transparent candles 对到空心蜡烛（对齐表 ATAS 3）。
  */
-export const CHART_TYPE_KEYS: Readonly<Record<string, string>> = Object.fromEntries(
+export const CHART_TYPE_HOTKEYS: Readonly<Record<string, HotkeyId>> = Object.fromEntries(
   HOTKEYS.filter((def) => def.id.startsWith(CHART_TYPE_PREFIX)).map((def) => [
     def.id.slice(CHART_TYPE_PREFIX.length),
-    def.keys[0],
+    def.id,
   ]),
 )
 /**
@@ -403,29 +403,25 @@ export const CHART_TYPE_KEYS: Readonly<Record<string, string>> = Object.fromEntr
  */
 export const FOOTPRINT_PRESETS: readonly {
   label: string
-  /** 快捷键表里的动作 ID。 */
+  /** 快捷键表里的动作 ID；菜单上标的键按它现读（用户可以改，#239）。 */
   hotkey?: HotkeyId
-  keys?: string
   content?: FootprintContent
   mode?: FootprintMode
 }[] = [
-  { label: '成交量', hotkey: 'chart.footprint.volume', keys: hotkeyKeys('chart.footprint.volume'), content: 'volume' },
+  { label: '成交量', hotkey: 'chart.footprint.volume', content: 'volume' },
   {
     label: '成交笔数',
     hotkey: 'chart.footprint.trades',
-    keys: hotkeyKeys('chart.footprint.trades'),
     content: 'trades',
   },
   {
     label: 'Bid × Ask',
     hotkey: 'chart.footprint.bidAsk',
-    keys: hotkeyKeys('chart.footprint.bidAsk'),
     content: 'bidAsk',
   },
   {
     label: 'Delta 分布',
     hotkey: 'chart.footprint.deltaProfile',
-    keys: hotkeyKeys('chart.footprint.deltaProfile'),
     mode: 'deltaProfile',
   },
   { label: '成交量与 Delta', content: 'volumeDelta' },

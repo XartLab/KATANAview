@@ -103,7 +103,7 @@ describe('回放交易报告', () => {
     const journal = statsByCurrency(
       filterRows(
         rows,
-        { period: 'all', from: '', to: '', account: account.id, source: '', instrument: '', playbook: '' },
+        { period: 'all', from: '', to: '', account: account.id, source: '', instrument: '', playbook: '', fills: '' },
         0,
         utcClock,
       ),
@@ -116,7 +116,7 @@ describe('回放交易报告', () => {
     // 按来源筛回放也是同一批行
     const bySource = filterRows(
       rows,
-      { period: 'all', from: '', to: '', account: '', source: 'replay', instrument: '', playbook: '' },
+      { period: 'all', from: '', to: '', account: '', source: 'replay', instrument: '', playbook: '', fills: '' },
       0,
       utcClock,
     )

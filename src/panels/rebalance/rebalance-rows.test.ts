@@ -17,6 +17,7 @@ const trade = (extra: Partial<RebalanceTrade> = {}): RebalanceTrade => ({
   lot: '100',
   capped: false,
   limit: null,
+  limits: null,
   allocations: [{ accountId: 'a', code: 'A', name: '主', qty: '500', avail: '3000' }],
   unallocated: '0',
   fee: null,
@@ -91,6 +92,12 @@ describe('交易清单：一行一句', () => {
     })
     expect(tradeText(row('x@s', { trade: buy }), false)).toBe('买 400 @ 142.10 · A · 未取整 · 可能不成')
     expect(tradeText(row('x@s', { trade: trade({ capped: true }) }), false)).toContain('受可卖限制')
+    // 有昨收算出涨跌停价就写在句子里，在「可能不成」前面；没有就不写
+    const limits = { up: '156.31', down: '127.89' }
+    expect(tradeText(row('x@s', { trade: { ...buy, limit: null, limits } }), false)).toBe(
+      '买 400 @ 142.10 · A · 未取整 · 涨停 156.31 跌停 127.89',
+    )
+    expect(tradeText(row('x@s', { trade: { ...buy, limits } }), false)).toMatch(/跌停 127\.89 · 可能不成$/)
   })
   it('多账户写分配；没分到的写待选账户', () => {
     const many = trade({

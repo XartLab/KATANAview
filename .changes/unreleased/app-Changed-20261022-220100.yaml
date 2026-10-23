@@ -1,0 +1,5 @@
+project: app
+kind: Changed
+body: |-
+  **The Trading Journal's per-symbol, per-hour and per-weekday charts now look and behave like the other charts.** They are vertical bar charts with a price axis, a crosshair and the same theme colours; hovering a bar shows its name on the horizontal axis and its value on the price axis. The per-symbol P&L and volume-share charts, which used to be horizontal bars, are now vertical too.
+time: 2026-10-22T22:01:00Z

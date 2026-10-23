@@ -17,7 +17,10 @@ export function MenuVersionInfo() {
         <span>{APP_BUILD}构建</span>
       </div>
       <div className="kc-menu-info-row" title={service.detail}>
-        <Led state={service.led} label={service.label} />
+        {/* 灯的意思已经在旁边的字里；菜单里不放 role=img（菜单的子项只许是菜单项或分组），灯只留给眼睛。 */}
+        <span aria-hidden="true" className="kc-service-led">
+          <Led state={service.led} label={service.label} />
+        </span>
         <span>{service.label}</span>
       </div>
     </div>

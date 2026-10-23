@@ -4,7 +4,7 @@ import { lowContrast } from './contrast'
 import { SIM1, openPanel } from './support'
 
 // 设置栏的无障碍（#220，#352 起设置窗改成停靠的设置栏）：勾选框都有读屏器读得出的名字（axe 的 aria-toggle-field-name），文字与底色的对比度够 4.5:1（axe 的 color-contrast）。
-// axe 不是项目的依赖，这里直接量这两样：名字取浏览器算出来的无障碍名（toHaveAccessibleName），对比度按 WCAG 公式用算出来的文字色与
+// 整页场景的检查走 axe（e2e/a11y-regression.spec.ts）；这里要逐页、逐图层量，直接量这两样：名字取浏览器算出来的无障碍名（toHaveAccessibleName），对比度按 WCAG 公式用算出来的文字色与
 // 叠好的底色算。每个面板种类的每一页、图表上每个图层的页都量一遍（页签与标题下拉切页）。模拟行情下固定在 2026-10-08 03:00 UTC，不拍截图。
 
 const LAYERS = [

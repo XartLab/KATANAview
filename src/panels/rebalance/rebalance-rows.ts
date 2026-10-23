@@ -164,6 +164,10 @@ export function tradeParts(row: RebalanceRow, multi: boolean): TradePart[] {
   if (who) parts.push({ text: who })
   parts.push({ text: trade.lot !== null ? '整手' : '未取整' })
   if (trade.capped) parts.push({ text: '受可卖限制' })
+  if (trade.limits)
+    parts.push({
+      text: `涨停 ${formatPrice(trade.limits.up, row.pricePlaces)} 跌停 ${formatPrice(trade.limits.down, row.pricePlaces)}`,
+    })
   if (trade.limit) parts.push({ text: '可能不成', warn: true })
   return parts
 }
