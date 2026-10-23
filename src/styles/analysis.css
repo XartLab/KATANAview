@@ -276,3 +276,251 @@
   color: var(--signal-red);
   font: var(--text-caption) var(--font-sans);
 }
+
+/* 单元格里的条（#443）：进度条从左往右填；居中条照 TradingView「板块表现」，中线是 0，正的往右（涨色）、负的往左（跌色）。
+   条画在数的左边，数照样写出来，颜色只是辅助。 */
+.kc-an-table td.is-bar {
+  white-space: nowrap;
+}
+/* 数占固定宽度、靠右，条在它左边对齐成一列（不跟着数的长短挪）。 */
+.kc-an-cell-num {
+  display: inline-block;
+  min-width: 7ch;
+  text-align: right;
+}
+.kc-an-cell-bar,
+.kc-an-cell-center {
+  position: relative;
+  display: inline-block;
+  width: 56px;
+  height: 4px;
+  margin-right: 8px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  vertical-align: middle;
+  overflow: hidden;
+}
+.kc-an-cell-bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  background: var(--ink-200);
+}
+.kc-an-cell-center::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 50%;
+  width: 1px;
+  background: var(--line-200);
+}
+.kc-an-cell-center > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.kc-an-cell-center > .is-pos {
+  left: 50%;
+  background: var(--pnl-up);
+}
+.kc-an-cell-center > .is-neg {
+  right: 50%;
+  background: var(--pnl-down);
+}
+
+/* 分组列表（#443）：照 TradingView 自选的分组标题行。 */
+.kc-an-grouped tr.kc-an-group th {
+  height: 28px;
+  padding: 0;
+  border-bottom: 1px solid var(--line-100);
+  background: rgba(255, 255, 255, 0.03);
+  text-align: left;
+}
+.kc-an-group button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  color: var(--ink-100);
+  background: transparent;
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-an-group button:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+.kc-an-group button:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -1px;
+}
+.kc-an-group-chevron {
+  width: 0;
+  height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 5px solid var(--ink-300);
+  transform: rotate(90deg);
+  transition: transform 0.16s var(--ease-snappy);
+}
+.kc-an-group button[aria-expanded='false'] .kc-an-group-chevron {
+  transform: none;
+}
+.kc-an-group-title {
+  font-weight: 600;
+}
+.kc-an-group-count {
+  color: var(--ink-300);
+}
+.kc-an-group-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--ink-300);
+}
+.kc-an-group-progress .kc-an-cell-bar {
+  margin-right: 0;
+}
+.kc-an-table tr.is-muted td {
+  opacity: 0.5;
+}
+.kc-an-table tr.kc-an-subgroup td {
+  height: 22px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 筛选药丸（#443）：照 TradingView 与长桥，圆角小按钮，选中的白底黑字。 */
+.kc-an-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kc-an-pill {
+  height: 26px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--ink-200);
+  background: rgba(255, 255, 255, 0.06);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+.kc-an-pill:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.kc-an-pill[aria-pressed='true'] {
+  color: var(--bg-000);
+  background: var(--ink-100);
+}
+.kc-an-pill:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+/* 分段条（#443）：照 TradingView「市场广度」，一条按比例分段的横条，段间留 2px，下面一行段名、家数与占比。 */
+.kc-an-segbar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+}
+.kc-an-segbar-track {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+.kc-an-segbar-track > span {
+  min-width: 2px;
+  border-radius: 3px;
+  background: var(--ink-300);
+}
+.kc-an-segbar-track > .is-up {
+  background: var(--pnl-up);
+}
+.kc-an-segbar-track > .is-down {
+  background: var(--pnl-down);
+}
+.kc-an-segbar-track > .is-warn {
+  background: var(--signal-amber);
+}
+.kc-an-segbar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-segbar-legend li {
+  display: inline-flex;
+  gap: 6px;
+  color: var(--ink-100);
+}
+.kc-an-segbar-legend .kc-an-segbar-name {
+  color: var(--ink-300);
+}
+.kc-an-segbar-legend .is-up .kc-an-segbar-value {
+  color: var(--pnl-up);
+}
+.kc-an-segbar-legend .is-down .kc-an-segbar-value {
+  color: var(--pnl-down);
+}
+.kc-an-segbar-legend .is-warn .kc-an-segbar-value {
+  color: var(--signal-amber);
+}
+
+/* 进度条加一句解释（#443）：照 TradingView 的进度条与长桥的「情绪」。 */
+.kc-an-gauge {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+}
+.kc-an-gauge-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.kc-an-gauge-value {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-gauge-value.is-unavailable {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-an-gauge-track {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.kc-an-gauge-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+  background: var(--signal-orange);
+}
+.kc-an-gauge-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 16px;
+}

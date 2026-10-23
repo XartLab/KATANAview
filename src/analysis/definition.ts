@@ -27,6 +27,10 @@ export const COMPONENT_NAMES: readonly string[] = [
   'Text',
   'Readout',
   'Table',
+  'GroupedList',
+  'FilterPills',
+  'SegmentBar',
+  'Gauge',
   'Sparkline',
   'Histogram',
   'Badge',
@@ -58,6 +62,9 @@ function strings(value: unknown, out: string[] = []): string[] {
 const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   Readout: ['value'],
   Table: ['rows'],
+  GroupedList: ['rows'],
+  SegmentBar: ['rows'],
+  Gauge: ['value'],
   Sparkline: ['values'],
   Histogram: ['values'],
 }
@@ -91,6 +98,11 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
       const given = item[prop]
       if (!isObject(given) || typeof given.call !== 'string')
         problems.push(`组件 ${item.id} 的 ${prop} 要来自平台函数（{ "call": … }），不能写死或绑到数据模型`)
+    }
+    if (item.component === 'FilterPills') {
+      const bound = item.value
+      if (!isObject(bound) || typeof bound.path !== 'string')
+        problems.push(`组件 ${item.id} 的 value 要绑到数据模型的路径（{ "path": "/…" }），别的组件按它筛`)
     }
   }
   if (components?.length && !ids.has('root')) problems.push('没有根组件（id 为 root 的那个）')

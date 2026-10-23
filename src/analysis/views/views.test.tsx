@@ -3,11 +3,20 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { histogram } from '../calc'
 import { formatValue, unavailable } from '../format'
+import { groupRows } from '../groups'
 import { autoColumns, tableData } from '../table-rows'
+import { FilterPillsView } from './FilterPillsView'
+import { GaugeView } from './GaugeView'
+import { GroupedListView } from './GroupedListView'
+import { SegmentBarView } from './SegmentBarView'
 import { HistogramView } from './HistogramView'
 import { ReadoutView } from './ReadoutView'
 import { SparklineView } from './SparklineView'
 import { TableView } from './TableView'
+
+/** 渲染成字符串，去掉 React 在相邻文字之间插的注释，好按用户看到的字断言。 */
+const textOf = (node: Parameters<typeof renderToStaticMarkup>[0]) =>
+  renderToStaticMarkup(node).replaceAll('<!-- -->', '')
 
 describe('分析组件的画法', () => {
   it('读数：百分比按正负上色，没有值写「—」', () => {
@@ -103,5 +112,104 @@ describe('分析组件的画法', () => {
     expect(html).toContain('is-num is-up">+10.00%')
     expect(html).toContain('is-num">3.50%')
     expect(html).toMatch(/is-num">\d\d:\d\d:\d\d</)
+  })
+
+  it('单元格的数据项：徽标按值上色，进度条按 max 填，居中条按这一列最大的绝对值（#443）', () => {
+    const rows = [
+      { status: 'sealed', rate: 0.25, change: 0.04 },
+      { status: 'broken', rate: 0.5, change: -0.02 },
+    ]
+    const columns = [
+      {
+        key: 'status',
+        label: 'Status',
+        item: 'badge' as const,
+        tones: { sealed: 'up' as const, broken: 'warn' as const },
+      },
+      { key: 'rate', label: 'Rate', format: 'percent' as const, signed: false, item: 'bar' as const, max: 0.5 },
+      { key: 'change', label: 'Change', format: 'percent' as const, item: 'centerBar' as const },
+    ]
+    const html = renderToStaticMarkup(<TableView columns={columns} rows={rows} />)
+    expect(html).toContain('<span class="kc-an-badge is-up">sealed</span>')
+    expect(html).toContain('<span class="kc-an-badge is-warn">broken</span>')
+    expect(html).toContain('style="width:50%"></span></span><span class="kc-an-cell-num">25.00%')
+    expect(html).toContain('style="width:100%"></span></span><span class="kc-an-cell-num">50.00%')
+    expect(html).toContain('<span class="is-pos" style="width:50%"></span>')
+    expect(html).toContain('<span class="is-neg" style="width:25%"></span>')
+  })
+
+  it('分组列表：第一组是值最大的，标题写组名、个数与进度，淡的放组尾（#443）', () => {
+    const rows = [
+      { symbol: 'a', tier: 1, status: 'sealed', promoted: 5, candidates: 20 },
+      { symbol: 'b', tier: 2, status: 'sealed', promoted: 1, candidates: 4 },
+      { symbol: 'c', tier: 2, status: 'missed', promoted: 1, candidates: 4 },
+    ]
+    const groups = groupRows(rows, { groupBy: 'tier', mutedField: 'status', mutedValues: ['missed'] })
+    const html = textOf(
+      <GroupedListView
+        columns={[{ key: 'symbol', label: 'Symbol' }]}
+        groups={groups}
+        template="{value} up"
+        progress={{ label: 'Promoted', done: 'promoted', total: 'candidates' }}
+        mutedLabel="Missed"
+      />,
+    )
+    const titles = [...html.matchAll(/kc-an-group-title">([^<]+)</g)].map((match) => match[1])
+    expect(titles).toEqual(['2 up', '1 up'])
+    expect(html).toContain('Promoted 1/4')
+    expect(html).toContain('Missed · 1')
+    expect(html).toContain('class="is-muted"><td>c</td>')
+    expect(html.match(/<tbody>/g)).toHaveLength(2)
+  })
+
+  it('筛选药丸：选中的 aria-pressed；单选再点选中的回到全部，多选各自开关', () => {
+    const options = [
+      { label: 'Sealed', value: 'sealed' },
+      { label: 'Broken', value: 'broken' },
+    ]
+    const html = renderToStaticMarkup(
+      <FilterPillsView label="Status" options={options} value={['broken']} onValue={() => {}} />,
+    )
+    expect(html).toContain('aria-pressed="false">Sealed')
+    expect(html).toContain('aria-pressed="true">Broken')
+  })
+
+  it('分段条：按家数比例分段，每段写家数和占比；总数是 0 时写原因', () => {
+    const segments = [
+      { label: 'Up', value: 30, tone: 'up' as const },
+      { label: 'Flat', value: 10, tone: 'neutral' as const },
+      { label: 'Down', value: 60, tone: 'down' as const },
+    ]
+    const html = renderToStaticMarkup(<SegmentBarView label="Breadth" segments={segments} />)
+    expect(html).toContain('class="is-up" style="flex-grow:30;flex-basis:0"')
+    expect(html).toContain('class="is-down" style="flex-grow:60;flex-basis:0"')
+    expect(html).toContain('30 · 30.0%')
+    expect(html).toContain('60 · 60.0%')
+    const empty = renderToStaticMarkup(
+      <SegmentBarView segments={segments.map((segment) => ({ ...segment, value: 0 }))} reason="not ready" />,
+    )
+    expect(empty).not.toContain('kc-an-segbar-track')
+    expect(empty).toContain('not ready')
+  })
+
+  it('进度条：标出数的位置、档位词与说明；取不到时写原因、不画填充', () => {
+    const html = renderToStaticMarkup(
+      <GaugeView
+        label="Seal rate"
+        value={formatValue(0.72, 'percent', { signed: false })}
+        share={0.72}
+        level="Warm"
+        note="limit-up / (limit-up + broken)"
+      />,
+    )
+    expect(html).toContain('kc-an-gauge-value">72.00%')
+    expect(html).toContain('style="width:72%"')
+    expect(html).toContain('kc-an-badge is-neutral">Warm')
+    expect(html).toContain('kc-an-gauge-note">limit-up / (limit-up + broken)')
+    const missing = renderToStaticMarkup(
+      <GaugeView label="Seal rate" value={formatValue(unavailable('not ready'), 'percent')} share={null} />,
+    )
+    expect(missing).toContain('is-unavailable">not ready')
+    expect(missing).not.toContain('kc-an-gauge-fill')
   })
 })

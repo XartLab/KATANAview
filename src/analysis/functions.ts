@@ -372,6 +372,33 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
     },
   )
 
+  const field = createFunctionImplementation(
+    {
+      name: 'field',
+      returnType: 'any',
+      description:
+        '表里的一格：values 是一列对象（如 stats）或 query 的结果，name 是字段，row 是第几行（从 0 起，默认 0）。给 Readout、Gauge 显示表里的一个数用。',
+      schema: z.object({
+        values: DynamicValueSchema.optional(),
+        name: DynamicStringSchema,
+        row: DynamicNumberSchema.optional(),
+      }),
+    },
+    (args) => {
+      const reason = reasonIn<unknown>(args.values)
+      if (reason !== undefined) return reason
+      const table = args.values as unknown
+      const rows =
+        typeof table === 'object' && table !== null && !Array.isArray(table) && 'rows' in table ? table.rows : table
+      const index = typeof args.row === 'number' ? Math.floor(args.row) : 0
+      const item = Array.isArray(rows) ? (rows[index] as unknown) : undefined
+      const name = text(args.name)
+      return absent(
+        typeof item === 'object' && item !== null && name in item ? (item as Record<string, unknown>)[name] : undefined,
+      )
+    },
+  )
+
   const link = createFunctionImplementation(
     {
       name: 'link',
@@ -387,5 +414,5 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
     },
   )
 
-  return [quote, closes, stats, query, returns, vol, drawdown, corr, last, change, link]
+  return [quote, closes, stats, query, field, returns, vol, drawdown, corr, last, change, link]
 }

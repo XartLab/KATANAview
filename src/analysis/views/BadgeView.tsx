@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-export type BadgeTone = 'neutral' | 'up' | 'down' | 'warn'
+import type { BadgeTone } from '../table-rows'
 
 /** 小牌子：状态、标签。颜色只是辅助，意思写在字里。 */
 export function BadgeView({ text, tone = 'neutral' }: { text: string; tone?: BadgeTone }) {

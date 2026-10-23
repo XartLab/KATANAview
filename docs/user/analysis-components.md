@@ -64,7 +64,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `/interval` | 设置里的周期（`M5`、`H1`、`D` 这样的写法） |
 | `/count` | 设置里的根数 |
 
-渲染之前先校验，不合规的整份不画、列出原因：目录外的组件、读数 / 表格 / 走势 / 分布显示的数不是平台函数调用（写死或绑到数据模型）、没有根、引用了不存在的子组件、`id` 重复、任何地方出现网址、超过 64 000 个字符或 200 个组件。
+渲染之前先校验，不合规的整份不画、列出原因：目录外的组件、读数 / 表格 / 分组列表 / 分段条 / 进度条 / 走势 / 分布显示的数不是平台函数调用（写死或绑到数据模型）、筛选药丸的 `value` 没有绑到路径、没有根、引用了不存在的子组件、`id` 重复、任何地方出现网址、超过 64 000 个字符或 200 个组件。
 
 ## 组件
 
@@ -74,6 +74,10 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `Text` | `text`、`variant`（`title` / `body` / `note`） | 小标题、正文、说明与出处 |
 | `Readout` | `label`、`value`、`format`、`digits`、`signed`、`size`（`sm` / `lg`） | 读数；`lg` 只给最要紧的那个数 |
 | `Table` | `columns`（可选；`key`、`label`、`format`、`digits`、`signed`）、`rows`、`link`、`sortBy`、`descending`、`absolute`、`limit` | 一个对象一行；给了 `link`（哪个字段是品种）就能点行联动；`absolute` 按绝对值排。`rows` 绑 `query` 的结果时可以不写 `columns`，按字段说明出列（见下） |
+| `GroupedList` | 跟 `Table` 一样的列与行，加 `groupBy`、`groupLabel`、`progress`（`label`、`done`、`total`）、`mutedField`、`mutedValues`、`mutedLabel` | 分组列表，见下 |
+| `FilterPills` | `label`、`value`（绑路径）、`options`（`label`、`value`），或 `rows` 加 `field`；`multiple` | 筛选药丸，见下 |
+| `SegmentBar` | `label`、`rows`、`segments`（`label`、`field`、`tone`） | 分段条，见下 |
+| `Gauge` | `label`、`value`、`min`（默认 0）、`max`（默认 1）、`format`、`digits`、`level`、`note` | 进度条加一句解释，见下 |
 | `Sparkline` | `values`、`label` | 一列数从旧到新，按头尾涨跌上色 |
 | `Histogram` | `values`、`bins`（默认 30）、`signed`、`format`、`label` | 等宽分组；`signed` 时按正负上色并标出 0 |
 | `Badge` | `text`、`tone`（`neutral` / `up` / `down` / `warn`） | 小牌子；意思写在字里，颜色只是辅助 |
@@ -82,6 +86,24 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 数字的写法（`format`）：`price` 价格（照大小给位数）、`percent` 百分比（值是小数，0.025 写成 +2.50%，默认带正负号并上色）、
 `number` 一般数字（默认两位小数）、`compact` 紧凑（1.2K、3.4M）、`auto` 照大小挑（一百万以上紧凑写，以下按价格写）、
 `time` 毫秒时间戳（按显示时区写成时分秒）。波动这类不分正负的数写 `"signed": false`。
+
+**单元格的数据项。** 列可以写 `item`：`readout` 读数（默认）；`badge` 徽标，颜色按 `tones`（值 → `neutral` / `up` / `down` / `warn`）查；
+`bar` 进度条，从 0 填到 `max`（默认 1）；`centerBar` 以 0 为中线的正负条（照 TradingView「板块表现」），正的往右、负的往左，长度按这一列绝对值最大的数。
+条画在数的左边，数照样写出来。表格与分组列表都可以写 `filterField` 和 `filterValues`：只留那个字段的值在 `filterValues` 里的行，
+`filterValues` 绑到筛选药丸写的路径，空的不筛。
+
+**分组列表（`GroupedList`）。** 照 TradingView 自选的分组标题行：按 `groupBy` 分组，组按值从大到小；标题行写「组名 · 个数」，
+组名用 `groupLabel` 模板（`{value}` 换成分组的值，如 `"{value}板"`）；`progress` 在标题行右边写一个进度，取组里第一行的两个字段
+（如「晋级 8/33」）。点标题行折叠。`mutedField` 是 `mutedValues` 里的值的行放到组尾、淡一些，前面一行小标题写 `mutedLabel`（如「没接上」）。
+
+**筛选药丸（`FilterPills`）。** 一排圆角小按钮，选中的白底。`value` 必须绑到数据模型的一个路径（如 `{ "path": "/status" }`，初值写在 `dataModel` 里），
+别的组件的 `filterValues` 绑同一个路径就跟着筛。默认单选，再点一下选中的回到全部；`multiple` 多选。药丸可以写死在 `options` 里，
+也可以从数据取（`rows` 加 `field`，每个不同的值一个，按出现次数从多到少）。
+
+**分段条（`SegmentBar`）。** 照 TradingView「市场广度」：取 `rows` 的第一行，每段一个字段，按家数比例画一条横条，下面写「段名 家数 · 占比」。
+
+**进度条（`Gauge`）。** 照 TradingView 的进度条和长桥的「情绪」：名字、数、档位词（`level`），一条从 `min` 到 `max` 的进度条，
+下面一句 `note` 说明这个数怎么来的。取表里的一个数用平台函数 `field`。
 
 **表格自动出列。** `Table` 不写 `columns`、`rows` 绑 `query` 的结果时，按数据集的字段说明出列：表头是字段的名字，有单位的带在括号里
 （`Price (CNY)`）；百分比按 `percent` 写，名字里带 change 的（涨跌幅）带正负号并上色，换手、振幅这类不带；时间按 `time` 写；其余数按 `auto` 写。
@@ -103,6 +125,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `maxDrawdown` | `values`（价格） | 从此前最高点跌下去最深的一次，负的小数 |
 | `correlation` | `a`、`b` | 皮尔逊相关，按末尾对齐；比较两个品种时传收益 |
 | `last` / `change` | `values` | 最后一个数 / 从第一个到最后一个的涨跌 |
+| `field` | `values`（一列对象或 `query` 的结果）、`name`、`row`（从 0 起，默认 0） | 表里的一格；给 `Readout`、`Gauge` 显示表里的一个数 |
 | `link` | `symbol` | 同一联动组的面板换到这个品种；只在用户点了以后调 |
 
 纯计算（收益、标准差、波动、回撤、相关、分组）不碰网络、时钟、存储，金样例在 `src/analysis/calc.vectors.json`。

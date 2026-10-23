@@ -25,7 +25,8 @@ describe('给 Agent 看的分析工具说明', () => {
     expect(tools[0].kind === 'tool' && tools[0].check.ok).toBe(true)
   })
 
+  // 预算随目录长：#443 加了分组列表、药丸、分段条、进度条与 field 函数，从 6000 放到 8000。
   it('够短：每个新对话都附一次', () => {
-    expect(guide.length).toBeLessThan(6000)
+    expect(guide.length).toBeLessThan(8000)
   })
 })
