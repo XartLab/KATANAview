@@ -124,6 +124,7 @@ import {
 } from './model'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
+import { buildLayout, type WorkspaceSpec } from './workspace-spec'
 import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
 
 export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
@@ -395,9 +396,9 @@ export function createConsoleController(
    */
   const tryOn = (
     who: { agent: string; agentName: string; workspaceId: string },
-    run: () => ActionResult & { widgetId?: string },
+    run: () => ActionResult & { widgetId?: string; ids?: string[] },
     widgetId?: string,
-  ): (ActionResult & { widgetId?: string }) | null => {
+  ): (ActionResult & { widgetId?: string; ids?: string[] }) | null => {
     const current = store.state.trial
     if (current ? current.agent !== who.agent || current.workspaceId !== who.workspaceId : false) return null
     if (!current) {
@@ -414,13 +415,13 @@ export function createConsoleController(
       if (trial.changes === 0) endTrial('没改成，结束了')
       return result
     }
-    const mark = result.widgetId ?? widgetId
+    const marks = result.ids ?? [result.widgetId ?? widgetId].filter((id): id is string => !!id)
     store.setState((state) => ({
       ...state,
       trial: {
         ...trial,
         changes: trial.changes + 1,
-        marked: mark && !trial.marked.includes(mark) ? [...trial.marked, mark] : trial.marked,
+        marked: [...trial.marked, ...marks.filter((id) => !trial.marked.includes(id))],
       },
     }))
     return result
@@ -1214,6 +1215,34 @@ export function createConsoleController(
     },
     togglePinned: (workspaceId: string, kind: PanelKind) =>
       update((current) => togglePinned(current, workspaceId, kind)),
+    /**
+     * 按工作区规格把整个工作区换掉（#659）：分割树、每格的面板、联动组，可带名字与联动同步项。规格要先经 parseWorkspaceSpec 校验。
+     * 返回新面板的 id。
+     */
+    setWorkspaceLayout: (workspaceId: string, spec: WorkspaceSpec): { ok: true; ids: string[] } | ActionResult => {
+      if (!hasWorkspace(workspaceId)) return fail('工作区不存在')
+      const layout = buildLayout(spec, newInstance)
+      update((current) => ({
+        ...current,
+        workspaces: current.workspaces.map((workspace) =>
+          workspace.id === workspaceId
+            ? {
+                ...workspace,
+                layout,
+                ...(spec.name ? { name: spec.name.trim() } : {}),
+                sync: { ...workspace.sync, ...spec.sync },
+              }
+            : workspace,
+        ),
+      }))
+      const ids = layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
+      // 开着设置栏的那个面板没了，设置栏跟着关。
+      const dock = store.state.settingsDock
+      if (dock && findWidget(store.state.workspace, dock.widgetId) === null)
+        store.setState((current) => ({ ...current, settingsDock: null }))
+      log.info('workspace', `按规格搭好工作区：${workspaceName(workspaceId)}，${layout.panes.length} 格`)
+      return { ok: true, ids }
+    },
     addWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind): string | null => {
       if (!isPanelKind(kind)) return null
       const instance = newInstance(kind)

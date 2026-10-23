@@ -78,3 +78,50 @@ test('agent-trial-accept', async ({ page }) => {
   await page.reload()
   await expect(page.getByRole('button', { name: '选择品种' })).toBeVisible()
 })
+
+// 一次交出整个工作区（#659）：Agent 交一份三格的规格（左自选，右上图表、右下盘口，同一联动组）→ 试穿 → 接受 →
+// 刷新后三格都在；联动生效：给图表换品种，三格都跟着。
+test('agent-trial-whole-workspace', async ({ page }) => {
+  await open(page)
+  const desk = {
+    name: '复盘台',
+    layout: {
+      split: 'row',
+      ratio: 0.3,
+      children: [
+        { panels: [{ kind: 'watchlist', group: 'A' }] },
+        {
+          split: 'column',
+          children: [{ panels: [{ kind: 'chart', group: 'A' }] }, { panels: [{ kind: 'dom', group: 'A' }] }],
+        },
+      ],
+    },
+  }
+  const result = await page.evaluate(
+    (spec) => window.katana!.connect({ kind: 'script', name: 'e2e' }).setWorkspace(spec),
+    desk,
+  )
+  expect(result).toMatchObject({ ok: true, status: 'trial' })
+  const bar = page.getByRole('region', { name: 'Agent 试穿' })
+  await expect(page.locator('.kc-pane').getByText('试穿', { exact: true })).toHaveCount(3)
+  const tabs = page.getByRole('navigation', { name: '工作区' })
+  await expect(tabs.getByText('复盘台')).toBeVisible()
+  expect(await savedKinds(page)).toEqual([])
+  await bar.getByRole('button', { name: '接受' }).click()
+  await expect(bar).toBeHidden()
+
+  await page.reload()
+  await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
+  expect(await savedKinds(page)).toEqual(['watchlist', 'chart', 'dom'])
+  await expect(tabs.getByText('复盘台')).toBeVisible()
+  await expect(page.locator('.kc-pane')).toHaveCount(3)
+  // 联动：给图表换品种（又是一次试穿），三格看的都是它。
+  const symbols = await page.evaluate(() => {
+    const agent = window.katana!.connect({ kind: 'script', name: 'e2e' })
+    const panes = agent.describe().workspaces[0].panes
+    agent.exec(panes[1].widgets[0].id, { type: 'symbol', symbol: 'BTCUSDT@binance' })
+    return agent.describe().workspaces[0].panes.map((pane) => pane.widgets[0].symbol)
+  })
+  expect(symbols).toEqual(['BTCUSDT@binance', 'BTCUSDT@binance', 'BTCUSDT@binance'])
+  await expect(page.getByRole('button', { name: /BTCUSDT/ }).first()).toBeVisible()
+})

@@ -21,8 +21,8 @@ k.describe()
   说明见 [Agent 权限](agent-permissions.md)。
 - 被拒的读会抛 `AgentDenied`，被拒的写返回 `{ ok: false, code: 'denied', message }`，message 写明缺哪项、在哪里开。
 - 权限是「先问」的写，不立刻执行：返回 `{ ok: true, status: 'pending', id }`，人在界面里接受后才执行；用 `pending()` 看结果。
-- 例外是**试穿**（决策记录 0037）：「改面板与工作区」是「先问」时，改当前工作区的 `addPanel`、`exec` 立刻画在工作台上，
-  返回 `{ ok: true, status: 'trial', message }`（`addPanel` 另带 `widgetId`），但不存进工作区。人在顶上的提示条点「接受」才存；
+- 例外是**试穿**（决策记录 0037）：「改面板与工作区」是「先问」时，改当前工作区的 `addPanel`、`setWorkspace`、`exec` 立刻画在工作台上，
+  返回 `{ ok: true, status: 'trial', message }`（`addPanel` 另带 `widgetId`，`setWorkspace` 另带 `ids`），但不存进工作区。人在顶上的提示条点「接受」才存；
   点「还原」、切走工作区或关掉窗口，就回到试穿前。试穿没结束时同一个 Agent 再改，叠进这一次。改的不是当前工作区、牵涉所有工作区
   （共用模板簿的操作），或者另一个 Agent 正在试穿，照旧进待确认。
 - 下面各调用的权限归属见 [Agent 权限](agent-permissions.md#每个调用要哪项权限)。
@@ -55,6 +55,7 @@ k.describe()
 | 接口 | 做什么 |
 |---|---|
 | `addPanel(kind, { workspaceId?, paneId? })` | 在工作区的格子里加一个面板，返回 `widgetId`。 |
+| `setWorkspace(spec, { workspaceId? })` | 一次交出整个工作区：分割树、每格放什么面板、哪几格同一联动组（见下）。不写工作区就是当前工作区，那个工作区原来的格子整个换掉。整份先校验，有一处不对就什么都不改，返回 `{ ok: false, message, problems }`，`problems` 逐条写出哪里不对；对了返回新面板的 `ids`。记日志。 |
 | `exec(widgetId, action)` | 对面板执行一个 `PanelAction`（改设置、换品种、联动组、列、工具条、图层、模板），返回 `{ ok, message? }`，并记日志。 |
 | `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`。新建与复制的结果带新列表的 `id`；记日志。 |
 | `symbolFavorite(action)` | 改品种收藏：`toggle`（`base`）、`set`（`base`、`on`）、`clear`；最多 200 个；记日志。 |
@@ -73,6 +74,28 @@ k.watchlist({ type: 'sort', list, sort: { column: 'change', descending: true } }
 ```
 
 自选列表最多 50 个、每个最多 250 个品种；最后一个列表删不掉。
+
+`setWorkspace` 的规格是 `{ name?, layout, sync? }`。`layout` 是一棵二分的分割树（照 Tern 的 `layout:tab`）：
+
+- 一格是 `{ panels: [{ kind, symbol?, group?, title? }, …] }`，1 到 8 个面板，多个就是同一格里的标签。`kind` 取 `catalog()` 里的，
+  `group` 是联动组 `A`、`B`、`C`、`D`。同一联动组只能写一个品种，组里没写品种的面板也看它。
+- 一次分割是 `{ split: 'row' | 'column', ratio?, children: [甲, 乙] }`：`row` 左右分、`column` 上下分，`ratio` 是第一格占的比例（0.1 到 0.9，默认 0.5）。
+- 最多 16 格。`name` 改工作区的名字；`sync` 是联动组还同步什么（`interval`、`crosshair`、`time`、`drawings`，true / false）。
+
+```js
+// 「帮我搭一个复盘台」：左边自选，右边上图表、下盘口，三格同一联动组
+k.setWorkspace({
+  name: '复盘台',
+  layout: {
+    split: 'row',
+    ratio: 0.3,
+    children: [
+      { panels: [{ kind: 'watchlist', group: 'A' }] },
+      { split: 'column', children: [{ panels: [{ kind: 'chart', group: 'A' }] }, { panels: [{ kind: 'dom', group: 'A' }] }] },
+    ],
+  },
+})
+```
 
 ```js
 k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100000, repeat: 'once', note: '突破' })
