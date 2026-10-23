@@ -107,10 +107,22 @@ describe('车道隔离', () => {
 
     // A 订阅实时 K 线；拨 A 的时钟，B 不受影响（B 的最后一根不变，B 的连接上没有新帧）。
     const pushed: number[] = []
-    sourceA.feed.subscribeBars({ symbol: SIM1, interval: 'M1' }, (bar) => pushed.push(bar.time))
+    const readyA = new Promise<void>((resolve) => {
+      sourceA.feed.subscribeBars({ symbol: SIM1, interval: 'M1' }, (bar) => {
+        pushed.push(bar.time)
+        resolve()
+      })
+    })
     const quietB: number[] = []
-    sourceB.feed.subscribeBars({ symbol: SIM1, interval: 'M1' }, (bar) => quietB.push(bar.time))
-    await wait(50)
+    const readyB = new Promise<void>((resolve) => {
+      sourceB.feed.subscribeBars({ symbol: SIM1, interval: 'M1' }, (bar) => {
+        quietB.push(bar.time)
+        resolve()
+      })
+    })
+    await Promise.all([readyA, readyB])
+    expect(pushed.at(-1)).toBe(minuteOf(T1))
+    expect(quietB.at(-1)).toBe(minuteOf(T2))
     const before = { a: pushed.length, b: quietB.length }
     expect((await control(port, 'POST', `/__test/lanes/${a.lane}/clock`, { now: T1 + 5 * MINUTE })).status).toBe(200)
     // 设时间的请求回来时，该推的已经写出去了：片刻之内就收到，不用等定时器。
