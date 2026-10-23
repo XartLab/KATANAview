@@ -49,10 +49,12 @@ describe('参数校验', () => {
     expect(replayClockSchema.safeParse({ ...ok, extra: 1 }).success).toBe(false)
   })
 
-  it('数据源声明：能力键必须是已知的；没写的能力就是没有', () => {
+  it('数据源声明：不认识的能力键丢掉、数据源照收（加能力键不升协议版本）；没写的能力就是没有', () => {
     const info = sourceInfo(['depth'])
     expect(sourceInfoSchema.parse(JSON.parse(JSON.stringify(info)))).toEqual(info)
-    expect(sourceInfoSchema.safeParse({ ...info, capabilities: { nothing: { ok: true } } }).success).toBe(false)
+    const newer = sourceInfoSchema.parse({ ...info, capabilities: { ...info.capabilities, nothing: { ok: true } } })
+    expect(newer.capabilities).toEqual(info.capabilities)
+    expect(sourceInfoSchema.safeParse({ ...info, capabilities: { bars: { ok: 'yes' } } }).success).toBe(false)
     expect(hasCapability(info, 'bars')).toBe(true)
     expect(hasCapability(info, 'depth')).toBe(false)
     expect(hasCapability({ ...info, capabilities: {} }, 'bars')).toBe(false)

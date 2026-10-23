@@ -139,7 +139,6 @@
   "src/panels/chart/IndicatorDialog.tsx",
   "src/panels/chart/IntervalInputDialog.tsx",
   "src/panels/chart/LegendInterval.tsx",
-  "src/panels/chart/ObjectTreeDialog.tsx",
   "src/panels/chart/RangeBar.tsx",
   "src/panels/chart/ReplayBar.tsx",
   "src/panels/chart/ReplayDateDialog.tsx",

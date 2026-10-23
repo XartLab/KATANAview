@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
+import { querySimDataset } from '../packages/market/src/sim/dataset'
 import { FIXED_TIME, SIM1, expectPanel, openPanel, setTime } from './support'
 
 // 分析组件（决策记录 0011）：两份内置工具接模拟行情，2026-10-08 03:00 UTC 这一刻的数。时间固定时模拟行情不动，画面每次一样；
@@ -117,4 +118,36 @@ test('analysis-agent-tool-broken', async ({ page }) => {
   })
   await expect(page.getByRole('status')).toContainText('组件 root 的类型不在目录里：Iframe')
   await expect(page.locator('.kc-an-readout')).toHaveCount(0)
+})
+
+// 只用 query 加表格的工具（#442）：取服务测试车道里的模拟数据集「涨跌排行」，不写列，按字段说明出列；断开数据源后照实说缺哪个连接。
+const moversTool = {
+  title: 'Movers',
+  components: [
+    { id: 'root', component: 'Column', children: ['table'] },
+    { id: 'table', component: 'Table', rows: { call: 'query', args: { dataset: 'sim.movers', params: { count: 3 } } } },
+  ],
+}
+
+test('analysis-dataset', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'analysis',
+    symbol: null,
+    width: 560,
+    height: 220,
+    settings: { definition: JSON.stringify(moversTool) },
+  })
+  const table = page.locator('.kc-an-table')
+  await expect(table.locator('thead th')).toHaveText(['Symbol', 'Name', 'Last', 'Change'])
+  const expected = (await querySimDataset({ now: () => FIXED_TIME }, 'sim.movers', { count: 3 })).rows
+  const rows = table.locator('tbody tr')
+  await expect(rows).toHaveCount(3)
+  await expect(rows.first().locator('td').first()).toHaveText(String(expected[0].symbol))
+  const change = expected[0].changePercent as number
+  await expect(rows.first().locator('td').nth(3)).toHaveText(
+    `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(2)}%`,
+  )
+  await page.evaluate(() => window.panelHarness.setConnection('service:sim', false))
+  await expect(page.getByRole('status')).toContainText('没有连接提供「Simulated movers」')
+  await expect(page.locator('.kc-an-table')).toHaveCount(0)
 })

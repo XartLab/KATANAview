@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 涨停四池（#627）：解析（单位、时间、代码 → ref、各池的列）、取不到的几种原因，以及整个连接器打在假上游上取一次。不连外网。
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { CN_POOLS, WireError, type ServiceClock } from '@katanaview/market/wire'
+import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
+import { UpstreamError } from './http.ts'
+import { ashareAdapter, ashareInfo } from './index.ts'
+import { parsePool, previousTradingDay, sealTime, stockRef } from './pools.ts'
+
+const utc = (text: string) => Date.parse(`${text}Z`)
+/** 2026-10-22（周四）北京时间 20:00。 */
+const EVENING = utc('2026-10-22T12:00:00')
+const signal = new AbortController().signal
+const clock: ServiceClock = { now: () => EVENING, every: () => () => {} }
+
+let fake: FakeAshare | undefined
+afterEach(async () => {
+  await fake?.close()
+  fake = undefined
+})
+
+const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
+
+/** 连接器用一个假 fetch：每个请求都回 body，记下请求的地址。 */
+function stubbed(body: unknown, at = EVENING) {
+  const urls: string[] = []
+  const fetch = (async (input: string | URL) => {
+    urls.push(input.toString())
+    return json(body)
+  }) as typeof globalThis.fetch
+  return { urls, source: ashareAdapter({ fetch, now: () => at }).open(clock) }
+}
+
+async function reasonOf(promise: Promise<unknown>) {
+  const error = await promise.then(
+    () => null,
+    (caught: unknown) => caught,
+  )
+  expect(error).toBeInstanceOf(WireError)
+  return { code: (error as WireError).code, reason: (error as WireError).reason }
+}
+
+const ZT_ROW = {
+  c: '600519',
+  m: 1,
+  n: '贵州茅台',
+  p: 1_650_000,
+  zdp: 10.0,
+  amount: 1_234_567_890,
+  ltsz: 98_765_432_100,
+  tshare: 123_456_789_000,
+  hs: 3.21,
+  lbc: 2,
+  fbt: 93_000,
+  lbt: 101_502,
+  fund: 500_000_000,
+  zbc: 1,
+  hybk: '酿酒行业',
+  zttj: { days: 3, ct: 2 },
+}
+
+describe('解析', () => {
+  it('涨停池：价格除以 1000，金额是元，首封 / 末封是那天北京时间的时刻，「N 天 M 板」拆成两列，代码换成 ref', () => {
+    const result = parsePool('cn.limitUp', '2026-10-22', { rc: 0, data: { qdate: 20261022, pool: [ZT_ROW] } })
+    expect(result).toEqual({
+      kind: 'rows',
+      rows: [
+        {
+          symbol: '600519@sse',
+          name: '贵州茅台',
+          price: 1650,
+          changePercent: 10,
+          amount: 1_234_567_890,
+          floatMarketCap: 98_765_432_100,
+          marketCap: 123_456_789_000,
+          turnoverRate: 3.21,
+          industry: '酿酒行业',
+          streak: 2,
+          firstSealedAt: utc('2026-10-22T01:30:00'),
+          lastSealedAt: utc('2026-10-22T02:15:02'),
+          sealAmount: 500_000_000,
+          breaks: 1,
+          statDays: 3,
+          statCount: 2,
+        },
+      ],
+    })
+  })
+
+  it('每个池的列和标准定义的字段一一对上（不多不少）', () => {
+    const raw = { ...ZT_ROW, ztp: 1_650_000, zf: 8, zs: 0.2, days: 2, oc: 0, ylbc: 1, yfbt: 145_701 }
+    for (const definition of CN_POOLS) {
+      const result = parsePool(definition.id as never, '2026-10-22', {
+        rc: 0,
+        data: { qdate: '20261022', pool: [raw] },
+      })
+      if (result.kind !== 'rows') throw new Error('应当有行')
+      expect(Object.keys(result.rows[0]).sort()).toEqual(definition.fields.map((field) => field.name).sort())
+    }
+  })
+
+  it('跌停池的连续跌停与开板次数；昨日涨停的封板时刻落在上一个交易日（国庆后第一天落到节前）', () => {
+    const down = parsePool('cn.limitDown', '2026-10-22', {
+      rc: 0,
+      data: { qdate: 20261022, pool: [{ ...ZT_ROW, c: '000004', days: 2, oc: 1, lbt: 140_501 }] },
+    })
+    expect(down.kind === 'rows' && down.rows[0]).toMatchObject({ symbol: '000004@szse', streak: 2, opens: 1 })
+    expect(previousTradingDay('2026-10-08')).toBe('2026-09-30')
+    const prev = parsePool('cn.prevLimitUp', '2026-10-08', {
+      rc: 0,
+      data: { qdate: 20261008, pool: [{ ...ZT_ROW, c: '920992', ylbc: 1, yfbt: 145_701 }] },
+    })
+    expect(prev.kind === 'rows' && prev.rows[0]).toMatchObject({
+      symbol: '920992@bse',
+      prevStreak: 1,
+      prevSealedAt: utc('2026-09-30T06:57:01'),
+    })
+  })
+
+  it('时间补零（92500 是 09:25:00），0、空、认不得的是 null；代码按板块认交易所，认不出是 null', () => {
+    expect(sealTime('2026-10-22', 92_500)).toBe(utc('2026-10-22T01:25:00'))
+    expect(sealTime('2026-10-22', 0)).toBeNull()
+    expect(sealTime('2026-10-22', null)).toBeNull()
+    expect(sealTime('2026-10-22', 996_000)).toBeNull()
+    expect([stockRef('688981'), stockRef('300750'), stockRef('920992'), stockRef('204001')]).toEqual([
+      '688981@sse',
+      '300750@szse',
+      '920992@bse',
+      null,
+    ])
+  })
+
+  it('空数组才是空表；qdate 对不上是「上游回了别的日子」；rc 不是 0、没有 data、行认不出都是失败', () => {
+    expect(parsePool('cn.limitUp', '2026-10-22', { rc: 0, data: { qdate: 20261022, pool: [] } })).toEqual({
+      kind: 'rows',
+      rows: [],
+    })
+    expect(parsePool('cn.limitUp', '2026-10-22', { rc: 0, data: { qdate: 20261021, pool: [ZT_ROW] } })).toEqual({
+      kind: 'otherDay',
+      qdate: '20261021',
+    })
+    const failure = (payload: unknown) => {
+      try {
+        parsePool('cn.limitUp', '2026-10-22', payload)
+      } catch (error) {
+        expect(error).toBeInstanceOf(UpstreamError)
+        return (error as UpstreamError).failure
+      }
+      throw new Error('应当失败')
+    }
+    expect(failure({ rc: 102, data: null })).toBe('error')
+    expect(failure({ rc: 0, data: null })).toBe('format_changed')
+    expect(failure({ rc: 0, data: { qdate: 20261022, pool: 'x' } })).toBe('format_changed')
+    expect(failure({ rc: 0, data: { qdate: 20261022, pool: [{ ...ZT_ROW, c: '204001' }] } })).toBe('format_changed')
+  })
+})
+
+describe('连接器', () => {
+  it('能力声明列出四个池和由它算的连板梯队、市场情绪，能力 query 打开', () => {
+    const info = ashareInfo()
+    expect(info.capabilities.query?.ok).toBe(true)
+    expect(info.datasets?.map((spec) => spec.id)).toEqual(
+      expect.arrayContaining([
+        'cn.limitUp',
+        'cn.broken',
+        'cn.limitDown',
+        'cn.prevLimitUp',
+        'cn.ladder',
+        'cn.sentiment',
+      ]),
+    )
+    expect(info.datasets?.[0].origin.official).toBe(false)
+  })
+
+  it('打在假上游上：每个池取一次，行认得、日期写在请求里；收盘后的表描述那天 15:00', async () => {
+    fake = await startFakeAshare({ now: () => EVENING })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
+    const table = await source.query!('cn.limitUp', { date: '2026-10-22' }, signal)
+    expect(table.rows.map((row) => row.symbol)).toEqual(['600519@sse', '300750@szse'])
+    expect(table.asOf).toBe(utc('2026-10-22T07:00:00'))
+    expect(table.source).toEqual({ provider: 'eastmoney', fallback: false })
+    for (const pool of ['cn.broken', 'cn.limitDown', 'cn.prevLimitUp'])
+      expect((await source.query!(pool, {}, signal)).rows).toHaveLength(1)
+    expect(fake.requests.filter((path) => path.startsWith('/emtopic/getTopicZTPool'))).toEqual([
+      expect.stringContaining('date=20261022'),
+    ])
+  })
+
+  it('连板梯队与市场情绪：四个池都取一次再算；一个池取不到就报那个池的原因', async () => {
+    fake = await startFakeAshare({ now: () => EVENING })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
+    const ladder = await source.query!('cn.ladder', {}, signal)
+    // 假上游：涨停 600519（2 板）、300750（首板）；昨日涨停 920992（1 板，今天没涨停）。
+    expect(ladder.rows.map((row) => [row.tier, row.symbol, row.status])).toEqual([
+      [2, '600519@sse', 'sealed'],
+      [2, '920992@bse', 'missed'],
+      [1, '300750@szse', 'sealed'],
+    ])
+    expect(fake.requests.filter((path) => path.startsWith('/emtopic/'))).toHaveLength(4)
+    const sentiment = await source.query!('cn.sentiment', { date: '2026-10-22' }, signal)
+    expect(sentiment.rows).toEqual([
+      expect.objectContaining({ date: '2026-10-22', limitUp: 2, limitDown: 1, broken: 1 }),
+    ])
+    fake.fail('emtopic', 403)
+    expect((await reasonOf(source.query!('cn.ladder', {}, signal))).reason?.code).toBe('error')
+  }, 30_000) // 东方财富的请求口两次之间至少 1.2 秒：四个池要五六秒
+
+  it('上游回了别的日子：non_trading_day，不拿别的日子的池冒充', async () => {
+    const { source } = stubbed({ rc: 0, data: { qdate: 20260918, pool: [ZT_ROW] } })
+    const { code, reason } = await reasonOf(source.query!('cn.limitUp', { date: '2026-09-01' }, signal))
+    expect(code).toBe('source_error')
+    expect(reason?.code).toBe('non_trading_day')
+    expect(reason?.text).toContain('20260918')
+  })
+
+  it('周末、还没到的日子、当天 09:25 之前：不发请求，直接说原因', async () => {
+    const early = stubbed({ rc: 0, data: { qdate: 20261022, pool: [] } }, utc('2026-10-22T01:20:00'))
+    expect((await reasonOf(early.source.query!('cn.limitUp', {}, signal))).reason?.code).toBe('not_ready')
+    expect((await reasonOf(early.source.query!('cn.limitUp', { date: '2026-10-23' }, signal))).reason?.code).toBe(
+      'not_ready',
+    )
+    expect((await reasonOf(early.source.query!('cn.limitUp', { date: '2026-10-18' }, signal))).reason?.code).toBe(
+      'non_trading_day',
+    )
+    expect(early.urls).toEqual([])
+  })
+
+  it('rc 不是 0 是失败（原因码 error），格式不对是 format_changed；都不是空表', async () => {
+    const rc = stubbed({ rc: 102, data: null })
+    expect((await reasonOf(rc.source.query!('cn.limitUp', {}, signal))).reason?.code).toBe('error')
+    const odd = stubbed({ rc: 0, data: { qdate: 20261022, pool: {} } })
+    expect((await reasonOf(odd.source.query!('cn.broken', {}, signal))).reason?.code).toBe('format_changed')
+  })
+
+  it('没有的数据集回 not_found，参数不对回 invalid_request', async () => {
+    const { source } = stubbed({})
+    expect((await reasonOf(source.query!('cn.dragonTiger', {}, signal))).code).toBe('not_found')
+    expect((await reasonOf(source.query!('cn.limitUp', { date: '20261022' }, signal))).code).toBe('invalid_request')
+  })
+})

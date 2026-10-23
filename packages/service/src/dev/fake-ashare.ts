@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 假的 A 股上游（HTTP，本地起）：腾讯 K 线与行情、东方财富 K 线、通达信盘后包，给 A 股连接器的测试和浏览器测试用，不连真上游。
+// 假的 A 股上游（HTTP，本地起）：腾讯 K 线与行情、东方财富 K 线与涨停四池、通达信盘后包，给 A 股连接器的测试和浏览器测试用，不连真上游。
 // 只在 dev/ 里（依赖规则 no-sim-in-product：正式入口摸不到这里）。响应的形状照 #447、#462 调研笔记里的事实（真接口上待核对），数据是确定性的算出来的：
 // 价格是交易日序号的正弦，量是序号取模，没有任何真实行情。名称是 GBK 字节（腾讯行情、盘后包都是 GBK）。
 
@@ -130,14 +130,76 @@ export function fakePackage(ymd: string, without: readonly string[] = []): Uint8
 }
 
 /** publishAt：当天的盘后包北京时间几点（分钟）发布，默认 17:00。 */
-export type FakeAshareOptions = { now?: () => number; publishAt?: number }
+/**
+ * 东方财富涨停四池（push2ex）的一天：几只假证券各放进一个池，字段照 #447 调研笔记第 3 节（价格 × 1000，时间 HHMMSS），数是写死的，不是行情；名字用英文占位（新代码不写中文字面量，决策记录 0034）。
+ * 池子按路径名认：getTopicZTPool / getTopicZBPool / getTopicDTPool / getYesterdayZTPool。
+ */
+export function fakePools(path: string): Record<string, unknown>[] {
+  const common = (code: string, name: string, price: number, change: number) => ({
+    c: code,
+    m: code.startsWith('6') ? 1 : 0,
+    n: name,
+    p: Math.round(price * 1000),
+    zdp: change,
+    amount: 1_234_567_890,
+    ltsz: 98_765_432_100,
+    tshare: 123_456_789_000,
+    hs: 3.21,
+    hybk: 'Sample industry',
+  })
+  if (path === '/getTopicZTPool')
+    return [
+      {
+        ...common('600519', 'Fake 600519', 1650, 10),
+        lbc: 2,
+        fbt: 93_000,
+        lbt: 101_502,
+        fund: 500_000_000,
+        zbc: 1,
+        zttj: { days: 2, ct: 2 },
+      },
+      {
+        ...common('300750', 'Fake 300750', 300, 20),
+        lbc: 1,
+        fbt: 92_500,
+        lbt: 92_500,
+        fund: 80_000_000,
+        zbc: 0,
+        zttj: { days: 1, ct: 1 },
+      },
+    ]
+  if (path === '/getTopicZBPool')
+    return [{ ...common('688981', 'Fake 688981', 85, 12.5), ztp: 96_000, fbt: 100_000, zbc: 3, zf: 15.2, zs: -0.8 }]
+  if (path === '/getTopicDTPool')
+    return [{ ...common('000004', '*ST Fake 000004', 7.6, -5), days: 2, lbt: 140_501, fund: 3_000_000, oc: 0 }]
+  if (path === '/getYesterdayZTPool')
+    return [
+      {
+        ...common('920992', 'Fake 920992', 26, 30),
+        ztp: 26_000,
+        ylbc: 1,
+        yfbt: 145_701,
+        zf: 8,
+        zs: 0.2,
+        zttj: { days: 1, ct: 1 },
+      },
+    ]
+  return []
+}
+
+export type FakeAshareOptions = {
+  now?: () => number
+  publishAt?: number
+  /** 行情快照里漏掉这些代码（照腾讯对不认识的代码的回法）。 */
+  missingQuotes?: readonly string[]
+}
 
 export type FakeAshare = {
   endpoints: AshareEndpoints
   /** 收到的请求（路径加查询串），按先后。 */
   requests: string[]
   /** 之后这一家上游的请求一律回这个状态（null 恢复）。 */
-  fail(upstream: 'tencent' | 'qt' | 'eastmoney' | 'tdx', status: number | null): void
+  fail(upstream: 'tencent' | 'qt' | 'eastmoney' | 'emtopic' | 'tdx' | 'sina', status: number | null): void
   close(): Promise<void>
 }
 
@@ -227,21 +289,25 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     const klt = Number(query.get('klt'))
     const limit = Number(query.get('lmt'))
     const unit = klt === 101 ? 'day' : klt === 102 ? 'week' : klt === 103 ? 'month' : null
+    const begin = query.get('beg') ?? '0'
+    const within = (date: string) =>
+      date.replaceAll('-', '') >= begin && date.replaceAll('-', '') <= (query.get('end') ?? '20500101')
     const lines = unit
       ? dailyRows(security, unit, '', '', 5000)
-          .filter((row) => row.date.replaceAll('-', '') <= (query.get('end') ?? '20500101'))
+          .filter((row) => within(row.date))
           .map((row) => `${row.date},${row.open},${row.close},${row.high},${row.low},${row.volume},${row.amount}`)
-      : minuteRows(security, klt).map(
-          (row) => `${row.local},${row.close},${row.close},${row.close},${row.close},${row.volume},0`,
-        )
-    return { rc: 0, data: { code, market: Number(market), klines: lines.slice(-limit) } }
+      : minuteRows(security, klt)
+          .filter((row) => within(row.local.slice(0, 10)))
+          .map((row) => `${row.local},${row.close},${row.close},${row.close},${row.close},${row.volume},0`)
+    // 照真东方财富：beg=0 时不管 lmt，回全部。
+    return { rc: 0, data: { code, market: Number(market), klines: begin === '0' ? lines : lines.slice(-limit) } }
   }
 
   function quotes(list: string): Buffer {
     const parts: Buffer[] = []
     for (const symbol of list.split(',')) {
       const security = find(symbol)
-      if (!security) {
+      if (!security || options.missingQuotes?.includes(security.code)) {
         parts.push(Buffer.from(`v_pv_none_match="1";\n`))
         continue
       }
@@ -256,7 +322,13 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       fields[32] = String(round((day.close / day.prevClose - 1) * 100))
       fields[33] = String(day.high)
       fields[34] = String(day.low)
+      fields[35] = `${day.close}/${day.volume}/${day.amount}`
+      fields[36] = String(day.volume)
       fields[37] = String(round(day.amount / 10_000, 4))
+      fields[38] = '0.5'
+      fields[44] = String(round((security.base * 1_000_000) / 100_000_000))
+      fields[45] = String(round((security.base * 2_000_000) / 100_000_000))
+      fields[49] = '1.2'
       fields[47] = String(round(day.prevClose * 1.1))
       fields[48] = String(round(day.prevClose * 0.9))
       parts.push(
@@ -281,8 +353,35 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     if (status) return send(response, status, {})
     if (upstream === 'tencent') return send(response, 200, tencent(url.pathname, url.searchParams.get('param') ?? ''))
     if (upstream === 'eastmoney') return send(response, 200, eastmoney(url.searchParams))
+    if (upstream === 'emtopic') {
+      // 照上游：请求的日子没有池子（非交易日、还没到）时回最近一个交易日的，qdate 写那一天。
+      const asked = url.searchParams.get('date') ?? ''
+      const latest = lastDay(9 * 60 + 25).replaceAll('-', '')
+      const day =
+        asked <= latest && isTradingDay(`${asked.slice(0, 4)}-${asked.slice(4, 6)}-${asked.slice(6, 8)}`, 'cn')
+          ? asked
+          : latest
+      return send(response, 200, {
+        rc: 0,
+        data: { qdate: Number(day), pool: fakePools(url.pathname.slice('/emtopic'.length)) },
+      })
+    }
     if (upstream === 'qt')
       return send(response, 200, quotes(decodeURIComponent(url.pathname.slice('/qt/q='.length))), 'text/plain')
+    if (upstream === 'sina') {
+      // 照新浪 hfq.js 的写法（JS 赋值、最新在前）：600519 有两次除权，别的没有因子。
+      const symbol = url.pathname.split('/')[2]
+      const data =
+        symbol === 'sh600519'
+          ? '{"d":"2025-06-26", "f":"8.5"},{"d":"2024-06-19", "f":"8.2"},{"d":"1900-01-01", "f":"1"}'
+          : ''
+      return send(
+        response,
+        200,
+        `var ${symbol}hfq={"total":${data ? 3 : 0},"data":[${data}]}\n/* c2luYQ== */`,
+        'application/x-javascript',
+      )
+    }
     if (upstream === 'tdx') {
       const ymd = url.pathname.slice('/tdx/'.length, -'.zip'.length)
       const published = lastDay(options.publishAt ?? 17 * 60).replaceAll('-', '')
@@ -299,7 +398,9 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       tencentKline: [`${base}/tencent`],
       tencentQuote: `${base}/qt/q=`,
       eastmoneyKline: `${base}/eastmoney/api/qt/stock/kline/get`,
+      eastmoneyTopic: `${base}/emtopic`,
       tdxPackage: `${base}/tdx/`,
+      sinaFactor: `${base}/sina`,
     },
     requests,
     fail: (upstream, status) => (status === null ? failing.delete(upstream) : failing.set(upstream, status)),

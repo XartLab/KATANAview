@@ -16,7 +16,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 60 | 36 | 22 | 4 | 0 |
 | 3. Indicators（指标，逐个列出） | 331 | 18 | 36 | 243 | 34 | 0 |
-| 4. Drawing objects（绘图对象） | 69 | 1 | 19 | 49 | 0 | 0 |
+| 4. Drawing objects（绘图对象） | 69 | 1 | 20 | 48 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
 | 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **199** | **188** | **402** | **191** | **2** |
+| **合计** | **982** | **199** | **189** | **401** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -656,7 +656,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 7 | Undo | 撤销 | 没有 | 没有 | [#156] | [KB-domgmt] |
 | 8 | Common visual settings (Color, Style, Width, behind chart) | 通用外观（置于图表之后） | 没有 | 没有对象设置 | [#156] | [KB-domgmt] |
 | 9 | Save As Default / Reset / Remove / OK | 设为默认等（对象设置窗按钮） | 没有 | 没有对象设置窗 | [#156] | [KB-domgmt] |
-| 10 | Objects List window | 对象列表（Select All、Remove Selection、Delete Selected、Delete All） | 没有 | 有入口：图表 › 对象树（Alt+Shift+O）有「绘图 · 0」一节，只有空态；同窗的指标、比较品种两节能用（`ObjectTreeDialog.tsx`） | [#156] | [KB-domgmt]; [KB-chartwin] |
+| 10 | Objects List window | 对象列表（Select All、Remove Selection、Delete Selected、Delete All） | 部分 | 图表 › 对象树（Alt+Shift+O）与目录「对象树」面板逐个列出绘图，能隐藏、锁定、删除（#633）；没有全选、批量删除 | [#156] | [KB-domgmt]; [KB-chartwin] |
 | 11 | Keep Drawing Mode (Continue Drawing) | 连续绘制（每次点击放置下一个；8.0.13 热键） | 没有 | 有入口：绘图栏「保持绘图模式」按钮、组按钮双击「常驻」，画不了 | [#156] | [KB-quicklines]; [CL-12]; [CL-13] |
 | 12 | Drawing Object Timeframes | 对象周期掩码（选择在哪些周期显示；可存模板，8.0.14） | 没有 | 只在对象树空态文字里提到 | [#156] | [KB-quicklines]; [CL-12]; [CL-14] |
 | 13 | Drawing object templates | 对象模板（保存粗细/颜色等；最近模板自动套用） | 没有 | 没有 | [#156] | [CL-709]; [KB-quicklines] |
