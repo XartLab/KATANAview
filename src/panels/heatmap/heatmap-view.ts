@@ -55,6 +55,12 @@ export type HeatmapView = {
   font: string
 }
 
+/** 读屏摘要：最近一次采样的盘口里，挂单量最大的那一档（按合并档位归并后）：价格、量、在买一之下（买单）还是卖一之上（卖单）。 */
+export type HeatmapSummary = { price: number; amount: number; side: 'bid' | 'ask' }
+
+/** 读屏摘要多久采一次（毫秒）：热力数据变得慢，最大挂单位置不必秒级。 */
+export const HEATMAP_SUMMARY_MS = 2000
+
 /** 回报给主线程。 */
 export type HeatmapStatus = {
   /** 盘口到了没有。 */
@@ -70,4 +76,6 @@ export type HeatmapStatus = {
   history: 'loading' | 'ready' | 'none' | 'error'
   /** GPU 画不了时的原因。 */
   gpuError: string | null
+  /** 最大挂单所在的价位（读屏摘要；没有盘口时是 null；每 HEATMAP_SUMMARY_MS 最多报一次，没变不报）。 */
+  summary: HeatmapSummary | null
 }

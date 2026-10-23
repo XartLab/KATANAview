@@ -37,13 +37,17 @@ export type TapePaintView = TapeView & {
   alerts: readonly TapeAlert[]
 }
 
-/** 回报给主线程：有没有成交、是不是全被筛掉了、每秒几笔与买的占比（还没有成交时是 null）。 */
+/** 读屏摘要里的一笔成交。 */
+export type TapeSummaryTrade = { time: number; side: Trade['side']; price: number; amount: number }
+
+/** 回报给主线程：有没有成交、是不是全被筛掉了、每秒几笔与买的占比（还没有成交时是 null）、最近 3 笔（读屏摘要，最新的在前，没变不报）。 */
 export type TapeStatus = {
   type: 'status'
   ready: boolean
   filteredOut: boolean
   rate: number | null
   strength: number | null
+  recent: readonly TapeSummaryTrade[]
 }
 /** 实时成交合了一条要响的提醒。 */
 export type TapeAlertEvent = { type: 'alert'; id: string; tone: TapeAlert['tone'] }
@@ -56,7 +60,14 @@ export function createTapePainter(env: PainterEnv, initial: unknown, initialSize
   let trades: Trade[] = []
   /** 冻结那一刻的成交（成交对象不会再改，留住数组就够）。 */
   let frozen: Trade[] | null = null
-  const status: TapeStatus = { type: 'status', ready: false, filteredOut: false, rate: null, strength: null }
+  const status: TapeStatus = {
+    type: 'status',
+    ready: false,
+    filteredOut: false,
+    rate: null,
+    strength: null,
+    recent: [],
+  }
   const report = (patch: Partial<TapeStatus>) => {
     if (Object.entries(patch).every(([key, value]) => status[key as keyof TapeStatus] === value)) return
     Object.assign(status, patch)
@@ -135,6 +146,7 @@ export function createTapePainter(env: PainterEnv, initial: unknown, initialSize
     take([...(discardHistory ? [] : past), ...queued])
   }
   history.then(settle, () => settle([]))
+  let recentKey = '[]'
   const timer = setInterval(() => {
     const now = env.now()
     const strength = view.showStrength ? meterStrength(meter, now, view.strengthHalfLifeMs) : null
@@ -142,6 +154,15 @@ export function createTapePainter(env: PainterEnv, initial: unknown, initialSize
       rate: trades.length ? Math.round(meterRate(meter, now, clearedAt, view.speedWindowMs) * 10) / 10 : null,
       strength: strength === null ? null : Math.round(strength * 100) / 100,
     })
+    // 最近 3 笔：每 RATE_EVERY_MS 看一眼，变了才报（主线程再按 1 秒限频写 DOM）。
+    const recent = (frozen ?? trades)
+      .slice(0, 3)
+      .map(({ time, side, price, amount }) => ({ time, side, price, amount }))
+    const key = JSON.stringify(recent)
+    if (key !== recentKey) {
+      recentKey = key
+      report({ recent })
+    }
   }, RATE_EVERY_MS)
 
   /** 单笔高亮：不累计、下限大于 0 时，量在范围里的那一行。 */

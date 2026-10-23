@@ -19,6 +19,8 @@ import { StrengthBar } from './StrengthBar'
 import { tapeAlerts } from './tape-alerts'
 import { TAPE_PAINTER, type TapeAlertEvent, type TapePaintView, type TapeStatus } from './tape-painter'
 import { tapeView } from './tape-settings'
+import { tapeSummary } from './tape-summary'
+import { useThrottledText } from '../kit/use-throttled-text'
 
 // 逐笔成交带主体（主线程这一半）：速率与列头是 DOM；行交给画图 Worker 画，成交也在 Worker 里收（tape-painter.ts）。
 // 这里把设置解析成画法参数、读颜色与字体，显示 Worker 回报的状态；冻结与清空是成交带类面板共用的（kit/freeze-clear.ts）。
@@ -71,7 +73,10 @@ function TapeList({
     filteredOut: false,
     rate: null,
     strength: null,
+    recent: [],
   })
+  const summaryId = useId()
+  const summary = useThrottledText(tapeSummary(status.recent, precision), 1000)
   const { frozen, register, onKeyDown } = useFreezeClear(instance.id)
   const view = tapeView(settings, resolveColumns(ctx.spec.columns, instance.config.columns))
   const paintView = (element: HTMLElement): TapePaintView => ({
@@ -104,7 +109,7 @@ function TapeList({
           <div
             tabIndex={0}
             role="group"
-            aria-describedby={statusId}
+            aria-describedby={`${statusId} ${summaryId}`}
             aria-label={`${symbol} 逐笔成交：${hotkeyText('tape.clear')} 清空，右键打开菜单`}
           />
         }
@@ -119,6 +124,9 @@ function TapeList({
           </span>
           {status.strength !== null && <StrengthBar buy={status.strength} />}
         </div>
+        <span className="kc-visually-hidden" id={summaryId}>
+          {summary}
+        </span>
         <div className="kc-canvas-table-head">
           {layout.map((column) => (
             <span
@@ -139,7 +147,6 @@ function TapeList({
           onHandle={register}
           className="kc-canvas-table-rows"
           canvasClassName="kc-canvas-table-canvas"
-          label={`${symbol} 逐笔成交：最新的在最上面`}
         >
           {!status.ready && <PanelState tag="等待" title="等成交…" />}
           {status.ready && status.filteredOut && (

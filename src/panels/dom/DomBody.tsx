@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
+import { parseSymbolRef } from '@katanaview/market'
 import { resolveColumns } from '../kit/config'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { PaintSurface } from '../kit/PaintSurface'
@@ -9,6 +10,7 @@ import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { layoutDomColumns, readPalette } from './dom-draw'
+import { domSummary } from './dom-summary'
 import { DOM_CENTER, DOM_PAINTER, type DomStatus, type DomView } from './dom-painter'
 import { canvasFont } from '../kit/canvas-font'
 
@@ -61,7 +63,7 @@ function DomLadder({
   price: number | null
 }) {
   const { settings, instance } = ctx
-  const [status, setStatus] = useState<DomStatus>({ ready: false, live: false })
+  const [status, setStatus] = useState<DomStatus>({ ready: false, live: false, summary: null })
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
   const columns = resolveColumns(ctx.spec.columns, instance.config.columns)
   const theme = settings.theme === 'katana' ? 'katana' : 'ocean'
@@ -99,7 +101,8 @@ function DomLadder({
         }}
         className="kc-dom-rows"
         canvasClassName="kc-dom-canvas"
-        label={`${symbol} 市场深度：滚轮看远处的档位`}
+        label={`${parseSymbolRef(symbol).code} 市场深度`}
+        description={domSummary(status, price, precision)}
         title={status.live ? undefined : '实时盘口未连上'}
       >
         {!status.ready && <PanelState tag="加载中" title="正在等盘口" />}
