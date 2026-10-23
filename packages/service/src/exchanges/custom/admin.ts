@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 按配置接的数据源（#450 第 3 步）的管理接口，HTTP，过的关同交易所密钥（credential-admin.ts）：只给 ui 角色。
+//   GET    /data-sources          全部连接：id、名字、配置原文、数据集、要不要 token、存没存 token
+//   PUT    /data-sources/<id>     存配置（请求体 {text}）；路径的 id 要和配置里的一样。校验不过 422 带问题清单
+//   DELETE /data-sources/<id>     删连接，连同它的 token
+//   POST   /data-sources/preview  试取一次（{text, dataset, params?, token?}）：用没存的配置也能试；没给 token 用已存的
+// token 走 /credentials/<id>（同交易所密钥那一族）：存进保险箱，名字 source-<id>；回答里只说存没存，不回显。
+// 线上帧（WebSocket）里没有这些：token 不进线上，配置的增删也只给界面。
+
+import type { IncomingMessage } from 'node:http'
+import type { Role } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire'
+import { BodyError, readJson, type AdminReply, type CredentialAdmin } from '../../credential-admin.ts'
+import type { SecretVault } from '../../secrets/vault.ts'
+import { parseConfig } from './config.ts'
+import { previewCustom, providerFor } from './query.ts'
+import type { CustomSources } from './sources.ts'
+
+export const DATA_SOURCES_PATH = '/data-sources'
+/** 一份配置几十个数据集也到不了 64 KiB。 */
+export const MAX_CONFIG_BODY = 64 * 1024
+const MAX_TOKEN = 4096
+
+const vaultName = (id: string) => `source-${id}`
+
+export type SourceTokens = {
+  /** 某个连接存着的 token；没存、保险箱用不了都是 undefined。 */
+  tokenOf(id: string): Promise<string | undefined>
+  has(id: string): boolean
+  remove(id: string): void
+  /** /credentials/<id> 那一族里，要 token 的连接各一个。 */
+  admins(custom: CustomSources): CredentialAdmin[]
+}
+
+export function createSourceTokens(vault: SecretVault | undefined): SourceTokens {
+  const read = (id: string): string | undefined => {
+    const value = vault?.read(vaultName(id))
+    return value?.ok && typeof (value.value as { token?: unknown }).token === 'string'
+      ? (value.value as { token: string }).token
+      : undefined
+  }
+  const status = (id: string) => ({
+    vault: vault?.status() ?? { state: 'unavailable', reason: 'no vault' },
+    stored: read(id) !== undefined,
+  })
+  return {
+    tokenOf: async (id) => read(id),
+    has: (id) => read(id) !== undefined,
+    remove: (id) => vault?.remove(vaultName(id)),
+    admins: (custom) =>
+      custom
+        .list()
+        .map((adapter) => adapter.info().id)
+        .filter((id) => custom.config(id)?.auth.type !== 'none')
+        .map((id): CredentialAdmin => ({
+          name: id,
+          status: () => status(id),
+          async configure(body) {
+            const token = (body as { token?: unknown } | null)?.token
+            if (typeof token !== 'string' || token.length === 0 || token.length > MAX_TOKEN)
+              return { status: 400, body: { error: 'invalid', message: 'token must be a non-empty string' } }
+            if (!vault || vault.status().state !== 'ready')
+              return { status: 409, body: { error: 'unavailable', message: 'the vault is not available' } }
+            vault.write(vaultName(id), { token })
+            return { status: 200, body: status(id) }
+          },
+          async clear() {
+            vault?.remove(vaultName(id))
+            return { status: 200, body: status(id) }
+          },
+        })),
+  }
+}
+
+export type DataSourceAdmin = (request: IncomingMessage, pathname: string, role: Role) => Promise<AdminReply | null>
+
+export function createDataSourceAdmin(
+  custom: CustomSources,
+  tokens: SourceTokens,
+  options: { fetch?: typeof fetch; now?: () => number } = {},
+): DataSourceAdmin {
+  const list = () =>
+    custom.list().map((adapter) => {
+      const info = adapter.info()
+      const config = custom.config(info.id)!
+      return {
+        id: info.id,
+        name: info.name,
+        text: custom.text(info.id),
+        datasets: Object.keys(config.datasets),
+        auth: config.auth.type,
+        tokenStored: tokens.has(info.id),
+      }
+    })
+
+  async function preview(body: unknown): Promise<AdminReply> {
+    const { text, dataset, params, token } = (body ?? {}) as Record<string, unknown>
+    if (typeof text !== 'string' || typeof dataset !== 'string')
+      return { status: 400, body: { error: 'invalid', message: 'text and dataset are required' } }
+    const parsed = parseConfig(text)
+    if (!parsed.ok) return { status: 422, body: { error: 'invalid_config', problems: parsed.problems } }
+    const { config } = parsed
+    if (!config.datasets[dataset]) return { status: 400, body: { error: 'invalid', message: `no dataset ${dataset}` } }
+    try {
+      const result = await previewCustom(config, dataset, (params ?? {}) as Record<string, unknown>, {
+        provider: providerFor(config, dataset, options),
+        token: typeof token === 'string' && token !== '' ? token : await tokens.tokenOf(config.id),
+        now: options.now,
+      })
+      return { status: 200, body: result }
+    } catch (error) {
+      if (error instanceof WireError)
+        return { status: 502, body: { error: error.code, reason: error.reason ?? null, message: error.message } }
+      throw error
+    }
+  }
+
+  async function route(request: IncomingMessage, pathname: string): Promise<AdminReply> {
+    if (pathname === DATA_SOURCES_PATH) {
+      if (request.method === 'GET') return { status: 200, body: list() }
+      return { status: 405, body: { error: 'method_not_allowed' } }
+    }
+    const id = pathname.slice(DATA_SOURCES_PATH.length + 1)
+    if (id === 'preview') {
+      if (request.method !== 'POST') return { status: 405, body: { error: 'method_not_allowed' } }
+      return preview(await readJson(request, MAX_CONFIG_BODY))
+    }
+    if (request.method === 'PUT') {
+      const { text } = ((await readJson(request, MAX_CONFIG_BODY)) ?? {}) as { text?: unknown }
+      if (typeof text !== 'string') return { status: 400, body: { error: 'invalid', message: 'text is required' } }
+      const peek = parseConfig(text)
+      if (peek.ok && peek.config.id !== id)
+        return { status: 400, body: { error: 'invalid', message: 'the id in the path differs from the config' } }
+      const saved = await custom.save(text)
+      if (!saved.ok) return { status: 422, body: { error: 'invalid_config', problems: saved.problems } }
+      return { status: 200, body: list().find((item) => item.id === id) }
+    }
+    if (request.method === 'DELETE') {
+      if (!(await custom.remove(id))) return { status: 404, body: { error: 'not_found' } }
+      tokens.remove(id)
+      return { status: 200, body: { removed: id } }
+    }
+    return { status: 405, body: { error: 'method_not_allowed' } }
+  }
+
+  return async (request, pathname, role) => {
+    if (pathname !== DATA_SOURCES_PATH && !pathname.startsWith(`${DATA_SOURCES_PATH}/`)) return null
+    if (role !== 'ui') return { status: 403, body: { error: 'forbidden' } }
+    try {
+      return await route(request, pathname)
+    } catch (error) {
+      if (error instanceof BodyError) return error.reply
+      throw error
+    }
+  }
+}

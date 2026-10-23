@@ -43,6 +43,8 @@ export type CustomSources = AdapterSet & {
   remove(id: string): Promise<boolean>
   /** 某个连接存着的原文（给界面改）；没有是 null。 */
   text(id: string): string | null
+  /** 某个连接校验过的配置；没有是 null。 */
+  config(id: string): CustomSourceConfig | null
 }
 
 export function customAdapter(
@@ -86,7 +88,7 @@ export function customAdapter(
 
 export function createCustomSources(options: CustomSourcesOptions): CustomSources {
   const folder = options.dataDir ? join(options.dataDir, 'data-sources') : null
-  const entries = new Map<string, { text: string; adapter: SourceAdapter }>()
+  const entries = new Map<string, { text: string; config: CustomSourceConfig; adapter: SourceAdapter }>()
   const listeners = new Set<() => void>()
   const notify = () => {
     for (const listener of listeners) listener()
@@ -103,7 +105,7 @@ export function createCustomSources(options: CustomSourcesOptions): CustomSource
   }
 
   const put = (config: CustomSourceConfig, text: string) =>
-    entries.set(config.id, { text, adapter: customAdapter(config, options) })
+    entries.set(config.id, { text, config, adapter: customAdapter(config, options) })
 
   return {
     list: () => [...entries.values()].map((entry) => entry.adapter),
@@ -153,5 +155,6 @@ export function createCustomSources(options: CustomSourcesOptions): CustomSource
       return true
     },
     text: (id) => entries.get(id)?.text ?? null,
+    config: (id) => entries.get(id)?.config ?? null,
   }
 }
