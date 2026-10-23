@@ -160,7 +160,14 @@ describe('连接器', () => {
     const info = ashareInfo()
     expect(info.capabilities.query?.ok).toBe(true)
     expect(info.datasets?.map((spec) => spec.id)).toEqual(
-      expect.arrayContaining(['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp', 'cn.ladder', 'cn.sentiment']),
+      expect.arrayContaining([
+        'cn.limitUp',
+        'cn.broken',
+        'cn.limitDown',
+        'cn.prevLimitUp',
+        'cn.ladder',
+        'cn.sentiment',
+      ]),
     )
     expect(info.datasets?.[0].origin.official).toBe(false)
   })
