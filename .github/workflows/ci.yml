@@ -41,6 +41,10 @@ jobs:
       - run: bash scripts/ci/annotate.sh pnpm install --frozen-lockfile
       - run: bash scripts/ci/annotate.sh pnpm test
       - run: bash scripts/ci/annotate.sh pnpm typecheck
+      # tsrs（Rust 版 TypeScript 类型检查器，#532）的影子检查：范围同 pnpm typecheck，挂了只出注释、不拦合并。
+      # 上面 TS 7 绿、这里红，就是两边结论不一致，开 issue 记下来；稳定一段时间后再考虑换成主检查。
+      - run: bash scripts/ci/annotate.sh pnpm typecheck:tsrs
+        continue-on-error: true
       - run: bash scripts/ci/annotate.sh pnpm build
       # 桌面外壳三个入口能打包（不下载 Electron 二进制；打包成安装包不进 CI）
       - run: bash scripts/ci/annotate.sh pnpm --filter @katanaview/desktop build
