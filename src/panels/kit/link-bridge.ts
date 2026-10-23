@@ -8,7 +8,7 @@ import type { SettingValue, SyncFlag } from './types'
 // 别的窗口把它落到自己工作区里同组的面板上。参照 TradingView 桌面版的颜色联动（行为参照，不涉及它的实现）；
 // BroadcastChannel 的语义读自 MDN「Broadcast Channel API」，2026-10-19：同源的窗口、标签页、Worker 之间收发，发送方不收自己发的。
 // 这里只管线上的消息长什么样、怎么校验；谁该收、落到哪些面板由控制器定（workspace/store.ts）。
-// 传四样：品种、周期（带工作区「同步周期」开关的设置项）、十字线、可见时间范围（以及价格范围，同 link-bus）。
+// 传五样：品种、周期（带工作区「同步周期」开关的设置项）、十字线、可见时间范围（以及价格范围、「看这一段」，同 link-bus）。
 // 十字线和范围都是视图状态，不进存档；品种和周期是面板的设置，收到的窗口照常改自己工作区里的面板并存档。
 
 export const LINK_CHANNEL = 'katana.console.link'
@@ -46,6 +46,14 @@ function decodeLinkMessage(raw: unknown): LinkMessage | null {
   }
   if (raw.type === 'range')
     return finite(raw.from) && finite(raw.to) ? { type: 'range', from: raw.from, to: raw.to } : null
+  if (raw.type === 'show')
+    return typeof raw.symbol === 'string' &&
+      raw.symbol.length >= 1 &&
+      raw.symbol.length <= 32 &&
+      finite(raw.from) &&
+      finite(raw.to)
+      ? { type: 'show', symbol: raw.symbol, from: raw.from, to: raw.to }
+      : null
   if (raw.type === 'priceRange') {
     if (!finite(raw.low) || !finite(raw.high)) return null
     return {

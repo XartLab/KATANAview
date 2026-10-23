@@ -175,6 +175,8 @@ function panelActionText(action: PanelAction): string {
       return `换品种为 ${action.symbol ?? '（无）'}`
     case 'group':
       return `联动组改为 ${action.group ?? '（无）'}`
+    case 'showRange':
+      return `把图表摆到 ${action.symbol} 的一段时间`
     case 'addLayer':
       return `加图层 ${action.ref}`
     case 'layer':

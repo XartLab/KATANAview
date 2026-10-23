@@ -1218,14 +1218,14 @@ function useChartConnect(
     // 区间快捷键换了周期后，新连接第一次 ready 时把等着的区间用上（go-to.ts）；接数据源的连接还能往前补历史。
     if (!rule)
       return (chart, onStatus) =>
-        connectChart(id, interval!, onStatus, (report) =>
+        connectChart(id, interval!, symbol, onStatus, (report) =>
           attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus: report }),
         )
     if (!flow || tick === null) return null
     const init = { source, symbol, rule, tickSize: tick, days, since }
     const frame = settings.barType === 'time' ? String(settings.timeframe) : ''
     return (chart, onStatus) =>
-      connectChart(id, frame, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
+      connectChart(id, frame, symbol, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
     // rule 每次渲染是新对象，按内容比。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, symbol, feed, source, interval, ruleKey, flow, tick, days, since])
