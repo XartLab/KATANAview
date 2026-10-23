@@ -197,7 +197,7 @@ test.describe('图上的回放交易', () => {
     const y = await yOf(page, entry)
     await expect.poll(async () => await hitAt(page, PLOT_X, y)).toBe('trade:position')
 
-    // 成交箭头是买蓝（照 TradingView 的 Executions，不是涨色绿）：回放账户的买入在成交价下方有蓝色的像素
+    // 成交箭头是买蓝（照 TradingView 的 Executions，不是涨色绿）：回放账户的买入在这根柱最低价下方有蓝色的像素（不压在 K 线上）
     const fillBlue = near('#3c86d8', true)
     const buyAt = await page.evaluate(async (id) => {
       const chart = window.panelHarness.chart()!
@@ -208,12 +208,10 @@ test.describe('图上的回放交易', () => {
       }[]
       const trade = fills.find((item) => item.side === 'buy')
       const bar = trade ? [...chart.mainSeries().bars()].reverse().find((item) => item.time <= trade.time) : undefined
-      return trade && bar
-        ? { x: chart.timeToCoordinate(bar.time)!, y: chart.priceToCoordinate(Number(trade.price))! }
-        : null
+      return trade && bar ? { x: chart.timeToCoordinate(bar.time)!, y: chart.priceToCoordinate(bar.low)! } : null
     }, account)
     expect(buyAt).not.toBeNull()
-    const arrowBox = { x0: buyAt!.x - 9, x1: buyAt!.x + 9, y0: buyAt!.y, y1: buyAt!.y + 16 }
+    const arrowBox = { x0: buyAt!.x - 9, x1: buyAt!.x + 9, y0: buyAt!.y, y1: buyAt!.y + 22 }
     await expect
       .poll(async () => (await scan(page, 0, arrowBox, fillBlue)).hits + (await scan(page, 1, arrowBox, fillBlue)).hits)
       .toBeGreaterThan(10)

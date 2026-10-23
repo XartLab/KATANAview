@@ -9,6 +9,7 @@ import {
   type Order,
   type Side,
   type Trade,
+  type Trip,
   formatQty,
 } from '@katanaview/ledger'
 import { typeName } from '../kit/order-ticket-model'
@@ -206,16 +207,67 @@ export function dragOutLeg(heldQty: string, entry: number, price: number): ExitL
 }
 
 /**
+ * 成交在这一笔交易里的作用（从台账的 Trip 步骤推，不另算持仓）：让持仓从 0 变非 0 是「开」、同向增加是「加」、减少或归零是「平」，
+ * 后面接多或空（指那一笔的方向）。一次成交穿过 0（反手）在两笔里各出现一步：写成「反手开多 / 反手开空」（新方向，数量是整张委托的量），
+ * 不拆成「平 + 开」两个标签。没有对应的 Trip（读不到、缺开仓数据）时退回「买 / 卖」。
+ */
+export function fillRole(
+  fillId: string,
+  side: Side,
+  trips: readonly Trip[],
+): { text: string; effect: 'open' | 'add' | 'close' | 'reverse' | null } {
+  const hits = trips.flatMap((trip) =>
+    trip.steps.filter((step) => step.fillId === fillId).map((step) => ({ trip, step })),
+  )
+  if (hits.length === 0) return { text: side === 'buy' ? '买' : '卖', effect: null }
+  const dirText = (trip: Trip) => (trip.direction === 'long' ? '多' : '空')
+  if (hits.length > 1) {
+    const opened = hits.find((hit) => hit.step.effect === 'open') ?? hits[hits.length - 1]
+    return { text: `反手开${dirText(opened.trip)}`, effect: 'reverse' }
+  }
+  const { trip, step } = hits[0]
+  if (step.effect === 'close') return { text: `平${dirText(trip)}`, effect: 'close' }
+  const first = dec(step.qtyAfter).minus(dec(step.qty)).isZero()
+  return { text: `${first ? '开' : '加'}${dirText(trip)}`, effect: first ? 'open' : 'add' }
+}
+
+/**
+ * 一笔交易的连线：已平的每笔从进场（均价）到出场（均价）一条虚线，净盈亏 ≥ 0 算赚。进行中的没有出场，不画（简单做法：
+ * 等平了再连，不拿最新价当出场）；进场、出场时间相同的（一根内开平）也连。
+ */
+export function planTradeLinks(trips: readonly Trip[], instrument: string) {
+  return trips.flatMap((trip) => {
+    if (trip.instrument !== instrument || trip.status !== 'closed' || trip.closeTime === null || trip.avgExit === null)
+      return []
+    const fromPrice = Number(trip.avgEntry)
+    const toPrice = Number(trip.avgExit)
+    if (!(fromPrice > 0) || !(toPrice > 0)) return []
+    return [
+      {
+        id: trip.id,
+        fromTime: trip.openTime,
+        fromPrice,
+        toTime: trip.closeTime,
+        toPrice,
+        profit: !dec(trip.net).lt(0),
+      },
+    ]
+  })
+}
+
+/**
  * 成交箭头：这个账户这个品种的成交，同一张委托的几笔成交并成一个箭头（一张市价单常常吃好几笔逐笔，一笔一个箭头会叠成一摞字）：
  * 画在第一笔成交的那根柱上，数量是几笔之和，价是按量加权的均价（小数位不超过几笔成交价里最长的那个，不凭空多出精度）。
  * 没有委托号的成交各自一个箭头。多个账户的成交一起给也行（委托号按账户分开并）。
+ * 标签写作用和数量（「开多 1」「平空 0.5」，作用见 fillRole，trips 给这个账户这个品种的 Trip）；价与时间不写在标签里。
  */
 export function planFillMarkers(
   trades: readonly Trade[],
   instrument: string,
   qtyPlaces: number | null = null,
-  /** 成交标签（TradingView 的 Execution labels）：false 只画箭头，不写「数量 @ 价」。 */
+  /** 成交标签（TradingView 的 Execution labels）：false 只画箭头，不写字。 */
   labels = true,
+  trips: readonly Trip[] = [],
 ) {
   type Group = { id: string; time: number; side: Side; qty: Dec; cost: Dec; places: number }
   const groups = new Map<string, Group>()
@@ -242,9 +294,9 @@ export function planFillMarkers(
         time: group.time,
         price: average.toNumber(),
         side: group.side,
-        // 只给数量：价由图按价格轴的写法写在后面（图上不出现两种写法）；不要标签就不给数量
-        text: '',
-        qty: labels ? formatQty(group.qty.toFixed(), qtyPlaces) : undefined,
+        text: labels
+          ? `${fillRole(group.id, group.side, trips).text} ${formatQty(group.qty.toFixed(), qtyPlaces)}`
+          : '',
       },
     ]
   })

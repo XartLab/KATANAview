@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Clearer execution markers and trade links.** Buy arrows now sit below the bar's low and sell arrows above its high instead of on top of the candle, are drawn larger, and carry a short label such as \"Open long 1\" or \"Close short 1\". `setTradeLinks` draws a dashed line from a trade's entry to its exit, in the up color for a win and the down color for a loss. **Breaking:** `FillMarker.qty` is removed; put the whole label in `text`."
+time: 2026-10-23T12:00:00Z

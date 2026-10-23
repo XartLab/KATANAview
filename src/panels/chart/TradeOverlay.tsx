@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartApi, PriceLine, PriceLineDragEvent } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
-import { dec, type Order, type Trade } from '@katanaview/ledger'
+import { dec, type Order, type Trade, type Trip } from '@katanaview/ledger'
 import type { PanelContext } from '../kit/types'
 import { useReplay } from '../../connections/data-sources'
 import { replayFollows } from '../../connections/replay'
@@ -20,6 +20,7 @@ import {
   dragOutLeg,
   parseTradeLine,
   planFillMarkers,
+  planTradeLinks,
   planTradeLines,
   positionLine,
   REVERSE_SUFFIX,
@@ -87,7 +88,18 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       : (host.ledger.queryAll({ kind: 'trades', instrument: symbol, limit: 5000 }) as Trade[]).filter((trade) =>
           activeAccounts.has(trade.accountId),
         )
-  const markers = planFillMarkers(markerTrades, symbol, places.qty, settings.showExecutionLabels !== false)
+  // 作用与连线从 Trip 来（台账的分笔）：回放图只看回放账户的，平时看全部没归档的账户
+  const tripList = !showFills
+    ? []
+    : (
+        host.ledger.queryAll({
+          kind: 'trips',
+          instrument: symbol,
+          ...(scope ? { account: scope.accountId } : {}),
+        }) as Trip[]
+      ).filter((trip) => scope !== null || activeAccounts.has(trip.accountId))
+  const markers = planFillMarkers(markerTrades, symbol, places.qty, settings.showExecutionLabels !== false, tripList)
+  const links = planTradeLinks(tripList, symbol)
   const lineSignature = specs
     .map((item) =>
       [
@@ -102,7 +114,12 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     )
     .join(';')
   // 同一张委托的几笔成交并成一个箭头（id 是第一笔的）：后面的笔成交了，数量与均价变，文字要跟着换，所以签名里带上它们
-  const markerSignature = markers.map((marker) => `${marker.id}:${marker.side}:${marker.price}:${marker.qty}`).join(',')
+  const markerSignature = markers
+    .map((marker) => `${marker.id}:${marker.side}:${marker.price}:${marker.text}`)
+    .join(',')
+  const linkSignature = links
+    .map((link) => `${link.id}:${link.fromTime}:${link.fromPrice}:${link.toTime}:${link.toPrice}:${link.profit}`)
+    .join(',')
   const entries = useRef(new Map<string, TradeLineEntry>())
   const ghost = useRef<PriceLine | null>(null)
 
@@ -164,6 +181,10 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   useEffect(() => {
     if (api) drawFills(api)
   }, [api, markerSignature])
+  const drawLinks = useEffectEvent((chart: ChartApi) => chart.setTradeLinks(links))
+  useEffect(() => {
+    if (api) drawLinks(api)
+  }, [api, linkSignature])
 
   const click = useEffectEvent((hovered: string | null) => {
     const hit = parseTradeLine(hovered)

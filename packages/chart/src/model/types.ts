@@ -256,10 +256,24 @@ export const DEFAULT_ORDER_FLOW: OrderFlowOptions = {
 export type BidAsk = { bid: number | null; ask: number | null }
 
 /**
- * 成交箭头（见 primitives/fill-markers.ts）：time 是成交时间（毫秒），画在开盘时间不晚于它的最后一根 K 线上；price 是成交价；
- * side 买（向上的箭头）还是卖（向下）；text 写在箭头旁（如「0.5 @ 579.06」），空就只画箭头；给了 qty 就写「qty @ 价」，价按价格轴的写法写（跟轴上同一个数写得一样），不用 text。
+ * 成交箭头（见 primitives/fill-markers.ts）：time 是成交时间（毫秒），画在开盘时间不晚于它的最后一根 K 线上；price 是成交价
+ * （只用来找这笔成交落在哪根柱上，箭头本身画在那根柱的影线之外：买在最低价下方、卖在最高价上方）；side 买（向上的箭头）还是卖（向下）；
+ * text 写在箭头外侧（如「开多 1」「平空 1」），空就只画箭头。
  */
-export type FillMarker = { id: string; time: number; price: number; side: 'buy' | 'sell'; text: string; qty?: string }
+export type FillMarker = { id: string; time: number; price: number; side: 'buy' | 'sell'; text: string }
+
+/**
+ * 一笔交易的连线（见 setTradeLinks）：从进场（fromTime、fromPrice）到出场（toTime、toPrice）的虚线；profit 赚了用涨色 colors.up、
+ * 亏了用跌色 colors.down。
+ */
+export type TradeLink = {
+  id: string
+  fromTime: number
+  fromPrice: number
+  toTime: number
+  toPrice: number
+  profit: boolean
+}
 
 /**
  * 价格轴的坐标：常规、对数、百分比（以可见的第一根收盘为 0%）、以 100 为基准（indexed，照 TradingView 的 Indexed to 100：
