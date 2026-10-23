@@ -1239,14 +1239,32 @@
 
 /* ── 连接窗 · 账户表（OKX 模拟盘用的三列表）：窗里内容多了会滚动，各块保持自己的高度，不被压扁 ── */
 .kc-connections {
+  display: flex;
   flex: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-1);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-overlay);
+  background: rgba(255, 255, 255, 0.02);
 }
 .kc-connections .kc-table-row {
+  display: grid;
   grid-template-columns: 48px minmax(0, 2fr) 1fr 84px;
+  align-items: center;
+  gap: var(--space-2);
   min-height: 48px;
+  padding: 0 var(--space-2);
+  font: var(--text-body) var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 .kc-connections .kc-table-row.is-head {
   min-height: 26px;
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1;
+  letter-spacing: var(--text-micro-tracking);
+  text-transform: uppercase;
 }
 .kc-service-connections {
   min-height: 0;

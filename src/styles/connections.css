@@ -490,3 +490,71 @@
   justify-content: flex-end;
   gap: var(--space-2);
 }
+
+/* 窄屏（#476 P-08，WCAG 1.4.10 回流：320 像素宽不横向滚动、不丢内容）：窗口宽到不够并排时，左栏变成顶上一排分页，
+   表格的每一行改成上下堆叠（名字在上、说明在下），不再一个字一行。表头只留给读屏。窗口宽 = min(800, 视口 - 24)，600 以下就是窄的。 */
+@media (max-width: 600px) {
+  .kc-conn .kc-settings-body {
+    flex-direction: column;
+  }
+  .kc-conn .kc-settings-nav {
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    padding: var(--space-1) var(--space-2);
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    overflow: auto hidden;
+  }
+  .kc-conn .kc-settings-owner {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .kc-conn .kc-settings-nav button {
+    margin: var(--space-1) var(--space-1);
+  }
+  .kc-conn .kc-settings-nav button span {
+    overflow: visible;
+  }
+  .kc-conn-content {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+  .kc-connections .kc-table-row,
+  .kc-service-connections .kc-table-row,
+  .kc-okx-account .kc-table-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    padding: var(--space-2);
+  }
+  .kc-connections .kc-table-row.is-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .kc-connections [role='cell']:empty {
+    display: none;
+  }
+  /* 三盏灯：灯在左，名字与说明在右，说明另起一行缩进到名字下面。 */
+  .kc-service-connections .kc-table-row {
+    grid-template-columns: 20px minmax(0, 1fr);
+    column-gap: var(--space-2);
+  }
+  .kc-service-connections .kc-table-row > :nth-child(3) {
+    grid-column: 2;
+    color: var(--ink-200);
+  }
+  .kc-okx-keys {
+    grid-template-columns: minmax(0, 1fr);
+    margin-inline: 0;
+  }
+}

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The Connections window fits narrow screens.** On a very narrow window (or at 400% zoom) the category list moves to a row across the top, and the status tables stack each row (name above, description below) instead of squeezing every word onto its own line. This also restores the layout of the OKX demo-account tables, which had lost their row styling."
+time: 2026-10-23T12:00:00Z
