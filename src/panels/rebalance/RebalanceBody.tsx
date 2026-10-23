@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
-import { useDirectory } from '../../connections/data-sources'
+import { useDirectory, useLiveQuotes } from '../../connections/data-sources'
 import { formatMoneyAmount, accountCode } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'
@@ -70,7 +70,8 @@ function Foot({ summary, multi, hint }: { summary: RebalanceSummary; multi: bool
         </Button>
       </span>
       <span className="kc-pb-hint">
-        整手取台账品种规格的数量步长（没有步长的不取整）· 可卖等于持仓 · 涨跌停、费率：规则未接入（#305），不编数
+        整手取品种交易规则或台账规格的数量步长 · 可卖按交收规则 · 涨跌停价要行情带昨收，没有就不显示 ·
+        费率未接入，不编数
         {multi ? ' · 多账户按现有持仓分，新建仓待选账户' : ''}
       </span>
       {hint && <span className="kc-pb-hint">没联动：给再平衡台和图表选同一个联动组，点一行就在那张图上打开。</span>}
@@ -100,9 +101,21 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
 
   // 取交易规则的时刻：整手不随时段变，打开面板时取一次就够
   const [openedAt] = useState(() => Date.now())
+  // 涨跌停要昨收：行情（Quote24h.prevClose）经服务进前端，没有昨收的品种不算涨跌停价
+  const quoteRefs = useMemo(
+    () => [...new Set([...book.positions.map((position) => position.instrument), ...extra])],
+    [book.positions, extra],
+  )
+  const quotes = useLiveQuotes(quoteRefs, connections)
   const rules = useMemo(
-    () => tradeRules(book.specs, (ref) => directory?.byRef.get(ref), openedAt),
-    [book.specs, directory, openedAt],
+    () =>
+      tradeRules(
+        book.specs,
+        (ref) => directory?.byRef.get(ref),
+        openedAt,
+        (ref) => quotes.get(ref)?.prevClose,
+      ),
+    [book.specs, directory, openedAt, quotes],
   )
   const threshold = typeof ctx.settings.threshold === 'number' ? ctx.settings.threshold : 1.5
   const result: Rebalance | null = useMemo(
