@@ -18,6 +18,7 @@ import {
   type DatasetTable,
   type SourceInfo,
 } from '@katanaview/market/wire'
+import { withHistoryCache, type BarsRequest, type HistoryCache } from '@katanaview/market'
 import type { SourceAdapter } from '../../sources.ts'
 import { createBars } from './bars.ts'
 import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.ts'
@@ -60,6 +61,8 @@ export type AshareOptions = {
   endpoints?: AshareEndpoints
   /** 服务的数据目录：盘后包存在 ashare/tdx/ 下；不给就每次启动重新下载。 */
   dataDir?: string
+  /** 历史块缓存（history-store.ts，和币安回放共用一个）：只缓存日线，见 ashareAdapter。不给就每次问上游。 */
+  historyCache?: HistoryCache
   fetch?: typeof fetch
   now?: () => number
   log?: (message: string, error?: unknown) => void
@@ -146,8 +149,15 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
+  // 历史日线（不复权）过完就不变，走块缓存，翻回去看同一段不再问上游（#462「缓存」）。只缓存日线：
+  // 分钟线腾讯只给最近 320 根，过了那个窗口再取一整块会是残缺的，缓存会把残缺的块永远存下来；周、月线的块长对不上一天，缓存本来也不收。
+  const feed = { getBars: bars.getBars, subscribeBars: bars.subscribeBars }
+  const cached = options.historyCache ? withHistoryCache(feed, options.historyCache, ASHARE_SOURCE_ID) : null
   const source = {
-    feed: { getBars: bars.getBars, subscribeBars: bars.subscribeBars },
+    feed: {
+      ...feed,
+      getBars: (request: BarsRequest) => (cached && request.interval === 'D' ? cached : feed).getBars(request),
+    },
     directory: async () => directoryOf((await packages.latest()).rows),
     subscribeQuotes: quotes.subscribe,
     query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {

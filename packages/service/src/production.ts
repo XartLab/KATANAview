@@ -30,7 +30,7 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
   const sources = createLiveSources({
     vault,
     historyCache,
-    adapters: [binanceAdapter({ historyCache }), ashareAdapter({ dataDir, log })],
+    adapters: [binanceAdapter({ historyCache }), ashareAdapter({ dataDir, historyCache, log })],
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
     ...engineFromEnv(process.env, log),
     trading: dataDir
