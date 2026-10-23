@@ -1,0 +1,308 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 假的 A 股上游（HTTP，本地起）：腾讯 K 线与行情、东方财富 K 线、通达信盘后包，给 A 股连接器的测试和浏览器测试用，不连真上游。
+// 只在 dev/ 里（依赖规则 no-sim-in-product：正式入口摸不到这里）。响应的形状照 #447、#462 调研笔记里的事实（真接口上待核对），数据是确定性的算出来的：
+// 价格是交易日序号的正弦，量是序号取模，没有任何真实行情。名称是 GBK 字节（腾讯行情、盘后包都是 GBK）。
+
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { zipSync } from 'fflate'
+import { isTradingDay } from '@katanaview/market'
+import type { AshareEndpoints } from '../exchanges/ashare/index.ts'
+
+const DAY = 86_400_000
+const BEIJING = 8 * 3_600_000
+
+type FakeSecurity = { prefix: 'sh' | 'sz' | 'bj'; code: string; gbk: string; base: number; dark?: boolean }
+
+/** 假上游里的证券：沪深京的主板、科创、创业、北交、ST、ETF、指数各一只，再加两样目录不该收的（通达信板块指数无价、回购）。 */
+export const FAKE_SECURITIES: readonly FakeSecurity[] = [
+  { prefix: 'sh', code: '600519', gbk: 'b9f3d6ddc3a9cca8', base: 1500 }, // 贵州茅台
+  { prefix: 'sh', code: '688981', gbk: 'd6d0d0beb9fabcca', base: 80 }, // 中芯国际
+  { prefix: 'sh', code: '510300', gbk: 'bba6c9ee333030455446', base: 4.5 }, // 沪深300ETF
+  { prefix: 'sh', code: '000001', gbk: 'c9cfd6a4d6b8cafd', base: 3300 }, // 上证指数
+  { prefix: 'sh', code: '880001', gbk: 'cda8b4efd0c5b0e5bfe9', base: 1000, dark: true }, // 通达信板块：整块是 0
+  { prefix: 'sh', code: '204001', gbk: 'd2f8bbaac8d5c0fb', base: 1.5 }, // 回购：目录不收
+  { prefix: 'sz', code: '000001', gbk: 'c6bdb0b2d2f8d0d0', base: 11 }, // 平安银行
+  { prefix: 'sz', code: '300750', gbk: 'c4feb5c2cab1b4fa', base: 250 }, // 宁德时代
+  { prefix: 'sz', code: '000004', gbk: '2a5354b9fabbaa', base: 8 }, // *ST国华
+  { prefix: 'sz', code: '399001', gbk: 'c9eed6a4b3c9d6b8', base: 10_000 }, // 深证成指
+  { prefix: 'bj', code: '920992', gbk: 'b1b1bdbbd1f9c0fd', base: 20 }, // 北交样例
+]
+
+const find = (symbol: string) => FAKE_SECURITIES.find((item) => `${item.prefix}${item.code}` === symbol)
+
+const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits
+const iso = (time: number) => new Date(time).toISOString().slice(0, 10)
+const isStar = (security: FakeSecurity) => security.prefix === 'sh' && /^68[89]/.test(security.code)
+
+/** 一个交易日的日线（量是手；科创板按上游写成股）。 */
+export function fakeDay(security: FakeSecurity, date: string) {
+  const index = Date.parse(`${date}T00:00:00Z`) / DAY
+  const close = round(security.base * (1 + 0.05 * Math.sin(index / 7)))
+  const prevClose = round(security.base * (1 + 0.05 * Math.sin((index - 1) / 7)))
+  const open = round((close + prevClose) / 2)
+  const hands = 10_000 + (index % 13) * 100
+  return {
+    open,
+    close,
+    prevClose,
+    high: round(Math.max(open, close) * 1.01),
+    low: round(Math.min(open, close) * 0.99),
+    volume: isStar(security) ? hands * 100 : hands,
+    amount: round(hands * 100 * close),
+  }
+}
+
+function tradingDays(from: string, to: string): string[] {
+  const days: string[] = []
+  for (let at = Date.parse(`${from}T00:00:00Z`); at <= Date.parse(`${to}T00:00:00Z`); at += DAY)
+    if (isTradingDay(iso(at), 'cn')) days.push(iso(at))
+  return days
+}
+
+/** 周、月线：把日线按周（周一起）或月归组，日期写组里最后一个交易日（上游的写法）。 */
+function group(security: FakeSecurity, days: readonly string[], unit: string) {
+  const keyOf = (date: string) => {
+    if (unit === 'day') return date
+    if (unit === 'month') return date.slice(0, 7)
+    const at = Date.parse(`${date}T00:00:00Z`)
+    return iso(at - ((new Date(at).getUTCDay() + 6) % 7) * DAY)
+  }
+  const groups = new Map<string, string[]>()
+  for (const date of days) groups.set(keyOf(date), [...(groups.get(keyOf(date)) ?? []), date])
+  return [...groups.values()].map((dates) => {
+    const bars = dates.map((date) => fakeDay(security, date))
+    return {
+      date: dates.at(-1)!,
+      open: bars[0].open,
+      close: bars.at(-1)!.close,
+      high: Math.max(...bars.map((bar) => bar.high)),
+      low: Math.min(...bars.map((bar) => bar.low)),
+      volume: bars.reduce((sum, bar) => sum + bar.volume, 0),
+      amount: bars.reduce((sum, bar) => sum + bar.amount, 0),
+    }
+  })
+}
+
+/** 一个交易日里 minutes 分钟线的结束时刻（北京时间 HH:MM）：上午 09:30 起、下午 13:00 起，各 120 分钟。 */
+function minuteEnds(minutes: number): string[] {
+  const ends: string[] = []
+  for (const start of [9 * 60 + 30, 13 * 60])
+    for (let k = minutes; k <= 120; k += minutes) {
+      const at = start + k
+      ends.push(`${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`)
+    }
+  return ends
+}
+
+/** 一天的盘后包：每个市场一对 .cod / .md1（布局见 exchanges/ashare/tdx-package.ts）；without 里的市场不放文件。 */
+export function fakePackage(ymd: string, without: readonly string[] = []): Uint8Array {
+  const files: Record<string, Uint8Array> = {}
+  for (const prefix of ['sh', 'sz', 'bj'] as const) {
+    if (without.includes(prefix)) continue
+    const securities = FAKE_SECURITIES.filter((item) => item.prefix === prefix)
+    const cod = new Uint8Array(150 * securities.length)
+    const md1 = new Uint8Array(512 * securities.length)
+    const blocks = new DataView(md1.buffer)
+    securities.forEach((security, index) => {
+      const seq = securities.length - 1 - index
+      cod.set(Buffer.from(security.code, 'ascii'), index * 150)
+      new DataView(cod.buffer).setUint16(index * 150 + 32, seq, true)
+      cod.set(Buffer.from(security.gbk, 'hex'), index * 150 + 40)
+      if (security.dark) return
+      const day = fakeDay(security, `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6)}`)
+      const at = seq * 512
+      for (const [offset, value] of [
+        [4, day.prevClose],
+        [12, day.open],
+        [20, day.high],
+        [28, day.low],
+        [36, day.close],
+        [72, day.amount],
+      ] as const)
+        blocks.setFloat64(at + offset, value, true)
+      blocks.setBigUint64(at + 56, BigInt(isStar(security) ? day.volume : day.volume * 100), true)
+    })
+    files[`${prefix}${ymd.slice(2)}.cod`] = cod
+    files[`${prefix}${ymd.slice(2)}.md1`] = md1
+  }
+  return zipSync(files)
+}
+
+/** publishAt：当天的盘后包北京时间几点（分钟）发布，默认 17:00。 */
+export type FakeAshareOptions = { now?: () => number; publishAt?: number }
+
+export type FakeAshare = {
+  endpoints: AshareEndpoints
+  /** 收到的请求（路径加查询串），按先后。 */
+  requests: string[]
+  /** 之后这一家上游的请求一律回这个状态（null 恢复）。 */
+  fail(upstream: 'tencent' | 'qt' | 'eastmoney' | 'tdx', status: number | null): void
+  close(): Promise<void>
+}
+
+export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<FakeAshare> {
+  const now = options.now ?? Date.now
+  const failing = new Map<string, number>()
+  const requests: string[] = []
+
+  /** 现在（北京时间）是哪天、几点（分钟）。 */
+  const local = () => {
+    const at = now() + BEIJING
+    const date = new Date(at)
+    return { date: iso(at), clock: date.getUTCHours() * 60 + date.getUTCMinutes() }
+  }
+  /** 日线到哪天为止：今天开盘了算今天（盘中那根），不然是上一个交易日。 */
+  const lastDay = (opensAt: number) => {
+    const { date, clock } = local()
+    const days = tradingDays(iso(Date.parse(`${date}T00:00:00Z`) - 20 * DAY), date)
+    return days.at(-1) === date && clock < opensAt ? days.at(-2)! : days.at(-1)!
+  }
+
+  function dailyRows(security: FakeSecurity, unit: string, from: string, to: string, count: number) {
+    const end = to && to < lastDay(9 * 60 + 30) ? to : lastDay(9 * 60 + 30)
+    const start =
+      from || iso(Date.parse(`${end}T00:00:00Z`) - (count * (unit === 'day' ? 2 : unit === 'week' ? 8 : 32) + 40) * DAY)
+    return group(security, tradingDays(start, end), unit).slice(-count)
+  }
+
+  function minuteRows(security: FakeSecurity, minutes: number) {
+    const date = lastDay(9 * 60 + 31)
+    const { date: today, clock } = local()
+    const day = fakeDay(security, date)
+    return minuteEnds(minutes)
+      .filter((end) => date !== today || Number(end.slice(0, 2)) * 60 + Number(end.slice(3)) <= clock)
+      .map((end, index) => {
+        const close = round(day.open + ((day.close - day.open) * (index + 1)) / (240 / minutes))
+        return {
+          stamp: `${date.replaceAll('-', '')}${end.replace(':', '')}`,
+          local: `${date} ${end}`,
+          close,
+          volume: 100 * minutes,
+        }
+      })
+  }
+
+  function tencent(path: string, param: string) {
+    const [symbol, period, from, to, count] = param.split(',')
+    const security = find(symbol)
+    if (!security) return { code: 0, msg: 'param error', data: {} }
+    if (path.endsWith('/mkline')) {
+      const minutes = Number(period.slice(1))
+      const rows = minuteRows(security, minutes).slice(-Number(param.split(',')[3]))
+      return {
+        code: 0,
+        data: {
+          [symbol]: {
+            [period]: rows.map((row) => [
+              row.stamp,
+              row.close,
+              row.close,
+              row.close,
+              row.close,
+              row.volume,
+              {},
+              '0.01',
+            ]),
+          },
+        },
+      }
+    }
+    const rows = security.prefix === 'bj' ? [] : dailyRows(security, period, from, to, Number(count))
+    return {
+      code: 0,
+      msg: '',
+      data: {
+        [symbol]: { [period]: rows.map((row) => [row.date, row.open, row.close, row.high, row.low, row.volume]) },
+      },
+    }
+  }
+
+  function eastmoney(query: URLSearchParams) {
+    const [market, code] = (query.get('secid') ?? '').split('.')
+    const security = FAKE_SECURITIES.find(
+      (item) => item.code === code && (market === '1' ? item.prefix === 'sh' : item.prefix !== 'sh'),
+    )
+    if (!security) return { rc: 0, data: null }
+    const klt = Number(query.get('klt'))
+    const limit = Number(query.get('lmt'))
+    const unit = klt === 101 ? 'day' : klt === 102 ? 'week' : klt === 103 ? 'month' : null
+    const lines = unit
+      ? dailyRows(security, unit, '', '', 5000)
+          .filter((row) => row.date.replaceAll('-', '') <= (query.get('end') ?? '20500101'))
+          .map((row) => `${row.date},${row.open},${row.close},${row.high},${row.low},${row.volume},${row.amount}`)
+      : minuteRows(security, klt).map(
+          (row) => `${row.local},${row.close},${row.close},${row.close},${row.close},${row.volume},0`,
+        )
+    return { rc: 0, data: { code, market: Number(market), klines: lines.slice(-limit) } }
+  }
+
+  function quotes(list: string): Buffer {
+    const parts: Buffer[] = []
+    for (const symbol of list.split(',')) {
+      const security = find(symbol)
+      if (!security) {
+        parts.push(Buffer.from(`v_pv_none_match="1";\n`))
+        continue
+      }
+      const day = fakeDay(security, lastDay(9 * 60 + 15))
+      const fields: string[] = Array.from({ length: 50 }, () => '')
+      fields[0] = '1'
+      fields[2] = security.code
+      fields[3] = String(day.close)
+      fields[4] = String(day.prevClose)
+      fields[5] = String(day.open)
+      fields[30] = `${local().date.replaceAll('-', '')}150003`
+      fields[32] = String(round((day.close / day.prevClose - 1) * 100))
+      fields[33] = String(day.high)
+      fields[34] = String(day.low)
+      fields[37] = String(round(day.amount / 10_000, 4))
+      fields[47] = String(round(day.prevClose * 1.1))
+      fields[48] = String(round(day.prevClose * 0.9))
+      parts.push(
+        Buffer.from(`v_${symbol}="${fields[0]}~`),
+        Buffer.from(security.gbk, 'hex'),
+        Buffer.from(`~${fields.slice(2).join('~')}";\n`),
+      )
+    }
+    return Buffer.concat(parts)
+  }
+
+  const send = (response: ServerResponse, status: number, body: unknown, type = 'application/json') => {
+    response.writeHead(status, { 'content-type': type })
+    response.end(body instanceof Uint8Array ? body : typeof body === 'string' ? body : JSON.stringify(body))
+  }
+
+  const server = createServer((request: IncomingMessage, response: ServerResponse) => {
+    const url = new URL(request.url ?? '/', 'http://127.0.0.1')
+    requests.push(`${url.pathname}${url.search}`)
+    const upstream = url.pathname.split('/')[1]
+    const status = failing.get(upstream)
+    if (status) return send(response, status, {})
+    if (upstream === 'tencent') return send(response, 200, tencent(url.pathname, url.searchParams.get('param') ?? ''))
+    if (upstream === 'eastmoney') return send(response, 200, eastmoney(url.searchParams))
+    if (upstream === 'qt')
+      return send(response, 200, quotes(decodeURIComponent(url.pathname.slice('/qt/q='.length))), 'text/plain')
+    if (upstream === 'tdx') {
+      const ymd = url.pathname.slice('/tdx/'.length, -'.zip'.length)
+      const published = lastDay(options.publishAt ?? 17 * 60).replaceAll('-', '')
+      return ymd === published
+        ? send(response, 200, fakePackage(ymd), 'application/zip')
+        : send(response, 404, 'not found', 'text/plain')
+    }
+    send(response, 404, {})
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  return {
+    endpoints: {
+      tencentKline: [`${base}/tencent`],
+      tencentQuote: `${base}/qt/q=`,
+      eastmoneyKline: `${base}/eastmoney/api/qt/stock/kline/get`,
+      tdxPackage: `${base}/tdx/`,
+    },
+    requests,
+    fail: (upstream, status) => (status === null ? failing.delete(upstream) : failing.set(upstream, status)),
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  }
+}
