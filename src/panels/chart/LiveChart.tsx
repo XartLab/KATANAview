@@ -168,7 +168,7 @@ export function chartOptions(
     colors: {
       background: pick(settings.background, token('--bg-100', '#141311')),
       text: token('--ink-300', '#8f887a'),
-      textMuted: token('--ink-400', '#4a453c'),
+      textMuted: token('--ink-300', '#8f887a'),
       crosshairLabel: token('--bg-400', '#26231e'),
       crosshairLabelText: token('--ink-100', '#ede6d6'),
       up: upBody,

@@ -56,7 +56,7 @@ export function readBookDeltaPalette(element: Element): BookDeltaPalette {
     text: css('--ink-100'),
     price: css('--ink-200'),
     muted: css('--ink-300'),
-    faint: css('--ink-400'),
+    faint: css('--ink-300'),
     edge: css('--ink-400'),
     row: css('--bg-300'),
     head: css('--bg-200'),

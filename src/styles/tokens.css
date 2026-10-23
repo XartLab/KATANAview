@@ -69,7 +69,7 @@
   --dom-ocean-400: #5ec962;
   --dom-ocean-500: #fde725;
   --chart-grid: #221f1b;
-  --chart-axis: var(--ink-400);
+  --chart-axis: var(--ink-300);
   --chart-crosshair: var(--ink-200);
   --chart-bench: var(--ink-300);
   --lcd-bg: var(--bg-000);

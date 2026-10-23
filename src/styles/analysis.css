@@ -121,7 +121,7 @@
   font: var(--text-data) var(--font-sans);
 }
 .kc-an-chart-empty {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
   font-weight: 400;
   line-height: 36px;
@@ -171,7 +171,7 @@
 .kc-an-hist-axis {
   display: flex;
   justify-content: space-between;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   line-height: 14px;
   font-variant-numeric: tabular-nums;
@@ -213,7 +213,7 @@
   color: var(--pnl-down);
 }
 .kc-an-table tr.is-empty td {
-  color: var(--ink-400);
+  color: var(--ink-300);
   text-align: center;
 }
 .kc-an-table tr.is-link {

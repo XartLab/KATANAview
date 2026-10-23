@@ -92,7 +92,7 @@
   outline: 0;
 }
 .kc-ss-search input::placeholder {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-ss-current {
   display: inline-flex;
@@ -471,7 +471,7 @@
   outline: 0;
 }
 .kc-venue-search input::placeholder {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-venue-grid {
   display: grid;
@@ -688,7 +688,7 @@
   outline: 0;
 }
 .kc-qs-field input::placeholder {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-qs-pill {
   display: inline-flex;
@@ -932,7 +932,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--ink-400);
+  color: var(--ink-300);
   cursor: pointer;
 }
 .kc-ss-star:hover {
@@ -1088,7 +1088,7 @@
   padding: 2px 4px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.12);
-  color: var(--ink-300);
+  color: var(--ink-200);
   font: var(--text-micro) var(--font-sans);
   line-height: 1.2;
   font-style: normal;
@@ -1110,7 +1110,7 @@
   gap: 6px;
   height: 26px;
   padding: 0 12px;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
 }
@@ -1211,7 +1211,7 @@
 }
 .kc-qs-venue small {
   display: block;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font-size: var(--text-micro-size);
 }
 .kc-qs-venue em {
@@ -1578,7 +1578,7 @@
   color: var(--signal-red);
 }
 .kc-legend-note {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-legend.is-pane {
   left: var(--space-2);

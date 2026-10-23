@@ -305,7 +305,7 @@
   text-align: center;
 }
 .kc-trade-qty::placeholder {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-trade-qty:focus {
   border-color: rgba(255, 255, 255, 0.22);
