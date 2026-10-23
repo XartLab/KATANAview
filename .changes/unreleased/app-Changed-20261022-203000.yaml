@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**One date and time input everywhere.** Go to date, the custom range, the replay start, the journal's date filter and adding an execution by hand now share one date and time input instead of the browser's own. It always reads year-month-day and 24-hour time (2026-08-15 20:30), whatever the browser language; each part can be typed, stepped with the arrow keys and cleared with Backspace, and the calendar button next to the date opens a month view to pick a day."
+time: 2026-10-22T20:30:00Z

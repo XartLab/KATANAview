@@ -31,7 +31,7 @@ test.describe('面板', () => {
     await openPanel(page, { kind: 'chart' })
     const plot = page.locator('.kc-chart-plot')
     await expect(plot).toHaveAttribute('role', 'group')
-    await expect(plot).toHaveAccessibleName(/^图表：/)
+    await expect(plot).toHaveAccessibleName(/图表$/)
   })
 
   test('品种选择器：资产列表是网格，收藏按钮在自己的格里，选项里没有嵌套的可交互元素', async ({ page }) => {

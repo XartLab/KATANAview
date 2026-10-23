@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { AliceMessage } from '../../connections/alice'
+import { withBrief, type AliceMessage } from '../../connections/alice'
 import { chatItems, summarizeInput } from './chat-items'
 
 const user = (text: string): AliceMessage => ({ role: 'user', content: text })
 
 describe('对话条目', () => {
+  it('第一句话后面附的说明不画出来，只画用户自己写的', () => {
+    expect(chatItems([user(withBrief('做个工具', '[分析工具的说明]'))], null)).toEqual([
+      { kind: 'user', key: 'm0', text: '做个工具' },
+    ])
+  })
+
   it('两句用户的话之间算一轮：思考、工具调用、结果挂回调用、最后的回复', () => {
     const items = chatItems(
       [

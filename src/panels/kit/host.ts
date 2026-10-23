@@ -13,7 +13,7 @@ import type { Appearance } from '../../styles/appearance'
 import type { SoundSettings } from './alert-sound'
 import type { AlertAction, AlertBook } from './alerts'
 import type { LinkBus } from './link-bus'
-import type { ActionResult, PanelAction, PanelInstance } from './types'
+import type { ActionResult, PanelAction, PanelInstance, Settings } from './types'
 import type { TargetAction, TargetPortfolio } from './targets'
 import type { Watchlist, WatchlistAction } from './watchlists'
 
@@ -96,6 +96,8 @@ export type PanelHost = {
   alertAction: (action: AlertAction) => ActionResult
   /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
+  /** 在 besideId 那个面板右边开一个新面板、带上设置（对话里「放到工作区」用）；结果的 id 是新面板。 */
+  placePanel: (besideId: string, kind: string, settings?: Settings) => ActionResult
   /** 交易台账（只读：订阅 ledger.store 的 version，再 ledger.query / ledger.derive() 读）。 */
   ledger: Ledger
   /** 交易台账的唯一修改入口，Agent 的 window.katana.ledger 也走它（决策记录 0014）。导入器传 origin: 'import'。 */

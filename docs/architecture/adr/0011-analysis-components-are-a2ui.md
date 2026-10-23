@@ -65,6 +65,16 @@
 - **放在哪一层**：新目录 `src/analysis/`（目录、平台函数、渲染），在 ui、connections 之上、panels 之下；分析组件面板与对话里的预览
   都用它，它只依赖 ui、styles、connections 与包。规则随 #180 加进 `.dependency-cruiser.cjs`。
 
+## 交给 Agent、从 Agent 收回（#182，2026-10-22）
+
+- **Agent 怎么知道目录**：从目录的 JSON Schema（`Catalog.catalogSchema`，A2UI 用同一份 zod 定义生成）读出组件、属性、函数和我们写的中文说明，
+  写成几行短说明（`src/analysis/agent-guide.ts`，约 5 千字；完整的 Schema 有 2 万多字，大半是协议的英文样板）。
+  OpenAlice 的会话接口没有系统提示，按 #182 定的退路，这段说明附在每个新对话的第一句话后面，对话里只画用户自己写的部分。
+  OpenAlice 有了工作区技能以后改成技能，这段退路删掉。
+- **Agent 怎么交**：回复里一个语言标成 `a2ui` 的代码块，内容是一份定义（照聊天里交代码、交 Artifact 的通行做法，任何 Agent 都写得出）。
+  对话面板把它画成工具卡，先过 `checkDefinition`；人点「放到工作区」，控制器的 `placePanel` 在对话面板右边开一个分析组件面板，
+  定义存进它的 `definition` 设置。没走 A2UI 的 `createSurface` 消息流：定义要存、要能整份校验，存成消息流不好读回。
+
 ## 后果与取舍
 
 - 安全靠构造，不靠沙箱：没有代码要隔离，渲染端只画目录里有的东西。数可信：函数在本机算，模型写不进数据。

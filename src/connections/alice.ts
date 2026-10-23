@@ -91,6 +91,18 @@ export class AliceMissing extends Error {}
 export const aliceBusy = (phase: AlicePhase | undefined): boolean =>
   phase === 'working' || phase === 'retrying' || phase === 'compacting' || phase === 'awaiting-input'
 
+// 新对话的第一句话后面附一段说明（分析工具的格式，#182）：Agent 读得到，对话里画用户的话时只画说明之前的。
+// OpenAlice 没有给会话加系统提示的接口，这是 #182 定的退路；以后它有了工作区技能，就改成技能，这一段删掉。
+const BRIEF_MARKER = '\n\n<!-- katana:brief -->\n'
+
+export const withBrief = (text: string, brief: string): string => `${text}${BRIEF_MARKER}${brief}`
+
+/** 用户自己写的那部分。 */
+export const withoutBrief = (text: string): string => {
+  const at = text.indexOf(BRIEF_MARKER)
+  return at < 0 ? text : text.slice(0, at)
+}
+
 export const DEFAULT_ALICE_URL = 'http://127.0.0.1:47331'
 
 /** 地址只认 http(s) 的 origin，路径、查询都去掉；写错了是 null。 */

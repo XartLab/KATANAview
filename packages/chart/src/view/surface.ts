@@ -31,6 +31,8 @@ export function createSurface(
   const overlay = document.createElement('canvas')
   for (const canvas of [main, overlay]) {
     canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'
+    // 两块画布没有可读内容，对读屏隐藏；名字与摘要由宿主挂在外层容器上（#474）。
+    canvas.setAttribute('aria-hidden', 'true')
     root.append(canvas)
   }
   overlay.style.cursor = 'crosshair'

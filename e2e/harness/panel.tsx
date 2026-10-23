@@ -358,6 +358,7 @@ Object.assign(window, { agent: connectTestAgent(agentController, { name: 'e2e' }
 log.clear()
 const openedJournal: string[] = []
 const shownPanels: string[] = []
+const placedPanels: { beside: string; kind: string; settings: Record<string, unknown> }[] = []
 const host: PanelHost = {
   store,
   ledger,
@@ -367,6 +368,10 @@ const host: PanelHost = {
   showPanel: (kind) => {
     shownPanels.push(kind)
     return { ok: true }
+  },
+  placePanel: (beside, kind, settings = {}) => {
+    placedPanels.push({ beside, kind, settings })
+    return { ok: true, id: `placed-${placedPanels.length}` }
   },
   toggleIndicatorFavorite: () => {},
   // 回放模板照应用一样走同一个纯函数改偏好（只在页面里，不存）。
@@ -805,6 +810,8 @@ export type PanelHarness = {
   openedJournal: string[]
   /** 面板里点「去某某面板」链接时请求打开的面板种类（应用里由控制器的 showPanel 做，测试台只记下）。 */
   shownPanels: string[]
+  /** 对话里点「放到工作区」请求开的面板（应用里由控制器的 placePanel 做，测试台只记下）。 */
+  placedPanels: { beside: string; kind: string; settings: Record<string, unknown> }[]
   /** Execution Gateway（人的入口）：开回放账户、接受待确认订单、开关交易锁、下单。Agent 走 window.katana.execution。 */
   execution: ExecutionGateway
   /** 主题与减少透明度（界面上在设置 › 外观里）：跟应用里 followAppearance 一样套到根节点，订阅了主题变化的面板重读颜色。 */
@@ -876,6 +883,7 @@ const harness: PanelHarness = {
   },
   openedJournal,
   shownPanels,
+  placedPanels,
   execution,
   corruptRiskStorage: (text) => void memoryStorage.set('katana.console.risk.v1', text),
   setAppearance(patch) {

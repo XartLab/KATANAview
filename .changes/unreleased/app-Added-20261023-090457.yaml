@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Board and risk badges after A-share names.** ChiNext, STAR Market and Beijing Stock Exchange stocks, and ST or *ST stocks, now carry a small superscript badge (创, 科, 北, ST) after the name in the chart legend, the symbol block, symbol search and the watchlist. Hover a badge for the full name and the daily price limit, for example STAR Market: price limit 20%. Main-board stocks and other markets show nothing."
+time: 2026-10-23T09:00:00Z

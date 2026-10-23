@@ -294,6 +294,41 @@ export function addPaneWidget(
   })
 }
 
+/**
+ * 把一个新面板放在某个格子右边（切开那一格，新格子只放它）；格子已经到上限时退一步，放进那一格当新标签。都放不下就原样返回。
+ */
+export function placeWidgetBeside(
+  state: WorkspaceState,
+  workspaceId: string,
+  paneId: PaneId,
+  widget: PanelInstance,
+  newPaneId: PaneId,
+): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => {
+    if (!layout.panes.some((pane) => pane.id === paneId)) return layout
+    if (layout.panes.length >= MAX_PANES || !validId(newPaneId) || layout.panes.some((pane) => pane.id === newPaneId)) {
+      const pane = layout.panes.find((item) => item.id === paneId)!
+      if (pane.widgets.length >= MAX_WIDGETS_PER_PANE) return layout
+      return {
+        ...layout,
+        focusedPaneId: paneId,
+        panes: layout.panes.map((item) =>
+          item.id === paneId
+            ? { ...item, widgets: [...item.widgets, widget], activeWidgetIndex: item.widgets.length }
+            : item,
+        ),
+      }
+    }
+    return {
+      ...layout,
+      panes: [...layout.panes, { id: newPaneId, widgets: [widget], activeWidgetIndex: 0 }],
+      tree: addSplitLeaf(layout.tree, newPaneId, paneId, 'row'),
+      focusedPaneId: newPaneId,
+      maximizedPaneId: null,
+    }
+  })
+}
+
 export function replacePaneWidget(
   state: WorkspaceState,
   workspaceId: string,

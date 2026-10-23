@@ -16,6 +16,7 @@ import {
   type RefObject,
 } from 'react'
 import { AssetIcon } from '../../ui/AssetIcon'
+import { Badges } from '../../ui/Badges'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { resolveColumns } from '../kit/config'
 import { usePanelHost } from '../kit/host'
@@ -458,6 +459,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
                             ) : (
                               <b>{row.code}</b>
                             )}
+                            <Badges instrument={row} />
                           </span>
                           {row.product && (
                             <>

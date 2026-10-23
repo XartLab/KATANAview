@@ -107,6 +107,7 @@ WebSocket 不能带 `Authorization` 头，查询串仍然不行（会进日志�
 
 `standalone.ts`（`pnpm dev:service`）装配模拟市场当数据源（`dev/sim-source.ts`），是**唯一**有模拟数据的入口；设了 `KATANA_OKX=live`（连 OKX 官方的公开行情）或 `KATANA_OKX=fake`（连本地的假 OKX，离线看整条链路）会多装一个 OKX 数据源（带一个内存里的密钥保险箱，服务一停就没了；`fake` 时账户认的那一组密钥是 `dev/fake-okx-account.ts` 的 `FAKE_CREDENTIALS`），写别的值直接退出；浏览器测试要在测试进程里拨假 OKX 的账户时，自己起假 OKX、用 `KATANA_OKX_FAKE_URL` / `KATANA_OKX_FAKE_WS` 把地址交给服务，服务就不再自己起；桌面外壳打包的 `child.ts` 与 `index.ts` 的依赖图里没有 `dev/` 与市场包的 `sim/`
 （依赖规则 `no-sim-in-product`、`service-dev-only-via-dev-entry`；打包产物 `service.cjs` 由 `packages/desktop/scripts/check-service-bundle.mjs` 扫标记，`desktop:build` 时跑）。
+模拟源声明的交易所（`venues`）是 `sim` 加 `sse`、`szse`、`bse`：模拟 A 股用真实的交易所代号，规则才会照 `rules.ts` 走（#455，见决策记录 0019），按交易所找数据源时这些品种找到的是模拟源。
 Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的引入不带扩展名，是给打包器写的）。固定端口用 `--port` 或 `KATANA_SERVICE_PORT`，正式入口没有这个口子。
 
 **测试车道**：设了 `KATANA_TEST_ADMIN_TOKEN`（`playwright.config.ts` 随机生成）才开。一个服务进程跑完整个浏览器测试，每个用例一条车道：自己的 token、自己手动拨的时钟、自己的回放登记，并行互不干扰。

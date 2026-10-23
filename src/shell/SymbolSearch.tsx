@@ -43,6 +43,7 @@ import {
   type Quote,
   type SymbolFilter,
 } from '@katanaview/market'
+import { Badges } from '../ui/Badges'
 import { AssetIcon, assetName } from '../ui/AssetIcon'
 import type { DirectoryState } from '../connections/data-sources'
 import { VenueLogo } from '../ui/VenueLogo'
@@ -625,7 +626,10 @@ function AssetList({
             <span role="gridcell" className="kc-ss-asset-cell">
               <AssetIcon base={row.base} />
               <span className="kc-ss-asset-main">
-                <b>{row.base}</b>
+                <span className="kc-ss-asset-title">
+                  <b>{row.base}</b>
+                  <Badges instrument={lead.instrument} />
+                </span>
                 <span>
                   {assetName(row.base) ?? row.base} · {categoryName(row.category)}
                 </span>

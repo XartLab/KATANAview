@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useThemeRevision } from '../../styles/appearance'
 import { usePaint, type PaintHandle } from './paint-client'
 import type { PaintPoint } from './paint-protocol'
 import { paintSize } from './paint-size'
+import { useThrottledText } from './use-throttled-text'
 
 // 交给画图 Worker 画的一块画布：这里只建画布、把它交出去，报尺寸（按设备像素对齐，见 paint-size.ts）、可见性，转滚轮与指针；
 // 画法参数每次渲染重算，变了才发。换主题时 CSS 变量变了（view 里读的颜色跟着变），订阅 useThemeRevision 让它重渲染一次，画布不重建。
@@ -18,8 +19,15 @@ type Props = {
   onStatus: (status: unknown) => void
   className: string
   canvasClassName: string
-  /** 画布的无障碍名称。 */
-  label: string
+  /** 外层容器的无障碍名称：短，写「品种 + 面板」（画布本身对读屏隐藏，名字与摘要挂在容器上，#474）。外面已经有带名字的容器时（成交带）不传。 */
+  label?: string
+  /**
+   * 读屏摘要（视觉隐藏，经 aria-describedby 挂在容器上，聚焦时才读，不是实时区域）：写现价与关键读数，没连上写「未连接」。
+   * 不传就不挂。变化经 describeEvery 限频，文字没变不写 DOM。
+   */
+  description?: string
+  /** 摘要最快多少毫秒写一次 DOM，默认 1000。 */
+  describeEvery?: number
   title?: string
   /** 把滚轮转给 Worker（例：DOM 上下翻档位）。 */
   wheel?: boolean
@@ -36,7 +44,9 @@ type Props = {
 }
 
 export function PaintSurface(props: Props) {
-  const { kind, source, symbol, wheel = false, pointer = false, className, title, children } = props
+  const { kind, source, symbol, wheel = false, pointer = false, className, title, children, description } = props
+  const descriptionId = useId()
+  const described = useThrottledText(description ?? '', props.describeEvery ?? 1000)
   useThemeRevision()
   const paint = usePaint()
   const holder = useRef<HTMLDivElement>(null)
@@ -52,8 +62,8 @@ export function PaintSurface(props: Props) {
     const box = holder.current!
     const canvas = document.createElement('canvas')
     canvas.className = latest.current.canvasClassName
-    canvas.setAttribute('role', 'img')
-    canvas.setAttribute('aria-label', latest.current.label)
+    // 画布没有可读内容：对读屏隐藏，免得念出一个没内容的图；名字与摘要在外层容器上。
+    canvas.setAttribute('aria-hidden', 'true')
     box.prepend(canvas)
     const view = latest.current.view(box)
     sent.current = JSON.stringify(view)
@@ -167,8 +177,20 @@ export function PaintSurface(props: Props) {
   })
 
   return (
-    <div ref={holder} className={className} title={title}>
+    <div
+      ref={holder}
+      className={className}
+      title={title}
+      role={props.label === undefined ? undefined : 'group'}
+      aria-label={props.label}
+      aria-describedby={description === undefined ? undefined : descriptionId}
+    >
       {children}
+      {description !== undefined && (
+        <span id={descriptionId} className="kc-visually-hidden">
+          {described}
+        </span>
+      )}
     </div>
   )
 }

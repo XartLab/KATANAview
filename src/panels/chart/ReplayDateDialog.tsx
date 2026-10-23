@@ -6,7 +6,7 @@ import { sourceFor } from '../../connections/sources'
 import { zoneLabel } from '../../time/zone'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { TextInput } from '../../ui/TextInput'
+import { DateTimeInput } from '../../ui/DateTimeInput'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { EstimateBadge } from '../kit/EstimateBadge'
@@ -91,25 +91,16 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
       <form id={formId} className="k-dlg-body kc-goto-form" noValidate onSubmit={submit}>
         <div className="kc-goto-row">
           <span className="kc-goto-label">日期</span>
-          <span className="kc-goto-inputs">
-            <TextInput
-              type="date"
-              aria-label="回放起点的日期"
-              autoFocus
-              className="kc-goto-date"
-              min={first === null ? undefined : toInputs(first, zone).date}
-              max={toInputs(openedAt, zone).date}
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-            />
-            <TextInput
-              type="time"
-              aria-label="回放起点的时刻"
-              className="kc-goto-time"
-              value={time}
-              onChange={(event) => setTime(event.target.value)}
-            />
-          </span>
+          <DateTimeInput
+            label="回放起点"
+            autoFocus
+            min={first === null ? undefined : toInputs(first, zone).date}
+            max={toInputs(openedAt, zone).date}
+            date={date}
+            onDate={setDate}
+            time={time}
+            onTime={setTime}
+          />
         </div>
         <div className="kc-goto-actions">
           <Button size="sm" disabled={first === null} onClick={() => first !== null && fill(first)}>
