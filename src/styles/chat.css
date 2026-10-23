@@ -507,6 +507,15 @@
   color: var(--ink-100);
   font: var(--text-data) var(--font-mono);
 }
+/* 指标脚本卡上每个输出的颜色（决策记录 0036）。 */
+.kc-chat-script-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
 .kc-chat-tool-error {
   align-self: center;
   color: var(--signal-amber);

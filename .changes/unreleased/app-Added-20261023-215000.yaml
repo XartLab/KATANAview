@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Connect your own A-share data API from a config.** Under Connections › Market data sources, \"Add data source\" takes a YAML config (paste it or import a file) that maps your API onto the standard A-share datasets. \"Try once\" fetches a sample and shows the first rows in standard columns, or lists exactly what in the config needs fixing; \"Save\" makes the source available right away. An optional token is kept encrypted by the local service and never shown again. Saved sources can be edited, exported, have their token cleared, or be deleted."
+time: 2026-10-23T21:50:00Z

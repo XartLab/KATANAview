@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**A-share limit-up reasons and a daily archive.** The A-share public data source answers `cn.limitUpReasons` for a trading day: every limit-up stock on the Shanghai and Shenzhen exchanges with the reason Tonghuashun gives for it, its board type, streak, seal times, times opened and seal order value. Beijing Stock Exchange stocks are not included because the source has none. The four limit-up pools and the reasons are now saved to the data folder once a trading day settles at 15:05, and read from there afterwards, so days beyond the upstream's 30-day window stay available. When the service starts it fills in any of the last 30 days that are missing, and at 09:26 it keeps a snapshot of yesterday's limit-ups at their auction prices."
+time: 2026-10-23T20:30:00Z

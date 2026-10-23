@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 按配置接的数据源在界面一侧（#450 第 4 步）：管理接口的请求（地址、方法、token、请求体）、回答的校验、状态码对上失败的种类、
+// 问题翻成一句话、试取参数与预览表的格子。不连网络：fetch 是假的。
+import { CN_ADJUST_FACTORS, CN_DATASETS, CN_INDICES, CN_POOLS } from '@katanaview/market/wire'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../i18n/i18n'
+import {
+  columnLabel,
+  configuredDatasets,
+  customSourcesClient,
+  datasetParamKeys,
+  describeProblem,
+  formatCell,
+  previewParams,
+} from './custom-sources'
+
+beforeAll(() => activateLocale('zh-CN'))
+
+const ENDPOINT = { url: 'http://127.0.0.1:4100', token: 'ui-token' }
+const SUMMARY = { id: 'my', name: 'Mine', text: 'id: my', datasets: ['cn.indices'], auth: 'bearer', tokenStored: false }
+
+function fake(status: number, body: unknown) {
+  const calls: { url: string; init: RequestInit }[] = []
+  const fetchImpl = (async (url: string, init: RequestInit) => {
+    calls.push({ url, init })
+    return new Response(body === undefined ? 'not json' : JSON.stringify(body), { status })
+  }) as unknown as typeof fetch
+  return { calls, client: customSourcesClient(ENDPOINT, fetchImpl) }
+}
+
+describe('按配置接的数据源：管理接口', () => {
+  it('新加：POST /data-sources 带 {text} 和界面的 token；回答校验过才算', async () => {
+    const { calls, client } = fake(200, SUMMARY)
+    expect(await client.create('id: my')).toEqual({ ok: true, value: SUMMARY })
+    expect(calls[0].url).toBe('http://127.0.0.1:4100/data-sources')
+    expect(calls[0].init.method).toBe('POST')
+    expect(calls[0].init.body).toBe(JSON.stringify({ text: 'id: my' }))
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe('Bearer ui-token')
+    expect(await fake(200, { ...SUMMARY, auth: 'magic' }).client.create('x')).toMatchObject({
+      ok: false,
+      error: 'other',
+    })
+  })
+
+  it('列表、改、删、存与清 token 走各自的路径；id 编码进路径', async () => {
+    const listed = fake(200, [SUMMARY])
+    expect(await listed.client.list()).toEqual({ ok: true, value: [SUMMARY] })
+    const done = fake(200, { removed: 'a b' })
+    await done.client.update('a b', 'id: a')
+    await done.client.remove('a b')
+    await done.client.saveToken('a b', 'secret')
+    await done.client.clearToken('a b')
+    expect(done.calls.map((call) => `${call.init.method} ${call.url.slice(ENDPOINT.url.length)}`)).toEqual([
+      'PUT /data-sources/a%20b',
+      'DELETE /data-sources/a%20b',
+      'PUT /credentials/a%20b',
+      'DELETE /credentials/a%20b',
+    ])
+    expect(done.calls[2].init.body).toBe(JSON.stringify({ token: 'secret' }))
+    expect(await done.client.remove('x')).toEqual({ ok: true, value: null })
+  })
+
+  it('状态码对上失败的种类：422 带问题清单、502 上游没取到、409 已有、401 不认、连不上', async () => {
+    const problems = [{ path: ['datasets', 'cn.indices'], code: 'missing_field', detail: 'symbol' }]
+    expect(await fake(422, { error: 'invalid_config', problems }).client.create('x')).toEqual({
+      ok: false,
+      error: 'invalid_config',
+      problems,
+    })
+    expect(
+      await fake(502, { message: 'timeout' }).client.preview({ text: 'x', dataset: 'cn.indices', params: {} }),
+    ).toEqual({ ok: false, error: 'source_error', message: 'timeout' })
+    expect(await fake(409, { message: 'my already exists' }).client.create('x')).toMatchObject({ error: 'exists' })
+    expect(await fake(401, undefined).client.list()).toMatchObject({ error: 'unauthorized' })
+    const broken = customSourcesClient(ENDPOINT, (async () => {
+      throw new TypeError('failed')
+    }) as unknown as typeof fetch)
+    expect(await broken.list()).toMatchObject({ ok: false, error: 'network' })
+  })
+
+  it('试取一次：回标准列和行；形状不对算失败', async () => {
+    const preview = { columns: CN_INDICES.fields, rows: [{ symbol: '000001@sse', changePercent: 0.5 }], total: 9 }
+    const { calls, client } = fake(200, preview)
+    const input = { text: 'x', dataset: 'cn.indices', params: { date: '2026-10-23' }, token: 't' }
+    expect(await client.preview(input)).toEqual({ ok: true, value: preview })
+    expect(calls[0].url).toBe('http://127.0.0.1:4100/data-sources/preview')
+    expect(JSON.parse(calls[0].init.body as string)).toEqual(input)
+    expect(await fake(200, { columns: [{}], rows: [], total: 0 }).client.preview(input)).toMatchObject({ ok: false })
+  })
+})
+
+describe('按配置接的数据源：写给人看的', () => {
+  it('问题 → 一句话，带上在哪一项', () => {
+    expect(
+      describeProblem({ path: ['datasets', 'cn.indices', 'formats'], code: 'missing_format', detail: 'changePercent' }),
+    ).toBe('datasets › cn.indices › formats：changePercent 要写明上游的写法（单位、时间或代码格式）')
+    expect(describeProblem({ path: ['id'], code: 'reserved_id', detail: 'ashare' })).toBe(
+      'id ashare 是内置数据源的，换一个',
+    )
+    expect(describeProblem({ path: ['x'], code: 'new_code' })).toBe('x: new_code')
+  })
+
+  it('试取的选项：配置里写了的标准数据集；一个都认不出就全部', () => {
+    const ids = (text: string) => configuredDatasets(text).map((item) => item.id)
+    expect(ids('datasets:\n  cn.indices:\n    url: x\n  "cn.snapshot":\n    url: y')).toEqual([
+      'cn.snapshot',
+      'cn.indices',
+    ])
+    expect(ids('id: half-written')).toEqual(CN_DATASETS.map((item) => item.id))
+  })
+
+  it('标准数据集的参数名；没填的参数不带', () => {
+    expect(datasetParamKeys(CN_POOLS[0])).toEqual(['date'])
+    expect(datasetParamKeys(CN_ADJUST_FACTORS)).toEqual(['symbol'])
+    expect(datasetParamKeys(CN_INDICES)).toEqual([])
+    expect(previewParams({ date: ' 2026-10-23 ', symbol: '' })).toEqual({ date: '2026-10-23' })
+  })
+
+  it('列头带单位；格子：时间按北京时间、数值、缺的是横线', () => {
+    const change = CN_INDICES.fields.find((field) => field.name === 'changePercent')!
+    expect(columnLabel(change)).toBe('Change (%)')
+    expect(formatCell(change, 1234.5)).toBe('1,234.5')
+    expect(formatCell(change, null)).toBe('—')
+    const time = CN_ADJUST_FACTORS.fields[0]
+    expect(formatCell(time, Date.UTC(2026, 9, 23, 1, 30))).toBe('2026/10/23 09:30:00')
+  })
+})

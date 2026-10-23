@@ -16,6 +16,7 @@ import { agentTime } from '../time/format'
 import { zoneOffsetMs } from '@katanaview/chart'
 import { findWidget } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
+import { parseWorkspaceSpec } from '../workspace/workspace-spec'
 
 // window.katana 的全部调用都在这张表里（决策记录 0018）：每个调用声明它属于哪项资源、是读还是写、改的是哪个工作区，
 // 以及真正执行的 run。句柄（bridge.ts）由这张表生成，每次调用经 gate.ts 的 guard 判权限；没有别的路。
@@ -27,6 +28,7 @@ import type { ConsoleController } from '../workspace/store'
 export type AgentLogTarget =
   | { widgetId: string; action: PanelAction }
   | { addPanel: true; action: { type: string } }
+  | { workspace: string; action: { type: string } }
   | { watchlists: true; action: WatchlistAction }
   | { symbolFavorites: true; action: SymbolFavoriteAction }
   | { alerts: true; action: AlertAction }
@@ -45,6 +47,8 @@ export type AgentLogEntry = {
   session?: string
   /** 人接受待确认以后才执行的。 */
   approved?: true
+  /** 试穿（决策记录 0037）：画在工作台上，人接受了才存档。 */
+  trial?: true
   result: ActionResult
 } & AgentLogTarget
 
@@ -57,17 +61,20 @@ export function describeEntry(entry: AgentLogEntry, name: string): string {
       ? `面板 ${entry.widgetId}`
       : 'addPanel' in entry
         ? '新面板'
-        : 'watchlists' in entry
-          ? '自选列表'
-          : 'symbolFavorites' in entry
-            ? '品种收藏'
-            : 'ledger' in entry
-              ? '交易台账'
-              : 'execution' in entry
-                ? '交易'
-                : '价格告警'
+        : 'workspace' in entry
+          ? `工作区 ${entry.workspace}`
+          : 'watchlists' in entry
+            ? '自选列表'
+            : 'symbolFavorites' in entry
+              ? '品种收藏'
+              : 'ledger' in entry
+                ? '交易台账'
+                : 'execution' in entry
+                  ? '交易'
+                  : '价格告警'
   const outcome = entry.result.ok ? '成功' : `被拒：${entry.result.message}`
-  return `Agent ${name} ${target} ${entry.action.type}${entry.approved ? '（人已确认）' : ''}：${outcome}`
+  const how = entry.approved ? '（人已确认）' : entry.trial ? '（试穿）' : ''
+  return `Agent ${name} ${target} ${entry.action.type}${how}：${outcome}`
 }
 
 export type OpContext = {
@@ -106,6 +113,8 @@ export type WriteSpec<A extends unknown[], R> = {
    * （订单、台账补录自己有待确认：Gateway 的待确认订单、待确认批次）。
    */
   queue?: (controller: ConsoleController, ...args: A) => { summary: string; note?: string } | null
+  /** 试穿时这次改的是哪个面板（新加的面板从结果里的 widgetId 取），工作台上给它带标记。 */
+  mark?: (...args: A) => string | undefined
   /** 日志里这条动作的样子。 */
   entry: (...args: A) => Exclude<AgentLogTarget, { denied: true } | { queued: true }>
   run: (ctx: OpContext, ...args: A) => R
@@ -120,7 +129,10 @@ const read = <A extends unknown[], R>(resource: Resource, run: ReadSpec<A, R>['r
   run,
 })
 const own = <A extends unknown[], R>(run: OwnSpec<A, R>['run']): OwnSpec<A, R> => ({ kind: 'own', run })
-const write = <A extends unknown[], R>(spec: Omit<WriteSpec<A, R>, 'kind'>): WriteSpec<A, R> => ({
+// 资源保留成字面量：句柄的类型据此知道哪些调用会回「试穿」（只有 panels）。显式写了类型参数的调用要把资源也写上。
+const write = <A extends unknown[], R, Res extends Resource = Resource>(
+  spec: Omit<WriteSpec<A, R>, 'kind' | 'resource'> & { resource: Res },
+): WriteSpec<A, R> & { resource: Res } => ({
   kind: 'write',
   ...spec,
 })
@@ -175,6 +187,8 @@ function panelActionText(action: PanelAction): string {
       return `换品种为 ${action.symbol ?? '（无）'}`
     case 'group':
       return `联动组改为 ${action.group ?? '（无）'}`
+    case 'showRange':
+      return `把图表摆到 ${action.symbol} 的一段时间`
     case 'addLayer':
       return `加图层 ${action.ref}`
     case 'layer':
@@ -311,7 +325,8 @@ export const OPS = {
   /** 在工作区的格子里加一个面板。不写工作区就是当前工作区；它不在范围里就拒绝，不悄悄改去别处。 */
   addPanel: write<
     [kind: string, target?: { workspaceId?: string; paneId?: string }],
-    ActionResult & { widgetId?: string }
+    ActionResult & { widgetId?: string },
+    'panels'
   >({
     resource: 'panels',
     target: (controller, _kind, target = {}) => ({
@@ -336,7 +351,35 @@ export const OPS = {
       return widgetId ? { ok: true, widgetId } : { ok: false, message: '格子不存在或已满' }
     },
   }),
-  exec: write<[widgetId: string, action: PanelAction], ActionResult>({
+  /**
+   * 一次交出整个工作区（#659）：分割树、每格放什么面板、哪几格同一联动组，见 workspace/workspace-spec.ts。不写工作区就是当前工作区。
+   * 整份先校验，有一处不对就什么都不改，返回 problems 列出每一处；对了就把那个工作区的格子整个换掉，返回新面板的 ids。
+   */
+  setWorkspace: write<
+    [spec: unknown, target?: { workspaceId?: string }],
+    ActionResult & { ids?: string[]; problems?: string[] },
+    'panels'
+  >({
+    resource: 'panels',
+    target: (controller, _spec, target = {}) => ({
+      workspaces: [target.workspaceId ?? controller.activeWorkspace().id],
+    }),
+    // 规格不对时不进待确认：直接执行就是原样退回校验的结果，什么都不改。
+    queue: (controller, spec, target = {}) => {
+      const parsed = parseWorkspaceSpec(spec)
+      if (!parsed.ok) return null
+      const id = target.workspaceId ?? controller.activeWorkspace().id
+      return { summary: `把工作区「${workspaceName(controller, id)}」换成 Agent 交的布局` }
+    },
+    entry: (_spec, target = {}) => ({ workspace: target.workspaceId ?? 'active', action: { type: 'setWorkspace' } }),
+    run: ({ controller }, spec, target = {}) => {
+      const parsed = parseWorkspaceSpec(spec)
+      if (!parsed.ok)
+        return { ok: false, message: `工作区规格不对：${parsed.problems.join('；')}`, problems: parsed.problems }
+      return controller.setWorkspaceLayout(target.workspaceId ?? controller.activeWorkspace().id, parsed.spec)
+    },
+  }),
+  exec: write<[widgetId: string, action: PanelAction], ActionResult, 'panels'>({
     resource: 'panels',
     target: (controller, widgetId, action) => {
       const found = findWidget(controller.store.state.workspace, widgetId)
@@ -347,6 +390,7 @@ export const OPS = {
       const where = found ? `${panelName(found.widget.kind)}（${found.workspace.name}）` : `面板 ${widgetId}`
       return { summary: `${where}：${panelActionText(action)}` }
     },
+    mark: (widgetId) => widgetId,
     entry: (widgetId, action) => ({ widgetId, action }),
     run: ({ controller }, widgetId, action) => controller.panelAction(widgetId, action),
   }),

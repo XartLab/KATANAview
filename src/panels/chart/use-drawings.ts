@@ -3,7 +3,7 @@ import { drawingLayer, type ChartApi, type DrawingKind, type DrawingLayer } from
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { localZoneName, type DisplayZone } from '../../time/zone'
 import type { PanelContext } from '../kit/types'
-import { drawingLayers, keepDrawings, keptDrawings } from './chart-drawings'
+import { attachDrawingLayer, detachDrawingLayer, keepDrawings, keptDrawings } from './chart-drawings'
 
 /** 拿着的绘图工具：kind 是引擎绘图核心里的工具；sticky 是这一次连着画（双击工具、或开着「保持绘图模式」）。 */
 export type ArmedDrawing = { kind: DrawingKind; sticky: boolean }
@@ -33,7 +33,7 @@ export function useDrawings(
     })
     primitive.setDrawings(keptDrawings(id, symbol))
     layer.current = primitive
-    drawingLayers.set(id, primitive)
+    attachDrawingLayer(id, symbol, primitive)
     const detach = api.attachPrimitive(primitive)
     const stop = api.subscribeClick((event) => {
       const main = api.panes()[0]
@@ -42,7 +42,7 @@ export function useDrawings(
     return () => {
       stop()
       detach()
-      if (drawingLayers.get(id) === primitive) drawingLayers.delete(id)
+      detachDrawingLayer(id, primitive)
       layer.current = null
     }
   }, [api, id, symbol])

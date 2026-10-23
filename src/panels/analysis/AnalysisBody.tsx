@@ -4,7 +4,7 @@ import { lazy, Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import type { AnalysisEnv } from '../../analysis/functions'
 import { activeTool } from '../../analysis/tools'
 import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
-import { sourceFor } from '../../connections/sources'
+import { datasetCandidates, datasetProvider, knownDataset, sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
@@ -13,7 +13,8 @@ import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 
 // 分析组件面板的主体（决策记录 0011）：一份内置工具或 Agent 给的工具，按面板的联动组品种、自选列表、周期与根数现算。
 // 渲染 A2UI 的那一摊（约 78 KB gzip）按需加载：打开这个面板时才进来，不进首屏。
-// 没连接、工具要的品种或自选列表没有时停在空态，不画样本数据（决策记录 0005）。
+// 工具要的数据没有时停在空态，不画样本数据（决策记录 0005）：要品种或自选列表的看有没有行情连接，
+// 取数据集的（query）看有没有连接提供那个数据集（#442），缺哪个写哪个。
 
 const AnalysisSurface = lazy(() =>
   import('../../analysis/AnalysisSurface').then((module) => ({ default: module.AnalysisSurface })),
@@ -22,6 +23,7 @@ const AnalysisSurface = lazy(() =>
 export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const replay = useReplay()
   const service = useServiceSources()
@@ -46,9 +48,10 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
       link: (symbol) => {
         dispatch.current({ type: 'symbol', symbol })
       },
+      dataset: (id) => datasetProvider(id, connections, choices),
     }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
-    [connections, service],
+    [connections, choices, service],
   )
   const data = useMemo(
     () => ({
@@ -71,7 +74,40 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
       </PanelState>
     )
   }
-  if (!anyConnected(connections)) {
+  const missing = [...tool.datasets].find((id) => !datasetProvider(id, connections, choices))
+  const chosen = missing ? choices[missing] : undefined
+  if (missing && chosen) {
+    // 选定了来源、它现在取不到：照实说，不换成别的来源（#450）。
+    const known = knownDataset(missing)
+    const name =
+      datasetCandidates(missing, connections).find((item) => item.source === chosen)?.name ??
+      chosen.slice('service:'.length)
+    return (
+      <PanelState
+        title={`选定的来源取不到「${known?.spec.name ?? missing}」`}
+        actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}
+      >
+        <p>{`数据集 ${missing} 选定由「${name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。`}</p>
+      </PanelState>
+    )
+  }
+  if (missing) {
+    const known = knownDataset(missing)
+    return (
+      <PanelState
+        title={known ? `没有连接提供「${known.spec.name}」` : `没有连接提供数据集 ${missing}`}
+        actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}
+      >
+        <p>
+          {known
+            ? `这份工具要的数据集 ${missing} 由「${known.source}」提供，在连接窗里打开它。`
+            : '本机服务的连接里没有这个数据集。'}
+        </p>
+      </PanelState>
+    )
+  }
+  const needsFeed = keys.has('symbol') || keys.has('watchlist') || tool.datasets.size === 0
+  if (needsFeed && !anyConnected(connections)) {
     return (
       <PanelState
         title="没有行情"

@@ -13,7 +13,7 @@ const WIRE = fileURLToPath(new URL('../packages/market/src/wire/', import.meta.u
 const FORBIDDEN_GLOBALS =
   /(?<![.\w'"])(window|document|localStorage|sessionStorage|indexedDB|navigator|location|self|Worker|WebSocket|fetch|process|Buffer|__dirname|__filename|require|global|globalThis)\b/
 
-const sources = readdirSync(WIRE)
+const sources = readdirSync(WIRE, { recursive: true, encoding: 'utf8' })
   .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts') && name !== 'test-support.ts')
   .map((name) => ({ name, text: readFileSync(join(WIRE, name), 'utf8') }))
 
@@ -34,9 +34,9 @@ describe('线上约定（market/wire）不带 Node 与 DOM', () => {
     expect(bare.match(FORBIDDEN_GLOBALS)?.[0]).toBeUndefined()
     expect(text).not.toMatch(/from 'node:|require\(|import\('node:/)
     for (const [, path] of text.matchAll(/from '(\.[^']*)'/g)) expect(path).toMatch(/\.ts$/)
-    // 引入只有同目录、品种类型（import type）、图表包类型和 zod。
+    // 引入只有同目录、品种类型（import type）、图表包类型、zod 和把 zod 转成 JSON Schema 的 zod-to-json-schema（数据集的参数，dataset.ts）。
     for (const [, path] of text.matchAll(/from '([^.][^']*)'/g))
-      expect(['zod', '@katanaview/chart/datafeed']).toContain(path)
+      expect(['zod', 'zod-to-json-schema', '@katanaview/chart/datafeed']).toContain(path)
   })
 
   it('服务的 Node 入口（--experimental-strip-types）能直接加载出口文件，拿得到版本号与服务端、前端一侧的实现', () => {
@@ -48,7 +48,7 @@ describe('线上约定（market/wire）不带 Node 与 DOM', () => {
     expect(
       run.stderr.replace(/\(node:\d+\) ExperimentalWarning[^\n]*\n|\(Use `node --trace-warnings[^\n]*\n/g, ''),
     ).toBe('')
-    expect(JSON.parse(run.stdout)).toEqual([3, 'function', 'function', 'function'])
+    expect(JSON.parse(run.stdout)).toEqual([4, 'function', 'function', 'function'])
   })
 
   it('扫描本身能报出问题（正面证明）', () => {

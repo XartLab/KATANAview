@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
-  studyDef,
   type ChartOptions,
   type DeepPartial,
   type FootprintColors,
@@ -17,6 +16,7 @@ import { frameTag } from './frame-tag'
 import { HOTKEYS, type HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { Layer, MenuEntry, PanelContext, Settings } from '../kit/types'
+import { layerDef } from './studies'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
 
@@ -95,8 +95,8 @@ const DAY = 86_400_000
 export function tradesFor(settings: Settings, layers: readonly Layer[]): string | null {
   if (settings.chartType === 'footprint') return '足迹'
   if (settings.chartType === 'orderFlow') return 'Order Flow'
-  const layer = layers.find((item) => studyDef(item.ref)?.needs === 'trades')
-  return layer ? studyDef(layer.ref)!.short : null
+  const layer = layers.find((item) => layerDef(item)?.needs === 'trades')
+  return layer ? layerDef(layer)!.short : null
 }
 
 /**

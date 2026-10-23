@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef } from '@katanaview/market'
+import { servesBars, type DatasetSpec, type ServedSource } from '@katanaview/market/wire'
 import { currentReplay, replayFollows, replayTime } from './replay'
 import { isServiceId, serviceSources, SERVICE_PREFIX } from './service-sources'
 import type { DataSource } from './source-types'
@@ -90,4 +91,64 @@ export function sourceById(id: string): DataSource | null {
     return session && via ? replaySource(Number(session), via) : null
   }
   return serviceSources.get(id)
+}
+
+/** 提供一个数据集的连接（#442）：数据集的说明与按它取表的方法。 */
+export type DatasetProvider = {
+  /** 数据源 id（service:<id>）。 */
+  source: string
+  spec: DatasetSpec
+  query: NonNullable<ServedSource['query']>
+}
+
+/** 每个数据集选定的来源（#450 第 5 步，存在偏好里）：数据集 id → 数据源 id（service:<id>）；没选的是「自动」。 */
+export type DatasetChoices = Readonly<Record<string, string>>
+
+/** 偏好里存的选择：键是数据集 id、值是认得的数据源 id，别的丢掉（不迁移）。 */
+export function decodeDatasetChoices(value: unknown): Record<string, string> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {}
+  const entries = Object.entries(value as Record<string, unknown>).filter(
+    (entry): entry is [string, string] =>
+      /^[a-z]+\.[A-Za-z0-9]+$/.test(entry[0]) && typeof entry[1] === 'string' && isDataSourceId(entry[1]),
+  )
+  return Object.fromEntries(entries.slice(0, 200))
+}
+
+/** 一个数据集的候选来源：服务报的数据源里声明了它的，按服务的顺序；usable 是现在能不能取（有行情的数据源要在连接窗里开着）。 */
+export function datasetCandidates(
+  dataset: string,
+  connections: readonly string[],
+): { source: string; name: string; spec: DatasetSpec; usable: boolean }[] {
+  return serviceSources.infos().flatMap((info) => {
+    const spec = info.datasets?.find((item) => item.id === dataset)
+    if (!spec) return []
+    const source = `${SERVICE_PREFIX}${info.id}`
+    const usable = (!servesBars(info) || connections.includes(source)) && serviceSources.query(source) !== null
+    return [{ source, name: info.name, spec, usable }]
+  })
+}
+
+/**
+ * 现在由哪个连接提供这个数据集。选定了来源的只用那一个：它不在、没连上就是 null，不悄悄换成别的来源；
+ * 没选（自动）用服务顺序里第一个能取的。有行情的数据源要在连接窗里开着才算；只提供表格的数据源（servesBars 为假）服务报了就算。
+ */
+export function datasetProvider(
+  dataset: string,
+  connections: readonly string[],
+  choices: DatasetChoices = {},
+): DatasetProvider | null {
+  const chosen = choices[dataset]
+  const found = datasetCandidates(dataset, connections).find((item) => (chosen ? item.source === chosen : item.usable))
+  if (!found?.usable) return null
+  const query = serviceSources.query(found.source)
+  return query ? { source: found.source, spec: found.spec, query } : null
+}
+
+/** 服务报过的这个数据集的说明（不管连没连上）：空态里写缺的是哪个数据集、哪个连接提供它。 */
+export function knownDataset(dataset: string): { spec: DatasetSpec; source: string } | null {
+  for (const info of serviceSources.infos()) {
+    const spec = info.datasets?.find((item) => item.id === dataset)
+    if (spec) return { spec, source: info.name }
+  }
+  return null
 }

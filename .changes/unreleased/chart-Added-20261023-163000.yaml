@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Select a drawing by id.** The drawing layer has a new `select(id)` method, so an object list outside the chart can select a drawing the way a click on it would. Hidden or unknown drawings are not selected, and `select(null)` clears the selection."
+time: 2026-10-23T16:30:00Z

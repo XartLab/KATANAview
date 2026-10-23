@@ -117,6 +117,10 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       model.setStudies(specs)
       view.studiesChanged()
     },
+    refreshStudies() {
+      model.refreshHostStudies()
+      view.studiesChanged()
+    },
     subscribeStudyInputs: view.subscribeStudyInputs,
     panes: view.paneInfo,
     subscribePanes: view.subscribePanes,
@@ -193,6 +197,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     attachPrimitive: view.attachPrimitive,
     setBidAsk: quote.setBidAsk,
     setFillMarkers: fills.set,
+    setTradeLinks: fills.setLinks,
     bidAsk: quote.bidAsk,
     remove: view.remove,
   }

@@ -6,7 +6,7 @@
 
 三条不变的规矩：
 
-- **数只来自平台函数。** 组件里不写死数字；没连接、取不到时显示「—」，不放样本数据。
+- **数只来自平台函数。** 组件里不写死数字；还没到时显示「—」，没连接、取不到时照实写原因（例如「上游超时，60 秒后重试」「2026-10-10 不是交易日」），不放样本数据。
 - **没有下单。** 组件里的动作只有联动（换品种）与「问 Agent」。
 - **不执行代码。** 组件是 JSON，渲染端只认目录里的组件与函数。
 
@@ -19,7 +19,9 @@
 | 收益与波动 | 联动品种的最新价、24 小时涨跌、区间涨跌、每根收益的波动、最大回撤，收盘价走势，每根收益的分布（大于 0 绿、小于 0 红，虚线是 0） |
 | 自选的波动与回撤 | 自选列表里每个品种的最新价、区间涨跌、每根波动、最大回撤，按波动从大到小；点一行（或选中后按回车），同一联动组的面板换到那个品种 |
 
-设置里能改周期（默认 1 小时）和根数（默认 200，20–2000）。没连接、工具要的品种没选、自选列表是空的时，面板停在空态。
+设置里能改周期（默认 1 小时）和根数（默认 200，20–2000）。工具要的数据没有时面板停在空态，写明缺什么：
+要品种或自选列表的工具看有没有行情连接；用 `query` 取数据集的工具看有没有连接提供那个数据集（写出数据集的名字和提供它的连接）；
+工具要的品种没选、自选列表是空的也一样。
 
 ## 在对话里让 Agent 做一个
 
@@ -71,24 +73,31 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `Column` / `Row` | `children`、`gap`（`tight` / `normal` / `loose`） | 竖排 / 横排（放不下换行） |
 | `Text` | `text`、`variant`（`title` / `body` / `note`） | 小标题、正文、说明与出处 |
 | `Readout` | `label`、`value`、`format`、`digits`、`signed`、`size`（`sm` / `lg`） | 读数；`lg` 只给最要紧的那个数 |
-| `Table` | `columns`（`key`、`label`、`format`、`digits`、`signed`）、`rows`、`link`、`sortBy`、`descending`、`absolute`、`limit` | 一个对象一行；给了 `link`（哪个字段是品种）就能点行联动；`absolute` 按绝对值排 |
+| `Table` | `columns`（可选；`key`、`label`、`format`、`digits`、`signed`）、`rows`、`link`、`sortBy`、`descending`、`absolute`、`limit` | 一个对象一行；给了 `link`（哪个字段是品种）就能点行联动；`absolute` 按绝对值排。`rows` 绑 `query` 的结果时可以不写 `columns`，按字段说明出列（见下） |
 | `Sparkline` | `values`、`label` | 一列数从旧到新，按头尾涨跌上色 |
 | `Histogram` | `values`、`bins`（默认 30）、`signed`、`format`、`label` | 等宽分组；`signed` 时按正负上色并标出 0 |
 | `Badge` | `text`、`tone`（`neutral` / `up` / `down` / `warn`） | 小牌子；意思写在字里，颜色只是辅助 |
 | `Button` | `label`、`action` | `functionCall` 调本地函数（如 `link`），`event` 把一句话交给 Agent |
 
 数字的写法（`format`）：`price` 价格（照大小给位数）、`percent` 百分比（值是小数，0.025 写成 +2.50%，默认带正负号并上色）、
-`number` 一般数字（默认两位小数）、`compact` 紧凑（1.2K、3.4M）。波动这类不分正负的数写 `"signed": false`。
+`number` 一般数字（默认两位小数）、`compact` 紧凑（1.2K、3.4M）、`auto` 照大小挑（一百万以上紧凑写，以下按价格写）、
+`time` 毫秒时间戳（按显示时区写成时分秒）。波动这类不分正负的数写 `"signed": false`。
+
+**表格自动出列。** `Table` 不写 `columns`、`rows` 绑 `query` 的结果时，按数据集的字段说明出列：表头是字段的名字，有单位的带在括号里
+（`Price (CNY)`）；百分比按 `percent` 写，名字里带 change 的（涨跌幅）带正负号并上色，换手、振幅这类不带；时间按 `time` 写；其余数按 `auto` 写。
+取不到时表头照样在，表身一行写原因。
 
 ## 函数
 
-比例一律是小数。取数的函数跟着行情更新；还没取到、算不出来时值是空的。
+比例一律是小数。取数的函数跟着行情更新；还没取到、算不出来时值是空的；没连接、取不到时值里带原因，读数和表格照原样写出来，
+计算函数（`returns`、`volatility` 这些）把原因原样往下传。
 
 | 函数 | 参数 | 返回 |
 |---|---|---|
 | `quote` | `symbol`、`field`（`last` / `change24h` / `quoteVolume` / `openInterest` / `fundingRate`） | 实时行情的一项；`change24h` 是小数 |
 | `closes` | `symbol`、`interval`、`count`（2–2000） | 最近 `count` 根 K 线的收盘价，旧在前 |
-| `stats` | `symbols`（最多 100 个）、`interval`、`count`、`periodsPerYear`（可选） | 一行一个品种：`symbol`、`last`、`change`、`volatility`、`maxDrawdown` |
+| `stats` | `symbols`（最多 100 个）、`interval`、`count`、`periodsPerYear`（可选） | 一行一个品种：`symbol`、`last`、`change`、`volatility`、`maxDrawdown`；取不到的品种不进表 |
+| `query` | `dataset`（如 `cn.limitUp`）、`params`（可选，照数据集的参数写，如 `{ "date": "2026-10-22" }`） | 本机服务登记的数据集的一张表：`fields` 字段说明、`asOf` 数据描述的时刻、`availableAt` 拿得到的时刻、`source` 实际来源、`rows` 行。单位是 % 的列换成小数。定时刷新的数据集按它声明的秒数重取，只取一次的不重取；参数变了先中止旧请求再取 |
 | `returns` | `values`、`kind`（`simple` / `log`） | 逐期收益 |
 | `volatility` | `values`（收益）、`periodsPerYear`（可选） | 样本标准差；给了一年有几期就年化 |
 | `maxDrawdown` | `values`（价格） | 从此前最高点跌下去最深的一次，负的小数 |

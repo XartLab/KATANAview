@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { expectPanel, openPanel } from './support'
+import { createSimFeed } from '@katanaview/market/sim'
+import { formatSignedMoney, tripExcursion, type Trip } from '@katanaview/ledger'
+import { expectPanel, FIXED_TIME, openPanel } from './support'
 import { a11yProblems } from './a11y'
 import { fillDateTime } from './date-time-input'
+import { near, scan, steady } from './chart-pixels'
 
 // 交易日志（#238）：往测试台的内存台账里补三笔已平仓的交易，看统计页、日历、日志页、剧本页、成交页对得上。
 // 时间固定在 2026-10-08 03:00 UTC，测试台时区 UTC；三笔（都是 BTCUSDT@binance，计价币 USDT，手续费只记在平仓那笔）：
@@ -636,4 +639,437 @@ test('journal-export', async ({ page }) => {
   const text = await (await import('node:fs/promises')).readFile((await file.path())!, 'utf8')
   expect(text.split(/\r?\n/).filter(Boolean)).toHaveLength(8) // 格式行 + 列名 + 6 笔成交
   expect(text.startsWith('\uFEFF') && !text.startsWith('\uFEFF\uFEFF')).toBe(true)
+})
+
+// 「交易」页的最大浮盈 / 最大浮亏两列、单笔页的概要格与「在图上看」（#578，照 TradingView 策略测试器的 Run-up / Drawdown 列与点交易列表滚到那一笔）：
+// 往台账补一笔模拟品种的多头，行情经测试车道（模拟行情是时间的纯函数），期望值在 Node 里用同一份模拟行情独立算出来
+// （最低 / 最高价减开仓价，数量 1），再对页面上的数。
+const SIM_REF = 'SIM1USDT.P@sim'
+const SIM_SPEC = {
+  ref: SIM_REF,
+  kind: 'linear',
+  base: 'SIM1',
+  quote: 'USDT',
+  tickSize: '0.1',
+  contractSize: '1',
+  qtyStep: '0.001',
+}
+const simClock = { now: () => FIXED_TIME, every: () => () => {} }
+
+async function simTicks(from: number, to: number) {
+  const feed = createSimFeed(simClock)
+  return feed.getTrades!({
+    symbol: SIM_REF,
+    start: from,
+    end: to,
+    limit: Infinity,
+    signal: new AbortController().signal,
+  })
+}
+
+async function seedSimTrip(page: Page, open: number, close: number, openPrice: number, closePrice: number) {
+  await page.waitForFunction(() => window.panelHarness.ledger.store.state.status === 'ready')
+  await page.evaluate(
+    async ({ spec, open, close, p0, p1 }) => {
+      const act = window.panelHarness.ledgerAction
+      const account = (await act({ type: 'account.create', name: '手工', currency: 'USDT' })) as { id: string }
+      await act({ type: 'instrument.upsert', spec } as never)
+      await act({
+        type: 'trade.add',
+        account: account.id,
+        trades: [
+          { instrument: spec.ref, side: 'buy', qty: '1', price: String(p0), time: open, fees: [] },
+          { instrument: spec.ref, side: 'sell', qty: '1', price: String(p1), time: close, fees: [] },
+        ],
+      })
+    },
+    { spec: SIM_SPEC, open, close, p0: openPrice, p1: closePrice },
+  )
+}
+
+const money = (value: number) => formatSignedMoney(value.toFixed(8), 'USDT')
+const exact = (text: string) => new RegExp(`^${text.replace(/[+.()]/g, '\\$&')} \\(`)
+
+const amountOf = (page: Page, which: 'mae' | 'mfe') => page.getByTestId(`exc-${which}`).locator('.kc-jr-exc-amount')
+const percentOf = (page: Page, which: 'mae' | 'mfe') => page.getByTestId(`exc-${which}`).locator('.kc-jr-exc-pct')
+
+test('journal-trip-excursion：「交易」页两列的数与单笔页概要格对得上（逐笔）', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'trips' }, width: 1500, height: 1100 })
+  const open = FIXED_TIME - 40 * 60_000
+  const close = FIXED_TIME - 30 * 60_000
+  const ticks = await simTicks(open, close)
+  expect(ticks.length).toBeGreaterThan(1000)
+  const p0 = ticks[0].price
+  const p1 = ticks[ticks.length - 1].price
+  await seedSimTrip(page, open, close, p0, p1)
+
+  // 独立的期望值：数量 1 的多头，浮动盈亏 = 价 − 开仓价；成交那一刻（平仓价）也算
+  const diffs = [...ticks.map((tick) => tick.price - p0), p1 - p0, 0]
+  const mae = Math.min(...diffs)
+  const mfe = Math.max(...diffs)
+  expect(mae).toBeLessThan(0)
+  expect(mfe).toBeGreaterThan(0)
+
+  // 列表：表头有两列，先浮盈后浮亏；格子里金额一行、百分比小字一行
+  const headers = await page.getByRole('columnheader').allTextContents()
+  expect(headers.findIndex((text) => text.includes('最大浮盈'))).toBeGreaterThan(-1)
+  expect(headers.findIndex((text) => text.includes('最大浮盈'))).toBeLessThan(
+    headers.findIndex((text) => text.includes('最大浮亏')),
+  )
+  await expect(amountOf(page, 'mae')).toHaveText(money(mae), { timeout: 20_000 })
+  await expect(amountOf(page, 'mfe')).toHaveText(money(mfe))
+  await expect(percentOf(page, 'mae')).toHaveText(/^−\d+\.\d\d%$/)
+  await expect(percentOf(page, 'mfe')).toHaveText(/^\+\d+\.\d\d%$/)
+  // 两行字都在 24px 的行里装得下、没被截断
+  const box = await page.getByTestId('exc-mae').boundingBox()
+  const row = await page.locator('.kc-dt-row').first().boundingBox()
+  expect(box!.height).toBeGreaterThan(18)
+  expect(box!.y).toBeGreaterThanOrEqual(row!.y)
+  expect(box!.y + box!.height).toBeLessThanOrEqual(row!.y + row!.height + 0.5)
+  // 和 tripExcursion 对同一批价位算的一致（页面没有另算一套）
+  const trip = (await page.evaluate(() => window.panelHarness.ledger.queryAll({ kind: 'trips' })))[0] as Trip
+  const expected = tripExcursion(
+    trip,
+    { kind: 'linear', contractSize: '1' },
+    ticks.map((tick) => ({ time: tick.time, high: String(tick.price), low: String(tick.price) })),
+  )!
+  await expect(amountOf(page, 'mae')).toHaveText(formatSignedMoney(expected.mae, 'USDT'))
+  await expect(amountOf(page, 'mfe')).toHaveText(formatSignedMoney(expected.mfe, 'USDT'))
+  expect(await a11yProblems(page, 'journal-trip-excursion-list')).toEqual([])
+  await expectPanel(page, 'journal-trip-excursion.png')
+
+  // 单笔页概要里是同样的数
+  await page.locator('.kc-dt-row').first().click()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 3, name: /SIM1/ })).toBeVisible()
+  await expect(page.getByTestId('trip-mae')).toHaveText(exact(money(mae)))
+  await expect(page.getByTestId('trip-mfe')).toHaveText(exact(money(mfe)))
+  await expect(page.getByTestId('trip-mae-note')).toHaveText('按逐笔算')
+  // 页内的小图和那四条横线没有了
+  await expect(page.getByTestId('trip-chart-range')).toHaveCount(0)
+  await expect(page.getByRole('group', { name: /进出场/ })).toHaveCount(0)
+  expect(await a11yProblems(page, 'journal-trip-excursion')).toEqual([])
+})
+
+test('journal-trip-excursion：逐笔拉不全时按 K 线，两列标「偏宽」', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'trips' }, width: 1500, height: 1100 })
+  // 两天的持仓：逐笔有几百万笔，页数封顶拉不全，退到 5 分钟线
+  const open = FIXED_TIME - 50 * 3_600_000
+  const close = FIXED_TIME - 2 * 3_600_000
+  const feed = createSimFeed(simClock)
+  const signal = new AbortController().signal
+  const bars = await feed.getBars({
+    symbol: SIM_REF,
+    interval: 'M5',
+    start: open - 300_000,
+    end: close,
+    limit: 1500,
+    signal,
+  })
+  const p0 = bars[0].open
+  const p1 = bars[bars.length - 1].close
+  await seedSimTrip(page, open, close, p0, p1)
+  const diffs = [...bars.flatMap((bar) => [bar.high - p0, bar.low - p0]), p1 - p0, 0]
+  await expect(amountOf(page, 'mae')).toHaveText(money(Math.min(...diffs)), { timeout: 30_000 })
+  await expect(amountOf(page, 'mfe')).toHaveText(money(Math.max(...diffs)))
+  // 按 K 线算的那格看得出偏宽：小字后面标出来，悬停提示里写明
+  await expect(percentOf(page, 'mae')).toContainText('偏宽')
+  await expect(percentOf(page, 'mfe')).toContainText('偏宽')
+  await expect(page.getByTestId('exc-mae')).toHaveAttribute('title', /偏宽/)
+  await page.locator('.kc-dt-row').first().click()
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('trip-mae-note')).toContainText('按 K 线，偏宽')
+  await expect(page.getByTestId('trip-mae')).toHaveText(exact(money(Math.min(...diffs))))
+  await expect(page.getByTestId('trip-mfe')).toHaveText(exact(money(Math.max(...diffs))))
+})
+
+test('journal-trip-excursion：品种没有行情源时两列是「—」，原因在读屏名和悬停里，不拿成交价顶替', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'journal',
+    symbol: null,
+    settings: { page: 'trips' },
+    width: 1500,
+    height: 900,
+    connect: false,
+  })
+  await seedSimTrip(page, FIXED_TIME - 3_600_000, FIXED_TIME - 1_800_000, 100, 110)
+  for (const which of ['mae', 'mfe'] as const) {
+    const cell = page.getByTestId(`exc-${which}`)
+    await expect(cell.locator('[aria-hidden="true"]')).toHaveText('—')
+    await expect(cell).toContainText('没有行情源')
+    await expect(cell).toHaveAttribute('title', /没有行情源/)
+    // 成交价 110 / 100 之差（+10）没有顶替上去
+    await expect(cell).not.toContainText('10.00')
+  }
+  await page.locator('.kc-dt-row').first().click()
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('trip-mae')).toHaveText('—')
+  await expect(page.getByTestId('trip-mfe')).toHaveText('—')
+  await expect(page.getByTestId('trip-mae-note')).toContainText('没有行情源')
+})
+
+test('journal-trip-excursion：表是虚拟滚动，只给看得见的行取行情，取到的缓存着', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'trips' }, width: 1500, height: 500 })
+  await page.waitForFunction(() => window.panelHarness.ledger.store.state.status === 'ready')
+  // 60 笔各一分钟的模拟多头；表只画看得见的行（加余量），不会一屏 60 个格子一起去取
+  await page.evaluate(
+    async ({ spec, end }) => {
+      const act = window.panelHarness.ledgerAction
+      const account = (await act({ type: 'account.create', name: '手工', currency: 'USDT' })) as { id: string }
+      await act({ type: 'instrument.upsert', spec } as never)
+      const trades = Array.from({ length: 60 }, (_, k) => {
+        const open = end - (k + 2) * 120_000
+        return [
+          { instrument: spec.ref, side: 'buy', qty: '1', price: '100', time: open, fees: [] },
+          { instrument: spec.ref, side: 'sell', qty: '1', price: '101', time: open + 60_000, fees: [] },
+        ]
+      }).flat()
+      await act({ type: 'trade.add', account: account.id, trades: trades as never })
+    },
+    { spec: SIM_SPEC, end: FIXED_TIME },
+  )
+  await expect(page.locator('.kc-dt-row')).not.toHaveCount(0)
+  const mounted = await page.getByTestId('exc-mae').count()
+  expect(mounted).toBeGreaterThan(0)
+  expect(mounted).toBeLessThan(40)
+  // 可见的取到了
+  await expect(amountOf(page, 'mae').first()).toBeVisible({ timeout: 20_000 })
+  // 滚到最底：另一批格子才挂上来
+  const scroller = page.locator('.kc-dt-scroll')
+  await scroller.evaluate((element) => element.scrollTo({ top: element.scrollHeight }))
+  await expect(amountOf(page, 'mae').last()).toBeVisible({ timeout: 20_000 })
+  // 滚回最上：这批已在缓存里，立刻就是数（不再是「…」）
+  await scroller.evaluate((element) => element.scrollTo({ top: 0 }))
+  await expect(amountOf(page, 'mae').first()).toBeVisible({ timeout: 2_000 })
+  await expect(page.getByTestId('exc-mae').first()).not.toContainText('…')
+})
+
+test('journal-trip-chart：单笔页点「在图上看」，联动组里的图换到这个品种、可见范围包含这一笔', async ({ page }) => {
+  await page.setViewportSize({ width: 2300, height: 900 })
+  await openPanel(page, {
+    kind: 'journal',
+    symbol: null,
+    settings: { page: 'trips' },
+    group: 'A',
+    width: 1100,
+    height: 800,
+    peer: { kind: 'chart', symbol: 'SIM2USDT.P@sim', group: 'A', settings: { timeframe: 'M1' } },
+  })
+  // 一笔在二十小时前的单（比图一开始载进来的历史还早，要往前补）
+  const open = FIXED_TIME - 21 * 3_600_000
+  const close = FIXED_TIME - 20 * 3_600_000
+  await seedSimTrip(page, open, close, 100, 110)
+  await page.waitForFunction(
+    () => (window.panelHarness.chart('harness2')?.mainSeries().bars().length ?? 0) > 0,
+    undefined,
+    { timeout: 20_000 },
+  )
+  const before = await page.evaluate(() => window.panelHarness.chart('harness2')!.visibleTimeRange())
+  expect(before!.from).toBeGreaterThan(open)
+
+  await page.locator('.kc-dt-row').first().click()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 3, name: /SIM1/ })).toBeVisible()
+  await page.getByRole('button', { name: '在图上看' }).click()
+
+  // 发出去的是：先换品种，再摆这一段（面板只经 ctx.dispatch）
+  const sent = await page.evaluate(() => window.panelHarness.actions.map((action) => action.type))
+  expect(sent.slice(-2)).toEqual(['symbol', 'showRange'])
+  // 用户看到的：图换到 SIM1，可见范围包含开仓到平仓
+  await expect
+    .poll(
+      async () => {
+        const range = await page.evaluate(() => window.panelHarness.chart('harness2')!.visibleTimeRange())
+        return range !== null && range.from <= open && range.to >= close - 60_000
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true)
+  await expect(page.locator('#pane2')).toContainText('SIM1USDT.P')
+})
+
+test('journal-trip-chart：「交易」页行的右键菜单「在图上看」同样摆图', async ({ page }) => {
+  await page.setViewportSize({ width: 2300, height: 900 })
+  await openPanel(page, {
+    kind: 'journal',
+    symbol: null,
+    settings: { page: 'trips' },
+    group: 'A',
+    width: 1100,
+    height: 800,
+    peer: { kind: 'chart', symbol: 'SIM2USDT.P@sim', group: 'A', settings: { timeframe: 'M1' } },
+  })
+  const open = FIXED_TIME - 3 * 3_600_000
+  const close = FIXED_TIME - 2 * 3_600_000
+  await seedSimTrip(page, open, close, 100, 110)
+  await page.locator('.kc-dt-row').first().click({ button: 'right' })
+  await page.getByRole('menuitem', { name: '在图上看' }).click()
+  await expect
+    .poll(
+      async () => {
+        const range = await page.evaluate(() => window.panelHarness.chart('harness2')!.visibleTimeRange())
+        return range !== null && range.from <= open && range.to >= close - 60_000
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true)
+})
+
+test('journal-trip-chart：没联动的日志点「在图上看」说清要先联动，图不动', async ({ page }) => {
+  await page.setViewportSize({ width: 2300, height: 900 })
+  await openPanel(page, {
+    kind: 'journal',
+    symbol: null,
+    settings: { page: 'trips' },
+    width: 1100,
+    height: 800,
+    peer: { kind: 'chart', symbol: 'SIM2USDT.P@sim', group: 'A', settings: { timeframe: 'M1' } },
+  })
+  await seedSimTrip(page, FIXED_TIME - 3_600_000, FIXED_TIME - 1_800_000, 100, 110)
+  await page.locator('.kc-dt-row').first().click()
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: '在图上看' }).click()
+  await expect(page.getByRole('alert')).toContainText('先联动')
+  expect(await page.evaluate(() => window.panelHarness.actions.map((action) => action.type))).not.toContain('showRange')
+})
+
+// 「在图上看」聚焦的那一笔（#578）：图上多画一个淡色矩形（进出场时间 × 进出场价）和出场处的盈亏标签条「平空 1.000 · +x USDT（+y%）」，
+// 赚涨色亏跌色；平时看图没有。断言用户看到的：矩形区域里有淡色像素（颜色是涨 / 跌色以 0.14 透明度压在图底色上）、标签条的字与字色、
+// 没聚焦时一样都没有、按 Esc 收掉。往台账补一笔模拟品种的空头：赚的一笔在这段行情的最高价卖、最低价买，亏的反过来，所以矩形盖住整段行情。
+async function focusCase(page: Page, win: boolean) {
+  await page.setViewportSize({ width: 2300, height: 900 })
+  await openPanel(page, {
+    kind: 'journal',
+    symbol: null,
+    settings: { page: 'trips' },
+    group: 'A',
+    width: 1100,
+    height: 800,
+    peer: { kind: 'chart', symbol: 'SIM1USDT.P@sim', group: 'A', settings: { timeframe: 'M1', navButtons: 'hidden' } },
+  })
+  const open = FIXED_TIME - 40 * 60_000
+  const close = FIXED_TIME - 30 * 60_000
+  const prices = (await simTicks(open, close)).map((tick) => tick.price)
+  const high = Math.max(...prices)
+  const low = Math.min(...prices)
+  await page.waitForFunction(() => window.panelHarness.ledger.store.state.status === 'ready')
+  await page.evaluate(
+    async ({ spec, open, close, sell, buy }) => {
+      const act = window.panelHarness.ledgerAction
+      const account = (await act({ type: 'account.create', name: '手工', currency: 'USDT' })) as { id: string }
+      await act({ type: 'instrument.upsert', spec } as never)
+      await act({
+        type: 'trade.add',
+        account: account.id,
+        trades: [
+          { instrument: spec.ref, side: 'sell', qty: '1', price: String(sell), time: open, fees: [] },
+          { instrument: spec.ref, side: 'buy', qty: '1', price: String(buy), time: close, fees: [] },
+        ],
+      } as never)
+    },
+    { spec: SIM_SPEC, open, close, sell: win ? high : low, buy: win ? low : high },
+  )
+  await page.waitForFunction(
+    () => (window.panelHarness.chart('harness2')?.mainSeries().bars().length ?? 0) > 0,
+    undefined,
+    { timeout: 20_000 },
+  )
+  await page.evaluate(() => {
+    const drawn: { text: string; fill: string }[] = []
+    Object.assign(window, { drawnText: drawn })
+    const original = CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText = function (text: string, ...rest: [number, number, number?]) {
+      drawn.push({ text: String(text), fill: typeof this.fillStyle === 'string' ? this.fillStyle : '' })
+      return original.call(this, text, ...rest)
+    }
+  })
+  return { open, close, high, low }
+}
+
+/** 图的涨 / 跌色、底色（#rrggbb）；淡色矩形是涨跌色以 0.14 透明度压在底色上的样子。 */
+const tints = (page: Page) =>
+  page.evaluate(() => {
+    const colors = window.panelHarness.chart('harness2')!.options().colors
+    const mix = (hex: string) => {
+      const channel = (color: string, at: number) => parseInt(color.slice(at, at + 2), 16)
+      return `#${[1, 3, 5]
+        .map((at) =>
+          Math.round(channel(hex, at) * 0.14 + channel(colors.background, at) * 0.86)
+            .toString(16)
+            .padStart(2, '0'),
+        )
+        .join('')}`
+    }
+    return { up: colors.up, down: colors.down, upTint: mix(colors.up), downTint: mix(colors.down) }
+  })
+
+const drawn = (page: Page) =>
+  page.evaluate(() => (window as unknown as { drawnText: { text: string; fill: string }[] }).drawnText)
+
+async function checkFocus(page: Page, win: boolean) {
+  const { open, close, high, low } = await focusCase(page, win)
+  const color = await tints(page)
+  const own = near(win ? color.upTint : color.downTint)
+  const other = near(win ? color.downTint : color.upTint)
+  // 没聚焦：没有矩形，也没有盈亏标签条
+  await steady(page)
+  // 底色附近的零星像素（网格、抗锯齿）不算：矩形是成千上万个像素
+  expect((await scan(page, 0, null, own)).hits).toBeLessThan(300)
+  expect((await drawn(page)).filter((item) => item.text.includes('USDT'))).toEqual([])
+
+  await page.locator('.kc-dt-row').first().click()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 3, name: /SIM1/ })).toBeVisible()
+  await page.getByRole('button', { name: '在图上看' }).click()
+  await expect
+    .poll(
+      async () => {
+        const range = await page.evaluate(() => window.panelHarness.chart('harness2')!.visibleTimeRange())
+        return range !== null && range.from <= open && range.to >= close - 60_000
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true)
+  await steady(page)
+
+  // 矩形：进场到出场之间、最高价到最低价之间
+  const box = await page.evaluate(
+    ({ open, close, high, low }) => {
+      const chart = window.panelHarness.chart('harness2')!
+      return {
+        x0: chart.timeToCoordinate(open)!,
+        x1: chart.timeToCoordinate(close)!,
+        y0: chart.priceToCoordinate(high)!,
+        y1: chart.priceToCoordinate(low)!,
+      }
+    },
+    { open, close, high, low },
+  )
+  await expect.poll(async () => (await scan(page, 0, box, own)).hits).toBeGreaterThan(10000)
+  expect((await scan(page, 0, box, other)).hits).toBeLessThan(300)
+  // 矩形外（进场前、同样高）没有：对照出矩形里的淡色是画出来的
+  const before = { x0: box.x0 - 30 - (box.x1 - box.x0) / 2, x1: box.x0 - 30, y0: box.y0, y1: box.y1 }
+  expect((await scan(page, 0, before, own)).hits).toBeLessThan(300)
+  // 标签条：名字块「平空 1.000」、第二段「盈亏 USDT（百分比）」，字色赚涨色亏跌色
+  await expect.poll(async () => (await drawn(page)).some((item) => item.text.includes('USDT'))).toBe(true)
+  const body = (await drawn(page)).filter((item) => item.text.includes('USDT')).at(-1)!
+  expect(body.text).toMatch(win ? /^\+[\d,.]+ USDT（\+\d+\.\d{2}%）$/ : /^−[\d,.]+ USDT（−\d+\.\d{2}%）$/)
+  expect(body.fill).toBe(win ? color.up : color.down)
+  expect((await drawn(page)).some((item) => /^平空 1(\.0+)?$/.test(item.text))).toBe(true)
+
+  // Esc 收掉：矩形没了
+  await page.locator('.kc-chart-plot').focus()
+  await page.keyboard.press('Escape')
+  await steady(page)
+  await expect.poll(async () => (await scan(page, 0, box, own)).hits).toBeLessThan(300)
+}
+
+test('journal-trip-focus：赚的一笔点「在图上看」，图上有淡涨色矩形与涨色盈亏标签条；没聚焦时没有，Esc 收掉', async ({
+  page,
+}) => {
+  await checkFocus(page, true)
+})
+
+test('journal-trip-focus：亏的一笔点「在图上看」，图上有淡跌色矩形与跌色盈亏标签条', async ({ page }) => {
+  await checkFocus(page, false)
 })

@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import { beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { agentKey, RESOURCE_INFO, RESOURCES, type Level, type Levels } from '../connections/agent-permissions'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import { summarizeDenials } from '../connections/agent-denials'
+import { activateLocale } from '../i18n/i18n'
 import { log } from '../logging/log'
 import {
   emptyWorkspaceState,
+  findWidget,
   serializeWorkspaceState,
   WORKSPACE_STORAGE_KEY,
   type StoragePort,
 } from '../workspace/model'
-import { createConsoleController } from '../workspace/store'
+import { createConsoleController, type ConsoleController } from '../workspace/store'
 import { createAgentApi } from './bridge'
 import { AgentDenied } from './gate'
 import { OPS, type Spec, type SpecTree } from './ops'
@@ -27,7 +29,8 @@ const memory = (): StoragePort => {
 async function setup() {
   const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
   await ledger.ready
-  const controller = createConsoleController(memory(), ledger)
+  const storage = memory()
+  const controller = createConsoleController(storage, ledger)
   const api = createAgentApi(controller)
   const workspaceId = controller.store.state.workspace.activeWorkspaceId
   const widgetId = controller.addWidget(workspaceId, controller.activeWorkspace().layout.focusedPaneId, 'chart')!
@@ -36,7 +39,7 @@ async function setup() {
     controller.setAgentGrant(agentKey({ kind: 'script', name }), { levels, scope })
     return agent
   }
-  return { controller, api, connect, workspaceId, widgetId }
+  return { controller, api, connect, workspaceId, widgetId, storage }
 }
 
 const flatten = (tree: SpecTree, path: string[] = []): [string, Spec][] =>
@@ -46,8 +49,11 @@ const flatten = (tree: SpecTree, path: string[] = []): [string, Spec][] =>
       : flatten(node as SpecTree, [...path, name]),
   )
 
-/** 每个调用的一组样本参数，和「先问」档下它是排进通用待确认（queued）还是直接执行（ran：订单、台账补录自己有待确认）。 */
-const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'queued' | 'ran' }> => ({
+/**
+ * 每个调用的一组样本参数，和「先问」档下它是试穿（trial：改当前工作区的面板，决策记录 0037）、排进通用待确认（queued）
+ * 还是直接执行（ran：订单、台账补录自己有待确认）。
+ */
+const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'trial' | 'queued' | 'ran' }> => ({
   describe: { args: [] },
   catalog: { args: [] },
   schema: { args: ['chart'] },
@@ -59,8 +65,9 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'que
   history: { args: [] },
   pending: { args: [] },
   permissions: { args: [] },
-  addPanel: { args: ['chart'], ask: 'queued' },
-  exec: { args: [widgetId, { type: 'tool', id: 'screenshot', hidden: true }], ask: 'queued' },
+  addPanel: { args: ['chart'], ask: 'trial' },
+  setWorkspace: { args: [{ layout: { panels: [{ kind: 'chart' }] } }], ask: 'trial' },
+  exec: { args: [widgetId, { type: 'tool', id: 'screenshot', hidden: true }], ask: 'trial' },
   watchlist: { args: [{ type: 'create', name: '主力' }], ask: 'queued' },
   symbolFavorite: { args: [{ type: 'set', base: 'BTC', on: true }], ask: 'queued' },
   alert: {
@@ -81,11 +88,12 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'que
   },
 })
 
-const kindOf = (result: unknown): 'denied' | 'queued' | 'ran' => {
+const kindOf = (result: unknown): 'denied' | 'trial' | 'queued' | 'ran' => {
   const r = result as { ok?: boolean; code?: string; status?: string }
-  return r?.code === 'denied' ? 'denied' : r?.status === 'pending' ? 'queued' : 'ran'
+  return r?.code === 'denied' ? 'denied' : r?.status === 'pending' ? 'queued' : r?.status === 'trial' ? 'trial' : 'ran'
 }
 
+beforeAll(() => activateLocale('zh-CN'))
 beforeEach(() => log.clear())
 
 describe('window.katana 的形状', () => {
@@ -216,9 +224,11 @@ describe('被拒的日志', () => {
 })
 
 describe('先问', () => {
+  // 改的是当前工作区的面板会试穿（见下面「试穿」）；这几条改的面板在切走了的工作区里，照旧进待确认。
   it('不立刻执行；人接受后才执行，日志里记「人已确认」；Agent 用 pending() 看结果', async () => {
     const { connect, controller, widgetId } = await setup()
     const agent = connect('a', { panels: 'ask' })
+    controller.createWorkspace('elsewhere')
     const queued = agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true }) as {
       id: string
       status: string
@@ -240,6 +250,7 @@ describe('先问', () => {
   it('人拒绝：什么也没改，Agent 看到拒绝的原因', async () => {
     const { connect, controller, widgetId } = await setup()
     const agent = connect('a', { panels: 'ask' })
+    controller.createWorkspace('elsewhere')
     const queued = agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true }) as { id: string }
     controller.proposals.reject(queued.id, '不用')
     expect((agent.widget(widgetId) as { toolbar: { hidden: string[] } }).toolbar.hidden).toEqual([])
@@ -249,7 +260,9 @@ describe('先问', () => {
   it('接受时目标已经没了：记成拒绝并写明原因，不抛', async () => {
     const { connect, controller, widgetId, workspaceId } = await setup()
     const agent = connect('a', { panels: 'ask' })
+    controller.createWorkspace('elsewhere')
     const queued = agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true }) as { id: string }
+    controller.activateWorkspace(workspaceId)
     const pane = controller.activeWorkspace().layout.panes.find((p) => p.widgets.some((w) => w.id === widgetId))!
     controller.closeWidgetTab(workspaceId, pane.id, 0)
     expect(controller.proposals.accept(queued.id)).toMatchObject({ ok: false, message: '面板不存在' })
@@ -260,6 +273,7 @@ describe('先问', () => {
     const { connect, controller, widgetId } = await setup()
     const a = connect('a', { panels: 'ask', watch: 'ask' })
     const b = connect('b', { panels: 'ask' })
+    controller.createWorkspace('elsewhere')
     a.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
     a.watchlist({ type: 'create', name: 'x' })
     b.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
@@ -313,6 +327,151 @@ describe('先问', () => {
     const result = agent.execution.submit({ account: 'x', instrument: 'y', side: 'buy', type: 'market', qty: '1' })
     expect(result).toMatchObject({ ok: false }) // 账户不存在，校验在提交时就拒
     expect(kindOf(result)).toBe('ran')
+  })
+})
+
+describe('试穿（决策记录 0037）', () => {
+  const hiddenTools = (controller: ConsoleController, widgetId: string) =>
+    findWidget(controller.store.state.workspace, widgetId)?.widget.config.toolbar?.hidden ?? []
+  /** 存档里的样子：用同一份存储新开一个控制器（等于刷新页面）。 */
+  const reloaded = (storage: StoragePort) => createConsoleController(storage)
+
+  it('改当前工作区的面板：立刻画出来、带标记，存档里还没有；人接受才存进去', async () => {
+    const { connect, controller, widgetId, storage } = await setup()
+    const agent = connect('a', { panels: 'ask' })
+    const tried = agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
+    expect(tried).toMatchObject({ ok: true, status: 'trial' })
+    expect(hiddenTools(controller, widgetId)).toEqual(['screenshot'])
+    expect(controller.store.state.trial).toMatchObject({ agent: 'script:a', changes: 1, marked: [widgetId] })
+    expect(hiddenTools(reloaded(storage), widgetId)).toEqual([])
+    expect(controller.proposals.store.state.items).toEqual([])
+
+    expect(controller.acceptTrial()).toMatchObject({ ok: true })
+    expect(controller.store.state.trial).toBeNull()
+    expect(hiddenTools(reloaded(storage), widgetId)).toEqual(['screenshot'])
+    expect(agent.history().map((entry) => entry.trial)).toEqual([true])
+  })
+
+  it('还原：回到试穿前，存档里什么都不留', async () => {
+    const { connect, controller, widgetId, storage } = await setup()
+    const agent = connect('a', { panels: 'ask' })
+    const added = agent.addPanel('chart') as { widgetId: string }
+    expect(controller.store.state.trial?.marked).toEqual([added.widgetId])
+    expect(findWidget(controller.store.state.workspace, added.widgetId)).not.toBeNull()
+    controller.revertTrial()
+    expect(controller.store.state.trial).toBeNull()
+    expect(findWidget(controller.store.state.workspace, added.widgetId)).toBeNull()
+    expect(findWidget(reloaded(storage).store.state.workspace, added.widgetId)).toBeNull()
+    expect(findWidget(controller.store.state.workspace, widgetId)).not.toBeNull()
+  })
+
+  it('试穿中切走工作区：还原，存档没变；人在别处的改动照常存', async () => {
+    const { connect, controller, widgetId, workspaceId, storage } = await setup()
+    const before = storage.getItem(WORKSPACE_STORAGE_KEY)
+    const agent = connect('a', { panels: 'ask' })
+    agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
+    agent.addPanel('chart')
+    expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBe(before)
+    controller.createWorkspace('elsewhere')
+    expect(controller.store.state.trial).toBeNull()
+    controller.activateWorkspace(workspaceId)
+    expect(hiddenTools(controller, widgetId)).toEqual([])
+    expect(controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)).toHaveLength(1)
+    const archived = reloaded(storage).store.state.workspace
+    expect(archived.workspaces.map((workspace) => workspace.id)).toContain('elsewhere')
+    expect(hiddenTools(reloaded(storage), widgetId)).toEqual([])
+  })
+
+  it('存档读不出来时，接受也不覆盖原来那份（留给人在设置里重置）', async () => {
+    const data = new Map<string, string>([[WORKSPACE_STORAGE_KEY, '{broken']])
+    const storage: StoragePort = {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => void data.set(key, value),
+    }
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.archiveStatus).toBe('invalid')
+    const api = createAgentApi(controller)
+    const agent = api.connect({ kind: 'script', name: 'a' })
+    controller.setAgentGrant('script:a', { levels: { panels: 'ask' } })
+    expect(agent.addPanel('chart')).toMatchObject({ status: 'trial' })
+    expect(controller.acceptTrial()).toMatchObject({ ok: true })
+    expect(data.get(WORKSPACE_STORAGE_KEY)).toBe('{broken')
+    expect(controller.store.state.archiveStatus).toBe('invalid')
+  })
+
+  it('一次试穿：同一个 Agent 再改叠进去；别的 Agent 这时改，进待确认', async () => {
+    const { connect, controller, widgetId } = await setup()
+    const a = connect('a', { panels: 'ask' })
+    const b = connect('b', { panels: 'ask' })
+    a.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
+    a.exec(widgetId, { type: 'rename', title: '主图' })
+    expect(controller.store.state.trial).toMatchObject({ changes: 2, marked: [widgetId] })
+    expect(kindOf(b.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: false }))).toBe('queued')
+  })
+
+  it('没改成（没有这种面板）不开始试穿；收回权限就还原', async () => {
+    const { connect, controller, widgetId } = await setup()
+    const agent = connect('a', { panels: 'ask' })
+    expect(agent.addPanel('nope')).toMatchObject({ ok: false })
+    expect(controller.store.state.trial).toBeNull()
+    agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
+    controller.setAgentGrant('script:a', { levels: { panels: 'deny' } })
+    expect(controller.store.state.trial).toBeNull()
+    expect(hiddenTools(controller, widgetId)).toEqual([])
+  })
+})
+
+describe('一次交出整个工作区（#659）', () => {
+  const desk = {
+    name: '复盘台',
+    layout: {
+      split: 'row',
+      children: [
+        { panels: [{ kind: 'watchlist', group: 'A' }] },
+        {
+          split: 'column',
+          children: [{ panels: [{ kind: 'chart', group: 'A' }] }, { panels: [{ kind: 'dom', group: 'A' }] }],
+        },
+      ],
+    },
+  }
+
+  it('先问：三格一起试穿、都带标记；接受后存档里是这三格，联动组里换品种三格都跟着', async () => {
+    const { connect, controller, storage } = await setup()
+    const agent = connect('a', { panels: 'ask' })
+    const tried = agent.setWorkspace(desk) as { status: string; ids: string[] }
+    expect(tried.status).toBe('trial')
+    expect(controller.store.state.trial?.marked).toEqual(tried.ids)
+    expect(controller.activeWorkspace().name).toBe('复盘台')
+    controller.acceptTrial()
+    const saved = createConsoleController(storage).activeWorkspace()
+    expect(saved.name).toBe('复盘台')
+    expect(saved.layout.panes.map((pane) => pane.widgets.map((widget) => [widget.kind, widget.group]))).toEqual([
+      [['watchlist', 'A']],
+      [['chart', 'A']],
+      [['dom', 'A']],
+    ])
+    const chart = tried.ids[1]
+    controller.panelAction(chart, { type: 'symbol', symbol: 'BTCUSDT@binance' })
+    expect(controller.activeWorkspace().layout.panes.map((pane) => pane.widgets[0].symbol)).toEqual([
+      'BTCUSDT@binance',
+      'BTCUSDT@binance',
+      'BTCUSDT@binance',
+    ])
+  })
+
+  it('规格不对：什么都不改、不进待确认，列出每一处原因', async () => {
+    const { connect, controller } = await setup()
+    const agent = connect('a', { panels: 'ask' })
+    const before = controller.store.state.workspace
+    const result = agent.setWorkspace({ layout: { panels: [{ kind: 'nope' }] } })
+    expect(result).toMatchObject({
+      ok: false,
+      problems: ['layout.panels[0].kind 没有这种面板：nope（可用的见 catalog()）'],
+    })
+    expect(controller.store.state.workspace).toBe(before)
+    expect(controller.store.state.trial).toBeNull()
+    expect(controller.proposals.store.state.items).toEqual([])
   })
 })
 
@@ -389,7 +548,7 @@ describe('改了从下一次调用起生效', () => {
     controller.setAgentGrant('script:a', { levels: { panels: 'deny' } })
     expect(kindOf(act())).toBe('denied')
     controller.setAgentGrant('script:a', { levels: { panels: 'ask' } })
-    expect(kindOf(act())).toBe('queued')
+    expect(kindOf(act())).toBe('trial')
     controller.removeAgent('script:a')
     expect(kindOf(act())).toBe('denied') // 没登记，按默认档
     expect(agent.describe().workspaces).toHaveLength(1) // 默认档仍能读界面

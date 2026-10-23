@@ -22,6 +22,7 @@ import { SkipLink } from './SkipLink'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { MainMenu } from './MainMenu'
 import { PendingQueue } from './PendingQueue'
+import { TrialBar } from './TrialBar'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
@@ -324,6 +325,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />
       </header>
+      <TrialBar controller={controller} />
       <WorkspaceCanvas
         workspace={workspace}
         controller={controller}

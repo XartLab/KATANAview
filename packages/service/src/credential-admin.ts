@@ -25,7 +25,7 @@ export type CredentialAdmin = {
   clear(): Promise<AdminReply>
 }
 
-class BodyError extends Error {
+export class BodyError extends Error {
   readonly reply: AdminReply
   constructor(reply: AdminReply) {
     super('请求体不对')
@@ -36,7 +36,8 @@ class BodyError extends Error {
 const bad = (status: number, error: string, message: string): BodyError =>
   new BodyError({ status, body: { error, message } })
 
-async function readJson(request: IncomingMessage): Promise<unknown> {
+/** 读 JSON 请求体，读到 limit 字节就断（按数据源配置的接口也用它，#450）。格式不对抛 BodyError，回答里没有请求体的内容。 */
+export async function readJson(request: IncomingMessage, limit = MAX_CREDENTIAL_BODY): Promise<unknown> {
   const type = request.headers['content-type'] ?? ''
   if (!/^application\/json\b/i.test(type)) throw bad(415, 'unsupported_media_type', '请求体要是 application/json')
   const chunks: Buffer[] = []
@@ -44,7 +45,7 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
   for await (const chunk of request as AsyncIterable<Buffer>) {
     size += chunk.length
     // 不再往下读：node 在回答发出后会把没读完的请求体排掉，连接随后关闭。
-    if (size > MAX_CREDENTIAL_BODY) throw bad(413, 'too_large', '请求体太大')
+    if (size > limit) throw bad(413, 'too_large', '请求体太大')
     chunks.push(chunk)
   }
   try {
@@ -56,14 +57,16 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
 
 /** 不是这一族的路径返回 null（交给别的路由）。 */
 export async function routeCredentials(
-  admins: readonly CredentialAdmin[],
+  admins: readonly CredentialAdmin[] | (() => readonly CredentialAdmin[]),
   request: IncomingMessage,
   pathname: string,
   role: Role,
 ): Promise<AdminReply | null> {
   if (!pathname.startsWith(CREDENTIALS_PATH)) return null
   if (role !== 'ui') return { status: 403, body: { error: 'forbidden' } }
-  const admin = admins.find((item) => `${CREDENTIALS_PATH}${item.name}` === pathname)
+  const admin = (typeof admins === 'function' ? admins() : admins).find(
+    (item) => `${CREDENTIALS_PATH}${item.name}` === pathname,
+  )
   if (!admin) return { status: 404, body: { error: 'not_found' } }
   switch (request.method) {
     case 'GET':

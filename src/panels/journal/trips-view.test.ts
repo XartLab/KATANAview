@@ -178,6 +178,7 @@ describe('交易表的列', () => {
     playbooks: [{ id: 'p1', icon: '', name: '突破' }] as never,
     tags: [{ id: 't1', name: '追高' }] as Tag[],
     places: () => ({ price: 2, qty: 3 }),
+    excursion: { trips: new Map(), specs: new Map(), peek: () => undefined },
   })
   const col = (id: string) => columns.find((c) => c.id === id)!
   it('每一列都有列配置里的定义，默认排序指着存在的列', () => {

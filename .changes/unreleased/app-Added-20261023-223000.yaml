@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Choose which source a dataset comes from.** When more than one connection provides the same dataset (for example the built-in A-share public data and a source you configured), a \"Dataset sources\" list under Connections › Market data sources lets you pick one per dataset. \"Auto\" uses the first source that can serve it. A chosen source is never swapped out behind your back: if it is not connected, analysis components that need it say so instead of reading from another source. A new user guide explains how to write a data source config, with a complete example."
+time: 2026-10-23T22:30:00Z

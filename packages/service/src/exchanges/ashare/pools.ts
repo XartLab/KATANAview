@@ -1,0 +1,283 @@
+// SPDX-License-Identifier: AGPL-3.0-only AND ISC
+//
+// 照搬部分（接口地址与排序、行的字段对应）出自 stock-sdk，原许可证如下：
+//   ISC License
+//   Copyright (c) 2025 chengzuopeng
+//   Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby
+//   granted, provided that the above copyright notice and this permission notice appear in all copies.
+//   THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL
+//   IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+//   INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+//   ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE
+//   OF THIS SOFTWARE.
+//
+// 东方财富的涨停四池（#627）：涨停、炸板、跌停、昨日涨停今日表现，换成 market wire/cn/pools.ts 的标准数据集。
+// 接口地址、排序参数与行的字段照搬 stock-sdk（chengzuopeng/stock-sdk 2.4.6，src/providers/eastmoney/topicData.ts 的
+// ZT_POOL_ENDPOINTS、getZTPool、parseZTPoolRow，ISC License，Copyright (c) 2025 chengzuopeng，2026-10-23 读），
+// 但不装它：它把 rc≠0、data 为 null 都吞成空数组，也不核对 qdate（同文件第 296 行）。这里按 #447 调研笔记第 3 节分清：
+//   - rc 不是 0、没有 data、pool 不是数组：失败（参与熔断，原因传到前端）；
+//   - 上游回的 qdate 不是请求的那天：上游拿最近一个交易日的池子顶上了，当作「这一天没有数据」，不拿别的日子的数冒充；
+//   - pool 是空数组才是空表。
+// 时间是整数 HHMMSS（92500 = 09:25:00，北京时间）；价格 × 1000（p、tp），金额是元。请求走东方财富那一个请求口（串行、限频、熔断，http.ts）。
+
+import { boardOf, cnLadderRows, cnSentimentRow, isTradingDay, type CnPools } from '@katanaview/market'
+import { WireError, type DatasetRow, type DatasetTable } from '@katanaview/market/wire'
+import { createArchive, type Archive } from './archive.ts'
+import { decodeJson, UpstreamError, type Provider } from '../http.ts'
+import { beijingDate } from './periods.ts'
+import { ASHARE_VENUES, refOf } from './symbols.ts'
+
+export const EASTMONEY_TOPIC_URL = 'https://push2ex.eastmoney.com'
+/** 东方财富网页里写死的公开令牌（stock-sdk core/constants.ts 的 EM_PUSH_TOKEN，#447 调研笔记第 2 节同值），不是账户凭据。 */
+const EM_PUSH_TOKEN = '7eea3edcaed734bea9cbfc24409ed989'
+
+const BEIJING = 8 * 3_600_000
+const MINUTE = 60_000
+/** 09:25 集合竞价出结果之前，当天的池子一定是空的（#447 调研笔记第 3 节），不能说成「没有涨停」。 */
+const POOLS_OPEN = 9 * 60 + 25
+const CLOSE = 15 * 60
+
+export type PoolId = 'cn.limitUp' | 'cn.broken' | 'cn.limitDown' | 'cn.prevLimitUp'
+
+/** 编号 → 上游路径与排序（照 stock-sdk 的 ZT_POOL_ENDPOINTS）。 */
+// 原因文字里用上游路径指明是哪个池（新代码不写中文字面量，决策记录 0034；错误与日志的文字照旧中文，只能写在 new …Error 里）。
+const ENDPOINTS: Record<PoolId, { path: string; sort: string }> = {
+  'cn.limitUp': { path: '/getTopicZTPool', sort: 'fbt:asc' },
+  'cn.broken': { path: '/getTopicZBPool', sort: 'fbt:asc' },
+  'cn.limitDown': { path: '/getTopicDTPool', sort: 'fund:asc' },
+  'cn.prevLimitUp': { path: '/getYesterdayZTPool', sort: 'zs:desc' },
+}
+
+export const isPoolId = (id: string): id is PoolId => id in ENDPOINTS
+
+/** 一次请求的结果：池子的行，或者上游回的是别的日子（qdate）。后者是正常结果，不算失败。 */
+export type PoolResult = { kind: 'rows'; rows: DatasetRow[] } | { kind: 'otherDay'; qdate: string }
+
+const text = (value: unknown): string => (typeof value === 'string' || typeof value === 'number' ? String(value) : '')
+
+const num = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === '' || value === '-') return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+const thousandth = (value: unknown): number | null => {
+  const parsed = num(value)
+  return parsed === null ? null : Math.round(parsed) / 1000
+}
+
+/** 'YYYY-MM-DD' 那天北京时间 HHMMSS 那一刻的毫秒 epoch；没有或认不得是 null。 */
+export function sealTime(date: string, hhmmss: unknown): number | null {
+  const value = num(hhmmss)
+  if (value === null || value <= 0) return null
+  const text = String(Math.trunc(value)).padStart(6, '0')
+  if (text.length !== 6 || Number(text.slice(0, 2)) > 23 || Number(text.slice(2, 4)) > 59) return null
+  return Date.parse(`${date}T${text.slice(0, 2)}:${text.slice(2, 4)}:${text.slice(4, 6)}Z`) - BEIJING
+}
+
+/** 6 位代码 → ref：按板块规则认交易所（沪 60x / 688、深 00x / 30x、北 920）；认不出是 null。 */
+export function stockRef(code: string): string | null {
+  const venue = ASHARE_VENUES.find((candidate) => boardOf(candidate, code))
+  return venue ? refOf({ venue, code }) : null
+}
+
+/** 上一个交易日（'YYYY-MM-DD'），按市场包的 A 股休市日历。 */
+export function previousTradingDay(date: string): string {
+  let at = Date.parse(`${date}T00:00:00Z`)
+  do at -= 86_400_000
+  while (!isTradingDay(new Date(at).toISOString().slice(0, 10), 'cn'))
+  return new Date(at).toISOString().slice(0, 10)
+}
+
+/** 「近 days 天 ct 次涨停」：stock-sdk 拼成 'days/ct' 字符串，这里拆成两列。 */
+const stat = (value: unknown) => {
+  const record = value && typeof value === 'object' ? (value as { days?: unknown; ct?: unknown }) : {}
+  return { statDays: num(record.days), statCount: num(record.ct) }
+}
+
+/** 一行原始记录 → 标准列。字段照 stock-sdk parseZTPoolRow；跌停池的 days（连续跌停）、oc（开板次数）照 #447 调研笔记第 3 节。 */
+function toRow(pool: PoolId, date: string, item: Record<string, unknown>): DatasetRow {
+  const code = text(item.c)
+  const symbol = stockRef(code)
+  if (!symbol)
+    throw new UpstreamError(`东方财富 ${ENDPOINTS[pool].path} 有认不出的代码 ${code}，接口可能变了`, 'format_changed')
+  const common: DatasetRow = {
+    symbol,
+    name: typeof item.n === 'string' ? item.n : '',
+    price: thousandth(item.p),
+    changePercent: num(item.zdp),
+    amount: num(item.amount),
+    floatMarketCap: num(item.ltsz),
+    marketCap: num(item.tshare),
+    turnoverRate: num(item.hs),
+    industry: typeof item.hybk === 'string' && item.hybk !== '' ? item.hybk : null,
+  }
+  switch (pool) {
+    case 'cn.limitUp':
+      return {
+        ...common,
+        streak: num(item.lbc),
+        firstSealedAt: sealTime(date, item.fbt),
+        lastSealedAt: sealTime(date, item.lbt),
+        sealAmount: num(item.fund),
+        breaks: num(item.zbc),
+        ...stat(item.zttj),
+      }
+    case 'cn.broken':
+      return {
+        ...common,
+        limitPrice: thousandth(item.ztp),
+        firstSealedAt: sealTime(date, item.fbt),
+        breaks: num(item.zbc),
+        amplitude: num(item.zf),
+        speed: num(item.zs),
+      }
+    case 'cn.limitDown':
+      return {
+        ...common,
+        streak: num(item.days),
+        lastSealedAt: sealTime(date, item.lbt),
+        sealAmount: num(item.fund),
+        opens: num(item.oc),
+      }
+    case 'cn.prevLimitUp':
+      return {
+        ...common,
+        limitPrice: thousandth(item.ztp),
+        prevStreak: num(item.ylbc),
+        prevSealedAt: sealTime(previousTradingDay(date), item.yfbt),
+        amplitude: num(item.zf),
+        speed: num(item.zs),
+        ...stat(item.zttj),
+      }
+  }
+}
+
+/** 一个池子的响应 → 行，或者「上游回的是别的日子」。rc 不是 0、形状不对抛 UpstreamError（参与熔断）。 */
+export function parsePool(pool: PoolId, date: string, payload: unknown): PoolResult {
+  const { path } = ENDPOINTS[pool]
+  const malformed = () => new UpstreamError(`东方财富 ${path} 的格式不对，接口可能变了`, 'format_changed')
+  const body = payload as { rc?: unknown; data?: { qdate?: unknown; pool?: unknown } | null } | null
+  if (!body || typeof body !== 'object') throw malformed()
+  if (body.rc !== 0) throw new UpstreamError(`东方财富 ${path} 回了错误码 ${text(body.rc)}`)
+  if (!body.data || typeof body.data !== 'object') throw malformed()
+  const qdate = text(body.data.qdate)
+  if (qdate !== date.replaceAll('-', '')) return { kind: 'otherDay', qdate }
+  if (!Array.isArray(body.data.pool)) throw malformed()
+  return {
+    kind: 'rows',
+    rows: body.data.pool.map((item) => {
+      if (!item || typeof item !== 'object') throw malformed()
+      return toRow(pool, date, item as Record<string, unknown>)
+    }),
+  }
+}
+
+/** 取不到的原因（#441）：文字一份，同时放在消息和原因里。 */
+export class PoolUnavailableError extends WireError {
+  constructor(code: 'not_ready' | 'non_trading_day', text: string) {
+    super('source_error', text, { code, text })
+  }
+}
+
+/**
+ * 按交易日取的数据（涨停四池、涨停原因）先核对日子：不写是北京时间今天；还没到、09:25 之前的今天回 not_ready，
+ * 不是交易日回 non_trading_day（不能说成「没有涨停」）。
+ */
+export function tradeDate(requested: string | undefined, at: number): string {
+  const today = beijingDate(at)
+  const date = requested ?? today
+  if (date > today) throw new PoolUnavailableError('not_ready', `${date} 还没到，没有这一天的数据`)
+  if (!isTradingDay(date, 'cn')) throw new PoolUnavailableError('non_trading_day', `${date} 不是交易日`)
+  const local = new Date(at + BEIJING)
+  if (date === today && local.getUTCHours() * 60 + local.getUTCMinutes() < POOLS_OPEN)
+    throw new PoolUnavailableError('not_ready', '09:25 集合竞价出结果之前，当天的池子还没有数据')
+  return date
+}
+
+/** 那天 15:00（北京时间）的毫秒 epoch。 */
+export const closeOf = (date: string): number => Date.parse(`${date}T00:00:00Z`) - BEIJING + CLOSE * MINUTE
+
+export type DerivedId = 'cn.ladder' | 'cn.sentiment'
+
+export const isDerivedId = (id: string): id is DerivedId => id === 'cn.ladder' || id === 'cn.sentiment'
+
+export type Pools = {
+  /** 某个交易日（不写是北京时间今天）的一个池子。取不到抛带原因的 WireError 或 UpstreamError（由 index.ts 换成线上的原因）。 */
+  query(pool: PoolId, date: string | undefined, signal?: AbortSignal): Promise<DatasetTable>
+  /** 由四池算出来的连板梯队与市场情绪（#631，算法在市场包 cn-pools-derived.ts）：四个池都取到才算，缺一个就报那个池的原因。 */
+  derived(dataset: DerivedId, date: string | undefined, signal?: AbortSignal): Promise<DatasetTable>
+}
+
+export type PoolsOptions = {
+  url?: string
+  now?: () => number
+  /** 每日存档（archive.ts）：定了的那天先读存档。不给就只存在内存里。 */
+  archive?: Archive
+}
+
+export function createPools(provider: Provider, options: PoolsOptions = {}): Pools {
+  const base = options.url ?? EASTMONEY_TOPIC_URL
+  const now = options.now ?? Date.now
+  const archive = options.archive ?? createArchive({ now })
+  const pools: Pools = {
+    async derived(dataset, requested, signal) {
+      const date = requested ?? beijingDate(now())
+      const [limitUp, broken, limitDown, prevLimitUp] = await Promise.all(
+        (['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const).map((pool) =>
+          pools.query(pool, date, signal),
+        ),
+      )
+      const input: CnPools = {
+        limitUp: limitUp.rows,
+        broken: broken.rows,
+        limitDown: limitDown.rows,
+        prevLimitUp: prevLimitUp.rows,
+      }
+      const tables = [limitUp, broken, limitDown, prevLimitUp]
+      return {
+        dataset,
+        asOf: Math.min(...tables.map((table) => table.asOf)),
+        availableAt: Math.max(...tables.map((table) => table.availableAt)),
+        source: { provider: 'eastmoney', fallback: false },
+        rows: dataset === 'cn.ladder' ? cnLadderRows(input) : [cnSentimentRow(date, input)],
+      }
+    },
+    async query(pool, requested, signal) {
+      const date = tradeDate(requested, now())
+      return archive.through(pool, date, () => fetchPool(pool, date, signal))
+    },
+  }
+
+  async function fetchPool(pool: PoolId, date: string, signal?: AbortSignal): Promise<DatasetTable> {
+    const at = now()
+    const query = new URLSearchParams({
+      ut: EM_PUSH_TOKEN,
+      dpt: 'wz.ztzt',
+      Pageindex: '0',
+      pagesize: '10000',
+      sort: ENDPOINTS[pool].sort,
+      date: date.replaceAll('-', ''),
+    })
+    const result = await provider.request(
+      `${base}${ENDPOINTS[pool].path}?${query.toString()}`,
+      (body) => parsePool(pool, date, decodeJson(body)),
+      { signal, headers: { Referer: 'https://quote.eastmoney.com/' } },
+    )
+    if (result.kind === 'otherDay')
+      throw new PoolUnavailableError(
+        'non_trading_day',
+        `东方财富没有 ${date} 的数据（回的是 ${result.qdate} 的，可能超出上游保留的约 30 天）`,
+      )
+    // 收盘后（或者往日）的池子描述的是那天 15:00；盘中描述的是此刻。拿得到的时刻同上：收盘时就有了，复盘时不早于它。
+    const asOf = Math.min(at, closeOf(date))
+    return {
+      dataset: pool,
+      asOf,
+      availableAt: asOf,
+      source: { provider: 'eastmoney', fallback: false },
+      rows: result.rows,
+    }
+  }
+  return pools
+}

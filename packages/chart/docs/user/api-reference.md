@@ -100,7 +100,8 @@
 
 | 接口 | 说明 |
 |---|---|
-| `setStudies(specs)` | 整份替换图上的指标 `{ id, type, inputs?, visible? }`；参数没变的不重算；注册表里没有的 `type` 忽略。 |
+| `setStudies(specs)` | 整份替换图上的指标 `{ id, type, inputs?, visible?, def? }`；参数没变的不重算；注册表里没有的 `type` 忽略。`def` 是宿主自己给的指标（`StudyDef`，不在注册表里，例如用户的指标脚本）：给了就用它，`def.id` 变了就重算。 |
+| `refreshStudies()` | 宿主给的指标（带 `def` 的）在别处异步算完了：让它们下次画的时候重算一次（`compute` 同步交出算好的结果）。注册表里的指标不受影响。 |
 | `studyReadout(index)` | 某一根上各指标的读数（图例用），`index` 为 null 读最新一根。 |
 | `studyData()` | 图上看得见的指标（`visible: false` 的不算）每条线在每根 K 线上的原值，给导出数据用：每个指标 `{ id, pane, precision, plots: [{ key, title, values }] }`，`values` 按主序列的 K 线序号对齐（长度等于 K 线数），没有值是 null；平移过的线（一目均衡表的迟行线、先行带）跟图例读数一样，对到它显示的那根上。不做图例副图上的 K / M / B 缩写；`precision` 是图例写这个指标的小数位。 |
 | `subscribeStudyInputs(listener)` | 在图上直接改了指标参数（拖表格副图的行名排序）时收到 `{ id, inputs }`：宿主把 `inputs` 并进 `id` 那个指标的参数，再 `setStudies`。引擎不自己改参数。 |
@@ -126,6 +127,8 @@ ADX、成交量、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买�
 线上可以写字与量，`axis` 时价格轴上标价）、价位格子（`cells`，涂在足迹的格子底色之上、数字之下，只在画成足迹时画，`side` 只涂左半或右半）、
 数框（`boxes`，实色的一格，可往上下挪几行、中间写字，什么图型都画）、点（`dots`，可往上下挪几个像素）、成交量分布（`profiles`，
 一个框里按行画横条，见下）、K 线涂色（`barColors`，照 ATAS 的 PaintBars）。
+
+指标的参数（`inputs`）有整数、小数（`int`、`float`，带上下限）、价格来源（`source`）、开关（`bool`）、选项（`enum`）、颜色（`color`，十六进制，照 Pine 的 `input.color`，不合规的按默认，图例上不写）和表格行的先后（`order`）；`resolveInputs` 按定义补默认值、夹到范围里。
 
 `compute(bars, inputs, env)` 的 `env.tick` 是图表的最小价位（`footprint.tickSize`，没给按价格精度）；按一档一档走的指标（衰竭、
 失衡比率、最大价位、成交量分布）用它，`computeStudy` 不给时是 0，按相邻的价位算。定义上 `range: 'visible'` 的指标按看得见的柱算：
@@ -173,7 +176,8 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 |---|---|
 | `attachPrimitive(primitive)` | 挂一个可画层，返回摘掉它的函数。见 [可画层](primitives.md)。 |
 | `createPriceLine({ price, color, lineWidth?, lineStyle?, lineVisible?, axisLabelVisible?, title?, pane?, id?, draggable?, tag?, body?, bodyColor?, closable? })` | 加一条价格线，返回 `{ applyOptions, options, subscribeDrag, remove }`。线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中；再开 `draggable` 能拖着改价，`subscribeDrag` 收拖动的每一步（`start` / `move` / `end` / `cancel`）。`tag` 在线上画标签条（`title`、`body`、`closable` 的 ✕），`draggable: 'out'` 是线不动、只报拖到的价，见 [可画层](primitives.md#价格线)。 |
-| `setFillMarkers(markers)` | 成交箭头（照 TradingView 回放交易图上的成交标记）：整份替换。每个标记 `{ id, time, price, side, text, qty? }`：买入向上的箭头在成交价下方、卖出向下的在上方，旁边写 `text`（如 `0.5 @ 579.06`）；给了 `qty` 就写 `qty @ 价`，价按价格轴的写法（跟轴上同一个数写得一样），`text` 不用；画在开盘时间不晚于 `time` 的最后一根 K 线上，不在可见范围的不画；同一根同一侧的几笔，文字往外叠。买用涨色、卖用跌色。给空数组摘掉全部。 |
+| `setFillMarkers(markers)` | 成交箭头（TradingView 回放交易图上成交标记的取法，具体画法待核对，见 primitives/fill-markers.ts 的出处注释）：整份替换。每个标记 `{ id, time, price, side, text }`：买入向上的箭头画在这根 K 线最低价下方、卖出向下的画在最高价上方（留几像素空隙，不压在 K 线上），`text` 写在箭头外侧（如 `开多 1`、`平空 0.5`），空就只画箭头；画在开盘时间不晚于 `time` 的最后一根 K 线上，不在可见范围的不画；同一根同一侧的几笔，箭头连文字一层一层往外叠。买用 `colors.fillBuy`（默认蓝）、卖用 `colors.fillSell`（默认红），照 TradingView 的 Executions，跟涨跌色脱钩。给空数组摘掉全部。 |
+| `setTradeLinks(links)` | 一笔交易的连线：整份替换。每条 `{ id, fromTime, fromPrice, toTime, toPrice, profit, focus? }`：从进场到出场画一条虚线（在箭头下面），`profit` 为真用涨色 `colors.up`、否则用跌色 `colors.down`。给了 `focus: { title, body, exit }` 的是被聚焦的一笔：进出场之间多画一个淡色矩形（横向进场到出场所在的 K 线、两头各多半根柱宽，纵向进场价到出场价，赚淡涨色、亏淡跌色，透明度 0.14），出场点右侧画一块标签条（样式同价格线的标签条：`title` 是名字块，`body` 是第二段字，字色随赚亏；`exit` 是出场那笔成交的方向，出场是买（平空）标签条在出场价上方、卖（平多）在下方，躲开出场箭头的字；右边放不下翻到左侧），不给 `focus` 就只有虚线。跟成交箭头分开给：箭头是一次成交，连线是一笔交易（进场到出场）。给空数组摘掉全部。 |
 | `drawingLayer({ onChange, onToolDone, timeZone })` | 绘图层（照 TradingView 的画图工具，86 种，出厂样式）：用 `attachPrimitive` 挂上，把主图上的单击（窗格内坐标）交给 `click`，`setTool(kind, sticky?)` 拿起工具。落点时有预览；锚点一按就能拖，选中后能整体拖。`cancel()` 是 Esc（先撤落了一半的点，再放下工具，再取消选中），`removeSelected()` 是 Delete，`setHidden` / `setLocked` 是隐藏 / 锁定全部。`drawings()` / `setDrawings()` 读出和放回全部图形，`parseDrawings(json)` 检查存档。命中测试的 id 以 `DRAWING_HIT`（`drawing:`）开头。 |
 | `hitAt(x, y)` | 图表里 (x, y)（坐标同 `regionAt`）处命中的可画层的 id（标签条的 ✕ 是 `id:close`）；不在绘图区或没命中是 `null`。宿主的右键菜单据此认出点的是哪条线。 |
 

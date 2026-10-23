@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 服务测试共用的小工具：发一个字段全由测试决定的 HTTP 请求（fetch 不让随便改 Host，这里用 node:http）。
+// 服务测试共用的小工具：进程关闭、HTTP 请求与 WebSocket（fetch 不让随便改 Host，这里用 node:http）。
+import type { ChildProcess } from 'node:child_process'
 import { request } from 'node:http'
 import { createLinkCore, type LinkCore } from '@katanaview/market/wire'
 import { WebSocket } from 'ws'
 
 export type Reply = { status: number; headers: Record<string, string | string[] | undefined>; body: string }
+
+/** Windows 的 kill('SIGTERM') 是强杀；私有 IPC 才能让服务执行收尾。POSIX 仍验证真实信号。 */
+export function requestShutdown(child: ChildProcess): void {
+  if (process.platform === 'win32') child.send({ type: 'shutdown' })
+  else child.kill('SIGTERM')
+}
 
 export function send(options: {
   port: number
@@ -125,7 +132,7 @@ export const closedWith = (ws: WebSocket) =>
 /** 换票据、连上，并把这条 ws 接成前端一侧的链路（和以后浏览器里的 service-link 同一个核心）。received 是除数据帧以外收到的帧。 */
 export async function connectLink(port: number, origin: string, token: string) {
   const ticket = await getTicket(port, origin, token)
-  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, ['katana.v3', `ticket.${ticket}`], {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, ['katana.v4', `ticket.${ticket}`], {
     headers: { Origin: origin },
   })
   const core: LinkCore = createLinkCore((text) => ws.send(text))

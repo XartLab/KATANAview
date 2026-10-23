@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, DepthUpdate, Liquidation, Trade } from '@katanaview/chart/datafeed'
 import type { Quote24h } from '../instruments'
-import { BARS_SINCE_MAX, CHUNK_BYTES, WireError, type OpInput, type OpName } from './protocol.ts'
-import { endReplay, setReplay } from './remote.ts'
+import { BARS_SINCE_MAX, CHUNK_BYTES, servesBars, WireError, type OpInput, type OpName } from './protocol.ts'
+import { createRemoteSource, endReplay, setReplay } from './remote.ts'
 import { TRADE_COLUMN_ROWS, type TradeColumns } from './trade-columns.ts'
 import { collector, createHarness, signal, SIM1, SIM2, START, type Harness } from './test-support.ts'
 
@@ -525,5 +525,75 @@ describe('帧不合法', () => {
     h.transport.sendRaw('{"type":"ping"}')
     await h.transport.flush()
     expect(h.transport.frames.down.at(-1)).toBe('{"type":"pong"}')
+  })
+})
+
+describe('数据集（query.get，#441）', () => {
+  it('取表：直连和经线路逐项相等，参数传得过去', async () => {
+    const h = createHarness()
+    expect(h.info.datasets?.map((spec) => spec.id)).toEqual(['sim.movers'])
+    for (const params of [{}, { count: 2 }]) {
+      const got = await h.remote().query!('sim.movers', params, signal())
+      const want = await h.direct.query!('sim.movers', params, signal())
+      expect(want.rows.length).toBeGreaterThan(0)
+      expect(got).toEqual(want)
+    }
+    expect((await h.remote().query!('sim.movers', { count: 2 }, signal())).rows).toHaveLength(2)
+  })
+
+  it('取不到：原因码和中文原因传到前端，不回空表', async () => {
+    const h = createHarness()
+    const failure = await h.remote().query!('sim.movers', { date: '2099-01-01' }, signal()).catch(
+      (error: unknown) => error,
+    )
+    expect(failure).toBeInstanceOf(WireError)
+    expect(failure).toMatchObject({
+      code: 'source_error',
+      message: '2099-01-01 的数据还没出',
+      reason: { code: 'not_ready', text: '2099-01-01 的数据还没出' },
+    })
+    // 今天之前的日子：模拟没有，不拿今天的排行冒充。
+    await expect(h.remote().query!('sim.movers', { date: '2020-01-01' }, signal())).rejects.toMatchObject({
+      code: 'source_error',
+      reason: { code: 'source_unsupported' },
+    })
+  })
+
+  it('能力声明里没写的数据集：服务拒绝（unsupported），不去问数据源', async () => {
+    const h = createHarness()
+    const raw = await call(h, 'query.get', { source: 'sim', dataset: 'cn.limitUp', params: {} })
+    expect(raw.error).toMatchObject({ code: 'unsupported' })
+    expect(raw.error?.message).toContain('cn.limitUp')
+  })
+
+  it('没有 query 能力：前端对象上没有 query，服务收到也拒绝', async () => {
+    const h = createHarness({ without: ['query'] })
+    expect(h.info.datasets).toBeUndefined()
+    expect(h.remote().query).toBeUndefined()
+    const raw = await call(h, 'query.get', { source: 'sim', dataset: 'sim.movers', params: {} })
+    expect(raw.error).toMatchObject({ code: 'unsupported', reason: { code: 'source_unsupported' } })
+  })
+
+  it('只提供表格的数据源（没有 K 线）：前端没有 feed，K 线请求服务拒绝；表照样能取', async () => {
+    const h = createHarness({ without: ['bars'] })
+    expect(servesBars(h.info)).toBe(false)
+    const remote = createRemoteSource(h.transport.link, h.info)
+    expect(remote.feed).toBeUndefined()
+    const raw = await call(h, 'bars.get', { source: 'sim', symbol: SIM1, interval: 'M1', limit: 1 })
+    expect(raw.error).toMatchObject({ code: 'unsupported' })
+    expect((await remote.query!('sim.movers', {}, signal())).rows.length).toBeGreaterThan(0)
+  })
+
+  it('断着的行情源仍是行情源：K 线暂时断开（disconnected）不当成只提供表格', () => {
+    const h = createHarness()
+    const down = {
+      ...h.info,
+      capabilities: {
+        ...h.info.capabilities,
+        bars: { ok: false, reason: { code: 'disconnected' as const, text: '断了' } },
+      },
+    }
+    expect(servesBars(down)).toBe(true)
+    expect(servesBars({ ...h.info, capabilities: {} })).toBe(false)
   })
 })

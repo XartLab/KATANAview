@@ -558,3 +558,168 @@
     margin-inline: 0;
   }
 }
+
+/* 按配置接的数据源（#450）：一节标题 + 一行一个连接；编辑器是配置原文的大文本框、试取参数、结果表。 */
+.kc-custom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line-100);
+}
+.kc-custom-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.kc-custom-head h4 {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+}
+.kc-custom-head .k-btn svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-custom-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-custom-list li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md);
+}
+.kc-custom-list li > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ink-200);
+}
+.kc-custom-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-custom-name b {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 500;
+}
+.kc-custom-name small,
+.kc-custom-token {
+  overflow: hidden;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-custom-row-actions {
+  display: flex;
+  gap: var(--space-1);
+}
+.kc-custom-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-custom-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kc-custom-editor label,
+.kc-custom-label {
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-custom-config {
+  min-height: 180px;
+  font-family: var(--font-mono);
+  resize: vertical;
+}
+.kc-custom-fields {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+.kc-custom-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-custom-problems {
+  color: var(--signal-red);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-custom-problems ul {
+  margin: var(--space-1) 0 0;
+  padding-left: 16px;
+}
+.kc-custom-preview-scroll {
+  overflow: auto;
+  max-height: 220px;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md);
+}
+.kc-custom-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--text-data) var(--font-mono);
+}
+.kc-custom-preview th,
+.kc-custom-preview td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--line-100);
+  text-align: left;
+  white-space: nowrap;
+}
+.kc-custom-preview th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-200);
+  color: var(--ink-200);
+  font-family: var(--font-sans);
+  font-weight: 400;
+}
+/* 数据集来源：一行一个数据集，名字 · 选来源 · 现在用的是谁。 */
+.kc-dataset-sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.kc-dataset-source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px minmax(0, 160px);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+}
+.kc-custom-token.is-error {
+  color: var(--signal-red);
+}
+@media (max-width: 640px) {
+  .kc-dataset-source {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kc-custom-list li {
+    grid-template-columns: 16px minmax(0, 1fr);
+  }
+  .kc-custom-token,
+  .kc-custom-row-actions {
+    grid-column: 2;
+  }
+  .kc-custom-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

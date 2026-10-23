@@ -79,6 +79,7 @@ export {
   type LegendBox,
   type ChartRegion,
   type FillMarker,
+  type TradeLink,
   type CrosshairEvent,
   type CrosshairMode,
   type CrosshairSnap,

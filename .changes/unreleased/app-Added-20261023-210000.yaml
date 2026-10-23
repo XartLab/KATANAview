@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**My scripts.** Indicator scripts can be kept for reuse. On a script card in chat, click **Save to My scripts**; the script then appears under **My scripts** in the indicators window of every chart, showing whether it overlays the price chart and how many outputs and inputs it has. Click it (or pick it with the arrow keys and press Enter) to add it to the chart, rename it in place, or delete it with a second click to confirm. Your scripts follow your personal settings, not the workspace, and deleting one leaves charts that already use it unchanged."
+time: 2026-10-23T21:00:00Z

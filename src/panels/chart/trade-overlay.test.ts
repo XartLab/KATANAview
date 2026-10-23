@@ -8,13 +8,17 @@ import {
   orderLines,
   parseTradeLine,
   planFillMarkers,
+  planTradeLinks,
   planTradeLines,
   positionLine,
   POSITION_LINE,
 } from './trade-overlay'
+import { formatSignedMoney, type Trip } from '@katanaview/ledger'
 import { ordersOf, PERP, place, t, tradeEnv as env, tradesOf } from './trade-test-env'
 
 // 图上交易线的计划（#253）：台账与 Gateway 里真实的委托、持仓、成交 → 画哪几条线、哪几个箭头。手算的结果写在用例注释里。
+
+const tripsOf = (ledger: Parameters<typeof tradesOf>[0]) => ledger.queryAll({ kind: 'trips' }) as Trip[]
 
 describe('委托线', () => {
   it('挂着的限价单、止损单各一条线，止损限价两条（触发价、限价）；标签条写方向、类型与数量', async () => {
@@ -193,18 +197,73 @@ describe('命中的 id', () => {
 })
 
 describe('成交箭头', () => {
-  it('这个品种的每一笔成交一个箭头，文字是数量 @ 成交价；方向照成交', async () => {
+  it('这个品种的每一笔成交一个箭头，文字是作用加数量（开多 2、平多 2）；方向照成交', async () => {
     const { ledger, gateway, fake, account } = await env()
     place(gateway, account, { side: 'buy', type: 'market', qty: '2' })
     fake.feed(PERP, [rawPrint(t(10), 100, 9)])
     gateway.close(account, PERP, 'ui')
     fake.feed(PERP, [rawPrint(t(20), 103, 9)])
-    const markers = planFillMarkers(tradesOf(ledger), PERP)
-    expect(markers.map((marker) => [marker.side, marker.price, marker.qty])).toEqual([
-      ['buy', 100, '2'],
-      ['sell', 103, '2'],
+    const trips = tripsOf(ledger)
+    const markers = planFillMarkers(tradesOf(ledger), PERP, null, true, trips)
+    expect(markers.map((marker) => [marker.side, marker.price, marker.text])).toEqual([
+      ['buy', 100, '开多 2'],
+      ['sell', 103, '平多 2'],
     ])
+    // 没有 Trip 时退回买、卖
+    expect(planFillMarkers(tradesOf(ledger), PERP).map((marker) => marker.text)).toEqual(['买 2', '卖 2'])
+    // 连线：已平的这一笔 100 → 103，赚了
+    expect(planTradeLinks(trips, PERP)).toMatchObject([{ fromPrice: 100, toPrice: 103, profit: true }])
     expect(planFillMarkers(tradesOf(ledger), 'OTHER@t')).toEqual([])
+  })
+
+  it('作用从 Trip 推：开空、加空、平空；一次成交穿过 0（反手）写「反手开空」，不拆成两个标签；亏了的连线 profit 为假', async () => {
+    const { ledger, gateway, fake, account } = await env()
+    fake.feed(PERP, [rawPrint(t(1), 100, 9)])
+    place(gateway, account, { side: 'sell', type: 'market', qty: '1' })
+    fake.feed(PERP, [rawPrint(t(10), 100, 9)])
+    place(gateway, account, { side: 'sell', type: 'market', qty: '0.5' })
+    fake.feed(PERP, [rawPrint(t(20), 100, 9)])
+    place(gateway, account, { side: 'buy', type: 'market', qty: '1.5' })
+    fake.feed(PERP, [rawPrint(t(30), 105, 9)])
+    const markers = planFillMarkers(tradesOf(ledger), PERP, null, true, tripsOf(ledger))
+    expect(markers.map((marker) => marker.text)).toEqual(['开空 1', '加空 0.5', '平空 1.5'])
+    expect(planTradeLinks(tripsOf(ledger), PERP)).toMatchObject([{ fromPrice: 100, toPrice: 105, profit: false }])
+    // 反手：多 1 后卖 3（平 1 再开空 2）
+    place(gateway, account, { side: 'buy', type: 'market', qty: '1' })
+    fake.feed(PERP, [rawPrint(t(40), 105, 9)])
+    place(gateway, account, { side: 'sell', type: 'market', qty: '3' })
+    fake.feed(PERP, [rawPrint(t(50), 105, 9)])
+    const after = planFillMarkers(tradesOf(ledger), PERP, null, true, tripsOf(ledger))
+    expect(after.slice(-2).map((marker) => marker.text)).toEqual(['开多 1', '反手开空 3'])
+  })
+
+  it('聚焦的一笔多带标签：「平空 1」与「净盈亏 币种（占开仓成本百分比）」；没聚焦、别的笔不带', async () => {
+    const { ledger, gateway, fake, account } = await env()
+    fake.feed(PERP, [rawPrint(t(1), 100, 9)])
+    place(gateway, account, { side: 'sell', type: 'market', qty: '1' })
+    fake.feed(PERP, [rawPrint(t(20), 100, 9)])
+    place(gateway, account, { side: 'buy', type: 'market', qty: '1' })
+    fake.feed(PERP, [rawPrint(t(30), 105, 9)])
+    const trips = tripsOf(ledger)
+    const [trip] = trips
+    const spec = { kind: 'linear', contractSize: '1' } as const
+    const focus = (id: string | null) => ({ trip: id, spec, qtyPlaces: null })
+    expect(planTradeLinks(trips, PERP, focus(null))[0].focus).toBeUndefined()
+    expect(planTradeLinks(trips, PERP)[0].focus).toBeUndefined()
+    expect(planTradeLinks(trips, PERP, focus('别的笔'))[0].focus).toBeUndefined()
+    const label = planTradeLinks(trips, PERP, focus(trip.id))[0].focus!
+    expect(label.title).toBe('平空 1')
+    expect(label.exit).toBe('buy')
+    // 开仓成本 1 × 1 × 100 = 100；亏 5 再扣手续费，百分比就是净盈亏本身（÷100 × 100）
+    const percent = Number(trip.net)
+    expect(label.body).toBe(
+      `${formatSignedMoney(trip.net, trip.pnlCurrency)} USDT（${percent < 0 ? '−' : '+'}${Math.abs(percent).toFixed(2)}%）`,
+    )
+    expect(label.body).toMatch(/^−.+ USDT（−\d+\.\d{2}%）$/)
+    // 没有品种规格算不出开仓成本：只写金额，不猜百分比
+    expect(planTradeLinks(trips, PERP, { ...focus(trip.id), spec: undefined })[0].focus!.body).toBe(
+      `${formatSignedMoney(trip.net, trip.pnlCurrency)} USDT`,
+    )
   })
 
   it('一张委托吃了好几笔逐笔：并成一个箭头，数量相加，价是按量加权的均价（手算：100、101、102 各 1 → 3 @ 101）', async () => {
@@ -215,7 +274,33 @@ describe('成交箭头', () => {
     expect(tradesOf(ledger).length).toBe(3)
     const markers = planFillMarkers(tradesOf(ledger), PERP)
     expect(markers).toHaveLength(1)
-    expect(markers[0]).toMatchObject({ side: 'buy', price: 101, qty: '3', time: t(10) })
+    expect(markers[0]).toMatchObject({ side: 'buy', price: 101, text: '买 3', time: t(10) })
+  })
+
+  it('成交标签关掉：只剩箭头，不给数量（TradingView 的 Execution labels）', async () => {
+    const { ledger, gateway, fake, account } = await env()
+    fake.feed(PERP, [rawPrint(t(1), 100, 9)])
+    place(gateway, account, { side: 'buy', type: 'market', qty: '2' })
+    fake.feed(PERP, [rawPrint(t(10), 100, 9)])
+    const [marker] = planFillMarkers(tradesOf(ledger), PERP, null, false)
+    expect(marker).toMatchObject({ side: 'buy', price: 100, text: '' })
+  })
+
+  it('几个账户的成交一起给：同一个委托号在不同账户里不并成一个箭头', () => {
+    const fill = (accountId: string, id: string) =>
+      ({
+        id,
+        accountId,
+        instrument: PERP,
+        kind: 'fill',
+        side: 'buy',
+        qty: '1',
+        price: '100',
+        time: t(10),
+        orderId: 'o1',
+      }) as never
+    const markers = planFillMarkers([fill('a1', 'x1'), fill('a2', 'x2')], PERP)
+    expect(markers.map((marker) => marker.id)).toEqual(['x1', 'x2'])
   })
 
   it('数量按品种的步长写（ledger/format.ts，同仓位簿）；价不在这里写，由图按价格轴的写法接在后面', async () => {
@@ -224,7 +309,7 @@ describe('成交箭头', () => {
     place(gateway, account, { side: 'buy', type: 'market', qty: '3' })
     fake.feed(PERP, [rawPrint(t(10), 100, 1), rawPrint(t(11), 101, 2)])
     const [marker] = planFillMarkers(tradesOf(ledger), PERP, 3)
-    expect(marker.qty).toBe('3.000')
+    expect(marker.text).toBe('买 3.000')
     expect(positionLine({ qty: '0.15306608', avgPrice: '100', pnl: null }, { qtyPlaces: 3 })!.title).toBe('多 0.153')
     expect(positionLine({ qty: '-2000', avgPrice: '100', pnl: null }, { qtyPlaces: 0 })!.title).toBe('空 2,000')
   })

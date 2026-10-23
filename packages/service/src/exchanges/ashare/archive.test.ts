@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 每日存档（#447）：存一天读回来一样、坏文件当没有、没定的那天不存；定时：启动只补缺的天、上游没有的那天不再问、别的失败过 30 分钟再试、
+// 09:26 存昨日涨停的竞价快照。数据目录用临时目录，时钟注入。不连外网。
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { WireError, type DatasetTable, type ServiceClock } from '@katanaview/market/wire'
+import { startFakeAshare } from '../../dev/fake-ashare.ts'
+import { createArchive } from './archive.ts'
+import { AUCTION_KEY, recentTradingDays, startDailyArchive } from './daily.ts'
+import { UpstreamError } from '../http.ts'
+import { ashareAdapter } from './index.ts'
+
+const utc = (text: string) => Date.parse(`${text}Z`)
+/** 2026-10-22（周四）北京时间 20:00。 */
+const EVENING = utc('2026-10-22T12:00:00')
+const signal = new AbortController().signal
+
+let folder: string | undefined
+afterEach(async () => {
+  if (folder) await rm(folder, { recursive: true, force: true })
+  folder = undefined
+})
+
+const table = (dataset: string, date: string): DatasetTable => ({
+  dataset,
+  asOf: utc(`${date}T07:00:00`),
+  availableAt: utc(`${date}T07:00:00`),
+  source: { provider: 'test', fallback: false },
+  rows: [{ symbol: '600519@sse', note: date }],
+})
+
+/** 手动拨的时钟：every 记下 tick，测试自己调。 */
+function manualClock(start: number) {
+  let at = start
+  const ticks: (() => void)[] = []
+  const clock: ServiceClock = {
+    now: () => at,
+    every: (_ms, tick) => {
+      ticks.push(tick)
+      return () => {}
+    },
+  }
+  return { clock, set: (time: number) => (at = time), tick: () => ticks.forEach((tick) => tick()) }
+}
+
+/** 等定时的这一轮跑完（一轮里是一串 await）。 */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+
+describe('存档', () => {
+  it('存一天、读回来一样；文件在 ashare/archive/{日期}/{编号}.json；坏文件当没有并记日志', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'ashare-archive-'))
+    const logs: string[] = []
+    const archive = createArchive({ dataDir: folder, now: () => EVENING, log: (text) => void logs.push(text) })
+    await archive.write('2026-10-22', 'cn.limitUp', table('cn.limitUp', '2026-10-22'))
+    expect(await archive.read('2026-10-22', 'cn.limitUp')).toEqual(table('cn.limitUp', '2026-10-22'))
+    expect(
+      JSON.parse(await readFile(join(folder, 'ashare', 'archive', '2026-10-22', 'cn.limitUp.json'), 'utf8')),
+    ).toEqual(table('cn.limitUp', '2026-10-22'))
+    expect(await archive.read('2026-10-21', 'cn.limitUp')).toBeNull()
+    await writeFile(join(folder, 'ashare', 'archive', '2026-10-22', 'cn.limitUp.json'), '{"dataset":')
+    expect(await archive.read('2026-10-22', 'cn.limitUp')).toBeNull()
+    expect(logs).toHaveLength(1)
+  })
+
+  it('15:05 之后才算定了：之前每次都问上游、不存；之后问一次存下，再取读存档', async () => {
+    let at = utc('2026-10-22T07:04:00')
+    let loads = 0
+    const archive = createArchive({ now: () => at })
+    const load = async () => (loads++, table('cn.limitUp', '2026-10-22'))
+    await archive.through('cn.limitUp', '2026-10-22', load)
+    await archive.through('cn.limitUp', '2026-10-22', load)
+    expect(loads).toBe(2)
+    expect(await archive.read('2026-10-22', 'cn.limitUp')).toBeNull()
+    at = utc('2026-10-22T07:05:00')
+    await archive.through('cn.limitUp', '2026-10-22', load)
+    await archive.through('cn.limitUp', '2026-10-22', load)
+    expect(loads).toBe(3)
+  })
+
+  it('给了数据目录：再开一个连接器取同一天，读存档不问上游', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'ashare-archive-'))
+    const fake = await startFakeAshare({ now: () => EVENING })
+    try {
+      const open = () =>
+        ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING, dataDir: folder }).open({
+          now: () => EVENING,
+          every: () => () => {},
+        })
+      const first = await open().query!('cn.limitUpReasons', { date: '2026-10-22' }, signal)
+      const again = await open().query!('cn.limitUpReasons', { date: '2026-10-22' }, signal)
+      expect(again).toEqual(first)
+      expect(fake.requests.filter((path) => path.startsWith('/ths/'))).toHaveLength(1)
+    } finally {
+      await fake.close()
+    }
+  })
+})
+
+describe('定时存档', () => {
+  it('最近 30 个自然日里的交易日：国庆长假不算', () => {
+    const days = recentTradingDays('2026-10-22')
+    expect(days[0]).toBe('2026-09-23')
+    expect(days).not.toContain('2026-10-01')
+    expect(days.at(-1)).toBe('2026-10-22')
+  })
+
+  it('启动时只补存档里没有的天；没定的今天不存；下一轮不再重复问', async () => {
+    const archive = createArchive({ now: () => utc('2026-10-22T03:00:00') })
+    await archive.write('2026-10-21', 'cn.limitUp', table('cn.limitUp', '2026-10-21'))
+    const asked: string[] = []
+    const { clock, tick } = manualClock(utc('2026-10-22T03:00:00'))
+    startDailyArchive({
+      clock,
+      archive,
+      jobs: [
+        {
+          key: 'cn.limitUp',
+          load: (date) =>
+            archive.through('cn.limitUp', date, async () => (asked.push(date), table('cn.limitUp', date))),
+        },
+      ],
+    })
+    await settle()
+    expect(asked).toEqual(recentTradingDays('2026-10-22').filter((day) => day !== '2026-10-21' && day !== '2026-10-22'))
+    tick()
+    await settle()
+    expect(asked).toHaveLength(recentTradingDays('2026-10-22').length - 2)
+  })
+
+  it('上游没有这一天（non_trading_day）不再问；别的失败过 30 分钟再试', async () => {
+    const start = utc('2026-10-22T12:00:00')
+    const archive = createArchive({ now: () => start })
+    const asked: string[] = []
+    const { clock, set, tick } = manualClock(start)
+    startDailyArchive({
+      clock,
+      archive,
+      jobs: [
+        {
+          key: 'cn.limitUp',
+          load: async (date) => {
+            asked.push(date)
+            if (date === '2026-09-23')
+              throw new WireError('source_error', 'gone', { code: 'non_trading_day', text: 'gone' })
+            if (date === '2026-09-24') throw new UpstreamError('timeout', 'timeout')
+            await archive.write(date, 'cn.limitUp', table('cn.limitUp', date))
+            return table('cn.limitUp', date)
+          },
+        },
+      ],
+    })
+    await settle()
+    const first = asked.length
+    set(start + 10 * 60_000)
+    tick()
+    await settle()
+    expect(asked).toHaveLength(first)
+    set(start + 31 * 60_000)
+    tick()
+    await settle()
+    expect(asked.slice(first)).toEqual(['2026-09-24'])
+  })
+
+  it('09:26 到 09:30 之间存一份昨日涨停池的竞价快照；09:30 以后不再存', async () => {
+    const archive = createArchive({ now: () => utc('2026-10-22T01:27:00') })
+    const { clock, set, tick } = manualClock(utc('2026-10-22T01:20:00'))
+    let auctions = 0
+    startDailyArchive({
+      clock,
+      archive,
+      jobs: [],
+      auction: async (date) => (auctions++, table('cn.prevLimitUp', date)),
+    })
+    await settle()
+    expect(auctions).toBe(0)
+    set(utc('2026-10-22T01:27:00'))
+    tick()
+    await settle()
+    tick()
+    await settle()
+    expect(auctions).toBe(1)
+    expect(await archive.read('2026-10-22', AUCTION_KEY)).toEqual(table('cn.prevLimitUp', '2026-10-22'))
+    set(utc('2026-10-23T01:31:00'))
+    tick()
+    await settle()
+    expect(auctions).toBe(1)
+  })
+})

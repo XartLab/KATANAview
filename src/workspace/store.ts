@@ -2,7 +2,7 @@
 import { createStore } from '@tanstack/react-store'
 import { isDataSourceId, unknownSymbol } from '../connections/data-sources'
 import { mainInstruments } from '../connections/main-instruments'
-import { connectedSources, sourceById } from '../connections/sources'
+import { connectedSources, decodeDatasetChoices, sourceById } from '../connections/sources'
 import { log } from '../logging/log'
 import {
   agentKey,
@@ -124,6 +124,8 @@ import {
 } from './model'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
+import { buildLayout, type WorkspaceSpec } from './workspace-spec'
+import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
 
 export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
 export const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
@@ -137,6 +139,23 @@ export type ConsoleState = {
   archiveStatus: ArchiveStatus
   /** 开着设置栏的面板与它看的那一页（一次只有一个，不存档）。 */
   settingsDock: { widgetId: string; target: string } | null
+  /** 正在试穿的 Agent 改动（决策记录 0037）；没有是 null。 */
+  trial: Trial | null
+}
+
+/**
+ * 试穿（决策记录 0037，改 0018 里 panels 的「先问」）：Agent 改当前工作区的面板，改动立刻画出来但不进存档；
+ * 人接受才写进存档，还原（或切走工作区、关掉窗口）回到试穿前。同一时间只有一次试穿，属于一个 Agent、一个工作区。
+ */
+export type Trial = {
+  workspaceId: string
+  /** Agent 的授权键（kind:name）。 */
+  agent: string
+  agentName: string
+  /** 试穿以来 Agent 改成功了几次。 */
+  changes: number
+  /** 新加的和改过的面板（工作台上带标记）。 */
+  marked: string[]
 }
 
 /** 第一次打开（偏好里还没有 connections）默认连上内置的币安公开行情（#325）；用户在连接窗关掉以后存成 []，之后不再自动打开。 */
@@ -151,6 +170,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     timeframeFolds: [],
     customIntervals: [],
     connections: DEFAULT_CONNECTIONS,
+    datasetSources: {},
     agent: DEFAULT_AGENT,
     agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists(null),
@@ -164,6 +184,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     hotkeys: {},
     language: DEFAULT_LANGUAGE,
     replayTemplates: [],
+    scripts: [],
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -177,6 +198,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
       connections:
         value.connections === undefined ? DEFAULT_CONNECTIONS : list(value.connections).filter(isDataSourceId),
+      datasetSources: decodeDatasetChoices(value.datasetSources),
       agent: decodeAgentPref(value.agent),
       agentPermissions: decodeAgentPermissions(value.agentPermissions),
       watchlists: decodeWatchlists(value.watchlists),
@@ -190,6 +212,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       hotkeys: decodeHotkeyBindings(value.hotkeys),
       language: decodeLanguage(value.language),
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
+      scripts: decodeSavedScripts(value.scripts),
     }
   } catch {
     return empty
@@ -248,7 +271,30 @@ export function createConsoleController(
     prefs: loadPrefs(storage),
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
     settingsDock: null,
+    trial: null,
   })
+  /** 试穿前那个工作区的样子：存档里一直是它，还原就换回它。 */
+  let trialBase: ConsoleWorkspace | null = null
+  /**
+   * 试穿中这个工作区要发给别的窗口的联动（换品种、同步周期）：别的窗口收到就改自己的存档，试穿还没接受就不能发出去。
+   * 接受时照原样发出，还原时丢掉。十字线这类只在当下有用的联动照常发。
+   */
+  let heldBroadcasts: BridgeMessage[] = []
+  const broadcast = (workspaceId: string, message: BridgeMessage) => {
+    if (store.state.trial?.workspaceId === workspaceId) heldBroadcasts.push(message)
+    else bridge.send(message)
+  }
+
+  /** 写进存档的样子：试穿中的工作区换回试穿前的。 */
+  const archived = (state: WorkspaceState): WorkspaceState => {
+    const trial = store.state.trial
+    if (!trial || !trialBase) return state
+    const base = trialBase
+    return {
+      ...state,
+      workspaces: state.workspaces.map((workspace) => (workspace.id === trial.workspaceId ? base : workspace)),
+    }
+  }
 
   /**
    * 本窗口拥有的工作区：持有锁的那几个。没有 Web Locks 的环境谁也不排他，窗口在看的那个算自己的。
@@ -277,7 +323,7 @@ export function createConsoleController(
    * 否则只把本窗口拥有的工作区写进存储里最新的那份（写之前的状态当成「除了本窗口拥有的，别的没变」），别的窗口的不动。
    */
   const persistWhole = (): boolean => {
-    const local = store.state.workspace
+    const local = archived(store.state.workspace)
     const held = owned()
     const reliable = store.state.archiveStatus === 'saved'
     const previous: WorkspaceState = reliable
@@ -309,16 +355,19 @@ export function createConsoleController(
     return written
   }
 
-  const commit = (next: WorkspaceState) => {
+  const commit = (change: WorkspaceState) => {
     const previous = store.state
-    if (next === previous.workspace) return
+    if (change === previous.workspace) return
+    const before = archived(previous.workspace)
+    const next = leaveTrial(change)
     if (previous.archiveStatus === 'invalid') {
       store.setState((current) => ({ ...current, workspace: next }))
       return
     }
-    const written = persist(previous.workspace, next)
+    const outgoing = archived(next)
+    const written = persist(before, outgoing)
     // 合并时带进来了别的窗口刚写的改动：本地也跟上（本窗口持有的仍以本地为准）。
-    const workspace = written && written !== next ? mergeIncoming(next, written, owned()) : next
+    const workspace = written && written !== outgoing ? mergeIncoming(next, written, owned()) : next
     store.setState((current) => ({ ...current, workspace, archiveStatus: written ? 'saved' : 'unsaved' }))
   }
 
@@ -328,6 +377,97 @@ export function createConsoleController(
     if (next === current) return false
     commit(next)
     return true
+  }
+
+  const endTrial = (verb: string, accepted = false) => {
+    const trial = store.state.trial
+    if (!trial) return
+    trialBase = null
+    store.setState((current) => ({ ...current, trial: null }))
+    const held = heldBroadcasts
+    heldBroadcasts = []
+    if (accepted) for (const message of held) bridge.send(message)
+    log.info('agent', `${verb} Agent ${trial.agentName} 的试穿（${trial.changes} 处）`)
+  }
+
+  /** 切走了试穿中的工作区（或删了它）：试穿还原，这一次的改动里那个工作区换回试穿前。 */
+  function leaveTrial(next: WorkspaceState): WorkspaceState {
+    const trial = store.state.trial
+    if (!trial || next.activeWorkspaceId === trial.workspaceId) return next
+    const base = trialBase
+    endTrial('切走了工作区，还原了')
+    return {
+      ...next,
+      workspaces: next.workspaces.map((workspace) => (workspace.id === trial.workspaceId && base ? base : workspace)),
+    }
+  }
+
+  /**
+   * Agent 试穿一次改动：run 照常经 panelAction / addWidget 改工作区，只是存档里那个工作区停在试穿前。
+   * 只试穿当前工作区；已有别的 Agent 或别的工作区在试穿时返回 null，调用方改走待确认。
+   */
+  const tryOn = (
+    who: { agent: string; agentName: string; workspaceId: string },
+    run: () => ActionResult & { widgetId?: string; ids?: string[] },
+    widgetId?: string,
+  ): (ActionResult & { widgetId?: string; ids?: string[] }) | null => {
+    const current = store.state.trial
+    if (current ? current.agent !== who.agent || current.workspaceId !== who.workspaceId : false) return null
+    if (!current) {
+      if (who.workspaceId !== store.state.workspace.activeWorkspaceId) return null
+      const base = store.state.workspace.workspaces.find((workspace) => workspace.id === who.workspaceId)
+      if (!base) return null
+      trialBase = base
+      store.setState((state) => ({ ...state, trial: { ...who, changes: 0, marked: [] } }))
+    }
+    const result = run()
+    const trial = store.state.trial
+    if (!trial) return result
+    if (!result.ok) {
+      if (trial.changes === 0) endTrial('没改成，结束了')
+      return result
+    }
+    const marks = result.ids ?? [result.widgetId ?? widgetId].filter((id): id is string => !!id)
+    store.setState((state) => ({
+      ...state,
+      trial: {
+        ...trial,
+        changes: trial.changes + 1,
+        marked: [...trial.marked, ...marks.filter((id) => !trial.marked.includes(id))],
+      },
+    }))
+    return result
+  }
+
+  /** 人接受试穿：现在的样子写进存档。 */
+  const acceptTrial = (): ActionResult => {
+    if (!store.state.trial) return fail('没有在试穿的改动')
+    const previous = archived(store.state.workspace)
+    endTrial('接受了', true)
+    // 存档读不出来时不写（跟 commit 一样）：原来那份要留到人在设置里明确重置。
+    if (store.state.archiveStatus === 'invalid') return ok()
+    const written = persist(previous, store.state.workspace)
+    store.setState((current) => ({ ...current, archiveStatus: written ? 'saved' : 'unsaved' }))
+    return ok()
+  }
+
+  /** 人还原试穿：那个工作区换回试穿前（存档里本来就是它）。 */
+  const revertTrial = (): ActionResult => {
+    const trial = store.state.trial
+    if (!trial) return fail('没有在试穿的改动')
+    const base = trialBase
+    endTrial('还原了')
+    if (base)
+      store.setState((current) => ({
+        ...current,
+        workspace: {
+          ...current.workspace,
+          workspaces: current.workspace.workspaces.map((workspace) =>
+            workspace.id === trial.workspaceId ? base : workspace,
+          ),
+        },
+      }))
+    return ok()
   }
 
   const commitTemplates = (templates: TemplateLibrary) => {
@@ -417,6 +557,7 @@ export function createConsoleController(
    */
   const rejectRevoked = (key: string, resources: readonly Resource[], reason: string) => {
     proposals.rejectWhere(key, resources, reason)
+    if (resources.includes('panels') && store.state.trial?.agent === key) revertTrial()
     if (resources.includes('orders')) {
       for (const item of execution.store.state.pending) {
         if (item.state === 'pending' && item.agent === key) execution.rejectPending(item.id, reason)
@@ -500,7 +641,7 @@ export function createConsoleController(
         })
         // 同一联动组在别的窗口里的同类面板也跟着换周期（要两边的工作区都开了「同步周期」）。
         if (field?.sync === 'interval' && found.workspace.sync.interval && widget.group !== null)
-          bridge.send({
+          broadcast(found.workspace.id, {
             type: 'interval',
             group: widget.group,
             kind: widget.kind,
@@ -513,7 +654,7 @@ export function createConsoleController(
         return withConfig(resetTab(spec, widget.config, action.tab))
       case 'addLayer': {
         const id = `l-${crypto.randomUUID().slice(0, 8)}`
-        const result = withConfig(addLayer(widget.config, action.ref, id, action.params))
+        const result = withConfig(addLayer(widget.config, action.ref, id, action.params, action.script))
         if (!result.ok) return result
         if (spec.indicatorLayers?.(action.ref)) {
           const prefs = freshPrefs()
@@ -582,12 +723,40 @@ export function createConsoleController(
         if (unknown) return fail(unknown)
         update((current) => setWidgetSymbol(current, widgetId, symbol))
         // 同一联动组在别的窗口里的面板也跟着换品种。
-        if (widget.group !== null) bridge.send({ type: 'symbol', group: widget.group, symbol })
+        if (widget.group !== null) broadcast(found.workspace.id, { type: 'symbol', group: widget.group, symbol })
         return ok()
       }
       case 'group':
         update((current) => setWidgetGroup(current, widgetId, action.group))
         return ok()
+      case 'showRange': {
+        if (!Number.isFinite(action.from) || !Number.isFinite(action.to) || action.from > action.to)
+          return fail('起止时间要是数，起不晚于止')
+        if (action.symbol.length < 1 || action.symbol.length > 32) return fail('品种代码长度 1–32')
+        if (widget.group === null && widget.kind !== 'chart')
+          return fail('先联动：给这个面板和图表选同一个联动组（左上角的圆点）')
+        const message = {
+          type: 'show',
+          symbol: action.symbol,
+          from: action.from,
+          to: action.to,
+          ...(action.trip ? { trip: action.trip } : {}),
+        } as const
+        // 图表自己和同组的图（跨类：日志点一笔，同组的图收）；别的窗口里同组的图经通道收。
+        const charts = found.workspace.layout.panes
+          .flatMap((pane) => pane.widgets)
+          .filter(
+            (item) =>
+              item.kind === 'chart' && (item.id === widgetId || (widget.group !== null && item.group === widget.group)),
+          )
+        link.deliver(
+          charts.map((item) => item.id),
+          message,
+        )
+        if (widget.group !== null)
+          bridge.send({ type: 'link', group: widget.group, kind: 'chart', flag: null, message })
+        return ok()
+      }
       case 'template': {
         const book = store.state.templates[widget.kind] ?? emptyBook()
         const outcome = applyTemplateAction(spec, book, widget.config, action)
@@ -696,7 +865,10 @@ export function createConsoleController(
     // 没有 Web Locks 时两个窗口可能同时「拥有」同一个工作区、各写各的，写回去只会来回改写：这时不写回。
     if (locks.supported && heldDiffers(local, received, held)) {
       try {
-        const settled = serializeWorkspaceState({ ...workspace, activeWorkspaceId: received.activeWorkspaceId })
+        const settled = serializeWorkspaceState({
+          ...archived(workspace),
+          activeWorkspaceId: received.activeWorkspaceId,
+        })
         storage.setItem(WORKSPACE_STORAGE_KEY, settled)
         archiveRaw = settled
       } catch {
@@ -805,6 +977,13 @@ export function createConsoleController(
     removeReplayTemplate: (name: string) => {
       const prefs = freshPrefs()
       commitPrefs({ ...prefs, replayTemplates: prefs.replayTemplates.filter((item) => item.name !== name) })
+    },
+    scriptLibraryAction: (action: ScriptLibraryAction): ActionResult => {
+      const prefs = freshPrefs()
+      const result = applyScriptLibraryAction(prefs.scripts, action, () => `s-${crypto.randomUUID().slice(0, 8)}`)
+      if (!result.ok) return fail(result.message)
+      commitPrefs({ ...prefs, scripts: result.list })
+      return result.id ? { ok: true, id: result.id } : ok()
     },
     toggleTimeframeFold: (section: string) => {
       const prefs = freshPrefs()
@@ -955,6 +1134,10 @@ export function createConsoleController(
     },
     /** 待确认的动作（权限为「先问」的 Agent 调用，决策记录 0018）。接受与拒绝只在界面里点。 */
     proposals,
+    /** Agent 改面板的试穿（决策记录 0037）：试穿只经 guard，接受与还原只在界面里点。 */
+    tryOn,
+    acceptTrial,
+    revertTrial,
     /** 三处待确认（动作、订单、台账批次）读成同一种 PendingItem，最新的在前。界面订阅三个 store 的版本再调它。 */
     pendingItems: (): PendingItem[] =>
       collectPending(
@@ -1031,8 +1214,49 @@ export function createConsoleController(
       // 看真正连着的数据源：偏好里留着服务已不再发布的 id 时，current.length 不为 0，却一个源都没连着。
       if (on && connectedSources(current).length === 0) void seedEmptyWatchlist(id)
     },
+    /** 选一个数据集的来源（#450）；null 是回到自动。 */
+    setDatasetSource: (dataset: string, source: string | null) => {
+      const prefs = freshPrefs()
+      const { [dataset]: _previous, ...rest } = prefs.datasetSources
+      const next = source === null ? rest : { ...rest, [dataset]: source }
+      const decoded = decodeDatasetChoices(next)
+      if (JSON.stringify(decoded) === JSON.stringify(prefs.datasetSources)) return
+      commitPrefs({ ...prefs, datasetSources: decoded })
+      log.info(
+        'connections.data',
+        source === null ? `数据集 ${dataset} 的来源改回自动` : `数据集 ${dataset} 的来源选定 ${source}`,
+      )
+    },
     togglePinned: (workspaceId: string, kind: PanelKind) =>
       update((current) => togglePinned(current, workspaceId, kind)),
+    /**
+     * 按工作区规格把整个工作区换掉（#659）：分割树、每格的面板、联动组，可带名字与联动同步项。规格要先经 parseWorkspaceSpec 校验。
+     * 返回新面板的 id。
+     */
+    setWorkspaceLayout: (workspaceId: string, spec: WorkspaceSpec): { ok: true; ids: string[] } | ActionResult => {
+      if (!hasWorkspace(workspaceId)) return fail('工作区不存在')
+      const layout = buildLayout(spec, newInstance)
+      update((current) => ({
+        ...current,
+        workspaces: current.workspaces.map((workspace) =>
+          workspace.id === workspaceId
+            ? {
+                ...workspace,
+                layout,
+                ...(spec.name ? { name: spec.name.trim() } : {}),
+                sync: { ...workspace.sync, ...spec.sync },
+              }
+            : workspace,
+        ),
+      }))
+      const ids = layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
+      // 开着设置栏的那个面板没了，设置栏跟着关。
+      const dock = store.state.settingsDock
+      if (dock && findWidget(store.state.workspace, dock.widgetId) === null)
+        store.setState((current) => ({ ...current, settingsDock: null }))
+      log.info('workspace', `按规格搭好工作区：${workspaceName(workspaceId)}，${layout.panes.length} 格`)
+      return { ok: true, ids }
+    },
     addWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind): string | null => {
       if (!isPanelKind(kind)) return null
       const instance = newInstance(kind)

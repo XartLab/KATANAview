@@ -48,6 +48,8 @@ export type DrawingLayer = ChartPrimitive & {
   cancel(): boolean
   /** 删掉选中的（锁定的不删）。返回是否删了。 */
   removeSelected(): boolean
+  /** 按 id 选中一个图形（照 TradingView 对象树里点一行）；隐藏的或不存在的选不中，null 取消选中。返回是否选中了。 */
+  select(id: string | null): boolean
 }
 
 const newId = () => `dw_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`
@@ -255,6 +257,15 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       hovered = null
       changed()
       return true
+    },
+    select(id) {
+      const drawing = id === null ? undefined : get(id)
+      const next = drawing && shown(drawing) ? drawing.id : null
+      if (next !== selected) {
+        selected = next
+        redraw()
+      }
+      return next !== null
     },
     // 拿着工具时整个主图是十字指针、单击归落点；不拦拖动，图照样能平移。
     hitTest(x, y) {

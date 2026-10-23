@@ -1782,6 +1782,31 @@
   justify-content: flex-end;
   min-width: 64px;
 }
+/* 我的脚本（#182）：行右边是添加、改名、删除；改名时名字就地变成输入框。 */
+.kc-ib-script-side {
+  align-items: center;
+  gap: 4px;
+}
+.kc-ib-rename {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-ib-confirm {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--signal-red) 50%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--signal-red) 14%, transparent);
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  cursor: pointer;
+}
 .kc-ib-need {
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
@@ -1915,7 +1940,9 @@
 }
 .kc-object-row {
   display: grid;
-  grid-template-columns: 12px 1fr auto auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
   align-items: center;
   gap: 8px;
   min-height: 28px;
@@ -1923,8 +1950,31 @@
   border-bottom: var(--hairline);
   font: var(--text-data) var(--font-mono);
 }
-.kc-object-row.is-hidden span {
+.kc-object-row.is-hidden .kc-object-name {
   opacity: 0.45;
+}
+.kc-object-name {
+  overflow: hidden;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.kc-object-name {
+  cursor: pointer;
+}
+button.kc-object-name:hover {
+  color: var(--ink-100);
+}
+.kc-object-tree {
+  overflow: auto;
+  height: 100%;
+  padding: 8px;
 }
 .kc-object-row small {
   color: var(--ink-300);

@@ -241,3 +241,17 @@ export function landingNote(
       return `${at} 没有柱（休市或数据缺口），已落到最近的一根（${to}）`
   }
 }
+
+/** 看一笔交易时，开仓前、平仓后各留这么多根（至少）；一笔很短也不会缩成一两根柱。 */
+export const FOCUS_MIN_BARS = 20
+
+/**
+ * 「摆到某一段」（面板动作 showRange）要看的区间：从 from 到 to 左右各留一半的跨度、至少 FOCUS_MIN_BARS 根柱，
+ * 开仓前到平仓后一段，照 TradingView 点交易列表里的一笔时图上滚到那一笔、前后留出上下文。intervalMs 是这张图一根柱的毫秒数（非时间柱是 0 或没有）。
+ */
+export function focusWindow(from: number, to: number, intervalMs: number | null): { from: number; to: number } {
+  const span = Math.max(0, to - from)
+  const bars = intervalMs !== null && Number.isFinite(intervalMs) && intervalMs > 0 ? FOCUS_MIN_BARS * intervalMs : 0
+  const pad = Math.max(span / 2, bars)
+  return { from: from - pad, to: to + pad }
+}

@@ -8,7 +8,7 @@
 
 import type { Bar, BarsRequest, FeedStatusListener } from '@katanaview/market'
 import type { Eastmoney } from './eastmoney.ts'
-import { UpstreamError } from './http.ts'
+import { UpstreamError } from '../http.ts'
 import { beijingDate, isoDate, marketHours, periodOf, type Period } from './periods.ts'
 import { parseRef, type AshareSymbol } from './symbols.ts'
 import { DAILY_MAX, DAILY_SPAN_DAYS, MINUTE_MAX, type Tencent } from './tencent.ts'
@@ -40,6 +40,12 @@ export type AshareBars = {
 }
 
 const ymd = (date: string) => date.replaceAll('-', '')
+
+/** count 根柱大约跨多少个自然日（交易日按自然日的 5/8 算，一天 240 分钟）。 */
+function calendarDays(period: Period, count: number): number {
+  if (period.kind === 'daily') return Math.ceil(count * (period.unit === 'day' ? 1.6 : period.unit === 'week' ? 7 : 31))
+  return Math.ceil(Math.ceil((count * period.minutes) / 240) * 1.6)
+}
 const shift = (date: string, days: number) => isoDate(Date.parse(`${date}T00:00:00Z`) + days * DAY)
 
 /** 按时间去重、升序，截到 [start, end] 里最近的 limit 根。 */
@@ -89,9 +95,18 @@ export function createBars(options: BarsOptions): AshareBars {
 
   function fromEastmoney(symbol: AshareSymbol, period: Period, request: BarsRequest) {
     const date = period.kind === 'daily' ? isoDate : beijingDate
-    const begin = request.start === undefined ? '0' : ymd(date(request.start))
-    const end = request.end === undefined ? '20500101' : ymd(shift(date(request.end), period.kind === 'daily' ? 31 : 0))
-    return eastmoney.klines(symbol, period, begin, end, Math.min(request.limit + 31, EASTMONEY_MAX), request.signal)
+    const pad = period.kind === 'daily' ? 31 : 0
+    const last = request.end === undefined ? beijingDate(now()) : shift(date(request.end), pad)
+    const end = request.end === undefined ? '20500101' : ymd(last)
+    // 东方财富在 beg=0 时不管 lmt、回全部历史（2026-10-23 在 AU-5090 实测：lmt=5 回了 973 根日线、1488 根 5 分钟线）：
+    // 没给起点时按要的根数往回估一个起点（交易日约占自然日的 5/8，留余量），只取这一段。不限根数的才从头取。
+    const begin =
+      request.start !== undefined
+        ? ymd(date(request.start))
+        : Number.isFinite(request.limit)
+          ? ymd(shift(last, -(calendarDays(period, request.limit + pad) + 10)))
+          : '0'
+    return eastmoney.klines(symbol, period, begin, end, Math.min(request.limit + pad, EASTMONEY_MAX), request.signal)
   }
 
   async function getBars(request: BarsRequest): Promise<Bar[]> {

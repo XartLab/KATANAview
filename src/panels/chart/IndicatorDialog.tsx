@@ -6,6 +6,9 @@ import { useMemo, useState, type KeyboardEvent } from 'react'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { PanelState } from '../kit/PanelState'
+import { SCRIPT_REF } from '../../analysis/script/definition'
+import { searchSavedScripts, type SavedScript } from '../../analysis/script/library'
+import { MyScripts } from './MyScripts'
 import { Button } from '../../ui/Button'
 import { useFinalFocus } from '../../ui/focus-return'
 import { Led } from '../../ui/Led'
@@ -24,6 +27,7 @@ import {
 
 // 指标库照 OpenMarket 的浮层搜索：顶部收藏 / 构建、大搜索框、来源（内置 / 我的脚本）、分类小标签、发现 / 全部。
 // 一点就加，窗口不关；悬停行出现「+ 添加」，↑↓ + 回车也能加。没有槽位限制，所以不显示计数。
+// 「我的脚本」列存下来的指标脚本（#182），加的是脚本图层。
 // 「发现」页是 KATANA 自己的：常用组合（内置指标成套添加）、最近使用、收藏。只有目录，不带数据。
 
 type Source = 'builtin' | 'scripts'
@@ -58,6 +62,13 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
   const searching = query.trim() !== ''
   const listing = searching || tab === 'all' || favoritesOnly
   const hits = useMemo(() => searchIndicators(query, pool), [query, pool])
+  const scripts = useMemo(() => searchSavedScripts(prefs.scripts, query), [prefs.scripts, query])
+  const scriptsOnChart = (saved: SavedScript) =>
+    ctx.instance.config.layers.filter((layer) => layer.ref === SCRIPT_REF && layer.script === saved.script).length
+  const addScript = (saved: SavedScript) => {
+    const result = ctx.dispatch({ type: 'addLayer', ref: SCRIPT_REF, script: saved.script })
+    setMessage(result.ok ? { text: `已添加 ${saved.name}`, bad: false } : { text: result.message, bad: true })
+  }
 
   const add = (ref: string) => {
     const result = ctx.dispatch({ type: 'addLayer', ref })
@@ -78,6 +89,22 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
     setMessage({ text: `已添加「${preset.title}」${preset.refs.length} 个指标`, bad: false })
   }
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (source === 'scripts') {
+      if (scripts.length === 0) return
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        setActive((index) => Math.min(scripts.length - 1, index + 1))
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        setActive((index) => Math.max(0, index - 1))
+      }
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        addScript(scripts[Math.min(active, scripts.length - 1)])
+      }
+      return
+    }
     if (!listing || hits.length === 0) return
     if (event.key === 'ArrowDown') {
       event.preventDefault()
@@ -195,17 +222,38 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
           <section className="kc-ib-card" aria-label="指标">
             {source === 'scripts' ? (
               <div className="kc-ib-scroll">
-                <PanelState
-                  title="还没有脚本"
-                  actions={
-                    <Button size="sm" onClick={openBuilder}>
-                      <Zap />
-                      构建
-                    </Button>
-                  }
-                >
-                  <p>自己写的指标会出现在这里。脚本编辑器还没做。</p>
-                </PanelState>
+                {prefs.scripts.length === 0 ? (
+                  <PanelState
+                    title="还没有脚本"
+                    actions={
+                      <Button size="sm" onClick={openBuilder}>
+                        <Zap />
+                        构建
+                      </Button>
+                    }
+                  >
+                    <p>在对话里让 Agent 写一个指标，点脚本卡上的「存为我的脚本」，就会出现在这里。</p>
+                  </PanelState>
+                ) : (
+                  <>
+                    <MyScripts
+                      scripts={scripts}
+                      active={Math.min(active, scripts.length - 1)}
+                      onChart={scriptsOnChart}
+                      onActive={setActive}
+                      onAdd={addScript}
+                      onRename={(saved, name) => {
+                        const result = host.scriptLibraryAction({ type: 'rename', id: saved.id, name })
+                        return result.ok ? null : result.message
+                      }}
+                      onRemove={(saved) => {
+                        host.scriptLibraryAction({ type: 'remove', id: saved.id })
+                        setMessage({ text: `已删除 ${saved.name}`, bad: false })
+                      }}
+                    />
+                    {scripts.length === 0 && <p className="kc-ib-empty">没有匹配的脚本</p>}
+                  </>
+                )}
               </div>
             ) : (
               <>

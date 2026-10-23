@@ -31,7 +31,7 @@ describe('Agent 的唯一关口', () => {
 
   it('控制器的写入口只出现在 agent/ops.ts（run 里），其余 agent/ 文件不碰', () => {
     const writes =
-      /controller\.(panelAction|watchlistAction|symbolFavoriteAction|alertAction|ledgerAction|addWidget)\(|execution\.submitPending\(/
+      /controller\.(panelAction|watchlistAction|symbolFavoriteAction|alertAction|ledgerAction|addWidget|setWorkspaceLayout)\(|execution\.submitPending\(/
     expect(filesWith(agentFiles, writes)).toEqual(['agent/ops.ts'])
   })
 
@@ -39,9 +39,9 @@ describe('Agent 的唯一关口', () => {
     expect(filesWith(agentFiles, /\brun\(ctx, \.\.\.args\)/)).toEqual(['agent/gate.ts'])
   })
 
-  it('agent/ 里没有改权限、接受或拒绝待确认、开关交易锁、台账导入重置的名字（这些只给界面）', () => {
+  it('agent/ 里没有改权限、接受或拒绝待确认、接受或还原试穿、开关交易锁、台账导入重置的名字（这些只给界面）', () => {
     const forbidden =
-      /setAgentGrant|removeAgent|acceptPending|rejectPending|setLocked|importAll|ledger\.reset|proposals\.(accept|reject)|batch\.(accept|reject)/
+      /setAgentGrant|removeAgent|acceptPending|rejectPending|acceptTrial|revertTrial|setLocked|importAll|ledger\.reset|proposals\.(accept|reject)|batch\.(accept|reject)/
     expect(filesWith(agentFiles, forbidden)).toEqual([])
   })
 

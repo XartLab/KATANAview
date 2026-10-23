@@ -16,7 +16,6 @@ import {
 } from 'react'
 import {
   attachDatafeed,
-  studyDef,
   type Datafeed,
   type FeedStatus,
   type PaneInfo,
@@ -72,8 +71,10 @@ import {
   type LegendValues,
 } from './LiveChart'
 import { compareViews, isCompare } from './compare'
+import { clearFocusedTrip } from './focused-trip'
 import { connectChart, setViewNote, useViewNote } from './go-to'
 import { drawingLayers } from './chart-drawings'
+import { usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
@@ -88,7 +89,7 @@ import { chartSummary } from './chart-summary'
 import { useReadoutMode } from './use-readout-mode'
 import type { ReadoutMove } from './readout-mode'
 import { indicatorBackground, legendItems, legendTitle } from './status-line'
-import { studySpecs } from './studies'
+import { layerDef, studySpecs } from './studies'
 import { LegendInterval } from './LegendInterval'
 import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle } from './shared'
 import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
@@ -447,7 +448,7 @@ function LegendMarketStatus({ open }: { open: boolean }) {
 /** 指标是否画在自己的副图（叠加的和还不能算的留在主图例里）。 */
 /** 图例贴在自己副图左上角的指标。画成表格的（集群统计）副图里没有空地方，图例放在主图的图例里（照 ATAS 不在表格上写指标名）。 */
 const ownPane = (layer: Layer) => {
-  const def = studyDef(layer.ref)
+  const def = layerDef(layer)
   return def?.overlay === false && def.table !== true
 }
 
@@ -764,6 +765,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const [armed, setArmed] = useState<Armed>(null)
   /** 「改周期」小框：敲数字或逗号时打开。 */
   const typing = useIntervalInput(ctx)
+  usePublishObjects(ctx)
   const [menuPrice, setMenuPrice] = useState<number | null>(null)
   const [menuTime, setMenuTime] = useState<number | null>(null)
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴），落在时间轴上是 time；都不是时 null，弹图表菜单。 */
@@ -934,6 +936,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         if (readout.on) return run(() => readout.exit())
         const layer = drawingLayers.get(instance.id)
         if (layer?.cancel()) return event.preventDefault()
+        // 再是「在图上看」聚焦的那一笔交易（矩形与盈亏标签条）
+        if (clearFocusedTrip(instance.id)) return event.preventDefault()
         if (armed) run(() => setArmed(null))
         return
       }
@@ -1236,14 +1240,14 @@ function useChartConnect(
     // 区间快捷键换了周期后，新连接第一次 ready 时把等着的区间用上（go-to.ts）；接数据源的连接还能往前补历史。
     if (!rule)
       return (chart, onStatus) =>
-        connectChart(id, interval!, onStatus, (report) =>
+        connectChart(id, interval!, symbol, onStatus, (report) =>
           attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus: report }),
         )
     if (!flow || tick === null) return null
     const init = { source, symbol, rule, tickSize: tick, days, since }
     const frame = settings.barType === 'time' ? String(settings.timeframe) : ''
     return (chart, onStatus) =>
-      connectChart(id, frame, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
+      connectChart(id, frame, symbol, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
     // rule 每次渲染是新对象，按内容比。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, symbol, feed, source, interval, ruleKey, flow, tick, days, since])

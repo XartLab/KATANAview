@@ -385,6 +385,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
       <TripsPage
         ctx={ctx}
         rows={shownTrips}
+        trips={data.trips}
         total={allTrips.length}
         accounts={data.accounts}
         playbooks={data.playbooks}

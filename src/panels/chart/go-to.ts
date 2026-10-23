@@ -8,6 +8,7 @@ import {
   barEnds,
   centeredOn,
   firstFrom,
+  focusWindow,
   landingNote,
   lastUpTo,
   locate,
@@ -110,6 +111,7 @@ export type Attached = { detach(): void; loadUntil?: DatafeedHandle['loadUntil']
 export function connectChart(
   id: string,
   frame: string,
+  symbol: string,
   onStatus: (status: ChartStatus) => void,
   attach: (onStatus: (status: ChartStatus) => void) => Attached,
 ): () => void {
@@ -128,7 +130,9 @@ export function connectChart(
     onStatus(status)
     if (status.state !== 'ready') return
     ready = true
+    readySymbols.set(id, symbol)
     run()
+    flushFocus(id)
   })
   const connected: Attached = attached
   const history = connected.loadUntil ? { loadUntil: connected.loadUntil } : null
@@ -136,9 +140,42 @@ export function connectChart(
   run()
   return () => {
     done = true
+    if (readySymbols.get(id) === symbol) readySymbols.delete(id)
     if (history && histories.get(id) === history) histories.delete(id)
     connected.detach()
   }
+}
+
+// ── 摆到某品种的某一段（面板动作 showRange，日志点一笔「在图上看」） ──
+
+/** 这张图现在连着、数据已到的品种（断开或还没到是没有）。 */
+const readySymbols = new Map<string, string>()
+type Focus = { symbol: string; from: number; to: number; view: () => View; timer: ReturnType<typeof setTimeout> }
+const focusing = new Map<string, Focus>()
+/** 品种没换成（数据源没连、没这个品种）时，等了这么久就作废，免得很久以后换到这个品种时突然被拨走。 */
+const FOCUS_WAIT_MS = 15_000
+
+/**
+ * 要这张图摆到 symbol 的 [from, to]（前后留 focusWindow 那么多）：图已经是这个品种、数据到了就摆；
+ * 否则存着，等换了品种的新连接第一次 ready（connectChart）再摆。同一张图只认最新的一次。
+ */
+export function showSymbolRange(id: string, symbol: string, from: number, to: number, view: () => View) {
+  clearTimeout(focusing.get(id)?.timer)
+  const timer = setTimeout(() => focusing.delete(id), FOCUS_WAIT_MS)
+  focusing.set(id, { symbol, from, to, view, timer })
+  flushFocus(id)
+}
+
+function flushFocus(id: string) {
+  const focus = focusing.get(id)
+  const chart = liveCharts.get(id)
+  if (!focus || !chart || readySymbols.get(id) !== focus.symbol) return
+  clearTimeout(focus.timer)
+  focusing.delete(id)
+  const window = focusWindow(focus.from, focus.to, chart.options().intervalMs)
+  void showCustomRange(id, window.from, window.to, focus.view()).then((result) => {
+    if (!result.ok && result.message !== SUPERSEDED) setViewNote(id, result.message)
+  })
 }
 
 // ── 换周期时图表靠左 ──
