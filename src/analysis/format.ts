@@ -1,11 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 分析组件里数字的写法。比例一律是小数（平台函数的约定），按「百分比」显示时才乘 100。
-// 没有值（还没到、算不出来）写「—」，不写 0。
+import type { DatasetField } from '@katanaview/market/wire'
+import { formatTime } from '../time/format'
 
-export const VALUE_FORMATS = ['price', 'percent', 'number', 'compact'] as const
+// 分析组件里数字的写法。比例一律是小数（平台函数的约定），按「百分比」显示时才乘 100。
+// 没有值（还没到、算不出来）写「—」，不写 0；取不到（#442）照原样写原因。
+
+export const VALUE_FORMATS = ['price', 'percent', 'number', 'compact', 'auto', 'time'] as const
 export type ValueFormat = (typeof VALUE_FORMATS)[number]
 
-export type Formatted = { text: string; tone?: 'up' | 'down' }
+export type Formatted = { text: string; tone?: 'up' | 'down'; unavailable?: boolean }
+
+/**
+ * 取不到的值（#442）：平台函数把原因放进值里（例如上游超时、非交易日、没有连接），读数与表格照原样显示原因，不写「—」。
+ * 取表的函数还带上字段说明，表格取不到时表头照样在。
+ */
+export type Unavailable = { unavailable: string; fields?: readonly DatasetField[] }
+export const unavailable = (reason: string, fields?: readonly DatasetField[]): Unavailable =>
+  fields ? { unavailable: reason, fields } : { unavailable: reason }
+export const isUnavailable = (value: unknown): value is Unavailable =>
+  typeof value === 'object' && value !== null && typeof (value as Partial<Unavailable>).unavailable === 'string'
 
 const DASH = '—'
 const MINUS = '−'
@@ -30,21 +43,27 @@ function compact(value: number): string {
   return `${value < 0 ? MINUS : ''}${scaled.toFixed(suffix ? 1 : 2)}${suffix}`
 }
 
-/** tone：百分比默认按正负上色（涨绿跌红）；signed 让别的格式也带正负号与颜色。 */
+/**
+ * tone：百分比默认按正负上色（涨绿跌红）；signed 让别的格式也带正负号与颜色。
+ * auto 照大小挑：一百万以上紧凑写（1.2M），以下按价格写；time 是毫秒时间戳，按显示时区写成时分秒。
+ */
 export function formatValue(
   value: unknown,
   format: ValueFormat = 'number',
   { digits, signed: withSign }: { digits?: number; signed?: boolean } = {},
 ): Formatted {
+  if (isUnavailable(value)) return { text: value.unavailable, unavailable: true }
   if (typeof value !== 'number' || !Number.isFinite(value)) return { text: DASH }
-  const sign = withSign ?? format === 'percent'
+  if (format === 'time') return { text: formatTime(value) }
+  const kind = format === 'auto' ? (Math.abs(value) >= 1e6 ? 'compact' : 'price') : format
+  const sign = withSign ?? kind === 'percent'
   const size = Math.abs(value)
   const body =
-    format === 'percent'
+    kind === 'percent'
       ? `${(size * 100).toFixed(digits ?? 2)}%`
-      : format === 'price'
+      : kind === 'price'
         ? price(size, digits)
-        : format === 'compact'
+        : kind === 'compact'
           ? compact(size)
           : size.toFixed(digits ?? 2)
   if (sign) return { text: signed(value, body), tone: toneOf(value) }
@@ -54,6 +73,7 @@ export function formatValue(
 /** 当文字写：字符串原样，数与布尔转成字，对象写成 JSON（不出现 [object Object]），没有值是空串。 */
 export function plainText(value: unknown): string {
   if (value === undefined || value === null) return ''
+  if (isUnavailable(value)) return value.unavailable
   if (typeof value === 'string') return value
   if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') return String(value)
   return JSON.stringify(value) ?? ''
