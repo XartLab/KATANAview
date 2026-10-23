@@ -16,7 +16,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 2. Charting（图表） | 70 | 4 | 31 | 22 | 13 | 0 |
 | 3. Workspace（工作区、布局、同步、快捷键） | 21 | 5 | 9 | 7 | 0 | 0 |
 | 4. Alerts and notifications（告警与通知） | 16 | 5 | 2 | 9 | 0 | 0 |
-| 5. Trading（交易） | 9 | 0 | 0 | 2 | 7 | 0 |
+| 5. Trading（交易） | 9 | 0 | 1 | 1 | 7 | 0 |
 | 6. Data（数据与 API） | 22 | 0 | 2 | 11 | 9 | 0 |
 | 7. Pricing tiers / plan gating（方案与功能门槛） | 21 | 3 | 0 | 16 | 2 | 0 |
 | 8. Other（AI、社交、社区、移动端、账号） | 17 | 0 | 3 | 13 | 1 | 0 |
@@ -24,7 +24,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
 | 11. wrun 示例库（Cookbook）与图上输出 | 100 | 4 | 12 | 29 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 4 | 9 | 4 | 0 |
-| **合计** | **414** | **56** | **88** | **160** | **107** | **3** |
+| **合计** | **414** | **56** | **89** | **159** | **107** | **3** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -292,7 +292,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | T05 | 券商余额与持仓 | 连接期间显示余额与持仓 | 等后端 | 有入口：账户、仓位面板未实装 | [#172] | https://openmarket.xyz/privacy |
 | T06 | Linked Polymarket markets and positions | 预测市场持仓关联 | 等后端 | 差预测市场数据与账户 | [#172] | https://openmarket.xyz/privacy |
 | T07 | Hyperliquid address overlay | 地址成交叠加（见 C68，Plus） | 等后端 | 见 C68 | [#172] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| T08 | Long Position / Short Position | 仓位风险工具（画线里的多空仓位，设账户规模与风险） | 没有 | 有入口：绘图栏多头仓位、空头仓位按钮，画不了 | [#156] | https://openmarket.xyz/learn/charting/drawing-tools |
+| T08 | Long Position / Short Position | 仓位风险工具（画线里的多空仓位，设账户规模与风险） | 部分 | 绘图栏「多头仓位」「空头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；账户管理、一键反转要等后端；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#156] | https://openmarket.xyz/learn/charting/drawing-tools |
 | T09 | 回测模拟成交 | 策略回测的成交模型（见 S15–S18，不是实盘） | 没有 | 有入口：目录「回测」未实装 | [#169] | https://openmarket.xyz/wrun/strategies/overview |
 
 （订单类型、下单面板字段、图上拖单、止盈止损编辑等当前版本文档里没有，见文末「未证实」。）

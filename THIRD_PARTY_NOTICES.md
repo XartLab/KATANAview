@@ -59,6 +59,12 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   `6d6e7ec`), MIT License, Copyright (c) 2025 Odyssée. Each file keeps an `SPDX-License-Identifier: MIT` header and
   names its upstream path; the license text is in [`LICENSE`](packages/chart/src/studies/pine/vendor/LICENSE) in that
   directory, and what was changed is listed in its [README](packages/chart/src/studies/pine/vendor/README.md).
+- **Drawing tools core** in [`packages/chart/src/drawings/`](packages/chart/src/drawings) is copied from
+  [lightweight-charts-drawing](https://github.com/deepentropy/lightweight-charts-drawing) 0.6.2 (commit `0291d9c`,
+  MIT License, Copyright (c) 2026 deepentropy): the drawing model, TradingView factory styles, hit tests, placement and
+  drag rules, scenes and their canvas renderer. `packages/chart/src/primitives/drawings.ts` and `drawing-coords.ts` are
+  adapted from its runtime. Each of these files names its source in its header (`SPDX-License-Identifier:
+  AGPL-3.0-only AND MIT`), and the full MIT license text is in [`packages/chart/NOTICE`](packages/chart/NOTICE).
 
 There is no other vendored third-party source. The repository does not contain the TradingView Charting Library or its
 licensed vendor bundle. TradingView, ATAS and OpenMarket were used as references for behavior and layout; the
