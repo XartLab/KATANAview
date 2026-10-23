@@ -964,6 +964,12 @@
   font-weight: 700;
   line-height: 1.2;
 }
+.kc-ss-asset-main .kc-ss-asset-title,
+.kc-qs-row-main .kc-qs-row-title {
+  display: flex;
+  align-items: baseline;
+  overflow: visible;
+}
 .kc-ss-asset-main span {
   overflow: hidden;
   color: var(--ink-300);

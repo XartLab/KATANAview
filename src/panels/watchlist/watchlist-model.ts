@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseSymbolRef, type AssetClass, type Instrument, type ProductType, type Quote24h } from '@katanaview/market'
+import {
+  parseSymbolRef,
+  type AssetClass,
+  type Board,
+  type InstrumentFlag,
+  type Instrument,
+  type ProductType,
+  type Quote24h,
+} from '@katanaview/market'
 import { formatCompact } from '../kit/quantity-format'
 import type { WatchlistSort } from '../kit/watchlists'
 
@@ -20,6 +28,9 @@ export type WatchRow = {
   category: AssetClass | null
   precision: number | null
   data: Quote24h | null
+  /** 板块与风险标记：品种名后的徽标要用（badgesOf）。 */
+  board?: Board
+  flags?: readonly InstrumentFlag[]
 }
 
 export function watchRow(ref: string, instrument: Instrument | undefined, data: Quote24h | null): WatchRow {
@@ -34,6 +45,8 @@ export function watchRow(ref: string, instrument: Instrument | undefined, data: 
     category: instrument?.category ?? null,
     precision: instrument?.precision ?? null,
     data,
+    board: instrument?.board,
+    flags: instrument?.flags,
   }
 }
 

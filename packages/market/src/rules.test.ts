@@ -152,7 +152,10 @@ describe('板块、标记与徽标', () => {
     expect(badgesOf(MAOTAI)).toEqual([])
     expect(badgesOf(STAR).map((badge) => badge.label)).toEqual(['科'])
     expect(badgesOf({ board: 'chinext', flags: ['st'] }).map((badge) => badge.label)).toEqual(['创', 'ST'])
-    expect(badgesOf(BSE)[0].title).toContain('北交所')
+    expect(badgesOf(BSE)).toEqual([{ id: 'bse', label: '北', name: '北交所', limitPercent: 30 }])
+    expect(badgesOf(STAR)).toEqual([{ id: 'star', label: '科', name: '科创板', limitPercent: 20 }])
+    expect(badgesOf({ board: 'chinext' })).toEqual([{ id: 'chinext', label: '创', name: '创业板', limitPercent: 20 }])
+    expect(badgesOf({ board: 'main', flags: ['delist_risk'] }).map((badge) => badge.label)).toEqual(['*ST'])
   })
 })
 
