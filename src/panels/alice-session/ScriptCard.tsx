@@ -60,6 +60,22 @@ export function ScriptCard({ source, check }: { source: string; check: ScriptChe
               </li>
             ))}
           </ul>
+          {check.definition.inputs.length > 0 && (
+            <>
+              <p className="kc-chat-request-text">
+                <Trans>参数（加到图上后在图层设置里调）：</Trans>
+              </p>
+              <ul className="kc-chat-tool-params">
+                {check.definition.inputs.map((input) => (
+                  <li key={input.key}>
+                    <code>
+                      {input.title} = {String(input.default)}
+                    </code>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </>
       ) : (
         <>

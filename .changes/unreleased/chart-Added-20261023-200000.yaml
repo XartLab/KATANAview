@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Colour inputs for studies.** A study definition can now declare a colour input (`type: 'color'`, a hex colour, like Pine's `input.color`). `resolveInputs` falls back to the default for anything that isn't a hex colour, and colour inputs are not written in the legend."
+time: 2026-10-23T20:00:00Z

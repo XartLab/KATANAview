@@ -118,10 +118,11 @@ test('alice-session-script', async ({ page }) => {
   })
   await input(page).fill('画一个均线指标')
   await page.keyboard.press('Enter')
-  const card = page.getByRole('group', { name: '模拟 EMA 10' })
+  const card = page.getByRole('group', { name: '模拟 EMA' })
   await expect(card).toBeVisible({ timeout: 10_000 })
   await expect(card).toContainText('叠在主图上')
   await expect(card).toContainText('EMA · line')
+  await expect(card).toContainText('长度 = 10')
   // 源码收着，不摊在对话里。
   await expect(card.locator('pre')).not.toBeVisible()
   const drawn = () =>

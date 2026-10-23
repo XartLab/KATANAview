@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Inputs for indicator scripts.** An indicator script can declare inputs, like Pine's `input.int`, `input.float`, `input.bool` and option lists, and read them while it runs. Once the script is on a chart, its layer settings list those inputs plus a colour for each line it draws; change a value and the chart recomputes, and the legend shows the current values (\"EMA 20\"). Scripts the agent offers in chat list their inputs on the card, and the settings menu names a script layer by its title."
+time: 2026-10-23T20:00:00Z

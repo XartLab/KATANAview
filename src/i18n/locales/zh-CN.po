@@ -36,6 +36,11 @@ msgstr "{0} / {1} 字"
 msgid "{0} 个策略"
 msgstr "{0} 个策略"
 
+#. placeholder {0}: output.title
+#: src/analysis/script/study.ts
+msgid "{0} 的颜色"
+msgstr "{0} 的颜色"
+
 #. placeholder {0}: rows.length
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "{0} 项"
@@ -134,6 +139,10 @@ msgstr "Agent 给的参数："
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "Agent 给的指标脚本"
 msgstr "Agent 给的指标脚本"
+
+#: src/analysis/script/definition.ts
+msgid "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
+msgstr "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
 
 #: src/connections/engine.ts
 msgid "OKX 实盘（真钱）"
@@ -394,6 +403,51 @@ msgstr "占用"
 #: src/shell/ReplaySettingsPage.tsx
 msgid "历史缓存上限"
 msgstr "历史缓存上限"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 default 要在 min 与 max 之间"
+msgstr "参数 {index} 的 default 要在 min 与 max 之间"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 default 要是 options 里的一项"
+msgstr "参数 {index} 的 default 要是 options 里的一项"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 default 要是 true 或 false"
+msgstr "参数 {index} 的 default 要是 true 或 false"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 default 要是数"
+msgstr "参数 {index} 的 default 要是数"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 default 要是整数"
+msgstr "参数 {index} 的 default 要是整数"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_ 开头）"
+msgstr "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_ 开头）"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 min、max、step 要是数，min 不大于 max，step 大于 0"
+msgstr "参数 {index} 的 min、max、step 要是数，min 不大于 max，step 大于 0"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 options 要有 2 到 {MAX_OPTIONS} 项，每项 1 到 32 个字"
+msgstr "参数 {index} 的 options 要有 2 到 {MAX_OPTIONS} 项，每项 1 到 32 个字"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
+msgstr "参数 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
+
+#. placeholder {0}: INPUT_TYPES.join(', ')
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 type 只能是 {0}"
+msgstr "参数 {index} 的 type 只能是 {0}"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "参数（加到图上后在图层设置里调）："
+msgstr "参数（加到图上后在图层设置里调）："
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1218,8 +1272,8 @@ msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不�
 msgstr "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 
 #: src/analysis/script/definition.ts
-msgid "输出 {index} 的 color 要是十六进制颜色（如 #e85a12）"
-msgstr "输出 {index} 的 color 要是十六进制颜色（如 #e85a12）"
+msgid "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
+msgstr "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
 
 #. placeholder {0}: OUTPUT_KINDS.join(', ')
 #: src/analysis/script/definition.ts
