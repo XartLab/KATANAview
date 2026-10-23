@@ -11,6 +11,7 @@ import {
   buildReplayReport,
   dec,
   type Account,
+  type Trip,
 } from '@katanaview/ledger'
 import { zonedClock } from '../../time/clock'
 import { Button } from '../../ui/Button'
@@ -41,7 +42,13 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
   const zone = useReplayZone(account.replay?.instrument ?? null)
   const places = useInstrumentPlaces()(account.replay?.instrument ?? '')
   const report = useMemo(
-    () => buildReplayReport(account, host.ledger.journalRows(), { clock: zonedClock(zone), annualDays }),
+    () =>
+      buildReplayReport(
+        account,
+        host.ledger.queryAll({ kind: 'trips', account: account.id }) as Trip[],
+        host.ledger.journalRows(),
+        { clock: zonedClock(zone), annualDays },
+      ),
     // 台账变了（version）才重新读
     // oxlint-disable-next-line react/exhaustive-deps
     [host.ledger, account, version, annualDays, zone],

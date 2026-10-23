@@ -4,18 +4,21 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   formatSignedMoney,
   utcClock,
-  filterRows,
   statsByCurrency,
   createLedger,
   dec,
   createMemoryPort,
   buildReplayReport,
   type Account,
+  type Ledger,
+  type Trip,
+  type TripReview,
 } from '@katanaview/ledger'
 import { BTC_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
 import { formatDateTime } from '../../time/format'
 import { formatPercent, formatRatio } from '../journal/journal-view'
 import { journalColumns, journalColumnSpecs } from '../journal/journal-columns'
+import { tripRows } from '../journal/trips-view'
 import {
   analysisCards,
   equityCurve,
@@ -69,7 +72,34 @@ async function build() {
     ],
   } as never)
   const account = (ledger.query({ kind: 'accounts' }) as Account[]).find((a) => a.id === made.id)!
-  return { ledger, account, report: buildReplayReport(account, ledger.journalRows(), options)! }
+  return { ledger, account, writer, report: report(ledger, account) }
+}
+
+const tripsOf = (ledger: Ledger) => ledger.queryAll({ kind: 'trips' }) as Trip[]
+const report = (ledger: Ledger, account: Account) =>
+  buildReplayReport(account, tripsOf(ledger), ledger.journalRows(), options)!
+
+/** 交易日志统计页走的路：台账的交易 → 交易页的行（给统计用、只按这个账户过滤）→ 按币种统计。 */
+function journalStatsOf(ledger: Ledger, accountId: string) {
+  const rows = tripRows({
+    trips: tripsOf(ledger),
+    reviews: ledger.queryAll({ kind: 'tripReviews' }) as TripReview[],
+    accounts: ledger.queryAll({ kind: 'accounts' }) as Account[],
+    filter: {
+      period: 'all',
+      from: '',
+      to: '',
+      account: accountId,
+      source: '',
+      instrument: '',
+      playbook: '',
+      fills: '',
+    },
+    now: 0,
+    clock: utcClock,
+    forStats: true,
+  })
+  return statsByCurrency(rows, options)
 }
 
 const cellsOf = (rows: ReturnType<typeof metricTables>['performance'], id: string) =>
@@ -104,15 +134,8 @@ describe('指标表', () => {
 
   it('跟交易日志是同一份：面板上每个统计格子的字，等于交易日志统计出来的值排版后的字', async () => {
     const { ledger, account, report } = await build()
-    const journal = statsByCurrency(
-      filterRows(
-        ledger.journalRows(),
-        { period: 'all', from: '', to: '', account: account.id, source: '', instrument: '', playbook: '', fills: '' },
-        0,
-        utcClock,
-      ),
-      options,
-    )[0]
+    const journal = journalStatsOf(ledger, account.id)[0]
+    expect(report.stats.all).toEqual(journal)
     const tables = metricTables(report)
     expect(cellsOf(tables.performance, 'net')[0]).toBe(formatSignedMoney(journal.netPnl, report.currency))
     expect(cellsOf(tables.performance, 'profit-factor')[0]).toBe(formatRatio(journal.profitFactor))
@@ -123,6 +146,32 @@ describe('指标表', () => {
     expect(cellsOf(tables.performance, 'max-drawdown')[0]).toBe(
       formatSignedMoney(journal.maxDrawdown.negated(), report.currency),
     )
+  })
+
+  it('一笔加仓又分几次平、再留一笔进行中：日志统计与回放报告仍深度相等，笔数都按已平的笔数', async () => {
+    const { ledger, account, writer } = await build()
+    expect(
+      writer({
+        type: 'trade.add',
+        account: account.id,
+        trades: [
+          // 一笔：买 1、再加 1、分两次平（毛 (105−100)+(106−110)... 下面只断言笔数与两边相等）
+          trade(5, 'buy', '1', '100'),
+          trade(6, 'buy', '1', '110'),
+          trade(7, 'sell', '1', '120'),
+          trade(8, 'sell', '1', '90'),
+          // 进行中的一笔：开仓后一直没平
+          trade(9, 'buy', '1', '100'),
+        ],
+      } as never).ok,
+    ).toBe(true)
+    const rebuilt = report(ledger, account)
+    const journal = journalStatsOf(ledger, account.id)[0]
+    expect(rebuilt.stats.all).toEqual(journal)
+    // 原来 2 笔，加上分批平的 1 笔 = 3 笔；进行中的不算。日志的行是 4 条平仓
+    expect(rebuilt.stats.all.trades).toBe(3)
+    expect(rebuilt.rows).toHaveLength(4)
+    expect(cellsOf(metricTables(rebuilt).analysis, 'trades')[0]).toBe('3')
   })
 
   it('这个文件自己不算统计：没有 computeStats、胜率、回撤的实现', () => {
@@ -212,7 +261,9 @@ describe('概览', () => {
       '0.00',
       formatSignedMoney(dec('-5.245'), 'USDT'),
     ])
-    expect(equityCurve({ ...report, rows: [] }, 'utc')).toEqual([])
+    expect(
+      equityCurve({ ...report, stats: { ...report.stats, all: { ...report.stats.all, trades: 0 } } }, 'utc'),
+    ).toEqual([])
     // 创新高后回撤清零，再跌从新高算
     const recover = {
       ...report,

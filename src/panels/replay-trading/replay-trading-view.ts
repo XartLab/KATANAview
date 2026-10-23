@@ -395,7 +395,7 @@ export const SIDE_NAMES: Readonly<Record<ReplaySide, string>> = { all: '全部',
  * 看着像真实时钟。提示窗写「第 n 笔 · 带日期的回放时刻」，时刻是这笔平仓的真实回放时刻。只有起点没有平仓时没有曲线。
  */
 export function equityCurve(report: ReplayReport, zone: DisplayZone): EquityCurvePoint[] {
-  if (report.rows.length === 0) return []
+  if (report.stats.all.trades === 0) return []
   const currency = report.currency
   let peak = report.equity[0].equity
   return report.equity.map((point, index) => {

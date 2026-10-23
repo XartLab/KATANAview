@@ -3,14 +3,15 @@ import { describe, expect, it } from 'vite-plus/test'
 import { readFileSync } from 'node:fs'
 import { utcClock } from './journal-clock.ts'
 import { filterRows } from './journal-filter.ts'
-import { statsByCurrency, type JournalStats } from './journal-stats.ts'
+import { statsByCurrency, statTripOf, type JournalStats } from './journal-stats.ts'
 import { createLedger } from './ledger-store.ts'
 import { createMemoryPort } from './port.ts'
 import { buildReplayReport } from './replay-report.ts'
 import { BTC_PERP, T0, trade, usdt } from './test-data.ts'
+import type { Trip } from './trips.ts'
 import type { Account } from './types.ts'
 
-// 回放交易的报告（#253）：与交易日志同一套算法——报告里的数字不是自己算的，是交易日志的行、交易日志的过滤和统计。
+// 回放交易的报告（#253）：与交易日志同一套算法——报告里的数字不是自己算的，是台账派生的一笔笔交易（#579，统计按「一笔」算）和交易日志的统计。
 // 这里手算一遍对上，并断言「同一个账户，交易日志统计出来的和报告里的是同一份」。
 
 const options = { clock: utcClock, annualDays: 365 }
@@ -57,13 +58,15 @@ async function build() {
   ).toBe(true)
   expect(add(manual.id, [trade(5, 'buy', '1', '100'), trade(6, 'sell', '1', '90')], 'ui').ok).toBe(true)
   const account = (ledger.query({ kind: 'accounts' }) as Account[]).find((a) => a.id === made.id)!
-  return { ledger, account, manual: manual.id }
+  return { ledger, account, manual: manual.id, writer }
 }
+
+const tripsOf = (ledger: Awaited<ReturnType<typeof build>>['ledger']) => ledger.queryAll({ kind: 'trips' }) as Trip[]
 
 describe('回放交易报告', () => {
   it('手算：多头 +20 − 佣金 0.84 = 19.16；空头 −5 − 佣金 0.245 = −5.245；合计 13.915，权益 10013.915', async () => {
     const { ledger, account } = await build()
-    const report = buildReplayReport(account, ledger.journalRows(), options)!
+    const report = buildReplayReport(account, tripsOf(ledger), ledger.journalRows(), options)!
     expect(report.rows).toHaveLength(2)
     const net = (side: 'all' | 'long' | 'short') => report.stats[side].netPnl.toFixed()
     expect([net('all'), net('long'), net('short')]).toEqual(['13.915', '19.16', '-5.245'])
@@ -85,37 +88,34 @@ describe('回放交易报告', () => {
   it('只算这个账户：手工账户的成交不进报告；没设初始资金就没有权益和比例', async () => {
     const { ledger, account, manual } = await build()
     expect(
-      buildReplayReport(account, ledger.journalRows(), options)!.rows.every((r) => r.accountId === account.id),
+      buildReplayReport(account, tripsOf(ledger), ledger.journalRows(), options)!.rows.every(
+        (r) => r.accountId === account.id,
+      ),
     ).toBe(true)
     expect(ledger.journalRows().some((r) => r.accountId === manual)).toBe(true)
     const noCash = { ...account, replay: { ...account.replay!, cash: null } }
-    const report = buildReplayReport(noCash, ledger.journalRows(), options)!
+    const report = buildReplayReport(noCash, tripsOf(ledger), ledger.journalRows(), options)!
     expect(report).toMatchObject({ cash: null, finalEquity: null, returnRatio: null, drawdownRatio: null })
     expect(report.equity[0].equity.toFixed()).toBe('0')
     // 手工账户没有回放设置，没有报告
     const plain = (ledger.query({ kind: 'accounts' }) as Account[]).find((a) => a.id === manual)!
-    expect(buildReplayReport(plain, ledger.journalRows(), options)).toBeNull()
+    expect(buildReplayReport(plain, tripsOf(ledger), ledger.journalRows(), options)).toBeNull()
   })
 
-  it('跟交易日志是同一份：交易日志按这个账户过滤、按币种统计出来的，字段一个不差', async () => {
+  it('跟交易日志是同一份：交易日志按这个账户挑出的交易、按币种统计出来的，字段一个不差', async () => {
     const { ledger, account } = await build()
-    const rows = ledger.journalRows()
+    const trips = tripsOf(ledger)
     const journal = statsByCurrency(
-      filterRows(
-        rows,
-        { period: 'all', from: '', to: '', account: account.id, source: '', instrument: '', playbook: '', fills: '' },
-        0,
-        utcClock,
-      ),
+      trips.filter((trip) => trip.accountId === account.id).map((trip) => statTripOf(trip)),
       options,
     )
     expect(journal).toHaveLength(1)
-    const report = buildReplayReport(account, rows, options)!
+    const report = buildReplayReport(account, trips, ledger.journalRows(), options)!
     const same = (a: JournalStats, b: JournalStats) => expect(a).toEqual(b)
     same(report.stats.all, journal[0])
     // 按来源筛回放也是同一批行
     const bySource = filterRows(
-      rows,
+      ledger.journalRows(),
       { period: 'all', from: '', to: '', account: '', source: 'replay', instrument: '', playbook: '', fills: '' },
       0,
       utcClock,
@@ -123,10 +123,30 @@ describe('回放交易报告', () => {
     expect(bySource.map((r) => r.key)).toEqual(report.rows.map((r) => r.key))
   })
 
-  it('报告不自己算盈亏：源码里只用交易日志的 computeStats 与 filterRows', () => {
+  it('一笔分几次平：报告按一笔数，交易列表仍是一次平仓一行', async () => {
+    const { ledger, account, writer } = await build()
+    // 买 3、分三次平 1：一笔（毛 +3），列表里三行；加上原来的两笔，一共三笔
+    expect(
+      writer({
+        type: 'trade.add',
+        account: account.id,
+        trades: [
+          trade(7, 'buy', '3', '100'),
+          trade(8, 'sell', '1', '101'),
+          trade(9, 'sell', '1', '101'),
+          trade(10, 'sell', '1', '101'),
+        ],
+      } as never).ok,
+    ).toBe(true)
+    const report = buildReplayReport(account, tripsOf(ledger), ledger.journalRows(), options)!
+    expect(report.stats.all).toMatchObject({ trades: 3, wins: 2, losses: 1 })
+    expect(report.stats.long).toMatchObject({ trades: 2 })
+    expect(report.rows).toHaveLength(5)
+  })
+
+  it('报告不自己算盈亏：源码里只用交易日志的 computeStats', () => {
     const source = readFileSync(new URL('./replay-report.ts', import.meta.url), 'utf8')
     expect(source).toContain("from './journal-stats.ts'")
-    expect(source).toContain("from './journal-filter.ts'")
     expect(source).toMatch(/computeStats\(/)
     // 没有自己的胜率、盈亏比、回撤、夏普实现
     expect(source).not.toMatch(/winRate\s*[:=]|profitFactor\s*[:=]|sharpe\s*[:=]|Math\.sqrt/)
