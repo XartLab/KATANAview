@@ -21,6 +21,10 @@ k.describe()
   说明见 [Agent 权限](agent-permissions.md)。
 - 被拒的读会抛 `AgentDenied`，被拒的写返回 `{ ok: false, code: 'denied', message }`，message 写明缺哪项、在哪里开。
 - 权限是「先问」的写，不立刻执行：返回 `{ ok: true, status: 'pending', id }`，人在界面里接受后才执行；用 `pending()` 看结果。
+- 例外是**试穿**（决策记录 0037）：「改面板与工作区」是「先问」时，改当前工作区的 `addPanel`、`exec` 立刻画在工作台上，
+  返回 `{ ok: true, status: 'trial', message }`（`addPanel` 另带 `widgetId`），但不存进工作区。人在顶上的提示条点「接受」才存；
+  点「还原」、切走工作区或关掉窗口，就回到试穿前。试穿没结束时同一个 Agent 再改，叠进这一次。改的不是当前工作区、牵涉所有工作区
+  （共用模板簿的操作），或者另一个 Agent 正在试穿，照旧进待确认。
 - 下面各调用的权限归属见 [Agent 权限](agent-permissions.md#每个调用要哪项权限)。
 
 ## 读

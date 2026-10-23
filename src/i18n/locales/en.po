@@ -185,6 +185,10 @@ msgstr "\"{name}\" ({scope})"
 msgid "10 秒后收起"
 msgstr "Closes after 10 seconds"
 
+#: src/shell/TrialBar.tsx
+msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
+msgstr "Agent {agentName} made {changes} changes, not yet saved to the workspace"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
 msgstr "Analysis tool from the agent"
@@ -196,6 +200,10 @@ msgstr "Parameters set by the agent:"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "Agent 给的指标脚本"
 msgstr "Indicator script from the agent"
+
+#: src/shell/TrialBar.tsx
+msgid "Agent 试穿"
+msgstr "Agent preview"
 
 #: src/connections/custom-sources.ts
 msgid "id {detail} 是内置数据源的，换一个"
@@ -1024,6 +1032,10 @@ msgstr "Configured data sources"
 msgid "按错误类型"
 msgstr "By mistake type"
 
+#: src/shell/TrialBar.tsx
+msgid "接受"
+msgstr "Accept"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "提示自动收起"
 msgstr "Auto-close alert pop-ups"
@@ -1540,6 +1552,14 @@ msgstr "Dataset to try"
 msgid "试取结果"
 msgstr "Try result"
 
+#: src/workspace/TrialMark.tsx
+msgid "试穿"
+msgstr "Preview"
+
+#: src/shell/TrialBar.tsx
+msgid "试穿中"
+msgstr "Previewing"
+
 #: src/panels/chart/chart-summary.ts
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 msgstr "Readout mode. Left and right arrows step one bar at a time; Home, End, Page Up and Page Down jump; Escape leaves"
@@ -1601,6 +1621,10 @@ msgstr "Running with errors"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "返回交易列表"
 msgstr "Back to trades"
+
+#: src/shell/TrialBar.tsx
+msgid "还原"
+msgstr "Revert"
 
 #: src/panels/journal/TripsPage.tsx
 msgid "还没有交易"

@@ -138,6 +138,23 @@ export type ConsoleState = {
   archiveStatus: ArchiveStatus
   /** 开着设置栏的面板与它看的那一页（一次只有一个，不存档）。 */
   settingsDock: { widgetId: string; target: string } | null
+  /** 正在试穿的 Agent 改动（决策记录 0037）；没有是 null。 */
+  trial: Trial | null
+}
+
+/**
+ * 试穿（决策记录 0037，改 0018 里 panels 的「先问」）：Agent 改当前工作区的面板，改动立刻画出来但不进存档；
+ * 人接受才写进存档，还原（或切走工作区、关掉窗口）回到试穿前。同一时间只有一次试穿，属于一个 Agent、一个工作区。
+ */
+export type Trial = {
+  workspaceId: string
+  /** Agent 的授权键（kind:name）。 */
+  agent: string
+  agentName: string
+  /** 试穿以来 Agent 改成功了几次。 */
+  changes: number
+  /** 新加的和改过的面板（工作台上带标记）。 */
+  marked: string[]
 }
 
 /** 第一次打开（偏好里还没有 connections）默认连上内置的币安公开行情（#325）；用户在连接窗关掉以后存成 []，之后不再自动打开。 */
@@ -251,7 +268,21 @@ export function createConsoleController(
     prefs: loadPrefs(storage),
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
     settingsDock: null,
+    trial: null,
   })
+  /** 试穿前那个工作区的样子：存档里一直是它，还原就换回它。 */
+  let trialBase: ConsoleWorkspace | null = null
+
+  /** 写进存档的样子：试穿中的工作区换回试穿前的。 */
+  const archived = (state: WorkspaceState): WorkspaceState => {
+    const trial = store.state.trial
+    if (!trial || !trialBase) return state
+    const base = trialBase
+    return {
+      ...state,
+      workspaces: state.workspaces.map((workspace) => (workspace.id === trial.workspaceId ? base : workspace)),
+    }
+  }
 
   /**
    * 本窗口拥有的工作区：持有锁的那几个。没有 Web Locks 的环境谁也不排他，窗口在看的那个算自己的。
@@ -280,7 +311,7 @@ export function createConsoleController(
    * 否则只把本窗口拥有的工作区写进存储里最新的那份（写之前的状态当成「除了本窗口拥有的，别的没变」），别的窗口的不动。
    */
   const persistWhole = (): boolean => {
-    const local = store.state.workspace
+    const local = archived(store.state.workspace)
     const held = owned()
     const reliable = store.state.archiveStatus === 'saved'
     const previous: WorkspaceState = reliable
@@ -312,16 +343,19 @@ export function createConsoleController(
     return written
   }
 
-  const commit = (next: WorkspaceState) => {
+  const commit = (change: WorkspaceState) => {
     const previous = store.state
-    if (next === previous.workspace) return
+    if (change === previous.workspace) return
+    const before = archived(previous.workspace)
+    const next = leaveTrial(change)
     if (previous.archiveStatus === 'invalid') {
       store.setState((current) => ({ ...current, workspace: next }))
       return
     }
-    const written = persist(previous.workspace, next)
+    const outgoing = archived(next)
+    const written = persist(before, outgoing)
     // 合并时带进来了别的窗口刚写的改动：本地也跟上（本窗口持有的仍以本地为准）。
-    const workspace = written && written !== next ? mergeIncoming(next, written, owned()) : next
+    const workspace = written && written !== outgoing ? mergeIncoming(next, written, owned()) : next
     store.setState((current) => ({ ...current, workspace, archiveStatus: written ? 'saved' : 'unsaved' }))
   }
 
@@ -331,6 +365,92 @@ export function createConsoleController(
     if (next === current) return false
     commit(next)
     return true
+  }
+
+  const endTrial = (verb: string) => {
+    const trial = store.state.trial
+    if (!trial) return
+    trialBase = null
+    store.setState((current) => ({ ...current, trial: null }))
+    log.info('agent', `${verb} Agent ${trial.agentName} 的试穿（${trial.changes} 处）`)
+  }
+
+  /** 切走了试穿中的工作区（或删了它）：试穿还原，这一次的改动里那个工作区换回试穿前。 */
+  function leaveTrial(next: WorkspaceState): WorkspaceState {
+    const trial = store.state.trial
+    if (!trial || next.activeWorkspaceId === trial.workspaceId) return next
+    const base = trialBase
+    endTrial('切走了工作区，还原了')
+    return {
+      ...next,
+      workspaces: next.workspaces.map((workspace) => (workspace.id === trial.workspaceId && base ? base : workspace)),
+    }
+  }
+
+  /**
+   * Agent 试穿一次改动：run 照常经 panelAction / addWidget 改工作区，只是存档里那个工作区停在试穿前。
+   * 只试穿当前工作区；已有别的 Agent 或别的工作区在试穿时返回 null，调用方改走待确认。
+   */
+  const tryOn = (
+    who: { agent: string; agentName: string; workspaceId: string },
+    run: () => ActionResult & { widgetId?: string },
+    widgetId?: string,
+  ): (ActionResult & { widgetId?: string }) | null => {
+    const current = store.state.trial
+    if (current ? current.agent !== who.agent || current.workspaceId !== who.workspaceId : false) return null
+    if (!current) {
+      if (who.workspaceId !== store.state.workspace.activeWorkspaceId) return null
+      const base = store.state.workspace.workspaces.find((workspace) => workspace.id === who.workspaceId)
+      if (!base) return null
+      trialBase = base
+      store.setState((state) => ({ ...state, trial: { ...who, changes: 0, marked: [] } }))
+    }
+    const result = run()
+    const trial = store.state.trial
+    if (!trial) return result
+    if (!result.ok) {
+      if (trial.changes === 0) endTrial('没改成，结束了')
+      return result
+    }
+    const mark = result.widgetId ?? widgetId
+    store.setState((state) => ({
+      ...state,
+      trial: {
+        ...trial,
+        changes: trial.changes + 1,
+        marked: mark && !trial.marked.includes(mark) ? [...trial.marked, mark] : trial.marked,
+      },
+    }))
+    return result
+  }
+
+  /** 人接受试穿：现在的样子写进存档。 */
+  const acceptTrial = (): ActionResult => {
+    if (!store.state.trial) return fail('没有在试穿的改动')
+    const previous = archived(store.state.workspace)
+    endTrial('接受了')
+    const written = persist(previous, store.state.workspace)
+    store.setState((current) => ({ ...current, archiveStatus: written ? 'saved' : 'unsaved' }))
+    return ok()
+  }
+
+  /** 人还原试穿：那个工作区换回试穿前（存档里本来就是它）。 */
+  const revertTrial = (): ActionResult => {
+    const trial = store.state.trial
+    if (!trial) return fail('没有在试穿的改动')
+    const base = trialBase
+    endTrial('还原了')
+    if (base)
+      store.setState((current) => ({
+        ...current,
+        workspace: {
+          ...current.workspace,
+          workspaces: current.workspace.workspaces.map((workspace) =>
+            workspace.id === trial.workspaceId ? base : workspace,
+          ),
+        },
+      }))
+    return ok()
   }
 
   const commitTemplates = (templates: TemplateLibrary) => {
@@ -420,6 +540,7 @@ export function createConsoleController(
    */
   const rejectRevoked = (key: string, resources: readonly Resource[], reason: string) => {
     proposals.rejectWhere(key, resources, reason)
+    if (resources.includes('panels') && store.state.trial?.agent === key) revertTrial()
     if (resources.includes('orders')) {
       for (const item of execution.store.state.pending) {
         if (item.state === 'pending' && item.agent === key) execution.rejectPending(item.id, reason)
@@ -727,7 +848,10 @@ export function createConsoleController(
     // 没有 Web Locks 时两个窗口可能同时「拥有」同一个工作区、各写各的，写回去只会来回改写：这时不写回。
     if (locks.supported && heldDiffers(local, received, held)) {
       try {
-        const settled = serializeWorkspaceState({ ...workspace, activeWorkspaceId: received.activeWorkspaceId })
+        const settled = serializeWorkspaceState({
+          ...archived(workspace),
+          activeWorkspaceId: received.activeWorkspaceId,
+        })
         storage.setItem(WORKSPACE_STORAGE_KEY, settled)
         archiveRaw = settled
       } catch {
@@ -993,6 +1117,10 @@ export function createConsoleController(
     },
     /** 待确认的动作（权限为「先问」的 Agent 调用，决策记录 0018）。接受与拒绝只在界面里点。 */
     proposals,
+    /** Agent 改面板的试穿（决策记录 0037）：试穿只经 guard，接受与还原只在界面里点。 */
+    tryOn,
+    acceptTrial,
+    revertTrial,
     /** 三处待确认（动作、订单、台账批次）读成同一种 PendingItem，最新的在前。界面订阅三个 store 的版本再调它。 */
     pendingItems: (): PendingItem[] =>
       collectPending(

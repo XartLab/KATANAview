@@ -51,6 +51,8 @@ async function setup() {
     controller.activeWorkspace().layout.focusedPaneId,
     'chart',
   )!
+  // 改的是切走了的工作区里的面板：当前工作区的会试穿（决策记录 0037），这里看的是待确认。
+  controller.createWorkspace('elsewhere')
   const submitAll = () => {
     const action = agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true }) as { id: string }
     const order = agent.execution.submit(
