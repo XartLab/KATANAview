@@ -48,6 +48,25 @@ describe('联动组跨窗口', () => {
     expect(symbolOf(w1, a)).toBe('ETHUSDT@binance')
   })
 
+  it('Agent 试穿中换的品种不发给别的窗口：接受了才发，还原就不发（决策记录 0037）', async () => {
+    const { w1, w2, a, b, first, symbolOf } = await pair()
+    // 试穿只在窗口正看着的工作区上。
+    w1.controller.activateWorkspace(first)
+    const tryOn = (symbol: string) =>
+      w1.controller.tryOn({ agent: 'script:x', agentName: 'x', workspaceId: first }, () =>
+        w1.controller.panelAction(a, { type: 'symbol', symbol }),
+      )
+    tryOn('BTCUSDT@binance')
+    expect(symbolOf(w1, a)).toBe('BTCUSDT@binance')
+    expect(symbolOf(w2, b)).toBeNull()
+    w1.controller.revertTrial()
+    expect(symbolOf(w2, b)).toBeNull()
+    tryOn('ETHUSDT@binance')
+    expect(symbolOf(w2, b)).toBeNull()
+    w1.controller.acceptTrial()
+    expect(symbolOf(w2, b)).toBe('ETHUSDT@binance')
+  })
+
   it('不在联动组里（组为空）的面板不发也不收', async () => {
     const { w1, w2, a, b, symbolOf } = await pair()
     w1.controller.panelAction(a, { type: 'group', group: null })

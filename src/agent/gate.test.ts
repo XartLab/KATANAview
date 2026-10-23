@@ -382,6 +382,23 @@ describe('试穿（决策记录 0037）', () => {
     expect(hiddenTools(reloaded(storage), widgetId)).toEqual([])
   })
 
+  it('存档读不出来时，接受也不覆盖原来那份（留给人在设置里重置）', async () => {
+    const data = new Map<string, string>([[WORKSPACE_STORAGE_KEY, '{broken']])
+    const storage: StoragePort = {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => void data.set(key, value),
+    }
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.archiveStatus).toBe('invalid')
+    const api = createAgentApi(controller)
+    const agent = api.connect({ kind: 'script', name: 'a' })
+    controller.setAgentGrant('script:a', { levels: { panels: 'ask' } })
+    expect(agent.addPanel('chart')).toMatchObject({ status: 'trial' })
+    expect(controller.acceptTrial()).toMatchObject({ ok: true })
+    expect(data.get(WORKSPACE_STORAGE_KEY)).toBe('{broken')
+    expect(controller.store.state.archiveStatus).toBe('invalid')
+  })
+
   it('一次试穿：同一个 Agent 再改叠进去；别的 Agent 这时改，进待确认', async () => {
     const { connect, controller, widgetId } = await setup()
     const a = connect('a', { panels: 'ask' })
