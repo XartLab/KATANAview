@@ -171,6 +171,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | `depth.subscribe` | 订阅 | depth | `symbol` | `DepthUpdate`（先整本，再增量） |
 | `depth.history` | 请求 | depthHistory | `symbol`、`start`、`end`、`step`、`group?`、`depth?` | `DepthSnapshot[]` |
 | `volumeAtPrice.get` | 请求 | volumeAtPrice | `symbol`、`start`、`end`、`group?` | `PriceVolume[]` |
+| `query.get` | 请求 | query | `dataset`（能力声明 `datasets` 里有的编号）、`params`（对象，数据源按数据集的定义校验） | `DatasetTable` `{ dataset, asOf, availableAt, source, rows }`，见下「数据集」 |
 | `account.watch` | 订阅 | account | `source`（严格：只有这一个字段，多了是 `invalid_request`）；只给 `ui` 角色 | `AccountEvent`：先一个 `snapshot`（整个账户状态），之后是 `balances` / `positions` / `orders` / `fills` / `alert` / `config` 增量；前后端用同一个 `applyAccountEvent` 折叠（`wire/account.ts`） |
 
 JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选字段缺省即没有；schema 拒绝 `NaN`。这类差别最容易让「线上一份、进程内一份」悄悄不同，
@@ -246,10 +247,26 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 一个数据源供哪些交易所由 `SourceInfo.venues` 声明（至少一个，A 股一个连接供沪、深、北三个）；前端按品种的交易所在不在这组里找数据源。行情 `Quote24h` 可带交易所口径的昨收 `prevClose`（数据源给，原样透传）。
 
-服务按「数据源 × 数据集」声明能做什么（`SourceInfo.capabilities`：`directory`、`bars`、`quotes`、`trades`、`tradeQuotes`、`liquidations`、`depth`、`depthHistory`、`volumeAtPrice`、`replay`，加 #405 的 `account`（能不能读交易所账户）与 `trading`（能不能下单；这一版只有「不能」和原因）），
-每项 `{ ok, reason?, intervals? }`，缺什么写原因（`not_configured` 缺 Key 或没登录、`source_unsupported` 这个源本来就没有、`tier_insufficient` 套餐不够、`disconnected` 源现在断了、`error` 其他）。
+服务按「数据源 × 数据集」声明能做什么（`SourceInfo.capabilities`：`directory`、`bars`、`quotes`、`trades`、`tradeQuotes`、`liquidations`、`depth`、`depthHistory`、`volumeAtPrice`、`replay`，加 #405 的 `account`（能不能读交易所账户）与 `trading`（能不能下单；这一版只有「不能」和原因），
+加 #441 的 `query`（能按数据集取表）），
+每项 `{ ok, reason?, intervals? }`，缺什么写原因（`not_configured` 缺 Key 或没登录、`source_unsupported` 这个源本来就没有、`tier_insufficient` 套餐不够、`disconnected` 源现在断了、`error` 其他；
+取数据集时另有 `timeout` 上游超时、`format_changed` 上游格式变了、`non_trading_day` 非交易日、`not_ready` 数据还没出）。
 没写的就是没有。前端 `createRemoteSource(link, info)` 只在能力 `ok` 时给 `Datafeed` 对应的可选方法（`getTrades`、`subscribeDepth`……），所以面板沿用现在的「没有方法就显示空态」，
 并能把原因写出来。服务一侧：声明里没有、或数据源对象上没有对应方法的 op，一律回 `unsupported` 带原因，不拿别的凑。形状借自 TSP 的 `capabilities.py`（shy3130/tick-stock-panel，2026-10-16 读）。
+
+### 数据集（#441，决策记录 0030）
+
+数据集是数据源提供的一张能查的表（`wire/dataset.ts`）。编号（如 `cn.limitUp`，点分小驼峰）是标准契约：参数（zod）、字段（名字、给人看的标签、类型 `text` / `number` / `time` / `boolean`、单位、
+角色 `key` / `label` / `time` / `value` / `percent` / `category`）在 `wire/` 里定义一处（`DatasetDefinition`），不属于某一家。数据源在能力声明里列出自己能提供的（`SourceInfo.datasets`，
+`describeDataset` 把标准定义加上这个源的刷新方式 `push` / `interval` / `once` 与来源 `{ provider, official, note }`，参数转成 JSON Schema 给界面和 Agent 看），并负责把上游的字段、单位、日期、
+代码格式换成标准的。单位必须写明，不猜：百分比写 `%`（3.66 表示 3.66%），比例写 `ratio`。照 TSP 的能力路由矩阵（`CONTRIBUTING.md`，2026-10-21 读）。
+
+`query.get` 回一张 `DatasetTable`：`asOf` 是数据描述的是哪一刻，`availableAt` 是什么时候拿得到（复盘时不把收盘后才有的数当成盘前就有），`source` 写实际用了哪个来源（备源要写口径差 `difference`），
+`rows` 是一行一个对象。取不到不回空表：数据源抛 `source_error`，`reason` 的代码写清是哪一种（见上「能力声明」）。表现在整张作为一帧发；推送型的数据集以后再加订阅。
+
+只提供表格、没有 K 线的数据源（`ServedSource.feed` 可选；`servesBars(info)` 为假：没写 `bars`、或写明本来就没有）照样登记、出现在 `sources.watch` 里；它的 K 线这一类请求回 `unsupported`。
+前端不把它当行情源：不进 `ServiceSources.list()`，品种路由和「有没有连上」都不看它，表经 `ServiceSources.query(id)` 取。K 线暂时断开（`disconnected`）的仍是行情源。
+开发与测试的模拟行情有一张确定性的 `sim.movers`（模拟涨跌排行，`@katanaview/market/sim`），正式构建里没有。
 
 ### 回放的时钟
 

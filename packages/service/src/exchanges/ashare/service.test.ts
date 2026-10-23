@@ -102,7 +102,7 @@ describe('品种目录', () => {
 describe('K 线', () => {
   it('沪深走腾讯不复权：没给区间时一次取最近的；量是股', async () => {
     const source = await connect()
-    const bars = await source.feed.getBars({ symbol: '600519@sse', interval: 'D', limit: 5, signal })
+    const bars = await source.feed!.getBars({ symbol: '600519@sse', interval: 'D', limit: 5, signal })
     expect(bars).toHaveLength(5)
     expect(bars.at(-1)!.time).toBe(utc('2026-10-22T00:00:00'))
     expect(paths('/tencent/')).toEqual(['/tencent/appstock/app/fqkline/get?param=sh600519,day,,,5,'])
@@ -111,7 +111,7 @@ describe('K 线', () => {
 
   it('要得多就从 end 往回一段一段拉（每段不超过 640 根），拼起来不重不漏', async () => {
     const source = await connect()
-    const bars = await source.feed.getBars({ symbol: '600519@sse', interval: 'D', limit: 1000, signal })
+    const bars = await source.feed!.getBars({ symbol: '600519@sse', interval: 'D', limit: 1000, signal })
     expect(bars).toHaveLength(1000)
     expect(new Set(bars.map((bar) => bar.time)).size).toBe(1000)
     expect(bars.every((bar, index) => index === 0 || bar.time > bars[index - 1].time)).toBe(true)
@@ -122,17 +122,17 @@ describe('K 线', () => {
   it('给了 end：只要 end 之前的', async () => {
     const source = await connect()
     const end = utc('2026-09-30T00:00:00')
-    const bars = await source.feed.getBars({ symbol: '600519@sse', interval: 'D', end, limit: 10, signal })
+    const bars = await source.feed!.getBars({ symbol: '600519@sse', interval: 'D', end, limit: 10, signal })
     expect(bars).toHaveLength(10)
     expect(bars.at(-1)!.time).toBe(end)
   })
 
   it('分钟线只有最近 320 根，更早的返回空（图表当到头了），不补假柱', async () => {
     const source = await connect()
-    const bars = await source.feed.getBars({ symbol: '300750@szse', interval: 'M5', limit: 10, signal })
+    const bars = await source.feed!.getBars({ symbol: '300750@szse', interval: 'M5', limit: 10, signal })
     expect(bars).toHaveLength(10)
     expect(bars.at(-1)!.time).toBe(utc('2026-10-22T06:55:00'))
-    const older = await source.feed.getBars({
+    const older = await source.feed!.getBars({
       symbol: '300750@szse',
       interval: 'M5',
       end: utc('2026-09-01T00:00:00'),
@@ -144,7 +144,7 @@ describe('K 线', () => {
 
   it('北交所走东方财富', async () => {
     const source = await connect()
-    const bars = await source.feed.getBars({ symbol: '920992@bse', interval: 'D', limit: 3, signal })
+    const bars = await source.feed!.getBars({ symbol: '920992@bse', interval: 'D', limit: 3, signal })
     expect(bars).toHaveLength(3)
     expect(paths('/tencent/')).toEqual([])
     expect(paths('/eastmoney/')[0]).toContain('secid=0.920992&klt=101&fqt=0')
@@ -153,21 +153,21 @@ describe('K 线', () => {
   it('腾讯失败时用东方财富补；两家都失败时报两家的原因', async () => {
     const source = await connect()
     fake!.fail('tencent', 500)
-    const bars = await source.feed.getBars({ symbol: '600519@sse', interval: 'D', limit: 3, signal })
+    const bars = await source.feed!.getBars({ symbol: '600519@sse', interval: 'D', limit: 3, signal })
     expect(bars).toHaveLength(3)
     expect(paths('/eastmoney/')[0]).toContain('secid=1.600519')
     fake!.fail('eastmoney', 403)
-    await expect(source.feed.getBars({ symbol: '000001@szse', interval: 'D', limit: 3, signal })).rejects.toThrow(
+    await expect(source.feed!.getBars({ symbol: '000001@szse', interval: 'D', limit: 3, signal })).rejects.toThrow(
       /腾讯.*备源也没取到：东方财富：上游拒绝（403）/,
     )
   })
 
   it('不提供的周期、不是 A 股的品种直接说', async () => {
     const source = await connect()
-    await expect(source.feed.getBars({ symbol: '600519@sse', interval: 'H4', limit: 3, signal })).rejects.toThrow(
+    await expect(source.feed!.getBars({ symbol: '600519@sse', interval: 'H4', limit: 3, signal })).rejects.toThrow(
       '不提供这个周期',
     )
-    await expect(source.feed.getBars({ symbol: 'BTCUSDT@binance', interval: 'D', limit: 3, signal })).rejects.toThrow(
+    await expect(source.feed!.getBars({ symbol: 'BTCUSDT@binance', interval: 'D', limit: 3, signal })).rejects.toThrow(
       '不是 A 股的品种',
     )
   })
@@ -176,7 +176,7 @@ describe('K 线', () => {
     const source = await connect()
     const bars: number[] = []
     const statuses: [boolean, string | undefined][] = []
-    const stop = source.feed.subscribeBars(
+    const stop = source.feed!.subscribeBars(
       { symbol: '600519@sse', interval: 'D' },
       (bar) => bars.push(bar.time),
       (live, message) => statuses.push([live, message]),
@@ -187,7 +187,7 @@ describe('K 线', () => {
     fake!.fail('tencent', 500)
     fake!.fail('eastmoney', 500)
     const failed: [boolean, string | undefined][] = []
-    const stopFailed = source.feed.subscribeBars(
+    const stopFailed = source.feed!.subscribeBars(
       { symbol: '000001@szse', interval: 'D' },
       () => {},
       (live, message) => failed.push([live, message]),

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
+import { datasetSpecSchema } from './dataset.ts'
 import type { Role } from './trading.ts'
 
 // 前端与本机服务之间的线上约定（#324，决策记录 0020；说明见 docs/architecture/local-service.md）。
@@ -48,15 +49,24 @@ export const CAPABILITY_IDS = [
   'account',
   /** 能通过本机服务下单（#405 起声明，但只读这一版一直是 ok: false；下单要等执行网关）。 */
   'trading',
+  /** 能按数据集取表（query.get，#441，决策记录 0030）；提供哪些数据集写在 SourceInfo.datasets。 */
+  'query',
 ] as const
 export type CapabilityId = (typeof CAPABILITY_IDS)[number]
 
-/** 缺什么的原因：not_configured 缺 Key 或没登录；source_unsupported 这个源本来就没有；tier_insufficient 套餐不够；disconnected 源现在断了；error 其他。 */
+/**
+ * 缺什么、取不到的原因：not_configured 缺 Key 或没登录；source_unsupported 这个源本来就没有；tier_insufficient 套餐不够；disconnected 源现在断了（未连接）；
+ * 后四个是数据集取不到时（query.get，dataset.ts）：timeout 上游超时；format_changed 上游格式变了；non_trading_day 非交易日；not_ready 数据还没出。error 其他。
+ */
 export const REASON_CODES = [
   'not_configured',
   'source_unsupported',
   'tier_insufficient',
   'disconnected',
+  'timeout',
+  'format_changed',
+  'non_trading_day',
+  'not_ready',
   'error',
 ] as const
 export type ReasonCode = (typeof REASON_CODES)[number]
@@ -108,11 +118,22 @@ export const sourceInfoSchema = z.object({
   capabilities: z.record(z.enum(CAPABILITY_IDS), capabilitySchema),
   /** 回放里各类产品的历史；没写的产品（和没写这一项的数据源，如模拟市场）回放时逐笔全程都有。 */
   replayHistory: z.array(replayHistorySchema).max(16).optional(),
+  /** 能提供的数据集（能力 query）；没写就是没有。 */
+  datasets: z.array(datasetSpecSchema).max(256).optional(),
 })
 export type SourceInfo = z.infer<typeof sourceInfoSchema>
 
 /** 数据源有没有这项能力。 */
 export const hasCapability = (info: SourceInfo, id: CapabilityId): boolean => info.capabilities[id]?.ok === true
+
+/**
+ * 是不是行情源（有 K 线）：声明了 bars，哪怕现在断着（disconnected）也算；没写 bars、或写明本来就没有（source_unsupported）的
+ * 是只提供表格的数据源（只有数据集），前端不把它当行情源（不进品种路由，不让「有没有连上行情」变真）。
+ */
+export const servesBars = (info: SourceInfo): boolean => {
+  const bars = info.capabilities.bars
+  return bars !== undefined && (bars.ok || bars.reason?.code !== 'source_unsupported')
+}
 
 /**
  * 这类产品回放到 at 这一刻（墙钟 wall）还有没有逐笔：没有就只能按 K 线估算，给出估算用的最细周期与原因；有是 null。
@@ -242,6 +263,12 @@ export const OPS = {
     params: z
       .object({ ...sourceShape, symbol: text(64), start: finite, end: finite, group: finite.positive().optional() })
       .strict(),
+  },
+  // 按数据集取一张表（#441，决策记录 0030）：回一个 DatasetTable（dataset.ts）。参数由数据源按数据集的定义校验。推送型以后再加订阅。
+  'query.get': {
+    kind: 'request',
+    capability: 'query',
+    params: z.object({ ...sourceShape, dataset: text(64), params: z.record(z.unknown()) }).strict(),
   },
   // 账户（只读，#405）：先推一个 snapshot，之后推增量（形状见 account.ts）。没有回放：账户是真的，不是行情。
   // 只给 ui（#424）：账户的余额、持仓、委托不给 Agent 直接读。它由数据源的账户适配器供，不归交易模块，所以留在这张表里、不进 TRADING_OPS。
