@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { CN_POOLS, WireError, type ServiceClock } from '@katanaview/market/wire'
 import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
-import { UpstreamError } from './http.ts'
+import { UpstreamError } from '../http.ts'
 import { ashareAdapter, ashareInfo } from './index.ts'
 import { parsePool, previousTradingDay, sealTime, stockRef } from './pools.ts'
 

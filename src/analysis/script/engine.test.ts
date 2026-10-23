@@ -62,6 +62,17 @@ export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, vol
     if (!result.ok) expect(result.error).toMatch(/not allowed: env\.seed/)
   })
 
+  it('input(i) 读第 i 个参数的值，越界是 NaN', async () => {
+    const module = await compiled(`
+export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void {
+  out(0, close * input(0))
+  out(1, input(5))
+}`)
+    const [scaled, missing] = runScript(module, bars([2]), 2, new Float64Array([3]))
+    expect([...scaled]).toEqual([6])
+    expect(Number.isNaN(missing[0])).toBe(true)
+  })
+
   it('没有导出 onBar 不放行', async () => {
     const result = await compileScript('export function tick(): void {}')
     expect(result).toEqual({ ok: false, error: 'missing export: onBar' })

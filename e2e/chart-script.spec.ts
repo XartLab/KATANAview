@@ -109,3 +109,59 @@ test('chart-script-timeout', async ({ page }) => {
   )
   await expect(page.locator('.kc-legend')).toContainText('timeout', { timeout: 30_000 })
 })
+
+test('chart-script-inputs', async ({ page }) => {
+  // 脚本声明的参数（照 Pine 的 input）在图层设置里调：长度改成 1，EMA 就是收盘价；线的颜色也在这里改。
+  const definition = script({
+    title: '脚本 EMA',
+    inputs: [{ key: 'length', title: '长度', type: 'int', default: 20, min: 1, max: 500 }],
+    outputs: [{ title: 'EMA', kind: 'line', color: '#00ff00' }],
+    source: `
+let ema: f64 = NaN
+export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void {
+  const k = 2.0 / (input(0) + 1.0)
+  ema = isNaN(ema) ? close : close * k + ema * (1.0 - k)
+  out(0, ema)
+}`,
+  })
+  await page.setViewportSize({ width: 1200, height: 600 })
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 1100,
+    height: 500,
+    toolbar: true,
+    settingsDock: true,
+    layers: [{ id: 's1', ref: 'script', hidden: false, script: definition }],
+  })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
+    timeout: 20_000,
+  })
+  // 图例写参数的值（照 TradingView「EMA 20」）。
+  await expect(page.locator('.kc-legend')).toContainText('脚本 EMA 20', { timeout: 30_000 })
+  const followsClose = () =>
+    page.evaluate(() => {
+      const chart = window.panelHarness.chart()!
+      const values = chart.studyData().find((study) => study.id === 's1')?.plots[0]?.values ?? []
+      const closes = chart
+        .mainSeries()
+        .bars()
+        .map((bar) => bar.close)
+      return values.length > 0 && values.every((value, index) => value === closes[index])
+    })
+  expect(await followsClose()).toBe(false)
+
+  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await page.locator('.kc-dock-object.is-menu').click()
+  await page
+    .getByRole('menu', { name: '设置对象' })
+    .getByRole('menuitemcheckbox', { name: /脚本 EMA/ })
+    .click()
+  const dock = page.locator('.kc-dock')
+  await expect(dock.getByLabel('EMA 的颜色')).toHaveValue('#00ff00')
+  const length = dock.getByRole('spinbutton', { name: '长度' })
+  await length.fill('1')
+  await length.press('Enter')
+  await expect.poll(followsClose, { timeout: 30_000 }).toBe(true)
+  await expect(page.locator('.kc-legend')).toContainText('脚本 EMA 1')
+})

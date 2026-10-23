@@ -17,6 +17,7 @@ import type { LinkBus } from './link-bus'
 import type { ActionResult, PanelAction, PanelInstance, Settings } from './types'
 import type { TargetAction, TargetPortfolio } from './targets'
 import type { Watchlist, WatchlistAction } from './watchlists'
+import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
 
 // 面板向宿主（工作区）要的东西只有这些：读跨工作区的个人偏好、切换指标收藏、改自选列表与告警；告警面板还要看见并开关
 // 各磁带面板的提醒；同组的图之间同步十字线与可见时间范围走 link 这条短暂通道。面板实例本身的修改仍只走 ctx.dispatch，
@@ -62,6 +63,8 @@ export type Prefs = {
   language: Language
   /** 回放模板（#163）：存下的回放设置，从回放控制条的「模板」里从头再开。 */
   replayTemplates: ReplayTemplate[]
+  /** 我的脚本（#182）：存下的指标脚本，从指标库的「我的脚本」里加到图上。 */
+  scripts: SavedScript[]
 }
 
 /** 面板看得到的工作区：每个工作区里有哪些面板、存着的回放会话（只读；会话的修改走 panelAction 的 replaySession）。 */
@@ -80,6 +83,8 @@ export type PanelHost = {
   /** 存一个回放模板（同名替换）；满了回失败。删按名字。 */
   saveReplayTemplate: (template: ReplayTemplate) => ActionResult
   removeReplayTemplate: (name: string) => void
+  /** 我的脚本的唯一修改入口：存（同一份脚本不重复存）、改名、删；存的结果 id 是那份脚本。 */
+  scriptLibraryAction: (action: ScriptLibraryAction) => ActionResult
   /** 开关一键交易（全局唯一，只有界面能改，Agent 改不了）。 */
   setOneTap: (on: boolean) => void
   /** 连上 / 断开一个数据源（连接窗的开关，也是图表空态「一键连接」的入口）。 */

@@ -31,10 +31,25 @@ msgstr ". "
 msgid "{0} / {1} 字"
 msgstr "{0} / {1} characters"
 
+#. placeholder {0}: check.definition.inputs.length
+#: src/panels/chart/MyScripts.tsx
+msgid "{0} 个参数"
+msgstr "{0} inputs"
+
 #. placeholder {0}: rows.length
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "{0} 个策略"
 msgstr "{0} strategies"
+
+#. placeholder {0}: check.definition.outputs.length
+#: src/panels/chart/MyScripts.tsx
+msgid "{0} 个输出"
+msgstr "{0} outputs"
+
+#. placeholder {0}: output.title
+#: src/analysis/script/study.ts
+msgid "{0} 的颜色"
+msgstr "{0} color"
 
 #. placeholder {0}: rows.length
 #: src/panels/chart/ObjectTreeDialog.tsx
@@ -149,6 +164,10 @@ msgstr "Parameters set by the agent:"
 msgid "Agent 给的指标脚本"
 msgstr "Indicator script from the agent"
 
+#: src/analysis/script/definition.ts
+msgid "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
+msgstr "inputs must be a list of at most {MAX_INPUTS} parameters"
+
 #: src/connections/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX live (real money)"
@@ -253,6 +272,10 @@ msgstr "Price"
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "保存"
 msgstr "Save"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "保存名字"
+msgstr "Save name"
 
 #: src/panels/journal/trip-excursion-view.ts
 msgid "偏宽"
@@ -377,7 +400,9 @@ msgstr "ChiNext"
 msgid "删除"
 msgstr "Delete"
 
+#. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
+#: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "删除：{0}"
 msgstr "Delete: {0}"
@@ -390,6 +415,10 @@ msgstr "Delete “{0}”"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "剧本"
 msgstr "Playbook"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "副图"
+msgstr "Own pane"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "加一张图表，对象树就列出它上面的指标和绘图。"
@@ -429,11 +458,64 @@ msgstr "Usage"
 msgid "历史缓存上限"
 msgstr "History cache limit"
 
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 default 要在 min 与 max 之间"
+msgstr "Input {index}: default must be between min and max"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 default 要是 options 里的一项"
+msgstr "Input {index}: default must be one of the options"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 default 要是 true 或 false"
+msgstr "Input {index}: default must be true or false"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 default 要是数"
+msgstr "Input {index}: default must be a number"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 default 要是整数"
+msgstr "Input {index}: default must be an integer"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_ 开头）"
+msgstr "Input {index}: key must be a unique name (starts with a letter, up to 24 letters, digits or underscores, not starting with color_)"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 min、max、step 要是数，min 不大于 max，step 大于 0"
+msgstr "Input {index}: min, max and step must be numbers, min no greater than max, step above 0"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 options 要有 2 到 {MAX_OPTIONS} 项，每项 1 到 32 个字"
+msgstr "Input {index}: options must have 2 to {MAX_OPTIONS} entries of 1 to 32 characters"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
+msgstr "Input {index}: title must be a name of 1 to {MAX_TITLE} characters"
+
+#. placeholder {0}: INPUT_TYPES.join(', ')
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 type 只能是 {0}"
+msgstr "Input {index}: type must be one of {0}"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "参数（加到图上后在图层设置里调）："
+msgstr "Inputs (adjust them in the layer settings once it's on the chart):"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/shell/HotkeySettingsPage.tsx
 msgid "取消"
 msgstr "Cancel"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "取消改名"
+msgstr "Cancel rename"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "叠主图"
+msgstr "Overlay"
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "叠在主图上，画："
@@ -467,6 +549,10 @@ msgstr "No chart in this link group"
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
 msgstr "Names can be up to {MAX_TAG_NAME} characters"
 
+#: src/analysis/script/library.ts
+msgid "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
+msgstr "The name must be 1 to {MAX_SCRIPT_NAME} characters"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "告警线颜色"
 msgstr "Alert line color"
@@ -487,6 +573,10 @@ msgstr "Exchange history fetched for replay is kept on this computer, so replayi
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "回放模板"
 msgstr "Replay templates"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "图上 {count}"
+msgstr "{count} on chart"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有指标。"
@@ -531,6 +621,10 @@ msgstr "Long"
 msgid "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
 msgstr "Save a replay's symbol, timeframe, start, replay step and speed, and practice it again from the start later."
 
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "存为我的脚本"
+msgstr "Save to My scripts"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存成模板"
 msgstr "Save as template"
@@ -555,6 +649,10 @@ msgstr "Definition"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "定义不合规，加不到图上："
 msgstr "The definition is invalid and can't be added to a chart:"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "定义不合规，加到图上后图例写原因"
+msgstr "Invalid definition; the legend says why once it's on a chart"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义不合规，放不进工作区："
@@ -606,9 +704,17 @@ msgstr "Stopped"
 msgid "已加到图上"
 msgstr "Added to chart"
 
+#: src/panels/chart/MyScripts.tsx
+msgid "已在图上"
+msgstr "On the chart"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "已存为「{trimmed}」"
 msgstr "Saved as “{trimmed}”"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "已存进我的脚本"
+msgstr "Saved to My scripts"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已实现"
@@ -753,6 +859,14 @@ msgstr "Reset: {0}"
 msgid "成交"
 msgstr "Fills"
 
+#: src/panels/chart/MyScripts.tsx
+msgid "我的脚本"
+msgstr "My scripts"
+
+#: src/analysis/script/library.ts
+msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
+msgstr "My scripts is full (at most {MAX_SAVED_SCRIPTS}); delete some first"
+
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "手续费"
@@ -831,7 +945,9 @@ msgstr "Search: action or key, e.g. screenshot, Alt+R"
 msgid "搜索快捷键"
 msgstr "Search shortcuts"
 
+#. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
+#: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "改名：{0}"
 msgstr "Rename: {0}"
@@ -872,6 +988,10 @@ msgstr "Type a number to change the interval, type to search a symbol, right-cli
 #: src/panels/chart/object-rows.ts
 msgid "新价格坐标轴"
 msgstr "New price scale"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "新名字"
+msgstr "New name"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "新错误类型，如：追高"
@@ -1063,6 +1183,10 @@ msgstr "No working orders"
 msgid "没有符合过滤条件的交易"
 msgstr "No trades match the filters"
 
+#: src/analysis/script/library.ts
+msgid "没有这个脚本"
+msgstr "No such script"
+
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "没有错误类型"
 msgstr "No mistake type"
@@ -1075,6 +1199,7 @@ msgstr "The browser blocked notifications: allow them in the site settings, then
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
 
+#: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "添加"
 msgstr "Add"
@@ -1130,6 +1255,10 @@ msgstr "P&L minus fees in the same currency ({0})"
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
 msgstr "Research"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "确认删除"
+msgstr "Confirm delete"
 
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -1283,8 +1412,8 @@ msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不�
 msgstr "System uses your browser's language and falls back to Chinese when it isn't supported. Switching doesn't reload the page."
 
 #: src/analysis/script/definition.ts
-msgid "输出 {index} 的 color 要是十六进制颜色（如 #e85a12）"
-msgstr "Output {index}: color must be a hex color (like #e85a12)"
+msgid "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
+msgstr "Output {index}: color must be #rrggbb (e.g. #e85a12)"
 
 #. placeholder {0}: OUTPUT_KINDS.join(', ')
 #: src/analysis/script/definition.ts

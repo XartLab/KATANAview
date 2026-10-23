@@ -65,7 +65,7 @@ describe('比较的品种', () => {
     expect(chartSpec.layerName?.(layer('a', { symbol: SIM2 }))).toBe('比较 SIM2USDT.P')
     expect(chartSpec.indicatorLayers?.(COMPARE_REF)).toBe(false)
     expect(chartSpec.indicatorLayers?.('rsi')).toBe(true)
-    expect(chartSpec.layerInputs?.(COMPARE_REF)).toBe(COMPARE_INPUTS)
+    expect(chartSpec.layerInputs?.({ id: 'l', ref: COMPARE_REF, hidden: false })).toBe(COMPARE_INPUTS)
     expect(COMPARE_INPUTS.map((input) => input.key)).toEqual(['axis', 'style', 'color'])
   })
 })

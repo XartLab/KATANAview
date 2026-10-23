@@ -15,7 +15,7 @@
 // - 量：K 线是手，科创板是股（symbols.ts 的 volumeScale）。K 线没有成交额。
 
 import type { Bar, Quote24h } from '@katanaview/market'
-import { decodeGbk, decodeJson, malformed, UpstreamError, type Provider } from './http.ts'
+import { decodeGbk, decodeJson, malformed, UpstreamError, type Provider } from '../http.ts'
 import { dailyBarTime, minuteBarTime } from './periods.ts'
 import { tencentSymbol, volumeScale, type AshareSymbol } from './symbols.ts'
 

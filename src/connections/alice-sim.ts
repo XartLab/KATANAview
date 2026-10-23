@@ -83,20 +83,22 @@ const TOOL_REPLY = [
 
 // 指标脚本（决策记录 0036）：问「指标」时交一个画 EMA 的脚本，对话里出脚本卡、点「加到图上」。
 const SIM_SCRIPT = {
-  title: '模拟 EMA 10',
+  title: '模拟 EMA',
   overlay: true,
+  inputs: [{ key: 'length', title: '长度', type: 'int', default: 10, min: 1, max: 500 }],
   outputs: [{ title: 'EMA', kind: 'line', color: '#00c8ff' }],
   source: [
     'let ema: f64 = NaN',
     'export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void {',
-    '  ema = isNaN(ema) ? close : close * (2.0 / 11.0) + ema * (9.0 / 11.0)',
+    '  const k = 2.0 / (input(0) + 1.0)',
+    '  ema = isNaN(ema) ? close : close * k + ema * (1.0 - k)',
     '  out(0, ema)',
     '}',
   ].join('\n'),
 }
 
 const SCRIPT_REPLY = [
-  '这是**模拟 Agent** 按脚本交的一个指标脚本，在主图上画一条 10 根的 EMA。按你的话现写脚本要连上本机的 OpenAlice。',
+  '这是**模拟 Agent** 按脚本交的一个指标脚本，在主图上画一条 EMA，长度默认 10 根，在图层设置里能调。按你的话现写脚本要连上本机的 OpenAlice。',
   '',
   '```katana-script',
   JSON.stringify(SIM_SCRIPT),

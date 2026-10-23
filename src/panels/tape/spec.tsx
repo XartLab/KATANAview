@@ -386,7 +386,7 @@ export const tapeSpec: PanelSpec = {
   Body: TapeBody,
   // 提醒存成图层（tape-alerts.ts）：设置窗里一条一页。
   layerName: (layer) => (layer.ref === ALERT_REF ? '提醒' : layer.ref),
-  layerInputs: (ref) => (ref === ALERT_REF ? ALERT_INPUTS : '不认识的图层'),
+  layerInputs: (layer) => (layer.ref === ALERT_REF ? ALERT_INPUTS : '不认识的图层'),
   layerCopy: { show: '启用这条提醒', remove: '删掉这条提醒' },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
 }

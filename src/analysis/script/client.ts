@@ -44,9 +44,14 @@ function ensureWorker(): Worker {
 }
 
 /** 编译（Worker 里按源码缓存）并跑一遍；bars 随消息转移，调用方之后不能再用它。 */
-export function runInWorker(source: string, bars: Float64Array, slots: number): Promise<RunResult> {
+export function runInWorker(
+  source: string,
+  bars: Float64Array,
+  slots: number,
+  inputs: Float64Array = new Float64Array(0),
+): Promise<RunResult> {
   const id = next++
-  const message: ToScript = { type: 'run', id, source, bars, slots }
+  const message: ToScript = { type: 'run', id, source, bars, slots, inputs }
   return new Promise((resolve) => {
     pending.set(id, { resolve, timer: null })
     ensureWorker().postMessage(message, [bars.buffer])

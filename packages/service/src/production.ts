@@ -7,9 +7,12 @@
 
 import { join } from 'node:path'
 import type { HistoryCacheControl } from '@katanaview/market/wire'
-import { ashareAdapter } from './exchanges/ashare/index.ts'
+import type { CredentialAdmin } from './credential-admin.ts'
+import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
+import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
+import { createCustomSources } from './exchanges/custom/sources.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
 import { createServiceHistoryCache } from './history-store.ts'
@@ -23,12 +26,28 @@ export type ProductionOptions = {
   log: (text: string, error?: unknown) => void
 }
 
-/** 数据源，加上历史缓存的管理口（交给 createService 的 historyCache）。 */
-export type ProductionSources = { sources: LiveSources; historyControl: HistoryCacheControl }
+/** 数据源，加上交给 createService 的几个管理口：历史缓存、密钥（交易所的和按配置接的数据源的 token）、按配置接的数据源（#450）。 */
+export type ProductionSources = {
+  sources: LiveSources
+  historyControl: HistoryCacheControl
+  credentials: () => readonly CredentialAdmin[]
+  dataSources: DataSourceAdmin
+}
 
 export function createProductionSources({ vault, dataDir, log }: ProductionOptions): ProductionSources {
   const { cache: historyCache, control: historyControl } = createServiceHistoryCache(dataDir, log)
+  // 按配置接的数据源（#450）：配置在数据目录的 data-sources/ 下，读完再进清单（sources.watch 推一次新的）。
+  // token 存在保险箱里（名字 source-<id>）。
+  const tokens = createSourceTokens(vault)
+  const custom = createCustomSources({
+    dataDir,
+    reserved: [OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID],
+    tokenOf: tokens.tokenOf,
+    log,
+  })
+  custom.load().catch((error: unknown) => log('data-sources could not be read', error))
   const sources = createLiveSources({
+    custom,
     vault,
     historyCache,
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
@@ -48,5 +67,10 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
           })
       : undefined,
   })
-  return { sources, historyControl }
+  return {
+    sources,
+    historyControl,
+    credentials: () => [...sources.credentials, ...tokens.admins(custom)],
+    dataSources: createDataSourceAdmin(custom, tokens),
+  }
 }

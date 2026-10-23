@@ -24,6 +24,8 @@ export type StudyInput =
   | (InputBase & { type: 'source'; default: Source })
   | (InputBase & { type: 'bool'; default: boolean })
   | (InputBase & { type: 'enum'; default: string; options: readonly (readonly [string, string])[] })
+  /** 颜色（照 Pine 的 input.color）：十六进制（#rgb、#rrggbb、#rrggbbaa），不合规的按默认；图例上不写。 */
+  | (InputBase & { type: 'color'; default: string })
   /** 表格行的先后（逗号分开的行键）：在图上拖行名改（见 StudyTable.order），参数窗里不出现。 */
   | (InputBase & { type: 'order'; default: string })
 

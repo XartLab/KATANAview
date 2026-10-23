@@ -128,6 +128,8 @@ ADX、成交量、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买�
 数框（`boxes`，实色的一格，可往上下挪几行、中间写字，什么图型都画）、点（`dots`，可往上下挪几个像素）、成交量分布（`profiles`，
 一个框里按行画横条，见下）、K 线涂色（`barColors`，照 ATAS 的 PaintBars）。
 
+指标的参数（`inputs`）有整数、小数（`int`、`float`，带上下限）、价格来源（`source`）、开关（`bool`）、选项（`enum`）、颜色（`color`，十六进制，照 Pine 的 `input.color`，不合规的按默认，图例上不写）和表格行的先后（`order`）；`resolveInputs` 按定义补默认值、夹到范围里。
+
 `compute(bars, inputs, env)` 的 `env.tick` 是图表的最小价位（`footprint.tickSize`，没给按价格精度）；按一档一档走的指标（衰竭、
 失衡比率、最大价位、成交量分布）用它，`computeStudy` 不给时是 0，按相邻的价位算。定义上 `range: 'visible'` 的指标按看得见的柱算：
 `env.visible` 是看得见的第一根、最后一根的序号，平移缩放后可见范围变了引擎就重算（别的指标不跟着重算，`env.visible` 是 null）。

@@ -30,7 +30,7 @@ scope.onmessage = async ({ data }) => {
   }
   scope.postMessage({ type: 'started', id: data.id })
   try {
-    const outputs = runScript(module.module, data.bars, data.slots)
+    const outputs = runScript(module.module, data.bars, data.slots, data.inputs)
     scope.postMessage(
       { type: 'result', id: data.id, outputs },
       outputs.map((column) => column.buffer),

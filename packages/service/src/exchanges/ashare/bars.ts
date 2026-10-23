@@ -8,7 +8,7 @@
 
 import type { Bar, BarsRequest, FeedStatusListener } from '@katanaview/market'
 import type { Eastmoney } from './eastmoney.ts'
-import { UpstreamError } from './http.ts'
+import { UpstreamError } from '../http.ts'
 import { beijingDate, isoDate, marketHours, periodOf, type Period } from './periods.ts'
 import { parseRef, type AshareSymbol } from './symbols.ts'
 import { DAILY_MAX, DAILY_SPAN_DAYS, MINUTE_MAX, type Tencent } from './tencent.ts'

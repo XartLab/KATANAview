@@ -118,10 +118,11 @@ test('alice-session-script', async ({ page }) => {
   })
   await input(page).fill('画一个均线指标')
   await page.keyboard.press('Enter')
-  const card = page.getByRole('group', { name: '模拟 EMA 10' })
+  const card = page.getByRole('group', { name: '模拟 EMA' })
   await expect(card).toBeVisible({ timeout: 10_000 })
   await expect(card).toContainText('叠在主图上')
   await expect(card).toContainText('EMA · line')
+  await expect(card).toContainText('长度 = 10')
   // 源码收着，不摊在对话里。
   await expect(card.locator('pre')).not.toBeVisible()
   const drawn = () =>
@@ -138,4 +139,63 @@ test('alice-session-script', async ({ page }) => {
   await expect(card.getByRole('button', { name: '已加到图上' })).toBeDisabled()
   // 图上真的算出了这条线（第一次要下载编译器，给足时间）。
   await expect.poll(drawn, { timeout: 30_000 }).toBe(true)
+})
+
+test('alice-session-my-scripts', async ({ page }) => {
+  // 我的脚本（#182）：对话里的脚本卡「存为我的脚本」存进个人偏好；图表的指标库「我的脚本」里列出来，点一下加到图上，能改名、删。
+  await page.addInitScript((agent) => {
+    Object.assign(window, { harnessAgent: agent })
+  }, SIM_AGENT)
+  await openPanel(page, {
+    kind: 'aliceSession',
+    symbol: null,
+    width: 520,
+    height: 520,
+    peer: { kind: 'chart', symbol: SIM1 },
+  })
+  await input(page).fill('画一个均线指标')
+  await page.keyboard.press('Enter')
+  const card = page.getByRole('group', { name: '模拟 EMA' })
+  await expect(card).toBeVisible({ timeout: 10_000 })
+  await card.getByRole('button', { name: '存为我的脚本' }).click()
+  await expect(card.getByRole('button', { name: '已存进我的脚本' })).toBeDisabled()
+  expect(await page.evaluate(() => window.panelHarness.scripts().map((item) => item.name))).toEqual(['模拟 EMA'])
+
+  // 旁边那张图上按 / 打开指标库，切到「我的脚本」。
+  await page.locator('#pane2 .kc-chart-plot').focus()
+  await page.keyboard.press('/')
+  const library = page.getByRole('dialog', { name: '指标' })
+  await library.getByRole('group', { name: '来源' }).getByRole('button', { name: '我的脚本' }).click()
+  const row = library.getByRole('option', { name: '模拟 EMA' })
+  await expect(row).toContainText('叠主图 · 1 个输出 · 1 个参数')
+  await row.click()
+  await expect(library.getByRole('status')).toHaveText('已添加 模拟 EMA')
+  await expect(row).toContainText('图上 1')
+  // 改名：就地改，回车存。
+  await row.getByRole('button', { name: '改名：模拟 EMA' }).click()
+  await library.getByRole('textbox', { name: '新名字' }).fill('我的快线')
+  await page.keyboard.press('Enter')
+  const renamed = library.getByRole('option', { name: '我的快线' })
+  await expect(renamed).toBeVisible()
+  // 删：点一下变成「确认删除」，再点才删。
+  await renamed.getByRole('button', { name: '删除：我的快线' }).click()
+  await renamed.getByRole('button', { name: '确认删除' }).click()
+  await expect(library.getByRole('option')).toHaveCount(0)
+  expect(await page.evaluate(() => window.panelHarness.scripts())).toEqual([])
+  // 删了的只是存着的那份，图上的不动。
+  await page.keyboard.press('Escape')
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            window.panelHarness
+              .chart('harness2')
+              ?.studyData()
+              .some((study) => study.plots[0]?.values.some((value) => value !== null)) ?? false,
+        ),
+      // 第一次要下载编译器，给足时间。
+      { timeout: 30_000 },
+    )
+    .toBe(true)
 })

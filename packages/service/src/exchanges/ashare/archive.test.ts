@@ -9,7 +9,7 @@ import { WireError, type DatasetTable, type ServiceClock } from '@katanaview/mar
 import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { createArchive } from './archive.ts'
 import { AUCTION_KEY, recentTradingDays, startDailyArchive } from './daily.ts'
-import { UpstreamError } from './http.ts'
+import { UpstreamError } from '../http.ts'
 import { ashareAdapter } from './index.ts'
 
 const utc = (text: string) => Date.parse(`${text}Z`)

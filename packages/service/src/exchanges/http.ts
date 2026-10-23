@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 一家上游（腾讯、东方财富、通达信……）的请求口：每家单独排队限频、单独熔断（#462「稳定性」）。
+// 一家 HTTP 上游（A 股的腾讯、东方财富、通达信……，以后的自定义数据源 #450）的请求口：每家单独排队限频、单独熔断（#462「稳定性」）。
 // - 限频：两次请求之间至少 gapMs，再加 0 到 jitterMs 的随机抖动；串行发（前一个回来才发下一个），不并发。
 // - 熔断：连续 failLimit 次失败就停 coolMs，这段时间的请求直接失败、带上最后一次的原因（界面上显示原因，不拿样本冒充）；冷却过后放一个试探，成功就恢复。
 // - 403 不重试：上游的风控拒绝，接着发只会被封得更久（#447 调研笔记第 2 节）。熔断照样计数。
@@ -34,7 +34,13 @@ export type ProviderOptions = {
 
 export type ProviderHealth = { state: 'ok' | 'cooling'; failures: number; reason: string | null; until: number }
 
-export type RequestInit = { signal?: AbortSignal; headers?: Record<string, string> }
+export type RequestInit = {
+  signal?: AbortSignal
+  headers?: Record<string, string>
+  /** 不写是 GET；POST 时 body 是正文（自定义数据源，#450）。 */
+  method?: 'GET' | 'POST'
+  body?: string
+}
 
 export type Provider = {
   /**
@@ -101,7 +107,12 @@ export function createProvider(options: ProviderOptions): Provider {
     const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout
     let response: Response
     try {
-      response = await fetcher(url, { headers: { ...options.headers, ...init.headers }, signal })
+      response = await fetcher(url, {
+        method: init.method ?? 'GET',
+        headers: { ...options.headers, ...init.headers },
+        ...(init.body === undefined ? {} : { body: init.body }),
+        signal,
+      })
     } catch (error) {
       if (init.signal?.aborted) throw error
       return timeout.aborted

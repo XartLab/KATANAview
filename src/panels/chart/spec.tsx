@@ -89,7 +89,7 @@ import { bidAskFields, highLowFields, studyLabelFields } from './axis-values'
 import { lastPriceFields, lineChartFields, prevCloseFields } from './style-appearance'
 import { statusLineFields } from './status-line'
 import { timeAxisFields } from './time-axis'
-import { layerColor, layerInputs } from './studies'
+import { layerColor, layerDef, layerInputs } from './studies'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
 import { PRICE_SIDES, scaleEntries } from './price-scale'
 
@@ -1299,10 +1299,10 @@ export const chartSpec: PanelSpec = {
   layerName: (layer) =>
     isCompare(layer)
       ? `比较 ${parseSymbolRef(String(layer.params?.symbol ?? '')).code}`
-      : (indicatorDef(layer.ref)?.name ?? layer.ref),
+      : (indicatorDef(layer.ref)?.name ?? layerDef(layer)?.title ?? layer.ref),
   layerColor,
   indicatorLayers: (ref) => ref !== COMPARE_REF,
-  layerInputs: (ref) => (ref === COMPARE_REF ? COMPARE_INPUTS : layerInputs(ref)),
+  layerInputs: (layer) => (layer.ref === COMPARE_REF ? COMPARE_INPUTS : layerInputs(layer)),
   // 颜色按这是第几个比较品种从系列色里取，取 CSS 里的值存下（设置里看到的就是图上的）。
   compare: (symbol, scale, config) => {
     const color = getComputedStyle(document.documentElement)

@@ -7,7 +7,15 @@
 /** 一根 K 线在传进来的数组里占几格：time、open、high、low、close、volume。 */
 export const BAR_FIELDS = 6
 
-export type ToScript = { type: 'run'; id: number; source: string; bars: Float64Array; slots: number }
+/** inputs：参数的值，按声明的先后（脚本里 `input(i)` 读）。 */
+export type ToScript = {
+  type: 'run'
+  id: number
+  source: string
+  bars: Float64Array
+  slots: number
+  inputs: Float64Array
+}
 
 export type FromScript =
   /** 编译好了、开始跑：主线程从这时起计运行超时（第一次要先下载编译器，不算在里面）。 */

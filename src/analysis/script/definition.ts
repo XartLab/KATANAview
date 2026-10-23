@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 
-// 指标脚本的定义（决策记录 0036）：一段 AssemblyScript 源码 + 一份声明。声明说画什么（叠主图还是副图、每个输出槽画成什么、什么颜色），
-// 代码只往槽里写数。先校验声明，校验不过不编译。纯函数。
+// 指标脚本的定义（决策记录 0036）：一段 AssemblyScript 源码 + 一份声明。声明说画什么（叠主图还是副图、每个输出槽画成什么、什么颜色）
+// 和有哪些参数（图层设置里调），代码读参数、往槽里写数。先校验声明，校验不过不编译。纯函数。
 
 /** 指标脚本图层的 ref：定义文本存在图层的 script 上（图表面板与对话里的脚本卡共用）。 */
 export const SCRIPT_REF = 'script'
@@ -12,12 +12,25 @@ export type OutputKind = (typeof OUTPUT_KINDS)[number]
 
 export type ScriptOutput = { title: string; kind: OutputKind; color: string }
 
+export const INPUT_TYPES = ['int', 'float', 'bool', 'enum'] as const
+export type InputType = (typeof INPUT_TYPES)[number]
+
+/**
+ * 参数（照 Pine 的 input.int / input.float / input.bool / input.string(options)）：图层设置里调，脚本里 `input(i)` 读第 i 个的值。
+ * bool 读到 1 或 0，enum 读到选中的那项在 options 里的序号。int、float 没给 min、max 时不限（±1e9）。
+ */
+export type ScriptInput =
+  | { key: string; title: string; type: 'int' | 'float'; default: number; min: number; max: number; step: number }
+  | { key: string; title: string; type: 'bool'; default: boolean }
+  | { key: string; title: string; type: 'enum'; default: string; options: string[] }
+
 export type ScriptDefinition = {
   title: string
   /** 叠在主图上（价格坐标），否则开一格副图。 */
   overlay: boolean
   /** 第 i 个是 `out(i, 值)` 的那个槽。 */
   outputs: ScriptOutput[]
+  inputs: ScriptInput[]
   source: string
 }
 
@@ -25,9 +38,19 @@ export type ScriptCheck = { ok: true; definition: ScriptDefinition } | { ok: fal
 
 export const MAX_SCRIPT_CHARS = 32_000
 export const MAX_OUTPUTS = 16
+export const MAX_INPUTS = 16
 const MAX_TITLE = 64
-// 颜色只收十六进制（#rgb、#rrggbb、#rrggbbaa），跟图表的系列色写法一致。
-const COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i
+const UNBOUNDED = 1e9
+const MAX_OPTIONS = 16
+// 参数的键存进图层的参数表（键最长 32、字符串值最长 32，见 panels/kit/config.ts 的 isLayerParams）；color_ 开头的留给输出的颜色。
+const KEY = /^[a-z][a-z0-9_]{0,23}$/i
+const isOption = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim().length > 0 && value.length <= 32
+
+/** 第 index 个输出的颜色在图层参数表里的键（图层设置里改线的颜色，照 TradingView 的「样式」）。 */
+export const outputColorKey = (index: number) => `color_${index}`
+// 颜色只收 #rrggbb：图层设置里的取色器只认这一种（改线的颜色时从它开始）。
+const COLOR = /^#[0-9a-f]{6}$/i
 
 const isTitle = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= MAX_TITLE
@@ -50,8 +73,9 @@ export function checkScript(value: unknown): ScriptCheck {
       if (!OUTPUT_KINDS.includes(item.kind as OutputKind))
         problems.push(t`输出 ${index} 的 kind 只能是 ${OUTPUT_KINDS.join(', ')}`)
       if (typeof item.color !== 'string' || !COLOR.test(item.color))
-        problems.push(t`输出 ${index} 的 color 要是十六进制颜色（如 #e85a12）`)
+        problems.push(t`输出 ${index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）`)
     })
+  const inputs = checkInputs(record.inputs, problems)
   if (problems.length > 0) return { ok: false, problems }
   return {
     ok: true,
@@ -63,9 +87,83 @@ export function checkScript(value: unknown): ScriptCheck {
         kind: item.kind as OutputKind,
         color: item.color as string,
       })),
+      inputs,
       source: record.source as string,
     },
   }
+}
+
+const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+
+function checkInputs(value: unknown, problems: string[]): ScriptInput[] {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || value.length > MAX_INPUTS) {
+    problems.push(t`inputs 要是最多 ${MAX_INPUTS} 个参数的清单`)
+    return []
+  }
+  const seen = new Set<string>()
+  return value.flatMap((input: unknown, index): ScriptInput[] => {
+    const item = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
+    const before = problems.length
+    const key = item.key
+    if (typeof key !== 'string' || !KEY.test(key) || key.startsWith('color_') || seen.has(key))
+      problems.push(
+        t`参数 ${index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_ 开头）`,
+      )
+    else seen.add(key)
+    if (!isTitle(item.title)) problems.push(t`参数 ${index} 的 title 要是 1 到 ${MAX_TITLE} 个字的名字`)
+    const type = item.type as InputType
+    if (!INPUT_TYPES.includes(type)) {
+      problems.push(t`参数 ${index} 的 type 只能是 ${INPUT_TYPES.join(', ')}`)
+      return []
+    }
+    if (type === 'bool') {
+      if (typeof item.default !== 'boolean') problems.push(t`参数 ${index} 的 default 要是 true 或 false`)
+      return problems.length > before
+        ? []
+        : [{ key: key as string, title: (item.title as string).trim(), type, default: item.default as boolean }]
+    }
+    if (type === 'enum') {
+      const options = item.options
+      if (!Array.isArray(options) || options.length < 2 || options.length > MAX_OPTIONS || !options.every(isOption))
+        problems.push(t`参数 ${index} 的 options 要有 2 到 ${MAX_OPTIONS} 项，每项 1 到 32 个字`)
+      else if (typeof item.default !== 'string' || !options.includes(item.default))
+        problems.push(t`参数 ${index} 的 default 要是 options 里的一项`)
+      return problems.length > before
+        ? []
+        : [
+            {
+              key: key as string,
+              title: (item.title as string).trim(),
+              type,
+              default: item.default as string,
+              options: options as string[],
+            },
+          ]
+    }
+    const min = item.min === undefined ? -UNBOUNDED : item.min
+    const max = item.max === undefined ? UNBOUNDED : item.max
+    const step = item.step === undefined ? (type === 'int' ? 1 : 0.1) : item.step
+    if (!isNumber(item.default)) problems.push(t`参数 ${index} 的 default 要是数`)
+    else if (type === 'int' && !Number.isInteger(item.default)) problems.push(t`参数 ${index} 的 default 要是整数`)
+    if (!isNumber(min) || !isNumber(max) || min > max || !isNumber(step) || step <= 0)
+      problems.push(t`参数 ${index} 的 min、max、step 要是数，min 不大于 max，step 大于 0`)
+    else if (isNumber(item.default) && (item.default < min || item.default > max))
+      problems.push(t`参数 ${index} 的 default 要在 min 与 max 之间`)
+    return problems.length > before
+      ? []
+      : [
+          {
+            key: key as string,
+            title: (item.title as string).trim(),
+            type,
+            default: item.default as number,
+            min: min as number,
+            max: max as number,
+            step: step as number,
+          },
+        ]
+  })
 }
 
 /** 存在图层上的是 JSON 文本。 */

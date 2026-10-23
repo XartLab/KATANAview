@@ -10,7 +10,7 @@ import {
   type DatasetSpec,
   type DatasetTable,
 } from '@katanaview/market/wire'
-import { UpstreamError } from './http.ts'
+import { UpstreamError } from '../http.ts'
 import { beijingDate } from './periods.ts'
 import type { Sina } from './sina.ts'
 import { kindOf, parseRef, refOf } from './symbols.ts'

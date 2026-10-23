@@ -18,7 +18,7 @@ import {
   type DatasetTable,
 } from '@katanaview/market/wire'
 import type { PackageDay } from './directory.ts'
-import { UpstreamError } from './http.ts'
+import { UpstreamError } from '../http.ts'
 import { marketHours } from './periods.ts'
 import { refOf, toInstrument, tencentSymbol, type AshareSymbol } from './symbols.ts'
 import { QUOTE_BATCH, type Tencent, type TencentQuote } from './tencent.ts'
