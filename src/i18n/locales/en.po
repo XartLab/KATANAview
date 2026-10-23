@@ -12,6 +12,11 @@ msgctxt "列举"
 msgid "、"
 msgstr ", "
 
+#: src/panels/alice-session/ToolCard.tsx
+msgctxt "清单分隔符"
+msgid "、"
+msgstr ", "
+
 #: src/panels/kit/summary-text.ts
 msgid "；"
 msgstr "; "
@@ -45,9 +50,34 @@ msgstr "{code} {frame}, latest bar {when}: open {open}, high {high}, low {low}, 
 msgid "{code} {frame}：未连接"
 msgstr "{code} {frame}: not connected"
 
+#: src/panels/alice-session/ToolCard.tsx
+msgid "{count} 个组件，数来自平台函数 {names}"
+msgstr "{count} components, numbers from platform functions {names}"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "{count} 个组件，没有用平台函数"
+msgstr "{count} components, no platform functions"
+
 #: src/connections/engine.ts
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
 msgstr "{halted}. Once you have checked, run engine --resume on this machine and restart the node."
+
+#: src/ui/DateTimeInput.tsx
+msgid "{label}的日历"
+msgstr "{label} calendar"
+
+#: src/ui/DateTimeInput.tsx
+msgid "{label}的日期"
+msgstr "{label} date"
+
+#: src/ui/DateTimeInput.tsx
+msgid "{label}的时刻"
+msgstr "{label} time"
+
+#. placeholder {0}: badge.limitPercent
+#: src/ui/use-badge-names.ts
+msgid "{name}：涨跌幅 {0}%"
+msgstr "{name}: price limit {0}%"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
@@ -57,6 +87,14 @@ msgstr "{shown} is already used by {names}; not saved"
 msgid "「{name}」（{scope}）"
 msgstr "\"{name}\" ({scope})"
 
+#: src/panels/alice-session/ToolCard.tsx
+msgid "Agent 给的分析工具"
+msgstr "Analysis tool from the agent"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "Agent 给的参数："
+msgstr "Parameters set by the agent:"
+
 #: src/connections/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX live (real money)"
@@ -64,6 +102,14 @@ msgstr "OKX live (real money)"
 #: src/connections/engine.ts
 msgid "OKX 模拟盘"
 msgstr "OKX demo"
+
+#: src/ui/DateTimeInput.tsx
+msgid "上个月"
+msgstr "Previous month"
+
+#: src/ui/DateTimeInput.tsx
+msgid "下个月"
+msgstr "Next month"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
@@ -158,6 +204,14 @@ msgstr "Sources: {0}"
 msgid "出错"
 msgstr "Faulted"
 
+#: src/panels/alice-session/ToolCard.tsx
+msgid "分析工具（不合规）"
+msgstr "Analysis tool (invalid)"
+
+#: src/ui/use-badge-names.ts
+msgid "创业板"
+msgstr "ChiNext"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除"
 msgstr "Delete"
@@ -166,6 +220,10 @@ msgstr "Delete"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除「{0}」"
 msgstr "Delete “{0}”"
+
+#: src/ui/use-badge-names.ts
+msgid "北交所"
+msgstr "Beijing Stock Exchange"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
@@ -230,6 +288,14 @@ msgstr "Save as template"
 msgid "存过的回放模板"
 msgstr "Saved replay templates"
 
+#: src/panels/alice-session/ToolCard.tsx
+msgid "定义"
+msgstr "Definition"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "定义不合规，放不进工作区："
+msgstr "The definition is invalid and can't be placed on the workspace:"
+
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "实时盘口未连接"
@@ -263,6 +329,10 @@ msgstr "Realized"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
 msgstr "Changed"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "已放到工作区"
+msgstr "Added to workspace"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "已替换「{trimmed}」"
@@ -399,6 +469,10 @@ msgstr "Change"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "改键：{0}"
 msgstr "Change: {0}"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "放到工作区"
+msgstr "Add to workspace"
 
 #: src/panels/chart/replay-coverage.ts
 msgid "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
@@ -599,6 +673,10 @@ msgstr "Language"
 msgid "研究"
 msgstr "Research"
 
+#: src/ui/use-badge-names.ts
+msgid "科创板"
+msgstr "STAR Market"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "Short"
@@ -689,10 +767,22 @@ msgstr "This shows how heavily orders rest in the book, not trades"
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "This bar can't be saved as a template: the start must be before the latest bar, and the data source must be connected."
 
+#: src/ui/use-badge-names.ts
+msgid "退市风险警示"
+msgstr "Delisting risk warning"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "退役"
 msgstr "Retired"
 
+#: src/ui/DateTimeInput.tsx
+msgid "选{label}的日期"
+msgstr "Pick {label} date"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"
 msgstr "Degraded"
+
+#: src/ui/use-badge-names.ts
+msgid "风险警示"
+msgstr "Risk warning (ST)"

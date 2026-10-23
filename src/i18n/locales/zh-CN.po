@@ -12,6 +12,11 @@ msgctxt "列举"
 msgid "、"
 msgstr "、"
 
+#: src/panels/alice-session/ToolCard.tsx
+msgctxt "清单分隔符"
+msgid "、"
+msgstr "、"
+
 #: src/panels/kit/summary-text.ts
 msgid "；"
 msgstr "；"
@@ -45,9 +50,34 @@ msgstr "{code} {frame}，最新一根 {when}：开 {open}，高 {high}，低 {lo
 msgid "{code} {frame}：未连接"
 msgstr "{code} {frame}：未连接"
 
+#: src/panels/alice-session/ToolCard.tsx
+msgid "{count} 个组件，数来自平台函数 {names}"
+msgstr "{count} 个组件，数来自平台函数 {names}"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "{count} 个组件，没有用平台函数"
+msgstr "{count} 个组件，没有用平台函数"
+
 #: src/connections/engine.ts
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
 msgstr "{halted}；确认后在本机跑 engine --resume 再重启节点"
+
+#: src/ui/DateTimeInput.tsx
+msgid "{label}的日历"
+msgstr "{label}的日历"
+
+#: src/ui/DateTimeInput.tsx
+msgid "{label}的日期"
+msgstr "{label}的日期"
+
+#: src/ui/DateTimeInput.tsx
+msgid "{label}的时刻"
+msgstr "{label}的时刻"
+
+#. placeholder {0}: badge.limitPercent
+#: src/ui/use-badge-names.ts
+msgid "{name}：涨跌幅 {0}%"
+msgstr "{name}：涨跌幅 {0}%"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
@@ -57,6 +87,14 @@ msgstr "{shown} 已经给了{names}，没有存"
 msgid "「{name}」（{scope}）"
 msgstr "「{name}」（{scope}）"
 
+#: src/panels/alice-session/ToolCard.tsx
+msgid "Agent 给的分析工具"
+msgstr "Agent 给的分析工具"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "Agent 给的参数："
+msgstr "Agent 给的参数："
+
 #: src/connections/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX 实盘（真钱）"
@@ -64,6 +102,14 @@ msgstr "OKX 实盘（真钱）"
 #: src/connections/engine.ts
 msgid "OKX 模拟盘"
 msgstr "OKX 模拟盘"
+
+#: src/ui/DateTimeInput.tsx
+msgid "上个月"
+msgstr "上个月"
+
+#: src/ui/DateTimeInput.tsx
+msgid "下个月"
+msgstr "下个月"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
@@ -158,6 +204,14 @@ msgstr "出处：{0}"
 msgid "出错"
 msgstr "出错"
 
+#: src/panels/alice-session/ToolCard.tsx
+msgid "分析工具（不合规）"
+msgstr "分析工具（不合规）"
+
+#: src/ui/use-badge-names.ts
+msgid "创业板"
+msgstr "创业板"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除"
 msgstr "删除"
@@ -166,6 +220,10 @@ msgstr "删除"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除「{0}」"
 msgstr "删除「{0}」"
+
+#: src/ui/use-badge-names.ts
+msgid "北交所"
+msgstr "北交所"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
@@ -230,6 +288,14 @@ msgstr "存成模板"
 msgid "存过的回放模板"
 msgstr "存过的回放模板"
 
+#: src/panels/alice-session/ToolCard.tsx
+msgid "定义"
+msgstr "定义"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "定义不合规，放不进工作区："
+msgstr "定义不合规，放不进工作区："
+
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "实时盘口未连接"
@@ -263,6 +329,10 @@ msgstr "已实现"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
 msgstr "已改"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "已放到工作区"
+msgstr "已放到工作区"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "已替换「{trimmed}」"
@@ -399,6 +469,10 @@ msgstr "改键"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "改键：{0}"
 msgstr "改键：{0}"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "放到工作区"
+msgstr "放到工作区"
 
 #: src/panels/chart/replay-coverage.ts
 msgid "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
@@ -599,6 +673,10 @@ msgstr "界面语言"
 msgid "研究"
 msgstr "研究"
 
+#: src/ui/use-badge-names.ts
+msgid "科创板"
+msgstr "科创板"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "空"
@@ -689,10 +767,22 @@ msgstr "这是盘口挂单的热度，不是成交"
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 
+#: src/ui/use-badge-names.ts
+msgid "退市风险警示"
+msgstr "退市风险警示"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "退役"
 msgstr "退役"
 
+#: src/ui/DateTimeInput.tsx
+msgid "选{label}的日期"
+msgstr "选{label}的日期"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"
 msgstr "降级"
+
+#: src/ui/use-badge-names.ts
+msgid "风险警示"
+msgstr "风险警示"

@@ -65,10 +65,10 @@ Production dependencies of the application and the packages (`pnpm licenses list
 
 | License | Count | Packages other than MIT |
 | --- | ---: | --- |
-| MIT | 166 | |
+| MIT | 167 | |
 | BSD-3-Clause | 7 | `lit`, `lit-element`, `lit-html`, `@lit/context`, `@lit/reactive-element`, `@lit-labs/ssr-dom-shim`, `secure-json-parse` |
 | ISC | 5 | `d3-path`, `d3-shape`, `idb`, `lucide-react`, `zod-to-json-schema` |
-| Apache-2.0 | 3 | `@a2ui/react`, `@a2ui/web_core`, `@a2ui/markdown-it` |
+| Apache-2.0 | 11 | `@a2ui/react`, `@a2ui/web_core`, `@a2ui/markdown-it`, `react-aria-components`, `react-aria`, `react-stately`, `@internationalized/date`, `@internationalized/number`, `@internationalized/string`, `@react-types/shared`, `@swc/helpers` |
 | OFL-1.1 | 2 | `@fontsource-variable/inter`, `@fontsource/jetbrains-mono` |
 | 0BSD | 1 | `tslib` |
 | BSD-2-Clause | 1 | `entities` |
@@ -79,7 +79,8 @@ Production dependencies of the application and the packages (`pnpm licenses list
 The chart package depends on `three` (MIT, Copyright 2010-2026 three.js authors) and `@ixjb94/indicators` (MIT,
 Copyright 2022 IX JB; named in [`packages/chart/NOTICE`](packages/chart/NOTICE)). The chat panel is drawn with
 `@assistant-ui/react` (MIT, Copyright 2026 AgentbaseAI Inc.), which brings most of the extra MIT packages (Radix UI,
-zustand and others).
+zustand and others). The date and time inputs use `react-aria-components` and `@internationalized/date` (Apache-2.0,
+Copyright Adobe), which bring `react-aria`, `react-stately`, `@react-types/shared`, the other `@internationalized` packages and `@swc/helpers`.
 
 The web edition's program is a Node.js single executable: it carries the Node.js runtime (MIT, with the licenses of
 the libraries Node.js bundles), whose license text ships next to it as `LICENSE.node.txt`, and the local service's

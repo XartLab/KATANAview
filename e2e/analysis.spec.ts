@@ -81,3 +81,40 @@ test('analysis-empty', async ({ page }) => {
   })
   await expect(page.getByRole('status')).toContainText('自选列表「主力」里还没有品种')
 })
+
+// 对话里 Agent 交、人点了「放到工作区」的工具：定义存在面板设置里（#182），数照样由平台函数现算；坏了的照实说原因。
+const agentTool = {
+  title: '只看涨跌',
+  components: [
+    { id: 'root', component: 'Column', children: ['day'] },
+    {
+      id: 'day',
+      component: 'Readout',
+      label: '24 小时涨跌',
+      format: 'percent',
+      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'change24h' } },
+    },
+  ],
+}
+
+test('analysis-agent-tool', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'analysis',
+    symbol: SIM1,
+    group: 'A',
+    settings: { definition: JSON.stringify(agentTool) },
+  })
+  await expect(readout(page, '24 小时涨跌')).toHaveText(/^[+−]\d+\.\d\d%$/)
+  await expect(page.locator('.kc-an-readout')).toHaveCount(1)
+})
+
+test('analysis-agent-tool-broken', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'analysis',
+    symbol: SIM1,
+    group: 'A',
+    settings: { definition: '{"title":"x","components":[{"id":"root","component":"Iframe"}]}' },
+  })
+  await expect(page.getByRole('status')).toContainText('组件 root 的类型不在目录里：Iframe')
+  await expect(page.locator('.kc-an-readout')).toHaveCount(0)
+})

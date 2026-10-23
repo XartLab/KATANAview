@@ -18,6 +18,8 @@ import {
   type Category,
 } from '@katanaview/market'
 import { AssetIcon, assetName } from '../../ui/AssetIcon'
+import { Badges } from '../../ui/Badges'
+import { useBadges } from '../../ui/use-badge-names'
 import { useDirectory } from '../../connections/data-sources'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { Button } from '../../ui/Button'
@@ -32,6 +34,14 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
   const [open, setOpen] = useState(false)
   const symbol = ctx.instance.symbol
   const ref = symbol ? parseSymbolRef(symbol) : null
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const directory = useDirectory(connections)
+  const instrument =
+    symbol && directory?.status === 'ready' ? directory.instruments.find((item) => item.ref === symbol) : undefined
+  const badgeNames = useBadges(instrument)
+    .map((item) => item.text)
+    .join('，')
   const openSearch = (query?: string) => {
     setOpen(false)
     ctx.openDialog({ type: 'instruments', ...(query?.trim() ? { query: query.trim() } : {}) })
@@ -49,7 +59,7 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
         delay={200}
         closeDelay={150}
         className="kc-symbol-block"
-        aria-label={symbol ? `品种：${symbol}` : '选择品种'}
+        aria-label={symbol ? `品种：${symbol}${badgeNames ? `（${badgeNames}）` : ''}` : '选择品种'}
         onPointerDown={(event) => event.preventBaseUIHandler()}
         onMouseDown={(event) => event.preventBaseUIHandler()}
         onClick={(event) => {
@@ -59,7 +69,10 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
       >
         {/* 没选品种只写「选择品种」一行：小字写「未连接」会跟右上角的「已连接本机服务」打架（#352 评审）；交易所不知道时也不放「—」。 */}
         {ref?.venue?.name && <span className="kc-symbol-block-venue">{ref.venue.name}</span>}
-        <span className="kc-symbol-block-code">{ref?.code ?? '选择品种'}</span>
+        <span className="kc-symbol-block-code">
+          {ref?.code ?? '选择品种'}
+          <Badges instrument={instrument} />
+        </span>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={4}>
@@ -271,7 +284,10 @@ function QuickRows({
                   >
                     <AssetIcon base={row.base} size={22} />
                     <span className="kc-qs-row-main">
-                      <b>{row.base}</b>
+                      <span className="kc-qs-row-title">
+                        <b>{row.base}</b>
+                        <Badges instrument={lead.instrument} />
+                      </span>
                       <span>{assetName(row.base) ?? row.base}</span>
                     </span>
                     {lead.quote && (

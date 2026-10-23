@@ -466,3 +466,49 @@
   line-height: 1.5;
   text-wrap: pretty;
 }
+
+/* Agent 给的分析工具（#182）：跟回答卡同一种卡片，平铺在对话里，不钉在底部。 */
+.kc-chat-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: var(--bg-300);
+}
+.kc-chat-tool.is-invalid {
+  border-color: color-mix(in srgb, var(--signal-amber) 40%, transparent);
+}
+.kc-chat-tool .kc-chat-request-head svg {
+  width: 14px;
+  height: 14px;
+}
+.kc-chat-tool-problems {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1.5;
+}
+.kc-chat-tool-params {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-chat-tool-params code {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+}
+.kc-chat-tool-error {
+  align-self: center;
+  color: var(--signal-amber);
+  font: var(--text-data) var(--font-sans);
+}

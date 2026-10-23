@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { Trans, useLingui } from '@lingui/react/macro'
+import { useSelector } from '@tanstack/react-store'
+import { Blocks } from 'lucide-react'
+import { useContext, useId, useMemo, useState } from 'react'
+import type { DefinitionCheck } from '../../analysis/definition'
+import { agentParams, usedFunctions } from '../../analysis/reply-tools'
+import { Button } from '../../ui/Button'
+import { usePanelHost } from '../kit/host'
+import { PlaceToolContext } from './place-tool'
+
+// Agent 在回复里交的分析工具（#182、决策记录 0011）：先校验，合规的写清它用了哪些平台函数、哪些参数是 Agent 给的，
+// 人点「放到工作区」才生效（模型输出只是建议）；不合规的列出原因，不给按钮。定义原文收在可以点开的一行里。
+// 放进去的是一个分析组件面板，数在那里由平台函数现算；卡片本身不取数、不画数。
+// 「已放到工作区」看的是对话所在的工作区里有没有存着这份定义的分析组件面板：放进去以后对话面板的格子被切开、卡片会重画，不能只靠自己记着。
+
+export function ToolCard({ source, check }: { source: string; check: DefinitionCheck }) {
+  const { t } = useLingui()
+  const target = useContext(PlaceToolContext)
+  const host = usePanelHost()
+  const json = useMemo(() => (check.ok ? JSON.stringify(check.definition) : ''), [check])
+  const inWorkspace = useSelector(host.store, (state) =>
+    state.workspace.workspaces.some(
+      (workspace) =>
+        workspace.id === target?.workspaceId &&
+        workspace.layout.panes.some((pane) =>
+          pane.widgets.some((widget) => widget.kind === 'analysis' && widget.config.settings.definition === json),
+        ),
+    ),
+  )
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+  const placed = inWorkspace || result?.ok === true
+  const title = check.ok ? check.definition.title : t`分析工具（不合规）`
+  const titleId = useId()
+  return (
+    <section className={`kc-chat-tool${check.ok ? '' : ' is-invalid'}`} role="group" aria-labelledby={titleId}>
+      <header className="kc-chat-request-head">
+        <Blocks aria-hidden="true" />
+        <span className="kc-chat-request-kicker">
+          <Trans>Agent 给的分析工具</Trans>
+        </span>
+      </header>
+      <h3 id={titleId} className="kc-chat-request-title">
+        {title}
+      </h3>
+      {check.ok ? (
+        <Summary definition={check.definition} />
+      ) : (
+        <>
+          <p className="kc-chat-request-text">
+            <Trans>定义不合规，放不进工作区：</Trans>
+          </p>
+          <ul className="kc-chat-tool-problems">
+            {check.problems.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      <details className="kc-chat-step">
+        <summary>
+          <span>
+            <Trans>定义</Trans>
+          </span>
+        </summary>
+        <pre>{source}</pre>
+      </details>
+      {check.ok && target && (
+        <div className="kc-chat-request-actions">
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={placed}
+            onClick={() => {
+              const outcome = target.place(json)
+              setResult(outcome.ok ? { ok: true, text: t`已放到工作区` } : { ok: false, text: outcome.message })
+            }}
+          >
+            {placed ? t`已放到工作区` : t`放到工作区`}
+          </Button>
+          {result && !result.ok && (
+            <span className="kc-chat-tool-error" role="alert">
+              {result.text}
+            </span>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function Summary({ definition }: { definition: Extract<DefinitionCheck, { ok: true }>['definition'] }) {
+  const { t } = useLingui()
+  const functions = usedFunctions(definition)
+  const params = agentParams(definition)
+  const count = definition.components.length
+  const names = functions.join(t({ message: '、', context: '清单分隔符' }))
+  return (
+    <>
+      <p className="kc-chat-request-text">
+        {functions.length > 0 ? t`${count} 个组件，数来自平台函数 ${names}` : t`${count} 个组件，没有用平台函数`}
+      </p>
+      {params.length > 0 && (
+        <>
+          <p className="kc-chat-request-text">
+            <Trans>Agent 给的参数：</Trans>
+          </p>
+          <ul className="kc-chat-tool-params">
+            {params.map((param) => (
+              <li key={`${param.call}.${param.arg}=${param.value}`}>
+                <code>
+                  {param.call}.{param.arg} = {param.value}
+                </code>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  )
+}

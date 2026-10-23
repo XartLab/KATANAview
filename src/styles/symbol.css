@@ -964,6 +964,12 @@
   font-weight: 700;
   line-height: 1.2;
 }
+.kc-ss-asset-main .kc-ss-asset-title,
+.kc-qs-row-main .kc-qs-row-title {
+  display: flex;
+  align-items: baseline;
+  overflow: visible;
+}
 .kc-ss-asset-main span {
   overflow: hidden;
   color: var(--ink-300);
@@ -1506,16 +1512,6 @@
   color: var(--ink-200);
   font: var(--text-body) var(--font-sans);
   line-height: 16px;
-}
-.kc-goto-inputs {
-  display: flex;
-  gap: 8px;
-}
-.kc-goto-inputs .kc-goto-date {
-  width: 150px;
-}
-.kc-goto-inputs .kc-goto-time {
-  width: 104px;
 }
 /* 回放选日期里的「选第一个可用日」「选最早有逐笔的时刻」 */
 .kc-goto-actions {
