@@ -36,6 +36,16 @@ export const KNOWN: readonly KnownViolation[] = [
 type Found = { rule: string; impact: string; target: string; summary: string }
 
 async function scan(page: Page): Promise<Found[]> {
+  // 弹层升起的动画（透明度从 0 到 1）没走完时，axe 量到的是半透明叠出来的颜色，对比度会偶发地偏低。先等有限长的动画走完，
+  // 无限循环的（加载转圈）不等。
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  )
   const result = await new AxeBuilder({ page }).withTags(TAGS).analyze()
   return result.violations.flatMap((violation) =>
     violation.nodes.map((node) => ({

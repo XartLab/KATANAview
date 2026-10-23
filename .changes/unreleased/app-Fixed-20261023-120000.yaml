@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Truncated labels now show their full text on hover when you increase text spacing.** Names cut off with an ellipsis (such as watchlist symbols) show a tooltip with the complete text, and the toolbar symbol block grows with larger line spacing instead of clipping the exchange name."
+time: 2026-10-23T12:00:00Z
