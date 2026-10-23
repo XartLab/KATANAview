@@ -6,6 +6,8 @@ import {
   conditionText,
   expiryText,
   formatLevel,
+  logCsv,
+  repeatText,
   symbolCode,
   tapeAlertRows,
   timeText,
@@ -17,6 +19,8 @@ const alert = (id: string, patch: Partial<PriceAlert> = {}): PriceAlert => ({
   symbol: 'SIM1USDT.P@sim',
   condition: 'above',
   price: 96500,
+  upper: null,
+  window: null,
   repeat: 'once',
   expiresAt: null,
   note: '',
@@ -164,5 +168,28 @@ describe('磁带提醒进告警列表', () => {
         on: true,
       },
     ])
+  })
+
+  it('通道、移动类的条件写法；触发方式；触发记录导出 CSV（时刻 ISO、价不加千分位）', () => {
+    expect(conditionText(alert('a', { condition: 'enter', price: 95000, upper: 96000 }), 1)).toBe(
+      '进入通道 95,000.0–96,000.0',
+    )
+    expect(repeatText(alert('a', { repeat: 'minute' }))).toBe('每分钟最多一次')
+    const csv = logCsv([
+      {
+        id: 't',
+        alert: 'a',
+        symbol: 'SIM1USDT.P@sim',
+        condition: 'above',
+        price: 96500,
+        upper: null,
+        window: null,
+        at: 0,
+        last: 96512.5,
+      },
+    ])
+    const [head, row] = csv.trim().split('\n')
+    expect(head).toBe('时刻,品种,条件,成交价')
+    expect(row).toMatch(/^1970-01-01T\d\d:00:00(Z|[+-]\d\d:\d\d),SIM1USDT\.P@sim,上穿 96500,96512\.5$/)
   })
 })

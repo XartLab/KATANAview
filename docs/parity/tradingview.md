@@ -14,13 +14,13 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 143 | 18 | 123 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 6 | 25 | 106 | 2 | 0 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 21 | 18 | 4 | 21 | 0 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 24 | 16 | 3 | 21 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 18 | 7 | 4 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 41 | 20 | 24 | 5 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 12 | 12 | 30 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **274** | **115** | **312** | **123** | **2** |
+| **合计** | **826** | **280** | **111** | **310** | **123** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -714,10 +714,10 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 49 | Trading → Extended price line | 持仓/挂单线横贯全图 | 等后端 | 要订单与持仓 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 50 | Trading → Orders and positions alignment | 订单标签位置（右 / 左 / 中） | 等后端 | 要订单与持仓 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 51 | Trading → Show on screenshots | 截图包含订单/成交/持仓 | 等后端 | 要订单与持仓 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 52 | Alerts → Alert lines color | 警报线颜色 | 没有 | 告警线颜色固定琥珀色（LiveChart.tsx --signal-amber） | [#162] | https://www.tradingview.com/support/solutions/43000707656-how-can-i-change-the-color-of-the-alert-price-line/ |
-| 53 | Alerts → Only active alerts | 只显示生效的警报 | 部分 | 图上固定只画生效的告警，没有开关 | [#162] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 52 | Alerts → Alert lines color | 警报线颜色 | 有 | 设置 › 告警 › 告警线颜色（取色框，默认跟主题的琥珀色）（#535） | [#162] | https://www.tradingview.com/support/solutions/43000707656-how-can-i-change-the-color-of-the-alert-price-line/ |
+| 53 | Alerts → Only active alerts | 只显示生效的警报 | 有 | 设置 › 告警 › 只画生效的告警，关了不生效的也画，颜色淡、不能拖（#535） | [#162] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 54 | Alerts → Alert volume | 警报音量 | 有 | 菜单 › 设置 › 声音：音量与试听（所有提示音共用） | — | https://www.tradingview.com/support/solutions/43000740625-how-to-adjust-alert-volume/ |
-| 55 | Alerts → Automatically hide toasts | 弹窗 20 秒后自动隐藏 | 部分 | 告警弹窗 10 秒后自动收起（AlertToasts.tsx），没有开关 | [#162] | https://www.tradingview.com/support/solutions/43000737982-i-want-my-toasts-to-stay-visible-what-should-i-do/ |
+| 55 | Alerts → Automatically hide toasts | 弹窗 20 秒后自动隐藏 | 有 | 设置 › 告警 › 提示自动收起（开着 10 秒后收起，关了一直留着）；两条以上有「全部关掉」（#535） | [#162] | https://www.tradingview.com/support/solutions/43000737982-i-want-my-toasts-to-stay-visible-what-should-i-do/ |
 | 56 | Events → Ideas | 观点标记（按看多/看空/中性分绿/红/橙） | 没有 | 建议不做：TradingView 社区观点 | [#171] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 57 | Events → Dividends | 分红标记 | 等后端 | 要分红数据 | [#173] | https://www.tradingview.com/support/solutions/43000699500-dividend-summary/ |
 | 58 | Events → Stock splits | 拆股标记 | 等后端 | 要拆股数据 | [#173] | https://www.tradingview.com/support/solutions/43000629794-splits/ |
@@ -843,18 +843,18 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 70 | Watchlist (linked to chart) | 自选列表联动（点自选里的品种切换图表；有自选警报） | 有 | 自选面板跟图表选同一联动组：点行 / Enter / 上下键换图上品种；行上铃铛显示告警数 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 71 | Chart trading | 图上交易（在图上建单、管理止盈止损、预览订单、拖动改单） | 部分 | 只对回放账户（经 Execution Gateway）：图上买卖条、「+」菜单与右键菜单里的买卖两项挂限价 / 止损单，委托线与持仓线带标签条（方向、类型、数量、浮动盈亏）和 ✕，拖线改价，从持仓线往外拖出止盈止损，右键线取消 / 平仓 / 反手，成交画箭头；没有券商账户与实盘；订单预览、标签条颜色字号没有逐项核对：待核对 | [#172] | https://www.tradingview.com/features/ |
 | 72 | Paper Trading | 模拟交易 | 等后端 | 要账户与下单（经 Execution Gateway） | [#172] | https://www.tradingview.com/support/solutions/43000516466-paper-trading-main-functionality/ |
-| 73 | Price alerts | 价格警报（Crossing、Crossing up、Crossing down、Greater than、Less than） | 部分 | 告警只有上穿 / 下穿（kit/alerts.ts CONDITIONS）；缺 Crossing、Greater than、Less than | [#162] | https://www.tradingview.com/support/solutions/43000763313-how-to-use-price-alerts/ |
-| 74 | Technical alerts | 技术警报（再加 Entering / Exiting / Inside / Outside channel、Moving up / down、Moving up % / down %） | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
+| 73 | Price alerts | 价格警报（Crossing、Crossing up、Crossing down、Greater than、Less than） | 有 | 穿越、上穿、下穿、高于、低于（kit/alerts.ts CONDITIONS，#535）；高于、低于建好时已成立就触发，照 TradingView | [#162] | https://www.tradingview.com/support/solutions/43000763313-how-to-use-price-alerts/ |
+| 74 | Technical alerts | 技术警报（再加 Entering / Exiting / Inside / Outside channel、Moving up / down、Moving up % / down %） | 有 | 进入、离开、在通道内、在通道外；上涨、下跌、上涨 %、下跌 %（#535）。窗口按时间（1 分钟到 1 天）不按根数：告警跟账户走、不挂在某张图的周期上；窗口从开始盯这个品种起算 | [#162] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
 | 75 | Watchlist alerts | 自选警报（一个条件作用于自选里所有品种） | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000739708-watchlist-alerts-your-trading-edge/ |
 | 76 | Multi-condition alerts | 多条件警报 | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000761492-multi-condition-alerts/ |
-| 77 | Alert frequency | 触发频率（Once only / Once per bar / Once per bar close / Once per minute or every time） | 部分 | 一次 / 每次（kit/alerts.ts REPEATS）；缺每根一次、收线一次、每分钟一次 | [#162] | https://www.tradingview.com/support/solutions/43000474415-differences-between-alert-frequencies/ |
+| 77 | Alert frequency | 触发频率（Once only / Once per bar / Once per bar close / Once per minute or every time） | 部分 | 一次、每次、每分钟最多一次（#535）；缺每根一次、收线一次：要按交易所日历切 K 线，等 #193 | [#162] | https://www.tradingview.com/support/solutions/43000474415-differences-between-alert-frequencies/ |
 | 78 | Alert expiration | 有效期（普通最长 2 个月；Premium/Ultimate 可永久） | 有 | 建告警可选到期时间，也可不设 | — | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
-| 79 | Alert notifications | 通知渠道（App、Toast、Email、Webhook URL、Sound、Plain text） | 部分 | 页面内弹窗 + 提示音（所有标签页）；缺 App 推送、邮件、Webhook（要后端） | [#162] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
+| 79 | Alert notifications | 通知渠道（App、Toast、Email、Webhook URL、Sound、Plain text） | 部分 | 页面内弹窗 + 提示音（所有标签页）+ 系统通知（设置 › 告警，#535）；缺 App 推送、邮件、Webhook（要后端） | [#162] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
 | 80 | Alert presets | 警报预设 | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000774194-alert-presets/ |
 | 81 | Strategy alerts | 策略警报（Order fills / alert() / 两者都要） | 没有 | 没有策略 | [#162] | https://www.tradingview.com/support/solutions/43000481368-strategy-alerts/ |
 | 82 | Alerts on fundamentals | 基本面警报 | 等后端 | 要基本面数据 | [#173] | https://www.tradingview.com/support/solutions/43000786831-alerts-on-fundamentals/ |
 | 83 | Alert at preset time | 定时警报 | 没有 | — | [#162] | https://www.tradingview.com/support/solutions/43000698959-how-do-i-set-an-alert-at-a-preset-time/ |
-| 84 | Alert lines on chart | 图上的警报线（颜色可设；可只显示生效中的） | 部分 | 生效告警画成琥珀虚线，可拖改价、双击编辑（alert-lines.ts）；颜色固定，只画生效的 | [#162] | https://www.tradingview.com/support/solutions/43000707656-how-can-i-change-the-color-of-the-alert-price-line/ |
+| 84 | Alert lines on chart | 图上的警报线（颜色可设；可只显示生效中的） | 有 | 告警画成虚线，通道上下沿各一条，可拖改价、双击编辑（alert-lines.ts）；颜色、只画生效的在设置 › 告警（#535） | [#162] | https://www.tradingview.com/support/solutions/43000707656-how-can-i-change-the-color-of-the-alert-price-line/ |
 | 85 | Manage alerts | 警报管理器（右侧面板，含触发日志） | 有 | 告警面板：状态筛选、停止 / 恢复 / 编辑 / 删除、触发记录页 | — | https://www.tradingview.com/support/solutions/43000595311-manage-alerts/ |
 | 86 | Chart events | 图表事件（观点、分红、拆股、财报、新闻，见第 4 节 Events） | 等后端 | 没有；要事件数据 | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 87 | Symbol info dialog | 品种信息（库 action `showSymbolInfoDialog`） | 没有 | — | [#161] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |

@@ -2,7 +2,7 @@
 import type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
 import type { PriceAlert } from '../kit/alerts'
-import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
+import { ALERT_LINE, alertOfLine, syncAlertLines, type AlertLine } from './alert-lines'
 
 /** 记下建了、改了、摘了哪些线的假图表；drag 模拟用户拖线。 */
 function fakeChart() {
@@ -40,6 +40,8 @@ const alert = (id: string, patch: Partial<PriceAlert> = {}): PriceAlert => ({
   symbol: 'X@sim',
   condition: 'above',
   price: 100,
+  upper: null,
+  window: null,
   repeat: 'once',
   expiresAt: null,
   note: '',
@@ -50,12 +52,14 @@ const alert = (id: string, patch: Partial<PriceAlert> = {}): PriceAlert => ({
   ...patch,
 })
 
+const COLORS = { active: '#ffc03a', inactive: '#888888' }
+
 describe('图上的告警线', () => {
   it('每条告警一条能拖的虚线，价格轴上写「告警 ↑ / ↓」；拖着松手才交出新价', () => {
     const { chart, created, drag } = fakeChart()
     const lines = new Map<string, AlertLine>()
     const moved: [string, number][] = []
-    syncAlertLines(lines, [alert('a'), alert('b', { condition: 'below', price: 90 })], chart, '#ffc03a', (id, price) =>
+    syncAlertLines(lines, [alert('a'), alert('b', { condition: 'below', price: 90 })], chart, COLORS, (id, price) =>
       moved.push([id, price]),
     )
     expect(created).toEqual([
@@ -71,11 +75,37 @@ describe('图上的告警线', () => {
   it('告警变了：价格、条件改的改线，没了的摘掉并退订，新的加上', () => {
     const { chart, created, removed, listening } = fakeChart()
     const lines = new Map<string, AlertLine>()
-    syncAlertLines(lines, [alert('a'), alert('b')], chart, '#fff', () => {})
-    syncAlertLines(lines, [alert('a', { price: 120, condition: 'below' }), alert('c')], chart, '#fff', () => {})
+    syncAlertLines(lines, [alert('a'), alert('b')], chart, COLORS, () => {})
+    syncAlertLines(lines, [alert('a', { price: 120, condition: 'below' }), alert('c')], chart, COLORS, () => {})
     expect(lines.get('a')!.line.options()).toMatchObject({ price: 120, title: '告警 ↓' })
     expect(removed).toEqual([`${ALERT_LINE}b`])
     expect(listening()).toEqual([`${ALERT_LINE}a`, `${ALERT_LINE}c`])
     expect(created).toHaveLength(3)
+  })
+
+  it('通道上下沿各一条（拖上沿交出 upper）；上涨下跌没有线；不生效的淡色、不能拖，生效了换回来', () => {
+    const { chart, created, drag } = fakeChart()
+    const lines = new Map<string, AlertLine>()
+    const moved: [string, number, string][] = []
+    const channel = alert('c', { condition: 'inside', price: 90, upper: 110 })
+    syncAlertLines(
+      lines,
+      [channel, alert('m', { condition: 'up', price: 5, window: 60_000 }), alert('s', { status: 'stopped' })],
+      chart,
+      COLORS,
+      (id, price, edge) => moved.push([id, price, edge]),
+    )
+    expect(created.map(({ id, price, title, color, draggable }) => [id, price, title, color, draggable])).toEqual([
+      [`${ALERT_LINE}c`, 90, '告警 通道下沿', '#ffc03a', true],
+      [`${ALERT_LINE}c:upper`, 110, '告警 通道上沿', '#ffc03a', true],
+      [`${ALERT_LINE}s`, 100, '告警 ↑', '#888888', false],
+    ])
+    drag(`${ALERT_LINE}c:upper`, { phase: 'end', price: 115 })
+    expect(moved).toEqual([['c', 115, 'upper']])
+    expect(alertOfLine(`${ALERT_LINE}c:upper`)).toBe('c')
+    expect(alertOfLine('order:1')).toBeNull()
+    syncAlertLines(lines, [alert('s')], chart, COLORS, () => {})
+    expect(lines.get('s')!.line.options()).toMatchObject({ color: '#ffc03a', draggable: true })
+    expect([...lines.keys()]).toEqual(['s'])
   })
 })

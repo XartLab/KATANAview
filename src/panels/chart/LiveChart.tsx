@@ -33,7 +33,7 @@ import type { DisplayZone } from '../../time/zone'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { ALERT_LINE, syncAlertLines, type AlertLine } from './alert-lines'
+import { alertLineKey, alertOfLine, syncAlertLines, type AlertLine } from './alert-lines'
 import { bidAskShown, highLowColor, highLowShown, studyLabelsShown } from './axis-values'
 import { useBidAsk } from './bid-ask'
 import { canvasOptions, colorOrNull, withOpacity } from './canvas-appearance'
@@ -614,22 +614,29 @@ function useSettingsOnDoubleClick(api: ChartApi | null, ctx: PanelContext) {
   }, [api])
 }
 
-/** 图上的告警线（alert-lines.ts）：跟着这个品种生效的告警走；拖着松手存新价，双击打开编辑窗。 */
+/** 图上的告警线（alert-lines.ts）：跟着这个品种的告警与「设置 › 告警」走；拖着松手存新价，双击打开编辑窗。 */
 function useAlertLines(api: ChartApi | null, symbol: string, openDialog: PanelContext['openDialog']) {
   const host = usePanelHost()
   const alerts = useSelector(host.store, (state) => state.prefs.alerts.alerts)
+  const prefs = useSelector(host.store, (state) => state.prefs.alertPrefs)
+  const theme = useThemeRevision()
   const lines = useRef(new Map<string, AlertLine>())
-  const mine = alerts.filter((alert) => alert.symbol === symbol && alert.status === 'active')
-  // 线只在告警的价、条件变了（或换了图）时重画；画的时候读最新的告警与回调。
-  const signature = mine.map((alert) => `${alert.id}:${alert.price}:${alert.condition}`).join(',')
+  const mine = alerts.filter((alert) => alert.symbol === symbol && (!prefs.onlyActive || alert.status === 'active'))
+  // 线只在告警的价、条件、状态、颜色变了（或换了图、换了主题）时重画；画的时候读最新的告警与回调。
+  const signature = `${theme}|${prefs.lineColor}|${mine.map((alert) => `${alert.id}:${alert.price}:${alert.upper}:${alert.condition}:${alert.status}`).join(',')}`
   const sync = useEffectEvent((chart: ChartApi) => {
-    syncAlertLines(lines.current, mine, chart, token('--signal-amber', '#ffc03a'), (id, price) => {
-      const result = host.alertAction({ type: 'edit', id, patch: { price } })
+    const colors = {
+      active: prefs.lineColor ?? token('--signal-amber', '#ffc03a'),
+      inactive: token('--ink-300', '#8f887a'),
+    }
+    syncAlertLines(lines.current, mine, chart, colors, (id, price, edge) => {
+      const result = host.alertAction({ type: 'edit', id, patch: edge === 'upper' ? { upper: price } : { price } })
       if (result.ok) return
-      // 没存上（例：已经过了到期时间）：线放回告警原来的价，打开编辑窗填好拖到的价，在那里能看到为什么、改了再存。
+      // 没存上（例：已经过了到期时间、上沿拖到了下沿下面）：线放回告警原来的价，打开编辑窗，在那里能看到为什么、改了再存。
       const alert = host.store.get().prefs.alerts.alerts.find((item) => item.id === id)
-      if (alert) lines.current.get(id)?.line.applyOptions({ price: alert.price })
-      openDialog({ type: 'alert', id, price })
+      const back = edge === 'upper' ? alert?.upper : alert?.price
+      if (back != null) lines.current.get(alertLineKey(id, edge))?.line.applyOptions({ price: back })
+      openDialog(edge === 'upper' ? { type: 'alert', id } : { type: 'alert', id, price })
     })
   })
   useEffect(() => {
@@ -638,8 +645,8 @@ function useAlertLines(api: ChartApi | null, symbol: string, openDialog: PanelCo
   useEffect(() => {
     if (!api) return
     return api.subscribeDblClick((event) => {
-      if (event.hovered?.startsWith(ALERT_LINE))
-        openDialog({ type: 'alert', id: event.hovered.slice(ALERT_LINE.length) })
+      const id = alertOfLine(event.hovered)
+      if (id) openDialog({ type: 'alert', id })
     })
   }, [api, openDialog])
   // 图表一起拆掉时线不用一条条摘（引擎已经没了），只退订。
