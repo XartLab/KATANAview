@@ -5,8 +5,8 @@ import { useDirectory } from '../../connections/data-sources'
 import type { Ledger, BookInput } from '@katanaview/ledger'
 import { usePanelHost } from '../kit/host'
 import { readRecentBuys, sellableOf } from './book-sellable'
-import { readAccounts, readLiveOrders, readPositions, readSpecs } from '../ledger-tables/ledger-view'
-import { useInstrumentPlaces, useLedgerRead, useOwnQuote, usePrices } from '../ledger-tables/use-ledger'
+import { readAccounts, readLiveOrders, readPositions, readSpecs } from './ledger-view'
+import { useInstrumentPlaces, useLedgerRead, useOwnQuote, usePrices } from './use-ledger'
 
 // 仓位簿的输入（台账里的持仓、在途委托、账户、品种规格，加行情与品种目录）。仓位簿与再平衡台（#337）都从这里取，
 // 两张面板的聚合才吃同一份输入，页面上的数不会因为输入不同而分叉。

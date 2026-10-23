@@ -10,8 +10,8 @@ import {
 import type { DataColumn, Tone } from '../kit/DataTable'
 import { t } from '@lingui/core/macro'
 import { instrumentCode } from '../ledger-tables/ledger-view'
-import { formatDateTimeOrDash, formatDuration, pnlClass } from './journal-view'
-import { playbookLabel } from './PlaybookCell'
+import { formatDateTimeOrDash, formatDuration, pnlClass } from '../ledger-tables/journal-view'
+import { playbookLabel } from '../ledger-tables/PlaybookCell'
 import { tripMistakeNames, tripStatusText, type TripRow } from './trips-view'
 
 // 「交易」页的列（#575）：一笔一行。列 id 加 trips- 前缀（同一个面板里几张表的列 id 不能重）。

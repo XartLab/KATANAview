@@ -9,7 +9,7 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
-import { filterRows, sortRows, watchRow, type RowFilter } from './watchlist-model'
+import { filterRows, sortRows, watchRow, type RowFilter } from '../kit/watchlist-model'
 import { WatchlistTable } from './WatchlistTable'
 
 // 自选主体：列表里的品种拼上品种目录（名字、类型、精度）与实时 24 小时行情，按筛选与排序显示成表（WatchlistTable）。

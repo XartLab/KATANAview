@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Quote, Trade } from '@katanaview/chart'
-import { AUTO_SIZE, formatQuantity, type QuantityUnits, type SizeFormat } from '../kit/quantity-format'
+import { AUTO_SIZE, formatQuantity, type QuantityUnits, type SizeFormat } from './quantity-format'
 
 // 逐笔成交带（Tape）的模型：照 OpenMarket 的 Tape（2026-10-07 读自其用户指南），第二批照 ATAS Smart Tape（#36，
 // 2026-10-08 读自 help.atas.net 的 Smart Tape 说明与 docs.atas.net 的 CumulativeTrade）。

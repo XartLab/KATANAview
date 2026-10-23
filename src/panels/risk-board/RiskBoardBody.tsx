@@ -7,7 +7,7 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
-import { useRiskViews } from '../loss-limits/use-risk-views'
+import { useRiskViews } from '../ledger-tables/use-risk-views'
 import { RiskCellBox } from './RiskCellBox'
 import { riskBoard } from './risk-board-model'
 

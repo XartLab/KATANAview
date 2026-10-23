@@ -6,7 +6,7 @@ import { DataTable } from '../kit/DataTable'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
-import { TRIPS_SORT, tripsColumnSpecs } from './journal-columns'
+import { TRIPS_SORT, tripsColumnSpecs } from '../ledger-tables/journal-columns'
 import { tripsColumns } from './trips-columns'
 import type { TripRow } from './trips-view'
 

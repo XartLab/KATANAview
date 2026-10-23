@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { type AccountRiskView, LIMIT_INFO, type Level, type LimitKind } from '@katanaview/execution'
 import type { Account } from '@katanaview/ledger'
-import { currentText, isEstimate, limitText, lockBrief, ACTION_NAMES } from '../loss-limits/loss-limits-model'
+import { currentText, isEstimate, limitText, lockBrief, ACTION_NAMES } from '../ledger-tables/loss-limits-model'
 
 // 风险看板的格子（决策记录 0021，#338，设计卡 RiskBoard）：每条限额一格。把 Gateway 给的各账户的风险视图排成「最该看的在前」。
 // 设计卡的六条默认限额里，只有台账能算的在这里（总名义敞口、Top-1 集中度，再加日亏等）；保证金、行业集中度、VaR、日内回撤没有数据源，不画占位（决策记录 0005）。

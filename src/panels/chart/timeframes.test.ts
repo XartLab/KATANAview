@@ -3,7 +3,8 @@ import { frameLabel } from '@katanaview/market'
 import { describe, expect, it } from 'vite-plus/test'
 import { coerce } from '../kit/config'
 import type { FieldSpec, PanelAction, PanelContext, Settings } from '../kit/types'
-import { BAR_SIZES, TIMEFRAMES, timeframeLabel } from './shared'
+import { BAR_SIZES, timeframeLabel } from './shared'
+import { TIMEFRAMES } from '../kit/timeframe-presets'
 import {
   BAR_KINDS,
   INTERVAL_KEY_PATTERN,

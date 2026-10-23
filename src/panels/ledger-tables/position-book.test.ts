@@ -13,9 +13,16 @@ import {
   type BookInput,
 } from '@katanaview/ledger'
 import { BTC_PERP, T0, trade } from '@katanaview/ledger/testing'
-import { DASH, readAccounts, readLiveOrders, readPositions, readSpecs } from '../ledger-tables/ledger-view'
+import { DASH, readAccounts, readLiveOrders, readPositions, readSpecs } from './ledger-view'
 import { buildBook, startsExpanded, visibleRows, type BookRow, type BookView } from './position-book'
-import { inflightText, moneyText, nameText, positionColumns, sizeText, weightText } from './positions-columns'
+import {
+  inflightText,
+  moneyText,
+  nameText,
+  positionColumns,
+  sizeText,
+  weightText,
+} from '../positions/positions-columns'
 
 // 仓位簿的聚合规则（portfolio.md §2、PositionBook 卡）：每条规则一个用例，期望值是手算的。
 

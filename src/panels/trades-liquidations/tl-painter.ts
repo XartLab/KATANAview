@@ -2,7 +2,7 @@
 import type { Liquidation, Trade } from '@katanaview/chart'
 import type { PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import type { SizeFormat } from '../kit/quantity-format'
-import { mergeTrades } from '../tape/tape-model'
+import { mergeTrades } from '../kit/tape-model'
 import { drawFlow, type FlowPalette } from './tl-draw'
 import { liquidationRows, mergeNewestFirst, tradeRows, type FlowSection } from './tl-model'
 

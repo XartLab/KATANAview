@@ -4,7 +4,7 @@ import type { LedgerAction, LedgerResult, JournalRow, Account, Playbook } from '
 import { DataTable } from '../kit/DataTable'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { PanelContext } from '../kit/types'
-import { journalColumns, journalColumnSpecs, JOURNAL_SORT } from './journal-columns'
+import { journalColumns, journalColumnSpecs, JOURNAL_SORT } from '../ledger-tables/journal-columns'
 
 // 日志页（照 ATAS X Trading Journal 的 Journal 页，#232 实测）：每笔开平仓一行，用公共的数据表（kit/DataTable）。
 // 备注和剧本直接在格子里改，经 ledgerAction（trade.annotate，挂在平仓那笔成交上，同一笔平仓拆出的几行共用）。

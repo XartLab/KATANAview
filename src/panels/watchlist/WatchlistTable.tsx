@@ -38,7 +38,7 @@ import {
   type ColumnId,
   type Selection,
   type WatchRow,
-} from './watchlist-model'
+} from '../kit/watchlist-model'
 
 // 自选的表（照 OpenMarket Watchlist）：一行一个品种，点列头排序（按列表各自记住）。键盘照它的键位表：
 // ↑↓ 移一行并在图上打开、Home / End 到头到尾、Enter 打开、Delete / Backspace 移除、Esc 清掉选择；Shift / Ctrl 点选多行，
