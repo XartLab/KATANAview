@@ -19,6 +19,8 @@ function fakeCanvas() {
       texts.length = 0
     },
     fillRect() {},
+    measureText: (text: string) => ({ width: text.length * 7 }),
+    strokeText() {},
     fillText(text: string) {
       texts.push(text)
     },
@@ -59,6 +61,7 @@ const palette: DomPalette = {
   text: '#fff',
   price: '#ccc',
   muted: '#444',
+  background: '#000',
   bestLine: '#bbb',
   buys: '#00f',
   sells: '#f80',
