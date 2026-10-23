@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import type { Tag } from '@katanaview/ledger'
-import { formatPercent, formatPnl, pnlClass } from './journal-view'
+import { formatPercent, formatPnl, pnlClass } from '../ledger-tables/journal-view'
 import { mistakeStats } from './mistake-stats'
 import type { TripRow } from './trips-view'
 

@@ -9,7 +9,7 @@ import {
   pendingTool,
   tableSettingsTool,
 } from '../ledger-tables/ledger-tools'
-import { tradeColumnSpecs, tradeFields } from './trades-columns'
+import { tradeColumnSpecs, tradeFields } from '../ledger-tables/trades-columns'
 import { TradesBody } from './TradesBody'
 
 // 交易：目录「表格」组的「交易」（ATAS X 新小部件 › 表格 › 交易，#237）。列见 trades-columns.tsx。

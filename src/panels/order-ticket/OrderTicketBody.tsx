@@ -5,7 +5,7 @@ import type { OrderType } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { TextInput } from '../../ui/TextInput'
-import { formatAmount } from '../journal/journal-view'
+import { formatAmount } from '../ledger-tables/journal-view'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
@@ -21,7 +21,7 @@ import {
   ORDER_TYPES,
   ticketRequest,
   type TicketDraft,
-} from './order-ticket-model'
+} from '../kit/order-ticket-model'
 import '../../styles/replay-trading.css'
 import { EstimateBadge } from '../kit/EstimateBadge'
 

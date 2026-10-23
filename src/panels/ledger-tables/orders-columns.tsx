@@ -11,7 +11,7 @@ import {
   orderPriceText,
   orderQtyText,
   type OrderTableRow,
-} from '../ledger-tables/ledger-view'
+} from './ledger-view'
 
 // 订单表的列。ATAS X 8.0.15 Tables › Orders，2026-10-11 实测（#232）：State（图标 + Done / Canceled，已结束的行整行变灰）、Account、
 // Instrument、Direction（Buy Limit）、Time、Price（"3262.8 / 0" 限价 / 触发价）、Volume、Comment、Action（Cancel 链接）。

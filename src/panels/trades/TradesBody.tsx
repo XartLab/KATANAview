@@ -17,7 +17,7 @@ import {
   type TradeTableRow,
 } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
-import { tradeColumns } from './trades-columns'
+import { tradeColumns } from '../ledger-tables/trades-columns'
 
 // 交易表（目录「表格」组的「交易」，#237）：台账里已生效的成交，默认按时间倒序。点一行：同联动组的图表换到那个品种。
 // Agent 补录的成交先是待确认，不在这张表里；表上方有一条提示，点开逐批接受或拒绝（决策记录 0014）。

@@ -3,7 +3,8 @@ import { bucketRule, bucketStart, frameMs, parseFrame } from '@katanaview/market
 import type { Settings } from '../kit/types'
 import { formatDateTime } from '../../time/format'
 import type { DisplayZone } from '../../time/zone'
-import { FOOTPRINT_NAME, TIMEFRAMES, TPO_NAME } from './shared'
+import { FOOTPRINT_NAME, TPO_NAME } from './shared'
+import { TIMEFRAMES } from '../kit/timeframe-presets'
 
 // 行情回放里图表这一侧的纯逻辑（#251）：哪些图型不能回放、回放周期（每一步推进多少市场时间）能选哪些、自动选择选哪个、
 // 起点怎么对到柱上、读数怎么写。回放时钟本身在 connections/replay.ts，怎么用到图上在 replay-session.ts。

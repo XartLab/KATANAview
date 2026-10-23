@@ -6,7 +6,7 @@ import { ToolButton } from '../kit/PanelToolbar'
 import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table-appearance'
 import { templateEntries } from '../kit/TemplatesDialog'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
-import { ALERT_INPUTS, ALERT_REF, alertLabel } from './tape-alerts'
+import { ALERT_INPUTS, ALERT_REF, alertLabel } from '../kit/tape-alerts'
 import { TapeBody } from './TapeBody'
 
 // 逐笔成交带：目录里的「智能磁带」（ATAS Smart Tape）。功能照 OpenMarket 的 Tape：

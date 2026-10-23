@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { clockText } from '../chart/replay'
-import { formatDateTimeOrDash } from '../journal/journal-view'
+import { formatDateTimeOrDash } from '../ledger-tables/journal-view'
 import type { HostWorkspaces } from '../kit/host'
 import { formatDateTime } from '../../time/format'
 import { accountNameOf } from './replay-form'

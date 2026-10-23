@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from 'react'
 import type { AccountRiskView } from '@katanaview/execution'
 import { type Account, type Prices, accountCode } from '@katanaview/ledger'
 import { usePanelHost } from '../kit/host'
-import { readAccounts, readPositions } from '../ledger-tables/ledger-view'
-import { useLedgerRead, usePrices } from '../ledger-tables/use-ledger'
+import { readAccounts, readPositions } from './ledger-view'
+import { useLedgerRead, usePrices } from './use-ledger'
 
 // 亏损限额面板读 Gateway 的钩子：未归档的账户、每个账户的风险视图、现在的系统时间（待生效的倒计时用）。
 // 订阅 Gateway 的 version（限额、锁变了）和台账的 version（成交），每秒再读一次（价格与倒计时没有通知）。

@@ -3,7 +3,7 @@ import { symbolTimeZone } from '@katanaview/market'
 import { displayZone } from '../../time/current'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { chartZone, type DisplayZone } from '../../time/zone'
-import type { PanelContext } from '../kit/types'
+import type { PanelContext } from './types'
 
 // 这张图实际按哪个时区画：设置 › 时间轴 › 时区（跟随全局 / 交易所 / UTC / 本地，默认跟随全局）解析出来的那一个。
 // 「交易所」是品种所在交易所的时区（市场包的交易所目录）；全局的显示时区在菜单 › 设置 › 时区。解析规则在 time/zone.ts 的 chartZone。

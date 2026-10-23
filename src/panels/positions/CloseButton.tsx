@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { X } from 'lucide-react'
 import { useCloseControls } from './close-context'
-import type { BookRow } from './position-book'
+import type { BookRow } from '../ledger-tables/position-book'
 
 // 行尾的平仓按钮（照 TradingView 仓位页行尾的关闭钮：一个 ✕，悬停写「平仓」）。点它走确认（设置 › 交易 › 一键交易打开后直接平）。
 // 点不了时仍是按钮（aria-disabled），悬停说为什么，不拦点击冒泡到整行（点按钮不应换图）。

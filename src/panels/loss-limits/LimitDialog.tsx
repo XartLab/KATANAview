@@ -20,7 +20,7 @@ import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
 import { FormMessage } from '../ledger-tables/FormMessage'
 import { FormRow } from '../ledger-tables/FormRow'
-import { ACTION_NAMES, currentText, limitText } from './loss-limits-model'
+import { ACTION_NAMES, currentText, limitText } from '../ledger-tables/loss-limits-model'
 
 // 设限额 / 删限额的对话框（决策记录 0021）：先填，再看确认页（旧值 → 新值、立即生效还是放宽要冷却、会不会马上越限），点「确认设置」才写。
 // 写只经 host.riskAction。收紧和新增立即生效；放宽（调高、动作变弱、删除）进待生效，24 小时后再确认一次。

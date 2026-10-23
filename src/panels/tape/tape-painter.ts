@@ -2,7 +2,7 @@
 import { OrderBook, type Trade } from '@katanaview/chart'
 import { CLEAR_COMMAND } from '../kit/freeze-clear'
 import type { PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
-import { alertMatches, firstAlert, type TapeAlert } from './tape-alerts'
+import { alertMatches, firstAlert, type TapeAlert } from '../kit/tape-alerts'
 import { drawTape, layoutTapeColumns, type BestLevel, type TapePalette } from './tape-draw'
 import {
   RECENT,
@@ -17,7 +17,7 @@ import {
   recentStats,
   tapeRows,
   type TapeRow,
-} from './tape-model'
+} from '../kit/tape-model'
 import type { TapeView } from './tape-settings'
 
 // 逐笔成交带在画图 Worker 里的那一半：先订实时成交、同时拉最近 RECENT 笔历史，按 id 去重合并（跟图表接数据源的做法一样，

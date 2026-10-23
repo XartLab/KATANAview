@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Quote, Trade } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
-import type { Layer } from '../kit/types'
+import type { Layer } from './types'
 import { ALERT_REF, alertLabel, alertMatches, firstAlert, tapeAlerts, type TapeAlert } from './tape-alerts'
 import { emptyMeter, meterAdd, meterStrength, mergeTrades, tapeRows, type TapeRow } from './tape-model'
 

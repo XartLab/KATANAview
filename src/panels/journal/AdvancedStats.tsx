@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactNode } from 'react'
 import type { JournalStats } from '@katanaview/ledger'
-import { formatAmount, formatDuration, formatPnl, formatRatio, pnlClass } from './journal-view'
+import { formatAmount, formatDuration, formatPnl, formatRatio, pnlClass } from '../ledger-tables/journal-view'
 
 // 高级统计（照 ATAS X Advanced Statistics，#232 实测）：三组——绩效指标（日均盈亏、最好 / 最差一笔、盈利天数、佣金合计、夏普）、
 // 交易模式（日均笔数、平均持仓时长、恢复系数、最多连赢 / 连亏）、账户信息（活跃周期、最后交易日）。

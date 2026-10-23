@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { MAX_DEFINITION_CHARS } from '../../analysis/definition'
 import { activeTool, BUILT_IN_TOOLS } from '../../analysis/tools'
-import { TIMEFRAMES } from '../chart/shared'
+import { TIMEFRAMES } from '../kit/timeframe-presets'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { PanelSpec } from '../kit/types'
 import { AnalysisBody } from './AnalysisBody'

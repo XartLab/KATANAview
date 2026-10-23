@@ -14,7 +14,7 @@ import {
   pendingText,
   todayText,
   type LimitRow,
-} from './loss-limits-model'
+} from '../ledger-tables/loss-limits-model'
 import { useDisplayZone } from '../../time/use-display-zone'
 
 // 一个账户的限额：标题行（账户、是否经网关、被锁的话写锁）、今日盈亏、限额表、待生效的放宽。

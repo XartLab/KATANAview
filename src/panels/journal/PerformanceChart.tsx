@@ -2,7 +2,7 @@
 import { createChart, type Bar, type ChartApi } from '@katanaview/chart'
 import { formatMoneyAmount } from '@katanaview/ledger'
 import { useEffect, useRef } from 'react'
-import type { CurveMode } from './journal-view'
+import type { CurveMode } from '../ledger-tables/journal-view'
 import { readStatsPalette } from '../kit/stats-chart'
 
 // 绩效曲线（照 ATAS X Trading Journal 的 Performance 图，#232 实测：「Your trading performance over time」，右上切换 PnL）。

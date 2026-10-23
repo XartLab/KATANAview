@@ -10,8 +10,8 @@ import { AccountSection } from './AccountSection'
 import { HistoryDialog } from './HistoryDialog'
 import { LimitDialog, type LimitDialogTarget } from './LimitDialog'
 import { ResetDialog } from './ResetDialog'
-import { limitRows, summarize } from './loss-limits-model'
-import { useRiskViews } from './use-risk-views'
+import { limitRows, summarize } from '../ledger-tables/loss-limits-model'
+import { useRiskViews } from '../ledger-tables/use-risk-views'
 import { useDisplayZone } from '../../time/use-display-zone'
 
 // 亏损限额面板（目录「表格」组的「风险管理」，设计卡 LossLimits，#338，决策记录 0021）：
