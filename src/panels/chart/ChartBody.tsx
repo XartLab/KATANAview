@@ -16,7 +16,6 @@ import {
 } from 'react'
 import {
   attachDatafeed,
-  studyDef,
   type Datafeed,
   type FeedStatus,
   type PaneInfo,
@@ -90,7 +89,7 @@ import { chartSummary } from './chart-summary'
 import { useReadoutMode } from './use-readout-mode'
 import type { ReadoutMove } from './readout-mode'
 import { indicatorBackground, legendItems, legendTitle } from './status-line'
-import { studySpecs } from './studies'
+import { layerDef, studySpecs } from './studies'
 import { LegendInterval } from './LegendInterval'
 import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle } from './shared'
 import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
@@ -449,7 +448,7 @@ function LegendMarketStatus({ open }: { open: boolean }) {
 /** 指标是否画在自己的副图（叠加的和还不能算的留在主图例里）。 */
 /** 图例贴在自己副图左上角的指标。画成表格的（集群统计）副图里没有空地方，图例放在主图的图例里（照 ATAS 不在表格上写指标名）。 */
 const ownPane = (layer: Layer) => {
-  const def = studyDef(layer.ref)
+  const def = layerDef(layer)
   return def?.overlay === false && def.table !== true
 }
 

@@ -186,6 +186,15 @@ module.exports = {
       from: { path: '^src/main\\.tsx$' },
       to: { path: '^packages/chart/src/gpu/', reachable: true },
     },
+    {
+      name: 'app-script-compiler-in-worker-only',
+      severity: 'error',
+      comment:
+        '指标脚本的编译器（AssemblyScript，约 15 MB）只给脚本 Worker 用：主线程的入口不许经任何一条引用链摸到它（决策记录 0036）。' +
+        '摸到了，每次开页面都要先下载并求值编译器，页面首开慢几秒。',
+      from: { path: '^src/main\\.tsx$' },
+      to: { path: '^src/analysis/script/engine\\.ts$', reachable: true },
+    },
     // 应用内部分层，从下到上：styles（与 logging、time、hotkeys、i18n 并列最底层）→ ui、connections → analysis → panels（kit 在 chart 之下）→ workspace → agent → shell → router、main。
     // 只许往下依赖；测试文件可以跨层拿夹具。
     {
@@ -366,7 +375,7 @@ module.exports = {
         path: '^src/',
         pathNot:
           '^src/(styles|logging|time|hotkeys|i18n|ui|connections|ledger|execution|analysis|panels|workspace|agent|shell)/' +
-          '|^src/(main|router)\\.tsx$|^src/(flow-worker|paint-worker|painters)\\.ts$',
+          '|^src/(main|router)\\.tsx$|^src/(flow-worker|paint-worker|script-worker|painters)\\.ts$',
       },
       to: {},
     },

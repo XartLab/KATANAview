@@ -333,9 +333,9 @@ export class ChartModel {
   setStudies(specs: readonly StudySpec[]) {
     const previous = new Map(this.studies.map((state) => [state.spec.id, state]))
     this.studies = specs.flatMap((spec): StudyState[] => {
-      const def = studyDef(spec.type)
+      const def = spec.def ?? studyDef(spec.type)
       if (!def) return []
-      const key = JSON.stringify([spec.type, spec.inputs ?? {}])
+      const key = JSON.stringify([spec.type, def.id, spec.inputs ?? {}])
       const kept = previous.get(spec.id)
       return [
         {
@@ -350,6 +350,11 @@ export class ChartModel {
     })
     this.buildPanes()
     this.layoutPanes()
+  }
+
+  /** 宿主给的指标（spec.def）有了新结果：只把它们标成要重算，下次画的时候算。 */
+  refreshHostStudies() {
+    for (const state of this.studies) if (state.spec.def) state.output = null
   }
 
   /** 窗格跟着指标走：主图 + 每个不叠加的指标一格，按指标的先后；还在的指标保留自己的价格轴与高度。 */

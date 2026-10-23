@@ -496,6 +496,34 @@ const host: PanelHost = {
       }))
       return { ok: true }
     }
+    if (action.type === 'addLayer') {
+      // 对话里的脚本卡「加到图上」：改工作区里存着的那张图；台上挂着的（peer）照应用一样跟着加。
+      const widget = store.state.workspace.workspaces
+        .flatMap((item) => item.layout.panes.flatMap((pane) => pane.widgets))
+        .find((item) => item.id === widgetId)
+      if (!widget) return { ok: false, message: '面板不存在' }
+      // 编号跟台上的面板加图层同一个计数（applyOwn 里 +1），两边对得上。
+      const id = `added-${addedLayers + 1}`
+      const config = addLayer(widget.config, action.ref, id, action.params, action.script)
+      if (typeof config === 'string') return { ok: false, message: config }
+      store.setState((state) => ({
+        ...state,
+        workspace: {
+          workspaces: state.workspace.workspaces.map((item) => ({
+            ...item,
+            layout: {
+              panes: item.layout.panes.map((pane) => ({
+                widgets: pane.widgets.map((entry) => (entry.id === widgetId ? { ...entry, config } : entry)),
+              })),
+            },
+          })),
+        },
+      }))
+      const apply = appliers.get(widgetId)
+      if (apply) apply(action)
+      else addedLayers++
+      return { ok: true, id }
+    }
     if (action.type !== 'layer') return { ok: false, message: '测试台只认图层、回放会话、品种与设置' }
     const widget = store.state.workspace.workspaces
       .flatMap((item) => item.layout.panes[0].widgets)
@@ -547,6 +575,18 @@ function Harness({ init }: { init: PanelInit }) {
     if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
     if (action.type === 'set')
       setState((current) => ({ ...current, settings: { ...current.settings, [action.key]: action.value } }))
+    // 指标库对话框点「添加」、对话里脚本卡的「加到图上」发的都是它；跟应用的控制器一样走 kit 的 addLayer。
+    if (action.type === 'addLayer')
+      setState((current) => {
+        const config = addLayer(
+          { ...instance.config, layers: current.layers },
+          action.ref,
+          `added-${++addedLayers}`,
+          action.params,
+          action.script,
+        )
+        return typeof config === 'string' ? current : { ...current, layers: config.layers }
+      })
     if (action.type === 'layer')
       setState((current) => {
         const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
@@ -625,17 +665,6 @@ function Harness({ init }: { init: PanelInit }) {
       setState((current) => {
         const config = resetTab(spec, { ...instance.config, settings: current.settings }, action.tab)
         return typeof config === 'string' ? current : { ...current, settings: config.settings }
-      })
-    // 指标库对话框点「添加」发的就是它；跟应用的控制器一样走 kit 的 addLayer。
-    if (action.type === 'addLayer')
-      setState((current) => {
-        const config = addLayer(
-          { ...instance.config, layers: current.layers },
-          action.ref,
-          `added-${++addedLayers}`,
-          action.params,
-        )
-        return typeof config === 'string' ? current : { ...current, layers: config.layers }
       })
     if (action.type === 'moveLayer')
       setState((current) => {

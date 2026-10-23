@@ -4,7 +4,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { Quote24h } from '@katanaview/market'
+import { createHistoryCache, type Quote24h } from '@katanaview/market'
 import type { ServedSource } from '@katanaview/market/wire'
 import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
 import type { ServiceClock } from '@katanaview/market/wire'
@@ -127,6 +127,24 @@ describe('K 线', () => {
     expect(bars.at(-1)!.time).toBe(end)
   })
 
+  it('历史日线走块缓存：同一段第二次不再问上游；分钟线不进缓存（腾讯只给最近 320 根，整块会残缺）', async () => {
+    const historyCache = createHistoryCache({ wall: () => EVENING })
+    const source = await connect({ historyCache })
+    // 日线的块是 UTC 对齐的 28 天（2026-08-27 起的那块到 09-24 止），整块过完了才存。
+    const request = { symbol: '600519@sse', interval: 'D', end: utc('2026-09-18T00:00:00'), limit: 10, signal }
+    const first = await source.feed!.getBars(request)
+    expect(first).toHaveLength(10)
+    const asked = paths('/tencent/').length
+    expect(asked).toBeGreaterThan(0)
+    expect(await source.feed!.getBars(request)).toEqual(first)
+    expect(paths('/tencent/')).toHaveLength(asked)
+
+    const minutes = { symbol: '300750@szse', interval: 'M5', end: utc('2026-10-21T07:00:00'), limit: 10, signal }
+    await source.feed!.getBars(minutes)
+    await source.feed!.getBars(minutes)
+    expect(paths('/tencent/appstock/app/kline/mkline')).toHaveLength(2)
+  })
+
   it('分钟线只有最近 320 根，更早的返回空（图表当到头了），不补假柱', async () => {
     const source = await connect()
     const bars = await source.feed!.getBars({ symbol: '300750@szse', interval: 'M5', limit: 10, signal })
@@ -231,8 +249,10 @@ describe('数据集', () => {
       'cn.prevLimitUp',
       'cn.ladder',
       'cn.sentiment',
+      'cn.limitUpReasons',
       'cn.snapshot',
       'cn.indices',
+      'cn.adjustFactors',
     ])
   })
 
@@ -308,5 +328,13 @@ describe('数据集', () => {
       code: 'invalid_request',
     })
     await expect(source.query!('cn.unknown', {}, signal)).rejects.toMatchObject({ code: 'not_found' })
+  })
+
+  it('复权因子：经新浪取，按日期从早到晚', async () => {
+    const source = await connect()
+    const table = await source.query!('cn.adjustFactors', { symbol: '600519@sse' }, signal)
+    expect(table).toMatchObject({ dataset: 'cn.adjustFactors', source: { provider: 'sina', fallback: false } })
+    expect(table.rows.map((row) => row.factor)).toEqual([1, 8.2, 8.5])
+    expect(paths('/sina')).toEqual(['/sina/sh600519/hfq.js'])
   })
 })

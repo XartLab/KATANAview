@@ -81,6 +81,28 @@ const TOOL_REPLY = [
   '```',
 ]
 
+// 指标脚本（决策记录 0036）：问「指标」时交一个画 EMA 的脚本，对话里出脚本卡、点「加到图上」。
+const SIM_SCRIPT = {
+  title: '模拟 EMA 10',
+  overlay: true,
+  outputs: [{ title: 'EMA', kind: 'line', color: '#00c8ff' }],
+  source: [
+    'let ema: f64 = NaN',
+    'export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void {',
+    '  ema = isNaN(ema) ? close : close * (2.0 / 11.0) + ema * (9.0 / 11.0)',
+    '  out(0, ema)',
+    '}',
+  ].join('\n'),
+}
+
+const SCRIPT_REPLY = [
+  '这是**模拟 Agent** 按脚本交的一个指标脚本，在主图上画一条 10 根的 EMA。按你的话现写脚本要连上本机的 OpenAlice。',
+  '',
+  '```katana-script',
+  JSON.stringify(SIM_SCRIPT),
+  '```',
+]
+
 const chunks = (text: string, size = 12): string[] => {
   const out: string[] = []
   for (let i = 0; i < text.length; i += size) out.push(text.slice(0, i + size))
@@ -136,9 +158,9 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
 
   const turn = (state: State, prompt: string) => {
     const at = Date.now()
-    // 按用户自己写的那部分走脚本：第一句话后面附的说明里也有「工具」两个字。
+    // 按用户自己写的那部分走脚本：第一句话后面附的说明里也有「工具」「指标」这些字。
     const said = withoutBrief(prompt)
-    const reply = (said.includes('工具') ? TOOL_REPLY : REPLY).join('\n')
+    const reply = (said.includes('指标') ? SCRIPT_REPLY : said.includes('工具') ? TOOL_REPLY : REPLY).join('\n')
     state.messages.push({ role: 'user', content: prompt, timestamp: at })
     state.phase = 'working'
     bump(state)

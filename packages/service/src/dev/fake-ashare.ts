@@ -199,7 +199,7 @@ export type FakeAshare = {
   /** 收到的请求（路径加查询串），按先后。 */
   requests: string[]
   /** 之后这一家上游的请求一律回这个状态（null 恢复）。 */
-  fail(upstream: 'tencent' | 'qt' | 'eastmoney' | 'emtopic' | 'tdx', status: number | null): void
+  fail(upstream: 'tencent' | 'qt' | 'eastmoney' | 'emtopic' | 'tdx' | 'sina' | 'ths', status: number | null): void
   close(): Promise<void>
 }
 
@@ -340,6 +340,72 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     return Buffer.concat(parts)
   }
 
+  /**
+   * 照同花顺涨停揭秘（2026-10-23 在 AU-5090 核对的形状）：data.date 是请求的那天（不带是最近的交易日），休市日 0 行；
+   * 封板时间是字符串的 Unix 秒，没开过板的 open_num 是 null；按 page、limit 分页，page.count 是总页数。茅台一字板、宁德换手板。
+   * 原因、板型这些文字真上游是中文，这里写英文占位（假上游的文件不放中文字面量，决策记录 0034）；名字照别处从 GBK 字节解。
+   */
+  function thsPool(query: URLSearchParams) {
+    const latest = lastDay(9 * 60 + 25).replaceAll('-', '')
+    const ymd = query.get('date') || latest
+    const date = `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`
+    const sealed = (hh: number, mm: number) =>
+      String((Date.parse(`${date}T00:00:00Z`) - BEIJING + (hh * 60 + mm) * 60_000) / 1000)
+    const all =
+      ymd <= latest && isTradingDay(date, 'cn')
+        ? [
+            {
+              code: '600519',
+              name: new TextDecoder('gbk').decode(Buffer.from(FAKE_SECURITIES[0].gbk, 'hex')),
+              latest: round(fakeDay(FAKE_SECURITIES[0], date).prevClose * 1.1),
+              change_rate: 10.0,
+              reason_type: 'Liquor+Price hike',
+              limit_up_type: 'one-price',
+              high_days: '2/2',
+              first_limit_up_time: sealed(9, 25),
+              last_limit_up_time: sealed(9, 25),
+              open_num: null,
+              order_volume: 10000.0,
+              order_amount: 1.5e7,
+              turnover_rate: 0.3,
+              limit_up_suc_rate: 0.75,
+              market_type: 'HS',
+            },
+            {
+              code: '300750',
+              name: new TextDecoder('gbk').decode(Buffer.from(FAKE_SECURITIES[7].gbk, 'hex')),
+              latest: round(fakeDay(FAKE_SECURITIES[7], date).prevClose * 1.2),
+              change_rate: 20.0,
+              reason_type: 'Solid-state battery+Q3 growth',
+              limit_up_type: 'turnover',
+              high_days: 'first',
+              first_limit_up_time: sealed(10, 1),
+              last_limit_up_time: sealed(14, 30),
+              open_num: 2,
+              order_volume: 5000.0,
+              order_amount: 1.2e6,
+              turnover_rate: 4.5,
+              limit_up_suc_rate: null,
+              market_type: 'GEM',
+            },
+          ]
+        : []
+    const limit = Number(query.get('limit') ?? 200)
+    const page = Number(query.get('page') ?? 1)
+    const count = Math.ceil(all.length / limit)
+    return {
+      status_code: 0,
+      status_msg: 'success',
+      data: {
+        page: { limit, total: all.length, count, page: all.length ? page : 0 },
+        info: all.slice((page - 1) * limit, page * limit),
+        date: ymd,
+        msg: null,
+        trade_status: { id: 'non_trading_day', name: 'non-trading day' },
+      },
+    }
+  }
+
   const send = (response: ServerResponse, status: number, body: unknown, type = 'application/json') => {
     response.writeHead(status, { 'content-type': type })
     response.end(body instanceof Uint8Array ? body : typeof body === 'string' ? body : JSON.stringify(body))
@@ -368,6 +434,21 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     }
     if (upstream === 'qt')
       return send(response, 200, quotes(decodeURIComponent(url.pathname.slice('/qt/q='.length))), 'text/plain')
+    if (upstream === 'sina') {
+      // 照新浪 hfq.js 的写法（JS 赋值、最新在前）：600519 有两次除权，别的没有因子。
+      const symbol = url.pathname.split('/')[2]
+      const data =
+        symbol === 'sh600519'
+          ? '{"d":"2025-06-26", "f":"8.5"},{"d":"2024-06-19", "f":"8.2"},{"d":"1900-01-01", "f":"1"}'
+          : ''
+      return send(
+        response,
+        200,
+        `var ${symbol}hfq={"total":${data ? 3 : 0},"data":[${data}]}\n/* c2luYQ== */`,
+        'application/x-javascript',
+      )
+    }
+    if (upstream === 'ths') return send(response, 200, thsPool(url.searchParams))
     if (upstream === 'tdx') {
       const ymd = url.pathname.slice('/tdx/'.length, -'.zip'.length)
       const published = lastDay(options.publishAt ?? 17 * 60).replaceAll('-', '')
@@ -386,6 +467,8 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       eastmoneyKline: `${base}/eastmoney/api/qt/stock/kline/get`,
       eastmoneyTopic: `${base}/emtopic`,
       tdxPackage: `${base}/tdx/`,
+      sinaFactor: `${base}/sina`,
+      thsLimitUp: `${base}/ths/dataapi/limit_up/limit_up_pool`,
     },
     requests,
     fail: (upstream, status) => (status === null ? failing.delete(upstream) : failing.set(upstream, status)),
