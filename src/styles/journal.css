@@ -391,8 +391,7 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
-.kc-jr-trip-sum,
-.kc-jr-trip-excursion {
+.kc-jr-trip-sum {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
   gap: var(--space-2);
@@ -402,13 +401,11 @@
   border-radius: var(--radius-md);
   background: var(--bg-200);
 }
-.kc-jr-trip-sum dt,
-.kc-jr-trip-excursion dt {
+.kc-jr-trip-sum dt {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
-.kc-jr-trip-sum dd,
-.kc-jr-trip-excursion dd {
+.kc-jr-trip-sum dd {
   margin: 0;
   color: var(--ink-100);
   overflow-wrap: anywhere;
@@ -466,22 +463,35 @@
   gap: var(--space-2) var(--space-4);
 }
 
-/* 单笔页的 MAE / MFE 与内嵌的静态图（#578） */
-.kc-jr-trip-excursion {
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-}
-.kc-jr-trip-chartbox {
+/* 最大浮盈 / 最大浮亏（#578）：「交易」表里的格子金额一行、下面小字百分比；单笔页概要里同一格下面写数据来源。行高 24px，两行字挤进去。 */
+.kc-jr-exc {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  align-items: flex-end;
   min-width: 0;
-}
-.kc-jr-trip-chart {
-  height: 320px;
-  min-width: 0;
-  border: 1px solid var(--line-100);
-  border-radius: var(--radius-md);
+  max-width: 100%;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-jr-exc.is-muted {
+  color: var(--ink-300);
+}
+.kc-jr-exc-amount {
+  font-size: var(--text-data-size);
+  line-height: 12px;
+}
+.kc-jr-exc-pct {
+  color: var(--ink-300);
+  font-size: var(--text-micro-size);
+  line-height: 10px;
+}
+.kc-jr-trip-sum dd small {
+  display: block;
+  color: var(--ink-300);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  white-space: normal;
 }
 
 /* 错误类型管理对话框 */

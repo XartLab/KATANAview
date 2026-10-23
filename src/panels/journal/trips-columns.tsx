@@ -3,15 +3,19 @@ import {
   formatAmount,
   formatAvgPrice,
   formatSignedMoney,
+  type InstrumentSpec,
   type PlacesOf,
   type Playbook,
   type Tag,
+  type Trip,
 } from '@katanaview/ledger'
 import type { DataColumn, Tone } from '../kit/DataTable'
 import { t } from '@lingui/core/macro'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { formatDateTimeOrDash, formatDuration, pnlClass } from './journal-view'
+import { ExcursionCell } from './ExcursionCell'
 import { playbookLabel } from './PlaybookCell'
+import { excursionPlain, type ExcursionKind, type ExcursionState } from './trip-excursion-view'
 import { tripMistakeNames, tripStatusText, type TripRow } from './trips-view'
 
 // 「交易」页的列（#575）：一笔一行。列 id 加 trips- 前缀（同一个面板里几张表的列 id 不能重）。
@@ -22,14 +26,38 @@ const toneOf = (value: string): Tone | undefined => {
   return cls === 'is-up' ? 'up' : cls === 'is-down' ? 'down' : undefined
 }
 
-/** 「交易」表的列。账户名、剧本、错误类型的名字、品种的小数位变了才重新建。 */
+/** 「交易」表的列。账户名、剧本、错误类型的名字、品种的小数位、已经取到的最大浮盈 / 浮亏变了才重新建。 */
 export function tripsColumns(input: {
   accountName: (id: string) => string
   playbooks: readonly Playbook[]
   tags: readonly Tag[]
   places: PlacesOf
+  /** 最大浮盈 / 最大浮亏两列要的：一行对应的 Trip 与品种规格，和缓存里已经取到的结果（复制、导出、排序用；格子自己会取）。 */
+  excursion: {
+    trips: ReadonlyMap<string, Trip>
+    specs: ReadonlyMap<string, InstrumentSpec>
+    peek: (trip: Trip, spec: InstrumentSpec | undefined) => ExcursionState | undefined
+  }
 }): DataColumn<TripRow>[] {
-  const { accountName, playbooks, tags, places } = input
+  const { accountName, playbooks, tags, places, excursion } = input
+  const settled = (row: TripRow) => {
+    const trip = excursion.trips.get(row.id)
+    return trip ? excursion.peek(trip, excursion.specs.get(row.instrument)) : undefined
+  }
+  /** 最大浮盈 / 最大浮亏的列：行情不在表里，格子挂上来才取（ExcursionCell）；排序只认已经取到的，没取到的排在最后。 */
+  const excursionColumn = (which: ExcursionKind): DataColumn<TripRow> => ({
+    id: `trips-${which}`,
+    kind: 'number',
+    text: (row) => excursionPlain(settled(row), which),
+    sort: (row) => {
+      const state = settled(row)
+      return state?.kind === 'ready' ? (which === 'mfe' ? state.excursion.mfe : state.excursion.mae) : undefined
+    },
+    render: (row) => {
+      const trip = excursion.trips.get(row.id)
+      return trip ? <ExcursionCell trip={trip} spec={excursion.specs.get(row.instrument)} which={which} /> : '—'
+    },
+  })
   return [
     {
       id: 'trips-account',
@@ -91,6 +119,8 @@ export function tripsColumns(input: {
           ? t`进行中：只含已经平掉的部分（${row.pnlCurrency}，盈亏减同币种手续费）`
           : t`盈亏减同币种手续费（${row.pnlCurrency}）`,
     },
+    excursionColumn('mfe'),
+    excursionColumn('mae'),
     {
       id: 'trips-fees',
       text: (row) =>

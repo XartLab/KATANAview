@@ -80,10 +80,24 @@ msgstr "{label} date"
 msgid "{label}的时刻"
 msgstr "{label} time"
 
+#. placeholder {0}: basisText(state)
+#. placeholder {0}: state.text
+#: src/panels/journal/trip-excursion-view.ts
+msgid "{name}：{0}"
+msgstr "{name}: {0}"
+
+#: src/panels/journal/trip-excursion-view.ts
+msgid "{name}：正在取行情…"
+msgstr "{name}: loading market data…"
+
 #. placeholder {0}: badge.limitPercent
 #: src/ui/use-badge-names.ts
 msgid "{name}：涨跌幅 {0}%"
 msgstr "{name}: price limit {0}%"
+
+#: src/panels/journal/trip-excursion-view.ts
+msgid "{percent} 偏宽"
+msgstr "{percent} wide range"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
@@ -114,11 +128,6 @@ msgstr "Analysis tool from the agent"
 msgid "Agent 给的参数："
 msgstr "Parameters set by the agent:"
 
-#. placeholder {0}: error instanceof Error ? error.message : String(error)
-#: src/panels/journal/TripChart.tsx
-msgid "K 线没取到（{0}）"
-msgstr "Could not load candles ({0})"
-
 #: src/connections/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX live (real money)"
@@ -139,7 +148,6 @@ msgstr "Previous month"
 msgid "下个月"
 msgstr "Next month"
 
-#: src/panels/journal/TripChart.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
 msgid "买"
@@ -188,6 +196,10 @@ msgstr "Price"
 msgid "保存"
 msgstr "Save"
 
+#: src/panels/journal/trip-excursion-view.ts
+msgid "偏宽"
+msgstr "wide range"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止"
 msgstr "Stop"
@@ -199,6 +211,14 @@ msgstr "Stop engine"
 #: src/panels/journal/trip-review-view.ts
 msgid "先写个名字"
 msgstr "Enter a name first"
+
+#: src/panels/journal/TripsPage.tsx
+msgid "先联动"
+msgstr "Link first"
+
+#: src/panels/journal/trip-focus.ts
+msgid "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上看。"
+msgstr "Link first: give the journal and a chart the same link group (the dot at the panel's top left) to view a trade on the chart."
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
@@ -237,21 +257,13 @@ msgstr "Largest resting order at {level} (bid), size {size}"
 msgid "最大挂单在 {level}（卖单），量 {size}"
 msgstr "Largest resting order at {level} (ask), size {size}"
 
-#: src/panels/journal/trip-chart.ts
+#: src/panels/journal/trip-excursion-view.ts
 msgid "最大浮亏"
 msgstr "Max adverse excursion"
 
-#: src/panels/journal/TripExcursion.tsx
-msgid "最大浮亏（MAE）"
-msgstr "Max adverse excursion (MAE)"
-
-#: src/panels/journal/trip-chart.ts
+#: src/panels/journal/trip-excursion-view.ts
 msgid "最大浮盈"
 msgstr "Max favorable excursion"
-
-#: src/panels/journal/TripExcursion.tsx
-msgid "最大浮盈（MFE）"
-msgstr "Max favorable excursion (MFE)"
 
 #: src/panels/tape/tape-summary.ts
 msgid "最近 {count} 笔，最新的在前：{list}"
@@ -317,7 +329,6 @@ msgstr "Playbook"
 msgid "北交所"
 msgstr "Beijing Stock Exchange"
 
-#: src/panels/journal/TripChart.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
 msgid "卖"
@@ -379,18 +390,8 @@ msgstr "Exchange history fetched for replay is kept on this computer, so replayi
 msgid "回放模板"
 msgstr "Replay templates"
 
-#. placeholder {0}: formatDateTime(range?.from ?? loaded.from, zone)
-#. placeholder {1}: formatDateTime(range?.to ?? loaded.to, zone)
-#. placeholder {2}: loaded.frame
-#: src/panels/journal/TripChart.tsx
-msgid "图上 {0} 至 {1}，{2} K 线"
-msgstr "Chart shows {0} to {1}, {2} candles"
-
-#: src/panels/journal/TripChart.tsx
-msgid "图上的进出场标记与价位线"
-msgstr "Entry and exit markers and price lines on the chart"
-
-#: src/panels/journal/TripExcursion.tsx
+#: src/panels/journal/TripReviewPage.tsx
+#: src/panels/journal/TripsPage.tsx
 msgid "在图上看"
 msgstr "View on chart"
 
@@ -530,10 +531,6 @@ msgstr "Flat"
 msgid "平仓"
 msgstr "Exit"
 
-#: src/panels/journal/trip-chart.ts
-msgid "平仓均价"
-msgstr "Average exit"
-
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "平均每笔"
 msgstr "Average per trade"
@@ -542,7 +539,6 @@ msgstr "Average per trade"
 msgid "建、改名、删除你自己的错误类型。"
 msgstr "Create, rename and delete your own mistake types."
 
-#: src/panels/journal/trip-chart.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "开仓均价"
 msgstr "Avg open price"
@@ -631,10 +627,6 @@ msgstr "Positions"
 msgid "持仓时长"
 msgstr "Holding time"
 
-#: src/panels/journal/TripExcursion.tsx
-msgid "持仓期间的最大浮亏与浮盈"
-msgstr "Max adverse and favorable excursion while held"
-
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单"
 msgstr "Working orders"
@@ -671,10 +663,6 @@ msgstr "Search: action or key, e.g. screenshot, Alt+R"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索快捷键"
 msgstr "Search shortcuts"
-
-#: src/panels/journal/TripExcursion.tsx
-msgid "收起图"
-msgstr "Hide chart"
 
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -810,11 +798,7 @@ msgstr "Stopping"
 msgid "正在停…"
 msgstr "Stopping…"
 
-#: src/panels/journal/TripChart.tsx
-msgid "正在取 K 线…"
-msgstr "Loading candles…"
-
-#: src/panels/journal/TripExcursion.tsx
+#: src/panels/journal/trip-excursion-view.ts
 msgid "正在取行情…"
 msgstr "Loading market data…"
 
@@ -1028,10 +1012,6 @@ msgstr "Automated runs are executed by the k-atana engine node: run <0>python sc
 msgid "行情没取到（{0}）。不用成交价顶替。"
 msgstr "Market data could not be loaded ({0}). Fill prices are not used as a substitute."
 
-#: src/panels/journal/TripChart.tsx
-msgid "行情源没有这一笔前后的 K 线（超出回溯范围）。"
-msgstr "The data source has no candles around this trade (outside its history range)."
-
 #: src/panels/journal/trip-excursion-view.ts
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "The data source has no data for the time this trade was held (outside its history range). Fill prices are not used as a substitute."
@@ -1110,17 +1090,9 @@ msgstr "No mistake types yet. Create some with “Manage mistake types”, then 
 msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
 msgstr "This part of the replay has no trades, so fills are estimated from closed 1-minute bars (1-second on spot when available): open → high → low → close when the open is nearer the high, otherwise open → low → high → close; stops fill at the trigger price, or at the open when the bar gaps past it; when a take-profit and a stop are both hit in one bar, the stop fills first; the bar in progress when the order is placed is skipped. Results can differ from real fills."
 
-#: src/panels/journal/TripChart.tsx
-msgid "这一笔持仓太久，画不下。"
-msgstr "This trade was held too long to draw."
-
 #: src/panels/journal/TripReviewPage.tsx
 msgid "这一笔的剧本"
 msgstr "Playbook for this trade"
-
-#: src/panels/journal/TripExcursion.tsx
-msgid "这一笔的进出场、均价与最大浮亏浮盈"
-msgstr "Entries, exits, averages and max excursions of this trade"
 
 #: src/panels/journal/trip-excursion-view.ts
 msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"

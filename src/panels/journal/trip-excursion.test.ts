@@ -1,11 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import type { Bar, Datafeed, Trade } from '@katanaview/chart'
-import { tripExcursion, type Trip } from '@katanaview/ledger'
+import { tripExcursion, type InstrumentSpec, type Trip } from '@katanaview/ledger'
 import { activateLocale } from '../../i18n/i18n'
-import { chartWindow, tripLines, tripMarkers } from './trip-chart'
-import { basisText, excursionCell, excursionState } from './trip-excursion-view'
-import { loadTripPrices, pickFrame, TICK_PAGE } from './trip-prices'
+import {
+  basisText,
+  cachedExcursionState,
+  excursionCell,
+  excursionItems,
+  excursionLines,
+  excursionPlain,
+  excursionState,
+  excursionTitle,
+} from './trip-excursion-view'
+import { loadTripPrices, pickFrame, TICK_PAGE, type TripPrices } from './trip-prices'
+import { tripsColumns } from './trips-columns'
+import { tripsColumnSpecs } from './journal-columns'
+import type { TripRow } from './trips-view'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -36,6 +47,8 @@ const TRIP: Trip = {
   pnlCurrency: 'USDT',
   fees: [],
   net: '10',
+  notional: '200',
+  notionalCurrency: 'USDT',
   flags: [],
 }
 
@@ -171,40 +184,102 @@ describe('拿不到行情：写「—」和原因，不拿成交价顶替', () =
   })
 })
 
-describe('周期与图上的东西', () => {
+describe('周期', () => {
   it('pickFrame 选能装下的最细周期，装不下是 null', () => {
     expect(pickFrame(60 * 60_000, 400)).toBe('M1')
     expect(pickFrame(24 * 60 * 60_000, 400)).toBe('M5')
     expect(pickFrame(2000 * 24 * 60 * 60_000, 400)).toBeNull()
   })
+})
 
-  it('图的范围包含开仓与平仓，进行中的右边只到现在', () => {
-    const window = chartWindow(TRIP, at(60))
-    expect(window).not.toBeNull()
-    expect(window!.from).toBeLessThan(TRIP.openTime)
-    expect(window!.to).toBeGreaterThan(TRIP.closeTime!)
-    const open = chartWindow({ openTime: at(0), closeTime: null }, at(30))
-    expect(open!.to).toBe(at(30))
+describe('表格里的一格：金额一行、小字百分比', () => {
+  const ticks = excursionState(TRIP, SPEC, { kind: 'ticks', points: [{ time: at(2), high: '97', low: '97' }] })
+  const bars = excursionState(TRIP, SPEC, {
+    kind: 'bars',
+    frame: 'M1',
+    points: [{ time: at(2), high: '108', low: '97', endTime: at(3) }],
   })
 
-  it('箭头：多头开仓是买、平仓是卖；空头反过来', () => {
-    expect(tripMarkers(TRIP, null).map((m) => [m.side, m.price, m.qty])).toEqual([
-      ['buy', 100, '2'],
-      ['sell', 105, '2'],
-    ])
-    const short: Trip = { ...TRIP, direction: 'short' }
-    expect(tripMarkers(short, null).map((m) => m.side)).toEqual(['sell', 'buy'])
+  it('逐笔：金额与百分比分开两行，百分比不带「偏宽」', () => {
+    if (ticks.kind !== 'ready') throw new Error('应该算得出')
+    // 两手 100 买、最低 97：浮亏 −6，占开仓成本 200 的 3%
+    expect(excursionLines(ticks, 'mae')).toMatchObject({ amount: '−6.00', percent: '−3.00%' })
+    expect(excursionLines(ticks, 'mfe').amount).toBe('+10.00')
+    expect(excursionPlain(ticks, 'mae')).toBe('−6.00 (−3.00%)')
   })
 
-  it('价位线：均价线总有；最大浮亏浮盈线要有行情算出来的才有', () => {
-    expect(tripLines(TRIP, null).map((l) => l.id)).toEqual(['entry', 'exit'])
-    const excursion = tripExcursion(TRIP, SPEC, [{ time: at(2), high: '97', low: '97' }])!
-    expect(tripLines(TRIP, excursion).map((l) => [l.id, l.price])).toEqual([
-      ['entry', 100],
-      ['exit', 105],
-      ['mae', 97],
-      ['mfe', 105],
-    ])
-    expect(tripLines({ ...TRIP, status: 'open', avgExit: null }, null).map((l) => l.id)).toEqual(['entry'])
+  it('按 K 线算的：小字和复制出来的字后面标「偏宽」，悬停写数据来源', () => {
+    if (bars.kind !== 'ready') throw new Error('应该算得出')
+    expect(excursionLines(bars, 'mfe').percent).toMatch(/偏宽$/)
+    expect(excursionPlain(bars, 'mfe')).toMatch(/偏宽$/)
+    expect(excursionTitle(bars, 'mfe')).toContain('最大浮盈')
+    expect(excursionTitle(bars, 'mfe')).toContain('偏宽')
+  })
+
+  it('取不到：复制是空，悬停和读屏名给原因', () => {
+    const none = excursionState(TRIP, SPEC, { kind: 'none', reason: 'no-source' })
+    expect(excursionPlain(none, 'mae')).toBe('')
+    expect(excursionPlain({ kind: 'loading' }, 'mae')).toBe('')
+    expect(excursionTitle(none, 'mae')).toContain('没有行情源')
+    expect(excursionTitle({ kind: 'loading' }, 'mfe')).toContain('正在取行情')
+  })
+
+  it('同一份行情、同一笔只算一次（两列共用）', () => {
+    const prices: TripPrices = { kind: 'ticks', points: [{ time: at(2), high: '97', low: '97' }] }
+    const first = cachedExcursionState(TRIP, SPEC, prices)
+    expect(cachedExcursionState(TRIP, SPEC, prices)).toBe(first)
+    // 规格换了要重算
+    expect(cachedExcursionState(TRIP, { ...SPEC, contractSize: '2' }, prices)).not.toBe(first)
+  })
+
+  it('单笔页概要：先最大浮盈后最大浮亏，取不到时写「—」和原因', () => {
+    if (ticks.kind !== 'ready') throw new Error('应该算得出')
+    const [mfe, mae] = excursionItems(ticks)
+    expect([mfe.label, mae.label]).toEqual(['最大浮盈', '最大浮亏'])
+    expect(mae.value).toBe('−6.00 (−3.00%)')
+    expect(mae.note).toBe('按逐笔算')
+    const empty = excursionItems(excursionState(TRIP, SPEC, { kind: 'none', reason: 'no-data' }))
+    expect(empty.map((item) => item.value)).toEqual(['—', '—'])
+    expect(empty[0].note).toContain('超出回溯范围')
+  })
+})
+
+describe('交易表的最大浮盈 / 最大浮亏两列', () => {
+  const row = { id: TRIP.id, instrument: TRIP.instrument } as TripRow
+  const settled: TripPrices = {
+    kind: 'ticks',
+    points: [
+      { time: at(2), high: '97', low: '97' },
+      { time: at(5), high: '108', low: '108' },
+    ],
+  }
+  const build = (peeked: boolean) =>
+    tripsColumns({
+      accountName: (id) => id,
+      playbooks: [],
+      tags: [],
+      places: () => ({ price: 2, qty: 3 }),
+      excursion: {
+        trips: new Map([[TRIP.id, TRIP]]),
+        specs: new Map([[TRIP.instrument, SPEC as unknown as InstrumentSpec]]),
+        peek: (trip, spec) => (peeked ? cachedExcursionState(trip, spec, settled) : undefined),
+      },
+    })
+
+  it('列配置里有这两列，先浮盈后浮亏，和表的列一一对应', () => {
+    const ids = tripsColumnSpecs.map((spec) => spec.id)
+    expect(ids.indexOf('trips-mfe')).toBeGreaterThan(-1)
+    expect(ids.indexOf('trips-mfe')).toBeLessThan(ids.indexOf('trips-mae'))
+    expect(build(false).map((column) => column.id)).toEqual(ids)
+  })
+
+  it('取到了：复制和排序用同一个数；没取到：复制是空、排在最后', () => {
+    const [mfe, mae] = ['trips-mfe', 'trips-mae'].map((id) => build(true).find((column) => column.id === id)!)
+    expect(mae.text(row)).toBe('−6.00 (−3.00%)')
+    expect(mae.sort!(row)).toBe('-6')
+    expect(mfe.sort!(row)).toBe('16')
+    const pending = build(false).find((column) => column.id === 'trips-mae')!
+    expect(pending.text(row)).toBe('')
+    expect(pending.sort!(row)).toBeUndefined()
   })
 })

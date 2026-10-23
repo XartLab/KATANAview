@@ -14,13 +14,13 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 20 | 241 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 21 | 18 | 4 | 21 | 0 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 23 | 18 | 4 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 18 | 7 | 4 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 41 | 20 | 24 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 12 | 12 | 30 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **154** | **97** | **450** | **123** | **2** |
+| **合计** | **826** | **156** | **97** | **450** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -709,8 +709,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 44 | Trading → Reverse button | 悬停显示反手按钮 | 部分 | 设置 › 交易的「反手按钮」，持仓线左边的 ⇅（常显，TradingView 的悬停才显示待核对），受一键交易管；只对回放账户 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 45 | Trading → Orders | 挂单线 | 等后端 | 要订单 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 46 | Trading → Brackets profit & loss | 止盈止损盈亏显示（金额 / ticks / 百分比） | 等后端 | 要订单 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 47 | Trading → Executions | 成交标记（卖红、买蓝箭头） | 等后端 | 要成交回报 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 48 | Trading → Execution labels | 成交标签 | 等后端 | 要成交回报 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 47 | Trading → Executions | 成交标记（卖红、买蓝箭头） | 有 | 设置 › 交易「成交标记」（默认开）：主图画台账里这个品种全部账户的成交，买入蓝色向上、卖出红色向下的箭头；回放交易时这张图画回放账户的 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 48 | Trading → Execution labels | 成交标签 | 有 | 设置 › 交易「成交标签」（默认开）：箭头旁写「数量 @ 价」 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 49 | Trading → Extended price line | 持仓/挂单线横贯全图 | 等后端 | 要订单与持仓 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 50 | Trading → Orders and positions alignment | 订单标签位置（右 / 左 / 中） | 等后端 | 要订单与持仓 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 51 | Trading → Show on screenshots | 截图包含订单/成交/持仓 | 等后端 | 要订单与持仓 | [#172] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
@@ -976,9 +976,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Strategy report: metrics and list of trades | 策略报告：指标页与交易列表 | 部分 | 回放交易面板有概览、绩效、交易分析、风险比率、交易列表；没有从策略自动生成 | #169 | https://www.tradingview.com/support/solutions/43000562362-what-are-strategies-backtesting-and-forward-testing/ |
+| 1 | Strategy report: metrics and list of trades | 策略报告：指标页与交易列表 | 部分 | 回放交易面板有概览、绩效、交易分析、风险比率、交易列表；日志「交易」页每笔一行带「最大浮盈」「最大浮亏」两列（对 Run-up / Drawdown，金额一行、百分比小字一行，行情按需取）；没有从策略自动生成 | #169 | https://www.tradingview.com/support/solutions/43000562362-what-are-strategies-backtesting-and-forward-testing/ |
 | 2 | Deep backtesting | 长历史深度回测 | 没有 | — | #169 | https://www.tradingview.com/blog/en/deep-backtesting-is-out-of-beta-41158/ |
-| 3 | On-chart strategy order markers | 图上策略成交箭头 | 部分 | 回放成交有箭头；策略没有 | #169 | https://www.tradingview.com/support/solutions/43000562362-what-are-strategies-backtesting-and-forward-testing/ |
+| 3 | On-chart strategy order markers | 图上策略成交箭头 | 部分 | 成交有箭头（台账里全部账户，买蓝卖红，可关）；日志里点一笔「在图上看」让联动组的主图换品种并摆到这一笔；策略没有 | #169 | https://www.tradingview.com/support/solutions/43000562362-what-are-strategies-backtesting-and-forward-testing/ |
 
 ### 8.7 Widgets（官方小组件）
 

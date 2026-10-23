@@ -47,6 +47,8 @@ export const tripsColumnSpecs: ColumnSpec[] = [
   { id: 'trips-exit', label: '出场均价', width: 100, align: 'right' },
   { id: 'trips-hold', label: '持仓时长', width: 110, align: 'right' },
   { id: 'trips-net', label: '净盈亏', width: 120, align: 'right' },
+  { id: 'trips-mfe', label: '最大浮盈', width: 130, align: 'right' },
+  { id: 'trips-mae', label: '最大浮亏', width: 130, align: 'right' },
   { id: 'trips-fees', label: '手续费', width: 110, align: 'right' },
   { id: 'trips-status', label: '状态', width: 110 },
   { id: 'trips-reviewed', label: '复盘', width: 70 },

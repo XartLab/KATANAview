@@ -1,12 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui, Trans } from '@lingui/react/macro'
-import { useEffect, useMemo } from 'react'
-import type { Account, Playbook, Tag } from '@katanaview/ledger'
+import { useSelector } from '@tanstack/react-store'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import type { Account, Playbook, Tag, Trip } from '@katanaview/ledger'
+import { useDirectory } from '../../connections/data-sources'
 import { DataTable } from '../kit/DataTable'
+import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
+import { readSpecs } from '../ledger-tables/ledger-view'
+import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { TRIPS_SORT, tripsColumnSpecs } from './journal-columns'
+import { cachedExcursionState } from './trip-excursion-view'
+import { showTripOnChart } from './trip-focus'
+import { peekTripPrices, tripEnv, tripPriceLoader } from './use-trip-prices'
 import { tripsColumns } from './trips-columns'
 import type { TripRow } from './trips-view'
 
@@ -17,6 +24,7 @@ import type { TripRow } from './trips-view'
 export function TripsPage({
   ctx,
   rows,
+  trips,
   total,
   accounts,
   playbooks,
@@ -27,6 +35,8 @@ export function TripsPage({
 }: {
   ctx: PanelContext
   rows: readonly TripRow[]
+  /** 台账里的全部交易（行是它们派生出来的；最大浮盈 / 浮亏要用 steps 算）。 */
+  trips: readonly Trip[]
   /** 过滤之前有几笔（空态里说清是没有交易，还是被过滤筛掉了）。 */
   total: number
   accounts: readonly Account[]
@@ -41,12 +51,33 @@ export function TripsPage({
 }) {
   const names = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts])
   const places = useInstrumentPlaces()
+  const host = usePanelHost()
+  const specs = useLedgerRead(readSpecs)
+  const tripById = useMemo(() => new Map(trips.map((trip) => [trip.id, trip])), [trips])
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const directory = useDirectory(connections)
+  // 最大浮盈 / 最大浮亏：每个格子挂上来才取行情（ExcursionCell）；这里只在缓存里落进新结果时重建列，让复制、导出和排序看到它
+  const fetched = useSyncExternalStore(tripPriceLoader.subscribeAny, tripPriceLoader.version)
   // 列里的字在取值时翻（core 的 t），所以语言一换列要重建，表才重画
   const { t, i18n } = useLingui()
   const columns = useMemo(
-    () => tripsColumns({ accountName: (id) => names.get(id) ?? '—', playbooks, tags, places }),
+    () =>
+      tripsColumns({
+        accountName: (id) => names.get(id) ?? '—',
+        playbooks,
+        tags,
+        places,
+        excursion: {
+          trips: tripById,
+          specs,
+          peek: (trip, spec) => {
+            const prices = peekTripPrices(trip, tripEnv(connections, directory, trip.instrument))
+            return prices === undefined ? undefined : cachedExcursionState(trip, spec, prices)
+          },
+        },
+      }),
     // oxlint-disable-next-line react/exhaustive-deps
-    [names, playbooks, tags, places, i18n.locale],
+    [names, playbooks, tags, places, i18n.locale, tripById, specs, connections, directory, fetched],
   )
   useEffect(() => {
     if (restoreRow !== null) onRestored()
@@ -80,6 +111,18 @@ export function TripsPage({
       label={t`交易表`}
       exportName="trips"
       defaultSort={TRIPS_SORT}
+      menu={(picked) => [
+        {
+          type: 'item',
+          label: t`在图上看`,
+          hint: ctx.instance.group === null ? t`先联动` : undefined,
+          disabled: picked.length !== 1 || !tripById.has(picked[0].id),
+          onSelect: () => {
+            const trip = tripById.get(picked[0].id)
+            if (trip) showTripOnChart(ctx, trip, Date.now())
+          },
+        },
+      ]}
       rowClass={(row) => (row.missingOpen ? 'is-missing' : undefined)}
     />
   )
