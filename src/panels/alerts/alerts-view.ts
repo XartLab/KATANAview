@@ -2,9 +2,17 @@
 import { parseSymbolRef } from '@katanaview/market'
 import type { LedState } from '../../ui/Led'
 import { PITCHES } from '../kit/alert-sound'
-import { conditionName, type AlertStatus, type AlertTrigger, type PriceAlert } from '../kit/alerts'
+import {
+  describeRule,
+  repeatName,
+  type AlertRule,
+  type AlertStatus,
+  type AlertTrigger,
+  type PriceAlert,
+} from '../kit/alerts'
+import { tableCsv } from '../kit/data-table-model'
 import type { HostWorkspaces } from '../kit/host'
-import { formatDayMinute } from '../../time/format'
+import { formatDate, formatDayMinute, formatIso } from '../../time/format'
 import type { PanelContext } from '../kit/types'
 import { ALERT_REF, alertLabel, alertUnit, parseAlert } from '../tape/tape-alerts'
 
@@ -46,11 +54,27 @@ export const formatLevel = (value: number, precision: number | null) =>
 
 export const symbolCode = (ref: string) => parseSymbolRef(ref).code
 
-/** 「上穿 96,500.0」。 */
-export const conditionText = (
-  alert: Pick<PriceAlert | AlertTrigger, 'condition' | 'price'>,
-  precision: number | null,
-) => `${conditionName(alert.condition)} ${formatLevel(alert.price, precision)}`
+/** 「上穿 96,500.0」「进入通道 95,000.0–96,000.0」「上涨 2% / 1 小时」。 */
+export const conditionText = (alert: AlertRule, precision: number | null) =>
+  describeRule(alert, (value) => formatLevel(value, precision))
+
+/** 条件格子下面那一行：触发方式。 */
+export const repeatText = (alert: PriceAlert) =>
+  alert.repeat === 'once' ? '触发一次' : alert.repeat === 'every' ? '每次都触发' : `${repeatName(alert.repeat)}最多一次`
+
+/**
+ * 触发记录导出成 CSV（照 TradingView 告警日志的 Export：时刻、品种、条件、成交价，2026-10-22 读自其帮助中心）：
+ * 时刻写 ISO（带显示时区的偏移），价格不加千分位，新的在前，跟面板里一样。
+ */
+export function logCsv(log: readonly AlertTrigger[]): string {
+  return tableCsv(
+    ['时刻', '品种', '条件', '成交价'],
+    log.map((item) => [formatIso(item.at), item.symbol, describeRule(item, String), String(item.last)]),
+  )
+}
+
+/** 导出触发记录的文件名：katana-alert-log-20261022.csv（显示时区里的日期）。 */
+export const logFileName = (now: number) => `katana-alert-log-${formatDate(now).replaceAll('-', '')}.csv`
 
 export const expiryText = (alert: PriceAlert) =>
   alert.expiresAt === null ? '不过期' : formatDayMinute(alert.expiresAt)

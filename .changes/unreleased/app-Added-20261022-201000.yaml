@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**More alert conditions and notification settings.** Alerts now cover TradingView's price and technical conditions: crossing, crossing up or down, greater or less than, entering, exiting, inside or outside a channel, and moving up or down by an amount or a percentage within 1 minute to 1 day. Alerts can fire once, every time, or at most once per minute. Settings › Alerts sets the alert line color, whether inactive alerts are drawn on the chart, whether toasts hide on their own, and system notifications. The trigger log exports to CSV, and two or more toasts get a Close all button."
+time: 2026-10-22T20:10:00Z

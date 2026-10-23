@@ -52,6 +52,7 @@ import {
 import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels/kit/link-bridge'
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { collectPending, createProposals, type PendingItem } from './proposals'
+import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alert-prefs'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
 import { decodeAppearance, sameAppearance, type Appearance } from '../styles/appearance'
 import { DEFAULT_LANGUAGE, decodeLanguage, type Language } from '../i18n/locale'
@@ -59,7 +60,7 @@ import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type Display
 import { displayClock } from '../time/clock'
 import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
-import { applyAlertAction, conditionName, decodeAlerts, recordAlerts, type AlertAction } from '../panels/kit/alerts'
+import { applyAlertAction, decodeAlerts, describeRule, recordAlerts, type AlertAction } from '../panels/kit/alerts'
 import {
   applySymbolFavoriteAction,
   decodeSymbolFavorites,
@@ -154,6 +155,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists(null),
     alerts: decodeAlerts(null),
+    alertPrefs: decodeAlertPrefs(null),
     targets: [],
     sound: decodeSoundSettings(null),
     appearance: decodeAppearance(null),
@@ -179,6 +181,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       agentPermissions: decodeAgentPermissions(value.agentPermissions),
       watchlists: decodeWatchlists(value.watchlists),
       alerts: decodeAlerts(value.alerts),
+      alertPrefs: decodeAlertPrefs(value.alertPrefs),
       targets: decodeTargets(value.targets),
       sound: decodeSoundSettings(value.sound),
       appearance: decodeAppearance(value.appearance),
@@ -882,15 +885,11 @@ export function createConsoleController(
       // 照 TradingView 的告警日志：触发记品种、条件和成交价，到期记品种。只记真的生效过的（recordAlerts 对不在生效的不改）。
       for (const hit of fired) {
         const alert = prefs.alerts.alerts.find((item) => item.id === hit.id && item.status === 'active')
-        if (alert)
-          log.info(
-            'alerts',
-            `告警触发：${alert.symbol} ${conditionName(alert.condition)} ${alert.price}（成交价 ${hit.last}）`,
-          )
+        if (alert) log.info('alerts', `告警触发：${alert.symbol} ${describeRule(alert, String)}（成交价 ${hit.last}）`)
       }
       for (const id of expired) {
         const alert = prefs.alerts.alerts.find((item) => item.id === id && item.status === 'active')
-        if (alert) log.warn('alerts', `告警过期：${alert.symbol} ${conditionName(alert.condition)} ${alert.price}`)
+        if (alert) log.warn('alerts', `告警过期：${alert.symbol} ${describeRule(alert, String)}`)
       }
     },
     /** 一键交易开关（全局一个，图、仓位簿共用）：从存储现读再改。 */
@@ -927,6 +926,12 @@ export function createConsoleController(
       const prefs = freshPrefs()
       const sound = decodeSoundSettings({ ...prefs.sound, ...patch })
       if (sound.muted !== prefs.sound.muted || sound.volume !== prefs.sound.volume) commitPrefs({ ...prefs, sound })
+    },
+    /** 告警的显示与通知设置：从存储现读再改。 */
+    setAlertPrefs: (patch: Partial<AlertPrefs>) => {
+      const prefs = freshPrefs()
+      const alertPrefs = decodeAlertPrefs({ ...prefs.alertPrefs, ...patch })
+      if (!sameAlertPrefs(alertPrefs, prefs.alertPrefs)) commitPrefs({ ...prefs, alertPrefs })
     },
     /** 外观（主题、减少透明度）：从存储现读再改。 */
     setAppearance: (patch: Partial<Appearance>) => {
