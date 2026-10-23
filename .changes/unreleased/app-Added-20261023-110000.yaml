@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Stats by mistake type.** The Statistics page of the trading journal has a new table that breaks closed trades down by mistake type: trade count, win rate, net P&L and average per trade, plus a row for trades with no mistake type. A trade tagged with several types is counted once in each of their rows, so the rows add up to more than the real total. The table follows the same filters as the Trades page and the currency switch."
+time: 2026-10-23T11:00:00Z
