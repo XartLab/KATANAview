@@ -95,6 +95,7 @@ describe('op 表', () => {
     'directory.get': { source: 'sim' },
     'quotes.subscribe': { source: 'sim', refs: [SIM1] },
     'bars.get': { source: 'sim', symbol: SIM1, interval: 'M1', limit: 1 },
+    'query.get': { source: 'sim', dataset: 'sim.movers', params: {} },
     'bars.subscribe': { source: 'sim', symbol: SIM1, interval: 'M1' },
     'trades.get': { source: 'sim', symbol: SIM1, limit: 1 },
     'trades.subscribe': { source: 'sim', symbol: SIM1 },

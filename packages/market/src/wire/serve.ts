@@ -165,6 +165,9 @@ function method<T>(value: T | undefined, name: string): T {
   return value
 }
 
+/** 只提供表格的数据源没有 feed：要 K 线这一类就当作不支持。 */
+const feedOf = (source: ServedSource) => method(source.feed, 'K 线')
+
 /** 补推：先订实时（订阅期间到的先排着），再取 since 之后的历史，历史发完按序放出排着的，不重不漏。 */
 function resumable<T extends Stamped>(
   ctx: Context,
@@ -260,47 +263,50 @@ const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? 
     return { one: { instruments: directory.instruments, quotes: [...directory.quotes] } }
   },
   'bars.get': async ({ source, signal }, { symbol, interval, start, end, limit }) => ({
-    array: await source.feed.getBars({ symbol, interval, start, end, limit, signal }),
+    array: await feedOf(source).getBars({ symbol, interval, start, end, limit, signal }),
   }),
-  'trades.get': async ({ source, signal }, { symbol, start, end, limit }) => ({
-    trades: await method(source.feed.getTrades, 'getTrades').call(source.feed, { symbol, start, end, limit, signal }),
-  }),
-  'liquidations.get': async ({ source, signal }, { symbol, start, end, limit }) => ({
-    array: await method(source.feed.getLiquidations, 'getLiquidations').call(source.feed, {
-      symbol,
-      start,
-      end,
-      limit,
-      signal,
-    }),
-  }),
-  'depth.history': async ({ source, signal }, params) => ({
-    array: await method(source.feed.getDepthHistory, 'getDepthHistory').call(source.feed, {
-      symbol: params.symbol,
-      start: params.start,
-      end: params.end,
-      step: params.step,
-      group: params.group,
-      depth: params.depth,
-      signal,
-    }),
-  }),
-  'volumeAtPrice.get': async ({ source, signal }, { symbol, start, end, group }) => ({
-    array: await method(source.feed.getVolumeAtPrice, 'getVolumeAtPrice').call(source.feed, {
-      symbol,
-      start,
-      end,
-      group,
-      signal,
-    }),
-  }),
+  'trades.get': async ({ source, signal }, { symbol, start, end, limit }) => {
+    const feed = feedOf(source)
+    return { trades: await method(feed.getTrades, 'getTrades').call(feed, { symbol, start, end, limit, signal }) }
+  },
+  'liquidations.get': async ({ source, signal }, { symbol, start, end, limit }) => {
+    const feed = feedOf(source)
+    return {
+      array: await method(feed.getLiquidations, 'getLiquidations').call(feed, { symbol, start, end, limit, signal }),
+    }
+  },
+  'depth.history': async ({ source, signal }, params) => {
+    const feed = feedOf(source)
+    return {
+      array: await method(feed.getDepthHistory, 'getDepthHistory').call(feed, {
+        symbol: params.symbol,
+        start: params.start,
+        end: params.end,
+        step: params.step,
+        group: params.group,
+        depth: params.depth,
+        signal,
+      }),
+    }
+  },
+  'volumeAtPrice.get': async ({ source, signal }, { symbol, start, end, group }) => {
+    const feed = feedOf(source)
+    return {
+      array: await method(feed.getVolumeAtPrice, 'getVolumeAtPrice').call(feed, { symbol, start, end, group, signal }),
+    }
+  },
+  'query.get': async ({ source, info, signal }, { dataset, params }) => {
+    if (!info.datasets?.some((spec) => spec.id === dataset))
+      throw unsupported(`source ${info.id} has no dataset ${dataset}`)
+    return { one: await method(source.query, 'query')(dataset, params, signal) }
+  },
 }
 
 const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op : never]?: StreamHandler<Op> } = {
   'quotes.subscribe': (ctx, { refs }) =>
     method(ctx.source.subscribeQuotes, 'subscribeQuotes')(refs, (quotes) => ctx.data([...quotes])),
   'bars.subscribe': (ctx, { symbol, interval, since }) => {
-    const feed = ctx.source.feed
+    const feed = feedOf(ctx.source)
     return resumableBars(
       ctx,
       (on) =>
@@ -314,7 +320,7 @@ const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op
     )
   },
   'trades.subscribe': (ctx, { symbol, since }) => {
-    const feed = ctx.source.feed
+    const feed = feedOf(ctx.source)
     const subscribe = method(feed.subscribeTrades, 'subscribeTrades')
     const getTrades = method(feed.getTrades, 'getTrades')
     if (since && since.time < ctx.clock.now() - STREAM_SINCE_MS) ctx.status(true, '断线太久，中间的成交没补上')
@@ -332,7 +338,7 @@ const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op
     )
   },
   'liquidations.subscribe': (ctx, { symbol, since }) => {
-    const feed = ctx.source.feed
+    const feed = feedOf(ctx.source)
     const subscribe = method(feed.subscribeLiquidations, 'subscribeLiquidations')
     const getLiquidations = method(feed.getLiquidations, 'getLiquidations')
     if (since && since.time < ctx.clock.now() - STREAM_SINCE_MS) ctx.status(true, '断线太久，中间的强平没补上')
@@ -349,13 +355,15 @@ const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op
       since,
     )
   },
-  'depth.subscribe': (ctx, { symbol }) =>
-    method(ctx.source.feed.subscribeDepth, 'subscribeDepth').call(
-      ctx.source.feed,
+  'depth.subscribe': (ctx, { symbol }) => {
+    const feed = feedOf(ctx.source)
+    return method(feed.subscribeDepth, 'subscribeDepth').call(
+      feed,
       { symbol },
       (update) => ctx.data(update),
       (live, message) => ctx.status(live, message),
-    ),
+    )
+  },
   'account.watch': (ctx) =>
     method(ctx.source.account, 'account').subscribe(
       (event) => ctx.data(event),
