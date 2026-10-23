@@ -12,15 +12,15 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 20 | 241 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 6 | 5 | 126 | 2 | 0 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 21 | 18 | 4 | 21 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 365 | 23 | 20 | 236 | 81 | 5 |
+| 3. Drawing tools（画图工具） | 139 | 6 | 5 | 125 | 2 | 1 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 21 | 18 | 3 | 21 | 1 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 18 | 7 | 4 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 41 | 20 | 24 | 5 | 1 |
-| 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
-| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 12 | 12 | 30 | 7 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 41 | 20 | 22 | 5 | 3 |
+| 7. Other chart experience（其他） | 25 | 14 | 3 | 7 | 0 | 1 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 12 | 12 | 29 | 7 | 2 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **154** | **97** | **450** | **123** | **2** |
+| **合计** | **826** | **154** | **97** | **439** | **123** | **13** |
 
 ## 1. Chart types（图表类型）
 
@@ -437,9 +437,9 @@ Advanced Charts 内置 107 个指标（库），大部分与 2.1 重复。下表
 | 337 | Indicators, metrics & strategies (dialog) | 指标对话框（顶部工具栏按钮打开；"/" 也能打开） | 有 | 图表工具条「指标」、/ 键打开指标库（IndicatorDialog.tsx）；图上右键菜单里没有（照 TradingView 的图表菜单） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 338 | Technicals tab | 技术指标页（下分 Indicators、Strategies、Patterns 等） | 部分 | 指标库按分类筛（订单流、Delta 与量、足迹与分布、盘口、热力、技术指标）；没有策略、形态页 | [#157] | https://www.tradingview.com/support/solutions/43000543626-tradingview-indicators-simple-steps-to-get-started/ |
 | 339 | Fundamentals tab | 基本面指标页（财务数据作为指标画在图上） | 等后端 | 要基本面数据 | [#173] | https://www.tradingview.com/support/solutions/43000543506-how-to-access-financial-data-on-tradingview/ |
-| 340 | Community Scripts tab | 社区脚本页（公开库） | 没有 | 建议不做：TradingView 社区生态 | [#171] | https://www.tradingview.com/support/solutions/43000543626-tradingview-indicators-simple-steps-to-get-started/ |
-| 341 | Invite-only scripts tab | 邀请制脚本页（只有被邀请时出现） | 没有 | 建议不做：TradingView 社区生态 | [#171] | https://www.tradingview.com/support/solutions/43000653372-why-i-do-not-have-an-invite-only-scripts-tab-in-my-indicators-library/ |
-| 342 | Store (Paid Spaces) | 付费脚本商店 | 没有 | 建议不做：TradingView 付费脚本市场 | [#171] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
+| 340 | Community Scripts tab | 社区脚本页（公开库） | 不做 | 不做：TradingView 社区生态 | [#171] | https://www.tradingview.com/support/solutions/43000543626-tradingview-indicators-simple-steps-to-get-started/ |
+| 341 | Invite-only scripts tab | 邀请制脚本页（只有被邀请时出现） | 不做 | 不做：TradingView 社区生态 | [#171] | https://www.tradingview.com/support/solutions/43000653372-why-i-do-not-have-an-invite-only-scripts-tab-in-my-indicators-library/ |
+| 342 | Store (Paid Spaces) | 付费脚本商店 | 不做 | 不做：TradingView 付费脚本市场 | [#171] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 343 | Favorites (indicators) | 收藏指标（点星标收藏，出现在 Favorites 页或下拉菜单） | 有 | 指标库每行星标收藏；「只看收藏」和「发现」页的收藏（跨工作区） | — | https://www.tradingview.com/support/solutions/43000662392/ |
 | 344 | Indicator help (? icon) | 指标说明（图上指标名旁的 ? 打开对应帮助） | 没有 | — | [#157] | https://www.tradingview.com/support/solutions/43000543626-tradingview-indicators-simple-steps-to-get-started/ |
 | 345 | Settings → Inputs | 参数页（含 Source 下拉，可选其他指标的输出作为输入） | 部分 | 指标设置页有参数和「来源」（收盘/开/高/低/hl2/hlc3/ohlc4）；不能选别的指标输出当来源 | [#157] | https://www.tradingview.com/support/solutions/43000474048/ |
@@ -456,8 +456,8 @@ Advanced Charts 内置 107 个指标（库），大部分与 2.1 重复。下表
 | 356 | Built-in indicator templates | 内置指标模板（6 个：Bill Williams' 3 Lines、Displaced EMA、MA Exp Ribbon、Oscillators、Swing Trading、Volume Based） | 部分 | 指标库「发现」页 6 个常用组合（Delta 背离、吸收与衰竭、大单追踪、价值区与开盘、盘口压力、经典技术），不是 TV 那 6 个 | [#157] | https://www.tradingview.com/support/solutions/43000543048-what-are-indicator-templates-for/ |
 | 357 | Apply these indicators to Entire Layout | 把指标应用到整个布局（右键菜单） | 没有 | — | [#157] | https://www.tradingview.com/chart/EURUSD/GruVJYB1-Watch-multiple-charts-at-once-and-build-the-perfect-workspace/ |
 | 358 | Visual Order (indicators) | 指标图层顺序（右键 → Visual Order；对象树里也能调） | 没有 | — | [#157] | https://www.tradingview.com/support/solutions/43000474299/ |
-| 359 | Apply older version of an indicator | 使用旧版本指标 | 没有 | 建议不做：内置指标不分版本 | [#171] | https://www.tradingview.com/support/solutions/43000746752-how-to-apply-an-older-version-of-an-indicator-to-the-chart/ |
-| 360 | Source code of built-in script | 查看内置指标源码（内置指标的 Pine 源码可在 Pine Editor 里打开） | 没有 | 建议不做：Pine 专属；我们的指标源码就在仓库里 | [#171] | https://www.tradingview.com/support/solutions/43000481659-i-want-to-see-the-source-code-of-a-built-in-script/ |
+| 359 | Apply older version of an indicator | 使用旧版本指标 | 不做 | 不做：内置指标不分版本 | [#171] | https://www.tradingview.com/support/solutions/43000746752-how-to-apply-an-older-version-of-an-indicator-to-the-chart/ |
+| 360 | Source code of built-in script | 查看内置指标源码（内置指标的 Pine 源码可在 Pine Editor 里打开） | 不做 | 不做：Pine 专属；我们的指标源码就在仓库里 | [#171] | https://www.tradingview.com/support/solutions/43000481659-i-want-to-see-the-source-code-of-a-built-in-script/ |
 | 361 | Data Window values | 数据窗口显示指标值（右侧 "Object Tree and Data Window" 面板） | 有 | 数据窗口（工具条、设置 › 面板里的「数据窗口」）：比较品种与每个指标各条线在那一根的值，副图里的也在；数字跟图例同一套格式 | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 362 | Floating data window | 跟随光标的数据窗（在图上按住左键出现；状态行折叠时也可用；在 Cursors 菜单里关闭） | 没有 | 停靠在图右侧的数据窗口有了（#197），浮动的这个还没做 | [#157] | https://www.tradingview.com/blog/en/floating-data-window-under-your-cursor-52715/ |
 | 363 | Alerts on indicators | 指标警报（技术警报：条件可选指标的任一输出） | 没有 | — | [#157] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
@@ -598,7 +598,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 94 | Signpost | 路标 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000791744-signpost-drawing-tool/ |
 | 95 | Flag mark | 旗标 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000518085-flag-mark-drawing-tool/ |
 | 96 | Image | 插入图片 | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000632957/ |
-| 97 | X posts and ideas | 粘贴 X 帖子/观点（粘贴链接即在图上生成卡片） | 没有 | 建议不做：社交平台卡片，跟交易分析无关 | [#171] | https://www.tradingview.com/support/solutions/43000662394-how-to-paste-x-posts-or-ideas-onto-the-chart/ |
+| 97 | X posts and ideas | 粘贴 X 帖子/观点（粘贴链接即在图上生成卡片） | 不做 | 不做：社交平台卡片，跟交易分析无关 | [#171] | https://www.tradingview.com/support/solutions/43000662394-how-to-paste-x-posts-or-ideas-onto-the-chart/ |
 
 ### 3.8 Icons / Emojis / Stickers（图标、表情、贴纸）
 
@@ -718,7 +718,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 53 | Alerts → Only active alerts | 只显示生效的警报 | 部分 | 图上固定只画生效的告警，没有开关 | [#162] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 54 | Alerts → Alert volume | 警报音量 | 有 | 菜单 › 设置 › 声音：音量与试听（所有提示音共用） | — | https://www.tradingview.com/support/solutions/43000740625-how-to-adjust-alert-volume/ |
 | 55 | Alerts → Automatically hide toasts | 弹窗 20 秒后自动隐藏 | 部分 | 告警弹窗 10 秒后自动收起（AlertToasts.tsx），没有开关 | [#162] | https://www.tradingview.com/support/solutions/43000737982-i-want-my-toasts-to-stay-visible-what-should-i-do/ |
-| 56 | Events → Ideas | 观点标记（按看多/看空/中性分绿/红/橙） | 没有 | 建议不做：TradingView 社区观点 | [#171] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 56 | Events → Ideas | 观点标记（按看多/看空/中性分绿/红/橙） | 不做 | 不做：TradingView 社区观点 | [#171] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 57 | Events → Dividends | 分红标记 | 等后端 | 要分红数据 | [#173] | https://www.tradingview.com/support/solutions/43000699500-dividend-summary/ |
 | 58 | Events → Stock splits | 拆股标记 | 等后端 | 要拆股数据 | [#173] | https://www.tradingview.com/support/solutions/43000629794-splits/ |
 | 59 | Events → Earnings | 财报标记（含财报数据、More financials 按钮、Earnings break line） | 等后端 | 要财报数据 | [#173] | https://www.tradingview.com/support/solutions/43000629790-earnings/ |
@@ -813,9 +813,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 40 | Snapshot: save image | 下载图片 | 有 | 截图直接下载 PNG（LiveChart.tsx saveScreenshot） | — | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
 | 41 | Snapshot: copy image | 复制图片到剪贴板 | 没有 | — | [#160] | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
 | 42 | Snapshot: copy link | 复制图片链接（库：快照存在 TradingView 服务器，不过期） | 等后端 | 要存图片的服务 | [#172] | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
-| 43 | Snapshot: post to X | 发到 X | 没有 | 建议不做：社交分享 | [#171] | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
+| 43 | Snapshot: post to X | 发到 X | 不做 | 不做：社交分享 | [#171] | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
 | 44 | Trade button | 交易入口（Paper Trading 或已接入的券商） | 等后端 | 有入口：工具条「交易面板」只显示「连接您的交易账户」 | [#172] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
-| 45 | Publish | 发布观点 | 没有 | 建议不做：TradingView 社区功能 | [#171] | https://www.tradingview.com/support/solutions/43000591338-publishing-and-updating-ideas/ |
+| 45 | Publish | 发布观点 | 不做 | 不做：TradingView 社区功能 | [#171] | https://www.tradingview.com/support/solutions/43000591338-publishing-and-updating-ideas/ |
 | 46 | Right toolbar panels | 右侧面板（Watchlist/Details/News、Alerts、Object tree & data window、Screeners、Pine Editor、Calendars、News Flow 等） | 部分 | 工作区里能开自选、告警等面板（分格，不是右侧栏）；没有新闻、日历、筛选器、脚本编辑器 | [#169] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 47 | Object Tree | 对象树（列出图上的画图、指标、品种；可隐藏/显示/删除、分组、调图层顺序） | 部分 | 对象树：数据源、比较品种、指标，能显隐、移除（ObjectTreeDialog.tsx）；绘图一节空态；没有分组、图层顺序 | [#156] | https://www.tradingview.com/blog/en/new-object-tree-15090/ |
 | 48 | Data Window | 数据窗口（与对象树同一面板） | 有 | 图右侧停靠的一栏：十字线那根（不在图上读最新一根）的日期与时间（分两行）、开高低收、涨跌、量，比较品种与各指标（含副图）的值；对象树是单独的对话框，不在同一栏里 | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
@@ -883,7 +883,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 14 | Bar Replay: indicators recalc | 指标随回放重算（Regression trend 和 FRVP 在回放中不可用） | 有 | 指标按回放出来的柱照常算 | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 15 | Seasonals | 季节性视图（把多年走势叠在一起看） | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000745201/ |
 | 16 | Technical indicators rating | 技术评级视图 | 没有 | — | [#161] | https://www.tradingview.com/support/solutions/43000614331/ |
-| 17 | Fundamental Graphs | 基本面图表（100+ 财务指标多品种对比（独立产品，图表外）） | 没有 | 建议不做：图表外的独立产品，要基本面数据 | [#171] | https://www.tradingview.com/features/ |
+| 17 | Fundamental Graphs | 基本面图表（100+ 财务指标多品种对比（独立产品，图表外）） | 不做 | 不做：图表外的独立产品，要基本面数据 | [#171] | https://www.tradingview.com/features/ |
 | 18 | Pine Editor | Pine 编辑器（只记存在） | 没有 | 有入口：指标库「构建」→「脚本编辑器」未实装；建议不做 Pine 本身（自定义脚本另行设计） | [#169] | https://www.tradingview.com/support/solutions/43000763320/ |
 | 19 | Strategy Tester | 策略回测面板（在历史数据上测策略，图上标交易） | 没有 | — | [#169] | https://www.tradingview.com/features/ |
 | 20 | Multi-timeframe analysis | 多周期分析（指标 Timeframe 输入、Multi-Time Period Charts 指标） | 没有 | 指标没有 Timeframe 输入；可开几张不同周期的图并排 | [#161] | https://www.tradingview.com/support/solutions/43000591555-leveraging-multi-timeframe-analysis/ |
@@ -953,7 +953,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 2 | Sync symbol, interval, crosshair, time, date range | 图之间同步品种、周期、十字线、时间、范围 | 有 | 联动组：品种、周期、十字线、可见范围 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 3 | Sync drawings in layout / globally | 画线在布局内或全局同步 | 没有 | 还没有画线 | #156 | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 4 | Save, autosave, make a copy, open layout | 保存、自动保存、复制、打开布局 | 有 | 工作区自动保存，工作区管理里新建、复制、改名、导入导出 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 5 | Copy link | 分享只读链接 | 没有 | 建议不做：要服务器托管布局 | #171 | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 5 | Copy link | 分享只读链接 | 不做 | 不做：要服务器托管布局 | #171 | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 6 | Export chart data | 导出图表数据 CSV | 有 | 图表菜单「导出数据」 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 7 | Drawing templates | 画线模板 | 没有 | 还没有画线 | #156 | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 
