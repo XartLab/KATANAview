@@ -3,8 +3,9 @@
 // 标准定义在市场包 wire/cn/market.ts。涨停四池在 pools.ts（东方财富）。
 // - cn.snapshot 全市场快照：代码表来自最近的通达信盘后包（directory.ts），股票才进（ETF、指数不进），每 50 只一批问腾讯快照。
 //   腾讯每批至少隔 150 毫秒，五千多只要二十来秒，所以整张表缓存：盘中 60 秒、盘后 10 分钟内再要就给缓存的；同时来的请求共用一次。
-//   有一批取不到整张就失败，写原因，不拼残缺的表冒充全市场。
-// - cn.indices 主要指数：一批问完。
+//   有一批取不到整张就失败，写原因，不拼残缺的表冒充全市场；批里回了、但漏掉的品种（腾讯对不认识的代码不给条目）照样占一行，行情各列是空（null），
+//   不悄悄少行。
+// - cn.indices 主要指数：一批问完；漏掉的同样占一行、各列空着。
 // 时间：asOf 是这张表里最新的行情时间（腾讯的第 30 位，北京时间），availableAt 是取到的时刻。
 // 名字、列名的英文源文见 wire/cn/market.ts（决策记录 0034）；取不到的原因照这个连接器别处的写法用中文。
 
@@ -104,25 +105,22 @@ export function createDatasets(options: DatasetsOptions) {
     })
     const quotes = await quotesOf(stocks.map((stock) => stock.symbol))
     const stamps: number[] = []
-    const rows = stocks.flatMap(({ symbol, name, board }) => {
+    const rows = stocks.map(({ symbol, name, board }) => {
       const quote = quotes.get(tencentSymbol(symbol))
-      if (!quote) return []
-      stamps.push(stampTime(quote.stamp))
-      return [
-        {
-          symbol: refOf(symbol),
-          name,
-          board,
-          last: quote.last,
-          changePercent: quote.changePercent,
-          amount: quote.quoteVolume,
-          volume: quote.volume,
-          turnoverRate: quote.turnoverRate,
-          volumeRatio: quote.volumeRatio,
-          marketCap: quote.marketCap,
-          floatMarketCap: quote.floatMarketCap,
-        },
-      ]
+      if (quote) stamps.push(stampTime(quote.stamp))
+      return {
+        symbol: refOf(symbol),
+        name,
+        board,
+        last: quote?.last ?? null,
+        changePercent: quote?.changePercent ?? null,
+        amount: quote?.quoteVolume ?? null,
+        volume: quote?.volume ?? null,
+        turnoverRate: quote?.turnoverRate ?? null,
+        volumeRatio: quote?.volumeRatio ?? null,
+        marketCap: quote?.marketCap ?? null,
+        floatMarketCap: quote?.floatMarketCap ?? null,
+      }
     })
     return table(CN_SNAPSHOT.id, rows, stamps)
   }
@@ -145,19 +143,16 @@ export function createDatasets(options: DatasetsOptions) {
   async function indices(): Promise<DatasetTable> {
     const quotes = await quotesOf(INDICES)
     const stamps: number[] = []
-    const rows = INDICES.flatMap((symbol) => {
+    const rows = INDICES.map((symbol) => {
       const quote = quotes.get(tencentSymbol(symbol))
-      if (!quote) return []
-      stamps.push(stampTime(quote.stamp))
-      return [
-        {
-          symbol: refOf(symbol),
-          name: quote.name,
-          last: quote.last,
-          changePercent: quote.changePercent,
-          amount: quote.quoteVolume,
-        },
-      ]
+      if (quote) stamps.push(stampTime(quote.stamp))
+      return {
+        symbol: refOf(symbol),
+        name: quote?.name ?? null,
+        last: quote?.last ?? null,
+        changePercent: quote?.changePercent ?? null,
+        amount: quote?.quoteVolume ?? null,
+      }
     })
     return table(CN_INDICES.id, rows, stamps)
   }

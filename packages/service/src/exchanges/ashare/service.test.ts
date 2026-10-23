@@ -263,13 +263,35 @@ describe('数据集', () => {
     expect(paths('/qt/')).toHaveLength(1)
   })
 
-  it('主要指数：认识的指数一行一个，带名称', async () => {
+  it('主要指数：九个一行一个；上游漏掉的照样占一行、各列空着', async () => {
     const source = await connect()
     const table = await source.query!('cn.indices', {}, signal)
-    expect(table.rows).toEqual([
+    expect(table.rows).toHaveLength(9)
+    expect(table.rows.slice(0, 3)).toEqual([
       expect.objectContaining({ symbol: '000001@sse', name: '上证指数' }),
       expect.objectContaining({ symbol: '399001@szse', name: '深证成指' }),
+      { symbol: '399006@szse', name: null, last: null, changePercent: null, amount: null },
     ])
+  })
+
+  it('全市场快照：快照里漏掉的股票不悄悄少行，行情各列是空', async () => {
+    fake = await startFakeAshare({ now: () => EVENING, missingQuotes: ['600519'] })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
+    const table = await source.query!('cn.snapshot', {}, signal)
+    expect(table.rows).toHaveLength(6)
+    expect(table.rows.find((row) => row.symbol === '600519@sse')).toEqual({
+      symbol: '600519@sse',
+      name: '贵州茅台',
+      board: 'main',
+      last: null,
+      changePercent: null,
+      amount: null,
+      volume: null,
+      turnoverRate: null,
+      volumeRatio: null,
+      marketCap: null,
+      floatMarketCap: null,
+    })
   })
 
   it('取不到：原因写清楚，不回空表也不拼残缺的表；参数不对、没有的数据集各自报错', async () => {

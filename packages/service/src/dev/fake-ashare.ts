@@ -187,7 +187,12 @@ export function fakePools(path: string): Record<string, unknown>[] {
   return []
 }
 
-export type FakeAshareOptions = { now?: () => number; publishAt?: number }
+export type FakeAshareOptions = {
+  now?: () => number
+  publishAt?: number
+  /** 行情快照里漏掉这些代码（照腾讯对不认识的代码的回法）。 */
+  missingQuotes?: readonly string[]
+}
 
 export type FakeAshare = {
   endpoints: AshareEndpoints
@@ -302,7 +307,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     const parts: Buffer[] = []
     for (const symbol of list.split(',')) {
       const security = find(symbol)
-      if (!security) {
+      if (!security || options.missingQuotes?.includes(security.code)) {
         parts.push(Buffer.from(`v_pv_none_match="1";\n`))
         continue
       }
