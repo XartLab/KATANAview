@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**See a trade's worst and best moments, and where it happened on a chart.** The trade review page now shows the maximum adverse and favorable excursion (MAE / MFE) while the trade was open, in money and as a percentage of the entry cost, computed from tick data when the data source has it and from candles otherwise (marked \"按 K 线，偏宽\" because high and low cannot be ordered inside a candle). If the instrument has no market data source, or the data source does not reach back that far, the page shows a dash and the reason instead of guessing. Click View on chart to open a static chart around the trade with entry and exit arrows, average entry and exit lines, and the max-loss and max-gain price lines."
+time: 2026-10-23T10:15:00Z

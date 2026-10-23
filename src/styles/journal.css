@@ -391,7 +391,8 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
-.kc-jr-trip-sum {
+.kc-jr-trip-sum,
+.kc-jr-trip-excursion {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
   gap: var(--space-2);
@@ -401,11 +402,13 @@
   border-radius: var(--radius-md);
   background: var(--bg-200);
 }
-.kc-jr-trip-sum dt {
+.kc-jr-trip-sum dt,
+.kc-jr-trip-excursion dt {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
-.kc-jr-trip-sum dd {
+.kc-jr-trip-sum dd,
+.kc-jr-trip-excursion dd {
   margin: 0;
   color: var(--ink-100);
   overflow-wrap: anywhere;
@@ -461,6 +464,24 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
+}
+
+/* 单笔页的 MAE / MFE 与内嵌的静态图（#578） */
+.kc-jr-trip-excursion {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+.kc-jr-trip-chartbox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-jr-trip-chart {
+  height: 320px;
+  min-width: 0;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 /* 错误类型管理对话框 */

@@ -19,13 +19,14 @@ import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { DataTable } from '../kit/DataTable'
 import type { PanelContext } from '../kit/types'
-import { tradeInfo, tradeRows, instrumentCode } from '../ledger-tables/ledger-view'
-import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
+import { tradeInfo, tradeRows, instrumentCode, readSpecs } from '../ledger-tables/ledger-view'
+import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { executionsColumns, executionsColumnSpecs, TRIP_FILLS_SORT } from './journal-columns'
 import { formatDateTimeOrDash, formatDuration, pnlClass } from './journal-view'
 import { MistakeTagsDialog } from './MistakeTagsDialog'
 import { PlaybookCell } from './PlaybookCell'
 import { mistakeTags, noteHint, noteState, toggleTagId } from './trip-review-view'
+import { TripExcursion } from './TripExcursion'
 import { tripStatusText, type TripRow } from './trips-view'
 
 // 单笔复盘页（#576，#390，决策记录 0027）：从「交易」页点一笔进来。上面是概要，中间是这一笔的成交，下面是人写的复盘：
@@ -61,6 +62,7 @@ export function TripReviewPage({
 }) {
   const { t } = useLingui()
   const places = useInstrumentPlaces()
+  const specs = useLedgerRead(readSpecs)
   const heading = useRef<HTMLHeadingElement>(null)
   // 从表里进来时表拆掉了，焦点落到标题上（读屏器读出是哪一笔）；返回时由列表把焦点放回这一行
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
@@ -144,6 +146,8 @@ export function TripReviewPage({
           )}
         </p>
       )}
+
+      <TripExcursion trip={trip} spec={specs.get(trip.instrument)} places={places(trip.instrument)} />
 
       <section aria-labelledby={`${row.id}-fills`} className="kc-jr-trip-block">
         <h4 id={`${row.id}-fills`}>

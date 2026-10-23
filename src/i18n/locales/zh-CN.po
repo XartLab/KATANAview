@@ -114,6 +114,11 @@ msgstr "Agent 给的分析工具"
 msgid "Agent 给的参数："
 msgstr "Agent 给的参数："
 
+#. placeholder {0}: error instanceof Error ? error.message : String(error)
+#: src/panels/journal/TripChart.tsx
+msgid "K 线没取到（{0}）"
+msgstr "K 线没取到（{0}）"
+
 #: src/connections/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX 实盘（真钱）"
@@ -134,6 +139,7 @@ msgstr "上个月"
 msgid "下个月"
 msgstr "下个月"
 
+#: src/panels/journal/TripChart.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
 msgid "买"
@@ -231,6 +237,22 @@ msgstr "最大挂单在 {level}（买单），量 {size}"
 msgid "最大挂单在 {level}（卖单），量 {size}"
 msgstr "最大挂单在 {level}（卖单），量 {size}"
 
+#: src/panels/journal/trip-chart.ts
+msgid "最大浮亏"
+msgstr "最大浮亏"
+
+#: src/panels/journal/TripExcursion.tsx
+msgid "最大浮亏（MAE）"
+msgstr "最大浮亏（MAE）"
+
+#: src/panels/journal/trip-chart.ts
+msgid "最大浮盈"
+msgstr "最大浮盈"
+
+#: src/panels/journal/TripExcursion.tsx
+msgid "最大浮盈（MFE）"
+msgstr "最大浮盈（MFE）"
+
 #: src/panels/tape/tape-summary.ts
 msgid "最近 {count} 笔，最新的在前：{list}"
 msgstr "最近 {count} 笔，最新的在前：{list}"
@@ -295,6 +317,7 @@ msgstr "剧本"
 msgid "北交所"
 msgstr "北交所"
 
+#: src/panels/journal/TripChart.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
 msgid "卖"
@@ -331,6 +354,10 @@ msgstr "可用"
 msgid "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
 msgstr "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
 
+#: src/panels/journal/trip-excursion-view.ts
+msgid "台账里没有这个品种的合约规格，算不了"
+msgstr "台账里没有这个品种的合约规格，算不了"
+
 #: src/panels/journal/trip-review-view.ts
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
 msgstr "名字不超过 {MAX_TAG_NAME} 个字"
@@ -351,6 +378,21 @@ msgstr "回放取过的交易所历史存在本机，同一段第二次回放不
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "回放模板"
 msgstr "回放模板"
+
+#. placeholder {0}: formatDateTime(range?.from ?? loaded.from, zone)
+#. placeholder {1}: formatDateTime(range?.to ?? loaded.to, zone)
+#. placeholder {2}: loaded.frame
+#: src/panels/journal/TripChart.tsx
+msgid "图上 {0} 至 {1}，{2} K 线"
+msgstr "图上 {0} 至 {1}，{2} K 线"
+
+#: src/panels/journal/TripChart.tsx
+msgid "图上的进出场标记与价位线"
+msgstr "图上的进出场标记与价位线"
+
+#: src/panels/journal/TripExcursion.tsx
+msgid "在图上看"
+msgstr "在图上看"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
@@ -488,6 +530,10 @@ msgstr "平"
 msgid "平仓"
 msgstr "平仓"
 
+#: src/panels/journal/trip-chart.ts
+msgid "平仓均价"
+msgstr "平仓均价"
+
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "平均每笔"
 msgstr "平均每笔"
@@ -496,6 +542,7 @@ msgstr "平均每笔"
 msgid "建、改名、删除你自己的错误类型。"
 msgstr "建、改名、删除你自己的错误类型。"
 
+#: src/panels/journal/trip-chart.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "开仓均价"
 msgstr "开仓均价"
@@ -584,6 +631,10 @@ msgstr "持仓"
 msgid "持仓时长"
 msgstr "持仓时长"
 
+#: src/panels/journal/TripExcursion.tsx
+msgid "持仓期间的最大浮亏与浮盈"
+msgstr "持仓期间的最大浮亏与浮盈"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单"
 msgstr "挂单"
@@ -592,6 +643,11 @@ msgstr "挂单"
 msgid "挂单 {working}"
 msgstr "挂单 {working}"
 
+#. placeholder {0}: state.frame ?? ''
+#: src/panels/journal/trip-excursion-view.ts
+msgid "按 K 线，偏宽（{0} K 线，最高最低价分不出先后）"
+msgstr "按 K 线，偏宽（{0} K 线，最高最低价分不出先后）"
+
 #: src/panels/kit/EstimateBadge.tsx
 msgid "按 K 线估算"
 msgstr "按 K 线估算"
@@ -599,6 +655,10 @@ msgstr "按 K 线估算"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "按下新的组合键（Esc 取消，Backspace 清除）"
+
+#: src/panels/journal/trip-excursion-view.ts
+msgid "按逐笔算"
+msgstr "按逐笔算"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "按错误类型"
@@ -611,6 +671,10 @@ msgstr "搜索：动作名或键，如 截图、Alt+R"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索快捷键"
 msgstr "搜索快捷键"
+
+#: src/panels/journal/TripExcursion.tsx
+msgid "收起图"
+msgstr "收起图"
 
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -745,6 +809,14 @@ msgstr "正在停"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "正在停…"
 msgstr "正在停…"
+
+#: src/panels/journal/TripChart.tsx
+msgid "正在取 K 线…"
+msgstr "正在取 K 线…"
+
+#: src/panels/journal/TripExcursion.tsx
+msgid "正在取行情…"
+msgstr "正在取行情…"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "正在启动"
@@ -951,6 +1023,19 @@ msgstr "胜率"
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 
+#. placeholder {0}: prices.message ?? ''
+#: src/panels/journal/trip-excursion-view.ts
+msgid "行情没取到（{0}）。不用成交价顶替。"
+msgstr "行情没取到（{0}）。不用成交价顶替。"
+
+#: src/panels/journal/TripChart.tsx
+msgid "行情源没有这一笔前后的 K 线（超出回溯范围）。"
+msgstr "行情源没有这一笔前后的 K 线（超出回溯范围）。"
+
+#: src/panels/journal/trip-excursion-view.ts
+msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
+msgstr "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "触发价"
 msgstr "触发价"
@@ -1025,9 +1110,21 @@ msgstr "还没有错误类型。先「管理错误类型」建几个，再在这
 msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
 msgstr "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
 
+#: src/panels/journal/TripChart.tsx
+msgid "这一笔持仓太久，画不下。"
+msgstr "这一笔持仓太久，画不下。"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "这一笔的剧本"
 msgstr "这一笔的剧本"
+
+#: src/panels/journal/TripExcursion.tsx
+msgid "这一笔的进出场、均价与最大浮亏浮盈"
+msgstr "这一笔的进出场、均价与最大浮亏浮盈"
+
+#: src/panels/journal/trip-excursion-view.ts
+msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
+msgstr "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "这是盘口挂单的热度，不是成交"
