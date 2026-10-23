@@ -76,6 +76,19 @@ export const HOTKEYS = [
     scope: 'chart',
     keys: ['Alt+Shift+ArrowRight'],
   },
+  // 读数模式（#474）：绘图区聚焦时 Enter 进入，←/→ 逐根移十字线并读出，Esc 退出（Esc 是下面的 chart.cancelTool）。
+  // 模式外只有 Enter 有用，Home / End / PageUp / PageDown 不拦；模式内 ←/→ 是上面的 chart.scrollLeft / scrollRight 改成逐根读。
+  { id: 'chart.readout.toggle', name: '读数模式：进入 / 退出', category: 'chart', scope: 'chart', keys: ['Enter'] },
+  { id: 'chart.readout.first', name: '读数模式：第一根可见', category: 'chart', scope: 'chart', keys: ['Home'] },
+  { id: 'chart.readout.last', name: '读数模式：最新一根', category: 'chart', scope: 'chart', keys: ['End'] },
+  { id: 'chart.readout.back10', name: '读数模式：向左 10 根', category: 'chart', scope: 'chart', keys: ['PageUp'] },
+  {
+    id: 'chart.readout.forward10',
+    name: '读数模式：向右 10 根',
+    category: 'chart',
+    scope: 'chart',
+    keys: ['PageDown'],
+  },
   { id: 'chart.zoomIn', name: '放大', category: 'chart', scope: 'chart', keys: ['Mod+ArrowUp'] },
   { id: 'chart.zoomOut', name: '缩小', category: 'chart', scope: 'chart', keys: ['Mod+ArrowDown'] },
   { id: 'chart.resetView', name: '重置图表视图', category: 'chart', scope: 'chart', keys: ['Alt+R'] },
@@ -134,7 +147,13 @@ export const HOTKEYS = [
   { id: 'chart.draw.fib-retracement', name: '斐波那契回撤', category: 'drawing', scope: 'chart', keys: ['Alt+F'] },
   { id: 'chart.draw.anchored-vwap', name: '锚定 VWAP', category: 'drawing', scope: 'chart', keys: ['Alt+W'] },
   { id: 'chart.draw.rectangle', name: '矩形', category: 'drawing', scope: 'chart', keys: ['Alt+Shift+R'] },
-  { id: 'chart.cancelTool', name: '取消正在用的绘图工具', category: 'drawing', scope: 'chart', keys: ['Escape'] },
+  {
+    id: 'chart.cancelTool',
+    name: '取消绘图工具 / 退出读数模式',
+    category: 'drawing',
+    scope: 'chart',
+    keys: ['Escape'],
+  },
 
   // 截图
   { id: 'chart.screenshot', name: '图表截图', category: 'screenshot', scope: 'chart', keys: ['Mod+Shift+S'] },

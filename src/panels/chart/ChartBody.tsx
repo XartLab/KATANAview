@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
@@ -83,6 +84,8 @@ import { stepForward, togglePlay } from './replay-session'
 import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
 import { barReadout, compareText, layerTitle, layerValues } from './readout'
 import { chartSummary } from './chart-summary'
+import { useReadoutMode } from './use-readout-mode'
+import type { ReadoutMove } from './readout-mode'
 import { indicatorBackground, legendItems, legendTitle } from './status-line'
 import { studySpecs } from './studies'
 import { LegendInterval } from './LegendInterval'
@@ -744,6 +747,16 @@ function copyToClipboard(ctx: PanelContext, text: string) {
   })
 }
 
+/** 读数模式里这些键的意思（#474）；模式外 ←/→ 是滚动，其余不拦。 */
+const READOUT_KEYS: Partial<Record<string, ReadoutMove>> = {
+  'chart.scrollLeft': 'prev',
+  'chart.scrollRight': 'next',
+  'chart.readout.first': 'first',
+  'chart.readout.last': 'last',
+  'chart.readout.back10': 'back10',
+  'chart.readout.forward10': 'forward10',
+}
+
 export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { settings, instance } = ctx
   const host = usePanelHost()
@@ -769,9 +782,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const [panes, setPanes] = useState<readonly PaneInfo[]>([])
   // 读屏摘要用最新一根：十字线停在历史上时保留上一次的最新一根，没连接（values 是 null）时清掉。
   const [latestBar, setLatestBar] = useState<LegendValues | null>(null)
+  /** 读数模式拿十字线那一根的读数用：onLegend 同步写，十字线事件是同步发的。 */
+  const legendSeen = useRef<LegendValues | null>(null)
   const onLegend = useCallback(
     (values: LegendValues | null) => {
       setLegend(values)
+      legendSeen.current = values
       if (values === null || values.latest) setLatestBar(values)
       noteLastClose(instance.id, values)
     },
@@ -814,6 +830,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     grid !== null &&
     tradesRoundTheClock(grid)
   const chart = () => liveCharts.get(instance.id)
+  const readout = useReadoutMode(instance.id, instance.symbol, live, legendSeen)
   // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。
   const compareInfo = {
     colors: new Map(compares.feeds.map((feed) => [feed.id, feed.color])),
@@ -855,7 +872,13 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     const needsLive = (task: () => void) => {
       if (live) run(task)
     }
+    // 读数模式（#474）：开着时 ←/→ 改成逐根移十字线，Home / End / PageUp / PageDown 才有用；模式外这四个键留给浏览器。
+    const readoutMove = READOUT_KEYS[action]
+    if (readoutMove && readout.on) return run(() => readout.move(readoutMove))
     switch (action) {
+      case 'chart.readout.toggle':
+        // 只在绘图区自己聚焦时：绘图栏、图例上的按钮按 Enter 是点按钮。
+        return (event.target as HTMLElement).classList.contains('kc-chart-plot') ? needsLive(readout.toggle) : undefined
       case 'chart.scrollLeft':
         return needsLive(() => chart()?.scrollBars(-1))
       case 'chart.scrollRight':
@@ -906,7 +929,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       case 'chart.settings':
         return run(() => ctx.toggleSettings())
       case 'chart.cancelTool':
-        if (armed) run(() => setArmed(null))
+        if (readout.on) run(() => readout.exit())
+        else if (armed) run(() => setArmed(null))
     }
   }
 
@@ -924,6 +948,10 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   role="group"
                   aria-label={plotName ? `${plotName.code} 图表` : '图表'}
                   aria-describedby={summaryId}
+                  onBlur={(event: FocusEvent<HTMLDivElement>) => {
+                    // 焦点离开绘图区（Tab 走了、点了别处）就退出读数模式：十字线不留在没人读的图上。
+                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) readout.exit(false)
+                  }}
                 />
               }
               className="kc-chart-plot"
@@ -957,6 +985,10 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             >
               <span className="kc-visually-hidden" id={summaryId}>
                 {summary}
+              </span>
+              {/* 读数模式的读出（#474）：只在用户按键后写；每秒变的行情摘要不放在这里（那个走 aria-describedby）。 */}
+              <span className="kc-visually-hidden" role="status">
+                {readout.text}
               </span>
               {live && grid && (
                 <LiveChart
