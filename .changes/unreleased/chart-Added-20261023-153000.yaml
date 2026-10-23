@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Bring your own studies.** `setStudies` now accepts a `def` on a study spec, so a host can draw a study that isn't in the built-in registry, and `refreshStudies()` redraws such studies once their values have been computed elsewhere (for example in a worker)."
+time: 2026-10-23T15:30:00Z
