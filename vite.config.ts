@@ -26,7 +26,7 @@ export default defineConfig({
     fsModuleCache: true,
   },
   // 格式化（Oxfmt，#188）。不格式化的：Markdown（表格会被补空格对齐，改一格动整张表）；脚本生成的 tokens.css
-  // （sync-tokens 每次按自己的写法重写）；design/（从 KATANAview 同步来的设计源文件）；
+  // （sync-tokens 每次按自己的写法重写）；design/（设计源文件与设计稿存档）；
   // public/training/（训练场 demo，#395：原型原样放进来、正式实现时整页删掉重写，不按产品代码维护，格式化会改动原型的每一行）、
   // .changes/（CHANGELOG 片段与版本节，changie 写、changie 读，格式归它管）。
   fmt: {
@@ -42,6 +42,8 @@ export default defineConfig({
     options: { typeAware: true, denyWarnings: true, reportUnusedDisableDirectives: 'deny' },
     // 国际化门禁（#382）：界面文案不许把中文直接写在代码里，见 scripts/lint/i18n-plugin.mjs。
     jsPlugins: ['./scripts/lint/i18n-plugin.mjs'],
+    // design/ 是设计稿存档（组件卡预览、样机），不是产品代码，不进代码检查。
+    ignorePatterns: ['design/**'],
     rules: {
       // 我们的对象多是工厂函数返回的闭包（createChartView 之类），接口里用方法写法但方法不读 this；这条规则分不出来，报的全是这种。
       'typescript/unbound-method': 'off',
