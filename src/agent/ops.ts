@@ -45,6 +45,8 @@ export type AgentLogEntry = {
   session?: string
   /** 人接受待确认以后才执行的。 */
   approved?: true
+  /** 试穿（决策记录 0037）：画在工作台上，人接受了才存档。 */
+  trial?: true
   result: ActionResult
 } & AgentLogTarget
 
@@ -67,7 +69,8 @@ export function describeEntry(entry: AgentLogEntry, name: string): string {
                 ? '交易'
                 : '价格告警'
   const outcome = entry.result.ok ? '成功' : `被拒：${entry.result.message}`
-  return `Agent ${name} ${target} ${entry.action.type}${entry.approved ? '（人已确认）' : ''}：${outcome}`
+  const how = entry.approved ? '（人已确认）' : entry.trial ? '（试穿）' : ''
+  return `Agent ${name} ${target} ${entry.action.type}${how}：${outcome}`
 }
 
 export type OpContext = {
@@ -106,6 +109,8 @@ export type WriteSpec<A extends unknown[], R> = {
    * （订单、台账补录自己有待确认：Gateway 的待确认订单、待确认批次）。
    */
   queue?: (controller: ConsoleController, ...args: A) => { summary: string; note?: string } | null
+  /** 试穿时这次改的是哪个面板（新加的面板从结果里的 widgetId 取），工作台上给它带标记。 */
+  mark?: (...args: A) => string | undefined
   /** 日志里这条动作的样子。 */
   entry: (...args: A) => Exclude<AgentLogTarget, { denied: true } | { queued: true }>
   run: (ctx: OpContext, ...args: A) => R
@@ -120,7 +125,10 @@ const read = <A extends unknown[], R>(resource: Resource, run: ReadSpec<A, R>['r
   run,
 })
 const own = <A extends unknown[], R>(run: OwnSpec<A, R>['run']): OwnSpec<A, R> => ({ kind: 'own', run })
-const write = <A extends unknown[], R>(spec: Omit<WriteSpec<A, R>, 'kind'>): WriteSpec<A, R> => ({
+// 资源保留成字面量：句柄的类型据此知道哪些调用会回「试穿」（只有 panels）。
+const write = <A extends unknown[], R, Res extends Resource = Resource>(
+  spec: Omit<WriteSpec<A, R>, 'kind' | 'resource'> & { resource: Res },
+): WriteSpec<A, R> & { resource: Res } => ({
   kind: 'write',
   ...spec,
 })
@@ -349,6 +357,7 @@ export const OPS = {
       const where = found ? `${panelName(found.widget.kind)}（${found.workspace.name}）` : `面板 ${widgetId}`
       return { summary: `${where}：${panelActionText(action)}` }
     },
+    mark: (widgetId) => widgetId,
     entry: (widgetId, action) => ({ widgetId, action }),
     run: ({ controller }, widgetId, action) => controller.panelAction(widgetId, action),
   }),

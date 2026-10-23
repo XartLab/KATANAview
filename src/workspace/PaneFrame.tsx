@@ -13,6 +13,7 @@ import { IconButton } from '../ui/IconButton'
 import { TextInput } from '../ui/TextInput'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { tabKeyAction } from './pane-tabs'
+import { TrialMark } from './TrialMark'
 
 // 格子外壳照 ATAS X：一行薄头（工具条或标题 + 最大化 + 关闭），头部右键是窗口操作菜单，
 // 空格子是「设置您的工作区」引导，格子内多于一个面板时底部出现 Tab 条。
@@ -74,6 +75,7 @@ export function PaneFrame({
   canMoveRight,
   canOpen,
   hasOtherPanes,
+  trial = false,
   actions,
   children,
 }: {
@@ -93,6 +95,8 @@ export function PaneFrame({
   canMoveRight: boolean
   canOpen: boolean
   hasOtherPanes: boolean
+  /** 试穿中 Agent 新加或改过这一格（决策记录 0037）。 */
+  trial?: boolean
   actions: PaneFrameActions
   children?: ReactNode
 }) {
@@ -124,7 +128,7 @@ export function PaneFrame({
 
   return (
     <section
-      className={`kc-panel kc-pane${focused ? ' is-focused' : ''}${widget ? '' : ' is-empty'}`}
+      className={`kc-panel kc-pane${focused ? ' is-focused' : ''}${widget ? '' : ' is-empty'}${trial ? ' is-trial' : ''}`}
       aria-label={`${title}（窗格 ${position}）`}
       onPointerDown={actions.onFocus}
     >
@@ -140,6 +144,7 @@ export function PaneFrame({
           {/* 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；工具条占着头部、又没改过名时看不见，读屏照样能按标题跳到格子。 */}
           {widget && <h2 className={toolbar && !widget.title ? 'kc-visually-hidden' : 'kc-pane-title'}>{title}</h2>}
           {toolbar}
+          {trial && <TrialMark />}
           <div className="kc-pane-actions">
             <IconButton label={maximized ? '还原' : '最大化'} onClick={actions.onMaximize} disabled={!canMaximize}>
               {maximized ? <Minimize2 /> : <Maximize2 />}

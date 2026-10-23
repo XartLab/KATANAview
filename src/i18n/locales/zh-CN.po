@@ -185,6 +185,10 @@ msgstr "「{name}」（{scope}）"
 msgid "10 秒后收起"
 msgstr "10 秒后收起"
 
+#: src/shell/TrialBar.tsx
+msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
+msgstr "Agent {agentName} 改了 {changes} 处，还没存进工作区"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
 msgstr "Agent 给的分析工具"
@@ -196,6 +200,10 @@ msgstr "Agent 给的参数："
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "Agent 给的指标脚本"
 msgstr "Agent 给的指标脚本"
+
+#: src/shell/TrialBar.tsx
+msgid "Agent 试穿"
+msgstr "Agent 试穿"
 
 #: src/connections/custom-sources.ts
 msgid "id {detail} 是内置数据源的，换一个"
@@ -1024,6 +1032,10 @@ msgstr "按配置接的数据源"
 msgid "按错误类型"
 msgstr "按错误类型"
 
+#: src/shell/TrialBar.tsx
+msgid "接受"
+msgstr "接受"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "提示自动收起"
 msgstr "提示自动收起"
@@ -1540,6 +1552,14 @@ msgstr "试取的数据集"
 msgid "试取结果"
 msgstr "试取结果"
 
+#: src/workspace/TrialMark.tsx
+msgid "试穿"
+msgstr "试穿"
+
+#: src/shell/TrialBar.tsx
+msgid "试穿中"
+msgstr "试穿中"
+
 #: src/panels/chart/chart-summary.ts
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 msgstr "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
@@ -1601,6 +1621,10 @@ msgstr "运行中，有错误"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "返回交易列表"
 msgstr "返回交易列表"
+
+#: src/shell/TrialBar.tsx
+msgid "还原"
+msgstr "还原"
 
 #: src/panels/journal/TripsPage.tsx
 msgid "还没有交易"

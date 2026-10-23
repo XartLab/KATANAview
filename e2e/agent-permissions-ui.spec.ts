@@ -33,11 +33,12 @@ test('agent-permissions-ui', async ({ page }) => {
   await row.getByRole('button', { name: '开为「先问」' }).click()
   // 开启以后提示消失（不再缺这一项）。
   await expect(row.getByText('刚才被拒 1 次')).toBeHidden()
-  const queued = await page.evaluate(() => {
+  // 先问：改当前工作区的面板是试穿（决策记录 0037），不再被拒。
+  const tried = await page.evaluate(() => {
     const harness = window.agentsHarness
     return harness.bot!.exec(harness.widgetId!, { type: 'tool', id: 'screenshot', hidden: true })
   })
-  expect(queued).toMatchObject({ ok: true, status: 'pending' })
+  expect(tried).toMatchObject({ ok: true, status: 'trial' })
 
   // 展开：订单只有拒绝 / 先问，「允许」灰掉并写明原因。
   await row.getByRole('button', { name: '展开 my-bot 的权限' }).click()

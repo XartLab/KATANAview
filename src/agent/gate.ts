@@ -27,7 +27,8 @@ import {
 // 1. 现读这个 Agent 的授权（每次调用都读，收回、改范围从下一次调用起生效）；
 // 2. 判权限：碰到的资源取最严的一档，超出上限压到上限，工作区不在范围里拒绝（connections/agent-permissions.ts 的 decide）；
 // 3. 拒绝：读抛 AgentDenied，写返回 { ok: false, code: 'denied' }，都留一条警告日志；
-//    「先问」：进待确认队列（订单、台账补录用自己的待确认），人在界面里接受后才执行；允许：执行；
+//    「先问」：改当前工作区的面板先试穿（决策记录 0037：画出来、不进存档，人接受才存，还原回原样）；
+//    别的进待确认队列（订单、台账补录用自己的待确认），人在界面里接受后才执行；允许：执行；
 // 4. 执行和被拒、被排队都记一条来源 agent 的日志。
 // 控制器的写入口只出现在 ops.ts 的 run 里，只有这里调 run。
 
@@ -40,6 +41,8 @@ export class AgentDenied extends Error {
 export type Refused = { ok: false; code: 'denied' | 'queue-full'; message: string }
 /** 「先问」：已经进了待确认，等人接受；之后用 pending() 看结果。 */
 export type Queued = { ok: true; status: 'pending'; id: string; message: string }
+/** 「先问」档下改面板：已经画在工作台上试穿，人接受才进存档（决策记录 0037）。 */
+export type Tried = { ok: true; status: 'trial'; message: string; widgetId?: string }
 
 export type AgentHandle<T extends SpecTree = typeof OPS> = {
   [K in keyof T]: T[K] extends ReadSpec<infer A extends unknown[], infer R>
@@ -47,7 +50,7 @@ export type AgentHandle<T extends SpecTree = typeof OPS> = {
     : T[K] extends OwnSpec<infer A extends unknown[], infer R>
       ? (...args: A) => R
       : T[K] extends WriteSpec<infer A extends unknown[], infer R>
-        ? (...args: A) => R | Refused | Queued
+        ? (...args: A) => R | Refused | Queued | (T[K] extends { resource: 'panels' } ? Tried : never)
         : T[K] extends SpecTree
           ? AgentHandle<T[K]>
           : never
@@ -74,7 +77,7 @@ export function createGate(controller: ConsoleController) {
     const since = log.lastId()
     if (!controller.registerAgent(identity)) throw new Error('已登记的 Agent 太多了，先在「连接」里删掉不用的')
 
-    const record = (target: AgentLogTarget, result: ActionResult, extra: { approved?: true } = {}) => {
+    const record = (target: AgentLogTarget, result: ActionResult, extra: { approved?: true; trial?: true } = {}) => {
       const entry = {
         at: new Date().toISOString(),
         source: 'agent',
@@ -126,6 +129,24 @@ export function createGate(controller: ConsoleController) {
         return result
       }
       if (decision.level === 'ask') {
+        const only = target.workspaces?.length === 1 && !target.crossWorkspace ? target.workspaces[0] : null
+        if (resource === 'panels' && only) {
+          const tried = controller.tryOn(
+            { agent: key, agentName: identity.name, workspaceId: only },
+            () => execute() as ActionResult & { widgetId?: string },
+            writeSpec.mark?.(...args),
+          )
+          if (tried) {
+            record(writeSpec.entry(...args), outcome(tried), { trial: true })
+            if (!tried.ok) return tried
+            return {
+              ...tried,
+              ok: true,
+              status: 'trial',
+              message: '已经画在工作台上试穿，人点「接受」才存进工作区，点「还原」就回到原样',
+            } satisfies Tried
+          }
+        }
         const queued = writeSpec.queue?.(controller, ...args) ?? null
         if (queued) {
           const submitted = controller.proposals.submit({
