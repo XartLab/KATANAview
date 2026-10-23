@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { FillMarker, TradeLink } from '../model/types'
 import { scaleFont, withAlpha } from '../render/canvas'
+import { drawLabelBar } from './price-line'
 import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
 
 // 内置可画层：成交箭头与一笔交易的连线。
@@ -12,6 +13,8 @@ import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
 // 成交在最新几根时文字正好落在它下面）：买的文字挪到标签条下面，卖的挪到上面。颜色取图的成交色 colors.fillBuy / fillSell
 // （照 TradingView 的 Executions：买蓝、卖红，2026-10-23 读自 docs/parity/tradingview.md 设置第 47 行；与涨跌色脱钩，不随红涨绿涨的习惯翻）。
 // 连线（chart.setTradeLinks）：进场价到出场价一条虚线，赚了涨色 colors.up、亏了跌色 colors.down（连线颜色取值待核对 TradingView），画在箭头之下。
+// 聚焦的一笔（link.focus）：进出场之间一个淡色矩形、出场处一块盈亏标签条（复用价格线的标签条画法）。用户 2026-10-23 的要求，参照 OpenMarket
+// 图上交易用「线 + 标签条」、标签写数量与盈亏的表达（只参照样子，不抄代码）；矩形的透明度、标签条放在出场点外侧的位置是自定。
 
 const ARROW = { half: 7, height: 11, gap: 4, line: 14, font: 12, weight: 600 }
 
@@ -46,14 +49,59 @@ const cleanLinks = (links: readonly TradeLink[]): TradeLink[] =>
       link.toPrice > 0,
   )
 
+/** 聚焦那一笔的矩形（设备像素）：横向从进场所在柱到出场所在柱（两头各多半根柱宽，一根内开平也有宽度），纵向进场价到出场价；不在可见范围是 null。 */
+function linkSpan(scope: PrimitiveScope, link: TradeLink) {
+  const from = barOf(scope.bars, link.fromTime)
+  const to = barOf(scope.bars, link.toTime)
+  if (from < 0 || to < 0 || Math.max(from, to) < scope.visible.from || Math.min(from, to) > scope.visible.to)
+    return null
+  const half = (scope.barSpacing / 2) * scope.dpr
+  const yFrom = scope.y(link.fromPrice) * scope.dpr
+  const yTo = scope.y(link.toPrice) * scope.dpr
+  return {
+    left: scope.column(Math.min(from, to)) - half,
+    right: scope.column(Math.max(from, to)) + half,
+    top: Math.min(yFrom, yTo),
+    bottom: Math.max(yFrom, yTo),
+    exitX: scope.column(to) / scope.dpr,
+    exitY: yTo / scope.dpr,
+  }
+}
+
+/** 标签条离出场点的空隙与半高（CSS 像素）；标签条高 18。 */
+const TAG_GAP = 8
+const TAG_HALF = 9
+
 export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => readonly Obstacle[] = () => []) {
   let markers: FillMarker[] = []
   let links: TradeLink[] = []
   let host: PrimitiveHost | null = null
+  /** 聚焦那一笔的盈亏标签条，画在最上面：放在出场点右侧，出场箭头的另一侧（出场是买，箭头在下方，标签条在出场价上方；卖反过来），右边放不下翻到左侧。 */
+  function drawFocusTags(scope: PrimitiveScope) {
+    const { colors } = scope.options
+    for (const link of links) {
+      if (!link.focus) continue
+      const span = linkSpan(scope, link)
+      if (!span) continue
+      const color = link.profit ? colors.up : colors.down
+      // 出场的成交箭头：买在出场柱下方、卖在上方，文字跟着；标签条放到另一侧
+      const y = span.exitY + (link.focus.exit === 'buy' ? -1 : 1) * (TAG_HALF + 3)
+      const bar = { title: link.focus.title, body: link.focus.body, color, bodyColor: color }
+      drawLabelBar(scope, bar, y, { x: span.exitX + TAG_GAP, side: 'right', flipTo: span.exitX - TAG_GAP })
+    }
+  }
   const primitive: ChartPrimitive = {
     draw(scope) {
       if ((markers.length === 0 && links.length === 0) || scope.bars.length === 0) return
       const { ctx, dpr, options } = scope
+      // 聚焦那一笔的矩形先画（在虚线、箭头下面）
+      for (const link of links) {
+        if (!link.focus) continue
+        const span = linkSpan(scope, link)
+        if (!span) continue
+        ctx.fillStyle = withAlpha(link.profit ? options.colors.up : options.colors.down, 0.14)
+        ctx.fillRect(span.left, span.top, span.right - span.left, span.bottom - span.top)
+      }
       // 连线先画（在箭头下面）
       if (links.length > 0) {
         ctx.save()
@@ -72,7 +120,10 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
         }
         ctx.restore()
       }
-      if (markers.length === 0) return
+      if (markers.length === 0) {
+        drawFocusTags(scope)
+        return
+      }
       ctx.font = scaleFont(`${ARROW.weight} ${ARROW.font}px ${options.font.replace(/^.*?\d+(?:\.\d+)?px\s*/, '')}`, dpr)
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
@@ -130,6 +181,7 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
         ctx.fillStyle = color
         ctx.fillText(marker.text, center, textY + dpr * 0.5)
       }
+      drawFocusTags(scope)
     },
     attached(next) {
       host = next
@@ -173,7 +225,10 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
             item.fromPrice === old.fromPrice &&
             item.toTime === old.toTime &&
             item.toPrice === old.toPrice &&
-            item.profit === old.profit
+            item.profit === old.profit &&
+            item.focus?.title === old.focus?.title &&
+            item.focus?.exit === old.focus?.exit &&
+            item.focus?.body === old.focus?.body
           )
         })
       )

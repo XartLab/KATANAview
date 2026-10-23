@@ -594,7 +594,13 @@ export function createConsoleController(
         if (action.symbol.length < 1 || action.symbol.length > 32) return fail('品种代码长度 1–32')
         if (widget.group === null && widget.kind !== 'chart')
           return fail('先联动：给这个面板和图表选同一个联动组（左上角的圆点）')
-        const message = { type: 'show', symbol: action.symbol, from: action.from, to: action.to } as const
+        const message = {
+          type: 'show',
+          symbol: action.symbol,
+          from: action.from,
+          to: action.to,
+          ...(action.trip ? { trip: action.trip } : {}),
+        } as const
         // 图表自己和同组的图（跨类：日志点一笔，同组的图收）；别的窗口里同组的图经通道收。
         const charts = found.workspace.layout.panes
           .flatMap((pane) => pane.widgets)

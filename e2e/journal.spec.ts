@@ -5,6 +5,7 @@ import { formatSignedMoney, tripExcursion, type Trip } from '@katanaview/ledger'
 import { expectPanel, FIXED_TIME, openPanel } from './support'
 import { a11yProblems } from './a11y'
 import { fillDateTime } from './date-time-input'
+import { near, scan, steady } from './chart-pixels'
 
 // 交易日志（#238）：往测试台的内存台账里补三笔已平仓的交易，看统计页、日历、日志页、剧本页、成交页对得上。
 // 时间固定在 2026-10-08 03:00 UTC，测试台时区 UTC；三笔（都是 BTCUSDT@binance，计价币 USDT，手续费只记在平仓那笔）：
@@ -930,4 +931,145 @@ test('journal-trip-chart：没联动的日志点「在图上看」说清要先�
   await page.getByRole('button', { name: '在图上看' }).click()
   await expect(page.getByRole('alert')).toContainText('先联动')
   expect(await page.evaluate(() => window.panelHarness.actions.map((action) => action.type))).not.toContain('showRange')
+})
+
+// 「在图上看」聚焦的那一笔（#578）：图上多画一个淡色矩形（进出场时间 × 进出场价）和出场处的盈亏标签条「平空 1.000 · +x USDT（+y%）」，
+// 赚涨色亏跌色；平时看图没有。断言用户看到的：矩形区域里有淡色像素（颜色是涨 / 跌色以 0.14 透明度压在图底色上）、标签条的字与字色、
+// 没聚焦时一样都没有、按 Esc 收掉。往台账补一笔模拟品种的空头：赚的一笔在这段行情的最高价卖、最低价买，亏的反过来，所以矩形盖住整段行情。
+async function focusCase(page: Page, win: boolean) {
+  await page.setViewportSize({ width: 2300, height: 900 })
+  await openPanel(page, {
+    kind: 'journal',
+    symbol: null,
+    settings: { page: 'trips' },
+    group: 'A',
+    width: 1100,
+    height: 800,
+    peer: { kind: 'chart', symbol: 'SIM1USDT.P@sim', group: 'A', settings: { timeframe: 'M1', navButtons: 'hidden' } },
+  })
+  const open = FIXED_TIME - 40 * 60_000
+  const close = FIXED_TIME - 30 * 60_000
+  const prices = (await simTicks(open, close)).map((tick) => tick.price)
+  const high = Math.max(...prices)
+  const low = Math.min(...prices)
+  await page.waitForFunction(() => window.panelHarness.ledger.store.state.status === 'ready')
+  await page.evaluate(
+    async ({ spec, open, close, sell, buy }) => {
+      const act = window.panelHarness.ledgerAction
+      const account = (await act({ type: 'account.create', name: '手工', currency: 'USDT' })) as { id: string }
+      await act({ type: 'instrument.upsert', spec } as never)
+      await act({
+        type: 'trade.add',
+        account: account.id,
+        trades: [
+          { instrument: spec.ref, side: 'sell', qty: '1', price: String(sell), time: open, fees: [] },
+          { instrument: spec.ref, side: 'buy', qty: '1', price: String(buy), time: close, fees: [] },
+        ],
+      } as never)
+    },
+    { spec: SIM_SPEC, open, close, sell: win ? high : low, buy: win ? low : high },
+  )
+  await page.waitForFunction(
+    () => (window.panelHarness.chart('harness2')?.mainSeries().bars().length ?? 0) > 0,
+    undefined,
+    { timeout: 20_000 },
+  )
+  await page.evaluate(() => {
+    const drawn: { text: string; fill: string }[] = []
+    Object.assign(window, { drawnText: drawn })
+    const original = CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText = function (text: string, ...rest: [number, number, number?]) {
+      drawn.push({ text: String(text), fill: typeof this.fillStyle === 'string' ? this.fillStyle : '' })
+      return original.call(this, text, ...rest)
+    }
+  })
+  return { open, close, high, low }
+}
+
+/** 图的涨 / 跌色、底色（#rrggbb）；淡色矩形是涨跌色以 0.14 透明度压在底色上的样子。 */
+const tints = (page: Page) =>
+  page.evaluate(() => {
+    const colors = window.panelHarness.chart('harness2')!.options().colors
+    const mix = (hex: string) => {
+      const channel = (color: string, at: number) => parseInt(color.slice(at, at + 2), 16)
+      return `#${[1, 3, 5]
+        .map((at) =>
+          Math.round(channel(hex, at) * 0.14 + channel(colors.background, at) * 0.86)
+            .toString(16)
+            .padStart(2, '0'),
+        )
+        .join('')}`
+    }
+    return { up: colors.up, down: colors.down, upTint: mix(colors.up), downTint: mix(colors.down) }
+  })
+
+const drawn = (page: Page) =>
+  page.evaluate(() => (window as unknown as { drawnText: { text: string; fill: string }[] }).drawnText)
+
+async function checkFocus(page: Page, win: boolean) {
+  const { open, close, high, low } = await focusCase(page, win)
+  const color = await tints(page)
+  const own = near(win ? color.upTint : color.downTint)
+  const other = near(win ? color.downTint : color.upTint)
+  // 没聚焦：没有矩形，也没有盈亏标签条
+  await steady(page)
+  // 底色附近的零星像素（网格、抗锯齿）不算：矩形是成千上万个像素
+  expect((await scan(page, 0, null, own)).hits).toBeLessThan(300)
+  expect((await drawn(page)).filter((item) => item.text.includes('USDT'))).toEqual([])
+
+  await page.locator('.kc-dt-row').first().click()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 3, name: /SIM1/ })).toBeVisible()
+  await page.getByRole('button', { name: '在图上看' }).click()
+  await expect
+    .poll(
+      async () => {
+        const range = await page.evaluate(() => window.panelHarness.chart('harness2')!.visibleTimeRange())
+        return range !== null && range.from <= open && range.to >= close - 60_000
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true)
+  await steady(page)
+
+  // 矩形：进场到出场之间、最高价到最低价之间
+  const box = await page.evaluate(
+    ({ open, close, high, low }) => {
+      const chart = window.panelHarness.chart('harness2')!
+      return {
+        x0: chart.timeToCoordinate(open)!,
+        x1: chart.timeToCoordinate(close)!,
+        y0: chart.priceToCoordinate(high)!,
+        y1: chart.priceToCoordinate(low)!,
+      }
+    },
+    { open, close, high, low },
+  )
+  await expect.poll(async () => (await scan(page, 0, box, own)).hits).toBeGreaterThan(10000)
+  expect((await scan(page, 0, box, other)).hits).toBeLessThan(300)
+  // 矩形外（进场前、同样高）没有：对照出矩形里的淡色是画出来的
+  const before = { x0: box.x0 - 30 - (box.x1 - box.x0) / 2, x1: box.x0 - 30, y0: box.y0, y1: box.y1 }
+  expect((await scan(page, 0, before, own)).hits).toBeLessThan(300)
+  // 标签条：名字块「平空 1.000」、第二段「盈亏 USDT（百分比）」，字色赚涨色亏跌色
+  await expect.poll(async () => (await drawn(page)).some((item) => item.text.includes('USDT'))).toBe(true)
+  const body = (await drawn(page)).filter((item) => item.text.includes('USDT')).at(-1)!
+  expect(body.text).toMatch(win ? /^\+[\d,.]+ USDT（\+\d+\.\d{2}%）$/ : /^−[\d,.]+ USDT（−\d+\.\d{2}%）$/)
+  expect(body.fill).toBe(win ? color.up : color.down)
+  expect((await drawn(page)).some((item) => /^平空 1(\.0+)?$/.test(item.text))).toBe(true)
+
+  // Esc 收掉：矩形没了
+  await page.locator('.kc-chart-plot').focus()
+  await page.keyboard.press('Escape')
+  await steady(page)
+  await expect.poll(async () => (await scan(page, 0, box, own)).hits).toBeLessThan(300)
+}
+
+test('journal-trip-focus：赚的一笔点「在图上看」，图上有淡涨色矩形与涨色盈亏标签条；没聚焦时没有，Esc 收掉', async ({
+  page,
+}) => {
+  await checkFocus(page, true)
+})
+
+test('journal-trip-focus：亏的一笔点「在图上看」，图上有淡跌色矩形与跌色盈亏标签条', async ({ page }) => {
+  await checkFocus(page, false)
 })

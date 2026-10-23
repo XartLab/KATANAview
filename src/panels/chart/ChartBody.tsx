@@ -72,6 +72,7 @@ import {
   type LegendValues,
 } from './LiveChart'
 import { compareViews, isCompare } from './compare'
+import { clearFocusedTrip } from './focused-trip'
 import { connectChart, setViewNote, useViewNote } from './go-to'
 import { drawingLayers } from './chart-drawings'
 import { usePublishObjects } from './use-publish-objects'
@@ -936,6 +937,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         if (readout.on) return run(() => readout.exit())
         const layer = drawingLayers.get(instance.id)
         if (layer?.cancel()) return event.preventDefault()
+        // 再是「在图上看」聚焦的那一笔交易（矩形与盈亏标签条）
+        if (clearFocusedTrip(instance.id)) return event.preventDefault()
         if (armed) run(() => setArmed(null))
         return
       }

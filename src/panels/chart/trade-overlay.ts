@@ -11,6 +11,9 @@ import {
   type Trade,
   type Trip,
   formatQty,
+  formatSignedMoney,
+  tripEntryCost,
+  type InstrumentSpec,
 } from '@katanaview/ledger'
 import { typeName } from '../kit/order-ticket-model'
 import type { PnlText } from './position-pnl'
@@ -231,11 +234,44 @@ export function fillRole(
   return { text: `${first ? '开' : '加'}${dirText(trip)}`, effect: first ? 'open' : 'add' }
 }
 
+/** 聚焦的那一笔：trip 是它的 id（null 没有聚焦）；spec 用来算开仓成本（没有就不写百分比）；qtyPlaces 同成交标签。 */
+export type TripFocusInput = {
+  trip: string | null
+  spec: Pick<InstrumentSpec, 'kind' | 'contractSize'> | undefined
+  qtyPlaces: number | null
+}
+
+/** 带正负号的百分比，两位小数：+0.17% / −1.50%；写出来是零的不带号。 */
+function signedPercent(value: Dec): string {
+  const body = value.abs().toFixed(2)
+  return /[1-9]/.test(body) ? `${value.isNegative() ? '−' : '+'}${body}%` : '0.00%'
+}
+
+/**
+ * 聚焦的那一笔出场处的标签条：名字块「平空 1.000」（作用、平掉的数量），第二段「+166.30 USDT（+0.17%）」（净盈亏带币种，
+ * 占开仓成本的百分比；开仓成本算不出来就只写金额）。样式与价格线的标签条一致。
+ */
+function focusLabel(trip: Trip, focus: TripFocusInput): { title: string; body: string; exit: Side } {
+  const closed = trip.steps.reduce(
+    (total, step) => (step.effect === 'close' ? total.plus(dec(step.qty)) : total),
+    dec('0'),
+  )
+  const title = `平${trip.direction === 'long' ? '多' : '空'} ${formatQty(closed.toFixed(), focus.qtyPlaces)}`
+  const money = `${formatSignedMoney(trip.net, trip.pnlCurrency)} ${trip.pnlCurrency}`
+  const cost = focus.spec ? tripEntryCost(trip, focus.spec) : null
+  return {
+    title,
+    // 平空是买入出场、平多是卖出出场
+    exit: trip.direction === 'long' ? 'sell' : 'buy',
+    body: cost?.gt(0) ? `${money}（${signedPercent(dec(trip.net).div(cost).times(100))}）` : money,
+  }
+}
+
 /**
  * 一笔交易的连线：已平的每笔从进场（均价）到出场（均价）一条虚线，净盈亏 ≥ 0 算赚。进行中的没有出场，不画（简单做法：
  * 等平了再连，不拿最新价当出场）；进场、出场时间相同的（一根内开平）也连。
  */
-export function planTradeLinks(trips: readonly Trip[], instrument: string) {
+export function planTradeLinks(trips: readonly Trip[], instrument: string, focus: TripFocusInput | null = null) {
   return trips.flatMap((trip) => {
     if (trip.instrument !== instrument || trip.status !== 'closed' || trip.closeTime === null || trip.avgExit === null)
       return []
@@ -250,6 +286,7 @@ export function planTradeLinks(trips: readonly Trip[], instrument: string) {
         toTime: trip.closeTime,
         toPrice,
         profit: !dec(trip.net).lt(0),
+        ...(focus?.trip === trip.id ? { focus: focusLabel(trip, focus) } : {}),
       },
     ]
   })

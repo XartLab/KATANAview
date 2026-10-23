@@ -603,7 +603,13 @@ function Harness({ init }: { init: PanelInit }) {
       for (const other of panels)
         if (other.id !== init.id && other.group === init.group) appliers.get(other.id)?.(action)
     if (action.type === 'showRange') {
-      const message = { type: 'show', symbol: action.symbol, from: action.from, to: action.to } as const
+      const message = {
+        type: 'show',
+        symbol: action.symbol,
+        from: action.from,
+        to: action.to,
+        ...(action.trip ? { trip: action.trip } : {}),
+      } as const
       link.deliver(
         panels
           .filter(

@@ -15,7 +15,7 @@ export function tripShowRange(trip: Pick<Trip, 'instrument' | 'openTime' | 'clos
 
 export function showTripOnChart(
   ctx: Pick<PanelContext, 'instance' | 'dispatch'>,
-  trip: Pick<Trip, 'instrument' | 'openTime' | 'closeTime'>,
+  trip: Pick<Trip, 'id' | 'instrument' | 'openTime' | 'closeTime'>,
   now: number,
 ): ActionResult {
   if (ctx.instance.group === null)
@@ -25,5 +25,5 @@ export function showTripOnChart(
     const changed = ctx.dispatch({ type: 'symbol', symbol: target.symbol })
     if (!changed.ok) return changed
   }
-  return ctx.dispatch({ type: 'showRange', ...target })
+  return ctx.dispatch({ type: 'showRange', ...target, trip: trip.id })
 }

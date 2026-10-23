@@ -265,6 +265,9 @@ export type FillMarker = { id: string; time: number; price: number; side: 'buy' 
 /**
  * 一笔交易的连线（见 setTradeLinks）：从进场（fromTime、fromPrice）到出场（toTime、toPrice）的虚线；profit 赚了用涨色 colors.up、
  * 亏了用跌色 colors.down。
+ * focus 给了就是被聚焦的一笔（如交易日志点「在图上看」的那笔）：进出场之间多画一个淡色矩形（横向进场到出场所在的 K 线，纵向进场价到出场价，
+ * 赚了淡涨色、亏了淡跌色），出场处多画一块标签条，title 是名字块（如「平空 1.000」），exit 是出场那笔成交的方向（平空是买、平多是卖：成交箭头在出场柱的下方 / 上方，标签条放到另一侧，不压住箭头的字），body 是第二段字（如「+166.30 USDT（+0.17%）」，字色随赚亏）。
+ * 不给就只画虚线。
  */
 export type TradeLink = {
   id: string
@@ -273,6 +276,7 @@ export type TradeLink = {
   toTime: number
   toPrice: number
   profit: boolean
+  focus?: { title: string; body: string; exit: FillMarker['side'] }
 }
 
 /**

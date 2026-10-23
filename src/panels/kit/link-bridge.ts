@@ -52,7 +52,13 @@ function decodeLinkMessage(raw: unknown): LinkMessage | null {
       raw.symbol.length <= 32 &&
       finite(raw.from) &&
       finite(raw.to)
-      ? { type: 'show', symbol: raw.symbol, from: raw.from, to: raw.to }
+      ? {
+          type: 'show',
+          symbol: raw.symbol,
+          from: raw.from,
+          to: raw.to,
+          ...(typeof raw.trip === 'string' && raw.trip.length > 0 ? { trip: raw.trip } : {}),
+        }
       : null
   if (raw.type === 'priceRange') {
     if (!finite(raw.low) || !finite(raw.high)) return null

@@ -7,6 +7,7 @@ import { useReplay } from '../../connections/data-sources'
 import { replayFollows } from '../../connections/replay'
 import { readAccounts, readPositions, readSpecs } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead, usePrices } from '../ledger-tables/use-ledger'
+import { clearFocusedTrip, useFocusedTrip } from './focused-trip'
 import { token } from './css-token'
 import { closeLine, dropProtection, moveLine } from './trade-actions'
 import { requestPositionAction } from './trade-confirm'
@@ -99,7 +100,13 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         }) as Trip[]
       ).filter((trip) => scope !== null || activeAccounts.has(trip.accountId))
   const markers = planFillMarkers(markerTrades, symbol, places.qty, settings.showExecutionLabels !== false, tripList)
-  const links = planTradeLinks(tripList, symbol)
+  // 聚焦的那一笔（日志「在图上看」，见 focused-trip.ts）：只在这张图还是那个品种时有效；换了品种就清
+  const focusedTrip = useFocusedTrip(chartId)
+  const focus = focusedTrip?.symbol === symbol ? focusedTrip.trip : null
+  useEffect(() => {
+    if (focusedTrip && focusedTrip.symbol !== symbol) clearFocusedTrip(chartId)
+  }, [chartId, focusedTrip, symbol])
+  const links = planTradeLinks(tripList, symbol, { trip: focus, spec: instrumentSpec, qtyPlaces: places.qty })
   const lineSignature = specs
     .map((item) =>
       [
@@ -118,7 +125,10 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     .map((marker) => `${marker.id}:${marker.side}:${marker.price}:${marker.text}`)
     .join(',')
   const linkSignature = links
-    .map((link) => `${link.id}:${link.fromTime}:${link.fromPrice}:${link.toTime}:${link.toPrice}:${link.profit}`)
+    .map(
+      (link) =>
+        `${link.id}:${link.fromTime}:${link.fromPrice}:${link.toTime}:${link.toPrice}:${link.profit}:${link.focus?.title ?? ''}:${link.focus?.exit ?? ''}:${link.focus?.body ?? ''}`,
+    )
     .join(',')
   const entries = useRef(new Map<string, TradeLineEntry>())
   const ghost = useRef<PriceLine | null>(null)

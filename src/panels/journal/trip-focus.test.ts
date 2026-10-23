@@ -6,7 +6,7 @@ import { showTripOnChart, tripShowRange } from './trip-focus'
 
 beforeAll(() => activateLocale('zh-CN'))
 
-const trip = { instrument: 'binance:BTCUSDT', openTime: 1_000, closeTime: 5_000 }
+const trip = { id: 'a1|BTC|net|t:f1', instrument: 'binance:BTCUSDT', openTime: 1_000, closeTime: 5_000 }
 
 function ctxOf(group: 'A' | null, symbol: string | null, fail?: PanelAction['type']) {
   const sent: PanelAction[] = []
@@ -35,7 +35,7 @@ describe('在图上看', () => {
     expect(showTripOnChart(ctx, trip, 9_000)).toEqual({ ok: true })
     expect(sent).toEqual([
       { type: 'symbol', symbol: 'binance:BTCUSDT' },
-      { type: 'showRange', symbol: 'binance:BTCUSDT', from: 1_000, to: 5_000 },
+      { type: 'showRange', symbol: 'binance:BTCUSDT', from: 1_000, to: 5_000, trip: 'a1|BTC|net|t:f1' },
     ])
   })
 

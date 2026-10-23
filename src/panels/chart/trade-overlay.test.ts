@@ -13,7 +13,7 @@ import {
   positionLine,
   POSITION_LINE,
 } from './trade-overlay'
-import type { Trip } from '@katanaview/ledger'
+import { formatSignedMoney, type Trip } from '@katanaview/ledger'
 import { ordersOf, PERP, place, t, tradeEnv as env, tradesOf } from './trade-test-env'
 
 // 图上交易线的计划（#253）：台账与 Gateway 里真实的委托、持仓、成交 → 画哪几条线、哪几个箭头。手算的结果写在用例注释里。
@@ -235,6 +235,35 @@ describe('成交箭头', () => {
     fake.feed(PERP, [rawPrint(t(50), 105, 9)])
     const after = planFillMarkers(tradesOf(ledger), PERP, null, true, tripsOf(ledger))
     expect(after.slice(-2).map((marker) => marker.text)).toEqual(['开多 1', '反手开空 3'])
+  })
+
+  it('聚焦的一笔多带标签：「平空 1」与「净盈亏 币种（占开仓成本百分比）」；没聚焦、别的笔不带', async () => {
+    const { ledger, gateway, fake, account } = await env()
+    fake.feed(PERP, [rawPrint(t(1), 100, 9)])
+    place(gateway, account, { side: 'sell', type: 'market', qty: '1' })
+    fake.feed(PERP, [rawPrint(t(20), 100, 9)])
+    place(gateway, account, { side: 'buy', type: 'market', qty: '1' })
+    fake.feed(PERP, [rawPrint(t(30), 105, 9)])
+    const trips = tripsOf(ledger)
+    const [trip] = trips
+    const spec = { kind: 'linear', contractSize: '1' } as const
+    const focus = (id: string | null) => ({ trip: id, spec, qtyPlaces: null })
+    expect(planTradeLinks(trips, PERP, focus(null))[0].focus).toBeUndefined()
+    expect(planTradeLinks(trips, PERP)[0].focus).toBeUndefined()
+    expect(planTradeLinks(trips, PERP, focus('别的笔'))[0].focus).toBeUndefined()
+    const label = planTradeLinks(trips, PERP, focus(trip.id))[0].focus!
+    expect(label.title).toBe('平空 1')
+    expect(label.exit).toBe('buy')
+    // 开仓成本 1 × 1 × 100 = 100；亏 5 再扣手续费，百分比就是净盈亏本身（÷100 × 100）
+    const percent = Number(trip.net)
+    expect(label.body).toBe(
+      `${formatSignedMoney(trip.net, trip.pnlCurrency)} USDT（${percent < 0 ? '−' : '+'}${Math.abs(percent).toFixed(2)}%）`,
+    )
+    expect(label.body).toMatch(/^−.+ USDT（−\d+\.\d{2}%）$/)
+    // 没有品种规格算不出开仓成本：只写金额，不猜百分比
+    expect(planTradeLinks(trips, PERP, { ...focus(trip.id), spec: undefined })[0].focus!.body).toBe(
+      `${formatSignedMoney(trip.net, trip.pnlCurrency)} USDT`,
+    )
   })
 
   it('一张委托吃了好几笔逐笔：并成一个箭头，数量相加，价是按量加权的均价（手算：100、101、102 各 1 → 3 @ 101）', async () => {

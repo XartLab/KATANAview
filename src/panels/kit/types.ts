@@ -123,7 +123,7 @@ export type PanelAction =
    * 图表本身调就是它自己和同组的图；别的面板（日志）调就是同组的图。先用 symbol 动作换品种，这个动作等图换好、数据到了再摆；
    * 没进联动组的非图表面板没有对象，会失败。可见范围是视图状态，不存档。
    */
-  | { type: 'showRange'; symbol: string; from: number; to: number }
+  | { type: 'showRange'; symbol: string; from: number; to: number; trip?: string }
   | { type: 'column'; id: string; visible?: boolean; width?: number }
   | { type: 'moveColumn'; id: string; to: number }
   | { type: 'tool'; id: string; hidden: boolean }
