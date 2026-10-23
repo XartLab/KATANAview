@@ -71,7 +71,8 @@ function ashareFromEnv(
 ): SourceAdapter | null {
   const value = env.KATANA_ASHARE?.trim()
   if (value === 'off') return null
-  if (!value || value === 'real') return ashareAdapter({ dataDir, historyCache })
+  if (!value || value === 'real')
+    return ashareAdapter({ dataDir, historyCache, schedule: dataDir ? systemClock : undefined })
   const given = JSON.parse(value) as { endpoints: AshareEndpoints }
   return ashareAdapter({ endpoints: given.endpoints })
 }

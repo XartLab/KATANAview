@@ -2,8 +2,10 @@
 // A 股公开数据连接（#462，决策记录 0030）：一个数据源适配器，供沪、深、北三个交易所（SourceInfo.venues），免 Key、只读。
 // 上游都是公开网页接口，不是官方 API，随时会变，只做本机使用（#462 调研笔记第 0 节第 6 条）：
 //   品种目录：通达信盘后包（directory.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
-// 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）、新浪至少 5 秒。
-//   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）；复权因子 cn.adjustFactors（factors.ts，新浪）。
+// 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）、新浪至少 5 秒、同花顺 1 秒加抖动。
+//   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；涨停原因 cn.limitUpReasons（reasons.ts，同花顺）；
+//   全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）；复权因子 cn.adjustFactors（factors.ts，新浪）。
+//   按交易日取的（四池、涨停原因）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
 // 这一版不给：逐笔、盘口、回放（以后各自一票）；龙虎榜、板块、异动这些数据集各自一票（#626）。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
 
@@ -11,28 +13,34 @@ import {
   CAPABILITY_IDS,
   CN_ADJUST_FACTORS,
   CN_DERIVED,
+  CN_LIMIT_UP_REASONS,
   CN_POOLS,
   describeDataset,
   WireError,
   type Capability,
   type DatasetTable,
+  type ServiceClock,
   type SourceInfo,
 } from '@katanaview/market/wire'
 import { withHistoryCache, type BarsRequest, type HistoryCache } from '@katanaview/market'
 import type { SourceAdapter } from '../../sources.ts'
+import { createArchive } from './archive.ts'
 import { createBars } from './bars.ts'
+import { startDailyArchive, type DailyJob } from './daily.ts'
 import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.ts'
 import { createPackageSource, directoryOf } from './directory.ts'
 import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createProvider, UpstreamError } from './http.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
-import { createPools, EASTMONEY_TOPIC_URL, isDerivedId, isPoolId } from './pools.ts'
+import { createPools, EASTMONEY_TOPIC_URL, isDerivedId, isPoolId, type PoolId } from './pools.ts'
 import { createQuotes } from './quotes.ts'
+import { createLimitUpReasons, reasonsSpec } from './reasons.ts'
 import { createSina, SINA_FACTOR_URL, SINA_HEADERS } from './sina.ts'
 import { ASHARE_VENUES, FIRST_TIME } from './symbols.ts'
 import { TDX_PACKAGE_URL } from './tdx-package.ts'
 import { createTencent, TENCENT_KLINE_HOSTS, TENCENT_QUOTE_URL } from './tencent.ts'
+import { createThs, THS_HEADERS, THS_LIMIT_UP_URL } from './ths.ts'
 
 export const ASHARE_SOURCE_ID = 'ashare'
 
@@ -46,6 +54,8 @@ export type AshareEndpoints = {
   tdxPackage: string
   /** 新浪复权因子的根地址（{根}/sh600519/hfq.js）。 */
   sinaFactor: string
+  /** 同花顺涨停揭秘的涨停池。 */
+  thsLimitUp: string
 }
 
 export const ASHARE_ENDPOINTS: AshareEndpoints = {
@@ -55,12 +65,15 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   eastmoneyTopic: EASTMONEY_TOPIC_URL,
   tdxPackage: TDX_PACKAGE_URL,
   sinaFactor: SINA_FACTOR_URL,
+  thsLimitUp: THS_LIMIT_UP_URL,
 }
 
 export type AshareOptions = {
   endpoints?: AshareEndpoints
-  /** 服务的数据目录：盘后包存在 ashare/tdx/ 下；不给就每次启动重新下载。 */
+  /** 服务的数据目录：盘后包存在 ashare/tdx/ 下、每日存档在 ashare/archive/ 下；不给就每次启动重新下载、存档只在内存里。 */
   dataDir?: string
+  /** 按这个时钟每天定时存档、启动时补齐（daily.ts）；正式运行给墙钟。不给就不定时，只在有人取的时候顺手存。 */
+  schedule?: ServiceClock
   /** 历史块缓存（history-store.ts，和币安回放共用一个）：只缓存日线，见 ashareAdapter。不给就每次问上游。 */
   historyCache?: HistoryCache
   fetch?: typeof fetch
@@ -87,7 +100,7 @@ export function ashareInfo(): SourceInfo {
     venues: [...ASHARE_VENUES],
     name: 'A 股公开数据',
     scope: '沪深京股票、ETF、指数',
-    note: '腾讯、东方财富、新浪、通达信官网的公开网页数据，不是官方接口，随时可能变；仅供个人研究',
+    note: '腾讯、东方财富、同花顺、新浪、通达信官网的公开网页数据，不是官方接口，随时可能变；仅供个人研究',
     firstTime: FIRST_TIME,
     state: 'ready',
     capabilities,
@@ -102,7 +115,7 @@ export function ashareInfo(): SourceInfo {
           },
         }),
       )
-      .concat(ashareDatasetSpecs(), factorsSpec()),
+      .concat(reasonsSpec(), ashareDatasetSpecs(), factorsSpec()),
   }
 }
 
@@ -128,7 +141,28 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   // 东方财富的 K 线与涨停池共用一个请求口：限频按 IP 算，一队串行（#447 调研笔记第 2 节）。
   const eastmoneyProvider = createProvider({ ...common, name: '东方财富', gapMs: 1200, jitterMs: 400 })
   const eastmoney = createEastmoney(eastmoneyProvider, endpoints.eastmoneyKline)
-  const pools = createPools(eastmoneyProvider, { url: endpoints.eastmoneyTopic, now: options.now })
+  const archive = createArchive({ dataDir: options.dataDir, now: options.now, log: options.log })
+  const pools = createPools(eastmoneyProvider, { url: endpoints.eastmoneyTopic, now: options.now, archive })
+  const reasons = createLimitUpReasons({
+    ths: createThs(
+      createProvider({ ...common, name: '同花顺', gapMs: 1000, jitterMs: 300, headers: THS_HEADERS }),
+      endpoints.thsLimitUp,
+    ),
+    now: options.now,
+    archive,
+  })
+  if (options.schedule) {
+    const poolJobs = (['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const).map(
+      (id: PoolId): DailyJob => ({ key: id, load: (date) => pools.query(id, date) }),
+    )
+    startDailyArchive({
+      clock: options.schedule,
+      archive,
+      jobs: [...poolJobs, { key: CN_LIMIT_UP_REASONS.id, load: (date) => reasons.query(date) }],
+      auction: (date) => pools.query('cn.prevLimitUp', date),
+      log: options.log,
+    })
+  }
   const packages = createPackageSource({
     tdx: createProvider({ ...common, name: '通达信盘后包', gapMs: 1000, timeoutMs: 90_000 }),
     dataDir: options.dataDir,
@@ -163,11 +197,12 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
     query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
       if (isMarketDataset(dataset)) return datasets.query(dataset, params)
       if (dataset === CN_ADJUST_FACTORS.id) return factors.query(params)
-      const definition = [...CN_POOLS, ...CN_DERIVED].find((item) => item.id === dataset)
+      const definition = [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS].find((item) => item.id === dataset)
       if (!definition) throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
       const parsed = definition.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       const { date } = parsed.data as { date?: string }
+      if (dataset === CN_LIMIT_UP_REASONS.id) return withReason(() => reasons.query(date, signal))
       if (isDerivedId(dataset)) return withReason(() => pools.derived(dataset, date, signal))
       if (isPoolId(dataset)) return withReason(() => pools.query(dataset, date, signal))
       throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)

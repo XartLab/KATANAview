@@ -202,7 +202,9 @@ describe('连接器', () => {
       expect.objectContaining({ date: '2026-10-22', limitUp: 2, limitDown: 1, broken: 1 }),
     ])
     fake.fail('emtopic', 403)
-    expect((await reasonOf(source.query!('cn.ladder', {}, signal))).reason?.code).toBe('error')
+    // 当天收盘后已经定了：再取读存档，不再问上游；没存过的那天才问，上游拒绝就报原因。
+    expect((await source.query!('cn.ladder', {}, signal)).rows).toEqual(ladder.rows)
+    expect((await reasonOf(source.query!('cn.ladder', { date: '2026-10-21' }, signal))).reason?.code).toBe('error')
   }, 30_000) // 东方财富的请求口两次之间至少 1.2 秒：四个池要五六秒
 
   it('上游回了别的日子：non_trading_day，不拿别的日子的池冒充', async () => {
