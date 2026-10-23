@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { CN_DERIVED } from '../wire/cn/derived'
 import { CN_POOLS } from '../wire/cn/pools'
 import { WireError } from '../wire/protocol'
 import { querySimCnPool, simCnPoolSpecs } from './cn-pools'
@@ -15,21 +16,42 @@ const reasonOf = (promise: Promise<unknown>) =>
   )
 
 describe('模拟涨停四池（#627）', () => {
-  it('能力声明四项，编号与真实源一样', () => {
-    expect(simCnPoolSpecs().map((spec) => spec.id)).toEqual(CN_POOLS.map((definition) => definition.id))
+  it('能力声明四个池加连板梯队、市场情绪，编号与真实源一样', () => {
+    expect(simCnPoolSpecs().map((spec) => spec.id)).toEqual(
+      [...CN_POOLS, ...CN_DERIVED].map((definition) => definition.id),
+    )
   })
 
   it('每个池的列和标准定义一一对上；同一天取两次逐项相等；品种是模拟 A 股', async () => {
-    for (const definition of CN_POOLS) {
+    for (const definition of [...CN_POOLS, ...CN_DERIVED]) {
       const first = await querySimCnPool(clock, definition.id, { date: '2026-10-22' })
       const again = await querySimCnPool(clock, definition.id, {})
       expect(again).toEqual(first)
       expect(first.rows.length).toBeGreaterThan(0)
       for (const row of first.rows) {
         expect(Object.keys(row).sort()).toEqual(definition.fields.map((field) => field.name).sort())
-        expect(row.symbol).toMatch(/@sim$/)
+        if ('symbol' in row) expect(row.symbol).toMatch(/@sim$/)
       }
     }
+  })
+
+  it('连板梯队从模拟池算：接着封的、炸板的、没涨停的都在', async () => {
+    // 2026-10-21 的连板数是 1 +（距 epoch 的天数 20747 % 3）= 3：沪主板昨天 2 板、今天 3 板。
+    const ladder = await querySimCnPool(clock, 'cn.ladder', { date: '2026-10-21' })
+    expect(ladder.rows.map((row) => [row.tier, row.symbol, row.status])).toEqual([
+      [3, '605990@sim', 'sealed'],
+      [2, '689990@sim', 'broken'],
+      [2, '920999@sim', 'missed'],
+      [1, '309790@sim', 'sealed'],
+    ])
+    const sentiment = await querySimCnPool(clock, 'cn.sentiment', { date: '2026-10-21' })
+    expect(sentiment.rows[0]).toMatchObject({
+      date: '2026-10-21',
+      limitUp: 2,
+      broken: 1,
+      maxStreak: 3,
+      promote2to3: 100,
+    })
   })
 
   it('收盘后的表描述那天 15:00；周末是 non_trading_day，明天和当天 09:25 前是 not_ready', async () => {
