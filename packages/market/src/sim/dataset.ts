@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { z } from 'zod'
+import type { SimClock } from './sim-feed'
+import { SIM_INSTRUMENTS, simQuote } from './sim-market'
+import { describeDataset, type DatasetDefinition, type DatasetSpec, type DatasetTable } from '../wire/dataset'
+import { WireError } from '../wire/protocol'
+
+// 模拟市场的数据集（#441）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
+// 一张「涨跌排行」：模拟品种按 24 小时涨跌幅从大到小，数全由时钟算出来（simQuote），同一时刻取两次逐项相等，分析层与浏览器测试拿它当夹具。
+// 要的日子在模拟时钟的今天之后时回 not_ready（数据还没出），之前的回 source_unsupported（模拟只有当天的），用来测「取不到」的原因传到前端。
+// 名字与列名用英文（新文件不进 i18n 允许清单，决策记录 0034）；取不到的原因照服务现在的写法用中文，前端原样显示。
+
+const DAY = 86_400_000
+const PROVIDER = 'sim'
+
+export const SIM_MOVERS: DatasetDefinition = {
+  id: 'sim.movers',
+  name: 'Simulated movers',
+  params: z
+    .object({
+      /** 取前几名；不写是全部。 */
+      count: z.number().int().min(1).max(SIM_INSTRUMENTS.length).optional(),
+      /** 哪一天（UTC，YYYY-MM-DD）；不写是今天。模拟只有今天的。 */
+      date: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+    })
+    .strict(),
+  fields: [
+    { name: 'symbol', label: 'Symbol', type: 'text', role: 'key' },
+    { name: 'name', label: 'Name', type: 'text', role: 'label' },
+    { name: 'last', label: 'Last', type: 'number', role: 'value' },
+    { name: 'changePercent', label: 'Change', type: 'number', unit: '%', role: 'percent' },
+  ],
+}
+
+/** 模拟行情的能力声明里写的那一项。 */
+export const simDatasetSpecs = (): DatasetSpec[] => [
+  describeDataset(SIM_MOVERS, {
+    refresh: { kind: 'interval', seconds: 5 },
+    origin: { provider: PROVIDER, official: false, note: 'Deterministic simulated data, not a real market' },
+  }),
+]
+
+/** 按数据集取模拟的表；参数不对抛 invalid_request，没有这个数据集抛 not_found。 */
+export async function querySimDataset(
+  clock: Pick<SimClock, 'now'>,
+  dataset: string,
+  params: Record<string, unknown>,
+): Promise<DatasetTable> {
+  if (dataset !== SIM_MOVERS.id) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
+  const parsed = SIM_MOVERS.params.safeParse(params)
+  if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+  const { count, date } = parsed.data as { count?: number; date?: string }
+  const now = clock.now()
+  const today = Math.floor(now / DAY) * DAY
+  const day = date === undefined ? today : Date.parse(`${date}T00:00:00Z`)
+  // 模拟只有今天的：今天之后的是还没出，今天之前的是没有（不拿今天的冒充那一天）。
+  if (day > today)
+    throw new WireError('source_error', `${date} 的数据还没出`, { code: 'not_ready', text: `${date} 的数据还没出` })
+  if (day < today)
+    throw new WireError('source_error', `模拟行情只有当天的排行，没有 ${date} 的`, {
+      code: 'source_unsupported',
+      text: `模拟行情只有当天的排行，没有 ${date} 的`,
+    })
+  const rows = SIM_INSTRUMENTS.flatMap((instrument) => {
+    const quote = simQuote(instrument, now)
+    return quote
+      ? [
+          {
+            symbol: instrument.ref,
+            name: instrument.name ?? instrument.code,
+            last: quote.last,
+            changePercent: quote.changePercent,
+          },
+        ]
+      : []
+  }).sort((a, b) => b.changePercent - a.changePercent)
+  return {
+    dataset,
+    asOf: now,
+    availableAt: now,
+    source: { provider: PROVIDER, fallback: false },
+    rows: count === undefined ? rows : rows.slice(0, count),
+  }
+}

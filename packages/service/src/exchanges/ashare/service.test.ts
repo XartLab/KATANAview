@@ -102,7 +102,7 @@ describe('品种目录', () => {
 describe('K 线', () => {
   it('沪深走腾讯不复权：没给区间时一次取最近的；量是股', async () => {
     const source = await connect()
-    const bars = await source.feed.getBars({ symbol: '600519@sse', interval: 'D', limit: 5, signal })
+    const bars = await source.feed!.getBars({ symbol: '600519@sse', interval: 'D', limit: 5, signal })
     expect(bars).toHaveLength(5)
     expect(bars.at(-1)!.time).toBe(utc('2026-10-22T00:00:00'))
     expect(paths('/tencent/')).toEqual(['/tencent/appstock/app/fqkline/get?param=sh600519,day,,,5,'])
@@ -111,7 +111,7 @@ describe('K 线', () => {
 
   it('要得多就从 end 往回一段一段拉（每段不超过 640 根），拼起来不重不漏', async () => {
     const source = await connect()
-    const bars = await source.feed.getBars({ symbol: '600519@sse', interval: 'D', limit: 1000, signal })
+    const bars = await source.feed!.getBars({ symbol: '600519@sse', interval: 'D', limit: 1000, signal })
     expect(bars).toHaveLength(1000)
     expect(new Set(bars.map((bar) => bar.time)).size).toBe(1000)
     expect(bars.every((bar, index) => index === 0 || bar.time > bars[index - 1].time)).toBe(true)
@@ -122,17 +122,17 @@ describe('K 线', () => {
   it('给了 end：只要 end 之前的', async () => {
     const source = await connect()
     const end = utc('2026-09-30T00:00:00')
-    const bars = await source.feed.getBars({ symbol: '600519@sse', interval: 'D', end, limit: 10, signal })
+    const bars = await source.feed!.getBars({ symbol: '600519@sse', interval: 'D', end, limit: 10, signal })
     expect(bars).toHaveLength(10)
     expect(bars.at(-1)!.time).toBe(end)
   })
 
   it('分钟线只有最近 320 根，更早的返回空（图表当到头了），不补假柱', async () => {
     const source = await connect()
-    const bars = await source.feed.getBars({ symbol: '300750@szse', interval: 'M5', limit: 10, signal })
+    const bars = await source.feed!.getBars({ symbol: '300750@szse', interval: 'M5', limit: 10, signal })
     expect(bars).toHaveLength(10)
     expect(bars.at(-1)!.time).toBe(utc('2026-10-22T06:55:00'))
-    const older = await source.feed.getBars({
+    const older = await source.feed!.getBars({
       symbol: '300750@szse',
       interval: 'M5',
       end: utc('2026-09-01T00:00:00'),
@@ -144,30 +144,34 @@ describe('K 线', () => {
 
   it('北交所走东方财富', async () => {
     const source = await connect()
-    const bars = await source.feed.getBars({ symbol: '920992@bse', interval: 'D', limit: 3, signal })
+    const bars = await source.feed!.getBars({ symbol: '920992@bse', interval: 'D', limit: 3, signal })
     expect(bars).toHaveLength(3)
     expect(paths('/tencent/')).toEqual([])
     expect(paths('/eastmoney/')[0]).toContain('secid=0.920992&klt=101&fqt=0')
+    // 没给起点也不用 beg=0（东方财富那时不管 lmt、回全部历史）：按根数往回估一个起点。
+    const begin = new URL(paths('/eastmoney/')[0], 'http://x').searchParams.get('beg')
+    expect(begin).toMatch(/^\d{8}$/)
+    expect(begin).not.toBe('0')
   })
 
   it('腾讯失败时用东方财富补；两家都失败时报两家的原因', async () => {
     const source = await connect()
     fake!.fail('tencent', 500)
-    const bars = await source.feed.getBars({ symbol: '600519@sse', interval: 'D', limit: 3, signal })
+    const bars = await source.feed!.getBars({ symbol: '600519@sse', interval: 'D', limit: 3, signal })
     expect(bars).toHaveLength(3)
     expect(paths('/eastmoney/')[0]).toContain('secid=1.600519')
     fake!.fail('eastmoney', 403)
-    await expect(source.feed.getBars({ symbol: '000001@szse', interval: 'D', limit: 3, signal })).rejects.toThrow(
+    await expect(source.feed!.getBars({ symbol: '000001@szse', interval: 'D', limit: 3, signal })).rejects.toThrow(
       /腾讯.*备源也没取到：东方财富：上游拒绝（403）/,
     )
   })
 
   it('不提供的周期、不是 A 股的品种直接说', async () => {
     const source = await connect()
-    await expect(source.feed.getBars({ symbol: '600519@sse', interval: 'H4', limit: 3, signal })).rejects.toThrow(
+    await expect(source.feed!.getBars({ symbol: '600519@sse', interval: 'H4', limit: 3, signal })).rejects.toThrow(
       '不提供这个周期',
     )
-    await expect(source.feed.getBars({ symbol: 'BTCUSDT@binance', interval: 'D', limit: 3, signal })).rejects.toThrow(
+    await expect(source.feed!.getBars({ symbol: 'BTCUSDT@binance', interval: 'D', limit: 3, signal })).rejects.toThrow(
       '不是 A 股的品种',
     )
   })
@@ -176,7 +180,7 @@ describe('K 线', () => {
     const source = await connect()
     const bars: number[] = []
     const statuses: [boolean, string | undefined][] = []
-    const stop = source.feed.subscribeBars(
+    const stop = source.feed!.subscribeBars(
       { symbol: '600519@sse', interval: 'D' },
       (bar) => bars.push(bar.time),
       (live, message) => statuses.push([live, message]),
@@ -187,7 +191,7 @@ describe('K 线', () => {
     fake!.fail('tencent', 500)
     fake!.fail('eastmoney', 500)
     const failed: [boolean, string | undefined][] = []
-    const stopFailed = source.feed.subscribeBars(
+    const stopFailed = source.feed!.subscribeBars(
       { symbol: '000001@szse', interval: 'D' },
       () => {},
       (live, message) => failed.push([live, message]),
@@ -213,5 +217,105 @@ describe('实时行情', () => {
     expect(moutai.prevClose).toBeGreaterThan(0)
     expect(moutai.quoteVolume).toBeGreaterThan(0)
     expect(paths('/qt/')).toEqual(['/qt/q=sh600519,bj920992,sh999999'])
+  })
+})
+
+describe('数据集', () => {
+  it('能力声明里有 cn.snapshot 与 cn.indices', () => {
+    const info = ashareInfo()
+    expect(info.capabilities.query?.ok).toBe(true)
+    expect(info.datasets?.map((spec) => spec.id)).toEqual([
+      'cn.limitUp',
+      'cn.broken',
+      'cn.limitDown',
+      'cn.prevLimitUp',
+      'cn.ladder',
+      'cn.sentiment',
+      'cn.snapshot',
+      'cn.indices',
+      'cn.adjustFactors',
+    ])
+  })
+
+  it('全市场快照：只有股票（ETF、指数不进），单位换成元与股，带板块；asOf 是行情时间', async () => {
+    const source = await connect()
+    const table = await source.query!('cn.snapshot', {}, signal)
+    expect(table.rows.map((row) => String(row.symbol)).sort((a, b) => a.localeCompare(b))).toEqual([
+      '000001@szse',
+      '000004@szse',
+      '300750@szse',
+      '600519@sse',
+      '688981@sse',
+      '920992@bse',
+    ])
+    const moutai = table.rows.find((row) => row.symbol === '600519@sse')!
+    const star = table.rows.find((row) => row.symbol === '688981@sse')!
+    expect(moutai).toMatchObject({ name: '贵州茅台', board: 'main', turnoverRate: 0.5, volumeRatio: 1.2 })
+    // 主板的量是手 × 100，科创板本来就是股；成交额是第 35 位的元；市值是亿元 × 1 亿。
+    expect(moutai.volume).toBe(Number(moutai.amount) / Number(moutai.last))
+    expect(star.volume).toBe(Number(star.amount) / Number(star.last))
+    expect(moutai.marketCap).toBe(1500 * 2_000_000)
+    expect(moutai.floatMarketCap).toBe(1500 * 1_000_000)
+    expect(table.asOf).toBe(utc('2026-10-22T07:00:03'))
+    expect(table.availableAt).toBe(EVENING)
+    expect(table.source).toEqual({ provider: 'tencent', fallback: false })
+
+    const bse = await source.query!('cn.snapshot', { venue: 'bse' }, signal)
+    expect(bse.rows.map((row) => row.symbol)).toEqual(['920992@bse'])
+    // 盘后 10 分钟内给缓存的那张，不再问一遍全市场。
+    expect(paths('/qt/')).toHaveLength(1)
+  })
+
+  it('主要指数：九个一行一个；上游漏掉的照样占一行、各列空着', async () => {
+    const source = await connect()
+    const table = await source.query!('cn.indices', {}, signal)
+    expect(table.rows).toHaveLength(9)
+    expect(table.rows.slice(0, 3)).toEqual([
+      expect.objectContaining({ symbol: '000001@sse', name: '上证指数' }),
+      expect.objectContaining({ symbol: '399001@szse', name: '深证成指' }),
+      { symbol: '399006@szse', name: null, last: null, changePercent: null, amount: null },
+    ])
+  })
+
+  it('全市场快照：快照里漏掉的股票不悄悄少行，行情各列是空', async () => {
+    fake = await startFakeAshare({ now: () => EVENING, missingQuotes: ['600519'] })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
+    const table = await source.query!('cn.snapshot', {}, signal)
+    expect(table.rows).toHaveLength(6)
+    expect(table.rows.find((row) => row.symbol === '600519@sse')).toEqual({
+      symbol: '600519@sse',
+      name: '贵州茅台',
+      board: 'main',
+      last: null,
+      changePercent: null,
+      amount: null,
+      volume: null,
+      turnoverRate: null,
+      volumeRatio: null,
+      marketCap: null,
+      floatMarketCap: null,
+    })
+  })
+
+  it('取不到：原因写清楚，不回空表也不拼残缺的表；参数不对、没有的数据集各自报错', async () => {
+    const source = await connect()
+    fake!.fail('qt', 403)
+    await expect(source.query!('cn.snapshot', {}, signal)).rejects.toMatchObject({
+      code: 'source_error',
+      reason: { code: 'error' },
+      message: expect.stringContaining('403'),
+    })
+    await expect(source.query!('cn.snapshot', { venue: 'nyse' }, signal)).rejects.toMatchObject({
+      code: 'invalid_request',
+    })
+    await expect(source.query!('cn.unknown', {}, signal)).rejects.toMatchObject({ code: 'not_found' })
+  })
+
+  it('复权因子：经新浪取，按日期从早到晚', async () => {
+    const source = await connect()
+    const table = await source.query!('cn.adjustFactors', { symbol: '600519@sse' }, signal)
+    expect(table).toMatchObject({ dataset: 'cn.adjustFactors', source: { provider: 'sina', fallback: false } })
+    expect(table.rows.map((row) => row.factor)).toEqual([1, 8.2, 8.5])
+    expect(paths('/sina')).toEqual(['/sina/sh600519/hfq.js'])
   })
 })

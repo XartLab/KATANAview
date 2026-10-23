@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef } from '@katanaview/market'
+import { servesBars, type DatasetSpec, type ServedSource } from '@katanaview/market/wire'
 import { currentReplay, replayFollows, replayTime } from './replay'
 import { isServiceId, serviceSources, SERVICE_PREFIX } from './service-sources'
 import type { DataSource } from './source-types'
@@ -90,4 +91,36 @@ export function sourceById(id: string): DataSource | null {
     return session && via ? replaySource(Number(session), via) : null
   }
   return serviceSources.get(id)
+}
+
+/** 提供一个数据集的连接（#442）：数据集的说明与按它取表的方法。 */
+export type DatasetProvider = {
+  /** 数据源 id（service:<id>）。 */
+  source: string
+  spec: DatasetSpec
+  query: NonNullable<ServedSource['query']>
+}
+
+/**
+ * 现在由哪个连接提供这个数据集：服务报的数据源里声明了它的那个。有行情的数据源要在连接窗里开着才算；
+ * 只提供表格的数据源（servesBars 为假）不在连接窗里，服务报了就算。都没有返回 null。
+ */
+export function datasetProvider(dataset: string, connections: readonly string[]): DatasetProvider | null {
+  for (const info of serviceSources.infos()) {
+    const spec = info.datasets?.find((item) => item.id === dataset)
+    const source = `${SERVICE_PREFIX}${info.id}`
+    if (!spec || (servesBars(info) && !connections.includes(source))) continue
+    const query = serviceSources.query(source)
+    if (query) return { source, spec, query }
+  }
+  return null
+}
+
+/** 服务报过的这个数据集的说明（不管连没连上）：空态里写缺的是哪个数据集、哪个连接提供它。 */
+export function knownDataset(dataset: string): { spec: DatasetSpec; source: string } | null {
+  for (const info of serviceSources.infos()) {
+    const spec = info.datasets?.find((item) => item.id === dataset)
+    if (spec) return { spec, source: info.name }
+  }
+  return null
 }

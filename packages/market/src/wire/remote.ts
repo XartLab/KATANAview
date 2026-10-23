@@ -10,9 +10,11 @@ import type {
 } from '@katanaview/chart/datafeed'
 import type { Instrument, Quote24h } from '../instruments.ts'
 import type { AccountEvent } from './account.ts'
+import type { DatasetTable } from './dataset.ts'
 import type { Channel, ChannelHandlers, Link, LinkOpInput, LinkOpName } from './link.ts'
 import {
   hasCapability,
+  servesBars,
   type HistoryCacheStatus,
   type ReplayClockParams,
   type Since,
@@ -159,8 +161,8 @@ export type RemoteOptions = {
 /** 请求对象去掉 signal，把「不限」的 limit（Infinity）写成 null。 */
 const wireLimit = (limit: number) => (Number.isFinite(limit) ? limit : null)
 
-export function createRemoteSource(link: Link, info: SourceInfo, options: RemoteOptions = {}): ServedSource {
-  const base = { source: info.id, ...(options.replay === undefined ? {} : { replay: options.replay }) }
+/** 行情源的 Datafeed：能力声明里有的才放对应的方法。 */
+function remoteFeed(link: Link, info: SourceInfo, base: { source: string; replay?: number }): Datafeed {
   const feed: Datafeed = {
     getBars: async ({ symbol, interval, start, end, limit, signal }) =>
       (await request(
@@ -266,7 +268,13 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
       (await request(link, 'volumeAtPrice.get', { ...base, symbol, start, end, group }, signal)) as PriceVolume[]
   }
 
-  const source: ServedSource = { feed }
+  return feed
+}
+
+export function createRemoteSource(link: Link, info: SourceInfo, options: RemoteOptions = {}): ServedSource {
+  const base = { source: info.id, ...(options.replay === undefined ? {} : { replay: options.replay }) }
+  const source: ServedSource = {}
+  if (servesBars(info)) source.feed = remoteFeed(link, info, base)
   if (hasCapability(info, 'directory')) {
     source.directory = async (): Promise<Directory> => {
       const [body] = (await request(link, 'directory.get', base)) as [
@@ -284,6 +292,16 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
         { onData: (maps) => maps.forEach(onQuotes) },
         (body) => [new Map(body as [string, Quote24h][])],
       )
+  }
+  if (hasCapability(info, 'query')) {
+    source.query = async (dataset, params, signal) => {
+      // 第一帧是表头（不带行），之后的帧是一块块的行（serve.ts）。
+      const [head, ...rows] = (await request(link, 'query.get', { ...base, dataset, params }, signal)) as [
+        Omit<DatasetTable, 'rows'>,
+        ...DatasetTable['rows'],
+      ]
+      return { ...head, rows }
+    }
   }
   if (hasCapability(info, 'account') && options.replay === undefined) {
     source.account = {

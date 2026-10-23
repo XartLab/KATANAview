@@ -1,0 +1,96 @@
+[
+  {
+    "metrics": {
+      "limit_up": 47,
+      "seal_rate": 62.5,
+      "max_boards": 5,
+      "tier2_count": 9
+    },
+    "score": 50,
+    "dimensions": {
+      "index": 50,
+      "profit": 50,
+      "money": 50,
+      "speculation": 52,
+      "resilience": 50,
+      "mainline": 50
+    },
+    "level": "neutral"
+  },
+  {
+    "metrics": {
+      "avg_index_pct": 0.8,
+      "up_pct": 63.2,
+      "avg_pct": 0.006,
+      "median_pct": 0.004,
+      "strong_diff_pct": 2.5,
+      "avg_vol_ratio": 1.12,
+      "high_vol_pct": 6.4,
+      "limit_up": 71,
+      "seal_rate": 78.0,
+      "max_boards": 7,
+      "tier2_count": 18,
+      "down_pct": 33.0,
+      "strong_down_pct": 2.2,
+      "mainline_avg": 0.021,
+      "mainline_cover_pct": 5.5
+    },
+    "score": 67,
+    "dimensions": {
+      "index": 66,
+      "profit": 67,
+      "money": 43,
+      "speculation": 80,
+      "resilience": 83,
+      "mainline": 62
+    },
+    "level": "warm"
+  },
+  {
+    "metrics": {
+      "avg_index_pct": -1.9,
+      "up_pct": 12.0,
+      "avg_pct": -0.031,
+      "median_pct": -0.025,
+      "strong_diff_pct": -9.0,
+      "avg_vol_ratio": 0.7,
+      "high_vol_pct": 1.0,
+      "limit_up": 3,
+      "seal_rate": 25.0,
+      "max_boards": 1,
+      "tier2_count": 0,
+      "down_pct": 85.0,
+      "strong_down_pct": 14.0
+    },
+    "score": 11,
+    "dimensions": {
+      "index": 12,
+      "profit": 0,
+      "money": 6,
+      "speculation": 0,
+      "resilience": 0,
+      "mainline": 50
+    },
+    "level": "frozen"
+  },
+  {
+    "metrics": {
+      "limit_up": 5,
+      "seal_rate": 30,
+      "max_boards": 1,
+      "tier2_count": 0,
+      "up_pct": 50,
+      "down_pct": 50
+    },
+    "score": 42,
+    "dimensions": {
+      "index": 50,
+      "profit": 50,
+      "money": 50,
+      "speculation": 0,
+      "resilience": 50,
+      "mainline": 50
+    },
+    "level": "cold"
+  }
+]

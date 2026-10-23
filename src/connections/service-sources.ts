@@ -5,6 +5,8 @@
 // - 主线程：链路连上就开 sources.watch，清单有变就收；链路断了留着上次的清单（订阅靠链路按 since 自己续上，面板不用重接）；
 // - Worker：不自己 watch，清单由主线程随地址一起发来（{type:'service'}），所以主线程一发出去，Worker 里 sourceById 就认得这个数据源。
 // 数据源 id 是 service:<服务里的 id>。前端没有自带的数据源，行情都从这里来（sources.ts）。
+// 只提供表格（数据集）、没有 K 线的数据源（servesBars 为假，#441）不算行情源：不进 list()，品种路由和「有没有连上」都不看它；
+// 它在 infos() 里，表格经 query(id) 取。
 // 数据的时钟 now 用本机系统时钟：服务和界面在同一台机器上，这是假设（写在 local-service.md）。
 //
 // 回放：服务不持有回放的状态，前端把时钟参数（Replay 的子集，rev 单调）同步给服务，每个线程各发各的（同一组参数，服务只收更大的 rev，
@@ -14,6 +16,7 @@ import {
   createRemoteSource,
   endReplay,
   hasCapability,
+  servesBars,
   setReplay,
   sourceInfoSchema,
   type AccountFeed,
@@ -23,6 +26,7 @@ import {
   type ServedSource,
   type SourceInfo,
 } from '@katanaview/market/wire'
+import type { Datafeed } from '@katanaview/chart'
 import { currentReplay, subscribeReplay, type Replay } from './replay'
 import { createServiceLink, type ServiceLink } from './service-link'
 import type { DataSource } from './source-types'
@@ -59,6 +63,8 @@ export type ServiceSources = {
   infos(): readonly SourceInfo[]
   /** 这个数据源的账户通道（能力 account，只读，#405）；没有这个源、或账户现在不可用（没配置、被拒、断线）返回 null。 */
   account(id: string): AccountFeed | null
+  /** 这个数据源按数据集取表的方法（能力 query，#441）；没有这个源或它没有数据集返回 null。只提供表格的数据源也在这里。 */
+  query(id: string): ServedSource['query'] | null
   /** 这个数据源有没有回放。 */
   canReplay(id: string): boolean
   /** 第 session 段回放的数据源：同一个服务数据源，每个请求带 replay 编号，并把这段回放的时钟同步给服务。服务没有这个源或没有回放能力返回 null。 */
@@ -91,7 +97,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
   }
 
   const build = (info: SourceInfo, options: RemoteOptions = {}, extra: Partial<DataSource> = {}): DataSource => {
-    const remote = remoteFor(info, options)
+    const remote = remoteFor(info, options) as ServedSource & { feed: Datafeed }
     return {
       id: `${SERVICE_PREFIX}${info.id}`,
       venues: info.venues,
@@ -123,7 +129,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
     })
     const previous = built
     built = new Map()
-    for (const info of parsed) {
+    for (const info of parsed.filter(servesBars)) {
       const before = previous.get(info.id)
       // 没变的沿用同一个对象（订阅者拿着它的 feed）；变了的（能力变了）重建，旧的订阅留在旧对象上到它们自己结束。
       if (before && same(before.info, info)) built.set(info.id, before)
@@ -171,6 +177,10 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
     list: () => listed,
     get: (id) => (isServiceId(id) ? (built.get(id.slice(SERVICE_PREFIX.length))?.source ?? null) : null),
     infos: () => infos,
+    query(id) {
+      const info = isServiceId(id) ? infos.find((item) => item.id === id.slice(SERVICE_PREFIX.length)) : undefined
+      return info && hasCapability(info, 'query') ? (remoteFor(info).query ?? null) : null
+    },
     account(id) {
       const item = isServiceId(id) ? built.get(id.slice(SERVICE_PREFIX.length)) : undefined
       return item && hasCapability(item.info, 'account') ? (remoteFor(item.info).account ?? null) : null

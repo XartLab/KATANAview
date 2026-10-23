@@ -120,6 +120,23 @@ export function boundKeys(definition: AnalysisDefinition): Set<string> {
   return keys
 }
 
+/** 定义里 query 取的数据集（写成字面量的那些）：面板按它看有没有连接提供（#442）。 */
+export function boundDatasets(definition: AnalysisDefinition): Set<string> {
+  const datasets = new Set<string>()
+  const walk = (value: unknown) => {
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item)
+      return
+    }
+    if (!isObject(value)) return
+    if (value.call === 'query' && isObject(value.args) && typeof value.args.dataset === 'string')
+      datasets.add(value.args.dataset)
+    for (const key of Object.keys(value)) walk(value[key])
+  }
+  walk(definition.components)
+  return datasets
+}
+
 /** 从 JSON 文字读一份定义再校验：对话里 Agent 交的、面板设置里存的都是文字。 */
 export function parseDefinition(json: string): DefinitionCheck {
   let value: unknown

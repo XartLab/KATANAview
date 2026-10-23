@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { z } from 'zod'
+import { zodToJsonSchema } from 'zod-to-json-schema'
+
+// 数据集（决策记录 0030 第 3 条，#441）：数据源提供的一张能查的表。
+// - 标准数据集的编号（如 cn.limitUp）、参数、字段与单位只在这里定义一处（DatasetDefinition），不属于某一家；
+//   数据源只声明自己能提供哪些标准数据集（DatasetSpec，随 SourceInfo 推给前端），并负责把上游的字段、单位、日期、代码格式换成标准的。
+// - 照 TSP 的能力路由矩阵（shy3130/tick-stock-panel，CONTRIBUTING.md，2026-10-21 读）：上层只认标准字段，缺什么明说，不静默换口径。
+// - 取不到：数据源抛 WireError（source_error），reason 的代码写清是哪一种（protocol.ts 的 REASON_CODES），不回空表冒充（决策记录 0005）。
+// 这个文件不引 protocol.ts（protocol.ts 引它的形状），所以只放形状与纯函数。
+
+/** 字段的值是什么：文本、数值、时间（毫秒 epoch）、布尔。 */
+export const FIELD_TYPES = ['text', 'number', 'time', 'boolean'] as const
+/** 字段在表里的角色（视图按它挑列）：键、标签、时间、数值、百分比、类别。 */
+export const FIELD_ROLES = ['key', 'label', 'time', 'value', 'percent', 'category'] as const
+
+const name = z.string().min(1).max(64)
+
+const fieldSchema = z
+  .object({
+    name,
+    /** 给人看的列名。 */
+    label: z.string().min(1).max(100),
+    type: z.enum(FIELD_TYPES),
+    /**
+     * 单位，必须写明、不猜（照 TSP 对百分比的要求）：如「元」「股」「%」（3.66 表示 3.66%）、「ratio」（0.0366 表示 3.66%）。
+     * 没有单位的（代码、名称、类别）不写。
+     */
+    unit: z.string().min(1).max(32).optional(),
+    role: z.enum(FIELD_ROLES),
+  })
+  .strict()
+export type DatasetField = z.infer<typeof fieldSchema>
+
+/** 刷新方式：推送（以后加订阅）、定时（每多少秒取一次）、只取一次。 */
+const refreshSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('push') }).strict(),
+  z.object({ kind: z.literal('interval'), seconds: z.number().int().positive() }).strict(),
+  z.object({ kind: z.literal('once') }).strict(),
+])
+export type DatasetRefresh = z.infer<typeof refreshSchema>
+
+/** 来源：提供方、是不是官方接口、一句说明（例如「东方财富公开接口，不是官方，随时可能改」）。 */
+const originSchema = z
+  .object({ provider: z.string().min(1).max(64), official: z.boolean(), note: z.string().max(500) })
+  .strict()
+export type DatasetOrigin = z.infer<typeof originSchema>
+
+/** 数据集编号：点分的小驼峰（cn.limitUp）。 */
+const datasetId = z
+  .string()
+  .max(64)
+  .regex(/^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)+$/)
+
+/** 一个数据源能提供的一个数据集（线上的形状，随 SourceInfo 推给前端）。params 是参数的 JSON Schema，给界面与 Agent 看。 */
+export const datasetSpecSchema = z
+  .object({
+    id: datasetId,
+    name: z.string().min(1).max(100),
+    params: z.record(z.unknown()),
+    fields: z.array(fieldSchema).min(1).max(64),
+    refresh: refreshSchema,
+    origin: originSchema,
+  })
+  .strict()
+export type DatasetSpec = z.infer<typeof datasetSpecSchema>
+
+/** 标准数据集的定义：编号、名字、参数（zod）、字段。数据源拿它加上自己的刷新方式与来源，生成能力声明里的那一项。 */
+export type DatasetDefinition<Params extends z.ZodTypeAny = z.ZodTypeAny> = {
+  id: string
+  name: string
+  params: Params
+  fields: readonly DatasetField[]
+}
+
+/** 标准定义 + 这个数据源的刷新方式与来源 → 能力声明里的一项（参数转成 JSON Schema）。 */
+export function describeDataset(
+  definition: DatasetDefinition,
+  provided: { refresh: DatasetRefresh; origin: DatasetOrigin },
+): DatasetSpec {
+  const params = zodToJsonSchema(definition.params, { $refStrategy: 'none' }) as Record<string, unknown>
+  delete params.$schema
+  return datasetSpecSchema.parse({
+    id: definition.id,
+    name: definition.name,
+    params,
+    fields: definition.fields,
+    ...provided,
+  })
+}
+
+/** 表里一格的值：文本、数值、时间（毫秒 epoch）、布尔；缺的是 null。 */
+export type DatasetCell = string | number | boolean | null
+export type DatasetRow = Record<string, DatasetCell>
+
+/** 一次取数的结果：一张表加上它描述的是哪一刻、什么时候拿得到、实际用了哪个来源。 */
+export type DatasetTable = {
+  dataset: string
+  /** 数据描述的是哪一刻（毫秒 epoch）：例如某个交易日收盘。 */
+  asOf: number
+  /** 什么时候拿得到（毫秒 epoch）：复盘时不把收盘后才有的数当成盘前就有。 */
+  availableAt: number
+  /** 实际用了哪个来源：主源，或者备源（写明口径差在哪）。 */
+  source: { provider: string; fallback: false } | { provider: string; fallback: true; difference: string }
+  rows: DatasetRow[]
+}

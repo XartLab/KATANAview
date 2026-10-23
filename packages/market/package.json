@@ -56,7 +56,8 @@
   },
   "dependencies": {
     "@katanaview/chart": "workspace:^",
-    "zod": "^3.25.76"
+    "zod": "^3.25.76",
+    "zod-to-json-schema": "^3.25.2"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",

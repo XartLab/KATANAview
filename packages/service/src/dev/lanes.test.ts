@@ -100,7 +100,7 @@ describe('车道隔离', () => {
       createRemoteSource(linkB.core.link, simSourceInfo()),
     ]
     const ask = (source: typeof sourceA) =>
-      source.feed.getBars({ symbol: SIM1, interval: 'M1', limit: 1, signal: new AbortController().signal })
+      source.feed!.getBars({ symbol: SIM1, interval: 'M1', limit: 1, signal: new AbortController().signal })
     const [barA, barB] = [(await ask(sourceA))[0], (await ask(sourceB))[0]]
     expect(barA.time).toBe(minuteOf(T1))
     expect(barB.time).toBe(minuteOf(T2))
@@ -108,14 +108,14 @@ describe('车道隔离', () => {
     // A 订阅实时 K 线；拨 A 的时钟，B 不受影响（B 的最后一根不变，B 的连接上没有新帧）。
     const pushed: number[] = []
     const readyA = new Promise<void>((resolve) => {
-      sourceA.feed.subscribeBars({ symbol: SIM1, interval: 'M1' }, (bar) => {
+      sourceA.feed!.subscribeBars({ symbol: SIM1, interval: 'M1' }, (bar) => {
         pushed.push(bar.time)
         resolve()
       })
     })
     const quietB: number[] = []
     const readyB = new Promise<void>((resolve) => {
-      sourceB.feed.subscribeBars({ symbol: SIM1, interval: 'M1' }, (bar) => {
+      sourceB.feed!.subscribeBars({ symbol: SIM1, interval: 'M1' }, (bar) => {
         quietB.push(bar.time)
         resolve()
       })
@@ -151,9 +151,9 @@ describe('车道隔离', () => {
     ).toBe(true)
     const request = { symbol: SIM1, interval: 'M1', limit: 1, signal: new AbortController().signal }
     const replayed = createRemoteSource(linkA.core.link, simSourceInfo(), { replay: 1 })
-    expect((await replayed.feed.getBars(request))[0].time).toBe(minuteOf(T1 - DAY))
+    expect((await replayed.feed!.getBars(request))[0].time).toBe(minuteOf(T1 - DAY))
     await expect(
-      createRemoteSource(linkB.core.link, simSourceInfo(), { replay: 1 }).feed.getBars(request),
+      createRemoteSource(linkB.core.link, simSourceInfo(), { replay: 1 }).feed!.getBars(request),
     ).rejects.toMatchObject({ code: 'not_found' })
   })
 
@@ -177,7 +177,7 @@ describe('车道隔离', () => {
     const lane = await newLane(port, T1)
     const ticket = await getTicket(port, ORIGIN, lane.token)
     await control(port, 'DELETE', `/__test/lanes/${lane.lane}`)
-    expect(await upgrade({ port, protocols: ['katana.v3', `ticket.${ticket}`] })).toMatchObject({
+    expect(await upgrade({ port, protocols: ['katana.v4', `ticket.${ticket}`] })).toMatchObject({
       opened: false,
       status: 401,
     })
