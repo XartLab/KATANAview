@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Chart, Market Depth, Heatmap and Tape now read aloud for screen reader users.** Each of these panels is announced by a short name (symbol plus panel) and carries a hidden summary read when you focus it: the chart gives the latest bar's open, high, low, close and change with the last price; Market Depth gives the best bid and ask with sizes, the spread and the last price; Heatmap says it shows resting-order heat rather than trades and names the price with the largest resting order; Tape adds the last price and the latest three trades. The summaries refresh at most once a second (every two seconds for Heatmap) and say not connected when there is no live feed."
+time: 2026-10-23T12:00:00Z

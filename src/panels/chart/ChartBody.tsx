@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -32,6 +33,7 @@ import { usePanelHost } from '../kit/host'
 import { useFlow } from '../kit/flow-client'
 import { MenuEntries } from '../kit/MenuEntries'
 import { PanelState } from '../kit/PanelState'
+import { useThrottledText } from '../kit/use-throttled-text'
 import { resolveSymbol, useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
@@ -80,6 +82,7 @@ import { currentReplay } from '../../connections/replay'
 import { stepForward, togglePlay } from './replay-session'
 import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
 import { barReadout, compareText, layerTitle, layerValues } from './readout'
+import { chartSummary } from './chart-summary'
 import { indicatorBackground, legendItems, legendTitle } from './status-line'
 import { studySpecs } from './studies'
 import { LegendInterval } from './LegendInterval'
@@ -764,9 +767,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const [status, setStatus] = useState<ChartStatus | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [panes, setPanes] = useState<readonly PaneInfo[]>([])
+  // 读屏摘要用最新一根：十字线停在历史上时保留上一次的最新一根，没连接（values 是 null）时清掉。
+  const [latestBar, setLatestBar] = useState<LegendValues | null>(null)
   const onLegend = useCallback(
     (values: LegendValues | null) => {
       setLegend(values)
+      if (values === null || values.latest) setLatestBar(values)
       noteLastClose(instance.id, values)
     },
     [instance.id],
@@ -793,6 +799,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     [],
   )
   const live = connect !== null
+  const plotName = instance.symbol ? parseSymbolRef(instance.symbol) : null
+  const summaryId = useId()
+  const summary = useThrottledText(
+    plotName ? chartSummary(plotName.code, timeframeLabel(ctx), latestBar, live) : '',
+    1000,
+  )
   // 开市状态只写能确定的：数据源连着（status.live）、不在回放里（回放走的是历史）、品种全天候交易（品种规则还没有，见 tradesRoundTheClock）。
   const marketOpen =
     live &&
@@ -906,7 +918,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
           <ContextMenu.Root>
             <ContextMenu.Trigger
-              render={<div tabIndex={0} role="group" aria-label="图表：敲数字改周期，直接打字搜品种，右键打开菜单" />}
+              render={
+                <div
+                  tabIndex={0}
+                  role="group"
+                  aria-label={plotName ? `${plotName.code} 图表` : '图表'}
+                  aria-describedby={summaryId}
+                />
+              }
               className="kc-chart-plot"
               data-cursor={String(settings.cursor)}
               onContextMenu={(event) => {
@@ -936,6 +955,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 })
               }}
             >
+              <span className="kc-visually-hidden" id={summaryId}>
+                {summary}
+              </span>
               {live && grid && (
                 <LiveChart
                   key={`${instance.symbol}:${attempt}`}

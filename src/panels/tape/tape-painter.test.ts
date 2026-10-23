@@ -112,6 +112,29 @@ describe('逐笔成交带的画家（Worker 里那一半）', () => {
     vi.useRealTimers()
   })
 
+  it('读屏摘要：回报最近 3 笔（最新的在前），没变不重复报，清空后回到空（#474）', async () => {
+    const { painter, push, statuses } = setup(Promise.resolve([]))
+    await Promise.resolve()
+    push([
+      trade('a', 100, 1, 'sell', 1),
+      trade('b', 101, 2, 'buy', 2),
+      trade('c', 102, 3, 'buy', 3),
+      trade('d', 103, 4, 'sell', 4),
+    ])
+    vi.advanceTimersByTime(500)
+    expect(statuses.at(-1)?.recent).toEqual([
+      { time: 4, side: 'sell', price: 103, amount: 4 },
+      { time: 3, side: 'buy', price: 102, amount: 3 },
+      { time: 2, side: 'buy', price: 101, amount: 2 },
+    ])
+    const reported = statuses.filter((status) => status.recent.length > 0).length
+    vi.advanceTimersByTime(2000)
+    expect(statuses.filter((status) => status.recent.length > 0).length).toBe(reported)
+    painter.input({ type: 'command', name: CLEAR_COMMAND })
+    vi.advanceTimersByTime(500)
+    expect(statuses.at(-1)?.recent).toEqual([])
+  })
+
   it('先订后拉：历史回来之前到的实时成交排在前面，按 id 去重，最新的在最上面', async () => {
     let resolve: (trades: Trade[]) => void = () => {}
     const { painter, push, texts, statuses } = setup(

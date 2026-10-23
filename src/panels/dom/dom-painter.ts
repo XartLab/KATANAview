@@ -23,8 +23,14 @@ export type DomView = {
   font: string
 }
 
-/** 回报给主线程：盘口到没到、实时订阅连没连着。 */
-export type DomStatus = { ready: boolean; live: boolean }
+/** 最优买卖价与量（读屏摘要用；没有那一侧的挂单是 null）。 */
+export type DomSummary = { bid: [price: number, amount: number] | null; ask: [price: number, amount: number] | null }
+
+/** 回报给主线程：盘口到没到、实时订阅连没连着、最优买卖价量（读屏摘要，每秒最多报一次，没变不报）。 */
+export type DomStatus = { ready: boolean; live: boolean; summary: DomSummary | null }
+
+/** 读屏摘要多久采一次（毫秒）。 */
+export const DOM_SUMMARY_MS = 1000
 
 export const DOM_CENTER = 'center'
 
@@ -37,7 +43,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   let anchor: number | null = null
   let wheel = 0
   let top = 0
-  const status: DomStatus = { ready: false, live: false }
+  const status: DomStatus = { ready: false, live: false, summary: null }
   const report = (patch: Partial<DomStatus>) => {
     if (Object.entries(patch).every(([key, value]) => status[key as keyof DomStatus] === value)) return
     Object.assign(status, patch)
@@ -57,6 +63,20 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     tally.add(trades)
     env.invalidate()
   })
+  let summaryKey = ''
+  const summarizer = setInterval(() => {
+    if (book.time === null) return
+    const bid = book.bestBid()
+    const ask = book.bestAsk()
+    const summary: DomSummary = {
+      bid: bid === null ? null : [bid, book.bids.get(bid) ?? 0],
+      ask: ask === null ? null : [ask, book.asks.get(ask) ?? 0],
+    }
+    const key = JSON.stringify(summary)
+    if (key === summaryKey) return
+    summaryKey = key
+    report({ summary })
+  }, DOM_SUMMARY_MS)
 
   return {
     view(next) {
@@ -114,6 +134,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     dispose() {
       stopDepth()
       stopTrades()
+      clearInterval(summarizer)
     },
   }
 }

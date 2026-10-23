@@ -22,7 +22,14 @@ import {
   type VolumeBar,
 } from './heatmap-draw'
 import { bubbleScale, defaultCamera, dolly, groundDrag, orbit } from './heatmap-camera'
-import { HEATMAP_LIVE, type HeatmapColors, type HeatmapStatus, type HeatmapView } from './heatmap-view'
+import {
+  HEATMAP_LIVE,
+  HEATMAP_SUMMARY_MS,
+  type HeatmapColors,
+  type HeatmapStatus,
+  type HeatmapSummary,
+  type HeatmapView,
+} from './heatmap-view'
 import {
   DRAG_THRESHOLD,
   followPrice,
@@ -121,6 +128,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
     pxPerLevel: viewport.pxPerLevel,
     history: 'loading',
     gpuError: null,
+    summary: null,
   }
   const report = (patch: Partial<HeatmapStatus>) => {
     if (Object.entries(patch).every(([key, value]) => status[key as keyof HeatmapStatus] === value)) return
@@ -154,6 +162,23 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
     history.write(history.columnOf(now), column.levels, column.bid, column.ask, mid, true)
     env.invalidate()
   }, LIVE_COLUMN_MS)
+
+  let summaryKey = ''
+  const summarizer = setInterval(() => {
+    if (!latest) return
+    let top: HeatmapSummary | null = null
+    for (const [level, amount] of latest.levels)
+      if (top === null || amount > top.amount)
+        top = {
+          price: level * view.tick * view.step,
+          amount,
+          side: latest.bid !== null && level <= latest.bid ? 'bid' : 'ask',
+        }
+    const key = JSON.stringify(top)
+    if (key === summaryKey) return
+    summaryKey = key
+    report({ summary: top })
+  }, HEATMAP_SUMMARY_MS)
 
   let loading = new AbortController()
   const loadHistory = () => {
@@ -409,6 +434,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
     },
     dispose() {
       clearInterval(sampler)
+      clearInterval(summarizer)
       loading.abort()
       stopDepth()
       stopTrades()

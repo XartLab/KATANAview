@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed, DepthUpdate, Trade } from '@katanaview/chart'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import type { PainterEnv } from '../kit/paint-protocol'
 import { DOM_COLUMN_IDS, type DomPalette } from './dom-draw'
 import { DOM_CENTER, createDomPainter, type DomStatus, type DomView } from './dom-painter'
@@ -111,7 +111,7 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     const { painter, source, texts, statuses, dirty } = setup()
     source.depth(book)
     expect(dirty()).toBe(1)
-    expect(statuses).toEqual([{ ready: true, live: false }])
+    expect(statuses).toEqual([{ ready: true, live: false, summary: null }])
     painter.draw()
     // 100px 高 5 行，买一 100 在第 3 行（中间）。
     expect(texts.filter((text) => /^\d+$/.test(text))).toEqual(
@@ -125,8 +125,8 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     source.live(true)
     source.live(false)
     expect(statuses).toEqual([
-      { ready: false, live: true },
-      { ready: false, live: false },
+      { ready: false, live: true, summary: null },
+      { ready: false, live: false, summary: null },
     ])
   })
 
@@ -145,6 +145,31 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     painter.input({ type: 'command', name: DOM_CENTER })
     painter.draw()
     expect(prices()).toEqual(centered)
+  })
+
+  it('读屏摘要：每秒最多报一次最优买卖价量，没变不重复报，释放后不再报（#474）', () => {
+    vi.useFakeTimers()
+    try {
+      const { painter, source, statuses } = setup()
+      source.depth(book)
+      const summaries = () => statuses.filter((status) => status.summary !== null)
+      expect(summaries()).toHaveLength(0)
+      vi.advanceTimersByTime(1000)
+      expect(summaries().at(-1)?.summary).toEqual({ bid: [100, 3], ask: [101, 2] })
+      vi.advanceTimersByTime(3000)
+      expect(summaries()).toHaveLength(1)
+      source.depth({ time: 2, snapshot: false, bids: [{ price: 100, amount: 4 }], asks: [] })
+      source.depth({ time: 3, snapshot: false, bids: [{ price: 100, amount: 5 }], asks: [] })
+      vi.advanceTimersByTime(1000)
+      expect(summaries()).toHaveLength(2)
+      expect(summaries().at(-1)?.summary?.bid).toEqual([100, 5])
+      painter.dispose()
+      source.depth({ time: 4, snapshot: false, bids: [{ price: 100, amount: 6 }], asks: [] })
+      vi.advanceTimersByTime(3000)
+      expect(summaries()).toHaveLength(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('释放时退订盘口与逐笔', () => {

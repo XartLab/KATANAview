@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/react-store'
 import { useEffect, useState } from 'react'
+import { parseSymbolRef } from '@katanaview/market'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { PaintSurface } from '../kit/PaintSurface'
 import { missingReason } from '../kit/missing-reason'
@@ -8,7 +9,15 @@ import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { PanelContext } from '../kit/types'
-import { HEATMAP_LIVE, HEATMAP_PAINTER, type HeatmapColors, type HeatmapStatus, type HeatmapView } from './heatmap-view'
+import { heatmapSummary } from './heatmap-summary'
+import {
+  HEATMAP_LIVE,
+  HEATMAP_PAINTER,
+  HEATMAP_SUMMARY_MS,
+  type HeatmapColors,
+  type HeatmapStatus,
+  type HeatmapView,
+} from './heatmap-view'
 import { canvasFont } from '../kit/canvas-font'
 
 // 热力图主体（主线程这一半）：热力、线、气泡与坐标轴都画在自己的画布上，在画图 Worker 里（heatmap-painter.ts）。
@@ -27,6 +36,7 @@ const INITIAL: HeatmapStatus = {
   pxPerLevel: 0,
   history: 'loading',
   gpuError: null,
+  summary: null,
 }
 
 const css = (style: CSSStyleDeclaration, name: string) => style.getPropertyValue(name).trim()
@@ -146,7 +156,9 @@ function HeatmapPlot({
         }}
         className="kc-heatmap-plot"
         canvasClassName="kc-heatmap-canvas"
-        label={`${symbol} 盘口热力图：滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时`}
+        label={`${parseSymbolRef(symbol).code} 盘口热力图`}
+        description={heatmapSummary(status, price, precision)}
+        describeEvery={HEATMAP_SUMMARY_MS}
         title={status.live ? undefined : '实时盘口未连上'}
       >
         {status.gpuError !== null ? (

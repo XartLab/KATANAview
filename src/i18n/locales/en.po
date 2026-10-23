@@ -17,10 +17,22 @@ msgctxt "清单分隔符"
 msgid "、"
 msgstr ", "
 
+#: src/panels/kit/summary-text.ts
+msgid "；"
+msgstr "; "
+
+#: src/panels/kit/summary-text.ts
+msgid "。"
+msgstr ". "
+
 #. placeholder {0}: rows.length
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "{0} 个策略"
 msgstr "{0} strategies"
+
+#: src/panels/tape/tape-summary.ts
+msgid "{at} {side} {cost}，量 {amount}"
+msgstr "{at} {side} {cost}, size {amount}"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "{code} · {timeframe} · 从 {start} · {speed}"
@@ -29,6 +41,14 @@ msgstr "{code} · {timeframe} · from {start} · {speed}"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
 msgstr "{code} · {timeframe} · from {start} · {speed} · all charts"
+
+#: src/panels/chart/chart-summary.ts
+msgid "{code} {frame}，最新一根 {when}：开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}，现价 {close}"
+msgstr "{code} {frame}, latest bar {when}: open {open}, high {high}, low {low}, close {close}, change {delta}, last price {close}"
+
+#: src/panels/chart/chart-summary.ts
+msgid "{code} {frame}：未连接"
+msgstr "{code} {frame}: not connected"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "{count} 个组件，数来自平台函数 {names}"
@@ -92,8 +112,13 @@ msgid "下个月"
 msgstr "Next month"
 
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/tape/tape-summary.ts
 msgid "买"
 msgstr "Buy"
+
+#: src/panels/dom/dom-summary.ts
+msgid "买一 {price}，量 {amount}"
+msgstr "Best bid {price}, size {amount}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
@@ -112,6 +137,10 @@ msgstr "Start “{0}” from the beginning"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "代码：<0>{0}</0>"
 msgstr "Code: <0>{0}</0>"
+
+#: src/panels/dom/dom-summary.ts
+msgid "价差 {spread}"
+msgstr "Spread {spread}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "价格"
@@ -145,6 +174,18 @@ msgstr "Close"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
 msgstr "Low"
+
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "最大挂单在 {level}（买单），量 {size}"
+msgstr "Largest resting order at {level} (bid), size {size}"
+
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "最大挂单在 {level}（卖单），量 {size}"
+msgstr "Largest resting order at {level} (ask), size {size}"
+
+#: src/panels/tape/tape-summary.ts
+msgid "最近 {count} 笔，最新的在前：{list}"
+msgstr "Last {count} trades, newest first: {list}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最近下单 {lastText}"
@@ -185,8 +226,13 @@ msgid "北交所"
 msgstr "Beijing Stock Exchange"
 
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/tape/tape-summary.ts
 msgid "卖"
 msgstr "Sell"
+
+#: src/panels/dom/dom-summary.ts
+msgid "卖一 {price}，量 {amount}"
+msgstr "Best ask {price}, size {amount}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/shell/ReplaySettingsPage.tsx
@@ -249,6 +295,11 @@ msgstr "Definition"
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义不合规，放不进工作区："
 msgstr "The definition is invalid and can't be placed on the workspace:"
+
+#: src/panels/dom/dom-summary.ts
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "实时盘口未连接"
+msgstr "Live order book not connected"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "实盘"
@@ -370,6 +421,7 @@ msgid "恢复默认：{0}"
 msgstr "Reset: {0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/tape/tape-summary.ts
 msgid "成交"
 msgstr "Fills"
 
@@ -433,6 +485,10 @@ msgstr "Data starts at {first}. Trades start at {trades}; earlier starts only ha
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "数量"
 msgstr "Qty"
+
+#: src/panels/chart/chart-summary.ts
+msgid "敲数字改周期，直接打字搜品种，右键打开菜单"
+msgstr "Type a number to change the interval, type to search a symbol, right-click for the menu"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "方向"
@@ -517,6 +573,11 @@ msgstr "Stopping…"
 msgid "正在启动"
 msgstr "Starting"
 
+#: src/panels/dom/dom-summary.ts
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "正在等盘口"
+msgstr "Waiting for the order book"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "正在读…"
 msgstr "Loading…"
@@ -530,9 +591,17 @@ msgstr "Connecting to the engine bridge {0}: start the engine on this machine fi
 msgid "没存上"
 msgstr "Couldn't save"
 
+#: src/panels/dom/dom-summary.ts
+msgid "没有买单"
+msgstr "No bids"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有余额"
 msgstr "No balances"
+
+#: src/panels/dom/dom-summary.ts
+msgid "没有卖单"
+msgstr "No asks"
 
 #: src/connections/engine.ts
 msgid "没有回音"
@@ -571,9 +640,26 @@ msgstr "Clear"
 msgid "清除：{0}"
 msgstr "Clear: {0}"
 
+#: src/panels/dom/dom-summary.ts
+msgid "滚轮看远处的档位"
+msgstr "Scroll the wheel to see distant levels"
+
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
+msgstr "Wheel zooms time, wheel on the price axis zooms price, drag to pan, double-click to return to live"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "状态"
 msgstr "Status"
+
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "现价 {now}"
+msgstr "Last price {now}"
+
+#: src/panels/dom/dom-summary.ts
+#: src/panels/tape/tape-summary.ts
+msgid "现价 {price}"
+msgstr "Last price {price}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "用途"
@@ -657,6 +743,7 @@ msgid "运行中，有错误"
 msgstr "Running with errors"
 
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/tape/tape-summary.ts
 msgid "还没有成交"
 msgstr "No fills yet"
 
@@ -671,6 +758,10 @@ msgstr "No templates yet. Name the current replay to save it."
 #: src/panels/kit/EstimateBadge.tsx
 msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
 msgstr "This part of the replay has no trades, so fills are estimated from closed 1-minute bars (1-second on spot when available): open → high → low → close when the open is nearer the high, otherwise open → low → high → close; stops fill at the trigger price, or at the open when the bar gaps past it; when a take-profit and a stop are both hit in one bar, the stop fills first; the bar in progress when the order is placed is skipped. Results can differ from real fills."
+
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "这是盘口挂单的热度，不是成交"
+msgstr "This shows how heavily orders rest in the book, not trades"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
