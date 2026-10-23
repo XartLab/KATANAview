@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { Quote, Trade } from '@katanaview/chart'
 import { formatTime } from '../../time/format'
 import {
+  speedLevel,
   LARGE_MULTIPLE,
   MAX_TRADES,
   filterRows,
@@ -32,7 +33,7 @@ const trade = (
 const quote = (bid: number, ask: number, bidSize = 1, askSize = 1): Quote => ({ bid, bidSize, ask, askSize })
 /** 一笔成交单独成一行。 */
 const row = (item: Trade) => tapeRows([item], false)[0]
-const ALL: TapeFilter = { side: 'all', minNotional: 0, level1Min: 0, units: 'base', range: null }
+const ALL: TapeFilter = { side: 'all', minNotional: 0, level1BidMin: 0, level1AskMin: 0, units: 'base', range: null }
 
 describe('Tape 模型', () => {
   it('合并：按 id 去重、最新的在前、最多 MAX_TRADES 笔', () => {
@@ -80,13 +81,28 @@ describe('Tape 模型', () => {
       ],
       false,
     )
-    expect(filterRows(rows, { ...ALL, level1Min: 5 }).map((item) => item.id)).toEqual(['thick-ask', 'no-quote'])
+    expect(filterRows(rows, { ...ALL, level1BidMin: 5, level1AskMin: 5 }).map((item) => item.id)).toEqual([
+      'thick-ask',
+      'no-quote',
+    ])
+    // 买一、卖一分开设：只设卖一，主动卖的不受影响；只设买一，主动买的不受影响。
+    expect(filterRows(rows, { ...ALL, level1AskMin: 5 }).map((item) => item.id)).toEqual([
+      'thick-ask',
+      'thin-bid',
+      'no-quote',
+    ])
+    expect(filterRows(rows, { ...ALL, level1BidMin: 5 }).map((item) => item.id)).toEqual([
+      'thin-ask',
+      'thick-ask',
+      'no-quote',
+    ])
     expect(filterRows(rows, ALL)).toHaveLength(4)
     // 方向不明的分不出被吃的是哪一边，不猜、不过滤。
     expect(
       filterRows(tapeRows([trade('unknown', 1, 100, 1, 'unknown', quote(100, 101, 1, 1))], false), {
         ...ALL,
-        level1Min: 5,
+        level1BidMin: 5,
+        level1AskMin: 5,
       }),
     ).toHaveLength(1)
   })
@@ -245,5 +261,13 @@ describe('Tape 模型', () => {
     const [merged] = tapeRows(mergeTrades([], [trade('a', 1, 100, 1), trade('b', 1, 100, 3)]), true)
     expect(formatAverage(merged, 'base')).toBe('2.00')
     expect(formatAverage(merged, 'usd')).toBe('$200')
+  })
+
+  it('速率相对阈值分档：低于、达到、两倍；阈值 0 或还没有速率不分档', () => {
+    expect(speedLevel(null, 5)).toBe('idle')
+    expect(speedLevel(9, 0)).toBe('idle')
+    expect(speedLevel(4.9, 5)).toBe('slow')
+    expect(speedLevel(5, 5)).toBe('fast')
+    expect(speedLevel(10, 5)).toBe('hot')
   })
 })

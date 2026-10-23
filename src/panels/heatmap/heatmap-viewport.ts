@@ -73,6 +73,15 @@ export function zoomTime(view: Viewport, deltaY: number, x: number, now: number,
   return { ...view, span, right: anchor + span * (1 - at) }
 }
 
+/**
+ * Shift+滚轮：平移时间（照 ATAS 8.0.15 的 Mouse scrolling）。往下滚看更新的、往上滚看更早的，每个像素的位移挪一个像素；
+ * 滚回到「现在」的位置就重新跟随实时。
+ */
+export function scrollTime(view: Viewport, deltaY: number, now: number, width: number): Viewport {
+  const next = panTime(view, -deltaY, now, width)
+  return next.right >= now + next.span * (1 - NOW_AT) ? goLive(next) : next
+}
+
 /** 价格轴上滚轮：缩放价格（每档像素），中间那一档不动。往下滚每档变矮（ATAS Web 实测）。 */
 export function zoomPrice(view: Viewport, deltaY: number): Viewport {
   return { ...view, pxPerLevel: clamp(view.pxPerLevel / wheelFactor(deltaY), MIN_PX_PER_LEVEL, MAX_PX_PER_LEVEL) }

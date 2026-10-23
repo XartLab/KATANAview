@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { AlignCenter, LayoutGrid, Settings } from 'lucide-react'
+import { AlignCenter, Eraser, LayoutGrid, Settings } from 'lucide-react'
+import { hotkeyText } from '../../hotkeys/match'
 import { groupTool, segmentTool, symbolTool } from '../kit/common-tools'
 import { GroupingTool } from '../kit/GroupingTool'
 import { DropdownTool } from '../kit/MenuEntries'
@@ -9,7 +10,8 @@ import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { DomBody, domViews } from './DomBody'
 
 // 市场深度（DOM）：功能照 OpenMarket 的 Order Book DOM（六列、单位、价位合并、灵敏度、主题、回到中间、Link）。
-// ATAS 的 DOM 多出来的（挂单笔数、价差内成交、挂单增减标记、在梯子上下单）以后再加；下单要先有 Execution Gateway。
+// ATAS Smart DOM 补上的（2026-10-22 照其知识库的列、设置与热键）：成交自清、清空、笔数模式、直方 / 数字、成交量、最新成交、
+// 挂单增减三种模式、中心线、自动回中、数字缩写与小数位、档距热键。挂单笔数、价差内成交、在梯子上下单以后再加；下单要先有 Execution Gateway。
 
 const UNITS = [
   ['usd', '$'],
@@ -63,6 +65,99 @@ const fields: FieldSpec[] = [
     options: THEMES,
     tip: 'Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶',
   },
+  {
+    key: 'retention',
+    label: '成交保留',
+    tab: 'trades',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 86_400,
+    step: 1,
+    unit: '秒',
+    tip: '主动买、主动卖、成交量只算最近这么多秒的成交，旧的自动清掉；0 = 从打开起一直累计',
+  },
+  {
+    key: 'flow',
+    label: '成交统计',
+    tab: 'trades',
+    type: 'enum',
+    default: 'volume',
+    options: [
+      ['volume', '成交量'],
+      ['count', '成交笔数'],
+    ],
+    tip: '主动买、主动卖、成交量三列按量还是按笔数累计；Delta 一直按量算',
+  },
+  {
+    key: 'flowDisplay',
+    label: '成交列画法',
+    tab: 'trades',
+    type: 'enum',
+    default: 'both',
+    options: [
+      ['both', '直方 + 数字'],
+      ['bar', '只画直方'],
+      ['number', '只写数字'],
+    ],
+  },
+  {
+    key: 'changeMode',
+    label: '挂单增减',
+    tab: 'trades',
+    type: 'enum',
+    default: 'both',
+    options: [
+      ['both', '增减都算'],
+      ['stacking', '只看加单'],
+      ['pulling', '只看撤单'],
+    ],
+    tip: '「挂单增减」列：每个价位从打开（或清空）起加了多少、撤了多少挂单；被成交吃掉的也算撤',
+  },
+  { key: 'abbreviate', label: '数字缩写', tab: 'display', type: 'bool', default: true, tip: '大数写成 K / M / B' },
+  {
+    key: 'digits',
+    label: '数量小数位',
+    tab: 'display',
+    type: 'number',
+    default: -1,
+    min: -1,
+    max: 8,
+    step: 1,
+    tip: '-1 = 自动（小数留两位、大数取整，K 留一位）；设了就每个数都用这么多位',
+  },
+  { key: 'centerLine', label: '中心线', tab: 'display', type: 'bool', default: false, tip: '在中间那一行上沿画一条线' },
+  {
+    key: 'centerLineWidth',
+    label: '中心线粗细',
+    tab: 'display',
+    type: 'number',
+    default: 1,
+    min: 1,
+    max: 5,
+    step: 1,
+    unit: 'px',
+  },
+  {
+    key: 'centerLineColor',
+    label: '中心线颜色',
+    tab: 'display',
+    type: 'color',
+    default: '',
+    tip: '留空用主题的次要文字色',
+  },
+  {
+    key: 'autoCenter',
+    label: '自动回中',
+    tab: 'display',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 1000,
+    step: 1,
+    unit: '行',
+    tip: '滚过之后，买一离中间超过这么多行就自动回到中间；0 = 不自动',
+  },
 ]
 
 const columns: ColumnSpec[] = [
@@ -72,9 +167,13 @@ const columns: ColumnSpec[] = [
   { id: 'sells', label: '主动卖', width: 100 },
   { id: 'asks', label: '卖单', width: 100 },
   { id: 'delta', label: 'Delta', width: 100 },
+  { id: 'volume', label: '成交量', width: 100, visible: false },
+  { id: 'last', label: '最新成交', width: 100, visible: false },
+  { id: 'changes', label: '挂单增减', width: 100, visible: false },
 ]
 
 const center = (id: string) => domViews.get(id)?.center()
+const clearTrades = (id: string) => domViews.get(id)?.clearTrades()
 
 const tools: ToolSpec[] = [
   groupTool,
@@ -98,6 +197,27 @@ const tools: ToolSpec[] = [
       label: '回到中间',
       disabled: ctx.instance.symbol === null,
       onSelect: () => center(ctx.instance.id),
+    }),
+  },
+  {
+    id: 'clear',
+    label: '清空成交',
+    side: 'left',
+    render: (ctx) => (
+      <ToolButton
+        label="清空成交"
+        title={`清空主动买卖与最新成交，设置不动（表有焦点时也可以按 ${hotkeyText('dom.clearTrades')}）`}
+        disabled={ctx.instance.symbol === null}
+        onClick={() => clearTrades(ctx.instance.id)}
+      >
+        <Eraser />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: '清空成交',
+      disabled: ctx.instance.symbol === null,
+      onSelect: () => clearTrades(ctx.instance.id),
     }),
   },
   segmentTool('units', '单位', UNITS, { usd: '美元' }),
@@ -143,7 +263,10 @@ const tools: ToolSpec[] = [
 
 export const domSpec: PanelSpec = {
   kind: 'dom',
-  tabs: [['display', '显示']],
+  tabs: [
+    ['display', '显示'],
+    ['trades', '成交与挂单'],
+  ],
   fields,
   columns,
   tools,

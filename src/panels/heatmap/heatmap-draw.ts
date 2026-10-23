@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Context2D } from '../kit/paint-protocol'
 import { formatTime } from '../../time/format'
-import type { HeatmapColors } from './heatmap-view'
+import type { CvdPoint } from './heatmap-data'
+import type { HeatmapColors, VolumeMode } from './heatmap-view'
 import type { VisibleWindow } from './heatmap-viewport'
 
 // 热力图的文字层：Canvas2D，画在热力上面（热力、线、气泡在 GPU 上画，见 @katanaview/chart/gpu 的 HeatmapLayer，
@@ -31,7 +32,49 @@ const VOLUME_MAX = 48
 const VOLUME_SHARE = 0.12
 
 export type DepthBar = { level: number; amount: number; side: 'bid' | 'ask' }
-export type VolumeBar = { x: number; width: number; buy: number; sell: number }
+export type VolumeBar = { x: number; width: number; buy: number; sell: number; count: number }
+
+/** 底部 CVD 条：最高多少像素、占画面高度的几成（叠在成交量条上面）。 */
+const CVD_MAX = 56
+const CVD_SHARE = 0.14
+/** 成交量细条区的高度。 */
+const volumeHeight = (plotHeight: number) => Math.min(VOLUME_MAX, plotHeight * VOLUME_SHARE)
+
+/** 一根量柱画成哪几块：占桶的哪一段（左半、右半、整桶）、数值、颜色。 */
+export type VolumePart = { span: 'left' | 'right' | 'full'; value: number; color: string }
+
+/**
+ * 量柱模式（照 ATAS Heatmap 的 Volume indicator：Total / Asks / Bids / ticks）：
+ * split 买卖各占半桶；total 买卖加总一根；buys / sells 只看主动买 / 主动卖；ticks 看笔数。
+ * 单根的（total、ticks）默认灰色，按 delta 着色时买多于卖用买色、卖多于买用卖色、相等仍灰色；buys / sells 本来就是一种颜色，split 本来就分两色，不受它影响。
+ */
+export function volumeParts(
+  bar: Pick<VolumeBar, 'buy' | 'sell' | 'count'>,
+  mode: VolumeMode,
+  byDelta: boolean,
+  colors: Pick<HeatmapColors, 'buy' | 'sell' | 'muted'>,
+): VolumePart[] {
+  const single = (value: number): VolumePart[] => {
+    const delta = bar.buy - bar.sell
+    const color = byDelta && delta !== 0 ? (delta > 0 ? colors.buy : colors.sell) : colors.muted
+    return [{ span: 'full', value, color }]
+  }
+  switch (mode) {
+    case 'total':
+      return single(bar.buy + bar.sell)
+    case 'ticks':
+      return single(bar.count)
+    case 'buys':
+      return [{ span: 'full', value: bar.buy, color: colors.buy }]
+    case 'sells':
+      return [{ span: 'full', value: bar.sell, color: colors.sell }]
+    default:
+      return [
+        { span: 'left', value: bar.buy, color: colors.buy },
+        { span: 'right', value: bar.sell, color: colors.sell },
+      ]
+  }
+}
 
 export type OverlayInput = {
   width: number
@@ -53,6 +96,12 @@ export type OverlayInput = {
   labels: { bid: number | null; ask: number | null } | null
   depth: readonly DepthBar[] | null
   volume: readonly VolumeBar[] | null
+  volumeMode: VolumeMode
+  volumeByDelta: boolean
+  /** 最新成交价（价格，不是档）；不显示是 null。 */
+  lastPrice: number | null
+  /** CVD 条：窗口左边那一刻的累计值与之后每桶的累计值；不显示是 null。 */
+  cvd: { base: number; points: readonly CvdPoint[] } | null
   crosshair: { x: number; y: number } | null
 }
 
@@ -328,7 +377,23 @@ export function drawOverlay(g: Context2D, input: OverlayInput): void {
   g.beginPath()
   g.rect(0, 0, plotWidth, plotHeight)
   g.clip()
-  if (input.volume?.length) drawVolume(g, input.volume, plotHeight, colors, snap, hair)
+  if (input.volume?.length)
+    drawVolume(g, input.volume, input.volumeMode, input.volumeByDelta, plotHeight, colors, snap, hair)
+  if (input.cvd) drawCvd(g, input.cvd, input, xOf, snap, hair)
+  if (input.lastPrice !== null) {
+    // 最新成交价线：横贯热力区的虚线，价格轴上有同价的标签（下面）。
+    const y = snap(yOf(input.lastPrice / input.levelPrice)) + hair / 2
+    g.strokeStyle = colors.text
+    g.globalAlpha = 0.6
+    g.lineWidth = hair
+    g.setLineDash([2, 3])
+    g.beginPath()
+    g.moveTo(0, y)
+    g.lineTo(plotWidth, y)
+    g.stroke()
+    g.setLineDash([])
+    g.globalAlpha = 1
+  }
   if (input.now !== null) {
     g.fillStyle = colors.now
     g.fillRect(snap(xOf(input.now)), 0, hair, plotHeight)
@@ -356,6 +421,13 @@ export function drawOverlay(g: Context2D, input: OverlayInput): void {
     axisLabel(g, priceText(labels.ask), plotWidth, width, yOf(labels.ask), colors.ask, colors.labelText, snap)
   if (labels?.bid != null)
     axisLabel(g, priceText(labels.bid), plotWidth, width, yOf(labels.bid), colors.bid, colors.labelText, snap)
+  if (input.lastPrice !== null) {
+    const level = input.lastPrice / input.levelPrice
+    const y = yOf(level)
+    // 出了热力区的不标（标签会压到时间轴上）。
+    if (y >= LABEL_HEIGHT / 2 && y <= plotHeight - LABEL_HEIGHT / 2)
+      axisLabel(g, input.lastPrice.toFixed(input.decimals), plotWidth, width, y, colors.text, colors.labelText, snap)
+  }
 
   // 时间轴。
   const msPerPx = (window.right - window.left) / plotWidth
@@ -415,32 +487,92 @@ function drawDepth(
 function drawVolume(
   g: Context2D,
   bars: readonly VolumeBar[],
+  mode: VolumeMode,
+  byDelta: boolean,
   plotHeight: number,
   colors: HeatmapColors,
   snap: (value: number) => number,
   hair: number,
 ) {
-  const tallest = Math.min(VOLUME_MAX, plotHeight * VOLUME_SHARE)
-  const largest = bars.reduce((max, bar) => Math.max(max, bar.buy, bar.sell), 0)
+  const tallest = volumeHeight(plotHeight)
+  const drawn = bars.map((bar) => ({ bar, parts: volumeParts(bar, mode, byDelta, colors) }))
+  const largest = drawn.reduce((max, { parts }) => parts.reduce((m, part) => Math.max(m, part.value), max), 0)
   if (largest <= 0) return
   const base = snap(plotHeight)
-  for (const bar of bars) {
+  for (const { bar, parts } of drawn) {
     const left = snap(bar.x)
     const middle = snap(bar.x + bar.width / 2)
     // 相邻两桶之间留一个物理像素的缝。
     const right = snap(bar.x + bar.width) - hair
-    if (bar.buy > 0 && middle > left) {
-      g.fillStyle = colors.buy
-      const top = snap(plotHeight - (bar.buy / largest) * tallest)
-      g.fillRect(left, top, middle - left, base - top)
-    }
-    if (bar.sell > 0 && right > middle) {
-      g.fillStyle = colors.sell
-      const top = snap(plotHeight - (bar.sell / largest) * tallest)
-      g.fillRect(middle, top, right - middle, base - top)
+    for (const part of parts) {
+      const from = part.span === 'right' ? middle : left
+      const to = part.span === 'left' ? middle : right
+      if (part.value <= 0 || to <= from) continue
+      g.fillStyle = part.color
+      const top = snap(plotHeight - (part.value / largest) * tallest)
+      g.fillRect(from, top, to - from, base - top)
     }
   }
 }
+
+/**
+ * CVD 条：折线（阶梯，没成交的桶之间值不变），叠在成交量条上面；上下按可见部分的最高、最低值铺满，0 在范围里时画一条细虚线，
+ * 左上角标最新累计值。底下垫一层半透明底色，压在热力上也读得清。
+ */
+function drawCvd(
+  g: Context2D,
+  cvd: NonNullable<OverlayInput['cvd']>,
+  input: OverlayInput,
+  xOf: (time: number) => number,
+  snap: (value: number) => number,
+  hair: number,
+) {
+  const { plotWidth, plotHeight, colors, window } = input
+  const height = Math.min(CVD_MAX, plotHeight * CVD_SHARE)
+  const bottom = plotHeight - (input.volume ? volumeHeight(plotHeight) : 0)
+  const top = bottom - height
+  if (height < 8) return
+  const values = [cvd.base, ...cvd.points.map((point) => point.value)]
+  const low = Math.min(...values)
+  const high = Math.max(...values)
+  const yOf = (value: number) =>
+    high === low ? (top + bottom) / 2 : bottom - ((value - low) / (high - low)) * (height - 8) - 4
+  g.globalAlpha = 0.5
+  g.fillStyle = colors.background
+  g.fillRect(0, snap(top), plotWidth, snap(bottom) - snap(top))
+  g.globalAlpha = 1
+  if (low < 0 && high > 0) {
+    g.strokeStyle = colors.grid
+    g.lineWidth = hair
+    g.setLineDash([3, 3])
+    g.beginPath()
+    g.moveTo(0, snap(yOf(0)) + hair / 2)
+    g.lineTo(plotWidth, snap(yOf(0)) + hair / 2)
+    g.stroke()
+    g.setLineDash([])
+  }
+  g.strokeStyle = colors.text
+  g.lineWidth = hair * 1.5
+  g.lineJoin = 'round'
+  g.beginPath()
+  let at = values[0]
+  g.moveTo(0, yOf(at))
+  for (const point of cvd.points) {
+    g.lineTo(xOf(point.time), yOf(at))
+    g.lineTo(xOf(point.time), yOf(point.value))
+    at = point.value
+  }
+  // 最后一桶之后保持原值，画到「现在」（或窗口右边）。
+  g.lineTo(Math.min(plotWidth, Math.max(0, xOf(Math.min(window.right, input.now ?? window.right)))), yOf(at))
+  g.stroke()
+  g.fillStyle = colors.muted
+  g.textAlign = 'left'
+  g.fillText(`CVD ${formatCvd(at)}`, AXIS_PAD, top + 8)
+}
+
+/** CVD 的读数：大数缩写（1.2K、3.4M），带符号。 */
+export const formatCvd = (value: number): string =>
+  `${value > 0 ? '+' : ''}${new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 }).format(value)}`
 
 function drawCrosshair(
   g: Context2D,

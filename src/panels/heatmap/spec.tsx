@@ -127,6 +127,44 @@ const fields: FieldSpec[] = [
   { key: 'bestPrices', label: '买一卖一（Best Bid/Ask）', tab: 'overlays', type: 'bool', default: true },
   { key: 'depth', label: '盘口条（Depth of Market）', tab: 'overlays', type: 'bool', default: true },
   { key: 'volume', label: '成交量（Volume）', tab: 'overlays', type: 'bool', default: true },
+  {
+    key: 'volumeMode',
+    label: '成交量显示（Volume mode）',
+    tab: 'overlays',
+    type: 'enum',
+    default: 'split',
+    options: [
+      ['total', '总量（Total）'],
+      ['split', '买卖分开（Asks / Bids）'],
+      ['buys', '只看主动买（Asks）'],
+      ['sells', '只看主动卖（Bids）'],
+      ['ticks', '笔数（Ticks）'],
+    ],
+  },
+  {
+    key: 'volumeByDelta',
+    label: '成交量按 Delta 着色',
+    tab: 'overlays',
+    type: 'bool',
+    default: false,
+    tip: '总量与笔数那一根柱：买多于卖用买色，卖多于买用卖色；其余模式不受影响',
+  },
+  {
+    key: 'lastPrice',
+    label: '最新成交价线（Current price）',
+    tab: 'overlays',
+    type: 'bool',
+    default: true,
+    tip: '横贯热力区的虚线，价格轴上有同价的标签',
+  },
+  {
+    key: 'cvd',
+    label: 'CVD',
+    tab: 'overlays',
+    type: 'bool',
+    default: false,
+    tip: '累计 Delta：主动买减主动卖的累计量，从这个面板拿到的第一笔成交起算；叠在成交量条上面',
+  },
 ]
 
 const tools: ToolSpec[] = [

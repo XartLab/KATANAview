@@ -50,6 +50,10 @@ describe('Mod：macOS 是 ⌘，别处是 Ctrl', () => {
     expect(matchHotkey(letter('r', { metaKey: true }), ['table'], 'mac')).toBe('table.resetColumns')
     expect(matchHotkey(letter('r', { metaKey: true }), ['tape'], 'mac')).toBe('tape.clear')
     expect(matchHotkey(letter('r', { ctrlKey: true }), ['tape'], 'windows')).toBe('tape.clear')
+    // 热力图面板：Alt+H 开关热力、Alt+B 开关买一卖一（同样的键在图表范围里是别的动作）。
+    expect(matchHotkey(letter('h', { altKey: true }), ['heatmap'], 'windows')).toBe('heatmap.toggleHeatmap')
+    expect(matchHotkey(letter('b', { altKey: true }), ['heatmap'], 'windows')).toBe('heatmap.toggleBestPrices')
+    expect(matchHotkey(letter('h', { altKey: true }), ['tape'], 'windows')).toBeNull()
   })
 
   it('工作区 Mod+1–9：Mac 上 ⌘1，Windows 上 Ctrl+1', () => {
