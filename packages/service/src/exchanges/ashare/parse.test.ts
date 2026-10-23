@@ -138,6 +138,7 @@ describe('腾讯', () => {
       32: '-0.34',
       33: '1470.00',
       34: '1450.00',
+      35: '1455.00/20000/2910004321',
       37: '291000.5',
       47: '1606.00',
       48: '1314.00',
@@ -151,7 +152,7 @@ describe('腾讯', () => {
             last: 1455,
             prevClose: 1460,
             changePercent: -0.34,
-            quoteVolume: 2_910_005_000,
+            quoteVolume: 2_910_004_321,
             limitUp: 1606,
             limitDown: 1314,
             stamp: '20261022150003',
@@ -159,6 +160,9 @@ describe('腾讯', () => {
         ],
       ]),
     )
+    // 35 缺了额那一段：退回 37 的万元。
+    fields[35] = ''
+    expect(parseQuotes(`v_sh600519="${fields.join('~')}";`).get('sh600519')?.quoteVolume).toBe(2_910_005_000)
     expect(() => parseQuotes('v_sh600519="1~贵州茅台~600519";')).toThrow(UpstreamError)
   })
 })
