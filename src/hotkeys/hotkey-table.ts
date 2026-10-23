@@ -153,7 +153,7 @@ export const HOTKEYS = [
   { id: 'chart.draw.rectangle', name: '矩形', category: 'drawing', scope: 'chart', keys: ['Alt+Shift+R'] },
   {
     id: 'chart.cancelTool',
-    name: '取消绘图工具、选中或读数模式',
+    name: '取消绘图工具、选中、读数模式或聚焦的交易',
     category: 'drawing',
     scope: 'chart',
     keys: ['Escape'],

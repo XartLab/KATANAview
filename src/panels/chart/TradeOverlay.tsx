@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartApi, PriceLine, PriceLineDragEvent } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
-import { dec, type Order, type Trade } from '@katanaview/ledger'
+import { dec, type Order, type Trade, type Trip } from '@katanaview/ledger'
 import type { PanelContext } from '../kit/types'
 import { useReplay } from '../../connections/data-sources'
 import { replayFollows } from '../../connections/replay'
 import { readAccounts, readPositions, readSpecs } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead, usePrices } from '../ledger-tables/use-ledger'
+import { clearFocusedTrip, useFocusedTrip } from './focused-trip'
 import { token } from './css-token'
 import { closeLine, dropProtection, moveLine } from './trade-actions'
 import { requestPositionAction } from './trade-confirm'
@@ -20,6 +21,7 @@ import {
   dragOutLeg,
   parseTradeLine,
   planFillMarkers,
+  planTradeLinks,
   planTradeLines,
   positionLine,
   REVERSE_SUFFIX,
@@ -28,7 +30,7 @@ import {
 
 // 图上的交易（#253，照 TradingView Replay Trading）：这张图正在回放交易的品种上，画委托线、持仓线（标签条里写数量与浮动盈亏）、
 // 止盈止损线和成交箭头。拖委托线改价、点 ✕ 撤单 / 平仓、从持仓线上往外拖出止盈止损，都经 Execution Gateway；画只走图表包的
-// 价格线与成交箭头（可画层）。没有回放账户、或账户交易的不是这张图的品种时，什么也不画。
+// 价格线与成交箭头（可画层）。没有回放账户、或账户交易的不是这张图的品种时，不画交易线；成交箭头平时画台账里这个品种的全部成交。
 
 export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: PanelContext; symbol: string }) {
   const { host, trading, scope } = useTradeScope(ctx)
@@ -39,6 +41,10 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const allSpecs = useLedgerRead(readSpecs)
   const positionRows = useLedgerRead(readPositions)
   const instrumentSpec = allSpecs.get(symbol)
+  const activeAccounts = useMemo(
+    () => new Set(accounts.filter((account) => account.archivedAt === null).map((account) => account.id)),
+    [accounts],
+  )
   const places = useInstrumentPlaces()(symbol)
   const settings = ctx.settings
   const positionUnit = isPnlUnit(settings.positionPnl) ? settings.positionPnl : 'money'
@@ -73,7 +79,34 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         return line ? [line] : []
       })
   const position = heldRow && scope ? { qty: heldRow.qty } : null
-  const markers = scope ? planFillMarkers(trades, symbol, places.qty) : []
+  // 成交标记（照 TradingView 的 Trading → Executions / Execution labels，2026-10-23 读自 docs/parity/tradingview.md 设置第 47、48 行）：
+  // 回放交易的这张图画回放账户的成交；平时画台账里全部账户（归档的除外）在这个品种上的成交，只经 ledger.queryAll 读。
+  const showFills = settings.showExecutions !== false
+  const markerTrades = !showFills
+    ? []
+    : scope
+      ? trades
+      : (host.ledger.queryAll({ kind: 'trades', instrument: symbol, limit: 5000 }) as Trade[]).filter((trade) =>
+          activeAccounts.has(trade.accountId),
+        )
+  // 作用与连线从 Trip 来（台账的分笔）：回放图只看回放账户的，平时看全部没归档的账户
+  const tripList = !showFills
+    ? []
+    : (
+        host.ledger.queryAll({
+          kind: 'trips',
+          instrument: symbol,
+          ...(scope ? { account: scope.accountId } : {}),
+        }) as Trip[]
+      ).filter((trip) => scope !== null || activeAccounts.has(trip.accountId))
+  const markers = planFillMarkers(markerTrades, symbol, places.qty, settings.showExecutionLabels !== false, tripList)
+  // 聚焦的那一笔（日志「在图上看」，见 focused-trip.ts）：只在这张图还是那个品种时有效；换了品种就清
+  const focusedTrip = useFocusedTrip(chartId)
+  const focus = focusedTrip?.symbol === symbol ? focusedTrip.trip : null
+  useEffect(() => {
+    if (focusedTrip && focusedTrip.symbol !== symbol) clearFocusedTrip(chartId)
+  }, [chartId, focusedTrip, symbol])
+  const links = planTradeLinks(tripList, symbol, { trip: focus, spec: instrumentSpec, qtyPlaces: places.qty })
   const lineSignature = specs
     .map((item) =>
       [
@@ -88,7 +121,15 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     )
     .join(';')
   // 同一张委托的几笔成交并成一个箭头（id 是第一笔的）：后面的笔成交了，数量与均价变，文字要跟着换，所以签名里带上它们
-  const markerSignature = markers.map((marker) => `${marker.id}:${marker.price}:${marker.qty}`).join(',')
+  const markerSignature = markers
+    .map((marker) => `${marker.id}:${marker.side}:${marker.price}:${marker.text}`)
+    .join(',')
+  const linkSignature = links
+    .map(
+      (link) =>
+        `${link.id}:${link.fromTime}:${link.fromPrice}:${link.toTime}:${link.toPrice}:${link.profit}:${link.focus?.title ?? ''}:${link.focus?.exit ?? ''}:${link.focus?.body ?? ''}`,
+    )
+    .join(',')
   const entries = useRef(new Map<string, TradeLineEntry>())
   const ghost = useRef<PriceLine | null>(null)
 
@@ -146,10 +187,14 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     if (api) sync(api)
   }, [api, lineSignature])
 
-  const showFills = useEffectEvent((chart: ChartApi) => chart.setFillMarkers(markers))
+  const drawFills = useEffectEvent((chart: ChartApi) => chart.setFillMarkers(markers))
   useEffect(() => {
-    if (api) showFills(api)
+    if (api) drawFills(api)
   }, [api, markerSignature])
+  const drawLinks = useEffectEvent((chart: ChartApi) => chart.setTradeLinks(links))
+  useEffect(() => {
+    if (api) drawLinks(api)
+  }, [api, linkSignature])
 
   const click = useEffectEvent((hovered: string | null) => {
     const hit = parseTradeLine(hovered)

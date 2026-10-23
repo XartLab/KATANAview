@@ -648,6 +648,28 @@ function Harness({ init }: { init: PanelInit }) {
     if (action.type === 'replaySession') host.panelAction(init.id, action)
     if (action.type === 'sync') syncStore.setState((current) => ({ ...current, [action.flag]: action.value }))
     applyOwn(action)
+    // 联动组的换品种与 showRange：跟应用的控制器一样，同组别的面板跟着换品种，同组的图收到「摆到这一段」。
+    if (action.type === 'symbol' && init.group !== null)
+      for (const other of panels)
+        if (other.id !== init.id && other.group === init.group) appliers.get(other.id)?.(action)
+    if (action.type === 'showRange') {
+      const message = {
+        type: 'show',
+        symbol: action.symbol,
+        from: action.from,
+        to: action.to,
+        ...(action.trip ? { trip: action.trip } : {}),
+      } as const
+      link.deliver(
+        panels
+          .filter(
+            (other) =>
+              other.kind === 'chart' && (other.id === init.id || (init.group !== null && other.group === init.group)),
+          )
+          .map((other) => other.id),
+        message,
+      )
+    }
     // 清除筛选这类「这一页恢复默认」：跟应用的控制器一样走 kit 的 resetTab。
     if (action.type === 'resetTab')
       setState((current) => {

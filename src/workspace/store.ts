@@ -591,6 +591,34 @@ export function createConsoleController(
       case 'group':
         update((current) => setWidgetGroup(current, widgetId, action.group))
         return ok()
+      case 'showRange': {
+        if (!Number.isFinite(action.from) || !Number.isFinite(action.to) || action.from > action.to)
+          return fail('起止时间要是数，起不晚于止')
+        if (action.symbol.length < 1 || action.symbol.length > 32) return fail('品种代码长度 1–32')
+        if (widget.group === null && widget.kind !== 'chart')
+          return fail('先联动：给这个面板和图表选同一个联动组（左上角的圆点）')
+        const message = {
+          type: 'show',
+          symbol: action.symbol,
+          from: action.from,
+          to: action.to,
+          ...(action.trip ? { trip: action.trip } : {}),
+        } as const
+        // 图表自己和同组的图（跨类：日志点一笔，同组的图收）；别的窗口里同组的图经通道收。
+        const charts = found.workspace.layout.panes
+          .flatMap((pane) => pane.widgets)
+          .filter(
+            (item) =>
+              item.kind === 'chart' && (item.id === widgetId || (widget.group !== null && item.group === widget.group)),
+          )
+        link.deliver(
+          charts.map((item) => item.id),
+          message,
+        )
+        if (widget.group !== null)
+          bridge.send({ type: 'link', group: widget.group, kind: 'chart', flag: null, message })
+        return ok()
+      }
       case 'template': {
         const book = store.state.templates[widget.kind] ?? emptyBook()
         const outcome = applyTemplateAction(spec, book, widget.config, action)

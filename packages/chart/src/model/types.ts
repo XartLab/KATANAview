@@ -256,10 +256,28 @@ export const DEFAULT_ORDER_FLOW: OrderFlowOptions = {
 export type BidAsk = { bid: number | null; ask: number | null }
 
 /**
- * 成交箭头（见 primitives/fill-markers.ts）：time 是成交时间（毫秒），画在开盘时间不晚于它的最后一根 K 线上；price 是成交价；
- * side 买（向上的箭头）还是卖（向下）；text 写在箭头旁（如「0.5 @ 579.06」），空就只画箭头；给了 qty 就写「qty @ 价」，价按价格轴的写法写（跟轴上同一个数写得一样），不用 text。
+ * 成交箭头（见 primitives/fill-markers.ts）：time 是成交时间（毫秒），画在开盘时间不晚于它的最后一根 K 线上；price 是成交价
+ * （只用来找这笔成交落在哪根柱上，箭头本身画在那根柱的影线之外：买在最低价下方、卖在最高价上方）；side 买（向上的箭头）还是卖（向下）；
+ * text 写在箭头外侧（如「开多 1」「平空 1」），空就只画箭头。
  */
-export type FillMarker = { id: string; time: number; price: number; side: 'buy' | 'sell'; text: string; qty?: string }
+export type FillMarker = { id: string; time: number; price: number; side: 'buy' | 'sell'; text: string }
+
+/**
+ * 一笔交易的连线（见 setTradeLinks）：从进场（fromTime、fromPrice）到出场（toTime、toPrice）的虚线；profit 赚了用涨色 colors.up、
+ * 亏了用跌色 colors.down。
+ * focus 给了就是被聚焦的一笔（如交易日志点「在图上看」的那笔）：进出场之间多画一个淡色矩形（横向进场到出场所在的 K 线，纵向进场价到出场价，
+ * 赚了淡涨色、亏了淡跌色），出场处多画一块标签条，title 是名字块（如「平空 1.000」），exit 是出场那笔成交的方向（平空是买、平多是卖：成交箭头在出场柱的下方 / 上方，标签条放到另一侧，不压住箭头的字），body 是第二段字（如「+166.30 USDT（+0.17%）」，字色随赚亏）。
+ * 不给就只画虚线。
+ */
+export type TradeLink = {
+  id: string
+  fromTime: number
+  fromPrice: number
+  toTime: number
+  toPrice: number
+  profit: boolean
+  focus?: { title: string; body: string; exit: FillMarker['side'] }
+}
 
 /**
  * 价格轴的坐标：常规、对数、百分比（以可见的第一根收盘为 0%）、以 100 为基准（indexed，照 TradingView 的 Indexed to 100：
@@ -312,6 +330,9 @@ export type ChartColors = {
   /** 买一、卖一的线与价格轴标签（订单流里买方、卖方的颜色，跟涨跌色脱钩）。 */
   bid: string
   ask: string
+  /** 成交箭头（setFillMarkers）：买入、卖出的颜色（照 TradingView 的 Executions：买蓝、卖红），跟涨跌色脱钩。 */
+  fillBuy: string
+  fillSell: string
   /** 价格轴、时间轴刻度文字的颜色（照 TradingView 的 Scales text）；null 跟 `text`，只管坐标轴，足迹等图上的字不受它管。 */
   axisText: string | null
   /**
@@ -523,6 +544,8 @@ export const DEFAULT_COLORS: ChartColors = {
   volumeDown: 'rgba(255,90,90,0.35)',
   bid: '#3c86d8',
   ask: '#e85a12',
+  fillBuy: '#3c86d8',
+  fillSell: '#ff5a5a',
   axisText: null,
   crosshairAxisLabel: null,
   crosshairAxisLabelText: null,

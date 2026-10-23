@@ -19,13 +19,16 @@ import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { DataTable } from '../kit/DataTable'
 import type { PanelContext } from '../kit/types'
-import { tradeInfo, tradeRows, instrumentCode } from '../ledger-tables/ledger-view'
-import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
+import { tradeInfo, tradeRows, instrumentCode, readSpecs } from '../ledger-tables/ledger-view'
+import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { executionsColumns, executionsColumnSpecs, TRIP_FILLS_SORT } from '../ledger-tables/journal-columns'
 import { formatDateTimeOrDash, formatDuration, pnlClass } from '../ledger-tables/journal-view'
 import { MistakeTagsDialog } from './MistakeTagsDialog'
 import { PlaybookCell } from '../ledger-tables/PlaybookCell'
 import { mistakeTags, noteHint, noteState, toggleTagId } from './trip-review-view'
+import { showTripOnChart } from './trip-focus'
+import { excursionItems } from './trip-excursion-view'
+import { useTripExcursion } from './use-trip-prices'
 import { tripStatusText, type TripRow } from './trips-view'
 
 // 单笔复盘页（#576，#390，决策记录 0027）：从「交易」页点一笔进来。上面是概要，中间是这一笔的成交，下面是人写的复盘：
@@ -61,6 +64,7 @@ export function TripReviewPage({
 }) {
   const { t } = useLingui()
   const places = useInstrumentPlaces()
+  const specs = useLedgerRead(readSpecs)
   const heading = useRef<HTMLHeadingElement>(null)
   // 从表里进来时表拆掉了，焦点落到标题上（读屏器读出是哪一笔）；返回时由列表把焦点放回这一行
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
@@ -97,7 +101,13 @@ export function TripReviewPage({
   const net = formatSignedMoney(row.net, row.pnlCurrency)
   const priceDp = places(row.instrument).price
   const fee = row.fees.length ? row.fees.map((item) => `${formatAmount(item.amount)} ${item.currency}`).join(', ') : '—'
-  const summary: { label: string; value: string; tone?: string }[] = [
+  const excursion = useTripExcursion(trip, specs.get(trip.instrument))
+  const [chartNote, setChartNote] = useState<string | null>(null)
+  const showOnChart = () => {
+    const result = showTripOnChart(ctx, trip, Date.now())
+    setChartNote(result.ok ? null : result.message)
+  }
+  const summary: { label: string; value: string; tone?: string; note?: string; test?: string }[] = [
     { label: t`品种`, value: instrumentCode(row.instrument) },
     { label: t`账户`, value: accountName },
     { label: t`方向`, value: row.direction === 'long' ? t`多` : t`空` },
@@ -112,6 +122,7 @@ export function TripReviewPage({
     },
     { label: t`持仓时长`, value: formatDuration(row.holdMs) },
     { label: t`净盈亏`, value: net, tone: pnlClass(row.net) },
+    ...excursionItems(excursion),
     { label: t`手续费`, value: fee },
   ]
 
@@ -125,13 +136,24 @@ export function TripReviewPage({
           {instrumentCode(row.instrument)} · {row.direction === 'long' ? t`多` : t`空`} ·{' '}
           {formatDateTimeOrDash(row.openTime)}
         </h3>
+        <Button onClick={showOnChart}>
+          <Trans>在图上看</Trans>
+        </Button>
       </header>
+      {chartNote && (
+        <p className="kc-jr-error" role="alert">
+          {chartNote}
+        </p>
+      )}
 
       <dl className="kc-jr-trip-sum">
         {summary.map((item) => (
           <div key={item.label}>
             <dt>{item.label}</dt>
-            <dd className={item.tone ? `kc-jr-num ${item.tone}` : undefined}>{item.value}</dd>
+            <dd className={item.tone ? `kc-jr-num ${item.tone}` : undefined}>
+              <span data-testid={item.test}>{item.value}</span>
+              {item.note && <small data-testid={item.test ? `${item.test}-note` : undefined}>{item.note}</small>}
+            </dd>
           </div>
         ))}
       </dl>

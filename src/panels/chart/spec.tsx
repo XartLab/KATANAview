@@ -720,6 +720,22 @@ const fields: FieldSpec[] = [
     tip: '持仓线左边的 ⇅，点一下反手；一键交易关着时先弹确认。',
   },
   {
+    key: 'showExecutions',
+    label: '成交标记',
+    tab: 'trading',
+    type: 'bool',
+    default: true,
+    tip: '图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。',
+  },
+  {
+    key: 'showExecutionLabels',
+    label: '成交标签',
+    tab: 'trading',
+    type: 'bool',
+    default: true,
+    tip: '成交箭头旁写「数量 @ 价」（照 TradingView 的 Trading → Execution labels）。关了「成交标记」时没有箭头，也就没有标签。',
+  },
+  {
     key: 'positionPnl',
     label: '持仓盈亏显示',
     tab: 'trading',

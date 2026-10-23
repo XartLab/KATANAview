@@ -71,6 +71,7 @@ import {
   type LegendValues,
 } from './LiveChart'
 import { compareViews, isCompare } from './compare'
+import { clearFocusedTrip } from './focused-trip'
 import { connectChart, setViewNote, useViewNote } from './go-to'
 import { drawingLayers } from './chart-drawings'
 import { usePublishObjects } from './use-publish-objects'
@@ -935,6 +936,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         if (readout.on) return run(() => readout.exit())
         const layer = drawingLayers.get(instance.id)
         if (layer?.cancel()) return event.preventDefault()
+        // 再是「在图上看」聚焦的那一笔交易（矩形与盈亏标签条）
+        if (clearFocusedTrip(instance.id)) return event.preventDefault()
         if (armed) run(() => setArmed(null))
         return
       }
@@ -1237,14 +1240,14 @@ function useChartConnect(
     // 区间快捷键换了周期后，新连接第一次 ready 时把等着的区间用上（go-to.ts）；接数据源的连接还能往前补历史。
     if (!rule)
       return (chart, onStatus) =>
-        connectChart(id, interval!, onStatus, (report) =>
+        connectChart(id, interval!, symbol, onStatus, (report) =>
           attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus: report }),
         )
     if (!flow || tick === null) return null
     const init = { source, symbol, rule, tickSize: tick, days, since }
     const frame = settings.barType === 'time' ? String(settings.timeframe) : ''
     return (chart, onStatus) =>
-      connectChart(id, frame, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
+      connectChart(id, frame, symbol, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
     // rule 每次渲染是新对象，按内容比。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, symbol, feed, source, interval, ruleKey, flow, tick, days, since])

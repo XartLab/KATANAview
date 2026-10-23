@@ -197,6 +197,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     attachPrimitive: view.attachPrimitive,
     setBidAsk: quote.setBidAsk,
     setFillMarkers: fills.set,
+    setTradeLinks: fills.setLinks,
     bidAsk: quote.bidAsk,
     remove: view.remove,
   }

@@ -12,6 +12,7 @@ import type {
   DeepPartial,
   ExternalCrosshair,
   FillMarker,
+  TradeLink,
   PriceRange,
   VisibleRangeEvent,
 } from '../model/types'
@@ -175,8 +176,10 @@ export type ChartApi = {
   /** 现在图上持有的买一、卖一；没有时 null。 */
   bidAsk(): BidAsk | null
   /**
-   * 成交箭头（照 TradingView 回放交易图上的成交标记）：整份替换。买入向上的箭头在成交价下方、卖出向下的在上方，旁边写 text；
+   * 成交箭头（照 TradingView 回放交易图上的成交标记）：整份替换。买入向上的箭头在这根 K 线最低价下方、卖出向下的在最高价上方（不压在 K 线上），外侧写 text；
    * 画在成交时间所在的那根 K 线上，不在可见范围的不画。给空数组摘掉全部。
    */
   setFillMarkers(markers: readonly FillMarker[]): void
+  /** 一笔交易的连线：整份替换，进场到出场一条虚线，赚涨色亏跌色；空数组摘掉全部。 */
+  setTradeLinks(links: readonly TradeLink[]): void
 }

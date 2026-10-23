@@ -24,6 +24,13 @@ describe('联动通道的消息校验', () => {
         message: { type: 'priceRange', symbol: 'BTCUSDT@binance', low: 1, high: 2 },
       },
       { type: 'link', group: 'A', kind: 'chart', flag: 'crosshair', message: { type: 'crosshair', at: null } },
+      {
+        type: 'link',
+        group: 'A',
+        kind: 'chart',
+        flag: null,
+        message: { type: 'show', symbol: 'BTCUSDT@binance', from: 1, to: 2 },
+      },
     ]
     for (const message of messages) expect(decodeBridgeMessage(structuredClone(message))).toEqual(message)
   })
@@ -42,6 +49,8 @@ describe('联动通道的消息校验', () => {
       { type: 'link', group: 'A', kind: 'chart', flag: 'time', message: { type: 'range', from: Infinity, to: 2 } },
       { type: 'link', group: 'A', kind: 'chart', flag: 'time', message: { type: 'range', from: 1 } },
       { type: 'link', group: 'A', kind: 'chart', flag: 'crosshair', message: { type: 'crosshair', at: { time: 'x' } } },
+      { type: 'link', group: 'A', kind: 'chart', flag: null, message: { type: 'show', symbol: 'x', from: 1 } },
+      { type: 'link', group: 'A', kind: 'chart', flag: null, message: { type: 'show', symbol: '', from: 1, to: 2 } },
       { type: 'other', group: 'A', kind: 'chart' },
     ]
     for (const raw of bad) expect(decodeBridgeMessage(raw), JSON.stringify(raw)).toBeNull()

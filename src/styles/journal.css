@@ -463,6 +463,37 @@
   gap: var(--space-2) var(--space-4);
 }
 
+/* 最大浮盈 / 最大浮亏（#578）：「交易」表里的格子金额一行、下面小字百分比；单笔页概要里同一格下面写数据来源。行高 24px，两行字挤进去。 */
+.kc-jr-exc {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-jr-exc.is-muted {
+  color: var(--ink-300);
+}
+.kc-jr-exc-amount {
+  font-size: var(--text-data-size);
+  line-height: 12px;
+}
+.kc-jr-exc-pct {
+  color: var(--ink-300);
+  font-size: var(--text-micro-size);
+  line-height: 10px;
+}
+.kc-jr-trip-sum dd small {
+  display: block;
+  color: var(--ink-300);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  white-space: normal;
+}
+
 /* 错误类型管理对话框 */
 .kc-jr-tag-new,
 .kc-jr-tag-edit {
