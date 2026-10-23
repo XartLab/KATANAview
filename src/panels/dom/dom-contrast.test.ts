@@ -92,7 +92,10 @@ const row = (index: number, patch: Partial<DomRow>): DomRow => ({
   ask: null,
   buys: null,
   sells: null,
+  volume: null,
   delta: null,
+  last: null,
+  change: null,
   best: false,
   ...patch,
 })

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { hotkeyText } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
+import { t } from '@lingui/core/macro'
 import { useId, useState } from 'react'
 import { canvasFont } from '../kit/canvas-font'
 import { resolveColumns } from '../kit/config'
@@ -18,6 +19,7 @@ import { layoutTapeColumns, readTapePalette } from './tape-draw'
 import { StrengthBar } from './StrengthBar'
 import { tapeAlerts } from './tape-alerts'
 import { TAPE_PAINTER, type TapeAlertEvent, type TapePaintView, type TapeStatus } from './tape-painter'
+import { speedLevel } from './tape-model'
 import { tapeView } from './tape-settings'
 import { tapeSummary } from './tape-summary'
 import { useThrottledText } from '../kit/use-throttled-text'
@@ -86,6 +88,7 @@ function TapeList({
     decimals: precision,
     frozen,
     alerts: tapeAlerts(instance.config.layers),
+    bestLabels: { ask: t`卖一`, bid: t`买一` },
   })
   const onReport = (report: unknown) => {
     const message = report as TapeStatus | TapeAlertEvent
@@ -118,7 +121,7 @@ function TapeList({
         onKeyDown={onKeyDown}
       >
         <div className="kc-canvas-table-status kc-tape-status" id={statusId}>
-          <span>
+          <span className={`kc-tape-speed is-${speedLevel(status.rate, view.speedThreshold)}`}>
             {status.rate === null ? '等成交…' : `${status.rate.toFixed(1)} 笔/秒`}
             {frozen ? ' · 已冻结' : ''}
           </span>

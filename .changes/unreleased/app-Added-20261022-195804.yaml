@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**More in the Heatmap panel.** The Overlays tab now has a last-trade price line (dashed, with a label on the price axis), a volume mode (total, buys and sells side by side, buys only, sells only, or trade count, optionally colored by buy-minus-sell) and a CVD strip showing cumulative buy-minus-sell volume. Six more color palettes bring the total to 21. Alt+H and Alt+B toggle the heatmap and the best bid/ask lines while the panel has focus, and Shift+wheel scrolls through time."
+time: 2026-10-22T19:58:04Z

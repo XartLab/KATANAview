@@ -16,7 +16,11 @@ export type PaintPoint = { x: number; y: number }
  * 与具名命令（例：DOM 的「回到中间」）。
  */
 export type PaintInput =
-  | ({ type: 'wheel'; deltaY: number } & Partial<PaintPoint>)
+  | ({
+      type: 'wheel'
+      deltaY: number
+      /** 按着 Shift（浏览器会把 Shift+滚轮的竖向位移改报成横向，deltaY 可能是 0）。 */ shift?: boolean
+    } & Partial<PaintPoint>)
   | ({ type: 'pointer'; phase: 'down' | 'move' | 'up' | 'leave'; button?: 'secondary' } & PaintPoint)
   | ({ type: 'dblclick' } & PaintPoint)
   | { type: 'command'; name: string }

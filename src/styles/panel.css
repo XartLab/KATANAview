@@ -2426,6 +2426,12 @@
   justify-content: space-between;
   gap: 8px;
 }
+.kc-tape-speed.is-fast {
+  color: var(--signal-orange);
+}
+.kc-tape-speed.is-hot {
+  color: var(--pnl-down);
+}
 .kc-strength {
   display: inline-flex;
   align-items: center;

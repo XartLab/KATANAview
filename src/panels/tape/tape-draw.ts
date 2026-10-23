@@ -65,6 +65,8 @@ export function readTapePalette(element: Element, colors: TapeColors, altRow: st
   return tapePalette((name) => style.getPropertyValue(name).trim(), colors, altRow)
 }
 
+export type BestLevel = { price: number; size: number }
+
 export type TapeDrawOptions = {
   width: number
   height: number
@@ -81,6 +83,10 @@ export type TapeDrawOptions = {
   average: number
   max: number
   font: string
+  /** 钉在最上面的当前卖一、买一（价格、量；盘口还没到是 null）；不传不画这两行。 */
+  best?: { ask: BestLevel | null; bid: BestLevel | null }
+  /** 这两行时间列写的字（主线程按界面语言翻好传进来，画线程里没有语言）。 */
+  bestLabels?: { ask: string; bid: string }
   /** 这一行要不要加单笔高亮的底色。 */
   marked?: (row: TapeRow) => boolean
   /** 这一行合的提醒：底色，与铺满整行还是只铺数量那一格。 */
@@ -114,14 +120,35 @@ export function drawTape(
     font,
     marked,
     alertOf,
+    best,
+    bestLabels,
   } = options
   const sizeColumn = columns.find((column) => column.id === 'size')
   g.clearRect(0, 0, width, height)
   g.textBaseline = 'middle'
-  const count = Math.min(rows.length, Math.ceil(height / rowHeight))
+  // 当前卖一在上、买一在下，钉在最上面，成交从它们下面开始。
+  const pinned = best ? 2 : 0
+  if (best) {
+    drawBest(g, columns, width, 0, rowHeight, 'ask', best.ask, bestLabels?.ask ?? '', palette, decimals, size, font)
+    drawBest(
+      g,
+      columns,
+      width,
+      rowHeight,
+      rowHeight,
+      'bid',
+      best.bid,
+      bestLabels?.bid ?? '',
+      palette,
+      decimals,
+      size,
+      font,
+    )
+  }
+  const count = Math.min(rows.length, Math.max(0, Math.ceil(height / rowHeight) - pinned))
   for (let index = 0; index < count; index += 1) {
     const row = rows[index]
-    const y = index * rowHeight
+    const y = (index + pinned) * rowHeight
     const mid = y + rowHeight / 2
     // 隔行底色跟着行的位置走，不跟着成交走：新成交进来时底纹不动，只有文字往下推。
     if (palette.altRow && index % 2 === 1) {
@@ -184,6 +211,34 @@ export function drawTape(
           break
       }
     }
+  }
+}
+
+/** 钉住的最优价行：淡底色加价格、挂单量（按币）、时间列的位置写「卖一 / 买一」；盘口没到写「—」。 */
+function drawBest(
+  g: Context2D,
+  columns: readonly TapeColumn[],
+  width: number,
+  y: number,
+  rowHeight: number,
+  side: 'ask' | 'bid',
+  level: BestLevel | null,
+  label: string,
+  palette: TapePalette,
+  decimals: number,
+  size: SizeFormat,
+  font: string,
+) {
+  const color = side === 'ask' ? palette.sell : palette.buy
+  const mid = y + rowHeight / 2
+  tint(g, color, 0, y, width, rowHeight)
+  for (const column of columns) {
+    const { x, width: span } = column
+    if (column.id === 'price')
+      text(g, level ? level.price.toFixed(decimals) : '—', x + PAD, mid, 'left', color, `600 ${font}`)
+    else if (column.id === 'size' && level)
+      text(g, formatQuantity(level.size, 'base', size), x + span - PAD, mid, 'right', palette.text, font)
+    else if (column.id === 'time') text(g, label, x + span - PAD, mid, 'right', palette.muted, font)
   }
 }
 

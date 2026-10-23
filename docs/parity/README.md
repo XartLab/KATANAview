@@ -6,11 +6,11 @@
 
 | 文件 | 参照 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|---|
-| [ATAS X 对齐表](atas-x.md) | ATAS X 8.0.15（模块、图表、指标逐个、绘图、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器） | 982 | 174 | 199 | 416 | 191 | 2 |
+| [ATAS X 对齐表](atas-x.md) | ATAS X 8.0.15（模块、图表、指标逐个、绘图、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器） | 982 | 198 | 188 | 403 | 191 | 2 |
 | [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互）与图表之外的平台（筛选器、自选、告警、布局、交易、策略测试、小组件） | 826 | 280 | 111 | 310 | 123 | 2 |
 | [OpenMarket 对齐表](openmarket.md) | OpenMarket（面板、图表、工作区、告警、交易、数据、方案、wrun 脚本、期权） | 414 | 56 | 89 | 159 | 107 | 3 |
 | [TSP 对齐表](tsp.md) | TSP（tick-stock-panel，A 股本地工作台：看板、自选、选股、回测、因子、监控推送、异动、梯队与板块、财务、复盘、模拟盘、数据源、开放接口） | 239 | 9 | 47 | 123 | 60 | 0 |
-| **合计** | | **2461** | **519** | **446** | **1008** | **481** | **7** |
+| **合计** | | **2461** | **543** | **435** | **995** | **481** | **7** |
 
 跟踪单：[#154](https://github.com/XartLab/KatanaConsole/issues/154)。
 
@@ -45,8 +45,8 @@
 | [#162](https://github.com/XartLab/KatanaConsole/issues/162) | 告警补齐 | 67 | 12 | 17 | 12 | 26 | 第 6 |
 | [#163](https://github.com/XartLab/KatanaConsole/issues/163) | 市场回放补齐 | 12 | 11 | 1 | 0 | 0 | 第 6 |
 | [#164](https://github.com/XartLab/KatanaConsole/issues/164) | 市场深度补齐 | 44 | 40 | 0 | 4 | 0 | 第 6 |
-| [#165](https://github.com/XartLab/KatanaConsole/issues/165) | 磁带、Bid/Ask Tape、所有价格补齐 | 10 | 10 | 0 | 0 | 0 | 第 6 |
-| [#166](https://github.com/XartLab/KatanaConsole/issues/166) | 热力图补齐 | 28 | 18 | 0 | 10 | 0 | 第 6 |
+| [#165](https://github.com/XartLab/KatanaConsole/issues/165) | 磁带、Bid/Ask Tape、所有价格补齐 | 7 | 7 | 0 | 0 | 0 | 第 6 |
+| [#166](https://github.com/XartLab/KatanaConsole/issues/166) | 热力图补齐 | 22 | 12 | 0 | 10 | 0 | 第 6 |
 | [#167](https://github.com/XartLab/KatanaConsole/issues/167) | 自选与 OpenMarket 面板补齐 | 35 | 1 | 0 | 26 | 8 | 第 6 |
 | [#168](https://github.com/XartLab/KatanaConsole/issues/168) | K 线形态与图表形态识别 | 20 | 0 | 20 | 0 | 0 | 往后 |
 | [#169](https://github.com/XartLab/KatanaConsole/issues/169) | 脚本、策略与回测 | 81 | 4 | 23 | 32 | 22 | 并进 #176 |

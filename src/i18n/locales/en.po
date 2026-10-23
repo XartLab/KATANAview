@@ -159,6 +159,10 @@ msgstr "Inactive alerts are drawn too, faded and not draggable"
 msgid "买"
 msgstr "Buy"
 
+#: src/panels/tape/TapeBody.tsx
+msgid "买一"
+msgstr "Bid"
+
 #: src/panels/dom/dom-summary.ts
 msgid "买一 {price}，量 {amount}"
 msgstr "Best bid {price}, size {amount}"
@@ -323,6 +327,10 @@ msgstr "Beijing Stock Exchange"
 #: src/panels/tape/tape-summary.ts
 msgid "卖"
 msgstr "Sell"
+
+#: src/panels/tape/TapeBody.tsx
+msgid "卖一"
+msgstr "Ask"
 
 #: src/panels/dom/dom-summary.ts
 msgid "卖一 {price}，量 {amount}"

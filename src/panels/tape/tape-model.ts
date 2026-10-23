@@ -137,35 +137,40 @@ export const inRange = (value: number, min: number, max: number) => value >= min
 /**
  * 筛选：
  * - 方向、最小金额（美元）；
- * - Level 1 过滤（ATAS 的 Level 1 Filter）：成交时被吃的那一边（主动买吃卖一、主动卖吃买一）挂单量低于 level1Min 的不显示，
- *   0 不过滤，没有报价的、方向不明的不过滤；
+ * - Level 1 过滤（ATAS 的 Level 1 Filters，买一、卖一分开设）：成交时被吃的那一边（主动买吃卖一、主动卖吃买一）挂单量低于
+ *   对应阈值的不显示，0 不过滤，没有报价的、方向不明的不过滤；
  * - 累计成交的量范围（ATAS 的 Cumulative Trades Filter，按数量单位）：只在合成时用，range 为 null 不过滤。
  */
 export type TapeFilter = {
   side: TapeSide
   minNotional: number
-  level1Min: number
+  /** 买一、卖一各自的阈值：主动卖吃买一，看买一的挂单量；主动买吃卖一，看卖一的挂单量。 */
+  level1BidMin: number
+  level1AskMin: number
   units: QuantityUnits
   range: { min: number; max: number } | null
 }
 
 /** 被吃那一边的挂单量；方向不明的不猜（不过滤）。 */
-const hitSize = (row: TapeRow): number | null => {
+const hitSize = (row: TapeRow): { size: number; min: 'level1AskMin' | 'level1BidMin' } | null => {
   const quote = row.before
   if (!quote || row.side === 'unknown') return null
-  return row.side === 'buy' ? quote.askSize : quote.bidSize
+  return row.side === 'buy'
+    ? { size: quote.askSize, min: 'level1AskMin' }
+    : { size: quote.bidSize, min: 'level1BidMin' }
 }
 
 export function filterRows(
   rows: readonly TapeRow[],
-  { side, minNotional, level1Min, units, range }: TapeFilter,
+  { side, minNotional, level1BidMin, level1AskMin, units, range }: TapeFilter,
 ): TapeRow[] {
+  const mins = { level1BidMin, level1AskMin }
   return rows.filter((row) => {
     if (side !== 'all' && row.side !== side) return false
     if (row.notional < minNotional) return false
-    if (level1Min > 0) {
-      const size = hitSize(row)
-      if (size !== null && size < level1Min) return false
+    if (level1BidMin > 0 || level1AskMin > 0) {
+      const hit = hitSize(row)
+      if (hit !== null && mins[hit.min] > 0 && hit.size < mins[hit.min]) return false
     }
     return range === null || inRange(quantityOf(row, units), range.min, range.max)
   })
@@ -242,6 +247,13 @@ export function meterStrength(meter: FlowMeter, now: number, halfLifeMs: number)
   decayTo(meter, now, halfLifeMs)
   const total = meter.buy + meter.sell
   return total > 1e-12 ? meter.buy / total : null
+}
+
+/** 速率相对阈值的档：低于阈值、达到阈值、达到两倍阈值；阈值 0 或还没有速率不分档。 */
+export type SpeedLevel = 'idle' | 'slow' | 'fast' | 'hot'
+export function speedLevel(rate: number | null, threshold: number): SpeedLevel {
+  if (rate === null || threshold <= 0) return 'idle'
+  return rate >= threshold * 2 ? 'hot' : rate >= threshold ? 'fast' : 'slow'
 }
 
 /** 数量：按单位取币量或美元金额，再按写法缩写、留小数（kit/quantity-format.ts）。 */

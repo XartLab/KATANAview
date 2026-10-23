@@ -159,6 +159,10 @@ msgstr "不生效的也画，颜色淡、不能拖"
 msgid "买"
 msgstr "买"
 
+#: src/panels/tape/TapeBody.tsx
+msgid "买一"
+msgstr "买一"
+
 #: src/panels/dom/dom-summary.ts
 msgid "买一 {price}，量 {amount}"
 msgstr "买一 {price}，量 {amount}"
@@ -323,6 +327,10 @@ msgstr "北交所"
 #: src/panels/tape/tape-summary.ts
 msgid "卖"
 msgstr "卖"
+
+#: src/panels/tape/TapeBody.tsx
+msgid "卖一"
+msgstr "卖一"
 
 #: src/panels/dom/dom-summary.ts
 msgid "卖一 {price}，量 {amount}"

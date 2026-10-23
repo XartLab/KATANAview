@@ -105,7 +105,9 @@ export function PaintSurface(props: Props) {
     }
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
-      current.input({ type: 'wheel', deltaY: event.deltaY, ...at(event) })
+      // Shift+滚轮：Chrome 在 Windows、Linux 上把竖向位移改报成 deltaX（deltaY 为 0），这里换回来。
+      const deltaY = event.shiftKey && event.deltaY === 0 ? event.deltaX : event.deltaY
+      current.input({ type: 'wheel', deltaY, ...(event.shiftKey ? { shift: true } : {}), ...at(event) })
     }
     const onDown = (event: PointerEvent) => {
       const secondary = event.button === 2 && latest.current.secondary === true

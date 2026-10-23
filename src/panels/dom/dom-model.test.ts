@@ -2,11 +2,21 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Trade } from '@katanaview/chart'
 import { groupSide } from '../kit/grouping'
-import { TradeTally, bestBidIndex, domRows, formatAmount, formatDelta, heat, topForCenter } from './dom-model'
+import { OrderBook } from '@katanaview/chart'
+import {
+  DepthChanges,
+  TradeTally,
+  bestBidIndex,
+  domRows,
+  formatAmount,
+  formatDelta,
+  heat,
+  topForCenter,
+} from './dom-model'
 
-const trade = (price: number, amount: number, side: Trade['side']): Trade => ({
-  id: `${price}-${amount}-${side}`,
-  time: 0,
+const trade = (price: number, amount: number, side: Trade['side'], time = 0): Trade => ({
+  id: `${price}-${amount}-${side}-${time}`,
+  time,
   price,
   amount,
   side,
@@ -113,8 +123,80 @@ describe('DOM 模型', () => {
     expect(heat(5, 0, 50)).toBe(0)
   })
 
+  it('笔数模式：主动买卖与成交量按笔数；Delta 仍按量', () => {
+    const tally = new TradeTally(1)
+    tally.add([trade(10, 5, 'buy'), trade(10, 1, 'buy'), trade(10, 2, 'sell')])
+    const input = {
+      bids: new Map(),
+      asks: new Map(),
+      tally,
+      tick: 1,
+      step: 1,
+      units: 'base' as const,
+      top: 10,
+      count: 1,
+    }
+    const [row] = domRows({ ...input, flow: 'count' })
+    expect(row).toMatchObject({ buys: 2, sells: 1, volume: 3 })
+    expect(row.delta).toBeCloseTo(4 / 8)
+    expect(domRows(input)[0]).toMatchObject({ buys: 6, sells: 2, volume: 8 })
+  })
+
+  it('最新成交：落在它按方向归到的那一档，只记最后一笔', () => {
+    const tally = new TradeTally(1)
+    tally.add([trade(15, 1, 'buy'), trade(12, 3, 'sell')])
+    const rows = domRows({ bids: new Map(), asks: new Map(), tally, tick: 1, step: 5, units: 'base', top: 3, count: 2 })
+    expect(rows.map((row) => row.last)).toEqual([null, { amount: 3, side: 'sell' }])
+    tally.clear()
+    expect(tally.last).toBeNull()
+    expect(tally.byTick.size).toBe(0)
+  })
+
+  it('成交自清：最老的一笔超出保留时长再多十分之一（最少 250 毫秒）才清，清完从留下的重算', () => {
+    const tally = new TradeTally(1, 10_000)
+    tally.add([trade(10, 1, 'buy', 0), trade(10, 2, 'buy', 5_000)])
+    expect(tally.prune(10_500)).toBe(false)
+    expect(tally.prune(11_000)).toBe(true)
+    expect(tally.byTick.get(10)).toMatchObject({ buy: 2, buyCount: 1 })
+    // 一直累计（保留 0）从不清。
+    const forever = new TradeTally(1)
+    forever.add([trade(10, 1, 'buy', 0)])
+    expect(forever.prune(1e12)).toBe(false)
+  })
+
+  it('挂单增减：加单记 Stacking、撤单记 Pulling，三种模式；整本与还没有底的增量不算', () => {
+    const book = new OrderBook()
+    const changes = new DepthChanges(1)
+    const apply = (update: Parameters<OrderBook['apply']>[0]) => {
+      changes.record(book, update)
+      book.apply(update)
+    }
+    apply({ time: 0, snapshot: false, bids: [{ price: 9, amount: 9 }], asks: [] })
+    apply({ time: 1, snapshot: true, bids: [{ price: 9, amount: 4 }], asks: [{ price: 11, amount: 5 }] })
+    expect(changes.grouped(1, 'both', 'base').size).toBe(0)
+    apply({ time: 2, snapshot: false, bids: [{ price: 9, amount: 7 }], asks: [{ price: 11, amount: 1 }] })
+    apply({ time: 3, snapshot: false, bids: [{ price: 9, amount: 6 }], asks: [] })
+    expect([...changes.grouped(1, 'both', 'base')]).toEqual([
+      [9, 2],
+      [11, -4],
+    ])
+    expect([...changes.grouped(1, 'stacking', 'base')]).toEqual([[9, 3]])
+    expect([...changes.grouped(1, 'pulling', 'base')]).toEqual([
+      [9, -1],
+      [11, -4],
+    ])
+    expect(changes.grouped(1, 'stacking', 'usd').get(9)).toBe(27)
+  })
+
   it('数字的显示', () => {
     expect(formatAmount(13.168)).toBe('13.17')
+    expect(formatAmount(26_140, { abbreviate: false, digits: 1 })).toBe('26140.0')
+    expect(formatAmount(26_140, { abbreviate: false, digits: -1 })).toBe('26140')
+    expect(formatAmount(13.168, { abbreviate: true, digits: 0 })).toBe('13')
+    // 设了小数位，缩写的那几档也照它。
+    expect(formatAmount(26_140, { abbreviate: true, digits: 0 })).toBe('26K')
+    expect(formatAmount(1234, { abbreviate: true, digits: 3 })).toBe('1234.000')
+    expect(formatAmount(-2.5)).toBe('−2.50')
     expect(formatAmount(1234)).toBe('1234')
     expect(formatAmount(26_140)).toBe('26.1K')
     expect(formatAmount(2_520_000)).toBe('2.52M')
