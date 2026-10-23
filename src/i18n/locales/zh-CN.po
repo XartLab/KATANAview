@@ -25,6 +25,12 @@ msgstr "；"
 msgid "。"
 msgstr "。"
 
+#. placeholder {0}: state.length
+#. placeholder {1}: state.limit
+#: src/panels/journal/trip-review-view.ts
+msgid "{0} / {1} 字"
+msgstr "{0} / {1} 字"
+
 #. placeholder {0}: rows.length
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "{0} 个策略"
@@ -83,9 +89,18 @@ msgstr "{name}：涨跌幅 {0}%"
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} 已经给了{names}，没有存"
 
+#: src/panels/journal/MistakeTagsDialog.tsx
+msgid "{used} 笔复盘在用"
+msgstr "{used} 笔复盘在用"
+
 #: src/panels/chart/chart-summary.ts
 msgid "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}"
 msgstr "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}"
+
+#. placeholder {0}: tag.name
+#: src/panels/journal/MistakeTagsDialog.tsx
+msgid "「{0}」的新名字"
+msgstr "「{0}」的新名字"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "「{name}」（{scope}）"
@@ -145,6 +160,7 @@ msgstr "从头开始"
 msgid "从头开始「{0}」"
 msgstr "从头开始「{0}」"
 
+#: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
 msgid "从期初持仓开始：开仓价是对账单给的，不是真实成交。"
 msgstr "从期初持仓开始：开仓价是对账单给的，不是真实成交。"
@@ -162,6 +178,10 @@ msgstr "价差 {spread}"
 msgid "价格"
 msgstr "价格"
 
+#: src/panels/journal/MistakeTagsDialog.tsx
+msgid "保存"
+msgstr "保存"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止"
 msgstr "停止"
@@ -169,6 +189,10 @@ msgstr "停止"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止引擎"
 msgstr "停止引擎"
+
+#: src/panels/journal/trip-review-view.ts
+msgid "先写个名字"
+msgstr "先写个名字"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
@@ -219,6 +243,14 @@ msgstr "最近下单 {lastText}"
 msgid "最高"
 msgstr "最高"
 
+#: src/panels/journal/TripReviewPage.tsx
+msgid "净盈亏"
+msgstr "净盈亏"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "出场"
+msgstr "出场"
+
 #. placeholder {0}: entry.sources.join(' | ')
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "出处：{0}"
@@ -237,13 +269,23 @@ msgid "创业板"
 msgstr "创业板"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
+#: src/panels/journal/MistakeTagsDialog.tsx
 msgid "删除"
 msgstr "删除"
+
+#. placeholder {0}: tag.name
+#: src/panels/journal/MistakeTagsDialog.tsx
+msgid "删除：{0}"
+msgstr "删除：{0}"
 
 #. placeholder {0}: template.name
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除「{0}」"
 msgstr "删除「{0}」"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "剧本"
+msgstr "剧本"
 
 #: src/ui/use-badge-names.ts
 msgid "北交所"
@@ -267,6 +309,7 @@ msgstr "占用"
 msgid "历史缓存上限"
 msgstr "历史缓存上限"
 
+#: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/shell/HotkeySettingsPage.tsx
 msgid "取消"
@@ -284,6 +327,11 @@ msgstr "可用"
 msgid "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
 msgstr "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
 
+#: src/panels/journal/trip-review-view.ts
+msgid "名字不超过 {MAX_TAG_NAME} 个字"
+msgstr "名字不超过 {MAX_TAG_NAME} 个字"
+
+#: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "品种"
 msgstr "品种"
@@ -300,6 +348,15 @@ msgstr "回放取过的交易所历史存在本机，同一段第二次回放不
 msgid "回放模板"
 msgstr "回放模板"
 
+#: src/panels/journal/TripReviewPage.tsx
+msgid "复盘"
+msgstr "复盘"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "复盘笔记"
+msgstr "复盘笔记"
+
+#: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "多"
@@ -316,6 +373,14 @@ msgstr "存成模板"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存过的回放模板"
 msgstr "存过的回放模板"
+
+#: src/panels/journal/JournalBody.tsx
+msgid "它可能被删掉了，或者所在的账户已归档。"
+msgstr "它可能被删掉了，或者所在的账户已归档。"
+
+#: src/panels/journal/MistakeTagsDialog.tsx
+msgid "完成"
+msgstr "完成"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义"
@@ -341,6 +406,10 @@ msgstr "就绪"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已了结"
 msgstr "已了结"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "已保存"
+msgstr "已保存"
 
 #: src/connections/engine.ts
 #: src/panels/run-center/run-center-model.ts
@@ -387,6 +456,10 @@ msgstr "已替换「{trimmed}」"
 msgid "已用 {used} / {cap}"
 msgstr "已用 {used} / {cap}"
 
+#: src/panels/journal/trip-review-view.ts
+msgid "已经有叫「{trimmed}」的错误类型"
+msgstr "已经有叫「{trimmed}」的错误类型"
+
 #: src/panels/chart/chart-summary.ts
 msgid "已退出读数模式"
 msgstr "已退出读数模式"
@@ -406,6 +479,10 @@ msgstr "平"
 #: src/panels/run-center/run-center-model.ts
 msgid "平仓"
 msgstr "平仓"
+
+#: src/panels/journal/MistakeTagsDialog.tsx
+msgid "建、改名、删除你自己的错误类型。"
+msgstr "建、改名、删除你自己的错误类型。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "开仓均价"
@@ -474,6 +551,7 @@ msgstr "恢复默认：{0}"
 msgid "成交"
 msgstr "成交"
 
+#: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "手续费"
 msgstr "手续费"
@@ -482,9 +560,17 @@ msgstr "手续费"
 msgid "执行端：回放、模拟、实盘不混"
 msgstr "执行端：回放、模拟、实盘不混"
 
+#: src/panels/journal/JournalBody.tsx
+msgid "找不到这笔交易"
+msgstr "找不到这笔交易"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "持仓"
 msgstr "持仓"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "持仓时长"
+msgstr "持仓时长"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单"
@@ -509,6 +595,11 @@ msgstr "搜索：动作名或键，如 截图、Alt+R"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索快捷键"
 msgstr "搜索快捷键"
+
+#. placeholder {0}: tag.name
+#: src/panels/journal/MistakeTagsDialog.tsx
+msgid "改名：{0}"
+msgstr "改名：{0}"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "改键"
@@ -539,6 +630,15 @@ msgstr "数量"
 msgid "敲数字改周期，直接打字搜品种，右键打开菜单"
 msgstr "敲数字改周期，直接打字搜品种，右键打开菜单"
 
+#: src/panels/journal/MistakeTagsDialog.tsx
+msgid "新错误类型，如：追高"
+msgstr "新错误类型，如：追高"
+
+#: src/panels/journal/MistakeTagsDialog.tsx
+msgid "新错误类型的名字"
+msgstr "新错误类型的名字"
+
+#: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "方向"
 msgstr "方向"
@@ -588,6 +688,14 @@ msgstr "本机服务没有配外部引擎"
 #: src/shell/ReplaySettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和改历史缓存。"
 msgstr "本机服务没连上：连上以后才能看和改历史缓存。"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "本笔成交"
+msgstr "本笔成交"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "本笔成交表"
+msgstr "本笔成交表"
 
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
@@ -640,6 +748,10 @@ msgstr "正在读…"
 msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
 msgstr "正在连引擎桥 {0}：引擎要先在本机跑起来"
 
+#: src/panels/journal/MistakeTagsDialog.tsx
+msgid "没人用"
+msgstr "没人用"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "没存上"
 msgstr "没存上"
@@ -684,6 +796,10 @@ msgstr "没有符合过滤条件的交易"
 msgid "浮动盈亏"
 msgstr "浮动盈亏"
 
+#: src/panels/journal/MistakeTagsDialog.tsx
+msgid "添加"
+msgstr "添加"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "清空历史缓存"
 msgstr "清空历史缓存"
@@ -705,6 +821,7 @@ msgstr "滚轮看远处的档位"
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 
+#: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "状态"
 msgstr "状态"
@@ -735,14 +852,28 @@ msgstr "盈亏减同币种手续费（{0}）"
 msgid "研究"
 msgstr "研究"
 
+#. placeholder {0}: tag.name
+#: src/panels/journal/MistakeTagsDialog.tsx
+msgid "确认删除「{0}」？"
+msgstr "确认删除「{0}」？"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "离开输入框时保存"
+msgstr "离开输入框时保存"
+
 #: src/ui/use-badge-names.ts
 msgid "科创板"
 msgstr "科创板"
 
+#: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "空"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "笔记"
+msgstr "笔记"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
@@ -764,6 +895,10 @@ msgstr "策略报了 {errors} 个错误"
 msgid "策略错误"
 msgstr "策略错误"
 
+#: src/panels/journal/TripReviewPage.tsx
+msgid "管理错误类型…"
+msgstr "管理错误类型…"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "类型"
 msgstr "类型"
@@ -771,6 +906,10 @@ msgstr "类型"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "给模板起个名字"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。"
+msgstr "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。"
 
 #: src/panels/journal/trips-columns.tsx
 msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
@@ -792,9 +931,16 @@ msgstr "计划"
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 msgstr "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 
+#: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "账户"
 msgstr "账户"
+
+#. placeholder {0}: state.over
+#. placeholder {1}: state.limit
+#: src/panels/journal/trip-review-view.ts
+msgid "超出 {0} 字，不会保存；删到 {1} 字以内才存得下"
+msgstr "超出 {0} 字，不会保存；删到 {1} 字以内才存得下"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统"
@@ -813,6 +959,11 @@ msgstr "运行中"
 msgid "运行中，有错误"
 msgstr "运行中，有错误"
 
+#: src/panels/journal/JournalBody.tsx
+#: src/panels/journal/TripReviewPage.tsx
+msgid "返回交易列表"
+msgstr "返回交易列表"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "还没有交易"
 msgstr "还没有交易"
@@ -830,9 +981,21 @@ msgstr "还没有模板：开始一段回放后在这里存。"
 msgid "还没有模板：给现在这段回放起个名字存下来。"
 msgstr "还没有模板：给现在这段回放起个名字存下来。"
 
+#: src/panels/journal/MistakeTagsDialog.tsx
+msgid "还没有错误类型。"
+msgstr "还没有错误类型。"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "还没有错误类型。先「管理错误类型」建几个，再在这里勾选。"
+msgstr "还没有错误类型。先「管理错误类型」建几个，再在这里勾选。"
+
 #: src/panels/kit/EstimateBadge.tsx
 msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
 msgstr "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "这一笔的剧本"
+msgstr "这一笔的剧本"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "这是盘口挂单的热度，不是成交"
@@ -842,6 +1005,15 @@ msgstr "这是盘口挂单的热度，不是成交"
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 
+#: src/panels/journal/TripReviewPage.tsx
+msgid "这笔为什么进、为什么出、哪里做得对、哪里可以改"
+msgstr "这笔为什么进、为什么出、哪里做得对、哪里可以改"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "进场"
+msgstr "进场"
+
+#: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
 #: src/panels/journal/trips-view.ts
 msgid "进行中"
@@ -863,6 +1035,19 @@ msgstr "退役"
 #: src/ui/DateTimeInput.tsx
 msgid "选{label}的日期"
 msgstr "选{label}的日期"
+
+#: src/panels/journal/MistakeTagsDialog.tsx
+#: src/panels/journal/TripReviewPage.tsx
+msgid "错误类型"
+msgstr "错误类型"
+
+#: src/panels/journal/MistakeTagsDialog.tsx
+msgid "错误类型是你自己的清单（追高、没止损……），在每一笔的复盘里多选。删掉一个，所有复盘里就不再带它。"
+msgstr "错误类型是你自己的清单（追高、没止损……），在每一笔的复盘里多选。删掉一个，所有复盘里就不再带它。"
+
+#: src/panels/journal/MistakeTagsDialog.tsx
+msgid "错误类型清单"
+msgstr "错误类型清单"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"

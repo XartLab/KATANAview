@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -15,6 +16,7 @@ import {
 } from '@katanaview/ledger'
 import { zonedClock } from '../../time/clock'
 import { useDisplayZone } from '../../time/use-display-zone'
+import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import '../../styles/journal.css'
 import { usePanelHost } from '../kit/host'
@@ -29,6 +31,7 @@ import { annualDaysOf, filterOf, isPage, PAGES, pickStats, type JournalPage } fr
 import { OrdersPage } from './OrdersPage'
 import { PlaybooksPage } from './PlaybooksPage'
 import { StatsPage } from './StatsPage'
+import { TripReviewPage } from './TripReviewPage'
 import { TripsPage } from './TripsPage'
 import { NO_FILTER, tripRows } from './trips-view'
 
@@ -49,8 +52,10 @@ export function JournalBody({ ctx }: { ctx: PanelContext }) {
 
 function JournalContent({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
+  const { t } = useLingui()
   const { ledger } = host
   const version = useSelector(ledger.store, (state) => state.version)
+  const [restoreRow, setRestoreRow] = useState<string | null>(null)
   // 「今天」「近 7 天」跟着钟走：一分钟刷新一次
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -223,6 +228,13 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
     ],
   )
 
+  // 单笔复盘页开着哪一笔（面板设置 trip，空是在列表）；从单笔页返回时记下是哪一行，列表挂上来时把焦点放回它
+  const tripId = typeof ctx.settings.trip === 'string' ? ctx.settings.trip : ''
+  const openTrip = (id: string) => ctx.dispatch({ type: 'set', key: 'trip', value: id })
+  const closeTrip = () => {
+    setRestoreRow(tripId || null)
+    openTrip('')
+  }
   const page: JournalPage = isPage(ctx.settings.page) ? ctx.settings.page : 'stats'
   const act = (action: Parameters<typeof host.ledgerAction>[0]) => host.ledgerAction(action, 'ui')
 
@@ -244,7 +256,32 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
         </p>
       </PanelState>
     )
-  else if (page === 'trips')
+  else if (page === 'trips' && tripId) {
+    // 单笔页：行用不过滤的那一份（过滤行只管列表），归档账户的交易没有行
+    const row = allTrips.find((item) => item.id === tripId)
+    const trip = data.trips.find((item) => item.id === tripId)
+    content =
+      row && trip ? (
+        <TripReviewPage
+          key={tripId}
+          ctx={ctx}
+          row={row}
+          trip={trip}
+          review={data.reviews.find((item) => item.id === tripId)}
+          reviews={data.reviews}
+          trades={data.trades}
+          accounts={data.accounts}
+          playbooks={data.playbooks}
+          tags={data.tags}
+          act={act}
+          onBack={closeTrip}
+        />
+      ) : (
+        <PanelState title={t`找不到这笔交易`} actions={<Button onClick={closeTrip}>{t`返回交易列表`}</Button>}>
+          <p>{t`它可能被删掉了，或者所在的账户已归档。`}</p>
+        </PanelState>
+      )
+  } else if (page === 'trips')
     content = (
       <TripsPage
         ctx={ctx}
@@ -253,6 +290,9 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
         accounts={data.accounts}
         playbooks={data.playbooks}
         tags={data.tags}
+        onOpen={openTrip}
+        restoreRow={restoreRow}
+        onRestored={() => setRestoreRow(null)}
       />
     )
   else if (page === 'journal')
@@ -324,7 +364,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
           </span>
         )}
       </nav>
-      <div className={`kc-jr-page is-${page}`}>{content}</div>
+      <div className={`kc-jr-page is-${page === 'trips' && tripId ? 'trip' : page}`}>{content}</div>
     </div>
   )
 }

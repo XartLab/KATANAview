@@ -72,6 +72,8 @@ type Open = {
   workspaces?: { id: string; name: string; widgets: unknown[] }[]
   /** 第二个面板（面板 id harness2，画在 #pane2，联动组内同步用）：没给的跟第一个一样（设置是在第一个上叠加）。 */
   peer?: { kind?: string; symbol?: string | null; settings?: Record<string, unknown>; group?: string | null }
+  /** 台账存进真的 IndexedDB（默认只放内存）：测刷新后记录还在。 */
+  persistLedger?: boolean
   /** 全局显示时区（默认 UTC，固定住，不靠机器或浏览器的时区）：'Asia/Shanghai'、'local'、'utc'……运行中用 panelHarness.setDisplayZone 改。 */
   displayZone?: string
   /** 联动组内的同步开关（工作区级）：初始值，运行中用 window.panelHarness.setSync 改。 */
@@ -102,6 +104,7 @@ export async function openPanel(
     peer,
     sync,
     displayZone,
+    persistLedger,
   }: Open,
 ) {
   if (connect) await openLane(page, time)
@@ -121,6 +124,7 @@ export async function openPanel(
   if (peer) params.set('peer', JSON.stringify(peer))
   if (sync) params.set('sync', JSON.stringify(sync))
   if (displayZone) params.set('displayZone', displayZone)
+  if (persistLedger) params.set('ledger', 'idb')
   // 列表可能很长（250 个品种），不放进地址：页面加载前放到 window 上。
   if (watchlists)
     await page.addInitScript((lists) => {

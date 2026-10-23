@@ -109,6 +109,11 @@ type Props<Row extends object> = {
   defaultSort?: string
   /** 点一行（不带修饰键）做的事：仓位、交易换联动组里图表的品种。 */
   onOpen?: (row: Row) => void
+  /**
+   * 从这一行打开的详情返回时，把键盘所在的行和焦点放回它（WCAG 2.4.3，同 src/ui/focus-return.ts 的对话框）：表重新挂上来时选中这一行、焦点落到表上。
+   * 只在挂上来那一刻管用；这一行不在表里（被过滤掉了）就什么也不做。
+   */
+  restoreRow?: string | null
   /** 正开在图上的那一行（左边一道强调色）。 */
   isOpened?: (row: Row) => boolean
   rowClass?: (row: Row) => string | undefined
@@ -159,6 +164,7 @@ export function DataTable<Row extends object>({
   label,
   defaultSort = '',
   onOpen,
+  restoreRow,
   isOpened,
   rowClass,
   menu,
@@ -224,7 +230,11 @@ export function DataTable<Row extends object>({
 
   const modelRows = table.getRowModel().rows
   const order = modelRows.map((row) => row.id)
-  const [selection, setSelection] = useState<Selection>(EMPTY_SELECTION)
+  const [selection, setSelection] = useState<Selection>(() =>
+    restoreRow != null && rows.some((row) => rowId(row) === restoreRow)
+      ? { selected: new Set([restoreRow]), anchor: restoreRow, cursor: restoreRow }
+      : EMPTY_SELECTION,
+  )
   const [menuOn, setMenuOn] = useState<'rows' | 'panel'>('panel')
   const keyboardMenu = useRef(false)
   const scroller = useRef<HTMLDivElement>(null)
@@ -415,6 +425,12 @@ export function DataTable<Row extends object>({
       ...selection,
       selected: new Set([...selection.selected].filter((key) => present.has(key))),
     })
+
+  useEffect(() => {
+    if (restoreRow != null && cursor === restoreRow) scroller.current?.parentElement?.focus({ preventScroll: true })
+    // 只在挂上来时：之后键盘和鼠标自己带着焦点走
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [])
 
   // 第一次有行时不用滚；之后只在键盘所在的行变了才跟着，行情每秒重画不能把用户滚开的表拉回来。
   useEffect(() => {

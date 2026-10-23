@@ -20,6 +20,7 @@ import {
   journalColumnSpecs,
   ORDERS_SORT,
   ordersColumnSpecs,
+  TRIP_FILLS_SORT,
   TRIPS_SORT,
   tripsColumnSpecs,
 } from './journal-columns'
@@ -42,7 +43,9 @@ const fields: FieldSpec[] = [
   { key: 'playbook', label: '剧本', tab: 'view', type: 'text', default: '', maxLength: 80 },
   { key: 'fills', label: '成交精度', tab: 'view', type: 'enum', default: 'real', options: FILLS_OPTIONS },
   { key: 'currency', label: '统计的币种', tab: 'view', type: 'text', default: '', maxLength: 16 },
+  { key: 'trip', label: '打开的交易', tab: 'view', type: 'text', default: '', maxLength: 512 },
   { key: 'sortTrips', label: '交易表排序', tab: 'view', type: 'text', default: TRIPS_SORT, maxLength: 40 },
+  { key: 'sortTripFills', label: '单笔成交表排序', tab: 'view', type: 'text', default: TRIP_FILLS_SORT, maxLength: 40 },
   { key: 'sortJournal', label: '日志表排序', tab: 'view', type: 'text', default: JOURNAL_SORT, maxLength: 40 },
   { key: 'sortOrders', label: '委托表排序', tab: 'view', type: 'text', default: ORDERS_SORT, maxLength: 40 },
   { key: 'sortExecutions', label: '成交表排序', tab: 'view', type: 'text', default: EXECUTIONS_SORT, maxLength: 40 },

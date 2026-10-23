@@ -43,11 +43,13 @@ import {
 export const MAX_ROWS = 100_000
 const MAX_ACCOUNTS = 100
 const MAX_NAME = 64
+/** 标签（错误类型）名字的字数上限（界面的输入框用同一个数）。 */
+export const MAX_TAG_NAME = MAX_NAME
 const MAX_NOTE = 500
 const MAX_PLAYBOOKS = 200
 const MAX_TAGS = 200
 /** 复盘笔记比成交备注（500 字）长：一笔交易的总结、剧本、当时怎么想的，写得下一段话。 */
-const MAX_REVIEW_NOTE = 4000
+export const MAX_REVIEW_NOTE = 4000
 const MAX_REVIEW_TAGS = 20
 /** 一笔交易的 id 是 `账户|品种|腿|成交`（trips.ts），比一般的 id 长。 */
 const MAX_TRIP_ID = 512
