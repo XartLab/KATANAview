@@ -233,6 +233,7 @@ describe('数据集', () => {
       'cn.sentiment',
       'cn.snapshot',
       'cn.indices',
+      'cn.adjustFactors',
     ])
   })
 
@@ -308,5 +309,13 @@ describe('数据集', () => {
       code: 'invalid_request',
     })
     await expect(source.query!('cn.unknown', {}, signal)).rejects.toMatchObject({ code: 'not_found' })
+  })
+
+  it('复权因子：经新浪取，按日期从早到晚', async () => {
+    const source = await connect()
+    const table = await source.query!('cn.adjustFactors', { symbol: '600519@sse' }, signal)
+    expect(table).toMatchObject({ dataset: 'cn.adjustFactors', source: { provider: 'sina', fallback: false } })
+    expect(table.rows.map((row) => row.factor)).toEqual([1, 8.2, 8.5])
+    expect(paths('/sina')).toEqual(['/sina/sh600519/hfq.js'])
   })
 })

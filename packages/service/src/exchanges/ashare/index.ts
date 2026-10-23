@@ -2,13 +2,14 @@
 // A 股公开数据连接（#462，决策记录 0030）：一个数据源适配器，供沪、深、北三个交易所（SourceInfo.venues），免 Key、只读。
 // 上游都是公开网页接口，不是官方 API，随时会变，只做本机使用（#462 调研笔记第 0 节第 6 条）：
 //   品种目录：通达信盘后包（directory.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
-// 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）。
-//   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）。
-// 这一版不给：逐笔、盘口、回放（以后各自一票）；复权因子、龙虎榜、板块、异动这些数据集各自一票（#626）。
+// 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）、新浪至少 5 秒。
+//   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）；复权因子 cn.adjustFactors（factors.ts，新浪）。
+// 这一版不给：逐笔、盘口、回放（以后各自一票）；龙虎榜、板块、异动这些数据集各自一票（#626）。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
 
 import {
   CAPABILITY_IDS,
+  CN_ADJUST_FACTORS,
   CN_DERIVED,
   CN_POOLS,
   describeDataset,
@@ -21,11 +22,13 @@ import type { SourceAdapter } from '../../sources.ts'
 import { createBars } from './bars.ts'
 import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.ts'
 import { createPackageSource, directoryOf } from './directory.ts'
+import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createProvider, UpstreamError } from './http.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
 import { createPools, EASTMONEY_TOPIC_URL, isDerivedId, isPoolId } from './pools.ts'
 import { createQuotes } from './quotes.ts'
+import { createSina, SINA_FACTOR_URL, SINA_HEADERS } from './sina.ts'
 import { ASHARE_VENUES, FIRST_TIME } from './symbols.ts'
 import { TDX_PACKAGE_URL } from './tdx-package.ts'
 import { createTencent, TENCENT_KLINE_HOSTS, TENCENT_QUOTE_URL } from './tencent.ts'
@@ -40,6 +43,8 @@ export type AshareEndpoints = {
   /** 东方财富 push2ex（涨停四池）的根地址。 */
   eastmoneyTopic: string
   tdxPackage: string
+  /** 新浪复权因子的根地址（{根}/sh600519/hfq.js）。 */
+  sinaFactor: string
 }
 
 export const ASHARE_ENDPOINTS: AshareEndpoints = {
@@ -48,6 +53,7 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   eastmoneyKline: EASTMONEY_KLINE_URL,
   eastmoneyTopic: EASTMONEY_TOPIC_URL,
   tdxPackage: TDX_PACKAGE_URL,
+  sinaFactor: SINA_FACTOR_URL,
 }
 
 export type AshareOptions = {
@@ -78,7 +84,7 @@ export function ashareInfo(): SourceInfo {
     venues: [...ASHARE_VENUES],
     name: 'A 股公开数据',
     scope: '沪深京股票、ETF、指数',
-    note: '腾讯、东方财富、通达信官网的公开网页数据，不是官方接口，随时可能变；仅供个人研究',
+    note: '腾讯、东方财富、新浪、通达信官网的公开网页数据，不是官方接口，随时可能变；仅供个人研究',
     firstTime: FIRST_TIME,
     state: 'ready',
     capabilities,
@@ -93,7 +99,7 @@ export function ashareInfo(): SourceInfo {
           },
         }),
       )
-      .concat(ashareDatasetSpecs()),
+      .concat(ashareDatasetSpecs(), factorsSpec()),
   }
 }
 
@@ -130,6 +136,14 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   const bars = createBars({ tencent, eastmoney, now: options.now })
   const quotes = createQuotes({ tencent, now: options.now, log: options.log })
   const datasets = createDatasets({ tencent, latestPackage: packages.latest, now: options.now })
+  // 新浪限频很严：串行、至少隔 5 秒（sina.ts）。
+  const factors = createFactors({
+    sina: createSina(
+      createProvider({ ...common, name: '新浪财经', gapMs: 5000, jitterMs: 1000, headers: SINA_HEADERS }),
+      endpoints.sinaFactor,
+    ),
+    now: options.now,
+  })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
   const source = {
@@ -138,6 +152,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
     subscribeQuotes: quotes.subscribe,
     query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
       if (isMarketDataset(dataset)) return datasets.query(dataset, params)
+      if (dataset === CN_ADJUST_FACTORS.id) return factors.query(params)
       const definition = [...CN_POOLS, ...CN_DERIVED].find((item) => item.id === dataset)
       if (!definition) throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
       const parsed = definition.params.safeParse(params)

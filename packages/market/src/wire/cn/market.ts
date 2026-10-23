@@ -46,3 +46,22 @@ export const CN_INDICES = {
     { name: 'amount', label: 'Turnover', type: 'number', unit: 'CNY', role: 'value' },
   ],
 } as const satisfies DatasetDefinition
+
+/**
+ * 一只股票（或 ETF）的后复权因子，按生效日从早到晚：从 date 那个交易日起，不复权价 × factor = 后复权价，直到下一行的 date。
+ * 比例口径（#460）：前复权价 = 不复权价 × factor ÷ 最新一行的 factor。没有过除权的、指数，表是空的。
+ */
+export const CN_ADJUST_FACTORS = {
+  id: 'cn.adjustFactors',
+  name: 'A-share adjustment factors',
+  params: z
+    .object({
+      /** 品种（600519@sse 这种写法）。 */
+      symbol: z.string().regex(/^\d{6}@(sse|szse|bse)$/),
+    })
+    .strict(),
+  fields: [
+    { name: 'date', label: 'Effective date', type: 'time', role: 'time' },
+    { name: 'factor', label: 'Backward factor', type: 'number', role: 'value' },
+  ],
+} as const satisfies DatasetDefinition
