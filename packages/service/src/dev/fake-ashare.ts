@@ -227,14 +227,18 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     const klt = Number(query.get('klt'))
     const limit = Number(query.get('lmt'))
     const unit = klt === 101 ? 'day' : klt === 102 ? 'week' : klt === 103 ? 'month' : null
+    const begin = query.get('beg') ?? '0'
+    const within = (date: string) =>
+      date.replaceAll('-', '') >= begin && date.replaceAll('-', '') <= (query.get('end') ?? '20500101')
     const lines = unit
       ? dailyRows(security, unit, '', '', 5000)
-          .filter((row) => row.date.replaceAll('-', '') <= (query.get('end') ?? '20500101'))
+          .filter((row) => within(row.date))
           .map((row) => `${row.date},${row.open},${row.close},${row.high},${row.low},${row.volume},${row.amount}`)
-      : minuteRows(security, klt).map(
-          (row) => `${row.local},${row.close},${row.close},${row.close},${row.close},${row.volume},0`,
-        )
-    return { rc: 0, data: { code, market: Number(market), klines: lines.slice(-limit) } }
+      : minuteRows(security, klt)
+          .filter((row) => within(row.local.slice(0, 10)))
+          .map((row) => `${row.local},${row.close},${row.close},${row.close},${row.close},${row.volume},0`)
+    // 照真东方财富：beg=0 时不管 lmt，回全部。
+    return { rc: 0, data: { code, market: Number(market), klines: begin === '0' ? lines : lines.slice(-limit) } }
   }
 
   function quotes(list: string): Buffer {

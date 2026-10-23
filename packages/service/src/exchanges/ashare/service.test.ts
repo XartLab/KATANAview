@@ -148,6 +148,10 @@ describe('K 线', () => {
     expect(bars).toHaveLength(3)
     expect(paths('/tencent/')).toEqual([])
     expect(paths('/eastmoney/')[0]).toContain('secid=0.920992&klt=101&fqt=0')
+    // 没给起点也不用 beg=0（东方财富那时不管 lmt、回全部历史）：按根数往回估一个起点。
+    const begin = new URL(paths('/eastmoney/')[0], 'http://x').searchParams.get('beg')
+    expect(begin).toMatch(/^\d{8}$/)
+    expect(begin).not.toBe('0')
   })
 
   it('腾讯失败时用东方财富补；两家都失败时报两家的原因', async () => {
