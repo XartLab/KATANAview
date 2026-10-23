@@ -3,12 +3,13 @@
 // 上游都是公开网页接口，不是官方 API，随时会变，只做本机使用（#462 调研笔记第 0 节第 6 条）：
 //   品种目录：通达信盘后包（directory.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
 // 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）。
-//   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex）。
+//   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）。
 // 这一版不给：逐笔、盘口、回放（以后各自一票）；复权因子、全市场快照、指数、龙虎榜、板块、异动这些数据集各自一票（#626）。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
 
 import {
   CAPABILITY_IDS,
+  CN_DERIVED,
   CN_POOLS,
   describeDataset,
   WireError,
@@ -22,7 +23,7 @@ import { createPackageSource, directoryOf } from './directory.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createProvider, UpstreamError } from './http.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
-import { createPools, EASTMONEY_TOPIC_URL, isPoolId } from './pools.ts'
+import { createPools, EASTMONEY_TOPIC_URL, isDerivedId, isPoolId } from './pools.ts'
 import { createQuotes } from './quotes.ts'
 import { ASHARE_VENUES, FIRST_TIME } from './symbols.ts'
 import { TDX_PACKAGE_URL } from './tdx-package.ts'
@@ -80,7 +81,7 @@ export function ashareInfo(): SourceInfo {
     firstTime: FIRST_TIME,
     state: 'ready',
     capabilities,
-    datasets: CN_POOLS.map((definition) =>
+    datasets: [...CN_POOLS, ...CN_DERIVED].map((definition) =>
       describeDataset(definition, {
         refresh: { kind: 'interval', seconds: 60 },
         origin: {
@@ -132,11 +133,14 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
     directory: async () => directoryOf((await packages.latest()).rows),
     subscribeQuotes: quotes.subscribe,
     query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
-      const definition = CN_POOLS.find((item) => item.id === dataset)
-      if (!definition || !isPoolId(dataset)) throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
+      const definition = [...CN_POOLS, ...CN_DERIVED].find((item) => item.id === dataset)
+      if (!definition) throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
       const parsed = definition.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      return withReason(() => pools.query(dataset, (parsed.data as { date?: string }).date, signal))
+      const { date } = parsed.data as { date?: string }
+      if (isDerivedId(dataset)) return withReason(() => pools.derived(dataset, date, signal))
+      if (isPoolId(dataset)) return withReason(() => pools.query(dataset, date, signal))
+      throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
     },
   }
   return { info: () => info, open: () => source }
