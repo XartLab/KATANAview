@@ -70,6 +70,53 @@ msgstr "{0}（没连上）"
 msgid "{at} {side} {cost}，量 {amount}"
 msgstr "{at} {side} {cost}，量 {amount}"
 
+#: src/workspace/workspace-spec.ts
+msgid "{at} 要是一个面板：要有 kind，可带 symbol、group、title"
+msgstr "{at} 要是一个面板：要有 kind，可带 symbol、group、title"
+
+#: src/workspace/workspace-spec.ts
+msgid "{at} 要是一格（带 panels）或者一次分割（带 split、children，可带 ratio）"
+msgstr "{at} 要是一格（带 panels）或者一次分割（带 split、children，可带 ratio）"
+
+#: src/workspace/workspace-spec.ts
+msgid "{at}.children 要正好两个"
+msgstr "{at}.children 要正好两个"
+
+#. placeholder {0}: LINK_GROUPS.join('、')
+#: src/workspace/workspace-spec.ts
+msgid "{at}.group 是联动组 {0} 之一"
+msgstr "{at}.group 是联动组 {0} 之一"
+
+#. placeholder {0}: String(value.kind)
+#: src/workspace/workspace-spec.ts
+msgid "{at}.kind 没有这种面板：{0}（可用的见 catalog()）"
+msgstr "{at}.kind 没有这种面板：{0}（可用的见 catalog()）"
+
+#: src/workspace/workspace-spec.ts
+msgid "{at}.panels 要有 1 到 {MAX_TABS} 个面板（多个就是同一格里的标签）"
+msgstr "{at}.panels 要有 1 到 {MAX_TABS} 个面板（多个就是同一格里的标签）"
+
+#: src/workspace/workspace-spec.ts
+msgid "{at}.ratio 是第一格占的比例，0.1 到 0.9"
+msgstr "{at}.ratio 是第一格占的比例，0.1 到 0.9"
+
+#: src/workspace/workspace-spec.ts
+msgid "{at}.split 是 row（左右分）或 column（上下分）"
+msgstr "{at}.split 是 row（左右分）或 column（上下分）"
+
+#: src/workspace/workspace-spec.ts
+msgid "{at}.symbol 要是品种代码，如 BTCUSDT@binance"
+msgstr "{at}.symbol 要是品种代码，如 BTCUSDT@binance"
+
+#. placeholder {0}: value.group
+#: src/workspace/workspace-spec.ts
+msgid "{at}.symbol 跟联动组 {0} 里别的面板不一样（{seen}），同组只能看同一个品种"
+msgstr "{at}.symbol 跟联动组 {0} 里别的面板不一样（{seen}），同组只能看同一个品种"
+
+#: src/workspace/workspace-spec.ts
+msgid "{at}.title 要是 1 到 {MAX_NAME} 个字"
+msgstr "{at}.title 要是 1 到 {MAX_NAME} 个字"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "{code} · {timeframe} · 从 {start} · {speed}"
 msgstr "{code} · {timeframe} · 从 {start} · {speed}"
@@ -227,6 +274,10 @@ msgstr "id {detail} 是内置数据源的，换一个"
 msgid "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
 msgstr "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
 
+#: src/workspace/workspace-spec.ts
+msgid "name 要是 1 到 {MAX_NAME} 个字"
+msgstr "name 要是 1 到 {MAX_NAME} 个字"
+
 #: src/connections/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX 实盘（真钱）"
@@ -246,6 +297,15 @@ msgstr "overlay 要是 true 或 false"
 #: src/analysis/script/definition.ts
 msgid "source 要是脚本的源码"
 msgstr "source 要是脚本的源码"
+
+#. placeholder {0}: SYNC_FLAGS.join('、')
+#: src/workspace/workspace-spec.ts
+msgid "sync 要是对象，键是 {0}"
+msgstr "sync 要是对象，键是 {0}"
+
+#: src/workspace/workspace-spec.ts
+msgid "sync.{key} 不认识，或者不是 true / false"
+msgstr "sync.{key} 不认识，或者不是 true / false"
 
 #: src/analysis/script/definition.ts
 msgid "title 要是 1 到 {MAX_TITLE} 个字的名字"
@@ -417,6 +477,10 @@ msgstr "关闭"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
 msgstr "最低"
+
+#: src/workspace/workspace-spec.ts
+msgid "最多 {MAX_PANES} 格，这份有 {panes} 格"
+msgstr "最多 {MAX_PANES} 格，这份有 {panes} 格"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "最大挂单在 {level}（买单），量 {size}"
@@ -1558,6 +1622,10 @@ msgstr "行情没取到（{0}）。不用成交价顶替。"
 #: src/panels/journal/trip-excursion-view.ts
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
+
+#: src/workspace/workspace-spec.ts
+msgid "规格要是一个对象：要有 layout，可带 name、sync"
+msgstr "规格要是一个对象：要有 layout，可带 name、sync"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "解锁"

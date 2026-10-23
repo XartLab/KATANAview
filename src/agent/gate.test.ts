@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import { beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { agentKey, RESOURCE_INFO, RESOURCES, type Level, type Levels } from '../connections/agent-permissions'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import { summarizeDenials } from '../connections/agent-denials'
+import { activateLocale } from '../i18n/i18n'
 import { log } from '../logging/log'
 import {
   emptyWorkspaceState,
@@ -65,6 +66,7 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   pending: { args: [] },
   permissions: { args: [] },
   addPanel: { args: ['chart'], ask: 'trial' },
+  setWorkspace: { args: [{ layout: { panels: [{ kind: 'chart' }] } }], ask: 'trial' },
   exec: { args: [widgetId, { type: 'tool', id: 'screenshot', hidden: true }], ask: 'trial' },
   watchlist: { args: [{ type: 'create', name: '主力' }], ask: 'queued' },
   symbolFavorite: { args: [{ type: 'set', base: 'BTC', on: true }], ask: 'queued' },
@@ -91,6 +93,7 @@ const kindOf = (result: unknown): 'denied' | 'trial' | 'queued' | 'ran' => {
   return r?.code === 'denied' ? 'denied' : r?.status === 'pending' ? 'queued' : r?.status === 'trial' ? 'trial' : 'ran'
 }
 
+beforeAll(() => activateLocale('zh-CN'))
 beforeEach(() => log.clear())
 
 describe('window.katana 的形状', () => {
@@ -398,6 +401,60 @@ describe('试穿（决策记录 0037）', () => {
     controller.setAgentGrant('script:a', { levels: { panels: 'deny' } })
     expect(controller.store.state.trial).toBeNull()
     expect(hiddenTools(controller, widgetId)).toEqual([])
+  })
+})
+
+describe('一次交出整个工作区（#659）', () => {
+  const desk = {
+    name: '复盘台',
+    layout: {
+      split: 'row',
+      children: [
+        { panels: [{ kind: 'watchlist', group: 'A' }] },
+        {
+          split: 'column',
+          children: [{ panels: [{ kind: 'chart', group: 'A' }] }, { panels: [{ kind: 'dom', group: 'A' }] }],
+        },
+      ],
+    },
+  }
+
+  it('先问：三格一起试穿、都带标记；接受后存档里是这三格，联动组里换品种三格都跟着', async () => {
+    const { connect, controller, storage } = await setup()
+    const agent = connect('a', { panels: 'ask' })
+    const tried = agent.setWorkspace(desk) as { status: string; ids: string[] }
+    expect(tried.status).toBe('trial')
+    expect(controller.store.state.trial?.marked).toEqual(tried.ids)
+    expect(controller.activeWorkspace().name).toBe('复盘台')
+    controller.acceptTrial()
+    const saved = createConsoleController(storage).activeWorkspace()
+    expect(saved.name).toBe('复盘台')
+    expect(saved.layout.panes.map((pane) => pane.widgets.map((widget) => [widget.kind, widget.group]))).toEqual([
+      [['watchlist', 'A']],
+      [['chart', 'A']],
+      [['dom', 'A']],
+    ])
+    const chart = tried.ids[1]
+    controller.panelAction(chart, { type: 'symbol', symbol: 'BTCUSDT@binance' })
+    expect(controller.activeWorkspace().layout.panes.map((pane) => pane.widgets[0].symbol)).toEqual([
+      'BTCUSDT@binance',
+      'BTCUSDT@binance',
+      'BTCUSDT@binance',
+    ])
+  })
+
+  it('规格不对：什么都不改、不进待确认，列出每一处原因', async () => {
+    const { connect, controller } = await setup()
+    const agent = connect('a', { panels: 'ask' })
+    const before = controller.store.state.workspace
+    const result = agent.setWorkspace({ layout: { panels: [{ kind: 'nope' }] } })
+    expect(result).toMatchObject({
+      ok: false,
+      problems: ['layout.panels[0].kind 没有这种面板：nope（可用的见 catalog()）'],
+    })
+    expect(controller.store.state.workspace).toBe(before)
+    expect(controller.store.state.trial).toBeNull()
+    expect(controller.proposals.store.state.items).toEqual([])
   })
 })
 

@@ -42,7 +42,7 @@ export type Refused = { ok: false; code: 'denied' | 'queue-full'; message: strin
 /** 「先问」：已经进了待确认，等人接受；之后用 pending() 看结果。 */
 export type Queued = { ok: true; status: 'pending'; id: string; message: string }
 /** 「先问」档下改面板：已经画在工作台上试穿，人接受才进存档（决策记录 0037）。 */
-export type Tried = { ok: true; status: 'trial'; message: string; widgetId?: string }
+export type Tried = { ok: true; status: 'trial'; message: string; widgetId?: string; ids?: string[] }
 
 export type AgentHandle<T extends SpecTree = typeof OPS> = {
   [K in keyof T]: T[K] extends ReadSpec<infer A extends unknown[], infer R>
@@ -133,7 +133,7 @@ export function createGate(controller: ConsoleController) {
         if (resource === 'panels' && only) {
           const tried = controller.tryOn(
             { agent: key, agentName: identity.name, workspaceId: only },
-            () => execute() as ActionResult & { widgetId?: string },
+            () => execute() as ActionResult & { widgetId?: string; ids?: string[] },
             writeSpec.mark?.(...args),
           )
           if (tried) {
