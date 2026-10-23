@@ -224,7 +224,14 @@ describe('数据集', () => {
   it('能力声明里有 cn.snapshot 与 cn.indices', () => {
     const info = ashareInfo()
     expect(info.capabilities.query?.ok).toBe(true)
-    expect(info.datasets?.map((spec) => spec.id)).toEqual(['cn.snapshot', 'cn.indices'])
+    expect(info.datasets?.map((spec) => spec.id)).toEqual([
+      'cn.limitUp',
+      'cn.broken',
+      'cn.limitDown',
+      'cn.prevLimitUp',
+      'cn.snapshot',
+      'cn.indices',
+    ])
   })
 
   it('全市场快照：只有股票（ETF、指数不进），单位换成元与股，带板块；asOf 是行情时间', async () => {
@@ -276,6 +283,6 @@ describe('数据集', () => {
     await expect(source.query!('cn.snapshot', { venue: 'nyse' }, signal)).rejects.toMatchObject({
       code: 'invalid_request',
     })
-    await expect(source.query!('cn.limitUp', {}, signal)).rejects.toMatchObject({ code: 'not_found' })
+    await expect(source.query!('cn.unknown', {}, signal)).rejects.toMatchObject({ code: 'not_found' })
   })
 })

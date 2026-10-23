@@ -5,10 +5,15 @@
 // - 403 不重试：上游的风控拒绝，接着发只会被封得更久（#447 调研笔记第 2 节）。熔断照样计数。
 // 这些都是公开网页接口，不是官方 API，随时会变；格式不对一律当失败报原因（UpstreamError），不猜。
 
+/** 失败是哪一种（数据集取不到时原样变成线上的原因码，#441）：超时、格式变了、别的。 */
+export type UpstreamFailure = 'timeout' | 'format_changed' | 'error'
+
 export class UpstreamError extends Error {
-  constructor(message: string) {
+  readonly failure: UpstreamFailure
+  constructor(message: string, failure: UpstreamFailure = 'error') {
     super(message)
     this.name = 'UpstreamError'
+    this.failure = failure
   }
 }
 
@@ -76,11 +81,11 @@ export function createProvider(options: ProviderOptions): Provider {
   let reason: string | null = null
   let until = 0
 
-  const fail = (text: string): never => {
+  const fail = (text: string, failure: UpstreamFailure = 'error'): never => {
     failures += 1
     reason = text
     if (failures >= failLimit) until = now() + coolMs
-    throw new UpstreamError(`${options.name}：${text}`)
+    throw new UpstreamError(`${options.name}：${text}`, failure)
   }
 
   async function send(url: string, init: RequestInit, allowMissing: boolean): Promise<Uint8Array | null> {
@@ -99,7 +104,9 @@ export function createProvider(options: ProviderOptions): Provider {
       response = await fetcher(url, { headers: { ...options.headers, ...init.headers }, signal })
     } catch (error) {
       if (init.signal?.aborted) throw error
-      return fail(timeout.aborted ? '请求超时' : `连不上（${error instanceof Error ? error.message : String(error)}）`)
+      return timeout.aborted
+        ? fail('请求超时', 'timeout')
+        : fail(`连不上（${error instanceof Error ? error.message : String(error)}）`)
     } finally {
       last = now()
     }
@@ -122,7 +129,9 @@ export function createProvider(options: ProviderOptions): Provider {
     try {
       if (body) value = parse(body)
     } catch (error) {
-      return fail(error instanceof UpstreamError ? error.message : '返回的不是认得的格式，接口可能变了')
+      return error instanceof UpstreamError
+        ? fail(error.message, error.failure)
+        : fail('返回的不是认得的格式，接口可能变了', 'format_changed')
     }
     failures = 0
     reason = null
@@ -138,4 +147,5 @@ export function createProvider(options: ProviderOptions): Provider {
 }
 
 /** 上游回的东西形状不对：报原因，参与熔断由调用方的 provider 记（这里只造错误）。 */
-export const malformed = (what: string): UpstreamError => new UpstreamError(`${what}的格式不对，接口可能变了`)
+export const malformed = (what: string): UpstreamError =>
+  new UpstreamError(`${what}的格式不对，接口可能变了`, 'format_changed')

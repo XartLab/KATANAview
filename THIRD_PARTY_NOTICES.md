@@ -65,6 +65,12 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   drag rules, scenes and their canvas renderer. `packages/chart/src/primitives/drawings.ts` and `drawing-coords.ts` are
   adapted from its runtime. Each of these files names its source in its header (`SPDX-License-Identifier:
   AGPL-3.0-only AND MIT`), and the full MIT license text is in [`packages/chart/NOTICE`](packages/chart/NOTICE).
+- **A-share limit-up pools** in
+  [`packages/service/src/exchanges/ashare/pools.ts`](packages/service/src/exchanges/ashare/pools.ts) adapt the Eastmoney
+  endpoint paths, sort parameters and row field mapping of [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6
+  (`src/providers/eastmoney/topicData.ts`, ISC License, Copyright (c) 2025 chengzuopeng). The file header
+  (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency: its
+  request layer turns upstream errors into empty tables, which our data contract does not allow.
 
 There is no other vendored third-party source. The repository does not contain the TradingView Charting Library or its
 licensed vendor bundle. TradingView, ATAS and OpenMarket were used as references for behavior and layout; the
