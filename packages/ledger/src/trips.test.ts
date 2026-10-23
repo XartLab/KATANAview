@@ -53,6 +53,9 @@ describe('一笔交易：空仓到空仓', () => {
       pnlCurrency: 'USDT',
       fees: [{ currency: 'USDT', amount: '1' }],
       net: '2',
+      // 成交额：每一步 数量 × 乘数 × 价格 加起来，开仓价与平仓价各算一次（统计按品种看资金分布用，#579）
+      notional: '403',
+      notionalCurrency: 'USDT',
       flags: [],
     })
     expect(trip.steps.map((s) => [s.fillId, s.effect, s.qty, s.price, s.qtyAfter])).toEqual([

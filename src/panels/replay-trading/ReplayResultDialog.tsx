@@ -10,6 +10,7 @@ import {
   type Ledger,
   type Account,
   type InstrumentSpec,
+  type Trip,
 } from '@katanaview/ledger'
 import { zonedClock } from '../../time/clock'
 import { Button } from '../../ui/Button'
@@ -47,7 +48,14 @@ export function ReplayResultDialog({
     ? ((ledger.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.id === ended.accountId) ?? null)
     : null
   const zone = zoneFor(account?.replay?.instrument ?? null)
-  const report = account ? buildReplayReport(account, ledger.journalRows(), { clock: zonedClock(zone) }) : null
+  const report = account
+    ? buildReplayReport(
+        account,
+        ledger.queryAll({ kind: 'trips', account: account.id }) as Trip[],
+        ledger.journalRows(),
+        { clock: zonedClock(zone) },
+      )
+    : null
   const close = () => execution.dismissEnded()
   const open = ended !== null && account !== null && report !== null
   const held = account ? execution.positions(account.id).filter((position) => !dec(position.qty).isZero()) : []
