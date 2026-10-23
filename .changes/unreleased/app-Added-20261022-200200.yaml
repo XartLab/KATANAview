@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A-share public data connection.** Connections now list \"A 股公开数据\": free, no key. It covers Shanghai, Shenzhen and Beijing stocks, ETFs and indices, with symbols written as `600519@sse`, `000001@szse` or `920992@bse`. Charts show unadjusted daily, weekly and monthly bars plus 1 to 60 minute bars (minute history only goes back about 320 bars), and the watchlist shows live prices with the exchange's previous close. The data comes from public web pages of Tencent, East Money and TDX, which can change without notice; failures show the reason instead of sample data."
+time: 2026-10-22T20:02:00Z
