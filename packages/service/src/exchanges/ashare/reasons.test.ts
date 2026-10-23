@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { WireError, type ServiceClock } from '@katanaview/market/wire'
 import { startFakeAshare } from '../../dev/fake-ashare.ts'
-import { createProvider, UpstreamError } from './http.ts'
+import { createProvider, UpstreamError } from '../http.ts'
 import { ashareAdapter } from './index.ts'
 import { createThs, parseThsPage } from './ths.ts'
 

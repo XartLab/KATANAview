@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { fakePackage, FAKE_SECURITIES, fakeDay } from '../../dev/fake-ashare.ts'
 import { parseKlines } from './eastmoney.ts'
-import { UpstreamError } from './http.ts'
+import { UpstreamError } from '../http.ts'
 import { dailyBarTime, marketHours, minuteBarTime, periodOf } from './periods.ts'
 import { kindOf, parseRef, toInstrument, volumeScale } from './symbols.ts'
 import { parsePackage } from './tdx-package.ts'
