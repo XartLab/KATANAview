@@ -98,6 +98,7 @@ import '../../src/styles/panel.css'
 import '../../src/styles/symbol.css'
 import '../../src/styles/chat.css'
 import '../../src/styles/graphite.css'
+import { applyScriptLibraryAction, type SavedScript } from '../../src/analysis/script/library'
 
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
@@ -314,6 +315,8 @@ const workspaces = [
   ownWorkspace,
 ]
 // 自选列表、告警、别的面板的图层照应用一样走同一个纯函数，改了就更新这份（不存）。
+/** 我的脚本的编号（存一个加一）。 */
+let savedScripts = 0
 const store = createStore({
   prefs: {
     indicatorFavorites: [] as string[],
@@ -335,6 +338,7 @@ const store = createStore({
     hotkeys: {},
     language: 'zh-CN' as const,
     replayTemplates: [] as ReplayTemplate[],
+    scripts: [] as SavedScript[],
   },
   workspace: { workspaces },
 })
@@ -387,6 +391,12 @@ const host: PanelHost = {
     if (!next) return { ok: false, message: 'full' }
     setPrefs({ replayTemplates: next })
     return { ok: true }
+  },
+  scriptLibraryAction: (action) => {
+    const result = applyScriptLibraryAction(store.state.prefs.scripts, action, () => `s-${++savedScripts}`)
+    if (!result.ok) return result
+    setPrefs({ scripts: result.list })
+    return result.id ? { ok: true, id: result.id } : { ok: true }
   },
   removeReplayTemplate: (name) =>
     setPrefs({ replayTemplates: store.state.prefs.replayTemplates.filter((item) => item.name !== name) }),
@@ -868,6 +878,8 @@ export type PanelHarness = {
   savedReplay(): ReplaySave | null
   /** 偏好里存着的回放模板。 */
   replayTemplates(): ReplayTemplate[]
+  /** 我的脚本（个人偏好里存的指标脚本）。 */
+  scripts(): SavedScript[]
 }
 
 const harness: PanelHarness = {
@@ -950,6 +962,7 @@ const harness: PanelHarness = {
   },
   savedReplay: () => store.state.workspace.workspaces.find((item) => item.id === 'harness')?.replay ?? null,
   replayTemplates: () => store.state.prefs.replayTemplates,
+  scripts: () => store.state.prefs.scripts,
   async settle() {
     await document.fonts.ready
     paintHost.invalidateAll()
