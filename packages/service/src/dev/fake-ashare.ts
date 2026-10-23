@@ -372,8 +372,15 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       // 照新浪 hfq.js 的写法（JS 赋值、最新在前）：600519 有两次除权，别的没有因子。
       const symbol = url.pathname.split('/')[2]
       const data =
-        symbol === 'sh600519' ? '{d:"2025-06-26",f:"8.5"},{d:"2024-06-19",f:"8.2"},{d:"1900-01-01",f:"1"}' : ''
-      return send(response, 200, `var ${symbol}hfq={total:${data ? 3 : 0},data:[${data}]}\n`, 'application/javascript')
+        symbol === 'sh600519'
+          ? '{"d":"2025-06-26", "f":"8.5"},{"d":"2024-06-19", "f":"8.2"},{"d":"1900-01-01", "f":"1"}'
+          : ''
+      return send(
+        response,
+        200,
+        `var ${symbol}hfq={"total":${data ? 3 : 0},"data":[${data}]}\n/* c2luYQ== */`,
+        'application/x-javascript',
+      )
     }
     if (upstream === 'tdx') {
       const ymd = url.pathname.slice('/tdx/'.length, -'.zip'.length)
