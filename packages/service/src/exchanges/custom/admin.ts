@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 按配置接的数据源（#450 第 3 步）的管理接口，HTTP，过的关同交易所密钥（credential-admin.ts）：只给 ui 角色。
 //   GET    /data-sources          全部连接：id、名字、配置原文、数据集、要不要 token、存没存 token
-//   PUT    /data-sources/<id>     存配置（请求体 {text}）；路径的 id 要和配置里的一样。校验不过 422 带问题清单
+//   POST   /data-sources          新加一个连接（请求体 {text}），id 取配置里的；已经有这个 id 回 409，免得新加的悄悄盖掉旧的
+//   PUT    /data-sources/<id>     改配置（请求体 {text}）；路径的 id 要和配置里的一样。校验不过 422 带问题清单
 //   DELETE /data-sources/<id>     删连接，连同它的 token
 //   POST   /data-sources/preview  试取一次（{text, dataset, params?, token?}）：用没存的配置也能试；没给 token 用已存的
 // token 走 /credentials/<id>（同交易所密钥那一族）：存进保险箱，名字 source-<id>；回答里只说存没存，不回显。
@@ -115,10 +116,27 @@ export function createDataSourceAdmin(
     }
   }
 
+  async function textOf(request: IncomingMessage): Promise<string | null> {
+    const { text } = ((await readJson(request, MAX_CONFIG_BODY)) ?? {}) as { text?: unknown }
+    return typeof text === 'string' ? text : null
+  }
+
+  async function save(text: string): Promise<AdminReply> {
+    const saved = await custom.save(text)
+    if (!saved.ok) return { status: 422, body: { error: 'invalid_config', problems: saved.problems } }
+    return { status: 200, body: list().find((item) => item.id === saved.config.id) }
+  }
+
   async function route(request: IncomingMessage, pathname: string): Promise<AdminReply> {
     if (pathname === DATA_SOURCES_PATH) {
       if (request.method === 'GET') return { status: 200, body: list() }
-      return { status: 405, body: { error: 'method_not_allowed' } }
+      if (request.method !== 'POST') return { status: 405, body: { error: 'method_not_allowed' } }
+      const text = await textOf(request)
+      if (text === null) return { status: 400, body: { error: 'invalid', message: 'text is required' } }
+      const peek = parseConfig(text)
+      if (peek.ok && custom.config(peek.config.id))
+        return { status: 409, body: { error: 'exists', message: `${peek.config.id} already exists` } }
+      return save(text)
     }
     const id = pathname.slice(DATA_SOURCES_PATH.length + 1)
     if (id === 'preview') {
@@ -126,14 +144,12 @@ export function createDataSourceAdmin(
       return preview(await readJson(request, MAX_CONFIG_BODY))
     }
     if (request.method === 'PUT') {
-      const { text } = ((await readJson(request, MAX_CONFIG_BODY)) ?? {}) as { text?: unknown }
-      if (typeof text !== 'string') return { status: 400, body: { error: 'invalid', message: 'text is required' } }
+      const text = await textOf(request)
+      if (text === null) return { status: 400, body: { error: 'invalid', message: 'text is required' } }
       const peek = parseConfig(text)
       if (peek.ok && peek.config.id !== id)
         return { status: 400, body: { error: 'invalid', message: 'the id in the path differs from the config' } }
-      const saved = await custom.save(text)
-      if (!saved.ok) return { status: 422, body: { error: 'invalid_config', problems: saved.problems } }
-      return { status: 200, body: list().find((item) => item.id === id) }
+      return save(text)
     }
     if (request.method === 'DELETE') {
       if (!(await custom.remove(id))) return { status: 404, body: { error: 'not_found' } }

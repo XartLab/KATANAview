@@ -88,6 +88,11 @@ msgstr "{count} 个组件，没有用平台函数"
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
 msgstr "{halted}；确认后在本机跑 engine --resume 再重启节点"
 
+#. placeholder {0}: failure.message
+#: src/shell/CustomSourceEditor.tsx
+msgid "{head}：{0}"
+msgstr "{head}：{0}"
+
 #: src/ui/DateTimeInput.tsx
 msgid "{label}的日历"
 msgstr "{label}的日历"
@@ -139,6 +144,34 @@ msgstr "{used} 笔复盘在用"
 msgid "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}"
 msgstr "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}"
 
+#: src/connections/custom-sources.ts
+msgid "{where}：{detail}"
+msgstr "{where}：{detail}"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：{detail} 已经对上了另一个上游字段"
+msgstr "{where}：{detail} 已经对上了另一个上游字段"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：{detail} 要写明上游的写法（单位、时间或代码格式）"
+msgstr "{where}：{detail} 要写明上游的写法（单位、时间或代码格式）"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：写法只能是 {detail}"
+msgstr "{where}：写法只能是 {detail}"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：必须映射 {detail}"
+msgstr "{where}：必须映射 {detail}"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：标准数据集没有参数 {detail}"
+msgstr "{where}：标准数据集没有参数 {detail}"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：标准数据集里没有字段 {detail}"
+msgstr "{where}：标准数据集里没有字段 {detail}"
+
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "「{0}」的新名字"
@@ -163,6 +196,10 @@ msgstr "Agent 给的参数："
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "Agent 给的指标脚本"
 msgstr "Agent 给的指标脚本"
+
+#: src/connections/custom-sources.ts
+msgid "id {detail} 是内置数据源的，换一个"
+msgstr "id {detail} 是内置数据源的，换一个"
 
 #: src/analysis/script/definition.ts
 msgid "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
@@ -192,6 +229,18 @@ msgstr "source 要是脚本的源码"
 msgid "title 要是 1 到 {MAX_TITLE} 个字的名字"
 msgstr "title 要是 1 到 {MAX_TITLE} 个字的名字"
 
+#: src/shell/CustomSourcesPane.tsx
+msgid "token 已保存"
+msgstr "token 已保存"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "Token（可选）"
+msgstr "Token（可选）"
+
+#: src/connections/custom-sources.ts
+msgid "YAML 写得不对：{detail}"
+msgstr "YAML 写得不对：{detail}"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "一直留着，点 × 或「全部关掉」才收"
 msgstr "一直留着，点 × 或「全部关掉」才收"
@@ -203,6 +252,10 @@ msgstr "一笔交易是从空仓开仓、到回到空仓的一个来回（加仓
 #: src/ui/DateTimeInput.tsx
 msgid "上个月"
 msgstr "上个月"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "上游没取到"
+msgstr "上游没取到"
 
 #: src/ui/DateTimeInput.tsx
 msgid "下个月"
@@ -216,6 +269,10 @@ msgstr "不是合法的 JSON：{0}"
 #: src/shell/AlertSettingsPage.tsx
 msgid "不生效的也画，颜色淡、不能拖"
 msgstr "不生效的也画，颜色淡、不能拖"
+
+#: src/shell/CustomSourcesPane.tsx
+msgid "不要 token"
+msgstr "不要 token"
 
 #: src/panels/chart/object-rows.ts
 msgid "主图价格轴"
@@ -251,6 +308,10 @@ msgstr "从头开始"
 msgid "从头开始「{0}」"
 msgstr "从头开始「{0}」"
 
+#: src/shell/CustomSourceEditor.tsx
+msgid "从文件导入"
+msgstr "从文件导入"
+
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
 msgid "从期初持仓开始：开仓价是对账单给的，不是真实成交。"
@@ -270,6 +331,7 @@ msgid "价格"
 msgstr "价格"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/shell/CustomSourceEditor.tsx
 msgid "保存"
 msgstr "保存"
 
@@ -397,8 +459,14 @@ msgstr "创业板"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/shell/CustomSourcesPane.tsx
 msgid "删除"
 msgstr "删除"
+
+#. placeholder {0}: item.name
+#: src/shell/CustomSourcesPane.tsx
+msgid "删除 {0}"
+msgstr "删除 {0}"
 
 #. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
@@ -503,8 +571,15 @@ msgstr "参数 {index} 的 type 只能是 {0}"
 msgid "参数（加到图上后在图层设置里调）："
 msgstr "参数（加到图上后在图层设置里调）："
 
+#. placeholder {0}: preview.total
+#. placeholder {1}: preview.rows.length
+#: src/shell/CustomSourceEditor.tsx
+msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
+msgstr "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
 msgid "取消"
 msgstr "取消"
@@ -679,6 +754,10 @@ msgstr "实盘"
 msgid "对象树"
 msgstr "对象树"
 
+#: src/shell/CustomSourcesPane.tsx
+msgid "导出"
+msgstr "导出"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "就绪"
 msgstr "就绪"
@@ -694,6 +773,10 @@ msgstr "已了结"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "已保存"
 msgstr "已保存"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "已保存一份（不再显示），填了就换掉"
+msgstr "已保存一份（不再显示），填了就换掉"
 
 #: src/connections/engine.ts
 #: src/panels/run-center/run-center-model.ts
@@ -759,6 +842,10 @@ msgstr "已用 {used} / {cap}"
 #: src/panels/journal/trip-review-view.ts
 msgid "已经有叫「{trimmed}」的错误类型"
 msgstr "已经有叫「{trimmed}」的错误类型"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "已经有这个 id 的数据源，要改请在列表里点「改」"
+msgstr "已经有这个 id 的数据源，要改请在列表里点「改」"
 
 #: src/panels/chart/chart-summary.ts
 msgid "已退出读数模式"
@@ -929,6 +1016,10 @@ msgstr "按下新的组合键（Esc 取消，Backspace 清除）"
 msgid "按逐笔算"
 msgstr "按逐笔算"
 
+#: src/shell/CustomSourcesPane.tsx
+msgid "按配置接的数据源"
+msgstr "按配置接的数据源"
+
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "按错误类型"
 msgstr "按错误类型"
@@ -945,12 +1036,21 @@ msgstr "搜索：动作名或键，如 截图、Alt+R"
 msgid "搜索快捷键"
 msgstr "搜索快捷键"
 
+#: src/shell/CustomSourcesPane.tsx
+msgid "改"
+msgstr "改"
+
 #. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
 #: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "改名：{0}"
 msgstr "改名：{0}"
+
+#. placeholder {0}: editing.name
+#: src/shell/CustomSourceEditor.tsx
+msgid "改数据源 {0}"
+msgstr "改数据源 {0}"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "改键"
@@ -1039,6 +1139,15 @@ msgstr "未选品种"
 msgid "未配置"
 msgstr "未配置"
 
+#: src/shell/CustomSourceEditor.tsx
+msgid "本机服务不认这个界面（服务重启过？）"
+msgstr "本机服务不认这个界面（服务重启过？）"
+
+#. placeholder {0}: reply.status
+#: src/connections/custom-sources.ts
+msgid "本机服务回了 {0}"
+msgstr "本机服务回了 {0}"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "本机服务没有回应"
 msgstr "本机服务没有回应"
@@ -1059,6 +1168,10 @@ msgstr "本机服务没有配外部引擎"
 #: src/shell/ReplaySettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和改历史缓存。"
 msgstr "本机服务没连上：连上以后才能看和改历史缓存。"
+
+#: src/connections/custom-sources.ts
+msgid "本机服务的回答形状不对"
+msgstr "本机服务的回答形状不对"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "本笔成交"
@@ -1131,6 +1244,10 @@ msgstr "正在读…"
 msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
 msgstr "正在连引擎桥 {0}：引擎要先在本机跑起来"
 
+#: src/shell/CustomSourceEditor.tsx
+msgid "正在问本机服务…"
+msgstr "正在问本机服务…"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "比较的品种"
 msgstr "比较的品种"
@@ -1138,6 +1255,10 @@ msgstr "比较的品种"
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "没人用"
 msgstr "没人用"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "没办成"
+msgstr "没办成"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "没存上"
@@ -1150,6 +1271,10 @@ msgstr "没有买单"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有余额"
 msgstr "没有余额"
+
+#: src/shell/CustomSourcesPane.tsx
+msgid "没有内置的 A 股数据源时，写一份配置把自己的接口接进来：映射到标准数据集，存好就和内置的一样用。"
+msgstr "没有内置的 A 股数据源时，写一份配置把自己的接口接进来：映射到标准数据集，存好就和内置的一样用。"
 
 #: src/panels/dom/dom-summary.ts
 msgid "没有卖单"
@@ -1179,6 +1304,10 @@ msgstr "没有持仓"
 msgid "没有挂单"
 msgstr "没有挂单"
 
+#: src/connections/custom-sources.ts
+msgid "没有标准数据集 {detail}"
+msgstr "没有标准数据集 {detail}"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "没有符合过滤条件的交易"
 msgstr "没有符合过滤条件的交易"
@@ -1203,6 +1332,15 @@ msgstr "浮动盈亏"
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "添加"
 msgstr "添加"
+
+#: src/shell/CustomSourceEditor.tsx
+#: src/shell/CustomSourcesPane.tsx
+msgid "添加数据源"
+msgstr "添加数据源"
+
+#: src/shell/CustomSourcesPane.tsx
+msgid "清 token"
+msgstr "清 token"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "清空历史缓存"
@@ -1257,8 +1395,14 @@ msgid "研究"
 msgstr "研究"
 
 #: src/panels/chart/MyScripts.tsx
+#: src/shell/CustomSourcesPane.tsx
 msgid "确认删除"
 msgstr "确认删除"
+
+#. placeholder {0}: item.name
+#: src/shell/CustomSourcesPane.tsx
+msgid "确认删除 {0}"
+msgstr "确认删除 {0}"
 
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -1319,6 +1463,10 @@ msgstr "管理错误类型…"
 msgid "类型"
 msgstr "类型"
 
+#: src/shell/CustomSourceEditor.tsx
+msgid "粘贴数据源的配置：id、name、auth，和 datasets 下每个标准数据集的 url、response_path、field_map、formats"
+msgstr "粘贴数据源的配置：id、name、auth，和 datasets 下每个标准数据集的 url、response_path、field_map、formats"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "系统通知"
 msgstr "系统通知"
@@ -1330,6 +1478,10 @@ msgstr "绘图"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "给模板起个名字"
+
+#: src/shell/CustomSourcesPane.tsx
+msgid "缺 token"
+msgstr "缺 token"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。"
@@ -1375,6 +1527,18 @@ msgstr "触发时也弹一条系统通知，页面在后台也看得到"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "计划"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "试取一次"
+msgstr "试取一次"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "试取的数据集"
+msgstr "试取的数据集"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "试取结果"
+msgstr "试取结果"
 
 #: src/panels/chart/chart-summary.ts
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
@@ -1447,6 +1611,10 @@ msgstr "还没有交易"
 msgid "还没有成交"
 msgstr "还没有成交"
 
+#: src/shell/CustomSourcesPane.tsx
+msgid "还没有按配置接的数据源"
+msgstr "还没有按配置接的数据源"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "还没有模板：开始一段回放后在这里存。"
 msgstr "还没有模板：开始一段回放后在这里存。"
@@ -1514,6 +1682,11 @@ msgstr "进行中"
 msgid "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
 msgstr "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
 
+#: src/connections/custom-sources.ts
+#: src/shell/CustomSourceEditor.tsx
+msgid "连不上本机服务"
+msgstr "连不上本机服务"
+
 #: src/ui/use-badge-names.ts
 msgid "退市风险警示"
 msgstr "退市风险警示"
@@ -1525,6 +1698,15 @@ msgstr "退役"
 #: src/ui/DateTimeInput.tsx
 msgid "选{label}的日期"
 msgstr "选{label}的日期"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "配置（YAML）"
+msgstr "配置（YAML）"
+
+#. placeholder {0}: failure.problems.length
+#: src/shell/CustomSourceEditor.tsx
+msgid "配置有 {0} 处要改"
+msgstr "配置有 {0} 处要改"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "锁定"

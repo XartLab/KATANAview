@@ -9,6 +9,7 @@ import type { ConnectionsPage } from '../panels/kit/types'
 import type { ConsoleController } from '../workspace/store'
 import { AccountsPane } from './AccountsPane'
 import { AgentsPane } from './AgentsPane'
+import { CustomSourcesPane } from './CustomSourcesPane'
 import { DataSourcesPane } from './DataSourcesPane'
 import { useLocalService, useServiceLink } from './LocalServiceStatus'
 
@@ -127,6 +128,7 @@ function ConnectionsBody({
             <>
               <p className="kc-conn-lead">选择要连接的行情来源。连上以后，图表、自选和盘口才有数据。</p>
               <DataSourcesPane cards={cards} service={service} link={link} onToggle={onToggle} />
+              <CustomSourcesPane />
             </>
           )}
           {current === 'accounts' && <AccountsPane />}
