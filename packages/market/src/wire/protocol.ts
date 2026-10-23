@@ -114,8 +114,18 @@ export const sourceInfoSchema = z.object({
   /** 最早有数据的时刻（毫秒 epoch）。 */
   firstTime: z.number().finite(),
   state: z.enum(SOURCE_STATES),
-  /** 没写的能力就是没有（等同 { ok: false }）。 */
-  capabilities: z.record(z.enum(CAPABILITY_IDS), capabilitySchema),
+  /**
+   * 没写的能力就是没有（等同 { ok: false }）。不认识的能力键丢掉、不拒收整个数据源：加能力键不升协议版本，
+   * 更新的服务多声明一项，这一版的界面照样认得这个数据源（#623 上 Codex 的提醒）。
+   */
+  capabilities: z
+    .record(z.string(), capabilitySchema)
+    .transform(
+      (all) =>
+        Object.fromEntries(
+          Object.entries(all).filter(([id]) => (CAPABILITY_IDS as readonly string[]).includes(id)),
+        ) as Partial<Record<CapabilityId, Capability>>,
+    ),
   /** 回放里各类产品的历史；没写的产品（和没写这一项的数据源，如模拟市场）回放时逐笔全程都有。 */
   replayHistory: z.array(replayHistorySchema).max(16).optional(),
   /** 能提供的数据集（能力 query）；没写就是没有。 */

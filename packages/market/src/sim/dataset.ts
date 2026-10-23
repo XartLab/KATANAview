@@ -7,7 +7,7 @@ import { WireError } from '../wire/protocol'
 
 // 模拟市场的数据集（#441）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
 // 一张「涨跌排行」：模拟品种按 24 小时涨跌幅从大到小，数全由时钟算出来（simQuote），同一时刻取两次逐项相等，分析层与浏览器测试拿它当夹具。
-// 要的日子在模拟时钟的今天之后时回 not_ready（数据还没出），用来测「取不到」的原因传到前端。
+// 要的日子在模拟时钟的今天之后时回 not_ready（数据还没出），之前的回 source_unsupported（模拟只有当天的），用来测「取不到」的原因传到前端。
 // 名字与列名用英文（新文件不进 i18n 允许清单，决策记录 0034）；取不到的原因照服务现在的写法用中文，前端原样显示。
 
 const DAY = 86_400_000
@@ -55,9 +55,15 @@ export async function querySimDataset(
   const { count, date } = parsed.data as { count?: number; date?: string }
   const now = clock.now()
   const today = Math.floor(now / DAY) * DAY
-  if (date !== undefined && Date.parse(`${date}T00:00:00Z`) > today) {
+  const day = date === undefined ? today : Date.parse(`${date}T00:00:00Z`)
+  // 模拟只有今天的：今天之后的是还没出，今天之前的是没有（不拿今天的冒充那一天）。
+  if (day > today)
     throw new WireError('source_error', `${date} 的数据还没出`, { code: 'not_ready', text: `${date} 的数据还没出` })
-  }
+  if (day < today)
+    throw new WireError('source_error', `模拟行情只有当天的排行，没有 ${date} 的`, {
+      code: 'source_unsupported',
+      text: `模拟行情只有当天的排行，没有 ${date} 的`,
+    })
   const rows = SIM_INSTRUMENTS.flatMap((instrument) => {
     const quote = simQuote(instrument, now)
     return quote
