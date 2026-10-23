@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { expectPanel, openPanel } from './support'
+import { SIM1, expectPanel, openPanel } from './support'
 
 // OpenAlice 会话面板（#181），接模拟 Agent：它在页面里按脚本回话（思考、工具调用、流式写字，话里有「确认」时停在权限卡上）。
 // 截图只截停住的样子（等回答、写完），写字的过程用断言看。
@@ -102,4 +102,40 @@ test('alice-session-tool', async ({ page }) => {
   const [request] = await placed()
   expect(request).toMatchObject({ beside: expect.any(String), kind: 'analysis' })
   expect(JSON.parse(String(request.settings.definition)).title).toBe('涨跌与成交额')
+})
+
+test('alice-session-script', async ({ page }) => {
+  // 回复里的 katana-script 代码块画成脚本卡（决策记录 0036）：写清画什么，点「加到图上」，工作区里那张图加一个脚本图层、真的画出来。
+  await page.addInitScript((agent) => {
+    Object.assign(window, { harnessAgent: agent })
+  }, SIM_AGENT)
+  await openPanel(page, {
+    kind: 'aliceSession',
+    symbol: null,
+    width: 520,
+    height: 520,
+    peer: { kind: 'chart', symbol: SIM1 },
+  })
+  await input(page).fill('画一个均线指标')
+  await page.keyboard.press('Enter')
+  const card = page.getByRole('group', { name: '模拟 EMA 10' })
+  await expect(card).toBeVisible({ timeout: 10_000 })
+  await expect(card).toContainText('叠在主图上')
+  await expect(card).toContainText('EMA · line')
+  // 源码收着，不摊在对话里。
+  await expect(card.locator('pre')).not.toBeVisible()
+  const drawn = () =>
+    page.evaluate(
+      () =>
+        window.panelHarness
+          .chart('harness2')
+          ?.studyData()
+          .some((study) => study.id === 'added-1' && study.plots[0]?.values.some((value) => value !== null)) ?? false,
+    )
+  expect(await drawn()).toBe(false)
+  // 「已加到图上」看的是工作区里那张图存没存着这份脚本。
+  await card.getByRole('button', { name: '加到图上' }).click()
+  await expect(card.getByRole('button', { name: '已加到图上' })).toBeDisabled()
+  // 图上真的算出了这条线（第一次要下载编译器，给足时间）。
+  await expect.poll(drawn, { timeout: 30_000 }).toBe(true)
 })

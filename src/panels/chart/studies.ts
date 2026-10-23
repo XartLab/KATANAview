@@ -8,16 +8,13 @@ import {
   type StudyDef,
   type StudySpec,
 } from '@katanaview/chart'
-import { parseScript } from '../../analysis/script/definition'
+import { parseScript, SCRIPT_REF } from '../../analysis/script/definition'
 import { scriptError, scriptStudy } from '../../analysis/script/study'
 import type { Layer, LayerInput, LayerParams } from '../kit/types'
 import { compareViews, isCompare } from './compare'
 import { indicatorDef, requirementOf } from './indicators'
 
 // 图表面板的图层（指标实例）与 @katanaview/chart 指标引擎之间的映射：哪些能算、参数表、图例上的名字。
-
-/** 指标脚本图层的 ref（决策记录 0036）：定义文本在图层的 script 上。 */
-export const SCRIPT_REF = 'script'
 
 /** 图层对应的引擎指标：注册表里的，或指标脚本（定义合规时）；都不是是 undefined。 */
 export function layerDef(layer: Layer): StudyDef | undefined {

@@ -4,6 +4,9 @@ import { t } from '@lingui/core/macro'
 // 指标脚本的定义（决策记录 0036）：一段 AssemblyScript 源码 + 一份声明。声明说画什么（叠主图还是副图、每个输出槽画成什么、什么颜色），
 // 代码只往槽里写数。先校验声明，校验不过不编译。纯函数。
 
+/** 指标脚本图层的 ref：定义文本存在图层的 script 上（图表面板与对话里的脚本卡共用）。 */
+export const SCRIPT_REF = 'script'
+
 export const OUTPUT_KINDS = ['line', 'step', 'histogram', 'columns', 'circles', 'marker'] as const
 export type OutputKind = (typeof OUTPUT_KINDS)[number]
 
