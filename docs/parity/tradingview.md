@@ -651,7 +651,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 132 | Delete by middle-click | 中键删除（在画图上点鼠标中键） | 没有 | — | [#156] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 133 | Delete one Fib level | 删除单个斐波那契层级（Ctrl/Cmd 加中键点该层级） | 没有 | — | [#156] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 134 | Add alert on drawing | 在画图上设警报（线：Crossing / Crossing up / down / Greater / Less；通道：Entering / Exiting / Inside / Outside channel；矩形：Entering / Exiting / Inside / Outside rectangle；Anchored VWAP；Fib retracement；Trend-based fib extension） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
-| 135 | Object tree groups | 对象树分组（多选后 Create group；可命名、排序、批量改属性、整组显隐） | 没有 | 对象树「绘图」一节是空态 | [#156] | https://www.tradingview.com/blog/en/new-object-tree-15090/ |
+| 135 | Object tree groups | 对象树分组（多选后 Create group；可命名、排序、批量改属性、整组显隐） | 没有 | 对象树「绘图」一节逐个列出绘图，还不能多选、分组 | [#156] | https://www.tradingview.com/blog/en/new-object-tree-15090/ |
 | 136 | Create limit order (from position tool) | 从仓位工具下限价单（右键 Long/Short position → "Create limit order"，参数自动填入下单面板） | 等后端 | 要账户与下单 | [#172] | https://www.tradingview.com/blog/en/place-orders-via-the-drawings-11927/ |
 | 137 | Reverse position | 多空反转（Long/Short position 一键反向） | 没有 | 有入口：多头 / 空头仓位工具画不了 | [#156] | https://www.tradingview.com/support/solutions/43000744866-how-to-reverse-a-position-drawn-on-a-chart-with-the-long-or-short-position-tool/ |
 | 138 | Drawings persist per symbol | 画图跟着品种保存（换品种画图消失，换回来又出现） | 没有 | — | [#156] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
@@ -817,7 +817,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 44 | Trade button | 交易入口（Paper Trading 或已接入的券商） | 等后端 | 有入口：工具条「交易面板」只显示「连接您的交易账户」 | [#172] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 45 | Publish | 发布观点 | 没有 | 建议不做：TradingView 社区功能 | [#171] | https://www.tradingview.com/support/solutions/43000591338-publishing-and-updating-ideas/ |
 | 46 | Right toolbar panels | 右侧面板（Watchlist/Details/News、Alerts、Object tree & data window、Screeners、Pine Editor、Calendars、News Flow 等） | 部分 | 工作区里能开自选、告警等面板（分格，不是右侧栏）；没有新闻、日历、筛选器、脚本编辑器 | [#169] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
-| 47 | Object Tree | 对象树（列出图上的画图、指标、品种；可隐藏/显示/删除、分组、调图层顺序） | 部分 | 对象树：数据源、比较品种、指标，能显隐、移除（ObjectTreeDialog.tsx）；绘图一节空态；没有分组、图层顺序 | [#156] | https://www.tradingview.com/blog/en/new-object-tree-15090/ |
+| 47 | Object Tree | 对象树（列出图上的画图、指标、品种；可隐藏/显示/删除、分组、调图层顺序） | 部分 | 对象树（图表里的对话框和目录「对象树」面板，#633）：数据源、比较品种、指标、绘图，能显隐、移除，绘图能锁定、点名字在图上选中；没有分组、图层顺序 | [#156] | https://www.tradingview.com/blog/en/new-object-tree-15090/ |
 | 48 | Data Window | 数据窗口（与对象树同一面板） | 有 | 图右侧停靠的一栏：十字线那根（不在图上读最新一根）的日期与时间（分两行）、开高低收、涨跌、量，比较品种与各指标（含副图）的值；对象树是单独的对话框，不在同一栏里 | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 49 | Restore hidden objects | 恢复隐藏对象（在对象树里恢复） | 有 | 对象树和图例的眼睛按钮恢复显示 | — | https://www.tradingview.com/support/solutions/43000484389-how-to-restore-hidden-drawings-indicators-charts/ |
 | 50 | Crosshair cursor types | 光标类型（Cross、Dot、Arrow、Demonstration、Magic、Eraser，见 3.1） | 部分 | 工具条「鼠标」/ 绘图栏光标：十字线、圆点（指针是点，不画线）、箭头（系统箭头，不画线）；没有演示、魔术、橡皮擦 | [#156] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |

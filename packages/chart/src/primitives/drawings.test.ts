@@ -180,6 +180,21 @@ describe('绘图层', () => {
     expect(layer.removeSelected()).toBe(false)
   })
 
+  it('按 id 选中：选中的能删；隐藏的、不存在的选不中', () => {
+    const { layer } = setup()
+    layer.setTool('horizontal-line', true)
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 100, y: 200 })
+    const [first, second] = layer.drawings()
+    expect(layer.select(first.id)).toBe(true)
+    expect(layer.removeSelected()).toBe(true)
+    expect(layer.drawings().map((d) => d.id)).toEqual([second.id])
+    expect(layer.select('missing')).toBe(false)
+    layer.setDrawings([{ ...second, hidden: true }])
+    expect(layer.select(second.id)).toBe(false)
+    expect(layer.removeSelected()).toBe(false)
+  })
+
   it('隐藏全部：不画、点不中；锁定全部：能选中，不能拖、不能删', () => {
     const { layer, paint } = setup()
     layer.setTool('horizontal-line')

@@ -656,7 +656,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 7 | Undo | 撤销 | 没有 | 没有 | [#156] | [KB-domgmt] |
 | 8 | Common visual settings (Color, Style, Width, behind chart) | 通用外观（置于图表之后） | 没有 | 没有对象设置 | [#156] | [KB-domgmt] |
 | 9 | Save As Default / Reset / Remove / OK | 设为默认等（对象设置窗按钮） | 没有 | 没有对象设置窗 | [#156] | [KB-domgmt] |
-| 10 | Objects List window | 对象列表（Select All、Remove Selection、Delete Selected、Delete All） | 没有 | 有入口：图表 › 对象树（Alt+Shift+O）有「绘图 · 0」一节，只有空态；同窗的指标、比较品种两节能用（`ObjectTreeDialog.tsx`） | [#156] | [KB-domgmt]; [KB-chartwin] |
+| 10 | Objects List window | 对象列表（Select All、Remove Selection、Delete Selected、Delete All） | 部分 | 图表 › 对象树（Alt+Shift+O）与目录「对象树」面板逐个列出绘图，能隐藏、锁定、删除（#633）；没有全选、批量删除 | [#156] | [KB-domgmt]; [KB-chartwin] |
 | 11 | Keep Drawing Mode (Continue Drawing) | 连续绘制（每次点击放置下一个；8.0.13 热键） | 没有 | 有入口：绘图栏「保持绘图模式」按钮、组按钮双击「常驻」，画不了 | [#156] | [KB-quicklines]; [CL-12]; [CL-13] |
 | 12 | Drawing Object Timeframes | 对象周期掩码（选择在哪些周期显示；可存模板，8.0.14） | 没有 | 只在对象树空态文字里提到 | [#156] | [KB-quicklines]; [CL-12]; [CL-14] |
 | 13 | Drawing object templates | 对象模板（保存粗细/颜色等；最近模板自动套用） | 没有 | 没有 | [#156] | [CL-709]; [KB-quicklines] |
