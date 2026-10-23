@@ -75,10 +75,10 @@ async function start() {
 }
 
 describe('/data-sources', () => {
-  it('存一个连接，列表里有原文和要不要 token；路径的 id 和配置对不上 400；校验不过 422 带问题清单', async () => {
+  it('新加一个连接，列表里有原文和要不要 token；同 id 再加 409；路径的 id 和配置对不上 400；校验不过 422 带问题清单', async () => {
     const { call } = await start()
     expect((await call('GET', '/data-sources')).body).toEqual([])
-    const saved = await call('PUT', '/data-sources/my-indices', { text: CONFIG })
+    const saved = await call('POST', '/data-sources', { text: CONFIG })
     expect(saved.status).toBe(200)
     expect(saved.body).toEqual({
       id: 'my-indices',
@@ -89,6 +89,9 @@ describe('/data-sources', () => {
       tokenStored: false,
     })
     expect((await call('GET', '/data-sources')).body).toHaveLength(1)
+    // 新加的不悄悄盖掉已有的：同一个 id 再 POST 是 409，改要 PUT。
+    expect((await call('POST', '/data-sources', { text: CONFIG })).status).toBe(409)
+    expect((await call('PUT', '/data-sources/my-indices', { text: CONFIG })).status).toBe(200)
     expect((await call('PUT', '/data-sources/other', { text: CONFIG })).status).toBe(400)
     const invalid = await call('PUT', '/data-sources/my-indices', {
       text: CONFIG.replace('changePercent: percent', ''),

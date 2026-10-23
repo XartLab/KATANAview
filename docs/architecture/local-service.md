@@ -421,7 +421,7 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 
 ## 按配置接的数据源（#450，进行中）
 
-`exchanges/custom/`：一份 YAML 描述一个连接，把上游的 HTTP 接口映射到标准数据集（市场包 `wire/cn/datasets.ts` 的 `CN_DATASETS`）。照 TSP 的自定义数据源（`docs/custom-data-source.md`，MIT）：键名沿用 `response_path`、`field_map`（上游字段 → 标准字段）、`rpm`、`timeout`。配置格式、校验、映射和取一次在 `config.ts`、`mapping.ts`、`query.ts`；进 hub 在 `sources.ts`。管理接口在 `admin.ts`。界面还没有（步骤见 #450）。
+`exchanges/custom/`：一份 YAML 描述一个连接，把上游的 HTTP 接口映射到标准数据集（市场包 `wire/cn/datasets.ts` 的 `CN_DATASETS`）。照 TSP 的自定义数据源（`docs/custom-data-source.md`，MIT）：键名沿用 `response_path`、`field_map`（上游字段 → 标准字段）、`rpm`、`timeout`。配置格式、校验、映射和取一次在 `config.ts`、`mapping.ts`、`query.ts`；进 hub 在 `sources.ts`。管理接口在 `admin.ts`。界面在「连接 › 行情数据源」下面的「按配置接的数据源」（`src/shell/CustomSourcesPane.tsx`、`CustomSourceEditor.tsx`，HTTP 调用在 `src/connections/custom-sources.ts`）。
 
 ```yaml
 id: my-quotes            # 小写字母开头，字母、数字、短横线
@@ -444,7 +444,7 @@ datasets:
 - **写法必须声明，不猜**：代码（`ref`、`code`、`suffix` 600519.SH、`prefix` sh600519）、时间（`epoch_ms`、`epoch_s`、`iso` 要带时区、`beijing_datetime`、`date`、`compact_date`）、百分比（`percent` 3.66 或 `fraction` 0.0366）、金额（`CNY`、`10kCNY`、`100mCNY`）、量（`shares`、`lots`）。
 - **校验**（问题清单带路径和代码，界面按代码翻文字）：标准定义里 `key`、`time` 角色的字段必须映射；带单位的字段必须写写法；两个上游字段不能对同一个标准字段；没有的数据集、字段、参数都拒；YAML 的重复键在解析时就报。
 - **进 hub**：每份配置一个只有 `query` 能力的数据源（供沪、深、北），整组是会变的适配器集合（`sources.ts` 的 `AdapterSet`），加了、换了、删了一个连接，`sources.watch` 推新清单。配置存在数据目录的 `data-sources/{id}.yaml`（用户写的原文，留着注释），启动时读进来；读不了、校验不过、文件名和 id 对不上的跳过并记日志。id 不能和内置的 `okx`、`binance`、`ashare` 重；同一个 id 再存是换掉。每个连接的每个数据集一个请求口。
-- **管理接口**（HTTP，只给 ui 角色，过的关同交易所密钥）：`GET /data-sources` 列全部连接（原文、数据集、要不要 token、存没存 token）；`PUT /data-sources/<id>` 存配置（`{text}`，路径的 id 要和配置一样，校验不过 422 带问题清单）；`DELETE /data-sources/<id>` 删连接，连同 token；`POST /data-sources/preview` 试取一次（`{text, dataset, params?, token?}`，没存的配置也行，没给 token 用已存的）。
+- **管理接口**（HTTP，只给 ui 角色，过的关同交易所密钥）：`GET /data-sources` 列全部连接（原文、数据集、要不要 token、存没存 token）；`POST /data-sources` 新加（`{text}`，id 取配置里的，已有回 409）；`PUT /data-sources/<id>` 改（路径的 id 要和配置一样）；校验不过 422 带问题清单；`DELETE /data-sources/<id>` 删连接，连同 token；`POST /data-sources/preview` 试取一次（`{text, dataset, params?, token?}`，没存的配置也行，没给 token 用已存的）。
 - **token**：走 `/credentials/<id>`（同交易所密钥那一族，要 token 的连接才有），存进保险箱，名字 `source-<id>`；回答与列表里只说存没存。线上帧里没有 token，也没有配置的增删。
 - **映射**：空值（null、空串、`-`）是 null，没映射的列是 null；认不出的值整张报 `format_changed`，不丢行、不填 0。通用上游说不清数据描述的是哪一刻，`asOf`、`availableAt` 都记成取到的时刻。缺 token 回 `not_configured`、不发请求。
 
