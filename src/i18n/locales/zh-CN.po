@@ -12,6 +12,11 @@ msgctxt "列举"
 msgid "、"
 msgstr "、"
 
+#: src/panels/alice-session/ToolCard.tsx
+msgctxt "清单分隔符"
+msgid "、"
+msgstr "、"
+
 #. placeholder {0}: rows.length
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "{0} 个策略"
@@ -24,6 +29,14 @@ msgstr "{code} · {timeframe} · 从 {start} · {speed}"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
 msgstr "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "{count} 个组件，数来自平台函数 {names}"
+msgstr "{count} 个组件，数来自平台函数 {names}"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "{count} 个组件，没有用平台函数"
+msgstr "{count} 个组件，没有用平台函数"
 
 #: src/connections/engine.ts
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
@@ -53,6 +66,14 @@ msgstr "{shown} 已经给了{names}，没有存"
 #: src/shell/hotkey-settings-model.ts
 msgid "「{name}」（{scope}）"
 msgstr "「{name}」（{scope}）"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "Agent 给的分析工具"
+msgstr "Agent 给的分析工具"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "Agent 给的参数："
+msgstr "Agent 给的参数："
 
 #: src/connections/engine.ts
 msgid "OKX 实盘（真钱）"
@@ -142,6 +163,10 @@ msgstr "出处：{0}"
 msgid "出错"
 msgstr "出错"
 
+#: src/panels/alice-session/ToolCard.tsx
+msgid "分析工具（不合规）"
+msgstr "分析工具（不合规）"
+
 #: src/ui/use-badge-names.ts
 msgid "创业板"
 msgstr "创业板"
@@ -217,6 +242,14 @@ msgstr "存成模板"
 msgid "存过的回放模板"
 msgstr "存过的回放模板"
 
+#: src/panels/alice-session/ToolCard.tsx
+msgid "定义"
+msgstr "定义"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "定义不合规，放不进工作区："
+msgstr "定义不合规，放不进工作区："
+
 #: src/panels/run-center/run-center-model.ts
 msgid "实盘"
 msgstr "实盘"
@@ -245,6 +278,10 @@ msgstr "已实现"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
 msgstr "已改"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "已放到工作区"
+msgstr "已放到工作区"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "已替换「{trimmed}」"
@@ -380,6 +417,10 @@ msgstr "改键"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "改键：{0}"
 msgstr "改键：{0}"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "放到工作区"
+msgstr "放到工作区"
 
 #: src/panels/chart/replay-coverage.ts
 msgid "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"

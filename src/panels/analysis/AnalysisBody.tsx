@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef } from 'react'
-import { boundKeys } from '../../analysis/definition'
 import type { AnalysisEnv } from '../../analysis/functions'
-import { builtInTool } from '../../analysis/tools'
+import { activeTool } from '../../analysis/tools'
 import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
@@ -12,7 +11,7 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 
-// 分析组件面板的主体（决策记录 0011）：选一份内置工具，按面板的联动组品种、自选列表、周期与根数现算。
+// 分析组件面板的主体（决策记录 0011）：一份内置工具或 Agent 给的工具，按面板的联动组品种、自选列表、周期与根数现算。
 // 渲染 A2UI 的那一摊（约 78 KB gzip）按需加载：打开这个面板时才进来，不进首屏。
 // 没连接、工具要的品种或自选列表没有时停在空态，不画样本数据（决策记录 0005）。
 
@@ -26,8 +25,11 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const replay = useReplay()
   const service = useServiceSources()
-  const tool = builtInTool(ctx.settings.tool)
-  const keys = useMemo(() => boundKeys(tool.definition), [tool])
+  const tool = useMemo(
+    () => activeTool(ctx.settings.tool, ctx.settings.definition),
+    [ctx.settings.tool, ctx.settings.definition],
+  )
+  const keys = tool.keys
   const list = resolveWatchlist(lists, ctx.settings.list)
   const symbols = useMemo(() => watchlistSymbols(list), [list])
 
@@ -58,6 +60,17 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
     [ctx.instance.symbol, symbols, ctx.settings.interval, ctx.settings.count],
   )
 
+  if (!tool.definition) {
+    return (
+      <PanelState title={tool.name}>
+        <ul>
+          {tool.problems.map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
+      </PanelState>
+    )
+  }
   if (!anyConnected(connections)) {
     return (
       <PanelState

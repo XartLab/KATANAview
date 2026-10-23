@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AnalysisDefinition } from './definition'
+import { boundKeys, parseDefinition, type AnalysisDefinition } from './definition'
 
 // 内置的分析工具：分析组件面板里直接能选的几份定义。跟 Agent 给的一样只用目录里的组件与函数，数都由平台函数现算。
 // 参数从数据模型里取，由面板写（AnalysisSurface 的 data）：
@@ -124,3 +124,51 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
 
 export const builtInTool = (id: unknown): BuiltInTool =>
   BUILT_IN_TOOLS.find((tool) => tool.id === id) ?? BUILT_IN_TOOLS[0]
+
+/**
+ * 面板现在用哪份工具：设置里存了定义（对话里 Agent 交、人点了「放到工作区」的，#182）就用它，否则用选的内置工具。
+ * 存的定义坏了（手改过存档）不回退到内置工具，problems 写原因，面板照实说。
+ */
+export type ActiveTool = {
+  /** 设置里存的定义（不是内置工具）。 */
+  custom: boolean
+  name: string
+  description: string
+  definition: AnalysisDefinition | null
+  problems: readonly string[]
+  /** 定义绑到哪些顶层数据（要不要品种、自选列表）。 */
+  keys: ReadonlySet<string>
+}
+
+export function activeTool(tool: unknown, definition: unknown): ActiveTool {
+  if (typeof definition === 'string' && definition) {
+    const check = parseDefinition(definition)
+    if (!check.ok)
+      return {
+        custom: true,
+        name: '工具定义不合规',
+        description: '存下的工具定义不合规',
+        definition: null,
+        problems: check.problems,
+        keys: new Set(),
+      }
+    const { definition: parsed } = check
+    return {
+      custom: true,
+      name: parsed.title,
+      description: 'Agent 给的工具',
+      definition: parsed,
+      problems: [],
+      keys: boundKeys(parsed),
+    }
+  }
+  const builtIn = builtInTool(tool)
+  return {
+    custom: false,
+    name: builtIn.name,
+    description: builtIn.description,
+    definition: builtIn.definition,
+    problems: [],
+    keys: boundKeys(builtIn.definition),
+  }
+}

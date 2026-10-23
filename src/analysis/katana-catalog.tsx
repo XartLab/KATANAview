@@ -152,19 +152,6 @@ const ButtonApi = {
     .strict(),
 } satisfies ComponentApi
 
-/** 组件名单：定义校验用（目录外的组件不进渲染）。 */
-export const COMPONENT_NAMES: readonly string[] = [
-  ColumnApi,
-  RowApi,
-  TextApi,
-  ReadoutApi,
-  TableApi,
-  SparklineApi,
-  HistogramApi,
-  BadgeApi,
-  ButtonApi,
-].map((api) => api.name)
-
 const numbers = (value: unknown): number[] =>
   Array.isArray(value) ? value.filter((item): item is number => typeof item === 'number' && Number.isFinite(item)) : []
 

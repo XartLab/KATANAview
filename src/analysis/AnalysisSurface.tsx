@@ -6,7 +6,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import '../styles/analysis.css'
 import { checkDefinition, type AnalysisDefinition } from './definition'
 import type { AnalysisEnv } from './functions'
-import { CATALOG_ID, COMPONENT_NAMES, createKatanaCatalog } from './katana-catalog'
+import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 
 // 把一份分析组件定义画出来（决策记录 0011 的「接入」）：一个组件一个 A2UI surface，用 katana 目录。
 // - 消息用协议 1.0，一条一条交给处理器、各自接住：校验不过时它直接抛错，一批里后面的也不处理。
@@ -45,7 +45,7 @@ export function AnalysisSurface({
   env: AnalysisEnv
   data: HostData
 }) {
-  const check = useMemo(() => checkDefinition(definition, COMPONENT_NAMES), [definition])
+  const check = useMemo(() => checkDefinition(definition), [definition])
   /** 建好的 surface（建不出来时 surface 是 null，报错照样记在这个 id 上）。 */
   const [live, setLive] = useState<{
     id: string

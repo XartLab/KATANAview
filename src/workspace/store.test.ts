@@ -77,6 +77,34 @@ describe('控制台状态', () => {
     expect(after[0].config.settings.instrument).toBeUndefined()
   })
 
+  it('在一个面板旁边开新面板：切开它的格子放在右边，设置先过校验，跟着存档；不合法的设置不开', () => {
+    const { storage, controller, workspaceId } = setup()
+    const chat = controller.addWidget(workspaceId, 'p1', 'aliceSession')!
+    const definition = '{"title":"t","components":[{"id":"root","component":"Text","text":"x"}]}'
+    const placed = controller.placePanel(chat, 'analysis', { definition })
+    expect(placed.ok).toBe(true)
+    const layout = controller.activeWorkspace().layout
+    const pane = layout.panes.find((item) => item.widgets.some((widget) => placed.ok && widget.id === placed.id))!
+    expect(pane.id).not.toBe('p1')
+    expect(pane.widgets[0].config.settings).toEqual({ definition })
+    expect(layout.panes.find((item) => item.id === 'p1')!.widgets.map((widget) => widget.id)).toEqual([chat])
+    expect(layout.focusedPaneId).toBe(pane.id)
+    const saved = decodeWorkspaceState(storage.data.get(WORKSPACE_STORAGE_KEY)!)!
+    expect(JSON.stringify(saved)).toContain('"definition"')
+
+    // 对话那一格标签满了也照样切开放在右边。
+    for (let i = 0; i < 7; i++) controller.addWidget(workspaceId, 'p1', 'logs')
+    const full = controller.placePanel(chat, 'analysis')
+    expect(full.ok).toBe(true)
+    expect(controller.activeWorkspace().layout.focusedPaneId).not.toBe('p1')
+
+    const panes = controller.activeWorkspace().layout.panes.length
+    expect(controller.placePanel(chat, 'analysis', { tool: 'nope' })).toEqual({ ok: false, message: '工具：值不合法' })
+    expect(controller.placePanel('nope', 'analysis')).toEqual({ ok: false, message: '面板不存在' })
+    expect(controller.placePanel(chat, 'nope')).toEqual({ ok: false, message: '没有这种面板' })
+    expect(controller.activeWorkspace().layout.panes).toHaveLength(panes)
+  })
+
   it('打开或聚焦某种面板：没有就加，已有就切过去不重复加；不认得的种类拒绝', () => {
     const { controller } = setup()
     const widgets = () => controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)

@@ -8,11 +8,11 @@ import type {
   AliceSession,
   AliceSnapshot,
 } from './alice'
-import { AliceMissing } from './alice'
+import { AliceMissing, withoutBrief } from './alice'
 
 // 模拟 Agent：在内存里照 OpenAlice 的 Web 对话接口回话，只给开发服务器里用（打包出来的构建里没有，决策记录 0009）。
 // 回话按脚本走，用来把对话面板的每种样子走一遍：思考、工具调用与结果、流式写字、要人回答的权限卡、停止。
-// 话里写明是模拟的，不编行情数字。
+// 话里写明是模拟的，不编行情数字。话里提到「工具」时交一份分析工具（#182）：数都由平台函数现算，定义里没有数字。
 
 /** 排一个以后的回调，返回取消函数；测试里换成手动拨的。 */
 export type SimSchedule = (ms: number, run: () => void) => () => void
@@ -33,6 +33,52 @@ const REPLY = [
   '- 话里提到「确认」时，它会先停下来要你回答一张权限卡。',
   '',
   '真正的分析要连上本机的 OpenAlice。',
+]
+
+const closes = {
+  call: 'closes',
+  args: { symbol: { path: '/symbol' }, interval: { path: '/interval' }, count: { path: '/count' } },
+}
+
+/** 按脚本交的分析工具：联动品种的 24 小时涨跌、成交额与收盘价走势。 */
+const SIM_TOOL = {
+  title: '涨跌与成交额',
+  components: [
+    { id: 'root', component: 'Column', children: ['readouts', 'spark', 'note'] },
+    { id: 'readouts', component: 'Row', children: ['day', 'turnover', 'range'] },
+    {
+      id: 'day',
+      component: 'Readout',
+      label: '24 小时涨跌',
+      size: 'lg',
+      format: 'percent',
+      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'change24h' } },
+    },
+    {
+      id: 'turnover',
+      component: 'Readout',
+      label: '24 小时成交额',
+      format: 'compact',
+      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'quoteVolume' } },
+    },
+    {
+      id: 'range',
+      component: 'Readout',
+      label: '区间涨跌',
+      format: 'percent',
+      value: { call: 'change', args: { values: closes } },
+    },
+    { id: 'spark', component: 'Sparkline', label: '收盘价', values: closes },
+    { id: 'note', component: 'Text', variant: 'note', text: '模拟 Agent 按脚本交的工具；数都按联动组的品种现算。' },
+  ],
+}
+
+const TOOL_REPLY = [
+  '这是**模拟 Agent** 按脚本交的一个分析工具，看联动品种的 24 小时涨跌、成交额和收盘价走势。按你的话现做工具要连上本机的 OpenAlice。',
+  '',
+  '```a2ui',
+  JSON.stringify(SIM_TOOL, null, 2),
+  '```',
 ]
 
 const chunks = (text: string, size = 12): string[] => {
@@ -90,6 +136,9 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
 
   const turn = (state: State, prompt: string) => {
     const at = Date.now()
+    // 按用户自己写的那部分走脚本：第一句话后面附的说明里也有「工具」两个字。
+    const said = withoutBrief(prompt)
+    const reply = (said.includes('工具') ? TOOL_REPLY : REPLY).join('\n')
     state.messages.push({ role: 'user', content: prompt, timestamp: at })
     state.phase = 'working'
     bump(state)
@@ -117,7 +166,7 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
         })
       },
     ]
-    if (prompt.includes('确认')) {
+    if (said.includes('确认')) {
       steps.push(() => {
         state.phase = 'awaiting-input'
         state.requests = [
@@ -151,7 +200,8 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
         }
       })
     }
-    for (const text of chunks(REPLY.join('\n')))
+    // 工具那段长：一段多写些，免得写上十几秒。
+    for (const text of chunks(reply, reply.length > 400 ? 160 : 12))
       steps.push(() => {
         state.streaming = { role: 'assistant', content: [{ type: 'text', text }] }
       })
@@ -159,7 +209,7 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
       state.streaming = null
       state.messages.push({
         role: 'assistant',
-        content: [{ type: 'text', text: REPLY.join('\n') }],
+        content: [{ type: 'text', text: reply }],
         timestamp: Date.now(),
       })
       state.phase = 'idle'
