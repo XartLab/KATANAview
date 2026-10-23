@@ -20,7 +20,7 @@
 //   - pool 是空数组才是空表。
 // 时间是整数 HHMMSS（92500 = 09:25:00，北京时间）；价格 × 1000（p、tp），金额是元。请求走东方财富那一个请求口（串行、限频、熔断，http.ts）。
 
-import { boardOf, isTradingDay } from '@katanaview/market'
+import { boardOf, cnLadderRows, cnSentimentRow, isTradingDay, type CnPools } from '@katanaview/market'
 import { WireError, type DatasetRow, type DatasetTable } from '@katanaview/market/wire'
 import { decodeJson, UpstreamError, type Provider } from './http.ts'
 import { beijingDate } from './periods.ts'
@@ -179,15 +179,43 @@ class PoolUnavailableError extends WireError {
   }
 }
 
+export type DerivedId = 'cn.ladder' | 'cn.sentiment'
+
+export const isDerivedId = (id: string): id is DerivedId => id === 'cn.ladder' || id === 'cn.sentiment'
+
 export type Pools = {
   /** 某个交易日（不写是北京时间今天）的一个池子。取不到抛带原因的 WireError 或 UpstreamError（由 index.ts 换成线上的原因）。 */
   query(pool: PoolId, date: string | undefined, signal?: AbortSignal): Promise<DatasetTable>
+  /** 由四池算出来的连板梯队与市场情绪（#631，算法在市场包 cn-pools-derived.ts）：四个池都取到才算，缺一个就报那个池的原因。 */
+  derived(dataset: DerivedId, date: string | undefined, signal?: AbortSignal): Promise<DatasetTable>
 }
 
 export function createPools(provider: Provider, options: { url?: string; now?: () => number } = {}): Pools {
   const base = options.url ?? EASTMONEY_TOPIC_URL
   const now = options.now ?? Date.now
-  return {
+  const pools: Pools = {
+    async derived(dataset, requested, signal) {
+      const date = requested ?? beijingDate(now())
+      const [limitUp, broken, limitDown, prevLimitUp] = await Promise.all(
+        (['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const).map((pool) =>
+          pools.query(pool, date, signal),
+        ),
+      )
+      const input: CnPools = {
+        limitUp: limitUp.rows,
+        broken: broken.rows,
+        limitDown: limitDown.rows,
+        prevLimitUp: prevLimitUp.rows,
+      }
+      const tables = [limitUp, broken, limitDown, prevLimitUp]
+      return {
+        dataset,
+        asOf: Math.min(...tables.map((table) => table.asOf)),
+        availableAt: Math.max(...tables.map((table) => table.availableAt)),
+        source: { provider: 'eastmoney', fallback: false },
+        rows: dataset === 'cn.ladder' ? cnLadderRows(input) : [cnSentimentRow(date, input)],
+      }
+    },
     async query(pool, requested, signal) {
       const at = now()
       const today = beijingDate(at)
@@ -228,4 +256,5 @@ export function createPools(provider: Provider, options: { url?: string; now?: (
       }
     },
   }
+  return pools
 }

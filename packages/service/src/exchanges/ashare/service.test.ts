@@ -229,6 +229,8 @@ describe('数据集', () => {
       'cn.broken',
       'cn.limitDown',
       'cn.prevLimitUp',
+      'cn.ladder',
+      'cn.sentiment',
       'cn.snapshot',
       'cn.indices',
     ])

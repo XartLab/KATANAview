@@ -6,7 +6,7 @@ import { checkDefinition, COMPONENT_NAMES } from './definition'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { BUILT_IN_TOOLS } from './tools'
 
-const env = { source: () => null, link: () => {} }
+const env = { source: () => null, link: () => {}, dataset: () => null }
 
 describe('katana 目录', () => {
   it('组件与函数的名单', () => {
@@ -16,6 +16,7 @@ describe('katana 目录', () => {
       'quote',
       'closes',
       'stats',
+      'query',
       'returns',
       'volatility',
       'maxDrawdown',
@@ -80,7 +81,7 @@ describe('katana 目录', () => {
   it('link 只在用户点了以后才调：处理消息时不会被调到', () => {
     const link = vi.fn()
     const processor = new MessageProcessor<ReactComponentImplementation>(
-      [createKatanaCatalog({ source: () => null, link })],
+      [createKatanaCatalog({ source: () => null, link, dataset: () => null })],
       undefined,
       { version: 'v1.0' },
     )

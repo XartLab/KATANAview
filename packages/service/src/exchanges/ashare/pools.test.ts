@@ -156,11 +156,11 @@ describe('解析', () => {
 })
 
 describe('连接器', () => {
-  it('能力声明列出四个池，能力 query 打开', () => {
+  it('能力声明列出四个池和由它算的连板梯队、市场情绪，能力 query 打开', () => {
     const info = ashareInfo()
     expect(info.capabilities.query?.ok).toBe(true)
     expect(info.datasets?.map((spec) => spec.id)).toEqual(
-      expect.arrayContaining(['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp']),
+      expect.arrayContaining(['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp', 'cn.ladder', 'cn.sentiment']),
     )
     expect(info.datasets?.[0].origin.official).toBe(false)
   })
@@ -178,6 +178,25 @@ describe('连接器', () => {
       expect.stringContaining('date=20261022'),
     ])
   })
+
+  it('连板梯队与市场情绪：四个池都取一次再算；一个池取不到就报那个池的原因', async () => {
+    fake = await startFakeAshare({ now: () => EVENING })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
+    const ladder = await source.query!('cn.ladder', {}, signal)
+    // 假上游：涨停 600519（2 板）、300750（首板）；昨日涨停 920992（1 板，今天没涨停）。
+    expect(ladder.rows.map((row) => [row.tier, row.symbol, row.status])).toEqual([
+      [2, '600519@sse', 'sealed'],
+      [2, '920992@bse', 'missed'],
+      [1, '300750@szse', 'sealed'],
+    ])
+    expect(fake.requests.filter((path) => path.startsWith('/emtopic/'))).toHaveLength(4)
+    const sentiment = await source.query!('cn.sentiment', { date: '2026-10-22' }, signal)
+    expect(sentiment.rows).toEqual([
+      expect.objectContaining({ date: '2026-10-22', limitUp: 2, limitDown: 1, broken: 1 }),
+    ])
+    fake.fail('emtopic', 403)
+    expect((await reasonOf(source.query!('cn.ladder', {}, signal))).reason?.code).toBe('error')
+  }, 30_000) // 东方财富的请求口两次之间至少 1.2 秒：四个池要五六秒
 
   it('上游回了别的日子：non_trading_day，不拿别的日子的池冒充', async () => {
     const { source } = stubbed({ rc: 0, data: { qdate: 20260918, pool: [ZT_ROW] } })

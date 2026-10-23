@@ -1,11 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createSimFeed, simBars, SIM_INSTRUMENTS, subscribeSimQuotes, type SimClock } from '@katanaview/market/sim'
+import {
+  createSimFeed,
+  querySimDataset,
+  simBars,
+  simDatasetSpecs,
+  SIM_INSTRUMENTS,
+  subscribeSimQuotes,
+  type SimClock,
+} from '@katanaview/market/sim'
+import { WireError, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire'
 import type { FunctionImplementation } from '@a2ui/web_core/catalog'
 import { peekValue, type Signal } from '@a2ui/web_core/reactivity'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import type { DataSource } from '../connections/sources'
 import { maxDrawdown, simpleReturns, volatility } from './calc'
-import { createFunctions, type AnalysisEnv } from './functions'
+import { createFunctions, type AnalysisEnv, type QueryResult } from './functions'
 
 const SIM1 = SIM_INSTRUMENTS[0]
 const SIM2 = SIM_INSTRUMENTS[1]
@@ -51,7 +60,7 @@ function simEnv(clock: SimClock, link: (symbol: string) => void = () => {}): Ana
     directory: async () => ({ instruments: [], quotes: new Map() }),
     subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes, clock),
   } satisfies DataSource
-  return { source: (symbol) => (symbol.endsWith('@sim') ? source : null), link }
+  return { source: (symbol) => (symbol.endsWith('@sim') ? source : null), link, dataset: () => null }
 }
 
 const byName = (functions: FunctionImplementation[], name: string) => functions.find((fn) => fn.name === name)!
@@ -103,14 +112,42 @@ describe('取数的平台函数（接模拟市场、固定时钟）', () => {
     expect(peekValue(change)).toBeCloseTo(percent / 100, 12)
   })
 
-  it('没连接时值是空的，不填样本', async () => {
+  it('没连接时值里带原因，不填样本（#442）', async () => {
     const { clock } = manualClock()
     const fns = createFunctions(simEnv(clock))
     const out = run(byName(fns, 'closes'), { symbol: 'BTCUSDT@binance', interval: 'M1', count: 30 }) as Signal<unknown>
     const quote = run(byName(fns, 'quote'), { symbol: 'BTCUSDT@binance', field: 'last' }) as Signal<unknown>
+    const stats = run(byName(fns, 'stats'), {
+      symbols: ['BTCUSDT@binance'],
+      interval: 'M1',
+      count: 30,
+    }) as Signal<unknown>
     await settle()
-    expect(peekValue(out)).toBeUndefined()
-    expect(peekValue(quote)).toBeUndefined()
+    const reason = { unavailable: '没有连接提供 BTCUSDT@binance 的行情' }
+    expect(peekValue(out)).toEqual(reason)
+    expect(peekValue(quote)).toEqual(reason)
+    expect(peekValue(stats)).toEqual(reason)
+    // 计算函数把原因原样往下传：读数写的是源头的原因。
+    const returns = run(byName(createFunctions(simEnv(clock)), 'returns'), { values: peekValue(out) })
+    expect(returns).toEqual(reason)
+    expect(run(byName(fns, 'maxDrawdown'), { values: peekValue(out) })).toEqual(reason)
+  })
+
+  it('取 K 线失败：值里是数据源说的原因', async () => {
+    const { clock } = manualClock()
+    const env = simEnv(clock)
+    const source = env.source(SIM1.ref)!
+    const failing = {
+      ...source,
+      feed: () => ({
+        ...source.feed(),
+        getBars: () => Promise.reject(new WireError('source_error', 'x', { code: 'timeout', text: '上游超时' })),
+      }),
+    }
+    const fns = createFunctions({ ...env, source: () => failing })
+    const out = run(byName(fns, 'closes'), { symbol: SIM1.ref, interval: 'M1', count: 30 }) as Signal<unknown>
+    await settle()
+    expect(peekValue(out)).toEqual({ unavailable: '上游超时' })
   })
 
   it('stats：一行一个品种，数跟纯计算对得上', async () => {
@@ -132,7 +169,7 @@ describe('取数的平台函数（接模拟市场、固定时钟）', () => {
 })
 
 describe('计算与联动', () => {
-  const fns = createFunctions({ source: () => null, link: () => {} })
+  const fns = createFunctions({ source: () => null, link: () => {}, dataset: () => null })
 
   it('计算函数接纯计算，算不出来是空的', () => {
     expect(run(byName(fns, 'returns'), { values: [100, 110, 99] })).toEqual([0.10000000000000009, -0.09999999999999998])
@@ -146,10 +183,125 @@ describe('计算与联动', () => {
 
   it('link 要用户点了才调（requiresUserActivation），只给渲染端用', () => {
     const link = vi.fn()
-    const linkFn = byName(createFunctions({ source: () => null, link }), 'link')
+    const linkFn = byName(createFunctions({ source: () => null, link, dataset: () => null }), 'link')
     expect(linkFn.requiresUserActivation).toBe(true)
     expect(linkFn.allowedCallers).toBe('rendererOnly')
     run(linkFn, { symbol: SIM1.ref })
     expect(link).toHaveBeenCalledWith(SIM1.ref)
+  })
+})
+
+describe('query：按数据集取表（#442）', () => {
+  const spec = simDatasetSpecs()[0]
+  /** 假的提供方：记下每次请求的参数与中止信号，回什么由 answer 定。 */
+  function provider(
+    answer: (params: Record<string, unknown>) => Promise<DatasetTable>,
+    refresh: DatasetSpec['refresh'] = spec.refresh,
+  ) {
+    const calls: { params: Record<string, unknown>; signal: AbortSignal }[] = []
+    const env: AnalysisEnv = {
+      source: () => null,
+      link: () => {},
+      dataset: (id) =>
+        id === spec.id
+          ? {
+              source: 'service:sim',
+              spec: { ...spec, refresh },
+              query: (_dataset, params, signal) => {
+                calls.push({ params, signal })
+                return answer(params)
+              },
+            }
+          : null,
+    }
+    return { calls, fns: createFunctions(env) }
+  }
+  const clock = { now: () => NOW }
+
+  it('取到表：带字段说明、asOf、来源，百分数换成小数', async () => {
+    const { fns } = provider((params) => querySimDataset(clock, spec.id, params))
+    const out = run<QueryResult>(byName(fns, 'query'), {
+      dataset: spec.id,
+      params: { count: 2 },
+    }) as Signal<QueryResult>
+    expect(peekValue(out)).toBeUndefined()
+    await settle()
+    const table = await querySimDataset(clock, spec.id, { count: 2 })
+    const result = peekValue(out)
+    expect(result.name).toBe(spec.name)
+    expect(result.asOf).toBe(NOW)
+    expect(result.source).toEqual({ provider: 'sim', fallback: false })
+    expect(result.fields.find((field) => field.name === 'changePercent')?.unit).toBe('ratio')
+    expect(result.rows).toHaveLength(2)
+    expect(result.rows[0].changePercent).toBeCloseTo((table.rows[0].changePercent as number) / 100, 12)
+    expect(result.rows[0].symbol).toBe(table.rows[0].symbol)
+  })
+
+  it('参数变了：A2UI 中止旧的一次、拿新参数再调，旧请求的信号跟着中止', async () => {
+    const { calls, fns } = provider(() => new Promise<DatasetTable>(() => {}))
+    const first = new AbortController()
+    run(byName(fns, 'query'), { dataset: spec.id, params: { count: 1 } }, first.signal)
+    await settle()
+    expect(calls).toHaveLength(1)
+    first.abort()
+    expect(calls[0].signal.aborted).toBe(true)
+    const second = new AbortController()
+    run(byName(fns, 'query'), { dataset: spec.id, params: { count: 3 } }, second.signal)
+    await settle()
+    expect(calls.map((call) => call.params)).toEqual([{ count: 1 }, { count: 3 }])
+    expect(calls[1].signal.aborted).toBe(false)
+  })
+
+  it('建组件时那一遍立刻中止的求值不发请求', async () => {
+    const { calls, fns } = provider(() => new Promise<DatasetTable>(() => {}))
+    const abort = new AbortController()
+    run(byName(fns, 'query'), { dataset: spec.id }, abort.signal)
+    abort.abort()
+    await settle()
+    expect(calls).toHaveLength(0)
+  })
+
+  it('定时的按声明的秒数重取，只取一次的不重取；中止后不再取', async () => {
+    vi.useFakeTimers()
+    try {
+      const timed = provider((params) => querySimDataset(clock, spec.id, params))
+      const abort = new AbortController()
+      run(byName(timed.fns, 'query'), { dataset: spec.id }, abort.signal)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(timed.calls).toHaveLength(1)
+      await vi.advanceTimersByTimeAsync(spec.refresh.kind === 'interval' ? spec.refresh.seconds * 1000 : 0)
+      expect(timed.calls).toHaveLength(2)
+      abort.abort()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(timed.calls).toHaveLength(2)
+
+      const once = provider((params) => querySimDataset(clock, spec.id, params), { kind: 'once' })
+      run(byName(once.fns, 'query'), { dataset: spec.id })
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(once.calls).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('取不到：值里是原因（带重试的秒数）和字段说明，不是空表', async () => {
+    const { fns } = provider(() =>
+      Promise.reject(new WireError('source_error', 'x', { code: 'non_trading_day', text: '2026-10-10 不是交易日' })),
+    )
+    const out = run<unknown>(byName(fns, 'query'), { dataset: spec.id }) as Signal<{
+      unavailable: string
+      fields: unknown[]
+    }>
+    await settle()
+    expect(peekValue(out).unavailable).toBe(
+      `2026-10-10 不是交易日，${spec.refresh.kind === 'interval' ? spec.refresh.seconds : 0} 秒后重试`,
+    )
+    expect(peekValue(out).fields).toHaveLength(spec.fields.length)
+  })
+
+  it('没有连接提供这个数据集：值里写明', () => {
+    const { fns } = provider(() => new Promise<DatasetTable>(() => {}))
+    const out = run(byName(fns, 'query'), { dataset: 'cn.limitUp' }) as Signal<unknown>
+    expect(peekValue(out)).toEqual({ unavailable: '没有连接提供数据集 cn.limitUp' })
   })
 })

@@ -71,6 +71,11 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   (`src/providers/eastmoney/topicData.ts`, ISC License, Copyright (c) 2025 chengzuopeng). The file header
   (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency: its
   request layer turns upstream errors into empty tables, which our data contract does not allow.
+- **Sentiment score** in [`packages/market/src/emotion-score.ts`](packages/market/src/emotion-score.ts) is ported to
+  TypeScript from [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) `backend/app/services/emotion_score.py`
+  (MIT License, Copyright (c) 2026 tick-stock-panel contributors; read 2026-10-23): dimensions, terms, ranges, weights,
+  level thresholds and rounding. The file header (`SPDX-License-Identifier: AGPL-3.0-only AND MIT`) carries the full MIT
+  notice.
 
 There is no other vendored third-party source. The repository does not contain the TradingView Charting Library or its
 licensed vendor bundle. TradingView, ATAS and OpenMarket were used as references for behavior and layout; the

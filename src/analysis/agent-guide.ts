@@ -65,7 +65,7 @@ let cached: string | null = null
 /** 说明全文。目录只建一次（函数在被调用前不碰数据源，传个空的宿主就行）。 */
 export function analysisGuide(): string {
   if (cached) return cached
-  const schema = createKatanaCatalog({ source: () => null, link: () => {} }).catalogSchema as {
+  const schema = createKatanaCatalog({ source: () => null, link: () => {}, dataset: () => null }).catalogSchema as {
     components: Record<string, Schema>
     functions: Record<string, Schema>
   }

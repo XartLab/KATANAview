@@ -13,7 +13,7 @@ import { z } from 'zod'
 import { histogram } from './calc'
 import { formatValue, plainText, VALUE_FORMATS } from './format'
 import { createFunctions, type AnalysisEnv } from './functions'
-import { tableRows } from './table-rows'
+import { autoColumns, tableData } from './table-rows'
 import { BadgeView } from './views/BadgeView'
 import { ButtonView } from './views/ButtonView'
 import { HistogramView } from './views/HistogramView'
@@ -31,7 +31,7 @@ export const CATALOG_ID = 'katanaview/analysis/v0'
 const format = z
   .enum(VALUE_FORMATS)
   .describe(
-    '数字的写法：price 价格、percent 百分比（值是小数，0.025 写成 +2.50%）、number 一般数字、compact 紧凑（1.2K、3.4M）',
+    '数字的写法：price 价格、percent 百分比（值是小数，0.025 写成 +2.50%）、number 一般数字、compact 紧凑（1.2K、3.4M）、auto 照大小挑（一百万以上紧凑写）、time 毫秒时间戳按显示时区写成时分秒',
   )
 
 const ColumnApi = {
@@ -98,8 +98,9 @@ const TableApi = {
             .strict(),
         )
         .min(1)
-        .describe('列'),
-      rows: DynamicValueSchema.describe('一列对象，一个对象一行；用平台函数给（如 stats）'),
+        .optional()
+        .describe('列；绑 query 的结果时可以不写，按数据集的字段说明出列（表头、单位、百分比）'),
+      rows: DynamicValueSchema.describe('一列对象，一个对象一行；用平台函数给（如 stats，或 query 取的表）'),
       link: z.string().optional().describe('哪个字段是品种：给了就能点行，同一联动组的面板换到那个品种'),
       sortBy: z.string().optional().describe('按哪个字段排'),
       descending: z.boolean().optional().describe('从大到小'),
@@ -199,11 +200,12 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     )),
     createComponentImplementation(TableApi, ({ props }) => {
       const link = props.link
-      const rows = tableRows(props.rows, props)
+      const data = tableData(props.rows, props)
       return (
         <TableView
-          columns={props.columns}
-          rows={rows}
+          columns={props.columns ?? autoColumns(data.fields ?? [])}
+          rows={data.rows}
+          reason={data.reason}
           onRow={
             link
               ? (row) => {

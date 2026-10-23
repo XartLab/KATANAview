@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Analysis components can show tables from the local service's datasets.** A tool can call `query` with a dataset id (such as the A-share limit-up pool) and bind the result to a table; when the table has no column list, columns come from the dataset's field descriptions, with units in the header, percentages and times formatted. When data can't be fetched, readouts and tables now say why (upstream timeout, not a trading day, no connection providing it) instead of a dash, and the panel's empty state names the dataset and the connection that's missing."
+time: 2026-10-23T17:00:00Z

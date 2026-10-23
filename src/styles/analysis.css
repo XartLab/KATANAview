@@ -108,6 +108,12 @@
 .kc-an-readout-value.is-down {
   color: var(--pnl-down);
 }
+/* 取不到时写原因（#442）：正文字号、次要颜色，长了换行，不撑宽读数。 */
+.kc-an-readout-value.is-unavailable {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  white-space: normal;
+}
 
 .kc-an-chart {
   display: flex;
@@ -215,6 +221,14 @@
 .kc-an-table tr.is-empty td {
   color: var(--ink-300);
   text-align: center;
+}
+.kc-an-table tr.is-unavailable td {
+  white-space: normal;
+}
+.kc-an-table-reason {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
 }
 .kc-an-table tr.is-link {
   cursor: pointer;
