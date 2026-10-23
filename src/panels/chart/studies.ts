@@ -8,17 +8,44 @@ import {
   type StudyDef,
   type StudySpec,
 } from '@katanaview/chart'
+import { parseScript, SCRIPT_REF } from '../../analysis/script/definition'
+import { scriptError, scriptStudy } from '../../analysis/script/study'
 import type { Layer, LayerInput, LayerParams } from '../kit/types'
 import { compareViews, isCompare } from './compare'
 import { indicatorDef, requirementOf } from './indicators'
 
 // 图表面板的图层（指标实例）与 @katanaview/chart 指标引擎之间的映射：哪些能算、参数表、图例上的名字。
 
+/** 图层对应的引擎指标：注册表里的，或指标脚本（定义合规时）；都不是是 undefined。 */
+export function layerDef(layer: Layer): StudyDef | undefined {
+  if (layer.ref === SCRIPT_REF) return (layer.script !== undefined && scriptStudy(layer.script)) || undefined
+  return studyDef(layer.ref)
+}
+
+/** 指标脚本图层写在图例上的问题：定义不合规的原因，或最近一次运行的错误；没问题是 null。 */
+export function scriptNote(layer: Layer): string | null {
+  if (layer.ref !== SCRIPT_REF) return null
+  const check = parseScript(layer.script ?? '')
+  if (!check.ok) return check.problems.join('；')
+  const error = scriptError(layer.script ?? '')
+  return error && error.split('\n')[0]
+}
+
 /** 图层 → 引擎指标。注册表里没有计算实现的（要逐笔 / L2 的）不进引擎，图例上标明还差什么。 */
 export function studySpecs(layers: readonly Layer[]): StudySpec[] {
-  return layers
-    .filter((layer) => studyDef(layer.ref))
-    .map((layer) => ({ id: layer.id, type: layer.ref, inputs: layer.params, visible: !layer.hidden }))
+  return layers.flatMap((layer) => {
+    const def = layerDef(layer)
+    if (!def) return []
+    return [
+      {
+        id: layer.id,
+        type: layer.ref,
+        inputs: layer.params,
+        visible: !layer.hidden,
+        ...(layer.ref === SCRIPT_REF ? { def } : {}),
+      },
+    ]
+  })
 }
 
 // 取色用的一根柱：要主动买卖的指标柱上一点都没有时不出线，带上主动买入量它才出。
@@ -30,6 +57,7 @@ const COLOR_PROBE: readonly Bar[] = [{ time: 0, open: 1, high: 1, low: 1, close:
  */
 export function layerColor(layer: Layer): string | undefined {
   if (isCompare(layer)) return compareViews([layer])[0]?.color
+  if (layer.ref === SCRIPT_REF) return undefined
   const def = studyDef(layer.ref)
   if (!def) return undefined
   const plots = computeStudy(def, COLOR_PROBE, layer.params).plots
@@ -51,6 +79,8 @@ export function pendingNote(ref: string): string {
 
 /** 设置窗的参数表，照指标定义生成。 */
 export function layerInputs(ref: string): readonly LayerInput[] | string {
+  // 指标脚本的参数还没有（声明里以后加）。
+  if (ref === SCRIPT_REF) return []
   const def = studyDef(ref)
   if (!def) return pendingNote(ref)
   // 表格行的先后在图上拖行名改，参数窗里不出现。

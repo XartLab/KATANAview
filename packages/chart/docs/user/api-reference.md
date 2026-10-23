@@ -100,7 +100,8 @@
 
 | 接口 | 说明 |
 |---|---|
-| `setStudies(specs)` | 整份替换图上的指标 `{ id, type, inputs?, visible? }`；参数没变的不重算；注册表里没有的 `type` 忽略。 |
+| `setStudies(specs)` | 整份替换图上的指标 `{ id, type, inputs?, visible?, def? }`；参数没变的不重算；注册表里没有的 `type` 忽略。`def` 是宿主自己给的指标（`StudyDef`，不在注册表里，例如用户的指标脚本）：给了就用它，`def.id` 变了就重算。 |
+| `refreshStudies()` | 宿主给的指标（带 `def` 的）在别处异步算完了：让它们下次画的时候重算一次（`compute` 同步交出算好的结果）。注册表里的指标不受影响。 |
 | `studyReadout(index)` | 某一根上各指标的读数（图例用），`index` 为 null 读最新一根。 |
 | `studyData()` | 图上看得见的指标（`visible: false` 的不算）每条线在每根 K 线上的原值，给导出数据用：每个指标 `{ id, pane, precision, plots: [{ key, title, values }] }`，`values` 按主序列的 K 线序号对齐（长度等于 K 线数），没有值是 null；平移过的线（一目均衡表的迟行线、先行带）跟图例读数一样，对到它显示的那根上。不做图例副图上的 K / M / B 缩写；`precision` 是图例写这个指标的小数位。 |
 | `subscribeStudyInputs(listener)` | 在图上直接改了指标参数（拖表格副图的行名排序）时收到 `{ id, inputs }`：宿主把 `inputs` 并进 `id` 那个指标的参数，再 `setStudies`。引擎不自己改参数。 |

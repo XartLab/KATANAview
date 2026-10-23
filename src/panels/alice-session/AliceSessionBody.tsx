@@ -18,7 +18,8 @@ import { useAliceSession } from './use-alice-session'
 // OpenAlice 会话面板（#181）：跟连着的 Agent 对话。没连 Agent 时停在空态，不放假对话；
 // 面板只记自己的会话（session 设置），新对话由第一句话开出来。Agent 说的只是建议，这里没有下单、改账户的按钮。
 // 第一句话后面附上分析工具的说明（由目录生成，按需加载，不进首屏）：Agent 据此在回复里交工具，人点「放到工作区」，
-// 在这个面板旁边开一个分析组件面板（#182）。
+// 在这个面板旁边开一个分析组件面板（#182）；
+// 同样附上指标脚本的说明：Agent 交脚本，人点「加到图上」，工作区里的图表加一个脚本图层（决策记录 0036）。
 
 const AGENT_NAMES: Record<AgentId, string> = { openalice: 'OpenAlice', sim: '模拟 Agent' }
 
@@ -51,8 +52,11 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
   const name = AGENT_NAMES[agent.connected]
   if (!session) {
     const start = async (text: string) => {
-      const { analysisGuide } = await import('../../analysis/agent-guide')
-      const created = await client.start(withBrief(text, analysisGuide()))
+      const [{ analysisGuide }, { scriptGuide }] = await Promise.all([
+        import('../../analysis/agent-guide'),
+        import('../../analysis/script/agent-guide'),
+      ])
+      const created = await client.start(withBrief(text, `${analysisGuide()}\n\n${scriptGuide()}`))
       const stored = writeSession(created, agent.connected!)
       setOpening({ key: stored, text })
       ctx.dispatch({ type: 'set', key: 'session', value: stored })

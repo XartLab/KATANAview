@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { withBrief } from '../connections/alice'
 import { createSimAlice } from '../connections/alice-sim'
+import { activateLocale } from '../i18n/i18n'
 import { agentParams, splitReply, usedFunctions } from './reply-tools'
 import { BUILT_IN_TOOLS } from './tools'
+
+// 脚本声明的校验结果是界面文案（Lingui）。
+beforeAll(() => activateLocale('zh-CN'))
 
 const tool = JSON.stringify(BUILT_IN_TOOLS[0].definition, null, 2)
 
@@ -15,6 +19,21 @@ describe('回复里的分析工具', () => {
     expect(found.kind === 'tool' && found.check.ok && found.check.definition.title).toBe('收益与波动')
   })
 
+  it('katana-script 代码块成脚本：校验过的带声明，不合规的说原因；没收口的是正在写脚本', () => {
+    const script = JSON.stringify({
+      title: 'EMA',
+      outputs: [{ title: 'EMA', kind: 'line', color: '#00ff00' }],
+      source:
+        'export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void { out(0, close) }',
+    })
+    const [text, found] = splitReply(`画一条线：\n\`\`\`katana-script\n${script}\n\`\`\``)
+    expect(text.kind).toBe('text')
+    expect(found.kind === 'script' && found.check.ok && found.check.definition.overlay).toBe(true)
+    const [bad] = splitReply('```katana-script\n{"title":"x"}\n```')
+    expect(bad.kind === 'script' && !bad.check.ok && bad.check.problems.length).toBeGreaterThan(0)
+    expect(splitReply('```katana-script\n{"title"')).toEqual([{ kind: 'writing', of: 'script' }])
+  })
+
   it('别的代码块不算；没有代码块就是一段字', () => {
     expect(splitReply('```json\n{"title":"x"}\n```')).toEqual([{ kind: 'text', text: '```json\n{"title":"x"}\n```' }])
     expect(splitReply('只是一句话')).toEqual([{ kind: 'text', text: '只是一句话' }])
@@ -23,7 +42,7 @@ describe('回复里的分析工具', () => {
   it('代码块还没收口（Agent 正在写）：不露半截 JSON', () => {
     expect(splitReply('先说一句\n```a2ui\n{"title": "半')).toEqual([
       { kind: 'text', text: '先说一句\n' },
-      { kind: 'writing' },
+      { kind: 'writing', of: 'tool' },
     ])
   })
 
