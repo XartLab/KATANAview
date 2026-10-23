@@ -83,6 +83,10 @@ msgstr "{name}：涨跌幅 {0}%"
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} 已经给了{names}，没有存"
 
+#: src/panels/chart/chart-summary.ts
+msgid "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}"
+msgstr "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}"
+
 #: src/shell/hotkey-settings-model.ts
 msgid "「{name}」（{scope}）"
 msgstr "「{name}」（{scope}）"
@@ -334,6 +338,14 @@ msgstr "已改"
 msgid "已放到工作区"
 msgstr "已放到工作区"
 
+#: src/panels/chart/chart-summary.ts
+msgid "已是最新一根"
+msgstr "已是最新一根"
+
+#: src/panels/chart/chart-summary.ts
+msgid "已是最早一根"
+msgstr "已是最早一根"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "已替换「{trimmed}」"
 msgstr "已替换「{trimmed}」"
@@ -341,6 +353,10 @@ msgstr "已替换「{trimmed}」"
 #: src/shell/ReplaySettingsPage.tsx
 msgid "已用 {used} / {cap}"
 msgstr "已用 {used} / {cap}"
+
+#: src/panels/chart/chart-summary.ts
+msgid "已退出读数模式"
+msgstr "已退出读数模式"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "已释放"
@@ -720,6 +736,10 @@ msgstr "触发价"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "计划"
+
+#: src/panels/chart/chart-summary.ts
+msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
+msgstr "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "账户"

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Read the chart bar by bar from the keyboard.** With the chart's plot area focused, press Enter to enter readout mode and Esc to leave. Left and right arrows move the crosshair one bar at a time (the chart scrolls along at the edge), Home and End jump to the first visible and the latest bar, and Page Up and Page Down move 10 bars. Each move reads out the bar's time, open, high, low, close and change from a hidden status region that only updates when you press a key, so screen readers are not interrupted by live prices. Outside the mode the arrow keys still scroll. The keys are listed in Settings › Shortcuts and can be changed."
+time: 2026-10-23T13:00:00Z
