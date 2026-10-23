@@ -8,7 +8,10 @@ import {
   type Account,
   type Order,
   type Playbook,
+  type Tag,
   type Trade,
+  type Trip,
+  type TripReview,
 } from '@katanaview/ledger'
 import { zonedClock } from '../../time/clock'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -26,8 +29,10 @@ import { annualDaysOf, filterOf, isPage, PAGES, pickStats, type JournalPage } fr
 import { OrdersPage } from './OrdersPage'
 import { PlaybooksPage } from './PlaybooksPage'
 import { StatsPage } from './StatsPage'
+import { TripsPage } from './TripsPage'
+import { NO_FILTER, tripRows } from './trips-view'
 
-// 交易日志面板主体（照 ATAS X Trading Journal，#232 实测，#238）：顶上一行过滤，下面五页——统计、日志、剧本、委托、成交。
+// 交易日志面板主体（照 ATAS X Trading Journal，#232 实测，#238）：顶上一行过滤，下面六页——统计、交易、日志、剧本、委托、成交。
 // 数据全从台账来（PanelHost.ledger，订阅它的 version 再读），统计在 ledger/journal-stats.ts 里算；改动一律经 ledgerAction。
 // 过滤和当前页是面板自己的设置（经 ctx.dispatch，跟着面板存、Agent 也能改）。不同币种的盈亏分开算，统计页、剧本页一次看一种币种。
 // 不画假数据：台账里没有成交就是空态。
@@ -58,6 +63,9 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
       rows: ledger.journalRows(),
       accounts: ledger.queryAll(READ_ALL) as Account[],
       playbooks: ledger.queryAll({ kind: 'playbooks' }) as Playbook[],
+      trips: ledger.queryAll({ kind: 'trips' }) as Trip[],
+      reviews: ledger.queryAll({ kind: 'tripReviews' }) as TripReview[],
+      tags: ledger.queryAll({ kind: 'tags' }) as Tag[],
       trades: ledger.queryAll({ kind: 'trades' }) as Trade[],
       pending: ledger.queryAll({ kind: 'trades', pending: true }) as Trade[],
       orders: ledger.queryAll({ kind: 'orders' }) as Order[],
@@ -161,6 +169,30 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
       filter.fills,
     ],
   )
+  const allTrips = useMemo(
+    () =>
+      tripRows({ trips: data.trips, reviews: data.reviews, accounts: data.accounts, filter: NO_FILTER, now, clock }),
+    [data.trips, data.reviews, data.accounts, now, clock],
+  )
+  const shownTrips = useMemo(
+    () => tripRows({ trips: data.trips, reviews: data.reviews, accounts: data.accounts, filter, now, clock }),
+    // oxlint-disable-next-line react/exhaustive-deps
+    [
+      data.trips,
+      data.reviews,
+      data.accounts,
+      now,
+      clock,
+      filter.period,
+      filter.from,
+      filter.to,
+      filter.account,
+      filter.source,
+      filter.instrument,
+      filter.playbook,
+      filter.fills,
+    ],
+  )
   const shownOrders = useMemo(
     () =>
       filterBy(
@@ -211,6 +243,17 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
             : `台账里一共有 ${data.rows.length} 笔平仓，被时段、账户、品种或剧本筛掉了。`}
         </p>
       </PanelState>
+    )
+  else if (page === 'trips')
+    content = (
+      <TripsPage
+        ctx={ctx}
+        rows={shownTrips}
+        total={allTrips.length}
+        accounts={data.accounts}
+        playbooks={data.playbooks}
+        tags={data.tags}
+      />
     )
   else if (page === 'journal')
     content =

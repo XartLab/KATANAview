@@ -107,6 +107,10 @@ msgstr "OKX 实盘（真钱）"
 msgid "OKX 模拟盘"
 msgstr "OKX 模拟盘"
 
+#: src/panels/journal/TripsPage.tsx
+msgid "一笔交易是从空仓开仓、到回到空仓的一个来回（加仓减仓都算在这一笔里）。台账里有了成交就会列在这里；到「成交」页看已有的成交。"
+msgstr "一笔交易是从空仓开仓、到回到空仓的一个来回（加仓减仓都算在这一笔里）。台账里有了成交就会列在这里；到「成交」页看已有的成交。"
+
 #: src/ui/DateTimeInput.tsx
 msgid "上个月"
 msgstr "上个月"
@@ -128,6 +132,10 @@ msgstr "买一 {price}，量 {amount}"
 msgid "交易所止损单"
 msgstr "交易所止损单"
 
+#: src/panels/journal/TripsPage.tsx
+msgid "交易表"
+msgstr "交易表"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "从头开始"
 msgstr "从头开始"
@@ -136,6 +144,10 @@ msgstr "从头开始"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "从头开始「{0}」"
 msgstr "从头开始「{0}」"
+
+#: src/panels/journal/trips-columns.tsx
+msgid "从期初持仓开始：开仓价是对账单给的，不是真实成交。"
+msgstr "从期初持仓开始：开仓价是对账单给的，不是真实成交。"
 
 #. placeholder {0}: entry.path
 #: src/panels/run-center/RunCenterBody.tsx
@@ -166,6 +178,14 @@ msgstr "入场"
 #: src/shell/hotkey-settings-model.ts
 msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 msgstr "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
+
+#: src/panels/journal/trips-columns.tsx
+msgid "全部减仓、平仓的加权均价"
+msgstr "全部减仓、平仓的加权均价"
+
+#: src/panels/journal/trips-columns.tsx
+msgid "全部开仓、加仓的加权均价"
+msgstr "全部开仓、加仓的加权均价"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "全部恢复默认"
@@ -260,6 +280,10 @@ msgstr "叫引擎节点停下"
 msgid "可用"
 msgstr "可用"
 
+#: src/panels/journal/TripsPage.tsx
+msgid "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
+msgstr "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "品种"
 msgstr "品种"
@@ -276,6 +300,7 @@ msgstr "回放取过的交易所历史存在本机，同一段第二次回放不
 msgid "回放模板"
 msgstr "回放模板"
 
+#: src/panels/journal/trips-columns.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "多"
 msgstr "多"
@@ -329,6 +354,14 @@ msgstr "已存为「{trimmed}」"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已实现"
 msgstr "已实现"
+
+#: src/panels/journal/trips-view.ts
+msgid "已平"
+msgstr "已平"
+
+#: src/panels/journal/trips-view.ts
+msgid "已平（缺开仓）"
+msgstr "已平（缺开仓）"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
@@ -519,6 +552,10 @@ msgstr "无"
 msgid "时间"
 msgstr "时间"
 
+#: src/panels/journal/trips-columns.tsx
+msgid "有"
+msgstr "有"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "未运行"
 msgstr "未运行"
@@ -639,6 +676,10 @@ msgstr "没有持仓"
 msgid "没有挂单"
 msgstr "没有挂单"
 
+#: src/panels/journal/TripsPage.tsx
+msgid "没有符合过滤条件的交易"
+msgstr "没有符合过滤条件的交易"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
 msgstr "浮动盈亏"
@@ -685,6 +726,11 @@ msgstr "用途"
 msgid "界面语言"
 msgstr "界面语言"
 
+#. placeholder {0}: row.pnlCurrency
+#: src/panels/journal/trips-columns.tsx
+msgid "盈亏减同币种手续费（{0}）"
+msgstr "盈亏减同币种手续费（{0}）"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
 msgstr "研究"
@@ -693,6 +739,7 @@ msgstr "研究"
 msgid "科创板"
 msgstr "科创板"
 
+#: src/panels/journal/trips-columns.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "空"
@@ -724,6 +771,10 @@ msgstr "类型"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "给模板起个名字"
+
+#: src/panels/journal/trips-columns.tsx
+msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
+msgstr "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
@@ -762,6 +813,10 @@ msgstr "运行中"
 msgid "运行中，有错误"
 msgstr "运行中，有错误"
 
+#: src/panels/journal/TripsPage.tsx
+msgid "还没有交易"
+msgstr "还没有交易"
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/tape/tape-summary.ts
 msgid "还没有成交"
@@ -786,6 +841,16 @@ msgstr "这是盘口挂单的热度，不是成交"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
+
+#: src/panels/journal/trips-columns.tsx
+#: src/panels/journal/trips-view.ts
+msgid "进行中"
+msgstr "进行中"
+
+#. placeholder {0}: row.pnlCurrency
+#: src/panels/journal/trips-columns.tsx
+msgid "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
+msgstr "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
 
 #: src/ui/use-badge-names.ts
 msgid "退市风险警示"

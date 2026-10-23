@@ -20,12 +20,14 @@ import {
   journalColumnSpecs,
   ORDERS_SORT,
   ordersColumnSpecs,
+  TRIPS_SORT,
+  tripsColumnSpecs,
 } from './journal-columns'
 import { FILLS_OPTIONS, PAGES } from './journal-view'
 import { PERIODS } from '@katanaview/ledger'
 
 // 交易日志：目录「表格」组的「交易日志」（照 ATAS X 新小部件 › 表格 › Trading Journal，#232 实测，#238）。
-// 五页：统计、日志、剧本、委托、成交；顶上过滤一行。数据是台账（决策记录 0014），改动经 PanelHost.ledgerAction。
+// 六页：统计、交易、日志、剧本、委托、成交；顶上过滤一行。数据是台账（决策记录 0014），改动经 PanelHost.ledgerAction。
 // 过滤、当前页、统计页的币种、三张表的排序是面板自己的设置（view 页，不出现在设置窗里：它们在面板上直接改）；
 // 夏普的年化天数在设置窗的「统计」页。补录、导入、待确认、整库导出 / 导入 / 重置的对话框跟四张表共用（ledger-tables）。
 
@@ -40,6 +42,7 @@ const fields: FieldSpec[] = [
   { key: 'playbook', label: '剧本', tab: 'view', type: 'text', default: '', maxLength: 80 },
   { key: 'fills', label: '成交精度', tab: 'view', type: 'enum', default: 'real', options: FILLS_OPTIONS },
   { key: 'currency', label: '统计的币种', tab: 'view', type: 'text', default: '', maxLength: 16 },
+  { key: 'sortTrips', label: '交易表排序', tab: 'view', type: 'text', default: TRIPS_SORT, maxLength: 40 },
   { key: 'sortJournal', label: '日志表排序', tab: 'view', type: 'text', default: JOURNAL_SORT, maxLength: 40 },
   { key: 'sortOrders', label: '委托表排序', tab: 'view', type: 'text', default: ORDERS_SORT, maxLength: 40 },
   { key: 'sortExecutions', label: '成交表排序', tab: 'view', type: 'text', default: EXECUTIONS_SORT, maxLength: 40 },
@@ -78,7 +81,7 @@ export const journalSpec: PanelSpec = {
   settingsTitle: '交易日志',
   tabs: [['stats', '统计']],
   fields,
-  columns: [...journalColumnSpecs, ...ordersColumnSpecs, ...executionsColumnSpecs],
+  columns: [...tripsColumnSpecs, ...journalColumnSpecs, ...ordersColumnSpecs, ...executionsColumnSpecs],
   tools: [groupTool, pendingTool, addExecutionTool, importCsvTool, exportTradesTool, dataTool, tableSettingsTool],
   Body: JournalBody,
   dialogs: { ...LEDGER_DIALOGS, exportTrades: ExportDialog },

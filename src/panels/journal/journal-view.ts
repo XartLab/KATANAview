@@ -22,6 +22,7 @@ import type { DisplayZone } from '../../time/zone'
 
 export const PAGES = [
   ['stats', '统计'],
+  ['trips', '交易'],
   ['journal', '日志'],
   ['playbooks', '剧本'],
   ['orders', '委托'],

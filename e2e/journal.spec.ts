@@ -208,6 +208,71 @@ test('journal-table', async ({ page }) => {
   await expectPanel(page, 'journal-table.png')
 })
 
+test('journal-trips', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'trips' }, width: 1500, height: 360 })
+  // 空台账：没有账户，停在「还没有账户」；补录之后才有表
+  await seed(page)
+  // 再补一笔还没平的多头（10-08 01:00 UTC 买 1 @ 300），给第一笔写复盘：剧本「突破」、错误类型「追高」
+  await page.evaluate(
+    async ({ btc, time }) => {
+      const act = window.panelHarness.ledgerAction
+      const accounts = (await window.panelHarness.ledgerQuery({ kind: 'accounts' })) as { id: string }[]
+      await act({
+        type: 'trade.add',
+        account: accounts[0].id,
+        trades: [{ instrument: btc, side: 'buy', qty: '1', price: '300', time, fees: [] }],
+      })
+      const playbook = await act({ type: 'playbook.create', name: '突破' })
+      const tag = await act({ type: 'tag.create', name: '追高' })
+      const first = (window.panelHarness.ledger.queryAll({ kind: 'trips' }) as { id: string }[])[0]
+      await act({
+        type: 'review.set',
+        id: first.id,
+        account: accounts[0].id,
+        patch: { playbookId: (playbook as { id: string }).id, tagIds: [(tag as { id: string }).id] },
+      })
+    },
+    { btc: BTC, time: at(8, 1) },
+  )
+  const rows = page.locator('.kc-dt-row')
+  await expect(rows).toHaveCount(4)
+  // 默认按进场时间新的在前：进行中的、空头（10-07）、多头亏（10-06）、多头盈（10-05，有复盘）
+  const open = rows.nth(0)
+  await expect(open).toContainText('2026-10-08 01:00:00')
+  await expect(open).toContainText('进行中')
+  await expect(open).toContainText('300.00')
+  const short = rows.nth(1)
+  await expect(short).toContainText('空')
+  await expect(short).toContainText('200.00')
+  await expect(short).toContainText('190.00')
+  await expect(short).toContainText('3 小时')
+  await expect(short).toContainText('+9.00') // 毛 +10 − 手续费 1
+  await expect(short).toContainText('1 USDT')
+  await expect(short).toContainText('已平')
+  await expect(rows.nth(2)).toContainText('−10.00')
+  const reviewed = rows.nth(3)
+  await expect(reviewed).toContainText('2026-10-05 10:00:00')
+  await expect(reviewed).toContainText('2026-10-05 11:00:00')
+  await expect(reviewed).toContainText('+9.50')
+  await expect(reviewed).toContainText('有')
+  await expect(reviewed).toContainText('突破')
+  await expect(reviewed).toContainText('追高')
+  // 过滤行管这一页：自定义时段 10-06..10-07 只剩两笔；剧本过滤选「突破」只剩有复盘的那笔
+  await page.evaluate(() => window.panelHarness.settings({ period: 'custom', from: '2026-10-06', to: '2026-10-07' }))
+  await expect(rows).toHaveCount(2)
+  await page.evaluate(() => window.panelHarness.settings({ period: 'all', from: '', to: '' }))
+  const playbook = await page.evaluate(
+    () => (window.panelHarness.ledger.queryAll({ kind: 'playbooks' })[0] as { id: string }).id,
+  )
+  await page.evaluate((id) => window.panelHarness.settings({ playbook: id }), playbook)
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText('追高')
+  await page.evaluate(() => window.panelHarness.settings({ playbook: '', account: 'nope' }))
+  await expect(page.getByText('没有符合过滤条件的交易')).toBeVisible()
+  await page.evaluate(() => window.panelHarness.settings({ account: '' }))
+  await expectPanel(page, 'journal-trips.png')
+})
+
 test('journal-missing-open', async ({ page }) => {
   await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'journal' }, width: 1400, height: 240 })
   await page.waitForFunction(() => window.panelHarness.ledger.store.state.status === 'ready')
