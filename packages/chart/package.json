@@ -61,7 +61,8 @@
     "bench:gpu:build": "vp build --config bench/gpu-heatmap/vite.config.ts"
   },
   "dependencies": {
-    "@ixjb94/indicators": "^1.2.6"
+    "@ixjb94/indicators": "^1.2.6",
+    "oakscriptjs": "^0.10.1"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",

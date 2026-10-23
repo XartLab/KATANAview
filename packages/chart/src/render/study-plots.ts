@@ -47,7 +47,7 @@ export function drawStudy(ctx: Ctx, frame: Frame, output: StudyOutput) {
     ctx.stroke()
   }
   ctx.setLineDash([])
-  const byKey = new Map(output.plots.map((plot) => [plot.key, plot]))
+  const byKey = new Map([...(output.anchors ?? []), ...output.plots].map((plot) => [plot.key, plot]))
   for (const band of output.bands) {
     const upper = byKey.get(band.upper)
     const lower = byKey.get(band.lower)
@@ -58,6 +58,24 @@ export function drawStudy(ctx: Ctx, frame: Frame, output: StudyOutput) {
     else if (plot.kind === 'circles') dotPlot(ctx, frame, plot, range)
     else if (plot.kind === 'candles' || plot.kind === 'bars') ohlcPlot(ctx, frame, plot, range)
     else barPlot(ctx, frame, plot, range)
+  }
+}
+
+/** 按 K 线涂竖条底色（Pine 的 bgcolor）：一根占一个柱间距，铺满这一格的高；画在 K 线与指标的线之下。 */
+export function drawStudyBackground(ctx: Ctx, frame: Frame, output: StudyOutput) {
+  const colors = output.backgrounds
+  if (!colors || output.table) return
+  const range = studyRange(frame)
+  const { dpr, paneHeight } = frame.layout
+  const spacing = frame.time.barSpacing
+  const height = px(paneHeight, dpr)
+  for (let index = Math.max(0, range.from); index <= Math.min(range.to, colors.length - 1); index++) {
+    const color = colors[index]
+    if (!color) continue
+    const left = px(frame.time.xOf(index) - spacing / 2, dpr)
+    const right = px(frame.time.xOf(index) + spacing / 2, dpr)
+    ctx.fillStyle = color
+    ctx.fillRect(left, 0, Math.max(1, right - left), height)
   }
 }
 

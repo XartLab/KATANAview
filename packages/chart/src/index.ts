@@ -120,6 +120,7 @@ export type {
   PrimitiveLayer,
   PrimitiveScope,
 } from './primitives/primitive'
+export { PINE_CATALOG, type PineInfo } from './studies/pine'
 export { computeStudy, resolveInputs, STUDIES, studyDef } from './studies/registry'
 export {
   SOURCES,

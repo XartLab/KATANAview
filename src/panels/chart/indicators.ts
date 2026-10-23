@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { studyDef } from '@katanaview/chart'
+import { PINE_CATALOG, studyDef } from '@katanaview/chart'
 
 // 指标目录：前端一张静态表。名称与分组来自 design/katana-console/project/atas.md §2.2
 // （ATAS 46 个 order-flow 逐个 + Heatmap 指标 + 已点名的 technical）与 OpenMarket 的 16 个内置 Technical；
 // ATAS 没有、TradingView 有的（可见范围成交量分布）标 TradingView。
+// TradingView 内置指标与 K 线形态从 @katanaview/chart 的 PINE_CATALOG 来（搬自 lightweight-charts-indicators）。
 // 显示中文名，英文原名作别名（搜索命中时显示「匹配 …」，照 OpenMarket）。算法在 @katanaview/chart 的指标注册表里，
 // ref 相同的就能画；其余等逐笔 / L2 数据接进来再做。
 
-export type IndicatorCategory = 'bidask' | 'clusters' | 'orderflow' | 'book' | 'heat' | 'technical'
+export type IndicatorCategory = 'bidask' | 'clusters' | 'orderflow' | 'book' | 'heat' | 'technical' | 'patterns'
 export type Placement = '副图' | '叠加' | '标记' | 'flow' | '统计' | '热力层'
 
 export type IndicatorDef = {
@@ -29,6 +30,7 @@ export const INDICATOR_CATEGORIES: readonly (readonly [IndicatorCategory, string
   ['book', '盘口'],
   ['heat', '热力'],
   ['technical', '技术指标'],
+  ['patterns', 'K 线形态'],
 ]
 
 export const categoryName = (category: IndicatorCategory) =>
@@ -132,6 +134,11 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('daily-lines', '日线价位', 'Daily Lines', 'technical', '叠加'),
   def('gaps', '缺口', 'Gaps', 'technical', '叠加'),
   def('fvg', 'FVG 公允价值缺口', 'FVG · Fair Value Gap', 'technical', '叠加'),
+  ...PINE_CATALOG.map((item) =>
+    item.kind === 'pattern'
+      ? def(item.id, item.title, item.en, 'patterns', '标记', 'TradingView')
+      : def(item.id, item.title, item.en, 'technical', studyDef(item.id)?.overlay ? '叠加' : '副图', 'TradingView'),
+  ),
 ]
 
 const BY_REF = new Map(INDICATORS.map((item) => [item.ref, item]))
