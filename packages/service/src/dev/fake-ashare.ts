@@ -199,7 +199,7 @@ export type FakeAshare = {
   /** 收到的请求（路径加查询串），按先后。 */
   requests: string[]
   /** 之后这一家上游的请求一律回这个状态（null 恢复）。 */
-  fail(upstream: 'tencent' | 'qt' | 'eastmoney' | 'emtopic' | 'tdx', status: number | null): void
+  fail(upstream: 'tencent' | 'qt' | 'eastmoney' | 'emtopic' | 'tdx' | 'sina', status: number | null): void
   close(): Promise<void>
 }
 
@@ -368,6 +368,20 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     }
     if (upstream === 'qt')
       return send(response, 200, quotes(decodeURIComponent(url.pathname.slice('/qt/q='.length))), 'text/plain')
+    if (upstream === 'sina') {
+      // 照新浪 hfq.js 的写法（JS 赋值、最新在前）：600519 有两次除权，别的没有因子。
+      const symbol = url.pathname.split('/')[2]
+      const data =
+        symbol === 'sh600519'
+          ? '{"d":"2025-06-26", "f":"8.5"},{"d":"2024-06-19", "f":"8.2"},{"d":"1900-01-01", "f":"1"}'
+          : ''
+      return send(
+        response,
+        200,
+        `var ${symbol}hfq={"total":${data ? 3 : 0},"data":[${data}]}\n/* c2luYQ== */`,
+        'application/x-javascript',
+      )
+    }
     if (upstream === 'tdx') {
       const ymd = url.pathname.slice('/tdx/'.length, -'.zip'.length)
       const published = lastDay(options.publishAt ?? 17 * 60).replaceAll('-', '')
@@ -386,6 +400,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       eastmoneyKline: `${base}/eastmoney/api/qt/stock/kline/get`,
       eastmoneyTopic: `${base}/emtopic`,
       tdxPackage: `${base}/tdx/`,
+      sinaFactor: `${base}/sina`,
     },
     requests,
     fail: (upstream, status) => (status === null ? failing.delete(upstream) : failing.set(upstream, status)),
