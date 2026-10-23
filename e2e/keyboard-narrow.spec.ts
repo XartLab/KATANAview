@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, test, type Page } from '@playwright/test'
+import { laneClient, type Lane } from './lanes'
+import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
+import { FIXED_TIME } from './support'
+
+// 窄屏（#476，来自 #470 的 P-08、P-09）：320 像素宽（WCAG 1.4.10 回流，放大到 400% 时 1280 像素的屏就是这个宽）下，
+// 「连接」窗口不横向滚动，表格改上下堆叠，没有一个字一行的单元格。走完整界面，没有截图，只断言用户看到的版式。
+test.use({ viewport: { width: 320, height: 640 } })
+
+const lanes = laneClient(SERVICE_URL, process.env.KATANA_TEST_ADMIN_TOKEN ?? '')
+const made = new WeakMap<Page, Lane>()
+
+test.afterEach(async ({ page }) => {
+  const lane = made.get(page)
+  if (lane) await lanes.remove(lane).catch(() => {})
+})
+
+async function withService(page: Page) {
+  const lane = await lanes.create(Date.UTC(2026, 9, 8, 3))
+  made.set(page, lane)
+  await page.addInitScript((endpoint) => {
+    Object.assign(window, {
+      katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+    })
+  }, lane.endpoint)
+}
+
+/**
+ * 窗口里「挤」的文字：至少 4 个字的元素，折成的行数让平均每行不到 3 个字（一个字一行就是 1）。
+ * 行数用文字自己的外框高除以行高量，不看 CSS。
+ */
+const cramped = (page: Page) =>
+  page.evaluate(() => {
+    const out: { text: string; lines: number; width: number }[] = []
+    for (const el of document.querySelectorAll<HTMLElement>('[role="dialog"] *')) {
+      const style = getComputedStyle(el)
+      if (style.display === 'none' || style.visibility === 'hidden') continue
+      const own = [...el.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent ?? '')
+        .join('')
+        .trim()
+      if (own.length < 4) continue
+      const rect = el.getBoundingClientRect()
+      if (rect.width === 0 || rect.width === 1) continue
+      const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.3
+      const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
+      const lines = Math.round((rect.height - padding) / lineHeight)
+      if (lines >= 1 && own.length / lines < 3) out.push({ text: own, lines, width: Math.round(rect.width) })
+    }
+    return out
+  })
+
+for (const [name, query] of [
+  ['行情数据源', 'sources'],
+  ['交易账户', 'accounts'],
+  ['Agent', 'agent'],
+] as const) {
+  test(`narrow-connections: 320 像素宽，连接窗口「${name}」不横向溢出、没有一个字一行的单元格`, async ({ page }) => {
+    await withService(page)
+    await page.goto(`/agents.html?connections&page=${query}&service`)
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('heading', { name, exact: true })).toBeVisible()
+    if (query === 'accounts') await expect(dialog.getByRole('table', { name: 'OKX 模拟盘状态' })).toBeVisible()
+    // 窗口不比视口宽，页面没有横向滚动条；内容区里也没有横向溢出。
+    const box = await dialog.boundingBox()
+    expect(box!.x).toBeGreaterThanOrEqual(0)
+    expect(box!.x + box!.width).toBeLessThanOrEqual(320)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    expect(await dialog.locator('.kc-conn-content').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    // 左栏收成顶上一排：三个分页按钮在同一行，右边的面板占满窗口宽。
+    const tops = await dialog
+      .getByRole('navigation', { name: '连接分类' })
+      .getByRole('button')
+      .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)))
+    expect(new Set(tops).size).toBe(1)
+    expect(await cramped(page)).toEqual([])
+  })
+}
+
+test('narrow-connections: 表格行上下堆叠：灯、名字在上，说明在名字下面，整行不比内容区宽', async ({ page }) => {
+  await withService(page)
+  await page.goto('/agents.html?connections&page=accounts&service')
+  const table = page.getByRole('table', { name: 'OKX 模拟盘状态' })
+  await expect(table).toBeVisible()
+  const row = table.getByRole('row').nth(1)
+  const [name, detail] = await Promise.all([
+    row.getByRole('cell').nth(1).boundingBox(),
+    row.getByRole('cell').nth(2).boundingBox(),
+  ])
+  // 说明在名字下面，不在它右边；说明的宽度够排字（不是被挤成一条）。
+  expect(detail!.y).toBeGreaterThanOrEqual(name!.y + name!.height - 1)
+  expect(detail!.width).toBeGreaterThan(150)
+})
+
+// P-09：整个应用在 320 宽下，图表的图例不在行尾截成省略号（值折到下一行），图例与绘图栏都在视口里。
+test.describe('narrow-chart', () => {
+  test.use({ baseURL: APP_ORIGIN })
+
+  test('narrow-chart: 320 像素宽，图例的值折行不截断，图例与绘图栏的外框在视口内', async ({ page }) => {
+    const lane = await lanes.create(FIXED_TIME)
+    made.set(page, lane)
+    await page.addInitScript((endpoint) => {
+      Object.assign(window, {
+        katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+      })
+    }, lane.endpoint)
+    await page.clock.setFixedTime(FIXED_TIME)
+    await page.goto('/')
+    await page.getByRole('button', { name: '连接模拟行情' }).click()
+    const legend = page.locator('.kc-legend').first()
+    const values = legend.locator('.kc-legend-vals').first()
+    await expect(values).toContainText('开')
+    await expect(values).toContainText('量')
+
+    // 值那一段没有被截：内容宽不超过它自己的框，也没有被行的 overflow 剪掉。
+    expect(await values.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    const viewport = page.viewportSize()!
+    for (const [name, box] of [
+      ['图例', await legend.boundingBox()],
+      ['绘图栏', await page.locator('.kc-drawing-rail').boundingBox()],
+    ] as const) {
+      expect(box, name).not.toBeNull()
+      expect(box!.x, name).toBeGreaterThanOrEqual(0)
+      expect(box!.y, name).toBeGreaterThanOrEqual(0)
+      expect(box!.x + box!.width, name).toBeLessThanOrEqual(viewport.width)
+      expect(box!.y + box!.height, name).toBeLessThanOrEqual(viewport.height)
+    }
+    // 绘图栏的工具多于一屏放得下的：栏自己能滚，键盘聚焦到最后一个工具它会滚进来（不是被剪掉）。
+    const rail = page.locator('.kc-drawing-rail')
+    const last = rail.locator('.kc-rail-tool').last()
+    await last.focus()
+    const lastBox = (await last.boundingBox())!
+    const railBox = (await rail.boundingBox())!
+    expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(railBox.y + railBox.height + 1)
+    expect(lastBox.y).toBeGreaterThanOrEqual(railBox.y - 1)
+  })
+})
+
+// O-08（R-07）：数字框是 spinbutton，↑ 加一步、↓ 减一步，读屏读到的 valuenow 跟着变。用「设置 › 回放」的历史缓存上限（默认 2 GB，步长 1）。
+test.describe('number-spinbutton', () => {
+  test.use({ baseURL: APP_ORIGIN, viewport: { width: 1280, height: 800 } })
+
+  test('number-spinbutton: ↑ 值加一步、↓ 减一步，valuenow 跟着变，到下限不越界', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: '打开菜单' }).click()
+    await page.getByRole('menuitem', { name: '设置' }).click()
+    await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '回放' }).click()
+    const field = page.getByRole('dialog', { name: '设置' }).getByRole('spinbutton', { name: '历史缓存上限' })
+    await expect(field).toHaveAttribute('aria-valuenow', '2')
+    await field.focus()
+    await page.keyboard.press('ArrowUp')
+    await expect(field).toHaveAttribute('aria-valuenow', '3')
+    await expect(field).toHaveValue('3')
+    await page.keyboard.press('ArrowUp')
+    await expect(field).toHaveAttribute('aria-valuenow', '4')
+    await page.keyboard.press('ArrowDown')
+    await expect(field).toHaveAttribute('aria-valuenow', '3')
+    // 一直按下去停在下限，不越界。
+    const min = Number(await field.getAttribute('aria-valuemin'))
+    for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowDown')
+    await expect(field).toHaveAttribute('aria-valuenow', String(min))
+  })
+})

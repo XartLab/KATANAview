@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Chart legend wraps on narrow screens.** When the window is 480 pixels wide or less (or zoomed in to the same effect), the open, high, low, close and volume values in the chart legend wrap onto the next line instead of being cut off with an ellipsis."
+time: 2026-10-23T12:01:00Z
