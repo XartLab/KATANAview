@@ -1290,3 +1290,11 @@
 - 收：`grilling`、`codebase-design`、`diagnosing-bugs`（mattpocock/skills）与 `verification-before-completion`、`receiving-code-review`
   （obra/superpowers），都是 MIT，复制进 `.claude/skills/`，k-atana 同一套。没收的与理由见 [.claude/skills/README.md](../.claude/skills/README.md)。
 - 插件 `mattpocock-skills` 照 2026-10-08 的决定继续可选，给要手动走 `/to-spec` 等流程的人用。
+
+## 2026-10-21 · 控件边框不动，状态做到 3:1（#477，来自 #470 的 P-05、P-11）
+
+- 用户定（2026-10-21）：输入框、数字框、下拉的静止边框，以及分段容器、分割条抓手静止态，照 OpenMarket 实测的白色透明度层级不动（1.1–1.6:1），控件靠文字和位置辨认；
+  **状态和焦点**做到对相邻颜色 ≥ 3:1（WCAG 1.4.11）。焦点环由 #471 的全局 2px 橙色环负责。
+- 做法：开关「开」的轨道用 `signal-orange`，圆钮用 `bg-000`；分段「选中」项的底用新 token `seg-on-bg`（= `ink-300`），字用 `seg-on-ink`（= `bg-000`）；
+  单独表示状态、旁边没有文字的 LED（`Led` 的 `bare`）熄灭态画一圈 `ink-300` 的环，旁边写着状态文字的 LED 不改。分割条抓手悬停与聚焦本来就是 `ink-200`，已够 3:1，只加测试守住。
+- 测试：`e2e/state-contrast.spec.ts` 按 WCAG 公式在真实渲染的颜色上量（Console 与 Graphite）。

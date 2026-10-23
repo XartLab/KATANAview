@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Clearer control states.** A switch that is on, the selected option in a segmented control, and an unconnected status light are now easy to tell from their surroundings, in both the Console and Graphite themes. Resting borders look the same as before."
+time: 2026-10-22T04:07:00Z

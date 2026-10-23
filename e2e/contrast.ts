@@ -55,3 +55,49 @@ export const lowContrast = (page: Page, root: string) =>
     }
     return failures.slice(0, 5)
   }, root)
+
+/**
+ * 两块"填色"之间的对比度（WCAG 1.4.11 非文字对比度，要 3:1）：各自的底色对着往上叠好的底（半透明一层层叠到不透明）。
+ * `pseudo` 给了就量元素 ::before 的底色（开关的轨道画在 ::before 上）。`over` 给了就量它与 `selector` 之间的对比，
+ * 否则量 `selector` 与它父级往上叠好的底之间的对比。
+ */
+export const fillContrast = (page: Page, target: { selector: string; pseudo?: '::before'; over?: string }) =>
+  page.evaluate(({ selector, pseudo, over }) => {
+    type Rgba = [number, number, number, number]
+    // color-mix 等算出来的颜色可能是 color(srgb 1 0.5 0.25) 这样的写法：交给画布统一成 0–255 的 RGBA。
+    const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+    const parse = (text: string): Rgba => {
+      pixel.clearRect(0, 0, 1, 1)
+      pixel.fillStyle = text
+      pixel.fillRect(0, 0, 1, 1)
+      const [r, g, b, a] = pixel.getImageData(0, 0, 1, 1).data
+      return [r, g, b, a / 255]
+    }
+    const compose = (top: Rgba, below: Rgba): Rgba => {
+      const alpha = top[3] + below[3] * (1 - top[3])
+      const mix = (a: number, b: number) => (a * top[3] + b * below[3] * (1 - top[3])) / (alpha || 1)
+      return [mix(top[0], below[0]), mix(top[1], below[1]), mix(top[2], below[2]), alpha]
+    }
+    const luminance = ([r, g, b]: Rgba) => {
+      const channel = (value: number) => {
+        const unit = value / 255
+        return unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4
+      }
+      return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+    }
+    const stack = (first: Rgba | null, from: Element | null) => {
+      const layers: Rgba[] = first ? [first] : []
+      for (let node = from; node && !layers.some((layer) => layer[3] === 1); node = node.parentElement) {
+        const color = parse(getComputedStyle(node).backgroundColor)
+        if (color[3] > 0) layers.push(color)
+      }
+      return layers.reduceRight((below, top) => compose(top, below), [0, 0, 0, 1] as Rgba)
+    }
+    const element = document.querySelector(selector)!
+    const fill = pseudo
+      ? stack(parse(getComputedStyle(element, pseudo).backgroundColor), element.parentElement)
+      : stack(null, element)
+    const neighbor = over ? stack(null, document.querySelector(over)!) : stack(null, element.parentElement)
+    const [a, b] = [luminance(fill), luminance(neighbor)]
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+  }, target)

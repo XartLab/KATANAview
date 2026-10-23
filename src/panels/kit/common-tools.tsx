@@ -53,7 +53,9 @@ export const groupTool: ToolSpec = {
     <DropdownTool
       className="kc-tool-group"
       title={ctx.instance.group ? `联动组 ${ctx.instance.group}` : '联动组：不联动'}
-      label={<Led group={ctx.instance.group} label={ctx.instance.group ? `联动组 ${ctx.instance.group}` : '不联动'} />}
+      label={
+        <Led bare group={ctx.instance.group} label={ctx.instance.group ? `联动组 ${ctx.instance.group}` : '不联动'} />
+      }
       entries={groupEntries(ctx)}
     />
   ),

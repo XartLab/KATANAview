@@ -32,7 +32,7 @@ export function ObjectTreeDialog({ ctx, open, onClose }: { ctx: PanelContext; op
       <div className="k-dlg-body kc-objects">
         <div className="k-label">数据源</div>
         <div className="kc-object-row">
-          <Led label={instance.symbol ? '未连接' : '未选品种'} />
+          <Led bare label={instance.symbol ? '未连接' : '未选品种'} />
           <span>
             {instance.symbol ?? '未选品种'} · {timeframeLabel(ctx)}
           </span>
@@ -85,7 +85,7 @@ function ObjectRow({
 }) {
   return (
     <div className={`kc-object-row${layer.hidden ? ' is-hidden' : ''}`}>
-      <Led label="没有数据" />
+      <Led bare label="没有数据" />
       <span>{name}</span>
       <small>{note}</small>
       <IconButton

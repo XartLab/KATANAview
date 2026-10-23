@@ -50,7 +50,7 @@ export const accountColumns: DataColumn<AccountRow>[] = [
     id: 'status',
     text: (row) => row.ledLabel,
     sort: (row) => row.led,
-    render: (row) => <Led state={row.led} label={row.ledLabel} />,
+    render: (row) => <Led bare state={row.led} label={row.ledLabel} />,
     title: (row) => row.ledLabel,
   },
   {
