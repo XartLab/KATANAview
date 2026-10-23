@@ -8,6 +8,7 @@
   "packages/chart/src/studies/clusters.ts",
   "packages/chart/src/studies/delta-turnaround.ts",
   "packages/chart/src/studies/delta.ts",
+  "packages/chart/src/studies/initial-balance.ts",
   "packages/chart/src/studies/order-flow.ts",
   "packages/chart/src/studies/pine/catalog.ts",
   "packages/chart/src/studies/registry.ts",

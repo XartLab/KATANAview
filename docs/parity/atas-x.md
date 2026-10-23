@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 60 | 36 | 22 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 17 | 37 | 243 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 17 | 38 | 242 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 20 | 48 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **198** | **190** | **401** | **191** | **2** |
+| **合计** | **982** | **198** | **191** | **400** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -232,7 +232,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 20 | Dynamic Levels Channel | 动态水平通道 | 没有 | 有入口：指标库「动态价位通道」（dynamic-levels-channel，没有算法） | [#159] | [`Technical/DynamicLevelsChannel.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DynamicLevelsChannel.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602381) |
 | 21 | Exhaustion | 衰竭检测（Bid/Ask/Bid and Ask/Volume（7.0.9 新增）） | 部分 | 指标 exhaustion：Bid与Ask/Bid/Ask/成交量、连着几档、涂格子；缺支撑阻力位、Depth Levels、告警 | [#159] | [`Technical/Exhaustion.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Exhaustion.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000641184) |
 | 22 | Imbalance Ratio | 失衡比率（8.0.15 重做文字与设置） | 有 | 指标 imbalance-ratio：倍数、量、差值、忽略零值、上下数框 | — | [`Technical/ImbalanceRatio.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/ImbalanceRatio.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602404) |
-| 23 | Initial Balance | 初始平衡区（Minutes/Bars） | 没有 | 有入口：指标库「初始平衡 IB」（initial-balance，没有算法）；TPO 图型左边有初始平衡竖线 | [#159] | [`Technical/InitialBalance.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/InitialBalance.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602294) |
+| 23 | Initial Balance | 初始平衡区（Minutes/Bars） | 部分 | 指标 initial-balance：按分钟或根数、UTC 日或自定整点开始的会话，IBH / IBL / IBM 三条线、1–3 倍延伸线、开盘区间底色、只算最近几个会话；缺线上文字、会话中点 Mid 线、自定会话结束时刻；TPO 图型左边另有初始平衡竖线 | [#159] | [`Technical/InitialBalance.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/InitialBalance.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602294) |
 | 24 | Maximum Levels | 最大量水平（Bid/Ask/±Delta/Volume/Ticks/Time） | 部分 | 指标 maximum-levels：今天…上月/全部 × 成交量/Bid/Ask/±Delta/笔数；缺 Time 类型、告警 | [#159] | [`Technical/MaxLevels.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MaxLevels.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602426) |
 | 25 | OHLC Plus | OHLC 增强水平（O/H/L/C/Equilibrium/POC/VWAP/VAH/VAL；日/周/月/合约（8.0.14）） | 没有 | 指标库只有热力层的「OHLC+ 热力」条目（未实装），图表版没有 | [#159] | [`Technical/OHLCPlus.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/OHLCPlus.cs) |
 | 26 | OI Analyzer | 持仓量分析（Cumulative/Separated；Buys/Sells） | 等后端 | 有入口：指标库「持仓量分析」（oi-analyzer，没有算法）；要逐笔持仓量变化 | [#173] | [`Technical/OIAnalyzer.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/OIAnalyzer.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602437) |
