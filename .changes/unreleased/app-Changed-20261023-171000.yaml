@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**A-share daily history is kept on disk.** Daily bars you have already loaded for an A-share stock are stored in the local service's history cache, so scrolling back over the same period again is instant and does not ask the public data sources again. Minute bars are still fetched each time."
+time: 2026-10-23T17:10:00Z

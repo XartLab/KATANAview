@@ -64,10 +64,15 @@ function binanceFromEnv(env: NodeJS.ProcessEnv, historyCache: HistoryCache): Sou
  * 开发 / 测试入口里的 A 股公开数据（#462）：默认和正式入口一样连真上游；KATANA_ASHARE=off 不装配（共用的浏览器测试服务用它，不碰外网），
  * 设成 JSON {endpoints} 则连这些地址（本机的假上游，dev/fake-ashare.ts，只在测试进程里起）。
  */
-function ashareFromEnv(env: NodeJS.ProcessEnv, dataDir: string | undefined): SourceAdapter | null {
+function ashareFromEnv(
+  env: NodeJS.ProcessEnv,
+  dataDir: string | undefined,
+  historyCache: HistoryCache,
+): SourceAdapter | null {
   const value = env.KATANA_ASHARE?.trim()
   if (value === 'off') return null
-  if (!value || value === 'real') return ashareAdapter({ dataDir })
+  if (!value || value === 'real')
+    return ashareAdapter({ dataDir, historyCache, schedule: dataDir ? systemClock : undefined })
   const given = JSON.parse(value) as { endpoints: AshareEndpoints }
   return ashareAdapter({ endpoints: given.endpoints })
 }
@@ -133,7 +138,7 @@ async function main() {
   // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
   const binance = binanceFromEnv(process.env, historyCache)
   if (binance) adapters.push(binance)
-  const ashare = ashareFromEnv(process.env, dataDir)
+  const ashare = ashareFromEnv(process.env, dataDir, historyCache)
   if (ashare) adapters.push(ashare)
   const adminToken = process.env.KATANA_TEST_ADMIN_TOKEN
   // 交易模块（决策记录 0029）：开发入口允许回放交易的数据源是模拟行情、币安、OKX（#394，装配了才有）；KATANA_DATA_DIR 给了才给运行的 token 开一份落盘的库

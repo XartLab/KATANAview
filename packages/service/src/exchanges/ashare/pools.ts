@@ -22,6 +22,7 @@
 
 import { boardOf, cnLadderRows, cnSentimentRow, isTradingDay, type CnPools } from '@katanaview/market'
 import { WireError, type DatasetRow, type DatasetTable } from '@katanaview/market/wire'
+import { createArchive, type Archive } from './archive.ts'
 import { decodeJson, UpstreamError, type Provider } from './http.ts'
 import { beijingDate } from './periods.ts'
 import { ASHARE_VENUES, refOf } from './symbols.ts'
@@ -173,11 +174,29 @@ export function parsePool(pool: PoolId, date: string, payload: unknown): PoolRes
 }
 
 /** 取不到的原因（#441）：文字一份，同时放在消息和原因里。 */
-class PoolUnavailableError extends WireError {
+export class PoolUnavailableError extends WireError {
   constructor(code: 'not_ready' | 'non_trading_day', text: string) {
     super('source_error', text, { code, text })
   }
 }
+
+/**
+ * 按交易日取的数据（涨停四池、涨停原因）先核对日子：不写是北京时间今天；还没到、09:25 之前的今天回 not_ready，
+ * 不是交易日回 non_trading_day（不能说成「没有涨停」）。
+ */
+export function tradeDate(requested: string | undefined, at: number): string {
+  const today = beijingDate(at)
+  const date = requested ?? today
+  if (date > today) throw new PoolUnavailableError('not_ready', `${date} 还没到，没有这一天的数据`)
+  if (!isTradingDay(date, 'cn')) throw new PoolUnavailableError('non_trading_day', `${date} 不是交易日`)
+  const local = new Date(at + BEIJING)
+  if (date === today && local.getUTCHours() * 60 + local.getUTCMinutes() < POOLS_OPEN)
+    throw new PoolUnavailableError('not_ready', '09:25 集合竞价出结果之前，当天的池子还没有数据')
+  return date
+}
+
+/** 那天 15:00（北京时间）的毫秒 epoch。 */
+export const closeOf = (date: string): number => Date.parse(`${date}T00:00:00Z`) - BEIJING + CLOSE * MINUTE
 
 export type DerivedId = 'cn.ladder' | 'cn.sentiment'
 
@@ -190,9 +209,17 @@ export type Pools = {
   derived(dataset: DerivedId, date: string | undefined, signal?: AbortSignal): Promise<DatasetTable>
 }
 
-export function createPools(provider: Provider, options: { url?: string; now?: () => number } = {}): Pools {
+export type PoolsOptions = {
+  url?: string
+  now?: () => number
+  /** 每日存档（archive.ts）：定了的那天先读存档。不给就只存在内存里。 */
+  archive?: Archive
+}
+
+export function createPools(provider: Provider, options: PoolsOptions = {}): Pools {
   const base = options.url ?? EASTMONEY_TOPIC_URL
   const now = options.now ?? Date.now
+  const archive = options.archive ?? createArchive({ now })
   const pools: Pools = {
     async derived(dataset, requested, signal) {
       const date = requested ?? beijingDate(now())
@@ -217,44 +244,40 @@ export function createPools(provider: Provider, options: { url?: string; now?: (
       }
     },
     async query(pool, requested, signal) {
-      const at = now()
-      const today = beijingDate(at)
-      const date = requested ?? today
-      if (date > today) throw new PoolUnavailableError('not_ready', `${date} 还没到，没有这一天的数据`)
-      if (!isTradingDay(date, 'cn')) throw new PoolUnavailableError('non_trading_day', `${date} 不是交易日`)
-      const local = new Date(at + BEIJING)
-      const clock = local.getUTCHours() * 60 + local.getUTCMinutes()
-      if (date === today && clock < POOLS_OPEN)
-        throw new PoolUnavailableError('not_ready', '09:25 集合竞价出结果之前，当天的池子还没有数据')
-      const query = new URLSearchParams({
-        ut: EM_PUSH_TOKEN,
-        dpt: 'wz.ztzt',
-        Pageindex: '0',
-        pagesize: '10000',
-        sort: ENDPOINTS[pool].sort,
-        date: date.replaceAll('-', ''),
-      })
-      const result = await provider.request(
-        `${base}${ENDPOINTS[pool].path}?${query.toString()}`,
-        (body) => parsePool(pool, date, decodeJson(body)),
-        { signal, headers: { Referer: 'https://quote.eastmoney.com/' } },
-      )
-      if (result.kind === 'otherDay')
-        throw new PoolUnavailableError(
-          'non_trading_day',
-          `东方财富没有 ${date} 的数据（回的是 ${result.qdate} 的，可能超出上游保留的约 30 天）`,
-        )
-      // 收盘后（或者往日）的池子描述的是那天 15:00；盘中描述的是此刻。拿得到的时刻同上：收盘时就有了，复盘时不早于它。
-      const close = Date.parse(`${date}T00:00:00Z`) - BEIJING + CLOSE * MINUTE
-      const asOf = Math.min(at, close)
-      return {
-        dataset: pool,
-        asOf,
-        availableAt: asOf,
-        source: { provider: 'eastmoney', fallback: false },
-        rows: result.rows,
-      }
+      const date = tradeDate(requested, now())
+      return archive.through(pool, date, () => fetchPool(pool, date, signal))
     },
+  }
+
+  async function fetchPool(pool: PoolId, date: string, signal?: AbortSignal): Promise<DatasetTable> {
+    const at = now()
+    const query = new URLSearchParams({
+      ut: EM_PUSH_TOKEN,
+      dpt: 'wz.ztzt',
+      Pageindex: '0',
+      pagesize: '10000',
+      sort: ENDPOINTS[pool].sort,
+      date: date.replaceAll('-', ''),
+    })
+    const result = await provider.request(
+      `${base}${ENDPOINTS[pool].path}?${query.toString()}`,
+      (body) => parsePool(pool, date, decodeJson(body)),
+      { signal, headers: { Referer: 'https://quote.eastmoney.com/' } },
+    )
+    if (result.kind === 'otherDay')
+      throw new PoolUnavailableError(
+        'non_trading_day',
+        `东方财富没有 ${date} 的数据（回的是 ${result.qdate} 的，可能超出上游保留的约 30 天）`,
+      )
+    // 收盘后（或者往日）的池子描述的是那天 15:00；盘中描述的是此刻。拿得到的时刻同上：收盘时就有了，复盘时不早于它。
+    const asOf = Math.min(at, closeOf(date))
+    return {
+      dataset: pool,
+      asOf,
+      availableAt: asOf,
+      source: { provider: 'eastmoney', fallback: false },
+      rows: result.rows,
+    }
   }
   return pools
 }
