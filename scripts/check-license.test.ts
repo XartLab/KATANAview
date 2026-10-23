@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { addHeader, hasHeader, headerFor } from './check-license.mjs'
+import { addHeader, hasHeader, headerFor, licenseOf } from './check-license.mjs'
 
 describe('源码头', () => {
   it('按扩展名选注释写法，不认的扩展名不要求头', () => {
@@ -34,5 +34,12 @@ describe('源码头', () => {
     expect(hasHeader('// SPDX-License-Identifier: AGPL-3.0-only\nx')).toBe(true)
     expect(hasHeader('#!/usr/bin/env node\n// SPDX-License-Identifier: AGPL-3.0-only\nx')).toBe(true)
     expect(hasHeader('a\nb\nc\n// SPDX-License-Identifier: AGPL-3.0-only\n')).toBe(false)
+  })
+
+  it('搬进来的第三方源码认它自己的许可证', () => {
+    expect(licenseOf('packages/chart/src/studies/pine/vendor/standard/sma.ts')).toBe('MIT')
+    expect(licenseOf('packages/chart/src/studies/pine/adapter.ts')).toBe('AGPL-3.0-only')
+    expect(hasHeader('// SPDX-License-Identifier: MIT\nx', 'MIT')).toBe(true)
+    expect(hasHeader('// SPDX-License-Identifier: MIT\nx')).toBe(false)
   })
 })

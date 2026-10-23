@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { formatVolume } from '../model/format'
-import type { MarkCell, StudyMarks } from '../studies/types'
+import type { MarkCell, MarkShape, StudyMarks } from '../studies/types'
 import { fontSize, px, scaleFont, type Ctx } from './canvas'
 import { footprintGroup, footprintTick } from './footprint'
 import type { Frame } from './frame'
@@ -12,6 +12,8 @@ import type { Frame } from './frame'
 // - 水平线：从起点那根的中线画到终点那根的中线，没有终点画到图的右边；线宽按 CSS 像素。
 // - 贴着右边的水平线（照 ATAS MaxLevels）：从图的右边往左画定长，字在线上方右对齐。
 // - 点：圆点或方块，可以往上下挪几个像素（ATAS 的背离点在 K 线高低外 10px）。
+// - 形状（Pine 的 plotshape、TradingView 的 K 线形态标签）：标签是带尖角的文字框，尖角指着 K 线的高点或低点；
+//   别的形状画在高低点外，字写在形状再外面。同一根同一边的几个往外排。
 // 只画看得见的那段；画布已平移到主图并裁剪。
 
 /** 数框之间留的缝（CSS 像素），跟足迹的格子一样（render/footprint.ts）。 */
@@ -19,6 +21,12 @@ const FOOTPRINT_GAP = 2
 /** 框里的字最小几 px（再小看不清，不写）；贴边线的字离图的右边几 px。 */
 const MIN_TEXT = 6
 const EDGE_TEXT_INSET = 4
+/** 形状边长、离 K 线高低点的距离、同一根同一边相邻两个之间的缝、标签的左右内边距与尖角高（CSS 像素）。 */
+const SHAPE_SIZE = 8
+const SHAPE_GAP = 4
+const SHAPE_STACK_GAP = 2
+const LABEL_PAD = 4
+const LABEL_TIP = 4
 
 export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], extent: { from: number; to: number }) {
   if (list.length === 0 || frame.bars.length === 0) return
@@ -33,7 +41,10 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
   const visible = (index: number) => index >= extent.from - 1 && index <= extent.to + 1
   const y = (value: number) => price.yOf(value) * dpr
 
+  // 同一根同一边已经排出去多远（CSS 像素）。
+  const stacks = new Map<string, number>()
   for (const marks of list) {
+    for (const shape of marks.shapes ?? []) if (visible(shape.index)) drawShape(ctx, frame, shape, stacks)
     for (const box of marks.boxes ?? []) {
       if (!visible(box.index)) continue
       // 一档从 0 价位起每 group 个最小价位一行（跟足迹的行一样），一行占 [起 − 半档, 起 + group − 半档]。
@@ -95,6 +106,116 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       }
     }
   }
+}
+
+function drawShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string, number>) {
+  const bar = frame.bars[shape.index]
+  if (!bar) return
+  const { dpr } = frame.layout
+  const anchor =
+    shape.position === 'above' ? bar.high : shape.position === 'below' ? bar.low : (shape.price ?? bar.close)
+  // 往外的方向：above 往上（−1），below 往下（+1）；price 处居中，不排。
+  const outward = shape.position === 'above' ? -1 : shape.position === 'below' ? 1 : 0
+  const key = `${shape.index}:${shape.position}`
+  const used = stacks.get(key) ?? 0
+  const cx = frame.time.xOf(shape.index) * dpr
+  const base = frame.price.yOf(anchor) + outward * (SHAPE_GAP + used)
+  ctx.font = scaleFont(frame.options.font, dpr)
+  const size = fontSize(frame.options.font)
+  if (shape.shape === 'label') {
+    const text = shape.text ?? ''
+    const width = Math.max(size, ctx.measureText(text).width / dpr + LABEL_PAD * 2)
+    const height = size + 4
+    const tip = outward === 0 ? 0 : LABEL_TIP
+    // 框的近端（靠 K 线那边）与远端。
+    const near = base + outward * tip
+    const far = near + (outward === 0 ? height / 2 : outward * height)
+    const top = Math.min(near, far) - (outward === 0 ? height / 2 : 0)
+    ctx.fillStyle = shape.color
+    ctx.beginPath()
+    ctx.roundRect(cx - (width / 2) * dpr, top * dpr, width * dpr, height * dpr, 2 * dpr)
+    ctx.fill()
+    if (tip > 0) {
+      ctx.beginPath()
+      ctx.moveTo(cx - tip * dpr, near * dpr)
+      ctx.lineTo(cx, base * dpr)
+      ctx.lineTo(cx + tip * dpr, near * dpr)
+      ctx.closePath()
+      ctx.fill()
+    }
+    if (text) {
+      ctx.fillStyle = shape.textColor ?? '#ffffff'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(text, cx, (top + height / 2) * dpr)
+    }
+    stacks.set(key, used + tip + height + SHAPE_STACK_GAP)
+    return
+  }
+  const half = SHAPE_SIZE / 2
+  const cy = (base + outward * half) * dpr
+  const r = half * dpr
+  ctx.fillStyle = shape.color
+  ctx.strokeStyle = shape.color
+  ctx.lineWidth = Math.max(1, Math.round(1.5 * dpr))
+  ctx.beginPath()
+  switch (shape.shape) {
+    case 'circle':
+      ctx.arc(cx, cy, r, 0, Math.PI * 2)
+      ctx.fill()
+      break
+    case 'square':
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+      break
+    case 'diamond':
+      ctx.moveTo(cx, cy - r)
+      ctx.lineTo(cx + r, cy)
+      ctx.lineTo(cx, cy + r)
+      ctx.lineTo(cx - r, cy)
+      ctx.closePath()
+      ctx.fill()
+      break
+    case 'cross':
+      ctx.moveTo(cx - r, cy)
+      ctx.lineTo(cx + r, cy)
+      ctx.moveTo(cx, cy - r)
+      ctx.lineTo(cx, cy + r)
+      ctx.stroke()
+      break
+    case 'xcross':
+      ctx.moveTo(cx - r, cy - r)
+      ctx.lineTo(cx + r, cy + r)
+      ctx.moveTo(cx + r, cy - r)
+      ctx.lineTo(cx - r, cy + r)
+      ctx.stroke()
+      break
+    case 'triangle-up':
+    case 'arrow-up':
+      ctx.moveTo(cx, cy - r)
+      ctx.lineTo(cx + r, cy + r)
+      ctx.lineTo(cx - r, cy + r)
+      ctx.closePath()
+      ctx.fill()
+      break
+    case 'triangle-down':
+    case 'arrow-down':
+      ctx.moveTo(cx, cy + r)
+      ctx.lineTo(cx + r, cy - r)
+      ctx.lineTo(cx - r, cy - r)
+      ctx.closePath()
+      ctx.fill()
+      break
+  }
+  let extent = SHAPE_SIZE
+  if (shape.text) {
+    ctx.fillStyle = shape.textColor ?? shape.color
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const away = outward === 0 ? 1 : outward
+    ctx.fillText(shape.text, cx, (base + away * (SHAPE_SIZE + 2 + size / 2)) * dpr)
+    extent += 2 + size
+  }
+  stacks.set(key, used + extent + SHAPE_STACK_GAP)
 }
 
 /** 价位格子按柱的序号分好，交给足迹画（足迹画在格子底色之上、数字之下）；没有时 undefined。 */
