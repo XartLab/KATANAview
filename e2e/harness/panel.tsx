@@ -496,6 +496,31 @@ const host: PanelHost = {
       }))
       return { ok: true }
     }
+    if (action.type === 'addLayer') {
+      // 对话里的脚本卡「加到图上」：改工作区里存着的那张图；台上挂着的（peer）照应用一样跟着加（图层编号两边同一个算法）。
+      const widget = store.state.workspace.workspaces
+        .flatMap((item) => item.layout.panes.flatMap((pane) => pane.widgets))
+        .find((item) => item.id === widgetId)
+      if (!widget) return { ok: false, message: '面板不存在' }
+      const id = `added-${widget.config.layers.length + 1}`
+      const config = addLayer(widget.config, action.ref, id, action.params, action.script)
+      if (typeof config === 'string') return { ok: false, message: config }
+      store.setState((state) => ({
+        ...state,
+        workspace: {
+          workspaces: state.workspace.workspaces.map((item) => ({
+            ...item,
+            layout: {
+              panes: item.layout.panes.map((pane) => ({
+                widgets: pane.widgets.map((entry) => (entry.id === widgetId ? { ...entry, config } : entry)),
+              })),
+            },
+          })),
+        },
+      }))
+      appliers.get(widgetId)?.(action)
+      return { ok: true, id }
+    }
     if (action.type !== 'layer') return { ok: false, message: '测试台只认图层、回放会话、品种与设置' }
     const widget = store.state.workspace.workspaces
       .flatMap((item) => item.layout.panes[0].widgets)
@@ -547,6 +572,17 @@ function Harness({ init }: { init: PanelInit }) {
     if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
     if (action.type === 'set')
       setState((current) => ({ ...current, settings: { ...current.settings, [action.key]: action.value } }))
+    if (action.type === 'addLayer')
+      setState((current) => {
+        const config = addLayer(
+          { ...instance.config, layers: current.layers },
+          action.ref,
+          `added-${current.layers.length + 1}`,
+          action.params,
+          action.script,
+        )
+        return typeof config === 'string' ? current : { ...current, layers: config.layers }
+      })
     if (action.type === 'layer')
       setState((current) => {
         const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)

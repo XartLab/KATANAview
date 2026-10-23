@@ -131,6 +131,10 @@ msgstr "Analysis tool from the agent"
 msgid "Agent 给的参数："
 msgstr "Parameters set by the agent:"
 
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "Agent 给的指标脚本"
+msgstr "Indicator script from the agent"
+
 #: src/connections/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX live (real money)"
@@ -357,6 +361,14 @@ msgstr "Playbook"
 msgid "加一张图表，对象树就列出它上面的指标和绘图。"
 msgstr "Add a chart and the object tree will list its indicators and drawings."
 
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "加到哪张图"
+msgstr "Add to which chart"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "加到图上"
+msgstr "Add to chart"
+
 #: src/ui/use-badge-names.ts
 msgid "北交所"
 msgstr "Beijing Stock Exchange"
@@ -388,6 +400,10 @@ msgstr "History cache limit"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "取消"
 msgstr "Cancel"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "叠在主图上，画："
+msgstr "Overlays the price chart, drawing:"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "只画生效的告警"
@@ -446,6 +462,10 @@ msgstr "No drawings on the chart."
 msgid "图表 {index}"
 msgstr "Chart {index}"
 
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "图表（未选品种）"
+msgstr "Chart (no symbol)"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "图表没在显示"
 msgstr "Chart is not shown"
@@ -488,6 +508,10 @@ msgstr "Done"
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义"
 msgstr "Definition"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "定义不合规，加不到图上："
+msgstr "The definition is invalid and can't be added to a chart:"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义不合规，放不进工作区："
@@ -534,6 +558,10 @@ msgstr "Saved"
 #: src/panels/run-center/run-center-model.ts
 msgid "已停止"
 msgstr "Stopped"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "已加到图上"
+msgstr "Added to chart"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "已存为「{trimmed}」"
@@ -610,6 +638,10 @@ msgstr "Average per trade"
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "建、改名、删除你自己的错误类型。"
 msgstr "Create, rename and delete your own mistake types."
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "开一格副图，画："
+msgstr "Opens its own pane, drawing:"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "开仓均价"
@@ -718,6 +750,10 @@ msgstr "{working} working"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "指标"
 msgstr "Indicators"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "指标脚本（不合规）"
+msgstr "Indicator script (invalid)"
 
 #: src/panels/kit/EstimateBadge.tsx
 msgid "按 K 线估算"
@@ -892,6 +928,14 @@ msgstr "Stopping"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "正在停…"
 msgstr "Stopping…"
+
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "正在写分析工具…"
+msgstr "Writing an analysis tool…"
+
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "正在写指标脚本…"
+msgstr "Writing an indicator script…"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "正在启动"
@@ -1114,6 +1158,10 @@ msgstr "Entry missing: more was closed than was held, and the excess has no matc
 msgid "胜率"
 msgstr "Win rate"
 
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "脚本"
+msgstr "Script"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "Automated runs are executed by the k-atana engine node: run <0>python scripts/katana.py engine --plan plan.json</0> on this machine (<1>--exec replay</1> replays a price path without connecting to an exchange), and the local service connects to its bridge on its own."
@@ -1228,6 +1276,10 @@ msgstr "This part of the replay has no trades, so fills are estimated from close
 #: src/panels/journal/TripReviewPage.tsx
 msgid "这一笔的剧本"
 msgstr "Playbook for this trade"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "这个工作区里还没有图表，先开一张图再加。"
+msgstr "There's no chart in this workspace yet. Open a chart first."
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "这个浏览器不支持系统通知"

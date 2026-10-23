@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Ask the agent for a chart indicator.** When you ask the agent in chat for an indicator, signal or marker, it can reply with an indicator script. The chat shows it as a card that says what it will draw and in which colours, with the code folded away. Click **Add to chart** to put it on a chart in the same workspace (pick which one when there are several); the button turns into **Added to chart** once that chart carries it. Nothing changes on your charts until you click."
+time: 2026-10-23T19:00:00Z
