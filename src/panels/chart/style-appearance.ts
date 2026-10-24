@@ -21,7 +21,7 @@ import { clamped, colorOrNull, LINE_STYLES } from './canvas-appearance'
 // 默认值就是加这些设置之前图上画的样子（线类图主题橙、2px；现价线跟最新一根的涨跌色、虚线），
 // 所以默认设置下引擎拿到的选项跟以前一样（style-appearance.test.ts 对着以前的值断言）。
 
-const DEFAULT = { lineWidth: 2, lastPriceStyle: 'dashed', lastPriceFormat: 'scale' } as const
+const DEFAULT = { lineWidth: 2, lineOpacity: 100, lastPriceStyle: 'dashed', lastPriceFormat: 'scale' } as const
 
 /**
  * 最新价标签上的数字：下拉写「根据坐标值」或「价格和百分比值」，名字照 TradingView（2026-10-15 在 cn.tradingview.com 实测，#294 的评论）。
@@ -83,6 +83,120 @@ export const lineChartFields: FieldSpec[] = [
     max: 4,
     unit: 'px',
     tip: `${LINE_TYPES}的线宽`,
+  },
+  {
+    key: 'lineChartOpacity',
+    label: '线类图透明度',
+    tab: 'style',
+    type: 'number',
+    default: DEFAULT.lineOpacity,
+    min: 0,
+    max: 100,
+    unit: '%',
+    tip: `${LINE_TYPES}的线、面积、标记的不透明度，100% 是不透明（照 TradingView 线类图的「透明度」）`,
+  },
+  {
+    key: 'baselineUpColor',
+    label: '基线图上涨线色',
+    tab: 'style',
+    type: 'color',
+    default: '',
+    tip: '基线图零线以上的线与面积；留空跟上涨实体的颜色',
+  },
+  {
+    key: 'baselineDownColor',
+    label: '基线图下跌线色',
+    tab: 'style',
+    type: 'color',
+    default: '',
+    tip: '基线图零线以下的线与面积；留空跟下跌实体的颜色',
+  },
+]
+
+/**
+ * K 线着色方式（照 ATAS 的 Candle Direction Mode，8.0.12 起有多种模式；对齐表 docs/parity/atas-x.md 第 2.8 行，帮助中心「Visual settings」页没写
+ * 全部模式的名字，这里只做两种能从价格直接判出来的：开收比较、收盘比上一根收盘，其余待核对）。
+ */
+export const CANDLE_DIRECTIONS = [
+  ['openClose', '收盘比开盘'],
+  ['prevClose', '收盘比上一根收盘'],
+] as const satisfies readonly (readonly [ChartOptions['candleDirection'], string])[]
+
+/**
+ * 美国线、K 线着色、读数与成交量颜色（设置 › 样式）。
+ * 照 ATAS 的 Visual settings（2026-10-09 读自 https://help.atas.net/en/support/solutions/articles/72000602496-visual-settings-of-the-chart ）：
+ * Main 里的 OHLC Color、Candles Direction Mode，Bars 里的 Bar Width、Doji 色、Show Open/Close；成交量柱的涨跌色照 OpenMarket 的
+ * Advanced Settings → Main → Style（对齐表 docs/parity/openmarket.md 第 C62 行，出处 https://openmarket.xyz/learn/charting/themes-and-appearance ）。
+ * 帮助页没给线宽的范围，沿用线类图的 1–4px。
+ */
+export const barStyleFields: FieldSpec[] = [
+  {
+    key: 'candleDirection',
+    label: 'K 线着色方式',
+    tab: 'style',
+    type: 'enum',
+    default: 'openClose',
+    options: CANDLE_DIRECTIONS,
+    tip: '收盘比开盘：收盘不低于开盘算涨；收盘比上一根收盘：收盘不低于上一根的收盘算涨。蜡烛、美国线、高低柱、成交量柱都按它着色（空心蜡烛本来就按上一根收盘）',
+  },
+  {
+    key: 'barsWidth',
+    label: '美国线线宽',
+    tab: 'style',
+    type: 'number',
+    default: 1,
+    min: 1,
+    max: 4,
+    unit: 'px',
+    tip: '图表类型选「美国线」时竖线与开收短横的粗细',
+  },
+  {
+    key: 'barsDoji',
+    label: '美国线十字星色',
+    tab: 'style',
+    type: 'color',
+    default: '',
+    tip: '美国线开盘等于收盘的那根的颜色；留空跟上涨实体的颜色',
+  },
+  {
+    key: 'barsOpenTick',
+    label: '美国线开盘短横',
+    tab: 'style',
+    type: 'bool',
+    default: true,
+    tip: '竖线左边那条，在开盘价上；两条都关只画竖线（高低）',
+  },
+  {
+    key: 'barsCloseTick',
+    label: '美国线收盘短横',
+    tab: 'style',
+    type: 'bool',
+    default: true,
+    tip: '竖线右边那条，在收盘价上；两条都关只画竖线（高低）',
+  },
+  {
+    key: 'ohlcColor',
+    label: '开高低收读数颜色',
+    tab: 'style',
+    type: 'color',
+    default: '',
+    tip: '图例里「开 高 低 收」四个读数的字色；留空用主题的正文色',
+  },
+  {
+    key: 'volumeUpColor',
+    label: '上涨成交量颜色',
+    tab: 'style',
+    type: 'color',
+    default: '',
+    tip: '成交量柱里涨的那根；留空用上涨实体的颜色压 28% 透明，给了就按这个颜色（不透明）画',
+  },
+  {
+    key: 'volumeDownColor',
+    label: '下跌成交量颜色',
+    tab: 'style',
+    type: 'color',
+    default: '',
+    tip: '成交量柱里跌的那根；留空用下跌实体的颜色压 28% 透明，给了就按这个颜色（不透明）画',
   },
 ]
 
@@ -167,16 +281,34 @@ export const prevCloseFields: FieldSpec[] = [
 
 /** 这些设置换成的那部分引擎选项。 */
 export type StyleOptions = {
-  colors: Pick<ChartColors, 'lineSeries' | 'lastPrice'>
+  colors: Pick<ChartColors, 'lineSeries' | 'lastPrice' | 'baselineUp' | 'baselineDown' | 'doji'>
   lineWidth: number
+  lineOpacity: number
+  candleDirection: ChartOptions['candleDirection']
+  ohlcBars: ChartOptions['ohlcBars']
   lastPrice: Pick<ChartOptions['lastPrice'], 'lineStyle' | 'format'>
 }
 
 /** 设置 → 引擎选项。颜色留空给 null：引擎里线类图色跟 colors.line（主题橙）、现价色跟最新一根的涨跌色，不在这里重读一遍主题。 */
 export function styleOptions(settings: Record<string, unknown>): StyleOptions {
+  const barsWidth = Math.round(clamped(settings.barsWidth, 1, 1, 4))
   return {
-    colors: { lineSeries: colorOrNull(settings.lineChartColor), lastPrice: colorOrNull(settings.lastPriceColor) },
+    colors: {
+      lineSeries: colorOrNull(settings.lineChartColor),
+      lastPrice: colorOrNull(settings.lastPriceColor),
+      baselineUp: colorOrNull(settings.baselineUpColor),
+      baselineDown: colorOrNull(settings.baselineDownColor),
+      doji: colorOrNull(settings.barsDoji),
+    },
     lineWidth: Math.round(clamped(settings.lineChartWidth, DEFAULT.lineWidth, 1, 4)),
+    lineOpacity: clamped(settings.lineChartOpacity, DEFAULT.lineOpacity, 0, 100) / 100,
+    candleDirection: CANDLE_DIRECTIONS.find(([id]) => id === settings.candleDirection)?.[0] ?? 'openClose',
+    // 线宽 1 就是以前的细线（引擎按设备像素取整），给 null 保持逐像素不变。
+    ohlcBars: {
+      width: barsWidth === 1 ? null : barsWidth,
+      openTick: settings.barsOpenTick !== false,
+      closeTick: settings.barsCloseTick !== false,
+    },
     lastPrice: {
       lineStyle: LINE_STYLES.find(([id]) => id === settings.lastPriceStyle)?.[0] ?? DEFAULT.lastPriceStyle,
       format: LAST_PRICE_FORMATS.find(([id]) => id === settings.lastPriceFormat)?.[0] ?? DEFAULT.lastPriceFormat,

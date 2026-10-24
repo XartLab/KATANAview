@@ -3,7 +3,7 @@ import type { Bar } from '../model/types'
 import type { Plot, StudyOutput } from '../studies/types'
 import { drawCandles } from './candles'
 import { px, type Ctx } from './canvas'
-import { barLeft, barWidth, type Frame } from './frame'
+import { barLeft, barWidth, plainSeriesOptions, type Frame } from './frame'
 import { drawOhlcBars } from './series'
 import { drawTable } from './study-table'
 
@@ -196,7 +196,7 @@ function ohlcPlot(ctx: Ctx, frame: Frame, plot: Plot, range: { from: number; to:
       volume: 0,
     }
   }
-  const view = { ...frame, bars }
+  const view = { ...frame, bars, options: plainSeriesOptions(frame.options) }
   const paint = plot.colors ? (index: number) => plot.colors![index - offset] : undefined
   if (plot.kind === 'candles') drawCandles(ctx, view, { from, to: range.to, volume: 0 }, false, false, paint)
   else drawOhlcBars(ctx, view, { from, to: range.to }, paint)

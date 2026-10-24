@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**More appearance options.** `colors.backgroundEnd` turns the background into a top-to-bottom gradient and `colors.axisBackground` gives the axes their own fill. `colors.baselineUp` / `baselineDown` colour the two sides of a baseline chart and `colors.doji` colours open-equals-close bars. New options: `lineOpacity` for line-type charts, `candleDirection` (`'openClose'` or `'prevClose'`) for how up and down are decided, `gridStyle`, `gridStep` (price) and `gridBars` (bars) for the grid, `axisBorders` to hide the axis border lines, and `ohlcBars` for the line width and open/close ticks of OHLC bars. Defaults draw exactly what earlier versions drew."
+time: 2026-10-24T19:00:00Z

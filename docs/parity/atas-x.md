@@ -14,7 +14,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
-| 2. Chart（图表） | 122 | 62 | 35 | 21 | 4 | 0 |
+| 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
 | 3. Indicators（指标，逐个列出） | 331 | 30 | 36 | 231 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 10 | 21 | 38 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **222** | **189** | **378** | **191** | **2** |
+| **合计** | **982** | **224** | **187** | **378** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -87,7 +87,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 5 | Area (Mountain Chart) | 面积图（线下填充） | 有 | 图表类型 › 面积；另有 HLC 面积、基线 | — | [KB-dispmodes]; [KB-chartwin] |
 | 6 | Hidden | 隐藏价格（只保留指标与对象） | 有 | 图表类型 › 隐藏（Shift+H）：不画主图的价格，指标、成交量柱、现价标签照画；价格轴仍按 K 线的高低缩放；绘图对象还没实装，见 #156 的各行 | — | [KB-dispmodes] |
 | 7 | Footprint (Clusters) | 足迹图（8.0.12 起统一称 Footprint） | 有 | 图表类型 › Footprint（逐笔建柱：时间柱到日线 + 六种非时间柱） | — | [KB-dispmodes]; [CL-12] |
-| 8 | Candle Direction Mode | K 线方向着色（多种着色模式（8.0.12）） | 部分 | 只有按开收比较着色一种；样式页可改涨跌实体/边框/影线色 | [#869] | [KB-visual]; [CL-12] |
+| 8 | Candle Direction Mode | K 线方向着色（多种着色模式（8.0.12）） | 部分 | 设置 › 样式「K 线着色方式」：收盘比开盘、收盘比上一根收盘两种，蜡烛、美国线、高低柱、成交量柱都按它着色；ATAS 8.0.12 的其余模式名帮助页没列全，待核对 | [#161] | [KB-visual]; [CL-12] |
 | 9 | Auto Transform Candles to Footprint | 缩放自动转换（Candle Size to Transform to Footprint 阈值；Hide Footprint Panel） | 部分 | 柱宽 <16px 自动画蜡烛、<56px 只留色块（引擎 footprint.candleWidth / textWidth）；阈值不能在设置里改 | [#868] | [KB-dispmodes]; [KB-visual] |
 | 10 | Magnifier Mode | 放大镜（局部放大足迹；工具条或热键） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项）；#835 里还没动，要先定放大镜的形态 | [#161] | [KB-chartwin] |
 | 11 | Overlay Mode | 多品种叠加（每品种独立颜色/刻度/透明度/价格轴；指标与手动下单仅主品种（8.0.15）） | 部分 | 比较品种（compare.ts）：各自颜色、线/面积/蜡烛/美国线、主图价格轴或新价格坐标轴（左轴）；指标只算主品种；缺透明度 | [#153] | [CL-15]; [KB-chartwin] |
@@ -167,13 +167,13 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 85 | Mouse wheel: ZoomXY | 滚轮双轴缩放（7.0.9 新增；7.0.10 起按工作区记忆、快速切换） | 有 | 设置 › 画布 › 鼠标滚轮选「两轴同缩」：缩放时间轴的同时按同样的倍数缩放鼠标所在窗格的价格轴；设置按图表面板存（e2e/chart-navigation.spec.ts） | — | [KB-crosshair]; [CL-709]; [CL-7010] |
 | 86 | Navigation (drag, Page Up/Down, scroll bar, arrows, Ctrl+wheel) | 平移导航 | 部分 | 拖动平移、←/→（Alt 一次 10 根）、Ctrl+↑/↓ 缩放、Page Up / Page Down 翻一屏、Ctrl+滚轮；没有滚动条 | [#161] | [KB-crosshair] |
 | 87 | Timeline hover info | 时间轴悬停信息（星期/日期/年/市场时间（8.0.13）） | 部分 | 十字线时间写年-月-日 星期 时:分（time-ticks.ts）；时区按这张图的时区设置（跟随全局显示时区 / 交易所 / UTC / 本地），不另写交易所时间 | [#872] | [CL-13] |
-| 88 | Visual settings: Main | 主外观（Background、OHLC Color、Indicator Labels、Separators、Candles Direction Mode） | 部分 | 样式 › 背景；缺 OHLC 色、指标标签开关、分隔线（时段分隔线只定义没人读） | [#869] | [KB-visual] |
+| 88 | Visual settings: Main | 主外观（Background、OHLC Color、Indicator Labels、Separators、Candles Direction Mode） | 部分 | 样式 › 背景（纯色 / 渐变）、开高低收读数颜色；画布 › 窗格分隔线颜色与透明度（Indicator Separators 对应的窗格间分隔线）；缺指标标签的文字色与标签底色（Indicator Labels Color、Labels Background，价格轴上指标最新值标签现在只能开关名称与值）；着色方式见第 8 行 | [#161] | [KB-visual] |
 | 89 | Visual settings: Current Price | 现价线（Color、Dash Style、Width、Extend Price Line） | 部分 | 来源 › 现价线 + 价格轴 › 最新价（关/标签/线/两者）；价格轴「最新价颜色」「最新价线型」（实线、虚线、点线）可改；线宽（固定 1px）、延伸不能改 | [#870] | [KB-visual] |
 | 90 | Visual settings: Crosshair | 十字线外观（Crosshair、Background、Text、Snap） | 有 | 设置 › 画布能改十字线颜色、透明度、粗细、线型和十字线标签的背景色、文字色；吸附价格见第 82 行（绘图栏「磁吸」） | — | [KB-visual] |
-| 91 | Visual settings: Grid | 网格（Grid Style、横/竖网格、Custom Step、New Session Lines；8.0.15 竖网格按 K 线数） | 部分 | 样式 › 网格（纵横/仅横/仅竖/无）；画布 › 网格颜色、网格透明度；缺线型、自定步长、新时段线 | [#869] | [KB-visual]; [CL-15] |
-| 92 | Visual settings: Axis | 坐标轴（背景/文字色、Font Size、Time Format、Draw Borders） | 部分 | 设置 › 画布能改坐标轴文字大小（8–14px）、文字颜色、线颜色；背景色、时间格式、边框不能改（时间轴 › 时区另有） | [#869] | [KB-visual] |
+| 91 | Visual settings: Grid | 网格（Grid Style、横/竖网格、Custom Step、New Session Lines；8.0.15 竖网格按 K 线数） | 有 | 样式 › 网格（纵横/仅横/仅竖/无）、网格线型（实线/虚线/点线）、横线步长（价格）、竖线间隔（K 线根数）；画布 › 网格颜色、网格透明度；新时段线是设置 › 时间轴的「时段分隔线」 | — | [KB-visual]; [CL-15] |
+| 92 | Visual settings: Axis | 坐标轴（背景/文字色、Font Size、Time Format、Draw Borders） | 有 | 设置 › 画布：坐标轴背景、文字颜色、文字大小（8–14px）、线颜色、坐标轴边框开关；时间格式、时区在设置 › 时间轴 | — | [KB-visual] |
 | 93 | Visual settings: Candles | 蜡烛外观（Up/Down 色、边框选项） | 有 | 样式 › 上涨/下跌 实体、边框、影线颜色 | — | [KB-visual] |
-| 94 | Visual settings: Bars | 美国线外观（Bar Width、Doji/Up/Down 色、Show Open/Close） | 部分 | 美国线用同一套涨跌色；缺线宽、十字星色、开收短横开关 | [#869] | [KB-visual] |
+| 94 | Visual settings: Bars | 美国线外观（Bar Width、Doji/Up/Down 色、Show Open/Close） | 部分 | 样式：美国线线宽（1–4px）、十字星色（开收相等）、开盘短横与收盘短横各一个开关；缺独立的涨 / 跌色（美国线涨跌色仍跟蜡烛共用） | [#161] | [KB-visual] |
 | 95 | Visual settings: Line Chart | 折线外观（Color） | 有 | 设置 › 样式「线类图颜色」（折线、带标记折线、阶梯线、面积图；留空用主题橙），另有「线类图线宽」 | — | [KB-visual] |
 | 96 | Visual settings: Session Time | 自定义时段（Custom Session Time、Session Begin/End） | 等后端 | 没有；差交易时段（要数据源按品种给；见 #193） | [#193] | [KB-visual] |
 | 97 | ETH/RTH and custom sessions | 盘中/全时段（7.0.9；8.0.14 自定义时段可改名删除） | 等后端 | 没有；差交易时段（同第 96 行；见 #193） | [#193] | [CL-709]; [CL-14] |
@@ -1406,6 +1406,7 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 [#153]: https://github.com/XartLab/KatanaConsole/issues/153
 [#156]: https://github.com/XartLab/KatanaConsole/issues/156
 [#160]: https://github.com/XartLab/KatanaConsole/issues/160
+[#161]: https://github.com/XartLab/KatanaConsole/issues/161
 [#163]: https://github.com/XartLab/KatanaConsole/issues/163
 [#164]: https://github.com/XartLab/KatanaConsole/issues/164
 [#170]: https://github.com/XartLab/KatanaConsole/issues/170
@@ -1503,7 +1504,6 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 [#863]: https://github.com/XartLab/KatanaConsole/issues/863
 [#864]: https://github.com/XartLab/KatanaConsole/issues/864
 [#868]: https://github.com/XartLab/KatanaConsole/issues/868
-[#869]: https://github.com/XartLab/KatanaConsole/issues/869
 [#870]: https://github.com/XartLab/KatanaConsole/issues/870
 [#871]: https://github.com/XartLab/KatanaConsole/issues/871
 [#872]: https://github.com/XartLab/KatanaConsole/issues/872

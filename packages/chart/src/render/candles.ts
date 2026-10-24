@@ -9,7 +9,7 @@ import {
   type CandleShape,
 } from './candle-geometry'
 import { px, type Ctx } from './canvas'
-import { barWidth, type Frame } from './frame'
+import { barUp, barWidth, type Frame } from './frame'
 
 // 蜡烛（实心、空心、平均 K、按量变宽）。几何在 candle-geometry.ts。
 
@@ -46,7 +46,7 @@ export function drawCandles(
   for (let index = extent.from; index <= extent.to; index++) {
     const bar = frame.bars[index]
     if (!bar) continue
-    const up = bar.close >= bar.open
+    const up = hollow ? bar.close >= bar.open : barUp(frame, index)
     const trendUp = hollow ? bar.close >= (frame.bars[index - 1]?.close ?? bar.open) : up
     const width =
       byVolume && extent.volume > 0 ? candleWidth(spacing * Math.sqrt(bar.volume / extent.volume), dpr) : full

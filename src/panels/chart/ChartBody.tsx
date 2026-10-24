@@ -596,6 +596,10 @@ function LegendValues({ children }: { children: ReactNode }) {
   )
 }
 
+/** 「开高低收读数颜色」设置：给了颜色就把它放进 --legend-ohlc（panel 样式里读数的字色读它），没给用主题的正文色。 */
+const ohlcInk = (value: unknown): CSSProperties =>
+  typeof value === 'string' && value.trim() ? ({ '--legend-ohlc': value } as CSSProperties) : {}
+
 /** 图例的位置与可用宽度：左边让开左价格轴，右边让开右价格轴（--legend-inset 是两列价格轴的宽，panel.css 里从最大宽度里扣）。 */
 const legendStyle = (left: number, right: number): CSSProperties => ({
   ...(left ? { left: `calc(var(--space-2) + ${left}px)` } : {}),
@@ -651,7 +655,11 @@ function Legend({
     { shown: items.dayChange, label: '日涨跌', change: bar.dayChange },
   ]
   return (
-    <div className={`kc-legend${folded ? ' is-folded' : ''}`} ref={rootRef} style={legendStyle(left, right)}>
+    <div
+      className={`kc-legend${folded ? ' is-folded' : ''}`}
+      ref={rootRef}
+      style={{ ...legendStyle(left, right), ...ohlcInk(settings.ohlcColor) }}
+    >
       <div className="kc-legend-row is-symbol">
         <LegendSymbol ctx={ctx} instrument={instrument} />
         <LegendInterval ctx={ctx} />
@@ -683,6 +691,18 @@ function Legend({
             )}
           </LegendValues>
         )}
+        {/* 照 OpenMarket 的品种图例齿轮：悬停出现，点开这张图的设置（单图配色在「样式」页）。 */}
+        <span className="kc-legend-actions">
+          <button
+            type="button"
+            className="k-icon-btn"
+            aria-label="图表设置"
+            title="图表设置"
+            onClick={() => ctx.openSettings()}
+          >
+            <Settings2 />
+          </button>
+        </span>
       </div>
       {!folded && items.tradeButtons && <ChartTradeBar ctx={ctx} />}
       {!folded &&

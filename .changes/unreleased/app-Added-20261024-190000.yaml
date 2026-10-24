@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**More chart appearance settings.** Settings › Style now has line-chart opacity and separate up/down colours for baseline charts, a solid or gradient background (the axes follow the gradient, or take their own colour in Settings › Canvas along with an on/off switch for the axis border lines), a candle colouring mode (close vs open, or close vs the previous close) that also colours bars, high-low columns and volume, grid line style (solid, dashed, dotted) with a custom price step for horizontal lines and a bar interval for vertical ones, and a colour for the open/high/low/close readout. Bar charts get a line width of 1–4 px, a doji colour and a switch for the open/close ticks; volume bars can use their own up and down colours. Hovering the symbol row of the chart legend now shows a gear that opens the chart's settings."
+time: 2026-10-24T19:00:00Z

@@ -1587,7 +1587,7 @@
   background: color-mix(in srgb, var(--bg-100) 88%, transparent);
 }
 .kc-legend-kv.is-value {
-  color: var(--ink-100);
+  color: var(--legend-ohlc, var(--ink-100));
 }
 .kc-legend-kv.is-up {
   color: var(--signal-green);
