@@ -149,20 +149,25 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   const setPrice = (key: keyof Prices) => (value: string) => setPrices((current) => ({ ...current, [key]: value }))
   const setType = (value: string) => ctx.dispatch({ type: 'set', key: 'type', value })
   const priceText = (value: string) => (parseDec(value.trim()) ? formatPrice(value.trim(), pricePlaces) : value)
+  const filled = (value: string) => (value.trim() === '' ? '—' : priceText(value))
   const at =
     type === 'market'
       ? t`市价`
       : type === 'stop'
-        ? t`触发 ${prices.stopPrice.trim() === '' ? '—' : priceText(prices.stopPrice)}`
-        : prices.price.trim() === ''
-          ? '—'
-          : priceText(prices.price)
+        ? t`触发 ${filled(prices.stopPrice)}`
+        : type === 'stop_limit'
+          ? t`触发 ${filled(prices.stopPrice)} 限价 ${filled(prices.price)}`
+          : filled(prices.price)
   const qtyText = quantity ? formatQty(quantity.toFixed(), qtyPlaces) : qty
   const planText =
     plan.risk === null
-      ? exitsOk
-        ? t`计划：开止损才算得出风险和 R`
-        : null
+      ? !exitsOk
+        ? null
+        : !exits.stopLoss
+          ? t`计划：开止损才算得出风险和 R`
+          : entry === null
+            ? t`计划：还没有入场价，算不出风险`
+            : t`计划：填止损价才算得出风险和 R`
       : plan.risk.lte(0)
         ? t`计划：止损在入场价错的一边`
         : plan.r

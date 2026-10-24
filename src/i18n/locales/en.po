@@ -1763,10 +1763,16 @@ msgstr "The spec must be an object with layout, and optionally name and sync"
 msgid "解锁"
 msgstr "Unlock"
 
-#. placeholder {0}: prices.stopPrice.trim() === '' ? '—' : priceText(prices.stopPrice)
+#. placeholder {0}: filled(prices.stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "触发 {0}"
 msgstr "Trigger {0}"
+
+#. placeholder {0}: filled(prices.stopPrice)
+#. placeholder {1}: filled(prices.price)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "触发 {0} 限价 {1}"
+msgstr "Trigger {0} limit {1}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1782,12 +1788,20 @@ msgid "计划"
 msgstr "Plans"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：填止损价才算得出风险和 R"
+msgstr "Plan: enter a stop loss price to see risk and R"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "计划：开止损才算得出风险和 R"
 msgstr "Plan: turn on stop loss to see risk and R"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "计划：止损在入场价错的一边"
 msgstr "Plan: the stop loss is on the wrong side of the entry price"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：还没有入场价，算不出风险"
+msgstr "Plan: no entry price yet, so risk can't be worked out"
 
 #. placeholder {0}: signed(plan.risk.negated())
 #: src/panels/order-ticket/OrderTicketBody.tsx

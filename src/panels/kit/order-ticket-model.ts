@@ -86,7 +86,7 @@ export function describeRequest(request: OrderRequest): string {
   return `${side} ${request.qty} · ${typeName(request.type)}${price}${bracket ? `（${bracket}）` : ''}`
 }
 
-/** 价格、数量框边上的 − / +：按步长走一格（步长 0 按 1 走），空框从 base 起；走到 0 或以下、框里不是数，回 null（按钮不动）。 */
+/** 价格、数量框边上的 − / +：按步长走一格（步长 0 按 1 走），空框从 base 起（base 不在格子上时第一下先对齐）；走到 0 或以下、框里不是数，回 null（按钮不动）。 */
 export function stepValue(value: string, base: string | null, step: string, direction: 1 | -1): string | null {
   const from = parseDec(value.trim() === '' ? (base ?? '') : value.trim())
   const size = parseDec(step)
@@ -97,7 +97,7 @@ export function stepValue(value: string, base: string | null, step: string, dire
     .div(unit)
     .integerValue(direction === 1 ? D.ROUND_CEIL : D.ROUND_FLOOR)
     .times(unit)
-  const next = snapped.eq(from) || value.trim() === '' ? snapped.plus(unit.times(direction)) : snapped
+  const next = snapped.eq(from) ? snapped.plus(unit.times(direction)) : snapped
   return next.gt(0) ? next.toFixed() : null
 }
 

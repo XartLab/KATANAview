@@ -75,8 +75,9 @@ describe('下单面板：步进、计划与估算（#387）', () => {
     expect(tabOf('limit')).toBe('limit')
   })
   it('− / + 按步长走一格：空框从参考价起，不在格子上的先对齐，走不到 0 以下', () => {
-    expect(stepValue('', '100.05', '0.1', 1)).toBe('100.2')
-    expect(stepValue('', '100.05', '0.1', -1)).toBe('99.9')
+    expect(stepValue('', '100.05', '0.1', 1)).toBe('100.1')
+    expect(stepValue('', '100.05', '0.1', -1)).toBe('100')
+    expect(stepValue('', '100.1', '0.1', 1)).toBe('100.2')
     expect(stepValue('100.1', null, '0.1', 1)).toBe('100.2')
     expect(stepValue('100.13', null, '0.1', 1)).toBe('100.2')
     expect(stepValue('100.13', null, '0.1', -1)).toBe('100.1')

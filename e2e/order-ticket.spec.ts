@@ -116,6 +116,14 @@ test('order-ticket-sides-and-steps: 选卖出提交钮跟着变；− / + 按 0.
   await expect(pane.getByLabel('触发价', { exact: true })).toBeVisible()
   await expect(pane).toContainText('条件单不带止盈止损')
   await expect(pane.getByRole('switch', { name: '设止盈' })).toBeDisabled()
+  // 止损限价：提交钮上触发价和限价都写出来（确认框第一行是同一句）
+  await pane.getByRole('combobox', { name: '条件单类型' }).click()
+  await page.getByRole('option', { name: '止损限价' }).click()
+  await pane.getByLabel('触发价', { exact: true }).fill('105')
+  await pane.getByLabel('限价', { exact: true }).fill('100')
+  await expect(pane.getByRole('button', { name: /^卖出 SIM1USDT\.P/ })).toContainText(
+    '@ 触发 105.0 限价 100.0 · 止损限价',
+  )
 })
 
 test('order-ticket-one-tap-and-lock: 一键交易打开不弹确认直接下；交易锁着时提交钮点不了并写原因', async ({ page }) => {

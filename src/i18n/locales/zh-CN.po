@@ -1763,10 +1763,16 @@ msgstr "规格要是一个对象：要有 layout，可带 name、sync"
 msgid "解锁"
 msgstr "解锁"
 
-#. placeholder {0}: prices.stopPrice.trim() === '' ? '—' : priceText(prices.stopPrice)
+#. placeholder {0}: filled(prices.stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "触发 {0}"
 msgstr "触发 {0}"
+
+#. placeholder {0}: filled(prices.stopPrice)
+#. placeholder {1}: filled(prices.price)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "触发 {0} 限价 {1}"
+msgstr "触发 {0} 限价 {1}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1782,12 +1788,20 @@ msgid "计划"
 msgstr "计划"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：填止损价才算得出风险和 R"
+msgstr "计划：填止损价才算得出风险和 R"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "计划：开止损才算得出风险和 R"
 msgstr "计划：开止损才算得出风险和 R"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "计划：止损在入场价错的一边"
 msgstr "计划：止损在入场价错的一边"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：还没有入场价，算不出风险"
+msgstr "计划：还没有入场价，算不出风险"
 
 #. placeholder {0}: signed(plan.risk.negated())
 #: src/panels/order-ticket/OrderTicketBody.tsx
