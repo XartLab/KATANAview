@@ -78,7 +78,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 - **判断（Discernment）。** 不信顺利的路径，包括子代理的报告：
   - **产出：** 门禁全过，每个功能有正面证明。
   - **过程：** 看 diff，不只看报告。子代理说「验证过」的，主会话至少抽查一项。
-  - **用户验收：** 看得见的功能合并前，给用户一个预览点一遍（见 [工作流程](docs/contributing/workflow.md#用户验收)），用户说行再合。
+  - **截图验收：** 看得见的功能，PR 里贴前后截图（或与参考产品并排的截图），由一个没写这份代码的 Claude 审过截图与 diff 再合，不等用户点（见 [工作流程](docs/contributing/workflow.md#截图验收)）。
 - **尽责（Diligence）。**
   - 提交与 PR 写明 AI 参与：署名行和 Claude Code 脚注。
   - 出处与读取日期写进注释，读不到的标「待核对」，不编。
@@ -197,7 +197,7 @@ CI 跑同样的几项。少过一项都不算完成。
 ## 提交纪律
 
 - **用 issue 和 PR 干活。** 每件事先开 issue（目标、参考出处、要定的决定与建议、验收标准），每个改动走 PR（`Closes #N`），
-  CI 全绿才合、用 squash 合并；要用户拍板的等用户回复再合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
+  CI 全绿才合、用 squash 合并；改产品方向、推翻已记下的决定才等用户回复，其余照门禁合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
 - **一次提交只做一件事。** 提交说明里要用「和」连起两件事，就拆开。
 - `feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。
 - 只 `git add` 这次改动的文件；不提交构建产物、`.scratchpad/`、无关改动。
