@@ -1383,3 +1383,5 @@
   让 OpenAlice 的 Agent 自动拿到我们的 MCP，留给 #451 一起定（OpenAlice 目前没有登记外部 MCP 服务器的接口）。
 - 用户再追问：「Alice MCP 的方式你觉得好用吗」。主会话按实际路径重评，结论是不好用：我们的工具到不了 OpenAlice 起的 Agent（它没有登记外部 MCP 的接口）、一句话走四个进程、两套审批、上下文要靠模型自己查。
   改成：本机服务做 ACP 客户端（照 Zed），起用户自己装的 Agent CLI，`session/new` 时把我们的 MCP 放进 `mcpServers`，审批只有我们一套；OpenAlice 降为可选的一个（对话、报告、自动发现照留，优先级靠后）。第一票 #788。
+- 用户第三次补充：「OpenAlice 不能做插件给我们的工具用吗？它也是我们的子项目，它在里面的核心是 OpenClaw 的作用。」主会话读了 `2233admin/OpenAlice` 的源码：它已经是 ACP 客户端、有七八家 Agent CLI 的适配器，工具经 `ToolCenter` 和它自己的 MCP 发给所有 Agent。
+  定为最终版：OpenAlice 是 KATANA 的 Agent 运行时（单独一个进程），在 OpenAlice 里加一个「KATANA 工具」插件当 MCP 客户端连我们的服务，工具一处进去、所有 Agent 都有；KATANA 连上它时自动配对交令牌；审批只有 KATANA 一套；KATANA 管的账户不进 UTA（产品稿待定第 8 条据此定）。撤掉本机服务自建 ACP 客户端（#788）。
