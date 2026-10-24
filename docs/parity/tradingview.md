@@ -408,13 +408,13 @@ Advanced Charts 内置 107 个指标（库），大部分与 2.1 重复。下表
 | 313 | Chaikin Volatility | 蔡金波动率（库） | 没有 | 库有 cvi（Chaikin 波动率） | [#906] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 314 | Correlation - Log | 对数相关（库） | 没有 | 要第二个品种的序列（比较品种已能接） | [#854] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 315 | EMA Cross | EMA 交叉（库） | 没有 | 能加两条 EMA，没有交叉标记 | [#675] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
-| 316 | Guppy Multiple Moving Average | 顾比复合均线（库） | 有 | 指标 gmma（与 ATAS GMMA 同一个指标） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
+| 316 | Guppy Multiple Moving Average | 顾比复合均线（库） | 有 | 指标 gmma（与 ATAS GMMA 同一个指标，周期取 ATAS 的默认；TradingView 的默认周期与配色待核对） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 317 | Linear Regression Curve | 线性回归曲线（库） | 没有 | 库有 linreg | [#853] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 318 | Linear Regression Slope | 线性回归斜率（库） | 没有 | 库有 linregslope | [#853] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 319 | MA with EMA Cross | MA 与 EMA 交叉（库） | 没有 | 能加 SMA、EMA，没有交叉标记 | [#675] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 320 | Median Price | 中间价 (H+L)/2（库） | 没有 | 库有 medprice | [#907] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
-| 321 | Moving Average Channel | 均线通道（库） | 有 | 指标 ma-channel：最高价均线 / 来源均线 / 最低价均线三线加填充，均线类型可选 SMA / EMA / WMA / SMMA | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
-| 322 | Moving Average Hamming | 汉明窗均线（库） | 有 | 指标 ma-hamming：汉明窗权重 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
+| 321 | Moving Average Channel | 均线通道（库） | 有 | 指标 ma-channel：最高价均线 / 来源均线 / 最低价均线三线加填充，均线类型可选 SMA / EMA / WMA / SMMA；默认长度 20 与取最高 / 最低价为通道边的做法按文档推断，待核对 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
+| 322 | Moving Average Hamming | 汉明窗均线（库） | 有 | 指标 ma-hamming：汉明窗权重 0.54−0.46·cos(2πk/(n−1))，默认长度 20；TradingView 的窗函数写法与默认长度待核对 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 323 | Moving Average Multiple | 多重均线（库） | 有 | 指标 ma-multiple：三条均线（20 / 50 / 100，可调），共用一个均线类型；默认条数与长度待核对 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 324 | Majority Rule | 多数规则（库） | 没有 | — | [#909] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 325 | Price Channel | 价格通道（库） | 没有 | 库有 dc（唐奇安） | [#853] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |

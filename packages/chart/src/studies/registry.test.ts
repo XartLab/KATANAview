@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Bar } from '../model/types'
-import { computeStudy, ema, resolveInputs, rma, STUDIES, studyDef } from './registry'
+import { ema, rma } from './moving-averages'
+import { computeStudy, resolveInputs, STUDIES, studyDef } from './registry'
 
 const DAY = 86_400_000
 const bars = (closes: number[], step = 60_000): Bar[] =>

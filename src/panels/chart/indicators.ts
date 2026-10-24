@@ -18,7 +18,7 @@ export type IndicatorDef = {
   en: string
   category: IndicatorCategory
   placement: Placement
-  source: 'ATAS' | 'OpenMarket' | 'ATAS · OpenMarket' | 'TradingView'
+  source: 'ATAS' | 'OpenMarket' | 'ATAS · OpenMarket' | 'ATAS · TradingView' | 'TradingView'
   /** 需要外部数据（持仓量等）；无源时照常列出，标明需要什么。 */
   external?: string
 }
@@ -125,9 +125,9 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('adx', 'ADX 趋向指标', 'ADX · Average Directional Index', 'technical', '副图', 'ATAS · OpenMarket'),
   def('ama', '自适应均线 AMA', 'Adaptive Moving Average', 'technical', '叠加'),
   def('adaptive-rsi-ma', '自适应 RSI 均线', 'Adaptive RSI Moving Average', 'technical', '叠加'),
-  def('bill-williams-ma', '比尔威廉斯均线（鳄鱼线）', 'Bill Williams Moving Average', 'technical', '叠加'),
+  def('bill-williams-ma', '比尔威廉斯均线 BWMA', 'Bill Williams Moving Average', 'technical', '叠加'),
   def('block-ma', '分块均线', 'Block Moving Average', 'technical', '叠加'),
-  def('gmma', '顾比均线组 GMMA', 'Guppy Multiple Moving Average', 'technical', '叠加'),
+  def('gmma', '顾比均线组 GMMA', 'Guppy Multiple Moving Average', 'technical', '叠加', 'ATAS · TradingView'),
   def('moving-median', '移动中位数', 'Moving Median', 'technical', '叠加'),
   def('skip-zeros-sma', '跳零简单均线', 'Simple Moving Average - Skip Zeros', 'technical', '叠加'),
   def('sine-wave-wma', '正弦加权均线', 'Sine-Wave Weighted Moving Average', 'technical', '叠加'),
