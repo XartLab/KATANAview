@@ -6,6 +6,7 @@ import { installAgentBridge } from './agent/bridge'
 import { installGlobalLogging } from './logging/global'
 import { installTruncationTitles } from './ui/truncation-title'
 import { localService } from './connections/local-service'
+import { clockMessage } from './connections/clock'
 import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
 import { startServiceFeeds } from './connections/service-feeds'
 import { TRADE_LOCK_KEY } from '@katanaview/execution'
@@ -136,6 +137,8 @@ import.meta.hot?.dispose(stopZoneToWorker)
 // 本机服务的行情链路（#324）：主线程自己连服务、watch 数据源清单，并把地址和清单发给两个 Worker，它们各连各的。
 // 行情都经服务：连接窗里的「（本机服务）」数据源不开，就没有任何面板取数。
 const serviceFeeds = startServiceFeeds(localService)
+// Worker 的「现在」跟页面一致（#979）：先于地址与清单发，数据源一建好取数的窗口就对。
+paintWorker.postMessage(clockMessage())
 serviceFeeds.attach(paintWorker)
 import.meta.hot?.dispose(serviceFeeds.stop)
 const paint = createPaintClient(paintWorker)
@@ -145,6 +148,7 @@ if (import.meta.env.DEV) Object.assign(window, { katanaPaint: paint })
 let flowWorker: Worker | null = null
 const flow = createFlowClient(() => {
   flowWorker = new Worker(new URL('./flow-worker.ts', import.meta.url), { type: 'module' })
+  flowWorker.postMessage(clockMessage())
   serviceFeeds.attach(flowWorker)
   flowWorker.postMessage({ type: 'replay', replay: currentReplay() } satisfies ReplayMessage)
   return flowWorker

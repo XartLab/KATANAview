@@ -2,6 +2,7 @@
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import monoLatin from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url'
 import { GpuStage } from '@katanaview/chart/gpu'
+import { applyClockMessage, type ClockMessage } from './connections/clock'
 import { setReplay, type ReplayMessage } from './connections/replay'
 import { applyServiceMessage, type ServiceMessage } from './connections/service-feeds'
 import { sourceById } from './connections/sources'
@@ -18,7 +19,9 @@ import { setDisplayZone, type ZoneMessage } from './time/current'
 
 type Scope = {
   postMessage(message: FromPaint): void
-  onmessage: ((event: MessageEvent<ToPaint | ReplayMessage | ServiceMessage | ZoneMessage>) => void) | null
+  onmessage:
+    | ((event: MessageEvent<ToPaint | ReplayMessage | ServiceMessage | ZoneMessage | ClockMessage>) => void)
+    | null
   requestAnimationFrame?: (callback: (time: number) => void) => number
   fonts: FontFaceSet
 }
@@ -62,6 +65,7 @@ for (const face of [inter, mono]) {
 // 本机服务的地址和数据源清单（main.tsx 发来）：经服务的数据源在这个线程里自己连服务、自己收行情。
 scope.onmessage = ({ data }) => {
   if (data.type === 'replay') setReplay(data.replay)
+  else if (data.type === 'clock') applyClockMessage(data)
   else if (data.type === 'service') applyServiceMessage(data)
   // 显示时区变了（main.tsx 发来）：这个线程里的镜像跟着改，画家里写时间的地方全部重画。
   else if (data.type === 'zone') {
