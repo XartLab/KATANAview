@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Watchlist gets a summary row, row styles and an aggregated mode.** A Σ row at the bottom of the table shows the Min, Max, Avg or Median of the visible rows for 24h change, volume, open interest and funding rate; click it to cycle between them. Table settings now include a Table / Standard row switch (standard rows drop the column header and keep symbol, price and change), a Row mode that merges the same coin across markets into one row, and switches for the icon and the summary row."
+time: 2026-10-24T12:02:00Z
