@@ -52,7 +52,7 @@ export function createFactors(options: FactorsOptions) {
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       const symbol = parseRef(parsed.data.symbol)!
       const kind = kindOf(symbol)?.kind
-      // ETF 的 hfq.js 是另一套口径：f 恒为 1，份额拆分在 s（乘），现金分红在 u（累计、加减），不是一个比例因子（2026-10-23 在 AU-5090 实测
+      // ETF 的 hfq.js 是另一套口径：f 恒为 1，份额拆分在 s（乘），现金分红在 u（累计、加减），不是一个比例因子（2026-10-23 实测
       // 510500、510300、159915）。合成公式还没拿真 K 线核对，先明说不支持，不回一列 1 冒充「没有除权」。
       if (kind !== 'stock' && kind !== 'index') {
         // 原因写在 new …Error 里（决策记录 0034 只放行这里的中文）。

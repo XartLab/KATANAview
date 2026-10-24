@@ -4,7 +4,7 @@
 
 ## 先读这些
 
-- 根目录的 [GLOSSARY-MAP.md](../../GLOSSARY-MAP.md)：列出两个上下文（控制台、图表引擎）各自的术语表，读跟这次的事相关的那份。
+- [glossary-map.md](../glossary-map.md)：列出两个上下文（控制台、图表引擎）各自的术语表，读跟这次的事相关的那份。
 - 决策记录（ADR）：应用的在 [docs/architecture/adr](../architecture/adr/README.md)，图表引擎的在
   [packages/chart/docs/architecture/adr](../../packages/chart/docs/architecture/adr/README.md)。读跟要动的那块相关的。
 - [decisions.md](../decisions.md)：按时间记用户确认过的决定，读跟这次的事相关的条目。
@@ -16,9 +16,9 @@
 
 ```
 /
-├── GLOSSARY-MAP.md                     ← 两个上下文的地图
-├── GLOSSARY.md                         ← 控制台（应用 + 行情包）的术语
 ├── docs/
+│   ├── glossary-map.md                 ← 两个上下文的地图
+│   ├── glossary.md                     ← 控制台（应用 + 行情包）的术语
 │   ├── decisions.md                    ← 用户确认过的决定，按时间
 │   └── architecture/adr/               ← 应用的决策记录
 └── packages/chart/
