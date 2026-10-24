@@ -58,6 +58,10 @@ test('order-ticket-plan: 限价、止盈止损开着，面板写出赚多少、�
   await expect(pane).toContainText('+60.00 USDT')
   await expect(pane).toContainText('计划：开止损才算得出风险和 R')
   await pane.getByRole('switch', { name: '设止损' }).click()
+  // 止损开着但没填价：不下单，写原因（不会悄悄变成一张没有止损的单）
+  await pane.getByRole('button', { name: /^买入 SIM1USDT\.P/ }).click()
+  await expect(pane).toContainText('填止损价，或者关掉止损')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await pane.getByLabel('止损', { exact: true }).fill((Number(entry) - 10).toFixed(1))
   await expect(pane).toContainText('−20.00 USDT')
   await expect(pane.getByRole('status').filter({ hasText: '计划' })).toHaveText('计划：风险 −20.00 USDT · 盈亏比 3.00R')

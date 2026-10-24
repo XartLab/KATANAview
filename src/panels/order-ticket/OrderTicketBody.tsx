@@ -183,6 +183,11 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   }
   const submit = () => {
     if (typeof request === 'string') return setMessage({ text: request, bad: true })
+    // 开着的止盈止损必须有价：空着照样下就成了一张没有保护的单，用户以为带着止损
+    if (exitsOk && exits.takeProfit && prices.takeProfit.trim() === '')
+      return setMessage({ text: t`填止盈价，或者关掉止盈`, bad: true })
+    if (exitsOk && exits.stopLoss && prices.stopLoss.trim() === '')
+      return setMessage({ text: t`填止损价，或者关掉止损`, bad: true })
     // 先预检：被拒（锁、风控、保证金、价位）就把原因写在提交钮上方，不弹确认框
     const checked = host.execution.check(request)
     if (!checked.ok) return setMessage({ text: checked.message, bad: true })

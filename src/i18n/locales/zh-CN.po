@@ -843,6 +843,14 @@ msgstr "图表没在显示"
 msgid "在图上看"
 msgstr "在图上看"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "填止损价，或者关掉止损"
+msgstr "填止损价，或者关掉止损"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "填止盈价，或者关掉止盈"
+msgstr "填止盈价，或者关掉止盈"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
 msgstr "复盘"

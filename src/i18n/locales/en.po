@@ -843,6 +843,14 @@ msgstr "Chart is not shown"
 msgid "在图上看"
 msgstr "View on chart"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "填止损价，或者关掉止损"
+msgstr "Enter a stop loss price, or turn stop loss off"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "填止盈价，或者关掉止盈"
+msgstr "Enter a take profit price, or turn take profit off"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
 msgstr "Review"
