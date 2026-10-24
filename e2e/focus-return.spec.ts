@@ -91,6 +91,8 @@ test.describe('关掉对话框后焦点回到打开它的控件', () => {
   // 所以用不需要行情的「补录成交…」证明这一条路。
   test('面板自己的对话框（仓位里的「补录成交…」）：Esc', async ({ page }) => {
     await openDefault(page)
+    // 默认工作区下方格子先显示智能磁带，仓位在后面的标签里（#778）。
+    await page.getByRole('tab', { name: /^仓位/ }).click()
     const opener = page.getByRole('button', { name: '补录成交…' })
     await tabTo(page, opener)
     await page.keyboard.press('Enter')
@@ -102,13 +104,14 @@ test.describe('关掉对话框后焦点回到打开它的控件', () => {
   })
 })
 
-test('用窗格头部的「关闭」关掉叠着三个面板的窗格里的当前面板，焦点落到相邻的标签（跟 Delete 一样）', async ({
+test('用窗格头部的「关闭」关掉叠着几个面板的窗格里的当前面板，焦点落到相邻的标签（跟 Delete 一样）', async ({
   page,
 }) => {
-  // 默认工作区右下的窗格叠着「仓位」「订单」，再叠一个，关掉最后一个后还剩两个标签。存档只在还没有时放。
+  // 默认工作区下方的窗格叠着几个面板（智能磁带、市场统计、仓位、订单），再叠一个，关掉最后一个后少一个标签。存档只在还没有时放。
   const state = initialWorkspaceState()
   const workspace = activeWorkspace(state)
-  const pane = workspace.layout.panes.find((item) => item.widgets.length === 2)!
+  const pane = workspace.layout.panes.find((item) => item.widgets.some((widget) => widget.kind === 'orders'))!
+  const tabs = pane.widgets.length + 1
   const extra = { ...pane.widgets[0], id: 'extra-widget' }
   const raw = serializeWorkspaceState(addPaneWidget(state, workspace.id, pane.id, extra))
   await page.addInitScript(
@@ -119,11 +122,12 @@ test('用窗格头部的「关闭」关掉叠着三个面板的窗格里的当�
   )
   await openDefault(page)
   const section = page.locator('.kc-pane', { has: page.getByRole('tab', { name: /订单/ }) })
-  await expect(section.getByRole('tab')).toHaveCount(3)
+  await section.getByRole('tab').last().click()
+  await expect(section.getByRole('tab')).toHaveCount(tabs)
   await tabTo(page, section.getByRole('button', { name: '关闭' }))
   await page.keyboard.press('Enter')
-  await expect(section.getByRole('tab')).toHaveCount(2)
-  await expect(section.getByRole('tab').nth(1)).toBeFocused()
+  await expect(section.getByRole('tab')).toHaveCount(tabs - 1)
+  await expect(section.getByRole('tab').nth(tabs - 2)).toBeFocused()
 })
 
 test.describe('焦点环', () => {

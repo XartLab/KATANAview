@@ -886,13 +886,13 @@ describe('首屏默认工作区', () => {
   const leaves = (node: ReturnType<typeof defaultLayout>['tree']): string[] =>
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
-  it('新用户第一次打开：图表为主，右侧自选与盘口，下方仓位与订单，不是两个空格子', () => {
+  it('新用户第一次打开：图表为主，右侧自选与盘口，下方磁带与市场统计（仓位、订单在后面的标签），不是两个空格子', () => {
     const { layout } = fresh().activeWorkspace()
     expect(layout.panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
       ['chart'],
       ['watchlist'],
       ['dom'],
-      ['positions', 'orders'],
+      ['smartTape', 'marketStats', 'positions', 'orders'],
     ])
     expect(layout.focusedPaneId).toBe('p1')
   })
@@ -911,15 +911,15 @@ describe('首屏默认工作区', () => {
     expect(root.ratio).toBeGreaterThan(0.6)
   })
 
-  it('五个面板都在联动组 A、都没有品种（没连接不放样本品种）：在自选里点一个品种，大家一起看它', () => {
+  it('七个面板都在联动组 A、都没有品种（没连接不放样本品种）：在自选里点一个品种，大家一起看它', () => {
     const controller = fresh()
     const widgets = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
-    expect(widgets).toHaveLength(5)
+    expect(widgets).toHaveLength(7)
     expect(widgets.every((widget) => widget.group === 'A' && widget.symbol === null)).toBe(true)
     const watchlist = widgets.find((widget) => widget.kind === 'watchlist')!
     expect(controller.panelAction(watchlist.id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })).toEqual({ ok: true })
     const after = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
-    expect(after.map((widget) => widget.symbol)).toEqual(Array(5).fill('SIM1USDT.P@sim'))
+    expect(after.map((widget) => widget.symbol)).toEqual(Array(7).fill('SIM1USDT.P@sim'))
   })
 
   it('存档可往返解码；存档读回来就是用户自己的版面，不再套默认', () => {
