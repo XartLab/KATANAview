@@ -97,7 +97,7 @@ export const wma = (values: readonly (number | null)[], length: number) =>
   )
 
 /**
- * 比尔威廉斯均线 = 单线 SMMA：r[i] = (1 − 1/n)·r[i−1] + v[i]/n，第一根取价格本身（ATAS BWMA 的取法）。
+ * 比尔威廉斯均线 = 单线 SMMA：r[i] = (1 − 1/n)·r[i−1] + v[i]/n，第一根取价格本身（ATAS BWMA 第一根不赋值、从 0 爬升，我们取价格）。
  * 这正好是系数 1/n 的 EMA（EMA 长度 2n−1），所以复用 ema。TradingView 的 rma 用前 n 根均值做种子，两者只在开头不同。
  */
 export const smma = (values: readonly number[], length: number) => ema(values, 2 * length - 1)

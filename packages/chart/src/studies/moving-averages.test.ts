@@ -129,7 +129,7 @@ describe('均线家族', () => {
       close,
       volume: 1,
     }))
-    // ATR 周期 1：ATR 就是真实波幅 0、3、3.5、4、3
+    // ATR 周期 1：ATR 就是真实波幅 0、3、3.5、4、2
     const one = blockBox(data, 1, 1)
     expect(one.top).toEqual([null, 12, 11.5, 13, 13])
     expect(one.bottom).toEqual([null, 9, 8, 9, 9])
