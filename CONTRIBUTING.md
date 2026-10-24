@@ -49,6 +49,10 @@ pnpm build
 pnpm test:e2e      # browser tests: the chart, and panel screenshots, if either changed
 ```
 
+CI also scans the whole git history for secrets with a pinned [gitleaks](https://github.com/gitleaks/gitleaks)
+(rules and the allowlist for fake test keys are in `.gitleaks.toml`). Run the same scan locally with
+`bash scripts/ci/gitleaks.sh`; it downloads the pinned release and checks its sha256 first.
+
 Screenshot baselines are generated and compared inside the official Playwright image
 (`mcr.microsoft.com/playwright:v1.56.1-noble`), the same environment CI uses, because font rasterization differs between
 machines. After an intentional visual change, run the **Update screenshots** workflow, review
