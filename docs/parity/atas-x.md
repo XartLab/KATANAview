@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 60 | 36 | 22 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 17 | 38 | 242 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 18 | 38 | 241 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 20 | 48 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -23,11 +23,11 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 15 | 20 | 4 | 3 | 1 |
 | 9. Heatmap module（热力图模块） | 34 | 15 | 5 | 10 | 4 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
-| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 10 | 17 | 22 | 4 | 0 |
+| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 10 | 18 | 21 | 4 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **198** | **191** | **400** | **191** | **2** |
+| **合计** | **982** | **199** | **192** | **398** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -582,12 +582,12 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12 | Indicator panel transparency | 面板透明叠加（透明面板可叠到主图（8.0.15）） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#855] | [CL-15] |
 | 13 | Overlay Mode support | 叠加模式支持（指标仅作用主品种（8.0.15）） | 有 | 指标只算主品种，比较品种不参与 | — | [CL-15] |
 | 14 | Rename indicator on chart | 图上重命名（Classic 8.0.15） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#856] | [CL-15] |
-| 15 | Built-in and custom indicators share a name | 同名共存（8.0.15） | 没有 | 没有自定义指标，无从同名 | [#931] | [CL-15] |
+| 15 | Built-in and custom indicators share a name | 同名共存（8.0.15） | 没有 | 「我的脚本」与内置指标分两个页签列，同名时没有区分标记 | [#940] | [CL-15] |
 | 16 | Hide/show · Remove · Open settings · Minimize panel | 图上指标操作（图左上角指标列表） | 部分 | 图例行悬停出设置、显示隐藏、移除；没有最小化副图 | [#855] | [KB-indnav] |
 | 17 | Show Indicators List / Indicators Values on Mouse Over | 指标列表/悬停值（Visual settings → Other） | 部分 | 图例显示十字线那根的值；「隐藏指标」连指标一起藏，不能只藏列表 | [#856] | [KB-visual] |
 | 18 | Vertical scaling with Shift + mouse wheel | 指标纵向缩放（7.0.9） | 部分 | 副图价格轴上滚轮/拖动拉伸；不是 Shift+滚轮 | [#855] | [CL-709] |
 | 19 | Indicator hotkeys (priority) | 指标热键（仅当热键分配给该指标时触发（7.0.9）；8.0.13 显隐指标/面板热键） | 部分 | 只有 Ctrl+Alt+H 全部隐藏、/ 开指标窗；不能给单个指标设热键 | [#856] | [CL-709]; [CL-13] |
-| 20 | Custom Indicators category | 自定义指标分类（C# DLL；开发者授权邮箱自动下载） | 没有 | 有入口：指标窗「我的脚本」页与「构建」按钮，脚本编辑器未实装 | [#931] | [KB-custom] |
+| 20 | Custom Indicators category | 自定义指标分类（C# DLL；开发者授权邮箱自动下载） | 有 | 指标库「我的脚本」页：列出存下的脚本，加到图上、改名、删除（#714）；脚本是 AssemblyScript 不是 C# DLL | — | [KB-custom] |
 | 21 | Library management window | 自定义库开关（启用/禁用单个自定义库） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#856] | [KB-custom] |
 | 22 | Indicators per chart limit | 每图指标上限（Start 3 / Plus 6 / Pro 12 / Ultra ∞） | 没有 | 建议不做：ATAS 收费分级；我们只有每图 64 个图层的技术上限 | [#171] | [ATAS-pricing] |
 | 23 | Indicator keeps working during online outages / locked-file warning | 断线保持与文件锁提示（8.0.15） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#856] | [CL-15] |
@@ -1089,7 +1089,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 49 | Workspace / template transfer from Classic | 从 Classic 迁移（图表设置存模板导入） | 没有 | 建议不做：没有 Classic；模板与工作区能导入导出自己的 JSON | [#171] | [ATAS-X] |
 | 50 | macOS native (Apple Silicon / Intel) | macOS 原生（Vulkan/DX11/GL4） | 有 | 浏览器应用，macOS 上能用；不是原生客户端 | — | [ATAS-X] |
 | 51 | Classic modules migrated to X | 已迁入 X 的模块（Statistics、SmartTape、All Prices、Bid/Ask Tape、Heatmap Stage 2、Drawing objects、Indicators window、Replay、Risk Management、Overlay Mode） | 部分 | 有智能磁带、所有价格、Bid/Ask Tape、热力图、指标库、回放；绘图只有入口；统计、风控等后端；没有 Overlay Mode | [#156] | [CL-X]; [CL-15] |
-| 52 | Custom indicators for X (Avalonia editors, .NET 8/10) | X 自定义指标（WPF 编辑器不转换） | 没有 | 有入口：指标库「我的脚本」（空，「构建」）、目录「脚本编辑器」是未实装卡 | [#931] | [DOCS-X]; [CL-15] |
+| 52 | Custom indicators for X (Avalonia editors, .NET 8/10) | X 自定义指标（WPF 编辑器不转换） | 部分 | 有脚本运行时与「我的脚本」（0036、#714）；写脚本只能在对话里交给 Agent，编辑器是未实装卡 | [#939] | [DOCS-X]; [CL-15] |
 | 53 | API & Webhooks / Marketplace / Become a Vendor | 开发生态（C# 自定义指标与保护策略） | 部分 | `window.katana` Agent 接口能读状态、改面板、改自选与告警；没有 Webhook、市场、开发者分发 | [#451] | [ATAS-api]; [KB-custom] |
 
 ## 12. Connectors & data（连接器与数据）
@@ -1554,9 +1554,10 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 [#925]: https://github.com/XartLab/KatanaConsole/issues/925
 [#926]: https://github.com/XartLab/KatanaConsole/issues/926
 [#927]: https://github.com/XartLab/KatanaConsole/issues/927
-[#931]: https://github.com/XartLab/KatanaConsole/issues/931
 [#932]: https://github.com/XartLab/KatanaConsole/issues/932
 [#933]: https://github.com/XartLab/KatanaConsole/issues/933
 [#934]: https://github.com/XartLab/KatanaConsole/issues/934
 [#935]: https://github.com/XartLab/KatanaConsole/issues/935
 [#936]: https://github.com/XartLab/KatanaConsole/issues/936
+[#939]: https://github.com/XartLab/KatanaConsole/issues/939
+[#940]: https://github.com/XartLab/KatanaConsole/issues/940
