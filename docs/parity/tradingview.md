@@ -12,7 +12,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 143 | 18 | 123 | 81 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 365 | 147 | 18 | 119 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 6 | 25 | 106 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 26 | 16 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 18 | 7 | 4 | 5 | 0 |
@@ -20,7 +20,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 12 | 12 | 30 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **282** | **111** | **310** | **121** | **2** |
+| **合计** | **826** | **286** | **111** | **306** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -408,14 +408,14 @@ Advanced Charts 内置 107 个指标（库），大部分与 2.1 重复。下表
 | 313 | Chaikin Volatility | 蔡金波动率（库） | 没有 | 库有 cvi（Chaikin 波动率） | [#906] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 314 | Correlation - Log | 对数相关（库） | 没有 | 要第二个品种的序列（比较品种已能接） | [#854] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 315 | EMA Cross | EMA 交叉（库） | 没有 | 能加两条 EMA，没有交叉标记 | [#675] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
-| 316 | Guppy Multiple Moving Average | 顾比复合均线（库） | 没有 | — | [#846] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
+| 316 | Guppy Multiple Moving Average | 顾比复合均线（库） | 有 | 指标 gmma（与 ATAS GMMA 同一个指标） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 317 | Linear Regression Curve | 线性回归曲线（库） | 没有 | 库有 linreg | [#853] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 318 | Linear Regression Slope | 线性回归斜率（库） | 没有 | 库有 linregslope | [#853] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 319 | MA with EMA Cross | MA 与 EMA 交叉（库） | 没有 | 能加 SMA、EMA，没有交叉标记 | [#675] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 320 | Median Price | 中间价 (H+L)/2（库） | 没有 | 库有 medprice | [#907] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
-| 321 | Moving Average Channel | 均线通道（库） | 没有 | — | [#846] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
-| 322 | Moving Average Hamming | 汉明窗均线（库） | 没有 | — | [#846] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
-| 323 | Moving Average Multiple | 多重均线（库） | 没有 | — | [#846] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
+| 321 | Moving Average Channel | 均线通道（库） | 有 | 指标 ma-channel：最高价均线 / 来源均线 / 最低价均线三线加填充，均线类型可选 SMA / EMA / WMA / SMMA | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
+| 322 | Moving Average Hamming | 汉明窗均线（库） | 有 | 指标 ma-hamming：汉明窗权重 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
+| 323 | Moving Average Multiple | 多重均线（库） | 有 | 指标 ma-multiple：三条均线（20 / 50 / 100，可调），共用一个均线类型；默认条数与长度待核对 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 324 | Majority Rule | 多数规则（库） | 没有 | — | [#909] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 325 | Price Channel | 价格通道（库） | 没有 | 库有 dc（唐奇安） | [#853] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
 | 326 | Ratio | 比值（两品种）（库） | 没有 | 要第二个品种的序列（比较品种已能接） | [#854] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/Indicators-List |
@@ -1085,7 +1085,6 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 [#842]: https://github.com/XartLab/KatanaConsole/issues/842
 [#843]: https://github.com/XartLab/KatanaConsole/issues/843
 [#844]: https://github.com/XartLab/KatanaConsole/issues/844
-[#846]: https://github.com/XartLab/KatanaConsole/issues/846
 [#849]: https://github.com/XartLab/KatanaConsole/issues/849
 [#853]: https://github.com/XartLab/KatanaConsole/issues/853
 [#854]: https://github.com/XartLab/KatanaConsole/issues/854

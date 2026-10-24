@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 60 | 36 | 22 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 17 | 38 | 242 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 28 | 38 | 231 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 20 | 48 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **198** | **191** | **400** | **191** | **2** |
+| **合计** | **982** | **209** | **191** | **389** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -280,8 +280,8 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 6 | AD | 累积/派发 A/D | 有 | 指标 adl（ADL 累积派发线） | — | [`Technical/AD.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/AD.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000606733) |
 | 7 | AD indicator | AD 指标（另篇）（与 A/D（72000606733）不同文章，内容未核） | 没有 | ATAS 内容未核；我们的 adl 对的是上一行 AD | [#910] | [KB](https://help.atas.net/en/support/solutions/articles/72000659578) |
 | 8 | Adaptive Binary Wave | 自适应二元波 | 没有 | 指标库里没有 | [#910] | [`Technical/AdaptiveBinaryWaveMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/AdaptiveBinaryWaveMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602535) |
-| 9 | Adaptive Moving Average | 自适应均线 | 没有 | 指标库里没有 | [#846] | [`Technical/AMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/AMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602310) |
-| 10 | Adaptive RSI Moving Average | 自适应 RSI 均线 | 没有 | 指标库里没有 | [#846] | [`Technical/AdaptiveRsiAverage.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/AdaptiveRsiAverage.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602311) |
+| 9 | Adaptive Moving Average | 自适应均线 | 有 | 指标 ama：Kaufman 效率比自适应均线，周期 / 快 / 慢三个参数 | — | [`Technical/AMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/AMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602310) |
+| 10 | Adaptive RSI Moving Average | 自适应 RSI 均线 | 有 | 指标 adaptive-rsi-ma：系数跟 RSI 离 50 的距离走；公式按公开资料自拟，与 ATAS 逐点是否一致待核对 | — | [`Technical/AdaptiveRsiAverage.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/AdaptiveRsiAverage.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602311) |
 | 11 | ADX | 平均趋向指数 | 有 | 指标 adx：DI 长度、ADX 平滑，并画 +DI/−DI | — | [`Technical/ADX.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/ADX.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602313) |
 | 12 | ADXR | ADX 评估 | 没有 | 指标库里没有 | [#848] | [`Technical/ADXR.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/ADXR.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602314) |
 | 13 | Alligator | 鳄鱼线 | 没有 | 指标库里没有 | [#827] | [`Technical/Alligator.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Alligator.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602579) |
@@ -303,9 +303,9 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 29 | Bar Timer | K 线倒计时（8.0.15 可置于价格标记旁） | 有 | 内建：来源 › K 线倒计时，写在现价标签下一行（不是指标） | — | [`Technical/BarTimer.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BarTimer.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602327) |
 | 30 | Bid Ask Volume Ratio | 买卖量比 | 没有 | 指标库里没有 | [#851] | [`Technical/BidAskVR.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BidAskVR.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602330) |
 | 31 | Bill Williams AC | 比尔威廉斯 AC | 没有 | 指标库里没有 | [#909] | [`Technical/ACBW.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/ACBW.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602333) |
-| 32 | Bill Williams Moving Average | 比尔威廉斯均线 | 没有 | 指标库里没有 | [#846] | [`Technical/BWMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BWMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602334) |
+| 32 | Bill Williams Moving Average | 比尔威廉斯均线 | 有 | 指标 bill-williams-ma：下颚 / 牙齿 / 嘴唇三条 SMMA 带位移 | — | [`Technical/BWMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BWMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602334) |
 | 33 | Bionic Candle | 仿生 K 线（KB 列表可见，内容未核） | 没有 | 指标库里没有 | [#852] | [KB](https://help.atas.net/en/support/solutions/articles/72000606744) |
-| 34 | Block Moving Average | 分块均线 | 没有 | 指标库里没有 | [#846] | [`Technical/BlockMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BlockMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602335) |
+| 34 | Block Moving Average | 分块均线 | 有 | 指标 block-ma：每块根数，块内取到目前为止的均值；块边界从已加载的第一根起算，ATAS 的块取法待核对 | — | [`Technical/BlockMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BlockMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602335) |
 | 35 | Bollinger Bands | 布林带 | 部分 | 指标 bollinger：长度、倍数、来源、带填充；缺 Shift 位移、告警 | [#674] | [`Technical/BollingerBands.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BollingerBands.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602339) |
 | 36 | Bollinger Bands: Bandwidth | 布林带宽 | 没有 | 指标库里没有 | [#827] | [`Technical/BollingerBandsBandwidth.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BollingerBandsBandwidth.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602340) |
 | 37 | Bollinger Bands: Percentage | 布林 %B | 没有 | 指标库里没有 | [#827] | [`Technical/BollingerBandsPercent.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BollingerBandsPercent.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602336) |
@@ -363,7 +363,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 89 | Full Contract Value | 合约全值 | 没有 | 指标库里没有 | [#907] | [`Technical/FCV.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/FCV.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602389) |
 | 90 | Gaps | 跳空缺口 | 没有 | 有入口：指标库「缺口」（gaps，没有算法） | [#676] | [`Technical/Gaps.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Gaps.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000618858) |
 | 91 | Greatest Swing Value | 最大摆动值 | 没有 | 指标库里没有 | [#907] | [`Technical/GreatestSwing.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/GreatestSwing.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602635) |
-| 92 | Guppy Multiple Moving Average | 顾比均线组 | 没有 | 指标库里没有 | [#846] | [`Technical/GMMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/GMMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602390) |
+| 92 | Guppy Multiple Moving Average | 顾比均线组 | 有 | 指标 gmma：6 条短期 + 6 条长期 EMA，周期可调 | — | [`Technical/GMMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/GMMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602390) |
 | 93 | Heiken Ashi | 平均 K 线 | 部分 | 图表类型 › Heikin Ashi；不能作指标叠在别的图型上 | [#852] | [`Technical/HeikenAshi.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/HeikenAshi.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602391) |
 | 94 | Heiken Ashi Smoothed | 平滑平均 K 线 | 没有 | 指标库里没有 | [#852] | [`Technical/HeikenAshiSmoothed.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/HeikenAshiSmoothed.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602392) |
 | 95 | Herrick Payoff Index | 赫里克收益指数 | 没有 | 指标库里没有 | [#850] | [`Technical/HerrickPayoff.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/HerrickPayoff.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602286) |
@@ -406,7 +406,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 132 | Moving Average Difference | 均线差 | 没有 | 指标库里没有 | [#853] | [`Technical/MaDifference.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MaDifference.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602289) |
 | 133 | Moving Average Envelope | 均线包络 | 没有 | 指标库里没有 | [#827] | [`Technical/MaEnvelope.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MaEnvelope.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602431) |
 | 134 | Moving Average of Oscillator | 振荡均线 OSMA | 没有 | 指标库里没有 | [#853] | [`Technical/OSMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/OSMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602432) |
-| 135 | Moving Median | 移动中位数 | 没有 | 指标库里没有 | [#846] | [`Technical/MMed.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MMed.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602433) |
+| 135 | Moving Median | 移动中位数 | 有 | 指标 moving-median：滚动中位数 | — | [`Technical/MMed.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MMed.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602433) |
 | 136 | Murrey Math | 默里数学线 | 没有 | 指标库里没有 | [#892] | [`Technical/MurrayMath.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MurrayMath.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602435) |
 | 137 | Mutual Fund Bars | 基金式 K 线 | 没有 | 指标库里没有 | [#908] | [`Technical/MutualFundBars.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MutualFundBars.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000619006) |
 | 138 | News on Chart | 图上新闻（KB 指标目录新文章（ID 晚于 X-Ray 系列）；Economic calendar 文章链接到它；**new since 8.0.15**） | 等后端 | 没有新闻数据 | [#636] | [KB](https://help.atas.net/en/support/solutions/articles/72000662599) · [Economic calendar](https://help.atas.net/en/support/solutions/articles/72000641536-economic-calendar) |
@@ -439,9 +439,9 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 165 | RVI V2 | RVI V2 | 没有 | 指标库里没有 | [#905] | [`Technical/RVI2.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/RVI2.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602642) |
 | 166 | Schaff Trend Cycle | 沙夫趋势周期 | 没有 | 指标库里没有 | [#905] | [`Technical/SchaffTrendCycle.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SchaffTrendCycle.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602464) |
 | 167 | Session Color | 时段着色（8.0.14 可同时存多时段） | 没有 | 有入口：指标库「时段着色」（session-color，没有算法） | [#593] | [`Technical/SessionColor.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SessionColor.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602465) |
-| 168 | Simple Moving Average - Skip Zeros | 跳零简单均线 | 没有 | 指标库里没有 | [#846] | [`Technical/SZMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SZMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602237) |
+| 168 | Simple Moving Average - Skip Zeros | 跳零简单均线 | 有 | 指标 skip-zeros-sma：窗口里非零值的平均 | — | [`Technical/SZMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SZMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602237) |
 | 169 | Simple Percentage Volume Oscillator | 成交量百分比振荡 | 没有 | 指标库里没有 | [#850] | [`Technical/SPVO.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SPVO.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602263) |
-| 170 | Sine-Wave Weighted Moving Average | 正弦加权均线 | 没有 | 指标库里没有 | [#846] | [`Technical/SWWMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SWWMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602467) |
+| 170 | Sine-Wave Weighted Moving Average | 正弦加权均线 | 有 | 指标 sine-wave-wma：正弦权重加权均线 | — | [`Technical/SWWMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SWWMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602467) |
 | 171 | SMA | 简单均线 | 部分 | 指标 sma：长度、来源；缺方向着色、告警 | [#674] | [`Technical/SMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602468) |
 | 172 | SMMA | 平滑均线 | 没有 | 指标库里没有 | [#827] | [`Technical/SMMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SMMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602532) |
 | 173 | Squeeze Momentum | 挤压动量（KB 文件夹列表未见（HelpLink 存在）） | 没有 | 指标库里没有 | [#905] | [`Technical/SqueezeMomentum.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SqueezeMomentum.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602637) |
@@ -458,10 +458,10 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 184 | Super Trend | 超级趋势 | 没有 | 指标库里没有 | [#827] | [`Technical/SuperTrend.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SuperTrend.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602482) |
 | 185 | Swing High and Low | 摆动高低点 | 没有 | 指标库里没有 | [#909] | [`Technical/SwingHighLow.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SwingHighLow.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602483) |
 | 186 | Synthetic VIX | 合成 VIX | 没有 | 指标库里没有 | [#906] | [`Technical/SyntheticVix.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SyntheticVix.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602484) |
-| 187 | T3 | T3 均线 | 没有 | 指标库里没有 | [#846] | [`Technical/T3.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/T3.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000606641) |
+| 187 | T3 | T3 均线 | 有 | 指标 t3：Tillson T3，长度与体积因子 | — | [`Technical/T3.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/T3.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000606641) |
 | 188 | TD Sequential | TD 序列 | 没有 | 有入口：指标库「TD 序列」（td-sequential，没有算法） | [#892] | [`Technical/TDSequential.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/TDSequential.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000619193) |
 | 189 | Trade Volume Index | 成交量指数 TVI | 没有 | 指标库里没有 | [#850] | [`Technical/TVI.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/TVI.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602296) |
-| 190 | Triangular Moving Average | 三角均线 | 没有 | 指标库里没有 | [#846] | [`Technical/TMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/TMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602233) |
+| 190 | Triangular Moving Average | 三角均线 | 有 | 指标 triangular-ma：两层 SMA | — | [`Technical/TMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/TMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602233) |
 | 191 | Triple Exponential Moving Average | 三重指数均线 | 没有 | 指标库里没有 | [#827] | [`Technical/TEMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/TEMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602492) |
 | 192 | TRIX | TRIX | 没有 | 指标库里没有 | [#827] | [`Technical/TRIX.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/TRIX.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602493) |
 | 193 | True Range | 真实波幅 | 没有 | 指标库里没有 | [#849] | [`Technical/TrueRange.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/TrueRange.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602234) |
@@ -489,7 +489,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 215 | Woodies CCI | 伍迪 CCI | 没有 | 指标库里没有 | [#827] | [`Technical/WoodiesCCI.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/WoodiesCCI.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602565) |
 | 216 | WPR | 威廉 WPR | 没有 | 指标库里没有 | [#827] | [`Technical/WPR.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/WPR.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602249) |
 | 217 | Z-Score | Z 分数 | 没有 | 指标库里没有 | [#849] | [`Technical/ZScore.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/ZScore.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602269) |
-| 218 | Zero Lag Exponential Moving Average | 零滞后 EMA | 没有 | 指标库里没有 | [#846] | [`Technical/ZLEMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/ZLEMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602640) |
+| 218 | Zero Lag Exponential Moving Average | 零滞后 EMA | 有 | 指标 zlema：2p − p[lag] 再做 EMA | — | [`Technical/ZLEMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/ZLEMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602640) |
 | 219 | ZigZag pro | 之字转向 pro | 没有 | 有入口：指标库「ZigZag pro」（zigzag-pro，没有算法） | [#676] | [`Technical/Zigzag.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Zigzag.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602632) |
 
 ### 3.4 Crypto data（加密数据指标）
@@ -1488,7 +1488,6 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 [#843]: https://github.com/XartLab/KatanaConsole/issues/843
 [#844]: https://github.com/XartLab/KatanaConsole/issues/844
 [#845]: https://github.com/XartLab/KatanaConsole/issues/845
-[#846]: https://github.com/XartLab/KatanaConsole/issues/846
 [#847]: https://github.com/XartLab/KatanaConsole/issues/847
 [#848]: https://github.com/XartLab/KatanaConsole/issues/848
 [#849]: https://github.com/XartLab/KatanaConsole/issues/849

@@ -6,6 +6,7 @@ import { CLUSTER_STUDIES } from './clusters'
 import { DELTA_STUDIES } from './delta'
 import { DELTA_TURNAROUND } from './delta-turnaround'
 import { INITIAL_BALANCE } from './initial-balance'
+import { MOVING_AVERAGE_STUDIES } from './moving-averages'
 import { PINE_STUDIES } from './pine'
 import { SPEED_OF_TAPE } from './speed-of-tape'
 import { VOLUME_PROFILE_STUDIES } from './volume-profile'
@@ -583,6 +584,7 @@ export const STUDIES: readonly StudyDef[] = [
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
   INITIAL_BALANCE,
+  ...MOVING_AVERAGE_STUDIES,
   ...VOLUME_PROFILE_STUDIES,
   ...PINE_STUDIES,
 ]
