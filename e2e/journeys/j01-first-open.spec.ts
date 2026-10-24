@@ -56,6 +56,56 @@ test('J01 第一次打开到看见行情', async ({ page, lane }) => {
   })
 })
 
-test.fixme('J01 第 5 步起：测试车道还没有只给 K 线的数据源 #970', async () => {
-  // 5. 数据源只有 K 线时，图表照常能用，盘口和热力图写明缺什么数据。
+test.describe('数据源只有 K 线', () => {
+  // 车道的模拟行情只给 K 线：服务的能力声明如实写缺逐笔、盘口、盘口历史（packages/service/src/dev/lanes.ts），前端没有任何假数据。
+  test.use({ barsOnly: true })
+
+  test('J01 第 5 步 数据源只有 K 线时，图表照常能用，盘口和热力图写明缺什么数据', async ({ page, lane }) => {
+    void lane
+    test.setTimeout(90_000)
+    const main = page.getByRole('main')
+
+    await test.step('连上这个数据源，图表画出 K 线。', async () => {
+      await page.goto('/')
+      await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
+      await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT\.P/ })).toBeVisible({ timeout: 20_000 })
+      await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价 \d/)
+      // 画布上有背景以外的像素：以画布角上的颜色当背景，数不一样的像素。
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const canvas = document.querySelector<HTMLCanvasElement>('.kc-live-chart canvas')
+              if (!canvas || canvas.width === 0) return 0
+              const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+              let ink = 0
+              for (let at = 4; at < data.length; at += 4)
+                if (data[at] !== data[0] || data[at + 1] !== data[1] || data[at + 2] !== data[2]) ink++
+              return ink
+            }),
+          { timeout: 20_000 },
+        )
+        .toBeGreaterThan(500)
+    })
+
+    await test.step('市场深度写「不支持」和缺什么。', async () => {
+      const depth = main.getByRole('region', { name: /^市场深度 SIM1USDT\.P/ })
+      await expect(depth).toContainText('不支持')
+      await expect(depth).toContainText('这个数据源不提供盘口或逐笔')
+      await expect(depth).toContainText('服务说：这个模拟数据源只提供 K 线')
+    })
+
+    await test.step('热力图写「不支持」和缺什么。', async () => {
+      await page.getByRole('button', { name: '新建' }).click()
+      await page.getByRole('menuitem', { name: '新面板' }).click()
+      await page.getByRole('menuitem', { name: 'Heatmap', exact: true }).click()
+      // 新开的热力图不联动：接进默认工作区的联动组 A，跟图表看同一个品种。
+      const heatmap = main.getByRole('region', { name: /^Heatmap/ })
+      await heatmap.getByRole('button', { name: '不联动' }).click()
+      await page.getByRole('menu').getByText('联动组 A', { exact: true }).click()
+      await expect(heatmap).toContainText('不支持')
+      await expect(heatmap).toContainText('这个数据源不提供盘口')
+      await expect(heatmap).toContainText('服务说：这个模拟数据源只提供 K 线')
+    })
+  })
 })
