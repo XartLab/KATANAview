@@ -86,6 +86,8 @@ export type ChartView = {
   /** 只重置时间坐标（双击时间轴、时间轴右键菜单的「重置时间坐标」）：间距和右侧留白补间回默认，价格轴不动。 */
   resetTimeScale(): void
   scrollToLatest(): void
+  /** 翻一屏（Page Up / Page Down）：正数去更新的，负数去更早的；留 1 根重叠，滚到头就停在头。 */
+  scrollPage(direction: -1 | 1): void
   /** 这一帧画的最新一根（实时补间时是插值）。 */
   shownLast(): Bar | undefined
   dataReset(): void
@@ -680,6 +682,10 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     invalidate()
   }
 
+  function scrollPage(direction: -1 | 1) {
+    scrollBy(direction * Math.max(1, layout.paneWidth / time.barSpacing - 1))
+  }
+
   function resetView() {
     animateReset()
     model.resetPanes()
@@ -933,6 +939,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     resetView,
     resetTimeScale,
     scrollToLatest,
+    scrollPage,
     shownLast: () => shown[shown.length - 1],
     dataReset() {
       stopMotion()

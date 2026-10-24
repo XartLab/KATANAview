@@ -100,6 +100,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       view.zoomTo(view.zoomBase() * factor)
     },
     scrollToRealtime: view.scrollToLatest,
+    scrollPage: view.scrollPage,
     resetView: view.resetView,
     resetTimeScale: view.resetTimeScale,
     fitContent() {

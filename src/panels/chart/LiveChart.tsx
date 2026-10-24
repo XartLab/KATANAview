@@ -9,6 +9,7 @@ import {
   type Bar,
   type BarTimeParts,
   type ButtonsMode,
+  type WheelMode,
   type ChartApi,
   type ChartMouseEvent,
   type ChartOptions,
@@ -129,6 +130,8 @@ export const isNativeSeries = (type: unknown): type is SeriesType => (SERIES_TYP
 
 const buttonsMode = (value: unknown): ButtonsMode => (value === 'always' || value === 'hidden' ? value : 'hover')
 
+const wheelMode = (value: unknown): WheelMode => (value === 'scroll' || value === 'zoomXY' ? value : 'zoom')
+
 const pick = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() ? value : fallback)
 
 /**
@@ -208,6 +211,7 @@ export function chartOptions(
         : { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 8, maxBarSpacing: 60 },
     crosshair: { ...crosshairOptions(settings), ...canvas.crosshair },
     buttons: { navigation: buttonsMode(settings.navButtons), pane: buttonsMode(settings.paneButtons) },
+    wheelMode: wheelMode(settings.wheelMode),
     grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
     lineWidth: style.lineWidth,
     volume: { visible: settings.showVolume !== false && !rows, height: Number(settings.volumeHeight ?? 20) / 100 },

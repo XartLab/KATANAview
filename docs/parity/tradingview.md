@@ -14,13 +14,13 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 143 | 18 | 123 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 6 | 25 | 106 | 2 | 0 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 26 | 16 | 3 | 19 | 0 |
-| 5. Price scale & time scale（价格轴与时间轴） | 34 | 18 | 7 | 4 | 5 | 0 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 28 | 14 | 3 | 19 | 0 |
+| 5. Price scale & time scale（价格轴与时间轴） | 34 | 19 | 6 | 4 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 12 | 12 | 30 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **282** | **111** | **310** | **121** | **2** |
+| **合计** | **826** | **285** | **108** | **310** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -698,8 +698,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 33 | Canvas → Crosshair | 十字线样式（颜色、透明度、粗细、线型） | 有 | 设置 › 画布「十字线颜色」「透明度」「粗细」（1–4px）「线型」（实线、虚线、点线）；默认 40% 的主题正文色、1px、虚线 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 34 | Canvas → Watermark | 品种水印（颜色与透明度） | 有 | 设置 › 画布「品种水印」（默认关）：在主图正中、K 线下面写「代码, 周期」，「水印颜色」「水印透明度」可设；没有品种描述 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 35 | Canvas → Scales text | 坐标文字（字号、文字颜色、线颜色） | 部分 | 设置 › 画布「坐标轴文字大小」「坐标轴文字颜色」「坐标轴线颜色」；字号只到 14px（价格标签的胶囊再大放不下，8–14px 是 Claude 定的），TradingView 的字号档位没核实 | [#870] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 36 | Canvas → Navigation buttons | 导航按钮（放大/缩小、左右滚动、重置视图） | 部分 | 只有「回到最新」按钮（view/latest-button.ts）；没有缩放、左右滚、重置按钮 | [#835] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 37 | Canvas → Pane buttons | 窗格按钮（上移/下移、折叠、最大化、删除） | 部分 | 副图图例上有设置 / 隐藏 / 移除；没有上下移、折叠、最大化 | [#835] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 36 | Canvas → Navigation buttons | 导航按钮（放大/缩小、左右滚动、重置视图） | 有 | 图下方居中五个按钮：缩小、放大、向左滚、向右滚、重置视图；设置 › 画布 › 导航按钮选总是 / 悬停 / 隐藏（`view/nav-buttons.ts`，e2e/chart-buttons.spec.ts） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 37 | Canvas → Pane buttons | 窗格按钮（上移/下移、折叠、最大化、删除） | 有 | 每个副图右上角上移、下移、折叠 / 展开、最大化 / 还原；显示方式同上（`view/pane-buttons.ts`）；删除用图例上的「移除」（e2e/chart-buttons.spec.ts） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 38 | Canvas → Margins | 边距（价格线到上、下、右边缘的距离） | 有 | 设置 › 面板「上边距」「下边距」（%）、「右侧留白」（根） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 39 | Trading → Buy/sell buttons | 买卖按钮 | 等后端 | 有入口：工具条「交易面板」只显示「连接您的交易账户」；要账户 | [#842] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 40 | Trading → Instant order placement | 一键下单（需已连接券商） | 等后端 | 要券商连接 | [#842] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
@@ -761,7 +761,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 27 | Go to date | 跳转到日期（底部 Go to 按钮） | 有 | 工具条「转到日期」、图下方「转到」、Alt+G：日期 + 时刻，往前补历史，落到最近的一根并说明，十字线停在那根 | — | https://www.tradingview.com/blog/en/customizable-date-range-charts-26355/ |
 | 28 | Custom range | 自定义区间（Go to → Custom range：From / To） | 有 | 转到日期对话框的「自定义区间」页：起、止（日期 + 时刻），把可见范围设成这一段 | — | https://www.tradingview.com/blog/en/customizable-date-range-charts-26355/ |
 | 29 | Reset chart view | 重置视图（库 action `chartReset`、`timeScaleReset`；也有导航按钮） | 有 | 右键「重置图表视图」、Alt+R、双击时间轴 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
-| 30 | Zoom in / out, scroll | 缩放与平移（导航按钮（Canvas 里可设显隐）） | 部分 | 滚轮 / 拖动 / Ctrl+↑↓ 缩放，←→ 滚动，Alt+Shift+→ 回到最新；没有导航按钮 | [#835] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 30 | Zoom in / out, scroll | 缩放与平移（导航按钮（Canvas 里可设显隐）） | 有 | 滚轮 / 拖动 / Ctrl+↑↓ 缩放，←→ 滚动，Alt+Shift+→ 回到最新，导航按钮（设置 › 画布 里可设显隐） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 31 | Bar spacing / right margin | K线间距与右侧留白（库 `setBarSpacing`、`min_bar_spacing`、右侧留白） | 有 | 拖时间轴改间距；设置 › 面板「右侧留白」 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Time-Scale |
 | 32 | Settlement-as-close toggle button | 结算价切换按钮（图表底部） | 等后端 | 要期货结算价 | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
 | 33 | b-adj button | 换月回补按钮（图表底部） | 等后端 | 要连续期货换月数据 | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
@@ -1076,7 +1076,6 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 [#832]: https://github.com/XartLab/KatanaConsole/issues/832
 [#833]: https://github.com/XartLab/KatanaConsole/issues/833
 [#834]: https://github.com/XartLab/KatanaConsole/issues/834
-[#835]: https://github.com/XartLab/KatanaConsole/issues/835
 [#836]: https://github.com/XartLab/KatanaConsole/issues/836
 [#837]: https://github.com/XartLab/KatanaConsole/issues/837
 [#839]: https://github.com/XartLab/KatanaConsole/issues/839
