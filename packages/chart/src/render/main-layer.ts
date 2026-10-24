@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { drawAddedSeries } from './added-series'
 import { drawAxes, drawGrid, drawSecondaryAxis } from './axes'
-import { backgroundFill, px, strokeRow, withAlpha, type Ctx } from './canvas'
+import { backgroundFill, px, strokeRow, type Ctx } from './canvas'
 import { hasLine, lastColor, panesOf, scoped, tickCandidates, visibleExtent, type Frame } from './frame'
 import { labelBand, paintValueLabels, placeSecondaryLabels, placeValueLabels } from './price-labels'
 import { drawPrimitives } from './primitive-layer'
@@ -78,8 +78,10 @@ export function drawMain(ctx: Ctx, frame: Frame) {
   if (frame.reveal && frame.reveal.alpha > 0) {
     const edge = Math.min(layout.paneWidth, time.xOf(frame.reveal.before - 0.5))
     if (edge > 0) {
-      ctx.fillStyle = withAlpha(options.colors.background, frame.reveal.alpha)
+      ctx.globalAlpha = frame.reveal.alpha
+      ctx.fillStyle = backgroundFill(ctx, frame)
       ctx.fillRect(0, 0, px(edge, dpr), px(layout.paneHeight, dpr))
+      ctx.globalAlpha = 1
     }
   }
 

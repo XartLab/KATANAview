@@ -14,7 +14,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
-| 2. Chart（图表） | 122 | 64 | 32 | 22 | 4 | 0 |
+| 2. Chart（图表） | 122 | 62 | 34 | 22 | 4 | 0 |
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 38 | 242 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 20 | 48 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **202** | **187** | **400** | **191** | **2** |
+| **合计** | **982** | **200** | **189** | **400** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -167,13 +167,13 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 85 | Mouse wheel: ZoomXY | 滚轮双轴缩放（7.0.9 新增；7.0.10 起按工作区记忆、快速切换） | 没有 | 滚轮在价格轴上只拉伸价格，没有两轴同时缩放 | [#835] | [KB-crosshair]; [CL-709]; [CL-7010] |
 | 86 | Navigation (drag, Page Up/Down, scroll bar, arrows, Ctrl+wheel) | 平移导航 | 部分 | 拖动平移、←/→（Alt 一次 10 根）、Ctrl+↑/↓ 缩放；没有 Page Up/Down、滚动条 | [#835] | [KB-crosshair] |
 | 87 | Timeline hover info | 时间轴悬停信息（星期/日期/年/市场时间（8.0.13）） | 部分 | 十字线时间写年-月-日 星期 时:分（time-ticks.ts）；时区按这张图的时区设置（跟随全局显示时区 / 交易所 / UTC / 本地），不另写交易所时间 | [#872] | [CL-13] |
-| 88 | Visual settings: Main | 主外观（Background、OHLC Color、Indicator Labels、Separators、Candles Direction Mode） | 有 | 样式 › 背景（纯色 / 渐变）、开高低收读数颜色；指标标签是设置 › 价格轴的「指标和财务数据」，分隔线是设置 › 时间轴的「时段分隔线」；着色方式见第 8 行 | — | [KB-visual] |
+| 88 | Visual settings: Main | 主外观（Background、OHLC Color、Indicator Labels、Separators、Candles Direction Mode） | 部分 | 样式 › 背景（纯色 / 渐变）、开高低收读数颜色；画布 › 窗格分隔线颜色与透明度（Indicator Separators 对应的窗格间分隔线）；缺指标标签的文字色与标签底色（Indicator Labels Color、Labels Background，价格轴上指标最新值标签现在只能开关名称与值）；着色方式见第 8 行 | [#161] | [KB-visual] |
 | 89 | Visual settings: Current Price | 现价线（Color、Dash Style、Width、Extend Price Line） | 部分 | 来源 › 现价线 + 价格轴 › 最新价（关/标签/线/两者）；价格轴「最新价颜色」「最新价线型」（实线、虚线、点线）可改；线宽（固定 1px）、延伸不能改 | [#870] | [KB-visual] |
 | 90 | Visual settings: Crosshair | 十字线外观（Crosshair、Background、Text、Snap） | 有 | 设置 › 画布能改十字线颜色、透明度、粗细、线型和十字线标签的背景色、文字色；吸附价格见第 82 行（绘图栏「磁吸」） | — | [KB-visual] |
 | 91 | Visual settings: Grid | 网格（Grid Style、横/竖网格、Custom Step、New Session Lines；8.0.15 竖网格按 K 线数） | 有 | 样式 › 网格（纵横/仅横/仅竖/无）、网格线型（实线/虚线/点线）、横线步长（价格）、竖线间隔（K 线根数）；画布 › 网格颜色、网格透明度；新时段线是设置 › 时间轴的「时段分隔线」 | — | [KB-visual]; [CL-15] |
 | 92 | Visual settings: Axis | 坐标轴（背景/文字色、Font Size、Time Format、Draw Borders） | 有 | 设置 › 画布：坐标轴背景、文字颜色、文字大小（8–14px）、线颜色、坐标轴边框开关；时间格式、时区在设置 › 时间轴 | — | [KB-visual] |
 | 93 | Visual settings: Candles | 蜡烛外观（Up/Down 色、边框选项） | 有 | 样式 › 上涨/下跌 实体、边框、影线颜色 | — | [KB-visual] |
-| 94 | Visual settings: Bars | 美国线外观（Bar Width、Doji/Up/Down 色、Show Open/Close） | 有 | 样式：美国线线宽（1–4px）、十字星色（开收相等）、开收短横开关；涨跌色同蜡烛 | — | [KB-visual] |
+| 94 | Visual settings: Bars | 美国线外观（Bar Width、Doji/Up/Down 色、Show Open/Close） | 部分 | 样式：美国线线宽（1–4px）、十字星色（开收相等）、开盘短横与收盘短横各一个开关；缺独立的涨 / 跌色（美国线涨跌色仍跟蜡烛共用） | [#161] | [KB-visual] |
 | 95 | Visual settings: Line Chart | 折线外观（Color） | 有 | 设置 › 样式「线类图颜色」（折线、带标记折线、阶梯线、面积图；留空用主题橙），另有「线类图线宽」 | — | [KB-visual] |
 | 96 | Visual settings: Session Time | 自定义时段（Custom Session Time、Session Begin/End） | 等后端 | 没有；差交易时段（要数据源按品种给；见 #193） | [#193] | [KB-visual] |
 | 97 | ETH/RTH and custom sessions | 盘中/全时段（7.0.9；8.0.14 自定义时段可改名删除） | 等后端 | 没有；差交易时段（同第 96 行；见 #193） | [#193] | [CL-709]; [CL-14] |

@@ -81,7 +81,7 @@
 照 TradingView 的 Chart settings（2026-10-10 读自其[帮助页](https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/)：Canvas → Grid lines 能选方向、颜色与透明度，Symbol 能调颜色、透明度、宽度，Scales and lines 的价格标签与线能调格式、显隐、颜色）与 ATAS 的 Visual settings（Line Chart 的 Color，Current Price 的 Color、Dash Style，Crosshair 的 Background、Text）；默认值就是加这些选项之前的画法，不设就一个像素都不变。
 
 - **网格**（主层，`render/axes.ts` 的 `drawGrid`）：颜色与透明度就是 `colors.grid`（`rgba(…)`），引擎本来就读它，面板把透明度并进颜色。
-- **线类图**（`render/series.ts`）：`line`、`lineMarkers`、`step`、`area` 的线、标记、面积渐变（顶 28%）和最新点的脉冲（`primitives/pulse.ts`）用 `colors.lineSeries`，`null` 时跟 `colors.line`；线宽是 `lineWidth × dpr`，默认 2。
+- **线类图**（`render/series.ts`）：`line`、`lineMarkers`、`step`、`area` 的线、标记、面积渐变（顶 28% 乘 `lineOpacity`）和最新点的脉冲（`primitives/pulse.ts`）用 `colors.lineSeries`，`null` 时跟 `colors.line`；线宽是 `lineWidth × dpr`，默认 2。
   `colors.line` 另外还给足迹 / TPO 的 POC、表格拖行的落点用，所以线类图的颜色单开一项，不然改了线色足迹的 POC 也跟着变。基线图（涨跌色）与 HLC 面积不读它们。
   标记半径本来是 `max(2, min(4, 柱距 × 0.25))`，线宽超过它时取线宽，免得线粗了盖住标记。
 - **现价线**（主层）：颜色是 `colors.lastPrice`，`null` 时跟最新一根的涨跌色（`lastPriceColor`）；线型 `lastPrice.lineStyle`，线宽 1px。

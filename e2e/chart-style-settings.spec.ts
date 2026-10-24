@@ -1,6 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { CYANISH, MAGENTA, change, count, frames, openChart, options, scan } from './chart-pixels'
+import {
+  CYANISH,
+  MAGENTA,
+  change,
+  count,
+  expectSame,
+  frames,
+  matches,
+  openChart,
+  options,
+  remember,
+  scan,
+} from './chart-pixels'
 import { SIM1, openPanel } from './support'
 
 // 图表设置（一）（#869）：线类图透明度与基线图颜色、渐变背景、K 线着色方式、读数颜色、网格线型与步长、坐标轴背景与边框、美国线、
@@ -86,7 +98,7 @@ test('chart-settings-defaults-unchanged', async ({ page }) => {
     gridStep: null,
     gridBars: null,
     axisBorders: true,
-    ohlcBars: { width: null, ticks: true },
+    ohlcBars: { width: null, openTick: true, closeTick: true },
   })
   expect(now.colors).toMatchObject({
     backgroundEnd: null,
@@ -98,6 +110,75 @@ test('chart-settings-defaults-unchanged', async ({ page }) => {
     volumeDown: 'rgba(255,90,90,0.28)',
   })
 })
+
+// —— 默认画面像素不变：改了再改回，画面跟最初逐像素一样 ——
+
+test('chart-settings-revert-restores-pixels-candles', async ({ page }) => {
+  await openChart(page, { grid: 'both', symbolLabel: [], maxima: 'off' })
+  await remember(page, 'default')
+  await change(page, {
+    backgroundMode: 'gradient',
+    backgroundEnd: '#401818',
+    gridStyle: 'dotted',
+    gridStep: 20,
+    gridBars: 7,
+    candleDirection: 'prevClose',
+    axisBackground: '#0000ff',
+    axisBorders: false,
+    volumeUpColor: '#00ccff',
+    volumeDownColor: '#ff00ff',
+    ohlcColor: '#ffcc00',
+  })
+  expect(await matchesDefault(page)).toBe(false)
+  await change(page, {
+    backgroundMode: 'solid',
+    backgroundEnd: '',
+    gridStyle: 'solid',
+    gridStep: 0,
+    gridBars: 0,
+    candleDirection: 'openClose',
+    axisBackground: '',
+    axisBorders: true,
+    volumeUpColor: '',
+    volumeDownColor: '',
+    ohlcColor: '',
+  })
+  await expectSame(page, 'default')
+})
+
+test('chart-settings-revert-restores-pixels-ohlc-bars', async ({ page }) => {
+  await openChart(page, { chartType: 'bars', maxima: 'off' })
+  await remember(page, 'default')
+  await change(page, {
+    barsWidth: 4,
+    barsOpenTick: false,
+    barsCloseTick: false,
+    barsDoji: '#ff00ff',
+    candleDirection: 'prevClose',
+  })
+  expect(await matchesDefault(page)).toBe(false)
+  await change(page, {
+    barsWidth: 1,
+    barsOpenTick: true,
+    barsCloseTick: true,
+    barsDoji: '',
+    candleDirection: 'openClose',
+  })
+  await expectSame(page, 'default')
+})
+
+test('chart-settings-revert-restores-pixels-line', async ({ page }) => {
+  await openChart(page, { chartType: 'line', maxima: 'off' })
+  await page.evaluate(() => window.panelHarness.chart()!.applyOptions({ lastPrice: { pulse: false } }))
+  await frames(page)
+  await remember(page, 'default')
+  await change(page, { lineChartOpacity: 30 })
+  expect(await matchesDefault(page)).toBe(false)
+  await change(page, { lineChartOpacity: 100 })
+  await expectSame(page, 'default', [0])
+})
+
+const matchesDefault = (page: Page) => matches(page, 'default', [0])
 
 // —— TradingView 4.2：线类图透明度、基线图颜色 ——
 
@@ -478,9 +559,11 @@ test('chart-settings-ohlc-bars', async ({ page }) => {
     )
   expect(await painted(bar.x - 5, bar.x - 1.5, bar.yo)).toBeGreaterThan(0)
   expect(await painted(bar.x + 1.5, bar.x + 5, bar.yc)).toBeGreaterThan(0)
-  await change(page, { barsTicks: false })
-  expect((await options(page)).ohlcBars.ticks).toBe(false)
+  await change(page, { barsOpenTick: false })
+  expect((await options(page)).ohlcBars).toMatchObject({ openTick: false, closeTick: true })
   expect(await painted(bar.x - 5, bar.x - 1.5, bar.yo)).toBe(0)
+  expect(await painted(bar.x + 1.5, bar.x + 5, bar.yc)).toBeGreaterThan(0)
+  await change(page, { barsCloseTick: false })
   expect(await painted(bar.x + 1.5, bar.x + 5, bar.yc)).toBe(0)
   expect(await stem(bar.yh + 3)).toBe(thin)
 })
@@ -541,9 +624,16 @@ test('chart-settings-legend-gear-opens-style-page', async ({ page }) => {
   const row = page.locator('.kc-legend-row.is-symbol')
   await row.hover()
   const gear = row.getByRole('button', { name: '图表设置' })
+  // 不悬停时齿轮收着；悬停才出现。
+  await page.mouse.move(2, 2)
+  await expect(gear).toBeHidden()
+  await row.hover()
   await expect(gear).toBeVisible()
+  await expect(gear).toHaveAttribute('title', '图表设置')
   await gear.click()
   await expect(page.locator('.kc-dock')).toBeVisible()
+  // 点的就是这张图的设置：栏顶写着这张图的品种。
+  await expect(page.locator('.kc-dock')).toContainText('SIM1USDT.P')
   await page.getByRole('tab', { name: '样式', exact: true }).click()
   for (const label of [
     '线类图透明度',
@@ -551,7 +641,8 @@ test('chart-settings-legend-gear-opens-style-page', async ({ page }) => {
     'K 线着色方式',
     '美国线线宽',
     '美国线十字星色',
-    '美国线开收短横',
+    '美国线开盘短横',
+    '美国线收盘短横',
     '开高低收读数颜色',
     '上涨成交量颜色',
     '网格线型',

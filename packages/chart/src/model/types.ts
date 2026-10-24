@@ -468,8 +468,8 @@ export type ChartOptions = {
   gridBars: number | null
   /** 坐标轴的边框线（价格轴、时间轴的线，照 ATAS 的 Draw Borders，默认画）；关了只留轴底色与刻度字，窗格分隔线不受影响。 */
   axisBorders: boolean
-  /** 美国线：线宽（CSS 像素，null 是默认的细线）与开收短横（照 ATAS 的 Bar Width、Show Open/Close，默认画）。 */
-  ohlcBars: { width: number | null; ticks: boolean }
+  /** 美国线：线宽（CSS 像素，null 是默认的细线）与开盘、收盘短横各自的开关（照 ATAS 的 Bar Width、Show Open/Close，默认都画）。 */
+  ohlcBars: { width: number | null; openTick: boolean; closeTick: boolean }
   volume: { visible: boolean; height: number }
   /** pulse：线类图最新一点的呼吸脉冲（实时行情时开）。momentum：最新价跳动时最新 K 线右侧的动量箭头（照 OpenMarket，默认开）。 */
   /**
@@ -616,7 +616,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   gridStep: null,
   gridBars: null,
   axisBorders: true,
-  ohlcBars: { width: null, ticks: true },
+  ohlcBars: { width: null, openTick: true, closeTick: true },
   volume: { visible: true, height: 0.2 },
   lastPrice: {
     line: true,

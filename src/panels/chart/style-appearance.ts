@@ -159,12 +159,20 @@ export const barStyleFields: FieldSpec[] = [
     tip: '美国线开盘等于收盘的那根的颜色；留空跟上涨实体的颜色',
   },
   {
-    key: 'barsTicks',
-    label: '美国线开收短横',
+    key: 'barsOpenTick',
+    label: '美国线开盘短横',
     tab: 'style',
     type: 'bool',
     default: true,
-    tip: '关掉只画竖线（高低），不画开盘、收盘的短横',
+    tip: '竖线左边那条，在开盘价上；两条都关只画竖线（高低）',
+  },
+  {
+    key: 'barsCloseTick',
+    label: '美国线收盘短横',
+    tab: 'style',
+    type: 'bool',
+    default: true,
+    tip: '竖线右边那条，在收盘价上；两条都关只画竖线（高低）',
   },
   {
     key: 'ohlcColor',
@@ -283,6 +291,7 @@ export type StyleOptions = {
 
 /** 设置 → 引擎选项。颜色留空给 null：引擎里线类图色跟 colors.line（主题橙）、现价色跟最新一根的涨跌色，不在这里重读一遍主题。 */
 export function styleOptions(settings: Record<string, unknown>): StyleOptions {
+  const barsWidth = Math.round(clamped(settings.barsWidth, 1, 1, 4))
   return {
     colors: {
       lineSeries: colorOrNull(settings.lineChartColor),
@@ -296,11 +305,9 @@ export function styleOptions(settings: Record<string, unknown>): StyleOptions {
     candleDirection: CANDLE_DIRECTIONS.find(([id]) => id === settings.candleDirection)?.[0] ?? 'openClose',
     // 线宽 1 就是以前的细线（引擎按设备像素取整），给 null 保持逐像素不变。
     ohlcBars: {
-      width:
-        Math.round(clamped(settings.barsWidth, 1, 1, 4)) === 1
-          ? null
-          : Math.round(clamped(settings.barsWidth, 1, 1, 4)),
-      ticks: settings.barsTicks !== false,
+      width: barsWidth === 1 ? null : barsWidth,
+      openTick: settings.barsOpenTick !== false,
+      closeTick: settings.barsCloseTick !== false,
     },
     lastPrice: {
       lineStyle: LINE_STYLES.find(([id]) => id === settings.lastPriceStyle)?.[0] ?? DEFAULT.lastPriceStyle,

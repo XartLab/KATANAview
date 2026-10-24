@@ -25,7 +25,7 @@ describe('线类图与最新价设置 → 引擎选项', () => {
       lineWidth: 2,
       lineOpacity: 1,
       candleDirection: 'openClose',
-      ohlcBars: { width: null, ticks: true },
+      ohlcBars: { width: null, openTick: true, closeTick: true },
       lastPrice: { lineStyle: 'dashed', format: 'scale' },
     })
     // 空设置（老存档里没有这些键）也一样。
@@ -49,8 +49,8 @@ describe('线类图与最新价设置 → 引擎选项', () => {
     expect(direction('prevClose')).toBe('prevClose')
     expect(direction('nope')).toBe('openClose')
     const bars = (patch: Record<string, unknown>) => styleOptions({ ...defaults, ...patch }).ohlcBars
-    expect(bars({ barsWidth: 1 })).toEqual({ width: null, ticks: true })
-    expect(bars({ barsWidth: 3.4, barsTicks: false })).toEqual({ width: 3, ticks: false })
+    expect(bars({ barsWidth: 1 })).toEqual({ width: null, openTick: true, closeTick: true })
+    expect(bars({ barsWidth: 3.4, barsOpenTick: false })).toEqual({ width: 3, openTick: false, closeTick: true })
     expect(bars({ barsWidth: 9 }).width).toBe(4)
   })
 

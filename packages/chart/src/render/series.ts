@@ -82,7 +82,7 @@ export function drawSeries(
 
 /**
  * 美国线。frame.bars 里空着的那根不画；paint 给了某根的颜色时用它（指标的美国线）。
- * 线宽 options.ohlcBars.width（null 是默认的细线）；开收短横 options.ohlcBars.ticks 关了只画竖线；开收相等（十字星）用 colors.doji（null 跟涨色）。
+ * 线宽 options.ohlcBars.width（null 是默认的细线）；开盘、收盘短横 options.ohlcBars.openTick / closeTick 各自能关；开收相等（十字星）用 colors.doji（null 跟涨色）。
  */
 export function drawOhlcBars(
   ctx: Ctx,
@@ -103,14 +103,15 @@ export function drawOhlcBars(
     const doji = colors.doji !== null && bar.close === bar.open
     ctx.fillStyle = paint?.(index) ?? (doji ? colors.doji! : barUp(frame, index) ? colors.up : colors.down)
     ctx.fillRect(xc - Math.floor(line / 2), Math.min(yHigh, yLow), line, Math.max(1, Math.abs(yLow - yHigh)))
-    if (!ohlcBars.ticks) continue
-    ctx.fillRect(
-      xc - Math.floor(line / 2) - tick,
-      px(frame.price.yOf(bar.open), dpr) - Math.floor(line / 2),
-      tick,
-      line,
-    )
-    ctx.fillRect(xc + Math.ceil(line / 2), px(frame.price.yOf(bar.close), dpr) - Math.floor(line / 2), tick, line)
+    if (ohlcBars.openTick)
+      ctx.fillRect(
+        xc - Math.floor(line / 2) - tick,
+        px(frame.price.yOf(bar.open), dpr) - Math.floor(line / 2),
+        tick,
+        line,
+      )
+    if (ohlcBars.closeTick)
+      ctx.fillRect(xc + Math.ceil(line / 2), px(frame.price.yOf(bar.close), dpr) - Math.floor(line / 2), tick, line)
   }
 }
 

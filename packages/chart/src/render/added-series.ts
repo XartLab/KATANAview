@@ -2,7 +2,7 @@
 import type { Bar } from '../model/types'
 import { drawCandles } from './candles'
 import { withAlpha, type Ctx } from './canvas'
-import type { Frame, SeriesView } from './frame'
+import { plainSeriesOptions, type Frame, type SeriesView } from './frame'
 import { drawOhlcBars } from './series'
 
 // 加上的序列（对比、叠加的品种，#143）：画在主图上、主序列之后，按加的先后。frame 是主图那一格的视角。
@@ -40,8 +40,16 @@ function withBars(frame: Frame, item: SeriesView): Frame {
     ...frame,
     bars,
     options: {
-      ...frame.options,
-      colors: { ...frame.options.colors, up, down, upBorder: up, downBorder: down, upWick: up, downWick: down },
+      ...plainSeriesOptions(frame.options),
+      colors: {
+        ...plainSeriesOptions(frame.options).colors,
+        up,
+        down,
+        upBorder: up,
+        downBorder: down,
+        upWick: up,
+        downWick: down,
+      },
     },
   }
 }
