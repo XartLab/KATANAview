@@ -109,7 +109,7 @@ export const CN_POOLS: readonly DatasetDefinition[] = [CN_LIMIT_UP, CN_BROKEN, C
 /**
  * 涨停原因（#447，题材标签）：同花顺「涨停揭秘」的涨停池，每只带上游写的涨停原因。题材轮动（#632）按「+」拆 reasons 统计。
  * 和东方财富的涨停池是两家各自的口径，不合并：这一张不含北交所（上游就没有），没有行业。
- * 字段照 #447 调研笔记第 3 节，2026-10-23 在 AU-5090 真接口核对：封单额 = 封单量（股）× 现价，是元；封板时间是 Unix 秒，换成毫秒。
+ * 字段照 #447 调研笔记第 3 节，2026-10-23 真接口核对：封单额 = 封单量（股）× 现价，是元；封板时间是 Unix 秒，换成毫秒。
  */
 export const CN_LIMIT_UP_REASONS: DatasetDefinition = {
   id: 'cn.limitUpReasons',

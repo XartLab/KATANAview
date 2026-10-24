@@ -1,6 +1,6 @@
 # 在自托管 runner 上跑 CI
 
-未命中下述 5070X 专用路由时，CI 默认跑在 GitHub 的 `ubuntu-latest` 上。设了仓库变量 `RUNS_ON` 与 `RUNS_ON_DOCKER`（见下面「runner 路由」），工程门禁、
+未命中下述专用路由时，CI 默认跑在 GitHub 的 `ubuntu-latest` 上。设了仓库变量 `RUNS_ON` 与 `RUNS_ON_DOCKER`（见下面「runner 路由」），工程门禁、
 浏览器测试与 Update screenshots 就改到自托管 runner 上跑：浏览器与截图任务去 Linux + Docker runner，工程门禁可由 Linux 或原生 Windows runner 承担。来由见 [#259](https://github.com/XartLab/KatanaConsole/issues/259)：
 Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮要 20～35 分钟。
 
@@ -14,7 +14,7 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 
 ## runner 路由：哪种 job 去哪台
 
-下表描述 PR 与未命中专用条件时的 fallback 路由。`ci.yml` 已有 5070X 路线：`CI_5070X_ENABLED` 为 `true`、事件为 `push` 或
+下表描述 PR 与未命中专用条件时的 fallback 路由。`ci.yml` 已有专用路线：`CI_5070X_ENABLED` 为 `true`、事件为 `push` 或
 `workflow_dispatch`，且 ref 是仓库默认分支时，工程门禁和浏览器报告汇总走 `ci-5070x-linux`，浏览器分片走 `ci-5070x-docker`。
 Windows 接入只补充 fallback 工程池，不改变该开关或既有路线；`Update screenshots` 仍使用下表的 Docker 路由。
 
@@ -29,10 +29,10 @@ Windows 接入只补充 fallback 工程池，不改变该开关或既有路线�
 
 ## 原生 Windows 工程 runner
 
-2026-10-22 按用户要求接入 XART-80，runner 名为 `xart-80-gate`，只分担工程门禁。本机专属目录为
-`F:/ci/KatanaConsole-gate-xart80`，官方 runner 在其中的 `runner/`；以下相对路径以该专属目录为准。保留默认的 `self-hosted`、`Windows`、`X64` 标签，正式接工程门禁时自定义标签只用 `katana`，不加 `linux`、`docker` 或 `katana-arc`。
+2026-10-22 接入维护者的 Windows runner（名字不写进仓库），只分担工程门禁。本机专属目录为
+`<runner 目录>`，官方 runner 在其中的 `runner/`；以下相对路径以该专属目录为准。保留默认的 `self-hosted`、`Windows`、`X64` 标签，正式接工程门禁时自定义标签只用 `katana`，不加 `linux`、`docker` 或 `katana-arc`。
 
-- **用户级常驻。** 当前用户 Startup 中的 `KatanaConsole Gate XART80.lnk` 在登录时以隐藏 PowerShell 调用 `bootstrap/start-runner.ps1`，
+- **用户级常驻。** 当前用户 Startup 中的 `<runner 启动项>.lnk` 在登录时以隐藏 PowerShell 调用 `bootstrap/start-runner.ps1`，
   再运行官方 `run.cmd`；本机互斥量防止重复实例。这不是 Windows 服务，未登录或退出登录时不保证在线。
   启动入口已手动运行，快捷方式的目标与参数已读回；尚未以重启或注销后重新登录验证自动启动。
 - **工具与环境独立。** 私有 Node 为 `runtime/node-v22.23.3-win-x64`，pnpm 11.20.0 的 JS 入口为 `tools/pnpm/bin/pnpm.mjs`，
@@ -41,7 +41,7 @@ Windows 接入只补充 fallback 工程池，不改变该开关或既有路线�
 - **LF 与失败退出码。** 启动脚本通过 `GIT_CONFIG_GLOBAL` 加载 `bootstrap/gitconfig`，设 `core.autocrlf=false`、`core.eol=lf`，在首次 checkout 前生效。
   工程门禁仍逐条执行 `bash scripts/ci/annotate.sh`；脚本保留被执行命令的失败退出码。真实 Actions 接单与完整门禁结果需另行核验，不能把准备完成写成门禁通过。
 
-PR / fallback 路径的浏览器分片、汇总与截图更新继续走 `RUNS_ON_DOCKER`，默认分支的专用 5070X 路线照旧；镜像、截图基线、并发、时限与断言不变，接入时不停止现有任务。
+PR / fallback 路径的浏览器分片、汇总与截图更新继续走 `RUNS_ON_DOCKER`，默认分支的专用路线照旧；镜像、截图基线、并发、时限与断言不变，接入时不停止现有任务。
 
 ## 第一台 Linux runner 装成什么样
 
@@ -242,8 +242,9 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 ## 注意
 
 - **一台 runner（实例）一次只跑一个 job。** 门禁、4 个浏览器分片和汇总任务共 6 个 job，池里有几个空闲实例就并行几个，只有一个就依次跑；每个分片里 Playwright 开 8 个 worker（下一节）。
-- **仓库公开后切回 `ubuntu-latest`。** 自托管 runner 会执行 PR 里的代码，公开仓库谁都能提 PR。公开仓库用 GitHub 的
-  标准机器不收费。`runner` 在 `docker` 组里，等于在 archlinux 里有 root 权限。
+- **fork 来的 PR 一律走 `ubuntu-latest`（#767）。** 自托管 runner 会执行 PR 里的代码，公开仓库谁都能提 PR，所以 workflow 里
+  每个 `runs-on` 都先判「是不是 fork 的 PR」，是就走 GitHub 托管机器、装包走 npm 官方源，不管仓库变量怎么设；
+  `scripts/ci-routing.test.ts` 检查这一点。本仓库分支开的 PR 和 main 照旧按变量走自托管。公开仓库用 GitHub 的标准机器不收费。`runner` 在 `docker` 组里，等于在 archlinux 里有 root 权限。
 - **容器里以 root 跑。** 浏览器测试与 Update screenshots 的最后一步放开工作目录的权限，免得 runner 下次清理时删不掉
   （Linux 门禁直接以 `runner` 身份运行；Windows 门禁使用独立工作目录）。
 - **archlinux 停过之后 Docker Desktop 会弹框：**「WSL integration with distro 'archlinux' unexpectedly stopped」。点

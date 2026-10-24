@@ -341,7 +341,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
   }
 
   /**
-   * 照同花顺涨停揭秘（2026-10-23 在 AU-5090 核对的形状）：data.date 是请求的那天（不带是最近的交易日），休市日 0 行；
+   * 照同花顺涨停揭秘（2026-10-23 核对的形状）：data.date 是请求的那天（不带是最近的交易日），休市日 0 行；
    * 封板时间是字符串的 Unix 秒，没开过板的 open_num 是 null；按 page、limit 分页，page.count 是总页数。茅台一字板、宁德换手板。
    * 原因、板型这些文字真上游是中文，这里写英文占位（假上游的文件不放中文字面量，决策记录 0034）；名字照别处从 GBK 字节解。
    */
