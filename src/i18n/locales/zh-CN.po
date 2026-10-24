@@ -154,6 +154,18 @@ msgstr "{head}：{0}"
 msgid "{id} 的来源"
 msgstr "{id} 的来源"
 
+#: src/panels/order-ticket/ExitRow.tsx
+msgid "{label} · 价格"
+msgstr "{label} · 价格"
+
+#: src/panels/order-ticket/StepField.tsx
+msgid "{label}减一格"
+msgstr "{label}减一格"
+
+#: src/panels/order-ticket/StepField.tsx
+msgid "{label}加一格"
+msgstr "{label}加一格"
+
 #: src/ui/DateTimeInput.tsx
 msgid "{label}的日历"
 msgstr "{label}的日历"
@@ -343,6 +355,10 @@ msgstr "上游没取到"
 msgid "下个月"
 msgstr "下个月"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
+msgstr "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
+
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
 #: src/analysis/script/definition.ts
 msgid "不是合法的 JSON：{0}"
@@ -351,6 +367,10 @@ msgstr "不是合法的 JSON：{0}"
 #: src/shell/AlertSettingsPage.tsx
 msgid "不生效的也画，颜色淡、不能拖"
 msgstr "不生效的也画，颜色淡、不能拖"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "不能下单"
+msgstr "不能下单"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "不要 token"
@@ -372,6 +392,16 @@ msgstr "买一"
 #: src/panels/dom/dom-summary.ts
 msgid "买一 {price}，量 {amount}"
 msgstr "买一 {price}，量 {amount}"
+
+#: src/panels/order-ticket/ConfirmOrder.tsx
+#: src/panels/order-ticket/DirectionPicker.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "买入"
+msgstr "买入"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "交易已锁定，不能下单：先在顶栏解锁。"
+msgstr "交易已锁定，不能下单：先在顶栏解锁。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
@@ -412,6 +442,14 @@ msgstr "价差 {spread}"
 msgid "价格"
 msgstr "价格"
 
+#: src/panels/order-ticket/TicketEstimate.tsx
+msgid "估算"
+msgstr "估算"
+
+#: src/panels/order-ticket/TicketEstimate.tsx
+msgid "估算，不是成交价"
+msgstr "估算，不是成交价"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/shell/CustomSourceEditor.tsx
 msgid "保存"
@@ -420,6 +458,10 @@ msgstr "保存"
 #: src/panels/chart/MyScripts.tsx
 msgid "保存名字"
 msgstr "保存名字"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "保证金模式与杠杆（改杠杆在下一版）"
+msgstr "保证金模式与杠杆（改杠杆在下一版）"
 
 #: src/panels/journal/trip-excursion-view.ts
 msgid "偏宽"
@@ -441,6 +483,10 @@ msgstr "停止引擎"
 msgid "先写个名字"
 msgstr "先写个名字"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
+msgstr "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "先联动"
 msgstr "先联动"
@@ -453,6 +499,10 @@ msgstr "先联动：给日志和图表选同一个联动组（面板左上角的
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "入场"
 msgstr "入场"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "全仓"
+msgstr "全仓"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
@@ -519,6 +569,7 @@ msgid "净盈亏（{currency}）"
 msgstr "净盈亏（{currency}）"
 
 #: src/panels/journal/TripReviewPage.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "出场"
 msgstr "出场"
 
@@ -603,6 +654,12 @@ msgstr "卖一"
 msgid "卖一 {price}，量 {amount}"
 msgstr "卖一 {price}，量 {amount}"
 
+#: src/panels/order-ticket/ConfirmOrder.tsx
+#: src/panels/order-ticket/DirectionPicker.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "卖出"
+msgstr "卖出"
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/shell/ReplaySettingsPage.tsx
 msgid "占用"
@@ -664,6 +721,7 @@ msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
@@ -694,6 +752,10 @@ msgstr "叫引擎节点停下"
 msgid "可用"
 msgstr "可用"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "可用保证金"
+msgstr "可用保证金"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
 msgstr "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
@@ -709,6 +771,15 @@ msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "同组没有图表"
 msgstr "同组没有图表"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "名义价值"
+msgstr "名义价值"
+
+#. placeholder {0}: money(notional)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "名义价值约 {0} {currency}（估算）"
+msgstr "名义价值约 {0} {currency}（估算）"
 
 #: src/panels/journal/trip-review-view.ts
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
@@ -739,6 +810,10 @@ msgstr "回放取过的交易所历史存在本机，同一段第二次回放不
 msgid "回放模板"
 msgstr "回放模板"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "回放账户：用历史行情撮合，不是实盘"
+msgstr "回放账户：用历史行情撮合，不是实盘"
+
 #: src/panels/chart/MyScripts.tsx
 msgid "图上 {count}"
 msgstr "图上 {count}"
@@ -768,6 +843,14 @@ msgstr "图表没在显示"
 msgid "在图上看"
 msgstr "在图上看"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "填止损价，或者关掉止损"
+msgstr "填止损价，或者关掉止损"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "填止盈价，或者关掉止盈"
+msgstr "填止盈价，或者关掉止盈"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
 msgstr "复盘"
@@ -778,6 +861,7 @@ msgstr "复盘笔记"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "多"
 msgstr "多"
@@ -905,6 +989,11 @@ msgstr "已平（缺开仓）"
 msgid "已平的交易，一笔带多个类型时各计一次，合计会重复"
 msgstr "已平的交易，一笔带多个类型时各计一次，合计会重复"
 
+#. placeholder {0}: describeRequest(request)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "已提交：{0}"
+msgstr "已提交：{0}"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
 msgstr "已改"
@@ -948,6 +1037,10 @@ msgstr "已释放"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "币种"
 msgstr "币种"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "市价"
+msgstr "市价"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "平"
@@ -1044,7 +1137,12 @@ msgstr "我的脚本"
 msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
 msgstr "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "所需保证金"
+msgstr "所需保证金"
+
 #: src/panels/journal/TripReviewPage.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "手续费"
 msgstr "手续费"
@@ -1065,6 +1163,7 @@ msgstr "找不到这笔交易"
 msgid "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 msgstr "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "持仓"
 msgstr "持仓"
@@ -1175,9 +1274,15 @@ msgstr "数据源"
 msgid "数据集来源"
 msgstr "数据集来源"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "数量"
 msgstr "数量"
+
+#. placeholder {0}: spec?.base ?? code
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "数量 · {0}"
+msgstr "数量 · {0}"
 
 #: src/panels/chart/chart-summary.ts
 msgid "敲数字改周期，直接打字搜品种，右键打开菜单"
@@ -1200,6 +1305,7 @@ msgid "新错误类型的名字"
 msgstr "新错误类型的名字"
 
 #: src/panels/journal/TripReviewPage.tsx
+#: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "方向"
 msgstr "方向"
@@ -1279,6 +1385,14 @@ msgstr "本笔成交"
 msgid "本笔成交表"
 msgstr "本笔成交表"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "条件单不带止盈止损（照 TradingView）；成交后从图上持仓线拖出来。"
+msgstr "条件单不带止盈止损（照 TradingView）；成交后从图上持仓线拖出来。"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "条件单类型"
+msgstr "条件单类型"
+
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "模拟撮合（实时行情）"
@@ -1291,18 +1405,30 @@ msgstr "模拟盘"
 msgid "模板名字"
 msgstr "模板名字"
 
+#: src/panels/order-ticket/ExitRow.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损"
 msgstr "止损"
 
+#. placeholder {0}: priceText(prices.stopLoss)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "止损 {0}"
+msgstr "止损 {0}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损已上移"
 msgstr "止损已上移"
 
+#: src/panels/order-ticket/ExitRow.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "止盈"
 msgstr "止盈"
+
+#. placeholder {0}: priceText(prices.takeProfit)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "止盈 {0}"
+msgstr "止盈 {0}"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "正在停"
@@ -1381,6 +1507,10 @@ msgstr "没有卖单"
 #: src/connections/engine.ts
 msgid "没有回音"
 msgstr "没有回音"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "没有在回放"
+msgstr "没有在回放"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "没有对得上的快捷键。"
@@ -1501,6 +1631,11 @@ msgstr "盈亏减同币种手续费（{0}）"
 msgid "研究"
 msgstr "研究"
 
+#. placeholder {0}: sideName(side)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "确认{0} {code}"
+msgstr "确认{0} {code}"
+
 #: src/panels/chart/MyScripts.tsx
 #: src/shell/CustomSourcesPane.tsx
 msgid "确认删除"
@@ -1516,6 +1651,10 @@ msgstr "确认删除 {0}"
 msgid "确认删除「{0}」？"
 msgstr "确认删除「{0}」？"
 
+#: src/panels/order-ticket/ConfirmOrder.tsx
+msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
+msgstr "确认后经执行网关下单；一键交易打开后不再弹这一步。"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "离开输入框时保存"
 msgstr "离开输入框时保存"
@@ -1530,6 +1669,7 @@ msgstr "移除"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "空"
@@ -1631,6 +1771,18 @@ msgstr "规格要是一个对象：要有 layout，可带 name、sync"
 msgid "解锁"
 msgstr "解锁"
 
+#. placeholder {0}: filled(prices.stopPrice)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "触发 {0}"
+msgstr "触发 {0}"
+
+#. placeholder {0}: filled(prices.stopPrice)
+#. placeholder {1}: filled(prices.price)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "触发 {0} 限价 {1}"
+msgstr "触发 {0} 限价 {1}"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "触发价"
 msgstr "触发价"
@@ -1642,6 +1794,41 @@ msgstr "触发时也弹一条系统通知，页面在后台也看得到"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "计划"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：填止损价才算得出风险和 R"
+msgstr "计划：填止损价才算得出风险和 R"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：开止损才算得出风险和 R"
+msgstr "计划：开止损才算得出风险和 R"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：止损在入场价错的一边"
+msgstr "计划：止损在入场价错的一边"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：还没有入场价，算不出风险"
+msgstr "计划：还没有入场价，算不出风险"
+
+#. placeholder {0}: signed(plan.risk.negated())
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：风险 {0}"
+msgstr "计划：风险 {0}"
+
+#. placeholder {0}: signed(plan.risk.negated())
+#. placeholder {1}: plan.r.toFixed(2)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：风险 {0} · 盈亏比 {1}R"
+msgstr "计划：风险 {0} · 盈亏比 {1}R"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "订单类型"
+msgstr "订单类型"
+
+#: src/panels/order-ticket/ExitRow.tsx
+msgid "设{label}"
+msgstr "设{label}"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "试取一次"
@@ -1733,6 +1920,10 @@ msgstr "还原"
 msgid "还没有交易"
 msgstr "还没有交易"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "还没有回放账户"
+msgstr "还没有回放账户"
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/tape/tape-summary.ts
 msgid "还没有成交"
@@ -1777,6 +1968,10 @@ msgstr "这个工作区里还没有图表，先开一张图再加。"
 #: src/shell/AlertSettingsPage.tsx
 msgid "这个浏览器不支持系统通知"
 msgstr "这个浏览器不支持系统通知"
+
+#: src/panels/order-ticket/ConfirmOrder.tsx
+msgid "这张单"
+msgstr "这张单"
 
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "这张图上的数据源、指标和绘图。"
@@ -1830,6 +2025,10 @@ msgstr "选{label}的日期"
 msgid "选定的来源取不到"
 msgstr "选定的来源取不到"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "逐仓"
+msgstr "逐仓"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "配置（YAML）"
 msgstr "配置（YAML）"
@@ -1861,9 +2060,17 @@ msgstr "错误类型清单"
 msgid "降级"
 msgstr "降级"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "限价"
+msgstr "限价"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "隐藏"
 msgstr "隐藏"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "预估强平价"
+msgstr "预估强平价"
 
 #: src/ui/use-badge-names.ts
 msgid "风险警示"
