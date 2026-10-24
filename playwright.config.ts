@@ -89,6 +89,7 @@ export default defineConfig({
             '**/training.spec.ts',
             '**/multi-window.spec.ts',
             '**/a11y-regression.spec.ts',
+            '**/journeys/**',
           ],
         }),
   })),
