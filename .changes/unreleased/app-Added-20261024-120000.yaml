@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Chart navigation: Page Up / Page Down, mouse-wheel mode and right-drag pan.** Page Up and Page Down scroll the chart by one screen. A new Canvas setting, Mouse wheel, lets the wheel zoom (default), scroll sideways (hold Ctrl to zoom), or zoom both axes together. Dragging with the right mouse button pans the chart, and a plain right-click still opens the menu."
+time: 2026-10-24T12:00:00Z

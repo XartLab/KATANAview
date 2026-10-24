@@ -13,7 +13,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Panels（面板、终端与小组件） | 78 | 31 | 25 | 17 | 5 | 0 |
-| 2. Charting（图表） | 70 | 4 | 31 | 22 | 13 | 0 |
+| 2. Charting（图表） | 70 | 5 | 30 | 22 | 13 | 0 |
 | 3. Workspace（工作区、布局、同步、快捷键） | 21 | 5 | 9 | 7 | 0 | 0 |
 | 4. Alerts and notifications（告警与通知） | 16 | 5 | 2 | 9 | 0 | 0 |
 | 5. Trading（交易） | 9 | 0 | 1 | 1 | 7 | 0 |
@@ -24,7 +24,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
 | 11. wrun 示例库（Cookbook）与图上输出 | 100 | 4 | 12 | 29 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 4 | 9 | 4 | 0 |
-| **合计** | **414** | **56** | **89** | **159** | **107** | **3** |
+| **合计** | **414** | **57** | **88** | **159** | **107** | **3** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -220,7 +220,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C61 | Color themes（8） | 配色主题（8 套；按浏览器语言选起始；改背景、K 线、指标色板、盘口色；实时重绘） | 没有 | 无全局主题；Heatmap 有 15 套色板、市场深度有 2 个主题，只作用于各自面板 | [#875] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | C62 | Advanced Settings → Main → Style | 单图配色覆盖（右键 Settings 或图例齿轮；背景、K 线、量色、网格 4 种；重置） | 部分 | 设置「样式」页：背景、上涨 / 下跌实体边框影线、网格 4 种，每节「重置」（`chart/spec.tsx`、`kit/SettingsContent.tsx`）；网格颜色与透明度在设置 › 画布；缺成交量颜色；品种图例行没有齿轮 | [#869] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | C63 | 保存位置 | 设置存哪里（明暗与主题存账号；单图覆盖存工作区；无保存按钮） | 部分 | 单图设置随工作区自动存在本机，无需保存；没有主题，也没有账号同步 | [#874] | https://openmarket.xyz/learn/charting/themes-and-appearance |
-| C64 | Hyperzoom | 平移缩放（改进的平移缩放；右键拖动平移） | 部分 | 惯性拖动、缓动缩放、触控板与滚轮区分（`packages/chart` 交互）；没有右键拖动平移 | [#835] | https://openmarket.xyz/blog/qol-updates |
+| C64 | Hyperzoom | 平移缩放（改进的平移缩放；右键拖动平移） | 有 | 惯性拖动、缓动缩放、触控板与滚轮区分、右键拖动平移（右键单击仍弹菜单）（`packages/chart` 交互，e2e/chart-navigation.spec.ts） | — | https://openmarket.xyz/blog/qol-updates |
 | C65 | Economic series on chart | 宏观数据上图（5,600+ 序列 / 40 家发布方） | 等后端 | 差经济数据源 | [#634] | https://openmarket.xyz/learn/getting-started/first-chart ；https://openmarket.xyz/ |
 | C66 | News markers on chart | 新闻上图（News 的 On chart 设置） | 等后端 | 没有；差新闻数据 | [#636] | https://openmarket.xyz/learn/core/terminal/news-feed |
 | C67 | Options indicators on chart | 期权指标上图（12 个，见 10） | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/learn/options |
@@ -772,7 +772,6 @@ API 文档：
 [#832]: https://github.com/XartLab/KatanaConsole/issues/832
 [#833]: https://github.com/XartLab/KatanaConsole/issues/833
 [#834]: https://github.com/XartLab/KatanaConsole/issues/834
-[#835]: https://github.com/XartLab/KatanaConsole/issues/835
 [#837]: https://github.com/XartLab/KatanaConsole/issues/837
 [#838]: https://github.com/XartLab/KatanaConsole/issues/838
 [#839]: https://github.com/XartLab/KatanaConsole/issues/839

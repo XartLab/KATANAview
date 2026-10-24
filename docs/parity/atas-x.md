@@ -14,7 +14,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
-| 2. Chart（图表） | 122 | 60 | 36 | 22 | 4 | 0 |
+| 2. Chart（图表） | 122 | 62 | 35 | 21 | 4 | 0 |
 | 3. Indicators（指标，逐个列出） | 331 | 19 | 36 | 242 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 20 | 48 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **200** | **189** | **400** | **191** | **2** |
+| **合计** | **982** | **202** | **188** | **399** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -89,7 +89,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 7 | Footprint (Clusters) | 足迹图（8.0.12 起统一称 Footprint） | 有 | 图表类型 › Footprint（逐笔建柱：时间柱到日线 + 六种非时间柱） | — | [KB-dispmodes]; [CL-12] |
 | 8 | Candle Direction Mode | K 线方向着色（多种着色模式（8.0.12）） | 部分 | 只有按开收比较着色一种；样式页可改涨跌实体/边框/影线色 | [#869] | [KB-visual]; [CL-12] |
 | 9 | Auto Transform Candles to Footprint | 缩放自动转换（Candle Size to Transform to Footprint 阈值；Hide Footprint Panel） | 部分 | 柱宽 <16px 自动画蜡烛、<56px 只留色块（引擎 footprint.candleWidth / textWidth）；阈值不能在设置里改 | [#868] | [KB-dispmodes]; [KB-visual] |
-| 10 | Magnifier Mode | 放大镜（局部放大足迹；工具条或热键） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#835] | [KB-chartwin] |
+| 10 | Magnifier Mode | 放大镜（局部放大足迹；工具条或热键） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项）；#835 里还没动，要先定放大镜的形态 | [#161] | [KB-chartwin] |
 | 11 | Overlay Mode | 多品种叠加（每品种独立颜色/刻度/透明度/价格轴；指标与手动下单仅主品种（8.0.15）） | 部分 | 比较品种（compare.ts）：各自颜色、线/面积/蜡烛/美国线、主图价格轴或新价格坐标轴（左轴）；指标只算主品种；缺透明度 | [#153] | [CL-15]; [KB-chartwin] |
 | 12 | Minute | 分钟周期（例 3 = 3 分钟） | 有 | 周期面板「分钟」一节：1/2/3/5/10/15/30/45 分钟，「添加自定义…」能加 1–1439 分钟的任意分钟数（60 分钟并成 1 小时） | — | [KB-periods] |
 | 13 | Seconds | 秒周期（例 45 秒） | 有 | 周期面板「秒」一节：1/5/10/15/30/45 秒，「添加自定义…」能加 1–59 秒 | — | [KB-periods] |
@@ -163,9 +163,9 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 81 | Global cursor synchronization | 同品种光标同步（同品种多图按时间对齐（8.0.13）） | 部分 | 「组内同步：十字线」按时间对齐，周期不同也行；只在同一联动组里同步，同品种但不同组（或没进组）的图不同步 | [#873] | [CL-13] |
 | 82 | Snap Crosshair to Price | 十字线吸附价格（Visual settings → Crosshair） | 部分 | 绘图栏「磁吸」（设置 › 绘图「磁吸」）关 / 弱 / 强：十字线横线吸到指着那根柱最近的开高低收（弱：10px 内才吸；线、面积类只吸收盘价），价格标签与联动组里别的图的价格线都是吸附后的价；ATAS 的 Snap 具体吸什么（价位格还是开高低收）没核实到（2026-10-10 帮助页没打开），这里按 TradingView 的磁吸做，没有单独的 Snap 开关 | [#170] | [KB-visual] |
 | 83 | Mouse wheel: Zoom | 滚轮缩放 X | 有 | 滚轮缩放时间轴（view/wheel.ts）；图上右键「鼠标 ▸」里滚轮只放这一项 | — | [KB-crosshair] |
-| 84 | Mouse wheel: Scroll | 滚轮平移 | 部分 | Shift+滚轮或触控板横滑平移；不能把滚轮默认改成平移 | [#835] | [KB-crosshair] |
-| 85 | Mouse wheel: ZoomXY | 滚轮双轴缩放（7.0.9 新增；7.0.10 起按工作区记忆、快速切换） | 没有 | 滚轮在价格轴上只拉伸价格，没有两轴同时缩放 | [#835] | [KB-crosshair]; [CL-709]; [CL-7010] |
-| 86 | Navigation (drag, Page Up/Down, scroll bar, arrows, Ctrl+wheel) | 平移导航 | 部分 | 拖动平移、←/→（Alt 一次 10 根）、Ctrl+↑/↓ 缩放；没有 Page Up/Down、滚动条 | [#835] | [KB-crosshair] |
+| 84 | Mouse wheel: Scroll | 滚轮平移 | 有 | 设置 › 画布 › 鼠标滚轮选「平移」：滚轮平移，按住 Ctrl 才缩放；触控板横滑照旧（`view/wheel.ts`，e2e/chart-navigation.spec.ts） | — | [KB-crosshair] |
+| 85 | Mouse wheel: ZoomXY | 滚轮双轴缩放（7.0.9 新增；7.0.10 起按工作区记忆、快速切换） | 有 | 设置 › 画布 › 鼠标滚轮选「两轴同缩」：缩放时间轴的同时按同样的倍数缩放鼠标所在窗格的价格轴；设置按图表面板存（e2e/chart-navigation.spec.ts） | — | [KB-crosshair]; [CL-709]; [CL-7010] |
+| 86 | Navigation (drag, Page Up/Down, scroll bar, arrows, Ctrl+wheel) | 平移导航 | 部分 | 拖动平移、←/→（Alt 一次 10 根）、Ctrl+↑/↓ 缩放、Page Up / Page Down 翻一屏、Ctrl+滚轮；没有滚动条 | [#161] | [KB-crosshair] |
 | 87 | Timeline hover info | 时间轴悬停信息（星期/日期/年/市场时间（8.0.13）） | 部分 | 十字线时间写年-月-日 星期 时:分（time-ticks.ts）；时区按这张图的时区设置（跟随全局显示时区 / 交易所 / UTC / 本地），不另写交易所时间 | [#872] | [CL-13] |
 | 88 | Visual settings: Main | 主外观（Background、OHLC Color、Indicator Labels、Separators、Candles Direction Mode） | 部分 | 样式 › 背景；缺 OHLC 色、指标标签开关、分隔线（时段分隔线只定义没人读） | [#869] | [KB-visual] |
 | 89 | Visual settings: Current Price | 现价线（Color、Dash Style、Width、Extend Price Line） | 部分 | 来源 › 现价线 + 价格轴 › 最新价（关/标签/线/两者）；价格轴「最新价颜色」「最新价线型」（实线、虚线、点线）可改；线宽（固定 1px）、延伸不能改 | [#870] | [KB-visual] |
@@ -991,7 +991,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 20 | Drawing tools (global, draggable toolbar) | 绘图工具（可在部分关联窗显示，8.0.14） | 没有 | 热力图面板没有绘图栏 | [#926] | [CL-X]; [CL-14] |
 | 21 | Settings templates | 设置模板 | 有 | 工具条模板（九个动作） | — | [CL-X] |
 | 22 | Price scale zoom | 价格轴缩放（Zoom/depth 调节） | 有 | 价格轴上滚轮或拖动缩放价格（每档像素） | — | [CL-X]; [KB-heatmap] |
-| 23 | Magnifier tool (Ctrl) | 放大镜 | 没有 | 没有 | [#835] | [CL-X] |
+| 23 | Magnifier tool (Ctrl) | 放大镜 | 没有 | 没有；与「Magnifier Mode」是同一个功能，一起做 | [#161] | [CL-X] |
 | 24 | 1-nanosecond data precision | 纳秒精度 | 没有 | 时间到毫秒；建议不做：精度由数据源决定，加密交易所给的是毫秒 | [#171] | [CL-X] |
 | 25 | RAM optimization / long-session optimization | 长时运行优化 | 部分 | 成交与历史格子有容量上限、画图在 Worker 里；没做过长时跑的专门优化与验证 | [#916] | [CL-X] |
 | 26 | Fullscreen (screenshot / help / settings kept) | 全屏（8.0.15） | 部分 | 格子头「最大化」/ 双击头部占满工作区，工具条保留；不是浏览器全屏 | [#916] | [CL-15] |
@@ -1478,7 +1478,6 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 [#832]: https://github.com/XartLab/KatanaConsole/issues/832
 [#833]: https://github.com/XartLab/KatanaConsole/issues/833
 [#834]: https://github.com/XartLab/KatanaConsole/issues/834
-[#835]: https://github.com/XartLab/KatanaConsole/issues/835
 [#836]: https://github.com/XartLab/KatanaConsole/issues/836
 [#838]: https://github.com/XartLab/KatanaConsole/issues/838
 [#840]: https://github.com/XartLab/KatanaConsole/issues/840

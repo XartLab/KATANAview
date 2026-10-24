@@ -93,6 +93,8 @@ export type ChartApi = {
   subscribeAutoScale(listener: (on: boolean) => void): () => void
   scrollBars(bars: number): void
   zoom(factor: number): void
+  /** 翻一屏（Page Up / Page Down 用）：正数去更新的，负数去更早的；补间滚过去，连按接着上一次的目标。 */
+  scrollPage(direction: -1 | 1): void
   scrollToRealtime(): void
   resetView(): void
   /** 只重置时间坐标：间距和右侧留白复位，价格轴不动（双击时间轴就是它）。 */

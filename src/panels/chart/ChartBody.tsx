@@ -875,13 +875,17 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     const needsLive = (task: () => void) => {
       if (live) run(task)
     }
-    // 读数模式（#474）：开着时 ←/→ 改成逐根移十字线，Home / End / PageUp / PageDown 才有用；模式外这四个键留给浏览器。
+    // 读数模式（#474）：开着时 ←/→ 改成逐根移十字线，Home / End / PageUp / PageDown 才有用；模式外 PageUp / PageDown 翻一屏，Home / End 留给浏览器。
     const readoutMove = READOUT_KEYS[action]
     if (readoutMove && readout.on) return run(() => readout.move(readoutMove))
     switch (action) {
       case 'chart.readout.toggle':
         // 只在绘图区自己聚焦时：绘图栏、图例上的按钮按 Enter 是点按钮。
         return (event.target as HTMLElement).classList.contains('kc-chart-plot') ? needsLive(readout.toggle) : undefined
+      case 'chart.readout.back10':
+        return needsLive(() => chart()?.scrollPage(-1))
+      case 'chart.readout.forward10':
+        return needsLive(() => chart()?.scrollPage(1))
       case 'chart.scrollLeft':
         return needsLive(() => chart()?.scrollBars(-1))
       case 'chart.scrollRight':

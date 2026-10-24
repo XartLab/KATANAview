@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import type { WheelMode } from '../model/types'
 import { wheelAction, WheelResidue, type WheelInput } from './wheel'
 
 const event = (patch: Partial<WheelInput>): WheelInput => ({
@@ -9,7 +10,9 @@ const event = (patch: Partial<WheelInput>): WheelInput => ({
   ctrlKey: false,
   ...patch,
 })
-const context = (patch: Partial<{ ctrlHeld: boolean; windows: boolean; now: number; residue: WheelResidue }> = {}) => ({
+const context = (
+  patch: Partial<{ ctrlHeld: boolean; windows: boolean; now: number; residue: WheelResidue; mode: WheelMode }> = {},
+) => ({
   ctrlHeld: false,
   windows: false,
   page: 800,
@@ -67,5 +70,17 @@ describe('滚轮与触控板（照 OpenMarket）', () => {
     })
     expect(wheelAction(event({ deltaX: 0.6 }), context({ residue, now: 30 }))).toEqual({ kind: 'none' })
     expect(wheelAction(event({ deltaX: 0.6 }), context({ residue, now: 400 }))).toEqual({ kind: 'none' })
+  })
+
+  it('滚轮模式 scroll：鼠标滚轮平移（往下去更新的），按住 Ctrl 才缩放，捏合仍缩放', () => {
+    const scroll = { mode: 'scroll' as const }
+    expect(wheelAction(event({ deltaY: 100 }), context(scroll))).toEqual({ kind: 'pan', dx: 100 })
+    expect(wheelAction(event({ deltaY: -100 }), context(scroll))).toEqual({ kind: 'pan', dx: -100 })
+    expect(wheelAction(event({ deltaY: -100, ctrlKey: true }), context({ ...scroll, ctrlHeld: true })).kind).toBe(
+      'zoom',
+    )
+    expect(wheelAction(event({ deltaY: -100, ctrlKey: true }), context(scroll)).kind).toBe('zoom')
+    // 默认模式不变
+    expect(wheelAction(event({ deltaY: 100 }), context()).kind).toBe('zoom')
   })
 })
