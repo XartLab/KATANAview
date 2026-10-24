@@ -109,7 +109,7 @@ export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContex
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner className="kc-menu-positioner" side="left" align="center" sideOffset={4}>
-          <Menu.Popup className="k-pop" aria-label="下单菜单">
+          <Menu.Popup className="k-pop">
             <MenuEntries entries={entries} />
           </Menu.Popup>
         </Menu.Positioner>
