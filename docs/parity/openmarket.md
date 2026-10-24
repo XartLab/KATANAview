@@ -262,7 +262,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| A01 | Price alerts：创建 | 价格告警入口（右键价位或点铃铛；图上长按；点价格轴；Alerts Panel） | 部分 | 图上右键「在某价添加告警…」、Alt+A 现价、自选行菜单、告警面板「新建」（`ChartBody.tsx`、`panels/alerts/`）；没有铃铛按钮、长按、点价格轴 | [#837] | https://openmarket.xyz/learn/charting ；https://openmarket.xyz/blog/price-alerts-launch |
+| A01 | Price alerts：创建 | 价格告警入口（右键价位或点铃铛；图上长按；点价格轴；Alerts Panel） | 部分 | 图上右键「在某价添加告警…」、Alt+A 现价、价格轴「+」、自选行菜单、告警面板「新建」（`ChartBody.tsx`、`TradePlus.tsx`、`panels/alerts/`）；没有铃铛按钮、长按 | [#162] | https://openmarket.xyz/learn/charting ；https://openmarket.xyz/blog/price-alerts-launch |
 | A02 | Price alerts：条件 | 触发设置（高于/低于；一次或重复；过期） | 有 | 上穿 / 下穿、一次 / 每次、到期、备注（`shell/AlertDialog.tsx`） | — | https://openmarket.xyz/learn/charting |
 | A03 | Delivery | 投递渠道（应用内弹窗、邮件、Discord、webhook；首页另列 Telegram） | 部分 | 只有应用内弹窗 + 提示音，所有标签页都弹（`shell/AlertToasts.tsx`）；邮件、Discord、webhook、Telegram 要后端 | [#733] | https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/charting ；https://openmarket.xyz/ |
 | A04 | 告警数量 | 生效价格告警上限（Free 5，Plus 50） | 有 | 同时生效最多 50 条（`kit/alerts.ts` MAX_ACTIVE_ALERTS），不分级 | — | https://openmarket.xyz/learn/getting-started/plans-and-limits |
@@ -720,6 +720,7 @@ API 文档：
 
 ---
 
+[#162]: https://github.com/XartLab/KatanaConsole/issues/162
 [#170]: https://github.com/XartLab/KatanaConsole/issues/170
 [#171]: https://github.com/XartLab/KatanaConsole/issues/171
 [#172]: https://github.com/XartLab/KatanaConsole/issues/172
@@ -772,7 +773,6 @@ API 文档：
 [#832]: https://github.com/XartLab/KatanaConsole/issues/832
 [#833]: https://github.com/XartLab/KatanaConsole/issues/833
 [#834]: https://github.com/XartLab/KatanaConsole/issues/834
-[#837]: https://github.com/XartLab/KatanaConsole/issues/837
 [#838]: https://github.com/XartLab/KatanaConsole/issues/838
 [#839]: https://github.com/XartLab/KatanaConsole/issues/839
 [#840]: https://github.com/XartLab/KatanaConsole/issues/840
