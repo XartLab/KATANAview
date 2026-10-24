@@ -48,4 +48,4 @@
 
 ## 更新
 
-不自动更新。要更新时重新从上游对应目录复制，照上面「改动」一节再做一遍，改掉 commit 号与读取日期。
+以组织技能库 [XartLab/Agentskills](https://github.com/XartLab/Agentskills) 的 `external/` 为准（2026-10-24 起）。要改或要跟上游更新，先在那里改（走那个仓库的 issue 和 PR），再把目录整个复制过来；不在这里单独改。项目流程另有 `katana-tickets`、`katana-merge` 两个技能在那个仓库的 `skills/` 里。
