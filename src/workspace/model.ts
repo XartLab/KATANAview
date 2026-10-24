@@ -85,7 +85,13 @@ export function defaultLayout(): WorkspaceLayout {
       { id: 'p1', widgets: [widget('chart')], activeWidgetIndex: 0 },
       { id: 'p2', widgets: [widget('watchlist')], activeWidgetIndex: 0 },
       { id: 'p3', widgets: [widget('dom')], activeWidgetIndex: 0 },
-      { id: 'p4', widgets: [widget('positions'), widget('orders')], activeWidgetIndex: 0 },
+      // 下方格子先放连上行情就有数的智能磁带与市场统计（照 OpenMarket 新工作区默认带 Tape、Market Stats，#778），
+      // 仓位与订单留在同一格后面的标签里。
+      {
+        id: 'p4',
+        widgets: [widget('smartTape'), widget('marketStats'), widget('positions'), widget('orders')],
+        activeWidgetIndex: 0,
+      },
     ],
     tree: createDefaultTree(['p1', 'p2', 'p3', 'p4']),
     focusedPaneId: 'p1',
