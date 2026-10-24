@@ -8,8 +8,13 @@ import { FIXED_TIME } from '../support'
 
 const lanes = laneClient(SERVICE_URL, process.env.KATANA_TEST_ADMIN_TOKEN ?? '')
 
-/** 每个流程一条车道：整个应用连本机服务时拿到的就是这条车道（时间固定在 FIXED_TIME），用完删掉。 */
+/**
+ * 每个流程一条车道：整个应用连本机服务时拿到的就是这条车道（时间固定在 FIXED_TIME），用完删掉。
+ * 地址与视口写成夹具，不用模块顶层的 test.use：那只对第一个引入本模块的 spec 生效，同一进程里的第二条流程会落回面板测试台的地址。
+ */
 export const test = base.extend<{ lane: Lane }>({
+  baseURL: APP_ORIGIN,
+  viewport: { width: 1600, height: 900 },
   lane: async ({ page }, use) => {
     const lane = await lanes.create(FIXED_TIME)
     await page.addInitScript((endpoint) => {
@@ -22,7 +27,6 @@ export const test = base.extend<{ lane: Lane }>({
     await lanes.remove(lane).catch(() => {})
   },
 })
-test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
 
 export { expect }
 
