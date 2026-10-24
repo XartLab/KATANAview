@@ -29,7 +29,7 @@
 - cursor/plugins 的 pstack，MIT，Copyright (c) 2026 Lauren Tan，取自 commit `9580c23`（2026-10-24 读取），许可证全文
   [LICENSE-pstack.txt](LICENSE-pstack.txt)。四个技能的改动：目录名与 `name` 去掉 `principle-` 前缀；去掉 `disable-model-invocation`，让它们像其他辅助思考技能一样自动触发；
   指向本仓没带的 pstack 技能的链接改成加粗的技能名（`blast-radius` 里提到的 `how`、`why`、`arena`、`unslop` 本仓也没带，照字面理解即可）。其余逐字未改。
-  `interrogate` 改成 Claude Code 能跑的样子：审查员从 Cursor 的 `claude-opus`/`grok` 换成 Agent 工具的 `opus`/`sonnet`（可选 `fable`），去掉 `pstack-models.mdc` 配置与模型回退规则；补了别家模型座位（内置 `/code-review`、Copilot PR 审查、本机有 Codex 时的 `codex-plugin-cc`）；把 poteto-mode 的 bugbot 分诊（改 / 驳回 / 问）并进第 5 步；结论按仓库规矩贴在 PR 上；审查员可以在草稿目录跑测试和一次性脚本来证明缺陷（`references/reviewer-prompt.md` 加了一段）。`references/` 其余三份逐字未改。
+  `interrogate` 改成 Claude Code 能跑的样子：审查员从 Cursor 的 `claude-opus`/`grok` 换成 Agent 工具的 `opus`/`sonnet`（可选 `fable`），去掉 `pstack-models.mdc` 配置与模型回退规则；补了别家模型座位（内置 `/code-review`、仓库开了的 Codex GitHub 审查、Copilot PR 审查、本机有 Codex 时的 `codex-plugin-cc`）；自动审查评论当一位审查员一起分类，审查本身不改代码；结论按仓库规矩贴在 PR 上；审查员可以在草稿目录跑测试和一次性脚本来证明缺陷（`references/reviewer-prompt.md` 加了一段）。`references/` 其余三份逐字未改。
 - 改动：去掉了只给 Codex 用的 `agents/openai.yaml`；`diagnosing-bugs` 去掉了 `scripts/hitl-loop.template.sh`，正文里两处引用改成一句描述。其余逐字未改。
 
 ## 没收的，和为什么
@@ -41,7 +41,7 @@
   `mattpocock-skills` 自己用（装了插件的人会看到 `grilling` 等三个技能各出现两份，一份带插件前缀，内容相同）。`research`、`handoff`、`domain-modeling` 会往仓库里写文档；`tdd` 要求写测试前先跟用户确认接缝，
   跟线程自主推进冲突；`code-review` 要开子代理，Claude Code 已自带 `/code-review`。
 
-- pstack 的 `arena`、`swarm`：2026-10-24 拿 k-atana #255（PR #511）实测。arena（Opus、Sonnet、Fable 各做一份，评委打分、选底、嫁接）比单 agent 多花约 2.5 倍 token（+41 万），换来一处改进和三个用例；同一份单 agent 产出交给 `interrogate`（+23 万 token、2.5 分钟）也抓到了那一处，另外抓到四个 arena 三份实现都漏掉的真缺陷。我们的票设计已定死、判定命令写死，多做几份只是同一设计的几种写法，择优嫁接的价值小；该花的钱花在审查上。`swarm` 就是「并行开子代理、汇总报告」，Claude Code 的 Agent 工具与 `agent_queue.py` 领单已经覆盖。
+- pstack 的 `arena`、`swarm`：2026-10-24 拿 k-atana #255（PR #511）实测。arena（Opus、Sonnet、Fable 各做一份，评委打分、选底、嫁接）比单 agent 多花约 2.5 倍 token（+41 万），换来一处改进和三个用例；同一份单 agent 产出交给 `interrogate`（+23 万 token、2.5 分钟）也抓到了那一处，另外抓到四个 arena 三份实现都漏掉的真缺陷；合并后 Codex 的 GitHub 审查又找出一处 Claude 审查员都没看出的（重新买入后拿上一轮持仓的成本），别家模型那一座值得留。我们的票设计已定死、判定命令写死，多做几份只是同一设计的几种写法，择优嫁接的价值小；该花的钱花在审查上。`swarm` 就是「并行开子代理、汇总报告」，Claude Code 的 Agent 工具与 `agent_queue.py` 领单已经覆盖。
 - pstack 的其余部分：`poteto-mode`（23 个 playbook）、`reflect` 依赖 Cursor 的多模型分派、bugbot、automations；
   约 30 个 `principle-*` 大多跟已带的技能或 `AGENTS.md` 重复（`prove-it-works` ≈ `verification-before-completion`，`fix-root-causes` ≈ `diagnosing-bugs`，
   `laziness-protocol`、`subtract-before-you-add` ≈ 仓库规则「最简单方案、废弃代码直接删」）。只收了这里没有的四个：数要讲清来由、性能测试七问、改动的波及面、两次失败先疑前提。

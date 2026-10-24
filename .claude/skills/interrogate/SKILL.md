@@ -36,6 +36,7 @@ Read `references/reviewer-prompt.md` and fill in the same template for every rev
 Seats from other model families, when available, run alongside and go into the same synthesis:
 
 - Claude Code's built-in `/code-review <target> high`. It finds a different set from the reviewers above.
+- Codex's GitHub review, where the repo has it set up: it runs when a draft PR is marked ready, or comment `@codex review` on the PR. Its findings arrive as P1/P2 review comments.
 - GitHub Copilot review on the PR (`request_copilot_review`, or add Copilot as a reviewer). Its comments arrive as PR review comments.
 - Codex, on a machine where it is installed: the `codex-plugin-cc` plugin's `/codex:adversarial-review`, or `codex exec` with the same reviewer prompt. Use it when Claude wrote the change. When Codex wrote it, Codex reviewing its own work adds little.
 
@@ -54,7 +55,7 @@ You are the lead reviewer, a pragmatic senior engineer, not a neutral aggregator
 - **Noted**. Technically valid but not actionable. Context-dependent, premature optimization, or low-impact at this stage.
 - **Dismissed**. Wrong, nitpicky, or missing context, with a brief reason.
 
-Automated PR comments (Copilot, Codex, CI bots) get the same buckets. Fix a comment that names a plausible correctness, money, data, security or idempotency problem and reply with the commit. Dismiss noise with a concrete reason and resolve the thread. Ask the user only when it is novel and high-severity and you can't decide.
+Automated PR comments (Copilot, Codex, CI bots) on the change go into the same buckets as one more reviewer. This step stays read-only like the rest: fixing what lands in Act On is a separate step for the change's author, after the verdict.
 
 ## Output Format
 
