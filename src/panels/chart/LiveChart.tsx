@@ -181,8 +181,8 @@ export function chartOptions(
       downWick: pick(settings.downWick, downBody),
       line: token('--signal-orange', '#ff6a1f'),
       // 成交量柱：主题的涨跌色压 28% 透明（Console 下就是 rgba(91,211,107,0.28)、rgba(255,90,90,0.28)，换主题跟着变）。
-      volumeUp: withOpacity(up, 28),
-      volumeDown: withOpacity(down, 28),
+      volumeUp: colorOrNull(settings.volumeUpColor) ?? withOpacity(up, 28),
+      volumeDown: colorOrNull(settings.volumeDownColor) ?? withOpacity(down, 28),
       // 买一卖一用订单流里的买方、卖方色，跟涨跌色脱钩；留空用主题色。
       bid: pick(settings.bidColor, token('--bid', '#3c86d8')),
       ask: pick(settings.askColor, token('--ask', '#e85a12')),
@@ -191,6 +191,9 @@ export function chartOptions(
       fillSell: token('--fill-sell', '#ff5a5a'),
       ...canvas.colors,
       ...style.colors,
+      // 背景渐变：从上端（「背景」）到下端；纯色时下端是 null。
+      backgroundEnd:
+        settings.backgroundMode === 'gradient' ? pick(settings.backgroundEnd, token('--bg-400', '#26231e')) : null,
       // 时段分隔线：主题的蓝色压 50% 透明；前一天收盘：留空用主题的次要文字色。
       sessionBreak: withOpacity(token('--signal-blue', '#4fa3ff'), 50),
       prevClose: colorOrNull(settings.prevCloseColor) ?? token('--ink-300', '#8f887a'),
@@ -209,7 +212,14 @@ export function chartOptions(
     crosshair: { ...crosshairOptions(settings), ...canvas.crosshair },
     buttons: { navigation: buttonsMode(settings.navButtons), pane: buttonsMode(settings.paneButtons) },
     grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
+    gridStyle: canvas.gridStyle,
+    gridStep: canvas.gridStep,
+    gridBars: canvas.gridBars,
+    axisBorders: canvas.axisBorders,
     lineWidth: style.lineWidth,
+    lineOpacity: style.lineOpacity,
+    candleDirection: style.candleDirection,
+    ohlcBars: style.ohlcBars,
     volume: { visible: settings.showVolume !== false && !rows, height: Number(settings.volumeHeight ?? 20) / 100 },
     lastPrice: {
       line: lastPrice.line,

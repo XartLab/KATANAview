@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { drawAddedSeries } from './added-series'
 import { drawAxes, drawGrid, drawSecondaryAxis } from './axes'
-import { px, strokeRow, withAlpha, type Ctx } from './canvas'
+import { backgroundFill, px, strokeRow, withAlpha, type Ctx } from './canvas'
 import { hasLine, lastColor, panesOf, scoped, tickCandidates, visibleExtent, type Frame } from './frame'
 import { labelBand, paintValueLabels, placeSecondaryLabels, placeValueLabels } from './price-labels'
 import { drawPrimitives } from './primitive-layer'
@@ -19,7 +19,7 @@ import { drawWatermark } from './watermark'
 export function drawMain(ctx: Ctx, frame: Frame) {
   const { layout, options, time } = frame
   const { dpr } = layout
-  ctx.fillStyle = options.colors.background
+  ctx.fillStyle = backgroundFill(ctx, frame)
   ctx.fillRect(0, 0, px(layout.width, dpr), px(layout.height, dpr))
   drawWatermark(ctx, frame)
   if (frame.bars.length === 0) return
@@ -48,7 +48,7 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     const view = scoped(frame, pane)
     ctx.save()
     ctx.translate(0, px(pane.top, dpr))
-    drawGrid(ctx, view, ticks.price[index] ?? [], ticks.time)
+    drawGrid(ctx, view, ticks.price[index] ?? [], ticks.time, pane.main)
     ctx.beginPath()
     ctx.rect(0, 0, px(layout.paneWidth, dpr), px(pane.height, dpr))
     ctx.clip()

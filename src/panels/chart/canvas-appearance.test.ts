@@ -10,6 +10,18 @@ const theme = { ink: '#ede6d6', fontFamily: family }
 const defaults = resolveSettings(chartSpec, {})
 
 describe('画布设置 → 引擎选项', () => {
+  it('网格线型、横线步长、竖线间隔、坐标轴背景与边框', () => {
+    const options = (settings: Record<string, unknown>) => canvasOptions({ ...defaults, ...settings }, theme, '')
+    expect(options({ gridStyle: 'dotted' }).gridStyle).toBe('dotted')
+    expect(options({ gridStyle: 'wavy' }).gridStyle).toBe('solid')
+    // 0、负数、不是数：按刻度自动（null）。
+    expect(options({ gridStep: 2.5, gridBars: 10 })).toMatchObject({ gridStep: 2.5, gridBars: 10 })
+    expect(options({ gridStep: 0, gridBars: 0 })).toMatchObject({ gridStep: null, gridBars: null })
+    expect(options({ gridStep: -1, gridBars: 'abc' })).toMatchObject({ gridStep: null, gridBars: null })
+    expect(options({ axisBackground: '#0000ff' }).colors.axisBackground).toBe('#0000ff')
+    expect(options({ axisBorders: false }).axisBorders).toBe(false)
+  })
+
   it('默认设置换成的选项，跟加这些设置之前图上画的一样（以前写死在 LiveChart 里的值）', () => {
     expect(canvasOptions(defaults, theme, 'SIM1, M5')).toEqual({
       colors: {
@@ -21,8 +33,13 @@ describe('画布设置 → 引擎选项', () => {
         axisText: null,
         paneSeparator: 'rgba(255,255,255,0.08)',
         watermark: 'rgba(237,230,214,0.1)',
+        axisBackground: null,
       },
       crosshair: { width: 1, style: 'dashed' },
+      gridStyle: 'solid',
+      gridStep: null,
+      gridBars: null,
+      axisBorders: true,
       font: `11px ${family}`,
       watermark: null,
     })

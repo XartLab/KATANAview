@@ -21,12 +21,37 @@ const defaults = resolveSettings(chartSpec, {})
 describe('线类图与最新价设置 → 引擎选项', () => {
   it('默认设置换成的选项，跟加这些设置之前图上画的一样：线类图 2px 跟 colors.line（null）、现价线跟涨跌色（null）、虚线', () => {
     expect(styleOptions(defaults)).toEqual({
-      colors: { lineSeries: null, lastPrice: null },
+      colors: { lineSeries: null, lastPrice: null, baselineUp: null, baselineDown: null, doji: null },
       lineWidth: 2,
+      lineOpacity: 1,
+      candleDirection: 'openClose',
+      ohlcBars: { width: null, ticks: true },
       lastPrice: { lineStyle: 'dashed', format: 'scale' },
     })
     // 空设置（老存档里没有这些键）也一样。
     expect(styleOptions({})).toEqual(styleOptions(defaults))
+  })
+
+  it('线类图透明度、基线图颜色、K 线着色方式、美国线：取整夹范围，认不得的值回到默认', () => {
+    const opacity = (value: unknown) => styleOptions({ ...defaults, lineChartOpacity: value }).lineOpacity
+    expect(opacity(50)).toBe(0.5)
+    expect(opacity(0)).toBe(0)
+    expect(opacity(250)).toBe(1)
+    expect(opacity('abc')).toBe(1)
+    const colors = styleOptions({
+      ...defaults,
+      baselineUpColor: '#00ccff',
+      baselineDownColor: '#ff00ff',
+      barsDoji: '#ffcc00',
+    }).colors
+    expect(colors).toMatchObject({ baselineUp: '#00ccff', baselineDown: '#ff00ff', doji: '#ffcc00' })
+    const direction = (value: unknown) => styleOptions({ ...defaults, candleDirection: value }).candleDirection
+    expect(direction('prevClose')).toBe('prevClose')
+    expect(direction('nope')).toBe('openClose')
+    const bars = (patch: Record<string, unknown>) => styleOptions({ ...defaults, ...patch }).ohlcBars
+    expect(bars({ barsWidth: 1 })).toEqual({ width: null, ticks: true })
+    expect(bars({ barsWidth: 3.4, barsTicks: false })).toEqual({ width: 3, ticks: false })
+    expect(bars({ barsWidth: 9 }).width).toBe(4)
   })
 
   it('线类图：颜色原样给引擎（留空是 null），线宽取整、夹在 1–4px', () => {
@@ -49,7 +74,7 @@ describe('线类图与最新价设置 → 引擎选项', () => {
     expect(style('dashed')).toBe('dashed')
     expect(style('zigzag')).toBe('dashed')
     const both = styleOptions({ ...defaults, lastPriceColor: '#ffcc00', lineChartColor: '#336699' })
-    expect(both.colors).toEqual({ lineSeries: '#336699', lastPrice: '#ffcc00' })
+    expect(both.colors).toMatchObject({ lineSeries: '#336699', lastPrice: '#ffcc00' })
   })
 })
 
@@ -73,7 +98,13 @@ describe('线类图与最新价设置页', () => {
       'lastPriceColor',
       'lastPriceStyle',
     ])
-    expect(lineChartFields.map((field) => field.key)).toEqual(['lineChartColor', 'lineChartWidth'])
+    expect(lineChartFields.map((field) => field.key)).toEqual([
+      'lineChartColor',
+      'lineChartWidth',
+      'lineChartOpacity',
+      'baselineUpColor',
+      'baselineDownColor',
+    ])
     expect(lastPriceFields.map((field) => field.key)).toEqual([
       'symbolLabel',
       'lastPriceColor',

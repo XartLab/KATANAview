@@ -62,6 +62,14 @@ export type SeriesView = {
   label: { price: number; text: string; background: string; axis: 'primary' | 'secondary' } | null
 }
 
+/** 这一根算涨还是算跌：按 options.candleDirection 比开收，或比上一根收盘（第一根没有上一根，用开盘）。 */
+export function barUp(frame: Frame, index: number): boolean {
+  const bar = frame.bars[index]
+  const reference =
+    frame.options.candleDirection === 'prevClose' ? (frame.bars[index - 1]?.close ?? bar.open) : bar.open
+  return bar.close >= reference
+}
+
 export type Frame = {
   bars: readonly Bar[]
   time: TimeScale

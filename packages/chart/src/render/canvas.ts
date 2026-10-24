@@ -35,6 +35,22 @@ export function withAlpha(color: string, alpha: number): string {
   return color
 }
 
+/**
+ * 图表背景的填充：给了 colors.backgroundEnd 就是从上到下（整张图的高）由 background 渐变到它，否则是纯色 background。
+ * 渐变的坐标不随 translate 的横向平移变，主层与坐标轴都用它，上下接得上。
+ */
+export function backgroundFill(
+  ctx: Ctx,
+  frame: { layout: { height: number; dpr: number }; options: { colors: ChartColors } },
+) {
+  const { background, backgroundEnd } = frame.options.colors
+  if (backgroundEnd === null) return background
+  const gradient = ctx.createLinearGradient(0, 0, 0, px(frame.layout.height, frame.layout.dpr))
+  gradient.addColorStop(0, background)
+  gradient.addColorStop(1, backgroundEnd)
+  return gradient
+}
+
 /** 标签底色上的文字：亮底用深字，暗底用白字。 */
 export function readableOn(color: string): string {
   const rgb = withAlpha(color, 1).match(/^rgba\((\d+),(\d+),(\d+)/)

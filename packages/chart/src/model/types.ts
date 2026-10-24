@@ -308,6 +308,10 @@ export type ButtonsMode = 'always' | 'hover' | 'hidden'
 
 export type ChartColors = {
   background: string
+  /** 背景渐变的下端颜色（照 TradingView 的 Canvas › Background 的渐变）：给了就从上端 `background` 渐变到它；null 纯色。 */
+  backgroundEnd: string | null
+  /** 价格轴、时间轴的底色（照 ATAS 的 Visual settings → Axis 的 Background）；null 跟 `background`。 */
+  axisBackground: string | null
   text: string
   textMuted: string
   grid: string
@@ -346,6 +350,11 @@ export type ChartColors = {
    * null 跟 `line`。`line` 另外还是足迹 / TPO 的 POC、表格拖行落点的颜色，不随它变。
    */
   lineSeries: string | null
+  /** 基线图零线以上、以下的线与面积颜色（TradingView 基线图的上涨 / 下跌线色）；null 各跟 `up`、`down`。 */
+  baselineUp: string | null
+  baselineDown: string | null
+  /** 美国线开收相等（十字星）的颜色（照 ATAS 的 Visual settings → Bars 的 Doji）；null 跟随涨色（以前的样子）。 */
+  doji: string | null
   /** 现价线与价格轴上现价标签的颜色（照 TradingView 的 Scales and lines → Symbol 的颜色）；null 跟最新一根的涨跌色（涨用 `up`、跌用 `down`）。 */
   lastPrice: string | null
   /** 窗格分隔线的颜色（照 TradingView 的 Pane separators，透明度写在颜色里）；null 跟 `axisLine`。 */
@@ -443,6 +452,24 @@ export type ChartOptions = {
   grid: GridMode
   /** 线类图（折线、带标记折线、阶梯线、面积图的线）的线宽，CSS 像素，默认 2。颜色见 colors.lineSeries。 */
   lineWidth: number
+  /** 线类图的线与面积的不透明度 0–1（照 TradingView 线类图的透明度），默认 1。 */
+  lineOpacity: number
+  /**
+   * 涨跌怎么判（照 ATAS 的 Candle Direction Mode）：'openClose' 收盘不低于开盘算涨（默认）；'prevClose' 收盘不低于上一根收盘算涨
+   * （第一根没有上一根，用开盘）。蜡烛、美国线、高低柱、成交量柱按它着色；空心蜡烛本来就按上一根收盘定颜色，不受影响。
+   */
+  candleDirection: 'openClose' | 'prevClose'
+  /**
+   * 网格的线型（照 ATAS 的 Grid Style，默认实线）、主图横线的自定步长（价格单位，null 按刻度自动）、主图竖线的自定步长（K 线根数，
+   * null 按时间刻度自动；照 ATAS 8.0.15「竖网格按 K 线数」）。步长画出来的横线超过 200 条就当没给（挤成一片）。
+   */
+  gridStyle: LineStyle
+  gridStep: number | null
+  gridBars: number | null
+  /** 坐标轴的边框线（价格轴、时间轴的线，照 ATAS 的 Draw Borders，默认画）；关了只留轴底色与刻度字，窗格分隔线不受影响。 */
+  axisBorders: boolean
+  /** 美国线：线宽（CSS 像素，null 是默认的细线）与开收短横（照 ATAS 的 Bar Width、Show Open/Close，默认画）。 */
+  ohlcBars: { width: number | null; ticks: boolean }
   volume: { visible: boolean; height: number }
   /** pulse：线类图最新一点的呼吸脉冲（实时行情时开）。momentum：最新价跳动时最新 K 线右侧的动量箭头（照 OpenMarket，默认开）。 */
   /**
@@ -526,6 +553,8 @@ export type ChartOptions = {
 
 export const DEFAULT_COLORS: ChartColors = {
   background: '#141311',
+  backgroundEnd: null,
+  axisBackground: null,
   text: '#b8b0a0',
   textMuted: '#8f887a',
   grid: 'rgba(255,255,255,0.05)',
@@ -550,6 +579,9 @@ export const DEFAULT_COLORS: ChartColors = {
   crosshairAxisLabel: null,
   crosshairAxisLabelText: null,
   lineSeries: null,
+  baselineUp: null,
+  baselineDown: null,
+  doji: null,
   lastPrice: null,
   paneSeparator: null,
   watermark: 'rgba(237,230,214,0.1)',
@@ -578,6 +610,13 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   crosshair: { mode: 'normal', snap: 'off', width: 1, style: 'dashed' },
   grid: 'none',
   lineWidth: 2,
+  lineOpacity: 1,
+  candleDirection: 'openClose',
+  gridStyle: 'solid',
+  gridStep: null,
+  gridBars: null,
+  axisBorders: true,
+  ohlcBars: { width: null, ticks: true },
   volume: { visible: true, height: 0.2 },
   lastPrice: {
     line: true,
@@ -623,6 +662,7 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
     timeScale: { ...base.timeScale, ...patch.timeScale },
     crosshair: { ...base.crosshair, ...patch.crosshair },
     volume: { ...base.volume, ...patch.volume },
+    ohlcBars: { ...base.ohlcBars, ...patch.ohlcBars },
     lastPrice: { ...base.lastPrice, ...patch.lastPrice },
     studyLabels: { ...base.studyLabels, ...patch.studyLabels },
     timeFormat: { ...base.timeFormat, ...patch.timeFormat },

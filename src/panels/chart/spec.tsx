@@ -24,7 +24,7 @@ import { groupTool, symbolTool } from '../kit/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { Segmented } from '../../ui/Segmented'
 import { ChartBody } from './ChartBody'
-import { canvasFields } from './canvas-appearance'
+import { canvasFields, gridFields } from './canvas-appearance'
 import { ChartTypeIcon } from './ChartTypeIcon'
 import { chartTypeEntries } from './chart-type-menu'
 import { goToDateEntry, NO_DATA } from './context-menu'
@@ -86,7 +86,7 @@ import { ONE_TAP_FIELD } from '../kit/one-tap'
 import { PNL_UNITS } from './position-pnl'
 import { saveScreenshot } from './LiveChart'
 import { bidAskFields, highLowFields, studyLabelFields } from './axis-values'
-import { lastPriceFields, lineChartFields, prevCloseFields } from './style-appearance'
+import { barStyleFields, lastPriceFields, lineChartFields, prevCloseFields } from './style-appearance'
 import { statusLineFields } from './status-line'
 import { timeAxisFields } from './time-axis'
 import { layerColor, layerDef, layerInputs } from './studies'
@@ -290,6 +290,8 @@ const fields: FieldSpec[] = [
   { key: 'downWick', label: '下跌影线', tab: 'style', type: 'color', default: '' },
   // 线类图的颜色与线宽（字段与映射在 style-appearance.ts）。
   ...lineChartFields,
+  // K 线着色方式、美国线、读数与成交量颜色（style-appearance.ts）。
+  ...barStyleFields,
   {
     key: 'grid',
     label: '网格',
@@ -303,7 +305,28 @@ const fields: FieldSpec[] = [
       ['none', '无'],
     ],
   },
-  { key: 'background', label: '背景', tab: 'style', type: 'color', default: '' },
+  ...gridFields,
+  {
+    key: 'backgroundMode',
+    label: '背景类型',
+    tab: 'style',
+    type: 'enum',
+    default: 'solid',
+    options: [
+      ['solid', '纯色'],
+      ['gradient', '渐变'],
+    ],
+    tip: '渐变：从上到下由「背景」渐变到「背景渐变下端」（照 TradingView 的 Canvas › Background），坐标轴底色跟着渐变，除非单独设了「坐标轴背景」',
+  },
+  { key: 'background', label: '背景', tab: 'style', type: 'color', default: '', tip: '渐变时是上端的颜色' },
+  {
+    key: 'backgroundEnd',
+    label: '背景渐变下端',
+    tab: 'style',
+    type: 'color',
+    default: '',
+    tip: '背景类型选「渐变」才看得到；留空用主题的次级底色',
+  },
   {
     key: 'maxima',
     label: '极值标注',
