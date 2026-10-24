@@ -30,14 +30,14 @@ jobs:
     name: Regenerate shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'update-screenshots'
     # 在 Playwright 镜像（容器）里跑，只派给有 Docker 的 runner（见 ci.yml 顶上的说明）。
-    runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || (fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"')) }}
     strategy:
       fail-fast: false
       matrix:
         shardIndex: [1, 2, 3, 4]
         shardTotal: [4]
     env:
-      pnpm_config_registry: https://registry.npmmirror.com
+      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
     steps:
@@ -94,7 +94,7 @@ jobs:
     needs: regenerate
     # 分片没过也要跑：要摘标签，并把失败报出来。
     if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || github.event.label.name == 'update-screenshots') }}
-    runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || (fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"')) }}
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
     steps:
