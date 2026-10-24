@@ -237,7 +237,7 @@ GitHub Issues（XartLab/KatanaConsole），图表包的事也开在这里；会�
 
 ### Domain docs
 
-多上下文：控制台与图表引擎各一份术语表，地图在 [GLOSSARY-MAP.md](GLOSSARY-MAP.md)；决策记录沿用两处现有目录与格式。
+多上下文：控制台与图表引擎各一份术语表，地图在 [docs/glossary-map.md](docs/glossary-map.md)；决策记录沿用两处现有目录与格式。
 见 [docs/agents/domain.md](docs/agents/domain.md)。
 
 ---

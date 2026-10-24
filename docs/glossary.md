@@ -1,7 +1,7 @@
 # 控制台
 
 控制台（KatanaConsole 应用与行情包 `@katanaview/market`）的词：工作区、面板、连接、Agent 接口。图表引擎的词见
-[packages/chart/GLOSSARY.md](packages/chart/GLOSSARY.md)。术语写成「中文词（代码里的名字）」。
+[packages/chart/GLOSSARY.md](../packages/chart/GLOSSARY.md)。术语写成「中文词（代码里的名字）」。
 
 ## 面板与画图
 
@@ -30,7 +30,7 @@ _避免_：告警（告警是跟账户走的价格线）
 
 **提示音（sound）**：
 告警、提醒触发时响的声音。一套四级（轻提醒、告警、紧急警告、确认 · 恢复），每一级节奏不同；总音量与静音跟账户走。
-规格见 [提示音](docs/design/sound.md)。
+规格见 [提示音](design/sound.md)。
 _避免_：铃声、音效
 
 **自选列表（watchlist）**：
