@@ -148,6 +148,12 @@ jobs:
           done < <(find all-blob-reports -name '*.zip' | sort)
           if [ "$i" -eq 0 ]; then echo '没有 blob 报告（分片没跑到出报告那一步）。'; exit 0; fi
           pnpm exec playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter html,list merged-blobs
+      # 流程完整度（#814）：合并后的结果另出一份 JSON，挑出 e2e/journeys/ 的流程测试打一张表，写进 job 摘要。结果不提交进仓库。
+      - name: Journey completeness
+        if: ${{ !cancelled() && hashFiles('merged-blobs/*.zip') != '' }}
+        run: |
+          PLAYWRIGHT_JSON_OUTPUT_NAME=journeys.json pnpm exec playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter json merged-blobs
+          node scripts/journeys-report.mjs journeys.json | tee -a "$GITHUB_STEP_SUMMARY"
       - if: ${{ !cancelled() && needs.browser-shard.result != 'success' }}
         uses: actions/upload-artifact@v7
         with:

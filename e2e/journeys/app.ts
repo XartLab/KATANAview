@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 流程测试（#814）共用的步骤：走完整界面（根目录的开发服务器），从全新的浏览器起步，经界面把前提搭起来。
+// 行情只走本机服务的测试车道（时间固定，见 e2e/lanes.ts）；不往存储里预先塞工作区。
+import { expect, test as base, type Page } from '@playwright/test'
+import { laneClient, type Lane } from '../lanes'
+import { APP_ORIGIN, SERVICE_URL } from '../local-service-support'
+import { FIXED_TIME } from '../support'
+
+const lanes = laneClient(SERVICE_URL, process.env.KATANA_TEST_ADMIN_TOKEN ?? '')
+
+/** 每个流程一条车道：整个应用连本机服务时拿到的就是这条车道（时间固定在 FIXED_TIME），用完删掉。 */
+export const test = base.extend<{ lane: Lane }>({
+  lane: async ({ page }, use) => {
+    const lane = await lanes.create(FIXED_TIME)
+    await page.addInitScript((endpoint) => {
+      Object.assign(window, {
+        katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+      })
+    }, lane.endpoint)
+    await page.clock.setFixedTime(FIXED_TIME)
+    await use(lane)
+    await lanes.remove(lane).catch(() => {})
+  },
+})
+test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
+
+export { expect }
+
+/** 默认工作区里的第一张图表。 */
+export const chart = (page: Page) => page.locator('.kc-panel', { has: page.locator('.kc-chart-plot') }).first()
+
+/** 打开应用，用首屏的「连接模拟行情」连上，等到图表认出品种。 */
+export async function openAndConnect(page: Page) {
+  await page.goto('/')
+  await page.getByRole('button', { name: '连接模拟行情' }).click()
+  await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+}
