@@ -1,96 +1,87 @@
-# 0038 — OpenAlice 是 KATANA 的 Agent 运行时：单独一个进程，加一个插件接我们的工具
+# 0038 — Agent 接入：OpenAlice 原样用，我们只做一层薄的连接，不改它、不 fork 它
 
 **状态：** 已采纳 · **来源：** 用户 2026-10-24 问「Agent OpenAlice 怎么做到我们项目里面，插件还是说用户单独部署」，交主会话定（用户不审设计，见 decisions.md 2026-10-24）。
-同一天四次追问，结论改过两回，见末尾「这一篇怎么改过来的」。最后一问是「OpenAlice 不能做插件给我们的工具用吗？它也是我们的子项目，它在里面的核心是 OpenClaw 的作用」。
+同一天五次追问，结论改过三回，见末尾「这一篇怎么改过来的」。最后一问定了边界：「OpenAlice 更新了怎么办？Alice 那边在做，我们这边核心问题是做面板，而不是它这套 Agent 框架。」
 
 ## 背景
 
 现在是这样接的（2026-10-24 读 `main`）：
 
 - 用户自己装、自己开 OpenAlice（默认 `http://127.0.0.1:47331`）。对话面板（`src/panels/alice-session/`）经它的 Web 对话接口说话（`src/connections/alice.ts`，0011、#181）。
-- Agent 动工作台的入口是 `window.katana`（0018），只在页面的 JS 环境里。OpenAlice 的 Agent 在它自己的进程里，**够不着 `window.katana`**；本机服务还没有 MCP（#451）。
+- Agent 动工作台的入口是 `window.katana`（0018），只在页面的 JS 环境里。OpenAlice 起的 Agent 在别的进程里，**够不着 `window.katana`**；本机服务还没有 MCP（#451）。
 - 0037 第 1 条要把 OpenAlice 收件箱的报告接进格子（#662）。
 
-OpenAlice 是我们自己的子项目（`2233admin/OpenAlice`，AGPL-3.0），能改。读它的源码（2026-10-24，`master` 的 5826469）：
+OpenAlice 由上游 TraderAlice/OpenAlice 在开发（读 `master` 的 57b2f81，2026-10-22，版本 `0.95.0-beta`；`2233admin/OpenAlice` 是一个停在 9 月底的 fork）。跟这篇有关的事实：
 
-- **它已经是一个 Agent 运行时，就是 OpenClaw 那个角色：** 常驻进程（Guardian 监管 Alice 本体与 UTA），有工作区、定时任务、心跳、收件箱、Telegram 等连接器。
-- **它已经会起各家 Agent CLI：** `src/workspaces/adapters/` 有 Claude Code、Codex、OpenCode、Pi、Oh My Pi、Cursor、Grok 等适配器；`src/workspaces/web-session/acp-transport.ts` 就是一个 ACP 客户端（`session/new` 现在传 `mcpServers: []`）。
-- **它有一个统一的工具表：** `src/core/tool-center.ts` 的 `ToolCenter.register(tools, group)`（Vercel AI SDK 的工具形状）；`src/server/mcp.ts` 把这张表经 MCP（Streamable HTTP，只听 loopback）发给所有 Agent：Codex 由 `-c mcp_servers.openalice.url=…` 注入（`adapters/codex.ts`），Claude Code 由工作区的 `.mcp.json` 注入（`adapters/claude.ts`）。
-- 依赖里已经有 `@modelcontextprotocol/sdk`（含客户端）和 `ai`。
+- 它是一个 Agent 运行时（OpenClaw 那个角色）：常驻进程、工作区、定时任务、收件箱、渠道；`src/workspaces/adapters/` 起 Claude Code、Codex、OpenCode、Pi 等，`web-session/acp-transport.ts` 是 ACP 客户端。
+- **它起的 Agent CLI 读用户自己的全局配置：** Codex 默认不设 `CODEX_HOME`，读 `~/.codex/config.toml`（`adapters/codex.ts` 头注释「Default (no override)」一段），它自己的 MCP 用每次调用的 `-c` 叠加上去，「不污染用户的全局配置」；Claude Code 的适配器不改 `CLAUDE_CONFIG_DIR`。只有 Codex 的「OpenAlice 管的自定义模型」模式会换一个隔离的 `CODEX_HOME`。
+- Pi 没有原生 MCP（`adapters/pi.ts`：「Pi has no native MCP」），OpenAlice 给它的是命令行垫片。
 
-参照（2026-10-24 读）：Zed 经 ACP 起外部 Agent、把编辑器配的 MCP 转给它（zed.dev/docs/ai/external-agents，ACP 的 `session/new` 带 `mcpServers`，agentclientprotocol.com/protocol/session-setup）；
-OpenClaw 这类个人 Agent 网关常驻、连各种渠道、按技能和工具干活；Cursor「Add to chat」、VS Code Copilot「Ask」由宿主推上下文；Ollama、LM Studio 的客户端默认探固定端口。
+参照（2026-10-24 读）：Zed 经 ACP 起外部 Agent（zed.dev/docs/ai/external-agents）；Claude Code、Codex 都有官方的「用户级 MCP 服务器」（`claude mcp add --scope user`、`codex mcp add`），对这台电脑上所有项目生效；
+Cursor「Add to chat」、VS Code Copilot「Ask」由宿主推上下文；Ollama、LM Studio 的客户端默认探固定端口。
 
 ## 决定
 
-### 分工：KATANA 是宿主和工具，OpenAlice 是 Agent 运行时
+### 边界：我们做面板，Agent 框架是 OpenAlice 的
 
-| | KATANA（本机服务 + 工作台） | OpenAlice |
-| --- | --- | --- |
-| 管什么 | 行情、数据集、工作区、台账、执行网关、交易锁、风控、待确认与试穿 | 起 Agent CLI、会话、工作区、定时任务、收件箱、外部渠道（Telegram 等）、记忆与人格 |
-| 给对方什么 | 一个 MCP 服务器（#451）：读工作台、读数据集（带来源与时点）、试穿、提待确认的单、改自选与告警、读台账 | Web 对话接口、收件箱 |
-| 不碰什么 | 不写 Agent 循环、不存模型 Key、不起 Agent CLI | 不碰 KATANA 管的账户、不另开审批 |
+- **OpenAlice 原样用，不改、不 fork、不往里加插件。** 它的版本由上游定，我们只用它已经公开的东西：`/api/version`、Web 对话接口、收件箱（`GET /api/inbox/history`）。
+  `2233admin/OpenAlice` 这个 fork 不再是开发对象，用户装上游的发布版。
+- **我们这边只有一层薄的连接，两处：** 界面里的 OpenAlice 客户端（`src/connections/alice.ts`，已有）和本机服务的 MCP（#451）。不做 Agent 运行时、不起 Agent CLI、不写 Agent 循环、不存模型 Key。
+- 缺一个钩子时的顺序：先看 Agent CLI 或 OpenAlice 现有的扩展点能不能做到；不能，就在我们这边绕开；真绕不开，再给上游提一个通用的小改动（不是只为 KATANA 的），提了也不等它，不把我们的功能押在它合不合上。
 
-上一版要在本机服务里自己做一个 ACP 客户端（#788）。OpenAlice 已经做了这件事，而且做得比我们第一版全（七八家适配器、续会话、定时、渠道）；再做一个就是两个 Agent 运行时。撤掉 #788。
+### Agent 怎么拿到我们的工具：登记进 Agent CLI 自己的用户配置
 
-### OpenAlice 加一个插件：「KATANA 工具」
+- 本机服务的 MCP（#451）做好后，「连接 → Agent」里一个按钮「让 Claude Code / Codex 能用 KATANA」：服务调这两个 CLI **官方的命令**把 KATANA 登记成用户级 MCP 服务器（Streamable HTTP、`127.0.0.1`、带一个令牌）。
+  用户自己在终端里用这两个 CLI、或者 OpenAlice 替他起这两个 CLI，都直接有 KATANA 的工具，**OpenAlice 一行不用改**。
+- 令牌按 Agent 发，身份照 0018 记成 `cli:claude-code`、`cli:codex`，在 Agent 权限里能收回；收回时服务同样用官方命令把登记删掉，令牌立即作废。令牌写在 CLI 自己的用户配置里（跟用户的其它 MCP 一样），只对本机地址有效、只到 0029 的 `agent` 角色（下单只进待确认）。
+- 不覆盖的情况写清楚，不假装能用：Pi（没有 MCP）、Codex 的隔离 `CODEX_HOME` 模式、表外的 Agent。界面里这些写「这个 Agent 还用不了 KATANA 的工具」。
+- 审批只有 KATANA 一套：工具调用是否要人点头由 0018 的 guard 定（改界面走试穿，动钱走待确认）。
 
-- **一处接入，所有 Agent 都有：** OpenAlice 里加一个插件，当 MCP **客户端**连 KATANA 本机服务的 MCP，把拿到的工具 `register` 进 `ToolCenter` 的 `katana` 组。
-  它自己的 MCP 服务器本来就把 `ToolCenter` 发给每一个 Agent，所以 Claude Code、Codex、Pi……都自动有 KATANA 的工具，不用一家一家改适配器。用它已有的 `@modelcontextprotocol/sdk` 客户端，不另造。
-- **配对，不让用户填：** KATANA 连上 OpenAlice 以后（#785 的自动发现），由 KATANA 把自己的 MCP 地址和一个给 OpenAlice 的令牌交过去：OpenAlice 加一个只认 loopback 的接口（比如 `PUT /api/connectors/katana`），写进它的配置并热加载插件。
-  令牌在 KATANA 这边按 0018 记成 `openalice:<安装 id>`，界面里能收回；收回后插件的工具调用一律被拒，OpenAlice 那边写清「KATANA 已收回权限」。
-- **KATANA 不在时：** 插件把 `katana` 组的工具撤下，工具调用回「KATANA 没开」；KATANA 开起来自动重连。OpenAlice 本身照常用（0037 第 4 条反过来也成立）。
-- **审批只有一套：** `katana` 组的工具在 OpenAlice 里跟它自己的工具同等信任，不再弹 OpenAlice 的权限请求；要不要人点头由 KATANA 的 guard 定（改界面走试穿，动钱走待确认，0018、0029）。
-- **一个账户一个网关：** KATANA 管的账户不进 OpenAlice 的 UTA；OpenAlice 的 Agent 对这些账户下单只经 `katana` 组的「提待确认的单」。产品稿待定第 8 条据此定了。UTA 照旧管 KATANA 不管的账户。
+### 一个账户一个网关
 
-### 部署：单独一个进程，用户装一次
+KATANA 管的账户不放进 OpenAlice 的 UTA；Agent 对这些账户下单只能经 KATANA 的工具提待确认的单（0006、0029）。这是给用户的使用规则，写进文档，我们不去改 OpenAlice 检查它。产品稿待定第 8 条据此定。
 
-- OpenAlice 是常驻的运行时（像 OpenClaw 的网关），跟本机服务各是各的进程，各自升级；我们不把它的代码装进本机服务，也不在本机服务里拉起或监管它（它有自己的 Guardian）。
-- **装一次、之后不用管：** 用户装 OpenAlice（它的桌面版或安装脚本）；KATANA 探到它就自动连上、自动配对（#785 + 配对票），没装时空态给下载链接（#785）。哪天要「一条命令装两样」，在发布包层面加，不改这里的分工。
-- 不装 OpenAlice，KATANA 照样完整可用（产品稿原话不变）。
+### OpenAlice 更新了怎么办
 
-### 随处叫 Agent
+- 我们依赖它的接口只有三样，全在 `src/connections/alice.ts` 一个文件里，文件头写出处、读取日期和**验证过的版本**。
+- 连接时读 `/api/version`：是验证过的版本就照常；不是就照常连，但连接状态写「OpenAlice x.y 没验证过」，坏了也只坏对话和报告那两格（0037 第 4 条）。
+- 契约测试：用真 OpenAlice 录下来的响应做夹具，单测对着夹具跑；另有一个脚本对着本机开着的 OpenAlice 跑同一套断言，换版本时跑一次，过了就更新「验证过的版本」和夹具。
+- Claude Code、Codex 的 MCP 登记命令也照这个办法：命令写在一处，出处与读取日期写在注释里，换版本跑一次。
 
-图表、交易表、日志的右键「问 Agent」，快捷键默认 `Ctrl+I`（照 VS Code Copilot；Cursor 的 `Ctrl+L` 在浏览器里是地址栏）：打开对话面板、新开会话，把选中的东西写成一段看得见的文字放进输入框，不自动发送（#786）。
-上下文由我们推，不等 Agent 自己去查。
+### 用起来不麻烦
 
-### `window.katana`
-
-留给页面里的脚本和测试台。外部的 Agent（经 OpenAlice）一律走 MCP；两条入口来自同一张 `OPS` 表、落到同一个 guard，权限一份。
+- **自动发现：** 启动时和打开对话面板时探 `127.0.0.1:47331/api/version`，探到且没手动断开过就连上；没装时空态给下载链接，开起来自己连上（#785）。
+- **一键给 Agent 工具：** 上面那个按钮。
+- **随处叫 Agent：** 图表、交易表、日志右键「问 Agent」，快捷键默认 `Ctrl+I`，选中的东西写进输入框、不自动发送（#786）。上下文由我们推。
 
 ### 不做
 
-- 本机服务自己做 ACP 客户端、起 Agent CLI（#788 撤掉）；也不自己写 Agent 循环、不存模型 Key。
+- 改 OpenAlice、维护它的 fork、往它里面加插件或接口（#792、#793 撤掉）。
+- 本机服务自己做 ACP 客户端或 Agent 运行时（#788 已撤）。
 - 用 iframe 嵌 OpenAlice 的界面（画法归工作台，0037 第 2 条）。
-- 给 OpenAlice 单开权限或旁路。
-- 每个 OpenAlice 适配器各自塞一个 KATANA 的 MCP 地址（工具经 `ToolCenter` 一处进去就够）。
+- 给哪个 Agent 单开权限或旁路。
 
 ## 后果与取舍
 
-- 用户要装 OpenAlice 一次。装好以后对话、问 Agent、定时任务、渠道推送都不用再配。
-- 一次工具调用要过三个进程：Agent CLI → OpenAlice 的 MCP → KATANA 的 MCP。多一跳是毫秒级，慢在模型往返；换来的是所有 Agent 只接一次。坏在哪一跳要分得清：插件的日志写明是 KATANA 拒了、没开，还是 Agent 那边的错。
-- KATANA 的工具要少而粗（十个左右），每一个都会进 OpenAlice 所有 Agent 的上下文（#451 定）。
-- 两个仓库要一起改：KATANA 的 MCP（#451）和 OpenAlice 的插件互相依赖。插件先对着一个假 MCP 服务器写、测，#451 落地后接真的。
+- 用户要装 OpenAlice（要对话、报告、定时任务时）和至少一个 Agent CLI，并点一次「让 Claude Code / Codex 能用 KATANA」。之后不用再配。
+- 用户级 MCP 登记会在 OpenAlice 之外也生效：用户在别的项目里开 Claude Code，也看得到 KATANA 的工具。KATANA 没开时这些工具连不上，CLI 自己会报；这是用户级 MCP 的通常样子，界面里说明一句。
+- OpenAlice 的接口改了，我们落后一个版本才发现；坏的范围只有两格，且连接状态先报「没验证过」。
+- Pi 用户暂时用不了 KATANA 的工具。要不要给 Pi 做命令行垫片，等有人要再说。
 
 ## 落地
 
-KatanaConsole：
-
-1. #451 本机服务的 MCP（先写决策记录）：工具十个左右；令牌发给配对上的 OpenAlice，身份 `openalice:<安装 id>`。
-2. #785 自动发现 OpenAlice；配对（把 MCP 地址与令牌交给 OpenAlice）等 1 和 OpenAlice 的配对接口。
-3. #786「问 Agent」；#662 报告格子。
-
-OpenAlice（`2233admin/OpenAlice`；它的 Issues 关着，票记在 KatanaConsole）：
-
-4. #792「KATANA 工具」插件：MCP 客户端 → `ToolCenter` 的 `katana` 组，断线撤下、自动重连、同等信任。
-5. #793 配对接口：只认 loopback，写配置、热加载插件。
+1. #451 本机服务的 MCP：工具十个左右；令牌按 Agent 发，身份 `cli:<名字>`；Streamable HTTP、只听 127.0.0.1。
+2. #797「让 Claude Code / Codex 能用 KATANA」：服务用官方命令登记、收回（等 1）。
+3. #798 OpenAlice 版本兼容：验证过的版本、连接状态、契约夹具与对着本机跑的脚本。
+4. #785 自动发现；#786 问 Agent；#662 报告格子。
 
 ## 不变量
 
-**KATANA 是宿主和工具，OpenAlice 是 Agent 运行时；KATANA 的工具经 OpenAlice 的一个插件一处进去、发给所有 Agent；审批只有 KATANA 一套，KATANA 管的账户只经 KATANA 的网关。**
+**我们做面板和工具，Agent 框架是 OpenAlice 的、原样用；Agent 经它自己 CLI 的用户级 MCP 拿到我们的工具；审批只有 KATANA 一套，KATANA 管的账户只经 KATANA 的网关；OpenAlice 换版本只坏两格。**
 
 ## 这一篇怎么改过来的
 
-1. 第一版（#784）：OpenAlice 单独部署，经我们的 MCP 用工作台。
-2. 用户问「MCP 好用吗」，主会话当时按「OpenAlice 是别人的应用、改不了」评：我们的工具到不了它起的 Agent、两套审批，于是改成本机服务自己做 ACP 客户端（#789、#788）。
-3. 用户补了一个事实：OpenAlice 是我们的子项目，核心就是 OpenClaw 那个角色。能改它，第 2 版的两个毛病就都在 OpenAlice 里一处解决；而它已经是 ACP 客户端，再自己做一个是重复。改成现在这版。
+1. #784：OpenAlice 单独部署，经我们的 MCP 用工作台（没说清工具怎么到它的 Agent 手里）。
+2. 「MCP 好用吗」→ #789：本机服务自己做 ACP 客户端起 Agent（#788）。
+3. 「OpenAlice 是我们的子项目」→ #796：在 OpenAlice 里加插件（#792、#793），撤 #788。
+4. 「OpenAlice 更新了怎么办，我们做的是面板」→ 本版：不改 OpenAlice，工具经 Agent CLI 自己的用户级 MCP 进去，撤 #792、#793。

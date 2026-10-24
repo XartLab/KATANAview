@@ -133,7 +133,8 @@ A 股先做看板（见[数据面板做成分析工具](#数据面板做成分�
 | --- | --- | --- |
 | KATANA 本机服务 | 数据源、密钥、执行网关、全局交易锁、风控、经网关账户的台账 | 策略、模型、回测引擎 |
 | KATANA 界面 | 看、操作、批准；只发下单意图 | 持有密钥、直连券商 |
-| OpenAlice（可选，用户装一次，单独一个进程） | Agent 运行时：起 Claude Code、Codex 等，对话、研究、定时任务、收件箱、渠道推送；经它的「KATANA 工具」插件用我们的 MCP（[0038](../architecture/adr/0038-agents-are-deployed-separately-and-connect-by-protocol.md)） | 行情和交易后端；KATANA 管的账户不进它的 UTA |
+| OpenAlice（可选，用户装上游发布版，原样用） | Agent 运行时：起 Claude Code、Codex 等，对话、研究、定时任务、收件箱、渠道推送（[0038](../architecture/adr/0038-agents-are-deployed-separately-and-connect-by-protocol.md)） | 行情和交易后端；KATANA 管的账户不进它的 UTA |
+| Agent CLI（Claude Code、Codex） | 经它自己的用户级 MCP 登记用 KATANA 的工具（一键登记，0038） | 下单只进待确认 |
 | Nautilus（可选） | 回测、自动运行（网格、定投、信号策略）；跑实盘用专用账户，自己当那个账户的网关 | 不当 KATANA 的交易核心 |
 
 - **OpenAlice 通过 MCP 用我们**，和其他 Agent 一样：读状态、改面板、改自选和告警、提交订单到待确认；下单走我们的执行网关和待确认队列。
