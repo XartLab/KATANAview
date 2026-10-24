@@ -1,9 +1,62 @@
 # 文件命名规则（ls-lint，`pnpm lint:structure`）：
 # - React 组件文件首字母大写，文件名 = 它导出的组件名（ChartBody.tsx 导出 ChartBody）；
-# - 其他文件（模块、类型、样式、数据、脚本）与目录一律短横线小写（settings-model.ts）。
+# - 其他文件（模块、类型、样式、数据、脚本）与目录一律短横线小写（settings-model.ts）；
+#   Python 脚本例外，用 snake_case（scripts/parity/verify.py）。
 # 「组件文件必须首字母大写」这半条 ls-lint 管不到，由 scripts/check-components.mjs 查。
 # 图表包的源头在 Console，规则也在这里一起管；图表包要单独维护时再把它那几条搬过去。
+#
+# 覆盖范围（#803）：顶层 ls 下的规则对全仓每个路径生效（递归）；下面按目录的键，已有的规则只收紧不放宽，
+# 外部约定名的例外在 `.github` / `.changes` 这两段里单列，不靠放宽全局规则。
+# 例外（名字由外部约定决定，不改名）：
+# - 文档：README / AGENTS / CLAUDE / CHANGELOG / CONTRIBUTING / SECURITY / GLOSSARY(-MAP) / THIRD_PARTY_NOTICES
+#   （GitHub 与各类工具按这些名字认）；`.github/pull_request_template.md` 是 GitHub 固定的模板名；
+#   `.claude/skills/*/SKILL.md` 是 Claude Code 技能的固定入口名。
+# - `.github/ISSUE_TEMPLATE/`：目录名 GitHub 固定为大写；模板文件 `<n>.<name>.yml` 的序号和下划线是约定格式。
+# - `.changes/`：changie 生成的版本号与片段文件名（app-Added-20261022-195800.yaml），由工具决定格式。
+# - `.claude/skills/codebase-design/` 两个文件是 mattpocock/skills 上游原样保留（DEEPENING.md、DESIGN-IT-TWICE.md），
+#   改名会断开和上游的同步，单独列入 ignore。
+# - `design/`：设计稿存档（组件卡目录是 PascalCase，照原稿保留），整个忽略。
+# - 点开头的配置文件（.gitignore、.ls-lint.yml、.changie.yaml 等）不是普通命名的文件，规则只看后面的扩展名。
 ls:
+  # ---- 全仓默认 ----
+  .dir: kebab-case | regex:^\.[a-z0-9]+(-[a-z0-9]+)*$ | regex:^ISSUE_TEMPLATE$
+  .md: kebab-case | regex:^(README|AGENTS|CLAUDE|CHANGELOG|CONTRIBUTING|SECURITY|GLOSSARY|GLOSSARY-MAP|THIRD_PARTY_NOTICES|SKILL|pull_request_template)$
+  .*.md: kebab-case
+  .yml: kebab-case
+  .*.yml: kebab-case
+  .yaml: kebab-case
+  .*.yaml: kebab-case
+  .json: kebab-case
+  .*.json: kebab-case
+  .mjs: kebab-case
+  .*.mjs: kebab-case
+  .cjs: kebab-case
+  .*.cjs: kebab-case
+  .ts: kebab-case
+  .*.ts: kebab-case
+  .tsx: kebab-case | PascalCase
+  .*.tsx: kebab-case | PascalCase
+  .html: kebab-case
+  .*.html: kebab-case
+  .css: kebab-case
+  .sh: kebab-case
+  .py: snake_case
+  .svg: kebab-case
+  .po: kebab-case
+
+  # ---- 按目录的特例（外部约定名） ----
+  .github:
+    ISSUE_TEMPLATE:
+      .yml: kebab-case | regex:^[0-9]+\.[a-z_]+$
+  packages/chart/.github:
+    ISSUE_TEMPLATE:
+      .yml: kebab-case | regex:^[0-9]+\.[a-z_]+$
+  .changes:
+    .md: regex:^(header\.tpl|[0-9]+\.[0-9]+\.[0-9]+)$
+    unreleased:
+      .yaml: regex:^(app|chart|market)-(Added|Changed|Removed|Fixed)-[0-9]+-[0-9]+$
+
+  # ---- 以下为改造前已有的规则（保持不变，只许收紧） ----
   src:
     .dir: kebab-case
     .ts: kebab-case
@@ -61,7 +114,18 @@ ls:
     .*.ts: kebab-case
 
 ignore:
-  - node_modules
+  - '**/node_modules'
   - .git
+  - design
+  - .scratchpad
+  # 构建与测试产物（.gitignore 里已排除，本地生成后 ls-lint 也会扫到，产物文件名由工具决定）
+  - '**/dist'
+  - '**/test-results'
+  - '**/playwright-report'
+  - '**/blob-report'
+  - '**/.vitest'
+  - '**/release'
   - packages/chart/e2e/__screenshots__
   - e2e/__screenshots__
+  - .claude/skills/codebase-design/DEEPENING.md
+  - .claude/skills/codebase-design/DESIGN-IT-TWICE.md
