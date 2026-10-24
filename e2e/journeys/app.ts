@@ -39,3 +39,9 @@ export async function openAndConnect(page: Page) {
   await page.getByRole('button', { name: '连接模拟行情' }).click()
   await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
 }
+
+/** 把这条流程的车道和浏览器的时钟一起拨到 time（服务那头先拨，返回时该推的行情已经在路上）。 */
+export async function setTime(page: Page, lane: Lane, time: number) {
+  await lanes.setTime(lane, time)
+  await page.clock.setFixedTime(time)
+}
