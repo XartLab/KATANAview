@@ -16,7 +16,7 @@ concurrency:
 # 在哪跑由仓库变量定（装法见 docs/contributing/ci-runner.md）：
 # - 门禁读 RUNS_ON：不设是 GitHub 的 ubuntu-latest；设成 ["self-hosted","katana"] 就可在 Linux 或原生 Windows 自托管 runner 上跑，不用 Docker。
 # - 浏览器测试要在 Playwright 镜像（容器）里跑，读 RUNS_ON_DOCKER，只派给装了 Docker、打了 docker 标签的那台；不设就跟门禁一样读 RUNS_ON。
-# - CI_5070X_ENABLED=true 时全部发给 5070X 的 ARC 池（ARC 池只认池名当标签）：门禁、汇总浏览器报告走 ci-5070x-linux，浏览器分片走 ci-5070x-docker。
+# - CI_5070X_ENABLED=true 时全部发给专用 ARC 池（ARC 池只认池名当标签）：门禁、汇总浏览器报告走 ci-5070x-linux，浏览器分片走 ci-5070x-docker。
 #   PR 也发：2026-10-22 修好 runner 组后，探针 PR #505 的 ci-5070x-linux 任务十几秒就接，ci-5070x-docker 的 4 片全过、没再失联。
 # - fork 来的 PR 一律走 GitHub 托管的 ubuntu-latest、装包走 npm 官方源，不读上面任何变量：自托管 runner 会执行 PR 里的代码，
 #   不让外部代码上自己的机器（#767）。scripts/ci-routing.test.ts 检查每个 runs-on 与装包源都先过这道判断。
