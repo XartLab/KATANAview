@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PaneInfo } from '@katanaview/chart'
-import { t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { PanelContext } from '../kit/types'
 import { dataWindowModel } from './data-window'
@@ -16,6 +16,8 @@ import type { LegendValues } from './LiveChart'
 //   （光标菜单里的「长按显示数值浮窗」，照 TradingView 的 Cursors 菜单）。拿着绘图工具时不出（按住是在画）。
 // - 悬停卡：指针在指标的线上或图例的指标行上停 REST_MS 就弹出；换到别的线、别的行先收起再重新计时，离开就收。浮动数据窗出着时不弹。
 // 指针事件挂在绘图区上（图例也在里面），只读不拦：引擎照样拿到拖动、十字线。
+// 浮动数据窗只在绘图区（K 线与指标所在的格子）里长按才出：价格轴、时间轴上按住是拖动缩放，不挡。
+// 按住时窗口失焦或指针被收走（切走窗口、系统手势），按松开处理，浮窗不留在图上。
 
 type Target =
   | { kind: 'line'; layer: string; key: string; at: Point }
@@ -51,6 +53,7 @@ export function ChartHover({
   code: string | null
 }) {
   const { settings, instance } = ctx
+  const { t } = useLingui()
   /** 长按中光标的位置（相对绘图区）；没在长按是 null。 */
   const [held, setHeld] = useState<Point | null>(null)
   /** 悬停卡指着什么、停够了没有。 */
@@ -141,6 +144,10 @@ export function ChartHover({
     setCard(null)
     if (!plot || event.button !== 0 || armed || settings.valuesTooltip === false) return
     if (!(event.target instanceof Element) || !event.target.closest('.kc-live-chart')) return
+    const api = liveCharts.get(instance.id)
+    if (!api) return
+    const chartBox = api.element.getBoundingClientRect()
+    if (api.regionAt(event.clientX - chartBox.left, event.clientY - chartBox.top).kind !== 'plot') return
     pressAt.current = relative(plot.getBoundingClientRect(), event)
     holdTimer.current = window.setTimeout(() => {
       holdTimer.current = null
@@ -172,7 +179,11 @@ export function ChartHover({
     // 松开可能落在图外（按住拖出去了），在整个页面上收。
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
+    window.addEventListener('blur', up)
+    plot.addEventListener('lostpointercapture', up, true)
     return () => {
+      window.removeEventListener('blur', up)
+      plot.removeEventListener('lostpointercapture', up, true)
       plot.removeEventListener('pointermove', move)
       plot.removeEventListener('pointerdown', down)
       plot.removeEventListener('pointerleave', leave)

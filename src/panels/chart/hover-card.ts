@@ -7,6 +7,8 @@ import { layerTitle, layerValues } from './readout'
 // 图上跟着光标的两样东西的取值与摆放（组件在 ChartHover.tsx）：
 // - 悬停卡：照 OpenMarket 的 Hover card（2026-10-24 读自 https://openmarket.xyz/wrun/llms-full.txt 的「Hover cards」「Legend」两节）。
 //   指针停在指标的线上或图例的指标行上，弹出一张卡：指标名，各条线在这一根上的名字与值；卡边用指着的那条线在这一根的颜色。
+//   取舍：OpenMarket 没声明卡片内容时默认只写指着的那一条输出（它的 tooltip，或名字与值）；我们写整个指标的各条线、指着的那条加粗，
+//   一眼对得上同一指标的其他线（布林带的上中下轨），也跟图例那一行一致。脚本自定义卡片内容（hover / hint / badges）还没有。
 //   线怎么算「指着」照它写的：主图里线离光标 12px 以内，取最近的一条；指标自己的副图里不论远近，取离光标最近的一条（柱状图整列都算）。
 // - 浮动数据窗：照 TradingView 的 Floating data window（2026-10-24 读自其博客「Floating data window under your cursor」）：
 //   在图上按住左键出现在光标下方，内容是数据窗口的那一套；开关在光标菜单里（TradingView 的 Cursors 菜单）。

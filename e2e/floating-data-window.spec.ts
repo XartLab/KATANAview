@@ -136,11 +136,51 @@ test('floating-data-window: 按住左键出现在光标下方，读十字线那�
   expect(Object.keys(rows)).toEqual(['日期', '时间', '开盘', '最高', '最低', '收盘', '涨跌', '成交量'])
   await expect(floating(page).locator('.kc-fdw-title')).toHaveText('SIM1USDT.P · 5m')
 
-  // 按住往左拖（图跟着平移）：浮动数据窗跟着光标走。
+  // 按住往左拖：图真的平移了（可见范围往右挪），浮动数据窗跟着光标走。
+  const range = () => page.evaluate(() => window.panelHarness.chart()!.visibleLogicalRange()!.from)
+  const before = await range()
   await page.mouse.move(bar.x - 80, bar.y + 20, { steps: 4 })
+  await expect.poll(range).toBeGreaterThan(before + 3)
   await expect.poll(async () => (await floating(page).boundingBox())!.x).toBeLessThan(box.left - 60)
   await page.mouse.up()
   await expect(floating(page)).toHaveCount(0)
+})
+
+test('floating-data-window: 拿着绘图工具按住不出，在价格轴上按住不出', async ({ page }) => {
+  await openChart(page)
+  const bar = await barAt(page, 15)
+  // 价格轴上按住是拖动缩放：不出浮窗。
+  const axis = await page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const box = chart.element.getBoundingClientRect()
+    return { x: box.right - 20, y: box.top + 120 }
+  })
+  await page.mouse.move(axis.x, axis.y)
+  await page.mouse.down()
+  await page.waitForTimeout(800)
+  await expect(floating(page)).toHaveCount(0)
+  await page.mouse.up()
+
+  // 拿起趋势线（绘图栏的工具组）：按住是在画，不出浮窗。
+  await page.getByRole('button', { name: '线条 · 通道：趋势线', exact: true }).hover()
+  await page.getByRole('menuitem', { name: '趋势线', exact: true }).click()
+  await expect(page.locator('.kc-chart-armed')).toContainText('单击图表落点')
+  await page.mouse.move(bar.x, bar.y)
+  await page.mouse.down()
+  await page.waitForTimeout(800)
+  await expect(floating(page)).toHaveCount(0)
+  await page.mouse.up()
+})
+
+test('floating-data-window: 按住时窗口失焦，浮窗收起', async ({ page }) => {
+  await openChart(page)
+  const bar = await barAt(page, 15)
+  await page.mouse.move(bar.x, bar.y)
+  await page.mouse.down()
+  await expect(floating(page)).toBeVisible()
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await expect(floating(page)).toHaveCount(0)
+  await page.mouse.up()
 })
 
 test('floating-data-window: 绘图栏光标菜单里的「长按显示数值浮窗」关掉它，动作经 ctx.dispatch 发出', async ({

@@ -442,7 +442,8 @@ export const choice = (ctx: PanelContext, key: string, options: readonly (readon
   }))
 
 /**
- * 浮动数据窗的开关（设置 valuesTooltip，默认开）：照 TradingView 放在光标菜单里（Cursors 菜单的「Values tooltip on long press」），
+ * 浮动数据窗的开关（设置 valuesTooltip，默认开）：照 TradingView 放在光标菜单里。出处：其帮助中心「How to enable/disable floating data tooltip?」
+ * （support/solutions/43000759580，2026-10-24 读）写在左侧工具栏的光标类型菜单里开关；菜单项的英文原名那页正文没写（只在截图里），「待核对」。
  * 我们的光标菜单是工具条「鼠标」、绘图栏「光标」和右键「鼠标 ▸」，三处用这一项。
  */
 export const valuesTooltipEntry = (ctx: PanelContext): MenuEntry => ({

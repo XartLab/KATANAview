@@ -361,7 +361,8 @@ const fields: FieldSpec[] = [
     tab: 'style',
     type: 'bool',
     default: true,
-    tip: '在图上按住左键，光标下方出现一个浮动数据窗：十字线那一根的时间、开高低收、涨跌、量和各指标的值，松开就收（照 TradingView 的 Values tooltip on long press）',
+    // 照 TradingView 的浮动数据窗开关（帮助中心 support/solutions/43000759580：在左侧工具栏的光标类型菜单里开关，2026-10-24 读）；英文原名「待核对」。
+    tip: '在图上按住左键，光标下方出现一个浮动数据窗：十字线那一根的时间、开高低收、涨跌、量和各指标的值，松开就收',
   },
   {
     key: 'showVolume',
