@@ -94,6 +94,11 @@ const float = (key: string, label: string, value: number, min: number, max: numb
   max,
   step,
 })
+/** 水平线的位置（超买超卖、零轴）：改线不改指标值，所以图例上不写。 */
+const level = (key: string, label: string, value: number, min: number, max: number): StudyInput => ({
+  ...float(key, label, value, min, max, 1),
+  legend: false,
+})
 const src = (value: Source = 'close'): StudyInput => ({ key: 'source', label: '来源', type: 'source', default: value })
 
 const line = (key: string, title: string, values: Series, color: string, extra: Partial<Plot> = {}): Plot => ({
@@ -487,7 +492,13 @@ export const STUDIES: readonly StudyDef[] = [
     short: 'RSI',
     overlay: false,
     precision: 2,
-    inputs: [int('length', '长度', 14), src()],
+    inputs: [
+      int('length', '长度', 14),
+      src(),
+      level('upper', '超买线', 70, 0, 100),
+      level('middle', '中线', 50, 0, 100),
+      level('lower', '超卖线', 30, 0, 100),
+    ],
     compute: (bars, inputs) =>
       out(
         [
@@ -500,11 +511,11 @@ export const STUDIES: readonly StudyDef[] = [
         ],
         {
           levels: [
-            { value: 70, color: MUTED, dashed: true },
-            { value: 50, color: 'rgba(237,230,214,0.18)', dashed: true },
-            { value: 30, color: MUTED, dashed: true },
+            { value: n(inputs, 'upper'), color: MUTED, dashed: true },
+            { value: n(inputs, 'middle'), color: 'rgba(237,230,214,0.18)', dashed: true },
+            { value: n(inputs, 'lower'), color: MUTED, dashed: true },
           ],
-          levelBands: [{ from: 30, to: 70, color: 'rgba(154,111,224,0.07)' }],
+          levelBands: [{ from: n(inputs, 'lower'), to: n(inputs, 'upper'), color: 'rgba(154,111,224,0.07)' }],
         },
       ),
   },
@@ -545,7 +556,13 @@ export const STUDIES: readonly StudyDef[] = [
     short: 'Stoch',
     overlay: false,
     precision: 2,
-    inputs: [int('k', '%K 长度', 14), int('smooth', '%K 平滑', 1), int('d', '%D 平滑', 3)],
+    inputs: [
+      int('k', '%K 长度', 14),
+      int('smooth', '%K 平滑', 1),
+      int('d', '%D 平滑', 3),
+      level('upper', '超买线', 80, 0, 100),
+      level('lower', '超卖线', 20, 0, 100),
+    ],
     compute: (bars, inputs) => {
       const { high, low, close } = cols(bars)
       let k: Series = new Array(bars.length).fill(null)
@@ -559,10 +576,10 @@ export const STUDIES: readonly StudyDef[] = [
       }
       return out([line('k', '%K', k, BLUE), line('d', '%D', d, ORANGE)], {
         levels: [
-          { value: 80, color: MUTED, dashed: true },
-          { value: 20, color: MUTED, dashed: true },
+          { value: n(inputs, 'upper'), color: MUTED, dashed: true },
+          { value: n(inputs, 'lower'), color: MUTED, dashed: true },
         ],
-        levelBands: [{ from: 20, to: 80, color: 'rgba(60,134,216,0.06)' }],
+        levelBands: [{ from: n(inputs, 'lower'), to: n(inputs, 'upper'), color: 'rgba(60,134,216,0.06)' }],
       })
     },
   },
@@ -572,7 +589,12 @@ export const STUDIES: readonly StudyDef[] = [
     short: 'CCI',
     overlay: false,
     precision: 2,
-    inputs: [int('length', '长度', 20)],
+    inputs: [
+      int('length', '长度', 20),
+      level('upper', '超买线', 100, -1000, 1000),
+      level('middle', '零轴', 0, -1000, 1000),
+      level('lower', '超卖线', -100, -1000, 1000),
+    ],
     compute: (bars, inputs) => {
       const { high, low, close } = cols(bars)
       return out(
@@ -586,11 +608,11 @@ export const STUDIES: readonly StudyDef[] = [
         ],
         {
           levels: [
-            { value: 100, color: MUTED, dashed: true },
-            { value: 0, color: 'rgba(237,230,214,0.18)', dashed: true },
-            { value: -100, color: MUTED, dashed: true },
+            { value: n(inputs, 'upper'), color: MUTED, dashed: true },
+            { value: n(inputs, 'middle'), color: 'rgba(237,230,214,0.18)', dashed: true },
+            { value: n(inputs, 'lower'), color: MUTED, dashed: true },
           ],
-          levelBands: [{ from: -100, to: 100, color: 'rgba(31,163,187,0.06)' }],
+          levelBands: [{ from: n(inputs, 'lower'), to: n(inputs, 'upper'), color: 'rgba(31,163,187,0.06)' }],
         },
       )
     },
@@ -601,7 +623,7 @@ export const STUDIES: readonly StudyDef[] = [
     short: 'MFI',
     overlay: false,
     precision: 2,
-    inputs: [int('length', '长度', 14)],
+    inputs: [int('length', '长度', 14), level('upper', '超买线', 80, 0, 100), level('lower', '超卖线', 20, 0, 100)],
     compute: (bars, inputs) => {
       const { high, low, close, volume } = cols(bars)
       return out(
@@ -615,10 +637,10 @@ export const STUDIES: readonly StudyDef[] = [
         ],
         {
           levels: [
-            { value: 80, color: MUTED, dashed: true },
-            { value: 20, color: MUTED, dashed: true },
+            { value: n(inputs, 'upper'), color: MUTED, dashed: true },
+            { value: n(inputs, 'lower'), color: MUTED, dashed: true },
           ],
-          levelBands: [{ from: 20, to: 80, color: 'rgba(217,82,124,0.06)' }],
+          levelBands: [{ from: n(inputs, 'lower'), to: n(inputs, 'upper'), color: 'rgba(217,82,124,0.06)' }],
         },
       )
     },

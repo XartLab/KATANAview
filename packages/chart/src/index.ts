@@ -73,6 +73,7 @@ export {
   type Bar,
   type BidAsk,
   type ButtonsMode,
+  type WheelMode,
   type ChartColors,
   type ChartMouseEvent,
   type ChartOptions,

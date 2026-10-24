@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Drawings are saved with the workspace.** Lines and other drawings on a chart are saved with the workspace, per symbol: switch to another symbol and back, or close and reopen the console, and they are still there. Drawings made before this version were never saved and are not restored."
+time: 2026-10-24T21:45:00Z

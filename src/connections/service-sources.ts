@@ -12,6 +12,7 @@
 // 回放：服务不持有回放的状态，前端把时钟参数（Replay 的子集，rev 单调）同步给服务，每个线程各发各的（同一组参数，服务只收更大的 rev，
 // 所以几个线程重发无害）；同步排在这个线程后面的请求前面，同一条连接先进先出，所以带 replay 的请求到服务时那一段回放一定登记过了。
 
+import { now } from './clock'
 import {
   createRemoteSource,
   endReplay,
@@ -109,7 +110,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
           ? info.note
           : `${info.note}（${info.state === 'needs_setup' ? '还没配置' : '现在不可用'}）`,
       feed: () => remote.feed,
-      now: () => Date.now(),
+      now,
       replay: false,
       firstTime: info.firstTime,
       directory: remote.directory ?? (() => Promise.reject(new Error(missingOf(info).directory ?? NO_DIRECTORY))),

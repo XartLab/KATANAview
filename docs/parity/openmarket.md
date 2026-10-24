@@ -12,8 +12,8 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
-| 1. Panels（面板、终端与小组件） | 78 | 31 | 25 | 17 | 5 | 0 |
-| 2. Charting（图表） | 70 | 4 | 31 | 22 | 13 | 0 |
+| 1. Panels（面板、终端与小组件） | 78 | 33 | 25 | 15 | 5 | 0 |
+| 2. Charting（图表） | 70 | 5 | 30 | 22 | 13 | 0 |
 | 3. Workspace（工作区、布局、同步、快捷键） | 21 | 5 | 9 | 7 | 0 | 0 |
 | 4. Alerts and notifications（告警与通知） | 16 | 5 | 2 | 9 | 0 | 0 |
 | 5. Trading（交易） | 9 | 0 | 1 | 1 | 7 | 0 |
@@ -24,7 +24,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
 | 11. wrun 示例库（Cookbook）与图上输出 | 100 | 4 | 12 | 29 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 4 | 9 | 4 | 0 |
-| **合计** | **414** | **56** | **89** | **159** | **107** | **3** |
+| **合计** | **414** | **59** | **88** | **157** | **107** | **3** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -35,7 +35,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P01 | Terminal / Show Terminal | 终端区，可显示/隐藏（顶栏 Show Terminal；终端标签 Orderbook、Workspace、Alerts、Narratives、Markets） | 部分 | 没有可开合的终端区；同类面板直接放进分格工作区（`src/workspace/`）；Alerts、订单簿类面板有，Narratives、Markets 没有 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P02 | Widget Menu / Add widget | 添加小组件（加号开 Widget Menu、底部 Add widget 条、已加数量计数、Clear all） | 部分 | 顶栏「+ › 新面板」与空格子「选择一个面板」（`shell/AddMenu.tsx`、`workspace/PaneFrame.tsx`）；格子菜单「关闭所有」≈ Clear all；缺加号旁的数量计数（只在工作区管理里显示面板数） | [#886] | https://openmarket.xyz/learn/core/terminal/overview ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P03 | Widget picker 名单 | 小组件选择器里的 8 个组件（Orderbook、OB Delta、Order DOM、Volume/Liquidity/Market Stats、Tape、Trade & Liquidations） | 部分 | 有 7 个：订单簿 Delta、市场深度（= Order DOM）、成交量 / 流动性 / 市场统计、智能磁带（= Tape）、成交与强平（`panels/catalog.ts`）；缺独立的 Orderbook 组件 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| P04 | 拖动 / 缩放 / 复制 / 关闭 | 小组件网格操作（拖标题移动、拖角缩放、复制并排或上下、关闭；统计类每种限 1 个；新工作区默认带 Volume Stats、Liquidity Stats、Tape） | 部分 | 拖格子头或标签停靠到四边 / 合并为标签、拖分隔条改大小、克隆、关闭都有（`WorkspaceCanvas.tsx`、`workspace/model.ts`）；克隆固定放右侧；统计类不限 1 个（有意放开）；第一次打开的工作区是默认版面（图表 + 右侧自选与深度 + 底部仓位与订单，`workspace/model.ts` 的 `defaultLayout`），新标签是两个空格子 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/learn/core/terminal/overview |
+| P04 | 拖动 / 缩放 / 复制 / 关闭 | 小组件网格操作（拖标题移动、拖角缩放、复制并排或上下、关闭；统计类每种限 1 个；新工作区默认带 Volume Stats、Liquidity Stats、Tape） | 部分 | 拖格子头或标签停靠到四边 / 合并为标签、拖分隔条改大小、克隆、关闭都有（`WorkspaceCanvas.tsx`、`workspace/model.ts`）；克隆固定放右侧；统计类不限 1 个（有意放开）；第一次打开的工作区是默认版面（图表 + 右侧自选与深度 + 底部智能磁带、市场统计，仓位与订单在同一格后面的标签（#778），`workspace/model.ts` 的 `defaultLayout`），新标签是两个空格子 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/learn/core/terminal/overview |
 | P05 | 小组件数量上限 | 每个工作区可停靠的组件数（Free 3，Plus 10） | 没有 | 不分级；上限是 16 格 × 每格 8 个（`workspace/model.ts` MAX_PANES、MAX_WIDGETS_PER_PANE）。建议不做：开源无分级 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P06 | Panels menu | 面板菜单（顶栏按钮缺失时从这里开，图钉钉回顶栏；含 Watchlist、Editor） | 有 | 「+ › 新面板」目录按 工具 / 面板 / 终端 分组，目录项图钉钉到顶栏（`AddMenu.tsx`、`App.tsx` pinned，最多 6 个）；Editor 入口在但未实装（见 P12） | — | https://openmarket.xyz/learn/core/terminal/watchlist ；https://openmarket.xyz/wrun/getting-started/the-editor |
 | P07 | 侧面板排列 | 图表旁的侧面板（拖标题重排、拖边缘改宽；开合与宽度按工作区保存） | 有 | 分格布局：拖格子头重排停靠、拖分隔条改宽，布局与比例随工作区存（`split-tree.ts`、`workspace/model.ts`） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
@@ -63,10 +63,10 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P24 | 行显示 | 每行内容（收藏星、Logo、名称、P/S/D/O 字母；悬停计价币、到期、笔记、告警；不适用显示短横；价格闪烁） | 部分 | Logo + 交易所角标、名称、P/S/D/O、悬停显示代码 / 交易所 / 类型 / 计价、铃铛与条数、「—」、涨绿跌红闪烁都有；缺收藏星、到期、笔记 | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P25 | Sections | 分组（Move to section、按分组显示、组头之间拖行、折叠、改名） | 没有 | 列表项只有品种（`kit/watchlists.ts` WatchlistItem 只有 symbol） | [#468] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P26 | Group chip | 分组方式（按 section、asset type、venue、market type、crypto sector） | 没有 | 只有筛选 chip，没有分组显示 | [#468] | https://openmarket.xyz/learn/core/terminal/watchlist |
-| P27 | Σ summary row | 汇总行（循环 Min、Max、Avg、Median） | 没有 | 无 | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
-| P28 | Row mode | 行模式（Normal / Aggregated 同币多市场合一行） | 没有 | 无 | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
+| P27 | Σ summary row | 汇总行（循环 Min、Max、Avg、Median） | 有 | 自选表尾的 Σ 行，点左边的字循环 Min / Max / Avg / Median，对 24h 涨跌、成交额、持仓量、资金费率汇总（价格不汇总）；设置里可关（`WatchlistTable.tsx`、`watchlist-model.ts` summarize） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
+| P28 | Row mode | 行模式（Normal / Aggregated 同币多市场合一行） | 有 | 设置「行模式」：合并时同币多市场合成一行（行情取成交额最大的市场，成交额与持仓量相加，品种名后标 ×N；删除、复制、移动对背后全部品种生效）（`aggregateRows`） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P29 | 排序 / Manual order | 排序与手动顺序（点列头排序、再点反向、每列表记住；Manual order 拖行或 Alt+Up/Down） | 部分 | 点列头排序、再点反向、第三下回到加入顺序，按列表记住（`watchlist-model.ts`、watchlist `sort` 动作）；不能拖行或 Alt+Up/Down 手动排 | [#704] | https://openmarket.xyz/learn/core/terminal/watchlist |
-| P30 | Table settings | 表格设置（列分组并可重排；Compact/Comfortable；Reset columns；colour rules；Logo；Hotbar；列表排序；+N） | 部分 | 齿轮里开关列、改宽、排顺序，行距宽松 / 紧凑（面板 kit 列设置 + `density`）；缺列分组、Reset columns、颜色规则、Logo 开关、Hotbar、+N（窄时横向滚动） | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
+| P30 | Table settings | 表格设置（列分组并可重排；Compact/Comfortable；Reset columns；colour rules；Logo；Hotbar；列表排序；+N） | 部分 | 齿轮里开关列、改宽、排顺序，行距宽松 / 紧凑（面板 kit 列设置 + `density`）；另有 Logo 开关、汇总行开关、行样式；缺列分组、Reset columns、颜色规则、Hotbar、+N（窄时横向滚动） | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P31 | 搜索与过滤 | 过滤条（名称搜索；Asset class、Exchanges、Market type、Favourites only；窄时收进 Filters） | 部分 | 名称搜索框 + 资产类、交易所、市场类型三个筛选 chip（`watchlist-filters.ts`），窄时进 ⋮ 菜单；缺 Favourites only；资产类分法不同（无 TradFi / Predictions） | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P32 | Flags | 旗标（7 色、跟随品种出现在所有列表、可命名） | 没有 | 无 | [#703] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P33 | Note… | 品种笔记（≤500 字符，图标与悬停） | 没有 | 无 | [#703] | https://openmarket.xyz/learn/core/terminal/watchlist |
@@ -220,7 +220,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C61 | Color themes（8） | 配色主题（8 套；按浏览器语言选起始；改背景、K 线、指标色板、盘口色；实时重绘） | 没有 | 无全局主题；Heatmap 有 15 套色板、市场深度有 2 个主题，只作用于各自面板 | [#875] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | C62 | Advanced Settings → Main → Style | 单图配色覆盖（右键 Settings 或图例齿轮；背景、K 线、量色、网格 4 种；重置） | 部分 | 设置「样式」页：背景、上涨 / 下跌实体边框影线、网格 4 种，每节「重置」（`chart/spec.tsx`、`kit/SettingsContent.tsx`）；网格颜色与透明度在设置 › 画布；缺成交量颜色；品种图例行没有齿轮 | [#869] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | C63 | 保存位置 | 设置存哪里（明暗与主题存账号；单图覆盖存工作区；无保存按钮） | 部分 | 单图设置随工作区自动存在本机，无需保存；没有主题，也没有账号同步 | [#874] | https://openmarket.xyz/learn/charting/themes-and-appearance |
-| C64 | Hyperzoom | 平移缩放（改进的平移缩放；右键拖动平移） | 部分 | 惯性拖动、缓动缩放、触控板与滚轮区分（`packages/chart` 交互）；没有右键拖动平移 | [#835] | https://openmarket.xyz/blog/qol-updates |
+| C64 | Hyperzoom | 平移缩放（改进的平移缩放；右键拖动平移） | 有 | 惯性拖动、缓动缩放、触控板与滚轮区分、右键拖动平移（右键单击仍弹菜单）（`packages/chart` 交互，e2e/chart-navigation.spec.ts） | — | https://openmarket.xyz/blog/qol-updates |
 | C65 | Economic series on chart | 宏观数据上图（5,600+ 序列 / 40 家发布方） | 等后端 | 差经济数据源 | [#634] | https://openmarket.xyz/learn/getting-started/first-chart ；https://openmarket.xyz/ |
 | C66 | News markers on chart | 新闻上图（News 的 On chart 设置） | 等后端 | 没有；差新闻数据 | [#636] | https://openmarket.xyz/learn/core/terminal/news-feed |
 | C67 | Options indicators on chart | 期权指标上图（12 个，见 10） | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/learn/options |
@@ -772,7 +772,6 @@ API 文档：
 [#832]: https://github.com/XartLab/KatanaConsole/issues/832
 [#833]: https://github.com/XartLab/KatanaConsole/issues/833
 [#834]: https://github.com/XartLab/KatanaConsole/issues/834
-[#835]: https://github.com/XartLab/KatanaConsole/issues/835
 [#837]: https://github.com/XartLab/KatanaConsole/issues/837
 [#838]: https://github.com/XartLab/KatanaConsole/issues/838
 [#839]: https://github.com/XartLab/KatanaConsole/issues/839
