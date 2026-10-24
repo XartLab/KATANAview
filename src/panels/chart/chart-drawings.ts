@@ -2,39 +2,40 @@
 import type { Drawing, DrawingLayer } from '@katanaview/chart'
 
 // 图上的绘图（#156）：每张图一个绘图层（引擎的 drawingLayer），快捷键（Esc、Delete）和对象树经这里找到它。
-// 画好的图形按「面板 + 品种」记在这次运行里，换品种、重连再回来还在；存进工作区是下一步。
+// 画好的图形按品种存进面板（工作区存档，照 TradingView 布局里按品种存画图，#694），存的事由挂绘图层的一方给的 keep 做。
 
 export const drawingLayers = new Map<string, DrawingLayer>()
 
-const kept = new Map<string, readonly Drawing[]>()
-/** 每张图现在挂着的绘图层画的是哪个品种：对象树改了绘图，要按它记回去。 */
-const liveSymbol = new Map<string, string>()
+/** 每张图把改过的绘图存回去的办法（挂绘图层时给）：对象树改了绘图也走它。 */
+const keepers = new Map<string, (drawings: readonly Drawing[]) => void>()
 const listeners = new Map<string, Set<() => void>>()
 
-const keyOf = (panel: string, symbol: string) => `${panel}\u0000${symbol}`
-
-export function keptDrawings(panel: string, symbol: string): readonly Drawing[] {
-  return kept.get(keyOf(panel, symbol)) ?? []
+const notify = (panel: string) => {
+  for (const listener of listeners.get(panel) ?? []) listener()
 }
 
-export function keepDrawings(panel: string, symbol: string, drawings: readonly Drawing[]): void {
-  if (drawings.length === 0) kept.delete(keyOf(panel, symbol))
-  else kept.set(keyOf(panel, symbol), drawings)
-  for (const listener of listeners.get(panel) ?? []) listener()
+/** 绘图层改了绘图（落点、拖完、删除）：存下来，通知对象树。 */
+export function drawingsChanged(panel: string, drawings: readonly Drawing[]): void {
+  keepers.get(panel)?.(drawings)
+  notify(panel)
 }
 
 /** 挂上 / 卸下一张图的绘图层（use-drawings 调）。 */
-export function attachDrawingLayer(panel: string, symbol: string, layer: DrawingLayer): void {
+export function attachDrawingLayer(
+  panel: string,
+  layer: DrawingLayer,
+  keep: (drawings: readonly Drawing[]) => void,
+): void {
   drawingLayers.set(panel, layer)
-  liveSymbol.set(panel, symbol)
-  for (const listener of listeners.get(panel) ?? []) listener()
+  keepers.set(panel, keep)
+  notify(panel)
 }
 
 export function detachDrawingLayer(panel: string, layer: DrawingLayer): void {
   if (drawingLayers.get(panel) !== layer) return
   drawingLayers.delete(panel)
-  liveSymbol.delete(panel)
-  for (const listener of listeners.get(panel) ?? []) listener()
+  keepers.delete(panel)
+  notify(panel)
 }
 
 const NONE: readonly Drawing[] = []
@@ -58,11 +59,10 @@ export function subscribeDrawings(panel: string, listener: () => void): () => vo
 /** 对象树改一个绘图：换进绘图层、记下来。图没挂绘图层时什么也不做。 */
 function replaceDrawings(panel: string, next: (list: readonly Drawing[]) => readonly Drawing[]): void {
   const layer = drawingLayers.get(panel)
-  const symbol = liveSymbol.get(panel)
-  if (!layer || symbol === undefined) return
+  if (!layer) return
   const drawings = next(layer.drawings())
   layer.setDrawings(drawings)
-  keepDrawings(panel, symbol, drawings)
+  drawingsChanged(panel, drawings)
 }
 
 export function patchDrawing(panel: string, id: string, patch: { hidden?: boolean; locked?: boolean }): void {

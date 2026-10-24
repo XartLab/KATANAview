@@ -2653,7 +2653,8 @@ button.kc-object-name:hover {
   --wl-row: 26px;
 }
 .kc-wl-head,
-.kc-wl-row {
+.kc-wl-row,
+.kc-wl-sum {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
@@ -2665,6 +2666,35 @@ button.kc-object-name:hover {
   height: 26px;
   border-bottom: 1px solid var(--line-100);
   background: var(--bg-100);
+}
+.kc-wl-head[hidden] {
+  display: none;
+}
+/* Σ 汇总行：吸在表尾，点左边的字换统计。 */
+.kc-wl-sum {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  height: 26px;
+  border-top: 1px solid var(--line-100);
+  background: var(--bg-100);
+  cursor: default;
+}
+.kc-wl-sum-stat {
+  border: 0;
+  background: none;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  cursor: pointer;
+}
+.kc-wl-sum-stat:hover {
+  color: var(--ink-100);
+}
+.kc-wl-merged {
+  margin-left: 4px;
+  color: var(--ink-300);
+  font-style: normal;
+  font-size: var(--text-micro-size);
 }
 .kc-wl-col {
   display: flex;
@@ -2694,10 +2724,12 @@ button.kc-object-name:hover {
 }
 /* 左右对齐线：第一列的左边、最后一列的右边取 --inset-x，跟标题栏、工具条、搜索框落在同一条线上；中间的格子只留 --space-2。 */
 .kc-wl-row > :first-child,
+.kc-wl-sum > :first-child,
 .kc-wl-head > :first-child button {
   padding-left: var(--inset-x);
 }
 .kc-wl-row > :last-child,
+.kc-wl-sum > :last-child,
 .kc-wl-head > :last-child button {
   padding-right: var(--inset-x);
 }

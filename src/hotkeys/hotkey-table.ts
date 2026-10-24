@@ -81,14 +81,20 @@ export const HOTKEYS = [
     keys: ['Alt+Shift+ArrowRight'],
   },
   // 读数模式（#474）：绘图区聚焦时 Enter 进入，←/→ 逐根移十字线并读出，Esc 退出（Esc 是下面的 chart.cancelTool）。
-  // 模式外只有 Enter 有用，Home / End / PageUp / PageDown 不拦；模式内 ←/→ 是上面的 chart.scrollLeft / scrollRight 改成逐根读。
+  // 模式外 PageUp / PageDown 翻一屏（ATAS X 的 Navigation，#835），Home / End 不拦；模式内 ←/→ 是上面的 chart.scrollLeft / scrollRight 改成逐根读。
   { id: 'chart.readout.toggle', name: '读数模式：进入 / 退出', category: 'chart', scope: 'chart', keys: ['Enter'] },
   { id: 'chart.readout.first', name: '读数模式：第一根可见', category: 'chart', scope: 'chart', keys: ['Home'] },
   { id: 'chart.readout.last', name: '读数模式：最新一根', category: 'chart', scope: 'chart', keys: ['End'] },
-  { id: 'chart.readout.back10', name: '读数模式：向左 10 根', category: 'chart', scope: 'chart', keys: ['PageUp'] },
+  {
+    id: 'chart.readout.back10',
+    name: '向左翻一屏（读数模式里是向左 10 根）',
+    category: 'chart',
+    scope: 'chart',
+    keys: ['PageUp'],
+  },
   {
     id: 'chart.readout.forward10',
-    name: '读数模式：向右 10 根',
+    name: '向右翻一屏（读数模式里是向右 10 根）',
     category: 'chart',
     scope: 'chart',
     keys: ['PageDown'],

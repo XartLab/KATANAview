@@ -144,6 +144,7 @@ describe('画布设置页', () => {
       ...canvasFields.map((field) => field.key),
       'navButtons',
       'paneButtons',
+      'wheelMode',
     ])
     const keys = chartSpec.fields.map((field) => field.key)
     expect(new Set(keys).size).toBe(keys.length)

@@ -18,14 +18,20 @@ import {
   simDatasetSpecs,
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
-import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire'
+import { CAPABILITY_IDS, type ServedSource, type ServiceClock, type SourceInfo } from '@katanaview/market/wire'
 import type { SourceAdapter } from '../sources.ts'
 
 export const SIM_SOURCE_ID = 'sim'
 
-export function simSourceInfo(): SourceInfo {
+/** 只给 K 线的数据源缺的这几项（逐笔、盘口、盘口历史，和由它们算出来的）；测试车道的 barsOnly 用（#970）。 */
+const BARS_ONLY_MISSING = ['trades', 'tradeQuotes', 'liquidations', 'depth', 'depthHistory', 'volumeAtPrice'] as const
+
+export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {}): SourceInfo {
   const capabilities: SourceInfo['capabilities'] = {}
   for (const id of CAPABILITY_IDS) capabilities[id] = id === 'bars' ? { ok: true, intervals: 'all' } : { ok: true }
+  if (barsOnly)
+    for (const id of BARS_ONLY_MISSING)
+      capabilities[id] = { ok: false, reason: { code: 'source_unsupported', text: '这个模拟数据源只提供 K 线' } }
   // 模拟市场没有账户：不假装有（不画假数据）。
   for (const id of ['account', 'trading'] as const)
     capabilities[id] = { ok: false, reason: { code: 'source_unsupported', text: '模拟行情没有账户' } }
@@ -42,12 +48,24 @@ export function simSourceInfo(): SourceInfo {
   }
 }
 
-export function simAdapter(): SourceAdapter {
-  const info = simSourceInfo()
+const resampled = (clock: ServiceClock) => withResample(createSimFeed(clock), { native: () => 'all' })
+
+/** 只留 K 线的两个方法：逐笔、盘口这些可选方法不在对象上，跟前端对「没有就不提供」的约定一致。 */
+const barsOnlyFeed = (full: NonNullable<ServedSource['feed']>): NonNullable<ServedSource['feed']> => ({
+  getBars: (request) => full.getBars(request),
+  subscribeBars: (request, onBar, onStatus, onReset) => full.subscribeBars(request, onBar, onStatus, onReset),
+})
+
+/**
+ * barsOnly：同一个 sim 数据源，只留 K 线——能力声明如实写缺逐笔与盘口，数据源对象上也没有对应的方法。
+ * 只有测试车道开得出来（dev/lanes.ts），用来走「数据源只有 K 线」的流程（J01 第 5 步）。
+ */
+export function simAdapter({ barsOnly = false }: { barsOnly?: boolean } = {}): SourceAdapter {
+  const info = simSourceInfo({ barsOnly })
   return {
     info: () => info,
     open: (clock) => ({
-      feed: withResample(createSimFeed(clock), { native: () => 'all' }),
+      feed: barsOnly ? barsOnlyFeed(resampled(clock)) : resampled(clock),
       directory: async () => loadSimDirectory(clock),
       subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes, clock),
       query: (dataset, params) =>

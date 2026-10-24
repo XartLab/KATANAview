@@ -304,6 +304,9 @@ export type LineStyle = 'solid' | 'dashed' | 'dotted'
 /** 极值标注：off 不标；basic 标可见范围的最高最低价；advanced 标波段高低点。 */
 export type MaximaMode = 'off' | 'basic' | 'advanced'
 /** 图上按钮的显示方式（照 TradingView 的 Canvas › Buttons）：always 总是显示；hover 指针在图上（窗格按钮：在那一格上）才显示；hidden 不画。 */
+/** 滚轮做什么，见 ChartOptions.wheelMode。 */
+export type WheelMode = 'zoom' | 'scroll' | 'zoomXY'
+
 export type ButtonsMode = 'always' | 'hover' | 'hidden'
 
 export type ChartColors = {
@@ -524,6 +527,12 @@ export type ChartOptions = {
    */
   buttons: { navigation: ButtonsMode; pane: ButtonsMode }
   /**
+   * 滚轮做什么（照 ATAS X 的 Mouse wheel：Zoom / Scroll / ZoomXY，2026-10-24 读自其 KB-crosshair 页）：zoom 缩放时间轴（默认，TradingView / OpenMarket 的做法）；
+   * scroll 滚轮平移，按住 Ctrl 才缩放；zoomXY 缩放时间轴的同时把鼠标所在窗格的价格轴也按同样的倍数拉伸。
+   * 触控板横滑平移与捏合缩放不受影响；指针在价格轴上时滚轮仍只拉伸价格。
+   */
+  wheelMode: WheelMode
+  /**
    * 昨收（照 TradingView 的 Previous day close price，价格轴的标签与线各自能开，默认关）：最新一根所在 UTC 日的前一日最后一根的收盘价，
    * 日线以上的周期只有日线有（上一根的收盘），3 日、周、月没有。交易所日历（#193）做出来之前「一天」按 UTC 0 点切。
    */
@@ -636,6 +645,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   bidAsk: 'off',
   watermark: null,
   buttons: { navigation: 'hover', pane: 'hover' },
+  wheelMode: 'zoom',
   prevClose: 'off',
   sessionBreaks: false,
   intervalMs: null,

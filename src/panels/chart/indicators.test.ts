@@ -45,6 +45,9 @@ describe('图层与指标引擎', () => {
     expect(inputs.map((input) => [input.key, input.type])).toEqual([
       ['length', 'number'],
       ['source', 'enum'],
+      ['upper', 'number'],
+      ['middle', 'number'],
+      ['lower', 'number'],
     ])
     expect(layerInputs({ id: 'l', ref: 'absorption', hidden: false })).toBe('要逐笔成交，下一步做')
   })

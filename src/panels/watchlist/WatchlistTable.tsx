@@ -34,9 +34,15 @@ import {
   formatPrice,
   moveCursor,
   nextSort,
+  nextStat,
   priceMoves,
+  summarize,
+  SUMMARY_COLUMNS,
+  SUMMARY_LABEL,
+  SUMMARY_STATS,
   type ColumnId,
   type Selection,
+  type SummaryStat,
   type WatchRow,
 } from '../kit/watchlist-model'
 
@@ -162,7 +168,17 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   /** 上次按菜单键、Shift+F10 的时刻。 */
   const menuKeyAt = useRef(-Infinity)
   const comfortable = ctx.settings.density !== 'compact'
-  const columns = resolveColumns(ctx.spec.columns, ctx.instance.config.columns).filter((column) => column.visible)
+  // 标准行（照 TradingView）：不带列头，一行只写品种、价格、涨跌。
+  const standard = ctx.settings.layout === 'standard'
+  const showLogo = ctx.settings.logo !== false
+  const columns = resolveColumns(ctx.spec.columns, ctx.instance.config.columns).filter(
+    (column) => column.visible && (!standard || ['symbol', 'price', 'change'].includes(column.id)),
+  )
+  const stat: SummaryStat = SUMMARY_STATS.find((item) => item === ctx.settings.summaryStat) ?? 'avg'
+  const showSummary = ctx.settings.summary !== false
+  // 合并行背后有几个市场：删除、复制、移动对它们一起生效。
+  const expand = (refs: readonly string[]) =>
+    refs.flatMap((ref) => rows.find((row) => row.ref === ref)?.members ?? [ref])
   const label = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.label ?? column
   const cursor = selection.cursor !== null && order.includes(selection.cursor) ? selection.cursor : null
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
@@ -194,22 +210,22 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   const remove = (refs: readonly string[]) => {
     if (refs.length === 0) return
     const next = cursorAfterRemove(order, new Set(refs))
-    const result = host.watchlistAction({ type: 'remove', list: list.id, symbols: [...refs] })
+    const all = expand(refs)
+    const result = host.watchlistAction({ type: 'remove', list: list.id, symbols: all })
     if (!result.ok) {
       onMessage(result.message, true)
       return
     }
-    onMessage(`已从「${list.name}」移除 ${refs.length} 个`, false)
+    onMessage(`已从「${list.name}」移除 ${all.length} 个`, false)
     setSelection({ selected: new Set(next === null ? [] : [next]), anchor: next, cursor: next })
   }
   const moveTo = (to: { id: string; name: string }, copy: boolean, refs: readonly string[]) => {
+    const all = expand(refs)
     const result = host.watchlistAction(
-      copy
-        ? { type: 'add', list: to.id, symbols: [...refs] }
-        : { type: 'move', from: list.id, to: to.id, symbols: [...refs] },
+      copy ? { type: 'add', list: to.id, symbols: all } : { type: 'move', from: list.id, to: to.id, symbols: all },
     )
     if (!result.ok) onMessage(result.message, true)
-    else onMessage(result.message ?? `已${copy ? '复制' : '挪'}到「${to.name}」：${refs.length} 个`, false)
+    else onMessage(result.message ?? `已${copy ? '复制' : '挪'}到「${to.name}」：${all.length} 个`, false)
   }
   const sortBy = (column: ColumnId) => {
     const result = host.watchlistAction({ type: 'sort', list: list.id, sort: nextSort(list.sort, column) })
@@ -357,7 +373,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
             tabIndex={0}
             role="grid"
             aria-multiselectable="true"
-            aria-rowcount={rows.length + 1}
+            aria-rowcount={rows.length + 1 + (showSummary ? 1 : 0)}
             aria-label={`自选「${list.name}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，Shift 或 Ctrl 点选多行，右键或 ${hotkeyText('watchlist.contextMenu')} 打开菜单`}
             aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
           />
@@ -367,7 +383,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
         onKeyDown={onKeyDown}
         onContextMenu={onMenu}
       >
-        <div role="row" aria-rowindex={1} className="kc-wl-head">
+        <div role="row" aria-rowindex={1} className="kc-wl-head" hidden={standard}>
           {columns.map((column) => {
             const sorted = list.sort?.column === column.id ? list.sort : null
             const columnId = column.id as ColumnId
@@ -436,18 +452,20 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
                     .join(' · ')
                   return (
                     <div key={column.id} role="gridcell" className="kc-wl-symbol" title={details}>
-                      <span className="kc-wl-logo">
-                        {row.base ? (
-                          <AssetIcon base={row.base} size={comfortable ? 22 : 16} />
-                        ) : (
-                          <span className="kc-wl-logo-blank" />
-                        )}
-                        {venue && (
-                          <span className="kc-wl-venue-mark">
-                            <VenueLogo venue={venue} size={comfortable ? 11 : 9} />
-                          </span>
-                        )}
-                      </span>
+                      {showLogo && (
+                        <span className="kc-wl-logo">
+                          {row.base ? (
+                            <AssetIcon base={row.base} size={comfortable ? 22 : 16} />
+                          ) : (
+                            <span className="kc-wl-logo-blank" />
+                          )}
+                          {venue && (
+                            <span className="kc-wl-venue-mark">
+                              <VenueLogo venue={venue} size={comfortable ? 11 : 9} />
+                            </span>
+                          )}
+                        </span>
+                      )}
                       <span className="kc-wl-name">
                         <span className="kc-wl-pair">
                           <span className="kc-wl-pair-text">
@@ -460,6 +478,11 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
                               <b>{row.code}</b>
                             )}
                             <Badges instrument={row} />
+                            {row.members && (
+                              <i className="kc-wl-merged" title={`合并了 ${row.members.length} 个市场`}>
+                                ×{row.members.length}
+                              </i>
+                            )}
                           </span>
                           {row.product && (
                             <>
@@ -504,6 +527,43 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
             </div>
           )
         })}
+        {showSummary && (
+          <div role="row" aria-rowindex={rows.length + 2} className="kc-wl-sum">
+            {columns.map((column) => {
+              const columnId = column.id as ColumnId
+              if (columnId === 'symbol')
+                return (
+                  <div key={column.id} role="gridcell" className="kc-wl-symbol">
+                    <button
+                      type="button"
+                      className="kc-wl-sum-stat"
+                      title="汇总方式：点一下换 Min、Max、Avg、Median"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        ctx.dispatch({ type: 'set', key: 'summaryStat', value: nextStat(stat) })
+                      }}
+                    >
+                      Σ {SUMMARY_LABEL[stat]}
+                    </button>
+                  </div>
+                )
+              const value = SUMMARY_COLUMNS.includes(columnId) ? summarize(rows, columnId, stat) : null
+              const text =
+                value === null
+                  ? '—'
+                  : columnId === 'change'
+                    ? formatChange(value)
+                    : columnId === 'funding'
+                      ? formatFunding(value)
+                      : formatAmount(value)
+              return (
+                <div key={column.id} role="gridcell" className="kc-wl-num">
+                  <span className="kc-wl-value">{text}</span>
+                </div>
+              )
+            })}
+          </div>
+        )}
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Positioner className="kc-menu-positioner">

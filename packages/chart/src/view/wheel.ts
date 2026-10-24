@@ -3,8 +3,11 @@
 // - 有横向增量、竖向不到 5px：触控板双指横滑（或 Shift + 滚轮），平移；
 // - 带 ctrlKey 但并没按着 Ctrl：触控板捏合（浏览器把捏合报成 Ctrl + 滚轮），缩放更灵敏、每次不封顶；
 // - 其余是鼠标滚轮或触控板竖滑：缩放，Windows 上增量乘 3，单次幅度封顶 10%；
+// - 滚轮模式选了 scroll（照 ATAS X 的 Mouse wheel: Scroll）时，鼠标滚轮 / 竖滑平移（往下滚去更新的），按住 Ctrl 才缩放；捏合不受影响；
 // - 特别大的增量（> 500）压成 200 + ln，免得一下缩没了；
 // - 触控板惯性尾巴的亚像素增量先攒着，攒够 1 再算；隔 150ms 没新增量、或换了方向就重攒。
+
+import type { WheelMode } from '../model/types'
 
 export const WHEEL = {
   line: 16,
@@ -66,7 +69,14 @@ export class WheelResidue {
 /** 一次滚轮事件该做什么。ctrlHeld：真按着 Ctrl 键（区分捏合）；windows：Windows 系统；page：一页多少像素。 */
 export function wheelAction(
   event: WheelInput,
-  context: { ctrlHeld: boolean; windows: boolean; page: number; now: number; residue: WheelResidue },
+  context: {
+    ctrlHeld: boolean
+    windows: boolean
+    page: number
+    now: number
+    residue: WheelResidue
+    mode?: WheelMode
+  },
 ): WheelAction {
   const pinch = event.ctrlKey && !context.ctrlHeld
   const gated = context.residue.gate(
@@ -79,6 +89,7 @@ export function wheelAction(
   const { dx, dy } = gated
   if (dx !== 0 && Math.abs(dy) < WHEEL.panMaxDy && !pinch) return { kind: 'pan', dx }
   if (dy === 0) return { kind: 'none' }
+  if (context.mode === 'scroll' && !pinch && !context.ctrlHeld) return { kind: 'pan', dx: tameWheel(dy) }
   const amount = pinch
     ? tameWheel(WHEEL.pinchScale * event.deltaY) * WHEEL.pinchRate
     : Math.max(
