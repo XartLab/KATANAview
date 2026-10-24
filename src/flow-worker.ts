@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { applyClockMessage, type ClockMessage } from './connections/clock'
 import { setReplay, type ReplayMessage } from './connections/replay'
 import { applyServiceMessage, type ServiceMessage } from './connections/service-feeds'
 import { sourceById } from './connections/sources'
@@ -10,7 +11,7 @@ import type { FromFlow, ToFlow } from './panels/kit/flow-protocol'
 
 type Scope = {
   postMessage(message: FromFlow): void
-  onmessage: ((event: MessageEvent<ToFlow | ReplayMessage | ServiceMessage>) => void) | null
+  onmessage: ((event: MessageEvent<ToFlow | ReplayMessage | ServiceMessage | ClockMessage>) => void) | null
 }
 const scope = self as unknown as Scope
 
@@ -26,6 +27,7 @@ const host = createFlowHost({
 // 回放变了（main.tsx 发来）：同画图 Worker。
 scope.onmessage = ({ data }) => {
   if (data.type === 'replay') setReplay(data.replay)
+  else if (data.type === 'clock') applyClockMessage(data)
   else if (data.type === 'service') applyServiceMessage(data)
   else host.handle(data)
 }

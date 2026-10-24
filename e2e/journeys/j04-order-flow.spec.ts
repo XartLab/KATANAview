@@ -1,10 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Page } from '@playwright/test'
+import { openSettingsTab } from '../support'
 import { chart, expect, openAndConnect, test } from './app'
 
 // J04 订单流盯盘（docs/product/journeys.md）：参考 ATAS X、OpenMarket。从全新浏览器起，连上模拟行情，
 // 默认工作区已经有图表、市场深度、成交带（智能磁带），都在联动组 A；经「新建 › 新面板」加热力图并拖成独立的一格，
-// 把图表切成足迹（成交量轨迹），四块看同一个品种；第 3、4 步见文件末尾的 fixme。
+// 把图表切成足迹（成交量轨迹），四块看同一个品种；再读足迹格子里的数字与失衡，换品种四块一起换。
 // 断言的都是用户看到的：各块标题里的品种、工具条上的联动组与图型、换品种以后的标题。
+
+/** 图表主画布的指纹：画面变了它就变。 */
+const plot = (page: Page) =>
+  chart(page).evaluate((panel) => {
+    const el = panel.querySelector('.kc-live-chart canvas') as HTMLCanvasElement
+    const data = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data
+    let hash = 0
+    for (let at = 0; at < data.length; at += 16)
+      hash = (hash * 31 + data[at] + data[at + 1] * 7 + data[at + 2] * 13) | 0
+    return hash
+  })
 
 test('J04 订单流盯盘', async ({ page, lane }) => {
   void lane
@@ -52,15 +65,36 @@ test('J04 订单流盯盘', async ({ page, lane }) => {
     for (const panel of [chart(page), depth('SIM1USDT.P'), tape('SIM1USDT.P'), heatmap('SIM1USDT.P')])
       await expect(panel.getByRole('button', { name: '联动组 A' })).toBeVisible()
   })
-})
 
-test.fixme('J04 第 3 步起：车道的时钟传不进订单流 Worker，完整应用里足迹图没有逐笔 #979', async ({ page, lane }) => {
-  // 3. 足迹图上读得出数字和失衡。
-  //    今天图上写「这个周期没有数据」（Worker 用真实的今天取逐笔，车道上今天没有成交）；#979 修好后补：
-  //    把「内容」切到「无」、关「失衡高亮」，各自让画布的像素变了（格子里的数字、失衡的标记都在画布上，读得出来靠像素）。
-  // 4. 换品种，四块一起换。
-  //    这一步今天走得通（点自选里的 SIM2USDT，图表、市场深度、成交带、热力图的标题都换成 SIM2USDT.P，图还是足迹），
-  //    但第 3 步起整段放进 fixme，修好 #979 后跟第 3 步一起放回主测试。
-  void page
-  void lane
+  await test.step('3. 足迹图上读得出数字和失衡。', async () => {
+    // 逐笔建出的足迹：图上不再写「这个周期没有数据」，格子里的数字和失衡的标记都画在画布上，读得出来靠像素：
+    // 把「内容」切到「无」，格子里的数字没了；关「失衡高亮」，失衡的标记没了，画布各自变了。
+    await expect(chart(page)).not.toContainText('这个周期没有数据')
+    const withNumbers = await plot(page)
+    await page.keyboard.press('Escape')
+    await chart(page).getByRole('button', { name: '设置', exact: true }).click()
+    await openSettingsTab(page, '成交量轨迹')
+    const imbalance = page.getByRole('switch', { name: '失衡高亮' })
+    await expect(imbalance).toBeChecked()
+    await imbalance.click()
+    await expect(imbalance).not.toBeChecked()
+    await expect.poll(() => plot(page)).not.toBe(withNumbers)
+    const withoutImbalance = await plot(page)
+    await page.getByRole('combobox', { name: '内容' }).first().click()
+    await page.getByRole('option', { name: '无', exact: true }).click()
+    await expect.poll(() => plot(page)).not.toBe(withoutImbalance)
+  })
+
+  await test.step('4. 换品种，四块一起换。', async () => {
+    await page
+      .getByRole('region', { name: /^自选/ })
+      .getByRole('row')
+      .filter({ hasText: 'SIM2USDT' })
+      .click()
+    await expect(chart(page).getByRole('button', { name: '品种：SIM2USDT.P@sim' })).toBeVisible()
+    await expect(depth('SIM2USDT.P')).toBeVisible()
+    await expect(tape('SIM2USDT.P')).toBeVisible()
+    await expect(heatmap('SIM2USDT.P')).toBeVisible()
+    await expect(chart(page).getByRole('button', { name: /^图表类型：成交量轨迹/ })).toBeVisible()
+  })
 })
