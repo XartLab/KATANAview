@@ -862,7 +862,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 42 | Trading Settings: Orders (Visibility / Offset / colors) | 图上订单显示 | 等后端 | 要订单 | [#841] | [KB-tradeset] |
 | 43 | Trading Settings: Position (Visibility / Offset / colors / PnL colors) | 图上持仓显示 | 等后端 | 要持仓 | [#841] | [KB-tradeset] |
 | 44 | Unified trading panel settings | 交易面板设置统一（Chart / SmartDOM / Heatmap 共用，8.0.15） | 等后端 | 要交易面板 | [#842] | [CL-15] |
-| 45 | SL/TP: Simple mode | 简单出场（TIF；SL/TP 以 ticks / % / price） | 部分 | 括号单的止盈止损按价格（Gateway 请求里的 takeProfit、stopLoss），入场成交后才生效；没有 ticks、百分比，没有界面入口 | [#845] | [KB-sltp]; [KB-aes] |
+| 45 | SL/TP: Simple mode | 简单出场（TIF；SL/TP 以 ticks / % / price） | 部分 | 括号单的止盈止损按价格（Gateway 请求里的 takeProfit、stopLoss），入场成交后才生效；下单面板「出场」里各一个开关按价格填（回放账户）；没有 ticks、百分比 | [#845] | [KB-sltp]; [KB-aes] |
 | 46 | SL/TP: Multi-Level mode | 多级出场（Volume Type Absolute / Percentage；Exit Levels） | 等后端 | 要下单通道 | [#845] | [KB-sltp] |
 | 47 | SL/TP: Breakeven (+ Offset) | 保本移损（需 SL；仅 Simple） | 等后端 | 要下单通道 | [#845] | [KB-sltp] |
 | 48 | SL/TP: Trailing Stop / Trailing Step | 移动止损（需 SL；仅 Simple） | 等后端 | 要下单通道 | [#845] | [KB-sltp] |

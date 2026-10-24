@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { defaultQtyFor } from '../../execution/replay-port'
-import { describeRequest, ticketRequest, type TicketDraft } from './order-ticket-model'
+import { dec } from '@katanaview/ledger'
+import {
+  describeRequest,
+  entryOf,
+  feeOf,
+  planOf,
+  stepValue,
+  tabOf,
+  ticketRequest,
+  type TicketDraft,
+} from './order-ticket-model'
 
 const draft = (patch: Partial<TicketDraft> = {}): TicketDraft => ({
   side: 'buy',
@@ -49,5 +59,79 @@ describe('下单面板：表单变请求', () => {
     expect(defaultQtyFor('crypto')).toBe('1')
     expect(defaultQtyFor('stocks')).toBe('1')
     expect(defaultQtyFor('forex')).toBe('1000')
+  })
+})
+
+describe('下单面板：步进、计划与估算（#387）', () => {
+  it('条件单不带止盈止损，就算框里填了也不进请求', () => {
+    const request = ticketRequest(
+      'a',
+      'X',
+      draft({ type: 'stop', stopPrice: '101', takeProfit: '110', stopLoss: '95' }),
+    )
+    expect(request).not.toHaveProperty('takeProfit')
+    expect(request).not.toHaveProperty('stopLoss')
+    expect(tabOf('stop_limit')).toBe('conditional')
+    expect(tabOf('limit')).toBe('limit')
+  })
+  it('− / + 按步长走一格：空框从参考价起，不在格子上的先对齐，走不到 0 以下', () => {
+    expect(stepValue('', '100.05', '0.1', 1)).toBe('100.2')
+    expect(stepValue('', '100.05', '0.1', -1)).toBe('99.9')
+    expect(stepValue('100.1', null, '0.1', 1)).toBe('100.2')
+    expect(stepValue('100.13', null, '0.1', 1)).toBe('100.2')
+    expect(stepValue('100.13', null, '0.1', -1)).toBe('100.1')
+    expect(stepValue('0.01', null, '0.01', -1)).toBeNull()
+    expect(stepValue('abc', null, '0.01', 1)).toBeNull()
+    expect(stepValue('5', null, '0', 1)).toBe('6')
+  })
+  it('入场价：限价单用限价，止损单用触发价，市价单用最新价', () => {
+    expect(entryOf('limit', { price: '99', stopPrice: '' }, '100')?.toFixed()).toBe('99')
+    expect(entryOf('stop', { price: '', stopPrice: '101' }, '100')?.toFixed()).toBe('101')
+    expect(entryOf('market', { price: '99', stopPrice: '' }, '100')?.toFixed()).toBe('100')
+    expect(entryOf('market', { price: '', stopPrice: '' }, null)).toBeNull()
+  })
+  it('计划：做多 100 进、110 止盈、95 止损，2 个单位：赚 20、亏 10、2R；做空反过来', () => {
+    const plan = planOf({
+      side: 'buy',
+      entry: dec('100'),
+      qty: '2',
+      contractSize: '1',
+      takeProfit: '110',
+      stopLoss: '95',
+    })
+    expect([plan.reward?.toFixed(), plan.risk?.toFixed(), plan.r?.toFixed()]).toEqual(['20', '10', '2'])
+    const short = planOf({
+      side: 'sell',
+      entry: dec('100'),
+      qty: '1',
+      contractSize: '0.01',
+      takeProfit: '90',
+      stopLoss: '104',
+    })
+    expect([short.reward?.toFixed(), short.risk?.toFixed(), short.r?.toFixed()]).toEqual(['0.1', '0.04', '2.5'])
+  })
+  it('计划：止损在错的一边是负的风险，没有 R；缺止盈只有风险', () => {
+    const wrong = planOf({
+      side: 'buy',
+      entry: dec('100'),
+      qty: '1',
+      contractSize: '1',
+      takeProfit: '110',
+      stopLoss: '105',
+    })
+    expect(wrong.risk?.toFixed()).toBe('-5')
+    expect(wrong.r).toBeNull()
+    const half = planOf({
+      side: 'buy',
+      entry: dec('100'),
+      qty: '1',
+      contractSize: '1',
+      takeProfit: null,
+      stopLoss: '95',
+    })
+    expect([half.reward, half.risk?.toFixed(), half.r]).toEqual([null, '5', null])
+  })
+  it('手续费：成交额 × 比例 + 数量 × 每单位', () => {
+    expect(feeOf(dec('10000'), dec('2'), '0.0004', '0.5').toFixed()).toBe('5')
   })
 })

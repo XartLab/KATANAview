@@ -130,9 +130,14 @@ test.describe('回放交易面板与下单面板', () => {
     await ticket.getByRole('button', { name: '限价', exact: true }).click()
     await ticket.getByLabel('限价', { exact: true }).fill(limit)
     // 数量留空是品种的默认数量（1）；这里填小一点，免得一笔逐笔的量不够分
-    await expect(ticket.getByLabel('数量')).toHaveAttribute('placeholder', '1')
-    await ticket.getByLabel('数量').fill(QTY)
-    await ticket.getByRole('button', { name: /^买/ }).click()
+    await expect(ticket.getByLabel('数量', { exact: true })).toHaveAttribute('placeholder', '1')
+    await ticket.getByLabel('数量', { exact: true }).fill(QTY)
+    // 方向默认买入；提交钮先弹确认框（一键交易默认关）
+    await ticket.getByRole('button', { name: /^买入 SIM1/ }).click()
+    await page
+      .getByRole('dialog', { name: /^确认买入/ })
+      .getByRole('button', { name: '买入', exact: true })
+      .click()
     await expect(ticket).toContainText(`已提交：买 ${QTY} · 限价 @${limit}`)
     expect(await orders(page, account)).toMatchObject([{ state: 'working', filledQty: '0', price: limit }])
 

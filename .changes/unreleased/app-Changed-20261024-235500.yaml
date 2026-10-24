@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The order panel is redesigned after TradingView's order ticket.** Pick Sell or Buy at the top, then Market, Limit or Stop (stop and stop-limit live under Stop). Price and quantity have − / + buttons that move by the instrument's tick and lot size. An estimate box shows trade value and fees, plus required margin, available margin and estimated liquidation price for perpetuals. Take profit and stop loss each have a switch; with both on, the panel shows the risk in money and the reward/risk ratio in R. The big button at the bottom names the order, asks you to confirm (unless one-tap trading is on) and is disabled while trading is locked. It still trades replay accounts only."
+time: 2026-10-24T23:55:00Z

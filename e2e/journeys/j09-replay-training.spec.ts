@@ -50,8 +50,14 @@ test('J09 回放与训练', async ({ page, lane }) => {
     await addPanel(page, '量化', '回放交易')
     await replayDesk().getByRole('button', { name: '开始回放交易' }).click()
     await expect(replayDesk()).toContainText('初始资金')
-    await ticket().getByLabel('数量').fill('0.01')
-    await ticket().getByRole('button', { name: /^买/ }).click()
+    await ticket().getByLabel('数量', { exact: true }).fill('0.01')
+    await ticket()
+      .getByRole('button', { name: /^买入 SIM1/ })
+      .click()
+    await page
+      .getByRole('dialog', { name: /^确认买入/ })
+      .getByRole('button', { name: '买入', exact: true })
+      .click()
     await expect(ticket()).toContainText('已提交：买 0.01')
     // 回放往前走一点，市价单成交，回放交易面板头上出现持仓。
     await replayBar(page)

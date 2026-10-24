@@ -90,8 +90,8 @@ test.describe('风险管理面板', () => {
 
     // 下单面板里再开仓：被拒，写清哪条限额、状态、几点解除；台账里不多一张订单
     const before = await orderCount(page)
-    await ticket.getByLabel('数量').fill(QTY)
-    await ticket.getByRole('button', { name: /^买/ }).click()
+    await ticket.getByLabel('数量', { exact: true }).fill(QTY)
+    await ticket.getByRole('button', { name: /^买入 SIM1/ }).click()
     await expect(ticket).toContainText('风控只许减仓')
     await expect(ticket).toContainText('日亏限额 5 USDT')
     await expect(ticket).toContainText('解除')
@@ -110,7 +110,7 @@ test.describe('风险管理面板', () => {
     await expect(pane).toContainText(/剩 2[34]:\d\d:\d\d/)
     await expect(row).toContainText('5.00 USDT')
     await expect(pane.getByRole('button', { name: '确认放宽生效' })).toBeDisabled()
-    await ticket.getByRole('button', { name: /^买/ }).click()
+    await ticket.getByRole('button', { name: /^买入 SIM1/ }).click()
     await expect(ticket).toContainText('日亏限额 5 USDT')
     expect(await orderCount(page)).toBe(before)
 

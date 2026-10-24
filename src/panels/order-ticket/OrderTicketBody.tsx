@@ -1,131 +1,349 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import { appDefaultQty } from '../../execution/replay-port'
-import type { OrderType } from '@katanaview/ledger'
+import {
+  dec,
+  formatMoneyAmount,
+  formatPrice,
+  formatQty,
+  parseDec,
+  type Dec,
+  type OrderType,
+  type Side,
+} from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
-import { TextInput } from '../../ui/TextInput'
-import { formatAmount } from '../ledger-tables/journal-view'
+import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { useTrading } from '../kit/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
-import { FormRow } from '../ledger-tables/FormRow'
-import { instrumentCode } from '../ledger-tables/ledger-view'
+import { instrumentCode, readSpecs } from '../ledger-tables/ledger-view'
+import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import {
+  CONDITIONAL_TYPES,
   describeRequest,
+  ENTRY_TABS,
+  entryOf,
+  exitsAllowed,
+  feeOf,
   isOrderType,
   needsPrice,
   needsStop,
-  ORDER_TYPES,
+  planOf,
+  tabOf,
   ticketRequest,
+  typeName,
   type TicketDraft,
 } from '../kit/order-ticket-model'
 import '../../styles/replay-trading.css'
 import { EstimateBadge } from '../kit/EstimateBadge'
+import { ConfirmOrder } from './ConfirmOrder'
+import { DirectionPicker } from './DirectionPicker'
+import { ExitRow } from './ExitRow'
+import { StepField } from './StepField'
+import { TicketEstimate, type EstimateRow } from './TicketEstimate'
 
-// 下单面板（#253，照 TradingView 的下单面板，2026-10-11 读自帮助中心 support/solutions/43000691889）：
-// 订单类型 市价 / 限价 / 止损 / 止损限价，数量默认 1（外汇 1000），可以随入场单设止盈止损；买、卖两个按钮。
-// 只在回放交易里能下单：账户是回放账户，所有订单经 Execution Gateway（host.execution.place，唯一入口，决策记录 0016），
-// 面板不写台账的订单和成交。类型和数量存成面板设置（下次打开还在）；价格、止盈止损只在这次表单里。
-// 买卖按钮上的价是回放到的最新价（只读参考，成交价由撮合定）。按 K 线估算的回放账户在买卖按钮上面那行标「按 K 线估算」（决策记录 0032）。TradingView 下单面板的其余细节（保证金、手数换算）：待核对。
+// 下单面板（#387 界面第一刀，照第三版对齐稿；最早一版是 #253）。从上到下：品种与账户、模式牌（REPLAY）、永续的保证金模式与杠杆；
+// 卖出 | 买入两块选方向；市价 / 限价 / 条件三个页签（条件里再选止损、止损限价）；价格与数量框带 − / +（按最小价位、最小下单量走）；
+// 估算块；出场（止盈、止损各一个开关，开着填价，下面写到了赚 / 亏多少）和计划（风险多少、几 R，J06）；提交钮两行（方向 + 品种，数量 @ 价 · 类型）；
+// 持仓一行。提交先预检（Gateway.check，被拒把原因写在提交钮上方），再按「一键交易」开关决定弹不弹确认框，确认后经 Execution Gateway 下单
+// （host.execution.place，唯一入口，决策记录 0016）。面板不写台账的订单和成交。
+// 订单类型和数量存成面板设置（下次打开还在）；方向、价格、止盈止损只在这次表单里。
+// 还没做（第二刀）：改杠杆与保证金模式、数量单位与百分比滑块、「主输入 ⇄ 副读数」、更多设置（有效期）。
 
 type Prices = Pick<TicketDraft, 'price' | 'stopPrice' | 'takeProfit' | 'stopLoss'>
 const BLANK: Prices = { price: '', stopPrice: '', takeProfit: '', stopLoss: '' }
 
 export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
+  const sideName = (value: Side) => (value === 'buy' ? t`买入` : t`卖出`)
   const host = usePanelHost()
   const trading = useTrading(host)
+  const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
+  const specs = useLedgerRead(readSpecs)
+  const places = useInstrumentPlaces()
+  const [side, setSide] = useState<Side>('buy')
   const [prices, setPrices] = useState<Prices>(BLANK)
+  const [exits, setExits] = useState({ takeProfit: false, stopLoss: false })
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
+  const [confirming, setConfirming] = useState(false)
   const account = trading.account
   const instrument = account?.replay?.instrument ?? null
   if (!account || !instrument)
     return (
-      <PanelState tag="不能下单" title={trading.replaying ? '还没有回放账户' : '没有在回放'}>
+      <PanelState tag={t`不能下单`} title={trading.replaying ? t`还没有回放账户` : t`没有在回放`}>
         <p>
           {trading.replaying
-            ? '先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。'
-            : '下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。'}
+            ? t`先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。`
+            : t`下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。`}
         </p>
       </PanelState>
     )
 
+  const spec = specs.get(instrument)
+  const { price: pricePlaces, qty: qtyPlaces } = places(instrument)
+  const code = instrumentCode(instrument)
+  const currency = account.currency
   const type: OrderType = isOrderType(ctx.settings.type) ? ctx.settings.type : 'market'
   const typed = typeof ctx.settings.qty === 'string' ? ctx.settings.qty : ''
   const fallbackQty = appDefaultQty(instrument)
-  const set = (key: keyof Prices) => (event: { target: { value: string } }) =>
-    setPrices((current) => ({ ...current, [key]: event.target.value }))
-  const submit = (side: 'buy' | 'sell') => {
-    const request = ticketRequest(account.id, instrument, {
-      side,
-      type,
-      qty: typed.trim() === '' ? fallbackQty : typed,
-      ...prices,
-    })
-    if (typeof request === 'string') return setMessage({ text: request, bad: true })
+  const qty = typed.trim() === '' ? fallbackQty : typed
+  const tick = spec?.tickSize ?? '0'
+  const last = trading.last
+  const lastText = last === null ? '—' : formatPrice(last, pricePlaces)
+  const exitsOk = exitsAllowed(type)
+  const draft: TicketDraft = {
+    side,
+    type,
+    qty,
+    ...prices,
+    takeProfit: exits.takeProfit ? prices.takeProfit : '',
+    stopLoss: exits.stopLoss ? prices.stopLoss : '',
+  }
+  const request = ticketRequest(account.id, instrument, draft)
+  const entry = entryOf(type, prices, last)
+  const quantity = parseDec(qty.trim())
+  const contractSize = spec?.contractSize ?? '1'
+  const notional = entry && quantity ? entry.times(quantity).times(dec(contractSize)) : null
+  const replay = account.replay
+  const fee =
+    notional && quantity && replay ? feeOf(notional, quantity, replay.commissionRate, replay.commissionPerUnit) : null
+  const plan = planOf({
+    side,
+    entry,
+    qty,
+    contractSize,
+    takeProfit: exitsOk && exits.takeProfit ? prices.takeProfit : null,
+    stopLoss: exitsOk && exits.stopLoss ? prices.stopLoss : null,
+  })
+  const setting = host.execution.margin.setting(account.id, instrument)
+  const margin = setting && typeof request !== 'string' ? host.execution.margin.estimate(request) : null
+  const marginOk = margin && 'notional' in margin ? margin : null
+
+  const money = (value: Dec | null) => (value === null ? null : formatMoneyAmount(value.toFixed(), currency))
+  const signed = (value: Dec) =>
+    `${value.gt(0) ? '+' : value.lt(0) ? '−' : ''}${formatMoneyAmount(value.abs().toFixed(), currency)} ${currency}`
+  const rows: EstimateRow[] = [
+    { label: t`名义价值`, value: money(notional), unit: currency },
+    ...(setting
+      ? [
+          { label: t`所需保证金`, value: marginOk ? money(dec(marginOk.initialMargin)) : null, unit: currency },
+          {
+            label: t`可用保证金`,
+            value: marginOk?.availableAfter ? money(dec(marginOk.availableAfter)) : null,
+            unit: currency,
+          },
+          {
+            label: t`预估强平价`,
+            value: marginOk?.liquidationPrice ? formatPrice(marginOk.liquidationPrice, pricePlaces) : null,
+          },
+        ]
+      : []),
+    { label: t`手续费`, value: money(fee), unit: currency },
+  ]
+
+  const setPrice = (key: keyof Prices) => (value: string) => setPrices((current) => ({ ...current, [key]: value }))
+  const setType = (value: string) => ctx.dispatch({ type: 'set', key: 'type', value })
+  const priceText = (value: string) => (parseDec(value.trim()) ? formatPrice(value.trim(), pricePlaces) : value)
+  const at =
+    type === 'market'
+      ? t`市价`
+      : type === 'stop'
+        ? t`触发 ${prices.stopPrice.trim() === '' ? '—' : priceText(prices.stopPrice)}`
+        : prices.price.trim() === ''
+          ? '—'
+          : priceText(prices.price)
+  const qtyText = quantity ? formatQty(quantity.toFixed(), qtyPlaces) : qty
+  const planText =
+    plan.risk === null
+      ? exitsOk
+        ? t`计划：开止损才算得出风险和 R`
+        : null
+      : plan.risk.lte(0)
+        ? t`计划：止损在入场价错的一边`
+        : plan.r
+          ? t`计划：风险 ${signed(plan.risk.negated())} · 盈亏比 ${plan.r.toFixed(2)}R`
+          : t`计划：风险 ${signed(plan.risk.negated())}`
+
+  const send = () => {
+    if (typeof request === 'string') return
     const result = host.execution.place(request, 'ui')
     setMessage(
-      result.ok ? { text: `已提交：${describeRequest(request)}`, bad: false } : { text: result.message, bad: true },
+      result.ok ? { text: t`已提交：${describeRequest(request)}`, bad: false } : { text: result.message, bad: true },
     )
   }
-  const last = trading.last === null ? '—' : formatAmount(trading.last)
-  const field = (label: string, key: keyof Prices, hint?: string) => (
-    <FormRow label={label} hint={hint}>
-      <TextInput
-        inputMode="decimal"
-        aria-label={label}
-        placeholder={trading.last ?? ''}
-        value={prices[key]}
-        onChange={set(key)}
-      />
-    </FormRow>
-  )
+  const submit = () => {
+    if (typeof request === 'string') return setMessage({ text: request, bad: true })
+    // 先预检：被拒（锁、风控、保证金、价位）就把原因写在提交钮上方，不弹确认框
+    const checked = host.execution.check(request)
+    if (!checked.ok) return setMessage({ text: checked.message, bad: true })
+    setMessage(null)
+    if (oneTap) return send()
+    setConfirming(true)
+  }
+  const confirmLines = [
+    `${sideName(side)} ${code} · ${typeName(type)} ${qtyText} @ ${at}`,
+    account.name,
+    ...(exitsOk && (exits.takeProfit || exits.stopLoss)
+      ? [
+          [
+            exits.takeProfit && prices.takeProfit.trim() !== '' ? t`止盈 ${priceText(prices.takeProfit)}` : '',
+            exits.stopLoss && prices.stopLoss.trim() !== '' ? t`止损 ${priceText(prices.stopLoss)}` : '',
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        ]
+      : []),
+    ...(planText && plan.risk !== null ? [planText] : []),
+    ...(notional ? [t`名义价值约 ${money(notional)} ${currency}（估算）`] : []),
+  ].filter((line) => line !== '')
+
+  const position = trading.position
+  const held = position ? dec(position.qty) : null
+  const pnl = position?.unrealized ? dec(position.unrealized.amount) : null
+
   return (
     <div className="kc-ot">
-      <p className="kc-rt-note">
-        {instrumentCode(instrument)} · 最新价 <b>{last}</b> · {account.name}
-        {account.replay?.fidelity === 'bar' && (
-          <>
-            {' '}
-            <EstimateBadge />
-          </>
+      <header className="kc-ot-top">
+        <div className="kc-ot-id">
+          <span className="kc-ot-symbol">{code}</span>
+          <span className="kc-ot-account">
+            {account.name}
+            {account.replay?.fidelity === 'bar' && (
+              <>
+                {' '}
+                <EstimateBadge />
+              </>
+            )}
+          </span>
+        </div>
+        <span className="kc-ot-mode" title={t`回放账户：用历史行情撮合，不是实盘`}>
+          REPLAY
+        </span>
+        {setting && (
+          <span className="kc-ot-leverage" title={t`保证金模式与杠杆（改杠杆在下一版）`}>
+            {setting.mode === 'cross' ? t`全仓` : t`逐仓`} {setting.leverage}x
+          </span>
         )}
-        {trading.locked && <span className="is-down"> · 交易已锁定，不能下单</span>}
-      </p>
+      </header>
+      <DirectionPicker side={side} onSide={setSide} price={lastText} />
       <div className="kc-ot-type">
         <Segmented
-          label="订单类型"
-          value={type}
-          options={ORDER_TYPES}
-          onValue={(value) => ctx.dispatch({ type: 'set', key: 'type', value })}
+          label={t`订单类型`}
+          value={tabOf(type)}
+          options={ENTRY_TABS}
+          onValue={(tab) => setType(tab === 'conditional' ? 'stop' : tab)}
+        />
+        {tabOf(type) === 'conditional' && (
+          <Select label={t`条件单类型`} value={type} options={CONDITIONAL_TYPES} onValue={setType} />
+        )}
+      </div>
+      {needsStop(type) && (
+        <div className="kc-ot-block">
+          <span className="kc-ot-label">{t`触发价`}</span>
+          <StepField
+            label={t`触发价`}
+            value={prices.stopPrice}
+            onValue={setPrice('stopPrice')}
+            step={tick}
+            base={last}
+            placeholder={last ?? ''}
+          />
+        </div>
+      )}
+      {needsPrice(type) && (
+        <div className="kc-ot-block">
+          <span className="kc-ot-label">{t`限价`}</span>
+          <StepField
+            label={t`限价`}
+            value={prices.price}
+            onValue={setPrice('price')}
+            step={tick}
+            base={last}
+            placeholder={last ?? ''}
+          />
+        </div>
+      )}
+      <div className="kc-ot-block">
+        <span className="kc-ot-label">{t`数量 · ${spec?.base ?? code}`}</span>
+        <StepField
+          label={t`数量`}
+          value={typed}
+          onValue={(value) => ctx.dispatch({ type: 'set', key: 'qty', value })}
+          step={spec?.qtyStep ?? '0'}
+          base={fallbackQty}
+          placeholder={fallbackQty}
         />
       </div>
-      <div className="kc-lt-form">
-        <FormRow label="数量" hint={`默认 ${fallbackQty}`}>
-          <TextInput
-            inputMode="decimal"
-            aria-label="数量"
-            placeholder={fallbackQty}
-            value={typed}
-            onChange={(event) => ctx.dispatch({ type: 'set', key: 'qty', value: event.target.value })}
-          />
-        </FormRow>
-        {needsPrice(type) && field('限价', 'price')}
-        {needsStop(type) && field('触发价', 'stopPrice')}
-        {field('止盈', 'takeProfit', '可不填；入场单成交后挂出')}
-        {field('止损', 'stopLoss', '可不填；和止盈二选一成交')}
-      </div>
-      <div className="kc-ot-actions">
-        <Button variant="danger" onClick={() => submit('sell')}>
-          卖 · {last}
-        </Button>
-        <Button variant="primary" onClick={() => submit('buy')}>
-          买 · {last}
-        </Button>
-      </div>
+      <TicketEstimate rows={rows} />
+      <section className="kc-ot-exits" aria-label={t`出场`}>
+        <h4 className="kc-ot-section">{t`出场`}</h4>
+        {!exitsOk && (
+          <p className="kc-ot-hint">{t`条件单不带止盈止损（照 TradingView）；成交后从图上持仓线拖出来。`}</p>
+        )}
+        <ExitRow
+          kind="takeProfit"
+          on={exits.takeProfit}
+          onToggle={(on) => setExits((current) => ({ ...current, takeProfit: on }))}
+          value={prices.takeProfit}
+          onValue={setPrice('takeProfit')}
+          step={tick}
+          base={entry?.toFixed() ?? last}
+          amount={plan.reward ? { text: signed(plan.reward), up: plan.reward.gte(0) } : null}
+          disabled={!exitsOk}
+        />
+        <ExitRow
+          kind="stopLoss"
+          on={exits.stopLoss}
+          onToggle={(on) => setExits((current) => ({ ...current, stopLoss: on }))}
+          value={prices.stopLoss}
+          onValue={setPrice('stopLoss')}
+          step={tick}
+          base={entry?.toFixed() ?? last}
+          amount={plan.risk ? { text: signed(plan.risk.negated()), up: plan.risk.lte(0) } : null}
+          disabled={!exitsOk}
+        />
+        {planText && (
+          <p className="kc-ot-plan" role="status">
+            {planText}
+          </p>
+        )}
+      </section>
+      {trading.locked && <p className="kc-ot-locked">{t`交易已锁定，不能下单：先在顶栏解锁。`}</p>}
       <FormMessage text={message?.text ?? null} bad={message?.bad} />
+      <Button className={`kc-ot-submit is-${side}`} disabled={trading.locked} onClick={submit}>
+        <span className="kc-ot-submit-main">
+          {sideName(side)} {code}
+        </span>
+        <span className="kc-ot-submit-sub">
+          {qtyText} @ {at}
+          {type === 'market' ? '' : ` · ${typeName(type)}`}
+        </span>
+      </Button>
+      {position && held && (
+        <p className="kc-ot-position">
+          <span className="kc-ot-label">{t`持仓`}</span> {held.gt(0) ? t`多` : t`空`}{' '}
+          {formatQty(held.abs().toFixed(), qtyPlaces)}
+          {position.avgPrice ? ` @ ${formatPrice(position.avgPrice, pricePlaces)}` : ''}
+          {pnl && <span className={pnl.gte(0) ? 'is-up' : 'is-down'}> {signed(pnl)}</span>}
+        </p>
+      )}
+      {confirming && (
+        <ConfirmOrder
+          side={side}
+          title={t`确认${sideName(side)} ${code}`}
+          lines={confirmLines}
+          onClose={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false)
+            send()
+          }}
+        />
+      )}
     </div>
   )
 }

@@ -267,7 +267,6 @@
   "src/panels/loss-limits/spec.tsx",
   "src/panels/market-stats/MarketStatsBody.tsx",
   "src/panels/market-stats/ShareBar.tsx",
-  "src/panels/order-ticket/OrderTicketBody.tsx",
   "src/panels/order-ticket/spec.tsx",
   "src/panels/orders/OrdersBody.tsx",
   "src/panels/orders/spec.tsx",
