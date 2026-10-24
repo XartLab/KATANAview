@@ -199,6 +199,8 @@ test('floating-data-window: 绘图栏光标菜单里的「长按显示数值浮�
     value: false,
   })
   await page.keyboard.press('Escape')
+  // 先等菜单真的收起，再按下鼠标：否则按下会落在正在关的菜单上（并行负载下偶发）。
+  await expect(item).toBeHidden()
   const bar = await barAt(page, 15)
   await page.mouse.move(bar.x, bar.y)
   await page.mouse.down()
@@ -210,7 +212,13 @@ test('floating-data-window: 绘图栏光标菜单里的「长按显示数值浮�
   await cursors.click()
   await expect(item).toHaveAttribute('aria-checked', 'false')
   await item.click()
+  expect(await page.evaluate(() => window.panelHarness.actions.at(-1))).toEqual({
+    type: 'set',
+    key: 'valuesTooltip',
+    value: true,
+  })
   await page.keyboard.press('Escape')
+  await expect(item).toBeHidden()
   await page.mouse.move(bar.x, bar.y)
   await page.mouse.down()
   await expect(floating(page)).toBeVisible()
