@@ -8,6 +8,7 @@ import { HANDLE_RADIUS, HIT_TOLERANCE, type HitResult, type Pt } from '../shared
 import type { Coords } from '../coords'
 import type { Drawing } from '../types'
 import { measureTextStyled } from './tv-text'
+import { priceLabelLayout, priceLabelPath } from './text-tools'
 
 /** 圆点、菱形、方块的半径（CSS 像素）。 */
 export const MARK_R = 7
@@ -38,13 +39,16 @@ export type TextMarkLayout = {
   /** 带尾巴的外框（多边形顶点，尖端在落点上）。 */
   outline: Pt[]
   box: { left: number; top: number; width: number; height: number }
+  /** 价格签用 TV 价格标签的圆角外框（priceLabelPath）：路径与镜像变换；标签用 outline。 */
+  path?: string
+  transform?: string
   /** 字的位置（水平居中、垂直居中）。 */
   textX: number
   textY: number
 }
 
 /**
- * 文字签的版面：标签在落点上方（尾巴朝下），右价格签在落点右边（尾巴朝左），左价格签在左边（尾巴朝右）。
+ * 文字签的版面：标签在落点上方（尾巴朝下）；右价格签在落点右上（TV 价格标签），左价格签是它的镜像。
  * 尾巴的尖端就是落点。
  */
 export function textMarkLayout(text: string, c: Pt, fs: number, side: MarkSide): TextMarkLayout {
@@ -69,40 +73,16 @@ export function textMarkLayout(text: string, c: Pt, fs: number, side: MarkSide):
       textY: top + height / 2,
     }
   }
-  const top = c.y - height / 2
-  const bottom = top + height
-  if (side === 'right') {
-    const left = c.x + TAIL
-    return {
-      outline: [
-        { x: c.x, y: c.y },
-        { x: left, y: c.y - 5 },
-        { x: left, y: top },
-        { x: left + width, y: top },
-        { x: left + width, y: bottom },
-        { x: left, y: bottom },
-        { x: left, y: c.y + 5 },
-      ],
-      box: { left, top, width, height },
-      textX: left + width / 2,
-      textY: c.y,
-    }
-  }
-  const right = c.x - TAIL
-  const left = right - width
+  // 价格签：外框与尾巴照 TV 价格标签（框在落点右上，尾巴指回落点）；左侧价格签是它的左右镜像。
+  const b = priceLabelLayout(text, c, fs)
+  const left = side === 'right' ? b.x : 2 * c.x - b.x - b.w
   return {
-    outline: [
-      { x: c.x, y: c.y },
-      { x: right, y: c.y + 5 },
-      { x: right, y: bottom },
-      { x: left, y: bottom },
-      { x: left, y: top },
-      { x: right, y: top },
-      { x: right, y: c.y - 5 },
-    ],
-    box: { left, top, width, height },
-    textX: left + width / 2,
-    textY: c.y,
+    outline: [],
+    path: priceLabelPath(b),
+    transform: side === 'left' ? `translate(${2 * c.x} 0) scale(-1 1)` : undefined,
+    box: { left, top: b.y, width: b.w, height: b.h },
+    textX: left + b.w / 2,
+    textY: b.y + b.h / 2,
   }
 }
 

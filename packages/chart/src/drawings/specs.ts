@@ -499,41 +499,41 @@ export const OVERLAY_SPECS: Record<DrawingKind, OverlaySpec> = {
   // flag marker (single anchor; the flag flies above the point)
   'flag-mark': { kind: 'flag-mark', pointCount: 1, preview: 'none', isBbox: false, defaults: { color: '#2962ff' } },
   // ATAS Chart Marker（#865）：一次单击落一个标记。
-  'marker-dot': { kind: 'marker-dot', pointCount: 1, preview: 'none', isBbox: false, defaults: { color: '#f5a623' } },
+  'marker-dot': { kind: 'marker-dot', pointCount: 1, preview: 'none', isBbox: false, defaults: { color: BLUE } },
   'marker-diamond': {
     kind: 'marker-diamond',
     pointCount: 1,
     preview: 'none',
     isBbox: false,
-    defaults: { color: '#9c27b0' },
+    defaults: { color: BLUE },
   },
   'marker-square': {
     kind: 'marker-square',
     pointCount: 1,
     preview: 'none',
     isBbox: false,
-    defaults: { color: '#00bcd4' },
+    defaults: { color: BLUE },
   },
   'marker-label': {
     kind: 'marker-label',
     pointCount: 1,
     preview: 'none',
     isBbox: false,
-    defaults: { color: '#2962ff', textColor: '#ffffff', fontSize: 12 },
+    defaults: { color: BLUE, textColor: '#ffffff', fontSize: 12 },
   },
   'marker-price-right': {
     kind: 'marker-price-right',
     pointCount: 1,
     preview: 'none',
     isBbox: false,
-    defaults: { color: '#e91e63', textColor: '#ffffff', fontSize: 12 },
+    defaults: { color: BLUE, textColor: '#ffffff', fontSize: 12 },
   },
   'marker-price-left': {
     kind: 'marker-price-left',
     pointCount: 1,
     preview: 'none',
     isBbox: false,
-    defaults: { color: '#8bc34a', textColor: '#ffffff', fontSize: 12 },
+    defaults: { color: BLUE, textColor: '#ffffff', fontSize: 12 },
   },
   // ATAS Highlight Y / X（#865）：两次单击框出价格带 / 时间带，带子贯穿整个绘图区。
   'highlight-y': {

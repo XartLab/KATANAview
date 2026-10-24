@@ -4,8 +4,9 @@ import {
   ArrowUpRight,
   Brush,
   ChartNoAxesGantt,
+  CircleDot,
   Crosshair,
-  Highlighter,
+  Tag,
   MousePointer2,
   Ruler,
   Shapes,
@@ -106,7 +107,7 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
   {
     id: 'markers',
     name: '标记',
-    icon: Highlighter,
+    icon: CircleDot,
     tools: [
       { id: 'marker-dot', name: '圆点标记', kind: 'marker-dot' },
       { id: 'marker-diamond', name: '菱形标记', kind: 'marker-diamond' },
@@ -118,7 +119,7 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
   {
     id: 'labels',
     name: '标签 · 高亮',
-    icon: Highlighter,
+    icon: Tag,
     tools: [
       { id: 'marker-label', name: '标签', kind: 'marker-label' },
       { id: 'marker-price-right', name: '右侧价格签', kind: 'marker-price-right' },

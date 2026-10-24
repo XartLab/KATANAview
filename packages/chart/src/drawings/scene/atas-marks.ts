@@ -68,15 +68,12 @@ export function sceneTextMark(d: Drawing, pts: Pt[], selected: boolean, s: Drawi
   const fs = s.fontSize ?? 12
   const text = markText(d, coords)
   const layout = textMarkLayout(text, c, fs, markSide(d.kind))
+  const fill = applyOpacity(parseColor(s.backgroundColor ?? s.color).hex, 100 - (s.transparency ?? 0))
+  const stroke = s.borderColor ?? s.color
   const out: Scene = [
-    {
-      t: 'polygon',
-      pts: layout.outline,
-      fill: applyOpacity(parseColor(s.backgroundColor ?? s.color).hex, 100),
-      stroke: s.borderColor ?? s.color,
-      strokeWidth: 1,
-      join: 'round',
-    },
+    layout.path
+      ? { t: 'path', d: layout.path, transform: layout.transform, fill, stroke, strokeWidth: 1, join: 'round' }
+      : { t: 'polygon', pts: layout.outline, fill, stroke, strokeWidth: 1, join: 'round' },
     {
       t: 'text',
       x: layout.textX,

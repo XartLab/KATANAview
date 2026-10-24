@@ -40,7 +40,7 @@
 | issue | 工作包 | 缺口行 | ATAS | TV | OM | TSP | 建议 |
 |---|---|---|---|---|---|---|---|
 | [#155](https://github.com/XartLab/KatanaConsole/issues/155) | 只有入口的设置与按钮：补上或删掉 | 2 | 0 | 0 | 0 | 2 | 第 1 |
-| [#156](https://github.com/XartLab/KatanaConsole/issues/156) | 绘图工具 | 2 | 1 | 0 | 0 | 1 | 往后 |
+| [#156](https://github.com/XartLab/KatanaConsole/issues/156) | 绘图工具 | 3 | 2 | 0 | 0 | 1 | 往后 |
 | [#157](https://github.com/XartLab/KatanaConsole/issues/157) | 指标通用能力（样式、移格、模板、告警、管理器） | 0 | 0 | 0 | 0 | 0 | 第 3 |
 | [#158](https://github.com/XartLab/KatanaConsole/issues/158) | 经典技术指标 | 11 | 0 | 0 | 0 | 11 | 往后，分批 |
 | [#159](https://github.com/XartLab/KatanaConsole/issues/159) | 订单流、盘口与热力类指标 | 0 | 0 | 0 | 0 | 0 | 第 4 |
