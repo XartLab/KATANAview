@@ -44,6 +44,19 @@ describe('指标目录', () => {
   })
 })
 
+describe('水平线可改', () => {
+  const levels = (id: string, inputs = {}) =>
+    computeStudy(studyDef(id)!, bars(ramp), inputs).levels.map((item) => item.value)
+  it('RSI、Stochastic、CCI、MFI 的超买超卖线与中线跟参数走，不给就是默认值', () => {
+    expect(levels('rsi')).toEqual([70, 50, 30])
+    expect(levels('rsi', { upper: 80, middle: 40, lower: 20 })).toEqual([80, 40, 20])
+    expect(levels('stochastic', { upper: 90, lower: 10 })).toEqual([90, 10])
+    expect(levels('cci')).toEqual([100, 0, -100])
+    expect(levels('cci', { upper: 200, middle: 10, lower: -200 })).toEqual([200, 10, -200])
+    expect(levels('mfi', { upper: 85, lower: 15 })).toEqual([85, 15])
+  })
+})
+
 describe('算法', () => {
   it('SMA：前 length−1 根为空，之后是平均', () => {
     const values = plot('sma', 'sma', bars([1, 2, 3, 4, 5]), { length: 3 })

@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 60 | 36 | 22 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 17 | 38 | 242 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 19 | 36 | 242 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 1 | 20 | 48 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **198** | **191** | **400** | **191** | **2** |
+| **合计** | **982** | **200** | **189** | **400** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -314,7 +314,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 40 | Bollinger Squeeze 3 | 布林挤压 3 | 没有 | 指标库里没有 | [#853] | [`Technical/BollingerSqueezeV3.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BollingerSqueezeV3.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602338) |
 | 41 | Camarilla Pivots | 卡玛里拉枢轴 | 没有 | 指标库里没有 | [#892] | [`Technical/CamarillaPivots.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CamarillaPivots.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602341) |
 | 42 | Candle Statistics | K 线统计 | 没有 | 指标库里没有；指标库有 OpenMarket 的「K 线统计」（bar-statistics，没有算法），是否同一个未核 | [#852] | [`Technical/CandleStatistics.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CandleStatistics.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000618476) |
-| 43 | CCI | 顺势指标 CCI | 部分 | 指标 cci：长度；超买超卖线固定 ±100 | [#829] | [`Technical/CCI.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CCI.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602539) |
+| 43 | CCI | 顺势指标 CCI | 有 | 指标 cci：长度、超买线、零轴、超卖线 | — | [`Technical/CCI.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CCI.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602539) |
 | 44 | Chaikin Money Flow | 蔡金资金流 | 没有 | 指标库里没有 | [#827] | [`Technical/CMF.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CMF.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602540) |
 | 45 | Chaikin Money Oscillator | 蔡金资金振荡 | 没有 | 指标库里没有 | [#850] | [`Technical/CMO.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CMO.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602299) |
 | 46 | Chaikin Oscillator | 蔡金振荡器 | 没有 | 指标库里没有 | [#827] | [`Technical/ChaikinOscillator.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/ChaikinOscillator.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602273) |
@@ -401,7 +401,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 127 | Mean Deviation | 平均偏差 | 没有 | 指标库里没有 | [#849] | [`Technical/MeanDeviation.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MeanDeviation.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602428) |
 | 128 | Momentum | 动量 | 没有 | 指标库里没有 | [#827] | [`Technical/Momentum.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Momentum.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602429) |
 | 129 | Momentum Trend | 动量趋势 | 没有 | 指标库里没有 | [#848] | [`Technical/MomentumTrend.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MomentumTrend.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602636) |
-| 130 | Money Flow Index | 资金流量指数 | 部分 | 指标 mfi：长度；超买超卖线固定 80/20，缺强弱资金流着色 | [#829] | [`Technical/MFI.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MFI.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602430) |
+| 130 | Money Flow Index | 资金流量指数 | 部分 | 指标 mfi：长度、超买线、超卖线；缺强弱资金流着色 | [#157] | [`Technical/MFI.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MFI.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602430) |
 | 131 | Moving Average | 通用均线 | 部分 | 只有 sma、ema 两种，没有可选均线类型的通用均线 | [#674] | [`Technical/MovingAverage.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MovingAverage.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000618959) |
 | 132 | Moving Average Difference | 均线差 | 没有 | 指标库里没有 | [#853] | [`Technical/MaDifference.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MaDifference.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602289) |
 | 133 | Moving Average Envelope | 均线包络 | 没有 | 指标库里没有 | [#827] | [`Technical/MaEnvelope.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MaEnvelope.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602431) |
@@ -434,7 +434,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 160 | Repulse | Repulse | 没有 | 指标库里没有 | [#905] | [`Technical/Repulse.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Repulse.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602283) |
 | 161 | Rollover Dates | 换月日期（7.0.10 新增） | 等后端 | 要期货合约到期数据 | [#173] | [`Technical/RolloverDates.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/RolloverDates.cs) |
 | 162 | Round Numbers | 整数关口 | 没有 | 有入口：指标库「整数关口」（round-numbers，没有算法） | [#908] | [`Technical/RoundNr.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/RoundNr.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602459) |
-| 163 | RSI | 相对强弱 RSI | 部分 | 指标 rsi：长度、来源；超买超卖线固定 70/30，缺告警 | [#829] | [`Technical/RSI.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/RSI.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602531) |
+| 163 | RSI | 相对强弱 RSI | 部分 | 指标 rsi：长度、来源、超买线、中线、超卖线；缺告警 | [#157] | [`Technical/RSI.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/RSI.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602531) |
 | 164 | RVI V1 | RVI V1 | 没有 | 指标库里没有 | [#905] | [`Technical/RVI.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/RVI.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602461) |
 | 165 | RVI V2 | RVI V2 | 没有 | 指标库里没有 | [#905] | [`Technical/RVI2.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/RVI2.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602642) |
 | 166 | Schaff Trend Cycle | 沙夫趋势周期 | 没有 | 指标库里没有 | [#905] | [`Technical/SchaffTrendCycle.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SchaffTrendCycle.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602464) |
@@ -450,7 +450,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 176 | Standard Deviation Bands | 标准差带 | 没有 | 指标库里没有 | [#849] | [`Technical/StdDevBands.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/StdDevBands.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602614) |
 | 177 | Standard Error Bands | 标准误差带 | 没有 | 指标库里没有 | [#849] | [`Technical/StdErrBands.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/StdErrBands.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602232) |
 | 178 | Starc Bands | Starc 带 | 没有 | 指标库里没有 | [#849] | [`Technical/StarcBands.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/StarcBands.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602475) |
-| 179 | Stochastic | 随机指标 | 部分 | 指标 stochastic：%K 长度、平滑、%D；超买超卖线固定 80/20 | [#829] | [`Technical/Stochastic.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Stochastic.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602478) |
+| 179 | Stochastic | 随机指标 | 有 | 指标 stochastic：%K 长度、平滑、%D、超买线、超卖线 | — | [`Technical/Stochastic.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Stochastic.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602478) |
 | 180 | Stochastic - Percentile | 百分位随机 | 没有 | 指标库里没有 | [#847] | [`Technical/StohasticPercentile.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/StohasticPercentile.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602479) |
 | 181 | Stochastic Momentum | 随机动量指数 | 没有 | 指标库里没有 | [#847] | [`Technical/StochasticMomentum.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/StochasticMomentum.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602480) |
 | 182 | Stochastic RSI | 随机 RSI | 没有 | 指标库里没有 | [#827] | [`Technical/StochasticRsi.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/StochasticRsi.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602481) |
@@ -1473,7 +1473,6 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 [#780]: https://github.com/XartLab/KatanaConsole/issues/780
 [#827]: https://github.com/XartLab/KatanaConsole/issues/827
 [#828]: https://github.com/XartLab/KatanaConsole/issues/828
-[#829]: https://github.com/XartLab/KatanaConsole/issues/829
 [#830]: https://github.com/XartLab/KatanaConsole/issues/830
 [#831]: https://github.com/XartLab/KatanaConsole/issues/831
 [#832]: https://github.com/XartLab/KatanaConsole/issues/832
@@ -1560,3 +1559,4 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 [#934]: https://github.com/XartLab/KatanaConsole/issues/934
 [#935]: https://github.com/XartLab/KatanaConsole/issues/935
 [#936]: https://github.com/XartLab/KatanaConsole/issues/936
+[#157]: https://github.com/XartLab/KatanaConsole/issues/157
