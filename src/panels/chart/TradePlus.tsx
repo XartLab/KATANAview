@@ -8,8 +8,9 @@ import { tradeOrderEntries } from './trade-menu'
 import { priceText } from './trade-overlay'
 import { useTradeScope } from './use-trade-scope'
 
-// 图上的「+」（#253，照 TradingView）：鼠标在主图上时，价格轴边上、鼠标那一价的高度出现一个「+」，点开菜单在这个价挂限价单、
-// 止损单，或在这个价加告警。只在这张图正在回放交易时出现。菜单打开（或鼠标挪到「+」上）时位置与价格定住，不跟着十字线走。
+// 图上的「+」（#253、#837，照 TradingView 价格轴的 Plus button）：鼠标在主图上时，价格轴边上、鼠标那一价的高度出现一个「+」，
+// 点开菜单在这个价加告警；这张图正在回放交易时还能在这个价挂限价单、止损单（TradingView 也是接了交易才有下单项）。
+// 设置「价格轴 › 加号按钮」关掉就不出现。菜单打开（或鼠标挪到「+」上）时位置与价格定住，不跟着十字线走。
 // 「+」的具体外观（位置、大小）TradingView 的实物没法逐像素核对：待核对。
 
 type Spot = { y: number; price: number; left: number }
@@ -65,16 +66,19 @@ export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContex
     return api.subscribeCrosshair((event) => track(api, event))
   }, [api])
   useEffect(() => cancelHide, [])
-  if (!scope || !spot) return null
   const symbol = ctx.instance.symbol
+  if (!spot || symbol === null || ctx.settings.plusButton === false) return null
   const entries: MenuEntry[] = [
-    ...tradeOrderEntries(host, ctx, spot.price, api?.mainSeries().bars().at(-1)?.close ?? null),
-    { type: 'separator' },
+    ...(scope
+      ? [
+          ...tradeOrderEntries(host, ctx, spot.price, api?.mainSeries().bars().at(-1)?.close ?? null),
+          { type: 'separator' } as const,
+        ]
+      : []),
     {
       type: 'item',
       label: `在 ${priceText(spot.price)} 添加告警…`,
-      disabled: symbol === null,
-      onSelect: () => symbol && ctx.openDialog({ type: 'alert', symbol, price: spot.price }),
+      onSelect: () => ctx.openDialog({ type: 'alert', symbol, price: spot.price }),
     },
   ]
   return (
@@ -88,7 +92,7 @@ export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContex
     >
       <Menu.Trigger
         className="kc-trade-plus"
-        aria-label={`在 ${priceText(spot.price)} 下单`}
+        aria-label={scope ? `在 ${priceText(spot.price)} 下单` : `在 ${priceText(spot.price)} 加告警`}
         style={{ top: spot.y - SIZE / 2, left: spot.left }}
         onPointerEnter={() => {
           cancelHide()
@@ -105,7 +109,7 @@ export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContex
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner className="kc-menu-positioner" side="left" align="center" sideOffset={4}>
-          <Menu.Popup className="k-pop" aria-label="下单菜单">
+          <Menu.Popup className="k-pop">
             <MenuEntries entries={entries} />
           </Menu.Popup>
         </Menu.Positioner>

@@ -14,13 +14,13 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 147 | 18 | 119 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 7 | 25 | 105 | 2 | 0 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 30 | 12 | 3 | 19 | 0 |
-| 5. Price scale & time scale（价格轴与时间轴） | 34 | 19 | 6 | 4 | 5 | 0 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
+| 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 11 | 30 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **293** | **105** | **305** | **121** | **2** |
+| **合计** | **826** | **295** | **104** | **304** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -684,7 +684,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 19 | Scales and lines → Lock price to bar ratio | 锁定价格/K线比例 | 有 | 设置 › 价格轴「锁定价格与 K 线比例」、比例菜单同名项：缩放时间轴时价格范围跟着伸缩，拖价格轴改被锁的比例；与自动缩放互斥 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 20 | Scales and lines → Scales placement | 坐标轴位置 | 部分 | 设置 › 价格轴「价格轴位置」右 / 左（主价格轴；新价格坐标轴在对面）；一边只有一列，没有「自动」 | [#870] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 21 | Scales and lines → No overlapping labels | 标签防重叠 | 有 | 价格轴标签自动让位（render/price-labels.ts placeLabels），没有开关 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 22 | Scales and lines → Plus button | 价格轴上的 + 按钮（用来快速建警报或下单） | 部分 | 回放交易的图上有：鼠标在主图上时价格轴边上、鼠标那一价的高度出现「+」，菜单可在这一价挂买入 / 卖出限价、止损单或加告警；不在回放交易时没有（建告警走右键与 Alt+A）；位置与大小没有逐像素核对：待核对 | [#837] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 22 | Scales and lines → Plus button | 价格轴上的 + 按钮（用来快速建警报或下单） | 有 | 鼠标在主图上时价格轴边上、鼠标那一价的高度出现「+」，菜单在这一价加告警，回放交易时还能挂买入 / 卖出限价、止损单；设置「价格轴 › 加号按钮」可关（`TradePlus.tsx`）；位置与大小没有逐像素核对：待核对 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 23 | Scales and lines → Countdown to bar close | K线收盘倒计时 | 有 | 设置 › 来源「K 线倒计时」、价格轴「倒计时」；非时间柱写还差多少收柱 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 24 | Scales and lines → Symbol (last value label & line) | 品种现价标签/线（格式、显隐、颜色） | 有 | 设置 › 价格轴「商品代码」多选下拉「名称 / 值 / 线形图」（形状照 2026-10-15 在 cn.tradingview.com 的实测，#294 评论；一个都没选写「隐藏」，默认「值、线形图」，TradingView 的出厂默认待核对），来源「现价线」；「最新价颜色」「最新价线型」可改；名称：只勾名称时最新价那一行画一块只写品种名的标签，名称与值都勾时品种名带在最新价标签上（TradingView 两项都勾时是一块还是两块标签没有看到，待核对）；商品代码下面的下拉「最新价数字」叫「根据坐标值 / 价格和百分比值」（名字照实测）：根据坐标值跟价格轴走，价格和百分比值在价格下面再写一行百分比（可见范围第一根收盘到现价的涨跌，意思照 TradingView 2018-10-10 的博客「Percentage & Price Value is now displayed on the chart」，帮助中心那页 2026-10-16 没能打开；价格、百分比、倒计时三行的先后待核对） | [#161] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 25 | Scales and lines → High and low | 最高/最低价标签与线 | 有 | 设置 › 价格轴「高点和低点」多选下拉「值 / 线形图」加「高点和低点颜色」（形状照 2026-10-15 在 cn.tradingview.com 的实测，#294 评论：只看到「值」加一个颜色；「线形图」是保留现有的横线，TradingView 下拉里有没有这一项待核对）：一个都没选写「隐藏」（默认）；值是价格轴上带「最高」「最低」的标签，范围是可见范围；颜色留空最高用涨色、最低用跌色，给了两条都用它 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
@@ -752,7 +752,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 18 | Currency conversion | 币种换算（库：Chart Settings → Scales 里有 Currency 菜单） | 没有 | — | [#871] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Price-Scale |
 | 19 | Unit display | 单位显示 | 没有 | — | [#871] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 20 | Price formatting (fractional / volume) | 价格格式（库：分数价、成交量格式 K/M/B/T、自定义格式器） | 部分 | 价格精度可设，图例的量缩写 K/M/B；没有分数价 | [#871] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Price-Scale |
-| 21 | Plus button on price scale | 价格轴 + 按钮（在该价位快速建警报（交易时也可下单）） | 没有 | — | [#837] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
+| 21 | Plus button on price scale | 价格轴 + 按钮（在该价位快速建警报（交易时也可下单）） | 有 | 图表价格轴边上的「+」：菜单「在某价添加告警…」，回放交易时还有下单项（`TradePlus.tsx`） | — | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
 | 22 | Price scale settings button | 价格轴齿轮（图表右下角） | 部分 | 工具条右侧「比例」菜单和设置齿轮；图上没有价格轴齿轮 | [#871] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 23 | Time zone selector | 时区选择（图表底部时钟；库：80+ 时区，支持夏令时和自定义时区） | 部分 | 菜单 › 设置 › 时区选任意 IANA 时区（搜索；夏令时由浏览器时区库管，不手写偏移），图上可单独设；图表底部没有时钟，没有自定义时区 | [#872] | https://www.tradingview.com/support/solutions/43000476526-is-there-a-way-to-change-chart-timezone-or-clock-time-at-the-bottom-of-the-chart/ |
 | 24 | Regular / extended session | 常规/延长时段（Settings → Symbol → Session） | 等后端 | 没有；差交易时段（同「Symbol → Session」；见 #193） | [#193] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
@@ -785,7 +785,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 12 | Quick interval typing | 键盘直接输入周期（在图上直接敲数字（分钟），最大 1440） | 有 | 图上第一个键是数字或逗号，开「改周期」小框（数字预填，`IntervalInputDialog.tsx`）；不带单位是分钟、最大 1440，可加 s m h d w 和大写 M（`interval-input.ts`），回车切过去，Esc 不改；字母仍是搜品种。小框外观待对照 TradingView 核对 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 13 | Chart type menu | 图表类型菜单（20 多种，见第 1 节） | 有 | 工具条「图表类型」：16 种分 5 组（含 Footprint、TPO、Order Flow） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 14 | Indicator templates button | 指标模板按钮 | 部分 | 工具条「模板」存整套设置（含指标）；没有只存指标的模板 | [#699] | https://www.tradingview.com/support/solutions/43000543048-what-are-indicator-templates-for/ |
-| 15 | Create alert | 新建警报（顶部按钮 / Alt+A / 右键 "Add alert on…" / 右键画图 / 价格轴 + 按钮） | 部分 | Alt+A、右键「在某价添加告警…」、自选行菜单；图表工具条没有告警按钮，没有价格轴 +、画图告警 | [#837] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
+| 15 | Create alert | 新建警报（顶部按钮 / Alt+A / 右键 "Add alert on…" / 右键画图 / 价格轴 + 按钮） | 部分 | Alt+A、右键「在某价添加告警…」、价格轴「+」、自选行菜单；图表工具条没有告警按钮，没有画图告警 | [#162] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
 | 16 | Bar replay | K线回放（详见第 7 节） | 部分 | 图表工具条的回放按钮与底部控制条（`src/panels/chart/ReplayBar.tsx`），细项见第 7 节；回放里交易等后端 | [#878] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 17 | Undo / Redo | 撤销/重做（顶部按钮；库 action `undo`、`redo`） | 没有 | — | [#696] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 18 | Create new layout | 新建布局 | 有 | 工作区标签「添加」/ 工作区管理「添加」（最多 8 个） | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
@@ -1077,7 +1077,6 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 [#833]: https://github.com/XartLab/KatanaConsole/issues/833
 [#834]: https://github.com/XartLab/KatanaConsole/issues/834
 [#836]: https://github.com/XartLab/KatanaConsole/issues/836
-[#837]: https://github.com/XartLab/KatanaConsole/issues/837
 [#839]: https://github.com/XartLab/KatanaConsole/issues/839
 [#840]: https://github.com/XartLab/KatanaConsole/issues/840
 [#841]: https://github.com/XartLab/KatanaConsole/issues/841
