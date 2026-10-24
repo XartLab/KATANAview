@@ -54,4 +54,4 @@
 | [0035](./0035-web-edition-served-by-the-local-service.md) | 网页版：本机服务自己托管界面，固定端口，一次性登录链接换会话 | 已采纳 |
 | [0036](./0036-indicator-scripts-compile-to-wasm.md) | 指标脚本编译成 WASM，按根推进，只碰得到递进去的数 | 已采纳 |
 | [0037](./0037-workbench-is-a-host.md) | 工作台是宿主：照 Tern 的产品理念定 Agent 与扩展的位置；界面类的「先问」改成试穿 | 已采纳 |
-| [0038](./0038-agents-are-deployed-separately-and-connect-by-protocol.md) | OpenAlice 是 KATANA 的 Agent 运行时：单独一个进程，加一个插件把我们的 MCP 工具发给它的所有 Agent | 已采纳 |
+| [0038](./0038-agents-are-deployed-separately-and-connect-by-protocol.md) | Agent 接入：OpenAlice 原样用、不改不 fork；工具经 Agent CLI 自己的用户级 MCP 进去；我们只做一层薄的连接 | 已采纳 |

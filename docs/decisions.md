@@ -1385,3 +1385,6 @@
   改成：本机服务做 ACP 客户端（照 Zed），起用户自己装的 Agent CLI，`session/new` 时把我们的 MCP 放进 `mcpServers`，审批只有我们一套；OpenAlice 降为可选的一个（对话、报告、自动发现照留，优先级靠后）。第一票 #788。
 - 用户第三次补充：「OpenAlice 不能做插件给我们的工具用吗？它也是我们的子项目，它在里面的核心是 OpenClaw 的作用。」主会话读了 `2233admin/OpenAlice` 的源码：它已经是 ACP 客户端、有七八家 Agent CLI 的适配器，工具经 `ToolCenter` 和它自己的 MCP 发给所有 Agent。
   定为最终版：OpenAlice 是 KATANA 的 Agent 运行时（单独一个进程），在 OpenAlice 里加一个「KATANA 工具」插件当 MCP 客户端连我们的服务，工具一处进去、所有 Agent 都有；KATANA 连上它时自动配对交令牌；审批只有 KATANA 一套；KATANA 管的账户不进 UTA（产品稿待定第 8 条据此定）。撤掉本机服务自建 ACP 客户端（#788）。
+- 用户第四次补充：「OpenAlice 更新了怎么办？Alice 那边在做，我们这边核心问题是做面板，而不是它这套 Agent 框架。」定为最终版：OpenAlice 原样用，不改、不 fork、不加插件（撤 #792、#793）；
+  我们只做一层薄的连接：界面的 OpenAlice 客户端和本机服务的 MCP。工具经 Claude Code、Codex 官方的用户级 MCP 登记进去（OpenAlice 起的 CLI 读用户全局配置，读源码确认），一键登记、可收回；
+  OpenAlice 换版本靠「验证过的版本」加契约夹具兜住，没验证的版本照连、状态里写明。
