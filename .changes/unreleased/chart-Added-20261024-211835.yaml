@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Marker and highlight drawings.** `DrawingKind` gains eight values: `marker-dot`, `marker-diamond`, `marker-square`, `marker-label`, `marker-price-right`, `marker-price-left`, `highlight-y` and `highlight-x`. Markers and price labels take one click; highlight bands take two and span the whole pane."
+time: 2026-10-24T21:18:35Z
