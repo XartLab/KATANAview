@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The first screen shows live numbers in every cell.** In a new workspace the bottom cell now opens on the smart tape and market stats for the chart's symbol, so after connecting a data source every visible panel has data. Positions and orders are still in the same cell, in the tabs behind them."
+time: 2026-10-24T20:18:00Z

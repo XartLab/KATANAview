@@ -214,8 +214,8 @@ CI 跑同样的几项。少过一项都不算完成。
 规格驱动开发用随仓库带的 `to-spec`、`to-tickets`（见下面「规格与拆票」），云端会话也能用。其余流程技能（`/grill-with-docs`、`/implement`、`/pr`、`/retro`）照旧在本机装
 [mattpocock/skills](https://github.com/mattpocock/skills) 插件 `mattpocock-skills` 用。技能是英文的，产出照本仓库的规矩用中文；技能跟这份指南冲突时，以这份指南为准。
 
-另有九个辅助思考的技能也随仓库带在 `.claude/skills/`（不用装插件，云端会话也能用）：`grilling`、`codebase-design`、`diagnosing-bugs`
-（取自 mattpocock/skills）、`verification-before-completion`、`receiving-code-review`（取自 obra/superpowers）与 `explain-the-number`、`benchmark-checklist`、`blast-radius`、`attack-the-premise`（取自 cursor/plugins 的 pstack）。
+另有十个辅助思考与审查的技能也随仓库带在 `.claude/skills/`（不用装插件，云端会话也能用）：`grilling`、`codebase-design`、`diagnosing-bugs`
+（取自 mattpocock/skills）、`verification-before-completion`、`receiving-code-review`（取自 obra/superpowers）与 `explain-the-number`、`benchmark-checklist`、`blast-radius`、`attack-the-premise`、多模型对抗审查 `interrogate`（取自 cursor/plugins 的 pstack，`interrogate` 改成了 Claude Code 子代理的跑法）。
 收了哪些、没收哪些和为什么，见 [.claude/skills/README.md](.claude/skills/README.md)。只收辅助思考的，不收流程框架。
 
 ### 规格与拆票（2026-10-24 Curry 定：规格驱动开发）

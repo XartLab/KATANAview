@@ -90,6 +90,26 @@ describe('控制接口的关卡', () => {
   })
 })
 
+describe('只给 K 线的车道（#970）', () => {
+  it('barsOnly 的车道里模拟行情如实写缺逐笔与盘口，别的车道不受影响；参数不是布尔值 400', async () => {
+    const { lanes, port } = await start()
+    const plain = await newLane(port, T1)
+    const reply = await control(port, 'POST', '/__test/lanes', { now: T1, barsOnly: true })
+    expect(reply.status).toBe(200)
+    const bars = JSON.parse(reply.body) as { lane: string }
+    const capabilities = (lane: string) => lanes.scope(lane)!.sources.list()[0].capabilities
+    expect(capabilities(bars.lane).bars?.ok).toBe(true)
+    for (const id of ['trades', 'depth', 'depthHistory'] as const) {
+      expect(capabilities(bars.lane)[id]?.ok).toBe(false)
+      expect(capabilities(plain.lane)[id]?.ok).toBe(true)
+    }
+    const source = lanes.scope(bars.lane)!.resolve('sim', lanes.scope(bars.lane)!.clock)!
+    expect(source.feed?.subscribeDepth).toBeUndefined()
+    expect(source.feed?.getTrades).toBeUndefined()
+    expect((await control(port, 'POST', '/__test/lanes', { barsOnly: 'yes' })).status).toBe(400)
+  })
+})
+
 describe('车道隔离', () => {
   it('两条车道各拨各的时钟，并发取同一个品种，拿到各自那一刻的数据，互不影响', async () => {
     const { port } = await start()

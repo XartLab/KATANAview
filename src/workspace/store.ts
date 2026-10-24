@@ -116,6 +116,7 @@ import {
   updateWidgetsOfKind,
   type ConsoleWorkspace,
   type DockSide,
+  MAX_DRAWINGS_BYTES,
   type PaneId,
   type StoragePort,
   type SyncFlags,
@@ -688,6 +689,20 @@ export function createConsoleController(
         const width = clampDockWidth(action.width)
         update((current) =>
           updateWidget(current, widgetId, (item) => (item.dockWidth === width ? item : { ...item, dockWidth: width })),
+        )
+        return ok()
+      }
+      case 'drawings': {
+        const symbol = action.symbol.trim()
+        if (symbol.length < 1 || symbol.length > 32) return fail('品种代码长度 1–32')
+        const rest = Object.fromEntries(Object.entries(widget.drawings ?? {}).filter(([key]) => key !== symbol))
+        const drawings = action.drawings.length ? { ...rest, [symbol]: action.drawings } : rest
+        if (JSON.stringify(drawings).length > MAX_DRAWINGS_BYTES) return fail('绘图太多，存不下了')
+        update((current) =>
+          updateWidget(current, widgetId, (item) => {
+            const { drawings: _old, ...next } = item
+            return Object.keys(drawings).length ? { ...next, drawings } : next
+          }),
         )
         return ok()
       }

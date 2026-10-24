@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Wheel mode option and page scrolling.** The `wheelMode` option (`zoom`, `scroll` or `zoomXY`) decides what the mouse wheel does, `scrollPage(direction)` scrolls by one screen, and dragging with the right mouse button pans the chart."
+time: 2026-10-24T12:01:00Z

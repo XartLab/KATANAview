@@ -61,7 +61,7 @@ const CURSORS: Record<Exclude<Region, 'pane'>, string> = {
 const LAYERS = ['top', 'normal', 'bottom'] as const
 
 type Drag =
-  | { kind: 'pan'; pane: number; x: number; y: number; dy: number; vertical: boolean; moved: boolean }
+  | { kind: 'pan'; pane: number; x: number; y: number; dy: number; vertical: boolean; moved: boolean; button?: 2 }
   | { kind: 'price'; pane: number; x: number; y: number }
   | { kind: 'secondary'; x: number; y: number }
   | { kind: 'time'; x: number; y: number }
@@ -93,6 +93,8 @@ export function attachInteraction(host: InteractionHost): Interaction {
   /** 指针最后在图上的位置（相对绘图区）；不在图上是 null。 */
   let pointer: { x: number; y: number } | null = null
   let ctrlHeld = false
+  /** 正在补发右键菜单事件（见 contextmenu 的处理）。 */
+  let replaying = false
   const windows = /win/i.test(
     (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
       navigator.platform ||
@@ -226,6 +228,19 @@ export function attachInteraction(host: InteractionHost): Interaction {
   })
 
   overlay.addEventListener('pointerdown', (event) => {
+    // 右键拖动平移（OpenMarket 的 Hyperzoom）：只在绘图区、没压在可画层上时；右键单击照旧弹菜单，拖过了不弹（见下面的 contextmenu）。
+    if (event.button === 2) {
+      const at = local(event)
+      if (region(at.x, at.y) !== 'pane' || hitAt(at.x, at.y)) return
+      host.stopMotion()
+      tracker.reset()
+      tracker.add(at.x, event.timeStamp)
+      overlay.setPointerCapture(event.pointerId)
+      press = { x: at.x, y: at.y, moved: false }
+      drag = { kind: 'pan', pane: paneIndex(at.y), x: at.x, y: at.y, dy: 0, vertical: false, moved: false, button: 2 }
+      overlay.style.cursor = 'grabbing'
+      return
+    }
     if (event.button !== 0) return
     const point = local(event)
     press = { x: point.x, y: point.y, moved: false }
@@ -275,6 +290,20 @@ export function attachInteraction(host: InteractionHost): Interaction {
     }
     // 松手时还在甩：照 OpenMarket 带惯性滑一段。
     if (drag.kind === 'pan' && event.type === 'pointerup') host.fling(tracker.velocity(event.timeStamp))
+    if (drag.kind === 'pan' && drag.button === 2 && event.type === 'pointerup' && !drag.moved && !drag.vertical) {
+      // 右键没拖：补发被压下的右键菜单事件。
+      replaying = true
+      overlay.dispatchEvent(
+        new MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          clientX: event.clientX,
+          clientY: event.clientY,
+          button: 2,
+        }),
+      )
+      replaying = false
+    }
     drag = null
     host.invalidate()
     const point = local(event)
@@ -285,6 +314,16 @@ export function attachInteraction(host: InteractionHost): Interaction {
   overlay.addEventListener('pointerleave', () => {
     pointer = null
     if (!drag) host.leave()
+  })
+
+  // Linux / macOS 的 contextmenu 在按下时就来、Windows 在松手时才来，拖不拖都还不知道：绘图区里的鼠标右键一律先压下，
+  // 松手时没拖过再补发一个（endDrag），拖过就不弹。键盘菜单键与触屏长按的 button 不是 2，不拦。
+  overlay.addEventListener('contextmenu', (event) => {
+    if (replaying || event.button !== 2) return
+    const point = local(event)
+    if (region(point.x, point.y) !== 'pane' || hitAt(point.x, point.y)) return
+    event.preventDefault()
+    event.stopPropagation()
   })
 
   overlay.addEventListener('click', (event) => {
@@ -324,12 +363,24 @@ export function attachInteraction(host: InteractionHost): Interaction {
       else if (where === 'secondary')
         model.secondaryScale()?.stretch(Math.exp(wheelPixels(event.deltaY, event.deltaMode, layout.height) * 0.002))
       else {
-        const action = wheelAction(event, { ctrlHeld, windows, page: layout.height, now: event.timeStamp, residue })
+        const action = wheelAction(event, {
+          ctrlHeld,
+          windows,
+          page: layout.height,
+          now: event.timeStamp,
+          residue,
+          mode: model.options.wheelMode,
+        })
         if (action.kind === 'pan') {
           host.stopMotion()
           model.time.pan(-action.dx)
           host.wheelPanned()
-        } else if (action.kind === 'zoom') host.zoomTo(host.zoomBase() * action.factor)
+        } else if (action.kind === 'zoom') {
+          host.zoomTo(host.zoomBase() * action.factor)
+          // 两轴同缩（ATAS X 的 ZoomXY）：时间轴放大的同时，鼠标所在窗格的价格范围按同样的倍数收窄（缩小则放宽）。
+          if (model.options.wheelMode === 'zoomXY' && where === 'pane')
+            model.stretchPane(paneIndex(point.y), 1 / action.factor)
+        }
       }
       host.moveCrosshair(point.x, point.y)
       host.invalidate()

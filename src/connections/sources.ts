@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef } from '@katanaview/market'
 import { servesBars, type DatasetSpec, type ServedSource } from '@katanaview/market/wire'
+import { now } from './clock'
 import { currentReplay, replayFollows, replayTime } from './replay'
 import { isServiceId, serviceSources, SERVICE_PREFIX } from './service-sources'
 import type { DataSource } from './source-types'
@@ -35,7 +36,8 @@ const serves = (source: DataSource, venue: string | undefined): boolean =>
 const replayClock = {
   now: () => {
     const replay = currentReplay()
-    return replay ? replayTime(replay, Date.now()) : Date.now()
+    const wall = now()
+    return replay ? replayTime(replay, wall) : wall
   },
 }
 

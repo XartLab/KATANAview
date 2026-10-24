@@ -4,7 +4,7 @@ import type { PanelAction } from './types'
 
 // 图上的对象（照 TradingView 的 Object tree）：每张图把自己的数据源、比较品种、指标、绘图写成一份行表登在这里，
 // 对象树面板和图表自己的对象树对话框都读它。面板之间不互相引入（.dependency-cruiser.cjs），所以图表的名字、说明由图表自己算好再登记。
-// 指标与比较品种在面板配置里，改它们照常走 panelAction；绘图还只存在这次运行里（chart-drawings.ts），改绘图走图表登记的 drawings 回调。
+// 指标与比较品种在面板配置里，改它们照常走 panelAction；绘图按品种存在面板里（#694），改绘图走图表登记的 drawings 回调，由图表换进绘图层再存回去。
 // 这是同一个窗口里的运行状态：图表没在显示（没挂上）时查不到；弹出窗口里的图各登记在自己的窗口里。
 
 export type ChartObjectSection = 'source' | 'compare' | 'indicator' | 'drawing'

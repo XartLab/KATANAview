@@ -24,6 +24,8 @@ export const MAX_PANES = 16
 const MAX_WIDGETS_PER_PANE = 8
 const MAX_PINNED = 6
 const MAX_CONFIG_BYTES = 100_000
+/** 一个面板全部品种的绘图存档上限（localStorage 整个才 5MB 左右）。 */
+export const MAX_DRAWINGS_BYTES = 300_000
 
 export type PaneId = string
 export type DockSide = 'center' | 'left' | 'right' | 'top' | 'bottom'
@@ -85,7 +87,13 @@ export function defaultLayout(): WorkspaceLayout {
       { id: 'p1', widgets: [widget('chart')], activeWidgetIndex: 0 },
       { id: 'p2', widgets: [widget('watchlist')], activeWidgetIndex: 0 },
       { id: 'p3', widgets: [widget('dom')], activeWidgetIndex: 0 },
-      { id: 'p4', widgets: [widget('positions'), widget('orders')], activeWidgetIndex: 0 },
+      // 下方格子先放连上行情就有数的智能磁带与市场统计（照 OpenMarket 新工作区默认带 Tape、Market Stats，#778），
+      // 仓位与订单留在同一格后面的标签里。
+      {
+        id: 'p4',
+        widgets: [widget('smartTape'), widget('marketStats'), widget('positions'), widget('orders')],
+        activeWidgetIndex: 0,
+      },
     ],
     tree: createDefaultTree(['p1', 'p2', 'p3', 'p4']),
     focusedPaneId: 'p1',
@@ -835,7 +843,18 @@ function isInstance(value: unknown): value is PanelInstance {
       (Number.isFinite(widget.dockWidth) &&
         (widget.dockWidth as number) >= DOCK_WIDTH_MIN &&
         (widget.dockWidth as number) <= DOCK_WIDTH_MAX)) &&
-    isConfig(widget.config)
+    isConfig(widget.config) &&
+    (widget.drawings === undefined || isDrawingStore(widget.drawings))
+  )
+}
+
+/** 按品种存的绘图：只查外形与大小，每个图形的细节在读出来时由图表包的 parseDrawings 筛。 */
+function isDrawingStore(value: unknown): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  return (
+    Object.entries(value).every(
+      ([symbol, list]) => symbol.length >= 1 && symbol.length <= 32 && Array.isArray(list) && list.length > 0,
+    ) && JSON.stringify(value).length <= MAX_DRAWINGS_BYTES
   )
 }
 

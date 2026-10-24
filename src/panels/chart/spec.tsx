@@ -100,6 +100,12 @@ import { PRICE_SIDES, scaleEntries } from './price-scale'
 /** 图上有几个指标（比较的品种不算）。 */
 const indicatorCount = (ctx: PanelContext) => ctx.instance.config.layers.filter((layer) => !isCompare(layer)).length
 
+const WHEEL_MODES = [
+  ['zoom', '缩放'],
+  ['scroll', '平移'],
+  ['zoomXY', '两轴同缩'],
+] as const
+
 const BUTTON_MODES = [
   ['always', '总是'],
   ['hover', '悬停'],
@@ -361,6 +367,15 @@ const fields: FieldSpec[] = [
     default: 'hover',
     options: BUTTON_MODES,
     tip: '副图右上角的上移、下移、折叠、最大化。悬停：只在指针所在的那一格出现',
+  },
+  {
+    key: 'wheelMode',
+    label: '鼠标滚轮',
+    tab: 'canvas',
+    type: 'enum',
+    default: 'zoom',
+    options: WHEEL_MODES,
+    tip: '缩放：滚轮缩放时间轴。平移：滚轮左右平移，按住 Ctrl 才缩放。两轴同缩：缩放时间轴的同时按同样的倍数缩放价格轴。触控板的横滑与捏合不变',
   },
 
   { key: 'priceScale', label: '价格轴', tab: 'priceAxis', type: 'enum', default: 'normal', options: SCALES },
