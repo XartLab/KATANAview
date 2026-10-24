@@ -21,12 +21,13 @@ concurrency:
 #   只发本仓库分支开的 PR：fork 来的 PR 落回 RUNS_ON / RUNS_ON_DOCKER，不让外部代码上 5070X。
 # 仓库公开后切回 ubuntu-latest：自托管 runner 会执行 fork PR 的代码。
 jobs:
-  # DCO：PR 里每个提交都要有 Signed-off-by（CONTRIBUTING.md「Sign off your commits」）。只读 git 历史，固定跑在 GitHub 托管的 ubuntu-latest 上，
-  # 不占自托管 runner，也不让 fork 的代码碰自托管机器。机器人作者的提交在脚本里豁免。
+  # DCO：PR 里每个提交都要有 Signed-off-by（CONTRIBUTING.md「Sign off your commits」）。只读 git 历史，机器人作者的提交在脚本里豁免。
+  # 跑的是 PR 里的脚本，所以 fork 来的 PR 走托管的 ubuntu-latest，不碰自托管机器；本仓库分支的 PR 照门禁读 RUNS_ON
+  # （私有仓库的托管 runner 被账单挡着，#259）。
   dco:
     name: DCO sign-off
     if: ${{ github.event_name == 'pull_request' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v7
         with:
