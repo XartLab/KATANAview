@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 同花顺「涨停揭秘」的涨停池（#447 调研笔记第 2、3 节，2026-10-21 读；照事实自己写），给涨停原因 cn.limitUpReasons（market wire/cn/pools.ts）。
-// 2026-10-23 在 AU-5090 真接口核对（UTF-8 JSON，只要 UA，没有 key）：
+// 2026-10-23 真接口核对（UTF-8 JSON，只要 UA，没有 key）：
 // - 顶层 {status_code, status_msg, data}，成功是 0 / "success"；日期太早时回 status_code -1、「date参数不合法」，没有 data（2025-01 已经没有，2026-01 还在）。
 // - data.date 是请求的那天（不带 date 时是最近一个交易日）；data.page {limit,total,count,page}，count 是总页数；data.info[] 是行。
 //   休市日回 0 行。data.trade_status 说的是「今天」不是请求的那天，不用。
