@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Overbought, oversold and zero-axis lines are adjustable.** RSI, Stochastic, CCI and MFI now have settings for their overbought and oversold levels (and the middle line of RSI and the zero axis of CCI); the dashed lines and the shaded band between them move with the values."
+time: 2026-10-24T12:00:00Z
