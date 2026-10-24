@@ -104,12 +104,6 @@ test('J03 指标、绘图，下次还在', async ({ page, lane }) => {
     await dialog.getByRole('button', { name: /^关闭/ }).click()
     await expect(chart(page).getByRole('button', { name: '图表模板：J03 模板' })).toBeVisible()
   })
-})
-
-// 第 5 步要从头再走一遍前 4 步才能刷新：放回主测试时把这段挪进去，删掉这个 fixme。
-test.fixme('J03 第 5 步起：画图只记在这次运行里，刷新就没了 #694', async ({ page, lane }) => {
-  void lane
-  const legend = (text: string) => chart(page).locator('.kc-legend').filter({ hasText: text })
   await test.step('5. 刷新页面以后，指标、画图、模板都还在。', async () => {
     await page.reload()
     await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT\.P/ })).toBeVisible({ timeout: 20_000 })

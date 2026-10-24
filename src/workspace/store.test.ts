@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
 import { loadDirectory } from '../connections/data-sources'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
+import type { Drawing } from '@katanaview/chart'
 import {
   decodeWorkspaceState,
   defaultLayout,
@@ -841,6 +842,37 @@ describe('控制台状态', () => {
     ).toBe(DOCK_WIDTH_MIN)
     const saved = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
     saved.workspaces[0].layout.panes[0].widgets[0].dockWidth = 5000
+    expect(decodeWorkspaceState(JSON.stringify(saved))).toBeNull()
+  })
+
+  it('绘图按品种存进面板（#694）：换回品种还在，重开应用还在；空的清掉，太大的不收，坏存档读不出来', () => {
+    const { storage, controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const widget = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0]
+    const line = {
+      id: 'dw_1',
+      kind: 'trend-line',
+      points: [
+        { time: 1, price: 10 },
+        { time: 2, price: 11 },
+      ],
+      style: { color: '#ff0000', lineWidth: 1, lineStyle: 'solid' },
+    } as unknown as Drawing
+    expect(controller.panelAction(id, { type: 'drawings', symbol: 'AAA', drawings: [line] })).toEqual({ ok: true })
+    controller.panelAction(id, { type: 'drawings', symbol: 'BBB', drawings: [{ ...line, id: 'dw_2' }] })
+    expect(Object.keys(widget().drawings!)).toEqual(['AAA', 'BBB'])
+    expect(
+      createConsoleController(storage).store.state.workspace.workspaces[0].layout.panes[0].widgets[0].drawings?.AAA,
+    ).toEqual([line])
+    controller.panelAction(id, { type: 'drawings', symbol: 'BBB', drawings: [] })
+    expect(Object.keys(widget().drawings!)).toEqual(['AAA'])
+    controller.panelAction(id, { type: 'drawings', symbol: 'AAA', drawings: [] })
+    expect(widget().drawings).toBeUndefined()
+    const huge = Array.from({ length: 3000 }, (_, index) => ({ ...line, id: `dw_${index}` }))
+    expect(controller.panelAction(id, { type: 'drawings', symbol: 'AAA', drawings: huge }).ok).toBe(false)
+    expect(controller.panelAction(id, { type: 'drawings', symbol: '', drawings: [line] }).ok).toBe(false)
+    const saved = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
+    saved.workspaces[0].layout.panes[0].widgets[0].drawings = { AAA: 'x' }
     expect(decodeWorkspaceState(JSON.stringify(saved))).toBeNull()
   })
 

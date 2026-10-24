@@ -1,9 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { drawingLayer, type ChartApi, type DrawingKind, type DrawingLayer } from '@katanaview/chart'
+import {
+  drawingLayer,
+  parseDrawings,
+  type ChartApi,
+  type Drawing,
+  type DrawingKind,
+  type DrawingLayer,
+} from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { localZoneName, type DisplayZone } from '../../time/zone'
 import type { PanelContext } from '../kit/types'
-import { attachDrawingLayer, detachDrawingLayer, keepDrawings, keptDrawings } from './chart-drawings'
+import { attachDrawingLayer, detachDrawingLayer, drawingsChanged } from './chart-drawings'
 
 /** 拿着的绘图工具：kind 是引擎绘图核心里的工具；sticky 是这一次连着画（双击工具、或开着「保持绘图模式」）。 */
 export type ArmedDrawing = { kind: DrawingKind; sticky: boolean }
@@ -24,16 +31,19 @@ export function useDrawings(
   const layer = useRef<DrawingLayer | null>(null)
   const done = useEffectEvent(onToolDone)
   const timeZone = useEffectEvent(() => (zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone))
+  // 存档里这个品种的绘图只在挂上绘图层（开图、换品种）时读一次；之后绘图层是正本，改了就存回去。
+  const saved = useEffectEvent(() => parseDrawings(structuredClone(ctx.instance.drawings?.[symbol] ?? [])))
+  const keep = useEffectEvent((drawings: readonly Drawing[]) => ctx.dispatch({ type: 'drawings', symbol, drawings }))
   useEffect(() => {
     if (!api) return
     const primitive = drawingLayer({
-      onChange: (drawings) => keepDrawings(id, symbol, drawings),
+      onChange: (drawings) => drawingsChanged(id, drawings),
       onToolDone: () => done(),
       timeZone: () => timeZone(),
     })
-    primitive.setDrawings(keptDrawings(id, symbol))
+    primitive.setDrawings(saved())
     layer.current = primitive
-    attachDrawingLayer(id, symbol, primitive)
+    attachDrawingLayer(id, primitive, (drawings) => keep(drawings))
     const detach = api.attachPrimitive(primitive)
     const stop = api.subscribeClick((event) => {
       const main = api.panes()[0]
@@ -46,10 +56,10 @@ export function useDrawings(
       layer.current = null
     }
   }, [api, id, symbol])
-  const keep = ctx.settings.keepDrawing === true
+  const keepTool = ctx.settings.keepDrawing === true
   useEffect(() => {
-    layer.current?.setTool(armed?.kind ?? null, (armed?.sticky ?? false) || keep)
-  }, [api, armed, keep])
+    layer.current?.setTool(armed?.kind ?? null, (armed?.sticky ?? false) || keepTool)
+  }, [api, armed, keepTool])
   const hidden = ctx.settings.hideDrawings === true
   const locked = ctx.settings.lockDrawings === true
   useEffect(() => {
