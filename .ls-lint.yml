@@ -8,7 +8,7 @@
 # 覆盖范围（#803）：顶层 ls 下的规则对全仓每个路径生效（递归）；下面按目录的键，已有的规则只收紧不放宽，
 # 外部约定名的例外在 `.github` / `.changes` 这两段里单列，不靠放宽全局规则。
 # 例外（名字由外部约定决定，不改名）：
-# - 文档：README / AGENTS / CLAUDE / CHANGELOG / CONTRIBUTING / SECURITY / GLOSSARY(-MAP) / THIRD_PARTY_NOTICES
+# - 文档：README / AGENTS / CLAUDE / CHANGELOG / CONTRIBUTING / SECURITY / GLOSSARY（图表包的术语表） / THIRD_PARTY_NOTICES
 #   （GitHub 与各类工具按这些名字认）；`.github/pull_request_template.md` 是 GitHub 固定的模板名；
 #   `.claude/skills/*/SKILL.md` 是 Claude Code 技能的固定入口名。
 # - `.github/ISSUE_TEMPLATE/`：目录名 GitHub 固定为大写；模板文件 `<n>.<name>.yml` 的序号和下划线是约定格式。
@@ -20,7 +20,7 @@
 ls:
   # ---- 全仓默认 ----
   .dir: kebab-case | regex:^\.[a-z0-9]+(-[a-z0-9]+)*$ | regex:^ISSUE_TEMPLATE$
-  .md: kebab-case | regex:^(README|AGENTS|CLAUDE|CHANGELOG|CONTRIBUTING|SECURITY|GLOSSARY|GLOSSARY-MAP|THIRD_PARTY_NOTICES|SKILL|pull_request_template)$
+  .md: kebab-case | regex:^(README|AGENTS|CLAUDE|CHANGELOG|CONTRIBUTING|SECURITY|GLOSSARY|THIRD_PARTY_NOTICES|SKILL|pull_request_template)$
   .*.md: kebab-case
   .yml: kebab-case
   .*.yml: kebab-case
