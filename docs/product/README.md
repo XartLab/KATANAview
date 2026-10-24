@@ -133,7 +133,7 @@ A 股先做看板（见[数据面板做成分析工具](#数据面板做成分�
 | --- | --- | --- |
 | KATANA 本机服务 | 数据源、密钥、执行网关、全局交易锁、风控、经网关账户的台账 | 策略、模型、回测引擎 |
 | KATANA 界面 | 看、操作、批准；只发下单意图 | 持有密钥、直连券商 |
-| OpenAlice（可选） | Agent 服务：对话、研究、量化（AutoQuant）；通过我们开放的 MCP 工具来用 KATANA | 行情和交易后端 |
+| OpenAlice（可选，用户单独部署） | Agent 服务：对话、研究、量化（AutoQuant）；通过我们开放的 MCP 工具来用 KATANA（[0038](../architecture/adr/0038-agents-are-deployed-separately-and-connect-by-protocol.md)） | 行情和交易后端；不装进我们的安装包、不在我们的进程里跑 |
 | Nautilus（可选） | 回测、自动运行（网格、定投、信号策略）；跑实盘用专用账户，自己当那个账户的网关 | 不当 KATANA 的交易核心 |
 
 - **OpenAlice 通过 MCP 用我们**，和其他 Agent 一样：读状态、改面板、改自选和告警、提交订单到待确认；下单走我们的执行网关和待确认队列。
