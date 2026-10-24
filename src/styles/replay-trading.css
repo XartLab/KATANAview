@@ -227,30 +227,252 @@
   color: var(--signal-amber);
 }
 
-/* 下单面板 */
+/* 下单面板（#387 第三版对齐稿）：从上到下一列，宽 260–400 都排得下。买卖色跟图上买卖条一样用 signal 色。 */
 .kc-ot {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-height: 0;
-  padding: 8px 12px;
+  padding: 12px;
   overflow: auto;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   font-weight: 400;
-  line-height: 18px;
+  font-variant-numeric: tabular-nums;
 }
-.kc-ot .kc-rt-note {
-  padding: 0;
+.kc-ot p {
+  margin: 0;
 }
-.kc-ot .kc-lt-form {
-  padding: 0;
+.kc-ot-top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
 }
-.kc-ot-actions {
+.kc-ot-id {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-ot-symbol {
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ot-account {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+/* 模式牌：点阵字的短标签（组件卡 OrderTicket 的账户牌），回放是蓝色描边 */
+.kc-ot-mode {
+  padding: 2px 6px;
+  border: 1px solid var(--signal-blue);
+  border-radius: var(--radius-inner);
+  color: var(--signal-blue);
+  font: var(--text-tag-md) var(--font-dot);
+  letter-spacing: var(--text-tag-md-tracking);
+}
+.kc-ot-leverage {
+  padding: 2px 6px;
+  border: var(--hairline);
+  border-radius: var(--radius-inner);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+}
+.kc-ot-sides {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
+}
+.kc-ot-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-control);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-ot-side.is-buy {
+  text-align: right;
+}
+.kc-ot-side-name {
+  font-weight: 600;
+}
+.kc-ot-side-price {
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+}
+.kc-ot-side.is-sell[aria-pressed='true'] {
+  border-color: var(--signal-red);
+  background: color-mix(in srgb, var(--signal-red) 14%, transparent);
+  color: var(--ink-100);
+}
+.kc-ot-side.is-buy[aria-pressed='true'] {
+  border-color: var(--signal-green);
+  background: color-mix(in srgb, var(--signal-green) 14%, transparent);
+  color: var(--ink-100);
+}
+.kc-ot-side:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.kc-ot-type {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-ot-type .k-seg {
+  display: flex;
+}
+.kc-ot-type .k-seg button {
+  flex: 1;
+  justify-content: center;
+}
+.kc-ot-block,
+.kc-ot-exit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.kc-ot-label {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ot-field {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: var(--space-1);
+  align-items: center;
+}
+.kc-ot-field .k-in {
+  min-width: 0;
+}
+/* 估算块：组件卡 LCDReadout 的凹陷读数窗，点阵小标签 EST，数字用 LCD 字 */
+.kc-ot-est {
+  padding: 8px 12px;
+  border: var(--hairline);
+  border-radius: var(--radius-inner);
+  background: var(--bg-000);
+  box-shadow: var(--recess);
+}
+.kc-ot-est-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: 4px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ot-est-tag {
+  font: var(--text-tag) var(--font-dot);
+}
+.kc-ot-est dl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+  margin: 0;
+}
+.kc-ot-est-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.kc-ot-est dt {
+  color: var(--ink-300);
+}
+.kc-ot-est dd {
+  margin: 0;
+  color: var(--ink-100);
+}
+.kc-ot-est-value {
+  font: var(--text-data) var(--font-lcd);
+  letter-spacing: var(--text-lcd-tracking);
+}
+.kc-ot-est-unit {
+  margin-left: 4px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ot-exits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: 12px;
+  border-top: var(--hairline);
+}
+.kc-ot-section {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+}
+.kc-ot-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.kc-ot-hint,
+.kc-ot-plan {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ot-plan {
+  color: var(--ink-200);
+}
+.kc-ot-amount {
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ot .is-up {
+  color: var(--signal-green);
+}
+.kc-ot .is-down {
+  color: var(--signal-red);
+}
+.kc-ot-locked {
+  color: var(--signal-red);
+}
+.k-btn.kc-ot-submit {
+  flex-direction: column;
+  gap: var(--space-hair);
+  height: auto;
+  padding: 8px 12px;
+  border: 0;
+  background: var(--ot-side);
+  color: var(--bg-000);
+  line-height: 16px;
+}
+/* 提交钮跟方向同色（TradingView 的提交钮也是买绿卖红）；悬停只提亮，不换成按钮皮肤的白色悬停底；锁着时是按钮皮肤的禁用态 */
+.k-btn.kc-ot-submit.is-buy {
+  --ot-side: var(--signal-green);
+}
+.k-btn.kc-ot-submit.is-sell {
+  --ot-side: var(--signal-red);
+}
+.k-btn.kc-ot-submit:hover:not(:disabled) {
+  background: var(--ot-side);
+  color: var(--bg-000);
+  filter: brightness(1.1);
+}
+.kc-ot-submit-main {
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+}
+.kc-ot-submit-sub {
+  font: var(--text-caption) var(--font-sans);
+  opacity: 0.85;
+}
+.kc-ot-position {
+  padding-top: 8px;
+  border-top: var(--hairline);
+  color: var(--ink-200);
 }
 
 /* 图上的交易（#253）：图例下面的买卖条、结果提示、价格轴边上的「+」。按钮是组件卡的小按钮，配色走 token。 */

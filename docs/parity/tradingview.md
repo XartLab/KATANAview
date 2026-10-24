@@ -18,9 +18,9 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
-| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 11 | 30 | 7 | 1 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 12 | 29 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **297** | **104** | **302** | **121** | **2** |
+| **合计** | **826** | **297** | **105** | **301** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -964,7 +964,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 1 | Account manager | 账户管理：订单、持仓、余额页 | 部分 | 「账户」「持仓」「订单」面板；OKX 模拟盘能用，实盘未开 | [#902] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 2 | Order ticket | 下单票：市价、限价、止损、止损限价 | 有 | 「下单」面板四种单型 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 3 | Trailing stop | 移动止损单 | 没有 | — | [#843] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 4 | Order brackets | 止盈止损括号单 | 没有 | 下单面板重做（#387）里做 | #387 | https://www.tradingview.com/support/solutions/43000754951-order-brackets/ |
+| 4 | Order brackets | 止盈止损括号单 | 部分 | 下单面板的「出场」：止盈、止损各一个开关，按价格填，写出到了赚 / 亏多少和盈亏比 R，随入场单进 Gateway（入场成交后挂出、二选一成交）；只有回放账户；按跳数、百分比填和多级止盈没有 | [#387] | https://www.tradingview.com/support/solutions/43000754951-order-brackets/ |
 | 5 | Buy/Sell buttons beside the legend | 图例旁的买卖按钮 | 有 | 图表交易条 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 6 | Orders and positions on chart | 图上订单线、持仓线、盈亏 | 有 | 图上订单线、持仓线、成交箭头 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 7 | Bid/ask price lines | 买一卖一价线 | 有 | 图表买卖价线 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
@@ -1021,6 +1021,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 [#153]: https://github.com/XartLab/KatanaConsole/issues/153
 [#157]: https://github.com/XartLab/KatanaConsole/issues/157
+[#387]: https://github.com/XartLab/KatanaConsole/issues/387
 [#161]: https://github.com/XartLab/KatanaConsole/issues/161
 [#162]: https://github.com/XartLab/KatanaConsole/issues/162
 [#163]: https://github.com/XartLab/KatanaConsole/issues/163
