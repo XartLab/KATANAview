@@ -12,6 +12,10 @@
 | `diagnosing-bugs` | 难查的 bug 与性能回退：先造一个能稳定变红的反馈回路，再复现、缩小、列假设、插桩、修、清理 | mattpocock/skills `skills/engineering/diagnosing-bugs` |
 | `verification-before-completion` | 说「好了 / 过了 / 修好了」之前，先跑能证明它的命令并看输出 | obra/superpowers `skills/verification-before-completion` |
 | `receiving-code-review` | 收到评审意见时先核实再改，不客套、不盲从，错的意见给出技术理由 | obra/superpowers `skills/receiving-code-review` |
+| `explain-the-number` | 报告或采信一个测出来的数（加速、回退、吞吐、回测结果）之前：说出它的瓶颈，排除它量的是别的东西 | cursor/plugins `pstack/skills/principle-explain-the-number` |
+| `benchmark-checklist` | 跑性能测试、报加速或回退时，逐条过七问（瓶颈、调优、物理上限、报错、复现、占比、活真干了没有） | cursor/plugins `pstack/skills/benchmark-checklist` |
+| `blast-radius` | 改动上线前找它会在 diff 之外弄坏什么，并把它安全所依赖的那一条事实用真代码跑出来 | cursor/plugins `pstack/skills/blast-radius` |
+| `attack-the-premise` | 同一个前提下的两次修复都没过同一道门禁时，先写下并检验这个前提，再修第三次 | cursor/plugins `pstack/skills/principle-attack-the-premise` |
 | `to-spec` | 一个要拆成几张票的功能：把已对齐的设计写成规格，发成父 issue | mattpocock/skills `skills/engineering/to-spec` |
 | `to-tickets` | 把规格拆成竖切小票（子 issue + 阻塞关系），每张写死判定命令 | mattpocock/skills `skills/engineering/to-tickets` |
 
@@ -21,6 +25,9 @@
   [LICENSE-mattpocock-skills.txt](LICENSE-mattpocock-skills.txt)。
 - obra/superpowers，MIT，Copyright (c) 2025 Jesse Vincent，取自 commit `2ce8aa1`（2026-10-22 读取），许可证全文
   [LICENSE-superpowers.txt](LICENSE-superpowers.txt)。
+- cursor/plugins 的 pstack，MIT，Copyright (c) 2026 Lauren Tan，取自 commit `9580c23`（2026-10-24 读取），许可证全文
+  [LICENSE-pstack.txt](LICENSE-pstack.txt)。四个技能的改动：目录名与 `name` 去掉 `principle-` 前缀；去掉 `disable-model-invocation`，让它们像其他辅助思考技能一样自动触发；
+  指向本仓没带的 pstack 技能的链接改成加粗的技能名（`blast-radius` 里提到的 `how`、`why`、`arena`、`unslop` 本仓也没带，照字面理解即可）。其余逐字未改。
 - 改动：去掉了只给 Codex 用的 `agents/openai.yaml`；`diagnosing-bugs` 去掉了 `scripts/hitl-loop.template.sh`，正文里两处引用改成一句描述。其余逐字未改。
 
 ## 没收的，和为什么
@@ -31,6 +38,10 @@
 - mattpocock 的 `triage`、`wayfinder`、`implement`、`pr`、`retro` 等：流程技能，只能手动调用；需要的人在本机装插件
   `mattpocock-skills` 自己用（装了插件的人会看到 `grilling` 等三个技能各出现两份，一份带插件前缀，内容相同）。`research`、`handoff`、`domain-modeling` 会往仓库里写文档；`tdd` 要求写测试前先跟用户确认接缝，
   跟线程自主推进冲突；`code-review` 要开子代理，Claude Code 已自带 `/code-review`。
+
+- pstack 的其余部分：`poteto-mode`（23 个 playbook）、`arena`、`swarm`、`interrogate`、`reflect` 依赖 Cursor 的多模型分派、bugbot、automations；
+  约 30 个 `principle-*` 大多跟已带的技能或 `AGENTS.md` 重复（`prove-it-works` ≈ `verification-before-completion`，`fix-root-causes` ≈ `diagnosing-bugs`，
+  `laziness-protocol`、`subtract-before-you-add` ≈ 仓库规则「最简单方案、废弃代码直接删」）。只收了这里没有的四个：数要讲清来由、性能测试七问、改动的波及面、两次失败先疑前提。
 
 ## 更新
 
