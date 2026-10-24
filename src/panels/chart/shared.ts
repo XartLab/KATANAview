@@ -442,6 +442,25 @@ export const choice = (ctx: PanelContext, key: string, options: readonly (readon
   }))
 
 /**
+ * 浮动数据窗的开关（设置 valuesTooltip，默认开）：照 TradingView 放在光标菜单里。出处：其帮助中心「How to enable/disable floating data tooltip?」
+ * （support/solutions/43000759580，2026-10-24 读）写在左侧工具栏的光标类型菜单里开关；菜单项的英文原名那页正文没写（只在截图里），「待核对」。
+ * 我们的光标菜单是工具条「鼠标」、绘图栏「光标」和右键「鼠标 ▸」，三处用这一项。
+ */
+export const valuesTooltipEntry = (ctx: PanelContext): MenuEntry => ({
+  type: 'item',
+  label: '长按显示数值浮窗',
+  checked: ctx.settings.valuesTooltip !== false,
+  onSelect: () => set(ctx, 'valuesTooltip', ctx.settings.valuesTooltip === false),
+})
+
+/** 光标菜单：三种指针，一条分隔线，再是浮动数据窗的开关。 */
+export const cursorEntries = (ctx: PanelContext): MenuEntry[] => [
+  ...choice(ctx, 'cursor', CURSORS),
+  { type: 'separator' },
+  valuesTooltipEntry(ctx),
+]
+
+/**
  * 换图型。换成 TPO 时周期换成 30 分钟（TradingView TPO 的默认块长；一根柱一个字母），之后可以再改。
  */
 export function chooseChartType(ctx: PanelContext, id: string) {

@@ -12,15 +12,15 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 147 | 18 | 119 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 7 | 25 | 105 | 2 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 365 | 148 | 18 | 118 | 81 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 8 | 25 | 104 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 12 | 29 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **295** | **105** | **303** | **121** | **2** |
+| **合计** | **826** | **297** | **105** | **301** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -459,7 +459,7 @@ Advanced Charts 内置 107 个指标（库），大部分与 2.1 重复。下表
 | 359 | Apply older version of an indicator | 使用旧版本指标 | 没有 | 建议不做：内置指标不分版本 | [#171] | https://www.tradingview.com/support/solutions/43000746752-how-to-apply-an-older-version-of-an-indicator-to-the-chart/ |
 | 360 | Source code of built-in script | 查看内置指标源码（内置指标的 Pine 源码可在 Pine Editor 里打开） | 没有 | 建议不做：Pine 专属；我们的指标源码就在仓库里 | [#171] | https://www.tradingview.com/support/solutions/43000481659-i-want-to-see-the-source-code-of-a-built-in-script/ |
 | 361 | Data Window values | 数据窗口显示指标值（右侧 "Object Tree and Data Window" 面板） | 有 | 数据窗口（工具条、设置 › 面板里的「数据窗口」）：比较品种与每个指标各条线在那一根的值，副图里的也在；数字跟图例同一套格式 | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
-| 362 | Floating data window | 跟随光标的数据窗（在图上按住左键出现；状态行折叠时也可用；在 Cursors 菜单里关闭） | 没有 | 停靠在图右侧的数据窗口有了（#197），浮动的这个还没做 | [#857] | https://www.tradingview.com/blog/en/floating-data-window-under-your-cursor-52715/ |
+| 362 | Floating data window | 跟随光标的数据窗（在图上按住左键出现；状态行折叠时也可用；在 Cursors 菜单里关闭） | 有 | 在图上按住左键，光标下方出现浮动数据窗（数据窗口那一套：时间、开高低收、涨跌、量、比较的品种、各指标的值），跟着光标走（按住拖图也跟着），松开就收；绘图栏「光标」、工具条「鼠标」、右键「鼠标 ▸」里的「长按显示数值浮窗」关掉它 | — | https://www.tradingview.com/blog/en/floating-data-window-under-your-cursor-52715/ |
 | 363 | Alerts on indicators | 指标警报（技术警报：条件可选指标的任一输出） | 没有 | — | [#743] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
 | 364 | Volume added by default | 成交量默认加载（库：有成交量的品种自动加 Volume，可关闭） | 有 | 主图默认叠成交量（设置 › 样式「成交量」，可关） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
 | 365 | Compare or Add Symbol as series | 叠加品种作为新系列（库：可选价格轴，或放到新窗格） | 部分 | 比较品种可选主图价格轴 / 新价格坐标轴，样式线/面积/蜡烛/美国线（compare.ts）；「新面板」没做 | [#153] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
@@ -478,7 +478,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 4 | Demonstration | 演示光标（画上去的笔迹几秒后自动消失；按住 Alt 画自由线，单击放点） | 没有 | — | [#836] | https://www.tradingview.com/support/solutions/43000747626-how-to-draw-temporarily-on-the-chart-demonstration-cursor/ |
 | 5 | Magic | 魔术光标（帮助中心列在 Cursors 下，没有单独说明） | 没有 | — | [#836] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
 | 6 | Eraser | 橡皮擦（点哪个对象删哪个） | 没有 | 绘图栏「清除」是删全部的菜单，不是橡皮擦光标 | [#836] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
-| 7 | Values tooltip (floating data window) toggle | 浮动数据窗开关（在 Cursors 菜单里） | 没有 | 停靠的数据窗口有了（#197），浮动的数据窗和它的开关还没做 | [#857] | https://www.tradingview.com/blog/en/floating-data-window-under-your-cursor-52715/ |
+| 7 | Values tooltip (floating data window) toggle | 浮动数据窗开关（在 Cursors 菜单里） | 有 | 绘图栏「光标」菜单（工具条「鼠标」、右键「鼠标 ▸」、设置 › 样式里同一项）的「长按显示数值浮窗」，默认开 | — | https://www.tradingview.com/blog/en/floating-data-window-under-your-cursor-52715/ |
 
 ### 3.2 Trend tools（趋势线工具：线、通道、叉子线）
 
@@ -891,7 +891,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 22 | Per-chart background in multi-layout | 多图各自背景色 | 有 | 每个图表面板设置 › 样式各有「背景」 | — | https://www.tradingview.com/chart/EURUSD/GruVJYB1-Watch-multiple-charts-at-once-and-build-the-perfect-workspace/ |
 | 23 | Mobile touch / multi-touch | 移动端触控（库：支持触摸和多点触控；手机上长按进跟踪模式才显示 OHLC 和指标值） | 部分 | 指针事件支持单指拖动（view/interaction.ts）、窄屏单格显示；没有双指缩放、长按跟踪 | [#914] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 24 | Drag-to-export | 拖出导出（库：需开启 `chart_drag_export`） | 没有 | — | [#913] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
-| 25 | Lightweight Charts feature set | 开源轻量库能力边界（主题、区间切换、图例、多系列对比、浮动/跟踪 tooltip、价格线、多价格轴、实时更新、无限历史、Series markers、插件（Bands、Price alerts 等）；没有内置指标） | 部分 | 引擎有图例接口、多系列比较、价格线、左价格轴、实时更新、往左无限补历史、可画层插件；缺浮动 tooltip、series markers，只有深色 | [#857] | https://www.tradingview.com/lightweight-charts/ |
+| 25 | Lightweight Charts feature set | 开源轻量库能力边界（主题、区间切换、图例、多系列对比、浮动/跟踪 tooltip、价格线、多价格轴、实时更新、无限历史、Series markers、插件（Bands、Price alerts 等）；没有内置指标） | 部分 | 引擎有图例接口、多系列比较、价格线、左价格轴、实时更新、往左无限补历史、可画层插件、浮动 tooltip（长按的浮动数据窗、线上的悬停卡）；缺通用的 series markers 接口（现在只有成交标记与指标的形状标注），只有深色 | [#157] | https://www.tradingview.com/lightweight-charts/ |
 
 ## 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件）
 
@@ -1020,6 +1020,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 20 | Magic cursor behaviour | 魔术光标的具体作用（帮助中心只列了名字） | 没有 | — | [#170] | 未找到 |
 
 [#153]: https://github.com/XartLab/KatanaConsole/issues/153
+[#157]: https://github.com/XartLab/KatanaConsole/issues/157
 [#387]: https://github.com/XartLab/KatanaConsole/issues/387
 [#161]: https://github.com/XartLab/KatanaConsole/issues/161
 [#162]: https://github.com/XartLab/KatanaConsole/issues/162
@@ -1089,7 +1090,6 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 [#854]: https://github.com/XartLab/KatanaConsole/issues/854
 [#855]: https://github.com/XartLab/KatanaConsole/issues/855
 [#856]: https://github.com/XartLab/KatanaConsole/issues/856
-[#857]: https://github.com/XartLab/KatanaConsole/issues/857
 [#858]: https://github.com/XartLab/KatanaConsole/issues/858
 [#866]: https://github.com/XartLab/KatanaConsole/issues/866
 [#867]: https://github.com/XartLab/KatanaConsole/issues/867

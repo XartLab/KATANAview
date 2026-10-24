@@ -47,10 +47,10 @@ import {
   TPO_DISPLAY,
   TPO_PERIODS,
   CHART_TYPES,
-  choice,
   chooseChartType,
   COLOR_HINT,
   CURSORS,
+  cursorEntries,
   hideEntries,
   labelOf,
   SCALES,
@@ -354,6 +354,15 @@ const fields: FieldSpec[] = [
     default: 'crosshair',
     options: CURSORS,
     tip: '十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）',
+  },
+  {
+    key: 'valuesTooltip',
+    label: '长按显示数值浮窗',
+    tab: 'style',
+    type: 'bool',
+    default: true,
+    // 照 TradingView 的浮动数据窗开关（帮助中心 support/solutions/43000759580：在左侧工具栏的光标类型菜单里开关，2026-10-24 读）；英文原名「待核对」。
+    tip: '在图上按住左键，光标下方出现一个浮动数据窗：十字线那一根的时间、开高低收、涨跌、量和各指标的值，松开就收',
   },
   {
     key: 'showVolume',
@@ -1101,8 +1110,8 @@ const tools: ToolSpec[] = [
     side: 'left',
     cluster: 'view',
     fold: 4,
-    render: (ctx) => <DropdownTool title="鼠标" label={<MousePointer2 />} entries={choice(ctx, 'cursor', CURSORS)} />,
-    menu: (ctx) => ({ type: 'submenu', label: '鼠标', entries: choice(ctx, 'cursor', CURSORS) }),
+    render: (ctx) => <DropdownTool title="鼠标" label={<MousePointer2 />} entries={cursorEntries(ctx)} />,
+    menu: (ctx) => ({ type: 'submenu', label: '鼠标', entries: cursorEntries(ctx) }),
   },
   {
     id: 'hide',

@@ -22,9 +22,9 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 8. Other（AI、社交、社区、移动端、账号） | 17 | 0 | 3 | 13 | 1 | 0 |
 | 9. Scripting：wrun（编辑器、语言、策略回测） | 25 | 0 | 0 | 25 | 0 | 0 |
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
-| 11. wrun 示例库（Cookbook）与图上输出 | 100 | 4 | 12 | 29 | 52 | 3 |
+| 11. wrun 示例库（Cookbook）与图上输出 | 100 | 4 | 13 | 28 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 4 | 9 | 4 | 0 |
-| **合计** | **414** | **60** | **87** | **157** | **107** | **3** |
+| **合计** | **414** | **60** | **88** | **156** | **107** | **3** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -451,8 +451,8 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 | R04 | segment() / handles.line | 线段与可更新的画线对象（两点直线、延伸） | 部分 | 只有水平线（`MarkLine`）与贴边线（`MarkEdge`），没有斜线段 | [#586] | https://openmarket.xyz/wrun/llms-full.txt |
 | R05 | 背景色（示例库多处用） | 按根给主图涂底色 | 没有 | 只能给 K 线涂色（`barColors`） | [#588] | https://openmarket.xyz/wrun/cookbook/overview |
 | R06 | render.hud / tile.value | 贴角的 HUD 读数卡（几格名称 + 值） | 没有 | 无；指标只有线、柱、表格副图 | [#589] | https://openmarket.xyz/wrun/llms-full.txt |
-| R07 | Legend（每根着色的文字） | 图例写每个输出的名字、值与按根着色的字 | 部分 | 图例有每条线的值与颜色（`ChartBody.tsx` Legend）；没有按根变化的文字 | [#857] | https://openmarket.xyz/wrun/llms-full.txt |
-| R08 | Hover card | 指针停在线、图例或 HUD 格上弹出说明卡 | 没有 | 无 | [#857] | https://openmarket.xyz/wrun/llms-full.txt |
+| R07 | Legend（每根着色的文字） | 图例写每个输出的名字、值与按根着色的字 | 部分 | 图例写每条线的名字与值，值的颜色跟着十字线那一根变（每根着色的线，如 BOP 柱按正负），悬停卡、数据窗口同；还缺按根变化的文字：指标输出只有数、没有文字槽（要改引擎的指标输出契约与脚本运行时） | [#157] | https://openmarket.xyz/wrun/llms-full.txt |
+| R08 | Hover card | 指针停在线、图例或 HUD 格上弹出说明卡 | 部分 | 指针停在指标的线上（主图 12px 内取最近的一条，副图里任意处）或图例的指标行上弹出悬停卡：指标名、各条线在这一根的值，指着的那条加粗，卡边是它在这一根的颜色；还缺 HUD 格上的卡（等 HUD 卡，#589）、脚本自定义卡片内容（`hover(handle, [block.*])`、`hint`、`badges`）、文字标注与标签上的卡（`render.text` / `render.label`） | [#157] | https://openmarket.xyz/wrun/llms-full.txt |
 | R09 | 价格轴上停靠的剖面 | 剖面贴着价格轴（成交量分布、gamma 分布） | 有 | `MarkProfile` 画到图的右边、placement right（可见范围成交量分布在用） | — | https://openmarket.xyz/wrun/llms-full.txt |
 | R10 | panel.pie / scatter / curve / heatmap / tile | 图下方不随时间轴的面板（饼图、散点、曲线、热力格、读数格） | 没有 | 指标只能画在时间轴上；分析工具（`src/analysis/views/`）有表格、柱、迷你图、读数，没有饼图、散点、热力格，也不能由指标输出 | [#889] | https://openmarket.xyz/wrun/llms-full.txt |
 | R11 | param 设置种类 | 脚本设置（数字、整数、开关、菜单、颜色、品种；双柄区间、多选、可编辑列表、单位、预设、分页） | 部分 | 指标参数有 int、float、source、bool、enum（`StudyInput`）；没有颜色、品种、区间、多选、预设、分页 | [#828] | https://openmarket.xyz/wrun/llms-full.txt |
@@ -720,6 +720,7 @@ API 文档：
 
 ---
 
+[#157]: https://github.com/XartLab/KatanaConsole/issues/157
 [#162]: https://github.com/XartLab/KatanaConsole/issues/162
 [#170]: https://github.com/XartLab/KatanaConsole/issues/170
 [#171]: https://github.com/XartLab/KatanaConsole/issues/171
@@ -777,7 +778,6 @@ API 文档：
 [#839]: https://github.com/XartLab/KatanaConsole/issues/839
 [#840]: https://github.com/XartLab/KatanaConsole/issues/840
 [#852]: https://github.com/XartLab/KatanaConsole/issues/852
-[#857]: https://github.com/XartLab/KatanaConsole/issues/857
 [#859]: https://github.com/XartLab/KatanaConsole/issues/859
 [#860]: https://github.com/XartLab/KatanaConsole/issues/860
 [#867]: https://github.com/XartLab/KatanaConsole/issues/867

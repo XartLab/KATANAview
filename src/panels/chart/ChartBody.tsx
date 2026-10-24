@@ -40,6 +40,7 @@ import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, type DrawingGroup } from './drawings'
+import { ChartHover } from './ChartHover'
 import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './ChartAccountStrip'
@@ -91,7 +92,7 @@ import type { ReadoutMove } from './readout-mode'
 import { indicatorBackground, legendItems, legendTitle } from './status-line'
 import { layerDef, studySpecs } from './studies'
 import { LegendInterval } from './LegendInterval'
-import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle } from './shared'
+import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle, valuesTooltipEntry } from './shared'
 import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
 import { timeAxisEntries } from './time-axis-menu'
 import { chooseInterval, favoriteForDigit } from './timeframes'
@@ -266,15 +267,19 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
       <RailMenu
         label={`光标：${CURSOR_GROUP.tools.find((tool) => tool.id === settings.cursor)?.name ?? '十字线'}`}
         icon={<ToolIcon id={String(settings.cursor)} />}
-        entries={CURSOR_GROUP.tools.map((tool): MenuEntry => ({
-          type: 'item',
-          label: tool.name,
-          checked: settings.cursor === tool.id,
-          onSelect: () => {
-            set(ctx, 'cursor', tool.id)
-            onArm(null)
-          },
-        }))}
+        entries={[
+          ...CURSOR_GROUP.tools.map((tool): MenuEntry => ({
+            type: 'item',
+            label: tool.name,
+            checked: settings.cursor === tool.id,
+            onSelect: () => {
+              set(ctx, 'cursor', tool.id)
+              onArm(null)
+            },
+          })),
+          { type: 'separator' },
+          valuesTooltipEntry(ctx),
+        ]}
       />
       <span className="kc-rail-sep" />
       {DRAWING_GROUPS.map(group)}
@@ -559,7 +564,13 @@ function LayerRow({
   else if (shown.kind === 'empty') values = <span className="kc-legend-kv">—</span>
   else if (shown.kind === 'values')
     values = shown.values.map((value) => (
-      <span key={value.key} className="kc-legend-kv" style={{ color: value.color }} title={value.title}>
+      <span
+        key={value.key}
+        className="kc-legend-kv"
+        style={{ color: value.color }}
+        title={value.title}
+        data-hover-key={value.key}
+      >
         {value.text}
       </span>
     ))
@@ -567,6 +578,7 @@ function LayerRow({
     <div
       className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}${background ? ' has-bg' : ''}`}
       style={background ? { background } : undefined}
+      data-hover-layer={layer.id}
     >
       <span title={indicatorDef(layer.ref)?.name}>
         {layerTitle(layer, { name: items.indicatorTitle, args: items.indicatorArgs })}
@@ -821,6 +833,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const onStatus = useCallback((next: ChartStatus) => setStatus(next), [])
   const onPanes = useCallback((next: readonly PaneInfo[]) => setPanes(next), [])
   const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
+  /** 绘图区：浮动数据窗与悬停卡相对它摆、在它上面听指针（ChartHover）。 */
+  const [plotRoot, setPlotRoot] = useState<HTMLDivElement | null>(null)
   const layers = instance.config.layers
   const hideIndicators = settings.hideIndicators === true
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
@@ -987,6 +1001,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             <ContextMenu.Trigger
               render={
                 <div
+                  ref={setPlotRoot}
                   tabIndex={0}
                   role="group"
                   aria-label={plotName ? `${plotName.code} 图表` : '图表'}
@@ -1066,6 +1081,16 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 marketOpen={marketOpen}
               />
               {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
+              <ChartHover
+                ctx={ctx}
+                plot={plotRoot}
+                values={live ? legend : null}
+                live={live}
+                panes={panes}
+                compares={compareInfo}
+                armed={armed !== null}
+                code={plotName ? `${plotName.code} · ${timeframeLabel(ctx)}` : null}
+              />
               <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
               {resolved.state !== 'ready' ? (
                 <SymbolState
