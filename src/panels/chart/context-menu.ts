@@ -5,7 +5,7 @@ import type { MenuEntry, PanelContext } from '../kit/types'
 import { chartTypeEntries } from './chart-type-menu'
 import { isCompare } from './compare'
 import { priceCopyText, priceLabel } from './copy-price'
-import { choice, CURSORS, toggle } from './shared'
+import { choice, CURSORS, toggle, valuesTooltipEntry } from './shared'
 
 // 图上右键菜单的项（#224）。结构照 TradingView 的图表菜单，ATAS 有而 TradingView 没有的几项补进来（2026-10-10 两边都在实物上读过，
 // 菜单原文记在 #221）：图型（ATAS Mode）、鼠标（Mouse）、转到日期（Go to date）、克隆图表（Clone）、导出图表数据（Export）。
@@ -59,6 +59,7 @@ export const mouseEntries = (ctx: PanelContext): MenuEntry[] => [
     checked: ctx.sync.crosshair,
     onSelect: () => ctx.dispatch({ type: 'sync', flag: 'crosshair', value: !ctx.sync.crosshair }),
   },
+  valuesTooltipEntry(ctx),
   { type: 'separator' },
   { type: 'item', label: '滚轮缩放', checked: true, onSelect: () => {} },
 ]

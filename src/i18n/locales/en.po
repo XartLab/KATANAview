@@ -945,6 +945,10 @@ msgstr "Left readout mode"
 msgid "已释放"
 msgstr "Disposed"
 
+#: src/panels/chart/hover-card.ts
+msgid "已隐藏"
+msgstr "Hidden"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "币种"
 msgstr "Currency"
@@ -1030,6 +1034,10 @@ msgstr "Reset"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "恢复默认：{0}"
 msgstr "Reset: {0}"
+
+#: src/panels/chart/ChartHover.tsx
+msgid "悬停卡"
+msgstr "Hover card"
 
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/tape/tape-summary.ts
@@ -1425,6 +1433,10 @@ msgstr "No mistake type"
 #: src/shell/AlertSettingsPage.tsx
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
+
+#: src/panels/chart/ChartHover.tsx
+msgid "浮动数据窗"
+msgstr "Floating data window"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"

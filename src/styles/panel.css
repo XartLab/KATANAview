@@ -1433,6 +1433,79 @@
   margin: 0;
   padding: 0 var(--space-2);
 }
+/* 图上跟着光标的框（浮动数据窗、悬停卡）：外观照基础件的弹层（.k-pop 的底色、细边、圆角、阴影，OpenMarket 实测样式），
+   不接指针事件，光标穿过它仍落在图上。字体、数字宽度跟数据窗口一致，读数才对得上。 */
+.kc-floating-data-window,
+.kc-hover-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  max-height: 100%;
+  overflow: hidden;
+  background: var(--bg-400);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-overlay);
+  box-shadow:
+    0 16px 48px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+/* 浮动数据窗照 TradingView：一个窄的竖栏，跟停靠的数据窗口同一套行。 */
+.kc-floating-data-window {
+  width: 200px;
+  padding-top: var(--space-1);
+}
+.kc-floating-data-window .kc-dw-body {
+  overflow: hidden;
+}
+.kc-fdw-title {
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-100);
+  font-weight: 500;
+}
+/* 悬停卡照 OpenMarket：卡边（左侧竖条）是指着的那条线在这一根的颜色。 */
+.kc-hover-card {
+  min-width: 140px;
+  max-width: 260px;
+}
+.kc-hover-card-body {
+  padding: var(--space-1) var(--space-2);
+  border-left: 3px solid var(--hover-accent, transparent);
+}
+.kc-hover-card-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-hover-card-note {
+  margin: 0;
+}
+.kc-hover-card-rows {
+  margin: 0;
+}
+.kc-hover-card-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+.kc-hover-card-row dd {
+  margin: 0;
+}
+.kc-hover-card-row.is-focus dt,
+.kc-hover-card-row.is-focus dd {
+  font-weight: 600;
+}
 .kc-favorites-strip {
   position: absolute;
   top: 48px;
