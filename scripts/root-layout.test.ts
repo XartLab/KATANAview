@@ -26,6 +26,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   '.git-blame-ignore-revs': 'git blame 忽略的格式化提交',
   '.gitattributes': 'git 属性（换行、二进制）',
   '.gitignore': 'git 忽略规则',
+  '.gitleaks.toml': '密钥扫描规则与测试假密钥放行',
   '.github': 'GitHub 工作流与模板',
   '.claude': 'Claude Code 项目技能',
   // 工具配置
