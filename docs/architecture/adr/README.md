@@ -54,4 +54,4 @@
 | [0035](./0035-web-edition-served-by-the-local-service.md) | 网页版：本机服务自己托管界面，固定端口，一次性登录链接换会话 | 已采纳 |
 | [0036](./0036-indicator-scripts-compile-to-wasm.md) | 指标脚本编译成 WASM，按根推进，只碰得到递进去的数 | 已采纳 |
 | [0037](./0037-workbench-is-a-host.md) | 工作台是宿主：照 Tern 的产品理念定 Agent 与扩展的位置；界面类的「先问」改成试穿 | 已采纳 |
-| [0038](./0038-agents-are-deployed-separately-and-connect-by-protocol.md) | Agent 单独部署，经协议接进来：OpenAlice 不内置成插件；它用我们走 MCP，我们看它走它的 HTTP 接口 | 已采纳 |
+| [0038](./0038-agents-are-deployed-separately-and-connect-by-protocol.md) | Agent 单独部署，本机服务做 ACP 客户端起它、把我们的 MCP 交给它；OpenAlice 是可选的一个，不内置 | 已采纳 |

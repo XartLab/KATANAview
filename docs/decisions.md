@@ -1378,3 +1378,8 @@
   同一条协议也给 Claude Code、Codex 等别的 Agent 用。参照 Zed（外部 Agent 经 ACP）、OpenBB（自定义 Agent 用户自己部署、填 URL）、VS Code / Cursor（外部能力经 MCP）。
 - 两个方向：Agent 用工作台走本机服务的 MCP（#451，工具与 `window.katana` 同一张表，下单只进待确认）；工作台看 Agent 走 OpenAlice 自己的接口（对话已有，报告读收件箱 `GET /api/inbox/history`，#662）。
 - 不做：打进安装包或由服务拉起、iframe 嵌它的界面、单开权限旁路。
+- 用户随后补充：「单独部署可以，但得设计一个方式，要不然用户调用 Agent 很麻烦。」主会话照 Ollama 生态（客户端默认探固定端口）、Zed、Cursor 的「Add to chat」补了「零配置接入」：
+  启动时探本机默认地址，探到就自动连上（手动断开过的不再自动连）；没装时空态给下载链接、开起来自己连上；图表、交易表、日志右键「问 Agent」和快捷键 `Ctrl+I` 把选中的东西带进对话。
+  让 OpenAlice 的 Agent 自动拿到我们的 MCP，留给 #451 一起定（OpenAlice 目前没有登记外部 MCP 服务器的接口）。
+- 用户再追问：「Alice MCP 的方式你觉得好用吗」。主会话按实际路径重评，结论是不好用：我们的工具到不了 OpenAlice 起的 Agent（它没有登记外部 MCP 的接口）、一句话走四个进程、两套审批、上下文要靠模型自己查。
+  改成：本机服务做 ACP 客户端（照 Zed），起用户自己装的 Agent CLI，`session/new` 时把我们的 MCP 放进 `mcpServers`，审批只有我们一套；OpenAlice 降为可选的一个（对话、报告、自动发现照留，优先级靠后）。第一票 #788。
