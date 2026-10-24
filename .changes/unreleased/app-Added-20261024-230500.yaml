@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Add an alert from the price scale.** Hover over a chart and a + appears beside the price scale at the pointer's price; click it to add an alert at that price. During replay trading the same menu also places orders. Turn it off under Price axis → Plus button in the chart settings."
+time: 2026-10-24T23:05:00Z
