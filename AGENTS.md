@@ -211,13 +211,21 @@ CI 跑同样的几项。少过一项都不算完成。
 
 ## Agent skills
 
-用 [mattpocock/skills](https://github.com/mattpocock/skills)（Claude Code 插件 `mattpocock-skills`）：`/grill-with-docs` 拷问对齐、
-`/to-spec` 写规格、`/to-tickets` 拆小票、`/implement`（内含 `/tdd`、`/code-review`）、`/pr`、`/retro`。技能是英文的，产出照本仓库的规矩用中文；
-技能跟这份指南冲突时，以这份指南为准。
+规格驱动开发用随仓库带的 `to-spec`、`to-tickets`（见下面「规格与拆票」），云端会话也能用。其余流程技能（`/grill-with-docs`、`/implement`、`/pr`、`/retro`）照旧在本机装
+[mattpocock/skills](https://github.com/mattpocock/skills) 插件 `mattpocock-skills` 用。技能是英文的，产出照本仓库的规矩用中文；技能跟这份指南冲突时，以这份指南为准。
 
-另有五个辅助思考的技能随仓库带在 `.claude/skills/`（不用装插件，云端会话也能用）：`grilling`、`codebase-design`、`diagnosing-bugs`
+另有五个辅助思考的技能也随仓库带在 `.claude/skills/`（不用装插件，云端会话也能用）：`grilling`、`codebase-design`、`diagnosing-bugs`
 （取自 mattpocock/skills）与 `verification-before-completion`、`receiving-code-review`（取自 obra/superpowers）。
 收了哪些、没收哪些和为什么，见 [.claude/skills/README.md](.claude/skills/README.md)。只收辅助思考的，不收流程框架。
+
+### 规格与拆票（2026-10-24 Curry 定：规格驱动开发）
+
+用 Matt Pocock 的 `to-spec` → `to-tickets` (随仓库带在 `.claude/skills/`), 规格和小票都落在 GitHub Issue, 不落仓库文件。不用 OpenSpec: 它在仓库里另起一套规格与变更目录, 跟 issue / 看板记两份, 还要归档。
+
+1. **谁做**: Claude 线程写规格、拆票; Codex 只领子票实现, 不调这两个技能。单票能说清的小改动不写规格, 直接开票。
+2. **规格** (`to-spec`): 设计先对齐 (要拷问用 `grilling`), 再写成**父 issue**。设计决定写死在「实现决定」里; 跨多个功能、长期有效的决定另写 ADR。父 issue 不贴 `ready-for-agent` (它不是活), 贴进对应的跟踪 issue 下。
+3. **小票** (`to-tickets`): 竖切, 一张约半天、一个新上下文能做完; 发成父 issue 的子 issue, 用原生阻塞关系 (blocked by)。每张的验收标准里**写死判定命令** （照 `gh`、`pnpm` 的一条命令，能机器判对错）。没有阻塞的贴 `ready-for-agent`, 有未合阻塞的贴 `blocked`, 阻塞合了再换回。
+4. **不问人**: 两个技能里「跟用户确认接缝」「让用户审拆分」的步骤由线程自己定, 写进规格; 只有改产品方向才找 Curry。
 
 ### Issue tracker
 
