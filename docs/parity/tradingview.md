@@ -13,14 +13,14 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 143 | 18 | 123 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 6 | 25 | 106 | 2 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 7 | 25 | 105 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 28 | 14 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 19 | 6 | 4 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 11 | 30 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **286** | **107** | **310** | **121** | **2** |
+| **合计** | **826** | **287** | **107** | **309** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -654,7 +654,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 135 | Object tree groups | 对象树分组（多选后 Create group；可命名、排序、批量改属性、整组显隐） | 没有 | 对象树「绘图」一节逐个列出绘图，还不能多选、分组 | [#896] | https://www.tradingview.com/blog/en/new-object-tree-15090/ |
 | 136 | Create limit order (from position tool) | 从仓位工具下限价单（右键 Long/Short position → "Create limit order"，参数自动填入下单面板） | 等后端 | 要账户与下单 | [#842] | https://www.tradingview.com/blog/en/place-orders-via-the-drawings-11927/ |
 | 137 | Reverse position | 多空反转（Long/Short position 一键反向） | 没有 | 有入口：多头 / 空头仓位工具画不了 | [#833] | https://www.tradingview.com/support/solutions/43000744866-how-to-reverse-a-position-drawn-on-a-chart-with-the-long-or-short-position-tool/ |
-| 138 | Drawings persist per symbol | 画图跟着品种保存（换品种画图消失，换回来又出现） | 没有 | — | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 138 | Drawings persist per symbol | 画图跟着品种保存（换品种画图消失，换回来又出现） | 有 | 图表 › 画图按品种存进面板，跟着工作区存档（use-drawings.ts、PanelInstance.drawings），刷新后还在（流程测试 J03） | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 139 | Drawings in Bar Replay | 回放中画图（回放时可画，退出后保留） | 没有 | — | [#897] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 
 ## 4. Chart settings dialog（图表设置对话框）

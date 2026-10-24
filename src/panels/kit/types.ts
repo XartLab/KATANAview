@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Drawing } from '@katanaview/chart'
 import type { ComponentType, ReactNode } from 'react'
 import type { ReplaySave } from '../../connections/replay'
 import type { LinkGroup } from '../../ui/Led'
@@ -118,6 +119,8 @@ export type PanelInstance = {
   config: PanelConfig
   /** 设置栏（停靠在面板右边）拖出来的宽度，像素；没拖过用默认（#352）。 */
   dockWidth?: number
+  /** 图上的绘图，按品种存（照 TradingView 布局里按品种存画图，#694）：换品种换成那个品种的，换回来还在。没画过没有这一项。 */
+  drawings?: Record<string, readonly Drawing[]>
 }
 
 /** UI 与 Agent 共用的唯一修改通道。 */
@@ -154,6 +157,8 @@ export type PanelAction =
   | { type: 'settings'; target: string | null; toggle?: boolean }
   /** 设置栏的宽度（像素，夹进 DOCK_WIDTH_MIN..MAX），跟着面板存。 */
   | { type: 'settingsWidth'; width: number }
+  /** 存下一个品种的全部绘图（图上画了、改了、删了时由图表发；空数组是清掉这个品种的）。 */
+  | { type: 'drawings'; symbol: string; drawings: readonly Drawing[] }
   | {
       type: 'template'
       op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import'
