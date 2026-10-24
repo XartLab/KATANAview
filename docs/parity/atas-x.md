@@ -16,7 +16,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 60 | 36 | 22 | 4 | 0 |
 | 3. Indicators（指标，逐个列出） | 331 | 17 | 38 | 242 | 34 | 0 |
-| 4. Drawing objects（绘图对象） | 69 | 1 | 20 | 48 | 0 | 0 |
+| 4. Drawing objects（绘图对象） | 69 | 10 | 21 | 38 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
 | 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **198** | **191** | **400** | **191** | **2** |
+| **合计** | **982** | **207** | **192** | **390** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -622,17 +622,17 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 17 | Market profile and TPO | 区间轮廓/TPO（固定/锚定区间；可拖动直方图；TPO 开收标记；Keep selection） | 没有 | 有入口：「区间轮廓与 TPO」，画不了；相关的图型 TPO、指标「可见范围 / 按时段成交量分布」都不能按自选区间画 | [#679] | [KB-do-p2]; [KB-chartwin]; [CL-14] |
 | 18 | Dynamic POC | 动态 POC 线 | 没有 | 有入口：「动态 POC」，画不了 | [#679] | [KB-do-p2]; [CL-709] |
 | 19 | CVD correlation | CVD 相关性 | 没有 | 有入口：「CVD 相关性」，画不了 | [#927] | [KB-do-p2] |
-| 20 | Highlight Y | 价格带高亮（可转入 Smart DOM） | 没有 | 绘图栏里没有 | [#865] | [KB-do-p3]; [CL-15] |
-| 21 | Highlight X | 时间带高亮 | 没有 | 绘图栏里没有 | [#865] | [KB-do-p3] |
-| 22 | Chart Marker: Dot | 圆点标记 | 没有 | 绘图栏里没有标记类工具 | [#865] | [KB-do-p3] |
-| 23 | Chart Marker: Diamond | 菱形标记 | 没有 | 绘图栏里没有 | [#865] | [KB-do-p3] |
-| 24 | Chart Marker: Square | 方块标记 | 没有 | 绘图栏里没有 | [#865] | [KB-do-p3] |
-| 25 | Chart Marker: Up Arrow | 上箭头 | 没有 | 绘图栏里没有 | [#865] | [KB-do-p3] |
-| 26 | Chart Marker: Down Arrow | 下箭头 | 没有 | 绘图栏里没有 | [#865] | [KB-do-p3] |
+| 20 | Highlight Y | 价格带高亮（可转入 Smart DOM） | 有 | 绘图栏「标签 · 高亮 › 价格带高亮」：两次单击框出价格带，带子横贯整个绘图区，两条边线在窗格中线上有把手、拖动只改价格；价格轴上标出两条边的价格；选中、Delete 删、Esc 取消 | — | [KB-do-p3]; [CL-15] |
+| 21 | Highlight X | 时间带高亮 | 有 | 绘图栏「标签 · 高亮 › 时间带高亮」：两次单击框出时间带，带子竖贯整个绘图区，两条边线有把手、拖动只改时间；选中、Delete 删、Esc 取消 | — | [KB-do-p3] |
+| 22 | Chart Marker: Dot | 圆点标记 | 有 | 绘图栏「标记 › 圆点标记」：单击落一个以落点为中心的实心圆点，选中、拖动、Delete 删、Esc 取消 | — | [KB-do-p3] |
+| 23 | Chart Marker: Diamond | 菱形标记 | 有 | 绘图栏「标记 › 菱形标记」：单击落一个以落点为中心的实心菱形，选中、拖动、Delete 删、Esc 取消 | — | [KB-do-p3] |
+| 24 | Chart Marker: Square | 方块标记 | 有 | 绘图栏「标记 › 方块标记」：单击落一个以落点为中心的实心方块，选中、拖动、Delete 删、Esc 取消 | — | [KB-do-p3] |
+| 25 | Chart Marker: Up Arrow | 上箭头 | 有 | 绘图栏「标记 › 上箭头标记」：单击落一个尖端在落点的绿色上箭头，选中、拖动、Delete 删、Esc 取消 | — | [KB-do-p3] |
+| 26 | Chart Marker: Down Arrow | 下箭头 | 有 | 绘图栏「标记 › 下箭头标记」：单击落一个尖端在落点的红色下箭头，选中、拖动、Delete 删、Esc 取消 | — | [KB-do-p3] |
 | 27 | Chart Marker: Text | 文字 | 没有 | 有入口：「文本 › 文本」，画不了 | [#689] | [KB-do-p3] |
-| 28 | Chart Marker: Label | 标签 | 没有 | 绘图栏里没有 | [#865] | [KB-do-p3] |
-| 29 | Chart Marker: Right Price Label | 右侧价格签 | 没有 | 绘图栏里没有 | [#865] | [KB-do-p3] |
-| 30 | Chart Marker: Left Price Label | 左侧价格签 | 没有 | 绘图栏里没有 | [#865] | [KB-do-p3] |
+| 28 | Chart Marker: Label | 标签 | 部分 | 绘图栏「标签 · 高亮 › 标签」：单击在落点上方落一个带尾巴的文字框，选中、拖动、Delete 删；文字固定写 Label，还不能改字（等文字编辑，同「文字」行）、颜色字号也还没有设置面板 | [#689] | [KB-do-p3] |
+| 29 | Chart Marker: Right Price Label | 右侧价格签 | 有 | 绘图栏「标签 · 高亮 › 右侧价格签」：单击在落点右边落一个写着落点价格的框，尾巴指到落点，选中、拖动（价格跟着变）、Delete 删 | — | [KB-do-p3] |
+| 30 | Chart Marker: Left Price Label | 左侧价格签 | 有 | 绘图栏「标签 · 高亮 › 左侧价格签」：单击在落点左边落一个写着落点价格的框，尾巴指到落点，选中、拖动（价格跟着变）、Delete 删 | — | [KB-do-p3] |
 | 31 | Long Position | 多头仓位工具（量与风险控制、账户管理、一键反转；全局，7.0.9） | 部分 | 绘图栏「多头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；账户管理、一键反转要等后端；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#833] | [KB-do-p3]; [CL-709] |
 | 32 | Short Position | 空头仓位工具（同上） | 部分 | 绘图栏「空头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#833] | [KB-do-p3]; [CL-709] |
 | 33 | ZigZag TPO and Profile | 波段 TPO/轮廓（波段自动建 TPO；相对量/速度/密度三种刻度，8.0.12） | 没有 | 有入口：「ZigZag TPO 与轮廓」，画不了 | [#927] | [KB-do-p3]; [CL-12] |
@@ -1505,7 +1505,6 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 [#862]: https://github.com/XartLab/KatanaConsole/issues/862
 [#863]: https://github.com/XartLab/KatanaConsole/issues/863
 [#864]: https://github.com/XartLab/KatanaConsole/issues/864
-[#865]: https://github.com/XartLab/KatanaConsole/issues/865
 [#868]: https://github.com/XartLab/KatanaConsole/issues/868
 [#869]: https://github.com/XartLab/KatanaConsole/issues/869
 [#870]: https://github.com/XartLab/KatanaConsole/issues/870

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**ATAS chart markers and highlight bands.** The drawing rail has a new Markers and Labels and highlights groups: dot, diamond and square markers, up and down arrows, a text label, and right and left price labels that print the price of the point you clicked. Price and time highlight bands run across the whole chart between two clicks; drag a band's edge handle to change its price or time. Every mark can be selected, dragged and deleted like any other drawing."
+time: 2026-10-24T12:00:00Z

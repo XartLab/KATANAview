@@ -162,6 +162,12 @@ export function replaceDrawingPoints(d: Drawing, points: DataPoint[]): Drawing {
     case 'arrow-mark-down':
     case 'price-label':
     case 'flag-mark':
+    case 'marker-dot':
+    case 'marker-diamond':
+    case 'marker-square':
+    case 'marker-label':
+    case 'marker-price-right':
+    case 'marker-price-left':
     case 'text':
     case 'pin':
     case 'comment':
@@ -196,6 +202,8 @@ export function replaceDrawingPoints(d: Drawing, points: DataPoint[]): Drawing {
     case 'time-cycles':
     case 'arrow':
     case 'rectangle':
+    case 'highlight-y':
+    case 'highlight-x':
     case 'circle':
     case 'fib-retracement':
     case 'price-range':

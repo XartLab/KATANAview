@@ -58,6 +58,7 @@ import { arrowMarkTextBox } from './arrow-mark'
 import { tableAnchors, tableEdgeIndex, tableHitCell, tableLayout } from './table'
 import { imageAnchors, imageBox } from './images'
 import { signpostLayout } from './signpost'
+import { highlightHit, markHit } from './atas-marks'
 import { calloutLayout, commentLayout, noteLayout, pinLayout, priceLabelLayout, textToolLayout } from './text-tools'
 
 const HANDLE_R = HANDLE_RADIUS + HIT_TOLERANCE
@@ -1215,6 +1216,16 @@ export function hitTestKind(
     }
     case 'flag-mark':
       return flagMarkHit(pts, cursor)
+    case 'highlight-y':
+    case 'highlight-x':
+      return highlightHit(drawing.kind, pts, cursor, width, height)
+    case 'marker-dot':
+    case 'marker-diamond':
+    case 'marker-square':
+    case 'marker-label':
+    case 'marker-price-right':
+    case 'marker-price-left':
+      return markHit(drawing, pts, cursor, coords)
     case 'trend-line':
     case 'ray':
     case 'extended-line':

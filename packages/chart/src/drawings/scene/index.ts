@@ -11,6 +11,7 @@ import type { Coords } from '../coords'
 import type { Drawing } from '../types'
 import type { TableUi } from '../kinds/table'
 import type { Scene, SceneItem } from './types'
+import { sceneHighlight, sceneShapeMark, sceneTextMark } from './atas-marks'
 import {
   sceneCrossLine,
   sceneExtendedSegment,
@@ -250,6 +251,17 @@ export function sceneOf(d: Drawing, pts: Pt[], c: SceneContext): Scene {
       return sceneArrowMark(d, pts, selected, s, 'down')
     case 'flag-mark':
       return sceneFlagMark(pts, selected, s)
+    case 'highlight-y':
+    case 'highlight-x':
+      return sceneHighlight(d.kind, pts, selected, w, h, s)
+    case 'marker-dot':
+    case 'marker-diamond':
+    case 'marker-square':
+      return sceneShapeMark(d.kind, pts, selected, s)
+    case 'marker-label':
+    case 'marker-price-right':
+    case 'marker-price-left':
+      return sceneTextMark(d, pts, selected, s, coords)
     case 'price-label':
       return scenePriceLabel(d, pts, selected, s, coords)
     case 'font-icon':
