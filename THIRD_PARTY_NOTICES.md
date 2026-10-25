@@ -65,6 +65,11 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   drag rules, scenes and their canvas renderer. `packages/chart/src/primitives/drawings.ts` and `drawing-coords.ts` are
   adapted from its runtime. Each of these files names its source in its header (`SPDX-License-Identifier:
   AGPL-3.0-only AND MIT`), and the full MIT license text is in [`packages/chart/NOTICE`](packages/chart/NOTICE).
+- **Drawing toolbar inventory** in [`src/panels/chart/drawings.ts`](src/panels/chart/drawings.ts) (the tool groups,
+  their sections and order) is taken from [OpenTrader](https://github.com/deepentropy/opentrader)
+  `src/data/drawing-toolbar.ts` (commit `28b5ede`, 2026-10-22, MIT License, Copyright (c) 2026 OpenTrader
+  contributors). Tool names are translated and icons replaced with lucide ones. The file header names its source
+  (`SPDX-License-Identifier: AGPL-3.0-only AND MIT`), and the full MIT license text is in [`NOTICE`](NOTICE).
 - **A-share limit-up pools** in
   [`packages/service/src/exchanges/ashare/pools.ts`](packages/service/src/exchanges/ashare/pools.ts) adapt the Eastmoney
   endpoint paths, sort parameters and row field mapping of [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6
