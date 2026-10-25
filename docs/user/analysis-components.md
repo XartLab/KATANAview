@@ -115,7 +115,18 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 
 标记只许 `point`、`line`、`area`、`bar`、`rect`、`rule`、`tick`、`text`、`arc`、`boxplot`、`errorband`、`errorbar`；可以用 `layer`（最多 8 层）、`hconcat` / `vconcat` / `concat`、`facet`、`repeat`。
 一律拒绝（整份不画，报错带 JSON Pointer 路径）：写死的数据（`data.values`、`data.url`、`data.sequence`、`datasets`）、`image` 标记、`href`、`usermeta`、`config`、`background`、选择（`selection`、`params` 里的 `select`）、绑到页面控件的参数（`params` 里的 `bind`）。
-`params` 只许 `name`、`value`、`expr`；Plot 的 `params` 属性写 `{ "path": "/params" }` 后，规格里同名的参数跟着输入控件变。每个数据输入最多 5 万行。图用 canvas 画，颜色取自主题（前景、背景、网格、强调色，分类色用系列色），换主题时重画；这一版没有悬停提示。
+`params` 只许 `name`、`value`、`expr`；Plot 的 `params` 属性写 `{ "path": "/params" }` 后，规格里同名的参数跟着输入控件变。每个数据输入最多 5 万行。图用 canvas 画，颜色取自主题（前景、背景、网格、强调色，分类色用系列色），换主题时重画；只画水平网格，标记没有整体不透明度。
+
+**涨跌色与强调色**：主题里有一组具名色 `tone`，依次是 `up` 涨、`down` 跌、`accent` 强调（橙）、`muted` 弱化（次要灰），涨跌随市场的涨跌约定换。要让正的画成涨色、负的画成跌色，先在 `transform` 里算一列文字，再按它着色：
+
+```json
+{ "transform": [{ "calculate": "datum.change >= 0 ? 'up' : 'down'", "as": "side" }],
+  "encoding": { "color": { "field": "side", "type": "nominal", "scale": { "domain": ["up", "down"], "range": "tone" }, "legend": null } } }
+```
+
+`domain` 里写哪几个名字，就取 `tone` 里对应的那几档；字段的值也只能是这几个名字。不要在规格里写色值。
+
+**悬停提示**：在编码里写 `tooltip`（数组，每项 `field`、`title`、`format`），鼠标移到标记上就显示这一行的这些字段，格式照 `format` 写（如 `"+.2%"`）。提示用控制台自己的样式，不是浏览器的 title。
 
 **输入控件**（`NumberInput`、`Select`）的值写在数据模型的 `/params/<名字>`，默认值写在定义的 `dataModel.params` 里（定义只带默认值）。函数参数写 `{ "path": "/params/名字" }`，
 变换表达式按名字用，`Plot` 的 `params` 读整份 `/params`。用户改过的值存在面板的设置里（换工具时清掉），下次建工具时盖在默认值上。

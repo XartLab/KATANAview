@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { changeset, type View } from 'vega'
+import { changeset, type TooltipHandler, type View } from 'vega'
 import type { Row } from '../tables'
 import { compileSpec, createView } from './runtime'
 
@@ -41,9 +41,12 @@ export function openPlot(options: {
   container?: HTMLElement | null
   width: number
   height?: number
+  tooltip?: TooltipHandler
 }): PlotHandle {
   const { spec, fluid } = sizedSpec(options.spec, options.width, options.height ?? DEFAULT_HEIGHT)
-  const view = createView(compileSpec({ ...spec, config: options.config }), options.renderer)
+  const view = createView(compileSpec({ ...spec, config: options.config }), options.renderer, {
+    tooltip: options.tooltip,
+  })
   if (options.container) view.initialize(options.container)
   return {
     view,

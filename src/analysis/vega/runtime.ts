@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parse, View, type Loader } from 'vega'
+import { parse, View, type Loader, type TooltipHandler } from 'vega'
 import { compile, type TopLevelSpec } from 'vega-lite'
 import { expressionInterpreter } from 'vega-interpreter'
 
@@ -34,6 +34,16 @@ const silent = {
 export const compileSpec = (spec: unknown) => compile(spec as TopLevelSpec, { logger: silent }).spec
 
 /** 建 View：renderer 'none' 只跑数据流（transform、测试），'canvas' 画图。 */
-export function createView(vega: ReturnType<typeof compileSpec>, renderer: 'none' | 'canvas', config?: object): View {
-  return new View(parse(vega, config, { ast: true }), { expr: expressionInterpreter, renderer, loader, logLevel: 1 })
+export function createView(
+  vega: ReturnType<typeof compileSpec>,
+  renderer: 'none' | 'canvas',
+  options: { config?: object; tooltip?: TooltipHandler } = {},
+): View {
+  return new View(parse(vega, options.config, { ast: true }), {
+    expr: expressionInterpreter,
+    renderer,
+    loader,
+    logLevel: 1,
+    tooltip: options.tooltip,
+  })
 }

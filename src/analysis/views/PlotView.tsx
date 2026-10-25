@@ -5,6 +5,7 @@ import { useThemeRevision } from '../../styles/appearance'
 import type { Row } from '../tables'
 import { openPlot, type PlotHandle } from '../vega/plot'
 import { plotConfig, readTokens } from '../vega/plot-theme'
+import { createTooltip } from '../vega/plot-tooltip'
 
 // 图形语法视图（决策记录 0039）：一份 Vega-Lite 规格画在 canvas 上，数据来自平台函数（tables，规格里 data.name → 行）。
 // - 数据没到：占位；取不到：照原样写原因，不画空图（决策记录 0005）；换参数时新数据还没到，先留着旧图，不闪。
@@ -83,6 +84,7 @@ function PlotCanvas({
     const element = host.current
     if (!element) return
     let handle: PlotHandle
+    const tooltip = createTooltip(element)
     try {
       const { read, font } = readTokens(element)
       handle = openPlot({
@@ -91,6 +93,7 @@ function PlotCanvas({
         renderer: 'canvas',
         container: element,
         width: Math.max(160, Math.floor(element.clientWidth)),
+        tooltip: tooltip.handler,
       })
     } catch (failure) {
       // 校验挡不住的编译期错误（字段写错、类型不合）：写出原因，不留空白。
@@ -108,6 +111,7 @@ function PlotCanvas({
     return () => {
       resize.disconnect()
       handle.finalize()
+      tooltip.dispose()
       plot.current = null
     }
   }, [specJson, theme])
