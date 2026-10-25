@@ -186,7 +186,7 @@ function Bar({ ctx, drawing }: { ctx: PanelContext; drawing: Drawing }) {
   const pos = live ?? saved
   const style = pos
     ? { left: `min(${pos.left}px, calc(100% - 96px))`, top: `min(${pos.top}px, calc(100% - 40px))` }
-    : { left: '50%', top: 8, transform: 'translateX(-50%)' }
+    : { left: '50%', top: 36, transform: 'translateX(-50%)' }
 
   return (
     <div
