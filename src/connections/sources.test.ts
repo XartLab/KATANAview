@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { CAPABILITY_IDS, type CapabilityId, type SourceInfo } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { applyClockMessage } from './clock'
 import { setReplay, startReplay } from './replay'
 import { serviceSources } from './service-sources'
 import {
@@ -39,6 +40,7 @@ function info(id: string, venue: string, without: readonly CapabilityId[] = []):
 }
 
 afterEach(() => {
+  applyClockMessage({ type: 'clock', now: Date.now() })
   setReplay(null)
   serviceSources.set([])
 })
@@ -143,5 +145,15 @@ describe('回放换成经服务的那份', () => {
     expect(canReplaySource(serviceSources.get('service:sim')!)).toBe(true)
     expect(canReplaySource(serviceSources.get('service:binance')!)).toBe(true)
     expect(canReplaySource(serviceSources.get('service:bare')!)).toBe(false)
+  })
+})
+
+describe('Worker 里数据源的「现在」', () => {
+  it('收到主线程的时钟读数以后，source.now() 跟着页面走，不是 Worker 自己的 Date.now()（#979）', () => {
+    serviceSources.set([info('sim', 'sim')])
+    const source = sourceById('service:sim')!
+    expect(Math.abs(source.now() - Date.now())).toBeLessThan(1000)
+    applyClockMessage({ type: 'clock', now: WALL })
+    expect(Math.abs(source.now() - WALL)).toBeLessThan(1000)
   })
 })

@@ -6,10 +6,10 @@ import {
   inferPrecision,
   previousDayClose,
   SERIES_TYPES,
-  studyDef,
   type Bar,
   type BarTimeParts,
   type ButtonsMode,
+  type WheelMode,
   type ChartApi,
   type ChartMouseEvent,
   type ChartOptions,
@@ -55,7 +55,8 @@ import {
   tpoOptions,
   type PriceGrid,
 } from './shared'
-import { studyLabel } from './studies'
+import { subscribeScriptOutputs } from '../../analysis/script/study'
+import { layerDef, studyLabel } from './studies'
 import { lastPriceShown, prevCloseShown, styleOptions, symbolLabelParts } from './style-appearance'
 import { timeFormatOptions } from './time-axis'
 import type { ChartStatus } from './trade-feed'
@@ -65,6 +66,7 @@ import { isDaily } from './go-to-date'
 import { pinLeftEdge, rememberLeftEdge, takeLeftEdge } from './go-to'
 import { useLegendBox } from './legend-box'
 import { liveCharts } from './live-charts'
+import { useShowRange } from './use-show-range'
 import { HIT_PIXELS, hitsBar, hitsLastPriceLine } from './settings-hit'
 import { useDrawings, type ArmedDrawing } from './use-drawings'
 import { useGroupSync } from './use-group-sync'
@@ -128,6 +130,8 @@ export const isNativeSeries = (type: unknown): type is SeriesType => (SERIES_TYP
 
 const buttonsMode = (value: unknown): ButtonsMode => (value === 'always' || value === 'hidden' ? value : 'hover')
 
+const wheelMode = (value: unknown): WheelMode => (value === 'scroll' || value === 'zoomXY' ? value : 'zoom')
+
 const pick = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() ? value : fallback)
 
 /**
@@ -180,13 +184,19 @@ export function chartOptions(
       downWick: pick(settings.downWick, downBody),
       line: token('--signal-orange', '#ff6a1f'),
       // 成交量柱：主题的涨跌色压 28% 透明（Console 下就是 rgba(91,211,107,0.28)、rgba(255,90,90,0.28)，换主题跟着变）。
-      volumeUp: withOpacity(up, 28),
-      volumeDown: withOpacity(down, 28),
+      volumeUp: colorOrNull(settings.volumeUpColor) ?? withOpacity(up, 28),
+      volumeDown: colorOrNull(settings.volumeDownColor) ?? withOpacity(down, 28),
       // 买一卖一用订单流里的买方、卖方色，跟涨跌色脱钩；留空用主题色。
       bid: pick(settings.bidColor, token('--bid', '#3c86d8')),
       ask: pick(settings.askColor, token('--ask', '#e85a12')),
+      // 成交箭头：买蓝、卖红（照 TradingView 的 Executions），跟涨跌色脱钩。
+      fillBuy: token('--fill-buy', '#3c86d8'),
+      fillSell: token('--fill-sell', '#ff5a5a'),
       ...canvas.colors,
       ...style.colors,
+      // 背景渐变：从上端（「背景」）到下端；纯色时下端是 null。
+      backgroundEnd:
+        settings.backgroundMode === 'gradient' ? pick(settings.backgroundEnd, token('--bg-400', '#26231e')) : null,
       // 时段分隔线：主题的蓝色压 50% 透明；前一天收盘：留空用主题的次要文字色。
       sessionBreak: withOpacity(token('--signal-blue', '#4fa3ff'), 50),
       prevClose: colorOrNull(settings.prevCloseColor) ?? token('--ink-300', '#8f887a'),
@@ -204,8 +214,16 @@ export function chartOptions(
         : { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 8, maxBarSpacing: 60 },
     crosshair: { ...crosshairOptions(settings), ...canvas.crosshair },
     buttons: { navigation: buttonsMode(settings.navButtons), pane: buttonsMode(settings.paneButtons) },
+    wheelMode: wheelMode(settings.wheelMode),
     grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
+    gridStyle: canvas.gridStyle,
+    gridStep: canvas.gridStep,
+    gridBars: canvas.gridBars,
+    axisBorders: canvas.axisBorders,
     lineWidth: style.lineWidth,
+    lineOpacity: style.lineOpacity,
+    candleDirection: style.candleDirection,
+    ohlcBars: style.ohlcBars,
     volume: { visible: settings.showVolume !== false && !rows, height: Number(settings.volumeHeight ?? 20) / 100 },
     lastPrice: {
       line: lastPrice.line,
@@ -425,6 +443,15 @@ export function LiveChart({
     onLegend(readLegend(api, hovered.current, series.current))
   }, [api, studies, onLegend])
 
+  // 指标脚本在 Worker 里算（决策记录 0036）：算完让图重算一次、图例跟着刷新。
+  useEffect(() => {
+    if (!api || !studies.some((spec) => spec.def)) return
+    return subscribeScriptOutputs(() => {
+      api.refreshStudies()
+      onLegend(readLegend(api, hovered.current, series.current))
+    })
+  }, [api, studies, onLegend])
+
   // 比较的品种（#146）：每个一条加上的序列，接它自己的数据源（往左补到主序列最早那一根）。数据到了刷新一次图例。
   const compareStatus = useRef(onCompareStatus)
   compareStatus.current = onCompareStatus
@@ -525,6 +552,7 @@ export function LiveChart({
   useReplayClock(api, ctx.instance.id)
   useBidAsk(api, bidAskShown(ctx.settings), symbol)
   useGroupSync(api, ctx)
+  useShowRange(ctx)
 
   return (
     <>
@@ -684,7 +712,7 @@ export function exportChartData(ctx: PanelContext) {
   const layers = ctx.instance.config.layers
   const studies = chart.studyData().flatMap((data) => {
     const layer = layers.find((item) => item.id === data.id)
-    const def = layer && studyDef(layer.ref)
+    const def = layer && layerDef(layer)
     return def ? [{ label: studyLabel(def, layer.params), precision: data.precision, plots: data.plots }] : []
   })
   const { precision, timeZone } = chart.options()

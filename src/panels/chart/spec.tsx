@@ -24,7 +24,7 @@ import { groupTool, symbolTool } from '../kit/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { Segmented } from '../../ui/Segmented'
 import { ChartBody } from './ChartBody'
-import { canvasFields } from './canvas-appearance'
+import { canvasFields, gridFields } from './canvas-appearance'
 import { ChartTypeIcon } from './ChartTypeIcon'
 import { chartTypeEntries } from './chart-type-menu'
 import { goToDateEntry, NO_DATA } from './context-menu'
@@ -47,10 +47,10 @@ import {
   TPO_DISPLAY,
   TPO_PERIODS,
   CHART_TYPES,
-  choice,
   chooseChartType,
   COLOR_HINT,
   CURSORS,
+  cursorEntries,
   hideEntries,
   labelOf,
   SCALES,
@@ -86,10 +86,10 @@ import { ONE_TAP_FIELD } from '../kit/one-tap'
 import { PNL_UNITS } from './position-pnl'
 import { saveScreenshot } from './LiveChart'
 import { bidAskFields, highLowFields, studyLabelFields } from './axis-values'
-import { lastPriceFields, lineChartFields, prevCloseFields } from './style-appearance'
+import { barStyleFields, lastPriceFields, lineChartFields, prevCloseFields } from './style-appearance'
 import { statusLineFields } from './status-line'
 import { timeAxisFields } from './time-axis'
-import { layerColor, layerInputs } from './studies'
+import { layerColor, layerDef, layerInputs } from './studies'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
 import { PRICE_SIDES, scaleEntries } from './price-scale'
 
@@ -99,6 +99,12 @@ import { PRICE_SIDES, scaleEntries } from './price-scale'
 
 /** 图上有几个指标（比较的品种不算）。 */
 const indicatorCount = (ctx: PanelContext) => ctx.instance.config.layers.filter((layer) => !isCompare(layer)).length
+
+const WHEEL_MODES = [
+  ['zoom', '缩放'],
+  ['scroll', '平移'],
+  ['zoomXY', '两轴同缩'],
+] as const
 
 const BUTTON_MODES = [
   ['always', '总是'],
@@ -290,6 +296,8 @@ const fields: FieldSpec[] = [
   { key: 'downWick', label: '下跌影线', tab: 'style', type: 'color', default: '' },
   // 线类图的颜色与线宽（字段与映射在 style-appearance.ts）。
   ...lineChartFields,
+  // K 线着色方式、美国线、读数与成交量颜色（style-appearance.ts）。
+  ...barStyleFields,
   {
     key: 'grid',
     label: '网格',
@@ -303,7 +311,28 @@ const fields: FieldSpec[] = [
       ['none', '无'],
     ],
   },
-  { key: 'background', label: '背景', tab: 'style', type: 'color', default: '' },
+  ...gridFields,
+  {
+    key: 'backgroundMode',
+    label: '背景类型',
+    tab: 'style',
+    type: 'enum',
+    default: 'solid',
+    options: [
+      ['solid', '纯色'],
+      ['gradient', '渐变'],
+    ],
+    tip: '渐变：从上到下由「背景」渐变到「背景渐变下端」（照 TradingView 的 Canvas › Background），坐标轴底色跟着渐变，除非单独设了「坐标轴背景」',
+  },
+  { key: 'background', label: '背景', tab: 'style', type: 'color', default: '', tip: '渐变时是上端的颜色' },
+  {
+    key: 'backgroundEnd',
+    label: '背景渐变下端',
+    tab: 'style',
+    type: 'color',
+    default: '',
+    tip: '背景类型选「渐变」才看得到；留空用主题的次级底色',
+  },
   {
     key: 'maxima',
     label: '极值标注',
@@ -325,6 +354,15 @@ const fields: FieldSpec[] = [
     default: 'crosshair',
     options: CURSORS,
     tip: '十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）',
+  },
+  {
+    key: 'valuesTooltip',
+    label: '长按显示数值浮窗',
+    tab: 'style',
+    type: 'bool',
+    default: true,
+    // 照 TradingView 的浮动数据窗开关（帮助中心 support/solutions/43000759580：在左侧工具栏的光标类型菜单里开关，2026-10-24 读）；英文原名「待核对」。
+    tip: '在图上按住左键，光标下方出现一个浮动数据窗：十字线那一根的时间、开高低收、涨跌、量和各指标的值，松开就收',
   },
   {
     key: 'showVolume',
@@ -361,6 +399,15 @@ const fields: FieldSpec[] = [
     default: 'hover',
     options: BUTTON_MODES,
     tip: '副图右上角的上移、下移、折叠、最大化。悬停：只在指针所在的那一格出现',
+  },
+  {
+    key: 'wheelMode',
+    label: '鼠标滚轮',
+    tab: 'canvas',
+    type: 'enum',
+    default: 'zoom',
+    options: WHEEL_MODES,
+    tip: '缩放：滚轮缩放时间轴。平移：滚轮左右平移，按住 Ctrl 才缩放。两轴同缩：缩放时间轴的同时按同样的倍数缩放价格轴。触控板的横滑与捏合不变',
   },
 
   { key: 'priceScale', label: '价格轴', tab: 'priceAxis', type: 'enum', default: 'normal', options: SCALES },
@@ -400,6 +447,14 @@ const fields: FieldSpec[] = [
   ...highLowFields,
   ...bidAskFields,
   { key: 'axisCountdown', label: '倒计时', tab: 'priceAxis', type: 'enum', default: 'label', options: AXIS_LABEL },
+  {
+    key: 'plusButton',
+    label: '加号按钮',
+    hint: '鼠标在图上时，价格轴边上那一价的「+」：在这一价加告警，回放交易时也能挂单',
+    tab: 'priceAxis',
+    type: 'bool',
+    default: true,
+  },
 
   {
     key: 'timezone',
@@ -718,6 +773,22 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: true,
     tip: '持仓线左边的 ⇅，点一下反手；一键交易关着时先弹确认。',
+  },
+  {
+    key: 'showExecutions',
+    label: '成交标记',
+    tab: 'trading',
+    type: 'bool',
+    default: true,
+    tip: '图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。',
+  },
+  {
+    key: 'showExecutionLabels',
+    label: '成交标签',
+    tab: 'trading',
+    type: 'bool',
+    default: true,
+    tip: '成交箭头旁写「数量 @ 价」（照 TradingView 的 Trading → Execution labels）。关了「成交标记」时没有箭头，也就没有标签。',
   },
   {
     key: 'positionPnl',
@@ -1039,8 +1110,8 @@ const tools: ToolSpec[] = [
     side: 'left',
     cluster: 'view',
     fold: 4,
-    render: (ctx) => <DropdownTool title="鼠标" label={<MousePointer2 />} entries={choice(ctx, 'cursor', CURSORS)} />,
-    menu: (ctx) => ({ type: 'submenu', label: '鼠标', entries: choice(ctx, 'cursor', CURSORS) }),
+    render: (ctx) => <DropdownTool title="鼠标" label={<MousePointer2 />} entries={cursorEntries(ctx)} />,
+    menu: (ctx) => ({ type: 'submenu', label: '鼠标', entries: cursorEntries(ctx) }),
   },
   {
     id: 'hide',
@@ -1283,10 +1354,10 @@ export const chartSpec: PanelSpec = {
   layerName: (layer) =>
     isCompare(layer)
       ? `比较 ${parseSymbolRef(String(layer.params?.symbol ?? '')).code}`
-      : (indicatorDef(layer.ref)?.name ?? layer.ref),
+      : (indicatorDef(layer.ref)?.name ?? layerDef(layer)?.title ?? layer.ref),
   layerColor,
   indicatorLayers: (ref) => ref !== COMPARE_REF,
-  layerInputs: (ref) => (ref === COMPARE_REF ? COMPARE_INPUTS : layerInputs(ref)),
+  layerInputs: (layer) => (layer.ref === COMPARE_REF ? COMPARE_INPUTS : layerInputs(layer)),
   // 颜色按这是第几个比较品种从系列色里取，取 CSS 里的值存下（设置里看到的就是图上的）。
   compare: (symbol, scale, config) => {
     const color = getComputedStyle(document.documentElement)

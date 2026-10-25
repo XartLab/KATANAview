@@ -115,7 +115,7 @@ test.describe('面板测试台', () => {
     }, SIM1)
     const pane = page.locator('#pane')
     await expect(pane.getByRole('button', { name: '限价', exact: true })).toBeVisible()
-    await expect(pane.getByLabel('数量')).toBeVisible()
+    await expect(pane.getByLabel('数量', { exact: true })).toBeVisible()
     await expectNoProblems(page, 'order-ticket')
   })
 

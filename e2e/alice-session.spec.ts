@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { expectPanel, openPanel } from './support'
+import { SIM1, expectPanel, openPanel } from './support'
 
 // OpenAlice 会话面板（#181），接模拟 Agent：它在页面里按脚本回话（思考、工具调用、流式写字，话里有「确认」时停在权限卡上）。
 // 截图只截停住的样子（等回答、写完），写字的过程用断言看。
@@ -102,4 +102,100 @@ test('alice-session-tool', async ({ page }) => {
   const [request] = await placed()
   expect(request).toMatchObject({ beside: expect.any(String), kind: 'analysis' })
   expect(JSON.parse(String(request.settings.definition)).title).toBe('涨跌与成交额')
+})
+
+test('alice-session-script', async ({ page }) => {
+  // 回复里的 katana-script 代码块画成脚本卡（决策记录 0036）：写清画什么，点「加到图上」，工作区里那张图加一个脚本图层、真的画出来。
+  await page.addInitScript((agent) => {
+    Object.assign(window, { harnessAgent: agent })
+  }, SIM_AGENT)
+  await openPanel(page, {
+    kind: 'aliceSession',
+    symbol: null,
+    width: 520,
+    height: 520,
+    peer: { kind: 'chart', symbol: SIM1 },
+  })
+  await input(page).fill('画一个均线指标')
+  await page.keyboard.press('Enter')
+  const card = page.getByRole('group', { name: '模拟 EMA' })
+  await expect(card).toBeVisible({ timeout: 10_000 })
+  await expect(card).toContainText('叠在主图上')
+  await expect(card).toContainText('EMA · line')
+  await expect(card).toContainText('长度 = 10')
+  // 源码收着，不摊在对话里。
+  await expect(card.locator('pre')).not.toBeVisible()
+  const drawn = () =>
+    page.evaluate(
+      () =>
+        window.panelHarness
+          .chart('harness2')
+          ?.studyData()
+          .some((study) => study.id === 'added-1' && study.plots[0]?.values.some((value) => value !== null)) ?? false,
+    )
+  expect(await drawn()).toBe(false)
+  // 「已加到图上」看的是工作区里那张图存没存着这份脚本。
+  await card.getByRole('button', { name: '加到图上' }).click()
+  await expect(card.getByRole('button', { name: '已加到图上' })).toBeDisabled()
+  // 图上真的算出了这条线（第一次要下载编译器，给足时间）。
+  await expect.poll(drawn, { timeout: 30_000 }).toBe(true)
+})
+
+test('alice-session-my-scripts', async ({ page }) => {
+  // 我的脚本（#182）：对话里的脚本卡「存为我的脚本」存进个人偏好；图表的指标库「我的脚本」里列出来，点一下加到图上，能改名、删。
+  await page.addInitScript((agent) => {
+    Object.assign(window, { harnessAgent: agent })
+  }, SIM_AGENT)
+  await openPanel(page, {
+    kind: 'aliceSession',
+    symbol: null,
+    width: 520,
+    height: 520,
+    peer: { kind: 'chart', symbol: SIM1 },
+  })
+  await input(page).fill('画一个均线指标')
+  await page.keyboard.press('Enter')
+  const card = page.getByRole('group', { name: '模拟 EMA' })
+  await expect(card).toBeVisible({ timeout: 10_000 })
+  await card.getByRole('button', { name: '存为我的脚本' }).click()
+  await expect(card.getByRole('button', { name: '已存进我的脚本' })).toBeDisabled()
+  expect(await page.evaluate(() => window.panelHarness.scripts().map((item) => item.name))).toEqual(['模拟 EMA'])
+
+  // 旁边那张图上按 / 打开指标库，切到「我的脚本」。
+  await page.locator('#pane2 .kc-chart-plot').focus()
+  await page.keyboard.press('/')
+  const library = page.getByRole('dialog', { name: '指标' })
+  await library.getByRole('group', { name: '来源' }).getByRole('button', { name: '我的脚本' }).click()
+  const row = library.getByRole('option', { name: '模拟 EMA' })
+  await expect(row).toContainText('叠主图 · 1 个输出 · 1 个参数')
+  await row.click()
+  await expect(library.getByRole('status')).toHaveText('已添加 模拟 EMA')
+  await expect(row).toContainText('图上 1')
+  // 改名：就地改，回车存。
+  await row.getByRole('button', { name: '改名：模拟 EMA' }).click()
+  await library.getByRole('textbox', { name: '新名字' }).fill('我的快线')
+  await page.keyboard.press('Enter')
+  const renamed = library.getByRole('option', { name: '我的快线' })
+  await expect(renamed).toBeVisible()
+  // 删：点一下变成「确认删除」，再点才删。
+  await renamed.getByRole('button', { name: '删除：我的快线' }).click()
+  await renamed.getByRole('button', { name: '确认删除' }).click()
+  await expect(library.getByRole('option')).toHaveCount(0)
+  expect(await page.evaluate(() => window.panelHarness.scripts())).toEqual([])
+  // 删了的只是存着的那份，图上的不动。
+  await page.keyboard.press('Escape')
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            window.panelHarness
+              .chart('harness2')
+              ?.studyData()
+              .some((study) => study.plots[0]?.values.some((value) => value !== null)) ?? false,
+        ),
+      // 第一次要下载编译器，给足时间。
+      { timeout: 30_000 },
+    )
+    .toBe(true)
 })

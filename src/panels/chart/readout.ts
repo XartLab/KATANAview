@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { studyDef, type StudyReadout } from '@katanaview/chart'
+import type { StudyReadout } from '@katanaview/chart'
 import type { Layer } from '../kit/types'
 import { indicatorDef } from './indicators'
 import type { LegendValues } from './LiveChart'
-import { pendingNote, studyLabelParts } from './studies'
+import { layerDef, pendingNote, scriptNote, studyLabelParts } from './studies'
 
 // 十字线那一根的读数怎么写：图例（LegendValues 的取值）和数据窗口读同一套，数字的位数、量的缩写、指标各条线的值只在这里排一次。
 
@@ -66,7 +66,7 @@ export const compareText = (value: { close: number | null; precision: number } |
  * show 能把名字或参数单独关掉（设置 › 状态栏的指标名、指标参数，数据窗口不关）；都关了是空串。
  */
 export function layerTitle(layer: Layer, show: { name: boolean; args: boolean } = { name: true, args: true }): string {
-  const def = studyDef(layer.ref)
+  const def = layerDef(layer)
   if (!def) return show.name ? (indicatorDef(layer.ref)?.name ?? layer.ref) : ''
   const { name, args } = studyLabelParts(def, layer.params)
   return [show.name ? name : null, ...(show.args ? args : [])].filter((part) => part !== null).join(' ')
@@ -86,7 +86,9 @@ export type LayerValues =
   | { kind: 'values'; values: StudyReadout['values'] }
 
 export function layerValues(layer: Layer, readout: StudyReadout | undefined, live: boolean): LayerValues {
-  if (!studyDef(layer.ref)) return { kind: 'note', text: pendingNote(layer.ref) }
+  const note = scriptNote(layer)
+  if (note) return { kind: 'note', text: note }
+  if (!layerDef(layer)) return { kind: 'note', text: pendingNote(layer.ref) }
   if (layer.hidden) return { kind: 'hidden' }
   if (readout?.missing === 'trades') return { kind: 'note', text: '数据源没有主动买卖' }
   if (!live || !readout) return { kind: 'empty' }

@@ -118,8 +118,24 @@ function drawReverseIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number, 
   ctx.stroke()
 }
 
+/** 标签条不靠窗格边、放在指定的横向位置：x（窗格内 CSS 像素）是它的左边（side 'right'，条往右伸）或右边（'left'，条往左伸）；给了 flipTo 且条在右边放不下，就改成右边贴 flipTo。 */
+type TagPlace = { x: number; side: 'left' | 'right'; flipTo?: number }
+
+/**
+ * 在 y（窗格内 CSS 像素，条的垂直中线）处画一块和价格线一样的标签条（名字块用 color 做底，第二段字用 bodyColor），
+ * 横向放在 place；返回它占的矩形（窗格内 CSS 像素），画不出（在窗格外）是 null。给不挂在价格线上的标注用（如聚焦的一笔交易的盈亏条）。
+ */
+export function drawLabelBar(
+  scope: PrimitiveScope,
+  bar: { title: string; body: string; color: string; bodyColor: string | null },
+  y: number,
+  place: TagPlace,
+): { left: number; right: number; top: number; bottom: number } | null {
+  return drawTag(scope, { ...DEFAULTS, price: 0, tag: true, chips: [], ...bar }, y, place)
+}
+
 /** 标签条的版面（设备像素）：只量不画，成交箭头的文字要躲开标签条时也用它。 */
-function layoutTag(scope: PrimitiveScope, options: PriceLineOptions, y: number) {
+function layoutTag(scope: PrimitiveScope, options: PriceLineOptions, y: number, place?: TagPlace) {
   const { ctx, dpr } = scope
   if (y < -TAG.height || y > scope.height + TAG.height) return null
   ctx.font = scaleFont(`${TAG.weight} ${TAG.font}px ${scope.options.font.replace(/^.*?\d+(?:\.\d+)?px\s*/, '')}`, dpr)
@@ -134,8 +150,17 @@ function layoutTag(scope: PrimitiveScope, options: PriceLineOptions, y: number) 
     chip.icon ? TAG.icon * dpr : ctx.measureText(chip.text ?? '').width + 2 * pad,
   )
   const chipsWidth = chipWidths.reduce((total, w) => total + w + chipGap, 0)
-  const origin =
-    options.tagAlign === 'right'
+  const placed = (): number => {
+    if (!place) return 0
+    const start = place.side === 'right' ? place.x * dpr : place.x * dpr - chipsWidth - width
+    // 右边放不下（超出窗格）时翻到 flipTo 的左侧
+    return place.flipTo !== undefined && start + chipsWidth + width > scope.width * dpr
+      ? place.flipTo * dpr - chipsWidth - width
+      : start
+  }
+  const origin = place
+    ? Math.round(placed())
+    : options.tagAlign === 'right'
       ? Math.round(scope.width * dpr - TAG.rightGap * dpr - chipsWidth - width)
       : Math.round(TAG.left * dpr)
   const height = TAG.height * dpr
@@ -155,9 +180,9 @@ function layoutTag(scope: PrimitiveScope, options: PriceLineOptions, y: number) 
 }
 
 /** 标签条：名字（线的颜色做底）、第二段字、✕；圆角边框是线的颜色。返回命中范围。 */
-function drawTag(scope: PrimitiveScope, options: PriceLineOptions, y: number): TagBox | null {
+function drawTag(scope: PrimitiveScope, options: PriceLineOptions, y: number, place?: TagPlace): TagBox | null {
   const { ctx, dpr } = scope
-  const layout = layoutTag(scope, options, y)
+  const layout = layoutTag(scope, options, y, place)
   if (!layout) return null
   const colors = scope.options.colors
   ctx.textAlign = 'left'

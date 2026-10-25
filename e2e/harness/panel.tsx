@@ -98,6 +98,7 @@ import '../../src/styles/panel.css'
 import '../../src/styles/symbol.css'
 import '../../src/styles/chat.css'
 import '../../src/styles/graphite.css'
+import { applyScriptLibraryAction, type SavedScript } from '../../src/analysis/script/library'
 
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
@@ -314,6 +315,8 @@ const workspaces = [
   ownWorkspace,
 ]
 // 自选列表、告警、别的面板的图层照应用一样走同一个纯函数，改了就更新这份（不存）。
+/** 我的脚本的编号（存一个加一）。 */
+let savedScripts = 0
 const store = createStore({
   prefs: {
     indicatorFavorites: [] as string[],
@@ -322,6 +325,7 @@ const store = createStore({
     timeframeFolds: [] as string[],
     customIntervals: [] as string[],
     connections,
+    datasetSources: {} as Record<string, string>,
     agent: decodeAgentPref((window as { harnessAgent?: unknown }).harnessAgent),
     agentPermissions: EMPTY_PERMISSIONS,
     watchlists: decodeWatchlists((window as { harnessWatchlists?: unknown }).harnessWatchlists),
@@ -335,6 +339,7 @@ const store = createStore({
     hotkeys: {},
     language: 'zh-CN' as const,
     replayTemplates: [] as ReplayTemplate[],
+    scripts: [] as SavedScript[],
   },
   workspace: { workspaces },
 })
@@ -387,6 +392,12 @@ const host: PanelHost = {
     if (!next) return { ok: false, message: 'full' }
     setPrefs({ replayTemplates: next })
     return { ok: true }
+  },
+  scriptLibraryAction: (action) => {
+    const result = applyScriptLibraryAction(store.state.prefs.scripts, action, () => `s-${++savedScripts}`)
+    if (!result.ok) return result
+    setPrefs({ scripts: result.list })
+    return result.id ? { ok: true, id: result.id } : { ok: true }
   },
   removeReplayTemplate: (name) =>
     setPrefs({ replayTemplates: store.state.prefs.replayTemplates.filter((item) => item.name !== name) }),
@@ -496,6 +507,34 @@ const host: PanelHost = {
       }))
       return { ok: true }
     }
+    if (action.type === 'addLayer') {
+      // 对话里的脚本卡「加到图上」：改工作区里存着的那张图；台上挂着的（peer）照应用一样跟着加。
+      const widget = store.state.workspace.workspaces
+        .flatMap((item) => item.layout.panes.flatMap((pane) => pane.widgets))
+        .find((item) => item.id === widgetId)
+      if (!widget) return { ok: false, message: '面板不存在' }
+      // 编号跟台上的面板加图层同一个计数（applyOwn 里 +1），两边对得上。
+      const id = `added-${addedLayers + 1}`
+      const config = addLayer(widget.config, action.ref, id, action.params, action.script)
+      if (typeof config === 'string') return { ok: false, message: config }
+      store.setState((state) => ({
+        ...state,
+        workspace: {
+          workspaces: state.workspace.workspaces.map((item) => ({
+            ...item,
+            layout: {
+              panes: item.layout.panes.map((pane) => ({
+                widgets: pane.widgets.map((entry) => (entry.id === widgetId ? { ...entry, config } : entry)),
+              })),
+            },
+          })),
+        },
+      }))
+      const apply = appliers.get(widgetId)
+      if (apply) apply(action)
+      else addedLayers++
+      return { ok: true, id }
+    }
     if (action.type !== 'layer') return { ok: false, message: '测试台只认图层、回放会话、品种与设置' }
     const widget = store.state.workspace.workspaces
       .flatMap((item) => item.layout.panes[0].widgets)
@@ -547,6 +586,18 @@ function Harness({ init }: { init: PanelInit }) {
     if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
     if (action.type === 'set')
       setState((current) => ({ ...current, settings: { ...current.settings, [action.key]: action.value } }))
+    // 指标库对话框点「添加」、对话里脚本卡的「加到图上」发的都是它；跟应用的控制器一样走 kit 的 addLayer。
+    if (action.type === 'addLayer')
+      setState((current) => {
+        const config = addLayer(
+          { ...instance.config, layers: current.layers },
+          action.ref,
+          `added-${++addedLayers}`,
+          action.params,
+          action.script,
+        )
+        return typeof config === 'string' ? current : { ...current, layers: config.layers }
+      })
     if (action.type === 'layer')
       setState((current) => {
         const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
@@ -598,22 +649,33 @@ function Harness({ init }: { init: PanelInit }) {
     if (action.type === 'replaySession') host.panelAction(init.id, action)
     if (action.type === 'sync') syncStore.setState((current) => ({ ...current, [action.flag]: action.value }))
     applyOwn(action)
+    // 联动组的换品种与 showRange：跟应用的控制器一样，同组别的面板跟着换品种，同组的图收到「摆到这一段」。
+    if (action.type === 'symbol' && init.group !== null)
+      for (const other of panels)
+        if (other.id !== init.id && other.group === init.group) appliers.get(other.id)?.(action)
+    if (action.type === 'showRange') {
+      const message = {
+        type: 'show',
+        symbol: action.symbol,
+        from: action.from,
+        to: action.to,
+        ...(action.trip ? { trip: action.trip } : {}),
+      } as const
+      link.deliver(
+        panels
+          .filter(
+            (other) =>
+              other.kind === 'chart' && (other.id === init.id || (init.group !== null && other.group === init.group)),
+          )
+          .map((other) => other.id),
+        message,
+      )
+    }
     // 清除筛选这类「这一页恢复默认」：跟应用的控制器一样走 kit 的 resetTab。
     if (action.type === 'resetTab')
       setState((current) => {
         const config = resetTab(spec, { ...instance.config, settings: current.settings }, action.tab)
         return typeof config === 'string' ? current : { ...current, settings: config.settings }
-      })
-    // 指标库对话框点「添加」发的就是它；跟应用的控制器一样走 kit 的 addLayer。
-    if (action.type === 'addLayer')
-      setState((current) => {
-        const config = addLayer(
-          { ...instance.config, layers: current.layers },
-          action.ref,
-          `added-${++addedLayers}`,
-          action.params,
-        )
-        return typeof config === 'string' ? current : { ...current, layers: config.layers }
       })
     if (action.type === 'moveLayer')
       setState((current) => {
@@ -839,6 +901,8 @@ export type PanelHarness = {
   savedReplay(): ReplaySave | null
   /** 偏好里存着的回放模板。 */
   replayTemplates(): ReplayTemplate[]
+  /** 我的脚本（个人偏好里存的指标脚本）。 */
+  scripts(): SavedScript[]
 }
 
 const harness: PanelHarness = {
@@ -921,6 +985,7 @@ const harness: PanelHarness = {
   },
   savedReplay: () => store.state.workspace.workspaces.find((item) => item.id === 'harness')?.replay ?? null,
   replayTemplates: () => store.state.prefs.replayTemplates,
+  scripts: () => store.state.prefs.scripts,
   async settle() {
     await document.fonts.ready
     paintHost.invalidateAll()

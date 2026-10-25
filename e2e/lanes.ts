@@ -6,7 +6,8 @@ export type Endpoint = { url: string; token: string }
 export type Lane = { lane: string; token: string; endpoint: Endpoint }
 
 export type LaneClient = {
-  create(now: number): Promise<Lane>
+  /** barsOnly：这条车道的模拟行情只给 K 线（没有逐笔、盘口、盘口历史，能力声明如实写缺）。 */
+  create(now: number, options?: { barsOnly?: boolean }): Promise<Lane>
   /** 拨车道的时钟（等这条车道上的出站帧都写出去才回）。 */
   setTime(lane: Lane, now: number): Promise<void>
   remove(lane: Lane): Promise<void>
@@ -22,8 +23,8 @@ export function laneClient(url: string, admin: string): LaneClient {
     return (await reply.json()) as Record<string, unknown>
   }
   return {
-    async create(now) {
-      const made = await control('', { method: 'POST', body: JSON.stringify({ now }) })
+    async create(now, options = {}) {
+      const made = await control('', { method: 'POST', body: JSON.stringify({ now, ...options }) })
       const token = String(made.token)
       return { lane: String(made.lane), token, endpoint: { url, token } }
     },

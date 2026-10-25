@@ -348,6 +348,19 @@ function dragged(
         if (!m) return null
         return replaceDrawingPoints(state.start, [{ time: snap(m).time, price: state.start.points[0].price }])
       }
+      // ATAS 高亮带（#865）：价格带的把手只改这条边的价格，时间带的只改这条边的时间。
+      case 'highlight-y':
+      case 'highlight-x': {
+        const m = unproject(coords, cursor)
+        if (!m) return null
+        const i = state.mode.handleIndex
+        const next = state.start.points.slice() as DataPoint[]
+        next[i] =
+          state.start.kind === 'highlight-y'
+            ? { time: next[i].time, price: m.price }
+            : { time: snap(m).time, price: next[i].price }
+        return replaceDrawingPoints(state.start, next)
+      }
     }
   }
   // Body drag: translate every stored point by the screen-delta, then

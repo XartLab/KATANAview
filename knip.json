@@ -5,7 +5,8 @@
   "ignoreDependencies": ["agent-browser"],
   "workspaces": {
     ".": {
-      "entry": ["e2e/harness/*.{ts,tsx}", "e2e/vite.config.ts", "lingui.config.ts"]
+      "entry": ["e2e/harness/*.{ts,tsx}", "e2e/vite.config.ts", "lingui.config.ts"],
+      "ignore": ["design/**"]
     },
     "packages/chart": {
       "entry": ["bench/*/main.ts", "bench/*/worker.ts", "bench/*/vite.config.ts", "e2e/vite.config.ts"],

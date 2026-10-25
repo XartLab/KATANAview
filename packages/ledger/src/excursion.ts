@@ -50,6 +50,18 @@ export type Excursion = {
 type State = { from: number; to: number; signed: Dec; cash: Dec }
 type Hit = { value: Dec; price: Dec; time: number }
 
+/** 开仓成本：所有开仓 / 加仓步的 数量 × 乘数 × 价（反向合约是 数量 × 乘数 ÷ 价）；百分比（最大浮盈浮亏、图上一笔的净盈亏占比）都除以它。 */
+export function tripEntryCost(trip: Trip, spec: Pick<SpecIn, 'kind' | 'contractSize'>): Dec {
+  const size = dec(spec.contractSize)
+  let cost = ZERO
+  for (const step of trip.steps) {
+    if (step.effect !== 'open') continue
+    const price = dec(step.price)
+    cost = cost.plus(dec(step.qty).times((spec.kind === 'inverse' ? size.div(price) : price.times(size)).abs()))
+  }
+  return cost
+}
+
 export function tripExcursion(
   trip: Trip,
   spec: Pick<SpecIn, 'kind' | 'contractSize'>,

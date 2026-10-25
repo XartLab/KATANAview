@@ -38,6 +38,39 @@ const DEFAULT = {
 
 const THEME_INK = '留空用主题的正文色'
 
+/**
+ * 网格的线型与自定步长、新时段线（设置 › 样式，紧跟在「网格」后面）。
+ * 照 ATAS 的 Visual settings → Grid（对齐表 docs/parity/atas-x.md 第 2.91 行，2026-10-09 读自
+ * https://help.atas.net/en/support/solutions/articles/72000602496-visual-settings-of-the-chart ）：Grid Style（线型）、Custom Step（自定步长）、
+ * New Session Lines；8.0.15 竖网格按 K 线数。新时段线我们早就有，是设置 › 时间轴的「时段分隔线」。
+ * 横线步长是价格（0 按刻度自动），竖线步长是 K 线根数（0 按时间刻度自动）；只管主图，副图按刻度。
+ */
+export const gridFields: FieldSpec[] = [
+  { key: 'gridStyle', label: '网格线型', tab: 'style', type: 'enum', default: 'solid', options: LINE_STYLES },
+  {
+    key: 'gridStep',
+    label: '网格横线步长',
+    tab: 'style',
+    type: 'number',
+    default: 0,
+    min: 0,
+    step: 0.01,
+    tip: '主图横线隔多少价格画一条；0 是按价格轴刻度自动。一屏要画出的线超过 200 条就当没设',
+  },
+  {
+    key: 'gridBars',
+    label: '网格竖线间隔',
+    tab: 'style',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 1000,
+    step: 1,
+    unit: '根',
+    tip: '主图竖线隔多少根 K 线画一条；0 是按时间轴刻度自动。「时段分隔线」（每个日界一条）在设置 › 时间轴',
+  },
+]
+
 export const canvasFields: FieldSpec[] = [
   {
     key: 'gridColor',
@@ -160,6 +193,22 @@ export const canvasFields: FieldSpec[] = [
     tip: '价格轴、时间轴的刻度字；留空用主题色',
   },
   {
+    key: 'axisBackground',
+    label: '坐标轴背景',
+    tab: 'canvas',
+    type: 'color',
+    default: '',
+    tip: '价格轴、时间轴的底色（照 ATAS 的 Visual settings → Axis 的 Background）；留空跟图的背景',
+  },
+  {
+    key: 'axisBorders',
+    label: '坐标轴边框',
+    tab: 'canvas',
+    type: 'bool',
+    default: true,
+    tip: '价格轴、时间轴旁边的那条线（照 ATAS 的 Draw Borders）；关了只剩底色和刻度字。线的颜色在下面的「坐标轴线颜色」',
+  },
+  {
     key: 'scalesLineColor',
     label: '坐标轴线颜色',
     tab: 'canvas',
@@ -189,8 +238,13 @@ export type CanvasOptions = {
     | 'axisText'
     | 'paneSeparator'
     | 'watermark'
+    | 'axisBackground'
   >
   crosshair: Pick<ChartOptions['crosshair'], 'width' | 'style'>
+  gridStyle: LineStyle
+  gridStep: number | null
+  gridBars: number | null
+  axisBorders: boolean
   font: string
   watermark: string | null
 }
@@ -199,6 +253,11 @@ export type CanvasOptions = {
 export const clamped = (value: unknown, fallback: number, min: number, max: number) => {
   const parsed = Number(value)
   return Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : fallback
+}
+/** 设置里的正数；0、负数、不是数都当没设（null：引擎按刻度自动）。 */
+const positiveOrNull = (value: unknown) => {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null
 }
 /** 设置里的颜色：留空是 null（用主题色、或让引擎跟它原来跟的那个）。 */
 export const colorOrNull = (value: unknown) => (typeof value === 'string' && value.trim() ? value : null)
@@ -233,6 +292,7 @@ export function canvasOptions(settings: Record<string, unknown>, theme: CanvasTh
       crosshairAxisLabelText: colorOrNull(settings.crosshairLabelText),
       axisLine: colorOrNull(settings.scalesLineColor) ?? DEFAULT_COLORS.axisLine,
       axisText: colorOrNull(settings.scalesTextColor),
+      axisBackground: colorOrNull(settings.axisBackground),
       paneSeparator: withOpacity(
         colorOrNull(settings.separatorColor) ?? '#ffffff',
         clamped(settings.separatorOpacity, DEFAULT.separatorOpacity, 0, 100),
@@ -246,6 +306,10 @@ export function canvasOptions(settings: Record<string, unknown>, theme: CanvasTh
       width: Math.round(clamped(settings.crosshairWidth, DEFAULT.crosshairWidth, 1, 4)),
       style: LINE_STYLES.find(([id]) => id === settings.crosshairStyle)?.[0] ?? DEFAULT.crosshairStyle,
     },
+    gridStyle: LINE_STYLES.find(([id]) => id === settings.gridStyle)?.[0] ?? 'solid',
+    gridStep: positiveOrNull(settings.gridStep),
+    gridBars: positiveOrNull(settings.gridBars),
+    axisBorders: settings.axisBorders !== false,
     font: `${Math.round(clamped(settings.scalesFontSize, DEFAULT.fontSize, 8, 14))}px ${theme.fontFamily}`,
     watermark: settings.watermark === true && title ? title : null,
   }

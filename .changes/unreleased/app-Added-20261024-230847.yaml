@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Stochastic family.** The indicator library now has KD - Fast, KD - Slow, KDJ (K, D and J = 3K − 2D), Double Stochastic, Double Stochastic - Bressert, Preferred Stochastic - DiNapoli, Stochastic - Percentile and the Stochastic Momentum Index, each in its own pane. Defaults follow ATAS, periods can be changed in the indicator settings, and the 0–100 oscillators draw adjustable 80 / 20 reference lines."
+time: 2026-10-24T23:08:47Z

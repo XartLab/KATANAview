@@ -16,7 +16,6 @@ import {
 } from 'react'
 import {
   attachDatafeed,
-  studyDef,
   type Datafeed,
   type FeedStatus,
   type PaneInfo,
@@ -41,6 +40,7 @@ import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, type DrawingGroup } from './drawings'
+import { ChartHover } from './ChartHover'
 import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './ChartAccountStrip'
@@ -72,6 +72,7 @@ import {
   type LegendValues,
 } from './LiveChart'
 import { compareViews, isCompare } from './compare'
+import { clearFocusedTrip } from './focused-trip'
 import { connectChart, setViewNote, useViewNote } from './go-to'
 import { drawingLayers } from './chart-drawings'
 import { usePublishObjects } from './use-publish-objects'
@@ -89,9 +90,9 @@ import { chartSummary } from './chart-summary'
 import { useReadoutMode } from './use-readout-mode'
 import type { ReadoutMove } from './readout-mode'
 import { indicatorBackground, legendItems, legendTitle } from './status-line'
-import { studySpecs } from './studies'
+import { layerDef, studySpecs } from './studies'
 import { LegendInterval } from './LegendInterval'
-import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle } from './shared'
+import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle, valuesTooltipEntry } from './shared'
 import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
 import { timeAxisEntries } from './time-axis-menu'
 import { chooseInterval, favoriteForDigit } from './timeframes'
@@ -266,15 +267,19 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
       <RailMenu
         label={`光标：${CURSOR_GROUP.tools.find((tool) => tool.id === settings.cursor)?.name ?? '十字线'}`}
         icon={<ToolIcon id={String(settings.cursor)} />}
-        entries={CURSOR_GROUP.tools.map((tool): MenuEntry => ({
-          type: 'item',
-          label: tool.name,
-          checked: settings.cursor === tool.id,
-          onSelect: () => {
-            set(ctx, 'cursor', tool.id)
-            onArm(null)
-          },
-        }))}
+        entries={[
+          ...CURSOR_GROUP.tools.map((tool): MenuEntry => ({
+            type: 'item',
+            label: tool.name,
+            checked: settings.cursor === tool.id,
+            onSelect: () => {
+              set(ctx, 'cursor', tool.id)
+              onArm(null)
+            },
+          })),
+          { type: 'separator' },
+          valuesTooltipEntry(ctx),
+        ]}
       />
       <span className="kc-rail-sep" />
       {DRAWING_GROUPS.map(group)}
@@ -448,7 +453,7 @@ function LegendMarketStatus({ open }: { open: boolean }) {
 /** 指标是否画在自己的副图（叠加的和还不能算的留在主图例里）。 */
 /** 图例贴在自己副图左上角的指标。画成表格的（集群统计）副图里没有空地方，图例放在主图的图例里（照 ATAS 不在表格上写指标名）。 */
 const ownPane = (layer: Layer) => {
-  const def = studyDef(layer.ref)
+  const def = layerDef(layer)
   return def?.overlay === false && def.table !== true
 }
 
@@ -559,7 +564,13 @@ function LayerRow({
   else if (shown.kind === 'empty') values = <span className="kc-legend-kv">—</span>
   else if (shown.kind === 'values')
     values = shown.values.map((value) => (
-      <span key={value.key} className="kc-legend-kv" style={{ color: value.color }} title={value.title}>
+      <span
+        key={value.key}
+        className="kc-legend-kv"
+        style={{ color: value.color }}
+        title={value.title}
+        data-hover-key={value.key}
+      >
         {value.text}
       </span>
     ))
@@ -567,6 +578,7 @@ function LayerRow({
     <div
       className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}${background ? ' has-bg' : ''}`}
       style={background ? { background } : undefined}
+      data-hover-layer={layer.id}
     >
       <span title={indicatorDef(layer.ref)?.name}>
         {layerTitle(layer, { name: items.indicatorTitle, args: items.indicatorArgs })}
@@ -595,6 +607,10 @@ function LegendValues({ children }: { children: ReactNode }) {
     </span>
   )
 }
+
+/** 「开高低收读数颜色」设置：给了颜色就把它放进 --legend-ohlc（panel 样式里读数的字色读它），没给用主题的正文色。 */
+const ohlcInk = (value: unknown): CSSProperties =>
+  typeof value === 'string' && value.trim() ? ({ '--legend-ohlc': value } as CSSProperties) : {}
 
 /** 图例的位置与可用宽度：左边让开左价格轴，右边让开右价格轴（--legend-inset 是两列价格轴的宽，panel.css 里从最大宽度里扣）。 */
 const legendStyle = (left: number, right: number): CSSProperties => ({
@@ -651,7 +667,11 @@ function Legend({
     { shown: items.dayChange, label: '日涨跌', change: bar.dayChange },
   ]
   return (
-    <div className={`kc-legend${folded ? ' is-folded' : ''}`} ref={rootRef} style={legendStyle(left, right)}>
+    <div
+      className={`kc-legend${folded ? ' is-folded' : ''}`}
+      ref={rootRef}
+      style={{ ...legendStyle(left, right), ...ohlcInk(settings.ohlcColor) }}
+    >
       <div className="kc-legend-row is-symbol">
         <LegendSymbol ctx={ctx} instrument={instrument} />
         <LegendInterval ctx={ctx} />
@@ -683,6 +703,18 @@ function Legend({
             )}
           </LegendValues>
         )}
+        {/* 照 OpenMarket 的品种图例齿轮：悬停出现，点开这张图的设置（单图配色在「样式」页）。 */}
+        <span className="kc-legend-actions">
+          <button
+            type="button"
+            className="k-icon-btn"
+            aria-label="图表设置"
+            title="图表设置"
+            onClick={() => ctx.openSettings()}
+          >
+            <Settings2 />
+          </button>
+        </span>
       </div>
       {!folded && items.tradeButtons && <ChartTradeBar ctx={ctx} />}
       {!folded &&
@@ -801,6 +833,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const onStatus = useCallback((next: ChartStatus) => setStatus(next), [])
   const onPanes = useCallback((next: readonly PaneInfo[]) => setPanes(next), [])
   const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
+  /** 绘图区：浮动数据窗与悬停卡相对它摆、在它上面听指针（ChartHover）。 */
+  const [plotRoot, setPlotRoot] = useState<HTMLDivElement | null>(null)
   const layers = instance.config.layers
   const hideIndicators = settings.hideIndicators === true
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
@@ -875,13 +909,17 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     const needsLive = (task: () => void) => {
       if (live) run(task)
     }
-    // 读数模式（#474）：开着时 ←/→ 改成逐根移十字线，Home / End / PageUp / PageDown 才有用；模式外这四个键留给浏览器。
+    // 读数模式（#474）：开着时 ←/→ 改成逐根移十字线，Home / End / PageUp / PageDown 才有用；模式外 PageUp / PageDown 翻一屏，Home / End 留给浏览器。
     const readoutMove = READOUT_KEYS[action]
     if (readoutMove && readout.on) return run(() => readout.move(readoutMove))
     switch (action) {
       case 'chart.readout.toggle':
         // 只在绘图区自己聚焦时：绘图栏、图例上的按钮按 Enter 是点按钮。
         return (event.target as HTMLElement).classList.contains('kc-chart-plot') ? needsLive(readout.toggle) : undefined
+      case 'chart.readout.back10':
+        return needsLive(() => chart()?.scrollPage(-1))
+      case 'chart.readout.forward10':
+        return needsLive(() => chart()?.scrollPage(1))
       case 'chart.scrollLeft':
         return needsLive(() => chart()?.scrollBars(-1))
       case 'chart.scrollRight':
@@ -936,6 +974,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         if (readout.on) return run(() => readout.exit())
         const layer = drawingLayers.get(instance.id)
         if (layer?.cancel()) return event.preventDefault()
+        // 再是「在图上看」聚焦的那一笔交易（矩形与盈亏标签条）
+        if (clearFocusedTrip(instance.id)) return event.preventDefault()
         if (armed) run(() => setArmed(null))
         return
       }
@@ -961,6 +1001,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             <ContextMenu.Trigger
               render={
                 <div
+                  ref={setPlotRoot}
                   tabIndex={0}
                   role="group"
                   aria-label={plotName ? `${plotName.code} 图表` : '图表'}
@@ -1040,6 +1081,16 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 marketOpen={marketOpen}
               />
               {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
+              <ChartHover
+                ctx={ctx}
+                plot={plotRoot}
+                values={live ? legend : null}
+                live={live}
+                panes={panes}
+                compares={compareInfo}
+                armed={armed !== null}
+                code={plotName ? `${plotName.code} · ${timeframeLabel(ctx)}` : null}
+              />
               <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
               {resolved.state !== 'ready' ? (
                 <SymbolState
@@ -1238,14 +1289,14 @@ function useChartConnect(
     // 区间快捷键换了周期后，新连接第一次 ready 时把等着的区间用上（go-to.ts）；接数据源的连接还能往前补历史。
     if (!rule)
       return (chart, onStatus) =>
-        connectChart(id, interval!, onStatus, (report) =>
+        connectChart(id, interval!, symbol, onStatus, (report) =>
           attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus: report }),
         )
     if (!flow || tick === null) return null
     const init = { source, symbol, rule, tickSize: tick, days, since }
     const frame = settings.barType === 'time' ? String(settings.timeframe) : ''
     return (chart, onStatus) =>
-      connectChart(id, frame, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
+      connectChart(id, frame, symbol, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
     // rule 每次渲染是新对象，按内容比。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, symbol, feed, source, interval, ruleKey, flow, tick, days, since])

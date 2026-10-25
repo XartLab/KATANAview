@@ -295,8 +295,12 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
   }
   if (hasCapability(info, 'query')) {
     source.query = async (dataset, params, signal) => {
-      const [table] = (await request(link, 'query.get', { ...base, dataset, params }, signal)) as [DatasetTable]
-      return table
+      // 第一帧是表头（不带行），之后的帧是一块块的行（serve.ts）。
+      const [head, ...rows] = (await request(link, 'query.get', { ...base, dataset, params }, signal)) as [
+        Omit<DatasetTable, 'rows'>,
+        ...DatasetTable['rows'],
+      ]
+      return { ...head, rows }
     }
   }
   if (hasCapability(info, 'account') && options.replay === undefined) {

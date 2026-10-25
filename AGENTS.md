@@ -28,7 +28,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
   不另出一套新样子；怎么实现，以及两者都没有的 KATANA 自有部分（如指标运行时、白板推演，#319），要我们自己想清楚怎么做，先调研再定。
 - 外观：基础件（按钮、输入、数字框、下拉、分段、开关、菜单、对话框、提示、工具条、标签页）照抄 OpenMarket 实测样式
   （尺寸、圆角、白色透明度层级、阴影）；KATANA 自有件（StatusLED、LCD 读数、点阵、角括号、滑块、勾选）照组件卡
-  （KATANAview `design/katana-console/project/components/`）。皮肤都在 `src/ui/ui.css`，颜色落到 `design/tokens.json` 生成的 token。
+  （[`design/katana-console/project/components/`](design/katana-console/project/components)，设计稿存档，游戏感与签名元素见同目录的 `gamefeel.md`、`signature.md`）。皮肤都在 `src/ui/ui.css`，颜色落到 `design/tokens.json` 生成的 token。
 - 「对齐 TradingView」指功能、组件与图表功能，不是照搬它的动效；动效我们自己做（菜单从触发处轻升、对话框升起、弹簧滑移）。
   不做「减少动态效果」功能，也不跟系统的 `prefers-reduced-motion`。
 - 不画假数据：没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。开发与测试用本机服务的模拟行情源（`pnpm dev:all`），
@@ -78,7 +78,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 - **判断（Discernment）。** 不信顺利的路径，包括子代理的报告：
   - **产出：** 门禁全过，每个功能有正面证明。
   - **过程：** 看 diff，不只看报告。子代理说「验证过」的，主会话至少抽查一项。
-  - **用户验收：** 看得见的功能合并前，给用户一个预览点一遍（见 [工作流程](docs/contributing/workflow.md#用户验收)），用户说行再合。
+  - **截图验收：** 看得见的功能，PR 里贴前后截图（或与参考产品并排的截图），由一个没写这份代码的 Claude 审过截图与 diff 再合，不等用户点（见 [工作流程](docs/contributing/workflow.md#截图验收)）。
 - **尽责（Diligence）。**
   - 提交与 PR 写明 AI 参与：署名行和 Claude Code 脚注。
   - 出处与读取日期写进注释，读不到的标「待核对」，不编。
@@ -197,21 +197,35 @@ CI 跑同样的几项。少过一项都不算完成。
 ## 提交纪律
 
 - **用 issue 和 PR 干活。** 每件事先开 issue（目标、参考出处、要定的决定与建议、验收标准），每个改动走 PR（`Closes #N`），
-  CI 全绿才合、用 squash 合并；要用户拍板的等用户回复再合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
+  CI 全绿才合、用 squash 合并；改产品方向、推翻已记下的决定才等用户回复，其余照门禁合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
 - **一次提交只做一件事。** 提交说明里要用「和」连起两件事，就拆开。
 - `feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。
 - 只 `git add` 这次改动的文件；不提交构建产物、`.scratchpad/`、无关改动。
 - 推送前门禁全过；图表仓库的同步见 [工作流程](docs/contributing/workflow.md)，不强推。
+- **一票一个 worktree，可以并行。** 一台机器可以同时做几张没人认领、互不冲突（不改同一批文件、互相不卡）的票，每张票一个 worktree：
+  `git fetch origin && git worktree add ../KatanaConsole-wt/<票号> -b agent/<票号>-<短名> origin/main`，进去 `pnpm install`。
+  `node_modules`、`.scratchpad/`、构建产物每个 worktree 各一份（pnpm 的全局内容仓库本来就是共享的，不用另配）；门禁在各自 worktree 里跑，一票一个 PR。
+  改同一批文件或互相卡的票串行做。PR 合了或放弃了：`git worktree remove ../KatanaConsole-wt/<票号>`、`git worktree prune`。
+- **设计没定的票不动手。** 要品味或设计判断的（接口形状、交互、取舍），由主会话先把设计写死在 issue 里再标 `ready-for-agent`；
+  领到设计没定的票，在 issue 上留言退回，不自己定方向。
 
 ## Agent skills
 
-用 [mattpocock/skills](https://github.com/mattpocock/skills)（Claude Code 插件 `mattpocock-skills`）：`/grill-with-docs` 拷问对齐、
-`/to-spec` 写规格、`/to-tickets` 拆小票、`/implement`（内含 `/tdd`、`/code-review`）、`/pr`、`/retro`。技能是英文的，产出照本仓库的规矩用中文；
-技能跟这份指南冲突时，以这份指南为准。
+规格驱动开发用随仓库带的 `to-spec`、`to-tickets`（见下面「规格与拆票」），云端会话也能用。其余流程技能（`/grill-with-docs`、`/implement`、`/pr`、`/retro`）照旧在本机装
+[mattpocock/skills](https://github.com/mattpocock/skills) 插件 `mattpocock-skills` 用。技能是英文的，产出照本仓库的规矩用中文；技能跟这份指南冲突时，以这份指南为准。
 
-另有五个辅助思考的技能随仓库带在 `.claude/skills/`（不用装插件，云端会话也能用）：`grilling`、`codebase-design`、`diagnosing-bugs`
-（取自 mattpocock/skills）与 `verification-before-completion`、`receiving-code-review`（取自 obra/superpowers）。
+另有十个辅助思考与审查的技能也随仓库带在 `.claude/skills/`（不用装插件，云端会话也能用）：`grilling`、`codebase-design`、`diagnosing-bugs`
+（取自 mattpocock/skills）、`verification-before-completion`、`receiving-code-review`（取自 obra/superpowers）与 `explain-the-number`、`benchmark-checklist`、`blast-radius`、`attack-the-premise`、多模型对抗审查 `interrogate`（取自 cursor/plugins 的 pstack，`interrogate` 改成了 Claude Code 子代理的跑法）。
 收了哪些、没收哪些和为什么，见 [.claude/skills/README.md](.claude/skills/README.md)。只收辅助思考的，不收流程框架。
+
+### 规格与拆票（2026-10-24 Curry 定：规格驱动开发）
+
+用 Matt Pocock 的 `to-spec` → `to-tickets` (随仓库带在 `.claude/skills/`), 规格和小票都落在 GitHub Issue, 不落仓库文件。不用 OpenSpec: 它在仓库里另起一套规格与变更目录, 跟 issue / 看板记两份, 还要归档。
+
+1. **谁做**: Claude 线程写规格、拆票; Codex 只领子票实现, 不调这两个技能。单票能说清的小改动不写规格, 直接开票。
+2. **规格** (`to-spec`): 设计先对齐 (要拷问用 `grilling`), 再写成**父 issue**。设计决定写死在「实现决定」里; 跨多个功能、长期有效的决定另写 ADR。父 issue 不贴 `ready-for-agent` (它不是活), 贴进对应的跟踪 issue 下。
+3. **小票** (`to-tickets`): 竖切, 一张约半天、一个新上下文能做完; 发成父 issue 的子 issue, 用原生阻塞关系 (blocked by)。每张的验收标准里**写死判定命令** （照 `gh`、`pnpm` 的一条命令，能机器判对错）。没有阻塞的贴 `ready-for-agent`, 有未合阻塞的贴 `blocked`, 阻塞合了再换回。
+4. **不问人**: 两个技能里「跟用户确认接缝」「让用户审拆分」的步骤由线程自己定, 写进规格; 只有改产品方向才找 Curry。
 
 ### Issue tracker
 
@@ -223,7 +237,7 @@ GitHub Issues（XartLab/KatanaConsole），图表包的事也开在这里；会�
 
 ### Domain docs
 
-多上下文：控制台与图表引擎各一份术语表，地图在 [GLOSSARY-MAP.md](GLOSSARY-MAP.md)；决策记录沿用两处现有目录与格式。
+多上下文：控制台与图表引擎各一份术语表，地图在 [docs/glossary-map.md](docs/glossary-map.md)；决策记录沿用两处现有目录与格式。
 见 [docs/agents/domain.md](docs/agents/domain.md)。
 
 ---

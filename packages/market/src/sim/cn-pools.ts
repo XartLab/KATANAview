@@ -4,14 +4,14 @@ import { SIM_INSTRUMENTS } from './sim-market'
 import { isTradingDay } from '../rules'
 import { cnLadderRows, cnSentimentRow } from '../cn-pools-derived'
 import { CN_DERIVED } from '../wire/cn/derived'
-import { CN_POOLS } from '../wire/cn/pools'
+import { CN_LIMIT_UP_REASONS, CN_POOLS } from '../wire/cn/pools'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
 // 模拟 A 股的涨停四池（#627）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
 // 和真实源同样的编号与字段（market wire/cn/pools.ts），前端的 A 股看板与浏览器测试拿它当夹具：模拟 A 股品种各放进一个池，
 // 价格是品种的基准价，涨跌幅是它那一板的涨跌停幅度，连板数随交易日变（1 到 3 循环），同一天取两次逐项相等。
-// 连板梯队与市场情绪（#631）用同一组纯函数从这四个模拟池算，不另造数。
+// 连板梯队与市场情绪（#631）用同一组纯函数从这四个模拟池算，不另造数。涨停原因（#447）给涨停池里的两只各写一个模拟原因。
 // 取不到的情形照真实源：日子还没到、09:25 之前的今天回 not_ready，不是交易日回 non_trading_day。
 
 const DAY = 86_400_000
@@ -20,7 +20,7 @@ const PROVIDER = 'sim'
 
 /** 能力声明里的四项。 */
 export const simCnPoolSpecs = (): DatasetSpec[] =>
-  [...CN_POOLS, ...CN_DERIVED].map((definition) =>
+  [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS].map((definition) =>
     describeDataset(definition, {
       refresh: { kind: 'interval', seconds: 60 },
       origin: { provider: PROVIDER, official: false, note: 'Deterministic simulated data, not a real market' },
@@ -28,7 +28,7 @@ export const simCnPoolSpecs = (): DatasetSpec[] =>
   )
 
 export const isSimCnPool = (dataset: string): boolean =>
-  [...CN_POOLS, ...CN_DERIVED].some((definition) => definition.id === dataset)
+  [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS].some((definition) => definition.id === dataset)
 
 const byCode = (code: string) => SIM_INSTRUMENTS.find((instrument) => instrument.code === code)!
 
@@ -56,6 +56,19 @@ function common(code: string, changePercent: number): DatasetRow {
     marketCap: Math.round(price * 2e9),
     turnoverRate: 3.5,
     industry: null,
+  }
+}
+
+/** 涨停原因的公共列（同花顺的口径：没有行业与市值）。 */
+function reason(code: string, changePercent: number): DatasetRow {
+  const instrument = byCode(code)
+  return {
+    symbol: instrument.ref,
+    name: instrument.name ?? instrument.code,
+    price: instrument.sim.price,
+    changePercent,
+    turnoverRate: 3.5,
+    sealSuccessRate: 80,
   }
 }
 
@@ -116,6 +129,29 @@ function rows(dataset: string, date: string): DatasetRow[] {
         prev('920999', 8, 1, 1.3),
       ]
     }
+    case 'cn.limitUpReasons':
+      return [
+        {
+          ...reason('605990', 10),
+          reasons: 'Simulated theme A+Simulated theme B',
+          boardType: 'turnover',
+          streakLabel: `${streak}/${streak}`,
+          firstSealedAt: at(date, 9, 30),
+          lastSealedAt: at(date, 10, 15),
+          opens: 1,
+          sealAmount: 3e8,
+        },
+        {
+          ...reason('309790', 20),
+          reasons: 'Simulated theme A',
+          boardType: 'one-price',
+          streakLabel: 'first',
+          firstSealedAt: at(date, 9, 25),
+          lastSealedAt: at(date, 9, 25),
+          opens: null,
+          sealAmount: 8e7,
+        },
+      ]
     default:
       return []
   }
@@ -127,7 +163,7 @@ export async function querySimCnPool(
   dataset: string,
   params: Record<string, unknown>,
 ): Promise<DatasetTable> {
-  const definition = [...CN_POOLS, ...CN_DERIVED].find((item) => item.id === dataset)
+  const definition = [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS].find((item) => item.id === dataset)
   if (!definition) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
   const parsed = definition.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)

@@ -18,7 +18,7 @@ export type IndicatorDef = {
   en: string
   category: IndicatorCategory
   placement: Placement
-  source: 'ATAS' | 'OpenMarket' | 'ATAS · OpenMarket' | 'TradingView'
+  source: 'ATAS' | 'OpenMarket' | 'ATAS · OpenMarket' | 'ATAS · TradingView' | 'TradingView'
   /** 需要外部数据（持仓量等）；无源时照常列出，标明需要什么。 */
   external?: string
 }
@@ -118,11 +118,33 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('sma', 'SMA 均线', 'SMA · Simple Moving Average', 'technical', '叠加', 'ATAS · OpenMarket'),
   def('ichimoku', '一目均衡表', 'Ichimoku', 'technical', '叠加', 'ATAS · OpenMarket'),
   def('stochastic', '随机指标 KD', 'Stochastic', 'technical', '副图', 'ATAS · OpenMarket'),
+  def('kd-fast', '快速 KD', 'KD - Fast', 'technical', '副图'),
+  def('kd-slow', '慢速 KD', 'KD - Slow', 'technical', '副图'),
+  def('kdj', 'KDJ', 'KDJ', 'technical', '副图'),
+  def('double-stochastic', '双随机', 'Double Stochastic', 'technical', '副图'),
+  def('double-stochastic-bressert', '布氏双随机', 'Double Stochastic - Bressert', 'technical', '副图'),
+  def('stochastic-dinapoli', '迪纳波利优选随机', 'Preferred Stochastic - DiNapoli', 'technical', '副图'),
+  def('stochastic-percentile', '百分位随机', 'Stochastic - Percentile', 'technical', '副图'),
+  def('stochastic-momentum', '随机动量指数 SMI', 'Stochastic Momentum Index', 'technical', '副图'),
   def('cci', 'CCI 顺势指标', 'CCI · Commodity Channel Index', 'technical', '副图', 'ATAS · OpenMarket'),
   def('mfi', 'MFI 资金流量', 'MFI · Money Flow Index', 'technical', '副图', 'ATAS · OpenMarket'),
   def('obv', 'OBV 能量潮', 'OBV · On Balance Volume', 'technical', '副图', 'ATAS · OpenMarket'),
   def('adl', 'ADL 累积派发线', 'ADL · Accumulation/Distribution Line', 'technical', '副图', 'OpenMarket'),
   def('adx', 'ADX 趋向指标', 'ADX · Average Directional Index', 'technical', '副图', 'ATAS · OpenMarket'),
+  def('ama', '自适应均线 AMA', 'Adaptive Moving Average', 'technical', '叠加'),
+  def('adaptive-rsi-ma', '自适应 RSI 均线', 'Adaptive RSI Moving Average', 'technical', '叠加'),
+  def('bill-williams-ma', '比尔威廉斯均线 BWMA', 'Bill Williams Moving Average', 'technical', '叠加'),
+  def('block-ma', '分块均线', 'Block Moving Average', 'technical', '叠加'),
+  def('gmma', '顾比均线组 GMMA', 'Guppy Multiple Moving Average', 'technical', '叠加', 'ATAS · TradingView'),
+  def('moving-median', '移动中位数', 'Moving Median', 'technical', '叠加'),
+  def('skip-zeros-sma', '跳零简单均线', 'Simple Moving Average - Skip Zeros', 'technical', '叠加'),
+  def('sine-wave-wma', '正弦加权均线', 'Sine-Wave Weighted Moving Average', 'technical', '叠加'),
+  def('t3', 'T3 均线', 'T3', 'technical', '叠加'),
+  def('triangular-ma', '三角均线 TMA', 'Triangular Moving Average', 'technical', '叠加'),
+  def('zlema', '零滞后 EMA', 'Zero Lag Exponential Moving Average', 'technical', '叠加'),
+  def('ma-channel', '均线通道', 'Moving Average Channel', 'technical', '叠加', 'TradingView'),
+  def('ma-hamming', '汉明窗均线', 'Moving Average Hamming', 'technical', '叠加', 'TradingView'),
+  def('ma-multiple', '多重均线', 'Moving Average Multiple', 'technical', '叠加', 'TradingView'),
   def('psar', '抛物线 SAR', 'Parabolic SAR', 'technical', '叠加', 'ATAS · OpenMarket'),
   def('volume-bubbles', '成交量气泡', 'Volume Bubbles', 'technical', '标记', 'OpenMarket'),
   def('bar-statistics', 'K 线统计', 'Bar Statistics', 'technical', '统计', 'OpenMarket'),

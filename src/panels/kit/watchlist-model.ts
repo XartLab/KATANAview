@@ -31,6 +31,8 @@ export type WatchRow = {
   /** 板块与风险标记：品种名后的徽标要用（badgesOf）。 */
   board?: Board
   flags?: readonly InstrumentFlag[]
+  /** 合并行（行模式 Aggregated）背后的全部品种；普通行没有。 */
+  members?: readonly string[]
 }
 
 export function watchRow(ref: string, instrument: Instrument | undefined, data: Quote24h | null): WatchRow {
@@ -192,3 +194,72 @@ export const formatAmount = (value: number | undefined) => (value === undefined 
 /** 资金费率写成百分数，四位小数（0.0001 → +0.0100%）。 */
 export const formatFunding = (value: number | undefined) =>
   value === undefined ? DASH : `${value > 0 ? '+' : ''}${(value * 100).toFixed(4)}%`
+
+/**
+ * 行模式 Aggregated（照 OpenMarket）：同一个基础币在多个市场的行合成一行，位置在第一次出现处。
+ * 行情取成交额最大的那个市场的（价格、涨跌），成交额、持仓量是各市场相加；没有基础币的品种单独一行。
+ */
+export function aggregateRows(rows: readonly WatchRow[]): WatchRow[] {
+  const groups = new Map<string, WatchRow[]>()
+  for (const row of rows) {
+    const key = row.base ?? row.ref
+    groups.set(key, [...(groups.get(key) ?? []), row])
+  }
+  return [...groups.values()].map((group) => {
+    if (group.length === 1) return group[0]
+    const lead = group.reduce((best, row) =>
+      (row.data?.quoteVolume ?? -1) > (best.data?.quoteVolume ?? -1) ? row : best,
+    )
+    const quoted = group.flatMap((row) => (row.data ? [row.data] : []))
+    const withOi = quoted.filter((data) => data.openInterest !== undefined)
+    const data = lead.data && {
+      ...lead.data,
+      quoteVolume: quoted.reduce((sum, item) => sum + item.quoteVolume, 0),
+      openInterest: withOi.length ? withOi.reduce((sum, item) => sum + (item.openInterest ?? 0), 0) : undefined,
+    }
+    return { ...lead, data: data ?? null, members: group.map((row) => row.ref) }
+  })
+}
+
+/** Σ 汇总行能算的统计，点一下换下一个。 */
+export const SUMMARY_STATS = ['min', 'max', 'avg', 'median'] as const
+export type SummaryStat = (typeof SUMMARY_STATS)[number]
+export const SUMMARY_LABEL: Record<SummaryStat, string> = { min: 'Min', max: 'Max', avg: 'Avg', median: 'Median' }
+export const nextStat = (stat: string): SummaryStat =>
+  SUMMARY_STATS[(SUMMARY_STATS.indexOf(stat as SummaryStat) + 1) % SUMMARY_STATS.length]
+
+/** 汇总只做有意义的列：不同品种的价格相加平均没有意义，不汇总；没有值的行不计入。 */
+export const SUMMARY_COLUMNS: readonly ColumnId[] = ['change', 'volume', 'oi', 'funding']
+
+export function summarize(rows: readonly WatchRow[], column: ColumnId, stat: SummaryStat): number | null {
+  const values = rows
+    .flatMap((row) => {
+      const data = row.data
+      if (!data) return []
+      const value =
+        column === 'change'
+          ? data.changePercent
+          : column === 'volume'
+            ? data.quoteVolume
+            : column === 'oi'
+              ? data.openInterest
+              : row.product === 'perp' || row.product === null
+                ? data.fundingRate
+                : undefined
+      return value === undefined ? [] : [value]
+    })
+    .sort((a, b) => a - b)
+  if (values.length === 0) return null
+  switch (stat) {
+    case 'min':
+      return values[0]
+    case 'max':
+      return values[values.length - 1]
+    case 'avg':
+      return values.reduce((sum, value) => sum + value, 0) / values.length
+    case 'median': {
+      const mid = values.length >> 1
+      return values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2
+    }
+  }
+}

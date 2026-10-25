@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Agents can set up a whole workspace in one go.** An Agent can hand over a complete layout, such as a watchlist on the left and a chart above an order book on the right, all in the same link group, including what each pane shows and the workspace name. It replaces the current workspace's panes at once and goes through the same preview as other Agent layout changes, so nothing is saved until you accept. A layout with mistakes is rejected as a whole, with every problem listed for the Agent."
+time: 2026-10-23T22:15:00Z

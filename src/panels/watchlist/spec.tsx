@@ -28,6 +28,52 @@ const fields: FieldSpec[] = [
     ],
     tip: '宽松：名字下面写交易所；紧凑：一行一个品种',
   },
+  {
+    key: 'layout',
+    label: '行样式',
+    tab: 'table',
+    type: 'enum',
+    default: 'table',
+    options: [
+      ['table', '表格'],
+      ['standard', '标准行'],
+    ],
+    tip: '表格：带列头，可排序、可开关列；标准行：不带列头，一行只写品种、价格和涨跌',
+  },
+  {
+    key: 'rowMode',
+    label: '行模式',
+    tab: 'table',
+    type: 'enum',
+    default: 'normal',
+    options: [
+      ['normal', '普通'],
+      ['aggregated', '合并'],
+    ],
+    tip: '合并：同一个币在多个市场的行合成一行，成交额与持仓量相加',
+  },
+  { key: 'logo', label: '显示图标', tab: 'table', type: 'bool', default: true },
+  {
+    key: 'summary',
+    label: '汇总行',
+    tab: 'table',
+    type: 'bool',
+    default: true,
+    tip: '表尾的 Σ 行：点它换 Min / Max / Avg / Median',
+  },
+  {
+    key: 'summaryStat',
+    label: '汇总方式',
+    tab: 'view',
+    type: 'enum',
+    default: 'avg',
+    options: [
+      ['min', 'Min'],
+      ['max', 'Max'],
+      ['avg', 'Avg'],
+      ['median', 'Median'],
+    ],
+  },
   // 下面这些在工具条上改，不进设置窗（view 不在 tabs 里），跟着面板存。
   { key: 'list', label: '列表', tab: 'view', type: 'text', default: '', maxLength: 64 },
   {

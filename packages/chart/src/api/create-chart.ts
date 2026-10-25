@@ -100,6 +100,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       view.zoomTo(view.zoomBase() * factor)
     },
     scrollToRealtime: view.scrollToLatest,
+    scrollPage: view.scrollPage,
     resetView: view.resetView,
     resetTimeScale: view.resetTimeScale,
     fitContent() {
@@ -115,6 +116,10 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     },
     setStudies(specs) {
       model.setStudies(specs)
+      view.studiesChanged()
+    },
+    refreshStudies() {
+      model.refreshHostStudies()
       view.studiesChanged()
     },
     subscribeStudyInputs: view.subscribeStudyInputs,
@@ -193,6 +198,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     attachPrimitive: view.attachPrimitive,
     setBidAsk: quote.setBidAsk,
     setFillMarkers: fills.set,
+    setTradeLinks: fills.setLinks,
     bidAsk: quote.bidAsk,
     remove: view.remove,
   }

@@ -24,6 +24,7 @@ browser, at which display scaling, and what you saw. Unit tests belong in the ch
 ## Checklist
 
 - [ ] This PR does one thing
+- [ ] Every commit is signed off (DCO: `git commit -s`, see CONTRIBUTING.md)
 - [ ] `pnpm test`, `pnpm typecheck` and `pnpm build` pass (and `pnpm test:e2e` if the chart changed)
 - [ ] Tests were added or updated, and they fail with the change reverted
 - [ ] Documentation in `docs/` is updated for interface, behaviour or rule changes

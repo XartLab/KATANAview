@@ -9,7 +9,7 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
-import { filterRows, sortRows, watchRow, type RowFilter } from '../kit/watchlist-model'
+import { aggregateRows, filterRows, sortRows, watchRow, type RowFilter } from '../kit/watchlist-model'
 import { WatchlistTable } from './WatchlistTable'
 
 // 自选主体：列表里的品种拼上品种目录（名字、类型、精度）与实时 24 小时行情，按筛选与排序显示成表（WatchlistTable）。
@@ -46,7 +46,8 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     venue: String(ctx.settings.venue ?? 'all'),
     product: String(ctx.settings.product ?? 'all'),
   }
-  const shown = sortRows(filterRows(rows, filter), list.sort)
+  const matched = filterRows(rows, filter)
+  const shown = sortRows(ctx.settings.rowMode === 'aggregated' ? aggregateRows(matched) : matched, list.sort)
   const filtered =
     text.trim() !== '' || filter.assetClass !== 'all' || filter.venue !== 'all' || filter.product !== 'all'
   const clearFilters = () => {

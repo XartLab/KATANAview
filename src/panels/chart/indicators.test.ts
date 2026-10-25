@@ -40,13 +40,16 @@ describe('图层与指标引擎', () => {
   })
 
   it('参数表照指标定义；来源是下拉；没实现的给出原因', () => {
-    const inputs = layerInputs('rsi')
+    const inputs = layerInputs({ id: 'l', ref: 'rsi', hidden: false })
     if (typeof inputs === 'string') throw new Error(inputs)
     expect(inputs.map((input) => [input.key, input.type])).toEqual([
       ['length', 'number'],
       ['source', 'enum'],
+      ['upper', 'number'],
+      ['middle', 'number'],
+      ['lower', 'number'],
     ])
-    expect(layerInputs('absorption')).toBe('要逐笔成交，下一步做')
+    expect(layerInputs({ id: 'l', ref: 'absorption', hidden: false })).toBe('要逐笔成交，下一步做')
   })
 
   it('图例名照 TradingView：短名 + 参数；样式、过滤、会话一类标了不进图例的不写', () => {
@@ -57,7 +60,7 @@ describe('图层与指标引擎', () => {
   })
 
   it('选项参数在参数窗里是下拉', () => {
-    const inputs = layerInputs('delta')
+    const inputs = layerInputs({ id: 'l', ref: 'delta', hidden: false })
     if (typeof inputs === 'string') throw new Error(inputs)
     expect(inputs.find((input) => input.key === 'mode')).toMatchObject({ type: 'enum', default: 'candles' })
   })

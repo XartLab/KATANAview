@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Initial Balance indicator.** Adding *Initial Balance* from the indicator library now draws, for each session, the high, low and midpoint of its opening range (the first 60 minutes by default, or a number of bars) across the rest of the session, plus extension lines at 1, 2 and 3 times the range above and below, following ATAS. The opening range itself is shaded. Sessions start at 00:00 UTC or at an hour you choose, and you can limit it to the most recent sessions."
+time: 2026-10-23T15:45:00Z

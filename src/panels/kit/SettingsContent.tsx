@@ -104,7 +104,7 @@ function GroupBlock({ ctx, tab, group }: { ctx: PanelContext; tab: SettingsTab; 
 /** 图层（图上的一个指标）：显示开关、参数（按指标定义生成，只存与默认不同的项）、从图上移除。 */
 function LayerPage({ ctx, object, onRemoved }: { ctx: PanelContext; object: SettingsObject; onRemoved: () => void }) {
   const layer = object.layer!
-  const inputs = ctx.spec.layerInputs?.(layer.ref) ?? '这个图层没有参数'
+  const inputs = ctx.spec.layerInputs?.(layer) ?? '这个图层没有参数'
   const copy = ctx.spec.layerCopy ?? { show: '在图上显示', remove: '从图上移除' }
   const params = layer.params ?? {}
   const setParam = (input: LayerInput, value: LayerParams[string]) => {

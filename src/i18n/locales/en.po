@@ -31,19 +31,91 @@ msgstr ". "
 msgid "{0} / {1} 字"
 msgstr "{0} / {1} characters"
 
+#. placeholder {0}: check.definition.inputs.length
+#: src/panels/chart/MyScripts.tsx
+msgid "{0} 个参数"
+msgstr "{0} inputs"
+
 #. placeholder {0}: rows.length
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "{0} 个策略"
 msgstr "{0} strategies"
+
+#. placeholder {0}: check.definition.outputs.length
+#: src/panels/chart/MyScripts.tsx
+msgid "{0} 个输出"
+msgstr "{0} outputs"
+
+#. placeholder {0}: output.title
+#: src/analysis/script/study.ts
+msgid "{0} 的颜色"
+msgstr "{0} color"
 
 #. placeholder {0}: rows.length
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "{0} 项"
 msgstr "{0} items"
 
+#. placeholder {0}: chosen.slice('service:'.length)
+#: src/shell/DatasetSourcesPane.tsx
+msgid "{0}（不在了）"
+msgstr "{0} (gone)"
+
+#. placeholder {0}: item.name
+#: src/shell/DatasetSourcesPane.tsx
+msgid "{0}（没连上）"
+msgstr "{0} (not connected)"
+
 #: src/panels/tape/tape-summary.ts
 msgid "{at} {side} {cost}，量 {amount}"
 msgstr "{at} {side} {cost}, size {amount}"
+
+#: src/workspace/workspace-spec.ts
+msgid "{at} 要是一个面板：要有 kind，可带 symbol、group、title"
+msgstr "{at} must be a panel: kind is required; symbol, group and title are optional"
+
+#: src/workspace/workspace-spec.ts
+msgid "{at} 要是一格（带 panels）或者一次分割（带 split、children，可带 ratio）"
+msgstr "{at} must be a pane (with panels) or a split (with split and children, optionally ratio)"
+
+#: src/workspace/workspace-spec.ts
+msgid "{at}.children 要正好两个"
+msgstr "{at}.children must have exactly two entries"
+
+#. placeholder {0}: LINK_GROUPS.join('、')
+#: src/workspace/workspace-spec.ts
+msgid "{at}.group 是联动组 {0} 之一"
+msgstr "{at}.group must be one of the link groups {0}"
+
+#. placeholder {0}: String(value.kind)
+#: src/workspace/workspace-spec.ts
+msgid "{at}.kind 没有这种面板：{0}（可用的见 catalog()）"
+msgstr "{at}.kind: no such panel: {0} (see catalog() for the available ones)"
+
+#: src/workspace/workspace-spec.ts
+msgid "{at}.panels 要有 1 到 {MAX_TABS} 个面板（多个就是同一格里的标签）"
+msgstr "{at}.panels must have 1 to {MAX_TABS} panels (several become tabs in the same pane)"
+
+#: src/workspace/workspace-spec.ts
+msgid "{at}.ratio 是第一格占的比例，0.1 到 0.9"
+msgstr "{at}.ratio is the share of the first child, from 0.1 to 0.9"
+
+#: src/workspace/workspace-spec.ts
+msgid "{at}.split 是 row（左右分）或 column（上下分）"
+msgstr "{at}.split must be row (side by side) or column (stacked)"
+
+#: src/workspace/workspace-spec.ts
+msgid "{at}.symbol 要是品种代码，如 BTCUSDT@binance"
+msgstr "{at}.symbol must be a symbol code, such as BTCUSDT@binance"
+
+#. placeholder {0}: value.group
+#: src/workspace/workspace-spec.ts
+msgid "{at}.symbol 跟联动组 {0} 里别的面板不一样（{seen}），同组只能看同一个品种"
+msgstr "{at}.symbol differs from another panel in link group {0} ({seen}); a group can only show one symbol"
+
+#: src/workspace/workspace-spec.ts
+msgid "{at}.title 要是 1 到 {MAX_NAME} 个字"
+msgstr "{at}.title must be 1 to {MAX_NAME} characters"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "{code} · {timeframe} · 从 {start} · {speed}"
@@ -73,6 +145,27 @@ msgstr "{count} components, no platform functions"
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
 msgstr "{halted}. Once you have checked, run engine --resume on this machine and restart the node."
 
+#. placeholder {0}: failure.message
+#: src/shell/CustomSourceEditor.tsx
+msgid "{head}：{0}"
+msgstr "{head}: {0}"
+
+#: src/shell/DatasetSourcesPane.tsx
+msgid "{id} 的来源"
+msgstr "Source for {id}"
+
+#: src/panels/order-ticket/ExitRow.tsx
+msgid "{label} · 价格"
+msgstr "{label} · Price"
+
+#: src/panels/order-ticket/StepField.tsx
+msgid "{label}减一格"
+msgstr "{label}: one step down"
+
+#: src/panels/order-ticket/StepField.tsx
+msgid "{label}加一格"
+msgstr "{label}: one step up"
+
 #: src/ui/DateTimeInput.tsx
 msgid "{label}的日历"
 msgstr "{label} calendar"
@@ -85,10 +178,24 @@ msgstr "{label} date"
 msgid "{label}的时刻"
 msgstr "{label} time"
 
+#. placeholder {0}: basisText(state)
+#. placeholder {0}: state.text
+#: src/panels/journal/trip-excursion-view.ts
+msgid "{name}：{0}"
+msgstr "{name}: {0}"
+
+#: src/panels/journal/trip-excursion-view.ts
+msgid "{name}：正在取行情…"
+msgstr "{name}: loading market data…"
+
 #. placeholder {0}: badge.limitPercent
 #: src/ui/use-badge-names.ts
 msgid "{name}：涨跌幅 {0}%"
 msgstr "{name}: price limit {0}%"
+
+#: src/panels/journal/trip-excursion-view.ts
+msgid "{percent} 偏宽"
+msgstr "{percent} wide range"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
@@ -110,6 +217,34 @@ msgstr "Used by {used} reviews"
 msgid "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}"
 msgstr "{when}, open {open}, high {high}, low {low}, close {close}, change {delta}"
 
+#: src/connections/custom-sources.ts
+msgid "{where}：{detail}"
+msgstr "{where}: {detail}"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：{detail} 已经对上了另一个上游字段"
+msgstr "{where}: {detail} is already mapped from another upstream field"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：{detail} 要写明上游的写法（单位、时间或代码格式）"
+msgstr "{where}: {detail} needs the upstream format (unit, time or symbol format)"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：写法只能是 {detail}"
+msgstr "{where}: the format must be one of {detail}"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：必须映射 {detail}"
+msgstr "{where}: {detail} must be mapped"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：标准数据集没有参数 {detail}"
+msgstr "{where}: the standard dataset has no parameter {detail}"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：标准数据集里没有字段 {detail}"
+msgstr "{where}: the standard dataset has no field {detail}"
+
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "「{0}」的新名字"
@@ -123,6 +258,10 @@ msgstr "\"{name}\" ({scope})"
 msgid "10 秒后收起"
 msgstr "Closes after 10 seconds"
 
+#: src/shell/TrialBar.tsx
+msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
+msgstr "Agent {agentName} made {changes} changes, not yet saved to the workspace"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
 msgstr "Analysis tool from the agent"
@@ -131,6 +270,26 @@ msgstr "Analysis tool from the agent"
 msgid "Agent 给的参数："
 msgstr "Parameters set by the agent:"
 
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "Agent 给的指标脚本"
+msgstr "Indicator script from the agent"
+
+#: src/shell/TrialBar.tsx
+msgid "Agent 试穿"
+msgstr "Agent preview"
+
+#: src/connections/custom-sources.ts
+msgid "id {detail} 是内置数据源的，换一个"
+msgstr "The id {detail} belongs to a built-in data source; pick another"
+
+#: src/analysis/script/definition.ts
+msgid "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
+msgstr "inputs must be a list of at most {MAX_INPUTS} parameters"
+
+#: src/workspace/workspace-spec.ts
+msgid "name 要是 1 到 {MAX_NAME} 个字"
+msgstr "name must be 1 to {MAX_NAME} characters"
+
 #: src/connections/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX live (real money)"
@@ -138,6 +297,43 @@ msgstr "OKX live (real money)"
 #: src/connections/engine.ts
 msgid "OKX 模拟盘"
 msgstr "OKX demo"
+
+#: src/analysis/script/definition.ts
+msgid "outputs 要有 1 到 {MAX_OUTPUTS} 个输出"
+msgstr "outputs must have 1 to {MAX_OUTPUTS} entries"
+
+#: src/analysis/script/definition.ts
+msgid "overlay 要是 true 或 false"
+msgstr "overlay must be true or false"
+
+#: src/analysis/script/definition.ts
+msgid "source 要是脚本的源码"
+msgstr "source must be the script source code"
+
+#. placeholder {0}: SYNC_FLAGS.join('、')
+#: src/workspace/workspace-spec.ts
+msgid "sync 要是对象，键是 {0}"
+msgstr "sync must be an object with the keys {0}"
+
+#: src/workspace/workspace-spec.ts
+msgid "sync.{key} 不认识，或者不是 true / false"
+msgstr "sync.{key} is unknown or not true / false"
+
+#: src/analysis/script/definition.ts
+msgid "title 要是 1 到 {MAX_TITLE} 个字的名字"
+msgstr "title must be a name of 1 to {MAX_TITLE} characters"
+
+#: src/shell/CustomSourcesPane.tsx
+msgid "token 已保存"
+msgstr "Token saved"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "Token（可选）"
+msgstr "Token (optional)"
+
+#: src/connections/custom-sources.ts
+msgid "YAML 写得不对：{detail}"
+msgstr "The YAML is invalid: {detail}"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "一直留着，点 × 或「全部关掉」才收"
@@ -151,13 +347,34 @@ msgstr "A trade is one round trip from flat back to flat; adding to or reducing 
 msgid "上个月"
 msgstr "Previous month"
 
+#: src/shell/CustomSourceEditor.tsx
+msgid "上游没取到"
+msgstr "The upstream returned nothing usable"
+
 #: src/ui/DateTimeInput.tsx
 msgid "下个月"
 msgstr "Next month"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
+msgstr "Orders are only available in replay trading: start a replay on a chart, then start it in the Replay trading panel."
+
+#. placeholder {0}: error instanceof Error ? error.message : String(error)
+#: src/analysis/script/definition.ts
+msgid "不是合法的 JSON：{0}"
+msgstr "Not valid JSON: {0}"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "不生效的也画，颜色淡、不能拖"
 msgstr "Inactive alerts are drawn too, faded and not draggable"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "不能下单"
+msgstr "Can't trade"
+
+#: src/shell/CustomSourcesPane.tsx
+msgid "不要 token"
+msgstr "No token needed"
 
 #: src/panels/chart/object-rows.ts
 msgid "主图价格轴"
@@ -176,6 +393,16 @@ msgstr "Bid"
 msgid "买一 {price}，量 {amount}"
 msgstr "Best bid {price}, size {amount}"
 
+#: src/panels/order-ticket/ConfirmOrder.tsx
+#: src/panels/order-ticket/DirectionPicker.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "买入"
+msgstr "Buy"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "交易已锁定，不能下单：先在顶栏解锁。"
+msgstr "Trading is locked, so orders can't be placed. Unlock it in the top bar first."
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
 msgstr "Stop at exchange"
@@ -192,6 +419,10 @@ msgstr "Start from the beginning"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "从头开始「{0}」"
 msgstr "Start “{0}” from the beginning"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "从文件导入"
+msgstr "Import from file"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
@@ -211,9 +442,30 @@ msgstr "Spread {spread}"
 msgid "价格"
 msgstr "Price"
 
+#: src/panels/order-ticket/TicketEstimate.tsx
+msgid "估算"
+msgstr "Estimate"
+
+#: src/panels/order-ticket/TicketEstimate.tsx
+msgid "估算，不是成交价"
+msgstr "Estimate, not the fill price"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/shell/CustomSourceEditor.tsx
 msgid "保存"
 msgstr "Save"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "保存名字"
+msgstr "Save name"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "保证金模式与杠杆（改杠杆在下一版）"
+msgstr "Margin mode and leverage (changing leverage comes in a later version)"
+
+#: src/panels/journal/trip-excursion-view.ts
+msgid "偏宽"
+msgstr "wide range"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止"
@@ -231,10 +483,26 @@ msgstr "Stop engine"
 msgid "先写个名字"
 msgstr "Enter a name first"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
+msgstr "Set the starting balance and commission in the Replay trading panel, then click Start replay trading."
+
+#: src/panels/journal/TripsPage.tsx
+msgid "先联动"
+msgstr "Link first"
+
+#: src/panels/journal/trip-focus.ts
+msgid "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上看。"
+msgstr "Link first: give the journal and a chart the same link group (the dot at the panel's top left) to view a trade on the chart."
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "入场"
 msgstr "Entry"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "全仓"
+msgstr "Cross"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
@@ -260,6 +528,10 @@ msgstr "Close"
 msgid "最低"
 msgstr "Low"
 
+#: src/workspace/workspace-spec.ts
+msgid "最多 {MAX_PANES} 格，这份有 {panes} 格"
+msgstr "At most {MAX_PANES} panes; this layout has {panes}"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "最大挂单在 {level}（买单），量 {size}"
 msgstr "Largest resting order at {level} (bid), size {size}"
@@ -267,6 +539,14 @@ msgstr "Largest resting order at {level} (bid), size {size}"
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "最大挂单在 {level}（卖单），量 {size}"
 msgstr "Largest resting order at {level} (ask), size {size}"
+
+#: src/panels/journal/trip-excursion-view.ts
+msgid "最大浮亏"
+msgstr "Max adverse excursion"
+
+#: src/panels/journal/trip-excursion-view.ts
+msgid "最大浮盈"
+msgstr "Max favorable excursion"
 
 #: src/panels/tape/tape-summary.ts
 msgid "最近 {count} 笔，最新的在前：{list}"
@@ -289,6 +569,7 @@ msgid "净盈亏（{currency}）"
 msgstr "Net P&L ({currency})"
 
 #: src/panels/journal/TripReviewPage.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "出场"
 msgstr "Exit"
 
@@ -315,10 +596,18 @@ msgstr "ChiNext"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/shell/CustomSourcesPane.tsx
 msgid "删除"
 msgstr "Delete"
 
+#. placeholder {0}: item.name
+#: src/shell/CustomSourcesPane.tsx
+msgid "删除 {0}"
+msgstr "Delete {0}"
+
+#. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
+#: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "删除：{0}"
 msgstr "Delete: {0}"
@@ -332,9 +621,21 @@ msgstr "Delete “{0}”"
 msgid "剧本"
 msgstr "Playbook"
 
+#: src/panels/chart/MyScripts.tsx
+msgid "副图"
+msgstr "Own pane"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "加一张图表，对象树就列出它上面的指标和绘图。"
 msgstr "Add a chart and the object tree will list its indicators and drawings."
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "加到哪张图"
+msgstr "Add to which chart"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "加到图上"
+msgstr "Add to chart"
 
 #: src/ui/use-badge-names.ts
 msgid "北交所"
@@ -353,6 +654,12 @@ msgstr "Ask"
 msgid "卖一 {price}，量 {amount}"
 msgstr "Best ask {price}, size {amount}"
 
+#: src/panels/order-ticket/ConfirmOrder.tsx
+#: src/panels/order-ticket/DirectionPicker.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "卖出"
+msgstr "Sell"
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/shell/ReplaySettingsPage.tsx
 msgid "占用"
@@ -362,11 +669,76 @@ msgstr "Usage"
 msgid "历史缓存上限"
 msgstr "History cache limit"
 
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 default 要在 min 与 max 之间"
+msgstr "Input {index}: default must be between min and max"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 default 要是 options 里的一项"
+msgstr "Input {index}: default must be one of the options"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 default 要是 true 或 false"
+msgstr "Input {index}: default must be true or false"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 default 要是数"
+msgstr "Input {index}: default must be a number"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 default 要是整数"
+msgstr "Input {index}: default must be an integer"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_ 开头）"
+msgstr "Input {index}: key must be a unique name (starts with a letter, up to 24 letters, digits or underscores, not starting with color_)"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 min、max、step 要是数，min 不大于 max，step 大于 0"
+msgstr "Input {index}: min, max and step must be numbers, min no greater than max, step above 0"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 options 要有 2 到 {MAX_OPTIONS} 项，每项 1 到 32 个字"
+msgstr "Input {index}: options must have 2 to {MAX_OPTIONS} entries of 1 to 32 characters"
+
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
+msgstr "Input {index}: title must be a name of 1 to {MAX_TITLE} characters"
+
+#. placeholder {0}: INPUT_TYPES.join(', ')
+#: src/analysis/script/definition.ts
+msgid "参数 {index} 的 type 只能是 {0}"
+msgstr "Input {index}: type must be one of {0}"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "参数（加到图上后在图层设置里调）："
+msgstr "Inputs (adjust them in the layer settings once it's on the chart):"
+
+#. placeholder {0}: preview.total
+#. placeholder {1}: preview.rows.length
+#: src/shell/CustomSourceEditor.tsx
+msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
+msgstr "Got {0} rows; the first {1} are below (in standard columns)"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
 msgid "取消"
 msgstr "Cancel"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "取消改名"
+msgstr "Cancel rename"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "叠主图"
+msgstr "Overlay"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "叠在主图上，画："
+msgstr "Overlays the price chart, drawing:"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "只画生效的告警"
@@ -380,17 +752,42 @@ msgstr "Ask the engine node to stop"
 msgid "可用"
 msgstr "Free"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "可用保证金"
+msgstr "Available margin"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
 msgstr "The ledger has {total} trades in total; the period, account, instrument, source or playbook filter hides them."
+
+#: src/panels/journal/trip-excursion-view.ts
+msgid "台账里没有这个品种的合约规格，算不了"
+msgstr "The ledger has no contract spec for this instrument, so it cannot be computed"
+
+#: src/shell/DatasetSourcesPane.tsx
+msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
+msgstr "Pick which source to use when a dataset has several. \"Auto\" uses the first one that can serve it; a chosen source is the only one used, and it is never swapped for another when it can't serve."
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "同组没有图表"
 msgstr "No chart in this link group"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "名义价值"
+msgstr "Trade value"
+
+#. placeholder {0}: money(notional)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "名义价值约 {0} {currency}（估算）"
+msgstr "Trade value about {0} {currency} (estimate)"
+
 #: src/panels/journal/trip-review-view.ts
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
 msgstr "Names can be up to {MAX_TAG_NAME} characters"
+
+#: src/analysis/script/library.ts
+msgid "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
+msgstr "The name must be 1 to {MAX_SCRIPT_NAME} characters"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "告警线颜色"
@@ -413,6 +810,14 @@ msgstr "Exchange history fetched for replay is kept on this computer, so replayi
 msgid "回放模板"
 msgstr "Replay templates"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "回放账户：用历史行情撮合，不是实盘"
+msgstr "Replay account: filled against historical data, not live"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "图上 {count}"
+msgstr "{count} on chart"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有指标。"
 msgstr "No indicators on the chart."
@@ -425,9 +830,26 @@ msgstr "No drawings on the chart."
 msgid "图表 {index}"
 msgstr "Chart {index}"
 
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "图表（未选品种）"
+msgstr "Chart (no symbol)"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "图表没在显示"
 msgstr "Chart is not shown"
+
+#: src/panels/journal/TripReviewPage.tsx
+#: src/panels/journal/TripsPage.tsx
+msgid "在图上看"
+msgstr "View on chart"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "填止损价，或者关掉止损"
+msgstr "Enter a stop loss price, or turn stop loss off"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "填止盈价，或者关掉止盈"
+msgstr "Enter a take profit price, or turn take profit off"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
@@ -439,6 +861,7 @@ msgstr "Review note"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "多"
 msgstr "Long"
@@ -446,6 +869,10 @@ msgstr "Long"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
 msgstr "Save a replay's symbol, timeframe, start, replay step and speed, and practice it again from the start later."
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "存为我的脚本"
+msgstr "Save to My scripts"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存成模板"
@@ -468,9 +895,25 @@ msgstr "Done"
 msgid "定义"
 msgstr "Definition"
 
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "定义不合规，加不到图上："
+msgstr "The definition is invalid and can't be added to a chart:"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "定义不合规，加到图上后图例写原因"
+msgstr "Invalid definition; the legend says why once it's on a chart"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义不合规，放不进工作区："
 msgstr "The definition is invalid and can't be placed on the workspace:"
+
+#: src/analysis/script/definition.ts
+msgid "定义太长（最多 {MAX_SCRIPT_CHARS} 个字）"
+msgstr "Definition is too long (at most {MAX_SCRIPT_CHARS} characters)"
+
+#: src/analysis/script/definition.ts
+msgid "定义要是一个对象"
+msgstr "The definition must be an object"
 
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
@@ -484,6 +927,10 @@ msgstr "Live"
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "对象树"
 msgstr "Object tree"
+
+#: src/shell/CustomSourcesPane.tsx
+msgid "导出"
+msgstr "Export"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "就绪"
@@ -501,14 +948,30 @@ msgstr "Closed"
 msgid "已保存"
 msgstr "Saved"
 
+#: src/shell/CustomSourceEditor.tsx
+msgid "已保存一份（不再显示），填了就换掉"
+msgstr "One is saved (not shown); enter a new one to replace it"
+
 #: src/connections/engine.ts
 #: src/panels/run-center/run-center-model.ts
 msgid "已停止"
 msgstr "Stopped"
 
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "已加到图上"
+msgstr "Added to chart"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "已在图上"
+msgstr "On the chart"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "已存为「{trimmed}」"
 msgstr "Saved as “{trimmed}”"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "已存进我的脚本"
+msgstr "Saved to My scripts"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已实现"
@@ -525,6 +988,11 @@ msgstr "Closed (entry missing)"
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "已平的交易，一笔带多个类型时各计一次，合计会重复"
 msgstr "Closed trades; a trade with several types counts once in each, so totals overlap"
+
+#. placeholder {0}: describeRequest(request)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "已提交：{0}"
+msgstr "Submitted: {0}"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
@@ -554,6 +1022,10 @@ msgstr "{used} of {cap} used"
 msgid "已经有叫「{trimmed}」的错误类型"
 msgstr "There is already a mistake type named “{trimmed}”"
 
+#: src/shell/CustomSourceEditor.tsx
+msgid "已经有这个 id 的数据源，要改请在列表里点「改」"
+msgstr "A data source with this id already exists; use Edit in the list to change it"
+
 #: src/panels/chart/chart-summary.ts
 msgid "已退出读数模式"
 msgstr "Left readout mode"
@@ -562,9 +1034,17 @@ msgstr "Left readout mode"
 msgid "已释放"
 msgstr "Disposed"
 
+#: src/panels/chart/hover-card.ts
+msgid "已隐藏"
+msgstr "Hidden"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "币种"
 msgstr "Currency"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "市价"
+msgstr "Market"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "平"
@@ -581,6 +1061,10 @@ msgstr "Average per trade"
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "建、改名、删除你自己的错误类型。"
 msgstr "Create, rename and delete your own mistake types."
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "开一格副图，画："
+msgstr "Opens its own pane, drawing:"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "开仓均价"
@@ -644,12 +1128,29 @@ msgstr "Reset"
 msgid "恢复默认：{0}"
 msgstr "Reset: {0}"
 
+#: src/panels/chart/ChartHover.tsx
+msgid "悬停卡"
+msgstr "Hover card"
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/tape/tape-summary.ts
 msgid "成交"
 msgstr "Fills"
 
+#: src/panels/chart/MyScripts.tsx
+msgid "我的脚本"
+msgstr "My scripts"
+
+#: src/analysis/script/library.ts
+msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
+msgstr "My scripts is full (at most {MAX_SAVED_SCRIPTS}); delete some first"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "所需保证金"
+msgstr "Required margin"
+
 #: src/panels/journal/TripReviewPage.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "手续费"
 msgstr "Fee"
@@ -670,6 +1171,7 @@ msgstr "Trade not found"
 msgid "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 msgstr "Put a chart in this link group and the object tree will list its indicators and drawings."
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "持仓"
 msgstr "Positions"
@@ -690,6 +1192,15 @@ msgstr "{working} working"
 msgid "指标"
 msgstr "Indicators"
 
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "指标脚本（不合规）"
+msgstr "Indicator script (invalid)"
+
+#. placeholder {0}: state.frame ?? ''
+#: src/panels/journal/trip-excursion-view.ts
+msgid "按 K 线，偏宽（{0} K 线，最高最低价分不出先后）"
+msgstr "From candles, so the range is wide ({0} candles; high and low cannot be ordered)"
+
 #: src/panels/kit/EstimateBadge.tsx
 msgid "按 K 线估算"
 msgstr "Estimated from bars"
@@ -698,9 +1209,21 @@ msgstr "Estimated from bars"
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "Press the new keys (Esc cancels, Backspace clears)"
 
+#: src/panels/journal/trip-excursion-view.ts
+msgid "按逐笔算"
+msgstr "From ticks"
+
+#: src/shell/CustomSourcesPane.tsx
+msgid "按配置接的数据源"
+msgstr "Configured data sources"
+
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "按错误类型"
 msgstr "By mistake type"
+
+#: src/shell/TrialBar.tsx
+msgid "接受"
+msgstr "Accept"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "提示自动收起"
@@ -714,10 +1237,21 @@ msgstr "Search: action or key, e.g. screenshot, Alt+R"
 msgid "搜索快捷键"
 msgstr "Search shortcuts"
 
+#: src/shell/CustomSourcesPane.tsx
+msgid "改"
+msgstr "Edit"
+
+#. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
+#: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "改名：{0}"
 msgstr "Rename: {0}"
+
+#. placeholder {0}: editing.name
+#: src/shell/CustomSourceEditor.tsx
+msgid "改数据源 {0}"
+msgstr "Edit data source {0}"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "改键"
@@ -744,9 +1278,19 @@ msgstr "Data starts at {first}. Trades start at {trades}; earlier starts only ha
 msgid "数据源"
 msgstr "Data source"
 
+#: src/shell/DatasetSourcesPane.tsx
+msgid "数据集来源"
+msgstr "Dataset sources"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "数量"
 msgstr "Qty"
+
+#. placeholder {0}: spec?.base ?? code
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "数量 · {0}"
+msgstr "Quantity · {0}"
 
 #: src/panels/chart/chart-summary.ts
 msgid "敲数字改周期，直接打字搜品种，右键打开菜单"
@@ -755,6 +1299,10 @@ msgstr "Type a number to change the interval, type to search a symbol, right-cli
 #: src/panels/chart/object-rows.ts
 msgid "新价格坐标轴"
 msgstr "New price scale"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "新名字"
+msgstr "New name"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "新错误类型，如：追高"
@@ -765,6 +1313,7 @@ msgid "新错误类型的名字"
 msgstr "New mistake type name"
 
 #: src/panels/journal/TripReviewPage.tsx
+#: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "方向"
 msgstr "Side"
@@ -802,6 +1351,15 @@ msgstr "No symbol"
 msgid "未配置"
 msgstr "Not configured"
 
+#: src/shell/CustomSourceEditor.tsx
+msgid "本机服务不认这个界面（服务重启过？）"
+msgstr "The local service does not accept this window (was it restarted?)"
+
+#. placeholder {0}: reply.status
+#: src/connections/custom-sources.ts
+msgid "本机服务回了 {0}"
+msgstr "The local service answered {0}"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "本机服务没有回应"
 msgstr "The local service didn't respond"
@@ -823,6 +1381,10 @@ msgstr "The local service has no external engine configured"
 msgid "本机服务没连上：连上以后才能看和改历史缓存。"
 msgstr "The local service isn't connected. Connect it to see and change the history cache."
 
+#: src/connections/custom-sources.ts
+msgid "本机服务的回答形状不对"
+msgstr "The local service sent an unexpected answer"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "本笔成交"
 msgstr "Fills in this trade"
@@ -830,6 +1392,14 @@ msgstr "Fills in this trade"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "本笔成交表"
 msgstr "Fills in this trade table"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "条件单不带止盈止损（照 TradingView）；成交后从图上持仓线拖出来。"
+msgstr "Stop orders can't carry take profit or stop loss (as in TradingView). Drag them out from the position line on the chart after the fill."
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "条件单类型"
+msgstr "Stop order type"
 
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
@@ -843,18 +1413,30 @@ msgstr "Paper"
 msgid "模板名字"
 msgstr "Template name"
 
+#: src/panels/order-ticket/ExitRow.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损"
 msgstr "Stop"
 
+#. placeholder {0}: priceText(prices.stopLoss)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "止损 {0}"
+msgstr "Stop loss {0}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损已上移"
 msgstr "Stop trailed by"
 
+#: src/panels/order-ticket/ExitRow.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "止盈"
 msgstr "Take profit"
+
+#. placeholder {0}: priceText(prices.takeProfit)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "止盈 {0}"
+msgstr "Take profit {0}"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "正在停"
@@ -863,6 +1445,18 @@ msgstr "Stopping"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "正在停…"
 msgstr "Stopping…"
+
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "正在写分析工具…"
+msgstr "Writing an analysis tool…"
+
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "正在写指标脚本…"
+msgstr "Writing an indicator script…"
+
+#: src/panels/journal/trip-excursion-view.ts
+msgid "正在取行情…"
+msgstr "Loading market data…"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "正在启动"
@@ -882,6 +1476,10 @@ msgstr "Loading…"
 msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
 msgstr "Connecting to the engine bridge {0}: start the engine on this machine first"
 
+#: src/shell/CustomSourceEditor.tsx
+msgid "正在问本机服务…"
+msgstr "Asking the local service…"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "比较的品种"
 msgstr "Compared symbols"
@@ -889,6 +1487,10 @@ msgstr "Compared symbols"
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "没人用"
 msgstr "Not used"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "没办成"
+msgstr "That did not work"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "没存上"
@@ -902,6 +1504,10 @@ msgstr "No bids"
 msgid "没有余额"
 msgstr "No balances"
 
+#: src/shell/CustomSourcesPane.tsx
+msgid "没有内置的 A 股数据源时，写一份配置把自己的接口接进来：映射到标准数据集，存好就和内置的一样用。"
+msgstr "When no built-in A-share source fits, write a config to connect your own API: map it to the standard datasets, and once saved it works like a built-in source."
+
 #: src/panels/dom/dom-summary.ts
 msgid "没有卖单"
 msgstr "No asks"
@@ -909,6 +1515,10 @@ msgstr "No asks"
 #: src/connections/engine.ts
 msgid "没有回音"
 msgstr "No response"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "没有在回放"
+msgstr "Not replaying"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "没有对得上的快捷键。"
@@ -930,9 +1540,21 @@ msgstr "No positions"
 msgid "没有挂单"
 msgstr "No working orders"
 
+#: src/connections/custom-sources.ts
+msgid "没有标准数据集 {detail}"
+msgstr "There is no standard dataset {detail}"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "没有符合过滤条件的交易"
 msgstr "No trades match the filters"
+
+#: src/analysis/script/library.ts
+msgid "没有这个脚本"
+msgstr "No such script"
+
+#: src/shell/DatasetSourcesPane.tsx
+msgid "没有连上的来源"
+msgstr "No connected source"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "没有错误类型"
@@ -942,13 +1564,27 @@ msgstr "No mistake type"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
 
+#: src/panels/chart/ChartHover.tsx
+msgid "浮动数据窗"
+msgstr "Floating data window"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
 
+#: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "添加"
 msgstr "Add"
+
+#: src/shell/CustomSourceEditor.tsx
+#: src/shell/CustomSourcesPane.tsx
+msgid "添加数据源"
+msgstr "Add data source"
+
+#: src/shell/CustomSourcesPane.tsx
+msgid "清 token"
+msgstr "Clear token"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "清空历史缓存"
@@ -985,6 +1621,11 @@ msgstr "Last price {now}"
 msgid "现价 {price}"
 msgstr "Last price {price}"
 
+#. placeholder {0}: usedName ?? used.source
+#: src/shell/DatasetSourcesPane.tsx
+msgid "现在用：{0}"
+msgstr "Using: {0}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "用途"
 msgstr "Role"
@@ -1002,10 +1643,29 @@ msgstr "P&L minus fees in the same currency ({0})"
 msgid "研究"
 msgstr "Research"
 
+#. placeholder {0}: sideName(side)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "确认{0} {code}"
+msgstr "Confirm {0} {code}"
+
+#: src/panels/chart/MyScripts.tsx
+#: src/shell/CustomSourcesPane.tsx
+msgid "确认删除"
+msgstr "Confirm delete"
+
+#. placeholder {0}: item.name
+#: src/shell/CustomSourcesPane.tsx
+msgid "确认删除 {0}"
+msgstr "Confirm deleting {0}"
+
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "确认删除「{0}」？"
 msgstr "Delete “{0}”?"
+
+#: src/panels/order-ticket/ConfirmOrder.tsx
+msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
+msgstr "Confirming sends the order through the execution gateway. With one-tap trading on, this step is skipped."
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "离开输入框时保存"
@@ -1021,6 +1681,7 @@ msgstr "Remove"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "Short"
@@ -1061,6 +1722,10 @@ msgstr "Manage mistake types…"
 msgid "类型"
 msgstr "Type"
 
+#: src/shell/CustomSourceEditor.tsx
+msgid "粘贴数据源的配置：id、name、auth，和 datasets 下每个标准数据集的 url、response_path、field_map、formats"
+msgstr "Paste the data source config: id, name, auth, and under datasets each standard dataset's url, response_path, field_map and formats"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "系统通知"
 msgstr "Desktop notifications"
@@ -1072,6 +1737,10 @@ msgstr "Drawings"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "Give the template a name"
+
+#: src/shell/CustomSourcesPane.tsx
+msgid "缺 token"
+msgstr "Token missing"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。"
@@ -1085,14 +1754,47 @@ msgstr "Entry missing: more was closed than was held, and the excess has no matc
 msgid "胜率"
 msgstr "Win rate"
 
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "脚本"
+msgstr "Script"
+
+#: src/shell/DatasetSourcesPane.tsx
+msgid "自动"
+msgstr "Auto"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "Automated runs are executed by the k-atana engine node: run <0>python scripts/katana.py engine --plan plan.json</0> on this machine (<1>--exec replay</1> replays a price path without connecting to an exchange), and the local service connects to its bridge on its own."
+
+#. placeholder {0}: prices.message ?? ''
+#: src/panels/journal/trip-excursion-view.ts
+msgid "行情没取到（{0}）。不用成交价顶替。"
+msgstr "Market data could not be loaded ({0}). Fill prices are not used as a substitute."
+
+#: src/panels/journal/trip-excursion-view.ts
+msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
+msgstr "The data source has no data for the time this trade was held (outside its history range). Fill prices are not used as a substitute."
+
+#: src/workspace/workspace-spec.ts
+msgid "规格要是一个对象：要有 layout，可带 name、sync"
+msgstr "The spec must be an object with layout, and optionally name and sync"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "解锁"
 msgstr "Unlock"
 
+#. placeholder {0}: filled(prices.stopPrice)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "触发 {0}"
+msgstr "Trigger {0}"
+
+#. placeholder {0}: filled(prices.stopPrice)
+#. placeholder {1}: filled(prices.price)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "触发 {0} 限价 {1}"
+msgstr "Trigger {0} limit {1}"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "触发价"
 msgstr "Trigger"
@@ -1104,6 +1806,61 @@ msgstr "Also show a system notification when an alert fires, even when the page 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "Plans"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：填止损价才算得出风险和 R"
+msgstr "Plan: enter a stop loss price to see risk and R"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：开止损才算得出风险和 R"
+msgstr "Plan: turn on stop loss to see risk and R"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：止损在入场价错的一边"
+msgstr "Plan: the stop loss is on the wrong side of the entry price"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：还没有入场价，算不出风险"
+msgstr "Plan: no entry price yet, so risk can't be worked out"
+
+#. placeholder {0}: signed(plan.risk.negated())
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：风险 {0}"
+msgstr "Plan: risk {0}"
+
+#. placeholder {0}: signed(plan.risk.negated())
+#. placeholder {1}: plan.r.toFixed(2)
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "计划：风险 {0} · 盈亏比 {1}R"
+msgstr "Plan: risk {0} · reward/risk {1}R"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "订单类型"
+msgstr "Order type"
+
+#: src/panels/order-ticket/ExitRow.tsx
+msgid "设{label}"
+msgstr "Set {label}"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "试取一次"
+msgstr "Try once"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "试取的数据集"
+msgstr "Dataset to try"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "试取结果"
+msgstr "Try result"
+
+#: src/workspace/TrialMark.tsx
+msgid "试穿"
+msgstr "Preview"
+
+#: src/shell/TrialBar.tsx
+msgid "试穿中"
+msgstr "Previewing"
 
 #: src/panels/chart/chart-summary.ts
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
@@ -1140,6 +1897,19 @@ msgstr "System"
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "System uses your browser's language and falls back to Chinese when it isn't supported. Switching doesn't reload the page."
 
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
+msgstr "Output {index}: color must be #rrggbb (e.g. #e85a12)"
+
+#. placeholder {0}: OUTPUT_KINDS.join(', ')
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 kind 只能是 {0}"
+msgstr "Output {index}: kind must be one of {0}"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
+msgstr "Output {index}: title must be a name of 1 to {MAX_TITLE} characters"
+
 #: src/connections/engine.ts
 #: src/panels/run-center/run-center-model.ts
 msgid "运行中"
@@ -1154,14 +1924,26 @@ msgstr "Running with errors"
 msgid "返回交易列表"
 msgstr "Back to trades"
 
+#: src/shell/TrialBar.tsx
+msgid "还原"
+msgstr "Revert"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "还没有交易"
 msgstr "No trades yet"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "还没有回放账户"
+msgstr "No replay account yet"
 
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/tape/tape-summary.ts
 msgid "还没有成交"
 msgstr "No fills yet"
+
+#: src/shell/CustomSourcesPane.tsx
+msgid "还没有按配置接的数据源"
+msgstr "No configured data sources yet"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "还没有模板：开始一段回放后在这里存。"
@@ -1187,9 +1969,21 @@ msgstr "This part of the replay has no trades, so fills are estimated from close
 msgid "这一笔的剧本"
 msgstr "Playbook for this trade"
 
+#: src/panels/journal/trip-excursion-view.ts
+msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
+msgstr "This instrument has no market data source: connect the data source for its exchange to compute this. Fill prices are not used as a substitute."
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "这个工作区里还没有图表，先开一张图再加。"
+msgstr "There's no chart in this workspace yet. Open a chart first."
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "这个浏览器不支持系统通知"
 msgstr "This browser does not support system notifications"
+
+#: src/panels/order-ticket/ConfirmOrder.tsx
+msgid "这张单"
+msgstr "This order"
 
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "这张图上的数据源、指标和绘图。"
@@ -1222,6 +2016,11 @@ msgstr "Open"
 msgid "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
 msgstr "Open: only the part already closed counts ({0}, P&L minus fees in the same currency)"
 
+#: src/connections/custom-sources.ts
+#: src/shell/CustomSourceEditor.tsx
+msgid "连不上本机服务"
+msgstr "Cannot reach the local service"
+
 #: src/ui/use-badge-names.ts
 msgid "退市风险警示"
 msgstr "Delisting risk warning"
@@ -1233,6 +2032,23 @@ msgstr "Retired"
 #: src/ui/DateTimeInput.tsx
 msgid "选{label}的日期"
 msgstr "Pick {label} date"
+
+#: src/shell/DatasetSourcesPane.tsx
+msgid "选定的来源取不到"
+msgstr "The chosen source can't serve it"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "逐仓"
+msgstr "Isolated"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "配置（YAML）"
+msgstr "Config (YAML)"
+
+#. placeholder {0}: failure.problems.length
+#: src/shell/CustomSourceEditor.tsx
+msgid "配置有 {0} 处要改"
+msgstr "The config has {0} problems to fix"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "锁定"
@@ -1256,9 +2072,17 @@ msgstr "Mistake type list"
 msgid "降级"
 msgstr "Degraded"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "限价"
+msgstr "Limit"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "隐藏"
 msgstr "Hide"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "预估强平价"
+msgstr "Est. liquidation price"
 
 #: src/ui/use-badge-names.ts
 msgid "风险警示"

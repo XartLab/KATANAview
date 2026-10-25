@@ -12,6 +12,7 @@ import type {
   DeepPartial,
   ExternalCrosshair,
   FillMarker,
+  TradeLink,
   PriceRange,
   VisibleRangeEvent,
 } from '../model/types'
@@ -92,6 +93,8 @@ export type ChartApi = {
   subscribeAutoScale(listener: (on: boolean) => void): () => void
   scrollBars(bars: number): void
   zoom(factor: number): void
+  /** 翻一屏（Page Up / Page Down 用）：正数去更新的，负数去更早的；补间滚过去，连按接着上一次的目标。 */
+  scrollPage(direction: -1 | 1): void
   scrollToRealtime(): void
   resetView(): void
   /** 只重置时间坐标：间距和右侧留白复位，价格轴不动（双击时间轴就是它）。 */
@@ -99,8 +102,10 @@ export type ChartApi = {
   fitContent(): void
   /** 主图价格轴开 / 关自动缩放；开的时候锁着价格与 K 线比例的，重新贴合一次再按新的比例锁上（锁不会被解开）。 */
   setAutoScale(on: boolean): void
-  /** 整份替换图上的指标；参数没变的不重算。注册表里没有的 type 忽略。 */
+  /** 整份替换图上的指标；参数没变的不重算。注册表里没有的 type 忽略（宿主给了 def 的除外）。 */
   setStudies(specs: readonly StudySpec[]): void
+  /** 宿主给的指标（StudySpec.def）有了新结果（在别处异步算完的）：让它们重算一次、重画。 */
+  refreshStudies(): void
   panes(): readonly PaneInfo[]
   subscribePanes(listener: (panes: readonly PaneInfo[]) => void): () => void
   /**
@@ -173,8 +178,10 @@ export type ChartApi = {
   /** 现在图上持有的买一、卖一；没有时 null。 */
   bidAsk(): BidAsk | null
   /**
-   * 成交箭头（照 TradingView 回放交易图上的成交标记）：整份替换。买入向上的箭头在成交价下方、卖出向下的在上方，旁边写 text；
+   * 成交箭头（照 TradingView 回放交易图上的成交标记）：整份替换。买入向上的箭头在这根 K 线最低价下方、卖出向下的在最高价上方（不压在 K 线上），外侧写 text；
    * 画在成交时间所在的那根 K 线上，不在可见范围的不画。给空数组摘掉全部。
    */
   setFillMarkers(markers: readonly FillMarker[]): void
+  /** 一笔交易的连线：整份替换，进场到出场一条虚线，赚涨色亏跌色；空数组摘掉全部。 */
+  setTradeLinks(links: readonly TradeLink[]): void
 }

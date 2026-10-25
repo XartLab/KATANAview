@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
+  CHUNK_BYTES,
   createChannelServer,
   createMemoryTransport,
   createRemoteSource,
@@ -17,7 +18,7 @@ import { createScope, type SourceAdapter } from './sources.ts'
 const START = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
 
 /** 只提供表格的数据源：一张固定的表，没有 K 线、没有目录。 */
-function tableAdapter(): SourceAdapter {
+function tableAdapter(rows = 1): SourceAdapter {
   const info: SourceInfo = {
     id: 'tables',
     venues: ['sse'],
@@ -46,7 +47,7 @@ function tableAdapter(): SourceAdapter {
         asOf: START,
         availableAt: START,
         source: { provider: '测试', fallback: false },
-        rows: [{ code: '600519' }],
+        rows: Array.from({ length: rows }, (_, index) => ({ code: String(600_000 + index), amount: index * 1.5 })),
       }),
     }),
   }
@@ -89,11 +90,35 @@ describe('多个适配器', () => {
     expect(tables.feed).toBeUndefined()
     expect(await tables.query!('test.fixed', {}, signal)).toMatchObject({
       dataset: 'test.fixed',
-      rows: [{ code: '600519' }],
+      rows: [{ code: '600000', amount: 0 }],
     })
     const movers = await sim.query!('sim.movers', { count: 3 }, signal)
     expect(movers.rows).toHaveLength(3)
     // 数据集不串：模拟市场没有固定表。
     await expect(sim.query!('test.fixed', {}, signal)).rejects.toMatchObject({ code: 'unsupported' })
+  })
+
+  it('几千行的表：先发表头，行切成几块发（每块不超过 CHUNK_BYTES），拼回来一行不差', async () => {
+    const clock = createManualClock(START)
+    const scope = createScope([tableAdapter(20_000)], clock)
+    const transport = createMemoryTransport((io) =>
+      createChannelServer({
+        version: 'test',
+        clock,
+        replays: scope.replays,
+        sources: scope.sources,
+        resolve: (id, at) => scope.resolve(id, at),
+        ...io,
+      }),
+    )
+    transport.connect()
+    const remote = createRemoteSource(transport.link, scope.sources.list()[0])
+    const table = await remote.query!('test.fixed', {}, new AbortController().signal)
+    expect(table.rows).toHaveLength(20_000)
+    expect(table.rows[19_999]).toEqual({ code: '619999', amount: 19_999 * 1.5 })
+    expect(table).toMatchObject({ dataset: 'test.fixed', asOf: START, source: { provider: '测试' } })
+    const chunks = transport.frames.down.filter((text) => text.startsWith('{"type":"data"'))
+    expect(chunks.length).toBeGreaterThan(2)
+    for (const chunk of chunks) expect(chunk.length).toBeLessThan(CHUNK_BYTES * 1.1)
   })
 })

@@ -92,7 +92,7 @@
 
 ## 验证
 - 看得见的功能在真实页面里走一遍：`pnpm dev:all`（界面和带模拟行情的本机服务一起起；`build` + `vp preview` 连不上服务），自己的端口与交接文件（命令见[测试](../contributing/testing.md#浏览器里验证用什么)），记 PID 只杀自己的；截图看过、控制台无报错。
-- 在 PR 里写「怎么验」：从哪进、点什么、应该看到什么（给用户验收用）。
+- 在 PR 里写「怎么验」：从哪进、点什么、应该看到什么（给截图验收用）。
 
 ## 文档与提交
 - 用户文档（docs/user/，中文）、对齐表（`pnpm parity:fix` 后 `pnpm parity:check`）、CHANGELOG 片段（`pnpm changelog:new`，英文）。

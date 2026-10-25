@@ -1,0 +1,18 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "minimumReleaseAge": "14 days",
+  "packageRules": [
+    {
+      "description": "应用与开发依赖钉确切版本（CONTRIBUTING：开发依赖、应用依赖写死确切版本）",
+      "matchDepTypes": ["dependencies", "devDependencies"],
+      "rangeStrategy": "pin"
+    },
+    {
+      "description": "发布到 npm 的包（chart、market）的运行时依赖保持 ^ 区间，确切版本由 pnpm-lock.yaml 锁",
+      "matchFileNames": ["packages/chart/package.json", "packages/market/package.json"],
+      "matchDepTypes": ["dependencies"],
+      "rangeStrategy": "auto"
+    }
+  ]
+}

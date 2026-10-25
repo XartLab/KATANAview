@@ -17,6 +17,12 @@
   紧密配套、只在一起用的小组件可以放在同一个文件（`PanelToolbar.tsx` 里的 `ToolButton`）。
 - 其他文件与目录一律短横线小写（`settings-model.ts`、`split-tree.ts`）。
 - 单测跟源文件放在一起：`settings-model.test.ts`、`Toggle.test.tsx`。
+- 全仓都管（`.ls-lint.yml`，`pnpm lint:structure` 会跑）：`docs/`、`scripts/`（含子目录）、`.github/`、`public/`、各包根目录、`e2e/` 的文件和目录
+  一律短横线小写；Python 脚本用 snake_case（`scripts/parity/verify.py`）。
+- 例外是外部约定定死的名字，不改名：`README.md`、`CHANGELOG.md`、`AGENTS.md`、`CLAUDE.md`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、`GLOSSARY.md`（图表包）、
+  `THIRD_PARTY_NOTICES.md`、`LICENSE`、`NOTICE`；`.github/pull_request_template.md`；
+  `.github/ISSUE_TEMPLATE/<n>.<name>.yml`；changie 的版本与片段文件名（`.changes/`）。`design/` 是设计稿存档，整个不管。
+  例外的完整清单写在 `.ls-lint.yml` 顶部注释里，要加例外先改那里并写理由。
 
 ## 放在哪一层
 

@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Page } from '@playwright/test'
+import { FIXED_TIME } from '../support'
+import { fillDateTime } from '../date-time-input'
+import { chart, expect, openAndConnect, setTime, test } from './app'
+
+// J08 复盘一笔交易（docs/product/journeys.md，产品稿场景 9）：参考 ATAS 交易统计与产品稿「复盘像下棋」。
+const replayBar = (page: Page) => page.getByRole('toolbar', { name: '回放' })
+
+async function addPanel(page: Page, group: string, name: string) {
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^新面板/ }).hover()
+  await page.getByRole('menuitem', { name: new RegExp(`^${group}`) }).hover()
+  await page.getByRole('menuitem', { name, exact: true }).click()
+}
+
+test('J08 复盘一笔交易', async ({ page, lane }) => {
+  test.setTimeout(180_000)
+  const ticket = () => page.getByRole('region', { name: /^下单面板/ })
+  const replayDesk = () => page.getByRole('region', { name: /^回放交易/ })
+
+  await test.step('1. 平仓后，在交易日志里打开这一笔', async () => {
+    await openAndConnect(page)
+    await chart(page).getByRole('button', { name: '回放', exact: true }).click()
+    await replayBar(page).getByRole('button', { name: '选择日期…' }).click()
+    const dialog = page.getByRole('dialog', { name: '选择回放起点' })
+    await fillDateTime(dialog, '回放起点的日期', '2026-10-07')
+    await fillDateTime(dialog, '回放起点的时刻', '12:34')
+    await dialog.getByRole('button', { name: '从这里开始' }).click()
+    await expect(replayBar(page).locator('.kc-replay-state [role="status"]')).toHaveText('已暂停')
+    await page.getByRole('region', { name: /^市场深度/ }).click()
+    await addPanel(page, '终端', '下单面板')
+    await page.getByRole('region', { name: /^智能磁带/ }).click()
+    await addPanel(page, '量化', '回放交易')
+    await replayDesk().getByRole('button', { name: '开始回放交易' }).click()
+    await ticket().getByLabel('数量', { exact: true }).fill('0.01')
+    await ticket()
+      .getByRole('button', { name: /^买入 SIM1/ })
+      .click()
+    await page
+      .getByRole('dialog', { name: /^确认买入/ })
+      .getByRole('button', { name: '买入', exact: true })
+      .click()
+    await expect(ticket()).toContainText('已提交：买 0.01')
+    await replayBar(page)
+      .getByRole('button', { name: /^播放/ })
+      .click()
+    await setTime(page, lane, FIXED_TIME + 30_000)
+    await expect(replayDesk()).toContainText('0.01', { timeout: 30_000 })
+    await replayDesk().getByRole('button', { name: '平仓', exact: true }).click()
+    await page.getByRole('dialog', { name: '平仓' }).getByRole('button', { name: '平仓', exact: true }).click()
+    await setTime(page, lane, FIXED_TIME + 60_000)
+    await expect(replayDesk()).toContainText('持仓 无', { timeout: 30_000 })
+    await replayDesk().getByRole('button', { name: '结束回放交易' }).click()
+    await replayDesk().getByRole('button', { name: '确认结束？' }).click()
+    const result = page.getByRole('dialog', { name: '回放交易结果' })
+    await expect(result).toContainText('1 笔平仓')
+    await result.getByRole('button', { name: '在交易日志里打开' }).click()
+    const journal = page.getByRole('region', { name: /^交易日志/ })
+    await journal.getByRole('button', { name: '交易', exact: true }).click()
+    await journal
+      .getByRole('grid', { name: /^交易表/ })
+      .getByRole('row', { name: /SIM1USDT\.P/ })
+      .dblclick()
+    await expect(journal.getByRole('heading', { name: /^SIM1USDT\.P · 多/ })).toBeVisible()
+    await expect(journal.getByRole('grid', { name: /^本笔成交表/ })).toBeVisible()
+  })
+})
+
+// 第 2 步起做不了：单笔复盘页只有概要与成交，没有事前计划和中途修改（要先有 #429 的意图记录，界面在 #992）；
+// 盈亏结构与「没对上」在 #993，R 的「不可计算」在 #994。三个都做完后把下面的步骤改回 test.step 并接在第 1 步之后。
+test.fixme('J08 第 2 步起：单笔复盘页没有事前计划与中途修改、盈亏结构、R #429 #992 #993 #994', async ({ page }) => {
+  const journal = page.getByRole('region', { name: /^交易日志/ })
+
+  await test.step('2. 看得到事前计划、中途修改、成交和费用', async () => {
+    const plan = journal.getByRole('region', { name: '计划与修改' })
+    await expect(plan).toContainText('止损')
+    await expect(plan).toContainText('改价')
+    await expect(journal.getByRole('grid', { name: /^本笔成交表/ })).toBeVisible()
+    await expect(journal.getByTestId('trip-fee')).toBeVisible()
+  })
+
+  await test.step('3. 盈亏结构从「按下单价」扣到「到手」，和账户对得上；对不上的画成「没对上」', async () => {
+    const waterfall = journal.getByRole('img', { name: '盈亏结构' })
+    await expect(waterfall).toContainText('按下单价')
+    await expect(waterfall).toContainText('到手')
+    await waterfall.getByRole('button', { name: '没对上' }).click()
+    await expect(journal.getByRole('list', { name: '没对上的记录' }).getByRole('listitem')).not.toHaveCount(0)
+  })
+
+  await test.step('4. 缺少初始风险时 R 显示「不可计算」，不倒推', async () => {
+    await expect(journal.getByTestId('trip-r')).toHaveText('不可计算')
+  })
+})

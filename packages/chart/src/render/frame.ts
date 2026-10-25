@@ -62,6 +62,14 @@ export type SeriesView = {
   label: { price: number; text: string; background: string; axis: 'primary' | 'secondary' } | null
 }
 
+/** 这一根算涨还是算跌：按 options.candleDirection 比开收，或比上一根收盘（第一根没有上一根，用开盘）。 */
+export function barUp(frame: Frame, index: number): boolean {
+  const bar = frame.bars[index]
+  const reference =
+    frame.options.candleDirection === 'prevClose' ? (frame.bars[index - 1]?.close ?? bar.open) : bar.open
+  return bar.close >= reference
+}
+
 export type Frame = {
   bars: readonly Bar[]
   time: TimeScale
@@ -180,11 +188,31 @@ export const barLeft = (frame: Frame, index: number, width: number) =>
   px(frame.time.xOf(index), frame.layout.dpr) + (wickWidth(frame.layout.dpr) % 2) / 2 - width / 2
 
 /** 现价线与现价标签的颜色：colors.lastPrice 给了就用它，没给（null）最新一根涨用涨色、跌用跌色。 */
-export const lastPriceColor = (options: ChartOptions, bar: Bar) =>
-  options.colors.lastPrice ?? (bar.close >= bar.open ? options.colors.up : options.colors.down)
+export const lastPriceColor = (options: ChartOptions, bar: Bar, previous?: Bar) =>
+  options.colors.lastPrice ??
+  ((options.candleDirection === 'prevClose' ? bar.close >= (previous?.close ?? bar.open) : bar.close >= bar.open)
+    ? options.colors.up
+    : options.colors.down)
+
+/**
+ * 只有主序列吃「涨跌怎么判」「美国线外观」「十字星色」这些设置：对比品种、指标的蜡烛 / 美国线画的是别的数据，
+ * 用这一份把它们换回默认（开收比较、细线带短横、没有十字星色）再交给 drawCandles / drawOhlcBars。
+ */
+export function plainSeriesOptions(options: ChartOptions): ChartOptions {
+  return {
+    ...options,
+    candleDirection: 'openClose',
+    ohlcBars: { width: null, openTick: true, closeTick: true },
+    colors: { ...options.colors, doji: null },
+  }
+}
 
 export function lastColor(frame: Frame) {
-  return lastPriceColor(frame.options, frame.last ?? frame.bars[frame.bars.length - 1])
+  return lastPriceColor(
+    frame.options,
+    frame.last ?? frame.bars[frame.bars.length - 1],
+    frame.bars[frame.bars.length - 2],
+  )
 }
 
 export const hasLine = (mode: AxisLabelMode) => mode === 'line' || mode === 'both'

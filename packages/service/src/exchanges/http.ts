@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 一家 HTTP 上游（A 股的腾讯、东方财富、通达信……，以后的自定义数据源 #450）的请求口：每家单独排队限频、单独熔断（#462「稳定性」）。
+// - 限频：两次请求之间至少 gapMs，再加 0 到 jitterMs 的随机抖动；串行发（前一个回来才发下一个），不并发。
+// - 熔断：连续 failLimit 次失败就停 coolMs，这段时间的请求直接失败、带上最后一次的原因（界面上显示原因，不拿样本冒充）；冷却过后放一个试探，成功就恢复。
+// - 403 不重试：上游的风控拒绝，接着发只会被封得更久（#447 调研笔记第 2 节）。熔断照样计数。
+// 这些都是公开网页接口，不是官方 API，随时会变；格式不对一律当失败报原因（UpstreamError），不猜。
+
+/** 失败是哪一种（数据集取不到时原样变成线上的原因码，#441）：超时、格式变了、别的。 */
+export type UpstreamFailure = 'timeout' | 'format_changed' | 'error'
+
+export class UpstreamError extends Error {
+  readonly failure: UpstreamFailure
+  constructor(message: string, failure: UpstreamFailure = 'error') {
+    super(message)
+    this.name = 'UpstreamError'
+    this.failure = failure
+  }
+}
+
+export type ProviderOptions = {
+  /** 给人看的名字（拼进错误原因）。 */
+  name: string
+  gapMs: number
+  jitterMs?: number
+  failLimit?: number
+  coolMs?: number
+  timeoutMs?: number
+  headers?: Record<string, string>
+  fetch?: typeof fetch
+  now?: () => number
+  random?: () => number
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
+}
+
+export type ProviderHealth = { state: 'ok' | 'cooling'; failures: number; reason: string | null; until: number }
+
+export type RequestInit = {
+  signal?: AbortSignal
+  headers?: Record<string, string>
+  /** 不写是 GET；POST 时 body 是正文（自定义数据源，#450）。 */
+  method?: 'GET' | 'POST'
+  body?: string
+}
+
+export type Provider = {
+  /**
+   * 取一个地址，用 parse 解析原文（字节）。状态码不是 2xx、超时、熔断中、parse 抛错（格式不认得）都抛 UpstreamError，都算一次失败；
+   * parse 里认出的「这一天没有数据」这类正常结果由调用方自己返回，不要抛。
+   */
+  request<T>(url: string, parse: (body: Uint8Array) => T, init?: RequestInit): Promise<T>
+  /** 同 request，但 404 是正常结果（「这一天的文件还没有」）：返回 null，不算失败。 */
+  optional<T>(url: string, parse: (body: Uint8Array) => T, init?: RequestInit): Promise<T | null>
+  health(): ProviderHealth
+}
+
+/** 原文按 UTF-8 解 JSON。 */
+export const decodeJson = (body: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(body))
+/** 原文按 GBK 解成文本（腾讯行情、通达信名称）。 */
+export const decodeGbk = (body: Uint8Array): string => new TextDecoder('gbk').decode(body)
+
+const abortable = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason)
+    const timer = setTimeout(done, ms)
+    function done() {
+      signal?.removeEventListener('abort', stop)
+      resolve()
+    }
+    function stop() {
+      clearTimeout(timer)
+      reject(signal!.reason)
+    }
+    signal?.addEventListener('abort', stop, { once: true })
+  })
+
+export function createProvider(options: ProviderOptions): Provider {
+  const now = options.now ?? Date.now
+  const random = options.random ?? Math.random
+  const sleep = options.sleep ?? abortable
+  const fetcher = options.fetch ?? fetch
+  const failLimit = options.failLimit ?? 3
+  const coolMs = options.coolMs ?? 60_000
+  const timeoutMs = options.timeoutMs ?? 15_000
+  let queue: Promise<unknown> = Promise.resolve()
+  let last = -Infinity
+  let failures = 0
+  let reason: string | null = null
+  let until = 0
+
+  const fail = (text: string, failure: UpstreamFailure = 'error'): never => {
+    failures += 1
+    reason = text
+    if (failures >= failLimit) until = now() + coolMs
+    throw new UpstreamError(`${options.name}：${text}`, failure)
+  }
+
+  async function send(url: string, init: RequestInit, allowMissing: boolean): Promise<Uint8Array | null> {
+    if (until > now())
+      throw new UpstreamError(
+        `${options.name}连续 ${failures} 次失败，暂停到 ${new Date(until).toISOString().slice(11, 19)}（UTC）：${reason}`,
+      )
+    const wait = last + options.gapMs + random() * (options.jitterMs ?? 0) - now()
+    if (wait > 0) await sleep(wait, init.signal)
+    init.signal?.throwIfAborted()
+    last = now()
+    const timeout = AbortSignal.timeout(timeoutMs)
+    const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout
+    let response: Response
+    try {
+      response = await fetcher(url, {
+        method: init.method ?? 'GET',
+        headers: { ...options.headers, ...init.headers },
+        ...(init.body === undefined ? {} : { body: init.body }),
+        signal,
+      })
+    } catch (error) {
+      if (init.signal?.aborted) throw error
+      return timeout.aborted
+        ? fail('请求超时', 'timeout')
+        : fail(`连不上（${error instanceof Error ? error.message : String(error)}）`)
+    } finally {
+      last = now()
+    }
+    if (response.status === 404 && allowMissing) return null
+    if (response.status === 403) return fail('上游拒绝（403），可能被风控，不重试')
+    if (!response.ok) return fail(`上游回了 ${response.status}`)
+    return new Uint8Array(await response.arrayBuffer())
+  }
+
+  /** 排进这一家的队列：前一个请求完了才发下一个。 */
+  function queued(url: string, init: RequestInit, allowMissing: boolean) {
+    const run = queue.then(() => send(url, init, allowMissing))
+    queue = run.catch(() => {})
+    return run
+  }
+
+  async function parsed<T>(url: string, parse: (body: Uint8Array) => T, init: RequestInit, allowMissing: boolean) {
+    const body = await queued(url, init, allowMissing)
+    let value: T | null = null
+    try {
+      if (body) value = parse(body)
+    } catch (error) {
+      return error instanceof UpstreamError
+        ? fail(error.message, error.failure)
+        : fail('返回的不是认得的格式，接口可能变了', 'format_changed')
+    }
+    failures = 0
+    reason = null
+    until = 0
+    return value
+  }
+
+  return {
+    request: async (url, parse, init = {}) => (await parsed(url, parse, init, false))!,
+    optional: (url, parse, init = {}) => parsed(url, parse, init, true),
+    health: () => ({ state: until > now() ? 'cooling' : 'ok', failures, reason, until }),
+  }
+}
+
+/** 上游回的东西形状不对：报原因，参与熔断由调用方的 provider 记（这里只造错误）。 */
+export const malformed = (what: string): UpstreamError =>
+  new UpstreamError(`${what}的格式不对，接口可能变了`, 'format_changed')

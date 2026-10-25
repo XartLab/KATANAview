@@ -1,0 +1,21 @@
+# 密钥扫描配置（gitleaks 8.30.1，CI 门禁扫全历史，#769；8.24 不认 [[allowlists]]）。
+# 继承默认规则；只放行单测里编出来的假 OKX 密钥：路径是 *.test.ts 且值是下面这几种写法，两个条件同时满足才放行。
+# 要写 targetRules：gitleaks 8.30 的全局放行里 paths 是按文件整个跳过的，不看 condition（实测随机串在 *.test.ts 里也放过），
+# 挂到规则上才是逐条命中、两个条件都要满足。
+# 新加测试要假密钥时照这几种前缀起名（WRONG… / NEW… / LEAK-… / SECRETSECRET… / abcd-1234-…），别用像真的随机串。
+title = 'KatanaConsole gitleaks config'
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = '单测里的假 OKX 密钥'
+condition = 'AND'
+targetRules = ['generic-api-key']
+paths = ['''\.test\.ts$''']
+regexes = [
+  '''^(WRONG|NEW)(KEY-[a-z]{4}-[a-z]{4}-[a-z]{4}-\d{10}|SECRET[0-9A-F]+)$''',
+  '''^LEAK-(key|secret)-\d+$''',
+  '''^SECRETSECRET\d+$''',
+  '''^abcd-1234(-efgh)?$''',
+]

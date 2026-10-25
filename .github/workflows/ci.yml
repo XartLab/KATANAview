@@ -16,21 +16,44 @@ concurrency:
 # 在哪跑由仓库变量定（装法见 docs/contributing/ci-runner.md）：
 # - 门禁读 RUNS_ON：不设是 GitHub 的 ubuntu-latest；设成 ["self-hosted","katana"] 就可在 Linux 或原生 Windows 自托管 runner 上跑，不用 Docker。
 # - 浏览器测试要在 Playwright 镜像（容器）里跑，读 RUNS_ON_DOCKER，只派给装了 Docker、打了 docker 标签的那台；不设就跟门禁一样读 RUNS_ON。
-# - CI_5070X_ENABLED=true 时全部发给 5070X 的 ARC 池（ARC 池只认池名当标签）：门禁、汇总浏览器报告走 ci-5070x-linux，浏览器分片走 ci-5070x-docker。
+# - CI_5070X_ENABLED=true 时全部发给专用 ARC 池（ARC 池只认池名当标签）：门禁、汇总浏览器报告走 ci-5070x-linux，浏览器分片走 ci-5070x-docker。
 #   PR 也发：2026-10-22 修好 runner 组后，探针 PR #505 的 ci-5070x-linux 任务十几秒就接，ci-5070x-docker 的 4 片全过、没再失联。
-#   只发本仓库分支开的 PR：fork 来的 PR 落回 RUNS_ON / RUNS_ON_DOCKER，不让外部代码上 5070X。
-# 仓库公开后切回 ubuntu-latest：自托管 runner 会执行 fork PR 的代码。
+# - fork 来的 PR 一律走 GitHub 托管的 ubuntu-latest、装包走 npm 官方源，不读上面任何变量：自托管 runner 会执行 PR 里的代码，
+#   不让外部代码上自己的机器（#767）。scripts/ci-routing.test.ts 检查每个 runs-on 与装包源都先过这道判断。
 jobs:
+  # DCO：PR 里每个提交都要有 Signed-off-by（CONTRIBUTING.md「Sign off your commits」）。只读 git 历史，机器人作者的提交在脚本里豁免。
+  # 跑的是 PR 里的脚本，所以 fork 来的 PR 走托管的 ubuntu-latest，不碰自托管机器；本仓库分支的 PR 照门禁读 RUNS_ON
+  # （私有仓库的托管 runner 被账单挡着，#259）。
+  dco:
+    name: DCO sign-off
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      # 自托管 runner 上不一定装了 Node（实测 node: command not found）
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/ci/check-dco.mjs ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }}
+
   gate:
     name: Structure, docs, unit tests, types, build
-    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'ci-5070x-linux' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || (vars.CI_5070X_ENABLED == 'true' && 'ci-5070x-linux' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')) }}
     # 自托管 runner 出境只有 0.2-0.4 MB/s：从 npm 官方源装包会拖到超时（实测 4.4 MB 的 tarball 要 11.6 s，
     # 小的元数据请求能卡 20 s 以上），装包统一走 npmmirror（同样的包 0.46 s）。
     # pnpm 11 不读 npm_config_*，只读 pnpm_config_*（pnpm config get registry 实测）。
     env:
-      pnpm_config_registry: https://registry.npmmirror.com
+      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.CI_5070X_ENABLED == 'true' || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
     steps:
+      # 全部历史都拉下来：密钥扫描要扫每个提交，只拉最新一个就漏了历史里的（#769）。
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # 密钥扫描：钉版本的 gitleaks 扫全部 git 历史，规则与放行见 .gitleaks.toml。
+      - run: bash scripts/ci/annotate.sh bash scripts/ci/gitleaks.sh
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -53,7 +76,7 @@ jobs:
   # 就并行几片，只有一个就依次跑。每片写一份 blob 报告，下面的 browser 任务合成一份。做法与本地怎么复现某一片见 docs/contributing/ci-runner.md。
   browser-shard:
     name: Browser tests shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
-    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'ci-5070x-docker' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || (vars.CI_5070X_ENABLED == 'true' && 'ci-5070x-docker' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"')) }}
     strategy:
       # 一片挂了其他片照跑完：一次看全所有失败，blob 报告才合得完整。
       fail-fast: false
@@ -61,7 +84,7 @@ jobs:
         shardIndex: [1, 2, 3, 4]
         shardTotal: [4]
     env:
-      pnpm_config_registry: https://registry.npmmirror.com
+      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.CI_5070X_ENABLED == 'true' || vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
     # 截图基线在 Playwright 官方镜像里生成与比对：字体光栅化随系统库变，换台机器就会差几个百分点的像素。
     # 镜像版本跟 @playwright/test 的版本一致，升级时一起改（还有 update-screenshots.yml）。
     container:
@@ -97,9 +120,9 @@ jobs:
     name: Browser tests
     needs: browser-shard
     if: ${{ !cancelled() }}
-    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'ci-5070x-linux' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || (vars.CI_5070X_ENABLED == 'true' && 'ci-5070x-linux' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"')) }}
     env:
-      pnpm_config_registry: https://registry.npmmirror.com
+      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.CI_5070X_ENABLED == 'true' || vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
       PLAYWRIGHT_HTML_OPEN: never
     steps:
       - uses: actions/checkout@v7
@@ -125,6 +148,12 @@ jobs:
           done < <(find all-blob-reports -name '*.zip' | sort)
           if [ "$i" -eq 0 ]; then echo '没有 blob 报告（分片没跑到出报告那一步）。'; exit 0; fi
           pnpm exec playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter html,list merged-blobs
+      # 流程完整度（#814）：合并后的结果另出一份 JSON，挑出 e2e/journeys/ 的流程测试打一张表，写进 job 摘要。结果不提交进仓库。
+      - name: Journey completeness
+        if: ${{ !cancelled() && hashFiles('merged-blobs/*.zip') != '' }}
+        run: |
+          PLAYWRIGHT_JSON_OUTPUT_NAME=journeys.json pnpm exec playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter json merged-blobs
+          node scripts/journeys-report.mjs journeys.json | tee -a "$GITHUB_STEP_SUMMARY"
       - if: ${{ !cancelled() && needs.browser-shard.result != 'success' }}
         uses: actions/upload-artifact@v7
         with:

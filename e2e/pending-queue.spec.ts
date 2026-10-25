@@ -19,6 +19,8 @@ test('pending-queue', async ({ page }) => {
     })
     const workspace = harness.controller.activeWorkspace()
     harness.widgetId = harness.controller.addWidget(workspace.id, workspace.layout.focusedPaneId, 'chart')!
+    // 改的是切走了的工作区里的面板：当前工作区的会试穿（决策记录 0037，见 agent-trial.spec.ts），这里看的是待确认。
+    harness.controller.createWorkspace('elsewhere')
   })
   const hidden = () =>
     page.evaluate(() => {

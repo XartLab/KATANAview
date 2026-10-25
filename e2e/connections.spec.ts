@@ -120,6 +120,8 @@ test('服务给的数据源是卡片：状态一行、连接 / 断开、详情�
 test('卡片多了顶部出搜索，按名字找；找不到写一句；少了没有搜索', async ({ page }) => {
   await withoutService(page)
   await page.goto('/agents.html?connections&page=sources')
+  // 测试台的模块在 load 之后才求值完：先等它挂上，再往里塞数据源。
+  await page.waitForFunction(() => window.agentsHarness !== undefined)
   const infos = ['binance', 'okx', 'bybit', 'coinbase', 'gate', 'bitstamp', 'upbit', 'hyperliquid'].map((venue) => ({
     id: venue,
     venues: [venue],
@@ -128,7 +130,7 @@ test('卡片多了顶部出搜索，按名字找；找不到写一句；少了�
     note: `${venue} 的公开行情`,
     firstTime: 0,
     state: 'ready',
-    // 要声明 K 线：只提供表格的数据源不算行情源，不出卡片（#441）。
+    // 声明了 K 线才算行情源、出卡片（只提供表格的数据源不算，#441）。
     capabilities: { bars: { ok: true } },
   }))
   await page.evaluate((list) => window.agentsHarness.serviceSources.set(list as never), infos.slice(0, 4))

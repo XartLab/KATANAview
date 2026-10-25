@@ -4,6 +4,9 @@ import { loadSimDirectory } from '@katanaview/market/sim'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   EMPTY_SELECTION,
+  aggregateRows,
+  nextStat,
+  summarize,
   MARKET_LETTER,
   clickSelection,
   cursorAfterRemove,
@@ -148,5 +151,36 @@ describe('自选面板的模型', () => {
     expect(formatAmount(13_520_000_000)).toBe('13.5B')
     expect(formatFunding(0.0001)).toBe('+0.0100%')
     expect([formatChange(undefined), formatAmount(undefined), formatFunding(undefined)]).toEqual(['—', '—', '—'])
+  })
+})
+
+describe('自选的 Σ 汇总与合并行', () => {
+  const rows = [
+    rowOf('A', { changePercent: 1, quoteVolume: 10 }),
+    rowOf('B', { changePercent: -3, quoteVolume: 30 }),
+    rowOf('C', { changePercent: 5, quoteVolume: 20 }),
+    rowOf('D', null),
+  ]
+  it('Min / Max / Avg / Median 只算有行情的行，没有值是 null', () => {
+    expect(summarize(rows, 'change', 'min')).toBe(-3)
+    expect(summarize(rows, 'change', 'max')).toBe(5)
+    expect(summarize(rows, 'change', 'avg')).toBe(1)
+    expect(summarize(rows, 'volume', 'median')).toBe(20)
+    expect(summarize(rows.slice(0, 2), 'volume', 'median')).toBe(20)
+    expect(summarize(rows, 'oi', 'avg')).toBeNull()
+    expect(summarize([], 'change', 'avg')).toBeNull()
+  })
+  it('点一下换下一个统计，绕一圈回来', () => {
+    expect(['min', 'max', 'avg', 'median'].map(nextStat)).toEqual(['max', 'avg', 'median', 'min'])
+  })
+  it('合并：同币多市场一行，行情取成交额最大的，成交额相加，members 记着全部', () => {
+    const a = { ...rowOf('X-spot', { last: 10, quoteVolume: 5 }), base: 'X' }
+    const b = { ...rowOf('X-perp', { last: 11, quoteVolume: 50, openInterest: 7 }), base: 'X' }
+    const c = { ...rowOf('Y', { last: 2, quoteVolume: 1 }), base: 'Y' }
+    const merged = aggregateRows([a, c, b])
+    expect(merged.map((row) => row.ref)).toEqual(['X-perp', 'Y'])
+    expect(merged[0].data).toMatchObject({ last: 11, quoteVolume: 55, openInterest: 7 })
+    expect(merged[0].members).toEqual(['X-spot', 'X-perp'])
+    expect(merged[1].members).toBeUndefined()
   })
 })

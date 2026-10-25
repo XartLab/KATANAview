@@ -129,8 +129,11 @@ type Context = {
   fail(error: unknown): void
 }
 
-/** array 切块发；trades 是历史逐笔，按列式编码分块发（trade-columns.ts）；one 整个作为一帧。 */
-type Result = { array: readonly unknown[] } | { trades: readonly Trade[] } | { one: unknown }
+/**
+ * array 切块发（有 head 的先单发一帧 head：数据集的表头在前、行切块在后，全市场快照几千行不挡别的通道）；
+ * trades 是历史逐笔，按列式编码分块发（trade-columns.ts）；one 整个作为一帧。
+ */
+type Result = { array: readonly unknown[]; head?: unknown } | { trades: readonly Trade[] } | { one: unknown }
 
 type Stamped = { time: number; id: string }
 
@@ -298,7 +301,8 @@ const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? 
   'query.get': async ({ source, info, signal }, { dataset, params }) => {
     if (!info.datasets?.some((spec) => spec.id === dataset))
       throw unsupported(`source ${info.id} has no dataset ${dataset}`)
-    return { one: await method(source.query, 'query')(dataset, params, signal) }
+    const { rows, ...head } = await method(source.query, 'query')(dataset, params, signal)
+    return { head, array: rows }
   },
 }
 
@@ -651,8 +655,10 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         (result) => {
           inFlight -= 1
           if (channel.closed) return
-          if ('array' in result) sendArray(id, result.array)
-          else if ('trades' in result)
+          if ('array' in result) {
+            if (result.head !== undefined) data(result.head)
+            sendArray(id, result.array)
+          } else if ('trades' in result)
             for (const body of tradeColumnChunks(result.trades)) frame({ type: 'data', id, body })
           else data(result.one)
           frame({ type: 'done', id })

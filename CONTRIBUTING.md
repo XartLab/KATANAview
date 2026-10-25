@@ -7,8 +7,8 @@ The detailed guides are written in Chinese, for the team: start at [docs/index.m
 
 ## Code of conduct
 
-Be respectful and constructive. Assume good faith, critique the code rather than the person,
-and keep discussion focused on making the project better.
+Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md), which adopts the Contributor Covenant 2.1.
+To report a conduct problem, use the private channel described in [SECURITY.md](SECURITY.md), not a public issue or pull request.
 
 ## How can I contribute?
 
@@ -49,6 +49,10 @@ pnpm build
 pnpm test:e2e      # browser tests: the chart, and panel screenshots, if either changed
 ```
 
+CI also scans the whole git history for secrets with a pinned [gitleaks](https://github.com/gitleaks/gitleaks)
+(rules and the allowlist for fake test keys are in `.gitleaks.toml`). Run the same scan locally with
+`bash scripts/ci/gitleaks.sh`; it downloads the pinned release and checks its sha256 first.
+
 Screenshot baselines are generated and compared inside the official Playwright image
 (`mcr.microsoft.com/playwright:v1.56.1-noble`), the same environment CI uses, because font rasterization differs between
 machines. After an intentional visual change, run the **Update screenshots** workflow, review
@@ -71,6 +75,28 @@ every new baseline on the `ci/update-screenshots` branch, and merge it with your
 
 `type: summary`, with `feat`, `fix`, `docs`, `test` or `chore`. The team writes summaries in
 Chinese; the body says what changed and why.
+
+## Sign off your commits (DCO)
+
+Contributions are accepted under the [Developer Certificate of Origin 1.1](https://developercertificate.org), not a
+Contributor License Agreement. Signing off certifies that you have the right to submit the work under the project's
+license. Add the sign-off with `-s`:
+
+```bash
+git commit -s -m "fix: 修正数字框的舍入"
+```
+
+Git appends a `Signed-off-by: Your Name <you@example.com>` line, taken from your `user.name` and `user.email`. Every
+commit in a pull request needs one. The **DCO** check in CI fails if any commit lacks it; commits authored by bots
+(names ending in `[bot]`, such as Renovate) are exempt. To check locally, run
+`node scripts/ci/check-dco.mjs <base> <head>`.
+
+To sign off commits you already made, rebase onto the branch the pull request targets and sign each one:
+
+```bash
+git rebase --signoff origin/main
+git push --force-with-lease
+```
 
 ## License
 

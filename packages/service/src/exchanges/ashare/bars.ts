@@ -8,7 +8,7 @@
 
 import type { Bar, BarsRequest, FeedStatusListener } from '@katanaview/market'
 import type { Eastmoney } from './eastmoney.ts'
-import { UpstreamError } from './http.ts'
+import { UpstreamError } from '../http.ts'
 import { beijingDate, isoDate, marketHours, periodOf, type Period } from './periods.ts'
 import { parseRef, type AshareSymbol } from './symbols.ts'
 import { DAILY_MAX, DAILY_SPAN_DAYS, MINUTE_MAX, type Tencent } from './tencent.ts'
@@ -98,7 +98,7 @@ export function createBars(options: BarsOptions): AshareBars {
     const pad = period.kind === 'daily' ? 31 : 0
     const last = request.end === undefined ? beijingDate(now()) : shift(date(request.end), pad)
     const end = request.end === undefined ? '20500101' : ymd(last)
-    // 东方财富在 beg=0 时不管 lmt、回全部历史（2026-10-23 在 AU-5090 实测：lmt=5 回了 973 根日线、1488 根 5 分钟线）：
+    // 东方财富在 beg=0 时不管 lmt、回全部历史（2026-10-23 实测：lmt=5 回了 973 根日线、1488 根 5 分钟线）：
     // 没给起点时按要的根数往回估一个起点（交易日约占自然日的 5/8，留余量），只取这一段。不限根数的才从头取。
     const begin =
       request.start !== undefined

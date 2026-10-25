@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
 import { loadDirectory } from '../connections/data-sources'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
+import type { Drawing } from '@katanaview/chart'
 import {
   decodeWorkspaceState,
   defaultLayout,
@@ -408,6 +409,61 @@ describe('控制台状态', () => {
     })
   })
 
+  describe('showRange：把联动组里的图摆到某品种的一段（日志的「在图上看」）', () => {
+    const show = { type: 'showRange', symbol: 'A@x', from: 1, to: 2 } as const
+    /** a 是图表（组 A）、b 是图表（组 A）、c 是另一组的图表、d 是同组 A 的日志、e 是没联动的日志。 */
+    const setupShow = () => {
+      const { controller, workspaceId } = setup()
+      const ids = Object.fromEntries(
+        (
+          [
+            ['a', 'chart', 'A'],
+            ['b', 'chart', 'A'],
+            ['c', 'chart', 'B'],
+            ['d', 'journal', 'A'],
+            ['e', 'journal', null],
+          ] as const
+        ).map(([name, kind, group]) => {
+          const id = controller.addWidget(workspaceId, 'p1', kind)!
+          controller.panelAction(id, { type: 'group', group })
+          return [name, id]
+        }),
+      )
+      const got: Record<string, unknown[]> = Object.fromEntries(Object.keys(ids).map((name) => [name, []]))
+      for (const [name, id] of Object.entries(ids)) controller.link.subscribe(id, (message) => got[name].push(message))
+      return { controller, ids, got }
+    }
+
+    it('日志发：同组的图表都收到，别的组的图、日志自己收不到；不管同步开关', () => {
+      const { controller, ids, got } = setupShow()
+      expect(controller.panelAction(ids.d, show)).toEqual({ ok: true })
+      expect(got.a).toEqual([{ type: 'show', symbol: 'A@x', from: 1, to: 2 }])
+      expect(got.b).toEqual(got.a)
+      expect([got.c, got.d, got.e]).toEqual([[], [], []])
+    })
+
+    it('图表自己发：自己和同组的图收到', () => {
+      const { controller, ids, got } = setupShow()
+      expect(controller.panelAction(ids.a, show).ok).toBe(true)
+      expect([got.a.length, got.b.length, got.c.length]).toEqual([1, 1, 0])
+    })
+
+    it('没联动的日志发：失败并说清先联动，谁也没收到', () => {
+      const { controller, ids, got } = setupShow()
+      const result = controller.panelAction(ids.e, show)
+      expect(result.ok).toBe(false)
+      if (!result.ok) expect(result.message).toContain('先联动')
+      expect(Object.values(got).flat()).toEqual([])
+    })
+
+    it('起止不是数、起晚于止：拒绝', () => {
+      const { controller, ids, got } = setupShow()
+      expect(controller.panelAction(ids.d, { ...show, from: Number.NaN }).ok).toBe(false)
+      expect(controller.panelAction(ids.d, { ...show, from: 3, to: 2 }).ok).toBe(false)
+      expect(Object.values(got).flat()).toEqual([])
+    })
+  })
+
   it('指标实例：添加、隐藏、移除、清空；添加进「最近使用」，收藏跨工作区', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
@@ -789,6 +845,37 @@ describe('控制台状态', () => {
     expect(decodeWorkspaceState(JSON.stringify(saved))).toBeNull()
   })
 
+  it('绘图按品种存进面板（#694）：换回品种还在，重开应用还在；空的清掉，太大的不收，坏存档读不出来', () => {
+    const { storage, controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const widget = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0]
+    const line = {
+      id: 'dw_1',
+      kind: 'trend-line',
+      points: [
+        { time: 1, price: 10 },
+        { time: 2, price: 11 },
+      ],
+      style: { color: '#ff0000', lineWidth: 1, lineStyle: 'solid' },
+    } as unknown as Drawing
+    expect(controller.panelAction(id, { type: 'drawings', symbol: 'AAA', drawings: [line] })).toEqual({ ok: true })
+    controller.panelAction(id, { type: 'drawings', symbol: 'BBB', drawings: [{ ...line, id: 'dw_2' }] })
+    expect(Object.keys(widget().drawings!)).toEqual(['AAA', 'BBB'])
+    expect(
+      createConsoleController(storage).store.state.workspace.workspaces[0].layout.panes[0].widgets[0].drawings?.AAA,
+    ).toEqual([line])
+    controller.panelAction(id, { type: 'drawings', symbol: 'BBB', drawings: [] })
+    expect(Object.keys(widget().drawings!)).toEqual(['AAA'])
+    controller.panelAction(id, { type: 'drawings', symbol: 'AAA', drawings: [] })
+    expect(widget().drawings).toBeUndefined()
+    const huge = Array.from({ length: 3000 }, (_, index) => ({ ...line, id: `dw_${index}` }))
+    expect(controller.panelAction(id, { type: 'drawings', symbol: 'AAA', drawings: huge }).ok).toBe(false)
+    expect(controller.panelAction(id, { type: 'drawings', symbol: '', drawings: [line] }).ok).toBe(false)
+    const saved = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
+    saved.workspaces[0].layout.panes[0].widgets[0].drawings = { AAA: 'x' }
+    expect(decodeWorkspaceState(JSON.stringify(saved))).toBeNull()
+  })
+
   // 交易会话、显示市场时段、盘前盘后阴影、时段色带、市场事件、时区的「交易所」已经拿掉（#200）；存档不写迁移，读的时候忽略。
   it('旧存档里图表带着已拿掉的设置项和「交易会话」工具：工作区照常读出来，认得的设置照旧（「交易所」时区现在是合法值）', () => {
     const { storage, controller, workspaceId } = setup()
@@ -831,13 +918,13 @@ describe('首屏默认工作区', () => {
   const leaves = (node: ReturnType<typeof defaultLayout>['tree']): string[] =>
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
-  it('新用户第一次打开：图表为主，右侧自选与盘口，下方仓位与订单，不是两个空格子', () => {
+  it('新用户第一次打开：图表为主，右侧自选与盘口，下方磁带与市场统计（仓位、订单在后面的标签），不是两个空格子', () => {
     const { layout } = fresh().activeWorkspace()
     expect(layout.panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
       ['chart'],
       ['watchlist'],
       ['dom'],
-      ['positions', 'orders'],
+      ['smartTape', 'marketStats', 'positions', 'orders'],
     ])
     expect(layout.focusedPaneId).toBe('p1')
   })
@@ -856,15 +943,15 @@ describe('首屏默认工作区', () => {
     expect(root.ratio).toBeGreaterThan(0.6)
   })
 
-  it('五个面板都在联动组 A、都没有品种（没连接不放样本品种）：在自选里点一个品种，大家一起看它', () => {
+  it('七个面板都在联动组 A、都没有品种（没连接不放样本品种）：在自选里点一个品种，大家一起看它', () => {
     const controller = fresh()
     const widgets = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
-    expect(widgets).toHaveLength(5)
+    expect(widgets).toHaveLength(7)
     expect(widgets.every((widget) => widget.group === 'A' && widget.symbol === null)).toBe(true)
     const watchlist = widgets.find((widget) => widget.kind === 'watchlist')!
     expect(controller.panelAction(watchlist.id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })).toEqual({ ok: true })
     const after = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
-    expect(after.map((widget) => widget.symbol)).toEqual(Array(5).fill('SIM1USDT.P@sim'))
+    expect(after.map((widget) => widget.symbol)).toEqual(Array(7).fill('SIM1USDT.P@sim'))
   })
 
   it('存档可往返解码；存档读回来就是用户自己的版面，不再套默认', () => {

@@ -257,15 +257,33 @@ export function isLayer(value: unknown): value is Layer {
     layer.ref.length <= 64 &&
     typeof layer.hidden === 'boolean' &&
     (layer.collapsed === undefined || typeof layer.collapsed === 'boolean') &&
-    (layer.params === undefined || isLayerParams(layer.params))
+    (layer.params === undefined || isLayerParams(layer.params)) &&
+    (layer.script === undefined || isScriptText(layer.script))
   )
 }
 
-export function addLayer(config: PanelConfig, ref: string, id: string, params?: LayerParams): PanelConfig | string {
+/** 指标脚本的定义文本：只查长度，内容由指标脚本自己校验（不合规的图层照存，图例上写原因）。 */
+const MAX_SCRIPT = 32_000
+const isScriptText = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_SCRIPT
+
+export function addLayer(
+  config: PanelConfig,
+  ref: string,
+  id: string,
+  params?: LayerParams,
+  script?: string,
+): PanelConfig | string {
   if (!ref) return '没有指定指标'
   if (config.layers.length >= MAX_LAYERS) return `最多 ${MAX_LAYERS} 个`
   if (params !== undefined && !isLayerParams(params)) return '参数不合法'
-  const layer: Layer = { id, ref, hidden: false, ...(params && Object.keys(params).length ? { params } : {}) }
+  if (script !== undefined && !isScriptText(script)) return `脚本太长（最多 ${MAX_SCRIPT} 个字）`
+  const layer: Layer = {
+    id,
+    ref,
+    hidden: false,
+    ...(params && Object.keys(params).length ? { params } : {}),
+    ...(script !== undefined ? { script } : {}),
+  }
   return { ...config, layers: [...config.layers, layer] }
 }
 

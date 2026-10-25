@@ -5,7 +5,9 @@ import {
   barEnds,
   centeredOn,
   dayBounds,
+  FOCUS_MIN_BARS,
   firstFrom,
+  focusWindow,
   intervalName,
   isDaily,
   landingNote,
@@ -313,5 +315,22 @@ describe('落点的说明（landingNote）', () => {
     expect(landingNote({ index: 2, kind: 'gap' }, at, utc(2026, 10, 9), 'utc', 'D')).toBe(
       '周六 2026-10-10 没有柱（休市或数据缺口），已落到最近的一根（周五 2026-10-09）',
     )
+  })
+})
+
+describe('看一段（focusWindow，面板动作 showRange）', () => {
+  const MIN = 60_000
+  it('开仓前到平仓后各留一半的跨度，包含整段', () => {
+    // 跨度 100 分钟的一笔，一分钟一根的图：留 50 分钟（比 20 根多）
+    expect(focusWindow(1000 * MIN, 1100 * MIN, MIN)).toEqual({ from: 950 * MIN, to: 1150 * MIN })
+  })
+  it('一笔很短也至少留 FOCUS_MIN_BARS 根柱，不缩成一两根', () => {
+    const window = focusWindow(1000 * MIN, 1001 * MIN, 5 * MIN)
+    expect(window.from).toBe(1000 * MIN - FOCUS_MIN_BARS * 5 * MIN)
+    expect(window.to).toBe(1001 * MIN + FOCUS_MIN_BARS * 5 * MIN)
+  })
+  it('非时间柱没有定长（intervalMs 是 null）：只按跨度留', () => {
+    expect(focusWindow(0, 100, null)).toEqual({ from: -50, to: 150 })
+    expect(focusWindow(0, 0, null)).toEqual({ from: 0, to: 0 })
   })
 })

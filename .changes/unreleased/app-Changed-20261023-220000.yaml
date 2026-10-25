@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Agent layout changes are previewed before they are saved.** When an Agent's permission to change panels is set to ask first, the panels it adds or changes now appear right away with a \"Preview\" badge, and a bar at the top shows how many changes it made with **Accept** and **Revert**. Nothing is saved to the workspace until you accept; reverting, switching workspaces, or closing the window puts everything back. Changes to other workspaces still wait in the pending queue."
+time: 2026-10-23T22:00:00Z
