@@ -37,7 +37,16 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node scripts/ci/check-dco.mjs ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }}
+      # 起点取目标分支现在的头与 PR 头的分叉点，不用事件里的 base.sha：PR 合过 main 以后，base.sha 还是开 PR 时的旧底，
+      # 旧底..头 会把合进来的 main 提交（不是这个 PR 写的，有的没签）也算进来，误报红（#650）。
+      # 分支名经环境变量传，不拼进脚本（GitHub 的脚本注入加固写法）。
+      - name: Check sign-off from the merge base
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          node scripts/ci/check-dco.mjs "$(git merge-base "origin/${BASE_REF}" "${HEAD_SHA}")" "${HEAD_SHA}"
 
   gate:
     name: Structure, docs, unit tests, types, build
