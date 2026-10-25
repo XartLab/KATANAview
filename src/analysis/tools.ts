@@ -150,6 +150,10 @@ const scored = {
       { calculate: 'datum.symbol === focus ? 1 : 0', as: 'focused' },
       { window: [{ op: 'rank', as: 'gainRank' }], sort: [{ field: 'change', order: 'descending' }] },
       { window: [{ op: 'rank', as: 'volRank' }], sort: [{ field: 'volatility', order: 'descending' }] },
+      // 领涨的和波动最大的是同一个品种时，结论句不重复写名字：先把领涨那行的波动排名摊到每一行，再造出「波动最大」那一段的文字。
+      { calculate: 'datum.gainRank === 1 ? datum.volRank : null', as: 'gainLeaderVol' },
+      { window: [{ op: 'max', field: 'gainLeaderVol', as: 'leaderVolRank' }], frame: [null, null] },
+      { calculate: "datum.leaderVolRank === 1 ? '波动也最大' : datum.name + ' 波动最大'", as: 'volLead' },
     ],
   },
 }
@@ -193,8 +197,8 @@ const watchlistScatter: AnalysisDefinition = {
         ' 领涨 ',
         { value: leader('gainRank', 'change'), format: 'percent', tone: 'auto' },
         '，',
-        { value: leader('volRank', 'name'), format: 'text' },
-        ' 波动最大 ',
+        { value: leader('volRank', 'volLead'), format: 'text' },
+        ' ',
         { value: leader('volRank', 'volatility'), format: 'percent', signed: false },
       ],
     },
@@ -281,11 +285,11 @@ const watchlistScatter: AnalysisDefinition = {
   ],
 }
 
-// 二、收益分布：最新一根在近 N 根里排在哪。
+// 二、收益分布：最近收盘一根在近 N 根里排在哪。
 /**
- * 每根收益一行，并带上整体的参照：均值 mean、标准差 sd、上涨占比 upShare、根数 n、最新一根的标记 isLatest、
- * 最新一根的百分位 pctile（0 到 100，比它小的占多少）、±1σ 的位置 lo / hi，以及收益分到哪一格（bin、bin_end、side）。
- * 窗口步骤不改行的顺序，所以最后一行就是最新一根。
+ * 每根收益一行，并带上整体的参照：均值 mean、标准差 sd、上涨占比 upShare、根数 n、最近收盘一根的标记 isLatest、
+ * 最近收盘一根的百分位 pctile（0 到 100，比它小的占多少）、±1σ 的位置 lo / hi，以及收益分到哪一格（bin、bin_end、side）。
+ * 窗口步骤不改行的顺序，所以最后一行就是最近收盘一根。
  */
 const rets = {
   call: 'transform',
@@ -295,6 +299,9 @@ const rets = {
       args: { symbol: { path: '/symbol' }, interval: { path: '/params/interval' }, count: { path: '/count' } },
     },
     steps: [
+      // 最后一根还没收盘（刚开盘时收益几乎是 0，没有意义）：整个分布、分位、橙线都按已收盘的算，先把它去掉。
+      { window: [{ op: 'max', field: 'i', as: 'lastRaw' }], frame: [null, null] },
+      { filter: 'datum.i < datum.lastRaw' },
       { window: [{ op: 'lag', field: 'value', as: 'prev' }] },
       { calculate: 'datum.prev > 0 ? datum.value / datum.prev - 1 : null', as: 'ret' },
       { filter: 'isValid(datum.ret)' },
@@ -319,7 +326,7 @@ const rets = {
     ],
   },
 }
-/** 最新一根那一行里的一列。 */
+/** 最近收盘一根那一行里的一列。 */
 const latest = (column: string) => ({ call: 'field', args: { table: rets, column, row: -1 } })
 const onlyLatest = { filter: 'datum.isLatest === 1' }
 const sigmaEdges = { fold: ['lo', 'hi'], as: ['edge', 'at'] }
@@ -333,13 +340,13 @@ const returnHistogram: AnalysisDefinition = {
       id: 'headline',
       component: 'Headline',
       parts: [
-        '最新一根 ',
+        '最近收盘一根 ',
         { value: latest('ret'), format: 'percent', tone: 'auto' },
-        '，在近 ',
+        '，高于近 ',
         { value: latest('n'), format: 'number', digits: 0 },
-        ' 根里排第 ',
+        ' 根里的 ',
         { value: latest('pctile'), format: 'number', digits: 0 },
-        ' 百分位',
+        '%',
       ],
     },
     {
@@ -358,7 +365,7 @@ const returnHistogram: AnalysisDefinition = {
     {
       id: 'plot',
       component: 'Plot',
-      label: '联动品种每根收益的分布：涨跌分色，标出 0、最新一根和正负一个标准差',
+      label: '联动品种每根收益的分布：涨跌分色，标出 0、最近收盘一根和正负一个标准差',
       spec: {
         data: { name: 'rets' },
         height: 240,
@@ -395,17 +402,17 @@ const returnHistogram: AnalysisDefinition = {
             mark: { type: 'text', baseline: 'bottom', y: -6, fontSize: 10, opacity: 0.8 },
             encoding: { x: { field: 'at', type: 'quantitative' }, text: { value: '±1σ' } },
           },
-          // 最新一根：强调色竖线，上方写「最新」和它的收益
+          // 最近收盘一根：强调色竖线（画在最上层，跟 0 线重合也看得见），上方写「最近收盘」和它的收益
           {
             transform: [onlyLatest, { calculate: "'accent'", as: 'hue' }],
-            mark: { type: 'rule', strokeWidth: 2 },
+            mark: { type: 'rule', strokeWidth: 3 },
             encoding: { x: { field: 'ret', type: 'quantitative' }, color: tone('hue') },
           },
           {
             transform: [
               onlyLatest,
               { calculate: "'accent'", as: 'hue' },
-              { calculate: "'最新 ' + format(datum.ret, '+.2%')", as: 'label' },
+              { calculate: "'最近收盘 ' + format(datum.ret, '+.2%')", as: 'label' },
             ],
             mark: { type: 'text', baseline: 'bottom', y: -20, fontSize: 11 },
             encoding: {
@@ -442,7 +449,7 @@ const returnHistogram: AnalysisDefinition = {
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: '联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最新一根小的收益占多少。根数在面板设置里，周期在上面选。',
+      text: '联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。',
     },
   ],
 }
@@ -658,7 +665,7 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
   {
     id: 'return-histogram',
     name: '收益分布：当前在哪',
-    description: '联动品种每根收益的分布，标出最新一根排在哪、正负一个标准差，周期可以在工具里切',
+    description: '联动品种每根收益的分布，标出最近收盘一根排在哪、正负一个标准差，周期可以在工具里切',
     definition: returnHistogram,
   },
   {

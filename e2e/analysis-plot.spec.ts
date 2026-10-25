@@ -70,7 +70,7 @@ test('analysis-scatter：自选里每个品种一个点，画布上有橙色的�
   })
   await expect(page.locator('.kc-an-plot canvas')).toHaveCount(1)
   // 结论句：写了谁领涨、谁波动最大，数不是「—」
-  await expect.poll(() => headline(page)).toMatch(/领涨 [+−]\d+\.\d{2}%，.+ 波动最大 \d+\.\d{2}%/)
+  await expect.poll(() => headline(page)).toMatch(/领涨 [+−]\d+\.\d{2}%，(波动也最大|.+ 波动最大) \d+\.\d{2}%/)
   // 画布上有涨、跌两种语义色的点，联动组当前品种的橙色描边
   await expect.poll(async () => (await near(page, '--div-pos'))?.count ?? 0).toBeGreaterThan(20)
   await expect.poll(async () => (await near(page, '--div-neg'))?.count ?? 0).toBeGreaterThan(20)
@@ -100,8 +100,8 @@ test('analysis-histogram：切周期后直方图变了；选的周期写回面�
     height: 460,
     settings: { tool: 'return-histogram' },
   })
-  await expect.poll(() => headline(page)).toMatch(/^最新一根 [+−]?\d+\.\d{2}%，在近 \d+ 根里排第 \d+ 百分位$/)
-  // 柱子按正负分成涨、跌两色，最新一根是橙色线
+  await expect.poll(() => headline(page)).toMatch(/^最近收盘一根 [+−]?\d+\.\d{2}%，高于近 \d+ 根里的 \d+%$/)
+  // 柱子按正负分成涨、跌两色，最近收盘一根是橙色线
   await expect.poll(async () => (await near(page, '--div-pos'))?.count ?? 0).toBeGreaterThan(500)
   await expect.poll(async () => (await near(page, '--div-neg'))?.count ?? 0).toBeGreaterThan(500)
   await expect.poll(async () => (await pixels(page))?.accent ?? 0).toBeGreaterThan(20)

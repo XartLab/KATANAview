@@ -12,6 +12,7 @@ import { rowsOf, type Row } from './tables'
 import { BUILT_IN_TOOLS } from './tools'
 import { openPlot } from './vega/plot'
 import { plotConfig } from './vega/plot-theme'
+import { formatValue } from './format'
 import { headlineSegments, type HeadlineSegment } from './headline'
 
 // 三个示例工具（#1026，#1029 重做）跑真实的函数链：模拟行情（固定时钟）→ 函数 → 变换 → 图的数据流，再到结论句。
@@ -133,8 +134,9 @@ describe('示例工具：强弱象限', () => {
       ' 领涨 ',
       expect.stringMatching(/^[+−]\d+\.\d{2}%$/),
       '，',
-      short(byVolatility[0]),
-      ' 波动最大 ',
+      // 领涨的和波动最大的是同一个品种时不重复写名字
+      short(byVolatility[0]) === short(byChange[0]) ? '波动也最大' : `${short(byVolatility[0])} 波动最大`,
+      ' ',
       expect.stringMatching(/^\d+\.\d{2}%$/),
     ])
     // 涨幅按正负着色（领涨的可能是负的，也按负的上色）
@@ -189,50 +191,66 @@ describe('示例工具：强弱象限', () => {
 describe('示例工具：收益分布：当前在哪', () => {
   const host = { symbol: SIM_INSTRUMENTS[0].ref, count: 61 }
 
-  it('每根收益一行，带均值、σ、上涨占比、根数、最新一根的百分位；行的顺序不变，最后一行是最新一根', async () => {
+  it('每根收益一行，带均值、σ、上涨占比、根数、最近收盘一根的百分位；行的顺序不变，最后一行是最近收盘一根（没收盘的那根已去掉）', async () => {
     const { context, component } = open('return-histogram', host)
     const rows = rowsOf(await resolve(context, (component('plot') as unknown as Spec).data.rets)) as Row[]
-    expect(rows).toHaveLength(60)
-    expect(rows.map((row) => row.i)).toEqual(Array.from({ length: 60 }, (_, i) => i + 1))
-    expect(rows.map((row) => row.isLatest)).toEqual([...Array(59).fill(0), 1])
+    expect(rows).toHaveLength(59)
+    expect(rows.map((row) => row.i)).toEqual(Array.from({ length: 59 }, (_, i) => i + 1))
+    expect(rows.map((row) => row.isLatest)).toEqual([...Array(58).fill(0), 1])
     const rets = rows.map((row) => row.ret as number)
     const mean = rets.reduce((a, b) => a + b, 0) / rets.length
     const sd = Math.sqrt(rets.reduce((sum, ret) => sum + (ret - mean) ** 2, 0) / (rets.length - 1))
-    const last = rows[59]
-    expect(last.n).toBe(60)
+    const last = rows[58]
+    expect(last.n).toBe(59)
     expect(last.mean as number).toBeCloseTo(mean, 12)
     expect(last.sd as number).toBeCloseTo(sd, 12)
     expect(last.lo as number).toBeCloseTo(mean - sd, 12)
     expect(last.hi as number).toBeCloseTo(mean + sd, 12)
-    expect(last.upShare as number).toBeCloseTo(rets.filter((ret) => ret > 0).length / 60, 12)
-    // 百分位：比最新一根小的收益占其余的多少
-    expect(last.pctile).toBe(Math.round((rets.filter((ret) => ret < rets[59]).length / 59) * 100))
+    expect(last.upShare as number).toBeCloseTo(rets.filter((ret) => ret > 0).length / 59, 12)
+    // 百分位：比最近收盘一根小的收益占其余的多少
+    expect(last.pctile).toBe(Math.round((rets.filter((ret) => ret < rets[58]).length / 58) * 100))
   })
 
-  it('结论句：最新一根的收益、根数、百分位，与表里一致', async () => {
+  it('结论句：最近收盘一根的收益、根数、百分位，与表里一致', async () => {
     const { context, component } = open('return-histogram', host)
     const rows = rowsOf(await resolve(context, (component('plot') as unknown as Spec).data.rets)) as Row[]
     const segments = await sentence(context, component('headline').parts)
     expect(segments.filter((segment) => segment.value).every((segment) => segment.text !== '—')).toBe(true)
     expect(segments.map((segment) => segment.text)).toEqual([
-      '最新一根 ',
+      '最近收盘一根 ',
       expect.stringMatching(/^[+−]\d+\.\d{2}%$/),
-      '，在近 ',
-      '60',
-      ' 根里排第 ',
-      String(rows[59].pctile),
-      ' 百分位',
+      '，高于近 ',
+      '59',
+      ' 根里的 ',
+      String(rows[58].pctile),
+      '%',
     ])
-    expect(segments[1].tone).toBe((rows[59].ret as number) >= 0 ? 'up' : 'down')
+    expect(segments[1].tone).toBe((rows[58].ret as number) >= 0 ? 'up' : 'down')
   })
 
-  it('图：柱子按正负分两色、总数是 60；0 线、两条 ±1σ 虚线和最新一根的线', async () => {
+  it('最后一根还没收盘：结论取的是倒数第二根的收益，没收盘的那根不进分布', async () => {
+    const { context, component } = open('return-histogram', host)
+    const closes = await resolve<number[]>(context, {
+      call: 'closes',
+      args: { symbol: host.symbol, interval: 'H1', count: 61 },
+    })
+    const closed = closes[59] / closes[58] - 1
+    const forming = closes[60] / closes[59] - 1
+    expect(closed).not.toBe(forming)
+    const rows = rowsOf(await resolve(context, (component('plot') as unknown as Spec).data.rets)) as Row[]
+    expect(rows.at(-1)?.ret as number).toBeCloseTo(closed, 12)
+    expect(rows.map((row) => row.ret)).not.toContain(forming)
+    const segments = await sentence(context, component('headline').parts)
+    expect(segments[1].text).toBe(formatValue(closed, 'percent').text)
+  })
+
+  it('图：柱子按正负分两色、总数是 59；0 线、两条 ±1σ 虚线和最近收盘一根的线（最后画，在最上层）', async () => {
     const { context, component } = open('return-histogram', host)
     const plot = component('plot') as unknown as Spec
     const rows = rowsOf(await resolve(context, plot.data.rets)) as Row[]
     const scene = await draw(plot.spec, { rets: rows })
     const bars = scene('rect')
-    expect(bars.reduce((sum, bar) => sum + ((bar.datum as { __count?: number }).__count ?? 0), 0)).toBe(60)
+    expect(bars.reduce((sum, bar) => sum + ((bar.datum as { __count?: number }).__count ?? 0), 0)).toBe(59)
     const fills = new Set(bars.map((bar) => bar.fill))
     expect([...fills].sort((a, b) => String(a).localeCompare(String(b)))).toEqual(
       [COLORS['--div-neg'], COLORS['--div-pos']].sort((a, b) => a.localeCompare(b)),
@@ -244,15 +262,16 @@ describe('示例工具：收益分布：当前在哪', () => {
     const rules = scene('rule')
     expect(rules).toHaveLength(4)
     expect(rules.filter((rule) => rule.stroke === COLORS['--signal-orange'])).toHaveLength(1)
+    expect(rules.at(-1)?.stroke).toBe(COLORS['--signal-orange'])
     const labels = texts(scene('text'))
     expect(labels.filter((text) => text === '±1σ')).toHaveLength(2)
-    expect(labels.find((text) => String(text).startsWith('最新 '))).toMatch(/^最新 [+−]\d+\.\d{2}%$/)
-    // 最新一根的线在最新收益那里：它的 x 跟同一刻的 0 线、σ 线按同一个比例尺排
+    expect(labels.find((text) => String(text).startsWith('最近收盘 '))).toMatch(/^最近收盘 [+−]\d+\.\d{2}%$/)
+    // 橙线是最后一层（不被柱子和 0 线挡住），在最近收盘一根的收益那里：它的 x 跟同一刻的 0 线、σ 线按同一个比例尺排
     const x = (rule: Record<string, unknown>) => rule.x as number
     const [zero, lo, hi] = [rules[0], rules[1], rules[2]]
     expect(x(lo)).toBeLessThan(x(hi))
     expect(x(rules[3])).toBeCloseTo(
-      x(zero) + ((rows[59].ret as number) / ((rows[59].hi as number) - (rows[59].lo as number))) * (x(hi) - x(lo)),
+      x(zero) + ((rows[58].ret as number) / ((rows[58].hi as number) - (rows[58].lo as number))) * (x(hi) - x(lo)),
       6,
     )
   })
@@ -260,9 +279,9 @@ describe('示例工具：收益分布：当前在哪', () => {
   it('读数：均值、σ、上涨占比', async () => {
     const { context, component } = open('return-histogram', host)
     const rows = rowsOf(await resolve(context, (component('plot') as unknown as Spec).data.rets)) as Row[]
-    expect(await resolve<number>(context, component('mean').value)).toBeCloseTo(rows[59].mean as number, 12)
-    expect(await resolve<number>(context, component('sd').value)).toBeCloseTo(rows[59].sd as number, 12)
-    expect(await resolve<number>(context, component('upShare').value)).toBeCloseTo(rows[59].upShare as number, 12)
+    expect(await resolve<number>(context, component('mean').value)).toBeCloseTo(rows[58].mean as number, 12)
+    expect(await resolve<number>(context, component('sd').value)).toBeCloseTo(rows[58].sd as number, 12)
+    expect(await resolve<number>(context, component('upShare').value)).toBeCloseTo(rows[58].upShare as number, 12)
   })
 
   it('切周期后用新周期的数重算', async () => {
@@ -271,7 +290,7 @@ describe('示例工具：收益分布：当前在哪', () => {
     const h1 = rowsOf(await resolve(context, data)) as Row[]
     surface.dataModel.set('/params/interval', 'D')
     const daily = rowsOf(await resolve(context, data)) as Row[]
-    expect(daily).toHaveLength(60)
+    expect(daily).toHaveLength(59)
     expect(daily.map((row) => row.ret)).not.toEqual(h1.map((row) => row.ret))
   })
 })
