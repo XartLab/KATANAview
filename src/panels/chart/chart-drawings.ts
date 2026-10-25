@@ -78,9 +78,10 @@ export function selectDrawing(panel: string, id: string): void {
   drawingLayers.get(panel)?.select(id)
 }
 
-/** 现在选中的绘图 id（没挂绘图层、没选中是 null）。 */
+/** 现在选中的绘图 id：恰好选中一个才有（多选批量改不在 #1039，编辑条只管一个）；没挂绘图层、没选中、选了几个都是 null。 */
 export function selectedDrawingId(panel: string): string | null {
-  return drawingLayers.get(panel)?.selected() ?? null
+  const ids = drawingLayers.get(panel)?.selection() ?? []
+  return ids.length === 1 ? ids[0] : null
 }
 
 /** 选中变了（绘图层不自己通知，宿主调了单击、Esc、选中之后告诉订阅的一方）：编辑条跟着出现或收起。 */
