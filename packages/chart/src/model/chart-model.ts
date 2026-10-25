@@ -14,7 +14,7 @@ import {
   type PaneLayout,
 } from './panes'
 import { PriceScale, type PriceScaleOptions } from './price-scale'
-import { AddedSeries, DEFAULT_SERIES_OPTIONS, type AddedSeriesType, type SeriesOptions } from './series'
+import { AddedSeries, DEFAULT_SERIES_OPTIONS, seriesPaneId, type AddedSeriesType, type SeriesOptions } from './series'
 import { TimeScale } from './time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial, type ScaleSide } from './types'
 
@@ -31,13 +31,17 @@ export type StudyState = {
   tick: number
   view: string
 }
-/** collapsed：这一格现在收成细条（自己折叠了，或别的格最大化了），layoutPanes 时算好。 */
+/**
+ * collapsed：这一格现在收成细条（自己折叠了，或别的格最大化了），layoutPanes 时算好。
+ * 副图有两种：放指标的（study 不是 null）和放序列的（series 为真，序列的 options.pane 指到它）；主图两样都不是。
+ */
 export type PaneState = {
   id: string
   price: PriceScale
   stretch: number
   box: PaneBox
   study: StudyState | null
+  series: boolean
   collapsed: boolean
 }
 export type Extent = { low: number; high: number }
@@ -118,6 +122,7 @@ export class ChartModel {
       stretch: MAIN_STRETCH,
       box: { top: 0, height: 0 },
       study: null,
+      series: false,
       collapsed: false,
     }
     this.panes = [this.mainPane]
@@ -203,18 +208,27 @@ export class ChartModel {
     series.realign(this.raw)
     this.added = [...this.added, series]
     this.syncOverlays()
+    this.syncSeriesPanes()
     return series
   }
 
   removeSeries(series: AddedSeries) {
     this.added = this.added.filter((item) => item !== series)
     this.syncOverlays()
+    this.syncSeriesPanes()
   }
 
   applySeriesOptions(series: AddedSeries, patch: Partial<SeriesOptions>) {
     series.options = { ...series.options, ...patch }
     series.realign(this.raw)
     this.syncOverlays()
+    this.syncSeriesPanes()
+  }
+
+  /** 序列放进的副图变了（加、拿掉、换窗格）：窗格跟着重建、重排高度。 */
+  private syncSeriesPanes() {
+    this.buildPanes()
+    this.layoutPanes()
   }
 
   /** 主价格轴在哪一边，也是序列用这个 priceScaleId 就跟主序列共用主价格轴。 */
@@ -229,6 +243,8 @@ export class ChartModel {
 
   /** 序列画在哪个价格轴上。 */
   scaleOf(series: AddedSeries): PriceScale {
+    const pane = seriesPaneId(series.options)
+    if (pane !== null) return this.paneById(pane)!.price
     return series.options.priceScaleId === this.mainSide()
       ? this.price
       : this.overlays.get(series.options.priceScaleId)!
@@ -240,7 +256,12 @@ export class ChartModel {
    */
   private syncOverlays() {
     const main = this.mainSide()
-    const wanted = new Set(this.added.map((series) => series.options.priceScaleId).filter((id) => id !== main))
+    const wanted = new Set(
+      this.added
+        .filter((series) => seriesPaneId(series.options) === null)
+        .map((series) => series.options.priceScaleId)
+        .filter((id) => id !== main),
+    )
     for (const id of this.overlays.keys()) if (!wanted.has(id)) this.overlays.delete(id)
     for (const id of wanted) {
       if (this.overlays.has(id)) continue
@@ -263,7 +284,9 @@ export class ChartModel {
     const side = this.secondarySide()
     const digits = Math.max(
       0,
-      ...this.added.filter((series) => series.options.priceScaleId === side).map((series) => series.precision),
+      ...this.added
+        .filter((series) => seriesPaneId(series.options) === null && series.options.priceScaleId === side)
+        .map((series) => series.precision),
     )
     return (value) => value.toFixed(digits)
   }
@@ -282,7 +305,7 @@ export class ChartModel {
         series.prepare(from, to, null)
         continue
       }
-      if (!relative || series.options.priceScaleId !== main) {
+      if (!relative || series.options.priceScaleId !== main || seriesPaneId(series.options) !== null) {
         series.prepare(from, to, 1)
         continue
       }
@@ -303,13 +326,16 @@ export class ChartModel {
   seriesLabel(series: AddedSeries): { price: number; text: string; axis: 'primary' | 'secondary' } | null {
     const value = series.lastValue
     const id = series.options.priceScaleId
+    const inPane = seriesPaneId(series.options) !== null
     if (
       value === null ||
       !series.options.visible ||
       !series.options.lastValueVisible ||
-      (id !== this.mainSide() && id !== this.secondarySide())
+      (!inPane && id !== this.mainSide() && id !== this.secondarySide())
     )
       return null
+    // 副图里是常规坐标，标在副图自己的价格轴（主价格轴那一列）上，写序列自己的价格。
+    if (inPane) return { price: value, text: value.toFixed(series.precision), axis: 'primary' }
     if (id === this.secondarySide()) return { price: value, text: value.toFixed(series.precision), axis: 'secondary' }
     return {
       price: value,
@@ -357,9 +383,16 @@ export class ChartModel {
     for (const state of this.studies) if (state.spec.def) state.output = null
   }
 
-  /** 窗格跟着指标走：主图 + 每个不叠加的指标一格，按指标的先后；还在的指标保留自己的价格轴与高度。 */
+  /**
+   * 窗格跟着指标和序列走：主图 + 每个不叠加的指标一格，按指标的先后，再加上序列要的副图（按序列加的先后，排在指标的后面）；
+   * 还在的格保留自己的价格轴与高度。
+   */
   private buildPanes() {
     const panes = new Map(this.panes.map((pane) => [pane.id, pane]))
+    const taken = new Set(this.studies.filter((state) => !state.def.overlay).map((state) => state.spec.id))
+    const seriesPanes = [...new Set(this.added.flatMap((series) => seriesPaneId(series.options) ?? []))].filter(
+      (id) => !taken.has(id),
+    )
     this.panes = [
       this.mainPane,
       ...this.studies
@@ -374,9 +407,24 @@ export class ChartModel {
                 stretch: STUDY_STRETCH,
                 box: { top: 0, height: 0 },
                 study: state,
+                series: false,
                 collapsed: false,
               }
         }),
+      ...seriesPanes.map((id): PaneState => {
+        const kept = panes.get(id)
+        return kept
+          ? { ...kept, study: null, series: true }
+          : {
+              id,
+              price: new PriceScale(STUDY_SCALE),
+              stretch: STUDY_STRETCH,
+              box: { top: 0, height: 0 },
+              study: null,
+              series: true,
+              collapsed: false,
+            }
+      }),
     ]
   }
 
@@ -403,7 +451,7 @@ export class ChartModel {
   /** 最大化的那一格的 id；指标已经没有了（id 不认识）是 null。 */
   private maximizedId(): string | null {
     const id = this.layout.maximized
-    return id !== null && this.panes.some((pane) => pane.study && pane.id === id) ? id : null
+    return id !== null && this.panes.some((pane) => pane !== this.mainPane && pane.id === id) ? id : null
   }
 
   /** 现在的折叠与最大化（宿主放进来的；最大化的指标已经没有时按没有最大化算）。 */
@@ -441,7 +489,7 @@ export class ChartModel {
     const layout = this.paneLayout()
     // 主图自己不能折叠，只在别的格最大化时跟着收起。
     for (const pane of this.panes)
-      pane.collapsed = (pane.study !== null || layout.maximized !== null) && isCollapsed(layout, pane.id)
+      pane.collapsed = (pane !== this.mainPane || layout.maximized !== null) && isCollapsed(layout, pane.id)
     const boxes = layoutPanes(
       this.panes.map((pane) => pane.stretch),
       height,
@@ -462,7 +510,7 @@ export class ChartModel {
   }
 
   resetStretches() {
-    for (const pane of this.panes) pane.stretch = pane.study ? STUDY_STRETCH : MAIN_STRETCH
+    for (const pane of this.panes) pane.stretch = pane === this.mainPane ? MAIN_STRETCH : STUDY_STRETCH
     this.layoutPanes()
   }
 
@@ -477,6 +525,7 @@ export class ChartModel {
   /** left：绘图区左边离图表左边多远（左价格轴的宽，视图量的）。 */
   paneInfo(left: number, right: number): PaneInfo[] {
     const maximized = this.maximizedId()
+    const studies = this.panes.filter((pane) => pane.study)
     return this.panes.map((pane) => ({
       id: pane.id,
       top: pane.box.top,
@@ -485,6 +534,8 @@ export class ChartModel {
       right,
       collapsed: pane.collapsed,
       maximized: pane.id === maximized,
+      up: studies.indexOf(pane) > 0,
+      down: studies.indexOf(pane) >= 0 && studies.indexOf(pane) < studies.length - 1,
     }))
   }
 
@@ -495,6 +546,13 @@ export class ChartModel {
   /** 这格价格轴的数字格式：主图按价格精度，副图按指标精度、大数缩写。 */
   paneFormat(pane: PaneState): (value: number) => string {
     const study = pane.study
+    if (pane.series) {
+      const digits = Math.max(
+        0,
+        ...this.added.filter((series) => seriesPaneId(series.options) === pane.id).map((series) => series.precision),
+      )
+      return (value) => value.toFixed(digits)
+    }
     return study
       ? (value) => formatValue(value, this.studyPrecision(study))
       : (value) => this.price.format(value, this.precision)
@@ -532,7 +590,7 @@ export class ChartModel {
     const overlays = new Map<string, Extent>()
     const main = this.mainSide()
     for (const series of this.added) {
-      if (!series.options.visible) continue
+      if (!series.options.visible || seriesPaneId(series.options) !== null) continue
       const id = series.options.priceScaleId
       if (id === main) {
         if (!mainOnly) seriesExtent(series, from, to, range)
@@ -547,6 +605,14 @@ export class ChartModel {
     for (const [id, own] of overlays)
       if (Number.isFinite(own.low) && Number.isFinite(own.high))
         this.overlays.get(id)!.autoFit(own.low, own.high, own.low, how)
+    for (const pane of this.panes) {
+      if (!pane.series) continue
+      const own: Extent = { low: Infinity, high: -Infinity }
+      for (const series of this.added)
+        if (series.options.visible && seriesPaneId(series.options) === pane.id) seriesExtent(series, from, to, own)
+      extra(pane.id, from, to, own)
+      if (Number.isFinite(own.low) && Number.isFinite(own.high)) pane.price.autoFit(own.low, own.high, own.low, how)
+    }
     for (const pane of this.panes) {
       // 画成表格的格没有价格轴可言，不缩放。
       if (!pane.study?.output || pane.study.output.table) continue

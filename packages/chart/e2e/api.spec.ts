@@ -667,6 +667,42 @@ test('加序列：5 分钟柱对在 1 分钟的主序列上，barAt 给对上的
   expect(result.after).toBe(result.before)
 })
 
+test('加序列放进新面板：主图下面多一格，序列的像素只在那一格里；拿掉以后副图收掉', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const { chart, fiveMinute } = window.harness
+    const canvas = document.querySelectorAll('canvas')[0]
+    const ratio = canvas.width / canvas.clientWidth
+    /** 主层画布上序列颜色（#4fa3ff）的像素：在 [from, to) 这段高度（CSS 像素）里有多少。 */
+    const blue = (from: number, to: number) => {
+      const data = canvas
+        .getContext('2d')!
+        .getImageData(0, Math.floor(from * ratio), canvas.width, Math.ceil((to - from) * ratio)).data
+      let count = 0
+      for (let at = 0; at < data.length; at += 4)
+        if (Math.abs(data[at] - 0x4f) < 8 && Math.abs(data[at + 1] - 0xa3) < 8 && Math.abs(data[at + 2] - 0xff) < 8)
+          count++
+      return count
+    }
+    const before = chart!.panes().map((pane) => pane.id)
+    const series = chart!.addSeries('line', { color: '#4fa3ff', pane: 'cmp' })
+    series.setData(fiveMinute)
+    await window.harness.frames(3)
+    const panes = chart!.panes()
+    const main = panes[0]
+    const pane = panes.find((item) => item.id === 'cmp')!
+    const own = { inMain: blue(main.top, main.top + main.height), inPane: blue(pane.top, pane.top + pane.height) }
+    series.remove()
+    await window.harness.frames(3)
+    return { before, ids: panes.map((item) => item.id), own, after: chart!.panes().map((item) => item.id), pane }
+  })
+  expect(result.ids).toEqual([...result.before, 'cmp'])
+  expect(result.pane.height).toBeGreaterThan(30)
+  expect(result.pane.up || result.pane.down).toBe(false)
+  expect(result.own.inMain).toBe(0)
+  expect(result.own.inPane).toBeGreaterThan(200)
+  expect(result.after).toEqual(result.before)
+})
+
 test('setNow：十字线时间标签下面一行写离「现在」多久；宿主给了回放时刻就以它为准，给 null 回到墙上时间', async ({
   page,
 }) => {

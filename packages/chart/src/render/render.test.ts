@@ -850,6 +850,46 @@ describe('窗格', () => {
     expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('62.50')
   })
 
+  it('放着序列的副图：序列画在副图那一格（平移到格顶），不画在主图上；最新值标在副图自己的价格轴上', () => {
+    const base = withPanes()
+    const own = new PriceScale({ mode: 'normal', inverted: false, autoScale: true, marginTop: 0.1, marginBottom: 0.1 })
+    own.setHeight(99)
+    own.autoFit(1000, 2000, 1000)
+    const panes: PaneView[] = [
+      base.panes![0],
+      { ...base.panes![1], id: 'cmp', price: own, format: (value) => value.toFixed(1), studies: [] },
+    ]
+    const point = (index: number, close: number) => ({
+      index,
+      bar: { time: index * MIN, open: close, high: close, low: close, close, volume: 1 },
+    })
+    const view: SeriesView = {
+      id: 's',
+      pane: 'cmp',
+      type: 'line',
+      price: own,
+      color: '#12ab34',
+      up: '#00aa00',
+      down: '#aa0000',
+      points: [point(0, 1200), point(2, 1800)],
+      label: { price: 1800, text: '1800.5', background: '#12ab34', axis: 'primary' },
+    }
+    const strokes = (series: SeriesView[]) => {
+      const { ctx, calls } = recorder()
+      drawMain(ctx, { ...base, panes, series })
+      const stroke = calls.findIndex((call) => call.op === 'stroke' && call.stroke === '#12ab34')
+      const shifts = calls.slice(0, stroke).filter((call) => call.op === 'translate' && call.args[0] === 0)
+      return { calls, stroke, top: shifts[shifts.length - 1]?.args[1] }
+    }
+    const inPane = strokes([view])
+    expect(inPane.stroke).toBeGreaterThan(-1)
+    expect(inPane.top).toBe(201)
+    expect(inPane.calls.filter((call) => call.op === 'stroke' && call.stroke === '#12ab34')).toHaveLength(1)
+    expect(inPane.calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toContain('1800.5')
+    // 同一条序列没有指到副图（pane 为 null）时画在主图，不平移到副图格顶。
+    expect(strokes([{ ...view, pane: null }]).top).not.toBe(201)
+  })
+
   it('指标标签：默认只写值；名称与值都开，名字作值标签的标题；只开名称是一块只写名字的标签；都关一块都没有', () => {
     const labels = (studyLabels: { name: boolean; value: boolean }) => {
       const { ctx, calls } = recorder()

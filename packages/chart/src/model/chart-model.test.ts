@@ -525,3 +525,92 @@ describe('priceFormatter 选项', () => {
     expect(model.price.format(7, 2)).toBe('<7.0>')
   })
 })
+
+describe('序列放进新的副图（比较品种的「新面板」）', () => {
+  function modelWithSeriesPane() {
+    const model = new ChartModel({ timeScale: { barSpacing: 10, rightOffset: 0 } })
+    model.time.setWidth(100)
+    model.setData(bars)
+    model.setStudies([
+      { id: 'rsi', type: 'rsi' },
+      { id: 'macd', type: 'macd' },
+    ])
+    model.layoutPanes(401)
+    const other = bars.map((bar) => ({
+      ...bar,
+      open: bar.open * 10,
+      high: bar.high * 10,
+      low: bar.low * 10,
+      close: bar.close * 10,
+    }))
+    const series = model.addSeries('line', { pane: 'cmp-1' })
+    series.setData(other, model.raw)
+    return { model, series }
+  }
+  const ids = (model: ChartModel) => model.panes.map((pane) => pane.id)
+
+  it('序列要的副图排在指标的副图后面，有自己的高度；拿掉序列副图跟着收掉', () => {
+    const { model, series } = modelWithSeriesPane()
+    expect(ids(model)).toEqual(['main', 'rsi', 'macd', 'cmp-1'])
+    const pane = model.paneById('cmp-1')!
+    expect(pane.series).toBe(true)
+    expect(pane.box.height).toBeGreaterThan(0)
+    const last = model.panes[model.panes.length - 1]
+    expect(last.box.top + last.box.height).toBe(401)
+    model.removeSeries(series)
+    expect(ids(model)).toEqual(['main', 'rsi', 'macd'])
+  })
+
+  it('同一个 pane id 的序列共用一格；换窗格（applyOptions）时副图跟着挪', () => {
+    const { model, series } = modelWithSeriesPane()
+    const second = model.addSeries('area', { pane: 'cmp-1' })
+    expect(ids(model)).toEqual(['main', 'rsi', 'macd', 'cmp-1'])
+    model.applySeriesOptions(second, { pane: 'cmp-2' })
+    expect(ids(model)).toEqual(['main', 'rsi', 'macd', 'cmp-1', 'cmp-2'])
+    model.applySeriesOptions(series, { pane: null })
+    expect(ids(model)).toEqual(['main', 'rsi', 'macd', 'cmp-2'])
+  })
+
+  it('副图自己缩放：不并进主图价格轴，价格轴在自己那一格，最新值标在副图轴上', () => {
+    const { model, series } = modelWithSeriesPane()
+    model.fit(model.display, 'snap', 100, () => {})
+    const pane = model.paneById('cmp-1')!
+    expect(model.scaleOf(series)).toBe(pane.price)
+    // 序列的价格是主序列的 10 倍，主图的范围不受影响。
+    expect(model.price.priceAt(0)).toBeLessThan(300)
+    expect(pane.price.priceAt(0)).toBeGreaterThan(1000)
+    expect(model.seriesLabel(series)).toMatchObject({
+      axis: 'primary',
+      text: series.last()!.close.toFixed(series.precision),
+    })
+    expect(model.paneFormat(pane)(1234.5)).toBe((1234.5).toFixed(series.precision))
+    // 没有叠加轴，也没有副价格轴。
+    expect(model.secondaryScale()).toBeNull()
+    expect(model.overlays.size).toBe(0)
+  })
+
+  it('折叠、最大化对序列的副图也起作用；它和主图一样不能上移下移，指标的副图也不能换到它后面', () => {
+    const { model } = modelWithSeriesPane()
+    model.setPaneLayout({ collapsed: ['cmp-1'], maximized: null })
+    expect(model.paneById('cmp-1')!.collapsed).toBe(true)
+    expect(model.paneById('cmp-1')!.box.height).toBe(COLLAPSED_HEIGHT)
+    model.setPaneLayout({ collapsed: [], maximized: 'cmp-1' })
+    expect(model.panes.map((pane) => pane.collapsed)).toEqual([true, true, true, false])
+    expect(model.paneLayout().maximized).toBe('cmp-1')
+    expect(model.paneInfo(0, 0).map((pane) => [pane.up, pane.down])).toEqual([
+      [false, false],
+      [false, true],
+      [true, false],
+      [false, false],
+    ])
+    expect(model.movePane('macd', 1)).toBeNull()
+    expect(model.movePane('cmp-1', -1)).toBeNull()
+  })
+
+  it('画在主图上的序列（pane 为 null）不开副图', () => {
+    const model = new ChartModel({})
+    model.setData(bars)
+    model.addSeries('line', {})
+    expect(model.panes.map((pane) => pane.id)).toEqual(['main'])
+  })
+})

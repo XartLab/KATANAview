@@ -21,6 +21,7 @@ import type {
   PriceRange,
   VisibleRangeEvent,
 } from '../model/types'
+import { seriesPaneId } from '../model/series'
 import { approach, Fader, Fling, frameDt, MOTION, Tween } from '../motion/motion'
 import { builtinPrimitives } from '../primitives/builtins'
 import type { ChartPrimitive } from '../primitives/primitive'
@@ -328,14 +329,16 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       height: pane.box.height,
       price: pane.price,
       format: model.paneFormat(pane),
-      main: pane.study === null,
+      main: pane === model.mainPane,
       collapsed: pane.collapsed,
-      studies: (pane.study ? [pane.study] : model.studies.filter((state) => state.def.overlay)).map((state) => ({
-        id: state.spec.id,
-        name: state.def.short,
-        output: state.output ?? emptyOutput(),
-        visible: state.spec.visible !== false,
-      })),
+      studies: (pane.study ? [pane.study] : pane.series ? [] : model.studies.filter((state) => state.def.overlay)).map(
+        (state) => ({
+          id: state.spec.id,
+          name: state.def.short,
+          output: state.output ?? emptyOutput(),
+          visible: state.spec.visible !== false,
+        }),
+      ),
     }))
   }
 
@@ -357,6 +360,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
               : down
         return {
           id: series.id,
+          pane: seriesPaneId(series.options),
           type: series.type,
           price: model.scaleOf(series),
           color: series.options.color,

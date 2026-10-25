@@ -154,4 +154,7 @@ export type PaneInfo = {
   collapsed: boolean
   /** 这一格是最大化的那一格。 */
   maximized: boolean
+  /** 能不能上移、下移一格：只有指标的副图能换位，放着序列的副图（比较品种的新面板）和主图都不能。 */
+  up: boolean
+  down: boolean
 }
