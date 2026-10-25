@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Up/down colors setting.** Settings > Appearance now has an Up/down colors choice: green up / red down (default) or red up / green down. Every panel and chart follows it at once, including candles, volume bars, price changes, and the buy/sell colors in the tape and order book; error messages stay red either way.'
+time: 2026-10-26T05:35:09.000000000Z

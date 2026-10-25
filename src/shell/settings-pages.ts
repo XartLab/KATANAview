@@ -45,6 +45,11 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         description: 'Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑',
       },
       {
+        id: 'updown',
+        title: '涨跌颜色',
+        description: '绿涨红跌（默认）或红涨绿跌；所有面板和图表一起换，买卖色跟着涨跌走，错误提示的红不变',
+      },
+      {
         id: 'language',
         title: '界面语言',
         description: '跟随系统、简体中文或 English；跟随系统时按浏览器的语言，认不出的用中文',

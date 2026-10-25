@@ -996,10 +996,10 @@
   line-height: 1.2;
 }
 .is-up {
-  color: var(--signal-green);
+  color: var(--pnl-up);
 }
 .is-down {
-  color: var(--signal-red);
+  color: var(--pnl-down);
 }
 .kc-ss-sub {
   overflow: hidden;
@@ -1590,10 +1590,10 @@
   color: var(--legend-ohlc, var(--ink-100));
 }
 .kc-legend-kv.is-up {
-  color: var(--signal-green);
+  color: var(--pnl-up);
 }
 .kc-legend-kv.is-down {
-  color: var(--signal-red);
+  color: var(--pnl-down);
 }
 .kc-legend-note {
   color: var(--ink-300);
