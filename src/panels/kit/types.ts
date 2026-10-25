@@ -306,7 +306,7 @@ export type PanelSpec = {
    * 品种搜索里选了「图表对比」的一项（相同百分比坐标轴 / 新价格坐标轴）后怎么加到这个面板上，返回要执行的动作。
    * 没有的面板不能对比，品种搜索里不出那一栏。
    */
-  compare?: (symbol: string, scale: 'percent' | 'scale', config: PanelConfig) => PanelAction[]
+  compare?: (symbol: string, scale: 'percent' | 'scale' | 'pane', config: PanelConfig) => PanelAction[]
   columns?: readonly ColumnSpec[]
   tools?: readonly ToolSpec[]
   Body: ComponentType<{ ctx: PanelContext }>

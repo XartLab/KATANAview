@@ -59,7 +59,7 @@ import { Led } from '../ui/Led'
 // 品种收藏（#234）：资产列表每行最左一颗星，点一下收藏、再点取消；列表头的星「只看收藏」打开时只列收藏的资产，没有收藏时说怎么收藏。
 // 收藏跟账户走，存在个人偏好里（见 panels/kit/symbol-favorites.ts）。
 // 往自选里加（mode = watchlist）时照 OpenMarket「tick what you want」：点一下加、再点一下去掉，窗口不关，已在列表里的打勾。
-// 图表对比（#146）：选「相同百分比坐标轴」「新价格坐标轴」时选中的品种加到图上比较，不换品种；「新面板」还没做，置灰。
+// 图表对比（#146）：选「相同百分比坐标轴」「新价格坐标轴」「新面板」时选中的品种加到图上比较，不换品种。
 // 只有能对比的面板（图表）出这一栏。
 
 const COMPARE = [
@@ -109,7 +109,7 @@ export function SymbolSearch({
   /** 打开它的面板能对比（图表）：出「图表对比」那一栏。 */
   canCompare: boolean
   /** compare：选了「图表对比」的哪一项（null 是「无」，换品种）。 */
-  onPick: (ref: string, compare: 'percent' | 'scale' | null) => string | void
+  onPick: (ref: string, compare: 'percent' | 'scale' | 'pane' | null) => string | void
   onRetry: () => void
 }) {
   const returnFocus = useFinalFocus()
@@ -139,7 +139,7 @@ export function SymbolSearch({
   }, [directory, parsed, filter, favoritesOnly, favorites])
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
   const pick = (ref: string) => {
-    const message = onPick(ref, compare === 'percent' || compare === 'scale' ? compare : null)
+    const message = onPick(ref, compare === 'none' ? null : compare)
     if (message) setNote(message)
   }
   const adding = dialog?.mode === 'watchlist'
@@ -300,8 +300,6 @@ export function SymbolSearch({
                           key={id}
                           aria-checked={compare === id}
                           onClick={() => setCompare(id)}
-                          disabled={id === 'pane'}
-                          title={id === 'pane' ? '还没做：引擎的副图现在只给指标用' : undefined}
                         >
                           <span>{label}</span>
                           {compare === id && <Check className="kc-ss-check" />}

@@ -19,6 +19,20 @@ describe('比较的品种', () => {
     ])
   })
 
+  it('新面板：存 axis: pane，不切百分比；图上这个比较品种放进以图层 id 命名的副图，不占价格轴（后面的新价格坐标轴照旧先占另一边）', () => {
+    expect(compareActions(SIM2, 'pane', '#3fa652')).toEqual([
+      { type: 'addLayer', ref: COMPARE_REF, params: { symbol: SIM2, color: '#3fa652', axis: 'pane' } },
+    ])
+    const views = compareViews([
+      layer('p', { symbol: SIM2, axis: 'pane' }),
+      layer('n', { symbol: 'SIM3USDT@sim', axis: 'new' }),
+    ])
+    expect(views.map((view) => [view.id, view.pane, view.priceScaleId])).toEqual([
+      ['p', 'p', 'right'],
+      ['n', null, 'left'],
+    ])
+  })
+
   it('颜色是默认色（第 2 色）的不存：设置里不显示成改过', () => {
     expect(compareActions(SIM2, 'scale', '#3C86D8')).toEqual([
       { type: 'addLayer', ref: COMPARE_REF, params: { symbol: SIM2, axis: 'new' } },
@@ -45,9 +59,25 @@ describe('比较的品种', () => {
     ]
     const views = compareViews(layers)
     expect(views).toEqual([
-      { id: 'a', symbol: SIM2, style: 'line', color: '#3c86d8', priceScaleId: 'right', hidden: false },
-      { id: 'b', symbol: 'SIM3USDT@sim', style: 'candles', color: '#123456', priceScaleId: 'left', hidden: true },
-      { id: 'c', symbol: 'SIM4USDT@sim', style: 'line', color: '#3c86d8', priceScaleId: 'compare-c', hidden: false },
+      { id: 'a', symbol: SIM2, style: 'line', color: '#3c86d8', priceScaleId: 'right', pane: null, hidden: false },
+      {
+        id: 'b',
+        symbol: 'SIM3USDT@sim',
+        style: 'candles',
+        color: '#123456',
+        priceScaleId: 'left',
+        pane: null,
+        hidden: true,
+      },
+      {
+        id: 'c',
+        symbol: 'SIM4USDT@sim',
+        style: 'line',
+        color: '#3c86d8',
+        priceScaleId: 'compare-c',
+        pane: null,
+        hidden: false,
+      },
     ])
   })
 

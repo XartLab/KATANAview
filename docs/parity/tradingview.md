@@ -12,15 +12,15 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 148 | 18 | 118 | 81 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 365 | 149 | 17 | 118 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 8 | 25 | 104 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 45 | 17 | 23 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 12 | 29 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **297** | **105** | **301** | **121** | **2** |
+| **合计** | **826** | **299** | **103** | **301** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -462,7 +462,7 @@ Advanced Charts 内置 107 个指标（库），大部分与 2.1 重复。下表
 | 362 | Floating data window | 跟随光标的数据窗（在图上按住左键出现；状态行折叠时也可用；在 Cursors 菜单里关闭） | 有 | 在图上按住左键，光标下方出现浮动数据窗（数据窗口那一套：时间、开高低收、涨跌、量、比较的品种、各指标的值），跟着光标走（按住拖图也跟着），松开就收；绘图栏「光标」、工具条「鼠标」、右键「鼠标 ▸」里的「长按显示数值浮窗」关掉它 | — | https://www.tradingview.com/blog/en/floating-data-window-under-your-cursor-52715/ |
 | 363 | Alerts on indicators | 指标警报（技术警报：条件可选指标的任一输出） | 没有 | — | [#743] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
 | 364 | Volume added by default | 成交量默认加载（库：有成交量的品种自动加 Volume，可关闭） | 有 | 主图默认叠成交量（设置 › 样式「成交量」，可关） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
-| 365 | Compare or Add Symbol as series | 叠加品种作为新系列（库：可选价格轴，或放到新窗格） | 部分 | 比较品种可选主图价格轴 / 新价格坐标轴，样式线/面积/蜡烛/美国线（compare.ts）；「新面板」没做 | [#153] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
+| 365 | Compare or Add Symbol as series | 叠加品种作为新系列（库：可选价格轴，或放到新窗格） | 有 | 比较品种可选主图价格轴 / 新价格坐标轴 / 新面板，样式线/面积/蜡烛/美国线（compare.ts） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
 
 ## 3. Drawing tools（画图工具）
 
@@ -773,7 +773,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 |---|---|---|---|---|---|---|
 | 1 | Symbol search | 品种搜索 | 有 | 图表品种块；在图上直接打字也打开品种搜索（SymbolSearch.tsx） | — | https://www.tradingview.com/support/solutions/43000746682-tradingview-symbol-search-tips-for-finding-assets/ |
 | 2 | Data type switcher | 数据类型切换（Technical indicators rating、Seasonals、News、Trading ideas） | 没有 | 其中 News 要新闻数据 | [#636] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
-| 3 | Compare or Add Symbol | 对比/叠加品种（叠加后纵轴变为百分比（tradingview.com/wiki/Compare）；库：可选价格轴（含 New price scale）或放到新窗格） | 部分 | 覆盖层「叠加品种…」（没有键，Shift+C 切到了蜡烛）：相同百分比坐标轴、新价格坐标轴（compare.ts）；「新面板」置灰 | [#153] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
+| 3 | Compare or Add Symbol | 对比/叠加品种（叠加后纵轴变为百分比（tradingview.com/wiki/Compare）；库：可选价格轴（含 New price scale）或放到新窗格） | 有 | 覆盖层「叠加品种…」（没有键，Shift+C 切到了蜡烛）：相同百分比坐标轴、新价格坐标轴、新面板（compare.ts） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
 | 4 | Interval: Ticks | tick 周期（1 / 10 / 100 / 1000 ticks） | 有 | 周期面板「Tick」一节：1 / 10 / 100 / 500 / 1000 笔，「添加自定义…」能加任意笔数 | — | https://www.tradingview.com/support/solutions/43000709225-what-are-tick-based-intervals-for/ |
 | 5 | Interval: Seconds | 秒周期（1 / 5 / 10 / 15 / 30 / 45 秒） | 有 | 周期面板「秒」一节：1 / 5 / 10 / 15 / 30 / 45 秒，「添加自定义…」能加 1–59 秒的任意秒数（模拟行情下能出柱；真实数据源不给的周期要从小周期合成，#225 的 withResample） | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 6 | Interval: Minutes | 分钟（1 / 2 / 3 / 5 / 10 / 15 / 30 / 45） | 有 | 1 / 2 / 3 / 5 / 10 / 15 / 30 / 45 分钟全有 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |

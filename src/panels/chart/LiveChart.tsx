@@ -467,7 +467,12 @@ export function LiveChart({
     for (const [id, entry] of entries) if (!wanted.has(id)) drop(id, entry)
     for (const compare of compares) {
       const key = [compare.symbol, compare.style, compare.interval, compare.source].join('|')
-      const options = { color: compare.color, priceScaleId: compare.priceScaleId, visible: !compare.hidden }
+      const options = {
+        color: compare.color,
+        priceScaleId: compare.priceScaleId,
+        pane: compare.pane,
+        visible: !compare.hidden,
+      }
       const entry = entries.get(compare.id)
       if (entry?.key === key) {
         entry.series.applyOptions(options)
