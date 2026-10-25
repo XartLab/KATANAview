@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { openPlot } from './plot'
 import { plotConfig } from './plot-theme'
+import { tooltipRows } from './plot-tooltip'
 
 type Mark = { marktype: string; items: (Record<string, unknown> & { items?: Mark[] })[] }
 
@@ -113,14 +114,89 @@ describe('Plot 的主题（取自 tokens.css 的两套主题）', () => {
     const b = plotConfig(theme('graphite'), 'sans-serif') as Record<string, Record<string, unknown>>
     expect(a.background).toBe(theme('console')('--bg-300'))
     expect(a.axis.labelColor).toBe(theme('console')('--ink-300'))
-    expect(a.axis.gridColor).toBe(theme('console')('--chart-grid'))
+    expect(a.axisY.gridColor).toBe(theme('console')('--chart-grid'))
     expect(a.mark.color).toBe(theme('console')('--signal-orange'))
     for (const pick of [
       (c: typeof a) => c.background,
-      (c: typeof a) => c.axis.gridColor,
+      (c: typeof a) => c.axisY.gridColor,
+      (c: typeof a) => (c.range as unknown as { tone: string[] }).tone[0],
       (c: typeof a) => c.mark.color,
     ])
       expect(pick(a)).not.toEqual(pick(b))
-    for (const value of [a.background, a.axis.labelColor, a.axis.gridColor, a.mark.color]) expect(value).toMatch(/^#/)
+    for (const value of [a.background, a.axis.labelColor, a.axisY.gridColor, a.mark.color]) expect(value).toMatch(/^#/)
+  })
+})
+
+describe('Plot 的语义色与悬停提示（#1029）', () => {
+  const tokens: Record<string, string> = {
+    '--div-pos': '#00aa00',
+    '--div-neg': '#aa0000',
+    '--signal-orange': '#ff6600',
+  }
+  const semantic = plotConfig((name) => tokens[name] ?? '#123456', 'sans-serif')
+  const side = (field: string) => ({
+    field,
+    type: 'nominal',
+    scale: { domain: ['up', 'down'], range: 'tone' },
+    legend: null,
+  })
+
+  it('config.range.tone 是 [涨, 跌, 强调, 弱化]；规格写 domain 加 range: "tone" 就按字段取涨跌色', async () => {
+    expect((semantic.range as { tone: string[] }).tone.slice(0, 3)).toEqual(['#00aa00', '#aa0000', '#ff6600'])
+    const plot = openPlot({
+      spec: {
+        data: { name: 'rows' },
+        transform: [{ calculate: "datum.change >= 0 ? 'up' : 'down'", as: 'side' }],
+        mark: 'point',
+        encoding: {
+          x: { field: 'change', type: 'quantitative' },
+          y: { field: 'quoteVolume', type: 'quantitative' },
+          color: side('side'),
+        },
+      },
+      config: semantic,
+      renderer: 'none',
+      width: 400,
+    })
+    await plot.setData({ rows })
+    const fills = marks(sceneRoot(plot), 'symbol').map((point) => point.fill)
+    expect(fills).toEqual(['#aa0000', '#00aa00', '#00aa00', '#00aa00'])
+  })
+
+  it('只留水平网格；点不透明（Vega-Lite 给散点的默认 0.7 去掉，颜色是 token 的原色）', () => {
+    const c = semantic as Record<string, Record<string, unknown>>
+    expect(c.axis.grid).toBe(false)
+    expect(c.axisY.grid).toBe(true)
+    expect(c.point.opacity).toBe(1)
+  })
+
+  it('tooltip 编码：每个点带上一行里写好格式的字段', async () => {
+    const plot = open({
+      ...scatter,
+      encoding: {
+        ...scatter.encoding,
+        tooltip: [
+          { field: 'symbol', type: 'nominal', title: '品种' },
+          { field: 'change', type: 'quantitative', title: '涨跌', format: '+.2%' },
+        ],
+      },
+    })
+    await plot.setData({ rows })
+    const first = marks(sceneRoot(plot), 'symbol')[0]
+    expect(first.tooltip).toEqual({ 品种: 'A', 涨跌: '−2.00%' })
+    expect(tooltipRows(first.tooltip)).toEqual([
+      ['品种', 'A'],
+      ['涨跌', '−2.00%'],
+    ])
+  })
+
+  it('提示里的行：没格式化的数按有效数字写，空值写「—」，不出现 [object Object]', () => {
+    expect(tooltipRows({ a: 1234.56789012, b: null, c: 'x', d: { k: 1 } })).toEqual([
+      ['a', '1,234.57'],
+      ['b', '—'],
+      ['c', 'x'],
+      ['d', '{"k":1}'],
+    ])
+    expect(tooltipRows(null)).toEqual([])
   })
 })

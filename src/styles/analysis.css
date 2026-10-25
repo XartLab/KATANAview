@@ -54,6 +54,10 @@
 .kc-an-slot {
   min-width: 0;
 }
+/* 里面什么都没画（条件出现的小牌子没出现）：不占间距。 */
+.kc-an-slot:empty {
+  display: none;
+}
 .kc-an-stack.is-row > .kc-an-slot {
   flex: 0 1 auto;
 }
@@ -294,6 +298,7 @@
 
 /* Plot（决策记录 0039）：canvas 由 Vega 画，宽度跟面板；背景与网格用 token 生成的 config，这里只管占位。 */
 .kc-an-plot {
+  position: relative;
   width: 100%;
   min-width: 0;
   min-height: 240px;
@@ -310,4 +315,60 @@
 .kc-an-plot-error {
   color: var(--signal-red);
   line-height: 16px;
+}
+
+/* 结论句（Headline，#1029）：工具最上面的一句话，比正文大一档；算出来的数用读数的写法，涨跌用语义色。 */
+.kc-an-headline {
+  margin: 0;
+  color: var(--ink-200);
+  font: var(--text-title) var(--font-sans);
+  font-weight: 400;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.kc-an-headline-value {
+  color: var(--ink-100);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-an-headline-value.is-up {
+  color: var(--div-pos);
+}
+.kc-an-headline-value.is-down {
+  color: var(--div-neg);
+}
+.kc-an-headline-value.is-accent {
+  color: var(--signal-orange);
+}
+/* 取不到时写原因（#442）：跟读数一样退成次要色的正文，可以换行。 */
+.kc-an-headline-value.is-unavailable {
+  color: var(--ink-300);
+  font-weight: 400;
+  white-space: normal;
+}
+
+/* Plot 的悬停提示（#1029）：外观是 ui.css 的 .k-tip（照 OpenMarket q-tooltip），这里只管摆法：竖排、跟着指针、不挡鼠标。 */
+.kc-an-tip {
+  position: absolute;
+  z-index: 5;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 6px 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.kc-an-tip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.kc-an-tip-key {
+  color: var(--ink-300);
+}
+.kc-an-tip-value {
+  margin-left: auto;
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
 }

@@ -379,7 +379,7 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'transform',
       returnType: 'object',
       description:
-        '表进表出的变换：input 是别的函数的输出（query 的表、stats 的行，或 closes 这样的一列数——转成 { i, value } 行，i 从 0 起）；steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot。表达式写 Vega 表达式（datum.列名），只许数学、字符串、日期函数和 if。params 写 { "path": "/params" }，输入控件的值就能在表达式里按名字用。结果给 Table、Plot 的 data、field 用。',
+        '表进表出的变换：input 是别的函数的输出（query 的表、stats 的行，或 closes 这样的一列数——转成 { i, value } 行）；steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot。表达式写 datum.列名，只许数学、字符串、日期函数和 if。params 写 { "path": "/params" }，表达式里按名字用输入控件的值。结果给 Table、Plot、field 用。',
       schema: z.object({
         input: DynamicValueSchema.optional(),
         steps: DynamicValueSchema.optional(),
@@ -418,9 +418,9 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
   const field = createFunctionImplementation(
     {
       name: 'field',
-      returnType: 'number',
+      returnType: 'any',
       description:
-        '从一张表里取一个数，给 Readout 用：table 是 transform、query 等给出的表，column 是列名，row 是第几行（从 0 起，负数从末尾数，默认 0）。',
+        '从一张表里取一个值（数或文字），给 Readout、Headline 用：table 是 transform、query 等给出的表，column 是列名，row 是第几行（从 0 起，负数从末尾数，默认 0）。',
       schema: z.object({
         table: DynamicValueSchema.optional(),
         column: DynamicStringSchema,
@@ -432,7 +432,7 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       if (rows === undefined || isUnavailable(rows)) return absent(rows as unknown as number | undefined)
       const index = typeof args.row === 'number' && Number.isInteger(args.row) ? args.row : 0
       const value = rows.at(index)?.[text(args.column)]
-      return absent(typeof value === 'number' ? value : null)
+      return absent(typeof value === 'number' || typeof value === 'string' ? value : null)
     },
   )
 

@@ -12,11 +12,13 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { z } from 'zod'
 import { histogram } from './calc'
 import { formatValue, isUnavailable, plainText, VALUE_FORMATS } from './format'
+import { headlineSegments } from './headline'
 import { createFunctions, type AnalysisEnv } from './functions'
 import { autoColumns, tableData } from './table-rows'
 import { rowsOf, type Row } from './tables'
 import { BadgeView } from './views/BadgeView'
 import { ButtonView } from './views/ButtonView'
+import { HeadlineView } from './views/HeadlineView'
 import { HistogramView } from './views/HistogramView'
 import type { PlotState } from './views/PlotView'
 import { NumberInputView } from './views/NumberInputView'
@@ -67,6 +69,17 @@ const TextApi = {
     .object({
       text: DynamicStringSchema.describe('文字'),
       variant: z.enum(['title', 'body', 'note']).optional().describe('title 小标题、body 正文、note 说明与出处'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const HeadlineApi = {
+  name: 'Headline',
+  schema: z
+    .object({
+      parts: DynamicValueSchema.describe(
+        '结论句，一列：文字或 { "value": 平台函数的调用, "format": "percent|price|number|text", "tone"?: "auto|up|down|accent" }；auto 按正负上色',
+      ),
     })
     .strict(),
 } satisfies ComponentApi
@@ -167,12 +180,10 @@ const PlotApi = {
       spec: z
         .record(z.string(), z.unknown())
         .describe(
-          'Vega-Lite 规格（子集）：data 只写 { "name": "…" }；mark 只许 point、line、area、bar、rect、rule、tick、text、arc、boxplot、errorband、errorbar；layer 最多 8 层',
+          'Vega-Lite 规格（子集）：data 只写 { "name": "…" }；mark 只许 point、line、area、bar、rect、rule、tick、text、arc 等；layer 最多 8 层',
         ),
       // 整个对象按动态值解析（A2UI 不展开 record 里的函数调用）：{ 规格里的 data.name: 平台函数的调用 }。
-      data: DynamicValueSchema.describe(
-        '规格里的 data.name → 平台函数的输出（stats、query、transform，或 closes 这样的一列数——转成 { i, value } 行）',
-      ),
+      data: DynamicValueSchema.describe('规格里的 data.name → 平台函数的输出（stats、query、transform、closes）'),
       params: DynamicValueSchema.optional().describe(
         '写 { "path": "/params" }：输入控件的值进图，规格里 params 同名的参数跟着变',
       ),
@@ -267,6 +278,9 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     )),
     createComponentImplementation(TextApi, ({ props }) => (
       <TextView text={plainText(props.text)} variant={props.variant} />
+    )),
+    createComponentImplementation(HeadlineApi, ({ props }) => (
+      <HeadlineView segments={headlineSegments(props.parts)} />
     )),
     createComponentImplementation(ReadoutApi, ({ props }) => (
       <ReadoutView

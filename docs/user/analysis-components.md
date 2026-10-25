@@ -18,9 +18,9 @@
 |---|---|
 | 收益与波动 | 联动品种的最新价、24 小时涨跌、区间涨跌、每根收益的波动、最大回撤，收盘价走势，每根收益的分布（大于 0 绿、小于 0 红，虚线是 0） |
 | 自选的波动与回撤 | 自选列表里每个品种的最新价、区间涨跌、每根波动、最大回撤，按波动从大到小；点一行（或选中后按回车），同一联动组的面板换到那个品种 |
-| 自选散点 | 自选列表里每个品种一个点：横轴区间涨跌，纵轴每根收益的波动 |
-| 收益分布直方图 | 联动品种每根收益的分布（分 30 格数个数）；周期在工具里用下拉切，根数在设置里 |
-| 仓位计算器 | 账户权益、风险比例、入场价、止损价四个输入，算出仓位数量、风险金额、名义价值；不需要行情，输入的值跟着面板存，刷新后还在 |
+| 强弱象限 | 自选列表里每个品种一个点：横轴区间涨跌，纵轴每根波动；零线分强弱、波动中位数分高低，四个角写象限名，点旁边写品种名，联动组当前的品种描橙边；最上面一句话写谁领涨、谁波动最大（同一个品种就写「波动也最大」）；悬停看这个品种的全部数 |
+| 收益分布：当前在哪 | 联动品种每根收益的分布（分 30 格，涨跌分色）；标出 0、均值左右一个标准差和最近收盘一根（还没收盘的那根不算）；最上面一句话写最近收盘一根的收益，和它高于近若干根里的百分之几，图下面是均值、σ、上涨占比；周期在工具里用下拉切，根数在设置里 |
+| 仓位计算器 | 账户权益、风险比例、入场价、止损价四个输入，算出仓位数量、风险金额、名义价值、止损距离和 1R / 2R / 3R 目标价（入场价高于止损价按做多，反之做空）；名义价值超过权益时出「杠杆」警示；一根价位条把止损、入场和三个目标价画在同一条轴上。不需要行情，输入的值跟着面板存，刷新后还在 |
 
 设置里能改周期（默认 1 小时）和根数（默认 200，20–2000）。工具要的数据没有时面板停在空态，写明缺什么：
 要品种或自选列表的工具看有没有行情连接；用 `query` 取数据集的工具看有没有连接提供那个数据集（写出数据集的名字和提供它的连接）；
@@ -76,6 +76,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 |---|---|---|
 | `Column` / `Row` | `children`、`gap`（`tight` / `normal` / `loose`） | 竖排 / 横排（放不下换行） |
 | `Text` | `text`、`variant`（`title` / `body` / `note`） | 小标题、正文、说明与出处 |
+| `Headline` | `parts` | 结论句：一句话放在工具最上面。`parts` 是一列，文字是句式，`{ "value": 平台函数的调用, "format": "percent" / "price" / "number" / "text", "tone": "auto" / "up" / "down" / "accent" }` 是算出来的数（`auto` 按正负上色，可再写 `digits`、`signed`）；值没到写「—」 |
 | `Readout` | `label`、`value`、`format`、`digits`、`signed`、`size`（`sm` / `lg`） | 读数；`lg` 只给最要紧的那个数 |
 | `Table` | `columns`（可选；`key`、`label`、`format`、`digits`、`signed`）、`rows`、`link`、`sortBy`、`descending`、`absolute`、`limit` | 一个对象一行；给了 `link`（哪个字段是品种）就能点行联动；`absolute` 按绝对值排。`rows` 绑 `query` 的结果时可以不写 `columns`，按字段说明出列（见下） |
 | `Sparkline` | `values`、`label` | 一列数从旧到新，按头尾涨跌上色 |
@@ -114,7 +115,18 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 
 标记只许 `point`、`line`、`area`、`bar`、`rect`、`rule`、`tick`、`text`、`arc`、`boxplot`、`errorband`、`errorbar`；可以用 `layer`（最多 8 层）、`hconcat` / `vconcat` / `concat`、`facet`、`repeat`。
 一律拒绝（整份不画，报错带 JSON Pointer 路径）：写死的数据（`data.values`、`data.url`、`data.sequence`、`datasets`）、`image` 标记、`href`、`usermeta`、`config`、`background`、选择（`selection`、`params` 里的 `select`）、绑到页面控件的参数（`params` 里的 `bind`）。
-`params` 只许 `name`、`value`、`expr`；Plot 的 `params` 属性写 `{ "path": "/params" }` 后，规格里同名的参数跟着输入控件变。每个数据输入最多 5 万行。图用 canvas 画，颜色取自主题（前景、背景、网格、强调色，分类色用系列色），换主题时重画；这一版没有悬停提示。
+`params` 只许 `name`、`value`、`expr`；Plot 的 `params` 属性写 `{ "path": "/params" }` 后，规格里同名的参数跟着输入控件变。每个数据输入最多 5 万行。图用 canvas 画，颜色取自主题（前景、背景、网格、强调色，分类色用系列色），换主题时重画；只画水平网格，标记没有整体不透明度。
+
+**涨跌色与强调色**：主题里有一组具名色 `tone`，依次是 `up` 涨、`down` 跌、`accent` 强调（橙）、`muted` 弱化（次要灰），涨跌随市场的涨跌约定换。要让正的画成涨色、负的画成跌色，先在 `transform` 里算一列文字，再按它着色：
+
+```json
+{ "transform": [{ "calculate": "datum.change >= 0 ? 'up' : 'down'", "as": "side" }],
+  "encoding": { "color": { "field": "side", "type": "nominal", "scale": { "domain": ["up", "down"], "range": "tone" }, "legend": null } } }
+```
+
+`domain` 按 `up`、`down`、`accent`、`muted` 的顺序写（只用涨跌两色时写前两个；要用 `accent` 或 `muted` 就四个写全），字段的值只能是这几个名字。不要在规格里写色值。
+
+**悬停提示**：在编码里写 `tooltip`（数组，每项 `field`、`title`、`format`），鼠标移到标记上就显示这一行的这些字段，格式照 `format` 写（如 `"+.2%"`）。提示用控制台自己的样式，不是浏览器的 title。
 
 **输入控件**（`NumberInput`、`Select`）的值写在数据模型的 `/params/<名字>`，默认值写在定义的 `dataModel.params` 里（定义只带默认值）。函数参数写 `{ "path": "/params/名字" }`，
 变换表达式按名字用，`Plot` 的 `params` 读整份 `/params`。用户改过的值存在面板的设置里（换工具时清掉），下次建工具时盖在默认值上。
@@ -136,7 +148,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `correlation` | `a`、`b` | 皮尔逊相关，按末尾对齐；比较两个品种时传收益 |
 | `last` / `change` | `values` | 最后一个数 / 从第一个到最后一个的涨跌 |
 | `transform` | `input`、`steps`、`params`（可选） | 表进表出的变换，见下面「图、变换与输入控件」；结果是 `{ fields, rows }` |
-| `field` | `table`、`column`、`row`（可选，从 0 起，负数从末尾数，默认 0） | 从一张表里取一个数，给 `Readout` 用 |
+| `field` | `table`、`column`、`row`（可选，从 0 起，负数从末尾数，默认 0） | 从一张表里取一个值（数或文字），给 `Readout`、`Headline` 用 |
 | `link` | `symbol` | 同一联动组的面板换到这个品种；只在用户点了以后调 |
 
 纯计算（收益、标准差、波动、回撤、相关、分组）不碰网络、时钟、存储，金样例在 `src/analysis/calc.vectors.json`。

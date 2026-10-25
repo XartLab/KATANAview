@@ -50,6 +50,19 @@ describe('transform 与 field 经 A2UI 求值', () => {
     ])
   })
 
+  it('field 也能取文字（结论句里写品种名用）', async () => {
+    const { context } = surfaceWith({})
+    const table = {
+      rows: [
+        { symbol: 'A', last: 1 },
+        { symbol: 'B', last: 2 },
+      ],
+      fields: [],
+    }
+    expect(await resolve<string>(context, { call: 'field', args: { table, column: 'symbol', row: -1 } })).toBe('B')
+    expect(await resolve<number>(context, { call: 'field', args: { table, column: 'last' } })).toBe(1)
+  })
+
   it('输入是 query 那样的表或 stats 那样的行；field 取出一个数', async () => {
     const { context } = surfaceWith({ params: { risk: 0.02 } })
     const rows = [

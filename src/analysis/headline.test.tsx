@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
+import { MessageProcessor } from '@a2ui/web_core/processing'
+import { DataContext } from '@a2ui/web_core/v0_9'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vite-plus/test'
+import { unavailable } from './format'
+import { headlineSegments } from './headline'
+import { checkDefinition } from './definition'
+import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
+import { HeadlineView } from './views/HeadlineView'
+
+const env = { source: () => null, link: () => {}, dataset: () => null }
+
+describe('结论句：把算出来的数填进句式', () => {
+  it('文字原样，数按格式写；tone auto 按正负着色', () => {
+    const segments = headlineSegments([
+      '最新一根 ',
+      { value: 0.0123, format: 'percent', tone: 'auto' },
+      '，上一根 ',
+      { value: -0.0045, format: 'percent', tone: 'auto' },
+      '，波动 ',
+      { value: 0.02, format: 'percent', signed: false },
+    ])
+    expect(segments.map((segment) => segment.text)).toEqual([
+      '最新一根 ',
+      '+1.23%',
+      '，上一根 ',
+      '−0.45%',
+      '，波动 ',
+      '2.00%',
+    ])
+    expect(segments.map((segment) => segment.tone)).toEqual([undefined, 'up', undefined, 'down', undefined, undefined])
+  })
+
+  it('tone 可以指定；零不着色；text 格式写文字；价格与数按位数写', () => {
+    const segments = headlineSegments([
+      { value: 'SIM1USDT.P', format: 'text', tone: 'accent' },
+      { value: 0, format: 'percent', tone: 'auto' },
+      { value: 1234.5, format: 'price', digits: 1, tone: 'down' },
+      { value: 7, format: 'number', digits: 0 },
+    ])
+    expect(segments).toEqual([
+      { text: 'SIM1USDT.P', value: true, tone: 'accent' },
+      { text: '0.00%', value: true, tone: undefined },
+      { text: '1,234.5', value: true, tone: 'down' },
+      { text: '7', value: true, tone: undefined },
+    ])
+  })
+
+  it('值没到写「—」，取不到写原因，不上色', () => {
+    const segments = headlineSegments([
+      { value: undefined, format: 'percent', tone: 'auto' },
+      { value: undefined, format: 'text' },
+      { value: unavailable('没有连接提供 A@sim 的行情'), format: 'percent', tone: 'auto' },
+    ])
+    expect(segments).toEqual([
+      { text: '—', value: true, tone: undefined },
+      { text: '—', value: true, tone: undefined },
+      { text: '没有连接提供 A@sim 的行情', value: true, unavailable: true },
+    ])
+  })
+
+  it('渲染：数用读数的样式，涨跌用语义色的类', () => {
+    const html = renderToStaticMarkup(
+      <HeadlineView
+        segments={headlineSegments([
+          '可开 ',
+          { value: 20, format: 'number' },
+          '，浮盈 ',
+          { value: 0.02, format: 'percent', tone: 'auto' },
+        ])}
+      />,
+    )
+    expect(html).toContain('<p class="kc-an-headline">可开 <span class="kc-an-headline-value">20.00</span>')
+    expect(html).toContain('kc-an-headline-value is-up">+2.00%')
+    expect(
+      renderToStaticMarkup(
+        <HeadlineView segments={headlineSegments([{ value: -0.02, format: 'percent', tone: 'auto' }])} />,
+      ),
+    ).toContain('is-down">−2.00%')
+  })
+})
+
+describe('结论句经 A2UI 求值', () => {
+  it('parts 里的函数调用被解析成值，跟着数据模型变', () => {
+    const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+      version: 'v1.0',
+    })
+    const components = [{ id: 'root', component: 'Headline', parts: ['x'] }]
+    processor.processMessages([
+      { version: 'v1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel: { n: 3 } } },
+    ])
+    const context = new DataContext(processor.model.surfacesMap.get('s')!, '/')
+    const parts = ['共 ', { value: { path: '/n' }, format: 'number', digits: 0 }, ' 个']
+    const subscription = context.subscribeDynamicValue<unknown[]>(parts, () => {})
+    expect(headlineSegments(subscription.value).map((segment) => segment.text)).toEqual(['共 ', '3', ' 个'])
+    subscription.unsubscribe()
+  })
+})
+
+describe('结论句的校验', () => {
+  const headline = (parts: unknown) =>
+    checkDefinition({ title: 't', components: [{ id: 'root', component: 'Headline', parts }] })
+  const call = { call: 'quote', args: { symbol: 'A@sim', field: 'last' } }
+
+  it('文字加平台函数给的值放行', () => {
+    expect(headline(['最新 ', { value: call, format: 'price' }]).ok).toBe(true)
+  })
+
+  it('写死的数、绑到数据模型、写错的格式与键都被挡，带路径', () => {
+    const check = headline([
+      { value: 5, format: 'percent' },
+      { value: { path: '/x' } },
+      { value: call, format: 'big', color: 'red' },
+    ])
+    expect(check.ok).toBe(false)
+    if (!check.ok) {
+      expect(check.problems).toEqual([
+        '/components/0/parts/0/value：要来自平台函数（{ "call": … }），不能写死或绑到数据模型',
+        '/components/0/parts/1/value：要来自平台函数（{ "call": … }），不能写死或绑到数据模型',
+        '/components/0/parts/2/format：可用 percent、price、number、text',
+        '/components/0/parts/2/color：没有这个键，可用 value、format、tone、digits、signed',
+      ])
+    }
+    expect(headline([]).ok).toBe(false)
+  })
+})
