@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useEffect, useRef, useState } from 'react'
 import { useThemeRevision } from '../../styles/appearance'
 import type { Row } from '../tables'
+import { canvasDots } from '../vega/plot-dots'
 import { openPlot, type PlotHandle } from '../vega/plot'
 import { plotConfig, readTokens } from '../vega/plot-theme'
 import { createTooltip } from '../vega/plot-tooltip'
@@ -86,10 +87,11 @@ function PlotCanvas({
     let handle: PlotHandle
     const tooltip = createTooltip(element)
     try {
-      const { read, font } = readTokens(element)
+      const { read, font, mono } = readTokens(element)
       handle = openPlot({
         spec: JSON.parse(specJson) as Record<string, unknown>,
-        config: plotConfig(read, font),
+        config: plotConfig(read, font, mono),
+        dots: canvasDots({ up: read('--div-pos-200'), down: read('--div-neg-200'), neutral: read('--seq-300') }),
         renderer: 'canvas',
         container: element,
         width: Math.max(160, Math.floor(element.clientWidth)),
