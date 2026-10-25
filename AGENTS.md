@@ -98,6 +98,9 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 - `pnpm test:e2e`：动了图表或画布上画的面板时跑（图表包的浏览器测试 + `e2e/` 的面板截图）。
   截图基线在 Playwright 官方镜像（`mcr.microsoft.com/playwright:v1.56.1-noble`）里生成与比对，跟 CI 一样；别的机器上字体光栅化不同，只跑非截图项（`--ignore-snapshots`），截图交给 CI。
 
+开发中改一点跑一点用 `pnpm test:quick`（约一分钟内）：只查相对 `origin/main` 的改动文件的 `vp check`、便宜的结构检查、与改动相关的单测（`vitest related`），
+不跑 knip、文档链接、许可证、内部名、国际化、包打包。它不能代替门禁：**推送前跑一次全量 `pnpm test`**，CI 也跑全量。
+
 CI 跑同样的几项。少过一项都不算完成。
 
 ---
