@@ -21,7 +21,11 @@ export type PlotHandle = {
 }
 
 /** 宽度没写数字的单图 / 图层：按容器宽度画，总尺寸含轴和边距（autosize fit），这样不会比面板宽。 */
-export function sizedSpec(spec: Record<string, unknown>, width: number, height: number) {
+export function sizedSpec(
+  spec: Record<string, unknown>,
+  width: number,
+  height: number,
+): { spec: Record<string, unknown>; fluid: boolean } {
   const fluid = !LAYOUTS.some((key) => key in spec) && (spec.width === undefined || spec.width === 'container')
   if (!fluid) return { spec, fluid }
   return {
