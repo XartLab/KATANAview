@@ -76,6 +76,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 |---|---|---|
 | `Column` / `Row` | `children`、`gap`（`tight` / `normal` / `loose`） | 竖排 / 横排（放不下换行） |
 | `Text` | `text`、`variant`（`title` / `body` / `note`） | 小标题、正文、说明与出处 |
+| `Headline` | `parts` | 结论句：一句话放在工具最上面。`parts` 是一列，文字是句式，`{ "value": 平台函数的调用, "format": "percent" / "price" / "number" / "text", "tone": "auto" / "up" / "down" / "accent" }` 是算出来的数（`auto` 按正负上色，可再写 `digits`、`signed`）；值没到写「—」 |
 | `Readout` | `label`、`value`、`format`、`digits`、`signed`、`size`（`sm` / `lg`） | 读数；`lg` 只给最要紧的那个数 |
 | `Table` | `columns`（可选；`key`、`label`、`format`、`digits`、`signed`）、`rows`、`link`、`sortBy`、`descending`、`absolute`、`limit` | 一个对象一行；给了 `link`（哪个字段是品种）就能点行联动；`absolute` 按绝对值排。`rows` 绑 `query` 的结果时可以不写 `columns`，按字段说明出列（见下） |
 | `Sparkline` | `values`、`label` | 一列数从旧到新，按头尾涨跌上色 |
@@ -136,7 +137,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `correlation` | `a`、`b` | 皮尔逊相关，按末尾对齐；比较两个品种时传收益 |
 | `last` / `change` | `values` | 最后一个数 / 从第一个到最后一个的涨跌 |
 | `transform` | `input`、`steps`、`params`（可选） | 表进表出的变换，见下面「图、变换与输入控件」；结果是 `{ fields, rows }` |
-| `field` | `table`、`column`、`row`（可选，从 0 起，负数从末尾数，默认 0） | 从一张表里取一个数，给 `Readout` 用 |
+| `field` | `table`、`column`、`row`（可选，从 0 起，负数从末尾数，默认 0） | 从一张表里取一个值（数或文字），给 `Readout`、`Headline` 用 |
 | `link` | `symbol` | 同一联动组的面板换到这个品种；只在用户点了以后调 |
 
 纯计算（收益、标准差、波动、回撤、相关、分组）不碰网络、时钟、存储，金样例在 `src/analysis/calc.vectors.json`。

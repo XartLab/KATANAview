@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { formatValue, isUnavailable, plainText } from './format'
+
+// 结论句（Headline，#1029）：一句话，文字夹着从平台函数算出来的数。数只来自平台函数（part.value），Agent 只写句式。
+// A2UI 自带的 formatString 只能把值拼成一串字，不能给其中某个数单独上色，也不认我们的百分比、价格写法，所以这里自己做。
+// 纯函数：parts 是解析完的值（函数调用已经变成了结果），产出一段一段带颜色的字。
+
+export const HEADLINE_FORMATS = ['percent', 'price', 'number', 'text'] as const
+export const HEADLINE_TONES = ['auto', 'up', 'down', 'accent'] as const
+export type HeadlineFormat = (typeof HEADLINE_FORMATS)[number]
+export type HeadlineTone = (typeof HEADLINE_TONES)[number]
+
+export type HeadlineSegment = {
+  text: string
+  /** 是算出来的值（不是句式里的字）：用读数的字体写。 */
+  value: boolean
+  tone?: 'up' | 'down' | 'accent'
+  unavailable?: boolean
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const oneOf = <T extends string>(list: readonly T[], value: unknown): T | undefined =>
+  list.find((item) => item === value)
+
+export function headlineSegments(parts: unknown): HeadlineSegment[] {
+  if (!Array.isArray(parts)) return []
+  return parts.flatMap((part): HeadlineSegment[] => {
+    if (typeof part === 'string') return [{ text: part, value: false }]
+    if (!isRecord(part) || !('value' in part)) return []
+    const format = oneOf(HEADLINE_FORMATS, part.format) ?? 'number'
+    const tone = oneOf(HEADLINE_TONES, part.tone)
+    const raw = part.value
+    if (isUnavailable(raw)) return [{ text: raw.unavailable, value: true, unavailable: true }]
+    if (format === 'text')
+      return [
+        {
+          text: raw === undefined || raw === null ? '—' : plainText(raw),
+          value: true,
+          tone: tone === 'auto' ? undefined : tone,
+        },
+      ]
+    const digits = typeof part.digits === 'number' ? part.digits : undefined
+    const formatted = formatValue(raw, format, {
+      digits,
+      signed: typeof part.signed === 'boolean' ? part.signed : undefined,
+    })
+    const sign = typeof raw === 'number' ? Math.sign(raw) : 0
+    const colour = tone === 'auto' ? (sign > 0 ? 'up' : sign < 0 ? 'down' : undefined) : tone
+    return [{ text: formatted.text, value: true, tone: colour }]
+  })
+}

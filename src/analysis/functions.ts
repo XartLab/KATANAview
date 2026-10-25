@@ -418,9 +418,9 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
   const field = createFunctionImplementation(
     {
       name: 'field',
-      returnType: 'number',
+      returnType: 'any',
       description:
-        '从一张表里取一个数，给 Readout 用：table 是 transform、query 等给出的表，column 是列名，row 是第几行（从 0 起，负数从末尾数，默认 0）。',
+        '从一张表里取一个值（数或文字），给 Readout、Headline 用：table 是 transform、query 等给出的表，column 是列名，row 是第几行（从 0 起，负数从末尾数，默认 0）。',
       schema: z.object({
         table: DynamicValueSchema.optional(),
         column: DynamicStringSchema,
@@ -432,7 +432,7 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       if (rows === undefined || isUnavailable(rows)) return absent(rows as unknown as number | undefined)
       const index = typeof args.row === 'number' && Number.isInteger(args.row) ? args.row : 0
       const value = rows.at(index)?.[text(args.column)]
-      return absent(typeof value === 'number' ? value : null)
+      return absent(typeof value === 'number' || typeof value === 'string' ? value : null)
     },
   )
 

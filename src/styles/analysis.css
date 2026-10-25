@@ -311,3 +311,34 @@
   color: var(--signal-red);
   line-height: 16px;
 }
+
+/* 结论句（Headline，#1029）：工具最上面的一句话，比正文大一档；算出来的数用读数的写法，涨跌用语义色。 */
+.kc-an-headline {
+  margin: 0;
+  color: var(--ink-200);
+  font: var(--text-title) var(--font-sans);
+  font-weight: 400;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.kc-an-headline-value {
+  color: var(--ink-100);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-an-headline-value.is-up {
+  color: var(--div-pos);
+}
+.kc-an-headline-value.is-down {
+  color: var(--div-neg);
+}
+.kc-an-headline-value.is-accent {
+  color: var(--signal-orange);
+}
+/* 取不到时写原因（#442）：跟读数一样退成次要色的正文，可以换行。 */
+.kc-an-headline-value.is-unavailable {
+  color: var(--ink-300);
+  font-weight: 400;
+  white-space: normal;
+}
