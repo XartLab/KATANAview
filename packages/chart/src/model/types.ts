@@ -409,6 +409,11 @@ export const DEFAULT_TIME_FORMAT: TimeFormat = { dateFormat: 'yyyy-mm-dd', weekd
 
 export type ChartOptions = {
   seriesType: SeriesType
+  /**
+   * 基线图的基准价（涨色、跌色的分界线）：宿主给。null 是老样子，基准固定在窗格正中。给了就按价格轴画在这个价上，
+   * 随价格轴平移缩放；通用选项，引擎不知道它是昨收还是别的什么。
+   */
+  baselinePrice: number | null
   colors: ChartColors
   /** 价格小数位；null = 从数据推断。 */
   precision: number | null
@@ -445,6 +450,11 @@ export type ChartOptions = {
     lockRatio: boolean
     /** 自动缩放只看主序列（照 TradingView 的 Scale price chart only）：叠加指标、比较品种、可画层要的价格范围都不再并进来。 */
     mainOnly: boolean
+    /**
+     * 自动缩放围绕这个价对称（上下离它一样远，它在价格轴正中）：null 是照可见范围的最高最低贴合。只在常规坐标下起作用
+     * （对数、百分比、以 100 为基准不用），只管主图价格轴；手动缩放后不起作用，回到自动再对称。
+     */
+    centerOn: number | null
   }
   timeScale: { rightOffset: number; barSpacing: number; minBarSpacing: number; maxBarSpacing: number }
   /**
@@ -601,6 +611,7 @@ export const DEFAULT_COLORS: ChartColors = {
 
 export const DEFAULT_OPTIONS: ChartOptions = {
   seriesType: 'candles',
+  baselinePrice: null,
   colors: DEFAULT_COLORS,
   precision: null,
   priceFormatter: null,
@@ -614,6 +625,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
     side: 'right',
     lockRatio: false,
     mainOnly: false,
+    centerOn: null,
   },
   timeScale: { rightOffset: 5, barSpacing: 8, minBarSpacing: 0.5, maxBarSpacing: 60 },
   crosshair: { mode: 'normal', snap: 'off', width: 1, style: 'dashed' },

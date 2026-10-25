@@ -439,6 +439,25 @@ describe('线类图的颜色与线宽', () => {
   })
 })
 
+describe('基线图的基准价', () => {
+  const baseLine = (patch: Partial<ChartOptions>) => {
+    const { ctx, calls } = recorder()
+    drawMain(ctx, frame({ seriesType: 'baseline', maxima: 'off', ...patch }))
+    // 基准那条虚线：moveTo(0, y) 接 lineTo(窗格宽, y)，y 是取整后加 0.5 的像素行。
+    const move = calls.filter(
+      (call) => call.op === 'moveTo' && call.args[0] === 0 && call.stroke === DEFAULT_OPTIONS.colors.axisLine,
+    )
+    return move.at(-1)!.args[1] as number
+  }
+
+  it('没给基准价，基准线在窗格正中；给了，就在价格轴上那个价的位置', () => {
+    expect(baseLine({})).toBe(150.5)
+    const view = frame()
+    expect(baseLine({ baselinePrice: 95 })).toBe(Math.round(view.price.yOf(95)) + 0.5)
+    expect(baseLine({ baselinePrice: 95 })).not.toBe(150.5)
+  })
+})
+
 describe('现价线的颜色与线型', () => {
   const draw = (patch: Partial<ChartOptions> = {}, colors: Partial<ChartOptions['colors']> = {}) => {
     const { ctx, calls } = recorder()

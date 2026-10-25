@@ -263,7 +263,10 @@ function drawHlcArea(ctx: Ctx, frame: Frame, extent: { from: number; to: number 
 function drawBaseline(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
   const { dpr, paneWidth, paneHeight } = frame.layout
   const range = padded(frame, extent)
-  const baseY = (paneHeight / 2) * dpr
+  // 基准价宿主给了就按价格轴画在那个价上（落在窗格外就被夹到边上，另一边整块不上色），没给还是窗格正中。
+  const basePrice = frame.options.baselinePrice
+  const baseY =
+    (basePrice === null ? paneHeight / 2 : Math.min(paneHeight, Math.max(0, frame.price.yOf(basePrice)))) * dpr
   const colors = frame.options.colors
   for (const [above, color] of [
     [true, colors.baselineUp ?? colors.up],

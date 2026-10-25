@@ -97,6 +97,16 @@ export const lineChartFields: FieldSpec[] = [
     tip: `${LINE_TYPES}的线、面积、标记的不透明度，100% 是不透明（照 TradingView 线类图的「透明度」）`,
   },
   {
+    key: 'baselineAtPrevClose',
+    label: '昨收为基准',
+    hint: '基线图的基准线画在行情里交易所给的昨收上，价格轴围绕它上下对称（A 股的分时）',
+    tab: 'style',
+    type: 'bool',
+    default: false,
+    requires: 'priceLimit',
+    tip: '昨收是行情里交易所给的那个价（除权日是除权参考价），不从 K 线推；行情没给昨收时回到基线在窗格正中。只在基线图下起作用',
+  },
+  {
     key: 'baselineUpColor',
     label: '基线图上涨线色',
     tab: 'style',

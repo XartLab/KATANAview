@@ -40,6 +40,7 @@ import { bidAskShown, highLowColor, highLowShown, studyLabelsShown } from './axi
 import { useBidAsk } from './bid-ask'
 import { canvasOptions, colorOrNull, withOpacity } from './canvas-appearance'
 import { token } from './css-token'
+import { usePrevCloseBase } from './use-prev-close-base'
 import { chartCsv } from './chart-data-csv'
 import { useChartZone } from '../kit/chart-zone'
 import type { CompareView } from './compare'
@@ -549,6 +550,7 @@ export function LiveChart({
 
   useAlertLines(api, symbol, ctx.openDialog)
   useLimitLines(api, ctx, symbol, replay)
+  usePrevCloseBase(api, ctx, symbol, replay)
   useDrawings(api, ctx, symbol, zone, armed, onToolDone)
   useSettingsOnDoubleClick(api, ctx)
   useReplayLine(api, ctx)
