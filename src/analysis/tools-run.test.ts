@@ -84,12 +84,22 @@ function marks(node: Mark, type: string, out: Record<string, unknown>[] = []) {
 const COLORS: Record<string, string> = {
   '--div-pos': '#00aa00',
   '--div-neg': '#aa0000',
+  '--div-pos-200': '#2a7a2a',
+  '--div-neg-200': '#7a2a2a',
   '--signal-orange': '#ff6600',
   '--ink-300': '#888888',
 }
 const config = plotConfig((name) => COLORS[name] ?? '#123456', 'sans-serif')
+/** 点阵纹理在无头渲染器里没有 CanvasPattern：用写着名字的字符串代替，场景图里 fill 就是它。 */
+const dotSentinels = (phase: number) => ({
+  dotUp: `dot-up@${phase}`,
+  dotDown: `dot-down@${phase}`,
+  dotNeutral: `dot-neutral@${phase}`,
+})
+/** 光晕用的大一圈淡色点（opacity 0.2），不算数据点。 */
+const notGlow = (items: Record<string, unknown>[]) => items.filter((item) => item.opacity !== 0.2)
 async function draw(spec: Record<string, unknown>, tables: Record<string, readonly Row[]>) {
-  const plot = openPlot({ spec, config, renderer: 'none', width: 480 })
+  const plot = openPlot({ spec, config, renderer: 'none', width: 480, dots: dotSentinels })
   await plot.setData(tables)
   return (type: string) => marks((plot.view.scenegraph() as unknown as { root: Mark }).root, type)
 }
@@ -160,8 +170,13 @@ describe('示例工具：强弱象限', () => {
     const plot = component('plot') as unknown as Spec
     const rows = rowsOf(await resolve(context, plot.data.rows)) as Row[]
     const scene = await draw(plot.spec, { rows })
-    const points = scene('symbol')
+    const points = notGlow(scene('symbol'))
     expect(points).toHaveLength(SYMBOLS.length)
+    // 点是 9px 以上；联动组当前的品种有一圈强调色的光晕
+    for (const point of points) expect(Math.sqrt(point.size as number)).toBeGreaterThanOrEqual(9)
+    const glow = scene('symbol').filter((item) => item.opacity === 0.2)
+    expect(glow).toHaveLength(1)
+    expect(glow[0].fill).toBe(COLORS['--signal-orange'])
     const sizes = points.map((point) => point.size as number)
     expect(sizes.filter((size) => size > 100)).toHaveLength(1)
     expect(points.map((point) => point.fill)).toEqual(
@@ -181,7 +196,7 @@ describe('示例工具：强弱象限', () => {
     const { context, component } = open('watchlist-scatter', watch)
     const plot = component('plot') as unknown as Spec
     const rows = rowsOf(await resolve(context, plot.data.rows)) as Row[]
-    const first = (await draw(plot.spec, { rows }))('symbol')[0].tooltip as Record<string, string>
+    const first = notGlow((await draw(plot.spec, { rows }))('symbol'))[0].tooltip as Record<string, string>
     expect(Object.keys(first)).toEqual(['品种', '最新价', '区间涨跌', '每根波动', '最大回撤'])
     expect(first['品种']).toBe(SYMBOLS[0])
     expect(first['区间涨跌']).toMatch(/^[+−]\d+\.\d{2}%$/)
@@ -251,14 +266,20 @@ describe('示例工具：收益分布：当前在哪', () => {
     const scene = await draw(plot.spec, { rets: rows })
     const bars = scene('rect')
     expect(bars.reduce((sum, bar) => sum + ((bar.datum as { __count?: number }).__count ?? 0), 0)).toBe(59)
-    const fills = new Set(bars.map((bar) => bar.fill))
-    expect([...fills].sort((a, b) => String(a).localeCompare(String(b)))).toEqual(
-      [COLORS['--div-neg'], COLORS['--div-pos']].sort((a, b) => a.localeCompare(b)),
-    )
-    for (const bar of bars) {
-      const { bin } = bar.datum as { bin: number }
-      expect(bar.fill).toBe(bin >= 0 ? COLORS['--div-pos'] : COLORS['--div-neg'])
+    // 大面积不用全饱和：柱是点阵纹理（涨一种、跌一种），全饱和的涨跌色只给最近收盘那一根所在的柱
+    const full = bars.filter((bar) => [COLORS['--div-pos'], COLORS['--div-neg']].includes(String(bar.fill)))
+    expect(full).toHaveLength(1)
+    const latest = rows[58]
+    const { bin, bin_end: binEnd } = full[0].datum as { bin: number; bin_end: number }
+    expect(bin).toBeLessThanOrEqual(latest.ret as number)
+    expect(binEnd).toBeGreaterThan(latest.ret as number)
+    expect(full[0].fill).toBe((latest.ret as number) >= 0 ? COLORS['--div-pos'] : COLORS['--div-neg'])
+    for (const bar of bars.filter((item) => item !== full[0])) {
+      const { bin: start } = bar.datum as { bin: number }
+      expect(bar.fill).toMatch(start >= 0 ? /^dot-up@\d$/ : /^dot-down@\d$/)
     }
+    // 柱顶端 2px 圆角，全饱和那一根也一样
+    for (const bar of bars) expect(bar.cornerRadiusTopLeft).toBe(2)
     const rules = scene('rule')
     expect(rules).toHaveLength(4)
     expect(rules.filter((rule) => rule.stroke === COLORS['--signal-orange'])).toHaveLength(1)
@@ -352,13 +373,20 @@ describe('示例工具：仓位计算器', () => {
     const levels = rowsOf(await resolve(context, plot.data.levels)) as Row[]
     expect(levels).toHaveLength(1)
     const scene = await draw(plot.spec, { levels })
-    expect(scene('symbol')).toHaveLength(5)
-    const x = scene('symbol').map((point) => point.x as number)
+    const levelPoints = notGlow(scene('symbol'))
+    expect(levelPoints).toHaveLength(5)
+    const x = levelPoints.map((point) => point.x as number)
     expect(x).toEqual([...x].sort((a, b) => a - b))
+    // 亏的一段、赚的一段是 10px 粗的点阵条（4 实 2 空），低饱和的跌、涨色（200 档）；入场价有光晕
     const [loss, gain] = scene('rule')
-    expect(loss.stroke).toBe(COLORS['--div-neg'])
-    expect(gain.stroke).toBe(COLORS['--div-pos'])
-    expect(scene('symbol').map((point) => point.fill)).toEqual([
+    expect(loss.stroke).toBe(COLORS['--div-neg-200'])
+    expect(gain.stroke).toBe(COLORS['--div-pos-200'])
+    for (const segment of [loss, gain]) {
+      expect(segment.strokeWidth).toBe(10)
+      expect(segment.strokeDash).toEqual([4, 2])
+    }
+    expect(scene('symbol').filter((item) => item.opacity === 0.2)).toHaveLength(1)
+    expect(levelPoints.map((point) => point.fill)).toEqual([
       COLORS['--div-neg'],
       COLORS['--signal-orange'],
       COLORS['--div-pos'],
