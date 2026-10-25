@@ -54,6 +54,10 @@
 .kc-an-slot {
   min-width: 0;
 }
+/* 里面什么都没画（条件出现的小牌子没出现）：不占间距。 */
+.kc-an-slot:empty {
+  display: none;
+}
 .kc-an-stack.is-row > .kc-an-slot {
   flex: 0 1 auto;
 }
@@ -351,7 +355,7 @@
   flex-direction: column;
   align-items: stretch;
   gap: 2px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   white-space: nowrap;
   pointer-events: none;
 }

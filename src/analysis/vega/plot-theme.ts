@@ -56,7 +56,7 @@ export function plotConfig(read: ReadToken, font: string): Record<string, unknow
     legend: { ...text, symbolType: 'circle' },
     header: { ...text },
     mark: { color: accent, fill: accent },
-    point: { filled: true, size: 48 },
+    point: { filled: true, size: 48, opacity: 1 },
     bar: { fill: accent },
     rect: { fill: accent },
     area: { fill: accent, opacity: 0.35, line: { color: accent } },

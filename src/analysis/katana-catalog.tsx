@@ -78,7 +78,7 @@ const HeadlineApi = {
   schema: z
     .object({
       parts: DynamicValueSchema.describe(
-        '结论句，一列，从左到右拼成一句话：文字（句式）或 { "value": 平台函数的调用, "format": "percent|price|number|text", "tone"?: "auto|up|down|accent", "digits"?, "signed"? }。数只来自 value，不许写死；auto 按正负上色（涨绿跌红），accent 用强调色；值没到写「—」',
+        '结论句，一列：文字或 { "value": 平台函数的调用, "format": "percent|price|number|text", "tone"?: "auto|up|down|accent" }；auto 按正负上色',
       ),
     })
     .strict(),
@@ -180,12 +180,10 @@ const PlotApi = {
       spec: z
         .record(z.string(), z.unknown())
         .describe(
-          'Vega-Lite 规格（子集）：data 只写 { "name": "…" }；mark 只许 point、line、area、bar、rect、rule、tick、text、arc、boxplot、errorband、errorbar；layer 最多 8 层',
+          'Vega-Lite 规格（子集）：data 只写 { "name": "…" }；mark 只许 point、line、area、bar、rect、rule、tick、text、arc 等；layer 最多 8 层',
         ),
       // 整个对象按动态值解析（A2UI 不展开 record 里的函数调用）：{ 规格里的 data.name: 平台函数的调用 }。
-      data: DynamicValueSchema.describe(
-        '规格里的 data.name → 平台函数的输出（stats、query、transform，或 closes 这样的一列数——转成 { i, value } 行）',
-      ),
+      data: DynamicValueSchema.describe('规格里的 data.name → 平台函数的输出（stats、query、transform、closes）'),
       params: DynamicValueSchema.optional().describe(
         '写 { "path": "/params" }：输入控件的值进图，规格里 params 同名的参数跟着变',
       ),

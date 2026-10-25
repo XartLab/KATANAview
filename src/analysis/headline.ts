@@ -7,8 +7,6 @@ import { formatValue, isUnavailable, plainText } from './format'
 
 export const HEADLINE_FORMATS = ['percent', 'price', 'number', 'text'] as const
 export const HEADLINE_TONES = ['auto', 'up', 'down', 'accent'] as const
-export type HeadlineFormat = (typeof HEADLINE_FORMATS)[number]
-export type HeadlineTone = (typeof HEADLINE_TONES)[number]
 
 export type HeadlineSegment = {
   text: string

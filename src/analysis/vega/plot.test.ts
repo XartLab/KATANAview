@@ -163,11 +163,11 @@ describe('Plot 的语义色与悬停提示（#1029）', () => {
     expect(fills).toEqual(['#aa0000', '#00aa00', '#00aa00', '#00aa00'])
   })
 
-  it('只留水平网格；点没有整体不透明度（颜色是 token 的原色）', () => {
+  it('只留水平网格；点不透明（Vega-Lite 给散点的默认 0.7 去掉，颜色是 token 的原色）', () => {
     const c = semantic as Record<string, Record<string, unknown>>
     expect(c.axis.grid).toBe(false)
     expect(c.axisY.grid).toBe(true)
-    expect(c.point.opacity).toBeUndefined()
+    expect(c.point.opacity).toBe(1)
   })
 
   it('tooltip 编码：每个点带上一行里写好格式的字段', async () => {
