@@ -11,6 +11,8 @@ import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 // 把一份分析组件定义画出来（决策记录 0011 的「接入」）：一个组件一个 A2UI surface，用 katana 目录。
 // - 消息用协议 1.0，一条一条交给处理器、各自接住：校验不过时它直接抛错，一批里后面的也不处理。
 // - 换定义、换宿主（连接变了）就删掉旧的 surface 重建：删的时候平台函数全部中止、退订。
+// - 输入控件的值在数据模型的 /params 下（决策记录 0039）：建 surface 时用存下的值盖在定义的默认值上（只认定义里有的名字、类型一致的），
+//   之后用户改了就交给 onParams，面板把它存进设置；宿主不会再往 /params 写，所以改输入不会重建 surface。
 // - 宿主给的数据（联动组的品种、自选列表、周期与根数，见 tools.ts）盖在定义的 dataModel 上；之后哪一项变了只改那一项，
 //   绑在别的路径上的函数不重跑。
 // 定义先在这里过 checkDefinition：目录外的组件、不存在的子组件、网址都挡在渲染之前，整份不画、列出原因。
@@ -36,14 +38,31 @@ const describeError = (error: Pick<A2uiErrorPayload, 'code' | 'message'>) => {
 /** 宿主写进数据模型的数据：顶层的键，值要能转成 JSON。 */
 export type HostData = Readonly<Record<string, unknown>>
 
+/** 存下的参数盖在定义的默认值上：定义里没有的名字、类型不同的都丢掉（定义换了版本，旧值不该进来）。 */
+export function mergeParams(
+  defaults: Readonly<Record<string, unknown>> | undefined,
+  saved: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...defaults }
+  for (const [name, value] of Object.entries(saved))
+    if (name in out && typeof value === typeof out[name]) out[name] = value
+  return out
+}
+
 export function AnalysisSurface({
   definition,
   env,
   data,
+  params = {},
+  onParams,
 }: {
   definition: AnalysisDefinition
   env: AnalysisEnv
   data: HostData
+  /** 存下的输入控件的值（建 surface 时读一次）。 */
+  params?: Readonly<Record<string, unknown>>
+  /** 用户改了输入控件：整份 /params 的新值，面板存起来。 */
+  onParams?: (params: Record<string, unknown>) => void
 }) {
   const check = useMemo(() => checkDefinition(definition), [definition])
   /** 建好的 surface（建不出来时 surface 是 null，报错照样记在这个 id 上）。 */
@@ -58,6 +77,8 @@ export function AnalysisSurface({
   const written = useRef(new Map<string, string>())
   // 建 surface 时读一次宿主数据；之后变了由下面的 effect 写进数据模型，不重建 surface。
   const hostData = useEffectEvent(() => data)
+  const savedParams = useEffectEvent(() => params)
+  const changed = useEffectEvent((next: Record<string, unknown>) => onParams?.(next))
 
   useEffect(() => {
     if (!check.ok) return
@@ -73,6 +94,11 @@ export function AnalysisSurface({
       }
     }
     const initial = hostData()
+    const defaults = definition.dataModel?.params
+    const startParams = mergeParams(
+      typeof defaults === 'object' && defaults !== null ? (defaults as Record<string, unknown>) : undefined,
+      savedParams(),
+    )
     written.current = new Map(Object.entries(initial).map(([key, value]) => [key, JSON.stringify(value ?? null)]))
     try {
       processor.processMessages([
@@ -82,7 +108,7 @@ export function AnalysisSurface({
             surfaceId: id,
             catalogId: CATALOG_ID,
             components: definition.components,
-            dataModel: { ...definition.dataModel, ...initial },
+            dataModel: { ...definition.dataModel, params: startParams, ...initial },
           },
         },
       ])
@@ -93,11 +119,20 @@ export function AnalysisSurface({
     }
     const surface = (processor.model.surfacesMap.get(id) as Surface | undefined) ?? null
     const subscription = surface?.onError.subscribe((error) => report(describeError(error)))
+    // 用户改输入控件：整份 /params 交给面板存。订阅是外部系统（A2UI 数据模型）的事件，不在渲染里。
+    let lastParams = JSON.stringify(startParams)
+    const paramsSubscription = surface?.dataModel.subscribe<Record<string, unknown>>('/params', (value) => {
+      const json = JSON.stringify(value ?? {})
+      if (json === lastParams) return
+      lastParams = json
+      changed(value ?? {})
+    })
     // surface 是处理器（外部系统）建出来的，建的时候平台函数就开始取数、订阅，不能挪到渲染里；建完放进 state 才画得出来。
     // oxlint-disable-next-line react/set-state-in-effect
     setLive({ id, processor, surface })
     return () => {
       subscription?.unsubscribe()
+      paramsSubscription?.unsubscribe()
       if (surface) processor.processMessages([{ version: 'v1.0', deleteSurface: { surfaceId: id } }])
     }
   }, [check, definition, env])

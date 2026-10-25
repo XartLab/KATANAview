@@ -30,7 +30,7 @@ const silent = {
   },
 }
 
-/** 编译 Vega-Lite 规格，返回 Vega 规格。 */
+/** 编译 Vega-Lite 规格，返回 Vega 规格。主题配置写在规格的 config 里（校验不许 Agent 写 config，这里是我们加的）。 */
 export const compileSpec = (spec: unknown) => compile(spec as TopLevelSpec, { logger: silent }).spec
 
 /** 建 View：renderer 'none' 只跑数据流（transform、测试），'canvas' 画图。 */

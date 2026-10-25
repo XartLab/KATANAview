@@ -76,6 +76,7 @@ export function analysisGuide(): string {
     ([name, item]) => `- ${name}(${props(item)})：${ours(item.description)}`,
   )
   const example = JSON.stringify(BUILT_IN_TOOLS[0].definition)
+  const plotExample = JSON.stringify(BUILT_IN_TOOLS.find((tool) => tool.id === 'watchlist-scatter')!.definition)
   cached = [
     `[KATANA 分析工具（目录 ${CATALOG_ID}）]`,
     '用户要你做一个面板、小工具、看板或指标读数时，在回复里交出一个分析工具：一个语言标成 ' +
@@ -87,6 +88,9 @@ export function analysisGuide(): string {
     '- 显示的数只来自函数，不许写死数字；不写网址；没有下单、改账户的动作。',
     '- 面板会写这几项数据：/symbol 联动组的品种，/watchlist 选中的自选列表的品种，/interval 周期（如 H1），/count 根数。',
     '- 比例一律是小数（0.025 是 2.5%）。一次只交一个代码块，代码块外用一两句话说明它看什么。',
+    '- 画图用 Plot：spec 是 Vega-Lite 的子集，data 只写 { "name": "…" }，名字在 Plot 的 data 里映射到 stats、query、transform 等函数的输出（closes 这样的一列数会转成 { i, value } 行）；不许写死数据（data.values、data.url）、image、href、config。',
+    '- 要算新的列、筛选、分组、分箱，用 transform 函数：steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot；表达式写 datum.列名，只许数学、字符串、日期函数和 if。',
+    '- 要让用户调参数，用输入控件 NumberInput、Select：value 绑 { "path": "/params/名字" }，默认值写在 dataModel.params 里；函数参数直接写这个路径，transform 的 params 写 { "path": "/params" } 后表达式按名字用，Plot 的 params 写 { "path": "/params" } 后规格里同名的 params 跟着变。',
     '组件：',
     ...components,
     '函数：',
@@ -94,6 +98,10 @@ export function analysisGuide(): string {
     '例子：',
     '```' + TOOL_FENCE,
     example,
+    '```',
+    '画图的例子：',
+    '```' + TOOL_FENCE,
+    plotExample,
     '```',
   ].join('\n')
   return cached

@@ -21,11 +21,11 @@ describe('给 Agent 看的分析工具说明', () => {
 
   it('带的例子本身是一份合规的工具', () => {
     const tools = splitReply(guide).filter((segment) => segment.kind === 'tool')
-    expect(tools).toHaveLength(1)
-    expect(tools[0].kind === 'tool' && tools[0].check.ok).toBe(true)
+    expect(tools).toHaveLength(2)
+    for (const tool of tools) expect(tool.kind === 'tool' && tool.check.ok).toBe(true)
   })
 
   it('够短：每个新对话都附一次', () => {
-    expect(guide.length).toBeLessThan(6000)
+    expect(guide.length).toBeLessThan(7500)
   })
 })

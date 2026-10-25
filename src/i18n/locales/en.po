@@ -826,6 +826,10 @@ msgstr "No indicators on the chart."
 msgid "图上没有绘图。"
 msgstr "No drawings on the chart."
 
+#: src/analysis/views/PlotView.tsx
+msgid "图表"
+msgstr "Chart"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "图表 {index}"
 msgstr "Chart {index}"

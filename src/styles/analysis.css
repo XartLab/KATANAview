@@ -276,3 +276,38 @@
   color: var(--signal-red);
   font: var(--text-caption) var(--font-sans);
 }
+
+/* 输入控件（NumberInput、Select）：名字在上，控件是 src/ui 的件。横排时跟读数一样留列距（.kc-an-stack.is-row）。 */
+.kc-an-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.kc-an-field-label {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Plot（决策记录 0039）：canvas 由 Vega 画，宽度跟面板；背景与网格用 token 生成的 config，这里只管占位。 */
+.kc-an-plot {
+  width: 100%;
+  min-width: 0;
+  min-height: 240px;
+  line-height: 0;
+}
+.kc-an-plot canvas {
+  display: block;
+  max-width: 100%;
+}
+.kc-an-plot-empty {
+  display: block;
+  line-height: 18px;
+}
+.kc-an-plot-error {
+  color: var(--signal-red);
+  line-height: 16px;
+}
