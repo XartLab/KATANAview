@@ -625,6 +625,14 @@ msgstr "删除：{0}"
 msgid "删除「{0}」"
 msgstr "删除「{0}」"
 
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "删除列"
+msgstr "删除列"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "删除行"
+msgstr "删除行"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "剧本"
 msgstr "剧本"
@@ -1245,6 +1253,14 @@ msgstr "接受"
 msgid "提示自动收起"
 msgstr "提示自动收起"
 
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "插入列"
+msgstr "插入列"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "插入行"
+msgstr "插入行"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索：动作名或键，如 截图、Alt+R"
 msgstr "搜索：动作名或键，如 截图、Alt+R"
@@ -1798,6 +1814,14 @@ msgstr "行情没取到（{0}）。不用成交价顶替。"
 #: src/panels/journal/trip-excursion-view.ts
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "表格单元格"
+msgstr "表格单元格"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "表格行列"
+msgstr "表格行列"
 
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"

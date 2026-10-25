@@ -110,7 +110,7 @@ export { parseDrawings } from './drawings/serialize'
 export { findOverlaySpec } from './drawings/specs'
 export type { Drawing, DrawingKind } from './drawings/types'
 export { cacheImage, setImageReader, type LoadedImage } from './drawings/kinds/images'
-export type { TableCellRef, TableUi } from './drawings/kinds/table'
+export { tableNextCell, type TableCellRef, type TableUi } from './drawings/kinds/table'
 export type { NewDrawing } from './drawings/types'
 export {
   DRAWING_HIT,

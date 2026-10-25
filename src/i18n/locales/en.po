@@ -625,6 +625,14 @@ msgstr "Delete: {0}"
 msgid "删除「{0}」"
 msgstr "Delete “{0}”"
 
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "删除列"
+msgstr "Delete column"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "删除行"
+msgstr "Delete row"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "剧本"
 msgstr "Playbook"
@@ -1245,6 +1253,14 @@ msgstr "Accept"
 msgid "提示自动收起"
 msgstr "Auto-close alert pop-ups"
 
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "插入列"
+msgstr "Insert column"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "插入行"
+msgstr "Insert row"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索：动作名或键，如 截图、Alt+R"
 msgstr "Search: action or key, e.g. screenshot, Alt+R"
@@ -1798,6 +1814,14 @@ msgstr "Market data could not be loaded ({0}). Fill prices are not used as a sub
 #: src/panels/journal/trip-excursion-view.ts
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "The data source has no data for the time this trade was held (outside its history range). Fill prices are not used as a substitute."
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "表格单元格"
+msgstr "Table cell"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "表格行列"
+msgstr "Table rows and columns"
 
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"

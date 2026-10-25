@@ -125,6 +125,8 @@ export type DrawingLayer = ChartPrimitive & {
   /** 选中表格的界面状态（活动格、编辑框开没开、悬停的行列边）。 */
   tableState(): TableUi | null
   setTableCellText(id: string, cell: TableCellRef, text: string): void
+  /** 把表格的某一格设为活动格并请宿主开编辑框（Tab / Shift+Tab 换格用）；表格要是选中的。 */
+  openTableCell(id: string, cell: TableCellRef): void
   /** 单元格编辑框关了（活动格保留）。 */
   endTableEdit(): void
   tableOp(id: string, op: TableOp): void
@@ -744,6 +746,10 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       const drawing = get(id)
       if (drawing?.kind !== 'table') return
       update({ ...drawing, style: { ...drawing.style, ...tableWithText(drawing.style, cell, text) } } as Drawing)
+    },
+    openTableCell(id, cell) {
+      const drawing = get(id)
+      if (drawing?.kind === 'table' && isSelected(id)) openCell(drawing, cell)
     },
     endTableEdit() {
       if (tableUi) tableUi = { ...tableUi, editing: false }

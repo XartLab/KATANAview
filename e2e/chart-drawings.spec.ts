@@ -158,3 +158,71 @@ test('chart-drawing-text-blur', async ({ page }) => {
   await steady(page)
   expect((await scan(page, 0, TEXT_AREA, BLUE)).hits).toBeGreaterThan(20)
 })
+
+// 表格（#1038）：落一个 3×3 的表，点已选中表格的一格编辑，Tab 换格，上方的小按钮增删行列。
+// 表格文字默认 #dbdbdb，画在主层画布上；存档里的单元格从面板收到的 drawings 动作里读。
+
+type Saved = { kind: string; text?: string; style: { tableCells?: string[][] }; image?: { name: string } }
+const saved = (page: Page) =>
+  page.evaluate(() => {
+    const last = window.panelHarness.actions.filter((action) => action.type === 'drawings').at(-1)
+    return (last && 'drawings' in last ? last.drawings : []) as unknown as Saved[]
+  })
+
+test('chart-drawing-table', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true })
+  const FIRST_CELL = { x0: 152, y0: 122, x1: 268, y1: 150 }
+  const SECOND_CELL = { x0: 272, y0: 122, x1: 388, y1: 150 }
+  const INK = near('#dbdbdb', true)
+  await pickText(page, '表格')
+  await plotClick(page, 150, 120)
+  expect((await scan(page, 0, FIRST_CELL, INK)).hits).toBe(0)
+
+  // 点第一格：编辑框盖在那一格上，打「Q1」，Tab 到下一格再打「Q2」，回车。
+  await plotClick(page, 200, 135)
+  const cell = page.getByRole('textbox', { name: '表格单元格' })
+  await expect(cell).toBeFocused()
+  const plot = (await page.locator('.kc-live-chart').boundingBox())!
+  const box = (await cell.boundingBox())!
+  expect(Math.abs(box.x - (plot.x + 150))).toBeLessThan(3)
+  expect(Math.abs(box.y - (plot.y + 120))).toBeLessThan(3)
+  expect(box.width).toBeGreaterThan(100)
+  await page.keyboard.type('Q1')
+  await page.keyboard.press('Tab')
+  await expect(cell).toBeFocused()
+  await page.keyboard.type('Q2')
+  await page.keyboard.press('Enter')
+  await expect(cell).toHaveCount(0)
+  await steady(page)
+  expect((await scan(page, 0, FIRST_CELL, INK)).hits).toBeGreaterThan(10)
+  expect((await scan(page, 0, SECOND_CELL, INK)).hits).toBeGreaterThan(10)
+  expect((await saved(page))[0].style.tableCells?.[0]).toEqual(['Q1', 'Q2', ''])
+
+  // 改一个单元格的文字：再点第一格，换成「Z9」，失焦确认。
+  await plotClick(page, 200, 135)
+  await expect(cell).toHaveValue('Q1')
+  await page.keyboard.press('Control+KeyA')
+  await page.keyboard.type('Z9')
+  await plotClick(page, 500, 330)
+  await expect(cell).toHaveCount(0)
+  expect((await saved(page))[0].style.tableCells?.[0]).toEqual(['Z9', 'Q2', ''])
+
+  // 增删行列：点空白处取消了选中，先点一下选中表格，再点第一格；插一列（4 列），再插一行，再删掉当前行。
+  await plotClick(page, 200, 135)
+  await plotClick(page, 200, 135)
+  await page.getByRole('button', { name: '插入列', exact: true }).click()
+  expect((await saved(page))[0].style.tableCells).toEqual([
+    ['Z9', '', 'Q2', ''],
+    ['', '', '', ''],
+    ['', '', '', ''],
+  ])
+  await plotClick(page, 200, 135)
+  await page.getByRole('button', { name: '插入行', exact: true }).click()
+  expect((await saved(page))[0].style.tableCells).toHaveLength(4)
+  await plotClick(page, 200, 135)
+  await page.getByRole('button', { name: '删除行', exact: true }).click()
+  // 活动格还是第一行第一格，所以删掉的是写着「Z9」「Q2」的那一行，剩下的都是空的。
+  const left = (await saved(page))[0].style.tableCells!
+  expect(left).toHaveLength(3)
+  expect(left.flat().every((text) => text === '')).toBe(true)
+})

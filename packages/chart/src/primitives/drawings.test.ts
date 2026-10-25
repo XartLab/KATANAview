@@ -682,6 +682,22 @@ describe('文字、表格、图片', () => {
     expect(tableCells(layer.drawings()[0].style)[0]).toHaveLength(4)
   })
 
+  it('表格：openTableCell 把指定格设为活动格并请宿主开框（Tab 换格用）；没选中的表格不开', () => {
+    const { layer, tables, paint } = setup()
+    layer.setTool('table')
+    layer.click({ x: 100, y: 100 })
+    const [table] = layer.drawings()
+    paint()
+    layer.openTableCell(table.id, [1, 2])
+    expect(tables.at(-1)?.cell).toEqual([1, 2])
+    expect(layer.tableState()).toMatchObject({ id: table.id, cell: [1, 2], editing: true })
+    layer.endTableEdit()
+    layer.select(null)
+    const opened = tables.length
+    layer.openTableCell(table.id, [0, 0])
+    expect(tables).toHaveLength(opened)
+  })
+
   it('图片：addImage 落在窗格中心并选中；读不出来的图片图形会被删', async () => {
     const { layer, paint } = setup()
     const host = { requestUpdate() {} }

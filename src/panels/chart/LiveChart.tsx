@@ -68,6 +68,7 @@ import { useLegendBox } from './legend-box'
 import { liveCharts } from './live-charts'
 import { useShowRange } from './use-show-range'
 import { HIT_PIXELS, hitsBar, hitsLastPriceLine } from './settings-hit'
+import { DrawingTableEdit } from './DrawingTableEdit'
 import { DrawingTextEdit } from './DrawingTextEdit'
 import { textHint } from './drawing-text'
 import { useDrawings, type ArmedDrawing } from './use-drawings'
@@ -559,15 +560,26 @@ export function LiveChart({
   return (
     <>
       <div ref={host} className="kc-live-chart" />
-      {edits.text && (
+      {(edits.text || edits.table) && (
         <div className="kc-drawing-edits">
-          <DrawingTextEdit
-            key={edits.text.id}
-            at={edits.text.at}
-            initial={edits.text.before}
-            hint={textHint(edits.text.kind)}
-            onEnd={edits.endText}
-          />
+          {edits.text && (
+            <DrawingTextEdit
+              key={edits.text.id}
+              at={edits.text.at}
+              initial={edits.text.before}
+              hint={textHint(edits.text.kind)}
+              onEnd={edits.endText}
+            />
+          )}
+          {edits.table && (
+            <DrawingTableEdit
+              key={`${edits.table.id}:${edits.table.cell.join(',')}`}
+              edit={edits.table}
+              onEnd={edits.endTable}
+              onMove={edits.moveTable}
+              onOp={edits.opTable}
+            />
+          )}
         </div>
       )}
       <TradeOverlay api={api} ctx={ctx} symbol={symbol} />
