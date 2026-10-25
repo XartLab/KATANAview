@@ -259,8 +259,26 @@ describe('成交箭头', () => {
     const tints = [withAlpha(DEFAULT_OPTIONS.colors.up, 0.14), withAlpha(DEFAULT_OPTIONS.colors.down, 0.14)]
     const rects = (calls: Call[]) => calls.filter((call) => call.op === 'fillRect' && tints.includes(String(call.fill)))
     const near = (a: number, b: number) => Math.abs(a - b) < 1e-6
-    /** 去掉坐标轴上的刻度字，只剩标签条的字。 */
-    const labels = (calls: Call[]) => texts(calls).filter((text) => !/^[\d.]+$/.test(String(text)))
+    /** 这组夹具只设置连线：收集可画层 draw 内的文字，不按本地时区的轴刻度或标签内容猜。 */
+    function drawLinks(primitive: ChartPrimitive) {
+      const { ctx, calls } = recorder()
+      const view = frame(primitive)
+      const labels: unknown[] = []
+      drawMain(ctx, {
+        ...view,
+        primitives: [
+          {
+            ...primitive,
+            draw(scope) {
+              const start = calls.length
+              primitive.draw?.(scope)
+              labels.push(...texts(calls.slice(start)))
+            },
+          },
+        ],
+      })
+      return { calls, view, labels }
+    }
 
     it('进出场之间一个淡色矩形：横向进场到出场所在的柱（两头各多半根柱宽），纵向进场价到出场价，赚淡涨色', () => {
       const markers = fillMarkersPrimitive()
@@ -284,11 +302,9 @@ describe('成交箭头', () => {
       markers.setLinks([
         { ...win, toTime: 4 * 60_000, toPrice: 92, profit: false, focus: { ...focus, body: '−90.00 USDT（−0.90%）' } },
       ])
-      const { ctx, calls } = recorder()
-      const view = frame(markers.primitive)
-      drawMain(ctx, view)
+      const { calls, view, labels } = drawLinks(markers.primitive)
       expect(rects(calls).map((call) => call.fill)).toEqual([withAlpha(view.options.colors.down, 0.14)])
-      expect(labels(calls)).toEqual(['平空 1.000', '−90.00 USDT（−0.90%）'])
+      expect(labels).toEqual(['平空 1.000', '−90.00 USDT（−0.90%）'])
       const body = calls.find((call) => call.op === 'fillText' && String(call.args[0]).startsWith('−90'))
       expect(body?.fill).toBe(view.options.colors.down)
     })
@@ -296,11 +312,20 @@ describe('成交箭头', () => {
     it('没聚焦：只有虚线，没有矩形、没有标签条文字', () => {
       const markers = fillMarkersPrimitive()
       markers.setLinks([win])
-      const { ctx, calls } = recorder()
-      drawMain(ctx, frame(markers.primitive))
+      const { calls, labels } = drawLinks(markers.primitive)
       expect(rects(calls)).toHaveLength(0)
-      expect(labels(calls)).toEqual([])
+      expect(labels).toEqual([])
       expect(calls.some((call) => call.op === 'setLineDash')).toBe(true)
+    })
+
+    it.each([
+      { title: '1', body: '08:00' },
+      { title: '08:00', body: '123.45' },
+    ])('标签条文字像轴刻度时仍完整检查：$title / $body', ({ title, body }) => {
+      const markers = fillMarkersPrimitive()
+      markers.setLinks([{ ...win, focus: { ...focus, title, body } }])
+      const { labels } = drawLinks(markers.primitive)
+      expect(labels).toEqual([title, body])
     })
 
     it('聚焦的标签条放在出场点外侧，不压在盈亏框里；框保留虚线', () => {
