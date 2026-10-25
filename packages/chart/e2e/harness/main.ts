@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '@fontsource-variable/inter'
-import { createChart, type Bar, type ChartApi, type ChartOptions, type DeepPartial } from '../../src'
+import { createChart, drawingLayer, type Bar, type ChartApi, type ChartOptions, type DeepPartial } from '../../src'
 import { CVD, FIVE_MINUTE, HISTORY, SAMPLES } from '../fixtures/btcusdt-1m'
 
 // e2e 测试台：测试经 window.harness 挂图表、喂数据、读状态。数据是录下的真实行情（见 fixtures），只用于测试。
@@ -25,6 +25,8 @@ export type Harness = {
   /** 加序列用：同一份行情合成的 5 分钟柱、累计 Delta（见 fixtures）。 */
   fiveMinute: readonly Bar[]
   cvd: readonly Bar[]
+  /** 绘图层的工厂（测绘图手势用）。 */
+  drawingLayer: typeof drawingLayer
   /** 重新挂一张图；spacing：每根间距（CSS 像素）。字体载完、画完两帧才返回。 */
   mount(options?: DeepPartial<ChartOptions>, setup?: { spacing?: number }): Promise<void>
   /** 等两帧（让一次重画落地）。 */
@@ -48,6 +50,7 @@ const harness: Harness = {
   samples: SAMPLES,
   fiveMinute: FIVE_MINUTE,
   cvd: CVD,
+  drawingLayer,
   async mount(options = {}, setup = {}) {
     harness.chart?.remove()
     await Promise.all(

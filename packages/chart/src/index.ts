@@ -109,7 +109,17 @@ export {
 export { parseDrawings } from './drawings/serialize'
 export { findOverlaySpec } from './drawings/specs'
 export type { Drawing, DrawingKind } from './drawings/types'
-export { DRAWING_HIT, drawingLayer, type DrawingLayer, type DrawingLayerOptions } from './primitives/drawings'
+export { cacheImage, setImageReader, type LoadedImage } from './drawings/kinds/images'
+export type { TableCellRef, TableUi } from './drawings/kinds/table'
+export type { NewDrawing } from './drawings/types'
+export {
+  DRAWING_HIT,
+  drawingLayer,
+  type DrawingLayer,
+  type DrawingLayerOptions,
+  type MagnetMode,
+  type TableOp,
+} from './primitives/drawings'
 export type {
   PriceLine,
   PriceLineChip,
