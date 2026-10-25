@@ -23,6 +23,11 @@ describe('Plot 规格的白名单', () => {
     expect(checkPlotSpec(layered, '/s').problems).toEqual([])
   })
 
+  it('放行 $schema：Agent 写 Vega-Lite 习惯带上，它只声明版本、不加载东西', () => {
+    const withSchema = { $schema: 'https://vega.github.io/schema/vega-lite/v6.json', ...scatter }
+    expect(checkPlotSpec(withSchema, '/s').problems).toEqual([])
+  })
+
   const rejects: [string, unknown, string][] = [
     ['data.values', { ...scatter, data: { values: [{ a: 1 }] } }, '/s/data/values'],
     ['data.url', { ...scatter, data: { name: 'x', url: 'data.csv' } }, '/s/data/url'],

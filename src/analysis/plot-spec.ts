@@ -5,7 +5,8 @@ import { checkExpressionText, checkSteps } from './transform-steps'
 // Plot 规格的白名单检查（决策记录 0039）：Vega-Lite 的子集，纯函数、不依赖 vega（对话里的工具卡也要用）。
 // 数据只能经平台函数进来：规格里的 data 只许是 { name }，名字在 Plot 的 data 属性里映射到函数的输出；
 // 写死的数据（values、url、sequence、datasets）、image 标记、href、usermeta、外部加载器、config 一律拒绝，
-// 颜色体系由主题给；交互（选择、绑定到页面控件）留给 #1021，这里拒绝。报错带路径（JSON Pointer）、原因与改法。
+// 颜色体系由主题给；交互（选择、绑定到页面控件）留给 #1021，这里拒绝。
+// $schema 放行：Agent 写 Vega-Lite 几乎都带这一行，它只是声明版本的文字，vega-lite 不据它加载任何东西（运行时的加载器也全拒）。报错带路径（JSON Pointer）、原因与改法。
 
 export const PLOT_MARKS = [
   'point',
@@ -33,7 +34,6 @@ const REJECTED_KEYS: Readonly<Record<string, string>> = {
   usermeta: '不能写 usermeta',
   config: '不能写 config：外观由主题给',
   background: '不能写 background：背景由主题给',
-  $schema: '不要写 $schema：规格不带网址',
   selection: '不支持 selection（交互，#1021 才做）',
   projection: '不支持 projection（地图）',
   loader: '不能写加载器',
