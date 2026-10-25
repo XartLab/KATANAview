@@ -13,18 +13,18 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Panels（面板、终端与小组件） | 78 | 33 | 25 | 15 | 5 | 0 |
-| 2. Charting（图表） | 70 | 6 | 29 | 22 | 13 | 0 |
+| 2. Charting（图表） | 70 | 6 | 29 | 22 | 12 | 1 |
 | 3. Workspace（工作区、布局、同步、快捷键） | 21 | 5 | 9 | 7 | 0 | 0 |
 | 4. Alerts and notifications（告警与通知） | 16 | 5 | 2 | 9 | 0 | 0 |
 | 5. Trading（交易） | 9 | 0 | 1 | 1 | 7 | 0 |
 | 6. Data（数据与 API） | 22 | 0 | 2 | 11 | 9 | 0 |
-| 7. Pricing tiers / plan gating（方案与功能门槛） | 21 | 3 | 0 | 16 | 2 | 0 |
-| 8. Other（AI、社交、社区、移动端、账号） | 17 | 0 | 3 | 13 | 1 | 0 |
+| 7. Pricing tiers / plan gating（方案与功能门槛） | 21 | 3 | 0 | 16 | 1 | 1 |
+| 8. Other（AI、社交、社区、移动端、账号） | 17 | 0 | 3 | 13 | 0 | 1 |
 | 9. Scripting：wrun（编辑器、语言、策略回测） | 25 | 0 | 0 | 25 | 0 | 0 |
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
 | 11. wrun 示例库（Cookbook）与图上输出 | 100 | 4 | 13 | 28 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 4 | 9 | 4 | 0 |
-| **合计** | **414** | **60** | **88** | **156** | **107** | **3** |
+| **合计** | **414** | **60** | **88** | **156** | **104** | **6** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -225,7 +225,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C66 | News markers on chart | 新闻上图（News 的 On chart 设置） | 等后端 | 没有；差新闻数据 | [#636] | https://openmarket.xyz/learn/core/terminal/news-feed |
 | C67 | Options indicators on chart | 期权指标上图（12 个，见 10） | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/learn/options |
 | C68 | Hyperliquid address overlay | Hyperliquid 地址叠加（成交、强平、挂单、充提；仅 Plus） | 等后端 | 有入口：目录「Hyperliquid 视图」未实装；差 Hyperliquid 地址数据 | [#638] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| C69 | Top Callers / My List | 喊单追踪（图上追踪 X 账号喊单；仅 Plus） | 等后端 | 有入口：目录「喊单」未实装；差 X 帖子数据 | [#173] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| C69 | Top Callers / My List | 喊单追踪（图上追踪 X 账号喊单；仅 Plus） | 不做 | 用户 2026-10-25 定不做：开源项目不做喊单这类参照产品自己社区与账户生态的功能；目录里的「喊单」占位已删（#1005） | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | C70 | 历史回看 | 图表回看深度（Plus 更长；到头提示升级） | 有 | 往左翻页补历史（`attachDatafeed`）；不分级 | — | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 
 ---
@@ -344,7 +344,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | $10 | Heatmap resolution | 热力图分辨率（两档都有 HD 与 4K；Free 4K 行数同 HD） | 没有 | Heatmap 面板没有分辨率档（见 C23）；建议不做：开源无分级 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | $11 | Orderbook depth | 盘口深度（聚合盘口与 HL 强平、TP/SL 图：Free 缩减 / Plus 全量） | 没有 | 建议不做：开源无分级；聚合与 HL 热力本身等后端 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | $12 | 1-second candle interval | 1 秒周期（仅 Plus） | 有 | S1 周期人人可用（见 C03） | — | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| $13 | Top Callers, My List | 喊单追踪（仅 Plus） | 等后端 | 见 C69 | [#173] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| $13 | Top Callers, My List | 喊单追踪（仅 Plus） | 不做 | 见 C69 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | $14 | Hyperliquid address overlay | 地址叠加（仅 Plus） | 等后端 | 见 C68 | [#172] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | $15 | Chart lookback | 历史长度（Plus 更长，到头提示升级） | 有 | 往左翻页补历史，没有方案上限（见 C70） | — | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | $16 | 计费规则 | 升降级（升级立即生效；降级到周期末；无锁定） | 没有 | 建议不做：开源无计费 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
@@ -365,7 +365,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | X03 | Ask（意图搜索） | 自然语言搜索（按意图搜市场、指标、工具） | 没有 | 只有关键词搜索 | [#697] | https://openmarket.xyz/ |
 | X04 | Ask AI / Copy for LLM / llms.txt | 文档 AI 与给 LLM 的上下文（Ask AI、View as Markdown、Copy for LLM、llms.txt） | 没有 | 无；`docs/user/agent-interface.md` 是给 Agent 的接口说明 | [#918] | https://openmarket.xyz/wrun/getting-started/write-with-ai ；https://openmarket.xyz/wrun/getting-started/the-editor |
 | X05 | In-app chat / clans | 聊天与群组（V3） | 没有 | 无。建议不做：要账户与服务端（同 P15） | [#171] | https://openmarket.xyz/blog/v3-launch |
-| X06 | Top Callers / My List | 喊单追踪（见 C69） | 等后端 | 见 C69 | [#173] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| X06 | Top Callers / My List | 喊单追踪（见 C69） | 不做 | 见 C69 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | X07 | Hub | 社区中心（网站，不在图表应用内；Overview + kScript Hub） | 没有 | 无。建议不做：社区站点不在应用范围 | [#171] | https://openmarket.xyz/learn/core/hub/overview |
 | X08 | kScript Hub | 社区脚本库（Gallery 四类、Suites、Featured、My Indicators 与 kScore） | 没有 | 无脚本 | [#931] | https://openmarket.xyz/learn/core/hub/k-script-hub |
 | X09 | Academy | 学院（订单簿、足迹、TPO、价格行为等模块；阅读时长；投稿；点赞分享） | 没有 | 有入口：菜单 › 学习 › 训练场（demo，#395）；学院本身没有 | [#918] | https://openmarket.xyz/learn/core/academy |
@@ -585,7 +585,7 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | U01 | Panels 菜单的分组（Tools / Panels / Terminal）及完整面板名单 | 面板菜单分组与名单（`/chart/` 是 JS 外壳抓不到；文档只说 Watchlist、Editor 在里面） | 有 | 「+ › 新面板」照这个分组分 工具 / 面板 / 终端（`panels/catalog.ts`）；名单本身在 OpenMarket 未证实 | — | https://openmarket.xyz/chart/ ；https://openmarket.xyz/learn/core/terminal/watchlist |
-| U02 | 名为 "Hyperliquid View"、"Calls"、"Go live" 的面板 | 三个面板（现行文档、博客、条款都没有这三个名字；最接近 HL 地址叠加与 Top Callers） | 没有 | 有入口：目录「工具」下三项都是未实装卡（`catalog.ts`）；HL 视图与喊单还差数据 | [#170] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/privacy |
+| U02 | 名为 "Hyperliquid View"、"Calls"、"Go live" 的面板 | 三个面板（现行文档、博客、条款都没有这三个名字；最接近 HL 地址叠加与 Top Callers） | 没有 | 有入口：目录「工具」下只剩「Hyperliquid 视图」，是未实装卡（`catalog.ts`），还差数据；「喊单」「直播」用户 2026-10-25 定不做，已从目录删掉（#1005） | [#170] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/privacy |
 | U03 | 下单面板 / 订单类型 / 图上拖单 / 止盈止损编辑（现行 Wallet 与 Brokerage Execution） | 下单界面（条款只写执行方式与费用，没有界面文档） | 部分 | 目录「下单面板」已实装（#253）：市价、限价、止损、止损限价，数量，随单设止盈止损，只对回放账户，经 Execution Gateway；图上也能下单、拖单、编辑止盈止损（回放交易时：买卖条、「+」菜单、右键「交易」、委托线与持仓线），数量框 orderQty 是图上下单的数量；工具条「交易面板」在非回放交易时仍只显示「连接您的交易账户」；OpenMarket 的下单界面文档里没有，字段是照 TradingView 的做法 | [#170] | https://openmarket.xyz/terms |
 | U04 | 旧版 Kiyotaka 预测市场交易 | 旧文档的预测市场下单（YES/NO、Limit/Market、Positions、Privy 钱包、地区限制；现行已无） | 等后端 | 差预测市场数据与钱包 | [#170] | https://kiyotaka.ai/user-guides/execution/first-trade ；https://www.kiyotaka.ai/user-guides/execution/best-practices.md ；https://www.kiyotaka.ai/user-guides/execution/creating-wallet.md ；https://www.kiyotaka.ai/user-guides/execution/restricted-jurisdictions.md |
 | U05 | Screener（kScreener） | 筛选器（2025-10 博客与旧文档：四种视图、分类、官方筛选器、Hub；现行 /learn 已无） | 没有 | 有入口：目录「研究 › 选股」未实装 | [#170] | https://openmarket.xyz/blog/kscreener-khubs-launch ；https://www.kiyotaka.ai/user-guides/core/k-screener.md |
