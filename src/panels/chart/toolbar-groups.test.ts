@@ -3,7 +3,7 @@
 // 取自 28b5ede（2026-10-22）。groupValue / sameColor 两组原样；offsetCoords 属于 pane-coords，不在这一票；
 // 另加了几种 kind 给出的按钮组（OpenTrader 那份没有）。
 import { factoryStyleFor, type Drawing, type DrawingKind } from '@katanaview/chart'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { groupValue, sameColor, toolbarGroups, visibleColors } from './toolbar-groups'
 
 describe('groupValue', () => {

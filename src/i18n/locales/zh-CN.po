@@ -376,6 +376,14 @@ msgstr "不能下单"
 msgid "不要 token"
 msgstr "不要 token"
 
+#: src/panels/chart/ColorPanel.tsx
+msgid "不透明度"
+msgstr "不透明度"
+
+#: src/panels/chart/ColorPanel.tsx
+msgid "不透明度百分比"
+msgstr "不透明度百分比"
+
 #: src/panels/chart/object-rows.ts
 msgid "主图价格轴"
 msgstr "主图价格轴"
@@ -641,6 +649,10 @@ msgstr "加到图上"
 msgid "北交所"
 msgstr "北交所"
 
+#: src/panels/chart/ColorPanel.tsx
+msgid "十六进制颜色"
+msgstr "十六进制颜色"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
 msgid "卖"
@@ -764,6 +776,10 @@ msgstr "台账里一共有 {total} 笔交易，被时段、账户、品种、来
 msgid "台账里没有这个品种的合约规格，算不了"
 msgstr "台账里没有这个品种的合约规格，算不了"
 
+#: src/panels/chart/LineEndSelect.tsx
+msgid "右端"
+msgstr "右端"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
@@ -870,6 +886,10 @@ msgstr "复盘笔记"
 msgid "多"
 msgstr "多"
 
+#: src/panels/chart/FontSizePopover.tsx
+msgid "字号"
+msgstr "字号"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
 msgstr "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
@@ -928,6 +948,11 @@ msgstr "实时盘口未连接"
 msgid "实盘"
 msgstr "实盘"
 
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/StylePopover.tsx
+msgid "实线"
+msgstr "实线"
+
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "对象树"
 msgstr "对象树"
@@ -943,6 +968,10 @@ msgstr "就绪"
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
 msgstr "工作区里没有图表"
+
+#: src/panels/chart/LineEndSelect.tsx
+msgid "左端"
+msgstr "左端"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已了结"
@@ -1335,6 +1364,10 @@ msgstr "时间"
 msgid "显示"
 msgstr "显示"
 
+#: src/panels/chart/LineEndSelect.tsx
+msgid "普通"
+msgstr "普通"
+
 #: src/panels/journal/trips-columns.tsx
 msgid "有"
 msgstr "有"
@@ -1576,6 +1609,7 @@ msgstr "浮动数据窗"
 msgid "浮动盈亏"
 msgstr "浮动盈亏"
 
+#: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "添加"
@@ -1585,6 +1619,10 @@ msgstr "添加"
 #: src/shell/CustomSourcesPane.tsx
 msgid "添加数据源"
 msgstr "添加数据源"
+
+#: src/panels/chart/ColorPanel.tsx
+msgid "添加自定义颜色"
+msgstr "添加自定义颜色"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "清 token"
@@ -1610,6 +1648,11 @@ msgstr "滚轮看远处的档位"
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
+
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/StylePopover.tsx
+msgid "点线"
+msgstr "点线"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1722,9 +1765,17 @@ msgstr "策略错误"
 msgid "管理错误类型…"
 msgstr "管理错误类型…"
 
+#: src/panels/chart/LineEndSelect.tsx
+msgid "箭头"
+msgstr "箭头"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "类型"
 msgstr "类型"
+
+#: src/panels/chart/ColorPanel.tsx
+msgid "粗细"
+msgstr "粗细"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "粘贴数据源的配置：id、name、auth，和 datasets 下每个标准数据集的 url、response_path、field_map、formats"
@@ -1733,6 +1784,15 @@ msgstr "粘贴数据源的配置：id、name、auth，和 datasets 下每个标�
 #: src/shell/AlertSettingsPage.tsx
 msgid "系统通知"
 msgstr "系统通知"
+
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/StylePopover.tsx
+msgid "线型"
+msgstr "线型"
+
+#: src/panels/chart/WidthPopover.tsx
+msgid "线宽"
+msgstr "线宽"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "绘图"
@@ -1769,6 +1829,11 @@ msgstr "自动"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
+
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/StylePopover.tsx
+msgid "虚线"
+msgstr "虚线"
 
 #. placeholder {0}: prices.message ?? ''
 #: src/panels/journal/trip-excursion-view.ts
@@ -2087,6 +2152,10 @@ msgstr "隐藏"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "预估强平价"
 msgstr "预估强平价"
+
+#: src/panels/chart/ColorPanel.tsx
+msgid "颜色"
+msgstr "颜色"
 
 #: src/ui/use-badge-names.ts
 msgid "风险警示"
