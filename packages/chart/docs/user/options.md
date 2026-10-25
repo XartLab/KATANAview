@@ -51,7 +51,7 @@
 | `intervalMs` | `null` | 周期毫秒，算倒计时用；1 秒周期时实时 K 线做补间。`null` 是没有固定周期（非时间柱）：不显示倒计时，十字线的时间带秒。 |
 | `dayBars` | `false` | 柱是日线以上的周期。日、周这些定长周期给了 `intervalMs`（≥ 一天）就知道，不用再给；月线、年线没有定长，`intervalMs` 是 `null`，要靠它说明，不然会被当成非时间柱。`true` 时：时间轴与十字线只写日期、不跟 `timeZone`（柱的时间戳是交易日的 UTC 0 点），不画时段分隔线，没有昨收。 |
 | `buttons.navigation` | `'hover'` | 图下方居中的导航按钮（缩小、放大、向左滚、向右滚、重置视图；照 TradingView 的 Canvas › Buttons）：`always` 一直显示、`hover` 指针在图上才出现、`hidden` 不在 DOM 里。放大缩小一次 1.25 倍，滚一次滚可见宽度的四分之一。 |
-| `buttons.pane` | `'hover'` | 每个副图右上角的窗格按钮（上移、下移、折叠 / 展开、最大化 / 还原）：`always`、`hover`（只出现指针所在那一格的）、`hidden`。主图没有窗格按钮。折叠与最大化的接口见 [接口参考](api-reference.md#指标)。 |
+| `buttons.pane` | `'hover'` | 每个副图右上角的窗格按钮（折叠 / 展开、最大化 / 还原，指标副图还可上移、下移）：`always`、`hover`（只出现指针所在那一格的）、`hidden`。主图没有窗格按钮。折叠与最大化的接口见 [接口参考](api-reference.md#指标)。 |
 | `timeFormat` | `{ dateFormat: 'yyyy-mm-dd', weekday: true, hours: '24' }` | 时间怎么写：`dateFormat` 是 `DATE_FORMAT_IDS` 里的 18 种之一（照 TradingView 的 Date format 下拉：`q-yy` Q3 '97、`q-yyyy`、`d-mon-yy` 29 9月 '97、`mon-yy`、`mon-d-yyyy` 9月 29, 1997、`mon-yyyy`、`mon-d`、`d-mon`、`yyyy-mm-dd`、`yy-mm-dd`、`yy/mm/dd`、`yyyy/mm/dd`、`dd-mm-yyyy`、`dd-mm-yy`、`dd/mm/yy`、`dd/mm/yyyy`、`mm/dd/yy`、`mm/dd/yyyy`；季度和只有月份的写法不写几号），`weekday` 管十字线与数据窗口的时间带不带星期（写在日期前面，如 `周四 2026-10-15 14:30`），`hours` 是 `'24'` 或 `'12'`（时间轴刻度也按它）。 |
 | `timeZone` | `'local'` | 时间刻度与十字线时间：`local` / `utc`。 |
 | `font` | `11px "Inter Variable", Inter, …` | 坐标轴与标签的字体；网页字体载完会重画并重算坐标轴宽度。 |
@@ -64,8 +64,9 @@
 |---|---|---|
 | `color` | `'#4fa3ff'` | 线、面积的颜色，也是价格轴上最新值标签的底色。 |
 | `up` / `down` | `null` / `null` | 蜡烛、美国线的涨跌色；`null` 用图的涨跌色。标签按最后一根的涨跌上色。 |
-| `priceScaleId` | `'right'` | `'left'` / `'right'` 是边：跟主价格轴（`priceScale.side`）同一边的共用主图价格轴，另一边的是副价格轴（有序列放上去才画，自己缩放）；别的 id 是叠加轴（不画坐标轴、自己缩放、上下各留 10%）。 |
-| `lastValueVisible` | `true` | 在它的价格轴（主价格轴或副价格轴）上标出最新值。叠加轴上的不标。 |
+| `pane` | `null` | `null`、空字符串或 `'main'` 画在主图；其他 id 在主图下面新开副图，同 id 的序列共用一格，id 不得与指标实例 id 重复。共用时间轴，副图用自己的常规价格轴独立缩放，忽略 `priceScaleId` 和主图的百分比 / 以 100 为基准坐标；可拖高度、折叠、最大化，不能上下换位。最后一个序列移走或移除时收掉这格。 |
+| `priceScaleId` | `'right'` | 只用于主图上的序列；`'left'` / `'right'` 是边：跟主价格轴（`priceScale.side`）同一边的共用主图价格轴，另一边的是副价格轴（有序列放上去才画，自己缩放）；别的 id 是叠加轴（不画坐标轴、自己缩放、上下各留 10%）。 |
+| `lastValueVisible` | `true` | 在序列所在窗格的价格轴上标出最新值。主图的叠加轴上不标。 |
 | `visible` | `true` | 关了不画、不算进自动缩放、不标最新值，数据照收。 |
 | `precision` | `null` | 价格小数位；`null` 从数据推断。 |
 
