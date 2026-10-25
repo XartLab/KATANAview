@@ -8,7 +8,7 @@
 
 - **数只来自平台函数。** 组件里不写死数字；还没到时显示「—」，没连接、取不到时照实写原因（例如「上游超时，60 秒后重试」「2026-10-10 不是交易日」），不放样本数据。
 - **没有下单。** 组件里的动作只有联动（换品种）与「问 Agent」。
-- **不执行代码。** 组件是 JSON，渲染端只认目录里的组件与函数。
+- **不执行命令式代码。** 组件是 JSON，渲染端只认目录里的组件与函数；变换与图里的表达式是声明式的（Vega 表达式，只经解释器求值，函数按白名单放行，没有 `eval`），见[决策记录 0039](../architecture/adr/0039-analysis-grammar-vega-lite-subset.md)。
 
 ## 在面板里用
 
@@ -18,6 +18,9 @@
 |---|---|
 | 收益与波动 | 联动品种的最新价、24 小时涨跌、区间涨跌、每根收益的波动、最大回撤，收盘价走势，每根收益的分布（大于 0 绿、小于 0 红，虚线是 0） |
 | 自选的波动与回撤 | 自选列表里每个品种的最新价、区间涨跌、每根波动、最大回撤，按波动从大到小；点一行（或选中后按回车），同一联动组的面板换到那个品种 |
+| 自选散点 | 自选列表里每个品种一个点：横轴区间涨跌，纵轴每根收益的波动 |
+| 收益分布直方图 | 联动品种每根收益的分布（分 30 格数个数）；周期在工具里用下拉切，根数在设置里 |
+| 仓位计算器 | 账户权益、风险比例、入场价、止损价四个输入，算出仓位数量、风险金额、名义价值；不需要行情，输入的值跟着面板存，刷新后还在 |
 
 设置里能改周期（默认 1 小时）和根数（默认 200，20–2000）。工具要的数据没有时面板停在空态，写明缺什么：
 要品种或自选列表的工具看有没有行情连接；用 `query` 取数据集的工具看有没有连接提供那个数据集（写出数据集的名字和提供它的连接）；
@@ -33,7 +36,7 @@
 3. 点「放到工作区」，对话面板右边会开一个分析组件面板，用的就是这份定义。定义存在这个面板的设置里，跟着工作区一起存，刷新以后还在。
    它的数照样由平台函数按联动组的品种现算。工具条上换成内置工具，这份定义就清掉了。
 
-Agent 交的只是建议：不点就不会生效，组件里也没有下单动作。开发时可以连「模拟 Agent」，话里写「工具」两个字，它会按脚本交一份。
+Agent 交的只是建议：不点就不会生效，组件里也没有下单动作。开发时可以连「模拟 Agent」，话里写「工具」两个字，它会按脚本交一份；写「散点」会交一个带 `Plot` 与 `transform` 的。
 存成「我的工具」（改名、删、导出导入）还没做（#182）。
 
 ## 定义的格式
@@ -55,7 +58,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 
 - 组件平铺、按 `id` 引用，`id` 为 `root` 的是根。
 - 属性可以写字面量、数据路径（`{ "path": "/symbol" }`）或函数调用（`{ "call": "…", "args": { … } }`），函数调用可以套函数调用。
-- 数据模型里放参数，不放数据。下面几项由面板写，定义里写了也会被盖掉：
+- 数据模型里放参数，不放数据。下面前四项由面板写，定义里写了也会被盖掉；`/params` 是输入控件的，定义只带默认值：
 
 | 路径 | 内容 |
 |---|---|
@@ -63,6 +66,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `/watchlist` | 工具条上选的自选列表里的品种 |
 | `/interval` | 设置里的周期（`M5`、`H1`、`D` 这样的写法） |
 | `/count` | 设置里的根数 |
+| `/params/<名字>` | 工具自己的输入控件的值：定义的 `dataModel.params` 给默认值，用户改了存进面板设置 |
 
 渲染之前先校验，不合规的整份不画、列出原因：目录外的组件、读数 / 表格 / 走势 / 分布显示的数不是平台函数调用（写死或绑到数据模型）、没有根、引用了不存在的子组件、`id` 重复、任何地方出现网址、超过 64 000 个字符或 200 个组件。
 
@@ -78,6 +82,9 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `Histogram` | `values`、`bins`（默认 30）、`signed`、`format`、`label` | 等宽分组；`signed` 时按正负上色并标出 0 |
 | `Badge` | `text`、`tone`（`neutral` / `up` / `down` / `warn`） | 小牌子；意思写在字里，颜色只是辅助 |
 | `Button` | `label`、`action` | `functionCall` 调本地函数（如 `link`），`event` 把一句话交给 Agent |
+| `Plot` | `spec`、`data`、`params`（可选）、`label`（可选） | 图形语法视图，见下面「图、变换与输入控件」 |
+| `NumberInput` | `label`、`value`、`min`、`max`、`step`、`unit` | 数字框；`value` 绑 `{ "path": "/params/名字" }` |
+| `Select` | `label`、`value`、`options`（`value` 与 `label`） | 下拉；`value` 绑 `{ "path": "/params/名字" }` |
 
 数字的写法（`format`）：`price` 价格（照大小给位数）、`percent` 百分比（值是小数，0.025 写成 +2.50%，默认带正负号并上色）、
 `number` 一般数字（默认两位小数）、`compact` 紧凑（1.2K、3.4M）、`auto` 照大小挑（一百万以上紧凑写，以下按价格写）、
@@ -86,6 +93,31 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 **表格自动出列。** `Table` 不写 `columns`、`rows` 绑 `query` 的结果时，按数据集的字段说明出列：表头是字段的名字，有单位的带在括号里
 （`Price (CNY)`）；百分比按 `percent` 写，名字里带 change 的（涨跌幅）带正负号并上色，换手、振幅这类不带；时间按 `time` 写；其余数按 `auto` 写。
 取不到时表头照样在，表身一行写原因。
+
+## 图、变换与输入控件
+
+试行（[决策记录 0039](../architecture/adr/0039-analysis-grammar-vega-lite-subset.md)，#1026，MVP 后复核）。语法用 [Vega-Lite](https://vega.github.io/vega-lite/)（BSD-3-Clause）的子集。
+
+**`transform`** 把别的函数的输出变成一张新表。`input` 是 `query` 的表、`stats` 的行，或 `closes` 这样的一列数（转成 `{ i, value }` 行，`i` 从 0 起）；
+`steps` 是 Vega-Lite 的 transform 数组，只许 `filter`、`calculate`、`aggregate`、`window`、`bin`、`timeUnit`、`fold`、`pivot`。
+表达式写 Vega 表达式（`datum.列名`），只许数学、字符串、日期、格式函数和 `if`；不许读别的数据集（`data()`）、取时钟（`now()`）、调方法（`datum.x.toFixed()`）。
+`params` 写 `{ "path": "/params" }`，输入控件的值就能在表达式里按名字用（`datum.value * risk`）。
+
+**`Plot`** 的 `spec` 是 Vega-Lite 规格：`data` 只写 `{ "name": "…" }`，名字在 Plot 的 `data` 属性里映射到平台函数的输出：
+
+```json
+{ "id": "plot", "component": "Plot",
+  "spec": { "data": { "name": "rows" }, "mark": "point",
+            "encoding": { "x": { "field": "change", "type": "quantitative" }, "y": { "field": "volatility", "type": "quantitative" } } },
+  "data": { "rows": { "call": "stats", "args": { "symbols": { "path": "/watchlist" }, "interval": { "path": "/interval" }, "count": { "path": "/count" } } } } }
+```
+
+标记只许 `point`、`line`、`area`、`bar`、`rect`、`rule`、`tick`、`text`、`arc`、`boxplot`、`errorband`、`errorbar`；可以用 `layer`（最多 8 层）、`hconcat` / `vconcat` / `concat`、`facet`、`repeat`。
+一律拒绝（整份不画，报错带 JSON Pointer 路径）：写死的数据（`data.values`、`data.url`、`data.sequence`、`datasets`）、`image` 标记、`href`、`usermeta`、`config`、`background`、选择（`selection`、`params` 里的 `select`）、绑到页面控件的参数（`params` 里的 `bind`）。
+`params` 只许 `name`、`value`、`expr`；Plot 的 `params` 属性写 `{ "path": "/params" }` 后，规格里同名的参数跟着输入控件变。每个数据输入最多 5 万行。图用 canvas 画，颜色取自主题（前景、背景、网格、强调色，分类色用系列色），换主题时重画；这一版没有悬停提示。
+
+**输入控件**（`NumberInput`、`Select`）的值写在数据模型的 `/params/<名字>`，默认值写在定义的 `dataModel.params` 里（定义只带默认值）。函数参数写 `{ "path": "/params/名字" }`，
+变换表达式按名字用，`Plot` 的 `params` 读整份 `/params`。用户改过的值存在面板的设置里（换工具时清掉），下次建工具时盖在默认值上。
 
 ## 函数
 
@@ -103,6 +135,8 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `maxDrawdown` | `values`（价格） | 从此前最高点跌下去最深的一次，负的小数 |
 | `correlation` | `a`、`b` | 皮尔逊相关，按末尾对齐；比较两个品种时传收益 |
 | `last` / `change` | `values` | 最后一个数 / 从第一个到最后一个的涨跌 |
+| `transform` | `input`、`steps`、`params`（可选） | 表进表出的变换，见下面「图、变换与输入控件」；结果是 `{ fields, rows }` |
+| `field` | `table`、`column`、`row`（可选，从 0 起，负数从末尾数，默认 0） | 从一张表里取一个数，给 `Readout` 用 |
 | `link` | `symbol` | 同一联动组的面板换到这个品种；只在用户点了以后调 |
 
 纯计算（收益、标准差、波动、回撤、相关、分组）不碰网络、时钟、存储，金样例在 `src/analysis/calc.vectors.json`。

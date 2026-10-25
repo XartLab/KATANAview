@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Charts and inputs in analysis tools.** Analysis tools can now draw scatter plots and histograms from the data they read, run filters and calculations over a table first, and show number and dropdown inputs whose values are saved with the panel. Three new built-in tools use them: a watchlist scatter (move against volatility), a return-distribution histogram with a period dropdown, and a position-size calculator from account equity, risk, entry and stop that needs no market connection. Tools an Agent hands over in chat can use charts and inputs too."
+time: 2026-10-26T19:00:00Z
