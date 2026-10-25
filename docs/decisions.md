@@ -1401,3 +1401,8 @@
 
 - 面板目录「工具」组删掉「喊单」（OpenMarket Calls / Top Callers）与「直播」（OpenMarket Go live）两个未实装占位。
 - 理由：KatanaConsole 是开源项目，不做依附参照产品自己社区与账户生态的功能。对齐表 OpenMarket 的 C69、$13、X06 改为「不做」。
+
+## 2026-10-26 · 分析组件加一套语法（试行）
+
+- 用户定：#1016 的设计先当 MVP，做 #1026 这条竖切（transform + Plot + 输入控件 + 三个示例工具），拿真需求试过再定 #1017–#1025 哪些照做、哪些改。
+- 语法用 Vega-Lite 子集；Agent 可以写声明式表达式（解释器求值，函数白名单），数据仍只从平台函数进。决策记录 [0039](architecture/adr/0039-analysis-grammar-vega-lite-subset.md)（试行，MVP 后复核），修订 0011。

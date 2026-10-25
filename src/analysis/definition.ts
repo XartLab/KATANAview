@@ -2,6 +2,9 @@
 // 分析组件的定义：A2UI 1.0 的组件清单（平铺、按 id 引用、id 为 root 的是根）加初始的数据模型（决策记录 0011）。
 // 内置工具、Agent 给的、存下来的都是这个形状。渲染前先在这里挑一遍错，挑出来的不进渲染：
 // 渲染器对这些情况只画一行英文的红字，说不清是哪一个组件错了。
+import { HEADLINE_FORMATS, HEADLINE_TONES } from './headline'
+import { checkPlotSpec } from './plot-spec'
+import { checkSteps } from './transform-steps'
 
 export type AnalysisComponent = { id: string; component: string } & Record<string, unknown>
 
@@ -25,11 +28,15 @@ export const COMPONENT_NAMES: readonly string[] = [
   'Column',
   'Row',
   'Text',
+  'Headline',
   'Readout',
   'Table',
   'Sparkline',
   'Histogram',
   'Badge',
+  'Plot',
+  'NumberInput',
+  'Select',
   'Button',
 ]
 
@@ -66,6 +73,90 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
 const childIds = (component: AnalysisComponent): string[] =>
   Array.isArray(component.children) ? component.children.filter((id): id is string => typeof id === 'string') : []
 
+/**
+ * 函数调用里能在定义阶段查的：transform 的步骤（写成字面量时）按白名单挑一遍，报错带 JSON Pointer。
+ * 步骤如果是别的函数给的（路径或调用），就留给运行时：transform 开头也会再查一遍。
+ */
+function checkCalls(value: unknown, pointer: string): string[] {
+  if (Array.isArray(value)) return value.flatMap((item, i) => checkCalls(item, `${pointer}/${i}`))
+  if (!isObject(value)) return []
+  const problems: string[] = []
+  if (value.call === 'transform' && isObject(value.args) && Array.isArray(value.args.steps))
+    problems.push(...checkSteps(value.args.steps, `${pointer}/args/steps`))
+  for (const key of Object.keys(value)) problems.push(...checkCalls(value[key], `${pointer}/${key}`))
+  return problems
+}
+
+const PARAM_PATH = /^\/params\/([A-Za-z_$][\w$]*)$/
+
+/**
+ * Plot：spec 过白名单；data 的每一项都来自平台函数；规格里用到的每个 data.name 在 data 里有对应；
+ * params（可选）写成数据路径 { path: "/params" }，输入控件的值才能进图。
+ */
+function checkPlot(item: AnalysisComponent, pointer: string): string[] {
+  const problems: string[] = []
+  const check = checkPlotSpec(item.spec, `${pointer}/spec`)
+  problems.push(...check.problems)
+  const data = item.data
+  if (!isObject(data) || Object.keys(data).length === 0)
+    problems.push(
+      `${pointer}/data：要把规格里的 data.name 映射到平台函数，如 { "rows": { "call": "stats", "args": … } }`,
+    )
+  else {
+    for (const [name, given] of Object.entries(data))
+      if (!isObject(given) || typeof given.call !== 'string')
+        problems.push(`${pointer}/data/${name}：要来自平台函数（{ "call": … }），不能写死或绑到数据模型`)
+    for (const name of check.dataNames)
+      if (!(name in data)) problems.push(`${pointer}/data：规格用了 data.name "${name}"，这里没有给它的平台函数`)
+  }
+  if (item.params !== undefined && !(isObject(item.params) && item.params.path === '/params'))
+    problems.push(`${pointer}/params：写成 { "path": "/params" }，输入控件的值才会进图`)
+  return problems
+}
+
+/** Headline：parts 是一列，每项是文字（句式），或 { value, format?, tone? }，value 只能来自平台函数（跟 Readout 的 value 一样）。 */
+function checkHeadline(item: AnalysisComponent, pointer: string): string[] {
+  if (!Array.isArray(item.parts) || item.parts.length === 0)
+    return [`${pointer}/parts：要是一列：文字，或 { "value": 平台函数的调用, "format": "percent" }`]
+  const problems: string[] = []
+  for (const [i, part] of item.parts.entries()) {
+    const at = `${pointer}/parts/${i}`
+    if (typeof part === 'string') continue
+    if (!isObject(part)) problems.push(`${at}：要是文字，或 { "value": 平台函数的调用, "format": … }`)
+    else {
+      if (!isObject(part.value) || typeof part.value.call !== 'string')
+        problems.push(`${at}/value：要来自平台函数（{ "call": … }），不能写死或绑到数据模型`)
+      if (part.format !== undefined && !(HEADLINE_FORMATS as readonly unknown[]).includes(part.format))
+        problems.push(`${at}/format：可用 ${HEADLINE_FORMATS.join('、')}`)
+      if (part.tone !== undefined && !(HEADLINE_TONES as readonly unknown[]).includes(part.tone))
+        problems.push(`${at}/tone：可用 ${HEADLINE_TONES.join('、')}`)
+      for (const key of Object.keys(part))
+        if (!['value', 'format', 'tone', 'digits', 'signed'].includes(key))
+          problems.push(`${at}/${key}：没有这个键，可用 value、format、tone、digits、signed`)
+    }
+  }
+  return problems
+}
+
+/** 输入控件：值绑在 /params/<名字> 上，数据模型的 params 里要有它的默认值（数、选项之一）。 */
+function checkInput(item: AnalysisComponent, dataModel: unknown): string[] {
+  const path = isObject(item.value) ? item.value.path : undefined
+  const name = typeof path === 'string' ? PARAM_PATH.exec(path)?.[1] : undefined
+  if (!name) return [`组件 ${item.id} 的 value 要绑到 { "path": "/params/名字" }：输入控件的值写在 /params 下`]
+  const params = isObject(dataModel) && isObject(dataModel.params) ? dataModel.params : {}
+  const given = params[name]
+  if (item.component === 'NumberInput')
+    return typeof given === 'number' && Number.isFinite(given)
+      ? []
+      : [`组件 ${item.id}：dataModel.params.${name} 要有一个数作默认值`]
+  const options = Array.isArray(item.options)
+    ? item.options.flatMap((option) => (isObject(option) && typeof option.value === 'string' ? [option.value] : []))
+    : []
+  return typeof given === 'string' && options.includes(given)
+    ? []
+    : [`组件 ${item.id}：dataModel.params.${name} 要是 options 里某一项的 value 作默认值`]
+}
+
 /** names：目录里的组件名。 */
 export function checkDefinition(value: unknown, names: readonly string[] = COMPONENT_NAMES): DefinitionCheck {
   if (!isObject(value)) return { ok: false, problems: ['定义要是一个对象：{ title, components, dataModel }'] }
@@ -87,6 +178,10 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     ids.add(item.id)
     if (typeof item.component !== 'string' || !names.includes(item.component))
       problems.push(`组件 ${item.id} 的类型不在目录里：${String(item.component)}`)
+    if (item.component === 'Headline') problems.push(...checkHeadline(item as AnalysisComponent, `/components/${i}`))
+    if (item.component === 'Plot') problems.push(...checkPlot(item as AnalysisComponent, `/components/${i}`))
+    if (item.component === 'NumberInput' || item.component === 'Select')
+      problems.push(...checkInput(item as AnalysisComponent, value.dataModel))
     for (const prop of DATA_PROPS[String(item.component)] ?? []) {
       const given = item[prop]
       if (!isObject(given) || typeof given.call !== 'string')
@@ -99,6 +194,7 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     for (const child of childIds(item as AnalysisComponent))
       if (!ids.has(child)) problems.push(`组件 ${item.id} 引用了不存在的子组件：${child}`)
   }
+  for (const [i, item] of (components ?? []).entries()) problems.push(...checkCalls(item, `/components/${i}`))
   if (strings(value).some((text) => URL.test(text)))
     problems.push('定义里有网址：分析组件不取外部地址，数据只走平台函数')
   return problems.length ? { ok: false, problems } : { ok: true, definition: value as AnalysisDefinition }
@@ -118,6 +214,22 @@ export function boundKeys(definition: AnalysisDefinition): Set<string> {
   }
   walk(definition.components)
   return keys
+}
+
+/** 定义里用到的平台函数名：面板据此知道这份定义要不要行情（用了 quote、closes、stats 才要连接）。 */
+export function boundCalls(definition: AnalysisDefinition): Set<string> {
+  const calls = new Set<string>()
+  const walk = (value: unknown) => {
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item)
+      return
+    }
+    if (!isObject(value)) return
+    if (typeof value.call === 'string') calls.add(value.call)
+    for (const key of Object.keys(value)) walk(value[key])
+  }
+  walk(definition.components)
+  return calls
 }
 
 /** 定义里 query 取的数据集（写成字面量的那些）：面板按它看有没有连接提供（#442）。 */

@@ -68,6 +68,9 @@
     "react-aria-components": "1.21.1",
     "react-dom": "^19.3.0",
     "three": "0.186.1",
+    "vega": "6.4.0",
+    "vega-interpreter": "2.3.2",
+    "vega-lite": "6.5.0",
     "zod": "3.25.76"
   },
   "devDependencies": {

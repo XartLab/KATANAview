@@ -106,6 +106,11 @@ named in [`packages/chart/NOTICE`](packages/chart/NOTICE). The chat panel is dra
 zustand and others). The date and time inputs use `react-aria-components` and `@internationalized/date` (Apache-2.0,
 Copyright Adobe), which bring `react-aria`, `react-stately`, `@react-types/shared`, the other `@internationalized` packages and `@swc/helpers`.
 
+The analysis components draw charts and run data transforms with `vega` 6.4.0, `vega-lite` 6.5.0 and `vega-interpreter` 2.3.2
+(BSD-3-Clause, Copyright (c) 2015-2026 University of Washington Interactive Data Lab and Vega contributors), which bring the
+other `vega-*` packages (BSD-3-Clause) and the `d3-*` packages (ISC, `d3-ease` BSD-3-Clause). They load only when an analysis panel
+is opened. Expressions are evaluated by `vega-interpreter`, not by `eval`.
+
 The web edition's program is a Node.js single executable: it carries the Node.js runtime (MIT, with the licenses of
 the libraries Node.js bundles), whose license text ships next to it as `LICENSE.node.txt`, and the local service's
 dependencies, among them `sirv` (MIT) for serving the interface.

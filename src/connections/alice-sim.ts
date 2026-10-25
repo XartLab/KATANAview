@@ -12,7 +12,7 @@ import { AliceMissing, withoutBrief } from './alice'
 
 // 模拟 Agent：在内存里照 OpenAlice 的 Web 对话接口回话，只给开发服务器里用（打包出来的构建里没有，决策记录 0009）。
 // 回话按脚本走，用来把对话面板的每种样子走一遍：思考、工具调用与结果、流式写字、要人回答的权限卡、停止。
-// 话里写明是模拟的，不编行情数字。话里提到「工具」时交一份分析工具（#182）：数都由平台函数现算，定义里没有数字。
+// 话里写明是模拟的，不编行情数字。话里提到「工具」时交一份分析工具（#182）、提到「散点」时交一个带 Plot 的（#1026）：数都由平台函数现算，定义里没有数字。
 
 /** 排一个以后的回调，返回取消函数；测试里换成手动拨的。 */
 export type SimSchedule = (ms: number, run: () => void) => () => void
@@ -78,6 +78,49 @@ const TOOL_REPLY = [
   '',
   '```a2ui',
   JSON.stringify(SIM_TOOL, null, 2),
+  '```',
+]
+
+// 画图（决策记录 0039，#1026）：问「散点」时交一个 Plot 工具——自选里每个品种的区间涨跌对波动，横轴再按绝对值筛一遍（transform）。
+const SIM_PLOT_TOOL = {
+  title: '自选涨跌与波动散点',
+  components: [
+    { id: 'root', component: 'Column', children: ['plot', 'note'] },
+    {
+      id: 'plot',
+      component: 'Plot',
+      label: '自选涨跌对波动的散点',
+      spec: {
+        data: { name: 'rows' },
+        mark: 'point',
+        encoding: {
+          x: { field: 'pct', type: 'quantitative', axis: { title: '区间涨跌（%）' } },
+          y: { field: 'volatility', type: 'quantitative', axis: { title: '每根波动', format: '%' } },
+          detail: { field: 'symbol', type: 'nominal' },
+        },
+      },
+      data: {
+        rows: {
+          call: 'transform',
+          args: {
+            input: {
+              call: 'stats',
+              args: { symbols: { path: '/watchlist' }, interval: { path: '/interval' }, count: { path: '/count' } },
+            },
+            steps: [{ calculate: 'datum.change * 100', as: 'pct' }],
+          },
+        },
+      },
+    },
+    { id: 'note', component: 'Text', variant: 'note', text: '模拟 Agent 按脚本交的散点；数都按自选列表现算。' },
+  ],
+}
+
+const PLOT_REPLY = [
+  '这是**模拟 Agent** 按脚本交的一个散点：自选里每个品种一个点，横轴是区间涨跌（百分数），纵轴是每根收益的波动。按你的话现做图要连上本机的 OpenAlice。',
+  '',
+  '```a2ui',
+  JSON.stringify(SIM_PLOT_TOOL, null, 2),
   '```',
 ]
 
@@ -162,7 +205,15 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
     const at = Date.now()
     // 按用户自己写的那部分走脚本：第一句话后面附的说明里也有「工具」「指标」这些字。
     const said = withoutBrief(prompt)
-    const reply = (said.includes('指标') ? SCRIPT_REPLY : said.includes('工具') ? TOOL_REPLY : REPLY).join('\n')
+    const reply = (
+      said.includes('指标')
+        ? SCRIPT_REPLY
+        : said.includes('散点')
+          ? PLOT_REPLY
+          : said.includes('工具')
+            ? TOOL_REPLY
+            : REPLY
+    ).join('\n')
     state.messages.push({ role: 'user', content: prompt, timestamp: at })
     state.phase = 'working'
     bump(state)

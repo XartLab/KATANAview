@@ -20,6 +20,17 @@ const AnalysisSurface = lazy(() =>
   import('../../analysis/AnalysisSurface').then((module) => ({ default: module.AnalysisSurface })),
 )
 
+const parseParams = (text: unknown): Record<string, unknown> => {
+  try {
+    const value: unknown = JSON.parse(typeof text === 'string' && text ? text : '{}')
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {}
+  } catch {
+    return {}
+  }
+}
+
 export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
@@ -53,6 +64,11 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
     [connections, choices, service],
   )
+  // 输入控件的值：存在设置里的 JSON，建工具时读一次（AnalysisSurface 里和定义的默认值合并）；用户改了写回设置。
+  const saved = useMemo(() => parseParams(ctx.settings.params), [ctx.settings.params])
+  const saveParams = (params: Record<string, unknown>) => {
+    dispatch.current({ type: 'set', key: 'params', value: JSON.stringify(params) })
+  }
   const data = useMemo(
     () => ({
       symbol: ctx.instance.symbol,
@@ -106,7 +122,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
       </PanelState>
     )
   }
-  const needsFeed = keys.has('symbol') || keys.has('watchlist') || tool.datasets.size === 0
+  const needsFeed = keys.has('symbol') || keys.has('watchlist') || tool.feed
   if (needsFeed && !anyConnected(connections)) {
     return (
       <PanelState
@@ -136,7 +152,14 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   }
   return (
     <Suspense fallback={<PanelState tag="加载中" title="正在载入分析组件" />}>
-      <AnalysisSurface key={replay?.session ?? ''} definition={tool.definition} env={env} data={data} />
+      <AnalysisSurface
+        key={replay?.session ?? ''}
+        definition={tool.definition}
+        env={env}
+        data={data}
+        params={saved}
+        onParams={saveParams}
+      />
     </Suspense>
   )
 }

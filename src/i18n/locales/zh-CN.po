@@ -826,6 +826,10 @@ msgstr "图上没有指标。"
 msgid "图上没有绘图。"
 msgstr "图上没有绘图。"
 
+#: src/analysis/views/PlotView.tsx
+msgid "图表"
+msgstr "图表"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "图表 {index}"
 msgstr "图表 {index}"
