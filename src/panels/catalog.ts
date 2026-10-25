@@ -71,8 +71,6 @@ export const CATALOG: readonly CatalogEntry[] = [
   separator,
   group('工具', [
     om('hyperliquid', 'Hyperliquid 视图', 'OpenMarket Panels › Tools › Hyperliquid View', ['crypto']),
-    om('calls', '喊单', 'OpenMarket Panels › Tools › Calls'),
-    om('goLive', '直播', 'OpenMarket Panels › Tools › Go live'),
     atasHelp('logs', '日志', 'ATAS X Menu › Help › Logs'),
   ]),
   group('面板', [
