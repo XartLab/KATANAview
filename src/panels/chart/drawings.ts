@@ -128,7 +128,20 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
       { id: 'highlight-x', name: '时间带高亮', kind: 'highlight-x' },
     ],
   },
-  { id: 'text', name: '文本', icon: Type, tools: [{ id: 'text', name: '文本', kind: 'text' }] },
+  {
+    id: 'text',
+    name: '文本',
+    icon: Type,
+    tools: [
+      { id: 'text', name: '文本', kind: 'text' },
+      { id: 'note', name: '便签', kind: 'note' },
+      { id: 'callout', name: '标注气泡', kind: 'callout' },
+      { id: 'comment', name: '评论', kind: 'comment' },
+      { id: 'pin', name: '图钉', kind: 'pin' },
+      { id: 'signpost', name: '路标', kind: 'signpost' },
+      { id: 'price-note', name: '价格便签', kind: 'price-note' },
+    ],
+  },
 ]
 
 export const MEASURE_GROUP: DrawingGroup = {

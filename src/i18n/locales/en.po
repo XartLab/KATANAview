@@ -442,6 +442,10 @@ msgstr "Spread {spread}"
 msgid "价格"
 msgstr "Price"
 
+#: src/panels/chart/drawing-text.ts
+msgid "价格便签"
+msgstr "Price note"
+
 #: src/panels/order-ticket/TicketEstimate.tsx
 msgid "估算"
 msgstr "Estimate"
@@ -449,6 +453,10 @@ msgstr "Estimate"
 #: src/panels/order-ticket/TicketEstimate.tsx
 msgid "估算，不是成交价"
 msgstr "Estimate, not the fill price"
+
+#: src/panels/chart/drawing-text.ts
+msgid "便签内容"
+msgstr "Add text"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/shell/CustomSourceEditor.tsx
@@ -854,6 +862,10 @@ msgstr "Enter a stop loss price, or turn stop loss off"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "填止盈价，或者关掉止盈"
 msgstr "Enter a take profit price, or turn take profit off"
+
+#: src/panels/chart/drawing-text.ts
+msgid "备注"
+msgstr "Note"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
@@ -1300,6 +1312,10 @@ msgstr "Quantity · {0}"
 msgid "敲数字改周期，直接打字搜品种，右键打开菜单"
 msgstr "Type a number to change the interval, type to search a symbol, right-click for the menu"
 
+#: src/panels/chart/drawing-text.ts
+msgid "文字"
+msgstr "Text"
+
 #: src/panels/chart/object-rows.ts
 msgid "新价格坐标轴"
 msgstr "New price scale"
@@ -1404,6 +1420,10 @@ msgstr "Stop orders can't carry take profit or stop loss (as in TradingView). Dr
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "条件单类型"
 msgstr "Stop order type"
+
+#: src/panels/chart/drawing-text.ts
+msgid "标注内容"
+msgstr "Callout"
 
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
@@ -1846,6 +1866,10 @@ msgstr "Order type"
 msgid "设{label}"
 msgstr "Set {label}"
 
+#: src/panels/chart/drawing-text.ts
+msgid "评论"
+msgstr "Comment"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "试取一次"
 msgstr "Try once"
@@ -1900,6 +1924,10 @@ msgstr "System"
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "System uses your browser's language and falls back to Chinese when it isn't supported. Switching doesn't reload the page."
+
+#: src/panels/chart/drawing-text.ts
+msgid "路标"
+msgstr "Signpost"
 
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"

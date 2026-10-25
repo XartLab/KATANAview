@@ -70,7 +70,7 @@ function scope(ctx: CanvasRenderingContext2D): PrimitiveScope {
 
 function setup() {
   const changes: (readonly Drawing[])[] = []
-  const texts: { drawing: Drawing; at: { x: number; y: number } }[] = []
+  const texts: { drawing: Drawing; at: { x: number; y: number }; created: boolean }[] = []
   const tables: { cell: [number, number]; box: { left: number; top: number; width: number; height: number } }[] = []
   const selections: (readonly string[])[] = []
   let done = 0
@@ -79,7 +79,7 @@ function setup() {
     onToolDone: () => done++,
     timeZone: () => 'UTC',
     onSelect: (ids) => selections.push(ids),
-    onTextEdit: (drawing, at) => texts.push({ drawing, at }),
+    onTextEdit: (drawing, at, created) => texts.push({ drawing, at, created }),
     onTableEdit: (_drawing, cell, box) => tables.push({ cell, box }),
   })
   const { ctx, calls } = recorder()
@@ -631,6 +631,7 @@ describe('文字、表格、图片', () => {
     expect(texts).toHaveLength(1)
     expect(texts[0].at).toEqual({ x: 100, y: 300 })
     expect(texts[0].drawing.kind).toBe('text')
+    expect(texts[0].created).toBe(true)
     layer.setText(texts[0].drawing.id, '你好')
     expect(layer.drawings()[0].text).toBe('你好')
     expect(changes.at(-1)?.[0].text).toBe('你好')
@@ -646,6 +647,7 @@ describe('文字、表格、图片', () => {
     paint()
     expect(layer.doubleClick({ x: 101, y: 300 })).toBe(true)
     expect(texts).toHaveLength(1)
+    expect(texts[0].created).toBe(false)
     layer.setTool('trend-line')
     layer.click({ x: 300, y: 100 })
     layer.click({ x: 500, y: 100 })

@@ -1354,6 +1354,36 @@
   position: absolute;
   inset: 0;
 }
+/* 图上的行内编辑框（文字类图形、表格单元格，#1038）：盖在图上，只有框自己接指针。 */
+.kc-drawing-edits {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.kc-drawing-text-edit {
+  position: absolute;
+  z-index: 6;
+  min-width: 96px;
+  max-width: min(360px, 90%);
+  margin: 0;
+  padding: 4px 6px;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  background: var(--bg-300);
+  border: 1px solid var(--signal-blue);
+  border-radius: 4px;
+  color: var(--ink-100);
+  caret-color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  line-height: 16px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+  pointer-events: auto;
+}
+.kc-drawing-text-edit::placeholder {
+  color: var(--ink-300);
+}
 .kc-chart-main.is-live {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto auto;

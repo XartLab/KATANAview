@@ -68,6 +68,8 @@ import { useLegendBox } from './legend-box'
 import { liveCharts } from './live-charts'
 import { useShowRange } from './use-show-range'
 import { HIT_PIXELS, hitsBar, hitsLastPriceLine } from './settings-hit'
+import { DrawingTextEdit } from './DrawingTextEdit'
+import { textHint } from './drawing-text'
 import { useDrawings, type ArmedDrawing } from './use-drawings'
 import { useGroupSync } from './use-group-sync'
 import { volume24h, type Volume24h } from './volume-24h'
@@ -546,7 +548,7 @@ export function LiveChart({
   }, [api])
 
   useAlertLines(api, symbol, ctx.openDialog)
-  useDrawings(api, ctx, symbol, zone, armed, onToolDone)
+  const edits = useDrawings(api, ctx, symbol, zone, armed, onToolDone)
   useSettingsOnDoubleClick(api, ctx)
   useReplayLine(api, ctx)
   useReplayClock(api, ctx.instance.id)
@@ -557,6 +559,17 @@ export function LiveChart({
   return (
     <>
       <div ref={host} className="kc-live-chart" />
+      {edits.text && (
+        <div className="kc-drawing-edits">
+          <DrawingTextEdit
+            key={edits.text.id}
+            at={edits.text.at}
+            initial={edits.text.before}
+            hint={textHint(edits.text.kind)}
+            onEnd={edits.endText}
+          />
+        </div>
+      )}
       <TradeOverlay api={api} ctx={ctx} symbol={symbol} />
       <TradePlus api={api} ctx={ctx} />
     </>

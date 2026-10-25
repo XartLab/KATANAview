@@ -442,6 +442,10 @@ msgstr "价差 {spread}"
 msgid "价格"
 msgstr "价格"
 
+#: src/panels/chart/drawing-text.ts
+msgid "价格便签"
+msgstr "价格便签"
+
 #: src/panels/order-ticket/TicketEstimate.tsx
 msgid "估算"
 msgstr "估算"
@@ -449,6 +453,10 @@ msgstr "估算"
 #: src/panels/order-ticket/TicketEstimate.tsx
 msgid "估算，不是成交价"
 msgstr "估算，不是成交价"
+
+#: src/panels/chart/drawing-text.ts
+msgid "便签内容"
+msgstr "便签内容"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/shell/CustomSourceEditor.tsx
@@ -854,6 +862,10 @@ msgstr "填止损价，或者关掉止损"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "填止盈价，或者关掉止盈"
 msgstr "填止盈价，或者关掉止盈"
+
+#: src/panels/chart/drawing-text.ts
+msgid "备注"
+msgstr "备注"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
@@ -1300,6 +1312,10 @@ msgstr "数量 · {0}"
 msgid "敲数字改周期，直接打字搜品种，右键打开菜单"
 msgstr "敲数字改周期，直接打字搜品种，右键打开菜单"
 
+#: src/panels/chart/drawing-text.ts
+msgid "文字"
+msgstr "文字"
+
 #: src/panels/chart/object-rows.ts
 msgid "新价格坐标轴"
 msgstr "新价格坐标轴"
@@ -1404,6 +1420,10 @@ msgstr "条件单不带止盈止损（照 TradingView）；成交后从图上持
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "条件单类型"
 msgstr "条件单类型"
+
+#: src/panels/chart/drawing-text.ts
+msgid "标注内容"
+msgstr "标注内容"
 
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
@@ -1846,6 +1866,10 @@ msgstr "订单类型"
 msgid "设{label}"
 msgstr "设{label}"
 
+#: src/panels/chart/drawing-text.ts
+msgid "评论"
+msgstr "评论"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "试取一次"
 msgstr "试取一次"
@@ -1900,6 +1924,10 @@ msgstr "跟随系统"
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
+
+#: src/panels/chart/drawing-text.ts
+msgid "路标"
+msgstr "路标"
 
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
