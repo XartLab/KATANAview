@@ -49,7 +49,12 @@ export function useDrawings(
       const main = api.panes()[0]
       if (main && event.pane === main.id) primitive.click({ x: event.x, y: event.y - main.top })
     })
+    const stopDouble = api.subscribeDblClick((event) => {
+      const main = api.panes()[0]
+      if (main && event.pane === main.id) primitive.doubleClick({ x: event.x, y: event.y - main.top })
+    })
     return () => {
+      stopDouble()
       stop()
       detach()
       detachDrawingLayer(id, primitive)
@@ -60,6 +65,10 @@ export function useDrawings(
   useEffect(() => {
     layer.current?.setTool(armed?.kind ?? null, (armed?.sticky ?? false) || keepTool)
   }, [api, armed, keepTool])
+  const magnet = ctx.settings.magnet
+  useEffect(() => {
+    layer.current?.setMagnet(magnet === 'weak' || magnet === 'strong' ? magnet : 'off')
+  }, [api, symbol, magnet])
   const hidden = ctx.settings.hideDrawings === true
   const locked = ctx.settings.lockDrawings === true
   useEffect(() => {
