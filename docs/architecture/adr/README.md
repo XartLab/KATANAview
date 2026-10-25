@@ -55,3 +55,4 @@
 | [0036](./0036-indicator-scripts-compile-to-wasm.md) | 指标脚本编译成 WASM，按根推进，只碰得到递进去的数 | 已采纳 |
 | [0037](./0037-workbench-is-a-host.md) | 工作台是宿主：照 Tern 的产品理念定 Agent 与扩展的位置；界面类的「先问」改成试穿 | 已采纳 |
 | [0038](./0038-agents-are-deployed-separately-and-connect-by-protocol.md) | Agent 接入：OpenAlice 原样用、不改不 fork；工具经 Agent CLI 自己的用户级 MCP 进去；我们只做一层薄的连接 | 已采纳 |
+| [0039](./0039-analysis-grammar-vega-lite-subset.md) | 分析组件加一套语法：Vega-Lite 子集的变换与图，Agent 可以写声明式表达式（试行，MVP 后复核） | 试行 |
