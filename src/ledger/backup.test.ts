@@ -87,6 +87,96 @@ async function populate(ledger: Ledger) {
     } as never,
     'ui',
   )
+  // 意图、策略版本、账户快照、对账记录（#429）：意图指着策略版本，委托指着意图
+  const version = ledger.action(
+    {
+      type: 'strategyVersion.add',
+      account: id,
+      versions: [
+        {
+          strategyId: 'grid1',
+          engine: 'nautilus',
+          fingerprint: 'abcdef0123456789',
+          params: { n: '5' },
+          firstSeenAt: T0,
+        },
+      ],
+    },
+    'ui',
+  ) as { id: string }
+  const intent = ledger.action(
+    {
+      type: 'intent.add',
+      account: id,
+      intents: [
+        {
+          instrument: BTC_PERP.ref,
+          time: T0,
+          by: 'strategy',
+          strategyId: 'grid1',
+          strategyVersionId: version.id,
+          verdict: 'allowed',
+          rulesHit: ['max-position'],
+          request: { side: 'buy', type: 'limit', qty: '1', price: '99', stopPrice: null, reduceOnly: false },
+          arrival: { time: T0, bid: '98.9', ask: '99.1', last: '99', source: 'book' },
+          plan: { reason: '网格下沿', entry: '99', stop: '95', target: '105', initialRisk: '4' },
+        },
+      ],
+    },
+    'ui',
+  ) as { id: string }
+  expect(intent, JSON.stringify(intent)).toMatchObject({ ok: true })
+  ledger.action(
+    {
+      type: 'order.add',
+      account: id,
+      orders: [
+        {
+          instrument: BTC_PERP.ref,
+          side: 'buy',
+          type: 'limit',
+          qty: '1',
+          price: '99',
+          createdAt: T0,
+          endedAt: T0 + 1000,
+          state: 'canceled',
+          by: 'strategy',
+          intentId: intent.id,
+          clientId: intent.id,
+        },
+      ],
+    },
+    'ui',
+  )
+  ledger.action(
+    {
+      type: 'snapshot.add',
+      account: id,
+      snapshots: [
+        { time: T0, equity: '1000.5', wallet: '1000.5', currency: 'USDT', source: 'derived', reason: 'timer' },
+      ],
+    },
+    'ui',
+  )
+  ledger.action(
+    {
+      type: 'reconcile.add',
+      account: id,
+      runs: [
+        {
+          from: T0,
+          to: T0 + 1000,
+          layer: 'trades',
+          status: 'diff',
+          counts: { ours: 2, theirs: 1, matched: 1 },
+          diffs: [{ kind: 'missing', ourId: 't2', theirId: null, field: null, ours: null, theirs: null }],
+          at: T0 + 2000,
+          endpoint: '/api/v5/trade/fills',
+        },
+      ],
+    },
+    'ui',
+  )
   ledger.action({ type: 'trade.add', account: id, trades: [trade(3, 'buy', '1', '102')] as TradeInput[] }, 'agent')
   const undone = ledger.action(
     { type: 'trade.add', account: id, trades: [trade(4, 'buy', '1', '103')] as TradeInput[] },
@@ -206,7 +296,7 @@ describe('台账锁住时', () => {
     await populate(first)
     const expected = await snapshot(first)
     port.close()
-    const db = await openDB('katana.console.ledger', 3)
+    const db = await openDB('katana.console.ledger', 4)
     await db.put('meta', { key: 'format', value: LEDGER_FORMAT + 1 })
     db.close()
 

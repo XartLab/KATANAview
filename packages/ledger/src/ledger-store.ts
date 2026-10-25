@@ -7,6 +7,7 @@ import { applyChanges, isEffective, loadData, type LedgerData, emptyData } from 
 import { createDerivation } from './derive.ts'
 import { buildJournalRows, type JournalRow } from './journal.ts'
 import { createMemoryPort, type LedgerPort } from './port.ts'
+import { orderProvenance } from './provenance.ts'
 import { LEDGER_FORMAT, RECORD_KINDS, emptyRecords, type Changes, type LedgerRecords, type Origin } from './types.ts'
 
 // 台账的运行时（决策记录 0014）：内存快照 + 存储。写入先校验、在内存里提交，再排队异步落盘；落盘状态像存档一样有
@@ -53,6 +54,11 @@ export type LedgerQuery = {
     | 'playbooks'
     | 'tags'
     | 'tripReviews'
+    | 'intents'
+    | 'strategyVersions'
+    | 'accountSnapshots'
+    | 'reconcileRuns'
+    | 'orderProvenance'
     | 'positions'
     | 'matches'
     | 'trips'
@@ -228,7 +234,11 @@ export function createLedger(deps: LedgerDeps) {
     data.batches.size +
     data.playbooks.size +
     data.tags.size +
-    data.tripReviews.size
+    data.tripReviews.size +
+    data.intents.size +
+    data.strategyVersions.size +
+    data.accountSnapshots.size +
+    data.reconcileRuns.size
 
   /**
    * 整库导出成一个带版本的 JSON（backup.ts）。台账锁住（库是别的格式）时也能导：从库里原样读出，版本写库里的那个。
@@ -355,6 +365,63 @@ export function createLedger(deps: LedgerDeps) {
           [...data.tripReviews.values()]
             .filter((r) => byAccount(r.accountId))
             .sort((a, b) => a.createdAt - b.createdAt),
+        )
+      case 'intents':
+        return take(
+          ordered(
+            [...data.intents.values()]
+              .filter(
+                (i) =>
+                  byAccount(i.accountId) &&
+                  (!request.instrument || i.instrument === request.instrument) &&
+                  inRange(i.time) &&
+                  wanted(i.batchId),
+              )
+              .sort((a, b) => a.time - b.time || (a.id < b.id ? -1 : 1)),
+          ),
+        )
+      case 'strategyVersions':
+        return take(
+          [...data.strategyVersions.values()]
+            .filter((v) => byAccount(v.accountId) && wanted(v.batchId))
+            .sort((a, b) => a.firstSeenAt - b.firstSeenAt || (a.id < b.id ? -1 : 1)),
+        )
+      case 'accountSnapshots':
+        return take(
+          ordered(
+            [...data.accountSnapshots.values()]
+              .filter((s) => byAccount(s.accountId) && inRange(s.time) && wanted(s.batchId))
+              .sort((a, b) => a.time - b.time || (a.id < b.id ? -1 : 1)),
+          ),
+        )
+      case 'reconcileRuns':
+        return take(
+          ordered(
+            [...data.reconcileRuns.values()]
+              .filter((r) => byAccount(r.accountId) && inRange(r.at) && wanted(r.batchId))
+              .sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)),
+          ),
+        )
+      case 'orderProvenance':
+        return take(
+          ordered(
+            [...data.orders.values()]
+              .filter(
+                (o) =>
+                  byAccount(o.accountId) &&
+                  (!request.instrument || o.instrument === request.instrument) &&
+                  inRange(o.createdAt) &&
+                  wanted(o.batchId),
+              )
+              .sort((a, b) => a.createdAt - b.createdAt)
+              .map((o) =>
+                orderProvenance(
+                  o,
+                  (id) => data.intents.get(id),
+                  (id) => data.strategyVersions.get(id),
+                ),
+              ),
+          ),
         )
       case 'trips':
         return take(derivation.trips(request.account, request.instrument).filter((t) => inRange(t.openTime)))

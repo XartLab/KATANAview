@@ -4,8 +4,14 @@ import {
   ACCOUNT_SOURCES,
   emptyRecords,
   INSTRUMENT_KINDS,
+  INTENT_BYS,
+  INTENT_VERDICTS,
   LEDGER_FORMAT,
+  RECONCILE_LAYERS,
+  RECONCILE_STATUSES,
   RECORD_KINDS,
+  SNAPSHOT_REASONS,
+  SNAPSHOT_SOURCES,
   TAG_GROUPS,
   type LedgerRecords,
 } from './types.ts'
@@ -38,6 +44,16 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const str = (value: unknown): value is string => typeof value === 'string' && value.length > 0
 const num = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 const dec = (value: unknown): boolean => normalize(value) !== null
+const decOrNull = (value: unknown): boolean => value === null || dec(value)
+const BATCH_ID_LISTS = [
+  'trades',
+  'orders',
+  'cashflows',
+  'intents',
+  'strategyVersions',
+  'accountSnapshots',
+  'reconcileRuns',
+] as const
 
 export type ParsedBackup = { ok: true; version: number; records: LedgerRecords } | { ok: false; message: string }
 
@@ -98,7 +114,14 @@ export function parseBackup(text: string): ParsedBackup {
     specs.add(i.ref)
   }
   for (const b of records.batches as unknown as Record<string, unknown>[]) {
-    if (!isRecord(b) || !str(b.id) || !str(b.accountId) || !accounts.has(b.accountId) || !isRecord(b.ids))
+    if (
+      !isRecord(b) ||
+      !str(b.id) ||
+      !str(b.accountId) ||
+      !accounts.has(b.accountId) ||
+      !isRecord(b.ids) ||
+      BATCH_ID_LISTS.some((key) => !Array.isArray((b.ids as Record<string, unknown>)[key]))
+    )
       return fail('batches 里有不合法的批次')
     const dup = seen('batches', b.id)
     if (dup) return fail(dup)
@@ -186,11 +209,69 @@ export function parseBackup(text: string): ParsedBackup {
     if (bad) return fail(bad)
     if (!str(o.instrument) || !specs.has(o.instrument) || !dec(o.qty) || !num(o.createdAt))
       return fail(`orders 里有不合法的委托：${String(o.id)}`)
+    // by / intentId / clientId 是可选字段，没有就是「不可知」；有就要形状对。intentId 指着的意图可能已被删，不查引用
+    if (
+      (o.by != null && !INTENT_BYS.includes(o.by as never)) ||
+      (o.intentId != null && !str(o.intentId)) ||
+      (o.clientId != null && !str(o.clientId))
+    )
+      return fail(`orders 里的委托 ${String(o.id)} 的 by、intentId、clientId 不合法`)
   }
   for (const c of records.cashflows as unknown as Record<string, unknown>[]) {
     const bad = common(c, 'cashflows')
     if (bad) return fail(bad)
     if (!str(c.currency) || !dec(c.amount) || !num(c.time)) return fail(`cashflows 里有不合法的流水：${String(c.id)}`)
+  }
+  for (const i of records.intents as unknown as Record<string, unknown>[]) {
+    const bad = common(i, 'intents')
+    if (bad) return fail(bad)
+    if (
+      !str(i.instrument) ||
+      !num(i.time) ||
+      !INTENT_BYS.includes(i.by as never) ||
+      !INTENT_VERDICTS.includes(i.verdict as never) ||
+      !Array.isArray(i.rulesHit) ||
+      !isRecord(i.request) ||
+      !dec(i.request.qty) ||
+      (i.arrival !== null && !isRecord(i.arrival)) ||
+      (i.plan !== null && !isRecord(i.plan))
+    )
+      return fail(`intents 里有不合法的意图：${String(i.id)}`)
+  }
+  for (const v of records.strategyVersions as unknown as Record<string, unknown>[]) {
+    const bad = common(v, 'strategyVersions')
+    if (bad) return fail(bad)
+    if (!str(v.strategyId) || !str(v.engine) || !str(v.fingerprint) || !isRecord(v.params) || !num(v.firstSeenAt))
+      return fail(`strategyVersions 里有不合法的策略版本：${String(v.id)}`)
+  }
+  for (const s of records.accountSnapshots as unknown as Record<string, unknown>[]) {
+    const bad = common(s, 'accountSnapshots')
+    if (bad) return fail(bad)
+    if (
+      !num(s.time) ||
+      !dec(s.equity) ||
+      !decOrNull(s.wallet) ||
+      !decOrNull(s.unrealized) ||
+      !str(s.currency) ||
+      !SNAPSHOT_SOURCES.includes(s.source as never) ||
+      !SNAPSHOT_REASONS.includes(s.reason as never)
+    )
+      return fail(`accountSnapshots 里有不合法的快照：${String(s.id)}`)
+  }
+  for (const r of records.reconcileRuns as unknown as Record<string, unknown>[]) {
+    const bad = common(r, 'reconcileRuns')
+    if (bad) return fail(bad)
+    if (
+      !num(r.from) ||
+      !num(r.to) ||
+      !num(r.at) ||
+      !str(r.endpoint) ||
+      !RECONCILE_LAYERS.includes(r.layer as never) ||
+      !RECONCILE_STATUSES.includes(r.status as never) ||
+      !isRecord(r.counts) ||
+      !Array.isArray(r.diffs)
+    )
+      return fail(`reconcileRuns 里有不合法的对账记录：${String(r.id)}`)
   }
   return { ok: true, version: value.version, records }
 }
