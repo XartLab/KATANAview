@@ -9,13 +9,24 @@ export const MAX_CUSTOM_COLORS = 20
 export type DrawingToolPrefs = {
   /** 颜色面板里「+」加的自定义颜色，最新的在最后。 */
   customColors: string[]
+  /** 编辑条被拖到哪（相对图的绘图区左上角，像素）；null 是还没拖过，在绘图区上方正中。所有图共用一个位置（OpenTrader 也是一个）。 */
+  barPos: { left: number; top: number } | null
 }
 
-export type DrawingToolAction = { type: 'addCustomColor'; color: string }
+export type DrawingToolAction =
+  | { type: 'addCustomColor'; color: string }
+  | { type: 'setBarPos'; pos: { left: number; top: number } }
 
-export const EMPTY_DRAWING_TOOLS: DrawingToolPrefs = { customColors: [] }
+export const EMPTY_DRAWING_TOOLS: DrawingToolPrefs = { customColors: [], barPos: null }
 
 const HEX = /^#[0-9a-f]{6}$/i
+
+const decodePos = (value: unknown): DrawingToolPrefs['barPos'] => {
+  const pos = value as { left?: unknown; top?: unknown } | null | undefined
+  return typeof pos?.left === 'number' && typeof pos.top === 'number' && Number.isFinite(pos.left + pos.top)
+    ? { left: Math.round(pos.left), top: Math.round(pos.top) }
+    : null
+}
 
 /** 从存储读回来：不合法的项丢掉。 */
 export function decodeDrawingTools(value: unknown): DrawingToolPrefs {
@@ -26,6 +37,7 @@ export function decodeDrawingTools(value: unknown): DrawingToolPrefs {
       .filter((color): color is string => typeof color === 'string' && HEX.test(color))
       .map((color) => color.toUpperCase())
       .slice(-MAX_CUSTOM_COLORS),
+    barPos: decodePos(raw.barPos),
   }
 }
 
@@ -40,6 +52,11 @@ export function applyDrawingToolAction(prefs: DrawingToolPrefs, action: DrawingT
         ...prefs,
         customColors: [...prefs.customColors.filter((item) => item !== color), color].slice(-MAX_CUSTOM_COLORS),
       }
+    }
+    case 'setBarPos': {
+      const pos = decodePos(action.pos)
+      if (!pos || (pos.left === prefs.barPos?.left && pos.top === prefs.barPos.top)) return prefs
+      return { ...prefs, barPos: pos }
     }
   }
 }

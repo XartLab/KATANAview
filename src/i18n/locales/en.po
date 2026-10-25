@@ -603,6 +603,7 @@ msgid "创业板"
 msgstr "ChiNext"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
+#: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/shell/CustomSourcesPane.tsx
 msgid "删除"
@@ -957,6 +958,10 @@ msgstr "Solid"
 msgid "对象树"
 msgstr "Object tree"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "对象树…"
+msgstr "Object tree…"
+
 #: src/shell/CustomSourcesPane.tsx
 msgid "导出"
 msgstr "Export"
@@ -1204,6 +1209,10 @@ msgstr "Trade not found"
 msgid "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 msgstr "Put a chart in this link group and the object tree will list its indicators and drawings."
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "拖动"
+msgstr "Drag"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "持仓"
@@ -1329,6 +1338,10 @@ msgstr "Quantity · {0}"
 msgid "敲数字改周期，直接打字搜品种，右键打开菜单"
 msgstr "Type a number to change the interval, type to search a symbol, right-click for the menu"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "文字颜色"
+msgstr "Text color"
+
 #: src/panels/chart/object-rows.ts
 msgid "新价格坐标轴"
 msgstr "New price scale"
@@ -1360,6 +1373,7 @@ msgstr "None"
 msgid "时间"
 msgstr "Time"
 
+#: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "显示"
 msgstr "Show"
@@ -1367,6 +1381,10 @@ msgstr "Show"
 #: src/panels/chart/LineEndSelect.tsx
 msgid "普通"
 msgstr "Normal"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "更多"
+msgstr "More"
 
 #: src/panels/journal/trips-columns.tsx
 msgid "有"
@@ -1438,6 +1456,10 @@ msgstr "Stop orders can't carry take profit or stop loss (as in TradingView). Dr
 msgid "条件单类型"
 msgstr "Stop order type"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "标记颜色"
+msgstr "Marker color"
+
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "Simulated fills (live data)"
@@ -1465,6 +1487,10 @@ msgstr "Stop loss {0}"
 msgid "止损已上移"
 msgstr "Stop trailed by"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "止损背景色"
+msgstr "Stop background color"
+
 #: src/panels/order-ticket/ExitRow.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "止盈"
@@ -1474,6 +1500,10 @@ msgstr "Take profit"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "止盈 {0}"
 msgstr "Take profit {0}"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "止盈背景色"
+msgstr "Profit background color"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "正在停"
@@ -1794,9 +1824,17 @@ msgstr "Line style"
 msgid "线宽"
 msgstr "Line width"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "线条颜色"
+msgstr "Line color"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "绘图"
 msgstr "Drawings"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "绘图编辑条"
+msgstr "Drawing edit bar"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
@@ -1813,6 +1851,18 @@ msgstr "Entry missing: more was closed than was held, and the excess has no matc
 #: src/panels/journal/trips-columns.tsx
 msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
 msgstr "Entry missing: more was closed than was held, and the excess has no matching entry fill, so it carries no P&L. Add the missing entry fill and it will pair up."
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "背景颜色"
+msgstr "Background color"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "背景颜色 1"
+msgstr "Background color 1"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "背景颜色 2"
+msgstr "Background color 2"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "胜率"
@@ -1848,6 +1898,7 @@ msgstr "The data source has no data for the time this trade was held (outside it
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "The spec must be an object with layout, and optionally name and sync"
 
+#: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "解锁"
 msgstr "Unlock"
@@ -2119,9 +2170,14 @@ msgstr "Config (YAML)"
 msgid "配置有 {0} 处要改"
 msgstr "The config has {0} problems to fix"
 
+#: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "锁定"
 msgstr "Lock"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "锁定的绘图不能删，先解锁"
+msgstr "A locked drawing can't be deleted; unlock it first"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -2145,6 +2201,7 @@ msgstr "Degraded"
 msgid "限价"
 msgstr "Limit"
 
+#: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "隐藏"
 msgstr "Hide"
@@ -2154,6 +2211,7 @@ msgid "预估强平价"
 msgstr "Est. liquidation price"
 
 #: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/SelectedToolbar.tsx
 msgid "颜色"
 msgstr "Color"
 

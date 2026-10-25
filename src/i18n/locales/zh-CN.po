@@ -603,6 +603,7 @@ msgid "创业板"
 msgstr "创业板"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
+#: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/shell/CustomSourcesPane.tsx
 msgid "删除"
@@ -957,6 +958,10 @@ msgstr "实线"
 msgid "对象树"
 msgstr "对象树"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "对象树…"
+msgstr "对象树…"
+
 #: src/shell/CustomSourcesPane.tsx
 msgid "导出"
 msgstr "导出"
@@ -1204,6 +1209,10 @@ msgstr "找不到这笔交易"
 msgid "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 msgstr "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "拖动"
+msgstr "拖动"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "持仓"
@@ -1329,6 +1338,10 @@ msgstr "数量 · {0}"
 msgid "敲数字改周期，直接打字搜品种，右键打开菜单"
 msgstr "敲数字改周期，直接打字搜品种，右键打开菜单"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "文字颜色"
+msgstr "文字颜色"
+
 #: src/panels/chart/object-rows.ts
 msgid "新价格坐标轴"
 msgstr "新价格坐标轴"
@@ -1360,6 +1373,7 @@ msgstr "无"
 msgid "时间"
 msgstr "时间"
 
+#: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "显示"
 msgstr "显示"
@@ -1367,6 +1381,10 @@ msgstr "显示"
 #: src/panels/chart/LineEndSelect.tsx
 msgid "普通"
 msgstr "普通"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "更多"
+msgstr "更多"
 
 #: src/panels/journal/trips-columns.tsx
 msgid "有"
@@ -1438,6 +1456,10 @@ msgstr "条件单不带止盈止损（照 TradingView）；成交后从图上持
 msgid "条件单类型"
 msgstr "条件单类型"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "标记颜色"
+msgstr "标记颜色"
+
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "模拟撮合（实时行情）"
@@ -1465,6 +1487,10 @@ msgstr "止损 {0}"
 msgid "止损已上移"
 msgstr "止损已上移"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "止损背景色"
+msgstr "止损背景色"
+
 #: src/panels/order-ticket/ExitRow.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "止盈"
@@ -1474,6 +1500,10 @@ msgstr "止盈"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "止盈 {0}"
 msgstr "止盈 {0}"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "止盈背景色"
+msgstr "止盈背景色"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "正在停"
@@ -1794,9 +1824,17 @@ msgstr "线型"
 msgid "线宽"
 msgstr "线宽"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "线条颜色"
+msgstr "线条颜色"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "绘图"
 msgstr "绘图"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "绘图编辑条"
+msgstr "绘图编辑条"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
@@ -1813,6 +1851,18 @@ msgstr "缺开仓数据：平的比持仓多，多出来的这一段没有对应
 #: src/panels/journal/trips-columns.tsx
 msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
 msgstr "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "背景颜色"
+msgstr "背景颜色"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "背景颜色 1"
+msgstr "背景颜色 1"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "背景颜色 2"
+msgstr "背景颜色 2"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "胜率"
@@ -1848,6 +1898,7 @@ msgstr "行情源没有这一笔持仓期间的数据（超出回溯范围）。
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "规格要是一个对象：要有 layout，可带 name、sync"
 
+#: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "解锁"
 msgstr "解锁"
@@ -2119,9 +2170,14 @@ msgstr "配置（YAML）"
 msgid "配置有 {0} 处要改"
 msgstr "配置有 {0} 处要改"
 
+#: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "锁定"
 msgstr "锁定"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "锁定的绘图不能删，先解锁"
+msgstr "锁定的绘图不能删，先解锁"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -2145,6 +2201,7 @@ msgstr "降级"
 msgid "限价"
 msgstr "限价"
 
+#: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "隐藏"
 msgstr "隐藏"
@@ -2154,6 +2211,7 @@ msgid "预估强平价"
 msgstr "预估强平价"
 
 #: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/SelectedToolbar.tsx
 msgid "颜色"
 msgstr "颜色"
 

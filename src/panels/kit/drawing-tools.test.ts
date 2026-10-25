@@ -31,3 +31,19 @@ describe('自定义颜色', () => {
     expect(decodeDrawingTools(null)).toEqual(EMPTY_DRAWING_TOOLS)
   })
 })
+
+describe('编辑条位置', () => {
+  it('拖完存下来，取整；位置没变就原样返回', () => {
+    const moved = applyDrawingToolAction(EMPTY_DRAWING_TOOLS, { type: 'setBarPos', pos: { left: 40.4, top: 12.6 } })
+    expect(moved.barPos).toEqual({ left: 40, top: 13 })
+    expect(applyDrawingToolAction(moved, { type: 'setBarPos', pos: { left: 40, top: 13 } })).toBe(moved)
+  })
+
+  it('不是有限数的位置不收；读回来时坏的当没拖过', () => {
+    expect(applyDrawingToolAction(EMPTY_DRAWING_TOOLS, { type: 'setBarPos', pos: { left: NaN, top: 1 } })).toBe(
+      EMPTY_DRAWING_TOOLS,
+    )
+    expect(decodeDrawingTools({ barPos: { left: 'a', top: 1 } }).barPos).toBeNull()
+    expect(decodeDrawingTools({ barPos: { left: 5, top: 6 } }).barPos).toEqual({ left: 5, top: 6 })
+  })
+})
