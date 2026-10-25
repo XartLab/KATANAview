@@ -41,6 +41,7 @@ jobs:
       # 旧底..头 会把合进来的 main 提交（不是这个 PR 写的，有的没签）也算进来，误报红（#650）。
       # 分支名经环境变量传，不拼进脚本（GitHub 的脚本注入加固写法）。
       - name: Check sign-off from the merge base
+        shell: bash
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
