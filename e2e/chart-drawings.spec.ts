@@ -87,7 +87,7 @@ test('chart-drawing-edit-bar-color', async ({ page }) => {
   expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
 
   // 点空白处取消选中，编辑条收起；线还在。
-  await plotClick(page, 560, 330)
+  await plotClick(page, 300, 300)
   await expect(editBar(page)).toHaveCount(0)
   expect((await scan(page, 0, around, RED)).hits).toBeGreaterThan(0)
 })
@@ -157,7 +157,7 @@ test('chart-drawing-edit-bar-drag', async ({ page }) => {
   expect(Math.round(after.y - before.y)).toBe(90)
 
   // 位置记在偏好里，换一条线选中，编辑条还在拖到的地方。
-  await plotClick(page, 560, 330)
+  await plotClick(page, 300, 300)
   await expect(editBar(page)).toHaveCount(0)
   await drawTrendLine(page)
   const again = (await editBar(page).boundingBox())!
