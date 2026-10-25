@@ -9,7 +9,7 @@
 // - U 本位 REST 与 WebSocket：developers.binance.com 的 USDⓈ-M Futures 文档
 //   （general-info；websocket-market-streams/Important-WebSocket-Change-Notice；ws-streams/market 与 ws-streams/public；
 //   How-to-manage-a-local-order-book-correctly）。
-//   WebSocket 现在按路径分流：kline、aggTrade、markPrice、miniTicker 走 /market，depth、bookTicker 走 /public，老的 /ws 与 /stream
+//   WebSocket 现在按路径分流：kline、aggTrade、markPrice、miniTicker、forceOrder 走 /market（forceOrder 为 2026-10-25 读文档，#369），depth、bookTicker 走 /public，老的 /ws 与 /stream
 //   在 2026-04-23 之后停用（change notice 原文）；主会话 2026-10-17 在真接口上也量到了：老地址上 kline 等一条消息都收不到。
 // - U 本位 REST 各接口的权重：这次没读到文档页（页面是动态渲染的），下面写的是已知值，标了「待核对」；
 //   即使低估也不会超限：限频器会按每个响应的 X-MBX-USED-WEIGHT-1M 头校正（rest.ts）。
