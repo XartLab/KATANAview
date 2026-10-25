@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
+import { MessageProcessor } from '@a2ui/web_core/processing'
+import { DataContext } from '@a2ui/web_core/v0_9'
+import { describe, expect, it } from 'vite-plus/test'
+import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
+import type { Table } from './tables'
+
+// transform、field 经 A2UI 的处理器跑（跟组件里一样）：字面量的步骤、/params 的路径、别的函数的输出都要接得住。
+
+const env = { source: () => null, link: () => {}, dataset: () => null }
+
+function surfaceWith(dataModel: Record<string, unknown>) {
+  const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+    version: 'v1.0',
+  })
+  const components = [{ id: 'root', component: 'Text', text: 'x' }]
+  processor.processMessages([
+    { version: 'v1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel } },
+  ])
+  const surface = processor.model.surfacesMap.get('s')!
+  return { surface, context: new DataContext(surface, '/'), processor }
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+/** 等值到（vega 按需加载，第一次要等一会儿）；等不到就返回 undefined（field 取不到数时就是这样）。 */
+const resolve = async <T>(context: DataContext, value: unknown, wait = 5000): Promise<T> => {
+  const subscription = context.subscribeDynamicValue<T>(value, () => {})
+  for (let waited = 0; subscription.value === undefined && waited < wait; waited += 20) await settle()
+  const out = subscription.value as T
+  subscription.unsubscribe()
+  return out
+}
+
+describe('transform 与 field 经 A2UI 求值', () => {
+  it('输入是一列数：转成 { i, value } 行，表达式读 /params 里的数', async () => {
+    const { context } = surfaceWith({ params: { k: 10 } })
+    const table = await resolve<Table>(context, {
+      call: 'transform',
+      args: {
+        input: [1, 2, 3],
+        steps: [{ calculate: 'datum.value * k', as: 'y' }],
+        params: { path: '/params' },
+      },
+    })
+    expect(table.rows).toEqual([
+      { i: 0, value: 1, y: 10 },
+      { i: 1, value: 2, y: 20 },
+      { i: 2, value: 3, y: 30 },
+    ])
+  })
+
+  it('输入是 query 那样的表或 stats 那样的行；field 取出一个数', async () => {
+    const { context } = surfaceWith({ params: { risk: 0.02 } })
+    const rows = [
+      { symbol: 'A', last: 100 },
+      { symbol: 'B', last: 50 },
+    ]
+    const call = {
+      call: 'transform',
+      args: {
+        input: { rows, fields: [] },
+        steps: [{ calculate: 'datum.last * risk', as: 'risked' }],
+        params: { path: '/params' },
+      },
+    }
+    expect(await resolve<number>(context, { call: 'field', args: { table: call, column: 'risked', row: 1 } })).toBe(1)
+    expect(await resolve<number>(context, { call: 'field', args: { table: call, column: 'risked', row: -2 } })).toBe(2)
+    expect(
+      await resolve<number>(context, { call: 'field', args: { table: call, column: 'nope' } }, 300),
+    ).toBeUndefined()
+  })
+
+  it('改了 /params 的值，变换用新的值重跑', async () => {
+    const { surface, context } = surfaceWith({ params: { k: 2 } })
+    const field = {
+      call: 'field',
+      args: {
+        table: {
+          call: 'transform',
+          args: { input: [5], steps: [{ calculate: 'datum.value * k', as: 'y' }], params: { path: '/params' } },
+        },
+        column: 'y',
+      },
+    }
+    const seen: unknown[] = []
+    const subscription = context.subscribeDynamicValue<number>(field, (value) => seen.push(value))
+    for (let i = 0; i < 250 && !seen.includes(10); i++) await settle()
+    surface.dataModel.set('/params/k', 7)
+    for (let i = 0; i < 250 && !seen.includes(35); i++) await settle()
+    subscription.unsubscribe()
+    expect(seen.filter((value) => value !== undefined)).toEqual([10, 35])
+  })
+
+  it('步骤不合规、输入取不到：值里带原因，不是空表', async () => {
+    const { context } = surfaceWith({})
+    const bad = await resolve<{ unavailable: string }>(context, {
+      call: 'transform',
+      args: { input: [1], steps: [{ lookup: 'x' }] },
+    })
+    expect(bad.unavailable).toContain('/steps/0')
+    const upstream = await resolve<{ unavailable: string }>(context, {
+      call: 'transform',
+      args: { input: { call: 'closes', args: { symbol: 'X@sim', interval: 'H1', count: 20 } }, steps: [] },
+    })
+    expect(upstream.unavailable).toContain('X@sim')
+  })
+
+  it('白名单外的表达式函数在求值前就被拒', async () => {
+    const { context } = surfaceWith({})
+    const out = await resolve<{ unavailable: string }>(context, {
+      call: 'transform',
+      args: { input: [1], steps: [{ calculate: 'data("input")', as: 'y' }] },
+    })
+    expect(out.unavailable).toContain('data')
+  })
+})

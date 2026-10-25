@@ -2,6 +2,7 @@
 // 分析组件的定义：A2UI 1.0 的组件清单（平铺、按 id 引用、id 为 root 的是根）加初始的数据模型（决策记录 0011）。
 // 内置工具、Agent 给的、存下来的都是这个形状。渲染前先在这里挑一遍错，挑出来的不进渲染：
 // 渲染器对这些情况只画一行英文的红字，说不清是哪一个组件错了。
+import { checkSteps } from './transform-steps'
 
 export type AnalysisComponent = { id: string; component: string } & Record<string, unknown>
 
@@ -66,6 +67,20 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
 const childIds = (component: AnalysisComponent): string[] =>
   Array.isArray(component.children) ? component.children.filter((id): id is string => typeof id === 'string') : []
 
+/**
+ * 函数调用里能在定义阶段查的：transform 的步骤（写成字面量时）按白名单挑一遍，报错带 JSON Pointer。
+ * 步骤如果是别的函数给的（路径或调用），就留给运行时：transform 开头也会再查一遍。
+ */
+function checkCalls(value: unknown, pointer: string): string[] {
+  if (Array.isArray(value)) return value.flatMap((item, i) => checkCalls(item, `${pointer}/${i}`))
+  if (!isObject(value)) return []
+  const problems: string[] = []
+  if (value.call === 'transform' && isObject(value.args) && Array.isArray(value.args.steps))
+    problems.push(...checkSteps(value.args.steps, `${pointer}/args/steps`))
+  for (const key of Object.keys(value)) problems.push(...checkCalls(value[key], `${pointer}/${key}`))
+  return problems
+}
+
 /** names：目录里的组件名。 */
 export function checkDefinition(value: unknown, names: readonly string[] = COMPONENT_NAMES): DefinitionCheck {
   if (!isObject(value)) return { ok: false, problems: ['定义要是一个对象：{ title, components, dataModel }'] }
@@ -99,6 +114,7 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     for (const child of childIds(item as AnalysisComponent))
       if (!ids.has(child)) problems.push(`组件 ${item.id} 引用了不存在的子组件：${child}`)
   }
+  for (const [i, item] of (components ?? []).entries()) problems.push(...checkCalls(item, `/components/${i}`))
   if (strings(value).some((text) => URL.test(text)))
     problems.push('定义里有网址：分析组件不取外部地址，数据只走平台函数')
   return problems.length ? { ok: false, problems } : { ok: true, definition: value as AnalysisDefinition }

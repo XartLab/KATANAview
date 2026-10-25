@@ -81,3 +81,29 @@ describe('定义绑到哪些顶层数据', () => {
     ]).toEqual(['a'])
   })
 })
+
+describe('定义里的 transform', () => {
+  const tool = (steps: unknown[]) => ({
+    title: 't',
+    components: [
+      {
+        id: 'root',
+        component: 'Table',
+        rows: {
+          call: 'transform',
+          args: { input: { call: 'stats', args: { symbols: ['A@sim'], interval: 'H1', count: 20 } }, steps },
+        },
+      },
+    ],
+  })
+  it('合规的步骤放行', () => {
+    expect(checkDefinition(tool([{ calculate: 'datum.last * 2', as: 'y' }])).ok).toBe(true)
+  })
+  it('白名单外的步骤与表达式函数被拒，原因带路径', () => {
+    const lookup = checkDefinition(tool([{ lookup: 'k' }]))
+    expect(lookup.ok).toBe(false)
+    expect(!lookup.ok && lookup.problems[0]).toContain('/components/0/rows/args/steps/0')
+    const fn = checkDefinition(tool([{ calculate: 'data("x")', as: 'y' }]))
+    expect(!fn.ok && fn.problems[0]).toContain('data')
+  })
+})
