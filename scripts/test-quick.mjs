@@ -16,7 +16,10 @@ const out = (cmd, args) => {
 
 // TEST_QUICK_BASE 换基准（例：HEAD 只看还没提交的改动）。
 const want = process.env.TEST_QUICK_BASE ?? 'origin/main'
-const base = out('git', ['rev-parse', '--verify', '--quiet', want]) ? want : null
+// 跟分叉点比，不跟基准的最新一版比：分支落后 main 时，main 上别人的改动不算进这次的改动。
+const base = out('git', ['rev-parse', '--verify', '--quiet', want])
+  ? (out('git', ['merge-base', 'HEAD', want])?.[0] ?? null)
+  : null
 const tracked = base
   ? out('git', ['diff', '--name-only', '--diff-filter=d', base])
   : out('git', ['diff', '--name-only', 'HEAD'])
@@ -25,7 +28,7 @@ const changed = [...new Set([...(tracked ?? []), ...untracked])].filter((f) => e
 const code = changed.filter((f) => CODE.test(f))
 const tested = changed.filter((f) => TESTED.test(f))
 
-console.log(`改动文件 ${changed.length} 个（基准 ${base ?? 'HEAD，未找到 ${want}'}）`)
+console.log(`改动文件 ${changed.length} 个（基准 ${base ? `${want} 的分叉点` : `HEAD，未找到 ${want}`}）`)
 
 const rows = []
 let failed = false
