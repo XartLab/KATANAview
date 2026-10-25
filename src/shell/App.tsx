@@ -280,7 +280,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             catalog={catalog}
             canCreate={state.workspaces.length < MAX_WORKSPACES}
             pinned={workspace.pinned}
-            onWidget={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}
+            onWidget={(item) => controller.addWidget(workspaceId, focusedPane, item.kind, item.tool)}
             onPin={(kind) => controller.togglePinned(workspaceId, kind)}
             onCreate={() => {
               createTab()

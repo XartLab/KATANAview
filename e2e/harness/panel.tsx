@@ -99,6 +99,7 @@ import '../../src/styles/symbol.css'
 import '../../src/styles/chat.css'
 import '../../src/styles/graphite.css'
 import { applyScriptLibraryAction, type SavedScript } from '../../src/analysis/script/library'
+import { applyMyToolAction, type MyTool } from '../../src/analysis/tools'
 
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
@@ -340,6 +341,7 @@ const store = createStore({
     language: 'zh-CN' as const,
     replayTemplates: [] as ReplayTemplate[],
     scripts: [] as SavedScript[],
+    myTools: [] as MyTool[],
   },
   workspace: { workspaces },
 })
@@ -398,6 +400,12 @@ const host: PanelHost = {
     if (!result.ok) return result
     setPrefs({ scripts: result.list })
     return result.id ? { ok: true, id: result.id } : { ok: true }
+  },
+  myToolAction: (action) => {
+    const outcome = applyMyToolAction(store.state.prefs.myTools, action, () => String(++savedScripts).padStart(5, '0'))
+    if (!outcome.result.ok) return outcome.result
+    setPrefs({ myTools: outcome.list })
+    return outcome.result
   },
   removeReplayTemplate: (name) =>
     setPrefs({ replayTemplates: store.state.prefs.replayTemplates.filter((item) => item.name !== name) }),

@@ -25,11 +25,12 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const connections = useSelector(host.store, (state) => state.prefs.connections)
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
+  const mine = useSelector(host.store, (state) => state.prefs.myTools)
   const replay = useReplay()
   const service = useServiceSources()
   const tool = useMemo(
-    () => activeTool(ctx.settings.tool, ctx.settings.definition),
-    [ctx.settings.tool, ctx.settings.definition],
+    () => activeTool(ctx.settings.tool, ctx.settings.definition, mine),
+    [ctx.settings.tool, ctx.settings.definition, mine],
   )
   const keys = tool.keys
   const list = resolveWatchlist(lists, ctx.settings.list)

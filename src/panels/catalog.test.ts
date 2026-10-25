@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { BUILT_IN_TOOLS } from '../analysis/tools'
 import { CATALOG, CATALOG_ITEMS, catalogFor, type CatalogEntry } from './catalog'
 
 const names = (entries: readonly CatalogEntry[]): string[] =>
@@ -38,15 +39,15 @@ describe('新面板目录', () => {
 
   it('ATAS 15 + OpenMarket 14 + 我们 18 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 14, 18])
-    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(47)
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 14, 14])
+    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(41)
   })
 
   it('A 股工作区隐藏强平类与加密专属入口', () => {
     const cn = names(catalogFor('cn'))
     expect(cn).not.toContain('成交与强平')
     expect(cn).not.toContain('Hyperliquid 视图')
-    expect(cn).toContain('涨停梯队')
+    expect(cn).not.toContain('涨停梯队')
   })
 
   it('加密工作区隐藏 A 股分组，跨市场显示全部', () => {
@@ -64,5 +65,14 @@ describe('新面板目录', () => {
         if (entry.type === 'separator') expect(entries[index + 1]?.type).not.toBe('separator')
       })
     }
+  })
+
+  it('内置工具列在目录里：每份一项，kind 是 analysis，带工具 id，市场取值合法', () => {
+    const tools = CATALOG_ITEMS.filter((item) => item.tool)
+    expect(tools.map((item) => item.tool)).toEqual(BUILT_IN_TOOLS.map((tool) => tool.id))
+    for (const item of tools) expect(item.kind).toBe('analysis')
+    for (const tool of BUILT_IN_TOOLS)
+      for (const market of tool.markets ?? [])
+        expect(['all', 'cn', 'crypto', 'us_futures', 'etf', 'forex', 'commodity', 'global']).toContain(market)
   })
 })

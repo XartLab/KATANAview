@@ -450,6 +450,7 @@ msgstr "Estimate"
 msgid "估算，不是成交价"
 msgstr "Estimate, not the fill price"
 
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/shell/CustomSourceEditor.tsx
 msgid "保存"
@@ -594,6 +595,12 @@ msgstr "Switch to the tab that holds that chart and its objects will be listed."
 msgid "创业板"
 msgstr "ChiNext"
 
+#. placeholder {0}: tool.name
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "删掉「{0}」？用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份。"
+msgstr "Delete \"{0}\"? Analysis widgets using it will stop at \"This custom tool has been deleted\"; pick another one on the tool bar."
+
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/shell/CustomSourcesPane.tsx
@@ -616,6 +623,10 @@ msgstr "Delete: {0}"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除「{0}」"
 msgstr "Delete “{0}”"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "删除我的工具"
+msgstr "Delete custom tool"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "剧本"
@@ -720,6 +731,7 @@ msgstr "Inputs (adjust them in the layer settings once it's on the chart):"
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "Got {0} rows; the first {1} are below (in standard columns)"
 
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -781,6 +793,10 @@ msgstr "Trade value"
 msgid "名义价值约 {0} {currency}（估算）"
 msgstr "Trade value about {0} {currency} (estimate)"
 
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "名字"
+msgstr "Name"
+
 #: src/panels/journal/trip-review-view.ts
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
 msgstr "Names can be up to {MAX_TAG_NAME} characters"
@@ -792,6 +808,10 @@ msgstr "The name must be 1 to {MAX_SCRIPT_NAME} characters"
 #: src/shell/AlertSettingsPage.tsx
 msgid "告警线颜色"
 msgstr "Alert line color"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "周期"
+msgstr "Interval"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1137,6 +1157,10 @@ msgstr "Hover card"
 msgid "成交"
 msgstr "Fills"
 
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "我的工具存在个人偏好里，跟账户走，不属于哪个工作区。"
+msgstr "Custom tools are stored in your personal preferences. They follow your account and belong to no workspace."
+
 #: src/panels/chart/MyScripts.tsx
 msgid "我的脚本"
 msgstr "My scripts"
@@ -1247,6 +1271,10 @@ msgstr "Edit"
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "改名：{0}"
 msgstr "Rename: {0}"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "改名与参数"
+msgstr "Rename and parameters"
 
 #. placeholder {0}: editing.name
 #: src/shell/CustomSourceEditor.tsx
@@ -1401,6 +1429,10 @@ msgstr "Stop orders can't carry take profit or stop loss (as in TradingView). Dr
 msgid "条件单类型"
 msgstr "Stop order type"
 
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "根数"
+msgstr "Bars"
+
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "Simulated fills (live data)"
@@ -1492,6 +1524,7 @@ msgstr "Not used"
 msgid "没办成"
 msgstr "That did not work"
 
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "没存上"
 msgstr "Couldn't save"

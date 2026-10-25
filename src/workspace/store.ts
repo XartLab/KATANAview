@@ -127,6 +127,7 @@ import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
 import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
+import { applyMyToolAction, decodeMyTools, type MyToolAction } from '../analysis/tools'
 
 export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
 export const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
@@ -186,6 +187,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     language: DEFAULT_LANGUAGE,
     replayTemplates: [],
     scripts: [],
+    myTools: [],
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -214,6 +216,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       language: decodeLanguage(value.language),
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
       scripts: decodeSavedScripts(value.scripts),
+      myTools: decodeMyTools(value.myTools),
     }
   } catch {
     return empty
@@ -1000,6 +1003,14 @@ export function createConsoleController(
       commitPrefs({ ...prefs, scripts: result.list })
       return result.id ? { ok: true, id: result.id } : ok()
     },
+    /** 我的工具（#445）的唯一修改入口：复制自内置工具或另一份我的工具、改名、改参数、删；复制的结果 id 是新工具。 */
+    myToolAction: (action: MyToolAction): ActionResult => {
+      const prefs = freshPrefs()
+      const outcome = applyMyToolAction(prefs.myTools, action, () => crypto.randomUUID().replace(/-/g, '').slice(0, 10))
+      if (!outcome.result.ok) return fail(outcome.result.message)
+      if (outcome.list !== prefs.myTools) commitPrefs({ ...prefs, myTools: outcome.list })
+      return outcome.result.id ? { ok: true, id: outcome.result.id, message: outcome.result.message } : ok()
+    },
     toggleTimeframeFold: (section: string) => {
       const prefs = freshPrefs()
       const folds = prefs.timeframeFolds
@@ -1272,10 +1283,13 @@ export function createConsoleController(
       log.info('workspace', `按规格搭好工作区：${workspaceName(workspaceId)}，${layout.panes.length} 格`)
       return { ok: true, ids }
     },
-    addWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind): string | null => {
+    /** tool：目录里选的内置分析工具（#445）；加完用 panelAction 设上，跟用户在工具条上选是同一个入口。 */
+    addWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind, tool?: string): string | null => {
       if (!isPanelKind(kind)) return null
       const instance = newInstance(kind)
-      return update((current) => addPaneWidget(current, workspaceId, paneId, instance)) ? instance.id : null
+      if (!update((current) => addPaneWidget(current, workspaceId, paneId, instance))) return null
+      if (tool !== undefined) panelAction(instance.id, { type: 'set', key: 'tool', value: tool })
+      return instance.id
     },
     /**
      * 在交易日志里打开某个账户的记录（回放交易结束弹窗的「在交易日志里打开」）：当前工作区已有交易日志就切过去，没有就新开一个；
@@ -1328,8 +1342,13 @@ export function createConsoleController(
       )
       return placed ? { ok: true, id: instance.id } : fail('放不下：格子与这个格子的标签都满了')
     },
-    replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind) =>
-      isPanelKind(kind) && update((current) => replacePaneWidget(current, workspaceId, paneId, newInstance(kind))),
+    replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind, tool?: string) => {
+      if (!isPanelKind(kind)) return false
+      const instance = newInstance(kind)
+      if (!update((current) => replacePaneWidget(current, workspaceId, paneId, instance))) return false
+      if (tool !== undefined) panelAction(instance.id, { type: 'set', key: 'tool', value: tool })
+      return true
+    },
     selectWidgetTab: (workspaceId: string, paneId: PaneId, index: number) =>
       update((current) => selectPaneWidget(current, workspaceId, paneId, index)),
     closeWidgetTab: (workspaceId: string, paneId: PaneId, index: number) =>

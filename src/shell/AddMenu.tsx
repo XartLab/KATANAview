@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Menu } from '@base-ui/react/menu'
 import { Plus } from 'lucide-react'
-import type { CatalogEntry, PanelKind } from '../panels/catalog'
+import type { CatalogEntry, CatalogItem, PanelKind } from '../panels/catalog'
 import { CatalogItems } from '../panels/CatalogItems'
 
 /** 顶栏「+」照 ATAS X：新面板 › 目录 · 新标签 · 新窗口。目录项右侧图钉可固定到顶栏。 */
@@ -17,7 +17,7 @@ export function AddMenu({
   catalog: readonly CatalogEntry[]
   canCreate: boolean
   pinned: readonly PanelKind[]
-  onWidget: (kind: PanelKind) => void
+  onWidget: (item: CatalogItem) => void
   onPin: (kind: PanelKind) => void
   onCreate: () => void
   onNewWindow: () => void

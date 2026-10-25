@@ -4,7 +4,7 @@ import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { Maximize2, Minimize2, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import type { CatalogEntry, PanelKind } from '../panels/catalog'
+import type { CatalogEntry, CatalogItem, PanelKind } from '../panels/catalog'
 import type { PanelInstance } from '../panels/kit/types'
 import { panelName } from '../panels/registry'
 import { CatalogItems } from '../panels/CatalogItems'
@@ -46,13 +46,13 @@ function focusTabAfter(from: HTMLElement, next: number) {
 
 export type PaneFrameActions = {
   onFocus: () => void
-  onChoose: (kind: PanelKind) => void
+  onChoose: (item: CatalogItem) => void
   onSelectTab: (index: number) => void
   onCloseTab: (index: number) => void
   onMaximize: () => void
   onClose: () => void
   onRename: (name: string) => void
-  onReplace: (kind: PanelKind) => void
+  onReplace: (item: CatalogItem) => void
   onClone: () => void
   onMove: (direction: 'left' | 'right') => void
   onOpen: (newWindow: boolean) => void

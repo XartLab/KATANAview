@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { boundKeys } from '../../analysis/definition'
-import { builtInTool } from '../../analysis/tools'
+import { activeTool } from '../../analysis/tools'
 import { usePanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
@@ -11,7 +10,8 @@ import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 export function AnalysisListPicker({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
-  if (!boundKeys(builtInTool(ctx.settings.tool).definition).has('watchlist')) return null
+  const mine = useSelector(host.store, (state) => state.prefs.myTools)
+  if (!activeTool(ctx.settings.tool, ctx.settings.definition, mine).keys.has('watchlist')) return null
   const current = resolveWatchlist(lists, ctx.settings.list)
   const entries: MenuEntry[] = lists.map((list) => ({
     type: 'item',

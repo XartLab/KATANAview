@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { activeTool, BUILT_IN_TOOLS } from '../../analysis/tools'
+import { useSelector } from '@tanstack/react-store'
+import { activeTool, BUILT_IN_TOOLS, type MyTool } from '../../analysis/tools'
+import { usePanelHost, type PanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
 
-/** 选哪份分析工具（工具条左边，跟自选面板的列表选择一样：名字就是选择器）。Agent 给的那份排在最前，换成内置工具就清掉它。 */
+/** 选哪份分析工具（工具条左边，跟自选面板的列表选择一样：名字就是选择器）。Agent 给的那份排在最前，换成内置或我的工具就清掉它。 */
 export function AnalysisToolPicker({ ctx }: { ctx: PanelContext }) {
-  const tool = activeTool(ctx.settings.tool, ctx.settings.definition)
+  const host = usePanelHost()
+  const mine = useSelector(host.store, (state) => state.prefs.myTools)
+  const tool = activeTool(ctx.settings.tool, ctx.settings.definition, mine)
   return (
     <DropdownTool
       className="kc-tool-text"
@@ -18,26 +22,87 @@ export function AnalysisToolPicker({ ctx }: { ctx: PanelContext }) {
           </span>
         </>
       }
-      entries={toolEntries(ctx)}
+      entries={toolEntries(ctx, mine, host)}
     />
   )
 }
 
-export const toolEntries = (ctx: PanelContext): MenuEntry[] => {
-  const tool = activeTool(ctx.settings.tool, ctx.settings.definition)
+/** 选上一份工具：清掉 Agent 的定义；我的工具还带上它存的周期与根数。 */
+const choose = (ctx: PanelContext, id: string, own?: MyTool) => {
+  ctx.dispatch({ type: 'set', key: 'definition', value: '' })
+  ctx.dispatch({ type: 'set', key: 'tool', value: id })
+  if (own) {
+    ctx.dispatch({ type: 'set', key: 'interval', value: own.interval })
+    ctx.dispatch({ type: 'set', key: 'count', value: own.count })
+  }
+}
+
+/**
+ * 工具菜单：「内置」「我的」两组，下面是对当前工具的操作（复制为我的工具；当前是我的工具时再加改名与参数、删除）。
+ * mine / host 没给（⋮ 菜单拿不到个人偏好，同自选列表）时只列内置的。
+ */
+export const toolEntries = (ctx: PanelContext, mine?: readonly MyTool[], host?: PanelHost): MenuEntry[] => {
+  const tool = activeTool(ctx.settings.tool, ctx.settings.definition, mine)
   const custom: MenuEntry[] = tool.custom
     ? [{ type: 'item', label: tool.name, checked: true, onSelect: () => {} }, { type: 'separator' }]
     : []
+  const builtIns = BUILT_IN_TOOLS.map((builtIn): MenuEntry => ({
+    type: 'item',
+    label: builtIn.name,
+    checked: !tool.custom && !tool.mine && ctx.settings.tool === builtIn.id,
+    onSelect: () => choose(ctx, builtIn.id),
+  }))
+  if (!mine || !host) return [...custom, ...builtIns]
+  const current = tool.custom || !tool.definition ? null : String(ctx.settings.tool)
+  const own = mine.find((item) => item.id === ctx.settings.tool)
+  const copy = (): void => {
+    if (!current) return
+    const result = host.myToolAction({
+      type: 'copy',
+      from: current,
+      interval: String(ctx.settings.interval),
+      count: Number(ctx.settings.count),
+    })
+    // 复制出来的周期与根数就是面板现在的，选上它不用再改设置
+    if (result.ok && result.id) choose(ctx, result.id)
+  }
   return [
     ...custom,
-    ...BUILT_IN_TOOLS.map((builtIn): MenuEntry => ({
+    { type: 'submenu', label: '内置', entries: builtIns },
+    {
+      type: 'submenu',
+      label: '我的',
+      checked: tool.mine,
+      entries:
+        mine.length === 0
+          ? [{ type: 'item', label: '还没有：先复制一份内置工具', disabled: true, onSelect: () => {} }]
+          : mine.map((item): MenuEntry => ({
+              type: 'item',
+              label: item.name,
+              checked: ctx.settings.tool === item.id && !tool.custom,
+              onSelect: () => choose(ctx, item.id, item),
+            })),
+    },
+    { type: 'separator' },
+    {
       type: 'item',
-      label: builtIn.name,
-      checked: !tool.custom && ctx.settings.tool === builtIn.id,
-      onSelect: () => {
-        ctx.dispatch({ type: 'set', key: 'definition', value: '' })
-        ctx.dispatch({ type: 'set', key: 'tool', value: builtIn.id })
-      },
-    })),
+      label: '复制为我的工具',
+      disabled: current === null || (tool.mine && own === undefined),
+      onSelect: copy,
+    },
+    ...(own
+      ? ([
+          {
+            type: 'item',
+            label: '改名与参数…',
+            onSelect: () => ctx.openPanelDialog('myTool', { id: own.id, mode: 'edit' }),
+          },
+          {
+            type: 'item',
+            label: '删除这份工具…',
+            onSelect: () => ctx.openPanelDialog('myTool', { id: own.id, mode: 'delete' }),
+          },
+        ] satisfies MenuEntry[])
+      : []),
   ]
 }

@@ -2,6 +2,10 @@
 // 「+ → 新面板」目录。纯数据：菜单、替换面板、空格子选择、Agent describe 都读这一份。
 // 第一段逐字照抄 ATAS X 的新面板目录（顺序与名称不改）；分隔线以下是 OpenMarket 独有功能
 // （按它自己 Panels ▾ 的 工具 / 面板 / 终端 分组）和我们自己的功能。分隔线以下挂在哪一级仍待用户裁定。
+// 分析组件的内置工具也列在这里（#445，决策记录 0030 第 2 条）：选中就加一个设好工具的分析组件。工具项的 kind 是 'analysis'，
+// 靠 tool（工具 id）和面板种类那一项区分；它不能固定到顶栏（固定记的是面板种类，会和「分析组件」那一项撞在一起）。
+
+import { BUILT_IN_TOOLS, type BuiltInTool } from '../analysis/tools'
 
 export type MarketScope = 'all' | 'cn' | 'crypto' | 'us_futures' | 'etf' | 'forex' | 'commodity' | 'global'
 
@@ -26,6 +30,8 @@ export type CatalogItem = {
   reference: string
   /** 只在这些市场的工作区出现；省略表示所有市场。跨市场（all）工作区总是显示全部。 */
   markets?: readonly MarketScope[]
+  /** 内置分析工具的 id：选中这一项时加一个 kind 面板，并把它的 tool 设置设成这个 id。 */
+  tool?: string
 }
 
 export type CatalogEntry =
@@ -42,6 +48,24 @@ const item = (
 ): CatalogEntry => ({ type: 'item', item: { kind, name, source, reference, ...(markets ? { markets } : {}) } })
 const group = (name: string, entries: CatalogEntry[]): CatalogEntry => ({ type: 'group', name, entries })
 const separator: CatalogEntry = { type: 'separator' }
+
+const toolItem = (tool: BuiltInTool): CatalogEntry => ({
+  type: 'item',
+  item: {
+    kind: 'analysis',
+    name: tool.name,
+    source: 'KATANA',
+    reference: `KATANA 分析工具 · ${tool.description}`,
+    tool: tool.id,
+    ...(tool.markets ? { markets: tool.markets as readonly MarketScope[] } : {}),
+  },
+})
+
+/** 一组内置工具在目录里的分组：这一组没有工具时不出现（「A 股」的六个工具由 #448 加进来）。 */
+export const toolCatalogGroup = (name: string, tools: readonly BuiltInTool[] = BUILT_IN_TOOLS): CatalogEntry[] => {
+  const inGroup = tools.filter((tool) => tool.group === name)
+  return inGroup.length ? [group(name, inGroup.map(toolItem))] : []
+}
 
 const atas = (kind: string, name: string) => item(kind, name, 'ATAS X', `ATAS X New widget › ${name}`)
 // ATAS 把它放在菜单 › 帮助里；我们没有浮动窗口，做成普通面板，目录里挂在「工具」组，菜单 › 帮助 › 日志 也打开它（#235）。
@@ -91,14 +115,8 @@ export const CATALOG: readonly CatalogEntry[] = [
     om('marketStats', '市场统计', 'OpenMarket Market Stats'),
   ]),
   separator,
-  group('A 股', [
-    ours('cnLimitLadder', '涨停梯队', 'KATANA A 股盯盘', ['cn']),
-    ours('cnDragonTiger', '龙虎榜', 'KATANA A 股复盘', ['cn']),
-    ours('cnSectorRotation', '板块轮动', 'KATANA A 股研究', ['cn']),
-    ours('cnSentiment', '情绪周期', 'KATANA A 股研究', ['cn']),
-    ours('cnIntradayMoves', '盘中异动', 'KATANA A 股盯盘', ['cn']),
-    ours('cnAuction', '集合竞价', 'KATANA A 股盯盘', ['cn']),
-  ]),
+  ...toolCatalogGroup('A 股'),
+  ...toolCatalogGroup('分析工具'),
   group('组合', [ours('rebalanceDesk', '再平衡台', 'KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）')]),
   group('研究', [
     ours('analysis', '分析组件', 'KATANA 研究 · A2UI（决策记录 0011）'),
@@ -125,7 +143,8 @@ const flatten = (entries: readonly CatalogEntry[]): CatalogItem[] =>
   )
 
 export const CATALOG_ITEMS: readonly CatalogItem[] = flatten(CATALOG)
-const BY_KIND = new Map(CATALOG_ITEMS.map((entry) => [entry.kind, entry]))
+/** 面板种类 → 它的目录项；工具项不算（它们的 kind 是 'analysis'，和「分析组件」那一项同名）。 */
+const BY_KIND = new Map(CATALOG_ITEMS.filter((entry) => !entry.tool).map((entry) => [entry.kind, entry]))
 
 export type PanelKind = string
 
