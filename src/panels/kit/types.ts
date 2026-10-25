@@ -27,6 +27,8 @@ type FieldBase = {
   sync?: 'interval'
   /** 全局设置：值存在个人偏好里（所有面板共用一个），不存进这个面板的配置；Agent 改不了。设置页照常画它。 */
   pref?: 'oneTap'
+  /** 这一项只在当前品种满足条件时显示（设置里的值照样存、Agent 照样能改）：priceLimit 是品种的交易规则设了涨跌幅（A 股），加密货币等没有。 */
+  requires?: 'priceLimit'
 }
 export type FieldSpec =
   | (FieldBase & { type: 'bool'; default: boolean })

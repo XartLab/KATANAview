@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ArrowDown, ArrowUp, RotateCcw, Trash2 } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
+import { useState } from 'react'
 import type { Account } from '@katanaview/ledger'
+import { rulesFor } from '@katanaview/market'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { IconButton } from '../../ui/IconButton'
@@ -13,6 +15,7 @@ import { Toggle } from '../../ui/Toggle'
 import { orderedTools, resolveColumns } from './config'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
+import { useResolvedSymbol } from './resolve-symbol'
 import { isPositionLineAccount } from './position-accounts'
 import {
   PANEL_OBJECT,
@@ -264,7 +267,22 @@ function PrefToggle({ pref, label }: { pref: 'oneTap'; label: string }) {
   return <Toggle checked={on} onChange={(next) => host.setOneTap(next)} label={label} />
 }
 
-function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
+/** 字段有显示条件（FieldBase.requires）时看当前品种满不满足；品种目录没到、认不得品种都当不满足。 */
+function useFieldAvailable(ctx: PanelContext, field: FieldSpec): boolean {
+  const resolved = useResolvedSymbol(field.requires ? ctx.instance.symbol : null)
+  // 规则随日期变（新股前几天不设涨跌幅、风险警示换幅度）：打开设置时取一次就够。
+  const [openedAt] = useState(() => Date.now())
+  if (!field.requires) return true
+  if (resolved.state !== 'ready') return false
+  const rules = rulesFor(resolved.instrument, openedAt)
+  return rules !== null && rules.priceLimitPercent !== null
+}
+
+function FieldRow(props: { ctx: PanelContext; field: FieldSpec }) {
+  return useFieldAvailable(props.ctx, props.field) ? <FieldRowBody {...props} /> : null
+}
+
+function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
   const value = ctx.settings[field.key]
   const overridden = field.key in ctx.instance.config.settings
   const set = (next: unknown) => ctx.dispatch({ type: 'set', key: field.key, value: next as never })

@@ -26,13 +26,15 @@ import {
 import { frameMs, parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import { useReplay } from '../../connections/data-sources'
+import { useLiveQuotes, useReplay } from '../../connections/data-sources'
 import { currentReplay, replayFollows, replayTime } from '../../connections/replay'
 import { useThemeRevision } from '../../styles/appearance'
 import type { DisplayZone } from '../../time/zone'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
+import { useResolvedSymbol } from '../kit/resolve-symbol'
 import type { PanelContext } from '../kit/types'
+import { limitLevels, limitLinesShown, syncLimitLines, type LimitLines } from './limit-lines'
 import { alertLineKey, alertOfLine, syncAlertLines, type AlertLine } from './alert-lines'
 import { bidAskShown, highLowColor, highLowShown, studyLabelsShown } from './axis-values'
 import { useBidAsk } from './bid-ask'
@@ -546,6 +548,7 @@ export function LiveChart({
   }, [api])
 
   useAlertLines(api, symbol, ctx.openDialog)
+  useLimitLines(api, ctx, symbol, replay)
   useDrawings(api, ctx, symbol, zone, armed, onToolDone)
   useSettingsOnDoubleClick(api, ctx)
   useReplayLine(api, ctx)
@@ -682,6 +685,42 @@ function useAlertLines(api: ChartApi | null, symbol: string, openDialog: PanelCo
     () => () => {
       for (const entry of lines.current.values()) entry.stop()
       lines.current.clear()
+    },
+    [api],
+  )
+}
+
+/**
+ * 图上的涨跌停价线（limit-lines.ts）：基准是行情里交易所给的昨收（Quote24h.prevClose），实时行情的报价没到时先用品种目录里的那份。
+ * 回放的行情不是今天的，昨收对不上，回放时不画。
+ */
+function useLimitLines(api: ChartApi | null, ctx: PanelContext, symbol: string, replay: boolean) {
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const resolved = useResolvedSymbol(symbol, ctx.instance.id)
+  const quotes = useLiveQuotes([symbol], connections)
+  const theme = useThemeRevision()
+  const instrument = resolved.state === 'ready' ? resolved.instrument : null
+  const prevClose =
+    quotes.get(symbol)?.prevClose ?? (resolved.state === 'ready' ? resolved.quote?.prevClose : undefined)
+  const parts = limitLinesShown(ctx.settings)
+  const color = colorOrNull(ctx.settings.limitLinesColor)
+  const lines = useRef<LimitLines | null>(null)
+  const signature = `${theme}|${symbol}|${instrument?.ref}|${prevClose}|${parts.value}|${parts.line}|${color}|${replay}`
+  const sync = useEffectEvent((chart: ChartApi) => {
+    const levels = replay ? null : limitLevels(instrument, prevClose, Date.now())
+    lines.current = syncLimitLines(lines.current, chart, levels, parts, {
+      up: color ?? token('--pnl-up', '#5bd36b'),
+      down: color ?? token('--pnl-down', '#ff5a5a'),
+    })
+  })
+  useEffect(() => {
+    if (api) sync(api)
+  }, [api, signature])
+  // 换了图（引擎重建）时线跟着没了，不用一条条摘；只忘掉句柄。
+  useEffect(
+    () => () => {
+      lines.current = null
     },
     [api],
   )
