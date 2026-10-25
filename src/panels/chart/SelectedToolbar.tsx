@@ -6,11 +6,12 @@
 // 改动：1. 位置：OpenTrader 浮在被选图形的外框上方，我们的绘图层没有外框接口，默认放在绘图区上方正中（TradingView 也是），拖过以后记下位置；
 // 2. 弹层、菜单、按钮用 src/ui 与 base-ui 的件，外观是我们的（panel.css 的 kc-edit-*）；
 // 3. 存储：位置、自定义颜色走个人偏好；改样式走绘图层的 patchStyle，存档与对象树一致；
-// 4. 不做的：告警入口、同步模式、多选批量改（#1035 不做）；设置、克隆、复制、层次、锚定、表格插列行属于 T3、T5、T6；
-// 5. 更多菜单只放现有的操作：锁定、隐藏、删除、对象树；锁定的绘图不能删（跟 Delete 键、对象树一致），OpenTrader 允许。
+// 4. 模板菜单（保存、套用、恢复默认、删除）照 OpenTrader，见 TemplatesMenu；
+// 5. 不做的：告警入口、同步模式、多选批量改（#1035 不做）；设置、克隆、复制、层次、锚定、表格插列行属于 T3、T5、T6；
+// 6. 更多菜单只放现有的操作：锁定、隐藏、删除、对象树；锁定的绘图不能删（跟 Delete 键、对象树一致），OpenTrader 允许。
 
 import { Menu } from '@base-ui/react/menu'
-import type { Drawing } from '@katanaview/chart'
+import { factoryStyleFor, type Drawing, type DrawingStyle } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import {
@@ -32,10 +33,13 @@ import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { patchDrawing, patchStyle, removeDrawing, selectedDrawingId, subscribeDrawings } from './chart-drawings'
+import type { DrawingTemplate } from '../kit/drawing-tools'
 import { ColorPopover } from './ColorPopover'
 import { HIGHLIGHTER_WIDTHS, LINE_STYLE_DASH } from './drawing-style-options'
 import { FontSizePopover } from './FontSizePopover'
 import { StylePopover } from './StylePopover'
+import { TemplateNameDialog } from './TemplateNameDialog'
+import { TemplatesMenu } from './TemplatesMenu'
 import { groupValue, sameColor, toolbarGroups, visibleColors, type ColorButton, type Group } from './toolbar-groups'
 import { useLiveDrawings } from './use-publish-objects'
 import { WidthPopover } from './WidthPopover'
@@ -68,8 +72,23 @@ function Bar({ ctx, drawing }: { ctx: PanelContext; drawing: Drawing }) {
   const drag = useRef<{ dx: number; dy: number; area: DOMRect; w: number; h: number; pos: typeof live } | null>(null)
 
   const groups = toolbarGroups(drawing)
-  const apply = <T,>(group: Group<T>, value: T) =>
+  // 照 OpenTrader：每次从界面改样式都把这种工具的默认记下，下一个这种绘图从它起步。
+  const remember = (style: DrawingStyle) =>
+    host.drawingToolsAction({ type: 'saveKindDefault', kind: drawing.kind, style })
+  const apply = <T,>(group: Group<T>, value: T) => {
+    remember(group.set(drawing, drawing.style, value))
     patchStyle(panel, drawing.id, (current) => group.set(current, current.style, value))
+  }
+  const templates = useSelector(host.store, (state) => state.prefs.drawingTools.templates[drawing.kind]) ?? []
+  const [naming, setNaming] = useState<{ style: DrawingStyle; text?: string } | null>(null)
+  const applyTemplate = (template: DrawingTemplate) => {
+    remember({ ...factoryStyleFor(drawing.kind), ...template.style })
+    patchStyle(panel, drawing.id, (current) => ({ ...factoryStyleFor(current.kind), ...template.style }), template.text)
+  }
+  const applyDefault = () => {
+    host.drawingToolsAction({ type: 'clearKindDefault', kind: drawing.kind })
+    patchStyle(panel, drawing.id, (current) => factoryStyleFor(current.kind))
+  }
 
   const colorTitle = (title: string): string => {
     switch (title) {
@@ -189,6 +208,13 @@ function Bar({ ctx, drawing }: { ctx: PanelContext; drawing: Drawing }) {
       >
         <GripVertical />
       </span>
+      <TemplatesMenu
+        templates={templates}
+        onSave={() => setNaming({ style: drawing.style, text: (drawing as { text?: string }).text })}
+        onApply={applyTemplate}
+        onApplyDefault={applyDefault}
+        onDelete={(name) => host.drawingToolsAction({ type: 'deleteTemplate', kind: drawing.kind, name })}
+      />
       {visibleColors(drawing).map(colorButton)}
 
       {groups.width && (
@@ -293,6 +319,19 @@ function Bar({ ctx, drawing }: { ctx: PanelContext; drawing: Drawing }) {
           </Menu.Positioner>
         </Menu.Portal>
       </Menu.Root>
+      {naming && (
+        <TemplateNameDialog
+          names={templates.map((template) => template.name)}
+          onClose={() => setNaming(null)}
+          onSave={(name) =>
+            host.drawingToolsAction({
+              type: 'saveTemplate',
+              kind: drawing.kind,
+              template: { name, style: naming.style, ...(naming.text !== undefined ? { text: naming.text } : {}) },
+            })
+          }
+        />
+      )}
     </div>
   )
 }

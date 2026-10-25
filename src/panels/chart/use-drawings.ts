@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   drawingLayer,
+  setDefaultStyleOverride,
   parseDrawings,
   type ChartApi,
   type Drawing,
@@ -9,6 +10,7 @@ import {
 } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { localZoneName, type DisplayZone } from '../../time/zone'
+import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { attachDrawingLayer, detachDrawingLayer, drawingsChanged, selectionChanged } from './chart-drawings'
 
@@ -28,6 +30,12 @@ export function useDrawings(
   onToolDone: () => void,
 ) {
   const id = ctx.instance.id
+  const host = usePanelHost()
+  // 存下的工具默认样式：新画的绘图从它起步（引擎的 defaultStyleFor 读这个钩子）。
+  useEffect(() => {
+    setDefaultStyleOverride((kind) => host.store.get().prefs.drawingTools.kindDefaults[kind])
+    return () => setDefaultStyleOverride(() => undefined)
+  }, [host])
   const layer = useRef<DrawingLayer | null>(null)
   const done = useEffectEvent(onToolDone)
   const timeZone = useEffectEvent(() => (zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone))

@@ -164,3 +164,35 @@ test('chart-drawing-edit-bar-drag', async ({ page }) => {
   expect(Math.round(again.x)).toBe(Math.round(after.x))
   expect(Math.round(again.y)).toBe(Math.round(after.y))
 })
+
+test('chart-drawing-edit-bar-template', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 })
+  await openChart(page, { showDrawingRail: true })
+  await drawTrendLine(page)
+  const bar = editBar(page)
+
+  // 把线改成红色，存成模板「红线」；再改成绿色；套用模板，线回到红色。
+  await bar.getByRole('button', { name: '线条颜色', exact: true }).click()
+  await page.getByRole('button', { name: '#F23645', exact: true }).click()
+  await bar.getByRole('button', { name: '模板', exact: true }).click()
+  await page.getByRole('menuitem', { name: '保存绘图模板…', exact: true }).click()
+  await page.getByRole('textbox', { name: '模板名字' }).fill('红线')
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+
+  await bar.getByRole('button', { name: '线条颜色', exact: true }).click()
+  await page.getByRole('button', { name: '#089981', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, whole, RED)).hits).toBe(0)
+
+  await bar.getByRole('button', { name: '模板', exact: true }).click()
+  await page.getByRole('menuitem', { name: '红线', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, around, RED)).hits).toBeGreaterThan(0)
+
+  // 恢复默认模板：回到出厂的蓝。
+  await bar.getByRole('button', { name: '模板', exact: true }).click()
+  await page.getByRole('menuitem', { name: '恢复默认模板', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, around, BLUE)).hits).toBeGreaterThan(0)
+  expect((await scan(page, 0, whole, RED)).hits).toBe(0)
+})

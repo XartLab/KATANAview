@@ -47,3 +47,48 @@ describe('编辑条位置', () => {
     expect(decodeDrawingTools({ barPos: { left: 5, top: 6 } }).barPos).toEqual({ left: 5, top: 6 })
   })
 })
+
+describe('绘图模板', () => {
+  const style = { color: '#ff0000', width: 3, lineStyle: 'dashed' } as never
+  const save = (prefs: typeof EMPTY_DRAWING_TOOLS, name: string, text?: string) =>
+    applyDrawingToolAction(prefs, { type: 'saveTemplate', kind: 'trend-line', template: { name, style, text } })
+
+  it('每种工具一份，按名字排序（数字按数值比），同名替换', () => {
+    let prefs = save(EMPTY_DRAWING_TOOLS, 'b10')
+    prefs = save(prefs, 'b2')
+    prefs = save(prefs, 'a')
+    prefs = save(prefs, 'a', '文字')
+    expect(prefs.templates['trend-line'].map((item) => item.name)).toEqual(['a', 'b2', 'b10'])
+    expect(prefs.templates['trend-line'][0].text).toBe('文字')
+  })
+
+  it('空名字不存；删到没有时整种工具的条目也去掉', () => {
+    expect(save(EMPTY_DRAWING_TOOLS, '  ')).toBe(EMPTY_DRAWING_TOOLS)
+    const prefs = applyDrawingToolAction(save(EMPTY_DRAWING_TOOLS, 'a'), {
+      type: 'deleteTemplate',
+      kind: 'trend-line',
+      name: 'a',
+    })
+    expect(prefs.templates).toEqual({})
+  })
+
+  it('默认样式：存、清；文字内容不进默认', () => {
+    const saved = applyDrawingToolAction(EMPTY_DRAWING_TOOLS, {
+      type: 'saveKindDefault',
+      kind: 'text',
+      style: { ...(style as object), text: '不记' } as never,
+    })
+    expect(saved.kindDefaults.text).toEqual(style)
+    expect(applyDrawingToolAction(saved, { type: 'clearKindDefault', kind: 'text' }).kindDefaults).toEqual({})
+  })
+
+  it('读回来时丢掉坏项', () => {
+    const decoded = decodeDrawingTools({
+      templates: { 'trend-line': [{ name: 'ok', style: {} }, { name: '', style: {} }, 3], bad: 'x' },
+      kindDefaults: { a: {}, b: 3 },
+    })
+    expect(Object.keys(decoded.templates)).toEqual(['trend-line'])
+    expect(decoded.templates['trend-line']).toHaveLength(1)
+    expect(Object.keys(decoded.kindDefaults)).toEqual(['a'])
+  })
+})

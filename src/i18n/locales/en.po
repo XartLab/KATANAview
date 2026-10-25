@@ -458,6 +458,7 @@ msgstr "Estimate"
 msgid "估算，不是成交价"
 msgstr "Estimate, not the fill price"
 
+#: src/panels/chart/TemplateNameDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/shell/CustomSourceEditor.tsx
 msgid "保存"
@@ -466,6 +467,14 @@ msgstr "Save"
 #: src/panels/chart/MyScripts.tsx
 msgid "保存名字"
 msgstr "Save name"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "保存绘图模板"
+msgstr "Save drawing template"
+
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "保存绘图模板…"
+msgstr "Save drawing template…"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "保证金模式与杠杆（改杠杆在下一版）"
@@ -531,6 +540,10 @@ msgstr "Reset all"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "关闭"
 msgstr "Close"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
+msgstr "Press Replace again to overwrite the template \"{trimmed}\"."
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
@@ -625,6 +638,10 @@ msgstr "Delete: {0}"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除「{0}」"
 msgstr "Delete “{0}”"
+
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "删除模板"
+msgstr "Delete template"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "剧本"
@@ -733,6 +750,7 @@ msgstr "Inputs (adjust them in the layer settings once it's on the chart):"
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "Got {0} rows; the first {1} are below (in standard columns)"
 
+#: src/panels/chart/TemplateNameDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1052,6 +1070,10 @@ msgstr "Already at the earliest bar"
 msgid "已替换「{trimmed}」"
 msgstr "Replaced “{trimmed}”"
 
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "已有叫「{trimmed}」的模板。"
+msgstr "A template named \"{trimmed}\" already exists."
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "已用 {used} / {cap}"
 msgstr "{used} of {cap} used"
@@ -1165,6 +1187,10 @@ msgstr "Reset"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "恢复默认：{0}"
 msgstr "Reset: {0}"
+
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "恢复默认模板"
+msgstr "Apply default template"
 
 #: src/panels/chart/ChartHover.tsx
 msgid "悬停卡"
@@ -1386,6 +1412,10 @@ msgstr "Normal"
 msgid "更多"
 msgstr "More"
 
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "替换"
+msgstr "Replace"
+
 #: src/panels/journal/trips-columns.tsx
 msgid "有"
 msgstr "Yes"
@@ -1468,7 +1498,12 @@ msgstr "Simulated fills (live data)"
 msgid "模拟盘"
 msgstr "Paper"
 
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "模板"
+msgstr "Templates"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
+#: src/panels/chart/TemplateNameDialog.tsx
 msgid "模板名字"
 msgstr "Template name"
 
@@ -1839,6 +1874,10 @@ msgstr "Drawing edit bar"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "Give the template a name"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "给这个绘图的样式起个名字，存成这种工具的模板。"
+msgstr "Name this drawing's style to save it as a template for this tool."
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "缺 token"

@@ -458,6 +458,7 @@ msgstr "估算"
 msgid "估算，不是成交价"
 msgstr "估算，不是成交价"
 
+#: src/panels/chart/TemplateNameDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/shell/CustomSourceEditor.tsx
 msgid "保存"
@@ -466,6 +467,14 @@ msgstr "保存"
 #: src/panels/chart/MyScripts.tsx
 msgid "保存名字"
 msgstr "保存名字"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "保存绘图模板"
+msgstr "保存绘图模板"
+
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "保存绘图模板…"
+msgstr "保存绘图模板…"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "保证金模式与杠杆（改杠杆在下一版）"
@@ -531,6 +540,10 @@ msgstr "全部恢复默认"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "关闭"
 msgstr "关闭"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
+msgstr "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
@@ -625,6 +638,10 @@ msgstr "删除：{0}"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除「{0}」"
 msgstr "删除「{0}」"
+
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "删除模板"
+msgstr "删除模板"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "剧本"
@@ -733,6 +750,7 @@ msgstr "参数（加到图上后在图层设置里调）："
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 
+#: src/panels/chart/TemplateNameDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1052,6 +1070,10 @@ msgstr "已是最早一根"
 msgid "已替换「{trimmed}」"
 msgstr "已替换「{trimmed}」"
 
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "已有叫「{trimmed}」的模板。"
+msgstr "已有叫「{trimmed}」的模板。"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "已用 {used} / {cap}"
 msgstr "已用 {used} / {cap}"
@@ -1165,6 +1187,10 @@ msgstr "恢复默认"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "恢复默认：{0}"
 msgstr "恢复默认：{0}"
+
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "恢复默认模板"
+msgstr "恢复默认模板"
 
 #: src/panels/chart/ChartHover.tsx
 msgid "悬停卡"
@@ -1386,6 +1412,10 @@ msgstr "普通"
 msgid "更多"
 msgstr "更多"
 
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "替换"
+msgstr "替换"
+
 #: src/panels/journal/trips-columns.tsx
 msgid "有"
 msgstr "有"
@@ -1468,7 +1498,12 @@ msgstr "模拟撮合（实时行情）"
 msgid "模拟盘"
 msgstr "模拟盘"
 
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "模板"
+msgstr "模板"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
+#: src/panels/chart/TemplateNameDialog.tsx
 msgid "模板名字"
 msgstr "模板名字"
 
@@ -1839,6 +1874,10 @@ msgstr "绘图编辑条"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "给模板起个名字"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "给这个绘图的样式起个名字，存成这种工具的模板。"
+msgstr "给这个绘图的样式起个名字，存成这种工具的模板。"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "缺 token"
