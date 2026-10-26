@@ -5,6 +5,7 @@ import type { ReplaySave } from '../../connections/replay'
 import type { LinkGroup } from '../../ui/Led'
 import type { AlertCondition } from './alerts'
 import type { MarketScope, PanelKind } from '../catalog'
+import type { AccountChoice } from './position-accounts'
 
 // 面板契约：每个面板只声明 schema（设置 / 列 / 工具条）和自己的主体；
 // 设置栏、模板九动作、列与工具条定制、右键菜单、空态和 Agent 接口都由 kit 统一提供。
@@ -38,8 +39,8 @@ export type FieldSpec =
       swatches?: Readonly<Record<string, string>>
       /** 选项之外还认哪些值（例：周期，options 只列预设，任意合法的「单位 + 数字」都行）；设置页的下拉会把当前值补进去。 */
       accepts?: (value: string) => boolean
-      /** 选项后面接上台账里没归档的账户（选项的 id 是账户 id）：例「持仓账户」。options 里列固定的前几项（如「自动」）。 */
-      accounts?: true
+      /** 选项后面接上台账里的账户（选项的 id 是账户 id）：例「持仓账户」。options 里列固定的前几项（如「自动」）。列哪些见 position-accounts.ts 的 AccountChoice。 */
+      accounts?: AccountChoice
     })
   | (FieldBase & {
       type: 'multi'
