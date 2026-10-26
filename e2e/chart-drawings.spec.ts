@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { near, openChart, scan, steady } from './chart-pixels'
+import { SIM1, openPanel } from './support'
 
 // 绘图工具（#156）：绘图栏拿起工具，在图上单击落点画出来；选中后 Delete 删掉，Esc 放下工具。
 // 绘图的默认颜色是 TradingView 出厂的蓝（#2962ff），画在主层画布上；K 线、网格、坐标轴都不是这个颜色。
@@ -195,4 +196,202 @@ test('chart-drawing-edit-bar-template', async ({ page }) => {
   await steady(page)
   expect((await scan(page, 0, around, BLUE)).hits).toBeGreaterThan(0)
   expect((await scan(page, 0, whole, RED)).hits).toBe(0)
+})
+
+// 复制、粘贴、克隆（#1041，照 OpenTrader）：图旁边挂着对象树，数它的绘图行；克隆把价格错开 0.5%，画布上多一条线。
+
+const treeRows = (page: Page) => page.locator('#pane2').getByRole('region', { name: '绘图' }).locator('.kc-object-row')
+
+async function openWithTree(page: Page) {
+  await page.setViewportSize({ width: 900, height: 700 })
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    group: 'A',
+    settings: { showDrawingRail: true },
+    width: 640,
+    height: 400,
+    peer: { kind: 'objects', group: 'A' },
+  })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
+    timeout: 20_000,
+  })
+  await page.evaluate(() => window.panelHarness.settle())
+  await steady(page)
+}
+
+async function rightClickLine(page: Page) {
+  // 趋势线 (150,250) → (450,120) 的中点。
+  const box = (await page.locator('.kc-live-chart').boundingBox())!
+  await page.mouse.click(box.x + 300, box.y + 185, { button: 'right' })
+  await steady(page)
+}
+
+test('chart-drawing-copy-paste-clone-keys', async ({ page }) => {
+  await openWithTree(page)
+  await drawTrendLine(page)
+  await expect(treeRows(page)).toHaveCount(1)
+  const one = (await scan(page, 0, whole, BLUE)).hits
+  expect(one).toBeGreaterThan(0)
+
+  // Ctrl+C、Ctrl+V：同样多一项（粘贴落在同样的时间和价格上，和原来重合）。
+  await page.locator('.kc-chart-plot').focus()
+  await page.keyboard.press('Control+KeyC')
+  await page.keyboard.press('Control+KeyV')
+  await steady(page)
+  await expect(treeRows(page)).toHaveCount(2)
+
+  // Ctrl+D：再克隆选中的（粘贴出来的那条），价格错开，画布上多一条线。
+  await page.keyboard.press('Control+KeyD')
+  await steady(page)
+  await expect(treeRows(page)).toHaveCount(3)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBeGreaterThan(one * 1.6)
+})
+
+test('chart-drawing-keys-leave-the-browser-alone-without-selection', async ({ page }) => {
+  await openWithTree(page)
+  await drawTrendLine(page)
+  await plotClick(page, 300, 300) // 点空白处取消选中
+  await page.locator('.kc-chart-plot').focus()
+  // 没有选中的绘图：Ctrl+D、Ctrl+V 不拦（加书签、粘贴留给浏览器），对象树也不多。
+  const prevented = await page.evaluate(
+    () =>
+      new Promise<boolean[]>((resolve) => {
+        const seen: boolean[] = []
+        const on = (event: KeyboardEvent) => seen.push(event.defaultPrevented)
+        // 冒泡阶段最后一个听的（window）：React 的处理已经跑完。
+        window.addEventListener('keydown', on)
+        for (const code of ['KeyD']) {
+          document.activeElement?.dispatchEvent(
+            new KeyboardEvent('keydown', { code, key: 'd', ctrlKey: true, bubbles: true, cancelable: true }),
+          )
+        }
+        window.removeEventListener('keydown', on)
+        resolve(seen)
+      }),
+  )
+  expect(prevented).toEqual([false])
+  await expect(treeRows(page)).toHaveCount(1)
+})
+
+test('chart-drawing-context-menu-clone', async ({ page }) => {
+  await openWithTree(page)
+  await drawTrendLine(page)
+  await plotClick(page, 300, 300) // 取消选中：右键点在线上要自己选中它
+  await expect(editBar(page)).toHaveCount(0)
+  const one = (await scan(page, 0, whole, BLUE)).hits
+
+  // 右键点在线上：菜单最前面是画图那一节，后面接图表自己的项。
+  await rightClickLine(page)
+  const menu = page.getByRole('menu', { name: '图表菜单' })
+  await expect(menu.getByRole('menuitem', { name: '克隆', exact: true })).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: '重置图表视图' })).toBeVisible()
+  await expect(editBar(page)).toBeVisible()
+
+  // 克隆：对象树多一项，画布上多一条线。
+  await menu.getByRole('menuitem', { name: '克隆', exact: true }).click()
+  await steady(page)
+  await expect(treeRows(page)).toHaveCount(2)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBeGreaterThan(one * 1.6)
+
+  // 右键点在空白处：没有画图那一节。
+  await page.keyboard.press('Escape')
+  const box = (await page.locator('.kc-live-chart').boundingBox())!
+  await page.mouse.click(box.x + 560, box.y + 340, { button: 'right' })
+  await expect(
+    page.getByRole('menu', { name: '图表菜单' }).getByRole('menuitem', { name: '克隆', exact: true }),
+  ).toHaveCount(0)
+})
+
+test('chart-drawing-context-menu-lock-hide-delete', async ({ page }) => {
+  await openWithTree(page)
+  await drawTrendLine(page)
+  const one = (await scan(page, 0, whole, BLUE)).hits
+  const menu = page.getByRole('menu', { name: '图表菜单' })
+
+  // 锁定：菜单这一项变成「解锁」，对象树里这一行也是锁着的；删除灰着。
+  await rightClickLine(page)
+  await menu.getByRole('menuitem', { name: '锁定', exact: true }).click()
+  await rightClickLine(page)
+  await expect(menu.getByRole('menuitem', { name: '解锁', exact: true })).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: '删除', exact: true })).toBeDisabled()
+  await menu.getByRole('menuitem', { name: '解锁', exact: true }).click()
+
+  // 隐藏：线的像素消失。
+  await rightClickLine(page)
+  await menu.getByRole('menuitem', { name: '隐藏', exact: true }).click()
+  await steady(page)
+  expect(one).toBeGreaterThan(0)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
+  await expect(treeRows(page)).toHaveCount(1)
+  await page.locator('#pane2').getByRole('button', { name: '显示', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBeGreaterThan(0)
+
+  // 删除：线没了，对象树少一项。
+  await rightClickLine(page)
+  await menu.getByRole('menuitem', { name: '删除', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
+  await expect(treeRows(page)).toHaveCount(0)
+})
+
+test('chart-drawing-context-menu-order', async ({ page }) => {
+  // 两条一模一样的线重叠：先画的是红的，后画的蓝的盖在上面；右键点到的是上面的蓝线，「置于底层」以后红线露出来。
+  await openWithTree(page)
+  const menu = page.getByRole('menu', { name: '图表菜单' })
+  await drawTrendLine(page)
+  await editBar(page).getByRole('button', { name: '线条颜色', exact: true }).click()
+  await page.getByRole('button', { name: '#F23645', exact: true }).click()
+  await drawTrendLine(page)
+  await expect(treeRows(page)).toHaveCount(2)
+  const onTop = { blue: (await scan(page, 0, around, BLUE)).hits, red: (await scan(page, 0, around, RED)).hits }
+  expect(onTop.blue).toBeGreaterThan(0)
+
+  await rightClickLine(page)
+  await menu.getByRole('menuitem', { name: '层次', exact: true }).click()
+  await page.getByRole('menuitem', { name: '置于底层', exact: true }).click()
+  await steady(page)
+  const flipped = { blue: (await scan(page, 0, around, BLUE)).hits, red: (await scan(page, 0, around, RED)).hits }
+  expect(flipped.red).toBeGreaterThan(onTop.red + 5)
+  expect(flipped.blue).toBeLessThan(onTop.blue)
+})
+
+// 画图管理（#691）：绘图栏底部的锁定全部、隐藏全部、删除全部。
+
+test('chart-drawing-rail-lock-hide-remove-all', async ({ page }) => {
+  await openWithTree(page)
+  await drawTrendLine(page)
+  await page.getByRole('button', { name: '线条 · 通道：趋势线', exact: true }).hover()
+  await page.getByRole('menuitem', { name: '趋势线', exact: true }).click()
+  await plotClick(page, 150, 120)
+  await plotClick(page, 450, 250)
+  await expect(treeRows(page)).toHaveCount(2)
+  const both = (await scan(page, 0, whole, BLUE)).hits
+  expect(both).toBeGreaterThan(0)
+  const rail = page.getByRole('navigation', { name: '绘图栏' })
+
+  // 隐藏全部绘图：画布上的画图像素没了，再点恢复。
+  await rail.getByRole('button', { name: '隐藏', exact: true }).click()
+  await page.getByRole('menuitemcheckbox', { name: '隐藏绘图', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
+  await rail.getByRole('button', { name: '隐藏', exact: true }).click()
+  await page.getByRole('menuitemcheckbox', { name: '隐藏绘图', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBe(both)
+
+  // 锁定全部：开着时删除全部灰着（跟 Delete 键一样不删锁住的）；解锁后才能删。
+  await rail.getByRole('button', { name: '锁定全部绘图', exact: true }).click()
+  await rail.getByRole('button', { name: '清除', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: '删除全部绘图', exact: true })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await rail.getByRole('button', { name: '锁定全部绘图', exact: true }).click()
+
+  // 删除全部：对象树里没有绘图，画布上像素没了。
+  await rail.getByRole('button', { name: '清除', exact: true }).click()
+  await page.getByRole('menuitem', { name: '删除全部绘图', exact: true }).click()
+  await steady(page)
+  await expect(treeRows(page)).toHaveCount(0)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
 })

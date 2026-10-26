@@ -81,11 +81,12 @@ import {
   drawingLayers,
   liveDrawings,
   pasteClipboard,
+  removeAllDrawings,
   selectedDrawings,
   selectionChanged,
 } from './chart-drawings'
 import { SelectedToolbar } from './SelectedToolbar'
-import { usePublishObjects } from './use-publish-objects'
+import { useLiveDrawings, usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
@@ -247,6 +248,8 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
   const [lastUsed, setLastUsed] = useState<Record<string, string>>({})
   const { settings } = ctx
   const layers = ctx.instance.config.layers.length
+  const drawings = useLiveDrawings(ctx.instance.id)
+  const removable = drawings.filter((d) => d.locked !== true).length
   if (settings.railCollapsed === true) {
     return (
       <button
@@ -340,7 +343,13 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
         label="清除"
         icon={<Eraser />}
         entries={[
-          { type: 'item', label: '删除全部绘图', hint: '0', disabled: true, onSelect: () => {} },
+          {
+            type: 'item',
+            label: '删除全部绘图',
+            hint: settings.lockDrawings === true ? '已锁定' : String(drawings.length),
+            disabled: removable === 0 || settings.lockDrawings === true,
+            onSelect: () => removeAllDrawings(ctx.instance.id),
+          },
           {
             type: 'item',
             label: '删除全部指标',
