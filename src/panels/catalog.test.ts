@@ -12,7 +12,8 @@ const names = (entries: readonly CatalogEntry[]): string[] =>
   )
 
 describe('新面板目录', () => {
-  it('第一段逐字照抄 ATAS X 的目录与顺序', () => {
+  // 「网页」那一格做成了外部小组件（#727，决策记录 0040），名字随之改；顺序不变。
+  it('第一段照抄 ATAS X 的目录与顺序', () => {
     const atas = CATALOG.slice(
       0,
       CATALOG.findIndex((entry) => entry.type === 'separator'),
@@ -32,7 +33,7 @@ describe('新面板目录', () => {
       '交易',
       '交易日志',
       '风险管理',
-      '网页',
+      '外部小组件',
     ])
   })
 
