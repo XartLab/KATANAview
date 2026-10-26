@@ -60,7 +60,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 25 | Orders | 委托表（主窗口改撤 Limit/Stop；可排序状态） | 部分 | 目录「表格 › 订单」：状态、账户、品种、方向、时间、限价 / 触发价、数量、备注，终态灰显；委托只有 Agent 补录与导入的终态记录，没有挂单，撤单置灰 | [#902] | [KB-tradingmain]; [CL-12] |
 | 26 | Trades | 成交表（7.0.10/8.0.12 重设计） | 部分 | 目录「表格 › 交易」：账户、品种、方向、数量、价格、时间（手续费、备注列在设置里打开），点一行联动的图换品种；补录成交、导入 CSV、Agent 补录的待确认、整库导出 / 导入 / 重置；没有券商成交 | [#902] | [CL-7010]; [CL-12] |
 | 27 | Trading Activity | 交易活动表（选择性撤单/平仓或一键全清（8.0.12）） | 等后端 | 目录里没有；撤单与平仓要下单通道 | [#901] | [CL-12] |
-| 28 | Web Pages | 网页模块（平台内看 Quick Start、博客、YouTube（8.0.12）） | 没有 | 有入口：目录「网页」是未实装卡 | [#918] | [CL-12] |
+| 28 | Web Pages | 网页模块（平台内看 Quick Start、博客、YouTube（8.0.12）） | 没有 | 这一格做成了「外部小组件」（嵌 TradingView 小组件，#727）；不能打开任意网页 | [#918] | [CL-12] |
 | 29 | Learn (Learning Center) | 学习中心（Quick Start、Trading 书籍、Templates gallery；8.0.12 独立窗口） | 部分 | 菜单 › 学习 › 快速上手（外链到仓库的上手文档）、训练场（demo，#395，src/shell/MainMenu.tsx）；没有学习中心窗口、书籍、模板库 | [#918] | [KB-mainwin]; [CL-12]; [CL-13] |
 | 30 | Instruments Manager | 合约管理器（Favorites/All/Info 三页（第 11 节）） | 部分 | 品种搜索（src/shell/SymbolSearch.tsx）：搜索、收藏、交易所/计价货币/产品类型筛选；没有 Info 页与连续合约 | [#885] | [KB-instr] |
 | 31 | Chart Strategies | 图表策略（运行用户 C# 策略；无出厂策略） | 没有 | 没有跑策略的功能；目录「回测」是未实装卡 | [#637] | [KB-strat] |
@@ -1146,7 +1146,7 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | ATAS X "New widget" 对话框的原样清单 | 官方无文字文档，视频与帖文抓取被拦 | 部分 | 「+」与空格子「选择一个面板」按 ATAS X 新面板列了 15 个：图表、市场深度、智能磁带、Bid/Ask Tape、所有价格、Heatmap、市场回放已实装；复制交易、账户、仓位、订单、交易、交易日志、风险管理、网页是未实装卡 | [#170] | 第 1 节按 Home tab、Market News、Widgets 菜单与 changelog 合成 |
+| 1 | ATAS X "New widget" 对话框的原样清单 | 官方无文字文档，视频与帖文抓取被拦 | 部分 | 「+」与空格子「选择一个面板」按 ATAS X 新面板列了 15 个：图表、市场深度、智能磁带、Bid/Ask Tape、所有价格、Heatmap、市场回放已实装；复制交易、账户、仓位、订单、交易、交易日志、风险管理是未实装卡；「网页」一格做成了外部小组件（#727） | [#170] | 第 1 节按 Home tab、Market News、Widgets 菜单与 changelog 合成 |
 | 2 | Heatmap VWAP 指标（`HeatmapVwapIndicator`） | docs.atas.net 未获授权，开源仓与 changelog 只有 5 个 | 没有 | 有入口：指标库「VWAP 热力」（`heat-vwap`）只有目录 | [#170] | 前次报告 |
 | 3 | Order Flow Rhythm、RTIndicator、Trades Track 的功能与参数 | KB 正文动态加载，只拿到标题 | 没有 | 指标库里没有 | [#170] | KB 订单流文件夹列表 |
 | 4 | AD indicator（72000659578）、Bionic Candle（72000606744）、Trading Panel（72000642455，归在指标目录） | 只拿到标题与 ID | 部分 | ADL 累积派发线（`adl`）有算法；Bionic Candle 没有；Trading Panel 等后端 | [#170] | KB 经典指标文件夹 |

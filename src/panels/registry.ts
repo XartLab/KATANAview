@@ -9,6 +9,7 @@ import { bookDeltaSpec } from './book-delta/spec'
 import { catalogItem, type PanelKind } from './catalog'
 import { chartSpec } from './chart/spec'
 import { domSpec } from './dom/spec'
+import { externalWidgetSpec } from './external-widget/spec'
 import { heatmapSpec } from './heatmap/spec'
 import { journalSpec } from './journal/spec'
 import { liquidityStatsSpec } from './liquidity-stats/spec'
@@ -65,6 +66,7 @@ const BUILT: readonly PanelSpec[] = [
   riskBoardSpec,
   runCenterSpec,
   objectTreeSpec,
+  externalWidgetSpec,
 ]
 const BY_KIND = new Map(BUILT.map((spec) => [spec.kind, spec]))
 

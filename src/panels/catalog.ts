@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 「+ → 新面板」目录。纯数据：菜单、替换面板、空格子选择、Agent describe 都读这一份。
-// 第一段逐字照抄 ATAS X 的新面板目录（顺序与名称不改）；分隔线以下是 OpenMarket 独有功能
+// 第一段照抄 ATAS X 的新面板目录（顺序不改；名称只有「网页」一格改叫外部小组件，#727）；分隔线以下是 OpenMarket 独有功能
 // （按它自己 Panels ▾ 的 工具 / 面板 / 终端 分组）和我们自己的功能。分隔线以下挂在哪一级仍待用户裁定。
 
 export type MarketScope = 'all' | 'cn' | 'crypto' | 'us_futures' | 'etf' | 'forex' | 'commodity' | 'global'
@@ -67,7 +67,8 @@ export const CATALOG: readonly CatalogEntry[] = [
     atas('journal', '交易日志'),
     atas('riskManager', '风险管理'),
   ]),
-  atas('web', '网页'),
+  // ATAS 的「网页」那一格做成外部小组件（#727，决策记录 0040）：嵌 TradingView 的官方小组件，只做参考。
+  atasHelp('web', '外部小组件', 'ATAS X New widget › 网页 · TradingView 小组件'),
   separator,
   group('工具', [
     om('hyperliquid', 'Hyperliquid 视图', 'OpenMarket Panels › Tools › Hyperliquid View', ['crypto']),
