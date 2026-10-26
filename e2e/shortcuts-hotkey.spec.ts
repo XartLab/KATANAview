@@ -4,7 +4,11 @@ import { chart, expect, openAndConnect, test } from './journeys/app'
 // Ctrl+/（#698）：整个应用里直接打开「设置 › 快捷键」页，不另做列表窗；图表获得焦点时也一样，且不会弹出指标窗
 // （图上的裸 `/` 才是指标窗）。走的是完整界面，断言用户看到的：对话框、停在哪一页、页里有没有「水平线」。
 
-test('shortcuts-hotkey: Ctrl+/ 打开设置窗口停在快捷键页，里面有水平线；图表聚焦时不弹指标窗', async ({ page }) => {
+test('shortcuts-hotkey: Ctrl+/ 打开设置窗口停在快捷键页，里面有水平线；图表聚焦时不弹指标窗', async ({
+  page,
+  lane,
+}) => {
+  void lane
   await openAndConnect(page)
   await chart(page).locator('.kc-chart-plot').focus()
   await page.keyboard.press('Control+Slash')
