@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEFAULT_VISIBILITY } from '../drawings/types'
 import { cacheImage, setImageReader } from '../drawings/kinds/images'
 import { tableCells } from '../drawings/kinds/table'
@@ -310,6 +310,62 @@ describe('按住画', () => {
     const { layer } = setup()
     layer.setTool('trend-line')
     expect(layer.hitTest!(100, 300)?.drag).toBeUndefined()
+  })
+})
+
+describe('Shift 点击测量（#687）', () => {
+  // 读数框量字宽要画布；单测里没有 DOM，给一个量不了字的 document（同下面图片那一节）
+  beforeEach(() => vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) }))
+  afterEach(() => vi.unstubAllGlobals())
+
+  const texts = (calls: Call[]) => calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
+
+  it('没拿工具时按住 Shift 单击开始量，再点一下结束：读数画在图上，不存进图形，下一次单击收掉', () => {
+    const { layer, changes, paint, done } = setup()
+    const empty = texts(paint())
+    layer.setModifiers({ shift: true })
+    expect(layer.click({ x: 100, y: 400 })).toBe(true)
+    expect(layer.tool()).toBe('date-and-price-range')
+    layer.setModifiers({ shift: false })
+    layer.click({ x: 300, y: 380 })
+    expect(layer.tool()).toBeNull()
+    expect(done()).toBe(1)
+    // 价格 100 → 120：价差 20.00（+20%），20 根
+    const shown = texts(paint())
+    expect(shown.length).toBeGreaterThan(empty.length)
+    expect(shown.join(' ')).toContain('20.00')
+    expect(layer.drawings()).toEqual([])
+    expect(changes.every((drawings) => drawings.length === 0)).toBe(true)
+    expect(layer.selection()).toEqual([])
+
+    expect(layer.click({ x: 500, y: 200 })).toBe(true)
+    expect(texts(paint())).toEqual(empty)
+  })
+
+  it('不按 Shift 单击空白什么也不开；Esc 也能收掉量好的', () => {
+    const { layer, paint } = setup()
+    expect(layer.click({ x: 100, y: 400 })).toBe(false)
+    expect(layer.tool()).toBeNull()
+    const empty = paint().filter((call) => call.op === 'fillText').length
+    layer.setModifiers({ shift: true })
+    layer.click({ x: 100, y: 400 })
+    layer.setModifiers({ shift: false })
+    layer.click({ x: 300, y: 380 })
+    expect(layer.cancel()).toBe(true)
+    expect(paint().filter((call) => call.op === 'fillText').length).toBe(empty)
+  })
+
+  it('Shift 单击在图形上仍是加选，不开测量', () => {
+    const { layer, paint } = setup()
+    layer.setTool('trend-line')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 300, y: 300 })
+    paint()
+    layer.select(null)
+    layer.setModifiers({ shift: true })
+    layer.click({ x: 200, y: 300 })
+    expect(layer.tool()).toBeNull()
+    expect(layer.selection()).toEqual([layer.drawings()[0].id])
   })
 })
 
