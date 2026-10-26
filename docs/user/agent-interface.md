@@ -57,7 +57,7 @@ k.describe()
 | `addPanel(kind, { workspaceId?, paneId? })` | 在工作区的格子里加一个面板，返回 `widgetId`。 |
 | `setWorkspace(spec, { workspaceId? })` | 一次交出整个工作区：分割树、每格放什么面板、哪几格同一联动组（见下）。不写工作区就是当前工作区，那个工作区原来的格子整个换掉。整份先校验，有一处不对就什么都不改，返回 `{ ok: false, message, problems }`，`problems` 逐条写出哪里不对；对了返回新面板的 `ids`。记日志。 |
 | `exec(widgetId, action)` | 对面板执行一个 `PanelAction`（改设置、换品种、联动组、列、工具条、图层、模板），返回 `{ ok, message? }`，并记日志。 |
-| `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`。新建与复制的结果带新列表的 `id`；记日志。 |
+| `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`、`place`（`{ type: 'place', list, symbols, before? }`：手动排顺序，几个品种按原来的先后挪到 `before` 前面，不给 `before` 放到最后）。新建与复制的结果带新列表的 `id`；记日志。 |
 | `symbolFavorite(action)` | 改品种收藏：`toggle`（`base`）、`set`（`base`、`on`）、`clear`；最多 200 个；记日志。 |
 | `alert(action)` | 改价格告警：`create`、`edit`、`stop`、`resume`、`delete`、`clearLog`。新建的结果带新告警的 `id`；记日志。 |
 | `ledger.action(action)` | 改交易台账（只记已经发生的事，不下单）：`account.create`、`account.update`、`instrument.upsert`、`trade.add`、`trade.annotate`（备注与剧本；剧本要是台账里已有的）、`order.add`、`cashflow.add`、`import.commit`。**Agent 只能补录**：成交、委托、资金流水的新增先进「待确认批次」，人工接受后才进持仓与统计；不能改、删已有记录，不能改记账方法、持仓模式、已有品种的规格，不能接受或撤销批次，不能建、改、删剧本，也不能建、改、删错误类型和写交易复盘（`playbook.*`、`tag.*`、`review.*` 只在界面上做）。开账户、改账户名、加品种规格、给成交写备注（`account.create`、`account.update`、`instrument.upsert`、`trade.annotate`）也要人确认：返回 `status: 'pending'`，接受后才生效。记日志（只记动作类型与结果）。 |

@@ -11,6 +11,7 @@ import {
   useId,
   useRef,
   useState,
+  type DragEvent,
   type KeyboardEvent,
   type MouseEvent,
   type RefObject,
@@ -47,11 +48,17 @@ import {
   type WatchRow,
 } from '../kit/watchlist-model'
 import { SparkCell } from './SparkCell'
+import { dropPlacement, orderBlock, orderBlockText, stepPlacement, type Placement } from './watchlist-order'
 
 // 自选的表（照 OpenMarket Watchlist）：一行一个品种，点列头排序（按列表各自记住）。键盘照它的键位表：
 // ↑↓ 移一行并在图上打开、Home / End 到头到尾、Enter 打开、Delete / Backspace 移除、Esc 清掉选择；Shift / Ctrl 点选多行，
 // 右键菜单对整个选择生效。「在图上打开」是换联动组里的品种（跟换品种走同一条 ctx.dispatch）。价格变了闪一下：涨绿、跌红。
 // 语义是 ARIA grid：焦点停在表上，aria-activedescendant 指着键盘所在的那一行。
+// 手动排顺序（#704，算法在 watchlist-order.ts）：行能拖（HTML 拖放，跟工作区标签一样），Alt+↑↓ 挪选中的行，行菜单里也有上移、下移
+// （不靠拖也能排）；按列排序、搜索筛选、合并行时挡住并说为什么。改顺序走列表的 place 动作。
+
+/** 拖动中的品种的 MIME：只认自己表里拖出来的，别的东西拖进来不接。 */
+const DRAG_TYPE = 'application/x-katana-watchlist'
 
 const DASH_HINT: Record<ColumnId, string> = {
   symbol: '',
@@ -147,9 +154,11 @@ type Props = {
   onAdd: () => void
   /** 改列表的结果说一句（复制、挪到别的列表放不下这种失败不能悄悄地）。 */
   onMessage: (message: string, bad: boolean) => void
+  /** 搜索或筛选开着：看到的不是整张列表，不能手动排顺序。 */
+  filtered: boolean
 }
 
-export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMessage }: Props) {
+export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMessage, filtered }: Props) {
   const host = usePanelHost()
   const id = useId()
   const order = rows.map((row) => row.ref)
@@ -189,6 +198,8 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   const label = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.label ?? column
   const cursor = selection.cursor !== null && order.includes(selection.cursor) ? selection.cursor : null
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
+  // 手动排顺序挡不挡：列表按列排着、合并行、搜索筛选开着时不能排。
+  const block = orderBlock({ sorted: list.sort !== null, filtered, aggregated: ctx.settings.rowMode === 'aggregated' })
 
   // 换列表时选择清掉：父组件按列表给这张表换 key，状态从头来。
   // 面板外换了品种，键盘也挪到那一行：跟上一次的品种比，在渲染时调整。
@@ -201,10 +212,12 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   const scrollTo = useEffectEvent((ref: string) =>
     document.getElementById(rowId(ref))?.scrollIntoView({ block: 'nearest' }),
   )
-  // 只在键盘所在的行变了时滚过去：行情每秒重画，不能每次都把用户滚开的表拉回来。
+  // 只在键盘所在的行变了时滚过去：行情每秒重画，不能每次都把用户滚开的表拉回来。手动顺序里键盘那一行被挪了位置（Alt+↑↓）也跟过去；
+  // 按列排序时行情会把行换来换去，不跟。
+  const cursorAt = block === null && cursor !== null ? order.indexOf(cursor) : -1
   useEffect(() => {
     if (cursor !== null) scrollTo(cursor)
-  }, [cursor])
+  }, [cursor, cursorAt])
 
   const open = (ref: string) => {
     if (ref !== opened) ctx.dispatch({ type: 'symbol', symbol: ref })
@@ -234,6 +247,70 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
     if (!result.ok) onMessage(result.message, true)
     else onMessage(result.message ?? `已${copy ? '复制' : '挪'}到「${to.name}」：${all.length} 个`, false)
   }
+  /** 拖动中的品种与指针所在的落点（画横线用）。 */
+  const [dragging, setDragging] = useState<readonly string[] | null>(null)
+  const [over, setOver] = useState<{ ref: string; half: 'before' | 'after' } | null>(null)
+  const codeOf = (ref: string) => rows.find((row) => row.ref === ref)?.code ?? ref
+  /** 照算好的落点改列表；说一句挪到第几位（读屏经状态行听到，照 APG 的实时区域）。 */
+  const place = (refs: readonly string[], placement: Placement) => {
+    const result = host.watchlistAction({ type: 'place', list: list.id, symbols: [...refs], before: placement.before })
+    if (!result.ok) {
+      onMessage(result.message, true)
+      return
+    }
+    const position = placement.order.indexOf(refs[0]) + 1
+    const name = refs.length > 1 ? `${codeOf(refs[0])} 等 ${refs.length} 个` : codeOf(refs[0])
+    onMessage(`已把 ${name} 挪到第 ${position} 位`, false)
+  }
+  /** Alt+↑ / Alt+↓、行菜单的上移下移：选中的行（没有选择是键盘所在的那一行）一起挪一格，选择和键盘留在它们上面。 */
+  const nudge = (direction: 'up' | 'down', refs: readonly string[] = targets()) => {
+    if (refs.length === 0) return
+    if (block) {
+      onMessage(orderBlockText(block), true)
+      return
+    }
+    const placement = stepPlacement(order, new Set(refs), direction)
+    if (!placement) {
+      onMessage(direction === 'up' ? '已经在最上面' : '已经在最下面', false)
+      return
+    }
+    place(
+      order.filter((ref) => refs.includes(ref)),
+      placement,
+    )
+  }
+  /** 拖起的品种：按住的行在选择里就拖整个选择，不然只拖这一行。 */
+  const onDragStart = (event: DragEvent<HTMLElement>, ref: string) => {
+    const refs = selection.selected.has(ref) ? order.filter((item) => selection.selected.has(item)) : [ref]
+    event.dataTransfer.setData(DRAG_TYPE, JSON.stringify(refs))
+    event.dataTransfer.effectAllowed = 'move'
+    setDragging(refs)
+  }
+  const endDrag = () => {
+    setDragging(null)
+    setOver(null)
+  }
+  /** 指针在这一行的上半是放在它前面，下半是放在它后面。 */
+  const halfOf = (event: DragEvent<HTMLElement>): 'before' | 'after' => {
+    const box = event.currentTarget.getBoundingClientRect()
+    return event.clientY < box.top + box.height / 2 ? 'before' : 'after'
+  }
+  const onDragOver = (event: DragEvent<HTMLElement>, ref: string) => {
+    if (dragging === null || !event.dataTransfer.types.includes(DRAG_TYPE)) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'move'
+    const half = halfOf(event)
+    if (over?.ref !== ref || over.half !== half) setOver({ ref, half })
+  }
+  const onDrop = (event: DragEvent<HTMLElement>, ref: string) => {
+    if (!event.dataTransfer.types.includes(DRAG_TYPE)) return
+    event.preventDefault()
+    const refs = dragging ?? (JSON.parse(event.dataTransfer.getData(DRAG_TYPE)) as string[])
+    endDrag()
+    const placement = dropPlacement(order, refs, ref, halfOf(event))
+    if (placement) place(refs, placement)
+  }
+
   const sortBy = (column: ColumnId) => {
     const result = host.watchlistAction({ type: 'sort', list: list.id, sort: nextSort(list.sort, column) })
     if (!result.ok) onMessage(result.message, true)
@@ -241,8 +318,14 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     // 列头的按钮上按 Enter 是排序，不是打开。
-    if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return
+    if (event.target !== event.currentTarget) return
     const action = matchHotkey(event, ['watchlist'])
+    if (action === 'watchlist.moveUp' || action === 'watchlist.moveDown') {
+      event.preventDefault()
+      nudge(action === 'watchlist.moveUp' ? 'up' : 'down')
+      return
+    }
+    if (event.altKey || event.ctrlKey || event.metaKey) return
     const step = ({ ArrowUp: 'up', ArrowDown: 'down', Home: 'first', End: 'last' } as const)[
       event.key as 'ArrowUp' | 'ArrowDown' | 'Home' | 'End'
     ]
@@ -267,6 +350,8 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
       const target = (cursor !== null ? document.getElementById(rowId(cursor)) : null) ?? event.currentTarget
       const box = target.getBoundingClientRect()
       keyboardMenu.current = true
+      // 这是按键处理里，不在渲染里：React Compiler 在这个组件里把它当成渲染时调用（加了 Alt+↑↓ 之后才报，误报）。
+      // oxlint-disable-next-line react/purity
       menuKeyAt.current = performance.now()
       target.dispatchEvent(
         new globalThis.MouseEvent('contextmenu', {
@@ -345,6 +430,21 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
           }))
         : [{ type: 'item', label: '没有别的列表', disabled: true, onSelect: () => {} }],
     },
+    // 不靠拖也能排顺序（WCAG 2.5.7 拖动动作要有单指针的替代）；挡住时点了说为什么。
+    {
+      type: 'item',
+      label: '上移一行',
+      keys: hotkeyKeys('watchlist.moveUp'),
+      disabled: block === null && stepPlacement(order, new Set(refs), 'up') === null,
+      onSelect: () => nudge('up', refs),
+    },
+    {
+      type: 'item',
+      label: '下移一行',
+      keys: hotkeyKeys('watchlist.moveDown'),
+      disabled: block === null && stepPlacement(order, new Set(refs), 'down') === null,
+      onSelect: () => nudge('down', refs),
+    },
     {
       type: 'item',
       label: refs.length > 1 ? `从列表移除 ${refs.length} 个` : '从列表移除',
@@ -384,7 +484,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
             role="grid"
             aria-multiselectable="true"
             aria-rowcount={rows.length + 1 + (showSummary ? 1 : 0)}
-            aria-label={`自选「${list.name}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，Shift 或 Ctrl 点选多行，右键或 ${hotkeyText('watchlist.contextMenu')} 打开菜单`}
+            aria-label={`自选「${list.name}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，${hotkeyText('watchlist.moveUp')} 或 ${hotkeyText('watchlist.moveDown')} 上下挪，Shift 或 Ctrl 点选多行，右键或 ${hotkeyText('watchlist.contextMenu')} 打开菜单`}
             aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
           />
         }
@@ -441,6 +541,8 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
             row.ref === cursor ? 'is-cursor' : '',
             row.ref === opened ? 'is-opened' : '',
             fired.has(row.ref) ? 'is-fired' : '',
+            dragging?.includes(row.ref) ? 'is-dragging' : '',
+            over?.ref === row.ref ? `is-drop-${over.half}` : '',
           ]
             .filter(Boolean)
             .join(' ')
@@ -455,6 +557,15 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
               aria-selected={selected}
               className={classes}
               onClick={(event) => onRowClick(event, row.ref)}
+              draggable={block === null}
+              onDragStart={(event) => onDragStart(event, row.ref)}
+              onDragEnd={endDrag}
+              onDragOver={(event) => onDragOver(event, row.ref)}
+              onDragLeave={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null) && over?.ref === row.ref)
+                  setOver(null)
+              }}
+              onDrop={(event) => onDrop(event, row.ref)}
             >
               {columns.map((column) => {
                 const columnId = column.id as ColumnId

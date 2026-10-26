@@ -1219,6 +1219,10 @@ msgstr "右标签"
 msgid "右端"
 msgstr "右端"
 
+#: src/panels/watchlist/watchlist-order.ts
+msgid "合并行时不能手动排顺序：先在设置里把行模式换回普通"
+msgstr "合并行时不能手动排顺序：先在设置里把行模式换回普通"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
@@ -1981,6 +1985,10 @@ msgstr "按 K 线估算"
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "按下新的组合键（Esc 取消，Backspace 清除）"
 
+#: src/panels/watchlist/watchlist-order.ts
+msgid "按列排序时不能手动排顺序：先点列头回到加进来的顺序"
+msgstr "按列排序时不能手动排顺序：先点列头回到加进来的顺序"
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "按逐笔算"
 msgstr "按逐笔算"
@@ -2016,6 +2024,10 @@ msgstr "搜索：动作名或键，如 截图、Alt+R"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索快捷键"
 msgstr "搜索快捷键"
+
+#: src/panels/watchlist/watchlist-order.ts
+msgid "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
+msgstr "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "收盘价"

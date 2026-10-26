@@ -29,6 +29,11 @@ export type WatchlistAction =
   | { type: 'move'; from: string; to: string; symbols: string[] }
   /** null：不排序，按加进来的顺序。 */
   | { type: 'sort'; list: string; sort: WatchlistSort | null }
+  /**
+   * 手动排顺序（#704，照 OpenMarket 自选的 Manual order：拖行或 Alt+↑↓）：symbols 按列表里原来的先后一起挪到 before 这个品种前面；
+   * before 不给就放到最后。不在列表里的品种不管。
+   */
+  | { type: 'place'; list: string; symbols: string[]; before?: string }
 
 /** 新账户有一个空列表。 */
 export const DEFAULT_WATCHLISTS: readonly Watchlist[] = [{ id: 'w-default', name: '自选', items: [], sort: null }]
@@ -117,6 +122,20 @@ function addTo(list: Watchlist, symbols: readonly string[]): { list: Watchlist; 
     added: taken.length,
     skipped: fresh.length - taken.length,
   }
+}
+
+/** 挪品种：symbols 一起插到 before 前面（不给放最后）。锚点自己也在挪的里面时（放回原处、多选拖进选区）往后找第一个不挪的当锚点。 */
+function placeSymbols(items: readonly WatchlistItem[], symbols: readonly string[], before: string | undefined) {
+  const moving = new Set(symbols)
+  if (before !== undefined && moving.has(before)) {
+    const from = items.findIndex((item) => item.ref === before)
+    before = items.slice(from + 1).find((item) => !moving.has(item.ref))?.ref
+  }
+  const picked = items.filter((item) => moving.has(item.ref))
+  const rest = items.filter((item) => !moving.has(item.ref))
+  const anchor = before === undefined ? -1 : rest.findIndex((item) => item.ref === before)
+  const at = anchor < 0 ? rest.length : anchor
+  return [...rest.slice(0, at), ...picked, ...rest.slice(at)]
 }
 
 /** 列表的一次修改。lists 不变时原样返回（调用方据此判断要不要存）。newId 给新建、复制出来的列表。 */
@@ -230,6 +249,17 @@ export function applyWatchlistAction(
           ? list.sort === null
           : list.sort?.column === sort.column && list.sort.descending === sort.descending
       return unchanged ? same(ok()) : replace(list.id, { ...list, sort })
+    }
+    case 'place': {
+      const list = find(action.list)
+      if (!list) return same(fail('列表不存在'))
+      const symbols = cleanSymbols(action.symbols)
+      if (typeof symbols === 'string') return same(fail(symbols))
+      if (action.before !== undefined && !watchlistSymbols(list).includes(action.before))
+        return same(fail('品种不在列表里'))
+      const items = placeSymbols(list.items, symbols, action.before)
+      const unchanged = items.every((item, index) => item === list.items[index])
+      return unchanged ? same(ok()) : replace(list.id, { ...list, items })
     }
   }
 }
