@@ -15,6 +15,7 @@
   "packages/chart/src/studies/speed-of-tape.ts",
   "packages/chart/src/studies/types.ts",
   "packages/chart/src/studies/volume-profile.ts",
+  "packages/chart/src/studies/vsa-better-volume.ts",
   "packages/chart/src/view/latest-button.ts",
   "packages/chart/src/view/nav-buttons.ts",
   "packages/chart/src/view/pane-buttons.ts",
