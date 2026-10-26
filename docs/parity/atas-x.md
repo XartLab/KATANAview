@@ -696,7 +696,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 10 | Latest trade quantity | 最新成交量 | 有 | 「最新成交」列（默认隐藏，设置 › 列打开）：最后一笔成交的量写在它按方向归到的那一档，按买卖着色加粗 | [#164] | [KB-cols] |
 | 11 | DOM trader (column) | 盘口下单列（快速下单与管理） | 等后端 | 要下单通道 | [#899] | [KB-cols] |
 | 12 | Histogram profile | 直方轮廓（量/笔数/买卖；直方或数字；X 清空、R 恢复） | 部分 | 主动买 / 主动卖两列按价位累计；可按量或笔数，可只画直方或只写数字；清空用热键或右键菜单；没有「恢复」（R） | [#738] | [KB-cols]; [ATAS-domupd] |
-| 13 | Trades | 成交统计列（OI、Volume、Purchases、Sales、Intraspread、Above ask、Below bid；周期可配） | 部分 | 主动买、主动卖、成交量、Delta 比例四列；统计窗口用「成交保留」（秒，0 = 从打开起）；没有价差内、穿价、OI | [#736] | [KB-cols] |
+| 13 | Trades | 成交统计列（OI、Volume、Purchases、Sales、Intraspread、Above ask、Below bid；周期可配） | 部分 | 主动买、主动卖、成交量、Delta 比例，价差内、穿卖一、穿买一（后三列默认隐藏，设置 › 列；按成交前的买一卖一判，数据源不给就用成交到达时的盘口）；统计窗口用「成交保留」（秒，0 = 从打开起），清空主动买卖一起清；没有 OI（加密现货没有，永续的 OI 不是逐价位的，#736 定不做） | [#736] | [KB-cols] |
 | 14 | Buy Current Trades | 当前买成交（Self-cleaning，2.5s 例外；7.0.9 直方显示） | 有 | 主动买列：设「成交保留」后只算最近那么多秒，旧的按交易所时间自清（照 flowsurface 的 TradeStore 自清算法）；也可随时清空（热键 / 右键 / 工具条） | [#164] | [KB-cols]; [CL-709] |
 | 15 | Sell Current Sales | 当前卖成交（同上） | 有 | 主动卖列，同上 | [#164] | [KB-cols] |
 | 16 | Depth changes | 挂单增减（Pulling And Stacking / Stacking / Pulling，7.0.10） | 有 | 「挂单增减」列（默认隐藏）：每档从打开或清空起加了多少、撤了多少，三种模式（增减都算 / 只看加单 / 只看撤单）；整本不算，被成交吃掉的也算撤 | [#164] | [KB-cols]; [CL-7010] |
