@@ -59,8 +59,8 @@ const tradesOf = async (page: Page, account: string): Promise<TradeRow[]> => {
 
 /** 经 Gateway 开一个回放账户，市价买 0.01，回放走到成交，再市价平掉。返回账户号。 */
 async function roundTrip(page: Page, name: string) {
-  const opened = await page.evaluate((n) => {
-    const result = window.panelHarness.execution.openReplayAccount({
+  const opened = await page.evaluate(async (n) => {
+    const result = await window.panelHarness.execution.openReplayAccount({
       name: n,
       instrument: 'SIM1USDT.P@sim',
       currency: 'USDT',
@@ -72,15 +72,18 @@ async function roundTrip(page: Page, name: string) {
   }, name)
   await page.evaluate(
     ([id, qty]) =>
-      window.panelHarness.execution.place(
-        { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'market', qty },
-        'ui',
-      ),
+      window.panelHarness.execution.place({
+        account: id,
+        instrument: 'SIM1USDT.P@sim',
+        side: 'buy',
+        type: 'market',
+        qty,
+      }),
     [opened, QTY],
   )
   await setTime(page, FIXED_TIME + 24_000)
   await expect.poll(() => netQty(page, opened), { timeout: 30_000 }).toBe(QTY)
-  await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim', 'ui'), opened)
+  await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim'), opened)
   await setTime(page, FIXED_TIME + 30_000)
   await expect.poll(() => netQty(page, opened), { timeout: 30_000 }).toBe('0')
   return opened
@@ -343,8 +346,8 @@ test.describe('回放交易面板与下单面板', () => {
     await openPanel(page, { kind: 'replayTrading', width: 900, height: 700, settings: { cash: CASH } })
     const pane = page.locator('#pane')
     await startReplay(page)
-    const id = await page.evaluate(() => {
-      const result = window.panelHarness.execution.openReplayAccount({
+    const id = await page.evaluate(async () => {
+      const result = await window.panelHarness.execution.openReplayAccount({
         name: '看曲线',
         instrument: 'SIM1USDT.P@sim',
         currency: 'USDT',
@@ -361,15 +364,18 @@ test.describe('回放交易面板与下单面板', () => {
       await setTime(page, at + 20_000)
       await page.evaluate(
         ([account, direction]) =>
-          window.panelHarness.execution.place(
-            { account, instrument: 'SIM1USDT.P@sim', side: direction, type: 'market', qty: '0.01' },
-            'ui',
-          ),
+          window.panelHarness.execution.place({
+            account,
+            instrument: 'SIM1USDT.P@sim',
+            side: direction,
+            type: 'market',
+            qty: '0.01',
+          }),
         [id, side] as const,
       )
       await setTime(page, at + 24_000)
       await expect.poll(() => netQty(page, id), { timeout: 30_000 }).not.toBe('0')
-      await page.evaluate((account) => window.panelHarness.execution.close(account, 'SIM1USDT.P@sim', 'ui'), id)
+      await page.evaluate((account) => window.panelHarness.execution.close(account, 'SIM1USDT.P@sim'), id)
       await setTime(page, at + 30_000)
       await expect.poll(() => netQty(page, id), { timeout: 30_000 }).toBe('0')
     }
@@ -452,8 +458,8 @@ test.describe('回放交易面板与下单面板', () => {
     await startReplay(page)
     const resumedAt = START + 10_000
     const limit = await limitPrice(page, resumedAt)
-    const account = await page.evaluate(() => {
-      const result = window.panelHarness.execution.openReplayAccount({
+    const account = await page.evaluate(async () => {
+      const result = await window.panelHarness.execution.openReplayAccount({
         name: '要继续的',
         instrument: 'SIM1USDT.P@sim',
         currency: 'USDT',
@@ -464,10 +470,14 @@ test.describe('回放交易面板与下单面板', () => {
     })
     const placed = await page.evaluate(
       ([id, price]) =>
-        window.panelHarness.execution.place(
-          { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'limit', qty: '0.01', price },
-          'ui',
-        ),
+        window.panelHarness.execution.place({
+          account: id,
+          instrument: 'SIM1USDT.P@sim',
+          side: 'buy',
+          type: 'limit',
+          qty: '0.01',
+          price,
+        }),
       [account, limit],
     )
     expect(placed).toMatchObject({ ok: true })

@@ -57,7 +57,9 @@ export function PendingQueueDialog({
     >
       <div className="k-dlg-body kc-pending-list">
         {locked && waiting.some((item) => item.kind === 'order') && (
-          <p className="kc-alert-message is-bad">交易已锁定：先在顶栏解锁，才能接受订单。</p>
+          <p className="kc-alert-message is-bad">
+            交易已锁定（只许减仓）：增加仓位的订单接受时会被拒绝，要先在顶栏解锁。
+          </p>
         )}
         {waiting.length === 0 && <p className="kc-alert-message">没有待确认的东西。</p>}
         <ul aria-label="待确认">
@@ -88,8 +90,9 @@ export function PendingQueueDialog({
                     <Button
                       size="sm"
                       onClick={() => {
-                        controller.rejectPending(item.id)
-                        setMessage('')
+                        void controller
+                          .rejectPending(item.id)
+                          .then((result) => setMessage(result.ok ? '' : `没能拒绝：${result.message}`))
                       }}
                     >
                       拒绝
@@ -97,10 +100,12 @@ export function PendingQueueDialog({
                     <Button
                       size="sm"
                       variant="primary"
-                      disabled={locked && item.kind === 'order'}
                       onClick={() => {
-                        const result = controller.acceptPending(item.id)
-                        setMessage(result.ok ? (result.message ?? '已执行') : `没能执行：${result.message}`)
+                        void controller
+                          .acceptPending(item.id)
+                          .then((result) =>
+                            setMessage(result.ok ? (result.message ?? '已执行') : `没能执行：${result.message}`),
+                          )
                       }}
                     >
                       接受

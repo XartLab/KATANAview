@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import type { ExecutionGateway } from '@katanaview/execution'
 import {
   formatAvgPrice,
   formatQty,
@@ -12,6 +11,7 @@ import {
   type InstrumentSpec,
   type Trip,
 } from '@katanaview/ledger'
+import type { ExecutionClient } from '../../execution/client'
 import { zonedClock } from '../../time/clock'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -36,7 +36,7 @@ export function ReplayResultDialog({
   onOpenJournal,
   zoneFor,
 }: {
-  execution: ExecutionGateway
+  execution: ExecutionClient
   ledger: Ledger
   onOpenJournal: (accountId: string) => void
   /** 这个品种的时刻写哪个时区（照这张图的时区，replay-zone.ts）。 */
@@ -56,7 +56,7 @@ export function ReplayResultDialog({
         { clock: zonedClock(zone) },
       )
     : null
-  const close = () => execution.dismissEnded()
+  const close = () => void execution.dismissEnded()
   const open = ended !== null && account !== null && report !== null
   const held = account ? execution.positions(account.id).filter((position) => !dec(position.qty).isZero()) : []
   // 弹窗只靠传进来的台账，品种的位数取台账里的规格（价格取最小价位，数量取步长）
@@ -82,7 +82,7 @@ export function ReplayResultDialog({
             label="删除这次记录"
             confirmLabel="确认删除？"
             onConfirm={() => {
-              if (account) execution.deleteReplayRecord(account.id)
+              if (account) void execution.deleteReplayRecord(account.id)
               close()
             }}
           />

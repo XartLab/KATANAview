@@ -501,6 +501,20 @@ export const OVERLAY_SPECS: Record<DrawingKind, OverlaySpec> = {
     isBbox: false,
     defaults: { color: '#cc2f3c', fontSize: 14 },
   },
+  'arrow-mark-left': {
+    kind: 'arrow-mark-left',
+    pointCount: 1,
+    preview: 'none',
+    isBbox: false,
+    defaults: { color: '#089981', fontSize: 14 },
+  },
+  'arrow-mark-right': {
+    kind: 'arrow-mark-right',
+    pointCount: 1,
+    preview: 'none',
+    isBbox: false,
+    defaults: { color: '#cc2f3c', fontSize: 14 },
+  },
   // TV price label factory: bold 14px white on tv-blue-500, border
   // tv-blue-500, transparency 0.
   'price-label': {

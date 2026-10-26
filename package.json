@@ -59,6 +59,7 @@
     "@web3icons/react": "^4.1.23",
     "assemblyscript": "0.28.20",
     "d3-shape": "3.2.0",
+    "diff": "9.0.0",
     "idb": "8.0.3",
     "lucide-react": "^1.52.0",
     "markdown-it": "14.3.2",
