@@ -15,8 +15,6 @@ import { symbolInfoRows } from './symbol-info'
 export function SymbolInfoDialog({ ctx, open, onClose }: PanelDialogProps) {
   const { t } = useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol, ctx.instance.id)
-  // 打开这一刻数据源的「现在」：交易规则按日期分层、时区偏移按这一刻算（夏令时）。不在渲染里每次取时间。
-  const [openedAt] = useState(() => (resolved.state === 'ready' ? resolved.source.now() : Date.now()))
   return (
     <ConsoleDialog
       open={open}
@@ -33,23 +31,35 @@ export function SymbolInfoDialog({ ctx, open, onClose }: PanelDialogProps) {
     >
       <div className="k-dlg-body kc-symbol-info">
         {resolved.state === 'ready' ? (
-          <dl className="kc-facts kc-symbol-info-facts">
-            {symbolInfoRows(resolved.instrument, resolved.source.name, openedAt).map((row) => (
-              <div key={row.key} className="kc-symbol-info-row" data-field={row.key}>
-                <dt>{row.label}</dt>
-                <dd className={row.unknown ? 'is-unknown' : undefined}>
-                  {row.lines.map((line) => (
-                    <span key={line}>{line}</span>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <SymbolInfoFacts resolved={resolved} />
         ) : (
           <p className="k-help">{emptyText(resolved)}</p>
         )}
       </div>
     </ConsoleDialog>
+  )
+}
+
+/**
+ * 品种信息表。单独一个组件：对话框关上时弹层整个卸载（Base UI Dialog.Portal 默认不保留），每次打开、品种信息就绪时重新挂载，
+ * 初始化器取到的就是这一刻数据源的「现在」（交易规则按日期分层、时区偏移按这一刻算，回放跳到冬令时再打开要写 UTC-5）。
+ * 不在渲染里每次取时间。
+ */
+function SymbolInfoFacts({ resolved }: { resolved: Extract<ResolvedSymbol, { state: 'ready' }> }) {
+  const [openedAt] = useState(() => resolved.source.now())
+  return (
+    <dl className="kc-facts kc-symbol-info-facts">
+      {symbolInfoRows(resolved.instrument, resolved.source.name, openedAt).map((row) => (
+        <div key={row.key} className="kc-symbol-info-row" data-field={row.key}>
+          <dt>{row.label}</dt>
+          <dd className={row.unknown ? 'is-unknown' : undefined}>
+            {row.lines.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
