@@ -77,7 +77,7 @@ import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from
 import { applyTargetAction, type TargetAction, type TargetPortfolio } from '../../src/panels/kit/targets'
 import { liveCharts } from '../../src/panels/chart/live-charts'
 import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites'
-import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
+import { applyWatchlistAction, decodeWatchlists, type Watchlist } from '../../src/panels/kit/watchlists'
 import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
 import { DockLayout } from '../../src/panels/kit/DockLayout'
@@ -862,6 +862,8 @@ export type PanelHarness = {
   setConnection(id: string, on: boolean): void
   /** 现在收藏的资产（品种搜索里点过星的）。 */
   symbolFavorites(): string[]
+  /** 账户里的自选列表（面板改列表经宿主的 watchlistAction 落到这里）。 */
+  watchlists(): Watchlist[]
   /** 现在的价格告警（面板改过的也在里面）。 */
   alerts(): AlertBook
   /** 现在的目标组合（面板改过的也在里面）。 */
@@ -924,6 +926,7 @@ const harness: PanelHarness = {
     setPrefs({ connections: on ? [...current, id] : current })
   },
   symbolFavorites: () => store.state.prefs.symbolFavorites,
+  watchlists: () => store.state.prefs.watchlists,
   alerts: () => store.state.prefs.alerts,
   alert: (action) => host.alertAction(action),
   targets: () => store.state.prefs.targets,
