@@ -83,6 +83,38 @@ describe('只改颜色不重跑脚本', () => {
     expect(runInWorker).toHaveBeenCalledTimes(1)
   })
 
+  it('改对象的颜色：Worker 不再被调，线段与框按新颜色画；声明的种类随请求交给 Worker', async () => {
+    vi.mocked(runInWorker).mockResolvedValue({
+      ok: true,
+      outputs: [new Float64Array(5)],
+      objects: [
+        [{ id: 1, from: 0, fromPrice: 10, to: 3, toPrice: 12, stop: null }],
+        [{ id: 1, from: 1, fromPrice: 12, to: 1, toPrice: 9, stop: null }],
+      ],
+    })
+    const def = scriptStudy(
+      JSON.stringify({
+        title: 'objs',
+        outputs: [{ title: 'x', kind: 'none' }],
+        objects: [
+          { title: 'S', kind: 'segment', color: '#ffd600' },
+          { title: 'R', kind: 'rect', color: '#2962ff' },
+        ],
+        source: 'export function onBar(): void {}',
+      }),
+    )!
+    const done = settled()
+    def.compute(bars, {}, { tick: 0, visible: null })
+    await done
+    expect(vi.mocked(runInWorker).mock.calls[0][4]).toEqual(['segment', 'rect'])
+    const first = def.compute(bars, {}, { tick: 0, visible: null })
+    expect(first.marks?.segments?.[0].color).toBe('#ffd600')
+    const recolored = def.compute(bars, { obj_0: '#ff0000', obj_1: '#00ff00' }, { tick: 0, visible: null })
+    expect(recolored.marks?.segments?.[0].color).toBe('#ff0000')
+    expect(recolored.marks?.rects?.[0]).toMatchObject({ border: '#00ff00', fill: 'rgba(0,255,0,0.15)' })
+    expect(runInWorker).toHaveBeenCalledTimes(1)
+  })
+
   it('改背景与涂色的调色板：Worker 不再被调，按新颜色画', async () => {
     vi.mocked(runInWorker).mockResolvedValue({
       ok: true,

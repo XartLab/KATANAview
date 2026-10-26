@@ -698,3 +698,103 @@ describe('K 线输出 candles → 引擎', () => {
     })
   })
 })
+
+describe('脚本对象 → 引擎的线段与区间框', () => {
+  const objects = parsed({
+    title: 'objs',
+    outputs: [{ title: '隐', kind: 'none' }],
+    objects: [
+      { title: 'Swing', kind: 'segment', color: '#ffd600', width: 2 },
+      { title: 'Guide', kind: 'segment', color: '#00ff00', dashed: true, extend: 'right' },
+      { title: 'Zone', kind: 'rect', color: '#2962ff', opacity: 0.3, text: 'Z', width: 2 },
+      { title: 'Plain', kind: 'rect', color: '#ff0000' },
+    ],
+    source: 'x',
+  })
+  const columns = [new Float64Array(10)]
+  const table = [
+    [{ id: 1, from: 2, fromPrice: 10, to: 5, toPrice: 14, stop: null }],
+    [
+      { id: 1, from: 3, fromPrice: 11, to: 6, toPrice: 12, stop: null },
+      { id: 2, from: 3, fromPrice: 11, to: 6, toPrice: 12, stop: 8 },
+    ],
+    [{ id: 1, from: 4, fromPrice: 20, to: 4, toPrice: 15, stop: 7 }],
+    [{ id: 1, from: 4, fromPrice: 20, to: 4, toPrice: 15, stop: null }],
+  ]
+
+  it('线段：端点、线宽、线色照声明；extend 照声明写，stop 过的不延伸', () => {
+    const { segments } = toOutput(objects, columns, {}, {}, table).marks!
+    expect(segments).toEqual([
+      { from: { index: 2, price: 10 }, to: { index: 5, price: 14 }, color: '#ffd600', width: 2, extend: 'none' },
+      {
+        from: { index: 3, price: 11 },
+        to: { index: 6, price: 12 },
+        color: '#00ff00',
+        width: 1,
+        dashed: true,
+        extend: 'right',
+      },
+      {
+        from: { index: 3, price: 11 },
+        to: { index: 6, price: 12 },
+        color: '#00ff00',
+        width: 1,
+        dashed: true,
+        extend: 'none',
+      },
+    ])
+  })
+
+  it('区间框：to 是 stop 那一根（没 stop 是 null），填充按不透明度合成、边是实色，text 照写', () => {
+    const { rects } = toOutput(objects, columns, {}, {}, table).marks!
+    expect(rects).toEqual([
+      {
+        from: 4,
+        to: 7,
+        top: 20,
+        bottom: 15,
+        fill: 'rgba(41,98,255,0.3)',
+        border: '#2962ff',
+        borderWidth: 2,
+        text: 'Z',
+      },
+      { from: 4, to: null, top: 20, bottom: 15, fill: 'rgba(255,0,0,0.15)', border: '#ff0000', borderWidth: 1 },
+    ])
+  })
+
+  it('stop 在左沿之前的框按左沿；没有对象时 marks 里没有线段与框', () => {
+    const early = toOutput(objects, columns, {}, {}, [
+      [],
+      [],
+      [{ id: 1, from: 6, fromPrice: 2, to: 6, toPrice: 1, stop: 3 }],
+      [],
+    ])
+    expect(early.marks?.rects?.[0]).toMatchObject({ from: 6, to: 6 })
+    expect(toOutput(objects, columns, {}, {}, [[], [], [], []]).marks).toBeUndefined()
+    expect(toOutput(objects, columns).marks).toBeUndefined()
+  })
+
+  it('样式页：每种对象一个 obj_k 颜色参数（在别的颜色后面），改了颜色线段与框都用新的', () => {
+    const colors = studyInputs(objects).filter((input) => input.type === 'color')
+    expect(colors.map((input) => input.key)).toEqual(['obj_0', 'obj_1', 'obj_2', 'obj_3'])
+    expect(colors[2]).toMatchObject({ label: 'Zone 的颜色', default: '#2962ff', legend: false })
+    const output = toOutput(objects, columns, { objects: ['#111111', '#222222', '#333333', '#444444'] }, {}, table)
+    expect(output.marks?.segments?.map((segment) => segment.color)).toEqual(['#111111', '#222222', '#222222'])
+    expect(output.marks?.rects?.[0]).toMatchObject({ border: '#333333', fill: 'rgba(51,51,51,0.3)' })
+  })
+
+  it('只用 out / input 的旧脚本：样式页的参数与翻译跟以前一样，没有对象的槽', () => {
+    expect(studyInputs(parsed(RSI_SCRIPT)).map((input) => input.key)).toEqual([
+      'length',
+      'lower',
+      'upper',
+      'color_0',
+      'level_0',
+      'level_1',
+      'lband_0',
+    ])
+    const output = toOutput(parsed(RSI_SCRIPT), [new Float64Array([50])])
+    expect(output.marks).toBeUndefined()
+    expect(Object.keys(output).sort()).toEqual(['levelBands', 'levels', 'plots', 'bands'].sort())
+  })
+})

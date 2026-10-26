@@ -5,7 +5,7 @@ import { splitReply } from '../reply-tools'
 import { scriptGuide } from './agent-guide'
 import { DEFINITION_WORDS, OUTPUT_KINDS, OUTPUT_WORDS } from './definition'
 import { compileScript, runScript } from './engine'
-import { BAR_FIELDS } from './protocol'
+import { BAR_FIELDS, MAX_OBJECTS } from './protocol'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -44,5 +44,13 @@ describe('给 Agent 的指标脚本说明', () => {
     // candles 与 ohlc：本槽是收、三个 none 槽给开高低、缺值那根不画。
     expect(guide).toContain('本槽的值是收')
     expect(guide).toContain('那一根不画')
+  })
+
+  it('画对象的四个导入、id 与 ago 的规矩、500 个上限都写在说明里', () => {
+    const guide = scriptGuide()
+    for (const call of ['seg(kind: i32', 'rect(kind: i32', 'stop(kind: i32', 'remove(kind: i32'])
+      expect(guide, call).toContain(call)
+    expect(guide).toContain('同一个 (kind, id) 再调 seg / rect 是改')
+    expect(guide).toContain(`最多同时 ${MAX_OBJECTS} 个`)
   })
 })
