@@ -44,9 +44,9 @@ test('J09 回放与训练', async ({ page, lane }) => {
   })
 
   await test.step('2. 在回放图上下单，成交只进回放账户', async () => {
-    await page.getByRole('region', { name: /^市场深度/ }).click()
+    await page.getByRole('region', { name: /^运行中心/ }).click({ position: { x: 20, y: 10 } })
     await addPanel(page, '终端', '下单面板')
-    await page.getByRole('region', { name: /^智能磁带/ }).click()
+    await page.getByRole('region', { name: /^账户/ }).click({ position: { x: 20, y: 10 } })
     await addPanel(page, '量化', '回放交易')
     await replayDesk().getByRole('button', { name: '开始回放交易' }).click()
     await expect(replayDesk()).toContainText('初始资金')

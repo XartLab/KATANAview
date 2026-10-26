@@ -12,12 +12,12 @@
    - `title` / `short`：完整名与图例上的短名。
    - `overlay`：`true` 画在主图（跟价格同一个轴），`false` 自己一格副图。
    - `precision`：数值小数位，`null` 跟价格精度。
-   - `needs`：要从逐笔建的柱（主动买卖、价位明细）时写 `'trades'`，宿主据此改从逐笔建柱；数据没有时不画并报缺失。
+   - `needs`：要从逐笔建的柱（主动买卖、价位明细）时写 `'trades'`，宿主据此改从逐笔建柱；数据没有时不画并报缺失。要不要逐笔随参数变时写成函数 `(inputs) => 'trades' | undefined`，宿主与计算一律经 `needsTrades(def, inputs)` 判断。
    - `range`：要按看得见的柱算时写 `'visible'`（可见范围成交量分布），可见范围变了引擎重算。
    - `inputs`：参数表（整数、小数、开关、价格源、选项），设置窗照它生成。
    - `compute(bars, inputs, env)`：`env.tick` 是图表的最小价位，`env.visible` 是看得见的序号范围（只给 `range: 'visible'` 的）。
      返回 `StudyOutput`：`plots`（线 / 阶梯 / 柱 / 圆点 / 蜡烛，值与 K 线一一对齐，不够一个周期的位置填 `null`）、
-     `bands`（两条线之间填色）、`levels`（水平参考线）、`levelBands`（水平区间）、`table`（画成表格）、`marks`（画在主图上的标注）。
+     `bands`（两条线之间填色）、`levels`（水平参考线）、`levelBands`（水平区间）、`table`（画成表格）、`marks`（画在主图上的标注）、`hud`（贴在主图角上的读数卡，按根给，宿主用 DOM 画）。
 4. **颜色**用 `STUDY_COLORS` 系列色板。
 5. **宿主**：KatanaConsole 的指标目录在 `src/panels/chart/indicators.ts`，给它加上中文名与分类才会出现在指标对话框里。
 6. 更新 [接口参考](../user/api-reference.md#指标) 的指标清单，在 KatanaConsole 根目录用 `pnpm changelog:new` 记一条 CHANGELOG 片段（项目选 `chart`）。

@@ -15,6 +15,7 @@ import type { DatasetProvider, DataSource } from '../connections/sources'
 import { datasetSource, registerSources, sourcesOf } from './cite-source'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
 import { isStaleValue, isUnavailable, staleOf, unavailable, type Stale, type Unavailable } from './format'
+import type { RawEntry, RawRecorder } from './raw-log'
 import { rowsOf, type Table } from './tables'
 import { checkSteps } from './transform-steps'
 
@@ -35,6 +36,8 @@ export type AnalysisEnv = {
   link: (symbol: string) => void
   /** 现在由哪个连接提供这个数据集（#442）；没有是 null。 */
   dataset: (id: string) => DatasetProvider | null
+  /** 取数的函数把上游原样给的值记下来，给工具的「原数」一栏（raw-log.ts，决策记录 0037，#660）；不给就不记。 */
+  record?: RawRecorder
   /** 来源角标的「打开原表」（#1069）：在旁边开一个只含这张表的分析组件面板，参数是产出这个数的那次 query 的。没给就不画这个动作。 */
   openTable?: OpenTable
 }
@@ -161,6 +164,19 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
 }
 
 function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
+  /** 开一条原数记录（raw-log.ts），函数中止时删掉；返回往里写值的函数。 */
+  const trace = (
+    call: string,
+    args: Readonly<Record<string, unknown>>,
+    abort: AbortSignal | undefined,
+    dataset?: RawEntry['dataset'],
+  ): ((value: unknown) => void) => {
+    const handle = env.record?.(call, args, dataset)
+    if (!handle) return () => {}
+    abort?.addEventListener('abort', () => handle.close(), { once: true })
+    return (value) => handle.set(value)
+  }
+
   const quote = createFunctionImplementation(
     {
       name: 'quote',
@@ -173,14 +189,21 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       const out = pending<number>()
       const symbol = text(args.symbol)
       const source = symbol ? env.source(symbol) : null
+      const raw = trace('quote', { symbol, field: args.field }, abort)
       if (source) {
         const stop = source.subscribeQuotes([symbol], (quotes) => {
           const item = quotes.get(symbol)
           const value = item && quoteValue(item, args.field)
-          if (value !== undefined) setValue(out, value)
+          if (value !== undefined) {
+            setValue(out, value)
+            raw(item)
+          }
         })
         abort?.addEventListener('abort', stop, { once: true })
-      } else if (symbol) setValue(out, noFeed(symbol) as unknown as number)
+      } else if (symbol) {
+        setValue(out, noFeed(symbol) as unknown as number)
+        raw(noFeed(symbol))
+      }
       return out
     },
   )
@@ -196,7 +219,11 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       const out = pending<number[]>()
       const symbol = text(args.symbol)
       const source = symbol ? env.source(symbol) : null
-      const fail = (reason: string) => setValue(out, unavailable(reason) as unknown as number[])
+      const raw = trace('closes', { symbol, interval: text(args.interval), count: clampCount(args.count) }, abort)
+      const fail = (reason: string) => {
+        setValue(out, unavailable(reason) as unknown as number[])
+        raw(unavailable(reason))
+      }
       if (source)
         watchBars(
           source,
@@ -204,11 +231,11 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
           text(args.interval),
           clampCount(args.count),
           abort,
-          (bars) =>
-            setValue(
-              out,
-              bars.map((bar) => bar.close),
-            ),
+          (bars) => {
+            const values = bars.map((bar) => bar.close)
+            setValue(out, values)
+            raw(values)
+          },
           fail,
         )
       else if (symbol) fail(noFeed(symbol).unavailable)
@@ -235,17 +262,24 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
         MAX_STATS_SYMBOLS,
       )
       const periods = typeof args.periodsPerYear === 'number' ? args.periodsPerYear : undefined
+      const raw = trace(
+        'stats',
+        { symbols, interval: text(args.interval), count: clampCount(args.count), periodsPerYear: periods ?? null },
+        abort,
+      )
       const rows = new Map<string, ReturnType<typeof statsRow>>()
       // 取不到的品种不进表；一个都没取到时，值是第一个原因。
       const failed = new Map<string, string>()
       const publish = () => {
-        if (rows.size > 0)
-          setValue(
-            out,
-            symbols.flatMap((symbol) => rows.get(symbol) ?? []),
-          )
-        else if (failed.size === symbols.length)
-          setValue(out, unavailable(failed.values().next().value!) as unknown as ReturnType<typeof statsRow>[])
+        if (rows.size > 0) {
+          const table = symbols.flatMap((symbol) => rows.get(symbol) ?? [])
+          setValue(out, table)
+          raw(table)
+        } else if (failed.size === symbols.length) {
+          const reason = unavailable(failed.values().next().value!)
+          setValue(out, reason as unknown as ReturnType<typeof statsRow>[])
+          raw(reason)
+        }
       }
       for (const symbol of symbols) {
         const source = env.source(symbol)
@@ -354,14 +388,20 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       const out = pending<QueryResult | Unavailable>()
       const dataset = text(args.dataset)
       const provider = dataset ? env.dataset(dataset) : null
-      if (!provider) {
-        if (dataset) setValue(out, unavailable(`没有连接提供数据集 ${dataset}`))
-        return out
-      }
       const params = (
         typeof args.params === 'object' && args.params !== null && !Array.isArray(args.params) ? args.params : {}
       ) as Record<string, unknown>
+      if (!provider) {
+        if (dataset) {
+          const reason = unavailable(`没有连接提供数据集 ${dataset}`)
+          setValue(out, reason)
+          trace('query', { dataset, params }, abort)(reason)
+        }
+        return out
+      }
       const { spec } = provider
+      // 原数记数据集原样返回的表与原单位（百分数不换成小数）。
+      const raw = trace('query', { dataset, params }, abort, { name: spec.name, fields: spec.fields })
       const fields = ratioFields(spec.fields)
       const seconds = spec.refresh.kind === 'interval' ? spec.refresh.seconds : null
       const controller = new AbortController()
@@ -384,13 +424,16 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             const result: QueryResult = { ...table, name: spec.name, fields, rows }
             last = { result, at: Date.now() }
             setValue(out, result)
+            raw(table)
             again()
           })
           .catch((error: unknown) => {
             if (controller.signal.aborted) return
             const reason = reasonText(error)
             const text = seconds === null ? reason : `${reason}，${seconds} 秒后重试`
-            setValue(out, last ? { ...last.result, stale: { at: last.at, reason: text } } : unavailable(text, fields))
+            const value = last ? { ...last.result, stale: { at: last.at, reason: text } } : unavailable(text, fields)
+            setValue(out, value)
+            raw(value)
             again()
           })
       }

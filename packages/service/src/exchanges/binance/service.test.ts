@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { Bar, DepthUpdate, Trade } from '@katanaview/market'
+import { readFileSync } from 'node:fs'
+import type { Bar, DepthUpdate, Liquidation, Trade } from '@katanaview/market'
 import { createRemoteSource, setReplay } from '@katanaview/market/wire'
 import { generateToken } from '../../access.ts'
 import { createService, type Service } from '../../server.ts'
@@ -22,6 +23,9 @@ import {
 // 整条路：假币安 ← 连接器 ← 本机服务（真的 HTTP / WebSocket）← 前端一侧的链路（和浏览器里是同一个核心）。
 // 回放的是 fixtures/ 里 2026-10-17 的真实抓取，和照它形状合成的历史。
 
+const forceOrderSample = JSON.parse(
+  readFileSync(new URL('./fixtures/futures-force-order.json', import.meta.url), 'utf8'),
+) as Record<string, any>
 const ORIGIN = 'katana://app'
 const MINUTE = 60_000
 let fake: FakeBinance
@@ -55,9 +59,18 @@ const signal = () => new AbortController().signal
 describe('能力声明', () => {
   it('给的与不给的都写在声明里，不给的有原因', () => {
     const { capabilities } = binanceInfo()
-    for (const id of ['directory', 'bars', 'quotes', 'trades', 'depth', 'replay'] as const)
+    for (const id of [
+      'directory',
+      'bars',
+      'quotes',
+      'trades',
+      'depth',
+      'tradeQuotes',
+      'liquidations',
+      'replay',
+    ] as const)
       expect(capabilities[id]).toMatchObject({ ok: true })
-    for (const id of ['tradeQuotes', 'liquidations', 'depthHistory', 'volumeAtPrice'] as const) {
+    for (const id of ['depthHistory', 'volumeAtPrice'] as const) {
       expect(capabilities[id]).toMatchObject({
         ok: false,
         reason: { code: 'source_unsupported', text: expect.stringMatching(/.{8,}/) },
@@ -157,6 +170,34 @@ describe('经本机服务取币安的数据', () => {
     })
     await until(() => updates.length === 2)
     expect(updates[1]).toMatchObject({ snapshot: false, bids: [{ price: 10, amount: 4 }] })
+  })
+
+  it('强平：永续的 forceOrder 经本机服务到前端一侧，方向与价量对；没人订阅了币安那头的连接就断；现货没有', async () => {
+    const source = await start()
+    const got: Liquidation[] = []
+    const status: [boolean, string | undefined][] = []
+    const stop = source.feed!.subscribeLiquidations!(
+      { symbol: 'BTCUSDT.P@binance' },
+      (batch) => got.push(...batch),
+      (ok, message) => status.push([ok, message]),
+    )
+    await until(
+      () => fake.sockets('market').length === 1 && fake.sockets('market')[0].streams.has('btcusdt@forceOrder'),
+    )
+    // 样本不是实录（云端连不上永续接口），字段读自 2026-10-25 的币安文档，见 fixtures/futures-force-order.json。
+    fake.sockets('market')[0].push('btcusdt@forceOrder', forceOrderSample.forceOrder.data)
+    await until(() => got.length === 1)
+    expect(got[0]).toMatchObject({ side: 'sell', price: 9910, amount: 0.014, time: 1568014460893 })
+    stop()
+    await until(() => fake.sockets('market').length === 0, '没人订阅了连接还开着')
+    const spot: [boolean, string | undefined][] = []
+    source.feed!.subscribeLiquidations!(
+      { symbol: 'BTCUSDT@binance' },
+      () => {},
+      (ok, message) => spot.push([ok, message]),
+    )
+    await until(() => spot.length > 0)
+    expect(spot[0]).toEqual([false, expect.stringContaining('现货没有强平')])
   })
 
   it('离线时说真话：目录和 K 线都带出币安返回的原因，不给假数据', async () => {

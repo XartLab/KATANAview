@@ -1,16 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { formatVolume } from '../model/format'
-import type { MarkCell, MarkShape, StudyMarks } from '../studies/types'
+import type { MarkCell, MarkRect, MarkSegment, MarkShape, StudyMarks } from '../studies/types'
 import { fontSize, px, scaleFont, type Ctx } from './canvas'
 import { footprintGroup, footprintTick } from './footprint'
 import type { Frame } from './frame'
+import { drawBubble, setBubbleStyle } from './order-flow'
 
 // 指标在主图上的标注（StudyOutput.marks，照 ATAS 指标的 LineTillTouch、PriceSelectionValue、画的点）。价位格子涂在足迹的格子里、
 // 数字之下，由足迹自己画（render/footprint.ts，这里按柱分好）；这里画别的：
 // - 数框：跟足迹的行对齐（画成足迹时几个最小价位并一行，不然一行一个最小价位），可以往上下挪几行；宽是柱间距减 2px，什么图型都画。
 //   框里的字照 ATAS 失衡比率的 GetFittingFont：放不下就缩小，小到 6px 还放不下就不写。
+// - 固定像素的格（照 ATAS Spread Volumes）：从最后一根柱往左一格一格排，宽与最小高按 CSS 像素，跟柱距、时间无关。
 // - 水平线：从起点那根的中线画到终点那根的中线，没有终点画到图的右边；线宽按 CSS 像素。
+// - 区间框（Pine 的 box.new、OpenMarket wrun 的 box()）：从起点那根的左沿到终点那根的右沿（没有终点到图的右边），先填色再描边，
+//   框里的字跟数框一样放不下就缩小、小到 6px 不写。
+// - 线段（Pine 的 line.new、OpenMarket wrun 的 segment()）：两根的中线、各自价格处之间的直线，可以从右边那个点顺着延伸到图的右边。
 // - 贴着右边的水平线（照 ATAS MaxLevels）：从图的右边往左画定长，字在线上方右对齐。
+// - 气泡（大单）：圆，直径由指标定，画法跟 Order Flow 图型的大圆共用（render/order-flow.ts 的 drawBubble）。
 // - 点：圆点或方块，可以往上下挪几个像素（ATAS 的背离点在 K 线高低外 10px）。
 // - 形状（Pine 的 plotshape、TradingView 的 K 线形态标签）：标签是带尖角的文字框，尖角指着 K 线的高点或低点；
 //   别的形状画在高低点外，字写在形状再外面。同一根同一边的几个往外排。
@@ -21,6 +27,8 @@ const FOOTPRINT_GAP = 2
 /** 框里的字最小几 px（再小看不清，不写）；贴边线的字离图的右边几 px。 */
 const MIN_TEXT = 6
 const EDGE_TEXT_INSET = 4
+/** 区间框的字左右对齐时离框边几 px。 */
+const RECT_TEXT_INSET = 4
 /** 形状边长、离 K 线高低点的距离、同一根同一边相邻两个之间的缝、标签的左右内边距与尖角高（CSS 像素）。 */
 const SHAPE_SIZE = 8
 const SHAPE_GAP = 4
@@ -44,6 +52,11 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
   // 同一根同一边已经排出去多远（CSS 像素）。
   const stacks = new Map<string, number>()
   for (const marks of list) {
+    for (const rect of marks.rects ?? []) {
+      const end = rect.to ?? Infinity
+      if (rect.from > extent.to + 1 || end < extent.from - 1) continue
+      drawRect(ctx, frame, rect)
+    }
     for (const shape of marks.shapes ?? []) if (visible(shape.index)) drawShape(ctx, frame, shape, stacks)
     for (const box of marks.boxes ?? []) {
       if (!visible(box.index)) continue
@@ -65,6 +78,35 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       ctx.textBaseline = 'middle'
       ctx.fillText(box.text, left + width / 2, top + height / 2)
     }
+    for (const slot of marks.slots ?? []) {
+      const left = time.xOf(frame.bars.length - 1) - slot.offset - slot.slot * (slot.width + slot.gap)
+      if (left + slot.width < 0 || left > paneWidth) continue
+      // 跟数框一样占 price 所在的那一行。
+      const start = Math.floor(Math.round(slot.price / tick) / group) * group
+      const a = y((start - 0.5) * tick)
+      const b = y((start + group - 0.5) * tick)
+      let top = Math.min(a, b)
+      let bottom = Math.max(a, b)
+      const least = slot.minHeight * dpr
+      if (bottom - top < least) {
+        if (slot.grow === 'up') top = bottom - least
+        else bottom = top + least
+      }
+      const x0 = px(left, dpr)
+      const width = Math.max(1, px(slot.width, dpr))
+      const y0 = Math.round(top)
+      const height = Math.max(1, Math.round(bottom) - y0)
+      ctx.fillStyle = slot.color
+      ctx.fillRect(x0, y0, width, height)
+      const text = formatVolume(slot.value)
+      const size = fitText(ctx, frame.options.font, text, width - dpr * 2, height, dpr)
+      if (size === null) continue
+      ctx.font = scaleFont(frame.options.font.replace(/(\d+(?:\.\d+)?)px/, `${size}px`), dpr)
+      ctx.fillStyle = slot.textColor ?? frame.options.colors.text
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(text, x0 + width / 2, y0 + height / 2)
+    }
     for (const line of marks.lines ?? []) {
       const end = line.to ?? Infinity
       if (line.from > extent.to + 1 || end < extent.from - 1) continue
@@ -72,8 +114,17 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       const x1 = line.to === null ? px(paneWidth, dpr) : px(time.xOf(line.to), dpr)
       const thick = Math.max(1, Math.round(line.width * dpr))
       ctx.fillStyle = line.color
-      ctx.fillRect(x0, Math.round(y(line.price) - thick / 2), Math.max(1, x1 - x0), thick)
+      const top = Math.round(y(line.price) - thick / 2)
+      if (!line.dash) {
+        ctx.fillRect(x0, top, Math.max(1, x1 - x0), thick)
+        continue
+      }
+      // 虚线：划长 6 倍线宽、点线 1 倍线宽，缝都是 3 倍线宽（至少 2px）。
+      const dash = line.dash === 'dashed' ? thick * 6 : thick
+      const step = dash + Math.max(thick * 3, 2 * dpr)
+      for (let at = x0; at < x1; at += step) ctx.fillRect(at, top, Math.max(1, Math.min(dash, x1 - at)), thick)
     }
+    for (const segment of marks.segments ?? []) drawSegment(ctx, frame, segment, extent)
     for (const edge of marks.edges ?? []) {
       const right = px(paneWidth, dpr)
       const left = Math.max(0, px(paneWidth - edge.length, dpr))
@@ -91,6 +142,23 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       ctx.textBaseline = 'bottom'
       ctx.fillText(text, px(paneWidth - EDGE_TEXT_INSET - (edge.textOffset ?? 0), dpr), top - Math.round(dpr))
     }
+    const bubbles = (marks.bubbles ?? []).filter((bubble) => visible(bubble.index))
+    if (bubbles.length > 0) {
+      setBubbleStyle(ctx, frame)
+      // 大的先画，小的叠在上面。
+      for (const bubble of [...bubbles].sort((a, b) => b.size - a.size)) {
+        const size = bubble.size * dpr
+        const text = bubble.value === undefined ? undefined : formatVolume(bubble.value)
+        drawBubble(ctx, {
+          cx: px(time.xOf(bubble.index), dpr) + ((bubble.shift ?? 0) * size) / 2,
+          cy: y(bubble.price),
+          size,
+          square: false,
+          fill: bubble.color,
+          text: text && ctx.measureText(text).width <= size ? text : undefined,
+        })
+      }
+    }
     for (const dot of marks.dots ?? []) {
       if (!visible(dot.index)) continue
       const cx = px(time.xOf(dot.index), dpr)
@@ -106,6 +174,73 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       }
     }
   }
+}
+
+function drawRect(ctx: Ctx, frame: Frame, rect: MarkRect) {
+  const { dpr, paneWidth } = frame.layout
+  const { time, price } = frame
+  const half = time.barSpacing / 2
+  const left = px(time.xOf(rect.from) - half, dpr)
+  const right = rect.to === null ? px(paneWidth, dpr) : px(time.xOf(rect.to) + half, dpr)
+  const a = price.yOf(rect.top) * dpr
+  const b = price.yOf(rect.bottom) * dpr
+  const top = Math.round(Math.min(a, b))
+  const width = Math.max(1, right - left)
+  const height = Math.max(1, Math.round(Math.max(a, b)) - top)
+  if (rect.fill) {
+    ctx.fillStyle = rect.fill
+    ctx.fillRect(left, top, width, height)
+  }
+  if (rect.border) {
+    const line = Math.max(1, Math.round((rect.borderWidth ?? 1) * dpr))
+    // 描边画在框里面，奇数线宽对齐到半像素才不糊。
+    const inset = line / 2
+    ctx.strokeStyle = rect.border
+    ctx.lineWidth = line
+    ctx.setLineDash(rect.dashed ? [2 * line, 3 * line] : [])
+    ctx.strokeRect(left + inset, top + inset, Math.max(0, width - line), Math.max(0, height - line))
+    ctx.setLineDash([])
+  }
+  if (!rect.text) return
+  const align = rect.textAlign ?? 'center'
+  const inset = RECT_TEXT_INSET * dpr
+  const size = fitText(ctx, frame.options.font, rect.text, width - inset * 2, height, dpr)
+  if (size === null) return
+  ctx.font = scaleFont(frame.options.font.replace(/(\d+(?:\.\d+)?)px/, `${size}px`), dpr)
+  ctx.fillStyle = rect.textColor ?? frame.options.colors.text
+  ctx.textAlign = align
+  ctx.textBaseline = 'middle'
+  const x = align === 'left' ? left + inset : align === 'right' ? left + width - inset : left + width / 2
+  ctx.fillText(rect.text, x, top + height / 2)
+}
+
+function drawSegment(ctx: Ctx, frame: Frame, segment: MarkSegment, extent: { from: number; to: number }) {
+  const { dpr, paneWidth } = frame.layout
+  const { time, price } = frame
+  // a 是左边那个点，b 是右边那个点；延伸从 b 往右。
+  const [a, b] = segment.from.index <= segment.to.index ? [segment.from, segment.to] : [segment.to, segment.from]
+  const extend = segment.extend === 'right' && b.index > a.index
+  if (a.index > extent.to + 1 || (!extend && b.index < extent.from - 1)) return
+  const x0 = time.xOf(a.index) * dpr
+  const y0 = price.yOf(a.price) * dpr
+  let x1 = time.xOf(b.index) * dpr
+  let y1 = price.yOf(b.price) * dpr
+  if (extend) {
+    const edge = paneWidth * dpr
+    if (edge > x1) {
+      y1 += ((y1 - y0) / (x1 - x0)) * (edge - x1)
+      x1 = edge
+    }
+  }
+  const line = Math.max(1, Math.round(segment.width * dpr))
+  ctx.strokeStyle = segment.color
+  ctx.lineWidth = line
+  ctx.setLineDash(segment.dashed ? [2 * line, 3 * line] : [])
+  ctx.beginPath()
+  ctx.moveTo(x0, y0)
+  ctx.lineTo(x1, y1)
+  ctx.stroke()
+  ctx.setLineDash([])
 }
 
 function drawShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string, number>) {
