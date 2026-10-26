@@ -1,4 +1,4 @@
 project: app
 kind: Added
 body: "**Indicator scripts can fill between lines and draw horizontal lines and bands.** A script can now shade the area between two of its lines (a Bollinger Bands style fill), draw horizontal lines and shade a horizontal range such as RSI 30 to 70. A line or range value can follow one of the script's numeric settings, so changing the 70 to 80 in the layer settings moves it. The fill, line and range colours appear in the Style tab and change without re-running the script. A script can also keep a helper line hidden, for use as the edge of a fill."
-time: 2026-10-26T12:00:00Z
+time: 2026-10-26T10:26:00Z
