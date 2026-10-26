@@ -10,6 +10,8 @@ import {
   WORKSPACE_STORAGE_KEY,
   type StoragePort,
 } from '../workspace/model'
+import { agentOrigin, markAgentWrites } from '../workspace/agent-origin'
+import { mapWidgets } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
 import { OPS, type Spec, type SpecTree } from './ops'
 import { connectTestAgent } from './test-agent'
@@ -165,6 +167,63 @@ describe('Agent 再改回到未核对', () => {
     const layers = widget(chart).config.layers
     expect(layers.find((item) => item.id === first.id)!.verified).toBe(false)
     expect(layers.find((item) => item.id === second.id)!.verified).toBe(true)
+  })
+
+  it('Agent 改的时候把标记省掉（比如加载留着图层 id、没有 origin 的模板）：照写入前的出处，仍然回到未核对', async () => {
+    const { controller, agent } = await setup()
+    const workspace = controller.activeWorkspace()
+    const chart = controller.addWidget(workspace.id, workspace.layout.focusedPaneId, 'chart')!
+    const { id } = agent.exec(chart, { type: 'addLayer', ref: 'rsi' }) as { ok: true; id: string }
+    controller.verifyAgentWork(chart, id)
+    const before = controller.store.state.workspace
+    // 模拟这一次写入的结果：同一个图层 id，参数变了，origin / verified 都没了。
+    const after = mapWidgets(before, workspace.id, (widget) =>
+      widget.id === chart
+        ? {
+            ...widget,
+            config: {
+              ...widget.config,
+              layers: widget.config.layers.map((layer) =>
+                layer.id === id ? { ...layer, origin: undefined, verified: undefined, params: { length: 30 } } : layer,
+              ),
+            },
+          }
+        : widget,
+    )
+    const marked = markAgentWrites(before, after, workspace.id, agentOrigin({ agent: 'script:bot' }))
+    const layer = findWidget(marked, chart)!.widget.config.layers.find((item) => item.id === id)!
+    expect(layer).toMatchObject({ origin: { agent: 'script:bot' }, verified: false })
+  })
+
+  it('人加的图层被 Agent 改时，夹带的标记不认', async () => {
+    const { controller } = await setup()
+    const workspace = controller.activeWorkspace()
+    const chart = controller.addWidget(workspace.id, workspace.layout.focusedPaneId, 'chart')!
+    controller.panelAction(chart, { type: 'addLayer', ref: 'rsi' })
+    const before = controller.store.state.workspace
+    const id = findWidget(before, chart)!.widget.config.layers[0].id
+    const forged = { kind: 'agent' as const, agent: 'script:bot', at: new Date(0).toISOString() }
+    const after = mapWidgets(before, workspace.id, (widget) =>
+      widget.id === chart
+        ? {
+            ...widget,
+            config: {
+              ...widget.config,
+              layers: widget.config.layers.map((layer) => ({
+                ...layer,
+                origin: forged,
+                verified: true,
+                params: { length: 30 },
+              })),
+            },
+          }
+        : widget,
+    )
+    const marked = markAgentWrites(before, after, workspace.id, agentOrigin({ agent: 'script:bot' }))
+    const layer = findWidget(marked, chart)!.widget.config.layers.find((item) => item.id === id)!
+    expect(layer.origin).toBeUndefined()
+    expect(layer.verified).toBeUndefined()
+    expect(layer.params).toMatchObject({ length: 30 })
   })
 
   it('人改核对过的东西不动标记', async () => {

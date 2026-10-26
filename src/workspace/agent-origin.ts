@@ -25,6 +25,15 @@ export const stampAgent = <T extends AgentMark>(item: T, origin: AgentOrigin): T
   verified: false,
 })
 
+/** 去掉标记（人做的东西上不该有的标记，比如 Agent 加载的模板里夹带的）。 */
+const withoutMark = <T extends AgentMark>(item: T): T => {
+  if (item.origin === undefined && item.verified === undefined) return item
+  const copy = { ...item }
+  delete copy.origin
+  delete copy.verified
+  return copy
+}
+
 /** 人点「标为已核对」：只有带标记、还没核对的才变。 */
 export const verifyMark = <T extends AgentMark>(item: T): T =>
   item.origin && item.verified === false ? { ...item, verified: true } : item
@@ -61,15 +70,18 @@ export function markAgentWrites(
     let layersChanged = false
     const layers = widget.config.layers.map((layer): Layer => {
       const was = oldLayers.get(layer.id)
-      if (was === layer || (was && !layer.origin)) return layer
-      layersChanged = true
-      return stampAgent(layer, origin)
+      if (was === layer) return layer
+      // 看写入前的出处，不看写入后的：Agent 加载的模板可以留着图层 id、省掉 origin，不能借此把标记清掉；
+      // 反过来人加的图层上也不认模板里夹带的标记。
+      const next = was && !was.origin ? withoutMark(layer) : stampAgent(layer, origin)
+      if (next !== layer) layersChanged = true
+      return next
     })
     const next = layersChanged ? { ...widget, config: { ...widget.config, layers } } : widget
     const authored = authoredKeys(widget).some((key) => {
       const value = widget.config.settings[key]
       return value !== old.config.settings[key] && value !== undefined && value !== ''
     })
-    return next.origin || authored ? stampAgent(next, origin) : next
+    return old.origin || authored ? stampAgent(next, origin) : withoutMark(next)
   })
 }
