@@ -4,15 +4,24 @@
 // 正好是前一页），比用 endTime 稳（同一毫秒的成交会被 endTime 切开）。
 // 实时：订 <品种>@aggTrade。重连后按 id 补：从最后一条的 id + 1 起 REST 取到追平，补的时候新来的先排着，按 id 去重，不重不漏。
 // 方向：m 是「买方是做市方」，也就是主动方是卖：m=true → 'sell'，m=false → 'buy'。
-// 成交前后的买一卖一（Trade.before / after）币安的归集成交里没有，不填（面板里依赖它的列显示为空，不猜）。
+// 成交前后的买一卖一（Trade.before / after）：归集成交里没有。实时逐笔会同时订 bookTicker 拼出来（top-of-book.ts，配对规则与精度写在那里）；
+// REST 取来的历史笔和重连补来的笔不带（没有那一刻的买一卖一，不猜，面板里依赖它的列显示为空）。
 
 import type { Trade, TradesRequest } from '@katanaview/market'
 import { PAGE_MAX, REST_PATHS, weights } from './endpoints.ts'
 import type { Market } from './market.ts'
 import { BinanceError, withRetry } from './rest.ts'
 import { streamName } from './streams.ts'
+import { createPairing, quoteFromRaw } from './top-of-book.ts'
 import type { StreamListener } from './stream-hub.ts'
 import { parseRef, type BinanceProduct } from './symbols.ts'
+
+/** 数据源报给前端的状态文字（trades.ts 在国际化门禁的待搬清单里，强平等新文件从这里取，新文件里不写中文字面量）。 */
+export const feedText = {
+  notBinance: (ref: string) => `不是币安的品种：${ref}`,
+  unknown: (ref: string) => `币安没有这个品种：${ref}`,
+  noSpotLiquidations: '币安现货没有强平，只有 U 本位永续有',
+}
 
 /** 一次 getTrades 最多翻多少页（60 页 = 6 万笔）。 */
 export const MAX_TRADE_PAGES = 60
@@ -113,12 +122,18 @@ export function createTrades(deps: TradesDeps) {
       let again = false
       let queue: (Trade & { seq: number })[] = []
 
-      const emit = (batch: (Trade & { seq: number })[]) => {
+      const pairing = createPairing<Trade & { seq: number }>({
+        perp: at.product === 'perp',
+        emit: (batch) => !closed && onTrades(batch.map(plain)),
+      })
+      /** paired：实时流直接来的笔拼买一卖一；补来的和补的时候排着的不拼（到达顺序已经对不上盘口，不猜）。 */
+      const emit = (batch: (Trade & { seq: number })[], paired = false) => {
         if (closed) return
         const fresh = batch.filter((trade) => trade.seq > lastSeq)
         if (fresh.length === 0) return
         lastSeq = fresh[fresh.length - 1].seq
-        onTrades(fresh.map(plain))
+        if (paired) for (const trade of fresh) pairing.trade(trade)
+        else onTrades(fresh.map(plain))
       }
 
       async function backfill() {
@@ -164,7 +179,7 @@ export function createTrades(deps: TradesDeps) {
           const trade = tradeFromRaw(data)
           if (!trade) return
           if (backfilling) queue.push(trade)
-          else emit([trade])
+          else emit([trade], true)
         },
         up(reconnected) {
           onStatus?.(true)
@@ -175,6 +190,15 @@ export function createTrades(deps: TradesDeps) {
         },
       }
       const stop = deps.markets[at.product].stream('market').subscribe(streamName.aggTrade(at.symbol), listener)
+      // 买一卖一：永续在 /public，现货在同一条连接里。这条流出问题只是成交不带买一卖一，不影响逐笔本身。
+      const stopBook = deps.markets[at.product].stream('public').subscribe(streamName.bookTicker(at.symbol), {
+        message(data) {
+          const found = quoteFromRaw(data)
+          if (found) pairing.quote(found.quote, found.time)
+        },
+        up: () => pairing.book(true),
+        down: () => pairing.book(false),
+      })
       void deps.known(request.symbol).then(
         (found) => {
           if (!found && !closed) onStatus?.(false, `币安没有这个品种：${request.symbol}`)
@@ -184,6 +208,8 @@ export function createTrades(deps: TradesDeps) {
       return () => {
         closed = true
         abort.abort()
+        pairing.close()
+        stopBook()
         stop()
       }
     },

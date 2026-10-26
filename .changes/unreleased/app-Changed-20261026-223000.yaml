@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Loading no longer flashes.** When an analysis panel is waiting for data, it now stays quiet for the first half second and only then shows a few soft placeholder lines, so fast loads do not blink. If the placeholders did appear, the content fades in from a slight blur instead of snapping in; if the data arrived in time, it simply appears."
+time: 2026-10-26T22:30:00Z

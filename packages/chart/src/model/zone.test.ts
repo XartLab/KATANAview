@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { formatUtcOffset, isValidTimeZone, zoneOffsetMs, zonedParts, zonedWallToTime } from './zone'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
@@ -135,5 +135,24 @@ describe('偏移的写法', () => {
     expect(formatUtcOffset(8 * HOUR)).toBe('UTC+8')
     expect(formatUtcOffset(5.5 * HOUR)).toBe('UTC+5:30')
     expect(formatUtcOffset(-4 * HOUR)).toBe('UTC-4')
+  })
+})
+
+describe('假计时器下首次用到的时区（#1064）', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  // 假计时器会把 Intl.DateTimeFormat 换成带假时钟的包装，其 formatToParts 把 0 当成「没传时间」、取假时钟的现在。
+  // 缓存里的格式器若是在假计时器下建的，假计时器还原后仍是那个包装；共用 worker 里别的文件会读到它。
+  // 用别处不用的时区，保证这里是它的第一次。
+  it('纪元 0 和第一个 15 分钟桶内的时刻，偏移照样对', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(utc('2026-10-26T06:00'))
+    expect(zoneOffsetMs(0, 'Asia/Dubai')).toBe(4 * HOUR)
+    vi.useRealTimers()
+    expect(zoneOffsetMs(0, 'Asia/Dubai')).toBe(4 * HOUR)
+    expect(zoneOffsetMs(1, 'Asia/Dubai')).toBe(4 * HOUR)
+    expect(zonedParts(0, 'Asia/Dubai').hour).toBe(4)
   })
 })

@@ -1,4 +1,4 @@
 project: app
 kind: Added
-body: "**Type on the chart, and add tables and images.** Text, note, callout, comment, pin, signpost and price note tools are now in the drawing bar: click the chart and type right where the shape sits, press Enter to confirm, Shift+Enter for a new line, Esc to stop; double-click a text shape to edit it again. A new table tool lets you click a cell to edit it, move between cells with Tab, and insert or delete rows and columns. The image tool opens a picker (JPG, PNG or WEBP up to 2MB, with a transparency slider) and places the picture at the centre of the chart. Large pictures are shrunk to fit the panel's drawing storage."
+body: "**Edit several drawings at once, and delete one with a middle click.** With more than one drawing selected, the floating toolbar now appears and changes colour, line width, line style and font size for all of them together (a button shows a mixed state when they differ); lock, hide and delete also apply to the whole selection. Click a drawing with the middle mouse button to delete it; locked drawings are left alone."
 time: 2026-10-26T23:00:00Z

@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
-import { createGateway } from '@katanaview/execution'
-import { createFakeReplayPort } from '@katanaview/execution/testing'
-import { type TradeInput, createLedger, createMemoryPort } from '@katanaview/ledger'
-import { BTC_PERP, T0, trade } from '@katanaview/ledger/testing'
+import { type TradeInput } from '@katanaview/ledger'
+import { BTC_PERP, trade } from '@katanaview/ledger/testing'
+import { PERP, tradingEnv, type TradingEnv } from '../execution/test-env'
 import type { StoragePort } from './model'
 import { createConsoleController } from './store'
 
-// 顶栏「待确认」背后的合并读与人的接受 / 拒绝（决策记录 0018）：订单、台账补录、其余动作三种待确认读成同一种 PendingItem，
-// 人在界面里按 id 接受或拒绝，各走各的执行（动作现在才做、订单交给 Gateway、批次入账）。
+// 顶栏「待确认」背后的合并读与人的接受 / 拒绝（决策记录 0018、0029）：订单、台账补录、其余动作三种待确认读成同一种 PendingItem，
+// 人在界面里按 id 接受或拒绝，各走各的执行（动作现在才做、订单的队列和下单都在服务里、批次入账）。
 
-const PERP = 'PERP@t'
-const START = T0 + 1000
+let env: TradingEnv
+afterEach(() => env?.dispose())
 
 async function setup() {
   const data = new Map<string, string>()
@@ -20,30 +19,13 @@ async function setup() {
     getItem: (key) => data.get(key) ?? null,
     setItem: (key, value) => void data.set(key, value),
   }
-  let n = 0
-  const ledger = createLedger({
-    open: () => Promise.resolve(createMemoryPort()),
-    now: () => T0 + 86_400_000,
-    newId: () => `i${++n}`,
-  })
-  await ledger.ready
-  const fake = createFakeReplayPort()
-  const execution = createGateway({
-    ledger,
-    storage,
-    replay: fake.port,
-    specFor: (ref) =>
-      ref === PERP
-        ? { ref, kind: 'linear', base: 'P', quote: 'USDT', tickSize: '1', contractSize: '1', qtyStep: '0' }
-        : null,
-  })
+  env = await tradingEnv()
+  const { ledger, client: execution, settle } = env
   const controller = createConsoleController(storage, ledger, execution)
   const agent = connectTestAgent(controller, { name: 'q' })
   // 三种都「先问」：改面板的动作、台账补录、订单。
   controller.setAgentGrant('script:q', { levels: { panels: 'ask', watch: 'ask', ledgerWrite: 'ask', orders: 'ask' } })
-  fake.start(1, START)
-  const replay = execution.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP })
-  const replayId = replay.ok ? replay.id! : ''
+  const replayId = await env.openReplay()
   const manual = controller.ledgerAction({ type: 'account.create', name: '手工', currency: 'USDT' }) as { id: string }
   controller.ledgerAction({ type: 'instrument.upsert', spec: BTC_PERP })
   const widgetId = controller.addWidget(
@@ -53,17 +35,18 @@ async function setup() {
   )!
   // 改的是切走了的工作区里的面板：当前工作区的会试穿（决策记录 0037），这里看的是待确认。
   controller.createWorkspace('elsewhere')
-  const submitAll = () => {
+  const submitAll = async () => {
     const action = agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true }) as { id: string }
-    const order = agent.execution.submit(
+    const order = (await agent.execution.submit(
       { account: replayId, instrument: PERP, side: 'buy', type: 'limit', qty: '2', price: '100' },
       '回踩买入',
-    ) as { id: string }
+    )) as { id: string }
+    await settle()
     const rows = [trade(1, 'buy', '1', '100'), trade(2, 'sell', '1', '110')] as TradeInput[]
     const batch = agent.ledger.action({ type: 'trade.add', account: manual.id, trades: rows }) as { batchId: string }
     return { action: `action:${action.id}`, order: `order:${order.id}`, batch: `batch:${batch.batchId}` }
   }
-  return { controller, agent, widgetId, submitAll, replayId }
+  return { controller, agent, widgetId, submitAll, replayId, settle }
 }
 
 const hidden = (controller: Awaited<ReturnType<typeof setup>>['controller'], id: string) =>
@@ -75,7 +58,7 @@ const hidden = (controller: Awaited<ReturnType<typeof setup>>['controller'], id:
 describe('待确认：合并读', () => {
   it('三种读成同一种 PendingItem，最新的在前，带上是哪个 Agent、哪项资源', async () => {
     const { controller, submitAll } = await setup()
-    const ids = submitAll()
+    const ids = await submitAll()
     const items = controller.pendingItems()
     expect(items.map((item) => item.id).sort()).toEqual([ids.action, ids.batch, ids.order].sort())
     for (const item of items) expect(item).toMatchObject({ agent: 'script:q', agentName: 'q', state: 'pending' })
@@ -89,28 +72,30 @@ describe('待确认：合并读', () => {
 
 describe('待确认：人接受与拒绝', () => {
   it('接受：动作现在才执行、订单下到 Gateway、批次入账；之后不再是「在等」', async () => {
-    const { controller, agent, widgetId, submitAll } = await setup()
-    const ids = submitAll()
+    const { controller, agent, widgetId, submitAll, settle } = await setup()
+    const ids = await submitAll()
     expect(hidden(controller, widgetId)).toEqual([])
 
-    expect(controller.acceptPending(ids.action)).toMatchObject({ ok: true })
+    expect(await controller.acceptPending(ids.action)).toMatchObject({ ok: true })
     expect(hidden(controller, widgetId)).toEqual(['screenshot'])
-    expect(controller.acceptPending(ids.order)).toMatchObject({ ok: true, message: '已下单' })
+    expect(await controller.acceptPending(ids.order)).toMatchObject({ ok: true, message: '已下单' })
+    await settle()
     expect(agent.execution.orders({})).toMatchObject([{ state: 'working', qty: '2' }])
-    expect(controller.acceptPending(ids.batch)).toMatchObject({ ok: true })
+    expect(await controller.acceptPending(ids.batch)).toMatchObject({ ok: true })
 
     expect(controller.pendingItems().filter((item) => item.state === 'pending')).toEqual([])
     // 已经处理过的不能再接受
-    expect(controller.acceptPending(ids.action)).toMatchObject({ ok: false })
-    expect(controller.acceptPending(ids.order)).toMatchObject({ ok: false })
+    expect(await controller.acceptPending(ids.action)).toMatchObject({ ok: false })
+    expect(await controller.acceptPending(ids.order)).toMatchObject({ ok: false })
   })
 
   it('拒绝：什么都不执行，写明原因；订单标未下单，批次去掉', async () => {
-    const { controller, agent, widgetId, submitAll } = await setup()
-    const ids = submitAll()
-    expect(controller.rejectPending(ids.action)).toMatchObject({ ok: true })
-    expect(controller.rejectPending(ids.order)).toMatchObject({ ok: true })
-    expect(controller.rejectPending(ids.batch)).toMatchObject({ ok: true })
+    const { controller, agent, widgetId, submitAll, settle } = await setup()
+    const ids = await submitAll()
+    expect(await controller.rejectPending(ids.action)).toMatchObject({ ok: true })
+    expect(await controller.rejectPending(ids.order)).toMatchObject({ ok: true })
+    expect(await controller.rejectPending(ids.batch)).toMatchObject({ ok: true })
+    await settle()
     expect(hidden(controller, widgetId)).toEqual([])
     expect(agent.execution.orders({})).toEqual([])
     expect(agent.pending().map((item) => [item.kind, item.state, item.outcome])).toEqual(
@@ -122,27 +107,33 @@ describe('待确认：人接受与拒绝', () => {
     expect(controller.pendingItems().filter((item) => item.state === 'pending')).toEqual([])
   })
 
-  it('交易锁上时订单接受不了，动作不受影响；认不得的 id 返回失败', async () => {
-    const { controller, submitAll } = await setup()
-    const ids = submitAll()
-    controller.execution.setLocked(true)
-    expect(controller.acceptPending(ids.order)).toMatchObject({ ok: false })
+  it('交易锁上时，开仓的订单接受不了，动作不受影响；认不得的 id 返回失败', async () => {
+    const { controller, submitAll, settle } = await setup()
+    const ids = await submitAll()
+    await controller.execution.setLocked(true)
+    await settle()
+    expect(await controller.acceptPending(ids.order)).toMatchObject({ ok: false })
     expect(controller.pendingItems().find((item) => item.id === ids.order)).toMatchObject({ state: 'pending' })
-    expect(controller.acceptPending(ids.action)).toMatchObject({ ok: true })
-    expect(controller.acceptPending('nope:1')).toMatchObject({ ok: false })
-    expect(controller.acceptPending('batch:missing')).toMatchObject({ ok: false })
+    expect(await controller.acceptPending(ids.action)).toMatchObject({ ok: true })
+    expect(await controller.acceptPending('nope:1')).toMatchObject({ ok: false })
+    expect(await controller.acceptPending('batch:missing')).toMatchObject({ ok: false })
   })
 })
 
 describe('待确认：改杠杆、改保证金模式（决策记录 0026）', () => {
   it('Agent 提交的改杠杆读成同一种 PendingItem（kind: order），人接受才真改；拒绝不改', async () => {
-    const { controller, replayId } = await setup()
-    const queued = controller.execution.submitPendingMargin(
+    const { controller, replayId, settle } = await setup()
+    const setting = async () => {
+      const result = await controller.execution.margin.setting(replayId, PERP)
+      return result.ok && 'setting' in result ? result.setting : null
+    }
+    const queued = await controller.execution.submitPendingMargin(
       { kind: 'leverage', account: replayId, instrument: PERP, leverage: 5 },
       '降一降',
       'script:q',
     )
     const id = `order:${queued.ok ? queued.id : ''}`
+    await settle()
     expect(controller.pendingItems()).toMatchObject([
       {
         id,
@@ -154,19 +145,20 @@ describe('待确认：改杠杆、改保证金模式（决策记录 0026）', ()
         summary: 'PERP@t 杠杆改成 5x',
       },
     ])
-    expect(controller.execution.margin.setting(replayId, PERP)?.leverage).toBe(20)
-    expect(controller.acceptPending(id)).toMatchObject({ ok: true, message: 'PERP@t：全仓 5x' })
-    expect(controller.execution.margin.setting(replayId, PERP)).toMatchObject({ leverage: 5, custom: true })
+    expect((await setting())?.leverage).toBe(20)
+    expect(await controller.acceptPending(id)).toMatchObject({ ok: true, message: 'PERP@t：全仓 5x' })
+    expect(await setting()).toMatchObject({ leverage: 5, custom: true })
 
-    const mode = controller.execution.submitPendingMargin(
+    const mode = await controller.execution.submitPendingMargin(
       { kind: 'mode', account: replayId, instrument: PERP, mode: 'isolated' },
       '',
       'script:q',
     )
     const modeId = `order:${mode.ok ? mode.id : ''}`
+    await settle()
     expect(controller.pendingItems().find((item) => item.id === modeId)?.summary).toBe('PERP@t 保证金模式改成逐仓')
-    expect(controller.rejectPending(modeId)).toMatchObject({ ok: true })
-    expect(controller.execution.margin.setting(replayId, PERP)?.mode).toBe('cross')
+    expect(await controller.rejectPending(modeId)).toMatchObject({ ok: true })
+    expect((await setting())?.mode).toBe('cross')
   })
 })
 
@@ -183,15 +175,17 @@ describe('待确认：收回权限时一并拒绝（决策记录 0018）', () =>
       .map((item) => item.id)
 
   it('收回 orders：这个 Agent 的待确认订单经 Gateway 标成拒绝，别的 Agent 的还在', async () => {
-    const { controller, replayId, submitAll } = await setup()
-    const ids = submitAll()
+    const { controller, replayId, submitAll, settle } = await setup()
+    const ids = await submitAll()
     const o = other(controller)
-    const theirs = o.execution.submit(
+    const theirs = (await o.execution.submit(
       { account: replayId, instrument: PERP, side: 'buy', type: 'limit', qty: '1', price: '99' },
       '别家的',
-    ) as { id: string }
+    )) as { id: string }
+    await settle()
 
     controller.setAgentGrant('script:q', { levels: { orders: 'deny' } })
+    await settle()
 
     expect(pendingIds(controller)).not.toContain(ids.order)
     expect(pendingIds(controller)).toContain(`order:${theirs.id}`)
@@ -204,7 +198,7 @@ describe('待确认：收回权限时一并拒绝（决策记录 0018）', () =>
 
   it('收回 ledgerWrite：这个 Agent 的待确认补录批次去掉，别的 Agent 和人的不动', async () => {
     const { controller, submitAll } = await setup()
-    const ids = submitAll()
+    const ids = await submitAll()
     const o = other(controller)
     const manual = controller.ledgerAction({ type: 'account.create', name: '手工2', currency: 'USDT' }) as {
       id: string
@@ -224,10 +218,11 @@ describe('待确认：收回权限时一并拒绝（决策记录 0018）', () =>
   })
 
   it('删掉整个 Agent：订单、补录批次一并拒绝', async () => {
-    const { controller, submitAll } = await setup()
-    submitAll()
+    const { controller, submitAll, settle } = await setup()
+    await submitAll()
     expect(pendingIds(controller)).toHaveLength(3)
     controller.removeAgent('script:q')
+    await settle()
     expect(pendingIds(controller)).toEqual([])
   })
 })

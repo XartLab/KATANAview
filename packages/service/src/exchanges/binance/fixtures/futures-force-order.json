@@ -1,0 +1,158 @@
+{
+  "_source": "NOT recorded. Field names and meanings read 2026-10-25 from the Binance USD-M Futures docs (websocket-market-streams: Liquidation-Order-Streams, All-Market-Liquidation-Order-Streams, Individual-Symbol-Book-Ticker-Streams); example values follow the docs example. The cloud sandbox cannot reach fapi.binance.com (HTTP 451), so none of this was captured from the live interface.",
+  "_notes": "Docs: forceOrder pushes at most the latest liquidation per symbol per 1000 ms; !forceOrder@arr is documented with a single-object example although its name ends in @arr. The array form below is CONSTRUCTED to check the parser tolerates it.",
+  "forceOrder": {
+    "stream": "btcusdt@forceOrder",
+    "data": {
+      "e": "forceOrder",
+      "E": 1568014460893,
+      "o": {
+        "s": "BTCUSDT",
+        "S": "SELL",
+        "o": "LIMIT",
+        "f": "IOC",
+        "q": "0.014",
+        "p": "9910",
+        "ap": "9910",
+        "X": "FILLED",
+        "l": "0.014",
+        "z": "0.014",
+        "T": 1568014460893
+      }
+    }
+  },
+  "allMarketForceOrder": {
+    "stream": "!forceOrder@arr",
+    "data": {
+      "e": "forceOrder",
+      "E": 1568014460893,
+      "o": {
+        "s": "ETHUSDT",
+        "S": "BUY",
+        "o": "LIMIT",
+        "f": "IOC",
+        "q": "0.5",
+        "p": "250",
+        "ap": "251.5",
+        "X": "FILLED",
+        "l": "0.5",
+        "z": "0.5",
+        "T": 1568014460894
+      }
+    }
+  },
+  "allMarketForceOrderArray": {
+    "stream": "!forceOrder@arr",
+    "data": [
+      {
+        "e": "forceOrder",
+        "E": 1568014461000,
+        "o": {
+          "s": "BTCUSDT",
+          "S": "BUY",
+          "o": "LIMIT",
+          "f": "IOC",
+          "q": "0.02",
+          "p": "9920",
+          "ap": "9921",
+          "X": "FILLED",
+          "l": "0.02",
+          "z": "0.02",
+          "T": 1568014461000
+        }
+      },
+      {
+        "e": "forceOrder",
+        "E": 1568014461001,
+        "o": {
+          "s": "ETHUSDT",
+          "S": "SELL",
+          "o": "LIMIT",
+          "f": "IOC",
+          "q": "1",
+          "p": "249",
+          "ap": "248",
+          "X": "FILLED",
+          "l": "1",
+          "z": "1",
+          "T": 1568014461001
+        }
+      }
+    ]
+  },
+  "notFilled": {
+    "e": "forceOrder",
+    "E": 1568014462000,
+    "o": {
+      "s": "BTCUSDT",
+      "S": "SELL",
+      "o": "LIMIT",
+      "f": "IOC",
+      "q": "0.03",
+      "p": "9900",
+      "ap": "0",
+      "X": "NEW",
+      "l": "0",
+      "z": "0",
+      "T": 1568014462000
+    }
+  },
+  "withUnknownFields": {
+    "e": "forceOrder",
+    "E": 1568014463000,
+    "ps": "BTCUSDT",
+    "st": 1,
+    "later": "added field",
+    "o": {
+      "s": "BTCUSDT",
+      "S": "BUY",
+      "o": "LIMIT",
+      "f": "IOC",
+      "q": "0.04",
+      "p": "9930",
+      "ap": "9931",
+      "X": "FILLED",
+      "l": "0.04",
+      "z": "0.04",
+      "T": 1568014463000,
+      "extra": 1
+    }
+  },
+  "missingFields": [
+    { "e": "forceOrder", "E": 1568014464000 },
+    {
+      "e": "forceOrder",
+      "E": 1568014464000,
+      "o": { "s": "BTCUSDT", "S": "HOLD", "q": "1", "p": "9900", "ap": "9900", "z": "1", "T": 1568014464000 }
+    },
+    {
+      "e": "forceOrder",
+      "E": 1568014464000,
+      "o": { "s": "BTCUSDT", "S": "SELL", "q": "x", "p": "9900", "ap": "0", "z": "0", "T": 1568014464000 }
+    },
+    { "e": "forceOrder", "o": { "s": "BTCUSDT", "S": "SELL", "q": "1", "p": "9900", "ap": "9900", "z": "1" } },
+    { "e": "markPriceUpdate", "o": {} },
+    null,
+    "text"
+  ],
+  "bookTickerAll": {
+    "stream": "!bookTicker",
+    "data": {
+      "e": "bookTicker",
+      "u": 11844390903300,
+      "s": "ETHUSDT",
+      "ps": "ETHUSDT",
+      "b": "3100.10",
+      "B": "12.5",
+      "a": "3100.20",
+      "A": "9.1",
+      "T": 1792234084800,
+      "E": 1792234084800,
+      "st": 1
+    }
+  },
+  "bookTickerMissing": [
+    { "e": "bookTicker", "s": "BTCUSDT", "b": "81624.70", "B": "8.882", "a": "81624.80" },
+    { "e": "bookTicker", "s": "BTCUSDT", "b": "0", "B": "1", "a": "81624.80", "A": "1" }
+  ]
+}

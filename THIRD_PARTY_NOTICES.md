@@ -71,7 +71,13 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   `toolbar-groups.ts` and `palette.ts` are copied (imports changed); the tool groups, sections and order of `drawings.ts` are taken from `src/data/drawing-toolbar.ts` (names translated, icons replaced); `SelectedToolbar.tsx`, `DrawingStylePopovers.tsx`,
   `ColorPanel.tsx`, `LineEndSelect.tsx` and `templates.ts` are rewritten from SolidJS to React on this project's own
   components and storage, and so are the inline text editor, the table cell editor and the image dialog
-  (`DrawingTextEdit.tsx`, `DrawingTableEdit.tsx`, `DrawingImageDialog.tsx`, `drawing-images.ts`, `drawing-text.ts`). Each file names its upstream path in its header (`SPDX-License-Identifier: AGPL-3.0-only AND
+  (`DrawingTextEdit.tsx`, `DrawingTableEdit.tsx`, `DrawingImageDialog.tsx`, `drawing-images.ts`, `drawing-text.ts`). The drawing settings dialog is the same: `drawing-settings/kind-config.ts` is copied from `src/window/drawings/settings/` (imports changed), and `DrawingSettingsDialog.tsx` with the other files in `drawing-settings/` are rewritten from SolidJS to React.
+  The drawing context menu, clipboard, icon and emoji picker and favorites bar come from the same place:
+  `font-icons-catalog.ts` and `emoji-catalog.ts` are copied verbatim (header added); `DrawingContextMenu.tsx`,
+  `FontIconPicker.tsx`, `FavoritesToolbar.tsx`, `clipboard.ts` and `favorite-tools.ts` are rewritten (as
+  `drawing-context-menu.tsx`, `FontIconPicker.tsx`, `FavoritesToolbar.tsx` and `drawing-clipboard.ts` in
+  `src/panels/chart/`, and the favorites position in `src/panels/kit/drawing-tools.ts`). Each file names its upstream
+  path in its header (`SPDX-License-Identifier: AGPL-3.0-only AND
   MIT`). OpenTrader's CSS is not used. The full license text:
 
   ```text
@@ -121,7 +127,7 @@ Production dependencies of the application and the packages (`pnpm licenses list
 | License | Count | Packages other than MIT |
 | --- | ---: | --- |
 | MIT | 167 | |
-| BSD-3-Clause | 7 | `lit`, `lit-element`, `lit-html`, `@lit/context`, `@lit/reactive-element`, `@lit-labs/ssr-dom-shim`, `secure-json-parse` |
+| BSD-3-Clause | 8 | `diff`, `lit`, `lit-element`, `lit-html`, `@lit/context`, `@lit/reactive-element`, `@lit-labs/ssr-dom-shim`, `secure-json-parse` |
 | ISC | 5 | `d3-path`, `d3-shape`, `idb`, `lucide-react`, `zod-to-json-schema` |
 | Apache-2.0 | 11 | `@a2ui/react`, `@a2ui/web_core`, `@a2ui/markdown-it`, `react-aria-components`, `react-aria`, `react-stately`, `@internationalized/date`, `@internationalized/number`, `@internationalized/string`, `@react-types/shared`, `@swc/helpers` |
 | OFL-1.1 | 2 | `@fontsource-variable/inter`, `@fontsource/jetbrains-mono` |
@@ -146,6 +152,9 @@ is opened. Expressions are evaluated by `vega-interpreter`, not by `eval`.
 The web edition's program is a Node.js single executable: it carries the Node.js runtime (MIT, with the licenses of
 the libraries Node.js bundles), whose license text ships next to it as `LICENSE.node.txt`, and the local service's
 dependencies, among them `sirv` (MIT) for serving the interface.
+
+The definition diff view (`DefinitionDiff`) computes its line differences with `diff` (jsdiff) 9.0.0 (BSD-3-Clause, Copyright (c)
+2009-2015 Kevin Decker; https://github.com/kpdecker/jsdiff), used as a library from npm, not copied.
 
 The built application bundles these dependencies, so a distributed build has to carry their copyright and license
 notices. Generating that file at build time is not done yet.
