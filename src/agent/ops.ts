@@ -166,10 +166,19 @@ function describeWidget(controller: ConsoleController, widget: PanelInstance) {
 const flattenCatalog = (
   entries: readonly CatalogEntry[],
   path: string[] = [],
-): { kind: string; name: string; path: string[]; built: boolean }[] =>
+): { kind: string; name: string; path: string[]; built: boolean; tool?: string }[] =>
   entries.flatMap((entry) =>
     entry.type === 'item'
-      ? [{ kind: entry.item.kind, name: entry.item.name, path, built: isBuilt(entry.item.kind) }]
+      ? [
+          {
+            kind: entry.item.kind,
+            name: entry.item.name,
+            path,
+            built: isBuilt(entry.item.kind),
+            // 内置分析工具的入口：kind 是 analysis，加完面板把设置 tool 设成它。
+            ...(entry.item.tool ? { tool: entry.item.tool } : {}),
+          },
+        ]
       : entry.type === 'group'
         ? flattenCatalog(entry.entries, [...path, entry.name])
         : [],
@@ -345,7 +354,7 @@ export const OPS = {
         // PanelKind 就是 string，否定分支里 kind 被收窄成 never，这里按原样写出来。
         return {
           ok: false,
-          message: `没有面板 ${kind as string}；可用：${CATALOG_ITEMS.map((item) => item.kind).join(', ')}`,
+          message: `没有面板 ${kind as string}；可用：${[...new Set(CATALOG_ITEMS.map((item) => item.kind))].join(', ')}`,
         }
       const widgetId = controller.addWidget(workspace.id, target.paneId ?? workspace.layout.focusedPaneId, kind)
       return widgetId ? { ok: true, widgetId } : { ok: false, message: '格子不存在或已满' }

@@ -26,6 +26,11 @@ export type CatalogItem = {
   reference: string
   /** 只在这些市场的工作区出现；省略表示所有市场。跨市场（all）工作区总是显示全部。 */
   markets?: readonly MarketScope[]
+  /**
+   * 内置分析工具的编号（analysis/tools.ts）：给了就不是一种面板，是「分析组件 + 这个工具」的快捷入口（决策记录 0030 第 2 条），
+   * kind 写 analysis；选中它加一个分析组件、设好这个工具。不能固定到工具栏（工具栏按面板种类存）。
+   */
+  tool?: string
 }
 
 export type CatalogEntry =
@@ -50,6 +55,10 @@ const om = (kind: string, name: string, reference: string, markets?: MarketScope
   item(kind, name, 'OpenMarket', reference, markets)
 const ours = (kind: string, name: string, reference: string, markets?: MarketScope[]) =>
   item(kind, name, 'KATANA', reference, markets)
+const tool = (name: string, toolId: string, reference: string): CatalogEntry => ({
+  type: 'item',
+  item: { kind: 'analysis', name, source: 'KATANA', reference, tool: toolId },
+})
 
 export const CATALOG: readonly CatalogEntry[] = [
   atas('chart', '图表'),
@@ -102,7 +111,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     ours('analysis', '分析组件', 'KATANA 研究 · A2UI（决策记录 0011）'),
     ours('screener', '选股', 'KATANA 研究'),
     ours('fundamentals', '基本面', 'KATANA 研究'),
-    ours('economicCalendar', '经济日历', 'KATANA 研究 · ATAS Economic Calendar'),
+    tool('经济日历', 'economic-calendar', 'KATANA 研究 · 内置分析工具（ATAS Economic Calendar、TradingView 经济日历）'),
   ]),
   group('量化', [
     ours('backtest', '回测', 'KATANA 量化 · OpenMarket Strategy Tester'),
@@ -123,7 +132,8 @@ const flatten = (entries: readonly CatalogEntry[]): CatalogItem[] =>
   )
 
 export const CATALOG_ITEMS: readonly CatalogItem[] = flatten(CATALOG)
-const BY_KIND = new Map(CATALOG_ITEMS.map((entry) => [entry.kind, entry]))
+// 工具入口跟「分析组件」同一个 kind，按 kind 找时认面板那一项。
+const BY_KIND = new Map(CATALOG_ITEMS.filter((entry) => !entry.tool).map((entry) => [entry.kind, entry]))
 
 export type PanelKind = string
 

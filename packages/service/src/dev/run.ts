@@ -13,6 +13,7 @@ import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { parseHostMessage } from '../protocol.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
+import { NASDAQ_SOURCE_ID, nasdaqAdapter } from '../exchanges/nasdaq/index.ts'
 import {
   BINANCE_SOURCE_ID,
   binanceAdapter,
@@ -86,6 +87,18 @@ function ashareFromEnv(
   return ashareAdapter({ endpoints: given.endpoints })
 }
 
+/**
+ * 开发 / 测试入口里的 Nasdaq 经济日历（#634）：默认和正式入口一样连真上游；KATANA_MACRO=off 不装配（共用的浏览器测试服务用它，不碰外网），
+ * 设成 JSON {url} 则连这个地址（本机的假上游，dev/fake-nasdaq.ts，只在测试进程里起）。
+ */
+function macroFromEnv(env: NodeJS.ProcessEnv): SourceAdapter | null {
+  const value = env.KATANA_MACRO?.trim()
+  if (value === 'off') return null
+  if (!value || value === 'real') return nasdaqAdapter()
+  const given = JSON.parse(value) as { url: string }
+  return nasdaqAdapter({ url: given.url, gapMs: 0 })
+}
+
 async function packageVersion(): Promise<string> {
   const text = await readFile(new URL('../../package.json', import.meta.url), 'utf8')
   return (JSON.parse(text) as { version: string }).version
@@ -149,11 +162,13 @@ async function main() {
   if (binance) adapters.push(binance)
   const ashare = ashareFromEnv(process.env, dataDir, historyCache)
   if (ashare) adapters.push(ashare)
+  const macro = macroFromEnv(process.env)
+  if (macro) adapters.push(macro)
   // 按配置接的数据源（#450）：只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
   const tokens = createSourceTokens(createMemoryVault())
   const custom = createCustomSources({
     dataDir,
-    reserved: [SIM_SOURCE_ID, OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID],
+    reserved: [SIM_SOURCE_ID, OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID],
     tokenOf: tokens.tokenOf,
     log: (message, error) => console.error(`[data-sources] ${message}`, error ?? ''),
   })

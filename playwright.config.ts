@@ -63,6 +63,7 @@ export default defineConfig({
         // 共用服务不连外网的币安（#325）：币安的用例自己起服务、指向本机的假币安。
         KATANA_BINANCE: 'off',
         KATANA_ASHARE: 'off',
+        KATANA_MACRO: 'off',
       },
     },
     // 整个应用的开发服务器（根目录的 vite 配置）：只给要走完整界面的用例用（训练场入口，e2e/training.spec.ts）。
@@ -86,6 +87,7 @@ export default defineConfig({
             '**/okx-account.spec.ts',
             '**/binance.spec.ts',
             '**/ashare.spec.ts',
+            '**/economic-calendar.spec.ts',
             '**/training.spec.ts',
             '**/multi-window.spec.ts',
             '**/a11y-regression.spec.ts',

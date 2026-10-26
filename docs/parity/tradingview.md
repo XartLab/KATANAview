@@ -18,9 +18,9 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
-| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 12 | 29 | 7 | 1 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 13 | 29 | 6 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **297** | **161** | **245** | **121** | **2** |
+| **合计** | **826** | **297** | **162** | **245** | **120** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -990,7 +990,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 4 | Market overview / Market data / Crypto currency market | 市场概览、行情表、加密货币市场表 | 部分 | 「所有价格」与自选能看全市场；没有分 tab 的市场概览 | [#727] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 5 | Mini chart / Symbol overview | 迷你走势图 | 没有 | 自选没有迷你图列 | [#704] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 6 | Symbol info / Company profile / Fundamental data | 品种信息、公司简介、基本面 | 等后端 | 要基本面数据 | #173 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
-| 7 | Economic calendar | 经济日历 | 等后端 | 要日历数据源 | [#634] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 7 | Economic calendar | 经济日历 | 部分 | 研究组「经济日历」工具：按日分组的事件表，可按日期范围、国家、重要度筛；数据源是纳斯达克免 Key 日历；无 TradingView 的日历小组件样式 | [#634] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 8 | Technical analysis | 技术评级仪表 | 没有 | 同第 7 节「Technical indicators rating」 | [#910] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 9 | Timeline | 新闻时间线 | 等后端 | 要新闻数据源 | [#636] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 

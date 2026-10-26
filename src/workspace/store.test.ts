@@ -61,6 +61,19 @@ describe('控制台状态', () => {
     expect(serializeWorkspaceState(decoded)).toBe(raw)
   })
 
+  it('带初始设置新建 / 替换面板（目录里的内置分析工具入口，如经济日历）：设置过面板自己的校验，有一项不合法就不加', () => {
+    const { controller, workspaceId } = setup()
+    const widgets = () => controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
+    const id = controller.addWidget(workspaceId, 'p1', 'analysis', { tool: 'economic-calendar' })!
+    expect(widgets().find((widget) => widget.id === id)?.config.settings).toMatchObject({ tool: 'economic-calendar' })
+    expect(controller.addWidget(workspaceId, 'p2', 'analysis', { tool: 'nothing' })).toBeNull()
+    expect(widgets()).toHaveLength(1)
+    expect(controller.replaceWidget(workspaceId, 'p1', 'analysis', { tool: 'watchlist-risk' })).toBe(true)
+    expect(widgets()[0].config.settings).toMatchObject({ tool: 'watchlist-risk' })
+    expect(controller.replaceWidget(workspaceId, 'p1', 'analysis', { tool: 'nothing' })).toBe(false)
+    expect(widgets()[0].config.settings).toMatchObject({ tool: 'watchlist-risk' })
+  })
+
   it('在交易日志里打开：没有就新开，已有就切过去；过滤清成只看这个账户', () => {
     const { controller, workspaceId } = setup()
     const widgets = () => controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)

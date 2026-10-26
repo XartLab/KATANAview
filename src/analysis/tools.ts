@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { boundCalls, boundDatasets, boundKeys, parseDefinition, type AnalysisDefinition } from './definition'
+import { economicCalendarTool } from './economic-calendar'
 
 // 内置的分析工具：分析组件面板里直接能选的几份定义。跟 Agent 给的一样只用目录里的组件与函数，数都由平台函数现算。
 // 参数从数据模型里取，由面板写（AnalysisSurface 的 data）：
@@ -713,6 +714,7 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
       '按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情',
     definition: positionCalculator,
   },
+  economicCalendarTool,
 ]
 
 export const builtInTool = (id: unknown): BuiltInTool =>
