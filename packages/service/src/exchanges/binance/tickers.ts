@@ -88,9 +88,21 @@ export function createTickers(
   }
 
   async function load(): Promise<DatasetTable> {
-    const [spot, perp] = await Promise.allSettled([list('spot'), perpHalf()])
-    if (spot.status === 'rejected' && perp.status === 'rejected') throw spot.reason
-    const instruments = await catalog.all()
+    // 目录也按产品分开拿：一个产品的目录拉不到，它那一半就缺，要跟行情缺一样写进来源，不能静默少一半。
+    const [spot, perp, spotCatalog, perpCatalog] = await Promise.allSettled([
+      list('spot'),
+      perpHalf(),
+      catalog.of('spot'),
+      catalog.of('perp'),
+    ])
+    const lost: Record<BinanceProduct, PromiseRejectedResult | undefined> = {
+      spot: [spot, spotCatalog].find((result) => result.status === 'rejected'),
+      perp: [perp, perpCatalog].find((result) => result.status === 'rejected'),
+    }
+    if (lost.spot && lost.perp) throw lost.spot.reason
+    const instruments = [spotCatalog, perpCatalog].flatMap((result) =>
+      result.status === 'fulfilled' ? result.value : [],
+    )
     const funding = perp.status === 'fulfilled' ? perp.value.funding : new Map<string, number>()
     const tickers = { spot: new Map<string, Ticker>(), perp: new Map<string, Ticker>() }
     for (const [product, items] of [
@@ -121,8 +133,11 @@ export function createTickers(
     }
     const at = now()
     // 缺的那一半写进来源（英文源文，决策记录 0034；原因是币安错误的原话）。
-    const missing: [BinanceProduct, unknown] | null =
-      spot.status === 'rejected' ? ['spot', spot.reason] : perp.status === 'rejected' ? ['perp', perp.reason] : null
+    const missing: [BinanceProduct, unknown] | null = lost.spot
+      ? ['spot', lost.spot.reason]
+      : lost.perp
+        ? ['perp', lost.perp.reason]
+        : null
     return {
       dataset: CRYPTO_TICKERS.id,
       asOf: at,
