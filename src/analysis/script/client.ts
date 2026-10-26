@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { attachWorkerLogging } from '../../logging/global'
 import type { FromScript, ToScript } from './protocol'
 
 // 主线程这一头的指标脚本 Worker（决策记录 0036）：第一次用到时建；编译好开始跑以后超过 RUN_TIMEOUT 没交回，
@@ -36,9 +37,10 @@ function ensureWorker(): Worker {
       const item = pending.get(data.id)
       if (item) item.timer = setTimeout(() => kill(`timeout: ran over ${RUN_TIMEOUT} ms`), RUN_TIMEOUT)
     } else if (data.type === 'result') settle(data.id, { ok: true, outputs: data.outputs })
-    else settle(data.id, { ok: false, error: data.error })
+    else if (data.type === 'error') settle(data.id, { ok: false, error: data.error })
   }
   created.onerror = (event) => kill(event.message || 'script worker failed')
+  attachWorkerLogging(created, 'script')
   worker = created
   return created
 }

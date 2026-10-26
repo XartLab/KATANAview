@@ -60,7 +60,10 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
     setPending(null)
     return result
   }
-  const show = (id: string) => ctx.dispatch({ type: 'set', key: 'list', value: id })
+  const show = (id: string) => {
+    ctx.dispatch({ type: 'set', key: 'list', value: id })
+    ctx.dispatch({ type: 'set', key: 'hot', value: '' })
+  }
   const fileInput = useRef<HTMLInputElement>(null)
   const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
