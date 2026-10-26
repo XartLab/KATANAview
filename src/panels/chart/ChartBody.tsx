@@ -53,6 +53,7 @@ import { SymbolState } from '../kit/SymbolState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
+import { Tooltip } from '../../ui/Tooltip'
 import {
   ALL_DRAWING_TOOLS,
   CURSOR_GROUP,
@@ -173,28 +174,30 @@ function GroupButton({
           setOpen(next)
         }}
       >
-        <Menu.Trigger
-          openOnHover
-          delay={250}
-          className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`}
-          aria-label={`${group.name}：${current.name}`}
-          title={`${current.name}${current.hotkey ? `（${current.hotkey}）` : ''} · 单击使用，双击常驻，悬停展开`}
-          onPointerLeave={() => {
-            pickedByClick.current = false
-          }}
-          onClick={(event) => {
-            event.preventDefault()
-            if (current.id in GLYPH_TOOLS) {
-              pickedByClick.current = true
-              setOpen(false)
-            }
-            onArm(active && !armed?.sticky ? null : { tool: current.id, sticky: false })
-          }}
-          onDoubleClick={() => onArm({ tool: current.id, sticky: true })}
-        >
-          <ToolIcon id={current.id} />
-          {group.tools.length > 1 && <span className="kc-rail-corner" aria-hidden="true" />}
-        </Menu.Trigger>
+        {/* 提示（#720）：当前工具的名字与快捷键；悬停先展开的组菜单（每行也有名字与键）开着时不出，键盘移到这里时出 */}
+        <Tooltip side="right" label={current.name} hotkey={current.action} disabled={open}>
+          <Menu.Trigger
+            openOnHover
+            delay={250}
+            className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`}
+            aria-label={`${group.name}：${current.name}`}
+            onPointerLeave={() => {
+              pickedByClick.current = false
+            }}
+            onClick={(event) => {
+              event.preventDefault()
+              if (current.id in GLYPH_TOOLS) {
+                pickedByClick.current = true
+                setOpen(false)
+              }
+              onArm(active && !armed?.sticky ? null : { tool: current.id, sticky: false })
+            }}
+            onDoubleClick={() => onArm({ tool: current.id, sticky: true })}
+          >
+            <ToolIcon id={current.id} />
+            {group.tools.length > 1 && <span className="kc-rail-corner" aria-hidden="true" />}
+          </Menu.Trigger>
+        </Tooltip>
         <Menu.Portal>
           <Menu.Positioner className="kc-menu-positioner" side="right" align="start" sideOffset={4}>
             <Menu.Popup className="k-pop" aria-label={group.name}>
@@ -245,17 +248,18 @@ function GroupButton({
         </Menu.Portal>
       </Menu.Root>
       {group.tools.length > 1 && (
-        <button
-          type="button"
-          className="kc-rail-expand"
-          aria-label={`展开${group.name}`}
-          title={`展开${group.name}`}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          onClick={() => setOpen(true)}
-        >
-          <ChevronRight />
-        </button>
+        <Tooltip side="right" label={`展开${group.name}`} disabled={open}>
+          <button
+            type="button"
+            className="kc-rail-expand"
+            aria-label={`展开${group.name}`}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
+          >
+            <ChevronRight />
+          </button>
+        </Tooltip>
       )}
     </div>
   )
@@ -272,11 +276,14 @@ function RailMenu({
   entries: MenuEntry[]
   pressed?: boolean
 }) {
+  const [open, setOpen] = useState(false)
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger className={`kc-rail-tool${pressed ? ' is-on' : ''}`} aria-label={label} title={label}>
-        {icon}
-      </Menu.Trigger>
+    <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
+      <Tooltip side="right" label={label} disabled={open}>
+        <Menu.Trigger className={`kc-rail-tool${pressed ? ' is-on' : ''}`} aria-label={label}>
+          {icon}
+        </Menu.Trigger>
+      </Tooltip>
       <Menu.Portal>
         <Menu.Positioner className="kc-menu-positioner" side="right" align="end" sideOffset={4}>
           <Menu.Popup className="k-pop" aria-label={label}>
@@ -299,15 +306,16 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
   const removable = drawings.filter((d) => d.locked !== true).length
   if (settings.railCollapsed === true) {
     return (
-      <button
-        type="button"
-        className="kc-rail-restore"
-        aria-label="展开绘图栏"
-        title="展开绘图栏"
-        onClick={() => set(ctx, 'railCollapsed', false)}
-      >
-        <ChevronRight />
-      </button>
+      <Tooltip side="right" label="展开绘图栏">
+        <button
+          type="button"
+          className="kc-rail-restore"
+          aria-label="展开绘图栏"
+          onClick={() => set(ctx, 'railCollapsed', false)}
+        >
+          <ChevronRight />
+        </button>
+      </Tooltip>
     )
   }
   const group = (item: DrawingGroup) => (
@@ -360,26 +368,28 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
           onSelect: () => set(ctx, 'magnet', id),
         }))}
       />
-      <button
-        type="button"
-        className={`kc-rail-tool${settings.keepDrawing === true ? ' is-on' : ''}`}
-        aria-pressed={settings.keepDrawing === true}
-        aria-label="保持绘图模式"
-        title="保持绘图模式"
-        onClick={() => toggle(ctx, 'keepDrawing')}
-      >
-        <PenLine />
-      </button>
-      <button
-        type="button"
-        className={`kc-rail-tool${settings.lockDrawings === true ? ' is-on' : ''}`}
-        aria-pressed={settings.lockDrawings === true}
-        aria-label="锁定全部绘图"
-        title="锁定全部绘图"
-        onClick={() => toggle(ctx, 'lockDrawings')}
-      >
-        <Lock />
-      </button>
+      <Tooltip side="right" label="保持绘图模式">
+        <button
+          type="button"
+          className={`kc-rail-tool${settings.keepDrawing === true ? ' is-on' : ''}`}
+          aria-pressed={settings.keepDrawing === true}
+          aria-label="保持绘图模式"
+          onClick={() => toggle(ctx, 'keepDrawing')}
+        >
+          <PenLine />
+        </button>
+      </Tooltip>
+      <Tooltip side="right" label="锁定全部绘图">
+        <button
+          type="button"
+          className={`kc-rail-tool${settings.lockDrawings === true ? ' is-on' : ''}`}
+          aria-pressed={settings.lockDrawings === true}
+          aria-label="锁定全部绘图"
+          onClick={() => toggle(ctx, 'lockDrawings')}
+        >
+          <Lock />
+        </button>
+      </Tooltip>
       <RailMenu
         label="隐藏"
         icon={<Eye />}
@@ -418,25 +428,27 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
           },
         ]}
       />
-      <button
-        type="button"
-        className={`kc-rail-tool${settings.showFavoritesStrip === true ? ' is-on' : ''}`}
-        aria-pressed={settings.showFavoritesStrip === true}
-        aria-label="收藏条"
-        title="收藏条（在工具菜单里点星收藏）"
-        onClick={() => toggle(ctx, 'showFavoritesStrip')}
-      >
-        <Star />
-      </button>
-      <button
-        type="button"
-        className="kc-rail-tool"
-        aria-label="收起绘图栏"
-        title="收起绘图栏"
-        onClick={() => set(ctx, 'railCollapsed', true)}
-      >
-        <ChevronLeft />
-      </button>
+      <Tooltip side="right" label="收藏条（在工具菜单里点星收藏）">
+        <button
+          type="button"
+          className={`kc-rail-tool${settings.showFavoritesStrip === true ? ' is-on' : ''}`}
+          aria-pressed={settings.showFavoritesStrip === true}
+          aria-label="收藏条"
+          onClick={() => toggle(ctx, 'showFavoritesStrip')}
+        >
+          <Star />
+        </button>
+      </Tooltip>
+      <Tooltip side="right" label="收起绘图栏">
+        <button
+          type="button"
+          className="kc-rail-tool"
+          aria-label="收起绘图栏"
+          onClick={() => set(ctx, 'railCollapsed', true)}
+        >
+          <ChevronLeft />
+        </button>
+      </Tooltip>
     </nav>
   )
 }
