@@ -1084,7 +1084,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 44 | Module settings save & sync instantly | 设置即时同步（8.0.15） | 有 | 设置改了马上生效、自动存档；个人偏好在打开的标签页之间同步 | — | [CL-15] |
 | 45 | Unified modal and dialog windows | 统一对话框（X 8.0.14.602） | 有 | 对话框都用同一个 `ConsoleDialog` | — | [CL-X] |
 | 46 | Prevention of duplicate launches | 单实例启动（X 8.0.15） | 没有 | 建议不做：多开浏览器标签是特性，已有跨标签同步、告警只一个标签判断 | [#171] | [CL-15] |
-| 47 | Global exception handling | 全局异常处理（X 8.0.14.602） | 部分 | 面板级错误边界：一个面板出错只它显示错误和「重新加载」（`PanelBoundary.tsx`），并记进日志；主线程里没人接住的异常（`error`、`unhandledrejection`）由入口统一记进日志（`src/logging/global.ts`）；缺：画图 Worker、订单流 Worker 里的错误还没转进主线程的日志 | [#917] | [CL-X] |
+| 47 | Global exception handling | 全局异常处理（X 8.0.14.602） | 部分 | 面板级错误边界：一个面板出错只它出错，留着出错前最后一次的画面、顶上写「停在 14:32 · 原因」和「重新加载」（`PanelBoundary.tsx`，决策记录 0037；第一次渲染就出错的退回错误页），并记进日志；主线程里没人接住的异常（`error`、`unhandledrejection`）由入口统一记进日志（`src/logging/global.ts`）；缺：画图 Worker、订单流 Worker 里的错误还没转进主线程的日志 | [#917] | [CL-X] |
 | 48 | Run concurrently with Classic | 与 Classic 并行（同 IP；Sim 连接只能一处） | 没有 | 建议不做：我们没有 Classic | [#171] | [ATAS-X] |
 | 49 | Workspace / template transfer from Classic | 从 Classic 迁移（图表设置存模板导入） | 没有 | 建议不做：没有 Classic；模板与工作区能导入导出自己的 JSON | [#171] | [ATAS-X] |
 | 50 | macOS native (Apple Silicon / Intel) | macOS 原生（Vulkan/DX11/GL4） | 有 | 浏览器应用，macOS 上能用；不是原生客户端 | — | [ATAS-X] |

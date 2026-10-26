@@ -386,3 +386,12 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
+
+/* 停住的表与读数（决策记录 0037）：数还是最后一次的，上面一行「停在 14:32 · 原因」；读数里换行、不撑宽。 */
+.kc-an .kc-stale-note.is-inline {
+  padding: 2px 0;
+  white-space: normal;
+}
+.kc-an-readout .kc-stale-note.is-inline {
+  max-width: 24ch;
+}

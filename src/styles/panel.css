@@ -4458,3 +4458,43 @@ button.kc-object-name:hover {
   color: var(--signal-orange);
   background: rgba(255, 255, 255, 0.05);
 }
+
+/* 一格坏了只坏一格（决策记录 0037）：最后一次好的画面照旧在，顶上一条「停在 14:32 · 原因」。画面是出错前的一份拷贝，不能点、不读屏。 */
+.kc-stale {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.kc-stale-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  filter: saturate(0.6);
+}
+.kc-stale-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-stale > .kc-stale-note {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  background: var(--bg-400);
+  border-bottom: var(--warn-edge);
+}
+.kc-stale-note-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* 错误边界的包装层不占盒子：面板的根节点照旧是格子里的直接子项。 */
+.kc-boundary {
+  display: contents;
+}

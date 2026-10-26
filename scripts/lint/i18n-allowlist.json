@@ -357,7 +357,6 @@
   "src/ui/Markdown.tsx",
   "src/ui/MultiSelect.tsx",
   "src/workspace/PaneFrame.tsx",
-  "src/workspace/PanelBoundary.tsx",
   "src/workspace/WorkspaceCanvas.tsx",
   "src/workspace/model.ts",
   "src/workspace/proposals.ts",

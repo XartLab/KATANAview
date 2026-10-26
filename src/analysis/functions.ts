@@ -13,7 +13,7 @@ import {
 import { z } from 'zod'
 import type { DatasetProvider, DataSource } from '../connections/sources'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
-import { isUnavailable, unavailable, type Unavailable } from './format'
+import { isUnavailable, staleOf, unavailable, type Stale, type Unavailable } from './format'
 import { rowsOf, type Table } from './tables'
 import { checkSteps } from './transform-steps'
 
@@ -37,7 +37,12 @@ export type AnalysisEnv = {
 }
 
 /** query 的结果：数据集的字段说明加上取到的表（百分数已换成小数）。 */
-export type QueryResult = DatasetTable & { name: string; fields: readonly DatasetField[] }
+export type QueryResult = DatasetTable & {
+  name: string
+  fields: readonly DatasetField[]
+  /** 定时重取这一次失败了：表还是最后一次取到的，这里写停在什么时候和为什么（决策记录 0037）。 */
+  stale?: Stale
+}
 
 /** 取 K 线时最多要几根：再多就是拿分析组件当数据导出了。 */
 export const MAX_BARS = 2000
@@ -335,6 +340,8 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       const seconds = spec.refresh.kind === 'interval' ? spec.refresh.seconds : null
       const controller = new AbortController()
       let timer: ReturnType<typeof setTimeout> | undefined
+      /** 最后一次取到的结果和取到的时刻：之后重取失败时留着它，不换成空白（决策记录 0037）。 */
+      let last: { result: QueryResult; at: number } | null = null
       const again = () => {
         if (seconds !== null && !controller.signal.aborted) timer = setTimeout(load, seconds * 1000)
       }
@@ -343,18 +350,21 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
           .query(dataset, params, controller.signal)
           .then((table) => {
             if (controller.signal.aborted) return
-            setValue(out, {
+            const result: QueryResult = {
               ...table,
               name: spec.name,
               fields,
               rows: table.rows.map((row) => ratioRow(row, spec.fields)),
-            })
+            }
+            last = { result, at: Date.now() }
+            setValue(out, result)
             again()
           })
           .catch((error: unknown) => {
             if (controller.signal.aborted) return
             const reason = reasonText(error)
-            setValue(out, unavailable(seconds === null ? reason : `${reason}，${seconds} 秒后重试`, fields))
+            const text = seconds === null ? reason : `${reason}，${seconds} 秒后重试`
+            setValue(out, last ? { ...last.result, stale: { at: last.at, reason: text } } : unavailable(text, fields))
             again()
           })
       }
@@ -432,7 +442,10 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       if (rows === undefined || isUnavailable(rows)) return absent(rows as unknown as number | undefined)
       const index = typeof args.row === 'number' && Number.isInteger(args.row) ? args.row : 0
       const value = rows.at(index)?.[text(args.column)]
-      return absent(typeof value === 'number' || typeof value === 'string' ? value : null)
+      const found = typeof value === 'number' || typeof value === 'string' ? value : null
+      // 表是停住的（最后一次的结果）：值照旧给，另带停在什么时候和原因，读数只在这一个读数上写（决策记录 0037）。
+      const stale = staleOf(args.table)
+      return absent(stale && found !== null ? ({ stale, value: found } as unknown as number) : found)
     },
   )
 

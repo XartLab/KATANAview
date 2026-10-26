@@ -297,6 +297,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           columns={props.columns ?? autoColumns(data.fields ?? [])}
           rows={data.rows}
           reason={data.reason}
+          stale={data.stale}
           onRow={
             link
               ? (row) => {

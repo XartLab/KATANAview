@@ -47,6 +47,13 @@ export async function setTime(page: Page, time: number) {
   await page.clock.setFixedTime(time)
 }
 
+/** 让这个页面的车道上的模拟数据集取不到（例：{ code: 'format_changed', text: '…' }），null 恢复；之后下一次重取就失败 / 恢复。 */
+export async function setDatasetFault(page: Page, reason: { code: string; text: string } | null) {
+  const lane = laneOf.get(page)
+  if (!lane) throw new Error('这个页面没有车道（connect=false）')
+  await lanes.setDatasetFault(lane, reason)
+}
+
 type Open = {
   kind: string
   symbol?: string | null
