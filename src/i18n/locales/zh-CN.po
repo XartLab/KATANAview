@@ -1274,6 +1274,7 @@ msgstr "找不到这笔交易"
 msgid "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 msgstr "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 
+#: src/panels/chart/FavoritesToolbar.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "拖动"
 msgstr "拖动"
@@ -1343,6 +1344,14 @@ msgstr "搜索：动作名或键，如 截图、Alt+R"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索快捷键"
 msgstr "搜索快捷键"
+
+#: src/panels/chart/FavoritesToolbar.tsx
+msgid "收藏条菜单"
+msgstr "收藏条菜单"
+
+#: src/panels/chart/FavoritesToolbar.tsx
+msgid "收藏的绘图工具"
+msgstr "收藏的绘图工具"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "改"
@@ -1554,6 +1563,10 @@ msgstr "模板"
 #: src/panels/chart/TemplateNameDialog.tsx
 msgid "模板名字"
 msgstr "模板名字"
+
+#: src/panels/chart/FavoritesToolbar.tsx
+msgid "横着放"
+msgstr "横着放"
 
 #: src/panels/order-ticket/ExitRow.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -1853,6 +1866,10 @@ msgstr "移除"
 #: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "空"
+
+#: src/panels/chart/FavoritesToolbar.tsx
+msgid "竖着放"
+msgstr "竖着放"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "笑脸与人"
@@ -2349,6 +2366,10 @@ msgstr "限价"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "隐藏"
 msgstr "隐藏"
+
+#: src/panels/chart/FavoritesToolbar.tsx
+msgid "隐藏收藏条"
+msgstr "隐藏收藏条"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "预估强平价"
