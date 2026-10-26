@@ -80,7 +80,7 @@ k.watchlist({ type: 'sort', list, sort: { column: 'change', descending: true } }
 - 一格是 `{ panels: [{ kind, symbol?, group?, title? }, …] }`，1 到 8 个面板，多个就是同一格里的标签。`kind` 取 `catalog()` 里的，
   `group` 是联动组 `A`、`B`、`C`、`D`。同一联动组只能写一个品种，组里没写品种的面板也看它。
 - 一次分割是 `{ split: 'row' | 'column', ratio?, children: [甲, 乙] }`：`row` 左右分、`column` 上下分，`ratio` 是第一格占的比例（0.1 到 0.9，默认 0.5）。
-- 最多 16 格。`name` 改工作区的名字；`sync` 是联动组还同步什么（`interval`、`crosshair`、`time`、`drawings`，true / false）。
+- 最多 16 格。`name` 改工作区的名字；`sync` 是联动组还同步什么（`interval`、`crosshair`、`time`，true / false）。画图同步不在这里，用户在绘图栏「同步绘图」里选。
 
 ```js
 // 「帮我搭一个复盘台」：左边自选，右边上图表、下盘口，三格同一联动组

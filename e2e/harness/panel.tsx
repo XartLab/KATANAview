@@ -14,6 +14,13 @@ import { appFidelity, appSpecFor } from '../../src/execution/replay-hints'
 import { createSimFeed } from '@katanaview/market/sim'
 import { createConsoleController } from '../../src/workspace/store'
 import {
+  drawingSyncOf,
+  emptyLayout,
+  setDrawingSync,
+  writeDrawings,
+  type WorkspaceState,
+} from '../../src/workspace/model'
+import {
   currentReplay,
   nextSession,
   setReplay,
@@ -43,7 +50,15 @@ import {
   createMemoryPort,
 } from '@katanaview/ledger'
 import type { PanelKind } from '../../src/panels/catalog'
-import { addLayer, moveLayer, resetTab, resolveSettings, updateLayer } from '../../src/panels/kit/config'
+import {
+  addLayer,
+  moveColumn,
+  moveLayer,
+  resetTab,
+  resolveSettings,
+  updateColumn,
+  updateLayer,
+} from '../../src/panels/kit/config'
 import {
   applyIndicatorTemplate,
   saveIndicatorTemplate,
@@ -83,7 +98,7 @@ import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from
 import { applyTargetAction, type TargetAction, type TargetPortfolio } from '../../src/panels/kit/targets'
 import { liveCharts } from '../../src/panels/chart/live-charts'
 import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites'
-import { applyWatchlistAction, decodeWatchlists } from '../../src/panels/kit/watchlists'
+import { applyWatchlistAction, decodeWatchlists, type Watchlist } from '../../src/panels/kit/watchlists'
 import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
 import { DockLayout } from '../../src/panels/kit/DockLayout'
@@ -106,6 +121,7 @@ import '../../src/styles/symbol.css'
 import '../../src/styles/chat.css'
 import '../../src/styles/graphite.css'
 import { applyScriptLibraryAction, type SavedScript } from '../../src/analysis/script/library'
+import { applyScreenAction, type Screen } from '../../src/panels/kit/screens'
 
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
@@ -186,7 +202,30 @@ const panels: PanelInit[] = [
       ]
     : []),
 ]
-const SYNC_OFF: Record<SyncFlag, boolean> = { interval: false, crosshair: false, time: false, drawings: false }
+const SYNC_OFF: Record<SyncFlag, boolean> = { interval: false, crosshair: false, time: false }
+// 画图跟同步方式（#694）：并排的图放进一个小工作区，存画图、换同步方式走应用的 writeDrawings / setDrawingSync，
+// 每张图读自己那一份（跟应用的控制器一样）。
+const drawingLayout = emptyLayout()
+drawingLayout.panes[0] = {
+  ...drawingLayout.panes[0],
+  widgets: panels.map((item) => ({
+    id: item.id,
+    kind: item.kind,
+    symbol: item.symbol,
+    group: item.group,
+    config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null },
+  })),
+  activeWidgetIndex: 0,
+}
+const drawingStore = createStore<WorkspaceState>({
+  version: 1,
+  activeWorkspaceId: 'harness',
+  workspaces: [
+    { id: 'harness', name: 'harness', market: 'all', layout: drawingLayout, pinned: [], sync: { ...SYNC_OFF } },
+  ],
+})
+const widgetDrawings = (state: WorkspaceState, id: string) =>
+  state.workspaces[0].layout.panes.flatMap((pane) => pane.widgets).find((widget) => widget.id === id)?.drawings
 const syncStore = createStore<Record<SyncFlag, boolean>>({
   ...SYNC_OFF,
   ...(JSON.parse(params.get('sync') ?? '{}') as Partial<Record<SyncFlag, boolean>>),
@@ -286,6 +325,7 @@ type HarnessWorkspace = { id: string; name: string; widgets: PanelInstance[] }
 const ownWorkspace: {
   id: string
   name: string
+  drawingSync?: WorkspaceState['workspaces'][number]['drawingSync']
   layout: { panes: { widgets: PanelInstance[] }[] }
   replay: ReplaySave | null
 } = {
@@ -324,6 +364,7 @@ const workspaces = [
 // 自选列表、告警、别的面板的图层照应用一样走同一个纯函数，改了就更新这份（不存）。
 /** 我的脚本的编号（存一个加一）。 */
 let savedScripts = 0
+let savedScreens = 0
 const store = createStore({
   prefs: {
     indicatorFavorites: [] as string[],
@@ -349,9 +390,36 @@ const store = createStore({
     indicatorTemplates: [] as IndicatorTemplate[],
     scripts: [] as SavedScript[],
     drawingTools: EMPTY_DRAWING_TOOLS,
+    screens: [] as Screen[],
   },
   workspace: { workspaces },
 })
+// 画图与同步方式也照样放进宿主的工作区：图表照应用一样从宿主的工作区读同步范围里的画图（kit/drawing-scope.ts）。
+const mirrorDrawings = () =>
+  store.setState((state) => ({
+    ...state,
+    workspace: {
+      workspaces: state.workspace.workspaces.map((item) =>
+        item.id !== ownWorkspace.id
+          ? item
+          : {
+              ...item,
+              drawingSync: drawingStore.state.workspaces[0].drawingSync,
+              layout: {
+                panes: item.layout.panes.map((pane) => ({
+                  widgets: pane.widgets.map((widget) => {
+                    const { drawings: _old, ...rest } = widget
+                    const drawings = widgetDrawings(drawingStore.state, widget.id)
+                    return drawings ? { ...rest, drawings } : rest
+                  }),
+                })),
+              },
+            },
+      ),
+    },
+  }))
+mirrorDrawings()
+drawingStore.subscribe(mirrorDrawings)
 // 偏好里的显示时区照应用一样镜像到 src/time（应用里是 followDisplayZone；测试台的画家跑在页面线程里，用同一份镜像）。
 setDisplayZone(initialZone)
 store.subscribe(() => setDisplayZone(store.state.prefs.displayZone))
@@ -413,6 +481,12 @@ const host: PanelHost = {
     const result = applyScriptLibraryAction(store.state.prefs.scripts, action, () => `s-${++savedScripts}`)
     if (!result.ok) return result
     setPrefs({ scripts: result.list })
+    return result.id ? { ok: true, id: result.id } : { ok: true }
+  },
+  screenAction: (action) => {
+    const result = applyScreenAction(store.state.prefs.screens, action, () => `scr-${++savedScreens}`)
+    if (!result.ok) return result
+    setPrefs({ screens: result.list })
     return result.id ? { ok: true, id: result.id } : { ok: true }
   },
   removeReplayTemplate: (name) =>
@@ -591,13 +665,20 @@ const appliers = new Map<string, (action: PanelAction) => void>()
 let patchSettings: ((patch: Settings) => void) | null = null
 
 function Harness({ init }: { init: PanelInit }) {
-  const [state, setState] = useState({ symbol: init.symbol, settings: init.settings, layers: init.layers })
+  const [state, setState] = useState({
+    symbol: init.symbol,
+    settings: init.settings,
+    layers: init.layers,
+    columns: columns as readonly ColumnState[],
+  })
   const [dialog, setDialog] = useState<{ name: string; params: unknown } | null>(null)
   const [search, setSearch] = useState<Extract<ShellDialog, { type: 'instruments' }> | null>(null)
   /** 设置栏看哪一页（null 是关着）与拖出来的宽度；跟应用里 store 的 settingsDock、面板的 dockWidth 一样。 */
   const [dockTarget, setDockTarget] = useState<string | null>(null)
   const [dockWidth, setDockWidth] = useState<number | undefined>(undefined)
   const sync = useSelector(syncStore)
+  const drawings = useSelector(drawingStore, (current) => widgetDrawings(current, init.id))
+  const drawingSync = useSelector(drawingStore, (current) => drawingSyncOf(current.workspaces[0]))
   const applyOwn = (action: PanelAction) => {
     if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
     if (action.type === 'set')
@@ -618,6 +699,16 @@ function Harness({ init }: { init: PanelInit }) {
       setState((current) => {
         const config = updateLayer({ ...instance.config, layers: current.layers }, action.id, action)
         return typeof config === 'string' ? current : { ...current, layers: config.layers }
+      })
+    // 列的显隐、宽度、顺序：跟应用的控制器一样走 kit 的 updateColumn / moveColumn（筛选器的列组合一次发好几条）。
+    if (action.type === 'column' || action.type === 'moveColumn')
+      setState((current) => {
+        const base = { ...instance.config, columns: [...current.columns] }
+        const config =
+          action.type === 'column'
+            ? updateColumn(spec.columns, base, action.id, action)
+            : moveColumn(spec.columns, base, action.id, action.to)
+        return typeof config === 'string' ? current : { ...current, columns: config.columns }
       })
   }
   // 指标模板照应用的控制器一样走 kit 的纯函数：存、删改偏好（只在页面里，不存），套用换掉这张图的指标。
@@ -663,9 +754,10 @@ function Harness({ init }: { init: PanelInit }) {
     symbol: state.symbol,
     group: init.group,
     ...(dockWidth === undefined ? {} : { dockWidth }),
+    ...(drawings ? { drawings } : {}),
     config: {
       settings: state.settings,
-      columns,
+      columns: [...state.columns],
       toolbar: { hidden: [], order: [] },
       layers: state.layers,
       template: null,
@@ -687,6 +779,14 @@ function Harness({ init }: { init: PanelInit }) {
     if (action.type === 'indicatorTemplate') return indicatorTemplate(action)
     if (action.type === 'replaySession') host.panelAction(init.id, action)
     if (action.type === 'sync') syncStore.setState((current) => ({ ...current, [action.flag]: action.value }))
+    if (action.type === 'drawings') {
+      const next = writeDrawings(drawingStore.state, init.id, action.symbol, action.drawings)
+      if (next) drawingStore.setState(() => next)
+    }
+    if (action.type === 'drawingSync') {
+      const next = setDrawingSync(drawingStore.state, 'harness', action.mode)
+      if (next) drawingStore.setState(() => next)
+    }
     applyOwn(action)
     // 联动组的换品种与 showRange：跟应用的控制器一样，同组别的面板跟着换品种，同组的图收到「摆到这一段」。
     if (action.type === 'symbol' && init.group !== null)
@@ -730,6 +830,7 @@ function Harness({ init }: { init: PanelInit }) {
     settings: resolveSettings(spec, state.settings),
     market: 'all',
     sync,
+    drawingSync,
     dispatch,
     ...settingsOpeners(dispatch),
     settingsDock: docked && dockTarget !== null ? { target: dockTarget } : null,
@@ -888,6 +989,8 @@ export type PanelHarness = {
   chart(id?: string): ChartApi | undefined
   /** 改联动组内的同步开关（跟联动组菜单的「组内同步」一样是整个工作区的开关）。 */
   setSync(patch: Partial<Record<SyncFlag, boolean>>): void
+  /** 给台上某张图换品种（跟面板自己发的 symbol 动作一样生效；不经联动组）。 */
+  panelSymbol(symbol: string, id?: string): void
   /** 开关一个数据源的连接（和连接窗里的开关同一个偏好）。 */
   setConnection(id: string, on: boolean): void
   /** 现在收藏的资产（品种搜索里点过星的）。 */
@@ -940,6 +1043,8 @@ export type PanelHarness = {
   replayTemplates(): ReplayTemplate[]
   /** 我的脚本（个人偏好里存的指标脚本）。 */
   scripts(): SavedScript[]
+  screens(): Screen[]
+  watchlists(): Watchlist[]
 }
 
 const harness: PanelHarness = {
@@ -949,6 +1054,7 @@ const harness: PanelHarness = {
   chart: (id = 'harness') => liveCharts.get(id),
   ledger,
   setSync: (patch) => syncStore.setState((state) => ({ ...state, ...patch })),
+  panelSymbol: (symbol, id = 'harness') => appliers.get(id)?.({ type: 'symbol', symbol }),
   setConnection: (id, on) => {
     const current = store.state.prefs.connections.filter((item) => item !== id)
     setPrefs({ connections: on ? [...current, id] : current })
@@ -1022,6 +1128,8 @@ const harness: PanelHarness = {
   savedReplay: () => store.state.workspace.workspaces.find((item) => item.id === 'harness')?.replay ?? null,
   replayTemplates: () => store.state.prefs.replayTemplates,
   scripts: () => store.state.prefs.scripts,
+  screens: () => store.state.prefs.screens,
+  watchlists: () => store.state.prefs.watchlists,
   async settle() {
     await document.fonts.ready
     paintHost.invalidateAll()

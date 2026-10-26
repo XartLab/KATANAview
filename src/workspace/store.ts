@@ -32,7 +32,6 @@ import {
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import {
   addLayer,
-  MAX_DRAWINGS_BYTES,
   moveColumn,
   moveLayer,
   moveTool,
@@ -119,6 +118,7 @@ import {
   serializeWorkspaceState,
   setGroupSymbol,
   setSplitRatio,
+  setDrawingSync,
   setSyncFlag,
   setWorkspaceReplay,
   setWidgetGroup,
@@ -135,11 +135,14 @@ import {
   type SyncFlags,
   WORKSPACE_STORAGE_KEY,
   type WorkspaceState,
+  writeDrawings,
+  receiveGlobalDrawings,
 } from './model'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
 import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
+import { applyScreenAction, decodeScreens, type ScreenAction } from '../panels/kit/screens'
 
 export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
 export const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
@@ -201,6 +204,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     indicatorTemplates: [],
     scripts: [],
     drawingTools: EMPTY_DRAWING_TOOLS,
+    screens: [],
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -231,6 +235,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
       scripts: decodeSavedScripts(value.scripts),
       drawingTools: decodeDrawingTools(value.drawingTools),
+      screens: decodeScreens(value.screens),
     }
   } catch {
     return empty
@@ -713,15 +718,24 @@ export function createConsoleController(
       case 'drawings': {
         const symbol = action.symbol.trim()
         if (symbol.length < 1 || symbol.length > 32) return fail('品种代码长度 1–32')
-        const rest = Object.fromEntries(Object.entries(widget.drawings ?? {}).filter(([key]) => key !== symbol))
-        const drawings = action.drawings.length ? { ...rest, [symbol]: action.drawings } : rest
-        if (JSON.stringify(drawings).length > MAX_DRAWINGS_BYTES) return fail('绘图太多，存不下了')
-        update((current) =>
-          updateWidget(current, widgetId, (item) => {
-            const { drawings: _old, ...next } = item
-            return Object.keys(drawings).length ? { ...next, drawings } : next
-          }),
-        )
+        const next = writeDrawings(store.state.workspace, widgetId, symbol, action.drawings)
+        if (!next) return fail('绘图太多，存不下了')
+        update(() => next)
+        if (found.workspace.drawingSync === 'global')
+          broadcast(found.workspace.id, { type: 'drawings', symbol, drawings: action.drawings })
+        return ok()
+      }
+      case 'drawingSync': {
+        if (!(['off', 'layout', 'global'] as const).includes(action.mode))
+          return fail('同步方式只有 off、layout、global')
+        const next = setDrawingSync(store.state.workspace, found.workspace.id, action.mode)
+        if (!next) return fail('合起来的绘图太多，存不下了')
+        update(() => next)
+        // 开全局同步合出来的那一份也告诉别的窗口：它们拥有的全局工作区换成同一份
+        // （范围里的图合完都是同一份，读发起的这张图就行）
+        if (action.mode === 'global' && found.workspace.drawingSync !== 'global')
+          for (const [symbol, drawings] of Object.entries(findWidget(next, widgetId)?.widget.drawings ?? {}))
+            broadcast(found.workspace.id, { type: 'drawings', symbol, drawings })
         return ok()
       }
       case 'indicatorTemplate': {
@@ -867,6 +881,10 @@ export function createConsoleController(
 
   /** 别的窗口里联动组发生的事：落到本窗口拥有的工作区里同组的面板上。收到的不再往外发，所以窗口之间不回声。 */
   const receiveBridge = (message: BridgeMessage) => {
+    if (message.type === 'drawings') {
+      update((current) => receiveGlobalDrawings(current, owned(), message.symbol, message.drawings) ?? current)
+      return
+    }
     const mine = store.state.workspace.workspaces.filter((workspace) => owned().has(workspace.id))
     if (message.type === 'symbol') {
       if (message.symbol !== null && unknownSymbol(message.symbol, store.state.prefs.connections)) return
@@ -1046,6 +1064,13 @@ export function createConsoleController(
       const result = applyScriptLibraryAction(prefs.scripts, action, () => `s-${crypto.randomUUID().slice(0, 8)}`)
       if (!result.ok) return fail(result.message)
       commitPrefs({ ...prefs, scripts: result.list })
+      return result.id ? { ok: true, id: result.id } : ok()
+    },
+    screenAction: (action: ScreenAction): ActionResult => {
+      const prefs = freshPrefs()
+      const result = applyScreenAction(prefs.screens, action, () => `scr-${crypto.randomUUID().slice(0, 8)}`)
+      if (!result.ok) return fail(result.message)
+      commitPrefs({ ...prefs, screens: result.list })
       return result.id ? { ok: true, id: result.id } : ok()
     },
     toggleTimeframeFold: (section: string) => {
