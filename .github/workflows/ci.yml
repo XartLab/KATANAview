@@ -27,7 +27,7 @@ jobs:
   dco:
     name: DCO sign-off
     if: ${{ github.event_name == 'pull_request' }}
-    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')) }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || (vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || github.event_name == 'pull_request') && 'ci-5070x-linux' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -51,19 +51,37 @@ jobs:
 
   gate:
     name: Structure, docs, unit tests, types, build
-    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')) }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || (vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || github.event_name == 'pull_request') && 'ci-5070x-linux' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')) }}
     # 自托管 runner 出境只有 0.2-0.4 MB/s：从 npm 官方源装包会拖到超时（实测 4.4 MB 的 tarball 要 11.6 s，
     # 小的元数据请求能卡 20 s 以上），装包统一走 npmmirror（同样的包 0.46 s）。
     # pnpm 11 不读 npm_config_*，只读 pnpm_config_*（pnpm config get registry 实测）。
     env:
       pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.CI_5070X_ENABLED == 'true' || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
     steps:
-      # 全部历史都拉下来：密钥扫描要扫每个提交，只拉最新一个就漏了历史里的（#769）。
+      # 历史都拉下来：密钥扫描要扫范围内的每个提交，只拉最新一个就漏了（#769）；PR 的范围起点 origin/<base> 也要在。
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # 密钥扫描：钉版本的 gitleaks 扫全部 git 历史，规则与放行见 .gitleaks.toml。
-      - run: bash scripts/ci/annotate.sh bash scripts/ci/gitleaks.sh
+      # 密钥扫描，第一道（门禁，#1226）：只扫这次要合进来的提交，别人未合分支里的东西不让无关的 PR 和 main 变红（#1222）。
+      # 全分支的扫描是另一道：secret-scan.yml 每天一次，有命中就开 issue，不拦合并。范围经 GITLEAKS_LOG_OPTS 交给 scripts/ci/gitleaks.sh。
+      # - PR：origin/<base>..HEAD。HEAD 是 GitHub 合出来的合并提交，两点号排除了 base 上已有的一切，剩下的就是 PR 带来的提交。
+      # - 推到 main：<推送前>..<推送后>；首次推送（before 全 0）或推送前的提交在克隆里找不到（强推）时退回全部历史。
+      # - 手动触发：全部历史。
+      # 分支名与提交号经环境变量传，不拼进脚本（GitHub 的脚本注入加固写法）。
+      - name: Secret scan (commits being merged)
+        shell: bash
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+            export GITLEAKS_LOG_OPTS="origin/${BASE_REF}..HEAD"
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$BEFORE" ] && [ "${BEFORE//0/}" != "" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            export GITLEAKS_LOG_OPTS="${BEFORE}..${GITHUB_SHA}"
+          fi
+          echo "GITLEAKS_LOG_OPTS=${GITLEAKS_LOG_OPTS:-（空：全部历史）}"
+          bash scripts/ci/annotate.sh bash scripts/ci/gitleaks.sh
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -86,7 +104,7 @@ jobs:
   # 就并行几片，只有一个就依次跑。每片写一份 blob 报告，下面的 browser 任务合成一份。做法与本地怎么复现某一片见 docs/contributing/ci-runner.md。
   browser-shard:
     name: Browser tests shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
-    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-docker' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"')) }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || (vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || github.event_name == 'pull_request') && 'ci-5070x-docker' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"')) }}
     strategy:
       # 一片挂了其他片照跑完：一次看全所有失败，blob 报告才合得完整。
       fail-fast: false
@@ -130,7 +148,7 @@ jobs:
     name: Browser tests
     needs: browser-shard
     if: ${{ !cancelled() }}
-    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"')) }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || (vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || github.event_name == 'pull_request') && 'ci-5070x-linux' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"')) }}
     env:
       pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.CI_5070X_ENABLED == 'true' || vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
       PLAYWRIGHT_HTML_OPEN: never

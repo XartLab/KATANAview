@@ -64,12 +64,18 @@ describe('撞车', () => {
   it('同一范围里撞了报出来，不含它自己', () => {
     expect(hotkeyConflicts('chart.resetView', ['Alt+G']).map((def) => def.id)).toEqual(['chart.goToDate'])
     expect(hotkeyConflicts('chart.resetView', ['Alt+R'])).toEqual([])
+    // 市场深度的恢复、重置轮廓（#738）跟面板里已有的键与全局键都不撞。
+    expect(hotkeyConflicts('dom.restoreTrades', ['R'])).toEqual([])
+    expect(hotkeyConflicts('dom.resetProfile', ['Alt+R'])).toEqual([])
   })
 
   it('不同的面板范围可以用同一个键；全局的键跟哪个范围都算撞', () => {
     expect(hotkeyConflicts('tape.clear', ['Mod+C'])).toEqual([])
     expect(hotkeyConflicts('chart.resetView', ['Mod+1']).map((def) => def.id)).toEqual(['workspace.switch.1'])
-    expect(hotkeyConflicts('workspace.next', ['Alt+R']).map((def) => def.id)).toEqual(['chart.resetView'])
+    expect(hotkeyConflicts('workspace.next', ['Alt+R']).map((def) => def.id)).toEqual([
+      'chart.resetView',
+      'dom.resetProfile',
+    ])
   })
 
   it('按改过的键算：别人的键改走了就不撞，改来的就撞', () => {
