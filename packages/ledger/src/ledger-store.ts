@@ -7,7 +7,15 @@ import { applyChanges, isEffective, loadData, type LedgerData, emptyData } from 
 import { createDerivation } from './derive.ts'
 import { buildJournalRows, type JournalRow } from './journal.ts'
 import { createMemoryPort, type LedgerPort } from './port.ts'
-import { LEDGER_FORMAT, RECORD_KINDS, emptyRecords, type Changes, type LedgerRecords, type Origin } from './types.ts'
+import {
+  LEDGER_FORMAT,
+  RECORD_KINDS,
+  emptyRecords,
+  type Changes,
+  type LedgerRecords,
+  type Origin,
+  type RecordKind,
+} from './types.ts'
 
 // 台账的运行时（决策记录 0014）：内存快照 + 存储。写入先校验、在内存里提交，再排队异步落盘；落盘状态像存档一样有
 // loading / ready / unsaved / unavailable / locked。别的标签页写了东西（BroadcastChannel 通知），按 rev 从存储读增量并进来。
@@ -69,6 +77,25 @@ export type LedgerQuery = {
   order?: 'asc' | 'desc'
 }
 
+/**
+ * 镜像里的记录类（决策记录 0029 第 2 节）：服务里的网关拥有的记录——账户、品种规格、委托、成交、资金流水、批次。
+ * 剧本、标签、交易复盘是用户自己敲的，永远在这本台账里，不进镜像。
+ */
+export const MIRROR_KINDS = ['accounts', 'instruments', 'trades', 'orders', 'cashflows', 'batches'] as const
+export type MirrorKind = (typeof MIRROR_KINDS)[number]
+type Mirrored = { [K in MirrorKind]: Map<string, LedgerRecords[K][number]> }
+
+/** 镜像的写入口（claimMirror 拿到）：只有一个人（服务的 ledger.watch 客户端）拿得到。 */
+export type MirrorWriter = {
+  /** 服务发来的一批记录（全是 put，删除是带 deletedAt 的墓碑）并进镜像；只进内存，不落盘，不动本地台账的 rev。 */
+  apply(changes: Changes): void
+  /** 清空镜像（首次订阅从头来、服务换了一份库）。 */
+  reset(): void
+}
+
+/** 前端台账里指向镜像记录的写动作一律拒绝的原因。 */
+export const MIRROR_OWNED_MESSAGE = '这条记录归本机服务里的交易网关所有，界面不能改'
+
 const DEFAULT_LIMIT = 1000
 const MAX_LIMIT = 10_000
 
@@ -84,18 +111,126 @@ export function createLedger(deps: LedgerDeps) {
   let queue: Promise<unknown> = Promise.resolve()
 
   const touch = () => store.setState((current) => ({ ...current, version: current.version + 1, exported: false }))
+  /** 镜像变了：界面据此重读，但不算「本地数据有了新改动」（导出标记不清）。 */
+  const mirrorTouch = () => store.setState((current) => ({ ...current, version: current.version + 1 }))
   const setStatus = (status: LedgerStatus, formatFound: number | null = null) =>
     store.setState((current) => ({ ...current, status, formatFound }))
+
+  // 镜像（0029 第 2 节）：服务拥有的记录。登记在 mirror 里，并进 data 让 query / derive 一视同仁；不落盘，不动 data.rev。
+  // 本地台账整份换掉（加载、重读、重置）时，镜像再并一遍。
+  const mirror: Mirrored = {
+    accounts: new Map(),
+    instruments: new Map(),
+    trades: new Map(),
+    orders: new Map(),
+    cashflows: new Map(),
+    batches: new Map(),
+  }
+  let mirrorClaimed = false
+  /** data.instruments 里现在是镜像那份的品种。品种规格是共用的：本地已经有同一个 ref 的，本地那份优先，镜像的不覆盖。 */
+  const mirroredSpecs = new Set<string>()
 
   const install = (next: LedgerData) => {
     data = next
     derivation = createDerivation(data)
+    mirroredSpecs.clear()
+    putMirror({
+      accounts: [...mirror.accounts.values()],
+      instruments: [...mirror.instruments.values()],
+      trades: [...mirror.trades.values()],
+      orders: [...mirror.orders.values()],
+      cashflows: [...mirror.cashflows.values()],
+      batches: [...mirror.batches.values()],
+    })
+  }
+
+  /** 把镜像的记录并进 data（不动 rev）：品种规格本地优先，其余的按 id 放进去。 */
+  function putMirror(changes: Changes) {
+    const rev = data.rev
+    const into: Changes = { ...changes }
+    if (changes.instruments) {
+      into.instruments = changes.instruments.filter((spec) => {
+        const local = data.instruments.has(spec.ref) && !mirroredSpecs.has(spec.ref)
+        if (spec.deletedAt !== null) {
+          mirroredSpecs.delete(spec.ref)
+          return !local
+        }
+        if (!local) mirroredSpecs.add(spec.ref)
+        return !local
+      })
+    }
+    applyChanges(data, into)
+    data.rev = rev
+  }
+
+  /** 本地写了某个品种规格：data 里那份从此是本地的。 */
+  const claimSpecs = (changes: Changes) => {
+    for (const spec of changes.instruments ?? []) mirroredSpecs.delete(spec.ref)
+  }
+
+  /** 这批要落的记录有没有碰到镜像里的：账户、成交、委托、资金流水、批次，按记录自己的 id 或所属账户判断。 */
+  function touchesMirror(changes: Changes): boolean {
+    const ownedAccount = (id: string) => mirror.accounts.has(id)
+    return (
+      (changes.accounts ?? []).some((record) => mirror.accounts.has(record.id)) ||
+      (changes.trades ?? []).some((record) => mirror.trades.has(record.id) || ownedAccount(record.accountId)) ||
+      (changes.orders ?? []).some((record) => mirror.orders.has(record.id) || ownedAccount(record.accountId)) ||
+      (changes.cashflows ?? []).some((record) => mirror.cashflows.has(record.id) || ownedAccount(record.accountId)) ||
+      (changes.batches ?? []).some((record) => mirror.batches.has(record.id) || ownedAccount(record.accountId))
+    )
+  }
+
+  /** 这条记录是不是镜像来的（归服务所有）。品种规格按 ref，其余按 id。 */
+  const isMirrored = (kind: RecordKind, key: string): boolean =>
+    kind === 'instruments'
+      ? mirroredSpecs.has(key)
+      : (MIRROR_KINDS as readonly string[]).includes(kind) &&
+        (mirror as Record<string, Map<string, unknown>>)[kind].has(key)
+
+  /** 镜像的写入口，每本台账只能占一次。 */
+  function claimMirror(): MirrorWriter {
+    if (mirrorClaimed) throw new Error('台账镜像的写入口已经被占用')
+    mirrorClaimed = true
+    return {
+      apply(changes) {
+        for (const kind of MIRROR_KINDS) {
+          const map = mirror[kind] as Map<string, unknown>
+          for (const record of (changes[kind] ?? []) as (Record<string, unknown> & { deletedAt: number | null })[]) {
+            const key = String(kind === 'instruments' ? record.ref : record.id)
+            if (record.deletedAt === null || record.deletedAt === undefined) map.set(key, record)
+            else map.delete(key)
+          }
+        }
+        putMirror(changes)
+        mirrorTouch()
+      },
+      reset() {
+        // 镜像里的记录从 data 里去掉（按墓碑并一遍，派生的分组戳也跟着变）；本地的记录不动
+        const gone: Changes = {}
+        let had = false
+        for (const kind of MIRROR_KINDS) {
+          const list = [...mirror[kind].values()].filter(
+            (record) => kind !== 'instruments' || mirroredSpecs.has((record as { ref: string }).ref),
+          )
+          if (mirror[kind].size > 0) had = true
+          ;(gone as Record<string, unknown[]>)[kind] = list.map((record) => ({ ...record, deletedAt: 0 }))
+          mirror[kind].clear()
+        }
+        mirroredSpecs.clear()
+        if (!had) return
+        const rev = data.rev
+        applyChanges(data, gone)
+        data.rev = rev
+        mirrorTouch()
+      },
+    }
   }
 
   async function sync(): Promise<void> {
     if (!port) return
     const { changes } = await port.since(data.rev)
     applyChanges(data, changes)
+    claimSpecs(changes)
     touch()
   }
 
@@ -189,6 +324,8 @@ export function createLedger(deps: LedgerDeps) {
     })
     const empty = !Object.values(changes).some((list) => list && list.length > 0)
     if (!result.ok || empty) return result
+    // 服务拥有的记录（镜像）这边一律不改：下单、成交、委托只有服务里的网关写（0029 第 2 节）
+    if (touchesMirror(changes)) return { ok: false, message: MIRROR_OWNED_MESSAGE }
     if (port?.commitSync) {
       // 同步落盘：先写库（盖 rev），成功了才并进内存；写不进去这次改动整个不生效
       try {
@@ -198,11 +335,13 @@ export function createLedger(deps: LedgerDeps) {
         return { ok: false, message: `落盘失败，这次改动没有生效（${String(error)}）` }
       }
       applyChanges(data, changes)
+      claimSpecs(changes)
       touch()
       channel?.postMessage({ rev: data.rev })
       return result
     }
     applyChanges(data, changes)
+    claimSpecs(changes)
     touch()
     persist(changes)
     return result
@@ -215,17 +354,24 @@ export function createLedger(deps: LedgerDeps) {
   function preview(request: LedgerAction, origin: Origin): LedgerResult {
     if (store.state.status === 'loading') return { ok: false, message: '台账还在加载，稍后再试' }
     if (store.state.status === 'locked') return { ok: false, message: '台账是旧格式，只读' }
-    return applyLedgerAction(data, request, { origin, now: now(), newId, externalPlaybooks: deps.externalPlaybooks })
-      .result
+    const { changes, result } = applyLedgerAction(data, request, {
+      origin,
+      now: now(),
+      newId,
+      externalPlaybooks: deps.externalPlaybooks,
+    })
+    return result.ok && touchesMirror(changes) ? { ok: false, message: MIRROR_OWNED_MESSAGE } : result
   }
 
+  /** 本地拥有的活记录个数（镜像的不算：整库导入只进「本地是空的」台账）。 */
   const liveCount = () =>
-    data.accounts.size +
-    data.instruments.size +
-    data.trades.size +
-    data.orders.size +
-    data.cashflows.size +
-    data.batches.size +
+    data.accounts.size -
+    mirror.accounts.size +
+    (data.instruments.size - mirroredSpecs.size) +
+    (data.trades.size - mirror.trades.size) +
+    (data.orders.size - mirror.orders.size) +
+    (data.cashflows.size - mirror.cashflows.size) +
+    (data.batches.size - mirror.batches.size) +
     data.playbooks.size +
     data.tags.size +
     data.tripReviews.size
@@ -246,8 +392,12 @@ export function createLedger(deps: LedgerDeps) {
       records = raw.records
       version = raw.format ?? store.state.formatFound ?? 0
     } else {
+      // 只导本地拥有的：镜像（服务里的网关账户的记录）不在文件里，它们的备份是服务那边的事（0029 第 2 节）
       records = emptyRecords()
-      for (const kind of RECORD_KINDS) (records[kind] as unknown[]).push(...structuredClone([...data[kind].values()]))
+      for (const kind of RECORD_KINDS) {
+        const own = [...data[kind].entries()].filter(([key]) => !isMirrored(kind, key)).map(([, record]) => record)
+        ;(records[kind] as unknown[]).push(...structuredClone(own))
+      }
     }
     const counts: Record<string, number> = {}
     for (const kind of RECORD_KINDS) counts[kind] = records[kind].length
@@ -266,6 +416,7 @@ export function createLedger(deps: LedgerDeps) {
     if (!parsed.ok) return parsed
     const changes: Changes = parsed.records
     applyChanges(data, changes)
+    claimSpecs(changes)
     touch()
     persist(changes)
     await queue
@@ -405,6 +556,15 @@ export function createLedger(deps: LedgerDeps) {
     ready,
     action,
     claimAdapter,
+    /**
+     * 台账镜像的写入口（决策记录 0029 第 2 节）：服务里的网关拥有的记录（回放 / 模拟 / 实盘账户的账户、品种规格、委托、成交、资金流水、批次）
+     * 由前端的 ledger.watch 客户端收进来，放在内存里，只读、不落盘；query / derive 对本地记录和镜像一视同仁。每本台账只能占一次。
+     */
+    claimMirror,
+    /** 这个账户是不是镜像来的（归服务所有，界面不能改）。 */
+    isMirroredAccount: (accountId: string) => mirror.accounts.has(accountId),
+    /** 这笔成交是不是镜像来的。 */
+    isMirroredTrade: (tradeId: string) => mirror.trades.has(tradeId),
     preview,
     query,
     queryAll,

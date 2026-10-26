@@ -16,7 +16,7 @@ import { useDisplayZone } from '../../time/use-display-zone'
 
 // 亏损限额面板（目录「表格」组的「风险管理」，设计卡 LossLimits，#338，决策记录 0021）：
 // 每个账户的日亏 / 日盈 / 连亏 / 笔数 / 敞口 / 集中度限额、使用度、越限时的动作和状态；限额在这里设，经确认才生效，放宽有 24 小时冷却。
-// 检查和下锁都在执行网关里（这里只显示和改设置）；手工、导入的账户不经网关，只显示。
+// 检查和下锁都在本机服务里的风控（这里只显示和发改设置的命令）；只有经网关的账户（回放、模拟、实盘）有限额，手工、导入的账户服务里没有，不在这里。
 
 type Dialog = { type: 'limit'; accountId: string; target: LimitDialogTarget } | { type: 'history' } | { type: 'reset' }
 
@@ -31,10 +31,8 @@ export function LossLimitsBody({ ctx }: { ctx: PanelContext }) {
 function LossLimitsContent({ ctx }: { ctx: PanelContext }) {
   useDisplayZone()
   const host = usePanelHost()
-  const { accounts, views, now, prices } = useRiskViews()
-  // 版本变了（限额、锁、存储状态）才重读存储状态
-  useSelector(host.execution.store, (state) => state.version)
-  const status = host.execution.risk.status()
+  const { accounts, views, now } = useRiskViews()
+  const status = useSelector(host.execution.store, (state) => state.riskStatus)
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const totals = useMemo(() => {
@@ -56,8 +54,7 @@ function LossLimitsContent({ ctx }: { ctx: PanelContext }) {
   const openedView = dialog?.type === 'limit' ? views.get(dialog.accountId) : undefined
 
   const pending = (type: 'pending.confirm' | 'pending.cancel', id: string) => {
-    const result = host.riskAction({ type, id })
-    setMessage(result.message)
+    void host.riskAction({ type, id }).then((result) => setMessage(result.message))
   }
 
   return (
@@ -101,6 +98,10 @@ function LossLimitsContent({ ctx }: { ctx: PanelContext }) {
                 }
                 onPending={pending}
               />
+            ) : account.source === 'manual' || account.source === 'import' ? (
+              <p key={account.id} className="kc-lt-hint">
+                {account.name}：单不是在这里下的（手工、导入的账户只记已经发生的成交），没有限额，限额管不到它。
+              </p>
             ) : null
           })
         )}
@@ -109,7 +110,7 @@ function LossLimitsContent({ ctx }: { ctx: PanelContext }) {
         <span>
           {totals.count} 条限额 · 越限 {totals.breached} · 接近 {totals.near}
         </span>
-        <span>越限时由软件自己拒单、锁账户，这里只显示和改设置</span>
+        <span>越限时由本机服务自己拒单、锁账户，这里只显示和改设置</span>
         <span>
           日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动；不含隔夜仓位的浮动。当前值用最新价算，标「估算」
         </span>
@@ -118,7 +119,6 @@ function LossLimitsContent({ ctx }: { ctx: PanelContext }) {
         <LimitDialog
           account={opened}
           view={openedView}
-          prices={prices}
           target={dialog.target}
           onClose={() => setDialog(null)}
           onDone={setMessage}
@@ -127,7 +127,7 @@ function LossLimitsContent({ ctx }: { ctx: PanelContext }) {
       {dialog?.type === 'reset' && (
         <ResetDialog
           onConfirm={() => {
-            host.execution.risk.reset()
+            void host.execution.risk.reset().then((result) => setMessage(result.ok ? '风控设置已重置' : result.message))
             setDialog(null)
           }}
           onClose={() => setDialog(null)}
