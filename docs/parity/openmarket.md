@@ -13,7 +13,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Panels（面板、终端与小组件） | 78 | 33 | 25 | 13 | 5 | 2 |
-| 2. Charting（图表） | 70 | 7 | 35 | 14 | 12 | 2 |
+| 2. Charting（图表） | 70 | 8 | 34 | 14 | 12 | 2 |
 | 3. Workspace（工作区、布局、同步、快捷键） | 21 | 5 | 9 | 7 | 0 | 0 |
 | 4. Alerts and notifications（告警与通知） | 16 | 5 | 2 | 9 | 0 | 0 |
 | 5. Trading（交易） | 9 | 0 | 1 | 1 | 7 | 0 |
@@ -24,7 +24,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
 | 11. wrun 示例库（Cookbook）与图上输出 | 100 | 4 | 13 | 28 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 5 | 6 | 4 | 2 |
-| **合计** | **414** | **61** | **95** | **115** | **104** | **39** |
+| **合计** | **414** | **62** | **94** | **115** | **104** | **39** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -210,7 +210,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C51 | Emoji（2） | 画线组 9/9（Emoji 与 Icon 标签） | 没有 | 无 | [#690] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C52 | 启用工具 / 锁定工具 | 选工具方式（组按钮、长按展开、super search；双击锁定直到 Esc、右键或换工具） | 没有 | 有入口：组按钮悬停展开、单击用上次的、双击常驻、Esc 取消都在（`ChartBody.tsx` GroupButton），选中后能按点数在图上画；无 super search | [#691] | https://openmarket.xyz/learn/charting/drawing-tools ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
 | C53 | 编辑操作 | 画线编辑（Shift 吸附角度；方向键微移；多选；Ctrl+拖复制；全部可撤销） | 没有 | 无画线 | [#693] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C54 | Magnet | 磁吸（off / weak / strong；Ctrl/Cmd 临时反转；跨图与刷新保持） | 部分 | 绘图栏磁吸三档菜单（设置 › 绘图「磁吸」）：十字线读它，吸到开高低收；没有画线可吸，没有 Ctrl/Cmd 临时反转 | [#840] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C54 | Magnet | 磁吸（off / weak / strong；Ctrl/Cmd 临时反转；跨图与刷新保持） | 有 | 绘图栏磁吸三档菜单（设置 › 绘图「磁吸」，随面板设置存进工作区）：十字线、绘图落点和拖锚点吸到开高低收；弱的范围可调（「磁吸范围」）；Ctrl/Cmd 临时反转，Shift 临时关 | — | https://openmarket.xyz/learn/charting/drawing-tools |
 | C55 | Favorites strip | 常用工具条（浮层点星加入；可拖动；侧栏开关；满了滚动；右键隐藏） | 没有 | 有入口：工具菜单点星、收藏条显示与开关都在（`FavoritesStrip`），工具能画；不能拖动 | [#912] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C56 | Quick bar | 选中后的快捷条（颜色、线宽、线型、锁定、齿轮、删除；样式沿用） | 没有 | 无 | [#874] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C57 | Per-tool settings | 单工具设置（文字；Fibonacci 24 档；线样式；仓位工具账户与风险；重置） | 没有 | 无 | [#692] | https://openmarket.xyz/learn/charting/drawing-tools |
