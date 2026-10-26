@@ -9,8 +9,8 @@
 | `@katanaview/market` | `packages/market/` | 品种身份、交易所目录、品种搜索、周期 id 的文法与周期的桶、数据源的周期合成（`withResample`：数据源只声明原生有哪些周期，别的周期从更小的原生周期合，见下面「周期合成」）、模拟市场（只给开发与测试，见决策记录 0009）。 |
 
 | `@katanaview/ledger` | `packages/ledger/` | 交易台账的纯核心（决策记录 0029）：记录格式、十进制、`LedgerAction` 与校验、台账运行时 `createLedger`（存储与多标签页通知经端口接进来）、派生（持仓、开平仓配对、「一笔交易」分笔、MAE / MFE、交易日志统计）、持仓聚合（`portfolio/`：叶行、浮动盈亏、金额合计）。不碰 DOM、IndexedDB、React，前端与以后的本机服务共用。 |
-| `@katanaview/execution` | `packages/execution/` | Execution Gateway 的纯核心（决策记录 0029）：下单网关、全局交易锁、待确认队列、风险限额引擎（`risk/`）、回放场所与撮合、保证金与强平价。只依赖台账包，不碰 Node 与 DOM；现在仍由前端在浏览器里运行，下一步搬进本机服务。 |
-| `@katanaview/service` | `packages/service/` | 本机服务（决策记录 0020）：只听 127.0.0.1，过 Host / Origin / token 三关，有健康检查、行情通道，以及交易模块（台账 + 网关 + SQLite，决策记录 0029 PR2，界面还没调）；Node 里跑，不进前端。见[本机服务与桌面外壳](local-service.md)。 |
+| `@katanaview/execution` | `packages/execution/` | Execution Gateway 的纯核心（决策记录 0029）：下单网关、全局交易锁、待确认队列、风险限额引擎（`risk/`）、回放场所与撮合、保证金与强平价。只依赖台账包，不碰 Node 与 DOM；运行在本机服务里，前端不引入它（决策记录 0029 PR3）。 |
+| `@katanaview/service` | `packages/service/` | 本机服务（决策记录 0020）：只听 127.0.0.1，过 Host / Origin / token 三关，有健康检查、行情通道，以及交易模块（台账 + 网关 + SQLite，决策记录 0029；界面经线路发命令、读推送）；Node 里跑，不进前端。见[本机服务与桌面外壳](local-service.md)。 |
 | `@katanaview/desktop` | `packages/desktop/` | Electron 桌面外壳：主进程拉起并监管本机服务，用自定义协议 `katana://app` 载入打包好的界面。 |
 
 包之间：应用 → 市场包 → 图表包；市场包只用图表包的类型（`Bar`、`Datafeed`）；包外只从包的出口引入。台账包与执行包（执行包 → 台账包）在这条链之外，不依赖图表包与市场包（执行包只用市场包的线上约定）。本机服务与桌面外壳在这条链之外：前端不引入它们，只经 `connections/local-service.ts` 用 HTTP 跟服务说话。
@@ -26,7 +26,7 @@
 | `ui/` | 组件卡的实现：控件、对话框、状态灯、LCD 读数、品种与交易所图标；一个组件一个文件；皮肤在 `ui.css`。 |
 | `connections/` | 本机服务的发现与健康检查（`local-service.ts`，顶栏的状态灯与它的弹出层显示状态，文案在 `connection-view.ts`）；数据源（连接窗「行情数据源」里一张卡一个数据源、能连接 / 断开的只读行情）与品种目录；行情回放（`replay.ts`：回放开着时，跟着回放的面板（单图只有发起的那张，全部图表时所有面板）接管回放的交易所，主线程改了发给两个 Worker）。 |
 | `ledger/` | 交易台账在浏览器里的部分（决策记录 0014）：IndexedDB 存储与多标签页同步（`browser.ts` 把它们接给 `@katanaview/ledger` 的 `createLedger`）、CSV 导入导出。台账的记录格式、校验、配对与盈亏、分笔与 MAE / MFE（决策记录 0027）、持仓聚合（#338）都在 `@katanaview/ledger`，没有界面；四张表与交易日志面板读它。 |
-| `execution/` | 前端这一侧的回放来源（`replay-port.ts`，决策记录 0016）：把数据源和回放时钟接成网关要的 `ReplayPort`，以及默认数量、品种规格的取法。Execution Gateway 本体（决策记录 0006、0016：唯一能下单、改单、撤单的地方；全局交易锁、账户绑场所、Agent 的待确认订单队列；回放场所按回放到的真实逐笔撮合，成交经台账的适配器写入口写进台账）、风险限额（决策记录 0021：限额模型、当前值、使用度、放宽的冷却、本机存储，只有 `risk-guard.ts` 能写它的存储）、永续合约的保证金模式与杠杆（决策记录 0026：`margin.ts` 的纯函数）都在 `@katanaview/execution`。没有界面。 |
+| `execution/` | 前端这一侧的执行客户端（`client.ts`，决策记录 0029）：把下单、撤单、锁、待确认、限额、回放交易的命令发给服务，读服务推来的状态；限额的名字与校验话在 `risk.ts`，回放账户的接线在 `replay-hints.ts`。Execution Gateway 本体（决策记录 0006、0016：唯一能下单、改单、撤单的地方；全局交易锁、账户绑场所、Agent 的待确认订单队列；回放场所按回放到的真实逐笔撮合，成交经台账的适配器写入口写进台账）、风险限额（决策记录 0021：限额模型、当前值、使用度、放宽的冷却、本机存储，只有 `risk-guard.ts` 能写它的存储）、永续合约的保证金模式与杠杆（决策记录 0026：`margin.ts` 的纯函数）都在 `@katanaview/execution`，运行在服务里。没有界面。 |
 | `analysis/` | 分析组件（决策记录 0011）：A2UI 的 katana 目录（组件用 UI 件画）、平台函数（取数返回 signal、纯计算配金样例）、定义校验、渲染面；按需加载，不进首屏。见 [分析组件](../user/analysis-components.md)。 |
 | `panels/` | 面板目录（`catalog.ts`）、注册表（`registry.ts`）、面板契约 `kit/`（设置、列、工具条、模板、空态、`PanelHost`）、各面板（`chart/`）。 |
 | `workspace/` | 工作区模型与存档、分格布局、控制器与 store、承载面板的画布（每个面板主体包一个错误边界，出错只坏它自己）。 |

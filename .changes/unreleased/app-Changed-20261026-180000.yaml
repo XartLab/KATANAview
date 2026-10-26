@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Agent questions can be answered from the keyboard.** The card an agent pins above the chat box now marks each choice with a square A, B, C key. With the card focused, press the letter to pick a choice and Enter to answer; inside the free-text box, letters just type. When an agent asks several questions they step through one card (Question 2 of 3) with a short slide to the next one, and a question can be put off with Skip for now, which only moves it to the back of the line. Permission requests still have to be answered explicitly. The keys are listed under Settings > Hotkeys."
+time: 2026-10-26T18:00:00Z

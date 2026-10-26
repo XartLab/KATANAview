@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Drawing } from '@katanaview/chart'
 import { isPanelKind, type PanelKind } from '../catalog'
 import { LINK_GROUPS, type LinkGroup } from '../../ui/Led'
 import type { LinkMessage } from './link-bus'
@@ -10,6 +11,8 @@ import type { SettingValue, SyncFlag } from './types'
 // 这里只管线上的消息长什么样、怎么校验；谁该收、落到哪些面板由控制器定（workspace/store.ts）。
 // 传五样：品种、周期（带工作区「同步周期」开关的设置项）、十字线、可见时间范围（以及价格范围、「看这一段」，同 link-bus）。
 // 十字线和范围都是视图状态，不进存档；品种和周期是面板的设置，收到的窗口照常改自己工作区里的面板并存档。
+// 另外传全局同步的画图（#694）：工作区归打开它的窗口所有（决策记录 0028），别的窗口改不了它的存档，
+// 所以一个窗口在全局同步的图上画了，告诉别的窗口，由它们改自己拥有的、开了全局同步的工作区里的图。
 
 export const LINK_CHANNEL = 'katana.console.link'
 
@@ -17,6 +20,7 @@ export type BridgeMessage =
   | { type: 'link'; group: LinkGroup; kind: PanelKind; flag: SyncFlag | null; message: LinkMessage }
   | { type: 'symbol'; group: LinkGroup; symbol: string | null }
   | { type: 'interval'; group: LinkGroup; kind: PanelKind; key: string; value: SettingValue }
+  | { type: 'drawings'; symbol: string; drawings: readonly Drawing[] }
 
 type ChannelLike = Pick<BroadcastChannel, 'postMessage' | 'onmessage' | 'close'>
 
@@ -74,7 +78,16 @@ function decodeLinkMessage(raw: unknown): LinkMessage | null {
 
 /** 线上收到的任何东西都当不可信：认不出的整条丢掉，不猜。 */
 export function decodeBridgeMessage(raw: unknown): BridgeMessage | null {
-  if (!isObject(raw) || !isGroup(raw.group)) return null
+  if (!isObject(raw)) return null
+  // 画图只查外形，每个图形的细节在图上读出来时由图表包的 parseDrawings 筛（同存档）；大小由写入时的上限管。
+  if (raw.type === 'drawings')
+    return typeof raw.symbol === 'string' &&
+      raw.symbol.length >= 1 &&
+      raw.symbol.length <= 32 &&
+      Array.isArray(raw.drawings)
+      ? { type: 'drawings', symbol: raw.symbol, drawings: raw.drawings as Drawing[] }
+      : null
+  if (!isGroup(raw.group)) return null
   if (raw.type === 'symbol') {
     if (raw.symbol !== null && (typeof raw.symbol !== 'string' || raw.symbol.length < 1 || raw.symbol.length > 32))
       return null
