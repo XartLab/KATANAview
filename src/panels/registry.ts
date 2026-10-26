@@ -23,6 +23,7 @@ import { rebalanceSpec } from './rebalance/spec'
 import { replayTradingSpec } from './replay-trading/spec'
 import { riskBoardSpec } from './risk-board/spec'
 import { runCenterSpec } from './run-center/spec'
+import { screenerSpec } from './screener/spec'
 import { tapeSpec } from './tape/spec'
 import { tradesSpec } from './trades/spec'
 import { tradesLiquidationsSpec } from './trades-liquidations/spec'
@@ -49,6 +50,7 @@ const BUILT: readonly PanelSpec[] = [
   logsSpec,
   journalSpec,
   analysisSpec,
+  screenerSpec,
   aliceSessionSpec,
   accountsSpec,
   positionsSpec,

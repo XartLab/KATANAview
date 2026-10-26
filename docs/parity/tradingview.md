@@ -18,9 +18,9 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 46 | 19 | 20 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
-| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 12 | 29 | 7 | 1 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 18 | 14 | 22 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **311** | **163** | **229** | **121** | **2** |
+| **合计** | **826** | **316** | **165** | **222** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -901,17 +901,17 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Crypto coins / CEX screener | 加密币与中心化交易所筛选器 | 没有 | 没有筛选器；交易所的全市场行情本机服务已经拉得到，能先做加密的 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 1 | Crypto coins / CEX screener | 加密币与中心化交易所筛选器 | 部分 | 目录「研究 › 筛选器」：币安现货与 U 本位永续（USDT 计价）的 24 小时行情，字段有最新价、涨跌、最高最低、成交额、资金费率；没有市值、技术指标与评级列，OKX 还没接 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 2 | Stock / ETF / Bond screener | 股票、ETF、债券筛选器（含基本面字段） | 等后端 | 要基本面与全市场快照（A 股见 #462） | #173 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 3 | DEX screener | 链上交易所筛选器 | 等后端 | 要链上数据 | #173 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 4 | Pine Screener | 用自定义脚本指标筛选 | 没有 | 没有脚本运行时 | [#931] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
-| 5 | Screens menu | 筛选方案：保存、复制、重命名、最近 5 个、预设方案 | 没有 | — | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
-| 6 | Filter panel | 顶部筛选条：常用方案、加筛选条件、手动阈值、重置 | 没有 | — | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
-| 7 | Column sets | 列组合、加列、移列、按列排序 | 没有 | — | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 5 | Screens menu | 筛选方案：保存、复制、重命名、最近 5 个、预设方案 | 部分 | 工具条左边的方案菜单：保存、另存为、重命名、复制、删除、四个预设方案，方案跟账户走；没有「最近 5 个」 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 6 | Filter panel | 顶部筛选条：常用方案、加筛选条件、手动阈值、重置 | 有 | 筛选条：条件是一枚枚标签（字段 + 比较 + 阈值），点开改、× 删，「重置」清空；常用方案在方案菜单的「预设方案」里 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 7 | Column sets | 列组合、加列、移列、按列排序 | 有 | 工具条「列」：概览、表现、全部列三组预设和逐列显隐；列的顺序与宽度在设置里调，点表头排序；列与排序随方案存 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 8 | Chart view | 结果切成小图网格（可选图型、周期、网格） | 没有 | — | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
-| 9 | Auto refresh | 自动刷新（10 秒 / 1 分钟 / 不刷新） | 没有 | — | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
-| 10 | Export screen results | 结果导出 CSV | 没有 | — | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
-| 11 | Send to watchlist | 结果送进自选 | 没有 | — | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 9 | Auto refresh | 自动刷新（10 秒 / 1 分钟 / 不刷新） | 有 | 工具条「刷新」：10 秒、1 分钟、不刷新 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 10 | Export screen results | 结果导出 CSV | 有 | 筛选条右边「导出 CSV」：筛出来的行、看得见的列，按表格的次序，数不缩写 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 11 | Send to watchlist | 结果送进自选 | 有 | 筛选条右边「送进自选」把结果全部加进选的列表；选几行右键「加到自选」只加这几行 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 
 ### 8.2 Watchlist & sidebar（自选与右侧栏）
 
