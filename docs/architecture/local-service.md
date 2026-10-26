@@ -440,6 +440,19 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 - **交易日历**：市场包 `rules-cn.ts` 的 `TRADING_CALENDARS.cn`，2015–2025 照搬 exchange_calendars 的 XSHG 预置休市日，2026 手写。
 - **开发 / 测试**：`dev/fake-ashare.ts` 是本机的假上游（确定性算出来的数据，不是真行情）；开发入口 `KATANA_ASHARE`：不设 = 连真上游，`off` = 不装配，JSON `{endpoints}` = 指向假上游。打包检查扫 `startFakeAshare`、`KATANA_ASHARE`。
 
+## 经济日历（#634）
+
+`exchanges/nasdaq/`，数据源 id `nasdaq`，`venues: ['macro']`，只有 `query` 能力，提供数据集 `macro.calendar`（标准定义在市场包 `wire/macro.ts`）。免 Key，上游是纳斯达克公开的经济日历网页接口 `api.nasdaq.com/api/calendar/economicevents?date=`，一天一个请求。解析照 OpenBB（Apache-2.0）`openbb_platform/providers/nasdaq` 的 economic_calendar 移植，出处与许可证写在 `calendar.ts` 开头，许可证原文在同目录 `LICENSE-openbb.txt`，登记在 `THIRD_PARTY_NOTICES.md`。
+
+- **参数**：`back`（往前几天，0–14）、`days`（往后共几天，1–14）、`country`（ISO-2，可空）、`importance`（`low` 全部、`medium`、`high` 只要不低于这一档的）。
+- **时间**：存 UTC。纳斯达克的 `gmt` 列实际是 UTC−4 全年不变（用 2026-10 与 2026-01、03 的周四首申失业金 08:30 / 09:30 对过，2026-11-03 的 ISM 11:00 也对得上）；OpenBB 把它当 GMT，这里不照搬。`24H`、`All Day`、`Tentative` 这类没有钟点的行跳过。界面按显示时区格式化（#193）。
+- **`availableAt`**：每行取「事件时刻」与「我们取到的时刻」中较晚的，不早于发布时刻；表的 `asOf` 是各天取到时刻的最早者。
+- **重要度**：上游不给，用 `importance.ts` 的关键词清单分高 / 中 / 低，清单是自拟的启发式，不是上游口径。
+- **值**：前值 / 预测 / 实际按上游文本解析（`%`、`K`、`M`、`B`、`T` 后缀），单位与数不符的记空，不猜。
+- **限频与缓存**：串行请求，间隔 500 毫秒加 0–200 毫秒抖动，退避走 `limiter.ts`、`backoff.ts`；按天缓存，今天与未来 60 秒、过去的日子 10 分钟。上游失败回 `source_error` 带原因，不回空表。
+- **开发 / 测试**：`dev/fake-nasdaq.ts` 是本机假上游（确定性，不是真日历）；开发入口 `KATANA_MACRO`：不设 = 连真上游，`off` = 不装配，JSON `{url}` = 指向假上游。测试用的夹具是 2026-10-26 从真上游录的几天（`exchanges/nasdaq/fixtures/`）。
+- **待核对**：沙箱环境里纳斯达克把 2026 年的日期回成了 2025 年的内容，真实环境里是否一致没有验证。
+
 ## 按配置接的数据源（#450）
 
 `exchanges/custom/`：一份 YAML 描述一个连接，把上游的 HTTP 接口映射到标准数据集（市场包 `wire/cn/datasets.ts` 的 `CN_DATASETS`）。照 TSP 的自定义数据源（`docs/custom-data-source.md`，MIT）：键名沿用 `response_path`、`field_map`（上游字段 → 标准字段）、`rpm`、`timeout`。配置格式、校验、映射和取一次在 `config.ts`、`mapping.ts`、`query.ts`；进 hub 在 `sources.ts`。管理接口在 `admin.ts`。界面在「连接 › 行情数据源」下面的「按配置接的数据源」（`src/shell/CustomSourcesPane.tsx`、`CustomSourceEditor.tsx`，HTTP 调用在 `src/connections/custom-sources.ts`）。同一个数据集有几个来源时，按偏好 `datasetSources`（数据集 id → 数据源 id）选，选定的取不到就是没有、不换来源（`src/connections/sources.ts` 的 `datasetProvider`，界面 `src/shell/DatasetSourcesPane.tsx`）。用户文档见 [按配置接的数据源](../user/custom-data-sources.md)。

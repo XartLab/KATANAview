@@ -140,6 +140,17 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   level thresholds and rounding. The file header (`SPDX-License-Identifier: AGPL-3.0-only AND MIT`) carries the full MIT
   notice.
 
+- **Nasdaq economic calendar** in
+  [`packages/service/src/exchanges/nasdaq/calendar.ts`](packages/service/src/exchanges/nasdaq/calendar.ts) is ported to
+  TypeScript from [OpenBB](https://github.com/OpenBB-finance/OpenBB) (Apache License 2.0, Copyright (c) 2021-2026
+  OpenBB Inc.; read 2026-10-26 on the `develop` branch, commit `7df7d0c`):
+  `openbb_platform/providers/nasdaq/openbb_nasdaq/models/economic_calendar.py` (one request per day, the row fields,
+  the handling of `&nbsp;` and of rows without a time) and `openbb_platform/providers/nasdaq/openbb_nasdaq/utils/helpers.py`
+  (request headers, the `rCode` check). The file header (`SPDX-License-Identifier: AGPL-3.0-only AND Apache-2.0`) names
+  the upstream paths and states the changes; the license text is in
+  [`LICENSE-openbb.txt`](packages/service/src/exchanges/nasdaq/LICENSE-openbb.txt) next to it. OpenBB ships no NOTICE
+  file. OpenBB is not a dependency.
+
 There is no other vendored third-party source. The repository does not contain the TradingView Charting Library or its
 licensed vendor bundle. TradingView, ATAS and OpenMarket were used as references for behavior and layout; the
 repository rule is to read and measure them and not to copy code or assets. Code ported from open-source projects under

@@ -11,6 +11,12 @@ export type TableColumn = {
   format?: ValueFormat | 'text'
   digits?: number
   signed?: boolean
+  /** 文字列的取值 → 显示的字（如 high → 高）；对不上的原样写。 */
+  map?: Readonly<Record<string, string>>
+  /** 数后面接这一行的哪个字段当单位（如 unit：4.3 接 % 写成 4.3%、194 接 K 写成 194K）。 */
+  unitKey?: string
+  /** 这一格跟这一行的哪个字段比：大于它按涨色、小于它按跌色，相等或缺一个不上色（如公布值比预期）。 */
+  toneVs?: string
 }
 export type TableOrder = { sortBy?: string; descending?: boolean; absolute?: boolean; limit?: number }
 

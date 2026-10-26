@@ -449,6 +449,10 @@ msgstr "1 位小数"
 msgid "1 分钟"
 msgstr "1 分钟"
 
+#: src/analysis/economic-calendar.ts
+msgid "1 天"
+msgstr "1 天"
+
 #: src/panels/screener/screener-menus.ts
 msgid "10 秒"
 msgstr "10 秒"
@@ -456,6 +460,10 @@ msgstr "10 秒"
 #: src/shell/AlertSettingsPage.tsx
 msgid "10 秒后收起"
 msgstr "10 秒后收起"
+
+#: src/analysis/economic-calendar.ts
+msgid "14 天"
+msgstr "14 天"
 
 #: src/panels/screener/screener-model.ts
 msgid "24h 最低"
@@ -472,6 +480,22 @@ msgstr "24h 成交额"
 #: src/panels/screener/screener-model.ts
 msgid "24h 涨跌"
 msgstr "24h 涨跌"
+
+#: src/analysis/economic-calendar.ts
+msgid "3 天"
+msgstr "3 天"
+
+#: src/analysis/economic-calendar.ts
+msgid "3 天前"
+msgstr "3 天前"
+
+#: src/analysis/economic-calendar.ts
+msgid "7 天"
+msgstr "7 天"
+
+#: src/analysis/economic-calendar.ts
+msgid "7 天前"
+msgstr "7 天前"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "A 股"
@@ -738,6 +762,15 @@ msgstr "个品种"
 msgid "中"
 msgstr "中"
 
+#: src/analysis/economic-calendar.ts
+msgctxt "重要度"
+msgid "中"
+msgstr "中"
+
+#: src/analysis/economic-calendar.ts
+msgid "中及以上"
+msgstr "中及以上"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "中点"
 msgstr "中点"
@@ -782,6 +815,10 @@ msgstr "买一 {price}，量 {amount}"
 msgid "买入"
 msgstr "买入"
 
+#: src/analysis/economic-calendar.ts
+msgid "事件"
+msgstr "事件"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
 msgstr "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
@@ -797,6 +834,14 @@ msgstr "交易所止损单"
 #: src/panels/journal/TripsPage.tsx
 msgid "交易表"
 msgstr "交易表"
+
+#: src/analysis/economic-calendar.ts
+msgid "仅高"
+msgstr "仅高"
+
+#: src/analysis/economic-calendar.ts
+msgid "今天"
+msgstr "今天"
 
 #: src/panels/screener/screener-model.ts
 msgid "今日涨幅榜"
@@ -905,6 +950,11 @@ msgstr "估算，不是成交价"
 msgid "位置"
 msgstr "位置"
 
+#: src/analysis/economic-calendar.ts
+msgctxt "重要度"
+msgid "低"
+msgstr "低"
+
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "使用上偏差"
 msgstr "使用上偏差"
@@ -1011,6 +1061,10 @@ msgstr "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 msgid "全市场行情没取到"
 msgstr "全市场行情没取到"
 
+#: src/analysis/economic-calendar.ts
+msgid "全部"
+msgstr "全部"
+
 #: src/panels/journal/trips-columns.tsx
 msgid "全部减仓、平仓的加权均价"
 msgstr "全部减仓、平仓的加权均价"
@@ -1036,6 +1090,10 @@ msgstr "全部档位的颜色"
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "全部线的颜色"
 msgstr "全部线的颜色"
+
+#: src/analysis/economic-calendar.ts
+msgid "公布"
+msgstr "公布"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
@@ -1204,6 +1262,10 @@ msgstr "删除行"
 #: src/panels/screener/RefreshTool.tsx
 msgid "刷新"
 msgstr "刷新"
+
+#: src/analysis/economic-calendar.ts
+msgid "前值"
+msgstr "前值"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "剧本"
@@ -1615,6 +1677,10 @@ msgstr "固定"
 msgid "固定：一排不滚，放不下的横着拖（TradingView 的 Ticker 小组件）"
 msgstr "固定：一排不滚，放不下的横着拖（TradingView 的 Ticker 小组件）"
 
+#: src/analysis/economic-calendar.ts
+msgid "国家/地区"
+msgstr "国家/地区"
+
 #: src/panels/chart/MyScripts.tsx
 msgid "图上 {count}"
 msgstr "图上 {count}"
@@ -1778,6 +1844,10 @@ msgstr "多"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "大超级周期"
 msgstr "大超级周期"
+
+#: src/analysis/economic-calendar.ts
+msgid "天数"
+msgstr "天数"
 
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/kit/trace/TraceRow.tsx
@@ -2462,6 +2532,10 @@ msgstr "按 K 线估算"
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "按下新的组合键（Esc 取消，Backspace 清除）"
 
+#: src/analysis/economic-calendar.ts
+msgid "按日分组的经济事件：时间、国家/地区、重要度、前值、预期和公布值，公布值与预期的差上色"
+msgstr "按日分组的经济事件：时间、国家/地区、重要度、前值、预期和公布值，公布值与预期的差上色"
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "按逐笔算"
 msgstr "按逐笔算"
@@ -2788,9 +2862,14 @@ msgstr "日期/时间范围"
 msgid "时长"
 msgstr "时长"
 
+#: src/analysis/economic-calendar.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "时间"
 msgstr "时间"
+
+#: src/analysis/economic-calendar.ts
+msgid "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
+msgstr "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "时间标签"
@@ -2800,6 +2879,10 @@ msgstr "时间标签"
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 msgid "时间档位"
 msgstr "时间档位"
+
+#: src/analysis/economic-calendar.ts
+msgid "昨天"
+msgstr "昨天"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "昨收价"
@@ -3899,6 +3982,10 @@ msgstr "终点背景"
 msgid "终点边框"
 msgstr "终点边框"
 
+#: src/analysis/economic-calendar.ts
+msgid "经济日历"
+msgstr "经济日历"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "绘图"
 msgstr "绘图"
@@ -4284,6 +4371,10 @@ msgstr "资金费率"
 msgid "资金费率为负的永续"
 msgstr "资金费率为负的永续"
 
+#: src/analysis/economic-calendar.ts
+msgid "起点（UTC 日）"
+msgstr "起点（UTC 日）"
+
 #: src/panels/chart/drawing-settings/ForecastRows.tsx
 msgid "起点文字"
 msgstr "起点文字"
@@ -4574,6 +4665,10 @@ msgstr "这个榜要的数据集 {0} 由「{1}」提供，在连接窗里打开�
 msgid "这个浏览器不支持系统通知"
 msgstr "这个浏览器不支持系统通知"
 
+#: src/analysis/economic-calendar.ts
+msgid "这个范围里没有符合条件的事件"
+msgstr "这个范围里没有符合条件的事件"
+
 #: src/workspace/PanelBoundary.tsx
 msgid "这个面板出错了"
 msgstr "这个面板出错了"
@@ -4743,6 +4838,10 @@ msgstr "重新加载"
 msgid "重置"
 msgstr "重置"
 
+#: src/analysis/economic-calendar.ts
+msgid "重要度"
+msgstr "重要度"
+
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
@@ -4817,6 +4916,10 @@ msgstr "非官方"
 msgid "预估强平价"
 msgstr "预估强平价"
 
+#: src/analysis/economic-calendar.ts
+msgid "预期"
+msgstr "预期"
+
 #: src/panels/screener/screener-menus.ts
 msgid "预设方案"
 msgstr "预设方案"
@@ -4858,6 +4961,11 @@ msgstr "食物与饮料"
 #: src/panels/watchlist/hot-lists.ts
 msgid "首次封板时间"
 msgstr "首次封板时间"
+
+#: src/analysis/economic-calendar.ts
+msgctxt "重要度"
+msgid "高"
+msgstr "高"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "高低柱"

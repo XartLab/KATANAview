@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DatasetField } from '@katanaview/market/wire'
-import { formatTime } from '../time/format'
+import { formatHourMinute, formatTime } from '../time/format'
 
 // 分析组件里数字的写法。比例一律是小数（平台函数的约定），按「百分比」显示时才乘 100。
 // 没有值（还没到、算不出来）写「—」，不写 0；取不到（#442）照原样写原因。
 
-export const VALUE_FORMATS = ['price', 'percent', 'number', 'compact', 'auto', 'time'] as const
+export const VALUE_FORMATS = ['price', 'percent', 'number', 'compact', 'auto', 'time', 'clock'] as const
 export type ValueFormat = (typeof VALUE_FORMATS)[number]
 
 export type Formatted = { text: string; tone?: 'up' | 'down'; unavailable?: boolean; stale?: Stale }
@@ -60,7 +60,7 @@ function compact(value: number): string {
 
 /**
  * tone：百分比默认按正负上色（涨绿跌红）；signed 让别的格式也带正负号与颜色。
- * auto 照大小挑：一百万以上紧凑写（1.2M），以下按价格写；time 是毫秒时间戳，按显示时区写成时分秒。
+ * auto 照大小挑：一百万以上紧凑写（1.2M），以下按价格写；time 是毫秒时间戳，按显示时区写成时分秒，clock 只写时分。
  */
 export function formatValue(
   value: unknown,
@@ -72,6 +72,7 @@ export function formatValue(
   if (isUnavailable(value)) return { text: value.unavailable, unavailable: true }
   if (typeof value !== 'number' || !Number.isFinite(value)) return { text: DASH }
   if (format === 'time') return { text: formatTime(value) }
+  if (format === 'clock') return { text: formatHourMinute(value) }
   const kind = format === 'auto' ? (Math.abs(value) >= 1e6 ? 'compact' : 'price') : format
   const sign = withSign ?? kind === 'percent'
   const size = Math.abs(value)

@@ -449,6 +449,10 @@ msgstr "1 decimal"
 msgid "1 分钟"
 msgstr "1 minute"
 
+#: src/analysis/economic-calendar.ts
+msgid "1 天"
+msgstr "1 day"
+
 #: src/panels/screener/screener-menus.ts
 msgid "10 秒"
 msgstr "10 seconds"
@@ -456,6 +460,10 @@ msgstr "10 seconds"
 #: src/shell/AlertSettingsPage.tsx
 msgid "10 秒后收起"
 msgstr "Closes after 10 seconds"
+
+#: src/analysis/economic-calendar.ts
+msgid "14 天"
+msgstr "14 days"
 
 #: src/panels/screener/screener-model.ts
 msgid "24h 最低"
@@ -472,6 +480,22 @@ msgstr "24h volume"
 #: src/panels/screener/screener-model.ts
 msgid "24h 涨跌"
 msgstr "24h change"
+
+#: src/analysis/economic-calendar.ts
+msgid "3 天"
+msgstr "3 days"
+
+#: src/analysis/economic-calendar.ts
+msgid "3 天前"
+msgstr "3 days ago"
+
+#: src/analysis/economic-calendar.ts
+msgid "7 天"
+msgstr "7 days"
+
+#: src/analysis/economic-calendar.ts
+msgid "7 天前"
+msgstr "7 days ago"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "A 股"
@@ -738,6 +762,15 @@ msgstr " symbols"
 msgid "中"
 msgstr "Middle"
 
+#: src/analysis/economic-calendar.ts
+msgctxt "重要度"
+msgid "中"
+msgstr "Medium"
+
+#: src/analysis/economic-calendar.ts
+msgid "中及以上"
+msgstr "Medium and above"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "中点"
 msgstr "Midpoint"
@@ -782,6 +815,10 @@ msgstr "Best bid {price}, size {amount}"
 msgid "买入"
 msgstr "Buy"
 
+#: src/analysis/economic-calendar.ts
+msgid "事件"
+msgstr "Event"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
 msgstr "Trading is locked: opening, adding and reversing are rejected and you can only reduce. Unlock it in the top bar first."
@@ -797,6 +834,14 @@ msgstr "Stop at exchange"
 #: src/panels/journal/TripsPage.tsx
 msgid "交易表"
 msgstr "Trades table"
+
+#: src/analysis/economic-calendar.ts
+msgid "仅高"
+msgstr "High only"
+
+#: src/analysis/economic-calendar.ts
+msgid "今天"
+msgstr "Today"
 
 #: src/panels/screener/screener-model.ts
 msgid "今日涨幅榜"
@@ -905,6 +950,11 @@ msgstr "Estimate, not the fill price"
 msgid "位置"
 msgstr "Position"
 
+#: src/analysis/economic-calendar.ts
+msgctxt "重要度"
+msgid "低"
+msgstr "Low"
+
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "使用上偏差"
 msgstr "Use upper deviation"
@@ -1011,6 +1061,10 @@ msgstr "Global shortcuts need Ctrl, ⌘ or Alt: {shown} not saved"
 msgid "全市场行情没取到"
 msgstr "Market tickers unavailable"
 
+#: src/analysis/economic-calendar.ts
+msgid "全部"
+msgstr "All"
+
 #: src/panels/journal/trips-columns.tsx
 msgid "全部减仓、平仓的加权均价"
 msgstr "Weighted average price of all reducing and closing fills"
@@ -1036,6 +1090,10 @@ msgstr "All levels color"
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "全部线的颜色"
 msgstr "All lines color"
+
+#: src/analysis/economic-calendar.ts
+msgid "公布"
+msgstr "Actual"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
@@ -1204,6 +1262,10 @@ msgstr "Delete row"
 #: src/panels/screener/RefreshTool.tsx
 msgid "刷新"
 msgstr "Refresh"
+
+#: src/analysis/economic-calendar.ts
+msgid "前值"
+msgstr "Previous"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "剧本"
@@ -1615,6 +1677,10 @@ msgstr "Fixed"
 msgid "固定：一排不滚，放不下的横着拖（TradingView 的 Ticker 小组件）"
 msgstr "Fixed: one row that does not scroll; drag sideways to see what does not fit (like the TradingView Ticker widget)"
 
+#: src/analysis/economic-calendar.ts
+msgid "国家/地区"
+msgstr "Country/region"
+
 #: src/panels/chart/MyScripts.tsx
 msgid "图上 {count}"
 msgstr "{count} on chart"
@@ -1778,6 +1844,10 @@ msgstr "Long"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "大超级周期"
 msgstr "Grand supercycle"
+
+#: src/analysis/economic-calendar.ts
+msgid "天数"
+msgstr "Days"
 
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/kit/trace/TraceRow.tsx
@@ -2462,6 +2532,10 @@ msgstr "Estimated from bars"
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "Press the new keys (Esc cancels, Backspace clears)"
 
+#: src/analysis/economic-calendar.ts
+msgid "按日分组的经济事件：时间、国家/地区、重要度、前值、预期和公布值，公布值与预期的差上色"
+msgstr "Economic events grouped by day: time, country/region, importance, previous, forecast and actual, with the actual colored by its difference from the forecast"
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "按逐笔算"
 msgstr "From ticks"
@@ -2788,9 +2862,14 @@ msgstr "Date/time range"
 msgid "时长"
 msgstr "Duration"
 
+#: src/analysis/economic-calendar.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "时间"
 msgstr "Time"
+
+#: src/analysis/economic-calendar.ts
+msgid "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
+msgstr "Times follow the display time zone. An actual above the forecast is colored up and below it down: the color shows direction, not good or bad news. Importance is KATANA's own tier by event name, not a data provider's rating. Data comes from Nasdaq's public web endpoint, not an official API."
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "时间标签"
@@ -2800,6 +2879,10 @@ msgstr "Time label"
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 msgid "时间档位"
 msgstr "Time levels"
+
+#: src/analysis/economic-calendar.ts
+msgid "昨天"
+msgstr "Yesterday"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "昨收价"
@@ -3899,6 +3982,10 @@ msgstr "End background"
 msgid "终点边框"
 msgstr "End border"
 
+#: src/analysis/economic-calendar.ts
+msgid "经济日历"
+msgstr "Economic calendar"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "绘图"
 msgstr "Drawings"
@@ -4284,6 +4371,10 @@ msgstr "Funding rate"
 msgid "资金费率为负的永续"
 msgstr "Perpetuals with negative funding"
 
+#: src/analysis/economic-calendar.ts
+msgid "起点（UTC 日）"
+msgstr "Start (UTC day)"
+
 #: src/panels/chart/drawing-settings/ForecastRows.tsx
 msgid "起点文字"
 msgstr "Start text"
@@ -4574,6 +4665,10 @@ msgstr "This list needs the dataset {0}, provided by \"{1}\". Turn it on in the 
 msgid "这个浏览器不支持系统通知"
 msgstr "This browser does not support system notifications"
 
+#: src/analysis/economic-calendar.ts
+msgid "这个范围里没有符合条件的事件"
+msgstr "No matching events in this range"
+
 #: src/workspace/PanelBoundary.tsx
 msgid "这个面板出错了"
 msgstr "This panel hit an error"
@@ -4743,6 +4838,10 @@ msgstr "Reload"
 msgid "重置"
 msgstr "Reset"
 
+#: src/analysis/economic-calendar.ts
+msgid "重要度"
+msgstr "Importance"
+
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
@@ -4817,6 +4916,10 @@ msgstr "Unofficial"
 msgid "预估强平价"
 msgstr "Est. liquidation price"
 
+#: src/analysis/economic-calendar.ts
+msgid "预期"
+msgstr "Forecast"
+
 #: src/panels/screener/screener-menus.ts
 msgid "预设方案"
 msgstr "Popular screens"
@@ -4858,6 +4961,11 @@ msgstr "Food & drink"
 #: src/panels/watchlist/hot-lists.ts
 msgid "首次封板时间"
 msgstr "first limit-up time"
+
+#: src/analysis/economic-calendar.ts
+msgctxt "重要度"
+msgid "高"
+msgstr "High"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "高低柱"
