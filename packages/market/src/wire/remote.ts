@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type {
+  Adjust,
   Bar,
   Datafeed,
   DepthSnapshot,
@@ -161,22 +162,25 @@ export type RemoteOptions = {
 /** 请求对象去掉 signal，把「不限」的 limit（Infinity）写成 null。 */
 const wireLimit = (limit: number) => (Number.isFinite(limit) ? limit : null)
 
+/** 复权：不复权就不写这一项（线上的参数跟以前一样）。 */
+const adjustOf = (adjust: Adjust | undefined) => (adjust && adjust !== 'none' ? { adjust } : {})
+
 /** 行情源的 Datafeed：能力声明里有的才放对应的方法。 */
 function remoteFeed(link: Link, info: SourceInfo, base: { source: string; replay?: number }): Datafeed {
   const feed: Datafeed = {
-    getBars: async ({ symbol, interval, start, end, limit, signal }) =>
+    getBars: async ({ symbol, interval, start, end, limit, signal, adjust }) =>
       (await request(
         link,
         'bars.get',
-        { ...base, symbol, interval, start, end, limit: wireLimit(limit) },
+        { ...base, symbol, interval, start, end, limit: wireLimit(limit), ...adjustOf(adjust) },
         signal,
       )) as Bar[],
-    subscribeBars({ symbol, interval }, onBar, onStatus, onResetCacheNeeded) {
+    subscribeBars({ symbol, interval, adjust }, onBar, onStatus, onResetCacheNeeded) {
       let since: number | undefined
       return subscribe<'bars.subscribe', Bar>(
         link,
         'bars.subscribe',
-        { ...base, symbol, interval },
+        { ...base, symbol, interval, ...adjustOf(adjust) },
         {
           onData: (bars) => {
             for (const bar of bars) {

@@ -106,6 +106,112 @@ function manualSchedule() {
   return { schedule, flush, pending: () => queue.length }
 }
 
+// 收件箱（#662）：形状照 OpenAlice 57b2f81 的 src/webui/routes/inbox.ts 与 ui/src/api/inbox.ts。
+const ENTRY = {
+  id: 'e1',
+  ts: 1_700_000_000_000,
+  workspaceId: 'ws1',
+  workspaceLabel: '复盘',
+  body: '# 夜盘复盘\n\n正文',
+  fileRevisions: { 'notes/a.md': 'h1' },
+  origin: { kind: 'interactive', sessionId: 's9', resumeId: 'r1', agent: 'claude' },
+}
+
+describe('OpenAlice 收件箱', () => {
+  it('正常：新的在前一页，带分页参数；只留我们用得上的字段', async () => {
+    const headless = { ...ENTRY, id: 'e0', workspaceLabel: undefined, origin: { kind: 'headless', runId: 'run-1' } }
+    const { calls, fetchImpl } = fakeFetch({
+      '/api/inbox/history?limit=50&before=e5': () => ({
+        json: { entries: [ENTRY, headless], hasMore: true, unreadCount: 2 },
+      }),
+    })
+    const page = await createAliceClient(BASE, fetchImpl).inbox({ limit: 50, before: 'e5' })
+    expect(calls[0].url).toBe(`${BASE}/api/inbox/history?limit=50&before=e5`)
+    expect(page).toEqual({
+      hasMore: true,
+      reports: [
+        {
+          id: 'e1',
+          ts: ENTRY.ts,
+          workspaceId: 'ws1',
+          workspaceLabel: '复盘',
+          body: ENTRY.body,
+          origin: { kind: 'interactive', sessionId: 's9', runId: null },
+        },
+        {
+          id: 'e0',
+          ts: ENTRY.ts,
+          workspaceId: 'ws1',
+          workspaceLabel: null,
+          body: ENTRY.body,
+          origin: { kind: 'headless', sessionId: null, runId: 'run-1' },
+        },
+      ],
+    })
+  })
+
+  it('空的收件箱是空的一页', async () => {
+    const { fetchImpl } = fakeFetch({ '/api/inbox/history?': () => ({ json: { entries: [], hasMore: false } }) })
+    expect(await createAliceClient(BASE, fetchImpl).inbox()).toEqual({ reports: [], hasMore: false })
+  })
+
+  it('字段缺失：缺 id、ts、workspaceId、body 的那条不认，其余照收；没有 origin 是 null', async () => {
+    const { id: _id, ...noId } = ENTRY
+    const { fetchImpl } = fakeFetch({
+      '/api/inbox/history?': () => ({
+        json: {
+          entries: [
+            noId,
+            { ...ENTRY, ts: '昨天' },
+            { ...ENTRY, workspaceId: '' },
+            { ...ENTRY, body: null },
+            null,
+            {
+              ...ENTRY,
+              id: 'ok',
+              origin: undefined,
+            },
+          ],
+        },
+      }),
+    })
+    const page = await createAliceClient(BASE, fetchImpl).inbox()
+    expect(page.reports.map((report) => [report.id, report.origin])).toEqual([['ok', null]])
+    // hasMore 不是 true 就当没有更多。
+    expect(page.hasMore).toBe(false)
+  })
+
+  it('HTTP 错误抛出带说明的错；回来的不是一页也算错', async () => {
+    const failing = fakeFetch({ '/api/inbox/history?': () => ({ status: 500, json: { error: 'store_broken' } }) })
+    await expect(createAliceClient(BASE, failing.fetchImpl).inbox()).rejects.toThrow('store_broken')
+    const bare = fakeFetch({ '/api/inbox/history?': () => ({ status: 502, json: null }) })
+    await expect(createAliceClient(BASE, bare.fetchImpl).inbox()).rejects.toThrow('读收件箱失败：HTTP 502')
+    const wrong = fakeFetch({ '/api/inbox/history?': () => ({ json: { items: [] } }) })
+    await expect(createAliceClient(BASE, wrong.fetchImpl).inbox()).rejects.toThrow('读收件箱失败：HTTP 200')
+  })
+
+  it('报告引用的文件：路径与还在不在；没有的报告是错', async () => {
+    const { calls, fetchImpl } = fakeFetch({
+      '/api/inbox/e%201/files': () => ({
+        json: {
+          files: [
+            { path: 'notes/a.md', revision: 'h1', available: true, href: '/api/inbox/e%201/files/0' },
+            { path: 'gone.png', available: false },
+            { available: true },
+          ],
+        },
+      }),
+    })
+    const client = createAliceClient(BASE, fetchImpl)
+    expect(await client.reportFiles('e 1')).toEqual([
+      { path: 'notes/a.md', available: true },
+      { path: 'gone.png', available: false },
+    ])
+    expect(calls[0].url).toBe(`${BASE}/api/inbox/e%201/files`)
+    await expect(client.reportFiles('nope')).rejects.toThrow('not_found')
+  })
+})
+
 describe('模拟 Agent', () => {
   it('一轮：用户的话、思考与工具调用、工具结果、写完的回复，最后回到 idle', async () => {
     const { schedule, flush } = manualSchedule()
@@ -153,6 +259,27 @@ describe('模拟 Agent', () => {
     expect(pending()).toBe(0)
     await sim.prompt(session, '再来')
     expect((await sim.read(session))!.phase).toBe('working')
+  })
+
+  it('话里有「报告」时答完往收件箱放一份报告，来源是这个会话（#662）', async () => {
+    const { schedule, flush } = manualSchedule()
+    const sim = createSimAlice(schedule)
+    expect(await sim.inbox()).toEqual({ reports: [], hasMore: false })
+    const session = await sim.start('写一份报告')
+    flush(3)
+    expect((await sim.inbox()).reports).toEqual([])
+    flush()
+    const [report] = (await sim.inbox()).reports
+    expect(report.body.startsWith('# 模拟复盘报告')).toBe(true)
+    expect(report.workspaceId).toBe(session.wsId)
+    expect(report.origin).toEqual({ kind: 'interactive', sessionId: session.sessionId, runId: null })
+    await sim.prompt(session, '再写一份报告')
+    flush()
+    const both = await sim.inbox({ limit: 1 })
+    expect(both.reports.map((item) => item.id)).toEqual(['sim-report-2'])
+    expect(both.hasMore).toBe(true)
+    expect((await sim.inbox({ before: 'sim-report-2' })).reports.map((item) => item.id)).toEqual(['sim-report-1'])
+    expect(await sim.inbox({ before: 'nope' })).toEqual({ reports: [], hasMore: false })
   })
 
   it('没有的会话是 AliceMissing', async () => {
