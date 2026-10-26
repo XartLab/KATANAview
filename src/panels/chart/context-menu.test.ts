@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
 import { resolveSettings } from '../kit/config'
 import type { Layer, MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { chartTypeEntries } from './chart-type-menu'
@@ -46,7 +47,7 @@ function setup(
         template: null,
       },
     },
-    sync: { interval: false, crosshair: options.crosshair ?? false, time: false, drawings: false },
+    sync: { interval: false, crosshair: options.crosshair ?? false, time: false },
     templates: { items: {}, defaultName: null },
     dispatch: (action: PanelAction) => {
       actions.push(action)
@@ -69,6 +70,7 @@ const env = (over: Partial<ContextEnv> = {}): ContextEnv => ({
   precision: 2,
   time: 1_700_000_000_000,
   loaded: true,
+  rescaled: false,
   trade,
   chart: { resetView: () => {} },
   copy: () => {},
@@ -90,6 +92,8 @@ const sub = (entries: readonly MenuEntry[], label: string): MenuEntry[] => {
   if (found?.type !== 'submenu') throw new Error(`没有子菜单「${label}」`)
   return found.entries
 }
+
+beforeAll(() => activateLocale('zh-CN'))
 
 describe('菜单的顺序与分组', () => {
   it('从上到下：重置 ｜ 复制价格 ｜ 告警与交易 ｜ 锁定纵向光标 ｜ 图型 鼠标 转到日期 ｜ 对象树 模板 ｜ 删除 ｜ 克隆 导出 ｜ 设置', () => {
@@ -183,6 +187,14 @@ describe('告警与交易', () => {
     expect(prices).toEqual([100.5])
     const none = contextEntries(setup({ symbol: null }).ctx, env())
     expect(find(none, '在 100.5 添加告警…').disabled).toBe(true)
+  })
+
+  it('后复权（图上的价乘了复权因子）：在指针价加告警灰着，写原因（#460）', () => {
+    expect(find(contextEntries(setup().ctx, env()), '在 100.5 添加告警…')).toMatchObject({ disabled: false })
+    expect(find(contextEntries(setup().ctx, env({ rescaled: true })), '在 100.5 添加告警…')).toMatchObject({
+      disabled: true,
+      hint: '后复权时图上的价不是成交价，切回不复权或前复权再下单',
+    })
   })
 
   it('买卖项原样放在告警后面（它们的写法与动作在 trade-menu.ts）', () => {

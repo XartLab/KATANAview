@@ -4,6 +4,7 @@ import { inferPrecision, type ChartApi, type CrosshairEvent } from '@katanaview/
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
+import { rescaledHint, useRescaled } from './adjust-mode'
 import { tradeOrderEntries } from './trade-menu'
 import { priceText } from './trade-overlay'
 import { useTradeScope } from './use-trade-scope'
@@ -34,6 +35,8 @@ function axisLeft(api: ChartApi, y: number): number {
 
 export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContext }) {
   const { host, scope } = useTradeScope(ctx)
+  // 后复权时「+」那一价不是成交价：菜单照出，项都灰着写原因
+  const rescaled = useRescaled(ctx)
   const [spot, setSpot] = useState<Spot | null>(null)
   const [open, setOpen] = useState(false)
   const [over, setOver] = useState(false)
@@ -71,13 +74,15 @@ export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContex
   const entries: MenuEntry[] = [
     ...(scope
       ? [
-          ...tradeOrderEntries(host, ctx, spot.price, api?.mainSeries().bars().at(-1)?.close ?? null),
+          ...tradeOrderEntries(host, ctx, spot.price, api?.mainSeries().bars().at(-1)?.close ?? null, rescaled),
           { type: 'separator' } as const,
         ]
       : []),
     {
       type: 'item',
       label: `在 ${priceText(spot.price)} 添加告警…`,
+      hint: rescaled ? rescaledHint() : undefined,
+      disabled: rescaled,
       onSelect: () => ctx.openDialog({ type: 'alert', symbol, price: spot.price }),
     },
   ]
@@ -87,7 +92,11 @@ export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContex
       onOpenChange={(next) => {
         live.current.open = next
         setOpen(next)
-        if (!next) setSpot(null)
+        if (next) return
+        // 菜单关了「+」跟着收起：它没了就收不到 pointerleave，悬停的记号在这里清掉，不然十字线再也挪不动它（#460 测试里踩到）
+        live.current.over = false
+        setOver(false)
+        setSpot(null)
       }}
     >
       <Menu.Trigger

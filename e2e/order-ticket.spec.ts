@@ -11,8 +11,8 @@ async function openTicket(page: Page) {
   await page.setViewportSize({ width: 420, height: 1000 })
   await openPanel(page, { kind: 'orderTicket', symbol: SIM1, width: 320, height: 960 })
   await page.evaluate((start) => window.panelHarness.replay(start, 10, 'harness', 'all'), FIXED_TIME - 3_600_000)
-  const account = await page.evaluate((instrument) => {
-    const result = window.panelHarness.execution.openReplayAccount({
+  const account = await page.evaluate(async (instrument) => {
+    const result = await window.panelHarness.execution.openReplayAccount({
       name: '回放',
       instrument,
       currency: 'USDT',
@@ -130,7 +130,9 @@ test('order-ticket-sides-and-steps: 选卖出提交钮跟着变；− / + 按 0.
   )
 })
 
-test('order-ticket-one-tap-and-lock: 一键交易打开不弹确认直接下；交易锁着时提交钮点不了并写原因', async ({ page }) => {
+test('order-ticket-one-tap-and-lock: 一键交易打开不弹确认直接下；交易锁着（只许减仓）时开仓单被服务拒、写原因、不多出委托', async ({
+  page,
+}) => {
   const { pane, account } = await openTicket(page)
   await page.evaluate(() => window.panelHarness.setOneTap(true))
   await pane.getByLabel('数量', { exact: true }).fill('0.01')
@@ -140,6 +142,8 @@ test('order-ticket-one-tap-and-lock: 一键交易打开不弹确认直接下；�
   expect(await orders(page, account)).toHaveLength(1)
 
   await page.evaluate(() => window.panelHarness.execution.setLocked(true))
-  await expect(pane).toContainText('交易已锁定，不能下单：先在顶栏解锁。')
-  await expect(pane.getByRole('button', { name: /^买入 SIM1USDT\.P/ })).toBeDisabled()
+  await expect(pane).toContainText('交易已锁定：开仓、加仓、反手会被拒，只能减仓')
+  await pane.getByRole('button', { name: /^买入 SIM1USDT\.P/ }).click()
+  await expect(pane).toContainText('交易已锁定，只许减仓：这个动作会增加敞口')
+  expect(await orders(page, account)).toHaveLength(1)
 })

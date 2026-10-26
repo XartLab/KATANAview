@@ -1,4 +1,4 @@
 project: chart
 kind: Added
-body: "**Crossover and divergence studies.** Three new built-in studies: `ma-price-cross` (price crossing a moving average, after a configurable number of confirming bars), `ma2-cross` (fast and slow moving-average crossovers) and `rsi-divergence` (regular and hidden RSI divergences using pivot lookbacks and a bar range, as in TradingView). Signals are drawn as shape marks on the price pane: arrows for crosses, Bull / Bear labels for divergences."
-time: 2026-10-26T12:00:01Z
+body: "**`isAnchorable(kind)`.** Tells whether a drawing kind (text, pin, table) can be anchored to a fixed position on the pane with `toggleAnchored`, so a host can offer the option only where it works."
+time: 2026-10-26T12:00:00Z

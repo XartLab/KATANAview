@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Binance liquidations and trade-time best bid/ask.** The Trades & Liquidations panel now shows live liquidations for Binance USD-M perpetuals (long liquidations are green, short ones red; Binance only publishes the latest one per symbol per second, and there is no history, so the list starts when you connect). Binance spot has no liquidations and says so. Live trades on Binance now carry the best bid and ask just before and after each trade, so the tape's spread-aware colouring and the bid/ask columns work; trades loaded from history or filled in after a reconnect do not carry them."
+time: 2026-10-26T03:00:00Z

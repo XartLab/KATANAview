@@ -178,7 +178,7 @@ export function sceneOf(d: Drawing, pts: Pt[], c: SceneContext): Scene {
     case 'trend-based-fib-time':
       return sceneTrendBasedFibTime(d, pts, selected, h, s, coords)
     case 'fib-time-zone':
-      return sceneFibTimeZone(pts, selected, h, s)
+      return sceneFibTimeZone(d, pts, selected, h, s, coords)
     case 'fib-circles':
       return sceneFibCircles(d, pts, selected, s)
     case 'fib-speed-resistance-fan':
@@ -249,6 +249,10 @@ export function sceneOf(d: Drawing, pts: Pt[], c: SceneContext): Scene {
       return sceneArrowMark(d, pts, selected, s, 'up')
     case 'arrow-mark-down':
       return sceneArrowMark(d, pts, selected, s, 'down')
+    case 'arrow-mark-left':
+      return sceneArrowMark(d, pts, selected, s, 'left')
+    case 'arrow-mark-right':
+      return sceneArrowMark(d, pts, selected, s, 'right')
     case 'flag-mark':
       return sceneFlagMark(pts, selected, s)
     case 'highlight-y':
