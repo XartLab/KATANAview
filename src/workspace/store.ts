@@ -165,6 +165,8 @@ export type Trial = {
   changes: number
   /** 新加的和改过的面板（工作台上带标记）。 */
   marked: string[]
+  /** 本轮读过的外部内容（数据集编号，#713）：有就是因为它才试穿的，提示条上写出原因。 */
+  external?: string[]
 }
 
 /** 第一次打开（偏好里还没有 connections）默认连上内置的币安公开行情（#325）；用户在连接窗关掉以后存成 []，之后不再自动打开。 */
@@ -399,6 +401,12 @@ export function createConsoleController(
     log.info('agent', `${verb} Agent ${trial.agentName} 的试穿（${trial.changes} 处）`)
   }
 
+  /** 叠进同一次试穿时，读过的外部内容取并集。 */
+  const mergeExternal = (had: string[] | undefined, more: string[] | undefined) => {
+    const all = [...new Set([...(had ?? []), ...(more ?? [])])]
+    return all.length > 0 ? { external: all } : {}
+  }
+
   /** 切走了试穿中的工作区（或删了它）：试穿还原，这一次的改动里那个工作区换回试穿前。 */
   function leaveTrial(next: WorkspaceState): WorkspaceState {
     const trial = store.state.trial
@@ -416,7 +424,7 @@ export function createConsoleController(
    * 只试穿当前工作区；已有别的 Agent 或别的工作区在试穿时返回 null，调用方改走待确认。
    */
   const tryOn = (
-    who: { agent: string; agentName: string; workspaceId: string },
+    who: { agent: string; agentName: string; workspaceId: string; external?: string[] },
     run: () => ActionResult & { widgetId?: string; ids?: string[] },
     widgetId?: string,
   ): (ActionResult & { widgetId?: string; ids?: string[] }) | null => {
@@ -443,6 +451,7 @@ export function createConsoleController(
         ...trial,
         changes: trial.changes + 1,
         marked: [...trial.marked, ...marks.filter((id) => !trial.marked.includes(id))],
+        ...mergeExternal(trial.external, who.external),
       },
     }))
     return result

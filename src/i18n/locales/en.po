@@ -8,6 +8,7 @@ msgstr ""
 "Language: en\n"
 
 #: src/shell/hotkey-settings-model.ts
+#: src/shell/use-external-reason.ts
 msgctxt "列举"
 msgid "、"
 msgstr ", "
@@ -2543,6 +2544,10 @@ msgstr "Fills in this trade"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "本笔成交表"
 msgstr "Fills in this trade table"
+
+#: src/shell/use-external-reason.ts
+msgid "本轮读过外部内容：{names}"
+msgstr "Read external content this turn: {names}"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "杠杆"

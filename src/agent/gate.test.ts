@@ -429,6 +429,63 @@ describe('试穿（决策记录 0037）', () => {
   })
 })
 
+describe('本轮读过外部内容（#713）', () => {
+  // 「功能不在就会失败」：把 gate.ts 里「读过 external 就压到先问」去掉，下面头一条与第三条立刻红（直接执行了）。
+  const WIDE: Partial<Levels> = { panels: 'allow', watch: 'allow' }
+
+  it('读过新闻：改面板设成「允许」也先试穿，试穿条带原因；自选也进待确认，卡片带原因', async () => {
+    const { controller, connect } = await setup()
+    const agent = connect('a', WIDE)
+    expect(await agent.dataset('news.items')).toMatchObject({ ok: false })
+    const tried = agent.addPanel('chart')
+    expect(tried).toMatchObject({ ok: true, status: 'trial' })
+    expect((tried as { message: string }).message).toContain('本轮读过外部内容')
+    expect(controller.store.state.trial).toMatchObject({ agent: 'script:a', external: ['news.items'] })
+    const queued = agent.watchlist({ type: 'create', name: '主力' })
+    expect(queued).toMatchObject({ ok: true, status: 'pending' })
+    expect(controller.store.state.prefs.watchlists.map((list) => list.name)).not.toContain('主力')
+    expect(agent.pending()).toMatchObject([{ kind: 'action', resource: 'watch', external: ['news.items'] }])
+  })
+
+  it('只读平台数据：照原来的权限，直接做', async () => {
+    const { controller, connect } = await setup()
+    const agent = connect('a', WIDE)
+    agent.describe()
+    agent.datasets()
+    expect(await agent.dataset('sim.movers')).toMatchObject({ ok: false })
+    agent.watchlists()
+    expect(kindOf(agent.addPanel('chart'))).toBe('ran')
+    expect(controller.store.state.trial).toBeNull()
+    expect(kindOf(agent.watchlist({ type: 'create', name: '主力' }))).toBe('ran')
+    expect(agent.pending()).toEqual([])
+  })
+
+  it('同一轮里重连还算读过；换了 session 是新的一轮，标记清掉，回到原来的权限', async () => {
+    const { api, controller } = await setup()
+    const who = { kind: 'openalice', name: 'ws-1' } as const
+    const first = api.connect({ ...who, session: 's1' })
+    controller.setAgentGrant(agentKey(who), { levels: WIDE })
+    void first.dataset('news.items')
+    // 重连（照文档跑脚本的 Agent 常这样）：同一个 session，还是这一轮。
+    expect(kindOf(api.connect({ ...who, session: 's1' }).addPanel('chart'))).toBe('trial')
+    controller.revertTrial()
+    const next = api.connect({ ...who, session: 's2' })
+    expect(kindOf(next.watchlist({ type: 'create', name: '主力' }))).toBe('ran')
+    // 上一轮的句柄照旧先问：它那一轮读过。
+    expect(kindOf(api.connect({ ...who, session: 's1' }).watchlist({ type: 'create', name: '次要' }))).toBe('queued')
+  })
+
+  it('拒绝照旧是拒绝；读被拒（没读到）不算读过', async () => {
+    const { connect } = await setup()
+    const denied = connect('a', { panels: 'deny', watch: 'allow' })
+    void denied.dataset('news.items')
+    expect(kindOf(denied.addPanel('chart'))).toBe('denied')
+    const blind = connect('b', { state: 'deny', watch: 'allow' })
+    expect(() => blind.dataset('news.items')).toThrow(AgentDenied)
+    expect(kindOf(blind.watchlist({ type: 'create', name: '主力' }))).toBe('ran')
+  })
+})
+
 describe('一次交出整个工作区（#659）', () => {
   const desk = {
     name: '复盘台',

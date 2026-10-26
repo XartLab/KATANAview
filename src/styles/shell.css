@@ -1329,3 +1329,10 @@
   color: var(--signal-amber);
   font: var(--text-micro) var(--font-sans);
 }
+/* 本轮读过外部内容才先问的原因（#713）：试穿条与待确认卡片上，用试穿的琥珀色。 */
+.kc-external-reason {
+  color: var(--signal-amber);
+}
+.kc-trial-bar p.kc-external-reason {
+  flex: 0 1 auto;
+}
