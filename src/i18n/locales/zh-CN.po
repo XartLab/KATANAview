@@ -676,6 +676,10 @@ msgstr "加到哪张图"
 msgid "加到图上"
 msgstr "加到图上"
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "动物与自然"
+msgstr "动物与自然"
+
 #: src/ui/use-badge-names.ts
 msgid "北交所"
 msgstr "北交所"
@@ -873,6 +877,15 @@ msgstr "图上没有指标。"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有绘图。"
 msgstr "图上没有绘图。"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "图标"
+msgstr "图标"
+
+#: src/panels/chart/FontIconPicker.tsx
+#: src/panels/chart/object-rows.ts
+msgid "图标与表情"
+msgstr "图标与表情"
 
 #: src/analysis/views/PlotView.tsx
 msgid "图表"
@@ -1235,6 +1248,10 @@ msgstr "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
 msgid "所需保证金"
 msgstr "所需保证金"
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "手势与笑脸"
+msgstr "手势与笑脸"
+
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1411,6 +1428,14 @@ msgstr "新错误类型的名字"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "方向"
 msgstr "方向"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "旅行与地点"
+msgstr "旅行与地点"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "旗帜"
+msgstr "旗帜"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgctxt "没有快捷键"
@@ -1685,6 +1710,10 @@ msgstr "没有连上的来源"
 msgid "没有错误类型"
 msgstr "没有错误类型"
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "活动"
+msgstr "活动"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
@@ -1741,6 +1770,10 @@ msgstr "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双
 #: src/panels/chart/StylePopover.tsx
 msgid "点线"
 msgstr "点线"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "物品"
+msgstr "物品"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1821,6 +1854,10 @@ msgstr "移除"
 msgid "空"
 msgstr "空"
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "笑脸与人"
+msgstr "笑脸与人"
+
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "笔数"
 msgstr "笔数"
@@ -1828,6 +1865,14 @@ msgstr "笔数"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "笔记"
 msgstr "笔记"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "符号"
+msgstr "符号"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "符号与旗帜"
+msgstr "符号与旗帜"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
@@ -1853,10 +1898,12 @@ msgstr "策略错误"
 msgid "管理错误类型…"
 msgstr "管理错误类型…"
 
+#: src/panels/chart/FontIconPicker.tsx
 #: src/panels/chart/LineEndSelect.tsx
 msgid "箭头"
 msgstr "箭头"
 
+#: src/panels/chart/FontIconPicker.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "类型"
 msgstr "类型"
@@ -1954,6 +2001,10 @@ msgstr "自动"
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "自然"
+msgstr "自然"
+
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/StylePopover.tsx
 msgid "虚线"
@@ -1967,6 +2018,10 @@ msgstr "行情没取到（{0}）。不用成交价顶替。"
 #: src/panels/journal/trip-excursion-view.ts
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "表情"
+msgstr "表情"
 
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
@@ -2065,6 +2120,14 @@ msgstr "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转�
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "账户"
 msgstr "账户"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "货币"
+msgstr "货币"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "贴图"
+msgstr "贴图"
 
 #. placeholder {0}: state.over
 #. placeholder {1}: state.limit
@@ -2299,3 +2362,7 @@ msgstr "颜色"
 #: src/ui/use-badge-names.ts
 msgid "风险警示"
 msgstr "风险警示"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "食物与饮料"
+msgstr "食物与饮料"

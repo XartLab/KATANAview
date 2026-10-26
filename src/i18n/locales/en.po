@@ -676,6 +676,10 @@ msgstr "Add to which chart"
 msgid "加到图上"
 msgstr "Add to chart"
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "动物与自然"
+msgstr "Animals & nature"
+
 #: src/ui/use-badge-names.ts
 msgid "北交所"
 msgstr "Beijing Stock Exchange"
@@ -873,6 +877,15 @@ msgstr "No indicators on the chart."
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有绘图。"
 msgstr "No drawings on the chart."
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "图标"
+msgstr "Icons"
+
+#: src/panels/chart/FontIconPicker.tsx
+#: src/panels/chart/object-rows.ts
+msgid "图标与表情"
+msgstr "Icons & emoji"
 
 #: src/analysis/views/PlotView.tsx
 msgid "图表"
@@ -1235,6 +1248,10 @@ msgstr "My scripts is full (at most {MAX_SAVED_SCRIPTS}); delete some first"
 msgid "所需保证金"
 msgstr "Required margin"
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "手势与笑脸"
+msgstr "Gestures & smileys"
+
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1411,6 +1428,14 @@ msgstr "New mistake type name"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "方向"
 msgstr "Side"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "旅行与地点"
+msgstr "Travel & places"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "旗帜"
+msgstr "Flags"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgctxt "没有快捷键"
@@ -1685,6 +1710,10 @@ msgstr "No connected source"
 msgid "没有错误类型"
 msgstr "No mistake type"
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "活动"
+msgstr "Activities"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
@@ -1741,6 +1770,10 @@ msgstr "Wheel zooms time, wheel on the price axis zooms price, drag to pan, doub
 #: src/panels/chart/StylePopover.tsx
 msgid "点线"
 msgstr "Dotted"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "物品"
+msgstr "Objects"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1821,6 +1854,10 @@ msgstr "Remove"
 msgid "空"
 msgstr "Short"
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "笑脸与人"
+msgstr "Smiles & people"
+
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "笔数"
 msgstr "Trades"
@@ -1828,6 +1865,14 @@ msgstr "Trades"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "笔记"
 msgstr "Note"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "符号"
+msgstr "Symbols"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "符号与旗帜"
+msgstr "Symbols & flags"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
@@ -1853,10 +1898,12 @@ msgstr "Strategy errors"
 msgid "管理错误类型…"
 msgstr "Manage mistake types…"
 
+#: src/panels/chart/FontIconPicker.tsx
 #: src/panels/chart/LineEndSelect.tsx
 msgid "箭头"
 msgstr "Arrow"
 
+#: src/panels/chart/FontIconPicker.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "类型"
 msgstr "Type"
@@ -1954,6 +2001,10 @@ msgstr "Auto"
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "Automated runs are executed by the k-atana engine node: run <0>python scripts/katana.py engine --plan plan.json</0> on this machine (<1>--exec replay</1> replays a price path without connecting to an exchange), and the local service connects to its bridge on its own."
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "自然"
+msgstr "Nature"
+
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/StylePopover.tsx
 msgid "虚线"
@@ -1967,6 +2018,10 @@ msgstr "Market data could not be loaded ({0}). Fill prices are not used as a sub
 #: src/panels/journal/trip-excursion-view.ts
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "The data source has no data for the time this trade was held (outside its history range). Fill prices are not used as a substitute."
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "表情"
+msgstr "Emoji"
 
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
@@ -2065,6 +2120,14 @@ msgstr "Readout mode. Left and right arrows step one bar at a time; Home, End, P
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "账户"
 msgstr "Account"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "货币"
+msgstr "Currency"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "贴图"
+msgstr "Stickers"
 
 #. placeholder {0}: state.over
 #. placeholder {1}: state.limit
@@ -2299,3 +2362,7 @@ msgstr "Color"
 #: src/ui/use-badge-names.ts
 msgid "风险警示"
 msgstr "Risk warning (ST)"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "食物与饮料"
+msgstr "Food & drink"

@@ -39,7 +39,16 @@ import { SymbolState } from '../kit/SymbolState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
-import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, type DrawingGroup } from './drawings'
+import {
+  ALL_DRAWING_TOOLS,
+  CURSOR_GROUP,
+  DRAWING_GROUPS,
+  GLYPH_TOOLS,
+  MEASURE_GROUP,
+  type DrawingGroup,
+} from './drawings'
+import { FavoritesToolbar } from './FavoritesToolbar'
+import { FontIconPicker } from './FontIconPicker'
 import { ChartHover } from './ChartHover'
 import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
@@ -84,7 +93,6 @@ import {
   selectedDrawings,
   selectionChanged,
 } from './chart-drawings'
-import { FavoritesToolbar } from './FavoritesToolbar'
 import { SelectedToolbar } from './SelectedToolbar'
 import { useLiveDrawings, usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
@@ -112,7 +120,7 @@ import { attachTradeBars, type ChartStatus } from './trade-feed'
 // 图表主体：左侧绘图栏（工具清单 ATAS，轨的行为照 OpenMarket）+ 绘图区（图例行照 OpenMarket，右键照 TradingView）+ 价格轴 / 时间轴。
 // 没有行情连接就只有空的坐标区和状态说明，不画网格、不画样本 K 线。
 
-type Armed = { tool: string; sticky: boolean } | null
+type Armed = { tool: string; sticky: boolean; glyph?: string } | null
 
 /**
  * 组按钮照 OpenMarket：悬停展开、单击用这一组上次用的工具、双击常驻；展开菜单每行显示快捷键和收藏星。
@@ -769,6 +777,17 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { settings, instance } = ctx
   const host = usePanelHost()
   const [armed, setArmed] = useState<Armed>(null)
+  /** 图标与表情工具先挑字形：挑之前不拿工具，面板开着；挑完才拿起工具（字形随工具走）。 */
+  const [glyphPick, setGlyphPick] = useState<{ tool: string; sticky: boolean } | null>(null)
+  const arm = useCallback((next: Armed) => {
+    if (next && GLYPH_TOOLS[next.tool] && next.glyph === undefined) {
+      setArmed(null)
+      setGlyphPick({ tool: next.tool, sticky: next.sticky })
+      return
+    }
+    setGlyphPick(null)
+    setArmed(next)
+  }, [])
   /** 「改周期」小框：敲数字或逗号时打开。 */
   const typing = useIntervalInput(ctx)
   usePublishObjects(ctx)
@@ -981,14 +1000,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const armedTool = armed ? ALL_DRAWING_TOOLS.find((tool) => tool.id === armed.tool) : undefined
   const armedName = armedTool?.name ?? null
   const armedDrawing = useMemo(
-    () => (armed && armedTool?.kind ? { kind: armedTool.kind, sticky: armed.sticky } : null),
+    () => (armed && armedTool?.kind ? { kind: armedTool.kind, sticky: armed.sticky, glyph: armed.glyph } : null),
     [armed, armedTool],
   )
   const toolDone = useCallback(() => setArmed(null), [])
   return (
     <>
       <div className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`} onKeyDown={onKeyDown}>
-        {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={setArmed} />}
+        {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={arm} />}
         <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
           <ContextMenu.Root>
             <ContextMenu.Trigger
@@ -1093,7 +1112,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 armed={armed !== null}
                 code={plotName ? `${plotName.code} · ${timeframeLabel(ctx)}` : null}
               />
-              <FavoritesToolbar ctx={ctx} armed={armed} onArm={setArmed} />
+              <FavoritesToolbar ctx={ctx} armed={armed} onArm={arm} />
+              {glyphPick && (
+                <FontIconPicker
+                  initialTab={GLYPH_TOOLS[glyphPick.tool]}
+                  onClose={() => setGlyphPick(null)}
+                  onPick={(glyph) => arm({ tool: glyphPick.tool, sticky: glyphPick.sticky, glyph })}
+                />
+              )}
               {live && <SelectedToolbar ctx={ctx} armed={armed !== null} />}
               {resolved.state !== 'ready' ? (
                 <SymbolState

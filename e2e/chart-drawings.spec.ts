@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { near, openChart, scan, steady } from './chart-pixels'
+import { expectSame, near, openChart, remember, scan, steady } from './chart-pixels'
 import { SIM1, openPanel } from './support'
 
 // 绘图工具（#156）：绘图栏拿起工具，在图上单击落点画出来；选中后 Delete 删掉，Esc 放下工具。
@@ -284,12 +284,12 @@ test('chart-drawing-context-menu-clone', async ({ page }) => {
   // 右键点在线上：菜单最前面是画图那一节，后面接图表自己的项。
   await rightClickLine(page)
   const menu = page.getByRole('menu', { name: '图表菜单' })
-  await expect(menu.getByRole('menuitem', { name: '克隆', exact: true })).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: /^克隆/ })).toBeVisible()
   await expect(menu.getByRole('menuitem', { name: '重置图表视图' })).toBeVisible()
   await expect(editBar(page)).toBeVisible()
 
   // 克隆：对象树多一项，画布上多一条线。
-  await menu.getByRole('menuitem', { name: '克隆', exact: true }).click()
+  await menu.getByRole('menuitem', { name: /^克隆/ }).click()
   await steady(page)
   await expect(treeRows(page)).toHaveCount(2)
   expect((await scan(page, 0, whole, BLUE)).hits).toBeGreaterThan(one * 1.6)
@@ -298,9 +298,7 @@ test('chart-drawing-context-menu-clone', async ({ page }) => {
   await page.keyboard.press('Escape')
   const box = (await page.locator('.kc-live-chart').boundingBox())!
   await page.mouse.click(box.x + 560, box.y + 340, { button: 'right' })
-  await expect(
-    page.getByRole('menu', { name: '图表菜单' }).getByRole('menuitem', { name: '克隆', exact: true }),
-  ).toHaveCount(0)
+  await expect(page.getByRole('menu', { name: '图表菜单' }).getByRole('menuitem', { name: /^克隆/ })).toHaveCount(0)
 })
 
 test('chart-drawing-context-menu-lock-hide-delete', async ({ page }) => {
@@ -314,7 +312,7 @@ test('chart-drawing-context-menu-lock-hide-delete', async ({ page }) => {
   await menu.getByRole('menuitem', { name: '锁定', exact: true }).click()
   await rightClickLine(page)
   await expect(menu.getByRole('menuitem', { name: '解锁', exact: true })).toBeVisible()
-  await expect(menu.getByRole('menuitem', { name: '删除', exact: true })).toBeDisabled()
+  await expect(menu.getByRole('menuitem', { name: /^删除/ })).toBeDisabled()
   await menu.getByRole('menuitem', { name: '解锁', exact: true }).click()
 
   // 隐藏：线的像素消失。
@@ -330,31 +328,33 @@ test('chart-drawing-context-menu-lock-hide-delete', async ({ page }) => {
 
   // 删除：线没了，对象树少一项。
   await rightClickLine(page)
-  await menu.getByRole('menuitem', { name: '删除', exact: true }).click()
+  await menu.getByRole('menuitem', { name: /^删除/ }).click()
   await steady(page)
   expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
   await expect(treeRows(page)).toHaveCount(0)
 })
 
 test('chart-drawing-context-menu-order', async ({ page }) => {
-  // 两条一模一样的线重叠：先画的是红的，后画的蓝的盖在上面；右键点到的是上面的蓝线，「置于底层」以后红线露出来。
+  // 两条一模一样的线重叠：先画的蓝，后画的改成红盖在上面；右键点到的是上面的红线，「置于底层」以后蓝线露出来。
   await openWithTree(page)
   const menu = page.getByRole('menu', { name: '图表菜单' })
   await drawTrendLine(page)
+  await drawTrendLine(page)
   await editBar(page).getByRole('button', { name: '线条颜色', exact: true }).click()
   await page.getByRole('button', { name: '#F23645', exact: true }).click()
-  await drawTrendLine(page)
+  await steady(page)
   await expect(treeRows(page)).toHaveCount(2)
   const onTop = { blue: (await scan(page, 0, around, BLUE)).hits, red: (await scan(page, 0, around, RED)).hits }
-  expect(onTop.blue).toBeGreaterThan(0)
+  expect(onTop.red).toBeGreaterThan(0)
+  expect(onTop.blue).toBe(0)
 
   await rightClickLine(page)
   await menu.getByRole('menuitem', { name: '层次', exact: true }).click()
   await page.getByRole('menuitem', { name: '置于底层', exact: true }).click()
   await steady(page)
   const flipped = { blue: (await scan(page, 0, around, BLUE)).hits, red: (await scan(page, 0, around, RED)).hits }
-  expect(flipped.red).toBeGreaterThan(onTop.red + 5)
-  expect(flipped.blue).toBeLessThan(onTop.blue)
+  expect(flipped.blue).toBeGreaterThan(0)
+  expect(flipped.red).toBe(0)
 })
 
 // 画图管理（#691）：绘图栏底部的锁定全部、隐藏全部、删除全部。
@@ -394,4 +394,70 @@ test('chart-drawing-rail-lock-hide-remove-all', async ({ page }) => {
   await steady(page)
   await expect(treeRows(page)).toHaveCount(0)
   expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
+})
+
+// 图标与表情（#1041，照 OpenTrader 的 Font Icons）：绘图栏的「图标与表情」组，点开字形面板挑一个，单击图表落点。
+
+/** 主层画布上这块区域（CSS 像素）的像素内容，拼成一个字符串：前后不一样就是这块区域里画了东西。 */
+const pixels = (page: Page, box: { x0: number; y0: number; x1: number; y1: number }) =>
+  page.evaluate((b) => {
+    const el = document.querySelectorAll<HTMLCanvasElement>('.kc-live-chart canvas')[0]
+    const scale = el.width / el.getBoundingClientRect().width
+    const data = el
+      .getContext('2d')!
+      .getImageData(
+        Math.round(b.x0 * scale),
+        Math.round(b.y0 * scale),
+        Math.round((b.x1 - b.x0) * scale),
+        Math.round((b.y1 - b.y0) * scale),
+      ).data
+    let hash = 0
+    for (let i = 0; i < data.length; i++) hash = (hash * 31 + data[i]) | 0
+    return `${data.length}:${hash}`
+  }, box)
+
+test('chart-drawing-emoji', async ({ page }) => {
+  await openWithTree(page)
+  await remember(page, 'empty')
+  const spot = { x0: 270, y0: 160, x1: 330, y1: 240 }
+  const far = { x0: 500, y0: 300, x1: 560, y1: 380 }
+  const before = { spot: await pixels(page, spot), far: await pixels(page, far) }
+
+  // 点组按钮：字形面板在表情页打开，挑一个火箭，面板收起，工具拿起来等着落点。
+  await page.getByRole('button', { name: '图标与表情：表情', exact: true }).click()
+  const picker = page.getByRole('dialog', { name: '图标与表情' })
+  await expect(picker).toBeVisible()
+  await expect(picker.getByRole('tab', { name: '表情', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await picker.getByRole('button', { name: '🚀', exact: true }).click()
+  await expect(picker).toHaveCount(0)
+  await expect(page.locator('.kc-chart-armed')).toContainText('表情')
+  await plotClick(page, 300, 200)
+
+  // 落点处画布上有了表情的像素（落点附近原来是 K 线和网格，多出来的是 72px 的火箭），对象树多一项。
+  await expect(treeRows(page)).toHaveCount(1)
+  await steady(page)
+  expect(await pixels(page, spot)).not.toBe(before.spot)
+  expect(await pixels(page, far)).toBe(before.far)
+
+  // 隐藏全部绘图：回到没有表情时的画布，逐像素一样；再显示，表情回来。
+  const rail = page.getByRole('navigation', { name: '绘图栏' })
+  await rail.getByRole('button', { name: '隐藏', exact: true }).click()
+  await page.getByRole('menuitemcheckbox', { name: '隐藏绘图', exact: true }).click()
+  await expectSame(page, 'empty', [0])
+})
+
+test('chart-drawing-icon-tab', async ({ page }) => {
+  await openWithTree(page)
+  // 悬停展开组菜单，挑「图标」：字形面板直接在图标页，有类别条（贴图页没有）。
+  await page.getByRole('button', { name: '图标与表情：表情', exact: true }).hover()
+  await page.getByRole('menuitem', { name: '图标', exact: true }).click()
+  const picker = page.getByRole('dialog', { name: '图标与表情' })
+  await expect(picker.getByRole('tab', { name: '图标', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(picker.getByRole('button', { name: '箭头', exact: true })).toBeVisible()
+  await picker.getByRole('tab', { name: '贴图', exact: true }).click()
+  await expect(picker.getByRole('button', { name: '箭头', exact: true })).toHaveCount(0)
+  // Esc 关面板，不拿工具。
+  await page.keyboard.press('Escape')
+  await expect(picker).toHaveCount(0)
+  await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
 })

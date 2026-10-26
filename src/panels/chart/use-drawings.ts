@@ -15,7 +15,7 @@ import type { PanelContext } from '../kit/types'
 import { attachDrawingLayer, detachDrawingLayer, drawingsChanged, selectionChanged } from './chart-drawings'
 
 /** 拿着的绘图工具：kind 是引擎绘图核心里的工具；sticky 是这一次连着画（双击工具、或开着「保持绘图模式」）。 */
-export type ArmedDrawing = { kind: DrawingKind; sticky: boolean }
+export type ArmedDrawing = { kind: DrawingKind; sticky: boolean; glyph?: string }
 
 /**
  * 图上的绘图层（#156）：挂一个 drawingLayer，单击转给它落点或选中；工具跟着绘图栏走，画完一个工具自己放下时告诉 onToolDone。
@@ -74,7 +74,7 @@ export function useDrawings(
   }, [api, id, symbol])
   const keepTool = ctx.settings.keepDrawing === true
   useEffect(() => {
-    layer.current?.setTool(armed?.kind ?? null, (armed?.sticky ?? false) || keepTool)
+    layer.current?.setTool(armed?.kind ?? null, (armed?.sticky ?? false) || keepTool, { glyph: armed?.glyph })
   }, [api, armed, keepTool])
   const magnet = ctx.settings.magnet
   useEffect(() => {

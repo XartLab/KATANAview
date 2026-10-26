@@ -9,6 +9,7 @@ import {
   Tag,
   MousePointer2,
   Ruler,
+  Smile,
   Shapes,
   TrendingUp,
   Type,
@@ -129,6 +130,17 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
     ],
   },
   { id: 'text', name: '文本', icon: Type, tools: [{ id: 'text', name: '文本', kind: 'text' }] },
+  // 图标与表情（#1041，照 OpenTrader 的 Font Icons 组）：三个工具都画引擎的 font-icon，差别只在选字形的那一页。
+  {
+    id: 'glyphs',
+    name: '图标与表情',
+    icon: Smile,
+    tools: [
+      { id: 'emoji', name: '表情', kind: 'font-icon' },
+      { id: 'sticker', name: '贴图', kind: 'font-icon' },
+      { id: 'icon', name: '图标', kind: 'font-icon' },
+    ],
+  },
 ]
 
 export const MEASURE_GROUP: DrawingGroup = {
@@ -151,4 +163,11 @@ export const toolIcon = (toolId: string): LucideIcon => {
     [...DRAWING_GROUPS, MEASURE_GROUP, CURSOR_GROUP].find((group) => group.tools.some((tool) => tool.id === toolId))
       ?.icon ?? TrendingUp
   )
+}
+
+/** 要先挑字形才能画的工具（选字形的面板先打开哪一页）。 */
+export const GLYPH_TOOLS: Readonly<Record<string, 'emoji' | 'sticker' | 'icon'>> = {
+  emoji: 'emoji',
+  sticker: 'sticker',
+  icon: 'icon',
 }
