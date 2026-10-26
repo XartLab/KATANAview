@@ -29,6 +29,8 @@ export type MarkerPosition = (typeof MARKER_POSITIONS)[number]
 export const MAX_TEXT = 24
 /** 图例与 `{value}` 的小数位上限。 */
 export const MAX_PRECISION = 8
+/** 输出平移的上限（正负各这么多根）。 */
+export const MAX_OFFSET = 500
 
 /**
  * color：none 不画，可以不写（读成中性灰，样式页也不列它）。
@@ -44,6 +46,8 @@ export type ScriptOutput = {
   shape?: MarkerShape
   position?: MarkerPosition
   text?: string
+  /** 画的时候整体往右（正）或往左（负）挪几根；没写是 undefined（跟 0 一样）。none 不画，不能写。 */
+  offset?: number
 }
 
 /** 两线之间的填充（照 Pine 的 fill）：from、to 是 outputs 的序号，只能是 line、step、none 的槽。 */
@@ -180,8 +184,9 @@ function readBound(raw: unknown, field: string, where: string, record: Record<st
 }
 
 /* oxlint-disable katana-i18n/no-cjk-literal -- note 是发给 Agent 的格式说明、不是界面文案（同 agent-guide.ts），不随界面语言变 */
-/** 按根着色只对会画的输出有意义（none 不画）。 */
-const COLOR_BY_KINDS: readonly OutputKind[] = OUTPUT_KINDS.filter((kind) => kind !== 'none')
+/** 按根着色、平移只对会画的输出有意义（none 不画）；以后加的会画的 kind 自动算进来。 */
+const DRAWN_KINDS: readonly OutputKind[] = OUTPUT_KINDS.filter((kind) => kind !== 'none')
+const COLOR_BY_KINDS = DRAWN_KINDS
 
 /** shape、position、text 只对 marker 有意义。 */
 const MARKER_KINDS: readonly OutputKind[] = ['marker']
@@ -284,6 +289,21 @@ export const OUTPUT_WORDS: readonly OutputWord[] = [
         : typeof raw === 'string' && Array.from(raw).length >= 1 && Array.from(raw).length <= MAX_TEXT
           ? { value: raw, problems: [] }
           : { problems: [t`输出 ${index} 的 text 要是 1 到 ${MAX_TEXT} 个字的文字`] },
+  },
+  {
+    name: 'offset',
+    kinds: DRAWN_KINDS,
+    note:
+      `平移（可不写，默认 0），-${MAX_OFFSET} 到 ${MAX_OFFSET} 的整数：画的时候把这个输出整体往右（正）或往左（负）挪几根，不改脚本算的值；` +
+      '线类、柱类、圆点翻译成平移，marker 把每一根的位置加上它，挪出 K 线范围的丢掉；color_by 取挪之前那一根的颜色，跟着一起挪。' +
+      '用途：枢轴高低点这类要等右边 N 根才能确认的标记，脚本只能在确认的那一根写值，写 offset: -N 就画回枢轴那一根（N 是确认要等的根数）；' +
+      '一目均衡表的云往右挪写正数。offset 是常数，不能绑参数：脚本里的 N 来自参数时，参数改了要同时改 offset。fills 的两条边 offset 必须相同',
+    read: (raw, { index }) =>
+      raw === undefined
+        ? { problems: [] }
+        : typeof raw === 'number' && Number.isInteger(raw) && Math.abs(raw) <= MAX_OFFSET
+          ? { value: raw, problems: [] }
+          : { problems: [t`输出 ${index} 的 offset 要是 -${MAX_OFFSET} 到 ${MAX_OFFSET} 的整数`] },
   },
 ]
 
@@ -389,6 +409,18 @@ export const DEFINITION_WORDS: readonly DefinitionWord[] = [
         }
         const from = edge('from')
         const to = edge('to')
+        // 两条边平移得一样才填得对；没写（或 none，不能写）是 0。写得不合规的由 offset 词报，这里只比合规的。
+        const shift = (slot: number) => {
+          const offset = (outputs[slot] as { offset?: unknown } | undefined)?.offset ?? 0
+          return Number.isInteger(offset) ? (offset as number) : null
+        }
+        const [fromShift, toShift] = [shift(from), shift(to)]
+        if (fromShift !== null && toShift !== null && fromShift !== toShift) {
+          const where = `fills[${index}]`
+          problems.push(
+            t`${where}.from 与 ${where}.to 指向的两个输出，offset 要相同（现在是 ${fromShift} 和 ${toShift}）`,
+          )
+        }
         const color = readColor(item.color, `fills[${index}]`, problems)
         const opacity = readOpacity(item.opacity, FILL_OPACITY, `fills[${index}]`, problems)
         return { from, to, color, opacity }
