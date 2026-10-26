@@ -178,7 +178,7 @@ export function sceneOf(d: Drawing, pts: Pt[], c: SceneContext): Scene {
     case 'trend-based-fib-time':
       return sceneTrendBasedFibTime(d, pts, selected, h, s, coords)
     case 'fib-time-zone':
-      return sceneFibTimeZone(pts, selected, h, s)
+      return sceneFibTimeZone(d, pts, selected, h, s, coords)
     case 'fib-circles':
       return sceneFibCircles(d, pts, selected, s)
     case 'fib-speed-resistance-fan':

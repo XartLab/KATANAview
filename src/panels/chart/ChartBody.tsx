@@ -30,6 +30,7 @@ import {
 } from 'react'
 import {
   attachDatafeed,
+  type Adjust,
   DRAWING_HIT,
   type Datafeed,
   type FeedStatus,
@@ -118,6 +119,7 @@ import { liveCharts } from './live-charts'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
+import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './adjust-mode'
 import { ReplayBar } from './ReplayBar'
 import { ReplayStatus, useFollowsReplay } from './ReplayStatus'
 import { currentReplay } from '../../connections/replay'
@@ -875,6 +877,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴），落在时间轴上是 time；都不是时 null，弹图表菜单。 */
   const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | 'time' | null>(null)
   const [menuLoaded, setMenuLoaded] = useState(false)
+  const [menuRescaled, setMenuRescaled] = useState(false)
   /** 右键落在哪个绘图上（没落在绘图上是 null）：图表菜单最前面多出画图那一节。 */
   const [menuDrawing, setMenuDrawing] = useState<string | null>(null)
   /** 右键那一刻的交易菜单（读一次台账）：买卖两项与「下单…」，和右键点在交易线上时的线菜单（不在线上是 null）。 */
@@ -916,12 +919,20 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const hideIndicators = settings.hideIndicators === true
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
   const timeBars = settings.barType === 'time'
-  const connect = useChartConnect(ctx, ready?.source.id ?? null, ready?.feed ?? null, grid)
+  const connect = useChartConnect(
+    ctx,
+    ready?.source.id ?? null,
+    ready?.feed ?? null,
+    grid,
+    effectiveAdjust(settings, ready?.source ?? null, layers),
+  )
   const compares = useCompares(
     instance.id,
     layers,
     timeBars ? String(settings.timeframe) : 'M1',
     priceScaleSide(settings),
+    // 主图的柱从逐笔建时比较的品种也不复权，跟灰掉的开关一致
+    adjustBlocked(settings, layers) === null ? adjustSetting(settings) : 'none',
   )
   const [compareStatus, setCompareStatus] = useState<ReadonlyMap<string, FeedStatus>>(new Map())
   const onCompareStatus = useCallback(
@@ -1031,7 +1042,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       case 'chart.invertScale':
         return run(() => toggle(ctx, 'invertScale'))
       case 'chart.addAlert':
-        return run(() => addAlert(ctx, chartLastPrice(instance.id)))
+        // 后复权时图上的收盘乘了复权因子，不拿它当告警价（对话框里自己填）
+        return run(() => addAlert(ctx, rescaledNow(host, ctx) ? null : chartLastPrice(instance.id)))
       case 'chart.objects':
         return run(() => ctx.openPanelDialog('objects'))
       case 'chart.heatmapLayer':
@@ -1140,10 +1152,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 }
                 setMenuDrawing(drawingId)
                 const price = live ? chartPriceAt(instance.id, event.clientY) : null
+                const rescaled = rescaledNow(host, ctx)
+                setMenuRescaled(rescaled)
                 setMenuTrade({
                   orders: [
-                    ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id)),
-                    orderTicketEntry(host, ctx, price),
+                    ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id), rescaled),
+                    orderTicketEntry(host, ctx, price, rescaled),
                   ],
                   line: live
                     ? tradeLineEntries(host, ctx, chartHitAt(instance.id, event.clientX, event.clientY))
@@ -1274,6 +1288,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                                 time: menuTime,
                                 precision: chartPrecision(instance.id),
                                 loaded: menuLoaded,
+                                rescaled: menuRescaled,
                                 trade: menuTrade.orders,
                                 chart: chart() ?? null,
                                 copy: (text) => copyToClipboard(ctx, text),
@@ -1288,7 +1303,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             </ContextMenu.Portal>
           </ContextMenu.Root>
           {live && grid && <ReplayBar ctx={ctx} />}
-          {live && grid && <RangeBar ctx={ctx} />}
+          {live && grid && <RangeBar ctx={ctx} adjustable={ready?.source.adjust === true} />}
           {!live && (
             <>
               <div className="kc-chart-price-axis" aria-hidden="true" />
@@ -1368,6 +1383,7 @@ function useCompares(
   layers: readonly Layer[],
   interval: string,
   side: ScaleSide,
+  adjust: Adjust,
 ): { feeds: CompareFeed[]; notes: ReadonlyMap<string, string> } {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
@@ -1379,12 +1395,19 @@ function useCompares(
       const resolved = resolveSymbol(view.symbol, sourceFor(view.symbol, connections, panelId), directory)
       const note = compareNote(resolved)
       if (note) notes.set(view.id, note)
+      // 比较的品种跟主图同一种复权（它的数据源支持的话），百分比坐标下才比得齐。
       return resolved.state === 'ready'
-        ? { ...view, interval, source: resolved.source.id, feed: resolved.feed }
-        : { ...view, interval, source: null, feed: null }
+        ? {
+            ...view,
+            interval,
+            source: resolved.source.id,
+            feed: resolved.feed,
+            adjust: resolved.source.adjust === true ? adjust : 'none',
+          }
+        : { ...view, interval, source: null, feed: null, adjust: 'none' }
     })
     return { feeds, notes }
-  }, [views, connections, directory, interval, panelId])
+  }, [views, connections, directory, interval, panelId, adjust])
 }
 
 /**
@@ -1396,6 +1419,7 @@ function useChartConnect(
   source: string | null,
   feed: Datafeed | null,
   grid: PriceGrid | null,
+  adjust: Adjust,
 ): ChartConnect | null {
   const flow = useFlow()
   const { settings, instance } = ctx
@@ -1416,7 +1440,7 @@ function useChartConnect(
     if (!rule)
       return (chart, onStatus) =>
         connectChart(id, interval!, symbol, onStatus, (report) =>
-          attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus: report }),
+          attachDatafeed(chart, feed, { symbol, interval: interval!, adjust, onStatus: report }),
         )
     if (!flow || tick === null) return null
     const init = { source, symbol, rule, tickSize: tick, days, since }
@@ -1425,5 +1449,5 @@ function useChartConnect(
       connectChart(id, frame, symbol, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
     // rule 每次渲染是新对象，按内容比。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, symbol, feed, source, interval, ruleKey, flow, tick, days, since])
+  }, [id, symbol, feed, source, interval, adjust, ruleKey, flow, tick, days, since])
 }
