@@ -113,9 +113,14 @@ describe('控制台状态', () => {
   it('打开或聚焦某种面板：没有就加，已有就切过去不重复加；不认得的种类拒绝', () => {
     const { controller } = setup()
     const widgets = () => controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
-    expect(controller.showPanel('riskManager')).toEqual({ ok: true })
-    expect(widgets().filter((widget) => widget.kind === 'riskManager')).toHaveLength(1)
-    expect(controller.showPanel('riskManager')).toEqual({ ok: true })
+    const added = widgets().length
+    const first = controller.showPanel('riskManager')
+    const risk = widgets().filter((widget) => widget.kind === 'riskManager')
+    expect(risk).toHaveLength(1)
+    expect(widgets()).toHaveLength(added + 1)
+    // 结果带着那个面板的 id：已有的再开一次还是它。
+    expect(first).toEqual({ ok: true, id: risk[0].id })
+    expect(controller.showPanel('riskManager')).toEqual({ ok: true, id: risk[0].id })
     expect(widgets().filter((widget) => widget.kind === 'riskManager')).toHaveLength(1)
     expect(controller.showPanel('nope')).toEqual({ ok: false, message: '没有这种面板' })
   })

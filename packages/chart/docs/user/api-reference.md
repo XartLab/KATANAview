@@ -109,8 +109,8 @@
 | `movePane(id, delta)` | 副图上移（-1）/ 下移（1）一格，跟点按钮一样；已经在头 / 尾什么也不做。副图的顺序就是 `setStudies` 里副图指标的先后，宿主存下 `PaneChange` 的 `move` 后下次 `setStudies` 照这个顺序给。 |
 | `STUDIES` / `studyDef(id)` / `resolveInputs(def, inputs)` / `computeStudy(def, bars, inputs)` | 指标注册表与计算。 |
 
-内置 30 个：SMA、EMA、布林带、VWAP（按日、周、月重置，可带标准差带）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
-ADX、成交量、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买卖量差柱、每笔成交量、堆叠失衡、未完成拍卖、衰竭、失衡比率、最大价位、
+内置 31 个：SMA、EMA、布林带、VWAP（按日、周、月重置，可带标准差带）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
+ADX、成交量、成交量异动、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买卖量差柱、每笔成交量、堆叠失衡、未完成拍卖、衰竭、失衡比率、最大价位、
 成交速度、集群统计，以及成交量分布（可见范围、按时段）。计算用 MIT 的 `@ixjb94/indicators`，
 它没有或算法跟 TradingView 不一致的自己写；订单流那几个照 ATAS 开源的源码（`AtasPlatform/Indicators`）。
 
@@ -169,6 +169,19 @@ Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6
 **成交速度**（`speed-of-tape`，照 SpeedOfTape.cs）：副图柱状，每根往回加 15 秒内开始的柱的笔数（或成交量、主动买、主动卖、Delta），
 碰到够 15 秒的那根按比例折成 15 秒的量；过滤线是这个数 × 1.5 的 10 根均线（也可以设成固定值）。快过过滤线的柱涂黄，主图上那根 K 线
 也涂黄，并在柱中价往右画 10 根的信号线（按 Delta 正负用涨跌色）。
+
+**吸收**（`absorption`，判据自拟，ATAS 帮助页的设置没加载出来）：按柱判，三条同时满足才打点——成交量 ≥ 前 20 根均量的 2 倍、
+|Delta| ÷ 成交量 ≥ 0.6、主动那边的价格推进（Delta 为正看收 − 开，为负看开 − 收）≤ 前 20 根均振幅的 0.2 倍。主动买被吸收在最高价上方
+打跌色点，主动卖被吸收在最低价下方打涨色点。柱上没有主动买卖时不出点；不按价位找具体哪一档。
+**大单**（`big-trades`，照 ATAS Big Trades）：在主图上把量在最小量与最大量之间的成交画成气泡，画在成交价、柱的中线上，买方涨色、卖方跌色，
+直径从 12px 到 40px 随量的平方根变，里面写量（放不下不写）。图表包的柱上没有单笔成交，只有每根柱每个价位的成交，所以「一笔」是一根柱里一个价位
+上的一边：算法 `separate`（分开）把每个价位的主动买、主动卖各算一个，`cumulative`（合并）把每个价位的买卖合在一起算一个、颜色看哪边多（相等不画）。
+最小量 0 是自动：全部候选平均量的 5 倍。输出是 `StudyOutput.marks.bubbles`（`{ index, price, color, size, value?, shift? }`，`size` 是直径 CSS 像素；分开算法下同一价位的卖、买气泡 `shift` 为 -1 / 1，圆心往左 / 右挪半个直径，各占 K 线一边）。
+还没做 Auto Filter、Zones、时间过滤、告警。
+
+**成交量异动**（`volume-spike`，照 OpenMarket wrun 示例库的 Volume spike detector）：每根的成交量对它之前的 N 根（默认 20，不含这根自己）
+算 z-score（(量 − 均量) ÷ 标准差，标准差按总体算）；前面不够 N 根、或前 N 根的量全一样时没有值。z 到阈值（默认 2.5）的根在主图 K 线上方
+（或下方）打一个圆点、写 z（如 `3.2σ`）；副图画 z 柱，过阈值的柱用橙色，阈值画一条虚线；副图柱可以关掉（副图留着，只剩主图标记）。
 
 **集群统计**（`cluster-statistics`，照 ATAS Cluster Statistics）：图下一张表，每根柱一列，16 行可选（Ask、Bid、Delta、Delta/Volume、
 Session Delta、Session Delta/Volume、Max.Delta、Min.Delta、Delta Change、Volume、Volume/sec、Session Volume、Trades、Height、Time、

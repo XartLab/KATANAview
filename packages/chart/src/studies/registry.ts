@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { IndicatorsSync } from '@ixjb94/indicators'
 import type { Bar } from '../model/types'
+import { ABSORPTION } from './absorption'
 import { autoFibExtension, autoFibRetracement, autoKeyLevels, FIB_EXTRA, visibleAveragePrice } from './auto-levels'
+import { BIG_TRADES } from './big-trades'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
 import { divergences, lineCross, priceMaCross, signalShapes } from './crosses'
@@ -44,6 +46,7 @@ import {
   stochasticPercentile,
 } from './stochastics'
 import { VOLUME_PROFILE_STUDIES } from './volume-profile'
+import { volumeSpike } from './volume-spike'
 import {
   emptyOutput,
   type Plot,
@@ -1148,6 +1151,30 @@ export const STUDIES: readonly StudyDef[] = [
     },
   },
   {
+    id: 'volume-spike',
+    title: '成交量异动',
+    short: '量异动',
+    overlay: false,
+    precision: 2,
+    inputs: [
+      int('length', '回看根数', 20, 2, 500),
+      float('threshold', '阈值（z）', 2.5, 0.1, 10, 0.1),
+      {
+        key: 'position',
+        label: '标记位置',
+        type: 'enum',
+        default: 'above',
+        options: [
+          ['above', 'K 线上方'],
+          ['below', 'K 线下方'],
+        ],
+        legend: false,
+      },
+      { key: 'histogram', label: '副图画 z 柱', type: 'bool', default: true, legend: false },
+    ],
+    compute: (bars, inputs) => volumeSpike(bars, inputs, { spike: ORANGE, normal: MUTED, level: MUTED }),
+  },
+  {
     id: 'balance-of-power',
     title: '多空力量平衡',
     short: 'BOP',
@@ -1164,10 +1191,12 @@ export const STUDIES: readonly StudyDef[] = [
     },
   },
   ...DELTA_STUDIES,
+  ABSORPTION,
   DELTA_TURNAROUND,
   ...CLUSTER_STUDIES,
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
+  BIG_TRADES,
   INITIAL_BALANCE,
   DAILY_LINES,
   DYNAMIC_LEVELS,

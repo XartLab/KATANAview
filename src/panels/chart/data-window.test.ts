@@ -133,7 +133,7 @@ describe('数据窗口里的指标', () => {
       input({
         layers: [
           layer('b1', 'bollinger', { hidden: true }),
-          layer('x1', 'absorption'),
+          layer('x1', 'tape-patterns'),
           layer('t1', 'cluster-statistics'),
         ],
         values: values({ studies: [bollinger, study('t1', 't1', [])] }),

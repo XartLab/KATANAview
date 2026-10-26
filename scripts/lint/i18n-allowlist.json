@@ -4,6 +4,8 @@
   "packages/chart/src/primitives/bid-ask.ts",
   "packages/chart/src/primitives/high-low.ts",
   "packages/chart/src/primitives/prev-close.ts",
+  "packages/chart/src/studies/absorption.ts",
+  "packages/chart/src/studies/big-trades.ts",
   "packages/chart/src/studies/cluster-statistics.ts",
   "packages/chart/src/studies/clusters.ts",
   "packages/chart/src/studies/daily-lines.ts",
