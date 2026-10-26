@@ -3,7 +3,7 @@ import { useSelector } from '@tanstack/react-store'
 import { MessagesSquare } from 'lucide-react'
 import { useState } from 'react'
 import { agentClient, type AgentId } from '../../connections/agents'
-import { withBrief, type AliceClient, type AliceRequest, type AliceSession } from '../../connections/alice'
+import { withBrief, type AliceClient, type AliceSession } from '../../connections/alice'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
@@ -128,7 +128,6 @@ function LiveChat({
     : opening
       ? [{ kind: 'user', key: 'opening', text: opening }]
       : []
-  const request: AliceRequest | undefined = snapshot?.requests[0]
   const note = snapshot ? PHASE_NOTES[snapshot.phase] : '正在打开会话…'
   return (
     <ChatThread
@@ -148,8 +147,8 @@ function LiveChat({
               {live.error}
             </p>
           )}
-          {request && (
-            <RequestCard request={request} queued={(snapshot?.requests.length ?? 1) - 1} onRespond={live.respond} />
+          {snapshot && snapshot.requests.length > 0 && (
+            <RequestCard requests={snapshot.requests} onRespond={live.respond} />
           )}
         </>
       }

@@ -2,6 +2,7 @@
 import { useSelector } from '@tanstack/react-store'
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import type { AnalysisEnv } from '../../analysis/functions'
+import { sourceTableDefinition } from '../../analysis/cite-wiring'
 import { activeTool } from '../../analysis/tools'
 import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
 import { datasetCandidates, datasetProvider, knownDataset, sourceFor } from '../../connections/sources'
@@ -60,9 +61,16 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
         dispatch.current({ type: 'symbol', symbol })
       },
       dataset: (id) => datasetProvider(id, connections, choices),
+      // 来源角标的「打开原表」（#1069）：在这个面板旁边开一个只含这张表的分析组件面板，定义由我们生成、不经 Agent。
+      openTable: (dataset, params) =>
+        host.placePanel(ctx.instance.id, 'analysis', {
+          definition: JSON.stringify(
+            sourceTableDefinition(knownDataset(dataset)?.spec.name ?? dataset, dataset, params),
+          ),
+        }),
     }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
-    [connections, choices, service],
+    [connections, choices, service, host, ctx.instance.id],
   )
   // 输入控件的值：存在设置里的 JSON，建工具时读一次（AnalysisSurface 里和定义的默认值合并）；用户改了写回设置。
   const saved = useMemo(() => parseParams(ctx.settings.params), [ctx.settings.params])
