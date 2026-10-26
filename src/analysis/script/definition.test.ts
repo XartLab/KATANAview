@@ -89,3 +89,106 @@ describe('声明的词表', () => {
     expect(readWords([peek], { peek: 1, outputs: [{}, {}] }).problems).toEqual(['peek 要等于 outputs 的个数'])
   })
 })
+
+describe('隐藏槽、填充、水平线与水平区间', () => {
+  const inputs = [
+    { key: 'lower', title: '下界', type: 'int', default: 30 },
+    { key: 'upper', title: '上界', type: 'float', default: 70 },
+    { key: 'on', title: '开', type: 'bool', default: true },
+    { key: 'ma', title: '均线', type: 'enum', default: 'A', options: ['A', 'B'] },
+  ]
+  const outputs = [
+    { title: '上', kind: 'line', color: '#111111' },
+    { title: '下', kind: 'step', color: '#222222' },
+    { title: '隐', kind: 'none' },
+    { title: '柱', kind: 'histogram', color: '#333333' },
+  ]
+  const check = (extra: object) => parseScript(JSON.stringify({ ...ok, inputs, outputs, ...extra }))
+  const problems = (extra: object) => {
+    const result = check(extra)
+    return result.ok ? [] : result.problems
+  }
+
+  it('旧声明读出来没有新字段（只有原来的那几项）', () => {
+    const result = parseScript(JSON.stringify(ok))
+    expect(result.ok && Object.keys(result.definition).sort()).toEqual([
+      'inputs',
+      'outputs',
+      'overlay',
+      'source',
+      'title',
+    ])
+  })
+
+  it('none：可以不写 color，读成占位色；仍要 title', () => {
+    const result = check({})
+    expect(result.ok && result.definition.outputs[2]).toEqual({ title: '隐', kind: 'none', color: '#808080' })
+    expect(problems({ outputs: [{ kind: 'none' }] })[0]).toContain('输出 0 的 title')
+    expect(problems({ outputs: [{ title: 'x', kind: 'line' }] })[0]).toContain('输出 0 的 color')
+  })
+
+  it('fills：from、to 是 line、step、none 的槽，opacity 默认 0.15', () => {
+    const result = check({
+      fills: [
+        { from: 0, to: 2, color: '#123456' },
+        { from: 1, to: 0, color: '#123456', opacity: 0.5 },
+      ],
+    })
+    expect(result.ok && result.definition.fills).toEqual([
+      { from: 0, to: 2, color: '#123456', opacity: 0.15 },
+      { from: 1, to: 0, color: '#123456', opacity: 0.5 },
+    ])
+  })
+
+  it('fills 不合规的点名字段：序号越界、槽的画法不对、没有颜色、透明度越界、超过 8 个', () => {
+    const fill = { from: 0, to: 1, color: '#123456' }
+    expect(problems({ fills: [{ ...fill, from: 9 }] })[0]).toContain('fills[0].from')
+    expect(problems({ fills: [{ ...fill, to: 3 }] })[0]).toContain('fills[0].to')
+    expect(problems({ fills: [fill, { ...fill, from: 1.5 }] })[0]).toContain('fills[1].from')
+    expect(problems({ fills: [{ from: 0, to: 1 }] })[0]).toContain('fills[0].color')
+    expect(problems({ fills: [{ ...fill, opacity: 2 }] })[0]).toContain('fills[0].opacity')
+    expect(problems({ fills: Array.from({ length: 9 }, () => fill) })[0]).toContain('fills 要是最多 8 项')
+    expect(problems({ fills: 'x' })[0]).toContain('fills 要是最多 8 项')
+  })
+
+  it('levels：值是数或 @key（指向 int、float 参数）；dashed 要是布尔', () => {
+    const result = check({
+      levels: [
+        { value: 50, color: '#123456' },
+        { value: '@upper', color: '#123456', dashed: true },
+      ],
+    })
+    expect(result.ok && result.definition.levels).toEqual([
+      { value: 50, color: '#123456', dashed: false },
+      { value: '@upper', color: '#123456', dashed: true },
+    ])
+    expect(problems({ levels: [{ value: 1, color: '#123456', dashed: 'yes' }] })[0]).toContain('levels[0].dashed')
+  })
+
+  it('@key 指向 bool、enum、不存在的参数，或只是个字符串时报错并点名字段', () => {
+    for (const value of ['@on', '@ma', '@nope', 'x', '@']) {
+      const found = problems({ levels: [{ value, color: '#123456' }] })
+      expect(found, value).toHaveLength(1)
+      expect(found[0]).toContain('levels[0].value')
+    }
+    expect(problems({ levels: Array.from({ length: 9 }, () => ({ value: 1, color: '#123456' })) })[0]).toContain(
+      'levels 要是最多 8 项',
+    )
+  })
+
+  it('level_bands：from、to 同 levels 的 value，opacity 默认 0.1，最多 4 个', () => {
+    const result = check({ level_bands: [{ from: '@lower', to: '@upper', color: '#123456' }] })
+    expect(result.ok && result.definition.level_bands).toEqual([
+      { from: '@lower', to: '@upper', color: '#123456', opacity: 0.1 },
+    ])
+    expect(problems({ level_bands: [{ from: '@on', to: 70, color: '#123456' }] })[0]).toContain('level_bands[0].from')
+    expect(problems({ level_bands: [{ from: 30, to: '@nope', color: '#123456' }] })[0]).toContain('level_bands[0].to')
+    const band = { from: 30, to: 70, color: '#123456' }
+    expect(problems({ level_bands: Array.from({ length: 5 }, () => band) })[0]).toContain('level_bands 要是最多 4 项')
+  })
+
+  it('参数的键不能占颜色参数的开头（fill_、level_、lband_ 与 color_）', () => {
+    for (const key of ['fill_a', 'level_a', 'lband_a', 'color_a'])
+      expect(problems({ inputs: [{ key, title: 'k', type: 'int', default: 1 }] }), key).toHaveLength(1)
+  })
+})

@@ -189,6 +189,10 @@ msgstr "{label} date"
 msgid "{label}的时刻"
 msgstr "{label} time"
 
+#: src/analysis/script/definition.ts
+msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
+msgstr "{name} must be a list of at most {max} items, each an object"
+
 #. placeholder {0}: basisText(state)
 #. placeholder {0}: state.text
 #: src/panels/journal/trip-excursion-view.ts
@@ -289,6 +293,22 @@ msgstr "{where}: the standard dataset has no parameter {detail}"
 msgid "{where}：标准数据集里没有字段 {detail}"
 msgstr "{where}: the standard dataset has no field {detail}"
 
+#: src/analysis/script/definition.ts
+msgid "{where}.{field} 要是数，或 \"@参数key\"（key 要是 inputs 里 int 或 float 的参数）"
+msgstr "{where}.{field} must be a number, or \"@key\" naming an int or float input in inputs"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.color 要是 #rrggbb 形式的颜色（如 #e85a12）"
+msgstr "{where}.color must be a #rrggbb color (e.g. #e85a12)"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.dashed 要是 true 或 false"
+msgstr "{where}.dashed must be true or false"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.opacity 要是 0 到 1 的数（默认 {fallback}）"
+msgstr "{where}.opacity must be a number from 0 to 1 (default {fallback})"
+
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "「{0}」的新名字"
@@ -345,6 +365,10 @@ msgstr "Indicator script from the agent"
 #: src/shell/TrialBar.tsx
 msgid "Agent 试穿"
 msgstr "Agent preview"
+
+#: src/analysis/script/definition.ts
+msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
+msgstr "fills[{index}].{field} must be the index of an output in outputs whose kind is one of {kinds}"
 
 #: src/connections/custom-sources.ts
 msgid "id {detail} 是内置数据源的，换一个"
@@ -1059,8 +1083,8 @@ msgid "参数 {index} 的 default 要是整数"
 msgstr "Input {index}: default must be an integer"
 
 #: src/analysis/script/definition.ts
-msgid "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_ 开头）"
-msgstr "Input {index}: key must be a unique name (starts with a letter, up to 24 letters, digits or underscores, not starting with color_)"
+msgid "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_、fill_、level_、lband_ 开头）"
+msgstr "Input {index}: key must be a unique name (starts with a letter, up to 24 letters, digits or underscores, not starting with color_, fill_, level_ or lband_)"
 
 #: src/analysis/script/definition.ts
 msgid "参数 {index} 的 min、max、step 要是数，min 不大于 max，step 大于 0"
@@ -1338,6 +1362,10 @@ msgstr "Vertical"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "基线"
 msgstr "Baseline"
+
+#: src/analysis/script/study.ts
+msgid "填充 {n} 的颜色"
+msgstr "Fill {n} color"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "填止损价，或者关掉止损"
@@ -2592,9 +2620,17 @@ msgstr "Compared symbols"
 msgid "水平"
 msgstr "Horizontal"
 
+#: src/analysis/script/study.ts
+msgid "水平区间 {n} 的颜色"
+msgstr "Level band {n} color"
+
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "水平线"
 msgstr "Horizontal line"
+
+#: src/analysis/script/study.ts
+msgid "水平线 {n} 的颜色"
+msgstr "Level {n} color"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "没人用"

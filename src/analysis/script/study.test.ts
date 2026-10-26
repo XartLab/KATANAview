@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import type { ScriptDefinition } from './definition'
+import { parseScript, type ScriptDefinition } from './definition'
+import { BOLLINGER_SCRIPT, RSI_SCRIPT } from './golden-scripts'
 import { inputValues, studyInputs, toOutput } from './study'
+
+const parsed = (script: object): ScriptDefinition => {
+  const check = parseScript(JSON.stringify(script))
+  if (!check.ok) throw new Error(check.problems.join('; '))
+  return check.definition
+}
 
 const definition: ScriptDefinition = {
   title: 't',
@@ -30,7 +37,9 @@ describe('脚本输出 → 图表引擎的输出', () => {
   })
 
   it('换了颜色就用新颜色画', () => {
-    const output = toOutput(definition, [new Float64Array([1]), new Float64Array([2])], ['#aaaaaa', '#bbbbbb'])
+    const output = toOutput(definition, [new Float64Array([1]), new Float64Array([2])], {
+      outputs: ['#aaaaaa', '#bbbbbb'],
+    })
     expect(output.plots[0].color).toBe('#aaaaaa')
     expect(output.marks?.dots?.[0].color).toBe('#bbbbbb')
   })
@@ -60,5 +69,83 @@ describe('脚本参数 → 引擎参数与递给脚本的数', () => {
   it('bool 是 1 或 0，enum 是选项的序号，没给的用默认', () => {
     expect([...inputValues(withInputs, { length: 50, fill: false, ma: 'SMA' })]).toEqual([50, 0, 0])
     expect([...inputValues(withInputs, {})]).toEqual([20, 1, 1])
+  })
+})
+
+describe('旧声明的翻译不变', () => {
+  it('只用旧画法的声明：输出与扩词之前逐字段相同（没有多出的字段）', () => {
+    const output = toOutput(definition, [new Float64Array([1, Number.NaN, 3]), new Float64Array([Number.NaN, 9, 2])])
+    expect(output).toStrictEqual({
+      plots: [{ key: 'o0', title: 'Line', kind: 'histogram', color: '#111111', values: [1, null, 3] }],
+      bands: [],
+      levels: [],
+      levelBands: [],
+      marks: {
+        dots: [
+          { index: 1, price: 9, color: '#222222', size: 7 },
+          { index: 2, price: 2, color: '#222222', size: 7 },
+        ],
+      },
+    })
+    expect(studyInputs(definition).map((input) => input.key)).toEqual(['color_0', 'color_1'])
+  })
+})
+
+describe('隐藏槽、填充、水平线与水平区间 → 引擎的输出', () => {
+  const bollinger = parsed(BOLLINGER_SCRIPT)
+  const rsi = parsed(RSI_SCRIPT)
+
+  it('布林带：上下轨之间一条带，颜色按透明度合成 rgba', () => {
+    const output = toOutput(bollinger, [
+      new Float64Array([12, 13]),
+      new Float64Array([10, 11]),
+      new Float64Array([8, Number.NaN]),
+    ])
+    expect(output.plots.map((plot) => plot.key)).toEqual(['o0', 'o1', 'o2'])
+    expect(output.bands).toEqual([{ upper: 'o0', lower: 'o2', color: 'rgba(41,98,255,0.15)' }])
+    expect(output.plots[2].values).toEqual([8, null])
+    expect(output.anchors).toBeUndefined()
+  })
+
+  it('none 槽不画、不进图例，被填充用到时进 anchors 当边', () => {
+    const hidden = parsed({
+      ...BOLLINGER_SCRIPT,
+      outputs: [BOLLINGER_SCRIPT.outputs[0], { title: '隐', kind: 'none' }, { title: '没用到', kind: 'none' }],
+      fills: [{ from: 0, to: 1, color: '#ff0000', opacity: 0.4 }],
+    })
+    const output = toOutput(hidden, [new Float64Array([5]), new Float64Array([3]), new Float64Array([1])])
+    expect(output.plots.map((plot) => plot.key)).toEqual(['o0'])
+    expect(output.anchors?.map((plot) => [plot.key, plot.values])).toEqual([['o1', [3]]])
+    expect(output.bands).toEqual([{ upper: 'o0', lower: 'o1', color: 'rgba(255,0,0,0.4)' }])
+    expect(studyInputs(hidden).map((input) => input.key)).toEqual(['length', 'mult', 'color_0', 'fill_0'])
+  })
+
+  it('RSI：水平线与水平区间的值取参数当前的值，改了参数就跟着动', () => {
+    const column = [new Float64Array([50])]
+    const byDefault = toOutput(rsi, column)
+    expect(byDefault.levels).toEqual([
+      { value: 30, color: '#787b86', dashed: true },
+      { value: 70, color: '#787b86', dashed: true },
+    ])
+    expect(byDefault.levelBands).toEqual([{ from: 30, to: 70, color: 'rgba(126,87,194,0.1)' }])
+    const moved = toOutput(rsi, column, {}, { upper: 80 })
+    expect(moved.levels.map((level) => level.value)).toEqual([30, 80])
+    expect(moved.levelBands[0]).toMatchObject({ from: 30, to: 80 })
+  })
+
+  it('样式页：填充 fill_k、水平线 level_k、水平区间 lband_k 各一个 color 参数，改了颜色就用新的', () => {
+    const keys = (definition: ScriptDefinition) =>
+      studyInputs(definition)
+        .filter((input) => input.type === 'color')
+        .map((input) => input.key)
+    expect(keys(bollinger)).toEqual(['color_0', 'color_1', 'color_2', 'fill_0'])
+    expect(keys(rsi)).toEqual(['color_0', 'level_0', 'level_1', 'lband_0'])
+    const output = toOutput(rsi, [new Float64Array([50])], { levels: ['#ff0000', '#00ff00'], bands: ['#0000ff'] })
+    expect(output.levels.map((level) => level.color)).toEqual(['#ff0000', '#00ff00'])
+    expect(output.levelBands[0].color).toBe('rgba(0,0,255,0.1)')
+    expect(
+      toOutput(bollinger, [new Float64Array([2]), new Float64Array([1]), new Float64Array([0])], { fills: ['#00ff00'] })
+        .bands[0].color,
+    ).toBe('rgba(0,255,0,0.15)')
   })
 })

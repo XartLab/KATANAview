@@ -2,7 +2,15 @@
 import type { Bar, StudyDef, StudyInput, StudyInputs, StudyOutput } from '@katanaview/chart'
 import { t } from '@lingui/core/macro'
 import { runInWorker } from './client'
-import { outputColorKey, parseScript, type ScriptDefinition } from './definition'
+import {
+  fillColorKey,
+  levelBandColorKey,
+  levelColorKey,
+  outputColorKey,
+  parseScript,
+  type ScriptBound,
+  type ScriptDefinition,
+} from './definition'
 import { BAR_FIELDS } from './protocol'
 
 // 指标脚本 → 图表引擎的指标（决策记录 0036）。引擎的 compute 是同步的，脚本在 Worker 里算：
@@ -77,14 +85,72 @@ export function studyInputs(definition: ScriptDefinition): StudyInput[] {
       step: input.step,
     }
   })
-  const colors = definition.outputs.map((output, index): StudyInput => ({
-    key: outputColorKey(index),
-    label: t`${output.title} 的颜色`,
-    type: 'color',
-    default: output.color,
-    legend: false,
-  }))
-  return [...declared, ...colors]
+  // none 的输出不画，没有颜色可改。
+  const colors = definition.outputs.flatMap((output, index): StudyInput[] =>
+    output.kind === 'none'
+      ? []
+      : [
+          {
+            key: outputColorKey(index),
+            label: t`${output.title} 的颜色`,
+            type: 'color',
+            default: output.color,
+            legend: false,
+          },
+        ],
+  )
+  const extra = (key: (index: number) => string, items: readonly { color: string }[], label: (n: number) => string) =>
+    items.map((item, index): StudyInput => ({
+      key: key(index),
+      label: label(index + 1),
+      type: 'color',
+      default: item.color,
+      legend: false,
+    }))
+  return [
+    ...declared,
+    ...colors,
+    ...extra(fillColorKey, definition.fills ?? [], (n) => t`填充 ${n} 的颜色`),
+    ...extra(levelColorKey, definition.levels ?? [], (n) => t`水平线 ${n} 的颜色`),
+    ...extra(levelBandColorKey, definition.level_bands ?? [], (n) => t`水平区间 ${n} 的颜色`),
+  ]
+}
+
+/** 图层设置里各处的颜色：每个输出、填充、水平线、水平区间各一个（没改的是声明里的）。 */
+export type StudyColors = { outputs: string[]; fills: string[]; levels: string[]; bands: string[] }
+
+export const declaredColors = (definition: ScriptDefinition): StudyColors => ({
+  outputs: definition.outputs.map((output) => output.color),
+  fills: (definition.fills ?? []).map((fill) => fill.color),
+  levels: (definition.levels ?? []).map((level) => level.color),
+  bands: (definition.level_bands ?? []).map((band) => band.color),
+})
+
+/** 图层参数里的颜色（不合规的、没有的按声明的）。 */
+export function currentColors(definition: ScriptDefinition, inputs: StudyInputs): StudyColors {
+  const pick = (key: string, fallback: string) => String(inputs[key] ?? fallback)
+  const declared = declaredColors(definition)
+  return {
+    outputs: declared.outputs.map((color, index) => pick(outputColorKey(index), color)),
+    fills: declared.fills.map((color, index) => pick(fillColorKey(index), color)),
+    levels: declared.levels.map((color, index) => pick(levelColorKey(index), color)),
+    bands: declared.bands.map((color, index) => pick(levelBandColorKey(index), color)),
+  }
+}
+
+/** #rrggbb + 不透明度 → rgba()（引擎的带与区间的颜色直接就是画布的 fillStyle）。 */
+export function withOpacity(color: string, opacity: number): string {
+  const value = Number.parseInt(color.slice(1), 16)
+  return `rgba(${(value >> 16) & 255},${(value >> 8) & 255},${value & 255},${opacity})`
+}
+
+/** 水平线、水平区间的边：数原样，"@key" 取参数当前的值（没有就用声明的默认）；取不到数是 null（不画）。 */
+export function resolveBound(definition: ScriptDefinition, bound: ScriptBound, inputs: StudyInputs): number | null {
+  if (typeof bound === 'number') return bound
+  const key = bound.slice(1)
+  const declared = definition.inputs.find((input) => input.key === key)
+  const value = inputs[key] ?? declared?.default
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
 /** 参数的值 → 递给脚本的数（声明的先后）：bool 是 1 或 0，enum 是选中项在 options 里的序号。 */
@@ -97,31 +163,63 @@ export function inputValues(definition: ScriptDefinition, inputs: StudyInputs): 
   })
 }
 
-/** Worker 交回的每个槽一列 → 引擎的输出：线类画成 Plot，marker 是那一根、值所在价格处的圆点。colors 是每个槽的颜色。 */
+/**
+ * Worker 交回的每个槽一列 → 引擎的输出：线类画成 Plot，marker 是那一根、值所在价格处的圆点，none 是只给填充当边的 anchors；
+ * 再加上声明的填充（bands）、水平线与水平区间。colors 没给的项用声明里的颜色；inputs 给 "@key" 的水平线取值。
+ */
 export function toOutput(
   definition: ScriptDefinition,
   columns: readonly Float64Array[],
-  colors: readonly string[] = definition.outputs.map((output) => output.color),
+  colors: Partial<StudyColors> = {},
+  inputs: StudyInputs = {},
 ): StudyOutput {
+  const palette = { ...declaredColors(definition), ...colors }
   const output: StudyOutput = { plots: [], bands: [], levels: [], levelBands: [] }
   const dots: NonNullable<NonNullable<StudyOutput['marks']>['dots']> = []
+  const anchors: StudyOutput['plots'] = []
+  const series = (index: number) => Array.from(columns[index], (value) => (Number.isFinite(value) ? value : null))
   definition.outputs.forEach((slot, index) => {
     const column = columns[index]
     if (!column) return
-    const color = colors[index] ?? slot.color
+    const color = palette.outputs[index] ?? slot.color
+    if (slot.kind === 'none') {
+      anchors.push({ key: `o${index}`, title: slot.title, kind: 'line', color, values: series(index) })
+      return
+    }
     if (slot.kind === 'marker') {
       column.forEach((price, bar) => {
         if (Number.isFinite(price)) dots.push({ index: bar, price, color, size: 7 })
       })
       return
     }
-    output.plots.push({
-      key: `o${index}`,
-      title: slot.title,
-      kind: slot.kind,
-      color,
-      values: Array.from(column, (value) => (Number.isFinite(value) ? value : null)),
+    output.plots.push({ key: `o${index}`, title: slot.title, kind: slot.kind, color, values: series(index) })
+  })
+  const fills = definition.fills ?? []
+  fills.forEach((fill, index) => {
+    output.bands.push({
+      upper: `o${fill.from}`,
+      lower: `o${fill.to}`,
+      color: withOpacity(palette.fills[index] ?? fill.color, fill.opacity),
     })
+  })
+  // 只留填充用到的 none 槽，别的不画也不用带着。
+  const used = new Set(fills.flatMap((fill) => [`o${fill.from}`, `o${fill.to}`]))
+  const edges = anchors.filter((plot) => used.has(plot.key))
+  if (edges.length > 0) output.anchors = edges
+  ;(definition.levels ?? []).forEach((level, index) => {
+    const value = resolveBound(definition, level.value, inputs)
+    if (value !== null)
+      output.levels.push({
+        value,
+        color: palette.levels[index] ?? level.color,
+        ...(level.dashed ? { dashed: true } : {}),
+      })
+  })
+  ;(definition.level_bands ?? []).forEach((band, index) => {
+    const from = resolveBound(definition, band.from, inputs)
+    const to = resolveBound(definition, band.to, inputs)
+    if (from !== null && to !== null)
+      output.levelBands.push({ from, to, color: withOpacity(palette.bands[index] ?? band.color, band.opacity) })
   })
   if (dots.length > 0) output.marks = { dots }
   return output
@@ -185,10 +283,19 @@ export function scriptStudy(text: string): StudyDef | null {
   /** 算好的列按这组颜色画；K 线换了一段（往左补了历史、换了品种）时旧结果的位置对不上，不画，只是右边多了或变了最后几根时先画旧的。 */
   const draw = (entry: Entry, bars: readonly Bar[], inputs: StudyInputs): StudyOutput => {
     if (!entry.columns || entry.firstTime !== (bars[0]?.time ?? null)) return empty()
-    const colors = definition.outputs.map((output, index) => String(inputs[outputColorKey(index)] ?? output.color))
-    const colorsKey = colors.join(',')
+    const colors = currentColors(definition, inputs)
+    // 水平线、水平区间绑的参数改了值，entry 本来就换了一份（按参数的值各存一份），这里再把解出来的值放进键里更稳。
+    const bounds = [
+      ...(definition.levels ?? []).map((level) => [level.value]),
+      ...(definition.level_bands ?? []).map((band) => [band.from, band.to]),
+    ]
+      .flat()
+      .map((bound) => resolveBound(definition, bound, inputs))
+    const colorsKey = [colors.outputs, colors.fills, colors.levels, colors.bands, bounds]
+      .map((part) => part.join(','))
+      .join('|')
     if (!entry.output || entry.colors !== colorsKey) {
-      entry.output = toOutput(definition, entry.columns, colors)
+      entry.output = toOutput(definition, entry.columns, colors, inputs)
       entry.colors = colorsKey
     }
     return entry.output

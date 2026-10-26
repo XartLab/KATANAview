@@ -7,10 +7,18 @@ import { t } from '@lingui/core/macro'
 /** 指标脚本图层的 ref：定义文本存在图层的 script 上（图表面板与对话里的脚本卡共用）。 */
 export const SCRIPT_REF = 'script'
 
-export const OUTPUT_KINDS = ['line', 'step', 'histogram', 'columns', 'circles', 'marker'] as const
+export const OUTPUT_KINDS = ['line', 'step', 'histogram', 'columns', 'circles', 'marker', 'none'] as const
 export type OutputKind = (typeof OUTPUT_KINDS)[number]
 
+/** color：none 不画，可以不写（读成中性灰，样式页也不列它）。 */
 export type ScriptOutput = { title: string; kind: OutputKind; color: string }
+
+/** 两线之间的填充（照 Pine 的 fill）：from、to 是 outputs 的序号，只能是 line、step、none 的槽。 */
+export type ScriptFill = { from: number; to: number; color: string; opacity: number }
+/** 水平线的值与水平区间的边：数，或 "@参数key"（指向 int、float 参数，翻译时用它当前的值）。 */
+export type ScriptBound = number | string
+export type ScriptLevel = { value: ScriptBound; color: string; dashed: boolean }
+export type ScriptLevelBand = { from: ScriptBound; to: ScriptBound; color: string; opacity: number }
 
 export const INPUT_TYPES = ['int', 'float', 'bool', 'enum'] as const
 export type InputType = (typeof INPUT_TYPES)[number]
@@ -31,6 +39,10 @@ export type ScriptDefinition = {
   /** 第 i 个是 `out(i, 值)` 的那个槽。 */
   outputs: ScriptOutput[]
   inputs: ScriptInput[]
+  /** 下面三项没写时是 undefined（旧声明读出来跟以前一字不差）。 */
+  fills?: ScriptFill[]
+  levels?: ScriptLevel[]
+  level_bands?: ScriptLevelBand[]
   source: string
 }
 
@@ -39,18 +51,34 @@ export type ScriptCheck = { ok: true; definition: ScriptDefinition } | { ok: fal
 export const MAX_SCRIPT_CHARS = 32_000
 export const MAX_OUTPUTS = 16
 export const MAX_INPUTS = 16
+export const MAX_FILLS = 8
+export const MAX_LEVELS = 8
+export const MAX_LEVEL_BANDS = 4
+const FILL_OPACITY = 0.15
+const LEVEL_BAND_OPACITY = 0.1
+/** 填充的边只能是这几种槽：画成线的，或不画的（none）。 */
+const FILL_EDGES: readonly OutputKind[] = ['line', 'step', 'none']
 const MAX_TITLE = 64
 const UNBOUNDED = 1e9
 const MAX_OPTIONS = 16
-// 参数的键存进图层的参数表（键最长 32、字符串值最长 32，见 panels/kit/config.ts 的 isLayerParams）；color_ 开头的留给输出的颜色。
+// 参数的键存进图层的参数表（键最长 32、字符串值最长 32，见 panels/kit/config.ts 的 isLayerParams）；下面这些开头的留给各处的颜色参数。
+const RESERVED_PREFIXES = ['color_', 'fill_', 'level_', 'lband_']
 const KEY = /^[a-z][a-z0-9_]{0,23}$/i
 const isOption = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= 32
 
 /** 第 index 个输出的颜色在图层参数表里的键（图层设置里改线的颜色，照 TradingView 的「样式」）。 */
 export const outputColorKey = (index: number) => `color_${index}`
+/** 第 index 个填充、水平线、水平区间的颜色键（同上，进图层设置的样式页）。 */
+export const fillColorKey = (index: number) => `fill_${index}`
+export const levelColorKey = (index: number) => `level_${index}`
+export const levelBandColorKey = (index: number) => `lband_${index}`
 // 颜色只收 #rrggbb：图层设置里的取色器只认这一种（改线的颜色时从它开始）。
 const COLOR = /^#[0-9a-f]{6}$/i
+
+const isColor = (value: unknown): value is string => typeof value === 'string' && COLOR.test(value)
+/** none 的输出没写颜色时的占位（不画，也不进样式页）。 */
+const NONE_COLOR = '#808080'
 
 const isTitle = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= MAX_TITLE
@@ -74,6 +102,43 @@ export type DefinitionWord = {
   read: (raw: unknown, record: Record<string, unknown>) => WordRead<unknown>
 }
 
+const asRecord = (value: unknown): Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
+
+/** 可不写的清单词：没写是 undefined（items 为空、没有报错）；写了要是最多 max 项、每项是对象的数组。 */
+function readList(name: string, raw: unknown, max: number): { items?: Record<string, unknown>[]; problems: string[] } {
+  if (raw === undefined) return { problems: [] }
+  if (!Array.isArray(raw) || raw.length > max || raw.some((item) => asRecord(item) !== item))
+    return { problems: [t`${name} 要是最多 ${max} 项的清单，每项是一个对象`] }
+  return { items: raw as Record<string, unknown>[], problems: [] }
+}
+
+function readColor(raw: unknown, where: string, problems: string[]): string {
+  if (isColor(raw)) return raw
+  problems.push(t`${where}.color 要是 #rrggbb 形式的颜色（如 #e85a12）`)
+  return NONE_COLOR
+}
+
+function readOpacity(raw: unknown, fallback: number, where: string, problems: string[]): number {
+  if (raw === undefined) return fallback
+  if (typeof raw === 'number' && raw >= 0 && raw <= 1) return raw
+  problems.push(t`${where}.opacity 要是 0 到 1 的数（默认 ${fallback}）`)
+  return fallback
+}
+
+/** 数，或 "@key"：key 要是 inputs 里 int 或 float 的参数（bool、enum 和没有的 key 都不行）。 */
+function readBound(raw: unknown, field: string, where: string, record: Record<string, unknown>, problems: string[]) {
+  if (typeof raw === 'number' && Number.isFinite(raw)) return raw
+  if (typeof raw === 'string' && raw.startsWith('@')) {
+    const key = raw.slice(1)
+    const inputs = Array.isArray(record.inputs) ? record.inputs : []
+    const target = inputs.map(asRecord).find((input) => input.key === key)
+    if (target?.type === 'int' || target?.type === 'float') return raw
+  }
+  problems.push(t`${where}.${field} 要是数，或 "@参数key"（key 要是 inputs 里 int 或 float 的参数）`)
+  return 0
+}
+
 /* oxlint-disable katana-i18n/no-cjk-literal -- note 是发给 Agent 的格式说明、不是界面文案（同 agent-guide.ts），不随界面语言变 */
 export const OUTPUT_WORDS: readonly OutputWord[] = [
   {
@@ -88,7 +153,7 @@ export const OUTPUT_WORDS: readonly OutputWord[] = [
   {
     name: 'kind',
     kinds: 'all',
-    note: `画法，${OUTPUT_KINDS.join('|')}（marker 在有值的那根上画一个点）`,
+    note: `画法，${OUTPUT_KINDS.join('|')}（marker 在有值的那根上画一个点；none 不画、不进图例，只当数据给 fills 当边）`,
     read: (raw, { index }) =>
       OUTPUT_KINDS.includes(raw as OutputKind)
         ? { value: raw, problems: [] }
@@ -97,11 +162,13 @@ export const OUTPUT_WORDS: readonly OutputWord[] = [
   {
     name: 'color',
     kinds: 'all',
-    note: '颜色，#rrggbb',
-    read: (raw, { index }) =>
-      typeof raw === 'string' && COLOR.test(raw)
-        ? { value: raw, problems: [] }
-        : { problems: [t`输出 ${index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）`] },
+    note: '颜色，#rrggbb（kind 是 none 时不用，可以不写）',
+    read: (raw, { index, outputs }) => {
+      if (isColor(raw)) return { value: raw, problems: [] }
+      if (raw === undefined && (outputs[index] as { kind?: unknown } | undefined)?.kind === 'none')
+        return { value: NONE_COLOR, problems: [] }
+      return { problems: [t`输出 ${index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）`] }
+    },
   },
 ]
 
@@ -160,6 +227,78 @@ export const DEFINITION_WORDS: readonly DefinitionWord[] = [
       return { value, problems }
     },
   },
+  {
+    name: 'fills',
+    note:
+      `两线之间的填充（可不写），最多 ${MAX_FILLS} 个；每个 { "from", "to"（outputs 的序号，只能是 ${FILL_EDGES.join('、')} 的槽）, ` +
+      `"color"（#rrggbb）, "opacity"?（0 到 1，默认 ${FILL_OPACITY}） }。颜色在图层设置的样式页里改`,
+    read: (raw, record) => {
+      const list = readList('fills', raw, MAX_FILLS)
+      if (!list.items) return { problems: list.problems }
+      const outputs = Array.isArray(record.outputs) ? record.outputs : []
+      const problems = list.problems
+      const value = list.items.map((item, index): ScriptFill => {
+        const edge = (field: 'from' | 'to') => {
+          const slot = item[field]
+          const kind = typeof slot === 'number' ? (outputs[slot] as { kind?: unknown } | undefined)?.kind : undefined
+          if (!FILL_EDGES.includes(kind as OutputKind)) {
+            const kinds = FILL_EDGES.join(', ')
+            problems.push(t`fills[${index}].${field} 要是 outputs 里 ${kinds} 的那个输出的序号`)
+          }
+          return slot as number
+        }
+        const from = edge('from')
+        const to = edge('to')
+        const color = readColor(item.color, `fills[${index}]`, problems)
+        const opacity = readOpacity(item.opacity, FILL_OPACITY, `fills[${index}]`, problems)
+        return { from, to, color, opacity }
+      })
+      return { value, problems }
+    },
+  },
+  {
+    name: 'levels',
+    note:
+      `水平线（可不写），最多 ${MAX_LEVELS} 条；每条 { "value"（数，或 "@参数key"：指向 int、float 参数，图层设置里改它线就跟着动）, ` +
+      '"color"（#rrggbb）, "dashed"?（true 画虚线） }。颜色在样式页里改',
+    read: (raw, record) => {
+      const list = readList('levels', raw, MAX_LEVELS)
+      if (!list.items) return { problems: list.problems }
+      const problems = list.problems
+      const value = list.items.map((item, index): ScriptLevel => {
+        const where = `levels[${index}]`
+        const dashed = item.dashed === undefined ? false : item.dashed
+        if (typeof dashed !== 'boolean') problems.push(t`${where}.dashed 要是 true 或 false`)
+        return {
+          value: readBound(item.value, 'value', where, record, problems),
+          color: readColor(item.color, where, problems),
+          dashed: dashed === true,
+        }
+      })
+      return { value, problems }
+    },
+  },
+  {
+    name: 'level_bands',
+    note:
+      `水平区间（可不写，如 RSI 的 30 到 70 涂一块底色），最多 ${MAX_LEVEL_BANDS} 个；每个 { "from", "to"（都是数，或 "@参数key"，同 levels 的 value）, ` +
+      `"color"（#rrggbb）, "opacity"?（0 到 1，默认 ${LEVEL_BAND_OPACITY}） }。颜色在样式页里改`,
+    read: (raw, record) => {
+      const list = readList('level_bands', raw, MAX_LEVEL_BANDS)
+      if (!list.items) return { problems: list.problems }
+      const problems = list.problems
+      const value = list.items.map((item, index): ScriptLevelBand => {
+        const where = `level_bands[${index}]`
+        return {
+          from: readBound(item.from, 'from', where, record, problems),
+          to: readBound(item.to, 'to', where, record, problems),
+          color: readColor(item.color, where, problems),
+          opacity: readOpacity(item.opacity, LEVEL_BAND_OPACITY, where, problems),
+        }
+      })
+      return { value, problems }
+    },
+  },
 ]
 /* oxlint-enable katana-i18n/no-cjk-literal */
 
@@ -173,7 +312,7 @@ export function readWords(
   for (const word of words) {
     const result = word.read(record[word.name], record)
     problems.push(...result.problems)
-    read[word.name] = result.value
+    if (result.value !== undefined) read[word.name] = result.value
   }
   return { read, problems }
 }
@@ -199,9 +338,14 @@ function checkInputs(value: unknown, problems: string[]): ScriptInput[] {
     const item = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
     const before = problems.length
     const key = item.key
-    if (typeof key !== 'string' || !KEY.test(key) || key.startsWith('color_') || seen.has(key))
+    if (
+      typeof key !== 'string' ||
+      !KEY.test(key) ||
+      RESERVED_PREFIXES.some((prefix) => key.startsWith(prefix)) ||
+      seen.has(key)
+    )
       problems.push(
-        t`参数 ${index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_ 开头）`,
+        t`参数 ${index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_、fill_、level_、lband_ 开头）`,
       )
     else seen.add(key)
     if (!isTitle(item.title)) problems.push(t`参数 ${index} 的 title 要是 1 到 ${MAX_TITLE} 个字的名字`)

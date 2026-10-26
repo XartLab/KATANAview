@@ -30,7 +30,7 @@ export function scriptGuide(): string {
   cached = [
     '[KATANA 指标脚本]',
     '用户要在图表上画自己的指标、信号或标记时，在回复里交一个指标脚本：一个语言标成 ' +
-      `${SCRIPT_FENCE} 的代码块，内容是一份 JSON { "title", "overlay"?, "inputs"?, "outputs", "source" }。` +
+      `${SCRIPT_FENCE} 的代码块，内容是一份 JSON { "title", "overlay"?, "inputs"?, "outputs", "fills"?, "levels"?, "level_bands"?, "source" }。` +
       '用户在卡片上点「加到图上」后，它变成图表上的一个图层，按图上的 K 线逐根算。',
     '规则：',
     '- source 是 AssemblyScript（TypeScript 的子集，编译成 WebAssembly），写成 JSON 字符串（换行写 \\n）。',
@@ -43,7 +43,7 @@ export function scriptGuide(): string {
     'outputs 里每一项的词：',
     ...OUTPUT_WORDS.map((word) => `- ${word.name}${applies(word)}：${word.note}`),
     '其他：',
-    '- 用户在图层设置里调参数、改每条线的颜色，图上跟着重算。',
+    '- 用户在图层设置里调参数、改每条线、填充、水平线与水平区间的颜色，图上跟着重算（只改颜色不重跑脚本）。',
     `- 整份 JSON 最多 ${MAX_SCRIPT_CHARS} 个字；内存最多 4 MiB，跑一遍超过 2 秒就停掉。`,
     '- 脚本只画图，不下单、不改账户。一次只交一个代码块，代码块外用一两句话说明它画什么。',
     '例子：',
