@@ -4,7 +4,7 @@ import { Button } from '../../ui/Button'
 import { DataTable } from '../kit/DataTable'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
+import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { PendingNotice } from '../ledger-tables/PendingNotice'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import {
@@ -55,7 +55,7 @@ export function TradesBody({ ctx }: { ctx: PanelContext }) {
     <LedgerFrame ctx={ctx}>
       <PendingNotice ctx={ctx} count={pendingTrades} />
       {accounts.length === 0 ? (
-        <NoAccounts ctx={ctx} />
+        <NoAccountsHint />
       ) : rows.length === 0 ? (
         <PanelState
           title="还没有成交"

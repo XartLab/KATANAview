@@ -81,12 +81,18 @@ const cellsOf = async (page: Page, row: number) =>
 const headers = async (page: Page) =>
   clean(await grid(page).getByRole('columnheader').allInnerTexts()).map((text) => text.replace(/\s*[▲▼↑↓]$/, ''))
 
-test('trade-tables-empty: 没有账户时说清楚，两个入口各自打开对话框', async ({ page }) => {
-  for (const kind of ['accounts', 'positions', 'orders', 'trades']) {
+test('trade-tables-empty: 没有账户时账户表给两个入口，其余表只写一行提示、不放按钮', async ({ page }) => {
+  const hint = '还没有账户，先在账户面板补录成交或导入 CSV'
+  for (const kind of ['positions', 'orders', 'trades']) {
     await openPanel(page, { kind, symbol: null, connect: false, width: 760, height: 320 })
-    await expect(page.getByText('还没有账户')).toBeVisible()
+    await expect(page.getByRole('heading', { name: hint })).toBeVisible()
+    await expect(page.locator('.kc-panel-state').getByRole('button')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^(补录成交|导入 CSV)/ })).toHaveCount(0)
     await expect(grid(page)).toHaveCount(0)
   }
+  await openPanel(page, { kind: 'accounts', symbol: null, connect: false, width: 760, height: 320 })
+  await expect(page.getByRole('heading', { name: '还没有账户', exact: true })).toBeVisible()
+  await expect(grid(page)).toHaveCount(0)
   await page.getByRole('button', { name: /^补录成交/ }).click()
   await expect(page.getByRole('dialog', { name: '补录成交' })).toBeVisible()
   await page.keyboard.press('Escape')
