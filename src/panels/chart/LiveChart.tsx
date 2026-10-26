@@ -69,6 +69,10 @@ import { useLegendBox } from './legend-box'
 import { liveCharts } from './live-charts'
 import { useShowRange } from './use-show-range'
 import { HIT_PIXELS, hitsBar, hitsLastPriceLine } from './settings-hit'
+import { DrawingImageDialog } from './DrawingImageDialog'
+import { DrawingTableEdit } from './DrawingTableEdit'
+import { DrawingTextEdit } from './DrawingTextEdit'
+import { textHint } from './drawing-text'
 import { useDrawings, type ArmedDrawing } from './use-drawings'
 import { useGroupSync } from './use-group-sync'
 import { volume24h, type Volume24h } from './volume-24h'
@@ -554,7 +558,7 @@ export function LiveChart({
   }, [api])
 
   useAlertLines(api, symbol, ctx.openDialog)
-  useDrawings(api, ctx, symbol, zone, armed, onToolDone)
+  const edits = useDrawings(api, ctx, symbol, zone, armed, onToolDone)
   useSettingsOnDoubleClick(api, ctx)
   useReplayLine(api, ctx)
   useReplayClock(api, ctx.instance.id)
@@ -565,6 +569,31 @@ export function LiveChart({
   return (
     <>
       <div ref={host} className="kc-live-chart" />
+      {(edits.text || edits.table) && (
+        <div className="kc-drawing-edits">
+          {edits.text && (
+            <DrawingTextEdit
+              key={edits.text.id}
+              at={edits.text.at}
+              initial={edits.text.before}
+              hint={textHint(edits.text.kind)}
+              onEnd={edits.endText}
+            />
+          )}
+          {edits.table && (
+            <DrawingTableEdit
+              key={`${edits.table.id}:${edits.table.cell.join(',')}`}
+              edit={edits.table}
+              onEnd={edits.endTable}
+              onMove={edits.moveTable}
+              onOp={edits.opTable}
+            />
+          )}
+        </div>
+      )}
+      {armed?.kind === 'image' && (
+        <DrawingImageDialog budget={edits.imageRoom} onConfirm={edits.addImage} onClose={onToolDone} />
+      )}
       <TradeOverlay api={api} ctx={ctx} symbol={symbol} />
       <TradePlus api={api} ctx={ctx} />
     </>

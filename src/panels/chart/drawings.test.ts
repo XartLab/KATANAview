@@ -4,7 +4,7 @@ import { findOverlaySpec } from '@katanaview/chart'
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, toolIcon } from './drawings'
 
 // 绘图栏的清单（#1037）：每个有 kind 的工具都是引擎里有的种类，id 不重复，一个 kind 只出现一次，
-// 并且只接点几下就落的种类（手绘、变长折线、文字、图片、表格留给 #1036、#1038）。
+// 并且只接点几下就落的种类（手绘、变长折线留给 #1036）；文字、图片、表格由 #1038 的行内编辑框与对话框接，只许在「文本」组里。
 
 const withKind = ALL_DRAWING_TOOLS.filter((tool) => tool.kind)
 
@@ -20,14 +20,20 @@ describe('绘图栏清单', () => {
     expect(new Set(kinds).size).toBe(kinds.length)
   })
 
-  it('除了已有的「文本」，不含手绘、变长、文字、图片、表格的种类', () => {
-    for (const tool of withKind.filter((item) => item.id !== 'text')) {
+  it('不含手绘、变长的种类；文字、图片、表格只在「文本」组里', () => {
+    const annotation = new Set(DRAWING_GROUPS.find((group) => group.id === 'text')!.tools)
+    for (const tool of withKind) {
       const spec = findOverlaySpec(tool.kind!)!
       expect(spec.freehand ?? false, tool.id).toBe(false)
       expect(spec.variableLength ?? false, tool.id).toBe(false)
+      if (annotation.has(tool)) continue
       expect(spec.textEditable ?? false, tool.id).toBe(false)
       expect(['image', 'table'], tool.id).not.toContain(tool.kind)
     }
+    const kinds = [...annotation].map((tool) => tool.kind)
+    expect(kinds).toEqual(
+      expect.arrayContaining(['text', 'note', 'callout', 'comment', 'pin', 'signpost', 'price-note', 'table', 'image']),
+    )
   })
 
   it('同一组里小节连在一起，每个工具都有图标', () => {
