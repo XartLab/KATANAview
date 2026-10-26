@@ -290,6 +290,8 @@ export function createConsoleController(
   })
   /** 试穿前那个工作区的样子：存档里一直是它，还原就换回它。 */
   let trialBase: ConsoleWorkspace | null = null
+  /** 试穿前那个工作区里各面板的撤销历史（#696）：还原试穿时一并换回，试穿的改动不留在撤销栈里。 */
+  let trialHistories: Map<string, History> | null = null
   /**
    * 试穿中这个工作区要发给别的窗口的联动（换品种、同步周期）：别的窗口收到就改自己的存档，试穿还没接受就不能发出去。
    * 接受时照原样发出，还原时丢掉。十字线这类只在当下有用的联动照常发。
@@ -398,6 +400,12 @@ export function createConsoleController(
     const trial = store.state.trial
     if (!trial) return
     trialBase = null
+    if (!accepted && trialHistories) {
+      const workspace = store.state.workspace.workspaces.find((item) => item.id === trial.workspaceId)
+      const ids = new Set([...trialHistories.keys(), ...(workspace ? widgetIds(workspace) : [])])
+      for (const id of ids) setHistory(id, trialHistories.get(id) ?? EMPTY_HISTORY)
+    }
+    trialHistories = null
     store.setState((current) => ({ ...current, trial: null }))
     const held = heldBroadcasts
     heldBroadcasts = []
@@ -433,6 +441,7 @@ export function createConsoleController(
       const base = store.state.workspace.workspaces.find((workspace) => workspace.id === who.workspaceId)
       if (!base) return null
       trialBase = base
+      trialHistories = new Map(widgetIds(base).map((id) => [id, histories.get(id) ?? EMPTY_HISTORY]))
       store.setState((state) => ({ ...state, trial: { ...who, changes: 0, marked: [] } }))
     }
     const result = run()
@@ -641,21 +650,19 @@ export function createConsoleController(
     if (known?.undo !== depth.undo || known.redo !== depth.redo)
       store.setState((current) => ({ ...current, history: { ...current.history, [widgetId]: depth } }))
   }
+  const widgetIds = (workspace: ConsoleWorkspace) =>
+    workspace.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
   const intervalKeys = (kind: PanelKind) =>
     specFor(kind)
       .fields.filter((field) => field.sync === 'interval')
       .map((field) => field.key)
 
-  /** 把记下的那一部分换回这个面板（画图走 writeDrawings，开着同步时同品种的图一起换）。 */
+  /** 把记下的那一部分换回这个面板（画图走 drawings 动作，开着同步时同品种的图一起换，全局同步也告诉别的窗口）。 */
   const restore = (widgetId: string, entry: UndoEntry): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
     if (!found) return fail('面板不存在')
-    if (entry.type === 'drawings') {
-      const next = writeDrawings(store.state.workspace, widgetId, entry.symbol, entry.drawings)
-      if (!next) return fail('绘图太多，存不下了')
-      update(() => next)
-      return ok()
-    }
+    if (entry.type === 'drawings')
+      return applyPanelAction(widgetId, { type: 'drawings', symbol: entry.symbol, drawings: entry.drawings })
     update((state) =>
       updateWidget(state, widgetId, (item) => ({
         ...item,

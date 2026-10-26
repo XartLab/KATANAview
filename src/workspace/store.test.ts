@@ -1005,6 +1005,40 @@ describe('控制台状态', () => {
     }
   })
 
+  it('撤销与重做（#696）：还原 Agent 试穿时撤销历史也换回试穿前，试穿的改动撤销不回来；接受了就留着', () => {
+    vi.useFakeTimers()
+    try {
+      const { controller, workspaceId } = setup()
+      const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const layers = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.layers
+      const who = { agent: 'script:x', agentName: 'x', workspaceId }
+      const tryLayer = (ref: string) => {
+        vi.advanceTimersByTime(2000)
+        controller.tryOn(who, () => controller.panelAction(id, { type: 'addLayer', ref }), id)
+      }
+      controller.panelAction(id, { type: 'set', key: 'magnet', value: 'weak' })
+      const own = controller.store.state.history[id]
+
+      // 试穿两次再还原：历史回到试穿前，撤销撤的是人自己那一步，不会把 RSI 带回来
+      tryLayer('rsi')
+      tryLayer('macd')
+      controller.revertTrial()
+      expect(controller.store.state.history[id]).toEqual(own)
+      expect(controller.panelAction(id, { type: 'undo' })).toEqual({ ok: true })
+      expect(layers().some((layer) => layer.ref === 'rsi' || layer.ref === 'macd')).toBe(false)
+      controller.panelAction(id, { type: 'redo' })
+
+      // 接受了：试穿的改动留在历史里，能撤
+      tryLayer('rsi')
+      controller.acceptTrial()
+      expect(controller.store.state.history[id].undo).toBe(own.undo + 1)
+      controller.panelAction(id, { type: 'undo' })
+      expect(layers().some((layer) => layer.ref === 'rsi')).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   // 交易会话、显示市场时段、盘前盘后阴影、时段色带、市场事件、时区的「交易所」已经拿掉（#200）；存档不写迁移，读的时候忽略。
   it('旧存档里图表带着已拿掉的设置项和「交易会话」工具：工作区照常读出来，认得的设置照旧（「交易所」时区现在是合法值）', () => {
     const { storage, controller, workspaceId } = setup()
