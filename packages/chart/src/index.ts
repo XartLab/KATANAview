@@ -5,6 +5,7 @@ export { createChart } from './api/create-chart'
 export type { ChartApi, SeriesApi, SeriesDataApi } from './api/chart-api'
 export {
   attachDatafeed,
+  type Adjust,
   type AttachOptions,
   type BarsRequest,
   type Datafeed,

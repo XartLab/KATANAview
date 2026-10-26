@@ -5,6 +5,7 @@ import { useDirectory, useLiveQuotes } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
+import { effectiveAdjust } from './adjust-mode'
 import { useLastClose, type LastClose } from './last-close'
 import { useReplayMode } from './replay-mode'
 
@@ -15,6 +16,8 @@ export type HeaderQuote = {
   quoteCurrency: string | null
   /** 图上最后一根的收盘：头上的最新价用它，跟轴、图例同一个数。 */
   close: LastClose | null
+  /** 图上的价乘了复权因子（后复权）：头上的涨跌幅不能拿图上的收盘跟 24 小时行情比。前复权的最后一根就是真实价，不算。 */
+  rescaled: boolean
 }
 
 /**
@@ -30,9 +33,10 @@ export function useHeaderQuote(ctx: PanelContext): HeaderQuote {
   const live = useLiveQuotes(symbol ? [symbol] : [], connections)
   const close = useLastClose(ctx.instance.id)
   const replaying = useReplayMode() !== null
-  if (replaying || !symbol || sourceFor(symbol, connections) === null)
-    return { quote: null, quoteCurrency: null, close: null }
+  const source = symbol ? sourceFor(symbol, connections) : null
+  if (replaying || !symbol || source === null) return { quote: null, quoteCurrency: null, close: null, rescaled: false }
   return {
+    rescaled: effectiveAdjust(ctx.settings, source) === 'backward',
     quote: live.get(symbol) ?? directory?.quotes.get(symbol) ?? null,
     quoteCurrency: directory?.byRef.get(symbol)?.quote ?? null,
     close,

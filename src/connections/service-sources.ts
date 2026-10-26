@@ -17,6 +17,7 @@ import {
   createRemoteSource,
   endReplay,
   hasCapability,
+  servesAdjusted,
   servesBars,
   setReplay,
   sourceInfoSchema,
@@ -116,6 +117,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
       directory: remote.directory ?? (() => Promise.reject(new Error(missingOf(info).directory ?? NO_DIRECTORY))),
       subscribeQuotes: remote.subscribeQuotes ?? (() => () => {}),
       missing: missingOf(info),
+      adjust: servesAdjusted(info),
       ...(info.replayHistory ? { replayHistory: info.replayHistory } : {}),
       ...extra,
     }

@@ -7,12 +7,15 @@ import { Select } from '../../ui/Select'
 import type { PanelContext } from '../kit/types'
 import { intervalName, RANGE_PRESETS, type RangeId, type RangePreset } from './go-to-date'
 import { showPreset } from './go-to'
+import { adjustSetting, toggledAdjust } from './adjust-mode'
 
 // 图下方的区间快捷键条，照 TradingView 图下方的那一排（1D 5D 1M 3M 6M YTD 1Y 5Y All + Go to）：
 // 点一个，可见范围与周期一起变（区间 → 周期的对应表在 go-to-date.ts）；按钮的提示照 TradingView 悬停提示的意思写成中文（「最近 1 年，日线」）。「转到」打开转到日期的对话框（Alt+G）。
 // 面板窄得放不下一排按钮时（样式里的容器查询，阈值见 symbol.css 的 .kc-range-bar），九个区间收成一个下拉：
 // 触发器写最近点的区间，点开列全部；「转到」始终在。TradingView 自己的文档没写窄图里这一排怎么收
 // （多图布局下它是整个布局共用一条底栏，2026-10-10 读自其博客），这里照一般的溢出收纳做法。
+// 最右边的 ADJ 照 TradingView 底栏的「调整股息」开关（adj，#460）：只在数据源声明能复权时出；开着时字是强调色。
+// 点它在不复权与前复权之间切（toggledAdjust）；选后复权在设置 › 来源的「复权」里。改动走 ctx.dispatch（跟设置、Agent 同一条通道）。
 
 const NAMES: Record<RangeId, string> = {
   '1D': '最近 1 天',
@@ -26,9 +29,16 @@ const NAMES: Record<RangeId, string> = {
   All: '全部历史',
 }
 
+const ADJUST_TITLES = {
+  none: '复权：关（不复权）。点一下开前复权',
+  forward: '复权：前复权。点一下关',
+  backward: '复权：后复权。点一下关',
+} as const
+
 const OPTIONS = RANGE_PRESETS.map((preset) => [preset.id, `${preset.id} · ${frameLabel(preset.timeframe)}`] as const)
 
-export function RangeBar({ ctx }: { ctx: PanelContext }) {
+/** adjustable：图上品种的数据源能不能给复权的 K 线；不能就没有 ADJ 开关。 */
+export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: boolean }) {
   // Order Flow 一笔一根、只看最近几分钟，没有周期可换；这时只留「转到」。
   const fixed = ctx.settings.chartType === 'orderFlow'
   // 下拉的触发器写最近点的区间（还没点过写「区间」）；不跟着之后的缩放、换周期走。
@@ -38,7 +48,7 @@ export function RangeBar({ ctx }: { ctx: PanelContext }) {
     showPreset(ctx, preset)
   }
   return (
-    <div className="kc-range-bar" role="group" aria-label="区间">
+    <div className={`kc-range-bar${adjustable ? ' has-adj' : ''}`} role="group" aria-label="区间">
       <div className="kc-range-presets">
         {RANGE_PRESETS.map((preset) => (
           <button
@@ -79,6 +89,26 @@ export function RangeBar({ ctx }: { ctx: PanelContext }) {
         <CalendarDays />
         转到
       </button>
+      {adjustable && <AdjustToggle ctx={ctx} />}
     </div>
+  )
+}
+
+function AdjustToggle({ ctx }: { ctx: PanelContext }) {
+  const adjust = adjustSetting(ctx.settings)
+  // 非时间柱（Tick、Range…、Order Flow）从逐笔建，没有复权。
+  const timeBars = ctx.settings.barType === 'time' && ctx.settings.chartType !== 'orderFlow'
+  return (
+    <button
+      type="button"
+      className="kc-range-btn kc-range-adj"
+      aria-pressed={adjust !== 'none'}
+      aria-label="复权"
+      title={timeBars ? ADJUST_TITLES[adjust] : '非时间柱从逐笔建，没有复权'}
+      disabled={!timeBars}
+      onClick={() => ctx.dispatch({ type: 'set', key: 'adjust', value: toggledAdjust(adjust) })}
+    >
+      ADJ
+    </button>
   )
 }

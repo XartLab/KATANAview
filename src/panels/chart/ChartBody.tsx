@@ -17,6 +17,7 @@ import {
 } from 'react'
 import {
   attachDatafeed,
+  type Adjust,
   type Datafeed,
   type FeedStatus,
   type PaneInfo,
@@ -82,6 +83,7 @@ import { liveCharts } from './live-charts'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
+import { adjustSetting, effectiveAdjust } from './adjust-mode'
 import { ReplayBar } from './ReplayBar'
 import { ReplayStatus, useFollowsReplay } from './ReplayStatus'
 import { currentReplay } from '../../connections/replay'
@@ -847,12 +849,19 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const hideIndicators = settings.hideIndicators === true
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
   const timeBars = settings.barType === 'time'
-  const connect = useChartConnect(ctx, ready?.source.id ?? null, ready?.feed ?? null, grid)
+  const connect = useChartConnect(
+    ctx,
+    ready?.source.id ?? null,
+    ready?.feed ?? null,
+    grid,
+    effectiveAdjust(settings, ready?.source ?? null),
+  )
   const compares = useCompares(
     instance.id,
     layers,
     timeBars ? String(settings.timeframe) : 'M1',
     priceScaleSide(settings),
+    adjustSetting(settings),
   )
   const [compareStatus, setCompareStatus] = useState<ReadonlyMap<string, FeedStatus>>(new Map())
   const onCompareStatus = useCallback(
@@ -1177,7 +1186,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             </ContextMenu.Portal>
           </ContextMenu.Root>
           {live && grid && <ReplayBar ctx={ctx} />}
-          {live && grid && <RangeBar ctx={ctx} />}
+          {live && grid && <RangeBar ctx={ctx} adjustable={ready?.source.adjust === true} />}
           {!live && (
             <>
               <div className="kc-chart-price-axis" aria-hidden="true" />
@@ -1254,6 +1263,7 @@ function useCompares(
   layers: readonly Layer[],
   interval: string,
   side: ScaleSide,
+  adjust: Adjust,
 ): { feeds: CompareFeed[]; notes: ReadonlyMap<string, string> } {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
@@ -1265,12 +1275,19 @@ function useCompares(
       const resolved = resolveSymbol(view.symbol, sourceFor(view.symbol, connections, panelId), directory)
       const note = compareNote(resolved)
       if (note) notes.set(view.id, note)
+      // 比较的品种跟主图同一种复权（它的数据源支持的话），百分比坐标下才比得齐。
       return resolved.state === 'ready'
-        ? { ...view, interval, source: resolved.source.id, feed: resolved.feed }
-        : { ...view, interval, source: null, feed: null }
+        ? {
+            ...view,
+            interval,
+            source: resolved.source.id,
+            feed: resolved.feed,
+            adjust: resolved.source.adjust === true ? adjust : 'none',
+          }
+        : { ...view, interval, source: null, feed: null, adjust: 'none' }
     })
     return { feeds, notes }
-  }, [views, connections, directory, interval, panelId])
+  }, [views, connections, directory, interval, panelId, adjust])
 }
 
 /**
@@ -1282,6 +1299,7 @@ function useChartConnect(
   source: string | null,
   feed: Datafeed | null,
   grid: PriceGrid | null,
+  adjust: Adjust,
 ): ChartConnect | null {
   const flow = useFlow()
   const { settings, instance } = ctx
@@ -1302,7 +1320,7 @@ function useChartConnect(
     if (!rule)
       return (chart, onStatus) =>
         connectChart(id, interval!, symbol, onStatus, (report) =>
-          attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus: report }),
+          attachDatafeed(chart, feed, { symbol, interval: interval!, adjust, onStatus: report }),
         )
     if (!flow || tick === null) return null
     const init = { source, symbol, rule, tickSize: tick, days, since }
@@ -1311,5 +1329,5 @@ function useChartConnect(
       connectChart(id, frame, symbol, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
     // rule 每次渲染是新对象，按内容比。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, symbol, feed, source, interval, ruleKey, flow, tick, days, since])
+  }, [id, symbol, feed, source, interval, adjust, ruleKey, flow, tick, days, since])
 }

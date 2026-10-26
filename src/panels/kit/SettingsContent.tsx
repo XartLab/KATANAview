@@ -14,6 +14,7 @@ import { orderedTools, resolveColumns } from './config'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
 import { isPositionLineAccount } from './position-accounts'
+import { usePanelSource } from './resolve-symbol'
 import {
   PANEL_OBJECT,
   resetLayerParams,
@@ -75,6 +76,8 @@ export function SettingsContent({
 }
 
 function GroupBlock({ ctx, tab, group }: { ctx: PanelContext; tab: SettingsTab; group: SettingsGroup }) {
+  const source = usePanelSource(ctx.instance.symbol, ctx.instance.id)
+  const fields = group.fields.filter((field) => field.needs !== 'adjust' || source?.adjust === true)
   const overridden = group.fields.some((field) => field.key in ctx.instance.config.settings)
   const reset = () => {
     if (group.resetsTab) {
@@ -94,7 +97,7 @@ function GroupBlock({ ctx, tab, group }: { ctx: PanelContext; tab: SettingsTab; 
           重置
         </button>
       </div>
-      {group.fields.map((field) => (
+      {fields.map((field) => (
         <FieldRow key={field.key} ctx={ctx} field={field} />
       ))}
     </div>

@@ -100,6 +100,13 @@ import { PRICE_SIDES, scaleEntries } from './price-scale'
 /** 图上有几个指标（比较的品种不算）。 */
 const indicatorCount = (ctx: PanelContext) => ctx.instance.config.layers.filter((layer) => !isCompare(layer)).length
 
+/** 复权的三种（#460，值同图表包的 Adjust）。 */
+const ADJUST_OPTIONS = [
+  ['none', '不复权'],
+  ['forward', '前复权'],
+  ['backward', '后复权'],
+] as const
+
 const WHEEL_MODES = [
   ['zoom', '缩放'],
   ['scroll', '平移'],
@@ -201,6 +208,17 @@ const fields: FieldSpec[] = [
     default: '1',
     options: PRICE_MERGE,
     tip: '照 ATAS 在加密币上放大最小价位：从逐笔建柱时按并好的价位汇总，足迹、订单流指标都按它算；K 线的价也落在并好的价位上',
+  },
+  {
+    key: 'adjust',
+    label: '复权',
+    hint: '前复权：最新价不变；后复权：最早的价不变',
+    tab: 'source',
+    type: 'enum',
+    default: 'none',
+    options: ADJUST_OPTIONS,
+    needs: 'adjust',
+    tip: '照 TradingView 底栏的「调整股息」（ADJ）：除权除息前的价按比例调，跟之后的接得上；由数据源按复权因子算好，只对时间柱有效。数据源不支持复权时不出这一项',
   },
   {
     key: 'favoriteTimeframes',
