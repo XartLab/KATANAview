@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { SIM1, openPanel } from './support'
+import { SIM1, openPanel, openSettingsTab } from './support'
 
 // 图表面板的光标与磁吸（#209）：用户真会点的入口——绘图栏的「光标」菜单与「磁吸」菜单——改设置，再用真实的鼠标指到图上，
 // 断言用户看得到的：绘图区的鼠标指针样式、十字线层画布上画了什么、横线落在哪一行像素上。没有截图对比（基线要在官方镜像里生成）。
@@ -249,4 +249,23 @@ test.describe('磁吸（十字线吸附）', () => {
     expect((await last())!).toBeCloseTo(price!, 2)
     expect(await layerInk(page)).toBe(0)
   })
+})
+
+test('设置 › 绘图的「磁吸范围」只在磁吸选弱时能改', async ({ page }) => {
+  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 1400, height: 700, toolbar: true, settingsDock: true })
+  await page.setViewportSize({ width: 1500, height: 800 })
+  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await openSettingsTab(page, '绘图')
+  const radius = page.locator('.kc-dock').getByRole('spinbutton', { name: '磁吸范围' })
+  await expect(radius).toHaveValue('50')
+  await expect(radius).toBeDisabled()
+  await page.locator('.kc-dock').getByRole('combobox', { name: '磁吸' }).click()
+  await page.getByRole('option', { name: '弱' }).click()
+  await expect(radius).toBeEnabled()
+  await radius.fill('20')
+  await expect(radius).toHaveValue('20')
+  await page.locator('.kc-dock').getByRole('combobox', { name: '磁吸' }).click()
+  await page.getByRole('option', { name: '强' }).click()
+  await expect(radius).toBeDisabled()
+  await expect(radius).toHaveValue('20')
 })
