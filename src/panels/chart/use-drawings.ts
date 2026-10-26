@@ -21,7 +21,7 @@ import { imageBudget } from './drawing-images'
 import { textEditResult, type TextEditEnd } from './drawing-text'
 
 /** 拿着的绘图工具：kind 是引擎绘图核心里的工具；sticky 是这一次连着画（双击工具、或开着「保持绘图模式」）。 */
-export type ArmedDrawing = { kind: DrawingKind; sticky: boolean }
+export type ArmedDrawing = { kind: DrawingKind; sticky: boolean; glyph?: string }
 
 /** 开着的行内文字编辑框：at 是图表区内的 CSS 像素；created 是刚落下的新图形（取消、留空时删掉它）。 */
 export type TextEdit = {
@@ -147,7 +147,7 @@ export function useDrawings(
   }, [api, id, symbol])
   const keepTool = ctx.settings.keepDrawing === true
   useEffect(() => {
-    layer.current?.setTool(armed?.kind ?? null, (armed?.sticky ?? false) || keepTool)
+    layer.current?.setTool(armed?.kind ?? null, (armed?.sticky ?? false) || keepTool, { glyph: armed?.glyph })
   }, [api, armed, keepTool])
   const magnet = ctx.settings.magnet
   useEffect(() => {

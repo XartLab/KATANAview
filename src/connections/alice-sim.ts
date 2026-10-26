@@ -148,6 +148,43 @@ const SCRIPT_REPLY = [
   '```',
 ]
 
+// 来源脚注（#1069）：问「来源」时回一段带脚注的话——一条模拟数据集、一条不存在的数据集（不画并报原因）、一条外部来源。话里没有行情数字。
+const CITE_REPLY = [
+  '这是**模拟 Agent** 按脚本写的一段带来源脚注的话：涨跌排行取自模拟数据集[^dataset:sim.movers]，[^dataset:cn.notReal]写错了数据集 id（不会画角标），另有一条外部消息[^external:某财经早报]。',
+]
+
+// 问「排行」时交一个取模拟数据集、带来源角标的工具：领涨的品种与价格各带一枚角标，下面是原表（#1069）。数全由平台函数现算。
+const SIM_RANK = { call: 'query', args: { dataset: 'sim.movers', params: { count: 5 } } }
+const SIM_RANK_TOOL = {
+  title: '模拟涨跌排行',
+  components: [
+    { id: 'root', component: 'Column', children: ['headline', 'lead', 'table'] },
+    {
+      id: 'headline',
+      component: 'Headline',
+      parts: ['领涨的是 ', { value: { call: 'field', args: { table: SIM_RANK, column: 'symbol' } }, format: 'text' }],
+      cite: true,
+    },
+    {
+      id: 'lead',
+      component: 'Readout',
+      label: '领涨价',
+      format: 'price',
+      value: { call: 'field', args: { table: SIM_RANK, column: 'last' } },
+      cite: true,
+    },
+    { id: 'table', component: 'Table', rows: SIM_RANK },
+  ],
+}
+
+const RANK_REPLY = [
+  '这是**模拟 Agent** 按脚本交的一个涨跌排行工具：数取自模拟数据集，领涨的品种和价格旁边各带一枚来源角标，点开能看到数据时点并打开原表。按你的话现做工具要连上本机的 OpenAlice。',
+  '',
+  '```a2ui',
+  JSON.stringify(SIM_RANK_TOOL, null, 2),
+  '```',
+]
+
 const chunks = (text: string, size = 12): string[] => {
   const out: string[] = []
   for (let i = 0; i < text.length; i += size) out.push(text.slice(0, i + size))
@@ -212,7 +249,11 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
           ? PLOT_REPLY
           : said.includes('工具')
             ? TOOL_REPLY
-            : REPLY
+            : said.includes('排行')
+              ? RANK_REPLY
+              : said.includes('来源')
+                ? CITE_REPLY
+                : REPLY
     ).join('\n')
     state.messages.push({ role: 'user', content: prompt, timestamp: at })
     state.phase = 'working'

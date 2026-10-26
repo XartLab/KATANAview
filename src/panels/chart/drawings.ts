@@ -44,6 +44,7 @@ import {
   Rows3,
   Ruler,
   SeparatorVertical,
+  Smile,
   Shapes,
   Shell,
   Signpost,
@@ -298,6 +299,17 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
       ...section('内容', [['image', '图片', 'image', ImageIcon]]),
     ],
   },
+  // 图标与表情（#1041，照 OpenTrader 的 font-icons 组，工具次序也照它）：三个工具都画引擎的 font-icon，差别只在选字形的那一页。
+  {
+    id: 'glyphs',
+    name: '图标与表情',
+    icon: Smile,
+    tools: [
+      { id: 'icon', name: '图标', kind: 'font-icon' },
+      { id: 'emoji', name: '表情', kind: 'font-icon' },
+      { id: 'sticker', name: '贴图', kind: 'font-icon' },
+    ],
+  },
 ]
 
 export const MEASURE_GROUP: DrawingGroup = {
@@ -322,6 +334,13 @@ export const toolIcon = (toolId: string): LucideIcon => {
     if (tool) return tool.icon ?? group.icon
   }
   return TrendingUp
+}
+
+/** 要先挑字形才能画的工具（选字形的面板先打开哪一页）。 */
+export const GLYPH_TOOLS: Readonly<Record<string, 'emoji' | 'sticker' | 'icon'>> = {
+  emoji: 'emoji',
+  sticker: 'sticker',
+  icon: 'icon',
 }
 
 /** 工具拿起后图表上的落点提示：画笔类按住拖动画，变长的（折线、路径、Ghost feed）逐点单击、双击结束，其余单击落点。 */
