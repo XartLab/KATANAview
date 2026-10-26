@@ -317,6 +317,15 @@ describe('DOM 模型', () => {
       expect(at(tally, 100)).toEqual([4, 0, 1])
     })
 
+    it('保留窗口里成交很多（十几万笔）时清空、恢复也不出错', () => {
+      const tally = new TradeTally(0.5, 86_400_000)
+      tally.add(Array.from({ length: 200_000 }, (_, i) => trade(100, 1, 'buy', i)))
+      tally.clear()
+      expect(tally.byTick.size).toBe(0)
+      tally.restore()
+      expect(at(tally, 100)).toEqual([200_000, 0, 200_000])
+    })
+
     it('设了保留时长：恢复回来的成交照常按时间自清', () => {
       const tally = new TradeTally(0.5, 1000)
       tally.add([trade(100, 1, 'buy', 0)])

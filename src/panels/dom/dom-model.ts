@@ -147,7 +147,7 @@ export class TradeTally {
       if (into) addTally(into, entry)
       else saved.byTick.set(ticks, entry)
     }
-    saved.recent.push(...this.recent)
+    saved.recent = saved.recent.concat(this.recent)
     this.byTick.clear()
     this.recent = []
     this.last = null
