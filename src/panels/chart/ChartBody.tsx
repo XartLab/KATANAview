@@ -46,6 +46,7 @@ import {
   DRAWING_GROUPS,
   GLYPH_TOOLS,
   MEASURE_GROUP,
+  placementHint,
   type DrawingGroup,
 } from './drawings'
 import { FavoritesToolbar } from './FavoritesToolbar'
@@ -1163,7 +1164,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 <div className="kc-chart-armed" role="status">
                   {armedName}
                   {armed?.sticky ? ' · 常驻' : ''} ·{' '}
-                  {!armedTool?.kind ? '还画不了' : live ? '单击图表落点' : '有图表数据后可绘制'} · Esc 取消
+                  {!armedTool?.kind ? '还画不了' : live ? placementHint(armedTool.kind) : '有图表数据后可绘制'} · Esc
+                  取消
                 </div>
               )}
               {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}
