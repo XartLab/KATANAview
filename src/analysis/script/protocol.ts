@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { WorkerErrorMessage } from '../../logging/worker-errors'
 
 // 主线程与指标脚本 Worker（script-worker.ts）之间的消息（决策记录 0036）。
 // bars 每根 BAR_FIELDS 格，随消息转移（transfer），不拷贝。
@@ -22,3 +23,5 @@ export type FromScript =
   | { type: 'started'; id: number }
   | { type: 'result'; id: number; outputs: Float64Array[] }
   | { type: 'error'; id: number; error: string }
+  /** Worker 里没人接住的异常（#748），主线程记进日志，见 logging/global.ts。 */
+  | WorkerErrorMessage

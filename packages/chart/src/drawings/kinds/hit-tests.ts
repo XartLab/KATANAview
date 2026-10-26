@@ -41,7 +41,7 @@ import { positionAnchors } from './position'
 import { gannBox, gannFrame } from './gann-square'
 import { gannFanDir } from './gann-fan'
 import { pitchforkExtendRight, pitchforkGeom } from './pitchfork'
-import { trendFibTimeLevels } from './fib-time'
+import { fibTimeZoneLevels, trendFibTimeLevels } from './fib-time'
 import { priceNoteLabel } from './price-note'
 import { rectangleTextLayout } from './rectangle-text'
 import {
@@ -54,7 +54,7 @@ import {
 } from './data-series'
 import { extendRay, speedFanGeometry } from './speed-fan'
 import { barsPatternGeometry } from './bars-pattern'
-import { arrowMarkTextBox } from './arrow-mark'
+import { arrowMarkDir, arrowMarkTextBox, type ArrowMarkDir } from './arrow-mark'
 import { tableAnchors, tableEdgeIndex, tableHitCell, tableLayout } from './table'
 import { imageAnchors, imageBox } from './images'
 import { signpostLayout } from './signpost'
@@ -311,17 +311,15 @@ function gannFanHit(drawing: Drawing, pts: Pt[], cursor: Pt, width: number, heig
   return null
 }
 
-/** Fib time zone: vertical lines at level-coeff multiples of the p0→p1 x
- *  distance (TV: 11 Fibonacci-sequence levels), plus the anchor connector. */
-function fibTimeZoneHit(drawing: Drawing, pts: Pt[], cursor: Pt, tol: number): HitResult | null {
+/** Fib time zone: vertical lines at level-coeff multiples of the p0→p1 bar
+ *  distance (kinds/fib-time.ts; TV: 11 Fibonacci-sequence levels), plus the
+ *  anchor connector. */
+function fibTimeZoneHit(drawing: Drawing, pts: Pt[], cursor: Pt, tol: number, coords: Coords | null): HitResult | null {
   const h = endpointHit(pts, cursor)
   if (h) return h
-  const unit = pts[1].x - pts[0].x
   const levels = (drawing.style.levels ?? FIB_TIMEZONE_LEVEL_DEFAULTS).filter((l) => l.visible)
-  for (const lvl of levels) {
-    if (Math.abs(cursor.x - (pts[0].x + unit * lvl.coeff)) <= Math.max(tol, (lvl.width ?? 1) / 2 + 2)) {
-      return { hit: 'body' }
-    }
+  for (const l of fibTimeZoneLevels(drawing, pts, coords, levels)) {
+    if (Math.abs(cursor.x - l.x) <= Math.max(tol, (l.width ?? 1) / 2 + 2)) return { hit: 'body' }
   }
   if (distToSegment(cursor.x, cursor.y, pts[0], pts[1]) <= tol) return { hit: 'body' }
   return null
@@ -668,13 +666,19 @@ function barsPatternHit(
 
 /** TV arrow mark hit box: 19.5px wide, from the tip 22px along the arrow
  *  (up: below the point, down: above); the anchor first. */
-function arrowMarkHit(drawing: Drawing, pts: Pt[], cursor: Pt, dir: 'up' | 'down'): HitResult | null {
+function arrowMarkHit(drawing: Drawing, pts: Pt[], cursor: Pt, dir: ArrowMarkDir): HitResult | null {
   const h = endpointHit(pts, cursor)
   if (h) return h
   const c = pts[0]
-  const top = dir === 'up' ? c.y : c.y - 22
-  if (cursor.x >= c.x - 9.75 && cursor.x <= c.x + 9.75 && cursor.y >= top && cursor.y <= top + 22)
-    return { hit: 'body' }
+  if (dir === 'left' || dir === 'right') {
+    const left = dir === 'left' ? c.x : c.x - 22
+    if (cursor.y >= c.y - 9.75 && cursor.y <= c.y + 9.75 && cursor.x >= left && cursor.x <= left + 22)
+      return { hit: 'body' }
+  } else {
+    const top = dir === 'up' ? c.y : c.y - 22
+    if (cursor.x >= c.x - 9.75 && cursor.x <= c.x + 9.75 && cursor.y >= top && cursor.y <= top + 22)
+      return { hit: 'body' }
+  }
   // TV TextRenderer.hitTest: inside the text box.
   const box = arrowMarkTextBox(drawing, c)
   if (
@@ -1181,7 +1185,9 @@ export function hitTestKind(
       return crossLineHit(pts, cursor, tol)
     case 'arrow-mark-up':
     case 'arrow-mark-down':
-      return arrowMarkHit(drawing, pts, cursor, drawing.kind === 'arrow-mark-up' ? 'up' : 'down')
+    case 'arrow-mark-left':
+    case 'arrow-mark-right':
+      return arrowMarkHit(drawing, pts, cursor, arrowMarkDir(drawing.kind) ?? 'up')
     case 'font-icon':
       return glyphHitTest(pts, cursor)
     case 'table': {
@@ -1249,7 +1255,7 @@ export function hitTestKind(
     case 'gann-fan':
       return gannFanHit(drawing, pts, cursor, width, height)
     case 'fib-time-zone':
-      return fibTimeZoneHit(drawing, pts, cursor, tol)
+      return fibTimeZoneHit(drawing, pts, cursor, tol, coords)
     case 'fib-circles':
       return fibCirclesHit(drawing, pts, cursor)
     case 'fib-speed-resistance-fan':

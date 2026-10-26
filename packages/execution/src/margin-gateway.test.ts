@@ -147,7 +147,7 @@ describe('改杠杆、改保证金模式', () => {
   it('受全局交易锁和 actor 约束：锁着拒，Agent 直接调拒，台账里什么也没改', async () => {
     const { ledger, gateway, account } = await setup()
     gateway.setLocked(true)
-    expect(gateway.setLeverage(account, PERP, 10, 'ui')).toMatchObject({ ok: false, code: 'locked' })
+    expect(gateway.setLeverage(account, PERP, 25, 'ui')).toMatchObject({ ok: false, code: 'locked' }) // 提高杠杆：增加敞口
     expect(gateway.setMarginMode(account, PERP, 'isolated', 'ui')).toMatchObject({ ok: false, code: 'locked' })
     gateway.setLocked(false)
     expect(gateway.setLeverage(account, PERP, 10, 'agent' as never)).toMatchObject({ ok: false, code: 'actor' })
@@ -535,7 +535,7 @@ describe('Agent 只能提交待确认的改杠杆 / 改保证金模式', () => {
     ).toMatchObject({ ok: false, code: 'invalid' })
     gateway.setLocked(true)
     expect(
-      gateway.submitPendingMargin({ kind: 'leverage', account, instrument: PERP, leverage: 5 }, '', 'script:t'),
+      gateway.submitPendingMargin({ kind: 'leverage', account, instrument: PERP, leverage: 25 }, '', 'script:t'),
     ).toMatchObject({ ok: false, code: 'locked' })
     gateway.setLocked(false)
     const queued = gateway.submitPendingMargin(

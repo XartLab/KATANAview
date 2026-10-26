@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { createLinkBridge, decodeBridgeMessage, type BridgeMessage } from './link-bridge'
 
 describe('联动通道的消息校验', () => {
-  it('认得四种形状', () => {
+  it('认得这几种形状', () => {
     const messages: BridgeMessage[] = [
       { type: 'symbol', group: 'A', symbol: 'BTCUSDT@binance' },
       { type: 'symbol', group: 'B', symbol: null },
@@ -31,6 +31,7 @@ describe('联动通道的消息校验', () => {
         flag: null,
         message: { type: 'show', symbol: 'BTCUSDT@binance', from: 1, to: 2 },
       },
+      { type: 'drawings', symbol: 'BTCUSDT@binance', drawings: [] },
     ]
     for (const message of messages) expect(decodeBridgeMessage(structuredClone(message))).toEqual(message)
   })
@@ -52,6 +53,8 @@ describe('联动通道的消息校验', () => {
       { type: 'link', group: 'A', kind: 'chart', flag: null, message: { type: 'show', symbol: 'x', from: 1 } },
       { type: 'link', group: 'A', kind: 'chart', flag: null, message: { type: 'show', symbol: '', from: 1, to: 2 } },
       { type: 'other', group: 'A', kind: 'chart' },
+      { type: 'drawings', symbol: '', drawings: [] },
+      { type: 'drawings', symbol: 'AAA', drawings: {} },
     ]
     for (const raw of bad) expect(decodeBridgeMessage(raw), JSON.stringify(raw)).toBeNull()
   })
