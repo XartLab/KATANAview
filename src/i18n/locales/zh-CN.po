@@ -672,6 +672,10 @@ msgstr "不透明度"
 msgid "不透明度百分比"
 msgstr "不透明度百分比"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "个品种"
+msgstr "个品种"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/ticker-tape/spec.tsx
 msgid "中"
@@ -1060,6 +1064,10 @@ msgstr "出错"
 msgid "分析工具（不合规）"
 msgstr "分析工具（不合规）"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "分组名"
+msgstr "分组名"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "分钟"
 msgstr "分钟"
@@ -1286,6 +1294,10 @@ msgstr "参数（加到图上后在图层设置里调）："
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "叉子线样式"
 msgstr "叉子线样式"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "双击改名"
+msgstr "双击改名"
 
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
@@ -1823,6 +1835,10 @@ msgstr "层次"
 msgid "展开 {count} 行"
 msgstr "展开 {count} 行"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "展开分组「{name}」"
+msgstr "展开分组「{name}」"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
 msgstr "工作区里没有图表"
@@ -1992,6 +2008,10 @@ msgstr "平仓"
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "平均每笔"
 msgstr "平均每笔"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "平均涨跌"
+msgstr "平均涨跌"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "平均高低（跳数）"
@@ -2241,6 +2261,10 @@ msgstr "把筛出来的结果全部送进自选"
 #: src/panels/screener/ScreenerBody.tsx
 msgid "把筛出来的结果导出成 CSV"
 msgstr "把筛出来的结果导出成 CSV"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "折叠分组「{name}」"
+msgstr "折叠分组「{name}」"
 
 #: src/panels/chart/FavoritesToolbar.tsx
 #: src/panels/chart/SelectedToolbar.tsx
@@ -3294,6 +3318,10 @@ msgstr "滚轮看远处的档位"
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "点一下折叠或展开"
+msgstr "点一下折叠或展开"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 msgid "点数变化"
 msgstr "点数变化"
@@ -3647,6 +3675,14 @@ msgstr "线条颜色"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "线颜色"
 msgstr "线颜色"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组内平均 24h 涨跌：组里有行情的品种等权平均"
+msgstr "组内平均 24h 涨跌：组里有行情的品种等权平均"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组里 {total} 个品种"
+msgstr "组里 {total} 个品种"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "细"
