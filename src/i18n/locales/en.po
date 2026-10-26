@@ -3468,6 +3468,10 @@ msgid "输出 {index} 的 kind 只能是 {0}"
 msgstr "Output {index}: kind must be one of {0}"
 
 #: src/analysis/script/definition.ts
+msgid "输出 {index} 的 kind 是 {kind}，要给 colors（调色板，1 到 {MAX_PALETTE} 个颜色）"
+msgstr "Output {index} has kind {kind}, so it needs colors (a palette of 1 to {MAX_PALETTE} colors)"
+
+#: src/analysis/script/definition.ts
 msgid "输出 {index} 的 offset 要是 -{MAX_OFFSET} 到 {MAX_OFFSET} 的整数"
 msgstr "Output {index}: offset must be a whole number from -{MAX_OFFSET} to {MAX_OFFSET}"
 
