@@ -7,7 +7,7 @@ import { useTrading, type TradingState } from '../kit/use-trading'
 import type { TradeScope } from './trade-actions'
 
 // 这张图正在回放交易吗（#253）：回放跟着这张图走、回放账户开着、账户交易的就是这张图现在的品种。是就给账户与品种（图上才画交易线、
-// 才有买卖条），不是 null。useTrading 在回放交易开着时每 250ms 重读最新价，所以用它的组件要自己单独成一个，别放进大组件里。
+// 才有买卖条），不是 null。useTrading 随服务推来的最新价重渲（每一笔逐笔一次），所以用它的组件要自己单独成一个，别放进大组件里。
 
 export const tradeScopeOf = (
   accountId: string | null,

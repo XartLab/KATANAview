@@ -130,3 +130,31 @@ describe('图表工具条（#352）', () => {
     expect(tools.filter((tool) => tool.keep).map((tool) => tool.id)).toEqual(['group', 'symbol'])
   })
 })
+
+describe('磁吸范围设置（#840）', () => {
+  const field = chartSpec.fields.find((entry) => entry.key === 'magnetRadius')
+
+  it('绘图页的数字项：默认 50、范围 10–100、单位 px；越界夹进范围', () => {
+    if (!field || field.type !== 'number') throw new Error('没有磁吸范围')
+    expect([field.tab, field.default, field.min, field.max, field.unit]).toEqual(['drawing', 50, 10, 100, 'px'])
+    const config = emptyConfig()
+    const ok = setSetting(chartSpec, config, 'magnetRadius', 20)
+    if (typeof ok === 'string') throw new Error(ok)
+    expect(resolveSettings(chartSpec, ok.settings).magnetRadius).toBe(20)
+    for (const [typed, kept] of [
+      [5, 10],
+      [101, 100],
+    ] as const) {
+      const next = setSetting(chartSpec, config, 'magnetRadius', typed)
+      if (typeof next === 'string') throw new Error(next)
+      expect(resolveSettings(chartSpec, next.settings).magnetRadius).toBe(kept)
+    }
+  })
+
+  it('只在磁吸选「弱」时起作用，其余灰掉', () => {
+    if (!field || field.type !== 'number' || !field.disabledWhen) throw new Error('没有 disabledWhen')
+    expect(field.disabledWhen({ magnet: 'weak' })).toBe(false)
+    expect(field.disabledWhen({ magnet: 'off' })).toBe(true)
+    expect(field.disabledWhen({ magnet: 'strong' })).toBe(true)
+  })
+})

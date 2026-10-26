@@ -16,8 +16,14 @@ describe('绘图栏清单', () => {
   it('id 不重复（含光标组），一个 kind 只出现一次', () => {
     const ids = [...CURSOR_GROUP.tools, ...ALL_DRAWING_TOOLS].map((tool) => tool.id)
     expect(new Set(ids).size).toBe(ids.length)
-    const kinds = withKind.map((tool) => tool.kind)
+    // 唯一的例外：图标、表情、贴图三个入口都画 font-icon（照 OpenTrader，差别只在字形面板先开哪一页，#1041）。
+    const kinds = withKind.filter((tool) => tool.kind !== 'font-icon').map((tool) => tool.kind)
     expect(new Set(kinds).size).toBe(kinds.length)
+    expect(withKind.filter((tool) => tool.kind === 'font-icon').map((tool) => tool.id)).toEqual([
+      'icon',
+      'emoji',
+      'sticker',
+    ])
   })
 
   it('手绘、变长的种类是画笔、荧光笔、折线、路径、Ghost feed，放在形状组与预测组；没有没 kind 的旧项', () => {
