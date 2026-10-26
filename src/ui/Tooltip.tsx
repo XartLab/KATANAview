@@ -28,9 +28,14 @@ export function Tooltip({
   /** 触发提示的元素（按钮、菜单的触发按钮）；提示的事件合到它身上，不多包一层。 */
   children: ReactElement
 }) {
+  // 禁用的按钮收不到指针事件（浏览器不派发），提示改挂在外面包的一层上，告诉人为什么点不了（例：没选品种时的「转到日期」）。
+  const inert = (children.props as { disabled?: boolean }).disabled === true
   return (
     <BaseTooltip.Root disabled={disabled}>
-      <BaseTooltip.Trigger delay={DELAY_MS} render={children} />
+      <BaseTooltip.Trigger
+        delay={DELAY_MS}
+        render={inert ? <span className="k-tip-trigger">{children}</span> : children}
+      />
       <BaseTooltip.Portal>
         <BaseTooltip.Positioner className="k-tip-positioner" side={side} sideOffset={6}>
           <BaseTooltip.Popup className="k-tip">

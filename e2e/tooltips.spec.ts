@@ -58,3 +58,12 @@ test('tooltip-rail-button: 绘图栏的普通按钮（锁定全部绘图）悬�
   await page.locator('.kc-drawing-rail button[aria-label="锁定全部绘图"]').hover()
   await expectShown(tip(page), '锁定全部绘图', [])
 })
+
+test('tooltip-disabled: 禁用的按钮也出提示，说明为什么点不了（没选品种时的「转到日期」）', async ({ page }) => {
+  await openPanel(page, { kind: 'chart', symbol: null, width: 1600, height: 400, toolbar: true })
+  const button = page.locator('.kc-tool[aria-label="转到日期"]')
+  await expect(button).toBeDisabled()
+  await button.hover({ force: true })
+  await expect(tip(page)).toBeVisible({ timeout: 1_000 })
+  await expect(tip(page)).toContainText('没有图表数据')
+})

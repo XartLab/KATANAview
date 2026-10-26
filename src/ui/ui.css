@@ -1069,6 +1069,12 @@
 }
 
 /* 提示框的定位层：盖在面板与菜单之上（菜单 50），不接指针（提示不挡下面的按钮） */
+.k-tip-trigger {
+  display: inline-flex;
+}
+.k-tip-trigger > :disabled {
+  pointer-events: none;
+}
 .k-tip-positioner {
   z-index: 60;
   pointer-events: none;
