@@ -54,6 +54,8 @@ export function snapPrice(
   y: number,
   yOf: (price: number) => number,
   snap: CrosshairSnap,
+  /** 弱吸附的距离（CSS 像素）；强吸附不看它。 */
+  weakRadius = WEAK_SNAP_PX,
 ): number | null {
   if (snap === 'off') return null
   let best: { price: number; distance: number } | null = null
@@ -62,6 +64,6 @@ export function snapPrice(
     if (!Number.isFinite(distance)) continue
     if (!best || distance < best.distance) best = { price, distance }
   }
-  if (!best || (snap === 'weak' && best.distance >= WEAK_SNAP_PX)) return null
+  if (!best || (snap === 'weak' && best.distance >= weakRadius)) return null
   return best.price
 }

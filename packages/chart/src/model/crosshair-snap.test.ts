@@ -70,6 +70,14 @@ describe('十字线吸附吸到哪个价', () => {
     expect(snapPrice(bar, 'candles', linear(130), linear, 'weak')).toBeNull()
   })
 
+  it('弱吸附的距离可调：半径 20 时 15px 吸、25px 不吸；半径 5 时 8px 不吸；强不看它', () => {
+    expect(snapPrice(bar, 'candles', linear(150 + 15), linear, 'weak', 20)).toBe(150)
+    expect(snapPrice(bar, 'candles', linear(150 + 25), linear, 'weak', 20)).toBeNull()
+    expect(snapPrice(bar, 'candles', linear(150 + 25), linear, 'weak', 60)).toBe(150)
+    expect(snapPrice(bar, 'candles', linear(150 + 8), linear, 'weak', 5)).toBeNull()
+    expect(snapPrice(bar, 'candles', linear(190), linear, 'strong', 5)).toBe(150)
+  })
+
   it('距离按像素算，不按价差：对数价格轴上，价差近的不一定像素近', () => {
     const log = (price: number) => -30 * Math.log(price)
     const wide: Bar = { time: 0, open: 1, high: 100, low: 0.5, close: 2, volume: 1 }

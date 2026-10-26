@@ -812,13 +812,13 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
    * 存的 y 仍是指针的：价格轴动（自动缩放、实时 K 线变）时吸附的位置每帧跟着重算。
    */
   function snapped(at: Crosshair): Crosshair {
-    const { mode, snap } = model.options.crosshair
+    const { mode, snap, snapRadius } = model.options.crosshair
     const main = model.panes[0]
     const bar = shown[at.index]
     if (mode !== 'normal' || snap === 'off' || at.y === null || !main || !bar) return at
     if (paneAt(model.boxes(), at.y) !== 0) return at
     const yOf = (value: number) => main.price.yOf(value)
-    const price = snapPrice(bar, model.options.seriesType, at.y - main.box.top, yOf, snap)
+    const price = snapPrice(bar, model.options.seriesType, at.y - main.box.top, yOf, snap, snapRadius)
     return price === null ? at : { index: at.index, y: main.box.top + yOf(price) }
   }
 
