@@ -1,6 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { AO_DOWN, AO_SCRIPT, AO_UP, BOLLINGER_SCRIPT, RSI_SCRIPT } from '../src/analysis/script/golden-scripts'
+import {
+  AO_DOWN,
+  AO_SCRIPT,
+  AO_UP,
+  BOLLINGER_SCRIPT,
+  ENGULFING_BEAR,
+  ENGULFING_BULL,
+  ENGULFING_SCRIPT,
+  PIVOT_HIGH,
+  PIVOT_LOW,
+  PIVOTS_SCRIPT,
+  RSI_SCRIPT,
+} from '../src/analysis/script/golden-scripts'
 import { SIM1, openPanel } from './support'
 
 // 指标脚本（决策记录 0036）：图层上存一段 AssemblyScript 与声明，Worker 里编译成 WASM、逐根跑，结果画在图上。
@@ -303,4 +315,142 @@ test('chart-script-color-by', async ({ page }) => {
     pixels.filter((pixel) => near(pixel as Rgb, hex(color), 6)).length / pixels.length
   expect(share(seen.up, AO_UP)).toBeGreaterThan(0.9)
   expect(share(seen.down, AO_DOWN)).toBeGreaterThan(0.9)
+})
+
+const hexRgb = (color: string): Rgb => {
+  const value = Number.parseInt(color.slice(1), 16)
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255]
+}
+
+test('chart-script-shapes', async ({ page }) => {
+  // 枢轴脚本（标签框写价格）与吞没脚本（三角写名字）叠在主图上。形态由页面里按定义另算一遍（不读脚本的输出）：
+  // 枢轴高点在确认的那一根（右边第 length 根）的高点上方画标签框，所以那一根高点上方的像素里有标签框的颜色、低点下方没有；
+  // 看涨吞没那一根低点下方有三角的颜色。
+  const length = 3
+  await page.setViewportSize({ width: 1000, height: 600 })
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 960,
+    height: 540,
+    layers: [
+      { id: 's1', ref: 'script', hidden: false, script: script(PIVOTS_SCRIPT), params: { length } },
+      { id: 's2', ref: 'script', hidden: false, script: script(ENGULFING_SCRIPT) },
+    ],
+  })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
+    timeout: 20_000,
+  })
+  // 两个脚本都要算完：编译器第一次要下载，两个图层各开一个 Worker。
+  await page.waitForFunction(
+    () => {
+      const data = window.panelHarness.chart()!.studyData()
+      return ['s1', 's2'].every((id) => data.some((study) => study.id === id))
+    },
+    undefined,
+    { timeout: 30_000 },
+  )
+  const cases = {
+    high: hexRgb(PIVOT_HIGH),
+    low: hexRgb(PIVOT_LOW),
+    bull: hexRgb(ENGULFING_BULL),
+    bear: hexRgb(ENGULFING_BEAR),
+  }
+  // 脚本是异步算的，等画布上出现枢轴高点标签框的颜色再取证。
+  const probe = () =>
+    page.evaluate(
+      ({ length, cases }) => {
+        const chart = window.panelHarness.chart()!
+        const bars = chart.mainSeries().bars()
+        const range = chart.visibleLogicalRange()!
+        const canvas = chart.screenshot()
+        const scale = canvas.width / chart.element.clientWidth
+        const context = canvas.getContext('2d')!
+        // 以 (x, y) 为中心、半宽 halfWidth 的竖条里，有多少像素是这个颜色（容差 6）。
+        const count = (x: number, from: number, to: number, halfWidth: number, rgb: number[]) => {
+          const left = Math.round((x - halfWidth) * scale)
+          const top = Math.round(Math.min(from, to) * scale)
+          const data = context.getImageData(
+            left,
+            top,
+            Math.round(halfWidth * 2 * scale),
+            Math.max(1, Math.round(Math.abs(to - from) * scale)),
+          ).data
+          let hits = 0
+          for (let at = 0; at < data.length; at += 4)
+            if (rgb.every((value, channel) => Math.abs(data[at + channel] - value) <= 6)) hits++
+          return hits
+        }
+        const visible = (index: number) => index > range.from + 1 && index < range.to - 1
+        const result = {
+          highs: [] as number[][],
+          lows: [] as number[][],
+          bulls: [] as number[][],
+          bears: [] as number[][],
+        }
+        for (let index = 2 * length; index < bars.length; index++) {
+          if (!visible(index)) continue
+          const x = chart.logicalToCoordinate(index)
+          const high = chart.priceToCoordinate(bars[index].high)!
+          const low = chart.priceToCoordinate(bars[index].low)!
+          const centre = index - length
+          const window_ = bars.slice(centre - length, centre + length + 1).filter((_, at) => at !== length)
+          const isHigh = window_.every((bar) => bar.high < bars[centre].high)
+          const isLow = window_.every((bar) => bar.low > bars[centre].low)
+          // 标签框在高点上方、尖角朝下；取高点上方 40 像素的竖条（框宽过半个字距，取 ±8）。
+          result.highs.push([
+            isHigh ? 1 : 0,
+            count(x, high - 40, high - 1, 8, cases.high),
+            count(x, low + 1, low + 40, 8, cases.high),
+          ])
+          result.lows.push([
+            isLow ? 1 : 0,
+            count(x, low + 1, low + 40, 8, cases.low),
+            count(x, high - 40, high - 1, 8, cases.low),
+          ])
+          const previous = bars[index - 1]
+          const bar = bars[index]
+          const bull =
+            previous.close < previous.open &&
+            bar.close > bar.open &&
+            bar.open <= previous.close &&
+            bar.close >= previous.open
+          const bear =
+            previous.close > previous.open &&
+            bar.close < bar.open &&
+            bar.open >= previous.close &&
+            bar.close <= previous.open
+          result.bulls.push([
+            bull ? 1 : 0,
+            count(x, low + 3, low + 60, 2, cases.bull),
+            count(x, high - 30, high - 1, 8, cases.bull),
+          ])
+          result.bears.push([
+            bear ? 1 : 0,
+            count(x, high - 60, high - 3, 2, cases.bear),
+            count(x, low + 1, low + 30, 8, cases.bear),
+          ])
+        }
+        return result
+      },
+      { length, cases },
+    )
+  await expect
+    .poll(async () => (await probe()).highs.some(([expected, own]) => expected === 1 && own > 0), { timeout: 30_000 })
+    .toBe(true)
+  const seen = await probe()
+  // 每一类：该有的那几根有自己颜色的像素（标签框、三角），不该有的几根（别的根、另一边）没有。
+  for (const [name, rows, minimum] of [
+    ['枢轴高点标签框', seen.highs, 40],
+    ['枢轴低点标签框', seen.lows, 40],
+    ['看涨吞没三角', seen.bulls, 6],
+    ['看跌吞没三角', seen.bears, 6],
+  ] as const) {
+    const expected = rows.filter(([want]) => want === 1)
+    expect(expected.length, `${name}：样本里要有这种形态`).toBeGreaterThan(0)
+    for (const [, own, opposite] of expected) {
+      expect(own, `${name}：自己那一边`).toBeGreaterThanOrEqual(minimum)
+      expect(opposite, `${name}：另一边不该有`).toBe(0)
+    }
+  }
 })

@@ -197,8 +197,14 @@ function byRoot(
   return Array.from(source, (value) => (Number.isFinite(value) ? (palette[Math.round(value)] ?? color) : color))
 }
 
+/** 标记文字里 `{value}` 的写法：声明了 precision 就按这个小数位；没声明最多 6 位有效数字、去掉末尾的 0（不用科学计数法）。 */
+export function formatValue(value: number, definition: Pick<ScriptDefinition, 'precision'>): string {
+  if (definition.precision !== undefined) return value.toFixed(definition.precision)
+  return value.toLocaleString('en-US', { maximumSignificantDigits: 6, useGrouping: false })
+}
+
 /**
- * Worker 交回的每个槽一列 → 引擎的输出：线类画成 Plot，marker 是那一根、值所在价格处的圆点（color_by 的输出每根取调色板里的颜色），none 是只给填充当边的 anchors；
+ * Worker 交回的每个槽一列 → 引擎的输出：线类画成 Plot，marker 没写 shape、position、text 时是那一根、值所在价格处的圆点（color_by 的输出每根取调色板里的颜色），写了就是形状标注（高点之上、低点之下或价格处，可带字），none 是只给填充当边的 anchors；
  * 再加上声明的填充（bands）、水平线与水平区间。colors 没给的项用声明里的颜色；inputs 给 "@key" 的水平线取值。
  */
 export function toOutput(
@@ -210,6 +216,7 @@ export function toOutput(
   const palette = { ...declaredColors(definition), ...colors }
   const output: StudyOutput = { plots: [], bands: [], levels: [], levelBands: [] }
   const dots: NonNullable<NonNullable<StudyOutput['marks']>['dots']> = []
+  const shapes: NonNullable<NonNullable<StudyOutput['marks']>['shapes']> = []
   const anchors: StudyOutput['plots'] = []
   const series = (index: number) => Array.from(columns[index], (value) => (Number.isFinite(value) ? value : null))
   definition.outputs.forEach((slot, index) => {
@@ -222,8 +229,26 @@ export function toOutput(
       return
     }
     if (slot.kind === 'marker') {
-      column.forEach((price, bar) => {
-        if (Number.isFinite(price)) dots.push({ index: bar, price, color: each?.[bar] ?? color, size: 7 })
+      // 三个字都没写：跟加词之前同一个圆点（同样大小、颜色规则）；写了任一个就是形状标注。
+      if (slot.shape === undefined && slot.position === undefined && slot.text === undefined) {
+        column.forEach((price, bar) => {
+          if (Number.isFinite(price)) dots.push({ index: bar, price, color: each?.[bar] ?? color, size: 7 })
+        })
+        return
+      }
+      const position = slot.position ?? 'price'
+      column.forEach((value, bar) => {
+        if (!Number.isFinite(value)) return
+        const text =
+          slot.text === undefined ? undefined : slot.text.replaceAll('{value}', formatValue(value, definition))
+        shapes.push({
+          index: bar,
+          position,
+          ...(position === 'price' ? { price: value } : {}),
+          shape: slot.shape ?? 'circle',
+          color: each?.[bar] ?? color,
+          ...(text === undefined ? {} : { text }),
+        })
       })
       return
     }
@@ -263,7 +288,8 @@ export function toOutput(
     if (from !== null && to !== null)
       output.levelBands.push({ from, to, color: withOpacity(palette.bands[index] ?? band.color, band.opacity) })
   })
-  if (dots.length > 0) output.marks = { dots }
+  if (dots.length > 0 || shapes.length > 0)
+    output.marks = { ...(dots.length > 0 ? { dots } : {}), ...(shapes.length > 0 ? { shapes } : {}) }
   return output
 }
 
@@ -355,7 +381,7 @@ export function scriptStudy(text: string): StudyDef | null {
     title: definition.title,
     short: definition.title,
     overlay: definition.overlay,
-    precision: null,
+    precision: definition.precision ?? null,
     inputs: studyInputs(definition),
     compute(bars, inputs) {
       const values = inputValues(definition, inputs)

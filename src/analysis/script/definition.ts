@@ -9,12 +9,42 @@ export const SCRIPT_REF = 'script'
 
 export const OUTPUT_KINDS = ['line', 'step', 'histogram', 'columns', 'circles', 'marker', 'none'] as const
 export type OutputKind = (typeof OUTPUT_KINDS)[number]
+/** 标记的形状与位置（图表引擎的形状标注都会画，见 MarkShape）。 */
+export const MARKER_SHAPES = [
+  'circle',
+  'square',
+  'diamond',
+  'cross',
+  'xcross',
+  'triangle-up',
+  'triangle-down',
+  'arrow-up',
+  'arrow-down',
+  'label',
+] as const
+export type MarkerShape = (typeof MARKER_SHAPES)[number]
+export const MARKER_POSITIONS = ['price', 'above', 'below'] as const
+export type MarkerPosition = (typeof MARKER_POSITIONS)[number]
+/** 标记文字最多几个字。 */
+export const MAX_TEXT = 24
+/** 图例与 `{value}` 的小数位上限。 */
+export const MAX_PRECISION = 8
 
 /**
  * color：none 不画，可以不写（读成中性灰，样式页也不列它）。
  * color_by 与 colors 成对出现：这一根该槽（color_by 是 outputs 的序号）的值取整后是 colors 的下标，没有值或越界用 color。
  */
-export type ScriptOutput = { title: string; kind: OutputKind; color: string; color_by?: number; colors?: string[] }
+export type ScriptOutput = {
+  title: string
+  kind: OutputKind
+  color: string
+  color_by?: number
+  colors?: string[]
+  /** 下面三项只用于 marker；三项都没写就是价格处的圆点（跟加词之前一字不差）。 */
+  shape?: MarkerShape
+  position?: MarkerPosition
+  text?: string
+}
 
 /** 两线之间的填充（照 Pine 的 fill）：from、to 是 outputs 的序号，只能是 line、step、none 的槽。 */
 export type ScriptFill = { from: number; to: number; color: string; opacity: number }
@@ -42,6 +72,8 @@ export type ScriptDefinition = {
   /** 第 i 个是 `out(i, 值)` 的那个槽。 */
   outputs: ScriptOutput[]
   inputs: ScriptInput[]
+  /** 图例写这个指标的小数位，也是 marker 文字里 `{value}` 的小数位；没写是 undefined（图例跟价格精度，`{value}` 写最多 6 位有效数字）。 */
+  precision?: number
   /** 下面三项没写时是 undefined（旧声明读出来跟以前一字不差）。 */
   fills?: ScriptFill[]
   levels?: ScriptLevel[]
@@ -151,6 +183,9 @@ function readBound(raw: unknown, field: string, where: string, record: Record<st
 /** 按根着色只对会画的输出有意义（none 不画）。 */
 const COLOR_BY_KINDS: readonly OutputKind[] = OUTPUT_KINDS.filter((kind) => kind !== 'none')
 
+/** shape、position、text 只对 marker 有意义。 */
+const MARKER_KINDS: readonly OutputKind[] = ['marker']
+
 export const OUTPUT_WORDS: readonly OutputWord[] = [
   {
     name: 'title',
@@ -164,7 +199,7 @@ export const OUTPUT_WORDS: readonly OutputWord[] = [
   {
     name: 'kind',
     kinds: 'all',
-    note: `画法，${OUTPUT_KINDS.join('|')}（marker 在有值的那根上画一个点；none 不画、不进图例，只当数据给 fills 当边）`,
+    note: `画法，${OUTPUT_KINDS.join('|')}（marker 在有值的那根上画一个标记，样子见 shape、position、text；none 不画、不进图例，只当数据给 fills 当边）`,
     read: (raw, { index }) =>
       OUTPUT_KINDS.includes(raw as OutputKind)
         ? { value: raw, problems: [] }
@@ -190,14 +225,13 @@ export const OUTPUT_WORDS: readonly OutputWord[] = [
       '被指向的槽什么 kind 都行，通常是一个 none 槽，脚本往里写 0、1、2…（如「比上一根高写 1，否则写 0」）',
     read: (raw, { index, outputs }) => {
       if (raw === undefined) return { problems: [] }
-      const item = asRecord(outputs[index])
-      if (item.kind === 'none') return { problems: [t`输出 ${index} 的 color_by 不能写：none 不画，没有颜色可按根取`] }
       if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw >= outputs.length)
         return {
           problems: [t`输出 ${index} 的 color_by 要是 outputs 里某个输出的序号（0 到 ${outputs.length - 1} 的整数）`],
         }
       if (raw === index) return { problems: [t`输出 ${index} 的 color_by 不能指向自己`] }
-      if (item.colors === undefined) return { problems: [t`输出 ${index} 给了 color_by，还要给 colors（调色板）`] }
+      if (asRecord(outputs[index]).colors === undefined)
+        return { problems: [t`输出 ${index} 给了 color_by，还要给 colors（调色板）`] }
       return { value: raw, problems: [] }
     },
   },
@@ -213,6 +247,43 @@ export const OUTPUT_WORDS: readonly OutputWord[] = [
         return { problems: [t`输出 ${index} 的 colors 要有 1 到 ${MAX_PALETTE} 个 #rrggbb 形式的颜色`] }
       return { value: [...raw], problems: [] }
     },
+  },
+  {
+    name: 'shape',
+    kinds: MARKER_KINDS,
+    note: `标记的形状（可不写，默认 circle），${MARKER_SHAPES.join('|')}；label 是带尖角、里面写字的标签框，别的形状有 text 时字写在形状外侧`,
+    read: (raw, { index }) =>
+      raw === undefined
+        ? { problems: [] }
+        : MARKER_SHAPES.includes(raw as MarkerShape)
+          ? { value: raw, problems: [] }
+          : { problems: [t`输出 ${index} 的 shape 只能是 ${MARKER_SHAPES.join(', ')}`] },
+  },
+  {
+    name: 'position',
+    kinds: MARKER_KINDS,
+    note:
+      `标记画在哪（可不写，默认 price），${MARKER_POSITIONS.join('|')}：price 是值所在的价格处（值是价格）；` +
+      'above、below 是这一根 K 线的高点之上、低点之下，这时只看这一根有没有值（有限的数就画），值是多少不影响位置，但可以用 {value} 写出来',
+    read: (raw, { index }) =>
+      raw === undefined
+        ? { problems: [] }
+        : MARKER_POSITIONS.includes(raw as MarkerPosition)
+          ? { value: raw, problems: [] }
+          : { problems: [t`输出 ${index} 的 position 只能是 ${MARKER_POSITIONS.join(', ')}`] },
+  },
+  {
+    name: 'text',
+    kinds: MARKER_KINDS,
+    note:
+      `标记上的字（可不写），1 到 ${MAX_TEXT} 个字；文字里的 {value} 换成这一槽这一根的值，小数位按顶层的 precision，` +
+      '没写 precision 时最多 6 位有效数字、去掉末尾的 0（如 97123.456789 写 97123.5）。形态名用固定文字，价位用 {value}',
+    read: (raw, { index }) =>
+      raw === undefined
+        ? { problems: [] }
+        : typeof raw === 'string' && Array.from(raw).length >= 1 && Array.from(raw).length <= MAX_TEXT
+          ? { value: raw, problems: [] }
+          : { problems: [t`输出 ${index} 的 text 要是 1 到 ${MAX_TEXT} 个字的文字`] },
   },
 ]
 
@@ -250,6 +321,19 @@ export const DEFINITION_WORDS: readonly DefinitionWord[] = [
         const item = (typeof output === 'object' && output !== null ? output : {}) as Record<string, unknown>
         const read: Record<string, unknown> = {}
         for (const word of OUTPUT_WORDS) {
+          // 词只适用于某几种 kind 时，写在别的 kind 上一律拒绝（kind 本身不合规时由 kind 词报，这里不重复）。
+          const kind = item.kind as OutputKind
+          if (
+            word.kinds !== 'all' &&
+            item[word.name] !== undefined &&
+            OUTPUT_KINDS.includes(kind) &&
+            !word.kinds.includes(kind)
+          ) {
+            const kinds = word.kinds.join('、')
+            const field = word.name
+            problems.push(t`输出 ${index} 的 ${field} 不能写：kind 是 ${kind}，这个词只用于 ${kinds}`)
+            continue
+          }
           const result = word.read(item[word.name], { index, outputs: raw })
           problems.push(...result.problems)
           if (result.value !== undefined) read[word.name] = result.value
@@ -270,6 +354,18 @@ export const DEFINITION_WORDS: readonly DefinitionWord[] = [
       const value = checkInputs(raw, problems)
       return { value, problems }
     },
+  },
+  {
+    name: 'precision',
+    note:
+      `小数位（可不写），0 到 ${MAX_PRECISION} 的整数：图例写这个指标的值时的小数位，也是标记文字里 {value} 的小数位；` +
+      '不写时图例跟价格的小数位，{value} 写最多 6 位有效数字',
+    read: (raw) =>
+      raw === undefined
+        ? { problems: [] }
+        : typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw <= MAX_PRECISION
+          ? { value: raw, problems: [] }
+          : { problems: [t`precision 要是 0 到 ${MAX_PRECISION} 的整数`] },
   },
   {
     name: 'fills',

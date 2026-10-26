@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { parseScript } from './definition'
 import { compileScript, runScript } from './engine'
-import { AO_SCRIPT, BOLLINGER_SCRIPT, RSI_SCRIPT } from './golden-scripts'
+import { AO_SCRIPT, BOLLINGER_SCRIPT, ENGULFING_SCRIPT, PIVOTS_SCRIPT, RSI_SCRIPT } from './golden-scripts'
 import { BAR_FIELDS } from './protocol'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -12,6 +12,23 @@ function pack(closes: number[]): Float64Array {
   const out = new Float64Array(closes.length * BAR_FIELDS)
   closes.forEach((close, index) => out.set([index * 60_000, close, close, close, close, 1], index * BAR_FIELDS))
   return out
+}
+
+/** 每根 [开, 高, 低, 收]。 */
+function packBars(bars: number[][]): Float64Array {
+  const out = new Float64Array(bars.length * BAR_FIELDS)
+  bars.forEach(([open, high, low, close], index) =>
+    out.set([index * 60_000, open, high, low, close, 1], index * BAR_FIELDS),
+  )
+  return out
+}
+
+async function runBars(script: object, bars: number[][], inputs: number[]) {
+  const check = parseScript(JSON.stringify(script))
+  if (!check.ok) throw new Error(check.problems.join('; '))
+  const compiled = await compileScript(check.definition.source)
+  if (!compiled.ok) throw new Error(compiled.error)
+  return runScript(compiled.module, packBars(bars), check.definition.outputs.length, Float64Array.from(inputs))
 }
 
 async function run(script: object, closes: number[], inputs: number[]) {
@@ -54,5 +71,52 @@ describe('金样例脚本', () => {
     expect(Number.isNaN(rising[33])).toBe(true)
     expect(Array.from(rising.slice(34, 40))).toEqual([1, 1, 1, 1, 1, 1])
     expect(rising[49]).toBe(0)
+  })
+
+  it('吞没：看涨在包住前一根阴线的阳线上写低点，看跌在包住前一根阳线的阴线上写高点；没包住的不写', async () => {
+    const [bull, bear] = await runBars(
+      ENGULFING_SCRIPT,
+      [
+        [10, 11, 8, 9], // 阴
+        [8.5, 12, 8, 11], // 阳，包住 9..10：看涨吞没，低点 8
+        [11, 13, 10, 12], // 阳
+        [12.5, 14, 9, 9.5], // 阴，包住 11..12：看跌吞没，高点 14
+        [9.5, 10, 9, 9.8], // 阳，没包住前一根
+      ],
+      [],
+    )
+    expect(Array.from(bull).map((v) => (Number.isNaN(v) ? null : v))).toEqual([null, 8, null, null, null])
+    expect(Array.from(bear).map((v) => (Number.isNaN(v) ? null : v))).toEqual([null, null, null, 14, null])
+  })
+
+  it('枢轴：高点比左右各 length 根都高才是枢轴高点，在确认的那一根（右边第 length 根）上写它的价格；平的不算', async () => {
+    const highs = [1, 2, 5, 2, 1, 2, 2, 2, 1]
+    const lows = highs.map((v) => v - 1)
+    const bars = highs.map((high, index) => [high, high, lows[index], high])
+    const [pivotHigh, pivotLow] = await runBars(PIVOTS_SCRIPT, bars, [2])
+    // 第 2 根（高点 5）右边两根都低，确认在第 4 根；第 6 根（2）左右有等高的，不算。
+    expect(Array.from(pivotHigh).map((v) => (Number.isNaN(v) ? null : v))).toEqual([
+      null,
+      null,
+      null,
+      null,
+      5,
+      null,
+      null,
+      null,
+      null,
+    ])
+    // 第 4 根（低点 0）是低点，确认在第 6 根；它左边的 1、2、3 根低点都更高。
+    expect(Array.from(pivotLow).map((v) => (Number.isNaN(v) ? null : v))).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      0,
+      null,
+      null,
+    ])
   })
 })
