@@ -1524,6 +1524,10 @@ msgstr "就绪"
 msgid "层次"
 msgstr "层次"
 
+#: src/ui/DefinitionDiff.tsx
+msgid "展开 {count} 行"
+msgstr "展开 {count} 行"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
 msgstr "工作区里没有图表"
@@ -2121,6 +2125,10 @@ msgstr "新价格坐标轴"
 #: src/panels/chart/MyScripts.tsx
 msgid "新名字"
 msgstr "新名字"
+
+#: src/ui/DefinitionDiff.tsx
+msgid "新增 {added} 行，删除 {removed} 行"
+msgstr "新增 {added} 行，删除 {removed} 行"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "新错误类型，如：追高"
