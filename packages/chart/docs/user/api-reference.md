@@ -109,9 +109,9 @@
 | `movePane(id, delta)` | 副图上移（-1）/ 下移（1）一格，跟点按钮一样；已经在头 / 尾什么也不做。副图的顺序就是 `setStudies` 里副图指标的先后，宿主存下 `PaneChange` 的 `move` 后下次 `setStudies` 照这个顺序给。 |
 | `STUDIES` / `studyDef(id)` / `resolveInputs(def, inputs)` / `computeStudy(def, bars, inputs)` | 指标注册表与计算。 |
 
-内置 31 个：SMA、EMA、布林带、VWAP（按日、周、月重置，可带标准差带）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
+内置 32 个：SMA、EMA、布林带、VWAP（按日、周、月重置，可带标准差带）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
 ADX、成交量、成交量异动、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买卖量差柱、每笔成交量、堆叠失衡、未完成拍卖、衰竭、失衡比率、最大价位、
-成交速度、集群统计，以及成交量分布（可见范围、按时段）。计算用 MIT 的 `@ixjb94/indicators`，
+成交速度、日内累计成交量、集群统计，以及成交量分布（可见范围、按时段）。计算用 MIT 的 `@ixjb94/indicators`，
 它没有或算法跟 TradingView 不一致的自己写；订单流那几个照 ATAS 开源的源码（`AtasPlatform/Indicators`）。
 
 参数有五种：整数 / 小数（`int` / `float`，带范围）、来源（`source`）、开关（`bool`）、选项（`enum`，`options` 是 `[值, 名字]`），
@@ -169,6 +169,8 @@ Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6
 **成交速度**（`speed-of-tape`，照 SpeedOfTape.cs）：副图柱状，每根往回加 15 秒内开始的柱的笔数（或成交量、主动买、主动卖、Delta），
 碰到够 15 秒的那根按比例折成 15 秒的量；过滤线是这个数 × 1.5 的 10 根均线（也可以设成固定值）。快过过滤线的柱涂黄，主图上那根 K 线
 也涂黄，并在柱中价往右画 10 根的信号线（按 Delta 正负用涨跌色）。
+
+**日内累计成交量**（`cumulative-daily-volume`，照 CumulativeDailyVolume.cs）：副图，当天从 0 开始累加到这一根的成交量，UTC 零点清零重算，值为 0 的柱不画。默认蓝色柱状（ATAS 的样子），参数可改成线、换颜色。
 
 **Delta 强度**（`delta-strength`，照 DeltaStrength.cs）：主图上画点，看这根柱收盘时的 Delta 离柱内 Delta 的极值有多近。Delta 为正时，落在
 柱内最高 Delta 的 [最小值%, 最大值%]（默认 90%–98%）里，在最低价下方画涨色点；Delta 为负时，落在柱内最低 Delta 的同一区间里，在最高价上方画跌色点。

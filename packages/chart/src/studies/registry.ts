@@ -7,6 +7,7 @@ import { BIG_TRADES } from './big-trades'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
 import { divergences, lineCross, priceMaCross, signalShapes } from './crosses'
+import { CUMULATIVE_DAILY_VOLUME } from './cumulative-daily-volume'
 import { DELTA_STUDIES } from './delta'
 import { DELTA_STRENGTH } from './delta-strength'
 import { DELTA_TURNAROUND } from './delta-turnaround'
@@ -1200,6 +1201,7 @@ export const STUDIES: readonly StudyDef[] = [
   SPEED_OF_TAPE,
   BIG_TRADES,
   INITIAL_BALANCE,
+  CUMULATIVE_DAILY_VOLUME,
   DAILY_LINES,
   DYNAMIC_LEVELS,
   SPREAD_VOLUMES,

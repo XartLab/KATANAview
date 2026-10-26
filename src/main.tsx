@@ -39,6 +39,7 @@ import './styles/panel.css'
 import './styles/symbol.css'
 import './styles/connections.css'
 import './styles/chat.css'
+import './styles/trace.css'
 import './styles/graphite.css'
 
 const root = document.getElementById('root')
