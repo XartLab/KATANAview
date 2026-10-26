@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 40 | 41 | 216 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 41 | 41 | 215 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 12 | 27 | 30 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 24 | 6 | 16 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **238** | **197** | **354** | **191** | **2** |
+| **合计** | **982** | **239** | **197** | **353** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -252,7 +252,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 40 | Volume Per Trade | 每笔均量 | 有 | 指标 volume-per-trade | — | [`Technical/VolumePerTrade.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VolumePerTrade.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000619357) |
 | 41 | Volume profile & TPO | 成交量轮廓/TPO（Profile/TPO/TPO and Volume Profile/Profile over TPO；周期 M1…Monthly/Custom；8 种数据类型；POC 7 类；VA 线/区；TPO Letters/Blocks、Sub Period split/merge、Single Prints、IB；8.0.14 三角/方块 TPO） | 部分 | 指标 volume-profile-tpo（Profile、M1–月、买卖/总量/Delta/笔数、价值区、POC 与延伸线）+ 图表类型 TPO（字母/色块、拆开、IB）；缺组合模式、Custom 周期、其余数据与 POC 类型、Single Prints | [#830] | [KB](https://help.atas.net/en/support/solutions/articles/72000602305-volume-profile-tpo) · [8.0.14](https://feedback.atas.net/changelog/latest-8014) |
 | 42 | VSA Better Volume | VSA 优质量 | 没有 | 有入口：指标库「VSA 优选成交量」（vsa-better-volume，没有算法） | [#617] | [`Technical/VsaBetterVolume.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VsaBetterVolume.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602502) |
-| 43 | VSA – WSD Histogram | VSA-WSD 柱 | 没有 | 有入口：指标库「VSA WSD 柱」（vsa-wsd，没有算法） | [#618] | [`Technical/VsaWsd.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VsaWsd.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602501) |
+| 43 | VSA – WSD Histogram | VSA-WSD 柱 | 有 | 指标 vsa-wsd：副图三组柱（高低差、上影、下影，单位最小价位）、高低差的 EMA 线（周期默认 100）、变窄的柱上按收盘对上一根开盘画买 / 卖 / 中性点；均线画实线（ATAS 是虚线） | [#618] | [`Technical/VsaWsd.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VsaWsd.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602501) |
 | 44 | VWAP/TWAP | VWAP/TWAP（VWAP/TWAP；周期 M15…Monthly/All/Custom（7.0.9 加 4H）；Total/Bid/Ask） | 部分 | 指标 vwap-twap：按 UTC 日 / 周 / 月重置（来源可选），两条可开关的标准差带；缺 TWAP、M15…4H 与 All/Custom 周期、Bid/Ask 量、自定起点 | — | [`Technical/VWAP.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VWAP.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602503) |
 
 ### 3.2 Book / DOM（盘口类）
@@ -1084,7 +1084,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 44 | Module settings save & sync instantly | 设置即时同步（8.0.15） | 有 | 设置改了马上生效、自动存档；个人偏好在打开的标签页之间同步 | — | [CL-15] |
 | 45 | Unified modal and dialog windows | 统一对话框（X 8.0.14.602） | 有 | 对话框都用同一个 `ConsoleDialog` | — | [CL-X] |
 | 46 | Prevention of duplicate launches | 单实例启动（X 8.0.15） | 没有 | 建议不做：多开浏览器标签是特性，已有跨标签同步、告警只一个标签判断 | [#171] | [CL-15] |
-| 47 | Global exception handling | 全局异常处理（X 8.0.14.602） | 部分 | 面板级错误边界：一个面板出错只它显示错误和「重新加载」（`PanelBoundary.tsx`），并记进日志；主线程里没人接住的异常（`error`、`unhandledrejection`）由入口统一记进日志（`src/logging/global.ts`）；缺：画图 Worker、订单流 Worker 里的错误还没转进主线程的日志 | [#917] | [CL-X] |
+| 47 | Global exception handling | 全局异常处理（X 8.0.14.602） | 部分 | 面板级错误边界：一个面板出错只它出错，留着出错前最后一次的画面、顶上写「停在 14:32 · 原因」和「重新加载」（`PanelBoundary.tsx`，决策记录 0037；第一次渲染就出错的退回错误页），并记进日志；主线程里没人接住的异常（`error`、`unhandledrejection`）由入口统一记进日志（`src/logging/global.ts`）；缺：画图 Worker、订单流 Worker 里的错误还没转进主线程的日志 | [#917] | [CL-X] |
 | 48 | Run concurrently with Classic | 与 Classic 并行（同 IP；Sim 连接只能一处） | 没有 | 建议不做：我们没有 Classic | [#171] | [ATAS-X] |
 | 49 | Workspace / template transfer from Classic | 从 Classic 迁移（图表设置存模板导入） | 没有 | 建议不做：没有 Classic；模板与工作区能导入导出自己的 JSON | [#171] | [ATAS-X] |
 | 50 | macOS native (Apple Silicon / Intel) | macOS 原生（Vulkan/DX11/GL4） | 有 | 浏览器应用，macOS 上能用；不是原生客户端 | — | [ATAS-X] |

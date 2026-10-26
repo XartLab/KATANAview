@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, StudyDef, StudyInput, StudyInputs, StudyOutput } from '@katanaview/chart'
+import type { Bar, MarkRect, MarkSegment, StudyDef, StudyInput, StudyInputs, StudyOutput } from '@katanaview/chart'
 import { t } from '@lingui/core/macro'
 import { runInWorker } from './client'
 import {
   fillColorKey,
   levelBandColorKey,
   levelColorKey,
+  objectColorKey,
   outputColorKey,
   paletteColorKey,
   parseScript,
+  RECT_OPACITY,
   type ScriptBound,
   type ScriptDefinition,
 } from './definition'
-import { BAR_FIELDS } from './protocol'
+import { BAR_FIELDS, type ScriptObject } from './protocol'
 
 // 指标脚本 → 图表引擎的指标（决策记录 0036）。引擎的 compute 是同步的，脚本在 Worker 里算：
 // compute 先交上一次算好的（同一段 K 线就是最终结果），K 线变了就往 Worker 发一次，算完通知订阅方（图表面板）让图重算，
@@ -24,6 +26,8 @@ type Entry = {
   key: string
   firstTime: number | null
   columns: Float64Array[] | null
+  /** 每种声明的对象一组（跟 columns 同一次运行交回）。 */
+  objects: ScriptObject[][]
   /** 按颜色画好的输出，colors 是它用的那组颜色（只改颜色不用重跑）。 */
   output: StudyOutput | null
   colors: string
@@ -125,16 +129,25 @@ export function studyInputs(definition: ScriptDefinition): StudyInput[] {
     ...extra(fillColorKey, definition.fills ?? [], (n) => t`填充 ${n} 的颜色`),
     ...extra(levelColorKey, definition.levels ?? [], (n) => t`水平线 ${n} 的颜色`),
     ...extra(levelBandColorKey, definition.level_bands ?? [], (n) => t`水平区间 ${n} 的颜色`),
+    // 每种对象一个颜色（线段的线、框的边与填充），标题就是它的名字。
+    ...(definition.objects ?? []).map((object, index): StudyInput => ({
+      key: objectColorKey(index),
+      label: t`${object.title} 的颜色`,
+      type: 'color',
+      default: object.color,
+      legend: false,
+    })),
   ]
 }
 
-/** 图层设置里各处的颜色：每个输出、填充、水平线、水平区间各一个，加上每个输出的调色板（没改的是声明里的）。 */
+/** 图层设置里各处的颜色：每个输出、填充、水平线、水平区间、对象各一个，加上每个输出的调色板（没改的是声明里的）。 */
 export type StudyColors = {
   outputs: string[]
   palettes: string[][]
   fills: string[]
   levels: string[]
   bands: string[]
+  objects: string[]
 }
 
 export const declaredColors = (definition: ScriptDefinition): StudyColors => ({
@@ -143,6 +156,7 @@ export const declaredColors = (definition: ScriptDefinition): StudyColors => ({
   fills: (definition.fills ?? []).map((fill) => fill.color),
   levels: (definition.levels ?? []).map((level) => level.color),
   bands: (definition.level_bands ?? []).map((band) => band.color),
+  objects: (definition.objects ?? []).map((object) => object.color),
 })
 
 /** 图层参数里的颜色（不合规的、没有的按声明的）。 */
@@ -157,6 +171,7 @@ export function currentColors(definition: ScriptDefinition, inputs: StudyInputs)
     fills: declared.fills.map((color, index) => pick(fillColorKey(index), color)),
     levels: declared.levels.map((color, index) => pick(levelColorKey(index), color)),
     bands: declared.bands.map((color, index) => pick(levelBandColorKey(index), color)),
+    objects: declared.objects.map((color, index) => pick(objectColorKey(index), color)),
   }
 }
 
@@ -205,13 +220,15 @@ export function formatValue(value: number, definition: Pick<ScriptDefinition, 'p
 
 /**
  * Worker 交回的每个槽一列 → 引擎的输出：线类画成 Plot，marker 没写 shape、position、text 时是那一根、值所在价格处的圆点（color_by 的输出每根取调色板里的颜色），写了就是形状标注（高点之上、低点之下或价格处，可带字），none 是只给填充当边的 anchors；
- * 再加上声明的填充（bands）、水平线与水平区间。colors 没给的项用声明里的颜色；inputs 给 "@key" 的水平线取值。
+ * 再加上声明的填充（bands）、水平线与水平区间，和脚本交回的对象（objects 是每种声明一组）：线段画成线段，区间框画成区间框。
+ * colors 没给的项用声明里的颜色；inputs 给 "@key" 的水平线取值。
  */
 export function toOutput(
   definition: ScriptDefinition,
   columns: readonly Float64Array[],
   colors: Partial<StudyColors> = {},
   inputs: StudyInputs = {},
+  objects: readonly (readonly ScriptObject[])[] = [],
 ): StudyOutput {
   const palette = { ...declaredColors(definition), ...colors }
   const output: StudyOutput = { plots: [], bands: [], levels: [], levelBands: [] }
@@ -333,14 +350,57 @@ export function toOutput(
     if (from !== null && to !== null)
       output.levelBands.push({ from, to, color: withOpacity(palette.bands[index] ?? band.color, band.opacity) })
   })
+  const { segments, rects } = toObjects(definition, objects, palette.objects)
   if (backgrounds) output.backgrounds = backgrounds
-  if (dots.length > 0 || shapes.length > 0 || barColors)
+  if (dots.length > 0 || shapes.length > 0 || segments.length > 0 || rects.length > 0 || barColors)
     output.marks = {
       ...(dots.length > 0 ? { dots } : {}),
       ...(shapes.length > 0 ? { shapes } : {}),
+      ...(segments.length > 0 ? { segments } : {}),
+      ...(rects.length > 0 ? { rects } : {}),
       ...(barColors ? { barColors } : {}),
     }
   return output
+}
+
+/**
+ * 脚本交回的对象 → 引擎的线段与区间框，样子照声明的那一种：线段按 extend 延伸（`stop` 过的不延伸）；
+ * 框从 from 画到 stop 那一根的右沿（没 stop 画到图的右边；stop 在 from 之前的按 from），填充按声明的不透明度，边是实色。
+ */
+function toObjects(
+  definition: ScriptDefinition,
+  objects: readonly (readonly ScriptObject[])[],
+  colors: readonly string[],
+): { segments: MarkSegment[]; rects: MarkRect[] } {
+  const segments: MarkSegment[] = []
+  const rects: MarkRect[] = []
+  ;(definition.objects ?? []).forEach((declared, kind) => {
+    const color = colors[kind] ?? declared.color
+    for (const item of objects[kind] ?? []) {
+      if (declared.kind === 'segment')
+        segments.push({
+          from: { index: item.from, price: item.fromPrice },
+          to: { index: item.to, price: item.toPrice },
+          color,
+          width: declared.width,
+          ...(declared.dashed ? { dashed: true } : {}),
+          extend: item.stop === null ? (declared.extend ?? 'none') : 'none',
+        })
+      else
+        rects.push({
+          from: item.from,
+          to: item.stop === null ? null : Math.max(item.stop, item.from),
+          top: item.fromPrice,
+          bottom: item.toPrice,
+          fill: withOpacity(color, declared.opacity ?? RECT_OPACITY),
+          border: color,
+          borderWidth: declared.width,
+          ...(declared.dashed ? { dashed: true } : {}),
+          ...(declared.text === undefined ? {} : { text: declared.text }),
+        })
+    }
+  })
+  return { segments, rects }
 }
 
 const empty = (): StudyOutput => ({ plots: [], bands: [], levels: [], levelBands: [] })
@@ -349,17 +409,20 @@ function start(text: string, definition: ScriptDefinition, entry: Entry, bars: r
   entry.running = true
   const key = barsKey(bars)
   const firstTime = bars[0]?.time ?? null
-  void runInWorker(definition.source, pack(bars), definition.outputs.length, values).then((result) => {
+  const kinds = (definition.objects ?? []).map((object) => object.kind)
+  void runInWorker(definition.source, pack(bars), definition.outputs.length, values, kinds).then((result) => {
     entry.running = false
     entry.key = key
     entry.firstTime = firstTime
     entry.output = null
     if (result.ok) {
       entry.columns = result.outputs
+      entry.objects = result.objects
       entry.error = null
       errors.delete(text)
     } else {
       entry.columns = null
+      entry.objects = []
       entry.error = result.error
       errors.set(text, result.error)
     }
@@ -388,6 +451,7 @@ export function scriptStudy(text: string): StudyDef | null {
         key: '',
         firstTime: null,
         columns: null,
+        objects: [],
         output: null,
         colors: '',
         error: null,
@@ -415,12 +479,13 @@ export function scriptStudy(text: string): StudyDef | null {
       colors.fills,
       colors.levels,
       colors.bands,
+      colors.objects,
       bounds,
     ]
       .map((part) => part.join(';'))
       .join('|')
     if (!entry.output || entry.colors !== colorsKey) {
-      entry.output = toOutput(definition, entry.columns, colors, inputs)
+      entry.output = toOutput(definition, entry.columns, colors, inputs, entry.objects)
       entry.colors = colorsKey
     }
     return entry.output

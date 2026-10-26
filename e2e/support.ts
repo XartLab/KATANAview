@@ -78,6 +78,13 @@ export async function setTime(page: Page, time: number) {
   await page.clock.setFixedTime(time)
 }
 
+/** 让这个页面的车道上的模拟数据集取不到（例：{ code: 'format_changed', text: '…' }），null 恢复；之后下一次重取就失败 / 恢复。 */
+export async function setDatasetFault(page: Page, reason: { code: string; text: string } | null) {
+  const lane = laneOf.get(page)
+  if (!lane) throw new Error('这个页面没有车道（connect=false）')
+  await lanes.setDatasetFault(lane, reason)
+}
+
 /** 把这个页面的车道里服务的风控存储写成这段文本（服务那头的库坏了；下一次评估读到就是「读不出来」）。 */
 export async function corruptRiskStorage(page: Page, text: string) {
   const lane = laneOf.get(page)

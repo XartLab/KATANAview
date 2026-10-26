@@ -97,6 +97,7 @@ msgstr "{0} copy"
 msgid "{0} 的线"
 msgstr "{0} line"
 
+#. placeholder {0}: object.title
 #. placeholder {0}: output.title
 #: src/analysis/script/study.ts
 msgid "{0} 的颜色"
@@ -378,6 +379,10 @@ msgid "{where}：标准数据集里没有字段 {detail}"
 msgstr "{where}: the standard dataset has no field {detail}"
 
 #: src/analysis/script/definition.ts
+msgid "{where}.{field} 不能写：kind 是 {kind}，这个词只用于 {want}"
+msgstr "{where}.{field} cannot be set: kind is {kind}, this word is only for {want}"
+
+#: src/analysis/script/definition.ts
 msgid "{where}.{field} 要是数，或 \"@参数key\"（key 要是 inputs 里 int 或 float 的参数）"
 msgstr "{where}.{field} must be a number, or \"@key\" naming an int or float input in inputs"
 
@@ -389,13 +394,35 @@ msgstr "{where}.color must be a #rrggbb color (e.g. #e85a12)"
 msgid "{where}.dashed 要是 true 或 false"
 msgstr "{where}.dashed must be true or false"
 
+#. placeholder {0}: OBJECT_EXTENDS.join(', ')
+#: src/analysis/script/definition.ts
+msgid "{where}.extend 只能是 {0}（默认 none）"
+msgstr "{where}.extend must be one of {0} (default none)"
+
 #: src/analysis/script/definition.ts
 msgid "{where}.from 与 {where}.to 指向的两个输出，offset 要相同（现在是 {fromShift} 和 {toShift}）"
 msgstr "{where}.from and {where}.to point at outputs whose offset must be the same (now {fromShift} and {toShift})"
 
+#. placeholder {0}: OBJECT_KINDS.join(', ')
+#: src/analysis/script/definition.ts
+msgid "{where}.kind 只能是 {0}"
+msgstr "{where}.kind must be one of {0}"
+
 #: src/analysis/script/definition.ts
 msgid "{where}.opacity 要是 0 到 1 的数（默认 {fallback}）"
 msgstr "{where}.opacity must be a number from 0 to 1 (default {fallback})"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.text 要是 1 到 {MAX_TEXT} 个字的文字"
+msgstr "{where}.text must be 1 to {MAX_TEXT} characters"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.title 要是 1 到 {MAX_TITLE} 个字的名字"
+msgstr "{where}.title must be a name of 1 to {MAX_TITLE} characters"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.width 要是 1 到 {MAX_OBJECT_WIDTH} 的数（默认 1）"
+msgstr "{where}.width must be a number from 1 to {MAX_OBJECT_WIDTH} (default 1)"
 
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -960,6 +987,10 @@ msgstr "Value"
 msgid "偏宽"
 msgstr "wide range"
 
+#: src/ui/StaleNote.tsx
+msgid "停在 {time} · {reason}"
+msgstr "Stopped at {time} · {reason}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止"
 msgstr "Stop"
@@ -1121,6 +1152,7 @@ msgstr "Sources: {0}"
 
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/run-center/run-center-model.ts
+#: src/workspace/PanelBoundary.tsx
 msgid "出错"
 msgstr "Faulted"
 
@@ -1340,8 +1372,8 @@ msgid "参数 {index} 的 default 要是整数"
 msgstr "Input {index}: default must be an integer"
 
 #: src/analysis/script/definition.ts
-msgid "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_、fill_、level_、lband_ 开头）"
-msgstr "Input {index}: key must be a unique name (starts with a letter, up to 24 letters, digits or underscores, not starting with color_, fill_, level_ or lband_)"
+msgid "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_、fill_、level_、lband_、obj_ 开头）"
+msgstr "Input {index}: key must be a unique name (starts with a letter, up to 24 letters, digits or underscores, not starting with color_, fill_, level_, lband_ or obj_)"
 
 #: src/analysis/script/definition.ts
 msgid "参数 {index} 的 min、max、step 要是数，min 不大于 max，step 大于 0"
@@ -4605,6 +4637,10 @@ msgstr "This list needs the dataset {0}, provided by \"{1}\". Turn it on in the 
 msgid "这个浏览器不支持系统通知"
 msgstr "This browser does not support system notifications"
 
+#: src/workspace/PanelBoundary.tsx
+msgid "这个面板出错了"
+msgstr "This panel hit an error"
+
 #: src/analysis/RawDataView.tsx
 msgid "这份工具没有取数"
 msgstr "This tool fetches no data"
@@ -4761,6 +4797,10 @@ msgstr "Rename…"
 #: src/panels/screener/ScreenNameDialog.tsx
 msgid "重命名筛选方案"
 msgstr "Rename screen"
+
+#: src/workspace/PanelBoundary.tsx
+msgid "重新加载"
+msgstr "Reload"
 
 #: src/panels/screener/ScreenerBody.tsx
 msgid "重置"

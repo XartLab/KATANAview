@@ -170,6 +170,11 @@ Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6
 碰到够 15 秒的那根按比例折成 15 秒的量；过滤线是这个数 × 1.5 的 10 根均线（也可以设成固定值）。快过过滤线的柱涂黄，主图上那根 K 线
 也涂黄，并在柱中价往右画 10 根的信号线（按 Delta 正负用涨跌色）。
 
+**动态价位通道**（`dynamic-levels-channel`，照 DynamicLevelsChannel.cs）：主图叠加。每根柱用它之前最近 40 根（不含它自己）的价位明细，
+一个最小价位一行并成分布，取 POC，再从 POC 往两边扩出 70% 成交量的价值区（每次比上下各 3 行，加大的那边，一样大加上面）。VAH、VAL 画线并在
+两线之间填色，POC 画青线。计算方式：成交量（POC 是量最大的行）、正 Delta、负 Delta、Delta 绝对值（POC 按各行主动买减主动卖挑，价值区仍按成交量扩）。
+前 40 根、窗口里没有价位明细的柱不出值；Delta 模式下没有符合的行时那一根也空着。没做告警、信号箭头和按天数限制显示。
+
 **K 线形态**（`bars-pattern`，照 BarsPattern.cs）：开着的条件全满足的柱，在主图上涂色（默认蓝，参数 `color`）；什么也没开时每根都涂。
 每个数值条件是一对参数：`<名>On` 开关加 `<名>` 的值。成交量（`minVolume` / `maxVolume`）、比前 N 根的量之和 / 均线大（`moreThanSum` / `moreThanSma`，严格大于，
 前面不够 N 根不满足）、主动买（`minBuy` / `maxBuy`）、主动卖（`minSell` / `maxSell`）、Delta（`minDelta` / `maxDelta`）、笔数（`minTrades` / `maxTrades`）、
@@ -201,6 +206,8 @@ Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6
 **成交量异动**（`volume-spike`，照 OpenMarket wrun 示例库的 Volume spike detector）：每根的成交量对它之前的 N 根（默认 20，不含这根自己）
 算 z-score（(量 − 均量) ÷ 标准差，标准差按总体算）；前面不够 N 根、或前 N 根的量全一样时没有值。z 到阈值（默认 2.5）的根在主图 K 线上方
 （或下方）打一个圆点、写 z（如 `3.2σ`）；副图画 z 柱，过阈值的柱用橙色，阈值画一条虚线；副图柱可以关掉（副图留着，只剩主图标记）。
+**VSA WSD 柱**（`vsa-wsd`，照 VsaWsd.cs）：副图三组柱，单位是最小价位：高低差（蓝）、上影（绿）、下影（红，往零线下画）；一条高低差的 EMA 线
+（`period`，默认 100，金色实线）。高低差比上一根小的柱，在高低差柱顶画点：收盘高于上一根的开盘画绿点，低于画红点，其余画灰点；第一根不画点。
 
 **集群统计**（`cluster-statistics`，照 ATAS Cluster Statistics）：图下一张表，每根柱一列，16 行可选（Ask、Bid、Delta、Delta/Volume、
 Session Delta、Session Delta/Volume、Max.Delta、Min.Delta、Delta Change、Volume、Volume/sec、Session Volume、Trades、Height、Time、
