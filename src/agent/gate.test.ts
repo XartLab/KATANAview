@@ -324,8 +324,14 @@ describe('先问', () => {
   it('订单：先问就是 Gateway 的待确认订单，带上是哪个 Agent', async () => {
     const { connect } = await setup()
     const agent = connect('a', { orders: 'ask' })
-    const result = agent.execution.submit({ account: 'x', instrument: 'y', side: 'buy', type: 'market', qty: '1' })
-    expect(result).toMatchObject({ ok: false }) // 账户不存在，校验在提交时就拒
+    const result = await agent.execution.submit({
+      account: 'x',
+      instrument: 'y',
+      side: 'buy',
+      type: 'market',
+      qty: '1',
+    })
+    expect(result).toMatchObject({ ok: false }) // 默认控制器没连上本机服务，命令被拒（订单的校验在服务里，见 trading-protocol 测试）
     expect(kindOf(result)).toBe('ran')
   })
 })
@@ -350,6 +356,27 @@ describe('试穿（决策记录 0037）', () => {
     expect(controller.store.state.trial).toBeNull()
     expect(hiddenTools(reloaded(storage), widgetId)).toEqual(['screenshot'])
     expect(agent.history().map((entry) => entry.trial)).toEqual([true])
+  })
+
+  it('指标模板：存、删改的是个人偏好，进待确认不试穿；套用只改这张图，照常试穿', async () => {
+    const { connect, controller, widgetId } = await setup()
+    const templates = () => controller.store.state.prefs.indicatorTemplates.map((item) => item.name)
+    controller.panelAction(widgetId, { type: 'addLayer', ref: 'rsi' })
+    controller.panelAction(widgetId, { type: 'indicatorTemplate', op: 'save', name: '原有' })
+    const agent = connect('a', { panels: 'ask' })
+    expect(agent.exec(widgetId, { type: 'indicatorTemplate', op: 'save', name: '新的' })).toMatchObject({
+      status: 'pending',
+    })
+    expect(agent.exec(widgetId, { type: 'indicatorTemplate', op: 'delete', name: '原有' })).toMatchObject({
+      status: 'pending',
+    })
+    expect(controller.store.state.trial).toBeNull()
+    expect(templates()).toEqual(['原有'])
+    expect(controller.proposals.store.state.items).toHaveLength(2)
+    expect(agent.exec(widgetId, { type: 'indicatorTemplate', op: 'apply', name: '原有' })).toMatchObject({
+      ok: true,
+      status: 'trial',
+    })
   })
 
   it('还原：回到试穿前，存档里什么都不留', async () => {
@@ -562,7 +589,7 @@ describe('改了从下一次调用起生效', () => {
     expect(controller.agentGrant('script:a')!.levels.orders).toBe('ask')
     expect(prefs).toBeDefined()
     expect(
-      kindOf(agent.execution.submit({ account: 'x', instrument: 'y', side: 'buy', type: 'market', qty: '1' })),
+      kindOf(await agent.execution.submit({ account: 'x', instrument: 'y', side: 'buy', type: 'market', qty: '1' })),
     ).toBe('ran')
   })
 })

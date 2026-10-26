@@ -19,6 +19,8 @@ import {
   DOM_CLEAR_CHANGES,
   DOM_CLEAR_TRADES,
   DOM_PAINTER,
+  DOM_RESET_PROFILE,
+  DOM_RESTORE_TRADES,
   type DomStatus,
   type DomView,
 } from './dom-painter'
@@ -29,7 +31,13 @@ import { canvasFont } from '../kit/canvas-font'
 // 热键与右键菜单照 ATAS Smart DOM（Center / Center All / Clear Current Trades / Clear Depth Changes / Apply Auto Scale /
 // Change Scale / Increase、Decrease Scale）；档距是设置，Ctrl（Cmd）+滚轮在这里换档，不转给 Worker。
 
-type DomCommands = { center(): void; clearTrades(): void; clearChanges(): void }
+type DomCommands = {
+  center(): void
+  clearTrades(): void
+  restoreTrades(): void
+  resetProfile(): void
+  clearChanges(): void
+}
 
 /** 工具条的「回到中间」够不着主体的状态，经这张表找到它（跟图表的 liveCharts 一样）。 */
 export const domViews = new Map<string, DomCommands>()
@@ -121,6 +129,8 @@ function DomLadder({
     if (action === 'dom.center') commands.current?.center()
     else if (action === 'dom.centerAll') centerAllDoms()
     else if (action === 'dom.clearTrades') commands.current?.clearTrades()
+    else if (action === 'dom.restoreTrades') commands.current?.restoreTrades()
+    else if (action === 'dom.resetProfile') commands.current?.resetProfile()
     else if (action === 'dom.clearChanges') commands.current?.clearChanges()
     else if (action === 'dom.autoScale') setGrouping(0)
     else if (action === 'dom.scaleUp') shiftScale(1)
@@ -153,6 +163,18 @@ function DomLadder({
       label: '清空主动买卖',
       keys: hotkeyKeys('dom.clearTrades'),
       onSelect: () => commands.current?.clearTrades(),
+    },
+    {
+      type: 'item',
+      label: '恢复主动买卖',
+      keys: hotkeyKeys('dom.restoreTrades'),
+      onSelect: () => commands.current?.restoreTrades(),
+    },
+    {
+      type: 'item',
+      label: '重置轮廓',
+      keys: hotkeyKeys('dom.resetProfile'),
+      onSelect: () => commands.current?.resetProfile(),
     },
     {
       type: 'item',
@@ -202,6 +224,8 @@ function DomLadder({
               commands.current = {
                 center: () => send(DOM_CENTER),
                 clearTrades: () => send(DOM_CLEAR_TRADES),
+                restoreTrades: () => send(DOM_RESTORE_TRADES),
+                resetProfile: () => send(DOM_RESET_PROFILE),
                 clearChanges: () => send(DOM_CLEAR_CHANGES),
               }
               domViews.set(instance.id, commands.current)

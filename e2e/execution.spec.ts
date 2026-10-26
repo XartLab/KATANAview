@@ -23,7 +23,7 @@ async function prepare(page: Page, scope: 'single' | 'all' = 'all') {
     [START, scope] as const,
   )
   const account = await page.evaluate(async () => {
-    const opened = window.panelHarness.execution.openReplayAccount({
+    const opened = await window.panelHarness.execution.openReplayAccount({
       name: '回放账户',
       instrument: 'SIM1USDT.P@sim',
       currency: 'USDT',
@@ -50,11 +50,11 @@ async function prepare(page: Page, scope: 'single' | 'all' = 'all') {
 /** Agent 提交待确认的限价买单，人接受。返回订单号。 */
 async function agentSubmitsAndHumanAccepts(page: Page, account: string, limit: string) {
   const submitted = await page.evaluate(
-    ([id, price]) =>
-      window.agent!.execution.submit(
+    async ([id, price]) =>
+      (await window.agent!.execution.submit(
         { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'limit', qty: '0.01', price },
         'e2e：回踩买入',
-      ),
+      )) as { ok: boolean; id?: string },
     [account, limit],
   )
   expect(submitted).toMatchObject({ ok: true })
@@ -153,7 +153,7 @@ test('execution-replay-position: 成交后仓位簿里有多头持仓，有回�
   expect(position[0].last).not.toBeNull()
 
   // 人经 Gateway 平仓：市价卖，下一批回放成交就成交，仓位清零
-  const closed = await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim', 'ui'), account)
+  const closed = await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim'), account)
   expect(closed).toMatchObject({ ok: true })
   await setTime(page, FIXED_TIME + 30_000)
   await expect
@@ -169,17 +169,22 @@ test('execution-lock: 锁上以后 Agent 提交不了、人接受不了、也下
   await page.evaluate(() => window.panelHarness.execution.setLocked(true))
   expect(await page.evaluate(() => window.agent!.execution.status())).toEqual({ locked: true, pending: 0 })
   const request = { account, instrument: SIM1, side: 'buy', type: 'limit', qty: QTY, price: limit } as const
-  expect(await page.evaluate((r) => window.agent!.execution.submit(r), request)).toMatchObject({
+  expect(
+    await page.evaluate(
+      async (r) => (await window.agent!.execution.submit(r)) as { ok: boolean; code?: string },
+      request,
+    ),
+  ).toMatchObject({
     ok: false,
     code: 'locked',
   })
-  expect(await page.evaluate((r) => window.panelHarness.execution.place(r, 'ui'), request)).toMatchObject({
+  expect(await page.evaluate((r) => window.panelHarness.execution.place(r), request)).toMatchObject({
     ok: false,
     code: 'locked',
   })
   expect(await orders(page, account)).toEqual([])
   await page.evaluate(() => window.panelHarness.execution.setLocked(false))
-  expect(await page.evaluate((r) => window.panelHarness.execution.place(r, 'ui'), request)).toMatchObject({ ok: true })
+  expect(await page.evaluate((r) => window.panelHarness.execution.place(r), request)).toMatchObject({ ok: true })
   await expect(dataRows(page)).toHaveCount(1)
   expect((await dataRows(page).first().getByRole('gridcell').allInnerTexts()).map((c) => c.trim())[0]).toBe('挂单')
 })

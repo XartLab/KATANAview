@@ -39,8 +39,8 @@ async function seed(page: Page) {
     },
   )
   await page.evaluate((start) => window.panelHarness.replay(start, 10, 'harness', 'all'), START)
-  const account = await page.evaluate((instrument) => {
-    const opened = window.panelHarness.execution.openReplayAccount({
+  const account = await page.evaluate(async (instrument) => {
+    const opened = await window.panelHarness.execution.openReplayAccount({
       name: '回放账户',
       instrument,
       currency: 'USDT',
@@ -51,7 +51,7 @@ async function seed(page: Page) {
   }, REPLAY)
   await page.evaluate(
     ([id, instrument]) =>
-      window.panelHarness.execution.place({ account: id, instrument, side: 'buy', type: 'market', qty: '0.01' }, 'ui'),
+      window.panelHarness.execution.place({ account: id, instrument, side: 'buy', type: 'market', qty: '0.01' }),
     [account, REPLAY],
   )
   await setTime(page, FIXED_TIME + 24_000)
@@ -69,10 +69,7 @@ async function seed(page: Page) {
   const far = (Math.round(prints[0].price * 0.8 * 10) / 10).toFixed(1)
   const placed = await page.evaluate(
     ([id, instrument, price]) =>
-      window.panelHarness.execution.place(
-        { account: id, instrument, side: 'buy', type: 'limit', qty: '0.02', price },
-        'ui',
-      ),
+      window.panelHarness.execution.place({ account: id, instrument, side: 'buy', type: 'limit', qty: '0.02', price }),
     [account, REPLAY, far],
   )
   expect(placed).toMatchObject({ ok: true })
@@ -212,7 +209,9 @@ test.describe('仓位簿的平仓', () => {
     expect((await orders(page)).filter((order) => order.type === 'limit')).toMatchObject([{ state: 'working' }])
   })
 
-  test('position-close-cancel: 取消确认什么也不下；交易锁锁着时确认键灰着并说明', async ({ page }) => {
+  test('position-close-cancel: 取消确认什么也不下；交易锁锁着（只许减仓）时平仓照常放行，反手被服务拒绝并写原因', async ({
+    page,
+  }) => {
     await open(page)
     const replay = rows(page).nth(2)
     await closeBtn(replay).click()
@@ -221,12 +220,23 @@ test.describe('仓位簿的平仓', () => {
     expect(await sells(page)).toHaveLength(0)
 
     await page.evaluate(() => window.panelHarness.execution.setLocked(true))
+    // 反手会开出反向的仓：锁着时服务拒，框里写服务回的原因，什么也没下
+    await replay.click({ button: 'right' })
+    await page.getByRole('menuitem', { name: '反手', exact: true }).click()
+    const reverse = dialog(page, /^反手 /)
+    await expect(reverse).toContainText('交易已锁定：反手会增加敞口')
+    await reverse.getByRole('button', { name: '反手', exact: true }).click()
+    await expect(reverse).toContainText('交易已锁定，只许减仓')
+    await reverse.getByRole('button', { name: '取消' }).click()
+    expect(await sells(page)).toHaveLength(0)
+    // 平仓是减仓：锁着照常放行，真的下出一张平仓单
     await closeBtn(replay).click()
     const confirm = dialog(page, '平仓')
-    await expect(confirm).toContainText('交易已锁定')
-    await expect(confirm.getByRole('button', { name: '平仓', exact: true })).toBeDisabled()
-    await page.evaluate(() => window.panelHarness.execution.setLocked(false))
+    await expect(confirm).toContainText('交易已锁定：平仓、减仓照常放行')
     await expect(confirm.getByRole('button', { name: '平仓', exact: true })).toBeEnabled()
+    await confirm.getByRole('button', { name: '平仓', exact: true }).click()
+    await expect(confirm).toBeHidden()
+    expect(await sells(page)).toHaveLength(1)
   })
 
   test('position-close-ledger: 手工账户的行：不下单，打开补录成交，预填反方向、同数量、品种和账户', async ({
