@@ -125,8 +125,7 @@ export function createGate(controller: ConsoleController) {
       if (!writeSpec) return run(ctx, ...args)
 
       const execute = () => {
-        const result = run(ctx, ...args) as { ok: boolean; message?: string; id?: string }
-        return result
+        return run(ctx, ...args) as { ok: boolean; message?: string; id?: string }
       }
       if (decision.level === 'ask') {
         const only = target.workspaces?.length === 1 && !target.crossWorkspace ? target.workspaces[0] : null
@@ -180,6 +179,13 @@ export function createGate(controller: ConsoleController) {
         }
       }
       const result = execute()
+      // 下单提交是发给本机服务的命令（决策记录 0029），run 返回 Promise；回执到了再记日志
+      if (result instanceof Promise) {
+        return result.then((settled: { ok: boolean; message?: string; id?: string }) => {
+          record(writeSpec.entry(...args), outcome(settled))
+          return settled
+        })
+      }
       record(writeSpec.entry(...args), outcome(result))
       return result
     }

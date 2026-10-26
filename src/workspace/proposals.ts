@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/react-store'
 import { parseAgentKey, type AgentKind, type Resource } from '../connections/agent-permissions'
-import type { MarginChange, PendingExecution, PendingOrder } from '@katanaview/execution'
+import type { MarginChangeInput as MarginChange, PendingExecution, PendingOrder } from '@katanaview/market/wire'
 import type { Batch } from '@katanaview/ledger'
 import { log } from '../logging/log'
 import type { ActionResult } from '../panels/kit/types'
@@ -213,7 +213,7 @@ export function collectPending(
       detail: item.kind === 'margin' ? item.change : item.request,
       note: item.note,
       submittedAt: item.submittedAt,
-      // expired 只有服务里的网关会产生（前端的网关不设时限）；PR3 前端切到服务时在队列里单独显示
+      // expired（入队 1 小时没人处理，决策记录 0029 第 6 节）在待确认里当作已拒绝，原因写在 outcome 里
       state: item.state === 'expired' ? 'rejected' : item.state,
       outcome: item.outcome,
       decidedAt: null,

@@ -132,6 +132,8 @@ export function analysisGuide(): string {
     '- 先写一句结论 Headline（放最上面），图要有参照物、直接标注。涨跌色：算一列 up/down 文字，color 的 scale 写 { domain: ["up","down"], range: "tone" }；悬停看一行用 tooltip。',
     '- 要算新的列、筛选、分组、分箱，用 transform 函数：steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot；表达式写 datum.列名，只许数学、字符串、日期函数和 if。',
     '- 要让用户调参数，用 NumberInput、Select：value 绑 { "path": "/params/名字" }，默认值写在 dataModel.params 里；函数参数写这个路径，transform 与 Plot 的 params 写 { "path": "/params" }。',
+    '- 要来源角标：Readout、Headline 写 "cite": true（值用 field 从 query 取的表里取数），点开看数据集、数据时点，可打开原表。',
+    '- 正文引数据或外部消息，句末写脚注 [^dataset:数据集id]（须是已连接服务提供的，如 cn.limitUp）或 [^external:来源标题]（只写标题，不写网址）；写错的不画。',
     '组件：',
     ...components,
     '函数：',
