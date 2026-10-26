@@ -41,7 +41,7 @@ import { positionAnchors } from './position'
 import { gannBox, gannFrame } from './gann-square'
 import { gannFanDir } from './gann-fan'
 import { pitchforkExtendRight, pitchforkGeom } from './pitchfork'
-import { trendFibTimeLevels } from './fib-time'
+import { fibTimeZoneLevels, trendFibTimeLevels } from './fib-time'
 import { priceNoteLabel } from './price-note'
 import { rectangleTextLayout } from './rectangle-text'
 import {
@@ -311,17 +311,15 @@ function gannFanHit(drawing: Drawing, pts: Pt[], cursor: Pt, width: number, heig
   return null
 }
 
-/** Fib time zone: vertical lines at level-coeff multiples of the p0→p1 x
- *  distance (TV: 11 Fibonacci-sequence levels), plus the anchor connector. */
-function fibTimeZoneHit(drawing: Drawing, pts: Pt[], cursor: Pt, tol: number): HitResult | null {
+/** Fib time zone: vertical lines at level-coeff multiples of the p0→p1 bar
+ *  distance (kinds/fib-time.ts; TV: 11 Fibonacci-sequence levels), plus the
+ *  anchor connector. */
+function fibTimeZoneHit(drawing: Drawing, pts: Pt[], cursor: Pt, tol: number, coords: Coords | null): HitResult | null {
   const h = endpointHit(pts, cursor)
   if (h) return h
-  const unit = pts[1].x - pts[0].x
   const levels = (drawing.style.levels ?? FIB_TIMEZONE_LEVEL_DEFAULTS).filter((l) => l.visible)
-  for (const lvl of levels) {
-    if (Math.abs(cursor.x - (pts[0].x + unit * lvl.coeff)) <= Math.max(tol, (lvl.width ?? 1) / 2 + 2)) {
-      return { hit: 'body' }
-    }
+  for (const l of fibTimeZoneLevels(drawing, pts, coords, levels)) {
+    if (Math.abs(cursor.x - l.x) <= Math.max(tol, (l.width ?? 1) / 2 + 2)) return { hit: 'body' }
   }
   if (distToSegment(cursor.x, cursor.y, pts[0], pts[1]) <= tol) return { hit: 'body' }
   return null
@@ -1249,7 +1247,7 @@ export function hitTestKind(
     case 'gann-fan':
       return gannFanHit(drawing, pts, cursor, width, height)
     case 'fib-time-zone':
-      return fibTimeZoneHit(drawing, pts, cursor, tol)
+      return fibTimeZoneHit(drawing, pts, cursor, tol, coords)
     case 'fib-circles':
       return fibCirclesHit(drawing, pts, cursor)
     case 'fib-speed-resistance-fan':
