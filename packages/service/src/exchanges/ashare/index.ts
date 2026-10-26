@@ -7,8 +7,9 @@
 //   全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）；复权因子 cn.adjustFactors（factors.ts，新浪）；
 //   全市场盘口异动 cn.changes（changes.ts，东方财富 getAllStockChanges，#630）。
 //   板块行情 cn.boards 与涨跌分布 cn.breadth（boards.ts，东方财富 clist、getTopicZDFenBu、ulist.np，#629）。
-//   按交易日取的（四池、涨停原因）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
-// 这一版不给：逐笔、盘口、回放（以后各自一票）；龙虎榜这些数据集各自一票（#626）。
+//   龙虎榜日榜 cn.dragonTiger 与席位 cn.dragonTigerSeats（dragon-tiger.ts，东方财富 datacenter-web，#628，日榜也存档）。
+//   按交易日取的（四池、涨停原因、龙虎榜日榜）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
+// 这一版不给：逐笔、盘口、回放（以后各自一票）。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
 
 import {
@@ -18,6 +19,9 @@ import {
   CN_BOARDS,
   CN_BREADTH,
   CN_DERIVED,
+  CN_DRAGON_TIGER,
+  CN_DRAGON_TIGER_DATASETS,
+  CN_DRAGON_TIGER_SEATS,
   CN_LIMIT_UP_REASONS,
   CN_POOLS,
   describeDataset,
@@ -31,6 +35,7 @@ import { withAdjustment, withHistoryCache, type BarsRequest, type HistoryCache }
 import type { SourceAdapter } from '../../sources.ts'
 import { createArchive } from './archive.ts'
 import { createBars } from './bars.ts'
+import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { startDailyArchive, type DailyJob } from './daily.ts'
@@ -63,6 +68,8 @@ export type AshareEndpoints = {
   /** 东方财富 ulist.np（三个综指的涨跌家数）。 */
   eastmoneyUlist: string
   tdxPackage: string
+  /** 东方财富 datacenter-web（龙虎榜）。 */
+  eastmoneyDatacenter: string
   /** 新浪复权因子的根地址（{根}/sh600519/hfq.js）。 */
   sinaFactor: string
   /** 同花顺涨停揭秘的涨停池。 */
@@ -74,6 +81,7 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   tencentQuote: TENCENT_QUOTE_URL,
   eastmoneyKline: EASTMONEY_KLINE_URL,
   eastmoneyTopic: EASTMONEY_TOPIC_URL,
+  eastmoneyDatacenter: EASTMONEY_DATACENTER_URL,
   eastmoneyClist: EASTMONEY_CLIST_URL,
   eastmoneyUlist: EASTMONEY_ULIST_URL,
   tdxPackage: TDX_PACKAGE_URL,
@@ -130,7 +138,7 @@ export function ashareInfo(): SourceInfo {
           },
         }),
       )
-      .concat(reasonsSpec(), ashareDatasetSpecs(), factorsSpec(), changesSpec(), boardsSpecs()),
+      .concat(reasonsSpec(), dragonTigerSpecs(), ashareDatasetSpecs(), factorsSpec(), changesSpec(), boardsSpecs()),
   }
 }
 
@@ -173,6 +181,11 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
     now: options.now,
     archive,
   })
+  const dragonTiger = createDragonTiger(eastmoneyProvider, {
+    url: endpoints.eastmoneyDatacenter,
+    now: options.now,
+    archive,
+  })
   if (options.schedule) {
     const poolJobs = (['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const).map(
       (id: PoolId): DailyJob => ({ key: id, load: (date) => pools.query(id, date) }),
@@ -180,7 +193,11 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
     startDailyArchive({
       clock: options.schedule,
       archive,
-      jobs: [...poolJobs, { key: CN_LIMIT_UP_REASONS.id, load: (date) => reasons.query(date) }],
+      jobs: [
+        ...poolJobs,
+        { key: CN_LIMIT_UP_REASONS.id, load: (date) => reasons.query(date) },
+        { key: CN_DRAGON_TIGER.id, load: (date) => dragonTiger.archiveDaily(date) },
+      ],
       auction: (date) => pools.query('cn.prevLimitUp', date),
       log: options.log,
     })
@@ -237,13 +254,20 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
           throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
         return withReason(() => boards.boards(parsed.data.type, signal))
       }
-      const definition = [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS, CN_BREADTH].find(
-        (item) => item.id === dataset,
-      )
+      const definition = [
+        ...CN_POOLS,
+        ...CN_DERIVED,
+        CN_LIMIT_UP_REASONS,
+        CN_BREADTH,
+        ...CN_DRAGON_TIGER_DATASETS,
+      ].find((item) => item.id === dataset)
       if (!definition) throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
       const parsed = definition.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       const { date } = parsed.data as { date?: string }
+      if (dataset === CN_DRAGON_TIGER.id) return withReason(() => dragonTiger.query(date, signal))
+      if (dataset === CN_DRAGON_TIGER_SEATS.id)
+        return withReason(() => dragonTiger.seats(date, (parsed.data as { symbol: string }).symbol, signal))
       if (dataset === CN_LIMIT_UP_REASONS.id) return withReason(() => reasons.query(date, signal))
       if (dataset === CN_BREADTH.id) return withReason(() => boards.breadth(date, signal))
       if (isDerivedId(dataset)) return withReason(() => pools.derived(dataset, date, signal))
