@@ -24,7 +24,10 @@ const chartWidget = (id: string, layers: PanelInstance['config']['layers'] = [])
   config: { ...emptyConfig(), layers },
 })
 
-/** 默认工作区，右上的自选换成第二张图（两张都没有行情，指标库照样能加）。存档只在还没有时放。 */
+/**
+ * 默认首屏（账户、运行中心、仓位与订单、图表与自选），运行中心那格换成第二张图（两张都没有行情，指标库照样能加）。
+ * 窗格序号：1 账户、2 第二张图、3 仓位与订单、4 图表与自选。存档只在还没有时放。
+ */
 async function seed(page: Page, second: PanelInstance) {
   const state = initialWorkspaceState()
   const workspace = activeWorkspace(state)
@@ -57,15 +60,15 @@ test('加了指标的图点 ✕ 先问：取消留着，勾不再询问后关掉
   await seed(page, chartWidget('second-chart'))
   await expect(charts(page)).toHaveCount(2)
 
-  // 原样的面板（订单簿）直接关，不问
-  const dom = pane(page, 3)
-  await dom.getByRole('button', { name: '关闭', exact: true }).click()
+  // 原样的面板（账户）直接关，不问
+  await pane(page, 1).getByRole('button', { name: '关闭', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('.kc-pane')).toHaveCount(3)
 
-  const first = pane(page, 1)
-  await addRsi(first)
-  await first.getByRole('button', { name: '关闭', exact: true }).click()
+  // 第二张图独占一格：关掉它整格关掉
+  const lone = page.locator('.kc-pane:not(:has([role="tab"]))', { has: page.locator('.kc-chart-plot') })
+  await addRsi(lone)
+  await lone.getByRole('button', { name: '关闭', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '关闭面板' })
   await expect(dialog).toBeVisible()
   await expect(dialog).toContainText('这个面板改过设置、加了指标或画了图')
@@ -74,7 +77,7 @@ test('加了指标的图点 ✕ 先问：取消留着，勾不再询问后关掉
   await expect(dialog).toBeHidden()
   await expect(charts(page)).toHaveCount(2)
 
-  await first.getByRole('button', { name: '关闭', exact: true }).click()
+  await lone.getByRole('button', { name: '关闭', exact: true }).click()
   await expect(dialog).toBeVisible()
   await dialog.getByRole('checkbox', { name: '不再询问' }).click()
   await expect(dialog.getByRole('combobox', { name: '不再询问的期限' })).toHaveText(/以后都不问/)
@@ -82,7 +85,7 @@ test('加了指标的图点 ✕ 先问：取消留着，勾不再询问后关掉
   await expect(dialog).toBeHidden()
   await expect(charts(page)).toHaveCount(1)
 
-  // 剩下那张图也改过，点 ✕ 不再问，直接关
+  // 剩下那张图（和自选叠在一格）也改过，点 ✕ 不再问，直接关掉这个标签
   const second = page.locator('.kc-pane', { has: page.locator('.kc-chart-plot') })
   await addRsi(second)
   await second.getByRole('button', { name: '关闭', exact: true }).click()
@@ -102,9 +105,9 @@ test('加了指标的图点 ✕ 先问：取消留着，勾不再询问后关掉
 test('关闭其他只问一次，写明改过的有几个', async ({ page }) => {
   const rsi = [{ id: 'l-rsi', ref: 'rsi', hidden: false }]
   await seed(page, chartWidget('second-chart', rsi))
-  await addRsi(pane(page, 1))
+  await addRsi(pane(page, 4))
 
-  // 在订单簿的格子头右键（头部中间是工具条，有它自己的菜单，右键点在最大化按钮上）「关闭其他」：两张改过的图加上原样的面板一起关，只问一次
+  // 在仓位与订单的格子头右键（头部中间是工具条，有它自己的菜单，右键点在最大化按钮上）「关闭其他」：两张改过的图加上原样的面板一起关，只问一次
   await pane(page, 3).getByRole('button', { name: '最大化' }).click({ button: 'right' })
   await page.getByRole('menuitem', { name: '关闭其他' }).click()
   const dialog = page.getByRole('dialog', { name: '关闭面板' })
