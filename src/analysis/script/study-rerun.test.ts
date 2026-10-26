@@ -31,7 +31,11 @@ describe('只改颜色不重跑脚本', () => {
 
   beforeEach(() => {
     vi.mocked(runInWorker).mockReset()
-    vi.mocked(runInWorker).mockResolvedValue({ ok: true, outputs: [new Float64Array([40, 50, 60, 55, 45])] })
+    vi.mocked(runInWorker).mockResolvedValue({
+      ok: true,
+      outputs: [new Float64Array([40, 50, 60, 55, 45])],
+      objects: [],
+    })
   })
 
   it('改填充、水平线、水平区间的颜色：Worker 不再被调，图按新颜色画；改上界参数：重跑，线跟着动', async () => {
@@ -65,6 +69,7 @@ describe('只改颜色不重跑脚本', () => {
     vi.mocked(runInWorker).mockResolvedValue({
       ok: true,
       outputs: [new Float64Array([1, 2, 1, 2, 3]), new Float64Array([Number.NaN, 1, 0, 1, 1])],
+      objects: [],
     })
     const def = scriptStudy(JSON.stringify(AO_SCRIPT))!
     const done = settled()
@@ -79,7 +84,11 @@ describe('只改颜色不重跑脚本', () => {
   })
 
   it('改背景与涂色的调色板：Worker 不再被调，按新颜色画', async () => {
-    vi.mocked(runInWorker).mockResolvedValue({ ok: true, outputs: [new Float64Array([0, 1, 2, Number.NaN, 1])] })
+    vi.mocked(runInWorker).mockResolvedValue({
+      ok: true,
+      outputs: [new Float64Array([0, 1, 2, Number.NaN, 1])],
+      objects: [],
+    })
     const settle = async (script: object) => {
       const def = scriptStudy(JSON.stringify(script))!
       const done = settled()

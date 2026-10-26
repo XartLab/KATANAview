@@ -37,7 +37,7 @@ async function runBars(script: object, bars: number[][], inputs: number[]) {
   if (!check.ok) throw new Error(check.problems.join('; '))
   const compiled = await compileScript(check.definition.source)
   if (!compiled.ok) throw new Error(compiled.error)
-  return runScript(compiled.module, packBars(bars), check.definition.outputs.length, Float64Array.from(inputs))
+  return runScript(compiled.module, packBars(bars), check.definition.outputs.length, Float64Array.from(inputs)).outputs
 }
 
 async function run(script: object, closes: number[], inputs: number[]) {
@@ -45,7 +45,7 @@ async function run(script: object, closes: number[], inputs: number[]) {
   if (!check.ok) throw new Error(check.problems.join('; '))
   const compiled = await compileScript(check.definition.source)
   if (!compiled.ok) throw new Error(compiled.error)
-  return runScript(compiled.module, pack(closes), check.definition.outputs.length, Float64Array.from(inputs))
+  return runScript(compiled.module, pack(closes), check.definition.outputs.length, Float64Array.from(inputs)).outputs
 }
 
 describe('金样例脚本', () => {
@@ -137,7 +137,7 @@ describe('金样例脚本', () => {
     if (!check.ok) throw new Error(check.problems.join('; '))
     const compiled = await compileScript(check.definition.source)
     if (!compiled.ok) throw new Error(compiled.error)
-    const [session] = runScript(compiled.module, out, 1, new Float64Array())
+    const [session] = runScript(compiled.module, out, 1, new Float64Array()).outputs
     expect(Array.from(session).map((v) => (Number.isNaN(v) ? null : v))).toEqual([0, 0, 1, 1, 2, 2, null, null])
   })
 

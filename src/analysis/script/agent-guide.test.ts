@@ -20,9 +20,9 @@ describe('给 Agent 的指标脚本说明', () => {
     const bars = new Float64Array(3 * BAR_FIELDS)
     ;[10, 11, 12].forEach((close, index) => bars.set([index, close, close, close, close, 1], index * BAR_FIELDS))
     // 例子的参数是长度：长度 1 时 EMA 就是收盘价，长度越长越慢。
-    const [fast] = runScript(compiled.module, bars, 1, new Float64Array([1]))
+    const [fast] = runScript(compiled.module, bars, 1, new Float64Array([1])).outputs
     expect([...fast]).toEqual([10, 11, 12])
-    const [slow] = runScript(compiled.module, bars, 1, new Float64Array([20]))
+    const [slow] = runScript(compiled.module, bars, 1, new Float64Array([20])).outputs
     expect(slow[0]).toBe(10)
     expect(slow[2]).toBeGreaterThan(10)
     expect(slow[2]).toBeLessThan(11)
