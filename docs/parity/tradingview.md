@@ -16,11 +16,11 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 3. Drawing tools（画图工具） | 139 | 12 | 81 | 44 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 46 | 19 | 20 | 5 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 48 | 17 | 20 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 12 | 29 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **303** | **162** | **238** | **121** | **2** |
+| **合计** | **826** | **305** | **160** | **238** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -797,7 +797,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 24 | Export chart data | 导出图表数据（导出 CSV） | 有 | 图上右键菜单「导出图表数据」：已载入的全部柱 + 看得见的指标的线，时间 ISO 8601 带时区；没有导出窗，不能选 UNIX 时间戳 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 25 | Open layout / Recently used | 打开布局/最近使用 | 有 | 菜单 › 工作区 › 工作区管理：列表、最近打开、加载 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 26 | Multi-chart layout (Select layout) | 多图布局（每屏最多 16 张图） | 有 | 工作区分格，一个工作区最多 16 格（model.ts MAX_PANES） | — | https://www.tradingview.com/features/ |
-| 27 | Layout grid patterns | 多图排列方式（2023 年新增 12 种（最多 9 图：一行、一列或 3×3）；后来又新增 12 种（4、5 图共 10 种，7 图 2 种，6、9、12 图各 1 种）；每个标签页超过 8 张图需要 Expert 及以上套餐） | 部分 | 自由左右 / 上下拆分、拖面板停靠；没有预设网格 | [#706] | https://www.tradingview.com/blog/en/more-chart-layout-options-52228/ |
+| 27 | Layout grid patterns | 多图排列方式（2023 年新增 12 种（最多 9 图：一行、一列或 3×3）；后来又新增 12 种（4、5 图共 10 种，7 图 2 种，6、9、12 图各 1 种）；每个标签页超过 8 张图需要 Expert 及以上套餐） | 有 | 顶栏「布局」菜单：1–9 图共 36 种预设（照 2024-06 博客截图里的菜单，含那一批新增的 1–9 图 10 种），选了就把图表那块按预设分格，空格放空图（split-tree.ts LAYOUT_PRESETS）；另外仍能自由拆分、拖面板停靠。10 图以上与 2025-05 新增的 12 种没做 | [#706] | https://www.tradingview.com/blog/en/more-chart-layout-options-52228/ |
 | 28 | Resize charts in layout | 调整各图大小 | 有 | 拖分隔条调大小，双击恢复 | — | https://www.tradingview.com/support/solutions/43000629993-i-would-like-to-resize-the-charts-of-my-layout/ |
 | 29 | Sync in layout: Symbol | 同步品种 | 有 | 联动组 A–D：同组换品种一起换（model.ts setWidgetSymbol） | — | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
 | 30 | Sync in layout: Interval | 同步周期 | 有 | 联动组菜单「组内同步：周期」（store.ts syncPeers） | — | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
@@ -806,7 +806,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 33 | Sync in layout: Date range | 同步可见区间（只支持按时间的图表类型（Bars、Candles、Hollow candles、Line、Area、Baseline、Heikin Ashi）） | 有 | 同一个「组内同步：时间」开关：同组的图可见时间范围对齐；另一张图的间距到了上限放不下时尽量接近 | — | https://www.tradingview.com/blog/en/date-range-synchronization-31642/ |
 | 34 | Sync selected charts (emoji groups) | 分组同步（状态行或系列右键菜单的同步图标里选 emoji，同 emoji 的图按 Symbol/Interval 同步） | 有 | 联动组 A–D 就是分组同步（品种；周期按工作区开关） | — | https://www.tradingview.com/support/solutions/43000761094-how-to-sync-selected-charts/ |
 | 35 | Same symbol on different timeframes | 同品种多周期 | 有 | 开几个图表面板各设周期，同一联动组共享品种 | — | https://www.tradingview.com/support/solutions/43000762821-how-to-display-the-same-symbol-at-different-time-frames/ |
-| 36 | Switch active chart | 切换当前图（Shift+Tab 切到上一张图） | 部分 | 点哪格哪格成当前；没有 Shift+Tab | [#706] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
+| 36 | Switch active chart | 切换当前图（Shift+Tab 切到上一张图） | 有 | 点哪格哪格成当前；焦点在绘图区上时 Shift+Tab 切上一张、Tab 切下一张（到头不拦，WorkspaceCanvas.tsx） | [#706] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 37 | Quick search | 命令搜索（Ctrl/Cmd+K；查找画图工具、命令（add/insert/change/open）、设置、品种数据；有最近搜索） | 没有 | — | [#697] | https://www.tradingview.com/support/solutions/43000659671-quick-search-on-tradingview-find-anything-super-fast/ |
 | 38 | Settings (gear) | 设置入口（见第 4 节） | 有 | 工具条齿轮、? 键、右键「设置…」 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 39 | Take a snapshot | 截图（相机按钮；Alt+S） | 有 | 工具条「截图」存 PNG（快捷键 Ctrl+Shift+S） | — | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
