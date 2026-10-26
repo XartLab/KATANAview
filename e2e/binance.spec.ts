@@ -412,3 +412,103 @@ test('下单面板（#394）：按 K 线估算的回放账户在买卖按钮上�
   await expect(badge).toHaveText('按 K 线估算')
   expect((await badge.boundingBox())!.width).toBeGreaterThan(20)
 })
+
+// 强平与成交前后的买一卖一（#369）。永续的 forceOrder / bookTicker 样本字段读自 2026-10-25 的币安文档（云端连不上永续接口，没有实录），
+// 面板之外的解析、重连、断开在 packages/service 的单测里；这里只证明数据真的到了面板上。
+/** 一块画布里第 y 个 CSS 像素那一行、左边 4px 处的颜色（截图放回页面里读，同 trades-liquidations.spec.ts）。 */
+async function rowTone(page: Page, canvas: ReturnType<Page['locator']>, y: number) {
+  const data = (await canvas.screenshot()).toString('base64')
+  const [r, g] = await page.evaluate(
+    async ({ data, y }) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${data}`
+      await image.decode()
+      const copy = document.createElement('canvas')
+      copy.width = image.width
+      copy.height = image.height
+      const context = copy.getContext('2d')!
+      context.drawImage(image, 0, 0)
+      return [...context.getImageData(4 * devicePixelRatio, Math.round(y * devicePixelRatio), 1, 1).data]
+    },
+    { data, y },
+  )
+  return g - r > 15 ? 'green' : r - g > 15 ? 'red' : 'none'
+}
+
+test('成交与强平（#369）：币安永续的 forceOrder 推到面板上，多头被强平是绿行、空头是红行', async ({ page }) => {
+  const { exchange } = await start()
+  await openViaService(page, () => service!.main(), {
+    kind: 'tradesLiquidations',
+    symbol: 'BTCUSDT.P@binance',
+    connections: ['service:binance'],
+    width: 480,
+    height: 480,
+  })
+  await expect.poll(() => exchange.sockets('market')[0]?.streams.has('btcusdt@forceOrder')).toBe(true)
+  const liquidations = page.locator('#pane .kc-flow-pane').nth(1)
+  const now = Date.now()
+  const order = (side: 'SELL' | 'BUY') => ({
+    e: 'forceOrder',
+    E: now,
+    o: {
+      s: 'BTCUSDT',
+      S: side,
+      o: 'LIMIT',
+      f: 'IOC',
+      q: '1',
+      p: '81000',
+      ap: '81000',
+      X: 'FILLED',
+      l: '1',
+      z: '1',
+      T: now,
+    },
+  })
+  exchange.sockets('market')[0].push('btcusdt@forceOrder', order('SELL'))
+  await expect.poll(async () => rowTone(page, liquidations.locator('canvas'), 12), { timeout: 10_000 }).toBe('green')
+  exchange.sockets('market')[0].push('btcusdt@forceOrder', { ...order('BUY'), o: { ...order('BUY').o, T: now + 1 } })
+  await expect.poll(async () => rowTone(page, liquidations.locator('canvas'), 12), { timeout: 10_000 }).toBe('red')
+
+  await page.evaluate(() => window.panelHarness.setConnection('service:binance', false))
+  await expect.poll(() => exchange.sockets('market').length, { timeout: 10_000 }).toBe(0)
+})
+
+test('成交带（#369）：币安永续的逐笔和 bookTicker 一起订，成交带照常出数据、不报错', async ({ page }) => {
+  const { exchange } = await start()
+  await openViaService(page, () => service!.main(), {
+    kind: 'smartTape',
+    symbol: 'BTCUSDT.P@binance',
+    connections: ['service:binance'],
+    width: 480,
+    height: 480,
+  })
+  await expect.poll(() => exchange.sockets('market')[0]?.streams.has('btcusdt@aggTrade')).toBe(true)
+  await expect.poll(() => exchange.sockets('public')[0]?.streams.has('btcusdt@bookTicker')).toBe(true)
+  const at = Date.now()
+  const book = (time: number, ask: string) => ({
+    e: 'bookTicker',
+    u: time,
+    s: 'BTCUSDT',
+    b: '81000.00',
+    B: '5',
+    a: ask,
+    A: '5',
+    T: time,
+    E: time,
+  })
+  exchange.sockets('public')[0].push('btcusdt@bookTicker', book(at - 5, '81000.10'))
+  exchange.sockets('market')[0].push('btcusdt@aggTrade', {
+    e: 'aggTrade',
+    a: 1,
+    s: 'BTCUSDT',
+    p: '81000.10',
+    q: '2',
+    f: 1,
+    l: 1,
+    T: at,
+    m: false,
+  })
+  exchange.sockets('public')[0].push('btcusdt@bookTicker', book(at + 1, '81000.20'))
+  await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
+  await expect(page.locator('#pane .kc-panel-state')).toHaveCount(0)
+})

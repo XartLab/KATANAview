@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   DEFAULT_WATCHLISTS,
   MAX_WATCHLISTS,
+  MAX_WATCHLIST_SECTIONS,
   MAX_WATCHLIST_SYMBOLS,
   applyWatchlistAction,
   decodeWatchlists,
@@ -10,8 +11,10 @@ import {
   switcherOrder,
   resolveWatchlist,
   toggleSymbol,
+  watchlistGroups,
   watchlistSymbols,
   type Watchlist,
+  type WatchlistItem,
   type WatchlistAction,
 } from './watchlists'
 
@@ -155,6 +158,128 @@ describe('自选列表', () => {
       action: { type: 'add', list: 'a', symbols: ['Y@sim'] },
       done: '已加进「主力」：Y@sim',
     })
+  })
+})
+
+describe('自选分组（#468，照 TradingView 的 section）', () => {
+  const sym = (ref: string): WatchlistItem => ({ type: 'symbol', ref })
+  const sec = (id: string, name = id, collapsed = false): WatchlistItem => ({ type: 'section', id, name, collapsed })
+  const withItems = (items: WatchlistItem[]): Watchlist[] => [{ id: 'a', name: 'a', items, sort: null }]
+  /** 列表按分组读成 [组名或 null, 品种…]，断言好读。 */
+  const shape = (lists: Watchlist[]) =>
+    watchlistGroups(lists[0]).map((group) => [group.section?.name ?? null, ...group.refs.map((ref) => ref[0])])
+  const start = withItems([sym('A'), sym('B'), sec('s1', '科技'), sym('C'), sec('s2', '银行'), sym('D')])
+
+  it('加分组：默认叫「分组 N」放在列表最底下，给 before 插在那个品种上面；返回新分组的 id；名字与上限检查', () => {
+    const added = apply(start, { type: 'addSection', list: 'a' })
+    expect(added.result).toMatchObject({ ok: true, id: expect.stringMatching(/^w-/) })
+    expect(shape(added.lists)).toEqual([[null, 'A', 'B'], ['科技', 'C'], ['银行', 'D'], ['分组 3']])
+    const above = apply(start, { type: 'addSection', list: 'a', name: ' 自选股 ', before: 'B' })
+    expect(shape(above.lists)).toEqual([
+      [null, 'A'],
+      ['自选股', 'B'],
+      ['科技', 'C'],
+      ['银行', 'D'],
+    ])
+    expect(apply(start, { type: 'addSection', list: 'a', before: 'Z' }).result).toEqual({
+      ok: false,
+      message: '品种不在列表里',
+    })
+    expect(apply(start, { type: 'addSection', list: 'a', name: 'x'.repeat(65) }).result.ok).toBe(false)
+    const full = withItems(Array.from({ length: MAX_WATCHLIST_SECTIONS }, (_, i) => sec(`s${i}`)))
+    expect(apply(full, { type: 'addSection', list: 'a' })).toEqual({
+      lists: full,
+      result: { ok: false, message: '一个列表最多 50 个分组' },
+    })
+  })
+
+  it('改名、折叠；不存在的分组报错，名字没变原样返回', () => {
+    const renamed = apply(start, { type: 'renameSection', list: 'a', section: 's1', name: ' 半导体 ' })
+    expect(shape(renamed.lists)[1]).toEqual(['半导体', 'C'])
+    expect(apply(start, { type: 'renameSection', list: 'a', section: 's1', name: '  ' }).result).toEqual({
+      ok: false,
+      message: '名字不能为空',
+    })
+    expect(apply(start, { type: 'renameSection', list: 'a', section: 's1', name: '科技' }).lists).toBe(start)
+    const collapsed = apply(start, { type: 'collapseSection', list: 'a', section: 's2', collapsed: true })
+    expect(watchlistGroups(collapsed.lists[0])[2].section).toEqual(sec('s2', '银行', true))
+    expect(apply(start, { type: 'collapseSection', list: 'a', section: 'nope', collapsed: true }).result).toEqual({
+      ok: false,
+      message: '分组不存在',
+    })
+  })
+
+  it('删分组：默认只删标题行，品种归到上一个分组；withSymbols 连品种一起删（TradingView 的删法）', () => {
+    expect(shape(apply(start, { type: 'removeSection', list: 'a', section: 's1' }).lists)).toEqual([
+      [null, 'A', 'B', 'C'],
+      ['银行', 'D'],
+    ])
+    const gone = apply(start, { type: 'removeSection', list: 'a', section: 's1', withSymbols: true }).lists
+    expect(shape(gone)).toEqual([
+      [null, 'A', 'B'],
+      ['银行', 'D'],
+    ])
+    expect(watchlistSymbols(gone[0])).toEqual(['A', 'B', 'D'])
+  })
+
+  it('拖动：拖进分组（插在某个品种前面或放末尾）、拖出分组、几个一起按原来的先后挪；位置没变原样返回', () => {
+    // 拖进「银行」，放在 D 前面。
+    expect(shape(apply(start, { type: 'place', list: 'a', symbols: ['A'], section: 's2', before: 'D' }).lists)).toEqual(
+      [
+        [null, 'B'],
+        ['科技', 'C'],
+        ['银行', 'A', 'D'],
+      ],
+    )
+    // 两个一起拖进「科技」末尾：按列表里原来的先后（B 在 D 前面），不按选的先后。
+    expect(shape(apply(start, { type: 'place', list: 'a', symbols: ['D', 'B'], section: 's1' }).lists)).toEqual([
+      [null, 'A'],
+      ['科技', 'C', 'B', 'D'],
+      ['银行'],
+    ])
+    // 拖出分组：回到最上面不属于分组的那一段。
+    expect(shape(apply(start, { type: 'place', list: 'a', symbols: ['C'], section: null, before: 'A' }).lists)).toEqual(
+      [[null, 'C', 'A', 'B'], ['科技'], ['银行', 'D']],
+    )
+    // before 不在目标分组里就放末尾；位置没变不改。
+    expect(
+      shape(apply(start, { type: 'place', list: 'a', symbols: ['A'], section: 's1', before: 'D' }).lists)[1],
+    ).toEqual(['科技', 'C', 'A'])
+    expect(apply(start, { type: 'place', list: 'a', symbols: ['D'], section: 's2' }).lists).toBe(start)
+    // 锚点自己也在拖的品种里（放回自己上半、多选放进选区里）：原地放下不动，不被挪到分组末尾。
+    expect(apply(start, { type: 'place', list: 'a', symbols: ['A'], section: null, before: 'A' }).lists).toBe(start)
+    expect(apply(start, { type: 'place', list: 'a', symbols: ['A', 'B'], section: null, before: 'B' }).lists).toBe(
+      start,
+    )
+    expect(
+      shape(apply(start, { type: 'place', list: 'a', symbols: ['D', 'A'], section: null, before: 'A' }).lists)[0],
+    ).toEqual([null, 'A', 'D', 'B'])
+    expect(apply(start, { type: 'place', list: 'a', symbols: ['A'], section: 'nope' }).result).toEqual({
+      ok: false,
+      message: '分组不存在',
+    })
+  })
+
+  it('分组跟着列表：加品种落在最后一个分组里，清空留下分组，复制带上分组；读存档认分组、丢坏的', () => {
+    expect(shape(apply(start, { type: 'add', list: 'a', symbols: ['E'] }).lists).at(-1)).toEqual(['银行', 'D', 'E'])
+    expect(shape(apply(start, { type: 'clear', list: 'a' }).lists)).toEqual([[null], ['科技'], ['银行']])
+    expect(apply(start, { type: 'duplicate', list: 'a' }).lists[1].items).toEqual(start[0].items)
+    expect(decodeWatchlists(JSON.parse(JSON.stringify(start)))).toEqual(start)
+    expect(
+      decodeWatchlists([
+        {
+          id: 'a',
+          name: 'a',
+          items: [
+            { type: 'section', id: 's', name: ' 科技 ', collapsed: true },
+            { type: 'section', id: 's', name: '重复 id' },
+            { type: 'section', id: 't', name: '' },
+            { type: 'section', id: 'u', name: '没写折叠' },
+            { type: 'symbol', ref: 'X@sim' },
+          ],
+        },
+      ])[0].items,
+    ).toEqual([sec('s', '科技', true), sec('u', '没写折叠'), sym('X@sim')])
   })
 })
 
