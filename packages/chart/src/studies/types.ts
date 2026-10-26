@@ -109,6 +109,11 @@ export type MarkDot = {
   shape?: 'circle' | 'square'
 }
 /**
+ * 气泡（照 ATAS Big Trades；画法跟 Order Flow 图型的大圆是同一个）：第 index 根的中线、price 处画一个直径 size（CSS 像素）的圆，
+ * 描一圈背景色；value 按成交量的写法缩写后写在圆里（放不下时不写）。同一份标注里的气泡大的先画，小的叠在上面。
+ */
+export type MarkBubble = { index: number; price: number; color: string; size: number; value?: number }
+/**
  * 贴着右边的水平线（照 ATAS MaxLevels）：在 price 处从图的右边往左画 length（CSS 像素），线宽 width；text 与 value（按成交量的写法缩写）
  * 写在线上方、右对齐到离右边 textOffset（再多留 4px）处；axis 为真时价格轴上用 color 标出价格。
  */
@@ -167,7 +172,7 @@ export type MarkShape = {
   textColor?: string
 }
 /**
- * 指标在主图上的标注：水平线、贴着右边的水平线、价位格子、数框、点、形状、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
+ * 指标在主图上的标注：水平线、贴着右边的水平线、价位格子、数框、点、气泡、形状、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
  * 按序号，null 不涂）。不管指标自己画在哪一格，标注都画在主图上（价格就是主图的价格），不参与价格轴的自动缩放。
  */
 export type StudyMarks = {
@@ -176,6 +181,7 @@ export type StudyMarks = {
   cells?: MarkCell[]
   boxes?: MarkBox[]
   dots?: MarkDot[]
+  bubbles?: MarkBubble[]
   shapes?: MarkShape[]
   profiles?: MarkProfile[]
   barColors?: (string | null)[]

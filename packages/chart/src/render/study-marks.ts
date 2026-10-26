@@ -4,6 +4,7 @@ import type { MarkCell, MarkShape, StudyMarks } from '../studies/types'
 import { fontSize, px, scaleFont, type Ctx } from './canvas'
 import { footprintGroup, footprintTick } from './footprint'
 import type { Frame } from './frame'
+import { drawBubble, setBubbleStyle } from './order-flow'
 
 // 指标在主图上的标注（StudyOutput.marks，照 ATAS 指标的 LineTillTouch、PriceSelectionValue、画的点）。价位格子涂在足迹的格子里、
 // 数字之下，由足迹自己画（render/footprint.ts，这里按柱分好）；这里画别的：
@@ -11,6 +12,7 @@ import type { Frame } from './frame'
 //   框里的字照 ATAS 失衡比率的 GetFittingFont：放不下就缩小，小到 6px 还放不下就不写。
 // - 水平线：从起点那根的中线画到终点那根的中线，没有终点画到图的右边；线宽按 CSS 像素。
 // - 贴着右边的水平线（照 ATAS MaxLevels）：从图的右边往左画定长，字在线上方右对齐。
+// - 气泡（大单）：圆，直径由指标定，画法跟 Order Flow 图型的大圆共用（render/order-flow.ts 的 drawBubble）。
 // - 点：圆点或方块，可以往上下挪几个像素（ATAS 的背离点在 K 线高低外 10px）。
 // - 形状（Pine 的 plotshape、TradingView 的 K 线形态标签）：标签是带尖角的文字框，尖角指着 K 线的高点或低点；
 //   别的形状画在高低点外，字写在形状再外面。同一根同一边的几个往外排。
@@ -90,6 +92,23 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       ctx.textAlign = 'right'
       ctx.textBaseline = 'bottom'
       ctx.fillText(text, px(paneWidth - EDGE_TEXT_INSET - (edge.textOffset ?? 0), dpr), top - Math.round(dpr))
+    }
+    const bubbles = (marks.bubbles ?? []).filter((bubble) => visible(bubble.index))
+    if (bubbles.length > 0) {
+      setBubbleStyle(ctx, frame)
+      // 大的先画，小的叠在上面。
+      for (const bubble of [...bubbles].sort((a, b) => b.size - a.size)) {
+        const size = bubble.size * dpr
+        const text = bubble.value === undefined ? undefined : formatVolume(bubble.value)
+        drawBubble(ctx, {
+          cx: px(time.xOf(bubble.index), dpr),
+          cy: y(bubble.price),
+          size,
+          square: false,
+          fill: bubble.color,
+          text: text && ctx.measureText(text).width <= size ? text : undefined,
+        })
+      }
     }
     for (const dot of marks.dots ?? []) {
       if (!visible(dot.index)) continue
