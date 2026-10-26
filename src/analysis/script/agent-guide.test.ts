@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { splitReply } from '../reply-tools'
 import { scriptGuide } from './agent-guide'
+import { DEFINITION_WORDS, OUTPUT_WORDS } from './definition'
 import { compileScript, runScript } from './engine'
 import { BAR_FIELDS } from './protocol'
 
@@ -25,5 +26,14 @@ describe('给 Agent 的指标脚本说明', () => {
     expect(slow[0]).toBe(10)
     expect(slow[2]).toBeGreaterThan(10)
     expect(slow[2]).toBeLessThan(11)
+  })
+
+  it('词表里的每个词，说明里都有它的名字和它那句说明', () => {
+    const guide = scriptGuide()
+    for (const word of [...DEFINITION_WORDS, ...OUTPUT_WORDS]) {
+      expect(word.note.length).toBeGreaterThan(0)
+      expect(guide, `词 ${word.name} 没写进说明`).toContain(`- ${word.name}`)
+      expect(guide, `词 ${word.name} 的说明没写进说明`).toContain(word.note)
+    }
   })
 })
