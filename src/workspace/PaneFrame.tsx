@@ -48,9 +48,10 @@ export type PaneFrameActions = {
   onFocus: () => void
   onChoose: (kind: PanelKind) => void
   onSelectTab: (index: number) => void
-  onCloseTab: (index: number) => void
+  /** 关面板的两个入口返回是不是当场关了：改过的面板先弹确认框（#750），这时是 false，焦点不挪。 */
+  onCloseTab: (index: number) => boolean
   onMaximize: () => void
-  onClose: () => void
+  onClose: () => boolean
   onRename: (name: string) => void
   onReplace: (kind: PanelKind) => void
   onClone: () => void
@@ -115,14 +116,13 @@ export function PaneFrame({
     event.preventDefault()
     const next = action.type === 'select' ? action.index : Math.min(action.index, widgets.length - 2)
     if (action.type === 'select') actions.onSelectTab(action.index)
-    else actions.onCloseTab(action.index)
+    else if (!actions.onCloseTab(action.index)) return
     focusTabAfter(event.currentTarget, next)
   }
   // 头部的「关闭」：格子里有几个标签时关掉当前这个，焦点跟 Delete 一样落到相邻的标签；只剩一个面板时整格关掉，没有标签可落。
   const onHeaderClose = (event: MouseEvent<HTMLButtonElement>) => {
     const next = Math.min(activeWidgetIndex, widgets.length - 2)
-    actions.onClose()
-    if (widgets.length > 1) focusTabAfter(event.currentTarget, next)
+    if (actions.onClose() && widgets.length > 1) focusTabAfter(event.currentTarget, next)
   }
   const tabbed = widgets.length > 1
 
@@ -196,7 +196,7 @@ export function PaneFrame({
                 在新标签页中打开
               </ContextMenu.Item>
               <ContextMenu.Separator className="k-pop-sep" />
-              <ContextMenu.Item className="k-pop-item" onClick={actions.onClose} disabled={!canClose}>
+              <ContextMenu.Item className="k-pop-item" onClick={() => actions.onClose()} disabled={!canClose}>
                 关闭
               </ContextMenu.Item>
               <ContextMenu.Item className="k-pop-item" onClick={actions.onCloseOthers} disabled={!hasOtherPanes}>

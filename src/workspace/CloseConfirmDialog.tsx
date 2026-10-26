@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import { useState } from 'react'
+import { Button } from '../ui/Button'
+import { Checkbox } from '../ui/Checkbox'
+import { ConsoleDialog } from '../ui/ConsoleDialog'
+import { Select } from '../ui/Select'
+import type { CloseMuteScope } from './close-confirm'
+import type { CloseRequest } from './use-close-confirm'
+
+// 关闭改过的面板前的确认框（#750）：照 ATAS 关模块时的询问（Don't Ask Again / Today），写法跟下单确认、平仓确认一样：
+// 标题一句、正文一句，左下是「不再询问」与期限，右下取消与主按钮。关闭其他、关闭所有、关工作区只问这一次，正文写改过的有几个。
+
+export function CloseConfirmDialog({
+  request,
+  onCancel,
+  onConfirm,
+}: {
+  request: CloseRequest | null
+  onCancel: () => void
+  /** mute：勾了「不再询问」时选的期限；没勾是 null。 */
+  onConfirm: (mute: CloseMuteScope | null) => void
+}) {
+  const { t } = useLingui()
+  const [quiet, setQuiet] = useState(false)
+  const [scope, setScope] = useState<CloseMuteScope>('forever')
+  // 每次问都从「没勾」开始：来了新的请求就复位（在渲染时调整，不用 effect）。关上时留着上一次的，收起的动画里字不跳。
+  const [shown, setShown] = useState(request)
+  if (request !== null && request !== shown) {
+    setShown(request)
+    setQuiet(false)
+    setScope('forever')
+  }
+  const count = shown?.count ?? 0
+  return (
+    <ConsoleDialog
+      open={request !== null}
+      plain
+      onOpenChange={(next) => {
+        if (!next) onCancel()
+      }}
+      title={shown?.target === 'workspace' ? t`关闭工作区` : t`关闭面板`}
+      description={t`关掉以后，面板的设置、指标与画图都没了。`}
+      width={420}
+    >
+      <div className="k-dlg-body">
+        <p>
+          {shown?.target === 'workspace'
+            ? t`这个工作区里有 ${count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。`
+            : count > 1
+              ? t`要关的面板里有 ${count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。`
+              : t`这个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。`}
+        </p>
+      </div>
+      <footer className="k-dlg-foot">
+        <Checkbox checked={quiet} onChange={setQuiet}>
+          {t`不再询问`}
+        </Checkbox>
+        {quiet && (
+          <Select
+            label={t`不再询问的期限`}
+            value={scope}
+            options={[
+              ['forever', t`以后都不问`],
+              ['today', t`今天不再问`],
+            ]}
+            onValue={(value) => setScope(value as CloseMuteScope)}
+          />
+        )}
+        <span className="k-spacer" />
+        <Button onClick={onCancel}>{t`取消`}</Button>
+        <Button variant="danger" onClick={() => onConfirm(quiet ? scope : null)}>
+          {t`关闭`}
+        </Button>
+      </footer>
+    </ConsoleDialog>
+  )
+}

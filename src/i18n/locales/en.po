@@ -634,6 +634,14 @@ msgstr "Lower band"
 msgid "下轨 #{0}"
 msgstr "Lower band #{0}"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "不再询问"
+msgstr "Don't ask again"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "不再询问的期限"
+msgstr "How long not to ask"
+
 #: src/panels/screener/screener-menus.ts
 msgid "不刷新"
 msgstr "Off"
@@ -741,6 +749,14 @@ msgstr "Stop at exchange"
 msgid "交易表"
 msgstr "Trades table"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "今天不再问"
+msgstr "Not today"
+
+#: src/shell/GeneralSettingsPage.tsx
+msgid "今天不再问，明天起照常问"
+msgstr "Not asking today; asks again from tomorrow"
+
 #: src/panels/screener/screener-model.ts
 msgid "今日涨幅榜"
 msgstr "Top gainers"
@@ -771,6 +787,10 @@ msgstr "Started from an opening position: the entry price comes from the stateme
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "代码：<0>{0}</0>"
 msgstr "Code: <0>{0}</0>"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "以后都不问"
+msgstr "Never ask"
 
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "价值区上涨"
@@ -976,10 +996,31 @@ msgstr "All levels color"
 msgid "全部线的颜色"
 msgstr "All lines color"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "关掉以后，面板的设置、指标与画图都没了。"
+msgstr "Closing discards the panel's settings, indicators and drawings."
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
+#: src/workspace/CloseConfirmDialog.tsx
 msgid "关闭"
 msgstr "Close"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "关闭工作区"
+msgstr "Close workspace"
+
+#: src/shell/GeneralSettingsPage.tsx
+msgid "关闭改过设置、加了指标或画了图的面板前先问一声"
+msgstr "Ask before closing a panel with changed settings, indicators or drawings"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "关闭面板"
+msgstr "Close panel"
+
+#: src/shell/GeneralSettingsPage.tsx
+msgid "关闭面板前确认"
+msgstr "Confirm before closing panels"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "内部"
@@ -1328,6 +1369,7 @@ msgstr "Loading failed and the service gave no reason"
 #: src/panels/watchlist/HotListsDialog.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
+#: src/workspace/CloseConfirmDialog.tsx
 msgid "取消"
 msgstr "Cancel"
 
@@ -3913,6 +3955,10 @@ msgstr "Table rows and columns"
 msgid "表现"
 msgstr "Performance"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+msgstr "{count} of the panels being closed have changed settings, indicators or drawings. Closing them discards these changes."
+
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "The spec must be an object with layout, and optionally name and sync"
@@ -4317,6 +4363,10 @@ msgstr "Playbook for this trade"
 msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
 msgstr "This instrument has no market data source: connect the data source for its exchange to compute this. Fill prices are not used as a substitute."
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+msgstr "{count} panels in this workspace have changed settings, indicators or drawings. Closing it discards these changes."
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "There's no chart in this workspace yet. Open a chart first."
@@ -4330,6 +4380,10 @@ msgstr "This list needs the dataset {0}, provided by \"{1}\". Turn it on in the 
 #: src/shell/AlertSettingsPage.tsx
 msgid "这个浏览器不支持系统通知"
 msgstr "This browser does not support system notifications"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "这个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+msgstr "This panel has changed settings, indicators or drawings. Closing it discards these changes."
 
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "这张单"
@@ -4436,6 +4490,10 @@ msgstr "The chosen source can't serve it"
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "选择图片"
 msgstr "Choose image"
+
+#: src/shell/GeneralSettingsPage.tsx
+msgid "选过不再询问，现在直接关"
+msgstr "Don't ask again was chosen; panels close right away"
 
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx

@@ -634,6 +634,14 @@ msgstr "下轨"
 msgid "下轨 #{0}"
 msgstr "下轨 #{0}"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "不再询问"
+msgstr "不再询问"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "不再询问的期限"
+msgstr "不再询问的期限"
+
 #: src/panels/screener/screener-menus.ts
 msgid "不刷新"
 msgstr "不刷新"
@@ -741,6 +749,14 @@ msgstr "交易所止损单"
 msgid "交易表"
 msgstr "交易表"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "今天不再问"
+msgstr "今天不再问"
+
+#: src/shell/GeneralSettingsPage.tsx
+msgid "今天不再问，明天起照常问"
+msgstr "今天不再问，明天起照常问"
+
 #: src/panels/screener/screener-model.ts
 msgid "今日涨幅榜"
 msgstr "今日涨幅榜"
@@ -771,6 +787,10 @@ msgstr "从期初持仓开始：开仓价是对账单给的，不是真实成交
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "代码：<0>{0}</0>"
 msgstr "代码：<0>{0}</0>"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "以后都不问"
+msgstr "以后都不问"
 
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "价值区上涨"
@@ -976,10 +996,31 @@ msgstr "全部档位的颜色"
 msgid "全部线的颜色"
 msgstr "全部线的颜色"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "关掉以后，面板的设置、指标与画图都没了。"
+msgstr "关掉以后，面板的设置、指标与画图都没了。"
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
+#: src/workspace/CloseConfirmDialog.tsx
 msgid "关闭"
 msgstr "关闭"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "关闭工作区"
+msgstr "关闭工作区"
+
+#: src/shell/GeneralSettingsPage.tsx
+msgid "关闭改过设置、加了指标或画了图的面板前先问一声"
+msgstr "关闭改过设置、加了指标或画了图的面板前先问一声"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "关闭面板"
+msgstr "关闭面板"
+
+#: src/shell/GeneralSettingsPage.tsx
+msgid "关闭面板前确认"
+msgstr "关闭面板前确认"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "内部"
@@ -1328,6 +1369,7 @@ msgstr "取数失败，服务没有说原因"
 #: src/panels/watchlist/HotListsDialog.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
+#: src/workspace/CloseConfirmDialog.tsx
 msgid "取消"
 msgstr "取消"
 
@@ -3913,6 +3955,10 @@ msgstr "表格行列"
 msgid "表现"
 msgstr "表现"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+msgstr "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "规格要是一个对象：要有 layout，可带 name、sync"
@@ -4317,6 +4363,10 @@ msgstr "这一笔的剧本"
 msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
 msgstr "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+msgstr "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "这个工作区里还没有图表，先开一张图再加。"
@@ -4330,6 +4380,10 @@ msgstr "这个榜要的数据集 {0} 由「{1}」提供，在连接窗里打开�
 #: src/shell/AlertSettingsPage.tsx
 msgid "这个浏览器不支持系统通知"
 msgstr "这个浏览器不支持系统通知"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "这个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+msgstr "这个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "这张单"
@@ -4436,6 +4490,10 @@ msgstr "选定的来源取不到"
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "选择图片"
 msgstr "选择图片"
+
+#: src/shell/GeneralSettingsPage.tsx
+msgid "选过不再询问，现在直接关"
+msgstr "选过不再询问，现在直接关"
 
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
