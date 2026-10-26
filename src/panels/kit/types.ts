@@ -30,7 +30,16 @@ type FieldBase = {
 }
 export type FieldSpec =
   | (FieldBase & { type: 'bool'; default: boolean })
-  | (FieldBase & { type: 'number'; default: number; min?: number; max?: number; step?: number; unit?: string })
+  | (FieldBase & {
+      type: 'number'
+      default: number
+      min?: number
+      max?: number
+      step?: number
+      unit?: string
+      /** 这一项现在不起作用时返回 true：设置页把它灰掉（值保留，Agent 照样能改）。例：磁吸范围只在磁吸选「弱」时生效。 */
+      disabledWhen?: (settings: Readonly<Record<string, SettingValue>>) => boolean
+    })
   | (FieldBase & {
       type: 'enum'
       default: string

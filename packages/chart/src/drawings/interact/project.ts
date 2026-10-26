@@ -12,7 +12,8 @@ import type { Coords } from '../coords'
 import type { DataPoint, Drawing } from '../types'
 
 /** Weak-magnet reach: snap only when the cursor is within this many screen-px
- *  of an OHLC / indicator level (TV's weak magnet). Strong magnet ignores it. */
+ *  of an OHLC / indicator level (TV's weak magnet). Strong magnet ignores it.
+ *  Default of the `weakRadius` argument of `magnetSnap` / `setMagnet`. */
 export const MAGNET_WEAK_RADIUS_PX = 50
 
 /** Screen points of a drawing: its data points projected, or the TV fixed
@@ -110,7 +111,7 @@ export function unproject(coords: Coords, p: Pt): DataPoint | null {
  *  drawing lives on. The closest candidate is chosen by SCREEN distance to the
  *  cursor, so the pick matches what the eye expects across uneven price scales.
  *  Returns `null` when no level is in reach — in "weak" mode that's beyond
- *  MAGNET_WEAK_RADIUS_PX; "strong" always finds one. Callers that need a value
+ *  `weakRadius` (default MAGNET_WEAK_RADIUS_PX); "strong" always finds one. Callers that need a value
  *  regardless fall back to the raw point (`magnetSnap(...) ?? dp`); the preview
  *  uses the null to keep the crosshair on the free cursor. */
 export function magnetSnap(
@@ -121,6 +122,8 @@ export function magnetSnap(
   /** Snap to the bar's OHLC. False in a pane without the main series (an
    *  indicator pane): only the indicator values, when snapToIndicators. */
   ohlc = true,
+  /** Weak-magnet reach in screen-px; ignored by "strong". */
+  weakRadius = MAGNET_WEAK_RADIUS_PX,
 ): DataPoint | null {
   const bar = coords.barAt(dp.time)
   if (!bar) return null
@@ -144,7 +147,7 @@ export function magnetSnap(
   }
   // Weak magnet only engages when a level is within reach (in screen-px when
   // available, else a price-proportional fallback).
-  if (mode === 'weak' && cursorY != null && bestDy >= MAGNET_WEAK_RADIUS_PX) return null
+  if (mode === 'weak' && cursorY != null && bestDy >= weakRadius) return null
   return { time: dp.time, price: best }
 }
 
