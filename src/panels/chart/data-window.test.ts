@@ -11,6 +11,7 @@ const study = (id: string, pane: string, values: StudyReadout['values']): StudyR
   pane,
   values,
   missing: null,
+  hud: null,
 })
 
 const rsi = study('r1', 'r1', [{ key: 'rsi', title: 'RSI', color: '#9a6fe0', text: '55.12' }])

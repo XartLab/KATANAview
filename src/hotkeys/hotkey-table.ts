@@ -216,6 +216,10 @@ export const HOTKEYS = [
   { id: 'dom.centerAll', name: '全部市场深度回到中间', category: 'dom', scope: 'dom', keys: ['Shift+C'] },
   { id: 'dom.clearTrades', name: '清空主动买卖', category: 'dom', scope: 'dom', keys: ['Mod+R'] },
   { id: 'dom.clearChanges', name: '清空挂单增减', category: 'dom', scope: 'dom', keys: ['Mod+Shift+R'] },
+  // ATAS 直方轮廓 R 恢复、Reset Volume Profile 热键（[KB-cols]、[KB-hotkeys]，见 docs/parity/atas-x.md）；
+  // ATAS 的 X 清空在这里是 Mod+R（dom.clearTrades），重置不撞面板里已有的键取 Alt+R。
+  { id: 'dom.restoreTrades', name: '恢复主动买卖', category: 'dom', scope: 'dom', keys: ['R'] },
+  { id: 'dom.resetProfile', name: '重置轮廓', category: 'dom', scope: 'dom', keys: ['Alt+R'] },
   { id: 'dom.autoScale', name: '价位合并：自动', category: 'dom', scope: 'dom', keys: ['Mod+A'] },
   { id: 'dom.scaleUp', name: '价位合并：加大一档', category: 'dom', scope: 'dom', keys: ['='] },
   { id: 'dom.scaleDown', name: '价位合并：减小一档', category: 'dom', scope: 'dom', keys: ['-'] },

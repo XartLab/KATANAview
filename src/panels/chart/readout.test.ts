@@ -96,6 +96,7 @@ const bollinger: StudyReadout = {
   id: 'bollinger',
   pane: 'main',
   missing: null,
+  hud: null,
   values: [
     { key: 'upper', title: '上轨', color: '#3c86d8', text: '110.25' },
     { key: 'basis', title: '中轨', color: '#ffc03a', text: '105.00' },

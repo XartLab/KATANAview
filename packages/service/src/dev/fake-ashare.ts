@@ -187,6 +187,39 @@ export function fakePools(path: string): Record<string, unknown>[] {
   return []
 }
 
+/** 东方财富板块列表（clist）：概念、行业各三个假板块，字段照 stock-sdk fetchBoardList 用到的那几个（f124 是更新时刻，Unix 秒）。 */
+export function fakeBoards(fs: string, updatedAt: number): Record<string, unknown>[] {
+  const board = (code: string, change: number, leader: string) => ({
+    f2: 1000 + change * 10,
+    f3: change,
+    f4: change * 10,
+    f8: 1.5,
+    f12: code,
+    f14: `Fake board ${code}`,
+    f20: 1_000_000_000_000,
+    f104: 30,
+    f105: 10,
+    f124: Math.floor(updatedAt / 1000),
+    f128: leader,
+    f136: 10,
+  })
+  return fs.includes('t:3')
+    ? [board('BK0001', 1.5, 'Fake 600519'), board('BK0002', 3.2, 'Fake 300750'), board('BK0003', -0.4, '-')]
+    : [board('BK0101', -1.2, 'Fake 688981'), board('BK0102', 0.8, 'Fake 600519'), board('BK0103', 2.1, 'Fake 920992')]
+}
+
+/** 东方财富涨跌分布（getTopicZDFenBu）：k ∈ [−11, 11] 的单键字典，数是写死的。 */
+export const FAKE_FENBU: Record<string, number>[] = Array.from({ length: 23 }, (_, index) => ({
+  [String(index - 11)]: 10 + index,
+}))
+
+/** 东方财富三个综指的涨跌家数（ulist.np）。 */
+export const FAKE_ULIST = [
+  { f12: '000001', f104: 1200, f105: 900, f106: 60, f6: 500_000_000_000 },
+  { f12: '399106', f104: 1500, f105: 1200, f106: 80, f6: 700_000_000_000 },
+  { f12: '899050', f104: 150, f105: 100, f106: 10, f6: 20_000_000_000 },
+]
+
 export type FakeAshareOptions = {
   now?: () => number
   publishAt?: number
@@ -199,7 +232,10 @@ export type FakeAshare = {
   /** 收到的请求（路径加查询串），按先后。 */
   requests: string[]
   /** 之后这一家上游的请求一律回这个状态（null 恢复）。 */
-  fail(upstream: 'tencent' | 'qt' | 'eastmoney' | 'emtopic' | 'tdx' | 'sina' | 'ths', status: number | null): void
+  fail(
+    upstream: 'tencent' | 'qt' | 'eastmoney' | 'emtopic' | 'emclist' | 'emulist' | 'tdx' | 'sina' | 'ths',
+    status: number | null,
+  ): void
   close(): Promise<void>
 }
 
@@ -419,6 +455,20 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     if (status) return send(response, status, {})
     if (upstream === 'tencent') return send(response, 200, tencent(url.pathname, url.searchParams.get('param') ?? ''))
     if (upstream === 'eastmoney') return send(response, 200, eastmoney(url.searchParams))
+    if (upstream === 'emtopic' && url.pathname === '/emtopic/getTopicZDFenBu')
+      // 照上游：只有最近一个交易日的，qdate 写那一天（09:25 之前还是上一个交易日的）。
+      return send(response, 200, {
+        rc: 0,
+        data: { qdate: Number(lastDay(9 * 60 + 25).replaceAll('-', '')), fenbu: FAKE_FENBU },
+      })
+    if (upstream === 'emclist') {
+      const all = fakeBoards(url.searchParams.get('fs') ?? '', now())
+      const page = Number(url.searchParams.get('pn') ?? 1)
+      const size = Number(url.searchParams.get('pz') ?? 100)
+      const diff = all.slice((page - 1) * size, page * size)
+      return send(response, 200, { rc: 0, data: diff.length ? { total: all.length, diff } : null })
+    }
+    if (upstream === 'emulist') return send(response, 200, { rc: 0, data: { total: 3, diff: FAKE_ULIST } })
     if (upstream === 'emtopic') {
       // 照上游：请求的日子没有池子（非交易日、还没到）时回最近一个交易日的，qdate 写那一天。
       const asked = url.searchParams.get('date') ?? ''
@@ -466,6 +516,8 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       tencentQuote: `${base}/qt/q=`,
       eastmoneyKline: `${base}/eastmoney/api/qt/stock/kline/get`,
       eastmoneyTopic: `${base}/emtopic`,
+      eastmoneyClist: `${base}/emclist/api/qt/clist/get`,
+      eastmoneyUlist: `${base}/emulist/api/qt/ulist.np/get`,
       tdxPackage: `${base}/tdx/`,
       sinaFactor: `${base}/sina`,
       thsLimitUp: `${base}/ths/dataapi/limit_up/limit_up_pool`,
