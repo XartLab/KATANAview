@@ -151,10 +151,11 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     if (!scope || rescaled) return
     if (spec.target.kind === 'order') {
       if (event.phase !== 'end') return
-      const result = moveLine(host.execution, scope, spec, event.price)
-      noteResult(chartId, result)
-      // 没改成：线放回台账里的价（成功的话台账一变，线自己会对上）
-      if (!result.ok) entries.current.get(spec.id)?.line.applyOptions({ price: spec.price })
+      // 命令发给服务，等回答；没改成：线放回台账里的价（成功的话镜像里的委托一变，线自己会对上）
+      void moveLine(host.execution, scope, spec, event.price).then((result) => {
+        void noteResult(chartId, Promise.resolve(result))
+        if (!result.ok) entries.current.get(spec.id)?.line.applyOptions({ price: spec.price })
+      })
       return
     }
     // 持仓线：线不动，拖到哪一价画一条预览线，松手时设止盈或止损
@@ -182,7 +183,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       return
     }
     dropGhost()
-    if (event.phase === 'end') noteResult(chartId, dropProtection(host.execution, scope, held, spec.price, event.price))
+    if (event.phase === 'end')
+      void noteResult(chartId, dropProtection(host.execution, scope, held, spec.price, event.price))
   })
   const sync = useEffectEvent((chart: ChartApi) => {
     const { colors, look } = palette(chart)
@@ -206,7 +208,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     if (!hit || !scope) return
     if (hit.reverse) requestPositionAction(host, ctx, scope, 'reverse')
     else if (hit.close && hit.target.kind === 'position') requestPositionAction(host, ctx, scope, 'close')
-    else if (hit.close && hit.target.kind === 'order') noteResult(chartId, closeLine(host.execution, scope, hit.target))
+    else if (hit.close && hit.target.kind === 'order')
+      void noteResult(chartId, closeLine(host.execution, scope, hit.target))
   })
   useEffect(() => {
     if (!api) return

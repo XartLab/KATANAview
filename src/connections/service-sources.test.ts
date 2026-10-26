@@ -260,6 +260,14 @@ describe('回放同步', () => {
     expect(r.replays.clockFor(3)).not.toBeNull()
   })
 
+  it('没有图表取数的回放也同步给服务：回放账户的撮合和风控按服务里这一段的时钟走', async () => {
+    const r = rig([info()])
+    createServiceSources({ link: r.transport.link })
+    setReplay(replayOf())
+    await r.transport.flush()
+    expect(r.replays.clockFor(3)).not.toBeNull()
+  })
+
   it('播放、暂停这些改动带更大的 rev 再同步一次；退出回放时告诉服务丢掉这一段', async () => {
     const r = rig([info()])
     const sources = createServiceSources({ link: r.transport.link })

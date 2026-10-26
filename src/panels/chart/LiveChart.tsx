@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import {
   attachDatafeed,
   createChart,
@@ -64,7 +65,8 @@ import type { ChartStatus } from './trade-feed'
 import { TradeOverlay } from './TradeOverlay'
 import { TradePlus } from './TradePlus'
 import { isDaily } from './go-to-date'
-import { pinLeftEdge, rememberLeftEdge, takeLeftEdge } from './go-to'
+import { pinLeftEdge, rememberLeftEdge, setViewNote, takeLeftEdge } from './go-to'
+import { copyImage } from './copy-price'
 import { useLegendBox } from './legend-box'
 import { liveCharts } from './live-charts'
 import { useShowRange } from './use-show-range'
@@ -736,6 +738,17 @@ export function saveScreenshot(ctx: PanelContext) {
   link.href = chart.screenshot().toDataURL('image/png')
   link.download = exportName(ctx, 'png')
   link.click()
+}
+
+/** 截图菜单的「复制图片」（照 TradingView 的 Copy image）：同一张 PNG 写进剪贴板，成没成都在图上提示一句。 */
+export function copyScreenshot(ctx: PanelContext) {
+  const chart = liveCharts.get(ctx.instance.id)
+  if (!chart) return
+  const id = ctx.instance.id
+  chart.screenshot().toBlob((blob) => {
+    if (!blob) return setViewNote(id, t`图片没复制：截图生成失败`)
+    void copyImage(blob).then((result) => setViewNote(id, result.ok ? t`图片已复制到剪贴板` : result.message))
+  }, 'image/png')
 }
 
 /**

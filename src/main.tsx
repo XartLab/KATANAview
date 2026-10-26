@@ -3,13 +3,12 @@ import { I18nProvider } from '@lingui/react'
 import { RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
-import { installGlobalLogging } from './logging/global'
+import { attachWorkerLogging, installGlobalLogging } from './logging/global'
 import { installTruncationTitles } from './ui/truncation-title'
 import { localService } from './connections/local-service'
 import { clockMessage } from './connections/clock'
 import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
 import { startServiceFeeds } from './connections/service-feeds'
-import { TRADE_LOCK_KEY } from '@katanaview/execution'
 import { createBrowserLedger } from './ledger/browser'
 import { createLinkBridge, openLinkChannel } from './panels/kit/link-bridge'
 import { createFlowClient, FlowContext } from './panels/kit/flow-client'
@@ -74,7 +73,6 @@ const syncWindow = (event: StorageEvent) => {
   if (event.key === WORKSPACE_STORAGE_KEY) controller.receiveArchive(event.newValue)
   if (event.key === TEMPLATE_STORAGE_KEY) controller.receiveTemplates()
   if (event.key === PREFS_STORAGE_KEY) controller.receivePrefs()
-  if (event.key === TRADE_LOCK_KEY) controller.execution.refreshLock()
 }
 window.addEventListener('storage', syncWindow)
 import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow))
@@ -129,6 +127,8 @@ import.meta.hot?.dispose(() => {
 })
 // 画图 Worker：DOM、磁带这类面板在它里面收行情、画画布（图表包决策记录 0006）。
 const paintWorker = new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' })
+// Worker 里没人接住的异常记进日志（#748）。
+attachWorkerLogging(paintWorker, 'paint')
 // Worker 里的画家（成交带、热力图的时间……）也按显示时区写时间：先发一次现在的，之后每次变了再发。
 const sendZone = () => paintWorker.postMessage({ type: 'zone', zone: displayZone() } satisfies ZoneMessage)
 sendZone()
@@ -148,6 +148,7 @@ if (import.meta.env.DEV) Object.assign(window, { katanaPaint: paint })
 let flowWorker: Worker | null = null
 const flow = createFlowClient(() => {
   flowWorker = new Worker(new URL('./flow-worker.ts', import.meta.url), { type: 'module' })
+  attachWorkerLogging(flowWorker, 'flow')
   flowWorker.postMessage(clockMessage())
   serviceFeeds.attach(flowWorker)
   flowWorker.postMessage({ type: 'replay', replay: currentReplay() } satisfies ReplayMessage)

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Right-click menu, copy and paste, icons and emoji, and a movable favorites bar for drawings.** Right-click a drawing to clone, copy, reorder, lock, hide or delete it (the menu sits at the top of the chart menu), and use Ctrl+C, Ctrl+V and Ctrl+D on the selected drawings, also across symbols. The drawing rail has a new Icons and emoji group: pick an icon, emoji or sticker and click the chart to place it. The favorites bar can be dragged anywhere on the chart and laid out vertically, and "Delete all drawings" in the rail now works.'
+time: 2026-10-26T22:00:00.000000000+08:00

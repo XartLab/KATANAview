@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseDefinition, type AnalysisDefinition, type DefinitionCheck } from './definition'
+/* oxlint-disable katana-i18n/no-cjk-literal -- 这里的话是校验出的原因，跟定义的校验同一类（definition.ts）：写给 Agent 和作者看，不随界面语言变 */
+import type { CitedSource } from './cite-source'
+import { hasUrl, parseDefinition, type AnalysisDefinition, type DefinitionCheck } from './definition'
 import { parseScript, type ScriptCheck } from './script/definition'
 
 // Agent 在回复里交出的分析工具（#182、决策记录 0011）：一个 ```a2ui 代码块，内容是一份定义的 JSON。
@@ -96,4 +98,69 @@ export function usedFunctions(definition: AnalysisDefinition): string[] {
   }
   walk(definition.components)
   return [...names]
+}
+
+// 回复里的来源脚注（#1069）：话里数的后面写 [^dataset:cn.limitUp] 或 [^external:某财经早报]，画成来源角标（Cite）。
+// - 数据集 id 要是已连接的服务提供的数据集；不认识的不画，报一条原因（跟坏工具定义一样报进校验）。
+// - external 只写标题和出处文字，标题里有网址的不画、报原因：不放链接（决策记录 0011）。
+// - 相邻的几个脚注合成一枚角标（写第一个的名字加 +N）。代码块和行内代码里的不算。
+// 纯函数：认数据集靠调用方给的 lookup（ui 与 analysis 不认识连接）。
+
+const FOOTNOTE = /\[\^(dataset|external):([^\]\n]*)\]/
+/** 一串紧挨着的脚注（中间只隔空白）。 */
+const RUN = /(?:\[\^(?:dataset|external):[^\]\n]*\][ \t]*)+/g
+const CODE = /(```[\s\S]*?```|`[^`\n]*`)/
+const DATASET_ID = /^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)+$/
+
+/** 一篇文字里最多画几枚角标：再多是在刷屏。 */
+export const MAX_FOOTNOTE_CITES = 30
+/** 外部来源的标题最长多少字。 */
+export const MAX_EXTERNAL_TITLE = 80
+/** 占位符：私有区的两个字符夹一个序号，Markdown 渲染时换成角标的位置。输入里原有的这两个字符先去掉。 */
+export const SLOT_OPEN = '\uE000'
+export const SLOT_CLOSE = '\uE001'
+
+export type Footnotes = {
+  /** 脚注换成了占位符的文字。 */
+  text: string
+  /** 按占位符序号排的角标来源（一个占位符一组）。 */
+  cites: CitedSource[][]
+  /** 没画出来的脚注和原因。 */
+  problems: string[]
+}
+
+export function extractFootnotes(text: string, dataset: (id: string) => CitedSource | null): Footnotes {
+  const cites: CitedSource[][] = []
+  const problems: string[] = []
+  const clean = text.replaceAll(SLOT_OPEN, '').replaceAll(SLOT_CLOSE, '')
+  const replace = (part: string) =>
+    part.replace(RUN, (run) => {
+      const sources: CitedSource[] = []
+      for (const token of run.match(new RegExp(FOOTNOTE.source, 'g')) ?? []) {
+        const [, kind, raw] = FOOTNOTE.exec(token)!
+        const value = raw.trim()
+        if (kind === 'dataset') {
+          const found = DATASET_ID.test(value) ? dataset(value) : null
+          if (found) sources.push(found)
+          else problems.push(`脚注 ${token} 没有画：不是已连接的服务提供的数据集`)
+        } else if (!value) problems.push(`脚注 ${token} 没有画：外部来源要写标题`)
+        else if (hasUrl(value)) problems.push(`脚注 ${token} 没有画：标题里有网址，来源只写标题，不放链接`)
+        else if (value.length > MAX_EXTERNAL_TITLE)
+          problems.push(`脚注 ${token} 没有画：标题太长（超过 ${MAX_EXTERNAL_TITLE} 个字）`)
+        else sources.push({ kind: 'external', id: value, name: value, params: {} })
+      }
+      if (sources.length === 0) return ''
+      if (cites.length >= MAX_FOOTNOTE_CITES) {
+        problems.push(`脚注太多：只画前 ${MAX_FOOTNOTE_CITES} 枚`)
+        return ''
+      }
+      cites.push(sources)
+      return `${SLOT_OPEN}${cites.length - 1}${SLOT_CLOSE}`
+    })
+  // split 带捕获组：奇数位是代码，原样留着。
+  const out = clean
+    .split(CODE)
+    .map((part, i) => (i % 2 === 1 ? part : replace(part)))
+    .join('')
+  return { text: out, cites, problems }
 }

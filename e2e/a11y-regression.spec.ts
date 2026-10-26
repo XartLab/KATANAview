@@ -103,8 +103,8 @@ test.describe('面板测试台', () => {
   test('下单面板（有回放账户的下单表单）', async ({ page }) => {
     await openPanel(page, { kind: 'orderTicket', symbol: SIM1, width: 420, height: 620 })
     await page.evaluate((start) => window.panelHarness.replay(start, 10, 'harness', 'all'), FIXED_TIME - 3_600_000)
-    await page.evaluate((instrument) => {
-      const result = window.panelHarness.execution.openReplayAccount({
+    await page.evaluate(async (instrument) => {
+      const result = await window.panelHarness.execution.openReplayAccount({
         name: '回放',
         instrument,
         currency: 'USDT',

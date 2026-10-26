@@ -58,12 +58,30 @@ jobs:
     env:
       pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.CI_5070X_ENABLED == 'true' || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
     steps:
-      # 全部历史都拉下来：密钥扫描要扫每个提交，只拉最新一个就漏了历史里的（#769）。
+      # 历史都拉下来：密钥扫描要扫范围内的每个提交，只拉最新一个就漏了（#769）；PR 的范围起点 origin/<base> 也要在。
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # 密钥扫描：钉版本的 gitleaks 扫全部 git 历史，规则与放行见 .gitleaks.toml。
-      - run: bash scripts/ci/annotate.sh bash scripts/ci/gitleaks.sh
+      # 密钥扫描，第一道（门禁，#1226）：只扫这次要合进来的提交，别人未合分支里的东西不让无关的 PR 和 main 变红（#1222）。
+      # 全分支的扫描是另一道：secret-scan.yml 每天一次，有命中就开 issue，不拦合并。范围经 GITLEAKS_LOG_OPTS 交给 scripts/ci/gitleaks.sh。
+      # - PR：origin/<base>..HEAD。HEAD 是 GitHub 合出来的合并提交，两点号排除了 base 上已有的一切，剩下的就是 PR 带来的提交。
+      # - 推到 main：<推送前>..<推送后>；首次推送（before 全 0）或推送前的提交在克隆里找不到（强推）时退回全部历史。
+      # - 手动触发：全部历史。
+      # 分支名与提交号经环境变量传，不拼进脚本（GitHub 的脚本注入加固写法）。
+      - name: Secret scan (commits being merged)
+        shell: bash
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+            export GITLEAKS_LOG_OPTS="origin/${BASE_REF}..HEAD"
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$BEFORE" ] && [ "${BEFORE//0/}" != "" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            export GITLEAKS_LOG_OPTS="${BEFORE}..${GITHUB_SHA}"
+          fi
+          echo "GITLEAKS_LOG_OPTS=${GITLEAKS_LOG_OPTS:-（空：全部历史）}"
+          bash scripts/ci/annotate.sh bash scripts/ci/gitleaks.sh
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:

@@ -28,10 +28,11 @@ export function OverviewPage({ report, floating }: { report: ReplayReport; float
           <EquityCurve
             points={points}
             title="权益曲线"
-            hint={`${report.cash === null ? '已平净盈亏' : '初始资金 + 已平净盈亏'}（${currency}），每平一笔一个点，横轴是第几笔`}
+            hint={`${report.cash === null ? '已平净盈亏' : '初始资金 + 已平净盈亏'}（${currency}），每平一笔一个点，横轴是回放时间`}
             name={report.cash === null ? '净盈亏' : '权益'}
             axis={(value) => formatMoneyAmount(String(value), currency)}
             label="权益曲线与回撤"
+            zone={zone}
           />
         ) : (
           <>

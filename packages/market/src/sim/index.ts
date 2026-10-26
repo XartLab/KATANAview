@@ -5,3 +5,4 @@ export { SIM_EX_RIGHTS_DATE, SIM_INSTRUMENTS, SIM_VENUES, simBars, simFactors, s
 export { createSimFeed, loadSimDirectory, subscribeSimQuotes, type SimClock } from './sim-feed'
 export { SIM_MOVERS, querySimDataset, simDatasetSpecs } from './dataset'
 export { isSimCnPool, querySimCnPool, simCnPoolSpecs } from './cn-pools'
+export { isSimCnSnapshot, querySimCnSnapshot, simCnSnapshotSpecs } from './cn-snapshot'

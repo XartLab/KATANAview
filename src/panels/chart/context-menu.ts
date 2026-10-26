@@ -3,6 +3,7 @@ import { hotkeyKeys } from '../../hotkeys/match'
 import { templateEntries } from '../kit/TemplatesDialog'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { chartTypeEntries } from './chart-type-menu'
+import { drawingEntries, type DrawingMenuEnv } from './drawing-context-menu'
 import { isCompare } from './compare'
 import { rescaledHint } from './adjust-mode'
 import { priceCopyText, priceLabel } from './copy-price'
@@ -11,6 +12,7 @@ import { choice, CURSORS, toggle, valuesTooltipEntry } from './shared'
 // 图上右键菜单的项（#224）。结构照 TradingView 的图表菜单，ATAS 有而 TradingView 没有的几项补进来（2026-10-10 两边都在实物上读过，
 // 菜单原文记在 #221）：图型（ATAS Mode）、鼠标（Mouse）、转到日期（Go to date）、克隆图表（Clone）、导出图表数据（Export）。
 // 从上到下分九组，组间一条分隔线，空的组整组不出现：
+// （右键落在绘图上时最前面多一节画图的项，见 drawing-context-menu.ts）
 // 重置视图 ｜ 复制价格 ｜ 告警与交易 ｜ 锁定纵向光标 ｜ 图型 · 鼠标 · 转到日期 ｜ 对象树 · 模板 ｜ 删除 ｜ 克隆 · 导出 ｜ 设置。
 // 要碰图表实例、剪贴板的动作由 ChartBody 经 env 传进来，这里只排菜单（单测不用起图表）。
 
@@ -35,6 +37,8 @@ export type ContextEnv = {
   copy: (text: string) => void
   addAlert: (price: number | null) => void
   exportData: () => void
+  /** 右键落在绘图上：菜单最上面多出画图那一节（复制、克隆、层次、锁定、隐藏、删除、设置），再接图表自己的项。 */
+  drawing?: DrawingMenuEnv
 }
 
 /** 「转到日期」菜单项：工具条放不下时的 ⋮ 菜单与图上右键共用，label 各写各的。 */
@@ -89,6 +93,7 @@ export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] 
   const { price } = env
   const priceText = price === null ? null : priceLabel(price)
   const groups: MenuEntry[][] = [
+    env.drawing ? drawingEntries(ctx, env.drawing) : [],
     [
       {
         type: 'item',

@@ -227,3 +227,16 @@ test('logs-settings', async ({ page }) => {
   await count.press('Enter')
   await expect.poll(() => page.evaluate(() => window.panelHarness.log.entries().length)).toBe(10)
 })
+
+test('logs-worker-error', async ({ page }) => {
+  // 画图 Worker 里没人接住的异常（#748）转进日志：来源是画图 Worker，带「未捕获的异常」。
+  await openPanel(page, { kind: 'logs', symbol: null, width: 760, height: 260, connect: false, paintWorker: true })
+  await expect(rows(page)).toHaveCount(0)
+  await page.evaluate(() => window.panelHarness.crashPaintWorker('画图 Worker 测试错'))
+  await expect(rows(page)).toHaveCount(1)
+  await expect(rows(page).first().locator('.kc-logs-source')).toHaveText('画图 Worker')
+  await expect(rows(page).first().locator('.kc-logs-message')).toContainText('错误：未捕获的异常：画图 Worker 测试错')
+  // 只记一遍：Worker 里取消了这个错，它不会再冒到主线程的 Worker 对象上。
+  await page.waitForTimeout(300)
+  await expect(rows(page)).toHaveCount(1)
+})

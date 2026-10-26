@@ -7,14 +7,17 @@
 // 2. 弹层、菜单、按钮用 src/ui 与 base-ui 的件，外观是我们的（panel.css 的 kc-edit-*）；
 // 3. 存储：位置、自定义颜色走个人偏好；改样式走绘图层的 patchStyle，存档与对象树一致；
 // 4. 模板菜单（保存、套用、恢复默认、删除）照 OpenTrader，见 TemplatesMenu；
-// 5. 不做的：告警入口、同步模式、多选批量改（#1035 不做）；设置、克隆、复制、层次、锚定、表格插列行属于 T3、T5、T6；
-// 6. 更多菜单只放现有的操作：锁定、隐藏、删除、对象树；锁定的绘图不能删（跟 Delete 键、对象树一致），OpenTrader 允许。
+// 5. 多选（#693）：选中几个就对几个一起改，照 TradingView；只显示选中的全都有的按钮（颜色按钮按「图标 + 标题」对上），读值不一致读作 mixed；
+//    模板和设置只管单个，多选时不出现；锁定、隐藏、删除作用在整个选中；
+//    不做的：告警入口、同步模式；克隆、复制、层次、表格插列行属于 T3、T6（设置的齿轮是 T5 加的）；
+// 6. 更多菜单只放现有的操作：锁定、隐藏、锚定到窗格（#689，只对文字、图钉、表格出现）、删除、对象树；锁定的绘图不能删（跟 Delete 键、对象树一致），OpenTrader 允许。
 
 import { Menu } from '@base-ui/react/menu'
 import { factoryStyleFor, type Drawing, type DrawingStyle } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import {
+  Anchor,
   Baseline,
   Ellipsis,
   Eye,
@@ -25,6 +28,7 @@ import {
   LockOpen,
   PaintBucket,
   PenLine,
+  Settings,
   Trash2,
 } from 'lucide-react'
 import { useRef, useState, useSyncExternalStore, type PointerEvent } from 'react'
@@ -32,7 +36,15 @@ import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { patchDrawing, patchStyle, removeDrawing, selectedDrawingId, subscribeDrawings } from './chart-drawings'
+import {
+  canAnchor,
+  patchDrawings,
+  patchStyle,
+  removeDrawings,
+  selectedDrawingKey,
+  setAnchored,
+  subscribeDrawings,
+} from './chart-drawings'
 import type { DrawingTemplate } from '../kit/drawing-tools'
 import { ColorPopover } from './ColorPopover'
 import { HIGHLIGHTER_WIDTHS, LINE_STYLE_DASH } from './drawing-style-options'
@@ -40,7 +52,15 @@ import { FontSizePopover } from './FontSizePopover'
 import { StylePopover } from './StylePopover'
 import { TemplateNameDialog } from './TemplateNameDialog'
 import { TemplatesMenu } from './TemplatesMenu'
-import { groupValue, sameColor, toolbarGroups, visibleColors, type ColorButton, type Group } from './toolbar-groups'
+import {
+  groupValue,
+  sameColor,
+  toolbarGroups,
+  visibleColors,
+  type ColorButton,
+  type Group,
+  type ToolbarGroups,
+} from './toolbar-groups'
 import { useLiveDrawings } from './use-publish-objects'
 import { WidthPopover } from './WidthPopover'
 
@@ -52,15 +72,19 @@ export function SelectedToolbar({ ctx, armed }: { ctx: PanelContext; armed: bool
   const drawings = useLiveDrawings(panel)
   const selected = useSyncExternalStore(
     (listener) => subscribeDrawings(panel, listener),
-    () => selectedDrawingId(panel),
-    () => null,
+    () => selectedDrawingKey(panel),
+    () => '',
   )
-  const drawing = selected === null ? undefined : drawings.find((item) => item.id === selected)
-  if (!drawing || armed) return null
-  return <Bar key={drawing.id} ctx={ctx} drawing={drawing} />
+  const ids = selected === '' ? [] : selected.split(',')
+  const picked = drawings.filter((item) => ids.includes(item.id))
+  if (picked.length === 0 || armed) return null
+  return <Bar key={selected} ctx={ctx} drawings={picked} />
 }
 
-function Bar({ ctx, drawing }: { ctx: PanelContext; drawing: Drawing }) {
+function Bar({ ctx, drawings }: { ctx: PanelContext; drawings: readonly Drawing[] }) {
+  const drawing = drawings[0]
+  const many = drawings.length > 1
+  const ids = drawings.map((item) => item.id)
   const { t } = useLingui()
   const host = usePanelHost()
   const panel = ctx.instance.id
@@ -71,14 +95,34 @@ function Bar({ ctx, drawing }: { ctx: PanelContext; drawing: Drawing }) {
   const [live, setLive] = useState<{ left: number; top: number } | null>(null)
   const drag = useRef<{ dx: number; dy: number; area: DOMRect; w: number; h: number; pos: typeof live } | null>(null)
 
-  const groups = toolbarGroups(drawing)
+  // 每个按钮对每个选中的绘图各有一组（同一种工具就是同一组）：读值把各绘图的值并在一起，写值各写各的。
+  const groupsOf = new Map(drawings.map((item) => [item.id, toolbarGroups(item)]))
+  const groups = groupsOf.get(drawing.id)!
+  // 每个绘图都有这一项才显示：width / style / fontSize 按有没有，高亮笔的线宽档位不同，当成两种。
+  const common = <T,>(pick: (g: ToolbarGroups) => (Group<T> & { highlighter?: boolean }) | undefined) => {
+    const first = pick(groups)
+    const per = drawings.map((item) => pick(groupsOf.get(item.id)!))
+    return first && per.every((g) => g && (g.highlighter ?? false) === (first.highlighter ?? false)) ? per : null
+  }
+  const valuesOf = <T,>(per: readonly (Group<T> | undefined)[]) => per.flatMap((g, i) => g!.get(drawings[i]))
   // 照 OpenTrader：每次从界面改样式都把这种工具的默认记下，下一个这种绘图从它起步。
+  const applyEach = <T,>(groupFor: (d: Drawing) => Group<T> | undefined, value: T) => {
+    for (const item of drawings) {
+      const group = groupFor(item)
+      if (group)
+        host.drawingToolsAction({
+          type: 'saveKindDefault',
+          kind: item.kind,
+          style: group.set(item, item.style, value),
+        })
+    }
+    patchStyle(panel, ids, (current) => {
+      const group = groupFor(current)
+      return group ? group.set(current, current.style, value) : current.style
+    })
+  }
   const remember = (style: DrawingStyle) =>
     host.drawingToolsAction({ type: 'saveKindDefault', kind: drawing.kind, style })
-  const apply = <T,>(group: Group<T>, value: T) => {
-    remember(group.set(drawing, drawing.style, value))
-    patchStyle(panel, drawing.id, (current) => group.set(current, current.style, value))
-  }
   const templates = useSelector(host.store, (state) => state.prefs.drawingTools.templates[drawing.kind]) ?? []
   const [naming, setNaming] = useState<{ style: DrawingStyle; text?: string } | null>(null)
   const applyTemplate = (template: DrawingTemplate) => {
@@ -117,14 +161,28 @@ function Bar({ ctx, drawing }: { ctx: PanelContext; drawing: Drawing }) {
     }
   }
 
-  const colorButton = (button: ColorButton, index: number) => {
-    const value = groupValue(button.group.get(drawing), sameColor)
+  // 颜色按钮：第一个绘图的每个按钮，在其余绘图里找「图标 + 标题 + 第几个」一样的；有一个找不到就不显示。
+  const colorSets = visibleColors(drawing).flatMap((button, index, all) => {
+    const nth = all.slice(0, index).filter((b) => b.id === button.id && b.title === button.title).length
+    const parts = drawings.map((item) =>
+      item === drawing
+        ? button
+        : visibleColors(item).filter((b) => b.id === button.id && b.title === button.title)[nth],
+    )
+    return parts.every((part) => part !== undefined) ? [{ button, parts: parts as ColorButton[] }] : []
+  })
+
+  const colorButton = ({ button, parts }: { button: ColorButton; parts: ColorButton[] }, index: number) => {
+    const value = groupValue(
+      parts.flatMap((part, i) => part.group.get(drawings[i])),
+      sameColor,
+    )
     const Icon = COLOR_ICONS[button.id]
     return (
       <ColorPopover
         key={`${button.id}:${index}`}
         value={value === 'mixed' ? '' : value}
-        onChange={(color) => apply(button.group, color)}
+        onChange={(color) => applyEach((d) => parts[drawings.findIndex((item) => item.id === d.id)]?.group, color)}
         label={colorTitle(button.title)}
       >
         <span className="kc-edit-face">
@@ -135,19 +193,35 @@ function Bar({ ctx, drawing }: { ctx: PanelContext; drawing: Drawing }) {
     )
   }
 
-  const widthValue = groups.width ? groupValue(groups.width.get(drawing)) : 'mixed'
-  const sizeValue = groups.fontSize ? groupValue(groups.fontSize.get(drawing)) : 'mixed'
-  const styleValue = groups.style ? groupValue(groups.style.get(drawing)) : 'mixed'
+  const widthGroups = common((g) => g.width)
+  const sizeGroups = common((g) => g.fontSize)
+  const styleGroups = common((g) => g.style)
+  const widthValue = widthGroups ? groupValue(valuesOf(widthGroups)) : 'mixed'
+  const sizeValue = sizeGroups ? groupValue(valuesOf(sizeGroups)) : 'mixed'
+  const styleValue = styleGroups ? groupValue(valuesOf(styleGroups)) : 'mixed'
   const bar = typeof widthValue === 'number' ? Math.max(1, Math.min(5, widthValue)) : 1
 
-  const locked = drawing.locked === true
-  const hidden = drawing.hidden === true
-  const toggleLocked = () => patchDrawing(panel, drawing.id, { locked: !locked })
-  const toggleHidden = () => patchDrawing(panel, drawing.id, { hidden: !hidden })
-  const remove = () => removeDrawing(panel, drawing.id)
+  // 多选：全都锁了才算锁着、全都藏了才算藏着；点一下把整个选中改成相反的。
+  const locked = drawings.every((item) => item.locked === true)
+  const hidden = drawings.every((item) => item.hidden === true)
+  const toggleLocked = () => patchDrawings(panel, ids, { locked: !locked })
+  const toggleHidden = () => patchDrawings(panel, ids, { hidden: !hidden })
+  const remove = () => removeDrawings(panel, ids)
+  const anchored = drawings.every((item) => item.anchored !== undefined)
   const moreEntries: MenuEntry[] = [
     { type: 'item', label: locked ? t`解锁` : t`锁定`, icon: locked ? <LockOpen /> : <Lock />, onSelect: toggleLocked },
     { type: 'item', label: hidden ? t`显示` : t`隐藏`, icon: hidden ? <Eye /> : <EyeOff />, onSelect: toggleHidden },
+    ...(canAnchor(drawings)
+      ? [
+          {
+            type: 'item',
+            label: t`锚定到窗格`,
+            icon: <Anchor />,
+            checked: anchored,
+            onSelect: () => setAnchored(panel, ids, !anchored),
+          } satisfies MenuEntry,
+        ]
+      : []),
     { type: 'item', label: t`删除`, icon: <Trash2 />, disabled: locked, onSelect: remove },
     { type: 'separator' },
     { type: 'item', label: t`对象树…`, icon: <ListTree />, onSelect: () => ctx.openPanelDialog('objects') },
@@ -208,20 +282,22 @@ function Bar({ ctx, drawing }: { ctx: PanelContext; drawing: Drawing }) {
       >
         <GripVertical />
       </span>
-      <TemplatesMenu
-        templates={templates}
-        onSave={() => setNaming({ style: drawing.style, text: (drawing as { text?: string }).text })}
-        onApply={applyTemplate}
-        onApplyDefault={applyDefault}
-        onDelete={(name) => host.drawingToolsAction({ type: 'deleteTemplate', kind: drawing.kind, name })}
-      />
-      {visibleColors(drawing).map(colorButton)}
+      {!many && (
+        <TemplatesMenu
+          templates={templates}
+          onSave={() => setNaming({ style: drawing.style, text: (drawing as { text?: string }).text })}
+          onApply={applyTemplate}
+          onApplyDefault={applyDefault}
+          onDelete={(name) => host.drawingToolsAction({ type: 'deleteTemplate', kind: drawing.kind, name })}
+        />
+      )}
+      {colorSets.map(colorButton)}
 
-      {groups.width && (
+      {widthGroups && (
         <WidthPopover
           value={typeof widthValue === 'number' ? widthValue : null}
-          options={groups.width.highlighter ? HIGHLIGHTER_WIDTHS : undefined}
-          onPick={(width) => apply(groups.width!, width)}
+          options={groups.width?.highlighter ? HIGHLIGHTER_WIDTHS : undefined}
+          onPick={(width) => applyEach((d) => groupsOf.get(d.id)?.width, width)}
         >
           <span className="kc-edit-face wide">
             {typeof widthValue === 'number' ? (
@@ -242,19 +318,19 @@ function Bar({ ctx, drawing }: { ctx: PanelContext; drawing: Drawing }) {
         </WidthPopover>
       )}
 
-      {groups.fontSize && (
+      {sizeGroups && (
         <FontSizePopover
           value={typeof sizeValue === 'number' ? sizeValue : null}
-          onPick={(size) => apply(groups.fontSize!, size)}
+          onPick={(size) => applyEach((d) => groupsOf.get(d.id)?.fontSize, size)}
         >
           <span className="kc-edit-size">{typeof sizeValue === 'number' ? sizeValue : '—'}</span>
         </FontSizePopover>
       )}
 
-      {groups.style && (
+      {styleGroups && (
         <StylePopover
           value={styleValue === 'mixed' ? null : styleValue}
-          onPick={(lineStyle) => apply(groups.style!, lineStyle)}
+          onPick={(lineStyle) => applyEach((d) => groupsOf.get(d.id)?.style, lineStyle)}
         >
           <svg width="28" height="28" fill="none" aria-hidden="true">
             {styleValue === 'mixed' ? (
@@ -277,6 +353,17 @@ function Bar({ ctx, drawing }: { ctx: PanelContext; drawing: Drawing }) {
       )}
 
       <span className="kc-edit-sep" aria-hidden="true" />
+      {!many && (
+        <button
+          type="button"
+          className="kc-rail-tool"
+          aria-label={t`设置`}
+          title={t`设置`}
+          onClick={() => ctx.openPanelDialog('drawingSettings', { id: drawing.id })}
+        >
+          <Settings />
+        </button>
+      )}
       <button
         type="button"
         className="kc-rail-tool"

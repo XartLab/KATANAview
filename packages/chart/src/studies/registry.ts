@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { IndicatorsSync } from '@ixjb94/indicators'
 import type { Bar } from '../model/types'
+import { autoFibExtension, autoFibRetracement, autoKeyLevels, FIB_EXTRA, visibleAveragePrice } from './auto-levels'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
 import { DELTA_STUDIES } from './delta'
@@ -123,6 +124,55 @@ const out = (plots: Plot[], extra: Partial<StudyOutput> = {}): StudyOutput => ({
 const n = (inputs: StudyInputs, key: string) => Number(inputs[key])
 const signColors = (values: Series) => values.map((value) => (value === null ? null : value >= 0 ? UP : DOWN))
 const dayOf = (time: number) => Math.floor(time / 86_400_000)
+
+// VWAP 的重置周期（#592）：照 TradingView VWAP 的 Anchor Period 与 ATAS VWAP/TWAP 的周期，先做日 / 周 / 月，都按 UTC 切；
+// 周从周一 00:00 UTC 起（1970-01-01 是周四，往前挪 3 天对齐到周一）。
+const VWAP_ANCHORS = [
+  ['day', '日'],
+  ['week', '周'],
+  ['month', '月'],
+] as const
+const VWAP_BAND = 'rgba(154,111,224,0.55)'
+
+function periodOf(anchor: unknown): (time: number) => number {
+  switch (anchor) {
+    case 'week':
+      return (time) => Math.floor((dayOf(time) + 3) / 7)
+    case 'month':
+      return (time) => {
+        const date = new Date(time)
+        return date.getUTCFullYear() * 12 + date.getUTCMonth()
+      }
+    default:
+      return dayOf
+  }
+}
+
+/** 每个周期起点清零的 VWAP 与按成交量加权的标准差：sqrt(Σv·p² / Σv − VWAP²)，口径同 TradingView 内置 VWAP 的
+ * 「Standard Deviation」带（照仓库里搬来的 `pine/vendor/standard/vwap.ts` 文件头的公式，那是它的 MIT 移植）。 */
+function anchoredVwap(bars: readonly Bar[], price: readonly number[], period: (time: number) => number) {
+  let current = Number.NaN
+  let pv = 0
+  let pv2 = 0
+  let volume = 0
+  const vwap: Series = []
+  const deviation: Series = []
+  bars.forEach((bar, index) => {
+    if (period(bar.time) !== current) {
+      current = period(bar.time)
+      pv = 0
+      pv2 = 0
+      volume = 0
+    }
+    pv += price[index] * bar.volume
+    pv2 += price[index] * price[index] * bar.volume
+    volume += bar.volume
+    const mean = volume > 0 ? pv / volume : null
+    vwap.push(mean)
+    deviation.push(mean === null ? null : Math.sqrt(Math.max(0, pv2 / volume - mean * mean)))
+  })
+  return { vwap, deviation }
+}
 
 function highest(values: readonly number[], index: number, length: number) {
   let value = -Infinity
@@ -512,6 +562,72 @@ const STOCHASTIC_STUDIES: readonly StudyDef[] = [
   },
 ]
 
+// 自动画线类（#677）：算法与出处在 auto-levels.ts。
+const flag = (key: string, label: string, value: boolean, legend = false): StudyInput => ({
+  key,
+  label,
+  type: 'bool',
+  default: value,
+  legend,
+})
+
+const FIB_INPUTS: StudyInput[] = [
+  { key: 'depth', label: '回看深度（Depth）', type: 'int', default: 10, min: 2, max: 500 },
+  { key: 'deviation', label: '偏离倍数（Deviation）', type: 'float', default: 3, min: 0, max: 100, step: 0.5 },
+  flag('reverse', '反转（Reverse）', false),
+  flag('extendLeft', '往左延长', false),
+  flag('showLevels', '写层级', true),
+  flag('showPrices', '写价格', true),
+  ...FIB_EXTRA.map((level) => flag(`level${level}`, `画 ${level}`, false)),
+]
+
+const AUTO_LEVEL_STUDIES: readonly StudyDef[] = [
+  {
+    id: 'auto-fib-retracement',
+    title: '自动斐波那契回撤（Auto Fib Retracement）',
+    short: '自动斐波回撤',
+    overlay: true,
+    precision: null,
+    inputs: FIB_INPUTS,
+    compute: autoFibRetracement,
+  },
+  {
+    id: 'auto-fib-extension',
+    title: '自动斐波那契扩展（Auto Fib Extension）',
+    short: '自动斐波扩展',
+    overlay: true,
+    precision: null,
+    inputs: FIB_INPUTS,
+    compute: autoFibExtension,
+  },
+  {
+    id: 'auto-key-levels',
+    title: '自动关键价位（Auto Key Levels）',
+    short: '关键价位',
+    overlay: true,
+    precision: null,
+    inputs: [
+      { key: 'pivotLength', label: '枢轴左右各几根', type: 'int', default: 20, min: 1, max: 500 },
+      { key: 'maxLevels', label: '最多几条', type: 'int', default: 6, min: 1, max: 50 },
+    ],
+    compute: autoKeyLevels,
+  },
+  {
+    id: 'visible-average-price',
+    title: '可见区均价（Visible Average Price）',
+    short: '可见区均价',
+    overlay: true,
+    precision: null,
+    range: 'visible',
+    inputs: [
+      { key: 'source', label: '来源', type: 'source', default: 'close' },
+      { key: 'width', label: '线宽', type: 'int', default: 2, min: 1, max: 4, legend: false },
+      flag('priceLine', '价格轴上标出', true),
+    ],
+    compute: (bars, inputs, env) => visibleAveragePrice(bars, inputs, env.visible),
+  },
+]
+
 export const STUDIES: readonly StudyDef[] = [
   {
     id: 'sma',
@@ -568,27 +684,34 @@ export const STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'vwap-twap',
-    title: 'VWAP（按日重置）',
+    title: 'VWAP（按日、周、月重置）',
     short: 'VWAP',
     overlay: true,
     precision: null,
-    inputs: [src('hlc3')],
+    inputs: [
+      src('hlc3'),
+      { key: 'anchor', label: '重置周期', type: 'enum', default: 'day', options: VWAP_ANCHORS },
+      float('band1', '带 1 倍数', 1, 0, 10, 0.1),
+      float('band2', '带 2 倍数', 2, 0, 10, 0.1),
+    ],
     compute: (bars, inputs) => {
       const price = source(bars, inputs.source as Source)
-      let day = -1
-      let pv = 0
-      let volume = 0
-      const values: Series = bars.map((bar, index) => {
-        if (dayOf(bar.time) !== day) {
-          day = dayOf(bar.time)
-          pv = 0
-          volume = 0
-        }
-        pv += price[index] * bar.volume
-        volume += bar.volume
-        return volume > 0 ? pv / volume : null
-      })
-      return out([line('vwap', 'VWAP', values, VIOLET, { width: 2 })])
+      const { vwap, deviation } = anchoredVwap(bars, price, periodOf(inputs.anchor))
+      const plots = [line('vwap', 'VWAP', vwap, VIOLET, { width: 2 })]
+      const bands: StudyOutput['bands'] = []
+      for (const [index, key] of ['band1', 'band2'].entries()) {
+        const mult = n(inputs, key)
+        if (!(mult > 0)) continue // 倍数 0 = 关掉这条带
+        const offset = (sign: number) =>
+          vwap.map((value, bar) => (value === null ? null : value + sign * mult * deviation[bar]!))
+        const tag = index + 1
+        plots.push(
+          line(`upper${tag}`, `上带 ${tag}`, offset(1), VWAP_BAND),
+          line(`lower${tag}`, `下带 ${tag}`, offset(-1), VWAP_BAND),
+        )
+        bands.push({ upper: `upper${tag}`, lower: `lower${tag}`, color: 'rgba(154,111,224,0.06)' })
+      }
+      return out(plots, { bands })
     },
   },
   {
@@ -953,6 +1076,7 @@ export const STUDIES: readonly StudyDef[] = [
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
   INITIAL_BALANCE,
+  ...AUTO_LEVEL_STUDIES,
   ...MOVING_AVERAGE_STUDIES,
   ...STOCHASTIC_STUDIES,
   ...VOLUME_PROFILE_STUDIES,
