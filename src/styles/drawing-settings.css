@@ -168,6 +168,7 @@
   align-items: center;
   gap: 8px;
 }
-.kc-ds-range {
+.k-sl.kc-ds-range {
+  flex: none;
   width: 132px;
 }
