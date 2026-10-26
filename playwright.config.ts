@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { randomBytes } from 'node:crypto'
-import { defineConfig } from '@playwright/test'
+import { defineConfig, type PlaywrightTestConfig } from '@playwright/test'
 import { APP_SPECS, HARNESS_DESCRIBE, MIXED_SPECS, toGlobs } from './e2e/app-specs'
 import {
   APP_ORIGIN,
@@ -81,7 +81,7 @@ const harnessTitle = new RegExp(HARNESS_DESCRIBE)
 // 1 倍与用户屏幕的 1.75 倍：非整数缩放下画布对不齐像素会发糊，是踩过的坑。
 // 面板组：不含整个应用组的 spec，加上混合 spec 里「面板测试台」describe 的用例（另开 harness 项目）；
 // 整个应用组：名单里的 spec，混合 spec 里同一个 describe 用 grepInvert 跳过（app-mixed 项目）。这些项目没有截图，项目名不进基线路径。
-const projects = [1, 1.75].flatMap((dpr) => {
+const projects = [1, 1.75].flatMap((dpr): NonNullable<PlaywrightTestConfig['projects']> => {
   const use = { deviceScaleFactor: dpr }
   const ignore = dpr === 1 ? [] : dpr1Only
   const name = `dpr-${dpr}`
