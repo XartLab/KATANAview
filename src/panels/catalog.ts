@@ -87,6 +87,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   ]),
   group('面板', [
     om('watchlist', '自选', 'OpenMarket Panels › Watchlist'),
+    ours('tickerTape', '跑马灯', 'KATANA · TradingView Ticker Tape 小组件'),
     om('objects', '对象树', 'OpenMarket Panels › Objects'),
     om('news', '新闻', 'OpenMarket Panels › News'),
     om('editor', '脚本编辑器', 'OpenMarket Panels › Editor'),
@@ -112,7 +113,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   group('组合', [ours('rebalanceDesk', '再平衡台', 'KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）')]),
   group('研究', [
     ours('analysis', '分析组件', 'KATANA 研究 · A2UI（决策记录 0011）'),
-    ours('screener', '选股', 'KATANA 研究'),
+    ours('screener', '筛选器', 'KATANA 研究 · TradingView 加密筛选器'),
     ours('fundamentals', '基本面', 'KATANA 研究'),
     tool('经济日历', 'economic-calendar', 'KATANA 研究 · 内置分析工具（ATAS Economic Calendar、TradingView 经济日历）'),
   ]),

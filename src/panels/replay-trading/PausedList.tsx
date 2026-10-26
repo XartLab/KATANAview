@@ -17,7 +17,8 @@ export function PausedList({ accounts, replaying }: { accounts: readonly Account
   const [message, setMessage] = useState<string | null>(null)
   const zoneFor = useReplayZoneFor()
   if (accounts.length === 0) return null
-  const run = (result: { ok: boolean; message?: string }) => setMessage(result.ok ? null : (result.message ?? '没做成'))
+  const run = (pending: Promise<{ ok: boolean; message?: string }>) =>
+    void pending.then((result) => setMessage(result.ok ? null : (result.message ?? '没做成')))
   return (
     <ul className="kc-rt-paused" aria-label="暂停着的回放交易">
       <h4>暂停着的回放交易（{accounts.length}）</h4>

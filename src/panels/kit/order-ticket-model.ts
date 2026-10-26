@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { OrderRequest } from '@katanaview/execution'
+import type { OrderRequest } from '../../execution/client'
 import { D, parseDec, type Dec, type OrderType, type Side } from '@katanaview/ledger'
 
 // 下单面板的纯函数（#253）：表单 → 下单请求。字段和订单类型照 TradingView 的下单面板（Order Ticket，2026-10-11 读自帮助中心

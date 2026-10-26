@@ -25,8 +25,14 @@ describe('给 Agent 看的分析工具说明', () => {
     for (const tool of tools) expect(tool.kind === 'tool' && tool.check.ok).toBe(true)
   })
 
+  it('写明来源角标与脚注的写法（#1069）', () => {
+    expect(guide).toContain('"cite": true')
+    expect(guide).toContain('[^dataset:数据集id]')
+    expect(guide).toContain('[^external:来源标题]')
+    expect(guide).toContain('cite?（值；写 true：数旁带来源角标')
+  })
+
   it('够短：每个新对话都附一次', () => {
-    // 7500 → 7700：Table 加了 groupBy、empty 和列的 map、unitKey、toneVs（经济日历，#634），每条一句话。
-    expect(guide.length).toBeLessThan(7700)
+    expect(guide.length).toBeLessThan(8000)
   })
 })

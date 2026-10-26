@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Resource } from '../connections/agent-permissions'
 import type { DeniedFields } from '../connections/agent-denials'
-import type { GatewayResult, OrderRequest } from '@katanaview/execution'
+import type { TradingResult } from '@katanaview/market/wire'
+import type { OrderRequest } from '../execution/client'
 import type { LedgerAction, LedgerResult, LedgerQuery } from '@katanaview/ledger'
 import { log } from '../logging/log'
 import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
@@ -215,9 +216,14 @@ function panelActionText(action: PanelAction): string {
   }
 }
 
-/** 模板簿是整类面板共用的：这些操作改的不只是这一个面板（rename、delete 还会动所有工作区里同类面板的引用）。 */
+/**
+ * 模板簿是整类面板共用的：这些操作改的不只是这一个面板（rename、delete 还会动所有工作区里同类面板的引用）。
+ * 指标模板存在个人偏好里，存、删也一样：试穿还原只换回工作区、不换回偏好，「先问」时要进待确认；套用只改这张图，照常试穿。
+ */
 const SHARED_TEMPLATE_OPS = new Set(['save', 'add', 'delete', 'rename', 'default', 'import'])
-const isSharedTemplateAction = (action: PanelAction) => action.type === 'template' && SHARED_TEMPLATE_OPS.has(action.op)
+const isSharedTemplateAction = (action: PanelAction) =>
+  (action.type === 'template' && SHARED_TEMPLATE_OPS.has(action.op)) ||
+  (action.type === 'indicatorTemplate' && action.op !== 'apply')
 
 /** 开账户、改名、加品种、写备注：Agent 直接生效、不进批次的几种台账动作。权限是「先问」时它们也要人确认。 */
 export const LEDGER_DIRECT_ACTIONS = new Set([
@@ -449,8 +455,13 @@ export const OPS = {
   /** 风险限额（决策记录 0021）：Agent 只读。设、改、删限额和确认放宽只在界面上由人做。 */
   risk: {
     status: read('tradeRead', ({ controller }) => {
-      const { limits, locks, pending } = controller.execution.risk.data()
-      return { storage: controller.execution.risk.status(), limits, locks, pendingChanges: pending.length }
+      const views = Object.values(controller.execution.store.state.risks)
+      return {
+        storage: controller.execution.risk.status(),
+        limits: views.flatMap((view) => view.limits),
+        locks: views.flatMap((view) => (view.lock ? [view.lock] : [])),
+        pendingChanges: views.reduce((sum, view) => sum + view.pending.length, 0),
+      }
     }),
   },
   /**
@@ -469,7 +480,7 @@ export const OPS = {
     /** 持仓与浮动盈亏（回放账户有最新价才有浮动盈亏）。 */
     positions: read('tradeRead', ({ controller }, account?: string) => controller.execution.positions(account)),
     /** 提交一张待确认的订单（可带止盈 takeProfit、止损 stopLoss）；note 写理由，给人看。 */
-    submit: write<[request: OrderRequest, note?: string], GatewayResult>({
+    submit: write<[request: OrderRequest, note?: string], Promise<TradingResult>>({
       resource: 'orders',
       entry: () => ({ execution: true, action: { type: 'order.submit' } }),
       run: ({ controller, agent }, request, note = '') => controller.execution.submitPending(request, note, agent),

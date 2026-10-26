@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { LossLimitsBody } from './LossLimitsBody'
 import { rawPrint } from '@katanaview/execution/testing'
-import { mountRisk, PERP, START } from './risk-test-env'
+import { mountRisk, PERP, START, disposeEnvs } from './risk-test-env'
 import { lossLimitsSpec } from './spec'
 
+afterEach(disposeEnvs)
+
 // 亏损限额面板的结构：限额、使用度条（role=meter）、估算标、触发状态、待生效的放宽、不经网关的标注。
-// 点击与确认流程在 e2e/loss-limits.spec.ts 里测；检查与下锁在 execution/risk-gateway.test.ts 里测。
+// 点击与确认流程在 e2e/loss-limits.spec.ts 里测；检查与下锁在 execution 包的 risk 测试里测。
 
 // 实时行情的订阅（useSyncExternalStore，没有服务端快照）在这里用不上：测试里的账户都是回放账户，价由场所给
 vi.mock('../ledger-tables/use-ledger', async (importOriginal) => ({
@@ -33,9 +35,9 @@ describe('亏损限额面板', () => {
 
   it('越限的日亏：使用度条 100%（红），状态写「已触发」与动作，当前值标估算，账户标题行写锁', async () => {
     const env = await mount()
-    env.set({ kind: 'dailyLoss', value: '50', action: 'reduceOnly' })
-    env.loseTo(94)
-    env.gateway.risk.sync(env.account)
+    await env.set({ kind: 'dailyLoss', value: '50', action: 'reduceOnly' })
+    await env.loseTo(94)
+    await env.evaluate()
     const out = env.html()
     expect(out).toContain('日亏限额')
     expect(out).toContain('50.00 USDT')
@@ -50,10 +52,11 @@ describe('亏损限额面板', () => {
 
   it('账户标题行的锁和限额表同一行读同一次评估：锁住之后价又掉了，两处的当前值一样，不用锁住那一刻存下的数', async () => {
     const env = await mount()
-    env.set({ kind: 'dailyLoss', value: '50', action: 'reduceOnly' })
-    env.loseTo(94)
-    env.gateway.risk.sync(env.account)
+    await env.set({ kind: 'dailyLoss', value: '50', action: 'reduceOnly' })
+    await env.loseTo(94)
+    await env.evaluate()
     env.fake.feed(PERP, [rawPrint(START + 30, 90, 1)])
+    await env.evaluate()
     const out = env.html()
     const lock = /只许减仓 · 日亏限额 [^<]*?当前 ([\d,.]+ USDT)/.exec(out)?.[1]
     expect(lock).toBe('100.00 USDT')
@@ -63,8 +66,8 @@ describe('亏损限额面板', () => {
 
   it('接近：使用度 80% 琥珀，状态写「接近」，没有锁', async () => {
     const env = await mount()
-    env.set({ kind: 'dailyLoss', value: '50', action: 'lock' })
-    env.loseTo(96)
+    await env.set({ kind: 'dailyLoss', value: '50', action: 'lock' })
+    await env.loseTo(96)
     const out = env.html()
     expect(out).toContain('kc-ll-bar is-near')
     expect(out).toMatch(/aria-valuenow="80"/)
@@ -74,8 +77,8 @@ describe('亏损限额面板', () => {
 
   it('放宽待生效：写「放宽待生效」「旧限额继续管用」和倒计时，确认按钮在冷却里是灰的；旧值照常显示', async () => {
     const env = await mount()
-    env.set({ kind: 'maxTrades', value: '5', action: 'reduceOnly' })
-    const loosened = env.set({ kind: 'maxTrades', value: '10', action: 'reduceOnly' })
+    await env.set({ kind: 'maxTrades', value: '5', action: 'reduceOnly' })
+    const loosened = await env.set({ kind: 'maxTrades', value: '10', action: 'reduceOnly' })
     expect(loosened).toMatchObject({ ok: true, effect: 'pending' })
     const out = env.html()
     expect(out).toContain('放宽待生效')
@@ -93,6 +96,7 @@ describe('亏损限额面板', () => {
       'ui',
     )
     expect(created.ok).toBe(true)
-    expect(env.html()).toContain('仅提示 · 拦不住下单')
+    // 手工账户在服务里没有网关，也就没有限额：说清楚，不装作能管
+    expect(env.html()).toContain('手工B：单不是在这里下的')
   })
 })
