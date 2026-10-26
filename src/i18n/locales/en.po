@@ -380,6 +380,14 @@ msgstr "Can't trade"
 msgid "不要 token"
 msgstr "No token needed"
 
+#: src/panels/chart/ColorPanel.tsx
+msgid "不透明度"
+msgstr "Opacity"
+
+#: src/panels/chart/ColorPanel.tsx
+msgid "不透明度百分比"
+msgstr "Opacity percent"
+
 #: src/panels/chart/object-rows.ts
 msgid "主图价格轴"
 msgstr "Main price scale"
@@ -466,6 +474,7 @@ msgstr "Estimate, not the fill price"
 msgid "便签内容"
 msgstr "Add text"
 
+#: src/panels/chart/TemplateNameDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/shell/CustomSourceEditor.tsx
 msgid "保存"
@@ -474,6 +483,14 @@ msgstr "Save"
 #: src/panels/chart/MyScripts.tsx
 msgid "保存名字"
 msgstr "Save name"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "保存绘图模板"
+msgstr "Save drawing template"
+
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "保存绘图模板…"
+msgstr "Save drawing template…"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "保证金模式与杠杆（改杠杆在下一版）"
@@ -539,6 +556,10 @@ msgstr "Reset all"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "关闭"
 msgstr "Close"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
+msgstr "Press Replace again to overwrite the template \"{trimmed}\"."
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
@@ -611,6 +632,7 @@ msgid "创业板"
 msgstr "ChiNext"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
+#: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/shell/CustomSourcesPane.tsx
 msgid "删除"
@@ -636,6 +658,10 @@ msgstr "Delete “{0}”"
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "删除列"
 msgstr "Delete column"
+
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "删除模板"
+msgstr "Delete template"
 
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "删除行"
@@ -664,6 +690,10 @@ msgstr "Add to chart"
 #: src/ui/use-badge-names.ts
 msgid "北交所"
 msgstr "Beijing Stock Exchange"
+
+#: src/panels/chart/ColorPanel.tsx
+msgid "十六进制颜色"
+msgstr "Hex color"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
@@ -745,6 +775,7 @@ msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "Got {0} rows; the first {1} are below (in standard columns)"
 
 #: src/panels/chart/DrawingImageDialog.tsx
+#: src/panels/chart/TemplateNameDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -788,6 +819,10 @@ msgstr "The ledger has {total} trades in total; the period, account, instrument,
 #: src/panels/journal/trip-excursion-view.ts
 msgid "台账里没有这个品种的合约规格，算不了"
 msgstr "The ledger has no contract spec for this instrument, so it cannot be computed"
+
+#: src/panels/chart/LineEndSelect.tsx
+msgid "右端"
+msgstr "Right end"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
@@ -919,6 +954,10 @@ msgstr "Review note"
 msgid "多"
 msgstr "Long"
 
+#: src/panels/chart/FontSizePopover.tsx
+msgid "字号"
+msgstr "Font size"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
 msgstr "Save a replay's symbol, timeframe, start, replay step and speed, and practice it again from the start later."
@@ -977,9 +1016,18 @@ msgstr "Live order book not connected"
 msgid "实盘"
 msgstr "Live"
 
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/StylePopover.tsx
+msgid "实线"
+msgstr "Solid"
+
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "对象树"
 msgstr "Object tree"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "对象树…"
+msgstr "Object tree…"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "导出"
@@ -992,6 +1040,10 @@ msgstr "Ready"
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
 msgstr "No chart in this workspace"
+
+#: src/panels/chart/LineEndSelect.tsx
+msgid "左端"
+msgstr "Left end"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已了结"
@@ -1066,6 +1118,10 @@ msgstr "Already at the earliest bar"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "已替换「{trimmed}」"
 msgstr "Replaced “{trimmed}”"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "已有叫「{trimmed}」的模板。"
+msgstr "A template named \"{trimmed}\" already exists."
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "已用 {used} / {cap}"
@@ -1185,6 +1241,10 @@ msgstr "Reset"
 msgid "恢复默认：{0}"
 msgstr "Reset: {0}"
 
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "恢复默认模板"
+msgstr "Apply default template"
+
 #: src/panels/chart/ChartHover.tsx
 msgid "悬停卡"
 msgstr "Hover card"
@@ -1227,6 +1287,10 @@ msgstr "Trade not found"
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 msgstr "Put a chart in this link group and the object tree will list its indicators and drawings."
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "拖动"
+msgstr "Drag"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1365,6 +1429,10 @@ msgstr "Type a number to change the interval, type to search a symbol, right-cli
 msgid "文字"
 msgstr "Text"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "文字颜色"
+msgstr "Text color"
+
 #: src/panels/chart/object-rows.ts
 msgid "新价格坐标轴"
 msgstr "New price scale"
@@ -1396,9 +1464,22 @@ msgstr "None"
 msgid "时间"
 msgstr "Time"
 
+#: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "显示"
 msgstr "Show"
+
+#: src/panels/chart/LineEndSelect.tsx
+msgid "普通"
+msgstr "Normal"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "更多"
+msgstr "More"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "替换"
+msgstr "Replace"
 
 #: src/panels/journal/trips-columns.tsx
 msgid "有"
@@ -1474,6 +1555,10 @@ msgstr "Stop order type"
 msgid "标注内容"
 msgstr "Callout"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "标记颜色"
+msgstr "Marker color"
+
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "Simulated fills (live data)"
@@ -1482,7 +1567,12 @@ msgstr "Simulated fills (live data)"
 msgid "模拟盘"
 msgstr "Paper"
 
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "模板"
+msgstr "Templates"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
+#: src/panels/chart/TemplateNameDialog.tsx
 msgid "模板名字"
 msgstr "Template name"
 
@@ -1501,6 +1591,10 @@ msgstr "Stop loss {0}"
 msgid "止损已上移"
 msgstr "Stop trailed by"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "止损背景色"
+msgstr "Stop background color"
+
 #: src/panels/order-ticket/ExitRow.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "止盈"
@@ -1510,6 +1604,10 @@ msgstr "Take profit"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "止盈 {0}"
 msgstr "Take profit {0}"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "止盈背景色"
+msgstr "Profit background color"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "正在停"
@@ -1649,6 +1747,7 @@ msgstr "Floating data window"
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
 
+#: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "添加"
@@ -1658,6 +1757,10 @@ msgstr "Add"
 #: src/shell/CustomSourcesPane.tsx
 msgid "添加数据源"
 msgstr "Add data source"
+
+#: src/panels/chart/ColorPanel.tsx
+msgid "添加自定义颜色"
+msgstr "Add custom color"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "清 token"
@@ -1683,6 +1786,11 @@ msgstr "Scroll the wheel to see distant levels"
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "Wheel zooms time, wheel on the price axis zooms price, drag to pan, double-click to return to live"
+
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/StylePopover.tsx
+msgid "点线"
+msgstr "Dotted"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1799,9 +1907,17 @@ msgstr "Strategy errors"
 msgid "管理错误类型…"
 msgstr "Manage mistake types…"
 
+#: src/panels/chart/LineEndSelect.tsx
+msgid "箭头"
+msgstr "Arrow"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "类型"
 msgstr "Type"
+
+#: src/panels/chart/ColorPanel.tsx
+msgid "粗细"
+msgstr "Thickness"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "粘贴数据源的配置：id、name、auth，和 datasets 下每个标准数据集的 url、response_path、field_map、formats"
@@ -1811,13 +1927,34 @@ msgstr "Paste the data source config: id, name, auth, and under datasets each st
 msgid "系统通知"
 msgstr "Desktop notifications"
 
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/StylePopover.tsx
+msgid "线型"
+msgstr "Line style"
+
+#: src/panels/chart/WidthPopover.tsx
+msgid "线宽"
+msgstr "Line width"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "线条颜色"
+msgstr "Line color"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "绘图"
 msgstr "Drawings"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "绘图编辑条"
+msgstr "Drawing edit bar"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "Give the template a name"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "给这个绘图的样式起个名字，存成这种工具的模板。"
+msgstr "Name this drawing's style to save it as a template for this tool."
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "缺 token"
@@ -1830,6 +1967,18 @@ msgstr "Entry missing: more was closed than was held, and the excess has no matc
 #: src/panels/journal/trips-columns.tsx
 msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
 msgstr "Entry missing: more was closed than was held, and the excess has no matching entry fill, so it carries no P&L. Add the missing entry fill and it will pair up."
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "背景颜色"
+msgstr "Background color"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "背景颜色 1"
+msgstr "Background color 1"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "背景颜色 2"
+msgstr "Background color 2"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "胜率"
@@ -1846,6 +1995,11 @@ msgstr "Auto"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "Automated runs are executed by the k-atana engine node: run <0>python scripts/katana.py engine --plan plan.json</0> on this machine (<1>--exec replay</1> replays a price path without connecting to an exchange), and the local service connects to its bridge on its own."
+
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/StylePopover.tsx
+msgid "虚线"
+msgstr "Dashed"
 
 #. placeholder {0}: prices.message ?? ''
 #: src/panels/journal/trip-excursion-view.ts
@@ -1868,6 +2022,7 @@ msgstr "Table rows and columns"
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "The spec must be an object with layout, and optionally name and sync"
 
+#: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "解锁"
 msgstr "Unlock"
@@ -2171,9 +2326,14 @@ msgstr "Config (YAML)"
 msgid "配置有 {0} 处要改"
 msgstr "The config has {0} problems to fix"
 
+#: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "锁定"
 msgstr "Lock"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "锁定的绘图不能删，先解锁"
+msgstr "A locked drawing can't be deleted; unlock it first"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -2197,6 +2357,7 @@ msgstr "Degraded"
 msgid "限价"
 msgstr "Limit"
 
+#: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "隐藏"
 msgstr "Hide"
@@ -2204,6 +2365,11 @@ msgstr "Hide"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "预估强平价"
 msgstr "Est. liquidation price"
+
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "颜色"
+msgstr "Color"
 
 #: src/ui/use-badge-names.ts
 msgid "风险警示"

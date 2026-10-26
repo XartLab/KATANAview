@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   drawingLayer,
+  setDefaultStyleOverride,
   parseDrawings,
   type ChartApi,
   type Drawing,
@@ -11,8 +12,9 @@ import {
 } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { localZoneName, type DisplayZone } from '../../time/zone'
+import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { attachDrawingLayer, detachDrawingLayer, drawingsChanged } from './chart-drawings'
+import { attachDrawingLayer, detachDrawingLayer, drawingsChanged, selectionChanged } from './chart-drawings'
 import { imageBudget } from './drawing-images'
 import { textEditResult, type TextEditEnd } from './drawing-text'
 
@@ -58,6 +60,12 @@ export function useDrawings(
   onToolDone: () => void,
 ) {
   const id = ctx.instance.id
+  const host = usePanelHost()
+  // 存下的工具默认样式：新画的绘图从它起步（引擎的 defaultStyleFor 读这个钩子）。
+  useEffect(() => {
+    setDefaultStyleOverride((kind) => host.store.get().prefs.drawingTools.kindDefaults[kind])
+    return () => setDefaultStyleOverride(() => undefined)
+  }, [host])
   const layer = useRef<DrawingLayer | null>(null)
   const [text, setText] = useState<TextEdit | null>(null)
   const [table, setTable] = useState<TableEdit | null>(null)
@@ -105,7 +113,10 @@ export function useDrawings(
     const detach = api.attachPrimitive(primitive)
     const stop = api.subscribeClick((event) => {
       const main = api.panes()[0]
-      if (main && event.pane === main.id) primitive.click({ x: event.x, y: event.y - main.top })
+      if (main && event.pane === main.id) {
+        primitive.click({ x: event.x, y: event.y - main.top })
+        selectionChanged(id)
+      }
     })
     const stopDouble = api.subscribeDblClick((event) => {
       const main = api.panes()[0]
@@ -134,7 +145,8 @@ export function useDrawings(
   useEffect(() => {
     layer.current?.setHidden(hidden)
     layer.current?.setLocked(locked)
-  }, [api, hidden, locked])
+    selectionChanged(id)
+  }, [api, id, hidden, locked])
   // 编辑框收场：新图形没打字就删掉，其余写回图形文字（取舍见 textEditResult）。
   const endText = (typed: string, how: TextEditEnd) => {
     const edit = text

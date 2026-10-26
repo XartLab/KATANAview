@@ -55,6 +55,12 @@ import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { collectPending, createProposals, type PendingItem } from './proposals'
 import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alert-prefs'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
+import {
+  applyDrawingToolAction,
+  decodeDrawingTools,
+  EMPTY_DRAWING_TOOLS,
+  type DrawingToolAction,
+} from '../panels/kit/drawing-tools'
 import { decodeAppearance, sameAppearance, type Appearance } from '../styles/appearance'
 import { DEFAULT_LANGUAGE, decodeLanguage, type Language } from '../i18n/locale'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
@@ -186,6 +192,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     language: DEFAULT_LANGUAGE,
     replayTemplates: [],
     scripts: [],
+    drawingTools: EMPTY_DRAWING_TOOLS,
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -214,6 +221,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       language: decodeLanguage(value.language),
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
       scripts: decodeSavedScripts(value.scripts),
+      drawingTools: decodeDrawingTools(value.drawingTools),
     }
   } catch {
     return empty
@@ -992,6 +1000,11 @@ export function createConsoleController(
     removeReplayTemplate: (name: string) => {
       const prefs = freshPrefs()
       commitPrefs({ ...prefs, replayTemplates: prefs.replayTemplates.filter((item) => item.name !== name) })
+    },
+    drawingToolsAction: (action: DrawingToolAction) => {
+      const prefs = freshPrefs()
+      const drawingTools = applyDrawingToolAction(prefs.drawingTools, action)
+      if (drawingTools !== prefs.drawingTools) commitPrefs({ ...prefs, drawingTools })
     },
     scriptLibraryAction: (action: ScriptLibraryAction): ActionResult => {
       const prefs = freshPrefs()

@@ -3,6 +3,7 @@ import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
 import {
+  Fragment,
   useCallback,
   useEffect,
   useId,
@@ -74,7 +75,8 @@ import {
 import { compareViews, isCompare } from './compare'
 import { clearFocusedTrip } from './focused-trip'
 import { connectChart, setViewNote, useViewNote } from './go-to'
-import { drawingLayers } from './chart-drawings'
+import { drawingLayers, selectionChanged } from './chart-drawings'
+import { SelectedToolbar } from './SelectedToolbar'
 import { usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
 import { contextEntries } from './context-menu'
@@ -149,39 +151,45 @@ function GroupButton({
           <Menu.Positioner className="kc-menu-positioner" side="right" align="start" sideOffset={4}>
             <Menu.Popup className="k-pop" aria-label={group.name}>
               <div className="k-pop-group">{group.name}</div>
-              {group.tools.map((tool) => {
+              {group.tools.map((tool, at) => {
                 const starred = favorites.includes(tool.id)
+                const heading = tool.section && tool.section !== group.tools[at - 1]?.section ? tool.section : null
                 return (
-                  <div className="kc-tool-menu-row" key={tool.id}>
-                    <Menu.Item
-                      className="k-pop-item"
-                      onClick={() => {
-                        onLastUsed(tool.id)
-                        onArm({ tool: tool.id, sticky: false })
-                      }}
-                    >
-                      <span className="k-pop-label">
-                        <ToolIcon id={tool.id} />
-                        {tool.name}
-                      </span>
-                      {tool.hotkey && <Keys combo={tool.hotkey} />}
-                    </Menu.Item>
-                    <Menu.CheckboxItem
-                      className="kc-pin-item"
-                      checked={starred}
-                      closeOnClick={false}
-                      aria-label={`${starred ? '取消收藏' : '收藏'}：${tool.name}`}
-                      onCheckedChange={() =>
-                        set(
-                          ctx,
-                          'drawingFavorites',
-                          starred ? favorites.filter((id) => id !== tool.id) : [...favorites, tool.id],
-                        )
-                      }
-                    >
-                      <Star />
-                    </Menu.CheckboxItem>
-                  </div>
+                  <Fragment key={tool.id}>
+                    {heading && group.tools.some((item) => item.section !== tool.section) && (
+                      <div className="k-pop-group">{heading}</div>
+                    )}
+                    <div className="kc-tool-menu-row">
+                      <Menu.Item
+                        className="k-pop-item"
+                        onClick={() => {
+                          onLastUsed(tool.id)
+                          onArm({ tool: tool.id, sticky: false })
+                        }}
+                      >
+                        <span className="k-pop-label">
+                          <ToolIcon id={tool.id} />
+                          {tool.name}
+                        </span>
+                        {tool.hotkey && <Keys combo={tool.hotkey} />}
+                      </Menu.Item>
+                      <Menu.CheckboxItem
+                        className="kc-pin-item"
+                        checked={starred}
+                        closeOnClick={false}
+                        aria-label={`${starred ? '取消收藏' : '收藏'}：${tool.name}`}
+                        onCheckedChange={() =>
+                          set(
+                            ctx,
+                            'drawingFavorites',
+                            starred ? favorites.filter((id) => id !== tool.id) : [...favorites, tool.id],
+                          )
+                        }
+                      >
+                        <Star />
+                      </Menu.CheckboxItem>
+                    </div>
+                  </Fragment>
                 )
               })}
             </Menu.Popup>
@@ -973,7 +981,10 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         // 读数模式先退；再是绘图层（照 TradingView 的次序：落了一半的点、工具、选中）；没有图时只放下工具。
         if (readout.on) return run(() => readout.exit())
         const layer = drawingLayers.get(instance.id)
-        if (layer?.cancel()) return event.preventDefault()
+        if (layer?.cancel()) {
+          selectionChanged(instance.id)
+          return event.preventDefault()
+        }
         // 再是「在图上看」聚焦的那一笔交易（矩形与盈亏标签条）
         if (clearFocusedTrip(instance.id)) return event.preventDefault()
         if (armed) run(() => setArmed(null))
@@ -1092,6 +1103,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 code={plotName ? `${plotName.code} · ${timeframeLabel(ctx)}` : null}
               />
               <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
+              {live && <SelectedToolbar ctx={ctx} armed={armed !== null} />}
               {resolved.state !== 'ready' ? (
                 <SymbolState
                   ctx={ctx}
