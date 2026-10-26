@@ -57,7 +57,7 @@ k.describe()
 | `addPanel(kind, { workspaceId?, paneId? })` | 在工作区的格子里加一个面板，返回 `widgetId`。 |
 | `setWorkspace(spec, { workspaceId? })` | 一次交出整个工作区：分割树、每格放什么面板、哪几格同一联动组（见下）。不写工作区就是当前工作区，那个工作区原来的格子整个换掉。整份先校验，有一处不对就什么都不改，返回 `{ ok: false, message, problems }`，`problems` 逐条写出哪里不对；对了返回新面板的 `ids`。记日志。 |
 | `exec(widgetId, action)` | 对面板执行一个 `PanelAction`（改设置、换品种、联动组、列、工具条、图层、模板），返回 `{ ok, message? }`，并记日志。 |
-| `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`。新建与复制的结果带新列表的 `id`；记日志。 |
+| `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`、`favorite`（收藏列表：`{ type: 'favorite', list, on }`）、`flag`（给品种打旗：`{ type: 'flag', symbols, color }`，`color` 是 `red`、`blue`、`green`、`orange`、`purple`、`cyan`、`pink` 或 `null` 摘旗，每种颜色自成一张旗标列表）。新建与复制的结果带新列表的 `id`；记日志。 |
 | `symbolFavorite(action)` | 改品种收藏：`toggle`（`base`）、`set`（`base`、`on`）、`clear`；最多 200 个；记日志。 |
 | `alert(action)` | 改价格告警：`create`、`edit`、`stop`、`resume`、`delete`、`clearLog`。新建的结果带新告警的 `id`；记日志。 |
 | `ledger.action(action)` | 改交易台账（只记已经发生的事，不下单）：`account.create`、`account.update`、`instrument.upsert`、`trade.add`、`trade.annotate`（备注与剧本；剧本要是台账里已有的）、`order.add`、`cashflow.add`、`import.commit`。**Agent 只能补录**：成交、委托、资金流水的新增先进「待确认批次」，人工接受后才进持仓与统计；不能改、删已有记录，不能改记账方法、持仓模式、已有品种的规格，不能接受或撤销批次，不能建、改、删剧本，也不能建、改、删错误类型和写交易复盘（`playbook.*`、`tag.*`、`review.*` 只在界面上做）。开账户、改账户名、加品种规格、给成交写备注（`account.create`、`account.update`、`instrument.upsert`、`trade.annotate`）也要人确认：返回 `status: 'pending'`，接受后才生效。记日志（只记动作类型与结果）。 |
@@ -80,7 +80,7 @@ k.watchlist({ type: 'sort', list, sort: { column: 'change', descending: true } }
 - 一格是 `{ panels: [{ kind, symbol?, group?, title? }, …] }`，1 到 8 个面板，多个就是同一格里的标签。`kind` 取 `catalog()` 里的，
   `group` 是联动组 `A`、`B`、`C`、`D`。同一联动组只能写一个品种，组里没写品种的面板也看它。
 - 一次分割是 `{ split: 'row' | 'column', ratio?, children: [甲, 乙] }`：`row` 左右分、`column` 上下分，`ratio` 是第一格占的比例（0.1 到 0.9，默认 0.5）。
-- 最多 16 格。`name` 改工作区的名字；`sync` 是联动组还同步什么（`interval`、`crosshair`、`time`、`drawings`，true / false）。
+- 最多 16 格。`name` 改工作区的名字；`sync` 是联动组还同步什么（`interval`、`crosshair`、`time`，true / false）。画图同步不在这里，用户在绘图栏「同步绘图」里选。
 
 ```js
 // 「帮我搭一个复盘台」：左边自选，右边上图表、下盘口，三格同一联动组
@@ -125,7 +125,8 @@ k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'upPct', price: 2
 拿着的工具不存档，不认得的工具返回 `ok: false`。
 副图的折叠与先后也走同一个通道：`{ type: 'layer', id, collapsed: true }` 把这个副图收成细条（`false` 展开），`{ type: 'moveLayer', id, to }` 把图层挪到第 `to` 位
 （从 0 数，超出夹到头尾；副图的先后就是图层的先后），最大化是设置 `maximizedPane`（图层 id，空是没有）：`{ type: 'set', key: 'maximizedPane', value: id }`。
-图上点窗格按钮改的也存成这几项。图下方的导航按钮与副图的窗格按钮的显示方式是设置 `navButtons`、`paneButtons`（`always`、`hover`、`hidden`）。
+指标模板（跟账户走，存在个人偏好里）：`{ type: 'indicatorTemplate', op: 'save', name }` 把这张图上的指标与参数存成 `name`（不含比较品种、品种、画图，同名替换），
+`op: 'apply'` 用它换掉这张图原有的指标（比较品种留着），`op: 'delete'` 删掉。图上点窗格按钮改的也存成这几项。图下方的导航按钮与副图的窗格按钮的显示方式是设置 `navButtons`、`paneButtons`（`always`、`hover`、`hidden`）。
 比较品种也是图表的一个图层：`ref: 'compare'`，`params` 里写品种（`symbol`，必填）、坐标轴（`axis`：`main` 主图价格轴，默认；`new` 新价格坐标轴）、
 样式（`style`：`line`、`area`、`candles`、`bars`）、颜色（`color`，`#rrggbb`，不写是默认的蓝色），
 如 `{ type: 'addLayer', ref: 'compare', params: { symbol: 'SIM2USDT.P@sim' } }`；要相同百分比坐标轴的效果，另外把 `priceScale` 设成 `percent`（也可以是 `indexed`，以 100 为基准）。

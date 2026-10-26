@@ -209,9 +209,14 @@ function panelActionText(action: PanelAction): string {
   }
 }
 
-/** 模板簿是整类面板共用的：这些操作改的不只是这一个面板（rename、delete 还会动所有工作区里同类面板的引用）。 */
+/**
+ * 模板簿是整类面板共用的：这些操作改的不只是这一个面板（rename、delete 还会动所有工作区里同类面板的引用）。
+ * 指标模板存在个人偏好里，存、删也一样：试穿还原只换回工作区、不换回偏好，「先问」时要进待确认；套用只改这张图，照常试穿。
+ */
 const SHARED_TEMPLATE_OPS = new Set(['save', 'add', 'delete', 'rename', 'default', 'import'])
-const isSharedTemplateAction = (action: PanelAction) => action.type === 'template' && SHARED_TEMPLATE_OPS.has(action.op)
+const isSharedTemplateAction = (action: PanelAction) =>
+  (action.type === 'template' && SHARED_TEMPLATE_OPS.has(action.op)) ||
+  (action.type === 'indicatorTemplate' && action.op !== 'apply')
 
 /** 开账户、改名、加品种、写备注：Agent 直接生效、不进批次的几种台账动作。权限是「先问」时它们也要人确认。 */
 export const LEDGER_DIRECT_ACTIONS = new Set([

@@ -83,6 +83,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         setQuickSearch(!quickSearch)
         return
       }
+      if (action === 'app.shortcuts') {
+        event.preventDefault()
+        showDialog({ type: 'settings', page: 'hotkeys' })
+        return
+      }
       if (action.startsWith('workspace.switch.')) {
         const target = state.workspaces[Number(action.slice('workspace.switch.'.length)) - 1]
         if (target) {

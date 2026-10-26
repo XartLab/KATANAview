@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { randomBytes } from 'node:crypto'
-import { defineConfig } from '@playwright/test'
+import { defineConfig, type PlaywrightTestConfig } from '@playwright/test'
+import { APP_SPECS, HARNESS_DESCRIBE, MIXED_SPECS, toGlobs } from './e2e/app-specs'
 import {
   APP_ORIGIN,
   APP_PORT,
@@ -20,6 +21,85 @@ const port = Number(process.env.E2E_PORT ?? 5330)
 process.env.KATANA_SERVICE_HANDOFF = HANDOFF_FILE
 // 测试车道的管理 token（#324）：只在这里生成一次（先到先得，测试的 worker 继承主进程的环境），服务与测试进程共用，不进仓库。
 process.env.KATANA_TEST_ADMIN_TOKEN ??= randomBytes(24).toString('hex')
+
+// 分组（#1171）：E2E_GROUP=panel 只跑面板组（面板测试页的 vite + 本机服务），=app 只跑整个应用组（整个应用的 vite + 本机服务），
+// 不设就全跑、三个服务都起（单个 spec 的临时跑法；全量别这样，内存装不下）。分组名单在 e2e/app-specs.ts，调用见 scripts/e2e.mjs。
+const group = process.env.E2E_GROUP
+if (group !== undefined && group !== 'panel' && group !== 'app')
+  throw new Error(`E2E_GROUP 只认 panel 或 app，收到 ${group}`)
+
+const panelServer = {
+  command: 'vp dev --config e2e/vite.config.ts',
+  url: `http://127.0.0.1:${port}/panel.html`,
+  reuseExistingServer: false,
+}
+const serviceServer = {
+  command: 'node --no-warnings --experimental-strip-types packages/service/src/standalone.ts',
+  // 没有 token 的 /health 回 401 或 403：Playwright 认 400–403 为已经起来。
+  url: `${SERVICE_URL}/health`,
+  reuseExistingServer: false,
+  env: {
+    KATANA_SERVICE_PORT: String(SERVICE_PORT),
+    // 整个应用（APP_ORIGIN）也连这个服务：无障碍回归（e2e/a11y-regression.spec.ts）要在默认工作区里看到行情。
+    KATANA_SERVICE_ORIGINS: `${PAGE_ORIGIN},${APP_ORIGIN}`,
+    KATANA_SERVICE_HANDOFF: LANES_HANDOFF,
+    // 共用服务不连外网的币安（#325）：币安的用例自己起服务、指向本机的假币安。
+    KATANA_BINANCE: 'off',
+    KATANA_ASHARE: 'off',
+  },
+}
+// 整个应用的开发服务器（根目录的 vite 配置）：只给要走完整界面的用例用（训练场入口，e2e/training.spec.ts）。
+const appServer = {
+  command: `vp dev --host 127.0.0.1 --port ${APP_PORT} --strictPort`,
+  url: `${APP_ORIGIN}/`,
+  reuseExistingServer: false,
+}
+// 面板的测试一律经服务收行情（#324），一个服务进程跑完整个 e2e，每个用例一条车道（独立 token、独立时钟），两个缩放项目、所有 worker 共用。
+const servers =
+  group === 'panel'
+    ? [panelServer, serviceServer]
+    : group === 'app'
+      ? [serviceServer, appServer]
+      : [panelServer, serviceServer, appServer]
+
+// 本机服务的测试没有截图、不分缩放，而且各自起服务进程（local-service 共用一个交接文件）：只在 dpr-1 里跑一遍。
+const dpr1Only = [
+  '**/local-service.spec.ts',
+  '**/service-feed.spec.ts',
+  '**/okx-account.spec.ts',
+  '**/binance.spec.ts',
+  '**/ashare.spec.ts',
+  '**/training.spec.ts',
+  '**/multi-window.spec.ts',
+  '**/a11y-regression.spec.ts',
+  '**/quick-search.spec.ts',
+  '**/journeys/**',
+]
+const appGlobs = toGlobs(APP_SPECS.filter((entry) => !MIXED_SPECS.includes(entry)))
+const mixedGlobs = toGlobs(MIXED_SPECS)
+const harnessTitle = new RegExp(HARNESS_DESCRIBE)
+
+// 1 倍与用户屏幕的 1.75 倍：非整数缩放下画布对不齐像素会发糊，是踩过的坑。
+// 面板组：不含整个应用组的 spec，加上混合 spec 里「面板测试台」describe 的用例（另开 harness 项目）；
+// 整个应用组：名单里的 spec，混合 spec 里同一个 describe 用 grepInvert 跳过（app-mixed 项目）。这些项目没有截图，项目名不进基线路径。
+const projects = [1, 1.75].flatMap((dpr): NonNullable<PlaywrightTestConfig['projects']> => {
+  const use = { deviceScaleFactor: dpr }
+  const ignore = dpr === 1 ? [] : dpr1Only
+  const name = `dpr-${dpr}`
+  if (group === 'panel') {
+    return [
+      { name, use, testIgnore: [...ignore, ...toGlobs(APP_SPECS)] },
+      { name: `${name}-harness`, use, testMatch: mixedGlobs, testIgnore: ignore, grep: harnessTitle },
+    ]
+  }
+  if (group === 'app') {
+    return [
+      { name, use, testMatch: appGlobs, testIgnore: ignore },
+      { name: `${name}-app-mixed`, use, testMatch: mixedGlobs, testIgnore: ignore, grepInvert: harnessTitle },
+    ]
+  }
+  return [{ name, use, testIgnore: ignore }]
+})
 
 // 面板的浏览器测试（e2e/）：面板主体挂在测试台里（e2e/harness/panel.tsx），模拟行情的时间用 page.clock 固定，截图对比。
 // 图表包自己的浏览器测试在 packages/chart（它要能单独成仓库）。基线跟图表包一样在 Playwright 官方镜像里生成与比对：
@@ -42,56 +122,6 @@ export default defineConfig({
     timezoneId: 'UTC',
     locale: 'zh-CN',
   },
-  // 两个服务：界面的开发服务器，和本机服务的开发 / 测试入口（模拟市场 + 测试车道）。面板的测试一律经服务收行情（#324），
-  // 一个服务进程跑完整个 e2e，每个用例一条车道（独立 token、独立时钟），两个缩放项目、所有 worker 共用。
-  webServer: [
-    {
-      command: 'vp dev --config e2e/vite.config.ts',
-      url: `http://127.0.0.1:${port}/panel.html`,
-      reuseExistingServer: false,
-    },
-    {
-      command: 'node --no-warnings --experimental-strip-types packages/service/src/standalone.ts',
-      // 没有 token 的 /health 回 401 或 403：Playwright 认 400–403 为已经起来。
-      url: `${SERVICE_URL}/health`,
-      reuseExistingServer: false,
-      env: {
-        KATANA_SERVICE_PORT: String(SERVICE_PORT),
-        // 整个应用（APP_ORIGIN）也连这个服务：无障碍回归（e2e/a11y-regression.spec.ts）要在默认工作区里看到行情。
-        KATANA_SERVICE_ORIGINS: `${PAGE_ORIGIN},${APP_ORIGIN}`,
-        KATANA_SERVICE_HANDOFF: LANES_HANDOFF,
-        // 共用服务不连外网的币安（#325）：币安的用例自己起服务、指向本机的假币安。
-        KATANA_BINANCE: 'off',
-        KATANA_ASHARE: 'off',
-      },
-    },
-    // 整个应用的开发服务器（根目录的 vite 配置）：只给要走完整界面的用例用（训练场入口，e2e/training.spec.ts）。
-    {
-      command: `vp dev --host 127.0.0.1 --port ${APP_PORT} --strictPort`,
-      url: `${APP_ORIGIN}/`,
-      reuseExistingServer: false,
-    },
-  ],
-  // 1 倍与用户屏幕的 1.75 倍：非整数缩放下画布对不齐像素会发糊，是踩过的坑。
-  // 本机服务的测试没有截图、不分缩放，而且各自起服务进程（local-service 共用一个交接文件）：只在 dpr-1 里跑一遍。
-  projects: [1, 1.75].map((dpr) => ({
-    name: `dpr-${dpr}`,
-    use: { deviceScaleFactor: dpr },
-    ...(dpr === 1
-      ? {}
-      : {
-          testIgnore: [
-            '**/local-service.spec.ts',
-            '**/service-feed.spec.ts',
-            '**/okx-account.spec.ts',
-            '**/binance.spec.ts',
-            '**/ashare.spec.ts',
-            '**/training.spec.ts',
-            '**/multi-window.spec.ts',
-            '**/a11y-regression.spec.ts',
-            '**/quick-search.spec.ts',
-            '**/journeys/**',
-          ],
-        }),
-  })),
+  webServer: servers,
+  projects,
 })

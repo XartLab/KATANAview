@@ -13,12 +13,15 @@ import type { Language } from '../../i18n/locale'
 import type { Appearance } from '../../styles/appearance'
 import type { AlertPrefs } from './alert-prefs'
 import type { SoundSettings } from './alert-sound'
+import type { SymbolNotes } from './symbol-notes'
+import type { IndicatorTemplate } from './indicator-templates'
 import type { DrawingToolAction, DrawingToolPrefs } from './drawing-tools'
 import type { AlertAction, AlertBook } from './alerts'
 import type { LinkBus } from './link-bus'
-import type { ActionResult, PanelAction, PanelInstance, Settings } from './types'
+import type { ActionResult, DrawingSync, PanelAction, PanelInstance, Settings } from './types'
 import type { TargetAction, TargetPortfolio } from './targets'
 import type { Watchlist, WatchlistAction } from './watchlists'
+import type { Screen, ScreenAction } from './screens'
 import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
 
 // 面板向宿主（工作区）要的东西只有这些：读跨工作区的个人偏好、切换指标收藏、改自选列表与告警；告警面板还要看见并开关
@@ -73,8 +76,14 @@ export type Prefs = {
   replayTemplates: ReplayTemplate[]
   /** 我的脚本（#182）：存下的指标脚本，从指标库的「我的脚本」里加到图上。 */
   scripts: SavedScript[]
+  /** 品种的私人笔记（#703）：品种（代码@交易所）→ 纯文本；改动走 setSymbolNote。 */
+  symbolNotes: SymbolNotes
+  /** 指标模板（#699）：存下的一组指标与参数，图表顶栏「指标模板」里套用到别的图；改动走 panelAction 的 indicatorTemplate。 */
+  indicatorTemplates: IndicatorTemplate[]
   /** 画图工具的个人设置（#1039）：颜色面板里加的自定义颜色。 */
   drawingTools: DrawingToolPrefs
+  /** 筛选方案（#705）：筛选器的「方案」菜单里存的条件、列与排序。 */
+  screens: Screen[]
 }
 
 /** 面板看得到的工作区：每个工作区里有哪些面板、存着的回放会话（只读；会话的修改走 panelAction 的 replaySession）。 */
@@ -82,6 +91,7 @@ export type HostWorkspaces = {
   workspaces: readonly {
     id: string
     name: string
+    drawingSync?: Exclude<DrawingSync, 'off'>
     layout: { panes: readonly { widgets: readonly PanelInstance[] }[] }
     replay?: ReplaySave | null
   }[]
@@ -95,6 +105,8 @@ export type PanelHost = {
   removeReplayTemplate: (name: string) => void
   /** 我的脚本的唯一修改入口：存（同一份脚本不重复存）、改名、删；存的结果 id 是那份脚本。 */
   scriptLibraryAction: (action: ScriptLibraryAction) => ActionResult
+  /** 筛选方案的唯一修改入口：另存为、保存、改名、复制、删；另存为与复制的结果 id 是新的那份。 */
+  screenAction: (action: ScreenAction) => ActionResult
   /** 开关一键交易（全局唯一，只有界面能改，Agent 改不了）。 */
   setOneTap: (on: boolean) => void
   /** 连上 / 断开一个数据源（连接窗的开关，也是图表空态「一键连接」的入口）。 */
@@ -110,6 +122,8 @@ export type PanelHost = {
   watchlistAction: (action: WatchlistAction) => ActionResult
   /** 画图工具个人设置的唯一修改入口（自定义颜色）。 */
   drawingToolsAction: (action: DrawingToolAction) => void
+  /** 品种笔记的唯一修改入口：写空白等于删掉。 */
+  setSymbolNote: (symbol: string, text: string) => ActionResult
   /** 目标组合的唯一修改入口（决策记录 0022）。 */
   targetAction: (action: TargetAction) => ActionResult
   /** 价格告警的唯一修改入口（建、改、停、恢复、删），Agent 的 window.katana.alert 也走它。 */
