@@ -411,6 +411,26 @@ describe('磁吸', () => {
     expect(priceNear('off')).toBe(140)
   })
 
+  it('弱磁吸的范围可调：半径 20 时离最高价 30px 不吸、15px 吸；半径 60 时 30px 也吸；强不看半径', () => {
+    // 落点（x=100）的价格 = 500 - y；最高价 110 在 y=390。
+    const priceAt = (y: number, mode: 'weak' | 'strong', radius?: number) => {
+      const { layer } = setup()
+      layer.setMagnet(mode, radius)
+      layer.setTool('horizontal-line')
+      layer.click({ x: 100, y })
+      return layer.drawings()[0].points[0].price
+    }
+    expect(priceAt(360, 'weak', 20)).toBe(140)
+    expect(priceAt(375, 'weak', 20)).toBe(110)
+    expect(priceAt(360, 'weak', 60)).toBe(110)
+    expect(priceAt(360, 'weak')).toBe(110)
+    expect(priceAt(250, 'weak', 60)).toBe(250)
+    expect(priceAt(250, 'strong', 20)).toBe(110)
+    // 不合法的半径回到默认 50。
+    expect(priceAt(360, 'weak', Number.NaN)).toBe(110)
+    expect(priceAt(360, 'weak', -5)).toBe(110)
+  })
+
   it('Ctrl 反转：关时变强', () => {
     expect(priceAfterClick('off', { ctrl: true })).toBe(110)
     expect(priceAfterClick('strong', { ctrl: true })).toBe(250)

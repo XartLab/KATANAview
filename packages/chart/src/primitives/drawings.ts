@@ -15,6 +15,7 @@ import { FREEHAND_SAMPLE_PX, MIN_DISTANCE_BETWEEN_POINTS } from '../drawings/int
 import { anchorCursor, applyDrag, type DragState } from '../drawings/interact/drag'
 import { buildNewDrawing, finishPlacement, SEGMENT_PREVIEW_KINDS, snapGannSquare } from '../drawings/interact/placement'
 import {
+  MAGNET_WEAK_RADIUS_PX,
   magnetSnap,
   projectAll,
   projectPoint,
@@ -90,7 +91,7 @@ export type DrawingLayer = ChartPrimitive & {
   /** 拿着的工具；没有是 null。 */
   tool(): DrawingKind | null
   /** 磁吸强弱，默认关。Shift 在落了第一个点之后或拖锚点时临时关，Ctrl / Cmd 反转（关时变强）。 */
-  setMagnet(mode: MagnetMode): void
+  setMagnet(mode: MagnetMode, radius?: number): void
   /**
    * 吸附到指标（照 TradingView 磁吸菜单里的 Snap to indicators），默认关：磁吸生效时，指标线在那根上的值也是候选，
    * 跟开高低收一起按离指针的像素距离取最近的。磁吸关着时不吸。候选由选项 indicatorValues 给。
@@ -173,6 +174,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
   let locked = false
   let magnetMode: MagnetMode = 'off'
   let snapToIndicators = false
+  let magnetRadius = MAGNET_WEAK_RADIUS_PX
   let interval: string | undefined
   let shift = false
   let ctrl = false
@@ -222,7 +224,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
   }
   function snapFn(coords: Coords): (p: DataPoint) => DataPoint {
     const m = magnet()
-    return m.enabled ? (p) => magnetSnap(p, coords, m.mode, snapToIndicators) ?? p : (p) => p
+    return m.enabled ? (p) => magnetSnap(p, coords, m.mode, snapToIndicators, true, magnetRadius) ?? p : (p) => p
   }
   function dataAt(coords: Coords, point: Pt): DataPoint | null {
     const data = unproject(coords, point)
@@ -233,7 +235,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     const m = magnet()
     if (!m.enabled) return point
     const data = unproject(coords, point)
-    const snapped = data ? magnetSnap(data, coords, m.mode, snapToIndicators) : null
+    const snapped = data ? magnetSnap(data, coords, m.mode, snapToIndicators, true, magnetRadius) : null
     return (snapped && projectPoint(coords, snapped)) || point
   }
 
@@ -606,8 +608,9 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       redraw()
     },
     tool: () => spec?.kind ?? null,
-    setMagnet(mode) {
+    setMagnet(mode, radius) {
       magnetMode = mode
+      magnetRadius = radius !== undefined && Number.isFinite(radius) && radius > 0 ? radius : MAGNET_WEAK_RADIUS_PX
     },
     setSnapToIndicators(on) {
       snapToIndicators = on

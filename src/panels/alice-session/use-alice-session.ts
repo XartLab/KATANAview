@@ -35,9 +35,11 @@ type State = { key: string; snapshot: AliceSnapshot | null; missing: boolean; er
 
 const fresh = (key: string): State => ({ key, snapshot: null, missing: false, error: null })
 
-export function useAliceSession(client: AliceClient, session: AliceSession): AliceLive {
-  const { wsId, sessionId } = session
-  const key = `${wsId}/${sessionId}`
+/** session 为空：还没有会话，什么也不拉（面板为了让输入框跨「开会话」不换掉，没会话时也走同一棵树，#1230）。 */
+export function useAliceSession(client: AliceClient, session: AliceSession | null): AliceLive {
+  const wsId = session?.wsId ?? ''
+  const sessionId = session?.sessionId ?? ''
+  const key = session ? `${wsId}/${sessionId}` : ''
   // 拉到的东西记着是哪个会话的：换了会话，旧的不再显示（新的从头拉）。
   const [state, setState] = useState<State>(() => fresh(key))
   const live = state.key === key ? state : fresh(key)
@@ -54,6 +56,7 @@ export function useAliceSession(client: AliceClient, session: AliceSession): Ali
   }, [])
 
   useEffect(() => {
+    if (!wsId && !sessionId) return
     // 每个会话自己的开关：换了会话，上一个会话还在路上的请求回来也不写。
     let active = true
     latest.current = null
@@ -112,8 +115,9 @@ export function useAliceSession(client: AliceClient, session: AliceSession): Ali
     missing: live.missing,
     error: live.error,
     busy: aliceBusy(live.snapshot?.phase),
-    send: (message) => run(() => client.prompt(target, message)),
-    stop: () => run(() => client.abort(target)),
-    respond: (requestId, optionId, text) => run(() => client.respond(target, requestId, optionId, text)),
+    send: (message) => (session ? run(() => client.prompt(target, message)) : Promise.reject(new Error('没有会话'))),
+    stop: () => (session ? run(() => client.abort(target)) : Promise.resolve()),
+    respond: (requestId, optionId, text) =>
+      session ? run(() => client.respond(target, requestId, optionId, text)) : Promise.reject(new Error('没有会话')),
   }
 }

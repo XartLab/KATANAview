@@ -167,6 +167,8 @@ export type ChartApi = {
   setVisibleTimeRange(range: { from: number; to: number }): void
   subscribeClick(listener: (event: ChartMouseEvent) => void): () => void
   subscribeDblClick(listener: (event: ChartMouseEvent) => void): () => void
+  /** 鼠标中键点击（TradingView 里中键点画图删除就靠它）；事件同 subscribeClick。 */
+  subscribeMiddleClick(listener: (event: ChartMouseEvent) => void): () => void
 
   /** 挂一个可画层（见 primitives/primitive.ts），返回摘掉它的函数。 */
   attachPrimitive(primitive: ChartPrimitive): () => void

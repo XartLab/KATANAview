@@ -182,6 +182,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     },
     subscribeClick: view.subscribeClick,
     subscribeDblClick: view.subscribeDblClick,
+    subscribeMiddleClick: view.subscribeMiddleClick,
     createPriceLine(input) {
       const line = priceLine(input)
       lines.add(line)

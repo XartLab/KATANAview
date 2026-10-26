@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**`TimeMarks` is exported.** Hosts that draw their own time axis can pick tick marks with the same algorithm the chart's time axis uses: higher-level boundaries (year, month, day, hour) first, with a minimum spacing between ticks."
+time: 2026-10-26T19:35:00Z
