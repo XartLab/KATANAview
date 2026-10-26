@@ -456,6 +456,10 @@ msgstr "上涨量"
 msgid "上游没取到"
 msgstr "上游没取到"
 
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "上移一层"
+msgstr "上移一层"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "上轨"
 msgstr "上轨"
@@ -485,6 +489,10 @@ msgstr "下单只在回放交易里可用：在图表上开始回放，再到「
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 msgid "下标签"
 msgstr "下标签"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "下移一层"
+msgstr "下移一层"
 
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 msgid "下跌蜡烛的颜色"
@@ -771,6 +779,10 @@ msgstr "先联动"
 msgid "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上看。"
 msgstr "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上看。"
 
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "克隆"
+msgstr "克隆"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "入场"
@@ -904,6 +916,7 @@ msgstr "切到那张图表所在的标签页，对象就会列出来。"
 msgid "创业板"
 msgstr "创业板"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -971,6 +984,10 @@ msgstr "动态价值区"
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "动态价值区的线"
 msgstr "动态价值区的线"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "动物与自然"
+msgstr "动物与自然"
 
 #: src/ui/use-badge-names.ts
 msgid "北交所"
@@ -1247,6 +1264,15 @@ msgstr "图上没有指标。"
 msgid "图上没有绘图。"
 msgstr "图上没有绘图。"
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "图标"
+msgstr "图标"
+
+#: src/panels/chart/FontIconPicker.tsx
+#: src/panels/chart/object-rows.ts
+msgid "图标与表情"
+msgstr "图标与表情"
+
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "图片"
 msgstr "图片"
@@ -1311,6 +1337,10 @@ msgstr "填止盈价，或者关掉止盈"
 #: src/panels/chart/drawing-text.ts
 msgid "备注"
 msgstr "备注"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "复制"
+msgstr "复制"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
@@ -1447,6 +1477,10 @@ msgstr "小时"
 #: src/panels/run-center/run-center-model.ts
 msgid "就绪"
 msgstr "就绪"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "层次"
+msgstr "层次"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
@@ -1774,6 +1808,10 @@ msgstr "所需保证金"
 msgid "扇线"
 msgstr "扇线"
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "手势与笑脸"
+msgstr "手势与笑脸"
+
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "手数"
 msgstr "手数"
@@ -1800,6 +1838,7 @@ msgstr "找不到这笔交易"
 msgid "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 msgstr "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 
+#: src/panels/chart/FavoritesToolbar.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "拖动"
 msgstr "拖动"
@@ -1881,6 +1920,14 @@ msgstr "搜索快捷键"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "收盘价"
 msgstr "收盘价"
+
+#: src/panels/chart/FavoritesToolbar.tsx
+msgid "收藏条菜单"
+msgstr "收藏条菜单"
+
+#: src/panels/chart/FavoritesToolbar.tsx
+msgid "收藏的绘图工具"
+msgstr "收藏的绘图工具"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "改"
@@ -2039,9 +2086,17 @@ msgstr "新错误类型的名字"
 msgid "方向"
 msgstr "方向"
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "旅行与地点"
+msgstr "旅行与地点"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "旗"
 msgstr "旗"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "旗帜"
+msgstr "旗帜"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgctxt "没有快捷键"
@@ -2070,6 +2125,7 @@ msgstr "时间标签"
 msgid "时间档位"
 msgstr "时间档位"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "显示"
@@ -2294,6 +2350,10 @@ msgstr "模板"
 #: src/panels/chart/TemplateNameDialog.tsx
 msgid "模板名字"
 msgstr "模板名字"
+
+#: src/panels/chart/FavoritesToolbar.tsx
+msgid "横着放"
+msgstr "横着放"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "次千年"
@@ -2562,6 +2622,10 @@ msgstr "波动"
 msgid "波浪"
 msgstr "波浪"
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "活动"
+msgstr "活动"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
@@ -2634,6 +2698,10 @@ msgstr "点数范围"
 #: src/panels/chart/StylePopover.tsx
 msgid "点线"
 msgstr "点线"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "物品"
+msgstr "物品"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -2749,6 +2817,14 @@ msgstr "移除"
 msgid "空"
 msgstr "空"
 
+#: src/panels/chart/FavoritesToolbar.tsx
+msgid "竖着放"
+msgstr "竖着放"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "笑脸与人"
+msgstr "笑脸与人"
+
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "笔数"
 msgstr "笔数"
@@ -2756,6 +2832,14 @@ msgstr "笔数"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "笔记"
 msgstr "笔记"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "符号"
+msgstr "符号"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "符号与旗帜"
+msgstr "符号与旗帜"
 
 #. placeholder {0}: i + 1
 #: src/panels/chart/drawing-settings/CoordinatesTab.tsx
@@ -2797,10 +2881,12 @@ msgid "管理错误类型…"
 msgstr "管理错误类型…"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/FontIconPicker.tsx
 #: src/panels/chart/LineEndSelect.tsx
 msgid "箭头"
 msgstr "箭头"
 
+#: src/panels/chart/FontIconPicker.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "类型"
 msgstr "类型"
@@ -2912,6 +2998,10 @@ msgstr "绘图名字"
 msgid "绘图编辑条"
 msgstr "绘图编辑条"
 
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "绘图设置…"
+msgstr "绘图设置…"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "给模板起个名字"
@@ -2949,6 +3039,14 @@ msgstr "网格"
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 msgid "网格的线"
 msgstr "网格的线"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "置于底层"
+msgstr "置于底层"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "置于顶层"
+msgstr "置于顶层"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "翻转"
@@ -3017,6 +3115,10 @@ msgstr "自动换行"
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "自然"
+msgstr "自然"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "范围"
 msgstr "范围"
@@ -3059,6 +3161,10 @@ msgstr "行情源没有这一笔持仓期间的数据（超出回溯范围）。
 msgid "行数"
 msgstr "行数"
 
+#: src/panels/chart/FontIconPicker.tsx
+msgid "表情"
+msgstr "表情"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "表情图钉"
 msgstr "表情图钉"
@@ -3088,6 +3194,7 @@ msgstr "角度线"
 msgid "角度线的颜色"
 msgstr "角度线的颜色"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "解锁"
@@ -3209,6 +3316,14 @@ msgstr "账户"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "账户规模"
 msgstr "账户规模"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "货币"
+msgstr "货币"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "贴图"
+msgstr "贴图"
 
 #: src/panels/chart/drawing-settings/ForecastRows.tsx
 msgid "起点文字"
@@ -3485,10 +3600,15 @@ msgstr "里面"
 msgid "重命名"
 msgstr "重命名"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "锁定"
 msgstr "锁定"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "锁定的不能删"
+msgstr "锁定的不能删"
 
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "锁定的绘图不能删，先解锁"
@@ -3520,6 +3640,7 @@ msgstr "降级"
 msgid "限价"
 msgstr "限价"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
@@ -3527,6 +3648,10 @@ msgstr "限价"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "隐藏"
 msgstr "隐藏"
+
+#: src/panels/chart/FavoritesToolbar.tsx
+msgid "隐藏收藏条"
+msgstr "隐藏收藏条"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "预估强平价"
@@ -3561,6 +3686,10 @@ msgstr "风险警示"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "风险金额"
 msgstr "风险金额"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "食物与饮料"
+msgstr "食物与饮料"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "高低柱"

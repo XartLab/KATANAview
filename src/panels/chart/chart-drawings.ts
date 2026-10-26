@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Drawing, DrawingLayer, DrawingStyle } from '@katanaview/chart'
+import type { Drawing, DrawingLayer, DrawingStyle, NewDrawing } from '@katanaview/chart'
+import { cloneAsNew, copyDrawings, hasClipboardDrawing, pasteAllAsNew } from './drawing-clipboard'
 
 // 图上的绘图（#156）：每张图一个绘图层（引擎的 drawingLayer），快捷键（Esc、Delete）和对象树经这里找到它。
 // 画好的图形按品种存进面板（工作区存档，照 TradingView 布局里按品种存画图，#694），存的事由挂绘图层的一方给的 keep 做。
@@ -97,6 +98,95 @@ export function patchStyle(panel: string, id: string, next: (drawing: Drawing) =
   replaceDrawings(panel, (list) =>
     list.map((d) => (d.id === id ? ({ ...d, style: next(d), ...(text !== undefined ? { text } : {}) } as Drawing) : d)),
   )
+}
+
+/** 现在选中的全部绘图（多选也算；没挂绘图层、没选中是空的）。 */
+export function selectedDrawings(panel: string): Drawing[] {
+  const layer = drawingLayers.get(panel)
+  if (!layer) return []
+  const ids = layer.selection()
+  return layer.drawings().filter((d) => ids.includes(d.id))
+}
+
+const newDrawingId = () => `dw_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`
+
+/** 把新图形加到最上面，并选中它们（粘贴、克隆之后可以直接拖）；一次改动存一回。返回新图形的 id。 */
+function insertDrawings(panel: string, news: readonly NewDrawing[]): string[] {
+  const layer = drawingLayers.get(panel)
+  if (!layer || news.length === 0) return []
+  const added = news.map((item) => ({ ...item, id: newDrawingId() }) as Drawing)
+  replaceDrawings(panel, (list) => [...list, ...added])
+  const ids = added.map((d) => d.id)
+  layer.select(ids)
+  notify(panel)
+  return ids
+}
+
+/** Ctrl+C / 右键「复制」：把选中的绘图放进剪贴板。没有选中的返回 false（按键留给浏览器复制文字）。 */
+export function copySelected(panel: string, list: readonly Drawing[] = selectedDrawings(panel)): boolean {
+  if (list.length === 0) return false
+  copyDrawings(list)
+  return true
+}
+
+/** Ctrl+V：剪贴板里的绘图落在同样的时间和价格上（跨品种也是），粘贴出来的是选中的。剪贴板是空的、图没挂绘图层返回 false。 */
+export function pasteClipboard(panel: string): boolean {
+  if (!hasClipboardDrawing() || !drawingLayers.has(panel)) return false
+  return insertDrawings(panel, pasteAllAsNew()).length > 0
+}
+
+/** Ctrl+D / 右键「克隆」：给定的绘图（默认是选中的）各克隆一份，价格错开一点，克隆出来的是选中的。 */
+export function cloneDrawings(panel: string, list: readonly Drawing[] = selectedDrawings(panel)): boolean {
+  return insertDrawings(panel, cloneAsNew(list)).length > 0
+}
+
+/** 一批绘图一起改锁定、隐藏（右键菜单作用在整个选中）。 */
+export function patchDrawings(
+  panel: string,
+  ids: readonly string[],
+  patch: { hidden?: boolean; locked?: boolean },
+): void {
+  replaceDrawings(panel, (list) => list.map((d) => (ids.includes(d.id) ? { ...d, ...patch } : d)))
+}
+
+/** 一批绘图一起删；锁定的不删（跟 Delete 键一样）。 */
+export function removeDrawings(panel: string, ids: readonly string[]): void {
+  replaceDrawings(panel, (list) => list.filter((d) => !ids.includes(d.id) || d.locked === true))
+}
+
+/** 删掉这张图上全部没锁定的绘图（绘图栏「清除」）。 */
+export function removeAllDrawings(panel: string): void {
+  replaceDrawings(panel, (list) => list.filter((d) => d.locked === true))
+}
+
+export type DrawingOrder = 'front' | 'forward' | 'backward' | 'back'
+
+/** 层次靠数组里的位置：越靠后越在上面（画在最后、点击先命中）。 */
+function reordered(list: readonly Drawing[], ids: readonly string[], dir: DrawingOrder): Drawing[] {
+  const picked = list.filter((d) => ids.includes(d.id))
+  const rest = list.filter((d) => !ids.includes(d.id))
+  if (dir === 'front') return [...rest, ...picked]
+  if (dir === 'back') return [...picked, ...rest]
+  const next = [...list]
+  if (dir === 'forward') {
+    for (let i = next.length - 2; i >= 0; i--)
+      if (ids.includes(next[i].id) && !ids.includes(next[i + 1].id)) [next[i], next[i + 1]] = [next[i + 1], next[i]]
+  } else {
+    for (let i = 1; i < next.length; i++)
+      if (ids.includes(next[i].id) && !ids.includes(next[i - 1].id)) [next[i], next[i - 1]] = [next[i - 1], next[i]]
+  }
+  return next
+}
+
+/** 这几个绘图往这个方向挪一步（置顶、置底挪到头）会不会变；右键菜单据此灰掉动不了的项。 */
+export function canReorder(list: readonly Drawing[], ids: readonly string[], dir: DrawingOrder): boolean {
+  const next = reordered(list, ids, dir)
+  return next.some((d, i) => d !== list[i])
+}
+
+/** 照 OpenTrader 的 reorderDrawingForSymbol：多选时选中的这些保持彼此的次序一起挪。 */
+export function reorderDrawings(panel: string, ids: readonly string[], dir: DrawingOrder): void {
+  replaceDrawings(panel, (list) => reordered(list, ids, dir))
 }
 
 /** 设置窗改一个绘图（点、样式、文字、名字、可见性、种类整个换）：按 id 换进绘图层、记下来。图没挂绘图层或绘图没了什么也不做。 */
