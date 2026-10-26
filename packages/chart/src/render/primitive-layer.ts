@@ -6,6 +6,21 @@ import type { Frame, PaneView } from './frame'
 
 // 可画层的调度：按窗格、按叠放层调各个可画层的 draw，给它们窗格里的视图（PrimitiveScope）。
 
+/** 主图叠加指标在第 index 根的价格值（画成线、阶梯、圆点的）；plot.offset 平移后对到这一根。 */
+function overlayValues(pane: PaneView, index: number): number[] {
+  const out: number[] = []
+  if (!pane.main) return out
+  for (const study of pane.studies) {
+    if (!study.visible) continue
+    for (const plot of study.output.plots) {
+      if (plot.kind !== 'line' && plot.kind !== 'step' && plot.kind !== 'circles') continue
+      const value = plot.values[index - (plot.offset ?? 0)]
+      if (value != null && Number.isFinite(value)) out.push(value)
+    }
+  }
+  return out
+}
+
 /** 可画层画的时候拿到的视图：坐标都相对这一格。 */
 export function primitiveScope(ctx: Ctx, frame: Frame, pane: PaneView): PrimitiveScope {
   const { dpr } = frame.layout
@@ -35,6 +50,7 @@ export function primitiveScope(ctx: Ctx, frame: Frame, pane: PaneView): Primitiv
     priceAt: (y) => pane.price.priceAt(y),
     column: (index) => px(time.xOf(index), dpr) + (wickWidth(dpr) % 2) / 2,
     format: pane.format,
+    overlayValues: (index) => overlayValues(pane, index),
     legend: legend && legend.bottom > 0 && legend.top < pane.height ? legend : null,
   }
 }

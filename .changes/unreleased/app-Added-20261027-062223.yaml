@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Indicator scripts can draw segments and boxes that span bars.** A script can declare line segments and rectangles, update them as bars arrive, end them at a given bar or delete them, and the chart draws them with the declared color, width and opacity; each kind gets a color setting in the indicator style page.'
+time: 2026-10-27T06:22:23.81765518+08:00

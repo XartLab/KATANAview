@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import { MAX_OBJECTS, type ObjectKind } from './protocol'
 
 // 指标脚本的定义（决策记录 0036）：一段 AssemblyScript 源码 + 一份声明。声明说画什么（叠主图还是副图、每个输出槽画成什么、什么颜色）
 // 和有哪些参数（图层设置里调），代码读参数、往槽里写数。先校验声明，校验不过不编译。纯函数。
@@ -85,6 +86,26 @@ export type ScriptInput =
   | { key: string; title: string; type: 'bool'; default: boolean }
   | { key: string; title: string; type: 'enum'; default: string; options: string[] }
 
+/** 声明里 `objects` 的两种对象，样子在这里定，脚本里 `seg` / `rect` 的 kind 参数是它在清单里的序号（#1315）。 */
+export const OBJECT_KINDS = ['segment', 'rect'] as const satisfies readonly ObjectKind[]
+export const OBJECT_EXTENDS = ['none', 'right'] as const
+export type ObjectExtend = (typeof OBJECT_EXTENDS)[number]
+
+/**
+ * 一种对象的样子：segment 是线段（color 是线色，width 线宽，extend 是没 stop 之前要不要一直延伸到图的右边），
+ * rect 是区间框（color 是边色与填充色，width 边宽，opacity 填充的不透明度，text 框里的字）。extend 只 segment 有，opacity、text 只 rect 有。
+ */
+export type ScriptObjectDef = {
+  title: string
+  kind: ObjectKind
+  color: string
+  width: number
+  dashed: boolean
+  extend?: ObjectExtend
+  opacity?: number
+  text?: string
+}
+
 export type ScriptDefinition = {
   title: string
   /** 叠在主图上（价格坐标），否则开一格副图。 */
@@ -98,6 +119,7 @@ export type ScriptDefinition = {
   fills?: ScriptFill[]
   levels?: ScriptLevel[]
   level_bands?: ScriptLevelBand[]
+  objects?: ScriptObjectDef[]
   source: string
 }
 
@@ -109,6 +131,12 @@ export const MAX_INPUTS = 16
 export const MAX_FILLS = 8
 export const MAX_LEVELS = 8
 export const MAX_LEVEL_BANDS = 4
+/** 声明里最多几种对象（每种同时最多 MAX_OBJECTS 个，见 protocol.ts）。 */
+export const MAX_OBJECT_KINDS = 8
+/** 对象的线宽（边宽）范围，CSS 像素。 */
+export const MAX_OBJECT_WIDTH = 4
+/** 区间框填充的默认不透明度：边是实色，填充淡一点才看得见框里的 K 线。 */
+export const RECT_OPACITY = 0.15
 /** 按根着色的调色板最多几色。 */
 export const MAX_PALETTE = 8
 const FILL_OPACITY = 0.15
@@ -121,7 +149,7 @@ const MAX_TITLE = 64
 const UNBOUNDED = 1e9
 const MAX_OPTIONS = 16
 // 参数的键存进图层的参数表（键最长 32、字符串值最长 32，见 panels/kit/config.ts 的 isLayerParams）；下面这些开头的留给各处的颜色参数。
-const RESERVED_PREFIXES = ['color_', 'fill_', 'level_', 'lband_']
+const RESERVED_PREFIXES = ['color_', 'fill_', 'level_', 'lband_', 'obj_']
 const KEY = /^[a-z][a-z0-9_]{0,23}$/i
 const isOption = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= 32
@@ -132,6 +160,8 @@ export const outputColorKey = (index: number) => `color_${index}`
 export const fillColorKey = (index: number) => `fill_${index}`
 export const levelColorKey = (index: number) => `level_${index}`
 export const levelBandColorKey = (index: number) => `lband_${index}`
+/** 第 index 种对象的颜色键。 */
+export const objectColorKey = (index: number) => `obj_${index}`
 /** 第 index 个输出的调色板第 slot 色的键（`color_<i>_<j>`）。参数的键不许以 color_ 开头（见 RESERVED_PREFIXES），所以不会跟参数混；
  * 也不会跟 `color_<i>` 混：多出来的这一段下划线把两种键分开（第 1 个输出的第 2 色是 color_1_2，第 12 个输出自己的颜色是 color_12）。 */
 export const paletteColorKey = (index: number, slot: number) => `color_${index}_${slot}`
@@ -556,6 +586,64 @@ export const DEFINITION_WORDS: readonly DefinitionWord[] = [
       return { value, problems }
     },
   },
+  {
+    name: 'objects',
+    note:
+      `跨好几根的对象的种类（可不写），最多 ${MAX_OBJECT_KINDS} 种；每种 { "title", "kind"（${OBJECT_KINDS.join('|')}）, "color"（#rrggbb）, ` +
+      `"width"?（1 到 ${MAX_OBJECT_WIDTH}，默认 1：线宽、边宽）, "dashed"?（true 画虚线）, ` +
+      `"extend"?（只 segment：${OBJECT_EXTENDS.join('|')}，默认 none；right 是没 stop 之前一直延伸到图的右边）, ` +
+      `"opacity"?（只 rect：0 到 1，默认 ${RECT_OPACITY}，填充的不透明度，边是实色）, "text"?（只 rect：框里写的字，1 到 ${MAX_TEXT} 个字） }。` +
+      `第 i 种对应脚本里 seg / rect / stop / remove 的 kind 参数 i（每种同时最多 ${MAX_OBJECTS} 个，超了删最早建的）；` +
+      '对象长什么样在这里定，脚本只给位置与价格，要两种颜色就声明两种（如供给框、需求框）。颜色在样式页里改。' +
+      '写了 objects，outputs 里也得有至少一个输出（没有要画的数就写一个 kind 为 none 的）',
+    read: (raw) => {
+      const list = readList('objects', raw, MAX_OBJECT_KINDS)
+      if (!list.items) return { problems: list.problems }
+      const problems = list.problems
+      const value = list.items.map((item, index): ScriptObjectDef => {
+        const where = `objects[${index}]`
+        const kind = item.kind as ObjectKind
+        const known = OBJECT_KINDS.includes(kind)
+        if (!known) problems.push(t`${where}.kind 只能是 ${OBJECT_KINDS.join(', ')}`)
+        // 词只适用于某一种对象时，写在另一种上一律拒绝（kind 本身不合规时由 kind 报，这里不重复）。
+        const takes = (field: string, want: ObjectKind) => {
+          if (kind === want) return true
+          if (known && item[field] !== undefined)
+            problems.push(t`${where}.${field} 不能写：kind 是 ${kind}，这个词只用于 ${want}`)
+          return false
+        }
+        const title = isTitle(item.title) ? item.title.trim() : ''
+        if (title === '') problems.push(t`${where}.title 要是 1 到 ${MAX_TITLE} 个字的名字`)
+        const color = readColor(item.color, where, problems)
+        const width = item.width === undefined ? 1 : item.width
+        if (typeof width !== 'number' || !(width >= 1 && width <= MAX_OBJECT_WIDTH))
+          problems.push(t`${where}.width 要是 1 到 ${MAX_OBJECT_WIDTH} 的数（默认 1）`)
+        const dashed = item.dashed === undefined ? false : item.dashed
+        if (typeof dashed !== 'boolean') problems.push(t`${where}.dashed 要是 true 或 false`)
+        const result: ScriptObjectDef = {
+          title,
+          kind,
+          color,
+          width: typeof width === 'number' ? width : 1,
+          dashed: dashed === true,
+        }
+        if (takes('extend', 'segment')) {
+          const extend = item.extend === undefined ? 'none' : item.extend
+          if (OBJECT_EXTENDS.includes(extend as ObjectExtend)) result.extend = extend as ObjectExtend
+          else problems.push(t`${where}.extend 只能是 ${OBJECT_EXTENDS.join(', ')}（默认 none）`)
+        }
+        if (takes('opacity', 'rect')) result.opacity = readOpacity(item.opacity, RECT_OPACITY, where, problems)
+        if (takes('text', 'rect') && item.text !== undefined) {
+          const text = item.text
+          if (typeof text === 'string' && Array.from(text).length >= 1 && Array.from(text).length <= MAX_TEXT)
+            result.text = text
+          else problems.push(t`${where}.text 要是 1 到 ${MAX_TEXT} 个字的文字`)
+        }
+        return result
+      })
+      return { value, problems }
+    },
+  },
 ]
 /* oxlint-enable katana-i18n/no-cjk-literal */
 
@@ -602,7 +690,7 @@ function checkInputs(value: unknown, problems: string[]): ScriptInput[] {
       seen.has(key)
     )
       problems.push(
-        t`参数 ${index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_、fill_、level_、lband_ 开头）`,
+        t`参数 ${index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_、fill_、level_、lband_、obj_ 开头）`,
       )
     else seen.add(key)
     if (!isTitle(item.title)) problems.push(t`参数 ${index} 的 title 要是 1 到 ${MAX_TITLE} 个字的名字`)

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Snap drawings to indicators.** Settings › Drawing has a new \"Snap to indicators\" switch (off by default). With the magnet on, a drawing point also snaps to the moving averages, Bollinger bands and other indicator lines on the main chart, not only to open, high, low and close. It is greyed out while the magnet is off and does not change the crosshair."
+time: 2026-10-27T03:16:00Z

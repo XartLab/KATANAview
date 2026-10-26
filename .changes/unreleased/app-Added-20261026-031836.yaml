@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Watchlist sections.** Like the sections in a TradingView watchlist, a list can now be split into groups: add a section from the list menu or the right-click menu (on a row it goes right above that symbol), then drag symbols into and out of sections or move them from the right-click menu; several selected rows move together. Each section header shows its name, how many symbols it holds and their average 24h change. Click a header to collapse or expand it, double-click its name to rename it, and right-click to delete it, either keeping its symbols or removing them too. Sections and whether they are collapsed are saved with the list, and sorting by a column sorts within each section.'
+time: 2026-10-26T03:18:36.991794706Z
