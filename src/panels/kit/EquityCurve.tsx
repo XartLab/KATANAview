@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { TimeMarks, type TimeZoneMode } from '@katanaview/chart'
 import { useEffect, useId, useRef, useState } from 'react'
 import { DotMatrix } from '../../ui/DotMatrix'
 import '../../styles/equity-curve.css'
@@ -6,10 +7,13 @@ import '../../styles/equity-curve.css'
 // 组件卡 EquityCurve（design/katana-console 的 components/EquityCurve，2026-10-17 读）：净值曲线 + 镜像回撤，上下两个区、不是两个轴。
 // 上区：权益线 2px series-1；下区：0 线以下的回撤面，点阵纹理填充（DotMatrix，不用实色）；末点 signal-orange + 发光，旁边只标最终值；
 // 网格 chart-grid，轴文字 chart-axis；没有外边框；十字线 + LCD 式提示窗（序号时刻 / 权益 / 回撤）。
-// 横轴是点的序号（回放交易：第几笔平仓），调用方给的点是等间隔排的，组件不做重采样。图表包只有一条价格轴，画不了两个区，所以这里自己画 SVG。
+// 横轴是时间（照 TradingView Strategy Tester 的权益曲线，#725）：点按自己的时刻摆，间隔不同间距就不同；刻度用图表包的时间轴刻度（TimeMarks），
+// 按调用方给的显示时区写。图表包只有一条价格轴，画不了两个区，所以这里自己画 SVG。
 // 组件卡里这几样还没做：基准线（没有基准数据）、多策略、刷选、对数轴、首次出现的画线动效。
 
 export type EquityCurvePoint = {
+  /** 这一点的时刻（毫秒）：横轴按它摆。 */
+  time: number
   equity: number
   /** 离此前高点的距离，≤ 0。 */
   drawdown: number
@@ -29,16 +33,39 @@ const AXIS_BASELINE = DRAWDOWN_TOP + DRAWDOWN_HEIGHT + 20
 const CHAR = 5.6
 const DEFAULT_WIDTH = 560
 
-/** 横轴刻度：序号 0..last，间隔取 1、2、5、10、20、50…，相邻刻度至少隔 56px。 */
-export function indexTicks(count: number, plotWidth: number): number[] {
-  if (count < 2) return [0]
-  const gap = plotWidth / (count - 1)
-  const need = Math.max(1, Math.ceil(56 / gap))
-  const magnitude = 10 ** Math.floor(Math.log10(need))
-  const step = [1, 2, 5, 10].map((unit) => unit * magnitude).find((candidate) => candidate >= need) ?? need
-  const ticks: number[] = []
-  for (let index = 0; index < count; index += step) ticks.push(index)
-  return ticks
+const TICK_GAP = 56
+// 刻度候选的取样间隔：整秒到整天，取「每 4px 不多于一个候选」的最小那档。候选每个都要按时区拆一次时间（Intl），
+// 按像素封顶，一条曲线最多几百个，回放播放时跟着重画也不卡。整几小时、整天按 UTC 对齐，跨日刻度在非整点时区会偏几个像素。
+const SAMPLE_STEPS = [1, 5, 15, 60, 300, 900, 3600, 3 * 3600, 6 * 3600, 12 * 3600, 86_400].map(
+  (seconds) => seconds * 1000,
+)
+const SAMPLE_PX = 4
+
+/** 第 time 时刻在横轴上的 x：起点到终点线性铺满 [left, left + plot]；只有一个时刻时放中间。 */
+export function timeX(time: number, start: number, end: number, left: number, plot: number): number {
+  return left + (end === start ? plot / 2 : ((time - start) / (end - start)) * plot)
+}
+
+/**
+ * 横轴刻度：start..end 按整秒 / 整分 / 整点取样，交给图表包的 TimeMarks 挑（年 > 月 > 日 > 整点 > 分 > 秒，相邻至少隔 56px），
+ * 写法跟图表的时间轴一样（跨日写日期，其余写 时:分）。
+ */
+export function timeTicks(
+  start: number,
+  end: number,
+  plot: number,
+  zone: TimeZoneMode,
+): { time: number; label: string }[] {
+  if (end <= start) return []
+  const span = end - start
+  const step = SAMPLE_STEPS.find((candidate) => span / candidate <= plot / SAMPLE_PX) ?? SAMPLE_STEPS.at(-1)!
+  const samples: { time: number }[] = []
+  for (let time = Math.ceil(start / step) * step; time <= end; time += step) samples.push({ time })
+  if (samples.length === 0) return []
+  const marks = new TimeMarks()
+  marks.sync(samples, zone)
+  const pixelsPerSample = (plot * step) / span
+  return marks.ticks(0, samples.length - 1, TICK_GAP / pixelsPerSample).map(({ time, label }) => ({ time, label }))
 }
 
 /** 纵轴刻度：落在 [low, high] 里的整齐数（1、2、5 × 10^k），最多 5 条。 */
@@ -59,6 +86,7 @@ export function EquityCurve({
   name,
   axis,
   label,
+  zone,
 }: {
   points: readonly EquityCurvePoint[]
   /** 标题：一行只写名字，后面跟图例（组件卡 EquityCurve）。 */
@@ -70,6 +98,8 @@ export function EquityCurve({
   /** 纵轴刻度的写法（按币种位数）。 */
   axis: (value: number) => string
   label: string
+  /** 横轴刻度按哪个时区写（显示时区，决策记录 0023）。 */
+  zone: TimeZoneMode
 }) {
   const host = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(DEFAULT_WIDTH)
@@ -104,7 +134,10 @@ export function EquityCurve({
   )
   const right = Math.max(56, last.equityText.length * 6.2 + 18)
   const plot = Math.max(40, width - left - right)
-  const x = (index: number) => left + (count === 1 ? plot / 2 : (index / (count - 1)) * plot)
+  const start = points[0].time
+  const end = last.time
+  const x = (index: number) => timeX(points[index].time, start, end, left, plot)
+  const ticksX = timeTicks(start, end, plot, zone)
   const yEquity = (value: number) => TOP + (1 - (value - low) / (high - low)) * EQUITY_HEIGHT
   const zero = DRAWDOWN_TOP
   const yDrawdown = (value: number) => (deepest === 0 ? zero : zero + (value / deepest) * DRAWDOWN_HEIGHT)
@@ -114,10 +147,14 @@ export function EquityCurve({
       ? ''
       : `M${x(0)} ${zero} ${points.map((point, index) => `L${x(index)} ${yDrawdown(point.drawdown)}`).join(' ')} L${x(count - 1)} ${zero} Z`
 
+  // 悬停取横向最近的点；同一时刻的几笔取最后那笔（它的权益是那一刻之后的）
   const move = (event: React.PointerEvent<SVGRectElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
-    const ratio = (event.clientX - box.left) / box.width
-    setHover(Math.min(count - 1, Math.max(0, Math.round(ratio * (count - 1)))))
+    const at = left + ((event.clientX - box.left) / box.width) * plot
+    let nearest = 0
+    for (let index = 1; index < count; index++)
+      if (Math.abs(x(index) - at) <= Math.abs(x(nearest) - at)) nearest = index
+    setHover(nearest)
   }
   const shown = hover === null ? null : points[Math.min(hover, count - 1)]
   const shownX = hover === null ? 0 : x(Math.min(hover, count - 1))
@@ -162,9 +199,9 @@ export function EquityCurve({
               {deepestPoint.drawdownText}
             </text>
           )}
-          {indexTicks(count, plot).map((index) => (
-            <text key={index} x={x(index)} y={AXIS_BASELINE} textAnchor="middle">
-              {index}
+          {ticksX.map((tick) => (
+            <text key={tick.time} x={timeX(tick.time, start, end, left, plot)} y={AXIS_BASELINE} textAnchor="middle">
+              {tick.label}
             </text>
           ))}
         </g>

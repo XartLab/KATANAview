@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Menu } from '@base-ui/react/menu'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ChevronRight, Star } from 'lucide-react'
 import { Keys } from '../../ui/Keys'
+import { Tooltip } from '../../ui/Tooltip'
 import type { MenuEntry } from './types'
 
 /** MenuEntry 数据 → Base UI 菜单项。工具条下拉、⋮ 溢出菜单共用。 */
@@ -100,11 +101,15 @@ export function DropdownTool({
   entries: readonly MenuEntry[]
   className?: string
 }) {
+  const [open, setOpen] = useState(false)
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger className={`kc-tool${className ? ` ${className}` : ''}`} aria-label={title} title={title}>
-        {label}
-      </Menu.Trigger>
+    <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
+      {/* 悬停出提示（#720），菜单开着时不出 */}
+      <Tooltip label={title} disabled={open}>
+        <Menu.Trigger className={`kc-tool${className ? ` ${className}` : ''}`} aria-label={title}>
+          {label}
+        </Menu.Trigger>
+      </Tooltip>
       <Menu.Portal>
         <Menu.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={2}>
           <Menu.Popup className="k-pop" aria-label={title}>
