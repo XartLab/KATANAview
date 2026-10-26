@@ -7,6 +7,7 @@ import type { DatasetRow } from '@katanaview/market/wire'
 import { useServiceSources } from '../../connections/data-sources'
 import { knownDataset } from '../../connections/sources'
 import { formatTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { resolveColumns } from '../kit/config'
 import { DataTable, type DataColumn } from '../kit/DataTable'
@@ -45,6 +46,7 @@ const REFRESH_MS: Record<string, number> = { '10': 10_000, '60': 60_000 }
 
 export function ScreenerBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
+  useDisplayZone()
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)

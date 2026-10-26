@@ -3837,7 +3837,7 @@ button.kc-object-name:hover {
   cursor: pointer;
 }
 .kc-scr-chip-text {
-  padding: 0 4px 0 10px;
+  padding: 0 4px 0 12px;
 }
 .kc-scr-chip-x {
   display: inline-flex;
@@ -3864,7 +3864,7 @@ button.kc-object-name:hover {
 .kc-scr-meta {
   flex: none;
   margin: 0;
-  padding: 3px var(--inset-x);
+  padding: 2px var(--inset-x);
   overflow: hidden;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
@@ -3877,11 +3877,11 @@ button.kc-object-name:hover {
 .kc-scr-meta .is-bad {
   color: var(--signal-red);
 }
+/* 条件一行：字段、比较、阈值（照 TradingView 筛选条的阈值弹窗）。 */
 .kc-scr-cond {
-  display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-2);
+  align-items: center;
 }
 
 /* 仓位簿（PositionBook 卡，#333）：视角条、分组行 / 子行、在途的虚线纹理、权重点阵条、PAPER / SIM / 估算 的点阵标。

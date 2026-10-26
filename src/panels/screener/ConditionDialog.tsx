@@ -97,7 +97,7 @@ function ConditionForm({
           ? t`条件满了（最多 ${MAX_CONDITIONS} 个），先删几个`
           : t`所有条件都满足的品种才留下；百分比按百分数填（5 表示 5%）。`
       }
-      width={460}
+      width={520}
       footer={
         <>
           {editing && <Button onClick={onRemove}>{t`删掉这个条件`}</Button>}
@@ -114,6 +114,7 @@ function ConditionForm({
           value={condition.field}
           options={SCREENER_FIELDS.map((field) => [field.id, fieldLabel(field.id)] as const)}
           onValue={pickField}
+          width={160}
         />
         <Select
           label={t`比较`}
