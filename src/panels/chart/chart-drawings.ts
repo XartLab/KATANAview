@@ -79,10 +79,9 @@ export function selectDrawing(panel: string, id: string): void {
   drawingLayers.get(panel)?.select(id)
 }
 
-/** 现在选中的绘图 id：恰好选中一个才有（多选批量改不在 #1039，编辑条只管一个）；没挂绘图层、没选中、选了几个都是 null。 */
-export function selectedDrawingId(panel: string): string | null {
-  const ids = drawingLayers.get(panel)?.selection() ?? []
-  return ids.length === 1 ? ids[0] : null
+/** 现在选中的绘图 id 拼成的字符串（多选也算）：没挂绘图层、没选中是空串。字符串可以直接当订阅的快照比较。 */
+export function selectedDrawingKey(panel: string): string {
+  return (drawingLayers.get(panel)?.selection() ?? []).join(',')
 }
 
 /** 选中变了（绘图层不自己通知，宿主调了单击、Esc、选中之后告诉订阅的一方）：编辑条跟着出现或收起。 */
@@ -91,12 +90,20 @@ export function selectionChanged(panel: string): void {
 }
 
 /**
- * 改一个绘图的样式（编辑条、模板）：next 拿到绘图层里最新的那个绘图，给出新样式；text 给了就一并换文字（模板带文字的文字类）。
+ * 改一个或一批绘图的样式（编辑条、模板；多选一次改完只存一回）：next 拿到绘图层里最新的那个绘图，给出新样式；text 给了就一并换文字（模板带文字的文字类）。
  * 换进绘图层、记下来，跟对象树改锁定、隐藏走同一条路。
  */
-export function patchStyle(panel: string, id: string, next: (drawing: Drawing) => DrawingStyle, text?: string): void {
+export function patchStyle(
+  panel: string,
+  id: string | readonly string[],
+  next: (drawing: Drawing) => DrawingStyle,
+  text?: string,
+): void {
+  const ids = typeof id === 'string' ? [id] : id
   replaceDrawings(panel, (list) =>
-    list.map((d) => (d.id === id ? ({ ...d, style: next(d), ...(text !== undefined ? { text } : {}) } as Drawing) : d)),
+    list.map((d) =>
+      ids.includes(d.id) ? ({ ...d, style: next(d), ...(text !== undefined ? { text } : {}) } as Drawing) : d,
+    ),
   )
 }
 
