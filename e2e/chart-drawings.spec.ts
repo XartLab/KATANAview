@@ -546,6 +546,8 @@ async function openWithTree(page: Page) {
 }
 
 async function rightClickLine(page: Page) {
+  // 点对象树里的按钮时测试台的页面会横向滚动（图表和对象树并排、比视口宽）：复位，再按图当下的位置算坐标。
+  await page.evaluate(() => window.scrollTo(0, 0))
   // 趋势线 (150,250) → (450,120) 的中点。
   const box = (await page.locator('.kc-live-chart').boundingBox())!
   // 先把指针移过去：命中测试跟着指针移动更新，直接点会用上一次悬停的结果。
