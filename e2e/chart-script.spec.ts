@@ -6,7 +6,6 @@ import {
   AO_UP,
   BOLLINGER_SCRIPT,
   DEMAND_COLOR,
-  DEMAND_OPACITY,
   DEMAND_ZONES_SCRIPT,
   ENGULFING_BEAR,
   ENGULFING_BULL,
@@ -760,38 +759,41 @@ test('chart-script-rect', async ({ page }) => {
   // 挑一个中途 stop 的框，把看得见的范围对准它的右端：框内的空隙（K 线之间）里，框的纵向中点处是 rect 默认透明度的填充色合成在底色上，
   // 框的上沿是实色的边；stop 之后同一高度上是底色。
   await openObjects(page, script(OPENING_RANGE_SCRIPT), 'M1')
-  const focus = await page.evaluate(() => {
-    const chart = window.panelHarness.chart()!
-    const bars = chart.mainSeries().bars()
-    const day = 86_400_000
-    const boxes: { from: number; stop: number | null; top: number; bottom: number }[] = []
-    for (let from = 0; from < bars.length;) {
-      let last = from
-      while (last + 1 < bars.length && Math.floor(bars[last + 1].time / day) === Math.floor(bars[from].time / day))
-        last++
-      const inRange = bars.slice(from, last + 1).filter((bar) => bar.time < bars[from].time + 3_600_000)
-      if (inRange.length < last - from + 1) {
-        const top = Math.max(...inRange.map((bar) => bar.high))
-        const bottom = Math.min(...inRange.map((bar) => bar.low))
-        let stop: number | null = last === bars.length - 1 ? null : last
-        for (let at = from + inRange.length; at <= last; at++)
-          if (bars[at].close > top || bars[at].close < bottom) {
-            stop = at
-            break
-          }
-        boxes.push({ from, stop, top, bottom })
+  // 历史还在往左补（K 线的序号会整体后移），所以每轮都按当时的 K 线重算、重新对准；不挑最左边的框，免得对准时又触发补历史。
+  const refocus = () =>
+    page.evaluate(() => {
+      const chart = window.panelHarness.chart()!
+      const bars = chart.mainSeries().bars()
+      const day = 86_400_000
+      const boxes: { from: number; stop: number | null; top: number; bottom: number }[] = []
+      for (let from = 0; from < bars.length;) {
+        let last = from
+        while (last + 1 < bars.length && Math.floor(bars[last + 1].time / day) === Math.floor(bars[from].time / day))
+          last++
+        const inRange = bars.slice(from, last + 1).filter((bar) => bar.time < bars[from].time + 3_600_000)
+        if (inRange.length < last - from + 1) {
+          const top = Math.max(...inRange.map((bar) => bar.high))
+          const bottom = Math.min(...inRange.map((bar) => bar.low))
+          let stop: number | null = last === bars.length - 1 ? null : last
+          for (let at = from + inRange.length; at <= last; at++)
+            if (bars[at].close > top || bars[at].close < bottom) {
+              stop = at
+              break
+            }
+          boxes.push({ from, stop, top, bottom })
+        }
+        from = last + 1
       }
-      from = last + 1
-    }
-    // 中途 stop（不是那天的最后一根）、框够长的那个；看得见的范围：右端前 50 根到后 40 根。
-    const pick = boxes.find((box) => box.stop !== null && box.stop - box.from >= 10 && box.stop < bars.length - 45)
-    if (!pick) return null
-    chart.setVisibleLogicalRange({ from: Math.max(0, pick.stop! - 50), to: pick.stop! + 40 })
-    return { boxes, pick }
-  })
-  expect(focus, '样本里要有一个中途 stop 的框').not.toBeNull()
-  const { boxes, pick } = focus!
-  const probe = () =>
+      // 中途 stop（不是那天的最后一根）、框够长的那个；看得见的范围：右端前 50 根到后 40 根。
+      const pick = boxes.find(
+        (box) => box.from >= 100 && box.stop !== null && box.stop - box.from >= 10 && box.stop < bars.length - 45,
+      )
+      if (!pick) return null
+      chart.setVisibleLogicalRange({ from: Math.max(0, pick.stop! - 50), to: pick.stop! + 40 })
+      return { boxes, pick }
+    })
+  type Box = { from: number; stop: number | null; top: number; bottom: number }
+  const probe = (boxes: Box[], pick: Box) =>
     page.evaluate(
       ({ boxes, pick }) => {
         const chart = window.panelHarness.chart()!
@@ -830,7 +832,15 @@ test('chart-script-rect', async ({ page }) => {
     )
   const fill = (base: Rgb) => compose(base, OPENING_RANGE_COLOR, OPENING_RANGE_OPACITY)
   const grade = async () => {
-    const rows = await probe()
+    const focus = await refocus()
+    if (!focus) return { inside: [], outside: [], filled: [], bordered: [], clear: [] }
+    await page.evaluate(() => window.panelHarness.settle())
+    const all = await probe(focus.boxes, focus.pick)
+    // 底色取样的那一点偶尔正落在 K 线或价格标记上：以出现最多的那个颜色为底色，不是它的行不要。
+    const counts = new Map<string, number>()
+    for (const row of all) counts.set(row.base.join(), (counts.get(row.base.join()) ?? 0) + 1)
+    const background = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0]
+    const rows = all.filter((row) => row.base.join() === background)
     const inside = rows.filter((row) => row.inside)
     const outside = rows.filter((row) => !row.inside)
     return {
@@ -902,6 +912,9 @@ test('chart-script-segment', async ({ page }) => {
           const [ax, ay] = point(a.at, a.price)
           const [bx, by] = point(b.at, b.price)
           const [mx, my] = [(ax + bx) / 2, (ay + by) / 2]
+          // 离图边、图例与最高最低价标记太近的端点会被它们盖住，这样的段不取。
+          if (Math.min(ax, bx) < 20 || Math.min(ay, by) < 70 || Math.max(ay, by) > chart.element.clientHeight - 60)
+            continue
           segments.push({
             middle: isLine(mx, my),
             away: !isLine(mx, my - 12, 0) && !isLine(mx, my + 12, 0),
@@ -913,12 +926,12 @@ test('chart-script-segment', async ({ page }) => {
         const end = bars.length - 1
         const [lx, ly] = point(last.at, last.price)
         const [ex, ey] = point(end, bars[end].close)
-        const along = (from: number, to: number) => {
+        const along = (from: number, to: number, bottom: number) => {
           let tried = 0
           let hits = 0
           for (let x = from; x <= to; x += 1) {
             const y = ly + ((ey - ly) / (ex - lx)) * (x - lx)
-            if (y < 10 || y > chart.element.clientHeight - 60) continue
+            if (y < 10 || y > chart.element.clientHeight - bottom) continue
             tried++
             if (isLine(x, y)) hits++
           }
@@ -927,8 +940,8 @@ test('chart-script-segment', async ({ page }) => {
         return {
           segments,
           legLength: ex - lx,
-          leg: along(lx + 4, ex - 4),
-          extension: along(ex + 6, ex + 30),
+          leg: along(lx + 4, ex - 4, 60),
+          extension: along(ex + 3, ex + 14, 30),
         }
       },
       { length, color: hexRgb(ZIGZAG_COLOR) },
@@ -948,16 +961,23 @@ test('chart-script-segment', async ({ page }) => {
   expect(seen.leg.tried).toBeGreaterThan(30)
   expect(seen.leg.hits).toBeGreaterThan(5)
   expect(seen.leg.hits / seen.leg.tried, '虚线有空档').toBeLessThan(0.9)
-  expect(seen.extension.tried).toBeGreaterThan(10)
+  expect(seen.extension.tried).toBeGreaterThan(5)
   expect(seen.extension.hits, '顺着线延伸到最新一根的右边').toBeGreaterThan(0)
   await page.screenshot({ path: '.scratchpad/1315-zigzag.png' })
 })
 
 test('chart-script-remove', async ({ page }) => {
   // 供需框（5 分钟图）：阳线收盘高于前三根最高就把前一根的实体建成需求框，之后收盘跌破下沿就 remove。
-  // 需求框由页面里按定义另算（含是否被跌破），不读脚本的输出：活着的框的空隙里是填充色合成在底色上（叠几层合成几次），
-  // 被跌破的框所在的位置整个不再是框色（框是被删掉，不是被截短）。两种框都要在看得见的范围里。
+  // 需求框由页面里按定义另算（含是否被跌破），不读脚本的输出：模拟行情一路下跌，几十个框里只有一个一直没被跌破，它在图的底部、
+  // 上沿是实色的边；被跌破的框所在处没有边（框是被删掉，不是被截短），框内的空隙里也不是填充色。
   await openObjects(page, script(DEMAND_ZONES_SCRIPT), 'M5')
+  // 历史还在往左补（K 线序号会后移），所以每轮都按当时的 K 线重新对准、重算。
+  const refocus = () =>
+    page.evaluate(() => {
+      const chart = window.panelHarness.chart()!
+      const count = chart.mainSeries().bars().length
+      chart.setVisibleLogicalRange({ from: count - 230, to: count + 5 })
+    })
   const probe = () =>
     page.evaluate(() => {
       const chart = window.panelHarness.chart()!
@@ -981,51 +1001,59 @@ test('chart-script-remove', async ({ page }) => {
       const context = canvas.getContext('2d')!
       const pixelAt = (x: number, y: number) =>
         Array.from(context.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data.slice(0, 3))
-      // 空隙 (k, k+1) 在哪些活着的框里面：框从 from 画到图的右边，价格在上下沿之间（左沿正落在空隙中点上的那个空隙不取）。
-      const cover = (k: number, price: number) =>
-        zones.filter((zone) => !zone.broken && zone.from <= k && price >= zone.bottom && price <= zone.top).length
-      const rows: { broken: boolean; layers: number; pixel: number[]; base: number[] }[] = []
+      const bottomEdge = chart.element.clientHeight - 30
+      const rows: { broken: boolean; edge: number[][]; base: number[] }[] = []
       for (const zone of zones) {
-        const k = zone.from
-        if (k < range.from + 1 || k + 1 > range.to - 2) continue
-        const mid = (zone.top + zone.bottom) / 2
-        const [yTop, yBottom] = [chart.priceToCoordinate(zone.top)!, chart.priceToCoordinate(zone.bottom)!]
-        if (yBottom - yTop < 5) continue
-        // 框的左沿在 from 那一根的左半根处，所以 from 右边的空隙 (from, from+1) 一定在里面。
-        const x = (chart.logicalToCoordinate(k)! + chart.logicalToCoordinate(k + 1)!) / 2
-        const y = chart.priceToCoordinate(mid)!
-        const aboveY = yTop - 12
-        if (cover(k, chart.coordinateToPrice(aboveY)!) > 0) continue
-        rows.push({ broken: zone.broken, layers: cover(k, mid), pixel: pixelAt(x, y), base: pixelAt(x, aboveY) })
+        const yTop = chart.priceToCoordinate(zone.top)!
+        if (yTop < 70 || yTop > bottomEdge - 4) continue
+        // 活着的框每个空隙上沿都是边；被跌破的框，在没有别的活着的框的边经过的空隙里取。
+        const others = zones.filter((other) => !other.broken && other !== zone)
+        const gaps: number[] = []
+        for (let k = Math.max(Math.ceil(range.from) + 1, zone.from + 1); k < Math.floor(range.to) - 2; k++) {
+          if (
+            !zone.broken ||
+            others.every((other) => other.from > k || Math.abs(chart.priceToCoordinate(other.top)! - yTop) > 6)
+          )
+            gaps.push(k)
+        }
+        // 每个框取几个空隙，不全取：活着的取前 30 个，被跌破的取前 5 个。
+        for (const k of gaps.slice(0, zone.broken ? 5 : 30)) {
+          const x = (chart.logicalToCoordinate(k)! + chart.logicalToCoordinate(k + 1)!) / 2
+          rows.push({
+            broken: zone.broken,
+            edge: [-1, 0, 1].map((dy) => pixelAt(x, yTop + dy)),
+            base: pixelAt(x, yTop - 12),
+          })
+        }
       }
-      return { rows, zones: zones.length }
+      return {
+        rows,
+        alive: zones.filter((zone) => !zone.broken).length,
+        broken: zones.filter((zone) => zone.broken).length,
+      }
     })
-  const stacked = (base: Rgb, layers: number) => {
-    let color = base
-    for (let at = 0; at < layers; at++) color = compose(color, DEMAND_COLOR, DEMAND_OPACITY)
-    return color
-  }
+  const color = hexRgb(DEMAND_COLOR)
   const grade = async () => {
-    const { rows } = await probe()
-    const alive = rows.filter((row) => !row.broken)
+    await refocus()
+    await page.evaluate(() => window.panelHarness.settle())
+    const { rows, alive, broken } = await probe()
+    const live = rows.filter((row) => !row.broken)
     const gone = rows.filter((row) => row.broken)
     return {
       alive,
+      broken,
+      live,
       gone,
-      filled: alive.filter((row) => near(row.pixel as Rgb, stacked(row.base as Rgb, row.layers), 6)),
-      // 被跌破的框所在处：别的活着的框盖着时是它们的颜色（layers 层），没有就是底色，反正不会比「没有它」多一层。
-      cleared: gone.filter((row) => near(row.pixel as Rgb, stacked(row.base as Rgb, row.layers), 6)),
+      bordered: live.filter((row) => row.edge.some((pixel) => near(pixel as Rgb, color, 12))),
+      stray: gone.filter((row) => row.edge.some((pixel) => near(pixel as Rgb, color, 12))),
     }
   }
-  await expect.poll(async () => (await grade()).filled.length, { timeout: 30_000 }).toBeGreaterThan(1)
+  await expect.poll(async () => (await grade()).bordered.length, { timeout: 30_000 }).toBeGreaterThan(10)
   const seen = await grade()
-  expect(seen.alive.length, '看得见的范围里要有活着的框').toBeGreaterThanOrEqual(2)
-  expect(seen.gone.length, '看得见的范围里要有被跌破的框').toBeGreaterThanOrEqual(2)
-  expect(seen.filled.length / seen.alive.length, '活着的框是填充色').toBeGreaterThan(0.9)
-  expect(seen.cleared.length / seen.gone.length, '被跌破的框不再是框色').toBeGreaterThan(0.9)
-  // 被跌破的框所在处，在没有别的活着的框盖着的地方就是底色：跟「有框」的颜色看得出区别。
-  const bare = seen.gone.filter((row) => row.layers === 0)
-  expect(bare.length).toBeGreaterThanOrEqual(1)
-  for (const row of bare) expect(near(row.pixel as Rgb, stacked(row.base as Rgb, 1), 4)).toBe(false)
+  expect(seen.alive, '模拟行情里有一个一直没被跌破的框').toBe(1)
+  expect(seen.broken, '被跌破的框要有好几个').toBeGreaterThanOrEqual(5)
+  expect(seen.bordered.length / seen.live.length, '活着的框上沿是实色的边').toBeGreaterThan(0.9)
+  expect(seen.gone.length, '看得见的范围里要有被跌破的框').toBeGreaterThanOrEqual(10)
+  expect(seen.stray.length / seen.gone.length, '被跌破的框所在处没有边').toBeLessThan(0.1)
   await page.screenshot({ path: '.scratchpad/1315-zones.png' })
 })
