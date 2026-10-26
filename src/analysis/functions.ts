@@ -12,8 +12,11 @@ import {
 } from '@a2ui/web_core/v1_0'
 import { z } from 'zod'
 import type { DatasetProvider, DataSource } from '../connections/sources'
+import { datasetSource, registerSources, sourcesOf } from './cite-source'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
 import { isUnavailable, unavailable, type Unavailable } from './format'
+import { rowsOf, type Table } from './tables'
+import { checkSteps } from './transform-steps'
 
 // 分析组件的平台函数（决策记录 0011）：组件里显示的数只从这里来。
 // - 取数的函数返回 signal，跟着行情更新；用传进来的 abortSignal 退订（参数变了、组件删了都会中止）。
@@ -32,10 +35,21 @@ export type AnalysisEnv = {
   link: (symbol: string) => void
   /** 现在由哪个连接提供这个数据集（#442）；没有是 null。 */
   dataset: (id: string) => DatasetProvider | null
+  /** 来源角标的「打开原表」（#1069）：在旁边开一个只含这张表的分析组件面板，参数是产出这个数的那次 query 的。没给就不画这个动作。 */
+  openTable?: OpenTable
 }
+
+/** 打开原表：数据集编号 + 那一次的参数；开不成回原因。 */
+export type OpenTable = (
+  dataset: string,
+  params: Readonly<Record<string, unknown>>,
+) => { ok: true } | { ok: false; message: string }
 
 /** query 的结果：数据集的字段说明加上取到的表（百分数已换成小数）。 */
 export type QueryResult = DatasetTable & { name: string; fields: readonly DatasetField[] }
+
+/** field 的 cite 参数（平台填的键）：数据模型 /cite 下的名字。 */
+export const CITE_KEY = /^c\d{1,4}$/
 
 /** 取 K 线时最多要几根：再多就是拿分析组件当数据导出了。 */
 export const MAX_BARS = 2000
@@ -341,12 +355,12 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
           .query(dataset, params, controller.signal)
           .then((table) => {
             if (controller.signal.aborted) return
-            setValue(out, {
-              ...table,
-              name: spec.name,
-              fields,
-              rows: table.rows.map((row) => ratioRow(row, spec.fields)),
-            })
+            // 来源登记在这一次的 rows 上，field 取数时读它：角标写的就是产出这个数的这一次（cite-source.ts）。
+            const rows = registerSources(
+              table.rows.map((row) => ratioRow(row, spec.fields)),
+              [datasetSource(spec, table, params)],
+            )
+            setValue(out, { ...table, name: spec.name, fields, rows })
             again()
           })
           .catch((error: unknown) => {
@@ -372,6 +386,75 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
     },
   )
 
+  const transform = createFunctionImplementation(
+    {
+      name: 'transform',
+      returnType: 'object',
+      description:
+        '表进表出的变换：input 是别的函数的输出（query 的表、stats 的行，或 closes 这样的一列数——转成 { i, value } 行）；steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot。表达式写 datum.列名，只许数学、字符串、日期函数和 if。params 写 { "path": "/params" }，表达式里按名字用输入控件的值。结果给 Table、Plot、field 用。',
+      schema: z.object({
+        input: DynamicValueSchema.optional(),
+        steps: DynamicValueSchema.optional(),
+        params: DynamicValueSchema.optional(),
+      }),
+    },
+    (args, _context, abort) => {
+      const out = pending<Table | Unavailable>()
+      const rows = rowsOf(args.input)
+      if (rows === undefined) return out
+      if (isUnavailable(rows)) {
+        setValue(out, rows)
+        return out
+      }
+      const problems = checkSteps(args.steps, '/steps')
+      if (problems.length > 0) {
+        setValue(out, unavailable(`变换步骤不合规：${problems[0]}`))
+        return out
+      }
+      // 建组件时 A2UI 先求值一遍再中止（见文件头）：等一个微任务，没中止才跑。
+      queueMicrotask(() => {
+        if (abort?.aborted) return
+        import('./vega/run-transform')
+          .then(({ runTransform }) => runTransform(rows, args.steps as unknown[], args.params))
+          .then((table) => {
+            if (abort?.aborted) return
+            const sources = sourcesOf(args.input)
+            if (sources.length > 0) registerSources(table.rows, sources)
+            setValue(out, table)
+          })
+          .catch((error: unknown) => {
+            if (!abort?.aborted) setValue(out, unavailable(`变换失败：${reasonText(error)}`))
+          })
+      })
+      return out
+    },
+  )
+
+  const field = createFunctionImplementation(
+    {
+      name: 'field',
+      returnType: 'any',
+      description:
+        '从一张表里取一个值（数或文字），给 Readout、Headline 用：table 是 transform、query 等给出的表，column 是列名，row 是第几行（从 0 起，负数从末尾数，默认 0）。',
+      schema: z.object({
+        table: DynamicValueSchema.optional(),
+        column: DynamicStringSchema,
+        row: DynamicNumberSchema.optional(),
+        cite: z.string().regex(CITE_KEY).optional().describe('平台自己填（Readout、Headline 写了 cite 时），不要写'),
+      }),
+    },
+    (args, context) => {
+      const rows = rowsOf(args.table)
+      // 来源和这个值同一次算出：从同一张表读，写进 /cite/<键> 给 Headline、Readout 的角标读（cite-source.ts）。
+      if (args.cite !== undefined)
+        context.set(`/cite/${args.cite}`, rows === undefined || isUnavailable(rows) ? null : sourcesOf(rows))
+      if (rows === undefined || isUnavailable(rows)) return absent(rows as unknown as number | undefined)
+      const index = typeof args.row === 'number' && Number.isInteger(args.row) ? args.row : 0
+      const value = rows.at(index)?.[text(args.column)]
+      return absent(typeof value === 'number' || typeof value === 'string' ? value : null)
+    },
+  )
+
   const link = createFunctionImplementation(
     {
       name: 'link',
@@ -387,5 +470,5 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
     },
   )
 
-  return [quote, closes, stats, query, returns, vol, drawdown, corr, last, change, link]
+  return [quote, closes, stats, query, returns, vol, drawdown, corr, last, change, transform, field, link]
 }

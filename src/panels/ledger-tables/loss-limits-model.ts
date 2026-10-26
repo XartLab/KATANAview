@@ -7,11 +7,11 @@ import {
   type Limit,
   type LimitKind,
   type PendingChange,
-} from '@katanaview/execution'
+} from '../../execution/risk'
 import { dec, formatAmount, formatMoneyAmount, type Account } from '@katanaview/ledger'
 import { formatHourMinute } from '../../time/format'
 
-// 亏损限额面板的行（决策记录 0021，#338）：把 Gateway 给的一个账户的风险视图变成屏幕上的字。纯函数，不碰界面。
+// 亏损限额面板的行（决策记录 0021，#338）：把服务推来的一个账户的风险视图变成屏幕上的字。纯函数，不碰界面。
 // 设计卡 LossLimits 的列：限额 · 使用度条 · 当前 · 触发动作 · 状态。我们只有账户级、按日的限额，所以没有周期切换、策略 / 全局两种对象。
 
 export const ACTION_NAMES = { notify: '仅通知', reduceOnly: '只许减仓', lock: '锁定' } as const
@@ -153,11 +153,11 @@ const LOCK_STATE = { reduceOnly: '只许减仓', lock: '已锁定' } as const
 
 /** 今天的盈亏一行字（还没设限额的账户也看得到：日亏限额拿它比）。 */
 export function todayText(view: AccountRiskView, account: Pick<Account, 'currency'>): string {
-  const { pnl, tradeCount } = view.evaluation
-  const base = `今日 ${formatMoneyAmount(pnl.total.toFixed(), account.currency)} ${account.currency}（估算）· 开仓 ${tradeCount} 笔`
+  const { pnl, tradeCount, missingPrices, otherCurrency } = view.evaluation.today
+  const base = `今日 ${formatMoneyAmount(pnl, account.currency)} ${account.currency}（估算）· 开仓 ${tradeCount} 笔`
   const notes = [
-    pnl.missingPrices > 0 ? `${pnl.missingPrices} 个新仓缺行情，浮动没算` : null,
-    pnl.otherCurrency > 0 ? `${pnl.otherCurrency} 项不是 ${account.currency}，没算（没有汇率）` : null,
+    missingPrices > 0 ? `${missingPrices} 个新仓缺行情，浮动没算` : null,
+    otherCurrency > 0 ? `${otherCurrency} 项不是 ${account.currency}，没算（没有汇率）` : null,
   ].filter((note) => note !== null)
   return notes.length > 0 ? `${base} · ${notes.join('；')}` : base
 }

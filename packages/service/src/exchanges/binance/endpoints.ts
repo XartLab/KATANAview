@@ -83,6 +83,8 @@ export const weights = {
   /** 全部品种一次：现货 80，U 本位 40（待核对）。 */
   ticker24hrAll: (product: BinanceProduct) => (product === 'spot' ? 80 : 40),
   openInterest: 1,
+  /** U 本位 premiumIndex 不带 symbol（全部品种）：10（待核对，同上）。 */
+  premiumIndexAll: 10,
 } as const
 
 /** 没读到 exchangeInfo 的 rateLimits 之前先按这个：每分钟的权重上限（现货 6000、U 本位 2400，2026-10-17 在真接口上量到的）。 */

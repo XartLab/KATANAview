@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Indicator scripts can draw shaped, labelled markers.** A marker in a script indicator can now be a triangle, arrow, square, diamond, cross or a text label, placed at the price, above the bar''s high or below its low, and can carry text such as a pattern name or the value itself (for example a pivot high labelled with its price). A script can also set how many decimals its value is shown with.'
+time: 2026-10-26T19:03:23.242323724+08:00

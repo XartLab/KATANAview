@@ -45,7 +45,7 @@
 | [0026](./0026-perpetual-margin-and-leverage-in-the-gateway.md) | 永续合约的保证金模式和杠杆在执行层：设置记在账户上，改动只经 Gateway，下单按可用保证金校验 | 已采纳 |
 | [0027](./0027-trips-are-derived-reviews-are-ledger-records.md) | 「一笔交易」从成交派生、不落盘；人写的复盘与错误类型是台账的两类新记录 | 已采纳 |
 | [0028](./0028-one-window-one-workspace.md) | 多窗口：一个窗口一个工作区，存档按工作区合并，联动跨窗口 | 已采纳 |
-| [0029](./0029-gateway-lock-and-risk-live-in-the-service.md) | 执行网关、交易锁、风控和场所都在本机服务里，前端只发下单意图 | 提议中 |
+| [0029](./0029-gateway-lock-and-risk-live-in-the-service.md) | 执行网关、交易锁、风控和场所都在本机服务里，前端只发下单意图 | 已采纳 |
 | [0030](./0030-data-panels-are-analysis-tools.md) | 只读展示数据的面板做成分析工具：数据集契约、视图目录、联动通道 | 已采纳 |
 | [0031](./0031-replay-real-history-through-the-service.md) | 回放真实历史：交易所的历史经本机服务按回放时钟放出来 | 已采纳 |
 | [0032](./0032-replay-fills-estimated-from-bars.md) | 回放里没有逐笔的那一段，按已收盘的 K 线估算成交 | 已采纳 |
@@ -55,3 +55,4 @@
 | [0036](./0036-indicator-scripts-compile-to-wasm.md) | 指标脚本编译成 WASM，按根推进，只碰得到递进去的数 | 已采纳 |
 | [0037](./0037-workbench-is-a-host.md) | 工作台是宿主：照 Tern 的产品理念定 Agent 与扩展的位置；界面类的「先问」改成试穿 | 已采纳 |
 | [0038](./0038-agents-are-deployed-separately-and-connect-by-protocol.md) | Agent 接入：OpenAlice 原样用、不改不 fork；工具经 Agent CLI 自己的用户级 MCP 进去；我们只做一层薄的连接 | 已采纳 |
+| [0039](./0039-analysis-grammar-vega-lite-subset.md) | 分析组件加一套语法：Vega-Lite 子集的变换与图，Agent 可以写声明式表达式（试行，MVP 后复核） | 试行 |

@@ -6,7 +6,7 @@
 //
 // 给什么、不给什么（能力声明，缺的写原因）：
 //   给：品种目录与 24 小时行情、历史与实时 K 线（周期不全的由 withResample 合成）、逐笔（归集成交）、实时盘口（快照 + 差量对齐）、
-//       永续的资金费率与持仓量（走 Quote24h，进自选的资金费率、持仓量列）。
+//       永续的资金费率与持仓量（走 Quote24h，进自选的资金费率、持仓量列）；数据集 crypto.tickers（全市场 24 小时行情，筛选器用，tickers.ts）。
 //       成交前后的买一卖一（#369）：实时逐笔同时订 bookTicker 拼出 before / after，历史笔与重连补来的笔不带（top-of-book.ts）。
 //       永续的强平（#369）：实时 forceOrder 流；币安没有公开的强平历史接口，从连上那一刻开始记、不回补（liquidations.ts）。
 //       现货没有强平（币安只有永续有这条流），现货品种订强平会得到「没有」的状态，不拿别的凑。
@@ -15,7 +15,15 @@
 // （币安 USDⓈ-M 的 aggTrades 文档写明只能查最近 48 小时，#394 调研 2026-10-18 读，待在真接口上核对），更早的回放里没有逐笔、明说原因。
 
 import { withHistoryCache, withHistoryReplay, withResample, type HistoryCache } from '@katanaview/market'
-import { CAPABILITY_IDS, type Capability, type ReplayHistory, type SourceInfo } from '@katanaview/market/wire'
+import {
+  CAPABILITY_IDS,
+  CRYPTO_TICKERS,
+  describeDataset,
+  WireError,
+  type Capability,
+  type ReplayHistory,
+  type SourceInfo,
+} from '@katanaview/market/wire'
 import type { SourceAdapter } from '../../sources.ts'
 import { createBars } from './bars.ts'
 import { createCatalog } from './catalog.ts'
@@ -24,6 +32,7 @@ import { createLiquidations } from './liquidations.ts'
 import { nativeIntervals } from './endpoints.ts'
 import { BINANCE_TUNING, createMarket, type MarketOptions } from './market.ts'
 import { createQuotes } from './quotes.ts'
+import { createTickers, TICKERS_TTL_MS } from './tickers.ts'
 import { createTrades } from './trades.ts'
 import { FIRST_TIME, parseRef, VENUE } from './symbols.ts'
 
@@ -76,6 +85,16 @@ export function binanceInfo(): SourceInfo {
     state: 'ready',
     capabilities,
     replayHistory: REPLAY_HISTORY,
+    datasets: [
+      describeDataset(CRYPTO_TICKERS, {
+        refresh: { kind: 'interval', seconds: TICKERS_TTL_MS / 1000 },
+        origin: {
+          provider: BINANCE_SOURCE_ID,
+          official: true,
+          note: 'Binance public REST: spot and USD-M ticker/24hr, USD-M premiumIndex',
+        },
+      }),
+    ],
   }
 }
 
@@ -91,6 +110,7 @@ export function binanceAdapter(options: MarketOptions & { historyCache?: History
   const trades = createTrades(deps)
   const depth = createDepth(deps)
   const liquidations = createLiquidations({ markets, known, log })
+  const tickers = createTickers(markets, catalog)
   const info = binanceInfo()
 
   // 整个连接器共用同一套连接与限频（限频按 IP 算，不按时钟或连接分），所以数据源对象不依赖传进来的时钟：币安没有回放能力，用的总是墙钟。
@@ -120,6 +140,10 @@ export function binanceAdapter(options: MarketOptions & { historyCache?: History
       return { instruments, quotes: board }
     },
     subscribeQuotes: quotes.subscribe,
+    query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
+      if (dataset !== CRYPTO_TICKERS.id) throw new WireError('not_found', `币安没有数据集 ${dataset}`)
+      return tickers(params, signal)
+    },
   }
   // 回放取过的历史存在块缓存里（给了才有，#394 PR 5）：同一段第二次回放不再发请求；缓存在回放截断之内、数据源之外。
   const history = options.historyCache

@@ -5,6 +5,24 @@ import { defineConfig } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
 
+const TEST_FILES = ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts']
+const ISOLATED = [
+  ...[
+    'packages/service',
+    'src/connections',
+    'src/execution',
+    'src/panels/chart',
+    'src/panels/loss-limits',
+    'src/panels/risk-board',
+  ].flatMap((dir) => [`${dir}/**/*.test.ts`, `${dir}/**/*.test.tsx`]),
+  // workspace 与 shell 里只有这几个文件在共用 worker 里红（全局单例与 vi.mock 的状态），其余不隔离。
+  'src/analysis/script/study-rerun.test.ts',
+  'src/workspace/alert-monitor.test.ts',
+  'src/workspace/log-writes.test.ts',
+  'src/workspace/store.test.ts',
+  'src/shell/DatasetSourcesPane.test.tsx',
+]
+
 export default defineConfig({
   // 版本号注入（scripts/app-version-define.ts）。
   define: appVersionDefine,
@@ -20,7 +38,15 @@ export default defineConfig({
   worker: { format: 'es', plugins: () => [lingui({ macroTransform: true })] },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts'],
+    // 单测分两个 project（#1008）：shared 不隔离（同一个 worker 里的文件共用已加载的模块，省掉重复求值），
+    // isolated 每个文件各用一个全新的环境。ISOLATED 里的文件靠模块级单例、vi.mock、定时器或端口，在共用 worker 里会被别的文件的状态带红。
+    projects: [
+      {
+        extends: true,
+        test: { name: 'shared', isolate: false, include: TEST_FILES, exclude: ISOLATED },
+      },
+      { extends: true, test: { name: 'isolated', include: ISOLATED } },
+    ],
     // 转换好的模块存进 node_modules/.vitest-cache，再跑时不重新转换（重装依赖时随 node_modules 一起清掉）。
     // 2026-10-22 在 4 核机器上实测：单测从约 100 s 到约 95 s，转换耗时占比 9% → 3%。
     fsModuleCache: true,

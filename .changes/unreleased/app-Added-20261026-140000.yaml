@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Sync drawings across charts.** The drawing bar has a Sync drawings menu: Off (the default) keeps drawings on the chart they were drawn on, Sync in layout shares them between every chart of the same symbol in the workspace, and Sync globally shares them with every workspace that also syncs globally. Turning sync on merges the drawings the charts already had, so nothing is lost, and turning it off leaves each chart with its own copy. The link group menu no longer has a Drawings sync item, and a saved workspace that had it switched on opens with drawing sync off.'
+time: 2026-10-26T14:00:00Z

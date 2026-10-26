@@ -28,3 +28,25 @@ export async function copyText(
     return { ok: false, message: `价格没复制：${denied ? '浏览器没有给剪贴板权限' : '写剪贴板出错了'}` }
   }
 }
+
+/**
+ * 把一张 PNG 写进剪贴板（截图的「复制图片」，照 TradingView 截图菜单的 Copy image）。浏览器没有图片剪贴板
+ * （没有 clipboard.write 或 ClipboardItem）、不给权限时返回原因，提示改用下载。
+ */
+export async function copyImage(
+  image: Blob,
+  clipboard: Pick<Clipboard, 'write'> | null = typeof navigator === 'undefined' ? null : (navigator.clipboard ?? null),
+): Promise<CopyResult> {
+  if (!clipboard || typeof clipboard.write !== 'function' || typeof ClipboardItem === 'undefined')
+    return { ok: false, message: '图片没复制：这个浏览器不能往剪贴板写图片，请用「下载图片」' }
+  try {
+    await clipboard.write([new ClipboardItem({ [image.type]: image })])
+    return { ok: true }
+  } catch (error) {
+    const denied = error instanceof DOMException && error.name === 'NotAllowedError'
+    return {
+      ok: false,
+      message: `图片没复制：${denied ? '浏览器没有给剪贴板权限' : '写剪贴板出错了'}，请用「下载图片」`,
+    }
+  }
+}

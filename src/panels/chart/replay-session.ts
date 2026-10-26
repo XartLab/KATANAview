@@ -115,7 +115,7 @@ export function exitReplay(ctx: PanelContext): void {
  */
 export function jumpToRealtime(ctx: PanelContext, host: PanelHost): void {
   const account = host.execution.replayAccount()
-  if (account) host.execution.finishReplayAccount(account.id)
+  if (account) void host.execution.finishReplayAccount(account.id)
   if (currentReplay()?.owner === ctx.instance.id) ctx.dispatch({ type: 'replaySession', session: null })
   setReplay(null)
   setMode(null)
@@ -325,5 +325,5 @@ function resumeTrading(host: PanelHost, save: ReplaySave): void {
         account.replay.start === save.start &&
         account.replay.lastTime <= save.time,
     )
-  if (match) host.execution.resumeReplayAccount(match.id)
+  if (match) void host.execution.resumeReplayAccount(match.id)
 }

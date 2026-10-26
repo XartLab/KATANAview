@@ -18,7 +18,14 @@ export function ObjectTreeDialog({ ctx, open, onClose }: { ctx: PanelContext; op
   const { instance } = ctx
   const drawings = useLiveDrawings(instance.id)
   const rows = objectRows(instance.symbol, timeframeLabel(ctx), instance.config.layers, drawings)
-  const handlers = useMemo(() => objectTreeHandlers(ctx.dispatch, drawingOps(instance.id)), [ctx.dispatch, instance.id])
+  const handlers = useMemo(
+    () => ({
+      ...objectTreeHandlers(ctx.dispatch, drawingOps(instance.id)),
+      // 设置窗是图表自己的对话框：这一个关掉，换那一个。
+      onSettings: (row: { id: string }) => ctx.openPanelDialog('drawingSettings', { id: row.id }),
+    }),
+    [ctx, instance.id],
+  )
   return (
     <ConsoleDialog
       open={open}

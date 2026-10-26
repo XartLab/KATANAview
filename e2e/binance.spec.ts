@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { createFakeBinance, type FakeBinance } from '../packages/service/src/dev/fake-binance.ts'
@@ -31,11 +32,15 @@ const TUNING = {
 
 let service: TestService | null = null
 let fake: FakeBinance | null = null
+// 回放交易在服务里（决策记录 0029）：主范围要有数据目录才有交易模块。
+let dataDir: string | null = null
 test.afterEach(async () => {
   await service?.stop('SIGKILL')
   service = null
   await fake?.close()
   fake = null
+  if (dataDir) rmSync(dataDir, { recursive: true, force: true })
+  dataDir = null
 })
 
 /** 合成的历史：从 BASE（现在往前 minutes 分钟）起每分钟一根；交易所「现在」走到 latest.time 这一根。 */
@@ -88,7 +93,11 @@ async function start(now = Date.now()) {
   // 永续：60 小时的 1 分钟线（比逐笔能取的 48 小时更早，回放到那里只能按 K 线估算）。
   const perp = history(now, 60 * 60)
   exchange.on('perp', '/fapi/v1/klines', klinesOf(perp))
-  service = await startService({ KATANA_BINANCE: JSON.stringify({ endpoints: exchange.endpoints, tuning: TUNING }) })
+  dataDir = mkdtempSync(join(tmpdir(), 'katana-e2e-'))
+  service = await startService({
+    KATANA_BINANCE: JSON.stringify({ endpoints: exchange.endpoints, tuning: TUNING }),
+    KATANA_DATA_DIR: dataDir,
+  })
   return { exchange, ...synthetic, perp }
 }
 
@@ -289,11 +298,14 @@ test('回放币安永续 48 小时以前（#394）：没有逐笔，回放交易
 
   // 市价买 0.1：提交那一刻正在走的那一根不参与，按下一根（开盘不早于提交时刻）的开盘价成交。
   // 假币安每根的开盘价 = 收盘价 − 1，量 1.5（四个路径点各 0.375，一个点就够）。
-  await page.evaluate((id) => {
-    const result = window.panelHarness.execution.place(
-      { account: id, instrument: 'BTCUSDT.P@binance', side: 'buy', type: 'market', qty: '0.1' },
-      'ui',
-    )
+  await page.evaluate(async (id) => {
+    const result = await window.panelHarness.execution.place({
+      account: id,
+      instrument: 'BTCUSDT.P@binance',
+      side: 'buy',
+      type: 'market',
+      qty: '0.1',
+    })
     if (!result.ok) throw new Error(result.message)
   }, account[0].id)
   type Row = { side: string; qty: string; price: string; time: number }
@@ -387,8 +399,12 @@ test('下单面板（#394）：按 K 线估算的回放账户在买卖按钮上�
   await expect
     .poll(() => page.evaluate((ref) => window.panelHarness.execution.replayFidelity(ref), PERP), { timeout: 20_000 })
     .toBe('bar')
-  await page.evaluate((ref) => {
-    const result = window.panelHarness.execution.openReplayAccount({ name: '回放', currency: 'USDT', instrument: ref })
+  await page.evaluate(async (ref) => {
+    const result = await window.panelHarness.execution.openReplayAccount({
+      name: '回放',
+      currency: 'USDT',
+      instrument: ref,
+    })
     if (!result.ok) throw new Error(result.message)
   }, PERP)
   const badge = pane.locator('.kc-ot .kc-rt-estimate')

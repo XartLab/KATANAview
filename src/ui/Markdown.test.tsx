@@ -32,4 +32,12 @@ describe('Agent 回话的 Markdown', () => {
     expect(renderMarkdown('[坏](javascript:alert(1))')).not.toContain('<a')
     expect(renderMarkdown('[本地](/api/secret)')).not.toContain('<a')
   })
+
+  it('占位符的位置留一个槽（角标画在里面）；序号超出槽数的当没有', () => {
+    const html = renderMarkdown('涨停 58 家\uE0000\uE001，**加粗**\uE0001\uE001。', 2)
+    expect(html).toContain('58 家<span class="k-md-slot" data-slot="0"></span>，')
+    expect(html).toContain('<strong>加粗</strong><span class="k-md-slot" data-slot="1"></span>。')
+    expect(renderMarkdown('甲\uE0005\uE001乙', 1)).toBe('<p>甲乙</p>\n')
+    expect(renderMarkdown('甲\uE0000\uE001乙')).toBe('<p>甲乙</p>\n')
+  })
 })
