@@ -164,7 +164,13 @@ test('chart-drawing-text-blur', async ({ page }) => {
 // 表格（#1038）：落一个 3×3 的表，点已选中表格的一格编辑，Tab 换格，上方的小按钮增删行列。
 // 表格文字默认 #dbdbdb，画在主层画布上；存档里的单元格从面板收到的 drawings 动作里读。
 
-type Saved = { kind: string; text?: string; style: { tableCells?: string[][] }; image?: { name: string } }
+type Saved = {
+  kind: string
+  points?: unknown[]
+  text?: string
+  style: { tableCells?: string[][] }
+  image?: { name: string }
+}
 const saved = (page: Page) =>
   page.evaluate(() => {
     const last = window.panelHarness.actions.filter((action) => action.type === 'drawings').at(-1)
@@ -333,11 +339,45 @@ const changed = (page: Page) =>
     return count
   })
 
-// 用例按引擎的种类来，不按清单来：点几下就落的种类（不是手绘、变长折线、文字，也不是图片、表格）每种一个用例，
-// 到绘图栏里按 kind 找这个工具；清单里少了哪种，对应的用例就红。font-icon 要先在图标选择器里选图标，留给 #1041。
+// 用例按引擎的种类来，不按清单来：能在绘图栏里画的种类每种一个用例（点几下就落的、按住画的画笔类、双击结束的折线类），
+// 到绘图栏里按 kind 找这个工具；清单里少了哪种，对应的用例就红。文字类、图片、表格各有专门的用例，font-icon 要先在图标选择器里选图标，留给 #1041。
 const rail = [...DRAWING_GROUPS, MEASURE_GROUP]
 const needsMore = (spec: (typeof OVERLAY_SPECS)[DrawingKind]) =>
-  spec.variableLength || spec.freehand || spec.textEditable || ['image', 'table', 'font-icon'].includes(spec.kind)
+  spec.textEditable || ['image', 'table', 'font-icon'].includes(spec.kind)
+/** 画笔类按住拖过这么多个点；变长的先逐点单击这么多个点，再在最后一个点的旁边双击结束（#1056）。 */
+const STROKE_POINTS = 4
+const CLICKED_POINTS = 3
+const DOUBLE_CLICK_AT = { x: 520, y: 200 }
+
+/** 按这种工具的手势在图上画一笔：返回摆过的点（含双击的那一点）。 */
+async function gesture(page: Page, spec: (typeof OVERLAY_SPECS)[DrawingKind]) {
+  if (spec.freehand) {
+    const points = placements(STROKE_POINTS)
+    const box = (await page.locator('.kc-live-chart').boundingBox())!
+    await page.mouse.move(box.x + points[0].x, box.y + points[0].y)
+    await page.mouse.down()
+    for (const point of points.slice(1)) await page.mouse.move(box.x + point.x, box.y + point.y, { steps: 8 })
+    await page.mouse.up()
+    await steady(page)
+    return points
+  }
+  if (spec.variableLength) {
+    const points = placements(CLICKED_POINTS)
+    for (const point of points) await plotClick(page, point.x, point.y)
+    const box = (await page.locator('.kc-live-chart').boundingBox())!
+    await page.mouse.dblclick(box.x + DOUBLE_CLICK_AT.x, box.y + DOUBLE_CLICK_AT.y)
+    await steady(page)
+    return [...points, DOUBLE_CLICK_AT]
+  }
+  const points = placements(spec.pointCount)
+  for (const point of points) await plotClick(page, point.x, point.y)
+  return points
+}
+
+/** 拿起工具后图表上的落点提示：画笔类按住画，变长的双击结束，其余单击落点。 */
+const hintOf = (spec: (typeof OVERLAY_SPECS)[DrawingKind]) =>
+  spec.freehand ? '按住拖动画' : spec.variableLength ? '双击结束' : '单击图表落点'
+
 for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item))) {
   test(`chart-drawing-tool-${spec.kind}`, async ({ page }) => {
     const group = rail.find((item) => item.tools.some((candidate) => candidate.kind === spec.kind))
@@ -346,9 +386,13 @@ for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item
     if (!group || !tool) return
     await openChart(page, { showDrawingRail: true })
 
-    const points = placements(spec.pointCount)
-    const xs = points.map((point) => point.x)
-    const ys = points.map((point) => point.y)
+    const expected = spec.freehand
+      ? placements(STROKE_POINTS)
+      : spec.variableLength
+        ? [...placements(CLICKED_POINTS), DOUBLE_CLICK_AT]
+        : placements(spec.pointCount)
+    const xs = expected.map((point) => point.x)
+    const ys = expected.map((point) => point.y)
     await remember(page, {
       x0: Math.max(0, Math.min(...xs) - 50),
       y0: Math.max(0, Math.min(...ys) - 50),
@@ -362,10 +406,10 @@ for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item
       .hover()
     await page.getByRole('menuitem', { name: new RegExp(`^${escape(tool.name)}(\\s|$)`) }).click()
     await expect(page.getByRole('menu')).toHaveCount(0)
-    await expect(page.locator('.kc-chart-armed')).toContainText('单击图表落点')
-    for (const point of points) await plotClick(page, point.x, point.y)
+    await expect(page.locator('.kc-chart-armed')).toContainText(hintOf(spec))
+    await gesture(page, spec)
 
-    // 点够了工具自己放下；图上多了像素，对象树里多了一项。
+    // 画完工具自己放下；图上多了像素，对象树里多了一项。
     await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
     expect(await changed(page)).toBeGreaterThan(0)
     // 对象树（图表菜单里的「对象树…」）的绘图一栏里多了这一项。
@@ -376,6 +420,37 @@ for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item
     await expect(tree.getByRole('button', { name: tool.name, exact: true })).toHaveCount(1)
   })
 }
+
+// 按住画与双击结束的存档（#1056）：画笔拖出的笔迹是一串点，不是两个端点；折线逐点单击后双击才落下，落下的顶点数对得上，
+// 双击之前存档里还没有它。
+test('chart-drawing-brush-stroke', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true })
+  await page.getByRole('button', { name: /^形状：/ }).hover()
+  await page.getByRole('menuitem', { name: '画笔', exact: true }).click()
+  await gesture(page, OVERLAY_SPECS.brush)
+  const [stroke] = await saved(page)
+  expect(stroke.kind).toBe('brush')
+  expect(stroke.points?.length).toBeGreaterThan(STROKE_POINTS)
+  expect(await objectNames(page)).toEqual(['画笔'])
+})
+
+test('chart-drawing-polyline-double-click', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true })
+  await page.getByRole('button', { name: /^形状：/ }).hover()
+  await page.getByRole('menuitem', { name: '折线', exact: true }).click()
+  for (const point of placements(CLICKED_POINTS)) await plotClick(page, point.x, point.y)
+  // 双击之前只是预览，还没落下；提示还在。
+  await expect(page.locator('.kc-chart-armed')).toContainText('双击结束')
+  expect(await saved(page)).toEqual([])
+  const box = (await page.locator('.kc-live-chart').boundingBox())!
+  await page.mouse.dblclick(box.x + DOUBLE_CLICK_AT.x, box.y + DOUBLE_CLICK_AT.y)
+  await steady(page)
+  await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+  const [line] = await saved(page)
+  expect(line.kind).toBe('polyline')
+  expect(line.points).toHaveLength(CLICKED_POINTS + 1)
+  expect(await objectNames(page)).toEqual(['折线'])
+})
 
 // 选中绘图的编辑条（#1039，照 OpenTrader 的 SelectedToolbar）：画一条趋势线，画完它是选中的，编辑条出现；
 // 从颜色面板挑色块、从线宽菜单挑档位，画布上那条线的像素跟着变；删除后线没了、对象树少一项。
