@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { toastsToClose, type QueuedToast } from './toast-queue'
+import { resumeAfterPause, toastsToClose, type QueuedToast } from './toast-queue'
 
 const SECOND = 1000
 const T0 = 1_700_000_000_000
@@ -48,5 +48,22 @@ describe('弹出提示的去留', () => {
       { id: 'new', shownAt: T0 + 5 * SECOND, sticky: false },
     ]
     expect(toastsToClose(queue, T0 + 6 * SECOND, { max: 2, durationMs: 5 * SECOND })).toEqual(['old'])
+  })
+
+  it('5 秒的提示第 3 秒暂停到第 10 秒：续上剩下的 2 秒，第 11 秒还在，第 12 秒收起', () => {
+    const limits = { max: 3, durationMs: 5 * SECOND }
+    const queue = resumeAfterPause([{ id: 'a', shownAt: T0, sticky: false }], T0 + 3 * SECOND, T0 + 10 * SECOND)
+    expect(toastsToClose(queue, T0 + 11 * SECOND, limits)).toEqual([])
+    expect(toastsToClose(queue, T0 + 12 * SECOND, limits)).toEqual(['a'])
+  })
+
+  it('暂停中弹出的提示，暂停结束后从头算满时长', () => {
+    const queue = resumeAfterPause([{ id: 'a', shownAt: T0 + 5 * SECOND, sticky: false }], T0, T0 + 10 * SECOND)
+    expect(queue).toEqual([{ id: 'a', shownAt: T0 + 10 * SECOND, sticky: false }])
+  })
+
+  it('暂停时不按时长收，超出条数照样收', () => {
+    const queue = [1, 2, 3].map((n) => ({ id: String(n), shownAt: T0, sticky: false }))
+    expect(toastsToClose(queue, T0 + 60 * SECOND, { max: 2, durationMs: Infinity })).toEqual(['1'])
   })
 })

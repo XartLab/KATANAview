@@ -29,3 +29,11 @@ export function toastsToClose(toasts: readonly QueuedToast[], now: number, limit
   const overflow = new Set(left.slice(0, Math.max(0, left.length - limits.max)).map((toast) => toast.id))
   return toasts.filter((toast) => expired(toast) || overflow.has(toast.id)).map((toast) => toast.id)
 }
+
+/**
+ * 暂停（指针停着、焦点在里面、窗口没在前台）结束后续上剩下的时间：弹出时刻往后挪暂停了的那段，
+ * 暂停中弹出的从结束时起算满时长（照 Base UI toast 的 pauseTimers / resumeTimers）。
+ */
+export function resumeAfterPause(toasts: readonly QueuedToast[], pausedAt: number, now: number): QueuedToast[] {
+  return toasts.map((toast) => ({ ...toast, shownAt: toast.shownAt + now - Math.max(toast.shownAt, pausedAt) }))
+}

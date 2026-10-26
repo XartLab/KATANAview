@@ -2,11 +2,11 @@
 import { Toast } from '@base-ui/react/toast'
 import { useSelector } from '@tanstack/react-store'
 import { BellRing, X } from 'lucide-react'
-import { useEffect, useEffectEvent, useRef, type RefObject } from 'react'
+import { useEffect, useEffectEvent, useRef, type FocusEvent } from 'react'
 import { TOAST_MAX } from '../panels/kit/alert-prefs'
 import { alertText, alertTitle } from './alert-notify'
 import type { ConsoleController } from '../workspace/store'
-import { toastsToClose, type QueuedToast } from './toast-queue'
+import { resumeAfterPause, toastsToClose, type QueuedToast } from './toast-queue'
 import { useOkxAccount } from './use-okx-account'
 
 // 告警触发时的弹出提示（#40：界面弹出提示、播放声音）。照 TradingView 的告警弹窗：品种、条件、触发价，几秒后自己收起，
@@ -15,7 +15,7 @@ import { useOkxAccount } from './use-okx-account'
 // 「设置 › 告警」关了自动收起时告警的提示一直留着（照 TradingView 的 Automatically hide toasts）；两条以上时有「全部关掉」（照 ATAS 8.0.12 的一键清除）。
 // 照 ATAS 桌面通知的 Duration、Max. Count、Position（Common Settings；8.0.12 加左右两侧，#747）：显示几秒、同时最多几条、在哪个角，
 // 也在「设置 › 告警」。去留由 toast-queue.ts 的纯函数算（超出条数的最旧一条先收），Base UI 自己的定时器不用；
-// 指针停在提示上或焦点在提示里时不按时长收（Base UI 原来的暂停），离开后到时的再收。
+// 指针停在提示上、焦点在提示里或窗口不在前台时不按时长收（Base UI 原来的暂停），暂停结束后按剩下的时间接着算。
 
 /** 多久看一次有没有到时的提示。 */
 const SWEEP_MS = 250
@@ -23,39 +23,52 @@ const SWEEP_MS = 250
 type Show = (options: { title: string; description: string }, sticky: boolean) => void
 
 export function AlertToasts({ controller }: { controller: ConsoleController }) {
-  const position = useSelector(controller.store, (state) => state.prefs.alertPrefs.toastPosition)
-  const paused = useRef(false)
-  const pause = (on: boolean) => () => {
-    paused.current = on
-  }
   return (
     <Toast.Provider timeout={0} limit={TOAST_MAX.max}>
-      <ToastFeeds controller={controller} paused={paused} />
-      <Toast.Portal>
-        <Toast.Viewport
-          className="kc-toasts"
-          data-position={position}
-          onPointerEnter={pause(true)}
-          onPointerLeave={pause(false)}
-          onFocus={pause(true)}
-          onBlur={pause(false)}
-        >
-          <ToastList />
-        </Toast.Viewport>
-      </Toast.Portal>
+      <ToastHost controller={controller} />
     </Toast.Provider>
   )
 }
 
-/** 记下每条提示什么时候弹的，定时按设置收起到时的与超出条数的。 */
-function ToastFeeds({ controller, paused }: { controller: ConsoleController; paused: RefObject<boolean> }) {
+/** 记下每条提示什么时候弹的，定时按设置收起到时的与超出条数的；暂停时只按条数收。 */
+function ToastHost({ controller }: { controller: ConsoleController }) {
   const prefs = useSelector(controller.store, (state) => state.prefs.alertPrefs)
   const manager = Toast.useToastManager()
   const queue = useRef<QueuedToast[]>([])
+  // 指针停在提示上、焦点在提示里、窗口不在前台，三样分开记：任一样还在就不按时长收（照 Base UI 的 ToastViewport；
+  // Codex 审查 #1303）。都没了再续上剩下的时间，不是一离开就把到时的一起收掉。
+  const pause = useRef({ hovered: false, focused: false, blurred: false })
+  const pausedAt = useRef<number | null>(null)
+  const set = (source: keyof typeof pause.current, on: boolean) => {
+    pause.current[source] = on
+    const now = Date.now()
+    const paused = Object.values(pause.current).some(Boolean)
+    if (paused && pausedAt.current === null) pausedAt.current = now
+    if (!paused && pausedAt.current !== null) {
+      queue.current = resumeAfterPause(queue.current, pausedAt.current, now)
+      pausedAt.current = null
+    }
+  }
+  const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+    // 焦点在提示之间挪动不算离开。
+    set('focused', event.currentTarget.contains(event.relatedTarget as Node | null))
+  }
+  const onWindow = useEffectEvent((focused: boolean) => set('blurred', !focused))
+  useEffect(() => {
+    // 不用捕获：窗口上不冒泡的 blur / focus 只有窗口自己的（Base UI 用捕获再比对目标，同一回事）。
+    const blur = () => onWindow(false)
+    const focus = () => onWindow(true)
+    window.addEventListener('blur', blur)
+    window.addEventListener('focus', focus)
+    return () => {
+      window.removeEventListener('blur', blur)
+      window.removeEventListener('focus', focus)
+    }
+  }, [])
   const sweep = useEffectEvent(() => {
-    const limits = { max: prefs.toastMax, durationMs: paused.current ? Infinity : prefs.toastSeconds * 1000 }
+    const durationMs = pausedAt.current === null ? prefs.toastSeconds * 1000 : Infinity
     // 收起时 onClose 会把它从队列里拿掉。
-    for (const id of toastsToClose(queue.current, Date.now(), limits)) manager.close(id)
+    for (const id of toastsToClose(queue.current, Date.now(), { max: prefs.toastMax, durationMs })) manager.close(id)
   })
   const show: Show = (options, sticky) => {
     const id = manager.add({
@@ -76,6 +89,18 @@ function ToastFeeds({ controller, paused }: { controller: ConsoleController; pau
     <>
       <AlertFeed controller={controller} show={show} sticky={!prefs.autoHide} />
       <ExternalOrderFeed show={show} />
+      <Toast.Portal>
+        <Toast.Viewport
+          className="kc-toasts"
+          data-position={prefs.toastPosition}
+          onPointerEnter={() => set('hovered', true)}
+          onPointerLeave={() => set('hovered', false)}
+          onFocus={() => set('focused', true)}
+          onBlur={onBlur}
+        >
+          <ToastList />
+        </Toast.Viewport>
+      </Toast.Portal>
     </>
   )
 }
