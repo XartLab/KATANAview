@@ -290,6 +290,7 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
           max={field.max}
           step={field.step}
           width={FIELD_NUMBER_WIDTH}
+          disabled={field.disabledWhen?.(ctx.settings)}
         />
       )
       break

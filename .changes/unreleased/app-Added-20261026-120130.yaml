@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Anchor text, pins and tables to the pane.** Right-click a text, pin or table drawing, or open the More menu on its edit bar, and choose Anchor to pane: the drawing then stays at the same spot on the pane while you pan or zoom the chart. Choose it again to put the drawing back on its bar and price. The choice is saved with the workspace."
+time: 2026-10-26T12:00:00Z
