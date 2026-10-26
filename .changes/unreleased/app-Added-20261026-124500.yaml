@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Pitchforks and the pitchfan draw the way TradingView does.** The original (Andrews), Schiff, modified Schiff and inside pitchforks each start their median line from their own point, with a pair of parallel lines on either side and a shaded background between them; the pitchfan fans the same lines out from the first point. Each takes three clicks, and its settings cover extending the lines, the median, up to nine levels, one colour for everything, the background and its opacity, and switching between the four pitchfork styles.'
+time: 2026-10-26T12:45:00Z
