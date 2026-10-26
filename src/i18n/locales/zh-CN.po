@@ -909,6 +909,10 @@ msgstr "最大浮盈"
 msgid "最近 {count} 笔，最新的在前：{list}"
 msgstr "最近 {count} 笔，最新的在前：{list}"
 
+#: src/panels/watchlist/spark-model.ts
+msgid "最近 24 小时走势：从 {from} 到 {to}，{change}"
+msgstr "最近 24 小时走势：从 {from} 到 {to}，{change}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最近下单 {lastText}"
 msgstr "最近下单 {lastText}"
@@ -1131,6 +1135,14 @@ msgstr "叉子线样式"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "反向"
 msgstr "反向"
+
+#: src/panels/watchlist/spark-model.ts
+msgid "取不到"
+msgstr "取不到"
+
+#: src/panels/watchlist/spark-model.ts
+msgid "取最近 24 小时的 K 线出错：{message}；下一根 15 分钟 K 线开始时再取"
+msgstr "取最近 24 小时的 K 线出错：{message}；下一根 15 分钟 K 线开始时再取"
 
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
@@ -2078,6 +2090,10 @@ msgstr "数据时点"
 msgid "数据源"
 msgstr "数据源"
 
+#: src/panels/watchlist/spark-model.ts
+msgid "数据源最近 24 小时不到两根 15 分钟 K 线，画不成走势"
+msgstr "数据源最近 24 小时不到两根 15 分钟 K 线，画不成走势"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "数据集来源"
 msgstr "数据集来源"
@@ -2195,6 +2211,10 @@ msgctxt "没有快捷键"
 msgid "无"
 msgstr "无"
 
+#: src/panels/watchlist/spark-model.ts
+msgid "无数据"
+msgstr "无数据"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "日"
 msgstr "日"
@@ -2248,6 +2268,7 @@ msgid "未运行"
 msgstr "未运行"
 
 #: src/connections/engine.ts
+#: src/panels/watchlist/spark-model.ts
 msgid "未连接"
 msgstr "未连接"
 
@@ -2592,6 +2613,10 @@ msgstr "正在写分析工具…"
 msgid "正在写指标脚本…"
 msgstr "正在写指标脚本…"
 
+#: src/panels/watchlist/spark-model.ts
+msgid "正在取最近 24 小时的走势"
+msgstr "正在取最近 24 小时的走势"
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "正在取行情…"
 msgstr "正在取行情…"
@@ -2709,6 +2734,10 @@ msgstr "没有标准数据集 {detail}"
 #: src/panels/journal/TripsPage.tsx
 msgid "没有符合过滤条件的交易"
 msgstr "没有符合过滤条件的交易"
+
+#: src/panels/watchlist/spark-model.ts
+msgid "没有说原因"
+msgstr "没有说原因"
 
 #: src/analysis/script/library.ts
 msgid "没有这个脚本"
@@ -3659,6 +3688,10 @@ msgstr "这一笔的剧本"
 #: src/panels/journal/trip-excursion-view.ts
 msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
 msgstr "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
+
+#: src/panels/watchlist/spark-model.ts
+msgid "这个品种的交易所没有连着的行情源，连上后显示最近 24 小时的走势"
+msgstr "这个品种的交易所没有连着的行情源，连上后显示最近 24 小时的走势"
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"

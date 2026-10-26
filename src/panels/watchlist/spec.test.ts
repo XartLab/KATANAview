@@ -25,7 +25,7 @@ function fakeCtx(settings: Record<string, string> = {}) {
 }
 
 describe('自选的面板契约', () => {
-  it('列照 OpenMarket：品种（固定）、价格、24h 涨跌、24h 成交额；持仓量、资金费率默认不显示', () => {
+  it('列照 OpenMarket：品种（固定）、价格、24h 涨跌、24h 成交额；持仓量、资金费率、走势（#704）默认不显示', () => {
     const columns = resolveColumns(watchlistSpec.columns, [])
     expect(columns.map((column) => [column.id, column.visible])).toEqual([
       ['symbol', true],
@@ -34,6 +34,7 @@ describe('自选的面板契约', () => {
       ['volume', true],
       ['oi', false],
       ['funding', false],
+      ['spark', false],
     ])
     expect(watchlistSpec.columns?.[0].fixed).toBe(true)
   })

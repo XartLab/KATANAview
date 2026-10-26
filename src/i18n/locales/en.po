@@ -909,6 +909,10 @@ msgstr "Max favorable excursion"
 msgid "最近 {count} 笔，最新的在前：{list}"
 msgstr "Last {count} trades, newest first: {list}"
 
+#: src/panels/watchlist/spark-model.ts
+msgid "最近 24 小时走势：从 {from} 到 {to}，{change}"
+msgstr "24h trend: from {from} to {to}, {change}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最近下单 {lastText}"
 msgstr "Last order {lastText}"
@@ -1131,6 +1135,14 @@ msgstr "Pitchfork style"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "反向"
 msgstr "Reverse"
+
+#: src/panels/watchlist/spark-model.ts
+msgid "取不到"
+msgstr "Unavailable"
+
+#: src/panels/watchlist/spark-model.ts
+msgid "取最近 24 小时的 K 线出错：{message}；下一根 15 分钟 K 线开始时再取"
+msgstr "Could not load the last 24 hours of bars: {message}. Retrying when the next 15-minute bar starts"
 
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
@@ -2078,6 +2090,10 @@ msgstr "As of"
 msgid "数据源"
 msgstr "Data source"
 
+#: src/panels/watchlist/spark-model.ts
+msgid "数据源最近 24 小时不到两根 15 分钟 K 线，画不成走势"
+msgstr "The data source has fewer than two 15-minute bars in the last 24 hours, not enough to draw a trend"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "数据集来源"
 msgstr "Dataset sources"
@@ -2195,6 +2211,10 @@ msgctxt "没有快捷键"
 msgid "无"
 msgstr "None"
 
+#: src/panels/watchlist/spark-model.ts
+msgid "无数据"
+msgstr "No data"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "日"
 msgstr "Days"
@@ -2248,6 +2268,7 @@ msgid "未运行"
 msgstr "Not running"
 
 #: src/connections/engine.ts
+#: src/panels/watchlist/spark-model.ts
 msgid "未连接"
 msgstr "Not connected"
 
@@ -2592,6 +2613,10 @@ msgstr "Writing an analysis tool…"
 msgid "正在写指标脚本…"
 msgstr "Writing an indicator script…"
 
+#: src/panels/watchlist/spark-model.ts
+msgid "正在取最近 24 小时的走势"
+msgstr "Loading the 24h trend"
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "正在取行情…"
 msgstr "Loading market data…"
@@ -2709,6 +2734,10 @@ msgstr "There is no standard dataset {detail}"
 #: src/panels/journal/TripsPage.tsx
 msgid "没有符合过滤条件的交易"
 msgstr "No trades match the filters"
+
+#: src/panels/watchlist/spark-model.ts
+msgid "没有说原因"
+msgstr "no reason given"
 
 #: src/analysis/script/library.ts
 msgid "没有这个脚本"
@@ -3659,6 +3688,10 @@ msgstr "Playbook for this trade"
 #: src/panels/journal/trip-excursion-view.ts
 msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
 msgstr "This instrument has no market data source: connect the data source for its exchange to compute this. Fill prices are not used as a substitute."
+
+#: src/panels/watchlist/spark-model.ts
+msgid "这个品种的交易所没有连着的行情源，连上后显示最近 24 小时的走势"
+msgstr "No connected data source serves this symbol's exchange. Connect one to see the 24h trend"
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"

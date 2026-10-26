@@ -102,6 +102,8 @@ const columns: ColumnSpec[] = [
   { id: 'volume', label: '24h 成交额', width: 100, align: 'right' },
   { id: 'oi', label: '持仓量', width: 100, align: 'right', visible: false },
   { id: 'funding', label: '资金费率', width: 90, align: 'right', visible: false },
+  // 迷你走势图（#704）：默认不显示，齿轮里打开；每行要向数据源取一次 K 线。
+  { id: 'spark', label: '走势', width: 90, visible: false },
 ]
 
 const filterTool = (kind: FilterKind, label: string): ToolSpec => ({

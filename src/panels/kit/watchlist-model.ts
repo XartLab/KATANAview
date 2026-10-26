@@ -14,7 +14,9 @@ import type { WatchlistSort } from './watchlists'
 // 自选面板的纯逻辑（照 OpenMarket Watchlist，2026-10-08 读自其用户指南）：一行的数据、筛选、排序、多选与键盘移动、价格闪烁。
 // 列表本身（增删改、存哪）在 kit/watchlists.ts，这里只管怎么显示。
 
-export const COLUMN_IDS = ['symbol', 'price', 'change', 'volume', 'oi', 'funding'] as const
+export const COLUMN_IDS = ['symbol', 'price', 'change', 'volume', 'oi', 'funding', 'spark'] as const
+/** 能点列头排序的列：「走势」（#704）是一条小图，没有可比的值。 */
+export const SORTABLE_COLUMNS: readonly ColumnId[] = ['symbol', 'price', 'change', 'volume', 'oi', 'funding']
 export type ColumnId = (typeof COLUMN_IDS)[number]
 
 /** 一行。品种目录里没有的（数据源没连、品种下架）只有代码与交易所，其余是 null，数字显示「—」。 */
@@ -92,7 +94,7 @@ function sortValue(row: WatchRow, column: string): number | string | null {
 
 /** 按列排序；没有值的总排在最后（正着反着都是），值一样的保持列表里的顺序。不认识的列不排。 */
 export function sortRows(rows: readonly WatchRow[], sort: WatchlistSort | null): WatchRow[] {
-  if (!sort || !(COLUMN_IDS as readonly string[]).includes(sort.column)) return [...rows]
+  if (!sort || !(SORTABLE_COLUMNS as readonly string[]).includes(sort.column)) return [...rows]
   const sign = sort.descending ? -1 : 1
   return rows
     .map((row, index) => ({ row, index, value: sortValue(row, sort.column) }))

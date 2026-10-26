@@ -3175,6 +3175,50 @@ button.kc-object-name:hover {
   color: var(--pnl-down);
   font-weight: 500;
 }
+/* 走势列（#704）：格子里一块画布，上下各留 6px（紧凑 4px），左右跟数字格一样留 --space-2；取不到时写短原因，弱一级的字。 */
+.kc-wl-col.is-plain span {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  padding: 0 8px;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
+  white-space: nowrap;
+}
+.kc-wl-head > .kc-wl-col.is-plain:last-child span {
+  padding-right: var(--inset-x);
+}
+.kc-wl-spark {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  padding: var(--space-dense) var(--space-2);
+}
+.kc-wl-grid.is-compact .kc-wl-spark {
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+/* 画布绝对定位铺满格子的内容区：不然画布按像素设的宽高会撑大格子，ResizeObserver 再按大了的格子画，越画越大。 */
+.kc-wl-spark-box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.kc-wl-spark-box canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.kc-wl-spark.is-note {
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
 .kc-wl-value {
   margin-right: -4px;
   padding: 2px 4px;

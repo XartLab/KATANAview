@@ -40,11 +40,13 @@ import {
   SUMMARY_COLUMNS,
   SUMMARY_LABEL,
   SUMMARY_STATS,
+  SORTABLE_COLUMNS,
   type ColumnId,
   type Selection,
   type SummaryStat,
   type WatchRow,
 } from '../kit/watchlist-model'
+import { SparkCell } from './SparkCell'
 
 // 自选的表（照 OpenMarket Watchlist）：一行一个品种，点列头排序（按列表各自记住）。键盘照它的键位表：
 // ↑↓ 移一行并在图上打开、Home / End 到头到尾、Enter 打开、Delete / Backspace 移除、Esc 清掉选择；Shift / Ctrl 点选多行，
@@ -58,6 +60,7 @@ const DASH_HINT: Record<ColumnId, string> = {
   volume: '还没有 24 小时成交额',
   oi: '数据源没给持仓量',
   funding: '数据源没给资金费率',
+  spark: '',
 }
 
 /** 一格的字与样子；没有的数写「—」，悬停说为什么。 */
@@ -87,6 +90,9 @@ function cell(row: WatchRow, column: ColumnId): { text: string; tone?: 'up' | 'd
       if (data?.fundingRate === undefined) return dash(DASH_HINT.funding)
       return { text: formatFunding(data.fundingRate), tone: data.fundingRate < 0 ? 'down' : undefined }
     }
+    // 走势是画布，不走这里（SparkCell）。
+    case 'spark':
+      return { text: '' }
   }
 }
 
@@ -155,6 +161,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   const [menuOn, setMenuOn] = useState<'rows' | 'panel'>('panel')
   const { flashes, done } = usePriceFlash(rows)
   const alertBook = useSelector(host.store, (state) => state.prefs.alerts)
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
   // 照 OpenMarket：有生效告警的行带铃铛和条数；告警刚触发的那一行亮一下。
   const armed = new Map<string, number>()
   for (const alert of alertBook.alerts)
@@ -360,7 +367,10 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   ]
   // 列宽按设置的比例分；窄到放不下最小宽度时表横着滚（OpenMarket 是把放不下的列收进 +N，第二版再说）。
   const template = columns
-    .map((column) => `minmax(${column.id === 'symbol' ? 140 : column.id === 'price' ? 88 : 76}px, ${column.width}fr)`)
+    .map(
+      (column) =>
+        `minmax(${column.id === 'symbol' ? 140 : column.id === 'price' ? 88 : column.id === 'spark' ? 64 : 76}px, ${column.width}fr)`,
+    )
     .join(' ')
   const selectedCount = order.filter((ref) => selection.selected.has(ref)).length
 
@@ -387,6 +397,13 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
           {columns.map((column) => {
             const sorted = list.sort?.column === column.id ? list.sort : null
             const columnId = column.id as ColumnId
+            // 走势列没有可比的值，列头只写名字、不能点。
+            if (!SORTABLE_COLUMNS.includes(columnId))
+              return (
+                <div key={column.id} role="columnheader" className="kc-wl-col is-plain">
+                  <span>{label(column.id)}</span>
+                </div>
+              )
             return (
               <div
                 key={column.id}
@@ -505,6 +522,16 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
                     </div>
                   )
                 }
+                if (columnId === 'spark')
+                  return (
+                    <SparkCell
+                      key={column.id}
+                      symbol={row.ref}
+                      connections={connections}
+                      live={row.data?.last ?? null}
+                      precision={row.precision}
+                    />
+                  )
                 const { text, tone, title } = cell(row, columnId)
                 const flashClass = columnId === 'price' && flash ? ` is-flash-${flash.up ? 'up' : 'down'}` : ''
                 return (
@@ -547,6 +574,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
                     </button>
                   </div>
                 )
+              if (columnId === 'spark') return <div key={column.id} role="gridcell" />
               const value = SUMMARY_COLUMNS.includes(columnId) ? summarize(rows, columnId, stat) : null
               const text =
                 value === null
