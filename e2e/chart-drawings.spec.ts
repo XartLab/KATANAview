@@ -725,6 +725,40 @@ test('chart-drawing-multi-select-edit-bar-style', async ({ page }) => {
   await expect(editBar(page)).toHaveCount(0)
 })
 
+// 鼠标中键点画图删除（#693，照 TradingView）：点在空白处什么也不做，点在线上线就没了；锁定的线不删。
+
+test('chart-drawing-middle-click-deletes', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 })
+  await openChart(page, { showDrawingRail: true })
+  await drawTrendLine(page)
+  await plotClick(page, 300, 300) // 取消选中
+  expect((await scan(page, 0, around, BLUE)).hits).toBeGreaterThan(0)
+
+  // 空白处中键：线还在。
+  let box = await hoverPlot(page, 300, 300)
+  await page.mouse.click(box.x + 300, box.y + 300, { button: 'middle' })
+  await steady(page)
+  expect((await scan(page, 0, around, BLUE)).hits).toBeGreaterThan(0)
+
+  // 锁定的线中键点不掉。
+  box = await hoverPlot(page, 300, 185)
+  await page.mouse.click(box.x + 300, box.y + 185) // 选中它，出编辑条
+  await editBar(page).getByRole('button', { name: '锁定', exact: true }).click()
+  box = await hoverPlot(page, 300, 185)
+  await page.mouse.click(box.x + 300, box.y + 185, { button: 'middle' })
+  await steady(page)
+  expect((await scan(page, 0, around, BLUE)).hits).toBeGreaterThan(0)
+  await editBar(page).getByRole('button', { name: '解锁', exact: true }).click()
+
+  // 解锁以后中键点在线上：线没了，编辑条跟着收起。
+  box = await hoverPlot(page, 300, 185)
+  await page.mouse.click(box.x + 300, box.y + 185, { button: 'middle' })
+  await steady(page)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
+  await expect(editBar(page)).toHaveCount(0)
+  expect(await objectNames(page)).toEqual([])
+})
+
 // 复制、粘贴、克隆（#1041，照 OpenTrader）：图旁边挂着对象树，数它的绘图行；克隆把价格错开 0.5%，画布上多一条线。
 
 const treeRows = (page: Page) => page.locator('#pane2').getByRole('region', { name: '绘图' }).locator('.kc-object-row')
