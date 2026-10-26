@@ -145,6 +145,8 @@ export const STYLE_ROWS: Record<string, string[]> = {
   'arrow-marker': ['color:Color'],
   'arrow-mark-up': ['color:Arrow'],
   'arrow-mark-down': ['color:Arrow'],
+  'arrow-mark-left': ['color:Arrow'],
+  'arrow-mark-right': ['color:Arrow'],
   rectangle: ['extend', 'line:Border', 'rectMiddleLine', 'background'],
   'rotated-rectangle': ['line:Border', 'background'],
   path: ['line+ends:Line'],
@@ -353,7 +355,15 @@ export const TEXT_ANNOTATION_KINDS = new Set<string>([
 // Shapes with in-shape text: the string lives at the drawing's top-level
 // `text` (like annotations) but the colour is the separate `textColor`.
 // Arrow marks: text + colour / size / bold / italic, no alignment.
-export const SHAPE_TEXT_KINDS = new Set<string>(['rectangle', 'circle', 'ellipse', 'arrow-mark-up', 'arrow-mark-down'])
+export const SHAPE_TEXT_KINDS = new Set<string>([
+  'rectangle',
+  'circle',
+  'ellipse',
+  'arrow-mark-up',
+  'arrow-mark-down',
+  'arrow-mark-left',
+  'arrow-mark-right',
+])
 // Any kind that exposes the Text tab.
 export const TEXT_KINDS = new Set<string>([
   ...LINE_LABEL_KINDS,

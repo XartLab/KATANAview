@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
 import type { SimClock } from './sim-feed'
-import { SIM_INSTRUMENTS, simQuote } from './sim-market'
+import { SIM_INSTRUMENTS, simQuote, simTicker24h } from './sim-market'
+import { CRYPTO_TICKERS } from '../wire/crypto'
 import { describeDataset, type DatasetDefinition, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
 // 模拟市场的数据集（#441）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
 // 一张「涨跌排行」：模拟品种按 24 小时涨跌幅从大到小，数全由时钟算出来（simQuote），同一时刻取两次逐项相等，分析层与浏览器测试拿它当夹具。
 // 要的日子在模拟时钟的今天之后时回 not_ready（数据还没出），之前的回 source_unsupported（模拟只有当天的），用来测「取不到」的原因传到前端。
+// 加密的全市场行情 crypto.tickers（#705，标准数据集，筛选器用）：四个模拟加密品种，数也全由时钟算出来；模拟永续没有资金费率，那一列是空的。
 // 名字与列名用英文（新文件不进 i18n 允许清单，决策记录 0034）；取不到的原因照服务现在的写法用中文，前端原样显示。
 
 const DAY = 86_400_000
@@ -41,7 +43,40 @@ export const simDatasetSpecs = (): DatasetSpec[] => [
     refresh: { kind: 'interval', seconds: 5 },
     origin: { provider: PROVIDER, official: false, note: 'Deterministic simulated data, not a real market' },
   }),
+  describeDataset(CRYPTO_TICKERS, {
+    refresh: { kind: 'interval', seconds: 10 },
+    origin: { provider: PROVIDER, official: false, note: 'Deterministic simulated data, not a real market' },
+  }),
 ]
+
+/** 模拟的 crypto.tickers：四个模拟加密品种此刻的 24 小时行情，按数据源给的次序（不排序，排序是筛选器的事）。 */
+function simTickers(now: number): DatasetTable {
+  const rows = SIM_INSTRUMENTS.flatMap((instrument) => {
+    const day = instrument.category === 'crypto' ? simTicker24h(instrument, now) : null
+    return day
+      ? [
+          {
+            symbol: instrument.ref,
+            base: instrument.base,
+            product: instrument.product,
+            last: day.last,
+            changePercent: day.changePercent,
+            high: day.high,
+            low: day.low,
+            quoteVolume: day.quoteVolume,
+            fundingRate: null,
+          },
+        ]
+      : []
+  })
+  return {
+    dataset: CRYPTO_TICKERS.id,
+    asOf: now,
+    availableAt: now,
+    source: { provider: PROVIDER, fallback: false },
+    rows,
+  }
+}
 
 /** 按数据集取模拟的表；参数不对抛 invalid_request，没有这个数据集抛 not_found。 */
 export async function querySimDataset(
@@ -49,6 +84,10 @@ export async function querySimDataset(
   dataset: string,
   params: Record<string, unknown>,
 ): Promise<DatasetTable> {
+  if (dataset === CRYPTO_TICKERS.id) {
+    if (!CRYPTO_TICKERS.params.safeParse(params).success) throw new WireError('invalid_request', '这个数据集不要参数')
+    return simTickers(clock.now())
+  }
   if (dataset !== SIM_MOVERS.id) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
   const parsed = SIM_MOVERS.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)

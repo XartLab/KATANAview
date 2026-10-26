@@ -46,7 +46,7 @@ function setup(
         template: null,
       },
     },
-    sync: { interval: false, crosshair: options.crosshair ?? false, time: false, drawings: false },
+    sync: { interval: false, crosshair: options.crosshair ?? false, time: false },
     templates: { items: {}, defaultName: null },
     dispatch: (action: PanelAction) => {
       actions.push(action)

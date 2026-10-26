@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**The chat box keeps your cursor after you send.** In the OpenAlice chat panel, sending the first message of a new conversation no longer drops the cursor out of the text box, so you can keep typing without clicking back in."
+time: 2026-10-26T21:00:00Z
