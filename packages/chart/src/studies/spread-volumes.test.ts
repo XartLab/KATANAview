@@ -15,12 +15,12 @@ const bar = (time: number, spreads?: number[][]): Bar => ({
   ...(spreads ? { spreads: Float64Array.from(spreads.flat()) } : {}),
 })
 
-const boxes = (bars: Bar[], inputs: StudyInputs = {}) => {
+const run = (bars: Bar[], inputs: StudyInputs = {}) => {
   const def = studyDef('spread-volumes')!
-  return def
-    .compute(bars, resolveInputs(def, inputs), { tick: 1, visible: null })
-    .marks!.boxes!.map((box) => [box.index, box.price, box.color, box.value])
+  return def.compute(bars, resolveInputs(def, inputs), { tick: 1, visible: null }).marks!.slots!
 }
+const slots = (bars: Bar[], inputs: StudyInputs = {}) =>
+  run(bars, inputs).map((slot) => [slot.slot, slot.price, slot.color, slot.grow, slot.value])
 
 const BUY = '#5bd36b'
 const SELL = '#ff5a5a'
@@ -36,32 +36,28 @@ describe('价差成交量（照 ATAS SpreadVolume.cs）', () => {
     bar(2, [[99, 100, 1.5, 0]]),
   ]
 
-  it('最新的一段在最后一根柱上，往左一段一根；主动买写在卖一（绿）、主动卖写在买一（红），是 0 的那边不画', () => {
-    expect(boxes(bars)).toEqual([
-      [2, 99, SELL, 1.5],
-      [1, 102, BUY, 4],
-      [0, 101, BUY, 2],
-      [0, 100, SELL, 3],
+  it('最新的一段是第 0 格，往左一段一格；主动买写在卖一（绿、往上撑）、主动卖写在买一（红、往下撑），是 0 的那边不画', () => {
+    expect(slots(bars)).toEqual([
+      [0, 99, SELL, 'down', 1.5],
+      [1, 102, BUY, 'up', 4],
+      [2, 101, BUY, 'up', 2],
+      [2, 100, SELL, 'down', 3],
     ])
   })
 
-  it('只画最近 count 段；排到第一根柱左边的不画', () => {
-    expect(boxes(bars, { count: 2 })).toEqual([
-      [2, 99, SELL, 1.5],
-      [1, 102, BUY, 4],
+  it('格子按 ATAS 的默认：宽 20px、间距 0、离最后一根柱 1px，最小高 14px；可调', () => {
+    expect(run(bars).map(({ width, gap, offset, minHeight }) => [width, gap, offset, minHeight])[0]).toEqual([
+      20, 0, 1, 14,
     ])
-    const many = [
-      bar(0, [
-        [100, 101, 1, 1],
-        [100, 102, 1, 1],
-        [100, 103, 1, 1],
-      ]),
-    ]
-    expect(boxes(many).map(([index]) => index)).toEqual([0, 0])
+    expect(run(bars, { width: 30, spacing: 2, offset: 0 })[0]).toMatchObject({ width: 30, gap: 2, offset: 0 })
   })
 
-  it('柱上没有价差分段时什么都不画；要逐笔建的柱', () => {
-    expect(boxes([bar(0), bar(1)])).toEqual([])
+  it('只画最近 count 段；柱上没有价差分段时什么都不画；要逐笔建的柱', () => {
+    expect(slots(bars, { count: 2 })).toEqual([
+      [0, 99, SELL, 'down', 1.5],
+      [1, 102, BUY, 'up', 4],
+    ])
+    expect(slots([bar(0), bar(1)])).toEqual([])
     expect(studyDef('spread-volumes')!.needs).toBe('trades')
   })
 })

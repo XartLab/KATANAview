@@ -9,6 +9,7 @@ import type { Frame } from './frame'
 // 数字之下，由足迹自己画（render/footprint.ts，这里按柱分好）；这里画别的：
 // - 数框：跟足迹的行对齐（画成足迹时几个最小价位并一行，不然一行一个最小价位），可以往上下挪几行；宽是柱间距减 2px，什么图型都画。
 //   框里的字照 ATAS 失衡比率的 GetFittingFont：放不下就缩小，小到 6px 还放不下就不写。
+// - 固定像素的格（照 ATAS Spread Volumes）：从最后一根柱往左一格一格排，宽与最小高按 CSS 像素，跟柱距、时间无关。
 // - 水平线：从起点那根的中线画到终点那根的中线，没有终点画到图的右边；线宽按 CSS 像素。
 // - 贴着右边的水平线（照 ATAS MaxLevels）：从图的右边往左画定长，字在线上方右对齐。
 // - 点：圆点或方块，可以往上下挪几个像素（ATAS 的背离点在 K 线高低外 10px）。
@@ -56,15 +57,43 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       const left = px(time.xOf(box.index), dpr) - Math.floor(width / 2)
       ctx.fillStyle = box.color
       ctx.fillRect(left, top, width, height)
-      const text = box.text ?? (box.value === undefined ? undefined : formatVolume(box.value))
-      if (!text) continue
-      const size = fitText(ctx, frame.options.font, text, width - dpr * 2, height, dpr)
+      if (!box.text) continue
+      const size = fitText(ctx, frame.options.font, box.text, width - dpr * 2, height, dpr)
       if (size === null) continue
       ctx.font = scaleFont(frame.options.font.replace(/(\d+(?:\.\d+)?)px/, `${size}px`), dpr)
       ctx.fillStyle = box.textColor ?? frame.options.colors.text
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.fillText(text, left + width / 2, top + height / 2)
+      ctx.fillText(box.text, left + width / 2, top + height / 2)
+    }
+    for (const slot of marks.slots ?? []) {
+      const left = time.xOf(frame.bars.length - 1) - slot.offset - slot.slot * (slot.width + slot.gap)
+      if (left + slot.width < 0 || left > paneWidth) continue
+      // 跟数框一样占 price 所在的那一行。
+      const start = Math.floor(Math.round(slot.price / tick) / group) * group
+      const a = y((start - 0.5) * tick)
+      const b = y((start + group - 0.5) * tick)
+      let top = Math.min(a, b)
+      let bottom = Math.max(a, b)
+      const least = slot.minHeight * dpr
+      if (bottom - top < least) {
+        if (slot.grow === 'up') top = bottom - least
+        else bottom = top + least
+      }
+      const x0 = px(left, dpr)
+      const width = Math.max(1, px(slot.width, dpr))
+      const y0 = Math.round(top)
+      const height = Math.max(1, Math.round(bottom) - y0)
+      ctx.fillStyle = slot.color
+      ctx.fillRect(x0, y0, width, height)
+      const text = formatVolume(slot.value)
+      const size = fitText(ctx, frame.options.font, text, width - dpr * 2, height, dpr)
+      if (size === null) continue
+      ctx.font = scaleFont(frame.options.font.replace(/(\d+(?:\.\d+)?)px/, `${size}px`), dpr)
+      ctx.fillStyle = slot.textColor ?? frame.options.colors.text
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(text, x0 + width / 2, y0 + height / 2)
     }
     for (const line of marks.lines ?? []) {
       const end = line.to ?? Infinity
