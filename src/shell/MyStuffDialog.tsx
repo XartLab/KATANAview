@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import type { ActionResult } from '../panels/kit/types'
 import type { ConsoleController } from '../workspace/store'
 import { Button } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
@@ -19,7 +20,7 @@ export function MyStuffDialog({
   controller: ConsoleController
   workspaceId: string
   onLoad: (id: string) => void
-  onRemoveWorkspace: (id: string) => Promise<boolean>
+  onRemoveWorkspace: (id: string) => Promise<ActionResult>
 }) {
   const { t } = useLingui()
   return (

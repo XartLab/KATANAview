@@ -2,7 +2,7 @@
 import { Menu } from '@base-ui/react/menu'
 import { useLingui } from '@lingui/react/macro'
 import { useState, useSyncExternalStore } from 'react'
-import type { ShellDialog } from '../panels/kit/types'
+import type { ActionResult, ShellDialog } from '../panels/kit/types'
 import type { ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { CHANGELOG_URL, HELP_URL, NEW_ISSUE_URL, QUICK_START_URL } from './app-info'
@@ -42,8 +42,8 @@ export function MainMenu({
   archiveStatus: 'saved' | 'unsaved' | 'invalid'
   onCreate: () => string | null
   onLoad: (id: string) => void
-  /** 删掉一个工作区（跟标签栏的关闭同一个）：删成了回 true；删正在看的那个时先切走再删。「我的」里删工作区用。 */
-  onRemoveWorkspace: (id: string) => Promise<boolean>
+  /** 删掉一个工作区（跟标签栏的关闭同一个）：删不成的结果里写原因；删正在看的那个时先切走再删。「我的」里删工作区用。 */
+  onRemoveWorkspace: (id: string) => Promise<ActionResult>
   onOpenInNewWindow: (id: string) => void
   openDialog: (dialog: ShellDialog) => void
   /** 在当前格子里开一个面板（告警、日志）。 */

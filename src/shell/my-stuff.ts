@@ -98,6 +98,7 @@ export function currentChartId(workspace: ConsoleWorkspace | undefined): string 
 /**
  * 删一个图表模板，经 chartId 那张图的 panelAction（模板簿只能经一张图改）。删模板会把所有引用它的图的 config.template 清空，
  * 所以先记下这些图；撤销时经 template 的 import 把模板原样放回（原来是新建默认的再设回默认），再经 link 把这些图接回去。
+ * 删了以后又有别的模板改成了这个名字：import 会把它放成「名字 (2)」，默认与引用就对不上了，所以这时不放回，说清原因。
  */
 export function deleteChartTemplate(
   app: Pick<ConsoleController, 'store' | 'panelAction'>,
@@ -117,6 +118,8 @@ export function deleteChartTemplate(
   return {
     ok: true,
     undo: () => {
+      if (app.store.state.templates.chart?.items[name])
+        return { ok: false, message: t`放不回去：已经有一个叫「${name}」的模板，先把它改个名` }
       const back = app.panelAction(chartId, { type: 'template', op: 'import', json })
       if (!back.ok) return back
       if (wasDefault) app.panelAction(chartId, { type: 'template', op: 'default', name })
@@ -124,4 +127,40 @@ export function deleteChartTemplate(
       return back
     },
   }
+}
+
+/**
+ * 「我的」里删一个工作区（#724）。删的不是正在看的这个就直接删（别的窗口开着它时 removeWorkspace 不删）。
+ * 删的是正在看的这个：先在本窗口切到另一个工作区再删，不然路由还指着已经没了的工作区，顶栏连同开着的「我的」和它的「撤销」会被换掉。
+ * 切过去的那个要本窗口拿得到锁（决策记录 0028）：先挑它旁边那个（跟 closeWorkspace 挑的同一个），别的窗口开着就往后挑；
+ * 先 claimWorkspace 拿到锁、设成当前，再 go 改路由（路由再拿一次锁时已经是自己的），最后才删。一个都拿不到就不删。
+ */
+export async function removeWorkspaceFromMine(
+  app: Pick<ConsoleController, 'store' | 'locks' | 'claimWorkspace' | 'removeWorkspace'>,
+  id: string,
+  currentId: string,
+  go: (id: string) => Promise<void>,
+): Promise<ActionResult> {
+  const workspaces = app.store.state.workspace.workspaces
+  const inUse = t`没删：这个工作区正在另一个窗口里打开，先在那个窗口里关掉它`
+  if (workspaces.length < 2) return { ok: false, message: t`至少要留一个工作区` }
+  await app.locks.refresh()
+  if (app.locks.elsewhere().has(id)) return { ok: false, message: inUse }
+  if (id === currentId) {
+    const index = workspaces.findIndex((item) => item.id === id)
+    const rest = workspaces.filter((item) => item.id !== id)
+    const first = Math.min(Math.max(index, 0), rest.length - 1)
+    const order = [...rest.slice(first), ...rest.slice(0, first)]
+    let target: string | null = null
+    for (const candidate of order) {
+      if (app.locks.elsewhere().has(candidate.id)) continue
+      if (await app.claimWorkspace(candidate.id)) {
+        target = candidate.id
+        break
+      }
+    }
+    if (!target) return { ok: false, message: t`没删：别的工作区都在另一个窗口里打开，这个窗口切不过去` }
+    await go(target)
+  }
+  return app.removeWorkspace(id) === null ? { ok: false, message: inUse } : { ok: true }
 }

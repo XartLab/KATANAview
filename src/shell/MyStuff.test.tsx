@@ -6,7 +6,8 @@ import { activateLocale, i18n } from '../i18n/i18n'
 import type { StoragePort } from '../workspace/model'
 import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from '../workspace/store'
 import { MyStuff } from './MyStuff'
-import { currentChartId, deleteChartTemplate, myStuffRows } from './my-stuff'
+import { currentChartId, deleteChartTemplate, myStuffRows, removeWorkspaceFromMine } from './my-stuff'
+import type { WindowLocks } from '../workspace/window-locks'
 
 // 「我的」（#724）：三个标签各自列出对应存储里的条目（我的脚本在个人偏好、图表模板在模板簿、工作区在存档），不另存一份。
 
@@ -59,7 +60,7 @@ const render = (tab: 'scripts' | 'templates' | 'workspaces') => {
           workspaceId={workspaceId}
           initialTab={tab}
           onLoad={() => {}}
-          onRemoveWorkspace={() => Promise.resolve(true)}
+          onRemoveWorkspace={() => Promise.resolve({ ok: true })}
         />
       </I18nProvider>,
     ),
@@ -169,11 +170,94 @@ describe('「我的」', () => {
     expect(charts().map((widget) => [widget.id, widget.config.template])).toEqual(linkedBefore)
   })
 
+  it('撤销删除图表模板时已经有别的模板叫这个名字：不放回、说原因，引用它的图不指向别人的模板', () => {
+    const app = controller()
+    const chart = currentChartId(app.activeWorkspace())!
+    expect(app.panelAction(chart, { type: 'template', op: 'load', name: '波段' }).ok).toBe(true)
+    const deleted = deleteChartTemplate(app, chart, '波段')
+    if (!deleted.ok) throw new Error(deleted.message)
+    expect(app.panelAction(chart, { type: 'template', op: 'rename', name: '日内', newName: '波段' }).ok).toBe(true)
+    const before = app.store.state.templates.chart
+    const undone = deleted.undo()
+    expect(undone).toEqual({ ok: false, message: '放不回去：已经有一个叫「波段」的模板，先把它改个名' })
+    expect(app.store.state.templates.chart).toBe(before)
+    expect(Object.keys(app.store.state.templates.chart!.items)).toEqual(['波段'])
+    const widget = app.store.state.workspace.workspaces[0].layout.panes
+      .flatMap((pane) => pane.widgets)
+      .find((item) => item.id === chart)!
+    expect(widget.config.template).toBeNull()
+  })
+
   it('当前的图：默认工作区里有图表就是它，没有图表是 null', () => {
     const app = controller()
     const workspace = app.activeWorkspace()
     const chart = workspace.layout.panes.flatMap((pane) => pane.widgets).find((widget) => widget.kind === 'chart')
     expect(currentChartId(workspace)).toBe(chart?.id ?? null)
     expect(currentChartId({ ...workspace, layout: { ...workspace.layout, panes: [] } })).toBeNull()
+  })
+})
+
+/** 别的窗口占着 taken 里的工作区：拿不到它们的锁（同 window-locks.ts 的语义，只是不经浏览器）。 */
+const fakeLocks = (taken: Set<string>): WindowLocks => {
+  const held = new Set<string>()
+  return {
+    supported: true,
+    claim: (id) => {
+      if (taken.has(id)) return Promise.resolve(false)
+      held.add(id)
+      return Promise.resolve(true)
+    },
+    release: (id) => {
+      held.delete(id)
+    },
+    held: () => held,
+    elsewhere: () => taken,
+    refresh: () => Promise.resolve(),
+    subscribe: () => () => {},
+    dispose: () => {},
+  }
+}
+
+describe('「我的」里删正在看的工作区', () => {
+  const setup = (taken: string[]) => {
+    const app = createConsoleController(memory({}), undefined, undefined, { locks: fakeLocks(new Set(taken)) })
+    const first = app.activeWorkspace().id
+    app.createWorkspace('ws-b')
+    app.createWorkspace('ws-c')
+    app.activateWorkspace(first)
+    const went: string[] = []
+    const go = (id: string) => {
+      went.push(id)
+      return Promise.resolve()
+    }
+    return { app, first, went, go }
+  }
+
+  it('旁边那个在别的窗口里开着：跳过它，切到拿得到锁的那个，切成了才删', async () => {
+    const { app, first, went, go } = setup(['ws-b'])
+    expect(await removeWorkspaceFromMine(app, first, first, go)).toEqual({ ok: true })
+    expect(went).toEqual(['ws-c'])
+    expect(app.locks.held().has('ws-c')).toBe(true)
+    expect(app.store.state.workspace.activeWorkspaceId).toBe('ws-c')
+    expect(app.store.state.workspace.workspaces.map((item) => item.id)).toEqual(['ws-b', 'ws-c'])
+  })
+
+  it('别的工作区都在别的窗口里开着：不切、不删，说原因', async () => {
+    const { app, first, went, go } = setup(['ws-b', 'ws-c'])
+    expect(await removeWorkspaceFromMine(app, first, first, go)).toEqual({
+      ok: false,
+      message: '没删：别的工作区都在另一个窗口里打开，这个窗口切不过去',
+    })
+    expect(went).toEqual([])
+    expect(app.store.state.workspace.workspaces.map((item) => item.id)).toEqual([first, 'ws-b', 'ws-c'])
+    expect(app.store.state.workspace.activeWorkspaceId).toBe(first)
+  })
+
+  it('要删的那个在别的窗口里开着：不切、不删', async () => {
+    const { app, first, went, go } = setup(['ws-b'])
+    const result = await removeWorkspaceFromMine(app, 'ws-b', first, go)
+    expect(result.ok).toBe(false)
+    expect(went).toEqual([])
+    expect(app.store.state.workspace.workspaces).toHaveLength(3)
   })
 })

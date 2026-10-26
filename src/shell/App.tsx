@@ -21,6 +21,7 @@ import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { MainMenu } from './MainMenu'
+import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
 import { TrialBar } from './TrialBar'
 import { SoundToggle } from './SoundToggle'
@@ -115,19 +116,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       void navigate({ to: '/w/$workspaceId', params: { workspaceId: next }, replace: true })
     return next !== null
   }
-  /**
-   * 「我的」里删工作区（#724）：删的是正在看的这个时，先切到它旁边那个（跟 closeWorkspace 挑的同一个），切完再删。
-   * 先删再切的话，路由还指着已经没了的工作区，这一刻顶栏（连同开着的「我的」和它的「撤销」）会被换成「工作区不存在」。
-   */
-  const removeFromMine = async (id: string): Promise<boolean> => {
-    if (id !== workspaceId) return closeTab(id)
-    const index = state.workspaces.findIndex((item) => item.id === id)
-    const rest = state.workspaces.filter((item) => item.id !== id)
-    const next = rest[Math.min(index, rest.length - 1)]
-    if (!next) return false
-    await navigate({ to: '/w/$workspaceId', params: { workspaceId: next.id } })
-    return controller.removeWorkspace(id) !== null
-  }
+  // 「我的」里删工作区（#724）：删正在看的这个时先切走（要拿得到那个工作区的锁）再删，见 my-stuff.ts。
+  const removeFromMine = (id: string) =>
+    removeWorkspaceFromMine(controller, id, workspaceId, (target) =>
+      navigate({ to: '/w/$workspaceId', params: { workspaceId: target } }),
+    )
   const cloneTab = (sourceId: string) => {
     const id = controller.cloneWorkspaceTab(`ws-${crypto.randomUUID()}`, sourceId)
     if (id) go(id)

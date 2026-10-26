@@ -2415,6 +2415,10 @@ msgstr "Change: {0}"
 msgid "放不回去：工作区满了，或已经有同一个"
 msgstr "Cannot restore: workspaces are full, or it already exists"
 
+#: src/shell/my-stuff.ts
+msgid "放不回去：已经有一个叫「{name}」的模板，先把它改个名"
+msgstr "Cannot restore: a template named \"{name}\" already exists. Rename it first"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到工作区"
 msgstr "Add to workspace"
@@ -3084,7 +3088,11 @@ msgstr "Perpetual"
 msgid "没人用"
 msgstr "Not used"
 
-#: src/shell/MyStuff.tsx
+#: src/shell/my-stuff.ts
+msgid "没删：别的工作区都在另一个窗口里打开，这个窗口切不过去"
+msgstr "Not deleted: every other workspace is open in another window, so this window cannot switch away"
+
+#: src/shell/my-stuff.ts
 msgid "没删：这个工作区正在另一个窗口里打开，先在那个窗口里关掉它"
 msgstr "Not deleted: this workspace is open in another window. Close it there first"
 
@@ -3763,7 +3771,7 @@ msgstr "Watchlist"
 msgid "自选列表：{0}"
 msgstr "Watchlist: {0}"
 
-#: src/shell/MyStuff.tsx
+#: src/shell/my-stuff.ts
 msgid "至少要留一个工作区"
 msgstr "At least one workspace must remain"
 

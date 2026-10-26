@@ -45,8 +45,8 @@ export function MyStuff({
   initialTab?: MyStuffTab
   /** 切到某个工作区（跟主菜单 › 工作区同一个）。 */
   onLoad: (id: string) => void
-  /** 删掉某个工作区（跟标签栏的关闭同一个）：删成了回 true。删正在看的那个时先切走再删，所以是异步的。 */
-  onRemoveWorkspace: (id: string) => Promise<boolean>
+  /** 删掉某个工作区（跟标签栏的关闭同一个）：删不成的结果里写原因。删正在看的那个时先切走再删，所以是异步的。 */
+  onRemoveWorkspace: (id: string) => Promise<ActionResult>
 }) {
   const { t, i18n } = useLingui()
   const scripts = useSelector(controller.store, (state) => state.prefs.scripts)
@@ -126,9 +126,8 @@ export function MyStuff({
       const index = workspaces.findIndex((item) => item.id === row.key)
       const workspace: ConsoleWorkspace | undefined = workspaces[index]
       if (!workspace) return
-      if (workspaces.length === 1) return setNote({ text: t`至少要留一个工作区`, bad: true })
-      if (!(await onRemoveWorkspace(workspace.id)))
-        return setNote({ text: t`没删：这个工作区正在另一个窗口里打开，先在那个窗口里关掉它`, bad: true })
+      const result = await onRemoveWorkspace(workspace.id)
+      if (!result.ok) return report(result, '')
       undo = () =>
         controller.restoreWorkspace(workspace, index)
           ? { ok: true }

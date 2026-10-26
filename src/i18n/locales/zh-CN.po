@@ -2415,6 +2415,10 @@ msgstr "改键：{0}"
 msgid "放不回去：工作区满了，或已经有同一个"
 msgstr "放不回去：工作区满了，或已经有同一个"
 
+#: src/shell/my-stuff.ts
+msgid "放不回去：已经有一个叫「{name}」的模板，先把它改个名"
+msgstr "放不回去：已经有一个叫「{name}」的模板，先把它改个名"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到工作区"
 msgstr "放到工作区"
@@ -3084,7 +3088,11 @@ msgstr "永续"
 msgid "没人用"
 msgstr "没人用"
 
-#: src/shell/MyStuff.tsx
+#: src/shell/my-stuff.ts
+msgid "没删：别的工作区都在另一个窗口里打开，这个窗口切不过去"
+msgstr "没删：别的工作区都在另一个窗口里打开，这个窗口切不过去"
+
+#: src/shell/my-stuff.ts
 msgid "没删：这个工作区正在另一个窗口里打开，先在那个窗口里关掉它"
 msgstr "没删：这个工作区正在另一个窗口里打开，先在那个窗口里关掉它"
 
@@ -3763,7 +3771,7 @@ msgstr "自选列表"
 msgid "自选列表：{0}"
 msgstr "自选列表：{0}"
 
-#: src/shell/MyStuff.tsx
+#: src/shell/my-stuff.ts
 msgid "至少要留一个工作区"
 msgstr "至少要留一个工作区"
 
