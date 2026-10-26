@@ -31,6 +31,7 @@ import {
 } from 'react'
 import {
   attachDatafeed,
+  type Adjust,
   DRAWING_HIT,
   type Datafeed,
   type FeedStatus,
@@ -45,6 +46,7 @@ import { sourceFor } from '../../connections/sources'
 import { Badges } from '../../ui/Badges'
 import { Led } from '../../ui/Led'
 import { usePanelHost } from '../kit/host'
+import { askAgent } from '../kit/ask-agent'
 import { useFlow } from '../kit/flow-client'
 import { MenuEntries } from '../kit/MenuEntries'
 import { PanelState } from '../kit/PanelState'
@@ -67,6 +69,9 @@ import {
 import { FavoritesToolbar } from './FavoritesToolbar'
 import { FontIconPicker } from './FontIconPicker'
 import { ChartHover } from './ChartHover'
+import { ChartHud } from './ChartHud'
+import { HudStack } from './HudStack'
+import { useHudClearance } from './use-hud-inset'
 import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './ChartAccountStrip'
@@ -113,9 +118,12 @@ import {
 import { SelectedToolbar } from './SelectedToolbar'
 import { useLiveDrawings, usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
+import { chartAskText, volumeUnitOf } from './chart-ask'
+import { ZoomBox } from './ZoomBox'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
+import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './adjust-mode'
 import { ReplayBar } from './ReplayBar'
 import { ReplayStatus, useFollowsReplay } from './ReplayStatus'
 import { currentReplay } from '../../connections/replay'
@@ -830,6 +838,8 @@ function Legend({
           .map((layer) => (
             <LayerRow key={layer.id} ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live={live} />
           ))}
+      {/* 左上角的 HUD 卡排在图例下面（#589）：图例多一行它就往下让，量图例的矩形时也把它算进去。 */}
+      {!folded && settings.hideIndicators !== true && <HudStack studies={values?.studies} anchor="top-left" />}
     </div>
   )
 }
@@ -907,6 +917,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴），落在时间轴上是 time；都不是时 null，弹图表菜单。 */
   const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | 'time' | null>(null)
   const [menuLoaded, setMenuLoaded] = useState(false)
+  /** 右键那一刻的「问 Agent」摘要（鼠标下那根 K 线）：菜单项点下去时放进对话输入框。 */
+  const [menuAsk, setMenuAsk] = useState<string | null>(null)
+  const [menuRescaled, setMenuRescaled] = useState(false)
   /** 右键落在哪个绘图上（没落在绘图上是 null）：图表菜单最前面多出画图那一节。 */
   const [menuDrawing, setMenuDrawing] = useState<string | null>(null)
   /** 右键那一刻的交易菜单（读一次台账）：买卖两项与「下单…」，和右键点在交易线上时的线菜单（不在线上是 null）。 */
@@ -939,18 +952,29 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const onStatus = useCallback((next: ChartStatus) => setStatus(next), [])
   const onPanes = useCallback((next: readonly PaneInfo[]) => setPanes(next), [])
   const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
+  // 绘图工具提示在右上角：HUD 卡排到它下面（use-hud-inset.ts）。
+  const [armedNote, setArmedNote] = useState<HTMLDivElement | null>(null)
+  useHudClearance(armedNote, 'armed')
   /** 绘图区：浮动数据窗与悬停卡相对它摆、在它上面听指针（ChartHover）。 */
   const [plotRoot, setPlotRoot] = useState<HTMLDivElement | null>(null)
   const layers = instance.config.layers
   const hideIndicators = settings.hideIndicators === true
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
   const timeBars = settings.barType === 'time'
-  const connect = useChartConnect(ctx, ready?.source.id ?? null, ready?.feed ?? null, grid)
+  const connect = useChartConnect(
+    ctx,
+    ready?.source.id ?? null,
+    ready?.feed ?? null,
+    grid,
+    effectiveAdjust(settings, ready?.source ?? null, layers),
+  )
   const compares = useCompares(
     instance.id,
     layers,
     timeBars ? String(settings.timeframe) : 'M1',
     priceScaleSide(settings),
+    // 主图的柱从逐笔建时比较的品种也不复权，跟灰掉的开关一致
+    adjustBlocked(settings, layers) === null ? adjustSetting(settings) : 'none',
   )
   const [compareStatus, setCompareStatus] = useState<ReadonlyMap<string, FeedStatus>>(new Map())
   const onCompareStatus = useCallback(
@@ -971,6 +995,29 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       : null
   const marketStatus = useMarketStatus(grid, statusClock)
   const chart = () => liveCharts.get(instance.id)
+  const zone = useChartZone(ctx)
+  /**
+   * 「问 Agent」的摘要：十字光标下那根 K 线（读数模式里是读数指着的那根）和可见范围。十字光标不在柱上（图例跟着最新一根）是 null：什么都没指，
+   * 菜单项仍写一段全是「无」的摘要，快捷键只打开对话面板。
+   */
+  const askSummary = (pointed: boolean): string | null => {
+    const values = legendSeen.current
+    if (pointed && (values === null || values.latest)) return null
+    const api = chart()
+    const options = api?.options()
+    const bar = values !== null && !values.latest ? values.bar : null
+    return chartAskText({
+      code: plotName?.code ?? null,
+      timeframe: timeframeLabel(ctx),
+      bar,
+      intervalMs: options?.intervalMs ?? null,
+      dayBars: options?.dayBars ?? false,
+      precision: values?.precision ?? null,
+      volumeUnit: volumeUnitOf(grid),
+      visible: api?.visibleTimeRange() ?? null,
+      zone,
+    })
+  }
   const readout = useReadoutMode(instance.id, instance.symbol, live, legendSeen)
   // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。
   const compareInfo = {
@@ -986,7 +1033,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable],[role="menu"]')) return
     // 小框开着、焦点还没落进输入框时到的键，接在框里的字后面（见 use-interval-input.ts）。
     if (typing.open) return typing.earlyKey(event)
-    const action = matchHotkey(event, ['chart'])
+    const action = matchHotkey(event, ['chart', 'panel'])
     const run = (task: () => void) => {
       event.preventDefault()
       task()
@@ -1017,6 +1064,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     const readoutMove = READOUT_KEYS[action]
     if (readoutMove && readout.on) return run(() => readout.move(readoutMove))
     switch (action) {
+      case 'agent.ask':
+        return run(() => askAgent(host, ctx.openDialog, live ? askSummary(true) : null))
       case 'chart.readout.toggle':
         // 只在绘图区自己聚焦时：绘图栏、图例上的按钮按 Enter 是点按钮。
         return (event.target as HTMLElement).classList.contains('kc-chart-plot') ? needsLive(readout.toggle) : undefined
@@ -1058,7 +1107,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       case 'chart.invertScale':
         return run(() => toggle(ctx, 'invertScale'))
       case 'chart.addAlert':
-        return run(() => addAlert(ctx, chartLastPrice(instance.id)))
+        // 后复权时图上的收盘乘了复权因子，不拿它当告警价（对话框里自己填）
+        return run(() => addAlert(ctx, rescaledNow(host, ctx) ? null : chartLastPrice(instance.id)))
       case 'chart.objects':
         return run(() => ctx.openPanelDialog('objects'))
       case 'chart.heatmapLayer':
@@ -1157,6 +1207,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                       : null,
                 )
                 setMenuLoaded(live && chartBarCount(instance.id) > 0)
+                setMenuAsk(live ? askSummary(false) : null)
                 // 右键点在绘图上：没选中它就先选中它（点在选中的一个上则整个选中一起动）。
                 const hit = live ? chartHitAt(instance.id, event.clientX, event.clientY) : null
                 const drawingId =
@@ -1167,10 +1218,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 }
                 setMenuDrawing(drawingId)
                 const price = live ? chartPriceAt(instance.id, event.clientY) : null
+                const rescaled = rescaledNow(host, ctx)
+                setMenuRescaled(rescaled)
                 setMenuTrade({
                   orders: [
-                    ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id)),
-                    orderTicketEntry(host, ctx, price),
+                    ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id), rescaled),
+                    orderTicketEntry(host, ctx, price, rescaled),
                   ],
                   line: live
                     ? tradeLineEntries(host, ctx, chartHitAt(instance.id, event.clientX, event.clientY))
@@ -1218,6 +1271,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 marketStatus={marketStatus}
               />
               {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
+              {live && !hideIndicators && (
+                <ChartHud studies={legend?.studies} pane={panes[0]} last={panes.length === 1} />
+              )}
               <ChartHover
                 ctx={ctx}
                 plot={plotRoot}
@@ -1237,6 +1293,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 />
               )}
               {live && <SelectedToolbar ctx={ctx} armed={armed !== null} />}
+              {live && armed?.tool === 'zoom-in' && panes[0] && (
+                <ZoomBox panel={instance.id} pane={panes[0]} onDone={toolDone} />
+              )}
               {resolved.state !== 'ready' ? (
                 <SymbolState
                   ctx={ctx}
@@ -1269,11 +1328,17 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               ) : null}
               {live && <ChartBadges ctx={ctx} status={status} />}
               {armedName && (
-                <div className="kc-chart-armed" role="status">
+                <div className="kc-chart-armed" role="status" ref={setArmedNote}>
                   {armedName}
                   {armed?.sticky ? ' · 常驻' : ''} ·{' '}
-                  {!armedTool?.kind ? '还画不了' : live ? placementHint(armedTool.kind) : '有图表数据后可绘制'} · Esc
-                  取消
+                  {armed?.tool === 'zoom-in'
+                    ? '按住拖一个框放大'
+                    : !armedTool?.kind
+                      ? '还画不了'
+                      : live
+                        ? placementHint(armedTool.kind)
+                        : '有图表数据后可绘制'}{' '}
+                  · Esc 取消
                 </div>
               )}
               {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}
@@ -1298,10 +1363,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                                 time: menuTime,
                                 precision: chartPrecision(instance.id),
                                 loaded: menuLoaded,
+                                rescaled: menuRescaled,
                                 trade: menuTrade.orders,
                                 chart: chart() ?? null,
                                 copy: (text) => copyToClipboard(ctx, text),
                                 addAlert: (price) => addAlert(ctx, price),
+                                ask: () => askAgent(host, ctx.openDialog, menuAsk),
                                 exportData: () => exportChartData(ctx),
                                 drawing: clickedDrawing,
                               }))
@@ -1312,7 +1379,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             </ContextMenu.Portal>
           </ContextMenu.Root>
           {live && grid && <ReplayBar ctx={ctx} />}
-          {live && grid && <RangeBar ctx={ctx} />}
+          {live && grid && <RangeBar ctx={ctx} adjustable={ready?.source.adjust === true} />}
           {!live && (
             <>
               <div className="kc-chart-price-axis" aria-hidden="true" />
@@ -1334,6 +1401,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 /** 图右上角的状态牌：加载（非时间柱报今天建到几成）、补历史、实时断线、暂不支持的图型。 */
 function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus | null }) {
   const { settings } = ctx
+  // 状态牌在右上角：HUD 卡排到它下面（use-hud-inset.ts）。
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
+  useHudClearance(root, 'badges')
   const viewNote = useViewNote(ctx.instance.id)
   const replaying = useFollowsReplay(ctx.instance.id)
   const zone = useChartZone(ctx)
@@ -1354,7 +1424,7 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
     )
   if (notes.length === 0 && !replaying) return null
   return (
-    <div className="kc-chart-badges" role="status">
+    <div className="kc-chart-badges" role="status" ref={setRoot}>
       <ReplayStatus panelId={ctx.instance.id} zone={zone} />
       {notes.map((note) => (
         <span key={note}>{note}</span>
@@ -1389,6 +1459,7 @@ function useCompares(
   layers: readonly Layer[],
   interval: string,
   side: ScaleSide,
+  adjust: Adjust,
 ): { feeds: CompareFeed[]; notes: ReadonlyMap<string, string> } {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
@@ -1400,12 +1471,19 @@ function useCompares(
       const resolved = resolveSymbol(view.symbol, sourceFor(view.symbol, connections, panelId), directory)
       const note = compareNote(resolved)
       if (note) notes.set(view.id, note)
+      // 比较的品种跟主图同一种复权（它的数据源支持的话），百分比坐标下才比得齐。
       return resolved.state === 'ready'
-        ? { ...view, interval, source: resolved.source.id, feed: resolved.feed }
-        : { ...view, interval, source: null, feed: null }
+        ? {
+            ...view,
+            interval,
+            source: resolved.source.id,
+            feed: resolved.feed,
+            adjust: resolved.source.adjust === true ? adjust : 'none',
+          }
+        : { ...view, interval, source: null, feed: null, adjust: 'none' }
     })
     return { feeds, notes }
-  }, [views, connections, directory, interval, panelId])
+  }, [views, connections, directory, interval, panelId, adjust])
 }
 
 /**
@@ -1417,6 +1495,7 @@ function useChartConnect(
   source: string | null,
   feed: Datafeed | null,
   grid: PriceGrid | null,
+  adjust: Adjust,
 ): ChartConnect | null {
   const flow = useFlow()
   const { settings, instance } = ctx
@@ -1437,7 +1516,7 @@ function useChartConnect(
     if (!rule)
       return (chart, onStatus) =>
         connectChart(id, interval!, symbol, onStatus, (report) =>
-          attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus: report }),
+          attachDatafeed(chart, feed, { symbol, interval: interval!, adjust, onStatus: report }),
         )
     if (!flow || tick === null) return null
     const init = { source, symbol, rule, tickSize: tick, days, since }
@@ -1446,5 +1525,5 @@ function useChartConnect(
       connectChart(id, frame, symbol, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
     // rule 每次渲染是新对象，按内容比。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, symbol, feed, source, interval, ruleKey, flow, tick, days, since])
+  }, [id, symbol, feed, source, interval, adjust, ruleKey, flow, tick, days, since])
 }

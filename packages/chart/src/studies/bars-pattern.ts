@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { PRICE_VOLUME, type Bar } from '../model/types'
+import { barDelta, priceTick, sides, tradeCount } from './order-flow'
+import { emptyOutput, type StudyDef, type StudyEnv, type StudyInput, type StudyInputs, type StudyOutput } from './types'
+
+// K 线形态（照 ATAS 开源的 Technical/BarsPattern.cs，2026-10-26 读；只照算法、默认值与界面选项，没有搬代码）：
+// 开着的条件全满足的柱，在主图上涂色（ATAS 的 PaintBars，默认蓝色）；什么也没开时每根都满足（ATAS 同）。
+// 条件：成交量上下限、比前 N 根的量之和大、比前 N 根的量均线大；主动买（Ask）、主动卖（Bid）、Delta 的上下限；笔数上下限；
+// 方向（阳、阴、十字）；最大量价位在上影线、下影线还是实体；整根高度、实体高度、较长影线高度的上下限（都按最小价位数）。
+// 与 ATAS 不同的地方（ATAS 的不一致，这里统一；柱上缺这项数据时这根不满足，不编数）：
+//   1. 高度类条件一律按图表的最小价位算（ATAS 的整根、实体用图表的步长，影线用品种的最小价位，两者不同时对不上）；
+//   2. 「比前 N 根量均线大」前面不够 N 根时不满足（ATAS 照样除以 N，开头几根的均线被稀释、更容易满足；「比前 N 根量之和大」同理）；
+//   3. 最大量价位有并列时取最低的那一档（ATAS 的 MaxVolumePriceInfo 并列怎么取没写）。
+// 没做：按金额（货币）给的量与 Delta 阈值、告警。ATAS 把主动买卖与 Delta 的上下限放在 DepthMarket 组里，它们读的是柱的主动买卖（已做），
+// 不是真正的盘口深度。
+
+/** 涂色默认蓝（ATAS 默认 Blue，这里用 KATANA 系列色板的蓝）。 */
+const BLUE = '#3c86d8'
+
+/** 浮点误差：价差除以最小价位后的比较留一点余地，整数格的边界上不被舍入误差挤出去。 */
+const EPS = 1e-9
+
+/**
+ * 价差是几格：大价格减小价格再除以小价位，误差会到 1e-8 格（100000.01 到 100000.07、价位 0.01 算出 6.0000000012），
+ * 比 EPS 大，恰在边界的柱会被挤出去；按百万分之一格取整，舍掉这层误差，不足一格的真实差别照样保留。
+ */
+const ticks = (span: number, tick: number) => Math.round((span / tick) * 1e6) / 1e6
+
+type Pair = { key: string; label: string; float?: boolean }
+
+const DIRECTIONS = [
+  ['off', '不限'],
+  ['bull', '阳线（收 > 开）'],
+  ['bear', '阴线（收 < 开）'],
+  ['dodge', '十字（收 = 开）'],
+] as const
+
+const LOCATIONS = [
+  ['off', '不限'],
+  ['upper', '上影线'],
+  ['lower', '下影线'],
+  ['body', '实体'],
+] as const
+
+/** 一个可开关的数值条件：`<key>On` 开关加 `<key>` 数值，都不进图例。 */
+const condition = (key: string, label: string, value: number, float = false, min = 0): StudyInput[] => [
+  { key: `${key}On`, label, type: 'bool', default: false, legend: false },
+  float
+    ? { key, label: `${label}（值）`, type: 'float', default: value, min, max: 1e12, legend: false }
+    : { key, label: `${label}（值）`, type: 'int', default: value, min, max: 1e9, legend: false },
+]
+
+const CONDITIONS: Pair[] = [
+  { key: 'minVolume', label: '最小成交量', float: true },
+  { key: 'maxVolume', label: '最大成交量', float: true },
+  { key: 'minBuy', label: '最小主动买（Ask）', float: true },
+  { key: 'maxBuy', label: '最大主动买（Ask）', float: true },
+  { key: 'minSell', label: '最小主动卖（Bid）', float: true },
+  { key: 'maxSell', label: '最大主动卖（Bid）', float: true },
+  { key: 'minDelta', label: '最小 Delta', float: true },
+  { key: 'maxDelta', label: '最大 Delta', float: true },
+  { key: 'minTrades', label: '最小笔数' },
+  { key: 'maxTrades', label: '最大笔数' },
+  { key: 'minHeight', label: '最小整根高度（最小价位数）', float: true },
+  { key: 'maxHeight', label: '最大整根高度（最小价位数）', float: true },
+  { key: 'minBody', label: '最小实体高度（最小价位数）', float: true },
+  { key: 'maxBody', label: '最大实体高度（最小价位数）', float: true },
+  { key: 'minWick', label: '较长影线最小高度（最小价位数）', float: true },
+  { key: 'maxWick', label: '较长影线最大高度（最小价位数）', float: true },
+]
+
+const on = (inputs: StudyInputs, key: string) => inputs[`${key}On`] === true
+const num = (inputs: StudyInputs, key: string) => Number(inputs[key]) || 0
+
+/** 价位明细里成交量最大的那一档的价位（并列取最低）；没有价位明细或没成交是 null。 */
+function maxVolumePrice(bar: Bar): number | null {
+  const rows = bar.priceVolumes
+  if (!rows || rows.length === 0) return null
+  let best = -1
+  let price: number | null = null
+  for (let at = 0; at < rows.length; at += PRICE_VOLUME.stride) {
+    const volume = rows[at + PRICE_VOLUME.volume]
+    if (volume > best) {
+      best = volume
+      price = rows[at + PRICE_VOLUME.price]
+    }
+  }
+  return price
+}
+
+/** 前 count 根（不含这根）的成交量之和；前面不够 count 根是 null。 */
+function previousVolume(bars: readonly Bar[], index: number, count: number): number | null {
+  if (index < count) return null
+  let sum = 0
+  for (let k = index - count; k < index; k++) sum += bars[k].volume
+  return sum
+}
+
+/**
+ * 每根柱：开着的条件逐个比，全满足就涂色。条件需要的数柱上没有（没有主动买卖、没有价位明细、最小价位不知道）时，这根不满足。
+ * 数值上下限都含边界（ATAS：小于下限、大于上限才被拒）；比前几根的量是严格大于。
+ */
+export function barsPattern(bars: readonly Bar[], inputs: StudyInputs, env?: StudyEnv): StudyOutput {
+  const tick = priceTick(bars, env?.tick ?? 0)
+  const direction = String(inputs.direction)
+  const location = String(inputs.location)
+  const sumOn = on(inputs, 'moreThanSum')
+  const smaOn = on(inputs, 'moreThanSma')
+  const sumCount = Math.max(1, num(inputs, 'moreThanSum'))
+  const smaCount = Math.max(1, num(inputs, 'moreThanSma'))
+  const color = String(inputs.color)
+  const heightOn = ['minHeight', 'maxHeight', 'minBody', 'maxBody', 'minWick', 'maxWick'].some((key) => on(inputs, key))
+
+  /** 下限（min）或上限（max）条件：没开是通过；开了而这个数没有是不通过。 */
+  const within = (value: number | null, min: string, max: string) => {
+    if (!on(inputs, min) && !on(inputs, max)) return true
+    if (value === null) return false
+    if (on(inputs, min) && value < num(inputs, min) - EPS) return false
+    if (on(inputs, max) && value > num(inputs, max) + EPS) return false
+    return true
+  }
+
+  const barColors: (string | null)[] = bars.map((bar, index) => {
+    const split = sides(bar)
+    const top = Math.max(bar.open, bar.close)
+    const bottom = Math.min(bar.open, bar.close)
+    if (!within(bar.volume, 'minVolume', 'maxVolume')) return null
+    if (sumOn) {
+      const sum = previousVolume(bars, index, sumCount)
+      if (sum === null || bar.volume <= sum) return null
+    }
+    if (smaOn) {
+      const sum = previousVolume(bars, index, smaCount)
+      if (sum === null || bar.volume <= sum / smaCount) return null
+    }
+    if (!within(split ? split[0] : null, 'minBuy', 'maxBuy')) return null
+    if (!within(split ? split[1] : null, 'minSell', 'maxSell')) return null
+    if (!within(barDelta(bar), 'minDelta', 'maxDelta')) return null
+    if (!within(tradeCount(bar), 'minTrades', 'maxTrades')) return null
+    if (direction === 'bull' && !(bar.open < bar.close)) return null
+    if (direction === 'bear' && !(bar.open > bar.close)) return null
+    if (direction === 'dodge' && bar.open !== bar.close) return null
+    if (location !== 'off') {
+      const price = maxVolumePrice(bar)
+      if (price === null) return null
+      if (location === 'body' && (price < bottom || price > top)) return null
+      if (location === 'upper' && price <= top) return null
+      if (location === 'lower' && price >= bottom) return null
+    }
+    if (heightOn) {
+      if (tick <= 0) return null
+      if (!within(ticks(bar.high - bar.low, tick), 'minHeight', 'maxHeight')) return null
+      if (!within(ticks(top - bottom, tick), 'minBody', 'maxBody')) return null
+      if (!within(ticks(Math.max(bar.high - top, bottom - bar.low), tick), 'minWick', 'maxWick')) return null
+    }
+    return color
+  })
+  return { ...emptyOutput(), marks: { barColors } }
+}
+
+export const BARS_PATTERN: StudyDef = {
+  id: 'bars-pattern',
+  title: 'K 线形态（Bars Pattern）',
+  short: 'K 线形态',
+  overlay: true,
+  precision: null,
+  needs: 'trades',
+  inputs: [
+    ...CONDITIONS.slice(0, 2).flatMap((item) => condition(item.key, item.label, 0, true)),
+    ...condition('moreThanSum', '比前 N 根的量之和大（N）', 5),
+    ...condition('moreThanSma', '比前 N 根的量均线大（N）', 5),
+    ...CONDITIONS.slice(2, 8).flatMap((item) => condition(item.key, item.label, 0, true, -1e12)),
+    ...CONDITIONS.slice(8, 10).flatMap((item) => condition(item.key, item.label, 0)),
+    { key: 'direction', label: '方向', type: 'enum', default: 'off', options: DIRECTIONS, legend: false },
+    { key: 'location', label: '最大量价位在', type: 'enum', default: 'off', options: LOCATIONS, legend: false },
+    ...CONDITIONS.slice(10).flatMap((item) => condition(item.key, item.label, 0, true)),
+    { key: 'color', label: '涂色', type: 'color', default: BLUE, legend: false },
+  ],
+  compute: barsPattern,
+}

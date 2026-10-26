@@ -2,6 +2,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { log } from '../../logging/log'
+import { PanelHostContext, type PanelHost } from '../kit/host'
 import { CATALOG_ITEMS, catalogItem } from '../catalog'
 import { resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
@@ -136,7 +137,11 @@ describe('日志面板的主体', () => {
   const body = (settings: Record<string, string | boolean | string[]> = {}) => {
     const { ctx } = fakeCtx(settings)
     const Body = logsSpec.Body
-    return renderToStaticMarkup(<Body ctx={ctx} />)
+    return renderToStaticMarkup(
+      <PanelHostContext value={{} as PanelHost}>
+        <Body ctx={ctx} />
+      </PanelHostContext>,
+    )
   }
 
   it('没有日志：空态，不画假数据', () => {

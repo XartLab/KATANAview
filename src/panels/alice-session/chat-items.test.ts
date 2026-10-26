@@ -73,6 +73,41 @@ describe('对话条目', () => {
     })
   })
 
+  it('时间线原料：这一轮的消息带上它前面那一条；最后一轮在忙时标 running，pi 会话标 pi', () => {
+    const call: AliceMessage = {
+      role: 'assistant',
+      content: [{ type: 'toolCall', id: 't1', name: 'katana.x', arguments: {} }],
+      timestamp: 20,
+    }
+    const result: AliceMessage = {
+      role: 'toolResult',
+      toolCallId: 't1',
+      toolName: 'katana.x',
+      content: 'ok',
+      isError: false,
+      timestamp: 30,
+    }
+    const first: AliceMessage = { role: 'user', content: '一', timestamp: 10 }
+    const second: AliceMessage = { role: 'user', content: '二', timestamp: 40 }
+    const idle = chatItems([first, call, result, second], null)
+    expect(idle.map((item) => (item.kind === 'assistant' ? item.trace : null))[1]).toEqual({
+      messages: [first, call, result],
+      streaming: false,
+      running: false,
+      pi: false,
+    })
+    // 忙的时候只有最后一轮没结束；前面的轮不算。
+    const busy = chatItems([first, call, result, second, { ...call, timestamp: 50 }], null, { busy: true, agent: 'pi' })
+    const traces = busy.flatMap((item) => (item.kind === 'assistant' ? [item.trace] : []))
+    expect(traces.map((trace) => trace.running)).toEqual([false, true])
+    expect(traces.map((trace) => trace.pi)).toEqual([true, true])
+    // 还在写的那条标 streaming。
+    const writing = chatItems([first], { role: 'assistant', content: [{ type: 'text', text: '在写' }] }, { busy: true })
+    expect(writing[1]).toMatchObject({
+      trace: { streaming: true, running: true, messages: [first, expect.anything()] },
+    })
+  })
+
   it('参数摘要：先找路径、品种这类字段，太长截断', () => {
     expect(summarizeInput({ symbols: ['A', 'B'], count: 3 })).toBe('A, B')
     expect(summarizeInput({ count: 3 })).toBe('3')

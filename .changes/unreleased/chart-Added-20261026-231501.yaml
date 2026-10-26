@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Bar's Volume Filter indicator.** The new \"K 线量过滤\" indicator paints the candles whose volume, trade count, delta, buy volume or sell volume falls between a minimum and a maximum (both bounds included, either can be switched off) in a highlight color, and can limit the painting to a time-of-day window (UTC). Bars that lack the measured quantity are left unpainted."
+time: 2026-10-26T23:15:00Z
