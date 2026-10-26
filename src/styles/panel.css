@@ -4897,6 +4897,20 @@ button.kc-object-name:hover {
   color: var(--signal-orange);
   background: rgba(255, 255, 255, 0.05);
 }
+/* 框选放大（ZoomBox）：盖住主图窗格，十字光标；拖出的框是半透明的选区色，竖着占满窗格。 */
+.kc-zoom-box {
+  position: absolute;
+  cursor: crosshair;
+  touch-action: none;
+}
+.kc-zoom-box-area {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--signal-blue) 18%, transparent);
+  border-left: 1px solid var(--signal-blue);
+  border-right: 1px solid var(--signal-blue);
+}
 
 /* Agent 提问卡的方形键位标（#1071）：点阵字体的短标签，其余提问卡的皮肤在 chat.css。 */
 .kc-chat-request-key {

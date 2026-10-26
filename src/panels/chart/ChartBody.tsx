@@ -116,6 +116,7 @@ import {
 import { SelectedToolbar } from './SelectedToolbar'
 import { useLiveDrawings, usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
+import { ZoomBox } from './ZoomBox'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
@@ -1227,6 +1228,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 />
               )}
               {live && <SelectedToolbar ctx={ctx} armed={armed !== null} />}
+              {live && armed?.tool === 'zoom-in' && panes[0] && (
+                <ZoomBox panel={instance.id} pane={panes[0]} onDone={toolDone} />
+              )}
               {resolved.state !== 'ready' ? (
                 <SymbolState
                   ctx={ctx}
@@ -1262,8 +1266,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 <div className="kc-chart-armed" role="status" ref={setArmedNote}>
                   {armedName}
                   {armed?.sticky ? ' · 常驻' : ''} ·{' '}
-                  {!armedTool?.kind ? '还画不了' : live ? placementHint(armedTool.kind) : '有图表数据后可绘制'} · Esc
-                  取消
+                  {armed?.tool === 'zoom-in'
+                    ? '按住拖一个框放大'
+                    : !armedTool?.kind
+                      ? '还画不了'
+                      : live
+                        ? placementHint(armedTool.kind)
+                        : '有图表数据后可绘制'}{' '}
+                  · Esc 取消
                 </div>
               )}
               {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}
