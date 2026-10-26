@@ -12,7 +12,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 148 | 18 | 118 | 81 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 365 | 152 | 18 | 114 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 8 | 81 | 48 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
@@ -20,7 +20,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 12 | 29 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **297** | **161** | **245** | **121** | **2** |
+| **合计** | **826** | **301** | **161** | **241** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -66,9 +66,9 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 5 | Arnaud Legoux Moving Average | ALMA 均线（均线） | 有 | 搬自 lightweight-charts-indicators（id `alma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 6 | Aroon Indicator | 阿隆指标（趋势） | 有 | 搬自 lightweight-charts-indicators（id `aroon`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 7 | Aroon Oscillator | 阿隆振荡（趋势） | 有 | 搬自 lightweight-charts-indicators（id `aroon-oscillator`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 8 | Auto Fib Extension | 自动斐波那契扩展（自动画线类） | 没有 | — | [#677] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 9 | Auto Fib Retracement | 自动斐波那契回撤（自动画线类） | 没有 | — | [#677] | https://www.tradingview.com/support/solutions/43000585089-auto-fib-retracement/ |
-| 10 | Auto key levels | 自动关键价位（自动画线类） | 没有 | — | [#677] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 8 | Auto Fib Extension | 自动斐波那契扩展（自动画线类） | 有 | 图表 › 指标库「自动斐波那契扩展」（auto-fib-extension）：最后三个枢轴的趋势斐波扩展；Depth、Deviation、Reverse、往左延长、写层级 / 价格、1.618–4.236 可开；三点怎么选待核对 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 9 | Auto Fib Retracement | 自动斐波那契回撤（自动画线类） | 有 | 图表 › 指标库「自动斐波那契回撤」（auto-fib-retracement）：ZigZag 找枢轴（偏离阈值 = ATR(10) ÷ 收盘 × Deviation），最后一段上画 0–1 层级；Depth、Deviation、Reverse、往左延长、写层级 / 价格、1.618–4.236 可开；默认值待核对 | — | https://www.tradingview.com/support/solutions/43000585089-auto-fib-retracement/ |
+| 10 | Auto key levels | 自动关键价位（自动画线类） | 有 | 图表 › 指标库「自动关键价位」（auto-key-levels）：最近几个确认的枢轴高低点画往右的线、价格轴标价；TradingView 的选位与合并规则没公开，用枢轴近似 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 11 | Auto Pitchfork | 自动叉子线（自动画线类） | 没有 | — | [#893] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 12 | Auto trendlines | 自动趋势线（自动画线类） | 没有 | — | [#893] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 13 | Average Daily Range (ADR) | 平均日波幅（波动） | 有 | 搬自 lightweight-charts-indicators（id `adr`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -172,7 +172,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 111 | Ulcer Index | 溃疡指数（回撤风险） | 有 | 搬自 lightweight-charts-indicators（id `ulcer-index`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 112 | Ultimate Oscillator (UO) | 终极振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `ultimate-osc`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 113 | Up/Down Volume | 上涨/下跌成交量（订单流） | 有 | 搬自 lightweight-charts-indicators（id `up-down-volume`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 114 | Visible Average Price | 可见区均价（当前可见范围的均价线） | 没有 | — | [#677] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 114 | Visible Average Price | 可见区均价（当前可见范围的均价线） | 有 | 图表 › 指标库「可见区均价」（visible-average-price）：看得见的柱的来源价平均，平移缩放后重算；来源、线宽、价格轴标价 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 115 | Volatility Stop | 波动止损（止损线） | 有 | 搬自 lightweight-charts-indicators（id `volatility-stop`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 116 | Volume | 成交量（有成交量数据的品种默认添加（库）） | 有 | 图表 › 指标库「成交量」（带均量线）；主图另有默认叠加的成交量 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 117 | Volume Delta | 成交量差（逐根）（订单流） | 有 | 图表 › 指标库「Delta 成交量差」：蜡烛（影线是柱内 Delta 极值）/ 高低柱 / 柱状 / 美国线，从逐笔算 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -1037,7 +1037,6 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 [#674]: https://github.com/XartLab/KatanaConsole/issues/674
 [#675]: https://github.com/XartLab/KatanaConsole/issues/675
 [#676]: https://github.com/XartLab/KatanaConsole/issues/676
-[#677]: https://github.com/XartLab/KatanaConsole/issues/677
 [#678]: https://github.com/XartLab/KatanaConsole/issues/678
 [#679]: https://github.com/XartLab/KatanaConsole/issues/679
 [#680]: https://github.com/XartLab/KatanaConsole/issues/680
