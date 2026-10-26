@@ -20,8 +20,10 @@ import {
   Fan,
   Flag,
   GitBranch,
+  Ghost,
   GitFork,
   Grid3x3,
+  Highlighter,
   Hourglass,
   Image as ImageIcon,
   Info,
@@ -34,12 +36,15 @@ import {
   MoveUpRight,
   Orbit,
   PieChart,
+  Pentagon,
   Pin,
   Plus,
   Radar,
+  Route,
   Rows3,
   Ruler,
   SeparatorVertical,
+  Smile,
   Shapes,
   Shell,
   Signpost,
@@ -57,7 +62,7 @@ import {
   Waypoints,
   type LucideIcon,
 } from 'lucide-react'
-import type { DrawingKind } from '@katanaview/chart'
+import { findOverlaySpec, type DrawingKind } from '@katanaview/chart'
 import type { HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../../hotkeys/match'
 
@@ -65,7 +70,7 @@ import { hotkeyKeys } from '../../hotkeys/match'
 // OpenMarket 多出来的工具（区间轮廓与 TPO 等）还画不了，留在原处。
 // 快捷键在快捷键表里（src/hotkeys），沿用 TradingView 的 Alt 组合（直接打字留给品种搜索）。趋势线（Alt+T）、垂直线（Alt+V）的键让给了足迹内容
 // （Trades、Volume，照 ATAS X，见 shared.ts 的 FOOTPRINT_PRESETS）：两个工具还在绘图栏里，只是没有键。
-// 本清单只接点几下就落的工具（引擎里不是手绘、不是变长折线、不是文字、不是图片 / 表格的种类）；文字、表格、图片的行内编辑见 DrawingTextEdit、DrawingTableEdit、DrawingImageDialog（#1038）；手绘与折线类另有票。
+// 文字、表格、图片的行内编辑见 DrawingTextEdit、DrawingTableEdit、DrawingImageDialog（#1038）；画笔、荧光笔按住画，折线、路径、Ghost feed 双击结束（#1056，手势在图表包的绘图层）。
 
 /** kind：引擎绘图核心里的工具（照 TradingView 的工具名）；没有的还画不了。section：组内小节的标题，菜单里同一小节的工具连在一起。 */
 export type DrawingTool = {
@@ -73,6 +78,8 @@ export type DrawingTool = {
   name: string
   kind?: DrawingKind
   readonly hotkey?: string
+  /** 快捷键表里的动作（有快捷键的工具才有），提示框按它现读键。 */
+  action?: HotkeyId
   section?: string
   icon?: LucideIcon
 }
@@ -89,6 +96,7 @@ const keyed = (
   name,
   kind,
   icon,
+  action,
   get hotkey() {
     return hotkeyKeys(action)
   },
@@ -209,6 +217,7 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
         ['short-position', '空头仓位', 'short-position', ArrowDownRight],
         ['position-forecast', '仓位预测', 'position-forecast', ArrowUpRight],
         ['bar-pattern', 'K 线形态', 'bar-pattern', ChartCandlestick],
+        ['ghost-feed', 'Ghost feed', 'ghost-feed', Ghost],
         ['sector', '扇区', 'sector', PieChart],
       ]),
       ...section('成交量', [
@@ -222,12 +231,15 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
       ]),
     ],
   },
-  { id: 'freehand', name: '手绘', icon: Brush, tools: [{ id: 'brush', name: '画笔' }] },
   {
     id: 'shapes',
     name: '形状',
     icon: Shapes,
     tools: [
+      ...section('画笔', [
+        ['brush', '画笔', 'brush', Brush],
+        ['highlighter', '荧光笔', 'highlighter', Highlighter],
+      ]),
       ...section('箭头', [
         ['arrow-marker', '箭头标记', 'arrow-marker', MoveUpRight],
         ['arrow-line', '箭头', 'arrow', MoveUpRight],
@@ -235,8 +247,10 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
       ...section('形状', [
         keyed('rectangle', '矩形', 'rectangle', 'chart.draw.rectangle', Square),
         ['rotated-rectangle', '旋转矩形', 'rotated-rectangle', Square],
+        ['path', '路径', 'path', Route],
         ['circle', '圆', 'circle', Circle],
         ['ellipse', '椭圆', 'ellipse', Circle],
+        ['polyline', '折线', 'polyline', Pentagon],
         ['triangle', '三角形', 'triangle', Triangle],
         ['arc', '弧', 'arc', Orbit],
         ['curve', '曲线', 'curve', Waypoints],
@@ -254,6 +268,8 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
       { id: 'marker-square', name: '方块标记', kind: 'marker-square' },
       { id: 'marker-arrow-up', name: '上箭头标记', kind: 'arrow-mark-up' },
       { id: 'marker-arrow-down', name: '下箭头标记', kind: 'arrow-mark-down' },
+      { id: 'marker-arrow-left', name: '左箭头标记', kind: 'arrow-mark-left' },
+      { id: 'marker-arrow-right', name: '右箭头标记', kind: 'arrow-mark-right' },
     ],
   },
   {
@@ -288,6 +304,17 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
       ...section('内容', [['image', '图片', 'image', ImageIcon]]),
     ],
   },
+  // 图标与表情（#1041，照 OpenTrader 的 font-icons 组，工具次序也照它）：三个工具都画引擎的 font-icon，差别只在选字形的那一页。
+  {
+    id: 'glyphs',
+    name: '图标与表情',
+    icon: Smile,
+    tools: [
+      { id: 'icon', name: '图标', kind: 'font-icon' },
+      { id: 'emoji', name: '表情', kind: 'font-icon' },
+      { id: 'sticker', name: '贴图', kind: 'font-icon' },
+    ],
+  },
 ]
 
 export const MEASURE_GROUP: DrawingGroup = {
@@ -312,4 +339,19 @@ export const toolIcon = (toolId: string): LucideIcon => {
     if (tool) return tool.icon ?? group.icon
   }
   return TrendingUp
+}
+
+/** 要先挑字形才能画的工具（选字形的面板先打开哪一页）。 */
+export const GLYPH_TOOLS: Readonly<Record<string, 'emoji' | 'sticker' | 'icon'>> = {
+  emoji: 'emoji',
+  sticker: 'sticker',
+  icon: 'icon',
+}
+
+/** 工具拿起后图表上的落点提示：画笔类按住拖动画，变长的（折线、路径、Ghost feed）逐点单击、双击结束，其余单击落点。 */
+export function placementHint(kind: DrawingKind): string {
+  const spec = findOverlaySpec(kind)
+  if (spec?.freehand) return '按住拖动画'
+  if (spec?.variableLength) return '逐点单击 · 双击结束'
+  return '单击图表落点'
 }

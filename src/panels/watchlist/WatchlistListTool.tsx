@@ -4,10 +4,12 @@ import { useSelector } from '@tanstack/react-store'
 import { usePanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
+import { Flag } from 'lucide-react'
+import { resolveWatchlist, switcherOrder, watchlistSymbols } from '../kit/watchlists'
 import { hotListById, parseHot } from './hot-lists'
 
 // 列表选择（照 OpenMarket：控制条左上角的列表名就是选择器）：切到别的列表、新建、管理（改名、复制、清空、删除在管理窗里）。
+// 行尾的星收藏这个列表（照 TradingView 的 starred watchlists，#703），收藏的排在最前；旗标列表前面画那种颜色的旗。
 
 export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
@@ -18,14 +20,19 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
   const hot = parseHot(ctx.settings.hot, ctx.settings.hotVenues)
   const hotName = hot ? i18n._(hotListById(hot.list)?.name ?? { id: hot.list }) : null
   const entries: MenuEntry[] = [
-    ...lists.map((list): MenuEntry => ({
+    ...switcherOrder(lists).map((list): MenuEntry => ({
       type: 'item',
       label: list.name,
+      icon: list.flag ? <Flag className={`kc-flag-icon is-flag-${list.flag}`} aria-hidden="true" /> : undefined,
       hint: String(watchlistSymbols(list).length),
       checked: hot === null && list.id === current.id,
       onSelect: () => {
         ctx.dispatch({ type: 'set', key: 'list', value: list.id })
         ctx.dispatch({ type: 'set', key: 'hot', value: '' })
+      },
+      favorite: {
+        on: list.favorite === true,
+        onToggle: () => host.watchlistAction({ type: 'favorite', list: list.id, on: list.favorite !== true }),
       },
     })),
     { type: 'separator' },

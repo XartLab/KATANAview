@@ -7,6 +7,8 @@ import {
   createReplayRegistry,
   type CapabilityId,
   type Link,
+  type Role,
+  type TradingHost,
   type ServedSource,
   type ServiceClock,
   type SourceInfo,
@@ -71,4 +73,48 @@ export function simWire(
   )
   transport.connect()
   return { link: transport.link, info }
+}
+
+/**
+ * 交易这一头（决策记录 0029）：内存里的交易主机（@katanaview/execution/testing 的 createTestTrading().host）经真的帧、真的参数校验、
+ * 真的角色表接到前端这头的链路上。role 默认 ui（界面的连接）；agent 是服务另发凭据的 Agent 连接，只有 order.check 与 pending.submit。
+ * host 给函数时每次（重新）连接都现取一个：测试用它模拟服务重启换了一份库。返回的传输可以 drop() / connect() 模拟断线重连，flush() 等在路上的帧静下来。
+ */
+export function tradingWire(
+  host: TradingHost | (() => TradingHost),
+  options: {
+    clock?: ServiceClock
+    role?: Role
+    /** 页面经 replay.set / replay.end 同步来的回放（服务收下的那一刻）：测试用它把测试来源的回放时刻跟上，次序和命令在同一条链路上。 */
+    onReplay?: (replay: { session: number; time: number } | null) => void
+  } = {},
+) {
+  const clock = options.clock ?? systemTime
+  const registry = createReplayRegistry(clock)
+  const replays: typeof registry = {
+    ...registry,
+    set: (params) => {
+      const accepted = registry.set(params)
+      if (accepted) options.onReplay?.({ session: params.session, time: params.time })
+      return accepted
+    },
+    end: (session) => {
+      registry.end(session)
+      options.onReplay?.(null)
+    },
+  }
+  const transport = createMemoryTransport((io) =>
+    createChannelServer({
+      version: 'test',
+      clock,
+      replays,
+      sources: { list: () => [], subscribe: () => () => {} },
+      resolve: () => null,
+      role: options.role ?? 'ui',
+      trading: typeof host === 'function' ? host() : host,
+      ...io,
+    }),
+  )
+  transport.connect()
+  return transport
 }

@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { hotkeyKeys, hotkeyText } from '../../hotkeys/match'
+import { hotkeyKeys } from '../../hotkeys/match'
 import {
   CalendarDays,
   Camera,
+  Copy,
+  Download,
   Eye,
   Grid3x3,
   LayoutGrid,
   Layers,
   Link2,
+  LayoutTemplate,
   ListTree,
   MousePointer2,
   PanelRight,
@@ -15,6 +18,8 @@ import {
   Scaling,
   Settings,
   TableProperties,
+  Redo2,
+  Undo2,
 } from 'lucide-react'
 import { parseFrame, parseSymbolRef } from '@katanaview/market'
 import { DropdownTool } from '../kit/MenuEntries'
@@ -23,12 +28,14 @@ import { ToolButton } from '../kit/PanelToolbar'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { Segmented } from '../../ui/Segmented'
+import { Tooltip } from '../../ui/Tooltip'
 import { ChartBody } from './ChartBody'
 import { canvasFields, gridFields } from './canvas-appearance'
 import { ChartTypeIcon } from './ChartTypeIcon'
 import { chartTypeEntries } from './chart-type-menu'
 import { goToDateEntry, NO_DATA } from './context-menu'
 import { ALL_DRAWING_TOOLS } from './drawings'
+import { DrawingSettingsDialog } from './DrawingSettingsDialog'
 import { GoToDateDialog } from './GoToDateDialog'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
@@ -64,6 +71,7 @@ import { CustomIntervalDialog } from './CustomIntervalDialog'
 import { TimeframeDialog } from './TimeframeDialog'
 import { ReplayDateDialog } from './ReplayDateDialog'
 import { ReplayTemplatesDialog } from './ReplayTemplatesDialog'
+import { SymbolNoteDialog } from '../kit/SymbolNoteDialog'
 import { replayBlocker } from './replay'
 import { currentMode } from './replay-mode'
 import { enterReplay, exitReplay } from './replay-session'
@@ -84,7 +92,8 @@ import {
 import { CloseDialog } from '../ledger-tables/CloseDialog'
 import { ONE_TAP_FIELD } from '../kit/one-tap'
 import { PNL_UNITS } from './position-pnl'
-import { saveScreenshot } from './LiveChart'
+import { copyScreenshot, saveScreenshot } from './LiveChart'
+import { IndicatorTemplatesDialog } from './IndicatorTemplatesDialog'
 import { bidAskFields, highLowFields, studyLabelFields } from './axis-values'
 import { barStyleFields, lastPriceFields, lineChartFields, prevCloseFields } from './style-appearance'
 import { statusLineFields } from './status-line'
@@ -99,6 +108,18 @@ import { PRICE_SIDES, scaleEntries } from './price-scale'
 
 /** 图上有几个指标（比较的品种不算）。 */
 const indicatorCount = (ctx: PanelContext) => ctx.instance.config.layers.filter((layer) => !isCompare(layer)).length
+
+/** 截图菜单（照 TradingView 顶栏相机按钮的菜单：Download image、Copy image）：下载 PNG，或把同一张图复制进剪贴板。 */
+const screenshotEntries = (ctx: PanelContext): MenuEntry[] => [
+  {
+    type: 'item',
+    label: '下载图片',
+    icon: <Download />,
+    keys: hotkeyKeys('chart.screenshot'),
+    onSelect: () => saveScreenshot(ctx),
+  },
+  { type: 'item', label: '复制图片', icon: <Copy />, onSelect: () => copyScreenshot(ctx) },
+]
 
 const WHEEL_MODES = [
   ['zoom', '缩放'],
@@ -822,7 +843,30 @@ const fields: FieldSpec[] = [
       ['weak', '弱'],
       ['strong', '强'],
     ],
-    tip: '十字线的横线吸到指着那根柱的开高低收（弱：10px 内才吸；强：一律吸最近的一个；线类图型只吸收盘价）。光标是「十字线」时有效；绘图的点还不能吸',
+    tip: '十字线的横线吸到指着那根柱的开高低收（弱：十字线 10px 内才吸；强：一律吸最近的一个；线类图型只吸收盘价）。光标是「十字线」时十字线才吸；画图的落点和拖锚点也吸（弱的范围见「磁吸范围」）',
+  },
+  {
+    key: 'magnetRadius',
+    label: '磁吸范围',
+    hint: '只影响画图落点的吸附，十字线不变',
+    tab: 'drawing',
+    type: 'number',
+    default: 50,
+    min: 10,
+    max: 100,
+    unit: 'px',
+    disabledWhen: (settings) => settings.magnet !== 'weak',
+    tip: '弱磁吸的吸附范围（屏幕像素）：画图时落点和拖锚点离最近的开高低收不到这个距离才吸。只影响画图时的落点吸附，十字线不变（它的弱吸附固定 10px）。磁吸选「关」或「强」时不起作用',
+  },
+  {
+    key: 'snapToIndicators',
+    label: '吸附到指标',
+    hint: '画图落点也吸到主图上的均线、布林带等；十字线不变',
+    tab: 'drawing',
+    type: 'bool',
+    default: false,
+    disabledWhen: (settings) => settings.magnet !== 'weak' && settings.magnet !== 'strong',
+    tip: '磁吸开着时，画图的落点和拖锚点除了吸开高低收，也吸主图上叠加的指标（均线、布林带上中下轨、VWAP 等）在那根 K 线的值，取离指针最近的一个（弱磁吸仍受「磁吸范围」限制）。副图里的指标不算。只影响画图时的落点，十字线不变。磁吸选「关」时不起作用',
   },
   { key: 'keepDrawing', label: '保持绘图模式', tab: 'drawing', type: 'bool', default: false },
   { key: 'lockDrawings', label: '锁定全部绘图', tab: 'drawing', type: 'bool', default: false },
@@ -1040,14 +1084,11 @@ const tools: ToolSpec[] = [
     cluster: 'analyze',
     fold: 2,
     render: (ctx) => (
-      <button
-        type="button"
-        className="kc-tool kc-tool-text"
-        title="指标（/）"
-        onClick={() => ctx.openPanelDialog('indicators')}
-      >
-        指标{indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
-      </button>
+      <Tooltip label="指标" hotkey="chart.indicators">
+        <button type="button" className="kc-tool kc-tool-text" onClick={() => ctx.openPanelDialog('indicators')}>
+          指标{indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
+        </button>
+      </Tooltip>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -1055,6 +1096,19 @@ const tools: ToolSpec[] = [
       keys: hotkeyKeys('chart.indicators'),
       onSelect: () => ctx.openPanelDialog('indicators'),
     }),
+  },
+  {
+    id: 'indicatorTemplates',
+    label: '指标模板',
+    side: 'left',
+    cluster: 'analyze',
+    fold: 6,
+    render: (ctx) => (
+      <ToolButton label="指标模板" onClick={() => ctx.openPanelDialog('indicatorTemplates')}>
+        <LayoutTemplate />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({ type: 'item', label: '指标模板…', onSelect: () => ctx.openPanelDialog('indicatorTemplates') }),
   },
   {
     id: 'overlays',
@@ -1104,6 +1158,54 @@ const tools: ToolSpec[] = [
       }
     },
   },
+  // 撤销、重做（#696，照 TradingView 顶栏的两个按钮）：画图、指标、设置的改动；没有可撤的灰着。
+  {
+    id: 'undoRedo',
+    label: '撤销 / 重做',
+    side: 'left',
+    cluster: 'history',
+    fold: 4,
+    render: (ctx) => (
+      <>
+        <ToolButton
+          label="撤销"
+          hotkey="chart.undo"
+          disabled={!ctx.history.undo}
+          onClick={() => ctx.dispatch({ type: 'undo' })}
+        >
+          <Undo2 />
+        </ToolButton>
+        <ToolButton
+          label="重做"
+          hotkey="chart.redo"
+          disabled={!ctx.history.redo}
+          onClick={() => ctx.dispatch({ type: 'redo' })}
+        >
+          <Redo2 />
+        </ToolButton>
+      </>
+    ),
+    menu: (ctx) => ({
+      type: 'submenu',
+      label: '撤销 / 重做',
+      entries: [
+        {
+          type: 'item',
+          label: '撤销',
+          keys: hotkeyKeys('chart.undo'),
+          disabled: !ctx.history.undo,
+          onSelect: () => ctx.dispatch({ type: 'undo' }),
+        },
+        {
+          type: 'item',
+          label: '重做',
+          keys: hotkeyKeys('chart.redo'),
+          disabled: !ctx.history.redo,
+          onSelect: () => ctx.dispatch({ type: 'redo' }),
+        },
+      ],
+    }),
+  },
   {
     id: 'mouse',
     label: '鼠标',
@@ -1129,11 +1231,7 @@ const tools: ToolSpec[] = [
     cluster: 'view',
     fold: 5,
     render: (ctx) => (
-      <ToolButton
-        label="对象树"
-        title={`对象树（${hotkeyText('chart.objects')}）`}
-        onClick={() => ctx.openPanelDialog('objects')}
-      >
+      <ToolButton label="对象树" hotkey="chart.objects" onClick={() => ctx.openPanelDialog('objects')}>
         <ListTree />
       </ToolButton>
     ),
@@ -1271,24 +1369,18 @@ const tools: ToolSpec[] = [
     side: 'right',
     cluster: 'capture',
     fold: 5,
-    render: (ctx) => (
-      <ToolButton
-        label="截图"
-        title={ctx.instance.symbol ? `截图 ${hotkeyText('chart.screenshot')}` : `截图（${NO_DATA}）`}
-        disabled={ctx.instance.symbol === null}
-        onClick={() => saveScreenshot(ctx)}
-      >
-        <Camera />
-      </ToolButton>
-    ),
-    menu: (ctx) => ({
-      type: 'item',
-      label: '截图',
-      keys: hotkeyKeys('chart.screenshot'),
-      hint: ctx.instance.symbol ? undefined : NO_DATA,
-      disabled: ctx.instance.symbol === null,
-      onSelect: () => saveScreenshot(ctx),
-    }),
+    render: (ctx) =>
+      ctx.instance.symbol === null ? (
+        <ToolButton label="截图" title={`截图（${NO_DATA}）`} disabled onClick={() => {}}>
+          <Camera />
+        </ToolButton>
+      ) : (
+        <DropdownTool title="截图" label={<Camera />} entries={screenshotEntries(ctx)} />
+      ),
+    menu: (ctx) =>
+      ctx.instance.symbol === null
+        ? { type: 'item', label: '截图', hint: NO_DATA, disabled: true, onSelect: () => {} }
+        : { type: 'submenu', label: '截图', entries: screenshotEntries(ctx) },
   },
   {
     id: 'goToDate',
@@ -1299,7 +1391,8 @@ const tools: ToolSpec[] = [
     render: (ctx) => (
       <ToolButton
         label="转到日期"
-        title={ctx.instance.symbol ? `转到日期 ${hotkeyText('chart.goToDate')}` : `转到日期（${NO_DATA}）`}
+        title={ctx.instance.symbol ? undefined : `转到日期（${NO_DATA}）`}
+        hotkey="chart.goToDate"
         disabled={ctx.instance.symbol === null}
         onClick={() => ctx.openPanelDialog('goToDate')}
       >
@@ -1315,7 +1408,7 @@ const tools: ToolSpec[] = [
     cluster: 'settings',
     fold: 2,
     render: (ctx) => (
-      <ToolButton label="设置" title="设置（?）" onClick={() => ctx.toggleSettings()}>
+      <ToolButton label="设置" hotkey="chart.settings" onClick={() => ctx.toggleSettings()}>
         <Settings />
       </ToolButton>
     ),
@@ -1369,10 +1462,13 @@ export const chartSpec: PanelSpec = {
   Body: ChartBody,
   dialogs: {
     indicators: IndicatorDialog,
+    indicatorTemplates: IndicatorTemplatesDialog,
     objects: ObjectTreeDialog,
+    drawingSettings: DrawingSettingsDialog,
     goToDate: GoToDateDialog,
     replayDate: ReplayDateDialog,
     replayTemplates: ReplayTemplatesDialog,
+    symbolNote: SymbolNoteDialog,
     timeframes: TimeframeDialog,
     customInterval: CustomIntervalDialog,
     close: CloseDialog,

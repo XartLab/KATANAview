@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Ticker tape panel.** A new panel scrolls a strip of quotes for one of your watchlists, showing each symbol''s last price and 24-hour change. Hover to pause it, click a symbol to switch the charts in the same link group, or set it to a fixed, non-scrolling row. Speed has three settings.'
+time: 2026-10-26T16:30:00.000000+00:00

@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { Check, Copy, Eraser, Pencil, Trash2, X } from 'lucide-react'
-import { useState, type KeyboardEvent } from 'react'
+import { Check, Copy, Download, Eraser, Flag, Pencil, Star, Trash2, Upload, X } from 'lucide-react'
+import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { IconButton } from '../../ui/IconButton'
 import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
+import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
+import { parseWatchlistText, watchlistText } from '../kit/watchlist-text'
 import type { ActionResult, PanelContext } from '../kit/types'
 import {
   MAX_WATCHLISTS,
@@ -19,7 +21,8 @@ import {
 
 // 管理列表（照 OpenMarket 列表的 ⋯ 菜单：改名、复制、清空、删除；版式跟模板管理窗一样）：上面填名字新建，
 // 下面一行一个列表，点一行在这个面板里显示它，行尾改名 / 复制 / 清空 / 删除。清空、删除先问一句；最后一个列表删不掉。
-// 导出跟导入一起放第二版。
+// 行尾的星收藏这个列表（#703，收藏的在切换列表时排在最前）；导出 / 导入 .txt（格式见 kit/watchlist-text.ts）：
+// 导出一个列表存成「名字.txt」，导入的文件建成一个新列表（照 TradingView 的 Upload a watchlist），认不出的项列在下面，不静默丢。
 
 type Pending = { id: string; kind: 'clear' | 'delete' } | null
 
@@ -61,6 +64,30 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
     ctx.dispatch({ type: 'set', key: 'list', value: id })
     ctx.dispatch({ type: 'set', key: 'hot', value: '' })
   }
+  const fileInput = useRef<HTMLInputElement>(null)
+  const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    const { symbols, unknown } = parseWatchlistText(await file.text())
+    const skipped = unknown.length ? `；认不出 ${unknown.length} 个：${unknown.join('、')}` : ''
+    if (symbols.length === 0) {
+      setMessage({ text: `「${file.name}」里没有认得出的品种${skipped}`, bad: true })
+      return
+    }
+    const name = file.name.replace(/\.txt$/i, '').slice(0, MAX_WATCHLIST_NAME)
+    const created = host.watchlistAction({ type: 'create', name })
+    if (!created.ok || !created.id) {
+      setMessage({ text: created.message ?? '没建成', bad: true })
+      return
+    }
+    const added = host.watchlistAction({ type: 'add', list: created.id, symbols })
+    show(created.id)
+    setMessage({
+      text: `已导入「${name}」：${symbols.length} 个品种${added.message ? `（${added.message}）` : ''}${skipped}`,
+      bad: !added.ok || unknown.length > 0,
+    })
+  }
   const create = () => {
     const result = run({ type: 'create', name: draft })
     if (result.ok && result.id) {
@@ -85,7 +112,7 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
 
   return (
     <div className="kc-tm">
-      <div className="kc-tm-new">
+      <div className="kc-tm-new kc-wl-new">
         <TextInput
           aria-label="新列表的名字"
           placeholder="新列表的名字（不填叫「列表 N」）"
@@ -98,6 +125,22 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
         <Button variant="primary" disabled={lists.length >= MAX_WATCHLISTS} onClick={create}>
           新建列表
         </Button>
+        <Button
+          disabled={lists.length >= MAX_WATCHLISTS}
+          title="从 .txt 导入成一个新列表（交易所:代码，逗号分隔）"
+          onClick={() => fileInput.current?.click()}
+        >
+          <Upload aria-hidden="true" />
+          导入
+        </Button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".txt,text/plain"
+          aria-label="导入自选列表文件"
+          hidden
+          onChange={(event) => void importFile(event)}
+        />
       </div>
       <div className="k-label kc-tm-head">
         列表
@@ -162,13 +205,34 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
                 onClick={() => show(list.id)}
               >
                 {showing ? <Led state="on" label="显示中" /> : <span className="kc-tm-dot" />}
+                {list.flag && <Flag className={`kc-flag-icon is-flag-${list.flag}`} aria-hidden="true" />}
                 <b>{list.name}</b>
+                {list.favorite && <Star className="kc-flag-icon kc-wl-fav" aria-label="已收藏" />}
                 <small>{count} 个品种</small>
               </button>
               <span className="kc-tm-actions">
                 <IconButton
+                  label={`${list.favorite ? '取消收藏' : '收藏'}：${list.name}`}
+                  title={list.favorite ? '取消收藏' : '收藏（切换列表时排在最前）'}
+                  aria-pressed={list.favorite === true}
+                  onClick={() => run({ type: 'favorite', list: list.id, on: list.favorite !== true })}
+                >
+                  <Star className={list.favorite ? 'is-on' : undefined} />
+                </IconButton>
+                <IconButton
+                  label={`导出：${list.name}`}
+                  title="导出成 .txt"
+                  disabled={count === 0}
+                  onClick={() =>
+                    downloadText(watchlistText(watchlistSymbols(list)), `${list.name}.txt`, 'text/plain;charset=utf-8')
+                  }
+                >
+                  <Download />
+                </IconButton>
+                <IconButton
                   label={`改名：${list.name}`}
-                  title="改名"
+                  title={list.flag ? '旗标列表的名字跟着颜色，不能改' : '改名'}
+                  disabled={list.flag !== undefined}
                   onClick={() => {
                     setPending(null)
                     setEditing({ id: list.id, value: list.name })

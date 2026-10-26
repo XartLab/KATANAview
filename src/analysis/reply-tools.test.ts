@@ -3,7 +3,16 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { withBrief } from '../connections/alice'
 import { createSimAlice } from '../connections/alice-sim'
 import { activateLocale } from '../i18n/i18n'
-import { agentParams, splitReply, usedFunctions } from './reply-tools'
+import type { CitedSource } from './cite-source'
+import {
+  agentParams,
+  extractFootnotes,
+  MAX_FOOTNOTE_CITES,
+  SLOT_CLOSE,
+  SLOT_OPEN,
+  splitReply,
+  usedFunctions,
+} from './reply-tools'
 import { BUILT_IN_TOOLS } from './tools'
 
 // 脚本声明的校验结果是界面文案（Lingui）。
@@ -120,5 +129,111 @@ describe('回复里的分析工具', () => {
       'transform',
     ])
     expect(splitReply(await reply(withBrief('看看工作区', '说明里有工具两个字'))).map((s) => s.kind)).toEqual(['text'])
+  })
+})
+
+describe('回复里的来源脚注（#1069）', () => {
+  const movers: CitedSource = {
+    kind: 'dataset',
+    id: 'cn.limitUp',
+    name: '涨停池',
+    provider: '东方财富',
+    official: false,
+    params: {},
+  }
+  const lookup = (id: string) => (id === movers.id ? movers : null)
+  const slot = (index: number) => `${SLOT_OPEN}${index}${SLOT_CLOSE}`
+
+  it('[^dataset:id] 换成占位符，来源是认得的数据集', () => {
+    const out = extractFootnotes('涨停 58 家[^dataset:cn.limitUp]，较昨日增加。', lookup)
+    expect(out.text).toBe(`涨停 58 家${slot(0)}，较昨日增加。`)
+    expect(out.cites).toEqual([[movers]])
+    expect(out.problems).toEqual([])
+  })
+
+  it('[^external:标题] 成外部来源：只有标题，没有网址', () => {
+    const out = extractFootnotes('有传闻[^external:某财经早报]。', lookup)
+    expect(out.text).toBe(`有传闻${slot(0)}。`)
+    expect(out.cites).toEqual([[{ kind: 'external', id: '某财经早报', name: '某财经早报', params: {} }]])
+  })
+
+  it('紧挨着的几个脚注合成一枚角标（+N），隔开的是两枚', () => {
+    const together = extractFootnotes('数[^dataset:cn.limitUp] [^external:早报]。', lookup)
+    expect(together.cites.map((group) => group.map((source) => source.kind))).toEqual([['dataset', 'external']])
+    expect(together.text).toBe(`数${slot(0)}。`)
+    const apart = extractFootnotes('甲[^dataset:cn.limitUp]，乙[^external:早报]。', lookup)
+    expect(apart.cites).toHaveLength(2)
+  })
+
+  it('未知的数据集 id 不画，报原因；写法不对的也不画', () => {
+    const unknown = extractFootnotes('数[^dataset:cn.nope]。', lookup)
+    expect(unknown.text).toBe('数。')
+    expect(unknown.cites).toEqual([])
+    expect(unknown.problems).toEqual(['脚注 [^dataset:cn.nope] 没有画：不是已连接的服务提供的数据集'])
+    expect(extractFootnotes('数[^dataset:Not An Id]。', lookup).cites).toEqual([])
+    expect(extractFootnotes('数[^other:x]。', lookup).text).toBe('数[^other:x]。')
+  })
+
+  it('外部来源的标题带网址不画，报原因；空标题、太长的也不画', () => {
+    for (const title of ['https://example.com/a', 'http://x.io', '//evil.com/x', '看 //example.com 这篇']) {
+      const out = extractFootnotes(`数[^external:${title}]。`, lookup)
+      expect(out.cites).toEqual([])
+      expect(out.problems[0]).toContain('标题里有网址')
+    }
+    expect(extractFootnotes('数[^external:]。', lookup).problems[0]).toContain('要写标题')
+    expect(extractFootnotes(`数[^external:${'长'.repeat(81)}]。`, lookup).problems[0]).toContain('标题太长')
+  })
+
+  it('代码块和行内代码里的脚注不算', () => {
+    const text = '写法是 `[^dataset:cn.limitUp]`。\n\n```\n[^dataset:cn.limitUp]\n```\n'
+    const out = extractFootnotes(text, lookup)
+    expect(out.text).toBe(text)
+    expect(out.cites).toEqual([])
+  })
+
+  it('输入里自带的占位符先去掉：模型写不出指向角标的位置', () => {
+    const out = extractFootnotes(`伪造${slot(0)}一下`, lookup)
+    expect(out.text).toBe('伪造0一下')
+    expect(out.cites).toEqual([])
+  })
+
+  it('角标太多：只画前若干枚，其余报原因', () => {
+    const text = Array.from({ length: MAX_FOOTNOTE_CITES + 2 }, () => '数[^dataset:cn.limitUp]').join('，')
+    const out = extractFootnotes(text, lookup)
+    expect(out.cites).toHaveLength(MAX_FOOTNOTE_CITES)
+    expect(out.problems.some((problem) => problem.includes('脚注太多'))).toBe(true)
+  })
+
+  it('模拟 Agent 问「排行」交一个带 cite 的工具，过得了校验', async () => {
+    const queue: (() => void)[] = []
+    const sim = createSimAlice((_ms, run) => {
+      queue.push(run)
+      return () => {}
+    })
+    const session = await sim.start('给我看涨跌排行')
+    while (queue.length) queue.shift()!()
+    const done = (await sim.read(session))!
+    const last = done.messages[done.messages.length - 1]
+    const text = last.role === 'assistant' && last.content[0].type === 'text' ? last.content[0].text : ''
+    const tool = splitReply(text).find((segment) => segment.kind === 'tool')
+    expect(
+      tool?.kind === 'tool' && tool.check.ok && tool.check.definition.components.filter((c) => c.cite),
+    ).toHaveLength(2)
+  })
+
+  it('模拟 Agent 回答里有一条会写脚注的回复', async () => {
+    const queue: (() => void)[] = []
+    const sim = createSimAlice((_ms, run) => {
+      queue.push(run)
+      return () => {}
+    })
+    const session = await sim.start('这些数的来源是什么')
+    while (queue.length) queue.shift()!()
+    const done = (await sim.read(session))!
+    const last = done.messages[done.messages.length - 1]
+    const text = last.role === 'assistant' && last.content[0].type === 'text' ? last.content[0].text : ''
+    const out = extractFootnotes(text, (id) => (id === 'sim.movers' ? { ...movers, id } : null))
+    expect(out.cites.length).toBeGreaterThanOrEqual(2)
+    expect(out.problems).toHaveLength(1)
   })
 })

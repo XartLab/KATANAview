@@ -66,7 +66,10 @@ function ianaOffset(time: number, zone: string): number {
   if (known !== undefined) return known
   const start = bucket * BUCKET
   const value: Record<string, number> = {}
-  for (const part of formatter.formatToParts(start)) if (part.type !== 'literal') value[part.type] = Number(part.value)
+  // 传 Date 不传数：测试的假计时器会把 Intl.DateTimeFormat 换成带假时钟的包装，它的 formatToParts 把数 0 当成「没传」、取假时钟的现在
+  // （格式器按时区缓存，假计时器下建的那个会留到还原之后）。Date 对象不受影响。
+  for (const part of formatter.formatToParts(new Date(start)))
+    if (part.type !== 'literal') value[part.type] = Number(part.value)
   const wall = Date.UTC(value.year, value.month - 1, value.day, value.hour, value.minute, value.second)
   const offset = wall - start
   if (cache.size >= MAX_CACHED) cache.clear()
