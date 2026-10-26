@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Analysis tools can show their raw data.** A View / Raw switch sits at the top of every analysis tool. Raw lists each fetch the tool made: the dataset and its parameters, which source answered (and how a fallback source differs), the data's as-of time and when it became available, and the table exactly as the source returned it, with units in the column headers. When a fetch fails, its reason is written there instead of an empty table, and a last section shows which readings come from which function. Switching back to View leaves the tool as it was, without fetching again."
+time: 2026-10-26T10:35:00Z
