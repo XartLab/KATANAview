@@ -68,6 +68,7 @@ const dpr1Only = [
   '**/local-service.spec.ts',
   '**/service-feed.spec.ts',
   '**/okx-account.spec.ts',
+  '**/run-center.spec.ts',
   '**/binance.spec.ts',
   '**/ashare.spec.ts',
   '**/economic-calendar.spec.ts',

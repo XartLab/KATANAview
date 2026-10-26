@@ -996,6 +996,10 @@ msgstr "Use upper deviation"
 msgid "使用下偏差"
 msgstr "Use lower deviation"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "例：核对持仓"
+msgstr "e.g. checking positions"
+
 #: src/panels/chart/drawing-text.ts
 msgid "便签内容"
 msgstr "Add text"
@@ -1041,6 +1045,7 @@ msgstr "wide range"
 msgid "停在 {time} · {reason}"
 msgstr "Stopped at {time} · {reason}"
 
+#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止"
 msgstr "Stop"
@@ -1048,6 +1053,10 @@ msgstr "Stop"
 #: src/shell/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "Stopped, triggered and expired alerts are not drawn"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "停止原因"
+msgstr "Stop reason"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止引擎"
@@ -1189,6 +1198,10 @@ msgstr "High"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "最高价"
 msgstr "High"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "写进引擎的干预日志；不填也能停，引擎记「未填」。"
+msgstr "Written to the engine's intervention log. You can stop without one; the engine records it as not given."
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"
@@ -1340,6 +1353,10 @@ msgstr "Add filter"
 msgid "加载中"
 msgstr "Loading"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "动作"
+msgstr "Action"
+
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "动态 POC"
 msgstr "Developing POC"
@@ -1400,6 +1417,14 @@ msgstr "Usage"
 #: src/shell/ReplaySettingsPage.tsx
 msgid "历史缓存上限"
 msgstr "History cache limit"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "原因"
+msgstr "Reason"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "原因（可不填）"
+msgstr "Reason (optional)"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "原始"
@@ -1667,6 +1692,10 @@ msgstr "Weeks"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "周期"
 msgstr "Interval"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "命令行"
+msgstr "Command line"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -2239,6 +2268,10 @@ msgstr "Bandwidth algorithm"
 msgid "带宽设置"
 msgstr "Bandwidth settings"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "干预记录"
+msgstr "Interventions"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "平"
 msgstr "Flat"
@@ -2317,6 +2350,10 @@ msgstr "The engine cancels unfilled entry orders and then stops. Stop-loss and t
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎已确认停止（{at}）。交易所上的止损仍在。"
 msgstr "The engine confirmed the stop ({at}). The stop-loss at the exchange is still in place."
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎未提供"
+msgstr "Not provided by the engine"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。"
@@ -2643,9 +2680,17 @@ msgstr "Search: action or key, e.g. screenshot, Alt+R"
 msgid "搜索快捷键"
 msgstr "Search shortcuts"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "撤回放宽申请"
+msgstr "Loosen request withdrawn"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "收盘价"
 msgstr "Close"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "收紧限额"
+msgstr "Limits tightened"
 
 #: src/panels/chart/FavoritesToolbar.tsx
 msgid "收藏条菜单"
@@ -2663,6 +2708,10 @@ msgstr "Collapse {name}"
 #: src/shell/CustomSourcesPane.tsx
 msgid "改"
 msgstr "Edit"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "改参数"
+msgstr "Parameters changed"
 
 #. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
@@ -2691,6 +2740,10 @@ msgstr "Edit this filter"
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "改这个绘图的样式、文字、坐标和按周期显示。"
 msgstr "Change the style, text, coordinates and per-interval visibility of this drawing."
+
+#: src/panels/run-center/run-center-model.ts
+msgid "改配置"
+msgstr "Config changed"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "改键"
@@ -3072,6 +3125,7 @@ msgid "条件满了（最多 {MAX_CONDITIONS} 个），先删几个"
 msgstr "Filters are full (up to {MAX_CONDITIONS}). Remove some first"
 
 #: src/analysis/RawDataView.tsx
+#: src/panels/run-center/RunCenterBody.tsx
 msgid "来源"
 msgstr "Source"
 
@@ -3719,6 +3773,10 @@ msgstr "Cash"
 msgid "用途"
 msgstr "Role"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "申请放宽限额"
+msgstr "Loosen limits requested"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "界面语言"
 msgstr "Language"
@@ -3786,6 +3844,10 @@ msgstr "Delete “{0}”?"
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
 msgstr "Confirming sends the order through the execution gateway. With one-tap trading on, this step is skipped."
+
+#: src/panels/run-center/run-center-model.ts
+msgid "确认放宽限额"
+msgstr "Limits loosen confirmed"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "视图"
@@ -3888,6 +3950,10 @@ msgstr "Waiting for engine"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "策略库"
 msgstr "Strategy library"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "策略恢复"
+msgstr "Strategy resumed"
 
 #: src/connections/engine.ts
 msgid "策略报了 {errors} 个错误"
@@ -4285,6 +4351,10 @@ msgstr "Angle line color"
 msgid "解锁"
 msgstr "Unlock"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "解除停止"
+msgstr "Resumed"
+
 #. placeholder {0}: filled(prices.stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "触发 {0}"
@@ -4658,6 +4728,10 @@ msgid "还没有回放账户"
 msgstr "No replay account yet"
 
 #: src/panels/run-center/RunCenterBody.tsx
+msgid "还没有干预"
+msgstr "No interventions yet"
+
+#: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/tape/tape-summary.ts
 msgid "还没有成交"
 msgstr "No fills yet"
@@ -4978,6 +5052,10 @@ msgstr "Hide favorites bar"
 #: src/ui/Cite.tsx
 msgid "非官方"
 msgstr "Unofficial"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "面板"
+msgstr "Panel"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "预估强平价"
