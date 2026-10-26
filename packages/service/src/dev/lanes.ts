@@ -111,6 +111,7 @@ export function createLanes({
                 path: trading.dataDir ? join(trading.dataDir, `${id}.sqlite`) : ':memory:',
                 replayVenues: trading.replayVenues,
                 decorateVenue: trading.decorateVenue,
+                testing: true,
               })
           : undefined,
         engine,
@@ -200,6 +201,19 @@ export function createLanes({
           return true
         }
         lane.fault.reason = code === undefined ? null : { code: code as ReasonCode, text: text as string }
+        reply(response, 200, { ok: true })
+        return true
+      }
+      // 把这条车道交易库里的风控存储写坏（测「风控设置读不出来」的界面）；只许写风控那一个键
+      if (lane && request.method === 'POST' && parts.length === 4 && parts[3] === 'risk-storage') {
+        const body = await readJson(request)
+        const text = body?.text
+        const corrupt = lane.scope.trading?.corruptKey
+        if (typeof text !== 'string' || !corrupt) {
+          reply(response, 400, { error: 'invalid_request' })
+          return true
+        }
+        corrupt('katana.console.risk.v1', text)
         reply(response, 200, { ok: true })
         return true
       }

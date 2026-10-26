@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Favourite watchlists, coloured flags, symbol notes, and .txt import and export.** Star a watchlist in the list menu or in Manage lists and it moves to the top of the list menu. Right-click a symbol and pick Flag to mark it in one of seven colours; each colour becomes its own list (Red flag, Blue flag, and so on), and the row shows the flag. Right-click a symbol and pick Note… to write a private note about it; notes follow your account, show a marker on the watchlist row, and can also be opened from the note button next to the symbol in the chart legend. Manage lists can export any list as a .txt file (EXCHANGE:SYMBOL, comma-separated) and import such a file as a new list; anything it cannot recognise is listed instead of silently dropped."
+time: 2026-10-26T15:35:00Z

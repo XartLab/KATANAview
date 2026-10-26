@@ -12,6 +12,7 @@ import {
 } from '@a2ui/web_core/v1_0'
 import { z } from 'zod'
 import type { DatasetProvider, DataSource } from '../connections/sources'
+import { datasetSource, registerSources, sourcesOf } from './cite-source'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
 import { isStaleValue, isUnavailable, staleOf, unavailable, type Stale, type Unavailable } from './format'
 import { rowsOf, type Table } from './tables'
@@ -34,7 +35,15 @@ export type AnalysisEnv = {
   link: (symbol: string) => void
   /** 现在由哪个连接提供这个数据集（#442）；没有是 null。 */
   dataset: (id: string) => DatasetProvider | null
+  /** 来源角标的「打开原表」（#1069）：在旁边开一个只含这张表的分析组件面板，参数是产出这个数的那次 query 的。没给就不画这个动作。 */
+  openTable?: OpenTable
 }
+
+/** 打开原表：数据集编号 + 那一次的参数；开不成回原因。 */
+export type OpenTable = (
+  dataset: string,
+  params: Readonly<Record<string, unknown>>,
+) => { ok: true } | { ok: false; message: string }
 
 /** query 的结果：数据集的字段说明加上取到的表（百分数已换成小数）。 */
 export type QueryResult = DatasetTable & {
@@ -43,6 +52,9 @@ export type QueryResult = DatasetTable & {
   /** 定时重取这一次失败了：表还是最后一次取到的，这里写停在什么时候和为什么（决策记录 0037）。 */
   stale?: Stale
 }
+
+/** field 的 cite 参数（平台填的键）：数据模型 /cite 下的名字。 */
+export const CITE_KEY = /^c\d{1,4}$/
 
 /** 取 K 线时最多要几根：再多就是拿分析组件当数据导出了。 */
 export const MAX_BARS = 2000
@@ -364,12 +376,12 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
           .query(dataset, params, controller.signal)
           .then((table) => {
             if (controller.signal.aborted) return
-            const result: QueryResult = {
-              ...table,
-              name: spec.name,
-              fields,
-              rows: table.rows.map((row) => ratioRow(row, spec.fields)),
-            }
+            // 来源登记在这一次的 rows 上，field 取数时读它：角标写的就是产出这个数的这一次（cite-source.ts）。
+            const rows = registerSources(
+              table.rows.map((row) => ratioRow(row, spec.fields)),
+              [datasetSource(spec, table, params)],
+            )
+            const result: QueryResult = { ...table, name: spec.name, fields, rows }
             last = { result, at: Date.now() }
             setValue(out, result)
             again()
@@ -429,9 +441,12 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
         import('./vega/run-transform')
           .then(({ runTransform }) => runTransform(rows, args.steps as unknown[], args.params))
           .then((table) => {
+            if (abort?.aborted) return
+            const sources = sourcesOf(args.input)
+            if (sources.length > 0) registerSources(table.rows, sources)
             // 输入表是停住的：变换出的表也带着同一份说明，下游的表格与读数才知道数是旧的（决策记录 0037）。
             const stale = staleOf(args.input)
-            if (!abort?.aborted) setValue(out, stale ? ({ ...table, stale } as Table) : table)
+            setValue(out, stale ? ({ ...table, stale } as Table) : table)
           })
           .catch((error: unknown) => {
             if (!abort?.aborted) setValue(out, unavailable(`变换失败：${reasonText(error)}`))
@@ -451,10 +466,14 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
         table: DynamicValueSchema.optional(),
         column: DynamicStringSchema,
         row: DynamicNumberSchema.optional(),
+        cite: z.string().regex(CITE_KEY).optional().describe('平台自己填（Readout、Headline 写了 cite 时），不要写'),
       }),
     },
-    (args) => {
+    (args, context) => {
       const rows = rowsOf(args.table)
+      // 来源和这个值同一次算出：从同一张表读，写进 /cite/<键> 给 Headline、Readout 的角标读（cite-source.ts）。
+      if (args.cite !== undefined)
+        context.set(`/cite/${args.cite}`, rows === undefined || isUnavailable(rows) ? null : sourcesOf(rows))
       if (rows === undefined || isUnavailable(rows)) return absent(rows as unknown as number | undefined)
       const index = typeof args.row === 'number' && Number.isInteger(args.row) ? args.row : 0
       const value = rows.at(index)?.[text(args.column)]

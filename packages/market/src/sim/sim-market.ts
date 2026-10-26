@@ -404,11 +404,26 @@ export function simLiveBar(instrument: SimInstrument, timeframe: string, now: nu
 /** 24 小时行情：最新价、24 小时涨跌、24 小时成交额。 */
 export function simQuote(instrument: SimInstrument, now: number): Quote24h | null {
   if (hasSessions(instrument)) return sessionQuote(instrument, now)
+  const day = simTicker24h(instrument, now)
+  return day && { last: day.last, changePercent: day.changePercent, quoteVolume: day.quoteVolume }
+}
+
+/**
+ * 加密品种的 24 小时摘要（#705 筛选器的 crypto.tickers）：跟 simQuote 同一根 24 小时的合并 K 线，多给最高价、最低价。
+ * 有交易时段的（模拟 A 股）不给：它们不在加密的全市场行情里。
+ */
+export function simTicker24h(
+  instrument: SimInstrument,
+  now: number,
+): { last: number; changePercent: number; high: number; low: number; quoteVolume: number } | null {
+  if (hasSessions(instrument)) return null
   const day = rangeBar(instrument, Math.floor((now - DAY) / MINUTE) * MINUTE, now + 1, now)
   if (!day) return null
   return {
     last: day.close,
     changePercent: ((day.close - day.open) / day.open) * 100,
+    high: day.high,
+    low: day.low,
     quoteVolume: (day.volume * (day.open + day.close)) / 2,
   }
 }
