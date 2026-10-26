@@ -33,6 +33,9 @@ export type SourceCardView = {
 
 const SERVICE_SUFFIX = /（本机服务）$/
 
+/** 给人看的数据源名字：去掉服务拼上的「（本机服务）」（连接卡片、品种目录没取到的那一行）。 */
+export const sourceShortName = (source: Pick<DataSource, 'name'>): string => source.name.replace(SERVICE_SUFFIX, '')
+
 /**
  * 一个数据源的卡片怎么写。on 是用户有没有打开它；服务与行情通道有问题、数据源自己不可用时，开着也不写「已连接」：
  * 灯与字都照实说，免得「已连接」的数和下面亮着的东西对不上。
@@ -51,7 +54,7 @@ export function describeSourceCard(
   ]
   const base = {
     id: source.id,
-    name: source.name.replace(SERVICE_SUFFIX, ''),
+    name: sourceShortName(source),
     venues: source.venues.map((id) => venueById(id)?.id ?? id),
     on,
     action: on ? ('断开' as const) : ('连接' as const),

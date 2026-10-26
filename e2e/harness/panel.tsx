@@ -953,7 +953,7 @@ function Search({
       }}
       onConnect={() => {}}
       onFormula={() => {}}
-      onRetry={() => loadDirectory(connections, true)}
+      onRetry={(source) => loadDirectory(connections, true, source)}
       onFavorite={(base) => {
         const next = applySymbolFavoriteAction(store.state.prefs.symbolFavorites, { type: 'toggle', base })
         setPrefs({ symbolFavorites: [...next.favorites] })
