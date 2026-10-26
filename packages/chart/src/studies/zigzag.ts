@@ -24,13 +24,6 @@ import {
 // 默认值照上游（偏离 5%、枢轴腿 10、线色 #2962FF、延伸到最后一根、三项标签都显示）；帮助页没写默认，待核对。
 // 上游的「延伸到最后一根」是实线；帮助页现在的说法是「计算预测枢轴」（虚线、每根都可能变），我们照上游画实线（待核对）。
 
-/** 时间 → K 线序号。 */
-const indexOf = (bars: readonly Bar[]) => {
-  const map = new Map<number, number>()
-  bars.forEach((bar, index) => map.set(bar.time, index))
-  return (time: number) => map.get(time)
-}
-
 /**
  * 按最小价位重写一个标签：start、end 是这条腿两端的价格，upstream 是上游写好的文字（「价 (变化) \n成交量」，各部分按开关有无）。
  * 百分比变化与成交量从上游的文字里原样取。
@@ -56,24 +49,28 @@ function labelText(upstream: string, start: number, end: number, inputs: StudyIn
 
 export function zigzag(bars: readonly Bar[], inputs: StudyInputs, env: StudyEnv): StudyOutput {
   if (bars.length === 0) return emptyOutput()
-  const result = zigzagCalculate(bars.slice(), {
-    deviation: Number(inputs.deviation),
-    depth: Number(inputs.depth),
-    lineColor: String(inputs.lineColor),
-    extendLast: inputs.extendLast === true,
-    showPrice: inputs.showPrice === true,
-    showVolume: inputs.showVolume === true,
-    showChange: inputs.showChange === true,
-    priceDiff: inputs.priceDiff === 'Percent' ? 'Percent' : 'Absolute',
-  })
-  const at = indexOf(bars)
+  // 上游只拿 time 当端点的身份，把序号当时间传进去，出来的 time 就是序号：时间戳不唯一（Renko、同一毫秒开的逐笔柱），
+  // 按时间找回序号会落到同时间的最后一根上。
+  const result = zigzagCalculate(
+    bars.map((bar, index) => ({ ...bar, time: index })),
+    {
+      deviation: Number(inputs.deviation),
+      depth: Number(inputs.depth),
+      lineColor: String(inputs.lineColor),
+      extendLast: inputs.extendLast === true,
+      showPrice: inputs.showPrice === true,
+      showVolume: inputs.showVolume === true,
+      showChange: inputs.showChange === true,
+      priceDiff: inputs.priceDiff === 'Percent' ? 'Percent' : 'Absolute',
+    },
+  )
   const color = String(inputs.lineColor)
   const segments: MarkSegment[] = []
   for (const line of result.lines) {
-    const from = at(line.time1)
-    const to = at(line.time2)
+    const from = line.time1
+    const to = line.time2
     // 上游给第一个枢轴的那条线长度是 0（起点终点同一根），画不出东西，不要。
-    if (from === undefined || to === undefined || from === to) continue
+    if (from === to) continue
     segments.push({ from, fromPrice: line.price1, to, toPrice: line.price2, color, width: 2 })
   }
   const digits = env.tick > 0 ? decimalPlaces(env.tick) : 2
@@ -81,10 +78,8 @@ export function zigzag(bars: readonly Bar[], inputs: StudyInputs, env: StudyEnv)
   // 上游每个枢轴先出一条线、再出它的标签，两边一一对应：标签的变化 = 这条线终点价 − 起点价。
   for (const [k, label] of result.labels.entries()) {
     const line = result.lines[k]
-    const index = at(label.time)
-    if (index === undefined) continue
     shapes.push({
-      index,
+      index: label.time,
       position: label.yloc === 'abovebar' ? 'above' : 'below',
       shape: 'label',
       color: 'transparent',

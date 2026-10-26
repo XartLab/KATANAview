@@ -68,6 +68,18 @@ describe('之字转向 ZigZag', () => {
     expect(unknown.marks!.shapes![1].text).toBe('99.00 (-22.00)')
   })
 
+  it('时间戳不唯一（Renko、同一毫秒开的逐笔柱）时端点仍在各自那根上，不挪到同时间的最后一根', () => {
+    const def = studyDef('zigzag')!
+    const same = bars.map((bar) => ({ ...bar, time: 0 }))
+    const output = def.compute(same, resolveInputs(def, { depth: 4 }), { tick: 0.01, visible: null })
+    expect(output.marks!.segments!.map((segment) => [segment.from, segment.to])).toEqual([
+      [5, 10],
+      [10, 15],
+      [15, 17],
+    ])
+    expect(output.marks!.shapes!.map((shape) => shape.index)).toEqual([5, 10, 15, 17])
+  })
+
   it('偏离阈值大于摆幅时没有反转：只有一个拐点；不延伸时最后一段不画', () => {
     expect(run({ deviation: 30, extendLast: false }).marks?.segments ?? []).toEqual([])
   })
