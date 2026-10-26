@@ -75,7 +75,8 @@ import {
 import { compareViews, isCompare } from './compare'
 import { clearFocusedTrip } from './focused-trip'
 import { connectChart, setViewNote, useViewNote } from './go-to'
-import { drawingLayers } from './chart-drawings'
+import { drawingLayers, selectionChanged } from './chart-drawings'
+import { SelectedToolbar } from './SelectedToolbar'
 import { usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
 import { contextEntries } from './context-menu'
@@ -980,7 +981,10 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         // 读数模式先退；再是绘图层（照 TradingView 的次序：落了一半的点、工具、选中）；没有图时只放下工具。
         if (readout.on) return run(() => readout.exit())
         const layer = drawingLayers.get(instance.id)
-        if (layer?.cancel()) return event.preventDefault()
+        if (layer?.cancel()) {
+          selectionChanged(instance.id)
+          return event.preventDefault()
+        }
         // 再是「在图上看」聚焦的那一笔交易（矩形与盈亏标签条）
         if (clearFocusedTrip(instance.id)) return event.preventDefault()
         if (armed) run(() => setArmed(null))
@@ -1099,6 +1103,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 code={plotName ? `${plotName.code} · ${timeframeLabel(ctx)}` : null}
               />
               <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
+              {live && <SelectedToolbar ctx={ctx} armed={armed !== null} />}
               {resolved.state !== 'ready' ? (
                 <SymbolState
                   ctx={ctx}

@@ -107,9 +107,45 @@ export {
   type VisibleRangeEvent,
 } from './model/types'
 export { parseDrawings } from './drawings/serialize'
-export { findOverlaySpec } from './drawings/specs'
-export type { Drawing, DrawingKind } from './drawings/types'
-export { DRAWING_HIT, drawingLayer, type DrawingLayer, type DrawingLayerOptions } from './primitives/drawings'
+export { applyOpacity, hexToRgb, parseColor } from './drawings/color'
+export {
+  factoryStyleFor,
+  FIB_CIRCLE_LEVEL_DEFAULTS,
+  FIB_LEVEL_DEFAULTS,
+  FIB_TIMEZONE_LEVEL_DEFAULTS,
+  FIB_TREND_LINE_DEFAULT,
+  FIB_WEDGE_LEVEL_DEFAULTS,
+  FIB_WEDGE_TREND_LINE_DEFAULT,
+  findOverlaySpec,
+  GANN_ARC_DEFAULTS,
+  GANN_BOX_LEVEL_DEFAULTS,
+  GANN_FAN_DEFAULTS,
+  GANN_FAN_LEVEL_DEFAULTS,
+  GANN_LEVEL_DEFAULTS,
+  OVERLAY_SPECS,
+  PARALLEL_CHANNEL_LEVEL_DEFAULTS,
+  PITCHFAN_LEVEL_DEFAULTS,
+  PITCHFORK_LEVEL_DEFAULTS,
+  REGRESSION_LINE_DEFAULTS,
+  setDefaultStyleOverride,
+  SPEED_ARC_LEVEL_DEFAULTS,
+  SPEED_FAN_GRID_DEFAULT,
+  SPEED_FAN_LEVEL_DEFAULTS,
+  TREND_FIB_TIME_LEVEL_DEFAULTS,
+  TREND_FIB_TIME_TREND_DEFAULT,
+} from './drawings/specs'
+export type { Drawing, DrawingKind, DrawingStyle, GannLine, LevelDef } from './drawings/types'
+export { cacheImage, setImageReader, type LoadedImage } from './drawings/kinds/images'
+export type { TableCellRef, TableUi } from './drawings/kinds/table'
+export type { NewDrawing } from './drawings/types'
+export {
+  DRAWING_HIT,
+  drawingLayer,
+  type DrawingLayer,
+  type DrawingLayerOptions,
+  type MagnetMode,
+  type TableOp,
+} from './primitives/drawings'
 export type {
   PriceLine,
   PriceLineChip,

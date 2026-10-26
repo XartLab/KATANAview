@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Floating edit bar for the selected drawing.** Select a drawing on the chart and a bar appears above the plot with the colours that tool has (line, background, text), line width, line style and font size for text tools, plus lock, hide, delete and a More menu with the object tree. The colour panel has a swatch palette, an opacity slider, and a custom colour picker whose saved colours are kept on your account. Changes are saved with the chart. Drag the grip to move the bar; it stays where you leave it."
+time: 2026-10-26T21:00:00Z

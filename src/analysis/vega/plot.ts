@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { changeset, type TooltipHandler, type View } from 'vega'
 import type { Row } from '../tables'
+import { DOT_PARAMS, type DotFactory, PERIOD } from './plot-dots'
 import { compileSpec, createView } from './runtime'
 
 // 一张 Plot 的生命周期（决策记录 0039）：编译 → 建 View → 灌数据 → 改参数 → 改宽度。
@@ -20,7 +21,11 @@ export type PlotHandle = {
 }
 
 /** 宽度没写数字的单图 / 图层：按容器宽度画，总尺寸含轴和边距（autosize fit），这样不会比面板宽。 */
-export function sizedSpec(spec: Record<string, unknown>, width: number, height: number) {
+export function sizedSpec(
+  spec: Record<string, unknown>,
+  width: number,
+  height: number,
+): { spec: Record<string, unknown>; fluid: boolean } {
   const fluid = !LAYOUTS.some((key) => key in spec) && (spec.width === undefined || spec.width === 'container')
   if (!fluid) return { spec, fluid }
   return {
@@ -42,12 +47,26 @@ export function openPlot(options: {
   width: number
   height?: number
   tooltip?: TooltipHandler
+  /** 点阵纹理的工厂（plot-dots.ts）；不给就没有纹理。 */
+  dots?: DotFactory
 }): PlotHandle {
   const { spec, fluid } = sizedSpec(options.spec, options.width, options.height ?? DEFAULT_HEIGHT)
-  const view = createView(compileSpec({ ...spec, config: options.config }), options.renderer, {
+  const params = [...(Array.isArray(spec.params) ? spec.params : []), ...DOT_PARAMS]
+  const view = createView(compileSpec({ ...spec, params, config: options.config }), options.renderer, {
     tooltip: options.tooltip,
   })
   if (options.container) view.initialize(options.container)
+  // 纹理按图高对齐基线：高度要等布局算完才知道，所以每次跑完看一眼，变了就换一套纹理再跑一次。
+  let phase = -1
+  const retile = async () => {
+    if (!options.dots) return
+    const next = Math.round(Number(view.signal('height'))) % PERIOD
+    if (next === phase) return
+    phase = next
+    for (const [name, value] of Object.entries(options.dots(next))) view.signal(name, value)
+    await view.runAsync()
+  }
+  void retile()
   return {
     view,
     fluid,
@@ -68,6 +87,7 @@ export function openPlot(options: {
         )
       }
       await view.runAsync()
+      await retile()
     },
     async setParams(params) {
       for (const [name, value] of Object.entries(params)) {
@@ -82,6 +102,7 @@ export function openPlot(options: {
     async setWidth(width) {
       view.width(width)
       await view.runAsync()
+      await retile()
     },
     finalize: () => view.finalize(),
   }

@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { openPlot } from './plot'
+import { isSolidRow } from './plot-dots'
 import { plotConfig } from './plot-theme'
 import { tooltipRows } from './plot-tooltip'
 
@@ -198,5 +199,99 @@ describe('Plot 的语义色与悬停提示（#1029）', () => {
       ['d', '{"k":1}'],
     ])
     expect(tooltipRows(null)).toEqual([])
+  })
+})
+
+describe('Plot 的柱与面（#1034）：低饱和、点阵、间隙与圆角', () => {
+  const tokens: Record<string, string> = {
+    '--div-pos': '#00ff00',
+    '--div-neg': '#ff0000',
+    '--div-pos-200': '#2a7a2a',
+    '--div-neg-200': '#7a2a2a',
+    '--seq-300': '#884400',
+    '--signal-orange': '#ff6600',
+  }
+  const themed = plotConfig((name) => tokens[name] ?? '#123456', 'sans-serif', 'monospace')
+  const dots = (phase: number) => ({
+    dotUp: `dot-up@${phase}`,
+    dotDown: `dot-down@${phase}`,
+    dotNeutral: `dot-neutral@${phase}`,
+  })
+  const bars = (extra: Record<string, unknown> = {}) => ({
+    data: { name: 'rows' },
+    layer: [
+      {
+        transform: [{ filter: 'datum.change > 0' }],
+        mark: { type: 'bar', fill: { expr: 'dotUp' } },
+        encoding: {
+          x: { field: 'change', bin: { maxbins: 4 }, type: 'quantitative' },
+          y: { aggregate: 'count', type: 'quantitative' },
+        },
+      },
+      {
+        transform: [{ filter: 'datum.change <= 0' }],
+        mark: { type: 'bar', fill: { expr: 'dotDown' } },
+        encoding: {
+          x: { field: 'change', bin: { maxbins: 4 }, type: 'quantitative' },
+          y: { aggregate: 'count', type: 'quantitative' },
+        },
+      },
+    ],
+    ...extra,
+  })
+  const openBars = (spec: Record<string, unknown>) =>
+    openPlot({ spec, config: themed, renderer: 'none', width: 400, dots })
+
+  it('柱的填充是点阵纹理，不是全饱和的涨跌色（涨跌色全饱和值不出现在任何柱上）', async () => {
+    const plot = openBars(bars())
+    await plot.setData({ rows })
+    const fills = marks(sceneRoot(plot), 'rect').map((bar) => String(bar.fill))
+    expect(fills.length).toBeGreaterThan(1)
+    for (const fill of fills) expect(fill).toMatch(/^dot-(up|down)@\d$/)
+    expect(fills).not.toContain('#00ff00')
+    expect(fills).not.toContain('#ff0000')
+  })
+
+  it('纹理的相位按图高算：换了高度，工厂拿到新的相位', async () => {
+    const plot = openBars(bars({ height: 200 }))
+    await plot.setData({ rows })
+    expect(String(marks(sceneRoot(plot), 'rect')[0].fill)).toMatch(/@\d$/)
+    const phases = new Set(marks(sceneRoot(plot), 'rect').map((bar) => String(bar.fill).split('@')[1]))
+    expect(phases.size).toBe(1)
+  })
+
+  it('柱顶端 2px 圆角、相邻柱间 2px 间隙', async () => {
+    const plot = openBars(bars())
+    await plot.setData({ rows })
+    const rects = marks(sceneRoot(plot), 'rect').sort((a, b) => (a.x as number) - (b.x as number))
+    expect(rects.length).toBeGreaterThan(1)
+    for (const bar of rects) {
+      expect(bar.cornerRadiusTopLeft).toBe(2)
+      expect(bar.cornerRadiusTopRight).toBe(2)
+    }
+    const gaps = rects
+      .slice(1)
+      .map((bar, i) => (bar.x as number) - ((rects[i].x as number) + (rects[i].width as number)))
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(2 - 1e-6)
+  })
+
+  it('config 里柱与面默认填点阵；soft 色是涨跌的 200 档；点 ≥ 8px；线 2px；参照线 1px 虚线', () => {
+    const c = themed as Record<string, Record<string, unknown>>
+    expect(c.bar.fill).toEqual({ expr: 'dotNeutral' })
+    expect(c.area.fill).toEqual({ expr: 'dotNeutral' })
+    expect((c.range as unknown as { soft: string[] }).soft.slice(0, 2)).toEqual(['#2a7a2a', '#7a2a2a'])
+    expect(Math.sqrt(c.point.size as number)).toBeGreaterThanOrEqual(8)
+    expect(c.line.strokeWidth).toBe(2)
+    expect(c.rule.strokeWidth).toBe(1)
+    expect(c.rule.strokeDash).toBeTruthy()
+    expect(c.axis.labelFont).toBe('monospace')
+  })
+
+  it('点阵的行：从基线往上 4 实 2 空', () => {
+    const rowsOf = (phase: number) => Array.from({ length: 12 }, (_, row) => (isSolidRow(row, phase) ? 1 : 0))
+    // 高度是 6 的倍数：基线在第 12 行之下，第 11 到 8 行实，7、6 空，5 到 2 行实，1、0 空
+    expect(rowsOf(0)).toEqual([0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1])
+    // 高度 % 6 = 3：基线在第 3 行之上，柱底仍是整段的 4 行实（跨在 tile 边上）
+    expect(rowsOf(3)).toEqual([1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1])
   })
 })

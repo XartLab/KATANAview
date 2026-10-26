@@ -82,3 +82,22 @@ test('object-tree-empty-without-chart-in-group', async ({ page }) => {
   })
   await expect(page.locator('#pane2')).toContainText('同组没有图表')
 })
+
+test('object-tree-drawing-removed-from-edit-bar', async ({ page }) => {
+  // 选中绘图的编辑条（#1039）上点删除：线没了，对象树的绘图列表少一项。
+  await openWithTree(page)
+  const drawings = page.locator('#pane2').getByRole('region', { name: '绘图' })
+  await drawHorizontalLine(page)
+  await expect(drawings.getByRole('button', { name: '水平线', exact: true })).toBeVisible()
+  expect((await scan(page, 0, band, BLUE)).hits).toBeGreaterThan(0)
+
+  await page
+    .locator('#pane')
+    .getByRole('toolbar', { name: '绘图编辑条' })
+    .getByRole('button', { name: '删除', exact: true })
+    .click()
+  await steady(page)
+  expect((await scan(page, 0, band, BLUE)).hits).toBe(0)
+  await expect(drawings.getByRole('button', { name: '水平线', exact: true })).toHaveCount(0)
+  await expect(drawings).toContainText('图上没有绘图。')
+})
