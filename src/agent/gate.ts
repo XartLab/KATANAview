@@ -41,18 +41,15 @@ import {
 //   换名字绕不过去：新名字的写权限默认全拒。
 // - 按句柄（一次 connect）更不行：照文档在页面里跑脚本的 Agent 常常每段脚本都重新 connect。
 // 所以宁可多问。标记只在内存里，跟着控制器走（同一页面里重连的句柄共用）。等 Agent 经本机服务的 MCP（#451）来、请求里带由 KATANA 认的轮次时再细分。
-const MAX_AGENTS = 200
 const readsOf = new WeakMap<ConsoleController, Map<string, Set<string>>>()
 
+// 不淘汰：淘汰掉的 Agent 重连就回到直接写（Codex 在 #1268 指出）。只给登记成功的 Agent 建（登记有上限 MAX_AGENTS，
+// 删掉登记要人在「连接」里点），所以条数受人控制。
 function readsFor(controller: ConsoleController, agent: string): Set<string> {
   let agents = readsOf.get(controller)
   if (!agents) readsOf.set(controller, (agents = new Map()))
   let read = agents.get(agent)
-  if (!read) {
-    // 最多记这么多个 Agent：最早的那个丢掉（插入顺序就是先后）。登记的 Agent 本身有上限，正常到不了。
-    if (agents.size >= MAX_AGENTS) agents.delete(agents.keys().next().value!)
-    agents.set(agent, (read = new Set()))
-  }
+  if (!read) agents.set(agent, (read = new Set()))
   return read
 }
 
@@ -102,9 +99,9 @@ export function createGate(controller: ConsoleController) {
     const identity: AgentIdentity = checked
     const key = agentKey(identity)
     const since = log.lastId()
+    if (!controller.registerAgent(identity)) throw new Error('已登记的 Agent 太多了，先在「连接」里删掉不用的')
     // 这个 Agent 读过的外部内容（数据集编号）：同一个 kind:name 的句柄共用一份，换 session 不清。
     const externalRead = readsFor(controller, key)
-    if (!controller.registerAgent(identity)) throw new Error('已登记的 Agent 太多了，先在「连接」里删掉不用的')
 
     const record = (target: AgentLogTarget, result: ActionResult, extra: { approved?: true; trial?: true } = {}) => {
       const entry = {

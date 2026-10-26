@@ -474,6 +474,9 @@ describe('读过外部内容（#713）', () => {
     expect(kindOf(next.watchlist({ type: 'create', name: '主力' }))).toBe('queued')
     expect(kindOf(api.connect(who).addPanel('chart'))).toBe('trial')
     controller.revertTrial()
+    // 连很多个 session 也挤不掉（不淘汰）。
+    for (let index = 0; index < 250; index += 1) api.connect({ ...who, session: `x${index}` })
+    expect(kindOf(api.connect({ ...who, session: 's1' }).watchlist({ type: 'create', name: '三' }))).toBe('queued')
     // 没读过外部内容的另一个 Agent 照原来的权限。
     expect(kindOf(connect('other', WIDE).watchlist({ type: 'create', name: '次要' }))).toBe('ran')
   })
