@@ -11,6 +11,7 @@ import {
   queueOf,
   rowsOf,
   skipQueue,
+  takesFocus,
   type CardEffect,
   type KeyTarget,
 } from './request-card-model'
@@ -181,5 +182,27 @@ describe('计数', () => {
   it('先跳过不算答了：跳过后仍是第 1 题，共 N 题', () => {
     const all = [question('a'), question('b')]
     expect(progressOf(0, queueOf(all, [], skipQueue([], 'a')).length)).toEqual({ n: 1, total: 2 })
+  })
+})
+
+describe('焦点：人在输入框里打字时卡不抢焦点', () => {
+  /** 卡出现时的焦点决定 + 之后按的键：卡没拿到焦点，按键就到不了卡（键盘处理挂在卡上），所以 onRespond 不会被调用。 */
+  const typeAfterAppear = (request: AliceRequest, nothingFocused: boolean) => {
+    const onRespond = vi.fn()
+    if (takesFocus(request, nothingFocused)) press(request, ['a', 'Enter'], 'card', onRespond)
+    return onRespond
+  }
+
+  it('对话输入框聚焦（空着）时来一张权限卡，按 a、Enter 不会批准', () => {
+    expect(typeAfterAppear(permission, false)).not.toHaveBeenCalled()
+  })
+
+  it('同样场景来一张提问卡，也不抢', () => {
+    expect(typeAfterAppear(question('q'), false)).not.toHaveBeenCalled()
+  })
+
+  it('权限卡什么都没聚焦时也不自己拿焦点；提问卡这时才拿', () => {
+    expect(takesFocus(permission, true)).toBe(false)
+    expect(takesFocus(question('q'), true)).toBe(true)
   })
 })

@@ -213,7 +213,8 @@ test('alice-session-questions', async ({ page }) => {
   await expect(keys).toHaveText(['A', 'B', 'C'])
   await expect(keys.first()).toBeVisible()
   expect((await keys.first().boundingBox())?.width).toBe(20)
-  // 卡一出现就拿到焦点（不抢人正在写的字），键位马上能用。
+  // 此刻焦点在 body 不是发送的常态，而是已知的小问题（#1230）：第一句话开出会话时输入框重新挂载、丢了焦点。
+  // 什么都没聚焦，提问卡才自己拿焦点；权限卡不拿、输入框聚焦时也都不抢（见下面的用例）。
   await expect(card).toBeFocused()
   await page.keyboard.press('b')
   await expect(card.getByRole('button', { name: '4 小时' })).toHaveAttribute('aria-pressed', 'true')
@@ -253,4 +254,21 @@ test('alice-session-questions-skip', async ({ page }) => {
   // 轮到最后一题（原来的第 1 题回到眼前）时，Agent 那边还停在两题上，什么也没收到。
   await second.getByRole('button', { name: '先跳过' }).click()
   await expect(page.getByRole('group', { name: '先看哪个周期的走势？' })).toContainText('第 1 题，共 2 题')
+})
+
+test('alice-session-permission-does-not-steal-focus', async ({ page }) => {
+  // 人在对话输入框里正要打字，Agent 弹出权限卡：卡不抢焦点，字母进输入框，回车也批不了权限（#1071）。
+  await openChat(page)
+  await input(page).fill('需要确认一下：看看自选')
+  await page.keyboard.press('Enter')
+  const card = page.getByRole('group', { name: '读取你的自选列表' })
+  await expect(card).toBeVisible()
+  await input(page).focus()
+  await expect(input(page)).toBeFocused()
+  await page.keyboard.type('are you sure')
+  await expect(input(page)).toHaveValue('are you sure')
+  await page.keyboard.press('Enter')
+  await expect(card).toBeVisible()
+  await expect(card.getByRole('button', { name: '允许' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(card).not.toBeFocused()
 })
