@@ -13,14 +13,14 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 149 | 17 | 118 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 23 | 81 | 33 | 2 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 36 | 68 | 33 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 49 | 18 | 18 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
-| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 23 | 14 | 17 | 7 | 1 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 24 | 15 | 15 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **328** | **162** | **213** | **121** | **2** |
+| **合计** | **826** | **342** | **150** | **211** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -508,14 +508,14 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 |---|---|---|---|---|---|---|
 | 25 | Fib retracement | 斐波那契回撤（Alt+F；Style：趋势线、Levels line、Extend left/right、自定义层级与颜色、Use one color、Background、Reverse、Prices、Levels（数值/百分比）、Labels 位置、Text、Font size、Fib levels based on log scale；Coordinates 有 Price 1/2；有 Visibility；可设警报） | 部分 | 绘图栏「斐波那契回撤」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+F 同；Style 与层级设置没有；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
 | 26 | Trend-based fib extension | 趋势斐波那契扩展（三点；可设警报） | 部分 | 绘图栏「斐波那契扩展」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518137-trend-based-fib-extension-drawing-tool/ |
-| 27 | Fib channel | 斐波那契通道 | 部分 | 绘图栏「斐波那契 › 斐波那契通道」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791610-fibonacci-channel-drawing-tool/ |
-| 28 | Fib time zone | 斐波那契时间周期 | 部分 | 绘图栏「斐波那契 › 斐波那契时间周期」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518155-fib-time-zone-drawing-tool/ |
+| 27 | Fib channel | 斐波那契通道 | 有 | 绘图栏「斐波那契 › 斐波那契通道」三点画：每档一条与基线平行的线，偏移是第三点到基线距离乘系数，档间填色；样式页有层级（开关、系数、颜色）、背景、价格与系数标签（数值或百分比、位置、字号）、左右延长；设置窗（编辑条齿轮或双击）有「样式」「坐标」「可见性」页；画图跟着品种存进工作区；落点吸到整根 K 线，磁吸照绘图栏的设置；层级默认值照 TradingView 出厂表（帮助页没写默认值的标了待核对，见 packages/chart/src/drawings/specs.ts） | — | https://www.tradingview.com/support/solutions/43000791610-fibonacci-channel-drawing-tool/ |
+| 28 | Fib time zone | 斐波那契时间周期 | 有 | 绘图栏「斐波那契 › 斐波那契时间周期」两点画：竖线落在第 0、1、2、3、5、8 … 89 个两点柱距的 K 线上（按 K 线序号算，浏览器测试断言了 x）；样式页有层级（开关、系数、颜色、线宽、线型）、背景、标签与位置；设置窗（编辑条齿轮或双击）有「样式」「坐标」「可见性」页；画图跟着品种存进工作区；落点吸到整根 K 线，磁吸照绘图栏的设置；层级默认值照 TradingView 出厂表（帮助页没写默认值的标了待核对，见 packages/chart/src/drawings/specs.ts） | — | https://www.tradingview.com/support/solutions/43000518155-fib-time-zone-drawing-tool/ |
 | 29 | Fib speed resistance fan | 斐波那契速度阻力扇 | 部分 | 绘图栏「斐波那契扇形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518156-fib-speed-resistance-fan-drawing-tool/ |
-| 30 | Trend-based fib time | 趋势斐波那契时间 | 部分 | 绘图栏「斐波那契 › 趋势斐波那契时间」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518136-trend-based-fib-time-drawing-tool/ |
-| 31 | Fib circles | 斐波那契圆 | 部分 | 绘图栏「斐波那契 › 斐波那契圆」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518159-fib-circles-drawing-tool/ |
-| 32 | Fib spiral | 斐波那契螺旋 | 部分 | 绘图栏「斐波那契 › 斐波那契螺旋」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791611-fibonacci-spiral-drawing-tool/ |
-| 33 | Fib speed resistance arcs | 斐波那契速度阻力弧 | 部分 | 绘图栏「斐波那契 › 斐波那契速度阻力弧」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518157-fib-speed-resistance-arcs-drawing-tool/ |
-| 34 | Fib wedge | 斐波那契楔形 | 部分 | 绘图栏「斐波那契 › 斐波那契楔形」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518153-fib-wedge-drawing-tool/ |
+| 30 | Trend-based fib time | 趋势斐波那契时间 | 有 | 绘图栏「斐波那契 › 趋势斐波那契时间」三点画：竖线在第三点那根加系数乘前两点的柱距（取整到整根），带虚线趋势线；样式页有趋势线、层级、背景、标签；设置窗（编辑条齿轮或双击）有「样式」「坐标」「可见性」页；画图跟着品种存进工作区；落点吸到整根 K 线，磁吸照绘图栏的设置；层级默认值照 TradingView 出厂表（帮助页没写默认值的标了待核对，见 packages/chart/src/drawings/specs.ts） | — | https://www.tradingview.com/support/solutions/43000518136-trend-based-fib-time-drawing-tool/ |
+| 31 | Fib circles | 斐波那契圆 | 有 | 绘图栏「斐波那契 › 斐波那契圆」两点画：以两点中点为心的 11 档圆（两点是外接框对角），档间填色；样式页有趋势线、层级、背景、系数标签（可显示百分比）；Shift 画正圆；设置窗（编辑条齿轮或双击）有「样式」「坐标」「可见性」页；画图跟着品种存进工作区；落点吸到整根 K 线，磁吸照绘图栏的设置；层级默认值照 TradingView 出厂表（帮助页没写默认值的标了待核对，见 packages/chart/src/drawings/specs.ts） | — | https://www.tradingview.com/support/solutions/43000518159-fib-circles-drawing-tool/ |
+| 32 | Fib spiral | 斐波那契螺旋 | 有 | 绘图栏「斐波那契 › 斐波那契螺旋」两点画：从第一点起，半径每四分之一圈长一个斐波那契数，转满一圈过第二点，连线向外延长；样式页有线条、逆时针（默认顺时针）；设置窗（编辑条齿轮或双击）有「样式」「坐标」「可见性」页；画图跟着品种存进工作区；落点吸到整根 K 线，磁吸照绘图栏的设置；层级默认值照 TradingView 出厂表（帮助页没写默认值的标了待核对，见 packages/chart/src/drawings/specs.ts） | — | https://www.tradingview.com/support/solutions/43000791611-fibonacci-spiral-drawing-tool/ |
+| 33 | Fib speed resistance arcs | 斐波那契速度阻力弧 | 有 | 绘图栏「斐波那契 › 斐波那契速度阻力弧」两点画：以第一点为心、半径为系数乘两点距离的半圆，朝第二点一侧鼓出，档间填色；样式页有趋势线、层级、背景、系数标签、整圆；设置窗（编辑条齿轮或双击）有「样式」「坐标」「可见性」页；画图跟着品种存进工作区；落点吸到整根 K 线，磁吸照绘图栏的设置；层级默认值照 TradingView 出厂表（帮助页没写默认值的标了待核对，见 packages/chart/src/drawings/specs.ts） | — | https://www.tradingview.com/support/solutions/43000518157-fib-speed-resistance-arcs-drawing-tool/ |
+| 34 | Fib wedge | 斐波那契楔形 | 有 | 绘图栏「斐波那契 › 斐波那契楔形」三点画：以第一点为顶点、两条边之间的各档弧（半径为系数乘第一条边长），档间填色；样式页有两条边（趋势线）、层级、背景、系数标签；设置窗（编辑条齿轮或双击）有「样式」「坐标」「可见性」页；画图跟着品种存进工作区；落点吸到整根 K 线，磁吸照绘图栏的设置；层级默认值照 TradingView 出厂表（帮助页没写默认值的标了待核对，见 packages/chart/src/drawings/specs.ts） | — | https://www.tradingview.com/support/solutions/43000518153-fib-wedge-drawing-tool/ |
 | 35 | Pitchfan | 叉子扇 | 部分 | 绘图栏「斐波那契 › 干草叉扇形」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518143-pitchfan-drawing-tool/ |
 | 36 | Gann box | 江恩箱 | 部分 | 绘图栏「斐波那契 › 江恩箱」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518152-gann-box-drawing-tool/ |
 | 37 | Gann square fixed | 固定江恩方格 | 部分 | 绘图栏「斐波那契 › 固定江恩方格」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791675-gann-square-fixed-drawing-tool/ |
@@ -526,12 +526,12 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 40 | XABCD pattern | XABCD 谐波（5 点） | 部分 | 绘图栏「形态 · 艾略特 › XABCD 形态」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000569909-xabcd-pattern-drawing-tool/ |
-| 41 | Cypher pattern | Cypher 谐波 | 部分 | 绘图栏「形态 · 艾略特 › Cypher 形态」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791680-cypher-harmonic-pattern-drawing-tool/ |
-| 42 | Head and shoulders | 头肩形态 | 部分 | 绘图栏「形态 · 艾略特 › 头肩形态」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000570149-head-and-shoulders-drawing-tool/ |
-| 43 | ABCD pattern | ABCD 形态 | 部分 | 绘图栏「形态 · 艾略特 › ABCD 形态」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000570202-abcd-pattern-drawing-tool/ |
-| 44 | Triangle pattern | 三角形态 | 部分 | 绘图栏「形态 · 艾略特 › 三角形态」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000570208-triangle-pattern-drawing-tool/ |
-| 45 | Three drives pattern | 三驱形态 | 部分 | 绘图栏「形态 · 艾略特 › 三驱动形态」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000570172-three-drives-pattern-drawing-tool/ |
+| 40 | XABCD pattern | XABCD 谐波（5 点） | 有 | 绘图栏「形态 · 艾略特 › XABCD 形态」：五点折线，X-A-B 与 B-C-D 两块三角填充，四条虚线腿上写比值（AB/XA、BC/AB、CD/BC、AD/XA，3 位小数），各点写 X–D；样式可设；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000569909-xabcd-pattern-drawing-tool/ |
+| 41 | Cypher pattern | Cypher 谐波 | 有 | 绘图栏「形态 · 艾略特 › Cypher 形态」：五点，画法同 XABCD；比值按 Cypher 的量法（XC/XA、CD/XC 等，3 位小数）；样式可设；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000791680-cypher-harmonic-pattern-drawing-tool/ |
+| 42 | Head and shoulders | 头肩形态 | 有 | 绘图栏「形态 · 艾略特 › 头肩形态」：七点折线，颈线与两肩三角填充，标出左肩、头、右肩；样式可设；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000570149-head-and-shoulders-drawing-tool/ |
+| 43 | ABCD pattern | ABCD 形态 | 有 | 绘图栏「形态 · 艾略特 › ABCD 形态」：四点折线，A→C、B→D 两条虚线腿上写回撤比值（3 位小数），各点写 A–D；样式可设；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000570202-abcd-pattern-drawing-tool/ |
+| 44 | Triangle pattern | 三角形态 | 有 | 绘图栏「形态 · 艾略特 › 三角形态」：四点，两条边延到交点画成填充三角，各点写 A–D；样式可设；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000570208-triangle-pattern-drawing-tool/ |
+| 45 | Three drives pattern | 三驱形态 | 有 | 绘图栏「形态 · 艾略特 › 三驱动形态」：七点折线，第 2→4、4→6 点两条虚线腿写回撤比值（2 位小数）；样式可设；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000570172-three-drives-pattern-drawing-tool/ |
 | 46 | Elliott impulse wave (12345) | 艾略特推动浪（库列表单列；帮助中心合并为 "Elliott waves patterns"） | 部分 | 绘图栏「艾略特波浪」能画推动浪（12345），其余四种也在同一组；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#686] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 | 47 | Elliott correction wave (ABC) | 艾略特调整浪（同上） | 部分 | 绘图栏「形态 · 艾略特 › 艾略特修正浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 | 48 | Elliott triangle wave (ABCDE) | 艾略特三角浪（同上） | 部分 | 绘图栏「形态 · 艾略特 › 艾略特三角浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
@@ -919,13 +919,13 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 |---|---|---|---|---|---|---|
 | 1 | Multiple watchlists | 多个自选列表、新建、复制、改名、清空 | 有 | 自选 › 列表菜单「新建列表」「管理列表」 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 2 | Sortable metric columns | 可排序的指标列（现价、涨跌、涨跌幅、成交量） | 有 | 自选表点列头排序 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
-| 3 | Drag-and-drop sorting | 拖动排序 | 部分 | 管理列表窗里能拖；表格行里不能拖 | [#704] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
-| 4 | Sections | 分组（分隔行，可改名、移动、删除） | 没有 | — | #468 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 3 | Drag-and-drop sorting | 拖动排序 | 有 | 表格行能拖着换位置、进出分组（选了几行就一起拖）；点列头排序时组内按排序显示，拖动只改所在分组 | [#704] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 4 | Sections | 分组（分隔行，可改名、移动、删除） | 部分 | 列表名菜单、右键「添加分组」插分组标题行；标题行写组名、个数、组内平均涨跌，点它折叠，双击改名，右键删除（可留下品种或连品种删）；品种拖进拖出或右键「移到分组」；分组跟着列表存。标题行本身还不能拖着换位置 | #468 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 5 | Columns and display options | 选列、显示 logo / 代码 / 名称、表格与标准行切换 | 有 | 有列与 logo 开关；设置「行样式」切表格 / 标准行（标准行无列头，只留品种、价格、涨跌） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 6 | Favorites | 收藏列表 | 有 | 列表选择器和管理列表窗里点星收藏，收藏的列表在切换时排在最前（kit/watchlists.ts favorite） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 7 | Flagged symbols | 彩色旗标 | 有 | 自选右键「旗标」七色（颜色集待核对），一个品种一种旗；每种颜色自动建一张旗标列表，行上画旗（kit/watchlists.ts flag，e2e watchlist-flags.spec.ts） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 8 | Import / export watchlist | 导入 .txt（带交易所前缀、逗号分隔）、导出 | 有 | 管理列表窗：每个列表「导出」成 .txt（`交易所:代码`，逗号分隔），「导入」把 .txt 建成新列表，认不出的项列出来（kit/watchlist-text.ts） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
-| 9 | Hotlists | 热门榜（成交量、涨跌幅、振幅、跳空） | 没有 | — | #464 | https://www.tradingview.com/support/solutions/43000762029-discover-market-movers-with-tradingview-hotlists/ |
+| 9 | Hotlists | 热门榜（成交量、涨跌幅、振幅、跳空） | 部分 | 自选工具条「热门榜」：市场下拉、交易所药丸、成交量排行、涨幅、跌幅、日内涨幅与跌幅、跳空上涨与下跌，A 股加换手榜、涨停榜，榜单作为只读列表显示在自选里；日内、跳空要开盘价，A 股快照与加密行情都没给，那几个榜写缺什么；没有振幅榜 | #464 | https://www.tradingview.com/support/solutions/43000762029-discover-market-movers-with-tradingview-hotlists/ |
 | 10 | Symbol details panel | 品种详情（行情摘要、快讯、基本面、技术统计、公司简介） | 部分 | 「市场统计」面板有行情统计；没有基本面、新闻、公司简介 | [#700] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 11 | Symbol notes | 品种私人笔记 | 有 | 自选右键「笔记…」与图表图例的笔记按钮，一个品种一段纯文字，存在个人偏好（kit/symbol-notes.ts，e2e watchlist-notes.spec.ts） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 12 | Advanced view | 自选高级视图（概览、财报、分红、新闻，汇总行、按板块分组） | 等后端 | 要基本面、财报与新闻数据 | #173 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
