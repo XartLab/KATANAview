@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Eraser,
   Eye,
+  Link,
   Lock,
   Magnet,
   PenLine,
@@ -288,6 +289,8 @@ function RailMenu({
 }
 
 /** 左轨自上而下照 OpenMarket：光标 · 各绘图组 · 测量 · 磁吸 · 保持绘图 · 锁 · 隐藏 · 清除 · 收藏条 · 收起。 */
+const DRAWING_SYNC_LABELS = { off: '不同步', layout: '布局内同步', global: '全局同步' } as const
+
 function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; onArm: (armed: Armed) => void }) {
   const [lastUsed, setLastUsed] = useState<Record<string, string>>({})
   const { settings } = ctx
@@ -382,6 +385,18 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
         icon={<Eye />}
         pressed={settings.hideDrawings === true || settings.hideIndicators === true}
         entries={hideEntries(ctx)}
+      />
+      {/* 同步绘图（照 TradingView 绘图栏 Sync drawings 的三项，#694）：跟着工作区，同一布局的图一起变 */}
+      <RailMenu
+        label={`同步绘图：${DRAWING_SYNC_LABELS[ctx.drawingSync]}`}
+        icon={<Link />}
+        pressed={ctx.drawingSync !== 'off'}
+        entries={(['off', 'layout', 'global'] as const).map((mode): MenuEntry => ({
+          type: 'item',
+          label: DRAWING_SYNC_LABELS[mode],
+          checked: ctx.drawingSync === mode,
+          onSelect: () => ctx.dispatch({ type: 'drawingSync', mode }),
+        }))}
       />
       <RailMenu
         label="清除"
@@ -1036,6 +1051,13 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         return
       case 'chart.cloneDrawing':
         if (cloneDrawings(instance.id)) event.preventDefault()
+        return
+      // 撤销、重做：有可撤的才拦，没有就留给浏览器
+      case 'chart.undo':
+        if (ctx.history.undo) run(() => ctx.dispatch({ type: 'undo' }))
+        return
+      case 'chart.redo':
+        if (ctx.history.redo) run(() => ctx.dispatch({ type: 'redo' }))
         return
     }
   }
