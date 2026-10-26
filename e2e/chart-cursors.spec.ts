@@ -214,8 +214,7 @@ test.describe('磁吸（十字线吸附）', () => {
   })
 
   test('弱：靠近才吸，离得远跟着指针', async ({ page }) => {
-    // 范围 10px（弱磁吸默认 50）：离开高低收 30px 的那一处不吸。
-    await openChart(page, { magnet: 'weak', magnetRadius: 10 })
+    await openChart(page, { magnet: 'weak' })
     const spot = await barSpot(page)
     const near = spot.hy - 4 > 4 ? spot.hy - 4 : spot.hy + 4
     await pointAt(page, spot.x, near)
@@ -224,22 +223,6 @@ test.describe('磁吸（十字线吸附）', () => {
     const far = away(spot, 30)
     await pointAt(page, spot.x, far)
     expect(Math.abs((await horizontalLineY(page))! - far)).toBeLessThan(1.5)
-  })
-
-  test('弱：磁吸范围 20 时离开高低收 30px 不吸、15px 吸；改成 60 后 30px 也吸', async ({ page }) => {
-    await openChart(page, { magnet: 'weak', magnetRadius: 20 })
-    const spot = await barSpot(page)
-    const far = away(spot, 30)
-    const target = nearest(spot, far)
-    await pointAt(page, spot.x, far)
-    expect(Math.abs((await horizontalLineY(page))! - far)).toBeLessThan(1.5)
-    const close = spot.hy - 15 > 4 ? spot.hy - 15 : spot.ly + 15
-    await pointAt(page, spot.x, close)
-    expect(Math.abs((await horizontalLineY(page))! - nearest(spot, close).y)).toBeLessThan(1.5)
-    await page.evaluate(() => window.panelHarness.settings({ magnetRadius: 60 }))
-    await settle(page)
-    await pointAt(page, spot.x + 2, far)
-    expect(Math.abs((await horizontalLineY(page))! - target.y)).toBeLessThan(1.5)
   })
 
   test('磁吸再改回关：横线又跟着指针', async ({ page }) => {

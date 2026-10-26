@@ -615,7 +615,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 101 | Measure | 测量（测价差、%、K线数、天数；按住 Shift 点图表也能测） | 部分 | 绘图栏「测量」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；没有按住 Shift 点图表测量；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#687] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 102 | Zoom in | 框选放大 | 没有 | — | [#687] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
 | 103 | Strong magnet | 强磁吸（无论多远，点都吸到K线 OHLC） | 有 | 绘图栏「磁吸 › 强」、设置 › 绘图「磁吸」：十字线横线、绘图的落点和拖锚点一律吸到指着那根柱最近的开高低收；Shift 在落了第一个点后临时关，Ctrl 反转 | — | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
-| 104 | Weak magnet | 弱磁吸（只在靠近 OHLC 时吸附） | 有 | 绘图栏「磁吸 › 弱」：十字线横线、绘图的落点和拖锚点离开高低收不到「磁吸范围」（设置 › 绘图，10–100px，默认 50）才吸（TradingView 没公布距离，默认值是我们定的） | — | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
+| 104 | Weak magnet | 弱磁吸（只在靠近 OHLC 时吸附） | 有 | 绘图栏「磁吸 › 弱」：十字线横线离开高低收不到 10px 才吸；绘图的落点和拖锚点不到「磁吸范围」（设置 › 绘图，10–100px，默认 50）才吸（TradingView 没公布距离，这两个数是我们定的） | — | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
 | 105 | Snap to indicators | 吸附到指标线（磁吸菜单里的开关） | 没有 | — | [#691] | https://www.tradingview.com/blog/en/magnet-snaps-to-indicators-instantly-50979/ |
 | 106 | Keep drawing (Stay in drawing mode) | 连续绘制（画完不退出工具） | 没有 | 有入口：绘图栏「保持绘图模式」、双击工具常驻 | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 | 107 | Lock all drawings | 锁定全部画图 | 没有 | 有入口：绘图栏「锁定全部绘图」 | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |

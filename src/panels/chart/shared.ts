@@ -416,15 +416,12 @@ export function magnetRadius(settings: Record<string, unknown>): number {
 }
 /**
  * 光标与磁吸设置 → 引擎的十字线选项（照 TradingView 的 Cursors 与 Magnets）：十字线画线；圆点、箭头都不画线，指针各是点和系统箭头。
- * 磁吸（绘图栏 / 设置 › 绘图的 magnet）关 / 弱 / 强同时管十字线吸附（引擎只在画着十字线时吸），「磁吸范围」是弱吸附的距离。
+ * 磁吸（绘图栏 / 设置 › 绘图的 magnet）关 / 弱 / 强同时管十字线吸附（引擎只在画着十字线时吸）。「磁吸范围」不管十字线（它的弱吸附固定 10px），只管画图的落点。
  */
-export function crosshairOptions(
-  settings: Record<string, unknown>,
-): Pick<ChartOptions['crosshair'], 'mode' | 'snap' | 'snapRadius'> {
+export function crosshairOptions(settings: Record<string, unknown>): Pick<ChartOptions['crosshair'], 'mode' | 'snap'> {
   return {
     mode: settings.cursor === 'dot' ? 'dot' : settings.cursor === 'arrow' ? 'hidden' : 'normal',
     snap: settings.magnet === 'weak' || settings.magnet === 'strong' ? settings.magnet : 'off',
-    snapRadius: magnetRadius(settings),
   }
 }
 export const AXIS_LABEL = [

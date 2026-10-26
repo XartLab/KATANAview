@@ -293,7 +293,7 @@ export type ScaleSide = 'left' | 'right'
 export type CrosshairMode = 'normal' | 'dot' | 'hidden'
 /**
  * 十字线吸附（照 TradingView 的 Magnet、ATAS 的 Snap Crosshair to Price），只对画着的十字线（normal）、指针在主图时有效：
- * off 横线跟着指针；weak 指针离这根柱的开高低收之一不到 snapRadius（默认 10px）才吸过去；strong 一律吸到离指针最近的一个。
+ * off 横线跟着指针；weak 指针离这根柱的开高低收之一不到 10px 才吸过去；strong 一律吸到离指针最近的一个。
  * 线类图型只有收盘价可吸。
  */
 export type CrosshairSnap = 'off' | 'weak' | 'strong'
@@ -448,10 +448,10 @@ export type ChartOptions = {
   }
   timeScale: { rightOffset: number; barSpacing: number; minBarSpacing: number; maxBarSpacing: number }
   /**
-   * 十字线：mode 见 CrosshairMode；snap 吸附（见 CrosshairSnap）；snapRadius 弱吸附的距离（CSS 像素，默认 10）；width 线宽（CSS 像素，照 TradingView 1–4）；style 线型（实线、虚线、点线）。
+   * 十字线：mode 见 CrosshairMode；snap 吸附（见 CrosshairSnap）；width 线宽（CSS 像素，照 TradingView 1–4）；style 线型（实线、虚线、点线）。
    * 颜色在 colors.crosshair。
    */
-  crosshair: { mode: CrosshairMode; snap: CrosshairSnap; snapRadius: number; width: number; style: LineStyle }
+  crosshair: { mode: CrosshairMode; snap: CrosshairSnap; width: number; style: LineStyle }
   grid: GridMode
   /** 线类图（折线、带标记折线、阶梯线、面积图的线）的线宽，CSS 像素，默认 2。颜色见 colors.lineSeries。 */
   lineWidth: number
@@ -616,7 +616,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
     mainOnly: false,
   },
   timeScale: { rightOffset: 5, barSpacing: 8, minBarSpacing: 0.5, maxBarSpacing: 60 },
-  crosshair: { mode: 'normal', snap: 'off', snapRadius: 10, width: 1, style: 'dashed' },
+  crosshair: { mode: 'normal', snap: 'off', width: 1, style: 'dashed' },
   grid: 'none',
   lineWidth: 2,
   lineOpacity: 1,

@@ -35,9 +35,9 @@
 - **十字线吸附**（`crosshair.snap`，取价在 `src/model/crosshair-snap.ts`，应用在 `chart-view.ts` 的 `snapped`）：只在画着十字线（`normal`）、
   指针在主图里时吸；横线挪到指针所在那根柱的开高低收之一，竖线仍在柱的正中。候选价全换成像素、按离指针的像素距离取最近的
   （照 lightweight-charts 5.2.1 的 `Magnet` / `MagnetOHLC`，2026-10-10 读自它的 `src/model/magnet.ts`）；画着开高低收的图型候选是四个价，
-  高低柱是高低，`hlcArea` 是高低收，线与面积只有收盘价（吸到看不见的价没有意义）。`weak` 只在最近的候选离指针不到 `crosshair.snapRadius`（默认 10px）时吸，`strong` 一律吸
+  高低柱是高低，`hlcArea` 是高低收，线与面积只有收盘价（吸到看不见的价没有意义）。`weak` 只在最近的候选离指针不到 10px 时吸，`strong` 一律吸
   （弱 / 强的分法照 TradingView 的磁吸："Strong magnet" 无论多远，"Weak magnet" 靠近才吸，2026-10-10 读自帮助中心
-  "Drawing points don't snap to OHLC values correctly"；那页没给距离，10px 是我们自己定的，常量 `WEAK_SNAP_PX`，宿主可用 `snapRadius` 改；画图的点同一套规则，默认 50px，`setMagnet` 的第二个参数改）。
+  "Drawing points don't snap to OHLC values correctly"；那页没给距离，10px 是我们自己定的，常量 `WEAK_SNAP_PX`，不可调）。画图的点的弱磁吸另有范围，默认 50px，由绘图层 `setMagnet(mode, radius?)` 的第二个参数改，不影响十字线。
   那页讲的是绘图的点，把同一套规则用在十字线上是我们的取舍。吸附在 view 里把十字线的 y 换成吸附后的位置，再交给 `drawOverlay` 与事件，
   所以画出来的横线、价格标签和事件里的 `price`、`y` 是同一个价；存着的仍是指针的 y，价格轴动、最新一根变时每帧按新的位置重算。
   宿主用 `setCrosshair` 摆的不吸，副图里不吸。

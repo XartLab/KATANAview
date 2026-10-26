@@ -663,7 +663,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 14 | Drawing panel (toolbar) | 绘图面板（选择工具、收藏、模板、尺寸 Small/Medium/Large） | 没有 | 有入口：左侧绘图栏（分组悬停展开、收藏星、收起，设置「绘图」页能隐藏），工具画不了；没有模板、没有尺寸 | [#912] | [KB-quicklines] |
 | 15 | Favorites quick access toolbar | 收藏快捷条（全局、可拖动、图标大小与宽度可调，8.0.14） | 没有 | 有入口：绘图栏「收藏条」列出收藏的工具，工具画不了；不能拖动、不能调大小 | [#912] | [CL-14] |
 | 16 | Drawing on several charts | 跨图绘制（一处选工具，在另一图上画） | 没有 | 没有 | [#926] | [KB-quicklines] |
-| 17 | Magnet Sensitivity | 磁吸灵敏度 | 有 | 设置 › 绘图「磁吸范围」（10–100px，默认 50，磁吸选「弱」时能改）：绘图的落点、拖锚点和十字线的弱磁吸都用这个距离；绘图栏「磁吸 关/弱/强」，Shift 临时关、Ctrl 反转 | — | [KB-visual] |
+| 17 | Magnet Sensitivity | 磁吸灵敏度 | 有 | 设置 › 绘图「磁吸范围」（10–100px，默认 50，磁吸选「弱」时能改）：只管绘图的落点和拖锚点，十字线的弱吸附固定 10px 不变；绘图栏「磁吸 关/弱/强」，Shift 临时关、Ctrl 反转 | — | [KB-visual] |
 | 18 | Keep Selected Objects / Selection colors | 保持选中/选中色 | 没有 | 没有 | [#896] | [KB-visual] |
 | 19 | Auto Transform Horizontal / Vertical Lines | 线自动变换 | 没有 | 没有 | [#896] | [KB-visual] |
 | 20 | Grouping | 对象分组（右键菜单或 Drawing Objects 按钮，7.0.9） | 没有 | 没有 | [#896] | [CL-709] |
