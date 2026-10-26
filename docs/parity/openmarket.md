@@ -208,7 +208,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C49 | Arrows（17） | 画线组 7/9（箭头标记与风格化箭头） | 部分 | 箭头、箭头标记、上 / 下箭头标 4 个能画（另有上 / 下箭头标记）；风格化箭头、左右箭头标没有；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#690] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C50 | Text, Notes and Labels（10） | 画线组 8/9（文本、便签、标注、价格标签、图片等） | 没有 | 有入口：文本 1 个按钮，画不了 | [#689] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C51 | Emoji（2） | 画线组 9/9（Emoji 与 Icon 标签） | 没有 | 无 | [#690] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C52 | 启用工具 / 锁定工具 | 选工具方式（组按钮、长按展开、super search；双击锁定直到 Esc、右键或换工具） | 没有 | 有入口：组按钮悬停展开、单击用上次的、双击常驻、Esc 取消都在（`ChartBody.tsx` GroupButton），选中后能按点数在图上画；无 super search | [#691] | https://openmarket.xyz/learn/charting/drawing-tools ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
+| C52 | 启用工具 / 锁定工具 | 选工具方式（组按钮、长按展开、super search；双击锁定直到 Esc、右键或换工具） | 没有 | 有入口：组按钮悬停展开、单击用上次的、双击常驻、Esc 取消都在（`ChartBody.tsx` GroupButton）；每个工具一个自己的图标，组按钮显示当前工具的图标（#721），选中后能按点数在图上画；无 super search | [#691] | https://openmarket.xyz/learn/charting/drawing-tools ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
 | C53 | 编辑操作 | 画线编辑（Shift 吸附角度；方向键微移；多选；Ctrl+拖复制；全部可撤销） | 没有 | 无画线 | [#693] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C54 | Magnet | 磁吸（off / weak / strong；Ctrl/Cmd 临时反转；跨图与刷新保持） | 部分 | 绘图栏磁吸三档菜单（设置 › 绘图「磁吸」，每张图各存一份、随工作区存档，刷新后保持，跨图不同步）：十字线、绘图落点和拖锚点吸到开高低收；弱的范围可调（「磁吸范围」，只管绘图）；Ctrl/Cmd 临时反转，Shift 临时关 | [#156] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C55 | Favorites strip | 常用工具条（浮层点星加入；可拖动；侧栏开关；满了滚动；右键隐藏） | 没有 | 有入口：工具菜单点星、收藏条显示与开关都在（`FavoritesStrip`），工具能画；不能拖动 | [#912] | https://openmarket.xyz/learn/charting/drawing-tools |
