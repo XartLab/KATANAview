@@ -11,8 +11,10 @@ import {
   type TableCellRef,
   tableNextCell,
 } from '@katanaview/chart'
+import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { localZoneName, type DisplayZone } from '../../time/zone'
+import { sharedDrawings } from '../kit/drawing-scope'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import {
@@ -106,9 +108,19 @@ export function useDrawings(
   )
   const timeZone = useEffectEvent(() => (zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone))
   // 存档里这个品种的绘图只在挂上绘图层（开图、换品种）时读一次；之后绘图层是正本，改了就存回去。
-  const saved = useEffectEvent(() => parseDrawings(structuredClone(ctx.instance.drawings?.[symbol] ?? [])))
+  // 同步范围里没存过这个品种的图读范围里那一份（kit/drawing-scope.ts 的 sharedDrawings）。
+  const stored = useSelector(host.store, (state) => sharedDrawings(state.workspace.workspaces, id, symbol))
+  // 这张图最后存下（或读进来）的那一份：存档里换成别的了，就是同步过来的（见下面同步绘图那段）。
+  const lastKept = useRef<readonly Drawing[] | undefined>(undefined)
+  const saved = useEffectEvent(() => {
+    lastKept.current = sharedDrawings(host.store.get().workspace.workspaces, id, symbol)
+    return parseDrawings(structuredClone(lastKept.current ?? []))
+  })
+  const keep = useEffectEvent((drawings: readonly Drawing[]) => {
+    lastKept.current = drawings
+    ctx.dispatch({ type: 'drawings', symbol, drawings })
+  })
   const allLocked = useEffectEvent(() => ctx.settings.lockDrawings === true)
-  const keep = useEffectEvent((drawings: readonly Drawing[]) => ctx.dispatch({ type: 'drawings', symbol, drawings }))
   useEffect(() => {
     if (!api) return
     const primitive = drawingLayer({
@@ -158,6 +170,16 @@ export function useDrawings(
       layer.current = null
     }
   }, [api, id, symbol])
+  // 同步绘图（#694）：开着布局内或全局同步时，别的图改了同品种的画图，存档里这张图的这一份跟着换；
+  // 跟这张图自己最后存下的不是同一份，就换进绘图层（两边都空算同一份）。
+  useEffect(() => {
+    const current = layer.current
+    const mine = lastKept.current
+    if (!current || stored === mine || (!stored?.length && !mine?.length)) return
+    lastKept.current = stored
+    current.setDrawings(parseDrawings(structuredClone(stored ?? [])))
+    selectionChanged(id)
+  }, [api, id, stored])
   const keepTool = ctx.settings.keepDrawing === true
   useEffect(() => {
     layer.current?.setTool(armed?.kind ?? null, (armed?.sticky ?? false) || keepTool, { glyph: armed?.glyph })

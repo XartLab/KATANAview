@@ -13,14 +13,14 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 148 | 18 | 118 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 20 | 82 | 35 | 2 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 20 | 83 | 34 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 46 | 19 | 20 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 19 | 14 | 21 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **317** | **165** | **221** | **121** | **2** |
+| **合计** | **826** | **317** | **166** | **220** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -641,7 +641,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 122 | Settings → Coordinates | 坐标页（用 K线序号加价格精确定位每个点） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
 | 123 | Settings → Visibility | 按周期显示（选择在哪些周期上显示） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000484410-how-to-set-drawing-visibility-on-different-intervals/ |
 | 124 | Floating drawing toolbar | 浮动编辑条（选中后出现；可批量改颜色、线宽、边框、图层顺序、字体颜色） | 有 | 选中画图后图上方出现编辑条（模板、颜色、线宽、线型、字号、设置、锁定、隐藏、删除、更多）；能拖到别处，位置记在偏好；多选时只留选中的全都有的样式按钮 | — | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
-| 125 | Drawing templates | 画图模板（保存样式；一次套用到多个同类工具（库：只有 Trading Platform 有）） | 没有 | — | [#694] | https://www.tradingview.com/support/solutions/43000677801-how-to-apply-a-template-to-several-tools-of-the-same-type-at-once/ |
+| 125 | Drawing templates | 画图模板（保存样式；一次套用到多个同类工具（库：只有 Trading Platform 有）） | 部分 | 编辑条「模板」：保存绘图模板、套用、恢复默认、删除，按工具种类存进个人偏好；没有多选后一次套用到几个同类绘图（多选批量改没做） | [#694] | https://www.tradingview.com/support/solutions/43000677801-how-to-apply-a-template-to-several-tools-of-the-same-type-at-once/ |
 | 126 | Multi-select | 多选（Ctrl/Cmd 逐个点，或按住拖框选） | 部分 | Shift / Ctrl 点选加选，多选整组拖动、Delete 批量删；还没有拖框选 | — | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
 | 127 | Change color of multiple tools | 批量改色 | 有 | 多选后编辑条的颜色、线宽、线型、字号一起改全部选中的画图；各图读值不一致时按钮显示混合 | — | https://www.tradingview.com/support/solutions/43000677803-how-to-change-the-color-of-multiple-tools-at-once/ |
 | 128 | Clone | 克隆（按住 Ctrl/Cmd 拖动选中的画图） | 有 | 按住 Ctrl/Cmd 拖动选中的画图克隆；也有 Ctrl+C / V / D 和右键「克隆」 | — | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |

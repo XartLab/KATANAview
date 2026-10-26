@@ -12,7 +12,14 @@ import type { PanelContext, PanelInstance, ShellDialog } from '../panels/kit/typ
 import { isBuilt, panelName, specFor } from '../panels/registry'
 import { splitterTuning } from '../styles/motion'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
-import { MAX_PANES, MAX_WORKSPACES, type ConsoleWorkspace, type DockSide, type WorkspacePane } from './model'
+import {
+  drawingSyncOf,
+  MAX_PANES,
+  MAX_WORKSPACES,
+  type ConsoleWorkspace,
+  type DockSide,
+  type WorkspacePane,
+} from './model'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { clampSplitRatio, horizontalNeighbour, snapSplitRatio, type SplitNode } from './split-tree'
@@ -215,6 +222,7 @@ function ActivePanel({
     settings: resolveSettings(spec, widget.config.settings),
     market: workspace.market,
     sync: workspace.sync,
+    drawingSync: drawingSyncOf(workspace),
     dispatch,
     ...settingsOpeners(dispatch),
     settingsDock: dockTarget === null ? null : { target: dockTarget },

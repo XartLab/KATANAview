@@ -876,6 +876,67 @@ describe('控制台状态', () => {
     expect(decodeWorkspaceState(JSON.stringify(saved))).toBeNull()
   })
 
+  it('同步绘图（#694）：布局内同步把同工作区的图合成一份、改一张别的跟着变；全局同步跨工作区；关掉各留一份；存档往返', () => {
+    const { storage, controller, workspaceId } = setup()
+    const a = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const b = controller.addWidget(workspaceId, 'p2', 'chart')!
+    const list = (id: string) =>
+      controller.store.state.workspace.workspaces
+        .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
+        .find((widget) => widget.id === id)?.drawings
+    const line = (id: string) =>
+      ({
+        id,
+        kind: 'trend-line',
+        points: [
+          { time: 1, price: 10 },
+          { time: 2, price: 11 },
+        ],
+        style: { color: '#ff0000', lineWidth: 1, lineStyle: 'solid' },
+      }) as unknown as Drawing
+
+    // 不同步：各存各的
+    controller.panelAction(a, { type: 'drawings', symbol: 'AAA', drawings: [line('dw_a')] })
+    controller.panelAction(b, { type: 'drawings', symbol: 'AAA', drawings: [line('dw_b')] })
+    expect(list(a)?.AAA.map((d) => d.id)).toEqual(['dw_a'])
+    expect(list(b)?.AAA.map((d) => d.id)).toEqual(['dw_b'])
+
+    // 打开布局内同步：两张合成一份，不丢
+    expect(controller.panelAction(a, { type: 'drawingSync', mode: 'layout' })).toEqual({ ok: true })
+    expect(list(a)?.AAA.map((d) => d.id)).toEqual(['dw_a', 'dw_b'])
+    expect(list(b)?.AAA.map((d) => d.id)).toEqual(['dw_a', 'dw_b'])
+    // 一张上改，另一张跟着变（没开过的品种也带上）
+    controller.panelAction(b, { type: 'drawings', symbol: 'BBB', drawings: [line('dw_c')] })
+    expect(list(a)?.BBB.map((d) => d.id)).toEqual(['dw_c'])
+    controller.panelAction(a, { type: 'drawings', symbol: 'AAA', drawings: [] })
+    expect(list(b)?.AAA).toBeUndefined()
+    expect(createConsoleController(storage).store.state.workspace.workspaces[0].drawingSync).toBe('layout')
+
+    // 全局同步：另一个工作区也开了全局，它的图跟着收到；本工作区没开全局的不算
+    expect(controller.createWorkspace('ws-2')).toBe('ws-2')
+    const c = controller.addWidget('ws-2', 'p1', 'chart')!
+    controller.panelAction(c, { type: 'drawings', symbol: 'AAA', drawings: [line('dw_x')] })
+    expect(controller.panelAction(c, { type: 'drawingSync', mode: 'global' })).toEqual({ ok: true })
+    controller.panelAction(c, { type: 'drawings', symbol: 'AAA', drawings: [line('dw_x'), line('dw_y')] })
+    expect(list(a)?.AAA).toBeUndefined()
+    controller.panelAction(a, { type: 'drawingSync', mode: 'global' })
+    expect(list(a)?.AAA.map((d) => d.id)).toEqual(['dw_x', 'dw_y'])
+    expect(list(b)?.BBB.map((d) => d.id)).toEqual(['dw_c'])
+    expect(list(c)?.BBB.map((d) => d.id)).toEqual(['dw_c'])
+
+    // 关掉：各留各的，之后不再互相带
+    controller.panelAction(a, { type: 'drawingSync', mode: 'off' })
+    expect(controller.store.state.workspace.workspaces[0].drawingSync).toBeUndefined()
+    controller.panelAction(a, { type: 'drawings', symbol: 'AAA', drawings: [] })
+    expect(list(b)?.AAA.map((d) => d.id)).toEqual(['dw_x', 'dw_y'])
+    expect(list(c)?.AAA.map((d) => d.id)).toEqual(['dw_x', 'dw_y'])
+
+    expect(controller.panelAction(a, { type: 'drawingSync', mode: 'all' as never }).ok).toBe(false)
+    const saved = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
+    saved.workspaces[0].drawingSync = 'everywhere'
+    expect(decodeWorkspaceState(JSON.stringify(saved))).toBeNull()
+  })
+
   // 交易会话、显示市场时段、盘前盘后阴影、时段色带、市场事件、时区的「交易所」已经拿掉（#200）；存档不写迁移，读的时候忽略。
   it('旧存档里图表带着已拿掉的设置项和「交易会话」工具：工作区照常读出来，认得的设置照旧（「交易所」时区现在是合法值）', () => {
     const { storage, controller, workspaceId } = setup()
