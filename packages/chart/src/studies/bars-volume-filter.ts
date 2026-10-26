@@ -77,7 +77,8 @@ export const BARS_VOLUME_FILTER: StudyDef = {
   short: 'K 线量过滤',
   overlay: true,
   precision: null,
-  needs: 'trades',
+  // 按成交量过滤普通 K 线就够；笔数、Delta、主动买卖要从逐笔建的柱。
+  needs: (inputs) => (inputs.type === 'volume' ? undefined : 'trades'),
   inputs: [
     { key: 'type', label: '按什么过滤', type: 'enum', default: 'volume', options: TYPES },
     { key: 'minEnabled', label: '启用下限', type: 'bool', default: false, legend: false },

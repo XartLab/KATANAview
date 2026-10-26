@@ -12,7 +12,7 @@
    - `title` / `short`：完整名与图例上的短名。
    - `overlay`：`true` 画在主图（跟价格同一个轴），`false` 自己一格副图。
    - `precision`：数值小数位，`null` 跟价格精度。
-   - `needs`：要从逐笔建的柱（主动买卖、价位明细）时写 `'trades'`，宿主据此改从逐笔建柱；数据没有时不画并报缺失。
+   - `needs`：要从逐笔建的柱（主动买卖、价位明细）时写 `'trades'`，宿主据此改从逐笔建柱；数据没有时不画并报缺失。要不要逐笔随参数变时写成函数 `(inputs) => 'trades' | undefined`，宿主与计算一律经 `needsTrades(def, inputs)` 判断。
    - `range`：要按看得见的柱算时写 `'visible'`（可见范围成交量分布），可见范围变了引擎重算。
    - `inputs`：参数表（整数、小数、开关、价格源、选项），设置窗照它生成。
    - `compute(bars, inputs, env)`：`env.tick` 是图表的最小价位，`env.visible` 是看得见的序号范围（只给 `range: 'visible'` 的）。

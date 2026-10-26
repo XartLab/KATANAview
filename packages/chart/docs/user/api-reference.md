@@ -117,7 +117,7 @@ ADX、成交量、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买�
 参数有五种：整数 / 小数（`int` / `float`，带范围）、来源（`source`）、开关（`bool`）、选项（`enum`，`options` 是 `[值, 名字]`），
 以及表格行的先后（`order`，逗号分开的行键；在图上拖行名改，宿主的参数窗不用列它）。参数上 `legend: false` 表示图例上不写它的值
 （照 Pine 的 `display.status_line`；样式、过滤、会话这类显示设置）。
-定义上 `needs: 'trades'` 的指标要从逐笔建的柱（主动买卖、价位明细、柱内 Delta 的高低、`lastTime`），宿主据此把时间柱也改从逐笔建；
+定义上 `needs: 'trades'`（或按参数返回 `'trades'` 的函数，用 `needsTrades(def, inputs)` 判断）的指标要从逐笔建的柱（主动买卖、价位明细、柱内 Delta 的高低、`lastTime`），宿主据此把时间柱也改从逐笔建；
 柱上既没有价位明细也没有 `buyVolume` 时画线的指标不出图，读数里报 `missing: 'trades'`。`table: true` 的指标画成表格，图例放进主图的图例。
 
 指标的输出：线（`line`、`step`）、柱（`histogram` 从 0 画、`columns` 窄柱）、圆点（`circles`）、蜡烛与美国线（`candles`、`bars`，

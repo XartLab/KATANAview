@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { PRICE_VOLUME, type Bar } from '../model/types'
 import { barsVolumeFilter } from './bars-volume-filter'
-import { computeStudy, resolveInputs, studyDef } from './registry'
+import { computeStudy, needsTrades, resolveInputs, studyDef } from './registry'
 import type { StudyInputs } from './types'
 
 const HOUR = 3_600_000
@@ -87,5 +87,13 @@ describe('K 线量过滤（照 ATAS BarVolumeFilter.cs）', () => {
     expect(def.overlay).toBe(true)
     expect(computeStudy(def, bars).marks!.barColors).toHaveLength(bars.length)
     expect(computeStudy(def, bars).marks!.barColors).toEqual(hit(1, 1, 1, 0))
+  })
+
+  it('普通 OHLCV（没有主动买卖、价位明细）：按成交量照样涂，按 Delta 不出图', () => {
+    const def = studyDef('bars-volume-filter')!
+    const plain = bars.map(({ priceVolumes: _, ...rest }) => rest)
+    expect([needsTrades(def), needsTrades(def, { type: 'delta' })]).toEqual([false, true])
+    expect(computeStudy(def, plain).marks!.barColors).toEqual(hit(1, 1, 1, 0))
+    expect(computeStudy(def, plain, { type: 'delta' }).marks?.barColors).toBeUndefined()
   })
 })

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
+  needsTrades,
   type ChartOptions,
   type DeepPartial,
   type FootprintColors,
@@ -95,7 +96,10 @@ const DAY = 86_400_000
 export function tradesFor(settings: Settings, layers: readonly Layer[]): string | null {
   if (settings.chartType === 'footprint') return '足迹'
   if (settings.chartType === 'orderFlow') return 'Order Flow'
-  const layer = layers.find((item) => layerDef(item)?.needs === 'trades')
+  const layer = layers.find((item) => {
+    const def = layerDef(item)
+    return def !== undefined && needsTrades(def, item.params)
+  })
   return layer ? layerDef(layer)!.short : null
 }
 
