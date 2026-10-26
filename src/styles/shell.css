@@ -1081,6 +1081,128 @@
   color: var(--ink-100);
 }
 
+/* 「我的」（#724）：标签条（同字形选择器的标签）+ 一张表（同工作区管理的表），行尾的操作悬停或聚焦才亮，底部一条状态（已删除 · 撤销）。 */
+.kc-mine {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.kc-mine-root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.kc-mine-tabs {
+  display: flex;
+  gap: 2px;
+  margin: 8px 12px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.kc-mine-tab {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+  cursor: pointer;
+}
+.kc-mine-tab:hover {
+  color: var(--ink-100);
+}
+.kc-mine-tab[data-active] {
+  color: var(--ink-100);
+  border-bottom-color: var(--signal-orange);
+}
+.kc-mine-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.kc-mine-table {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 12px;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.kc-mine-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 0.6fr) minmax(0, 0.9fr) 84px;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 4px 0 8px;
+  border-radius: 6px;
+  font: var(--text-body) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-mine-row.is-head {
+  min-height: 26px;
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1;
+  letter-spacing: var(--text-micro-tracking);
+  text-transform: uppercase;
+}
+.kc-mine-row:not(.is-head):hover,
+.kc-mine-row:not(.is-head):focus-within {
+  background: rgba(255, 255, 255, 0.04);
+}
+.kc-mine-row.is-current {
+  background: rgba(255, 255, 255, 0.06);
+}
+.kc-mine-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-mine-name b {
+  overflow: hidden;
+  font-weight: 500;
+  color: var(--ink-100);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-mine-name .k-in {
+  flex: 1;
+  min-width: 0;
+}
+.kc-mine-actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+}
+.kc-mine-row:hover .kc-mine-actions,
+.kc-mine-row:focus-within .kc-mine-actions {
+  opacity: 1;
+}
+.kc-mine-empty {
+  margin: 0;
+  padding: 16px 8px;
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-mine-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin: 0 12px 8px;
+  color: var(--ink-200);
+  font-size: var(--text-data-size);
+}
+.kc-mine-foot .is-bad {
+  color: var(--signal-amber);
+}
+
 @media (max-width: 600px) {
   .kc-tab-shell {
     flex-basis: 104px;

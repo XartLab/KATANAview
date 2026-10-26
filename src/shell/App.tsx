@@ -109,10 +109,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     if (id) go(id)
     return id
   }
-  const closeTab = (id: string) => {
+  const closeTab = (id: string): boolean => {
     const next = controller.removeWorkspace(id)
     if (next && id === workspaceId)
       void navigate({ to: '/w/$workspaceId', params: { workspaceId: next }, replace: true })
+    return next !== null
   }
   const cloneTab = (sourceId: string) => {
     const id = controller.cloneWorkspaceTab(`ws-${crypto.randomUUID()}`, sourceId)
@@ -137,6 +138,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           archiveStatus={archiveStatus}
           onCreate={createTab}
           onLoad={go}
+          onRemoveWorkspace={closeTab}
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={showDialog}
           onOpenPanel={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}

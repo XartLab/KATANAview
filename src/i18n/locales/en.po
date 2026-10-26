@@ -823,6 +823,7 @@ msgid "保存"
 msgstr "Save"
 
 #: src/panels/chart/MyScripts.tsx
+#: src/shell/MyStuff.tsx
 msgid "保存名字"
 msgstr "Save name"
 
@@ -851,6 +852,10 @@ msgstr "Value"
 #: src/panels/journal/trip-excursion-view.ts
 msgid "偏宽"
 msgstr "wide range"
+
+#: src/shell/MyStuffDialog.tsx
+msgid "做过的脚本、图表模板与工作区：打开、改名、删除；删了能撤销。"
+msgstr "Scripts, chart templates and workspaces you have made: open, rename or delete them; deletions can be undone."
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止"
@@ -1026,6 +1031,10 @@ msgstr "Minutes"
 msgid "切到那张图表所在的标签页，对象就会列出来。"
 msgstr "Switch to the tab that holds that chart and its objects will be listed."
 
+#: src/shell/MyStuff.tsx
+msgid "切过去"
+msgstr "Switch to it"
+
 #: src/panels/screener/ColumnsTool.tsx
 msgid "列"
 msgstr "Columns"
@@ -1063,10 +1072,12 @@ msgstr "Delete"
 msgid "删除 {0}"
 msgstr "Delete {0}"
 
+#. placeholder {0}: row.name
 #. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
 #: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/shell/MyStuff.tsx
 msgid "删除：{0}"
 msgstr "Delete: {0}"
 
@@ -1115,6 +1126,10 @@ msgstr "Add to which chart"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "加到图上"
 msgstr "Add to chart"
+
+#: src/shell/MyStuff.tsx
+msgid "加到当前的图上"
+msgstr "Add to the current chart"
 
 #: src/panels/screener/ScreenerBody.tsx
 msgid "加到自选"
@@ -1265,6 +1280,7 @@ msgid "取消"
 msgstr "Cancel"
 
 #: src/panels/chart/MyScripts.tsx
+#: src/shell/MyStuff.tsx
 msgid "取消改名"
 msgstr "Cancel rename"
 
@@ -1358,6 +1374,10 @@ msgstr "Trade value"
 msgid "名义价值约 {0} {currency}（估算）"
 msgstr "Trade value about {0} {currency} (estimate)"
 
+#: src/shell/MyStuff.tsx
+msgid "名字"
+msgstr "Name"
+
 #: src/panels/journal/trip-review-view.ts
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
 msgstr "Names can be up to {MAX_TAG_NAME} characters"
@@ -1373,6 +1393,10 @@ msgstr "Name must be 1 to {MAX_SCREEN_NAME} characters"
 #: src/analysis/script/library.ts
 msgid "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
 msgstr "The name must be 1 to {MAX_SCRIPT_NAME} characters"
+
+#: src/shell/MyStuff.tsx
+msgid "名字要是 1 到 64 个字"
+msgstr "Name must be 1 to 64 characters"
 
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 msgid "向上延长"
@@ -1509,8 +1533,13 @@ msgid "图片超过 2MB"
 msgstr "The image is larger than 2MB"
 
 #: src/analysis/views/PlotView.tsx
+#: src/shell/my-stuff.ts
 msgid "图表"
 msgstr "Chart"
+
+#: src/shell/my-stuff.ts
+msgid "图表 · 新建默认"
+msgstr "Chart · Default for new"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "图表 {index}"
@@ -1519,6 +1548,10 @@ msgstr "Chart {index}"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "图表（未选品种）"
 msgstr "Chart (no symbol)"
+
+#: src/shell/my-stuff.ts
+msgid "图表模板"
+msgstr "Chart templates"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "图表没在显示"
@@ -1614,6 +1647,10 @@ msgstr "Failure text"
 msgid "失败背景"
 msgstr "Failure background"
 
+#: src/shell/MyStuff.tsx
+msgid "套到当前的图上"
+msgstr "Apply to the current chart"
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "套用"
 msgstr "Apply"
@@ -1655,6 +1692,14 @@ msgstr "Save to My scripts"
 msgid "存为默认"
 msgstr "Save as default"
 
+#: src/shell/MyStuff.tsx
+msgid "存储里没记改动时间"
+msgstr "Modification time not recorded"
+
+#: src/shell/MyStuff.tsx
+msgid "存储里没记来源"
+msgstr "Source not recorded"
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存成模板"
@@ -1674,6 +1719,7 @@ msgstr "It may have been deleted, or its account may be archived."
 
 #: src/panels/chart/ObjectTreeDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/shell/MyStuffDialog.tsx
 msgid "完成"
 msgstr "Done"
 
@@ -1684,6 +1730,10 @@ msgstr "Official"
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义"
 msgstr "Definition"
+
+#: src/shell/my-stuff.ts
+msgid "定义不合规"
+msgstr "Invalid definition"
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "定义不合规，加不到图上："
@@ -1763,6 +1813,10 @@ msgstr "Order"
 msgid "展开 {count} 行"
 msgstr "Expand {count} lines"
 
+#: src/shell/my-stuff.ts
+msgid "工作区"
+msgstr "Workspaces"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
 msgstr "No chart in this workspace"
@@ -1797,6 +1851,11 @@ msgstr "One is saved (not shown); enter a new one to replace it"
 #: src/panels/run-center/run-center-model.ts
 msgid "已停止"
 msgstr "Stopped"
+
+#. placeholder {0}: removed.name
+#: src/shell/MyStuff.tsx
+msgid "已删除「{0}」"
+msgstr "Deleted \"{0}\""
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "已加到图上"
@@ -1834,6 +1893,21 @@ msgstr "Closed (entry missing)"
 msgid "已平的交易，一笔带多个类型时各计一次，合计会重复"
 msgstr "Closed trades; a trade with several types counts once in each, so totals overlap"
 
+#. placeholder {0}: row.name
+#: src/shell/MyStuff.tsx
+msgid "已恢复「{0}」"
+msgstr "Restored \"{0}\""
+
+#. placeholder {0}: row.name
+#: src/shell/MyStuff.tsx
+msgid "已把「{0}」加到图上"
+msgstr "Added \"{0}\" to the chart"
+
+#. placeholder {0}: row.name
+#: src/shell/MyStuff.tsx
+msgid "已把「{0}」套到图上"
+msgstr "Applied \"{0}\" to the chart"
+
 #. placeholder {0}: describeRequest(request)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "已提交：{0}"
@@ -1842,6 +1916,10 @@ msgstr "Submitted: {0}"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
 msgstr "Changed"
+
+#: src/shell/MyStuff.tsx
+msgid "已改名为「{name}」"
+msgstr "Renamed to \"{name}\""
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "已放到工作区"
@@ -2019,6 +2097,10 @@ msgstr "No plans in the engine"
 msgid "弧线"
 msgstr "Arc"
 
+#: src/shell/MyStuff.tsx
+msgid "当前工作区里没有图表，先开一张图"
+msgstr "No chart in this workspace. Open a chart first"
+
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 msgid "影线"
 msgstr "Wick"
@@ -2094,6 +2176,19 @@ msgstr "Success text"
 msgid "成功背景"
 msgstr "Success background"
 
+#: src/shell/MyStuff.tsx
+msgid "我"
+msgstr "Me"
+
+#: src/shell/MainMenu.tsx
+#: src/shell/MyStuffDialog.tsx
+msgid "我的"
+msgstr "My stuff"
+
+#: src/shell/MyStuff.tsx
+msgid "我的东西"
+msgstr "My stuff"
+
 #: src/panels/chart/MyScripts.tsx
 msgid "我的脚本"
 msgstr "My scripts"
@@ -2127,6 +2222,11 @@ msgstr "Lots"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "手续费"
 msgstr "Fee"
+
+#. placeholder {0}: row.name
+#: src/shell/MyStuff.tsx
+msgid "打开：{0}"
+msgstr "Open: {0}"
 
 #: src/ui/Cite.tsx
 msgid "打开原表"
@@ -2185,6 +2285,14 @@ msgstr "{working} working"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "指标"
 msgstr "Indicators"
+
+#: src/shell/my-stuff.ts
+msgid "指标 · 副图"
+msgstr "Indicator · Pane"
+
+#: src/shell/my-stuff.ts
+msgid "指标 · 叠主图"
+msgstr "Indicator · Overlay"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "指标模板"
@@ -2251,6 +2359,14 @@ msgstr "Search: action or key, e.g. screenshot, Alt+R"
 msgid "搜索快捷键"
 msgstr "Search shortcuts"
 
+#: src/shell/MyStuff.tsx
+msgid "撤销"
+msgstr "Undo"
+
+#: src/shell/MyStuff.tsx
+msgid "操作"
+msgstr "Actions"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "收盘价"
 msgstr "Close"
@@ -2268,10 +2384,16 @@ msgstr "Favorite drawing tools"
 msgid "改"
 msgstr "Edit"
 
+#: src/shell/MyStuff.tsx
+msgid "改动时间"
+msgstr "Modified"
+
+#. placeholder {0}: row.name
 #. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
 #: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/shell/MyStuff.tsx
 msgid "改名：{0}"
 msgstr "Rename: {0}"
 
@@ -2304,6 +2426,10 @@ msgstr "Change"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "改键：{0}"
 msgstr "Change: {0}"
+
+#: src/shell/MyStuff.tsx
+msgid "放不回去：工作区满了，或已经有同一个"
+msgstr "Cannot restore: workspaces are full, or it already exists"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到工作区"
@@ -2424,6 +2550,11 @@ msgstr "New price scale"
 #: src/panels/chart/MyScripts.tsx
 msgid "新名字"
 msgstr "New name"
+
+#. placeholder {0}: row.name
+#: src/shell/MyStuff.tsx
+msgid "新名字：{0}"
+msgstr "New name: {0}"
 
 #: src/ui/DefinitionDiff.tsx
 msgid "新增 {added} 行，删除 {removed} 行"
@@ -2606,6 +2737,10 @@ msgstr "Stop order type"
 #: src/panels/screener/ConditionDialog.tsx
 msgid "条件满了（最多 {MAX_CONDITIONS} 个），先删几个"
 msgstr "Filters are full (up to {MAX_CONDITIONS}). Remove some first"
+
+#: src/shell/MyStuff.tsx
+msgid "来源"
+msgstr "Source"
 
 #: src/ui/Cite.tsx
 msgid "来源：{label}"
@@ -2899,6 +3034,10 @@ msgstr "Loading market data…"
 msgid "正在启动"
 msgstr "Starting"
 
+#: src/shell/MyStuff.tsx
+msgid "正在看"
+msgstr "Current"
+
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "正在等盘口"
@@ -2965,6 +3104,10 @@ msgstr "Perpetual"
 msgid "没人用"
 msgstr "Not used"
 
+#: src/shell/MyStuff.tsx
+msgid "没删：这个工作区正在另一个窗口里打开，先在那个窗口里关掉它"
+msgstr "Not deleted: this workspace is open in another window. Close it there first"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "没办成"
 msgstr "That did not work"
@@ -3000,6 +3143,10 @@ msgstr "Not replaying"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "没有对得上的快捷键。"
 msgstr "No matching shortcuts."
+
+#: src/shell/MyStuff.tsx
+msgid "没有工作区。"
+msgstr "No workspaces."
 
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "没有已平的交易"
@@ -3381,6 +3528,7 @@ msgstr "Arrow"
 #: src/panels/chart/FontIconPicker.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/screener/screener-model.ts
+#: src/shell/MyStuff.tsx
 msgid "类型"
 msgstr "Type"
 
@@ -3593,6 +3741,7 @@ msgid "胜率"
 msgstr "Win rate"
 
 #: src/panels/alice-session/ScriptCard.tsx
+#: src/shell/my-stuff.ts
 msgid "脚本"
 msgstr "Script"
 
@@ -3629,6 +3778,10 @@ msgstr "Watchlist"
 #: src/panels/kit/WatchlistPicker.tsx
 msgid "自选列表：{0}"
 msgstr "Watchlist: {0}"
+
+#: src/shell/MyStuff.tsx
+msgid "至少要留一个工作区"
+msgstr "At least one workspace must remain"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "范围"
@@ -4038,6 +4191,14 @@ msgstr "No trades yet"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "还没有回放账户"
 msgstr "No replay account yet"
+
+#: src/shell/MyStuff.tsx
+msgid "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
+msgstr "No chart templates yet. Use \"Save as new template\" in the chart toolbar's Chart templates menu."
+
+#: src/shell/MyStuff.tsx
+msgid "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
+msgstr "No saved indicator scripts yet. Click \"Save to My scripts\" on a script card in an Agent chat."
 
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/tape/tape-summary.ts

@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
+import type { MessageDescriptor } from '@lingui/core'
+import { parseScript } from '../analysis/script/definition'
+import type { SavedScript } from '../analysis/script/library'
+import { MARKET_SCOPES } from '../panels/catalog'
+import type { TemplateBook } from '../panels/kit/types'
+import type { ConsoleWorkspace } from '../workspace/model'
+
+// 「我的」（#724）：用户（和 Agent）做过的东西的固定的家。照 OpenMarket 指标库的 My scripts 筛选与工作区管理器：
+// 一个标签一种东西，每个标签一张表（名字、类型、来源、改动时间）。这里只把现有存储（个人偏好里的我的脚本、图表的模板簿、
+// 工作区存档）读成表的行，不另存一份；修改都经各自现有的唯一入口（见 MyStuff.tsx）。纯函数。
+
+/**
+ * 标签的先后。#445 的「我的工具」落地后在这里加一项 'tools'（再在 myStuffRows 与 MyStuff.tsx 的行操作里各接一处）。
+ */
+export const MY_STUFF_TABS = [
+  ['scripts', msg`脚本`],
+  ['templates', msg`图表模板`],
+  ['workspaces', msg`工作区`],
+] as const satisfies readonly (readonly [string, MessageDescriptor])[]
+
+export type MyStuffTab = (typeof MY_STUFF_TABS)[number][0]
+
+/** 来源：用户自己做的，还是 Agent 做的。 */
+export type MyStuffSource = 'me' | 'agent'
+
+export type MyStuffRow = {
+  /** 存储里认它的键：脚本与工作区是 id，图表模板是名字（模板簿按名字存）。 */
+  key: string
+  name: string
+  type: MessageDescriptor | string
+  /** 现有的三份存储都还没记来源与改动时间：没记的是 null，表上写「—」，不猜。 */
+  source: MyStuffSource | null
+  changedAt: number | null
+  /** 工作区：是不是现在看着的这个。 */
+  current: boolean
+}
+
+export type MyStuffSources = {
+  scripts: readonly SavedScript[]
+  /** 图表这类面板的模板簿（没存过模板是 undefined）。 */
+  chartTemplates: TemplateBook | undefined
+  workspaces: readonly ConsoleWorkspace[]
+  workspaceId: string
+}
+
+const byName = (a: string, b: string) => a.localeCompare(b, 'zh-CN')
+
+export function myStuffRows(tab: MyStuffTab, sources: MyStuffSources): MyStuffRow[] {
+  switch (tab) {
+    case 'scripts':
+      return sources.scripts.map((saved) => {
+        const check = parseScript(saved.script)
+        return {
+          key: saved.id,
+          name: saved.name,
+          type: !check.ok ? msg`定义不合规` : check.definition.overlay ? msg`指标 · 叠主图` : msg`指标 · 副图`,
+          source: null,
+          changedAt: null,
+          current: false,
+        }
+      })
+    case 'templates': {
+      const book = sources.chartTemplates
+      if (!book) return []
+      return Object.keys(book.items)
+        .sort(byName)
+        .map((name) => ({
+          key: name,
+          name,
+          type: book.defaultName === name ? msg`图表 · 新建默认` : msg`图表`,
+          source: null,
+          changedAt: null,
+          current: false,
+        }))
+    }
+    case 'workspaces':
+      return sources.workspaces.map((workspace) => ({
+        key: workspace.id,
+        name: workspace.name,
+        type: MARKET_SCOPES.find((scope) => scope.id === workspace.market)?.name ?? workspace.market,
+        source: null,
+        changedAt: null,
+        current: workspace.id === sources.workspaceId,
+      }))
+  }
+}
+
+/**
+ * 「当前的图」：脚本加到它上面、模板套到它上面。当前工作区里聚焦的格子正显示着图表就是它；不然是哪个格子正显示着的图表；
+ * 再不然是工作区里的任何一张图。没有图是 null。
+ */
+export function currentChartId(workspace: ConsoleWorkspace | undefined): string | null {
+  if (!workspace) return null
+  const panes = workspace.layout.panes
+  const shown = (pane: (typeof panes)[number]) => pane.widgets[pane.activeWidgetIndex]
+  const focused = panes.find((pane) => pane.id === workspace.layout.focusedPaneId)
+  const candidates = [
+    ...(focused ? [shown(focused)] : []),
+    ...panes.map(shown),
+    ...panes.flatMap((pane) => pane.widgets),
+  ]
+  return candidates.find((widget) => widget?.kind === 'chart')?.id ?? null
+}

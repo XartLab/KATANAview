@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Menu } from '@base-ui/react/menu'
+import { useLingui } from '@lingui/react/macro'
 import { useState, useSyncExternalStore } from 'react'
 import type { ShellDialog } from '../panels/kit/types'
 import type { ConsoleWorkspace } from '../workspace/model'
@@ -7,6 +8,7 @@ import type { ConsoleController } from '../workspace/store'
 import { CHANGELOG_URL, HELP_URL, NEW_ISSUE_URL, QUICK_START_URL } from './app-info'
 import { ExternalMenuItem } from './ExternalMenuItem'
 import { MenuVersionInfo } from './MenuVersionInfo'
+import { MyStuffDialog } from './MyStuffDialog'
 import { SETTINGS_PAGES } from './settings-pages'
 import { WorkspaceManagerDialog } from './WorkspaceManagerDialog'
 import { WorkspaceMenu } from './WorkspaceMenu'
@@ -18,7 +20,7 @@ const TRAINING_PAGE = 'training/quickread.html'
 const openTraining = () => window.location.assign(new URL(TRAINING_PAGE, window.location.href))
 
 // 「菜单」照 ATAS X 8.0.15 的主菜单顺序（2026-10-19 实测，#397；Help › Logs 是 2026-10-11 实测，#232）：
-//   连接 · 工作区 › · 学习 › · 版本信息块（ATAS 的位置是账号信息块）· 告警 · 设置 › · 帮助 › · 关于。
+//   连接 · 工作区 › · 我的（#724，KATANA 自有：做过的脚本、模板、工作区）· 学习 › · 版本信息块（ATAS 的位置是账号信息块）· 告警 · 设置 › · 帮助 › · 关于。
 // 没有内容的项不放入口（#155）：ATAS 的 Language（#382 没做完）、Settings 里的快捷键 / 时区 / 通用设置（还没有）先不放。
 // 我们没有浮动窗口，「告警」「日志」都在当前格子里开成普通面板（#235）。
 
@@ -29,6 +31,7 @@ export function MainMenu({
   archiveStatus,
   onCreate,
   onLoad,
+  onRemoveWorkspace,
   onOpenInNewWindow,
   openDialog,
   onOpenPanel,
@@ -39,6 +42,8 @@ export function MainMenu({
   archiveStatus: 'saved' | 'unsaved' | 'invalid'
   onCreate: () => string | null
   onLoad: (id: string) => void
+  /** 删掉一个工作区（跟标签栏的关闭同一个）：删成了回 true。「我的」里删工作区用。 */
+  onRemoveWorkspace: (id: string) => boolean
   onOpenInNewWindow: (id: string) => void
   openDialog: (dialog: ShellDialog) => void
   /** 在当前格子里开一个面板（告警、日志）。 */
@@ -47,6 +52,9 @@ export function MainMenu({
   const elsewhere = useSyncExternalStore(controller.locks.subscribe, controller.locks.elsewhere)
   const [managerOpen, setManagerOpen] = useState(false)
   const [managerSession, setManagerSession] = useState(0)
+  const [mineOpen, setMineOpen] = useState(false)
+  const [mineSession, setMineSession] = useState(0)
+  const { t } = useLingui()
   return (
     <>
       <Menu.Root modal={false}>
@@ -79,6 +87,15 @@ export function MainMenu({
                   setManagerOpen(true)
                 }}
               />
+              <Menu.Item
+                className="k-pop-item"
+                onClick={() => {
+                  setMineSession((value) => value + 1)
+                  setMineOpen(true)
+                }}
+              >
+                {t`我的`}
+              </Menu.Item>
               <Menu.SubmenuRoot>
                 <Menu.SubmenuTrigger className="k-pop-item">
                   学习<span aria-hidden="true">›</span>
@@ -155,6 +172,15 @@ export function MainMenu({
         archiveStatus={archiveStatus}
         onCreate={onCreate}
         onLoad={onLoad}
+      />
+      <MyStuffDialog
+        key={`mine-${mineSession}`}
+        open={mineOpen}
+        onOpenChange={setMineOpen}
+        controller={controller}
+        workspaceId={workspaceId}
+        onLoad={onLoad}
+        onRemoveWorkspace={onRemoveWorkspace}
       />
     </>
   )
