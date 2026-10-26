@@ -204,6 +204,88 @@ describe('缓存与失败', () => {
     })
   })
 
+  /** 上游先挂着，放行了才回；照真的 fetch，请求的 signal 中止就拒绝。fail 为真时回 403。 */
+  function gated() {
+    const requested: string[] = []
+    const aborted: string[] = []
+    let release = () => {}
+    let gate = new Promise<void>((resolve) => (release = resolve))
+    let fail = false
+    const fetched = (async (input: string | URL, init?: RequestInit) => {
+      const date = new URL(String(input)).searchParams.get('date') ?? ''
+      requested.push(date)
+      const signal = init?.signal
+      await new Promise<void>((resolve, reject) => {
+        const stop = () => {
+          aborted.push(date)
+          reject(signal!.reason)
+        }
+        if (signal?.aborted) return stop()
+        signal?.addEventListener('abort', stop, { once: true })
+        void gate.then(resolve)
+      })
+      if (fail) return new Response('{}', { status: 403 })
+      return new Response(JSON.stringify(RECORDED[date] ?? EMPTY), { headers: { 'content-type': 'application/json' } })
+    }) as typeof fetch
+    const adapter = nasdaqAdapter({ url: 'https://upstream.test/x', fetch: fetched, now: () => NOW, gapMs: 0 })
+    const source = adapter.open({ now: () => NOW, every: () => () => {} })
+    const query = (signal: AbortSignal) => source.query!(MACRO_CALENDAR.id, { days: 1 }, signal)
+    return {
+      query,
+      requested,
+      aborted,
+      open: () => release(),
+      close: () => (gate = new Promise<void>((resolve) => (release = resolve))),
+      failNext: (value: boolean) => (fail = value),
+    }
+  }
+
+  it('两个请求共用同一天：先来的放弃只拒绝它自己，后来的照样拿到结果，上游没被中止', async () => {
+    const upstream = gated()
+    const first = new AbortController()
+    const a = upstream.query(first.signal)
+    const b = upstream.query(new AbortController().signal)
+    first.abort(new Error('第一个不要了'))
+    await expect(a).rejects.toThrow('第一个不要了')
+    upstream.open()
+    const table = await b
+    expect(table.rows.map((row) => row.event)).toContain('Initial Jobless Claims')
+    expect(upstream.aborted).toEqual([])
+    // 每个 Nasdaq 日期只问了一次（两个请求共用）。
+    expect(new Set(upstream.requested).size).toBe(upstream.requested.length)
+  })
+
+  it('全都放弃了才中止上游，中止的不留在缓存里：再要会重新问', async () => {
+    const upstream = gated()
+    const one = new AbortController()
+    const two = new AbortController()
+    const a = upstream.query(one.signal)
+    const b = upstream.query(two.signal)
+    one.abort(new Error('不要了'))
+    await expect(a).rejects.toThrow('不要了')
+    expect(upstream.aborted).toEqual([])
+    two.abort(new Error('也不要了'))
+    await expect(b).rejects.toThrow('也不要了')
+    await Promise.resolve()
+    expect(upstream.aborted.length).toBeGreaterThan(0)
+    const before = upstream.requested.length
+    upstream.open()
+    await upstream.query(new AbortController().signal)
+    expect(upstream.requested.length).toBeGreaterThan(before)
+  })
+
+  it('取失败的那天不留在缓存里：下次再要会重新问，好了就拿到', async () => {
+    const upstream = gated()
+    upstream.failNext(true)
+    upstream.open()
+    await expect(upstream.query(new AbortController().signal)).rejects.toMatchObject({ code: 'source_error' })
+    const before = upstream.requested.length
+    upstream.failNext(false)
+    const table = await upstream.query(new AbortController().signal)
+    expect(upstream.requested.length).toBeGreaterThan(before)
+    expect(table.rows.length).toBeGreaterThan(0)
+  })
+
   it('参数不对：invalid_request；别的数据集：not_found', async () => {
     const { query, adapter } = setup()
     await expect(query({ days: 99 })).rejects.toMatchObject({ code: 'invalid_request' })

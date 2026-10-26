@@ -2,7 +2,8 @@
 // Nasdaq 经济日历连接（#634，决策记录 0030）：只提供一个数据集 macro.calendar 的表格数据源，免 Key、只读。
 // 上游是 nasdaq.com 网页用的公开接口（api.nasdaq.com），不是有文档的 API，随时可能变；请求与解析在 calendar.ts（出处与改动写在那里）。
 // 请求口照 A 股的做法（exchanges/http.ts）：两次请求至少隔 gapMs 加抖动、串行、连续失败熔断、403 不重试；
-// 一天一个请求，所以取一个范围按 Nasdaq 的日期逐天问，已问过的天缓存（今天与以后 60 秒，过去的 10 分钟），同一天同时来的请求共用一次。
+// 一天一个请求，所以取一个范围按 Nasdaq 的日期逐天问，已问过的天缓存（今天与以后 60 秒，过去的 10 分钟），同一天同时来的请求共用一次
+// （上游请求不绑在哪个请求上：一个放弃只拒绝它自己，都放弃了才中止）。
 // 范围里任何一天取不到，整个请求失败并写原因，不拿残缺的几天冒充一段。
 
 import {
@@ -16,6 +17,7 @@ import {
   type DatasetTable,
   type SourceInfo,
 } from '@katanaview/market/wire'
+import { createSharedRequests } from '@katanaview/market'
 import type { SourceAdapter } from '../../sources.ts'
 import { createProvider, decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { nasdaqDate, NASDAQ_CALENDAR_URL, NASDAQ_HEADERS, parseNasdaqDay, type CalendarEvent } from './calendar.ts'
@@ -66,36 +68,40 @@ export function nasdaqInfo(): SourceInfo {
 }
 
 /** at 是发出请求的时刻（缓存按它过期）；got 是响应到手的时刻（availableAt 用它，不早于真正拿到）。 */
-type Day = { at: number; got: number; events: Promise<CalendarEvent[]> }
+type Day = { at: number; got: number; events: CalendarEvent[] }
 
 /** 毫秒 → UTC 日期 YYYY-MM-DD。 */
 const utcDate = (time: number): string => new Date(time).toISOString().slice(0, 10)
 
 export function createCalendar(provider: Provider, url: string, now: () => number) {
+  /** 取到了的天；取失败或被中止的不进来。 */
   const days = new Map<string, Day>()
+  // 同一天同时来的请求共用一次上游请求；上游有自己的中止信号，一个请求放弃只拒绝它自己，都放弃了才中止上游。
+  const shared = createSharedRequests<Day>()
 
-  /** 一个 Nasdaq 日期的事件：缓存里新鲜的直接给；取失败的不留。 */
-  function day(date: string, signal?: AbortSignal): Day {
-    const at = now()
+  /** 一个 Nasdaq 日期的事件：缓存里新鲜的直接给，正在取的加入等它，都没有就问上游。 */
+  function day(date: string, signal?: AbortSignal): Promise<Day> {
     const cached = days.get(date)
+    const at = now()
     const ttl = date < nasdaqDate(at) ? PAST_TTL : TODAY_TTL
-    if (cached && at - cached.at < ttl) return cached
-    const entry: Day = { at, got: at, events: Promise.resolve([]) }
-    entry.events = provider
-      .request(`${url}?date=${date}`, (body) => parseNasdaqDay(date, decodeJson(body)), { signal })
-      .then((events) => {
-        entry.got = now()
-        return events
-      })
-    days.set(date, entry)
-    entry.events.catch(() => {
-      if (days.get(date) === entry) days.delete(date)
-    })
-    for (const key of days.keys()) {
-      if (days.size <= CACHE_DAYS) break
-      days.delete(key)
-    }
-    return entry
+    if (cached && at - cached.at < ttl) return Promise.resolve(cached)
+    return shared(
+      date,
+      async (upstream) => {
+        const events = await provider.request(`${url}?date=${date}`, (body) => parseNasdaqDay(date, decodeJson(body)), {
+          signal: upstream,
+        })
+        const entry: Day = { at, got: now(), events }
+        days.delete(date)
+        days.set(date, entry)
+        for (const key of days.keys()) {
+          if (days.size <= CACHE_DAYS) break
+          days.delete(key)
+        }
+        return entry
+      },
+      signal,
+    )
   }
 
   return {
@@ -116,8 +122,8 @@ export function createCalendar(provider: Provider, url: string, now: () => numbe
       const stamps: number[] = []
       try {
         for (const date of wanted) {
-          const entry = day(date, signal)
-          for (const event of await entry.events) events.push({ event, fetchedAt: entry.got })
+          const entry = await day(date, signal)
+          for (const event of entry.events) events.push({ event, fetchedAt: entry.got })
           stamps.push(entry.got)
         }
       } catch (error) {
