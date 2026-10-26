@@ -21,6 +21,7 @@ export function NumberInput({
   width = 96,
   label,
   invalid,
+  disabled,
 }: {
   value: number
   onValue: (value: number) => void
@@ -32,6 +33,8 @@ export function NumberInput({
   width?: number
   label?: string
   invalid?: boolean
+  /** 灰掉：不能打字、不能拖、方向键不动它。 */
+  disabled?: boolean
 }) {
   const [draft, setDraft] = useState<string | null>(null)
   const [scrubbing, setScrubbing] = useState(false)
@@ -54,7 +57,7 @@ export function NumberInput({
 
   const onPointerDown = (event: PointerEvent<HTMLSpanElement>) => {
     // 正在打字（输入框有焦点）时按下去是选字，不拖；只响应主键。
-    if (event.button !== 0 || document.activeElement === input.current) return
+    if (disabled || event.button !== 0 || document.activeElement === input.current) return
     drag.current = {
       pointer: event.pointerId,
       startX: event.clientX,
@@ -116,7 +119,7 @@ export function NumberInput({
 
   return (
     <span
-      className={`k-num${size ? ` ${size}` : ''}${invalid ? ' err' : ''}${scrubbing ? ' scrubbing' : ''}`}
+      className={`k-num${size ? ` ${size}` : ''}${invalid ? ' err' : ''}${disabled ? ' dis' : ''}${scrubbing ? ' scrubbing' : ''}`}
       style={{ width }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -129,6 +132,7 @@ export function NumberInput({
         inputMode="decimal"
         aria-label={label}
         aria-invalid={invalid ? true : undefined}
+        disabled={disabled}
         aria-valuenow={value}
         aria-valuemin={min}
         aria-valuemax={max}

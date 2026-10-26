@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { createFakeBinance, type FakeBinance } from '../packages/service/src/dev/fake-binance.ts'
@@ -31,11 +32,15 @@ const TUNING = {
 
 let service: TestService | null = null
 let fake: FakeBinance | null = null
+// 回放交易在服务里（决策记录 0029）：主范围要有数据目录才有交易模块。
+let dataDir: string | null = null
 test.afterEach(async () => {
   await service?.stop('SIGKILL')
   service = null
   await fake?.close()
   fake = null
+  if (dataDir) rmSync(dataDir, { recursive: true, force: true })
+  dataDir = null
 })
 
 /** 合成的历史：从 BASE（现在往前 minutes 分钟）起每分钟一根；交易所「现在」走到 latest.time 这一根。 */
@@ -88,7 +93,11 @@ async function start(now = Date.now()) {
   // 永续：60 小时的 1 分钟线（比逐笔能取的 48 小时更早，回放到那里只能按 K 线估算）。
   const perp = history(now, 60 * 60)
   exchange.on('perp', '/fapi/v1/klines', klinesOf(perp))
-  service = await startService({ KATANA_BINANCE: JSON.stringify({ endpoints: exchange.endpoints, tuning: TUNING }) })
+  dataDir = mkdtempSync(join(tmpdir(), 'katana-e2e-'))
+  service = await startService({
+    KATANA_BINANCE: JSON.stringify({ endpoints: exchange.endpoints, tuning: TUNING }),
+    KATANA_DATA_DIR: dataDir,
+  })
   return { exchange, ...synthetic, perp }
 }
 
@@ -289,11 +298,14 @@ test('回放币安永续 48 小时以前（#394）：没有逐笔，回放交易
 
   // 市价买 0.1：提交那一刻正在走的那一根不参与，按下一根（开盘不早于提交时刻）的开盘价成交。
   // 假币安每根的开盘价 = 收盘价 − 1，量 1.5（四个路径点各 0.375，一个点就够）。
-  await page.evaluate((id) => {
-    const result = window.panelHarness.execution.place(
-      { account: id, instrument: 'BTCUSDT.P@binance', side: 'buy', type: 'market', qty: '0.1' },
-      'ui',
-    )
+  await page.evaluate(async (id) => {
+    const result = await window.panelHarness.execution.place({
+      account: id,
+      instrument: 'BTCUSDT.P@binance',
+      side: 'buy',
+      type: 'market',
+      qty: '0.1',
+    })
     if (!result.ok) throw new Error(result.message)
   }, account[0].id)
   type Row = { side: string; qty: string; price: string; time: number }
@@ -387,12 +399,116 @@ test('下单面板（#394）：按 K 线估算的回放账户在买卖按钮上�
   await expect
     .poll(() => page.evaluate((ref) => window.panelHarness.execution.replayFidelity(ref), PERP), { timeout: 20_000 })
     .toBe('bar')
-  await page.evaluate((ref) => {
-    const result = window.panelHarness.execution.openReplayAccount({ name: '回放', currency: 'USDT', instrument: ref })
+  await page.evaluate(async (ref) => {
+    const result = await window.panelHarness.execution.openReplayAccount({
+      name: '回放',
+      currency: 'USDT',
+      instrument: ref,
+    })
     if (!result.ok) throw new Error(result.message)
   }, PERP)
   const badge = pane.locator('.kc-ot .kc-rt-estimate')
   await expect(badge).toBeVisible({ timeout: 20_000 })
   await expect(badge).toHaveText('按 K 线估算')
   expect((await badge.boundingBox())!.width).toBeGreaterThan(20)
+})
+
+// 强平与成交前后的买一卖一（#369）。永续的 forceOrder / bookTicker 样本字段读自 2026-10-25 的币安文档（云端连不上永续接口，没有实录），
+// 面板之外的解析、重连、断开在 packages/service 的单测里；这里只证明数据真的到了面板上。
+/** 一块画布里第 y 个 CSS 像素那一行、左边 4px 处的颜色（截图放回页面里读，同 trades-liquidations.spec.ts）。 */
+async function rowTone(page: Page, canvas: ReturnType<Page['locator']>, y: number) {
+  const data = (await canvas.screenshot()).toString('base64')
+  const [r, g] = await page.evaluate(
+    async ({ data, y }) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${data}`
+      await image.decode()
+      const copy = document.createElement('canvas')
+      copy.width = image.width
+      copy.height = image.height
+      const context = copy.getContext('2d')!
+      context.drawImage(image, 0, 0)
+      return [...context.getImageData(4 * devicePixelRatio, Math.round(y * devicePixelRatio), 1, 1).data]
+    },
+    { data, y },
+  )
+  return g - r > 15 ? 'green' : r - g > 15 ? 'red' : 'none'
+}
+
+test('成交与强平（#369）：币安永续的 forceOrder 推到面板上，多头被强平是绿行、空头是红行', async ({ page }) => {
+  const { exchange } = await start()
+  await openViaService(page, () => service!.main(), {
+    kind: 'tradesLiquidations',
+    symbol: 'BTCUSDT.P@binance',
+    connections: ['service:binance'],
+    width: 480,
+    height: 480,
+  })
+  await expect.poll(() => exchange.sockets('market')[0]?.streams.has('btcusdt@forceOrder')).toBe(true)
+  const liquidations = page.locator('#pane .kc-flow-pane').nth(1)
+  const now = Date.now()
+  const order = (side: 'SELL' | 'BUY') => ({
+    e: 'forceOrder',
+    E: now,
+    o: {
+      s: 'BTCUSDT',
+      S: side,
+      o: 'LIMIT',
+      f: 'IOC',
+      q: '1',
+      p: '81000',
+      ap: '81000',
+      X: 'FILLED',
+      l: '1',
+      z: '1',
+      T: now,
+    },
+  })
+  exchange.sockets('market')[0].push('btcusdt@forceOrder', order('SELL'))
+  await expect.poll(async () => rowTone(page, liquidations.locator('canvas'), 12), { timeout: 10_000 }).toBe('green')
+  exchange.sockets('market')[0].push('btcusdt@forceOrder', { ...order('BUY'), o: { ...order('BUY').o, T: now + 1 } })
+  await expect.poll(async () => rowTone(page, liquidations.locator('canvas'), 12), { timeout: 10_000 }).toBe('red')
+
+  await page.evaluate(() => window.panelHarness.setConnection('service:binance', false))
+  await expect.poll(() => exchange.sockets('market').length, { timeout: 10_000 }).toBe(0)
+})
+
+test('成交带（#369）：币安永续的逐笔和 bookTicker 一起订，成交带照常出数据、不报错', async ({ page }) => {
+  const { exchange } = await start()
+  await openViaService(page, () => service!.main(), {
+    kind: 'smartTape',
+    symbol: 'BTCUSDT.P@binance',
+    connections: ['service:binance'],
+    width: 480,
+    height: 480,
+  })
+  await expect.poll(() => exchange.sockets('market')[0]?.streams.has('btcusdt@aggTrade')).toBe(true)
+  await expect.poll(() => exchange.sockets('public')[0]?.streams.has('btcusdt@bookTicker')).toBe(true)
+  const at = Date.now()
+  const book = (time: number, ask: string) => ({
+    e: 'bookTicker',
+    u: time,
+    s: 'BTCUSDT',
+    b: '81000.00',
+    B: '5',
+    a: ask,
+    A: '5',
+    T: time,
+    E: time,
+  })
+  exchange.sockets('public')[0].push('btcusdt@bookTicker', book(at - 5, '81000.10'))
+  exchange.sockets('market')[0].push('btcusdt@aggTrade', {
+    e: 'aggTrade',
+    a: 1,
+    s: 'BTCUSDT',
+    p: '81000.10',
+    q: '2',
+    f: 1,
+    l: 1,
+    T: at,
+    m: false,
+  })
+  exchange.sockets('public')[0].push('btcusdt@bookTicker', book(at + 1, '81000.20'))
+  await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
+  await expect(page.locator('#pane .kc-panel-state')).toHaveCount(0)
 })

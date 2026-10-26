@@ -2,6 +2,8 @@
 
 **状态：** 已采纳 · **来源：** #338（用户 2026-10-16 定四点：限额在软件内可设、设限额要确认、放宽有冷却期、执行在网关；其余见该单评论与 `docs/decisions.md`）
 
+**被 [0029](./0029-gateway-lock-and-risk-live-in-the-service.md) 取代的部分：** 「分层」里 `risk` 在 `src/`、「存哪」（`localStorage`）、「与全局交易锁的区别」、「后果与取舍」里「清存储能绕过」。限额种类、口径、动作表、放宽冷却（24 小时 / 7 天）仍然有效；旧的本机限额不迁移，用户要重设。
+
 ## 背景
 
 设计卡（KATANAview `design/katana-console/project/components/RiskBoard`、`LossLimits`）写的是「限额只读，来自账户服务，前端不能改；面板不下锁」。

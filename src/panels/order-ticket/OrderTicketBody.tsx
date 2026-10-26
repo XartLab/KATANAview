@@ -2,13 +2,14 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
-import { appDefaultQty } from '../../execution/replay-port'
+import { appDefaultQty } from '../../execution/replay-hints'
 import {
   dec,
   formatMoneyAmount,
   formatPrice,
   formatQty,
   parseDec,
+  type Account,
   type Dec,
   type OrderType,
   type Side,
@@ -19,7 +20,7 @@ import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import { useTrading } from '../kit/use-trading'
+import { useTrading, type TradingState } from '../kit/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
 import { instrumentCode, readSpecs } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
@@ -46,12 +47,13 @@ import { DirectionPicker } from './DirectionPicker'
 import { ExitRow } from './ExitRow'
 import { StepField } from './StepField'
 import { TicketEstimate, type EstimateRow } from './TicketEstimate'
+import { useMarginRead } from './use-margin-read'
 
 // 下单面板（#387 界面第一刀，照第三版对齐稿；最早一版是 #253）。从上到下：品种与账户、模式牌（REPLAY）、永续的保证金模式与杠杆；
 // 卖出 | 买入两块选方向；市价 / 限价 / 条件三个页签（条件里再选止损、止损限价）；价格与数量框带 − / +（按最小价位、最小下单量走）；
 // 估算块；出场（止盈、止损各一个开关，开着填价，下面写到了赚 / 亏多少）和计划（风险多少、几 R，J06）；提交钮两行（方向 + 品种，数量 @ 价 · 类型）；
-// 持仓一行。提交先预检（Gateway.check，被拒把原因写在提交钮上方），再按「一键交易」开关决定弹不弹确认框，确认后经 Execution Gateway 下单
-// （host.execution.place，唯一入口，决策记录 0016）。面板不写台账的订单和成交。
+// 持仓一行。提交先预检（order.check，被拒把原因写在提交钮上方），再按「一键交易」开关决定弹不弹确认框，确认后经执行客户端发给服务里的网关下单
+// （host.execution.place，唯一入口，决策记录 0016、0029；命令是异步的，等回答期间提交钮置灰）。面板不写台账的订单和成交。
 // 订单类型和数量存成面板设置（下次打开还在）；方向、价格、止盈止损只在这次表单里。
 // 还没做（第二刀）：改杠杆与保证金模式、数量单位与百分比滑块、「主输入 ⇄ 副读数」、更多设置（有效期）。
 
@@ -60,17 +62,8 @@ const BLANK: Prices = { price: '', stopPrice: '', takeProfit: '', stopLoss: '' }
 
 export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  const sideName = (value: Side) => (value === 'buy' ? t`买入` : t`卖出`)
   const host = usePanelHost()
   const trading = useTrading(host)
-  const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
-  const specs = useLedgerRead(readSpecs)
-  const places = useInstrumentPlaces()
-  const [side, setSide] = useState<Side>('buy')
-  const [prices, setPrices] = useState<Prices>(BLANK)
-  const [exits, setExits] = useState({ takeProfit: false, stopLoss: false })
-  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
-  const [confirming, setConfirming] = useState(false)
   const account = trading.account
   const instrument = account?.replay?.instrument ?? null
   if (!account || !instrument)
@@ -83,7 +76,33 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
         </p>
       </PanelState>
     )
+  return <OrderTicketForm ctx={ctx} trading={trading} account={account} instrument={instrument} />
+}
 
+function OrderTicketForm({
+  ctx,
+  trading,
+  account,
+  instrument,
+}: {
+  ctx: PanelContext
+  trading: TradingState
+  account: Account
+  instrument: string
+}) {
+  const { t } = useLingui()
+  const sideName = (value: Side) => (value === 'buy' ? t`买入` : t`卖出`)
+  const host = usePanelHost()
+  const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
+  const specs = useLedgerRead(readSpecs)
+  const places = useInstrumentPlaces()
+  const [side, setSide] = useState<Side>('buy')
+  const [prices, setPrices] = useState<Prices>(BLANK)
+  const [exits, setExits] = useState({ takeProfit: false, stopLoss: false })
+  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
+  const [confirming, setConfirming] = useState(false)
+  // 命令发给服务、等回答：这期间提交钮置灰，免得连点下两张单
+  const [busy, setBusy] = useState(false)
   const spec = specs.get(instrument)
   const { price: pricePlaces, qty: qtyPlaces } = places(instrument)
   const code = instrumentCode(instrument)
@@ -120,9 +139,14 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
     takeProfit: exitsOk && exits.takeProfit ? prices.takeProfit : null,
     stopLoss: exitsOk && exits.stopLoss ? prices.stopLoss : null,
   })
-  const setting = host.execution.margin.setting(account.id, instrument)
-  const margin = setting && typeof request !== 'string' ? host.execution.margin.estimate(request) : null
-  const marginOk = margin && 'notional' in margin ? margin : null
+  // 杠杆与保证金估算在服务里算：异步读，没读到之前先不显示（不猜）
+  const { setting, estimate: marginOk } = useMarginRead(
+    host.execution,
+    account.id,
+    instrument,
+    typeof request === 'string' ? null : request,
+    last,
+  )
 
   const money = (value: Dec | null) => (value === null ? null : formatMoneyAmount(value.toFixed(), currency))
   const signed = (value: Dec) =>
@@ -174,14 +198,19 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
           ? t`计划：风险 ${signed(plan.risk.negated())} · 盈亏比 ${plan.r.toFixed(2)}R`
           : t`计划：风险 ${signed(plan.risk.negated())}`
 
-  const send = () => {
+  const send = async () => {
     if (typeof request === 'string') return
-    const result = host.execution.place(request, 'ui')
-    setMessage(
-      result.ok ? { text: t`已提交：${describeRequest(request)}`, bad: false } : { text: result.message, bad: true },
-    )
+    setBusy(true)
+    try {
+      const result = await host.execution.place(request)
+      setMessage(
+        result.ok ? { text: t`已提交：${describeRequest(request)}`, bad: false } : { text: result.message, bad: true },
+      )
+    } finally {
+      setBusy(false)
+    }
   }
-  const submit = () => {
+  const submit = async () => {
     if (typeof request === 'string') return setMessage({ text: request, bad: true })
     // 开着的止盈止损必须有价：空着照样下就成了一张没有保护的单，用户以为带着止损
     if (exitsOk && exits.takeProfit && prices.takeProfit.trim() === '')
@@ -189,7 +218,13 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
     if (exitsOk && exits.stopLoss && prices.stopLoss.trim() === '')
       return setMessage({ text: t`填止损价，或者关掉止损`, bad: true })
     // 先预检：被拒（锁、风控、保证金、价位）就把原因写在提交钮上方，不弹确认框
-    const checked = host.execution.check(request)
+    setBusy(true)
+    let checked
+    try {
+      checked = await host.execution.check(request)
+    } finally {
+      setBusy(false)
+    }
     if (!checked.ok) return setMessage({ text: checked.message, bad: true })
     setMessage(null)
     if (oneTap) return send()
@@ -323,9 +358,12 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
           </p>
         )}
       </section>
-      {trading.locked && <p className="kc-ot-locked">{t`交易已锁定，不能下单：先在顶栏解锁。`}</p>}
+      {!trading.connected && <p className="kc-ot-locked">{t`未连接本机服务，不能下单。`}</p>}
+      {trading.connected && trading.locked && (
+        <p className="kc-ot-locked">{t`交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。`}</p>
+      )}
       <FormMessage text={message?.text ?? null} bad={message?.bad} />
-      <Button className={`kc-ot-submit is-${side}`} disabled={trading.locked} onClick={submit}>
+      <Button className={`kc-ot-submit is-${side}`} disabled={busy || !trading.connected} onClick={submit}>
         <span className="kc-ot-submit-main">
           {sideName(side)} {code}
         </span>
@@ -350,7 +388,7 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
           onClose={() => setConfirming(false)}
           onConfirm={() => {
             setConfirming(false)
-            send()
+            void send()
           }}
         />
       )}

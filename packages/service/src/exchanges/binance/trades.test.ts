@@ -7,6 +7,7 @@ import {
   FAST,
   aggTradeRaw,
   futuresRest,
+  futuresRoutes,
   marketsOn,
   sampleExchange,
   serveAggTrades,
@@ -111,13 +112,68 @@ describe('实时逐笔 subscribeTrades', () => {
   it('订 <品种>@aggTrade，来一笔推一笔；同一个 id 不重复推', async () => {
     fake = await sampleExchange()
     const { batches, conn, stop } = await subscribe()
-    expect([...conn().streams]).toEqual(['btcusdt@aggTrade'])
+    await until(() => conn().streams.has('btcusdt@bookTicker'))
+    expect([...conn().streams].sort()).toEqual(['btcusdt@aggTrade', 'btcusdt@bookTicker'])
     conn().push('btcusdt@aggTrade', { e: 'aggTrade', ...aggTradeRaw(1) })
     conn().push('btcusdt@aggTrade', { e: 'aggTrade', ...aggTradeRaw(1) })
     conn().push('btcusdt@aggTrade', { e: 'aggTrade', ...aggTradeRaw(2) })
     await until(() => ids(batches).length === 2)
     expect(ids(batches)).toEqual([1, 2])
     stop()
+  })
+
+  it('带成交前后的买一卖一（现货，同一条连接，按到达顺序）：先到的更新是 before，后到的是 after', async () => {
+    fake = await sampleExchange()
+    const { batches, conn, stop } = await subscribe()
+    await until(() => conn().streams.has('btcusdt@bookTicker'))
+    const book = (bid: number, ask: number) => ({
+      u: bid,
+      s: 'BTCUSDT',
+      b: String(bid),
+      B: '1',
+      a: String(ask),
+      A: '2',
+    })
+    conn().push('btcusdt@bookTicker', book(100, 101))
+    conn().push('btcusdt@aggTrade', { e: 'aggTrade', ...aggTradeRaw(1) })
+    conn().push('btcusdt@bookTicker', book(100, 102))
+    await until(() => batches.flat().length === 1)
+    expect(batches.flat()[0]).toMatchObject({
+      id: '1',
+      before: { bid: 100, bidSize: 1, ask: 101, askSize: 2 },
+      after: { bid: 100, ask: 102 },
+    })
+    expect(batches.flat()[0]).not.toHaveProperty('seq')
+    stop()
+  })
+
+  it('永续：成交在 /market、买一卖一在 /public，按交易所时间配对（买一卖一先到也行）', async () => {
+    fake = await sampleExchange()
+    const batches: Trade[][] = []
+    const status: boolean[] = []
+    const stop = trades().subscribeTrades(
+      { symbol: 'BTCUSDT.P@binance' },
+      (batch) => batches.push(batch),
+      (ok) => status.push(ok),
+    )
+    await until(() => fake.sockets('market').length === 1 && fake.sockets('public').length === 1)
+    await until(() => fake.sockets('public')[0].streams.has('btcusdt@bookTicker') && status.some(Boolean))
+    const real = futuresRoutes.bookTicker.data // 2026-10-17 在真接口上抓的永续 bookTicker
+    const book = (at: number, ask: string) => ({ ...real, T: at, E: at, a: ask })
+    const t = aggTradeRaw(1).T
+    fake.sockets('public')[0].push('btcusdt@bookTicker', book(t - 5, '81624.80'))
+    fake.sockets('public')[0].push('btcusdt@bookTicker', book(t + 1, '81624.90'))
+    fake.sockets('market')[0].push('btcusdt@aggTrade', { e: 'aggTrade', ...aggTradeRaw(1) })
+    await until(() => batches.flat().length === 1)
+    expect(batches.flat()[0]).toMatchObject({ before: { ask: 81624.8 }, after: { ask: 81624.9 } })
+    stop()
+  })
+
+  it('REST 取来的历史笔不带买一卖一', async () => {
+    fake = await sampleExchange()
+    serveAggTrades(fake, 'spot', () => 5)
+    const got = await trades().getTrades({ symbol: 'BTCUSDT@binance', limit: 5, signal: live })
+    for (const trade of got) expect(trade).not.toHaveProperty('before')
   })
 
   it('断线重连后按 id 补上断开期间的成交（从最后一笔 id + 1 起），补完接着推，不重不漏', async () => {
