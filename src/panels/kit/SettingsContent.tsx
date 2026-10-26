@@ -276,7 +276,12 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       control = field.pref ? (
         <PrefToggle pref={field.pref} label={field.label} />
       ) : (
-        <Toggle checked={value === true} onChange={set} label={field.label} />
+        <Toggle
+          checked={value === true}
+          onChange={set}
+          label={field.label}
+          disabled={field.disabledWhen?.(ctx.settings)}
+        />
       )
       break
     case 'number':
