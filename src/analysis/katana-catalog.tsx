@@ -318,6 +318,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             reason={data.reason}
             groupBy={props.groupBy}
             empty={props.empty === undefined ? undefined : plainText(props.empty)}
+            stale={data.stale}
             onRow={
               link
                 ? (row) => {

@@ -9,6 +9,7 @@ export * from './resample-feed'
 export * from './history-replay'
 export * from './history-cache'
 export * from './shared-request'
+export * from './adjust'
 // 数据源实现（本机服务里的交易所连接器）要用的行情类型：从图表包的 Datafeed 约定转出，服务不直接依赖图表包（依赖规则 service-standalone）。
 export type {
   Bar,
@@ -16,6 +17,7 @@ export type {
   DepthLevel,
   DepthUpdate,
   FeedStatusListener,
+  Liquidation,
   Trade,
   TradesRequest,
 } from '@katanaview/chart/datafeed'

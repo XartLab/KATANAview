@@ -1,23 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { createDefaultTree, horizontalNeighbour } from './split-tree'
+import { createAccountHomeTree, horizontalNeighbour } from './split-tree'
 
-// 默认版面：column(row(chart, column(side, depth)), bottom)。
-const tree = createDefaultTree(['chart', 'side', 'depth', 'bottom'])
+// 默认版面：row(column(accounts, column(run, book)), chart)。
+const tree = createAccountHomeTree(['accounts', 'run', 'book', 'chart'])
 
 describe('水平邻居（窗格「移到左 / 右」）', () => {
-  it('同一行里左右相邻的窗格互为邻居；右列里上下两格的左邻居都是图表', () => {
-    expect(horizontalNeighbour(tree, 'chart', 'right')).toBe('side')
-    expect(horizontalNeighbour(tree, 'side', 'left')).toBe('chart')
-    expect(horizontalNeighbour(tree, 'depth', 'left')).toBe('chart')
+  it('左列里上中下三格的右邻居都是图表，图表的左邻居是左列最上面的账户', () => {
+    expect(horizontalNeighbour(tree, 'accounts', 'right')).toBe('chart')
+    expect(horizontalNeighbour(tree, 'run', 'right')).toBe('chart')
+    expect(horizontalNeighbour(tree, 'book', 'right')).toBe('chart')
+    expect(horizontalNeighbour(tree, 'chart', 'left')).toBe('accounts')
   })
 
-  it('那一侧没有窗格（最左、最右、通栏）返回 null', () => {
-    expect(horizontalNeighbour(tree, 'chart', 'left')).toBeNull()
-    expect(horizontalNeighbour(tree, 'side', 'right')).toBeNull()
-    expect(horizontalNeighbour(tree, 'depth', 'right')).toBeNull()
-    expect(horizontalNeighbour(tree, 'bottom', 'left')).toBeNull()
-    expect(horizontalNeighbour(tree, 'bottom', 'right')).toBeNull()
+  it('那一侧没有窗格（最左、最右、不存在）返回 null', () => {
+    expect(horizontalNeighbour(tree, 'accounts', 'left')).toBeNull()
+    expect(horizontalNeighbour(tree, 'run', 'left')).toBeNull()
+    expect(horizontalNeighbour(tree, 'book', 'left')).toBeNull()
+    expect(horizontalNeighbour(tree, 'chart', 'right')).toBeNull()
     expect(horizontalNeighbour(tree, 'nope', 'right')).toBeNull()
   })
 })

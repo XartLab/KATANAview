@@ -87,6 +87,8 @@ export type DrawingLayer = ChartPrimitive & {
   tool(): DrawingKind | null
   /** 磁吸强弱，默认关。Shift 在落了第一个点之后或拖锚点时临时关，Ctrl / Cmd 反转（关时变强）。 */
   setMagnet(mode: MagnetMode, radius?: number): void
+  /** 磁吸时也吸到主图上叠加的指标（均线、布林带轨等）在那根 K 线的值，默认关；磁吸关着时不起作用，十字线的吸附不受影响。 */
+  setSnapToIndicators(on: boolean): void
   /** 图表的周期（上游写法：'30' 是 30 分钟、'1D'、'1W'、'1M'、'5T'…），按周期显示用；undefined 是都显示。 */
   setInterval(interval: string | undefined): void
   /** 宿主告诉层 Shift / Ctrl（Cmd）按没按着；层自己也听窗口的按键，两边写的是同一个状态。 */
@@ -164,6 +166,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
   let locked = false
   let magnetMode: MagnetMode = 'off'
   let magnetRadius = MAGNET_WEAK_RADIUS_PX
+  let snapToIndicators = false
   let interval: string | undefined
   let shift = false
   let ctrl = false
@@ -174,10 +177,23 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
   let frame: Frame | null = null
   let stopImages: (() => void) | null = null
   let stopKeys: (() => void) | null = null
+  /**
+   * Shift 点击测量（照 TradingView 的 Measure）：没拿工具时按住 Shift 单击开始量，再点一下结束；量出来的那个
+   * 不存进图形（不进 onChange、drawings()），下一次单击收掉。measuring 是正在落点，measure 是量好的那个的 id。
+   */
+  let measuring = false
+  let measure: string | null = null
 
   const redraw = () => host?.requestUpdate()
+  // 宿主拿 drawings() 当外部存储的快照（useSyncExternalStore）：list 没变时要给同一个数组。
+  let keptCache: { from: Drawing[]; kept: Drawing[] } | null = null
+  const kept = () => {
+    if (!measure) return list
+    if (keptCache?.from !== list) keptCache = { from: list, kept: list.filter((d) => d.id !== measure) }
+    return keptCache.kept
+  }
   const changed = () => {
-    options.onChange(list)
+    options.onChange(kept())
     redraw()
   }
   const get = (id: string) => list.find((d) => d.id === id)
@@ -213,7 +229,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
   }
   function snapFn(coords: Coords): (p: DataPoint) => DataPoint {
     const m = magnet()
-    return m.enabled ? (p) => magnetSnap(p, coords, m.mode, false, true, magnetRadius) ?? p : (p) => p
+    return m.enabled ? (p) => magnetSnap(p, coords, m.mode, snapToIndicators, true, magnetRadius) ?? p : (p) => p
   }
   function dataAt(coords: Coords, point: Pt): DataPoint | null {
     const data = unproject(coords, point)
@@ -224,7 +240,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     const m = magnet()
     if (!m.enabled) return point
     const data = unproject(coords, point)
-    const snapped = data ? magnetSnap(data, coords, m.mode, false, true, magnetRadius) : null
+    const snapped = data ? magnetSnap(data, coords, m.mode, snapToIndicators, true, magnetRadius) : null
     return (snapped && projectPoint(coords, snapped)) || point
   }
 
@@ -274,7 +290,11 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
 
   /** 每个新图形落下后都选中（保持绘图模式时不选）；文字类请宿主开编辑框；工具画完放下。 */
   function placeNew(placed: NewDrawing | null, textAt: Pt | null) {
-    if (placed) {
+    if (placed && measuring) {
+      measuring = false
+      measure = newId()
+      list = [...list, { id: measure, style: defaultStyleFor(placed.kind), ...placed } as Drawing]
+    } else if (placed) {
       const id = add(placed)
       if (!sticky) setSelection([id])
       const drawing = get(id)
@@ -588,6 +608,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       ctrl = false
     },
     setTool(kind, keep = false, toolOptions = {}) {
+      measuring = false
       spec = kind ? (findOverlaySpec(kind) ?? null) : null
       sticky = keep
       glyph = toolOptions.glyph
@@ -601,6 +622,9 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       magnetMode = mode
       magnetRadius = radius !== undefined && Number.isFinite(radius) && radius > 0 ? radius : MAGNET_WEAK_RADIUS_PX
     },
+    setSnapToIndicators(on) {
+      snapToIndicators = on
+    },
     setInterval(next) {
       interval = next
       dropHidden()
@@ -609,12 +633,14 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     setModifiers,
     setDrawings(drawings) {
       list = [...drawings]
+      measuring = false
+      measure = null
       tableUi = null
       setSelection(selected)
       hovered = null
       redraw()
     },
-    drawings: () => list,
+    drawings: () => kept(),
     add,
     update,
     remove: (id) => remove([id]),
@@ -647,12 +673,27 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       locked = next
     },
     click(point) {
+      if (measure) {
+        list = list.filter((d) => d.id !== measure)
+        measure = null
+        redraw()
+        return true
+      }
       if (spec) {
         placementClick(point)
         return true
       }
       const hit = hitTopmost(point)
       const multi = shift || ctrl
+      // 有选中时 Shift 单击空白是加选里的「保持选中」（下面），不开测量。
+      if (!hit && shift && selected.length === 0 && !locked && !hidden) {
+        spec = findOverlaySpec('date-and-price-range') ?? null
+        sticky = false
+        measuring = true
+        hovered = null
+        placementClick(point)
+        return true
+      }
       if (!hit) {
         // 加选时点空白处保持选中（照 TradingView）；否则取消选中。
         if (multi || selected.length === 0) return false
@@ -696,8 +737,18 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       return false
     },
     cancel() {
-      if (pending.length > 0) pending = []
-      else if (spec) {
+      if (measure) {
+        list = list.filter((d) => d.id !== measure)
+        measure = null
+      } else if (pending.length > 0) {
+        pending = []
+        // Shift 测量量到一半：工具是层自己拿起的，宿主不知道，一起放下（不报 onToolDone）
+        if (measuring) {
+          measuring = false
+          spec = null
+        }
+      } else if (spec) {
+        measuring = false
         spec = null
         options.onToolDone()
       } else if (selected.length > 0) setSelection([])

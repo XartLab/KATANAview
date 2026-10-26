@@ -108,7 +108,9 @@ import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../../src/p
 import { settingsOpeners } from '../../src/panels/kit/settings-opener'
 import type { LinkGroup } from '../../src/ui/Led'
 import { panelName, specFor } from '../../src/panels/registry'
+import { attachWorkerLogging } from '../../src/logging/global'
 import { log, type LogStore } from '../../src/logging/log'
+import { isWorkerError } from '../../src/logging/worker-errors'
 import { PAINTERS } from '../../src/painters'
 import { PanelBoundary } from '../../src/workspace/PanelBoundary'
 import '@fontsource-variable/inter'
@@ -121,6 +123,7 @@ import '../../src/styles/shell.css'
 import '../../src/styles/panel.css'
 import '../../src/styles/symbol.css'
 import '../../src/styles/chat.css'
+import '../../src/styles/trace.css'
 import '../../src/styles/graphite.css'
 import { applyScriptLibraryAction, type SavedScript } from '../../src/analysis/script/library'
 import { applyScreenAction, type Screen } from '../../src/panels/kit/screens'
@@ -139,7 +142,7 @@ import { applyScreenAction, type Screen } from '../../src/panels/kit/screens'
 // linked=off：服务连着、数据源一个都没连；search=on：面板请求打开品种搜索（ctx.openDialog）时真的挂出品种搜索对话框（收藏跟应用一样走 applySymbolFavoriteAction，只在页面里，不存），
 // 选品种照应用一样换面板的品种；不开时只把请求记下来。
 // settingsDock=on：面板请求打开设置（ctx.openSettings / toggleSettings）时真的在面板右边停靠出设置栏（跟应用里同一个组件 DockLayout），不开时什么也不做。
-// 主体照应用一样包在错误边界里；window.harnessCrash 为真时主体渲染时抛错（测错误边界）。
+// 主体照应用一样包在错误边界里；window.harnessCrash 为真（或是面板 id 的列表）时主体渲染时抛错（测错误边界）。
 // 联动组内同步（十字线、时间）要两张图：peer 是第二个面板的覆盖项（JSON：symbol、settings、group），面板 id 是 harness2，
 // 画在 #pane2；sync 是同步开关的初始值（JSON，例：{"crosshair":true}），运行中用 panelHarness.setSync 改。
 // 两个面板之间走宿主的 link 通道（跟应用同一份 createLinkBus），谁跟谁一组、开关开没开在这里定。
@@ -275,9 +278,14 @@ const paintWorker =
   params.get('paint') === 'worker'
     ? new Worker(new URL('../../src/paint-worker.ts', import.meta.url), { type: 'module' })
     : null
-/** 画图 Worker 里没接住的错（经服务收行情断线重连时不该有）。 */
+/** 画图 Worker 里没接住的错（经服务收行情断线重连时不该有）：Worker 发回的 worker-error，和 Worker 对象上的 error。 */
 const workerErrors: string[] = []
 if (paintWorker) {
+  // 跟应用一样记进日志（#748）。
+  attachWorkerLogging(paintWorker, 'paint', log)
+  paintWorker.addEventListener('message', ({ data }: MessageEvent<unknown>) => {
+    if (isWorkerError(data)) workerErrors.push(data.message)
+  })
   paintWorker.addEventListener('error', (event) => workerErrors.push(event.message))
   paintWorker.addEventListener('messageerror', () => workerErrors.push('messageerror'))
   serviceFeeds?.attach(paintWorker)
@@ -473,9 +481,10 @@ const host: PanelHost = {
   execution,
   ledgerAction: (action, origin = 'ui') => ledger.action(action, origin),
   riskAction: (action) => execution.risk.action(action),
+  // 第二个面板正好是这种时把它当成「已有的那个」（报告格子点「回复」接着改对话面板的会话，#662）。
   showPanel: (kind) => {
     shownPanels.push(kind)
-    return { ok: true }
+    return panels[1]?.kind === kind ? { ok: true, id: panels[1].id } : { ok: true }
   },
   placePanel: (beside, kind, settings = {}) => {
     placedPanels.push({ beside, kind, settings })
@@ -896,7 +905,7 @@ function Harness({ init }: { init: PanelInit }) {
   const Dialog = dialog ? spec.dialogs?.[dialog.name] : undefined
   const body = (
     <PanelBoundary resetKey={state}>
-      <Crash>
+      <Crash id={init.id}>
         <Body ctx={ctx} />
       </Crash>
     </PanelBoundary>
@@ -963,9 +972,10 @@ function Search({
   )
 }
 
-/** 测面板出错用：window.harnessCrash 为真时，面板主体渲染时抛错（错误边界接住，只这个面板显示错误）。 */
-function Crash({ children }: { children: ReactNode }) {
-  if ((window as { harnessCrash?: boolean }).harnessCrash) throw new Error('测试台让面板抛的错')
+/** 测面板出错用：window.harnessCrash 为真（所有面板）或是面板 id 的列表（只这几个）时，面板主体渲染时抛错（错误边界接住，只这个面板显示错误）。 */
+function Crash({ id, children }: { id: string; children: ReactNode }) {
+  const crash = (window as { harnessCrash?: boolean | string[] }).harnessCrash
+  if (crash === true || (Array.isArray(crash) && crash.includes(id))) throw new Error('测试台让面板抛的错')
   return children
 }
 
@@ -1073,6 +1083,8 @@ export type PanelHarness = {
   setAppearance(patch: Partial<Appearance>): void
   /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
   setOneTap: (on: boolean) => void
+  /** 开发用：让画图 Worker 抛一个没人接的错（打开时要 paintWorker: true）。 */
+  crashPaintWorker(message: string): void
   /** 全局显示时区（界面上在菜单 › 设置 › 时区）：测「改了时区所有面板的时间一起变」用。 */
   setDisplayZone: (zone: string) => void
   /** 模拟市场在 [start, end] 里的逐笔成交（固定时间的纯函数）：测试据此挑限价、核对成交。 */
@@ -1150,6 +1162,8 @@ const harness: PanelHarness = {
   },
   /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
   setOneTap: (on: boolean) => host.setOneTap(on),
+  // 开发用（#748）：让画图 Worker 抛一个没人接的错（paintWorker: true 时才有 Worker）。
+  crashPaintWorker: (message: string) => paintWorker?.postMessage({ type: 'crash', message }),
   setDisplayZone: (zone: string) => host.setDisplayZone(zone),
   simTrades: (symbol, start, end) =>
     createSimFeed({ now: () => end, every: () => () => {} }).getTrades!({

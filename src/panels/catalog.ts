@@ -126,6 +126,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   ]),
   group('OpenAlice', [
     ours('aliceSession', '会话', 'OpenAlice'),
+    ours('aliceReports', 'Agent 报告', 'OpenAlice · 收件箱（#662）'),
     ours('decisionQueue', '决策队列', 'OpenAlice · 人工接受后才生效'),
   ]),
 ]

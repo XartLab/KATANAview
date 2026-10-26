@@ -2,7 +2,8 @@
 import { Fragment } from 'react'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
-import { formatValue, plainText } from '../format'
+import { StaleNote } from '../../ui/StaleNote'
+import { formatValue, plainText, type Stale } from '../format'
 import type { TableColumn, TableRow } from '../table-rows'
 
 /** toneVs：这一格比同一行的另一个数大是涨色、小是跌色，相等、缺一个或不是数不上色。 */
@@ -23,6 +24,7 @@ export function TableView({
   columns,
   rows,
   reason,
+  stale,
   onRow,
   rowLabel,
   groupBy,
@@ -31,6 +33,8 @@ export function TableView({
   columns: readonly TableColumn[]
   rows: readonly TableRow[]
   reason?: string | null
+  /** 表是停住的（最后一次的结果）：表上面写停在什么时候和为什么。 */
+  stale?: Stale | null
   onRow?: (row: TableRow) => void
   rowLabel?: (row: TableRow) => string
   groupBy?: string
@@ -40,6 +44,7 @@ export function TableView({
   if (columns.length === 0) return <p className="kc-an-table-reason">{reason ?? '—'}</p>
   return (
     <div className="kc-an-table-wrap">
+      {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
       <table className="kc-an-table">
         <thead>
           <tr>

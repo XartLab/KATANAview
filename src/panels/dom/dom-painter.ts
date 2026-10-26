@@ -56,6 +56,10 @@ export const DOM_SUMMARY_MS = 1000
 export const DOM_CENTER = 'center'
 /** 清空主动买卖与最新成交（ATAS 的 Clear Current Trades）。 */
 export const DOM_CLEAR_TRADES = 'clear-trades'
+/** 恢复清空前的主动买卖（ATAS 直方轮廓的 R）。 */
+export const DOM_RESTORE_TRADES = 'restore-trades'
+/** 重置轮廓：清空主动买卖并丢掉恢复点（ATAS 的 Reset Volume Profile）。 */
+export const DOM_RESET_PROFILE = 'reset-profile'
 /** 清空挂单增减（ATAS 的 Clear Depth Changes）。 */
 export const DOM_CLEAR_CHANGES = 'clear-changes'
 
@@ -90,7 +94,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     (live) => report({ live }),
   )
   const stopTrades = env.feed.subscribeTrades!({ symbol: env.symbol }, (trades) => {
-    tally.add(trades)
+    tally.add(trades, { bid: book.bestBid(), ask: book.bestAsk() })
     for (const trade of trades) now = Math.max(now, trade.time)
     env.invalidate()
   })
@@ -135,6 +139,8 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       if (input.type === 'command') {
         if (input.name === DOM_CENTER) recenter()
         else if (input.name === DOM_CLEAR_TRADES) tally.clear()
+        else if (input.name === DOM_RESTORE_TRADES) tally.restore()
+        else if (input.name === DOM_RESET_PROFILE) tally.reset()
         else if (input.name === DOM_CLEAR_CHANGES) changes.clear()
         env.invalidate()
         return

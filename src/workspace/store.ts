@@ -1482,10 +1482,11 @@ export function createConsoleController(
       }
       return ok()
     },
-    /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。 */
+    /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。结果的 id 是那个面板（报告格子接着改它的设置，#662）。 */
     showPanel: (kind: string): ActionResult => {
       if (!isPanelKind(kind)) return fail('没有这种面板')
-      return focusOrAddWidget(kind) === null ? fail('放不下：这个窗格的标签满了') : ok()
+      const id = focusOrAddWidget(kind)
+      return id === null ? fail('放不下：这个窗格的标签满了') : { ok: true, id }
     },
     /**
      * 在一个面板旁边开一个新面板（对话里「放到工作区」用，#182）：切开那个面板的格子放在它右边；

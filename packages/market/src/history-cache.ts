@@ -263,6 +263,8 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
   function wrap(feed: Datafeed, source: string): Datafeed {
     async function getBars(request: BarsRequest): Promise<Bar[]> {
       const { symbol, interval, start, end, limit, signal } = request
+      // 块缓存只存不复权的柱：复权的请求不进缓存，原样问数据源（复权由外面的 withAdjustment 从不复权的算，那一层的底柱照样走缓存）。
+      if (request.adjust && request.adjust !== 'none') return feed.getBars(request)
       const shape = end === undefined || !(limit > 0) ? null : barsSpan(interval)
       if (end === undefined || !shape) return feed.getBars(request)
       return read<Bar>({
