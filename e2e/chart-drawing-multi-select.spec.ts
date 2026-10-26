@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { near, openChart, scan, steady } from './chart-pixels'
 
-// 多选批量改样式与中键删画图（#693，照 TradingView）：画两条趋势线，Ctrl 拖框把两条都框住，编辑条照样出现，
+// 框选画图（#693，照 TradingView），连同多选批量改样式与中键删画图：画两条趋势线，Ctrl 拖框把两条都框住，编辑条照样出现，
 // 从它改颜色两条一起变；鼠标中键点一条，它从画布上和面板存下的绘图里都没了，另一条还在。
 // 绘图默认是 TradingView 出厂的蓝（#2962ff），改成调色板的基色红（#F23645）；K 线、网格、坐标轴都不是这两个颜色。
 

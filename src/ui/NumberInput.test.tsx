@@ -19,6 +19,15 @@ describe('NumberInput 的结构', () => {
     expect(html).not.toContain('role="slider"')
   })
 
+  it('disabled 时输入框是 disabled 的，外框带 dis（灰掉）；不灰时没有', () => {
+    const off = renderToStaticMarkup(<NumberInput value={50} label="磁吸范围" disabled onValue={() => {}} />)
+    expect(off).toMatch(/<input[^>]* disabled/)
+    expect(off).toContain('k-num dis')
+    const on = renderToStaticMarkup(<NumberInput value={50} label="磁吸范围" onValue={() => {}} />)
+    expect(on).not.toContain('disabled')
+    expect(on).not.toContain('dis')
+  })
+
   it('invalid 时输入框带 aria-invalid（不只靠红框），合法时没有这个属性（#472 U-03）', () => {
     const bad = renderToStaticMarkup(<NumberInput value={0} label="价格" invalid onValue={() => {}} />)
     expect(bad).toContain('aria-invalid="true"')

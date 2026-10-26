@@ -6,11 +6,11 @@
 
 | 文件 | 参照 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|---|
-| [ATAS X 对齐表](atas-x.md) | ATAS X 8.0.15（模块、图表、指标逐个、绘图、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器） | 982 | 232 | 192 | 365 | 191 | 2 |
-| [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互）与图表之外的平台（筛选器、自选、告警、布局、交易、策略测试、小组件） | 826 | 304 | 162 | 237 | 121 | 2 |
-| [OpenMarket 对齐表](openmarket.md) | OpenMarket（面板、图表、工作区、告警、交易、数据、方案、wrun 脚本、期权） | 414 | 61 | 94 | 116 | 104 | 39 |
+| [ATAS X 对齐表](atas-x.md) | ATAS X 8.0.15（模块、图表、指标逐个、绘图、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器） | 982 | 234 | 193 | 362 | 191 | 2 |
+| [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互）与图表之外的平台（筛选器、自选、告警、布局、交易、策略测试、小组件） | 826 | 328 | 161 | 214 | 121 | 2 |
+| [OpenMarket 对齐表](openmarket.md) | OpenMarket（面板、图表、工作区、告警、交易、数据、方案、wrun 脚本、期权） | 414 | 61 | 95 | 115 | 104 | 39 |
 | [TSP 对齐表](tsp.md) | TSP（tick-stock-panel，A 股本地工作台：看板、自选、选股、回测、因子、监控推送、异动、梯队与板块、财务、复盘、模拟盘、数据源、开放接口） | 239 | 9 | 47 | 123 | 60 | 0 |
-| **合计** | | **2461** | **606** | **495** | **841** | **476** | **43** |
+| **合计** | | **2461** | **631** | **497** | **814** | **476** | **43** |
 
 跟踪单：[#154](https://github.com/XartLab/KatanaConsole/issues/154)。
 
@@ -40,7 +40,7 @@
 | issue | 工作包 | 缺口行 | ATAS | TV | OM | TSP | 建议 |
 |---|---|---|---|---|---|---|---|
 | [#155](https://github.com/XartLab/KatanaConsole/issues/155) | 只有入口的设置与按钮：补上或删掉 | 2 | 0 | 0 | 0 | 2 | 第 1 |
-| [#156](https://github.com/XartLab/KatanaConsole/issues/156) | 绘图工具 | 3 | 2 | 0 | 0 | 1 | 往后 |
+| [#156](https://github.com/XartLab/KatanaConsole/issues/156) | 绘图工具 | 4 | 2 | 0 | 1 | 1 | 往后 |
 | [#157](https://github.com/XartLab/KatanaConsole/issues/157) | 指标通用能力（样式、移格、模板、告警、管理器） | 5 | 2 | 1 | 2 | 0 | 第 3 |
 | [#158](https://github.com/XartLab/KatanaConsole/issues/158) | 经典技术指标 | 11 | 0 | 0 | 0 | 11 | 往后，分批 |
 | [#159](https://github.com/XartLab/KatanaConsole/issues/159) | 订单流、盘口与热力类指标 | 0 | 0 | 0 | 0 | 0 | 第 4 |

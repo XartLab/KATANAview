@@ -50,47 +50,30 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
     )
   }
   const name = AGENT_NAMES[agent.connected]
-  if (!session) {
-    const start = async (text: string) => {
-      const [{ analysisGuide }, { scriptGuide }] = await Promise.all([
-        import('../../analysis/agent-guide'),
-        import('../../analysis/script/agent-guide'),
-      ])
-      const created = await client.start(withBrief(text, `${analysisGuide()}\n\n${scriptGuide()}`))
-      const stored = writeSession(created, agent.connected!)
-      setOpening({ key: stored, text })
-      ctx.dispatch({ type: 'set', key: 'session', value: stored })
-    }
-    return (
-      <ChatThread
-        items={[]}
-        busy={false}
-        placeholder={`给 ${name} 写点什么`}
-        welcome={
-          <div className="kc-chat-welcome">
-            <MessagesSquare aria-hidden="true" />
-            <h3>问 {name} 点什么</h3>
-            <p>比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。</p>
-          </div>
-        }
-        onSend={start}
-        onStop={async () => {}}
-      />
-    )
-  }
-  const key = String(ctx.settings.session)
+  const key = session ? String(ctx.settings.session) : ''
   const placeTool = {
     place: (definition: string) => host.placePanel(ctx.instance.id, 'analysis', { definition }),
     workspaceId: ctx.workspaceId,
   }
+  const start = async (text: string) => {
+    const [{ analysisGuide }, { scriptGuide }] = await Promise.all([
+      import('../../analysis/agent-guide'),
+      import('../../analysis/script/agent-guide'),
+    ])
+    const created = await client.start(withBrief(text, `${analysisGuide()}\n\n${scriptGuide()}`))
+    const stored = writeSession(created, agent.connected!)
+    setOpening({ key: stored, text })
+    ctx.dispatch({ type: 'set', key: 'session', value: stored })
+  }
+  // 没会话与有会话走同一棵树、同一个位置（不加 key）：第一句话开出会话时输入框还是原来那个元素，焦点不丢（#1230）。
   return (
     <PlaceToolContext value={placeTool}>
       <LiveChat
-        key={key}
         client={client}
         session={session}
         name={name}
         opening={opening?.key === key ? opening.text : null}
+        onStart={start}
         onNew={() => ctx.dispatch({ type: 'set', key: 'session', value: '' })}
       />
     </PlaceToolContext>
@@ -102,15 +85,37 @@ function LiveChat({
   session,
   name,
   opening,
+  onStart,
   onNew,
 }: {
   client: AliceClient
-  session: AliceSession
+  session: AliceSession | null
   name: string
   opening: string | null
+  /** 没有会话时，第一句话由它开出会话。 */
+  onStart: (text: string) => Promise<void>
   onNew: () => void
 }) {
   const live = useAliceSession(client, session)
+  if (!session) {
+    return (
+      <ChatThread
+        items={[]}
+        busy={false}
+        conversation=""
+        placeholder={`给 ${name} 写点什么`}
+        welcome={
+          <div className="kc-chat-welcome">
+            <MessagesSquare aria-hidden="true" />
+            <h3>问 {name} 点什么</h3>
+            <p>比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。</p>
+          </div>
+        }
+        onSend={onStart}
+        onStop={async () => {}}
+      />
+    )
+  }
   if (live.missing) {
     return (
       <PanelState
@@ -133,7 +138,8 @@ function LiveChat({
     <ChatThread
       items={items}
       busy={live.busy}
-      disabled={!snapshot}
+      conversation={`${session.wsId}/${session.sessionId}`}
+      waiting={!snapshot}
       placeholder={live.busy ? `${name} 在回话…` : `接着问 ${name}`}
       dock={
         <>

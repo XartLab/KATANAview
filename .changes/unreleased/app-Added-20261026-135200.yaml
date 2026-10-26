@@ -1,4 +1,4 @@
 project: app
 kind: Added
-body: "**Edit several drawings at once, and delete a drawing with the middle mouse button.** Hold Ctrl (Cmd on Mac) and drag across empty chart space to select every drawing in the box, or Ctrl/Shift-click them one by one. With several drawings selected the floating edit bar still appears and its colour, line width, line style and font size buttons change all of them together; a button only shows when every selected drawing has it, and reads blank when their values differ. Lock, hide and delete on the bar act on the whole selection. Middle-clicking a drawing deletes just that drawing, as on TradingView; locked drawings stay."
+body: "**Box-select drawings.** Hold Ctrl (Cmd on Mac) and drag across empty chart space to add every drawing the box touches to the selection, instead of panning the chart; the floating edit bar then edits them all together, as on TradingView."
 time: 2026-10-26T13:52:00Z

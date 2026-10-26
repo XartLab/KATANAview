@@ -54,6 +54,8 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
   const orders = useLedgerRead(readLiveOrders)
   const places = useInstrumentPlaces()
   const locked = useSelector(host.execution.store, (state) => state.locked)
+  const connected = useSelector(host.execution.store, (state) => state.connected)
+  useSelector(host.execution.store, (state) => state.quoteVersion)
   useSelector(host.execution.store, (state) => state.version)
   const live = { accountId: host.execution.replayAccount()?.id ?? null }
   const accountMap = useMemo(() => new Map(accounts.map((account) => [account.id, account])), [accounts])
@@ -72,13 +74,20 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
   const problem = single && partial ? partialError(single.leg.qty, qty) : null
   const reverse = request.action === 'reverse'
 
-  const confirm = () => {
-    const result =
-      single && partial
-        ? runPartial(host.execution, single, qty)
-        : runClose(host.execution, request.action, plans).result
-    if (result.ok) onClose()
-    else setMessage({ text: result.message, bad: true })
+  // 命令发给服务、等回答：这期间确认按钮置灰，免得连点发两遍
+  const [busy, setBusy] = useState(false)
+  const confirm = async () => {
+    setBusy(true)
+    try {
+      const result =
+        single && partial
+          ? await runPartial(host.execution, single, qty)
+          : (await runClose(host.execution, request.action, plans)).result
+      if (result.ok) onClose()
+      else setMessage({ text: result.message, bad: true })
+    } finally {
+      setBusy(false)
+    }
   }
 
   const title = reverse
@@ -89,7 +98,7 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
       ? `平仓 ${sendable.length} 个持仓`
       : '平仓'
   const label = reverse ? '反手' : '平仓'
-  const blocked = locked || sendable.length === 0 || (single !== null && partial && problem !== null)
+  const blocked = busy || !connected || sendable.length === 0 || (single !== null && partial && problem !== null)
 
   /** 一条仓位的三行摘要。 */
   const summary = (plan: PlannedLeg) => {
@@ -182,7 +191,11 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
             </ul>
           </div>
         )}
-        {locked && <p className="kc-pb-plan-sub">交易已锁定：先在顶栏解锁。</p>}
+        {locked && (
+          <p className="kc-pb-plan-sub">
+            {reverse ? '交易已锁定：反手会增加敞口，会被拒；先在顶栏解锁。' : '交易已锁定：平仓、减仓照常放行。'}
+          </p>
+        )}
         {message && <FormMessage text={message.text} bad={message.bad} />}
       </div>
       <footer className="k-dlg-foot">
