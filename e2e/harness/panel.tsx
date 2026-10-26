@@ -9,8 +9,8 @@ import { i18n } from '../../src/i18n/i18n'
 import { installAgentBridge } from '../../src/agent/bridge'
 import { connectTestAgent } from '../../src/agent/test-agent'
 import { EMPTY_PERMISSIONS } from '../../src/connections/agent-permissions'
-import { appReplayPort, appSpecFor } from '../../src/execution/replay-port'
-import { createGateway, type ExecutionGateway } from '@katanaview/execution'
+import { createExecutionClient, type ExecutionClient } from '../../src/execution/client'
+import { appFidelity, appSpecFor } from '../../src/execution/replay-hints'
 import { createSimFeed } from '@katanaview/market/sim'
 import { createConsoleController } from '../../src/workspace/store'
 import {
@@ -356,14 +356,18 @@ const ledger =
   params.get('ledger') === 'idb'
     ? createBrowserLedger().ledger
     : createLedger({ open: () => Promise.resolve(createMemoryPort()), log })
-// 交易（Execution Gateway）：用真的回放来源（模拟市场按回放时刻放逐笔），锁存在内存里。window.katana 是 Agent 的接口，
-// harness.execution 扮演「人」（开回放账户、接受待确认订单、开关交易锁）。
+// 交易（决策记录 0029）：网关、风控、回放场所都在本机服务里（测试车道自己的内存库），页面里只有发命令的执行客户端，
+// 经跟行情同一条主线程链路。window.katana 是 Agent 的接口，harness.execution 扮演「人」（开回放账户、接受待确认订单、开关交易锁）。
 const memoryStorage = new Map<string, string>()
 const storagePort = {
   getItem: (key: string) => memoryStorage.get(key) ?? null,
   setItem: (key: string, value: string) => void memoryStorage.set(key, value),
 }
-const execution = createGateway({ ledger, storage: storagePort, replay: appReplayPort(), specFor: appSpecFor, log })
+const execution = createExecutionClient({
+  link: serviceLink.link,
+  ledger,
+  hints: { specFor: appSpecFor, fidelity: appFidelity },
+})
 const agentController = createConsoleController(storagePort, ledger, execution)
 installAgentBridge(agentController)
 // 测试里扮演 Agent 的句柄：每项资源开到最宽（订单、台账补录最高先问）。权限本身的用例在 agent-permissions.spec.ts。
@@ -888,8 +892,8 @@ export type PanelHarness = {
   shownPanels: string[]
   /** 对话里点「放到工作区」请求开的面板（应用里由控制器的 placePanel 做，测试台只记下）。 */
   placedPanels: { beside: string; kind: string; settings: Record<string, unknown> }[]
-  /** Execution Gateway（人的入口）：开回放账户、接受待确认订单、开关交易锁、下单。Agent 走 window.katana.execution。 */
-  execution: ExecutionGateway
+  /** 执行客户端（人的入口，命令都发给服务）：开回放账户、接受待确认订单、开关交易锁、下单，都返回 Promise。Agent 走 window.katana.execution。 */
+  execution: ExecutionClient
   /** 主题与减少透明度（界面上在设置 › 外观里）：跟应用里 followAppearance 一样套到根节点，订阅了主题变化的面板重读颜色。 */
   setAppearance(patch: Partial<Appearance>): void
   /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
@@ -898,8 +902,6 @@ export type PanelHarness = {
   setDisplayZone: (zone: string) => void
   /** 模拟市场在 [start, end] 里的逐笔成交（固定时间的纯函数）：测试据此挑限价、核对成交。 */
   simTrades(symbol: string, start: number, end: number): Promise<{ time: number; price: number; amount: number }[]>
-  /** 把风控存储（内存里的那份）直接改成这段文本：测「存储读不出来」用。 */
-  corruptRiskStorage(text: string): void
   /** 行情回放（全部图表，不经图表上的控制条）：从 start 起、每秒 speed 步、每步 1 秒放；start 是 null 时停。owner 是发起回放的面板 id（默认台上的面板）；scope 默认 all，给 single 就是单图回放。返回现在的回放。 */
   replay(start: number | null, speed?: number, owner?: string, scope?: 'single' | 'all'): Replay | null
   /** 工作区里存着的回放会话（退出回放时存下的）；没有是 null。 */
@@ -963,7 +965,6 @@ const harness: PanelHarness = {
   shownPanels,
   placedPanels,
   execution,
-  corruptRiskStorage: (text) => void memoryStorage.set('katana.console.risk.v1', text),
   setAppearance(patch) {
     const appearance = decodeAppearance({ ...store.state.prefs.appearance, ...patch })
     setPrefs({ appearance })
