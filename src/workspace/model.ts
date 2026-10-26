@@ -3,7 +3,8 @@ import { decodeReplaySave, type ReplaySave } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { emptyConfig, isLayer, MAX_DRAWINGS_BYTES } from '../panels/kit/config'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
-import type { PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
+import type { Drawing } from '@katanaview/chart'
+import type { DrawingSync, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import {
   addSplitLeaf,
@@ -36,7 +37,7 @@ export type WorkspaceLayout = {
 }
 /** 联动组内除品种以外还同步什么（OpenMarket 的 Sync 五项；品种总是同步）。 */
 export type SyncFlags = Record<SyncFlag, boolean>
-export const DEFAULT_SYNC: SyncFlags = { interval: false, crosshair: false, time: false, drawings: false }
+export const DEFAULT_SYNC: SyncFlags = { interval: false, crosshair: false, time: false }
 export type ConsoleWorkspace = {
   id: string
   name: string
@@ -44,6 +45,8 @@ export type ConsoleWorkspace = {
   layout: WorkspaceLayout
   pinned: PanelKind[]
   sync: SyncFlags
+  /** 画图同步方式（#694）；不写是 off。 */
+  drawingSync?: Exclude<DrawingSync, 'off'>
   openedAt?: number
   /** 存着的行情回放会话（退出回放时存下，可以继续；跟着工作区走，#251）。 */
   replay?: ReplaySave
@@ -258,6 +261,90 @@ export function setSyncFlag(
   return updateWorkspace(state, workspaceId, (workspace) =>
     workspace.sync[flag] === value ? workspace : { ...workspace, sync: { ...workspace.sync, [flag]: value } },
   )
+}
+
+/** 工作区的画图同步方式（不写是 off）。 */
+export const drawingSyncOf = (workspace: ConsoleWorkspace): DrawingSync => workspace.drawingSync ?? 'off'
+
+/** 画图共用的范围：layout 是这个工作区，global 是所有开了全局同步的工作区；off 是空（只有自己）。 */
+function drawingScope(state: WorkspaceState, workspace: ConsoleWorkspace): Set<string> {
+  const mode = drawingSyncOf(workspace)
+  if (mode === 'layout') return new Set([workspace.id])
+  if (mode === 'global')
+    return new Set(state.workspaces.filter((item) => item.drawingSync === 'global').map((item) => item.id))
+  return new Set()
+}
+
+function withSymbolDrawings(widget: PanelInstance, symbol: string, drawings: readonly Drawing[]): PanelInstance | null {
+  const rest = Object.fromEntries(Object.entries(widget.drawings ?? {}).filter(([key]) => key !== symbol))
+  const next = drawings.length ? { ...rest, [symbol]: drawings } : rest
+  if (JSON.stringify(next).length > MAX_DRAWINGS_BYTES) return null
+  const { drawings: _old, ...base } = widget
+  return Object.keys(next).length ? { ...base, drawings: next } : base
+}
+
+/** 范围内的图表面板（画图只存在图表上）。 */
+function chartsIn(state: WorkspaceState, scope: Set<string>): PanelInstance[] {
+  return state.workspaces
+    .filter((workspace) => scope.has(workspace.id))
+    .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
+    .filter((widget) => widget.kind === 'chart')
+}
+
+/**
+ * 存下一张图上某个品种的全部画图（图上画了、改了、删了时）。开着同步时范围内每张图的这个品种都换成同一份（照 TradingView 的
+ * Sync drawings：同品种的图看到同一批画图，不管它们眼下开着哪个品种）。哪张图存不下（超出大小）就整个不改，返回 null。
+ */
+export function writeDrawings(
+  state: WorkspaceState,
+  widgetId: string,
+  symbol: string,
+  drawings: readonly Drawing[],
+): WorkspaceState | null {
+  const found = findWidget(state, widgetId)
+  if (!found) return state
+  const scope = drawingScope(state, found.workspace)
+  const targets = new Set([widgetId, ...chartsIn(state, scope).map((widget) => widget.id)])
+  let overflow = false
+  const next = mapWidgets(state, null, (widget) => {
+    if (!targets.has(widget.id)) return widget
+    const changed = withSymbolDrawings(widget, symbol, drawings)
+    if (!changed) overflow = true
+    return changed ?? widget
+  })
+  return overflow ? null : next
+}
+
+/**
+ * 换画图同步方式。开同步（layout / global）时，新范围里每个品种的画图按 id 合成一份（先出现的留下），再发给范围里每张图，
+ * 这样打开同步不会丢画图；关掉同步时每张图留着自己那一份（不删，跟 TradingView 关全局同步会删掉别的布局里的不同，宁可多留）。
+ * 合起来哪张图存不下就整个不改，返回 null。
+ */
+export function setDrawingSync(state: WorkspaceState, workspaceId: string, mode: DrawingSync): WorkspaceState | null {
+  const switched = updateWorkspace(state, workspaceId, (workspace) => {
+    if (drawingSyncOf(workspace) === mode) return workspace
+    const { drawingSync: _old, ...rest } = workspace
+    return mode === 'off' ? rest : { ...rest, drawingSync: mode }
+  })
+  if (switched === state || mode === 'off') return switched
+  const workspace = switched.workspaces.find((item) => item.id === workspaceId)
+  if (!workspace) return switched
+  const charts = chartsIn(switched, drawingScope(switched, workspace))
+  const merged = new Map<string, Drawing[]>()
+  for (const widget of charts)
+    for (const [symbol, list] of Object.entries(widget.drawings ?? {})) {
+      const into = merged.get(symbol) ?? []
+      for (const drawing of list) if (!into.some((item) => item.id === drawing.id)) into.push(drawing)
+      merged.set(symbol, into)
+    }
+  // 写给范围里任一张图，writeDrawings 会发给范围里全部的图
+  let next = switched
+  for (const [symbol, list] of merged) {
+    const written = writeDrawings(next, charts[0].id, symbol, list)
+    if (!written) return null
+    next = written
+  }
+  return next
 }
 
 export function togglePinned(state: WorkspaceState, workspaceId: string, kind: PanelKind): WorkspaceState {
@@ -508,6 +595,7 @@ export function copyPaneToWorkspace(
         layout,
         pinned: [],
         sync: { ...source.sync },
+        ...(source.drawingSync ? { drawingSync: source.drawingSync } : {}),
       },
     ],
   }
@@ -938,11 +1026,9 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
     if (item.openedAt !== undefined && (typeof item.openedAt !== 'number' || !Number.isFinite(item.openedAt)))
       return null
     const sync = item.sync as Partial<SyncFlags> | undefined
-    if (
-      !sync ||
-      !(['interval', 'crosshair', 'time', 'drawings'] as const).every((flag) => typeof sync[flag] === 'boolean')
-    )
+    if (!sync || !(['interval', 'crosshair', 'time'] as const).every((flag) => typeof sync[flag] === 'boolean'))
       return null
+    if (item.drawingSync !== undefined && item.drawingSync !== 'layout' && item.drawingSync !== 'global') return null
     // 会话读不出来（形状不对）就当没有，不拦整个存档。
     const replay = decodeReplaySave(item.replay)
     workspaces.push({
@@ -951,7 +1037,8 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
       market: item.market as MarketScope,
       layout,
       pinned: [...item.pinned],
-      sync: { ...sync } as SyncFlags,
+      sync: { interval: sync.interval, crosshair: sync.crosshair, time: sync.time } as SyncFlags,
+      ...(item.drawingSync !== undefined ? { drawingSync: item.drawingSync as 'layout' | 'global' } : {}),
       ...(item.openedAt !== undefined ? { openedAt: item.openedAt } : {}),
       ...(replay ? { replay } : {}),
     })

@@ -26,7 +26,6 @@ import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import {
   addLayer,
-  MAX_DRAWINGS_BYTES,
   moveColumn,
   moveLayer,
   moveTool,
@@ -112,6 +111,7 @@ import {
   serializeWorkspaceState,
   setGroupSymbol,
   setSplitRatio,
+  setDrawingSync,
   setSyncFlag,
   setWorkspaceReplay,
   setWidgetGroup,
@@ -128,6 +128,7 @@ import {
   type SyncFlags,
   WORKSPACE_STORAGE_KEY,
   type WorkspaceState,
+  writeDrawings,
 } from './model'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
@@ -703,15 +704,17 @@ export function createConsoleController(
       case 'drawings': {
         const symbol = action.symbol.trim()
         if (symbol.length < 1 || symbol.length > 32) return fail('品种代码长度 1–32')
-        const rest = Object.fromEntries(Object.entries(widget.drawings ?? {}).filter(([key]) => key !== symbol))
-        const drawings = action.drawings.length ? { ...rest, [symbol]: action.drawings } : rest
-        if (JSON.stringify(drawings).length > MAX_DRAWINGS_BYTES) return fail('绘图太多，存不下了')
-        update((current) =>
-          updateWidget(current, widgetId, (item) => {
-            const { drawings: _old, ...next } = item
-            return Object.keys(drawings).length ? { ...next, drawings } : next
-          }),
-        )
+        const next = writeDrawings(store.state.workspace, widgetId, symbol, action.drawings)
+        if (!next) return fail('绘图太多，存不下了')
+        update(() => next)
+        return ok()
+      }
+      case 'drawingSync': {
+        if (!(['off', 'layout', 'global'] as const).includes(action.mode))
+          return fail('同步方式只有 off、layout、global')
+        const next = setDrawingSync(store.state.workspace, found.workspace.id, action.mode)
+        if (!next) return fail('合起来的绘图太多，存不下了')
+        update(() => next)
         return ok()
       }
       case 'clearLayers':

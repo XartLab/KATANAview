@@ -13,14 +13,14 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 148 | 18 | 118 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 8 | 81 | 48 | 2 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 11 | 82 | 44 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
-| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 12 | 29 | 7 | 1 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 14 | 13 | 27 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **297** | **161** | **245** | **121** | **2** |
+| **合计** | **826** | **301** | **163** | **239** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -623,9 +623,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 109 | Hide indicators | 隐藏全部指标（Hide 菜单） | 有 | 隐藏菜单 / 绘图栏眼睛「隐藏指标」（hideIndicators：指标不算不画、图例收起） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
 | 110 | Hide positions & orders | 隐藏仓位与订单（Hide 菜单（交易相关）） | 等后端 | 要账户的持仓与订单 | [#841] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 111 | Hide all | 全部隐藏（Hide 菜单） | 部分 | 隐藏菜单「全部隐藏」（Ctrl+Alt+H）：只有指标真被隐藏，绘图未实装 | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
-| 112 | Sync drawings: off | 画图不同步（默认：画图只属于当前品种、图表、布局） | 没有 | 没有绘图 | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 113 | Sync drawings in layout | 布局内同步画图（同布局里同品种的图都显示） | 没有 | 有入口：联动组菜单「组内同步：绘图」（标「有绘图后生效」） | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 114 | Sync drawings globally | 全局同步画图（所有布局里同品种的图都显示；关掉会删除其他布局里的该品种画图） | 没有 | — | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 112 | Sync drawings: off | 画图不同步（默认：画图只属于当前品种、图表、布局） | 有 | 绘图栏「同步绘图 › 不同步」（默认）：画图只存在这张图上，按品种分开存 | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 113 | Sync drawings in layout | 布局内同步画图（同布局里同品种的图都显示） | 有 | 绘图栏「同步绘图 › 布局内同步」：同一工作区里同品种的图看到同一批画图，一张上画、改、删，别的图跟着变；打开时各图原有的画图合在一起。设置跟着工作区存 | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 114 | Sync drawings globally | 全局同步画图（所有布局里同品种的图都显示；关掉会删除其他布局里的该品种画图） | 有 | 绘图栏「同步绘图 › 全局同步」：所有开了全局同步的工作区里同品种的图共用画图；跟 TV 不同，关掉时每张图留着自己那一份，不删别处的 | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 115 | Remove drawings | 删除全部画图（Remove 菜单） | 没有 | 有入口：绘图栏「清除 › 删除全部绘图」置灰；图上右键的「删除 N 个绘图」要等绘图画得出来才有 | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 116 | Remove indicators | 删除全部指标（Remove 菜单） | 有 | 绘图栏「清除 › 删除全部指标」（clearLayers，比较品种一起删）、图上右键「删除 N 个指标」（只删指标，比较品种不算、留着；没有指标时这一项不出现） | — | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 117 | Remove drawings & indicators | 删除画图和指标（Remove 菜单） | 部分 | 只能分别删；没有合并的一项，绘图未实装 | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
@@ -641,7 +641,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 122 | Settings → Coordinates | 坐标页（用 K线序号加价格精确定位每个点） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
 | 123 | Settings → Visibility | 按周期显示（选择在哪些周期上显示） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000484410-how-to-set-drawing-visibility-on-different-intervals/ |
 | 124 | Floating drawing toolbar | 浮动编辑条（选中后出现；可批量改颜色、线宽、边框、图层顺序、字体颜色） | 没有 | — | [#693] | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
-| 125 | Drawing templates | 画图模板（保存样式；一次套用到多个同类工具（库：只有 Trading Platform 有）） | 没有 | — | [#694] | https://www.tradingview.com/support/solutions/43000677801-how-to-apply-a-template-to-several-tools-of-the-same-type-at-once/ |
+| 125 | Drawing templates | 画图模板（保存样式；一次套用到多个同类工具（库：只有 Trading Platform 有）） | 部分 | 编辑条「模板」：保存绘图模板、套用、恢复默认、删除，按工具种类存进个人偏好；没有多选后一次套用到几个同类绘图（多选批量改没做） | [#694] | https://www.tradingview.com/support/solutions/43000677801-how-to-apply-a-template-to-several-tools-of-the-same-type-at-once/ |
 | 126 | Multi-select | 多选（Ctrl/Cmd 逐个点，或按住拖框选） | 没有 | — | [#693] | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
 | 127 | Change color of multiple tools | 批量改色 | 没有 | — | [#693] | https://www.tradingview.com/support/solutions/43000677803-how-to-change-the-color-of-multiple-tools-at-once/ |
 | 128 | Clone | 克隆（按住 Ctrl/Cmd 拖动选中的画图） | 没有 | — | [#693] | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
@@ -951,11 +951,11 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 |---|---|---|---|---|---|---|
 | 1 | Layout setup | 一个布局放多张图 | 有 | 工作区分屏任意格数 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 2 | Sync symbol, interval, crosshair, time, date range | 图之间同步品种、周期、十字线、时间、范围 | 有 | 联动组：品种、周期、十字线、可见范围 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 3 | Sync drawings in layout / globally | 画线在布局内或全局同步 | 没有 | 还没有画线 | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 3 | Sync drawings in layout / globally | 画线在布局内或全局同步 | 有 | 见 3.112–3.114：绘图栏「同步绘图」三选一 | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 4 | Save, autosave, make a copy, open layout | 保存、自动保存、复制、打开布局 | 有 | 工作区自动保存，工作区管理里新建、复制、改名、导入导出 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 5 | Copy link | 分享只读链接 | 没有 | 建议不做：要服务器托管布局 | #171 | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 6 | Export chart data | 导出图表数据 CSV | 有 | 图表菜单「导出数据」 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 7 | Drawing templates | 画线模板 | 没有 | 还没有画线 | [#694] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 7 | Drawing templates | 画线模板 | 部分 | 见 3.125：编辑条「模板」能存能套用，没有多选一次套用 | [#694] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 
 ### 8.5 Trading（交易面板）
 

@@ -14,6 +14,13 @@ import { createGateway, type ExecutionGateway } from '@katanaview/execution'
 import { createSimFeed } from '@katanaview/market/sim'
 import { createConsoleController } from '../../src/workspace/store'
 import {
+  drawingSyncOf,
+  emptyLayout,
+  setDrawingSync,
+  writeDrawings,
+  type WorkspaceState,
+} from '../../src/workspace/model'
+import {
   currentReplay,
   nextSession,
   setReplay,
@@ -180,7 +187,30 @@ const panels: PanelInit[] = [
       ]
     : []),
 ]
-const SYNC_OFF: Record<SyncFlag, boolean> = { interval: false, crosshair: false, time: false, drawings: false }
+const SYNC_OFF: Record<SyncFlag, boolean> = { interval: false, crosshair: false, time: false }
+// 画图跟同步方式（#694）：并排的图放进一个小工作区，存画图、换同步方式走应用的 writeDrawings / setDrawingSync，
+// 每张图读自己那一份（跟应用的控制器一样）。
+const drawingLayout = emptyLayout()
+drawingLayout.panes[0] = {
+  ...drawingLayout.panes[0],
+  widgets: panels.map((item) => ({
+    id: item.id,
+    kind: item.kind,
+    symbol: item.symbol,
+    group: item.group,
+    config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null },
+  })),
+  activeWidgetIndex: 0,
+}
+const drawingStore = createStore<WorkspaceState>({
+  version: 1,
+  activeWorkspaceId: 'harness',
+  workspaces: [
+    { id: 'harness', name: 'harness', market: 'all', layout: drawingLayout, pinned: [], sync: { ...SYNC_OFF } },
+  ],
+})
+const widgetDrawings = (state: WorkspaceState, id: string) =>
+  state.workspaces[0].layout.panes.flatMap((pane) => pane.widgets).find((widget) => widget.id === id)?.drawings
 const syncStore = createStore<Record<SyncFlag, boolean>>({
   ...SYNC_OFF,
   ...(JSON.parse(params.get('sync') ?? '{}') as Partial<Record<SyncFlag, boolean>>),
@@ -587,6 +617,8 @@ function Harness({ init }: { init: PanelInit }) {
   const [dockTarget, setDockTarget] = useState<string | null>(null)
   const [dockWidth, setDockWidth] = useState<number | undefined>(undefined)
   const sync = useSelector(syncStore)
+  const drawings = useSelector(drawingStore, (current) => widgetDrawings(current, init.id))
+  const drawingSync = useSelector(drawingStore, (current) => drawingSyncOf(current.workspaces[0]))
   const applyOwn = (action: PanelAction) => {
     if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
     if (action.type === 'set')
@@ -630,6 +662,7 @@ function Harness({ init }: { init: PanelInit }) {
     symbol: state.symbol,
     group: init.group,
     ...(dockWidth === undefined ? {} : { dockWidth }),
+    ...(drawings ? { drawings } : {}),
     config: {
       settings: state.settings,
       columns,
@@ -653,6 +686,14 @@ function Harness({ init }: { init: PanelInit }) {
     actions.push(action)
     if (action.type === 'replaySession') host.panelAction(init.id, action)
     if (action.type === 'sync') syncStore.setState((current) => ({ ...current, [action.flag]: action.value }))
+    if (action.type === 'drawings') {
+      const next = writeDrawings(drawingStore.state, init.id, action.symbol, action.drawings)
+      if (next) drawingStore.setState(() => next)
+    }
+    if (action.type === 'drawingSync') {
+      const next = setDrawingSync(drawingStore.state, 'harness', action.mode)
+      if (next) drawingStore.setState(() => next)
+    }
     applyOwn(action)
     // 联动组的换品种与 showRange：跟应用的控制器一样，同组别的面板跟着换品种，同组的图收到「摆到这一段」。
     if (action.type === 'symbol' && init.group !== null)
@@ -696,6 +737,7 @@ function Harness({ init }: { init: PanelInit }) {
     settings: resolveSettings(spec, state.settings),
     market: 'all',
     sync,
+    drawingSync,
     dispatch,
     ...settingsOpeners(dispatch),
     settingsDock: docked && dockTarget !== null ? { target: dockTarget } : null,
@@ -854,6 +896,8 @@ export type PanelHarness = {
   chart(id?: string): ChartApi | undefined
   /** 改联动组内的同步开关（跟联动组菜单的「组内同步」一样是整个工作区的开关）。 */
   setSync(patch: Partial<Record<SyncFlag, boolean>>): void
+  /** 给台上某张图换品种（跟面板自己发的 symbol 动作一样生效；不经联动组）。 */
+  panelSymbol(symbol: string, id?: string): void
   /** 开关一个数据源的连接（和连接窗里的开关同一个偏好）。 */
   setConnection(id: string, on: boolean): void
   /** 现在收藏的资产（品种搜索里点过星的）。 */
@@ -917,6 +961,7 @@ const harness: PanelHarness = {
   chart: (id = 'harness') => liveCharts.get(id),
   ledger,
   setSync: (patch) => syncStore.setState((state) => ({ ...state, ...patch })),
+  panelSymbol: (symbol, id = 'harness') => appliers.get(id)?.({ type: 'symbol', symbol }),
   setConnection: (id, on) => {
     const current = store.state.prefs.connections.filter((item) => item !== id)
     setPrefs({ connections: on ? [...current, id] : current })
