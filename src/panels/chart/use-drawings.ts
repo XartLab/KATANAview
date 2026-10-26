@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   drawingLayer,
+  setDefaultStyleOverride,
   parseDrawings,
   type ChartApi,
   type Drawing,
@@ -9,8 +10,9 @@ import {
 } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { localZoneName, type DisplayZone } from '../../time/zone'
+import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { attachDrawingLayer, detachDrawingLayer, drawingsChanged } from './chart-drawings'
+import { attachDrawingLayer, detachDrawingLayer, drawingsChanged, selectionChanged } from './chart-drawings'
 
 /** 拿着的绘图工具：kind 是引擎绘图核心里的工具；sticky 是这一次连着画（双击工具、或开着「保持绘图模式」）。 */
 export type ArmedDrawing = { kind: DrawingKind; sticky: boolean }
@@ -28,6 +30,12 @@ export function useDrawings(
   onToolDone: () => void,
 ) {
   const id = ctx.instance.id
+  const host = usePanelHost()
+  // 存下的工具默认样式：新画的绘图从它起步（引擎的 defaultStyleFor 读这个钩子）。
+  useEffect(() => {
+    setDefaultStyleOverride((kind) => host.store.get().prefs.drawingTools.kindDefaults[kind])
+    return () => setDefaultStyleOverride(() => undefined)
+  }, [host])
   const layer = useRef<DrawingLayer | null>(null)
   const done = useEffectEvent(onToolDone)
   const timeZone = useEffectEvent(() => (zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone))
@@ -47,7 +55,10 @@ export function useDrawings(
     const detach = api.attachPrimitive(primitive)
     const stop = api.subscribeClick((event) => {
       const main = api.panes()[0]
-      if (main && event.pane === main.id) primitive.click({ x: event.x, y: event.y - main.top })
+      if (main && event.pane === main.id) {
+        primitive.click({ x: event.x, y: event.y - main.top })
+        selectionChanged(id)
+      }
     })
     const stopDouble = api.subscribeDblClick((event) => {
       const main = api.panes()[0]
@@ -74,5 +85,6 @@ export function useDrawings(
   useEffect(() => {
     layer.current?.setHidden(hidden)
     layer.current?.setLocked(locked)
-  }, [api, hidden, locked])
+    selectionChanged(id)
+  }, [api, id, hidden, locked])
 }
