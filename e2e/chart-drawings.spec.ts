@@ -89,8 +89,7 @@ test('chart-drawing-text-edit', async ({ page }) => {
   const plot = (await page.locator('.kc-live-chart').boundingBox())!
   // 编辑框贴着落点：左边在落点处，第一行字落在落点这一行上。
   expect(Math.abs(box.x - (plot.x + 300))).toBeLessThan(2)
-  expect(box.y).toBeLessThan(plot.y + 200)
-  expect(box.y + box.height).toBeGreaterThan(plot.y + 200)
+  expect(Math.abs(box.y - (plot.y + 200))).toBeLessThan(3)
   await page.keyboard.type('ABC')
   await page.keyboard.press('Enter')
   await expect(editor).toHaveCount(0)

@@ -7,8 +7,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { MessageDescriptor } from '@lingui/core'
 import type { TextEditEnd } from './drawing-text'
 
-/** 框的左上角离落点的偏移：让第一行字落在图形的位置上（OpenTrader：top = y - 12）。 */
-const LIFT = 12
+/** 框的左上角离落点的偏移：0 让编辑框盖在图形自己的文字框上（截图里量过：OpenTrader 的 y - 12 在我们的画法下高出一截）。 */
+const LIFT = 0
 
 export function DrawingTextEdit({
   at,
