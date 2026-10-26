@@ -100,21 +100,21 @@ describe('标准枢轴点画在每一段上', () => {
     bar(3, 0, 120, 121, 119, 120),
   ]
 
-  it('按日分段，用上一天的高低收算，线从这一天第一根画到最后一根，最新的一天画到右边；字写名字与价格', () => {
+  it('按日分段，用上一天的高低收算，线从这一天第一根画到下一天第一根，最新的一天画到右边；字写名字与价格', () => {
     const lines = run('pivots', bars).marks!.lines!
     const day2 = lines.filter((line) => line.from === 4)
     expect(day2.map((line) => [line.text, line.to, line.price])).toEqual([
-      ['P (100.00)', 5, 100],
-      ['R1 (110.00)', 5, 110],
-      ['S1 (90.00)', 5, 90],
-      ['R2 (120.00)', 5, 120],
-      ['S2 (80.00)', 5, 80],
-      ['R3 (130.00)', 5, 130],
-      ['S3 (70.00)', 5, 70],
-      ['R4 (140.00)', 5, 140],
-      ['S4 (60.00)', 5, 60],
-      ['R5 (150.00)', 5, 150],
-      ['S5 (50.00)', 5, 50],
+      ['P (100.00)', 6, 100],
+      ['R1 (110.00)', 6, 110],
+      ['S1 (90.00)', 6, 90],
+      ['R2 (120.00)', 6, 120],
+      ['S2 (80.00)', 6, 80],
+      ['R3 (130.00)', 6, 130],
+      ['S3 (70.00)', 6, 70],
+      ['R4 (140.00)', 6, 140],
+      ['S4 (60.00)', 6, 60],
+      ['R5 (150.00)', 6, 150],
+      ['S5 (50.00)', 6, 50],
     ])
     // 第 3 天用第 2 天（高 125、低 101、收 120）：P = 115.33…，画到右边；第 1 天没有上一天，不画。
     const day3 = lines.filter((line) => line.from === 6)
@@ -122,6 +122,13 @@ describe('标准枢轴点画在每一段上', () => {
     expect(day3[0].price).toBeCloseTo((125 + 101 + 120) / 3, 6)
     expect(lines.every((line) => line.from !== 0)).toBe(true)
     expect(lines.every((line) => line.color === '#fb8c00' && line.textSide === 'left')).toBe(true)
+  })
+
+  it('一段只有一根时（日线上的日枢轴）线也画满这一段，到下一段第一根', () => {
+    const daily = [bar(1, 0, 95, 110, 90, 100), bar(2, 0, 102, 104, 101, 103), bar(3, 0, 103, 105, 100, 104)]
+    const lines = run('pivots', daily, { timeframe: '1D' }).marks!.lines!
+    expect(lines.filter((line) => line.from === 1).every((line) => line.to === 2)).toBe(true)
+    expect(lines.filter((line) => line.from === 2).every((line) => line.to === null)).toBe(true)
   })
 
   it('换算法价位跟着变；关掉的级别不画；标签、价格可分别关；往回只画几段', () => {

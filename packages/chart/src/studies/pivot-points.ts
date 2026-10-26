@@ -151,7 +151,8 @@ export function pivotPointsStandard(bars: readonly Bar[], inputs: StudyInputs, e
       low = Math.min(low, bars[index].low)
     }
     const base = { open: bars[prev.from].open, high, low, close: bars[prev.to].close, currentOpen: bars[from].open }
-    const end = to === bars.length - 1 ? null : to
+    // 画到下一段第一根（照 TradingView：相邻两段的线首尾相接）；画到本段最后一根的话，一段只有一根（日线上的日枢轴）时线只剩 1 像素
+    const end = to === bars.length - 1 ? null : to + 1
     for (const [name, price] of pivotLevels(String(inputs.type) as PivotType, base)) {
       if (!inputs[`show${name}`] || !Number.isFinite(price)) continue
       const text = [inputs.showLabels ? name : '', inputs.showPrices ? `(${format(price)})` : '']
