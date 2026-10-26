@@ -651,6 +651,80 @@ test('chart-drawing-edit-bar-template', async ({ page }) => {
   expect((await scan(page, 0, whole, RED)).hits).toBe(0)
 })
 
+// 多选后批量改样式（#693）：画两条线，Shift 点选加选，编辑条对两条一起改；每条线旁边的像素都要变。
+
+const around2 = { x0: 290, y0: 295, x1: 310, y1: 325 }
+
+/** 把指针挪到 (x, y) 再等一帧：命中测试跟着指针移动更新，直接点会用上一次悬停的结果。 */
+async function hoverPlot(page: Page, x: number, y: number) {
+  const box = (await page.locator('.kc-live-chart').boundingBox())!
+  await page.mouse.move(box.x + x - 20, box.y + y)
+  await page.mouse.move(box.x + x, box.y + y, { steps: 4 })
+  await steady(page)
+  return box
+}
+
+async function drawTwoLinesSelected(page: Page) {
+  await drawTrendLine(page) // (150,250) → (450,120)，中点 (300,185)
+  await page.getByRole('button', { name: '线条 · 通道：趋势线', exact: true }).hover()
+  await page.getByRole('menuitem', { name: '趋势线', exact: true }).click()
+  await plotClick(page, 150, 330)
+  await plotClick(page, 450, 290) // 中点 (300,310)
+  await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+  // 现在只选中第二条；按住 Shift 点第一条加选。
+  const box = await hoverPlot(page, 300, 185)
+  await page.keyboard.down('Shift')
+  await page.mouse.click(box.x + 300, box.y + 185)
+  await page.keyboard.up('Shift')
+  await steady(page)
+}
+
+test('chart-drawing-multi-select-edit-bar-style', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 }) // 颜色面板比默认视口矮的高
+  await openChart(page, { showDrawingRail: true })
+  await drawTwoLinesSelected(page)
+  const bar = editBar(page)
+  await expect(bar).toBeVisible()
+  expect((await scan(page, 0, around, BLUE)).hits).toBeGreaterThan(0)
+  expect((await scan(page, 0, around2, BLUE)).hits).toBeGreaterThan(0)
+  // 模板和设置只管单个，多选时不出现。
+  await expect(bar.getByRole('button', { name: '模板', exact: true })).toHaveCount(0)
+  await expect(bar.getByRole('button', { name: '设置', exact: true })).toHaveCount(0)
+
+  // 改色：两条线都变红。
+  await bar.getByRole('button', { name: '线条颜色', exact: true }).click()
+  await page.getByRole('button', { name: '#F23645', exact: true }).click()
+  await steady(page)
+  for (const box of [around, around2]) {
+    expect((await scan(page, 0, box, RED)).hits).toBeGreaterThan(0)
+    expect((await scan(page, 0, box, BLUE)).hits).toBe(0)
+  }
+
+  // 线宽：4px 比 2px 的红色像素多出一半以上，两条都是。
+  const thin = [(await scan(page, 0, around, RED)).hits, (await scan(page, 0, around2, RED)).hits]
+  await bar.getByRole('button', { name: '线宽', exact: true }).click()
+  await page.getByRole('menuitemradio', { name: '4px', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, around, RED)).hits).toBeGreaterThan(thin[0] * 1.5)
+  expect((await scan(page, 0, around2, RED)).hits).toBeGreaterThan(thin[1] * 1.5)
+
+  // 线型：虚线，两条的红色像素都少一截。
+  const thick = [(await scan(page, 0, whole, RED)).hits]
+  await bar.getByRole('button', { name: '线型', exact: true }).click()
+  await page.getByRole('menuitemradio', { name: '虚线', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, whole, RED)).hits).toBeLessThan(thick[0] * 0.85)
+
+  // 锁定作用在整个选中：删除按钮灰着；解锁后删除，两条都没了。
+  await bar.getByRole('button', { name: '锁定', exact: true }).click()
+  await expect(bar.getByRole('button', { name: '删除', exact: true })).toBeDisabled()
+  await bar.getByRole('button', { name: '解锁', exact: true }).click()
+  await bar.getByRole('button', { name: '删除', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, whole, RED)).hits).toBe(0)
+  await expect(editBar(page)).toHaveCount(0)
+})
+
 // 复制、粘贴、克隆（#1041，照 OpenTrader）：图旁边挂着对象树，数它的绘图行；克隆把价格错开 0.5%，画布上多一条线。
 
 const treeRows = (page: Page) => page.locator('#pane2').getByRole('region', { name: '绘图' }).locator('.kc-object-row')
