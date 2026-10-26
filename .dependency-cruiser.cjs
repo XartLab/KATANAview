@@ -91,6 +91,16 @@ module.exports = {
       to: { path: '^packages/(service|desktop)/' },
     },
     {
+      name: 'frontend-not-execution',
+      // 步骤 A（#1126）：先以警告生效，看清前端还有哪些引用；切完、前端网关删掉的那一步改回 error。
+      severity: 'warn',
+      comment:
+        '网关、风控、场所只在服务里（决策记录 0029 第 5 节）：前端（应用、图表包、市场包）不引入 packages/execution，前端的依赖图里没有场所，下单只能发「意图」给服务。' +
+        '这是「前端绕不过网关」的机器检查。唯一的例外是 @katanaview/execution/testing（test-port、test-host：测试用的回放来源与内存里的交易主机），只给测试文件用（no-test-data-in-product 管着产品代码不许引入它）。',
+      from: { path: '^(src|packages/(chart|market))/' },
+      to: { path: '^packages/execution/', pathNot: '^packages/execution/src/(test-port|test-host)\\.ts$' },
+    },
+    {
       name: 'service-standalone',
       severity: 'error',
       comment:
