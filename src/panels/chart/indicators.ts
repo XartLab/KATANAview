@@ -62,6 +62,7 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('volume-bar-range-ratio', '量程比', 'Volume Bar Range Ratio', 'bidask', '副图'),
   def('volume-on-chart', '图上成交量', 'Volume On The Chart', 'bidask', '标记'),
   def('volume-per-trade', '每笔成交量', 'Volume Per Trade', 'bidask', '副图'),
+  def('volume-spike', '成交量异动', 'Volume spike detector', 'bidask', '副图', 'OpenMarket'),
   def('vsa-better-volume', 'VSA 优选成交量', 'VSA Better Volume', 'bidask', '副图'),
   def('vsa-wsd', 'VSA WSD 柱', 'VSA – WSD Histogram', 'bidask', '副图'),
 
