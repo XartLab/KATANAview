@@ -12,15 +12,15 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 148 | 18 | 118 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 22 | 80 | 35 | 2 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 365 | 149 | 17 | 118 | 81 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 22 | 81 | 34 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 46 | 19 | 20 | 5 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 49 | 18 | 18 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
-| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 18 | 14 | 22 | 7 | 1 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 23 | 14 | 17 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **318** | **163** | **222** | **121** | **2** |
+| **合计** | **826** | **327** | **162** | **214** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -452,7 +452,7 @@ Advanced Charts 内置 107 个指标（库），大部分与 2.1 重复。下表
 | 352 | Pin to scale | 指定价格轴（库：在 symbol 或指标设置里选 "Pin to scale"（可选新左轴等）） | 没有 | — | [#855] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Price-Scale |
 | 353 | Hide / Show indicator | 隐藏/显示指标（状态行按钮；对象树也能操作） | 有 | 图例行眼睛、对象树眼睛、指标设置页「在图上显示」 | — | https://www.tradingview.com/support/solutions/43000484389-how-to-restore-hidden-drawings-indicators-charts/ |
 | 354 | Remove indicator (middle-click) | 鼠标中键删除（在图上或状态行名字上点鼠标中键即删） | 没有 | 图例行 × 移除；没有中键删 | [#856] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
-| 355 | Indicator templates | 指标模板（"Save indicator template" 保存当前指标组合，从工具栏模板按钮一键套用） | 部分 | 工具条「模板」存整套图表设置（含指标）；没有只存指标的模板 | [#699] | https://www.tradingview.com/support/solutions/43000543048-what-are-indicator-templates-for/ |
+| 355 | Indicator templates | 指标模板（"Save indicator template" 保存当前指标组合，从工具栏模板按钮一键套用） | 有 | 工具条「指标模板」：存图上的指标与参数（不含品种、画图、比较品种），在别的图上「套用」换掉原有指标；存在个人偏好（kit/indicator-templates.ts，e2e chart-snapshot-templates.spec.ts） | — | https://www.tradingview.com/support/solutions/43000543048-what-are-indicator-templates-for/ |
 | 356 | Built-in indicator templates | 内置指标模板（6 个：Bill Williams' 3 Lines、Displaced EMA、MA Exp Ribbon、Oscillators、Swing Trading、Volume Based） | 部分 | 指标库「发现」页 6 个常用组合（Delta 背离、吸收与衰竭、大单追踪、价值区与开盘、盘口压力、经典技术），不是 TV 那 6 个 | [#699] | https://www.tradingview.com/support/solutions/43000543048-what-are-indicator-templates-for/ |
 | 357 | Apply these indicators to Entire Layout | 把指标应用到整个布局（右键菜单） | 没有 | — | [#856] | https://www.tradingview.com/chart/EURUSD/GruVJYB1-Watch-multiple-charts-at-once-and-build-the-perfect-workspace/ |
 | 358 | Visual Order (indicators) | 指标图层顺序（右键 → Visual Order；对象树里也能调） | 没有 | — | [#855] | https://www.tradingview.com/support/solutions/43000474299/ |
@@ -641,7 +641,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 122 | Settings → Coordinates | 坐标页（用 K线序号加价格精确定位每个点） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
 | 123 | Settings → Visibility | 按周期显示（选择在哪些周期上显示） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000484410-how-to-set-drawing-visibility-on-different-intervals/ |
 | 124 | Floating drawing toolbar | 浮动编辑条（选中后出现；可批量改颜色、线宽、边框、图层顺序、字体颜色） | 有 | 选中画图后图上方出现编辑条（模板、颜色、线宽、线型、字号、设置、锁定、隐藏、删除、更多）；能拖到别处，位置记在偏好；多选时只留选中的全都有的样式按钮 | — | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
-| 125 | Drawing templates | 画图模板（保存样式；一次套用到多个同类工具（库：只有 Trading Platform 有）） | 没有 | — | [#694] | https://www.tradingview.com/support/solutions/43000677801-how-to-apply-a-template-to-several-tools-of-the-same-type-at-once/ |
+| 125 | Drawing templates | 画图模板（保存样式；一次套用到多个同类工具（库：只有 Trading Platform 有）） | 部分 | 编辑条「模板」：保存绘图模板、套用、恢复默认、删除，按工具种类存进个人偏好；没有多选后一次套用到几个同类绘图（多选批量改没做） | [#694] | https://www.tradingview.com/support/solutions/43000677801-how-to-apply-a-template-to-several-tools-of-the-same-type-at-once/ |
 | 126 | Multi-select | 多选（Ctrl/Cmd 逐个点，或按住拖框选） | 部分 | Shift / Ctrl 点选加选，多选整组拖动、Delete 批量删；还没有拖框选 | — | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
 | 127 | Change color of multiple tools | 批量改色 | 有 | 多选后编辑条的颜色、线宽、线型、字号一起改全部选中的画图；各图读值不一致时按钮显示混合 | — | https://www.tradingview.com/support/solutions/43000677803-how-to-change-the-color-of-multiple-tools-at-once/ |
 | 128 | Clone | 克隆（按住 Ctrl/Cmd 拖动选中的画图） | 有 | 按住 Ctrl/Cmd 拖动选中的画图克隆；也有 Ctrl+C / V / D 和右键「克隆」 | — | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
@@ -784,10 +784,10 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 11 | Favorite intervals | 收藏周期（星标后出现在顶部工具栏；也能从菜单删掉基础周期） | 有 | 周期面板每行一颗星（时间周期和非时间柱都能收藏），收藏的出现在工具条上，Alt+1–0 切到第 N 个；不能从面板删基础周期 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 12 | Quick interval typing | 键盘直接输入周期（在图上直接敲数字（分钟），最大 1440） | 有 | 图上第一个键是数字或逗号，开「改周期」小框（数字预填，`IntervalInputDialog.tsx`）；不带单位是分钟、最大 1440，可加 s m h d w 和大写 M（`interval-input.ts`），回车切过去，Esc 不改；字母仍是搜品种。小框外观待对照 TradingView 核对 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 13 | Chart type menu | 图表类型菜单（20 多种，见第 1 节） | 有 | 工具条「图表类型」：16 种分 5 组（含 Footprint、TPO、Order Flow） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
-| 14 | Indicator templates button | 指标模板按钮 | 部分 | 工具条「模板」存整套设置（含指标）；没有只存指标的模板 | [#699] | https://www.tradingview.com/support/solutions/43000543048-what-are-indicator-templates-for/ |
+| 14 | Indicator templates button | 指标模板按钮 | 有 | 工具条「指标模板」按钮：起名存下图上的指标、列出存过的模板，点「套用」一键换上；整套设置仍走「模板」 | — | https://www.tradingview.com/support/solutions/43000543048-what-are-indicator-templates-for/ |
 | 15 | Create alert | 新建警报（顶部按钮 / Alt+A / 右键 "Add alert on…" / 右键画图 / 价格轴 + 按钮） | 部分 | Alt+A、右键「在某价添加告警…」、价格轴「+」、自选行菜单；图表工具条没有告警按钮，没有画图告警 | [#162] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
 | 16 | Bar replay | K线回放（详见第 7 节） | 部分 | 图表工具条的回放按钮与底部控制条（`src/panels/chart/ReplayBar.tsx`），细项见第 7 节；回放里交易等后端 | [#878] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 17 | Undo / Redo | 撤销/重做（顶部按钮；库 action `undo`、`redo`） | 没有 | — | [#696] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
+| 17 | Undo / Redo | 撤销/重做（顶部按钮；库 action `undo`、`redo`） | 有 | 图表顶栏「撤销」「重做」两个按钮（没有可撤的灰着），Ctrl+Z 撤销、Ctrl+Y 或 Ctrl+Shift+Z 重做；每张图一份历史，管画图、指标、设置的改动，换品种、周期不进历史；历史不存档 | [#696] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 18 | Create new layout | 新建布局 | 有 | 工作区标签「添加」/ 工作区管理「添加」（最多 8 个） | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 19 | Save layout | 保存布局（Ctrl/Cmd+S；有改动时布局名下出现 "Save"） | 有 | 改动自动存本机；工作区管理有「保存」 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 20 | Autosave | 自动保存（开关） | 有 | 一直自动存（store.ts commit），没有开关 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
@@ -811,7 +811,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 38 | Settings (gear) | 设置入口（见第 4 节） | 有 | 工具条齿轮、? 键、右键「设置…」 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 39 | Take a snapshot | 截图（相机按钮；Alt+S） | 有 | 工具条「截图」存 PNG（快捷键 Ctrl+Shift+S） | — | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
 | 40 | Snapshot: save image | 下载图片 | 有 | 截图直接下载 PNG（LiveChart.tsx saveScreenshot） | — | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
-| 41 | Snapshot: copy image | 复制图片到剪贴板 | 没有 | — | [#699] | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
+| 41 | Snapshot: copy image | 复制图片到剪贴板 | 有 | 截图按钮的菜单「复制图片」：同一张 PNG 经 clipboard.write 写进剪贴板，图上提示成没成；浏览器不支持时提示改用「下载图片」（LiveChart.tsx copyScreenshot） | — | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
 | 42 | Snapshot: copy link | 复制图片链接（库：快照存在 TradingView 服务器，不过期） | 等后端 | 要存图片的服务 | [#902] | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
 | 43 | Snapshot: post to X | 发到 X | 没有 | 建议不做：社交分享 | [#171] | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
 | 44 | Trade button | 交易入口（Paper Trading 或已接入的券商） | 等后端 | 有入口：工具条「交易面板」只显示「连接您的交易账户」 | [#842] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
@@ -922,12 +922,12 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 3 | Drag-and-drop sorting | 拖动排序 | 部分 | 管理列表窗里能拖；表格行里不能拖 | [#704] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 4 | Sections | 分组（分隔行，可改名、移动、删除） | 没有 | — | #468 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 5 | Columns and display options | 选列、显示 logo / 代码 / 名称、表格与标准行切换 | 有 | 有列与 logo 开关；设置「行样式」切表格 / 标准行（标准行无列头，只留品种、价格、涨跌） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
-| 6 | Favorites | 收藏列表 | 没有 | — | [#703] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
-| 7 | Flagged symbols | 彩色旗标 | 没有 | — | [#703] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
-| 8 | Import / export watchlist | 导入 .txt（带交易所前缀、逗号分隔）、导出 | 没有 | — | [#703] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 6 | Favorites | 收藏列表 | 有 | 列表选择器和管理列表窗里点星收藏，收藏的列表在切换时排在最前（kit/watchlists.ts favorite） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 7 | Flagged symbols | 彩色旗标 | 有 | 自选右键「旗标」七色（颜色集待核对），一个品种一种旗；每种颜色自动建一张旗标列表，行上画旗（kit/watchlists.ts flag，e2e watchlist-flags.spec.ts） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 8 | Import / export watchlist | 导入 .txt（带交易所前缀、逗号分隔）、导出 | 有 | 管理列表窗：每个列表「导出」成 .txt（`交易所:代码`，逗号分隔），「导入」把 .txt 建成新列表，认不出的项列出来（kit/watchlist-text.ts） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 9 | Hotlists | 热门榜（成交量、涨跌幅、振幅、跳空） | 没有 | — | #464 | https://www.tradingview.com/support/solutions/43000762029-discover-market-movers-with-tradingview-hotlists/ |
 | 10 | Symbol details panel | 品种详情（行情摘要、快讯、基本面、技术统计、公司简介） | 部分 | 「市场统计」面板有行情统计；没有基本面、新闻、公司简介 | [#700] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
-| 11 | Symbol notes | 品种私人笔记 | 没有 | — | [#703] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 11 | Symbol notes | 品种私人笔记 | 有 | 自选右键「笔记…」与图表图例的笔记按钮，一个品种一段纯文字，存在个人偏好（kit/symbol-notes.ts，e2e watchlist-notes.spec.ts） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 12 | Advanced view | 自选高级视图（概览、财报、分红、新闻，汇总行、按板块分组） | 等后端 | 要基本面、财报与新闻数据 | #173 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 13 | Watchlist alerts | 一个告警盯整张自选 | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000739708-watchlist-alerts-your-trading-edge/ |
 
@@ -984,7 +984,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Ticker tape / Ticker / Single ticker | 跑马灯、行情条 | 没有 | — | [#707] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 1 | Ticker tape / Ticker / Single ticker | 跑马灯、行情条 | 有 | 「面板 › 跑马灯」：取一个自选列表，写代码、最新价、24 小时涨跌；滚动（Ticker tape）或固定（Ticker，列表只放一个品种就是 Single ticker）；指针停上去停住，点品种联动 | [#707] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 2 | Stock heatmap / Crypto coins heatmap | 股票、加密市场热力图 | 没有 | A 股市场热图见 #466；加密的同一个组件 | #466 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 3 | Forex cross rates / Forex heatmap | 外汇交叉汇率表与热力图 | 等后端 | 没有外汇数据源 | #173 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 4 | Market overview / Market data / Crypto currency market | 市场概览、行情表、加密货币市场表 | 部分 | 「所有价格」与自选能看全市场；没有分 tab 的市场概览 | [#727] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |

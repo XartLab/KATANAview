@@ -67,7 +67,7 @@ function setup(panel: string, list: Drawing[]) {
       group: null,
       config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null },
     },
-    sync: { interval: false, crosshair: false, time: false, drawings: false },
+    sync: { interval: false, crosshair: false, time: false },
     templates: { items: {}, defaultName: null },
     dispatch: () => ({ ok: true }),
     openPanelDialog: (name: string) => dialogs.push(name),

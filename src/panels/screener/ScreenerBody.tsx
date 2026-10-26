@@ -39,6 +39,9 @@ const columns: DataColumn<DatasetRow>[] = SCREENER_FIELDS.map((field) => ({
   id: field.id,
   kind: field.kind,
   text: (row) => cellText(field.id, row[field.id]).text,
+  // 表格的「导出 CSV」与顶栏的导出按钮同一份：原始数值、表头带单位
+  csv: (row) => csvCell(field.id, row),
+  csvHeader: () => csvHeader(field.id),
   tone: (row) => cellText(field.id, row[field.id]).tone,
 }))
 
