@@ -371,8 +371,9 @@ for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item
     expect(await changed(page)).toBeGreaterThan(0)
     // 对象树（图表菜单里的「对象树…」）的绘图一栏里多了这一项。
     const box = (await page.locator('.kc-live-chart').boundingBox())!
-    // 编辑条在绘图区上方正中，右键避开它；落点若压在刚画的图形上，菜单里有两个「对象树…」（画图那一节和图表自己的），点哪个都是打开对象树。
-    await page.mouse.click(box.x + 580, box.y + 360, { button: 'right' })
+    // 选中的图形有编辑条浮在绘图区上方，原来的点位（右上）可能被它压住：右键点在绘图区下半部的空白处。
+    // 落点若压在刚画的图形上，菜单里有两个「对象树…」（画图那一节和图表自己的），点哪个都是打开对象树。
+    await page.mouse.click(box.x + 40, box.y + 300, { button: 'right' })
     await page.getByRole('menuitem', { name: '对象树…' }).first().click()
     const tree = page.getByRole('dialog', { name: '对象树' }).getByRole('region', { name: '绘图' })
     await expect(tree.getByRole('button', { name: tool.name, exact: true })).toHaveCount(1)
