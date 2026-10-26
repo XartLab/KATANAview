@@ -15,6 +15,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import type { DataSource } from '../connections/sources'
 import { maxDrawdown, simpleReturns, volatility } from './calc'
 import { createFunctions, type AnalysisEnv, type QueryResult } from './functions'
+import { createRawLog, type RawRecorder } from './raw-log'
 
 const SIM1 = SIM_INSTRUMENTS[0]
 const SIM2 = SIM_INSTRUMENTS[1]
@@ -93,6 +94,23 @@ describe('取数的平台函数（接模拟市场、固定时钟）', () => {
 
     abort.abort()
     expect(ticks.size).toBe(0)
+  })
+
+  it('closes 往原数里记品种、周期、根数与取到的收盘价（#660）', async () => {
+    const { clock } = manualClock()
+    const log = createRawLog()
+    const fns = createFunctions({ ...simEnv(clock), record: log.record })
+    run(byName(fns, 'closes'), { symbol: SIM1.ref, interval: 'M1', count: 5 })
+    await settle()
+    expect(log.entries()).toEqual([
+      {
+        id: 1,
+        call: 'closes',
+        args: { symbol: SIM1.ref, interval: 'M1', count: 5 },
+        value: simBars(SIM1, 'M1', { limit: 5, now: NOW }).map((bar) => bar.close),
+        dataset: undefined,
+      },
+    ])
   })
 
   it('quote：change24h 是小数（行情里的百分数除以 100）', () => {
@@ -197,11 +215,13 @@ describe('query：按数据集取表（#442）', () => {
   function provider(
     answer: (params: Record<string, unknown>) => Promise<DatasetTable>,
     refresh: DatasetSpec['refresh'] = spec.refresh,
+    record?: RawRecorder,
   ) {
     const calls: { params: Record<string, unknown>; signal: AbortSignal }[] = []
     const env: AnalysisEnv = {
       source: () => null,
       link: () => {},
+      record,
       dataset: (id) =>
         id === spec.id
           ? {
@@ -299,9 +319,97 @@ describe('query：按数据集取表（#442）', () => {
     expect(peekValue(out).fields).toHaveLength(spec.fields.length)
   })
 
+  it('取到过、这一次取不到：留着最后一次的表，另写停在什么时候和原因；取回来就清掉（决策记录 0037）', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(NOW)
+      let failing = false
+      const { fns } = provider((params) =>
+        failing
+          ? Promise.reject(new WireError('source_error', 'x', { code: 'format_changed', text: '上游格式变了' }))
+          : querySimDataset(clock, spec.id, params),
+      )
+      const abort = new AbortController()
+      const out = run<QueryResult>(byName(fns, 'query'), { dataset: spec.id, params: { count: 2 } }, abort.signal)
+      await vi.advanceTimersByTimeAsync(0)
+      const good = peekValue(out as Signal<QueryResult>)
+      expect(good.stale).toBeUndefined()
+      expect(good.rows).toHaveLength(2)
+
+      failing = true
+      await vi.advanceTimersByTimeAsync(5000)
+      const stale = peekValue(out as Signal<QueryResult>)
+      expect(stale.rows).toEqual(good.rows)
+      expect(stale.stale).toEqual({ at: NOW, reason: '上游格式变了，5 秒后重试' })
+
+      failing = false
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(peekValue(out as Signal<QueryResult>).stale).toBeUndefined()
+      abort.abort()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('field 从停住的表里取值：值照旧，带上停住的说明；没停住的原样', () => {
+    const { fns } = provider(() => new Promise<DatasetTable>(() => {}))
+    const stale = { at: NOW, reason: '上游格式变了' }
+    const rows = [{ last: 12.5 }]
+    expect(run<unknown>(byName(fns, 'field'), { table: { rows }, column: 'last' })).toBe(12.5)
+    expect(run<unknown>(byName(fns, 'field'), { table: { rows, stale }, column: 'last' })).toEqual({
+      stale,
+      value: 12.5,
+    })
+  })
+
+  it('停住的 field 当参数传给别的函数：在参数这一层拆成里面的值，不是对象', () => {
+    const linked: string[] = []
+    const fns = createFunctions({ source: () => null, link: (symbol) => linked.push(symbol), dataset: () => null })
+    const stale = { at: NOW, reason: '上游格式变了' }
+    const held = run<unknown>(byName(fns, 'field'), { table: { rows: [{ code: 'BTC' }], stale }, column: 'code' })
+    expect(held).toEqual({ stale, value: 'BTC' })
+    run(byName(fns, 'link'), { symbol: held })
+    expect(linked).toEqual(['BTC'])
+  })
+
   it('没有连接提供这个数据集：值里写明', () => {
     const { fns } = provider(() => new Promise<DatasetTable>(() => {}))
     const out = run(byName(fns, 'query'), { dataset: 'cn.limitUp' }) as Signal<unknown>
     expect(peekValue(out)).toEqual({ unavailable: '没有连接提供数据集 cn.limitUp' })
+  })
+
+  it('原数记数据集原样返回的表与原单位（百分数不换成小数），中止后删掉那一条（#660）', async () => {
+    const log = createRawLog()
+    const { fns } = provider((params) => querySimDataset(clock, spec.id, params), spec.refresh, log.record)
+    const abort = new AbortController()
+    run(byName(fns, 'query'), { dataset: spec.id, params: { count: 2 } }, abort.signal)
+    expect(log.entries()).toHaveLength(1)
+    expect(log.entries()[0].value).toBeUndefined()
+    await settle()
+    const table = await querySimDataset(clock, spec.id, { count: 2 })
+    const [entry] = log.entries()
+    expect(entry.call).toBe('query')
+    expect(entry.args).toEqual({ dataset: spec.id, params: { count: 2 } })
+    expect(entry.dataset).toEqual({ name: spec.name, fields: spec.fields })
+    expect(entry.value).toEqual(table)
+    abort.abort()
+    expect(log.entries()).toEqual([])
+  })
+
+  it('原数里也记取不到的原因：上游报错、没有连接提供（#660）', async () => {
+    const log = createRawLog()
+    const { fns } = provider(
+      () =>
+        Promise.reject(new WireError('source_error', 'x', { code: 'non_trading_day', text: '2026-10-10 不是交易日' })),
+      { kind: 'once' },
+      log.record,
+    )
+    run(byName(fns, 'query'), { dataset: spec.id })
+    run(byName(fns, 'query'), { dataset: 'cn.limitUp' })
+    await settle()
+    expect(log.entries().map((entry) => (entry.value as { unavailable: string }).unavailable)).toEqual([
+      '2026-10-10 不是交易日',
+      '没有连接提供数据集 cn.limitUp',
+    ])
   })
 })

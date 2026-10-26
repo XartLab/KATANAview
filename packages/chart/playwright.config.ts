@@ -7,8 +7,11 @@ import { defineConfig } from '@playwright/test'
 // - interaction / api：交互与接口行为，只在 1.75 倍（用户屏幕）跑；axis-width 断言字体晚到后价格轴宽度会重算，也只在 1.75 倍；bid-ask 按画布像素断言买一卖一的线与标签，last-price-name 断言现价那一行只写名字的标签，cursors 断言三种光标的指针与画布
 //   和十字线吸附，也只在 1.75 倍；category-axis 断言类目轴（横轴写类目名、柱从零线起、悬停读数）的画布文字与像素，也只在 1.75 倍；
 // - buttons：导航按钮与窗格按钮（显示方式、缩放 / 滚动 / 重置、副图上移下移折叠最大化），按真实点击和画布像素断言，只在 1.75 倍跑；
+// - bars-volume-filter：K 线量过滤涂色的像素，1 倍与 1.75 倍跑；
 // - heatmap：热力图 GPU 层读像素核对颜色，也只在 1.75 倍跑；
-// - drawings：绘图层的按住画、双击结束、Shift 约束，按真实鼠标键盘和画布像素断言，也只在 1.75 倍跑。
+// - drawings：绘图层的按住画、双击结束、Shift 约束，按真实鼠标键盘和画布像素断言，也只在 1.75 倍跑；
+// - bars-pattern：K 线形态涂色，按画布像素断言实体中心的颜色，在 1 倍和 1.75 倍跑。
+// - vsa-wsd：VSA WSD 柱副图按画布像素断言柱高与各色，也只在 1.75 倍跑。
 const DPRS = [1, 1.25, 1.5, 1.75, 2]
 // 端口默认 5320，几个工作副本同时跑时各设一个 CHART_E2E_PORT；不复用已有的服务器（理由同面板的配置）。
 const port = Number(process.env.CHART_E2E_PORT ?? 5320)
@@ -38,6 +41,8 @@ export default defineConfig({
     testMatch: [
       /sizing\.spec\.ts/,
       ...(VISUAL_DPRS.has(dpr) ? [/visual\.spec\.ts/] : []),
+      ...(dpr === 1 || dpr === 1.75 ? [/bars-pattern\.spec\.ts/] : []),
+      ...(dpr === 1 || dpr === 1.75 ? [/bars-volume-filter\.spec\.ts/] : []),
       ...(dpr === 1.75
         ? [
             /interaction\.spec\.ts/,
@@ -50,6 +55,7 @@ export default defineConfig({
             /category-axis\.spec\.ts/,
             /heatmap\.spec\.ts/,
             /drawings\.spec\.ts/,
+            /vsa-wsd\.spec\.ts/,
           ]
         : []),
     ],

@@ -4,6 +4,7 @@ import monoLatin from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400
 import { GpuStage } from '@katanaview/chart/gpu'
 import { applyClockMessage, type ClockMessage } from './connections/clock'
 import { setReplay, type ReplayMessage } from './connections/replay'
+import { reportWorkerErrors } from './logging/worker-errors'
 import { applyServiceMessage, type ServiceMessage } from './connections/service-feeds'
 import { sourceById } from './connections/sources'
 import { cappedFrames } from './panels/kit/frame-cap'
@@ -20,12 +21,17 @@ import { setDisplayZone, type ZoneMessage } from './time/current'
 type Scope = {
   postMessage(message: FromPaint): void
   onmessage:
-    | ((event: MessageEvent<ToPaint | ReplayMessage | ServiceMessage | ZoneMessage | ClockMessage>) => void)
+    | ((
+        event: MessageEvent<ToPaint | ReplayMessage | ServiceMessage | ZoneMessage | ClockMessage | CrashMessage>,
+      ) => void)
     | null
   requestAnimationFrame?: (callback: (time: number) => void) => number
   fonts: FontFaceSet
 }
+/** 开发用：见下面 onmessage。 */
+type CrashMessage = { type: 'crash'; message: string }
 const scope = self as unknown as Scope
+reportWorkerErrors('paint')
 
 // 专用 Worker 有 requestAnimationFrame（Chrome、Firefox、Safari 16.4 起）：帧跟着屏幕刷新走，最高 240 帧（frame-cap.ts）。
 // 没有就退到 16ms 定时器（不知道屏幕刷新率，按 60 帧出）。
@@ -71,5 +77,9 @@ scope.onmessage = ({ data }) => {
   else if (data.type === 'zone') {
     setDisplayZone(data.zone)
     host.invalidateAll()
+  }
+  // 开发用（#748）：让这个 Worker 抛一个没人接的错，测日志面板收得到 Worker 里的错。正式构建里没有。
+  else if (data.type === 'crash') {
+    if (import.meta.env.DEV) throw new Error(data.message)
   } else host.handle(data)
 }

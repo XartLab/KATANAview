@@ -14,8 +14,9 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 
 ## runner 路由：哪种 job 去哪台
 
-下表描述 PR 与未命中专用条件时的 fallback 路由。`ci.yml` 已有专用路线：`CI_5070X_ENABLED` 为 `true`、事件为 `push` 或
-`workflow_dispatch`，且 ref 是仓库默认分支时，工程门禁和浏览器报告汇总走 `ci-5070x-linux`，浏览器分片走 `ci-5070x-docker`。
+下表描述未命中专用条件时的 fallback 路由。`ci.yml` 已有专用路线：`CI_5070X_ENABLED` 为 `true` 时，任一分支上的 `push` 或
+`workflow_dispatch`、以及本仓库分支开的 PR，工程门禁、DCO 和浏览器报告汇总走 `ci-5070x-linux`，浏览器分片走 `ci-5070x-docker`。
+fork 来的 PR 不在其内：每个 `runs-on` 表达式先判 fork，fork 一律走托管 runner。
 Windows 接入只补充 fallback 工程池，不改变该开关或既有路线；`Update screenshots` 仍使用下表的 Docker 路由。
 
 | job | 要不要 Docker | 读哪个仓库变量 | 派给谁 |

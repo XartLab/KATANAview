@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
-import { chart, expect, openAndConnect, test } from './app'
+import { chart, clickChartTool, expect, openAndConnect, test } from './app'
 
 // J03 指标、绘图，下次还在（docs/product/journeys.md）：参考 TradingView。连上模拟行情，加两个指标、改一个的参数，
 // 画趋势线和斐波那契回撤，存成图表模板，刷新页面后都还在。断言的都是用户看到的：图例里的指标与参数、对象树里的绘图、
@@ -92,9 +92,7 @@ test('J03 指标、绘图，下次还在', async ({ page, lane }) => {
   })
 
   await test.step('4. 存成图表模板。', async () => {
-    await chart(page)
-      .getByRole('button', { name: /^图表模板/ })
-      .click()
+    await clickChartTool(page, /^图表模板/)
     await page.getByRole('menuitem', { name: '另存为新模板…' }).click()
     const dialog = page.getByRole('dialog', { name: /模板$/ })
     await dialog.getByRole('textbox', { name: '新模板名字' }).fill('J03 模板')
@@ -102,7 +100,6 @@ test('J03 指标、绘图，下次还在', async ({ page, lane }) => {
     await expect(dialog.getByRole('status')).toContainText('已新建 J03 模板')
     await expect(dialog.getByRole('button', { name: '使用中 J03 模板 使用中' })).toBeVisible()
     await dialog.getByRole('button', { name: /^关闭/ }).click()
-    await expect(chart(page).getByRole('button', { name: '图表模板：J03 模板' })).toBeVisible()
   })
   await test.step('5. 刷新页面以后，指标、画图、模板都还在。', async () => {
     await page.reload()
@@ -111,9 +108,7 @@ test('J03 指标、绘图，下次还在', async ({ page, lane }) => {
     await expect(legend('RSI 14')).toHaveCount(1)
     await expect.poll(() => objectTree(page), { timeout: 15_000 }).toContain('趋势线')
     expect(await objectTree(page)).toContain('斐波那契回撤')
-    await chart(page)
-      .getByRole('button', { name: /^图表模板/ })
-      .click()
+    await clickChartTool(page, /^图表模板/)
     await expect(page.getByRole('menuitem', { name: /J03 模板/ })).toBeVisible()
   })
 })

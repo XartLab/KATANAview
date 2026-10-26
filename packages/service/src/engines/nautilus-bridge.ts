@@ -3,12 +3,13 @@
 // 外部引擎（Nautilus）的桥的客户端（#409，docs/architecture/trading/engines.md「桥：只读 + 停止」）：
 // 引擎进程（k-atana 的 engine_node）自己在本机开 WebSocket，服务去连它；连不上就按退避一直试，引擎什么时候起来都能接上。
 // 服务不拉起引擎：引擎闭源、面板开源，两边只认线上的帧（形状与校验在 @katanaview/market/wire 的 engine.ts）。
-// 只读：桥推来的快照原样（校验、换成驼峰后）转给界面；唯一能发的是 stop，回执带回界面，桥不在或超时就是失败、写明原因。
+// 只读：桥推来的快照原样（校验、换成驼峰后）转给界面；唯一能发的是 stop（可带人填的原因，#708），回执带回界面，桥不在或超时就是失败、写明原因。
 
 import {
   ENGINE_BRIDGE_URL,
   engineAckSchema,
   engineSnapshotSchema,
+  stopReason,
   type EngineHost,
   type EngineStopResult,
   type EngineView,
@@ -126,8 +127,11 @@ export function createEngineBridge(options: EngineBridgeOptions = {}): EngineBri
       push(view)
       return () => listeners.delete(push)
     },
-    stop() {
-      if (!socket.isOpen() || !socket.send(JSON.stringify({ type: 'stop' })))
+    stop(reason) {
+      // 原因只在有字时带（k-atana #220 的桥收 {"type":"stop","reason":"…"}，不带的记「panel stop (未填)」）。
+      const trimmed = stopReason(reason)
+      const command = trimmed ? { type: 'stop', reason: trimmed } : { type: 'stop' }
+      if (!socket.isOpen() || !socket.send(JSON.stringify(command)))
         return Promise.resolve({ ok: false, message: 'not connected to the engine; the stop was not sent' })
       return new Promise<EngineStopResult>((resolve) => {
         const timer = setTimeout(() => {
