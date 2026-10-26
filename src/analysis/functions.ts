@@ -13,7 +13,7 @@ import {
 import { z } from 'zod'
 import type { DatasetProvider, DataSource } from '../connections/sources'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
-import { isUnavailable, staleOf, unavailable, type Stale, type Unavailable } from './format'
+import { isStaleValue, isUnavailable, staleOf, unavailable, type Stale, type Unavailable } from './format'
 import { rowsOf, type Table } from './tables'
 import { checkSteps } from './transform-steps'
 
@@ -134,7 +134,21 @@ function ratioRow(row: DatasetRow, fields: readonly DatasetField[]): DatasetRow 
   return out
 }
 
+/**
+ * field 在表停住时给的是 { stale, value }（读数、标题句要用 stale 写原因）。拿它当参数的计算函数只要里面的值，
+ * 在参数解析这一层统一拆开，免得每个函数各拆一次、漏拆的算出 NaN（决策记录 0037）。
+ */
+const unwrapStale = (args: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(args).map(([key, value]) => [key, isStaleValue(value) ? value.value : value]))
+
 export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
+  return buildFunctions(env).map((fn) => ({
+    ...fn,
+    execute: (args, context, abort) => fn.execute(unwrapStale(args), context, abort),
+  }))
+}
+
+function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
   const quote = createFunctionImplementation(
     {
       name: 'quote',
@@ -415,7 +429,9 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
         import('./vega/run-transform')
           .then(({ runTransform }) => runTransform(rows, args.steps as unknown[], args.params))
           .then((table) => {
-            if (!abort?.aborted) setValue(out, table)
+            // 输入表是停住的：变换出的表也带着同一份说明，下游的表格与读数才知道数是旧的（决策记录 0037）。
+            const stale = staleOf(args.input)
+            if (!abort?.aborted) setValue(out, stale ? ({ ...table, stale } as Table) : table)
           })
           .catch((error: unknown) => {
             if (!abort?.aborted) setValue(out, unavailable(`变换失败：${reasonText(error)}`))

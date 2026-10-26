@@ -342,6 +342,16 @@ describe('query：按数据集取表（#442）', () => {
     })
   })
 
+  it('停住的 field 当参数传给别的函数：在参数这一层拆成里面的值，不是对象', () => {
+    const linked: string[] = []
+    const fns = createFunctions({ source: () => null, link: (symbol) => linked.push(symbol), dataset: () => null })
+    const stale = { at: NOW, reason: '上游格式变了' }
+    const held = run<unknown>(byName(fns, 'field'), { table: { rows: [{ code: 'BTC' }], stale }, column: 'code' })
+    expect(held).toEqual({ stale, value: 'BTC' })
+    run(byName(fns, 'link'), { symbol: held })
+    expect(linked).toEqual(['BTC'])
+  })
+
   it('没有连接提供这个数据集：值里写明', () => {
     const { fns } = provider(() => new Promise<DatasetTable>(() => {}))
     const out = run(byName(fns, 'query'), { dataset: 'cn.limitUp' }) as Signal<unknown>
