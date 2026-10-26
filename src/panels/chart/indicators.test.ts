@@ -19,6 +19,7 @@ describe('指标注册表', () => {
   it('数据需求：已有计算实现的不差数据（CVD 用 K 线自带的主动买入量），其余订单流要逐笔，盘口要 L2，持仓量单列', () => {
     expect(requirementOf(indicatorDef('rsi')!)).toBeNull()
     expect(requirementOf(indicatorDef('cvd')!)).toBeNull()
+    expect(requirementOf(indicatorDef('vsa-wsd')!)).toBeNull()
     expect(requirementOf(indicatorDef('dom-power')!)).toBe('L2')
     expect(requirementOf(indicatorDef('tape-patterns')!)).toBe('逐笔')
     expect(requirementOf(indicatorDef('open-interest')!)).toBe('持仓量')
