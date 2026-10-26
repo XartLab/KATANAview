@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { readSession, writeSession } from './session-setting'
+import { readSession, writeSession } from './agent-session'
 
 describe('面板记住的会话', () => {
   it('写进去再读出来；换了 Agent 不认', () => {

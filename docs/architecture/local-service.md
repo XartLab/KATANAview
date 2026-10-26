@@ -164,8 +164,8 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | `historyCache.get` / `historyCache.setCap` / `historyCache.clear` | 请求 | | 无 / `capBytes`（256 MB 到 1 TB 的整数）/ 无；只给 `ui` 角色 | `HistoryCacheStatus` `{ persistent, usedBytes, capBytes }`：回放历史的块缓存（决策记录 0033），设置 › 回放用；服务没有数据目录时 `persistent` 为假 |
 | `directory.get` | 请求 | directory | | `{ instruments, quotes }`（`quotes` 是 `[ref, Quote24h][]`） |
 | `quotes.subscribe` | 订阅 | quotes | `refs` | `[ref, Quote24h][]`，订阅时先推一次 |
-| `bars.get` | 请求 | bars | `symbol`、`interval`、`start?`、`end?`、`limit` | `Bar[]` |
-| `bars.subscribe` | 订阅 | bars | `symbol`、`interval`、`since?` | `Bar[]`（每次一根；跨根时先推上一根最后的样子） |
+| `bars.get` | 请求 | bars | `symbol`、`interval`、`start?`、`end?`、`limit`、`adjust?`（`none` / `forward` / `backward`，见下「复权」） | `Bar[]` |
+| `bars.subscribe` | 订阅 | bars | `symbol`、`interval`、`since?`、`adjust?` | `Bar[]`（每次一根；跨根时先推上一根最后的样子） |
 | `trades.get` / `liquidations.get` | 请求 | trades / liquidations | `symbol`、`start?`、`end?`、`limit` | `trades.get` 是若干块 `TradeColumns`（列式，见下）；`liquidations.get` 是 `Liquidation[]` |
 | `trades.subscribe` / `liquidations.subscribe` | 订阅 | 同上 | `symbol`、`since?: { time, id }` | 每次一批 |
 | `depth.subscribe` | 订阅 | depth | `symbol` | `DepthUpdate`（先整本，再增量） |
@@ -249,10 +249,19 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 服务按「数据源 × 数据集」声明能做什么（`SourceInfo.capabilities`：`directory`、`bars`、`quotes`、`trades`、`tradeQuotes`、`liquidations`、`depth`、`depthHistory`、`volumeAtPrice`、`replay`，加 #405 的 `account`（能不能读交易所账户）与 `trading`（能不能下单；这一版只有「不能」和原因），
 加 #441 的 `query`（能按数据集取表）），
-每项 `{ ok, reason?, intervals? }`，缺什么写原因（`not_configured` 缺 Key 或没登录、`source_unsupported` 这个源本来就没有、`tier_insufficient` 套餐不够、`disconnected` 源现在断了、`error` 其他；
+每项 `{ ok, reason?, intervals?, adjust? }`（`adjust` 只在 `bars` 上，见下「复权」），缺什么写原因（`not_configured` 缺 Key 或没登录、`source_unsupported` 这个源本来就没有、`tier_insufficient` 套餐不够、`disconnected` 源现在断了、`error` 其他；
 取数据集时另有 `timeout` 上游超时、`format_changed` 上游格式变了、`non_trading_day` 非交易日、`not_ready` 数据还没出）。
 没写的就是没有。前端 `createRemoteSource(link, info)` 只在能力 `ok` 时给 `Datafeed` 对应的可选方法（`getTrades`、`subscribeDepth`……），所以面板沿用现在的「没有方法就显示空态」，
 并能把原因写出来。服务一侧：声明里没有、或数据源对象上没有对应方法的 op，一律回 `unsupported` 带原因，不拿别的凑。形状借自 TSP 的 `capabilities.py`（shy3130/tick-stock-panel，2026-10-16 读）。
+
+### 复权
+
+`bars` 能力里写了 `adjust: true` 的数据源能给前、后复权的 K 线（#460）：`bars.get`、`bars.subscribe` 带 `adjust`（`forward` 前复权、`backward` 后复权；`none` 与不写一样）。
+没声明的数据源收到前、后复权回 `unsupported`，不把不复权的柱当复权的给；前端也只在声明了的数据源上出复权开关（图表底栏的 ADJ、设置 › 来源的「复权」）。
+复权在服务里算（市场包 `adjust.ts` 的 `withAdjustment`，包在适配器的 Datafeed 最外面）：数据源给不复权价和后复权因子，按比例口径
+（后复权 = 不复权 × 当天的因子，前复权 = 不复权 × 当天的因子 ÷ 最新因子；开高低收同一个比例，量不调），不用逐次减每股分红的等差口径。
+周、月、多日线先取复权好的日线再按周期的桶合（除权日落在一根周线中间时整根乘一个因子是错的）；里面的取数、历史块缓存只看到不复权的请求。
+现在有因子的：A 股公开数据（新浪的后复权因子，见下「A 股公开数据」；只有股票）；开发入口的模拟行情（模拟深主板 004998 在 2026-06-15 有一次 10 送 3 派 5，别的品种没有除权，复权了也不变）。
 
 ### 数据集（#441，决策记录 0030）
 
@@ -410,17 +419,19 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 | 能力 | 上游 | 说明 |
 | --- | --- | --- |
 | `directory` | 通达信盘后包 `g4day/YYYYMMDD.zip` | 最近一个已发布的包（北京时间 17:30 前从上一个交易日找起，404 往前找）；股票（板块按代码段、ST 按简称）、ETF、指数进目录。给了数据目录就存一份 `ashare/tdx/`，只留最新的 |
-| `bars` | 腾讯 `fqkline`、`mkline`；北交所与腾讯失败时东方财富 `push2his` | 原生 `M1 M5 M15 M30 H1 D W MN`，不合成（A 股 60 分钟不按整点切）；只取不复权；日周月分段拉（每段 ≤ 640 根）；分钟只有最近 320 根。量换成股；日线时间是交易日 UTC 0 点，分钟线是开盘时刻。历史日线走和币安回放同一个历史块缓存（`history/`），过完的块存下来、不再问上游；分钟线不缓存（腾讯只给最近 320 根，过了窗口整块会残缺） |
+| `bars` | 腾讯 `fqkline`、`mkline`；北交所与腾讯失败时东方财富 `push2his` | 原生 `M1 M5 M15 M30 H1 D W MN`，不合成（A 股 60 分钟不按整点切）；只取不复权；日周月分段拉（每段 ≤ 640 根）；分钟只有最近 320 根。量换成股；日线时间是交易日 UTC 0 点，分钟线是开盘时刻。历史日线走和币安回放同一个历史块缓存（`history/`），过完的块存下来、不再问上游；分钟线不缓存（腾讯只给最近 320 根，过了窗口整块会残缺）。声明 `adjust`：前、后复权由下面的 `cn.adjustFactors` 在服务里按比例算（见上「复权」），ETF 复权时报 `source_unsupported` |
 | `quotes` | 腾讯 `qt.gtimg.cn` | 所有订阅共用一个轮询（盘中 5 秒、盘后 5 分钟），每批 50 个；带交易所口径的昨收 `prevClose` |
 | `query` | 东方财富 `push2ex`（`getTopicZTPool` 等四个） | 涨停四池 `cn.limitUp`、`cn.broken`、`cn.limitDown`、`cn.prevLimitUp`（#627，标准定义在市场包 `wire/cn/pools.ts`），参数是交易日。由四池算出来的连板梯队 `cn.ladder` 与市场情绪 `cn.sentiment`（#631，定义在 `wire/cn/derived.ts`，算法是市场包的纯函数 `cn-pools-derived.ts`，情绪分照搬 TSP 的 `emotion_score.py`；只有四池时只给「投机」分，总分为空），四个池都取到才算。和东方财富 K 线共用一个请求口。上游回的 `qdate` 不是请求的那天（上游拿最近一个交易日顶上，或超出约 30 天的保留期）回 `non_trading_day`；周末、还没到的日子、当天 09:25 前不发请求，直接回原因；`rc` 不是 0 回 `error`、形状不对回 `format_changed`，都不回空表。解析照搬 stock-sdk（ISC），没装它：它把这些失败吞成空数组 |
 | `query`（续） | 腾讯 `qt.gtimg.cn` + 盘后包的代码表 | 标准定义在市场包 `wire/cn/market.ts`：`cn.snapshot` 全市场 A 股快照（价、涨跌幅、成交额与量、换手、量比、总 / 流通市值、板块；参数 `venue?`），整张缓存盘中 60 秒、盘后 10 分钟，五千多只一轮约二十秒；`cn.indices` 九个主要指数。行业、地域还没有（只有东方财富给）；有一批取不到整张失败并写原因 |
 | `query`（续） | 新浪 `realstock/company/{代码}/hfq.js` | `cn.adjustFactors`（参数 `symbol`）：一只的后复权因子，按生效日从早到晚，比例口径（前复权价 = 不复权价 × 因子 ÷ 最新因子），给复权开关 #460 用。新浪限频严，请求口串行、至少隔 5 秒，按需逐只取，每只缓存到北京时间换日；指数不问上游、回空表。ETF 回 `source_unsupported`：新浪给 ETF 的是另一套口径（f 恒为 1，份额拆分在 s、现金分红在 u），合成公式还没核对 |
 | `query`（续） | 同花顺涨停揭秘 `data.10jqka.com.cn/dataapi/limit_up/limit_up_pool` | `cn.limitUpReasons`（参数是交易日，定义在 `wire/cn/pools.ts`）：涨停池带上游写的涨停原因（多个题材用「+」连起来）、板型、「N天M板」、首封 / 最后封板时刻、开板次数（没开过是空）、封单额（元）、封板成功率。不含北交所（上游就没有），没有行业，不和东方财富的涨停池合并。自己一个请求口，间隔 1 秒加 0–0.3 秒抖动，一页 200 行取完为止。上游的 `data.date` 对不上、或者有一行首封不在那天，回 `non_trading_day`；`status_code` 不是 0（日期太早时是 -1）回 `error` |
+| `query`（续） | 东方财富 `push2ex/getAllStockChanges` | `cn.changes`（#630，定义在 `wire/cn/changes.ts`；参数 `types?`，22 类多选，不写是全部）：全市场盘口异动，一条一行、最新的在前：时刻、品种、名字、类型（英文编号照 stock-sdk）、分组（成交量类 / 价格类，看板药丸按它分）、价格、涨跌幅；成交量类另有成交量（股）与成交额（元）；上游原文在 `detail`。上游只给时分秒，算作最近一个到了 09:15 的交易日（待核对）。按 `tc` 翻页，单页 5000、最多 10 页；到上限还没收全照样回已收到的，在表的 `source.incomplete` 写明。`rc` 不是 0 回 `error`，`data` 为 null 是没有异动（空表），回了没请求的类型码回 `format_changed`。类型码、参数与翻页照搬 stock-sdk（ISC），没装它 |
+| `query`（续） | 东方财富 `clist`、`push2ex/getTopicZDFenBu`、`ulist.np` | 标准定义在市场包 `wire/cn/boards.ts`（#629）：`cn.boards`（参数 `type`：`concept` 概念 `m:90 t:3` / `industry` 行业 `m:90 t:2`）每个板块一行，按涨跌幅排名，带板块指数、涨跌、总市值、换手、上涨 / 下跌家数、领涨股与它的涨跌幅；一页 100 条翻完，列表为空当失败。参数、字段与翻页照搬 stock-sdk（ISC），没装它。`cn.breadth` 一行：涨跌分布的十一档（涨停、7% 以上未封、5–7%、3–5%、0–3%、平盘，跌的一侧对称）加沪深京三个综指的上涨 / 平盘 / 下跌家数与成交额之和，两种口径各自原样给、不互相凑。上游只有当天：请求过去的日子回 `source_unsupported`，没到的日子和当天 09:25 前回 `not_ready`，非交易日回 `non_trading_day`；分布的 `qdate` 不是今天回 `not_ready`；家数那一半取不到整张失败。和东方财富 K 线共用一个请求口 |
 
 - **真接口核对**（2026-10-23）：分钟线标的是柱的结束时刻；腾讯 K 线的量主板是手、科创板是股，东方财富北交所是手。腾讯分钟线 `web.ifzq` 会 301 到解析不了的域名，所以 proxy 入口排第一；东方财富在 `beg=0` 时不管 `lmt`、回全部历史，所以没给起点时按根数估一个起点。
 - **限频与熔断**（`http.ts`）：每家一个请求口，串行发；腾讯间隔 150 毫秒、东方财富 1.2 秒加 0–0.4 秒抖动、通达信 1 秒、新浪 5 秒、同花顺 1 秒；403 不重试；连续 3 次失败停 1 分钟，期间直接报原因。腾讯 K 线的三个入口各自冷却 2 分钟。
 - **实时 K 线**：没有推送，盘中每 10 秒取最近两根，有变化才推；失败经 `onStatus` 报原因。
-- **还没有**：逐笔、盘口、回放、龙虎榜、板块、异动等数据集（跟踪票 #626 与 #462）。东方财富从部分网络（2026-10-23 的实测环境）经常被对端断开，这时涨停四池取不到，原因照常传到前端。
+- **还没有**：逐笔、盘口、回放、龙虎榜等数据集（跟踪票 #626 与 #462）。东方财富从部分网络（2026-10-23 的实测环境）经常被对端断开，这时涨停四池取不到，原因照常传到前端。
 - **每日存档**（`archive.ts`、`daily.ts`，#447）：按交易日取的四个池和涨停原因，那天北京时间 15:05 之后算定了：先读存档 `ashare/archive/{日期}/{编号}.json`，没有再问上游并存下；没定的（盘中、盘前）每次问上游、不存。没有数据目录只存在内存里。
   有数据目录时服务每分钟看一次：最近 30 个自然日里定了的交易日缺哪张就补哪张（启动时那一轮就是补齐），一次只问一个；上游说没有那天不再问，别的失败过 30 分钟再试。
   09:26–09:30 另存一份昨日涨停池（`cn.prevLimitUp.auction`），那时的价格是集合竞价的结果，开盘后就拿不到了。龙虎榜（#628）出来以后加进同一张清单。
