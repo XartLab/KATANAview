@@ -69,7 +69,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
   - **主会话做：** 设计、审代码、合并。
   - **子代理做：**
     - 写代码、修 bug、调研派 **Sonnet**；
-    - 对齐表计数、文档同步、简单的合并冲突这类机械活派 **Haiku**。
+    - 文档同步、简单的合并冲突这类机械活派 **Haiku**。
   - **只有人能做：** 改产品方向、推翻已记下的决定、动交易底线、删数据。
 - **描述（Description）。**
   - 每件事先写成 issue（目标、参考出处、要定的、验收）。
@@ -181,6 +181,10 @@ CI 跑同样的几项。少过一项都不算完成。
 按读者分的文档在 `docs/`（使用、架构、贡献）与 `packages/chart/docs/`。改动碰到对开发者可见的接口、加了功能、改了规则时，
 检查文档还对不对；对不上就在同一个提交里改，改不了的告诉用户哪里过时了。架构上的决定加一条决策记录；用户确认的决定记进
 [decisions.md](docs/decisions.md)。`pnpm lint:docs` 检查文档里的链接与锚点。
+
+**对齐表（`docs/parity/`）只改行，不提交统计。** `pnpm parity:fix` 算出的统计（README 的总表与工作包行、各份表开头的计数）由 main 上的工作流
+`parity-stats.yml` 重算并提交；PR 里带统计会在并行的 PR 之间冲突（#1264）。`pnpm parity:check` 在 PR 里只查行，统计过期不会红；
+`pnpm parity:check:counts` 才查统计，给本地看。
 
 ## CHANGELOG
 

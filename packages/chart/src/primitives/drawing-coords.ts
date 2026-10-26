@@ -95,7 +95,10 @@ export function scopeCoords(scope: PrimitiveScope, timeZone: string): Coords {
       const to = timeOfIndex(raw, scope.visible.to)
       return from === null || to === null ? null : { from, to }
     },
-    indicatorValuesAt: () => [],
+    indicatorValuesAt(time) {
+      const logical = logicalOfTime(raw, time)
+      return logical === null ? [] : scope.overlayValues(Math.round(logical))
+    },
     pipSize: () => 10 ** -scope.precision,
     timeAxis: () => ({ height: 0, width: scope.width, fontSize: 11, fontFamily: scope.options.font }),
     timeInfo: () => ({ timeZone, intraday: barInterval(raw) < 86400 }),

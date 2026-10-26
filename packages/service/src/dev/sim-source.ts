@@ -9,12 +9,15 @@ import { withResample } from '@katanaview/market'
 import {
   createSimFeed,
   isSimCnPool,
+  isSimCnSnapshot,
   loadSimDirectory,
   querySimCnPool,
+  querySimCnSnapshot,
   querySimDataset,
   SIM_EPOCH,
   SIM_VENUES,
   simCnPoolSpecs,
+  simCnSnapshotSpecs,
   simDatasetSpecs,
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
@@ -44,7 +47,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
     firstTime: SIM_EPOCH,
     state: 'ready',
     capabilities,
-    datasets: [...simDatasetSpecs(), ...simCnPoolSpecs()],
+    datasets: [...simDatasetSpecs(), ...simCnPoolSpecs(), ...simCnSnapshotSpecs()],
   }
 }
 
@@ -69,7 +72,11 @@ export function simAdapter({ barsOnly = false }: { barsOnly?: boolean } = {}): S
       directory: async () => loadSimDirectory(clock),
       subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes, clock),
       query: (dataset, params) =>
-        isSimCnPool(dataset) ? querySimCnPool(clock, dataset, params) : querySimDataset(clock, dataset, params),
+        isSimCnPool(dataset)
+          ? querySimCnPool(clock, dataset, params)
+          : isSimCnSnapshot(dataset)
+            ? querySimCnSnapshot(clock, params)
+            : querySimDataset(clock, dataset, params),
     }),
   }
 }
