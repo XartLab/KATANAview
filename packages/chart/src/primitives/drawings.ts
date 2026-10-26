@@ -3,7 +3,7 @@
 // 照 lightweight-charts-drawing（Copyright (c) 2026 deepentropy，MIT 许可，全文见包的 NOTICE）src/runtime/manager.ts 改写，
 // 取自 0291d9c（2026-10-22）。那边自己挂 DOM 指针事件；这里改走引擎的可画层接口：指针位置、悬停、拖动与按住画经
 // hitTest / drag，单击与双击由宿主从 subscribeClick / subscribeDblClick 转进来，Shift / Ctrl 由层自己听窗口按键（宿主也可用 setModifiers 给）。
-// 上游 manager 的逻辑已全部接上：双击结束与再点最后一个顶点结束、按住画、Shift / Ctrl 约束与 Ctrl 拖动复制、磁吸强弱、多选与批量删除移动、
+// 上游 manager 的逻辑已全部接上：双击结束与再点最后一个顶点结束、按住画、Shift / Ctrl 约束与 Ctrl 拖动复制、磁吸强弱、多选与批量删除移动、Ctrl / Cmd 拖框选（TradingView 有、上游没有，我们加的）、
 // 悬停与锁定锚点、单个与全部隐藏锁定、按周期显示、文字与表格编辑事件、图片。
 // 没有照搬的：撤销栈与 gestureEnd（宿主没有撤销）、exportJSON / importJSON（存档走 setDrawings / parseDrawings）、Z 序、
 // 时间轴标签（引擎的可画层暂时只有价格轴标签）、holdChart（引擎的 drag 已经接管指针）。
@@ -47,6 +47,10 @@ import type { ChartPrimitive, PrimitiveAxisLabel, PrimitiveDrag, PrimitiveHost, 
 
 /** 命中测试给的 id 前缀：单击 / 双击事件的 hovered 以它开头就是绘图。 */
 export const DRAWING_HIT = 'drawing:'
+
+/** 框选框的颜色：TradingView 选中蓝（#2962ff）的淡填充加细边。 */
+const MARQUEE_FILL = 'rgba(41, 98, 255, 0.08)'
+const MARQUEE_STROKE = 'rgba(41, 98, 255, 0.6)'
 
 /** 磁吸（照 TradingView）：弱只在 K 线的开高低收离指针够近（50px）时吸，强总是吸最近的。 */
 export type MagnetMode = 'off' | 'weak' | 'strong'
@@ -168,6 +172,8 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
   /** 正在拖锚点（磁吸在 Shift 下临时关）。 */
   let handleDrag = false
   let tableUi: TableUi | null = null
+  /** Ctrl / Cmd 在空白处拖出的框选框（窗格内 CSS 像素），松手选中框里的图形。 */
+  let marquee: { x0: number; y0: number; x1: number; y1: number } | null = null
   /** 上一帧的坐标桥：命中测试、单击、拖动都在两帧之间发生，用最近画过的那一帧换算。 */
   let frame: Frame | null = null
   let stopImages: (() => void) | null = null
@@ -429,6 +435,49 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       cancel() {
         pending = []
         cursor = null
+        redraw()
+      },
+    }
+  }
+
+  /** 框里有哪些图形：锚点围出的外框跟框相交就算（隐藏的不算，锁定的算，跟点选一样）。 */
+  function inMarquee(box: { x0: number; y0: number; x1: number; y1: number }): string[] {
+    if (!frame) return []
+    const { coords, w, h } = frame
+    const left = Math.min(box.x0, box.x1)
+    const right = Math.max(box.x0, box.x1)
+    const top = Math.min(box.y0, box.y1)
+    const bottom = Math.max(box.y0, box.y1)
+    return list
+      .filter((d) => {
+        if (!shown(d)) return false
+        const pts = screenPoints(coords, d, { w, h })
+        if (!pts || pts.length === 0) return false
+        const xs = pts.map((p) => p.x)
+        const ys = pts.map((p) => p.y)
+        return (
+          Math.max(...xs) >= left && Math.min(...xs) <= right && Math.max(...ys) >= top && Math.min(...ys) <= bottom
+        )
+      })
+      .map((d) => d.id)
+  }
+
+  /** 照 TradingView：按住 Ctrl / Cmd 在空白处拖出框，松手把框里的图形加进选中。 */
+  function marqueeDrag(start: Pt): PrimitiveDrag {
+    const before = [...selected]
+    return {
+      move(x, y) {
+        marquee = { x0: start.x, y0: start.y, x1: x, y1: y }
+        redraw()
+      },
+      end() {
+        const picked = marquee ? inMarquee(marquee) : []
+        marquee = null
+        setSelection([...before, ...picked])
+        redraw()
+      },
+      cancel() {
+        marquee = null
         redraw()
       },
     }
@@ -789,7 +838,9 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
         redraw()
       }
       const edge = hoverTableEdge(hit)
-      if (!hit) return null
+      // 空白处按住 Ctrl / Cmd：按下拖是框选，不平移图表（不拖只点照旧是单击，加选时点空白处保持选中）。
+      if (!hit)
+        return ctrl && !hidden ? { id: `${DRAWING_HIT}place`, cursor: 'crosshair', drag: marqueeDrag(point) } : null
       const id = `${DRAWING_HIT}${hit.drawing.id}`
       if (hit.drawing.locked || locked) return { id, cursor: 'default' }
       if (edge) {
@@ -856,6 +907,17 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       }
       const preview = previewScene()
       if (preview) drawScene(ctx, preview, { fontFamily, anchors: { fillAt, selected: false } })
+      if (marquee) {
+        const x = Math.min(marquee.x0, marquee.x1)
+        const y = Math.min(marquee.y0, marquee.y1)
+        const bw = Math.abs(marquee.x1 - marquee.x0)
+        const bh = Math.abs(marquee.y1 - marquee.y0)
+        ctx.fillStyle = MARQUEE_FILL
+        ctx.fillRect(x, y, bw, bh)
+        ctx.strokeStyle = MARQUEE_STROKE
+        ctx.lineWidth = 1
+        ctx.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(bw), Math.round(bh))
+      }
       ctx.restore()
     },
   }
