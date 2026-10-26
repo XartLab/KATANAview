@@ -3,7 +3,8 @@ import type { Readable } from '@tanstack/react-store'
 import type { AgentPermissions } from '../../connections/agent-permissions'
 import type { AgentPref } from '../../connections/agents'
 import type { ReplaySave, ReplayTemplate } from '../../connections/replay'
-import type { ExecutionGateway, RiskAction, RiskActionResult } from '@katanaview/execution'
+import type { RiskActionInput, RiskResult } from '@katanaview/market/wire'
+import type { ExecutionClient } from '../../execution/client'
 import type { LedgerAction, LedgerResult, Ledger } from '@katanaview/ledger'
 import type { HotkeyBindings } from '../../hotkeys/bindings'
 import type { DisplayZone } from '../../time/zone'
@@ -118,12 +119,12 @@ export type PanelHost = {
   /** 交易台账的唯一修改入口，Agent 的 window.katana.ledger 也走它（决策记录 0014）。导入器传 origin: 'import'。 */
   ledgerAction: (action: LedgerAction, origin?: 'ui' | 'import') => LedgerResult
   /**
-   * Execution Gateway（决策记录 0006、0016）：唯一能下单、改单、撤单、平仓的地方。面板下单只经它，不直连场所、不写台账的订单与成交；
-   * 读（持仓、订单）走 ledger，状态（交易锁、结束弹窗）订阅 execution.store。
+   * 执行客户端（决策记录 0006、0029）：面板下单、改单、撤单、平仓只经它把「意图」发给本机服务里的网关，命令都返回 Promise（等结果期间按钮要置灰）；
+   * 不直连场所、不写台账的订单与成交。读（持仓、委托、成交）走 ledger（本机记录与服务拥有的镜像一起），状态（交易锁、待确认、结束弹窗、风控读数）订阅 execution.store。
    */
-  execution: ExecutionGateway
-  /** 风险限额的唯一修改入口（决策记录 0021）：设、删限额，确认或取消待生效的放宽；Agent 不能走它，只能读 risk.status。 */
-  riskAction: (action: RiskAction) => RiskActionResult
+  execution: ExecutionClient
+  /** 风险限额的唯一修改入口（决策记录 0021）：设、删限额，确认或取消待生效的放宽，发给服务里的风控；Agent 不能走它，只能读 risk.status。 */
+  riskAction: (action: RiskActionInput) => Promise<RiskResult>
   /** 改另一个面板（告警面板开关磁带提醒用）：跟 ctx.dispatch、Agent 的 exec 是同一个入口。 */
   panelAction: (widgetId: string, action: PanelAction) => ActionResult
   /** 联动组内的短暂通道：同步十字线与可见时间范围（视图状态，不入存档，不走 panelAction；见 link-bus.ts）。 */
