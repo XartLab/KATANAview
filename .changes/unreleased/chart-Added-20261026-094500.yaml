@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**VSA Better Volume indicator.** Adds ATAS's VSA Better Volume to the indicator library: volume bars in their own pane, colored by the VSA rules — lowest volume of the last 20 bars, climax up, climax down, high volume on a narrow range (churn), and climax with churn — plus a moving average of volume. The average length, the look-back and all six colors are adjustable."
+time: 2026-10-26T09:45:00Z

@@ -102,16 +102,16 @@
 |---|---|
 | `setStudies(specs)` | 整份替换图上的指标 `{ id, type, inputs?, visible?, def? }`；参数没变的不重算；注册表里没有的 `type` 忽略。`def` 是宿主自己给的指标（`StudyDef`，不在注册表里，例如用户的指标脚本）：给了就用它，`def.id` 变了就重算。 |
 | `refreshStudies()` | 宿主给的指标（带 `def` 的）在别处异步算完了：让它们下次画的时候重算一次（`compute` 同步交出算好的结果）。注册表里的指标不受影响。 |
-| `studyReadout(index)` | 某一根上各指标的读数（图例用），`index` 为 null 读最新一根。 |
+| `studyReadout(index)` | 某一根上各指标的读数（图例用），`index` 为 null 读最新一根；每项还带那一根的 HUD 读数卡 `hud`（见下面的指标输出）。 |
 | `studyData()` | 图上看得见的指标（`visible: false` 的不算）每条线在每根 K 线上的原值，给导出数据用：每个指标 `{ id, pane, precision, plots: [{ key, title, values }] }`，`values` 按主序列的 K 线序号对齐（长度等于 K 线数），没有值是 null；平移过的线（一目均衡表的迟行线、先行带）跟图例读数一样，对到它显示的那根上。不做图例副图上的 K / M / B 缩写；`precision` 是图例写这个指标的小数位。 |
 | `subscribeStudyInputs(listener)` | 在图上直接改了指标参数（拖表格副图的行名排序）时收到 `{ id, inputs }`：宿主把 `inputs` 并进 `id` 那个指标的参数，再 `setStudies`。引擎不自己改参数。 |
 | `paneLayout()` / `setPaneLayout({ collapsed, maximized })` | 副图的折叠与最大化（照 TradingView 的窗格按钮），按副图指标的 id。`collapsed` 的格收成 28px 的细条：不画内容、刻度、价格标签、十字线，价格轴与它两边的分隔线不再响应，宿主的图例还能贴在细条上；`maximized` 的格占满，其余格（含主图）都收成细条，还原后各格自己的折叠还在。主图自己不能折叠。id 不认识的先留着，指标建出来就生效。`setPaneLayout` 不发 `subscribePaneChanges`，放进来的跟图上一样时什么也不变（宿主可以每次渲染都把存着的整份放进来）。 |
 | `movePane(id, delta)` | 副图上移（-1）/ 下移（1）一格，跟点按钮一样；已经在头 / 尾什么也不做。副图的顺序就是 `setStudies` 里副图指标的先后，宿主存下 `PaneChange` 的 `move` 后下次 `setStudies` 照这个顺序给。 |
 | `STUDIES` / `studyDef(id)` / `resolveInputs(def, inputs)` / `computeStudy(def, bars, inputs)` | 指标注册表与计算。 |
 
-内置 30 个：SMA、EMA、布林带、VWAP（按日重置）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
-ADX、成交量、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买卖量差柱、每笔成交量、堆叠失衡、未完成拍卖、衰竭、失衡比率、最大价位、
-成交速度、集群统计，以及成交量分布（可见范围、按时段）。计算用 MIT 的 `@ixjb94/indicators`，
+内置 32 个：SMA、EMA、布林带、VWAP（按日、周、月重置，可带标准差带）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
+ADX、成交量、成交量异动、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买卖量差柱、每笔成交量、堆叠失衡、未完成拍卖、衰竭、失衡比率、最大价位、
+成交速度、日内累计成交量、集群统计，以及成交量分布（可见范围、按时段）。计算用 MIT 的 `@ixjb94/indicators`，
 它没有或算法跟 TradingView 不一致的自己写；订单流那几个照 ATAS 开源的源码（`AtasPlatform/Indicators`）。
 
 参数有五种：整数 / 小数（`int` / `float`，带范围）、来源（`source`）、开关（`bool`）、选项（`enum`，`options` 是 `[值, 名字]`），
@@ -125,8 +125,16 @@ ADX、成交量、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买�
 水平线与区间。线给了 `colors` 时每一段按终点那根的颜色画。`marks` 是画在主图上的标注（不管指标在哪一格）：水平线
 （`lines`，从第 `from` 根画到第 `to` 根，`to` 是 null 画到右边）、贴着右边的水平线（`edges`，从图的右边往左画 `length` 像素，
 线上可以写字与量，`axis` 时价格轴上标价）、价位格子（`cells`，涂在足迹的格子底色之上、数字之下，只在画成足迹时画，`side` 只涂左半或右半）、
-数框（`boxes`，实色的一格，可往上下挪几行、中间写字，什么图型都画）、点（`dots`，可往上下挪几个像素）、成交量分布（`profiles`，
+数框（`boxes`，实色的一格，可往上下挪几行、中间写字，什么图型都画）、区间框（`rects`，从第 `from` 根到第 `to` 根、价格 `top` 到 `bottom` 的矩形，
+`to` 是 null 画到右边，可填色 `fill`、描边 `border`（`borderWidth`、`dashed`）、框里写字 `text`（`textAlign` 左中右，放不下不写））、
+线段（`segments`，两个（序号, 价格）点之间的直线，`width` 线宽、`dashed` 虚线，`extend: 'right'` 延伸到图的右边）、固定像素的格（`slots`，从最后一根柱往左按格宽排，位置只按先后、不对应时间，一档不够高时撑到最小高，中间写按成交量缩写的数；照 ATAS Spread Volumes）、点（`dots`，可往上下挪几个像素）、成交量分布（`profiles`，
 一个框里按行画横条，见下）、K 线涂色（`barColors`，照 ATAS 的 PaintBars）。
+
+`hud` 是 HUD 读数卡（照 OpenMarket wrun 的 `render.hud`、Pine 的 `table.new(position.top_right, …)`），按 K 线下标给，每根一张
+`{ anchor, title?, tiles }` 或 null：`anchor` 是贴在主图哪个角（`top-left` / `top-right` / `bottom-left` / `bottom-right`），
+`tiles` 每格 `{ label, text, color? }`，`text` 由指标排好，`color` 只给意思（`up` / `down` 涨跌、`accent` 关注、`warn` 警告、`neutral`），
+宿主照自己的配色画。引擎不画卡：`studyReadout(index)` 的每项带 `hud`（那一根的卡，跟图例读同一根；没有卡或指标 `visible: false` 是 null），
+宿主用 DOM 画（KatanaConsole 画在图例层，同一个角的几张按指标的先后排）。
 
 指标的参数（`inputs`）有整数、小数（`int`、`float`，带上下限）、价格来源（`source`）、开关（`bool`）、选项（`enum`）、颜色（`color`，十六进制，照 Pine 的 `input.color`，不合规的按默认，图例上不写）和表格行的先后（`order`）；`resolveInputs` 按定义补默认值、夹到范围里。
 
@@ -166,6 +174,25 @@ Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6
 主动买、主动卖）比下限与上限（含边界，下限默认关、上限默认开且是 100），都满足的柱涂成过滤色（默认橙色）；柱上没有这个量（没价位明细没有笔数、
 没有主动买入量没有 Delta、买、卖）的那根不涂。可再限定一天里的时间段（UTC，开始 ≤ 结束时是 [开始, 结束)，开始晚于结束时跨午夜）。
 照 ATAS 的涂色，后挂的指标盖前面的。
+
+**日内累计成交量**（`cumulative-daily-volume`，照 CumulativeDailyVolume.cs）：副图，当天从 0 开始累加到这一根的成交量，UTC 零点清零重算，值为 0 的柱不画。默认蓝色柱状（ATAS 的样子），参数可改成线、换颜色。
+
+**Delta 强度**（`delta-strength`，照 DeltaStrength.cs）：主图上画点，看这根柱收盘时的 Delta 离柱内 Delta 的极值有多近。Delta 为正时，落在
+柱内最高 Delta 的 [最小值%, 最大值%]（默认 90%–98%）里，在最低价下方画涨色点；Delta 为负时，落在柱内最低 Delta 的同一区间里，在最高价上方画跌色点。
+正、负两边各有一个 K 线方向过滤（任意 / 看涨 / 看跌）。Delta 恰好为 0 且最小值为 0 时在最低价下方画灰点。要逐笔建的柱，没有柱内 Delta 高低的柱不画。
+
+**吸收**（`absorption`，判据自拟，ATAS 帮助页的设置没加载出来）：按柱判，三条同时满足才打点——成交量 ≥ 前 20 根均量的 2 倍、
+|Delta| ÷ 成交量 ≥ 0.6、主动那边的价格推进（Delta 为正看收 − 开，为负看开 − 收）≤ 前 20 根均振幅的 0.2 倍。主动买被吸收在最高价上方
+打跌色点，主动卖被吸收在最低价下方打涨色点。柱上没有主动买卖时不出点；不按价位找具体哪一档。
+**大单**（`big-trades`，照 ATAS Big Trades）：在主图上把量在最小量与最大量之间的成交画成气泡，画在成交价、柱的中线上，买方涨色、卖方跌色，
+直径从 12px 到 40px 随量的平方根变，里面写量（放不下不写）。图表包的柱上没有单笔成交，只有每根柱每个价位的成交，所以「一笔」是一根柱里一个价位
+上的一边：算法 `separate`（分开）把每个价位的主动买、主动卖各算一个，`cumulative`（合并）把每个价位的买卖合在一起算一个、颜色看哪边多（相等不画）。
+最小量 0 是自动：全部候选平均量的 5 倍。输出是 `StudyOutput.marks.bubbles`（`{ index, price, color, size, value?, shift? }`，`size` 是直径 CSS 像素；分开算法下同一价位的卖、买气泡 `shift` 为 -1 / 1，圆心往左 / 右挪半个直径，各占 K 线一边）。
+还没做 Auto Filter、Zones、时间过滤、告警。
+
+**成交量异动**（`volume-spike`，照 OpenMarket wrun 示例库的 Volume spike detector）：每根的成交量对它之前的 N 根（默认 20，不含这根自己）
+算 z-score（(量 − 均量) ÷ 标准差，标准差按总体算）；前面不够 N 根、或前 N 根的量全一样时没有值。z 到阈值（默认 2.5）的根在主图 K 线上方
+（或下方）打一个圆点、写 z（如 `3.2σ`）；副图画 z 柱，过阈值的柱用橙色，阈值画一条虚线；副图柱可以关掉（副图留着，只剩主图标记）。
 
 **集群统计**（`cluster-statistics`，照 ATAS Cluster Statistics）：图下一张表，每根柱一列，16 行可选（Ask、Bid、Delta、Delta/Volume、
 Session Delta、Session Delta/Volume、Max.Delta、Min.Delta、Delta Change、Volume、Volume/sec、Session Volume、Trades、Height、Time、
@@ -213,5 +240,5 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 `heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`formatBarTime`（`(time, { timeZone, intervalMs, dayBars? })`：一根柱的时间，写法跟十字线下面的时间标签一样，日线只写日期、不到一分钟的周期与非时间柱带秒）、`barTimeParts`（同样的参数，返回 `{ date, clock }`：同一段时间拆成日期和时刻两截，日线没有时刻，想把两截分行写的宿主用）、`TimeMarks`（时间轴挑刻度的算法，跟图表自己的时间轴同一套：`sync(points, timeZone)` 给一串 `{ time }`，`ticks(from, to, distance)` 返回第 from 到 to 个点里、相邻至少隔 distance 个点的刻度 `TimeTick { index, time, label }`，级别高的（年、月、日、整点）先放；宿主自己画时间轴时用）、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、
 `ADDED_SERIES_TYPES`、`DEFAULT_SERIES_OPTIONS`、`SOURCES`、
 `OrderBook`（按数据源的盘口更新维护一本盘口，见 [数据源](datafeed.md#盘口)）、`tradeBars`（逐笔建柱，见
-[数据源](datafeed.md#逐笔建柱)）、`PRICE_VOLUME` 与 `priceVolumeRows`（读柱的价位明细），以及全部公开类型（`Bar`、`ChartOptions`、`ChartApi`、
-`SeriesApi`、`SeriesDataApi`、`SeriesOptions`、`AddedSeriesType`、`ChartPrimitive`、`Datafeed`、`Trade`、`Quote`、`DepthUpdate`、`DepthSnapshot`、`PriceVolume`、`PriceVolumes`、`TradeBarRule`、`UpdateKind` 等）。
+[数据源](datafeed.md#逐笔建柱)）、`PRICE_VOLUME` 与 `priceVolumeRows`（读柱的价位明细）、`SPREAD`（读柱的价差分段），以及全部公开类型（`Bar`、`ChartOptions`、`ChartApi`、
+`SeriesApi`、`SeriesDataApi`、`SeriesOptions`、`AddedSeriesType`、`ChartPrimitive`、`Datafeed`、`Trade`、`Quote`、`DepthUpdate`、`DepthSnapshot`、`PriceVolume`、`PriceVolumes`、`Spreads`、`TradeBarRule`、`UpdateKind` 等）。

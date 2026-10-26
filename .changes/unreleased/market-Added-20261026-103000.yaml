@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**A-share intraday stock changes.** The A-share public data source answers `cn.changes`: the latest session's market-wide stock alerts from Eastmoney, newest first, such as rocket launches, large buys and sells, limit-up and limit-down seals and openings, auction moves, gaps and 60-day highs. Ask for any of the 22 types, or all of them. Each alert carries its time, stock, type, whether it is a volume or price alert, price and change, plus volume and value for volume alerts. When there are more alerts than can be fetched, the table says it is incomplete instead of silently cutting them off."
+time: 2026-10-26T10:30:00Z

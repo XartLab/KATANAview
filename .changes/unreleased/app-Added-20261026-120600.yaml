@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Auto Fibonacci, auto key levels and visible average price.** Four TradingView-style overlays are in the indicator library: Auto Fib Retracement draws Fibonacci levels on the latest swing found by a zigzag, Auto Fib Extension projects levels from the last three swing points, Auto Key Levels marks recent swing highs and lows as support and resistance lines, and Visible Average Price draws the average price of the bars you can see and updates as you pan or zoom. The Fibonacci overlays let you set depth, deviation, reverse, extend left, labels and the extra 1.618–4.236 levels."
+time: 2026-10-26T12:06:00Z

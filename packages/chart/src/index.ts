@@ -5,6 +5,7 @@ export { createChart } from './api/create-chart'
 export type { ChartApi, SeriesApi, SeriesDataApi } from './api/chart-api'
 export {
   attachDatafeed,
+  type Adjust,
   type AttachOptions,
   type BarsRequest,
   type Datafeed,
@@ -69,6 +70,7 @@ export {
   DEFAULT_TIME_FORMAT,
   DEFAULT_TPO,
   PRICE_VOLUME,
+  SPREAD,
   priceVolumeRows,
   SERIES_TYPES,
   type AxisLabelMode,
@@ -101,6 +103,7 @@ export {
   type PriceScaleMode,
   type PriceVolume,
   type PriceVolumes,
+  type Spreads,
   type ScaleSide,
   type SeriesType,
   type TimeFormat,
@@ -200,12 +203,19 @@ export { PINE_CATALOG, type PineInfo } from './studies/pine'
 export { computeStudy, needsTrades, resolveInputs, STUDIES, studyDef } from './studies/registry'
 export {
   SOURCES,
+  type HudAnchor,
+  type HudColor,
+  type HudTile,
+  type MarkRect,
+  type MarkSegment,
   type Source,
   type StudyData,
   type StudyDef,
   type StudyInput,
   type StudyInputs,
+  type StudyHud,
   type StudyInputsEvent,
+  type StudyMarks,
   type StudyOutput,
   type StudyReadout,
   type StudySpec,
