@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { hotkeyKeys, hotkeyText } from '../../hotkeys/match'
+import { hotkeyKeys } from '../../hotkeys/match'
 import {
   CalendarDays,
   Camera,
@@ -28,6 +28,7 @@ import { ToolButton } from '../kit/PanelToolbar'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { Segmented } from '../../ui/Segmented'
+import { Tooltip } from '../../ui/Tooltip'
 import { ChartBody } from './ChartBody'
 import { canvasFields, gridFields } from './canvas-appearance'
 import { ChartTypeIcon } from './ChartTypeIcon'
@@ -1073,14 +1074,11 @@ const tools: ToolSpec[] = [
     cluster: 'analyze',
     fold: 2,
     render: (ctx) => (
-      <button
-        type="button"
-        className="kc-tool kc-tool-text"
-        title="指标（/）"
-        onClick={() => ctx.openPanelDialog('indicators')}
-      >
-        指标{indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
-      </button>
+      <Tooltip label="指标" hotkey="chart.indicators">
+        <button type="button" className="kc-tool kc-tool-text" onClick={() => ctx.openPanelDialog('indicators')}>
+          指标{indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
+        </button>
+      </Tooltip>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -1161,7 +1159,7 @@ const tools: ToolSpec[] = [
       <>
         <ToolButton
           label="撤销"
-          title={`撤销 ${hotkeyText('chart.undo')}`}
+          hotkey="chart.undo"
           disabled={!ctx.history.undo}
           onClick={() => ctx.dispatch({ type: 'undo' })}
         >
@@ -1169,7 +1167,7 @@ const tools: ToolSpec[] = [
         </ToolButton>
         <ToolButton
           label="重做"
-          title={`重做 ${hotkeyText('chart.redo')}`}
+          hotkey="chart.redo"
           disabled={!ctx.history.redo}
           onClick={() => ctx.dispatch({ type: 'redo' })}
         >
@@ -1223,11 +1221,7 @@ const tools: ToolSpec[] = [
     cluster: 'view',
     fold: 5,
     render: (ctx) => (
-      <ToolButton
-        label="对象树"
-        title={`对象树（${hotkeyText('chart.objects')}）`}
-        onClick={() => ctx.openPanelDialog('objects')}
-      >
+      <ToolButton label="对象树" hotkey="chart.objects" onClick={() => ctx.openPanelDialog('objects')}>
         <ListTree />
       </ToolButton>
     ),
@@ -1387,7 +1381,8 @@ const tools: ToolSpec[] = [
     render: (ctx) => (
       <ToolButton
         label="转到日期"
-        title={ctx.instance.symbol ? `转到日期 ${hotkeyText('chart.goToDate')}` : `转到日期（${NO_DATA}）`}
+        title={ctx.instance.symbol ? undefined : `转到日期（${NO_DATA}）`}
+        hotkey="chart.goToDate"
         disabled={ctx.instance.symbol === null}
         onClick={() => ctx.openPanelDialog('goToDate')}
       >
@@ -1403,7 +1398,7 @@ const tools: ToolSpec[] = [
     cluster: 'settings',
     fold: 2,
     render: (ctx) => (
-      <ToolButton label="设置" title="设置（?）" onClick={() => ctx.toggleSettings()}>
+      <ToolButton label="设置" hotkey="chart.settings" onClick={() => ctx.toggleSettings()}>
         <Settings />
       </ToolButton>
     ),

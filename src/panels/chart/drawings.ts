@@ -78,6 +78,8 @@ export type DrawingTool = {
   name: string
   kind?: DrawingKind
   readonly hotkey?: string
+  /** 快捷键表里的动作（有快捷键的工具才有），提示框按它现读键。 */
+  action?: HotkeyId
   section?: string
   icon?: LucideIcon
 }
@@ -94,6 +96,7 @@ const keyed = (
   name,
   kind,
   icon,
+  action,
   get hotkey() {
     return hotkeyKeys(action)
   },

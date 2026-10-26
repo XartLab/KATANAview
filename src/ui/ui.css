@@ -1075,6 +1075,17 @@
   flex: 1;
 }
 
+/* 提示框的定位层：盖在面板与菜单之上（菜单 50），不接指针（提示不挡下面的按钮） */
+.k-tip-trigger {
+  display: inline-flex;
+}
+.k-tip-trigger > :disabled {
+  pointer-events: none;
+}
+.k-tip-positioner {
+  z-index: 60;
+  pointer-events: none;
+}
 /* Overlays · Tooltip：照 OpenMarket q-tooltip。6px 10px · 圆角 6 · 最深底 + 细边 · 0 2 10 阴影；快捷键浅色方块 */
 .k-tip {
   display: inline-flex;
