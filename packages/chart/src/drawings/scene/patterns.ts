@@ -275,8 +275,9 @@ export function sceneXabcdPattern(d: Drawing, pts: Pt[], selected: boolean, s: D
       ...ratioLeg(pts, 1, 3, 1, cypher ? retracement(pr[1], pr[0], pr[3], 3) : retracement(pr[1], pr[2], pr[3], 3), p),
     )
   if (pts.length >= 5) {
-    // cypher xd leg = |(D−C)/(X−C)|; xabcd xd = |(D−A)/(A−X)|.
-    const xd = cypher ? retracement(pr[0], pr[2], pr[4], 3) : retracement(pr[0], pr[1], pr[4], 3)
+    // cypher xd leg = |(D−C)/(X−C)|; xabcd xd = |(D−A)/(A−X)|. (#685: the port passed B (pr[2]) for C here,
+    // writing |(D−B)/(B−X)|; C is point 3. Cypher D is the 0.786 retracement of X→C.)
+    const xd = cypher ? retracement(pr[0], pr[3], pr[4], 3) : retracement(pr[0], pr[1], pr[4], 3)
     out.push(
       ...patternConnector(pts[0], pts[4], s.color, 1),
       ...patternConnector(pts[2], pts[4], s.color, 1),

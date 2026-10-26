@@ -7,6 +7,8 @@ import {
   DOM_CENTER,
   DOM_CLEAR_CHANGES,
   DOM_CLEAR_TRADES,
+  DOM_RESET_PROFILE,
+  DOM_RESTORE_TRADES,
   createDomPainter,
   type DomStatus,
   type DomView,
@@ -236,6 +238,29 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     painter.input({ type: 'command', name: DOM_CLEAR_TRADES })
     painter.draw()
     expect(texts).not.toContain('5.00')
+  })
+
+  it('恢复命令把清空前的主动买卖加回来；重置后恢复不回来（#738）', () => {
+    const { painter, source, texts } = setup({
+      columns: [
+        { id: 'price', visible: true, width: 100 },
+        { id: 'buys', visible: true, width: 100 },
+      ],
+    })
+    source.depth(book)
+    source.trades([{ id: 'a', time: 1000, price: 101, amount: 7, side: 'buy' }])
+    painter.draw()
+    expect(texts).toContain('7.00')
+    painter.input({ type: 'command', name: DOM_CLEAR_TRADES })
+    painter.draw()
+    expect(texts).not.toContain('7.00')
+    painter.input({ type: 'command', name: DOM_RESTORE_TRADES })
+    painter.draw()
+    expect(texts).toContain('7.00')
+    painter.input({ type: 'command', name: DOM_RESET_PROFILE })
+    painter.input({ type: 'command', name: DOM_RESTORE_TRADES })
+    painter.draw()
+    expect(texts).not.toContain('7.00')
   })
 
   it('挂单增减：增量跟本里原来的量比，整本不算；清空命令清掉', () => {

@@ -40,6 +40,10 @@ export const LOG_SOURCES: readonly LogSource[] = [
   { id: 'execution', label: '交易', parent: 'app' },
   { id: 'panel', label: '面板', parent: 'app' },
   { id: 'global', label: '全局', parent: 'app' },
+  { id: 'worker', label: 'Worker', parent: 'app' },
+  { id: 'worker.paint', label: '画图 Worker', parent: 'worker' },
+  { id: 'worker.flow', label: '订单流 Worker', parent: 'worker' },
+  { id: 'worker.script', label: '脚本 Worker', parent: 'worker' },
 ]
 const SOURCE_BY_ID = new Map(LOG_SOURCES.map((source) => [source.id, source]))
 

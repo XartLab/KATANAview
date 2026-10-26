@@ -2,10 +2,11 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, DepthUpdate, Liquidation, Trade } from '@katanaview/chart/datafeed'
 import type { Quote24h } from '../instruments'
+import { simFactors } from '../sim'
 import { BARS_SINCE_MAX, CHUNK_BYTES, servesBars, WireError, type OpInput, type OpName } from './protocol.ts'
 import { createRemoteSource, endReplay, setReplay } from './remote.ts'
 import { TRADE_COLUMN_ROWS, type TradeColumns } from './trade-columns.ts'
-import { collector, createHarness, signal, SIM1, SIM2, START, type Harness } from './test-support.ts'
+import { collector, createHarness, signal, SIM1, SIM2, SIM_EX_RIGHTS, START, type Harness } from './test-support.ts'
 
 // 一致性测试：同一组请求分别打在「直连的数据源」和「经线路的数据源」（服务 → 文本帧 → 前端一侧）上，要求逐项相等。
 // 直连的是标准答案，线路的是被测对象：JSON、分块、取消、续传、能力缺失，任何一处和直连不同都会在这里现形。
@@ -48,6 +49,67 @@ describe('一致性：请求', () => {
     const limits = h.transport.frames.up.filter((text) => text.includes('"bars.get"') && text.includes('"S1"'))
     expect(limits).toHaveLength(1)
     expect(JSON.parse(limits[0]).params.limit).toBeNull()
+  })
+
+  it('复权的 K 线（#460）：前、后复权的日线与周线都和直连相等，跟不复权的不一样；不复权时线上不写 adjust', async () => {
+    const h = createHarness()
+    const remote = h.remote()
+    const ask = (request: { interval: string; adjust?: 'none' | 'forward' | 'backward'; limit: number }) =>
+      Promise.all([
+        remote.feed.getBars({ symbol: SIM_EX_RIGHTS, signal: signal(), ...request }),
+        h.direct.feed.getBars({ symbol: SIM_EX_RIGHTS, signal: signal(), ...request }),
+      ])
+    const [raw] = await ask({ interval: 'D', limit: 200 })
+    for (const interval of ['D', 'W']) {
+      for (const adjust of ['forward', 'backward'] as const) {
+        const [wire, direct] = await ask({ interval, adjust, limit: 60 })
+        expect(direct.length, `${interval} ${adjust}`).toBeGreaterThan(10)
+        expect(wire, `${interval} ${adjust}`).toEqual(direct)
+      }
+    }
+    const [forward] = await ask({ interval: 'D', adjust: 'forward', limit: 200 })
+    expect(forward).toHaveLength(raw.length)
+    // 模拟深主板 2026-06-15 除权：那之前的前复权价都比不复权的低，之后的一样。
+    const exDay = Date.UTC(2026, 5, 15)
+    forward.forEach((bar, index) =>
+      bar.time < exDay ? expect(bar.close).toBeLessThan(raw[index].close) : expect(bar).toEqual(raw[index]),
+    )
+    const sent = h.transport.frames.up.filter((text) => text.includes('"bars.get"')).map((text) => JSON.parse(text))
+    expect(sent.filter((frame) => frame.params.adjust === undefined)).toHaveLength(1)
+    expect(sent.filter((frame) => frame.params.adjust === 'forward')).toHaveLength(3)
+    // none 和不写一样：线上不带。
+    await remote.feed.getBars({ symbol: SIM_EX_RIGHTS, interval: 'D', adjust: 'none', limit: 5, signal: signal() })
+    expect(
+      JSON.parse(h.transport.frames.up.filter((text) => text.includes('"bars.get"')).at(-1)!).params,
+    ).not.toHaveProperty('adjust')
+  })
+
+  it('不支持复权的数据源（能力里没写 adjust）：要前、后复权服务拒绝，不回不复权的柱；none 照常', async () => {
+    const h = createHarness({ adjust: false })
+    const forward = await call(h, 'bars.get', {
+      source: 'sim',
+      symbol: SIM_EX_RIGHTS,
+      interval: 'D',
+      limit: 5,
+      adjust: 'forward',
+    })
+    expect(forward.error?.code).toBe('unsupported')
+    expect(forward.data).toEqual([])
+    const subscribed = await call(h, 'bars.subscribe', {
+      source: 'sim',
+      symbol: SIM_EX_RIGHTS,
+      interval: 'D',
+      adjust: 'backward',
+    })
+    expect(subscribed.error?.code).toBe('unsupported')
+    const none = await call(h, 'bars.get', {
+      source: 'sim',
+      symbol: SIM_EX_RIGHTS,
+      interval: 'D',
+      limit: 5,
+      adjust: 'none',
+    })
+    expect(none.error).toBeUndefined()
   })
 
   it('逐笔（含成交前后的买一卖一）、强平、盘口历史、价位成交量都和直连相等', async () => {
@@ -244,6 +306,31 @@ describe('一致性：订阅', () => {
     h.clock.advance(5000)
     await h.transport.flush()
     expect(h.transport.frames.down).toHaveLength(before)
+  })
+})
+
+describe('一致性：复权的订阅（#460）', () => {
+  it('后复权的实时柱和直连逐项相等，按因子调过（不是不复权的）；订阅帧带着 adjust', async () => {
+    const h = createHarness()
+    const wire = collector<Bar>()
+    const direct = collector<Bar>()
+    const raw = collector<Bar>()
+    const request = { symbol: SIM_EX_RIGHTS, interval: 'D', adjust: 'backward' as const }
+    h.remote().feed.subscribeBars(request, wire.push, wire.status)
+    h.direct.feed.subscribeBars(request, direct.push, direct.status)
+    h.direct.feed.subscribeBars({ symbol: SIM_EX_RIGHTS, interval: 'D' }, raw.push, raw.status)
+    await h.transport.flush()
+    h.clock.advance(1000)
+    await h.transport.flush()
+    expect(direct.items.length).toBeGreaterThan(0)
+    expect(wire.items).toEqual(direct.items)
+    // 除权以后的柱：后复权 = 不复权 × 因子。
+    const [{ factor }] = simFactors(SIM_EX_RIGHTS)
+    expect(direct.items.map((bar) => bar.close)).toEqual(raw.items.map((bar) => bar.close * factor))
+    const subscribe = h.transport.frames.up
+      .map((text) => JSON.parse(text))
+      .find((frame) => frame.op === 'bars.subscribe')
+    expect(subscribe.params).toMatchObject({ adjust: 'backward' })
   })
 })
 
@@ -510,6 +597,10 @@ describe('帧不合法', () => {
     expect(
       (await call(h, 'bars.get', { source: 'sim', symbol: SIM1, interval: 'M1', limit: 1, extra: true })).error?.code,
     ).toBe('invalid_request')
+    // 复权只认三个值（#460）。
+    const bars = { source: 'sim', symbol: SIM1, interval: 'M1' }
+    expect((await call(h, 'bars.get', { ...bars, limit: 1, adjust: 'sideways' })).error?.code).toBe('invalid_request')
+    expect((await call(h, 'bars.subscribe', { ...bars, adjust: 'sideways' })).error?.code).toBe('invalid_request')
     expect((await call(h, 'bars.get', { source: 'nobody', symbol: SIM1, interval: 'M1', limit: 1 })).error?.code).toBe(
       'not_found',
     )
@@ -531,7 +622,7 @@ describe('帧不合法', () => {
 describe('数据集（query.get，#441）', () => {
   it('取表：直连和经线路逐项相等，参数传得过去', async () => {
     const h = createHarness()
-    expect(h.info.datasets?.map((spec) => spec.id)).toEqual(['sim.movers'])
+    expect(h.info.datasets?.map((spec) => spec.id)).toEqual(['sim.movers', 'crypto.tickers'])
     for (const params of [{}, { count: 2 }]) {
       const got = await h.remote().query!('sim.movers', params, signal())
       const want = await h.direct.query!('sim.movers', params, signal())

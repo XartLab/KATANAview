@@ -81,10 +81,15 @@ const intervalsSchema = z.union([
 ])
 export type Intervals = z.infer<typeof intervalsSchema>
 
+/** 复权方式（#460，同图表包 Datafeed 的 Adjust）：不复权、前复权、后复权。 */
+export const ADJUST_MODES = ['none', 'forward', 'backward'] as const
+
 const capabilitySchema = z.object({
   ok: z.boolean(),
   reason: reasonSchema.optional(),
   intervals: intervalsSchema.optional(),
+  /** 只在 bars 上：true 是能按比例口径给前、后复权的柱（bars.get / bars.subscribe 收 adjust）；不写就是不支持，前端不出复权开关。 */
+  adjust: z.boolean().optional(),
 })
 export type Capability = z.infer<typeof capabilitySchema>
 
@@ -140,6 +145,10 @@ export const hasCapability = (info: SourceInfo, id: CapabilityId): boolean => in
  * 是不是行情源（有 K 线）：声明了 bars，哪怕现在断着（disconnected）也算；没写 bars、或写明本来就没有（source_unsupported）的
  * 是只提供表格的数据源（只有数据集），前端不把它当行情源（不进品种路由，不让「有没有连上行情」变真）。
  */
+/** 这个数据源能不能给复权的 K 线（bars 能力在、并且声明了 adjust）。 */
+export const servesAdjusted = (info: SourceInfo): boolean =>
+  info.capabilities.bars?.ok === true && info.capabilities.bars.adjust === true
+
 export const servesBars = (info: SourceInfo): boolean => {
   const bars = info.capabilities.bars
   return bars !== undefined && (bars.ok || bars.reason?.code !== 'source_unsupported')
@@ -199,6 +208,8 @@ const limit = z
 
 const sourceShape = { source: text(64), replay: z.number().int().min(1).optional() }
 const historyShape = { ...sourceShape, symbol: text(64), start: finite.optional(), end: finite.optional(), limit }
+/** 复权：不写就是不复权。 */
+const adjustShape = { adjust: z.enum(ADJUST_MODES).optional() }
 const sinceTrade = z.object({ time: finite, id: z.string().max(128) }).strict()
 
 export type OpKind = 'request' | 'stream'
@@ -228,12 +239,14 @@ export const OPS = {
   'bars.get': {
     kind: 'request',
     capability: 'bars',
-    params: z.object({ ...historyShape, interval: text(32) }).strict(),
+    params: z.object({ ...historyShape, interval: text(32), ...adjustShape }).strict(),
   },
   'bars.subscribe': {
     kind: 'stream',
     capability: 'bars',
-    params: z.object({ ...sourceShape, symbol: text(64), interval: text(32), since: finite.optional() }).strict(),
+    params: z
+      .object({ ...sourceShape, symbol: text(64), interval: text(32), since: finite.optional(), ...adjustShape })
+      .strict(),
   },
   'trades.get': { kind: 'request', capability: 'trades', params: z.object(historyShape).strict() },
   'trades.subscribe': {

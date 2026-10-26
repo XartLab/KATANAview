@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import {
   attachDatafeed,
   createChart,
@@ -6,6 +7,7 @@ import {
   inferPrecision,
   previousDayClose,
   SERIES_TYPES,
+  type Adjust,
   type Bar,
   type BarTimeParts,
   type ButtonsMode,
@@ -63,7 +65,8 @@ import type { ChartStatus } from './trade-feed'
 import { TradeOverlay } from './TradeOverlay'
 import { TradePlus } from './TradePlus'
 import { isDaily } from './go-to-date'
-import { pinLeftEdge, rememberLeftEdge, takeLeftEdge } from './go-to'
+import { pinLeftEdge, rememberLeftEdge, setViewNote, takeLeftEdge } from './go-to'
+import { copyImage } from './copy-price'
 import { useLegendBox } from './legend-box'
 import { liveCharts } from './live-charts'
 import { useShowRange } from './use-show-range'
@@ -310,7 +313,13 @@ function readLegend(
  * 一个比较的品种接到图上要的：图上怎么画（CompareView）、取哪个周期、数据源（没认出品种、没连上时 null，那时只占位不取数）。
  * source 是数据源的 id，跟周期、品种、样式一起决定要不要重接。
  */
-export type CompareFeed = CompareView & { interval: string; source: string | null; feed: Datafeed | null }
+export type CompareFeed = CompareView & {
+  interval: string
+  source: string | null
+  feed: Datafeed | null
+  /** 复权方式（跟主图一样，比较品种的数据源不支持时是 none）。 */
+  adjust: Adjust
+}
 
 type CompareEntry = { key: string; series: SeriesApi; detach: (() => void) | null }
 
@@ -470,7 +479,7 @@ export function LiveChart({
     }
     for (const [id, entry] of entries) if (!wanted.has(id)) drop(id, entry)
     for (const compare of compares) {
-      const key = [compare.symbol, compare.style, compare.interval, compare.source].join('|')
+      const key = [compare.symbol, compare.style, compare.interval, compare.source, compare.adjust].join('|')
       const options = { color: compare.color, priceScaleId: compare.priceScaleId, visible: !compare.hidden }
       const entry = entries.get(compare.id)
       if (entry?.key === key) {
@@ -483,6 +492,7 @@ export function LiveChart({
         ? attachDatafeed(api, compare.feed, {
             symbol: compare.symbol,
             interval: compare.interval,
+            adjust: compare.adjust,
             series: added,
             onStatus: (status) => {
               compareStatus.current(compare.id, status)
@@ -728,6 +738,17 @@ export function saveScreenshot(ctx: PanelContext) {
   link.href = chart.screenshot().toDataURL('image/png')
   link.download = exportName(ctx, 'png')
   link.click()
+}
+
+/** 截图菜单的「复制图片」（照 TradingView 的 Copy image）：同一张 PNG 写进剪贴板，成没成都在图上提示一句。 */
+export function copyScreenshot(ctx: PanelContext) {
+  const chart = liveCharts.get(ctx.instance.id)
+  if (!chart) return
+  const id = ctx.instance.id
+  chart.screenshot().toBlob((blob) => {
+    if (!blob) return setViewNote(id, t`图片没复制：截图生成失败`)
+    void copyImage(blob).then((result) => setViewNote(id, result.ok ? t`图片已复制到剪贴板` : result.message))
+  }, 'image/png')
 }
 
 /**
