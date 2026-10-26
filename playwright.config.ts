@@ -68,6 +68,7 @@ const dpr1Only = [
   '**/service-feed.spec.ts',
   '**/okx-account.spec.ts',
   '**/binance.spec.ts',
+  '**/directory-partial-failure.spec.ts',
   '**/ashare.spec.ts',
   '**/training.spec.ts',
   '**/multi-window.spec.ts',

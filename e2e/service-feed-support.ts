@@ -81,6 +81,8 @@ export type PanelRequest = {
   peer?: { kind?: string; symbol?: string | null; settings?: Record<string, unknown> }
   /** 在主体上面画面板的工具条（回放按钮在上面；工具条要宽一点才放得下，给 width）。 */
   toolbar?: boolean
+  /** 面板请求打开品种搜索时真的挂出品种搜索对话框（测试台的 search=on）。 */
+  search?: boolean
   /** 面板大小，默认 560 × 320。 */
   width?: number
   height?: number
@@ -104,6 +106,7 @@ export async function openViaService(page: Page, endpoint: () => Endpoint | null
   if (request.paintWorker) params.set('paint', 'worker')
   if (request.peer) params.set('peer', JSON.stringify(request.peer))
   if (request.toolbar) params.set('toolbar', 'on')
+  if (request.search) params.set('search', 'on')
   await page.goto(`/panel.html?${params}`)
   await page.waitForFunction(() => window.panelHarness !== undefined)
 }
