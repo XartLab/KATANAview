@@ -28,6 +28,8 @@ import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/lib
 
 /** 个人偏好里最多存多少个自定义的周期。 */
 export const MAX_CUSTOM_INTERVALS = 60
+/** 命令搜索的「最近」最多记几项（照 TradingView Quick Search 的 Recent search）。 */
+export const MAX_QUICK_SEARCH_RECENTS = 8
 
 /**
  * 跨工作区、跟账户走的个人数据：指标收藏与最近使用、品种收藏、图表周期面板里折叠的节与自定义的周期、开着的数据源连接、Agent 连接、自选列表、
@@ -38,6 +40,8 @@ export type Prefs = {
   /** 收藏的资产（品种搜索里加星的，资产代码如 BTC）。 */
   symbolFavorites: string[]
   indicatorRecents: string[]
+  /** 命令搜索里最近选过的几项（条目 id，最新的在前，最多 MAX_QUICK_SEARCH_RECENTS 个；#697）。 */
+  quickSearchRecents: string[]
   /** 周期面板里折叠着的节（节的 id）。 */
   timeframeFolds: string[]
   /** 用户自定义的非时间柱周期（周期的存法，见 chart/timeframes.ts）。 */

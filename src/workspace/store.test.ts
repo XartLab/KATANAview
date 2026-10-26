@@ -516,6 +516,23 @@ describe('控制台状态', () => {
     expect(got).toHaveLength(2)
   })
 
+  it('命令搜索的「最近」：最新的在前、不重复、最多 8 项，跟着个人偏好存（#697）', () => {
+    const { storage, controller } = setup()
+    for (let n = 0; n < 10; n++) controller.rememberQuickSearch(`command:${n}`)
+    controller.rememberQuickSearch('command:5')
+    expect(controller.store.state.prefs.quickSearchRecents).toEqual([
+      'command:5',
+      'command:9',
+      'command:8',
+      'command:7',
+      'command:6',
+      'command:4',
+      'command:3',
+      'command:2',
+    ])
+    expect(createConsoleController(storage).store.state.prefs.quickSearchRecents).toHaveLength(8)
+  })
+
   it('副图的折叠与先后走 panelAction：layer 的 collapsed、moveLayer；最大化存在设置 maximizedPane 里', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
