@@ -1458,7 +1458,6 @@ msgstr "宽度（占框的 %）"
 msgid "对象树"
 msgstr "对象树"
 
-#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "对象树…"
 msgstr "对象树…"

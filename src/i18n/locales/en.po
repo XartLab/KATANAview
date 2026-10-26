@@ -1458,7 +1458,6 @@ msgstr "Width (% of box)"
 msgid "对象树"
 msgstr "Object tree"
 
-#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "对象树…"
 msgstr "Object tree…"

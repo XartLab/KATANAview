@@ -66,12 +66,11 @@ function setup(panel: string, list: Drawing[]) {
 }
 
 describe('画图那一节', () => {
-  it('从上到下：层次 对象树 ｜ 克隆 复制 ｜ 锁定 隐藏 删除 ｜ 绘图设置', () => {
+  it('从上到下：层次 ｜ 克隆 复制 ｜ 锁定 隐藏 删除 ｜ 绘图设置', () => {
     const { ctx } = setup('m1', [line('a')])
     const a = liveDrawings('m1')[0]
     expect(outline(drawingEntries(ctx, { clicked: a, selected: [a] }))).toEqual([
       '层次',
-      '对象树…',
       '——',
       '克隆',
       '复制',
@@ -101,7 +100,8 @@ describe('画图那一节', () => {
     const without = outline(contextEntries(ctx, base))
     const withDrawing = outline(contextEntries(ctx, { ...base, drawing: { clicked: a, selected: [] } }))
     expect(without).not.toContain('克隆')
-    expect(withDrawing.slice(0, 2)).toEqual(['层次', '对象树…'])
+    expect(withDrawing.slice(0, 1)).toEqual(['层次'])
+    expect(withDrawing.filter((label) => label === '对象树…')).toHaveLength(1)
     expect(withDrawing.slice(-without.length)).toEqual(without)
     expect(withDrawing[withDrawing.length - without.length - 1]).toBe('——')
   })
@@ -168,14 +168,13 @@ describe('画图那一节', () => {
     expect(item(sub(c, [c]), '置于底层').disabled).toBe(true)
   })
 
-  it('对象树…打开对象树；绘图设置…打开这个绘图的设置窗', () => {
+  it('绘图设置…打开这个绘图的设置窗；这一节不再放对象树…（图表菜单自己有）', () => {
     const { ctx, dialogs } = setup('m7', [line('a')])
     const a = liveDrawings('m7')[0]
     const entries = drawingEntries(ctx, { clicked: a, selected: [a] })
-    item(entries, '对象树…').onSelect()
-    expect(dialogs).toEqual(['objects'])
+    expect(outline(entries)).not.toContain('对象树…')
     expect(item(entries, '绘图设置…').disabled).toBeUndefined()
     item(entries, '绘图设置…').onSelect()
-    expect(dialogs).toEqual(['objects', 'drawingSettings'])
+    expect(dialogs).toEqual(['drawingSettings'])
   })
 })
