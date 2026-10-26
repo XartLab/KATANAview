@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# 密钥扫描（#769）：下载钉死版本的 gitleaks，校验 sha256，扫当前仓库的全部 git 历史（规则与放行见根目录 .gitleaks.toml）。
+# 密钥扫描（#769）：下载钉死版本的 gitleaks，校验 sha256，扫当前检出（HEAD）的全部 git 历史（规则与放行见根目录 .gitleaks.toml）。
 # CI 的门禁里跑一次（checkout 要 fetch-depth: 0，不然只扫到最新一个提交）；本地也能直接跑：bash scripts/ci/gitleaks.sh
 # 校验值抄自 gitleaks 发布页的 gitleaks_8.30.1_checksums.txt（2026-10-24 下载并核对）。
 set -euo pipefail
@@ -32,4 +32,6 @@ if [ ! -x "$bin" ]; then
   esac
 fi
 [ $# -eq 0 ] && set -- .
-exec "$bin" git --redact --no-banner "$@"
+# 只扫当前检出的历史（HEAD，PR 上是合并提交，含 PR 自己的全部提交与 main）：gitleaks 不给 --log-opts 时扫 git log --all，
+# CI 的 checkout 会把远端所有分支取下来，别的分支上的一处命中会让每个 PR 都红（2026-10-26 agent/629-a 上的一条就挡了全部 PR）。
+exec "$bin" git --redact --no-banner --log-opts=HEAD "$@"
