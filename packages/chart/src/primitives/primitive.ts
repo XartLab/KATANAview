@@ -33,6 +33,11 @@ export type PrimitiveScope = {
   column(index: number): number
   /** 这格价格轴的数字格式。 */
   format(value: number): string
+  /**
+   * 主图上叠加的指标（均线、布林带的上中下轨、VWAP 等线、阶梯、圆点）在第 index 根的价格值，隐藏的指标和空值（NaN、null）不算；
+   * 副图里的指标不在内（这一格不是主图时是空）。绘图的磁吸「吸附到指标」用它。
+   */
+  overlayValues(index: number): number[]
   /** 宿主的图例盖在这一格上的矩形（窗格内的 CSS 像素，左上角与右下角）；没有盖到这一格是 null。标注别压在它上面。 */
   legend: { left: number; top: number; right: number; bottom: number } | null
 }

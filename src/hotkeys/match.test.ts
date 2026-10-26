@@ -129,6 +129,14 @@ describe('按键匹配', () => {
     expect(matchHotkey(event({ key: '?', code: 'Slash', shiftKey: true }), ['chart'], 'windows')).toBe('chart.settings')
   })
 
+  it('Ctrl+/ 是全局的快捷键列表（macOS 上 ⌘/），不被图上的裸 / 抢走，裸 / 也不触发它（#698）', () => {
+    const slash = { key: '/', code: 'Slash' }
+    expect(matchHotkey(event({ ...slash, ctrlKey: true }), ['global', 'chart'], 'windows')).toBe('app.shortcuts')
+    expect(matchHotkey(event({ ...slash, metaKey: true }), ['global', 'chart'], 'mac')).toBe('app.shortcuts')
+    expect(matchHotkey(event({ ...slash, ctrlKey: true }), ['chart'], 'windows')).toBeNull()
+    expect(matchHotkey(event(slash), ['global', 'chart'], 'windows')).toBe('chart.indicators')
+  })
+
   it('一个动作可以有几个键：自选移除是 Delete 或 Backspace，行菜单是 Shift+F10 或菜单键', () => {
     expect(matchHotkey(event({ key: 'Delete', code: 'Delete' }), ['watchlist'], 'windows')).toBe('watchlist.remove')
     expect(matchHotkey(event({ key: 'Backspace', code: 'Backspace' }), ['watchlist'], 'windows')).toBe(
@@ -142,9 +150,14 @@ describe('按键匹配', () => {
     )
   })
 
-  it('只在给定的范围里找：表格的 Ctrl+C 在图表里不是动作', () => {
-    expect(matchHotkey(letter('c', { ctrlKey: true }), ['chart'], 'windows')).toBeNull()
-    expect(isHotkey(letter('c', { ctrlKey: true }), 'table.copy', 'windows')).toBe(true)
+  it('只在给定的范围里找：表格的 Ctrl+S 在图表里不是动作', () => {
+    expect(matchHotkey(letter('s', { ctrlKey: true }), ['chart'], 'windows')).toBeNull()
+    expect(isHotkey(letter('s', { ctrlKey: true }), 'table.save', 'windows')).toBe(true)
+  })
+
+  it('同一个 Ctrl+C，在图表里是复制绘图，在表格里是复制所选行', () => {
+    expect(matchHotkey(letter('c', { ctrlKey: true }), ['chart'], 'windows')).toBe('chart.copyDrawing')
+    expect(matchHotkey(letter('c', { ctrlKey: true }), ['table'], 'windows')).toBe('table.copy')
   })
 
   it('表里每个动作的每个默认键，在它自己的范围里都能认出自己（Windows 与 Mac）', () => {

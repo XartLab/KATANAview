@@ -1,4 +1,4 @@
 project: chart
 kind: Added
-body: "**Study marks can draw boxes and line segments.** A study's `marks` now take `rects`, a box spanning from one bar to another between two prices (or open to the right edge), with an optional fill, solid or dashed border and a label aligned left, centre or right that is shrunk to fit or left out when it cannot fit; and `segments`, a straight line between two bar-and-price points that can be dashed and extended to the right edge. Session boxes, supply and demand zones and trend lines can now be drawn from a study."
+body: "**`isAnchorable(kind)`.** Tells whether a drawing kind (text, pin, table) can be anchored to a fixed position on the pane with `toggleAnchored`, so a host can offer the option only where it works."
 time: 2026-10-26T12:00:00Z

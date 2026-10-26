@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
-import { createGateway } from '@katanaview/execution'
-import { createFakeReplayPort, rawPrint } from '@katanaview/execution/testing'
-import { createLedger, createMemoryPort, type Account, type AccountSource, type Order } from '@katanaview/ledger'
-import { T0 } from '@katanaview/ledger/testing'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { rawPrint } from '@katanaview/execution/testing'
+import type { Account, AccountSource, Order } from '@katanaview/ledger'
+import { START, tradingEnv, type TradingEnv } from '../../execution/test-env'
 import type { CloseLeg } from './position-book'
 import {
   asCloseRequest,
@@ -16,9 +15,13 @@ import {
   uniqueLegs,
 } from './position-close'
 
-// 仓位簿的平仓、反手、全平（#349）：每条仓位去哪（Gateway / 补录成交 / 灰着）的规则，和交给真 Gateway 之后台账里真的出现平仓单。
+// 仓位簿的平仓、反手、全平（#349）：每条仓位去哪（Gateway / 补录成交 / 灰着）的规则，和交给服务里的真网关之后台账（镜像）里真的出现平仓单。
 
 const BTC = 'BTCUSDT.P@binance'
+const opened: TradingEnv[] = []
+afterEach(() => {
+  for (const env of opened.splice(0)) env.dispose()
+})
 const account = (id: string, source: AccountSource, extra: Partial<Account> = {}): Account => ({
   id,
   name: `账户 ${id}`,
@@ -109,43 +112,29 @@ describe('能不能点', () => {
   })
 })
 
-describe('交给 Gateway', () => {
+describe('交给服务里的网关', () => {
   async function setup() {
-    let n = 0
-    const ledger = createLedger({
-      open: () => Promise.resolve(createMemoryPort()),
-      now: () => T0 + 86_400_000,
-      newId: () => `i${++n}`,
+    const env = await tradingEnv({
+      specs: {
+        [BTC]: { ref: BTC, kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '1', contractSize: '1', qtyStep: '0' },
+      },
     })
-    await ledger.ready
-    const fake = createFakeReplayPort()
-    const memory = new Map<string, string>()
-    const execution = createGateway({
-      ledger,
-      storage: { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value) },
-      replay: fake.port,
-      specFor: (ref) =>
-        ref === BTC
-          ? { ref, kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '1', contractSize: '1', qtyStep: '0' }
-          : null,
-    })
-    const start = T0 + 1000
-    fake.start(1, start)
-    const opened = execution.openReplayAccount({ name: '回放', currency: 'USDT', instrument: BTC })
-    if (!opened.ok) throw new Error(opened.message)
-    const id = opened.id!
-    execution.place({ account: id, instrument: BTC, side: 'buy', type: 'market', qty: '3' }, 'ui')
-    fake.feed(BTC, [rawPrint(start + 10, 100, 9)])
-    const orders = () => ledger.query({ kind: 'orders', account: id }) as Order[]
-    return { execution, fake, id, start, orders }
+    opened.push(env)
+    const id = await env.openReplay({ instrument: BTC })
+    await env.client.place({ account: id, instrument: BTC, side: 'buy', type: 'market', qty: '3' })
+    env.fake.feed(BTC, [rawPrint(START + 10, 100, 9)])
+    await env.settle()
+    const orders = () => env.ledger.query({ kind: 'orders', account: id }) as Order[]
+    return { execution: env.client, settle: env.settle, id, orders }
   }
 
   it('平仓：撤这个品种的挂单、市价卖出持仓那么多；账户不是活着的回放账户就不下', async () => {
-    const { execution, id, orders } = await setup()
-    execution.place({ account: id, instrument: BTC, side: 'sell', type: 'limit', qty: '1', price: '120' }, 'ui')
+    const { execution, id, orders, settle } = await setup()
+    await execution.place({ account: id, instrument: BTC, side: 'sell', type: 'limit', qty: '1', price: '120' })
     const real = new Map([[id, account(id, 'replay')]])
     const plans = planClose([leg(id, '3')], 'close', real, { accountId: id })
-    expect(runClose(execution, 'close', plans)).toMatchObject({ result: { ok: true }, sent: 1 })
+    expect(await runClose(execution, 'close', plans)).toMatchObject({ result: { ok: true }, sent: 1 })
+    await settle()
     expect(orders().map((order) => `${order.side}/${order.type}/${order.state}/${order.qty}`)).toEqual([
       'buy/market/filled/3',
       'sell/limit/canceled/1',
@@ -153,18 +142,23 @@ describe('交给 Gateway', () => {
     ])
     // 回放账户不是活着的：计划是灰的，runClose 什么也不下
     const dead = planClose([leg(id, '3')], 'close', real, { accountId: null })
-    expect(runClose(execution, 'close', dead)).toMatchObject({ sent: 0 })
+    expect(await runClose(execution, 'close', dead)).toMatchObject({ sent: 0 })
     expect(orders()).toHaveLength(3)
   })
 
-  it('反手：市价反向两倍；锁上时被拒，台账里什么也没多', async () => {
-    const { execution, id, orders } = await setup()
+  it('反手：市价反向两倍；锁上时被拒（反手会开出反向的仓），台账里什么也没多', async () => {
+    const { execution, id, orders, settle } = await setup()
     const plans = planClose([leg(id, '3')], 'reverse', new Map([[id, account(id, 'replay')]]), { accountId: id })
-    execution.setLocked(true)
-    expect(runClose(execution, 'reverse', plans)).toMatchObject({ result: { ok: false, code: 'locked' }, sent: 0 })
+    await execution.setLocked(true)
+    expect(await runClose(execution, 'reverse', plans)).toMatchObject({
+      result: { ok: false, code: 'locked' },
+      sent: 0,
+    })
+    await settle()
     expect(orders()).toHaveLength(1)
-    execution.setLocked(false)
-    expect(runClose(execution, 'reverse', plans)).toMatchObject({ result: { ok: true }, sent: 1 })
+    await execution.setLocked(false)
+    expect(await runClose(execution, 'reverse', plans)).toMatchObject({ result: { ok: true }, sent: 1 })
+    await settle()
     expect(orders().at(-1)).toMatchObject({ side: 'sell', type: 'market', qty: '6' })
   })
 

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Brush, highlighter, polyline, path and ghost feed in the drawing toolbar.** The Shapes group now starts with the brush and the highlighter: pick one and drag with the button held to draw freehand. Path and polyline are in the same group; click to add each point and double-click to finish (a polyline also closes when you click back on its first point). Ghost feed sits in the Forecasting group and works the same way. The hint over the chart now says how each tool is placed."
+time: 2026-10-26T10:10:00Z
