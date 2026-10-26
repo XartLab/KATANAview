@@ -14,6 +14,7 @@ import {
   WORKSPACE_STORAGE_KEY,
   type StoragePort,
 } from './model'
+import { draftFor, takeDraft } from '../panels/kit/ask-agent'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
@@ -118,6 +119,46 @@ describe('控制台状态', () => {
     expect(controller.showPanel('riskManager')).toEqual({ ok: true })
     expect(widgets().filter((widget) => widget.kind === 'riskManager')).toHaveLength(1)
     expect(controller.showPanel('nope')).toEqual({ ok: false, message: '没有这种面板' })
+  })
+
+  it('问 Agent（#786）：没有对话面板就加一个；有文字时新开会话并把文字留给它；没有文字只打开、不动会话', () => {
+    const { controller, workspaceId } = setup()
+    const chats = () =>
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((pane) => pane.widgets)
+        .filter((widget) => widget.kind === 'aliceSession')
+
+    expect(controller.askAgent('[图表] x')).toEqual({ ok: true })
+    expect(chats()).toHaveLength(1)
+    const chat = chats()[0].id
+    expect(draftFor(chat)?.text).toBe('[图表] x')
+
+    // 对话面板里已经有一个会话：再问，会话键清空（新开会话），新文字替换没取走的旧文字，不再加面板。
+    controller.panelAction(chat, {
+      type: 'set',
+      key: 'session',
+      value: '{"agent":"sim","wsId":"sim","sessionId":"sim-1"}',
+    })
+    expect(controller.askAgent('[交易] y')).toEqual({ ok: true })
+    expect(chats()).toHaveLength(1)
+    expect(chats()[0].config.settings.session ?? '').toBe('')
+    expect(draftFor(chat)?.text).toBe('[交易] y')
+
+    // 没有文字：只打开（已有就切过去），会话和输入框的草稿都不动。
+    controller.panelAction(chat, {
+      type: 'set',
+      key: 'session',
+      value: '{"agent":"sim","wsId":"sim","sessionId":"sim-2"}',
+    })
+    takeDraft(chat, draftFor(chat)!.id)
+    controller.addWidget(workspaceId, 'p1', 'logs')
+    expect(controller.askAgent(null)).toEqual({ ok: true })
+    expect(chats()).toHaveLength(1)
+    expect(chats()[0].config.settings.session).toContain('sim-2')
+    expect(draftFor(chat)).toBeNull()
+    const pane = controller.activeWorkspace().layout.panes.find((item) => item.widgets.some((w) => w.id === chat))!
+    expect(pane.widgets[pane.activeWidgetIndex].id).toBe(chat)
   })
 
   it('拒绝未知面板类型与损坏存档', () => {

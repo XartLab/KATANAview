@@ -107,6 +107,7 @@ describe('画图那一节', () => {
       chart: { resetView: () => {} },
       copy: () => {},
       addAlert: () => {},
+      ask: () => {},
       exportData: () => {},
     }
     const without = outline(contextEntries(ctx, base))

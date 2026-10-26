@@ -78,6 +78,12 @@ describe('撞车', () => {
     ])
   })
 
+  it('「当前聚焦的面板」的键在每一类面板里都起作用：改成图表、表格已有的键就撞', () => {
+    expect(hotkeyConflicts('agent.ask', ['Mod+C']).map((def) => def.id)).toEqual(['chart.copyDrawing', 'table.copy'])
+    expect(hotkeyConflicts('chart.resetView', ['Mod+I']).map((def) => def.id)).toEqual(['agent.ask'])
+    expect(hotkeyConflicts('agent.ask', ['Mod+I'])).toEqual([])
+  })
+
   it('按改过的键算：别人的键改走了就不撞，改来的就撞', () => {
     const bindings: HotkeyBindings = { 'chart.goToDate': ['Alt+Y'] }
     expect(hotkeyConflicts('chart.resetView', ['Alt+G'], bindings)).toEqual([])
