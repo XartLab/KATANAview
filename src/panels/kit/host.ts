@@ -16,9 +16,10 @@ import type { SoundSettings } from './alert-sound'
 import type { DrawingToolAction, DrawingToolPrefs } from './drawing-tools'
 import type { AlertAction, AlertBook } from './alerts'
 import type { LinkBus } from './link-bus'
-import type { ActionResult, PanelAction, PanelInstance, Settings } from './types'
+import type { ActionResult, DrawingSync, PanelAction, PanelInstance, Settings } from './types'
 import type { TargetAction, TargetPortfolio } from './targets'
 import type { Watchlist, WatchlistAction } from './watchlists'
+import type { Screen, ScreenAction } from './screens'
 import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
 
 // 面板向宿主（工作区）要的东西只有这些：读跨工作区的个人偏好、切换指标收藏、改自选列表与告警；告警面板还要看见并开关
@@ -71,6 +72,8 @@ export type Prefs = {
   scripts: SavedScript[]
   /** 画图工具的个人设置（#1039）：颜色面板里加的自定义颜色。 */
   drawingTools: DrawingToolPrefs
+  /** 筛选方案（#705）：筛选器的「方案」菜单里存的条件、列与排序。 */
+  screens: Screen[]
 }
 
 /** 面板看得到的工作区：每个工作区里有哪些面板、存着的回放会话（只读；会话的修改走 panelAction 的 replaySession）。 */
@@ -78,6 +81,7 @@ export type HostWorkspaces = {
   workspaces: readonly {
     id: string
     name: string
+    drawingSync?: Exclude<DrawingSync, 'off'>
     layout: { panes: readonly { widgets: readonly PanelInstance[] }[] }
     replay?: ReplaySave | null
   }[]
@@ -91,6 +95,8 @@ export type PanelHost = {
   removeReplayTemplate: (name: string) => void
   /** 我的脚本的唯一修改入口：存（同一份脚本不重复存）、改名、删；存的结果 id 是那份脚本。 */
   scriptLibraryAction: (action: ScriptLibraryAction) => ActionResult
+  /** 筛选方案的唯一修改入口：另存为、保存、改名、复制、删；另存为与复制的结果 id 是新的那份。 */
+  screenAction: (action: ScreenAction) => ActionResult
   /** 开关一键交易（全局唯一，只有界面能改，Agent 改不了）。 */
   setOneTap: (on: boolean) => void
   /** 连上 / 断开一个数据源（连接窗的开关，也是图表空态「一键连接」的入口）。 */

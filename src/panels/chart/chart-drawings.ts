@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Drawing, DrawingLayer, DrawingStyle, NewDrawing } from '@katanaview/chart'
+import { isAnchorable, type Drawing, type DrawingLayer, type DrawingStyle, type NewDrawing } from '@katanaview/chart'
 import { cloneAsNew, copyDrawings, hasClipboardDrawing, pasteAllAsNew } from './drawing-clipboard'
 
 // 图上的绘图（#156）：每张图一个绘图层（引擎的 drawingLayer），快捷键（Esc、Delete）和对象树经这里找到它。
@@ -199,4 +199,18 @@ export function reorderDrawings(panel: string, ids: readonly string[], dir: Draw
 /** 设置窗改一个绘图（点、样式、文字、名字、可见性、种类整个换）：按 id 换进绘图层、记下来。图没挂绘图层或绘图没了什么也不做。 */
 export function updateDrawing(panel: string, next: Drawing): void {
   replaceDrawings(panel, (list) => list.map((d) => (d.id === next.id ? next : d)))
+}
+
+/** 「锚定到窗格」只对可锚定的种类出现（名单在图表引擎）；多选时有一个不可锚定的就不出现。 */
+export function canAnchor(list: readonly Drawing[]): boolean {
+  return list.length > 0 && list.every((d) => isAnchorable(d.kind))
+}
+
+/** 一批绘图一起锚定 / 取消锚定（引擎的 toggleAnchored 逐个切换，状态已经对的跳过）；改动经绘图层的 onChange 存进工作区。 */
+export function setAnchored(panel: string, ids: readonly string[], on: boolean): void {
+  const layer = drawingLayers.get(panel)
+  if (!layer) return
+  for (const d of layer.drawings()) {
+    if (ids.includes(d.id) && (d.anchored !== undefined) !== on) layer.toggleAnchored(d.id)
+  }
 }

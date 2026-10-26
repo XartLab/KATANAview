@@ -9,14 +9,15 @@
 // 4. 模板菜单（保存、套用、恢复默认、删除）照 OpenTrader，见 TemplatesMenu；
 // 5. 多选（#693）：选中几个就对几个一起改，照 TradingView；只显示选中的全都有的按钮（颜色按钮按「图标 + 标题」对上），读值不一致读作 mixed；
 //    模板和设置只管单个，多选时不出现；锁定、隐藏、删除作用在整个选中；
-//    不做的：告警入口、同步模式；克隆、复制、层次、锚定、表格插列行属于 T3、T6（设置的齿轮是 T5 加的）；
-// 6. 更多菜单只放现有的操作：锁定、隐藏、删除、对象树；锁定的绘图不能删（跟 Delete 键、对象树一致），OpenTrader 允许。
+//    不做的：告警入口、同步模式；克隆、复制、层次、表格插列行属于 T3、T6（设置的齿轮是 T5 加的）；
+// 6. 更多菜单只放现有的操作：锁定、隐藏、锚定到窗格（#689，只对文字、图钉、表格出现）、删除、对象树；锁定的绘图不能删（跟 Delete 键、对象树一致），OpenTrader 允许。
 
 import { Menu } from '@base-ui/react/menu'
 import { factoryStyleFor, type Drawing, type DrawingStyle } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import {
+  Anchor,
   Baseline,
   Ellipsis,
   Eye,
@@ -35,7 +36,15 @@ import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { patchDrawings, patchStyle, removeDrawings, selectedDrawingKey, subscribeDrawings } from './chart-drawings'
+import {
+  canAnchor,
+  patchDrawings,
+  patchStyle,
+  removeDrawings,
+  selectedDrawingKey,
+  setAnchored,
+  subscribeDrawings,
+} from './chart-drawings'
 import type { DrawingTemplate } from '../kit/drawing-tools'
 import { ColorPopover } from './ColorPopover'
 import { HIGHLIGHTER_WIDTHS, LINE_STYLE_DASH } from './drawing-style-options'
@@ -198,9 +207,21 @@ function Bar({ ctx, drawings }: { ctx: PanelContext; drawings: readonly Drawing[
   const toggleLocked = () => patchDrawings(panel, ids, { locked: !locked })
   const toggleHidden = () => patchDrawings(panel, ids, { hidden: !hidden })
   const remove = () => removeDrawings(panel, ids)
+  const anchored = drawings.every((item) => item.anchored !== undefined)
   const moreEntries: MenuEntry[] = [
     { type: 'item', label: locked ? t`解锁` : t`锁定`, icon: locked ? <LockOpen /> : <Lock />, onSelect: toggleLocked },
     { type: 'item', label: hidden ? t`显示` : t`隐藏`, icon: hidden ? <Eye /> : <EyeOff />, onSelect: toggleHidden },
+    ...(canAnchor(drawings)
+      ? [
+          {
+            type: 'item',
+            label: t`锚定到窗格`,
+            icon: <Anchor />,
+            checked: anchored,
+            onSelect: () => setAnchored(panel, ids, !anchored),
+          } satisfies MenuEntry,
+        ]
+      : []),
     { type: 'item', label: t`删除`, icon: <Trash2 />, disabled: locked, onSelect: remove },
     { type: 'separator' },
     { type: 'item', label: t`对象树…`, icon: <ListTree />, onSelect: () => ctx.openPanelDialog('objects') },

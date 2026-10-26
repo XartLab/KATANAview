@@ -108,7 +108,13 @@ export type TemplateBook = { items: Record<string, TemplateSnapshot>; defaultNam
 export type TemplateLibrary = Record<string, TemplateBook>
 
 /** 联动组内除品种外还同步什么（OpenMarket Sync）；工作区级开关。 */
-export type SyncFlag = 'interval' | 'crosshair' | 'time' | 'drawings'
+export type SyncFlag = 'interval' | 'crosshair' | 'time'
+
+/**
+ * 画图同步（照 TradingView 绘图栏的 Sync drawings，#694）：off 是画图只属于这张图；layout 是同一布局（工作区）里同品种的图共用；
+ * global 是所有开了全局同步的布局里同品种的图共用。跟联动组无关（TradingView 也不看组）。
+ */
+export type DrawingSync = 'off' | 'layout' | 'global'
 
 export type PanelInstance = {
   id: string
@@ -148,6 +154,11 @@ export type PanelAction =
   | { type: 'moveLayer'; id: string; to: number }
   | { type: 'clearLayers' }
   | { type: 'sync'; flag: SyncFlag; value: boolean }
+  /** 当前工作区的画图同步方式（开同步时把范围内同品种的图的画图合到一起）。 */
+  | { type: 'drawingSync'; mode: DrawingSync }
+  /** 撤销 / 重做这个面板的上一步（画图、指标、设置的改动；换品种、周期不进历史，#696）。 */
+  | { type: 'undo' }
+  | { type: 'redo' }
   /** 行情回放的会话（跟着工作区存，#251）：退出回放时存下，null 是清掉（继续了、跳回实时了、开了新的一段）。 */
   | { type: 'replaySession'; session: ReplaySave | null }
   /**
@@ -179,6 +190,10 @@ export type PanelContext = {
   market: MarketScope
   /** 当前工作区的联动同步开关。 */
   sync: Record<SyncFlag, boolean>
+  /** 当前工作区的画图同步方式。 */
+  drawingSync: DrawingSync
+  /** 这个面板能不能撤销、重做（#696）。 */
+  history: { undo: boolean; redo: boolean }
   dispatch: (action: PanelAction) => ActionResult
   /** 打开设置栏（已经开着就切到那一页，不会关）：可指定一页（页签 id / 图层 id）。右键菜单、图例的双击这类「去改某一项」用它。 */
   openSettings: (target?: string) => void
