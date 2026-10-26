@@ -61,6 +61,7 @@ import {
   Waves,
   Waypoints,
   type LucideIcon,
+  ZoomIn,
 } from 'lucide-react'
 import { findOverlaySpec, type DrawingKind } from '@katanaview/chart'
 import type { HotkeyId } from '../../hotkeys/hotkey-table'
@@ -78,6 +79,8 @@ export type DrawingTool = {
   name: string
   kind?: DrawingKind
   readonly hotkey?: string
+  /** 快捷键表里的动作（有快捷键的工具才有），提示框按它现读键。 */
+  action?: HotkeyId
   section?: string
   icon?: LucideIcon
 }
@@ -94,6 +97,7 @@ const keyed = (
   name,
   kind,
   icon,
+  action,
   get hotkey() {
     return hotkeyKeys(action)
   },
@@ -323,6 +327,8 @@ export const MEASURE_GROUP: DrawingGroup = {
     { id: 'price-range', name: '价格范围', kind: 'price-range', icon: MoveHorizontal },
     { id: 'date-range', name: '日期范围', kind: 'date-range', icon: CalendarRange },
     { id: 'measure', name: '测量', kind: 'date-and-price-range' },
+    // 框选放大（#687，照 TradingView 绘图栏的 Zoom In）：不是绘图，拿着它时图表盖一层 ZoomBox。
+    { id: 'zoom-in', name: '框选放大', icon: ZoomIn },
   ],
 }
 

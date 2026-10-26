@@ -30,7 +30,9 @@ async function openWorkspace(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: '连接模拟行情' }).click()
   await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.kc-wl-row').first()).toBeVisible()
+  // 默认工作区（账户首屏，#492）里自选是图表后面的页签，不在首屏：这里等账户和运行中心画上。
+  await expect(page.getByRole('region', { name: /^账户/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: /^运行中心/ })).toBeVisible()
 }
 
 /** 注入间距后，逐个悬停被截断的元素；返回仍没有全文途径的那些。 */

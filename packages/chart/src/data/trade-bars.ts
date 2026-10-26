@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { PRICE_VOLUME, type Bar } from '../model/types'
+import { PRICE_VOLUME, SPREAD, type Bar } from '../model/types'
 import type { Trade } from './datafeed'
 
 // 逐笔建柱（#101）：时间柱与六种非时间柱，每根柱同时累出价位明细与柱内 Delta 的高低。足迹、集群统计、成交量分布、
@@ -103,6 +103,8 @@ type Forming = {
   maxDelta: number
   minDelta: number
   cells: Map<number, Cell>
+  /** 按成交前买一卖一分的段，平铺（见 Spreads）。 */
+  spreads: number[]
   /** 价格型柱：第一根出来之前这根不进 bars（攒着的成交都算进第一根）。别的柱总是 true。 */
   shown: boolean
   /** Point & figure：一格的高度（最小价位数），画 X / O 要用。 */
@@ -352,6 +354,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
     volume: bar.volume,
     buyVolume: bar.buy,
     priceVolumes: priceVolumes(bar.cells),
+    ...(bar.spreads.length === 0 ? {} : { spreads: Float64Array.from(bar.spreads) }),
     maxDelta: bar.maxDelta,
     minDelta: bar.minDelta,
     lastTime: bar.last,
@@ -378,6 +381,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
     maxDelta: -Infinity,
     minDelta: Infinity,
     cells: new Map(),
+    spreads: [],
     shown: shape === null && rule.type !== 'lineBreak',
   })
 
@@ -390,6 +394,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
   const copy = (bar: Forming): Forming => ({
     ...bar,
     cells: new Map([...bar.cells].map(([tick, cell]) => [tick, { ...cell }])),
+    spreads: [...bar.spreads],
   })
   /** 价格型柱：这一根的开高低收就是线（列）本身，不是成交价。 */
   const applyLine = (bar: Forming, line: Line) => {
@@ -428,6 +433,21 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
     }
     bar.maxDelta = Math.max(bar.maxDelta, bar.delta)
     bar.minDelta = Math.min(bar.minDelta, bar.delta)
+    addSpread(bar, trade)
+  }
+
+  /** 价差分段（照 ATAS Spread Volumes）：买一或卖一跟上一段不同就开新段，主动买记在卖一、主动卖记在买一。 */
+  const addSpread = (bar: Forming, trade: Trade) => {
+    const quote = trade.before
+    if (!quote || trade.side === 'unknown') return
+    // ATAS 的 TradeDirection.Between：价格在买一卖一中间的那笔不算。
+    if (trade.price > quote.bid && trade.price < quote.ask) return
+    const spreads = bar.spreads
+    const at = spreads.length - SPREAD.stride
+    if (at < 0 || spreads[at + SPREAD.bid] !== quote.bid || spreads[at + SPREAD.ask] !== quote.ask)
+      spreads.push(quote.bid, quote.ask, 0, 0)
+    const last = spreads.length - SPREAD.stride
+    spreads[last + (trade.side === 'buy' ? SPREAD.buyVolume : SPREAD.sellVolume)] += trade.amount
   }
 
   /** Renko：这一笔之后够几块砖就收几块；第一块是正在形成的那根（带着成交），其余是空砖。 */

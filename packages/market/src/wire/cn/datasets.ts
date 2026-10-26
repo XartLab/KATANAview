@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DatasetDefinition } from '../dataset.ts'
+import { CN_CHANGES } from './changes.ts'
+import { CN_BOARDS, CN_BREADTH } from './boards.ts'
 import { CN_DERIVED } from './derived.ts'
 import { CN_ADJUST_FACTORS, CN_INDICES, CN_SNAPSHOT } from './market.ts'
 import { CN_DRAGON_TIGER_DATASETS } from './dragon-tiger.ts'
@@ -15,4 +17,7 @@ export const CN_DATASETS: readonly DatasetDefinition[] = [
   CN_SNAPSHOT,
   CN_INDICES,
   CN_ADJUST_FACTORS,
+  CN_CHANGES,
+  CN_BOARDS,
+  CN_BREADTH,
 ]

@@ -264,6 +264,10 @@
   cursor: pointer;
   transition: background-color 0.12s;
 }
+.k-sel[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .k-sel:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
@@ -670,6 +674,12 @@
 .k-lcd.tone-down .v {
   color: var(--pnl-down);
 }
+.k-lcd.tone-accent .v {
+  color: var(--signal-orange);
+}
+.k-lcd.tone-warn .v {
+  color: var(--signal-amber);
+}
 .k-lcd.is-empty .v {
   color: var(--ink-300);
 }
@@ -1075,6 +1085,18 @@
   flex: 1;
 }
 
+/* 禁用按钮外包的一层（Tooltip）：提示挂在它上面，按钮本身不接指针，悬停落到这一层 */
+.k-tip-trigger {
+  display: inline-flex;
+}
+.k-tip-trigger > :disabled {
+  pointer-events: none;
+}
+/* 提示框的定位层：盖在面板与菜单之上（菜单 50），不接指针（提示不挡下面的按钮） */
+.k-tip-positioner {
+  z-index: 60;
+  pointer-events: none;
+}
 /* Overlays · Tooltip：照 OpenMarket q-tooltip。6px 10px · 圆角 6 · 最深底 + 细边 · 0 2 10 阴影；快捷键浅色方块 */
 .k-tip {
   display: inline-flex;
