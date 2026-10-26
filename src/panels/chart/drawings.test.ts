@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { findOverlaySpec } from '@katanaview/chart'
-import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, placementHint, toolIcon } from './drawings'
+import {
+  ALL_DRAWING_TOOLS,
+  CURSOR_GROUP,
+  DRAWING_GROUPS,
+  MEASURE_GROUP,
+  placementHint,
+  toolIcon,
+  type DrawingTool,
+} from './drawings'
 
 // 绘图栏的清单（#1037）：每个有 kind 的工具都是引擎里有的种类，id 不重复，一个 kind 只出现一次，
 // 手绘（按住画）与变长折线（双击结束）只许是画笔、荧光笔、折线、路径、Ghost feed 这五种（#1056）；文字、图片、表格由 #1038 的行内编辑框与对话框接，只许在「文本」组里。
@@ -66,11 +76,35 @@ describe('绘图栏清单', () => {
     )
   })
 
-  it('同一组里小节连在一起，每个工具都有图标', () => {
+  it('同一组里小节连在一起', () => {
     for (const group of [...DRAWING_GROUPS, MEASURE_GROUP]) {
       const titles = group.tools.map((tool) => tool.section).filter((title, at, all) => title !== all[at - 1])
       expect(new Set(titles).size, group.id).toBe(titles.length)
-      for (const tool of group.tools) expect(toolIcon(tool.id), tool.id).toBeTruthy()
     }
+  })
+})
+
+// 每个工具一个自己的图标（#721）：浮层、收藏条、组按钮都按工具画图标，两个工具共用一个就分不出来。
+// 组件相同（含 lucide 的别名，别名就是同一个组件）和画出来一样（自己画的图形撞了）都算重复。
+describe('绘图工具的图标', () => {
+  const tools = [...CURSOR_GROUP.tools, ...ALL_DRAWING_TOOLS]
+  const drawn = (id: string) => renderToStaticMarkup(createElement(toolIcon(id))).replace(/ class="[^"]*"/, '')
+
+  it('每个工具都有图标，toolIcon 给的就是它自己的', () => {
+    for (const tool of tools) {
+      expect(tool.icon, tool.id).toBeTruthy()
+      expect(toolIcon(tool.id), tool.id).toBe(tool.icon)
+    }
+  })
+
+  it('任意两个工具的图标组件不同，画出来的图形也不同', () => {
+    // 按 key 分堆，返回撞在一起的工具 id（应为空）。
+    const clashes = (key: (tool: DrawingTool) => unknown) => {
+      const piles = new Map<unknown, string[]>()
+      for (const tool of tools) piles.set(key(tool), [...(piles.get(key(tool)) ?? []), tool.id])
+      return [...piles.values()].filter((ids) => ids.length > 1)
+    }
+    expect(clashes((tool) => tool.icon)).toEqual([])
+    expect(clashes((tool) => drawn(tool.id))).toEqual([])
   })
 })
