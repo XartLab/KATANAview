@@ -9,7 +9,7 @@ import { wrapExternal } from './external-text'
 
 // Agent 读数据集（#713）：和分析组件的 query 取的是同一份（本机服务登记的数据集，按「数据集来源」里选的来源，#450）。
 // 每个数据集带 trust（connections/agent-trust.ts）：platform 的原样给行；external 的（新闻、经济日历、网页……）
-// 整张表写成文本、用分隔包起来交出去（external-text.ts），并且本轮之后的改动一律先问（gate.ts）。
+// 整张表写成文本、用分隔包起来交出去（external-text.ts），并且之后的改动一律先问（gate.ts）。
 
 export type AgentDataset = {
   id: string

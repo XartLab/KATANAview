@@ -2545,10 +2545,6 @@ msgstr "Fills in this trade"
 msgid "本笔成交表"
 msgstr "Fills in this trade table"
 
-#: src/shell/use-external-reason.ts
-msgid "本轮读过外部内容：{names}"
-msgstr "Read external content this turn: {names}"
-
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "杠杆"
 msgstr "Leverage"
@@ -3779,6 +3775,10 @@ msgstr "Could not read this image"
 #: src/panels/chart/chart-summary.ts
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 msgstr "Readout mode. Left and right arrows step one bar at a time; Home, End, Page Up and Page Down jump; Escape leaves"
+
+#: src/shell/use-external-reason.ts
+msgid "读过外部内容：{names}"
+msgstr "Read external content: {names}"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx

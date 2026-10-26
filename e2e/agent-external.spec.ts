@@ -3,15 +3,15 @@ import { expect, test, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 import { emptyWorkspaceState, serializeWorkspaceState } from '../src/workspace/model'
 
-// 读过外部内容的一轮，改动一律先问（#713）在完整界面里：Agent 的「改面板」「改自选」都设成「允许」，它这一轮读了新闻，
-// 再加面板 → 不是直接加进存档，而是试穿，试穿条写着「本轮读过外部内容：新闻」；改自选 → 进待确认，卡片上写同一句。
-// 换一个 session（新的一轮）再加面板，照原来的「允许」直接做。断言用户看到的与存档里的。
+// 读过外部内容，改动一律先问（#713）在完整界面里：Agent 的「改面板」「改自选」都设成「允许」，它读了新闻，
+// 再加面板 → 不是直接加进存档，而是试穿，试穿条写着「读过外部内容：新闻」；改自选 → 进待确认，卡片上写同一句。
+// 换一个 session 重连也清不掉；刷新页面以后再加面板，照原来的「允许」直接做。断言用户看到的与存档里的。
 test.use({ baseURL: APP_ORIGIN })
 test.setTimeout(60_000)
 
 const ARCHIVE_KEY = 'katana.console.workspace.v1'
 const PREFS_KEY = 'katana.console.prefs.v1'
-const REASON = '本轮读过外部内容：新闻'
+const REASON = '读过外部内容：新闻'
 
 test.beforeEach(async ({ context }) => {
   await context.addInitScript(
@@ -50,7 +50,7 @@ async function open(page: Page) {
 
 test('agent-external-read-asks-first', async ({ page }) => {
   await open(page)
-  // 照文档跑脚本的 Agent：每段脚本重新 connect，同一个 session 是同一轮。
+  // 照文档跑脚本的 Agent：每段脚本重新 connect。
   const read = await page.evaluate(() =>
     window.katana!.connect({ kind: 'script', name: 'e2e', session: 'turn-1' }).dataset('news.items'),
   )
@@ -67,7 +67,7 @@ test('agent-external-read-asks-first', async ({ page }) => {
   await expect(page.locator('.kc-pane').getByText('试穿', { exact: true })).toBeVisible()
   expect(await savedKinds(page)).toEqual([])
 
-  // 改自选：设的是「允许」，这一轮读过新闻，进待确认，卡片上写原因；自选里还没有。
+  // 改自选：设的是「允许」，读过新闻，进待确认，卡片上写原因；自选里还没有。
   const queued = await page.evaluate(() =>
     window
       .katana!.connect({ kind: 'script', name: 'e2e', session: 'turn-1' })
@@ -81,9 +81,19 @@ test('agent-external-read-asks-first', async ({ page }) => {
   await expect(card.getByText(REASON, { exact: true })).toBeVisible()
   await page.getByRole('button', { name: '完成' }).click()
 
-  // 还原试穿；新的一轮（换 session）没读外部内容：照「允许」直接加，没有试穿条。
+  // 还原试穿；同名换个 session 重连（注入的文字可能让 Agent 这么做）：照样先试穿。
   await bar.getByRole('button', { name: '还原' }).click()
   await expect(bar).toBeHidden()
+  const again = await page.evaluate(() =>
+    window.katana!.connect({ kind: 'script', name: 'e2e', session: 'turn-2' }).addPanel('chart'),
+  )
+  expect(again).toMatchObject({ ok: true, status: 'trial' })
+  await bar.getByRole('button', { name: '还原' }).click()
+  await expect(bar).toBeHidden()
+
+  // 刷新页面以后标记没了：照「允许」直接加，没有试穿条。
+  await page.reload()
+  await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
   const direct = await page.evaluate(() =>
     window.katana!.connect({ kind: 'script', name: 'e2e', session: 'turn-2' }).addPanel('chart'),
   )

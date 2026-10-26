@@ -5,7 +5,7 @@ import { msg } from '@lingui/core/macro'
 // Agent 读到的东西可信吗（#713）：数据集与 Agent 的读调用都标一个 trust。
 // - platform：平台自己的数据（行情、台账、界面状态），里面没有别人写给 Agent 看的话；
 // - external：外部文字（新闻、经济日历、网页、用户导入或别人分享的工具定义），里面的话可能夹带指令（prompt injection）。
-// 本轮读过 external 的 Agent，剩下的改动一律先问（agent/gate.ts）。判定由 KATANA 自己定，不信数据源的自报：
+// 读过 external 的 Agent，之后的改动一律先问（agent/gate.ts）。判定由 KATANA 自己定，不信数据源的自报：
 // 下面这张表按数据集编号登记；表里没有的（新接的、自定义的）一律按 external 算，宁可多问一次。
 // 纯数据与纯函数，不碰存储、不碰界面；名字给待确认卡片与试穿条写原因用。
 

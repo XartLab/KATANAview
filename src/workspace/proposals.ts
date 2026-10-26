@@ -31,7 +31,7 @@ export type PendingItem = {
   detail: unknown
   /** Agent 写的理由。 */
   note: string
-  /** 本轮读过的外部内容（数据集编号，#713）：有就是因为它才进待确认的，卡片上写出原因。 */
+  /** Agent 读过的外部内容（数据集编号，#713）：有就是因为它才进待确认的，卡片上写出原因。 */
   external?: string[]
   submittedAt: number
   state: 'pending' | 'accepted' | 'rejected'
@@ -65,7 +65,7 @@ export type ProposalInput = {
   summary: string
   detail: unknown
   note?: string
-  /** 本轮读过的外部内容（#713）。 */
+  /** Agent 读过的外部内容（#713）。 */
   external?: string[]
   /** 人接受时执行：返回执行的结果。 */
   run: () => ActionResult

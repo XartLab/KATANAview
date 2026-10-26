@@ -92,7 +92,7 @@ export type OpContext = {
 
 /**
  * 读到的东西可信吗（#713，connections/agent-trust.ts）：platform，或 external 并写明读的是哪一份（数据集编号）。
- * gate.ts 据此记「本轮读过外部内容」。
+ * gate.ts 据此记「读过外部内容」。
  */
 export type ReadTrust = { trust: 'platform' } | { trust: 'external'; source: string }
 export const PLATFORM: ReadTrust = { trust: 'platform' }
@@ -311,7 +311,7 @@ export const OPS = {
   }),
   /** 价格告警（跟账户走）与触发记录。 */
   alerts: read('state', PLATFORM, ({ controller }) => structuredClone(controller.store.state.prefs.alerts)),
-  /** 本机服务提供的数据集（#713）：编号、名字、字段、参数、trust。external 的读了以后，本轮剩下的改动一律先问。 */
+  /** 本机服务提供的数据集（#713）：编号、名字、字段、参数、trust。external 的读了以后，这个 Agent 之后的改动一律先问（到刷新页面为止）。 */
   datasets: read('state', PLATFORM, () => listDatasets()),
   /** 取一张数据集的表；external 的整张表包在分隔里给（content），platform 的给 rows。调用就算读过，不管取没取到。 */
   dataset: read(

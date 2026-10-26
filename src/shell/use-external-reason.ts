@@ -4,7 +4,7 @@ import { externalSourceName } from '../connections/agent-trust'
 import { knownDataset } from '../connections/sources'
 
 /**
- * 为什么这次先问（#713）：Agent 本轮读过外部内容，写成「本轮读过外部内容：新闻」，给待确认卡片与试穿条用。
+ * 为什么这次先问（#713）：Agent 读过外部内容，写成「读过外部内容：新闻」，给待确认卡片与试穿条用。
  * 没读过（或没有记录）是 null。名字照 connections/agent-trust.ts 登记的；没登记的用服务报的名字，再没有就是编号。
  */
 export function useExternalReason(ids: readonly string[] | undefined): string | null {
@@ -13,5 +13,5 @@ export function useExternalReason(ids: readonly string[] | undefined): string | 
   const names = ids
     .map((id) => externalSourceName(i18n, id, knownDataset(id)?.spec.name))
     .join(t({ message: '、', context: '列举' }))
-  return t`本轮读过外部内容：${names}`
+  return t`读过外部内容：${names}`
 }

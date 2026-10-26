@@ -30,35 +30,34 @@ import {
 //    「先问」：改当前工作区的面板先试穿（决策记录 0037：画出来、不进存档，人接受才存，还原回原样）；
 //    别的进待确认队列（订单、台账补录用自己的待确认），人在界面里接受后才执行；允许：执行；
 // 4. 执行和被拒、被排队都记一条来源 agent 的日志。
-// 5. 本轮读过外部内容（#713）：读到 trust 为 external 的（新闻等，ops.ts 的 ReadTrust）就记下来，本轮剩下的改动不管权限设成什么，
+// 5. 读过外部内容（#713）：读到 trust 为 external 的（新闻等，ops.ts 的 ReadTrust）就记下来，这个 Agent 之后的改动（到刷新页面为止）不管权限设成什么，
 //    一律按「先问」走（改面板试穿，别的进待确认），卡片和试穿条上写出读过哪些。拒绝照旧是拒绝。
 // 控制器的写入口只出现在 ops.ts 的 run 里，只有这里调 run。
 
-// 「一轮」怎么认（#713）：KATANA 这边没有轮次的概念。window.katana 上只有 Agent 自报的身份（kind、name 与 session，见 bridge.ts）；
-// 对话的轮次（OpenAlice 的「两句用户的话之间算一轮」，panels/alice-session/chat-items.ts 照它的 web-presentation.ts 写）
-// 只在 Agent 那边，经 window.katana 的调用不带它，也没有请求编号。现有边界里最窄、又不会被 Agent 每次重连清掉的是它报的 session：
-// - 同一个 Agent（kind:name）同一个 session 算一轮；connect 时报了另一个 session，就是新的一轮，标记从头记。
-// - 不能按句柄（一次 connect）算：照文档在页面里跑脚本的 Agent 常常每段脚本都重新 connect（e2e 也是），按句柄算等于读完新闻
-//   换个句柄就能直接改。
-// - 不报 session 的 Agent，整页（刷新以前）都算同一轮：宁可多问。
-// 标记只在内存里，跟着控制器走（同一页面里重连的句柄共用），刷新就没了。等 Agent 经本机服务的 MCP（#451）来、请求里带轮次时，换成它。
-const MAX_TURNS = 200
-const turnsOf = new WeakMap<ConsoleController, Map<string, Set<string>>>()
+// 标记记多久（#713）：按 Agent（kind:name）记，刷新页面才清。不按对话轮次、不按 session：
+// - KATANA 这边没有轮次。对话的轮次（OpenAlice 的「两句用户的话之间算一轮」，panels/alice-session/chat-items.ts）只在 Agent 那边，
+//   经 window.katana 的调用不带它，也没有请求编号。
+// - session 是 Agent 自报的：注入的文字只要让 Agent 换个 session 重连就能清掉标记，而授权档按 kind:name 原样还在，正好是要防的绕法。
+//   换名字绕不过去：新名字的写权限默认全拒。
+// - 按句柄（一次 connect）更不行：照文档在页面里跑脚本的 Agent 常常每段脚本都重新 connect。
+// 所以宁可多问。标记只在内存里，跟着控制器走（同一页面里重连的句柄共用）。等 Agent 经本机服务的 MCP（#451）来、请求里带由 KATANA 认的轮次时再细分。
+const MAX_AGENTS = 200
+const readsOf = new WeakMap<ConsoleController, Map<string, Set<string>>>()
 
-function turnFor(controller: ConsoleController, turn: string): Set<string> {
-  let turns = turnsOf.get(controller)
-  if (!turns) turnsOf.set(controller, (turns = new Map()))
-  let read = turns.get(turn)
+function readsFor(controller: ConsoleController, agent: string): Set<string> {
+  let agents = readsOf.get(controller)
+  if (!agents) readsOf.set(controller, (agents = new Map()))
+  let read = agents.get(agent)
   if (!read) {
-    // 最多记这么多轮：最早的那轮丢掉（插入顺序就是先后）。
-    if (turns.size >= MAX_TURNS) turns.delete(turns.keys().next().value!)
-    turns.set(turn, (read = new Set()))
+    // 最多记这么多个 Agent：最早的那个丢掉（插入顺序就是先后）。登记的 Agent 本身有上限，正常到不了。
+    if (agents.size >= MAX_AGENTS) agents.delete(agents.keys().next().value!)
+    agents.set(agent, (read = new Set()))
   }
   return read
 }
 
 /** 追加在给 Agent 的回话里：为什么这次没有直接做。 */
-const FORCED = '（本轮读过外部内容，改动一律先问）'
+const FORCED = '（读过外部内容，刷新页面以前改动一律先问）'
 
 /** 读被拒。写被拒返回 Refused，读没有地方放这个结果，所以抛。 */
 export class AgentDenied extends Error {
@@ -103,8 +102,8 @@ export function createGate(controller: ConsoleController) {
     const identity: AgentIdentity = checked
     const key = agentKey(identity)
     const since = log.lastId()
-    // 这一轮读过的外部内容（数据集编号）：同一个 Agent、同一个 session 的句柄共用一份。
-    const externalRead = turnFor(controller, `${key}\u0000${identity.session ?? ''}`)
+    // 这个 Agent 读过的外部内容（数据集编号）：同一个 kind:name 的句柄共用一份，换 session 不清。
+    const externalRead = readsFor(controller, key)
     if (!controller.registerAgent(identity)) throw new Error('已登记的 Agent 太多了，先在「连接」里删掉不用的')
 
     const record = (target: AgentLogTarget, result: ActionResult, extra: { approved?: true; trial?: true } = {}) => {
@@ -155,7 +154,7 @@ export function createGate(controller: ConsoleController) {
       if (!writeSpec) {
         const readSpec = spec as ReadSpec<unknown[], unknown>
         const trust = typeof readSpec.trust === 'function' ? readSpec.trust(...args) : readSpec.trust
-        // 调用就记，不等取到：结果可能是异步的，取没取到都不让它这一轮直接改。
+        // 调用就记，不等取到：结果可能是异步的，取没取到都不让它再直接改。
         if (trust.trust === 'external') externalRead.add(trust.source)
         return run(ctx, ...args)
       }
