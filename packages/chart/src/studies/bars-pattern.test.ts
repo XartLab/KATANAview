@@ -143,4 +143,12 @@ describe('K 线形态（照 ATAS BarsPattern.cs）', () => {
     // A 的相邻档差 1.5、2，最小 1.5：整根 5 ÷ 1.5 ≈ 3.33 格
     expect(painted({ minHeightOn: true, minHeight: 3.3, maxHeightOn: true, maxHeight: 3.4 }, [A], 0)).toEqual([0])
   })
+
+  it('大价格、小价位：恰在高度上下限上的柱不被浮点误差挤出去', () => {
+    const big = (low: number, high: number): Bar => ({ time: 0, open: low, high, low, close: high, volume: 1 })
+    expect(
+      painted({ maxHeightOn: true, maxHeight: 6, minHeightOn: true, minHeight: 6 }, [big(100000.01, 100000.07)], 0.01),
+    ).toEqual([0])
+    expect(painted({ minHeightOn: true, minHeight: 1 }, [big(100000.001, 100000.002)], 0.001)).toEqual([0])
+  })
 })

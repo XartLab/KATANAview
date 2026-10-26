@@ -20,6 +20,12 @@ const BLUE = '#3c86d8'
 /** 浮点误差：价差除以最小价位后的比较留一点余地，整数格的边界上不被舍入误差挤出去。 */
 const EPS = 1e-9
 
+/**
+ * 价差是几格：大价格减小价格再除以小价位，误差会到 1e-8 格（100000.01 到 100000.07、价位 0.01 算出 6.0000000012），
+ * 比 EPS 大，恰在边界的柱会被挤出去；按百万分之一格取整，舍掉这层误差，不足一格的真实差别照样保留。
+ */
+const ticks = (span: number, tick: number) => Math.round((span / tick) * 1e6) / 1e6
+
 type Pair = { key: string; label: string; float?: boolean }
 
 const DIRECTIONS = [
@@ -143,9 +149,9 @@ export function barsPattern(bars: readonly Bar[], inputs: StudyInputs, env?: Stu
     }
     if (heightOn) {
       if (tick <= 0) return null
-      if (!within((bar.high - bar.low) / tick, 'minHeight', 'maxHeight')) return null
-      if (!within((top - bottom) / tick, 'minBody', 'maxBody')) return null
-      if (!within(Math.max(bar.high - top, bottom - bar.low) / tick, 'minWick', 'maxWick')) return null
+      if (!within(ticks(bar.high - bar.low, tick), 'minHeight', 'maxHeight')) return null
+      if (!within(ticks(top - bottom, tick), 'minBody', 'maxBody')) return null
+      if (!within(ticks(Math.max(bar.high - top, bottom - bar.low), tick), 'minWick', 'maxWick')) return null
     }
     return color
   })
