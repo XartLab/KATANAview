@@ -26,6 +26,7 @@ import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import {
   addLayer,
+  MAX_DRAWINGS_BYTES,
   moveColumn,
   moveLayer,
   moveTool,
@@ -122,7 +123,6 @@ import {
   updateWidgetsOfKind,
   type ConsoleWorkspace,
   type DockSide,
-  MAX_DRAWINGS_BYTES,
   type PaneId,
   type StoragePort,
   type SyncFlags,

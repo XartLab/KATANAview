@@ -13,7 +13,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Panels（面板、终端与小组件） | 78 | 33 | 25 | 15 | 5 | 0 |
-| 2. Charting（图表） | 70 | 6 | 29 | 22 | 12 | 1 |
+| 2. Charting（图表） | 70 | 6 | 35 | 16 | 12 | 1 |
 | 3. Workspace（工作区、布局、同步、快捷键） | 21 | 5 | 9 | 7 | 0 | 0 |
 | 4. Alerts and notifications（告警与通知） | 16 | 5 | 2 | 9 | 0 | 0 |
 | 5. Trading（交易） | 9 | 0 | 1 | 1 | 7 | 0 |
@@ -24,7 +24,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
 | 11. wrun 示例库（Cookbook）与图上输出 | 100 | 4 | 13 | 28 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 4 | 9 | 4 | 0 |
-| **合计** | **414** | **60** | **88** | **156** | **104** | **6** |
+| **合计** | **414** | **60** | **94** | **150** | **104** | **6** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -199,23 +199,23 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C40 | 库导航 | 排序过滤搜索（kScore/Name/Recent；收藏/官方/社区/自己；缩写搜索 "rsi" "vrvp"；Shift+点加到所有图） | 部分 | 分类 chip、只看收藏、中英文名与 id 搜索（"rsi" 中，"vrvp" 不中）（`searchIndicators`）；没有排序方式、Shift+点加到所有图 | [#780] | https://openmarket.xyz/learn/indicators |
 | C41 | 指标名额（slots） | 数据类指标名额（热力、足迹、社区脚本占名额；Free 3、Plus 10） | 没有 | 不限名额。建议不做：开源无分级 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/indicators |
 | C42 | Legend | 图例行（每系列一行；悬停实时值；齿轮设置、眼睛隐藏、叉号移除） | 有 | 主图例品种行 OHLC / 涨跌 / 量 + 比较品种 + 指标各一行，副图图例在副图左上；悬停出设置、显示 / 隐藏、移除（`ChartBody.tsx` Legend） | — | https://openmarket.xyz/learn/indicators ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
-| C43 | Drawing tools：Lines, Channels and Pitchforks（17） | 画线组 1/9（趋势线、射线、水平/垂直/十字线、平行线、回归、通道、各种叉子） | 没有 | 有入口：绘图栏有趋势线、趋势角、水平线、水平射线、垂直线、十字线、通道 7 个按钮（`drawings.ts`），选中后只提示「有图表数据后可绘制」；叉子类没有 | [#680] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C44 | Fibonacci and Gann（15） | 画线组 2/9（斐波那契 11 种、江恩 4 种） | 没有 | 有入口：斐波那契回撤、扩展、扇形 3 个按钮，画不了；江恩没有 | [#684] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C45 | Chart Patterns, Elliott Waves and Cycles（14） | 画线组 3/9（谐波形态、艾略特、周期线） | 没有 | 有入口：艾略特波浪 1 个按钮，画不了 | [#686] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C46 | Forecasting, Volume-Based and Ranges（12） | 画线组 4/9（多空仓位、预测、锚定 VWAP、FRVP、价格/日期区间、测量等） | 没有 | 有入口：多头 / 空头仓位、锚定 VWAP、区间轮廓与 TPO、标尺、测量等按钮，画不了 | [#833] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C43 | Drawing tools：Lines, Channels and Pitchforks（17） | 画线组 1/9（趋势线、射线、水平/垂直/十字线、平行线、回归、通道、各种叉子） | 部分 | 绘图栏「线条 · 通道」17 个都能画（线条 9、通道 4、干草叉 4，`drawings.ts`）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C44 | Fibonacci and Gann（15） | 画线组 2/9（斐波那契 11 种、江恩 4 种） | 部分 | 绘图栏「斐波那契」15 个都能画（斐波那契 11、江恩 4）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C45 | Chart Patterns, Elliott Waves and Cycles（14） | 画线组 3/9（谐波形态、艾略特、周期线） | 部分 | 绘图栏「形态 · 艾略特」14 个都能画（形态 6、艾略特 5、周期 3）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C46 | Forecasting, Volume-Based and Ranges（12） | 画线组 4/9（多空仓位、预测、锚定 VWAP、FRVP、价格/日期区间、测量等） | 部分 | 多头 / 空头仓位、仓位预测、K 线形态、扇区、锚定 VWAP、固定范围与锚定成交量分布、价格范围、日期范围、测量能画；幽灵行情（变长）没接；「区间轮廓与 TPO」「动态 POC」「CVD 相关性」「ZigZag TPO」「标尺」仍是只有入口，画不了；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#833] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C47 | Freehand（3） | 画线组 5/9（Brush、Highlighter、Path） | 没有 | 有入口：画笔 1 个按钮，画不了 | [#688] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C48 | Shapes and Curves（9） | 画线组 6/9（矩形、旋转矩形、椭圆、圆、三角、折线、弧、曲线） | 没有 | 有入口：矩形、椭圆、三角形 3 个按钮，画不了 | [#688] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C49 | Arrows（17） | 画线组 7/9（箭头标记与风格化箭头） | 没有 | 无 | [#690] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C48 | Shapes and Curves（9） | 画线组 6/9（矩形、旋转矩形、椭圆、圆、三角、折线、弧、曲线） | 部分 | 矩形、旋转矩形、圆、椭圆、三角形、弧、曲线、双曲线 8 个能画；折线、路径（变长）没接；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#688] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C49 | Arrows（17） | 画线组 7/9（箭头标记与风格化箭头） | 部分 | 箭头、箭头标记、上 / 下箭头标 4 个能画（另有上 / 下箭头标记）；风格化箭头、左右箭头标没有；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#690] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C50 | Text, Notes and Labels（10） | 画线组 8/9（文本、便签、标注、价格标签、图片等） | 没有 | 有入口：文本 1 个按钮，画不了 | [#689] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C51 | Emoji（2） | 画线组 9/9（Emoji 与 Icon 标签） | 没有 | 无 | [#690] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C52 | 启用工具 / 锁定工具 | 选工具方式（组按钮、长按展开、super search；双击锁定直到 Esc、右键或换工具） | 没有 | 有入口：组按钮悬停展开、单击用上次的、双击常驻、Esc 取消都在（`ChartBody.tsx` GroupButton），但选中后画不了；无 super search | [#691] | https://openmarket.xyz/learn/charting/drawing-tools ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
+| C52 | 启用工具 / 锁定工具 | 选工具方式（组按钮、长按展开、super search；双击锁定直到 Esc、右键或换工具） | 没有 | 有入口：组按钮悬停展开、单击用上次的、双击常驻、Esc 取消都在（`ChartBody.tsx` GroupButton），选中后能按点数在图上画；无 super search | [#691] | https://openmarket.xyz/learn/charting/drawing-tools ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
 | C53 | 编辑操作 | 画线编辑（Shift 吸附角度；方向键微移；多选；Ctrl+拖复制；全部可撤销） | 没有 | 无画线 | [#693] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C54 | Magnet | 磁吸（off / weak / strong；Ctrl/Cmd 临时反转；跨图与刷新保持） | 部分 | 绘图栏磁吸三档菜单（设置 › 绘图「磁吸」）：十字线读它，吸到开高低收；没有画线可吸，没有 Ctrl/Cmd 临时反转 | [#840] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C55 | Favorites strip | 常用工具条（浮层点星加入；可拖动；侧栏开关；满了滚动；右键隐藏） | 没有 | 有入口：工具菜单点星、收藏条显示与开关都在（`FavoritesStrip`），但工具画不了；不能拖动 | [#912] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C55 | Favorites strip | 常用工具条（浮层点星加入；可拖动；侧栏开关；满了滚动；右键隐藏） | 没有 | 有入口：工具菜单点星、收藏条显示与开关都在（`FavoritesStrip`），工具能画；不能拖动 | [#912] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C56 | Quick bar | 选中后的快捷条（颜色、线宽、线型、锁定、齿轮、删除；样式沿用） | 没有 | 无 | [#874] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C57 | Per-tool settings | 单工具设置（文字；Fibonacci 24 档；线样式；仓位工具账户与风险；重置） | 没有 | 无 | [#692] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C58 | 画线保存 / 隐藏 / 全锁 | 持久化与侧栏开关（按品种自动保存；眼睛隐藏画线或指标；锁冻结全部画线） | 部分 | 隐藏指标能用（`hideIndicators` 在 `ChartBody.tsx` 读）；隐藏画线、锁定全部只有入口；画线保存无从谈起 | [#691] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C59 | 画线快捷键 | 画线热键（Alt+字母选工具；Shift+拖 Measure；删除、复制粘贴、撤销重做；Ctrl/Cmd+Alt+H 隐藏；方向键微移；可改键） | 没有 | 有入口：Alt+H/J/C/F/W、Alt+Shift+R 能选中工具但画不了（Alt+T、Alt+V 让给了足迹内容）；Ctrl+Alt+H 能隐藏指标；其余没有，不能改键 | [#698] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C59 | 画线快捷键 | 画线热键（Alt+字母选工具；Shift+拖 Measure；删除、复制粘贴、撤销重做；Ctrl/Cmd+Alt+H 隐藏；方向键微移；可改键） | 没有 | 有入口：Alt+H/J/C/F/W、Alt+Shift+R 能选中工具并画出（Alt+T、Alt+V 让给了足迹内容）；Ctrl+Alt+H 能隐藏指标；其余没有，不能改键 | [#698] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C60 | Dark / Light | 明暗模式（日月按钮、Profile、移动端 Appearance、super search；浅色需账号） | 没有 | 只有深色 | [#875] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | C61 | Color themes（8） | 配色主题（8 套；按浏览器语言选起始；改背景、K 线、指标色板、盘口色；实时重绘） | 没有 | 无全局主题；Heatmap 有 15 套色板、市场深度有 2 个主题，只作用于各自面板 | [#875] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | C62 | Advanced Settings → Main → Style | 单图配色覆盖（右键 Settings 或图例齿轮；背景、K 线、量色、网格 4 种；重置） | 有 | 设置「样式」页：背景（纯色 / 渐变）、上涨 / 下跌实体边框影线、上涨 / 下跌成交量颜色、网格 4 种，每节「重置」；网格颜色与透明度在设置 › 画布；品种图例行悬停出齿轮，点开这张图的设置栏 | — | https://openmarket.xyz/learn/charting/themes-and-appearance |

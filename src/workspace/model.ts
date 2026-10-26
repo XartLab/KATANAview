@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { decodeReplaySave, type ReplaySave } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
-import { emptyConfig, isLayer } from '../panels/kit/config'
+import { emptyConfig, isLayer, MAX_DRAWINGS_BYTES } from '../panels/kit/config'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import type { PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
@@ -24,8 +24,6 @@ export const MAX_PANES = 16
 const MAX_WIDGETS_PER_PANE = 8
 const MAX_PINNED = 6
 const MAX_CONFIG_BYTES = 100_000
-/** 一个面板全部品种的绘图存档上限（localStorage 整个才 5MB 左右）。 */
-export const MAX_DRAWINGS_BYTES = 300_000
 
 export type PaneId = string
 export type DockSide = 'center' | 'left' | 'right' | 'top' | 'bottom'

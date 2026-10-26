@@ -63,8 +63,11 @@ export type DrawingLayerOptions = {
   timeZone(): string
   /** 选中的图形变了（点选、加选、拖动时选中、删除、Esc）：宿主的编辑条跟着它。 */
   onSelect?(ids: readonly string[]): void
-  /** 文字类工具落点之后、或双击了文字类图形：宿主在 screen（窗格内 CSS 像素）处开编辑框，编辑完调 setText。 */
-  onTextEdit?(drawing: Drawing, screen: Pt): void
+  /**
+   * 文字类工具落点之后、或双击了文字类图形：宿主在 screen（窗格内 CSS 像素）处开编辑框，编辑完调 setText。
+   * created 是刚落下的新图形（真）还是双击已有的（假）：新图形取消、留空时宿主要把它删掉，不留空图形。
+   */
+  onTextEdit?(drawing: Drawing, screen: Pt, created: boolean): void
   /** 单击了已选中表格的一格：宿主在 box（窗格内 CSS 像素）处开单元格编辑框，编辑完调 setTableCellText，关了调 endTableEdit。 */
   onTableEdit?(
     drawing: Drawing,
@@ -124,6 +127,8 @@ export type DrawingLayer = ChartPrimitive & {
   /** 选中表格的界面状态（活动格、编辑框开没开、悬停的行列边）。 */
   tableState(): TableUi | null
   setTableCellText(id: string, cell: TableCellRef, text: string): void
+  /** 把表格的某一格设为活动格并请宿主开编辑框（Tab / Shift+Tab 换格用）；表格要是选中的。 */
+  openTableCell(id: string, cell: TableCellRef): void
   /** 单元格编辑框关了（活动格保留）。 */
   endTableEdit(): void
   tableOp(id: string, op: TableOp): void
@@ -271,7 +276,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       const id = add(placed)
       if (!sticky) setSelection([id])
       const drawing = get(id)
-      if (drawing && textAt) options.onTextEdit?.(drawing, textAt)
+      if (drawing && textAt) options.onTextEdit?.(drawing, textAt, true)
     }
     afterPlacement()
   }
@@ -682,7 +687,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       if (spec) return false
       const hit = hitTopmost(point)
       if (hit && findOverlaySpec(hit.drawing.kind)?.textEditable) {
-        options.onTextEdit?.(hit.drawing, textAnchor(hit.drawing, hit.pts))
+        options.onTextEdit?.(hit.drawing, textAnchor(hit.drawing, hit.pts), false)
         return true
       }
       return false
@@ -744,6 +749,10 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       const drawing = get(id)
       if (drawing?.kind !== 'table') return
       update({ ...drawing, style: { ...drawing.style, ...tableWithText(drawing.style, cell, text) } } as Drawing)
+    },
+    openTableCell(id, cell) {
+      const drawing = get(id)
+      if (drawing?.kind === 'table' && isSelected(id)) openCell(drawing, cell)
     },
     endTableEdit() {
       if (tableUi) tableUi = { ...tableUi, editing: false }

@@ -10,8 +10,8 @@ describe('drawingInterval', () => {
     expect(frame('H1')).toBe('60')
     expect(frame('H4')).toBe('240')
     expect(frame('S15')).toBe('15S')
-    expect(frame('D1')).toBe('1D')
-    expect(frame('W1')).toBe('1W')
+    expect(frame('D')).toBe('1D')
+    expect(frame('W')).toBe('1W')
     expect(frame('MN3')).toBe('3M')
   })
 

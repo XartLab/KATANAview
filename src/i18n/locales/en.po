@@ -46,6 +46,16 @@ msgstr "{0} strategies"
 msgid "{0} 个输出"
 msgstr "{0} outputs"
 
+#. placeholder {0}: decimals[1]
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "{0} 位小数"
+msgstr "{0} decimals"
+
+#. placeholder {0}: title(line, i)
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "{0} 的线"
+msgstr "{0} line"
+
 #. placeholder {0}: output.title
 #: src/analysis/script/study.ts
 msgid "{0} 的颜色"
@@ -184,6 +194,18 @@ msgstr "{label} time"
 msgid "{name}：{0}"
 msgstr "{name}: {0}"
 
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "{name}：从"
+msgstr "{name}: from"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "{name}：到"
+msgstr "{name}: to"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "{name}：止"
+msgstr "{name}: end"
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "{name}：正在取行情…"
 msgstr "{name}: loading market data…"
@@ -193,9 +215,25 @@ msgstr "{name}: loading market data…"
 msgid "{name}：涨跌幅 {0}%"
 msgstr "{name}: price limit {0}%"
 
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "{name}：起"
+msgstr "{name}: start"
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "{percent} 偏宽"
 msgstr "{percent} wide range"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "{rowName} 的字号"
+msgstr "{rowName} font size"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "{rowName} 的线"
+msgstr "{rowName} line"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "{rowName} 的颜色"
+msgstr "{rowName} color"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
@@ -208,6 +246,11 @@ msgstr "{time} filled at {last}"
 #: src/shell/alert-notify.ts
 msgid "{time} 成交 {last} · {note}"
 msgstr "{time} filled at {last} · {note}"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+#: src/panels/chart/drawing-settings/VwapBandRows.tsx
+msgid "{title} 的线"
+msgstr "{title} line"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "{used} 笔复盘在用"
@@ -254,6 +297,26 @@ msgstr "New name for “{0}”"
 msgid "「{name}」（{scope}）"
 msgstr "\"{name}\" ({scope})"
 
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "#{n}（K 线序号）"
+msgstr "#{n} (bar index)"
+
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "#{n}（价格、K 线序号）"
+msgstr "#{n} (price, bar index)"
+
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "#{n}（价格）"
+msgstr "#{n} (price)"
+
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "#{n}（垂直位置 %、K 线序号）"
+msgstr "#{n} (vertical position %, bar index)"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "1 位小数"
+msgstr "1 decimal"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "10 秒后收起"
 msgstr "Closes after 10 seconds"
@@ -286,6 +349,15 @@ msgstr "The id {detail} belongs to a built-in data source; pick another"
 msgid "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
 msgstr "inputs must be a list of at most {MAX_INPUTS} parameters"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "JPG、PNG 或 WEBP，2MB 以内"
+msgstr "JPG, PNG or WEBP, max 2MB"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "K 线数"
+msgstr "Bars"
+
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name must be 1 to {MAX_NAME} characters"
@@ -305,6 +377,14 @@ msgstr "outputs must have 1 to {MAX_OUTPUTS} entries"
 #: src/analysis/script/definition.ts
 msgid "overlay 要是 true 或 false"
 msgstr "overlay must be true or false"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "Range"
+msgstr "Range"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "Schiff"
+msgstr "Schiff"
 
 #: src/analysis/script/definition.ts
 msgid "source 要是脚本的源码"
@@ -331,6 +411,10 @@ msgstr "Token saved"
 msgid "Token（可选）"
 msgstr "Token (optional)"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "VWAP"
+msgstr "VWAP"
+
 #: src/connections/custom-sources.ts
 msgid "YAML 写得不对：{detail}"
 msgstr "The YAML is invalid: {detail}"
@@ -343,21 +427,94 @@ msgstr "Stays until you click × or Close all"
 msgid "一笔交易是从空仓开仓、到回到空仓的一个来回（加仓减仓都算在这一笔里）。台账里有了成交就会列在这里；到「成交」页看已有的成交。"
 msgstr "A trade is one round trip from flat back to flat; adding to or reducing the position stays inside the same trade. Trades appear here once the ledger has fills. Open the Executions page to see the fills already there."
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "上"
+msgstr "Upper"
+
 #: src/ui/DateTimeInput.tsx
 msgid "上个月"
 msgstr "Previous month"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "上偏差"
+msgstr "Upper deviation"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "上标签"
+msgstr "Upper label"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+msgid "上涨蜡烛的颜色"
+msgstr "Up candle color"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+msgid "上涨边框的颜色"
+msgstr "Up border color"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "上涨量"
+msgstr "Up volume"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "上游没取到"
 msgstr "The upstream returned nothing usable"
 
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "上轨"
+msgstr "Upper band"
+
+#. placeholder {0}: index + 1
+#: src/panels/chart/drawing-settings/VwapBandRows.tsx
+msgid "上轨 #{0}"
+msgstr "Upper band #{0}"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "下"
+msgstr "Lower"
+
 #: src/ui/DateTimeInput.tsx
 msgid "下个月"
 msgstr "Next month"
 
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "下偏差"
+msgstr "Lower deviation"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
 msgstr "Orders are only available in replay trading: start a replay on a chart, then start it in the Replay trading panel."
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "下标签"
+msgstr "Lower label"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+msgid "下跌蜡烛的颜色"
+msgstr "Down candle color"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+msgid "下跌边框的颜色"
+msgstr "Down border color"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "下跌量"
+msgstr "Down volume"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "下轨"
+msgstr "Lower band"
+
+#. placeholder {0}: index + 1
+#: src/panels/chart/drawing-settings/VwapBandRows.tsx
+msgid "下轨 #{0}"
+msgstr "Lower band #{0}"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "不延长"
+msgstr "Don't extend"
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
 #: src/analysis/script/definition.ts
@@ -384,9 +541,34 @@ msgstr "Opacity"
 msgid "不透明度百分比"
 msgstr "Opacity percent"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "中"
+msgstr "Middle"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "中点"
+msgstr "Midpoint"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "中级"
+msgstr "Intermediate"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "中线"
+msgstr "Middle line"
+
 #: src/panels/chart/object-rows.ts
 msgid "主图价格轴"
 msgstr "Main price scale"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "主要"
+msgstr "Primary"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "也可以把文件拖到这里"
+msgstr "Or drop a file here"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
@@ -442,13 +624,68 @@ msgstr "Started from an opening position: the entry price comes from the stateme
 msgid "代码：<0>{0}</0>"
 msgstr "Code: <0>{0}</0>"
 
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "价值区上涨"
+msgstr "Value area up"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "价值区下跌"
+msgstr "Value area down"
+
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "价值区成交量"
+msgstr "Value area volume"
+
 #: src/panels/dom/dom-summary.ts
 msgid "价差 {spread}"
 msgstr "Spread {spread}"
 
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "价格"
 msgstr "Price"
+
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "价格/K 线比"
+msgstr "Price / bar ratio"
+
+#: src/panels/chart/drawing-text.ts
+msgid "价格便签"
+msgstr "Price note"
+
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "价格偏移"
+msgstr "Price offset"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "价格来源"
+msgstr "Price source"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/drawing-settings/VwapBandRows.tsx
+msgid "价格标签"
+msgstr "Price label"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "价格档位"
+msgstr "Price levels"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "价格的字号"
+msgstr "{0} price font size"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "价格的颜色"
+msgstr "Price color"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "价格范围"
+msgstr "Price range"
 
 #: src/panels/order-ticket/TicketEstimate.tsx
 msgid "估算"
@@ -457,6 +694,22 @@ msgstr "Estimate"
 #: src/panels/order-ticket/TicketEstimate.tsx
 msgid "估算，不是成交价"
 msgstr "Estimate, not the fill price"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "位置"
+msgstr "Position"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "使用上偏差"
+msgstr "Use upper deviation"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "使用下偏差"
+msgstr "Use lower deviation"
+
+#: src/panels/chart/drawing-text.ts
+msgid "便签内容"
+msgstr "Add text"
 
 #: src/panels/chart/TemplateNameDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -479,6 +732,16 @@ msgstr "Save drawing template…"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "保证金模式与杠杆（改杠杆在下一版）"
 msgstr "Margin mode and leverage (changing leverage comes in a later version)"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "信息"
+msgstr "Info"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+msgid "值"
+msgstr "Value"
 
 #: src/panels/journal/trip-excursion-view.ts
 msgid "偏宽"
@@ -517,6 +780,10 @@ msgstr "Link first: give the journal and a chart the same link group (the dot at
 msgid "入场"
 msgstr "Entry"
 
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "入场价"
+msgstr "Entry price"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "全仓"
 msgstr "Cross"
@@ -537,9 +804,23 @@ msgstr "Weighted average price of all opening and adding fills"
 msgid "全部恢复默认"
 msgstr "Reset all"
 
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "全部档位的颜色"
+msgstr "All levels color"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "全部线的颜色"
+msgstr "All lines color"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "关闭"
 msgstr "Close"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "内部"
+msgstr "Inner"
 
 #: src/panels/chart/TemplateNameDialog.tsx
 msgid "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
@@ -547,6 +828,10 @@ msgstr "Press Replace again to overwrite the template \"{trimmed}\"."
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
+msgstr "Low"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "最低价"
 msgstr "Low"
 
 #: src/workspace/workspace-spec.ts
@@ -581,6 +866,10 @@ msgstr "Last order {lastText}"
 msgid "最高"
 msgstr "High"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "最高价"
+msgstr "High"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"
 msgstr "Net P&L"
@@ -606,6 +895,10 @@ msgstr "Faulted"
 #: src/panels/alice-session/ToolCard.tsx
 msgid "分析工具（不合规）"
 msgstr "Analysis tool (invalid)"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "分钟"
+msgstr "Minutes"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "切到那张图表所在的标签页，对象就会列出来。"
@@ -639,9 +932,17 @@ msgstr "Delete: {0}"
 msgid "删除「{0}」"
 msgstr "Delete “{0}”"
 
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "删除列"
+msgstr "Delete column"
+
 #: src/panels/chart/TemplatesMenu.tsx
 msgid "删除模板"
 msgstr "Delete template"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "删除行"
+msgstr "Delete row"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "剧本"
@@ -663,6 +964,18 @@ msgstr "Add to which chart"
 msgid "加到图上"
 msgstr "Add to chart"
 
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "动态 POC"
+msgstr "Developing POC"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "动态价值区"
+msgstr "Developing value area"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "动态价值区的线"
+msgstr "Developing value area line"
+
 #: src/ui/use-badge-names.ts
 msgid "北交所"
 msgstr "Beijing Stock Exchange"
@@ -670,6 +983,10 @@ msgstr "Beijing Stock Exchange"
 #: src/panels/chart/ColorPanel.tsx
 msgid "十六进制颜色"
 msgstr "Hex color"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "千年"
+msgstr "Millennium"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
@@ -698,6 +1015,10 @@ msgstr "Usage"
 #: src/shell/ReplaySettingsPage.tsx
 msgid "历史缓存上限"
 msgstr "History cache limit"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "原始"
+msgstr "Original"
 
 #: src/analysis/script/definition.ts
 msgid "参数 {index} 的 default 要在 min 与 max 之间"
@@ -744,12 +1065,25 @@ msgstr "Input {index}: type must be one of {0}"
 msgid "参数（加到图上后在图层设置里调）："
 msgstr "Inputs (adjust them in the layer settings once it's on the chart):"
 
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "叉子线样式"
+msgstr "Pitchfork style"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "反向"
+msgstr "Reverse"
+
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
 #: src/shell/CustomSourceEditor.tsx
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "Got {0} rows; the first {1} are below (in standard columns)"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+#: src/panels/chart/DrawingSettingsDialog.tsx
 #: src/panels/chart/TemplateNameDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/order-ticket/ConfirmOrder.tsx
@@ -787,6 +1121,10 @@ msgstr "Free"
 msgid "可用保证金"
 msgstr "Available margin"
 
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "可见性"
+msgstr "Visibility"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
 msgstr "The ledger has {total} trades in total; the period, account, instrument, source or playbook filter hides them."
@@ -795,6 +1133,16 @@ msgstr "The ledger has {total} trades in total; the period, account, instrument,
 msgid "台账里没有这个品种的合约规格，算不了"
 msgstr "The ledger has no contract spec for this instrument, so it cannot be computed"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "右"
+msgstr "Right"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "右标签"
+msgstr "Right label"
+
 #: src/panels/chart/LineEndSelect.tsx
 msgid "右端"
 msgstr "Right end"
@@ -802,6 +1150,13 @@ msgstr "Right end"
 #: src/shell/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "Pick which source to use when a dataset has several. \"Auto\" uses the first one that can serve it; a chosen source is the only one used, and it is never swapped for another when it can't serve."
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "同一颜色"
+msgstr "Same color"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "同组没有图表"
@@ -824,9 +1179,44 @@ msgstr "Names can be up to {MAX_TAG_NAME} characters"
 msgid "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
 msgstr "The name must be 1 to {MAX_SCRIPT_NAME} characters"
 
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+msgid "向上延长"
+msgstr "Extend up"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+msgid "向下延长"
+msgstr "Extend down"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "向右延长"
+msgstr "Extend right"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "向右延长线"
+msgstr "Extend line right"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "向左延长"
+msgstr "Extend left"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "向左延长线"
+msgstr "Extend line left"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "告警线颜色"
 msgstr "Alert line color"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "周"
+msgstr "Weeks"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "周期"
+msgstr "Interval"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -861,6 +1251,26 @@ msgstr "No indicators on the chart."
 msgid "图上没有绘图。"
 msgstr "No drawings on the chart."
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "图片"
+msgstr "Image"
+
+#: src/panels/chart/drawing-images.ts
+msgid "图片太大，这个面板的画图存档装不下"
+msgstr "The image is too large for this panel's drawing storage"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "图片文件"
+msgstr "Image file"
+
+#: src/panels/chart/drawing-images.ts
+msgid "图片超过 2000×2000"
+msgstr "The image is larger than 2000×2000"
+
+#: src/panels/chart/drawing-images.ts
+msgid "图片超过 2MB"
+msgstr "The image is larger than 2MB"
+
 #: src/analysis/views/PlotView.tsx
 msgid "图表"
 msgstr "Chart"
@@ -882,6 +1292,18 @@ msgstr "Chart is not shown"
 msgid "在图上看"
 msgstr "View on chart"
 
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "坐标"
+msgstr "Coordinates"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "垂直"
+msgstr "Vertical"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "基线"
+msgstr "Baseline"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "填止损价，或者关掉止损"
 msgstr "Enter a stop loss price, or turn stop loss off"
@@ -889,6 +1311,10 @@ msgstr "Enter a stop loss price, or turn stop loss off"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "填止盈价，或者关掉止盈"
 msgstr "Enter a take profit price, or turn take profit off"
+
+#: src/panels/chart/drawing-text.ts
+msgid "备注"
+msgstr "Note"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
@@ -905,6 +1331,24 @@ msgstr "Review note"
 msgid "多"
 msgstr "Long"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "大超级周期"
+msgstr "Grand supercycle"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "失败文字"
+msgstr "Failure text"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "失败背景"
+msgstr "Failure background"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "始终显示统计"
+msgstr "Always show stats"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
 #: src/panels/chart/FontSizePopover.tsx
 msgid "字号"
 msgstr "Font size"
@@ -916,6 +1360,10 @@ msgstr "Save a replay's symbol, timeframe, start, replay step and speed, and pra
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "存为我的脚本"
 msgstr "Save to My scripts"
+
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "存为默认"
+msgstr "Save as default"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存成模板"
@@ -972,6 +1420,14 @@ msgstr "Live"
 msgid "实线"
 msgstr "Solid"
 
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "宽度"
+msgstr "Width"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "宽度（占框的 %）"
+msgstr "Width (% of box)"
+
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "对象树"
 msgstr "Object tree"
@@ -984,6 +1440,14 @@ msgstr "Object tree…"
 msgid "导出"
 msgstr "Export"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "小"
+msgstr "Small"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "小时"
+msgstr "Hours"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "就绪"
 msgstr "Ready"
@@ -991,6 +1455,16 @@ msgstr "Ready"
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
 msgstr "No chart in this workspace"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "左"
+msgstr "Left"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "左标签"
+msgstr "Left label"
 
 #: src/panels/chart/LineEndSelect.tsx
 msgid "左端"
@@ -1090,6 +1564,10 @@ msgstr "A data source with this id already exists; use Edit in the list to chang
 msgid "已退出读数模式"
 msgstr "Left readout mode"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "已选的图片"
+msgstr "Chosen image"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "已释放"
 msgstr "Disposed"
@@ -1106,6 +1584,19 @@ msgstr "Currency"
 msgid "市价"
 msgstr "Market"
 
+#. placeholder {0}: i + 1
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "带宽倍数 #{0}"
+msgstr "Bandwidth multiplier #{0}"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "带宽算法"
+msgstr "Bandwidth algorithm"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "带宽设置"
+msgstr "Bandwidth settings"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "平"
 msgstr "Flat"
@@ -1118,6 +1609,27 @@ msgstr "Exit"
 msgid "平均每笔"
 msgstr "Average per trade"
 
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "平均高低（跳数）"
+msgstr "Average high-low (ticks)"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "平均高低跳数"
+msgstr "Average high-low ticks"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "底板颜色"
+msgstr "Base color"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "延长"
+msgstr "Extend"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "延长线"
+msgstr "Extend line"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "建、改名、删除你自己的错误类型。"
 msgstr "Create, rename and delete your own mistake types."
@@ -1126,9 +1638,21 @@ msgstr "Create, rename and delete your own mistake types."
 msgid "开一格副图，画："
 msgstr "Opens its own pane, drawing:"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "开仓/平仓盈亏"
+msgstr "Open/closed P&L"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "开仓均价"
 msgstr "Avg open price"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "开收柱"
+msgstr "Open-close bars"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "开盘价"
+msgstr "Open"
 
 #. placeholder {0}: light.text
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1171,9 +1695,29 @@ msgstr "The engine node stopped and exited; showing the last update"
 msgid "引擎里没有计划"
 msgstr "No plans in the engine"
 
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "弧线"
+msgstr "Arc"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+msgid "影线"
+msgstr "Wick"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+msgid "影线的颜色"
+msgstr "Wick color"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "微"
+msgstr "Micro"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "快捷键"
 msgstr "Shortcuts"
+
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "总量"
+msgstr "Total volume"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "总额"
@@ -1201,6 +1745,23 @@ msgstr "Hover card"
 msgid "成交"
 msgstr "Fills"
 
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "成交量"
+msgstr "Volume"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "成交量分布"
+msgstr "Volume profile"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "成功文字"
+msgstr "Success text"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "成功背景"
+msgstr "Success background"
+
 #: src/panels/chart/MyScripts.tsx
 msgid "我的脚本"
 msgstr "My scripts"
@@ -1212,6 +1773,14 @@ msgstr "My scripts is full (at most {MAX_SAVED_SCRIPTS}); delete some first"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "所需保证金"
 msgstr "Required margin"
+
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "扇线"
+msgstr "Fan lines"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "手数"
+msgstr "Lots"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -1297,6 +1866,14 @@ msgstr "Accept"
 msgid "提示自动收起"
 msgstr "Auto-close alert pop-ups"
 
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "插入列"
+msgstr "Insert column"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "插入行"
+msgstr "Insert row"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索：动作名或键，如 截图、Alt+R"
 msgstr "Search: action or key, e.g. screenshot, Alt+R"
@@ -1304,6 +1881,10 @@ msgstr "Search: action or key, e.g. screenshot, Alt+R"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索快捷键"
 msgstr "Search shortcuts"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "收盘价"
+msgstr "Close"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "改"
@@ -1321,6 +1902,14 @@ msgstr "Rename: {0}"
 msgid "改数据源 {0}"
 msgstr "Edit data source {0}"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "改良 Schiff"
+msgstr "Modified Schiff"
+
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "改这个绘图的样式、文字、坐标和按周期显示。"
+msgstr "Change the style, text, coordinates and per-interval visibility of this drawing."
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "改键"
 msgstr "Change"
@@ -1333,6 +1922,14 @@ msgstr "Change: {0}"
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到工作区"
 msgstr "Add to workspace"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "数值"
+msgstr "Value"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "数值的颜色"
+msgstr "Value color"
 
 #: src/panels/chart/replay-coverage.ts
 msgid "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
@@ -1350,6 +1947,7 @@ msgstr "Data source"
 msgid "数据集来源"
 msgstr "Dataset sources"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "数量"
@@ -1360,13 +1958,68 @@ msgstr "Qty"
 msgid "数量 · {0}"
 msgstr "Quantity · {0}"
 
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "数量精度"
+msgstr "Quantity precision"
+
 #: src/panels/chart/chart-summary.ts
 msgid "敲数字改周期，直接打字搜品种，右键打开菜单"
 msgstr "Type a number to change the interval, type to search a symbol, right-click for the menu"
 
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "整圆"
+msgstr "Full circle"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "整数"
+msgstr "Integer"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/drawing-settings/TextTab.tsx
+#: src/panels/chart/drawing-text.ts
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "文字"
+msgstr "Text"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/TextTab.tsx
+msgid "文字字号"
+msgstr "Text size"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/drawing-settings/TextTab.tsx
+msgid "文字对齐"
+msgstr "Text alignment"
+
+#: src/panels/chart/drawing-settings/TextTab.tsx
+msgid "文字方向"
+msgstr "Text direction"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/TextTab.tsx
+msgid "文字的垂直对齐"
+msgstr "Text vertical alignment"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/TextTab.tsx
+msgid "文字的水平对齐"
+msgstr "Text horizontal alignment"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/TextTab.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "文字颜色"
 msgstr "Text color"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "斐波那契档位按对数坐标算"
+msgstr "Fibonacci levels on log scale"
+
+#: src/panels/chart/drawing-settings/FontStyleToggles.tsx
+msgid "斜体"
+msgstr "Italic"
 
 #: src/panels/chart/object-rows.ts
 msgid "新价格坐标轴"
@@ -1390,14 +2043,36 @@ msgstr "New mistake type name"
 msgid "方向"
 msgstr "Side"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "旗"
+msgstr "Flag"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgctxt "没有快捷键"
 msgid "无"
 msgstr "None"
 
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "日"
+msgstr "Days"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "日期/时间范围"
+msgstr "Date/time range"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "时间"
 msgstr "Time"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "时间标签"
+msgstr "Time label"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "时间档位"
+msgstr "Time levels"
 
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
@@ -1415,6 +2090,10 @@ msgstr "More"
 #: src/panels/chart/TemplateNameDialog.tsx
 msgid "替换"
 msgstr "Replace"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "月"
+msgstr "Months"
 
 #: src/panels/journal/trips-columns.tsx
 msgid "有"
@@ -1478,6 +2157,10 @@ msgstr "Fills in this trade"
 msgid "本笔成交表"
 msgstr "Fills in this trade table"
 
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "杠杆"
+msgstr "Leverage"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "条件单不带止盈止损（照 TradingView）；成交后从图上持仓线拖出来。"
 msgstr "Stop orders can't carry take profit or stop loss (as in TradingView). Drag them out from the position line on the chart after the fill."
@@ -1486,9 +2169,118 @@ msgstr "Stop orders can't carry take profit or stop loss (as in TradingView). Dr
 msgid "条件单类型"
 msgstr "Stop order type"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "极微"
+msgstr "Nano"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "标准差"
+msgstr "Standard deviation"
+
+#: src/panels/chart/drawing-text.ts
+msgid "标注内容"
+msgstr "Callout"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签"
+msgstr "Label"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+msgid "标签字号"
+msgstr "Label font size"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签文字"
+msgstr "Label text"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+msgid "标签文字颜色"
+msgstr "Label text color"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签的垂直对齐"
+msgstr "Label vertical alignment"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签的水平对齐"
+msgstr "Label horizontal alignment"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签背景"
+msgstr "Label background"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签背景颜色"
+msgstr "Label background color"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签边框"
+msgstr "Label border"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签边框颜色"
+msgstr "Label border color"
+
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "标记颜色"
 msgstr "Marker color"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "样式"
+msgstr "Style"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "档位"
+msgstr "Levels"
+
+#. placeholder {0}: level.coeff
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "档位 {0}"
+msgstr "Level {0}"
+
+#. placeholder {0}: i + 1
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "档位 {0} 的值"
+msgstr "Level {0} value"
+
+#. placeholder {0}: level.label ?? level.coeff
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+msgid "档位 {0} 的线"
+msgstr "Level {0} line"
+
+#. placeholder {0}: level.coeff
+#. placeholder {0}: level.label ?? level.coeff
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "档位 {0} 的颜色"
+msgstr "Level {0} color"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+msgid "档位的写法"
+msgstr "Level format"
+
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+msgid "档位线"
+msgstr "Level lines"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "模式"
+msgstr "Mode"
 
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
@@ -1507,6 +2299,22 @@ msgstr "Templates"
 msgid "模板名字"
 msgstr "Template name"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "次千年"
+msgstr "Sub-millennium"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "次微"
+msgstr "Sub-micro"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "次级"
+msgstr "Minor"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "次细"
+msgstr "Sub-minuette"
+
 #: src/panels/order-ticket/ExitRow.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1518,13 +2326,49 @@ msgstr "Stop"
 msgid "止损 {0}"
 msgstr "Stop loss {0}"
 
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "止损价格"
+msgstr "Stop price"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止损价格偏移"
+msgstr "Stop price offset"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损已上移"
 msgstr "Stop trailed by"
 
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "止损档"
+msgstr "Stop level"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止损百分比偏移"
+msgstr "Stop percent offset"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止损盈亏"
+msgstr "Stop P&L"
+
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "止损背景色"
 msgstr "Stop background color"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+msgid "止损色"
+msgstr "Stop color"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止损跳动点偏移"
+msgstr "Stop tick offset"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "止损跳数"
+msgstr "Stop ticks"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止损金额"
+msgstr "Stop amount"
 
 #: src/panels/order-ticket/ExitRow.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -1536,9 +2380,45 @@ msgstr "Take profit"
 msgid "止盈 {0}"
 msgstr "Take profit {0}"
 
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "止盈价格"
+msgstr "Target price"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止盈价格偏移"
+msgstr "Target price offset"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "止盈档"
+msgstr "Target level"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止盈百分比偏移"
+msgstr "Target percent offset"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止盈盈亏"
+msgstr "Target P&L"
+
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "止盈背景色"
 msgstr "Profit background color"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+msgid "止盈色"
+msgstr "Target color"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止盈跳动点偏移"
+msgstr "Target tick offset"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "止盈跳数"
+msgstr "Target ticks"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止盈金额"
+msgstr "Target amount"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "正在停"
@@ -1573,6 +2453,10 @@ msgstr "Waiting for the order book"
 msgid "正在读…"
 msgstr "Loading…"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "正在读取…"
+msgstr "Reading…"
+
 #. placeholder {0}: view.url
 #: src/connections/engine.ts
 msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
@@ -1582,9 +2466,21 @@ msgstr "Connecting to the engine bridge {0}: start the engine on this machine fi
 msgid "正在问本机服务…"
 msgstr "Asking the local service…"
 
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "每行跳动点数"
+msgstr "Ticks per row"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "比较的品种"
 msgstr "Compared symbols"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "水平"
+msgstr "Horizontal"
+
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "水平线"
+msgstr "Horizontal line"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "没人用"
@@ -1662,6 +2558,14 @@ msgstr "No connected source"
 msgid "没有错误类型"
 msgstr "No mistake type"
 
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "波动"
+msgstr "Volatility"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "波浪"
+msgstr "Wave"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
@@ -1674,6 +2578,10 @@ msgstr "Floating data window"
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
 
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "涨跌"
+msgstr "Change"
+
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -1684,6 +2592,10 @@ msgstr "Add"
 #: src/shell/CustomSourcesPane.tsx
 msgid "添加数据源"
 msgstr "Add data source"
+
+#: src/panels/chart/drawing-settings/TextTab.tsx
+msgid "添加文字"
+msgstr "Add text"
 
 #: src/panels/chart/ColorPanel.tsx
 msgid "添加自定义颜色"
@@ -1714,6 +2626,14 @@ msgstr "Scroll the wheel to see distant levels"
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "Wheel zooms time, wheel on the price axis zooms price, drag to pan, double-click to return to live"
 
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+msgid "点数变化"
+msgstr "Point change"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "点数范围"
+msgstr "Point range"
+
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/StylePopover.tsx
 msgid "点线"
@@ -1738,6 +2658,10 @@ msgstr "Last price {price}"
 msgid "现在用：{0}"
 msgstr "Using: {0}"
 
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "现金"
+msgstr "Cash"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "用途"
 msgstr "Role"
@@ -1746,14 +2670,41 @@ msgstr "Role"
 msgid "界面语言"
 msgstr "Language"
 
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "百分比"
+msgstr "Percent"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "百分比变化"
+msgstr "Percent change"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "皮尔逊 R"
+msgstr "Pearson's R"
+
 #. placeholder {0}: row.pnlCurrency
 #: src/panels/journal/trips-columns.tsx
 msgid "盈亏减同币种手续费（{0}）"
 msgstr "P&L minus fees in the same currency ({0})"
 
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "直方图框"
+msgstr "Histogram box"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "直方图框的颜色"
+msgstr "Histogram box color"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
 msgstr "Research"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "确定"
+msgstr "OK"
 
 #. placeholder {0}: sideName(side)
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -1787,6 +2738,10 @@ msgstr "saved when you leave the box"
 msgid "科创板"
 msgstr "STAR Market"
 
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "秒"
+msgstr "Seconds"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "移除"
 msgstr "Remove"
@@ -1805,6 +2760,21 @@ msgstr "Trades"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "笔记"
 msgstr "Note"
+
+#. placeholder {0}: i + 1
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "第 {0} 点的 K 线序号"
+msgstr "Bar index of point {0}"
+
+#. placeholder {0}: i + 1
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "第 {0} 点的价格"
+msgstr "Price of point {0}"
+
+#. placeholder {0}: i + 1
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "第 {0} 点的垂直位置"
+msgstr "Vertical position of point {0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
@@ -1830,6 +2800,7 @@ msgstr "Strategy errors"
 msgid "管理错误类型…"
 msgstr "Manage mistake types…"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/LineEndSelect.tsx
 msgid "箭头"
 msgstr "Arrow"
@@ -1838,7 +2809,12 @@ msgstr "Arrow"
 msgid "类型"
 msgstr "Type"
 
+#: src/panels/chart/drawing-settings/FontStyleToggles.tsx
+msgid "粗体"
+msgstr "Bold"
+
 #: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "粗细"
 msgstr "Thickness"
 
@@ -1846,9 +2822,54 @@ msgstr "Thickness"
 msgid "粘贴数据源的配置：id、name、auth，和 datasets 下每个标准数据集的 url、response_path、field_map、formats"
 msgstr "Paste the data source config: id, name, auth, and under datasets each standard dataset's url, response_path, field_map and formats"
 
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "系数写成百分比"
+msgstr "Write ratios as percentages"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "系统通知"
 msgstr "Desktop notifications"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "级别"
+msgstr "Degree"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+msgid "紧凑统计模式"
+msgstr "Compact stats mode"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线"
+msgstr "Line"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线 - 最低价"
+msgstr "Line - Low"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线 - 最高价"
+msgstr "Line - High"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线 - 开盘价"
+msgstr "Line - Open"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线 - 收盘价"
+msgstr "Line - Close"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线 - 高低中值"
+msgstr "Line - HL2"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线向右延长"
+msgstr "Extend line right"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线向左延长"
+msgstr "Extend line left"
 
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/StylePopover.tsx
@@ -1863,9 +2884,33 @@ msgstr "Line width"
 msgid "线条颜色"
 msgstr "Line color"
 
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "线颜色"
+msgstr "Line color"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "细"
+msgstr "Thin"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "终点文字"
+msgstr "End text"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "终点背景"
+msgstr "End background"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "终点边框"
+msgstr "End border"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "绘图"
 msgstr "Drawings"
+
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "绘图名字"
+msgstr "Drawing name"
 
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "绘图编辑条"
@@ -1879,6 +2924,16 @@ msgstr "Give the template a name"
 msgid "给这个绘图的样式起个名字，存成这种工具的模板。"
 msgstr "Name this drawing's style to save it as a template for this tool."
 
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "统计"
+msgstr "Stats"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "统计位置"
+msgstr "Stats position"
+
 #: src/shell/CustomSourcesPane.tsx
 msgid "缺 token"
 msgstr "Token missing"
@@ -1891,14 +2946,56 @@ msgstr "Entry missing: more was closed than was held, and the excess has no matc
 msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
 msgstr "Entry missing: more was closed than was held, and the excess has no matching entry fill, so it carries no P&L. Add the missing entry fill and it will pair up."
 
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "网格"
+msgstr "Grid"
+
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "网格的线"
+msgstr "Grid line"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "翻转"
+msgstr "Flip"
+
+#: src/panels/chart/drawing-settings/BackgroundRow.tsx
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/drawing-settings/TextBoxRows.tsx
+msgid "背景"
+msgstr "Background"
+
+#: src/panels/chart/drawing-settings/VwapBandRows.tsx
+msgid "背景 #1"
+msgstr "Background #1"
+
+#: src/panels/chart/drawing-settings/VwapBandRows.tsx
+msgid "背景 #1 的颜色"
+msgstr "Background #1 color"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "背景透明度"
+msgstr "Background transparency"
+
+#: src/panels/chart/drawing-settings/BackgroundRow.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/drawing-settings/TextBoxRows.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "背景颜色"
 msgstr "Background color"
 
+#: src/panels/chart/drawing-settings/StyleRow.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "背景颜色 1"
 msgstr "Background color 1"
 
+#: src/panels/chart/drawing-settings/StyleRow.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "背景颜色 2"
 msgstr "Background color 2"
@@ -1911,18 +3008,43 @@ msgstr "Win rate"
 msgid "脚本"
 msgstr "Script"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/shell/DatasetSourcesPane.tsx
 msgid "自动"
 msgstr "Auto"
+
+#: src/panels/chart/drawing-settings/TextBoxRows.tsx
+msgid "自动换行"
+msgstr "Word wrap"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "Automated runs are executed by the k-atana engine node: run <0>python scripts/katana.py engine --plan plan.json</0> on this machine (<1>--exec replay</1> replays a price path without connecting to an exchange), and the local service connects to its bridge on its own."
 
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "范围与比率"
+msgstr "Range and ratio"
+
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "范围与比率的字号"
+msgstr "Range and ratio font size"
+
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/StylePopover.tsx
 msgid "虚线"
 msgstr "Dashed"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+msgid "蜡烛"
+msgstr "Candles"
+
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "行大小"
+msgstr "Row size"
+
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "行布局"
+msgstr "Row layout"
 
 #. placeholder {0}: prices.message ?? ''
 #: src/panels/journal/trip-excursion-view.ts
@@ -1933,9 +3055,38 @@ msgstr "Market data could not be loaded ({0}). Fill prices are not used as a sub
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "The data source has no data for the time this trade was held (outside its history range). Fill prices are not used as a substitute."
 
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "行数"
+msgstr "Number of rows"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "表情图钉"
+msgstr "Emoji pin"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "表格单元格"
+msgstr "Table cell"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "表格行列"
+msgstr "Table rows and columns"
+
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "The spec must be an object with layout, and optionally name and sync"
+
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "角度"
+msgstr "Angle"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+msgid "角度线"
+msgstr "Angle lines"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+msgid "角度线的颜色"
+msgstr "Angle line color"
 
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
@@ -2001,6 +3152,19 @@ msgstr "Order type"
 msgid "设{label}"
 msgstr "Set {label}"
 
+#: src/panels/chart/SelectedToolbar.tsx
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "设置"
+msgstr "Settings"
+
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "设置页"
+msgstr "Settings pages"
+
+#: src/panels/chart/drawing-text.ts
+msgid "评论"
+msgstr "Comment"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "试取一次"
 msgstr "Try once"
@@ -2021,6 +3185,18 @@ msgstr "Preview"
 msgid "试穿中"
 msgstr "Previewing"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "请先选一张图片"
+msgstr "Choose an image first"
+
+#: src/panels/chart/drawing-images.ts
+msgid "请用 JPG、PNG 或 WEBP 图片"
+msgstr "Use a JPG, PNG or WEBP image"
+
+#: src/panels/chart/drawing-images.ts
+msgid "读不出这张图片"
+msgstr "Could not read this image"
+
 #: src/panels/chart/chart-summary.ts
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 msgstr "Readout mode. Left and right arrows step one bar at a time; Home, End, Page Up and Page Down jump; Escape leaves"
@@ -2030,11 +3206,43 @@ msgstr "Readout mode. Left and right arrows step one bar at a time; Home, End, P
 msgid "账户"
 msgstr "Account"
 
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "账户规模"
+msgstr "Account size"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "起点文字"
+msgstr "Start text"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "起点背景"
+msgstr "Start background"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "起点边框"
+msgstr "Start border"
+
 #. placeholder {0}: state.over
 #. placeholder {1}: state.limit
 #: src/panels/journal/trip-review-view.ts
 msgid "超出 {0} 字，不会保存；删到 {1} 字以内才存得下"
 msgstr "{0} characters over the limit and not saved; cut it to {1} characters or fewer to save"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "超千年"
+msgstr "Supermillennium"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "超级周期"
+msgstr "Supercycle"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "趋势线"
+msgstr "Trend line"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "距离"
+msgstr "Distance"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "跟主题"
@@ -2056,6 +3264,18 @@ msgstr "System"
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "System uses your browser's language and falls back to Chinese when it isn't supported. Switching doesn't reload the page."
 
+#: src/panels/chart/drawing-text.ts
+msgid "路标"
+msgstr "Signpost"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "跳数"
+msgstr "Ticks"
+
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "输入"
+msgstr "Inputs"
+
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
 msgstr "Output {index}: color must be #rrggbb (e.g. #e85a12)"
@@ -2068,6 +3288,24 @@ msgstr "Output {index}: kind must be one of {0}"
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
 msgstr "Output {index}: title must be a name of 1 to {MAX_TITLE} characters"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/drawing-settings/TextBoxRows.tsx
+msgid "边框"
+msgstr "Border"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/TextBoxRows.tsx
+msgid "边框的线"
+msgstr "Border line"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/drawing-settings/TextBoxRows.tsx
+msgid "边框颜色"
+msgstr "Border color"
 
 #: src/connections/engine.ts
 #: src/panels/run-center/run-center-model.ts
@@ -2156,6 +3394,10 @@ msgstr "This shows how heavily orders rest in the book, not trades"
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "This bar can't be saved as a template: the start must be before the latest bar, and the data source must be connected."
 
+#: src/panels/chart/drawing-settings/TextTab.tsx
+msgid "这种绘图没有文字选项。"
+msgstr "This kind of drawing has no text options."
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "这笔为什么进、为什么出、哪里做得对、哪里可以改"
 msgstr "Why you entered, why you exited, what went right, what to improve"
@@ -2188,17 +3430,43 @@ msgstr "Delisting risk warning"
 msgid "退役"
 msgstr "Retired"
 
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "逆时针"
+msgstr "Counterclockwise"
+
 #: src/ui/DateTimeInput.tsx
 msgid "选{label}的日期"
 msgstr "Pick {label} date"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "选「百分比」时，倍数 1 就是 1%。"
+msgstr "With \"Percent\", a multiplier of 1 means 1%."
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "选一张图片放到图中央。"
+msgstr "Choose an image to place at the centre of the chart."
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "选定的来源取不到"
 msgstr "The chosen source can't serve it"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "选择图片"
+msgstr "Choose image"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "透明度"
+msgstr "Transparency"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "逐仓"
 msgstr "Isolated"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "逐笔"
+msgstr "Ticks"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "配置（YAML）"
@@ -2208,6 +3476,14 @@ msgstr "Config (YAML)"
 #: src/shell/CustomSourceEditor.tsx
 msgid "配置有 {0} 处要改"
 msgstr "The config has {0} problems to fix"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "里面"
+msgstr "Inside"
+
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "重命名"
+msgstr "Reset"
 
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
@@ -2232,6 +3508,10 @@ msgstr "Mistake types are your own list (chasing, no stop…). Tick any number i
 msgid "错误类型清单"
 msgstr "Mistake type list"
 
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "镜像"
+msgstr "Mirror"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"
 msgstr "Degraded"
@@ -2240,6 +3520,9 @@ msgstr "Degraded"
 msgid "限价"
 msgstr "Limit"
 
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "隐藏"
@@ -2250,10 +3533,39 @@ msgid "预估强平价"
 msgstr "Est. liquidation price"
 
 #: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "颜色"
 msgstr "Color"
 
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "风险"
+msgstr "Risk"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "风险单位"
+msgstr "Risk unit"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "风险回报比"
+msgstr "Risk/reward ratio"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "风险百分比"
+msgstr "Risk percent"
+
 #: src/ui/use-badge-names.ts
 msgid "风险警示"
 msgstr "Risk warning (ST)"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "风险金额"
+msgstr "Risk amount"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "高低柱"
+msgstr "High-low bars"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "默认"
+msgstr "Default"
