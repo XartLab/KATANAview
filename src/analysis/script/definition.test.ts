@@ -187,8 +187,8 @@ describe('隐藏槽、填充、水平线与水平区间', () => {
     expect(problems({ level_bands: Array.from({ length: 5 }, () => band) })[0]).toContain('level_bands 要是最多 4 项')
   })
 
-  it('参数的键不能占颜色参数的开头（fill_、level_、lband_ 与 color_）', () => {
-    for (const key of ['fill_a', 'level_a', 'lband_a', 'color_a'])
+  it('参数的键不能占颜色参数的开头（fill_、level_、lband_、obj_ 与 color_）', () => {
+    for (const key of ['fill_a', 'level_a', 'lband_a', 'color_a', 'obj_a'])
       expect(problems({ inputs: [{ key, title: 'k', type: 'int', default: 1 }] }), key).toHaveLength(1)
   })
 })
@@ -526,5 +526,62 @@ describe('K 线输出 candles', () => {
 
   it('不用 candles 的声明不需要 ohlc（旧声明不变）', () => {
     expect(problems([{ title: 'L', kind: 'line', color: '#123456' }])).toEqual([])
+  })
+})
+
+describe('objects：跨好几根的对象的种类', () => {
+  const segment = { title: 'Swing', kind: 'segment', color: '#ffd600' }
+  const rect = { title: 'Range', kind: 'rect', color: '#2962ff' }
+  const check = (objects: unknown) => parseScript(JSON.stringify({ ...ok, objects }))
+  const problems = (objects: unknown) => {
+    const result = check(objects)
+    return result.ok ? [] : result.problems
+  }
+
+  it('线段：线宽默认 1、不画虚线、不延伸；写了的原样读出', () => {
+    const result = check([segment, { ...segment, width: 2, dashed: true, extend: 'right' }])
+    expect(result.ok && result.definition.objects).toEqual([
+      { title: 'Swing', kind: 'segment', color: '#ffd600', width: 1, dashed: false, extend: 'none' },
+      { title: 'Swing', kind: 'segment', color: '#ffd600', width: 2, dashed: true, extend: 'right' },
+    ])
+  })
+
+  it('区间框：填充不透明度默认 0.15；text 可不写', () => {
+    const result = check([rect, { ...rect, opacity: 0.4, text: 'IB', width: 3 }])
+    expect(result.ok && result.definition.objects).toEqual([
+      { title: 'Range', kind: 'rect', color: '#2962ff', width: 1, dashed: false, opacity: 0.15 },
+      { title: 'Range', kind: 'rect', color: '#2962ff', width: 3, dashed: false, opacity: 0.4, text: 'IB' },
+    ])
+  })
+
+  it('没写 objects 的声明读出来没有这个字段（旧声明一字不差）', () => {
+    const result = parseScript(JSON.stringify(ok))
+    expect(result.ok && 'objects' in result.definition).toBe(false)
+  })
+
+  it('逐项点名不合规的字段', () => {
+    expect(problems([{ ...segment, kind: 'pie' }])[0]).toContain('objects[0].kind')
+    expect(problems([{ ...segment, color: 'red' }])[0]).toContain('objects[0].color')
+    expect(problems([{ ...segment, title: '' }])[0]).toContain('objects[0].title')
+    for (const width of [0, 0.5, 5, '2'])
+      expect(problems([{ ...segment, width }])[0], String(width)).toContain('objects[0].width')
+    expect(problems([{ ...segment, dashed: 'yes' }])[0]).toContain('objects[0].dashed')
+    expect(problems([{ ...segment, extend: 'left' }])[0]).toContain('objects[0].extend')
+    expect(problems([{ ...rect, opacity: 1.5 }])[0]).toContain('objects[0].opacity')
+    expect(problems([{ ...rect, text: '' }])[0]).toContain('objects[0].text')
+    expect(problems([{ ...rect, text: 'x'.repeat(25) }])[0]).toContain('objects[0].text')
+    expect(problems([segment, { ...rect, color: 'x' }])[0]).toContain('objects[1].color')
+  })
+
+  it('extend 只 segment 能写，opacity 与 text 只 rect 能写，写在另一种上报错', () => {
+    expect(problems([{ ...rect, extend: 'right' }])[0]).toContain('objects[0].extend 不能写')
+    expect(problems([{ ...segment, opacity: 0.2 }])[0]).toContain('objects[0].opacity 不能写')
+    expect(problems([{ ...segment, text: 'x' }])[0]).toContain('objects[0].text 不能写')
+  })
+
+  it('最多 8 种，要是清单', () => {
+    expect(check(Array.from({ length: 8 }, () => segment)).ok).toBe(true)
+    expect(problems(Array.from({ length: 9 }, () => segment))[0]).toContain('objects 要是最多 8 项')
+    expect(problems('x')[0]).toContain('objects 要是最多 8 项')
   })
 })

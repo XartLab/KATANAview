@@ -10,9 +10,17 @@ export type { Bar, PriceVolume }
 // 订单簿热力图接口（blockSize 是价格桶、maxDepth 是每侧几档、按离最优价从近到远）；两者 2026-10-07 读自其文档。
 // 图表包只认这个接口，不认任何交易所；具体数据源在 @katanaview/market。
 
+/**
+ * 复权（#460）：none 不复权；forward 前复权（最新一根是真实成交价，更早的按比例往下调）；backward 后复权（最早一根是真实成交价，之后的按比例往上调）。
+ * 由数据源按比例口径算好下发，图表只认结果；数据源不支持复权就不该收到 none 以外的值。
+ */
+export type Adjust = 'none' | 'forward' | 'backward'
+
 export type BarsRequest = {
   symbol: string
   interval: string
+  /** 复权方式；不传 = none。 */
+  adjust?: Adjust
   /** 只要开盘时间 ≥ start 的；不传 = 不限。 */
   start?: number
   /** 只要开盘时间 ≤ end 的；不传 = 最新。 */
@@ -90,6 +98,9 @@ export type VolumeAtPriceRequest = {
   signal: AbortSignal
 }
 
+/** 订阅实时 K 线的请求；adjust 同 BarsRequest（不传 = none）。 */
+export type BarsSubscription = { symbol: string; interval: string; adjust?: Adjust }
+
 /** 连接状态：live 表示实时订阅连着；message 说明断线、重连等。 */
 export type FeedStatusListener = (live: boolean, message?: string) => void
 
@@ -103,7 +114,7 @@ export type Datafeed = {
    * 即它的 chart.resetData()），2026-10-22 参照图表包 0007 当时读到的形状，其文档本次未重读，待核对。
    */
   subscribeBars(
-    request: { symbol: string; interval: string },
+    request: BarsSubscription,
     onBar: (bar: Bar) => void,
     onStatus?: FeedStatusListener,
     onResetCacheNeeded?: () => void,
@@ -177,6 +188,8 @@ export type AttachOptions = {
   page?: number
   onStatus?: (status: FeedStatus) => void
   series?: FeedSeries
+  /** 复权方式，原样带进 getBars 与 subscribeBars；不传 = 不复权（请求里也不带这一项）。 */
+  adjust?: Adjust
 }
 
 const EDGE = 40
@@ -202,7 +215,8 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
   const abort = new AbortController()
   const initial = options.initial ?? 500
   const page = options.page ?? 500
-  const request = { symbol: options.symbol, interval: options.interval, signal: abort.signal }
+  const adjust = options.adjust && options.adjust !== 'none' ? { adjust: options.adjust } : {}
+  const request = { symbol: options.symbol, interval: options.interval, ...adjust, signal: abort.signal }
   let status: FeedStatus = { state: 'loading', live: false, loadingHistory: false, exhausted: false }
   let firstTime = Infinity
   /** 加上的序列：已经问过数据源、补到了哪个时刻（再往前没有）；主序列再往左翻页、早过它了才再问。 */
@@ -250,7 +264,7 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
   }
 
   const unsubscribe = feed.subscribeBars(
-    { symbol: options.symbol, interval: options.interval },
+    { symbol: options.symbol, interval: options.interval, ...adjust },
     (bar) => {
       if (detached) return
       if (pending) pending.push(bar)
