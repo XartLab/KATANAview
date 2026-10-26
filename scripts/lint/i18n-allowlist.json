@@ -9,6 +9,7 @@
   "packages/chart/src/studies/cluster-statistics.ts",
   "packages/chart/src/studies/clusters.ts",
   "packages/chart/src/studies/daily-lines.ts",
+  "packages/chart/src/studies/delta-strength.ts",
   "packages/chart/src/studies/delta-turnaround.ts",
   "packages/chart/src/studies/delta.ts",
   "packages/chart/src/studies/dynamic-levels.ts",

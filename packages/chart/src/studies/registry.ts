@@ -8,6 +8,7 @@ import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
 import { divergences, lineCross, priceMaCross, signalShapes } from './crosses'
 import { DELTA_STUDIES } from './delta'
+import { DELTA_STRENGTH } from './delta-strength'
 import { DELTA_TURNAROUND } from './delta-turnaround'
 import { DAILY_LINES } from './daily-lines'
 import { DYNAMIC_LEVELS } from './dynamic-levels'
@@ -1191,6 +1192,7 @@ export const STUDIES: readonly StudyDef[] = [
     },
   },
   ...DELTA_STUDIES,
+  DELTA_STRENGTH,
   ABSORPTION,
   DELTA_TURNAROUND,
   ...CLUSTER_STUDIES,
