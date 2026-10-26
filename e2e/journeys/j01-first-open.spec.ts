@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { chart, expect, test } from './app'
+import { chart, expect, test, showChart } from './app'
 
 // J01 第一次打开到看见行情（docs/product/journeys.md）：参考 OpenMarket、TradingView 一打开就有数据，ATAS 的连接窗口。
-// 全新浏览器打开，首屏就摆着连接入口，一键连上模拟行情，默认工作区的每块面板都有数，再从菜单进训练场。
+// 全新浏览器打开，首屏就摆着连接入口，一键连上模拟行情，默认工作区（账户首屏，#492）里自选有内置列表，再从菜单进训练场。
 // 断言的都是用户看到的：首屏的按钮、面板标题里的品种、表里的行、面板里没有空态、训练页上的标识。
 
 test('J01 第一次打开到看见行情', async ({ page, lane }) => {
@@ -24,27 +24,17 @@ test('J01 第一次打开到看见行情', async ({ page, lane }) => {
     await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价 \d/)
   })
 
-  await test.step('3. 默认工作区里每块面板都有数据，没有空格子。', async () => {
-    // 自选有内置列表，盘口跟着图表的品种，下方格子的磁带与市场统计都有数。
-    await expect(main.getByRole('region', { name: /^自选/ }).getByRole('row')).not.toHaveCount(0)
-    expect(
-      await main
-        .getByRole('region', { name: /^自选/ })
-        .getByRole('row')
-        .count(),
-    ).toBeGreaterThan(5)
-    const depth = main.getByRole('region', { name: /^市场深度 SIM1USDT\.P/ })
-    await expect(depth.getByRole('group', { name: 'SIM1USDT.P 市场深度', exact: true })).toContainText(/买一 \d/, {
-      timeout: 20_000,
-    })
-    const bottom = main.getByRole('region', { name: /^智能磁带 SIM1USDT\.P/ })
-    await expect(bottom.getByRole('group', { name: /逐笔成交/ })).toContainText(/最近 \d+ 笔/, { timeout: 20_000 })
-    await expect(bottom.getByRole('tab', { name: /^市场统计/ })).toBeVisible()
-    // 每块看得见的面板里都没有空态（未连接、未选品种、还没有账户、等数据……）。
-    await expect(main.locator('.kc-panel-state')).toHaveCount(0, { timeout: 20_000 })
-    await bottom.getByRole('tab', { name: /^市场统计/ }).click()
-    await expect(main.getByRole('region', { name: /^市场统计/ })).toBeVisible()
-    await expect(main.locator('.kc-panel-state')).toHaveCount(0, { timeout: 20_000 })
+  await test.step('3. 默认工作区以账户为中心：账户、运行中心、持仓在左，自选是图表后面的页签，连上以后有内置列表。', async () => {
+    for (const name of [/^账户/, /^运行中心/, /^仓位/]) await expect(main.getByRole('region', { name })).toBeVisible()
+    // 自选是图表同一格的后一个页签：点开，内置列表有行。
+    await main.getByRole('tab', { name: /^自选/ }).click()
+    const watchlist = main.getByRole('region', { name: /^自选/ })
+    await expect(watchlist.getByRole('row').filter({ hasText: 'SIM2USDT' })).toBeVisible()
+    expect(await watchlist.getByRole('row').count()).toBeGreaterThan(5)
+    await showChart(page)
+    await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT\.P/ })).toBeVisible()
+    // 磁带、市场统计、盘口不在首屏。
+    await expect(main.getByRole('region', { name: /^(智能磁带|市场统计|市场深度)/ })).toHaveCount(0)
   })
 
   await test.step('4. 能主动进训练场，页面标着「合成行情」。', async () => {
@@ -89,6 +79,13 @@ test.describe('数据源只有 K 线', () => {
     })
 
     await test.step('市场深度写「不支持」和缺什么。', async () => {
+      // 默认工作区不带盘口：从菜单加一个，接进联动组 A，跟图表看同一个品种。
+      await page.getByRole('button', { name: '新建' }).click()
+      await page.getByRole('menuitem', { name: '新面板' }).click()
+      await page.getByRole('menuitem', { name: '市场深度', exact: true }).click()
+      const added = main.getByRole('region', { name: /^市场深度/ })
+      await added.getByRole('button', { name: '不联动' }).click()
+      await page.getByRole('menu').getByText('联动组 A', { exact: true }).click()
       const depth = main.getByRole('region', { name: /^市场深度 SIM1USDT\.P/ })
       await expect(depth).toContainText('不支持')
       await expect(depth).toContainText('这个数据源不提供盘口或逐笔')

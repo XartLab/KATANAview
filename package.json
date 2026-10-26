@@ -27,6 +27,7 @@
     "lint:packs": "pnpm --workspace-concurrency=1 --filter @katanaview/chart --filter @katanaview/market run pack:check",
     "parity:fix": "python3 scripts/parity/fix.py .",
     "parity:check": "python3 scripts/parity/verify.py .",
+    "parity:check:counts": "python3 scripts/parity/verify.py . --counts",
     "i18n:extract": "lingui extract --clean",
     "test:quick": "node scripts/test-quick.mjs",
     "test": "vp check && pnpm lint:structure && pnpm lint:docs && pnpm lint:dead && pnpm lint:license && pnpm lint:names && pnpm lint:i18n && vp test run && pnpm lint:packs",

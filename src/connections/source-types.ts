@@ -28,6 +28,8 @@ export type DataSource = {
   subscribeQuotes: (refs: readonly string[], onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void) => () => void
   /** 缺哪项数据、为什么（经本机服务的数据源按服务的能力声明填；没写的没有这个说法）。面板的空态文案后面追加它。 */
   missing?: Partial<Record<CapabilityId, string>>
+  /** 能不能给复权的 K 线（服务的 bars 能力里声明了 adjust，#460）；不能的图表不出复权开关。 */
+  adjust?: boolean
   /** 回放里各类产品的逐笔能取多久、取不到时按 K 线估算用的最细周期（#394）；没写就是逐笔全程都有。 */
   replayHistory?: readonly ReplayHistory[]
 }

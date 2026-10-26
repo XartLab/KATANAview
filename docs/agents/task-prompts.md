@@ -66,7 +66,7 @@
 ```text
 <PR 链接> 的分支落后 main。请在 <分支> 上 `git merge origin/main`，解掉冲突（不许 rebase、不许 force push）。
 - 两边都改了同一段逻辑、选哪边都会丢行为的，停下告诉我。
-- 对齐表冲突：先取任一边的计数，再 `pnpm parity:fix`、`pnpm parity:check`，用 `python3 scripts/parity/lost.py <分支>` 查有没有丢行。
+- 对齐表冲突：行的冲突按内容解；统计行冲突一律取 main 那边（统计由 main 上的工作流重算，不要 `pnpm parity:fix` 后提交），再 `pnpm parity:check`，用 `python3 scripts/parity/lost.py <分支>` 查有没有丢行。
 - 合完跑门禁和改到的浏览器测试，推送，报告解了哪些文件、怎么解的。
 ```
 
@@ -82,8 +82,11 @@
 - 无分号、单引号、行宽 120；改完 `pnpm exec vp check --fix`；Oxlint 零提示；React 写法照 AGENTS.md。
 - 外观照 src/ui，用 token。不加新依赖，除非现有的做不到并在 PR 里说明；版本选发布满两周的、写死。
 
-## 门禁（全部要过）
-- `pnpm test`、`pnpm typecheck`、`pnpm build`；动了图表包加跑 `cd packages/chart && pnpm check && pnpm test` 与图表包的浏览器测试。
+## 门禁（全部要过，照 AGENTS.md「门禁」的三档跑）
+- 边改边跑：只跑改到的那块的单测（`pnpm exec vp test run <目录>`）与这次加的那条浏览器测试、只跑 `dpr-1`（`--project dpr-1 -g '<用例>'`）。
+- 推送前在最终代码上跑一次全套：`pnpm test`、`pnpm typecheck`、`pnpm build`、动到的 e2e 文件整份；动了图表包加跑 `cd packages/chart && pnpm check && pnpm test` 与图表包的浏览器测试。
+- 全套过了以后只改了翻译、文档、更新记录片段：只重跑 `pnpm lint:i18n` / `pnpm lint:docs`；改了代码就再跑一次全套。
+- 更新记录用非交互的写法，不手写文件名：`pnpm changelog:new -i=false -j app -k Added -b "**…**"`。
 - 浏览器测试：`E2E_PORT=<自己的端口> pnpm exec playwright test <spec> --ignore-snapshots`（图表包用 `CHART_E2E_PORT`）。几个工作副本同时跑时各用各的端口；
   测试不会复用别人起的服务器，端口被占就直接报错。长的放后台再轮询。
 - 所有工作副本共用一份 `git stash`：不许用 stash（别的副本 `stash pop` 会把你的改动弹走）。临时关掉功能做正面证明，就直接改文件再改回来。
@@ -95,7 +98,7 @@
 - 在 PR 里写「怎么验」：从哪进、点什么、应该看到什么（给截图验收用）。
 
 ## 文档与提交
-- 用户文档（docs/user/，中文）、对齐表（`pnpm parity:fix` 后 `pnpm parity:check`）、CHANGELOG 片段（`pnpm changelog:new`，英文）。
+- 用户文档（docs/user/，中文）、对齐表（只改行、不提交 `pnpm parity:fix` 算出的统计，改完跑 `pnpm parity:check`）、CHANGELOG 片段（`pnpm changelog:new`，英文）。
 - 一次提交一件事；`feat:` / `fix:` / `test:` / `docs:` / `refactor:` 前缀 + 中文主题，主题和正文之间空一行；带 AI 署名行。
 - 推送不许 force push；PR 正文中文，写做了什么、取舍、测了什么、没测什么；做完整单写 `Closes #<N>`，只做一部分写 `Refs #<N>`。
 - 不合并、不碰 main、不动别的工作副本。

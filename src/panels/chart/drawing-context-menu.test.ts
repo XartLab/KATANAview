@@ -103,6 +103,7 @@ describe('画图那一节', () => {
       precision: 2,
       time: 1,
       loaded: true,
+      rescaled: false,
       trade: [],
       chart: { resetView: () => {} },
       copy: () => {},
