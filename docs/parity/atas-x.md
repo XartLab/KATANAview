@@ -22,12 +22,12 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 15 | 20 | 4 | 3 | 1 |
 | 9. Heatmap module（热力图模块） | 34 | 15 | 5 | 10 | 4 | 0 |
-| 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
-| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 10 | 17 | 22 | 4 | 0 |
+| 10. Alerts（告警） | 23 | 5 | 2 | 11 | 5 | 0 |
+| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 11 | 16 | 22 | 4 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **234** | **193** | **362** | **191** | **2** |
+| **合计** | **982** | **235** | **193** | **361** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -1023,7 +1023,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 11 | Horizontal price alert line from context menu | 右键告警线（7.0.9；官网称 On-Chart Levels） | 有 | 图上右键「在 <价> 添加告警…」、Alt+A；告警线可拖改价、双击编辑 | — | [CL-709]; [ATAS-alerts] |
 | 12 | Widget sound alerts | 小组件声音告警（DOM Pressure 阈值、Market Pressure 压力/失衡、Price Change 阈值） | 没有 | 这三个小组件我们没有；成交与强平面板有新行提示音（另一回事） | [#864] | [KB-domp]; [KB-mp]; [KB-pc] |
 | 13 | Risk Management notifications | 风控通知（Notification Only 模式） | 等后端 | 要账户与风控 | [#933] | [KB-risk] |
-| 14 | Platform event sounds | 平台事件音（连/断服务器、账户、Order Placed/Filled/Stop Filled/Cancelled/Modified/Rejected） | 没有 | 连接、断线没有声音；订单类声音等后端 | [#744] | [KB-sound] |
+| 14 | Platform event sounds | 平台事件音（连/断服务器、账户、Order Placed/Filled/Stop Filled/Cancelled/Modified/Rejected） | 部分 | 数据源连上（断开后恢复）、数据源断开、本机服务断开有声音，10 秒内的抖动只响一次；账户连 / 断等账户接入，订单类声音在事件表里登记了、等交易接入 | [#744] | [KB-sound] |
 | 15 | Data delay notifications | 延迟告警（Warning/Critical Latency、Notification Level/Period、NTP Server） | 没有 | 没有 | [#746] | [KB-common] |
 | 16 | Channel: audio signal | 声音 | 有 | 价格告警「叮咚」、磁带提醒轻提醒；顶栏喇叭一键静音 | — | [KB-alerts] |
 | 17 | Channel: Alerts window | 告警窗口（Home → Alerts） | 有 | 告警面板（菜单 › 告警，在当前格子里打开）：列表、状态筛选、触发记录、磁带提醒汇总 | — | [KB-alerts] |
@@ -1062,7 +1062,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 22 | Hotkeys: Screenshot category | 截图热键（Copy Image Ctrl+Shift+I、Copy Link Ctrl+K、Download Ctrl+Alt+C） | 部分 | 图表 ⌘/Ctrl+Shift+S 下载 PNG；没有复制图片、复制链接 | [#884] | [KB-hotkeys] |
 | 23 | Hotkeys: Heatmap section / Footprint modes / timeframe groups / Watchlist switching | 专区热键（8.0.13–8.0.15） | 部分 | 自选有方向键、Enter、Home/End、Delete；图表 Alt+数字切收藏周期、Alt+V/T/B/D 切足迹内容；热力图没有热键 | [#884] | [CL-15]; [CL-13] |
 | 24 | macOS Cmd key mapping | macOS 键位 | 有 | 键表里写 Mod：Mac 上是 ⌘，别处是 Ctrl——切工作区、图表截图 / 缩放 / 隐藏全部、表格复制 / 导出 / 重置列、磁带清空都一样；Ctrl+Tab 保持 Ctrl。映射有单测，没在真 Mac 上按过 | [#160] | [KB-hotkeys] |
-| 25 | Settings: Sound Settings | 声音设置（第 10 节） | 部分 | 菜单 › 设置 › 声音（设置窗口的一页，#397）：总开关、音量、试听，跟账户走；没有逐事件开关与选音 | [#744] | [KB-sound] |
+| 25 | Settings: Sound Settings | 声音设置（第 10 节） | 有 | 菜单 › 设置 › 声音（设置窗口的一页，#397）：总开关、音量、试听，跟账户走；「按事件」一节每个事件一行，开关、选音、试听（#744）；不能上传自己的声音文件（ATAS 每个事件一个 WAV，#99 定第一版不做） | — | [KB-sound] |
 | 26 | Settings: Time Zones (By Exchange / By Symbol / Set local time) | 时区（8.0.15 小数时区；X 自动检测） | 部分 | 全局显示时区（菜单 › 设置 › 时区，默认本地，可选任意 IANA 时区）；图表时间轴可单独设 跟随全局 / 交易所 / UTC / 本地（交易所取品种所在交易所的时区）；磁带、热力图、所有价格的读数、回放都按显示时区。交易时段与按交易所日历切日在 #193 的下一步 | [#917] | [KB-tz]; [CL-15]; [CL-X] |
 | 27 | Settings: Commission | 佣金（第 7 节） | 等后端 | 要成交与 PnL | [#902] | [KB-comm] |
 | 28 | Settings: Custom Modules | 自定义模块 | 没有 | 没有 | [#350] | [KB-settings] |

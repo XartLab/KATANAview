@@ -774,6 +774,21 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 70 })
   })
 
+  it('逐事件的提示音（#744）：存进个人偏好，刷新后还在；改一个事件不盖掉别的标签页刚改的另一个；不能选的音不改', () => {
+    const { storage, controller } = setup()
+    expect(controller.store.state.prefs.soundEvents.sourceDown).toEqual({ on: true, sound: 'urgent' })
+    controller.setSoundEvent('sourceDown', { on: false })
+    createConsoleController(storage).setSoundEvent('priceAlert', { sound: 'tick-high' })
+    controller.setSoundEvent('sourceUp', { sound: 'alert' })
+    controller.setSoundEvent('sourceUp', { sound: 'own' })
+    const reloaded = createConsoleController(storage).store.state.prefs.soundEvents
+    expect([reloaded.sourceDown, reloaded.priceAlert, reloaded.sourceUp]).toEqual([
+      { on: false, sound: 'urgent' },
+      { on: true, sound: 'tick-high' },
+      { on: true, sound: 'alert' },
+    ])
+  })
+
   it('告警设置：存进个人偏好，改一项不盖掉别的标签页刚改的另一项', () => {
     const storage = memory()
     const controller = createConsoleController(storage)

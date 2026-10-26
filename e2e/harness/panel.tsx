@@ -93,6 +93,7 @@ import type {
 } from '../../src/panels/kit/types'
 import { decodeAlertPrefs } from '../../src/panels/kit/alert-prefs'
 import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
+import { DEFAULT_SOUND_EVENTS } from '../../src/panels/kit/sound-events'
 import { applyAppearance, DEFAULT_APPEARANCE, decodeAppearance, type Appearance } from '../../src/styles/appearance'
 import { setDisplayZone } from '../../src/time/current'
 import { decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../../src/time/zone'
@@ -395,6 +396,7 @@ const store = createStore({
     alertPrefs: decodeAlertPrefs((window as { harnessAlertPrefs?: unknown }).harnessAlertPrefs),
     targets: [] as TargetPortfolio[],
     sound: DEFAULT_SOUND,
+    soundEvents: DEFAULT_SOUND_EVENTS,
     appearance: DEFAULT_APPEARANCE,
     oneTap: false,
     displayZone: initialZone,
