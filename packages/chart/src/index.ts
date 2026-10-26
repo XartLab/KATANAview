@@ -5,6 +5,7 @@ export { createChart } from './api/create-chart'
 export type { ChartApi, SeriesApi, SeriesDataApi } from './api/chart-api'
 export {
   attachDatafeed,
+  type Adjust,
   type AttachOptions,
   type BarsRequest,
   type Datafeed,
@@ -200,12 +201,15 @@ export { PINE_CATALOG, type PineInfo } from './studies/pine'
 export { computeStudy, resolveInputs, STUDIES, studyDef } from './studies/registry'
 export {
   SOURCES,
+  type MarkRect,
+  type MarkSegment,
   type Source,
   type StudyData,
   type StudyDef,
   type StudyInput,
   type StudyInputs,
   type StudyInputsEvent,
+  type StudyMarks,
   type StudyOutput,
   type StudyReadout,
   type StudySpec,
