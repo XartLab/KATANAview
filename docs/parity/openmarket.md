@@ -23,9 +23,9 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 8. Other（AI、社交、社区、移动端、账号） | 20 | 0 | 4 | 8 | 1 | 7 |
 | 9. Scripting：wrun（编辑器、语言、策略回测） | 25 | 0 | 0 | 25 | 0 | 0 |
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
-| 11. wrun 示例库（Cookbook）与图上输出 | 100 | 4 | 13 | 28 | 52 | 3 |
+| 11. wrun 示例库（Cookbook）与图上输出 | 100 | 5 | 12 | 28 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 5 | 6 | 4 | 2 |
-| **合计** | **423** | **69** | **102** | **109** | **104** | **39** |
+| **合计** | **423** | **70** | **101** | **109** | **104** | **39** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -473,7 +473,7 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 |---|---|---|---|---|---|---|
 | W01 | Volume spike detector | 成交量异动（量对滚动均值的 z-score，标出放量根） | 没有 | 无 | [#591] | https://openmarket.xyz/wrun/cookbook/overview |
 | W02 | Typed inputs tour | 设置种类演示（预设、悬停卡、HUD、图例项） | 部分 | 演示性质；所需能力见 R06、R08、R11 | [#828] | https://openmarket.xyz/wrun/cookbook/overview |
-| W03 | Anchored VWAP | 按 UTC 日、周重置的 VWAP 加阴影带 | 部分 | `vwap-twap` 只按日重置、没有带 | [#592] | https://openmarket.xyz/wrun/cookbook/overview |
+| W03 | Anchored VWAP | 按 UTC 日、周重置的 VWAP 加阴影带 | 有 | `vwap-twap`：重置周期 日 / 周（周一 00:00 UTC）/ 月，±1、±2 倍按成交量加权的标准差带，带间淡填充，倍数 0 关掉 | — | https://openmarket.xyz/wrun/cookbook/overview |
 | W04 | Regime filter | 4h 趋势闸：按状态给线着色，高周期同意时标入场 | 没有 | 指标不能读别的周期；也没有背景色（R05） | [#923] | https://openmarket.xyz/wrun/cookbook/overview |
 | W05 | Key levels | 关键价位（前日、前周高低与当日开盘） | 没有 | 有入口：指标库「日线价位」（`daily-lines`，没有算法） | [#590] | https://openmarket.xyz/wrun/cookbook/overview |
 | W06 | Zone tracker | 供需框，价格回补后熄灭 | 没有 | 缺区间框（R03） | [#894] | https://openmarket.xyz/wrun/cookbook/overview |
@@ -753,7 +753,6 @@ API 文档：
 [#589]: https://github.com/XartLab/KatanaConsole/issues/589
 [#590]: https://github.com/XartLab/KatanaConsole/issues/590
 [#591]: https://github.com/XartLab/KatanaConsole/issues/591
-[#592]: https://github.com/XartLab/KatanaConsole/issues/592
 [#593]: https://github.com/XartLab/KatanaConsole/issues/593
 [#594]: https://github.com/XartLab/KatanaConsole/issues/594
 [#606]: https://github.com/XartLab/KatanaConsole/issues/606
