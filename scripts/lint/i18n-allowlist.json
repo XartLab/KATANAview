@@ -13,6 +13,7 @@
   "packages/chart/src/studies/pine/catalog.ts",
   "packages/chart/src/studies/registry.ts",
   "packages/chart/src/studies/speed-of-tape.ts",
+  "packages/chart/src/studies/spread-volumes.ts",
   "packages/chart/src/studies/types.ts",
   "packages/chart/src/studies/volume-bar-range-ratio.ts",
   "packages/chart/src/studies/volume-profile.ts",

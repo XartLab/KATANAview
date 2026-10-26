@@ -27,6 +27,7 @@ import {
 } from './moving-averages'
 import { PINE_STUDIES } from './pine'
 import { SPEED_OF_TAPE } from './speed-of-tape'
+import { SPREAD_VOLUMES } from './spread-volumes'
 import { VOLUME_BAR_RANGE_RATIO } from './volume-bar-range-ratio'
 import { VSA_BETTER_VOLUME } from './vsa-better-volume'
 import {
@@ -1078,6 +1079,7 @@ export const STUDIES: readonly StudyDef[] = [
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
   INITIAL_BALANCE,
+  SPREAD_VOLUMES,
   VOLUME_BAR_RANGE_RATIO,
   VSA_BETTER_VOLUME,
   ...AUTO_LEVEL_STUDIES,

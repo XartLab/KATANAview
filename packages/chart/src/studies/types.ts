@@ -99,6 +99,24 @@ export type MarkCell = { index: number; price: number; color: string; side?: 'bi
  * 什么图型都画（画成足迹时跟足迹的行对齐，不然一行是一个最小价位），宽是柱间距减缝。text 写在中间（放不下时缩小字，再放不下不写）。
  */
 export type MarkBox = { index: number; price: number; color: string; rows?: number; text?: string; textColor?: string }
+/**
+ * 从最后一根柱往左按固定像素排的格（照 ATAS Spread Volumes 的 OnRender，2026-10-26 读）：第 slot 格（0 起）左沿在最后一根柱的中线
+ * 往左 offset + slot × (width + gap) 处，宽 width（CSS 像素）。竖着占 price 那一档（一个最小价位，画成足迹时一行），不到 minHeight 时
+ * 往 grow 那边撑到 minHeight：挨着的两档（买一往下、卖一往上）各往外撑，不重叠。格的左右只按先后排，跟哪根柱、什么时间无关。
+ * value 按成交量的写法缩写写在中间，放不下就缩小，小到 6px 还放不下不写。
+ */
+export type MarkSlot = {
+  slot: number
+  price: number
+  color: string
+  width: number
+  gap: number
+  offset: number
+  minHeight: number
+  grow: 'up' | 'down'
+  value: number
+  textColor?: string
+}
 /** 点（ATAS 指标画的圆点、方块）：第 index 根的中线、price 处，再往下挪 offset 像素（负的往上）。size 是直径（CSS 像素）。 */
 export type MarkDot = {
   index: number
@@ -205,6 +223,7 @@ export type StudyMarks = {
   edges?: MarkEdge[]
   cells?: MarkCell[]
   boxes?: MarkBox[]
+  slots?: MarkSlot[]
   rects?: MarkRect[]
   segments?: MarkSegment[]
   dots?: MarkDot[]

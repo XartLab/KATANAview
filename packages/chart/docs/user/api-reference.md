@@ -127,7 +127,7 @@ ADX、成交量、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买�
 线上可以写字与量，`axis` 时价格轴上标价）、价位格子（`cells`，涂在足迹的格子底色之上、数字之下，只在画成足迹时画，`side` 只涂左半或右半）、
 数框（`boxes`，实色的一格，可往上下挪几行、中间写字，什么图型都画）、区间框（`rects`，从第 `from` 根到第 `to` 根、价格 `top` 到 `bottom` 的矩形，
 `to` 是 null 画到右边，可填色 `fill`、描边 `border`（`borderWidth`、`dashed`）、框里写字 `text`（`textAlign` 左中右，放不下不写））、
-线段（`segments`，两个（序号, 价格）点之间的直线，`width` 线宽、`dashed` 虚线，`extend: 'right'` 延伸到图的右边）、点（`dots`，可往上下挪几个像素）、成交量分布（`profiles`，
+线段（`segments`，两个（序号, 价格）点之间的直线，`width` 线宽、`dashed` 虚线，`extend: 'right'` 延伸到图的右边）、固定像素的格（`slots`，从最后一根柱往左按格宽排，位置只按先后、不对应时间，一档不够高时撑到最小高，中间写按成交量缩写的数；照 ATAS Spread Volumes）、点（`dots`，可往上下挪几个像素）、成交量分布（`profiles`，
 一个框里按行画横条，见下）、K 线涂色（`barColors`，照 ATAS 的 PaintBars）。
 
 指标的参数（`inputs`）有整数、小数（`int`、`float`，带上下限）、价格来源（`source`）、开关（`bool`）、选项（`enum`）、颜色（`color`，十六进制，照 Pine 的 `input.color`，不合规的按默认，图例上不写）和表格行的先后（`order`）；`resolveInputs` 按定义补默认值、夹到范围里。
@@ -210,5 +210,5 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 `heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`formatBarTime`（`(time, { timeZone, intervalMs, dayBars? })`：一根柱的时间，写法跟十字线下面的时间标签一样，日线只写日期、不到一分钟的周期与非时间柱带秒）、`barTimeParts`（同样的参数，返回 `{ date, clock }`：同一段时间拆成日期和时刻两截，日线没有时刻，想把两截分行写的宿主用）、`TimeMarks`（时间轴挑刻度的算法，跟图表自己的时间轴同一套：`sync(points, timeZone)` 给一串 `{ time }`，`ticks(from, to, distance)` 返回第 from 到 to 个点里、相邻至少隔 distance 个点的刻度 `TimeTick { index, time, label }`，级别高的（年、月、日、整点）先放；宿主自己画时间轴时用）、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、
 `ADDED_SERIES_TYPES`、`DEFAULT_SERIES_OPTIONS`、`SOURCES`、
 `OrderBook`（按数据源的盘口更新维护一本盘口，见 [数据源](datafeed.md#盘口)）、`tradeBars`（逐笔建柱，见
-[数据源](datafeed.md#逐笔建柱)）、`PRICE_VOLUME` 与 `priceVolumeRows`（读柱的价位明细），以及全部公开类型（`Bar`、`ChartOptions`、`ChartApi`、
-`SeriesApi`、`SeriesDataApi`、`SeriesOptions`、`AddedSeriesType`、`ChartPrimitive`、`Datafeed`、`Trade`、`Quote`、`DepthUpdate`、`DepthSnapshot`、`PriceVolume`、`PriceVolumes`、`TradeBarRule`、`UpdateKind` 等）。
+[数据源](datafeed.md#逐笔建柱)）、`PRICE_VOLUME` 与 `priceVolumeRows`（读柱的价位明细）、`SPREAD`（读柱的价差分段），以及全部公开类型（`Bar`、`ChartOptions`、`ChartApi`、
+`SeriesApi`、`SeriesDataApi`、`SeriesOptions`、`AddedSeriesType`、`ChartPrimitive`、`Datafeed`、`Trade`、`Quote`、`DepthUpdate`、`DepthSnapshot`、`PriceVolume`、`PriceVolumes`、`Spreads`、`TradeBarRule`、`UpdateKind` 等）。
