@@ -1,4 +1,5 @@
 [
+  "packages/alerts/src/book.ts",
   "packages/chart/src/model/format.ts",
   "packages/chart/src/model/time-ticks.ts",
   "packages/chart/src/primitives/bid-ask.ts",

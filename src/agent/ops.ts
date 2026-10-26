@@ -7,7 +7,7 @@ import type { LedgerAction, LedgerResult, LedgerQuery } from '@katanaview/ledger
 import { log } from '../logging/log'
 import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
-import type { AlertAction } from '../panels/kit/alerts'
+import type { AlertAction } from '@katanaview/alerts'
 import type { SymbolFavoriteAction } from '../panels/kit/symbol-favorites'
 import { emptyBook, templateDirty } from '../panels/kit/templates'
 import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'

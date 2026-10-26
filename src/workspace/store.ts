@@ -74,7 +74,8 @@ import { DEFAULT_LANGUAGE, decodeLanguage, type Language } from '../i18n/locale'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
 import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
-import { applyAlertAction, decodeAlerts, describeRule, recordAlerts, type AlertAction } from '../panels/kit/alerts'
+import { applyAlertAction, decodeAlerts, recordAlerts, type AlertAction } from '@katanaview/alerts'
+import { describeRule } from '../panels/kit/alerts'
 import {
   applySymbolFavoriteAction,
   decodeSymbolFavorites,

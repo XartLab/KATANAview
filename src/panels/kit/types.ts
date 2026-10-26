@@ -3,7 +3,7 @@ import type { Drawing } from '@katanaview/chart'
 import type { ComponentType, ReactNode } from 'react'
 import type { ReplaySave } from '../../connections/replay'
 import type { LinkGroup } from '../../ui/Led'
-import type { AlertCondition } from './alerts'
+import type { AlertCondition } from '@katanaview/alerts'
 import type { MarketScope, PanelKind } from '../catalog'
 
 // 面板契约：每个面板只声明 schema（设置 / 列 / 工具条）和自己的主体；
