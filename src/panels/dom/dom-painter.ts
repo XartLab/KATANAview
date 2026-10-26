@@ -90,7 +90,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     (live) => report({ live }),
   )
   const stopTrades = env.feed.subscribeTrades!({ symbol: env.symbol }, (trades) => {
-    tally.add(trades)
+    tally.add(trades, { bid: book.bestBid(), ask: book.bestAsk() })
     for (const trade of trades) now = Math.max(now, trade.time)
     env.invalidate()
   })

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Market depth can show where trades hit the spread.** Three new columns, Inside spread, Above ask and Below bid, add up the volume (or trade count) at each price that traded strictly between the best bid and ask, above the ask, or below the bid at the moment of the trade. They are off by default; turn them on in Settings › Columns. They follow the trade retention window and are cleared together with the trade counts."
+time: 2026-10-26T19:55:00Z
