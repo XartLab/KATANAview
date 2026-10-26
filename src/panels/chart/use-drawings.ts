@@ -25,6 +25,7 @@ import {
 import { drawingInterval } from './drawing-interval'
 import { imageBudget } from './drawing-images'
 import { textEditResult, type TextEditEnd } from './drawing-text'
+import { magnetRadius } from './shared'
 
 /** 拿着的绘图工具：kind 是引擎绘图核心里的工具；sticky 是这一次连着画（双击工具、或开着「保持绘图模式」）。 */
 export type ArmedDrawing = { kind: DrawingKind; sticky: boolean; glyph?: string }
@@ -163,9 +164,10 @@ export function useDrawings(
     layer.current?.setTool(armed?.kind ?? null, (armed?.sticky ?? false) || keepTool, { glyph: armed?.glyph })
   }, [api, armed, keepTool])
   const magnet = ctx.settings.magnet
+  const radius = magnetRadius(ctx.settings)
   useEffect(() => {
-    layer.current?.setMagnet(magnet === 'weak' || magnet === 'strong' ? magnet : 'off')
-  }, [api, symbol, magnet])
+    layer.current?.setMagnet(magnet === 'weak' || magnet === 'strong' ? magnet : 'off', radius)
+  }, [api, symbol, magnet, radius])
   // 按周期显示：绘图自己的「可见性」矩阵对着图表现在的周期判。
   const interval = drawingInterval(ctx.settings)
   useEffect(() => {

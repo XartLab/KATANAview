@@ -7,6 +7,7 @@ import {
   chooseChartType,
   effectiveChartType,
   crosshairOptions,
+  magnetRadius,
   footprintOptions,
   orderFlowOptions,
   orderFlowWindow,
@@ -173,8 +174,12 @@ describe('Order Flow 的设置', () => {
 
 describe('光标与磁吸 → 十字线选项', () => {
   it('默认是不吸附的十字线', () => {
-    expect(crosshairOptions({})).toEqual({ mode: 'normal', snap: 'off' })
-    expect(crosshairOptions({ cursor: 'crosshair', magnet: 'off' })).toEqual({ mode: 'normal', snap: 'off' })
+    expect(crosshairOptions({})).toEqual({ mode: 'normal', snap: 'off', snapRadius: 50 })
+    expect(crosshairOptions({ cursor: 'crosshair', magnet: 'off' })).toEqual({
+      mode: 'normal',
+      snap: 'off',
+      snapRadius: 50,
+    })
   })
 
   it('圆点是 dot，箭头是 hidden（都不画线）；不认识的光标按十字线', () => {
@@ -188,5 +193,14 @@ describe('光标与磁吸 → 十字线选项', () => {
     expect(crosshairOptions({ magnet: 'strong' }).snap).toBe('strong')
     expect(crosshairOptions({ magnet: 'always' }).snap).toBe('off')
     expect(crosshairOptions({ magnet: true }).snap).toBe('off')
+  })
+
+  it('磁吸范围原样传给引擎，越界夹进 10–100，不是数回到默认 50', () => {
+    expect(crosshairOptions({ magnet: 'weak', magnetRadius: 20 }).snapRadius).toBe(20)
+    expect(magnetRadius({ magnetRadius: 60 })).toBe(60)
+    expect(magnetRadius({ magnetRadius: 3 })).toBe(10)
+    expect(magnetRadius({ magnetRadius: 500 })).toBe(100)
+    expect(magnetRadius({ magnetRadius: 'wide' })).toBe(50)
+    expect(magnetRadius({})).toBe(50)
   })
 })

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { SIM1, openPanel } from './support'
+import { SIM1, openPanel, openSettingsTab } from './support'
 
 // 图表面板的光标与磁吸（#209）：用户真会点的入口——绘图栏的「光标」菜单与「磁吸」菜单——改设置，再用真实的鼠标指到图上，
 // 断言用户看得到的：绘图区的鼠标指针样式、十字线层画布上画了什么、横线落在哪一行像素上。没有截图对比（基线要在官方镜像里生成）。
@@ -214,7 +214,8 @@ test.describe('磁吸（十字线吸附）', () => {
   })
 
   test('弱：靠近才吸，离得远跟着指针', async ({ page }) => {
-    await openChart(page, { magnet: 'weak' })
+    // 范围 10px（弱磁吸默认 50）：离开高低收 30px 的那一处不吸。
+    await openChart(page, { magnet: 'weak', magnetRadius: 10 })
     const spot = await barSpot(page)
     const near = spot.hy - 4 > 4 ? spot.hy - 4 : spot.hy + 4
     await pointAt(page, spot.x, near)
@@ -223,6 +224,22 @@ test.describe('磁吸（十字线吸附）', () => {
     const far = away(spot, 30)
     await pointAt(page, spot.x, far)
     expect(Math.abs((await horizontalLineY(page))! - far)).toBeLessThan(1.5)
+  })
+
+  test('弱：磁吸范围 20 时离开高低收 30px 不吸、15px 吸；改成 60 后 30px 也吸', async ({ page }) => {
+    await openChart(page, { magnet: 'weak', magnetRadius: 20 })
+    const spot = await barSpot(page)
+    const far = away(spot, 30)
+    const target = nearest(spot, far)
+    await pointAt(page, spot.x, far)
+    expect(Math.abs((await horizontalLineY(page))! - far)).toBeLessThan(1.5)
+    const close = spot.hy - 15 > 4 ? spot.hy - 15 : spot.ly + 15
+    await pointAt(page, spot.x, close)
+    expect(Math.abs((await horizontalLineY(page))! - nearest(spot, close).y)).toBeLessThan(1.5)
+    await page.evaluate(() => window.panelHarness.settings({ magnetRadius: 60 }))
+    await settle(page)
+    await pointAt(page, spot.x + 2, far)
+    expect(Math.abs((await horizontalLineY(page))! - target.y)).toBeLessThan(1.5)
   })
 
   test('磁吸再改回关：横线又跟着指针', async ({ page }) => {
@@ -249,4 +266,23 @@ test.describe('磁吸（十字线吸附）', () => {
     expect((await last())!).toBeCloseTo(price!, 2)
     expect(await layerInk(page)).toBe(0)
   })
+})
+
+test('设置 › 绘图的「磁吸范围」只在磁吸选弱时能改', async ({ page }) => {
+  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 1400, height: 700, toolbar: true, settingsDock: true })
+  await page.setViewportSize({ width: 1500, height: 800 })
+  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await openSettingsTab(page, '绘图')
+  const radius = page.locator('.kc-dock').getByRole('spinbutton', { name: '磁吸范围' })
+  await expect(radius).toHaveValue('50')
+  await expect(radius).toBeDisabled()
+  await page.locator('.kc-dock').getByRole('combobox', { name: '磁吸' }).click()
+  await page.getByRole('option', { name: '弱' }).click()
+  await expect(radius).toBeEnabled()
+  await radius.fill('20')
+  await expect(radius).toHaveValue('20')
+  await page.locator('.kc-dock').getByRole('combobox', { name: '磁吸' }).click()
+  await page.getByRole('option', { name: '强' }).click()
+  await expect(radius).toBeDisabled()
+  await expect(radius).toHaveValue('20')
 })
