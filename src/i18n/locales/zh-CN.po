@@ -99,6 +99,10 @@ msgstr "{0}（不在了）"
 msgid "{0}（没连上）"
 msgstr "{0}（没连上）"
 
+#: src/ui/AgentMark.tsx
+msgid "{agent} 做的或最后改的（{when}），还没人核对"
+msgstr "{agent} 做的或最后改的（{when}），还没人核对"
+
 #: src/panels/tape/tape-summary.ts
 msgid "{at} {side} {cost}，量 {amount}"
 msgstr "{at} {side} {cost}，量 {amount}"
@@ -392,6 +396,10 @@ msgstr "24h 成交额"
 msgid "24h 涨跌"
 msgstr "24h 涨跌"
 
+#: src/ui/AgentMark.tsx
+msgid "Agent · 未核对"
+msgstr "Agent · 未核对"
+
 #: src/shell/TrialBar.tsx
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} 改了 {changes} 处，还没存进工作区"
@@ -399,6 +407,10 @@ msgstr "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 #: src/ui/Cite.tsx
 msgid "Agent 引的外部文字，不是平台数据，没有核对过。"
 msgstr "Agent 引的外部文字，不是平台数据，没有核对过。"
+
+#: src/ui/AgentMark.tsx
+msgid "Agent 生成 · 未核对"
+msgstr "Agent 生成 · 未核对"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
@@ -2428,6 +2440,10 @@ msgstr "有"
 msgid "未保存的方案"
 msgstr "未保存的方案"
 
+#: src/ui/AgentMark.tsx
+msgid "未核对"
+msgstr "未核对"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "未运行"
 msgstr "未运行"
@@ -2517,6 +2533,10 @@ msgstr "来源：{label}"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "极微"
 msgstr "极微"
+
+#: src/ui/AgentMark.tsx
+msgid "标为已核对"
+msgstr "标为已核对"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "标准差"
@@ -3931,6 +3951,10 @@ msgstr "这一笔的剧本"
 msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
 msgstr "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
 
+#: src/ui/AgentMark.tsx
+msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
+msgstr "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "这个工作区里还没有图表，先开一张图再加。"
@@ -3938,6 +3962,10 @@ msgstr "这个工作区里还没有图表，先开一张图再加。"
 #: src/shell/AlertSettingsPage.tsx
 msgid "这个浏览器不支持系统通知"
 msgstr "这个浏览器不支持系统通知"
+
+#: src/ui/AgentMark.tsx
+msgid "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
+msgstr "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
 
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "这张单"
