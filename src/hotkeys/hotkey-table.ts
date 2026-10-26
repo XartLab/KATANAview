@@ -73,6 +73,9 @@ export const HOTKEYS = [
   ),
   { id: 'workspace.next', name: '下一个工作区', category: 'global', scope: 'global', keys: ['Ctrl+Tab'] },
   { id: 'workspace.previous', name: '上一个工作区', category: 'global', scope: 'global', keys: ['Ctrl+Shift+Tab'] },
+  // 打开「设置 › 快捷键」页（#698）：照 TradingView 的 Ctrl+/ 打开 Keyboard shortcuts，但不另做列表窗，直接落在我们已有的快捷键页（可搜、可改键）。
+  // 图上的裸 `/`（chart.indicators）不带修饰键，两者按键事件不同，互不抢。
+  { id: 'app.shortcuts', name: '快捷键列表', category: 'global', scope: 'global', keys: ['Mod+/'] },
 
   // 图表：视图
   { id: 'chart.scrollLeft', name: '向左滚动 1 根', category: 'chart', scope: 'chart', keys: ['ArrowLeft'] },

@@ -15,7 +15,13 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { localZoneName, type DisplayZone } from '../../time/zone'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { attachDrawingLayer, detachDrawingLayer, drawingsChanged, selectionChanged } from './chart-drawings'
+import {
+  attachDrawingLayer,
+  detachDrawingLayer,
+  drawingsChanged,
+  removeDrawing,
+  selectionChanged,
+} from './chart-drawings'
 import { drawingInterval } from './drawing-interval'
 import { imageBudget } from './drawing-images'
 import { textEditResult, type TextEditEnd } from './drawing-text'
@@ -101,6 +107,7 @@ export function useDrawings(
   const timeZone = useEffectEvent(() => (zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone))
   // 存档里这个品种的绘图只在挂上绘图层（开图、换品种）时读一次；之后绘图层是正本，改了就存回去。
   const saved = useEffectEvent(() => parseDrawings(structuredClone(ctx.instance.drawings?.[symbol] ?? [])))
+  const allLocked = useEffectEvent(() => ctx.settings.lockDrawings === true)
   const keep = useEffectEvent((drawings: readonly Drawing[]) => ctx.dispatch({ type: 'drawings', symbol, drawings }))
   useEffect(() => {
     if (!api) return
@@ -135,9 +142,15 @@ export function useDrawings(
       const hit = event.hovered?.startsWith(DRAWING_HIT) ? event.hovered.slice(DRAWING_HIT.length) : null
       if (hit && hit !== 'place') openSettings(hit)
     })
+    // 中键点一个绘图就删掉它（照 TradingView）；锁定的、整张图锁着绘图的不删，点在别处什么也不做。
+    const stopMiddle = api.subscribeMiddleClick((event) => {
+      const target = event.hovered?.startsWith(DRAWING_HIT) ? event.hovered.slice(DRAWING_HIT.length) : null
+      if (target && target !== 'place' && !allLocked()) removeDrawing(id, target)
+    })
     return () => {
       setText(null)
       setTable(null)
+      stopMiddle()
       stopDouble()
       stop()
       detach()
