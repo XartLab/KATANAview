@@ -254,9 +254,13 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
           throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
         return withReason(() => boards.boards(parsed.data.type, signal))
       }
-      const definition = [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS, CN_BREADTH, ...CN_DRAGON_TIGER_DATASETS].find(
-        (item) => item.id === dataset,
-      )
+      const definition = [
+        ...CN_POOLS,
+        ...CN_DERIVED,
+        CN_LIMIT_UP_REASONS,
+        CN_BREADTH,
+        ...CN_DRAGON_TIGER_DATASETS,
+      ].find((item) => item.id === dataset)
       if (!definition) throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
       const parsed = definition.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)

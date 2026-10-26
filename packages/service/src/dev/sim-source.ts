@@ -104,7 +104,9 @@ export function simAdapter({ barsOnly = false }: { barsOnly?: boolean } = {}): S
               ? querySimCnBoards(clock, dataset, params)
               : isSimCnSnapshot(dataset)
                 ? querySimCnSnapshot(clock, params)
-                : querySimDataset(clock, dataset, params),
+                : isSimCnDragonTiger(dataset)
+                  ? querySimCnDragonTiger(clock, dataset, params)
+                  : querySimDataset(clock, dataset, params),
     }),
   }
 }
