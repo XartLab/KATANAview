@@ -177,4 +177,18 @@ describe('画图那一节', () => {
     item(entries, '绘图设置…').onSelect()
     expect(dialogs).toEqual(['drawingSettings'])
   })
+
+  it('锚定（#689）：单个文字有「锚定」，排在隐藏后面；已锚定的叫「取消锚定」；趋势线、多选都没有', () => {
+    const text = (id: string, extra: Record<string, unknown> = {}) =>
+      parseDrawings([
+        { id, kind: 'text', points: [{ time: 1000, price: 100 }], text: 'A', style: { color: '#2962ff' }, ...extra },
+      ])[0]
+    const { ctx } = setup('m8', [text('t'), text('u', { anchored: { x: 0.5, y: 0.5 } }), line('a')])
+    const [t, u, a] = liveDrawings('m8')
+    const labels = outline(drawingEntries(ctx, { clicked: t, selected: [t] }))
+    expect(labels.slice(labels.indexOf('隐藏'), labels.indexOf('隐藏') + 2)).toEqual(['隐藏', '锚定'])
+    expect(outline(drawingEntries(ctx, { clicked: u, selected: [u] }))).toContain('取消锚定')
+    expect(outline(drawingEntries(ctx, { clicked: a, selected: [a] })).join()).not.toContain('锚定')
+    expect(outline(drawingEntries(ctx, { clicked: t, selected: [t, a] })).join()).not.toContain('锚定')
+  })
 })

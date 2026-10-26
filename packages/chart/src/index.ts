@@ -107,6 +107,7 @@ export {
   type VisibleRangeEvent,
 } from './model/types'
 export { parseDrawings } from './drawings/serialize'
+export { isAnchorable } from './drawings/interact/anchor'
 export { applyOpacity, hexToRgb, parseColor } from './drawings/color'
 export {
   defaultStyleFor,

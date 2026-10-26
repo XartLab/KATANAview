@@ -4,13 +4,13 @@
 // 照抄的：几行的次序与分组（层次 ─ 克隆、复制 ─ 锁定、隐藏、删除 ─ 设置）、多选时对整个选中动手、
 // 锁定 / 隐藏看被点中的那个现在的状态再整组翻、层次的四步里动不了的灰掉。
 // 改动：1. OpenTrader 的菜单节点（CtxNode）换成我们的 MenuEntry，画菜单的是 MenuEntries，不是它那个组件；
-// 2. 并进图表右键菜单（见 context-menu.ts），不另起一个弹层；3. 不做的：告警、模板、可见周期、同步模式、锚定、各工具自己的行
+// 2. 并进图表右键菜单（见 context-menu.ts），不另起一个弹层；3. 不做的：告警、模板、可见周期、同步模式、各工具自己的行
 // （表格列行、艾略特级别、仓位反向、K 线形态镜像都属于别的票）；4. 设置项打开绘图设置窗（#1073，和编辑条的齿轮、双击是同一个入口）；
 // 5. 锁定的绘图不能删（跟 Delete 键、对象树、编辑条一致），OpenTrader 会问一句再删。
 
-import type { Drawing } from '@katanaview/chart'
+import { isAnchorable, type Drawing } from '@katanaview/chart'
 import { t } from '@lingui/core/macro'
-import { Copy, CopyPlus, Eye, EyeOff, Layers, Lock, LockOpen, Settings, Trash2 } from 'lucide-react'
+import { Anchor, Copy, CopyPlus, Eye, EyeOff, Layers, Lock, LockOpen, Settings, Trash2 } from 'lucide-react'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import {
@@ -21,6 +21,7 @@ import {
   patchDrawings,
   removeDrawings,
   reorderDrawings,
+  toggleAnchored,
   type DrawingOrder,
 } from './chart-drawings'
 
@@ -89,6 +90,17 @@ export function drawingEntries(ctx: PanelContext, env: DrawingMenuEnv): MenuEntr
       icon: hidden ? <Eye /> : <EyeOff />,
       onSelect: () => patchDrawings(panel, ids, { hidden: !hidden }),
     },
+    // 锚定（照 TradingView 的 Anchor drawing）：只对单个能锚定的（文字、图钉、表格）
+    ...(group.length === 1 && isAnchorable(env.clicked.kind)
+      ? [
+          {
+            type: 'item',
+            label: env.clicked.anchored ? t`取消锚定` : t`锚定`,
+            icon: <Anchor />,
+            onSelect: () => toggleAnchored(panel, env.clicked.id),
+          } satisfies MenuEntry,
+        ]
+      : []),
     {
       type: 'item',
       label: t`删除`,

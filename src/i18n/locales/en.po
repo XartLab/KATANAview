@@ -1115,6 +1115,11 @@ msgstr "Cancel"
 msgid "取消改名"
 msgstr "Cancel rename"
 
+#: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "取消锚定"
+msgstr "Unanchor"
+
 #: src/panels/chart/MyScripts.tsx
 msgid "叠主图"
 msgstr "Overlay"
@@ -3685,6 +3690,11 @@ msgstr "Mistake types are your own list (chasing, no stop…). Tick any number i
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "错误类型清单"
 msgstr "Mistake type list"
+
+#: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "锚定"
+msgstr "Anchor"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "镜像"

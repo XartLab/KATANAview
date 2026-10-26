@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: '**isAnchorable.** `isAnchorable(kind)` tells whether a drawing tool can be anchored to the pane with `toggleAnchored(id)` (text, pin and table), so hosts can show an anchor control only where it works.'
+time: 2026-10-26T13:45:00Z

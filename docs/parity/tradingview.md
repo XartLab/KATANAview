@@ -13,14 +13,14 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 148 | 18 | 118 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 8 | 81 | 48 | 2 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 19 | 78 | 40 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 12 | 29 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **297** | **161** | **245** | **121** | **2** |
+| **合计** | **826** | **308** | **158** | **237** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -585,18 +585,18 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 84 | Text | 文字 | 部分 | 绘图栏「文本」能放默认文字（还没有文字编辑器）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#689] | https://www.tradingview.com/support/solutions/43000516983-text-drawing-tool/ |
-| 85 | Anchored text | 锚定文字（固定在屏幕位置）（只在库 v27 列表出现） | 没有 | — | [#689] | https://www.tradingview.com/charting-library-docs/v27/ui_elements/drawings/Drawings-List/ |
-| 86 | Note | 便签 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000737571-note-drawing-tool/ |
-| 87 | Anchored note | 锚定便签（库） | 没有 | — | [#689] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
-| 88 | Price note | 价格便签 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000791741-price-note-drawing-tool/ |
-| 89 | Pin | 图钉 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000791743-pin-drawing-tool/ |
+| 84 | Text | 文字 | 有 | 绘图栏「文字与便签 › 文本」：落点开行内编辑框写字（Enter 确认、Shift+Enter 换行），双击改字；样式在编辑条与设置窗；能锚定（见 3.85） | [#689] | https://www.tradingview.com/support/solutions/43000516983-text-drawing-tool/ |
+| 85 | Anchored text | 锚定文字（固定在屏幕位置）（只在库 v27 列表出现） | 有 | TV 已把它并进文字工具的锚定开关：选中文字后点编辑条的锚定按钮或右键「锚定」，文字跟窗格位置走，平移缩放不动；再点取消锚定 | [#689] | https://www.tradingview.com/charting-library-docs/v27/ui_elements/drawings/Drawings-List/ |
+| 86 | Note | 便签 | 有 | 绘图栏「文字与便签 › 便签」：两点落下（锚点与便签），行内编辑写字，双击改字 | [#689] | https://www.tradingview.com/support/solutions/43000737571-note-drawing-tool/ |
+| 87 | Anchored note | 锚定便签（库） | 有 | TV 的 Note 即我们的图钉（LineToolNote）：图钉选中后编辑条或右键「锚定」，跟窗格位置走 | [#689] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
+| 88 | Price note | 价格便签 | 有 | 绘图栏「文字与便签 › 价格便签」：两点落下，带价格读数，双击改字 | [#689] | https://www.tradingview.com/support/solutions/43000791741-price-note-drawing-tool/ |
+| 89 | Pin | 图钉 | 有 | 绘图栏「文字与便签 › 图钉」：单击落点，行内编辑写字，双击改字；能锚定 | [#689] | https://www.tradingview.com/support/solutions/43000791743-pin-drawing-tool/ |
 | 90 | Table | 表格（在图上画表格） | 没有 | — | [#911] | https://www.tradingview.com/support/solutions/43000744162-table-drawing-tool/ |
-| 91 | Callout | 标注气泡 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000516978-callout-drawing-tool/ |
-| 92 | Comment | 评论气泡 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000516981-comment-drawing-tool/ |
-| 93 | Price label | 价格标签 | 部分 | 绘图栏「标签 · 高亮 › 价格标签」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518083-price-label-drawing-tool/ |
-| 94 | Signpost | 路标 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000791744-signpost-drawing-tool/ |
-| 95 | Flag mark | 旗标 | 部分 | 绘图栏「标签 · 高亮 › 旗帜标记」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518085-flag-mark-drawing-tool/ |
+| 91 | Callout | 标注气泡 | 有 | 绘图栏「文字与便签 › 标注气泡」：两点落下，气泡指向第一点，双击改字 | [#689] | https://www.tradingview.com/support/solutions/43000516978-callout-drawing-tool/ |
+| 92 | Comment | 评论气泡 | 有 | 绘图栏「文字与便签 › 评论」：单击落点，行内编辑写字，双击改字 | [#689] | https://www.tradingview.com/support/solutions/43000516981-comment-drawing-tool/ |
+| 93 | Price label | 价格标签 | 有 | 绘图栏「标签 · 高亮 › 价格标签」：落点标出该处价格，可选中、拖动、Delete 删；样式在编辑条与设置窗 | [#840] | https://www.tradingview.com/support/solutions/43000518083-price-label-drawing-tool/ |
+| 94 | Signpost | 路标 | 有 | 绘图栏「文字与便签 › 路标」：单击落点画路标与文字，双击改字 | [#689] | https://www.tradingview.com/support/solutions/43000791744-signpost-drawing-tool/ |
+| 95 | Flag mark | 旗标 | 有 | 绘图栏「标签 · 高亮 › 旗帜标记」：落点画旗标，可选中、拖动、Delete 删；样式在编辑条与设置窗 | [#840] | https://www.tradingview.com/support/solutions/43000518085-flag-mark-drawing-tool/ |
 | 96 | Image | 插入图片 | 没有 | — | [#911] | https://www.tradingview.com/support/solutions/43000632957/ |
 | 97 | X posts and ideas | 粘贴 X 帖子/观点（粘贴链接即在图上生成卡片） | 没有 | 建议不做：社交平台卡片，跟交易分析无关 | [#171] | https://www.tradingview.com/support/solutions/43000662394-how-to-paste-x-posts-or-ideas-onto-the-chart/ |
 

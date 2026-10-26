@@ -70,6 +70,11 @@ export function patchDrawing(panel: string, id: string, patch: { hidden?: boolea
   replaceDrawings(panel, (list) => list.map((d) => (d.id === id ? { ...d, ...patch } : d)))
 }
 
+/** 锚定 / 取消锚定（照 TradingView 的 Anchor drawing）：锚定后跟窗格位置走，平移缩放不动。绘图层改完自己报 onChange 存下。 */
+export function toggleAnchored(panel: string, id: string): void {
+  drawingLayers.get(panel)?.toggleAnchored(id)
+}
+
 /** 锁定的不删（跟 Delete 键一样）。 */
 export function removeDrawing(panel: string, id: string): void {
   replaceDrawings(panel, (list) => list.filter((d) => d.id !== id || d.locked === true))

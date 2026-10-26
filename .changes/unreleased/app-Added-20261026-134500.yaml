@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Anchor text and pins to the chart pane.** Select a text or pin drawing and press the anchor button in its edit bar, or right-click it and choose Anchor: it now stays at the same spot on the pane while you scroll or zoom the chart. Choose Unanchor to tie it back to the bars.'
+time: 2026-10-26T13:45:00Z

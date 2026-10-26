@@ -7,14 +7,15 @@
 // 2. 弹层、菜单、按钮用 src/ui 与 base-ui 的件，外观是我们的（panel.css 的 kc-edit-*）；
 // 3. 存储：位置、自定义颜色走个人偏好；改样式走绘图层的 patchStyle，存档与对象树一致；
 // 4. 模板菜单（保存、套用、恢复默认、删除）照 OpenTrader，见 TemplatesMenu；
-// 5. 不做的：告警入口、同步模式、多选批量改（#1035 不做）；克隆、复制、层次、锚定、表格插列行属于 T3、T6（设置的齿轮是 T5 加的）；
+// 5. 不做的：告警入口、同步模式、多选批量改（#1035 不做）；克隆、复制、层次、表格插列行属于 T3、T6（设置的齿轮是 T5 加的）；锚定按钮（照 TradingView 浮动条的 toggle-anchor）#689 加，在锁定前面；
 // 6. 更多菜单只放现有的操作：锁定、隐藏、删除、对象树；锁定的绘图不能删（跟 Delete 键、对象树一致），OpenTrader 允许。
 
 import { Menu } from '@base-ui/react/menu'
-import { factoryStyleFor, type Drawing, type DrawingStyle } from '@katanaview/chart'
+import { factoryStyleFor, isAnchorable, type Drawing, type DrawingStyle } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import {
+  Anchor,
   Baseline,
   Ellipsis,
   Eye,
@@ -33,7 +34,14 @@ import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { patchDrawing, patchStyle, removeDrawing, selectedDrawingId, subscribeDrawings } from './chart-drawings'
+import {
+  patchDrawing,
+  patchStyle,
+  removeDrawing,
+  selectedDrawingId,
+  subscribeDrawings,
+  toggleAnchored,
+} from './chart-drawings'
 import type { DrawingTemplate } from '../kit/drawing-tools'
 import { ColorPopover } from './ColorPopover'
 import { HIGHLIGHTER_WIDTHS, LINE_STYLE_DASH } from './drawing-style-options'
@@ -143,6 +151,7 @@ function Bar({ ctx, drawing }: { ctx: PanelContext; drawing: Drawing }) {
 
   const locked = drawing.locked === true
   const hidden = drawing.hidden === true
+  const anchored = drawing.anchored !== undefined
   const toggleLocked = () => patchDrawing(panel, drawing.id, { locked: !locked })
   const toggleHidden = () => patchDrawing(panel, drawing.id, { hidden: !hidden })
   const remove = () => removeDrawing(panel, drawing.id)
@@ -287,6 +296,18 @@ function Bar({ ctx, drawing }: { ctx: PanelContext; drawing: Drawing }) {
       >
         <Settings />
       </button>
+      {isAnchorable(drawing.kind) && (
+        <button
+          type="button"
+          className="kc-rail-tool"
+          aria-label={anchored ? t`取消锚定` : t`锚定`}
+          aria-pressed={anchored}
+          title={anchored ? t`取消锚定` : t`锚定`}
+          onClick={() => toggleAnchored(panel, drawing.id)}
+        >
+          <Anchor />
+        </button>
+      )}
       <button
         type="button"
         className="kc-rail-tool"
