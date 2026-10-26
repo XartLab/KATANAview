@@ -29,7 +29,6 @@ import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { Badges } from '../../ui/Badges'
 import { Led } from '../../ui/Led'
-import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { usePanelHost } from '../kit/host'
 import { useFlow } from '../kit/flow-client'
 import { MenuEntries } from '../kit/MenuEntries'
@@ -85,6 +84,7 @@ import {
   selectedDrawings,
   selectionChanged,
 } from './chart-drawings'
+import { FavoritesToolbar } from './FavoritesToolbar'
 import { SelectedToolbar } from './SelectedToolbar'
 import { useLiveDrawings, usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
@@ -379,51 +379,6 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
         <ChevronLeft />
       </button>
     </nav>
-  )
-}
-
-function FavoritesStrip({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; onArm: (armed: Armed) => void }) {
-  const favorites = (ctx.settings.drawingFavorites as string[]).flatMap((id) =>
-    ALL_DRAWING_TOOLS.filter((tool) => tool.id === id),
-  )
-  if (ctx.settings.showFavoritesStrip !== true || favorites.length === 0) return null
-  return <FavoritesBar favorites={favorites} armed={armed} onArm={onArm} />
-}
-
-function FavoritesBar({
-  favorites,
-  armed,
-  onArm,
-}: {
-  favorites: readonly (typeof ALL_DRAWING_TOOLS)[number][]
-  armed: Armed
-  onArm: (armed: Armed) => void
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const roving = useRovingToolbar(ref)
-  return (
-    <div
-      ref={ref}
-      className="kc-favorites-strip"
-      role="toolbar"
-      aria-label="收藏的绘图工具"
-      onKeyDown={roving.onKeyDown}
-    >
-      {favorites.map((tool) => {
-        return (
-          <button
-            type="button"
-            key={tool.id}
-            className={`kc-rail-tool${armed?.tool === tool.id ? ' is-on' : ''}`}
-            aria-label={tool.name}
-            title={tool.name}
-            onClick={() => onArm(armed?.tool === tool.id ? null : { tool: tool.id, sticky: false })}
-          >
-            <ToolIcon id={tool.id} />
-          </button>
-        )
-      })}
-    </div>
   )
 }
 
@@ -1138,7 +1093,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 armed={armed !== null}
                 code={plotName ? `${plotName.code} · ${timeframeLabel(ctx)}` : null}
               />
-              <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
+              <FavoritesToolbar ctx={ctx} armed={armed} onArm={setArmed} />
               {live && <SelectedToolbar ctx={ctx} armed={armed !== null} />}
               {resolved.state !== 'ready' ? (
                 <SymbolState

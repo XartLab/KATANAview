@@ -1521,6 +1521,15 @@
     0 16px 48px rgba(0, 0, 0, 0.55),
     0 2px 8px rgba(0, 0, 0, 0.3);
 }
+/* 竖放（#912）：拖手在最上面，工具自上而下 */
+.kc-favorites-strip.is-vertical {
+  flex-direction: column;
+  align-items: center;
+}
+.kc-favorites-strip.is-vertical .kc-edit-grip {
+  width: 32px;
+  height: 16px;
+}
 /* 颜色面板（ColorPanel，编辑条、设置窗、右键菜单共用）：色块 17 × 17、步距 23，行与行之间第 2 行（基色）前空一格，
    尺寸与排法照 OpenTrader 的颜色面板（取自 28b5ede），颜色、边框、焦点环用我们的 token。 */
 .kc-cp-pop {

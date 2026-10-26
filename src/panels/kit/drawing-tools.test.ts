@@ -48,6 +48,29 @@ describe('编辑条位置', () => {
   })
 })
 
+describe('收藏条位置与横竖', () => {
+  it('拖完存下来，取整；位置没变就原样返回；坏的当没拖过', () => {
+    const moved = applyDrawingToolAction(EMPTY_DRAWING_TOOLS, {
+      type: 'setFavoritesPos',
+      pos: { left: 10.4, top: 20.6 },
+    })
+    expect(moved.favoritesPos).toEqual({ left: 10, top: 21 })
+    expect(applyDrawingToolAction(moved, { type: 'setFavoritesPos', pos: { left: 10, top: 21 } })).toBe(moved)
+    expect(applyDrawingToolAction(moved, { type: 'setFavoritesPos', pos: { left: NaN, top: 1 } })).toBe(moved)
+    expect(decodeDrawingTools({ favoritesPos: { left: 'x', top: 1 } }).favoritesPos).toBeNull()
+    expect(decodeDrawingTools({ favoritesPos: { left: 3, top: 4 } }).favoritesPos).toEqual({ left: 3, top: 4 })
+  })
+
+  it('横竖放：默认横；改了存下来，没变原样返回；读回来只认 true', () => {
+    expect(EMPTY_DRAWING_TOOLS.favoritesVertical).toBe(false)
+    const vertical = applyDrawingToolAction(EMPTY_DRAWING_TOOLS, { type: 'setFavoritesVertical', vertical: true })
+    expect(vertical.favoritesVertical).toBe(true)
+    expect(applyDrawingToolAction(vertical, { type: 'setFavoritesVertical', vertical: true })).toBe(vertical)
+    expect(decodeDrawingTools({ favoritesVertical: true }).favoritesVertical).toBe(true)
+    expect(decodeDrawingTools({ favoritesVertical: 'yes' }).favoritesVertical).toBe(false)
+  })
+})
+
 describe('绘图模板', () => {
   const style = { color: '#ff0000', width: 3, lineStyle: 'dashed' } as never
   const save = (prefs: typeof EMPTY_DRAWING_TOOLS, name: string, text?: string) =>
