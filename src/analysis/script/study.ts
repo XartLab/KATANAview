@@ -224,6 +224,12 @@ export function toOutput(
     if (!column) return
     const color = palette.outputs[index] ?? slot.color
     const each = byRoot(slot, columns, palette.palettes[index] ?? slot.colors ?? [], color)
+    const offset = slot.offset ?? 0
+    // 标记画在序号加 offset 那一根，挪出 [0, 根数) 的丢掉；颜色取挪之前那一根的（each 按原序号取）。
+    const place = (bar: number) => {
+      const at = bar + offset
+      return at >= 0 && at < column.length ? at : null
+    }
     if (slot.kind === 'none') {
       anchors.push({ key: `o${index}`, title: slot.title, kind: 'line', color, values: series(index) })
       return
@@ -232,17 +238,20 @@ export function toOutput(
       // 三个字都没写：跟加词之前同一个圆点（同样大小、颜色规则）；写了任一个就是形状标注。
       if (slot.shape === undefined && slot.position === undefined && slot.text === undefined) {
         column.forEach((price, bar) => {
-          if (Number.isFinite(price)) dots.push({ index: bar, price, color: each?.[bar] ?? color, size: 7 })
+          const at = place(bar)
+          if (Number.isFinite(price) && at !== null)
+            dots.push({ index: at, price, color: each?.[bar] ?? color, size: 7 })
         })
         return
       }
       const position = slot.position ?? 'price'
       column.forEach((value, bar) => {
-        if (!Number.isFinite(value)) return
+        const at = place(bar)
+        if (!Number.isFinite(value) || at === null) return
         const text =
           slot.text === undefined ? undefined : slot.text.replaceAll('{value}', formatValue(value, definition))
         shapes.push({
-          index: bar,
+          index: at,
           position,
           ...(position === 'price' ? { price: value } : {}),
           shape: slot.shape ?? 'circle',
@@ -259,6 +268,7 @@ export function toOutput(
       color,
       values: series(index),
       ...(each ? { colors: each } : {}),
+      ...(offset === 0 ? {} : { offset }),
     })
   })
   const fills = definition.fills ?? []

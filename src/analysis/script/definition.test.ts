@@ -323,3 +323,53 @@ describe('标记的形状、位置与文字，顶层 precision', () => {
       expect(problems({}, { precision })[0], String(precision)).toBe('precision 要是 0 到 8 的整数')
   })
 })
+
+describe('输出平移 offset', () => {
+  const outputs = (...items: object[]) => [...items]
+  const check = (list: object[], top: object = {}) => parseScript(JSON.stringify({ ...ok, ...top, outputs: list }))
+  const problems = (list: object[], top: object = {}) => {
+    const result = check(list, top)
+    return result.ok ? [] : result.problems
+  }
+  const line = { title: 'L', kind: 'line', color: '#123456' }
+
+  it('每种会画的输出都能用：读出 offset，原样保留（-500 到 500 的整数，0 也行）', () => {
+    for (const kind of ['line', 'step', 'histogram', 'columns', 'circles', 'marker'])
+      for (const offset of [-500, -5, 0, 26, 500]) {
+        const result = check(outputs({ ...line, kind, offset }))
+        expect(result.ok && result.definition.outputs[0], `${kind} ${offset}`).toMatchObject({ kind, offset })
+      }
+  })
+
+  it('不写时读出来没有这个字段（旧声明不变）', () => {
+    const result = check(outputs(line))
+    expect(result.ok && Object.keys(result.definition.outputs[0]).sort()).toEqual(['color', 'kind', 'title'])
+  })
+
+  it('offset 不合规的点名字段：不是整数、超出范围、写在 none 上', () => {
+    for (const offset of [501, -501, 1.5, '3', null, Number.NaN])
+      expect(problems(outputs({ ...line, offset }))[0], String(offset)).toBe('输出 0 的 offset 要是 -500 到 500 的整数')
+    expect(problems(outputs({ title: 'n', kind: 'none', offset: -2 }))).toEqual([
+      '输出 0 的 offset 不能写：kind 是 none，这个词只用于 line、step、histogram、columns、circles、marker',
+    ])
+  })
+
+  it('fills 两条边 offset 必须相同（没写算 0；none 不能写所以算 0），不同就点名 fills 的字段', () => {
+    const fill = { from: 0, to: 1, color: '#123456' }
+    const pair = (a: object, b: object) => outputs({ ...line, ...a }, { ...line, title: 'M', ...b })
+    expect(problems(pair({ offset: 3 }, { offset: 3 }), { fills: [fill] })).toEqual([])
+    expect(problems(pair({}, { offset: 0 }), { fills: [fill] })).toEqual([])
+    expect(problems(pair({ offset: 3 }, { offset: -3 }), { fills: [fill] })).toEqual([
+      'fills[0].from 与 fills[0].to 指向的两个输出，offset 要相同（现在是 3 和 -3）',
+    ])
+    expect(problems(pair({ offset: 3 }, {}), { fills: [fill] })[0]).toContain('fills[0].from')
+    // 一边是 none（不能平移）：另一边平移了就不同。
+    expect(problems(outputs({ ...line, offset: 2 }, { title: 'n', kind: 'none' }), { fills: [fill] })[0]).toContain(
+      'offset 要相同',
+    )
+    // offset 自己不合规时由 offset 词报，fills 不重复报。
+    expect(problems(pair({ offset: 1.5 }, { offset: 2 }), { fills: [fill] })).toEqual([
+      '输出 0 的 offset 要是 -500 到 500 的整数',
+    ])
+  })
+})

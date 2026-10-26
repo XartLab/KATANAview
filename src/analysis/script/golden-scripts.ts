@@ -165,7 +165,9 @@ export const PIVOT_LOW = '#ffd600'
 
 /**
  * 枢轴高低点：某根的高点比左右各 length 根都高（低点比左右各 length 根都低）就是枢轴高点（低点）。
- * 要看到右边 length 根才能确认，所以标签写在确认的那一根上（脚本一次只能给当前这一根写值），字里是枢轴本身的价格（{value}）。
+ * 要看到右边 length 根才能确认，脚本一次只能给当前这一根写值，所以值写在确认的那一根上，再用 offset 往左挪 length 根，
+ * 标签就画回枢轴那一根；字里是枢轴本身的价格（{value}）。offset 是声明里的常数、不能绑参数：这里写的是 length 默认值 5 的负数，
+ * 改了 length 参数要同时改两个输出的 offset（否则标签错位）。
  */
 export const PIVOTS_SCRIPT = {
   title: 'Pivot Points',
@@ -173,8 +175,24 @@ export const PIVOTS_SCRIPT = {
   precision: 2,
   inputs: [{ key: 'length', title: 'Length', type: 'int', default: 5, min: 1, max: 50 }],
   outputs: [
-    { title: 'Pivot High', kind: 'marker', color: PIVOT_HIGH, shape: 'label', position: 'above', text: '{value}' },
-    { title: 'Pivot Low', kind: 'marker', color: PIVOT_LOW, shape: 'label', position: 'below', text: '{value}' },
+    {
+      title: 'Pivot High',
+      kind: 'marker',
+      color: PIVOT_HIGH,
+      shape: 'label',
+      position: 'above',
+      text: '{value}',
+      offset: -5,
+    },
+    {
+      title: 'Pivot Low',
+      kind: 'marker',
+      color: PIVOT_LOW,
+      shape: 'label',
+      position: 'below',
+      text: '{value}',
+      offset: -5,
+    },
   ],
   source: [
     'const highs = new Array<f64>()',

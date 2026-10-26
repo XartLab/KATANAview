@@ -376,10 +376,115 @@ describe('标记的形状、位置与文字 → 形状标注', () => {
       { index: 0, position: 'below', shape: 'triangle-up', color: ENGULFING_BULL, text: 'Bull Engulfing' },
       { index: 1, position: 'above', shape: 'triangle-down', color: ENGULFING_BEAR, text: 'Bear Engulfing' },
     ])
-    const pivots = toOutput(parsed(PIVOTS_SCRIPT), [new Float64Array([NaN_, 105.5]), new Float64Array([95.125, NaN_])])
-    expect(pivots.marks?.shapes).toStrictEqual([
-      { index: 1, position: 'above', shape: 'label', color: PIVOT_HIGH, text: '105.50' },
-      { index: 0, position: 'below', shape: 'label', color: PIVOT_LOW, text: '95.13' },
+    // 值写在确认的那一根（第 7、6 根），offset -5 把标签挪回枢轴那一根（第 2、1 根）。
+    const pivots = toOutput(parsed(PIVOTS_SCRIPT), [
+      new Float64Array([NaN_, NaN_, NaN_, NaN_, NaN_, NaN_, NaN_, 105.5]),
+      new Float64Array([NaN_, NaN_, NaN_, NaN_, NaN_, NaN_, 95.125, NaN_]),
     ])
+    expect(pivots.marks?.shapes).toStrictEqual([
+      { index: 2, position: 'above', shape: 'label', color: PIVOT_HIGH, text: '105.50' },
+      { index: 1, position: 'below', shape: 'label', color: PIVOT_LOW, text: '95.13' },
+    ])
+  })
+})
+
+describe('输出平移 offset → 引擎', () => {
+  const NaN_ = Number.NaN
+  const make = (kind: string, offset?: number, extra: object = {}) =>
+    parsed({
+      title: 't',
+      outputs: [
+        { title: 'X', kind, color: '#999999', ...(offset === undefined ? {} : { offset }), ...extra },
+        { title: '隐', kind: 'none' },
+      ],
+      source: 'x',
+    })
+  const columns = [new Float64Array([3, 4, NaN_, 6]), new Float64Array([0, 1, 0, 1])]
+
+  it('线类：Plot 带 offset（往右为正），值不动；offset 是 0 或没写时不带这个字段', () => {
+    for (const kind of ['line', 'step', 'histogram', 'columns', 'circles']) {
+      const moved = toOutput(make(kind, -2), columns).plots[0]
+      expect(moved, kind).toMatchObject({ kind, offset: -2, values: [3, 4, null, 6] })
+      expect('offset' in toOutput(make(kind, 0), columns).plots[0], `${kind} 0`).toBe(false)
+      expect(toOutput(make(kind, 0), columns), `${kind} 0`).toStrictEqual(toOutput(make(kind), columns))
+    }
+  })
+
+  it('线类的 color_by：颜色列不动（引擎按 offset 把颜色跟着挪）', () => {
+    const plot = toOutput(make('columns', 3, { color_by: 1, colors: ['#ff0000', '#00ff00'] }), columns).plots[0]
+    expect(plot.offset).toBe(3)
+    expect(plot.colors).toEqual(['#ff0000', '#00ff00', '#ff0000', '#00ff00'])
+  })
+
+  it('圆点：每根的序号加 offset，挪出 [0, 根数) 的丢掉；颜色取挪之前那一根的', () => {
+    const colored = { color_by: 1, colors: ['#ff0000', '#00ff00'] }
+    const dots = (offset: number) =>
+      toOutput(make('marker', offset, colored), columns).marks?.dots?.map((dot) => [dot.index, dot.price, dot.color])
+    expect(dots(-1)).toEqual([
+      [0, 4, '#00ff00'],
+      [2, 6, '#00ff00'],
+    ])
+    expect(dots(1)).toEqual([
+      [1, 3, '#ff0000'],
+      [2, 4, '#00ff00'],
+    ])
+    expect(dots(-3)).toEqual([[0, 6, '#00ff00']])
+    expect(dots(-4)).toBeUndefined()
+    expect(dots(4)).toBeUndefined()
+  })
+
+  it('形状：序号加 offset，挪出范围的丢掉，文字仍是挪之前那一根的值，颜色取挪之前那一根的', () => {
+    const shapes = (offset: number) =>
+      toOutput(
+        make('marker', offset, {
+          shape: 'label',
+          position: 'above',
+          text: '{value}',
+          color_by: 1,
+          colors: ['#ff0000', '#00ff00'],
+        }),
+        columns,
+      ).marks?.shapes?.map((shape) => [shape.index, shape.text, shape.color])
+    expect(shapes(-1)).toEqual([
+      [0, '4', '#00ff00'],
+      [2, '6', '#00ff00'],
+    ])
+    expect(shapes(2)).toEqual([
+      [2, '3', '#ff0000'],
+      [3, '4', '#00ff00'],
+    ])
+    expect(shapes(3)).toEqual([[3, '3', '#ff0000']])
+    expect(shapes(-500)).toBeUndefined()
+  })
+
+  it('没写 offset 的声明：输出与有 offset 这个词之前逐字段相同（线、圆点、形状）', () => {
+    expect(toOutput(make('marker'), columns).marks).toStrictEqual({
+      dots: [
+        { index: 0, price: 3, color: '#999999', size: 7 },
+        { index: 1, price: 4, color: '#999999', size: 7 },
+        { index: 3, price: 6, color: '#999999', size: 7 },
+      ],
+    })
+    expect(
+      toOutput(make('marker', undefined, { shape: 'square' }), columns).marks?.shapes?.map((s) => s.index),
+    ).toEqual([0, 1, 3])
+    expect(toOutput(make('line'), columns).plots).toStrictEqual([
+      { key: 'o0', title: 'X', kind: 'line', color: '#999999', values: [3, 4, null, 6] },
+    ])
+  })
+
+  it('填充：两条边同 offset 时各自带 offset，引擎照各自的 offset 取点', () => {
+    const definition = parsed({
+      title: 't',
+      outputs: [
+        { title: 'A', kind: 'line', color: '#111111', offset: 26 },
+        { title: 'B', kind: 'line', color: '#222222', offset: 26 },
+      ],
+      fills: [{ from: 0, to: 1, color: '#333333' }],
+      source: 'x',
+    })
+    const output = toOutput(definition, [new Float64Array([1]), new Float64Array([2])])
+    expect(output.plots.map((plot) => plot.offset)).toEqual([26, 26])
+    expect(output.bands).toHaveLength(1)
   })
 })
