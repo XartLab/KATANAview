@@ -17,6 +17,7 @@ import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { attachDrawingLayer, detachDrawingLayer, drawingsChanged, selectionChanged } from './chart-drawings'
 import { drawingInterval } from './drawing-interval'
+import { indicatorSnapValues } from './drawing-snap'
 import { imageBudget } from './drawing-images'
 import { textEditResult, type TextEditEnd } from './drawing-text'
 
@@ -110,6 +111,8 @@ export function useDrawings(
       timeZone: () => timeZone(),
       onTextEdit: (drawing, at, created) => openText(drawing, at, created),
       onTableEdit: (drawing, cell, box) => openTable(drawing, cell, box),
+      // 吸附到指标的候选：主图上看得见的指标线在那根上的值（图例、悬停读的同一份）。
+      indicatorValues: (index) => indicatorSnapValues(api.studyData(), index),
     })
     primitive.setDrawings(saved())
     layer.current = primitive
@@ -150,9 +153,11 @@ export function useDrawings(
     layer.current?.setTool(armed?.kind ?? null, (armed?.sticky ?? false) || keepTool, { glyph: armed?.glyph })
   }, [api, armed, keepTool])
   const magnet = ctx.settings.magnet
+  const snapToIndicators = ctx.settings.snapToIndicators === true
   useEffect(() => {
     layer.current?.setMagnet(magnet === 'weak' || magnet === 'strong' ? magnet : 'off')
-  }, [api, symbol, magnet])
+    layer.current?.setSnapToIndicators(snapToIndicators)
+  }, [api, symbol, magnet, snapToIndicators])
   // 按周期显示：绘图自己的「可见性」矩阵对着图表现在的周期判。
   const interval = drawingInterval(ctx.settings)
   useEffect(() => {

@@ -335,15 +335,25 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
         icon={<Magnet />}
         pressed={magnet !== 'off'}
         entries={[
-          ['off', '关'],
-          ['weak', '弱：靠近才吸'],
-          ['strong', '强：一律吸到 OHLC'],
-        ].map(([id, label]): MenuEntry => ({
-          type: 'item',
-          label,
-          checked: magnet === id,
-          onSelect: () => set(ctx, 'magnet', id),
-        }))}
+          ...[
+            ['off', '关'],
+            ['weak', '弱：靠近才吸'],
+            ['strong', '强：一律吸到 OHLC'],
+          ].map(([id, label]): MenuEntry => ({
+            type: 'item',
+            label,
+            checked: magnet === id,
+            onSelect: () => set(ctx, 'magnet', id),
+          })),
+          // 照 TradingView：磁吸菜单里的 Snap to indicators 开关（其博客「Magnet snaps to indicators instantly」，2026-10-26 读）。
+          { type: 'separator' },
+          {
+            type: 'item',
+            label: '吸附到指标',
+            checked: settings.snapToIndicators === true,
+            onSelect: () => toggle(ctx, 'snapToIndicators'),
+          },
+        ]}
       />
       <button
         type="button"

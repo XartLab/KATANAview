@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Drawings can snap to indicators.** The magnet menu on the drawing toolbar (and Settings › Drawing) has a new *Snap to indicators* switch. With the magnet on, drawing points now also snap to the values of indicator lines on the price chart, such as a moving average, picking whichever of the bar's open, high, low, close or indicator values is closest to the pointer."
+time: 2026-10-26T13:15:00Z
