@@ -13,6 +13,7 @@ msgid "、"
 msgstr ", "
 
 #: src/panels/alice-session/ToolCard.tsx
+#: src/ui/Cite.tsx
 msgctxt "清单分隔符"
 msgid "、"
 msgstr ", "
@@ -324,6 +325,10 @@ msgstr "Closes after 10 seconds"
 #: src/shell/TrialBar.tsx
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} made {changes} changes, not yet saved to the workspace"
+
+#: src/ui/Cite.tsx
+msgid "Agent 引的外部文字，不是平台数据，没有核对过。"
+msgstr "External text quoted by the agent. It is not platform data and has not been checked."
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
@@ -1126,6 +1131,10 @@ msgstr "Show only active alerts"
 msgid "叫引擎节点停下"
 msgstr "Ask the engine node to stop"
 
+#: src/ui/Cite.tsx
+msgid "可得时点"
+msgstr "Available at"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "可用"
 msgstr "Free"
@@ -1236,6 +1245,10 @@ msgstr "Interval"
 msgid "品种"
 msgstr "Symbol"
 
+#: src/analysis/cite-source.ts
+msgid "回复里的脚注不带时点与参数，原表按默认参数打开。"
+msgstr "A footnote in a reply carries no as-of time or parameters, so the source table opens with the dataset's default parameters."
+
 #: src/connections/engine.ts
 msgid "回放（本地价格，模拟撮合）"
 msgstr "Replay (local prices, simulated fills)"
@@ -1338,6 +1351,10 @@ msgstr "Enter a take profit price, or turn take profit off"
 msgid "备注"
 msgstr "Note"
 
+#: src/analysis/cite-source.ts
+msgid "备用来源，口径差：{difference}"
+msgstr "Fallback source. Difference in definition: {difference}"
+
 #: src/panels/chart/drawing-context-menu.tsx
 msgid "复制"
 msgstr "Copy"
@@ -1349,6 +1366,23 @@ msgstr "Review"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘笔记"
 msgstr "Review note"
+
+#: src/ui/Cite.tsx
+msgctxt "外部来源的点阵标，一个字"
+msgid "外"
+msgstr "EXT"
+
+#: src/ui/Cite.tsx
+msgid "外部文字"
+msgstr "External text"
+
+#: src/ui/Cite.tsx
+msgid "外部来源"
+msgstr "External source"
+
+#: src/ui/Cite.tsx
+msgid "外部来源：{label}"
+msgstr "External source: {label}"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
@@ -1379,6 +1413,10 @@ msgstr "Always show stats"
 msgid "字号"
 msgstr "Font size"
 
+#: src/ui/Cite.tsx
+msgid "字段"
+msgstr "Fields"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
 msgstr "Save a replay's symbol, timeframe, start, replay step and speed, and practice it again from the start later."
@@ -1407,6 +1445,10 @@ msgstr "It may have been deleted, or its account may be archived."
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "完成"
 msgstr "Done"
+
+#: src/ui/Cite.tsx
+msgid "官方"
+msgstr "Official"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义"
@@ -1822,6 +1864,10 @@ msgstr "Lots"
 msgid "手续费"
 msgstr "Fee"
 
+#: src/ui/Cite.tsx
+msgid "打开原表"
+msgstr "Open source table"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "打开时浏览器会问一次能不能发通知"
 msgstr "The browser asks once for permission when you turn this on"
@@ -1981,6 +2027,10 @@ msgstr "Data starts at {first}. Trades are available throughout, so replay tradi
 #: src/panels/chart/replay-coverage.ts
 msgid "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
 msgstr "Data starts at {first}. Trades start at {trades}; earlier starts only have bars: the chart replays as usual and replay trading estimates fills from {finest} bars."
+
+#: src/ui/Cite.tsx
+msgid "数据时点"
+msgstr "As of"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "数据源"
@@ -2220,6 +2270,10 @@ msgstr "Stop orders can't carry take profit or stop loss (as in TradingView). Dr
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "条件单类型"
 msgstr "Stop order type"
+
+#: src/ui/Cite.tsx
+msgid "来源：{label}"
+msgstr "Source: {label}"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "极微"
@@ -2855,6 +2909,10 @@ msgstr "Price of point {0}"
 #: src/panels/chart/drawing-settings/CoordinatesTab.tsx
 msgid "第 {0} 点的垂直位置"
 msgstr "Vertical position of point {0}"
+
+#: src/ui/Cite.tsx
+msgid "等 {rest} 个"
+msgstr "and {rest} more"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
@@ -3652,6 +3710,10 @@ msgstr "Hide"
 #: src/panels/chart/FavoritesToolbar.tsx
 msgid "隐藏收藏条"
 msgstr "Hide favorites bar"
+
+#: src/ui/Cite.tsx
+msgid "非官方"
+msgstr "Unofficial"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "预估强平价"

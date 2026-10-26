@@ -11,12 +11,14 @@ import {
 import { lazy, Suspense, type ReactNode } from 'react'
 import { z } from 'zod'
 import { histogram } from './calc'
+import { citedFrom } from './cite-source'
 import { formatValue, isUnavailable, plainText, VALUE_FORMATS } from './format'
 import { headlineSegments } from './headline'
 import { createFunctions, type AnalysisEnv } from './functions'
 import { autoColumns, tableData } from './table-rows'
 import { rowsOf, type Row } from './tables'
 import { BadgeView } from './views/BadgeView'
+import { CiteView } from './views/CiteView'
 import { ButtonView } from './views/ButtonView'
 import { HeadlineView } from './views/HeadlineView'
 import { HistogramView } from './views/HistogramView'
@@ -73,6 +75,9 @@ const TextApi = {
     .strict(),
 } satisfies ComponentApi
 
+/** 来源角标：Agent 只写 true；渲染前由平台接到 field 调用上（cite-wiring.ts），所以这里按动态值收（接线后是 /cite/* 路径的清单）。 */
+const CITE = DynamicValueSchema.describe('写 true：数旁带来源角标（值用 field 从 query 取的表里取数）')
+
 const HeadlineApi = {
   name: 'Headline',
   schema: z
@@ -80,6 +85,7 @@ const HeadlineApi = {
       parts: DynamicValueSchema.describe(
         '结论句，一列：文字或 { "value": 平台函数的调用, "format": "percent|price|number|text", "tone"?: "auto|up|down|accent" }；auto 按正负上色',
       ),
+      cite: CITE.optional(),
     })
     .strict(),
 } satisfies ComponentApi
@@ -94,6 +100,7 @@ const ReadoutApi = {
       digits: z.number().int().min(0).max(8).optional().describe('小数位'),
       signed: z.boolean().optional().describe('带正负号并按正负上色；百分比默认带，波动这类不分正负的数写 false'),
       size: z.enum(['sm', 'lg']).optional().describe('lg 只给组件里最要紧的那个数'),
+      cite: CITE.optional(),
     })
     .strict(),
 } satisfies ComponentApi
@@ -280,13 +287,17 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       <TextView text={plainText(props.text)} variant={props.variant} />
     )),
     createComponentImplementation(HeadlineApi, ({ props }) => (
-      <HeadlineView segments={headlineSegments(props.parts)} />
+      <HeadlineView
+        segments={headlineSegments(props.parts)}
+        cite={<CiteView sources={citedFrom(props.cite)} openTable={env.openTable} />}
+      />
     )),
     createComponentImplementation(ReadoutApi, ({ props }) => (
       <ReadoutView
         label={plainText(props.label)}
         size={props.size}
         value={formatValue(props.value, props.format, { digits: props.digits, signed: props.signed })}
+        cite={<CiteView sources={citedFrom(props.cite)} openTable={env.openTable} />}
       />
     )),
     createComponentImplementation(TableApi, ({ props }) => {

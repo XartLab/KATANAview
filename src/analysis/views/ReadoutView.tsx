@@ -1,8 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { ReactNode } from 'react'
 import type { Formatted } from '../format'
 
 /** 读数：小字标题，下面是数（照统计面板头部的写法）；百分比按正负上色。lg 是一个组件里最要紧的那个数。取不到时写原因。 */
-export function ReadoutView({ label, value, size = 'sm' }: { label: string; value: Formatted; size?: 'sm' | 'lg' }) {
+export function ReadoutView({
+  label,
+  value,
+  size = 'sm',
+  cite,
+}: {
+  label: string
+  value: Formatted
+  size?: 'sm' | 'lg'
+  /** 数下面一行的来源角标。 */
+  cite?: ReactNode
+}) {
   return (
     <div className={`kc-an-readout is-${size}`}>
       <span className="kc-an-readout-label">{label}</span>
@@ -11,6 +23,7 @@ export function ReadoutView({ label, value, size = 'sm' }: { label: string; valu
       >
         {value.text}
       </span>
+      {cite && <div className="kc-an-readout-cite">{cite}</div>}
     </div>
   )
 }
