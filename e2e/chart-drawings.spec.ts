@@ -1215,10 +1215,14 @@ test('chart-drawing-anchor-to-pane', async ({ page }) => {
   )
   await menu.getByRole('menuitemcheckbox', { name: '锚定到窗格', exact: true }).click()
   await plotClick(page, 540, 330)
-  expect(await scan(page, 0, TEXT_AREA, BLUE)).toEqual(before)
+  // 取消锚定落回最近的 K 线（TradingView 的 setPoint：落在屏幕点上或左边的那根），所以最多挪一根 K 线的宽。
+  const row = { x0: 0, y0: 180, x1: 600, y1: 230 }
+  const back = await scan(page, 0, row, BLUE)
+  expect(Math.abs(back.x0 - before.x0)).toBeLessThanOrEqual(12)
   await dragPlot(page, 120)
-  const moved = await scan(page, 0, TEXT_AREA, BLUE)
-  expect(moved.hits === before.hits && moved.x0 === before.x0 && moved.x1 === before.x1).toBe(false)
+  const moved = await scan(page, 0, row, BLUE)
+  expect(moved.hits).toBeGreaterThan(20)
+  expect(moved.x0 - back.x0).toBeGreaterThan(60)
 })
 
 test('chart-drawing-anchor-more-menu-and-trend-line', async ({ page }) => {
