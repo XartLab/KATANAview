@@ -324,8 +324,14 @@ describe('先问', () => {
   it('订单：先问就是 Gateway 的待确认订单，带上是哪个 Agent', async () => {
     const { connect } = await setup()
     const agent = connect('a', { orders: 'ask' })
-    const result = agent.execution.submit({ account: 'x', instrument: 'y', side: 'buy', type: 'market', qty: '1' })
-    expect(result).toMatchObject({ ok: false }) // 账户不存在，校验在提交时就拒
+    const result = await agent.execution.submit({
+      account: 'x',
+      instrument: 'y',
+      side: 'buy',
+      type: 'market',
+      qty: '1',
+    })
+    expect(result).toMatchObject({ ok: false }) // 默认控制器没连上本机服务，命令被拒（订单的校验在服务里，见 trading-protocol 测试）
     expect(kindOf(result)).toBe('ran')
   })
 })
@@ -562,7 +568,7 @@ describe('改了从下一次调用起生效', () => {
     expect(controller.agentGrant('script:a')!.levels.orders).toBe('ask')
     expect(prefs).toBeDefined()
     expect(
-      kindOf(agent.execution.submit({ account: 'x', instrument: 'y', side: 'buy', type: 'market', qty: '1' })),
+      kindOf(await agent.execution.submit({ account: 'x', instrument: 'y', side: 'buy', type: 'market', qty: '1' })),
     ).toBe('ran')
   })
 })

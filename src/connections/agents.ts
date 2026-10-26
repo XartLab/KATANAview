@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createAliceClient, DEFAULT_ALICE_URL, normalizeAliceUrl, type AliceClient } from './alice'
-import { createSimAlice } from './alice-sim'
+import { createSimAlice, withSimQuestions } from './alice-sim'
 
 // Agent 连接（#181）：对话里的 Agent 接 OpenAlice（决策记录 0011 的方向）。跟账户走，存在个人偏好里（同决策记录 0010），
 // 同一时间只连一个。开发服务器里多一个模拟 Agent（alice-sim.ts），打包出来的构建里没有（决策记录 0009）。
@@ -28,7 +28,7 @@ const clients = new Map<string, AliceClient>()
 
 /** 连着的 Agent 的客户端；没连是 null。同一个地址总是同一个对象（面板拿它做依赖）。 */
 export function agentClient(pref: AgentPref): AliceClient | null {
-  if (pref.connected === 'sim') return SIM_AGENT_AVAILABLE ? (sim ??= createSimAlice()) : null
+  if (pref.connected === 'sim') return SIM_AGENT_AVAILABLE ? (sim ??= withSimQuestions(createSimAlice())) : null
   if (pref.connected !== 'openalice') return null
   let client = clients.get(pref.url)
   if (!client) {
