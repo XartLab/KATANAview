@@ -3,6 +3,7 @@ import { IndicatorsSync } from '@ixjb94/indicators'
 import type { Bar } from '../model/types'
 import { ABSORPTION } from './absorption'
 import { autoFibExtension, autoFibRetracement, autoKeyLevels, FIB_EXTRA, visibleAveragePrice } from './auto-levels'
+import { BARS_PATTERN } from './bars-pattern'
 import { BARS_VOLUME_FILTER } from './bars-volume-filter'
 import { BIG_TRADES } from './big-trades'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
@@ -1200,6 +1201,7 @@ export const STUDIES: readonly StudyDef[] = [
   ...CLUSTER_STUDIES,
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
+  BARS_PATTERN,
   BARS_VOLUME_FILTER,
   BIG_TRADES,
   INITIAL_BALANCE,

@@ -170,6 +170,14 @@ Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6
 碰到够 15 秒的那根按比例折成 15 秒的量；过滤线是这个数 × 1.5 的 10 根均线（也可以设成固定值）。快过过滤线的柱涂黄，主图上那根 K 线
 也涂黄，并在柱中价往右画 10 根的信号线（按 Delta 正负用涨跌色）。
 
+**K 线形态**（`bars-pattern`，照 BarsPattern.cs）：开着的条件全满足的柱，在主图上涂色（默认蓝，参数 `color`）；什么也没开时每根都涂。
+每个数值条件是一对参数：`<名>On` 开关加 `<名>` 的值。成交量（`minVolume` / `maxVolume`）、比前 N 根的量之和 / 均线大（`moreThanSum` / `moreThanSma`，严格大于，
+前面不够 N 根不满足）、主动买（`minBuy` / `maxBuy`）、主动卖（`minSell` / `maxSell`）、Delta（`minDelta` / `maxDelta`）、笔数（`minTrades` / `maxTrades`）、
+整根高度（`minHeight` / `maxHeight`）、实体高度（`minBody` / `maxBody`）、较长影线高度（`minWick` / `maxWick`），上下限含边界；高度按图表的最小价位数
+（`footprint.tickSize`，没给按价格精度）算。`direction`（`off` / `bull` / `bear` / `dodge`）选阳线、阴线、十字；`location`（`off` / `upper` / `lower` / `body`）要求
+最大量价位在上影线、下影线或实体里（并列取最低一档，要价位明细）。柱上缺这项数据（没有主动买卖、没有价位明细）时，开了对应条件的柱不满足，不编数。
+输出只有 `marks.barColors`。没做按金额给的量与 Delta 阈值、告警。
+
 **K 线量过滤**（`bars-volume-filter`，照 BarVolumeFilter.cs）：主图指标，不画线，只给 K 线涂色。按一根柱的成交量（也可以是笔数、Delta、
 主动买、主动卖）比下限与上限（含边界，下限默认关、上限默认开且是 100），都满足的柱涂成过滤色（默认橙色）；柱上没有这个量（没价位明细没有笔数、
 没有主动买入量没有 Delta、买、卖）的那根不涂。可再限定一天里的时间段（UTC，开始 ≤ 结束时是 [开始, 结束)，开始晚于结束时跨午夜）。

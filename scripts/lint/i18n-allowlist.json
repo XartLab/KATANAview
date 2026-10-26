@@ -5,6 +5,7 @@
   "packages/chart/src/primitives/high-low.ts",
   "packages/chart/src/primitives/prev-close.ts",
   "packages/chart/src/studies/absorption.ts",
+  "packages/chart/src/studies/bars-pattern.ts",
   "packages/chart/src/studies/bars-volume-filter.ts",
   "packages/chart/src/studies/big-trades.ts",
   "packages/chart/src/studies/cluster-statistics.ts",
