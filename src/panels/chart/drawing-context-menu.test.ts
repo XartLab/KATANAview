@@ -168,17 +168,14 @@ describe('画图那一节', () => {
     expect(item(sub(c, [c]), '置于底层').disabled).toBe(true)
   })
 
-  it('对象树…打开对象树；设置只在给了回调时能点', () => {
+  it('对象树…打开对象树；绘图设置…打开这个绘图的设置窗', () => {
     const { ctx, dialogs } = setup('m7', [line('a')])
     const a = liveDrawings('m7')[0]
-    const without = drawingEntries(ctx, { clicked: a, selected: [a] })
-    item(without, '对象树…').onSelect()
+    const entries = drawingEntries(ctx, { clicked: a, selected: [a] })
+    item(entries, '对象树…').onSelect()
     expect(dialogs).toEqual(['objects'])
-    expect(item(without, '绘图设置…').disabled).toBe(true)
-    const opened: string[] = []
-    const withCallback = drawingEntries(ctx, { clicked: a, selected: [a], openSettings: (id) => opened.push(id) })
-    expect(item(withCallback, '绘图设置…').disabled).toBe(false)
-    item(withCallback, '绘图设置…').onSelect()
-    expect(opened).toEqual(['a'])
+    expect(item(entries, '绘图设置…').disabled).toBeUndefined()
+    item(entries, '绘图设置…').onSelect()
+    expect(dialogs).toEqual(['objects', 'drawingSettings'])
   })
 })

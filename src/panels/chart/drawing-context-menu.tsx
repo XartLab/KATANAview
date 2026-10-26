@@ -5,7 +5,7 @@
 // 锁定 / 隐藏看被点中的那个现在的状态再整组翻、层次的四步里动不了的灰掉。
 // 改动：1. OpenTrader 的菜单节点（CtxNode）换成我们的 MenuEntry，画菜单的是 MenuEntries，不是它那个组件；
 // 2. 并进图表右键菜单（见 context-menu.ts），不另起一个弹层；3. 不做的：告警、模板、可见周期、同步模式、锚定、各工具自己的行
-// （表格列行、艾略特级别、仓位反向、K 线形态镜像都属于别的票）；4. 设置项只留入口，设置窗做好以后经 openSettings 接上；
+// （表格列行、艾略特级别、仓位反向、K 线形态镜像都属于别的票）；4. 设置项打开绘图设置窗（#1073，和编辑条的齿轮、双击是同一个入口）；
 // 5. 锁定的绘图不能删（跟 Delete 键、对象树、编辑条一致），OpenTrader 会问一句再删。
 
 import type { Drawing } from '@katanaview/chart'
@@ -28,8 +28,6 @@ import {
 export type DrawingMenuEnv = {
   clicked: Drawing
   selected: readonly Drawing[]
-  /** 打开这个绘图的设置窗（#1040 做好以后接上）；没给设置项灰着。 */
-  openSettings?: (id: string) => void
 }
 
 /** 右键点中的绘图所在的组：已在选中里就是整个选中，不在就只有它自己。 */
@@ -106,8 +104,7 @@ export function drawingEntries(ctx: PanelContext, env: DrawingMenuEnv): MenuEntr
       type: 'item',
       label: t`绘图设置…`,
       icon: <Settings />,
-      disabled: env.openSettings === undefined,
-      onSelect: () => env.openSettings?.(env.clicked.id),
+      onSelect: () => ctx.openPanelDialog('drawingSettings', { id: env.clicked.id }),
     },
   ]
 }
