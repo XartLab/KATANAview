@@ -26,7 +26,28 @@ import {
 //    24/09/2026 — research/drawings-gap/data/levels-compare.txt:
 //    line-tool-fib-retracement / line-tool-pitchfork / line-tool-gann-fan
 //    `_createWithDefaults` tables — coeffs, visibility and per-level palette
-//    colours are verbatim). Shared TV palette tokens:
+//    colours are verbatim).
+//
+// 斐波工具的默认值与 TradingView 帮助页的对照（#683，2026-10-26 读）。七张帮助页都只列能改什么，几乎不写默认值；
+// 下面的层级表、颜色、线宽、开关都取自上面说的 TV 出厂表，帮助页没写的一律「待核对」（帮助页上没有可对的出处）：
+//   - Fib channel https://www.tradingview.com/support/solutions/43000791610-fibonacci-channel-drawing-tool/
+//     只举例「0, 0.382, 0.618, 1, 1.618, etc.」，与 FIB_LEVEL_DEFAULTS 不冲突；层级全表、颜色、标签位置待核对。
+//   - Fib time zone https://www.tradingview.com/support/solutions/43000518155-fib-time-zone-drawing-tool/
+//     没写默认值；FIB_TIMEZONE_LEVEL_DEFAULTS（0、1、2、3、5、8 … 89 的斐波那契数列）、标签开、背景关待核对。
+//   - Trend-based fib time https://www.tradingview.com/support/solutions/43000518136-trend-based-fib-time-drawing-tool/
+//     没写默认值；TREND_FIB_TIME_LEVEL_DEFAULTS 与虚线趋势线待核对。
+//   - Fib circles https://www.tradingview.com/support/solutions/43000518159-fib-circles-drawing-tool/
+//     写了「11 个层级，按 23.6%、38.2%、61.8%、100% 这些关键比例」，与 FIB_CIRCLE_LEVEL_DEFAULTS 的 11 档对得上；
+//     其余各档的值与颜色待核对。
+//   - Fib spiral https://www.tradingview.com/support/solutions/43000791611-fibonacci-spiral-drawing-tool/
+//     只写了默认顺时针（counterclockwise 默认关，与我们一致）；颜色、线宽待核对。
+//   - Fib speed resistance arcs https://www.tradingview.com/support/solutions/43000518157-fib-speed-resistance-arcs-drawing-tool/
+//     写了「最多 11 档、用常见斐波那契比例」，SPEED_ARC_LEVEL_DEFAULTS 是 11 档；各档的值与颜色、Full circles 默认关待核对。
+//   - Fib wedge https://www.tradingview.com/support/solutions/43000518153-fib-wedge-drawing-tool/
+//     没写默认值；FIB_WEDGE_LEVEL_DEFAULTS 与实线的两条边待核对。
+// 层级都是同一种 LevelDef（coeff、color、visible、width、style），设置对话框的「层级」一节对它们通用，跟斐波回撤同一份。
+//
+// Shared TV palette tokens:
 const GRAY = '#808080' // grey (TV 3.4.1 factory; was cold-gray-500 #787b86)
 const RED = '#f23645' // ripe-red-500
 const ORANGE = '#ff9800' // tan-orange-500

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**All Fibonacci drawing tools match TradingView.** Fib channel, Fib time zone, Trend-based fib time, Fib circles, Fib spiral, Fib speed resistance arcs and Fib wedge each draw their full set of levels with TradingView's factory ratios and colors. Fib time zone lines fall on the bars 0, 1, 2, 3, 5, 8, 13 and onward times the distance between your two clicks, and Trend-based fib time projects the first leg's length from the third click. The circles, arcs and wedge draw one ring per level, and the spiral grows by one Fibonacci number every quarter turn. Every tool's levels, colors, background fill and labels can be changed in its settings, and the drawings are saved with the workspace."
+time: 2026-10-26T12:55:12Z
