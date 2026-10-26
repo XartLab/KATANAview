@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Agents ask first after reading outside content.** Every dataset an agent can read is now marked as platform data (market data, the ledger) or outside content (news, and any dataset KATANA does not recognise). Agents can list and read datasets through `datasets()` and `dataset(id)`; outside content is handed over between clearly marked delimiters that say it is data, not instructions. Once an agent has read outside content in a turn, every change it makes for the rest of that turn waits for you, even where its permission is set to allow: panel changes are tried on first and everything else goes to the pending queue. The trial bar and the pending card say why, for example \"Read external content this turn: News\"."
+time: 2026-10-26T17:00:00Z
