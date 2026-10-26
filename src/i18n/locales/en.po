@@ -599,8 +599,8 @@ msgid "买入"
 msgstr "Buy"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "交易已锁定，不能下单：先在顶栏解锁。"
-msgstr "Trading is locked, so orders can't be placed. Unlock it in the top bar first."
+msgid "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
+msgstr "Trading is locked: opening, adding and reversing are rejected and you can only reduce. Unlock it in the top bar first."
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
@@ -2208,6 +2208,10 @@ msgstr "Not running"
 #: src/connections/engine.ts
 msgid "未连接"
 msgstr "Not connected"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "未连接本机服务，不能下单。"
+msgstr "Not connected to the local service, so orders can't be placed."
 
 #: src/panels/chart/object-rows.ts
 msgid "未选品种"
