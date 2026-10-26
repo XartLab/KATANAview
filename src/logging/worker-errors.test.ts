@@ -21,7 +21,10 @@ describe('Worker 里的异常（#748）', () => {
       stack: 's',
     }
     worker.dispatchEvent(new MessageEvent('message', { data: message }))
-    worker.dispatchEvent(Object.assign(new Event('error'), { message: '加载失败' }))
+    const failed = Object.assign(new Event('error', { cancelable: true }), { message: '加载失败' })
+    worker.dispatchEvent(failed)
+    // 取消了，不会再冒成页面这一层的「全局」异常。
+    expect(failed.defaultPrevented).toBe(true)
     expect(entries(log)).toEqual([
       ['error', 'worker.paint', '未捕获的异常：炸了', { stack: 's' }],
       ['error', 'worker.paint', 'Worker 出错：加载失败', undefined],

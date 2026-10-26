@@ -39,6 +39,8 @@ export function attachWorkerLogging(worker: EventTarget, name: WorkerName, sink:
     sink.error(source, message, details(data.stack))
   })
   worker.addEventListener('error', (event) => {
+    // 取消掉：没取消的话浏览器把它当成页面这一层的未捕获异常再报一次（HTML 规范「runtime script errors」），installGlobalLogging 会再记一条「全局」。
+    event.preventDefault()
     sink.error(source, `Worker 出错：${(event as ErrorEvent).message || '脚本没加载起来'}`)
   })
 }
