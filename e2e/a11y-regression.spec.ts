@@ -32,8 +32,10 @@ async function openWorkspace(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: '连接模拟行情' }).click()
   await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
-  // 图表、自选、深度都画上了数据再扫：自选里有行、图表的图例有价格。
-  await expect(page.locator('.kc-wl-row').first()).toBeVisible()
+  // 图表画上了数据再扫。
+  // 默认工作区（账户首屏，#492）里自选是图表后面的页签，不在首屏：这里等账户和运行中心画上。
+  await expect(page.getByRole('region', { name: /^账户/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: /^运行中心/ })).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
 }
 
@@ -103,8 +105,8 @@ test.describe('面板测试台', () => {
   test('下单面板（有回放账户的下单表单）', async ({ page }) => {
     await openPanel(page, { kind: 'orderTicket', symbol: SIM1, width: 420, height: 620 })
     await page.evaluate((start) => window.panelHarness.replay(start, 10, 'harness', 'all'), FIXED_TIME - 3_600_000)
-    await page.evaluate((instrument) => {
-      const result = window.panelHarness.execution.openReplayAccount({
+    await page.evaluate(async (instrument) => {
+      const result = await window.panelHarness.execution.openReplayAccount({
         name: '回放',
         instrument,
         currency: 'USDT',

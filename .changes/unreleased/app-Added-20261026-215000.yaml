@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Indicator scripts can paint the chart background and the candles.** A script output can now be a per-bar background (for example one colour each for the Asia, London and New York sessions) or a candle colour (for example green above a moving average, orange below). The script writes a palette index for each bar; bars with no value are left unpainted. Every palette colour can be changed in the layer's style settings without re-running the script."
+time: 2026-10-26T21:50:00Z

@@ -16,8 +16,8 @@ const netQty = (page: Page, account: string) =>
 
 const setLimit = (page: Page, account: string, kind: string, value: string) =>
   page.evaluate(
-    ([id, k, v]) => {
-      const result = window.panelHarness.execution.risk.action({
+    async ([id, k, v]) => {
+      const result = await window.panelHarness.execution.risk.action({
         type: 'limit.set',
         limit: { kind: k as 'dailyLoss', accountId: id, value: v, action: 'reduceOnly', lossThreshold: null },
         confirmed: true,
@@ -39,8 +39,8 @@ test.describe('风险看板', () => {
     const pane = page.locator('#pane')
     await expect(pane.getByRole('heading', { name: '还没有账户' })).toBeVisible()
     await startReplay(page)
-    const account = await page.evaluate(() => {
-      const result = window.panelHarness.execution.openReplayAccount({
+    const account = await page.evaluate(async () => {
+      const result = await window.panelHarness.execution.openReplayAccount({
         name: '回放账户',
         instrument: 'SIM1USDT.P@sim',
         currency: 'USDT',
@@ -64,15 +64,18 @@ test.describe('风险看板', () => {
     // 往返一次：手续费超过 5 USDT
     await page.evaluate(
       ([id, qty]) =>
-        window.panelHarness.execution.place(
-          { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'market', qty },
-          'ui',
-        ),
+        window.panelHarness.execution.place({
+          account: id,
+          instrument: 'SIM1USDT.P@sim',
+          side: 'buy',
+          type: 'market',
+          qty,
+        }),
       [account, QTY],
     )
     await setTime(page, FIXED_TIME + 24_000)
     await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe(QTY)
-    await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim', 'ui'), account)
+    await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim'), account)
     await setTime(page, FIXED_TIME + 30_000)
     await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe('0')
 
@@ -95,7 +98,7 @@ test.describe('风险看板', () => {
 
     // 全局交易锁：另一回事，另写一行
     await page.evaluate(() => window.panelHarness.execution.setLocked(true))
-    await expect(pane).toContainText('交易锁：已锁定，连平仓和撤单也拦')
+    await expect(pane).toContainText('交易锁：已锁定，只许减仓')
     await expect(pane.getByRole('status').filter({ hasText: '只许减仓' })).toBeVisible()
 
     // 底行的链接：请求打开风险管理面板
