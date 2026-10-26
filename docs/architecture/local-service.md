@@ -275,6 +275,14 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 服务用同一个纯函数 `replayTime`（在市场包的 `wire/clock.ts`，前端的 `replay.ts` 也引它）算回放时刻，每段回放一个时钟，最多留 8 段；带 `replay` 的请求和订阅用那一段的时钟，
 定时最勤 100ms（一步一步走时 K 线要及时跟上）。`replay.end` 让服务丢掉这一段。
 
+## 币安数据源的强平与买一卖一（#369）
+
+- 强平：永续订 `<品种>@forceOrder`，走 `/market`（币安把行情流按路径分成 `/market` 与 `/public`，forceOrder 归 Market；出处与读取日期 2026-10-25 写在 `exchanges/binance/liquidations.ts` 的文件头）。
+  币安没有强平历史：本进程只在内存里留每个品种最近 500 笔，用于前端断线重连后的续传（无人订阅 10 分钟后丢弃）。现货没有强平，订阅直接回「没有」。
+- 买一卖一：实时逐笔订阅时同时订 `<品种>@bookTicker`（永续走 `/public`，现货与逐笔同一条连接），在 `exchanges/binance/top-of-book.ts` 里配对进 `Trade.before / after`，规则与精度在文件头。
+  能力声明里 `tradeQuotes`、`liquidations` 是 `ok`（数据源级的声明分不出现货与永续，品种级的差别写在数据源的 `note` 与订阅状态里）。
+- 夹具：永续 forceOrder 的样本不是实录（云端连不上 fapi.binance.com），字段读自文档；永续 bookTicker 与现货 bookTicker 是实录。见 `fixtures/README.md`。
+
 ## OKX 数据源（#404）
 
 第一个真数据源：OKX 的公开行情，现货 + 永续，**不需要密钥**。桌面外壳里的服务（`child.ts`）装配它，清单里只有 `okx` 一项（没有模拟行情）；
