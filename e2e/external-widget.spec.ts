@@ -93,3 +93,19 @@ test('external-widget-retry-after-reconnect', async ({ page }) => {
   await expect(pane.locator('iframe')).toHaveAttribute('src', /\/embed-widget\/timeline\//)
   await expect(pane.getByRole('status')).toHaveCount(0)
 })
+
+// 一个小组件加载失败后，换成另一个小组件（或改代码）就重新去取，不用再点「重试」（Codex 审查 #1294）。
+test('external-widget-failure-does-not-stick-to-next-widget', async ({ page }) => {
+  await page.route(TRADINGVIEW, async (route) => {
+    const url = route.request().url()
+    if (url.includes('embed-widget-events')) return route.abort('internetdisconnected')
+    if (url.endsWith('.js')) await route.fulfill({ contentType: 'text/javascript', body: STUB_LOADER })
+    else await route.fulfill({ contentType: 'text/html', body: '<!doctype html>widget' })
+  })
+  await open(page, { widget: 'economicCalendar' })
+  const pane = page.locator('#pane')
+  await expect(pane.getByRole('status')).toContainText('连不上 TradingView')
+  await page.evaluate(() => window.panelHarness.settings({ widget: 'topStories' }))
+  await expect(pane.locator('iframe')).toHaveAttribute('src', /\/embed-widget\/timeline\//)
+  await expect(pane.getByRole('status')).toHaveCount(0)
+})

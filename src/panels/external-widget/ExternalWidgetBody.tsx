@@ -28,6 +28,13 @@ export function ExternalWidgetBody({ ctx, failed: initialFailed }: { ctx: PanelC
   const symbol = typeof ctx.settings.tvSymbol === 'string' ? ctx.settings.tvSymbol : ''
   const market = ctx.market
   const name = widgetName(widget)
+  // 换了小组件、代码或市场就是另一次加载：上一次的失败不带过来，在线就直接去取新的（照 React 文档「props 变了在渲染时调整状态」）。
+  const load = `${widget}\n${symbol}\n${market}`
+  const [shownLoad, setShownLoad] = useState(load)
+  if (shownLoad !== load) {
+    setShownLoad(load)
+    setFailed(browserOffline())
+  }
 
   // 断网 → 空态；恢复联网 → 再试一次。
   useEffect(() => {
