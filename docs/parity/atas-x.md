@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 38 | 36 | 223 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 38 | 37 | 223 | 33 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 10 | 26 | 33 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **232** | **192** | **365** | **191** | **2** |
+| **合计** | **982** | **232** | **193** | **365** | **190** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -507,7 +507,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1 | Account Info Display | 图上账户信息（账户名/币种/余额/杠杆/保证金/盈亏（8.0.12）） | 等后端 | 要账户 | [#841] | [`Technical/AccountInfoDisplay.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/AccountInfoDisplay.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000648751) |
 | 2 | Cross Trading Best Prices | 交叉交易最优价（开启 Cross-Trading 时自动加/移除（Common Settings；8.0.13 AutoAddCrossTradingIndicator）） | 等后端 | 要账户与交叉交易 | [#842] | [KB Common Settings](https://help.atas.net/en/support/solutions/articles/72000602625-common-settings) · [8.0.13](https://feedback.atas.net/changelog/beta-8013) |
-| 3 | Trades On Chart | 图上成交标记（出场标记 Full/Short/Hide（8.0.12）） | 等后端 | 要账户成交 | [#841] | [`Technical/TradesOnChart.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/TradesOnChart.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000633119) |
+| 3 | Trades On Chart | 图上成交标记（出场标记 Full/Short/Hide（8.0.12）） | 部分 | 图表设置 › 交易「成交标记」：主图画台账里这个品种各账户的成交箭头（手工、导入、模拟盘、回放，#716），已平的一笔进出场连虚线；「成交标签」开关相当于 Full / Hide，没有 Short 档 | [#841] | [`Technical/TradesOnChart.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/TradesOnChart.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000633119) |
 | 4 | Trading Panel | 交易面板（KB 把交易面板归在指标目录） | 等后端 | 有入口：图表工具条「交易面板」；要账户 | [#842] | [KB](https://help.atas.net/en/support/solutions/articles/72000642455) |
 
 ### 3.6 Heatmap indicators（热力图模块指标）
