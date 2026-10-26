@@ -11,7 +11,8 @@ export const MAX_WATCHLISTS = 50
 export const MAX_WATCHLIST_SYMBOLS = 250
 export const MAX_WATCHLIST_NAME = 64
 /** 品种代码的长度上限，跟面板换品种的校验一样。 */
-const MAX_REF = 32
+/** 列表里一项品种（`代码@交易所`）的最长字数。 */
+export const MAX_REF = 32
 
 export type WatchlistItem = { type: 'symbol'; ref: string }
 export type WatchlistSort = { column: string; descending: boolean }
@@ -170,6 +171,23 @@ function addTo(list: Watchlist, symbols: readonly string[]): { list: Watchlist; 
   }
 }
 
+/**
+ * 一个品种同时只有一种旗：品种进了某张旗标列表（打旗、加进去、挪进去、复制进去），就从别的旗标列表里摘掉。
+ * 不是旗标列表的不管。没摘到什么时原样返回。
+ */
+function unflagElsewhere(lists: Watchlist[], keep: string, symbols: readonly string[]): Watchlist[] {
+  const drop = new Set(symbols)
+  let changed = false
+  const next = lists.map((list) => {
+    if (!list.flag || list.id === keep) return list
+    const items = list.items.filter((item) => item.type !== 'symbol' || !drop.has(item.ref))
+    if (items.length === list.items.length) return list
+    changed = true
+    return { ...list, items }
+  })
+  return changed ? next : lists
+}
+
 /** 列表的一次修改。lists 不变时原样返回（调用方据此判断要不要存）。newId 给新建、复制出来的列表。 */
 export function applyWatchlistAction(
   lists: readonly Watchlist[],
@@ -237,11 +255,13 @@ export function applyWatchlistAction(
       const symbols = cleanSymbols(action.symbols)
       if (typeof symbols === 'string') return same(fail(symbols))
       const { list: next, added, skipped } = addTo(list, symbols)
+      const flagged = (outcome: WatchlistOutcome): WatchlistOutcome =>
+        list.flag ? { ...outcome, lists: unflagElsewhere(outcome.lists, list.id, symbols) } : outcome
       if (skipped > 0)
         return added
-          ? replace(list.id, next, ok(`列表满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个），${skipped} 个没加进去`))
+          ? flagged(replace(list.id, next, ok(`列表满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个），${skipped} 个没加进去`)))
           : same(fail(`列表满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个）`))
-      return added ? replace(list.id, next) : same(ok('已经在列表里'))
+      return added ? flagged(replace(list.id, next)) : same(ok('已经在列表里'))
     }
     case 'remove': {
       const list = find(action.list)
@@ -263,12 +283,9 @@ export function applyWatchlistAction(
       if (skipped > 0) return same(fail(`「${to.name}」放不下（最多 ${MAX_WATCHLIST_SYMBOLS} 个）`))
       const drop = new Set(moving)
       const source = { ...from, items: from.items.filter((item) => item.type !== 'symbol' || !drop.has(item.ref)) }
-      return moving.length
-        ? {
-            lists: lists.map((list) => (list.id === from.id ? source : list.id === to.id ? target : list)),
-            result: ok(),
-          }
-        : same(ok())
+      if (!moving.length) return same(ok())
+      const moved = lists.map((list) => (list.id === from.id ? source : list.id === to.id ? target : list))
+      return { lists: to.flag ? unflagElsewhere(moved, to.id, moving) : moved, result: ok() }
     }
     case 'sort': {
       const list = find(action.list)
@@ -295,12 +312,7 @@ export function applyWatchlistAction(
       const symbols = cleanSymbols(action.symbols)
       if (typeof symbols === 'string') return same(fail(symbols))
       if (action.color !== null && !isFlagColor(action.color)) return same(fail('不认识的旗标颜色'))
-      const drop = new Set(symbols)
-      let next = lists.map((list) => {
-        if (!list.flag) return list
-        const items = list.items.filter((item) => item.type !== 'symbol' || !drop.has(item.ref))
-        return items.length === list.items.length ? list : { ...list, items }
-      })
+      let next = unflagElsewhere(lists as Watchlist[], '', symbols)
       const color = action.color
       if (color === null) return { lists: next, result: ok() }
       let target = next.find((list) => list.flag === color)

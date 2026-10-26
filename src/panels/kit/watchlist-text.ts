@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { formatSymbolRef, parseSymbolRef, venueById } from '@katanaview/market'
+import { MAX_REF } from './watchlists'
 
 // 自选列表的 .txt 导入导出（#703，照 TradingView 的 Upload a watchlist：纯文本，品种带交易所前缀、逗号分隔，
 // 2026-10-26 读帮助页「Mastering the TradingView watchlists」）。一个品种写成 `交易所:代码`（交易所是我们的交易所 id 大写，
@@ -42,11 +43,12 @@ export function parseWatchlistText(text: string): ParsedWatchlist {
     const colon = token.indexOf(':')
     const venue = colon > 0 ? venueById(token.slice(0, colon).toLowerCase()) : undefined
     const code = token.slice(colon + 1)
-    if (!venue || !CODE.test(code)) {
+    const ref = venue && CODE.test(code) ? formatSymbolRef(code, venue.id) : null
+    // 整个引用（带 @交易所）超长的也算认不出：列表存不下它，别让它拖累同一个文件里能导入的
+    if (!ref || ref.length > MAX_REF) {
       unknown.push(token)
       continue
     }
-    const ref = formatSymbolRef(code, venue.id)
     if (!symbols.includes(ref)) symbols.push(ref)
   }
   return { symbols, unknown, sections }

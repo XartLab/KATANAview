@@ -191,6 +191,23 @@ describe('收藏列表与旗标（#703）', () => {
     expect(watchlistSymbols(lists[0])).toEqual(['X@sim', 'Y@sim'])
   })
 
+  it('加进、复制进、挪进旗标列表也换旗：品种只留在最后进的那张旗标列表里', () => {
+    let lists = apply([list('a', ['X@sim', 'Y@sim'])], { type: 'flag', symbols: ['X@sim', 'Y@sim'], color: 'red' }).lists
+    lists = apply(lists, { type: 'flag', symbols: [], color: 'blue' }).lists
+    const id = (color: string) => lists.find((item) => item.flag === color)!.id
+    // 复制到列表（add）
+    lists = apply(lists, { type: 'add', list: id('blue'), symbols: ['X@sim'] }).lists
+    expect(flagOf(lists, 'X@sim')).toBe('blue')
+    expect(watchlistSymbols(lists.find((item) => item.flag === 'red')!)).toEqual(['Y@sim'])
+    // 从普通列表挪进旗标列表（move）
+    lists = apply(lists, { type: 'move', from: 'a', to: id('blue'), symbols: ['Y@sim'] }).lists
+    expect(flagOf(lists, 'Y@sim')).toBe('blue')
+    expect(watchlistSymbols(lists.find((item) => item.flag === 'red')!)).toEqual([])
+    // 加进普通列表不动旗
+    lists = apply(lists, { type: 'add', list: 'a', symbols: ['X@sim'] }).lists
+    expect(flagOf(lists, 'X@sim')).toBe('blue')
+  })
+
   it('旗标列表不能改名；复制出来的是普通列表；颜色不认识的拒绝', () => {
     const lists = apply([list('a', [])], { type: 'flag', symbols: ['X@sim'], color: 'green' }).lists
     const green = lists.find((item) => item.flag === 'green')!

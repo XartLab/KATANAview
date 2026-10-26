@@ -30,4 +30,10 @@ describe('自选列表的 .txt（#703）', () => {
       sections: 0,
     })
   })
+  it('导入：带交易所后超过 32 字的算认不出，别的照常导入', () => {
+    const long = `BINANCE:${'A'.repeat(26)}`
+    const parsed = parseWatchlistText(`${long},BINANCE:BTCUSDT`)
+    expect(parsed.unknown).toEqual([long])
+    expect(parsed.symbols).toEqual(['BTCUSDT@binance'])
+  })
 })
