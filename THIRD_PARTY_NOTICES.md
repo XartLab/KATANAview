@@ -109,6 +109,17 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   (`src/providers/eastmoney/topicData.ts`, ISC License, Copyright (c) 2025 chengzuopeng). The file header
   (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency: its
   request layer turns upstream errors into empty tables, which our data contract does not allow.
+- **A-share dragon-tiger board** in
+  [`packages/service/src/exchanges/ashare/dragon-tiger.ts`](packages/service/src/exchanges/ashare/dragon-tiger.ts) adapts the
+  Eastmoney datacenter-web report names, columns, filter and sort parameters, paging and row field mapping of
+  [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 (`src/providers/eastmoney/dragonTiger.ts` and
+  `datacenter.ts`, ISC License, Copyright (c) 2025 chengzuopeng; read 2026-10-26). The file header
+  (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency: it treats a
+  response without `result` as an empty table, which our data contract does not allow. The split of the board into
+  all / institution / hot-money-seat views and the separate flag for institutional seats follow
+  [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) `backend/app/services/dragon_tiger.py` (MIT License,
+  Copyright (c) 2026 tick-stock-panel contributors; read 2026-10-26); no code or column names were taken from it, because
+  it reads a different upstream.
 - **A-share stock changes** in
   [`packages/service/src/exchanges/ashare/changes.ts`](packages/service/src/exchanges/ashare/changes.ts) adapt the
   Eastmoney change-type codes, request parameters, paging and row field mapping of
@@ -128,6 +139,17 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   (MIT License, Copyright (c) 2026 tick-stock-panel contributors; read 2026-10-23): dimensions, terms, ranges, weights,
   level thresholds and rounding. The file header (`SPDX-License-Identifier: AGPL-3.0-only AND MIT`) carries the full MIT
   notice.
+
+- **Nasdaq economic calendar** in
+  [`packages/service/src/exchanges/nasdaq/calendar.ts`](packages/service/src/exchanges/nasdaq/calendar.ts) is ported to
+  TypeScript from [OpenBB](https://github.com/OpenBB-finance/OpenBB) (Apache License 2.0, Copyright (c) 2021-2026
+  OpenBB Inc.; read 2026-10-26 on the `develop` branch, commit `7df7d0c`):
+  `openbb_platform/providers/nasdaq/openbb_nasdaq/models/economic_calendar.py` (one request per day, the row fields,
+  the handling of `&nbsp;` and of rows without a time) and `openbb_platform/providers/nasdaq/openbb_nasdaq/utils/helpers.py`
+  (request headers, the `rCode` check). The file header (`SPDX-License-Identifier: AGPL-3.0-only AND Apache-2.0`) names
+  the upstream paths and states the changes; the license text is in
+  [`LICENSE-openbb.txt`](packages/service/src/exchanges/nasdaq/LICENSE-openbb.txt) next to it. OpenBB ships no NOTICE
+  file. OpenBB is not a dependency.
 
 There is no other vendored third-party source. The repository does not contain the TradingView Charting Library or its
 licensed vendor bundle. TradingView, ATAS and OpenMarket were used as references for behavior and layout; the

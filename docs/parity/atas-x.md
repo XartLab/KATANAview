@@ -13,9 +13,9 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
-| 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
+| 1. Modules / widgets（模块与小组件） | 42 | 8 | 14 | 13 | 7 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 40 | 39 | 218 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 41 | 41 | 215 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 12 | 27 | 30 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 24 | 6 | 16 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **238** | **195** | **356** | **191** | **2** |
+| **合计** | **982** | **239** | **198** | **353** | **190** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -50,7 +50,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 15 | Forward Curve | 远期曲线（各交割月价格曲线；可入颜色联动组） | 等后端 | 要期货各交割月合约行情；模拟市场只有现货与永续 | [#173] | [KB-fwd]; [KB-link] |
 | 16 | Watchlist | 自选表（多列表、Quote Filter、拖到模块） | 部分 | 自选面板（watchlist）：多列表、资产类/交易所/市场类型筛选、联动组换图；不能拖到别的面板（用联动组代替），没有 Quote Filter 原样功能 | [#888] | [KB-watch] |
 | 17 | News (Market News tab) | 新闻（FinancialJuice 实时新闻；7.0.10 Market News 页） | 等后端 | 有入口：目录「新闻」未实装卡；没有新闻数据 | [#636] | [KB-news]; [CL-7010] |
-| 18 | Economic Calendar | 经济日历（Market News 页；FinancialJuice 数据） | 等后端 | 有入口：目录「经济日历」未实装卡；没有日历数据 | [#634] | [KB-ecocal] |
+| 18 | Economic Calendar | 经济日历（Market News 页；FinancialJuice 数据） | 部分 | 经济日历工具（目录「研究」组「经济日历」，分析面板）：按日分组，列时间、国家、事件、重要度、前值、预测、实际，实际对预测按涨跌色；数据来自本机服务的纳斯达克免 Key 日历（macro.calendar）；重要度是关键词启发式，不是 FinancialJuice 口径；没有新闻流 | [#634] | [KB-ecocal] |
 | 19 | RSS Reader | RSS 阅读器（Update / Settings / Add 频道） | 没有 | 目录里没有 | [#918] | [KB-rss] |
 | 20 | Traders Talk | 德语直播解盘（TradersTalk.LIVE 第三方节目表） | 没有 | 建议不做：德语第三方节目表，只属于 ATAS 生态 | [#171] | [KB-traderstalk] |
 | 21 | Trading Journal (Trading statistics) | 交易日志/统计（8.0.12 重建；第 8 节） | 部分 | 交易日志面板（journal，目录「表格」组）：统计、交易、日志、剧本、委托、成交六页，数据来自本机台账；「交易」页按一笔（空仓到空仓）列出，点进一笔是单笔复盘页（笔记、剧本、错误类型；#390）；没有券商实时账户，实时统计等后端 | [#902] | [KB-journal]; [KB-stats] |
@@ -214,8 +214,8 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 2 | Adaptive Big Trades | 自适应大单（8.0.14 支持告警） | 没有 | 有入口：指标库「自适应大单」（adaptive-big-trades，没有算法） | [#605] | [KB](https://help.atas.net/en/support/solutions/articles/72000606745-adaptive-big-trades) · [8.0.14](https://feedback.atas.net/changelog/latest-8014) |
 | 3 | Ask/Bid Volume Difference Bars | 买卖量差柱 | 有 | 指标 ask-bid-volume-difference | — | [`Technical/AskBidBars.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/AskBidBars.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602527) |
 | 4 | Balance of Power | 多空力量平衡 | 部分 | 指标 balance-of-power：(收−开)/(高−低) 柱；缺 Period 平滑 | [#859] | [`Technical/BOP.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BOP.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602623) |
-| 5 | Bar's Volume Filter | K 线量过滤 | 没有 | 有入口：指标库「K 线量过滤」（bars-volume-filter，没有算法） | [#615] | [`Technical/BarVolumeFilter.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BarVolumeFilter.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602326) |
-| 6 | Bars Pattern | K 线形态 | 没有 | 有入口：指标库「K 线形态」（bars-pattern，没有算法） | [#616] | [`Technical/BarsPattern.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BarsPattern.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602328) |
+| 5 | Bar's Volume Filter | K 线量过滤 | 部分 | 指标 bars-volume-filter：成交量/笔数/Delta/买/卖的上下限涂 K 线、时间段（UTC）；缺金额（money）阈值、时间段不跟品种时区 | [#615] | [`Technical/BarVolumeFilter.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BarVolumeFilter.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602326) |
+| 6 | Bars Pattern | K 线形态 | 部分 | 指标 bars-pattern：成交量上下限、比前 N 根量之和 / 均线大、主动买 / 主动卖 / Delta 上下限、笔数上下限、方向、最大量价位在上影线 / 下影线 / 实体、整根 / 实体 / 较长影线高度上下限，满足的柱在主图涂色；缺按金额给的量与 Delta 阈值、告警 | [#616] | [`Technical/BarsPattern.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BarsPattern.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602328) |
 | 7 | Bid Ask | 买卖量柱 | 有 | 指标 bid-ask | — | [`Technical/BidAsk.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BidAsk.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602329) |
 | 8 | Big Trades | 大单气泡（Cumulative/Separate；Auto Filter Strong/Medium/Weak；Min/Max Volume；Execution Price；Price Location 7；时间过滤；Zones（8.0.14 水平线模式）；告警；历史天数按资费） | 部分 | 指标库「大单」（big-trades）：分开 / 合并两种算法、最小量（0 自动取平均量 5 倍）与最大量、气泡直径随量变、买卖分色、气泡里写量；画在价位上，画法与 Order Flow 图型的大圆共用。数据只有每根柱每价位的成交（没有单笔），所以「一笔」是一根柱里一个价位上的一边；缺 Auto Filter（Strong/Medium/Weak）、成交价与 Price Location 选项、时间过滤、Zones 水平线、告警、历史天数 | [#604] | [KB](https://help.atas.net/en/support/solutions/articles/72000602332-big-trades) · [8.0.14](https://feedback.atas.net/changelog/latest-8014) |
 | 9 | Breakout and Retest Signals | 突破回踩信号（整理区/冲击区+区内累积 delta、镜像位、回踩记录（8.0.13）） | 没有 | 有入口：指标库「突破回踩信号」（breakout-retest，没有算法） | [#861] | [KB](https://help.atas.net/en/support/solutions/articles/72000659579-breakout-and-retest-signals) · [8.0.13](https://feedback.atas.net/changelog/beta-8013) |
@@ -252,7 +252,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 40 | Volume Per Trade | 每笔均量 | 有 | 指标 volume-per-trade | — | [`Technical/VolumePerTrade.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VolumePerTrade.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000619357) |
 | 41 | Volume profile & TPO | 成交量轮廓/TPO（Profile/TPO/TPO and Volume Profile/Profile over TPO；周期 M1…Monthly/Custom；8 种数据类型；POC 7 类；VA 线/区；TPO Letters/Blocks、Sub Period split/merge、Single Prints、IB；8.0.14 三角/方块 TPO） | 部分 | 指标 volume-profile-tpo（Profile、M1–月、买卖/总量/Delta/笔数、价值区、POC 与延伸线）+ 图表类型 TPO（字母/色块、拆开、IB）；缺组合模式、Custom 周期、其余数据与 POC 类型、Single Prints | [#830] | [KB](https://help.atas.net/en/support/solutions/articles/72000602305-volume-profile-tpo) · [8.0.14](https://feedback.atas.net/changelog/latest-8014) |
 | 42 | VSA Better Volume | VSA 优质量 | 没有 | 有入口：指标库「VSA 优选成交量」（vsa-better-volume，没有算法） | [#617] | [`Technical/VsaBetterVolume.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VsaBetterVolume.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602502) |
-| 43 | VSA – WSD Histogram | VSA-WSD 柱 | 没有 | 有入口：指标库「VSA WSD 柱」（vsa-wsd，没有算法） | [#618] | [`Technical/VsaWsd.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VsaWsd.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602501) |
+| 43 | VSA – WSD Histogram | VSA-WSD 柱 | 有 | 指标 vsa-wsd：副图三组柱（高低差、上影、下影，单位最小价位）、高低差的 EMA 线（周期默认 100）、变窄的柱上按收盘对上一根开盘画买 / 卖 / 中性点；均线画实线（ATAS 是虚线） | [#618] | [`Technical/VsaWsd.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VsaWsd.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602501) |
 | 44 | VWAP/TWAP | VWAP/TWAP（VWAP/TWAP；周期 M15…Monthly/All/Custom（7.0.9 加 4H）；Total/Bid/Ask） | 部分 | 指标 vwap-twap：按 UTC 日 / 周 / 月重置（来源可选），两条可开关的标准差带；缺 TWAP、M15…4H 与 All/Custom 周期、Bid/Ask 量、自定起点 | — | [`Technical/VWAP.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VWAP.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602503) |
 
 ### 3.2 Book / DOM（盘口类）
@@ -1084,7 +1084,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 44 | Module settings save & sync instantly | 设置即时同步（8.0.15） | 有 | 设置改了马上生效、自动存档；个人偏好在打开的标签页之间同步 | — | [CL-15] |
 | 45 | Unified modal and dialog windows | 统一对话框（X 8.0.14.602） | 有 | 对话框都用同一个 `ConsoleDialog` | — | [CL-X] |
 | 46 | Prevention of duplicate launches | 单实例启动（X 8.0.15） | 没有 | 建议不做：多开浏览器标签是特性，已有跨标签同步、告警只一个标签判断 | [#171] | [CL-15] |
-| 47 | Global exception handling | 全局异常处理（X 8.0.14.602） | 部分 | 面板级错误边界：一个面板出错只它显示错误和「重新加载」（`PanelBoundary.tsx`），并记进日志；主线程里没人接住的异常（`error`、`unhandledrejection`）由入口统一记进日志（`src/logging/global.ts`）；缺：画图 Worker、订单流 Worker 里的错误还没转进主线程的日志 | [#917] | [CL-X] |
+| 47 | Global exception handling | 全局异常处理（X 8.0.14.602） | 部分 | 面板级错误边界：一个面板出错只它出错，留着出错前最后一次的画面、顶上写「停在 14:32 · 原因」和「重新加载」（`PanelBoundary.tsx`，决策记录 0037；第一次渲染就出错的退回错误页），并记进日志；主线程里没人接住的异常（`error`、`unhandledrejection`）由入口统一记进日志（`src/logging/global.ts`）；缺：画图 Worker、订单流 Worker 里的错误还没转进主线程的日志 | [#917] | [CL-X] |
 | 48 | Run concurrently with Classic | 与 Classic 并行（同 IP；Sim 连接只能一处） | 没有 | 建议不做：我们没有 Classic | [#171] | [ATAS-X] |
 | 49 | Workspace / template transfer from Classic | 从 Classic 迁移（图表设置存模板导入） | 没有 | 建议不做：没有 Classic；模板与工作区能导入导出自己的 JSON | [#171] | [ATAS-X] |
 | 50 | macOS native (Apple Silicon / Intel) | macOS 原生（Vulkan/DX11/GL4） | 有 | 浏览器应用，macOS 上能用；不是原生客户端 | — | [ATAS-X] |

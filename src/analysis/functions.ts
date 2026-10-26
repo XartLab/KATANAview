@@ -15,7 +15,7 @@ import type { DatasetProvider, DataSource } from '../connections/sources'
 import { datasetSource, registerSources, sourcesOf } from './cite-source'
 import type { FetchRegistry } from './fetching'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
-import { isUnavailable, unavailable, type Unavailable } from './format'
+import { isStaleValue, isUnavailable, staleOf, unavailable, type Stale, type Unavailable } from './format'
 import type { RawEntry, RawRecorder } from './raw-log'
 import { rowsOf, type Table } from './tables'
 import { checkSteps } from './transform-steps'
@@ -54,7 +54,12 @@ export type OpenTable = (
 ) => { ok: true } | { ok: false; message: string }
 
 /** query 的结果：数据集的字段说明加上取到的表（百分数已换成小数）。 */
-export type QueryResult = DatasetTable & { name: string; fields: readonly DatasetField[] }
+export type QueryResult = DatasetTable & {
+  name: string
+  fields: readonly DatasetField[]
+  /** 定时重取这一次失败了：表还是最后一次取到的，这里写停在什么时候和为什么（决策记录 0037）。 */
+  stale?: Stale
+}
 
 /** field 的 cite 参数（平台填的键）：数据模型 /cite 下的名字。 */
 export const CITE_KEY = /^c\d{1,4}$/
@@ -149,7 +154,21 @@ function ratioRow(row: DatasetRow, fields: readonly DatasetField[]): DatasetRow 
   return out
 }
 
+/**
+ * field 在表停住时给的是 { stale, value }（读数、标题句要用 stale 写原因）。拿它当参数的计算函数只要里面的值，
+ * 在参数解析这一层统一拆开，免得每个函数各拆一次、漏拆的算出 NaN（决策记录 0037）。
+ */
+const unwrapStale = (args: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(args).map(([key, value]) => [key, isStaleValue(value) ? value.value : value]))
+
 export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
+  return buildFunctions(env).map((fn) => ({
+    ...fn,
+    execute: (args, context, abort) => fn.execute(unwrapStale(args), context, abort),
+  }))
+}
+
+function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
   /** 开一条原数记录（raw-log.ts），函数中止时删掉；返回往里写值的函数。 */
   const trace = (
     call: string,
@@ -392,6 +411,8 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       const seconds = spec.refresh.kind === 'interval' ? spec.refresh.seconds : null
       const controller = new AbortController()
       let timer: ReturnType<typeof setTimeout> | undefined
+      /** 最后一次取到的结果和取到的时刻：之后重取失败时留着它，不换成空白（决策记录 0037）。 */
+      let last: { result: QueryResult; at: number } | null = null
       const again = () => {
         if (seconds !== null && !controller.signal.aborted) timer = setTimeout(load, seconds * 1000)
       }
@@ -407,7 +428,9 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
               table.rows.map((row) => ratioRow(row, spec.fields)),
               [datasetSource(spec, table, params)],
             )
-            setValue(out, { ...table, name: spec.name, fields, rows })
+            const result: QueryResult = { ...table, name: spec.name, fields, rows }
+            last = { result, at: Date.now() }
+            setValue(out, result)
             raw(table)
             again()
           })
@@ -415,7 +438,8 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
             done?.()
             if (controller.signal.aborted) return
             const reason = reasonText(error)
-            const value = unavailable(seconds === null ? reason : `${reason}，${seconds} 秒后重试`, fields)
+            const text = seconds === null ? reason : `${reason}，${seconds} 秒后重试`
+            const value = last ? { ...last.result, stale: { at: last.at, reason: text } } : unavailable(text, fields)
             setValue(out, value)
             raw(value)
             again()
@@ -471,7 +495,9 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
             if (abort?.aborted) return
             const sources = sourcesOf(args.input)
             if (sources.length > 0) registerSources(table.rows, sources)
-            setValue(out, table)
+            // 输入表是停住的：变换出的表也带着同一份说明，下游的表格与读数才知道数是旧的（决策记录 0037）。
+            const stale = staleOf(args.input)
+            setValue(out, stale ? ({ ...table, stale } as Table) : table)
           })
           .catch((error: unknown) => {
             if (!abort?.aborted) setValue(out, unavailable(`变换失败：${reasonText(error)}`))
@@ -502,7 +528,10 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       if (rows === undefined || isUnavailable(rows)) return absent(rows as unknown as number | undefined)
       const index = typeof args.row === 'number' && Number.isInteger(args.row) ? args.row : 0
       const value = rows.at(index)?.[text(args.column)]
-      return absent(typeof value === 'number' || typeof value === 'string' ? value : null)
+      const found = typeof value === 'number' || typeof value === 'string' ? value : null
+      // 表是停住的（最后一次的结果）：值照旧给，另带停在什么时候和原因，读数只在这一个读数上写（决策记录 0037）。
+      const stale = staleOf(args.table)
+      return absent(stale && found !== null ? ({ stale, value: found } as unknown as number) : found)
     },
   )
 
