@@ -115,6 +115,8 @@ export type DrawingLayer = ChartPrimitive & {
   /** 按 id 选中图形（照 TradingView 对象树里点一行）；隐藏的或不存在的选不中，null 取消选中。返回是否选中了。 */
   select(ids: string | readonly string[] | null): boolean
   selection(): readonly string[]
+  /** 最近一次画出来时的坐标桥（价格、时间、K 线序号、屏幕位置互转；设置窗的坐标页用）；还没画过是 null。 */
+  coords(): Coords | null
   /** 图片工具（照 TradingView）：落在窗格中心、初始大小最多窗格的四分之一，并选中。文件要已在图片缓存里（cacheImage / setImageReader）。 */
   addImage(image: { name: string; width: number; height: number; transparency?: number }): string | null
   /** 锚定绘图（文字、图钉、表格）：切换成跟窗格位置走 / 回到时间价格点。返回图形是否变了。 */
@@ -713,6 +715,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       return selected.length > 0
     },
     selection: () => selected,
+    coords: () => frame?.coords ?? null,
     addImage(image) {
       if (!frame) return null
       const { coords, w, h } = frame
