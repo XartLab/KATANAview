@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 38 | 36 | 223 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 39 | 36 | 222 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 10 | 26 | 33 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **232** | **192** | **365** | **191** | **2** |
+| **合计** | **982** | **233** | **192** | **364** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -221,7 +221,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 9 | Breakout and Retest Signals | 突破回踩信号（整理区/冲击区+区内累积 delta、镜像位、回踩记录（8.0.13）） | 没有 | 有入口：指标库「突破回踩信号」（breakout-retest，没有算法） | [#861] | [KB](https://help.atas.net/en/support/solutions/articles/72000659579-breakout-and-retest-signals) · [8.0.13](https://feedback.atas.net/changelog/beta-8013) |
 | 10 | Cluster Search | 足迹格扫描（Calc Mode Bid/Ask/Delta/Volume/Ticks/POC；Auto Filter；Price Location 8；Days Look Back；告警） | 没有 | 指标库里没有 | [#861] | [`Technical/ClusterSearch.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/ClusterSearch.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602240) |
 | 11 | Cluster Statistic | 足迹统计行（16 行（Ask…Duration）；14 项告警；Session reset） | 部分 | 指标 cluster-statistics：16 行、会话清零、深浅按可见、居中、隐藏行名、拖行排序；缺 14 项告警与配色字体设置 | [#859] | [`Technical/ClusterStatistic.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/ClusterStatistic.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602624) |
-| 12 | Cumulative Daily Volume | 日内累积量 | 没有 | 有入口：指标库「日内累计成交量」（cumulative-daily-volume，没有算法） | [#612] | [`Technical/CumulativeDailyVolume.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CumulativeDailyVolume.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000618670) |
+| 12 | Cumulative Daily Volume | 日内累积量 | 有 | 指标 cumulative-daily-volume：副图当天从 0 累加的成交量，UTC 零点清零，值为 0 的柱不画，默认蓝色柱状；另可改画成线、换颜色。ATAS 的「日」跟随平台会话定义，这里固定按 UTC 日（同 VWAP） | — | [`Technical/CumulativeDailyVolume.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CumulativeDailyVolume.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000618670) |
 | 13 | CVD - Cumulative Volume Delta | 累积成交量差（Candles/Bars/Line；Session None/Default/Custom） | 部分 | 指标 cvd：蜡烛/柱状/线，会话 默认/自定/不清零；缺告警 | [#831] | [`Technical/CumulativeDelta.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CumulativeDelta.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602360) |
 | 14 | CVD pro / Market Power | 分层 CVD | 没有 | 有入口：指标库「CVD pro 市场力量」（cvd-pro，没有算法） | [#860] | [`Technical/MarketPower.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MarketPower.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602424) |
 | 15 | CVD pro(multi) / Multi Market Powers | 多阈值 CVD | 没有 | 有入口：指标库「CVD pro 多品种」（cvd-pro-multi，没有算法） | [#860] | [`Technical/MultiMarketPower.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MultiMarketPower.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602434) |

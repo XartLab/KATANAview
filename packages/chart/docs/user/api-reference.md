@@ -111,7 +111,7 @@
 
 内置 30 个：SMA、EMA、布林带、VWAP（按日重置）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
 ADX、成交量、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买卖量差柱、每笔成交量、堆叠失衡、未完成拍卖、衰竭、失衡比率、最大价位、
-成交速度、集群统计，以及成交量分布（可见范围、按时段）。计算用 MIT 的 `@ixjb94/indicators`，
+成交速度、日内累计成交量、集群统计，以及成交量分布（可见范围、按时段）。计算用 MIT 的 `@ixjb94/indicators`，
 它没有或算法跟 TradingView 不一致的自己写；订单流那几个照 ATAS 开源的源码（`AtasPlatform/Indicators`）。
 
 参数有五种：整数 / 小数（`int` / `float`，带范围）、来源（`source`）、开关（`bool`）、选项（`enum`，`options` 是 `[值, 名字]`），
@@ -161,6 +161,8 @@ Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6
 **成交速度**（`speed-of-tape`，照 SpeedOfTape.cs）：副图柱状，每根往回加 15 秒内开始的柱的笔数（或成交量、主动买、主动卖、Delta），
 碰到够 15 秒的那根按比例折成 15 秒的量；过滤线是这个数 × 1.5 的 10 根均线（也可以设成固定值）。快过过滤线的柱涂黄，主图上那根 K 线
 也涂黄，并在柱中价往右画 10 根的信号线（按 Delta 正负用涨跌色）。
+
+**日内累计成交量**（`cumulative-daily-volume`，照 CumulativeDailyVolume.cs）：副图，当天从 0 开始累加到这一根的成交量，UTC 零点清零重算，值为 0 的柱不画。默认蓝色柱状（ATAS 的样子），参数可改成线、换颜色。
 
 **集群统计**（`cluster-statistics`，照 ATAS Cluster Statistics）：图下一张表，每根柱一列，16 行可选（Ask、Bid、Delta、Delta/Volume、
 Session Delta、Session Delta/Volume、Max.Delta、Min.Delta、Delta Change、Volume、Volume/sec、Session Volume、Trades、Height、Time、

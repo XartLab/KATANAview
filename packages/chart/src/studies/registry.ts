@@ -3,6 +3,7 @@ import { IndicatorsSync } from '@ixjb94/indicators'
 import type { Bar } from '../model/types'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
+import { CUMULATIVE_DAILY_VOLUME } from './cumulative-daily-volume'
 import { DELTA_STUDIES } from './delta'
 import { DELTA_TURNAROUND } from './delta-turnaround'
 import { INITIAL_BALANCE } from './initial-balance'
@@ -953,6 +954,7 @@ export const STUDIES: readonly StudyDef[] = [
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
   INITIAL_BALANCE,
+  CUMULATIVE_DAILY_VOLUME,
   ...MOVING_AVERAGE_STUDIES,
   ...STOCHASTIC_STUDIES,
   ...VOLUME_PROFILE_STUDIES,
