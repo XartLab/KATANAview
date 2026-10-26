@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { DrawingKind } from '@katanaview/chart'
 import { OVERLAY_SPECS } from '../packages/chart/src/drawings/specs'
+import { computeStudy, studyDef } from '../packages/chart/src/studies/registry'
 import { DRAWING_GROUPS, MEASURE_GROUP } from '../src/panels/chart/drawings'
 import { change, expectSame, near, openChart, remember as rememberCanvas, scan, steady } from './chart-pixels'
 import { SIM1, openPanel } from './support'
@@ -1289,6 +1290,77 @@ test('chart-drawing-magnet-radius', async ({ page }) => {
   await change(page, { magnetRadius: 60 })
   await drop()
   expect((await scan(page, 0, row(level), BLUE)).hits, '范围 60：吸到价位那一行').toBeGreaterThan(300)
+})
+
+// 吸附到指标（#691）：图上加 SMA，磁吸强，设置「吸附到指标」开着时趋势线的两个端点落在均线上（价位等于该根的 SMA），
+// 关掉后同一处落点吸到那根的开高低收。点选在 SMA 的纵坐标上，要求这一根的开高低收离它至少 8px，所以吸到谁一看价位就分得出。
+test('chart-drawing-snap-indicators', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    settings: { showDrawingRail: true, magnet: 'strong', snapToIndicators: true },
+    layers: [{ id: 'sma', ref: 'sma', hidden: false }],
+    width: 640,
+    height: 400,
+  })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 60, undefined, {
+    timeout: 20_000,
+  })
+  await page.evaluate(() => window.panelHarness.settle())
+  await steady(page)
+
+  const bars = await page.evaluate(() => window.panelHarness.chart()!.mainSeries().bars())
+  const sma = computeStudy(studyDef('sma')!, bars).plots[0].values
+  const range = await page.evaluate(() => window.panelHarness.chart()!.visibleLogicalRange()!)
+  const spots = await page.evaluate(
+    ({ values, from, to }) => {
+      const chart = window.panelHarness.chart()!
+      const all = chart.mainSeries().bars()
+      const found: { index: number; x: number; y: number; sma: number; nearest: number }[] = []
+      for (let index = Math.ceil(from) + 4; index <= Math.floor(to) - 4; index++) {
+        const value = values[index]
+        const bar = all[index]
+        if (value == null || !bar) continue
+        const y = chart.priceToCoordinate(value)
+        const x = chart.timeToCoordinate(bar.time)
+        const ys = [bar.open, bar.high, bar.low, bar.close].map((price) => chart.priceToCoordinate(price)!)
+        const gap = Math.min(...ys.map((other) => Math.abs(other - y!)))
+        if (x == null || y == null || y < 10 || gap < 8) continue
+        const prices = [bar.open, bar.high, bar.low, bar.close]
+        const nearest = prices[ys.findIndex((other) => Math.abs(other - y) === gap)]
+        found.push({ index, x, y, sma: value, nearest })
+      }
+      return found
+    },
+    { values: sma, from: range.from, to: range.to },
+  )
+  // 两个相隔 60px 以上的落点。
+  const first = spots[0]
+  const second = spots.find((spot) => spot.x - first.x > 60)
+  expect(first && second, '可见范围里要有两根离均线 8px 以上的柱').toBeTruthy()
+
+  const draw = async () => {
+    await page.getByRole('button', { name: '线条 · 通道：趋势线', exact: true }).hover()
+    await page.getByRole('menuitem', { name: '趋势线', exact: true }).click()
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await plotClick(page, first.x, first.y)
+    await plotClick(page, second!.x, second!.y)
+    await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+    const line = (await saved(page)).at(-1)!
+    return (line.points as { price: number }[]).map((point) => point.price)
+  }
+
+  // 开：端点就是那根的 SMA（误差远小于一个最小价位）。
+  const on = await draw()
+  expect(Math.abs(on[0] - first.sma), '开：第一个端点 = SMA').toBeLessThan(1e-6)
+  expect(Math.abs(on[1] - second!.sma), '开：第二个端点 = SMA').toBeLessThan(1e-6)
+
+  // 关：同一处落点吸到那根离指针最近的开高低收，不是 SMA。
+  await change(page, { snapToIndicators: false })
+  const off = await draw()
+  expect(Math.abs(off[0] - first.nearest), '关：第一个端点 = 最近的开高低收').toBeLessThan(1e-6)
+  expect(Math.abs(off[1] - second!.nearest), '关：第二个端点 = 最近的开高低收').toBeLessThan(1e-6)
+  expect(Math.abs(off[0] - first.sma)).toBeGreaterThan(1e-6)
 })
 
 // 趋势角的角度读数（#840）：线的起点右边写着屏幕上的角度（「度」号结尾），读数的位置在角度弧外面，线本身够不着。
