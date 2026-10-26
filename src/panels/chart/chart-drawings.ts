@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Drawing, DrawingLayer, DrawingStyle } from '@katanaview/chart'
+import type { Drawing, DrawingLayer, DrawingStyle, NewDrawing } from '@katanaview/chart'
+import { cloneAsNew, copyDrawings, hasClipboardDrawing, pasteAllAsNew } from './drawing-clipboard'
 
 // 图上的绘图（#156）：每张图一个绘图层（引擎的 drawingLayer），快捷键（Esc、Delete）和对象树经这里找到它。
 // 画好的图形按品种存进面板（工作区存档，照 TradingView 布局里按品种存画图，#694），存的事由挂绘图层的一方给的 keep 做。
@@ -97,4 +98,44 @@ export function patchStyle(panel: string, id: string, next: (drawing: Drawing) =
   replaceDrawings(panel, (list) =>
     list.map((d) => (d.id === id ? ({ ...d, style: next(d), ...(text !== undefined ? { text } : {}) } as Drawing) : d)),
   )
+}
+
+/** 现在选中的全部绘图（多选也算；没挂绘图层、没选中是空的）。 */
+export function selectedDrawings(panel: string): Drawing[] {
+  const layer = drawingLayers.get(panel)
+  if (!layer) return []
+  const ids = layer.selection()
+  return layer.drawings().filter((d) => ids.includes(d.id))
+}
+
+const newDrawingId = () => `dw_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`
+
+/** 把新图形加到最上面，并选中它们（粘贴、克隆之后可以直接拖）；一次改动存一回。返回新图形的 id。 */
+function insertDrawings(panel: string, news: readonly NewDrawing[]): string[] {
+  const layer = drawingLayers.get(panel)
+  if (!layer || news.length === 0) return []
+  const added = news.map((item) => ({ ...item, id: newDrawingId() }) as Drawing)
+  replaceDrawings(panel, (list) => [...list, ...added])
+  const ids = added.map((d) => d.id)
+  layer.select(ids)
+  notify(panel)
+  return ids
+}
+
+/** Ctrl+C / 右键「复制」：把选中的绘图放进剪贴板。没有选中的返回 false（按键留给浏览器复制文字）。 */
+export function copySelected(panel: string, list: readonly Drawing[] = selectedDrawings(panel)): boolean {
+  if (list.length === 0) return false
+  copyDrawings(list)
+  return true
+}
+
+/** Ctrl+V：剪贴板里的绘图落在同样的时间和价格上（跨品种也是），粘贴出来的是选中的。剪贴板是空的、图没挂绘图层返回 false。 */
+export function pasteClipboard(panel: string): boolean {
+  if (!hasClipboardDrawing() || !drawingLayers.has(panel)) return false
+  return insertDrawings(panel, pasteAllAsNew()).length > 0
+}
+
+/** Ctrl+D / 右键「克隆」：给定的绘图（默认是选中的）各克隆一份，价格错开一点，克隆出来的是选中的。 */
+export function cloneDrawings(panel: string, list: readonly Drawing[] = selectedDrawings(panel)): boolean {
+  return insertDrawings(panel, cloneAsNew(list)).length > 0
 }

@@ -74,7 +74,7 @@ import {
 import { compareViews, isCompare } from './compare'
 import { clearFocusedTrip } from './focused-trip'
 import { connectChart, setViewNote, useViewNote } from './go-to'
-import { drawingLayers, selectionChanged } from './chart-drawings'
+import { cloneDrawings, copySelected, drawingLayers, pasteClipboard, selectionChanged } from './chart-drawings'
 import { SelectedToolbar } from './SelectedToolbar'
 import { usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
@@ -985,6 +985,16 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       }
       case 'chart.deleteDrawing':
         if (drawingLayers.get(instance.id)?.removeSelected()) event.preventDefault()
+        return
+      // 复制、粘贴、克隆：有可复制的、可粘贴的才拦；没有就留给浏览器（复制文字、加书签）。
+      case 'chart.copyDrawing':
+        if (copySelected(instance.id)) event.preventDefault()
+        return
+      case 'chart.pasteDrawing':
+        if (pasteClipboard(instance.id)) event.preventDefault()
+        return
+      case 'chart.cloneDrawing':
+        if (cloneDrawings(instance.id)) event.preventDefault()
         return
     }
   }
