@@ -59,6 +59,8 @@ export type ScriptOutput = {
   text?: string
   /** 画的时候整体往右（正）或往左（负）挪几根；没写是 undefined（跟 0 一样）。none 不画，不能写。 */
   offset?: number
+  /** 只 background：竖条底色的不透明度（0 到 1），没写读成 BACKGROUND_OPACITY；别的 kind 是 undefined。 */
+  opacity?: number
 }
 
 /** 两线之间的填充（照 Pine 的 fill）：from、to 是 outputs 的序号，只能是 line、step、none 的槽。 */
@@ -108,6 +110,8 @@ export const MAX_LEVEL_BANDS = 4
 export const MAX_PALETTE = 8
 const FILL_OPACITY = 0.15
 const LEVEL_BAND_OPACITY = 0.1
+/** 按根背景的默认不透明度：整块图都涂，要淡才不盖住 K 线（照 Pine bgcolor 常用的九成透明）。 */
+const BACKGROUND_OPACITY = 0.1
 /** 填充的边只能是这几种槽：画成线的，或不画的（none）。 */
 const FILL_EDGES: readonly OutputKind[] = ['line', 'step', 'none']
 const MAX_TITLE = 64
@@ -204,6 +208,9 @@ const COLORLESS_KINDS: readonly OutputKind[] = ['none', ...PALETTE_KINDS]
 
 /** shape、position、text 只对 marker 有意义。 */
 const MARKER_KINDS: readonly OutputKind[] = ['marker']
+
+/** opacity 只对 background 有意义（paint 涂的是 K 线本身，不带透明度）。 */
+const BACKGROUND_KINDS: readonly OutputKind[] = ['background']
 
 export const OUTPUT_WORDS: readonly OutputWord[] = [
   {
@@ -314,6 +321,22 @@ export const OUTPUT_WORDS: readonly OutputWord[] = [
         : typeof raw === 'string' && Array.from(raw).length >= 1 && Array.from(raw).length <= MAX_TEXT
           ? { value: raw, problems: [] }
           : { problems: [t`输出 ${index} 的 text 要是 1 到 ${MAX_TEXT} 个字的文字`] },
+  },
+  {
+    name: 'opacity',
+    kinds: BACKGROUND_KINDS,
+    note:
+      `背景的不透明度（可不写，默认 ${BACKGROUND_OPACITY}），0 到 1 的数：调色板的颜色按它合成半透明的竖条底色，` +
+      '背景铺满整块图，太实会盖住 K 线，所以默认很淡。paint 不带透明度',
+    read: (raw, { index, outputs }) => {
+      if (raw === undefined)
+        return asRecord(outputs[index]).kind === 'background'
+          ? { value: BACKGROUND_OPACITY, problems: [] }
+          : { problems: [] }
+      return typeof raw === 'number' && raw >= 0 && raw <= 1
+        ? { value: raw, problems: [] }
+        : { problems: [t`输出 ${index} 的 opacity 要是 0 到 1 的数（默认 ${BACKGROUND_OPACITY}）`] }
+    },
   },
   {
     name: 'offset',

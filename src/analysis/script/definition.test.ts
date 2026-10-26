@@ -397,6 +397,7 @@ describe('按根背景 background 与 K 线涂色 paint', () => {
         kind,
         color: '#808080',
         colors: palette,
+        ...(kind === 'background' ? { opacity: 0.1 } : {}),
       })
     }
     const eight = Array.from({ length: 8 }, (_, index) => `#00000${index}`)
@@ -405,6 +406,23 @@ describe('按根背景 background 与 K 线涂色 paint', () => {
 
   it('写了 color 也收（不画线，用不上）', () => {
     expect(problems([{ title: 'P', kind: 'background', color: '#123456', colors: palette }])).toEqual([])
+  })
+
+  it('opacity 只用于 background，默认 0.1；写在别的 kind（含 paint）上统一拒绝；不在 0 到 1 的点名字段', () => {
+    for (const opacity of [0, 0.5, 1]) {
+      const result = check([{ title: 'B', kind: 'background', colors: palette, opacity }])
+      expect(result.ok && result.definition.outputs[0].opacity).toBe(opacity)
+    }
+    for (const kind of ['line', 'paint', 'marker', 'none'])
+      expect(
+        problems([
+          { title: 'X', kind, color: '#123456', colors: kind === 'paint' ? palette : undefined, opacity: 0.5 },
+        ]),
+      ).toEqual([`输出 0 的 opacity 不能写：kind 是 ${kind}，这个词只用于 background`])
+    for (const opacity of [-0.1, 1.1, '0.5', null, Number.NaN])
+      expect(problems([{ title: 'B', kind: 'background', colors: palette, opacity }]), String(opacity)).toEqual([
+        '输出 0 的 opacity 要是 0 到 1 的数（默认 0.1）',
+      ])
   })
 
   it('没给 colors 报错并点名输出与字段', () => {

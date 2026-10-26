@@ -3475,6 +3475,10 @@ msgstr "输出 {index} 的 kind 是 {kind}，要给 colors（调色板，1 到 {
 msgid "输出 {index} 的 offset 要是 -{MAX_OFFSET} 到 {MAX_OFFSET} 的整数"
 msgstr "输出 {index} 的 offset 要是 -{MAX_OFFSET} 到 {MAX_OFFSET} 的整数"
 
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 opacity 要是 0 到 1 的数（默认 {BACKGROUND_OPACITY}）"
+msgstr "输出 {index} 的 opacity 要是 0 到 1 的数（默认 {BACKGROUND_OPACITY}）"
+
 #. placeholder {0}: MARKER_POSITIONS.join(', ')
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 position 只能是 {0}"

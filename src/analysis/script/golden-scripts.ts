@@ -216,10 +216,10 @@ export const PIVOTS_SCRIPT = {
   ].join('\n'),
 }
 
-/** 交易时段的三色（单测与 e2e 共用）：亚洲、伦敦、纽约。竖条底色是实色（调色板只收 #rrggbb），所以取深一点的颜色，不压住 K 线。 */
-export const SESSION_ASIA = '#2d3a6b'
-export const SESSION_LONDON = '#1f5c4a'
-export const SESSION_NEW_YORK = '#6b3a2d'
+/** 交易时段的三色（单测与 e2e 共用）：亚洲蓝、伦敦绿、纽约橙；背景按默认不透明度（0.1）合成，淡淡一层。 */
+export const SESSION_ASIA = '#2962ff'
+export const SESSION_LONDON = '#00c853'
+export const SESSION_NEW_YORK = '#ff6d00'
 
 /**
  * 交易时段背景：按 UTC 的小时分三段，亚洲 0 到 8、伦敦 8 到 13、纽约 13 到 21，各涂一色（下标 0、1、2），21 点到 24 点不涂。

@@ -239,12 +239,14 @@ export function toOutput(
     }
     if (slot.kind === 'background' || slot.kind === 'paint') {
       const colors = palette.palettes[index] ?? slot.colors ?? []
+      // 背景是铺满整块图的竖条，按声明的不透明度合成 rgba；K 线涂色是实色。
+      const tint = (color: string) => (slot.kind === 'background' ? withOpacity(color, slot.opacity ?? 0.1) : color)
       const rows = Array.from({ length: column.length }, () => null as string | null)
       const target = slot.kind === 'background' ? (backgrounds ??= rows) : (barColors ??= rows)
       column.forEach((value, bar) => {
         const at = place(bar)
         const fill = Number.isFinite(value) ? colors[Math.round(value)] : undefined
-        if (fill !== undefined && at !== null) target[at] = fill
+        if (fill !== undefined && at !== null) target[at] = tint(fill)
       })
       return
     }

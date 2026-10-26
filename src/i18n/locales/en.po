@@ -3475,6 +3475,10 @@ msgstr "Output {index} has kind {kind}, so it needs colors (a palette of 1 to {M
 msgid "输出 {index} 的 offset 要是 -{MAX_OFFSET} 到 {MAX_OFFSET} 的整数"
 msgstr "Output {index}: offset must be a whole number from -{MAX_OFFSET} to {MAX_OFFSET}"
 
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 opacity 要是 0 到 1 的数（默认 {BACKGROUND_OPACITY}）"
+msgstr "Output {index}: opacity must be a number from 0 to 1 (default {BACKGROUND_OPACITY})"
+
 #. placeholder {0}: MARKER_POSITIONS.join(', ')
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 position 只能是 {0}"

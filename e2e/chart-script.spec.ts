@@ -585,42 +585,51 @@ async function openAt(page: Page, text: string, time = SESSION_TIME) {
 }
 
 test('chart-script-background', async ({ page }) => {
-  // 时段背景（background 槽：UTC 小时 0 到 8 取调色板第 1 色，8 到 13 取第 2 色）：看得见的每一根 K 线，高点上方（避开实体与影线）的
-  // 竖条像素是它所在时段的颜色（竖条是实色）；两个时段的颜色都要见到，不能整排一个色。时段由页面里按 K 线的时间另算，不读脚本的输出。
+  // 时段背景（background 槽：UTC 小时 0 到 8 取调色板第 1 色，8 到 13 取第 2 色；默认不透明度 0.1）：看得见的每一根 K 线，
+  // 高点上方（避开实体与影线）的竖条像素是该时段的颜色按透明度合成在图底色上的结果；图底色取最后一根右边没有数据的空白处同一高度。
+  // 时段由页面里按 K 线的时间另算，不读脚本的输出；两个时段的颜色都要见到，且都跟没涂的底色看得出区别。
   await openAt(page, script(SESSIONS_SCRIPT))
-  const colors = [SESSION_ASIA, SESSION_LONDON, SESSION_NEW_YORK].map(hexRgb)
+  const opacity = 0.1
   const probe = () =>
-    page.evaluate((colors) => {
+    page.evaluate(() => {
       const chart = window.panelHarness.chart()!
       const bars = chart.mainSeries().bars()
       const range = chart.visibleLogicalRange()!
       const canvas = chart.screenshot()
       const scale = canvas.width / chart.element.clientWidth
       const context = canvas.getContext('2d')!
-      const rows: { want: number; pixel: number[] }[] = []
+      const pixelAt = (x: number, y: number) =>
+        Array.from(context.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data.slice(0, 3))
+      const rows: { want: number; pixel: number[]; base: number[] }[] = []
       for (let index = Math.ceil(range.from) + 1; index < Math.min(bars.length, Math.floor(range.to) - 1); index++) {
         const hour = new Date(bars[index].time).getUTCHours()
         const want = hour < 8 ? 0 : hour < 13 ? 1 : hour < 21 ? 2 : -1
-        const x = chart.logicalToCoordinate(index)
         const y = chart.priceToCoordinate(bars[index].high)! - 6
         if (y < 4) continue
-        const pixel = Array.from(
-          context.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data.slice(0, 3),
-        )
-        rows.push({ want, pixel })
+        rows.push({
+          want,
+          pixel: pixelAt(chart.logicalToCoordinate(index), y),
+          base: pixelAt(chart.logicalToCoordinate(bars.length + 1), y),
+        })
       }
-      return { rows, colors }
-    }, colors)
-  const matches = async () => {
-    const { rows } = await probe()
-    return rows.filter(({ want, pixel }) => want >= 0 && near(pixel as Rgb, colors[want], 6))
-  }
+      return rows
+    })
+  const colors = [SESSION_ASIA, SESSION_LONDON, SESSION_NEW_YORK].map(hexRgb)
+  const matches = async () =>
+    (await probe()).filter(
+      ({ want, pixel, base }) =>
+        want >= 0 &&
+        near(pixel as Rgb, compose(base as Rgb, [SESSION_ASIA, SESSION_LONDON, SESSION_NEW_YORK][want], opacity), 4),
+    )
   await expect.poll(async () => (await matches()).length, { timeout: 30_000 }).toBeGreaterThan(20)
-  const { rows } = await probe()
-  const painted = rows.filter(({ want }) => want >= 0)
+  const painted = (await probe()).filter(({ want }) => want >= 0)
   expect(painted.length).toBeGreaterThan(20)
   expect((await matches()).length / painted.length).toBeGreaterThan(0.9)
   expect(new Set(painted.map(({ want }) => want)).size, '两个时段都要在图上').toBeGreaterThanOrEqual(2)
+  // 淡淡一层：涂过的竖条跟没涂的底色看得出区别（至少差 8），但远不到实色（离纯色很远）。
+  const sample = painted.find(({ want }) => want >= 0)!
+  expect(near(sample.pixel as Rgb, sample.base as Rgb, 7), '跟底色要看得出区别').toBe(false)
+  expect(near(sample.pixel as Rgb, colors[sample.want], 100), '不能是实色').toBe(false)
   await page.screenshot({ path: '.scratchpad/1144-sessions.png' })
 })
 

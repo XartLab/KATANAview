@@ -93,7 +93,7 @@ describe('只改颜色不重跑脚本', () => {
     const first = sessions.compute(bars, {}, { tick: 0, visible: null })
     expect(first.backgrounds?.[3]).toBeNull()
     const recolored = sessions.compute(bars, { color_0_1: '#123456' }, { tick: 0, visible: null })
-    expect(recolored.backgrounds?.[1]).toBe('#123456')
+    expect(recolored.backgrounds?.[1]).toBe('rgba(18,52,86,0.1)')
     const painted = paint.compute(bars, { color_0_0: '#abcdef' }, { tick: 0, visible: null })
     expect(painted.marks?.barColors?.[0]).toBe('#abcdef')
     expect(runInWorker).toHaveBeenCalledTimes(2)
