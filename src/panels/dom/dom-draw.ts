@@ -17,7 +17,19 @@ import { formatAmount, formatDelta, heat, type AmountFormat, type DomRow, type F
 /** 行高（CSS 像素）。 */
 export const ROW_HEIGHT = 20
 
-export type DomColumnId = 'bids' | 'buys' | 'price' | 'sells' | 'asks' | 'delta' | 'volume' | 'last' | 'changes'
+export type DomColumnId =
+  | 'bids'
+  | 'buys'
+  | 'price'
+  | 'sells'
+  | 'asks'
+  | 'delta'
+  | 'volume'
+  | 'last'
+  | 'changes'
+  | 'inside'
+  | 'above'
+  | 'below'
 export const DOM_COLUMN_IDS: readonly DomColumnId[] = [
   'bids',
   'buys',
@@ -28,6 +40,9 @@ export const DOM_COLUMN_IDS: readonly DomColumnId[] = [
   'volume',
   'last',
   'changes',
+  'inside',
+  'above',
+  'below',
 ]
 
 /** 成交列（主动买、主动卖、成交量）画什么：直方加数字、只画直方、只写数字（ATAS 直方轮廓的 histogram / numbers）。 */
@@ -230,6 +245,25 @@ export function drawDom(
               null,
             )
           break
+        case 'inside':
+        case 'above':
+        case 'below': {
+          // 只写数字：穿卖一按主动买的颜色、穿买一按主动卖的颜色，价差内用正文色。
+          const value = row[column.id]
+          if (value !== null)
+            barredText(
+              g,
+              formatAmount(value, flowFormat),
+              x + span / 2,
+              mid,
+              'center',
+              column.id === 'above' ? palette.buys : column.id === 'below' ? palette.sells : palette.text,
+              font,
+              below,
+              null,
+            )
+          break
+        }
         case 'price':
           text(
             g,
