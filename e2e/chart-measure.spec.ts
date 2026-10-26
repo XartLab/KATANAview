@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import type { Drawing } from '@katanaview/chart'
 import { openChart, steady } from './chart-pixels'
 
 // 测量（#687，对齐表 3.63、3.64、3.102、6.64）：价格范围、日期范围画出来后图上的读数跟两点对得上；按住 Shift 点两下量一段，
@@ -40,12 +39,18 @@ async function pick(page: Page, tool: string) {
 }
 
 /** 存进工作区的图形（面板最后一次存的那份）。 */
+/** 存下的唯一一个两点图形。 */
+const savedTwoPoint = async (page: Page) => {
+  const [range] = await saved(page)
+  const [from, to] = range?.points ?? []
+  if (!range || !from || !to) throw new Error('no two-point drawing saved')
+  return { kind: range.kind, from, to }
+}
+
 const saved = (page: Page) =>
   page.evaluate(() => {
-    const last = window.panelHarness.actions.filter((action) => action.type === 'drawings').at(-1) as
-      | { drawings: Drawing[] }
-      | undefined
-    return last?.drawings ?? []
+    const last = window.panelHarness.actions.filter((action) => action.type === 'drawings').at(-1)
+    return last && 'drawings' in last ? last.drawings : []
   })
 
 test('chart-measure-price-range', async ({ page }) => {
@@ -53,9 +58,9 @@ test('chart-measure-price-range', async ({ page }) => {
   await pick(page, '价格范围')
   await plotClick(page, 150, 260)
   await plotClick(page, 400, 90)
-  const [range] = await saved(page)
+  const range = await savedTwoPoint(page)
   expect(range.kind).toBe('price-range')
-  const change = range.points[1].price - range.points[0].price
+  const change = range.to.price - range.from.price
   // 读数第一行是价差（按品种的小数位，SIM1 是 1 位）、百分比与跳数；从低往高画，价差是正的
   expect(change).toBeGreaterThan(0)
   const expected = `${change.toFixed(1)} (`
@@ -67,7 +72,7 @@ test('chart-measure-date-range', async ({ page }) => {
   await pick(page, '日期范围')
   await plotClick(page, 150, 200)
   await plotClick(page, 400, 200)
-  const [range] = await saved(page)
+  const range = await savedTwoPoint(page)
   expect(range.kind).toBe('date-range')
   const bars = await page.evaluate(
     ([from, to]) => {
@@ -75,7 +80,7 @@ test('chart-measure-date-range', async ({ page }) => {
       // 图形的时间是秒，K 线是毫秒
       return all.findIndex((bar) => bar.time === to * 1000) - all.findIndex((bar) => bar.time === from * 1000)
     },
-    [range.points[0].time, range.points[1].time] as [number, number],
+    [range.from.time, range.to.time] as [number, number],
   )
   expect(bars).toBeGreaterThan(10)
   expect((await drawn(page)).some((text) => text.startsWith(`${bars} bars`))).toBe(true)
