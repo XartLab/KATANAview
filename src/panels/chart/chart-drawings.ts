@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Drawing, DrawingLayer, DrawingStyle, NewDrawing } from '@katanaview/chart'
+import { DRAWING_HIT, type Drawing, type DrawingLayer, type DrawingStyle, type NewDrawing } from '@katanaview/chart'
 import { cloneAsNew, copyDrawings, hasClipboardDrawing, pasteAllAsNew } from './drawing-clipboard'
 
 // 图上的绘图（#156）：每张图一个绘图层（引擎的 drawingLayer），快捷键（Esc、Delete）和对象树经这里找到它。
@@ -79,10 +79,11 @@ export function selectDrawing(panel: string, id: string): void {
   drawingLayers.get(panel)?.select(id)
 }
 
-/** 现在选中的绘图 id：恰好选中一个才有（多选批量改不在 #1039，编辑条只管一个）；没挂绘图层、没选中、选了几个都是 null。 */
-export function selectedDrawingId(panel: string): string | null {
-  const ids = drawingLayers.get(panel)?.selection() ?? []
-  return ids.length === 1 ? ids[0] : null
+const NO_IDS: readonly string[] = []
+
+/** 现在选中的绘图 id（多选是几个，编辑条对它们一起改）：没挂绘图层、没选中是空的。绘图层选中变了才换数组，可以直接当快照比较。 */
+export function selectedDrawingIds(panel: string): readonly string[] {
+  return drawingLayers.get(panel)?.selection() ?? NO_IDS
 }
 
 /** 选中变了（绘图层不自己通知，宿主调了单击、Esc、选中之后告诉订阅的一方）：编辑条跟着出现或收起。 */
@@ -91,12 +92,19 @@ export function selectionChanged(panel: string): void {
 }
 
 /**
- * 改一个绘图的样式（编辑条、模板）：next 拿到绘图层里最新的那个绘图，给出新样式；text 给了就一并换文字（模板带文字的文字类）。
- * 换进绘图层、记下来，跟对象树改锁定、隐藏走同一条路。
+ * 改一批绘图的样式（编辑条，多选时作用在整个选中；模板）：next 拿到绘图层里最新的那个绘图，给出新样式；text 给了就一并换文字
+ * （模板带文字的文字类）。一次换进绘图层、记下来（只存一回），跟对象树改锁定、隐藏走同一条路。
  */
-export function patchStyle(panel: string, id: string, next: (drawing: Drawing) => DrawingStyle, text?: string): void {
+export function patchStyle(
+  panel: string,
+  ids: readonly string[],
+  next: (drawing: Drawing) => DrawingStyle,
+  text?: string,
+): void {
   replaceDrawings(panel, (list) =>
-    list.map((d) => (d.id === id ? ({ ...d, style: next(d), ...(text !== undefined ? { text } : {}) } as Drawing) : d)),
+    list.map((d) =>
+      ids.includes(d.id) ? ({ ...d, style: next(d), ...(text !== undefined ? { text } : {}) } as Drawing) : d,
+    ),
   )
 }
 
@@ -152,6 +160,26 @@ export function patchDrawings(
 /** 一批绘图一起删；锁定的不删（跟 Delete 键一样）。 */
 export function removeDrawings(panel: string, ids: readonly string[]): void {
   replaceDrawings(panel, (list) => list.filter((d) => !ids.includes(d.id) || d.locked === true))
+}
+
+/** 命中测试的 id（图表事件的 hovered、chartHitAt）是哪个绘图：不是绘图、或是落点 / 框选（不对着哪个绘图）的是 null。 */
+export function drawingOfHit(hit: string | null | undefined): string | null {
+  if (!hit?.startsWith(DRAWING_HIT) || hit === `${DRAWING_HIT}place`) return null
+  return hit.slice(DRAWING_HIT.length)
+}
+
+/**
+ * 鼠标中键点在绘图上：删掉点中的那一个（照 TradingView 的 Delete by middle-click，只删点中的，不管选中了别的几个）。
+ * 锁定的不删（跟 Delete 键、编辑条、右键菜单一致），开着「锁定全部绘图」（allLocked）也不删（跟 Delete 键一致）。
+ * 删了返回 true；没点在绘图上、点的是锁定的返回 false。
+ */
+export function removeDrawingAtHit(panel: string, hit: string | null | undefined, allLocked = false): boolean {
+  if (allLocked) return false
+  const id = drawingOfHit(hit)
+  const drawing = id === null ? undefined : liveDrawings(panel).find((d) => d.id === id)
+  if (!drawing || drawing.locked === true) return false
+  removeDrawing(panel, drawing.id)
+  return true
 }
 
 /** 删掉这张图上全部没锁定的绘图（绘图栏「清除」）。 */

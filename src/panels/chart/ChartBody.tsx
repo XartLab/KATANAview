@@ -17,7 +17,6 @@ import {
 } from 'react'
 import {
   attachDatafeed,
-  DRAWING_HIT,
   type Datafeed,
   type FeedStatus,
   type PaneInfo,
@@ -89,9 +88,11 @@ import {
   cloneDrawings,
   copySelected,
   drawingLayers,
+  drawingOfHit,
   liveDrawings,
   pasteClipboard,
   removeAllDrawings,
+  removeDrawingAtHit,
   selectedDrawings,
   selectionChanged,
 } from './chart-drawings'
@@ -1050,6 +1051,20 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               }
               className="kc-chart-plot"
               data-cursor={String(settings.cursor)}
+              onMouseDown={(event) => {
+                // 中键按在绘图上：不让浏览器起自动滚动（删在下面的 auxclick 里做）。
+                if (event.button === 1 && live && drawingOfHit(chartHitAt(instance.id, event.clientX, event.clientY)))
+                  event.preventDefault()
+              }}
+              onAuxClick={(event) => {
+                // 照 TradingView：鼠标中键点在画图上就删掉它（只删点中的那个；锁定的不删）。
+                if (event.button !== 1 || !live) return
+                const hit = chartHitAt(instance.id, event.clientX, event.clientY)
+                if (removeDrawingAtHit(instance.id, hit, settings.lockDrawings === true)) {
+                  event.preventDefault()
+                  selectionChanged(instance.id)
+                }
+              }}
               onContextMenu={(event) => {
                 setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)
                 setMenuTime(live ? chartTimeAt(instance.id, event.clientX) : null)
@@ -1067,8 +1082,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 setMenuLoaded(live && chartBarCount(instance.id) > 0)
                 // 右键点在绘图上：没选中它就先选中它（点在选中的一个上则整个选中一起动）。
                 const hit = live ? chartHitAt(instance.id, event.clientX, event.clientY) : null
-                const drawingId =
-                  hit?.startsWith(DRAWING_HIT) && hit !== `${DRAWING_HIT}place` ? hit.slice(DRAWING_HIT.length) : null
+                const drawingId = drawingOfHit(hit)
                 if (drawingId !== null && !drawingLayers.get(instance.id)?.selection().includes(drawingId)) {
                   drawingLayers.get(instance.id)?.select(drawingId)
                   selectionChanged(instance.id)

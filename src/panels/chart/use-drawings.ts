@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
-  DRAWING_HIT,
   drawingLayer,
   setDefaultStyleOverride,
   parseDrawings,
@@ -15,7 +14,13 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { localZoneName, type DisplayZone } from '../../time/zone'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { attachDrawingLayer, detachDrawingLayer, drawingsChanged, selectionChanged } from './chart-drawings'
+import {
+  attachDrawingLayer,
+  detachDrawingLayer,
+  drawingOfHit,
+  drawingsChanged,
+  selectionChanged,
+} from './chart-drawings'
 import { drawingInterval } from './drawing-interval'
 import { imageBudget } from './drawing-images'
 import { textEditResult, type TextEditEnd } from './drawing-text'
@@ -106,6 +111,8 @@ export function useDrawings(
     if (!api) return
     const primitive = drawingLayer({
       onChange: (drawings) => drawingsChanged(id, drawings),
+      // 选中不是单击改的（Ctrl 拖框选、拖动没选中的锚点）也要让编辑条跟上。
+      onSelect: () => selectionChanged(id),
       onToolDone: () => done(),
       timeZone: () => timeZone(),
       onTextEdit: (drawing, at, created) => openText(drawing, at, created),
@@ -132,8 +139,8 @@ export function useDrawings(
       // 折线类结束、文字类开编辑框；都不是，而且点在一个绘图上：开它的设置窗（照 TradingView 双击绘图）。
       if (primitive.doubleClick({ x: event.x, y: event.y - main.top })) return
       if (drawing) return
-      const hit = event.hovered?.startsWith(DRAWING_HIT) ? event.hovered.slice(DRAWING_HIT.length) : null
-      if (hit && hit !== 'place') openSettings(hit)
+      const hit = drawingOfHit(event.hovered)
+      if (hit) openSettings(hit)
     })
     return () => {
       setText(null)
