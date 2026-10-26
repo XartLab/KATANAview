@@ -203,6 +203,14 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 | `new HeatmapLayer()`（`/gpu`） | 热力图层：`setPalette(lut)`，每帧 `update(scene)`，返回是不是还在动（宿主下一帧接着画）（画面大小、可见的时间与档位、上下限、格子、最新一列的延伸、线与网格的矩形、气泡、颜色、时钟 `clock`；给了 `camera` 就画成 3D 地形、气泡浮在地形上；3D 另外画 `paths`（贴着地形顶面走的线，给时间与档）与 `now`（「现在」那一刻的竖直平面））。 |
 | `HeatCamera` / `placeCamera(camera, view, width, height)` / `groundProjector(view, width, height)` / `TERRAIN_HEIGHT`（`/gpu`） | 3D 的镜头（偏航、俯角、离目标多远、地面上的目标点）；`placeCamera` 按它摆好 three.js 的透视相机；`groundProjector` 用同一个镜头把场景里的点投到画面上（`project(x, y, z)`，镜头后面给 null）与镜头的位置（`eye`），宿主在文字层摆刻度用；地形最高是画面高度的几成。 |
 
+## 迷你走势线
+
+不建图表也能画的小图：表格行里的走势（Console 自选的「走势」列用它）。
+
+| 接口 | 说明 |
+|---|---|
+| `drawSparkline(ctx, values, { width, height, dpr, color, lineWidth?, fill? })` | 在 2D 上下文上（设备像素，左上角是原点）把一列数从旧到新画成一条线：左右铺满 `width`、上下按这列的最高最低铺满 `height`（CSS 像素，乘 `dpr` 落到设备像素），没有坐标轴与网格；线下面默认铺一层从 `color` 淡到透明的面积（`fill: false` 不铺），最后一个点画一个小圆点。一样高的一列画在正中间。少于两个数或有不是有限数的值时什么也不画、返回 `false`（由宿主写原因，不拿别的数顶替）；画了返回 `true`。不清画布，宿主自己 `clearRect`。 |
+
 ## 其他导出
 
 `heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`formatBarTime`（`(time, { timeZone, intervalMs, dayBars? })`：一根柱的时间，写法跟十字线下面的时间标签一样，日线只写日期、不到一分钟的周期与非时间柱带秒）、`barTimeParts`（同样的参数，返回 `{ date, clock }`：同一段时间拆成日期和时刻两截，日线没有时刻，想把两截分行写的宿主用）、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、

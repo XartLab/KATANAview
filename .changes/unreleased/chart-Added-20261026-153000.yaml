@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Sparklines without a chart.** `drawSparkline(ctx, values, style)` draws a small trend line for a series of numbers onto any 2D canvas context, for example in a table cell: it fills the given width and height, scales to the series' own high and low, shades the area under the line and marks the last point. It draws nothing and returns `false` when there are fewer than two finite values."
+time: 2026-10-26T15:30:00Z
