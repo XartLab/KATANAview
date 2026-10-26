@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A trend column and manual order in the watchlist.** Turn on the Trend column in the watchlist settings to see a small line of each symbol's last 24 hours next to its price, green when it is up and red when it is down, ending at the live price; when the trend cannot be loaded the cell says why. You can also drag rows to put the list in your own order, or select rows and press Alt+Up or Alt+Down (the row menu has Move up and Move down too). The order is saved with the list and is still there after a reload. Manual order is off while the list is sorted by a column, filtered, searched or showing aggregated rows, and the watchlist tells you how to turn it back on."
+time: 2026-10-26T15:35:00Z

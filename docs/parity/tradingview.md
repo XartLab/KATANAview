@@ -18,9 +18,9 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 46 | 19 | 20 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
-| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 12 | 29 | 7 | 1 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 15 | 11 | 28 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **303** | **162** | **238** | **121** | **2** |
+| **合计** | **826** | **305** | **161** | **237** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -919,7 +919,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 |---|---|---|---|---|---|---|
 | 1 | Multiple watchlists | 多个自选列表、新建、复制、改名、清空 | 有 | 自选 › 列表菜单「新建列表」「管理列表」 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 2 | Sortable metric columns | 可排序的指标列（现价、涨跌、涨跌幅、成交量） | 有 | 自选表点列头排序 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
-| 3 | Drag-and-drop sorting | 拖动排序 | 部分 | 管理列表窗里能拖；表格行里不能拖 | [#704] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 3 | Drag-and-drop sorting | 拖动排序 | 有 | 表格行能拖着换位置（选了几行就一起拖，落点画一条横线）；键盘 Alt+↑ / Alt+↓、行菜单「上移一行」「下移一行」也能排；按列排序、搜索筛选、合并行时不能排，写明怎么办；顺序跟着列表存 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 4 | Sections | 分组（分隔行，可改名、移动、删除） | 没有 | — | #468 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 5 | Columns and display options | 选列、显示 logo / 代码 / 名称、表格与标准行切换 | 有 | 有列与 logo 开关；设置「行样式」切表格 / 标准行（标准行无列头，只留品种、价格、涨跌） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 6 | Favorites | 收藏列表 | 没有 | — | [#703] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
@@ -988,7 +988,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 2 | Stock heatmap / Crypto coins heatmap | 股票、加密市场热力图 | 没有 | A 股市场热图见 #466；加密的同一个组件 | #466 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 3 | Forex cross rates / Forex heatmap | 外汇交叉汇率表与热力图 | 等后端 | 没有外汇数据源 | #173 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 4 | Market overview / Market data / Crypto currency market | 市场概览、行情表、加密货币市场表 | 部分 | 「所有价格」与自选能看全市场；没有分 tab 的市场概览 | [#727] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
-| 5 | Mini chart / Symbol overview | 迷你走势图 | 没有 | 自选没有迷你图列 | [#704] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 5 | Mini chart / Symbol overview | 迷你走势图 | 有 | 自选的「走势」列（齿轮里打开）：每行最近 24 小时的走势线（15 分钟 K 线，最后一点是现价），涨绿跌红；取不到写原因；没有单独的小组件 | — | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 6 | Symbol info / Company profile / Fundamental data | 品种信息、公司简介、基本面 | 等后端 | 要基本面数据 | #173 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 7 | Economic calendar | 经济日历 | 等后端 | 要日历数据源 | [#634] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 8 | Technical analysis | 技术评级仪表 | 没有 | 同第 7 节「Technical indicators rating」 | [#910] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
@@ -1064,7 +1064,6 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 [#701]: https://github.com/XartLab/KatanaConsole/issues/701
 [#702]: https://github.com/XartLab/KatanaConsole/issues/702
 [#703]: https://github.com/XartLab/KatanaConsole/issues/703
-[#704]: https://github.com/XartLab/KatanaConsole/issues/704
 [#705]: https://github.com/XartLab/KatanaConsole/issues/705
 [#706]: https://github.com/XartLab/KatanaConsole/issues/706
 [#707]: https://github.com/XartLab/KatanaConsole/issues/707

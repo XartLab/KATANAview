@@ -12,7 +12,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
-| 1. Panels（面板、终端与小组件） | 78 | 33 | 25 | 13 | 5 | 2 |
+| 1. Panels（面板、终端与小组件） | 78 | 34 | 24 | 13 | 5 | 2 |
 | 2. Charting（图表） | 70 | 7 | 35 | 14 | 12 | 2 |
 | 3. Workspace（工作区、布局、同步、快捷键） | 21 | 5 | 9 | 7 | 0 | 0 |
 | 4. Alerts and notifications（告警与通知） | 16 | 5 | 2 | 9 | 0 | 0 |
@@ -24,7 +24,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
 | 11. wrun 示例库（Cookbook）与图上输出 | 100 | 4 | 13 | 28 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 4 | 7 | 4 | 2 |
-| **合计** | **414** | **61** | **94** | **116** | **104** | **39** |
+| **合计** | **414** | **62** | **93** | **116** | **104** | **39** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -65,7 +65,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P26 | Group chip | 分组方式（按 section、asset type、venue、market type、crypto sector） | 没有 | 只有筛选 chip，没有分组显示 | [#468] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P27 | Σ summary row | 汇总行（循环 Min、Max、Avg、Median） | 有 | 自选表尾的 Σ 行，点左边的字循环 Min / Max / Avg / Median，对 24h 涨跌、成交额、持仓量、资金费率汇总（价格不汇总）；设置里可关（`WatchlistTable.tsx`、`watchlist-model.ts` summarize） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P28 | Row mode | 行模式（Normal / Aggregated 同币多市场合一行） | 有 | 设置「行模式」：合并时同币多市场合成一行（行情取成交额最大的市场，成交额与持仓量相加，品种名后标 ×N；删除、复制、移动对背后全部品种生效）（`aggregateRows`） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
-| P29 | 排序 / Manual order | 排序与手动顺序（点列头排序、再点反向、每列表记住；Manual order 拖行或 Alt+Up/Down） | 部分 | 点列头排序、再点反向、第三下回到加入顺序，按列表记住（`watchlist-model.ts`、watchlist `sort` 动作）；不能拖行或 Alt+Up/Down 手动排 | [#704] | https://openmarket.xyz/learn/core/terminal/watchlist |
+| P29 | 排序 / Manual order | 排序与手动顺序（点列头排序、再点反向、每列表记住；Manual order 拖行或 Alt+Up/Down） | 有 | 点列头排序、再点反向、第三下回到加入顺序，按列表记住（`watchlist-model.ts`、watchlist `sort` 动作）；不排序时拖行或 Alt+Up/Down 手动排（`watchlist-order.ts`、watchlist `place` 动作），排序、搜索筛选、合并行时挡住并写原因；没有拖行用的握把 | — | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P30 | Table settings | 表格设置（列分组并可重排；Compact/Comfortable；Reset columns；colour rules；Logo；Hotbar；列表排序；+N） | 部分 | 齿轮里开关列、改宽、排顺序，行距宽松 / 紧凑（面板 kit 列设置 + `density`）；另有 Logo 开关、汇总行开关、行样式；缺列分组、Reset columns、颜色规则、Hotbar、+N（窄时横向滚动） | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P31 | 搜索与过滤 | 过滤条（名称搜索；Asset class、Exchanges、Market type、Favourites only；窄时收进 Filters） | 部分 | 名称搜索框 + 资产类、交易所、市场类型三个筛选 chip（`watchlist-filters.ts`），窄时进 ⋮ 菜单；缺 Favourites only；资产类分法不同（无 TradFi / Predictions） | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P32 | Flags | 旗标（7 色、跟随品种出现在所有列表、可命名） | 没有 | 无 | [#703] | https://openmarket.xyz/learn/core/terminal/watchlist |
@@ -74,7 +74,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P35 | Add alert… | 从行建告警（打开告警表单；有告警的行显示铃铛与数量，触发时高亮） | 有 | 行菜单「添加告警…」，铃铛与条数，触发后行亮 3 秒（`WatchlistTable.tsx`） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P36 | Import / Export（TradingView） | 导入导出（粘贴或拖入 .txt、预览、保留分组、列未匹配、超 250 拆分；导出 .txt 或 .csv） | 没有 | 无（`ListsDialog.tsx` 注明放第二版） | [#703] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P37 | 与图表同步 / Chart N / Open in Chart | 点行切图（点行或 Enter 切当前图；多图时 Chart N 标签；Open in Chart 选其他图） | 部分 | 与图表同一联动组时，点行、Enter、上下键在图上打开（`WatchlistTable.tsx` open）；没有 Chart N 标签与 Open in Chart（靠联动组决定开到哪张） | [#888] | https://openmarket.xyz/learn/core/terminal/watchlist |
-| P38 | 键盘快捷键 | 列表快捷键（Up/Down、Home/End、Enter、Space、Delete/Backspace、Alt+Enter、Alt+Up/Down、Menu/Shift+F10、Escape） | 部分 | 有 Up/Down、Home/End、Enter、Delete/Backspace、菜单键 / Shift+F10、Escape 清选择；缺 Space 收藏、Alt+Enter 旗标、Alt+Up/Down 重排、Escape 隐藏面板 | [#888] | https://openmarket.xyz/learn/core/terminal/watchlist |
+| P38 | 键盘快捷键 | 列表快捷键（Up/Down、Home/End、Enter、Space、Delete/Backspace、Alt+Enter、Alt+Up/Down、Menu/Shift+F10、Escape） | 部分 | 有 Up/Down、Home/End、Enter、Delete/Backspace、菜单键 / Shift+F10、Escape 清选择；有 Alt+Up/Down 重排（#704）；缺 Space 收藏、Alt+Enter 旗标、Escape 隐藏面板 | [#888] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P39 | 延迟与锁定数据 | 数据延迟标识（CME 默认延迟 10m 标签；未接受条款显示锁；经济序列 30 分钟刷新） | 等后端 | 差 CME 与经济数据源；行情接口没有延迟 / 授权状态字段 | [#173] | https://openmarket.xyz/learn/core/terminal/watchlist |
 
 ### 1.3 News
@@ -760,7 +760,6 @@ API 文档：
 [#699]: https://github.com/XartLab/KatanaConsole/issues/699
 [#701]: https://github.com/XartLab/KatanaConsole/issues/701
 [#703]: https://github.com/XartLab/KatanaConsole/issues/703
-[#704]: https://github.com/XartLab/KatanaConsole/issues/704
 [#706]: https://github.com/XartLab/KatanaConsole/issues/706
 [#726]: https://github.com/XartLab/KatanaConsole/issues/726
 [#733]: https://github.com/XartLab/KatanaConsole/issues/733
