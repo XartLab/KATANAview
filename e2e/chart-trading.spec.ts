@@ -40,8 +40,8 @@ async function openTradingChart(page: Page) {
     timeout: 20_000,
   })
   await page.evaluate((start) => window.panelHarness.replay(start, 10, 'harness', 'all'), START)
-  const account = await page.evaluate(() => {
-    const result = window.panelHarness.execution.openReplayAccount({
+  const account = await page.evaluate(async () => {
+    const result = await window.panelHarness.execution.openReplayAccount({
       name: '图上交易',
       instrument: 'SIM1USDT.P@sim',
       currency: 'USDT',
@@ -98,10 +98,14 @@ test.describe('图上的回放交易', () => {
     const limit = await limitBelow(page)
     await page.evaluate(
       ([id, price]) =>
-        window.panelHarness.execution.place(
-          { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'limit', qty: '1', price: String(price) },
-          'ui',
-        ),
+        window.panelHarness.execution.place({
+          account: id,
+          instrument: 'SIM1USDT.P@sim',
+          side: 'buy',
+          type: 'limit',
+          qty: '1',
+          price: String(price),
+        }),
       [account, limit] as const,
     )
     const [order] = await orders(page, account)

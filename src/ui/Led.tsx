@@ -12,6 +12,7 @@ export function Led({
   group,
   hollow,
   bare,
+  small,
   label,
 }: {
   state?: LedState
@@ -19,12 +20,14 @@ export function Led({
   hollow?: boolean
   /** 旁边没有写出状态的文字：熄灭态画一圈 3:1 的环，不靠近乎看不见的暗点单独表示（WCAG 1.4.11，#477）。 */
   bare?: boolean
+  /** 6px 的小灯：药丸这样的行内小件里用（来源角标，#1069）。 */
+  small?: boolean
   label: string
 }) {
   const tone = group ? `link-${group.toLowerCase()}` : state === 'off' ? '' : state
   return (
     <span
-      className={`k-led${tone ? ` ${tone}` : ''}${hollow ? ' hollow' : ''}${bare ? ' bare' : ''}`}
+      className={`k-led${tone ? ` ${tone}` : ''}${hollow ? ' hollow' : ''}${bare ? ' bare' : ''}${small ? ' sm' : ''}`}
       role="img"
       aria-label={label}
     />
