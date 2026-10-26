@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Volume Bar Range Ratio indicator.** Adds ATAS's Volume Bar Range Ratio to the indicator library: a line in its own pane showing each bar's volume divided by its high-low range, so heavy volume that barely moved price stands out. On a bar with no range the previous value carries over, as in ATAS."
+time: 2026-10-26T09:30:00Z

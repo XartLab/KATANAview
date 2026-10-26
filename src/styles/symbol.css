@@ -1571,6 +1571,16 @@
     display: flex;
   }
 }
+/* 有 ADJ 开关时（#460）一排要多约 39px：2026-10-26 在云端的无头 Chromium 里量，九个区间加「转到」加 ADJ 是 407px（同一台机器上不带 ADJ 是 366px，
+   比上面 346px 宽，字体不同），按 Inter 折算约 385px，阈值同样留一成余量取 425px。 */
+@container (max-width: 425px) {
+  .kc-range-bar.has-adj .kc-range-presets {
+    display: none;
+  }
+  .kc-range-bar.has-adj .kc-range-select {
+    display: flex;
+  }
+}
 .kc-range-btn {
   display: inline-flex;
   flex: none;
@@ -1608,6 +1618,15 @@
 .kc-range-btn svg.lucide {
   width: 13px;
   height: 13px;
+}
+/* ADJ（复权开关，#460）：靠最右，照 TradingView 底栏的 adj；开着时字用强调色。 */
+.kc-range-adj {
+  margin-left: auto;
+  letter-spacing: 0.02em;
+}
+.kc-range-btn[aria-pressed='true'],
+.kc-range-btn[aria-pressed='true']:hover:not(:disabled) {
+  color: var(--signal-orange);
 }
 .kc-range-sep {
   flex: none;

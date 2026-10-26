@@ -39,10 +39,9 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
   const open = () => {
     const replay = currentReplay()
     if (!instrument || !spec || !replay) return setMessage('没有可交易的品种：发起回放的那张图要有品种')
-    const result = host.execution.openReplayAccount(
-      accountInput(ctx.settings, { instrument, currency: spec.quote, start: replay.start, zone }),
-    )
-    setMessage(result.ok ? null : result.message)
+    void host.execution
+      .openReplayAccount(accountInput(ctx.settings, { instrument, currency: spec.quote, start: replay.start, zone }))
+      .then((result) => setMessage(result.ok ? null : result.message))
   }
   return (
     <section className="kc-rt-setup" aria-label="开始回放交易">

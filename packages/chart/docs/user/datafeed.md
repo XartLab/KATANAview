@@ -10,9 +10,12 @@ Tardis.dev 的归一化数据（`trade`、`book_change`）与 TradingView 的 `D
 ## 接口
 
 ```ts
+type Adjust = 'none' | 'forward' | 'backward'
+
 type BarsRequest = {
   symbol: string
   interval: string
+  adjust?: Adjust       // 复权：不传 = none；forward 前复权、backward 后复权
   start?: number        // 只要开盘时间 ≥ start 的；不传 = 不限
   end?: number          // 只要开盘时间 ≤ end 的；不传 = 最新
   limit: number
@@ -35,7 +38,7 @@ type VolumeAtPriceRequest = { symbol: string; start: number; end: number; group?
 
 type Datafeed = {
   getBars(request: BarsRequest): Promise<Bar[]>
-  subscribeBars(request: { symbol: string; interval: string }, onBar: (bar: Bar) => void, onStatus?: FeedStatusListener, onResetCacheNeeded?: () => void): () => void
+  subscribeBars(request: { symbol: string; interval: string; adjust?: Adjust }, onBar: (bar: Bar) => void, onStatus?: FeedStatusListener, onResetCacheNeeded?: () => void): () => void
   // 下面几个可选：数据源没有逐笔、盘口或汇总就不提供
   getTrades?(request: TradesRequest): Promise<Trade[]>
   subscribeTrades?(request: { symbol: string }, onTrades: (trades: Trade[]) => void, onStatus?: FeedStatusListener): () => void
@@ -57,6 +60,9 @@ type FeedStatusListener = (live: boolean, message?: string) => void
   `onResetCacheNeeded` 是数据源补不全时叫图表整张重取的钩子（例：断线太久，超过数据源能续传的根数，图上会缺一段）：
   图表丢掉缓存，按已加载的根数（至少 `initial`）重新 `getBars` 最新的一段放进去，重取期间到的实时柱排着，取完补上；
   重取失败时图上原来的数据留着，状态里报错误文字。形状与语义照 TradingView 的 `onResetCacheNeededCallback`（触发 `resetData`）。
+- `adjust`（复权）：数据源按比例口径算好复权后的价格下发（开高低收按同一个比例调，量不调），图表只认结果；
+  `forward` 前复权是最新一根保持真实成交价、更早的往下调，`backward` 后复权是最早一根保持真实成交价、之后的往上调。
+  不支持复权的数据源不提供这一项，调用方不该传 `none` 以外的值。`attachDatafeed` 的 `adjust` 选项原样带进两个请求。
 - `Bar`：`{ time, open, high, low, close, volume, buyVolume?, priceVolumes?, spreads?, maxDelta?, minDelta?, lastTime? }`，`time` 是开盘时间。
   `buyVolume` 是主动买入量，没有价位明细时 Delta、CVD 等指标用它算。后四项是逐笔建的柱才有的（见 [逐笔建柱](#逐笔建柱)）；
   `lastTime` 是最后一笔成交的时间（集群统计的 Duration、Volume/sec 用）。

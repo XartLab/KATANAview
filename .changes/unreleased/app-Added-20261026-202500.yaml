@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Market depth marks the last trade and can restore a cleared profile.** The price column now shows a short colored bar on the level of the most recent trade (green for a buy, red for a sell). After clearing the aggressive buys and sells, press R or pick Restore from the right-click menu to bring the cleared totals back on top of anything traded since; Alt+R (Reset profile) clears and forgets what could be restored. Both keys can be changed in Settings › Shortcuts."
+time: 2026-10-26T20:25:00Z

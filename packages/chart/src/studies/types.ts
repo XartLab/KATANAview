@@ -185,7 +185,37 @@ export type MarkShape = {
   textColor?: string
 }
 /**
- * 指标在主图上的标注：水平线、贴着右边的水平线、价位格子、数框、点、形状、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
+ * 区间框（照 Pine 的 box.new；OpenMarket wrun 的 box()）：从第 from 根的左沿到第 to 根的右沿（to 是 null 时到图的右边）、
+ * 价格 top 到 bottom 的矩形。fill 填色、border 描边（borderWidth 是 CSS 像素，默认 1；dashed 画虚线），都没给就只写字。
+ * text 写在框里、竖直居中，textAlign 默认居中（左右对齐时离框边 4px）；放不下时缩小字，小到 6px 还放不下就不写。
+ */
+export type MarkRect = {
+  from: number
+  to: number | null
+  top: number
+  bottom: number
+  fill?: string
+  border?: string
+  borderWidth?: number
+  dashed?: boolean
+  text?: string
+  textColor?: string
+  textAlign?: 'left' | 'center' | 'right'
+}
+/**
+ * 线段（照 Pine 的 line.new；OpenMarket wrun 的 segment()）：第 from.index 根的中线、from.price 处到第 to.index 根的中线、to.price 处的直线。
+ * width 是 CSS 像素；extend 是 right 时从右边那个点顺着线一直画到图的右边（竖直的线段不延伸）。
+ */
+export type MarkSegment = {
+  from: { index: number; price: number }
+  to: { index: number; price: number }
+  color: string
+  width: number
+  dashed?: boolean
+  extend?: 'none' | 'right'
+}
+/**
+ * 指标在主图上的标注：水平线、贴着右边的水平线、价位格子、数框、区间框、线段、点、形状、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
  * 按序号，null 不涂）。不管指标自己画在哪一格，标注都画在主图上（价格就是主图的价格），不参与价格轴的自动缩放。
  */
 export type StudyMarks = {
@@ -194,6 +224,8 @@ export type StudyMarks = {
   cells?: MarkCell[]
   boxes?: MarkBox[]
   slots?: MarkSlot[]
+  rects?: MarkRect[]
+  segments?: MarkSegment[]
   dots?: MarkDot[]
   shapes?: MarkShape[]
   profiles?: MarkProfile[]

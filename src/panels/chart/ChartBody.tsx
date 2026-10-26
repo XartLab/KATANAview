@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
-import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Eraser,
+  Eye,
+  Link,
+  Lock,
+  Magnet,
+  PenLine,
+  Settings2,
+  Star,
+  StickyNote,
+  X,
+} from 'lucide-react'
 import {
   Fragment,
   useCallback,
@@ -17,6 +30,8 @@ import {
 } from 'react'
 import {
   attachDatafeed,
+  type Adjust,
+  DRAWING_HIT,
   type Datafeed,
   type FeedStatus,
   type PaneInfo,
@@ -29,7 +44,6 @@ import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { Badges } from '../../ui/Badges'
 import { Led } from '../../ui/Led'
-import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { usePanelHost } from '../kit/host'
 import { useFlow } from '../kit/flow-client'
 import { MenuEntries } from '../kit/MenuEntries'
@@ -40,14 +54,18 @@ import { SymbolState } from '../kit/SymbolState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
+import { Tooltip } from '../../ui/Tooltip'
 import {
   ALL_DRAWING_TOOLS,
   CURSOR_GROUP,
   DRAWING_GROUPS,
+  GLYPH_TOOLS,
   MEASURE_GROUP,
   placementHint,
   type DrawingGroup,
 } from './drawings'
+import { FavoritesToolbar } from './FavoritesToolbar'
+import { FontIconPicker } from './FontIconPicker'
 import { ChartHover } from './ChartHover'
 import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
@@ -82,13 +100,23 @@ import {
 import { compareViews, isCompare } from './compare'
 import { clearFocusedTrip } from './focused-trip'
 import { connectChart, setViewNote, useViewNote } from './go-to'
-import { drawingLayers, selectionChanged } from './chart-drawings'
+import {
+  cloneDrawings,
+  copySelected,
+  drawingLayers,
+  liveDrawings,
+  pasteClipboard,
+  removeAllDrawings,
+  selectedDrawings,
+  selectionChanged,
+} from './chart-drawings'
 import { SelectedToolbar } from './SelectedToolbar'
-import { usePublishObjects } from './use-publish-objects'
+import { useLiveDrawings, usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
+import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './adjust-mode'
 import { ReplayBar } from './ReplayBar'
 import { ReplayStatus, useFollowsReplay } from './ReplayStatus'
 import { currentReplay } from '../../connections/replay'
@@ -110,7 +138,7 @@ import { attachTradeBars, type ChartStatus } from './trade-feed'
 // 图表主体：左侧绘图栏（工具清单 ATAS，轨的行为照 OpenMarket）+ 绘图区（图例行照 OpenMarket，右键照 TradingView）+ 价格轴 / 时间轴。
 // 没有行情连接就只有空的坐标区和状态说明，不画网格、不画样本 K 线。
 
-type Armed = { tool: string; sticky: boolean } | null
+type Armed = { tool: string; sticky: boolean; glyph?: string } | null
 
 /**
  * 组按钮照 OpenMarket：悬停展开、单击用这一组上次用的工具、双击常驻；展开菜单每行显示快捷键和收藏星。
@@ -136,24 +164,42 @@ function GroupButton({
   const current = group.tools.find((tool) => tool.id === lastUsed) ?? group.tools[0]
   const active = armed !== null && group.tools.some((tool) => tool.id === armed.tool)
   const [open, setOpen] = useState(false)
+  // 字形工具一点就开选字形的面板；悬停的延时还没到时展开的菜单会盖在面板上，所以点过之后到鼠标移开前不再悬停展开。
+  const pickedByClick = useRef(false)
   return (
     <div className="kc-rail-group">
-      <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
-        <Menu.Trigger
-          openOnHover
-          delay={250}
-          className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`}
-          aria-label={`${group.name}：${current.name}`}
-          title={`${current.name}${current.hotkey ? `（${current.hotkey}）` : ''} · 单击使用，双击常驻，悬停展开`}
-          onClick={(event) => {
-            event.preventDefault()
-            onArm(active && !armed?.sticky ? null : { tool: current.id, sticky: false })
-          }}
-          onDoubleClick={() => onArm({ tool: current.id, sticky: true })}
-        >
-          <ToolIcon id={current.id} />
-          {group.tools.length > 1 && <span className="kc-rail-corner" aria-hidden="true" />}
-        </Menu.Trigger>
+      <Menu.Root
+        modal={false}
+        open={open}
+        onOpenChange={(next) => {
+          if (next && pickedByClick.current) return
+          setOpen(next)
+        }}
+      >
+        {/* 提示（#720）：当前工具的名字与快捷键；悬停先展开的组菜单（每行也有名字与键）开着时不出，键盘移到这里时出 */}
+        <Tooltip side="right" label={current.name} hotkey={current.action} disabled={open}>
+          <Menu.Trigger
+            openOnHover
+            delay={250}
+            className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`}
+            aria-label={`${group.name}：${current.name}`}
+            onPointerLeave={() => {
+              pickedByClick.current = false
+            }}
+            onClick={(event) => {
+              event.preventDefault()
+              if (current.id in GLYPH_TOOLS) {
+                pickedByClick.current = true
+                setOpen(false)
+              }
+              onArm(active && !armed?.sticky ? null : { tool: current.id, sticky: false })
+            }}
+            onDoubleClick={() => onArm({ tool: current.id, sticky: true })}
+          >
+            <ToolIcon id={current.id} />
+            {group.tools.length > 1 && <span className="kc-rail-corner" aria-hidden="true" />}
+          </Menu.Trigger>
+        </Tooltip>
         <Menu.Portal>
           <Menu.Positioner className="kc-menu-positioner" side="right" align="start" sideOffset={4}>
             <Menu.Popup className="k-pop" aria-label={group.name}>
@@ -204,17 +250,18 @@ function GroupButton({
         </Menu.Portal>
       </Menu.Root>
       {group.tools.length > 1 && (
-        <button
-          type="button"
-          className="kc-rail-expand"
-          aria-label={`展开${group.name}`}
-          title={`展开${group.name}`}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          onClick={() => setOpen(true)}
-        >
-          <ChevronRight />
-        </button>
+        <Tooltip side="right" label={`展开${group.name}`} disabled={open}>
+          <button
+            type="button"
+            className="kc-rail-expand"
+            aria-label={`展开${group.name}`}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
+          >
+            <ChevronRight />
+          </button>
+        </Tooltip>
       )}
     </div>
   )
@@ -231,11 +278,14 @@ function RailMenu({
   entries: MenuEntry[]
   pressed?: boolean
 }) {
+  const [open, setOpen] = useState(false)
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger className={`kc-rail-tool${pressed ? ' is-on' : ''}`} aria-label={label} title={label}>
-        {icon}
-      </Menu.Trigger>
+    <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
+      <Tooltip side="right" label={label} disabled={open}>
+        <Menu.Trigger className={`kc-rail-tool${pressed ? ' is-on' : ''}`} aria-label={label}>
+          {icon}
+        </Menu.Trigger>
+      </Tooltip>
       <Menu.Portal>
         <Menu.Positioner className="kc-menu-positioner" side="right" align="end" sideOffset={4}>
           <Menu.Popup className="k-pop" aria-label={label}>
@@ -248,21 +298,26 @@ function RailMenu({
 }
 
 /** 左轨自上而下照 OpenMarket：光标 · 各绘图组 · 测量 · 磁吸 · 保持绘图 · 锁 · 隐藏 · 清除 · 收藏条 · 收起。 */
+const DRAWING_SYNC_LABELS = { off: '不同步', layout: '布局内同步', global: '全局同步' } as const
+
 function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; onArm: (armed: Armed) => void }) {
   const [lastUsed, setLastUsed] = useState<Record<string, string>>({})
   const { settings } = ctx
   const layers = ctx.instance.config.layers.length
+  const drawings = useLiveDrawings(ctx.instance.id)
+  const removable = drawings.filter((d) => d.locked !== true).length
   if (settings.railCollapsed === true) {
     return (
-      <button
-        type="button"
-        className="kc-rail-restore"
-        aria-label="展开绘图栏"
-        title="展开绘图栏"
-        onClick={() => set(ctx, 'railCollapsed', false)}
-      >
-        <ChevronRight />
-      </button>
+      <Tooltip side="right" label="展开绘图栏">
+        <button
+          type="button"
+          className="kc-rail-restore"
+          aria-label="展开绘图栏"
+          onClick={() => set(ctx, 'railCollapsed', false)}
+        >
+          <ChevronRight />
+        </button>
+      </Tooltip>
     )
   }
   const group = (item: DrawingGroup) => (
@@ -315,37 +370,57 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
           onSelect: () => set(ctx, 'magnet', id),
         }))}
       />
-      <button
-        type="button"
-        className={`kc-rail-tool${settings.keepDrawing === true ? ' is-on' : ''}`}
-        aria-pressed={settings.keepDrawing === true}
-        aria-label="保持绘图模式"
-        title="保持绘图模式"
-        onClick={() => toggle(ctx, 'keepDrawing')}
-      >
-        <PenLine />
-      </button>
-      <button
-        type="button"
-        className={`kc-rail-tool${settings.lockDrawings === true ? ' is-on' : ''}`}
-        aria-pressed={settings.lockDrawings === true}
-        aria-label="锁定全部绘图"
-        title="锁定全部绘图"
-        onClick={() => toggle(ctx, 'lockDrawings')}
-      >
-        <Lock />
-      </button>
+      <Tooltip side="right" label="保持绘图模式">
+        <button
+          type="button"
+          className={`kc-rail-tool${settings.keepDrawing === true ? ' is-on' : ''}`}
+          aria-pressed={settings.keepDrawing === true}
+          aria-label="保持绘图模式"
+          onClick={() => toggle(ctx, 'keepDrawing')}
+        >
+          <PenLine />
+        </button>
+      </Tooltip>
+      <Tooltip side="right" label="锁定全部绘图">
+        <button
+          type="button"
+          className={`kc-rail-tool${settings.lockDrawings === true ? ' is-on' : ''}`}
+          aria-pressed={settings.lockDrawings === true}
+          aria-label="锁定全部绘图"
+          onClick={() => toggle(ctx, 'lockDrawings')}
+        >
+          <Lock />
+        </button>
+      </Tooltip>
       <RailMenu
         label="隐藏"
         icon={<Eye />}
         pressed={settings.hideDrawings === true || settings.hideIndicators === true}
         entries={hideEntries(ctx)}
       />
+      {/* 同步绘图（照 TradingView 绘图栏 Sync drawings 的三项，#694）：跟着工作区，同一布局的图一起变 */}
+      <RailMenu
+        label={`同步绘图：${DRAWING_SYNC_LABELS[ctx.drawingSync]}`}
+        icon={<Link />}
+        pressed={ctx.drawingSync !== 'off'}
+        entries={(['off', 'layout', 'global'] as const).map((mode): MenuEntry => ({
+          type: 'item',
+          label: DRAWING_SYNC_LABELS[mode],
+          checked: ctx.drawingSync === mode,
+          onSelect: () => ctx.dispatch({ type: 'drawingSync', mode }),
+        }))}
+      />
       <RailMenu
         label="清除"
         icon={<Eraser />}
         entries={[
-          { type: 'item', label: '删除全部绘图', hint: '0', disabled: true, onSelect: () => {} },
+          {
+            type: 'item',
+            label: '删除全部绘图',
+            hint: settings.lockDrawings === true ? '已锁定' : String(drawings.length),
+            disabled: removable === 0 || settings.lockDrawings === true,
+            onSelect: () => removeAllDrawings(ctx.instance.id),
+          },
           {
             type: 'item',
             label: '删除全部指标',
@@ -355,80 +430,39 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
           },
         ]}
       />
-      <button
-        type="button"
-        className={`kc-rail-tool${settings.showFavoritesStrip === true ? ' is-on' : ''}`}
-        aria-pressed={settings.showFavoritesStrip === true}
-        aria-label="收藏条"
-        title="收藏条（在工具菜单里点星收藏）"
-        onClick={() => toggle(ctx, 'showFavoritesStrip')}
-      >
-        <Star />
-      </button>
-      <button
-        type="button"
-        className="kc-rail-tool"
-        aria-label="收起绘图栏"
-        title="收起绘图栏"
-        onClick={() => set(ctx, 'railCollapsed', true)}
-      >
-        <ChevronLeft />
-      </button>
+      <Tooltip side="right" label="收藏条（在工具菜单里点星收藏）">
+        <button
+          type="button"
+          className={`kc-rail-tool${settings.showFavoritesStrip === true ? ' is-on' : ''}`}
+          aria-pressed={settings.showFavoritesStrip === true}
+          aria-label="收藏条"
+          onClick={() => toggle(ctx, 'showFavoritesStrip')}
+        >
+          <Star />
+        </button>
+      </Tooltip>
+      <Tooltip side="right" label="收起绘图栏">
+        <button
+          type="button"
+          className="kc-rail-tool"
+          aria-label="收起绘图栏"
+          onClick={() => set(ctx, 'railCollapsed', true)}
+        >
+          <ChevronLeft />
+        </button>
+      </Tooltip>
     </nav>
-  )
-}
-
-function FavoritesStrip({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; onArm: (armed: Armed) => void }) {
-  const favorites = (ctx.settings.drawingFavorites as string[]).flatMap((id) =>
-    ALL_DRAWING_TOOLS.filter((tool) => tool.id === id),
-  )
-  if (ctx.settings.showFavoritesStrip !== true || favorites.length === 0) return null
-  return <FavoritesBar favorites={favorites} armed={armed} onArm={onArm} />
-}
-
-function FavoritesBar({
-  favorites,
-  armed,
-  onArm,
-}: {
-  favorites: readonly (typeof ALL_DRAWING_TOOLS)[number][]
-  armed: Armed
-  onArm: (armed: Armed) => void
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const roving = useRovingToolbar(ref)
-  return (
-    <div
-      ref={ref}
-      className="kc-favorites-strip"
-      role="toolbar"
-      aria-label="收藏的绘图工具"
-      onKeyDown={roving.onKeyDown}
-    >
-      {favorites.map((tool) => {
-        return (
-          <button
-            type="button"
-            key={tool.id}
-            className={`kc-rail-tool${armed?.tool === tool.id ? ' is-on' : ''}`}
-            aria-label={tool.name}
-            title={tool.name}
-            onClick={() => onArm(armed?.tool === tool.id ? null : { tool: tool.id, sticky: false })}
-          >
-            <ToolIcon id={tool.id} />
-          </button>
-        )
-      })}
-    </div>
   )
 }
 
 /**
  * 图例品种：标题（代码、描述或两者，设置 › 状态栏）+ 交易所 logo（照 OpenMarket csb__venue，悬停显示交易所，点开品种搜索；
- * 状态栏里能关）。
+ * 状态栏里能关）+ 品种笔记的按钮（#703：写了笔记的一直显示，悬停是全文；没写的悬停图例才出来，不占图例的地方）。
  */
 function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Instrument | null }) {
+  const host = usePanelHost()
   const symbol = ctx.instance.symbol
+  const note = useSelector(host.store, (state) => (symbol ? state.prefs.symbolNotes[symbol] : undefined))
   if (!symbol) return <b>未选品种</b>
   const ref = parseSymbolRef(symbol)
   const items = legendItems(ctx.settings)
@@ -447,6 +481,15 @@ function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Inst
           <VenueLogo venue={ref.venue} size={14} />
         </button>
       )}
+      <button
+        type="button"
+        className={`kc-legend-notebtn${note === undefined ? '' : ' has-note'}`}
+        title={note ?? '写笔记'}
+        aria-label={note === undefined ? '写笔记' : '笔记'}
+        onClick={() => ctx.openPanelDialog('symbolNote', { symbol })}
+      >
+        <StickyNote />
+      </button>
     </>
   )
 }
@@ -810,6 +853,17 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { settings, instance } = ctx
   const host = usePanelHost()
   const [armed, setArmed] = useState<Armed>(null)
+  /** 图标与表情工具先挑字形：挑之前不拿工具，面板开着；挑完才拿起工具（字形随工具走）。 */
+  const [glyphPick, setGlyphPick] = useState<{ tool: string; sticky: boolean } | null>(null)
+  const arm = useCallback((next: Armed) => {
+    if (next && GLYPH_TOOLS[next.tool] && next.glyph === undefined) {
+      setArmed(null)
+      setGlyphPick({ tool: next.tool, sticky: next.sticky })
+      return
+    }
+    setGlyphPick(null)
+    setArmed(next)
+  }, [])
   /** 「改周期」小框：敲数字或逗号时打开。 */
   const typing = useIntervalInput(ctx)
   usePublishObjects(ctx)
@@ -818,6 +872,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴），落在时间轴上是 time；都不是时 null，弹图表菜单。 */
   const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | 'time' | null>(null)
   const [menuLoaded, setMenuLoaded] = useState(false)
+  const [menuRescaled, setMenuRescaled] = useState(false)
+  /** 右键落在哪个绘图上（没落在绘图上是 null）：图表菜单最前面多出画图那一节。 */
+  const [menuDrawing, setMenuDrawing] = useState<string | null>(null)
   /** 右键那一刻的交易菜单（读一次台账）：买卖两项与「下单…」，和右键点在交易线上时的线菜单（不在线上是 null）。 */
   const [menuTrade, setMenuTrade] = useState<{ orders: MenuEntry[]; line: MenuEntry[] | null }>({
     orders: [],
@@ -854,12 +911,20 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const hideIndicators = settings.hideIndicators === true
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
   const timeBars = settings.barType === 'time'
-  const connect = useChartConnect(ctx, ready?.source.id ?? null, ready?.feed ?? null, grid)
+  const connect = useChartConnect(
+    ctx,
+    ready?.source.id ?? null,
+    ready?.feed ?? null,
+    grid,
+    effectiveAdjust(settings, ready?.source ?? null, layers),
+  )
   const compares = useCompares(
     instance.id,
     layers,
     timeBars ? String(settings.timeframe) : 'M1',
     priceScaleSide(settings),
+    // 主图的柱从逐笔建时比较的品种也不复权，跟灰掉的开关一致
+    adjustBlocked(settings, layers) === null ? adjustSetting(settings) : 'none',
   )
   const [compareStatus, setCompareStatus] = useState<ReadonlyMap<string, FeedStatus>>(new Map())
   const onCompareStatus = useCallback(
@@ -969,7 +1034,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       case 'chart.invertScale':
         return run(() => toggle(ctx, 'invertScale'))
       case 'chart.addAlert':
-        return run(() => addAlert(ctx, chartLastPrice(instance.id)))
+        // 后复权时图上的收盘乘了复权因子，不拿它当告警价（对话框里自己填）
+        return run(() => addAlert(ctx, rescaledNow(host, ctx) ? null : chartLastPrice(instance.id)))
       case 'chart.objects':
         return run(() => ctx.openPanelDialog('objects'))
       case 'chart.heatmapLayer':
@@ -1000,20 +1066,41 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       case 'chart.deleteDrawing':
         if (drawingLayers.get(instance.id)?.removeSelected()) event.preventDefault()
         return
+      // 复制、粘贴、克隆：有可复制的、可粘贴的才拦；没有就留给浏览器（复制文字、加书签）。
+      case 'chart.copyDrawing':
+        if (copySelected(instance.id)) event.preventDefault()
+        return
+      case 'chart.pasteDrawing':
+        if (pasteClipboard(instance.id)) event.preventDefault()
+        return
+      case 'chart.cloneDrawing':
+        if (cloneDrawings(instance.id)) event.preventDefault()
+        return
+      // 撤销、重做：有可撤的才拦，没有就留给浏览器
+      case 'chart.undo':
+        if (ctx.history.undo) run(() => ctx.dispatch({ type: 'undo' }))
+        return
+      case 'chart.redo':
+        if (ctx.history.redo) run(() => ctx.dispatch({ type: 'redo' }))
+        return
     }
   }
 
+  const clickedDrawing = (() => {
+    const clicked = menuDrawing === null ? undefined : liveDrawings(instance.id).find((d) => d.id === menuDrawing)
+    return clicked ? { clicked, selected: selectedDrawings(instance.id) } : undefined
+  })()
   const armedTool = armed ? ALL_DRAWING_TOOLS.find((tool) => tool.id === armed.tool) : undefined
   const armedName = armedTool?.name ?? null
   const armedDrawing = useMemo(
-    () => (armed && armedTool?.kind ? { kind: armedTool.kind, sticky: armed.sticky } : null),
+    () => (armed && armedTool?.kind ? { kind: armedTool.kind, sticky: armed.sticky, glyph: armed.glyph } : null),
     [armed, armedTool],
   )
   const toolDone = useCallback(() => setArmed(null), [])
   return (
     <>
       <div className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`} onKeyDown={onKeyDown}>
-        {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={setArmed} />}
+        {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={arm} />}
         <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
           <ContextMenu.Root>
             <ContextMenu.Trigger
@@ -1047,11 +1134,22 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                       : null,
                 )
                 setMenuLoaded(live && chartBarCount(instance.id) > 0)
+                // 右键点在绘图上：没选中它就先选中它（点在选中的一个上则整个选中一起动）。
+                const hit = live ? chartHitAt(instance.id, event.clientX, event.clientY) : null
+                const drawingId =
+                  hit?.startsWith(DRAWING_HIT) && hit !== `${DRAWING_HIT}place` ? hit.slice(DRAWING_HIT.length) : null
+                if (drawingId !== null && !drawingLayers.get(instance.id)?.selection().includes(drawingId)) {
+                  drawingLayers.get(instance.id)?.select(drawingId)
+                  selectionChanged(instance.id)
+                }
+                setMenuDrawing(drawingId)
                 const price = live ? chartPriceAt(instance.id, event.clientY) : null
+                const rescaled = rescaledNow(host, ctx)
+                setMenuRescaled(rescaled)
                 setMenuTrade({
                   orders: [
-                    ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id)),
-                    orderTicketEntry(host, ctx, price),
+                    ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id), rescaled),
+                    orderTicketEntry(host, ctx, price, rescaled),
                   ],
                   line: live
                     ? tradeLineEntries(host, ctx, chartHitAt(instance.id, event.clientX, event.clientY))
@@ -1109,7 +1207,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 armed={armed !== null}
                 code={plotName ? `${plotName.code} · ${timeframeLabel(ctx)}` : null}
               />
-              <FavoritesStrip ctx={ctx} armed={armed} onArm={setArmed} />
+              <FavoritesToolbar ctx={ctx} armed={armed} onArm={arm} />
+              {glyphPick && (
+                <FontIconPicker
+                  initialTab={GLYPH_TOOLS[glyphPick.tool]}
+                  onClose={() => setGlyphPick(null)}
+                  onPick={(glyph) => arm({ tool: glyphPick.tool, sticky: glyphPick.sticky, glyph })}
+                />
+              )}
               {live && <SelectedToolbar ctx={ctx} armed={armed !== null} />}
               {resolved.state !== 'ready' ? (
                 <SymbolState
@@ -1172,11 +1277,13 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                                 time: menuTime,
                                 precision: chartPrecision(instance.id),
                                 loaded: menuLoaded,
+                                rescaled: menuRescaled,
                                 trade: menuTrade.orders,
                                 chart: chart() ?? null,
                                 copy: (text) => copyToClipboard(ctx, text),
                                 addAlert: (price) => addAlert(ctx, price),
                                 exportData: () => exportChartData(ctx),
+                                drawing: clickedDrawing,
                               }))
                     }
                   />
@@ -1185,7 +1292,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             </ContextMenu.Portal>
           </ContextMenu.Root>
           {live && grid && <ReplayBar ctx={ctx} />}
-          {live && grid && <RangeBar ctx={ctx} />}
+          {live && grid && <RangeBar ctx={ctx} adjustable={ready?.source.adjust === true} />}
           {!live && (
             <>
               <div className="kc-chart-price-axis" aria-hidden="true" />
@@ -1262,6 +1369,7 @@ function useCompares(
   layers: readonly Layer[],
   interval: string,
   side: ScaleSide,
+  adjust: Adjust,
 ): { feeds: CompareFeed[]; notes: ReadonlyMap<string, string> } {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
@@ -1273,12 +1381,19 @@ function useCompares(
       const resolved = resolveSymbol(view.symbol, sourceFor(view.symbol, connections, panelId), directory)
       const note = compareNote(resolved)
       if (note) notes.set(view.id, note)
+      // 比较的品种跟主图同一种复权（它的数据源支持的话），百分比坐标下才比得齐。
       return resolved.state === 'ready'
-        ? { ...view, interval, source: resolved.source.id, feed: resolved.feed }
-        : { ...view, interval, source: null, feed: null }
+        ? {
+            ...view,
+            interval,
+            source: resolved.source.id,
+            feed: resolved.feed,
+            adjust: resolved.source.adjust === true ? adjust : 'none',
+          }
+        : { ...view, interval, source: null, feed: null, adjust: 'none' }
     })
     return { feeds, notes }
-  }, [views, connections, directory, interval, panelId])
+  }, [views, connections, directory, interval, panelId, adjust])
 }
 
 /**
@@ -1290,6 +1405,7 @@ function useChartConnect(
   source: string | null,
   feed: Datafeed | null,
   grid: PriceGrid | null,
+  adjust: Adjust,
 ): ChartConnect | null {
   const flow = useFlow()
   const { settings, instance } = ctx
@@ -1310,7 +1426,7 @@ function useChartConnect(
     if (!rule)
       return (chart, onStatus) =>
         connectChart(id, interval!, symbol, onStatus, (report) =>
-          attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus: report }),
+          attachDatafeed(chart, feed, { symbol, interval: interval!, adjust, onStatus: report }),
         )
     if (!flow || tick === null) return null
     const init = { source, symbol, rule, tickSize: tick, days, since }
@@ -1319,5 +1435,5 @@ function useChartConnect(
       connectChart(id, frame, symbol, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
     // rule 每次渲染是新对象，按内容比。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, symbol, feed, source, interval, ruleKey, flow, tick, days, since])
+  }, [id, symbol, feed, source, interval, adjust, ruleKey, flow, tick, days, since])
 }
