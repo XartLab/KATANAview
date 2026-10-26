@@ -7,6 +7,7 @@ import { CLUSTER_STUDIES } from './clusters'
 import { DELTA_STUDIES } from './delta'
 import { DELTA_TURNAROUND } from './delta-turnaround'
 import { DAILY_LINES } from './daily-lines'
+import { DYNAMIC_LEVELS } from './dynamic-levels'
 import { INITIAL_BALANCE } from './initial-balance'
 import {
   adaptiveRsi,
@@ -1081,6 +1082,7 @@ export const STUDIES: readonly StudyDef[] = [
   SPEED_OF_TAPE,
   INITIAL_BALANCE,
   DAILY_LINES,
+  DYNAMIC_LEVELS,
   SPREAD_VOLUMES,
   VOLUME_BAR_RANGE_RATIO,
   VSA_BETTER_VOLUME,
