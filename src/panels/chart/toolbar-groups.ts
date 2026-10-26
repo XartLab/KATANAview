@@ -518,6 +518,8 @@ export function toolbarGroups(d: Drawing): ToolbarGroups {
       return groups({ bg: color, text: textColor })
     case 'arrow-mark-up':
     case 'arrow-mark-down':
+    case 'arrow-mark-left':
+    case 'arrow-mark-right':
       return groups({ line: color, text: textColor })
     case 'flag-mark':
       return groups({ bg: color })

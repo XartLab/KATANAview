@@ -146,12 +146,12 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
     for (const listener of listeners) listener()
   }
 
-  // 回放同步。
-  const backed = new Set<number>()
+  // 回放同步：页面上的每一段回放都同步给服务，不只是用服务取数的那几段——回放账户的撮合与风控的日界线都按服务里这一段的时钟走（决策记录 0029），
+  // 没有图表取数的回放（只开着账户面板）也要有。服务只留最近几段，不会攒。
   let sent: { session: number; rev: number } | null = null
   const syncReplay = () => {
     const replay = currentReplay()
-    const wanted = replay && backed.has(replay.session) ? replay : null
+    const wanted = replay
     if (sent && sent.session !== wanted?.session) {
       const ended = sent.session
       sent = null
@@ -211,7 +211,6 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
         replays.set(key, source)
       }
       // 这一段回放用服务做，先把它的时钟同步过去（排在后面所有请求的前面）。
-      backed.add(session)
       syncReplay()
       return source
     },

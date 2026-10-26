@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Middle-click events.** `subscribeMiddleClick` reports a middle-button click on the chart (pressed and released without moving),\nthe same way `subscribeClick` does for the left button. The chart also stops the browser's middle-button autoscroll over the plot."
+time: 2026-10-26T23:30:00Z
