@@ -71,6 +71,12 @@ msgstr "{0} 项"
 msgid "{0}（不在了）"
 msgstr "{0}（不在了）"
 
+#. placeholder {0}: table.source.provider
+#. placeholder {1}: table.source.difference
+#: src/analysis/RawDataView.tsx
+msgid "{0}（备源：{1}）"
+msgstr "{0}（备源：{1}）"
+
 #. placeholder {0}: item.name
 #: src/shell/DatasetSourcesPane.tsx
 msgid "{0}（没连上）"
@@ -1033,6 +1039,14 @@ msgstr "历史缓存上限"
 msgid "原始"
 msgstr "原始"
 
+#: src/analysis/AnalysisSurface.tsx
+msgid "原数"
+msgstr "原数"
+
+#: src/analysis/RawDataView.tsx
+msgid "参数"
+msgstr "参数"
+
 #: src/analysis/script/definition.ts
 msgid "参数 {index} 的 default 要在 min 与 max 之间"
 msgstr "参数 {index} 的 default 要在 min 与 max 之间"
@@ -1088,6 +1102,11 @@ msgstr "叉子线样式"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "反向"
 msgstr "反向"
+
+#. placeholder {0}: value.unavailable
+#: src/analysis/RawDataView.tsx
+msgid "取不到：{0}"
+msgstr "取不到：{0}"
 
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
@@ -1843,6 +1862,10 @@ msgstr "把一张图表放进这个联动组，对象树就列出它上面的指
 msgid "拖动"
 msgstr "拖动"
 
+#: src/analysis/RawDataView.tsx
+msgid "拿得到的时刻"
+msgstr "拿得到的时刻"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "持仓"
@@ -1982,9 +2005,17 @@ msgstr "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。
 msgid "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
 msgstr "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
 
+#: src/analysis/RawDataView.tsx
+msgid "数据时点"
+msgstr "数据时点"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "数据源"
 msgstr "数据源"
+
+#: src/analysis/RawDataView.tsx
+msgid "数据集回了 0 行"
+msgstr "数据集回了 0 行"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "数据集来源"
@@ -2125,6 +2156,7 @@ msgstr "时间标签"
 msgid "时间档位"
 msgstr "时间档位"
 
+#: src/analysis/AnalysisSurface.tsx
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
@@ -2220,6 +2252,10 @@ msgstr "条件单不带止盈止损（照 TradingView）；成交后从图上持
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "条件单类型"
 msgstr "条件单类型"
+
+#: src/analysis/RawDataView.tsx
+msgid "来源"
+msgstr "来源"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "极微"
@@ -2794,6 +2830,10 @@ msgstr "确认删除「{0}」？"
 msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
 msgstr "确认后经执行网关下单；一键交易打开后不再弹这一步。"
 
+#: src/analysis/AnalysisSurface.tsx
+msgid "视图"
+msgstr "视图"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "离开输入框时保存"
 msgstr "离开输入框时保存"
@@ -3304,6 +3344,10 @@ msgstr "请用 JPG、PNG 或 WEBP 图片"
 msgid "读不出这张图片"
 msgstr "读不出这张图片"
 
+#: src/analysis/RawDataView.tsx
+msgid "读数从哪来"
+msgstr "读数从哪来"
+
 #: src/panels/chart/chart-summary.ts
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 msgstr "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
@@ -3440,6 +3484,10 @@ msgstr "返回交易列表"
 msgid "还原"
 msgstr "还原"
 
+#: src/analysis/RawDataView.tsx
+msgid "还没取到"
+msgstr "还没取到"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "还没有交易"
 msgstr "还没有交易"
@@ -3492,6 +3540,10 @@ msgstr "这个工作区里还没有图表，先开一张图再加。"
 #: src/shell/AlertSettingsPage.tsx
 msgid "这个浏览器不支持系统通知"
 msgstr "这个浏览器不支持系统通知"
+
+#: src/analysis/RawDataView.tsx
+msgid "这份工具没有取数"
+msgstr "这份工具没有取数"
 
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "这张单"
