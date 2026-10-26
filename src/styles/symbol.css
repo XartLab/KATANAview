@@ -1413,6 +1413,49 @@
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
   pointer-events: auto;
 }
+/* 图片对话框（#1038）：一块点选或拖入文件的区域，下面一条透明度滑块。 */
+.kc-image-dialog {
+  gap: 12px;
+}
+.kc-image-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 160px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+  cursor: pointer;
+  transition: border-color 0.12s;
+}
+.kc-image-drop:hover,
+.kc-image-drop.is-over {
+  border-color: var(--signal-blue);
+}
+.kc-image-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-300);
+}
+.kc-image-hint strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-image-preview {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.kc-image-opacity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 .kc-chart-main.is-live {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto auto;

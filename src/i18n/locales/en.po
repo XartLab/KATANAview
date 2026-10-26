@@ -286,6 +286,10 @@ msgstr "The id {detail} belongs to a built-in data source; pick another"
 msgid "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
 msgstr "inputs must be a list of at most {MAX_INPUTS} parameters"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "JPG、PNG 或 WEBP，2MB 以内"
+msgstr "JPG, PNG or WEBP, max 2MB"
+
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name must be 1 to {MAX_NAME} characters"
@@ -379,6 +383,10 @@ msgstr "No token needed"
 #: src/panels/chart/object-rows.ts
 msgid "主图价格轴"
 msgstr "Main price scale"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "也可以把文件拖到这里"
+msgstr "Or drop a file here"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
@@ -736,6 +744,7 @@ msgstr "Inputs (adjust them in the layer settings once it's on the chart):"
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "Got {0} rows; the first {1} are below (in standard columns)"
 
+#: src/panels/chart/DrawingImageDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -841,6 +850,26 @@ msgstr "No indicators on the chart."
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有绘图。"
 msgstr "No drawings on the chart."
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "图片"
+msgstr "Image"
+
+#: src/panels/chart/drawing-images.ts
+msgid "图片太大，这个面板的画图存档装不下"
+msgstr "The image is too large for this panel's drawing storage"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "图片文件"
+msgstr "Image file"
+
+#: src/panels/chart/drawing-images.ts
+msgid "图片超过 2000×2000"
+msgstr "The image is larger than 2000×2000"
+
+#: src/panels/chart/drawing-images.ts
+msgid "图片超过 2MB"
+msgstr "The image is larger than 2MB"
 
 #: src/analysis/views/PlotView.tsx
 msgid "图表"
@@ -1053,6 +1082,10 @@ msgstr "A data source with this id already exists; use Edit in the list to chang
 #: src/panels/chart/chart-summary.ts
 msgid "已退出读数模式"
 msgstr "Left readout mode"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "已选的图片"
+msgstr "Chosen image"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "已释放"
@@ -1511,6 +1544,10 @@ msgstr "Waiting for the order book"
 msgid "正在读…"
 msgstr "Loading…"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "正在读取…"
+msgstr "Reading…"
+
 #. placeholder {0}: view.url
 #: src/connections/engine.ts
 msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
@@ -1682,6 +1719,10 @@ msgstr "P&L minus fees in the same currency ({0})"
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
 msgstr "Research"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "确定"
+msgstr "OK"
 
 #. placeholder {0}: sideName(side)
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -1914,6 +1955,18 @@ msgstr "Preview"
 msgid "试穿中"
 msgstr "Previewing"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "请先选一张图片"
+msgstr "Choose an image first"
+
+#: src/panels/chart/drawing-images.ts
+msgid "请用 JPG、PNG 或 WEBP 图片"
+msgstr "Use a JPG, PNG or WEBP image"
+
+#: src/panels/chart/drawing-images.ts
+msgid "读不出这张图片"
+msgstr "Could not read this image"
+
 #: src/panels/chart/chart-summary.ts
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 msgstr "Readout mode. Left and right arrows step one bar at a time; Home, End, Page Up and Page Down jump; Escape leaves"
@@ -2089,9 +2142,21 @@ msgstr "Retired"
 msgid "选{label}的日期"
 msgstr "Pick {label} date"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "选一张图片放到图中央。"
+msgstr "Choose an image to place at the centre of the chart."
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "选定的来源取不到"
 msgstr "The chosen source can't serve it"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "选择图片"
+msgstr "Choose image"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "透明度"
+msgstr "Transparency"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "逐仓"

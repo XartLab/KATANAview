@@ -226,3 +226,67 @@ test('chart-drawing-table', async ({ page }) => {
   expect(left).toHaveLength(3)
   expect(left.flat().every((text) => text === '')).toBe(true)
 })
+
+// 图片（#1038）：拿起「图片」工具开对话框，选文件、确定，图落在图中央；图存成 data URL 随图形进存档。
+
+// 2×2 的纯红 PNG（255, 0, 0）。
+const RED_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8AARAwQCgAf7gP9i18U1AAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+test('chart-drawing-image', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true })
+  const CENTRE = { x0: 250, y0: 150, x1: 350, y1: 250 }
+  const RED = near('#ff0000', true)
+  expect((await scan(page, 0, CENTRE, RED)).hits).toBe(0)
+
+  await pickText(page, '图片')
+  const dialog = page.getByRole('dialog', { name: '图片' })
+  await expect(dialog).toBeVisible()
+  // 没选图就确定：提示，不关。
+  await dialog.getByRole('button', { name: '确定', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('请先选一张图片')
+  // 不是图片的文件：拒收。
+  await dialog
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'a.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') })
+  await expect(dialog.getByRole('alert')).toContainText('JPG')
+  await dialog.locator('input[type=file]').setInputFiles({ name: 'red.png', mimeType: 'image/png', buffer: RED_PNG })
+  await expect(dialog.getByRole('img', { name: '已选的图片' })).toBeVisible()
+  await dialog.getByRole('button', { name: '确定', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+  await steady(page)
+
+  // 图在图中央，画布对应位置有红色像素（新放的图是选中的，四个角的锚点盖在这 2×2 的图上，先取消选中）；存档里带的是 data URL。
+  await page.locator('.kc-chart-plot').focus()
+  await page.keyboard.press('Escape')
+  await steady(page)
+  const red = await scan(page, 0, CENTRE, RED)
+  expect(red.hits).toBeGreaterThan(0)
+  expect(Math.abs((red.x0 + red.x1) / 2 - 300)).toBeLessThan(60)
+  expect(Math.abs((red.y0 + red.y1) / 2 - 200)).toBeLessThan(60)
+  const [image] = await saved(page)
+  expect(image.kind).toBe('image')
+  expect(image.image?.name).toBe(`data:image/png;base64,${RED_PNG.toString('base64')}`)
+  expect(await objectNames(page)).toEqual(['图片'])
+
+  // 点一下选中它再删掉：红色像素没了。
+  await plotClick(page, red.x0 + 0.5, red.y0 + 0.5)
+  await page.locator('.kc-chart-plot').focus()
+  await page.keyboard.press('Delete')
+  await steady(page)
+  expect((await scan(page, 0, CENTRE, RED)).hits).toBe(0)
+})
+
+test('chart-drawing-image-cancel', async ({ page }) => {
+  // 取消：对话框关了，工具放下，不留图形。
+  await openChart(page, { showDrawingRail: true })
+  await pickText(page, '图片')
+  const dialog = page.getByRole('dialog', { name: '图片' })
+  await dialog.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+  expect(await objectNames(page)).toEqual([])
+})

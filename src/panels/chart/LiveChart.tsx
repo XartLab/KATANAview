@@ -68,6 +68,7 @@ import { useLegendBox } from './legend-box'
 import { liveCharts } from './live-charts'
 import { useShowRange } from './use-show-range'
 import { HIT_PIXELS, hitsBar, hitsLastPriceLine } from './settings-hit'
+import { DrawingImageDialog } from './DrawingImageDialog'
 import { DrawingTableEdit } from './DrawingTableEdit'
 import { DrawingTextEdit } from './DrawingTextEdit'
 import { textHint } from './drawing-text'
@@ -581,6 +582,9 @@ export function LiveChart({
             />
           )}
         </div>
+      )}
+      {armed?.kind === 'image' && (
+        <DrawingImageDialog budget={edits.imageRoom} onConfirm={edits.addImage} onClose={onToolDone} />
       )}
       <TradeOverlay api={api} ctx={ctx} symbol={symbol} />
       <TradePlus api={api} ctx={ctx} />

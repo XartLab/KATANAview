@@ -13,6 +13,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { localZoneName, type DisplayZone } from '../../time/zone'
 import type { PanelContext } from '../kit/types'
 import { attachDrawingLayer, detachDrawingLayer, drawingsChanged } from './chart-drawings'
+import { imageBudget } from './drawing-images'
 import { textEditResult, type TextEditEnd } from './drawing-text'
 
 /** 拿着的绘图工具：kind 是引擎绘图核心里的工具；sticky 是这一次连着画（双击工具、或开着「保持绘图模式」）。 */
@@ -169,5 +170,9 @@ export function useDrawings(
     layer.current?.tableOp(edit.id, op)
     layer.current?.endTableEdit()
   }
-  return { text, endText, table, endTable, moveTable, opTable }
+  // 图片：对话框选好文件后放在窗格中心（文件已在图片缓存里，见 drawing-images）。
+  const addImage = (image: { name: string; width: number; height: number; transparency: number }) =>
+    layer.current?.addImage(image)
+  const imageRoom = () => imageBudget(ctx.instance.drawings)
+  return { text, endText, table, endTable, moveTable, opTable, addImage, imageRoom }
 }

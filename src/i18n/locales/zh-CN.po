@@ -286,6 +286,10 @@ msgstr "id {detail} 是内置数据源的，换一个"
 msgid "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
 msgstr "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "JPG、PNG 或 WEBP，2MB 以内"
+msgstr "JPG、PNG 或 WEBP，2MB 以内"
+
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name 要是 1 到 {MAX_NAME} 个字"
@@ -379,6 +383,10 @@ msgstr "不要 token"
 #: src/panels/chart/object-rows.ts
 msgid "主图价格轴"
 msgstr "主图价格轴"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "也可以把文件拖到这里"
+msgstr "也可以把文件拖到这里"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
@@ -736,6 +744,7 @@ msgstr "参数（加到图上后在图层设置里调）："
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 
+#: src/panels/chart/DrawingImageDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -841,6 +850,26 @@ msgstr "图上没有指标。"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有绘图。"
 msgstr "图上没有绘图。"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "图片"
+msgstr "图片"
+
+#: src/panels/chart/drawing-images.ts
+msgid "图片太大，这个面板的画图存档装不下"
+msgstr "图片太大，这个面板的画图存档装不下"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "图片文件"
+msgstr "图片文件"
+
+#: src/panels/chart/drawing-images.ts
+msgid "图片超过 2000×2000"
+msgstr "图片超过 2000×2000"
+
+#: src/panels/chart/drawing-images.ts
+msgid "图片超过 2MB"
+msgstr "图片超过 2MB"
 
 #: src/analysis/views/PlotView.tsx
 msgid "图表"
@@ -1053,6 +1082,10 @@ msgstr "已经有这个 id 的数据源，要改请在列表里点「改」"
 #: src/panels/chart/chart-summary.ts
 msgid "已退出读数模式"
 msgstr "已退出读数模式"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "已选的图片"
+msgstr "已选的图片"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "已释放"
@@ -1511,6 +1544,10 @@ msgstr "正在等盘口"
 msgid "正在读…"
 msgstr "正在读…"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "正在读取…"
+msgstr "正在读取…"
+
 #. placeholder {0}: view.url
 #: src/connections/engine.ts
 msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
@@ -1682,6 +1719,10 @@ msgstr "盈亏减同币种手续费（{0}）"
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
 msgstr "研究"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "确定"
+msgstr "确定"
 
 #. placeholder {0}: sideName(side)
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -1914,6 +1955,18 @@ msgstr "试穿"
 msgid "试穿中"
 msgstr "试穿中"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "请先选一张图片"
+msgstr "请先选一张图片"
+
+#: src/panels/chart/drawing-images.ts
+msgid "请用 JPG、PNG 或 WEBP 图片"
+msgstr "请用 JPG、PNG 或 WEBP 图片"
+
+#: src/panels/chart/drawing-images.ts
+msgid "读不出这张图片"
+msgstr "读不出这张图片"
+
 #: src/panels/chart/chart-summary.ts
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 msgstr "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
@@ -2089,9 +2142,21 @@ msgstr "退役"
 msgid "选{label}的日期"
 msgstr "选{label}的日期"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "选一张图片放到图中央。"
+msgstr "选一张图片放到图中央。"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "选定的来源取不到"
 msgstr "选定的来源取不到"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "选择图片"
+msgstr "选择图片"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "透明度"
+msgstr "透明度"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "逐仓"

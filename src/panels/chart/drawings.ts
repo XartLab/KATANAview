@@ -141,6 +141,7 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
       { id: 'signpost', name: '路标', kind: 'signpost' },
       { id: 'price-note', name: '价格便签', kind: 'price-note' },
       { id: 'table', name: '表格', kind: 'table' },
+      { id: 'image', name: '图片', kind: 'image' },
     ],
   },
 ]
