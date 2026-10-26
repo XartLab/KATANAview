@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import type { Drawing } from '@katanaview/chart'
 import { decodeWorkspaceState, emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY } from './model'
 import { createWindowsEnv } from './windows-test-env'
 
@@ -191,5 +192,36 @@ describe('手动保存与没有 Web Locks 的环境', () => {
     a.controller.addWidget(id, 'p1', 'chart')
     b.controller.addWidget(id, 'p1', 'dom')
     expect(await env.flush()).toBe(0)
+  })
+})
+
+describe('全局同步的画图跨窗口（#694）', () => {
+  const line = (id: string) => ({ id, kind: 'trend-line' }) as unknown as Drawing
+  const ids = (widgets: { drawings?: Record<string, readonly Drawing[]> }[], symbol: string) =>
+    widgets.map((widget) => widget.drawings?.[symbol]?.map((drawing) => drawing.id))
+
+  it('一个窗口画了，另一个窗口拥有的全局工作区里的图跟着换成同一份，存档里也是', async () => {
+    const { env, a, b, first } = await twoWindows()
+    const chartA = a.controller.addWidget(first, 'p1', 'chart')!
+    const chartB = b.controller.addWidget('ws-b', 'p1', 'chart')!
+    b.controller.panelAction(chartB, { type: 'drawings', symbol: 'AAA', drawings: [line('dw_b')] })
+    await env.flush()
+    // b 先开全局：它这边的画图发给别的窗口，但 a 的工作区还没开全局，不收。
+    expect(b.controller.panelAction(chartB, { type: 'drawingSync', mode: 'global' })).toEqual({ ok: true })
+    await env.flush()
+    expect(ids(widgetsOf(a, first), 'AAA')).toEqual([undefined])
+    // a 开全局：合进 b 的那一份（a 本地读到的存档里有），也发给 b。
+    expect(a.controller.panelAction(chartA, { type: 'drawingSync', mode: 'global' })).toEqual({ ok: true })
+    await env.flush()
+    expect(ids(widgetsOf(a, first), 'AAA')).toEqual([['dw_b']])
+    // a 上画一条：b 拥有的 ws-b 由 b 改，b 的内存、存档、a 读到的都是同一份，不被写回成旧的。
+    a.controller.panelAction(chartA, { type: 'drawings', symbol: 'AAA', drawings: [line('dw_b'), line('dw_a')] })
+    await env.flush()
+    expect(ids(widgetsOf(b, 'ws-b'), 'AAA')).toEqual([['dw_b', 'dw_a']])
+    const stored = saved(env)
+    const storedWidgets = (id: string) => stored.workspaces.find((item) => item.id === id)!.layout.panes[0].widgets
+    expect(ids(storedWidgets('ws-b'), 'AAA')).toEqual([['dw_b', 'dw_a']])
+    expect(ids(storedWidgets(first), 'AAA')).toEqual([['dw_b', 'dw_a']])
+    expect(ids(widgetsOf(a, 'ws-b'), 'AAA')).toEqual([['dw_b', 'dw_a']])
   })
 })

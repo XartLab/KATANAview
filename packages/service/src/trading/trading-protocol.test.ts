@@ -339,6 +339,89 @@ describe('四条订阅', () => {
   })
 })
 
+describe('前端切到服务以后要读的视图（0029 PR3 补的 op 与字段）', () => {
+  type State = {
+    replay: { account: string | null; paused: string[] }
+    ended: { accountId: string; resumable: boolean } | null
+    risk: string
+  }
+  const stateOf = (watch: { items: unknown[] }) =>
+    (watch.items as { kind: string; state: State }[]).filter((item) => item.kind === 'state').at(-1)!.state
+
+  it('trading.watch 带当前回放账户和暂停着的回放账户；回放结束后 ended 推出来，account.replay.dismiss 清掉', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    const watch = t.ui.watch('trading.watch')
+    await watch.until(() => watch.items.length > 0)
+    expect(stateOf(watch)).toMatchObject({ replay: { account: t.account, paused: [] }, ended: null, risk: 'ok' })
+    // 有过交易才有结果弹窗；退出回放（这一段结束）：账户暂停、可以接着继续
+    await t.fill('buy', '1')
+    await t.ui.request('replay.end', { session: 1 })
+    await watch.until(() => stateOf(watch).ended !== null)
+    expect(stateOf(watch)).toMatchObject({
+      replay: { account: null, paused: [t.account] },
+      ended: { accountId: t.account, resumable: true },
+    })
+    expect(await t.cmd('account.replay.dismiss')).toEqual({ ok: true })
+    await watch.until(() => stateOf(watch).ended === null)
+    expect(stateOf(watch).replay.paused).toEqual([t.account])
+  })
+
+  it('margin.setting 给永续合约的杠杆与规则；margin.estimate 给下单前的预估；账户不对回 account 拒', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    expect(await t.ui.request('margin.setting', { account: t.account, instrument: SIM1 })).toMatchObject({
+      ok: true,
+      setting: { mode: 'cross', leverage: 20, custom: false, maxLeverage: 125 },
+    })
+    const estimate = (await t.ui.request('margin.estimate', { request: t.order('buy', '2') })) as {
+      ok: boolean
+      estimate: { notional: string; initialMargin: string }
+    }
+    expect(estimate.ok).toBe(true)
+    expect(Number(estimate.estimate.notional)).toBeCloseTo(t.last() * 2, 0)
+    expect(Number(estimate.estimate.initialMargin)).toBeCloseTo((t.last() * 2) / 20, 0)
+    // 改了杠杆，读数跟着变
+    expect(
+      await t.cmd('margin.set', { change: { kind: 'leverage', account: t.account, instrument: SIM1, leverage: 5 } }),
+    ).toMatchObject({ ok: true })
+    expect(await t.ui.request('margin.setting', { account: t.account, instrument: SIM1 })).toMatchObject({
+      setting: { leverage: 5, custom: true },
+    })
+    // 账户不存在：没有读数，不是报错
+    expect(await t.ui.request('margin.setting', { account: 'nope', instrument: SIM1 })).toEqual({
+      ok: true,
+      setting: null,
+    })
+    expect(
+      await t.ui.request('margin.estimate', { request: { ...t.order('buy', '1'), account: 'nope' } }),
+    ).toMatchObject({ ok: false, code: 'account' })
+  })
+
+  it('risk.watch 推的视图只有界面要用的字段，每条限额带着使用度', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    await t.cmd('risk.action', {
+      action: {
+        type: 'limit.set',
+        limit: { kind: 'maxTrades', accountId: t.account, value: '5', action: 'reduceOnly' },
+        confirmed: true,
+      },
+    })
+    const risk = t.ui.watch('risk.watch')
+    await risk.until(() =>
+      risk.items.some((item) => (item as { view: { limits: unknown[] } }).view.limits.length === 1),
+    )
+    const view = (risk.items.at(-1) as { view: Record<string, unknown> }).view
+    expect(Object.keys(view).sort()).toEqual(
+      ['accountId', 'enforced', 'evaluation', 'history', 'limits', 'lock', 'pending', 'status'].sort(),
+    )
+    expect(Object.keys(view.evaluation as object).sort()).toEqual(['incomplete', 'statuses', 'today'])
+    expect((view.evaluation as { statuses: { level: string }[] }).statuses[0]).toMatchObject({ level: 'ok' })
+    expect(view.enforced).toBe(true)
+  })
+})
+
 describe('线路上的名字对得上执行包', () => {
   it('限额种类与动作的清单和 execution 包一致（线上一份、包里一份，不许分叉）', () => {
     expect([...LIMIT_KIND_NAMES].sort()).toEqual([...LIMIT_KINDS].sort())
