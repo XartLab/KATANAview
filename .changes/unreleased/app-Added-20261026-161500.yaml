@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Crypto screener.** A new Screener panel (Research group) lists every USDT spot and perpetual market from the Binance connection with last price, 24h change, high, low, volume and funding rate. Add conditions such as 24h change > 5% as filter pills, sort by any column, switch column sets, refresh every 10 seconds or every minute, export the results to CSV, and send all results or the selected rows to a watchlist. Screens (conditions, columns and sort) can be saved, renamed, duplicated and deleted, and come with a few presets."
+time: 2026-10-26T16:15:00Z

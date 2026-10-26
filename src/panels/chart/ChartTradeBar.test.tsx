@@ -13,7 +13,7 @@ const ctx = { instance: { id: 'c1', symbol: 'SIM1USDT.P@sim' }, settings: { orde
 const scopeWith = (last: string | null) =>
   vi.mocked(useTradeScope).mockReturnValue({
     host: {} as never,
-    trading: { last, locked: false } as never,
+    trading: { last, locked: false, connected: true } as never,
     scope: { accountId: 'a1', instrument: 'SIM1USDT.P@sim' },
   })
 
