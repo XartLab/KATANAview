@@ -19,6 +19,7 @@ export const APP_SPECS: readonly string[] = [
   'text-contrast.spec.ts',
   'text-spacing.spec.ts',
   'training.spec.ts',
+  'watchlist-notes.spec.ts',
 ]
 
 /**

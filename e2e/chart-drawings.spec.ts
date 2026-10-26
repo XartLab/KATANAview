@@ -1257,3 +1257,51 @@ test('chart-drawing-anchor-not-offered-on-trend-line', async ({ page }) => {
   await expect(menu.getByRole('menuitem', { name: '绘图设置…', exact: true })).toBeVisible()
   await expect(menu.getByRole('menuitemcheckbox', { name: '锚定到窗格' })).toHaveCount(0)
 })
+
+// 弱磁吸的吸附范围（#840）：设置 › 绘图「磁吸范围」。水平线单击一下就落在一个价上，横线画在哪一行像素上就是落点吸没吸：
+// 离最近的开高低收 30px 处落点，范围 20 时横线画在指针那一行，改成 60 后同一处落点吸到那个价位的一行。
+test('chart-drawing-magnet-radius', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true, magnet: 'weak', magnetRadius: 20 })
+  // 从右数第 20 根：它最高价（或最低价）的纵坐标，指针放在离它 30px 处，这一根的开高低收没有更近的。
+  const spot = await page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const bars = chart.mainSeries().bars()
+    const bar = bars[bars.length - 20]
+    return {
+      x: chart.timeToCoordinate(bar.time)!,
+      high: chart.priceToCoordinate(bar.high)!,
+      low: chart.priceToCoordinate(bar.low)!,
+    }
+  })
+  const aimed = spot.high - 30 > 4 ? spot.high - 30 : spot.low + 30
+  const level = spot.high - 30 > 4 ? spot.high : spot.low
+  const row = (y: number) => ({ x0: 0, y0: Math.round(y) - 3, x1: 560, y1: Math.round(y) + 3 })
+  const drop = async () => {
+    await page.locator('.kc-chart-plot').focus()
+    await page.keyboard.press('Alt+KeyH')
+    await plotClick(page, spot.x, aimed)
+  }
+
+  await drop()
+  expect((await scan(page, 0, row(aimed), BLUE)).hits, '范围 20：横线在指针那一行').toBeGreaterThan(300)
+  expect((await scan(page, 0, row(level), BLUE)).hits, '范围 20：没吸到价位那一行').toBe(0)
+
+  await change(page, { magnetRadius: 60 })
+  await drop()
+  expect((await scan(page, 0, row(level), BLUE)).hits, '范围 60：吸到价位那一行').toBeGreaterThan(300)
+})
+
+// 趋势角的角度读数（#840）：线的起点右边写着屏幕上的角度（「度」号结尾），读数的位置在角度弧外面，线本身够不着。
+test('chart-drawing-trend-angle-reading', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true })
+  // 起点 (150, 250)：读数从起点右边 50（弧半径）+ 9 处起写，一行字高；线在那里已经高出起点 24px 以上。
+  const reading = { x0: 206, y0: 242, x1: 270, y1: 258 }
+  expect((await scan(page, 0, reading, BLUE)).hits).toBe(0)
+  await page.getByRole('button', { name: '线条 · 通道：趋势线', exact: true }).hover()
+  await page.getByRole('menuitem', { name: '趋势角', exact: true }).click()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await plotClick(page, 150, 250)
+  await plotClick(page, 450, 120)
+  await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+  expect((await scan(page, 0, reading, BLUE)).hits, '角度读数的字').toBeGreaterThan(5)
+})

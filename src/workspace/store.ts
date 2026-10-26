@@ -22,6 +22,7 @@ import {
 } from '../connections/agent-permissions'
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
+import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol-notes'
 import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/replay'
 import {
   applyIndicatorTemplate,
@@ -207,6 +208,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     indicatorTemplates: [],
     scripts: [],
     drawingTools: EMPTY_DRAWING_TOOLS,
+    symbolNotes: {},
     screens: [],
   }
   try {
@@ -238,6 +240,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
       scripts: decodeSavedScripts(value.scripts),
       drawingTools: decodeDrawingTools(value.drawingTools),
+      symbolNotes: decodeSymbolNotes(value.symbolNotes),
       screens: decodeScreens(value.screens),
     }
   } catch {
@@ -660,6 +663,21 @@ export function createConsoleController(
   }
   const widgetIds = (workspace: ConsoleWorkspace) =>
     workspace.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
+  /** 面板没了（关掉、删工作区、还原试穿、别的窗口删的）：它的撤销历史和计数一起丢掉。 */
+  let prunedFor: WorkspaceState | null = null
+  const stopPruning = store.subscribe(() => {
+    const workspace = store.state.workspace
+    if (histories.size === 0 || workspace === prunedFor) return
+    prunedFor = workspace
+    const alive = new Set(workspace.workspaces.flatMap(widgetIds))
+    const gone = [...histories.keys()].filter((id) => !alive.has(id))
+    if (gone.length === 0) return
+    for (const id of gone) histories.delete(id)
+    store.setState((current) => ({
+      ...current,
+      history: Object.fromEntries(Object.entries(current.history).filter(([id]) => alive.has(id))),
+    }))
+  })
   const intervalKeys = (kind: PanelKind) =>
     specFor(kind)
       .fields.filter((field) => field.sync === 'interval')
@@ -1070,6 +1088,7 @@ export function createConsoleController(
       return created(addWorkspace(state, id), id)
     },
     dispose: () => {
+      stopPruning.unsubscribe()
       stopBridge()
       bridge.dispose()
       locks.dispose()
@@ -1162,6 +1181,13 @@ export function createConsoleController(
     },
     /** UI 与 Agent 共用：自选列表的任何修改都只走这里。 */
     watchlistAction,
+    setSymbolNote: (symbol: string, text: string): ActionResult => {
+      const prefs = freshPrefs()
+      const next = writeSymbolNote(prefs.symbolNotes, symbol, text)
+      if (typeof next === 'string') return fail(next)
+      if (next !== prefs.symbolNotes) commitPrefs({ ...prefs, symbolNotes: next })
+      return ok()
+    },
     /** 目标组合（决策记录 0022）的任何修改都只走这里；账户的币种与来源读台账，Agent 这一版不开口子。 */
     targetAction: (action: TargetAction): ActionResult => {
       const prefs = freshPrefs()

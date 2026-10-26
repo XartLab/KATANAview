@@ -1254,6 +1254,7 @@ msgstr "Got {0} rows; the first {1} are below (in standard columns)"
 #: src/panels/chart/DrawingSettingsDialog.tsx
 #: src/panels/chart/TemplateNameDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/panels/kit/SymbolNoteDialog.tsx
 #: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/screener/ConditionDialog.tsx
@@ -1282,6 +1283,10 @@ msgstr "Save as…"
 #: src/panels/screener/ScreenNameDialog.tsx
 msgid "另存为筛选方案"
 msgstr "Save screen as"
+
+#: src/panels/kit/SymbolNoteDialog.tsx
+msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
+msgstr "A private note only you can see. It follows your account across workspaces. Clear it and save to delete it."
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "只画生效的告警"
@@ -1413,6 +1418,10 @@ msgstr "Interval"
 #: src/panels/screener/screener-model.ts
 msgid "品种"
 msgstr "Symbol"
+
+#: src/panels/kit/symbol-notes.ts
+msgid "品种代码长度 1–32"
+msgstr "Symbol must be 1–32 characters"
 
 #: src/analysis/cite-source.ts
 msgid "回复里的脚注不带时点与参数，原表按默认参数打开。"
@@ -1629,6 +1638,7 @@ msgstr "Font size"
 msgid "字段"
 msgstr "Fields"
 
+#: src/panels/kit/SymbolNoteDialog.tsx
 #: src/panels/screener/ScreenNameDialog.tsx
 msgid "存"
 msgstr "Save"
@@ -1748,6 +1758,10 @@ msgstr "Ready"
 #: src/panels/chart/drawing-context-menu.tsx
 msgid "层次"
 msgstr "Order"
+
+#: src/ui/DefinitionDiff.tsx
+msgid "展开 {count} 行"
+msgstr "Expand {count} lines"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
@@ -2411,6 +2425,10 @@ msgstr "New price scale"
 msgid "新名字"
 msgstr "New name"
 
+#: src/ui/DefinitionDiff.tsx
+msgid "新增 {added} 行，删除 {removed} 行"
+msgstr "{added} lines added, {removed} removed"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "新错误类型，如：追高"
 msgstr "New mistake type, e.g. Chasing"
@@ -2894,6 +2912,10 @@ msgstr "Loading…"
 msgid "正在读取…"
 msgstr "Reading…"
 
+#: src/ui/LoadingSkeleton.tsx
+msgid "正在载入"
+msgstr "Loading"
+
 #. placeholder {0}: view.url
 #: src/connections/engine.ts
 msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
@@ -3253,6 +3275,22 @@ msgstr "Trades"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "笔记"
 msgstr "Note"
+
+#: src/panels/kit/SymbolNoteDialog.tsx
+msgid "笔记 · {symbol}"
+msgstr "Note · {symbol}"
+
+#: src/panels/kit/SymbolNoteDialog.tsx
+msgid "笔记内容"
+msgstr "Note text"
+
+#: src/panels/kit/symbol-notes.ts
+msgid "笔记最长 {MAX_NOTE_LENGTH} 个字"
+msgstr "A note can be at most {MAX_NOTE_LENGTH} characters"
+
+#: src/panels/kit/symbol-notes.ts
+msgid "笔记满了（最多 {MAX_NOTES} 个品种），先删几条"
+msgstr "Notes are full (at most {MAX_NOTES} symbols); delete some first"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "符号"

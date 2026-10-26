@@ -1305,6 +1305,35 @@
   font-style: normal;
   color: var(--ink-300);
 }
+/* 图例上的品种笔记按钮（#703）：写了笔记的一直显示，没写的悬停这一行才出来（同指标行的按钮），不占图例的地方。 */
+.kc-legend-notebtn {
+  display: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-legend-notebtn svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-legend-notebtn.has-note {
+  color: var(--signal-amber);
+}
+.kc-legend-row:hover .kc-legend-notebtn,
+.kc-legend-notebtn.has-note,
+.kc-legend-notebtn:focus-visible {
+  display: inline-grid;
+}
+.kc-legend-notebtn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-100);
+}
 .kc-legend-actions {
   display: none;
   gap: 2px;
@@ -3223,6 +3252,47 @@ button.kc-object-name:hover {
   width: 11px;
   height: 11px;
 }
+.kc-wl-flag,
+.kc-wl-note {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-left: 6px;
+  color: var(--ink-300);
+}
+.kc-wl-flag svg,
+.kc-wl-note svg,
+.kc-flag-icon {
+  width: 11px;
+  height: 11px;
+}
+/* 旗标颜色（#703）：七色用分类色（series，CVD 下相邻可分），红旗用信号红。 */
+.is-flag-red {
+  color: var(--signal-red);
+}
+.is-flag-blue {
+  color: var(--series-2);
+}
+.is-flag-green {
+  color: var(--series-3);
+}
+.is-flag-orange {
+  color: var(--series-1);
+}
+.is-flag-purple {
+  color: var(--series-4);
+}
+.is-flag-cyan {
+  color: var(--series-6);
+}
+.is-flag-pink {
+  color: var(--series-7);
+}
+.kc-note-text {
+  width: 100%;
+  min-height: 160px;
+  resize: vertical;
+}
 /* 告警刚触发的那一行亮一下（照 OpenMarket「a row lights up when one of its alerts fires」）。 */
 .kc-wl-row.is-fired {
   animation: kc-wl-fired 1.5s ease-out 2;
@@ -4556,4 +4626,14 @@ button.kc-object-name:hover {
   line-height: 1;
   letter-spacing: 0;
   text-transform: uppercase;
+}
+/* 自选的管理列表窗多一个「导入」按钮，排在同一行。 */
+.kc-tm-new.kc-wl-new {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+/* 收藏了的列表（#703）：星填实，用告警的琥珀色；名字后面也一直画一颗。 */
+.kc-wl-fav,
+.kc-tm-actions svg.is-on {
+  color: var(--signal-amber);
+  fill: currentColor;
 }
