@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
-import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Eraser,
+  Eye,
+  Lock,
+  Magnet,
+  PenLine,
+  Settings2,
+  Star,
+  StickyNote,
+  X,
+} from 'lucide-react'
 import {
   Fragment,
   useCallback,
@@ -416,10 +428,12 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
 
 /**
  * 图例品种：标题（代码、描述或两者，设置 › 状态栏）+ 交易所 logo（照 OpenMarket csb__venue，悬停显示交易所，点开品种搜索；
- * 状态栏里能关）。
+ * 状态栏里能关）+ 品种笔记的按钮（#703：写了笔记的一直显示，悬停是全文；没写的悬停图例才出来，不占图例的地方）。
  */
 function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Instrument | null }) {
+  const host = usePanelHost()
   const symbol = ctx.instance.symbol
+  const note = useSelector(host.store, (state) => (symbol ? state.prefs.symbolNotes[symbol] : undefined))
   if (!symbol) return <b>未选品种</b>
   const ref = parseSymbolRef(symbol)
   const items = legendItems(ctx.settings)
@@ -438,6 +452,15 @@ function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Inst
           <VenueLogo venue={ref.venue} size={14} />
         </button>
       )}
+      <button
+        type="button"
+        className={`kc-legend-notebtn${note === undefined ? '' : ' has-note'}`}
+        title={note ?? '写笔记'}
+        aria-label={note === undefined ? '写笔记' : '笔记'}
+        onClick={() => ctx.openPanelDialog('symbolNote', { symbol })}
+      >
+        <StickyNote />
+      </button>
     </>
   )
 }

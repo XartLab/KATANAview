@@ -65,6 +65,7 @@ import { CustomIntervalDialog } from './CustomIntervalDialog'
 import { TimeframeDialog } from './TimeframeDialog'
 import { ReplayDateDialog } from './ReplayDateDialog'
 import { ReplayTemplatesDialog } from './ReplayTemplatesDialog'
+import { SymbolNoteDialog } from '../kit/SymbolNoteDialog'
 import { replayBlocker } from './replay'
 import { currentMode } from './replay-mode'
 import { enterReplay, exitReplay } from './replay-session'
@@ -1375,6 +1376,7 @@ export const chartSpec: PanelSpec = {
     goToDate: GoToDateDialog,
     replayDate: ReplayDateDialog,
     replayTemplates: ReplayTemplatesDialog,
+    symbolNote: SymbolNoteDialog,
     timeframes: TimeframeDialog,
     customInterval: CustomIntervalDialog,
     close: CloseDialog,

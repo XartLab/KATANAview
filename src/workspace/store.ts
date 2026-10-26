@@ -22,6 +22,7 @@ import {
 } from '../connections/agent-permissions'
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
+import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol-notes'
 import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import {
@@ -194,6 +195,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     replayTemplates: [],
     scripts: [],
     drawingTools: EMPTY_DRAWING_TOOLS,
+    symbolNotes: {},
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -223,6 +225,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
       scripts: decodeSavedScripts(value.scripts),
       drawingTools: decodeDrawingTools(value.drawingTools),
+      symbolNotes: decodeSymbolNotes(value.symbolNotes),
     }
   } catch {
     return empty
@@ -1035,6 +1038,13 @@ export function createConsoleController(
     },
     /** UI 与 Agent 共用：自选列表的任何修改都只走这里。 */
     watchlistAction,
+    setSymbolNote: (symbol: string, text: string): ActionResult => {
+      const prefs = freshPrefs()
+      const next = writeSymbolNote(prefs.symbolNotes, symbol, text)
+      if (typeof next === 'string') return fail(next)
+      if (next !== prefs.symbolNotes) commitPrefs({ ...prefs, symbolNotes: next })
+      return ok()
+    },
     /** 目标组合（决策记录 0022）的任何修改都只走这里；账户的币种与来源读台账，Agent 这一版不开口子。 */
     targetAction: (action: TargetAction): ActionResult => {
       const prefs = freshPrefs()

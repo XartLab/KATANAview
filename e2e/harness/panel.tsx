@@ -46,6 +46,7 @@ import type { PanelKind } from '../../src/panels/catalog'
 import { addLayer, moveLayer, resetTab, resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
 import { applyDrawingToolAction, EMPTY_DRAWING_TOOLS } from '../../src/panels/kit/drawing-tools'
+import { writeSymbolNote, type SymbolNotes } from '../../src/panels/kit/symbol-notes'
 import { ReplayResultDialog } from '../../src/panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../../src/panels/replay-trading/replay-zone'
 import { PanelToolbar } from '../../src/panels/kit/PanelToolbar'
@@ -342,6 +343,7 @@ const store = createStore({
     replayTemplates: [] as ReplayTemplate[],
     scripts: [] as SavedScript[],
     drawingTools: EMPTY_DRAWING_TOOLS,
+    symbolNotes: {} as SymbolNotes,
   },
   workspace: { workspaces },
 })
@@ -445,6 +447,12 @@ const host: PanelHost = {
     )
     store.setState((state) => ({ ...state, prefs: { ...state.prefs, watchlists: lists } }))
     return result
+  },
+  setSymbolNote: (symbol, text) => {
+    const next = writeSymbolNote(store.state.prefs.symbolNotes, symbol, text)
+    if (typeof next === 'string') return { ok: false, message: next }
+    setPrefs({ symbolNotes: next })
+    return { ok: true }
   },
   targetAction: (action) => {
     const accounts = ledger.queryAll({ kind: 'accounts' }) as Account[]

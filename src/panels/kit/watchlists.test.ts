@@ -6,6 +6,8 @@ import {
   MAX_WATCHLIST_SYMBOLS,
   applyWatchlistAction,
   decodeWatchlists,
+  flagOf,
+  switcherOrder,
   resolveWatchlist,
   toggleSymbol,
   watchlistSymbols,
@@ -153,5 +155,63 @@ describe('自选列表', () => {
       action: { type: 'add', list: 'a', symbols: ['Y@sim'] },
       done: '已加进「主力」：Y@sim',
     })
+  })
+})
+
+describe('收藏列表与旗标（#703）', () => {
+  it('收藏的列表在切换时排在最前，其余照原顺序；取消收藏就回去', () => {
+    let lists = [list('a', []), list('b', []), list('c', [])]
+    lists = apply(lists, { type: 'favorite', list: 'c', on: true }).lists
+    expect(switcherOrder(lists).map((item) => item.id)).toEqual(['c', 'a', 'b'])
+    expect(lists[2].favorite).toBe(true)
+    lists = apply(lists, { type: 'favorite', list: 'c', on: false }).lists
+    expect('favorite' in lists[2]).toBe(false)
+    expect(apply(lists, { type: 'favorite', list: 'x', on: true }).result.ok).toBe(false)
+  })
+
+  it('打旗：自动建那种颜色的列表；换颜色从原来的旗标列表里摘掉；摘旗后哪张都没有', () => {
+    let lists = [list('a', ['X@sim', 'Y@sim'])]
+    const red = apply(lists, { type: 'flag', symbols: ['X@sim'], color: 'red' })
+    lists = red.lists
+    const redList = lists.find((item) => item.flag === 'red')!
+    expect(redList).toMatchObject({ name: '红旗', id: red.result.ok && red.result.id })
+    expect(watchlistSymbols(redList)).toEqual(['X@sim'])
+    expect(flagOf(lists, 'X@sim')).toBe('red')
+    expect(flagOf(lists, 'Y@sim')).toBe(null)
+    lists = apply(lists, { type: 'flag', symbols: ['X@sim', 'Y@sim'], color: 'blue' }).lists
+    expect(watchlistSymbols(lists.find((item) => item.flag === 'red')!)).toEqual([])
+    expect(watchlistSymbols(lists.find((item) => item.flag === 'blue')!)).toEqual(['X@sim', 'Y@sim'])
+    // 同色再打一次不再建第二张
+    lists = apply(lists, { type: 'flag', symbols: ['X@sim'], color: 'red' }).lists
+    expect(lists.filter((item) => item.flag === 'red')).toHaveLength(1)
+    lists = apply(lists, { type: 'flag', symbols: ['X@sim', 'Y@sim'], color: null }).lists
+    expect(flagOf(lists, 'X@sim')).toBe(null)
+    expect(flagOf(lists, 'Y@sim')).toBe(null)
+    // 原来那张普通列表不动
+    expect(watchlistSymbols(lists[0])).toEqual(['X@sim', 'Y@sim'])
+  })
+
+  it('旗标列表不能改名；复制出来的是普通列表；颜色不认识的拒绝', () => {
+    const lists = apply([list('a', [])], { type: 'flag', symbols: ['X@sim'], color: 'green' }).lists
+    const green = lists.find((item) => item.flag === 'green')!
+    expect(apply(lists, { type: 'rename', list: green.id, name: '别的' }).result.ok).toBe(false)
+    const copied = apply(lists, { type: 'duplicate', list: green.id }).lists
+    expect(copied.filter((item) => item.flag === 'green')).toHaveLength(1)
+    expect(apply(lists, { type: 'flag', symbols: ['X@sim'], color: 'gold' as never }).result.ok).toBe(false)
+  })
+
+  it('读存档：收藏与旗标留下，同一种颜色只认第一张，不认识的颜色丢掉', () => {
+    const decoded = decodeWatchlists([
+      { ...list('a', ['X@sim']), favorite: true },
+      { ...list('b', ['Y@sim']), flag: 'red' },
+      { ...list('c', ['Z@sim']), flag: 'red' },
+      { ...list('d', []), flag: 'gold', favorite: 'yes' },
+    ])
+    expect(decoded.map((item) => [item.id, item.favorite ?? null, item.flag ?? null])).toEqual([
+      ['a', true, null],
+      ['b', null, 'red'],
+      ['c', null, null],
+      ['d', null, null],
+    ])
   })
 })
