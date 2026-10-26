@@ -2331,6 +2331,10 @@ msgstr "指标模板满了（最多 {MAX_INDICATOR_TEMPLATES} 个），先删几
 msgid "指标脚本（不合规）"
 msgstr "指标脚本（不合规）"
 
+#: src/panels/chart/HudCard.tsx
+msgid "指标读数"
+msgstr "指标读数"
+
 #. placeholder {0}: state.frame ?? ''
 #: src/panels/journal/trip-excursion-view.ts
 msgid "按 K 线，偏宽（{0} K 线，最高最低价分不出先后）"

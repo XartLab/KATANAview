@@ -203,6 +203,9 @@ export { PINE_CATALOG, type PineInfo } from './studies/pine'
 export { computeStudy, resolveInputs, STUDIES, studyDef } from './studies/registry'
 export {
   SOURCES,
+  type HudAnchor,
+  type HudColor,
+  type HudTile,
   type MarkRect,
   type MarkSegment,
   type Source,
@@ -210,6 +213,7 @@ export {
   type StudyDef,
   type StudyInput,
   type StudyInputs,
+  type StudyHud,
   type StudyInputsEvent,
   type StudyMarks,
   type StudyOutput,
