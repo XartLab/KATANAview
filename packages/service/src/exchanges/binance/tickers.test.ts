@@ -78,6 +78,14 @@ describe('crypto.tickers（#705）', () => {
     await expect(failing({})).rejects.toMatchObject({ code: 'source_error', reason: { code: 'source_unsupported' } })
   })
 
+  it('永续的品种目录拉不到、行情拉到了：也只给现货，来源写明缺永续（不静默少一半）', async () => {
+    const query = await setup()
+    fake.on('perp', '/fapi/v1/exchangeInfo', { status: 451, body: {} })
+    const table = await query({})
+    expect(table.rows.map((row) => row.product)).toEqual(['spot'])
+    expect(table.source).toMatchObject({ fallback: true, difference: expect.stringContaining('No Binance perp rows') })
+  })
+
   it('不收参数', async () => {
     const query = await setup()
     await expect(query({ count: 1 })).rejects.toMatchObject({ code: 'invalid_request' })

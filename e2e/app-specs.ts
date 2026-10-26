@@ -8,6 +8,7 @@
 export const APP_SPECS: readonly string[] = [
   'a11y-regression.spec.ts',
   'agent-trial.spec.ts',
+  'first-screen.spec.ts',
   'focus-return.spec.ts',
   'journeys/',
   'keyboard-basics.spec.ts',
@@ -19,6 +20,7 @@ export const APP_SPECS: readonly string[] = [
   'text-contrast.spec.ts',
   'text-spacing.spec.ts',
   'training.spec.ts',
+  'watchlist-notes.spec.ts',
 ]
 
 /**

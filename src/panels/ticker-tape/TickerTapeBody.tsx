@@ -61,6 +61,7 @@ export function TickerTapeBody({ ctx }: { ctx: PanelContext }) {
   const strip = useRef<HTMLDivElement>(null)
   const group = useRef<HTMLDivElement>(null)
   const [copies, setCopies] = useState(1)
+  const [shift, setShift] = useState(0)
   const on = anyConnected(connections)
 
   // 量条与一份列表的宽度，算要接几份；宽度变了（拖面板、价格位数变）重算。
@@ -68,7 +69,10 @@ export function TickerTapeBody({ ctx }: { ctx: PanelContext }) {
     const outer = strip.current
     const inner = group.current
     if (!outer || !inner) return
-    const measure = () => setCopies(copiesToFill(outer.clientWidth, inner.scrollWidth))
+    const measure = () => {
+      setCopies(copiesToFill(outer.clientWidth, inner.scrollWidth))
+      setShift(inner.getBoundingClientRect().width)
+    }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(outer)
@@ -89,7 +93,8 @@ export function TickerTapeBody({ ctx }: { ctx: PanelContext }) {
   // 固定（TradingView 的 Ticker）：只放一份、不滚，放不下的横着拖。
   const still = ctx.settings.mode === 'static'
   const style = {
-    '--kc-ticker-loop': `${loopSeconds(items.length, copies, speedOf(ctx.settings.speed))}s`,
+    '--kc-ticker-loop': `${loopSeconds(items.length, speedOf(ctx.settings.speed))}s`,
+    ...(shift > 0 ? { '--kc-ticker-shift': `${shift}px` } : {}),
   } as CSSProperties
   // 第一份是真的（读屏、键盘能到）；后面接上的几份只是画面，读屏跳过、Tab 不进，点了照样换品种。
   const groups = Array.from({ length: still ? 1 : copies * 2 }, (_, index) => index)

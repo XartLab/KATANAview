@@ -20,6 +20,7 @@ import {
   writeDrawings,
   type WorkspaceState,
 } from '../../src/workspace/model'
+import { EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History } from '../../src/workspace/undo'
 import {
   currentReplay,
   nextSession,
@@ -59,8 +60,15 @@ import {
   updateColumn,
   updateLayer,
 } from '../../src/panels/kit/config'
+import {
+  applyIndicatorTemplate,
+  saveIndicatorTemplate,
+  templateLayers,
+  type IndicatorTemplate,
+} from '../../src/panels/kit/indicator-templates'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
 import { applyDrawingToolAction, EMPTY_DRAWING_TOOLS } from '../../src/panels/kit/drawing-tools'
+import { writeSymbolNote, type SymbolNotes } from '../../src/panels/kit/symbol-notes'
 import { ReplayResultDialog } from '../../src/panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../../src/panels/replay-trading/replay-zone'
 import { PanelToolbar } from '../../src/panels/kit/PanelToolbar'
@@ -100,7 +108,9 @@ import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../../src/p
 import { settingsOpeners } from '../../src/panels/kit/settings-opener'
 import type { LinkGroup } from '../../src/ui/Led'
 import { panelName, specFor } from '../../src/panels/registry'
+import { attachWorkerLogging } from '../../src/logging/global'
 import { log, type LogStore } from '../../src/logging/log'
+import { isWorkerError } from '../../src/logging/worker-errors'
 import { PAINTERS } from '../../src/painters'
 import { PanelBoundary } from '../../src/workspace/PanelBoundary'
 import '@fontsource-variable/inter'
@@ -219,6 +229,18 @@ const drawingStore = createStore<WorkspaceState>({
     { id: 'harness', name: 'harness', market: 'all', layout: drawingLayout, pinned: [], sync: { ...SYNC_OFF } },
   ],
 })
+// 撤销与重做（#696）：照应用的控制器，每个面板一份历史，记哪一部分、怎么换回都用 undo.ts 的同一套函数。
+const histories = new Map<string, History>()
+const historyStore = createStore<Record<string, { undo: number; redo: number }>>({})
+const setHistory = (id: string, history: History) => {
+  histories.set(id, history)
+  historyStore.setState((current) => ({ ...current, [id]: { undo: history.undo.length, redo: history.redo.length } }))
+}
+/** 动作进历史（不进的不记）；放在组件外，取时间不算渲染里的副作用。 */
+function recordAction(id: string, action: PanelAction, instance: PanelInstance, keep: readonly string[]) {
+  const recorded = entryFor(action, instance, keep)
+  if (recorded) setHistory(id, record(histories.get(id) ?? EMPTY_HISTORY, recorded.entry, recorded.key, Date.now()))
+}
 const widgetDrawings = (state: WorkspaceState, id: string) =>
   state.workspaces[0].layout.panes.flatMap((pane) => pane.widgets).find((widget) => widget.id === id)?.drawings
 const syncStore = createStore<Record<SyncFlag, boolean>>({
@@ -256,9 +278,14 @@ const paintWorker =
   params.get('paint') === 'worker'
     ? new Worker(new URL('../../src/paint-worker.ts', import.meta.url), { type: 'module' })
     : null
-/** 画图 Worker 里没接住的错（经服务收行情断线重连时不该有）。 */
+/** 画图 Worker 里没接住的错（经服务收行情断线重连时不该有）：Worker 发回的 worker-error，和 Worker 对象上的 error。 */
 const workerErrors: string[] = []
 if (paintWorker) {
+  // 跟应用一样记进日志（#748）。
+  attachWorkerLogging(paintWorker, 'paint', log)
+  paintWorker.addEventListener('message', ({ data }: MessageEvent<unknown>) => {
+    if (isWorkerError(data)) workerErrors.push(data.message)
+  })
   paintWorker.addEventListener('error', (event) => workerErrors.push(event.message))
   paintWorker.addEventListener('messageerror', () => workerErrors.push('messageerror'))
   serviceFeeds?.attach(paintWorker)
@@ -382,8 +409,10 @@ const store = createStore({
     hotkeys: {},
     language: 'zh-CN' as const,
     replayTemplates: [] as ReplayTemplate[],
+    indicatorTemplates: [] as IndicatorTemplate[],
     scripts: [] as SavedScript[],
     drawingTools: EMPTY_DRAWING_TOOLS,
+    symbolNotes: {} as SymbolNotes,
     screens: [] as Screen[],
   },
   workspace: { workspaces },
@@ -520,6 +549,12 @@ const host: PanelHost = {
     )
     store.setState((state) => ({ ...state, prefs: { ...state.prefs, watchlists: lists } }))
     return result
+  },
+  setSymbolNote: (symbol, text) => {
+    const next = writeSymbolNote(store.state.prefs.symbolNotes, symbol, text)
+    if (typeof next === 'string') return { ok: false, message: next }
+    setPrefs({ symbolNotes: next })
+    return { ok: true }
   },
   targetAction: (action) => {
     const accounts = ledger.queryAll({ kind: 'accounts' }) as Account[]
@@ -673,6 +708,7 @@ function Harness({ init }: { init: PanelInit }) {
   const sync = useSelector(syncStore)
   const drawings = useSelector(drawingStore, (current) => widgetDrawings(current, init.id))
   const drawingSync = useSelector(drawingStore, (current) => drawingSyncOf(current.workspaces[0]))
+  const depth = useSelector(historyStore, (current) => current[init.id])
   const applyOwn = (action: PanelAction) => {
     if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
     if (action.type === 'set')
@@ -704,6 +740,28 @@ function Harness({ init }: { init: PanelInit }) {
             : moveColumn(spec.columns, base, action.id, action.to)
         return typeof config === 'string' ? current : { ...current, columns: config.columns }
       })
+  }
+  // 指标模板照应用的控制器一样走 kit 的纯函数：存、删改偏好（只在页面里，不存），套用换掉这张图的指标。
+  const indicatorTemplate = (action: Extract<PanelAction, { type: 'indicatorTemplate' }>): ActionResult => {
+    const isIndicator = specFor(init.kind).indicatorLayers
+    if (!isIndicator) return { ok: false, message: '这种面板没有指标' }
+    const list = store.state.prefs.indicatorTemplates
+    if (action.op === 'save') {
+      const next = saveIndicatorTemplate(list, action.name, templateLayers(state.layers, isIndicator))
+      if (typeof next === 'string') return { ok: false, message: next }
+      setPrefs({ indicatorTemplates: next })
+      return { ok: true }
+    }
+    const template = list.find((item) => item.name === action.name)
+    if (!template) return { ok: false, message: `没有指标模板「${action.name}」` }
+    if (action.op === 'delete') {
+      setPrefs({ indicatorTemplates: list.filter((item) => item !== template) })
+      return { ok: true }
+    }
+    const config = applyIndicatorTemplate(instance.config, template, isIndicator, () => `added-${++addedLayers}`)
+    if (typeof config === 'string') return { ok: false, message: config }
+    setState((current) => ({ ...current, layers: config.layers }))
+    return { ok: true }
   }
   useEffect(() => {
     appliers.set(init.id, applyOwn)
@@ -748,6 +806,26 @@ function Harness({ init }: { init: PanelInit }) {
       return { ok: true }
     }
     actions.push(action)
+    if (action.type === 'undo' || action.type === 'redo') {
+      const stepped = step(histories.get(init.id) ?? EMPTY_HISTORY, action.type, instance)
+      if (!stepped) return { ok: false, message: '没有可撤销的' }
+      const entry = stepped.entry
+      if (entry.type === 'drawings') {
+        const next = writeDrawings(drawingStore.state, init.id, entry.symbol, entry.drawings)
+        if (next) drawingStore.setState(() => next)
+      } else if (entry.type === 'settings')
+        setState((current) => ({ ...current, settings: restoredSettings(entry, current.settings) }))
+      else setState((current) => ({ ...current, layers: [...entry.layers] }))
+      setHistory(init.id, stepped.history)
+      return { ok: true }
+    }
+    recordAction(
+      init.id,
+      action,
+      instance,
+      spec.fields.filter((field) => field.sync === 'interval').map((field) => field.key),
+    )
+    if (action.type === 'indicatorTemplate') return indicatorTemplate(action)
     if (action.type === 'replaySession') host.panelAction(init.id, action)
     if (action.type === 'sync') syncStore.setState((current) => ({ ...current, [action.flag]: action.value }))
     if (action.type === 'drawings') {
@@ -802,6 +880,7 @@ function Harness({ init }: { init: PanelInit }) {
     market: 'all',
     sync,
     drawingSync,
+    history: { undo: (depth?.undo ?? 0) > 0, redo: (depth?.redo ?? 0) > 0 },
     dispatch,
     ...settingsOpeners(dispatch),
     settingsDock: docked && dockTarget !== null ? { target: dockTarget } : null,
@@ -1002,6 +1081,8 @@ export type PanelHarness = {
   setAppearance(patch: Partial<Appearance>): void
   /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
   setOneTap: (on: boolean) => void
+  /** 开发用：让画图 Worker 抛一个没人接的错（打开时要 paintWorker: true）。 */
+  crashPaintWorker(message: string): void
   /** 全局显示时区（界面上在菜单 › 设置 › 时区）：测「改了时区所有面板的时间一起变」用。 */
   setDisplayZone: (zone: string) => void
   /** 模拟市场在 [start, end] 里的逐笔成交（固定时间的纯函数）：测试据此挑限价、核对成交。 */
@@ -1079,6 +1160,8 @@ const harness: PanelHarness = {
   },
   /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
   setOneTap: (on: boolean) => host.setOneTap(on),
+  // 开发用（#748）：让画图 Worker 抛一个没人接的错（paintWorker: true 时才有 Worker）。
+  crashPaintWorker: (message: string) => paintWorker?.postMessage({ type: 'crash', message }),
   setDisplayZone: (zone: string) => host.setDisplayZone(zone),
   simTrades: (symbol, start, end) =>
     createSimFeed({ now: () => end, every: () => () => {} }).getTrades!({

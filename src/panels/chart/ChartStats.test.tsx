@@ -9,7 +9,7 @@ import { useHeaderQuote } from './use-header-quote'
 vi.mock('./use-header-quote', () => ({ useHeaderQuote: vi.fn() }))
 const quoteIs = (value: ReturnType<typeof useHeaderQuote>) => vi.mocked(useHeaderQuote).mockReturnValue(value)
 const ctx = {} as PanelContext
-const none = { quote: null, quoteCurrency: null, close: null }
+const none = { quote: null, quoteCurrency: null, close: null, rescaled: false }
 
 describe('图表头的价格与统计块', () => {
   it('没有行情：什么都不画（工具条上不占位，也没有「—」）', () => {
@@ -22,6 +22,7 @@ describe('图表头的价格与统计块', () => {
     quoteIs({
       quote: { last: 107_740.6, changePercent: 3, quoteVolume: 1 },
       quoteCurrency: 'USDT',
+      rescaled: false,
       close: { close: 107_738.5, precision: 1 },
     })
     const price = renderToStaticMarkup(<ChartPrice ctx={ctx} />)
@@ -33,6 +34,7 @@ describe('图表头的价格与统计块', () => {
     quoteIs({
       quote: { last: 100_000, changePercent: 0, quoteVolume: 6_670_000_000, fundingRate: -0.0002 },
       quoteCurrency: 'USDT',
+      rescaled: false,
       close: { close: 98_500, precision: 1 },
     })
     const price = renderToStaticMarkup(<ChartPrice ctx={ctx} />)
