@@ -15,6 +15,9 @@ import type {
 
 // 设置模型（移植自原型 kcore.js 的 KSet：schema → coerce → 只存覆盖项）。纯函数，UI 与 Agent 共用。
 
+/** 一个面板全部品种的绘图存档上限（localStorage 整个才 5MB 左右）；图片图形把图存成 data URL 随图形走，也算在里面。 */
+export const MAX_DRAWINGS_BYTES = 300_000
+
 const MIN_COLUMN_WIDTH = 24
 const MAX_COLUMN_WIDTH = 480
 

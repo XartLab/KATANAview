@@ -23,14 +23,18 @@ import {
   GitFork,
   Grid3x3,
   Hourglass,
+  Image as ImageIcon,
   Info,
   LayoutGrid,
   Minus,
+  MessageCircle,
+  MessageSquare,
   MousePointer2,
   MoveHorizontal,
   MoveUpRight,
   Orbit,
   PieChart,
+  Pin,
   Plus,
   Radar,
   Rows3,
@@ -39,9 +43,12 @@ import {
   Smile,
   Shapes,
   Shell,
+  Signpost,
   Slash,
   Square,
+  StickyNote,
   StretchHorizontal,
+  Table,
   Tag,
   Timer,
   Triangle,
@@ -59,7 +66,7 @@ import { hotkeyKeys } from '../../hotkeys/match'
 // OpenMarket 多出来的工具（区间轮廓与 TPO 等）还画不了，留在原处。
 // 快捷键在快捷键表里（src/hotkeys），沿用 TradingView 的 Alt 组合（直接打字留给品种搜索）。趋势线（Alt+T）、垂直线（Alt+V）的键让给了足迹内容
 // （Trades、Volume，照 ATAS X，见 shared.ts 的 FOOTPRINT_PRESETS）：两个工具还在绘图栏里，只是没有键。
-// 本清单只接点几下就落的工具（引擎里不是手绘、不是变长折线、不是文字、不是图片 / 表格的种类）；其余留给 #1036、#1038。
+// 本清单只接点几下就落的工具（引擎里不是手绘、不是变长折线、不是文字、不是图片 / 表格的种类）；文字、表格、图片的行内编辑见 DrawingTextEdit、DrawingTableEdit、DrawingImageDialog（#1038）；手绘与折线类另有票。
 
 /** kind：引擎绘图核心里的工具（照 TradingView 的工具名）；没有的还画不了。section：组内小节的标题，菜单里同一小节的工具连在一起。 */
 export type DrawingTool = {
@@ -264,7 +271,24 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
       { id: 'highlight-x', name: '时间带高亮', kind: 'highlight-x' },
     ],
   },
-  { id: 'text', name: '文本', icon: Type, tools: [{ id: 'text', name: '文本', kind: 'text' }] },
+  {
+    id: 'text',
+    name: '文本',
+    icon: Type,
+    tools: [
+      ...section('文字与便签', [
+        ['text', '文本', 'text', Type],
+        ['note', '便签', 'note', StickyNote],
+        ['price-note', '价格便签', 'price-note', Tag],
+        ['pin', '图钉', 'pin', Pin],
+        ['table', '表格', 'table', Table],
+        ['callout', '标注气泡', 'callout', MessageSquare],
+        ['comment', '评论', 'comment', MessageCircle],
+        ['signpost', '路标', 'signpost', Signpost],
+      ]),
+      ...section('内容', [['image', '图片', 'image', ImageIcon]]),
+    ],
+  },
   // 图标与表情（#1041，照 OpenTrader 的 font-icons 组，工具次序也照它）：三个工具都画引擎的 font-icon，差别只在选字形的那一页。
   {
     id: 'glyphs',
