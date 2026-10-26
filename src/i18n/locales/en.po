@@ -98,6 +98,12 @@ msgstr "{0} items"
 msgid "{0}（不在了）"
 msgstr "{0} (gone)"
 
+#. placeholder {0}: table.source.provider
+#. placeholder {1}: table.source.difference
+#: src/analysis/RawDataView.tsx
+msgid "{0}（备源：{1}）"
+msgstr "{0} (fallback: {1})"
+
 #. placeholder {0}: item.name
 #: src/shell/DatasetSourcesPane.tsx
 msgid "{0}（没连上）"
@@ -1246,6 +1252,14 @@ msgstr "History cache limit"
 msgid "原始"
 msgstr "Original"
 
+#: src/analysis/AnalysisSurface.tsx
+msgid "原数"
+msgstr "Raw"
+
+#: src/analysis/RawDataView.tsx
+msgid "参数"
+msgstr "Parameters"
+
 #: src/analysis/script/definition.ts
 msgid "参数 {index} 的 default 要在 min 与 max 之间"
 msgstr "Input {index}: default must be between min and max"
@@ -1305,6 +1319,11 @@ msgstr "Double-click to rename"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "反向"
 msgstr "Reverse"
+
+#. placeholder {0}: value.unavailable
+#: src/analysis/RawDataView.tsx
+msgid "取不到：{0}"
+msgstr "Unavailable: {0}"
 
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
@@ -2275,6 +2294,10 @@ msgstr "Collapse section “{name}”"
 msgid "拖动"
 msgstr "Drag"
 
+#: src/analysis/RawDataView.tsx
+msgid "拿得到的时刻"
+msgstr "Available at"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "持仓"
@@ -2453,6 +2476,7 @@ msgstr "Data starts at {first}. Trades start at {trades}; earlier starts only ha
 msgid "数据时刻 {0} · {1}"
 msgstr "Data as of {0} · {1}"
 
+#: src/analysis/RawDataView.tsx
 #: src/ui/Cite.tsx
 msgid "数据时点"
 msgstr "As of"
@@ -2473,6 +2497,10 @@ msgstr "The data source returned an empty table."
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "数据源还没给出交易所"
 msgstr "The data source has not listed any exchanges yet"
+
+#: src/analysis/RawDataView.tsx
+msgid "数据集回了 0 行"
+msgstr "The dataset returned 0 rows"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "数据集来源"
@@ -2645,6 +2673,7 @@ msgstr "Time levels"
 msgid "昨收价"
 msgstr "previous close"
 
+#: src/analysis/AnalysisSurface.tsx
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
@@ -2762,6 +2791,10 @@ msgstr "Stop order type"
 #: src/panels/screener/ConditionDialog.tsx
 msgid "条件满了（最多 {MAX_CONDITIONS} 个），先删几个"
 msgstr "Filters are full (up to {MAX_CONDITIONS}). Remove some first"
+
+#: src/analysis/RawDataView.tsx
+msgid "来源"
+msgstr "Source"
 
 #: src/ui/Cite.tsx
 msgid "来源：{label}"
@@ -3450,6 +3483,10 @@ msgstr "Delete “{0}”?"
 msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
 msgstr "Confirming sends the order through the execution gateway. With one-tap trading on, this step is skipped."
 
+#: src/analysis/AnalysisSurface.tsx
+msgid "视图"
+msgstr "View"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "离开输入框时保存"
 msgstr "saved when you leave the box"
@@ -4045,6 +4082,10 @@ msgstr "Use a JPG, PNG or WEBP image"
 msgid "读不出这张图片"
 msgstr "Could not read this image"
 
+#: src/analysis/RawDataView.tsx
+msgid "读数从哪来"
+msgstr "Where the readings come from"
+
 #: src/panels/chart/chart-summary.ts
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 msgstr "Readout mode. Left and right arrows step one bar at a time; Home, End, Page Up and Page Down jump; Escape leaves"
@@ -4272,6 +4313,10 @@ msgstr "Back to trades"
 msgid "还原"
 msgstr "Revert"
 
+#: src/analysis/RawDataView.tsx
+msgid "还没取到"
+msgstr "Not fetched yet"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "还没有交易"
 msgstr "No trades yet"
@@ -4334,6 +4379,10 @@ msgstr "This list needs the dataset {0}, provided by \"{1}\". Turn it on in the 
 #: src/shell/AlertSettingsPage.tsx
 msgid "这个浏览器不支持系统通知"
 msgstr "This browser does not support system notifications"
+
+#: src/analysis/RawDataView.tsx
+msgid "这份工具没有取数"
+msgstr "This tool fetches no data"
 
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "这张单"
